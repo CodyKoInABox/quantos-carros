@@ -74,6 +74,7 @@ python -m pipeline marca-modelo             # gera public/data/mm/ (marca/modelo
 
 python -m pipeline dimensoes-manifest       # atualiza pipeline/manifest/dimensoes.json
 python -m pipeline dimensoes --month latest # baixa e lê cor, combustível, potência, ano, espécie e restrição
+python -m pipeline build-dim --month latest   # gera public/data/dim/ (dimensões por município do site)
 
 ruff check pipeline
 python -m pytest pipeline/tests
@@ -127,6 +128,24 @@ modelo são posições nas listas do `indice.json`; municípios, posições na l
 de `municipios.json`; listas de ids vêm em delta. `npm run check:data` confere os limites de
 tamanho (também no CI). O comando falha se as somas por marca, modelo, UF, município e ano não
 baterem com o total dos municípios do RENAVAM.
+
+As dimensões por município (cor, combustível, potência, ano, espécie/eixos e restrição) ficam em
+`public/data/dim/` (só o mês mais recente), também carregadas sob demanda:
+
+| Arquivo               | Conteúdo                                                                                                    | Tamanho (gzip)           |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `dim/meta.json`       | Mês, fontes (URL e data de modificação), categorias ordenadas (slug, rótulo, valor bruto)                   | ~2 KB                    |
+| `dim/nacional.json`   | Totais do Brasil, das regiões e das UFs em cada categoria                                                   | ~24 KB                   |
+| `dim/uf/<UF>.json`    | Todas as dimensões de cada município da UF (página da cidade)                                               | 1–240 KB, mediana ~42 KB |
+| `dim/mapa/<dim>.json` | Uma dimensão em todos os municípios (filtro do mapa): cor, combustível, potência, espécie, eixos, restrição | 69–156 KB                |
+
+As dimensões categóricas vêm como listas densas de quantidades, na ordem das categorias do
+`dim/meta.json`. Os anos vêm como sequências `[início, tamanho, qtd, ...]`, e o ano 0 junta os
+veículos sem ano ou com ano inválido. A potência é agrupada em 11 faixas (de "Não informada" a
+"Acima de 500 cv") e os eixos em 6 (de "Não informado" a "5 ou mais eixos"). No total,
+`public/data/dim/` tem ~2,2 MB com gzip; `npm run check:data` limita esse total a 2,5 MB. O
+comando `build-dim` falha se as somas por Brasil, região, UF, município e mapa não baterem com os
+totais dos municípios de cada dimensão.
 
 O build falha se a malha, os nomes, a população e a frota não cobrirem exatamente os mesmos
 5.571 municípios. Rodar de novo com os mesmos dados gera arquivos idênticos (não há data de
