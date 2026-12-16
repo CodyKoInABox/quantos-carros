@@ -31,6 +31,11 @@ frota, ano de fabricação e ano do modelo, combustível, cor, potência, espéc
 As seções de combustível, cor e demais características comparam a cidade com o estado e o Brasil.
 Esses arquivos (`public/data/dim/`) só são baixados quando uma página de cidade é aberta.
 
+A página do modelo mostra uma foto do modelo (quando há), com autor e licença e link para o
+Wikimedia Commons. As listas de modelos nas páginas de marca, de ranking e da cidade mostram
+miniaturas. O arquivo `mm/fotos.json` só é baixado nessas páginas, depois que o conteúdo aparece,
+e a página inicial não o baixa.
+
 ## Como rodar
 
 Requisitos: [Node.js](https://nodejs.org/) 24 ou mais recente (a versão está em `.nvmrc`).
