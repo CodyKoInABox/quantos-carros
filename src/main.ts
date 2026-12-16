@@ -38,6 +38,10 @@ import {
 } from "./selecao";
 import type { Dados } from "./dados";
 import type { Metrica, Selecao, Tipo } from "./selecao";
+import { carregarCamadaDimensao } from "./dim-mapa";
+import { carregarMetaDim } from "./dim";
+import type { MetaDim } from "./dim";
+import { DIMENSOES_MAPA } from "./selecao";
 
 const CLASSES = 7;
 
@@ -73,7 +77,7 @@ function conteudoMunicipio(
     `${escapar(camada.nome)}: ${v === undefined ? "sem dados" : formatarInteiro(v)}`,
     `Por 1.000 hab.: ${porMil === null ? "–" : formatarPorMil(porMil)}`,
   ];
-  if (camada.pagina) {
+  if (camada.pagina || camada.participacao) {
     const t = frotaTotal.get(codigo);
     linhas.push(
       "% da frota: " +
@@ -145,8 +149,9 @@ function montarControles(tipos: Tipo[], selecao: Selecao): void {
     )
     .join("");
   select.value = selecao.tipo;
-  select.disabled = selecao.veiculo !== null;
-  el("metrica-participacao").hidden = selecao.veiculo === null;
+  select.disabled = selecao.veiculo !== null || !!selecao.dimensao;
+  el("metrica-participacao").hidden =
+    selecao.veiculo === null && !selecao.dimensao;
   for (const r of document.querySelectorAll<HTMLInputElement>(
     'input[name="metrica"]',
   )) {
@@ -264,12 +269,24 @@ async function iniciar(): Promise<void> {
       selecao = {
         ...selecao,
         veiculo: null,
+        dimensao: null,
         metrica: selecao.metrica === "participacao" ? "total" : selecao.metrica,
       };
       montarControles(tipos, selecao);
+      sincronizarMaisFiltros();
       void aplicar(true);
     };
     const mostrarFiltro = () => {
+      if (selecao.dimensao && camadaAtual.participacao) {
+        filtroAtivo.hidden = false;
+        filtroAtivo.innerHTML =
+          `Mostrando <strong>${escapar(camadaAtual.nome)}</strong> · ` +
+          `<button type="button" class="filtro-limpar">Limpar filtro</button>`;
+        filtroAtivo
+          .querySelector("button")!
+          .addEventListener("click", limparFiltro);
+        return;
+      }
       if (!selecao.veiculo || !camadaAtual.pagina) {
         filtroAtivo.hidden = true;
         filtroAtivo.innerHTML = "";
@@ -288,7 +305,34 @@ async function iniciar(): Promise<void> {
     let seq = 0;
     const aplicar = async (atualizarUrl: boolean) => {
       const n = ++seq;
-      if (selecao.veiculo) {
+      if (selecao.dimensao) {
+        filtroAtivo.hidden = false;
+        filtroAtivo.textContent = "Carregando filtro…";
+        let c: Camada | null = null;
+        try {
+          c = await carregarCamadaDimensao(dados, selecao.dimensao);
+        } catch (e) {
+          console.error(e);
+        }
+        if (n !== seq) return;
+        if (c) camadaAtual = c;
+        else {
+          selecao = {
+            ...selecao,
+            dimensao: null,
+            metrica:
+              selecao.metrica === "participacao" ? "total" : selecao.metrica,
+          };
+          montarControles(tipos, selecao);
+          atualizarUrl = true;
+          camadaAtual = camadaDoTipo(
+            tipos,
+            selecao.tipo,
+            valoresDoTipo(selecao.tipo),
+          );
+        }
+        sincronizarMaisFiltros();
+      } else if (selecao.veiculo) {
         filtroAtivo.hidden = false;
         filtroAtivo.textContent = "Carregando marca/modelo…";
         let c: Camada | null = null;
@@ -363,11 +407,16 @@ async function iniciar(): Promise<void> {
       aoEscolher: (item) => {
         const r = lerRota(item.hash);
         if (r.pagina === "marca")
-          selecao = { ...selecao, veiculo: { marca: r.marca, modelo: null } };
+          selecao = {
+            ...selecao,
+            veiculo: { marca: r.marca, modelo: null },
+            dimensao: null,
+          };
         else if (r.pagina === "modelo")
           selecao = {
             ...selecao,
             veiculo: { marca: r.marca, modelo: r.modelo },
+            dimensao: null,
           };
         else return;
         montarControles(tipos, selecao);
@@ -375,10 +424,95 @@ async function iniciar(): Promise<void> {
       },
     });
 
+    // ----- Mais filtros (dimensões) -----
+    const maisFiltros = el<HTMLDetailsElement>("mais-filtros");
+    const selDim = el<HTMLSelectElement>("dimensao");
+    const selValor = el<HTMLSelectElement>("dimensao-valor");
+    let metaDim: MetaDim | null = null;
+    let metaDimPromise: Promise<void> | null = null;
+
+    const prepararMaisFiltros = () => {
+      if (!metaDimPromise) {
+        metaDimPromise = carregarMetaDim().then((m) => {
+          metaDim = m;
+          selDim.innerHTML =
+            `<option value="">Escolha…</option>` +
+            DIMENSOES_MAPA.filter((d) => m.dimensoes[d])
+              .map(
+                (d) =>
+                  `<option value="${d}">${escapar(m.dimensoes[d]!.nome)}</option>`,
+              )
+              .join("");
+          sincronizarMaisFiltros();
+        });
+        metaDimPromise.catch(() => {
+          metaDimPromise = null;
+        });
+      }
+      return metaDimPromise;
+    };
+
+    const preencherValores = (dim: string, valor: string | null) => {
+      const cats = metaDim?.dimensoes[dim]?.categorias ?? [];
+      selValor.disabled = !dim;
+      selValor.innerHTML =
+        `<option value="">Escolha…</option>` +
+        cats
+          .filter((c) => !(dim === "restricao" && c.slug === "sem-restricao"))
+          .map(
+            (c) =>
+              `<option value="${escapar(c.slug)}">${escapar(c.rotulo)}</option>`,
+          )
+          .join("");
+      selValor.value = valor ?? "";
+    };
+
+    /** Deixa os selects de acordo com a seleção atual. */
+    function sincronizarMaisFiltros(): void {
+      const d = selecao.dimensao ?? null;
+      maisFiltros.classList.toggle("ativo", d !== null);
+      if (!metaDim) {
+        if (d) void prepararMaisFiltros();
+        return;
+      }
+      selDim.value = d?.dim ?? "";
+      preencherValores(d?.dim ?? selDim.value, d?.valor ?? null);
+      if (!d && !selDim.value) preencherValores("", null);
+    }
+
+    maisFiltros.addEventListener("toggle", () => {
+      if (maisFiltros.open) void prepararMaisFiltros();
+    });
+    selDim.addEventListener("change", () => {
+      preencherValores(selDim.value, null);
+    });
+    selValor.addEventListener("change", () => {
+      if (!selDim.value || !selValor.value) return;
+      selecao = {
+        ...selecao,
+        tipo: "TOTAL",
+        veiculo: null,
+        dimensao: { dim: selDim.value, valor: selValor.value },
+      };
+      maisFiltros.open = false;
+      montarControles(tipos, selecao);
+      void aplicar(true);
+    });
+    document.addEventListener("click", (e) => {
+      if (maisFiltros.open && !maisFiltros.contains(e.target as Node))
+        maisFiltros.open = false;
+    });
+    sincronizarMaisFiltros();
+
     void aplicar(false);
 
     el<HTMLSelectElement>("tipo").addEventListener("change", (e) => {
-      selecao = { ...selecao, tipo: (e.target as HTMLSelectElement).value };
+      selecao = {
+        ...selecao,
+        tipo: (e.target as HTMLSelectElement).value,
+        dimensao: null,
+      };
+      sincronizarMaisFiltros();
       void aplicar(true);
     });
     for (const r of document.querySelectorAll<HTMLInputElement>(
@@ -393,6 +527,7 @@ async function iniciar(): Promise<void> {
     window.addEventListener("popstate", () => {
       selecao = lerSelecao(window.location.search, tipos);
       montarControles(tipos, selecao);
+      sincronizarMaisFiltros();
       void aplicar(false);
     });
 
