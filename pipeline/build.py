@@ -7,7 +7,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-from pipeline.ibge.malha import topology_codes
 from pipeline.senatran import ibge as senatran_ibge
 from pipeline.senatran.ibge import ibge_uf
 
@@ -76,9 +75,7 @@ def build_municipios(
     return dict(sorted(out.items()))
 
 
-def build_frota(
-    month: str, tipos: list[str], rows: list[tuple[int, Any]]
-) -> dict[str, Any]:
+def build_frota(month: str, tipos: list[str], rows: list[tuple[int, Any]]) -> dict[str, Any]:
     """Formato compacto: lista de colunas + linhas por código."""
     colunas = ["TOTAL", *tipos]
     desconhecidos = [c for c in colunas if c not in ROTULOS_TIPOS]
@@ -145,8 +142,7 @@ def build_meta(
             "total_nacional": total_nacional,
             "municipio_nao_informado": {
                 "descricao": (
-                    "Veículos sem município informado, fora do mapa "
-                    "(por UF de registro)."
+                    "Veículos sem município informado, fora do mapa (por UF de registro)."
                 ),
                 "por_uf": dict(sorted(nao_informado.items())),
                 "total": sum(nao_informado.values()),
