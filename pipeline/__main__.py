@@ -7,11 +7,14 @@ import csv
 import sys
 from pathlib import Path
 
+from pipeline import build
+from pipeline.ibge import malha, populacao
 from pipeline.senatran import ibge, manifest
 from pipeline.senatran.download import UnsupportedFormatError, download
 from pipeline.senatran.parser import parse_file
 
 OUT_DIR = Path(__file__).resolve().parent / "out"
+REPO_DIR = Path(__file__).resolve().parent.parent
 
 
 def cmd_manifest(args: argparse.Namespace) -> int:
@@ -76,6 +79,61 @@ def cmd_senatran(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_build(args: argparse.Namespace) -> int:
+    m = manifest.load_manifest()
+    months = m["months"]
+    if not months:
+        print("Manifesto vazio; rode: python -m pipeline manifest", file=sys.stderr)
+        return 1
+    month = max(months) if args.month == "latest" else args.month
+    if month not in months:
+        print(f"Mês {month} não está no manifesto", file=sys.stderr)
+        return 1
+    entry = months[month]
+
+    # SENATRAN
+    path = download(month, entry, force=args.force)
+    table = parse_file(path)
+    localidades = ibge.fetch_ibge_municipios(force=args.force)
+    matched = ibge.match_municipios(table, localidades, ibge.load_aliases())
+
+    # IBGE: população, nomes, malha
+    pop, ano_pop = populacao.parse_populacao(populacao.fetch_populacao_raw(force=args.force))
+    malha_src = malha.fetch_malha(force=args.force)
+
+    out_dir = Path(args.out_dir) if args.out_dir else build.PUBLIC_DATA_DIR
+    topo_path = out_dir / "municipios.topo.json"
+    codigos_malha = malha.simplify_malha(malha_src, topo_path)
+
+    municipios = build.build_municipios(localidades, pop)
+    frota = build.build_frota(month, table.tipos, matched.rows)
+    build.validate(codigos_malha, municipios, frota)
+    meta = build.build_meta(
+        month, entry, ano_pop, table.tipos, matched.nao_informado, table.total_nacional
+    )
+
+    build.write_json(out_dir / "municipios.json", municipios)
+    build.write_json(out_dir / "frota" / f"{month}.json", frota)
+    build.write_json(out_dir / "meta.json", meta)
+
+    # Remove arquivos de frota de outros meses, para o diretório refletir o mês gerado.
+    for old in sorted((out_dir / "frota").glob("*.json")):
+        if old.name != f"{month}.json":
+            old.unlink()
+
+    print(f"Mês de referência: {month} ({entry['filename']})")
+    print(f"Municípios: malha {len(codigos_malha)}, nomes {len(municipios)}, frota "
+          f"{len(frota['municipios'])}; população {ano_pop}")
+    print(f"'MUNICIPIO NAO INFORMADO' fora do mapa: {matched.nao_informado or 'nenhum'}")
+    print("Arquivos (bytes brutos / gzip):")
+    files = [topo_path, out_dir / "municipios.json", out_dir / "frota" / f"{month}.json",
+             out_dir / "meta.json"]
+    for f in files:
+        raw, gz = build.file_sizes(f)
+        print(f"  {f.relative_to(REPO_DIR) if f.is_relative_to(REPO_DIR) else f}: {raw} / {gz}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -92,10 +150,22 @@ def main(argv: list[str] | None = None) -> int:
     p_sen.add_argument("--force", action="store_true", help="ignora o cache de downloads")
     p_sen.set_defaults(func=cmd_senatran)
 
+    p_build = sub.add_parser("build", help="gera os dados do site em public/data/")
+    p_build.add_argument("--month", default="latest", help="YYYY-MM ou 'latest' (padrão)")
+    p_build.add_argument("--out-dir", help="diretório de saída (padrão: public/data)")
+    p_build.add_argument("--force", action="store_true", help="ignora o cache de downloads")
+    p_build.set_defaults(func=cmd_build)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (UnsupportedFormatError, ibge.MatchError) as e:
+    except (
+        UnsupportedFormatError,
+        ibge.MatchError,
+        build.BuildError,
+        malha.MalhaError,
+        populacao.PopulacaoError,
+    ) as e:
         print(f"Erro: {e}", file=sys.stderr)
         return 1
 
