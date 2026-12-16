@@ -707,3 +707,108 @@ body {
     max-width: none;
   }
 }
+
+/* Dimensões (combustível, cor, potência…) na página da cidade */
+.amostra-cor {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  vertical-align: -0.05rem;
+}
+
+.amostra-vazia {
+  border-style: dashed;
+  border-color: #afb8c1;
+}
+
+.subsecao {
+  margin: 1rem 0 0.35rem;
+  font-size: 1rem;
+}
+
+.dim-tabela {
+  margin-top: 0.9rem;
+}
+
+.resumo-grupos {
+  margin-top: 0.5rem;
+}
+
+.resumo-grupos dd {
+  font-size: 1.2rem;
+}
+
+.resumo-grupos .sub {
+  display: block;
+  margin-top: 0.15rem;
+  color: #57606a;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.tabela-dim .mapa-celula {
+  font-size: 0.85rem;
+}
+
+/* Cabe na largura da página no desktop, sem rolagem lateral. */
+.tabela-dim th,
+.tabela-dim td {
+  padding-left: 0.35rem;
+  padding-right: 0.35rem;
+}
+
+.tabela-dim .barra-celula {
+  width: 14%;
+  min-width: 3.5rem;
+}
+
+.dist {
+  display: flex;
+  height: 1.1rem;
+  margin: 0.5rem 0 0.4rem;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid #d0d7de;
+}
+
+.dist-parte {
+  display: block;
+  height: 100%;
+}
+
+.dist-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.9rem;
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  font-size: 0.8rem;
+  color: #57606a;
+}
+
+.dist-legenda .amostra-cor {
+  border-radius: 2px;
+  margin-right: 0.3rem;
+}
+
+@media (max-width: 600px) {
+  .tabela-cartoes td.mapa-celula {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .tabela-dim th,
+  .tabela-dim td {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .tabela-dim .barra-celula {
+    min-width: 0;
+  }
+}

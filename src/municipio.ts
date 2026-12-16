@@ -21,6 +21,11 @@ import {
   preencherMarcasModelos,
   secaoMarcasModelosPlaceholder,
 } from "./municipio-mm";
+import {
+  preencherDimensoes,
+  secaoAnosPlaceholder,
+  secaoDimensoesPlaceholder,
+} from "./municipio-dim";
 import type { Dados, MunicipioFeature } from "./dados";
 import type { Tipo } from "./selecao";
 
@@ -70,6 +75,8 @@ const SECOES: ((ctx: Contexto) => string)[] = [
   secaoResumo,
   secaoTipos,
   ({ codigo }) => secaoMarcasModelosPlaceholder(codigo),
+  ({ codigo }) => secaoAnosPlaceholder(codigo),
+  ({ codigo }) => secaoDimensoesPlaceholder(codigo),
   secaoComparacoes,
   secaoRankingsELocalizacao,
   secaoFontes,
@@ -248,4 +255,5 @@ export function renderizarMunicipio(
   container.innerHTML = voltar + SECOES.map((s) => s(ctx)).join("");
   document.title = `${m.nome} – ${m.uf} – Quantos Carros`;
   void preencherMarcasModelos(container, dados, codigo);
+  void preencherDimensoes(container, dados, codigo);
 }
