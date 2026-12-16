@@ -1,0 +1,1915 @@
+{
+  "source": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran",
+  "description": "Arquivos mensais da SENATRAN: frota por UF e município por cor, combustível, potência, ano de fabricação/modelo, tipo/espécie/eixos e restrição.",
+  "dimensoes": [
+    "cor",
+    "combustivel",
+    "potencia",
+    "ano",
+    "especie",
+    "restricao"
+  ],
+  "months": {
+    "2024-01": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Janeiro_2024.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Janeiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-02-26T18:22:45+00:00",
+          "size": 1928095,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_C_Frota_por_UF_Municipio_COR_Janeiro_2024.xlsx/@@download/file"
+          ]
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Janeiro_2024.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Janeiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-02-26T18:22:23+00:00",
+          "size": 1118601,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_D_Frota_por_UF_Municipio_COMBUSTIVEL_Janeiro_2024.xlsx/@@download/file"
+          ]
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Janeiro_2024.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Janeiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-02-26T18:26:23+00:00",
+          "size": 22640253,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Janeiro_2024.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Janeiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-02-26T18:27:32+00:00",
+          "size": 16786209,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Janeiro_2024.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Janeiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-02-26T18:27:09+00:00",
+          "size": 7610283,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Janeiro_2024.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Janeiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-02-26T18:25:57+00:00",
+          "size": 1054666,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2024-02": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Fevereiro_2024.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Fevereiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-03-25T19:10:34+00:00",
+          "size": 1976319,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_2024.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-03-25T19:16:59+00:00",
+          "size": 1129406,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_20241.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy2_of_D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_2024.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy3_of_D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_2024.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_2024.xlsx/@@download/file"
+          ]
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Fevereiro_2024.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Fevereiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-03-25T19:22:43+00:00",
+          "size": 22733115,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Fevereiro_2024.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Fevereiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-03-25T19:23:24+00:00",
+          "size": 16979150,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Fevereiro_2024.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Fevereiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-03-25T19:25:21+00:00",
+          "size": 7635042,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Fevereiro_2024.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Fevereiro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-03-25T19:27:22+00:00",
+          "size": 1068452,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2024-03": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Maro_20241.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Maro_20241.xlsx",
+          "format": "xlsx",
+          "modified": "2024-04-15T15:18:38+00:00",
+          "size": 1970527,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Maro_2024.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Maro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-04-26T14:31:01+00:00",
+          "size": 1135890,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Maro_20241.xlsx/@@download/file"
+          ]
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Maro_20241.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Maro_20241.xlsx",
+          "format": "xlsx",
+          "modified": "2024-04-15T15:18:54+00:00",
+          "size": 22694472,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maro_20241.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maro_20241.xlsx",
+          "format": "xlsx",
+          "modified": "2024-04-15T15:10:35+00:00",
+          "size": 16889114,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maro_20241.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maro_20241.xlsx",
+          "format": "xlsx",
+          "modified": "2024-04-15T15:08:48+00:00",
+          "size": 7658614,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maro_20242.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maro_20244.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maro_20242.xlsx/@@download/file"
+          ]
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Maro_20241.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Maro_20241.xlsx",
+          "format": "xlsx",
+          "modified": "2024-04-15T15:19:04+00:00",
+          "size": 1062210,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2024-04": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Abril_2024.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Abril_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-05-17T15:30:29+00:00",
+          "size": 1971482,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Abril_2024.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Abril_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-05-17T15:29:30+00:00",
+          "size": 1143576,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Abril_2024.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Abril_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-05-17T15:30:55+00:00",
+          "size": 22773160,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Abril_2024.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Abril_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-05-17T15:32:14+00:00",
+          "size": 16940496,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Abril_2024.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Abril_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-05-17T15:27:29+00:00",
+          "size": 7676482,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Abril_2024.xlsx/@@download/file"
+          ]
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Abril_2024.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Abril_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-05-17T15:30:09+00:00",
+          "size": 1064329,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy2_of_H_Frota_por_UF_Municipio_RESTRICAO_Abril_2024.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy3_of_H_Frota_por_UF_Municipio_RESTRICAO_Abril_2024.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_H_Frota_por_UF_Municipio_RESTRICAO_Abril_2024.xlsx/@@download/file"
+          ]
+        }
+      },
+      "faltando": []
+    },
+    "2024-05": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Maio_2024.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Maio_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-06-19T13:50:29+00:00",
+          "size": 1972276,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Maio_2024.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Maio_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-06-19T13:50:00+00:00",
+          "size": 1144112,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_D_Frota_por_UF_Municipio_COMBUSTIVEL_Maio_2024.xlsx/@@download/file"
+          ]
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Maio_2024.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Maio_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-06-19T13:50:41+00:00",
+          "size": 22810671,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maio_2024.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maio_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-06-19T13:46:37+00:00",
+          "size": 16821544,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy2_of_F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maio_2024.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maio_2024.xlsx/@@download/file"
+          ]
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maio_2024.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maio_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-06-19T13:51:47+00:00",
+          "size": 7639198,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Maio_2024.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Maio_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-06-19T13:50:57+00:00",
+          "size": 1064358,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2024-06": {
+      "dimensoes": {
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Junho_2024.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Junho_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-07-19T14:31:55+00:00",
+          "size": 1150182,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Junho_2024.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Junho_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-07-19T14:32:44+00:00",
+          "size": 22857028,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Junho_2024.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Junho_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-07-19T14:31:11+00:00",
+          "size": 16826647,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Junho_2024.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Junho_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-07-19T14:33:54+00:00",
+          "size": 7654107,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Junho_2024.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Junho_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-07-19T14:33:05+00:00",
+          "size": 1064499,
+          "alternatives": []
+        }
+      },
+      "faltando": [
+        "cor"
+      ]
+    },
+    "2024-07": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Julho_2024.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Julho_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-08-15T17:36:28+00:00",
+          "size": 1973146,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Julho_2024.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Julho_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-08-15T17:35:42+00:00",
+          "size": 1154377,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Julho_2024.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Julho_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-08-15T17:38:17+00:00",
+          "size": 22917609,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Julho_2024.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Julho_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-08-15T17:33:25+00:00",
+          "size": 16854824,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Julho_2024.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Julho_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-08-15T17:40:51+00:00",
+          "size": 7664878,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Julho_2024.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Julho_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-08-15T17:38:51+00:00",
+          "size": 1064657,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2024-08": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Agosto_2024.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Agosto_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-09-12T18:59:41+00:00",
+          "size": 1974165,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Agosto_2024.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Agosto_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-09-12T19:00:03+00:00",
+          "size": 1160501,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Agosto_2024.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Agosto_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-09-12T18:59:23+00:00",
+          "size": 23000702,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Agosto_2024.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Agosto_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-09-12T18:58:03+00:00",
+          "size": 16856206,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_F_Frota_por_UF_Municipio_ANO_FAB_MOD_Agosto_2024.xlsx/@@download/file"
+          ]
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Agosto_2024.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Agosto_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-09-12T18:56:49+00:00",
+          "size": 7678174,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Agosto_2024.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Agosto_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-09-12T18:58:39+00:00",
+          "size": 1065054,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_H_Frota_por_UF_Municipio_RESTRICAO_Agosto_2024.xlsx/@@download/file"
+          ]
+        }
+      },
+      "faltando": []
+    },
+    "2024-09": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Setembro_2024.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Setembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-10-15T18:25:06+00:00",
+          "size": 1974696,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Setembro_2024.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Setembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-10-15T18:24:40+00:00",
+          "size": 1165377,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Setembro_2024.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Setembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-10-15T18:25:29+00:00",
+          "size": 23026903,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Setembro_2024.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Setembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-10-15T18:23:38+00:00",
+          "size": 16864772,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Setembro_2024.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Setembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-10-15T18:27:37+00:00",
+          "size": 7690484,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Setembro_2024.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Setembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-10-15T18:25:47+00:00",
+          "size": 1068158,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2024-10": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Outubro_2024.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Outubro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-11-18T16:36:20+00:00",
+          "size": 1973948,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Outubro_2024.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Outubro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-11-18T16:37:04+00:00",
+          "size": 1169930,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Outubro_2024.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Outubro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-11-18T16:37:44+00:00",
+          "size": 23077116,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Outubro_2024.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Outubro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-11-18T16:38:42+00:00",
+          "size": 16886544,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Outubro_2024.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Outubro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-11-18T16:40:15+00:00",
+          "size": 7703649,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Outubro_2024.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Outubro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-11-18T16:40:56+00:00",
+          "size": 1068143,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2024-11": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Novembro_2024.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Novembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-12-13T17:18:36+00:00",
+          "size": 1975086,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Novembro_2024.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Novembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-12-13T17:18:52+00:00",
+          "size": 1174471,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Novembro_2024.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Novembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-12-13T17:18:02+00:00",
+          "size": 23123500,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Novembro_2024.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Novembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-12-13T17:17:00+00:00",
+          "size": 16868712,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Novembro_20241.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Novembro_20241.xlsx",
+          "format": "xlsx",
+          "modified": "2024-12-13T17:19:24+00:00",
+          "size": 7714451,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Novembro_2024.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Novembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2024-12-13T17:18:17+00:00",
+          "size": 1067882,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2024-12": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Dezembro_2024.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Dezembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2025-01-15T13:11:14+00:00",
+          "size": 1975035,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Dezembro_20241.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Dezembro_20241.xlsx",
+          "format": "xlsx",
+          "modified": "2025-01-15T13:11:05+00:00",
+          "size": 1181212,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Dezembro_2024.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Dezembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2025-01-15T13:11:31+00:00",
+          "size": 23188144,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Dezembro_2024.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Dezembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2025-01-15T13:12:13+00:00",
+          "size": 16887606,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Dezembro_2024.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Dezembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2025-01-15T13:11:56+00:00",
+          "size": 7728215,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Dezembro_2024.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Dezembro_2024.xlsx",
+          "format": "xlsx",
+          "modified": "2025-01-15T13:11:47+00:00",
+          "size": 1067869,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2025-01": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Janeiro_2025.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Janeiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-02-17T20:14:32+00:00",
+          "size": 1976000,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Janeiro_2025.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Janeiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-02-17T20:14:20+00:00",
+          "size": 1184599,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Janeiro_2025.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Janeiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-02-17T20:14:53+00:00",
+          "size": 23234389,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Janeiro_2025.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Janeiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2026-03-30T13:12:57+00:00",
+          "size": 16976016,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Janeiro_2025.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Janeiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-02-17T20:15:55+00:00",
+          "size": 7737163,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Janeiro_2025.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Janeiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-02-17T20:15:12+00:00",
+          "size": 1068751,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2025-02": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Fevereiro_2025.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Fevereiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-03-19T17:21:27+00:00",
+          "size": 1981568,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_C_Frota_por_UF_Municipio_COR_Fevereiro_2025.xlsx/@@download/file"
+          ]
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_2025.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-03-19T17:20:45+00:00",
+          "size": 1188125,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy2_of_D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_2025.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_2025.xlsx/@@download/file"
+          ]
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Fevereiro_2025.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Fevereiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-03-19T17:21:44+00:00",
+          "size": 23069944,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_E_Frota_por_UF_Municipio_POTENCIA_Fevereiro_2025.xlsx/@@download/file"
+          ]
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Fevereiro_2025.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Fevereiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-03-19T17:20:02+00:00",
+          "size": 16891941,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_F_Frota_por_UF_Municipio_ANO_FAB_MOD_Fevereiro_2025.xlsx/@@download/file"
+          ]
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Fevereiro_2025.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Fevereiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-03-19T17:19:38+00:00",
+          "size": 7728981,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy2_of_G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Fevereiro_2025.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Fevereiro_2025.xlsx/@@download/file"
+          ]
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Fevereiro_2025.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Fevereiro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-03-19T17:22:02+00:00",
+          "size": 1060120,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy2_of_H_Frota_por_UF_Municipio_RESTRICAO_Fevereiro_2025.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy3_of_H_Frota_por_UF_Municipio_RESTRICAO_Fevereiro_2025.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_H_Frota_por_UF_Municipio_RESTRICAO_Fevereiro_2025.xlsx/@@download/file"
+          ]
+        }
+      },
+      "faltando": []
+    },
+    "2025-03": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Maro_2025.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Maro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-04-17T11:59:45+00:00",
+          "size": 1977120,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_C_Frota_por_UF_Municipio_COR_Maro_2025.xlsx/@@download/file"
+          ]
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Maro_2025.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Maro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-04-17T11:59:21+00:00",
+          "size": 1194827,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_D_Frota_por_UF_Municipio_COMBUSTIVEL_Maro_2025.xlsx/@@download/file"
+          ]
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Maro_2025.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Maro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-04-17T12:00:10+00:00",
+          "size": 23336861,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_E_Frota_por_UF_Municipio_POTENCIA_Maro_2025.xlsx/@@download/file"
+          ]
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maro_2025.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-04-17T11:58:21+00:00",
+          "size": 17076043,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maro_2025.xlsx/@@download/file"
+          ]
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maro_2025.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-04-17T12:01:02+00:00",
+          "size": 7765276,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maro_2025.xlsx/@@download/file"
+          ]
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Maro_2025.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Maro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-04-17T12:00:40+00:00",
+          "size": 1069598,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_H_Frota_por_UF_Municipio_RESTRICAO_Maro_2025.xlsx/@@download/file"
+          ]
+        }
+      },
+      "faltando": []
+    },
+    "2025-04": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Abril_2025.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Abril_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-05-16T17:44:20+00:00",
+          "size": 1977683,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Abril_2025.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Abril_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-05-16T17:44:03+00:00",
+          "size": 1199740,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Abril_2025.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Abril_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-05-16T17:44:51+00:00",
+          "size": 23386287,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Abril_2025.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Abril_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-05-16T17:43:09+00:00",
+          "size": 17122789,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Abril_2025.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Abril_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-05-16T17:46:14+00:00",
+          "size": 7771550,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Abril_2025.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Abril_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-05-16T17:45:32+00:00",
+          "size": 1069870,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2025-05": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Maio_2025.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Maio_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-06-13T19:26:51+00:00",
+          "size": 1981946,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_C_Frota_por_UF_Municipio_COR_Maio_2025.xlsx/@@download/file"
+          ]
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Maio_2025.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Maio_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-06-13T19:27:07+00:00",
+          "size": 1204835,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_D_Frota_por_UF_Municipio_COMBUSTIVEL_Maio_2025.xlsx/@@download/file"
+          ]
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Maio_2025.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Maio_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-06-13T19:26:32+00:00",
+          "size": 23223271,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_E_Frota_por_UF_Municipio_POTENCIA_Maio_2025.xlsx/@@download/file"
+          ]
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maio_2025.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maio_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-06-13T19:27:40+00:00",
+          "size": 16981758,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maio_2025.xlsx/@@download/file"
+          ]
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maio_2025.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maio_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-06-13T19:25:49+00:00",
+          "size": 7764758,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy2_of_G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maio_2025.xlsx/@@download/file",
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maio_2025.xlsx/@@download/file"
+          ]
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Maio_2025.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Maio_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-06-13T19:26:14+00:00",
+          "size": 1060275,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_H_Frota_por_UF_Municipio_RESTRICAO_Maio_2025.xlsx/@@download/file"
+          ]
+        }
+      },
+      "faltando": []
+    },
+    "2025-06": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Junho_2025.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Junho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-07-16T12:53:57+00:00",
+          "size": 1977712,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Junho_2025.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Junho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-07-16T12:53:44+00:00",
+          "size": 1210229,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Junho_2025.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Junho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-07-16T12:54:17+00:00",
+          "size": 23487436,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Junho_2025.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Junho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-07-16T12:53:17+00:00",
+          "size": 17173507,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Junho_2025.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Junho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-07-16T12:54:48+00:00",
+          "size": 7794599,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Junho_2025.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Junho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-07-16T12:54:28+00:00",
+          "size": 1069252,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2025-07": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Julho_2025.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Julho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-08-14T21:34:30+00:00",
+          "size": 1977310,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Julho_2025.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Julho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-08-14T21:35:01+00:00",
+          "size": 1217849,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Julho_2025.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Julho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-08-14T21:34:06+00:00",
+          "size": 23539354,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Julho_2025.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Julho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-08-14T21:32:28+00:00",
+          "size": 17193997,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Julho_2025.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Julho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-08-14T21:28:31+00:00",
+          "size": 7807374,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Julho_2025.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Julho_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-08-14T21:33:46+00:00",
+          "size": 1068667,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2025-08": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/c_frota_por_uf_municipio_cor_agosto_2025-1.xlsx/@@download/file",
+          "filename": "c_frota_por_uf_municipio_cor_agosto_2025-1.xlsx",
+          "format": "xlsx",
+          "modified": "2025-09-18T12:22:03+00:00",
+          "size": 1978712,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/d_frota_por_uf_municipio_combustivel_agosto_2025-1.xlsx/@@download/file",
+          "filename": "d_frota_por_uf_municipio_combustivel_agosto_2025-1.xlsx",
+          "format": "xlsx",
+          "modified": "2025-09-18T12:22:06+00:00",
+          "size": 1222836,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/e_frota_por_uf_municipio_potencia_agosto_2025-1.xlsx/@@download/file",
+          "filename": "e_frota_por_uf_municipio_potencia_agosto_2025-1.xlsx",
+          "format": "xlsx",
+          "modified": "2025-09-18T12:22:17+00:00",
+          "size": 23595266,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/f_frota_por_uf_municipio_ano_fab_mod_agosto_2025-1.xlsx/@@download/file",
+          "filename": "f_frota_por_uf_municipio_ano_fab_mod_agosto_2025-1.xlsx",
+          "format": "xlsx",
+          "modified": "2025-09-18T12:22:10+00:00",
+          "size": 17189541,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/g_frota_por_uf_municipio_tipo_especie_eixos_agosto_2025-1.xlsx/@@download/file",
+          "filename": "g_frota_por_uf_municipio_tipo_especie_eixos_agosto_2025-1.xlsx",
+          "format": "xlsx",
+          "modified": "2025-09-18T12:22:05+00:00",
+          "size": 7820322,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/h_frota_por_uf_municipio_restricao_agosto_2025-1.xlsx/@@download/file",
+          "filename": "h_frota_por_uf_municipio_restricao_agosto_2025-1.xlsx",
+          "format": "xlsx",
+          "modified": "2025-09-18T12:22:07+00:00",
+          "size": 1070005,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2025-09": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_setembro_2025.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_setembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-10-14T19:38:05+00:00",
+          "size": 1940321,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_setembro_2025.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_setembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-10-14T19:37:51+00:00",
+          "size": 1230711,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_setembro_2025.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_setembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-10-14T19:38:30+00:00",
+          "size": 23650406,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_setembro_2025.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_setembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-10-14T19:37:10+00:00",
+          "size": 17200234,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_setembro_2025.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_setembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-10-14T19:39:06+00:00",
+          "size": 7837366,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_setembro_2025.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_setembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-10-14T19:38:46+00:00",
+          "size": 1069794,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2025-10": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Outubro_2025.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Outubro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-11-13T13:35:29+00:00",
+          "size": 1981798,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Outubro_2025.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Outubro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-11-13T13:35:11+00:00",
+          "size": 1235379,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Outubro_2025.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Outubro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-11-13T13:35:54+00:00",
+          "size": 23703030,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Outubro_2025.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Outubro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-11-13T13:34:42+00:00",
+          "size": 17222082,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Outubro_2025.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Outubro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-11-13T13:36:43+00:00",
+          "size": 7850875,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Outubro_2025.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Outubro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-11-13T13:36:18+00:00",
+          "size": 1072970,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2025-11": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/C_Frota_por_UF_Municipio_COR_Novembro_2025.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Novembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-12-12T16:40:08+00:00",
+          "size": 1983245,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/D_Frota_por_UF_Municipio_COMBUSTIVEL_Novembro_2025.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Novembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-12-12T16:39:38+00:00",
+          "size": 1241213,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/E_Frota_por_UF_Municipio_POTENCIA_Novembro_2025.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Novembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-12-12T16:40:37+00:00",
+          "size": 23756229,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Novembro_2025.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Novembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-12-12T16:38:41+00:00",
+          "size": 17204211,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Novembro_2025.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Novembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-12-12T16:41:55+00:00",
+          "size": 7865745,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/copy_of_G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Novembro_2025.xlsx/@@download/file"
+          ]
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/H_Frota_por_UF_Municipio_RESTRICAO_Novembro_2025.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Novembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2025-12-12T16:41:05+00:00",
+          "size": 1073791,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2025-12": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/C_Frota_por_UF_Municipio_COR_Dezembro_2025.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Dezembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2026-01-26T16:08:59+00:00",
+          "size": 1982446,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/D_Frota_por_UF_Municipio_COMBUSTIVEL_Dezembro_2025.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Dezembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2026-01-26T16:08:30+00:00",
+          "size": 1248953,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/E_Frota_por_UF_Municipio_POTENCIA_Dezembro_2025.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Dezembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2026-01-26T16:09:24+00:00",
+          "size": 23813001,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Dezembro_2025.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Dezembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2026-03-30T13:38:40+00:00",
+          "size": 17222372,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Dezembro_2025.xlsx/@@download/file"
+          ]
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Dezembro_2025.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Dezembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2026-01-26T16:10:19+00:00",
+          "size": 7876520,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/H_Frota_por_UF_Municipio_RESTRICAO_Dezembro_2025.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Dezembro_2025.xlsx",
+          "format": "xlsx",
+          "modified": "2026-01-26T16:09:52+00:00",
+          "size": 1074850,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2026-01": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/c_frota_por_uf_municipio_cor_janeiro_2026.xlsx/@@download/file",
+          "filename": "c_frota_por_uf_municipio_cor_janeiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-02-13T19:46:26+00:00",
+          "size": 1980483,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/D_Frota_por_UF_Municipio_COMBUSTIVEL_Janeiro_2026.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Janeiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-02-13T19:48:38+00:00",
+          "size": 1251990,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/E_Frota_por_UF_Municipio_POTENCIA_Janeiro_2026.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Janeiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-02-13T19:51:08+00:00",
+          "size": 23838366,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/f_frota_por_uf_municipio_ano_fab_mod_janeiro_2026.xlsx/@@download/file",
+          "filename": "f_frota_por_uf_municipio_ano_fab_mod_janeiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-02-13T19:46:20+00:00",
+          "size": 17280581,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/g_frota_por_uf_municipio_tipo_especie_eixos_janeiro_2026.xlsx/@@download/file",
+          "filename": "g_frota_por_uf_municipio_tipo_especie_eixos_janeiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-02-13T19:46:24+00:00",
+          "size": 7880290,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/h_frota_por_uf_municipio_restricao_janeiro_2026.xlsx/@@download/file",
+          "filename": "h_frota_por_uf_municipio_restricao_janeiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-02-13T19:46:12+00:00",
+          "size": 1072187,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2026-02": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/C_Frota_por_UF_Municipio_COR_Fevereiro_2026.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Fevereiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-03-10T19:28:55+00:00",
+          "size": 1981547,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_2026.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Fevereiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-03-10T19:28:30+00:00",
+          "size": 1259024,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/E_Frota_por_UF_Municipio_POTENCIA_Fevereiro_2026.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Fevereiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-03-10T19:29:44+00:00",
+          "size": 23052067,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Fevereiro_2026.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Fevereiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-03-10T19:27:21+00:00",
+          "size": 17498168,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Fevereiro_2026.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Fevereiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-03-10T19:30:46+00:00",
+          "size": 7890409,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/H_Frota_por_UF_Municipio_RESTRICAO_Fevereiro_2026.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Fevereiro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-03-10T19:30:12+00:00",
+          "size": 1072801,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2026-03": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/C_Frota_por_UF_Municipio_COR_Maro_2026.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Maro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-04-15T13:15:17+00:00",
+          "size": 1979657,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/D_Frota_por_UF_Municipio_COMBUSTIVEL_Maro_2026.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Maro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-04-15T13:14:43+00:00",
+          "size": 1265803,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/E_Frota_por_UF_Municipio_POTENCIA_Maro_2026.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Maro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-04-15T13:16:08+00:00",
+          "size": 23958332,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maro_2026.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-04-15T13:13:25+00:00",
+          "size": 17410553,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maro_2026.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-04-15T13:17:05+00:00",
+          "size": 7904090,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/H_Frota_por_UF_Municipio_RESTRICAO_Maro_2026.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Maro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-04-15T13:16:41+00:00",
+          "size": 1074297,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2026-04": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Abril_2026.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Abril_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-05-12T18:18:02+00:00",
+          "size": 1980913,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/D_Frota_por_UF_Municipio_COMBUSTIVEL_Abril_2026.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Abril_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-05-12T18:17:47+00:00",
+          "size": 1274627,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/E_Frota_por_UF_Municipio_POTENCIA_Abril_2026.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Abril_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-05-12T18:16:23+00:00",
+          "size": 23976483,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Abril_2026.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Abril_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-05-12T18:16:51+00:00",
+          "size": 17452309,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Abril_2026.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Abril_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-05-12T18:18:53+00:00",
+          "size": 7915972,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/H_Frota_por_UF_Municipio_RESTRICAO_Abril_2026.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Abril_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-05-12T18:18:36+00:00",
+          "size": 1072772,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2026-05": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/C_Frota_por_UF_Municipio_COR_Maio_2026.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Maio_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-06-12T12:46:12+00:00",
+          "size": 1980854,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/D_Frota_por_UF_Municipio_COMBUSTIVEL_Maio_2026.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Maio_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-06-12T12:45:47+00:00",
+          "size": 1284740,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/E_Frota_por_UF_Municipio_POTENCIA_Maio_2026.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Maio_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-06-12T12:47:06+00:00",
+          "size": 24026702,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maio_2026.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Maio_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-06-12T12:44:50+00:00",
+          "size": 17465800,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maio_2026.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Maio_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-06-12T12:49:01+00:00",
+          "size": 7929176,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/H_Frota_por_UF_Municipio_RESTRICAO_Maio_2026.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Maio_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-06-12T12:47:36+00:00",
+          "size": 1072608,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2026-06": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/C_Frota_por_UF_Municipio_COR_Junho_2026.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Junho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-07-09T18:03:21+00:00",
+          "size": 1982663,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/D_Frota_por_UF_Municipio_COMBUSTIVEL_Junho_2026.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Junho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-07-09T18:03:21+00:00",
+          "size": 1297222,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/E_Frota_por_UF_Municipio_POTENCIA_Junho_2026.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Junho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-07-09T18:03:21+00:00",
+          "size": 24083473,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Junho_2026.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Junho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-07-09T18:03:21+00:00",
+          "size": 17510037,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Junho_2026.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Junho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-07-09T18:03:21+00:00",
+          "size": 7940912,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/H_Frota_por_UF_Municipio_RESTRICAO_Junho_2026.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Junho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-07-09T18:03:21+00:00",
+          "size": 1072211,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2026-07": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/C_Frota_por_UF_Municipio_COR_Julho_2026.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Julho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-08-07T17:33:45+00:00",
+          "size": 1982080,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/D_Frota_por_UF_Municipio_COMBUSTIVEL_Julho_2026.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Julho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-08-07T17:33:45+00:00",
+          "size": 1308181,
+          "alternatives": [
+            "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/copy_of_D_Frota_por_UF_Municipio_COMBUSTIVEL_Julho_2026.xlsx/@@download/file"
+          ]
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/E_Frota_por_UF_Municipio_POTENCIA_Julho_2026.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Julho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-08-07T17:33:45+00:00",
+          "size": 24143393,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Julho_2026.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Julho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-08-07T17:33:45+00:00",
+          "size": 17549151,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Julho_2026.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Julho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-08-07T17:33:45+00:00",
+          "size": 7955537,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/H_Frota_por_UF_Municipio_RESTRICAO_Julho_2026.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Julho_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-08-07T17:33:45+00:00",
+          "size": 1074787,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2026-08": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/C_Frota_por_UF_Municipio_COR_Agosto_2026.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Agosto_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-09-30T17:23:55+00:00",
+          "size": 1981748,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/D_Frota_por_UF_Municipio_COMBUSTIVEL_Agosto_2026.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Agosto_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-09-30T17:23:55+00:00",
+          "size": 1318386,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/E_Frota_por_UF_Municipio_POTENCIA_Agosto_2026.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Agosto_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-09-30T17:23:55+00:00",
+          "size": 24199094,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Agosto_2026.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Agosto_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-09-30T17:23:55+00:00",
+          "size": 17531551,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Agosto_2026.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Agosto_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-09-30T17:23:55+00:00",
+          "size": 7973523,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/H_Frota_por_UF_Municipio_RESTRICAO_Agosto_2026.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Agosto_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-09-30T17:23:55+00:00",
+          "size": 1072525,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2026-09": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/C_Frota_por_UF_Municipio_COR_Setembro_2026.xlsx/@@download/file",
+          "filename": "C_Frota_por_UF_Municipio_COR_Setembro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-10-09T18:52:57+00:00",
+          "size": 1983420,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/D_Frota_por_UF_Municipio_COMBUSTIVEL_Setembro_2026.xlsx/@@download/file",
+          "filename": "D_Frota_por_UF_Municipio_COMBUSTIVEL_Setembro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-10-09T18:52:57+00:00",
+          "size": 1327325,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/E_Frota_por_UF_Municipio_POTENCIA_Setembro_2026.xlsx/@@download/file",
+          "filename": "E_Frota_por_UF_Municipio_POTENCIA_Setembro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-10-09T18:52:57+00:00",
+          "size": 24253009,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/F_Frota_por_UF_Municipio_ANO_FAB_MOD_Setembro_2026.xlsx/@@download/file",
+          "filename": "F_Frota_por_UF_Municipio_ANO_FAB_MOD_Setembro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-10-09T18:52:57+00:00",
+          "size": 17545633,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Setembro_2026.xlsx/@@download/file",
+          "filename": "G_Frota_por_UF_Municipio_TIPO_ESPECIE_EIXOS_Setembro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-10-09T18:52:57+00:00",
+          "size": 7986421,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/H_Frota_por_UF_Municipio_RESTRICAO_Setembro_2026.xlsx/@@download/file",
+          "filename": "H_Frota_por_UF_Municipio_RESTRICAO_Setembro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-10-09T18:52:57+00:00",
+          "size": 1074555,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    },
+    "2026-10": {
+      "dimensoes": {
+        "cor": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/c_frota_por_uf_municipio_cor_outubro_2026.xlsx/@@download/file",
+          "filename": "c_frota_por_uf_municipio_cor_outubro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-11-23T15:22:00+00:00",
+          "size": 1983017,
+          "alternatives": []
+        },
+        "combustivel": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/d_frota_por_uf_municipio_combustivel_outubro_2026.xlsx/@@download/file",
+          "filename": "d_frota_por_uf_municipio_combustivel_outubro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-11-23T15:21:59+00:00",
+          "size": 1333392,
+          "alternatives": []
+        },
+        "potencia": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/e_frota_por_uf_municipio_potencia_outubro_2026.xlsx/@@download/file",
+          "filename": "e_frota_por_uf_municipio_potencia_outubro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-11-23T15:21:59+00:00",
+          "size": 25943283,
+          "alternatives": []
+        },
+        "ano": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/f_frota_por_uf_municipio_ano_fab_mod_outubro_2026.xlsx/@@download/file",
+          "filename": "f_frota_por_uf_municipio_ano_fab_mod_outubro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-11-23T15:21:59+00:00",
+          "size": 17538619,
+          "alternatives": []
+        },
+        "especie": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/g_frota_por_uf_municipio_tipo_especie_eixos_outubro_2026.xlsx/@@download/file",
+          "filename": "g_frota_por_uf_municipio_tipo_especie_eixos_outubro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-11-23T15:21:57+00:00",
+          "size": 10292351,
+          "alternatives": []
+        },
+        "restricao": {
+          "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/h_frota_por_uf_municipio_restricao_outubro_2026.xlsx/@@download/file",
+          "filename": "h_frota_por_uf_municipio_restricao_outubro_2026.xlsx",
+          "format": "xlsx",
+          "modified": "2026-11-23T15:21:59+00:00",
+          "size": 1073597,
+          "alternatives": []
+        }
+      },
+      "faltando": []
+    }
+  },
+  "unresolved": [
+    {
+      "dimensao": "cor",
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/C_Frota_por_UF_Municipio_COR_Junho_202.xlsx/@@download/file",
+      "filename": "C_Frota_por_UF_Municipio_COR_Junho_202.xlsx",
+      "reason": "ano não identificado"
+    }
+  ],
+  "listings": [
+    "arquivos-renavam-2025",
+    "conteudo-Senatran",
+    "frota-de-veiculos-2013",
+    "frota-de-veiculos-2014",
+    "frota-de-veiculos-2015",
+    "frota-de-veiculos-2016",
+    "frota-de-veiculos-2017",
+    "frota-de-veiculos-2018",
+    "frota-de-veiculos-2019",
+    "frota-de-veiculos-2020",
+    "frota-de-veiculos-20201656",
+    "frota-de-veiculos-2021",
+    "frota-de-veiculos-2022",
+    "frota-de-veiculos-2023",
+    "frota-de-veiculos-2024",
+    "frota-de-veiculos-2025",
+    "frota-de-veiculos-2026",
+    "frota-de-veiculos-2026-2"
+  ]
+}

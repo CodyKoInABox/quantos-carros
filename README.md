@@ -72,6 +72,9 @@ python -m pipeline renavam-manifest         # atualiza pipeline/manifest/renavam
 python -m pipeline renavam --month latest   # baixa (~140 MB) e lê a frota por marca/modelo
 python -m pipeline marca-modelo             # gera public/data/mm/ (marca/modelo do site)
 
+python -m pipeline dimensoes-manifest       # atualiza pipeline/manifest/dimensoes.json
+python -m pipeline dimensoes --month latest # baixa e lê cor, combustível, potência, ano, espécie e restrição
+
 ruff check pipeline
 python -m pytest pipeline/tests
 ```
@@ -88,6 +91,14 @@ python -m pytest pipeline/tests
   `pipeline/cache/renavam/AAAA-MM.parquet` (`codigo, marca_modelo, ano, qtd`) e um `.stats.json`
   com os totais. Ele falha se algum município ficar sem código IBGE ou se as somas não baterem.
 - Arquivos `.zip` (2013) e `.rar` (2015–2016) aparecem no manifesto, mas ainda não são lidos.
+- `pipeline/manifest/dimensoes.json`: mês → arquivos da SENATRAN por UF e município com outros
+  recortes, de 2024-01 em diante: cor (C), combustível (D), potência (E), ano de fabricação/modelo (F),
+  tipo/espécie/eixos (G) e restrição (H). O CEP (A) fica de fora (22 mil valores, a maioria inválida) e
+  não há arquivo de cilindrada. O comando `dimensoes` grava um Parquet por dimensão em
+  `pipeline/cache/dimensoes/AAAA-MM/` (`codigo`, colunas da dimensão, `qtd`) e um `.stats.json`.
+  Ele falha se algum município ficar sem código IBGE, se um município do IBGE não aparecer, se houver
+  chave repetida ou se os totais por município não baterem entre as dimensões (na restrição, que pode
+  contar um veículo mais de uma vez, o total só precisa ser maior ou igual).
 
 ## Dados do site
 
