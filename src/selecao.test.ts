@@ -40,7 +40,12 @@ describe("URL da seleção", () => {
   it("lê tipo e métrica da query", () => {
     expect(
       lerSelecao("?tipo=caminhao-trator&metrica=por-1000-habitantes", tipos),
-    ).toEqual({ tipo: "CAMINHAO TRATOR", metrica: "por1000", veiculo: null });
+    ).toEqual({
+      tipo: "CAMINHAO TRATOR",
+      metrica: "por1000",
+      veiculo: null,
+      dimensao: null,
+    });
   });
 
   it("usa o padrão para valores ausentes ou desconhecidos", () => {
@@ -48,30 +53,47 @@ describe("URL da seleção", () => {
       tipo: "TOTAL",
       metrica: "total",
       veiculo: null,
+      dimensao: null,
     });
     expect(lerSelecao("?tipo=nave&metrica=xyz", tipos)).toEqual({
       tipo: "TOTAL",
       metrica: "total",
       veiculo: null,
+      dimensao: null,
     });
   });
 
   it("escreve a query omitindo os valores padrão", () => {
     expect(
-      escreverSelecao({ tipo: "TOTAL", metrica: "total", veiculo: null }),
+      escreverSelecao({
+        tipo: "TOTAL",
+        metrica: "total",
+        veiculo: null,
+        dimensao: null,
+      }),
     ).toBe("");
     expect(
-      escreverSelecao({ tipo: "MOTOCICLETA", metrica: "total", veiculo: null }),
+      escreverSelecao({
+        tipo: "MOTOCICLETA",
+        metrica: "total",
+        veiculo: null,
+        dimensao: null,
+      }),
     ).toBe("?tipo=motocicleta");
     expect(
-      escreverSelecao({ tipo: "TOTAL", metrica: "por1000", veiculo: null }),
+      escreverSelecao({
+        tipo: "TOTAL",
+        metrica: "por1000",
+        veiculo: null,
+        dimensao: null,
+      }),
     ).toBe("?metrica=por-1000-habitantes");
   });
 
   it("mantém outros parâmetros", () => {
     expect(
       escreverSelecao(
-        { tipo: "BONDE", metrica: "total", veiculo: null },
+        { tipo: "BONDE", metrica: "total", veiculo: null, dimensao: null },
         "?x=1&tipo=bonde",
       ),
     ).toBe("?x=1&tipo=bonde");
@@ -80,7 +102,7 @@ describe("URL da seleção", () => {
   it("ida e volta preserva a seleção", () => {
     for (const t of tipos) {
       for (const metrica of ["total", "por1000"] as const) {
-        const s = { tipo: t.coluna, metrica, veiculo: null };
+        const s = { tipo: t.coluna, metrica, veiculo: null, dimensao: null };
         expect(lerSelecao(escreverSelecao(s), tipos)).toEqual(s);
       }
     }
@@ -91,6 +113,7 @@ describe("URL da seleção", () => {
       tipo: "TOTAL",
       metrica: "participacao" as const,
       veiculo: { marca: "chevrolet", modelo: "onix" },
+      dimensao: null,
     };
     const q = escreverSelecao(s);
     expect(q).toBe("?metrica=percentual-da-frota&marca=chevrolet&modelo=onix");
@@ -105,7 +128,10 @@ describe("URL da seleção", () => {
     );
     expect(lerSelecao("?marca=<x>", tipos).veiculo).toBeNull();
     expect(
-      escreverSelecao({ ...s, veiculo: null }, "?marca=a&modelo=b&x=1"),
+      escreverSelecao(
+        { ...s, veiculo: null, dimensao: null },
+        "?marca=a&modelo=b&x=1",
+      ),
     ).toBe("?x=1&metrica=percentual-da-frota");
   });
 
@@ -119,6 +145,7 @@ describe("URL da seleção", () => {
       tipo: "TOTAL",
       metrica: "total",
       veiculo: { marca: "volkswagen", modelo: "gol" },
+      dimensao: null,
     });
   });
 

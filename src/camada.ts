@@ -16,6 +16,8 @@ export interface Camada {
   base: Map<string, number>;
   /** Página da marca/modelo, quando a camada é um filtro de veículo. */
   pagina: string | null;
+  /** Mostra "% da frota" no balão mesmo sem página (filtro de dimensão). */
+  participacao?: boolean;
 }
 
 export function camadaDoTipo(

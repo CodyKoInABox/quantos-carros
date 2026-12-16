@@ -812,3 +812,67 @@ body {
     min-width: 0;
   }
 }
+
+/* Mais filtros: combustível, cor, potência, espécie, eixos, restrição */
+.mais-filtros {
+  position: relative;
+}
+
+.mais-filtros summary {
+  cursor: pointer;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid #afb8c1;
+  border-radius: 6px;
+  background: #ffffff;
+  white-space: nowrap;
+  list-style: none;
+}
+
+.mais-filtros summary::-webkit-details-marker {
+  display: none;
+}
+
+.mais-filtros summary::after {
+  content: " ▾";
+  color: #57606a;
+}
+
+.mais-filtros[open] summary::after {
+  content: " ▴";
+}
+
+.mais-filtros summary:focus-visible {
+  outline: 2px solid #d9480f;
+  outline-offset: 1px;
+}
+
+.mais-filtros.ativo summary {
+  border-color: #2171b5;
+  color: #2171b5;
+  font-weight: 600;
+}
+
+.mais-filtros-corpo {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  padding: 0.6rem 0.75rem;
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+}
+
+.mais-filtros-corpo select {
+  max-width: 16rem;
+}
+
+@media (max-width: 600px) {
+  .mais-filtros-corpo {
+    max-width: calc(100vw - 1rem);
+  }
+}
