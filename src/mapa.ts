@@ -33,6 +33,8 @@ export interface MapaOpcoes {
 
 export interface MapaControle {
   definirValores: (valores: Map<string, number>) => void;
+  /** Troca a escala de cores (expressão de fill-color). */
+  definirCor: (cor: FillColor) => void;
   destacar: (codigo: string | null) => void;
 }
 
@@ -177,6 +179,9 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
     map.on("load", () => {
       resolve({
         destacar,
+        definirCor: (cor) => {
+          map.setPaintProperty(CAMADA_PREENCHIMENTO, "fill-color", cor);
+        },
         definirValores: (valores) => {
           const source = map.getSource(FONTE_MUNICIPIOS) as
             GeoJSONSource | undefined;
@@ -184,7 +189,7 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
           for (const [codigo, valor] of valores) {
             map.setFeatureState(
               { source: FONTE_MUNICIPIOS, id: codigo },
-              { total: valor },
+              { valor },
             );
           }
         },

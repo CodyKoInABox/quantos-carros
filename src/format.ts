@@ -66,3 +66,18 @@ export function porHabitante(
   if (!populacao || populacao <= 0) return null;
   return veiculos / populacao;
 }
+
+const umaCasa = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const ateTresCasas = new Intl.NumberFormat("pt-BR", {
+  maximumFractionDigits: 3,
+});
+
+/**
+ * Valor por 1.000 habitantes: até três casas decimais abaixo de 1 (tipos raros),
+ * uma casa abaixo de 100 e inteiro a partir de 100 (ex.: 0,023; 12,3; 1.043).
+ */
+export function formatarPorMil(valor: number): string {
+  if (valor > 0 && valor < 0.0005) return "< 0,001";
+  if (valor > 0 && valor < 1) return ateTresCasas.format(valor);
+  return valor < 100 ? umaCasa.format(valor) : inteiro.format(valor);
+}

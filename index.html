@@ -15,6 +15,23 @@
       <p class="subtitulo">Veículos registrados por município</p>
       <p id="mes-referencia" class="mes"></p>
     </header>
+    <div class="controles" role="group" aria-label="Opções do mapa">
+      <label class="controle">
+        <span>Tipo de veículo</span>
+        <select id="tipo"></select>
+      </label>
+      <fieldset class="controle metrica">
+        <legend class="sr-only">Métrica</legend>
+        <label
+          ><input type="radio" name="metrica" value="total" checked />
+          Total</label
+        >
+        <label
+          ><input type="radio" name="metrica" value="por1000" /> Por 1.000
+          hab.</label
+        >
+      </fieldset>
+    </div>
     <main id="mapa-area">
       <div
         id="mapa"
