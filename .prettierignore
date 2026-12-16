@@ -6,3 +6,4 @@ pipeline/cache/
 pipeline/out/
 public/data/
 pipeline/manifest/renavam.json
+pipeline/manifest/dimensoes.json
