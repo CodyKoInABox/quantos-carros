@@ -1,37 +1,39 @@
-/** Campo de busca de cidades (combobox acessível, navegável pelo teclado). */
+/** Campo de busca de cidades, marcas e modelos (combobox acessível, navegável pelo teclado). */
 
-import { buscar, moverAtivo } from "./busca";
-import { hashMunicipio } from "./rotas";
+import { buscar, limitarPorTipo, moverAtivo } from "./busca";
+import { esc } from "./html";
 import type { ItemBusca } from "./busca";
 
-function esc(texto: string): string {
-  return texto.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ]!,
-  );
+const POR_TIPO = 5;
+const LIMITE = 10;
+
+export interface OpcoesBusca {
+  /** Carrega itens extras (marcas e modelos) na primeira vez que o campo é usado. */
+  carregarMais?: () => Promise<ItemBusca[]>;
 }
 
 /**
- * Cria a busca dentro de `container`. Escolher uma cidade abre a página dela.
+ * Cria a busca dentro de `container`. Escolher um resultado abre a página dele.
  */
 export function criarBusca(
   container: HTMLElement,
-  indice: ItemBusca[],
+  indiceInicial: ItemBusca[],
+  opcoes: OpcoesBusca = {},
 ): { limpar: () => void } {
   const id = "busca-cidades";
+  let indice = indiceInicial;
   container.classList.add("busca");
   container.innerHTML =
-    `<label class="sr-only" for="${id}">Buscar cidade</label>` +
-    `<input id="${id}" type="search" placeholder="Buscar cidade…" autocomplete="off" spellcheck="false"` +
+    `<label class="sr-only" for="${id}">Buscar cidade, marca ou modelo</label>` +
+    `<input id="${id}" type="search" placeholder="Buscar cidade, marca ou modelo…" autocomplete="off" spellcheck="false"` +
     ` role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-lista" />` +
-    `<ul id="${id}-lista" class="busca-lista" role="listbox" aria-label="Cidades encontradas" hidden></ul>`;
+    `<ul id="${id}-lista" class="busca-lista" role="listbox" aria-label="Resultados da busca" hidden></ul>`;
   const input = container.querySelector<HTMLInputElement>("input")!;
   const lista = container.querySelector<HTMLUListElement>("ul")!;
   let resultados: ItemBusca[] = [];
   let ativo = -1;
+  let carregandoMais: Promise<void> | null = null;
+  let maisCarregados = !opcoes.carregarMais;
 
   const marcarAtivo = () => {
     const itens = lista.querySelectorAll<HTMLElement>("li");
@@ -58,24 +60,47 @@ export function criarBusca(
   };
 
   const atualizar = () => {
-    resultados = buscar(indice, input.value);
+    resultados = limitarPorTipo(
+      buscar(indice, input.value, 200),
+      POR_TIPO,
+      LIMITE,
+    );
     ativo = -1;
     if (!input.value.trim()) {
       fechar();
       return;
     }
+    const aviso = maisCarregados
+      ? ""
+      : `<li class="busca-vazio" role="option" aria-disabled="true">Carregando marcas e modelos…</li>`;
     lista.innerHTML = resultados.length
       ? resultados
           .map(
             (r, i) =>
-              `<li id="${id}-op-${i}" role="option" aria-selected="false" data-i="${i}">` +
-              `<span>${esc(r.nome)}</span> <span class="busca-uf">${esc(r.uf)}</span></li>`,
+              `<li id="${id}-op-${i}" role="option" aria-selected="false" data-i="${i}" data-tipo="${r.tipo}">` +
+              `<span>${esc(r.nome)}</span> <span class="busca-uf">${esc(r.detalhe)}</span></li>`,
           )
-          .join("")
-      : `<li class="busca-vazio" role="option" aria-disabled="true">Nenhuma cidade encontrada</li>`;
+          .join("") + aviso
+      : aviso ||
+        `<li class="busca-vazio" role="option" aria-disabled="true">Nada encontrado</li>`;
     lista.hidden = false;
     input.setAttribute("aria-expanded", "true");
     marcarAtivo();
+  };
+
+  const garantirMais = () => {
+    if (maisCarregados || carregandoMais || !opcoes.carregarMais) return;
+    carregandoMais = opcoes
+      .carregarMais()
+      .then((mais) => {
+        indice = indiceInicial.concat(mais);
+        maisCarregados = true;
+        if (document.activeElement === input && input.value.trim()) atualizar();
+      })
+      .catch((e: unknown) => {
+        console.error(e);
+        maisCarregados = true;
+      });
   };
 
   const escolher = (i: number) => {
@@ -83,11 +108,15 @@ export function criarBusca(
     if (!r) return;
     limpar();
     input.blur();
-    window.location.hash = hashMunicipio(r.codigo, r.nome);
+    window.location.hash = r.hash;
   };
 
-  input.addEventListener("input", atualizar);
+  input.addEventListener("input", () => {
+    garantirMais();
+    atualizar();
+  });
   input.addEventListener("focus", () => {
+    garantirMais();
     if (input.value.trim()) atualizar();
   });
   input.addEventListener("keydown", (e) => {

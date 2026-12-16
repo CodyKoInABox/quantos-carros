@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buscar, criarIndice, moverAtivo, normalizar } from "./busca";
+import {
+  buscar,
+  criarIndice,
+  criarIndiceVeiculos,
+  limitarPorTipo,
+  moverAtivo,
+  normalizar,
+} from "./busca";
 
 const indice = criarIndice({
   "3550308": { nome: "São Paulo", uf: "SP", populacao: 1 },
@@ -64,5 +71,90 @@ describe("moverAtivo", () => {
 
   it("sem resultados fica -1", () => {
     expect(moverAtivo(-1, 1, 0)).toBe(-1);
+  });
+});
+
+describe("marcas e modelos", () => {
+  const veiculos = criarIndiceVeiculos({
+    marcas: [
+      {
+        id: 0,
+        nome: "Chevrolet",
+        slug: "chevrolet",
+        grupo: "veiculo",
+        total: 100,
+        arquivo: -1,
+      },
+      {
+        id: 1,
+        nome: "Volkswagen",
+        slug: "volkswagen",
+        grupo: "veiculo",
+        total: 90,
+        arquivo: -1,
+      },
+      {
+        id: 2,
+        nome: "Sem Informação",
+        slug: "sem-informacao",
+        grupo: "sem_informacao",
+        total: 5,
+        arquivo: -1,
+      },
+    ],
+    modelos: [
+      {
+        id: 0,
+        marca: 1,
+        nome: "Gol",
+        slug: "gol",
+        grupo: "veiculo",
+        total: 50,
+      },
+      {
+        id: 1,
+        marca: 0,
+        nome: "Onix",
+        slug: "onix",
+        grupo: "veiculo",
+        total: 40,
+      },
+      {
+        id: 2,
+        marca: 0,
+        nome: "Onix Plus",
+        slug: "onix-plus",
+        grupo: "veiculo",
+        total: 10,
+      },
+    ],
+  });
+  const tudo = [...indice, ...veiculos];
+
+  it("cria links e ignora sem informação", () => {
+    expect(veiculos.map((v) => v.hash)).toEqual([
+      "#/marca/chevrolet",
+      "#/marca/volkswagen",
+      "#/modelo/volkswagen/gol",
+      "#/modelo/chevrolet/onix",
+      "#/modelo/chevrolet/onix-plus",
+    ]);
+  });
+
+  it("acha modelo pelo nome ou por marca + nome, mais comum primeiro", () => {
+    expect(buscar(tudo, "onix").map((r) => r.hash)).toEqual([
+      "#/modelo/chevrolet/onix",
+      "#/modelo/chevrolet/onix-plus",
+    ]);
+    expect(buscar(tudo, "chevrolet onix")[0]?.hash).toBe(
+      "#/modelo/chevrolet/onix",
+    );
+    expect(buscar(tudo, "chev")[0]?.tipo).toBe("marca");
+    expect(buscar(tudo, "let onix")).toEqual([]);
+  });
+
+  it("limita por tipo mantendo a ordem", () => {
+    const r = limitarPorTipo(buscar(tudo, "o", 50), 1, 10);
+    expect(r.map((x) => x.tipo)).toEqual(["modelo", "marca", "cidade"]);
   });
 });
