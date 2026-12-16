@@ -1,3 +1,6 @@
 dist/
 coverage/
 package-lock.json
+.venv/
+pipeline/cache/
+pipeline/out/
