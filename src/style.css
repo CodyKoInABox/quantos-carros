@@ -166,4 +166,17 @@ body {
     margin-left: 0;
     width: 100%;
   }
+
+  /* Legenda no topo para não ficar coberta pelo painel de informações. */
+  .legenda {
+    top: 0.5rem;
+    bottom: auto;
+    left: 0.5rem;
+  }
+
+  .info {
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
+  }
 }
