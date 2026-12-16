@@ -20,6 +20,8 @@ import {
   formatarPorMil,
 } from "./format";
 import { criarMapa } from "./mapa";
+import { renderizarMunicipio } from "./municipio";
+import { hashMunicipio, lerRota } from "./rotas";
 import {
   escreverSelecao,
   lerSelecao,
@@ -59,6 +61,7 @@ function conteudoMunicipio(
   selecao: Selecao,
   valores: Map<string, number>,
   codigo: string,
+  toque: boolean,
 ): string {
   const m = dados.municipios[codigo];
   if (!m) return "";
@@ -72,6 +75,11 @@ function conteudoMunicipio(
     `Por 1.000 hab.: ${porMil === null ? "–" : formatarPorMil(porMil)}`,
     `População (${dados.meta.populacao.ano}): ${formatarInteiro(m.populacao)}`,
   ];
+  if (!toque) {
+    linhas.push(
+      `<div class="dica-acao">Clique para ver a página da cidade</div>`,
+    );
+  }
   return linhas.map((l) => `<div>${l}</div>`).join("");
 }
 
@@ -171,6 +179,7 @@ async function iniciar(): Promise<void> {
         selecao,
         valoresDoTipo(selecao.tipo),
         codigo,
+        toque,
       );
 
     const limitesIniciais = limitesParaValores(
@@ -207,13 +216,23 @@ async function iniciar(): Promise<void> {
         dica.style.top = `${Math.max(0, topo)}px`;
       },
       aoTocar: (codigo) => {
-        if (!toque) return;
+        if (!toque) {
+          if (codigo !== null && dados.municipios[codigo]) {
+            window.location.hash = hashMunicipio(
+              codigo,
+              dados.municipios[codigo]?.nome,
+            );
+          }
+          return;
+        }
         codigoInfo = codigo;
         if (codigo === null) {
           info.hidden = true;
           return;
         }
-        info.querySelector(".info-conteudo")!.innerHTML = conteudoAtual(codigo);
+        info.querySelector(".info-conteudo")!.innerHTML =
+          conteudoAtual(codigo) +
+          `<a class="info-link" href="${hashMunicipio(codigo, dados.municipios[codigo]?.nome)}">Ver página da cidade →</a>`;
         info.hidden = false;
       },
     });
@@ -286,6 +305,32 @@ async function iniciar(): Promise<void> {
       codigoInfo = null;
       mapa.destacar(null);
     });
+    const pagina = el("pagina-municipio");
+    const partesMapa = [
+      el("mapa-area"),
+      document.querySelector<HTMLElement>(".controles")!,
+    ];
+    let mostrandoMunicipio = false;
+    const mostrarRota = () => {
+      const rota = lerRota(window.location.hash);
+      if (rota.pagina === "municipio") {
+        renderizarMunicipio(pagina, dados, rota.codigo);
+        pagina.hidden = false;
+        for (const p of partesMapa) p.hidden = true;
+        dica.hidden = true;
+        mostrandoMunicipio = true;
+        window.scrollTo(0, 0);
+      } else {
+        pagina.hidden = true;
+        for (const p of partesMapa) p.hidden = false;
+        document.title = "Quantos Carros";
+        if (mostrandoMunicipio) mapa.redimensionar();
+        mostrandoMunicipio = false;
+      }
+    };
+    window.addEventListener("hashchange", mostrarRota);
+    mostrarRota();
+
     carregando.hidden = true;
   } catch (erro) {
     console.error(erro);

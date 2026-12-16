@@ -32,6 +32,7 @@ export interface MapaOpcoes {
 }
 
 export interface MapaControle {
+  redimensionar: () => void;
   definirValores: (valores: Map<string, number>) => void;
   /** Troca a escala de cores (expressão de fill-color). */
   definirCor: (cor: FillColor) => void;
@@ -178,6 +179,7 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
   return new Promise((resolve) => {
     map.on("load", () => {
       resolve({
+        redimensionar: () => map.resize(),
         destacar,
         definirCor: (cor) => {
           map.setPaintProperty(CAMADA_PREENCHIMENTO, "fill-color", cor);
