@@ -1,6 +1,10 @@
 /** Rotas por hash: funcionam no GitHub Pages sem servidor e podem ser compartilhadas. */
 
-export type Rota = { pagina: "mapa" } | { pagina: "municipio"; codigo: string };
+export type Rota =
+  | { pagina: "mapa" }
+  | { pagina: "municipio"; codigo: string }
+  | { pagina: "marca"; marca: string }
+  | { pagina: "modelo"; marca: string; modelo: string };
 
 /** "São Paulo" → "sao-paulo". */
 export function slugNome(nome: string): string {
@@ -18,7 +22,20 @@ export function slugNome(nome: string): string {
  */
 export function lerRota(hash: string): Rota {
   const m = /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/?$/.exec(hash);
-  return m ? { pagina: "municipio", codigo: m[1]! } : { pagina: "mapa" };
+  if (m) return { pagina: "municipio", codigo: m[1]! };
+  const ma = /^#\/marca\/([a-z0-9-]+)\/?$/.exec(hash);
+  if (ma) return { pagina: "marca", marca: ma[1]! };
+  const mo = /^#\/modelo\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/.exec(hash);
+  if (mo) return { pagina: "modelo", marca: mo[1]!, modelo: mo[2]! };
+  return { pagina: "mapa" };
+}
+
+export function hashMarca(slug: string): string {
+  return "#/marca/" + slug;
+}
+
+export function hashModelo(marcaSlug: string, modeloSlug: string): string {
+  return "#/modelo/" + marcaSlug + "/" + modeloSlug;
 }
 
 /** Hash da página do município, com slug legível quando o nome é conhecido. */

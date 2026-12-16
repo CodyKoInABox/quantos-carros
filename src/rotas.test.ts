@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { hashMunicipio, lerRota, slugNome } from "./rotas";
+import {
+  hashMarca,
+  hashModelo,
+  hashMunicipio,
+  lerRota,
+  slugNome,
+} from "./rotas";
 import { regiaoDoCodigo } from "./municipio";
 
 describe("lerRota", () => {
@@ -52,5 +58,25 @@ describe("regiaoDoCodigo", () => {
     expect(regiaoDoCodigo("3550308")).toBe("Sudeste");
     expect(regiaoDoCodigo("4106902")).toBe("Sul");
     expect(regiaoDoCodigo("5300108")).toBe("Centro-Oeste");
+  });
+});
+
+describe("rotas de marca e modelo", () => {
+  it("lê marca e modelo", () => {
+    expect(lerRota("#/marca/volkswagen")).toEqual({
+      pagina: "marca",
+      marca: "volkswagen",
+    });
+    expect(lerRota("#/modelo/chevrolet/onix")).toEqual({
+      pagina: "modelo",
+      marca: "chevrolet",
+      modelo: "onix",
+    });
+    expect(lerRota("#/modelo/chevrolet")).toEqual({ pagina: "mapa" });
+    expect(lerRota("#/marca/VW")).toEqual({ pagina: "mapa" });
+  });
+  it("monta os hashes", () => {
+    expect(hashMarca("mercedes-benz")).toBe("#/marca/mercedes-benz");
+    expect(hashModelo("vw", "gol")).toBe("#/modelo/vw/gol");
   });
 });
