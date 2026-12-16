@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import sys
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from pipeline.ibge import malha, populacao
 from pipeline.renavam import ckan as renavam_ckan
 from pipeline.renavam import download as renavam_download
 from pipeline.renavam import parser as renavam_parser
+from pipeline.renavam import site as renavam_site
 from pipeline.senatran import ibge, manifest
 from pipeline.senatran.download import UnsupportedFormatError, download
 from pipeline.senatran.parser import parse_file
@@ -182,6 +184,46 @@ def cmd_renavam(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_marca_modelo(args: argparse.Namespace) -> int:
+    months = renavam_ckan.load_manifest()["months"]
+    month = max(months) if args.month == "latest" else args.month
+    parquet = renavam_download.CACHE_DIR / f"{month}.parquet"
+    if not parquet.exists():
+        print(f"Falta {parquet}; rode: python -m pipeline renavam --month {month}", file=sys.stderr)
+        return 1
+    stats = json.loads(parquet.with_suffix(".stats.json").read_text(encoding="utf-8"))
+    data_dir = Path(args.data_dir) if args.data_dir else build.PUBLIC_DATA_DIR
+    municipios = json.loads((data_dir / "municipios.json").read_text(encoding="utf-8"))
+    frota_tipo = json.loads((data_dir / "frota" / f"{month}.json").read_text(encoding="utf-8"))
+    i_total = frota_tipo["colunas"].index("TOTAL")
+    total_tipo = sum(v[i_total] for v in frota_tipo["municipios"].values())
+
+    arquivos = renavam_site.build(parquet, municipios, month)
+    renavam_site.validate(arquivos, stats)
+    arquivos["indice.json"]["fonte"] = renavam_site.fonte(months[month], stats, total_tipo)
+
+    out = data_dir / "mm"
+    for old in sorted(out.rglob("*.json")) if out.exists() else []:
+        old.unlink()
+    tamanhos: dict[str, list[int]] = {}
+    for rel, conteudo in sorted(arquivos.items()):
+        path = out / rel
+        build.write_json(path, conteudo)
+        raw, gz = build.file_sizes(path)
+        grupo = rel.split("/")[0] if "/" in rel else rel
+        t = tamanhos.setdefault(grupo, [0, 0, 0, 0])
+        t[0] += 1
+        t[1] += raw
+        t[2] += gz
+        t[3] = max(t[3], gz)
+    print(f"Mês: {month}; total nos municípios: {stats['total_municipios']}")
+    print(f"Diferença para a frota por tipo: {total_tipo - stats['total_municipios']}")
+    print("Arquivos em public/data/mm (quantidade, bytes, gzip, maior gzip):")
+    for grupo, (n, raw, gz, maior) in tamanhos.items():
+        print(f"  {grupo}: {n} arquivo(s), {raw} B, {gz} B gzip, maior {maior} B gzip")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -212,6 +254,11 @@ def main(argv: list[str] | None = None) -> int:
     p_ren.add_argument("--force", action="store_true", help="ignora o cache de downloads")
     p_ren.set_defaults(func=cmd_renavam)
 
+    p_mm = sub.add_parser("marca-modelo", help="gera public/data/mm/ (marca/modelo)")
+    p_mm.add_argument("--month", default="latest", help="YYYY-MM ou 'latest' (padrão)")
+    p_mm.add_argument("--data-dir", help="diretório de dados (padrão: public/data)")
+    p_mm.set_defaults(func=cmd_marca_modelo)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
@@ -224,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
         renavam_ckan.CkanError,
         renavam_download.DownloadError,
         renavam_parser.ParseError,
+        renavam_site.SiteError,
     ) as e:
         print(f"Erro: {e}", file=sys.stderr)
         return 1
