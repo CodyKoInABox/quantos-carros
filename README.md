@@ -12,13 +12,19 @@ O mapa mostra a frota registrada em cada município no mês mais recente (indica
   **% da frota** (participação do veículo na frota do município), e o tipo de veículo fica desativado.
   Os dados de cada marca são carregados só quando o filtro é usado. As páginas de marca e de modelo
   têm o link **Ver no mapa**.
+- **Mais filtros**: abre dois campos, **Característica** (combustível, cor, potência, espécie, eixos ou
+  restrição) e **Valor** (ex.: Elétrico, Vermelha, Acima de 500 cv). O mapa passa a mostrar essa
+  categoria, e o arquivo da dimensão só é baixado quando ela é escolhida. Esse filtro é exclusivo com o
+  tipo de veículo e com marca/modelo; com ele ativo aparecem as métricas **Total**, **Por 1.000 hab.** e
+  **% da frota**, e a linha "Mostrando … · Limpar filtro". Na restrição, "% da frota" usa a frota total
+  do município.
 - **Total / Por 1.000 hab.**: alterna entre a quantidade de veículos e a quantidade por 1.000 habitantes
   (usando a população estimada do IBGE). As faixas de cor são recalculadas a cada seleção.
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo
   `?tipo=motocicleta&metrica=por-1000-habitantes` ou
-  `?marca=volkswagen&modelo=gol&metrica=percentual-da-frota`.
+  `?marca=volkswagen&modelo=gol&metrica=percentual-da-frota`. O filtro de característica usa `?dim=combustivel&valor=eletrico&metrica=percentual-da-frota`, e os links **Ver no mapa** da página da cidade levam a ele.
 
 Ao clicar em um município abre a página da cidade, com veículos por tipo, marcas e modelos, idade da
 frota, ano de fabricação e ano do modelo, combustível, cor, potência, espécie, eixos e restrições.
