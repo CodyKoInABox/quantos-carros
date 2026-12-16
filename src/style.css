@@ -564,3 +564,83 @@ body {
     white-space: normal;
   }
 }
+
+/* Marcas e modelos na página da cidade */
+.carregando-mm {
+  color: #57606a;
+}
+
+.resumo-4 .sub {
+  display: block;
+  margin-top: 0.15rem;
+  color: #57606a;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.destaques {
+  margin: 0.9rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.destaques li {
+  margin: 0.25rem 0;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: #eaeef2;
+  color: #57606a;
+  font-size: 0.7rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.lista-completa {
+  margin-top: 0.75rem;
+}
+
+.lista-completa summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #0969da;
+}
+
+.lista-controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0.6rem 0 0.2rem;
+  font-size: 0.9rem;
+}
+
+.lista-controles input,
+.lista-controles select {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #afb8c1;
+  border-radius: 6px;
+}
+
+.lista-controles input {
+  flex: 1 1 12rem;
+  max-width: 20rem;
+}
+
+.botao-mais {
+  margin-top: 0.6rem;
+  font: inherit;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #afb8c1;
+  border-radius: 6px;
+  background: #f6f8fa;
+  cursor: pointer;
+}
+
+.mm-fonte {
+  margin-top: 1rem;
+}
