@@ -9,6 +9,9 @@ from pathlib import Path
 
 from pipeline import build
 from pipeline.ibge import malha, populacao
+from pipeline.renavam import ckan as renavam_ckan
+from pipeline.renavam import download as renavam_download
+from pipeline.renavam import parser as renavam_parser
 from pipeline.senatran import ibge, manifest
 from pipeline.senatran.download import UnsupportedFormatError, download
 from pipeline.senatran.parser import parse_file
@@ -140,6 +143,45 @@ def cmd_build(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_renavam_manifest(args: argparse.Namespace) -> int:
+    m = renavam_ckan.build_manifest(renavam_ckan.fetch_package())
+    renavam_ckan.save_manifest(m)
+    months = m["months"]
+    print(f"Manifesto salvo em {renavam_ckan.MANIFEST_PATH}")
+    print(f"Meses: {len(months)} ({min(months)} a {max(months)})")
+    print(f"Meses faltando no intervalo: {m['missing_months'] or 'nenhum'}")
+    print(f"Recursos não reconhecidos: {len(m['unresolved'])}")
+    return 0
+
+
+def cmd_renavam(args: argparse.Namespace) -> int:
+    months = renavam_ckan.load_manifest()["months"]
+    if not months:
+        print("Manifesto vazio; rode: python -m pipeline renavam-manifest", file=sys.stderr)
+        return 1
+    month = max(months) if args.month == "latest" else args.month
+    if month not in months:
+        print(f"Mês {month} não está no manifesto", file=sys.stderr)
+        return 1
+    entry = months[month]
+    if entry["format"] != "zip":
+        print(f"Mês {month}: formato {entry['format']} não suportado", file=sys.stderr)
+        return 1
+    zip_path = renavam_download.download_zip(month, entry, force=args.force)
+    txt = renavam_download.extract_text(zip_path, force=args.force)
+    out = renavam_download.CACHE_DIR / f"{month}.parquet"
+    stats = renavam_parser.parse(txt, ibge.fetch_ibge_municipios(), ibge.load_aliases(), out)
+    print(f"Mês: {month} ({entry['filename']})")
+    print(f"Linhas: {stats.linhas}; total: {stats.total}")
+    print(f"Municípios casados: {stats.municipios} ({stats.via_alias} via apelido)")
+    print(f"Sem município: {stats.sem_municipio}")
+    print(f"Ano de fabricação sem informação: {stats.ano_sem_informacao}")
+    print(f"Marca/modelo 'Sem Informação': {stats.marca_modelo_sem_informacao}")
+    print(f"Marcas/modelos distintos: {stats.marcas_modelos}")
+    print(f"Saída: {out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -162,6 +204,14 @@ def main(argv: list[str] | None = None) -> int:
     p_build.add_argument("--force", action="store_true", help="ignora o cache de downloads")
     p_build.set_defaults(func=cmd_build)
 
+    p_rm = sub.add_parser("renavam-manifest", help="atualiza pipeline/manifest/renavam.json (CKAN)")
+    p_rm.set_defaults(func=cmd_renavam_manifest)
+
+    p_ren = sub.add_parser("renavam", help="baixa e lê a frota por marca/modelo de um mês")
+    p_ren.add_argument("--month", default="latest", help="YYYY-MM ou 'latest' (padrão)")
+    p_ren.add_argument("--force", action="store_true", help="ignora o cache de downloads")
+    p_ren.set_defaults(func=cmd_renavam)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
@@ -171,6 +221,9 @@ def main(argv: list[str] | None = None) -> int:
         build.BuildError,
         malha.MalhaError,
         populacao.PopulacaoError,
+        renavam_ckan.CkanError,
+        renavam_download.DownloadError,
+        renavam_parser.ParseError,
     ) as e:
         print(f"Erro: {e}", file=sys.stderr)
         return 1
