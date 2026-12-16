@@ -1,13 +1,27 @@
-/** Busca de municípios por nome, sem diferenciar acentos nem maiúsculas. */
+/** Busca de municípios, marcas e modelos por nome, sem diferenciar acentos nem maiúsculas. */
 
 import type { Municipios } from "./dados";
+import type { IndiceMM } from "./mm";
+import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
+
+export type TipoBusca = "cidade" | "marca" | "modelo";
 
 export interface ItemBusca {
-  codigo: string;
+  tipo: TipoBusca;
   nome: string;
-  uf: string;
+  /** Texto curto ao lado do nome: UF, "marca", "modelo · Chevrolet". */
+  detalhe: string;
+  hash: string;
   /** Nome normalizado, calculado uma vez. */
   chave: string;
+  /** Outra forma aceita (ex.: "chevrolet onix" para o modelo Onix). */
+  chave2?: string;
+  /** Desempate: maior primeiro (frota nacional para marca/modelo; 0 para cidade). */
+  peso: number;
+  /** Reboques e máquinas: aparecem depois dos veículos com a mesma qualidade de acerto. */
+  secundario?: boolean;
+  codigo?: string;
+  uf?: string;
 }
 
 /** Minúsculas, sem acentos e com espaços simples: "São  Paulo" → "sao paulo". */
@@ -24,17 +38,61 @@ export function normalizar(texto: string): string {
 /** Monta o índice de busca a partir de municipios.json. */
 export function criarIndice(municipios: Municipios): ItemBusca[] {
   return Object.entries(municipios).map(([codigo, m]) => ({
+    tipo: "cidade" as const,
     codigo,
     nome: m.nome,
     uf: m.uf,
+    detalhe: m.uf,
+    hash: hashMunicipio(codigo, m.nome),
     chave: normalizar(m.nome),
+    peso: 0,
   }));
 }
 
+/** Itens de marca e modelo a partir do índice de marca/modelo (sem "sem informação"). */
+export function criarIndiceVeiculos(
+  mm: Pick<IndiceMM, "marcas" | "modelos">,
+): ItemBusca[] {
+  const out: ItemBusca[] = [];
+  for (const m of mm.marcas) {
+    if (m.grupo === "sem_informacao") continue;
+    out.push({
+      tipo: "marca",
+      nome: m.nome,
+      detalhe: m.grupo === "reboque" ? "marca de reboques" : "marca",
+      hash: hashMarca(m.slug),
+      chave: normalizar(m.nome),
+      peso: m.total,
+      secundario: m.grupo !== "veiculo",
+    });
+  }
+  for (const m of mm.modelos) {
+    if (m.grupo === "sem_informacao") continue;
+    const marca = mm.marcas[m.marca]!;
+    out.push({
+      tipo: "modelo",
+      nome: m.nome,
+      detalhe: `modelo · ${marca.nome}`,
+      hash: hashModelo(marca.slug, m.slug),
+      chave: normalizar(m.nome),
+      chave2: normalizar(`${marca.nome} ${m.nome}`),
+      peso: m.total,
+      secundario: m.grupo !== "veiculo",
+    });
+  }
+  return out;
+}
+
+function notaChave(chave: string, q: string): number {
+  const i = chave.indexOf(q);
+  if (i < 0) return 9;
+  return chave === q ? 0 : i === 0 ? 1 : chave[i - 1] === " " ? 2 : 3;
+}
+
 /**
- * Busca municípios cujo nome contém a consulta.
+ * Busca itens cujo nome contém a consulta.
  * Ordem: nome igual, nome começa com a consulta, alguma palavra começa com a
- * consulta, resto. Empates: ordem alfabética.
+ * consulta, resto. Empates: maior peso, depois ordem alfabética.
  */
 export function buscar(
   indice: ItemBusca[],
@@ -45,15 +103,20 @@ export function buscar(
   if (!q) return [];
   const achados: { item: ItemBusca; nota: number }[] = [];
   for (const item of indice) {
-    const i = item.chave.indexOf(q);
-    if (i < 0) continue;
-    const nota =
-      item.chave === q ? 0 : i === 0 ? 1 : item.chave[i - 1] === " " ? 2 : 3;
-    achados.push({ item, nota });
+    let nota = notaChave(item.chave, q);
+    // Na forma "marca modelo" só vale acerto no começo de palavra ("chamonix s90" não acha "onix").
+    if (item.chave2) {
+      const n2 = notaChave(item.chave2, q);
+      if (n2 <= 2) nota = Math.min(nota, n2);
+    }
+    if (nota === 9) continue;
+    achados.push({ item, nota: item.secundario ? nota + 0.5 : nota });
   }
   achados.sort(
     (a, b) =>
-      a.nota - b.nota || a.item.chave.localeCompare(b.item.chave, "pt-BR"),
+      a.nota - b.nota ||
+      b.item.peso - a.item.peso ||
+      a.item.chave.localeCompare(b.item.chave, "pt-BR"),
   );
   return achados.slice(0, limite).map((a) => a.item);
 }
@@ -70,4 +133,22 @@ export function moverAtivo(
   if (total <= 0) return -1;
   if (atual < 0) return direcao === 1 ? 0 : total - 1;
   return (atual + direcao + total) % total;
+}
+
+/** Limita a quantidade por tipo, mantendo a ordem (evita 8 modelos e nenhuma cidade). */
+export function limitarPorTipo(
+  itens: ItemBusca[],
+  porTipo: number,
+  limite: number,
+): ItemBusca[] {
+  const conta = new Map<TipoBusca, number>();
+  const out: ItemBusca[] = [];
+  for (const it of itens) {
+    const n = conta.get(it.tipo) ?? 0;
+    if (n >= porTipo) continue;
+    conta.set(it.tipo, n + 1);
+    out.push(it);
+    if (out.length >= limite) break;
+  }
+  return out;
 }
