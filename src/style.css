@@ -335,6 +335,7 @@ body {
 }
 
 .tabela-rolagem {
+  position: relative; /* prende o .sr-only do cabeçalho, senão alarga a página no celular */
   overflow-x: auto;
 }
 
@@ -403,5 +404,75 @@ body {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 1.5rem;
+  }
+}
+
+.busca {
+  position: relative;
+  flex: 1 1 14rem;
+  max-width: 22rem;
+}
+
+.busca input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #afb8c1;
+  border-radius: 6px;
+}
+
+.busca input:focus-visible {
+  outline: 2px solid #d9480f;
+  outline-offset: 1px;
+}
+
+.busca-lista {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+  max-height: 60vh;
+  overflow-y: auto;
+  font-size: 0.9rem;
+}
+
+.busca-lista li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+}
+
+.busca-lista li[aria-selected="true"],
+.busca-lista li:hover {
+  background: #eaf2fb;
+}
+
+.busca-lista .busca-vazio {
+  cursor: default;
+  color: #57606a;
+}
+
+.busca-uf {
+  color: #57606a;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .busca {
+    flex-basis: 100%;
+    max-width: none;
+    order: 3;
   }
 }
