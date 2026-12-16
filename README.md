@@ -7,12 +7,18 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 O mapa mostra a frota registrada em cada município no mês mais recente (indicado no topo).
 
 - **Tipo de veículo**: escolha Total, Automóvel, Motocicleta, Caminhão etc. na lista acima do mapa.
+- **Marca ou modelo**: digite uma marca (ex.: Fiat) ou um modelo (ex.: Volkswagen Gol) no campo
+  **Marca ou modelo** para colorir o mapa por esse veículo. Com o filtro ativo aparece também a métrica
+  **% da frota** (participação do veículo na frota do município), e o tipo de veículo fica desativado.
+  Os dados de cada marca são carregados só quando o filtro é usado. As páginas de marca e de modelo
+  têm o link **Ver no mapa**.
 - **Total / Por 1.000 hab.**: alterna entre a quantidade de veículos e a quantidade por 1.000 habitantes
   (usando a população estimada do IBGE). As faixas de cor são recalculadas a cada seleção.
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo
-  `?tipo=motocicleta&metrica=por-1000-habitantes`.
+  `?tipo=motocicleta&metrica=por-1000-habitantes` ou
+  `?marca=volkswagen&modelo=gol&metrica=percentual-da-frota`.
 
 ## Como rodar
 

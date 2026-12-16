@@ -25,6 +25,7 @@ import {
 import type { Histograma, IndiceMM, ModeloDaMarca } from "./mm";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
+import { linkMapaVeiculo } from "./selecao";
 import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 
 /** População mínima para entrar no ranking "por 1.000 hab." (evita distorção de cidades minúsculas). */
@@ -416,8 +417,15 @@ function secaoModelosDaMarca(c: Ctx): string {
   );
 }
 
-function voltar(): string {
-  return `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>`;
+function voltar(veiculo?: { marca: string; modelo: string | null }): string {
+  const mapa = `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>`;
+  if (!veiculo) return `<p>${mapa}</p>`;
+  const alvo = linkMapaVeiculo(
+    window.location.pathname,
+    veiculo.marca,
+    veiculo.modelo,
+  );
+  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a></p>`;
 }
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
@@ -479,7 +487,7 @@ export async function renderizarMarca(
           ? ` <span class="tag">máquinas</span>`
           : "";
     container.innerHTML =
-      voltar() +
+      voltar({ marca: marca.slug, modelo: null }) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(marca.nome)}${tag}</h2>` +
       `<p class="municipio-sub">Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}</p></header>` +
       cartoes([
@@ -557,7 +565,7 @@ export async function renderizarModelo(
         (x) => x.marca === marca.id && x.total > modelo.total,
       ).length + 1;
     container.innerHTML =
-      voltar() +
+      voltar({ marca: marca.slug, modelo: modelo.slug }) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(alvo.nome)}</h2>` +
       `<p class="municipio-sub">Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}</p></header>` +
       cartoes([
