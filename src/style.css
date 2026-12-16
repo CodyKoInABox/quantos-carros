@@ -618,7 +618,7 @@ body {
   font-size: 0.9rem;
 }
 
-.lista-controles input,
+.lista-controles input[type="search"],
 .lista-controles select {
   font: inherit;
   padding: 0.25rem 0.5rem;
@@ -626,7 +626,7 @@ body {
   border-radius: 6px;
 }
 
-.lista-controles input {
+.lista-controles input[type="search"] {
   flex: 1 1 12rem;
   max-width: 20rem;
 }
@@ -647,4 +647,21 @@ body {
 
 .pagina-colunas > div {
   min-width: 0;
+}
+
+.nav-topo {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ranking-controles label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+@media (max-width: 600px) {
+  .nav-topo {
+    order: 4;
+  }
 }

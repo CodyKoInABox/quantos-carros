@@ -25,6 +25,7 @@ import { carregarIndice } from "./mm";
 import { criarBusca } from "./busca-ui";
 import { renderizarMunicipio } from "./municipio";
 import { renderizarMarca, renderizarModelo } from "./pagina-mm";
+import { renderizarRanking } from "./pagina-ranking";
 import { hashMunicipio, lerRota } from "./rotas";
 import {
   escreverSelecao,
@@ -325,7 +326,9 @@ async function iniciar(): Promise<void> {
           renderizarMunicipio(pagina, dados, rota.codigo, municipios);
         else if (rota.pagina === "marca")
           void renderizarMarca(pagina, dados, rota.marca);
-        else void renderizarModelo(pagina, dados, rota.marca, rota.modelo);
+        else if (rota.pagina === "modelo")
+          void renderizarModelo(pagina, dados, rota.marca, rota.modelo);
+        else void renderizarRanking(pagina, dados, rota.uf);
         pagina.hidden = false;
         for (const p of partesMapa) p.hidden = true;
         dica.hidden = true;

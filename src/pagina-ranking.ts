@@ -1,0 +1,365 @@
+/** Rankings de marcas e modelos: Brasil (#/ranking) e cada UF (#/ranking/sp). */
+
+import type { Dados } from "./dados";
+import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import { esc } from "./html";
+import { montarLista } from "./lista";
+import type { LinhaLista } from "./lista";
+import {
+  carregarIndice,
+  carregarUfMM,
+  razaoParticipacao,
+  resumirAnos,
+  somarPorMarca,
+  textoRazao,
+} from "./mm";
+import type { FrotaLugarMM, IndiceMM } from "./mm";
+import { anos, pct } from "./municipio-mm";
+import { linkMapa } from "./municipio";
+import { hashMarca, hashModelo, hashRanking } from "./rotas";
+
+let renderAtual = 0;
+let incluirOutros = false;
+
+interface Linha {
+  id: number;
+  qtd: number;
+}
+
+interface Ctx {
+  dados: Dados;
+  indice: IndiceMM;
+  uf: string | null;
+  marcas: Linha[];
+  modelos: Linha[];
+  total: number;
+  populacao: number;
+  lugar: FrotaLugarMM | null;
+}
+
+function porMil(qtd: number, pop: number): string {
+  return pop > 0 ? formatarPorMil((qtd / pop) * 1000) : "–";
+}
+
+function barra(v: number, max: number): string {
+  return `<td class="barra-celula"><span class="barra" style="width:${max > 0 ? ((v / max) * 100).toFixed(1) : 0}%"></span></td>`;
+}
+
+function nomeLugar(c: Pick<Ctx, "dados" | "uf">): string {
+  return c.uf ? `${c.dados.meta.ufs[c.uf] ?? c.uf} (${c.uf})` : "Brasil";
+}
+
+function linkMarca(ind: IndiceMM, id: number): string {
+  const m = ind.marcas[id]!;
+  const tag =
+    m.grupo === "reboque"
+      ? ' <span class="tag">reboques</span>'
+      : m.grupo === "maquina"
+        ? ' <span class="tag">máquinas</span>'
+        : "";
+  return `<a href="${hashMarca(m.slug)}">${esc(m.nome)}</a>${tag}`;
+}
+
+function linkModelo(ind: IndiceMM, id: number): string {
+  const m = ind.modelos[id]!;
+  const marca = ind.marcas[m.marca]!;
+  return `<a href="${hashModelo(marca.slug, m.slug)}">${esc(`${marca.nome} ${m.nome}`)}</a>`;
+}
+
+function visivel(ind: IndiceMM, tipo: "marca" | "modelo", id: number): boolean {
+  if (incluirOutros) return true;
+  const g = tipo === "marca" ? ind.marcas[id]!.grupo : ind.modelos[id]!.grupo;
+  return g === "veiculo";
+}
+
+function colunas(c: Ctx, tipo: "marca" | "modelo"): string {
+  return (
+    `<tr><th scope="col">${tipo === "marca" ? "Marca" : "Modelo"}</th><th scope="col" class="num">Quantidade</th>` +
+    `<th scope="col" class="num">% da frota</th><th scope="col" class="num">Por 1.000 hab.</th>` +
+    (c.uf ? `<th scope="col" class="num">vs. Brasil</th>` : "")
+  );
+}
+
+function linhaHtml(
+  c: Ctx,
+  tipo: "marca" | "modelo",
+  l: Linha,
+  pos: number | null,
+  max: number | null,
+): string {
+  const ind = c.indice;
+  const totalBr = ind.fonte.total_municipios;
+  const ref =
+    tipo === "marca" ? ind.marcas[l.id]!.total : ind.modelos[l.id]!.total;
+  return (
+    `<tr><th scope="row">${pos ? `${pos}. ` : ""}${tipo === "marca" ? linkMarca(ind, l.id) : linkModelo(ind, l.id)}</th>` +
+    `<td class="num">${formatarInteiro(l.qtd)}</td>` +
+    `<td class="num" data-rotulo="% da frota">${pct(l.qtd, c.total)}</td>` +
+    `<td class="num" data-rotulo="Por 1.000 hab.">${porMil(l.qtd, c.populacao)}</td>` +
+    (c.uf
+      ? `<td class="num" data-rotulo="vs. Brasil">${textoRazao(razaoParticipacao(l.qtd, c.total, ref, totalBr))}</td>`
+      : "") +
+    (max !== null ? barra(l.qtd, max) : "") +
+    `</tr>`
+  );
+}
+
+function secaoTop(c: Ctx, tipo: "marca" | "modelo", n: number): string {
+  const lista = (tipo === "marca" ? c.marcas : c.modelos).filter((l) =>
+    visivel(c.indice, tipo, l.id),
+  );
+  const top = lista.slice(0, n);
+  const max = top[0]?.qtd ?? 0;
+  const titulo =
+    tipo === "marca" ? "Marcas mais comuns" : "Modelos mais comuns";
+  return (
+    `<section class="secao"><h3>${titulo}</h3>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${colunas(c, tipo)}<th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead><tbody>` +
+    top.map((l, i) => linhaHtml(c, tipo, l, i + 1, max)).join("") +
+    `</tbody></table></div>` +
+    (lista.length > n
+      ? `<details class="lista-completa" data-lista="${tipo}"><summary>Ver ${tipo === "marca" ? "todas as" : "todos os"} ${formatarInteiro(lista.length)} ${tipo === "marca" ? "marcas" : "modelos"}</summary><div class="lista-corpo"></div></details>`
+      : "") +
+    `</section>`
+  );
+}
+
+function secaoResumo(c: Ctx): string {
+  const marcas = c.marcas.filter((l) => visivel(c.indice, "marca", l.id));
+  const modelos = c.modelos.filter((l) => visivel(c.indice, "modelo", l.id));
+  const m0 = marcas[0];
+  const mo0 = modelos[0];
+  const anoRef = Number(c.indice.mes.slice(0, 4));
+  const r = resumirAnos(c.lugar ? c.lugar.anos : c.indice.anos, anoRef);
+  const br = resumirAnos(c.indice.anos, anoRef);
+  const top10 = modelos.slice(0, 10).reduce((a, l) => a + l.qtd, 0);
+  const itens: [string, string, string][] = [
+    [
+      "Veículos",
+      formatarInteiro(c.total),
+      `${porMil(c.total, c.populacao)} por 1.000 hab.`,
+    ],
+    [
+      "Marca mais comum",
+      m0 ? linkMarca(c.indice, m0.id) : "–",
+      m0 ? `${pct(m0.qtd, c.total)} da frota` : "",
+    ],
+    [
+      "Modelo mais comum",
+      mo0 ? linkModelo(c.indice, mo0.id) : "–",
+      mo0 ? `${pct(mo0.qtd, c.total)} da frota` : "",
+    ],
+    [
+      "Idade média",
+      anos(r.idadeMedia),
+      c.uf
+        ? `Brasil: ${anos(br.idadeMedia)}`
+        : `${pct(r.mais20, 1)} com mais de 20 anos`,
+    ],
+  ];
+  return (
+    `<dl class="resumo resumo-4">` +
+    itens
+      .map(
+        ([dt, dd, sub]) =>
+          `<div><dt>${dt}</dt><dd>${dd}<span class="sub">${sub}</span></dd></div>`,
+      )
+      .join("") +
+    `</dl>` +
+    `<ul class="destaques"><li>Os 10 modelos mais comuns somam ${pct(top10, c.total)} da frota.</li>` +
+    `<li>${formatarInteiro(marcas.length)} marcas e ${formatarInteiro(modelos.length)} modelos diferentes${incluirOutros ? "" : " (sem contar reboques e máquinas)"}.</li></ul>`
+  );
+}
+
+function seletor(c: Ctx): string {
+  const ufs = Object.entries(c.dados.meta.ufs).sort((a, b) =>
+    a[1].localeCompare(b[1], "pt-BR"),
+  );
+  return (
+    `<div class="lista-controles ranking-controles">` +
+    `<label>Lugar <select id="ranking-uf"><option value="">Brasil</option>` +
+    ufs
+      .map(
+        ([s, n]) =>
+          `<option value="${s}"${s === c.uf ? " selected" : ""}>${esc(n)} (${s})</option>`,
+      )
+      .join("") +
+    `</select></label>` +
+    `<label><input type="checkbox" id="ranking-outros"${incluirOutros ? " checked" : ""} /> Incluir reboques e máquinas</label>` +
+    `</div>`
+  );
+}
+
+function secaoPorEstado(c: Ctx): string {
+  if (c.uf) return "";
+  return (
+    `<section class="secao"><h3>Mais comuns em cada estado</h3>` +
+    `<details class="lista-completa" data-lista="estados"><summary>Ver marca e modelo líderes de cada estado</summary><div class="lista-corpo"><p class="carregando-mm">Carregando os 27 estados…</p></div></details>` +
+    `</section>`
+  );
+}
+
+async function preencherPorEstado(corpo: HTMLElement, c: Ctx): Promise<void> {
+  const ufs = Object.keys(c.dados.meta.ufs).sort();
+  try {
+    const lugares = await Promise.all(
+      ufs.map((u) => carregarUfMM(c.indice, u)),
+    );
+    const linhas = ufs.map((u, k) => {
+      const l = lugares[k]!;
+      const total = l.modelos.reduce((a, m) => a + m.qtd, 0);
+      const mods = l.modelos
+        .filter((m) => visivel(c.indice, "modelo", m.modelo))
+        .sort((a, b) => b.qtd - a.qtd);
+      const marcas = [...somarPorMarca(l.modelos, c.indice)]
+        .filter(([id]) => visivel(c.indice, "marca", id))
+        .sort((a, b) => b[1] - a[1]);
+      const mo = mods[0];
+      const ma = marcas[0];
+      return (
+        `<tr><th scope="row"><a href="${hashRanking(u)}">${esc(c.dados.meta.ufs[u] ?? u)}</a></th>` +
+        `<td data-rotulo="Marca líder">${ma ? `${linkMarca(c.indice, ma[0])} (${pct(ma[1], total)})` : "–"}</td>` +
+        `<td data-rotulo="Modelo líder">${mo ? `${linkModelo(c.indice, mo.modelo)} (${pct(mo.qtd, total)})` : "–"}</td></tr>`
+      );
+    });
+    corpo.innerHTML = `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr><th scope="col">Estado</th><th scope="col">Marca líder</th><th scope="col">Modelo líder</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`;
+  } catch (e) {
+    console.error(e);
+    corpo.innerHTML = "<p>Não foi possível carregar os estados.</p>";
+  }
+}
+
+function ligar(container: HTMLElement, c: Ctx, render: () => void): void {
+  container
+    .querySelector<HTMLSelectElement>("#ranking-uf")
+    ?.addEventListener("change", (e) => {
+      window.location.hash = hashRanking(
+        (e.target as HTMLSelectElement).value || null,
+      );
+    });
+  container
+    .querySelector<HTMLInputElement>("#ranking-outros")
+    ?.addEventListener("change", (e) => {
+      incluirOutros = (e.target as HTMLInputElement).checked;
+      render();
+    });
+  for (const det of container.querySelectorAll<HTMLDetailsElement>(
+    "details.lista-completa",
+  )) {
+    det.addEventListener("toggle", () => {
+      if (!det.open || det.dataset.montada) return;
+      det.dataset.montada = "1";
+      const corpo = det.querySelector<HTMLElement>(".lista-corpo")!;
+      const tipo = det.dataset.lista;
+      if (tipo === "estados") {
+        void preencherPorEstado(corpo, c);
+        return;
+      }
+      const t = tipo === "marca" ? "marca" : "modelo";
+      const fonte = (t === "marca" ? c.marcas : c.modelos).filter((l) =>
+        visivel(c.indice, t, l.id),
+      );
+      const linhas: LinhaLista[] = fonte.map((l, i) => {
+        const nome =
+          t === "marca"
+            ? c.indice.marcas[l.id]!.nome
+            : `${c.indice.marcas[c.indice.modelos[l.id]!.marca]!.nome} ${c.indice.modelos[l.id]!.nome}`;
+        return {
+          busca: nome,
+          ordem: { qtd: l.qtd, nome, pos: i },
+          html: linhaHtml(c, t, l, i + 1, null),
+        };
+      });
+      const ordens = [
+        { chave: "qtd", rotulo: "Quantidade" },
+        { chave: "nome", rotulo: "Nome (A–Z)", crescente: true },
+      ];
+      montarLista(corpo, linhas, {
+        id: `ranking-${t}`,
+        rotuloBusca: t === "marca" ? "Buscar marca" : "Buscar modelo ou marca",
+        cabecalho: colunas(c, t) + "</tr>",
+        ordens,
+      });
+    });
+  }
+}
+
+export async function renderizarRanking(
+  container: HTMLElement,
+  dados: Dados,
+  uf: string | null,
+): Promise<void> {
+  const id = ++renderAtual;
+  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>`;
+  container.innerHTML = `${voltar}<p class="carregando-mm" aria-busy="true">Carregando rankings…</p>`;
+  try {
+    const indice = await carregarIndice();
+    const sigla = uf?.toUpperCase() ?? null;
+    if (sigla && !dados.meta.ufs[sigla]) {
+      container.innerHTML = `${voltar}<h2>Estado não encontrado</h2>`;
+      return;
+    }
+    const lugar = sigla ? await carregarUfMM(indice, sigla) : null;
+    if (id !== renderAtual) return;
+    const municipios = Object.values(dados.municipios).filter(
+      (m) => !sigla || m.uf === sigla,
+    );
+    const populacao = municipios.reduce((a, m) => a + m.populacao, 0);
+    let c: Ctx;
+    if (lugar) {
+      const modelos = lugar.modelos
+        .map((m) => ({ id: m.modelo, qtd: m.qtd }))
+        .sort((a, b) => b.qtd - a.qtd);
+      const marcas = [...somarPorMarca(lugar.modelos, indice)]
+        .map(([id, qtd]) => ({ id, qtd }))
+        .sort((a, b) => b.qtd - a.qtd);
+      c = {
+        dados,
+        indice,
+        uf: sigla,
+        marcas,
+        modelos,
+        total: modelos.reduce((a, m) => a + m.qtd, 0),
+        populacao,
+        lugar,
+      };
+    } else {
+      c = {
+        dados,
+        indice,
+        uf: null,
+        marcas: indice.marcas.map((m) => ({
+          id: m.id,
+          qtd: m.total,
+        })),
+        modelos: indice.modelos.map((m) => ({
+          id: m.id,
+          qtd: m.total,
+        })),
+        total: indice.fonte.total_municipios,
+        populacao,
+        lugar: null,
+      };
+    }
+    const render = () => {
+      container.innerHTML =
+        voltar +
+        `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Marcas e modelos mais comuns – ${esc(nomeLugar(c))}</h2>` +
+        `<p class="municipio-sub">RENAVAM, ${esc(formatarMes(indice.mes))} · veículos com município informado</p></header>` +
+        seletor(c) +
+        secaoResumo(c) +
+        secaoTop(c, "marca", 20) +
+        secaoTop(c, "modelo", 30) +
+        secaoPorEstado(c) +
+        `<p class="nota">"vs. Brasil" compara a participação no estado com a participação no país. Fonte: <a href="${esc(indice.fonte.pagina)}" rel="noopener">RENAVAM – SENATRAN</a>.</p>`;
+      ligar(container, c, render);
+    };
+    render();
+    document.title = `Marcas e modelos – ${nomeLugar(c)} – Quantos Carros`;
+    window.scrollTo(0, 0);
+  } catch (e) {
+    console.error(e);
+    if (id === renderAtual)
+      container.innerHTML = `${voltar}<p>Não foi possível carregar os rankings. Tente recarregar a página.</p>`;
+  }
+}
