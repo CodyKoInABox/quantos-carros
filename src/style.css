@@ -180,3 +180,88 @@ body {
     bottom: 0.5rem;
   }
 }
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.35rem 1rem;
+  border-bottom: 1px solid #d0d7de;
+  background: #f6f8fa;
+  font-size: 0.85rem;
+}
+
+.controle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.controles select {
+  font: inherit;
+  padding: 0.15rem 0.3rem;
+  max-width: 14rem;
+}
+
+.metrica {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 0;
+}
+
+.metrica label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid #afb8c1;
+  background: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.metrica label:first-of-type {
+  border-radius: 6px 0 0 6px;
+}
+
+.metrica label:last-of-type {
+  border-radius: 0 6px 6px 0;
+  border-left: 0;
+}
+
+.metrica label:has(input:checked) {
+  background: #2171b5;
+  border-color: #2171b5;
+  color: #ffffff;
+}
+
+.metrica input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.metrica label:has(input:focus-visible) {
+  outline: 2px solid #d9480f;
+  outline-offset: 1px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .controles {
+    padding: 0.35rem 0.5rem;
+    gap: 0.35rem 0.6rem;
+    font-size: 0.8rem;
+  }
+}

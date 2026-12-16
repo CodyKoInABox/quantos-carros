@@ -11,17 +11,24 @@ import {
   coresParaClasses,
   expressaoCor,
   faixas,
-  limitesQuantis,
+  limitesParaValores,
 } from "./escala";
 import {
   formatarData,
-  formatarDecimal,
   formatarInteiro,
   formatarMes,
-  porHabitante,
+  formatarPorMil,
 } from "./format";
 import { criarMapa } from "./mapa";
+import {
+  escreverSelecao,
+  lerSelecao,
+  ordenarTipos,
+  porMilHabitantes,
+  valoresDaSelecao,
+} from "./selecao";
 import type { Dados } from "./dados";
+import type { Metrica, Selecao, Tipo } from "./selecao";
 
 const CLASSES = 7;
 
@@ -41,23 +48,30 @@ function escapar(texto: string): string {
   );
 }
 
+/** Rótulo do tipo: "Total", "Automóvel"… */
+function rotuloTipo(tipos: Tipo[], coluna: string): string {
+  return tipos.find((t) => t.coluna === coluna)?.rotulo ?? coluna;
+}
+
 function conteudoMunicipio(
   dados: Dados,
-  totais: Map<string, number>,
+  tipos: Tipo[],
+  selecao: Selecao,
+  valores: Map<string, number>,
   codigo: string,
 ): string {
   const m = dados.municipios[codigo];
-  const total = totais.get(codigo);
   if (!m) return "";
+  const v = valores.get(codigo);
+  const rotulo = rotuloTipo(tipos, selecao.tipo);
+  const nome = selecao.tipo === "TOTAL" ? "Veículos (total)" : rotulo;
+  const porMil = v === undefined ? null : porMilHabitantes(v, m.populacao);
   const linhas = [
     `<strong>${escapar(m.nome)} – ${escapar(m.uf)}</strong>`,
-    `Veículos: ${total === undefined ? "sem dados" : formatarInteiro(total)}`,
+    `${escapar(nome)}: ${v === undefined ? "sem dados" : formatarInteiro(v)}`,
+    `Por 1.000 hab.: ${porMil === null ? "–" : formatarPorMil(porMil)}`,
     `População (${dados.meta.populacao.ano}): ${formatarInteiro(m.populacao)}`,
   ];
-  const razao = total === undefined ? null : porHabitante(total, m.populacao);
-  linhas.push(
-    `Veículos por habitante: ${razao === null ? "–" : formatarDecimal(razao)}`,
-  );
   return linhas.map((l) => `<div>${l}</div>`).join("");
 }
 
@@ -65,20 +79,21 @@ function montarLegenda(
   valores: number[],
   limites: number[],
   cores: string[],
+  titulo: string,
+  metrica: Metrica,
   mes: string,
 ): void {
-  const legenda = el("legenda");
+  const fmt = metrica === "total" ? formatarInteiro : formatarPorMil;
   const itens = faixas(valores, limites, cores)
     .map((f) => {
-      const texto =
-        f.min === f.max
-          ? formatarInteiro(f.min)
-          : `${formatarInteiro(f.min)} – ${formatarInteiro(f.max)}`;
+      const a = fmt(f.min);
+      const b = fmt(f.max);
+      const texto = a === b ? a : `${a} – ${b}`;
       return `<li><span class="cor" style="background:${f.cor}"></span>${texto}</li>`;
     })
     .join("");
-  legenda.innerHTML =
-    `<h2>Total de veículos</h2><ul>${itens}</ul>` +
+  el("legenda").innerHTML =
+    `<h2>${escapar(titulo)}</h2><ul>${itens}</ul>` +
     `<div class="legenda-nota">${escapar(formatarMes(mes))}</div>`;
 }
 
@@ -100,6 +115,22 @@ function montarRodape(dados: Dados): void {
     `Dados: SENATRAN e IBGE.</p>`;
 }
 
+function montarControles(tipos: Tipo[], selecao: Selecao): void {
+  const select = el<HTMLSelectElement>("tipo");
+  select.innerHTML = tipos
+    .map(
+      (t) =>
+        `<option value="${escapar(t.coluna)}">${escapar(t.rotulo)}</option>`,
+    )
+    .join("");
+  select.value = selecao.tipo;
+  for (const r of document.querySelectorAll<HTMLInputElement>(
+    'input[name="metrica"]',
+  )) {
+    r.checked = r.value === selecao.metrica;
+  }
+}
+
 async function iniciar(): Promise<void> {
   const carregando = el("carregando");
   try {
@@ -108,11 +139,21 @@ async function iniciar(): Promise<void> {
       `Dados de ${formatarMes(dados.meta.mes_referencia)}`;
     montarRodape(dados);
 
-    const totais = valoresPorCodigo(dados.frota, "TOTAL");
-    const valores = [...totais.values()];
-    const limites = limitesQuantis(valores, CLASSES);
-    const cores = coresParaClasses(limites.length + 1, CORES_7);
-    montarLegenda(valores, limites, cores, dados.frota.mes);
+    const tipos = ordenarTipos(dados.meta.tipos).filter((t) =>
+      dados.frota.colunas.includes(t.coluna),
+    );
+    let selecao = lerSelecao(window.location.search, tipos);
+    montarControles(tipos, selecao);
+
+    const porTipo = new Map<string, Map<string, number>>();
+    const valoresDoTipo = (coluna: string) => {
+      let v = porTipo.get(coluna);
+      if (!v) {
+        v = valoresPorCodigo(dados.frota, coluna);
+        porTipo.set(coluna, v);
+      }
+      return v;
+    };
 
     const municipios = municipiosGeoJSON(dados.topo);
     const divisas = divisasEstaduais(dados.topo);
@@ -121,19 +162,38 @@ async function iniciar(): Promise<void> {
     const info = el("info");
     const area = el("mapa-area");
     const toque = window.matchMedia("(hover: none)").matches;
+    let codigoInfo: string | null = null;
+
+    const conteudoAtual = (codigo: string) =>
+      conteudoMunicipio(
+        dados,
+        tipos,
+        selecao,
+        valoresDoTipo(selecao.tipo),
+        codigo,
+      );
+
+    const limitesIniciais = limitesParaValores(
+      [...valoresDoTipo(selecao.tipo).values()],
+      CLASSES,
+    );
 
     const mapa = await criarMapa({
       container: el("mapa"),
       municipios,
       divisas,
-      cor: expressaoCor("total", limites, cores),
+      cor: expressaoCor(
+        "valor",
+        limitesIniciais,
+        coresParaClasses(limitesIniciais.length + 1, CORES_7),
+      ),
       aoApontar: (codigo, x, y) => {
         if (toque) return;
         if (codigo === null) {
           dica.hidden = true;
           return;
         }
-        dica.innerHTML = conteudoMunicipio(dados, totais, codigo);
+        dica.innerHTML = conteudoAtual(codigo);
         dica.hidden = false;
         const margem = 12;
         const largura = dica.offsetWidth;
@@ -148,21 +208,82 @@ async function iniciar(): Promise<void> {
       },
       aoTocar: (codigo) => {
         if (!toque) return;
+        codigoInfo = codigo;
         if (codigo === null) {
           info.hidden = true;
           return;
         }
-        info.querySelector(".info-conteudo")!.innerHTML = conteudoMunicipio(
-          dados,
-          totais,
-          codigo,
-        );
+        info.querySelector(".info-conteudo")!.innerHTML = conteudoAtual(codigo);
         info.hidden = false;
       },
     });
-    mapa.definirValores(totais);
+
+    const aplicar = (atualizarUrl: boolean) => {
+      const doTipo = valoresDoTipo(selecao.tipo);
+      const valores = valoresDaSelecao(
+        doTipo,
+        dados.municipios,
+        selecao.metrica,
+      );
+      const lista = [...valores.values()];
+      const limites = limitesParaValores(lista, CLASSES);
+      const cores = coresParaClasses(limites.length + 1, CORES_7);
+      mapa.definirValores(valores);
+      mapa.definirCor(expressaoCor("valor", limites, cores));
+      const rotulo = rotuloTipo(tipos, selecao.tipo);
+      const titulo =
+        selecao.metrica === "total"
+          ? selecao.tipo === "TOTAL"
+            ? "Total de veículos"
+            : rotulo
+          : `${rotulo} por 1.000 habitantes`;
+      montarLegenda(
+        lista,
+        limites,
+        cores,
+        titulo,
+        selecao.metrica,
+        dados.frota.mes,
+      );
+      if (codigoInfo !== null && !info.hidden) {
+        info.querySelector(".info-conteudo")!.innerHTML =
+          conteudoAtual(codigoInfo);
+      }
+      dica.hidden = true;
+      if (atualizarUrl) {
+        const busca = escreverSelecao(selecao, window.location.search);
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${busca}${window.location.hash}`,
+        );
+      }
+    };
+
+    aplicar(false);
+
+    el<HTMLSelectElement>("tipo").addEventListener("change", (e) => {
+      selecao = { ...selecao, tipo: (e.target as HTMLSelectElement).value };
+      aplicar(true);
+    });
+    for (const r of document.querySelectorAll<HTMLInputElement>(
+      'input[name="metrica"]',
+    )) {
+      r.addEventListener("change", () => {
+        if (!r.checked) return;
+        selecao = { ...selecao, metrica: r.value as Metrica };
+        aplicar(true);
+      });
+    }
+    window.addEventListener("popstate", () => {
+      selecao = lerSelecao(window.location.search, tipos);
+      montarControles(tipos, selecao);
+      aplicar(false);
+    });
+
     info.querySelector(".info-fechar")!.addEventListener("click", () => {
       info.hidden = true;
+      codigoInfo = null;
       mapa.destacar(null);
     });
     carregando.hidden = true;
