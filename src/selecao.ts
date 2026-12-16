@@ -2,7 +2,7 @@
 
 import type { Municipios } from "./dados";
 
-/** "participacao" (% da frota do município) só existe com filtro de marca/modelo. */
+/** "participacao" (% da frota do município) só existe com filtro de marca/modelo ou de dimensão. */
 export type Metrica = "total" | "por1000" | "participacao";
 
 /** Filtro de marca (modelo null) ou de modelo, pelos slugs. */
@@ -11,17 +11,36 @@ export interface FiltroVeiculo {
   modelo: string | null;
 }
 
+/** Filtro por uma categoria de uma dimensão (ex.: combustível = elétrico), pelos slugs. */
+export interface FiltroDimensao {
+  dim: string;
+  valor: string;
+}
+
+/** Dimensões que têm arquivo para o mapa (dim/mapa/<dim>.json). */
+export const DIMENSOES_MAPA = [
+  "combustivel",
+  "cor",
+  "potencia",
+  "especie",
+  "eixos",
+  "restricao",
+] as const;
+
 export interface Selecao {
   /** Coluna da frota, ex.: "TOTAL", "AUTOMOVEL". Ignorada quando há filtro de veículo. */
   tipo: string;
   metrica: Metrica;
   veiculo: FiltroVeiculo | null;
+  /** Filtro de dimensão; exclusivo com o filtro de marca/modelo e com o tipo. */
+  dimensao?: FiltroDimensao | null;
 }
 
 export const SELECAO_PADRAO: Selecao = {
   tipo: "TOTAL",
   metrica: "total",
   veiculo: null,
+  dimensao: null,
 };
 
 const SLUG = /^[a-z0-9-]+$/;
@@ -86,9 +105,25 @@ export function lerSelecao(busca: string, tipos: Tipo[]): Selecao {
     marca && SLUG.test(marca)
       ? { marca, modelo: modelo && SLUG.test(modelo) ? modelo : null }
       : null;
+  const dim = p.get("dim");
+  const valor = p.get("valor");
+  // A marca/modelo tem prioridade se os dois filtros vierem na URL.
+  const dimensao =
+    !veiculo &&
+    dim &&
+    (DIMENSOES_MAPA as readonly string[]).includes(dim) &&
+    valor &&
+    SLUG.test(valor)
+      ? { dim, valor }
+      : null;
   let metrica = METRICAS_URL[p.get("metrica") ?? ""] ?? "total";
-  if (metrica === "participacao" && !veiculo) metrica = "total";
-  return { tipo: tipo ?? SELECAO_PADRAO.tipo, metrica, veiculo };
+  if (metrica === "participacao" && !veiculo && !dimensao) metrica = "total";
+  return {
+    tipo: dimensao ? SELECAO_PADRAO.tipo : (tipo ?? SELECAO_PADRAO.tipo),
+    metrica,
+    veiculo,
+    dimensao,
+  };
 }
 
 /** Link do mapa filtrado por uma marca (modelo null) ou por um modelo. */
@@ -122,6 +157,13 @@ export function escreverSelecao(selecao: Selecao, buscaAtual = ""): string {
   } else {
     p.delete("marca");
     p.delete("modelo");
+  }
+  if (selecao.dimensao && !selecao.veiculo) {
+    p.set("dim", selecao.dimensao.dim);
+    p.set("valor", selecao.dimensao.valor);
+  } else {
+    p.delete("dim");
+    p.delete("valor");
   }
   const s = p.toString();
   return s ? `?${s}` : "";
