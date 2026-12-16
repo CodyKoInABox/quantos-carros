@@ -64,6 +64,7 @@ python -m pipeline build --month latest     # gera os dados do site em public/da
 
 python -m pipeline renavam-manifest         # atualiza pipeline/manifest/renavam.json (CKAN)
 python -m pipeline renavam --month latest   # baixa (~140 MB) e lê a frota por marca/modelo
+python -m pipeline marca-modelo             # gera public/data/mm/ (marca/modelo do site)
 
 ruff check pipeline
 python -m pytest pipeline/tests
@@ -93,6 +94,22 @@ em `public/data/` (versionados no repositório):
 | `municipios.json`      | Código IBGE → nome, UF e população estimada                                    |
 | `frota/AAAA-MM.json`   | Frota do mês: lista de colunas (`TOTAL` + tipos) e valores por código IBGE     |
 | `meta.json`            | Mês de referência, fontes, URLs, datas e rótulos dos tipos de veículo          |
+
+Os arquivos de marca/modelo ficam em `public/data/mm/` (só o mês mais recente) e são
+carregados sob demanda:
+
+| Arquivo                    | Conteúdo                                                                            | Tamanho (gzip)        |
+| -------------------------- | ----------------------------------------------------------------------------------- | --------------------- |
+| `mm/indice.json`           | Marcas e modelos (nome, slug, grupo, total no Brasil), anos de fabricação e fonte   | ~170 KB               |
+| `mm/uf/<UF>.json`          | Total por modelo e por ano de fabricação na UF                                      | 1–14 KB               |
+| `mm/cidades/<UF>-<n>.json` | Por município: modelos, quantidade, idade média (10+ veículos) e anos de fabricação | até ~90 KB por pedaço |
+| `mm/marcas/<slug>.json`    | Por modelo da marca: quantidade em cada município, anos, importados e versões       | até ~320 KB           |
+
+Marcas com menos de 1.000 veículos dividem arquivos `mm/marcas/outras-<n>.json`. Ids de marca e
+modelo são posições nas listas do `indice.json`; municípios, posições na lista ordenada de códigos
+de `municipios.json`; listas de ids vêm em delta. `npm run check:data` confere os limites de
+tamanho (também no CI). O comando falha se as somas por marca, modelo, UF, município e ano não
+baterem com o total dos municípios do RENAVAM.
 
 O build falha se a malha, os nomes, a população e a frota não cobrirem exatamente os mesmos
 5.571 municípios. Rodar de novo com os mesmos dados gera arquivos idênticos (não há data de
