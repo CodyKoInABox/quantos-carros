@@ -9,6 +9,7 @@ import {
 } from "./format";
 import { esc } from "./html";
 import { montarLista } from "./lista";
+import { hashMarca, hashModelo } from "./rotas";
 import type { LinhaLista } from "./lista";
 import {
   agruparAnos,
@@ -40,6 +41,7 @@ const umaCasa = new Intl.NumberFormat("pt-BR", {
 export function pct(parte: number, total: number): string {
   if (total <= 0) return "–";
   const f = parte / total;
+  if (f > 0 && f < 0.0001) return "<0,01%";
   if (f > 0 && f < 0.01) return `${pct2.format(f)}`;
   return pct1.format(f);
 }
@@ -68,6 +70,23 @@ interface Ctx {
   uf: FrotaLugarMM;
   populacao: number;
   anoRef: number;
+}
+
+function linkModelo(ind: IndiceMM, id: number): string {
+  const m = ind.modelos[id]!;
+  const marca = ind.marcas[m.marca]!;
+  return (
+    '<a href="' +
+    hashModelo(marca.slug, m.slug) +
+    '">' +
+    esc(marca.nome + " " + m.nome) +
+    "</a>"
+  );
+}
+
+function linkMarca(ind: IndiceMM, id: number): string {
+  const m = ind.marcas[id]!;
+  return '<a href="' + hashMarca(m.slug) + '">' + esc(m.nome) + "</a>";
 }
 
 function nomeModelo(ind: IndiceMM, id: number, comMarca = true): string {
@@ -128,7 +147,7 @@ function secaoResumo(
   const frases: string[] = [];
   for (const d of dest) {
     frases.push(
-      `<strong>${esc(nomeModelo(indice, d.modelo))}</strong> é ${textoRazao(d.razao)} aqui do que no Brasil ` +
+      `<strong>${linkModelo(indice, d.modelo)}</strong> é ${textoRazao(d.razao)} aqui do que no Brasil ` +
         `(${pct(d.qtd, totalCidade)} da frota, contra ${pct(indice.modelos[d.modelo]!.total, totalBr)}).`,
     );
   }
@@ -140,7 +159,7 @@ function secaoResumo(
       ufTotal,
     );
     frases.push(
-      `O modelo mais comum, <strong>${esc(nomeModelo(indice, modTop.modelo))}</strong>, é ${textoRazao(rUf)} aqui do que no estado.`,
+      `O modelo mais comum, <strong>${linkModelo(indice, modTop.modelo)}</strong>, é ${textoRazao(rUf)} aqui do que no estado.`,
     );
   }
   if (resumo.idadeMedia !== null && resumoBr.idadeMedia !== null) {
@@ -158,8 +177,8 @@ function secaoResumo(
   return (
     `<section class="secao"><h3>Marcas e modelos em resumo</h3>` +
     `<dl class="resumo resumo-4">` +
-    `<div><dt>Marca mais comum</dt><dd>${marcaTop >= 0 ? esc(indice.marcas[marcaTop]!.nome) : "–"}<span class="sub">${pct(qMarca, totalCidade)} dos veículos</span></dd></div>` +
-    `<div><dt>Modelo mais comum</dt><dd>${modTop ? esc(nomeModelo(indice, modTop.modelo)) : "–"}<span class="sub">${modTop ? pct(modTop.qtd, totalCidade) : ""} dos veículos</span></dd></div>` +
+    `<div><dt>Marca mais comum</dt><dd>${marcaTop >= 0 ? linkMarca(indice, marcaTop) : "–"}<span class="sub">${pct(qMarca, totalCidade)} dos veículos</span></dd></div>` +
+    `<div><dt>Modelo mais comum</dt><dd>${modTop ? linkModelo(indice, modTop.modelo) : "–"}<span class="sub">${modTop ? pct(modTop.qtd, totalCidade) : ""} dos veículos</span></dd></div>` +
     `<div><dt>Idade média da frota</dt><dd>${anos(resumo.idadeMedia)}<span class="sub">Brasil: ${anos(resumoBr.idadeMedia)}</span></dd></div>` +
     `<div><dt>Diversidade</dt><dd>${formatarInteiro(c.cidade.modelos.length)} modelos<span class="sub">de ${formatarInteiro(porMarcaCidade.size)} marcas</span></dd></div>` +
     `</dl>` +
@@ -182,7 +201,7 @@ function secaoMarcas(
   const ordenadas = [...porMarcaCidade].sort((a, b) => b[1] - a[1]);
   const max = ordenadas[0]?.[1] ?? 0;
   const linha = ([marca, q]: [number, number], pos: number) =>
-    `<tr><th scope="row">${pos}. ${esc(indice.marcas[marca]!.nome)}${tagGrupo(indice, marca)}</th>` +
+    `<tr><th scope="row">${pos}. ${linkMarca(indice, marca)}${tagGrupo(indice, marca)}</th>` +
     `<td class="num">${formatarInteiro(q)}</td>` +
     `<td class="num" data-rotulo="% da frota">${pct(q, totalCidade)}</td>` +
     `<td class="num" data-rotulo="Por 1.000 hab.">${porMil(q, c.populacao)}</td>` +
@@ -223,7 +242,7 @@ function secaoModelos(c: Ctx, totalCidade: number): string {
     .slice(0, 15)
     .map(
       (m, i) =>
-        `<tr><th scope="row">${i + 1}. ${esc(nomeModelo(indice, m.modelo))}</th>` +
+        `<tr><th scope="row">${i + 1}. ${linkModelo(indice, m.modelo)}</th>` +
         `<td class="num">${formatarInteiro(m.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pct(m.qtd, totalCidade)}</td>` +
         `<td class="num" data-rotulo="Por 1.000 hab.">${porMil(m.qtd, c.populacao)}</td>` +
@@ -318,7 +337,7 @@ function linhasMarcas(
       busca: nome,
       ordem: { qtd: q, nome, razao: r },
       html:
-        `<tr><th scope="row">${esc(nome)}${tagGrupo(indice, marca)}</th><td class="num">${formatarInteiro(q)}</td>` +
+        `<tr><th scope="row">${linkMarca(indice, marca)}${tagGrupo(indice, marca)}</th><td class="num">${formatarInteiro(q)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pct(q, totalCidade)}</td>` +
         `<td class="num" data-rotulo="vs. Brasil">${textoRazao(r)}</td></tr>`,
     };
@@ -341,7 +360,7 @@ function linhasModelos(c: Ctx, totalCidade: number): LinhaLista[] {
       busca: nome,
       ordem: { qtd: m.qtd, nome, razao: r, idade: m.idade ?? -1 },
       html:
-        `<tr><th scope="row">${esc(nome)}</th><td class="num">${formatarInteiro(m.qtd)}</td>` +
+        `<tr><th scope="row">${linkModelo(indice, m.modelo)}</th><td class="num">${formatarInteiro(m.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pct(m.qtd, totalCidade)}</td>` +
         `<td class="num" data-rotulo="Idade média">${anos(m.idade)}</td>` +
         `<td class="num" data-rotulo="vs. Brasil">${textoRazao(r)}</td></tr>`,
