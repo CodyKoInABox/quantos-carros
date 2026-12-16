@@ -10,6 +10,11 @@ const LIMITE = 10;
 export interface OpcoesBusca {
   /** Carrega itens extras (marcas e modelos) na primeira vez que o campo é usado. */
   carregarMais?: () => Promise<ItemBusca[]>;
+  /** id do campo (padrão "busca-cidades"). */
+  id?: string;
+  rotulo?: string;
+  /** Em vez de abrir a página do resultado. */
+  aoEscolher?: (item: ItemBusca) => void;
 }
 
 /**
@@ -20,12 +25,13 @@ export function criarBusca(
   indiceInicial: ItemBusca[],
   opcoes: OpcoesBusca = {},
 ): { limpar: () => void } {
-  const id = "busca-cidades";
+  const id = opcoes.id ?? "busca-cidades";
+  const rotulo = opcoes.rotulo ?? "Buscar cidade, marca ou modelo";
   let indice = indiceInicial;
   container.classList.add("busca");
   container.innerHTML =
-    `<label class="sr-only" for="${id}">Buscar cidade, marca ou modelo</label>` +
-    `<input id="${id}" type="search" placeholder="Buscar cidade, marca ou modelo…" autocomplete="off" spellcheck="false"` +
+    `<label class="sr-only" for="${id}">${esc(rotulo)}</label>` +
+    `<input id="${id}" type="search" placeholder="${esc(rotulo)}…" autocomplete="off" spellcheck="false"` +
     ` role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-lista" />` +
     `<ul id="${id}-lista" class="busca-lista" role="listbox" aria-label="Resultados da busca" hidden></ul>`;
   const input = container.querySelector<HTMLInputElement>("input")!;
@@ -108,7 +114,8 @@ export function criarBusca(
     if (!r) return;
     limpar();
     input.blur();
-    window.location.hash = r.hash;
+    if (opcoes.aoEscolher) opcoes.aoEscolher(r);
+    else window.location.hash = r.hash;
   };
 
   input.addEventListener("input", () => {

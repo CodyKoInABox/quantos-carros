@@ -24,6 +24,10 @@
         <span>Tipo de veículo</span>
         <select id="tipo"></select>
       </label>
+      <div class="controle filtro-veiculo">
+        <span>Marca ou modelo</span>
+        <div id="filtro-veiculo"></div>
+      </div>
       <fieldset class="controle metrica">
         <legend class="sr-only">Métrica</legend>
         <label
@@ -34,7 +38,12 @@
           ><input type="radio" name="metrica" value="por1000" /> Por 1.000
           hab.</label
         >
+        <label id="metrica-participacao" hidden
+          ><input type="radio" name="metrica" value="participacao" /> % da
+          frota</label
+        >
       </fieldset>
+      <p id="filtro-ativo" class="filtro-ativo" role="status" hidden></p>
     </div>
     <main id="mapa-area">
       <div

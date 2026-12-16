@@ -665,3 +665,45 @@ body {
     order: 4;
   }
 }
+
+/* Filtro de marca/modelo no mapa */
+.metrica label[hidden] {
+  display: none;
+}
+
+.controles select:disabled {
+  opacity: 0.55;
+}
+
+.controles .filtro-veiculo .busca {
+  flex: 0 1 15rem;
+  max-width: 15rem;
+  order: 0;
+}
+
+.filtro-veiculo .busca input {
+  font-size: 0.85rem;
+  padding: 0.15rem 0.4rem;
+}
+
+.filtro-ativo {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.filtro-limpar {
+  font: inherit;
+  padding: 0 0.4rem;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .controles .filtro-veiculo {
+    flex: 1 1 100%;
+  }
+
+  .controles .filtro-veiculo .busca {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+}
