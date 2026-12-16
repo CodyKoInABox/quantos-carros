@@ -43,7 +43,7 @@ export interface Meta {
 
 export type TopoMunicipios = Topology<{ municipios: GeometryCollection }>;
 
-async function buscarJson<T>(caminho: string): Promise<T> {
+export async function buscarJson<T>(caminho: string): Promise<T> {
   const url = `${import.meta.env.BASE_URL}data/${caminho}`;
   const resp = await fetch(url);
   if (!resp.ok)
