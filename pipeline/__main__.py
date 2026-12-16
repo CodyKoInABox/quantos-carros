@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 
 from pipeline import build
+from pipeline.dimensoes import manifest as dim_manifest
+from pipeline.dimensoes import parser as dim_parser
 from pipeline.ibge import malha, populacao
 from pipeline.renavam import ckan as renavam_ckan
 from pipeline.renavam import download as renavam_download
@@ -224,6 +226,59 @@ def cmd_marca_modelo(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dimensoes_manifest(args: argparse.Namespace) -> int:
+    m = dim_manifest.update_manifest(manifest.Client(), fetch_metadata=not args.no_metadata)
+    months = m["months"]
+    print(f"Manifesto salvo em {dim_manifest.MANIFEST_PATH}")
+    print(f"Meses: {len(months)} ({min(months)} a {max(months)})")
+    for mes, info in months.items():
+        if info["faltando"]:
+            print(f"  {mes}: faltando {', '.join(info['faltando'])}")
+    print(f"Arquivos não resolvidos: {len(m['unresolved'])}")
+    for u in m["unresolved"]:
+        print(f"  {u['filename']}: {u['reason']}")
+    return 0
+
+
+def cmd_dimensoes(args: argparse.Namespace) -> int:
+    months = dim_manifest.load_manifest()["months"]
+    if not months:
+        print("Manifesto vazio; rode: python -m pipeline dimensoes-manifest", file=sys.stderr)
+        return 1
+    month = max(months) if args.month == "latest" else args.month
+    if month not in months:
+        print(f"Mês {month} não está no manifesto", file=sys.stderr)
+        return 1
+    dims = months[month]["dimensoes"]
+    faltando = months[month]["faltando"]
+    if faltando:
+        print(f"Mês {month}: faltam as dimensões {', '.join(faltando)}", file=sys.stderr)
+        return 1
+    municipios = ibge.fetch_ibge_municipios(force=args.force)
+    aliases = ibge.load_aliases()
+    stats: dict[str, dim_parser.Stats] = {}
+    for dim in dim_manifest.DIMENSOES:
+        entry = dims[dim]
+        if entry["format"] != "xlsx":
+            print(f"{month}/{dim}: formato {entry['format']} não suportado", file=sys.stderr)
+            return 1
+        path = download(month, entry, force=args.force)
+        out = dim_parser.CACHE_DIR / month / f"{dim}.parquet"
+        s = dim_parser.parse(path, dim, municipios, aliases, out)
+        stats[dim] = s
+        print(
+            f"{dim}: {entry['filename']}; linhas {s.linhas}; total {s.total}; "
+            f"nos municípios {s.total_municipios}; municípios {s.municipios} "
+            f"({s.via_alias} via apelido); sem município {sum(s.sem_municipio.values())}; "
+            f"valores {s.valores}"
+        )
+    dim_parser.check_consistency(stats)
+    print(
+        f"Totais por município consistentes entre as dimensões. Saída: {dim_parser.CACHE_DIR / month}"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -259,6 +314,21 @@ def main(argv: list[str] | None = None) -> int:
     p_mm.add_argument("--data-dir", help="diretório de dados (padrão: public/data)")
     p_mm.set_defaults(func=cmd_marca_modelo)
 
+    p_dm = sub.add_parser(
+        "dimensoes-manifest", help="atualiza pipeline/manifest/dimensoes.json (gov.br)"
+    )
+    p_dm.add_argument(
+        "--no-metadata", action="store_true", help="não busca data de modificação dos arquivos"
+    )
+    p_dm.set_defaults(func=cmd_dimensoes_manifest)
+
+    p_dim = sub.add_parser(
+        "dimensoes", help="baixa e lê as dimensões por município (cor, combustível, ...)"
+    )
+    p_dim.add_argument("--month", default="latest", help="YYYY-MM ou 'latest' (padrão)")
+    p_dim.add_argument("--force", action="store_true", help="ignora o cache de downloads")
+    p_dim.set_defaults(func=cmd_dimensoes)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
@@ -272,6 +342,7 @@ def main(argv: list[str] | None = None) -> int:
         renavam_download.DownloadError,
         renavam_parser.ParseError,
         renavam_site.SiteError,
+        dim_parser.ParseError,
     ) as e:
         print(f"Erro: {e}", file=sys.stderr)
         return 1
