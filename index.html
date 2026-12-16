@@ -10,14 +10,26 @@
     <title>Quantos Carros</title>
   </head>
   <body>
-    <main id="app">
+    <header class="cabecalho">
       <h1>Quantos Carros</h1>
-      <p>
-        Mapa interativo com a quantidade de veículos registrados em cada
-        município do Brasil, a partir dos dados abertos da SENATRAN.
-      </p>
-      <p>Em construção.</p>
+      <p class="subtitulo">Veículos registrados por município</p>
+      <p id="mes-referencia" class="mes"></p>
+    </header>
+    <main id="mapa-area">
+      <div
+        id="mapa"
+        role="region"
+        aria-label="Mapa do Brasil por município"
+      ></div>
+      <div id="legenda" class="legenda" aria-label="Legenda"></div>
+      <div id="dica" class="dica" role="status" hidden></div>
+      <div id="info" class="info" hidden>
+        <button type="button" class="info-fechar" aria-label="Fechar">×</button>
+        <div class="info-conteudo"></div>
+      </div>
+      <p id="carregando" class="carregando">Carregando dados…</p>
     </main>
+    <footer id="rodape" class="rodape"></footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
