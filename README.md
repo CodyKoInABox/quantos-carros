@@ -62,6 +62,9 @@ python -m pipeline senatran --month latest  # gera pipeline/out/frota_AAAA-MM.cs
 npm ci                                       # instala o mapshaper (versão fixa)
 python -m pipeline build --month latest     # gera os dados do site em public/data/
 
+python -m pipeline renavam-manifest         # atualiza pipeline/manifest/renavam.json (CKAN)
+python -m pipeline renavam --month latest   # baixa (~140 MB) e lê a frota por marca/modelo
+
 ruff check pipeline
 python -m pytest pipeline/tests
 ```
@@ -71,6 +74,12 @@ python -m pytest pipeline/tests
 - `pipeline/manifest/senatran_ibge_aliases.json`: grafias da SENATRAN que não batem com o nome
   atual do IBGE (37 casos).
 - `pipeline/cache/` (downloads) e `pipeline/out/` (CSV intermediário) não são versionados.
+- `pipeline/manifest/renavam.json`: mês → URL do arquivo "I – Frota por UF, município, marca e
+  modelo" no [CKAN do Ministério dos Transportes](https://dados.transportes.gov.br/dataset/registro-nacional-de-veiculos-automotores-renavam).
+  O comando `renavam` baixa o zip, extrai o TXT (1,2 GB, 22,9 milhões de linhas), lê com DuckDB
+  (cerca de 15 s), casa os municípios com o mesmo casador e apelidos da frota por tipo e grava
+  `pipeline/cache/renavam/AAAA-MM.parquet` (`codigo, marca_modelo, ano, qtd`) e um `.stats.json`
+  com os totais. Ele falha se algum município ficar sem código IBGE ou se as somas não baterem.
 - Arquivos `.zip` (2013) e `.rar` (2015–2016) aparecem no manifesto, mas ainda não são lidos.
 
 ## Dados do site

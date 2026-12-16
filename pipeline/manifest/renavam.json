@@ -1,0 +1,1125 @@
+{
+  "package": "registro-nacional-de-veiculos-automotores-renavam",
+  "dataset_url": "https://dados.transportes.gov.br/dataset/registro-nacional-de-veiculos-automotores-renavam",
+  "months": {
+    "2013-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/e0d5ae22-bf42-447a-a788-2f6f1edf9705/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2013.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2013.zip",
+      "format": "zip",
+      "size": 61980747,
+      "modified_utc": "2026-05-04T15:57:33.109298"
+    },
+    "2013-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/010fb8ed-e565-441f-8a27-6d21a87b9b77/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2013.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2013.zip",
+      "format": "zip",
+      "size": 62470895,
+      "modified_utc": "2026-05-04T15:58:06.535167"
+    },
+    "2013-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/60cd5ad4-d96b-46c8-9d81-30fc25cd163e/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2013.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2013.zip",
+      "format": "zip",
+      "size": 63014871,
+      "modified_utc": "2026-05-04T15:58:33.919082"
+    },
+    "2013-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/889bc841-9603-4d6c-be03-1697e2739b1e/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2013.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2013.rar",
+      "format": "rar",
+      "size": 41863965,
+      "modified_utc": "2026-05-04T15:59:17.699330"
+    },
+    "2013-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/74d3088a-55eb-4158-94a9-0aee61a533f9/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2013.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2013.rar",
+      "format": "rar",
+      "size": 42137510,
+      "modified_utc": "2026-05-04T15:59:53.166872"
+    },
+    "2013-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/b685b312-81e7-4abe-8299-9913e6e35434/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2013.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2013.zip",
+      "format": "zip",
+      "size": 64319182,
+      "modified_utc": "2026-05-04T16:00:21.041095"
+    },
+    "2013-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/1d89882c-da9e-4019-9711-c27919bb99d7/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2013.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2013.zip",
+      "format": "zip",
+      "size": 64806309,
+      "modified_utc": "2026-05-04T16:01:11.346927"
+    },
+    "2013-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/086f527b-ba8c-40cf-bf37-d050978db888/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2013.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2013.zip",
+      "format": "zip",
+      "size": 65325503,
+      "modified_utc": "2026-05-04T16:02:15.681507"
+    },
+    "2014-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/cbcb4b9d-745d-42f7-89e4-b2eb6e55d320/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2014.zip",
+      "format": "zip",
+      "size": 63376916,
+      "modified_utc": "2026-05-04T16:03:07.974406"
+    },
+    "2014-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/1c199cdd-9581-4a07-a205-a7e378464717/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2014.zip",
+      "format": "zip",
+      "size": 63781811,
+      "modified_utc": "2026-05-04T16:03:59.470623"
+    },
+    "2014-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/14342a46-cbbc-4483-bc71-1e23575eff27/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2014.zip",
+      "format": "zip",
+      "size": 64542096,
+      "modified_utc": "2026-05-04T16:04:32.231697"
+    },
+    "2014-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/fcf7688a-6642-42c4-8f5e-58ceebc11dee/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2014.zip",
+      "format": "zip",
+      "size": 64542096,
+      "modified_utc": "2026-05-04T16:05:07.875227"
+    },
+    "2014-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/5a4867ff-2453-4238-b440-885c835bc233/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2014.zip",
+      "format": "zip",
+      "size": 65035689,
+      "modified_utc": "2026-05-04T16:05:36.491262"
+    },
+    "2014-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/e5ff4428-9982-41ba-b438-7d79aa7d5339/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2014.zip",
+      "format": "zip",
+      "size": 65430406,
+      "modified_utc": "2026-05-04T16:06:03.077248"
+    },
+    "2014-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/73319382-e55d-422b-97fc-7127a37237a3/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2014.zip",
+      "format": "zip",
+      "size": 65890168,
+      "modified_utc": "2026-05-04T16:06:42.319964"
+    },
+    "2014-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/965427a7-6772-4b71-854f-b6ea0271a0f3/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2014.zip",
+      "format": "zip",
+      "size": 66332266,
+      "modified_utc": "2026-05-04T16:07:09.072094"
+    },
+    "2014-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/a9d70a84-c5f5-4355-868c-ca42bd8c432c/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2014.zip",
+      "format": "zip",
+      "size": 66768371,
+      "modified_utc": "2026-05-04T16:07:47.703412"
+    },
+    "2014-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/01f9d800-d0d9-48a3-b684-353a7350b30f/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2014.zip",
+      "format": "zip",
+      "size": 67865008,
+      "modified_utc": "2026-05-04T16:08:25.595009"
+    },
+    "2014-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/4e0f4825-b7d1-4bf7-9fe1-514120e8da12/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2014.zip",
+      "format": "zip",
+      "size": 68322071,
+      "modified_utc": "2026-05-04T16:09:03.807885"
+    },
+    "2014-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/f3b46afe-0ba1-452d-a04d-df23446161ca/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2014.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2014.zip",
+      "format": "zip",
+      "size": 68824412,
+      "modified_utc": "2026-05-04T16:09:46.450659"
+    },
+    "2015-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/93520344-d868-4e4f-afec-a295a5b09f52/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2015.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2015.rar",
+      "format": "rar",
+      "size": 62120629,
+      "modified_utc": "2026-05-04T16:11:04.725610"
+    },
+    "2015-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/46a98403-1967-4a34-af76-d3a738d0eeae/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2015.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2015.rar",
+      "format": "rar",
+      "size": 100586811,
+      "modified_utc": "2026-05-04T16:11:45.876111"
+    },
+    "2015-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/1ced3149-49a1-4248-bcda-75d267e56059/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2015.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2015.rar",
+      "format": "rar",
+      "size": 101254299,
+      "modified_utc": "2026-05-04T16:12:35.639617"
+    },
+    "2015-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/11ed72c3-cf23-4557-ba04-57a4fa6ba5c1/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2015.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2015.rar",
+      "format": "rar",
+      "size": 101831520,
+      "modified_utc": "2026-05-04T16:13:23.306819"
+    },
+    "2015-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/124c530e-7212-4026-b874-e954ae32f08a/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2015.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2015.rar",
+      "format": "rar",
+      "size": 102417640,
+      "modified_utc": "2026-05-04T16:14:00.658576"
+    },
+    "2015-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/d0db7133-2e02-45b1-ba9f-ec9375c7250d/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2015.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2015.rar",
+      "format": "rar",
+      "size": 103925357,
+      "modified_utc": "2026-05-04T16:14:59.803701"
+    },
+    "2015-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/58d1a29c-7c17-4ace-86e9-552f5e4f9644/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2015.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2015.rar",
+      "format": "rar",
+      "size": 103736373,
+      "modified_utc": "2026-05-04T16:15:38.136461"
+    },
+    "2015-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/30293b59-f3ed-4b7e-beac-6255a98595ff/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2015.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2015.rar",
+      "format": "rar",
+      "size": 104784711,
+      "modified_utc": "2026-05-04T16:16:12.587135"
+    },
+    "2015-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/4e764eca-d8c0-4329-80a3-e714d184a682/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2015.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2015.rar",
+      "format": "rar",
+      "size": 105199886,
+      "modified_utc": "2026-05-04T16:17:16.559403"
+    },
+    "2015-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/5a8a7f18-1fca-4ec2-813b-220062e73c30/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2015.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2015.rar",
+      "format": "rar",
+      "size": 105682171,
+      "modified_utc": "2026-05-04T16:18:07.540775"
+    },
+    "2016-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/079e3a33-728f-468a-b435-5ea1be346e42/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2016.rar",
+      "format": "rar",
+      "size": 106067532,
+      "modified_utc": "2026-05-04T16:19:03.219201"
+    },
+    "2016-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/d572cd4c-b2b8-44ab-baa3-a2438b3bd57d/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2016.rar",
+      "format": "rar",
+      "size": 106545831,
+      "modified_utc": "2026-05-04T16:19:39.755671"
+    },
+    "2016-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/fd0a3895-f713-4981-b893-aa59cd76122b/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2016.rar",
+      "format": "rar",
+      "size": 107126953,
+      "modified_utc": "2026-05-04T16:20:18.376150"
+    },
+    "2016-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/a87c7906-80e4-40f1-844d-0b59fe84e6da/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2016.rar",
+      "format": "rar",
+      "size": 107642136,
+      "modified_utc": "2026-05-04T16:21:04.730467"
+    },
+    "2016-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/8c5394c0-b343-47bd-963c-e8cdf9796a71/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2016.rar",
+      "format": "rar",
+      "size": 108150138,
+      "modified_utc": "2026-05-04T16:21:46.972069"
+    },
+    "2016-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/dc6e9998-d832-46e4-bddb-0c589831b5f5/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2016.rar",
+      "format": "rar",
+      "size": 108633835,
+      "modified_utc": "2026-05-04T16:22:37.680112"
+    },
+    "2016-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/95f2a20b-c7cd-4146-9931-0460a87d2b7c/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2016.rar",
+      "format": "rar",
+      "size": 109146275,
+      "modified_utc": "2026-05-04T16:23:16.204009"
+    },
+    "2016-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/39cd5404-0cb7-4dfd-81db-df54c1198e8e/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2016.rar",
+      "format": "rar",
+      "size": 109607715,
+      "modified_utc": "2026-05-04T16:24:01.650944"
+    },
+    "2016-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/f37d9c25-e053-436c-abe4-8eb4052cd9ae/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2016.rar",
+      "format": "rar",
+      "size": 109995144,
+      "modified_utc": "2026-05-04T16:24:49.570375"
+    },
+    "2016-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/9ec27dd8-3ee0-4c19-ae85-a14de7ac2c22/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2016.rar",
+      "format": "rar",
+      "size": 110365104,
+      "modified_utc": "2026-05-04T16:25:28.134542"
+    },
+    "2016-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/575e0de4-79e2-48c4-9433-d93f29ccc198/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2016.rar",
+      "format": "rar",
+      "size": 110673355,
+      "modified_utc": "2026-05-04T16:26:06.410601"
+    },
+    "2016-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/668484cc-79aa-458b-b378-95dbfbfe4968/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2016.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2016.rar",
+      "format": "rar",
+      "size": 111272182,
+      "modified_utc": "2026-05-04T16:26:50.666977"
+    },
+    "2017-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/81550327-2b16-4cf3-b8e0-d6000c6dbf42/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2017.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2017.rar",
+      "format": "rar",
+      "size": 111726301,
+      "modified_utc": "2026-05-04T16:27:43.292171"
+    },
+    "2017-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/c70b9edc-e4ac-4ed3-8a2f-780d7d0cb592/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2017.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2017.rar",
+      "format": "rar",
+      "size": 112147355,
+      "modified_utc": "2026-05-04T16:29:07.685302"
+    },
+    "2017-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/ef4a5c40-361f-4280-9c80-626a430cc307/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2017.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2017.rar",
+      "format": "rar",
+      "size": 56742960,
+      "modified_utc": "2026-05-04T16:29:45.601756"
+    },
+    "2017-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/583f73a6-c85c-49e5-8a6d-cb2b1e71a42f/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2017.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2017.rar",
+      "format": "rar",
+      "size": 113240446,
+      "modified_utc": "2026-05-04T16:30:24.864898"
+    },
+    "2017-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/0dfc2dbf-168d-4c0f-93c1-45529ab6a7ce/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2017.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2017.rar",
+      "format": "rar",
+      "size": 113770202,
+      "modified_utc": "2026-05-04T16:31:00.281361"
+    },
+    "2017-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/0e30e4f2-f8ca-4783-bd1d-a6952461bdc1/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2017.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2017.rar",
+      "format": "rar",
+      "size": 146745504,
+      "modified_utc": "2026-05-04T16:32:27.030093"
+    },
+    "2017-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/ad3c81af-634d-4934-93b2-84f994e7a238/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2017.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2017.rar",
+      "format": "rar",
+      "size": 77283873,
+      "modified_utc": "2026-05-04T16:33:41.247662"
+    },
+    "2017-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/a9d8f918-8853-4090-b880-e53f2a7bac33/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2017.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2017.rar",
+      "format": "rar",
+      "size": 148211019,
+      "modified_utc": "2026-05-04T16:34:25.112460"
+    },
+    "2017-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/6337623e-2d47-44de-bcbb-92775412f281/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2017.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2017.rar",
+      "format": "rar",
+      "size": 112310532,
+      "modified_utc": "2026-05-04T16:34:58.402703"
+    },
+    "2017-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/ef8006c3-79f9-4806-9ec1-d0a6603f5a5c/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2017.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2017.rar",
+      "format": "rar",
+      "size": 112729419,
+      "modified_utc": "2026-05-04T16:35:58.508627"
+    },
+    "2017-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/647cf4dd-6180-4029-b08f-ec14c37d15c0/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2017.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2017.rar",
+      "format": "rar",
+      "size": 116783719,
+      "modified_utc": "2026-05-04T16:37:02.420728"
+    },
+    "2018-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/42eeb955-86bd-430f-a2d0-16b49bb1e0fa/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2018.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2018.rar",
+      "format": "rar",
+      "size": 113592258,
+      "modified_utc": "2026-05-04T16:40:40.547383"
+    },
+    "2018-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/5a739c69-16b0-4cf5-be08-4cfa81b61257/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2018.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2018.rar",
+      "format": "rar",
+      "size": 114129519,
+      "modified_utc": "2026-05-04T16:41:55.584567"
+    },
+    "2018-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/c91860bd-d599-42cc-b463-1548d4df6cde/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2018.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2018.rar",
+      "format": "rar",
+      "size": 116897154,
+      "modified_utc": "2026-05-04T16:43:02.365699"
+    },
+    "2018-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/d936f278-a734-454b-88a5-00952a63b52a/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2018.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2018.zip",
+      "format": "zip",
+      "size": 262515805,
+      "modified_utc": "2026-05-04T16:44:10.757224"
+    },
+    "2018-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/88599496-213c-4dd1-bc76-82a362c03cba/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2018.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2018.zip",
+      "format": "zip",
+      "size": 263712102,
+      "modified_utc": "2026-05-04T16:45:28.689518"
+    },
+    "2018-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/db02c63d-4857-4627-a005-8fc2185f8657/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2018.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2018.rar",
+      "format": "rar",
+      "size": 153514890,
+      "modified_utc": "2026-05-04T16:46:46.979741"
+    },
+    "2018-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/d9fae7a7-ec08-4132-99d6-347d91573783/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2018.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2018.rar",
+      "format": "rar",
+      "size": 154394113,
+      "modified_utc": "2026-05-04T16:47:32.677181"
+    },
+    "2018-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/c1bb8ec9-3c30-4fdc-aa74-c406a0ed4010/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2018.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2018.rar",
+      "format": "rar",
+      "size": 154785200,
+      "modified_utc": "2026-05-04T16:48:15.790841"
+    },
+    "2018-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/6b25d600-7d1a-4235-b805-f57dd5a8dbac/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2018.rar",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2018.rar",
+      "format": "rar",
+      "size": 155618552,
+      "modified_utc": "2026-05-04T16:49:03.034819"
+    },
+    "2018-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/5134256e-bb45-4bbe-9d49-46915a5d1ef2/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2018.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2018.zip",
+      "format": "zip",
+      "size": 263103917,
+      "modified_utc": "2026-05-04T16:49:59.336455"
+    },
+    "2018-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/1e871d2d-626f-468e-966d-ac4b4eb75b80/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2018.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2018.zip",
+      "format": "zip",
+      "size": 29963938,
+      "modified_utc": "2026-05-04T16:50:48.209334"
+    },
+    "2018-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/47030eca-c5a3-423e-a377-1bf8226ec5f1/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2018.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2018.zip",
+      "format": "zip",
+      "size": 96413772,
+      "modified_utc": "2026-05-04T16:51:28.368579"
+    },
+    "2019-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/0c5c37de-cdd0-49d0-93c0-bd72f6c5ac8a/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2019.zip",
+      "format": "zip",
+      "size": 265933841,
+      "modified_utc": "2026-05-04T16:52:45.075906"
+    },
+    "2019-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/751894b4-464e-4ca0-9ebb-e75771190f87/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2019.zip",
+      "format": "zip",
+      "size": 250485149,
+      "modified_utc": "2026-05-04T16:53:44.729930"
+    },
+    "2019-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/c98c8ff4-7793-4578-80d1-0114ca695329/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2019.zip",
+      "format": "zip",
+      "size": 251599000,
+      "modified_utc": "2026-05-04T16:54:37.423728"
+    },
+    "2019-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/2c11df47-000d-4470-b46d-c72515175376/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2019.zip",
+      "format": "zip",
+      "size": 250485141,
+      "modified_utc": "2026-05-04T16:56:49.790319"
+    },
+    "2019-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/df3ec586-68bc-4b44-a95b-7d78ad71f274/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2019.zip",
+      "format": "zip",
+      "size": 253826533,
+      "modified_utc": "2026-05-04T16:57:45.083726"
+    },
+    "2019-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/0f54525b-5d6e-4535-a58d-537a6a89c771/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2019.zip",
+      "format": "zip",
+      "size": 264304370,
+      "modified_utc": "2026-05-04T16:58:41.759202"
+    },
+    "2019-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/13875e10-613d-4472-a818-f2de56da6d25/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2019.zip",
+      "format": "zip",
+      "size": 272947958,
+      "modified_utc": "2026-05-04T16:59:49.347622"
+    },
+    "2019-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/ef7af9ec-d70e-4cfc-9d7b-3debc3255675/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2019.zip",
+      "format": "zip",
+      "size": 274029576,
+      "modified_utc": "2026-05-04T17:02:02.220241"
+    },
+    "2019-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/56807662-ece5-4f70-9e14-0920f61f8121/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2019.zip",
+      "format": "zip",
+      "size": 274706753,
+      "modified_utc": "2026-05-04T17:03:06.908599"
+    },
+    "2019-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/cb3a0ec2-c7ac-4d0b-b0c7-1d66cc386dd4/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2019.zip",
+      "format": "zip",
+      "size": 96666314,
+      "modified_utc": "2026-05-04T17:03:46.406301"
+    },
+    "2019-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/91bfdc1b-0525-45fe-aa2c-a61c17e8309d/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2019.zip",
+      "format": "zip",
+      "size": 98695545,
+      "modified_utc": "2026-05-04T17:04:24.184314"
+    },
+    "2019-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/f4030775-1eb1-43a5-ad82-e5024d23db85/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2019.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2019.zip",
+      "format": "zip",
+      "size": 99093836,
+      "modified_utc": "2026-05-04T17:05:03.146245"
+    },
+    "2020-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/9d5fe257-c63d-4ed7-aadf-6c99db6f7362/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2020.zip",
+      "format": "zip",
+      "size": 101663226,
+      "modified_utc": "2026-05-04T17:06:22.778897"
+    },
+    "2020-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/68cea2e4-9ae6-4096-b11a-d07156f43bda/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2020.zip",
+      "format": "zip",
+      "size": 101663230,
+      "modified_utc": "2026-05-04T17:07:20.177746"
+    },
+    "2020-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/361b6e9c-b8e7-4ee5-9588-dd4691de43f0/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2020.zip",
+      "format": "zip",
+      "size": 102537715,
+      "modified_utc": "2026-05-04T17:08:10.079810"
+    },
+    "2020-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/92e64227-b932-4005-bb14-da41e37cb6a1/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2020.zip",
+      "format": "zip",
+      "size": 102713631,
+      "modified_utc": "2026-05-04T17:09:00.260843"
+    },
+    "2020-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/63b48ce7-4120-4bc5-8435-20eb634f2c5a/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2020.zip",
+      "format": "zip",
+      "size": 102961070,
+      "modified_utc": "2026-05-04T17:09:36.691132"
+    },
+    "2020-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/1e056c45-637c-4682-8cef-93a190266367/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2020.zip",
+      "format": "zip",
+      "size": 103311497,
+      "modified_utc": "2026-05-04T17:10:17.124553"
+    },
+    "2020-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/f685440e-0af9-4678-85ed-5f2c7d7d2b3f/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2020.zip",
+      "format": "zip",
+      "size": 103771267,
+      "modified_utc": "2026-05-04T17:10:58.413670"
+    },
+    "2020-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/36df2089-9a51-45d1-ab73-0feabc7c0a6d/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2020.zip",
+      "format": "zip",
+      "size": 104291246,
+      "modified_utc": "2026-05-04T17:11:32.509883"
+    },
+    "2020-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/ac0a02b6-7971-49d1-9111-1ecadcdf9357/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2020.zip",
+      "format": "zip",
+      "size": 104790386,
+      "modified_utc": "2026-05-04T17:12:15.212853"
+    },
+    "2020-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/3b33a8a9-9213-47ee-80f6-d43fd98b0cca/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2020.zip",
+      "format": "zip",
+      "size": 105299721,
+      "modified_utc": "2026-05-04T17:12:50.401159"
+    },
+    "2020-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/9d395501-3bc6-4f8f-a2bd-25fb3b9e968c/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2020.zip",
+      "format": "zip",
+      "size": 105748404,
+      "modified_utc": "2026-05-04T17:13:23.862765"
+    },
+    "2020-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/0064d20c-2047-479c-a8be-82796740b639/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2020.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2020.zip",
+      "format": "zip",
+      "size": 106241744,
+      "modified_utc": "2026-05-04T17:14:01.936020"
+    },
+    "2021-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/4f31e0f2-6f6e-4a88-bc0d-d6d00141224a/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2021.zip",
+      "format": "zip",
+      "size": 106651570,
+      "modified_utc": "2026-05-04T17:15:04.668181"
+    },
+    "2021-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/1551502b-21eb-4f2e-b257-013bf9dee975/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2021.zip",
+      "format": "zip",
+      "size": 107151950,
+      "modified_utc": "2026-05-04T17:15:51.166582"
+    },
+    "2021-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/a7bed80b-3c5c-4405-a2f5-4ef0ebdeb143/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2021.zip",
+      "format": "zip",
+      "size": 107631668,
+      "modified_utc": "2026-05-04T17:16:26.502373"
+    },
+    "2021-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/301a6cf0-0c64-423f-a9c3-78b7a3ef80eb/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2021.zip",
+      "format": "zip",
+      "size": 108099304,
+      "modified_utc": "2026-05-04T17:17:02.256636"
+    },
+    "2021-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/c9b22b6a-f504-49f9-8ec9-fce4a011e9fd/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2021.zip",
+      "format": "zip",
+      "size": 108589042,
+      "modified_utc": "2026-05-04T17:18:07.957454"
+    },
+    "2021-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/6bb3266e-206f-4c11-8dd6-2cfe33d36fe6/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2021.zip",
+      "format": "zip",
+      "size": 109037525,
+      "modified_utc": "2026-05-04T17:18:44.160208"
+    },
+    "2021-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/7ab94c38-e682-4190-8108-79c9dc581769/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2021.zip",
+      "format": "zip",
+      "size": 109499170,
+      "modified_utc": "2026-05-04T17:19:22.677092"
+    },
+    "2021-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/9e2ad005-ecaf-44ab-8cd4-ccc4900f31fd/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2021.zip",
+      "format": "zip",
+      "size": 109884627,
+      "modified_utc": "2026-05-04T17:20:06.989697"
+    },
+    "2021-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/5fb9c5b8-bcba-460d-9a0c-9445342979ee/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2021.zip",
+      "format": "zip",
+      "size": 110237869,
+      "modified_utc": "2026-05-04T17:20:46.470048"
+    },
+    "2021-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/efe723a7-0203-4572-be21-b30a17fa334c/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2021.zip",
+      "format": "zip",
+      "size": 110587229,
+      "modified_utc": "2026-05-04T17:21:23.869420"
+    },
+    "2021-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/e47ba8c1-f452-449a-bb96-39242255fb1a/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2021.zip",
+      "format": "zip",
+      "size": 110916202,
+      "modified_utc": "2026-05-04T17:22:03.986246"
+    },
+    "2021-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/4869946e-9df5-4ffb-a543-498dd3ede6bb/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2021.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2021.zip",
+      "format": "zip",
+      "size": 111286780,
+      "modified_utc": "2026-05-04T17:22:47.151582"
+    },
+    "2022-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/5a8a6b0e-87bc-428b-a277-51bcfecab41e/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2022.zip",
+      "format": "zip",
+      "size": 111573676,
+      "modified_utc": "2026-05-04T17:24:33.163684"
+    },
+    "2022-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/d09eddea-895c-4875-8f48-cb1db5a67e65/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2022.zip",
+      "format": "zip",
+      "size": 111821589,
+      "modified_utc": "2026-05-04T17:25:28.080634"
+    },
+    "2022-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/5f94f199-2a16-4cc3-afc3-f5739f547be4/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2022.zip",
+      "format": "zip",
+      "size": 112239188,
+      "modified_utc": "2026-05-04T17:26:10.466252"
+    },
+    "2022-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/1d4f9851-6654-4cc5-8798-c5057c20937d/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2022.zip",
+      "format": "zip",
+      "size": 112632294,
+      "modified_utc": "2026-05-04T17:26:53.366922"
+    },
+    "2022-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/b2f83957-dfa9-4487-ab40-492932f1c6a7/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2022.zip",
+      "format": "zip",
+      "size": 113039732,
+      "modified_utc": "2026-05-04T17:27:28.274922"
+    },
+    "2022-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/b200a927-ceed-4ed9-8b61-a43f5cbe1683/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2022.zip",
+      "format": "zip",
+      "size": 113403094,
+      "modified_utc": "2026-05-04T17:28:18.286192"
+    },
+    "2022-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/a4e485a7-4c7e-4034-81ed-c08232185455/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2022.zip",
+      "format": "zip",
+      "size": 113775301,
+      "modified_utc": "2026-05-04T17:28:55.282488"
+    },
+    "2022-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/00baa671-ac97-4e8b-b886-4d3cc12c726a/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2022.zip",
+      "format": "zip",
+      "size": 114333734,
+      "modified_utc": "2026-05-04T17:29:32.588478"
+    },
+    "2022-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/2d58916a-864c-47a7-8c06-89c49d320441/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2022.zip",
+      "format": "zip",
+      "size": 114694004,
+      "modified_utc": "2026-05-04T17:30:17.206560"
+    },
+    "2022-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/3a892673-5111-4fc6-8b91-6d00a569bd65/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2022.zip",
+      "format": "zip",
+      "size": 115039020,
+      "modified_utc": "2026-05-04T17:31:10.731535"
+    },
+    "2022-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/91f4dc66-e495-40be-9c65-202ec90b9e9b/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2022.zip",
+      "format": "zip",
+      "size": 115374640,
+      "modified_utc": "2026-05-04T17:31:49.659801"
+    },
+    "2022-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/57d4644e-fe02-441b-93dd-71550e24df9b/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2022.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2022.zip",
+      "format": "zip",
+      "size": 115775703,
+      "modified_utc": "2026-05-04T17:32:30.237383"
+    },
+    "2023-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/4f6b4c22-ba2d-4e06-8f40-387bf9391824/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2023.zip",
+      "format": "zip",
+      "size": 116089493,
+      "modified_utc": "2026-05-04T17:33:49.519328"
+    },
+    "2023-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/20d194de-c047-48db-811e-eb35ab9a3eb9/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2023.zip",
+      "format": "zip",
+      "size": 116516863,
+      "modified_utc": "2026-05-04T17:34:22.657360"
+    },
+    "2023-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/20ed6189-6732-4b04-8bb5-34633d7f33b5/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2023.zip",
+      "format": "zip",
+      "size": 117056200,
+      "modified_utc": "2026-05-04T17:34:57.492064"
+    },
+    "2023-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/041a3465-8ece-44e8-9577-9154f8f94564/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2023.zip",
+      "format": "zip",
+      "size": 117472617,
+      "modified_utc": "2026-05-04T17:35:36.836779"
+    },
+    "2023-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/88fa4439-a19f-4e03-8e8b-a5010711ba4c/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2023.zip",
+      "format": "zip",
+      "size": 117935293,
+      "modified_utc": "2026-05-04T17:36:14.184618"
+    },
+    "2023-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/a828304e-ade2-43bd-9841-d0a691f2dc34/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2023.zip",
+      "format": "zip",
+      "size": 118339255,
+      "modified_utc": "2026-05-04T17:36:56.326021"
+    },
+    "2023-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/ac39ebfb-9920-47b4-8a47-60a96b355b3f/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2023.zip",
+      "format": "zip",
+      "size": 118758160,
+      "modified_utc": "2026-05-04T17:37:32.314401"
+    },
+    "2023-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/3c7f83ef-785b-4d4f-94f2-a33fd99ec24e/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2023.zip",
+      "format": "zip",
+      "size": 119176645,
+      "modified_utc": "2026-05-04T17:38:47.466600"
+    },
+    "2023-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/0e630abc-1728-4b52-82fd-b576242bad75/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2023.zip",
+      "format": "zip",
+      "size": 119577825,
+      "modified_utc": "2026-05-04T17:39:27.201425"
+    },
+    "2023-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/e5ca029e-ffb0-4f2f-8768-e360b5d16c89/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2023.zip",
+      "format": "zip",
+      "size": 119958373,
+      "modified_utc": "2026-05-04T17:40:01.715139"
+    },
+    "2023-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/c338b00f-98e2-4d12-8d4c-00c3bb9eab1a/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2023.zip",
+      "format": "zip",
+      "size": 120337003,
+      "modified_utc": "2026-05-04T17:40:40.301580"
+    },
+    "2023-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/023bf4a1-89b9-4947-9b2b-864fc097338f/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2023.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2023.zip",
+      "format": "zip",
+      "size": 120967638,
+      "modified_utc": "2026-05-04T17:41:17.124686"
+    },
+    "2024-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/2427ca95-ccb4-4711-be8f-369e8a4f3178/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2024.zip",
+      "format": "zip",
+      "size": 121499658,
+      "modified_utc": "2026-05-04T17:42:04.731798"
+    },
+    "2024-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/d33173dd-48b1-42aa-b42b-be4ced118a8e/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2024.zip",
+      "format": "zip",
+      "size": 121964695,
+      "modified_utc": "2026-05-04T17:42:57.812070"
+    },
+    "2024-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/6dd78090-aab1-4005-9dcf-0e045beaf5dc/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2024.zip",
+      "format": "zip",
+      "size": 122463283,
+      "modified_utc": "2026-05-04T17:43:36.967048"
+    },
+    "2024-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/37e79e91-6db2-47ce-8a7f-b1ab1a465add/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2024.zip",
+      "format": "zip",
+      "size": 122709962,
+      "modified_utc": "2026-05-04T17:44:16.416307"
+    },
+    "2024-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/cd5817d2-c8db-4c21-8282-1f31f944f34d/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2024.zip",
+      "format": "zip",
+      "size": 123084328,
+      "modified_utc": "2026-05-04T17:45:27.137693"
+    },
+    "2024-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/29df629f-a955-4427-a819-097334df9c84/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2024.zip",
+      "format": "zip",
+      "size": 123572553,
+      "modified_utc": "2026-05-04T17:46:08.409109"
+    },
+    "2024-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/49963e10-546a-4d72-8269-1489f4e5f349/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2024.zip",
+      "format": "zip",
+      "size": 124056145,
+      "modified_utc": "2026-05-04T17:46:46.360273"
+    },
+    "2024-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/bddfba35-789f-4afa-8d5e-9707ebcef241/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2024.zip",
+      "format": "zip",
+      "size": 124545633,
+      "modified_utc": "2026-05-04T17:47:32.390426"
+    },
+    "2024-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/40744050-dc2a-4165-bbfb-3e4f624f58c0/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2024.zip",
+      "format": "zip",
+      "size": 124979290,
+      "modified_utc": "2026-05-04T17:48:09.487751"
+    },
+    "2024-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/37094b43-2c8f-4fc7-91c6-3775115a0a1a/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2024.zip",
+      "format": "zip",
+      "size": 125443787,
+      "modified_utc": "2026-05-04T17:48:47.417347"
+    },
+    "2024-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/276afdab-2f9e-47e4-8590-a12c81ce2fcd/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2024.zip",
+      "format": "zip",
+      "size": 125885314,
+      "modified_utc": "2026-05-04T17:49:32.609612"
+    },
+    "2024-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/fac336c0-c30c-44b6-bd12-666eee01cce5/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2024.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2024.zip",
+      "format": "zip",
+      "size": 126317556,
+      "modified_utc": "2026-05-04T17:50:10.720023"
+    },
+    "2025-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/36c0562e-1fc1-49c9-9a8d-c805d29e87cd/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2025.zip",
+      "format": "zip",
+      "size": 117755684,
+      "modified_utc": "2026-05-04T17:51:00.549239"
+    },
+    "2025-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/c95e5965-3501-4712-8788-a96c768cf81f/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2025.zip",
+      "format": "zip",
+      "size": 118274448,
+      "modified_utc": "2026-05-04T17:51:39.720658"
+    },
+    "2025-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/61b71526-aff6-4517-9b65-43e251832b34/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2025.zip",
+      "format": "zip",
+      "size": 118741279,
+      "modified_utc": "2026-05-04T17:52:24.153373"
+    },
+    "2025-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/22164b81-af61-440b-b02f-dc6bb7452002/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2025.zip",
+      "format": "zip",
+      "size": 128305985,
+      "modified_utc": "2026-05-04T17:53:04.377810"
+    },
+    "2025-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/94f84f90-4a96-4c47-93c8-22239245f4a0/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2025.zip",
+      "format": "zip",
+      "size": 128825557,
+      "modified_utc": "2026-05-04T17:53:55.977837"
+    },
+    "2025-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/3e69682d-2982-4911-88f4-51f00f92ae24/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2025.zip",
+      "format": "zip",
+      "size": 129273299,
+      "modified_utc": "2026-05-04T17:54:36.820629"
+    },
+    "2025-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/5ded62d3-668f-4cb3-b203-d04f225f33dc/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2025.zip",
+      "format": "zip",
+      "size": 129768911,
+      "modified_utc": "2026-05-04T17:55:23.311949"
+    },
+    "2025-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/985adf0d-dc15-44bd-97dc-14a0fd586fea/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2025.zip",
+      "format": "zip",
+      "size": 130253746,
+      "modified_utc": "2026-05-04T17:56:10.236659"
+    },
+    "2025-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/87118ffe-fa43-49f8-94c5-9f5e13e3d7d8/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2025.zip",
+      "format": "zip",
+      "size": 130721538,
+      "modified_utc": "2026-05-04T17:57:15.547225"
+    },
+    "2025-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/d8c6912c-8cb0-4c9e-9efb-1965438c0983/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2025.zip",
+      "format": "zip",
+      "size": 131190742,
+      "modified_utc": "2026-05-04T17:57:58.643655"
+    },
+    "2025-11": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/9798ce89-735b-42a5-abbf-05758c8e14e3/download/i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_novembro_2025.zip",
+      "format": "zip",
+      "size": 131637269,
+      "modified_utc": "2026-05-04T17:58:42.101895"
+    },
+    "2025-12": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/37055ff5-4aa3-4b73-a7b3-e0e9d5955279/download/i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2025.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_dezembro_2025.zip",
+      "format": "zip",
+      "size": 132085562,
+      "modified_utc": "2026-05-04T17:59:22.355726"
+    },
+    "2026-01": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/136ccb72-00b8-4001-9fbc-628c521d9e1a/download/i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2026.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_janeiro_2026.zip",
+      "format": "zip",
+      "size": 132540066,
+      "modified_utc": "2026-05-04T18:00:15.337369"
+    },
+    "2026-02": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/fd981cba-c884-4e2e-a7af-c4968f578cb7/download/i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2026.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_fevereiro_2026.zip",
+      "format": "zip",
+      "size": 133074930,
+      "modified_utc": "2026-05-04T18:00:49.557422"
+    },
+    "2026-03": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/7b6d4c89-c097-4d92-8874-7f286eeb3b77/download/i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2026.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_marco_2026.zip",
+      "format": "zip",
+      "size": 133691389,
+      "modified_utc": "2026-05-04T18:01:35.373703"
+    },
+    "2026-04": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/b5b6a2ee-ae63-4b45-84ad-f2f46dca047f/download/i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2026.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_abril_2026.zip",
+      "format": "zip",
+      "size": 134251022,
+      "modified_utc": "2026-05-12T18:08:36.726361"
+    },
+    "2026-05": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/9ebe9c59-02ae-4a0d-973d-76a3b266665a/download/i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2026.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_maio_2026.zip",
+      "format": "zip",
+      "size": 134803286,
+      "modified_utc": "2026-06-12T12:38:42.325502"
+    },
+    "2026-06": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/c3ea6833-046b-46ed-afce-1ceaecb8b5cb/download/i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2026.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_junho_2026.zip",
+      "format": "zip",
+      "size": 135347542,
+      "modified_utc": "2026-07-09T17:42:47.903905"
+    },
+    "2026-07": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/85150148-6a47-4600-8b6a-061871c980f7/download/i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2026.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_julho_2026.zip",
+      "format": "zip",
+      "size": 135907513,
+      "modified_utc": "2026-08-07T17:27:24.685114"
+    },
+    "2026-08": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/40d2c242-36a2-44fd-aa7c-aca69bb821bb/download/i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2026.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_agosto_2026.zip",
+      "format": "zip",
+      "size": 136434540,
+      "modified_utc": "2026-10-09T18:12:26.288127"
+    },
+    "2026-09": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/4408da67-7821-4abf-96db-58acdf1497da/download/i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2026.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_setembro_2026.zip",
+      "format": "zip",
+      "size": 136926215,
+      "modified_utc": "2026-10-09T18:12:59.124642"
+    },
+    "2026-10": {
+      "url": "https://dados.transportes.gov.br/dataset/12686da0-3d71-4499-b432-d270f785c907/resource/453f37c0-f01a-4193-b7ac-7b0c38901be7/download/i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2026.zip",
+      "filename": "i_frota_por_uf_municipio_marca_e_modelo_ano_outubro_2026.zip",
+      "format": "zip",
+      "size": 137319030,
+      "modified_utc": "2026-11-23T13:34:45.576100"
+    }
+  },
+  "missing_months": [
+    "2015-06",
+    "2015-07",
+    "2017-06"
+  ],
+  "unresolved": []
+}
