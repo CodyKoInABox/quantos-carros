@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { hashMunicipio, lerRota, slugNome } from "./rotas";
+import { regiaoDoCodigo } from "./municipio";
+
+describe("lerRota", () => {
+  it("lê o código com ou sem slug", () => {
+    expect(lerRota("#/municipio/3550308")).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
+    });
+    expect(lerRota("#/municipio/3550308-sao-paulo")).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
+    });
+  });
+
+  it("volta ao mapa para hash vazio ou inválido", () => {
+    expect(lerRota("")).toEqual({ pagina: "mapa" });
+    expect(lerRota("#/outra")).toEqual({ pagina: "mapa" });
+    expect(lerRota("#/municipio/123")).toEqual({ pagina: "mapa" });
+    expect(lerRota("#/municipio/abcdefg")).toEqual({ pagina: "mapa" });
+  });
+});
+
+describe("hashMunicipio", () => {
+  it("inclui slug legível", () => {
+    expect(hashMunicipio("3550308", "São Paulo")).toBe(
+      "#/municipio/3550308-sao-paulo",
+    );
+    expect(hashMunicipio("1100015", "Alta Floresta D'Oeste")).toBe(
+      "#/municipio/1100015-alta-floresta-d-oeste",
+    );
+    expect(hashMunicipio("3550308")).toBe("#/municipio/3550308");
+  });
+
+  it("ida e volta", () => {
+    expect(lerRota(hashMunicipio("1300144", "Apuí"))).toEqual({
+      pagina: "municipio",
+      codigo: "1300144",
+    });
+  });
+
+  it("slug", () => {
+    expect(slugNome("Santa Bárbara d'Oeste")).toBe("santa-barbara-d-oeste");
+  });
+});
+
+describe("regiaoDoCodigo", () => {
+  it("usa o primeiro dígito", () => {
+    expect(regiaoDoCodigo("1300144")).toBe("Norte");
+    expect(regiaoDoCodigo("2927408")).toBe("Nordeste");
+    expect(regiaoDoCodigo("3550308")).toBe("Sudeste");
+    expect(regiaoDoCodigo("4106902")).toBe("Sul");
+    expect(regiaoDoCodigo("5300108")).toBe("Centro-Oeste");
+  });
+});
