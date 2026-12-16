@@ -644,3 +644,7 @@ body {
 .mm-fonte {
   margin-top: 1rem;
 }
+
+.pagina-colunas > div {
+  min-width: 0;
+}
