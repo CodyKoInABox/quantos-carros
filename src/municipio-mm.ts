@@ -7,6 +7,7 @@ import {
   formatarMes,
   formatarPorMil,
 } from "./format";
+import { aplicarFotos, chaveModelo } from "./fotos";
 import { esc } from "./html";
 import { montarLista } from "./lista";
 import { hashMarca, hashModelo } from "./rotas";
@@ -242,7 +243,7 @@ function secaoModelos(c: Ctx, totalCidade: number): string {
     .slice(0, 15)
     .map(
       (m, i) =>
-        `<tr><th scope="row">${i + 1}. ${linkModelo(indice, m.modelo)}</th>` +
+        `<tr><th scope="row">${i + 1}. <span data-foto-mini="${chaveModelo(indice, m.modelo)}"></span>${linkModelo(indice, m.modelo)}</th>` +
         `<td class="num">${formatarInteiro(m.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pct(m.qtd, totalCidade)}</td>` +
         `<td class="num" data-rotulo="Por 1.000 hab.">${porMil(m.qtd, c.populacao)}</td>` +
@@ -360,7 +361,7 @@ function linhasModelos(c: Ctx, totalCidade: number): LinhaLista[] {
       busca: nome,
       ordem: { qtd: m.qtd, nome, razao: r, idade: m.idade ?? -1 },
       html:
-        `<tr><th scope="row">${linkModelo(indice, m.modelo)}</th><td class="num">${formatarInteiro(m.qtd)}</td>` +
+        `<tr><th scope="row"><span data-foto-mini="${chaveModelo(indice, m.modelo)}"></span>${linkModelo(indice, m.modelo)}</th><td class="num">${formatarInteiro(m.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pct(m.qtd, totalCidade)}</td>` +
         `<td class="num" data-rotulo="Idade média">${anos(m.idade)}</td>` +
         `<td class="num" data-rotulo="vs. Brasil">${textoRazao(r)}</td></tr>`,
@@ -455,6 +456,7 @@ export async function preencherMarcasModelos(
       notaFonte(c, totalCidade);
     el.removeAttribute("aria-busy");
     ligarListas(el, c, totalCidade, porMarcaCidade);
+    void aplicarFotos(el);
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {

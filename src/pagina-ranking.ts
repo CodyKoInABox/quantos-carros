@@ -14,6 +14,7 @@ import {
   textoRazao,
 } from "./mm";
 import type { FrotaLugarMM, IndiceMM } from "./mm";
+import { aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { hashMarca, hashModelo, hashRanking } from "./rotas";
@@ -66,6 +67,11 @@ function linkModelo(ind: IndiceMM, id: number): string {
   return `<a href="${hashModelo(marca.slug, m.slug)}">${esc(`${marca.nome} ${m.nome}`)}</a>`;
 }
 
+/** Link do modelo com espaço para a miniatura da foto (só nas tabelas de modelos). */
+function linkModeloComFoto(ind: IndiceMM, id: number): string {
+  return `<span data-foto-mini="${chaveModelo(ind, id)}"></span>${linkModelo(ind, id)}`;
+}
+
 function visivel(ind: IndiceMM, tipo: "marca" | "modelo", id: number): boolean {
   if (incluirOutros) return true;
   const g = tipo === "marca" ? ind.marcas[id]!.grupo : ind.modelos[id]!.grupo;
@@ -92,7 +98,7 @@ function linhaHtml(
   const ref =
     tipo === "marca" ? ind.marcas[l.id]!.total : ind.modelos[l.id]!.total;
   return (
-    `<tr><th scope="row">${pos ? `${pos}. ` : ""}${tipo === "marca" ? linkMarca(ind, l.id) : linkModelo(ind, l.id)}</th>` +
+    `<tr><th scope="row">${pos ? `${pos}. ` : ""}${tipo === "marca" ? linkMarca(ind, l.id) : linkModeloComFoto(ind, l.id)}</th>` +
     `<td class="num">${formatarInteiro(l.qtd)}</td>` +
     `<td class="num" data-rotulo="% da frota">${pct(l.qtd, c.total)}</td>` +
     `<td class="num" data-rotulo="Por 1.000 hab.">${porMil(l.qtd, c.populacao)}</td>` +
@@ -353,6 +359,7 @@ export async function renderizarRanking(
         secaoPorEstado(c) +
         `<p class="nota">"vs. Brasil" compara a participação no estado com a participação no país. Fonte: <a href="${esc(indice.fonte.pagina)}" rel="noopener">RENAVAM – SENATRAN</a>.</p>`;
       ligar(container, c, render);
+      void aplicarFotos(container, () => id === renderAtual);
     };
     render();
     document.title = `Marcas e modelos – ${nomeLugar(c)} – Quantos Carros`;
