@@ -102,3 +102,30 @@ export function expressaoCor(
   });
   return expr as ExpressionSpecification;
 }
+
+/**
+ * Limites das classes para a seleção atual. Quando há muitos zeros (tipos raros),
+ * o zero vira a primeira classe e as demais são quantis dos valores positivos;
+ * assim o mapa não fica todo da mesma cor.
+ */
+export function limitesParaValores(
+  valores: number[],
+  classes: number,
+): number[] {
+  const v = valores.filter((x) => Number.isFinite(x));
+  const zeros = v.filter((x) => x === 0).length;
+  const positivos = v.filter((x) => x > 0);
+  if (
+    zeros > 0 &&
+    zeros >= v.length / classes &&
+    positivos.length > 0 &&
+    classes >= 2
+  ) {
+    const menor = Math.min(...positivos);
+    const resto = limitesQuantis(positivos, classes - 1).filter(
+      (l) => l > menor,
+    );
+    return [menor, ...resto];
+  }
+  return limitesQuantis(v, classes);
+}
