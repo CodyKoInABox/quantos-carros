@@ -3,6 +3,7 @@ import {
   hashMarca,
   hashModelo,
   hashMunicipio,
+  hashRanking,
   lerRota,
   slugNome,
 } from "./rotas";
@@ -78,5 +79,17 @@ describe("rotas de marca e modelo", () => {
   it("monta os hashes", () => {
     expect(hashMarca("mercedes-benz")).toBe("#/marca/mercedes-benz");
     expect(hashModelo("vw", "gol")).toBe("#/modelo/vw/gol");
+  });
+});
+
+describe("rotas de ranking", () => {
+  it("lê Brasil e UF", () => {
+    expect(lerRota("#/ranking")).toEqual({ pagina: "ranking", uf: null });
+    expect(lerRota("#/ranking/sp")).toEqual({ pagina: "ranking", uf: "sp" });
+    expect(lerRota("#/ranking/sao")).toEqual({ pagina: "mapa" });
+  });
+  it("monta o hash", () => {
+    expect(hashRanking(null)).toBe("#/ranking");
+    expect(hashRanking("SP")).toBe("#/ranking/sp");
   });
 });

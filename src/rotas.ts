@@ -4,7 +4,8 @@ export type Rota =
   | { pagina: "mapa" }
   | { pagina: "municipio"; codigo: string }
   | { pagina: "marca"; marca: string }
-  | { pagina: "modelo"; marca: string; modelo: string };
+  | { pagina: "modelo"; marca: string; modelo: string }
+  | { pagina: "ranking"; uf: string | null };
 
 /** "São Paulo" → "sao-paulo". */
 export function slugNome(nome: string): string {
@@ -27,7 +28,14 @@ export function lerRota(hash: string): Rota {
   if (ma) return { pagina: "marca", marca: ma[1]! };
   const mo = /^#\/modelo\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/.exec(hash);
   if (mo) return { pagina: "modelo", marca: mo[1]!, modelo: mo[2]! };
+  const rk = /^#\/ranking(?:\/([a-z]{2}))?\/?$/.exec(hash);
+  if (rk) return { pagina: "ranking", uf: rk[1] ?? null };
   return { pagina: "mapa" };
+}
+
+/** Ranking do Brasil (uf null) ou de uma UF ("SP" vira "#/ranking/sp"). */
+export function hashRanking(uf: string | null): string {
+  return uf ? "#/ranking/" + uf.toLowerCase() : "#/ranking";
 }
 
 export function hashMarca(slug: string): string {
