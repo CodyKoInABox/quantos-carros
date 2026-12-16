@@ -1,0 +1,30 @@
+{
+  "name": "quantos-carros",
+  "version": "0.0.0",
+  "description": "Mapa de registro de carros a partir de dados do SENATRAN",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CodyKoInABox/quantos-carros.git"
+  },
+  "license": "GPL-3.0",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/CodyKoInABox/quantos-carros/issues"
+  },
+  "homepage": "https://github.com/CodyKoInABox/quantos-carros#readme",
+  "private": "true",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vite": "^8.4.4"
+  },
+  "private:": "true"
+}
