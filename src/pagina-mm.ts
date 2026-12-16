@@ -1,0 +1,597 @@
+/** Páginas de marca (#/marca/<slug>) e de modelo (#/modelo/<marca>/<slug>). */
+
+import type { Dados } from "./dados";
+import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import { esc } from "./html";
+import { montarLista } from "./lista";
+import type { LinhaLista } from "./lista";
+import {
+  agrupar,
+  cidadesDoRanking,
+  montarGeografia,
+  porRegiao,
+  porUf,
+  somarCidades,
+} from "./mm-geo";
+import type { CidadeNoRanking, Geografia, Grupo } from "./mm-geo";
+import {
+  agruparAnos,
+  carregarIndice,
+  carregarMarca,
+  resumirAnos,
+  somarHistogramas,
+  textoRazao,
+} from "./mm";
+import type { Histograma, IndiceMM, ModeloDaMarca } from "./mm";
+import { anos, pct } from "./municipio-mm";
+import { linkMapa } from "./municipio";
+import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
+
+/** População mínima para entrar no ranking "por 1.000 hab." (evita distorção de cidades minúsculas). */
+export const POP_MINIMA_POR_MIL = 5_000;
+
+let geoCache: { dados: Dados; geo: Geografia } | null = null;
+function geografia(dados: Dados): Geografia {
+  if (geoCache?.dados !== dados)
+    geoCache = { dados, geo: montarGeografia(dados) };
+  return geoCache.geo;
+}
+
+let renderAtual = 0;
+
+function ordinal(n: number, feminino = true): string {
+  return formatarInteiro(n) + (feminino ? "ª" : "º");
+}
+
+function porMil(qtd: number, pop: number): string {
+  return pop > 0 ? formatarPorMil((qtd / pop) * 1000) : "–";
+}
+
+function barra(v: number, max: number): string {
+  return `<td class="barra-celula"><span class="barra" style="width:${max > 0 ? ((v / max) * 100).toFixed(1) : 0}%"></span></td>`;
+}
+
+const COL_GRAF = `<th scope="col"><span class="sr-only">Gráfico</span></th>`;
+
+function linkCidade(c: { codigo: string; nome: string; uf: string }): string {
+  return `<a href="${hashMunicipio(c.codigo, c.nome)}">${esc(c.nome)}</a> <span class="busca-uf">${esc(c.uf)}</span>`;
+}
+
+/** O que as duas páginas têm em comum. */
+interface Alvo {
+  tipo: "marca" | "modelo";
+  /** "a marca" / "o modelo" */
+  artigo: string;
+  nome: string;
+  porPosicao: Map<number, number>;
+  total: number;
+  anos: Histograma | null;
+  semAno: number;
+  importados: number;
+  versoes: [string, number][];
+  /** Só na página da marca. */
+  modelos: ModeloDaMarca[];
+}
+
+interface Ctx {
+  dados: Dados;
+  indice: IndiceMM;
+  geo: Geografia;
+  alvo: Alvo;
+  ufs: Grupo[];
+  regioes: Grupo[];
+  cidades: CidadeNoRanking[];
+  populacaoBr: number;
+  frotaBr: number;
+  anoRef: number;
+}
+
+function montarCtx(dados: Dados, indice: IndiceMM, alvo: Alvo): Ctx {
+  const geo = geografia(dados);
+  return {
+    dados,
+    indice,
+    geo,
+    alvo,
+    ufs: agrupar(geo, alvo.porPosicao, porUf(geo)),
+    regioes: agrupar(geo, alvo.porPosicao, porRegiao(geo)),
+    cidades: cidadesDoRanking(geo, alvo.porPosicao),
+    populacaoBr: geo.populacao.reduce((a, b) => a + b, 0),
+    frotaBr: geo.frota.reduce((a, b) => a + b, 0),
+    anoRef: Number(indice.mes.slice(0, 4)),
+  };
+}
+
+function cartoes(itens: [string, string, string?][]): string {
+  return (
+    `<dl class="resumo resumo-4">` +
+    itens
+      .map(
+        ([dt, dd, sub]) =>
+          `<div><dt>${dt}</dt><dd>${dd}${sub ? `<span class="sub">${sub}</span>` : ""}</dd></div>`,
+      )
+      .join("") +
+    `</dl>`
+  );
+}
+
+function secaoDestaques(c: Ctx): string {
+  const { alvo } = c;
+  const frases: string[] = [];
+  const shareBr = alvo.total / c.frotaBr;
+  const ufMais = c.ufs
+    .filter((u) => u.frota > 0)
+    .map((u) => ({ ...u, s: u.qtd / u.frota }))
+    .sort((a, b) => b.s - a.s);
+  const nomeUf = (uf: string) => c.dados.meta.ufs[uf] ?? uf;
+  if (ufMais.length && alvo.total > 0) {
+    const a = ufMais[0]!;
+    const z = ufMais[ufMais.length - 1]!;
+    frases.push(
+      "Estado onde é proporcionalmente mais comum: <strong>" +
+        esc(nomeUf(a.chave)) +
+        "</strong> (" +
+        pct(a.qtd, a.frota) +
+        " da frota, " +
+        textoRazao(a.s / shareBr) +
+        " que no Brasil). Onde é menos comum: <strong>" +
+        esc(nomeUf(z.chave)) +
+        "</strong> (" +
+        pct(z.qtd, z.frota) +
+        ").",
+    );
+  }
+  const r = c.regioes[0];
+  if (r && alvo.total > 0)
+    frases.push(
+      `A região <strong>${esc(r.chave)}</strong> concentra ${pct(r.qtd, alvo.total)} dos veículos d${alvo.artigo}.`,
+    );
+  const topAbs = c.cidades.slice().sort((a, b) => b.qtd - a.qtd)[0];
+  if (topAbs)
+    frases.push(
+      `A cidade com mais é <strong>${linkCidade(topAbs)}</strong>, com ${formatarInteiro(topAbs.qtd)} (${pct(topAbs.qtd, alvo.total)} do país).`,
+    );
+  const topMil = c.cidades
+    .filter((x) => c.geo.populacao[x.posicao]! >= POP_MINIMA_POR_MIL)
+    .sort((a, b) => b.porMil - a.porMil)[0];
+  if (topMil)
+    frases.push(
+      `Em relação à população, lidera <strong>${linkCidade(topMil)}</strong>: ${formatarPorMil(topMil.porMil)} por 1.000 hab. (Brasil: ${porMil(alvo.total, c.populacaoBr)}).`,
+    );
+  const comVeic = c.cidades.length;
+  frases.push(
+    `Aparece em ${formatarInteiro(comVeic)} dos ${formatarInteiro(c.geo.codigos.length)} municípios (${pct(comVeic, c.geo.codigos.length)}).`,
+  );
+  return `<ul class="destaques">${frases.map((f) => `<li>${f}</li>`).join("")}</ul>`;
+}
+
+function tabelaGrupos(
+  c: Ctx,
+  grupos: Grupo[],
+  rotulo: string,
+  nome: (k: string) => string,
+): string {
+  const { alvo } = c;
+  const shareBr = alvo.total / c.frotaBr;
+  const max = Math.max(0, ...grupos.map((g) => g.qtd));
+  const linhas = grupos
+    .map(
+      (g) =>
+        `<tr><th scope="row">${esc(nome(g.chave))}</th>` +
+        `<td class="num">${formatarInteiro(g.qtd)}</td>` +
+        `<td class="num" data-rotulo="% do total d${alvo.artigo}">${pct(g.qtd, alvo.total)}</td>` +
+        `<td class="num" data-rotulo="% da frota local">${pct(g.qtd, g.frota)}</td>` +
+        `<td class="num" data-rotulo="Por 1.000 hab.">${porMil(g.qtd, g.populacao)}</td>` +
+        `<td class="num" data-rotulo="vs. Brasil">${textoRazao(g.frota > 0 && shareBr > 0 ? g.qtd / g.frota / shareBr : null)}</td>` +
+        barra(g.qtd, max) +
+        `</tr>`,
+    )
+    .join("");
+  return (
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr>` +
+    `<th scope="col">${rotulo}</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% do total</th>` +
+    `<th scope="col" class="num">% da frota local</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">vs. Brasil</th>${COL_GRAF}` +
+    `</tr></thead><tbody>${linhas}</tbody>` +
+    `<tfoot><tr><th scope="row">Brasil</th><td class="num">${formatarInteiro(alvo.total)}</td><td class="num">100%</td><td class="num">${pct(alvo.total, c.frotaBr)}</td><td class="num">${porMil(alvo.total, c.populacaoBr)}</td><td></td><td></td></tr></tfoot>` +
+    `</table></div>`
+  );
+}
+
+function secaoGeografia(c: Ctx): string {
+  return (
+    `<section class="secao"><h3>Por região</h3>${tabelaGrupos(c, c.regioes, "Região", (k) => k)}</section>` +
+    `<section class="secao"><h3>Por estado</h3>${tabelaGrupos(c, c.ufs, "Estado", (k) => `${c.dados.meta.ufs[k] ?? k} (${k})`)}` +
+    `<p class="nota">"% da frota local" e "vs. Brasil" usam a frota total do lugar (arquivo por tipo do SENATRAN) como base.</p></section>`
+  );
+}
+
+function tabelaCidades(lista: CidadeNoRanking[]): string {
+  return (
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr>` +
+    `<th scope="col">Cidade</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">% da frota</th>` +
+    `</tr></thead><tbody>` +
+    lista
+      .map(
+        (x, i) =>
+          `<tr><th scope="row">${i + 1}. ${linkCidade(x)}</th><td class="num">${formatarInteiro(x.qtd)}</td>` +
+          `<td class="num" data-rotulo="Por 1.000 hab.">${formatarPorMil(x.porMil)}</td>` +
+          `<td class="num" data-rotulo="% da frota">${pct(x.participacao, 1)}</td>` +
+          `</tr>`,
+      )
+      .join("") +
+    `</tbody></table></div>`
+  );
+}
+
+function secaoCidades(c: Ctx): string {
+  const abs = c.cidades
+    .slice()
+    .sort((a, b) => b.qtd - a.qtd)
+    .slice(0, 15);
+  const mil = c.cidades
+    .filter((x) => c.geo.populacao[x.posicao]! >= POP_MINIMA_POR_MIL)
+    .sort((a, b) => b.porMil - a.porMil)
+    .slice(0, 15);
+  return (
+    `<section class="secao"><h3>Cidades com mais</h3>` +
+    `<div class="pagina-colunas"><div><h4>Em quantidade</h4>${tabelaCidades(abs)}</div>` +
+    `<div><h4>Por 1.000 habitantes</h4>${tabelaCidades(mil)}` +
+    `<p class="nota">Só cidades com pelo menos ${formatarInteiro(POP_MINIMA_POR_MIL)} habitantes. Frotas de locadoras e empresas costumam ser registradas em poucas cidades, o que pode puxar alguns números para cima.</p></div></div>` +
+    `<details class="lista-completa" data-lista="cidades"><summary>Ver todas as ${formatarInteiro(c.cidades.length)} cidades</summary><div class="lista-corpo"></div></details>` +
+    `</section>`
+  );
+}
+
+function secaoAnos(c: Ctx): string {
+  const h = c.alvo.anos;
+  if (!h) return "";
+  const r = resumirAnos(h, c.anoRef);
+  const br = resumirAnos(c.indice.anos, c.anoRef);
+  const faixas = agruparAnos(h, 5);
+  const max = Math.max(...faixas.map((f) => f.qtd));
+  const rotulo = (de: number, ate: number) =>
+    de <= 1950
+      ? `até ${ate}`
+      : ate >= c.anoRef
+        ? `${de} a ${c.anoRef}`
+        : `${de} a ${ate}`;
+  return (
+    `<section class="secao"><h3>Anos de fabricação</h3>` +
+    `<p>Idade média de <strong>${anos(r.idadeMedia)}</strong> (frota do Brasil: ${anos(br.idadeMedia)}). Ano mais comum: <strong>${r.anoMaisComum ?? "–"}</strong>. ` +
+    `${pct(r.ate5, 1)} têm até 5 anos e ${pct(r.mais20, 1)} têm mais de 20.</p>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr><th scope="col">Ano de fabricação</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">%</th>${COL_GRAF}</tr></thead><tbody>` +
+    faixas
+      .map(
+        (f) =>
+          `<tr><th scope="row">${rotulo(f.de, f.ate)}</th><td class="num">${formatarInteiro(f.qtd)}</td><td class="num" data-rotulo="%">${pct(f.qtd, r.total)}</td>${barra(f.qtd, max)}</tr>`,
+      )
+      .join("") +
+    `</tbody></table></div>` +
+    (c.alvo.semAno
+      ? `<p class="nota">${formatarInteiro(c.alvo.semAno)} veículo(s) sem ano informado.</p>`
+      : "") +
+    `</section>`
+  );
+}
+
+function secaoVersoes(c: Ctx): string {
+  const v = c.alvo.versoes.slice().sort((a, b) => b[1] - a[1]);
+  if (!v.length) return "";
+  const max = v[0]![1];
+  return (
+    `<section class="secao"><h3>Versões mais registradas</h3>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr><th scope="col">Versão (como no RENAVAM)</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% d${c.alvo.artigo}</th>${COL_GRAF}</tr></thead><tbody>` +
+    v
+      .slice(0, 15)
+      .map(
+        ([t, q]) =>
+          `<tr><th scope="row">${esc(t)}</th><td class="num">${formatarInteiro(q)}</td><td class="num" data-rotulo="%">${pct(q, c.alvo.total)}</td>${barra(q, max)}</tr>`,
+      )
+      .join("") +
+    `</tbody></table></div>` +
+    (v.length > 15
+      ? `<details class="lista-completa" data-lista="versoes"><summary>Ver todas as ${formatarInteiro(v.length)} versões</summary><div class="lista-corpo"></div></details>`
+      : "") +
+    `<p class="nota">Texto da versão como aparece no arquivo do RENAVAM (só o prefixo de importado/marca é removido).</p></section>`
+  );
+}
+
+function notaFonte(c: Ctx): string {
+  const f = c.indice.fonte;
+  return (
+    `<section class="secao fontes"><h3>Fontes</h3><p><a href="${esc(f.pagina)}" rel="noopener">RENAVAM – frota por município, marca/modelo e ano de fabricação</a>, ${esc(formatarMes(c.indice.mes))}. ` +
+    `Marca e modelo foram padronizados a partir do texto do arquivo (ex.: "VW/GOL 1.0" → Volkswagen Gol). ` +
+    `Ficam de fora ${formatarInteiro(f.sem_municipio)} veículos sem município informado. População: IBGE.</p></section>`
+  );
+}
+
+function ligarListas(el: HTMLElement, c: Ctx): void {
+  for (const det of el.querySelectorAll<HTMLDetailsElement>(
+    "details.lista-completa",
+  )) {
+    det.addEventListener("toggle", () => {
+      if (!det.open || det.dataset.montada) return;
+      det.dataset.montada = "1";
+      const corpo = det.querySelector<HTMLElement>(".lista-corpo")!;
+      const tipo = det.dataset.lista;
+      if (tipo === "cidades") {
+        const linhas: LinhaLista[] = c.cidades.map((x) => ({
+          busca: `${x.nome} ${x.uf}`,
+          ordem: {
+            qtd: x.qtd,
+            porMil: x.porMil,
+            part: x.participacao,
+            nome: x.nome,
+          },
+          html:
+            `<tr><th scope="row">${linkCidade(x)}</th><td class="num">${formatarInteiro(x.qtd)}</td>` +
+            `<td class="num" data-rotulo="Por 1.000 hab.">${formatarPorMil(x.porMil)}</td>` +
+            `<td class="num" data-rotulo="% da frota">${pct(x.participacao, 1)}</td></tr>`,
+        }));
+        montarLista(corpo, linhas, {
+          id: "lista-cidades",
+          rotuloBusca: "Buscar cidade ou UF",
+          cabecalho: `<tr><th scope="col">Cidade</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">% da frota</th></tr>`,
+          ordens: [
+            { chave: "qtd", rotulo: "Quantidade" },
+            { chave: "porMil", rotulo: "Por 1.000 hab." },
+            { chave: "part", rotulo: "% da frota" },
+            { chave: "nome", rotulo: "Nome (A–Z)", crescente: true },
+          ],
+        });
+      } else if (tipo === "versoes") {
+        montarLista(
+          corpo,
+          c.alvo.versoes.map(([t, q]) => ({
+            busca: t,
+            ordem: { qtd: q, nome: t },
+            html: `<tr><th scope="row">${esc(t)}</th><td class="num">${formatarInteiro(q)}</td><td class="num" data-rotulo="%">${pct(q, c.alvo.total)}</td></tr>`,
+          })),
+          {
+            id: "lista-versoes",
+            rotuloBusca: "Buscar versão",
+            cabecalho: `<tr><th scope="col">Versão</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">%</th></tr>`,
+            ordens: [
+              { chave: "qtd", rotulo: "Quantidade" },
+              { chave: "nome", rotulo: "Nome (A–Z)", crescente: true },
+            ],
+          },
+        );
+      } else if (tipo === "modelos") {
+        montarLista(corpo, linhasModelos(c), {
+          id: "lista-modelos-marca",
+          rotuloBusca: "Buscar modelo",
+          cabecalho: cabecalhoModelos(),
+          ordens: [
+            { chave: "qtd", rotulo: "Quantidade" },
+            { chave: "nome", rotulo: "Nome (A–Z)", crescente: true },
+            { chave: "idade", rotulo: "Mais velhos" },
+          ],
+        });
+      }
+    });
+  }
+}
+
+// ---------- marca ----------
+
+function cabecalhoModelos(): string {
+  return `<tr><th scope="col">Modelo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da marca</th><th scope="col" class="num">Idade média</th><th scope="col" class="num">Ano mais comum</th></tr>`;
+}
+
+function linhasModelos(c: Ctx): LinhaLista[] {
+  const marca =
+    c.indice.marcas[c.indice.modelos[c.alvo.modelos[0]!.modelo]!.marca]!;
+  return c.alvo.modelos.map((m) => {
+    const mod = c.indice.modelos[m.modelo]!;
+    const r = resumirAnos(m.anos, c.anoRef);
+    return {
+      busca: mod.nome,
+      ordem: { qtd: mod.total, nome: mod.nome, idade: r.idadeMedia ?? -1 },
+      html:
+        `<tr><th scope="row"><a href="${hashModelo(marca.slug, mod.slug)}">${esc(mod.nome)}</a></th><td class="num">${formatarInteiro(mod.total)}</td>` +
+        `<td class="num" data-rotulo="% da marca">${pct(mod.total, c.alvo.total)}</td>` +
+        `<td class="num" data-rotulo="Idade média">${anos(r.idadeMedia)}</td>` +
+        `<td class="num" data-rotulo="Ano mais comum">${r.anoMaisComum ?? "–"}</td></tr>`,
+    };
+  });
+}
+
+function secaoModelosDaMarca(c: Ctx): string {
+  const linhas = linhasModelos(c).sort(
+    (a, b) => (b.ordem.qtd as number) - (a.ordem.qtd as number),
+  );
+  return (
+    `<section class="secao"><h3>Modelos da marca</h3>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${cabecalhoModelos()}</thead><tbody>` +
+    linhas
+      .slice(0, 15)
+      .map((l) => l.html)
+      .join("") +
+    `</tbody></table></div>` +
+    (linhas.length > 15
+      ? `<details class="lista-completa" data-lista="modelos"><summary>Ver todos os ${formatarInteiro(linhas.length)} modelos</summary><div class="lista-corpo"></div></details>`
+      : "") +
+    `</section>`
+  );
+}
+
+function voltar(): string {
+  return `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>`;
+}
+
+function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
+  const adj = o === "Marca" ? "encontrada" : "encontrado";
+  container.innerHTML = `${voltar()}<h2>${o} não ${adj}</h2><p>Confira o endereço ou use a busca.</p>`;
+  document.title = `${o} não ${adj} – Quantos Carros`;
+}
+
+async function preparar(
+  container: HTMLElement,
+  titulo: string,
+): Promise<number> {
+  const id = ++renderAtual;
+  container.innerHTML = `${voltar()}<p class="carregando-mm" aria-busy="true">Carregando ${esc(titulo)}…</p>`;
+  return id;
+}
+
+function erro(container: HTMLElement, e: unknown): void {
+  console.error(e);
+  container.innerHTML = `${voltar()}<p>Não foi possível carregar os dados. Tente recarregar a página.</p>`;
+}
+
+export async function renderizarMarca(
+  container: HTMLElement,
+  dados: Dados,
+  slug: string,
+): Promise<void> {
+  const id = await preparar(container, "marca");
+  try {
+    const indice = await carregarIndice();
+    const marca = indice.marcas.find((m) => m.slug === slug);
+    if (id !== renderAtual) return;
+    if (!marca) return naoEncontrado(container, "Marca");
+    const arq = await carregarMarca(indice, marca.id);
+    if (id !== renderAtual) return;
+    const versoes = arq.modelos.flatMap((m) => m.versoes);
+    const alvo: Alvo = {
+      tipo: "marca",
+      artigo: "a marca",
+      nome: marca.nome,
+      porPosicao: somarCidades(arq.modelos.map((m) => m.cidades)),
+      total: marca.total,
+      anos: somarHistogramas(arq.modelos.map((m) => m.anos)),
+      semAno: arq.modelos.reduce((a, m) => a + m.semAno, 0),
+      importados: arq.modelos.reduce((a, m) => a + m.importados, 0),
+      versoes,
+      modelos: arq.modelos,
+    };
+    const c = montarCtx(dados, indice, alvo);
+    const r = resumirAnos(alvo.anos, c.anoRef);
+    const topModelo = arq.modelos.reduce((a, b) =>
+      indice.modelos[b.modelo]!.total > indice.modelos[a.modelo]!.total ? b : a,
+    );
+    const tm = indice.modelos[topModelo.modelo]!;
+    const tag =
+      marca.grupo === "reboque"
+        ? ` <span class="tag">reboques</span>`
+        : marca.grupo === "maquina"
+          ? ` <span class="tag">máquinas</span>`
+          : "";
+    container.innerHTML =
+      voltar() +
+      `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(marca.nome)}${tag}</h2>` +
+      `<p class="municipio-sub">Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}</p></header>` +
+      cartoes([
+        [
+          "Veículos no Brasil",
+          formatarInteiro(marca.total),
+          `${pct(marca.total, indice.fonte.total_municipios)} da frota`,
+        ],
+        [
+          "Por 1.000 hab.",
+          porMil(marca.total, c.populacaoBr),
+          `em ${formatarInteiro(c.cidades.length)} municípios`,
+        ],
+        [
+          "Modelo mais comum",
+          `<a href="${hashModelo(marca.slug, tm.slug)}">${esc(tm.nome)}</a>`,
+          `${pct(tm.total, marca.total)} da marca`,
+        ],
+        [
+          "Idade média",
+          anos(r.idadeMedia),
+          `importados: ${pct(alvo.importados, marca.total)}`,
+        ],
+      ]) +
+      `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>` +
+      secaoModelosDaMarca(c) +
+      secaoGeografia(c) +
+      secaoCidades(c) +
+      secaoAnos(c) +
+      secaoVersoes(c) +
+      notaFonte(c);
+    document.title = `${marca.nome} – marcas – Quantos Carros`;
+    ligarListas(container, c);
+    window.scrollTo(0, 0);
+  } catch (e) {
+    if (id === renderAtual) erro(container, e);
+  }
+}
+
+export async function renderizarModelo(
+  container: HTMLElement,
+  dados: Dados,
+  marcaSlug: string,
+  modeloSlug: string,
+): Promise<void> {
+  const id = await preparar(container, "modelo");
+  try {
+    const indice = await carregarIndice();
+    if (id !== renderAtual) return;
+    const marca = indice.marcas.find((m) => m.slug === marcaSlug);
+    const modelo =
+      marca &&
+      indice.modelos.find((m) => m.marca === marca.id && m.slug === modeloSlug);
+    if (!marca || !modelo) return naoEncontrado(container, "Modelo");
+    const arq = await carregarMarca(indice, marca.id);
+    if (id !== renderAtual) return;
+    const m = arq.modelos.find((x) => x.modelo === modelo.id);
+    if (!m) return naoEncontrado(container, "Modelo");
+    const alvo: Alvo = {
+      tipo: "modelo",
+      artigo: "o modelo",
+      nome: `${marca.nome} ${modelo.nome}`,
+      porPosicao: somarCidades([m.cidades]),
+      total: modelo.total,
+      anos: m.anos,
+      semAno: m.semAno,
+      importados: m.importados,
+      versoes: m.versoes,
+      modelos: [],
+    };
+    const c = montarCtx(dados, indice, alvo);
+    const r = resumirAnos(m.anos, c.anoRef);
+    const naMarca =
+      indice.modelos.filter(
+        (x) => x.marca === marca.id && x.total > modelo.total,
+      ).length + 1;
+    container.innerHTML =
+      voltar() +
+      `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(alvo.nome)}</h2>` +
+      `<p class="municipio-sub">Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}</p></header>` +
+      cartoes([
+        [
+          "Veículos no Brasil",
+          formatarInteiro(modelo.total),
+          `${pct(modelo.total, indice.fonte.total_municipios)} da frota`,
+        ],
+        [
+          "Por 1.000 hab.",
+          porMil(modelo.total, c.populacaoBr),
+          `em ${formatarInteiro(c.cidades.length)} municípios`,
+        ],
+        [
+          "Participação na marca",
+          pct(modelo.total, marca.total),
+          `de ${formatarInteiro(marca.total)} ${esc(marca.nome)}`,
+        ],
+        [
+          "Idade média",
+          anos(r.idadeMedia),
+          `importados: ${pct(m.importados, modelo.total)}`,
+        ],
+      ]) +
+      `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>` +
+      secaoGeografia(c) +
+      secaoCidades(c) +
+      secaoAnos(c) +
+      secaoVersoes(c) +
+      notaFonte(c);
+    document.title = `${alvo.nome} – modelos – Quantos Carros`;
+    ligarListas(container, c);
+    window.scrollTo(0, 0);
+  } catch (e) {
+    if (id === renderAtual) erro(container, e);
+  }
+}

@@ -23,6 +23,7 @@ import { criarMapa } from "./mapa";
 import { criarIndice } from "./busca";
 import { criarBusca } from "./busca-ui";
 import { renderizarMunicipio } from "./municipio";
+import { renderizarMarca, renderizarModelo } from "./pagina-mm";
 import { hashMunicipio, lerRota } from "./rotas";
 import {
   escreverSelecao,
@@ -316,8 +317,12 @@ async function iniciar(): Promise<void> {
     let mostrandoMunicipio = false;
     const mostrarRota = () => {
       const rota = lerRota(window.location.hash);
-      if (rota.pagina === "municipio") {
-        renderizarMunicipio(pagina, dados, rota.codigo, municipios);
+      if (rota.pagina !== "mapa") {
+        if (rota.pagina === "municipio")
+          renderizarMunicipio(pagina, dados, rota.codigo, municipios);
+        else if (rota.pagina === "marca")
+          void renderizarMarca(pagina, dados, rota.marca);
+        else void renderizarModelo(pagina, dados, rota.marca, rota.modelo);
         pagina.hidden = false;
         for (const p of partesMapa) p.hidden = true;
         dica.hidden = true;
