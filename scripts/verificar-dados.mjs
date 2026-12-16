@@ -14,6 +14,7 @@ const ORCAMENTOS = [
   [/^mm\/uf\//, 50 * KB],
   [/^mm\/cidades\//, 150 * KB],
   [/^mm\/marcas\//, 400 * KB],
+  [/^mm\/fotos\.json$/, 30 * KB],
   [/^dim\/(meta|nacional)\.json$/, 50 * KB],
   [/^dim\/uf\//, 300 * KB],
   [/^dim\/mapa\//, 200 * KB],
