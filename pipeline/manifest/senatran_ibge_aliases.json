@@ -1,0 +1,153 @@
+{
+  "description": "Grafias da SENATRAN (UF|nome como publicado) que não batem com o nome atual do IBGE, e o código IBGE correspondente.",
+  "aliases": {
+    "BA|LAGEDO DO TABOCAL": {
+      "codigo_ibge": 2919058,
+      "nome_ibge": "Lajedo do Tabocal"
+    },
+    "BA|SANTA TERESINHA": {
+      "codigo_ibge": 2928505,
+      "nome_ibge": "Santa Terezinha"
+    },
+    "GO|BOM JESUS": {
+      "codigo_ibge": 5203500,
+      "nome_ibge": "Bom Jesus de Goiás"
+    },
+    "MA|GOVERNADOR EDISON LOBAO": {
+      "codigo_ibge": 2104552,
+      "nome_ibge": "Ribeirãozinho do Maranhão"
+    },
+    "MG|AMPARO DA SERRA": {
+      "codigo_ibge": 3102506,
+      "nome_ibge": "Amparo do Serra"
+    },
+    "MG|BARAO D0 MONTE ALTO": {
+      "codigo_ibge": 3105509,
+      "nome_ibge": "Barão do Monte Alto"
+    },
+    "MG|QUELUZITA": {
+      "codigo_ibge": 3153806,
+      "nome_ibge": "Queluzito"
+    },
+    "MT|SANTO ANTONIO DO LEVERGER": {
+      "codigo_ibge": 5107800,
+      "nome_ibge": "Santo Antônio de Leverger"
+    },
+    "MT|VILA BELA DA SANTISSIMA TRINDA": {
+      "codigo_ibge": 5105507,
+      "nome_ibge": "Vila Bela da Santíssima Trindade"
+    },
+    "PA|ELDORADO DOS CARAJAS": {
+      "codigo_ibge": 1502954,
+      "nome_ibge": "Eldorado do Carajás"
+    },
+    "PA|SANTA ISABEL DO PARA": {
+      "codigo_ibge": 1506500,
+      "nome_ibge": "Santa Izabel do Pará"
+    },
+    "PB|SANTAREM": {
+      "codigo_ibge": 2513653,
+      "nome_ibge": "Joca Claudino"
+    },
+    "PB|SAO DOMINGOS DE POMBAL": {
+      "codigo_ibge": 2513968,
+      "nome_ibge": "São Domingos"
+    },
+    "PE|BELEM DE SAO FRANCISCO": {
+      "codigo_ibge": 2601607,
+      "nome_ibge": "Belém do São Francisco"
+    },
+    "PE|IGUARACI": {
+      "codigo_ibge": 2606903,
+      "nome_ibge": "Iguaracy"
+    },
+    "PE|LAGOA DO ITAENGA": {
+      "codigo_ibge": 2608503,
+      "nome_ibge": "Lagoa de Itaenga"
+    },
+    "PI|SAO FRANCISCO DE ASSIS DO PIAU": {
+      "codigo_ibge": 2209658,
+      "nome_ibge": "São Francisco de Assis do Piauí"
+    },
+    "PR|BELA VISTA DO CAROBA": {
+      "codigo_ibge": 4102752,
+      "nome_ibge": "Bela Vista da Caroba"
+    },
+    "PR|MUNHOZ DE MELLO": {
+      "codigo_ibge": 4116307,
+      "nome_ibge": "Munhoz de Melo"
+    },
+    "PR|PINHAL DO SAO BENTO": {
+      "codigo_ibge": 4119251,
+      "nome_ibge": "Pinhal de São Bento"
+    },
+    "PR|SANTA CRUZ DO MONTE CASTELO": {
+      "codigo_ibge": 4123303,
+      "nome_ibge": "Santa Cruz de Monte Castelo"
+    },
+    "RJ|PARATI": {
+      "codigo_ibge": 3303807,
+      "nome_ibge": "Paraty"
+    },
+    "RJ|TRAJANO DE MORAIS": {
+      "codigo_ibge": 3305901,
+      "nome_ibge": "Trajano de Moraes"
+    },
+    "RN|ARES": {
+      "codigo_ibge": 2401206,
+      "nome_ibge": "Arez"
+    },
+    "RN|BOA SAUDE": {
+      "codigo_ibge": 2405306,
+      "nome_ibge": "Januário Cicco"
+    },
+    "RN|LAGOA DANTA": {
+      "codigo_ibge": 2406205,
+      "nome_ibge": "Lagoa d'Anta"
+    },
+    "RR|SAO LUIZ": {
+      "codigo_ibge": 1400605,
+      "nome_ibge": "São Luiz do Anauá"
+    },
+    "RS|SANTANA DO LIVRAMENTO": {
+      "codigo_ibge": 4317103,
+      "nome_ibge": "Sant'Ana do Livramento"
+    },
+    "SC|BALNEARIO DE PICARRAS": {
+      "codigo_ibge": 4212809,
+      "nome_ibge": "Balneário Piçarras"
+    },
+    "SC|LAGEADO GRANDE": {
+      "codigo_ibge": 4209458,
+      "nome_ibge": "Lajeado Grande"
+    },
+    "SC|PRESIDENTE CASTELO BRANCO": {
+      "codigo_ibge": 4213906,
+      "nome_ibge": "Presidente Castello Branco"
+    },
+    "SC|SAO LOURENCO D'OESTE": {
+      "codigo_ibge": 4216909,
+      "nome_ibge": "São Lourenço do Oeste"
+    },
+    "SC|SAO MIGUEL D'OESTE": {
+      "codigo_ibge": 4217204,
+      "nome_ibge": "São Miguel do Oeste"
+    },
+    "SE|AMPARO DE SAO FRANCISCO": {
+      "codigo_ibge": 2800100,
+      "nome_ibge": "Amparo do São Francisco"
+    },
+    "TO|COUTO DE MAGALHAES": {
+      "codigo_ibge": 1706001,
+      "nome_ibge": "Couto Magalhães"
+    },
+    "TO|FORTALEZA DO TABOCAO": {
+      "codigo_ibge": 1708254,
+      "nome_ibge": "Tabocão"
+    },
+    "TO|SAO VALERIO DA NATIVIDADE": {
+      "codigo_ibge": 1720499,
+      "nome_ibge": "São Valério"
+    }
+  }
+}
