@@ -5,12 +5,165 @@
   background-color: #ffffff;
 }
 
+html,
 body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #d0d7de;
+}
+
+.cabecalho h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.subtitulo,
+.mes {
+  margin: 0;
+  color: #57606a;
+  font-size: 0.9rem;
+}
+
+.mes {
+  margin-left: auto;
+  font-weight: 600;
+  color: #1f2328;
+}
+
+#mapa-area {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#mapa {
+  position: absolute;
+  inset: 0;
+}
+
+.legenda {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8rem;
+  max-width: calc(100% - 1.5rem);
+}
+
+.legenda h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+}
+
+.legenda ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.legenda li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.legenda .cor {
+  display: inline-block;
+  width: 1rem;
+  height: 0.75rem;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.dica {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  z-index: 2;
+  max-width: 16rem;
+}
+
+.dica strong,
+.info strong {
+  display: block;
+}
+
+.info {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  padding: 0.6rem 2rem 0.6rem 0.75rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  z-index: 3;
+  font-size: 0.9rem;
+}
+
+.info-fechar {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.4rem;
+  border: 0;
+  background: transparent;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.carregando {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #ffffff;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid #d0d7de;
+}
+
+.rodape {
+  padding: 0.4rem 1rem;
+  border-top: 1px solid #d0d7de;
+  font-size: 0.75rem;
+  color: #57606a;
+}
+
+.rodape p {
   margin: 0;
 }
 
-main {
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
+@media (max-width: 600px) {
+  .legenda {
+    font-size: 0.72rem;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .mes {
+    margin-left: 0;
+    width: 100%;
+  }
 }
