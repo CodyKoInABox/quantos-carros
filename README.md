@@ -49,6 +49,9 @@ pip install -r pipeline/requirements-dev.txt
 python -m pipeline manifest                 # atualiza pipeline/manifest/senatran.json
 python -m pipeline senatran --month latest  # gera pipeline/out/frota_AAAA-MM.csv
 
+npm ci                                       # instala o mapshaper (versão fixa)
+python -m pipeline build --month latest     # gera os dados do site em public/data/
+
 ruff check pipeline
 python -m pytest pipeline/tests
 ```
@@ -59,3 +62,34 @@ python -m pytest pipeline/tests
   atual do IBGE (37 casos).
 - `pipeline/cache/` (downloads) e `pipeline/out/` (CSV intermediário) não são versionados.
 - Arquivos `.zip` (2013) e `.rar` (2015–2016) aparecem no manifesto, mas ainda não são lidos.
+
+## Dados do site
+
+O comando `python -m pipeline build --month latest` gera os arquivos que o site carrega,
+em `public/data/` (versionados no repositório):
+
+| Arquivo                | Conteúdo                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `municipios.topo.json` | Malha municipal simplificada (TopoJSON); cada geometria tem `id` = código IBGE |
+| `municipios.json`      | Código IBGE → nome, UF e população estimada                                    |
+| `frota/AAAA-MM.json`   | Frota do mês: lista de colunas (`TOTAL` + tipos) e valores por código IBGE     |
+| `meta.json`            | Mês de referência, fontes, URLs, datas e rótulos dos tipos de veículo          |
+
+O build falha se a malha, os nomes, a população e a frota não cobrirem exatamente os mesmos
+5.571 municípios. Rodar de novo com os mesmos dados gera arquivos idênticos (não há data de
+geração gravada).
+
+## Fontes de dados
+
+- **Frota de veículos por município e tipo**: SENATRAN (antigo DENATRAN), dados abertos no
+  [gov.br](https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran). O mês de
+  referência e a URL do arquivo usado, com a data de modificação, ficam em `public/data/meta.json`.
+- **Malha municipal**: IBGE, [API de malhas v4](https://servicodados.ibge.gov.br/api/v4/malhas/paises/BR?intrarregiao=municipio&qualidade=maxima&formato=application/json),
+  qualidade máxima, simplificada com o mapshaper. A v4 inclui Boa Esperança do Norte (MT), que a v3
+  não tem. A API não informa o ano da malha.
+- **População**: IBGE, estimativas da população residente, [SIDRA tabela 6579](https://sidra.ibge.gov.br/tabela/6579),
+  último ano disponível (registrado em `meta.json`).
+- **Nomes e UF dos municípios**: IBGE, [API de localidades](https://servicodados.ibge.gov.br/api/v1/localidades/municipios).
+
+Veículos registrados como "município não informado" não aparecem no mapa; a quantidade fica em
+`meta.json`.
