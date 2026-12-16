@@ -324,3 +324,84 @@ body {
 [hidden] {
   display: none !important;
 }
+
+.secao {
+  margin-top: 1.75rem;
+}
+
+.secao h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.tabela-rolagem {
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabela th,
+.tabela td {
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid #e5e9ee;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabela thead th {
+  color: #57606a;
+  font-weight: 600;
+  border-bottom: 1px solid #d0d7de;
+}
+
+.tabela .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela tfoot th,
+.tabela tfoot td,
+.tabela tr.destaque th,
+.tabela tr.destaque td {
+  font-weight: 600;
+}
+
+.barra-celula {
+  width: 30%;
+  min-width: 6rem;
+}
+
+.barra {
+  display: block;
+  height: 0.7rem;
+  background: #4292c6;
+  border-radius: 2px;
+  min-width: 1px;
+}
+
+.nota,
+.localizador-figura figcaption {
+  color: #57606a;
+  font-size: 0.8rem;
+}
+
+.localizador-figura {
+  margin: 0;
+}
+
+.localizador {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (min-width: 900px) {
+  .pagina-colunas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+}

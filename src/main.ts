@@ -314,7 +314,7 @@ async function iniciar(): Promise<void> {
     const mostrarRota = () => {
       const rota = lerRota(window.location.hash);
       if (rota.pagina === "municipio") {
-        renderizarMunicipio(pagina, dados, rota.codigo);
+        renderizarMunicipio(pagina, dados, rota.codigo, municipios);
         pagina.hidden = false;
         for (const p of partesMapa) p.hidden = true;
         dica.hidden = true;

@@ -1,8 +1,24 @@
-/** Página de um município. */
+/** Página de um município, montada em seções independentes. */
 
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
-import { porMilHabitantes } from "./selecao";
-import type { Dados } from "./dados";
+import {
+  formatarData,
+  formatarDecimal,
+  formatarInteiro,
+  formatarMes,
+  formatarPorMil,
+} from "./format";
+import { porMilHabitantes, ordenarTipos } from "./selecao";
+import {
+  agregar,
+  mesmaUf,
+  posicao,
+  taxaPorMil,
+  taxasPorMil,
+} from "./estatisticas";
+import { svgLocalizador } from "./localizador";
+import { valoresPorCodigo } from "./dados";
+import type { Dados, MunicipioFeature } from "./dados";
+import type { Tipo } from "./selecao";
 
 const REGIOES: Record<string, string> = {
   "1": "Norte",
@@ -32,31 +48,186 @@ export function linkMapa(): string {
   return `${window.location.pathname}${window.location.search}`;
 }
 
+const esc = escaparHtml;
+const pct = (parte: number, total: number) =>
+  total > 0 ? `${formatarDecimal((parte / total) * 100)}%` : "–";
+const taxa = (v: number | null) => (v === null ? "–" : formatarPorMil(v));
+
+interface Contexto {
+  dados: Dados;
+  codigo: string;
+  geo: MunicipioFeature;
+  tipos: Tipo[];
+}
+
+/** Seções da página, na ordem. Novas seções (marca, modelo, combustível…) entram aqui. */
+const SECOES: ((ctx: Contexto) => string)[] = [
+  secaoCabecalho,
+  secaoResumo,
+  secaoTipos,
+  secaoComparacoes,
+  secaoRankingsELocalizacao,
+  secaoFontes,
+];
+
+function nomeUf(dados: Dados, codigo: string): string {
+  const uf = dados.municipios[codigo]?.uf ?? "";
+  return dados.meta.ufs[uf] ?? uf;
+}
+
+function secaoCabecalho({ dados, codigo }: Contexto): string {
+  const m = dados.municipios[codigo]!;
+  return (
+    `<header class="municipio-cabecalho">` +
+    `<h2 class="municipio-titulo">${esc(m.nome)} – ${esc(m.uf)}</h2>` +
+    `<p class="municipio-sub">${esc(nomeUf(dados, codigo))} · Região ${esc(regiaoDoCodigo(codigo))} · Código IBGE ${esc(codigo)} · Dados de ${esc(formatarMes(dados.frota.mes))}</p>` +
+    `</header>`
+  );
+}
+
+function secaoResumo({ dados, codigo }: Contexto): string {
+  const m = dados.municipios[codigo]!;
+  const total = valoresPorCodigo(dados.frota, "TOTAL").get(codigo);
+  const porMil =
+    total === undefined ? null : porMilHabitantes(total, m.populacao);
+  const ano = dados.meta.populacao.ano;
+  return (
+    `<dl class="resumo">` +
+    `<div><dt>População (${ano})</dt><dd>${formatarInteiro(m.populacao)}</dd></div>` +
+    `<div><dt>Total de veículos</dt><dd>${total === undefined ? "sem dados" : formatarInteiro(total)}</dd></div>` +
+    `<div><dt>Veículos por 1.000 hab.</dt><dd>${taxa(porMil)}</dd></div>` +
+    `</dl>`
+  );
+}
+
+function secaoTipos({ dados, codigo, tipos }: Contexto): string {
+  const m = dados.municipios[codigo]!;
+  const linha = dados.frota.municipios[codigo] ?? [];
+  const idx = (c: string) => dados.frota.colunas.indexOf(c);
+  const total = linha[idx("TOTAL")] ?? 0;
+  const itens = tipos
+    .filter((t) => t.coluna !== "TOTAL" && idx(t.coluna) >= 0)
+    .map((t) => ({ rotulo: t.rotulo, valor: linha[idx(t.coluna)] ?? 0 }))
+    .sort((a, b) => b.valor - a.valor);
+  const maior = Math.max(1, ...itens.map((i) => i.valor));
+  const linhas = itens
+    .map((i) => {
+      const pm = porMilHabitantes(i.valor, m.populacao);
+      return (
+        `<tr><th scope="row">${esc(i.rotulo)}</th>` +
+        `<td class="num">${formatarInteiro(i.valor)}</td>` +
+        `<td class="num">${pct(i.valor, total)}</td>` +
+        `<td class="num">${taxa(pm)}</td>` +
+        `<td class="barra-celula"><span class="barra" style="width:${((i.valor / maior) * 100).toFixed(1)}%"></span></td></tr>`
+      );
+    })
+    .join("");
+  return (
+    `<section class="secao"><h3>Veículos por tipo</h3>` +
+    `<div class="tabela-rolagem"><table class="tabela">` +
+    `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% do total</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
+    `<tbody>${linhas}</tbody>` +
+    `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(total)}</td><td class="num">${pct(total, total)}</td><td class="num">${taxa(porMilHabitantes(total, m.populacao))}</td><td></td></tr></tfoot>` +
+    `</table></div>` +
+    `<p class="nota">Ordenado pela quantidade.</p></section>`
+  );
+}
+
+function secaoComparacoes({ dados, codigo, tipos }: Contexto): string {
+  const m = dados.municipios[codigo]!;
+  const linha = dados.frota.municipios[codigo] ?? [];
+  const uf = agregar(dados.frota, dados.municipios, mesmaUf(codigo));
+  const br = agregar(dados.frota, dados.municipios);
+  const linhas = tipos
+    .filter((t) => dados.frota.colunas.includes(t.coluna))
+    .map((t) => {
+      const i = dados.frota.colunas.indexOf(t.coluna);
+      const cidade = porMilHabitantes(linha[i] ?? 0, m.populacao);
+      const e = taxaPorMil(uf[i]!);
+      const b = taxaPorMil(br[i]!);
+      const cmp =
+        cidade !== null && b !== null && b > 0
+          ? `${cidade >= b ? "+" : "−"}${formatarDecimal(Math.abs(cidade / b - 1) * 100)}%`
+          : "–";
+      return (
+        `<tr${t.coluna === "TOTAL" ? ' class="destaque"' : ""}><th scope="row">${esc(t.rotulo)}</th>` +
+        `<td class="num">${taxa(cidade)}</td><td class="num">${taxa(e)}</td><td class="num">${taxa(b)}</td><td class="num">${cmp}</td></tr>`
+      );
+    })
+    .join("");
+  return (
+    `<section class="secao"><h3>Comparação por 1.000 habitantes</h3>` +
+    `<div class="tabela-rolagem"><table class="tabela">` +
+    `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Município</th><th scope="col" class="num">Estado (${esc(dados.municipios[codigo]!.uf)})</th><th scope="col" class="num">Brasil</th><th scope="col" class="num">Município vs. Brasil</th></tr></thead>` +
+    `<tbody>${linhas}</tbody></table></div>` +
+    `<p class="nota">Médias do estado e do Brasil: total de veículos dividido pela população total, por 1.000 habitantes.</p></section>`
+  );
+}
+
+function secaoRankings({ dados, codigo }: Contexto): string {
+  const total = valoresPorCodigo(dados.frota, "TOTAL");
+  const taxas = taxasPorMil(total, dados.municipios);
+  const uf = mesmaUf(codigo);
+  const nomeEstado = nomeUf(dados, codigo);
+  const cel = (p: ReturnType<typeof posicao>) =>
+    p ? `${formatarInteiro(p.posicao)}º de ${formatarInteiro(p.de)}` : "–";
+  const linha = (rotulo: string, v: Map<string, number>) =>
+    `<tr><th scope="row">${rotulo}</th><td class="num">${cel(posicao(v, codigo, uf))}</td><td class="num">${cel(posicao(v, codigo))}</td></tr>`;
+  return (
+    `<section class="secao"><h3>Posição no ranking</h3>` +
+    `<div class="tabela-rolagem"><table class="tabela">` +
+    `<thead><tr><th scope="col">Critério</th><th scope="col" class="num">Em ${esc(nomeEstado)}</th><th scope="col" class="num">No Brasil</th></tr></thead>` +
+    `<tbody>${linha("Total de veículos", total)}${linha("Veículos por 1.000 hab.", taxas)}</tbody></table></div>` +
+    `<p class="nota">1º = maior valor. Municípios empatados recebem a mesma posição.</p></section>`
+  );
+}
+
+/** Ranking e mapa lado a lado em telas largas. */
+function secaoRankingsELocalizacao(ctx: Contexto): string {
+  return `<div class="pagina-colunas">${secaoRankings(ctx)}${secaoLocalizacao(ctx)}</div>`;
+}
+
+function secaoLocalizacao({ dados, codigo, geo }: Contexto): string {
+  const svg = svgLocalizador(geo, codigo);
+  if (!svg) return "";
+  return (
+    `<section class="secao"><h3>Localização</h3><figure class="localizador-figura">${svg}` +
+    `<figcaption>Localização de ${esc(dados.municipios[codigo]!.nome)} no estado: ${esc(nomeUf(dados, codigo))}.</figcaption></figure></section>`
+  );
+}
+
+function secaoFontes({ dados }: Contexto): string {
+  const { meta } = dados;
+  const publicado = meta.senatran.modificado_em
+    ? `, modificado em ${formatarData(meta.senatran.modificado_em)}`
+    : "";
+  return (
+    `<section class="secao fontes"><h3>Fontes</h3><p>` +
+    `<a href="${esc(meta.senatran.url)}" rel="noopener">SENATRAN – frota por município e tipo, ${esc(formatarMes(meta.mes_referencia))}</a>${publicado}. ` +
+    `População: <a href="https://sidra.ibge.gov.br/tabela/6579" rel="noopener">IBGE, estimativas ${meta.populacao.ano}</a>. ` +
+    `Malha e nomes: IBGE.</p></section>`
+  );
+}
+
 export function renderizarMunicipio(
   container: HTMLElement,
   dados: Dados,
   codigo: string,
+  geo: MunicipioFeature,
 ): void {
+  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>`;
   const m = dados.municipios[codigo];
-  const voltar = `<p><a href="${escaparHtml(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>`;
   if (!m) {
-    container.innerHTML = `${voltar}<h2>Município não encontrado</h2><p>Não há dados para o código ${escaparHtml(codigo)}.</p>`;
+    container.innerHTML = `${voltar}<h2>Município não encontrado</h2><p>Não há dados para o código ${esc(codigo)}.</p>`;
     document.title = "Município não encontrado – Quantos Carros";
     return;
   }
-  const linha = dados.frota.municipios[codigo];
-  const total = linha?.[dados.frota.colunas.indexOf("TOTAL")];
-  const porMil =
-    total === undefined ? null : porMilHabitantes(total, m.populacao);
-  const ano = dados.meta.populacao.ano;
-  container.innerHTML =
-    voltar +
-    `<h2 class="municipio-titulo">${escaparHtml(m.nome)} – ${escaparHtml(m.uf)}</h2>` +
-    `<p class="municipio-sub">Região ${escaparHtml(regiaoDoCodigo(codigo))} · Dados de ${escaparHtml(formatarMes(dados.frota.mes))}</p>` +
-    `<dl class="resumo">` +
-    `<div><dt>População (${ano})</dt><dd>${formatarInteiro(m.populacao)}</dd></div>` +
-    `<div><dt>Total de veículos</dt><dd>${total === undefined ? "sem dados" : formatarInteiro(total)}</dd></div>` +
-    `<div><dt>Veículos por 1.000 hab.</dt><dd>${porMil === null ? "–" : formatarPorMil(porMil)}</dd></div>` +
-    `</dl>`;
+  const ctx: Contexto = {
+    dados,
+    codigo,
+    geo,
+    tipos: ordenarTipos(dados.meta.tipos),
+  };
+  container.innerHTML = voltar + SECOES.map((s) => s(ctx)).join("");
   document.title = `${m.nome} – ${m.uf} – Quantos Carros`;
 }
