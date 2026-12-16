@@ -23,6 +23,7 @@ import {
   textoRazao,
 } from "./mm";
 import type { Histograma, IndiceMM, ModeloDaMarca } from "./mm";
+import { aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { linkMapaVeiculo } from "./selecao";
@@ -390,7 +391,7 @@ function linhasModelos(c: Ctx): LinhaLista[] {
       busca: mod.nome,
       ordem: { qtd: mod.total, nome: mod.nome, idade: r.idadeMedia ?? -1 },
       html:
-        `<tr><th scope="row"><a href="${hashModelo(marca.slug, mod.slug)}">${esc(mod.nome)}</a></th><td class="num">${formatarInteiro(mod.total)}</td>` +
+        `<tr><th scope="row"><span data-foto-mini="${chaveModelo(c.indice, m.modelo)}"></span><a href="${hashModelo(marca.slug, mod.slug)}">${esc(mod.nome)}</a></th><td class="num">${formatarInteiro(mod.total)}</td>` +
         `<td class="num" data-rotulo="% da marca">${pct(mod.total, c.alvo.total)}</td>` +
         `<td class="num" data-rotulo="Idade média">${anos(r.idadeMedia)}</td>` +
         `<td class="num" data-rotulo="Ano mais comum">${r.anoMaisComum ?? "–"}</td></tr>`,
@@ -521,6 +522,7 @@ export async function renderizarMarca(
       notaFonte(c);
     document.title = `${marca.nome} – marcas – Quantos Carros`;
     ligarListas(container, c);
+    void aplicarFotos(container, () => id === renderAtual);
     window.scrollTo(0, 0);
   } catch (e) {
     if (id === renderAtual) erro(container, e);
@@ -568,6 +570,7 @@ export async function renderizarModelo(
       voltar({ marca: marca.slug, modelo: modelo.slug }) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(alvo.nome)}</h2>` +
       `<p class="municipio-sub">Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}</p></header>` +
+      `<div class="foto-modelo-espaco" data-foto-cartao="${chaveModelo(indice, modelo.id)}" data-foto-nome="${esc(alvo.nome)}" hidden></div>` +
       cartoes([
         [
           "Veículos no Brasil",
@@ -598,6 +601,7 @@ export async function renderizarModelo(
       notaFonte(c);
     document.title = `${alvo.nome} – modelos – Quantos Carros`;
     ligarListas(container, c);
+    void aplicarFotos(container, () => id === renderAtual);
     window.scrollTo(0, 0);
   } catch (e) {
     if (id === renderAtual) erro(container, e);
