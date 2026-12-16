@@ -476,3 +476,91 @@ body {
     order: 3;
   }
 }
+
+/* Celular: as tabelas de tipos e de comparação viram cartões, um por tipo, sem rolagem lateral. */
+@media (max-width: 600px) {
+  .tabela-cartoes,
+  .tabela-cartoes tbody,
+  .tabela-cartoes tfoot {
+    display: block;
+  }
+
+  .tabela-cartoes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .tabela-cartoes tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.9rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid #e5e9ee;
+  }
+
+  .tabela-cartoes th,
+  .tabela-cartoes td {
+    display: block;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .tabela-cartoes tbody th,
+  .tabela-cartoes tfoot th {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 600;
+  }
+
+  .tabela-cartoes td.num:nth-of-type(1) {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-weight: 600;
+  }
+
+  .tabela-cartoes td[data-rotulo] {
+    text-align: left;
+    color: #57606a;
+    font-size: 0.85rem;
+    font-weight: 400;
+  }
+
+  .tabela-cartoes td[data-rotulo]::before {
+    content: attr(data-rotulo) ": ";
+  }
+
+  /* O primeiro detalhe começa uma linha nova, abaixo do nome e do valor. */
+  .tabela-cartoes td.num:nth-of-type(2) {
+    margin-left: 0;
+  }
+
+  .tabela-cartoes td.num:nth-of-type(1) + td[data-rotulo],
+  .tabela-cartoes tbody th + td[data-rotulo] {
+    flex-basis: 100%;
+  }
+
+  .tabela-cartoes .barra-celula {
+    flex: 1 0 100%;
+    width: auto;
+    margin-top: 0.2rem;
+  }
+
+  .tabela-cartoes tfoot tr {
+    border-top: 2px solid #d0d7de;
+    border-bottom: 0;
+  }
+}
+
+/* Celular: o ranking cabe na largura da tela. */
+@media (max-width: 600px) {
+  .secao .tabela:not(.tabela-cartoes) th,
+  .secao .tabela:not(.tabela-cartoes) td {
+    white-space: normal;
+  }
+}

@@ -116,15 +116,15 @@ function secaoTipos({ dados, codigo, tipos }: Contexto): string {
       return (
         `<tr><th scope="row">${esc(i.rotulo)}</th>` +
         `<td class="num">${formatarInteiro(i.valor)}</td>` +
-        `<td class="num">${pct(i.valor, total)}</td>` +
-        `<td class="num">${taxa(pm)}</td>` +
+        `<td class="num" data-rotulo="% do total">${pct(i.valor, total)}</td>` +
+        `<td class="num" data-rotulo="Por 1.000 hab.">${taxa(pm)}</td>` +
         `<td class="barra-celula"><span class="barra" style="width:${((i.valor / maior) * 100).toFixed(1)}%"></span></td></tr>`
       );
     })
     .join("");
   return (
     `<section class="secao"><h3>Veículos por tipo</h3>` +
-    `<div class="tabela-rolagem"><table class="tabela">` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% do total</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
     `<tbody>${linhas}</tbody>` +
     `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(total)}</td><td class="num">${pct(total, total)}</td><td class="num">${taxa(porMilHabitantes(total, m.populacao))}</td><td></td></tr></tfoot>` +
@@ -151,13 +151,14 @@ function secaoComparacoes({ dados, codigo, tipos }: Contexto): string {
           : "–";
       return (
         `<tr${t.coluna === "TOTAL" ? ' class="destaque"' : ""}><th scope="row">${esc(t.rotulo)}</th>` +
-        `<td class="num">${taxa(cidade)}</td><td class="num">${taxa(e)}</td><td class="num">${taxa(b)}</td><td class="num">${cmp}</td></tr>`
+        `<td class="num" data-rotulo="Município">${taxa(cidade)}</td><td class="num" data-rotulo="Estado (${esc(m.uf)})">${taxa(e)}</td>` +
+        `<td class="num" data-rotulo="Brasil">${taxa(b)}</td><td class="num" data-rotulo="vs. Brasil">${cmp}</td></tr>`
       );
     })
     .join("");
   return (
     `<section class="secao"><h3>Comparação por 1.000 habitantes</h3>` +
-    `<div class="tabela-rolagem"><table class="tabela">` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Município</th><th scope="col" class="num">Estado (${esc(dados.municipios[codigo]!.uf)})</th><th scope="col" class="num">Brasil</th><th scope="col" class="num">Município vs. Brasil</th></tr></thead>` +
     `<tbody>${linhas}</tbody></table></div>` +
     `<p class="nota">Médias do estado e do Brasil: total de veículos dividido pela população total, por 1.000 habitantes.</p></section>`
@@ -187,12 +188,23 @@ function secaoRankingsELocalizacao(ctx: Contexto): string {
   return `<div class="pagina-colunas">${secaoRankings(ctx)}${secaoLocalizacao(ctx)}</div>`;
 }
 
+/** Legenda do mapa de localização, sem repetir o nome quando a cidade tem o nome do estado. */
+export function legendaLocalizador(
+  nome: string,
+  uf: string,
+  nomeEstado: string,
+): string {
+  if (uf === "DF") return `Localização de ${nome} no Distrito Federal.`;
+  if (nome === nomeEstado) return `${nome} em destaque no mapa do estado.`;
+  return `Localização de ${nome} no estado: ${nomeEstado}.`;
+}
+
 function secaoLocalizacao({ dados, codigo, geo }: Contexto): string {
   const svg = svgLocalizador(geo, codigo);
   if (!svg) return "";
   return (
     `<section class="secao"><h3>Localização</h3><figure class="localizador-figura">${svg}` +
-    `<figcaption>Localização de ${esc(dados.municipios[codigo]!.nome)} no estado: ${esc(nomeUf(dados, codigo))}.</figcaption></figure></section>`
+    `<figcaption>${esc(legendaLocalizador(dados.municipios[codigo]!.nome, dados.municipios[codigo]!.uf, nomeUf(dados, codigo)))}</figcaption></figure></section>`
   );
 }
 
