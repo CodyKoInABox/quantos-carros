@@ -20,6 +20,8 @@ import {
   formatarPorMil,
 } from "./format";
 import { criarMapa } from "./mapa";
+import { criarIndice } from "./busca";
+import { criarBusca } from "./busca-ui";
 import { renderizarMunicipio } from "./municipio";
 import { hashMunicipio, lerRota } from "./rotas";
 import {
@@ -146,6 +148,7 @@ async function iniciar(): Promise<void> {
     el("mes-referencia").textContent =
       `Dados de ${formatarMes(dados.meta.mes_referencia)}`;
     montarRodape(dados);
+    criarBusca(el("busca"), criarIndice(dados.municipios));
 
     const tipos = ordenarTipos(dados.meta.tipos).filter((t) =>
       dados.frota.colunas.includes(t.coluna),
