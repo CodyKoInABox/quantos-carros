@@ -11,6 +11,7 @@ from pathlib import Path
 from pipeline import build
 from pipeline.dimensoes import manifest as dim_manifest
 from pipeline.dimensoes import parser as dim_parser
+from pipeline.dimensoes import site as dim_site
 from pipeline.ibge import malha, populacao
 from pipeline.renavam import ckan as renavam_ckan
 from pipeline.renavam import download as renavam_download
@@ -279,6 +280,57 @@ def cmd_dimensoes(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_build_dim(args: argparse.Namespace) -> int:
+    manifesto = dim_manifest.load_manifest()
+    months = manifesto["months"]
+    if not months:
+        print("Manifesto vazio; rode: python -m pipeline dimensoes-manifest", file=sys.stderr)
+        return 1
+    month = max(months) if args.month == "latest" else args.month
+    if month not in months:
+        print(f"Mês {month} não está no manifesto das dimensões", file=sys.stderr)
+        return 1
+    data_dir = Path(args.data_dir) if args.data_dir else build.PUBLIC_DATA_DIR
+    municipios = json.loads((data_dir / "municipios.json").read_text(encoding="utf-8"))
+    cache = dim_parser.CACHE_DIR / month
+
+    arquivos = dim_site.build(cache, municipios, month, months[month])
+    dim_site.validate(arquivos, municipios)
+
+    out = data_dir / "dim"
+    for old in sorted(out.rglob("*.json")) if out.exists() else []:
+        old.unlink()
+    tamanhos: dict[str, list[int]] = {}
+    for rel, conteudo in sorted(arquivos.items()):
+        path = out / rel
+        build.write_json(path, conteudo)
+        raw, gz = build.file_sizes(path)
+        grupo = rel.split("/")[0] if "/" in rel else rel
+        t = tamanhos.setdefault(grupo, [0, 0, 0, 0])
+        t[0] += 1
+        t[1] += raw
+        t[2] += gz
+        t[3] = max(t[3], gz)
+    meta = arquivos["meta.json"]
+    print(f"Mês: {month}")
+    for fonte, f in meta["fontes"].items():
+        print(
+            f"  {fonte}: nos municípios {f['total_municipios']}; sem município {f['sem_municipio']}"
+        )
+    for d, info in meta["dimensoes"].items():
+        if "categorias" in info:
+            print(f"  {d}: {len(info['categorias'])} categorias")
+        else:
+            print(f"  {d}: anos {info['ano_min']} a {info['ano_max']}")
+    print("Arquivos em public/data/dim (quantidade, bytes, gzip, maior gzip):")
+    total = 0
+    for grupo, (n, raw, gz, maior) in tamanhos.items():
+        total += gz
+        print(f"  {grupo}: {n} arquivo(s), {raw} B, {gz} B gzip, maior {maior} B gzip")
+    print(f"  total: {total} B gzip")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -329,6 +381,11 @@ def main(argv: list[str] | None = None) -> int:
     p_dim.add_argument("--force", action="store_true", help="ignora o cache de downloads")
     p_dim.set_defaults(func=cmd_dimensoes)
 
+    p_bd = sub.add_parser("build-dim", help="gera public/data/dim/ (dimensões por município)")
+    p_bd.add_argument("--month", default="latest", help="YYYY-MM ou 'latest' (padrão)")
+    p_bd.add_argument("--data-dir", help="diretório de dados (padrão: public/data)")
+    p_bd.set_defaults(func=cmd_build_dim)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
@@ -343,6 +400,7 @@ def main(argv: list[str] | None = None) -> int:
         renavam_parser.ParseError,
         renavam_site.SiteError,
         dim_parser.ParseError,
+        dim_site.SiteError,
     ) as e:
         print(f"Erro: {e}", file=sys.stderr)
         return 1

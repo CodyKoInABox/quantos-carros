@@ -14,8 +14,13 @@ const ORCAMENTOS = [
   [/^mm\/uf\//, 50 * KB],
   [/^mm\/cidades\//, 150 * KB],
   [/^mm\/marcas\//, 400 * KB],
+  [/^dim\/(meta|nacional)\.json$/, 50 * KB],
+  [/^dim\/uf\//, 300 * KB],
+  [/^dim\/mapa\//, 200 * KB],
   [/./, 300 * KB],
 ];
+/** Soma por diretório (gzip). */
+const ORCAMENTOS_GRUPO = [["dim/", 2500 * KB]];
 /** Soma de todos os arquivos (gzip). */
 const ORCAMENTO_TOTAL = 15_000 * KB;
 
@@ -55,6 +60,18 @@ for (const [grupo, g] of [...porGrupo].sort()) {
 console.log(
   `Total: ${(total / KB).toFixed(0)} KB gzip (limite ${ORCAMENTO_TOTAL / KB} KB)`,
 );
+for (const [prefixo, limite] of ORCAMENTOS_GRUPO) {
+  let soma = 0;
+  for (const p of arquivos(DADOS)) {
+    const rel = relative(DADOS, p).replaceAll("\\", "/");
+    if (rel.startsWith(prefixo))
+      soma += gzipSync(readFileSync(p), { level: 9 }).length;
+  }
+  console.log(
+    `Grupo ${prefixo}: ${(soma / KB).toFixed(0)} KB gzip (limite ${limite / KB} KB)`,
+  );
+  if (soma > limite) estouros.push(`${prefixo}: ${soma} B > ${limite} B`);
+}
 if (total > ORCAMENTO_TOTAL)
   estouros.push(`total: ${total} B > ${ORCAMENTO_TOTAL} B`);
 if (estouros.length) {
