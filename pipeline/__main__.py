@@ -122,12 +122,18 @@ def cmd_build(args: argparse.Namespace) -> int:
             old.unlink()
 
     print(f"Mês de referência: {month} ({entry['filename']})")
-    print(f"Municípios: malha {len(codigos_malha)}, nomes {len(municipios)}, frota "
-          f"{len(frota['municipios'])}; população {ano_pop}")
+    print(
+        f"Municípios: malha {len(codigos_malha)}, nomes {len(municipios)}, frota "
+        f"{len(frota['municipios'])}; população {ano_pop}"
+    )
     print(f"'MUNICIPIO NAO INFORMADO' fora do mapa: {matched.nao_informado or 'nenhum'}")
     print("Arquivos (bytes brutos / gzip):")
-    files = [topo_path, out_dir / "municipios.json", out_dir / "frota" / f"{month}.json",
-             out_dir / "meta.json"]
+    files = [
+        topo_path,
+        out_dir / "municipios.json",
+        out_dir / "frota" / f"{month}.json",
+        out_dir / "meta.json",
+    ]
     for f in files:
         raw, gz = build.file_sizes(f)
         print(f"  {f.relative_to(REPO_DIR) if f.is_relative_to(REPO_DIR) else f}: {raw} / {gz}")
