@@ -12,6 +12,8 @@ from pipeline import build
 from pipeline.dimensoes import manifest as dim_manifest
 from pipeline.dimensoes import parser as dim_parser
 from pipeline.dimensoes import site as dim_site
+from pipeline.fotos import build as fotos_build
+from pipeline.fotos import commons as fotos_commons
 from pipeline.ibge import malha, populacao
 from pipeline.renavam import ckan as renavam_ckan
 from pipeline.renavam import download as renavam_download
@@ -331,6 +333,16 @@ def cmd_build_dim(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_fotos(args: argparse.Namespace) -> int:
+    dados = fotos_build.gerar()
+    print(
+        f"Fotos: {dados['modelosComFoto']} modelos, "
+        f"{dados['coberturaFrota'] * 100:.1f}% da frota de veículos"
+    )
+    print(f"Arquivo salvo em {fotos_build.SAIDA_PATH}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pipeline")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -386,6 +398,11 @@ def main(argv: list[str] | None = None) -> int:
     p_bd.add_argument("--data-dir", help="diretório de dados (padrão: public/data)")
     p_bd.set_defaults(func=cmd_build_dim)
 
+    p_fotos = sub.add_parser(
+        "fotos", help="gera public/data/mm/fotos.json (fotos dos modelos no Wikimedia Commons)"
+    )
+    p_fotos.set_defaults(func=cmd_fotos)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
@@ -401,6 +418,7 @@ def main(argv: list[str] | None = None) -> int:
         renavam_site.SiteError,
         dim_parser.ParseError,
         dim_site.SiteError,
+        fotos_commons.FotosError,
     ) as e:
         print(f"Erro: {e}", file=sys.stderr)
         return 1

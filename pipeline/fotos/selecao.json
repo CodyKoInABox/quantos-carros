@@ -1,0 +1,637 @@
+{
+  "audi/a3": {
+    "wikidata": "Q161880"
+  },
+  "bajaj/dominar": {
+    "arquivo": "DOMINAR 400 naked cruiser img1.jpg"
+  },
+  "bmw/serie-3": {
+    "wikidata": "Q466066"
+  },
+  "bmw/x1": {
+    "wikidata": "Q746980"
+  },
+  "byd/dolphin": {
+    "wikidata": "Q107400144"
+  },
+  "byd/dolphin-mini": {
+    "arquivo": "BYD DOLPHIN MINI (BRAZIL) BYD SEAGULL.jpg"
+  },
+  "byd/song-plus": {
+    "wikidata": "Q105610501"
+  },
+  "caloi/mobylette": {
+    "wikidata": "Q1474731"
+  },
+  "chery/tiggo-5x": {
+    "wikidata": "Q43539709"
+  },
+  "chery/tiggo-7": {
+    "wikidata": "Q44954423"
+  },
+  "chery/tiggo-8": {
+    "wikidata": "Q57737408"
+  },
+  "chevrolet/agile": {
+    "wikidata": "Q1071037"
+  },
+  "chevrolet/astra": {
+    "wikidata": "Q2963102"
+  },
+  "chevrolet/blazer": {
+    "wikidata": "Q1071078"
+  },
+  "chevrolet/captiva": {
+    "wikidata": "Q482542"
+  },
+  "chevrolet/celta": {
+    "wikidata": "Q2963108"
+  },
+  "chevrolet/chevette": {
+    "wikidata": "Q1071100"
+  },
+  "chevrolet/classic": {
+    "wikidata": "Q1071105"
+  },
+  "chevrolet/cobalt": {
+    "arquivo": "Chevrolet Cobalt 1.8 LT 2017.jpg",
+    "wikidata": "Q17486251"
+  },
+  "chevrolet/corsa": {
+    "wikidata": "Q1071115"
+  },
+  "chevrolet/cruze": {
+    "wikidata": "Q494073"
+  },
+  "chevrolet/d20": {
+    "arquivo": "Chevrolet D-20 Conquest 01.jpg",
+    "wikidata": "Q5094399"
+  },
+  "chevrolet/kadett": {
+    "wikidata": "Q1071207"
+  },
+  "chevrolet/meriva": {
+    "wikidata": "Q2025198"
+  },
+  "chevrolet/montana": {
+    "wikidata": "Q976347"
+  },
+  "chevrolet/monza": {
+    "wikidata": "Q1071251"
+  },
+  "chevrolet/omega": {
+    "wikidata": "Q1071252"
+  },
+  "chevrolet/onix": {
+    "arquivo": "Chevrolet Onix 1.4 LT 2017 (facelift).jpg",
+    "wikidata": "Q3540623"
+  },
+  "chevrolet/opala": {
+    "wikidata": "Q1071255"
+  },
+  "chevrolet/prisma": {
+    "wikidata": "Q2963106"
+  },
+  "chevrolet/s10": {
+    "arquivo": "Chevrolet S10 2.4 MPFI.jpg",
+    "wikidata": "Q1071280"
+  },
+  "chevrolet/spin": {
+    "wikidata": "Q29856"
+  },
+  "chevrolet/tracker": {
+    "arquivo": "Chevrolet Tracker 003.jpg",
+    "wikidata": "Q64578458"
+  },
+  "chevrolet/vectra": {
+    "wikidata": "Q2963111"
+  },
+  "chevrolet/zafira": {
+    "wikidata": "Q671495"
+  },
+  "citroen/c3": {
+    "arquivo": "2020 Citroën C3 (3rd generation) DSC 7374.jpg",
+    "wikidata": "Q726411"
+  },
+  "citroen/c3-aircross": {
+    "wikidata": "Q5122860"
+  },
+  "citroen/c4": {
+    "wikidata": "Q643966"
+  },
+  "citroen/c4-cactus": {
+    "wikidata": "Q2443038"
+  },
+  "citroen/c4-picasso": {
+    "arquivo": "Citroën C4 Picasso.jpg",
+    "wikidata": "Q1141318"
+  },
+  "fiat/147": {
+    "wikidata": "Q2631264"
+  },
+  "fiat/argo": {
+    "wikidata": "Q30013813"
+  },
+  "fiat/cronos": {
+    "arquivo": "2021 Fiat Cronos 1.3 Drive.jpg",
+    "wikidata": "Q48017598"
+  },
+  "fiat/doblo": {
+    "arquivo": "2013 Fiat Doblo 16V Multijet 1.3 Front.jpg",
+    "wikidata": "Q934197"
+  },
+  "fiat/ducato": {
+    "wikidata": "Q1141520"
+  },
+  "fiat/elba": {
+    "wikidata": "Q7489152"
+  },
+  "fiat/fastback": {
+    "wikidata": "Q113439170"
+  },
+  "fiat/fiorino": {
+    "wikidata": "Q912358"
+  },
+  "fiat/idea": {
+    "wikidata": "Q673533"
+  },
+  "fiat/linea": {
+    "wikidata": "Q864676"
+  },
+  "fiat/marea": {
+    "wikidata": "Q1361099"
+  },
+  "fiat/mobi": {
+    "wikidata": "Q23837806"
+  },
+  "fiat/palio": {
+    "wikidata": "Q525756"
+  },
+  "fiat/palio-weekend": {
+    "arquivo": "Fiat Palio Weekend 1.8 ELX 2005 (10935922784).jpg"
+  },
+  "fiat/premio": {
+    "wikidata": "Q1481464"
+  },
+  "fiat/pulse": {
+    "wikidata": "Q107108337"
+  },
+  "fiat/punto": {
+    "wikidata": "Q16555927"
+  },
+  "fiat/siena": {
+    "wikidata": "Q1410639"
+  },
+  "fiat/stilo": {
+    "wikidata": "Q1128244"
+  },
+  "fiat/strada": {
+    "wikidata": "Q2345964"
+  },
+  "fiat/tempra": {
+    "wikidata": "Q1132604"
+  },
+  "fiat/tipo": {
+    "wikidata": "Q21207436"
+  },
+  "fiat/toro": {
+    "wikidata": "Q22968866"
+  },
+  "fiat/uno": {
+    "wikidata": "Q741949"
+  },
+  "ford/belina": {
+    "wikidata": "Q10283405"
+  },
+  "ford/cargo": {
+    "wikidata": "Q1436753"
+  },
+  "ford/corcel": {
+    "wikidata": "Q762938"
+  },
+  "ford/courier": {
+    "wikidata": "Q3077083"
+  },
+  "ford/del-rey": {
+    "wikidata": "Q1257624"
+  },
+  "ford/ecosport": {
+    "wikidata": "Q338888"
+  },
+  "ford/escort": {
+    "wikidata": "Q504644"
+  },
+  "ford/f-1000": {
+    "wikidata": "Q10283412"
+  },
+  "ford/f-350": {
+    "wikidata": "Q10278967"
+  },
+  "ford/f-4000": {
+    "arquivo": "1994 Ford F-4000 MWM.jpg"
+  },
+  "ford/fiesta": {
+    "wikidata": "Q3077171"
+  },
+  "ford/focus": {
+    "wikidata": "Q209029"
+  },
+  "ford/fusion": {
+    "wikidata": "Q920675"
+  },
+  "ford/ka": {
+    "wikidata": "Q842258"
+  },
+  "ford/pampa": {
+    "wikidata": "Q3747977"
+  },
+  "ford/ranger": {
+    "wikidata": "Q5467909"
+  },
+  "ford/verona": {
+    "wikidata": "Q2045740"
+  },
+  "ford/versailles": {
+    "wikidata": "Q1237322"
+  },
+  "gwm/haval-h6": {
+    "wikidata": "Q12064314"
+  },
+  "honda/biz": {
+    "wikidata": "Q5901477"
+  },
+  "honda/bros": {
+    "arquivo": "Honda NXR 150 Bros 01.jpg"
+  },
+  "honda/cb": {
+    "arquivo": "2022 Honda CB300R.png"
+  },
+  "honda/cbr": {
+    "wikidata": "Q2609142"
+  },
+  "honda/cg": {
+    "arquivo": "CG 150 2025.jpg",
+    "wikidata": "Q972048"
+  },
+  "honda/city": {
+    "wikidata": "Q1162891"
+  },
+  "honda/civic": {
+    "wikidata": "Q216747"
+  },
+  "honda/cr-v": {
+    "wikidata": "Q255461"
+  },
+  "honda/dream": {
+    "wikidata": "Q1192736"
+  },
+  "honda/elite": {
+    "wikidata": "Q5892446"
+  },
+  "honda/fit": {
+    "wikidata": "Q1135125"
+  },
+  "honda/hr-v": {
+    "wikidata": "Q1426415"
+  },
+  "honda/lead": {
+    "arquivo": "Honda Lead 110 Front.JPG"
+  },
+  "honda/nx": {
+    "wikidata": "Q924991"
+  },
+  "honda/pcx": {
+    "wikidata": "Q5892627"
+  },
+  "honda/wr-v": {
+    "wikidata": "Q28744342"
+  },
+  "honda/xl": {
+    "wikidata": "Q1306646"
+  },
+  "honda/xr": {
+    "wikidata": "Q761156"
+  },
+  "honda/xre": {
+    "wikidata": "Q5892800"
+  },
+  "hyundai/creta": {
+    "wikidata": "Q18683502"
+  },
+  "hyundai/hb20": {
+    "wikidata": "Q3540744"
+  },
+  "hyundai/hb20s": {
+    "arquivo": "2023 Hyundai HB20S.png"
+  },
+  "hyundai/hr": {
+    "wikidata": "Q488820"
+  },
+  "hyundai/i30": {
+    "wikidata": "Q482604"
+  },
+  "hyundai/ix35": {
+    "wikidata": "Q1807564"
+  },
+  "hyundai/tucson": {
+    "wikidata": "Q482430"
+  },
+  "iveco/daily": {
+    "wikidata": "Q740862"
+  },
+  "jeep/commander": {
+    "arquivo": "2021 Jeep Commander Limited (Brazil) front view.png",
+    "wikidata": "Q108380558"
+  },
+  "jeep/compass": {
+    "wikidata": "Q1686208"
+  },
+  "jeep/renegade": {
+    "wikidata": "Q15907271"
+  },
+  "kawasaki/ninja": {
+    "wikidata": "Q398875"
+  },
+  "kia/besta": {
+    "wikidata": "Q487038"
+  },
+  "kia/bongo": {
+    "wikidata": "Q484508"
+  },
+  "kia/cerato": {
+    "wikidata": "Q489832"
+  },
+  "kia/sportage": {
+    "wikidata": "Q145527"
+  },
+  "mercedes-benz/accelo": {
+    "wikidata": "Q12071646"
+  },
+  "mercedes-benz/actros": {
+    "wikidata": "Q1475733"
+  },
+  "mercedes-benz/atego": {
+    "wikidata": "Q962694"
+  },
+  "mercedes-benz/axor": {
+    "wikidata": "Q1807067"
+  },
+  "mercedes-benz/classe-a": {
+    "wikidata": "Q49384"
+  },
+  "mercedes-benz/classe-c": {
+    "wikidata": "Q331694"
+  },
+  "mercedes-benz/l-1113": {
+    "wikidata": "Q25385820"
+  },
+  "mitsubishi/asx": {
+    "wikidata": "Q16735809"
+  },
+  "mitsubishi/l200": {
+    "wikidata": "Q579798"
+  },
+  "mitsubishi/outlander": {
+    "wikidata": "Q1044544"
+  },
+  "mitsubishi/pajero": {
+    "wikidata": "Q374755"
+  },
+  "mitsubishi/pajero-tr4": {
+    "arquivo": "2004 MMC Pajero TR4.jpg"
+  },
+  "mitsubishi/triton": {
+    "wikidata": "Q579798"
+  },
+  "nissan/frontier": {
+    "wikidata": "Q1465915"
+  },
+  "nissan/kicks": {
+    "wikidata": "Q26186522"
+  },
+  "nissan/livina": {
+    "wikidata": "Q1993748"
+  },
+  "nissan/march": {
+    "wikidata": "Q11086832"
+  },
+  "nissan/sentra": {
+    "wikidata": "Q719974"
+  },
+  "nissan/versa": {
+    "wikidata": "Q26261942"
+  },
+  "peugeot/2008": {
+    "wikidata": "Q2081398"
+  },
+  "peugeot/206": {
+    "wikidata": "Q207976"
+  },
+  "peugeot/207": {
+    "wikidata": "Q222775"
+  },
+  "peugeot/208": {
+    "wikidata": "Q1164784"
+  },
+  "peugeot/307": {
+    "wikidata": "Q215227"
+  },
+  "ram/rampage": {
+    "wikidata": "Q119625274"
+  },
+  "renault/captur": {
+    "wikidata": "Q903839"
+  },
+  "renault/clio": {
+    "wikidata": "Q309258"
+  },
+  "renault/duster": {
+    "wikidata": "Q950506"
+  },
+  "renault/fluence": {
+    "arquivo": "2014 Renault Fluence in Pearl Black, front right, 06-05-2025.jpg",
+    "wikidata": "Q1050584"
+  },
+  "renault/kangoo": {
+    "wikidata": "Q918137"
+  },
+  "renault/kardian": {
+    "wikidata": "Q118957083"
+  },
+  "renault/kwid": {
+    "wikidata": "Q19960305"
+  },
+  "renault/logan": {
+    "wikidata": "Q668565"
+  },
+  "renault/master": {
+    "wikidata": "Q1420183"
+  },
+  "renault/megane": {
+    "wikidata": "Q222764"
+  },
+  "renault/oroch": {
+    "wikidata": "Q22969024"
+  },
+  "renault/sandero": {
+    "wikidata": "Q926562"
+  },
+  "renault/scenic": {
+    "wikidata": "Q531589"
+  },
+  "scania/serie-r": {
+    "arquivo": "Scania R 440 De Koeijer.jpg"
+  },
+  "suzuki/burgman": {
+    "wikidata": "Q490218"
+  },
+  "suzuki/intruder": {
+    "wikidata": "Q1504358"
+  },
+  "toyota/bandeirante": {
+    "wikidata": "Q1820473"
+  },
+  "toyota/corolla": {
+    "wikidata": "Q243543"
+  },
+  "toyota/corolla-cross": {
+    "wikidata": "Q97094785"
+  },
+  "toyota/etios": {
+    "wikidata": "Q1725648"
+  },
+  "toyota/hilux": {
+    "wikidata": "Q848607"
+  },
+  "toyota/rav4": {
+    "wikidata": "Q819982"
+  },
+  "toyota/sw4": {
+    "wikidata": "Q1424419"
+  },
+  "toyota/yaris": {
+    "wikidata": "Q6902966"
+  },
+  "triumph/tiger": {
+    "wikidata": "Q3539718"
+  },
+  "volkswagen/amarok": {
+    "wikidata": "Q1027973"
+  },
+  "volkswagen/apollo": {
+    "wikidata": "Q2506904"
+  },
+  "volkswagen/brasilia": {
+    "wikidata": "Q2166300"
+  },
+  "volkswagen/crossfox": {
+    "arquivo": "Volkswagen Crossfox (facelift).jpg"
+  },
+  "volkswagen/fox": {
+    "wikidata": "Q918047"
+  },
+  "volkswagen/fusca": {
+    "wikidata": "Q152946"
+  },
+  "volkswagen/gol": {
+    "wikidata": "Q275442"
+  },
+  "volkswagen/golf": {
+    "wikidata": "Q247"
+  },
+  "volkswagen/jetta": {
+    "wikidata": "Q697152"
+  },
+  "volkswagen/kombi": {
+    "arquivo": "Volkswagen 221031 dutch licence registration 13-YA-60 pic3.JPG",
+    "wikidata": "Q719895"
+  },
+  "volkswagen/logus": {
+    "wikidata": "Q10392374"
+  },
+  "volkswagen/nivus": {
+    "wikidata": "Q95984320"
+  },
+  "volkswagen/parati": {
+    "wikidata": "Q10392378"
+  },
+  "volkswagen/passat": {
+    "wikidata": "Q216754"
+  },
+  "volkswagen/polo": {
+    "wikidata": "Q247819"
+  },
+  "volkswagen/quantum": {
+    "wikidata": "Q10392379"
+  },
+  "volkswagen/santana": {
+    "arquivo": "1988 Volkswagen Santana (Typ 32B) (3839967354).jpg",
+    "wikidata": "Q1506352"
+  },
+  "volkswagen/saveiro": {
+    "wikidata": "Q2182856"
+  },
+  "volkswagen/spacefox": {
+    "wikidata": "Q2506947"
+  },
+  "volkswagen/t-cross": {
+    "wikidata": "Q39075622"
+  },
+  "volkswagen/taos": {
+    "wikidata": "Q56402691"
+  },
+  "volkswagen/tera": {
+    "wikidata": "Q131359922"
+  },
+  "volkswagen/tiguan": {
+    "wikidata": "Q782671"
+  },
+  "volkswagen/up": {
+    "wikidata": "Q748949"
+  },
+  "volkswagen/variant": {
+    "wikidata": "Q1386430"
+  },
+  "volkswagen/virtus": {
+    "wikidata": "Q43706733"
+  },
+  "volkswagen/voyage": {
+    "wikidata": "Q9094747"
+  },
+  "volvo/fh": {
+    "wikidata": "Q1809816"
+  },
+  "yamaha/crypton": {
+    "arquivo": "Crypton.jpg"
+  },
+  "yamaha/dt": {
+    "wikidata": "Q1058779"
+  },
+  "yamaha/fazer": {
+    "arquivo": "Yamaha Ys 250 Fazer Cinza.jpg"
+  },
+  "yamaha/mt": {
+    "wikidata": "Q15199531"
+  },
+  "yamaha/nmax": {
+    "wikidata": "Q28685709"
+  },
+  "yamaha/rd": {
+    "wikidata": "Q2530514"
+  },
+  "yamaha/tenere": {
+    "wikidata": "Q5311033"
+  },
+  "yamaha/xt": {
+    "wikidata": "Q2599216"
+  },
+  "yamaha/xtz": {
+    "wikidata": "Q18395841"
+  },
+  "yamaha/ybr": {
+    "wikidata": "Q1373162"
+  },
+  "yamaha/yzf": {
+    "wikidata": "Q604551"
+  }
+}

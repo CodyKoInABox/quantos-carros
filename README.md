@@ -87,6 +87,8 @@ python -m pipeline dimensoes-manifest       # atualiza pipeline/manifest/dimenso
 python -m pipeline dimensoes --month latest # baixa e lê cor, combustível, potência, ano, espécie e restrição
 python -m pipeline build-dim --month latest   # gera public/data/dim/ (dimensões por município do site)
 
+python -m pipeline fotos                    # gera public/data/mm/fotos.json (fotos dos modelos)
+
 ruff check pipeline
 python -m pytest pipeline/tests
 ```
@@ -127,14 +129,22 @@ em `public/data/` (versionados no repositório):
 Os arquivos de marca/modelo ficam em `public/data/mm/` (só o mês mais recente) e são
 carregados sob demanda:
 
-| Arquivo                    | Conteúdo                                                                            | Tamanho (gzip)        |
-| -------------------------- | ----------------------------------------------------------------------------------- | --------------------- |
-| `mm/indice.json`           | Marcas e modelos (nome, slug, grupo, total no Brasil), anos de fabricação e fonte   | ~170 KB               |
-| `mm/uf/<UF>.json`          | Total por modelo e por ano de fabricação na UF                                      | 1–14 KB               |
-| `mm/cidades/<UF>-<n>.json` | Por município: modelos, quantidade, idade média (10+ veículos) e anos de fabricação | até ~90 KB por pedaço |
-| `mm/marcas/<slug>.json`    | Por modelo da marca: quantidade em cada município, anos, importados e versões       | até ~320 KB           |
+| Arquivo                    | Conteúdo                                                                                  | Tamanho (gzip)        |
+| -------------------------- | ----------------------------------------------------------------------------------------- | --------------------- |
+| `mm/indice.json`           | Marcas e modelos (nome, slug, grupo, total no Brasil), anos de fabricação e fonte         | ~170 KB               |
+| `mm/uf/<UF>.json`          | Total por modelo e por ano de fabricação na UF                                            | 1–14 KB               |
+| `mm/cidades/<UF>-<n>.json` | Por município: modelos, quantidade, idade média (10+ veículos) e anos de fabricação       | até ~90 KB por pedaço |
+| `mm/marcas/<slug>.json`    | Por modelo da marca: quantidade em cada município, anos, importados e versões             | até ~320 KB           |
+| `mm/fotos.json`            | Fotos dos modelos mais comuns (Wikimedia Commons), com autor, licença e página do arquivo | ~15 KB                |
 
-Marcas com menos de 1.000 veículos dividem arquivos `mm/marcas/outras-<n>.json`. Ids de marca e
+Marcas com menos de 1.000 veículos dividem arquivos `mm/marcas/outras-<n>.json`.
+
+As fotos vêm do Wikimedia Commons. `pipeline/fotos/selecao.json` guarda, para cada modelo
+(`marca/modelo`, pelos slugs), o item do Wikidata e, quando a imagem principal (P18) não serve,
+o arquivo do Commons escolhido. Cada escolha foi conferida à mão. `python -m pipeline fotos`
+confere se o item é um modelo de veículo, se a licença é livre (CC0, domínio público, CC BY ou
+CC BY-SA) e se a miniatura carrega, e só então grava `mm/fotos.json`. As fotos continuam
+hospedadas no Wikimedia; o site só as carrega quando uma página precisa delas. Ids de marca e
 modelo são posições nas listas do `indice.json`; municípios, posições na lista ordenada de códigos
 de `municipios.json`; listas de ids vêm em delta. `npm run check:data` confere os limites de
 tamanho (também no CI). O comando falha se as somas por marca, modelo, UF, município e ano não
