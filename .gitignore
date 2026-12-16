@@ -3,3 +3,11 @@ dist/
 coverage/
 *.log
 .DS_Store
+
+# Pipeline Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+pipeline/cache/
+pipeline/out/

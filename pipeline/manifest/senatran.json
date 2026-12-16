@@ -1,0 +1,1543 @@
+{
+  "source": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran",
+  "description": "Arquivos mensais da SENATRAN: frota por município e tipo.",
+  "months": {
+    "2013-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/janeiro/frotamunic-jan-2013.zip/@@download/file",
+      "filename": "frotamunic-jan-2013.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T16:47:29+00:00",
+      "size": 318939,
+      "alternatives": []
+    },
+    "2013-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/fevereiro/frotamunic-fev-2013.zip/@@download/file",
+      "filename": "frotamunic-fev-2013.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T16:40:41+00:00",
+      "size": 319008,
+      "alternatives": [
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-denatran/estatisticas/renavam/2013/fevereiro/frotamunic-fev-2013.zip/@@download/file"
+      ]
+    },
+    "2013-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/marco/frotamunic-mar-2013.zip/@@download/file",
+      "filename": "frotamunic-mar-2013.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T16:37:49+00:00",
+      "size": 319386,
+      "alternatives": []
+    },
+    "2013-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/abril/frotamunic-abr-2013.zip/@@download/file",
+      "filename": "frotamunic-abr-2013.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T15:53:45+00:00",
+      "size": 319603,
+      "alternatives": []
+    },
+    "2013-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/maio/frotamunic-mai-2013.zip/@@download/file",
+      "filename": "frotamunic-mai-2013.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T16:07:55+00:00",
+      "size": 319700,
+      "alternatives": []
+    },
+    "2013-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/junho/frotamunic-jun-2013.zip/@@download/file",
+      "filename": "frotamunic-jun-2013.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T16:06:41+00:00",
+      "size": 320339,
+      "alternatives": []
+    },
+    "2013-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/julho/frotamunic-jul-2013.zip/@@download/file",
+      "filename": "frotamunic-jul-2013.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T16:06:50+00:00",
+      "size": 320455,
+      "alternatives": []
+    },
+    "2013-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/agosto/frotamunic2013_agosto.zip/@@download/file",
+      "filename": "frotamunic2013_agosto.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T16:05:39+00:00",
+      "size": 320970,
+      "alternatives": []
+    },
+    "2013-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/setembro/frotamunic2013_setembro.zip/@@download/file",
+      "filename": "frotamunic2013_setembro.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T16:05:06+00:00",
+      "size": 321235,
+      "alternatives": []
+    },
+    "2013-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/outubro/frotamunic2013_outubro.zip/@@download/file",
+      "filename": "frotamunic2013_outubro.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T15:58:11+00:00",
+      "size": 321450,
+      "alternatives": []
+    },
+    "2013-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/novembro/frotamunic2013_novembro.zip/@@download/file",
+      "filename": "frotamunic2013_novembro.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T15:57:50+00:00",
+      "size": 321964,
+      "alternatives": []
+    },
+    "2013-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2013/dezembro/frotamunic2013_dezembro.zip/@@download/file",
+      "filename": "frotamunic2013_dezembro.zip",
+      "format": "zip",
+      "supported": false,
+      "modified": "2020-08-17T15:57:01+00:00",
+      "size": 322156,
+      "alternatives": []
+    },
+    "2014-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/janeiro/frotamunicjan2014.xlsx/@@download/file",
+      "filename": "frotamunicjan2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:44:37+00:00",
+      "size": 699949,
+      "alternatives": []
+    },
+    "2014-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/fevereiro/frotamunicfev2014.xlsx/@@download/file",
+      "filename": "frotamunicfev2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:40:20+00:00",
+      "size": 701041,
+      "alternatives": []
+    },
+    "2014-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/marco/frotamunicmar2014.xlsx/@@download/file",
+      "filename": "frotamunicmar2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:42:04+00:00",
+      "size": 700663,
+      "alternatives": []
+    },
+    "2014-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/abril/frotamunicabr-2014.xlsx/@@download/file",
+      "filename": "frotamunicabr-2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:41:17+00:00",
+      "size": 700486,
+      "alternatives": []
+    },
+    "2014-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/maio/frotamunicmai-2014.xlsx/@@download/file",
+      "filename": "frotamunicmai-2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:32:35+00:00",
+      "size": 701177,
+      "alternatives": []
+    },
+    "2014-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/junho/frotamunicjun-2014.xlsx/@@download/file",
+      "filename": "frotamunicjun-2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:29:52+00:00",
+      "size": 701463,
+      "alternatives": []
+    },
+    "2014-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/julho/frotamunicjul-2014.xlsx/@@download/file",
+      "filename": "frotamunicjul-2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:30:54+00:00",
+      "size": 702031,
+      "alternatives": []
+    },
+    "2014-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/agosto/frotamunicago-2014.xlsx/@@download/file",
+      "filename": "frotamunicago-2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:24:13+00:00",
+      "size": 702402,
+      "alternatives": []
+    },
+    "2014-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/setembro/frotamunicset-2014.xlsx/@@download/file",
+      "filename": "frotamunicset-2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:22:43+00:00",
+      "size": 702305,
+      "alternatives": []
+    },
+    "2014-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/outubro/frota_por_municipio_e_tipo_out_2014.xlsx/@@download/file",
+      "filename": "frota_por_municipio_e_tipo_out_2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:15:24+00:00",
+      "size": 702125,
+      "alternatives": []
+    },
+    "2014-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/novembro/frota_por_municipio_e_tipo_nov_2014.xlsx/@@download/file",
+      "filename": "frota_por_municipio_e_tipo_nov_2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:11:33+00:00",
+      "size": 701836,
+      "alternatives": []
+    },
+    "2014-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2014/dezembro/frota_por_municipio_e_tipo_dez_2014.xlsx/@@download/file",
+      "filename": "frota_por_municipio_e_tipo_dez_2014.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T20:02:18+00:00",
+      "size": 701398,
+      "alternatives": []
+    },
+    "2015-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/janeiro/frota_por_municipio_e_tipo_jan_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo_jan_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T22:18:26+00:00",
+      "size": 282666,
+      "alternatives": []
+    },
+    "2015-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/fevereiro/frota_por_municipio_e_tipo-fev_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-fev_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T22:17:01+00:00",
+      "size": 283099,
+      "alternatives": []
+    },
+    "2015-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/marco/frota_por_municipio_e_tipo-mar_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-mar_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T22:05:58+00:00",
+      "size": 283113,
+      "alternatives": []
+    },
+    "2015-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/abril/frota_por_municipio_e_tipo-abr_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-abr_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T22:05:48+00:00",
+      "size": 283277,
+      "alternatives": []
+    },
+    "2015-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/maio/frota_por_municipio_e_tipo-mai_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-mai_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T22:05:42+00:00",
+      "size": 282824,
+      "alternatives": []
+    },
+    "2015-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/junho/frota_por_municipio_e_tipo-jun_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-jun_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T21:54:03+00:00",
+      "size": 284090,
+      "alternatives": []
+    },
+    "2015-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/julho/frota_por_municipio_e_tipo-jul_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-jul_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T21:54:12+00:00",
+      "size": 284293,
+      "alternatives": []
+    },
+    "2015-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/agosto/frota_por_municipio_e_tipo-ago_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-ago_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T21:40:17+00:00",
+      "size": 284486,
+      "alternatives": []
+    },
+    "2015-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/setembro/frota_por_municipio_e_tipo-set_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-set_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T21:37:02+00:00",
+      "size": 284645,
+      "alternatives": []
+    },
+    "2015-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/outubro/frota_por_municipio_e_tipo-out_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-out_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T21:33:56+00:00",
+      "size": 284969,
+      "alternatives": []
+    },
+    "2015-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/novembro/frota_por_municipio_e_tipo-nov_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-nov_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T21:33:43+00:00",
+      "size": 285087,
+      "alternatives": []
+    },
+    "2015-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2015/dezembro/frota_por_municipio_e_tipo-dez_15.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-dez_15.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T21:14:21+00:00",
+      "size": 285351,
+      "alternatives": []
+    },
+    "2016-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/janeiro/frota_por_municipio_e_tipo_jan_16.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo_jan_16.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T23:31:12+00:00",
+      "size": 685152,
+      "alternatives": []
+    },
+    "2016-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/fevereiro/frota_por_municipio_e_tipo-fev_16.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-fev_16.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T23:31:24+00:00",
+      "size": 685988,
+      "alternatives": []
+    },
+    "2016-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/marco/frota_por_municipio_e_tipo-mar_16.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-mar_16.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T23:17:36+00:00",
+      "size": 687051,
+      "alternatives": []
+    },
+    "2016-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/abril/frota_por_municipio_e_tipo-abr_16.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-abr_16.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T23:17:23+00:00",
+      "size": 686791,
+      "alternatives": []
+    },
+    "2016-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/maio/frota_por_municipio_e_tipo-mai_16.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-mai_16.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T23:17:08+00:00",
+      "size": 686593,
+      "alternatives": []
+    },
+    "2016-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/junho/frota_por_municipio_e_tipo-jun_16.rar/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-jun_16.rar",
+      "format": "rar",
+      "supported": false,
+      "modified": "2020-08-23T23:13:41+00:00",
+      "size": 686524,
+      "alternatives": []
+    },
+    "2016-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/julho/frota_por_municipio_e_tipo-jul_16.xlsx/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-jul_16.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T23:13:22+00:00",
+      "size": 740832,
+      "alternatives": []
+    },
+    "2016-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/agosto/frota_por_municipio_e_tipo-ago_16.xlsx/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-ago_16.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T23:09:10+00:00",
+      "size": 740892,
+      "alternatives": []
+    },
+    "2016-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/setembro/frota_por_municipio_e_tipo-set_16.xlsx/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-set_16.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T23:01:33+00:00",
+      "size": 740780,
+      "alternatives": []
+    },
+    "2016-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/outubro/frota_por_municipio_e_tipo-out_16.xlsx/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-out_16.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T23:00:49+00:00",
+      "size": 740686,
+      "alternatives": []
+    },
+    "2016-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/novembro/frota_por_municipio_e_tipo-nov_16.xlsx/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-nov_16.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T22:39:55+00:00",
+      "size": 737399,
+      "alternatives": []
+    },
+    "2016-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2016/dezembro/frota_por_municipio_e_tipo-dez_16.xlsx/@@download/file",
+      "filename": "frota_por_municipio_e_tipo-dez_16.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2020-08-23T22:37:54+00:00",
+      "size": 737120,
+      "alternatives": []
+    },
+    "2017-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/janeiro/frota_munic_janeiro_2017.xls/@@download/file",
+      "filename": "frota_munic_janeiro_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T01:48:58+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2017-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/fevereiro/frota_munic_fevereiro_2017.xls/@@download/file",
+      "filename": "frota_munic_fevereiro_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T01:48:39+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2017-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/marco/frota_munic_marco_2017.xls/@@download/file",
+      "filename": "frota_munic_marco_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T01:48:11+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2017-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/abril/frota_munic_abril_2017.xls/@@download/file",
+      "filename": "frota_munic_abril_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T01:49:46+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2017-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/maio/frota_munic_maio_2017.xls/@@download/file",
+      "filename": "frota_munic_maio_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T01:15:13+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2017-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/junho/frota_munic_junho_2017.xls/@@download/file",
+      "filename": "frota_munic_junho_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T01:14:55+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2017-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/julho/frota_munic_julho_2017.xls/@@download/file",
+      "filename": "frota_munic_julho_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T01:14:38+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2017-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/agosto/frota_munic_agosto_2017.xls/@@download/file",
+      "filename": "frota_munic_agosto_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T01:12:22+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2017-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/setembro/frota_munic_setembro_2017.xls/@@download/file",
+      "filename": "frota_munic_setembro_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T01:04:28+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2017-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/outubro/frota_munic_outubro_2017.xls/@@download/file",
+      "filename": "frota_munic_outubro_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T01:02:33+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2017-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/novembro/frota_munic_novembro_2017.xls/@@download/file",
+      "filename": "frota_munic_novembro_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T00:40:24+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2017-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2017/dezembro/frota_munic_dezembro_2017.xls/@@download/file",
+      "filename": "frota_munic_dezembro_2017.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T00:37:38+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2018-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/janeiro/frota_munic_janeiro_2018.xls/@@download/file",
+      "filename": "frota_munic_janeiro_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:39:32+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2018-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/fevereiro/frota_munic_fevereiro_2018.xls/@@download/file",
+      "filename": "frota_munic_fevereiro_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:39:24+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2018-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/marco/frota_munic_marco_2018.xls/@@download/file",
+      "filename": "frota_munic_marco_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:39:04+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2018-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/abril/frota_munic_abril_2018.xls/@@download/file",
+      "filename": "frota_munic_abril_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:38:56+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2018-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/maio/frota_munic_maio_2018.xls/@@download/file",
+      "filename": "frota_munic_maio_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:38:05+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2018-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/junho/frota_munic_junho_2018.xls/@@download/file",
+      "filename": "frota_munic_junho_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:37:40+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2018-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/julho/frota_munic_julho_2018.xls/@@download/file",
+      "filename": "frota_munic_julho_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:37:26+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2018-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/agosto/frota_munic_agosto_2018.xls/@@download/file",
+      "filename": "frota_munic_agosto_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:36:34+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2018-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/setembro/frota_munic__setembro_2018.xls/@@download/file",
+      "filename": "frota_munic__setembro_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:36:12+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2018-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/outubro/frota_munic__outubro_2018.xls/@@download/file",
+      "filename": "frota_munic__outubro_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:34:43+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2018-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/novembro/frota_munic_novembro_2018.xls/@@download/file",
+      "filename": "frota_munic_novembro_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:35:12+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2018-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2018/dezembro/frota_munic_dezembro_2018.xls/@@download/file",
+      "filename": "frota_munic_dezembro_2018.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-24T15:34:25+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2019-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/janeiro/frota_munic_modelo_janeiro_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_janeiro_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:48:23+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2019-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/fevereiro/frota_munic_modelo_fevereiro_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_fevereiro_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:48:13+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2019-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/marco/frota_munic_modelo_marco_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_marco_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:48:01+00:00",
+      "size": 1186304,
+      "alternatives": []
+    },
+    "2019-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/abril/frota_munic_modelo_abril_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_abril_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:47:45+00:00",
+      "size": 1186304,
+      "alternatives": []
+    },
+    "2019-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/maio/frota_munic_modelo_maio_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_maio_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:47:36+00:00",
+      "size": 1186304,
+      "alternatives": []
+    },
+    "2019-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/junho/frota_munic_modelo_junho_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_junho_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:47:19+00:00",
+      "size": 1186304,
+      "alternatives": []
+    },
+    "2019-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/julho/frota_munic_modelo_julho_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_julho_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:47:11+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2019-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/agosto/frota_munic_modelo_agosto_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_agosto_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:45:56+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2019-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/setembro/frota_munic_modelo_setembro_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_setembro_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:41:03+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2019-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/outubro/frota_munic_modelo_outubro_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_outubro_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:24:50+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2019-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/novembro/frota_munic_modelo_novembro_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_novembro_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:20:18+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2019-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2019/dezembro/frota_munic_modelo_dezembro_2019.xls/@@download/file",
+      "filename": "frota_munic_modelo_dezembro_2019.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T13:04:02+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2020-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/janeiro/frota_munic_modelo_janeiro_2020.xls/@@download/file",
+      "filename": "frota_munic_modelo_janeiro_2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T15:18:23+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2020-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/fevereiro/frota_munic_modelo_fevereiro_2020.xls/@@download/file",
+      "filename": "frota_munic_modelo_fevereiro_2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T15:18:29+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2020-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/marco/frota_munic_modelo_marco_2020.xls/@@download/file",
+      "filename": "frota_munic_modelo_marco_2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T15:18:36+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2020-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/abril/frota_munic_modelo_abril_2020.xls/@@download/file",
+      "filename": "frota_munic_modelo_abril_2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T15:18:45+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2020-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/maio/frota_munic_modelo_maio_2020.xls/@@download/file",
+      "filename": "frota_munic_modelo_maio_2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T14:56:19+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2020-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/junho/frota_munic_modelo_junho_2020.xls/@@download/file",
+      "filename": "frota_munic_modelo_junho_2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T14:57:06+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2020-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/julho/frota_munic_modelo_julho_2020.xls/@@download/file",
+      "filename": "frota_munic_modelo_julho_2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-08-19T15:06:00+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2020-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/agosto/frota_munic_modelo_agosto_2020.xls/@@download/file",
+      "filename": "frota_munic_modelo_agosto_2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-09-10T11:55:04+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2020-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/setembro/frota_munic_modelo_setembro_2020.xls/@@download/file",
+      "filename": "frota_munic_modelo_setembro_2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-10-08T19:26:05+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2020-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/outubro/frota_munic_modelo_outubro_2020.xls/@@download/file",
+      "filename": "frota_munic_modelo_outubro_2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-11-11T12:35:21+00:00",
+      "size": 1220608,
+      "alternatives": []
+    },
+    "2020-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/novembro/frota_munic_modelo_novembro_2020.xls/@@download/file",
+      "filename": "frota_munic_modelo_novembro_2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2020-12-15T17:12:59+00:00",
+      "size": 1191424,
+      "alternatives": []
+    },
+    "2020-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2020/dezembro/frota-reg-munic-tipo-modelo-07-dezembro2020.xls/@@download/file",
+      "filename": "frota-reg-munic-tipo-modelo-07-dezembro2020.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2021-01-21T18:40:17+00:00",
+      "size": 1190400,
+      "alternatives": []
+    },
+    "2021-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/janeiro/frota_municipio_modelo_janeiro_2021.xlsx/@@download/file",
+      "filename": "frota_municipio_modelo_janeiro_2021.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2021-02-26T20:59:55+00:00",
+      "size": 712774,
+      "alternatives": []
+    },
+    "2021-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/fevereiro/frota-reg-munic-tipo-modelo-07-fevereiro-2021.xls/@@download/file",
+      "filename": "frota-reg-munic-tipo-modelo-07-fevereiro-2021.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2021-05-25T19:56:14+00:00",
+      "size": 1190400,
+      "alternatives": []
+    },
+    "2021-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/marco/frota-munic-modelo-o7-marco-2021.xls/@@download/file",
+      "filename": "frota-munic-modelo-o7-marco-2021.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2021-05-27T15:13:55+00:00",
+      "size": 1190400,
+      "alternatives": []
+    },
+    "2021-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/abril/frota_munic_modelo_abril_2021.xls/@@download/file",
+      "filename": "frota_munic_modelo_abril_2021.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2021-05-28T15:25:32+00:00",
+      "size": 1184256,
+      "alternatives": []
+    },
+    "2021-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/maio/frota-munic-modelo-maio-2021.xls/@@download/file",
+      "filename": "frota-munic-modelo-maio-2021.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2021-06-18T18:13:04+00:00",
+      "size": 1184256,
+      "alternatives": []
+    },
+    "2021-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/junho/frota_munic_modelo_junho_2021.xls/@@download/file",
+      "filename": "frota_munic_modelo_junho_2021.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2021-08-31T18:29:04+00:00",
+      "size": 1184256,
+      "alternatives": []
+    },
+    "2021-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/julho/frota_munic_modelo_julho_2021.xls/@@download/file",
+      "filename": "frota_munic_modelo_julho_2021.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2021-08-31T18:43:12+00:00",
+      "size": 1184256,
+      "alternatives": []
+    },
+    "2021-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/agosto/Frota_Munic_Modelo_Agosto_2021.xls/@@download/file",
+      "filename": "Frota_Munic_Modelo_Agosto_2021.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2021-09-24T14:09:01+00:00",
+      "size": 1196032,
+      "alternatives": []
+    },
+    "2021-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/setembro/frota-munic-modelo-setembro-2021.xls/@@download/file",
+      "filename": "frota-munic-modelo-setembro-2021.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2021-11-17T15:06:37+00:00",
+      "size": 1184256,
+      "alternatives": []
+    },
+    "2021-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/outubro/frota-munic-modelo-outubro-2021.xls/@@download/file",
+      "filename": "frota-munic-modelo-outubro-2021.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2021-11-17T15:06:37+00:00",
+      "size": 1184256,
+      "alternatives": []
+    },
+    "2021-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/novembro/frota-munic-modelo-07-novembro-2021.xls/@@download/file",
+      "filename": "frota-munic-modelo-07-novembro-2021.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2022-01-18T10:48:35+00:00",
+      "size": 1184256,
+      "alternatives": []
+    },
+    "2021-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2021/dezembro/frota-munic-modelo-dezembro-2021.xls/@@download/file",
+      "filename": "frota-munic-modelo-dezembro-2021.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2022-03-09T18:16:08+00:00",
+      "size": 1184256,
+      "alternatives": []
+    },
+    "2022-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/janeiro/frota_munic_modelo_janeiro_2022.xlsx/@@download/file",
+      "filename": "frota_munic_modelo_janeiro_2022.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2022-03-02T21:29:36+00:00",
+      "size": 715655,
+      "alternatives": []
+    },
+    "2022-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/fevereiro/frota_munic_modelo_fevereiro_2022.xls/@@download/file",
+      "filename": "frota_munic_modelo_fevereiro_2022.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2022-03-22T20:47:56+00:00",
+      "size": 1183744,
+      "alternatives": []
+    },
+    "2022-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/marco/frota_munic_modelo_marco_2022.xls/@@download/file",
+      "filename": "frota_munic_modelo_marco_2022.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2022-04-26T19:50:06+00:00",
+      "size": 1183744,
+      "alternatives": []
+    },
+    "2022-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/abril/frota_munic_modelo_abril_2022.xls/@@download/file",
+      "filename": "frota_munic_modelo_abril_2022.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2022-05-17T19:09:58+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2022-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/maio/frota_munic_modelo_maio_2022.xls/@@download/file",
+      "filename": "frota_munic_modelo_maio_2022.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2022-06-29T15:08:08+00:00",
+      "size": 1185792,
+      "alternatives": []
+    },
+    "2022-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/junho/frota_munic_modelo_junho_2022.xls/@@download/file",
+      "filename": "frota_munic_modelo_junho_2022.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2022-07-15T17:56:54+00:00",
+      "size": 1185792,
+      "alternatives": []
+    },
+    "2022-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/julho/Frota_Munic_Modelo_Julho_2022.xlsx/@@download/file",
+      "filename": "Frota_Munic_Modelo_Julho_2022.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2022-08-09T18:20:56+00:00",
+      "size": 722704,
+      "alternatives": []
+    },
+    "2022-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/agosto/frota_munic_modelo_agosto_2022.xls/@@download/file",
+      "filename": "frota_munic_modelo_agosto_2022.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2022-09-22T19:34:47+00:00",
+      "size": 1189888,
+      "alternatives": []
+    },
+    "2022-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/setembro/frota_munic_modelo_setembro_2022.xls/@@download/file",
+      "filename": "frota_munic_modelo_setembro_2022.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2022-10-18T14:46:31+00:00",
+      "size": 1189888,
+      "alternatives": []
+    },
+    "2022-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/outubro/frota_munic_modelo_outubro_2022.xls/@@download/file",
+      "filename": "frota_munic_modelo_outubro_2022.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-01-05T14:33:57+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2022-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/novembro/frota_munic_modelo_novembro_2022.xls/@@download/file",
+      "filename": "frota_munic_modelo_novembro_2022.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-01-05T19:20:00+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2022-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2022/dezembro/frota_munic_modelo_dezembro_2022.xls/@@download/file",
+      "filename": "frota_munic_modelo_dezembro_2022.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-01-16T19:42:59+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2023-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/janeiro/frota_munic_modelo_janeiro_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_janeiro_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-03-01T20:34:14+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2023-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/fevereiro/frota_munic_modelo_fevereiro_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_fevereiro_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-04-12T21:00:23+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2023-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/marco/frota_munic_modelo_marco_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_marco_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-04-13T19:59:45+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2023-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/abril/frota_munic_modelo_abril_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_abril_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-06-21T18:04:45+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2023-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/maio/frota_munic_modelo_maio_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_maio_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-06-22T14:16:01+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2023-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/junho/frota_munic_modelo_junho_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_junho_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-07-26T18:38:45+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2023-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/julho/frota_munic_modelo_julho_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_julho_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-08-29T14:55:05+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2023-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/agosto/frota_munic_modelo_agosto_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_agosto_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-09-20T14:47:45+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2023-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/setembro/frota_munic_modelo_setembro_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_setembro_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2023-10-16T19:22:22+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2023-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/Outubro/frota_munic_modelo_outubro_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_outubro_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2024-01-04T16:26:11+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2023-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/Novembro/frota_munic_modelo_novembro_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_novembro_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2024-01-05T15:21:12+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2023-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/arquivos-senatran/estatisticas/renavam/2023/Dezembro/frota_munic_modelo_dezembro_2023.xls/@@download/file",
+      "filename": "frota_munic_modelo_dezembro_2023.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2024-01-17T19:26:15+00:00",
+      "size": 1192448,
+      "alternatives": []
+    },
+    "2024-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaMunicModelo07Janeiro2024.xls/@@download/file",
+      "filename": "FrotaMunicModelo07Janeiro2024.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2024-04-01T17:28:19+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2024-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/Frota_Munic_Modelo_Fevereiro_2024.xls/@@download/file",
+      "filename": "Frota_Munic_Modelo_Fevereiro_2024.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2024-03-25T19:32:49+00:00",
+      "size": 1191936,
+      "alternatives": [
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/Frota_Munic_Modelo_Fevereiro_20241.xls/@@download/file",
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_Frota_Munic_Modelo_Fevereiro_2024.xls/@@download/file"
+      ]
+    },
+    "2024-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicpioeTipoMARO2024.xls/@@download/file",
+      "filename": "FrotaporMunicpioeTipoMARO2024.xls",
+      "format": "xls",
+      "supported": true,
+      "modified": "2024-04-26T14:30:42+00:00",
+      "size": 1191936,
+      "alternatives": []
+    },
+    "2024-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaMunicipioeTipoAbril2024.xlsx/@@download/file",
+      "filename": "FrotaMunicipioeTipoAbril2024.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2024-05-17T15:26:14+00:00",
+      "size": 725999,
+      "alternatives": [
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy2_of_FrotaMunicipioeTipoAbril2024.xlsx/@@download/file",
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy3_of_FrotaMunicipioeTipoAbril2024.xlsx/@@download/file",
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_FrotaMunicipioeTipoAbril2024.xlsx/@@download/file"
+      ]
+    },
+    "2024-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicpioeTipoMAIO2024.xlsx/@@download/file",
+      "filename": "FrotaporMunicpioeTipoMAIO2024.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2024-06-19T13:46:03+00:00",
+      "size": 726687,
+      "alternatives": []
+    },
+    "2024-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicpioeTipoJUN2024.xlsx/@@download/file",
+      "filename": "FrotaporMunicpioeTipoJUN2024.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2024-07-19T14:34:20+00:00",
+      "size": 726777,
+      "alternatives": [
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_FrotaporMunicpioeTipoJUN2024.xlsx/@@download/file"
+      ]
+    },
+    "2024-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicpioeTipoJUL2024.xlsx/@@download/file",
+      "filename": "FrotaporMunicpioeTipoJUL2024.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2024-08-15T17:30:13+00:00",
+      "size": 726637,
+      "alternatives": [
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_FrotaporMunicpioeTipoJUL2024.xlsx/@@download/file"
+      ]
+    },
+    "2024-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicpioeTipoAgosto2024.xlsx/@@download/file",
+      "filename": "FrotaporMunicpioeTipoAgosto2024.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2024-09-12T19:01:18+00:00",
+      "size": 727093,
+      "alternatives": []
+    },
+    "2024-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicpioeTipoSetembro2024.xlsx/@@download/file",
+      "filename": "FrotaporMunicpioeTipoSetembro2024.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2024-10-15T18:27:58+00:00",
+      "size": 727581,
+      "alternatives": []
+    },
+    "2024-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicipioeTipoOutubro2024.xlsx/@@download/file",
+      "filename": "FrotaporMunicipioeTipoOutubro2024.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2024-11-18T16:39:17+00:00",
+      "size": 728042,
+      "alternatives": []
+    },
+    "2024-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicipioeTipoNovembro20242.xlsx/@@download/file",
+      "filename": "FrotaporMunicipioeTipoNovembro20242.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2024-12-13T17:32:42+00:00",
+      "size": 728241,
+      "alternatives": []
+    },
+    "2024-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotapormunicipioetipoDezembro2024.xlsx/@@download/file",
+      "filename": "FrotapormunicipioetipoDezembro2024.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-01-15T13:10:22+00:00",
+      "size": 728074,
+      "alternatives": []
+    },
+    "2025-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/Frota_por_municipio_tipo_Janeiro_2025.xlsx/@@download/file",
+      "filename": "Frota_por_municipio_tipo_Janeiro_2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-02-17T20:13:00+00:00",
+      "size": 728594,
+      "alternatives": []
+    },
+    "2025-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicpioeTipoFevereiro2025.xlsx/@@download/file",
+      "filename": "FrotaporMunicpioeTipoFevereiro2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-05-12T20:28:20+00:00",
+      "size": 728378,
+      "alternatives": []
+    },
+    "2025-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/Frota_por_municipio_tipo_Maro_2025.xlsx/@@download/file",
+      "filename": "Frota_por_municipio_tipo_Maro_2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-04-17T11:57:20+00:00",
+      "size": 729094,
+      "alternatives": [
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy2_of_Frota_por_municipio_tipo_Maro_2025.xlsx/@@download/file",
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_Frota_por_municipio_tipo_Maro_2025.xlsx/@@download/file"
+      ]
+    },
+    "2025-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicpioeTipoABRIL2025.xlsx/@@download/file",
+      "filename": "FrotaporMunicpioeTipoABRIL2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-05-16T17:40:50+00:00",
+      "size": 729173,
+      "alternatives": []
+    },
+    "2025-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicpioeTipoMaio2025.xlsx/@@download/file",
+      "filename": "FrotaporMunicpioeTipoMaio2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-06-13T19:27:55+00:00",
+      "size": 729170,
+      "alternatives": []
+    },
+    "2025-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicpioeTipoJunho2025.xlsx/@@download/file",
+      "filename": "FrotaporMunicpioeTipoJunho2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-07-16T12:52:37+00:00",
+      "size": 729724,
+      "alternatives": []
+    },
+    "2025-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicipioetipoJulho2025.xlsx/@@download/file",
+      "filename": "FrotaporMunicipioetipoJulho2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-10-20T12:51:25+00:00",
+      "size": 732007,
+      "alternatives": [
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_FrotaporMunicipioetipoJulho2025.xlsx/@@download/file",
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicipioetipoJulho2025.csv/@@download/file"
+      ]
+    },
+    "2025-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/frota-por-municipio-e-tipo-agosto-2025.xlsx/@@download/file",
+      "filename": "frota-por-municipio-e-tipo-agosto-2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-09-17T15:22:17+00:00",
+      "size": 732799,
+      "alternatives": []
+    },
+    "2025-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicpioeTipoSETEMBRO2025.xlsx/@@download/file",
+      "filename": "FrotaporMunicpioeTipoSETEMBRO2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-10-14T19:36:32+00:00",
+      "size": 735197,
+      "alternatives": [
+        "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/copy_of_FrotaporMunicpioeTipoSETEMBRO2025.xlsx/@@download/file"
+      ]
+    },
+    "2025-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/FrotaporMunicipioetipoOUTUBRO2025.xlsx/@@download/file",
+      "filename": "FrotaporMunicipioetipoOUTUBRO2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-11-13T13:34:20+00:00",
+      "size": 735887,
+      "alternatives": []
+    },
+    "2025-11": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/FrotaporMunicipioetipoNOVEMBRO2025.xlsx/@@download/file",
+      "filename": "FrotaporMunicipioetipoNOVEMBRO2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2025-12-12T16:38:04+00:00",
+      "size": 735762,
+      "alternatives": []
+    },
+    "2025-12": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/arquivos-renavam-2025/FrotaporMunicipioetipoDEZEMBRO2025.xlsx/@@download/file",
+      "filename": "FrotaporMunicipioetipoDEZEMBRO2025.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2026-01-26T16:07:15+00:00",
+      "size": 736087,
+      "alternatives": []
+    },
+    "2026-01": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/frota-por-municipio-e-tipo-janeiro-2026.xlsx/@@download/file",
+      "filename": "frota-por-municipio-e-tipo-janeiro-2026.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2026-02-13T19:46:27+00:00",
+      "size": 735861,
+      "alternatives": []
+    },
+    "2026-02": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/frotapormunicipioetipofevereiro2026.xlsx/@@download/file",
+      "filename": "frotapormunicipioetipofevereiro2026.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2026-03-10T19:26:50+00:00",
+      "size": 735577,
+      "alternatives": []
+    },
+    "2026-03": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/Frota_por_municipio_e_tipo_Maro_2026.xlsx/@@download/file",
+      "filename": "Frota_por_municipio_e_tipo_Maro_2026.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2026-04-15T13:12:45+00:00",
+      "size": 736135,
+      "alternatives": []
+    },
+    "2026-04": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/Frota_por_municipio_e_tipo_Abril_2026.xlsx/@@download/file",
+      "filename": "Frota_por_municipio_e_tipo_Abril_2026.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2026-05-12T18:17:09+00:00",
+      "size": 735648,
+      "alternatives": []
+    },
+    "2026-05": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/Frota_por_municipio_e_tipo_Maio_2026.xlsx/@@download/file",
+      "filename": "Frota_por_municipio_e_tipo_Maio_2026.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2026-06-12T12:43:58+00:00",
+      "size": 736432,
+      "alternatives": []
+    },
+    "2026-06": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/Frota_por_municipio_e_tipo_Junho_2026.xlsx/@@download/file",
+      "filename": "Frota_por_municipio_e_tipo_Junho_2026.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2026-07-09T18:03:21+00:00",
+      "size": 736492,
+      "alternatives": []
+    },
+    "2026-07": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/Frota_por_municipio_e_tipo_Julho_2026.xlsx/@@download/file",
+      "filename": "Frota_por_municipio_e_tipo_Julho_2026.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2026-08-07T17:33:45+00:00",
+      "size": 736313,
+      "alternatives": []
+    },
+    "2026-08": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/Frota_por_municipio_e_tipo_Agosto_2026.xlsx/@@download/file",
+      "filename": "Frota_por_municipio_e_tipo_Agosto_2026.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2026-09-30T17:23:55+00:00",
+      "size": 735194,
+      "alternatives": []
+    },
+    "2026-09": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/Frota_por_municipio_e_tipo_Setembro_2026.xlsx/@@download/file",
+      "filename": "Frota_por_municipio_e_tipo_Setembro_2026.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2026-10-09T18:52:57+00:00",
+      "size": 737420,
+      "alternatives": []
+    },
+    "2026-10": {
+      "url": "https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran/frota-de-veiculos-2026-2/frota_por_municipio_e_tipo_outubro_2026.xlsx/@@download/file",
+      "filename": "frota_por_municipio_e_tipo_outubro_2026.xlsx",
+      "format": "xlsx",
+      "supported": true,
+      "modified": "2026-11-23T15:22:00+00:00",
+      "size": 737405,
+      "alternatives": []
+    }
+  },
+  "missing_months": [],
+  "unresolved": [],
+  "listings": [
+    "arquivos-renavam-2025",
+    "conteudo-Senatran",
+    "frota-de-veiculos-2013",
+    "frota-de-veiculos-2014",
+    "frota-de-veiculos-2015",
+    "frota-de-veiculos-2016",
+    "frota-de-veiculos-2017",
+    "frota-de-veiculos-2018",
+    "frota-de-veiculos-2019",
+    "frota-de-veiculos-2020",
+    "frota-de-veiculos-20201656",
+    "frota-de-veiculos-2021",
+    "frota-de-veiculos-2022",
+    "frota-de-veiculos-2023",
+    "frota-de-veiculos-2024",
+    "frota-de-veiculos-2025",
+    "frota-de-veiculos-2026",
+    "frota-de-veiculos-2026-2"
+  ]
+}
