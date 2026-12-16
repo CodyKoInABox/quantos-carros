@@ -2,15 +2,33 @@
 
 import type { Municipios } from "./dados";
 
-export type Metrica = "total" | "por1000";
+/** "participacao" (% da frota do município) só existe com filtro de marca/modelo. */
+export type Metrica = "total" | "por1000" | "participacao";
 
-export interface Selecao {
-  /** Coluna da frota, ex.: "TOTAL", "AUTOMOVEL". */
-  tipo: string;
-  metrica: Metrica;
+/** Filtro de marca (modelo null) ou de modelo, pelos slugs. */
+export interface FiltroVeiculo {
+  marca: string;
+  modelo: string | null;
 }
 
-export const SELECAO_PADRAO: Selecao = { tipo: "TOTAL", metrica: "total" };
+export interface Selecao {
+  /** Coluna da frota, ex.: "TOTAL", "AUTOMOVEL". Ignorada quando há filtro de veículo. */
+  tipo: string;
+  metrica: Metrica;
+  veiculo: FiltroVeiculo | null;
+}
+
+export const SELECAO_PADRAO: Selecao = {
+  tipo: "TOTAL",
+  metrica: "total",
+  veiculo: null,
+};
+
+const SLUG = /^[a-z0-9-]+$/;
+const METRICAS_URL: Record<string, Metrica> = {
+  "por-1000-habitantes": "por1000",
+  "percentual-da-frota": "participacao",
+};
 
 /** Ordem das opções: os tipos mais comuns e conhecidos primeiro. */
 const ORDEM = [
@@ -57,14 +75,20 @@ export function slugTipo(coluna: string): string {
     .replace(/^-|-$/g, "");
 }
 
-/** Lê ?tipo=…&metrica=…; valores desconhecidos voltam ao padrão. */
+/** Lê ?tipo=…&metrica=…&marca=…&modelo=…; valores desconhecidos voltam ao padrão. */
 export function lerSelecao(busca: string, tipos: Tipo[]): Selecao {
   const p = new URLSearchParams(busca);
   const slug = p.get("tipo");
   const tipo = tipos.find((t) => slugTipo(t.coluna) === slug)?.coluna;
-  const metrica =
-    p.get("metrica") === "por-1000-habitantes" ? "por1000" : "total";
-  return { tipo: tipo ?? SELECAO_PADRAO.tipo, metrica };
+  const marca = p.get("marca");
+  const modelo = p.get("modelo");
+  const veiculo =
+    marca && SLUG.test(marca)
+      ? { marca, modelo: modelo && SLUG.test(modelo) ? modelo : null }
+      : null;
+  let metrica = METRICAS_URL[p.get("metrica") ?? ""] ?? "total";
+  if (metrica === "participacao" && !veiculo) metrica = "total";
+  return { tipo: tipo ?? SELECAO_PADRAO.tipo, metrica, veiculo };
 }
 
 /** Query string da seleção, omitindo valores padrão. Mantém outros parâmetros. */
@@ -72,8 +96,17 @@ export function escreverSelecao(selecao: Selecao, buscaAtual = ""): string {
   const p = new URLSearchParams(buscaAtual);
   if (selecao.tipo === SELECAO_PADRAO.tipo) p.delete("tipo");
   else p.set("tipo", slugTipo(selecao.tipo));
-  if (selecao.metrica === "total") p.delete("metrica");
-  else p.set("metrica", "por-1000-habitantes");
+  const m = Object.entries(METRICAS_URL).find(([, v]) => v === selecao.metrica);
+  if (m) p.set("metrica", m[0]);
+  else p.delete("metrica");
+  if (selecao.veiculo) {
+    p.set("marca", selecao.veiculo.marca);
+    if (selecao.veiculo.modelo) p.set("modelo", selecao.veiculo.modelo);
+    else p.delete("modelo");
+  } else {
+    p.delete("marca");
+    p.delete("modelo");
+  }
   const s = p.toString();
   return s ? `?${s}` : "";
 }
@@ -95,8 +128,17 @@ export function valoresDaSelecao(
   valores: Map<string, number>,
   municipios: Municipios,
   metrica: Metrica,
+  frotaTotal?: Map<string, number>,
 ): Map<string, number> {
   if (metrica === "total") return valores;
+  if (metrica === "participacao") {
+    const resultado = new Map<string, number>();
+    for (const [codigo, v] of valores) {
+      const t = frotaTotal?.get(codigo);
+      if (t) resultado.set(codigo, (v / t) * 100);
+    }
+    return resultado;
+  }
   const resultado = new Map<string, number>();
   for (const [codigo, v] of valores) {
     const r = porMilHabitantes(v, municipios[codigo]?.populacao);
