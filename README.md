@@ -20,6 +20,11 @@ O mapa mostra a frota registrada em cada município no mês mais recente (indica
   `?tipo=motocicleta&metrica=por-1000-habitantes` ou
   `?marca=volkswagen&modelo=gol&metrica=percentual-da-frota`.
 
+Ao clicar em um município abre a página da cidade, com veículos por tipo, marcas e modelos, idade da
+frota, ano de fabricação e ano do modelo, combustível, cor, potência, espécie, eixos e restrições.
+As seções de combustível, cor e demais características comparam a cidade com o estado e o Brasil.
+Esses arquivos (`public/data/dim/`) só são baixados quando uma página de cidade é aberta.
+
 ## Como rodar
 
 Requisitos: [Node.js](https://nodejs.org/) 24 ou mais recente (a versão está em `.nvmrc`).
