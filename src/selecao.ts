@@ -91,6 +91,22 @@ export function lerSelecao(busca: string, tipos: Tipo[]): Selecao {
   return { tipo: tipo ?? SELECAO_PADRAO.tipo, metrica, veiculo };
 }
 
+/** Link do mapa filtrado por uma marca (modelo null) ou por um modelo. */
+export function linkMapaVeiculo(
+  caminho: string,
+  marca: string,
+  modelo: string | null = null,
+): string {
+  return (
+    caminho +
+    escreverSelecao({
+      tipo: "TOTAL",
+      metrica: "total",
+      veiculo: { marca, modelo },
+    })
+  );
+}
+
 /** Query string da seleção, omitindo valores padrão. Mantém outros parâmetros. */
 export function escreverSelecao(selecao: Selecao, buscaAtual = ""): string {
   const p = new URLSearchParams(buscaAtual);

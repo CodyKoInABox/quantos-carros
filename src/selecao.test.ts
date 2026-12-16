@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   escreverSelecao,
   lerSelecao,
+  linkMapaVeiculo,
   ordenarTipos,
   porMilHabitantes,
   slugTipo,
@@ -106,6 +107,19 @@ describe("URL da seleção", () => {
     expect(
       escreverSelecao({ ...s, veiculo: null }, "?marca=a&modelo=b&x=1"),
     ).toBe("?x=1&metrica=percentual-da-frota");
+  });
+
+  it("monta o link do mapa filtrado", () => {
+    expect(linkMapaVeiculo("/quantos-carros/", "fiat")).toBe(
+      "/quantos-carros/?marca=fiat",
+    );
+    const l = linkMapaVeiculo("/quantos-carros/", "volkswagen", "gol");
+    expect(l).toBe("/quantos-carros/?marca=volkswagen&modelo=gol");
+    expect(lerSelecao(l.slice(l.indexOf("?")), tipos)).toEqual({
+      tipo: "TOTAL",
+      metrica: "total",
+      veiculo: { marca: "volkswagen", modelo: "gol" },
+    });
   });
 
   it("calcula a participação na frota", () => {
