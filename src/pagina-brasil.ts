@@ -71,7 +71,7 @@ import { aplicarFotos, chaveModelo } from "./fotos";
 import { pct } from "./municipio-mm";
 import {
   exclusivosDoBrasil,
-  renderizarSecaoExclusivosLugar,
+  renderizarSecoesExclusivosLugar,
 } from "./exclusivos";
 import {
   carregarMetaDim,
@@ -791,8 +791,8 @@ async function preencherMM(raiz: HTMLElement, id: number): Promise<void> {
       `<p class="nota">Sem contar reboques e máquinas. Porcentagem sobre os veículos com marca e modelo de veículo. RENAVAM, ${esc(formatarMes(indice.mes))}.</p>` +
       `<p class="nota"><a href="#/ranking">Ver o ranking completo de marcas e modelos do Brasil</a></p>` +
       `</section>` +
-      renderizarSecaoExclusivosLugar(exclusivosDoBrasil(indice), {
-        titulo: "Marcas exclusivas no Brasil",
+      renderizarSecoesExclusivosLugar(exclusivosDoBrasil(indice), {
+        lugar: "no Brasil",
         complemento: "no país",
       });
     el.removeAttribute("aria-busy");

@@ -13,6 +13,7 @@ import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { atualizarCacheCartaoDestaques } from "./cartao-destaques-png";
 import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
+import { hashExclusivos } from "./exclusivos";
 import {
   HASH_BRASIL,
   HASH_EXCLUSIVOS,
@@ -590,7 +591,8 @@ function htmlMarcas(
     return (
       `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas líderes${esc(sufixo)}</h4><p class="carregando-mm">Carregando marcas e modelos…</p></article>` +
       `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos líderes${esc(sufixo)}</h4><p class="carregando-mm">Carregando…</p></article>` +
-      `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas exclusivas${esc(sufixo)}</h4><p class="carregando-mm">Carregando…</p></article>`
+      `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Carros exclusivos${esc(sufixo)}</h4><p class="carregando-mm">Carregando…</p></article>` +
+      `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Motos exclusivas${esc(sufixo)}</h4><p class="carregando-mm">Carregando…</p></article>`
     );
   return (
     cartaoSimples({
@@ -622,17 +624,31 @@ function htmlMarcas(
       ],
     }) +
     cartaoSimples({
-      titulo: "Marcas exclusivas" + sufixo,
-      corpo: listaMarcas(d.exclusivas),
+      titulo: "Carros exclusivos" + sufixo,
+      corpo: listaMarcas(d.exclusivasCarros),
       nota: notaNacional,
       acoes: [
         compararTop3MM(
           linkCompararTopMM(
             "marcas",
-            d.exclusivas.map((m) => m.slug),
+            d.exclusivasCarros.map((m) => m.slug),
           ),
         ),
         `<a href="${HASH_EXCLUSIVOS}">Ver todas em Exclusivos →</a>`,
+      ],
+    }) +
+    cartaoSimples({
+      titulo: "Motos exclusivas" + sufixo,
+      corpo: listaMarcas(d.exclusivasMotos),
+      nota: notaNacional,
+      acoes: [
+        compararTop3MM(
+          linkCompararTopMM(
+            "marcas",
+            d.exclusivasMotos.map((m) => m.slug),
+          ),
+        ),
+        `<a href="${esc(hashExclusivos("motos-exclusivas"))}">Ver todas em Exclusivos →</a>`,
       ],
     })
   );

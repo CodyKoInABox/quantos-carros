@@ -5,7 +5,11 @@
 
 import type { Dados } from "./dados";
 import type { CategoriaDim, NacionalDim } from "./dim";
-import { exclusivosDoBrasil } from "./exclusivos";
+import {
+  exclusivosDoBrasil,
+  filtrarExclusivosPorGrupo,
+  type TipoExclusivo,
+} from "./exclusivos";
 import type { IndiceMM } from "./mm";
 import { ESTADO_MM_PADRAO, hashRankingMM } from "./ranking-mm";
 import {
@@ -230,8 +234,10 @@ export interface DestaquesCalculados {
   eletricos: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
   modelos: ItemModeloDestaque[];
-  /** Top marcas do catálogo de exclusivos (superesportivos / alto luxo). */
-  exclusivas: ItemMarcaDestaque[];
+  /** Top carros exclusivos (superesportivos / alto luxo / etc.). */
+  exclusivasCarros: ItemMarcaDestaque[];
+  /** Top motos exclusivas (Ducati, Harley-Davidson, …). */
+  exclusivasMotos: ItemMarcaDestaque[];
   corPredominante: CategoriaPredominante | null;
   combustivelPredominante: CategoriaPredominante | null;
 }
@@ -338,14 +344,15 @@ export function topMarcas(indice: IndiceMM, n = 3): ItemMarcaDestaque[] {
 }
 
 /**
- * Top N marcas exclusivas (catálogo curado) por frota nacional.
- * Reusa o índice já carregado — sem requests extras.
+ * Top N marcas exclusivas de um grupo (carros ou motos) por frota nacional.
+ * Reusa o índice já carregado — sem requests extras. Nunca mistura os tipos.
  */
 export function topMarcasExclusivas(
   indice: IndiceMM,
   n = 5,
+  grupo: TipoExclusivo = "carros",
 ): ItemMarcaDestaque[] {
-  return exclusivosDoBrasil(indice)
+  return filtrarExclusivosPorGrupo(exclusivosDoBrasil(indice), grupo)
     .marcas.slice(0, n)
     .map((m) => ({ nome: m.nome, slug: m.slug, total: m.total }));
 }
@@ -492,7 +499,12 @@ export function montarDestaques(
 
   const marcas = extras.indice ? topMarcas(extras.indice, 3) : [];
   const modelos = extras.indice ? topModelos(extras.indice, 3) : [];
-  const exclusivas = extras.indice ? topMarcasExclusivas(extras.indice, 5) : [];
+  const exclusivasCarros = extras.indice
+    ? topMarcasExclusivas(extras.indice, 5, "carros")
+    : [];
+  const exclusivasMotos = extras.indice
+    ? topMarcasExclusivas(extras.indice, 5, "motos")
+    : [];
 
   const br = extras.nacionalDim?.brasil;
   const corPredominante = categoriaPredominante(
@@ -517,7 +529,8 @@ export function montarDestaques(
     eletricos,
     marcas,
     modelos,
-    exclusivas,
+    exclusivasCarros,
+    exclusivasMotos,
     corPredominante,
     combustivelPredominante,
   };

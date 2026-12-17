@@ -116,7 +116,7 @@ import type {
 import { formatarVariacaoPct, marcasEixo } from "./municipio-historico";
 import {
   exclusivosDoLugar,
-  renderizarSecaoExclusivosLugar,
+  renderizarSecoesExclusivosLugar,
 } from "./exclusivos";
 import {
   carregarIndice,
@@ -1676,15 +1676,15 @@ async function preencherMM(
       lugar.tipo === "estado"
         ? `<p class="nota"><a href="${esc(hashRanking(lugar.chave))}">Ver o ranking completo de marcas e modelos ${doLugar(lugar)}</a></p>`
         : `<p class="nota"><a href="#/ranking">Ver o ranking de marcas e modelos do Brasil</a></p>`;
-    const secaoExclusivos = renderizarSecaoExclusivosLugar(
+    const secaoExclusivos = renderizarSecoesExclusivosLugar(
       exclusivosDoLugar(indice, mapaPorMarca),
       lugar.tipo === "estado"
         ? {
-            titulo: "Marcas exclusivas no estado",
+            lugar: "no estado",
             complemento: "neste estado",
           }
         : {
-            titulo: "Marcas exclusivas na região",
+            lugar: "na região",
             complemento: "nesta região",
           },
     );

@@ -23,8 +23,10 @@ import {
   ehRotaExclusivos,
   exclusivosDoBrasil,
   exclusivosDoLugar,
+  filtrarExclusivosPorGrupo,
   filtrarOrdenarExclusivos,
   hashExclusivos,
+  hashExclusivosDoGrupo,
   hashExclusivosEstado,
   lerCategoriaExclusivos,
   lerEstadoExclusivos,
@@ -41,11 +43,15 @@ import {
   renderizarOrigemClicavel,
   renderizarSecaoExclusivosComparacao,
   renderizarSecaoExclusivosLugar,
+  renderizarSecoesExclusivosComparacao,
+  renderizarSecoesExclusivosLugar,
   renderizarTabelaExclusivosComparacao,
+  ROTULO_GRUPO_EXCLUSIVOS,
   rotuloCategoriaExclusiva,
   slugPaisOrigem,
   sortearMarcaExclusiva,
   tipoExclusivoDaCategoria,
+  tituloExclusivosLugar,
   topModelosExclusivos,
   vizinhasExclusivas,
   type CategoriaExclusivos,
@@ -1591,6 +1597,66 @@ describe("exclusivosDoLugar", () => {
   });
 });
 
+describe("filtrarExclusivosPorGrupo", () => {
+  const idDe = (slug: string): number => {
+    const m = indice.marcas.find((x) => x.slug === slug);
+    expect(m, slug).toBeTruthy();
+    return m!.id;
+  };
+
+  it("separa carros e motos sem misturar totais nem Comparar top", () => {
+    const misturado = exclusivosDoLugar(
+      indice,
+      new Map([
+        [idDe("ferrari"), 10],
+        [idDe("ducati"), 7],
+        [idDe("harley-davidson"), 5],
+        [idDe("porsche"), 3],
+      ]),
+    );
+    expect(misturado.marcas.map((m) => m.slug)).toEqual([
+      "ferrari",
+      "ducati",
+      "harley-davidson",
+      "porsche",
+    ]);
+    expect(misturado.total).toBe(25);
+    expect(misturado.compararTop).toContain("ducati");
+
+    const carros = filtrarExclusivosPorGrupo(misturado, "carros");
+    expect(carros.marcas.map((m) => m.slug)).toEqual(["ferrari", "porsche"]);
+    expect(carros.total).toBe(13);
+    expect(carros.compararTop).toBe("#/comparar/marcas?itens=ferrari,porsche");
+    expect(carros.compararTop).not.toContain("ducati");
+
+    const motos = filtrarExclusivosPorGrupo(misturado, "motos");
+    expect(motos.marcas.map((m) => m.slug)).toEqual([
+      "ducati",
+      "harley-davidson",
+    ]);
+    expect(motos.total).toBe(12);
+    expect(motos.compararTop).toBe(
+      "#/comparar/marcas?itens=ducati,harley-davidson",
+    );
+    expect(motos.compararTop).not.toContain("ferrari");
+  });
+
+  it("títulos e hashes do grupo", () => {
+    expect(ROTULO_GRUPO_EXCLUSIVOS.carros).toBe("Carros exclusivos");
+    expect(ROTULO_GRUPO_EXCLUSIVOS.motos).toBe("Motos exclusivas");
+    expect(tituloExclusivosLugar("carros", "no Brasil")).toBe(
+      "Carros exclusivos no Brasil",
+    );
+    expect(tituloExclusivosLugar("motos", "na cidade")).toBe(
+      "Motos exclusivas na cidade",
+    );
+    expect(hashExclusivosDoGrupo("carros")).toBe("#/exclusivos");
+    expect(hashExclusivosDoGrupo("motos")).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
+  });
+});
+
 describe("compararExclusivosCidades", () => {
   const idDe = (slug: string): number => {
     const m = indice.marcas.find((x) => x.slug === slug);
@@ -1785,25 +1851,25 @@ describe("renderizarTabelaExclusivosComparacao / seção", () => {
 });
 
 describe("integração em pagina-comparar", () => {
-  it("usa compararExclusivosCidades e o helper compartilhado", () => {
+  it("usa renderizarSecoesExclusivosComparacao (carros e motos separados)", () => {
     const src = readFileSync(
       new URL("./pagina-comparar.ts", import.meta.url),
       "utf8",
     );
-    expect(src).toContain("compararExclusivosCidades");
-    expect(src).toContain("renderizarSecaoExclusivosComparacao");
+    expect(src).toContain("renderizarSecoesExclusivosComparacao");
+    expect(src).not.toMatch(/\bcompararExclusivosCidades\b/);
     expect(src).toContain("em cada cidade");
   });
 });
 
 describe("integração em pagina-comparar-estados", () => {
-  it("reusa compararExclusivosCidades sem requests extras", () => {
+  it("reusa renderizarSecoesExclusivosComparacao sem misturar tipos", () => {
     const src = readFileSync(
       new URL("./pagina-comparar-estados.ts", import.meta.url),
       "utf8",
     );
-    expect(src).toContain("compararExclusivosCidades");
-    expect(src).toContain("renderizarSecaoExclusivosComparacao");
+    expect(src).toContain("renderizarSecoesExclusivosComparacao");
+    expect(src).not.toMatch(/\bcompararExclusivosCidades\b/);
     expect(src).toContain("em cada estado");
     expect(src).toContain("mapasPorMarca");
     expect(src).toContain("somarPorMarca");
@@ -1811,13 +1877,13 @@ describe("integração em pagina-comparar-estados", () => {
 });
 
 describe("integração em pagina-comparar-regioes", () => {
-  it("reusa compararExclusivosCidades sem requests extras", () => {
+  it("reusa renderizarSecoesExclusivosComparacao sem misturar tipos", () => {
     const src = readFileSync(
       new URL("./pagina-comparar-regioes.ts", import.meta.url),
       "utf8",
     );
-    expect(src).toContain("compararExclusivosCidades");
-    expect(src).toContain("renderizarSecaoExclusivosComparacao");
+    expect(src).toContain("renderizarSecoesExclusivosComparacao");
+    expect(src).not.toMatch(/\bcompararExclusivosCidades\b/);
     expect(src).toContain("em cada região");
     expect(src).toContain("mapasPorMarca");
     expect(src).toContain("somarPorMarca");
@@ -1953,28 +2019,30 @@ describe("renderizarSecaoExclusivosLugar", () => {
 });
 
 describe("integração em municipio-mm", () => {
-  it("usa exclusivosDoLugar e renderizarSecaoExclusivosLugar", () => {
+  it("usa exclusivosDoLugar e renderizarSecoesExclusivosLugar", () => {
     const src = readFileSync(
       new URL("./municipio-mm.ts", import.meta.url),
       "utf8",
     );
     expect(src).toContain("exclusivosDoLugar");
-    expect(src).toContain("renderizarSecaoExclusivosLugar");
-    expect(src).toContain("Marcas exclusivas na cidade");
+    expect(src).toContain("renderizarSecoesExclusivosLugar");
+    expect(src).toContain("na cidade");
     expect(src).toContain("neste município");
+    expect(src).toContain("Carros exclusivos");
+    expect(src).toContain("Motos exclusivas");
   });
 });
 
 describe("integração em pagina-regiao-estado", () => {
-  it("usa exclusivosDoLugar e renderizarSecaoExclusivosLugar", () => {
+  it("usa exclusivosDoLugar e renderizarSecoesExclusivosLugar", () => {
     const src = readFileSync(
       new URL("./pagina-regiao-estado.ts", import.meta.url),
       "utf8",
     );
     expect(src).toContain("exclusivosDoLugar");
-    expect(src).toContain("renderizarSecaoExclusivosLugar");
-    expect(src).toContain("Marcas exclusivas no estado");
-    expect(src).toContain("Marcas exclusivas na região");
+    expect(src).toContain("renderizarSecoesExclusivosLugar");
+    expect(src).toContain("no estado");
+    expect(src).toContain("na região");
     expect(src).toContain("neste estado");
     expect(src).toContain("nesta região");
   });
@@ -2009,15 +2077,96 @@ describe("exclusivosDoBrasil", () => {
 });
 
 describe("integração em pagina-brasil", () => {
-  it("usa exclusivosDoBrasil e renderizarSecaoExclusivosLugar", () => {
+  it("usa exclusivosDoBrasil e renderizarSecoesExclusivosLugar", () => {
     const src = readFileSync(
       new URL("./pagina-brasil.ts", import.meta.url),
       "utf8",
     );
     expect(src).toContain("exclusivosDoBrasil");
-    expect(src).toContain("renderizarSecaoExclusivosLugar");
-    expect(src).toContain("Marcas exclusivas no Brasil");
+    expect(src).toContain("renderizarSecoesExclusivosLugar");
+    expect(src).toContain("no Brasil");
     expect(src).toContain("no país");
+  });
+});
+
+describe("renderizarSecoesExclusivosLugar", () => {
+  it("emite seções separadas e não mistura Ferrari com Ducati no Comparar", () => {
+    const resultado = {
+      total: 25,
+      marcas: [
+        {
+          slug: "ferrari",
+          nome: "Ferrari",
+          categoria: "superesportivos" as const,
+          rotuloCategoria: "Superesportivos e hipercarros",
+          total: 10,
+        },
+        {
+          slug: "ducati",
+          nome: "Ducati",
+          categoria: "motos-exclusivas" as const,
+          rotuloCategoria: "Motos exclusivas",
+          total: 8,
+        },
+        {
+          slug: "porsche",
+          nome: "Porsche",
+          categoria: "esportivos-iconicos" as const,
+          rotuloCategoria: "Esportivos icônicos",
+          total: 7,
+        },
+      ],
+      compararTop: "#/comparar/marcas?itens=ferrari,ducati,porsche",
+    };
+    const html = renderizarSecoesExclusivosLugar(resultado, {
+      lugar: "no Brasil",
+      complemento: "no país",
+    });
+    expect(html).toContain("<h3>Carros exclusivos no Brasil</h3>");
+    expect(html).toContain("<h3>Motos exclusivas no Brasil</h3>");
+    expect(html).toContain("17 veículos de 2 marcas exclusivas");
+    expect(html).toContain("8 veículos de 1 marca exclusiva");
+    expect(html).toContain('href="#/comparar/marcas?itens=ferrari,porsche"');
+    expect(html).not.toContain("itens=ferrari,ducati");
+    expect(html).toContain('href="#/exclusivos"');
+    expect(html).toContain('href="#/exclusivos?cat=motos-exclusivas"');
+  });
+});
+
+describe("compararExclusivosCidades por grupo", () => {
+  const idDe = (slug: string): number => {
+    const m = indice.marcas.find((x) => x.slug === slug);
+    expect(m, slug).toBeTruthy();
+    return m!.id;
+  };
+
+  it("filtra só carros ou só motos e renderiza seções separadas", () => {
+    const mapa = new Map<number, number>([
+      [idDe("ferrari"), 10],
+      [idDe("ducati"), 6],
+      [idDe("porsche"), 4],
+    ]);
+    const carros = compararExclusivosCidades(indice, [mapa], 12, "carros");
+    expect(carros.linhas.map((l) => l.slug)).toEqual(["ferrari", "porsche"]);
+    expect(carros.totais).toEqual([14]);
+    const motos = compararExclusivosCidades(indice, [mapa], 12, "motos");
+    expect(motos.linhas.map((l) => l.slug)).toEqual(["ducati"]);
+    expect(motos.totais).toEqual([6]);
+
+    const secao = renderizarSecoesExclusivosComparacao(
+      indice,
+      [mapa],
+      ["Cidade"],
+      {
+        escopo: "em cada cidade",
+        envolverTabela: (primeira, corpo) =>
+          `<table data-primeira="${primeira}">${corpo}</table>`,
+      },
+    );
+    expect(secao).toContain("<h3>Carros exclusivos</h3>");
+    expect(secao).toContain("<h3>Motos exclusivas</h3>");
+    expect(secao).toContain("ferrari");
+    expect(secao).toContain("ducati");
   });
 });
 

@@ -559,32 +559,37 @@ describe("marcas, modelos e categorias nacionais", () => {
     expect(d.modelos).toEqual(modelos);
   });
 
-  it("top 5 marcas exclusivas por frota nacional", () => {
-    const exclusivas = topMarcasExclusivas(indice, 5);
-    expect(exclusivas.length).toBe(5);
-    for (let i = 1; i < exclusivas.length; i++)
-      expect(exclusivas[i - 1]!.total).toBeGreaterThanOrEqual(
-        exclusivas[i]!.total,
-      );
-    for (const m of exclusivas) {
+  it("top 5 carros exclusivos e motos exclusivas por frota nacional (sem misturar)", () => {
+    const carros = topMarcasExclusivas(indice, 5, "carros");
+    const motos = topMarcasExclusivas(indice, 5, "motos");
+    expect(carros.length).toBe(5);
+    expect(motos.length).toBeGreaterThan(0);
+    for (let i = 1; i < carros.length; i++)
+      expect(carros[i - 1]!.total).toBeGreaterThanOrEqual(carros[i]!.total);
+    for (const m of carros) {
       expect(m.slug.length).toBeGreaterThan(0);
       expect(m.nome.length).toBeGreaterThan(0);
       expect(m.total).toBeGreaterThan(0);
     }
+    const slugsCarros = new Set(carros.map((m) => m.slug));
+    for (const m of motos) expect(slugsCarros.has(m.slug)).toBe(false);
     const d = montarDestaques(dados, extras);
-    expect(d.exclusivas).toEqual(exclusivas);
-    expect(d.exclusivas.length).toBeLessThanOrEqual(5);
+    expect(d.exclusivasCarros).toEqual(carros);
+    expect(d.exclusivasMotos).toEqual(motos);
+    expect(d.exclusivasCarros.length).toBeLessThanOrEqual(5);
+    expect(d.exclusivasMotos.length).toBeLessThanOrEqual(5);
   });
 
   it("marcas exclusivas: índice vazio e limite de 5", () => {
     const vazio: IndiceMM = { ...indice, marcas: [], modelos: [] };
-    expect(topMarcasExclusivas(vazio, 5)).toEqual([]);
-    expect(montarDestaques(dados, {}).exclusivas).toEqual([]);
-    const todas = topMarcasExclusivas(indice, 100);
-    expect(topMarcasExclusivas(indice, 5).length).toBe(
+    expect(topMarcasExclusivas(vazio, 5, "carros")).toEqual([]);
+    expect(montarDestaques(dados, {}).exclusivasCarros).toEqual([]);
+    expect(montarDestaques(dados, {}).exclusivasMotos).toEqual([]);
+    const todas = topMarcasExclusivas(indice, 100, "carros");
+    expect(topMarcasExclusivas(indice, 5, "carros").length).toBe(
       Math.min(5, todas.length),
     );
-    expect(topMarcasExclusivas(indice, 5)).toEqual(todas.slice(0, 5));
+    expect(topMarcasExclusivas(indice, 5, "carros")).toEqual(todas.slice(0, 5));
   });
 
   it("cor e combustível predominantes no Brasil (sem arquivos de marca)", () => {

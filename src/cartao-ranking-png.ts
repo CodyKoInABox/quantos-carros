@@ -36,6 +36,8 @@ import {
 import {
   infoOrdemMM,
   minimoEfetivo,
+  rotuloFiltroExclusivasMM,
+  sufixoArquivoExclusivasMM,
   ufDaRotaRankingMM,
   type EstadoRankingMM,
   type LinhaRankingMM,
@@ -469,7 +471,8 @@ export function subtituloCartaoRankingMM(
   const min = minimoEfetivo(estado);
   if (min > 0) partes.push(`≥ ${formatarInteiro(min)} veículos`);
 
-  if (estado.exclusivas) partes.push("só exclusivas");
+  const exc = rotuloFiltroExclusivasMM(estado.exclusivas);
+  if (exc) partes.push(exc);
 
   const busca = estado.q.trim();
   if (busca) partes.push(`busca “${busca}”`);
@@ -523,7 +526,7 @@ export function partesArquivoCartaoRankingMM(
     uf ? uf.toLowerCase() : "brasil",
     estado.ordem,
     min > 0 ? "min-" + min : "",
-    estado.exclusivas ? "exclusivas" : "",
+    sufixoArquivoExclusivasMM(estado.exclusivas) ?? "",
   ].filter((p) => p.length > 0);
 }
 

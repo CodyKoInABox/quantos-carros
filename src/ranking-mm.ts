@@ -10,7 +10,11 @@
 
 import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";
-import { buscarCatalogoExclusivo } from "./exclusivos";
+import {
+  buscarCatalogoExclusivo,
+  tipoExclusivoDaCategoria,
+  type TipoExclusivo,
+} from "./exclusivos";
 import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
 import type { Histograma, IndiceMM } from "./mm";
 import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
@@ -77,8 +81,11 @@ export interface EstadoRankingMM {
   /** Frota mínima; null = não escolhida (pode virar o mínimo automático). */
   min: number | null;
   q: string;
-  /** Só marcas/modelos do catálogo de exclusivos (`?exclusivas=1`). */
-  exclusivas: boolean;
+  /**
+   * Filtro de exclusivos: `false` = off; `"carros"` / `"motos"` = só aquele
+   * grupo. `?exclusivas=1` (legado) equivale a `"carros"`.
+   */
+  exclusivas: false | TipoExclusivo;
 }
 
 export const ESTADO_MM_PADRAO: EstadoRankingMM = {
@@ -88,6 +95,42 @@ export const ESTADO_MM_PADRAO: EstadoRankingMM = {
   q: "",
   exclusivas: false,
 };
+
+/** Lê `?exclusivas=` → `false` | `"carros"` | `"motos"`. `1` = carros. */
+export function lerFiltroExclusivasMM(
+  valor: string | null,
+): false | TipoExclusivo {
+  if (valor === "1" || valor === "carros") return "carros";
+  if (valor === "motos") return "motos";
+  return false;
+}
+
+/** Escreve o valor de query: carros → `"1"` (legado); motos → `"motos"`. */
+export function valorQueryExclusivasMM(
+  exclusivas: false | TipoExclusivo,
+): string | null {
+  if (exclusivas === "carros") return "1";
+  if (exclusivas === "motos") return "motos";
+  return null;
+}
+
+/** Sufixo de arquivo/CSV/PNG: `exclusivas` (carros) ou `exclusivas-motos`. */
+export function sufixoArquivoExclusivasMM(
+  exclusivas: false | TipoExclusivo,
+): string | null {
+  if (exclusivas === "carros") return "exclusivas";
+  if (exclusivas === "motos") return "exclusivas-motos";
+  return null;
+}
+
+/** Texto curto no resumo/cartão: `"só carros exclusivos"` / `"só motos exclusivas"`. */
+export function rotuloFiltroExclusivasMM(
+  exclusivas: false | TipoExclusivo,
+): string | null {
+  if (exclusivas === "carros") return "só carros exclusivos";
+  if (exclusivas === "motos") return "só motos exclusivas";
+  return null;
+}
 
 /** Preset de um clique no ranking explorável de marcas e modelos. */
 export interface PresetRankingMM {
@@ -224,11 +267,11 @@ export function lerEstadoRankingMM(hash: string): EstadoRankingMM {
   const min = p.get("min");
   if (min !== null && MINIMOS_MM.some((m) => m.valor === Number(min)))
     e.min = Number(min);
-  e.exclusivas = p.get("exclusivas") === "1";
+  e.exclusivas = lerFiltroExclusivasMM(p.get("exclusivas"));
   const outros =
     e.ordem !== "mais-comuns" ||
     e.min !== null ||
-    e.exclusivas ||
+    e.exclusivas !== false ||
     (p.get("q") ?? "") !== "";
   if (e.tipo === null && (tipo === "marcas" || tipo === "modelos" || outros))
     e.tipo = "modelos";
@@ -266,7 +309,8 @@ export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
   )
     p.set("ordem", e.ordem);
   if (e.min !== null) p.set("min", String(e.min));
-  if (e.exclusivas) p.set("exclusivas", "1");
+  const exc = valorQueryExclusivasMM(e.exclusivas);
+  if (exc) p.set("exclusivas", exc);
   if (e.q.trim()) p.set("q", e.q.trim());
   return base + "?" + p.toString().replace(/\+/g, "%20");
 }
@@ -343,11 +387,11 @@ export function montarRankingMM(
   let semValor = 0;
   for (const it of itens) {
     if (it.qtd < min) continue;
-    if (
-      e.exclusivas &&
-      buscarCatalogoExclusivo(slugMarcaDoItem(tipo, it)) == null
-    )
-      continue;
+    if (e.exclusivas) {
+      const cat = buscarCatalogoExclusivo(slugMarcaDoItem(tipo, it));
+      if (!cat || tipoExclusivoDaCategoria(cat.categoria) !== e.exclusivas)
+        continue;
+    }
     if (q && !normalizar(it.nome).includes(q)) continue;
     const d = lista?.[it.id] ?? null;
     const valor = valorDaOrdem(e.ordem, it, d);
@@ -548,7 +592,7 @@ export function nomeArquivoCsvMM(
       uf ? uf.toLowerCase() : "brasil",
       e.ordem,
       min > 0 ? "min-" + min : null,
-      e.exclusivas ? "exclusivas" : null,
+      sufixoArquivoExclusivasMM(e.exclusivas),
     ]
       .filter(Boolean)
       .join("-") + ".csv"
