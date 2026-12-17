@@ -7,7 +7,14 @@ import type { NacionalHistorico } from "./historico";
 import {
   INDICADORES,
   SLUGS_ELETRICOS,
+  aoMudarIndicador,
+  aoMudarTipo,
+  indicadoresParaTipo,
   infoIndicador,
+  infoIndicadorEstado,
+  reconciliarTipoIndicador,
+  resolverTipoColuna,
+  rotuloTipo,
 } from "./ranking-municipios";
 import type { IndicadorMunicipios, InfoIndicador } from "./ranking-municipios";
 import {
@@ -19,18 +26,36 @@ import {
   regiaoDaUf,
   regiaoPorSlug,
 } from "./regiao-estado";
+import { slugTipo } from "./selecao";
+import type { Tipo } from "./selecao";
 
-export type IndicadorEstados = Exclude<IndicadorMunicipios, "tipo-pct">;
+export type IndicadorEstados = IndicadorMunicipios;
 export type OrdemEstados = "desc" | "asc";
 
 export interface EstadoRankingEstados {
   indicador: IndicadorEstados;
+  /**
+   * Coluna SENATRAN (ex.: `"TOTAL"`, `"CAMINHAO"`). Padrão `"TOTAL"`.
+   * Na URL: `&tipo=<slug>` em minúsculas (como no mapa); omitido quando TOTAL.
+   */
+  tipo: string;
   /** Slug da região ou null para todas. */
   regiao: string | null;
   ordem: OrdemEstados;
 }
 
-export { INDICADORES, infoIndicador, SLUGS_ELETRICOS };
+export {
+  INDICADORES,
+  SLUGS_ELETRICOS,
+  aoMudarIndicador,
+  aoMudarTipo,
+  indicadoresParaTipo,
+  infoIndicador,
+  infoIndicadorEstado,
+  reconciliarTipoIndicador,
+  resolverTipoColuna,
+  rotuloTipo,
+};
 
 export const FILTROS_REGIAO: readonly {
   slug: string | null;
@@ -42,12 +67,16 @@ export const FILTROS_REGIAO: readonly {
 
 export const ESTADO_PADRAO: EstadoRankingEstados = {
   indicador: "total",
+  tipo: "TOTAL",
   regiao: null,
   ordem: "desc",
 };
 
-export function infoIndicadorEstados(chave: IndicadorEstados): InfoIndicador {
-  return infoIndicador(chave);
+export function infoIndicadorEstados(
+  estado: Pick<EstadoRankingEstados, "indicador" | "tipo">,
+  tipos: readonly Tipo[] = [],
+): InfoIndicador {
+  return infoIndicadorEstado(estado, tipos);
 }
 
 function partesHash(hash: string): [string, string] {
@@ -61,13 +90,19 @@ export function ehRotaRankingEstados(hash: string): boolean {
 }
 
 /** Lê o estado da aba Estados a partir do hash; valores inválidos voltam ao padrão. */
-export function lerEstadoRankingEstados(hash: string): EstadoRankingEstados {
+export function lerEstadoRankingEstados(
+  hash: string,
+  tipos?: readonly Tipo[],
+): EstadoRankingEstados {
   const e: EstadoRankingEstados = { ...ESTADO_PADRAO };
   if (!ehRotaRankingEstados(hash)) return e;
   const p = new URLSearchParams(partesHash(hash)[1]);
   const ind = p.get("indicador");
-  if (ind && INDICADORES.some((i) => i.chave === ind))
-    e.indicador = ind as IndicadorEstados;
+  let indicador: IndicadorEstados = ESTADO_PADRAO.indicador;
+  if (ind === "tipo-pct" || INDICADORES.some((i) => i.chave === ind))
+    indicador = ind as IndicadorEstados;
+  const tipo = resolverTipoColuna(p.get("tipo"), tipos);
+  Object.assign(e, reconciliarTipoIndicador(tipo, indicador));
   const reg = p.get("regiao")?.toLowerCase() ?? "";
   const r = reg ? regiaoPorSlug(reg) : null;
   if (r) e.regiao = r.slug;
@@ -77,8 +112,10 @@ export function lerEstadoRankingEstados(hash: string): EstadoRankingEstados {
 
 /** Hash da aba Estados; só escreve o que difere do padrão. */
 export function hashRankingEstados(e: EstadoRankingEstados): string {
+  const { tipo, indicador } = reconciliarTipoIndicador(e.tipo, e.indicador);
   const p = new URLSearchParams();
-  if (e.indicador !== ESTADO_PADRAO.indicador) p.set("indicador", e.indicador);
+  if (tipo !== ESTADO_PADRAO.tipo) p.set("tipo", slugTipo(tipo));
+  if (indicador !== ESTADO_PADRAO.indicador) p.set("indicador", indicador);
   if (e.regiao) p.set("regiao", e.regiao);
   if (e.ordem !== ESTADO_PADRAO.ordem) p.set("ordem", e.ordem);
   const q = p.toString();
@@ -138,15 +175,30 @@ export function eletricosPorUf(
 function valoresDoIndicador(
   dados: Dados,
   indicador: IndicadorEstados,
+  tipo: string,
   extras: ExtrasRankingEstados,
 ): (uf: string) => number | null {
+  const colunaTipo = tipo === "TOTAL" ? "TOTAL" : tipo;
   switch (indicador) {
     case "total":
-      return (uf) => agregarLugar(dados, [uf]).total;
+      return (uf) => {
+        const a = agregarLugar(dados, [uf]);
+        return colunaTipo === "TOTAL"
+          ? a.total
+          : coluna(dados.frota, a, colunaTipo);
+      };
     case "por-mil":
       return (uf) => {
         const a = agregarLugar(dados, [uf]);
-        return porMil(a.total, a.populacao);
+        const v =
+          colunaTipo === "TOTAL" ? a.total : coluna(dados.frota, a, colunaTipo);
+        return porMil(v, a.populacao);
+      };
+    case "tipo-pct":
+      return (uf) => {
+        const a = agregarLugar(dados, [uf]);
+        if (a.total <= 0) return null;
+        return (coluna(dados.frota, a, colunaTipo) / a.total) * 100;
       };
     case "automoveis-por-mil":
       return (uf) => {
@@ -195,7 +247,11 @@ export function montarRankingEstados(
   estado: EstadoRankingEstados,
   extras: ExtrasRankingEstados = {},
 ): ResultadoRankingEstados {
-  const valor = valoresDoIndicador(dados, estado.indicador, extras);
+  const { tipo, indicador } = reconciliarTipoIndicador(
+    estado.tipo,
+    estado.indicador,
+  );
+  const valor = valoresDoIndicador(dados, indicador, tipo, extras);
   const brasil = agregarLugar(dados, null);
   const regiao = estado.regiao ? regiaoPorSlug(estado.regiao) : null;
   const ufs = regiao ? regiao.ufs : Object.keys(dados.meta.ufs);
@@ -238,8 +294,13 @@ export { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 export function csvRankingEstados(
   resultado: ResultadoRankingEstados,
   estado: EstadoRankingEstados,
+  tipos: readonly Tipo[] = [],
 ): string {
-  const info = infoIndicadorEstados(estado.indicador);
+  const { tipo, indicador } = reconciliarTipoIndicador(
+    estado.tipo,
+    estado.indicador,
+  );
+  const info = infoIndicadorEstados({ tipo, indicador }, tipos);
   const cabecalho = [
     "Posição",
     "UF",
@@ -247,10 +308,14 @@ export function csvRankingEstados(
     "Região",
     "Municípios",
     "População",
-    "Total de veículos",
-    "% do Brasil",
   ];
-  if (estado.indicador !== "total") cabecalho.push(info.coluna);
+  if (indicador === "total") {
+    // TOTAL → "Total de veículos"; tipo específico → rótulo do tipo (ex.: Caminhão).
+    cabecalho.push(tipo === "TOTAL" ? "Total de veículos" : info.coluna);
+    cabecalho.push("% do Brasil");
+  } else {
+    cabecalho.push("Total de veículos", "% do Brasil", info.coluna);
+  }
   const linhas = [cabecalho.map(campoCsv).join(";")];
   const formatar = (v: number) =>
     info.formato === "inteiro"
@@ -266,10 +331,17 @@ export function csvRankingEstados(
       l.regiao,
       l.municipios,
       l.populacao,
-      l.total,
-      l.pctBrasil === null ? "" : numeroCsv(l.pctBrasil, 2),
     ];
-    if (estado.indicador !== "total") campos.push(formatar(l.valor!));
+    if (indicador === "total") {
+      campos.push(tipo === "TOTAL" ? l.total : formatar(l.valor!));
+      campos.push(l.pctBrasil === null ? "" : numeroCsv(l.pctBrasil, 2));
+    } else {
+      campos.push(
+        l.total,
+        l.pctBrasil === null ? "" : numeroCsv(l.pctBrasil, 2),
+        formatar(l.valor!),
+      );
+    }
     linhas.push(campos.map(campoCsv).join(";"));
   });
   return BOM_UTF8 + linhas.join("\r\n") + "\r\n";
@@ -277,10 +349,15 @@ export function csvRankingEstados(
 
 /** Nome do arquivo CSV baixado. */
 export function nomeArquivoCsvEstados(estado: EstadoRankingEstados): string {
+  const { tipo, indicador } = reconciliarTipoIndicador(
+    estado.tipo,
+    estado.indicador,
+  );
   return (
     [
       "ranking-estados",
-      estado.indicador,
+      indicador,
+      tipo !== "TOTAL" ? slugTipo(tipo) : null,
       estado.regiao ? estado.regiao : null,
       estado.ordem === "asc" ? "menores" : null,
     ]

@@ -18,19 +18,26 @@ import { abasRanking } from "./ranking-municipios";
 import { regiaoPorSlug } from "./regiao-estado";
 import {
   FILTROS_REGIAO,
-  INDICADORES,
+  aoMudarIndicador,
+  aoMudarTipo,
   csvRankingEstados,
   hashRankingEstados,
+  indicadoresParaTipo,
+  infoIndicador,
   infoIndicadorEstados,
   montarRankingEstados,
   nomeArquivoCsvEstados,
+  reconciliarTipoIndicador,
 } from "./ranking-estados";
 import type {
   EstadoRankingEstados,
   ExtrasRankingEstados,
+  IndicadorEstados,
   LinhaRankingEstado,
   ResultadoRankingEstados,
 } from "./ranking-estados";
+import { ordenarTipos } from "./selecao";
+import type { Tipo } from "./selecao";
 
 let renderAtual = 0;
 
@@ -44,9 +51,13 @@ const pct1 = new Intl.NumberFormat("pt-BR", {
   signDisplay: "exceptZero",
 });
 
-function formatarValor(l: LinhaRankingEstado, e: EstadoRankingEstados) {
+function formatarValor(
+  l: LinhaRankingEstado,
+  e: EstadoRankingEstados,
+  tipos: readonly Tipo[] = [],
+) {
   const v = l.valor!;
-  switch (infoIndicadorEstados(e.indicador).formato) {
+  switch (infoIndicadorEstados(e, tipos).formato) {
     case "inteiro":
       return formatarInteiro(v);
     case "por-mil":
@@ -61,7 +72,7 @@ function formatarValor(l: LinhaRankingEstado, e: EstadoRankingEstados) {
 async function carregarExtras(
   e: EstadoRankingEstados,
 ): Promise<ExtrasRankingEstados & { periodo?: string }> {
-  const extra = infoIndicadorEstados(e.indicador).extra;
+  const extra = infoIndicador(e.indicador).extra;
   if (extra === "historico") {
     const nacional = await carregarNacionalHistorico();
     const meses = nacional.meses;
@@ -86,21 +97,39 @@ async function carregarExtras(
   return {};
 }
 
-function controles(e: EstadoRankingEstados): string {
+function controles(dados: Dados, e: EstadoRankingEstados): string {
+  const tipos = ordenarTipos(dados.meta.tipos);
+  const indicadores = indicadoresParaTipo(e.tipo, tipos);
   const sel = (v: boolean) => (v ? " selected" : "");
   return (
     '<div class="lista-controles ranking-mun-controles">' +
+    '<label>Tipo de veículo <select id="re-tipo" aria-label="Tipo de veículo">' +
+    tipos
+      .map(
+        (t) =>
+          '<option value="' +
+          esc(t.coluna) +
+          '"' +
+          sel(t.coluna === e.tipo) +
+          ">" +
+          esc(t.rotulo) +
+          "</option>",
+      )
+      .join("") +
+    "</select></label>" +
     '<label>Indicador <select id="re-indicador">' +
-    INDICADORES.map(
-      (i) =>
-        '<option value="' +
-        i.chave +
-        '"' +
-        sel(i.chave === e.indicador) +
-        ">" +
-        esc(i.rotulo) +
-        "</option>",
-    ).join("") +
+    indicadores
+      .map(
+        (i) =>
+          '<option value="' +
+          i.chave +
+          '"' +
+          sel(i.chave === e.indicador) +
+          ">" +
+          esc(i.rotulo) +
+          "</option>",
+      )
+      .join("") +
     "</select></label>" +
     '<label>Região <select id="re-regiao">' +
     FILTROS_REGIAO.map(
@@ -131,6 +160,7 @@ function linhaHtml(
   pos: number,
   e: EstadoRankingEstados,
   max: number,
+  tipos: readonly Tipo[],
 ): string {
   const largura = max > 0 ? Math.max(0, (l.valor! / max) * 100) : 0;
   const regiao =
@@ -154,7 +184,7 @@ function linhaHtml(
     regiao +
     "</span></th>" +
     '<td class="num">' +
-    esc(formatarValor(l, e)) +
+    esc(formatarValor(l, e, tipos)) +
     "</td>" +
     '<td class="barra-celula"><span class="barra" style="width:' +
     largura.toFixed(1) +
@@ -174,8 +204,12 @@ function linhaHtml(
   );
 }
 
-function tabela(r: ResultadoRankingEstados, e: EstadoRankingEstados): string {
-  const info = infoIndicadorEstados(e.indicador);
+function tabela(
+  r: ResultadoRankingEstados,
+  e: EstadoRankingEstados,
+  tipos: readonly Tipo[],
+): string {
+  const info = infoIndicadorEstados(e, tipos);
   const max =
     e.ordem === "desc"
       ? (r.linhas[0]?.valor ?? 0)
@@ -196,7 +230,7 @@ function tabela(r: ResultadoRankingEstados, e: EstadoRankingEstados): string {
     '<div class="tabela-rolagem"><table class="tabela tabela-cartoes rm-tabela re-tabela"><thead>' +
     cab +
     "</thead><tbody>" +
-    r.linhas.map((l, i) => linhaHtml(l, i + 1, e, max)).join("") +
+    r.linhas.map((l, i) => linhaHtml(l, i + 1, e, max, tipos)).join("") +
     "</tbody></table></div>"
   );
 }
@@ -234,8 +268,9 @@ function acoes(r: ResultadoRankingEstados): string {
 function baixarCsvRanking(
   r: ResultadoRankingEstados,
   e: EstadoRankingEstados,
+  tipos: readonly Tipo[],
 ): void {
-  baixarCsv(nomeArquivoCsvEstados(e), csvRankingEstados(r, e));
+  baixarCsv(nomeArquivoCsvEstados(e), csvRankingEstados(r, e, tipos));
 }
 
 function notas(
@@ -290,7 +325,15 @@ export async function renderizarRankingEstados(
     estadoLido.regiao && regiaoPorSlug(estadoLido.regiao)
       ? estadoLido.regiao
       : null;
-  const e: EstadoRankingEstados = { ...estadoLido, regiao: regiaoOk };
+  const tipos = ordenarTipos(dados.meta.tipos);
+  const tipoOk = tipos.some((t) => t.coluna === estadoLido.tipo)
+    ? estadoLido.tipo
+    : "TOTAL";
+  const e: EstadoRankingEstados = {
+    ...estadoLido,
+    regiao: regiaoOk,
+    ...reconciliarTipoIndicador(tipoOk, estadoLido.indicador),
+  };
   const voltar =
     '<p><a href="' +
     esc(linkMapa()) +
@@ -316,6 +359,7 @@ export async function renderizarRankingEstados(
     const lugar = e.regiao
       ? (regiaoPorSlug(e.regiao)?.nome ?? e.regiao)
       : "Brasil";
+    const info = infoIndicadorEstados(e, tipos);
     container.innerHTML =
       voltar +
       abasRanking("estados", null) +
@@ -323,22 +367,26 @@ export async function renderizarRankingEstados(
       esc(lugar) +
       "</h2>" +
       '<p class="municipio-sub">' +
-      esc(infoIndicadorEstados(e.indicador).rotulo) +
+      esc(info.rotulo) +
       " · " +
       (e.ordem === "asc" ? "menor → maior" : "maior → menor") +
       "</p></header>" +
-      controles(e) +
+      controles(dados, e) +
       acoes(r) +
       "<div data-re-resultado>" +
-      tabela(r, e) +
+      tabela(r, e, tipos) +
       "</div>" +
       notas(r, e, dados, extras.periodo);
     container
       .querySelector("[data-re-csv]")
-      ?.addEventListener("click", () => baixarCsvRanking(r, e));
+      ?.addEventListener("click", () => baixarCsvRanking(r, e, tipos));
 
     const mudar = (parcial: Partial<EstadoRankingEstados>) => {
-      window.location.hash = hashRankingEstados({ ...e, ...parcial });
+      const proximo = { ...e, ...parcial };
+      window.location.hash = hashRankingEstados({
+        ...proximo,
+        ...reconciliarTipoIndicador(proximo.tipo, proximo.indicador),
+      });
     };
     const ligarSelect = (
       sel: string,
@@ -349,9 +397,10 @@ export async function renderizarRankingEstados(
         ?.addEventListener("change", (ev) =>
           mudar(ler((ev.target as HTMLSelectElement).value)),
         );
-    ligarSelect("#re-indicador", (v) => ({
-      indicador: v as EstadoRankingEstados["indicador"],
-    }));
+    ligarSelect("#re-tipo", (v) => aoMudarTipo(v || "TOTAL", e.indicador));
+    ligarSelect("#re-indicador", (v) =>
+      aoMudarIndicador(v as IndicadorEstados, e.tipo),
+    );
     ligarSelect("#re-regiao", (v) => ({ regiao: v || null }));
     ligarSelect("#re-ordem", (v) => ({ ordem: v === "asc" ? "asc" : "desc" }));
 
