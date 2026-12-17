@@ -85,6 +85,7 @@ import {
   zoomMaximoDoFoco,
 } from "./foco-mapa";
 import type { Foco } from "./foco-mapa";
+import { localizarMunicipio } from "./localizar-municipio";
 
 const CLASSES = 7;
 
@@ -804,6 +805,81 @@ async function iniciar(): Promise<void> {
         textoImagem.textContent = "Salvar imagem";
       }
     });
+
+    // ----- Minha cidade (geolocalização + point-in-polygon só no cliente) -----
+    const areaMinhaCidade = el("minha-cidade-area");
+    const botaoMinhaCidade = el<HTMLButtonElement>("minha-cidade");
+    const statusMinhaCidade = el("minha-cidade-status");
+    const TEXTO_MINHA_CIDADE = "Minha cidade";
+    const TEMPO_AVISO_CIDADE_MS = 2500;
+    let avisoCidadeTimer: ReturnType<typeof setTimeout> | undefined;
+    let localizandoCidade = false;
+
+    const mostrarAvisoCidade = (mensagem: string, limpar = true) => {
+      statusMinhaCidade.textContent = mensagem;
+      if (avisoCidadeTimer) clearTimeout(avisoCidadeTimer);
+      avisoCidadeTimer = undefined;
+      if (!limpar) return;
+      avisoCidadeTimer = setTimeout(() => {
+        statusMinhaCidade.textContent = "";
+        avisoCidadeTimer = undefined;
+      }, TEMPO_AVISO_CIDADE_MS);
+    };
+
+    const abrirPainelMunicipio = (codigo: string) => {
+      if (!dados.municipios[codigo]) return;
+      codigoInfo = codigo;
+      info.querySelector(".info-conteudo")!.innerHTML =
+        conteudoAtual(codigo) +
+        `<a class="info-link" href="${hashMunicipio(codigo, dados.municipios[codigo]?.nome)}">Ver página da cidade →</a>`;
+      info.hidden = false;
+      mapa.destacar(codigo);
+    };
+
+    if ("geolocation" in navigator) {
+      areaMinhaCidade.hidden = false;
+      botaoMinhaCidade.addEventListener("click", () => {
+        if (localizandoCidade) return;
+        localizandoCidade = true;
+        botaoMinhaCidade.disabled = true;
+        botaoMinhaCidade.setAttribute("aria-busy", "true");
+        botaoMinhaCidade.textContent = "Localizando…";
+        mostrarAvisoCidade("Localizando…", false);
+
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const codigo = localizarMunicipio(
+              pos.coords.longitude,
+              pos.coords.latitude,
+              municipios,
+            );
+            localizandoCidade = false;
+            botaoMinhaCidade.disabled = false;
+            botaoMinhaCidade.removeAttribute("aria-busy");
+            botaoMinhaCidade.textContent = TEXTO_MINHA_CIDADE;
+            if (!codigo) {
+              mostrarAvisoCidade("Fora do Brasil");
+              return;
+            }
+            statusMinhaCidade.textContent = "";
+            definirFoco({ tipo: "municipio", codigo }, true);
+            abrirPainelMunicipio(codigo);
+          },
+          (err) => {
+            localizandoCidade = false;
+            botaoMinhaCidade.disabled = false;
+            botaoMinhaCidade.removeAttribute("aria-busy");
+            botaoMinhaCidade.textContent = TEXTO_MINHA_CIDADE;
+            const msg =
+              err.code === err.PERMISSION_DENIED
+                ? "Localização não autorizada"
+                : "Não foi possível localizar";
+            mostrarAvisoCidade(msg);
+          },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60_000 },
+        );
+      });
+    }
 
     criarBusca(el("filtro-veiculo"), [], {
       id: "filtro-veiculo-campo",

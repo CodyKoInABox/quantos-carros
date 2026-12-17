@@ -2552,13 +2552,19 @@ input:disabled {
   }
 }
 
-/* "Salvar imagem" e "Copiar link" do mapa, sempre lado a lado. */
+/* "Salvar imagem", "Copiar link" e "Minha cidade" do mapa. */
 .acoes-mapa {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: flex-end;
+  gap: 0.35rem 0.4rem;
   margin-left: auto;
   max-width: 100%;
+}
+
+.acoes-mapa .salvar-imagem {
+  margin-left: 0;
 }
 
 /* Botão "Copiar link" do mapa, ao lado de "Salvar imagem". */
@@ -2607,6 +2613,59 @@ input:disabled {
 
 @media (max-width: 600px) {
   .controles .copiar-link-mapa .copiar-link {
+    font-size: 0.8rem;
+  }
+}
+
+/* Botão "Minha cidade" (geolocalização só no cliente). */
+.controles .minha-cidade-area {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.controles .minha-cidade {
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: normal;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.controles .minha-cidade:hover:not(:disabled) {
+  border-color: var(--cor-borda-forte);
+  background: var(--cor-superficie);
+}
+
+.controles .minha-cidade:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.controles .minha-cidade-status:not(:empty) {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 2px);
+  right: 0;
+  margin: 0;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 4px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .controles .minha-cidade {
     font-size: 0.8rem;
   }
 }
