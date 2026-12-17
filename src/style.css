@@ -1446,6 +1446,28 @@ html[data-tema="escuro"] .busca-estrela {
   background: var(--composicao-outros);
 }
 
+/* Categorias de #/exclusivos (mesma paleta Okabe–Ito). */
+.composicao-seg--superesportivos,
+.composicao-ponto--superesportivos {
+  background: var(--composicao-automoveis);
+}
+.composicao-seg--alto-luxo,
+.composicao-ponto--alto-luxo {
+  background: var(--composicao-motos);
+}
+.composicao-seg--esportivos-iconicos,
+.composicao-ponto--esportivos-iconicos {
+  background: var(--composicao-caminhonetes);
+}
+.composicao-seg--eletricos-exclusivos,
+.composicao-ponto--eletricos-exclusivos {
+  background: var(--composicao-caminhoes);
+}
+.composicao-seg--motos-exclusivas,
+.composicao-ponto--motos-exclusivas {
+  background: var(--composicao-outros);
+}
+
 .composicao-legenda {
   display: flex;
   flex-wrap: wrap;
@@ -3634,6 +3656,53 @@ input:disabled {
 /* Marcas exclusivas e superesportivos (#/exclusivos) */
 .exc-resumo {
   margin: 0.75rem 0 1rem;
+}
+
+.exc-comp {
+  margin: 0 0 0.85rem;
+}
+
+.exc-comp-seg {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  border-radius: 0;
+  font: inherit;
+  color: inherit;
+}
+
+.exc-comp-seg:hover,
+.exc-comp-seg:focus-visible {
+  filter: brightness(1.08);
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.exc-comp-legenda {
+  appearance: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.1rem 0.15rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.exc-comp-legenda:hover,
+.exc-comp-legenda:focus-visible {
+  background: var(--cor-realce);
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
 }
 
 .exc-filtros {

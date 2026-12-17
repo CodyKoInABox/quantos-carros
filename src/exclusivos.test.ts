@@ -11,6 +11,7 @@ import {
   buscarCatalogoExclusivo,
   chipsCategoriaExclusivos,
   compararExclusivosCidades,
+  composicaoCategoriasExclusivas,
   csvExclusivos,
   ehRotaExclusivos,
   exclusivosDoBrasil,
@@ -29,6 +30,7 @@ import {
   renderizarSecaoExclusivosLugar,
   renderizarTabelaExclusivosComparacao,
   vizinhasExclusivas,
+  type CategoriaExclusivos,
   type ComparacaoExclusivosCidades,
   type MarcaExclusiva,
 } from "./exclusivos";
@@ -471,6 +473,99 @@ describe("filtrarOrdenarExclusivos", () => {
     expect(f.grupos).toHaveLength(1);
     expect(f.grupos[0]!.id).toBe("superesportivos");
     expect(f.marcas).toHaveLength(1);
+  });
+});
+
+describe("composicaoCategoriasExclusivas", () => {
+  const marca = (
+    slug: string,
+    total: number,
+    categoria: CategoriaExclusivos = "superesportivos",
+  ): MarcaExclusiva => ({
+    slug,
+    nome: slug,
+    origem: "teste",
+    total,
+    categoria,
+    raridade: total < LIMIAR_RARIDADE,
+    topModelos: [],
+    qtdModelos: 0,
+  });
+
+  it("devolve [] para lista vazia ou só totais ≤ 0", () => {
+    expect(composicaoCategoriasExclusivas([])).toEqual([]);
+    expect(
+      composicaoCategoriasExclusivas([
+        marca("a", 0, "superesportivos"),
+        marca("b", 0, "alto-luxo"),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("omite categorias sem veículos e ordena por frota decrescente", () => {
+    const fatias = composicaoCategoriasExclusivas([
+      marca("ferrari", 40, "superesportivos"),
+      marca("mclaren", 10, "superesportivos"),
+      marca("tesla", 30, "eletricos-exclusivos"),
+      marca("ducati", 20, "motos-exclusivas"),
+      marca("pagani", 0, "alto-luxo"),
+    ]);
+    expect(fatias.map((f) => f.id)).toEqual([
+      "superesportivos",
+      "eletricos-exclusivos",
+      "motos-exclusivas",
+    ]);
+    expect(fatias.find((f) => f.id === "alto-luxo")).toBeUndefined();
+    expect(fatias[0]).toMatchObject({
+      id: "superesportivos",
+      marcas: 2,
+      veiculos: 50,
+      percentual: 50,
+    });
+    expect(fatias[1]).toMatchObject({
+      id: "eletricos-exclusivos",
+      marcas: 1,
+      veiculos: 30,
+      percentual: 30,
+    });
+    expect(fatias[2]).toMatchObject({
+      id: "motos-exclusivas",
+      marcas: 1,
+      veiculos: 20,
+      percentual: 20,
+    });
+  });
+
+  it("percentuais somam 100% do total de veículos", () => {
+    const marcas = [
+      marca("ferrari", 100, "superesportivos"),
+      marca("bentley", 50, "alto-luxo"),
+      marca("porsche", 30, "esportivos-iconicos"),
+      marca("tesla", 15, "eletricos-exclusivos"),
+      marca("ducati", 5, "motos-exclusivas"),
+    ];
+    const fatias = composicaoCategoriasExclusivas(marcas);
+    expect(fatias).toHaveLength(5);
+    const somaPct = fatias.reduce((s, f) => s + f.percentual, 0);
+    expect(somaPct).toBeCloseTo(100, 10);
+    expect(fatias.reduce((s, f) => s + f.veiculos, 0)).toBe(200);
+    expect(fatias.reduce((s, f) => s + f.marcas, 0)).toBe(5);
+  });
+
+  it("usa dados reais do índice montado em todas as categorias", () => {
+    const m = montarExclusivos(indice, "todas");
+    const fatias = composicaoCategoriasExclusivas(m.marcas);
+    expect(fatias.length).toBeGreaterThanOrEqual(2);
+    expect(fatias.reduce((s, f) => s + f.percentual, 0)).toBeCloseTo(100, 10);
+    expect(fatias.reduce((s, f) => s + f.veiculos, 0)).toBe(
+      m.resumo.totalVeiculos,
+    );
+    expect(fatias.reduce((s, f) => s + f.marcas, 0)).toBe(m.resumo.totalMarcas);
+    for (let i = 1; i < fatias.length; i++) {
+      expect(fatias[i - 1]!.veiculos).toBeGreaterThanOrEqual(
+        fatias[i]!.veiculos,
+      );
+    }
   });
 });
 
