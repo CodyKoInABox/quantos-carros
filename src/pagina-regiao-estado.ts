@@ -70,12 +70,16 @@ import {
   nomeArquivoCsvMunicipiosEstado,
   prepararMunicipiosEstado,
   proximoLimiteMunicipios,
+  resumirMunicipiosEstado,
   rotuloCompararTopMunicipios,
   rotuloTodasUfs,
   textoContagemMunicipios,
   ufsOrdenadas,
 } from "./municipios-estado";
-import type { OrdemMunicipiosEstado } from "./municipios-estado";
+import type {
+  OrdemMunicipiosEstado,
+  ResumoMunicipiosEstado,
+} from "./municipios-estado";
 import {
   carregarMetaHistorico,
   carregarNacionalHistorico,
@@ -116,6 +120,10 @@ const umaCasa = new Intl.NumberFormat("pt-BR", {
 });
 const compacto = new Intl.NumberFormat("pt-BR", {
   notation: "compact",
+  maximumFractionDigits: 1,
+});
+const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
 const pctTxt = (v: number | null) => (v === null ? "–" : pct(v, 100));
@@ -623,6 +631,31 @@ function seletorPorteMun(porteAtual: PorteMunicipio): string {
   );
 }
 
+/** Texto da faixa de resumo agregado do recorte filtrado. */
+function textoResumoMunicipiosEstado(
+  r: ResumoMunicipiosEstado,
+  escopo: EscopoTabelaMunicipios,
+): string {
+  const partes: string[] = [
+    formatarInteiro(r.municipios) +
+      (r.municipios === 1 ? " município" : " municípios"),
+    formatarInteiro(r.populacao) + " hab.",
+    formatarInteiro(r.frota) + " veículos",
+  ];
+  if (r.porMil !== null)
+    partes.push(formatarPorMil(r.porMil) + " por 1.000 hab.");
+  if (r.pctEscopo !== null) {
+    const onde = escopo.tipo === "estado" ? "do estado" : "da região";
+    partes.push(pctUmaCasa.format(r.pctEscopo) + "% da frota " + onde);
+  }
+  return partes.join(" • ");
+}
+
+/** Busca, UF (região) ou porte ativos — aí a faixa de resumo faz sentido. */
+function filtroMunicipiosEstadoAtivo(estado: EstadoTabelaMun): boolean {
+  return estado.texto.trim() !== "" || estado.uf !== "" || estado.porte !== "";
+}
+
 /** Tabela completa de municípios (estado ou região): filtro, ordenação e "Mostrar mais". */
 export function montarTabelaMunicipiosEstado(
   el: HTMLElement,
@@ -632,6 +665,8 @@ export function montarTabelaMunicipiosEstado(
   const controles = controlesListaMunicipiosVisiveis(lista.length);
   const mostrarUf = escopo.tipo === "regiao";
   const ufsRegiao = escopo.tipo === "regiao" ? escopo.ufs : [];
+  const frotaTotalEscopo = lista.reduce((s, m) => s + m.total, 0);
+  const totalMunicipiosEscopo = lista.length;
   const estado: EstadoTabelaMun = {
     texto: "",
     uf: "",
@@ -672,6 +707,7 @@ export function montarTabelaMunicipiosEstado(
         `</div>`
       : "") +
     `<p class="nota lug-mun-contagem" aria-live="polite"></p>` +
+    `<p class="rm-resumo-recorte lug-mun-resumo" aria-live="polite" hidden></p>` +
     `<div class="rm-acoes lug-mun-acoes"></div>` +
     `<div class="lug-mun-tabela"></div>` +
     (controles.mostrarMais
@@ -686,6 +722,7 @@ export function montarTabelaMunicipiosEstado(
   const selPorte = el.querySelector<HTMLSelectElement>(".lug-mun-porte");
   const sel = el.querySelector<HTMLSelectElement>(".lug-mun-ordem");
   const contagem = el.querySelector<HTMLElement>(".lug-mun-contagem")!;
+  const resumoEl = el.querySelector<HTMLElement>(".lug-mun-resumo")!;
   const acoes = el.querySelector<HTMLElement>(".lug-mun-acoes")!;
   const area = el.querySelector<HTMLElement>(".lug-mun-tabela")!;
   const mais = el.querySelector<HTMLButtonElement>(".lug-mun-mais");
@@ -700,6 +737,20 @@ export function montarTabelaMunicipiosEstado(
       visiveis.length,
       filtrados.length,
     );
+    const mostrarResumo =
+      filtroMunicipiosEstadoAtivo(estado) && filtrados.length > 0;
+    if (mostrarResumo) {
+      const r = resumirMunicipiosEstado(
+        filtrados,
+        frotaTotalEscopo,
+        totalMunicipiosEscopo,
+      );
+      resumoEl.textContent = textoResumoMunicipiosEstado(r, escopo);
+      resumoEl.hidden = false;
+    } else {
+      resumoEl.textContent = "";
+      resumoEl.hidden = true;
+    }
     const comparar = linkCompararTopMunicipios(filtrados);
     const links: string[] = [];
     if (comparar)
