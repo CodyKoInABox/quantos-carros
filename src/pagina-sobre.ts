@@ -196,6 +196,9 @@ export function htmlSobre(
     '<a href="#/comparar">comparador</a> (cidades, ' +
     '<a href="#/comparar/estados">estados</a>, ' +
     '<a href="#/comparar/regioes">regiões</a>, marcas e modelos). ' +
+    "No mapa, presets rápidos (Frota total, Carros / 1.000 hab., Motos (% da frota), Caminhonetes (% da frota), Crescimento 2013→2026, Elétricos e híbridos) e a métrica % da frota por tipo; ao focar um lugar, o banner mostra um resumo da frota. " +
+    "Rankings de municípios e estados incluem % de motocicletas na frota; em municípios dá para filtrar por região, porte, busca e Só favoritas. " +
+    "Páginas de município, estado, região e Brasil (e o comparador geográfico) mostram a Composição da frota em cinco grupos. " +
     "A busca do topo guarda Recentes e até 12 Favoritas só no navegador; nas páginas de região e de estado, a tabela de municípios é pesquisável e ordenável (com filtro por UF na região) e há atalho Comparar. " +
     "CSV, PNG do mapa e dos gráficos de evolução (2013–2026) e o botão Imprimir / PDF (layout A4) cobrem as páginas de dados. " +
     "Atalhos: <kbd>/</kbd> busca, <kbd>Esc</kbd> fecha, <kbd>?</kbd> ajuda e <kbd>g</kbd> + tecla (mapa, Brasil, rankings, comparador, destaques, sobre).</p></section>";
