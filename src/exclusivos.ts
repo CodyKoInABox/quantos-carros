@@ -194,6 +194,7 @@ export const CATALOGO_EXCLUSIVOS: readonly CategoriaCurada[] = [
         origem: "Reino Unido · esportivos leves",
       },
       { slug: "alpine", nome: "Alpine", origem: "França · esportivos" },
+      { slug: "ruf", nome: "Ruf", origem: "Alemanha · superesportivos" },
     ],
   },
   {
@@ -218,6 +219,21 @@ export const CATALOGO_EXCLUSIVOS: readonly CategoriaCurada[] = [
         origem: "Reino Unido · clássicos artesanais",
       },
       { slug: "maybach", nome: "Maybach", origem: "Alemanha · ultra-luxo" },
+      {
+        slug: "lincoln",
+        nome: "Lincoln",
+        origem: "EUA · sedãs e SUVs de luxo",
+      },
+      {
+        slug: "infiniti",
+        nome: "Infiniti",
+        origem: "Japão · divisão de alto luxo",
+      },
+      {
+        slug: "genesis",
+        nome: "Genesis",
+        origem: "Coreia do Sul · sedãs de alto luxo",
+      },
     ],
   },
   {
@@ -232,6 +248,48 @@ export const CATALOGO_EXCLUSIVOS: readonly CategoriaCurada[] = [
       { slug: "corvette", nome: "Corvette", origem: "EUA · esportivos" },
       { slug: "shelby", nome: "Shelby", origem: "EUA · muscle cars" },
       { slug: "hummer", nome: "Hummer", origem: "EUA · off-road icônico" },
+      {
+        slug: "wiesmann",
+        nome: "Wiesmann",
+        origem: "Alemanha · roadsters artesanais",
+      },
+      {
+        slug: "jensen",
+        nome: "Jensen",
+        origem: "Reino Unido · grand tourers clássicos",
+      },
+      { slug: "lancia", nome: "Lancia", origem: "Itália · clássicos e rali" },
+      {
+        slug: "abarth",
+        nome: "Abarth",
+        origem: "Itália · esportivos compactos",
+      },
+      { slug: "acura", nome: "Acura", origem: "Japão · esportivos e luxo" },
+      {
+        slug: "miura",
+        nome: "Miura",
+        origem: "Brasil · esportivos fora-de-série",
+      },
+      {
+        slug: "mp-lafer",
+        nome: "MP Lafer",
+        origem: "Brasil · conversível fora-de-série",
+      },
+      {
+        slug: "puma",
+        nome: "Puma",
+        origem: "Brasil · esportivos fora-de-série",
+      },
+      {
+        slug: "santa-matilde",
+        nome: "Santa Matilde",
+        origem: "Brasil · cupê fora-de-série",
+      },
+      {
+        slug: "lobini",
+        nome: "Lobini",
+        origem: "Brasil · esportivo artesanal",
+      },
     ],
   },
   {
@@ -246,6 +304,11 @@ export const CATALOGO_EXCLUSIVOS: readonly CategoriaCurada[] = [
         slug: "yangwang",
         nome: "Yangwang",
         origem: "China · elétricos de luxo",
+      },
+      {
+        slug: "fisker",
+        nome: "Fisker",
+        origem: "EUA · cupê elétrico de luxo",
       },
     ],
   },
