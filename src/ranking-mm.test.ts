@@ -13,12 +13,14 @@ import {
   minimoAutomaticoAplicado,
   minimoEfetivo,
   montarRankingMM,
+  nomeArquivoCsvMM,
   ordensDisponiveis,
   PRESETS_RANKING_MM,
   presetRankingMMAtivo,
   presetsRankingMMDisponiveis,
   proximoLimite,
   resumirRankingMM,
+  slugMarcaDoItem,
 } from "./ranking-mm";
 import type {
   DetalhesMM,
@@ -121,6 +123,16 @@ describe("filtros", () => {
     expect(minimoEfetivo(e({ ordem: "mais-antigos", min: 0 }))).toBe(0);
     expect(minimoEfetivo(e({ ordem: "mais-comuns" }))).toBe(0);
     expect(minimoEfetivo(e({ ordem: "mais-espalhados" }))).toBe(0);
+  });
+  it("só exclusivas: não aplica o mínimo automático (marcas raras continuam na lista)", () => {
+    expect(minimoEfetivo(e({ ordem: "mais-novos", exclusivas: true }))).toBe(0);
+    expect(
+      minimoAutomaticoAplicado(e({ ordem: "mais-antigos", exclusivas: true })),
+    ).toBe(false);
+    // Mínimo manual continua valendo
+    expect(
+      minimoEfetivo(e({ ordem: "mais-novos", exclusivas: true, min: 1000 })),
+    ).toBe(1000);
   });
   it("busca sem acentos e sem diferenciar maiúsculas", () => {
     expect(
@@ -502,12 +514,13 @@ describe("aplicarPresetRankingMM", () => {
       ordem: "mais-novos",
       min: MINIMO_AUTOMATICO,
       q: "toyota",
+      exclusivas: false,
     });
     expect(lerEstadoRankingMM(hashRankingMM(null, aplicado))).toEqual(aplicado);
 
     const marcas = PRESETS_RANKING_MM.find((p) => p.id === "marcas-comuns")!;
     const deModelos = aplicarPresetRankingMM(
-      e({ tipo: "modelos", q: "gol", min: 50000 }),
+      e({ tipo: "modelos", q: "gol", min: 50000, exclusivas: true }),
       marcas,
     );
     expect(deModelos).toEqual({
@@ -515,6 +528,7 @@ describe("aplicarPresetRankingMM", () => {
       ordem: "mais-comuns",
       min: 0,
       q: "gol",
+      exclusivas: true,
     });
   });
 
@@ -552,6 +566,7 @@ describe("URL", () => {
       ordem: "mais-antigos",
       min: 10000,
       q: "volkswagen",
+      exclusivas: false,
     });
     expect(hashRankingMM(null, est)).toBe(h);
     const sp = lerEstadoRankingMM("#/ranking/sp?tipo=marcas&q=a%20b");
@@ -560,6 +575,7 @@ describe("URL", () => {
       ordem: "mais-comuns",
       min: null,
       q: "a b",
+      exclusivas: false,
     });
     expect(hashRankingMM("SP", sp)).toBe("#/ranking/sp?tipo=marcas&q=a%20b");
     expect(lerRota(h)).toEqual({ pagina: "ranking", uf: null });
@@ -570,6 +586,32 @@ describe("URL", () => {
     expect(lerRota("#/ranking/municipios?indicador=total").pagina).toBe(
       "ranking-municipios",
     );
+  });
+  it("lê e escreve ?exclusivas=1 (omitido quando false)", () => {
+    const h = "#/ranking?tipo=marcas&exclusivas=1";
+    const est = lerEstadoRankingMM(h);
+    expect(est).toEqual({
+      tipo: "marcas",
+      ordem: "mais-comuns",
+      min: null,
+      q: "",
+      exclusivas: true,
+    });
+    expect(hashRankingMM(null, est)).toBe(h);
+    expect(hashRankingMM(null, e({ tipo: "modelos" }))).toBe(
+      "#/ranking?tipo=modelos",
+    );
+    // Sem tipo explícito, exclusivas=1 implica visão de modelos
+    expect(lerEstadoRankingMM("#/ranking?exclusivas=1")).toEqual({
+      tipo: "modelos",
+      ordem: "mais-comuns",
+      min: null,
+      q: "",
+      exclusivas: true,
+    });
+    expect(
+      hashRankingMM("SP", e({ tipo: "modelos", exclusivas: true, q: "p" })),
+    ).toBe("#/ranking/sp?tipo=modelos&exclusivas=1&q=p");
   });
   it("valores inválidos voltam ao padrão; estado não aceita ordens de detalhes", () => {
     expect(
@@ -586,5 +628,114 @@ describe("URL", () => {
       "modelos",
     );
     expect(hashRankingMM(null, ESTADO_MM_PADRAO)).toBe("#/ranking");
+  });
+});
+
+describe("filtro só exclusivas", () => {
+  const marcasExc: ItemRankingMM[] = [
+    { id: 0, nome: "Volkswagen", chave: "volkswagen", qtd: 9000 },
+    { id: 1, nome: "Ferrari", chave: "ferrari", qtd: 80 },
+    { id: 2, nome: "Fiat", chave: "fiat", qtd: 5000 },
+    { id: 3, nome: "Porsche", chave: "porsche", qtd: 400 },
+    { id: 4, nome: "Tesla", chave: "tesla", qtd: 200 },
+  ];
+  const modelosExc: ItemRankingMM[] = [
+    { id: 0, nome: "Volkswagen Gol", chave: "volkswagen/gol", qtd: 7000 },
+    { id: 1, nome: "Ferrari 458", chave: "ferrari/458", qtd: 40 },
+    { id: 2, nome: "Porsche 911", chave: "porsche/911", qtd: 300 },
+    { id: 3, nome: "Fiat Uno", chave: "fiat/uno", qtd: 2000 },
+    { id: 4, nome: "Tesla Model 3", chave: "tesla/model-3", qtd: 150 },
+  ];
+
+  it("slugMarcaDoItem extrai a marca da chave", () => {
+    expect(slugMarcaDoItem("marcas", { chave: "ferrari" })).toBe("ferrari");
+    expect(slugMarcaDoItem("modelos", { chave: "ferrari/458" })).toBe(
+      "ferrari",
+    );
+    expect(slugMarcaDoItem("modelos", { chave: "porsche" })).toBe("porsche");
+  });
+
+  it("filtra marcas e modelos pelo catálogo de exclusivos", () => {
+    expect(
+      nomes(
+        montarRankingMM(
+          marcasExc,
+          e({ tipo: "marcas", exclusivas: true }),
+          null,
+          "marcas",
+        ),
+      ),
+    ).toEqual(["Porsche", "Tesla", "Ferrari"]);
+    expect(
+      nomes(
+        montarRankingMM(modelosExc, e({ exclusivas: true }), null, "modelos"),
+      ),
+    ).toEqual(["Porsche 911", "Tesla Model 3", "Ferrari 458"]);
+    // Desligado: lista completa
+    expect(
+      nomes(montarRankingMM(marcasExc, e({ tipo: "marcas" }), null, "marcas")),
+    ).toHaveLength(5);
+  });
+
+  it("com exclusivas + ordem por idade, mínimo automático não zera a lista", () => {
+    const det: DetalhesMM = {
+      marcas: [],
+      modelos: [
+        { idade: 10, importados: 0, municipios: 1 },
+        { idade: 5, importados: 40, municipios: 20 },
+        { idade: 8, importados: 300, municipios: 80 },
+        { idade: 12, importados: 0, municipios: 100 },
+        { idade: 2, importados: 150, municipios: 40 },
+      ],
+    };
+    // Sem exclusivas, mínimo automático 10.000 tiraria todos os exclusivos
+    expect(
+      nomes(
+        montarRankingMM(modelosExc, e({ ordem: "mais-novos" }), det, "modelos"),
+      ),
+    ).toEqual([]);
+    const comExc = montarRankingMM(
+      modelosExc,
+      e({ ordem: "mais-novos", exclusivas: true }),
+      det,
+      "modelos",
+    );
+    expect(nomes(comExc)).toEqual([
+      "Tesla Model 3",
+      "Ferrari 458",
+      "Porsche 911",
+    ]);
+    expect(minimoEfetivo(e({ ordem: "mais-novos", exclusivas: true }))).toBe(0);
+  });
+
+  it("resumo, CSV, nome do arquivo e Comparar top 3 usam o recorte filtrado", () => {
+    const { linhas } = montarRankingMM(
+      modelosExc,
+      e({ exclusivas: true }),
+      null,
+      "modelos",
+    );
+    expect(linhas.map((l) => l.chave)).toEqual([
+      "porsche/911",
+      "tesla/model-3",
+      "ferrari/458",
+    ]);
+    const resumo = resumirRankingMM(linhas, 10_000, false);
+    expect(resumo.itens).toBe(3);
+    expect(resumo.veiculos).toBe(490);
+    expect(linkCompararTop3("modelos", linhas)).toBe(
+      "#/comparar/modelos?itens=porsche/911,tesla/model-3,ferrari/458",
+    );
+    const csv = csvRankingMM(linhas, "modelos", false);
+    expect(csv).toContain("Porsche 911");
+    expect(csv).toContain("Ferrari 458");
+    expect(csv).not.toContain("Volkswagen");
+    expect(csv).not.toContain("Fiat");
+    expect(nomeArquivoCsvMM(null, "modelos", e({ exclusivas: true }))).toBe(
+      "ranking-modelos-brasil-mais-comuns-exclusivas.csv",
+    );
+    expect(nomeArquivoCsvMM("SP", "marcas", e({ tipo: "marcas" }))).toBe(
+      "ranking-marcas-sp-mais-comuns.csv",
+    );
   });
 });
