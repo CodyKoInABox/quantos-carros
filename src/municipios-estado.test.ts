@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { BOM_UTF8 } from "./csv";
 import {
   PASSOS_MUNICIPIOS_ESTADO,
+  contarFavoritasNoLugar,
   controlesListaMunicipiosVisiveis,
   csvMunicipiosEstado,
   ehOrdemMunicipiosEstado,
   fatiarMunicipiosEstado,
   filtrarMunicipiosEstado,
+  filtrarMunicipiosPorFavoritas,
   filtrarMunicipiosPorPorte,
   filtrarMunicipiosPorUf,
   limiteInicialMunicipios,
@@ -173,6 +175,35 @@ describe("filtrarMunicipiosPorPorte", () => {
   });
 });
 
+describe("contarFavoritasNoLugar", () => {
+  it("conta só códigos presentes na lista do lugar", () => {
+    const favs = new Set(["3550308", "3509502", "9999999"]);
+    expect(contarFavoritasNoLugar(lista, favs)).toBe(2);
+  });
+  it("zero quando nenhuma favorita está no lugar", () => {
+    expect(contarFavoritasNoLugar(lista, new Set(["2304400"]))).toBe(0);
+    expect(contarFavoritasNoLugar(lista, new Set())).toBe(0);
+  });
+});
+
+describe("filtrarMunicipiosPorFavoritas", () => {
+  it("undefined devolve cópia intacta", () => {
+    const r = filtrarMunicipiosPorFavoritas(lista, undefined);
+    expect(r).toHaveLength(lista.length);
+    expect(r).not.toBe(lista);
+    expect(r.map((x) => x.codigo)).toEqual(lista.map((x) => x.codigo));
+  });
+  it("filtra pelos códigos do Set", () => {
+    const favs = new Set(["3550308", "3518800"]);
+    expect(
+      filtrarMunicipiosPorFavoritas(lista, favs).map((x) => x.nome),
+    ).toEqual(["São Paulo", "Guarulhos"]);
+  });
+  it("Set vazio devolve lista vazia", () => {
+    expect(filtrarMunicipiosPorFavoritas(lista, new Set())).toEqual([]);
+  });
+});
+
 describe("prepararMunicipiosEstado", () => {
   it("filtra e ordena juntos", () => {
     const r = prepararMunicipiosEstado(lista, "sao", "total");
@@ -230,6 +261,84 @@ describe("prepararMunicipiosEstado", () => {
     expect(
       prepararMunicipiosEstado(nordeste, "", "total", null, "PE", undefined),
     ).toEqual(base);
+  });
+  it("sem favoritas (undefined) mantém retrocompatibilidade", () => {
+    const base = prepararMunicipiosEstado(lista, "sao", "total");
+    expect(
+      prepararMunicipiosEstado(lista, "sao", "total", null, null, null),
+    ).toEqual(base);
+    expect(
+      prepararMunicipiosEstado(
+        lista,
+        "sao",
+        "total",
+        null,
+        null,
+        null,
+        undefined,
+      ),
+    ).toEqual(base);
+  });
+  it("filtra só favoritas e ordena", () => {
+    const favs = new Set(["3509502", "3518800", "3552205"]);
+    const r = prepararMunicipiosEstado(
+      lista,
+      "",
+      "total",
+      null,
+      null,
+      null,
+      favs,
+    );
+    expect(r.map((x) => x.nome)).toEqual(["Guarulhos", "Campinas", "Sorocaba"]);
+  });
+  it("combina favoritas + UF + porte + busca", () => {
+    const favs = new Set([
+      "2927408", // Salvador BA
+      "2304400", // Fortaleza CE
+      "2303709", // Caucaia CE
+      "2611606", // Recife PE
+    ]);
+    const soCe = prepararMunicipiosEstado(
+      nordeste,
+      "",
+      "total",
+      null,
+      "CE",
+      null,
+      favs,
+    );
+    expect(soCe.map((x) => x.nome)).toEqual(["Fortaleza", "Caucaia"]);
+    const porte = prepararMunicipiosEstado(
+      nordeste,
+      "",
+      "nome",
+      null,
+      null,
+      "100k-500k",
+      favs,
+    );
+    expect(porte.map((x) => x.nome)).toEqual(["Caucaia"]);
+    const busca = prepararMunicipiosEstado(
+      nordeste,
+      "salva",
+      "total",
+      null,
+      "BA",
+      "acima-500k",
+      favs,
+    );
+    expect(busca.map((x) => x.nome)).toEqual(["Salvador"]);
+    const vazio = prepararMunicipiosEstado(
+      nordeste,
+      "",
+      "total",
+      null,
+      "SE",
+      null,
+      favs,
+    );
+    expect(vazio).toHaveLength(0);
   });
 });
 
@@ -420,6 +529,34 @@ describe("nomeArquivoCsvMunicipiosEstado", () => {
     ).toBe("quantos-carros-municipios-regiao-nordeste-ba-acima-500k.csv");
     expect(
       nomeArquivoCsvMunicipiosEstado({ tipo: "estado", uf: "PR" }, null, null),
+    ).toBe("quantos-carros-municipios-pr.csv");
+  });
+  it("inclui -favoritas quando o filtro está ativo", () => {
+    expect(
+      nomeArquivoCsvMunicipiosEstado(
+        { tipo: "estado", uf: "SP" },
+        null,
+        null,
+        true,
+      ),
+    ).toBe("quantos-carros-municipios-sp-favoritas.csv");
+    expect(
+      nomeArquivoCsvMunicipiosEstado(
+        { tipo: "regiao", slug: "nordeste" },
+        "BA",
+        "acima-500k",
+        true,
+      ),
+    ).toBe(
+      "quantos-carros-municipios-regiao-nordeste-ba-acima-500k-favoritas.csv",
+    );
+    expect(
+      nomeArquivoCsvMunicipiosEstado(
+        { tipo: "estado", uf: "PR" },
+        null,
+        null,
+        false,
+      ),
     ).toBe("quantos-carros-municipios-pr.csv");
   });
 });

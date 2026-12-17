@@ -102,6 +102,31 @@ export function filtrarMunicipiosPorPorte(
 }
 
 /**
+ * Quantos municípios do estado/região estão nas favoritas (códigos IBGE).
+ * Usado no rótulo "Só favoritas (N)" da lista completa.
+ */
+export function contarFavoritasNoLugar(
+  lista: readonly { codigo: string }[],
+  favoritas: ReadonlySet<string>,
+): number {
+  let n = 0;
+  for (const m of lista) if (favoritas.has(m.codigo)) n++;
+  return n;
+}
+
+/**
+ * Filtra só municípios cujo código está em `favoritas`.
+ * `undefined` = sem filtro (devolve cópia); Set vazio = lista vazia.
+ */
+export function filtrarMunicipiosPorFavoritas<T extends { codigo: string }>(
+  lista: readonly T[],
+  favoritas: ReadonlySet<string> | undefined,
+): T[] {
+  if (favoritas === undefined) return [...lista];
+  return lista.filter((m) => favoritas.has(m.codigo));
+}
+
+/**
  * Ordena municípios. Valores null (ex.: sem população → sem porMil) ficam no fim.
  * Empate: nome A–Z. `crescimento` só entra se a coluna estiver disponível.
  */
@@ -135,7 +160,10 @@ export function ordenarMunicipiosEstado(
   });
 }
 
-/** Filtra (UF opcional + porte opcional + nome) e ordena de uma vez. */
+/**
+ * Filtra (UF + porte + favoritas opcionais + nome) e ordena de uma vez.
+ * `favoritas` undefined = sem filtro de favoritas (retrocompatível).
+ */
 export function prepararMunicipiosEstado(
   lista: readonly MunicipioLugar[],
   texto: string,
@@ -143,10 +171,14 @@ export function prepararMunicipiosEstado(
   crescimentos?: ReadonlyMap<string, number | null> | null,
   uf?: string | null,
   porte?: PorteMunicipio | null,
+  favoritas?: ReadonlySet<string>,
 ): MunicipioLugar[] {
   return ordenarMunicipiosEstado(
     filtrarMunicipiosEstado(
-      filtrarMunicipiosPorPorte(filtrarMunicipiosPorUf(lista, uf), porte),
+      filtrarMunicipiosPorFavoritas(
+        filtrarMunicipiosPorPorte(filtrarMunicipiosPorUf(lista, uf), porte),
+        favoritas,
+      ),
       texto,
     ),
     ordem,
@@ -303,12 +335,15 @@ export function nomeArquivoCsvMunicipiosEstado(
   escopo: EscopoCsvMunicipiosEstado,
   ufFiltro?: string | null,
   porte?: PorteMunicipio | null,
+  somenteFavoritas?: boolean,
 ): string {
   const sufixoPorte = porte ? `-${porte}` : "";
+  const sufixoFav = somenteFavoritas ? "-favoritas" : "";
   if (escopo.tipo === "estado")
     return (
       `quantos-carros-municipios-${escopo.uf.toLowerCase()}` +
       sufixoPorte +
+      sufixoFav +
       ".csv"
     );
   const uf = (ufFiltro ?? "").trim().toLowerCase();
@@ -316,6 +351,7 @@ export function nomeArquivoCsvMunicipiosEstado(
     `quantos-carros-municipios-regiao-${escopo.slug}` +
     (uf ? `-${uf}` : "") +
     sufixoPorte +
+    sufixoFav +
     ".csv"
   );
 }

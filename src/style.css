@@ -2647,7 +2647,8 @@ button.cmp-exemplo {
   max-width: 18rem;
 }
 
-.ranking-mun-controles .rm-favoritas {
+/* Ranking de municípios e lista completa em estado/região. */
+.rm-favoritas {
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
