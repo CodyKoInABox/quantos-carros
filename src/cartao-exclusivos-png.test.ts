@@ -67,7 +67,7 @@ function stubCanvas(): HTMLCanvasElement {
 }
 
 describe("nomeArquivoCartaoExclusivos", () => {
-  it("gera nomes para todas e por categoria", () => {
+  it("gera nomes para todas, categoria e país", () => {
     expect(nomeArquivoCartaoExclusivos()).toBe("quantos-carros-exclusivos.png");
     expect(nomeArquivoCartaoExclusivos("todas")).toBe(
       "quantos-carros-exclusivos.png",
@@ -77,6 +77,12 @@ describe("nomeArquivoCartaoExclusivos", () => {
     );
     expect(nomeArquivoCartaoExclusivos("alto-luxo")).toBe(
       "quantos-carros-exclusivos-alto-luxo.png",
+    );
+    expect(nomeArquivoCartaoExclusivos("todas", "italia")).toBe(
+      "quantos-carros-exclusivos-italia.png",
+    );
+    expect(nomeArquivoCartaoExclusivos("superesportivos", "italia")).toBe(
+      "quantos-carros-exclusivos-superesportivos-italia.png",
     );
   });
 });
@@ -105,6 +111,13 @@ describe("título e subtítulo", () => {
       expect(sub).toContain(`raridades (< ${LIMIAR_RARIDADE})`);
       expect(sub).toContain(formatarInteiro(todas.resumo.raridades.length));
     }
+  });
+
+  it("inclui o país no subtítulo quando filtrado", () => {
+    const todas = montarExclusivos(indice, "todas");
+    const sub = subtituloCartaoExclusivos(todas, "italia");
+    expect(sub.startsWith("Itália · ")).toBe(true);
+    expect(sub).toContain("veículo");
   });
 });
 
@@ -141,6 +154,7 @@ describe("prepararCartaoExclusivos", () => {
     expect(cartao!.fonte).toContain("codykoinabox.github.io/quantos-carros");
     expect(cartao!.arquivo).toBe("quantos-carros-exclusivos.png");
     expect(cartao!.categoria).toBe("todas");
+    expect(cartao!.pais).toBe("");
     if (m.resumo.raridades.length > 0) {
       expect(cartao!.subtitulo).toContain(`(< ${LIMIAR_RARIDADE})`);
     }
@@ -163,6 +177,19 @@ describe("prepararCartaoExclusivos", () => {
     }
   });
 
+  it("respeita país filtrado no arquivo e subtítulo", () => {
+    const m = montarExclusivos(indice, "todas");
+    const filtrado = {
+      ...m,
+      marcas: m.marcas.filter((x) => x.origem.startsWith("Itália")),
+    };
+    const cartao = prepararCartaoExclusivos(filtrado, mesFmt, "italia");
+    expect(cartao).not.toBeNull();
+    expect(cartao!.pais).toBe("italia");
+    expect(cartao!.arquivo).toBe("quantos-carros-exclusivos-italia.png");
+    expect(cartao!.subtitulo.startsWith("Itália · ")).toBe(true);
+  });
+
   it("omite raridades do subtítulo quando o recorte não tem nenhuma", () => {
     const m = montarExclusivos(indice, "todas");
     const semRaros = {
@@ -176,7 +203,7 @@ describe("prepararCartaoExclusivos", () => {
 });
 
 describe("cache da página e wiring", () => {
-  it("usa o cache da página no download e valida a categoria do hash", () => {
+  it("usa o cache da página no download e valida a categoria/país do hash", () => {
     limparCacheCartaoExclusivos();
     const m = montarExclusivos(indice, "superesportivos");
     const cartao = prepararCartaoExclusivos(m, mesFmt)!;
@@ -186,7 +213,23 @@ describe("cache da página e wiring", () => {
     ).toEqual(cartao);
     expect(montarDadosCartaoExclusivosDaPagina("#/exclusivos")).toBeNull();
     expect(montarDadosCartaoExclusivosDaPagina("#/destaques")).toBeNull();
+    expect(
+      montarDadosCartaoExclusivosDaPagina(
+        "#/exclusivos?cat=superesportivos&pais=italia",
+      ),
+    ).toBeNull();
     limparCacheCartaoExclusivos();
+    expect(
+      montarDadosCartaoExclusivosDaPagina("#/exclusivos?cat=superesportivos"),
+    ).toBeNull();
+
+    const comPais = prepararCartaoExclusivos(m, mesFmt, "italia")!;
+    atualizarCacheCartaoExclusivos({ dados: comPais });
+    expect(
+      montarDadosCartaoExclusivosDaPagina(
+        "#/exclusivos?cat=superesportivos&pais=italia",
+      ),
+    ).toEqual(comPais);
     expect(
       montarDadosCartaoExclusivosDaPagina("#/exclusivos?cat=superesportivos"),
     ).toBeNull();
@@ -268,6 +311,7 @@ describe("desenharCartaoExclusivos", () => {
       "SENATRAN / RENAVAM · out/2026 · codykoinabox.github.io/quantos-carros",
     arquivo: "quantos-carros-exclusivos.png",
     categoria: "todas",
+    pais: "",
   };
 
   it("preenche o canvas em 2× 1200×630 nos temas claro e escuro", () => {

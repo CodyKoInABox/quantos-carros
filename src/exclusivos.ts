@@ -10,7 +10,7 @@ import { gerarCsv } from "./csv";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import type { IndiceMM, Marca, Modelo } from "./mm";
-import { HASH_EXCLUSIVOS, hashMarca } from "./rotas";
+import { HASH_EXCLUSIVOS, hashMarca, slugNome } from "./rotas";
 
 /** Marcas com menos unidades que este limiar ganham o selo de raridade. */
 export const LIMIAR_RARIDADE = 10;
@@ -31,6 +31,8 @@ export interface EstadoExclusivos {
   ordem: OrdemExclusivos;
   raras: boolean;
   busca: string;
+  /** Slug do país de origem (`""` = todos). */
+  pais: string;
 }
 
 export const ESTADO_EXCLUSIVOS_PADRAO: EstadoExclusivos = {
@@ -38,7 +40,68 @@ export const ESTADO_EXCLUSIVOS_PADRAO: EstadoExclusivos = {
   ordem: "frota",
   raras: false,
   busca: "",
+  pais: "",
 };
+
+/** País listado no filtro de `#/exclusivos`. */
+export interface PaisExclusivo {
+  slug: string;
+  nome: string;
+  /** Quantidade de marcas do país no recorte. */
+  marcas: number;
+  /** Soma de veículos das marcas do país. */
+  total: number;
+}
+
+/**
+ * Extrai o país da string de origem curada (parte antes de `" · "`).
+ * Ex.: `"Itália · superesportivos"` → `"Itália"`.
+ */
+export function paisDaOrigem(origem: string): string {
+  const i = origem.indexOf(" · ");
+  return (i < 0 ? origem : origem.slice(0, i)).trim();
+}
+
+/** Slug canônico do país a partir da origem (ex.: `"reino-unido"`). */
+export function slugPaisOrigem(origem: string): string {
+  return slugNome(paisDaOrigem(origem));
+}
+
+/**
+ * Países únicos presentes nas marcas do recorte, com slug normalizado,
+ * ordenados por total de veículos desc (empate: nome A–Z).
+ */
+export function paisesExclusivos(
+  marcas: readonly MarcaExclusiva[],
+): PaisExclusivo[] {
+  const mapa = new Map<string, PaisExclusivo>();
+  for (const m of marcas) {
+    const nome = paisDaOrigem(m.origem);
+    const slug = slugNome(nome);
+    if (!slug) continue;
+    const cur = mapa.get(slug);
+    if (cur) {
+      cur.marcas += 1;
+      cur.total += m.total;
+    } else {
+      mapa.set(slug, { slug, nome, marcas: 1, total: m.total });
+    }
+  }
+  return [...mapa.values()].sort(
+    (a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+}
+
+/** Nome de exibição do país a partir do slug do catálogo; `null` se desconhecido. */
+export function nomePaisExclusivo(slug: string): string | null {
+  if (!slug) return null;
+  for (const cat of CATALOGO_EXCLUSIVOS) {
+    for (const e of cat.marcas) {
+      if (slugPaisOrigem(e.origem) === slug) return paisDaOrigem(e.origem);
+    }
+  }
+  return null;
+}
 
 export interface EntradaCurada {
   slug: string;
@@ -177,6 +240,18 @@ export const CATALOGO_EXCLUSIVOS: readonly CategoriaCurada[] = [
 
 const IDS_CATEGORIA = new Set<string>(CATALOGO_EXCLUSIVOS.map((c) => c.id));
 
+/** Slugs de país presentes no catálogo curado (para validar `?pais=`). */
+const SLUGS_PAIS_CATALOGO: ReadonlySet<string> = (() => {
+  const s = new Set<string>();
+  for (const cat of CATALOGO_EXCLUSIVOS) {
+    for (const e of cat.marcas) {
+      const slug = slugPaisOrigem(e.origem);
+      if (slug) s.add(slug);
+    }
+  }
+  return s;
+})();
+
 /** Comparativos prontos (slugs filtrados contra o índice na hora de montar). */
 export const COMPARATIVOS_EXCLUSIVOS: readonly {
   titulo: string;
@@ -278,6 +353,8 @@ export function lerEstadoExclusivos(hash: string): EstadoExclusivos {
   if (ordem === "raras" || ordem === "nome") e.ordem = ordem;
   e.raras = p.get("raras") === "1";
   e.busca = (p.get("q") ?? "").trim().slice(0, 80);
+  const pais = (p.get("pais") ?? "").trim().toLowerCase();
+  if (pais && SLUGS_PAIS_CATALOGO.has(pais)) e.pais = pais;
   return e;
 }
 
@@ -292,7 +369,7 @@ export function lerCategoriaExclusivos(
 
 /**
  * Hash canônico de `#/exclusivos` com query só quando difere do padrão
- * (`cat`, `ordem`, `raras=1`, `q`).
+ * (`cat`, `ordem`, `raras=1`, `q`, `pais`).
  */
 export function hashExclusivosEstado(estado: EstadoExclusivos): string {
   const p = new URLSearchParams();
@@ -303,6 +380,8 @@ export function hashExclusivosEstado(estado: EstadoExclusivos): string {
   if (estado.raras) p.set("raras", "1");
   const q = estado.busca.trim();
   if (q) p.set("q", q);
+  const pais = (estado.pais ?? "").trim();
+  if (pais && SLUGS_PAIS_CATALOGO.has(pais)) p.set("pais", pais);
   const qs = p.toString().replace(/\+/g, "%20");
   return qs ? HASH_EXCLUSIVOS + "?" + qs : HASH_EXCLUSIVOS;
 }
@@ -434,17 +513,19 @@ export function composicaoCategoriasExclusivas(
 }
 
 /**
- * Filtra (raridades / busca) e ordena o recorte já montado, recalculando
+ * Filtra (país / raridades / busca) e ordena o recorte já montado, recalculando
  * `resumo` e `grupos` (grupos vazios somem).
  */
 export function filtrarOrdenarExclusivos(
   dados: ExclusivosMontados,
-  estado: Pick<EstadoExclusivos, "ordem" | "raras" | "busca">,
+  estado: Pick<EstadoExclusivos, "ordem" | "raras" | "busca" | "pais">,
 ): ExclusivosMontados {
   const termo = normalizar(estado.busca);
+  const pais = (estado.pais ?? "").trim();
   const grupos: GrupoExclusivos[] = [];
   for (const g of dados.grupos) {
     let marcas = g.marcas.filter((m) => {
+      if (pais && slugPaisOrigem(m.origem) !== pais) return false;
       if (estado.raras && !m.raridade) return false;
       return marcaBateBusca(m, termo);
     });
@@ -645,13 +726,20 @@ export function csvExclusivos(dados: ExclusivosMontados, mes: string): string {
   return gerarCsv(COLUNAS_CSV_EXCLUSIVOS, linhas);
 }
 
-/** Nome do arquivo CSV conforme a categoria filtrada. */
+/**
+ * Nome do arquivo CSV conforme categoria e país filtrados.
+ * Ex.: `quantos-carros-exclusivos-italia.csv`,
+ * `quantos-carros-exclusivos-superesportivos-italia.csv`.
+ */
 export function nomeArquivoCsvExclusivos(
   categoria: CategoriaExclusivos | "todas" = "todas",
+  pais = "",
 ): string {
-  if (!categoria || categoria === "todas")
-    return "quantos-carros-exclusivos.csv";
-  return "quantos-carros-exclusivos-" + categoria + ".csv";
+  const partes = ["quantos-carros-exclusivos"];
+  if (categoria && categoria !== "todas") partes.push(categoria);
+  const p = pais.trim();
+  if (p) partes.push(p);
+  return partes.join("-") + ".csv";
 }
 
 /** Item do catálogo curado com href da categoria em `#/exclusivos`. */

@@ -27,10 +27,14 @@ import {
   montarComparativosExclusivos,
   montarExclusivos,
   nomeArquivoCsvExclusivos,
+  nomePaisExclusivo,
+  paisDaOrigem,
+  paisesExclusivos,
   renderizarSecaoExclusivosComparacao,
   renderizarSecaoExclusivosLugar,
   renderizarTabelaExclusivosComparacao,
   rotuloCategoriaExclusiva,
+  slugPaisOrigem,
   vizinhasExclusivas,
   type CategoriaExclusivos,
   type ComparacaoExclusivosCidades,
@@ -118,6 +122,7 @@ describe("rota #/exclusivos", () => {
       ordem: "frota",
       raras: false,
       busca: "",
+      pais: "",
     });
     expect(
       hashExclusivosEstado({
@@ -131,12 +136,14 @@ describe("rota #/exclusivos", () => {
       ordem: "raras" as const,
       raras: true,
       busca: "Itália",
+      pais: "italia",
     };
     const h = hashExclusivosEstado(completo);
     expect(h).toContain("cat=alto-luxo");
     expect(h).toContain("ordem=raras");
     expect(h).toContain("raras=1");
     expect(h).toMatch(/q=It(á|%C3%A1)lia/);
+    expect(h).toContain("pais=italia");
     expect(lerEstadoExclusivos(h)).toEqual(completo);
 
     expect(
@@ -146,10 +153,33 @@ describe("rota #/exclusivos", () => {
       ordem: "nome",
       raras: false,
       busca: "ferrari",
+      pais: "",
     });
     expect(
       lerEstadoExclusivos("#/exclusivos?ordem=zzz&raras=sim&cat=x"),
     ).toEqual(ESTADO_EXCLUSIVOS_PADRAO);
+
+    expect(lerEstadoExclusivos("#/exclusivos?pais=italia")).toMatchObject({
+      pais: "italia",
+    });
+    expect(lerEstadoExclusivos("#/exclusivos?pais=reino-unido")).toMatchObject({
+      pais: "reino-unido",
+    });
+    expect(lerEstadoExclusivos("#/exclusivos?pais=eua-irlanda")).toMatchObject({
+      pais: "eua-irlanda",
+    });
+    expect(lerEstadoExclusivos("#/exclusivos?pais=marte")).toEqual(
+      ESTADO_EXCLUSIVOS_PADRAO,
+    );
+    expect(
+      hashExclusivosEstado({ ...ESTADO_EXCLUSIVOS_PADRAO, pais: "franca" }),
+    ).toBe("#/exclusivos?pais=franca");
+    expect(
+      hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        pais: "inexistente",
+      }),
+    ).toBe("#/exclusivos");
 
     // Retrocompatibilidade: APIs antigas continuam válidas.
     expect(lerCategoriaExclusivos("#/exclusivos?cat=superesportivos")).toBe(
@@ -165,6 +195,7 @@ describe("rota #/exclusivos", () => {
       ordem: "frota",
       raras: false,
       busca: "",
+      pais: "",
     });
   });
 
@@ -348,13 +379,70 @@ describe("csvExclusivos", () => {
     expect(linhaPagani).toMatch(/;sim;2026-01$/);
   });
 
-  it("nomeia o arquivo conforme a categoria", () => {
+  it("nomeia o arquivo conforme a categoria e o país", () => {
     expect(nomeArquivoCsvExclusivos()).toBe("quantos-carros-exclusivos.csv");
     expect(nomeArquivoCsvExclusivos("todas")).toBe(
       "quantos-carros-exclusivos.csv",
     );
     expect(nomeArquivoCsvExclusivos("superesportivos")).toBe(
       "quantos-carros-exclusivos-superesportivos.csv",
+    );
+    expect(nomeArquivoCsvExclusivos("todas", "italia")).toBe(
+      "quantos-carros-exclusivos-italia.csv",
+    );
+    expect(nomeArquivoCsvExclusivos("superesportivos", "italia")).toBe(
+      "quantos-carros-exclusivos-superesportivos-italia.csv",
+    );
+    expect(nomeArquivoCsvExclusivos("alto-luxo", "reino-unido")).toBe(
+      "quantos-carros-exclusivos-alto-luxo-reino-unido.csv",
+    );
+  });
+});
+
+describe("país de origem", () => {
+  it("extrai o país antes de ' · '", () => {
+    expect(paisDaOrigem("Itália · superesportivos")).toBe("Itália");
+    expect(paisDaOrigem("Reino Unido · ultra-luxo")).toBe("Reino Unido");
+    expect(paisDaOrigem("EUA/Irlanda · ícone pop")).toBe("EUA/Irlanda");
+    expect(paisDaOrigem("Alemanha")).toBe("Alemanha");
+    expect(slugPaisOrigem("Itália · superesportivos")).toBe("italia");
+    expect(slugPaisOrigem("Reino Unido · ultra-luxo")).toBe("reino-unido");
+    expect(slugPaisOrigem("Países Baixos · hipercarros")).toBe("paises-baixos");
+    expect(slugPaisOrigem("EUA/Irlanda · ícone pop")).toBe("eua-irlanda");
+    expect(slugPaisOrigem("França · hipercarros")).toBe("franca");
+    expect(nomePaisExclusivo("italia")).toBe("Itália");
+    expect(nomePaisExclusivo("eua")).toBe("EUA");
+    expect(nomePaisExclusivo("marte")).toBeNull();
+  });
+
+  it("lista países únicos do recorte ordenados por frota", () => {
+    const m = montarExclusivos(indice, "todas");
+    const paises = paisesExclusivos(m.marcas);
+    expect(paises.length).toBeGreaterThan(1);
+    expect(paises.map((p) => p.slug)).toEqual(
+      expect.arrayContaining([
+        "italia",
+        "reino-unido",
+        "alemanha",
+        "eua",
+        "china",
+        "franca",
+        "paises-baixos",
+        "eua-irlanda",
+      ]),
+    );
+    for (let i = 1; i < paises.length; i++) {
+      expect(paises[i - 1]!.total).toBeGreaterThanOrEqual(paises[i]!.total);
+    }
+    const italia = paises.find((p) => p.slug === "italia")!;
+    expect(italia.nome).toBe("Itália");
+    expect(italia.marcas).toBe(
+      m.marcas.filter((x) => slugPaisOrigem(x.origem) === "italia").length,
+    );
+    expect(italia.total).toBe(
+      m.marcas
+        .filter((x) => slugPaisOrigem(x.origem) === "italia")
+        .reduce((s, x) => s + x.total, 0),
     );
   });
 });
@@ -382,6 +470,7 @@ describe("filtrarOrdenarExclusivos", () => {
       ordem: "frota",
       raras: true,
       busca: "",
+      pais: "",
     });
     expect(f.marcas.length).toBeGreaterThan(0);
     expect(f.marcas.every((m) => m.raridade)).toBe(true);
@@ -402,6 +491,7 @@ describe("filtrarOrdenarExclusivos", () => {
       ordem: "frota",
       raras: false,
       busca: "Ferrari",
+      pais: "",
     });
     expect(porNome.marcas.map((m) => m.slug)).toEqual(["ferrari"]);
 
@@ -409,6 +499,7 @@ describe("filtrarOrdenarExclusivos", () => {
       ordem: "frota",
       raras: false,
       busca: "Italia",
+      pais: "",
     });
     expect(porOrigem.marcas.length).toBeGreaterThan(1);
     expect(
@@ -421,6 +512,7 @@ describe("filtrarOrdenarExclusivos", () => {
       ordem: "frota",
       raras: false,
       busca: "urus",
+      pais: "",
     });
     expect(urus.marcas.some((m) => m.slug === "lamborghini")).toBe(true);
 
@@ -428,8 +520,65 @@ describe("filtrarOrdenarExclusivos", () => {
       ordem: "frota",
       raras: false,
       busca: "Chiron",
+      pais: "",
     });
     expect(chiron.marcas.map((m) => m.slug)).toContain("bugatti");
+  });
+
+  it("filtra por país e combina com categoria, busca e raridades", () => {
+    const italia = filtrarOrdenarExclusivos(base, {
+      ordem: "frota",
+      raras: false,
+      busca: "",
+      pais: "italia",
+    });
+    expect(italia.marcas.length).toBeGreaterThan(1);
+    expect(
+      italia.marcas.every((m) => slugPaisOrigem(m.origem) === "italia"),
+    ).toBe(true);
+    expect(italia.marcas.map((m) => m.slug)).toContain("ferrari");
+    expect(italia.marcas.map((m) => m.slug)).not.toContain("porsche");
+
+    const superBase = montarExclusivos(indice, "superesportivos");
+    const superItalia = filtrarOrdenarExclusivos(superBase, {
+      ordem: "frota",
+      raras: false,
+      busca: "",
+      pais: "italia",
+    });
+    expect(
+      superItalia.marcas.every((m) => m.categoria === "superesportivos"),
+    ).toBe(true);
+    expect(
+      superItalia.marcas.every((m) => slugPaisOrigem(m.origem) === "italia"),
+    ).toBe(true);
+
+    const buscaItalia = filtrarOrdenarExclusivos(base, {
+      ordem: "frota",
+      raras: false,
+      busca: "ferrari",
+      pais: "italia",
+    });
+    expect(buscaItalia.marcas.map((m) => m.slug)).toEqual(["ferrari"]);
+
+    const rarasUk = filtrarOrdenarExclusivos(base, {
+      ordem: "frota",
+      raras: true,
+      busca: "",
+      pais: "reino-unido",
+    });
+    expect(rarasUk.marcas.every((m) => m.raridade)).toBe(true);
+    expect(
+      rarasUk.marcas.every((m) => slugPaisOrigem(m.origem) === "reino-unido"),
+    ).toBe(true);
+
+    const euaIrlanda = filtrarOrdenarExclusivos(base, {
+      ordem: "frota",
+      raras: false,
+      busca: "",
+      pais: "eua-irlanda",
+    });
+    expect(euaIrlanda.marcas.map((m) => m.slug)).toEqual(["delorean"]);
   });
 
   it("ordena por frota, raras e nome", () => {
@@ -437,6 +586,7 @@ describe("filtrarOrdenarExclusivos", () => {
       ordem: "frota",
       raras: false,
       busca: "",
+      pais: "",
     });
     for (let i = 1; i < frota.marcas.length; i++) {
       expect(frota.marcas[i - 1]!.total).toBeGreaterThanOrEqual(
@@ -448,6 +598,7 @@ describe("filtrarOrdenarExclusivos", () => {
       ordem: "raras",
       raras: false,
       busca: "",
+      pais: "",
     });
     for (let i = 1; i < raras.marcas.length; i++) {
       expect(raras.marcas[i - 1]!.total).toBeLessThanOrEqual(
@@ -459,6 +610,7 @@ describe("filtrarOrdenarExclusivos", () => {
       ordem: "nome",
       raras: false,
       busca: "",
+      pais: "",
     });
     const nomes = nome.marcas.map((m) => m.nome);
     expect(nomes).toEqual(
@@ -471,6 +623,7 @@ describe("filtrarOrdenarExclusivos", () => {
       ordem: "frota",
       raras: false,
       busca: "pagani",
+      pais: "",
     });
     expect(f.grupos).toHaveLength(1);
     expect(f.grupos[0]!.id).toBe("superesportivos");
@@ -1273,11 +1426,13 @@ describe("comparativos e chips", () => {
       ordem: "nome",
       raras: true,
       busca: "urus",
+      pais: "italia",
     });
     const chip = comFiltro.find((c) => c.id === "alto-luxo")!;
     expect(chip.href).toContain("cat=alto-luxo");
     expect(chip.href).toContain("ordem=nome");
     expect(chip.href).toContain("raras=1");
     expect(chip.href).toContain("q=urus");
+    expect(chip.href).toContain("pais=italia");
   });
 });
