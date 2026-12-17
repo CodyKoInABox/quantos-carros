@@ -9,6 +9,7 @@ import { hashEstado, hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
+import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
 import { anos, pct } from "./municipio-mm";
 import { carregarIndice, carregarMarca } from "./mm";
@@ -647,6 +648,8 @@ export async function renderizarComparadorMM(
     '" data-voltar>← Voltar ao mapa</a> · ' +
     botaoCopiarLink() +
     (comCsv ? " · " + botaoBaixarCsv() : "") +
+    " · " +
+    botaoImprimir() +
     "</p>";
   const voltar = barraVoltar(false);
   container.innerHTML =

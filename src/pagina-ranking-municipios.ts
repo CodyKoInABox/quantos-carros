@@ -9,6 +9,7 @@ import { carregarTipoHistorico, mesCurto } from "./historico";
 import { esc } from "./html";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import { botaoImprimir } from "./imprimir";
 import { botaoCidadeAleatoria } from "./atalhos";
 import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
@@ -346,6 +347,8 @@ export async function renderizarRankingMunicipios(
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +
     botaoCopiarLink() +
+    " · " +
+    botaoImprimir() +
     "</p>";
   const chave = hashRankingMunicipios(e);
   // Troca só de filtro dentro da aba: mantém a rolagem e o foco no controle alterado.

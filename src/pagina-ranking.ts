@@ -18,6 +18,7 @@ import { aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
 import {
   HASH_DESTAQUES,
@@ -336,7 +337,7 @@ export async function renderizarRanking(
   uf: string | null,
 ): Promise<void> {
   const id = ++renderAtual;
-  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ${botaoCopiarLink()}</p>`;
+  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>`;
   container.innerHTML = `${voltar}<p class="carregando-mm" aria-busy="true">Carregando rankings…</p>`;
   try {
     const indice = await carregarIndice();

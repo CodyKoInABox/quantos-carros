@@ -28,6 +28,7 @@ import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
+import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
 import { linkMapaVeiculo } from "./selecao";
 import { hashCompararMM } from "./comparar-mm-rotas";
@@ -455,13 +456,14 @@ function botaoComparar(aba: "marcas" | "modelos", chave: string): string {
 
 function voltar(veiculo?: { marca: string; modelo: string | null }): string {
   const mapa = `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>`;
-  if (!veiculo) return `<p>${mapa} · ${botaoCopiarLink()}</p>`;
+  if (!veiculo)
+    return `<p>${mapa} · ${botaoCopiarLink()} · ${botaoImprimir()}</p>`;
   const alvo = linkMapaVeiculo(
     window.location.pathname,
     veiculo.marca,
     veiculo.modelo,
   );
-  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()}</p>`;
+  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoImprimir()}</p>`;
 }
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
