@@ -2364,3 +2364,40 @@ input:disabled {
 .rmm-tabela td.rmm-destaque {
   font-weight: 700;
 }
+
+/* Botão "Salvar imagem" do mapa. */
+.salvar-imagem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.salvar-imagem:hover:not(:disabled) {
+  border-color: var(--cor-borda-forte);
+  background: var(--cor-superficie);
+}
+
+.salvar-imagem:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.salvar-imagem svg {
+  flex: none;
+}
+
+@media (max-width: 600px) {
+  .salvar-imagem {
+    margin-left: 0;
+  }
+}

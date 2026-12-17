@@ -725,6 +725,62 @@ async function iniciar(): Promise<void> {
       }
     };
 
+    // ----- Salvar imagem do mapa (PNG) -----
+    const botaoImagem = el<HTMLButtonElement>("salvar-imagem");
+    const textoImagem = botaoImagem.querySelector<HTMLElement>(
+      ".salvar-imagem-texto",
+    )!;
+    const statusImagem = el("salvar-imagem-status");
+    let exportando = false;
+    botaoImagem.addEventListener("click", async () => {
+      if (exportando) return;
+      exportando = true;
+      botaoImagem.disabled = true;
+      botaoImagem.setAttribute("aria-busy", "true");
+      textoImagem.textContent = "Gerando…";
+      statusImagem.textContent = "Gerando imagem do mapa…";
+      try {
+        await mapaPreguicoso.carregar();
+        const exportar = await import("./exportar-mapa-png");
+        const capturado = await mapa.capturarImagem();
+        if (exportar.imagemVazia(capturado))
+          throw new Error("O mapa capturado está vazio");
+        const legenda = exportar.lerLegenda(el("legenda"));
+        const escopo = exportar.lerEscopo(avisoFoco);
+        const tema =
+          document.documentElement.getAttribute("data-tema") === "escuro"
+            ? "escuro"
+            : "claro";
+        const areaMapa = el("mapa");
+        const imagem = exportar.comporImagemMapa({
+          mapa: capturado,
+          larguraCss: areaMapa.clientWidth || capturado.width,
+          alturaCss: areaMapa.clientHeight || capturado.height,
+          titulo: legenda.titulo,
+          subtitulo: exportar.montarSubtitulo(escopo, legenda.nota),
+          legenda: legenda.itens,
+          fonte: exportar.textoFonte(formatarMes(dados.frota.mes)),
+          tema,
+        });
+        const blob = await exportar.canvasParaBlob(imagem);
+        exportar.baixarBlob(
+          blob,
+          exportar.nomeArquivoPng(legenda.titulo, escopo, legenda.nota),
+        );
+        statusImagem.textContent = "Imagem do mapa salva.";
+      } catch (e) {
+        console.error(e);
+        textoImagem.textContent = "Erro ao salvar";
+        statusImagem.textContent = "Não foi possível salvar a imagem do mapa.";
+        await new Promise((r) => setTimeout(r, 2500));
+      } finally {
+        exportando = false;
+        botaoImagem.disabled = false;
+        botaoImagem.removeAttribute("aria-busy");
+        textoImagem.textContent = "Salvar imagem";
+      }
+    });
+
     criarBusca(el("filtro-veiculo"), [], {
       id: "filtro-veiculo-campo",
       rotulo: "Filtrar por marca ou modelo",
