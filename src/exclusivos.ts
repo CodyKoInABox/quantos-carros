@@ -642,6 +642,12 @@ export function linkCompararTopExclusivos(
   );
 }
 
+/** Quantidade padrão na UI de "Modelos mais comuns neste recorte". */
+export const LIMITE_MODELOS_PADRAO = 10;
+
+/** Máximo de modelos ao expandir a lista na UI. */
+export const LIMITE_MODELOS_EXPANDIDO = 25;
+
 /** Modelo no ranking "mais comuns" do recorte de exclusivos. */
 export interface ItemModeloExclusivo {
   modeloId: number;
@@ -664,12 +670,12 @@ export interface TopModelosExclusivos {
 
 /**
  * Até `limite` modelos mais comuns entre as marcas do recorte (já filtrado).
- * Usa só o índice MM — sem rede.
+ * Usa só o índice MM — sem rede. Passe `Infinity` para listar todos (CSV).
  */
 export function topModelosExclusivos(
   indice: IndiceMM,
   marcas: readonly MarcaExclusiva[],
-  limite = 10,
+  limite = LIMITE_MODELOS_PADRAO,
 ): TopModelosExclusivos {
   if (!marcas.length) {
     return { itens: [], totalModelos: 0, compararTop3: null };
@@ -895,6 +901,64 @@ export function nomeArquivoCsvExclusivos(
   if (categoria && categoria !== "todas") partes.push(categoria);
   const p = pais.trim();
   if (p) partes.push(p);
+  return partes.join("-") + ".csv";
+}
+
+const COLUNAS_CSV_MODELOS_EXCLUSIVOS = [
+  "posicao",
+  "marca",
+  "modelo",
+  "categoria",
+  "origem",
+  "veiculos",
+  "mes_referencia",
+] as const;
+
+/**
+ * CSV de todos os modelos do recorte de `#/exclusivos` (UTF-8 com BOM, `;`).
+ * Uma linha por modelo, ordenado por veículos desc — sem truncar em 10/25.
+ */
+export function csvModelosExclusivos(
+  indice: IndiceMM,
+  marcas: readonly MarcaExclusiva[],
+): string {
+  const porSlug = new Map(marcas.map((m) => [m.slug, m]));
+  const { itens } = topModelosExclusivos(indice, marcas, Infinity);
+  const mes = indice.mes || "";
+  const linhas = itens.map((item, i) => {
+    const marca = porSlug.get(item.marcaSlug);
+    return [
+      i + 1,
+      item.marcaNome,
+      item.modeloNome,
+      marca ? rotuloCategoriaExclusiva(marca.categoria) : "",
+      marca?.origem ?? "",
+      item.total,
+      mes,
+    ];
+  });
+  return gerarCsv(COLUNAS_CSV_MODELOS_EXCLUSIVOS, linhas);
+}
+
+/**
+ * Nome do arquivo CSV de modelos conforme filtros do recorte e mês.
+ * Ex.: `quantos-carros-exclusivos-modelos-2026-01.csv`,
+ * `quantos-carros-exclusivos-modelos-superesportivos-italia-raras-2026-01.csv`.
+ */
+export function nomeArquivoCsvModelosExclusivos(
+  estado: EstadoExclusivos,
+  mes: string,
+): string {
+  const partes = ["quantos-carros-exclusivos-modelos"];
+  if (estado.categoria && estado.categoria !== "todas")
+    partes.push(estado.categoria);
+  const pais = (estado.pais ?? "").trim();
+  if (pais) partes.push(pais);
+  if (estado.raras) partes.push("raras");
+  const busca = slugNome((estado.busca ?? "").trim());
+  if (busca) partes.push(busca);
+  const ref = mes.trim();
+  if (ref) partes.push(ref);
   return partes.join("-") + ".csv";
 }
 

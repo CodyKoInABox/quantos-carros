@@ -4301,7 +4301,8 @@ input:disabled {
   margin: 0 0 0.45rem;
 }
 
-.exc-geo-acoes {
+.exc-geo-acoes,
+.exc-modelos-acoes {
   margin: 0.45rem 0 0;
   font-size: 0.9rem;
 }
@@ -4848,6 +4849,7 @@ input:disabled {
   .exc-comparativos,
   .exc-comp-modos,
   .exc-modelos-ranking-foto,
+  .exc-modelos-acoes,
   .exc-geo-carregar,
   .exc-geo-modos,
   .exc-geo-acoes,

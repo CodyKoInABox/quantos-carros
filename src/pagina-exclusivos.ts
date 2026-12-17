@@ -15,14 +15,18 @@ import {
   CATALOGO_EXCLUSIVOS,
   ESTADO_EXCLUSIVOS_PADRAO,
   LIMIAR_RARIDADE,
+  LIMITE_MODELOS_EXPANDIDO,
+  LIMITE_MODELOS_PADRAO,
   chipsCategoriaExclusivos,
   composicaoCategoriasExclusivas,
   composicaoPaisesExclusivos,
+  csvModelosExclusivos,
   filtrarOrdenarExclusivos,
   hashExclusivosEstado,
   lerEstadoExclusivos,
   linkCompararTopExclusivos,
   montarExclusivos,
+  nomeArquivoCsvModelosExclusivos,
   nomePaisExclusivo,
   paisesExclusivos,
   renderizarOrigemClicavel,
@@ -501,10 +505,16 @@ function corpo(m: ExclusivosMontados, estado: EstadoExclusivos): string {
   return gradeFiltrada(m);
 }
 
-function secaoTopModelos(indice: IndiceMM, m: ExclusivosMontados): string {
+function secaoTopModelos(
+  indice: IndiceMM,
+  m: ExclusivosMontados,
+  expandido: boolean,
+): string {
+  const limite = expandido ? LIMITE_MODELOS_EXPANDIDO : LIMITE_MODELOS_PADRAO;
   const { itens, totalModelos, compararTop3 } = topModelosExclusivos(
     indice,
     m.marcas,
+    limite,
   );
   if (!itens.length) return "";
 
@@ -521,8 +531,24 @@ function secaoTopModelos(indice: IndiceMM, m: ExclusivosMontados): string {
     : "";
   const max = itens[0]!.total;
 
+  const btnMais =
+    totalModelos > LIMITE_MODELOS_PADRAO
+      ? `<button type="button" class="copiar-link exc-modelos-mais" data-exc-modelos-mais>` +
+        (expandido
+          ? `Mostrar só top ${LIMITE_MODELOS_PADRAO}`
+          : totalModelos <= LIMITE_MODELOS_EXPANDIDO
+            ? `Ver todos os ${esc(formatarInteiro(totalModelos))} modelos`
+            : `Ver top ${LIMITE_MODELOS_EXPANDIDO} modelos`) +
+        `</button>`
+      : "";
+  const btnCsv =
+    `<button type="button" class="copiar-link baixar-csv exc-modelos-csv" data-exc-modelos-csv ` +
+    `title="Baixar todos os modelos deste recorte em CSV (para Excel)">` +
+    `Baixar CSV (modelos)</button>`;
+  const acoes = `<p class="exc-modelos-acoes">${btnMais}${btnMais ? " · " : ""}${btnCsv}</p>`;
+
   return (
-    `<section class="secao exc-secao exc-modelos-top" aria-label="Modelos mais comuns neste recorte">` +
+    `<section class="secao exc-secao exc-modelos-top" data-exc-modelos-top aria-label="Modelos mais comuns neste recorte">` +
     `<div class="mm-subcabecalho">` +
     `<h3>Modelos mais comuns neste recorte</h3>` +
     comparar +
@@ -546,7 +572,9 @@ function secaoTopModelos(indice: IndiceMM, m: ExclusivosMontados): string {
         );
       })
       .join("") +
-    `</ol></section>`
+    `</ol>` +
+    acoes +
+    `</section>`
   );
 }
 
@@ -554,6 +582,7 @@ function blocoDinamico(
   indice: IndiceMM,
   m: ExclusivosMontados,
   estado: EstadoExclusivos,
+  modelosExpandidos: boolean,
 ): string {
   return (
     faixaResumo(m) +
@@ -561,7 +590,7 @@ function blocoDinamico(
     atalhoComparar(m) +
     chipsComparativos(m) +
     `<div data-exc-corpo>${corpo(m, estado)}</div>` +
-    secaoTopModelos(indice, m)
+    secaoTopModelos(indice, m, modelosExpandidos)
   );
 }
 
@@ -814,6 +843,8 @@ function desenhar(
   if (cartao) atualizarCacheCartaoExclusivos({ dados: cartao });
   else limparCacheCartaoExclusivos();
 
+  let modelosExpandidos = false;
+
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho">` +
@@ -823,7 +854,7 @@ function desenhar(
     `Dados de ${esc(mesFmt)}</p></header>` +
     chipsFiltro(estado) +
     controles(estado, base.resumo.raridades.length, listaPaises) +
-    `<div data-exc-dinamico>${blocoDinamico(indice, m, estado)}</div>` +
+    `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos)}</div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. ` +
     `<a href="${HASH_EXCLUSIVOS}">Ver todas as categorias</a> · ` +
@@ -912,12 +943,39 @@ function desenhar(
       });
   };
 
+  const pintarTopModelos = () => {
+    const el = container.querySelector<HTMLElement>("[data-exc-modelos-top]");
+    if (!el) return;
+    el.outerHTML = secaoTopModelos(indice, recorteAtual, modelosExpandidos);
+    ligarTopModelos();
+    const novo = container.querySelector<HTMLElement>("[data-exc-modelos-top]");
+    if (novo) void aplicarFotos(novo, () => idDesenho === renderAtual);
+  };
+
+  const ligarTopModelos = () => {
+    container
+      .querySelector("[data-exc-modelos-mais]")
+      ?.addEventListener("click", () => {
+        modelosExpandidos = !modelosExpandidos;
+        pintarTopModelos();
+      });
+    container
+      .querySelector("[data-exc-modelos-csv]")
+      ?.addEventListener("click", () => {
+        baixarCsv(
+          nomeArquivoCsvModelosExclusivos(estadoAtual(), mesCsv),
+          csvModelosExclusivos(indice, recorteAtual.marcas),
+        );
+      });
+  };
+
   const atualizar = (proximo: EstadoExclusivos, focarBusca = false) => {
     sincronizarUrl(proximo);
     const filtrado = filtrarOrdenarExclusivos(base, proximo);
     recorteAtual = filtrado;
     geoCidadesExpandidas = false;
     geoEstadosExpandidos = false;
+    modelosExpandidos = false;
     const cartaoNovo = prepararCartaoExclusivos(filtrado, mesFmt, proximo.pais);
     if (cartaoNovo) atualizarCacheCartaoExclusivos({ dados: cartaoNovo });
     else limparCacheCartaoExclusivos();
@@ -927,12 +985,18 @@ function desenhar(
 
     const din = container.querySelector<HTMLElement>("[data-exc-dinamico]");
     if (din) {
-      din.innerHTML = blocoDinamico(indice, filtrado, proximo);
+      din.innerHTML = blocoDinamico(
+        indice,
+        filtrado,
+        proximo,
+        modelosExpandidos,
+      );
       void aplicarFotos(din, () => idDesenho === renderAtual);
     }
 
     ligarLimpar();
     ligarComposicao();
+    ligarTopModelos();
     if (geoAtivado) void carregarGeo(filtrado);
     if (focarBusca)
       container.querySelector<HTMLInputElement>("#exc-busca")?.focus();
@@ -999,11 +1063,17 @@ function desenhar(
             "[data-exc-dinamico]",
           );
           if (din) {
-            din.innerHTML = blocoDinamico(indice, recorteAtual, estadoAtual());
+            din.innerHTML = blocoDinamico(
+              indice,
+              recorteAtual,
+              estadoAtual(),
+              modelosExpandidos,
+            );
             void aplicarFotos(din, () => idDesenho === renderAtual);
           }
           ligarLimpar();
           ligarComposicao();
+          ligarTopModelos();
         });
       });
   };
@@ -1038,6 +1108,7 @@ function desenhar(
     });
   ligarLimpar();
   ligarComposicao();
+  ligarTopModelos();
   ligarGeoCarregar();
   if (geoAtivado) void carregarGeo(m);
 }
