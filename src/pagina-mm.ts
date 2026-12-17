@@ -26,6 +26,8 @@ import type { Histograma, IndiceMM, ModeloDaMarca } from "./mm";
 import { aplicarFotoRuntime, aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
+import { botaoCopiarLink } from "./copiar-link";
+import { tituloPagina } from "./titulos";
 import { linkMapaVeiculo } from "./selecao";
 import {
   hashEstado,
@@ -438,19 +440,19 @@ function secaoModelosDaMarca(c: Ctx): string {
 
 function voltar(veiculo?: { marca: string; modelo: string | null }): string {
   const mapa = `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>`;
-  if (!veiculo) return `<p>${mapa}</p>`;
+  if (!veiculo) return `<p>${mapa} · ${botaoCopiarLink()}</p>`;
   const alvo = linkMapaVeiculo(
     window.location.pathname,
     veiculo.marca,
     veiculo.modelo,
   );
-  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a></p>`;
+  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()}</p>`;
 }
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
   const adj = o === "Marca" ? "encontrada" : "encontrado";
   container.innerHTML = `${voltar()}<h2>${o} não ${adj}</h2><p>Confira o endereço ou use a busca.</p>`;
-  document.title = `${o} não ${adj} – Quantos Carros`;
+  document.title = tituloPagina(`${o} não ${adj}`);
 }
 
 async function preparar(
@@ -538,7 +540,7 @@ export async function renderizarMarca(
       secaoAnos(c) +
       secaoVersoes(c) +
       notaFonte(c);
-    document.title = `${marca.nome} – marcas – Quantos Carros`;
+    document.title = tituloPagina(marca.nome);
     ligarListas(container, c);
     void aplicarFotos(container, () => id === renderAtual);
     window.scrollTo(0, 0);
@@ -617,7 +619,7 @@ export async function renderizarModelo(
       secaoAnos(c) +
       secaoVersoes(c) +
       notaFonte(c);
-    document.title = `${alvo.nome} – modelos – Quantos Carros`;
+    document.title = tituloPagina(alvo.nome);
     ligarListas(container, c);
     void aplicarFotos(container, () => id === renderAtual).then(() =>
       aplicarFotoRuntime(container, () => id === renderAtual),

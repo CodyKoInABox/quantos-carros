@@ -18,6 +18,8 @@ import {
   hashRegiao,
 } from "./rotas";
 import { linkMapa } from "./municipio";
+import { botaoCopiarLink } from "./copiar-link";
+import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
 import {
   agregarLugar,
@@ -1055,7 +1057,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Brasil</h2>` +
-    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · ${botaoCopiarLink()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(dados) +
     secaoLugares(dados) +
     secaoTipos(dados) +
@@ -1063,7 +1065,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     `<div class="br-mm" aria-busy="true"><section class="secao"><h3>Marcas e modelos mais comuns no Brasil</h3><p class="carregando-mm">Carregando marcas e modelos…</p></section></div>` +
     `<div class="br-perfil" aria-busy="true"><section class="secao"><h3>Perfil da frota brasileira</h3><p class="carregando-mm">Carregando o perfil da frota…</p></section></div>` +
     fontes(dados);
-  document.title = "Brasil – Quantos Carros";
+  document.title = tituloPagina("Brasil");
 
   container.addEventListener("click", (ev) => {
     const b = (ev.target as Element | null)?.closest?.(".br-ordenar");

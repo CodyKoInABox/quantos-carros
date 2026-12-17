@@ -7,6 +7,8 @@ import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { carregarTipoHistorico, mesCurto } from "./historico";
 import { esc } from "./html";
 import { linkMapa } from "./municipio";
+import { botaoCopiarLink } from "./copiar-link";
+import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
 import { hashEstado, hashMunicipio } from "./rotas";
 import { abasRanking } from "./ranking-municipios";
@@ -344,7 +346,11 @@ export async function renderizarRankingMunicipios(
     uf: estadoLido.uf && dados.meta.ufs[estadoLido.uf] ? estadoLido.uf : null,
   };
   const voltar =
-    '<p><a href="' + esc(linkMapa()) + '" data-voltar>← Voltar ao mapa</a></p>';
+    '<p><a href="' +
+    esc(linkMapa()) +
+    '" data-voltar>← Voltar ao mapa</a> · ' +
+    botaoCopiarLink() +
+    "</p>";
   const chave = hashRankingMunicipios(e);
   // Troca só de filtro dentro da aba: mantém a rolagem e o foco no controle alterado.
   const mesmaAba = container.dataset.rmAba === "1";
@@ -417,7 +423,7 @@ export async function renderizarRankingMunicipios(
     ligarSelect("#rm-pop", (v) => ({ pop: Number(v) || 0 }));
     ligarSelect("#rm-ordem", (v) => ({ ordem: v === "asc" ? "asc" : "desc" }));
 
-    document.title = "Ranking de municípios – " + lugar + " – Quantos Carros";
+    document.title = tituloPagina("Ranking de municípios", lugar);
     if (mesmaAba) {
       window.scrollTo(0, rolagem);
       if (focoId) container.querySelector<HTMLElement>("#" + focoId)?.focus();

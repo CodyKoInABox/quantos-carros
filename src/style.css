@@ -1810,3 +1810,55 @@ button.rm-csv {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+/* Botão "Copiar link" */
+.copiar-link-area {
+  display: inline;
+  white-space: nowrap;
+}
+
+.copiar-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #0969da;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.copiar-link:hover {
+  color: #1d68b2;
+}
+
+.copiar-link-status {
+  margin-left: 0.35rem;
+  color: #1a7f37;
+  font-size: 0.9em;
+}
+
+.copiar-link-status:empty {
+  display: none;
+}
+
+/* Página "Sobre os dados e metodologia" */
+.sobre-secao h3 {
+  margin-bottom: 0.4rem;
+}
+
+.sobre-lista {
+  margin: 0;
+  padding-left: 1.2rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sobre-lista li + li {
+  margin-top: 0.5rem;
+}
+
+.sobre-secao p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

@@ -30,7 +30,9 @@ import { criarBusca } from "./busca-ui";
 import { renderizarMunicipio } from "./municipio";
 import { renderizarMarca, renderizarModelo } from "./pagina-mm";
 import { renderizarRanking } from "./pagina-ranking";
-import { hashMunicipio, lerRota } from "./rotas";
+import { HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
+import { ligarCopiarLink } from "./copiar-link";
+import { TITULO_MAPA, tituloPagina } from "./titulos";
 import { camadaDoTipo, carregarCamadaVeiculo, tituloDaLegenda } from "./camada";
 import type { Camada } from "./camada";
 import {
@@ -265,7 +267,7 @@ function montarRodape(dados: Dados): void {
       ? ` ${formatarInteiro(naoInf)} veículo(s) sem município informado não aparecem no mapa.`
       : "") +
     `</p><p>Código sob licença <a href="https://github.com/CodyKoInABox/quantos-carros/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. ` +
-    `Dados: SENATRAN e IBGE.</p>`;
+    `Dados: SENATRAN e IBGE. <a href="${HASH_SOBRE}">Sobre os dados e metodologia</a></p>`;
 }
 
 function montarControles(tipos: Tipo[], selecao: Selecao): void {
@@ -970,6 +972,20 @@ async function iniciar(): Promise<void> {
                 "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
             },
           );
+        } else if (rota.pagina === "sobre") {
+          document.title = tituloPagina("Sobre os dados");
+          void import("./pagina-sobre").then(
+            (m) => {
+              const atual = lerRota(window.location.hash);
+              if (atual.pagina === "sobre")
+                void m.renderizarSobre(pagina, dados);
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
+            },
+          );
         } else if (rota.pagina === "estado" || rota.pagina === "regiao") {
           const rotaLugar = rota;
           void import("./pagina-regiao-estado").then(
@@ -1004,11 +1020,12 @@ async function iniciar(): Promise<void> {
       } else {
         pagina.hidden = true;
         for (const p of partesMapa) p.hidden = false;
-        document.title = "Quantos Carros";
+        document.title = TITULO_MAPA;
         if (mostrandoMunicipio) mapa.redimensionar();
         mostrandoMunicipio = false;
       }
     };
+    ligarCopiarLink();
     window.addEventListener("hashchange", mostrarRota);
     mostrarRota();
 
