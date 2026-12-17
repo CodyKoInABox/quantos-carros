@@ -1,6 +1,7 @@
 /** Agregações geográficas (município → UF → região → Brasil) para marcas e modelos. Puras. */
 
-import { hashCompararMM } from "./comparar-mm-rotas";
+import { hashComparar } from "./comparar";
+import { hashCompararEstados, hashCompararMM } from "./comparar-mm-rotas";
 import type { Dados } from "./dados";
 
 export const REGIOES: Record<string, string> = {
@@ -199,4 +200,45 @@ export function linkCompararTopModelos(
 /** Rótulo do atalho: "Comparar top 3 modelos" ou "Comparar 2 modelos". */
 export function rotuloCompararTopModelos(n: number): string {
   return n >= 3 ? "Comparar top 3 modelos" : "Comparar 2 modelos";
+}
+
+/**
+ * Link do comparador de estados com os 2 ou 3 primeiros da ordenação ativa.
+ * Precisa de pelo menos 2 estados.
+ */
+export function linkCompararTopEstadosMM(
+  ufs: readonly Grupo[],
+  ordem: OrdemGruposMM,
+  alvoTotal: number,
+  frotaBr: number,
+  nome: (chave: string) => string = (k) => k,
+): { href: string; n: number } | null {
+  const shareBr = frotaBr > 0 ? alvoTotal / frotaBr : 0;
+  const top = ordenarGruposMM(ufs, ordem, { shareBr, nome })
+    .slice(0, 3)
+    .map((g) => g.chave);
+  if (top.length < 2) return null;
+  return { href: hashCompararEstados(top), n: top.length };
+}
+
+/** Rótulo: "Comparar top 3 estados" ou "Comparar top 2 estados". */
+export function rotuloCompararTopEstadosMM(n: number): string {
+  return n >= 3 ? "Comparar top 3 estados" : "Comparar top 2 estados";
+}
+
+/**
+ * Link do comparador de cidades com os 2 ou 3 primeiros (ordem já recebida).
+ * Precisa de pelo menos 2 cidades.
+ */
+export function linkCompararTopCidadesMM(
+  cidades: readonly Pick<CidadeNoRanking, "codigo">[],
+): { href: string; n: number } | null {
+  const top = cidades.slice(0, 3).map((c) => c.codigo);
+  if (top.length < 2) return null;
+  return { href: hashComparar(top), n: top.length };
+}
+
+/** Rótulo: "Comparar top 3" ou "Comparar top 2". */
+export function rotuloCompararTopCidadesMM(n: number): string {
+  return `Comparar top ${n >= 3 ? 3 : 2}`;
 }

@@ -1181,6 +1181,22 @@ html[data-tema="escuro"] .busca-estrela {
   margin: 0 0 0.45rem;
 }
 
+.mm-uf-ordem .cmp-link-cidade {
+  margin: 0;
+}
+
+.mm-subcabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  align-items: baseline;
+  margin: 0 0 0.45rem;
+}
+
+.mm-subcabecalho h4 {
+  margin: 0;
+}
+
 .tabela thead th.mm-col-ordenada {
   color: var(--cor-texto);
 }
