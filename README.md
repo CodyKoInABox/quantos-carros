@@ -44,6 +44,12 @@ A página do modelo mostra uma foto do modelo (quando há), com autor e licença
 Wikimedia Commons. As listas de modelos nas páginas de marca, de ranking e da cidade mostram
 miniaturas. O arquivo `mm/fotos.json` só é baixado nessas páginas, depois que o conteúdo aparece,
 e a página inicial não o baixa.
+Quando o modelo não está em `mm/fotos.json`, só a página do modelo procura uma foto na hora no
+Wikidata (item do modelo e imagem P18) e no Wikimedia Commons (autor e licença), com as mesmas
+regras do pipeline: o item precisa ser um modelo de veículo com o nome da marca e do modelo, e a
+foto precisa ser JPG, PNG ou WebP com licença livre. O resultado (inclusive quando não há foto)
+fica guardado no navegador por alguns dias. Se não houver foto válida ou a consulta falhar, a
+página aparece sem foto.
 
 ## Como rodar
 

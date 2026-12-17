@@ -23,7 +23,7 @@ import {
   textoRazao,
 } from "./mm";
 import type { Histograma, IndiceMM, ModeloDaMarca } from "./mm";
-import { aplicarFotos, chaveModelo } from "./fotos";
+import { aplicarFotoRuntime, aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { linkMapaVeiculo } from "./selecao";
@@ -570,7 +570,7 @@ export async function renderizarModelo(
       voltar({ marca: marca.slug, modelo: modelo.slug }) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(alvo.nome)}</h2>` +
       `<p class="municipio-sub">Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}</p></header>` +
-      `<div class="foto-modelo-espaco" data-foto-cartao="${chaveModelo(indice, modelo.id)}" data-foto-nome="${esc(alvo.nome)}" hidden></div>` +
+      `<div class="foto-modelo-espaco" data-foto-cartao="${chaveModelo(indice, modelo.id)}" data-foto-nome="${esc(alvo.nome)}" data-foto-runtime="${esc(chaveModelo(indice, modelo.id))}" data-foto-alvo="${esc([marca.nome, modelo.nome, modelo.grupo].map(encodeURIComponent).join("|"))}" hidden></div>` +
       cartoes([
         [
           "Veículos no Brasil",
@@ -601,7 +601,9 @@ export async function renderizarModelo(
       notaFonte(c);
     document.title = `${alvo.nome} – modelos – Quantos Carros`;
     ligarListas(container, c);
-    void aplicarFotos(container, () => id === renderAtual);
+    void aplicarFotos(container, () => id === renderAtual).then(() =>
+      aplicarFotoRuntime(container, () => id === renderAtual),
+    );
     window.scrollTo(0, 0);
   } catch (e) {
     if (id === renderAtual) erro(container, e);

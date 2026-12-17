@@ -132,6 +132,63 @@ function preencher(raiz: HTMLElement, fotos: Fotos): void {
   ligarErrosDeFoto(raiz);
 }
 
+let controleRuntime: AbortController | null = null;
+
+/**
+ * Só na página do modelo: se o catálogo estático não tem foto, procura no Wikidata/Commons
+ * na hora. O código dessa busca só é baixado quando precisa.
+ */
+export async function aplicarFotoRuntime(
+  raiz: HTMLElement,
+  aindaAtual: () => boolean = () => true,
+): Promise<void> {
+  if (!aindaAtual()) return;
+  // Uma busca da página anterior não deve mais mexer na tela.
+  controleRuntime?.abort();
+  controleRuntime = null;
+  const espaco = raiz.querySelector<HTMLElement>("[data-foto-runtime]");
+  if (!espaco) return;
+  const chave = espaco.dataset.fotoRuntime ?? "";
+  const nome = espaco.dataset.fotoNome ?? "";
+  const [marca, modelo, grupo] = (espaco.dataset.fotoAlvo ?? "")
+    .split("|")
+    .map((p) => {
+      try {
+        return decodeURIComponent(p);
+      } catch {
+        return "";
+      }
+    });
+  delete espaco.dataset.fotoRuntime;
+  delete espaco.dataset.fotoAlvo;
+  // Foto do catálogo estático já está no cartão: não consulta o Wikidata.
+  if (!chave || espaco.querySelector("figure.foto-modelo")) return;
+  if (!marca || !modelo) return;
+  const controle = new AbortController();
+  controleRuntime = controle;
+  try {
+    const rt = await import("./fotos-runtime");
+    const r = await rt.fotoRuntime(
+      chave,
+      { marca, modelo, grupo },
+      { signal: controle.signal },
+    );
+    if (
+      r.tipo !== "foto" ||
+      controle.signal.aborted ||
+      !aindaAtual() ||
+      !espaco.isConnected
+    )
+      return;
+    espaco.innerHTML = cartaoFoto(r.foto, nome);
+    espaco.classList.add("foto-modelo-nova");
+    espaco.hidden = false;
+    ligarErrosDeFoto(espaco);
+  } catch {
+    // sem foto: a página segue igual
+  }
+}
+
 /**
  * Depois que a página foi desenhada, busca as fotos e preenche os espaços marcados:
  * `[data-foto-cartao="marca/modelo"]` (cartão) e `[data-foto-mini="marca/modelo"]` (miniatura).
