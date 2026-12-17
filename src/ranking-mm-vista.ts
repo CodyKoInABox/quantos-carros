@@ -9,6 +9,7 @@ import { esc } from "./html";
 import type { IndiceMM } from "./mm";
 import { anos, pct } from "./municipio-mm";
 import {
+  aplicarPresetRankingMM,
   carregarDetalhesMM,
   csvRankingMM,
   hashRankingMM,
@@ -22,6 +23,8 @@ import {
   nomeArquivoCsvMM,
   ORDENS_MM,
   PASSOS_MM,
+  presetRankingMMAtivo,
+  presetsRankingMMDisponiveis,
   proximoLimite,
   resumirRankingMM,
 } from "./ranking-mm";
@@ -89,6 +92,32 @@ function tipoDe(e: EstadoRankingMM): TipoRankingMM {
   return e.tipo ?? "modelos";
 }
 
+/** Faixa de chips de preset acima da barra de filtros. */
+function faixaPresets(e: EstadoRankingMM, uf: string | null): string {
+  const ativo = presetRankingMMAtivo(e, uf);
+  return (
+    '<div class="rm-presets" role="group" aria-label="Atalhos de ranking">' +
+    presetsRankingMMDisponiveis(uf)
+      .map((p) => {
+        const href = hashRankingMM(uf, aplicarPresetRankingMM(e, p));
+        const ligado = p.id === ativo;
+        return (
+          '<a class="preset-chip' +
+          (ligado ? " ativo" : "") +
+          '" href="' +
+          esc(href) +
+          '"' +
+          (ligado ? ' aria-current="true"' : ' aria-current="false"') +
+          ">" +
+          esc(p.rotulo) +
+          "</a>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
+
 export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
   const tipo = e.tipo ?? "";
   const ordens = ORDENS_MM.map((o) => {
@@ -105,6 +134,7 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     ).join("");
   return (
     `<section class="secao rmm" id="rmm"><h3>Explorar o ranking</h3>` +
+    faixaPresets(e, uf) +
     `<div class="lista-controles rmm-controles">` +
     `<label>Mostrar <select id="rmm-tipo"><option value=""${tipo === "" ? " selected" : ""}>Visão geral</option><option value="marcas"${tipo === "marcas" ? " selected" : ""}>Marcas</option><option value="modelos"${tipo === "modelos" ? " selected" : ""}>Modelos</option></select></label>` +
     `<label>Ordenar por <select id="rmm-ordem"${e.tipo === null ? " disabled" : ""}>${ordens}</select></label>` +

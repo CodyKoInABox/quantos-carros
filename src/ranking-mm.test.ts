@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { lerRota } from "./rotas";
 import {
+  aplicarPresetRankingMM,
   csvRankingMM,
   ESTADO_MM_PADRAO,
   hashRankingMM,
   lerEstadoRankingMM,
   linkCompararTop3,
   linkCompararTopMM,
+  MINIMO_AUTOMATICO,
+  MINIMOS_MM,
   minimoAutomaticoAplicado,
   minimoEfetivo,
   montarRankingMM,
   ordensDisponiveis,
+  PRESETS_RANKING_MM,
+  presetRankingMMAtivo,
+  presetsRankingMMDisponiveis,
   proximoLimite,
   resumirRankingMM,
 } from "./ranking-mm";
@@ -361,6 +367,158 @@ describe("resumirRankingMM", () => {
     expect(r.itens).toBe(5);
     expect(r.veiculos).toBe(15_000);
     expect(r.pctFrota).toBe(15);
+  });
+});
+
+describe("PRESETS_RANKING_MM", () => {
+  it("tem 6 presets com ids únicos, rótulos e mínimo canônico", () => {
+    expect(PRESETS_RANKING_MM).toHaveLength(6);
+    expect(MINIMO_AUTOMATICO).toBe(10_000);
+    expect(MINIMOS_MM.some((m) => m.valor === MINIMO_AUTOMATICO)).toBe(true);
+    const ids = PRESETS_RANKING_MM.map((p) => p.id);
+    expect(ids).toEqual([
+      "marcas-comuns",
+      "modelos-comuns",
+      "modelos-novos",
+      "modelos-antigos",
+      "modelos-importados",
+      "modelos-espalhados",
+    ]);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const p of PRESETS_RANKING_MM) {
+      expect(p.rotulo.trim().length).toBeGreaterThan(0);
+      expect(MINIMOS_MM.some((m) => m.valor === p.minimo)).toBe(true);
+    }
+    expect(PRESETS_RANKING_MM[0]).toMatchObject({
+      id: "marcas-comuns",
+      rotulo: "Marcas mais comuns",
+      tipo: "marcas",
+      ordem: "mais-comuns",
+      minimo: 0,
+    });
+    expect(PRESETS_RANKING_MM[1]).toMatchObject({
+      id: "modelos-comuns",
+      tipo: "modelos",
+      ordem: "mais-comuns",
+      minimo: 0,
+    });
+    expect(PRESETS_RANKING_MM[2]).toMatchObject({
+      id: "modelos-novos",
+      tipo: "modelos",
+      ordem: "mais-novos",
+      minimo: MINIMO_AUTOMATICO,
+    });
+    expect(PRESETS_RANKING_MM[3]).toMatchObject({
+      id: "modelos-antigos",
+      ordem: "mais-antigos",
+      minimo: MINIMO_AUTOMATICO,
+    });
+    expect(PRESETS_RANKING_MM[4]).toMatchObject({
+      id: "modelos-importados",
+      ordem: "mais-importados",
+      minimo: MINIMO_AUTOMATICO,
+    });
+    expect(PRESETS_RANKING_MM[5]).toMatchObject({
+      id: "modelos-espalhados",
+      ordem: "mais-espalhados",
+      minimo: 0,
+    });
+  });
+
+  it("Brasil tem os 6; UF só os sem detalhes", () => {
+    expect(presetsRankingMMDisponiveis(null)).toEqual(PRESETS_RANKING_MM);
+    expect(presetsRankingMMDisponiveis(null)).toHaveLength(6);
+    const sp = presetsRankingMMDisponiveis("SP");
+    expect(sp.map((p) => p.id)).toEqual(["marcas-comuns", "modelos-comuns"]);
+    expect(sp.every((p) => p.ordem === "mais-comuns")).toBe(true);
+  });
+});
+
+describe("presetRankingMMAtivo", () => {
+  it("reconhece cada preset no Brasil", () => {
+    for (const p of PRESETS_RANKING_MM) {
+      expect(
+        presetRankingMMAtivo(
+          e({ tipo: p.tipo, ordem: p.ordem, min: p.minimo }),
+          null,
+        ),
+        p.id,
+      ).toBe(p.id);
+    }
+  });
+
+  it("ignora min e q; visão geral e customizados voltam null", () => {
+    expect(
+      presetRankingMMAtivo(
+        e({ tipo: "modelos", ordem: "mais-novos", min: 0, q: "vw" }),
+        null,
+      ),
+    ).toBe("modelos-novos");
+    expect(presetRankingMMAtivo(ESTADO_MM_PADRAO, null)).toBeNull();
+    expect(
+      presetRankingMMAtivo(e({ tipo: "marcas", ordem: "mais-novos" }), null),
+    ).toBeNull();
+  });
+
+  it("em UF só casa presets sem detalhes", () => {
+    expect(
+      presetRankingMMAtivo(e({ tipo: "marcas", ordem: "mais-comuns" }), "SP"),
+    ).toBe("marcas-comuns");
+    expect(
+      presetRankingMMAtivo(e({ tipo: "modelos", ordem: "mais-comuns" }), "SP"),
+    ).toBe("modelos-comuns");
+    expect(
+      presetRankingMMAtivo(e({ tipo: "modelos", ordem: "mais-novos" }), "SP"),
+    ).toBeNull();
+  });
+});
+
+describe("aplicarPresetRankingMM", () => {
+  it("preserva busca (q); aplica tipo, ordem e mínimo", () => {
+    const base = e({
+      tipo: "marcas",
+      ordem: "mais-comuns",
+      min: 1000,
+      q: "toyota",
+    });
+    const novos = PRESETS_RANKING_MM.find((p) => p.id === "modelos-novos")!;
+    const aplicado = aplicarPresetRankingMM(base, novos);
+    expect(aplicado).toEqual({
+      tipo: "modelos",
+      ordem: "mais-novos",
+      min: MINIMO_AUTOMATICO,
+      q: "toyota",
+    });
+    expect(lerEstadoRankingMM(hashRankingMM(null, aplicado))).toEqual(aplicado);
+
+    const marcas = PRESETS_RANKING_MM.find((p) => p.id === "marcas-comuns")!;
+    const deModelos = aplicarPresetRankingMM(
+      e({ tipo: "modelos", q: "gol", min: 50000 }),
+      marcas,
+    );
+    expect(deModelos).toEqual({
+      tipo: "marcas",
+      ordem: "mais-comuns",
+      min: 0,
+      q: "gol",
+    });
+  });
+
+  it("hash de cada preset é válido e ida-e-volta (Brasil e UF)", () => {
+    for (const p of PRESETS_RANKING_MM) {
+      const est = aplicarPresetRankingMM(e({ q: "a" }), p);
+      const h = hashRankingMM(null, est);
+      expect(h.startsWith("#/ranking?")).toBe(true);
+      expect(lerEstadoRankingMM(h)).toEqual(est);
+      expect(presetRankingMMAtivo(est, null)).toBe(p.id);
+    }
+    for (const p of presetsRankingMMDisponiveis("SP")) {
+      const est = aplicarPresetRankingMM(e({ q: "b" }), p);
+      const h = hashRankingMM("SP", est);
+      expect(h.startsWith("#/ranking/sp?")).toBe(true);
+      expect(lerEstadoRankingMM(h)).toEqual(est);
+      expect(presetRankingMMAtivo(est, "SP")).toBe(p.id);
+    }
   });
 });
 
