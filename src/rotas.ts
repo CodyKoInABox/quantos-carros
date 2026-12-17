@@ -81,7 +81,7 @@ export function lerRota(
       pagina: "ranking-municipios",
       estado: lerEstadoRankingMunicipios(hash),
     };
-  const rk = /^#\/rankings?(?:\/([a-z]{2}))?\/?$/.exec(hash);
+  const rk = /^#\/rankings?(?:\/([a-z]{2}))?\/?$/i.exec(hash.split("?")[0]!);
   if (rk) return { pagina: "ranking", uf: rk[1] ?? null };
   return { pagina: "mapa" };
 }
