@@ -106,6 +106,14 @@ describe("página sobre", () => {
     expect(html).toContain("cinco grupos");
   });
 
+  it("menciona filtro por tipo nos rankings, links da distribuição e recorte em destaques", () => {
+    expect(html).toContain("Tipo de veículo");
+    expect(html).toContain("Ver no mapa");
+    expect(html).toContain("Distribuição por tipo de veículo");
+    expect(html).toContain("Ranking de municípios já filtrado");
+    expect(html).toContain("filtrar por região ou UF");
+  });
+
   it("explica a privacidade de Minha cidade, Recentes, Favoritas e fotos", () => {
     expect(html).toContain("Privacidade");
     expect(html).toContain("Minha cidade");
