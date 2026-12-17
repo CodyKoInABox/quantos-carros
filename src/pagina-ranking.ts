@@ -19,6 +19,8 @@ import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoImprimir } from "./imprimir";
+import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import { limparCacheCartaoRanking } from "./cartao-ranking-png";
 import { tituloPagina } from "./titulos";
 import {
   HASH_DESTAQUES,
@@ -346,12 +348,15 @@ export async function renderizarRanking(
   uf: string | null,
 ): Promise<void> {
   const id = ++renderAtual;
-  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>`;
+  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoBaixarCartao()} · ${botaoImprimir()}</p>`;
   container.innerHTML = `${voltar}<p class="carregando-mm" aria-busy="true">Carregando rankings…</p>`;
+  // Visão geral / carregamento: sem cartão até a tabela explorável montar.
+  limparCacheCartaoRanking();
   try {
     const indice = await carregarIndice();
     const sigla = uf?.toUpperCase() ?? null;
     if (sigla && !dados.meta.ufs[sigla]) {
+      limparCacheCartaoRanking();
       container.innerHTML = `${voltar}<h2>Estado não encontrado</h2>`;
       return;
     }
@@ -418,6 +423,12 @@ export async function renderizarRanking(
           : secaoTop(c, "marca", 20) + secaoTop(c, "modelo", 30)) +
         secaoPorEstado(c) +
         `<p class="nota">"vs. Brasil" compara a participação no estado com a participação no país. Fonte: <a href="${esc(indice.fonte.pagina)}" rel="noopener">RENAVAM – SENATRAN</a>.</p>`;
+      // Desliga até a vista explorável sincronizar o cache (ou ficar na visão geral).
+      for (const botao of container.querySelectorAll<HTMLButtonElement>(
+        "[data-baixar-cartao], [data-copiar-cartao]",
+      )) {
+        botao.disabled = true;
+      }
       ligar(container, c, render);
       void montarExplorador(container, c, id, render);
       void aplicarFotos(container, () => id === renderAtual);
@@ -429,6 +440,7 @@ export async function renderizarRanking(
     ultimoCaminho = caminho;
   } catch (e) {
     console.error(e);
+    limparCacheCartaoRanking();
     if (id === renderAtual)
       container.innerHTML = `${voltar}<p>Não foi possível carregar os rankings. Tente recarregar a página.</p>`;
   }

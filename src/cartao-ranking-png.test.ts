@@ -11,15 +11,39 @@ import {
   desenharCartaoRanking,
   limparCacheCartaoRanking,
   montarDadosCartaoRankingDaPagina,
+  montarDadosCartaoRankingEstados,
+  montarDadosCartaoRankingMM,
   montarDadosCartaoRankingMunicipios,
   nomeArquivoCartaoRanking,
+  partesArquivoCartaoRankingEstados,
+  partesArquivoCartaoRankingMM,
   partesArquivoCartaoRankingMunicipios,
+  resumoCartaoRankingEstados,
+  resumoCartaoRankingMM,
   resumoCartaoRankingMunicipios,
+  subtituloCartaoRankingEstados,
+  subtituloCartaoRankingMM,
   subtituloCartaoRankingMunicipios,
   textoFonteCartaoRanking,
+  tituloCartaoRankingEstados,
+  tituloCartaoRankingMM,
   tituloCartaoRankingMunicipios,
   atualizarCacheCartaoRanking,
 } from "./cartao-ranking-png";
+import {
+  ESTADO_PADRAO as ESTADO_ESTADOS_PADRAO,
+  montarRankingEstados,
+  type EstadoRankingEstados,
+} from "./ranking-estados";
+import {
+  ESTADO_MM_PADRAO,
+  montarRankingMM,
+  resumirRankingMM,
+  type DetalhesMM,
+  type EstadoRankingMM,
+  type ItemRankingMM,
+  type LinhaRankingMM,
+} from "./ranking-mm";
 import {
   ESTADO_PADRAO,
   filtrarLinhasRanking,
@@ -264,7 +288,7 @@ describe("montarDadosCartaoRankingMunicipios", () => {
 });
 
 describe("cache e canvas", () => {
-  it("cache da página só responde na rota de municípios", () => {
+  it("cache da página responde em municípios, estados e MM", () => {
     const e = estado();
     const r = montarRankingMunicipios(dados, e);
     const cartao = montarDadosCartaoRankingMunicipios(e, r.linhas, dados, {
@@ -275,6 +299,11 @@ describe("cache e canvas", () => {
     expect(montarDadosCartaoRankingDaPagina("#/ranking/municipios")).toEqual(
       cartao,
     );
+    expect(montarDadosCartaoRankingDaPagina("#/ranking/estados")).toEqual(
+      cartao,
+    );
+    expect(montarDadosCartaoRankingDaPagina("#/ranking")).toEqual(cartao);
+    expect(montarDadosCartaoRankingDaPagina("#/ranking/sp")).toEqual(cartao);
     expect(montarDadosCartaoRankingDaPagina("#/destaques")).toBeNull();
     limparCacheCartaoRanking();
     expect(montarDadosCartaoRankingDaPagina("#/ranking/municipios")).toBeNull();
@@ -297,5 +326,305 @@ describe("cache e canvas", () => {
     const html = botaoBaixarCartao();
     expect(html).toContain("data-baixar-cartao");
     expect(html).toContain("data-copiar-cartao");
+  });
+});
+
+const estadoEstados = (
+  p: Partial<EstadoRankingEstados> = {},
+): EstadoRankingEstados => ({ ...ESTADO_ESTADOS_PADRAO, ...p });
+
+describe("montarDadosCartaoRankingEstados", () => {
+  it("devolve null quando não há linhas", () => {
+    expect(
+      montarDadosCartaoRankingEstados(estadoEstados(), [], dados, { tipos }),
+    ).toBeNull();
+  });
+
+  it("monta top 5 com nome+UF, frações 0..1 e arquivo ranking-estados", () => {
+    const e = estadoEstados({ indicador: "total" });
+    const r = montarRankingEstados(dados, e);
+    const cartao = montarDadosCartaoRankingEstados(e, r.linhas, dados, {
+      tipos,
+      mes: mesFmt,
+    });
+    expect(cartao).not.toBeNull();
+    expect(cartao!.itens).toHaveLength(5);
+    expect(cartao!.itens[0]!.fracao).toBe(1);
+    for (const item of cartao!.itens) {
+      expect(item.fracao).toBeGreaterThanOrEqual(0);
+      expect(item.fracao).toBeLessThanOrEqual(1);
+      expect(item.nome.length).toBeGreaterThan(0);
+      expect(item.detalhe).toMatch(/^[A-Z]{2}$/);
+      expect(item.valorTexto.length).toBeGreaterThan(0);
+    }
+    expect(cartao!.titulo).toBe("Ranking de estados — Total de veículos");
+    expect(cartao!.subtitulo).toBe("Brasil · maiores");
+    expect(cartao!.resumo).toMatch(/estados/);
+    expect(cartao!.resumo).toContain("veículos no recorte");
+    expect(cartao!.mes).toBe(mesFmt);
+    expect(cartao!.arquivo).toBe(
+      "quantos-carros-ranking-estados-total-brasil.png",
+    );
+  });
+
+  it("reflete região, ordem crescente e busca no subtítulo", () => {
+    const e = estadoEstados({
+      regiao: "sul",
+      ordem: "asc",
+      indicador: "automoveis-por-mil",
+    });
+    const r = montarRankingEstados(dados, e);
+    const cartao = montarDadosCartaoRankingEstados(e, r.linhas, dados, {
+      tipos,
+      mes: mesFmt,
+      termoBusca: "paraná",
+    });
+    expect(cartao).not.toBeNull();
+    expect(cartao!.titulo).toBe(
+      "Ranking de estados — Automóveis por 1.000 hab.",
+    );
+    expect(cartao!.subtitulo).toBe("Sul · busca “paraná” · menores");
+    expect(cartao!.arquivo).toBe(
+      "quantos-carros-ranking-estados-automoveis-por-mil-sul-menores.png",
+    );
+    expect(partesArquivoCartaoRankingEstados(e)).toEqual([
+      "automoveis-por-mil",
+      "sul",
+      "menores",
+    ]);
+  });
+
+  it("título, subtítulo e resumo auxiliares", () => {
+    expect(tituloCartaoRankingEstados(estadoEstados(), tipos)).toBe(
+      "Ranking de estados — Total de veículos",
+    );
+    expect(subtituloCartaoRankingEstados(estadoEstados())).toBe(
+      "Brasil · maiores",
+    );
+    expect(
+      subtituloCartaoRankingEstados(estadoEstados({ regiao: "nordeste" })),
+    ).toBe("Nordeste · maiores");
+    const e = estadoEstados({ tipo: "MOTOCICLETA", indicador: "total" });
+    const r = montarRankingEstados(dados, e);
+    expect(resumoCartaoRankingEstados(r.linhas, dados, e, tipos)).toMatch(
+      /motocicletas no recorte/,
+    );
+  });
+});
+
+const itensMM: ItemRankingMM[] = [
+  { id: 0, nome: "Volkswagen Gol", chave: "volkswagen/gol", qtd: 7000 },
+  { id: 1, nome: "Volkswagen Fusca", chave: "volkswagen/fusca", qtd: 2000 },
+  { id: 2, nome: "BYD Dolphin", chave: "byd/dolphin", qtd: 1500 },
+  { id: 3, nome: "Citroën C3", chave: "citroen/c3", qtd: 500 },
+  { id: 4, nome: "Toyota Hilux", chave: "toyota/hilux", qtd: 3000 },
+  { id: 5, nome: "Raro X", chave: "raro/x", qtd: 12000 },
+];
+
+const detalhesMM: DetalhesMM = {
+  marcas: [
+    { idade: 12, importados: 100, municipios: 4000 },
+    { idade: 8, importados: 50, municipios: 2000 },
+    { idade: 2, importados: 800, municipios: 900 },
+    { idade: 10, importados: 20, municipios: 500 },
+    { idade: 7, importados: 200, municipios: 1500 },
+    { idade: null, importados: 0, municipios: 10 },
+  ],
+  modelos: [
+    { idade: 15, importados: 0, municipios: 5000 },
+    { idade: 50, importados: 100, municipios: 3000 },
+    { idade: 1.1, importados: 1500, municipios: 800 },
+    { idade: 8, importados: 50, municipios: 900 },
+    { idade: 6, importados: 3000, municipios: 4000 },
+    { idade: null, importados: 0, municipios: 2 },
+  ],
+};
+
+const marcasMM: ItemRankingMM[] = [
+  { id: 0, nome: "Volkswagen", chave: "volkswagen", qtd: 9000 },
+  { id: 1, nome: "Fiat", chave: "fiat", qtd: 5000 },
+  { id: 2, nome: "BYD", chave: "byd", qtd: 1500 },
+  { id: 3, nome: "Citroën", chave: "citroen", qtd: 500 },
+  { id: 4, nome: "Toyota", chave: "toyota", qtd: 3000 },
+  { id: 5, nome: "Raro", chave: "raro", qtd: 12000 },
+];
+
+const estadoMM = (p: Partial<EstadoRankingMM> = {}): EstadoRankingMM => ({
+  ...ESTADO_MM_PADRAO,
+  tipo: "modelos",
+  ...p,
+});
+
+describe("montarDadosCartaoRankingMM", () => {
+  it("devolve null quando não há linhas ou visão geral", () => {
+    expect(
+      montarDadosCartaoRankingMM(estadoMM(), [], {
+        mes: mesFmt,
+        resumo: resumirRankingMM([], 1000, false),
+      }),
+    ).toBeNull();
+    expect(
+      montarDadosCartaoRankingMM(estadoMM({ tipo: null }), [], {
+        mes: mesFmt,
+        resumo: resumirRankingMM([], 1000, false),
+      }),
+    ).toBeNull();
+  });
+
+  it("monta ranking de modelos mais comuns (Brasil)", () => {
+    const e = estadoMM({ ordem: "mais-comuns", min: 0 });
+    const { linhas } = montarRankingMM(itensMM, e, detalhesMM, "modelos");
+    const resumo = resumirRankingMM(linhas, 100_000, true);
+    const cartao = montarDadosCartaoRankingMM(e, linhas, {
+      mes: mesFmt,
+      resumo,
+    });
+    expect(cartao).not.toBeNull();
+    expect(cartao!.titulo).toBe(
+      "Ranking de modelos — Mais comuns (total de veículos)",
+    );
+    expect(cartao!.subtitulo).toBe("Brasil");
+    expect(cartao!.itens).toHaveLength(5);
+    expect(cartao!.itens[0]!.nome).toBe("Raro X");
+    expect(cartao!.itens[0]!.fracao).toBe(1);
+    expect(cartao!.itens[0]!.valorTexto).toMatch(/\d/);
+    expect(cartao!.resumo).toMatch(/modelos/);
+    expect(cartao!.arquivo).toBe(
+      "quantos-carros-ranking-mm-modelos-brasil-mais-comuns.png",
+    );
+  });
+
+  it("monta ranking de marcas com UF, marca filtrada, piso e busca", () => {
+    const e = estadoMM({
+      tipo: "marcas",
+      ordem: "mais-comuns",
+      min: 10_000,
+      q: "raro",
+    });
+    const { linhas } = montarRankingMM(marcasMM, e, detalhesMM, "marcas");
+    const resumo = resumirRankingMM(linhas, 50_000, false);
+    const cartao = montarDadosCartaoRankingMM(e, linhas, {
+      mes: mesFmt,
+      uf: "SP",
+      ufNome: "São Paulo (SP)",
+      marcaFiltrada: "Volkswagen",
+      resumo,
+    });
+    expect(cartao).not.toBeNull();
+    expect(cartao!.titulo).toBe(
+      "Ranking de marcas — Mais comuns (total de veículos)",
+    );
+    expect(cartao!.subtitulo).toBe(
+      "São Paulo (SP) · Volkswagen · ≥ 10.000 veículos · busca “raro”",
+    );
+    expect(cartao!.resumo).toMatch(/marca/);
+    expect(cartao!.arquivo).toBe(
+      "quantos-carros-ranking-mm-marcas-sp-mais-comuns-min-10000.png",
+    );
+    expect(partesArquivoCartaoRankingMM(e, "SP")).toEqual([
+      "marcas",
+      "sp",
+      "mais-comuns",
+      "min-10000",
+    ]);
+  });
+
+  it("formata valor conforme a ordem (novos, importados, espalhados)", () => {
+    const base = { min: 0 as number | null };
+    const casos: {
+      ordem: EstadoRankingMM["ordem"];
+      trechoValor: RegExp;
+      trechoTitulo: string;
+    }[] = [
+      {
+        ordem: "mais-novos",
+        trechoValor: /anos$/,
+        trechoTitulo: "Mais novos",
+      },
+      {
+        ordem: "mais-antigos",
+        trechoValor: /anos$/,
+        trechoTitulo: "Mais antigos",
+      },
+      {
+        ordem: "mais-importados",
+        trechoValor: /%$/,
+        trechoTitulo: "Mais importados",
+      },
+      {
+        ordem: "mais-espalhados",
+        trechoValor: /^\d/,
+        trechoTitulo: "Mais espalhados",
+      },
+    ];
+    for (const c of casos) {
+      const e = estadoMM({ ...base, ordem: c.ordem, min: 0 });
+      const { linhas } = montarRankingMM(itensMM, e, detalhesMM, "modelos");
+      const resumo = resumirRankingMM(linhas, 100_000, true);
+      const cartao = montarDadosCartaoRankingMM(e, linhas, {
+        mes: mesFmt,
+        resumo,
+      });
+      expect(cartao, c.ordem).not.toBeNull();
+      expect(cartao!.titulo).toContain(c.trechoTitulo);
+      expect(cartao!.itens.length).toBeGreaterThan(0);
+      expect(cartao!.itens[0]!.valorTexto).toMatch(c.trechoValor);
+      for (const item of cartao!.itens) {
+        expect(item.fracao).toBeGreaterThanOrEqual(0);
+        expect(item.fracao).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it("título e subtítulo auxiliares", () => {
+    expect(tituloCartaoRankingMM(estadoMM({ tipo: null }))).toBeNull();
+    expect(tituloCartaoRankingMM(estadoMM({ tipo: "marcas" }))).toContain(
+      "Ranking de marcas",
+    );
+    expect(subtituloCartaoRankingMM(estadoMM({ min: 1000 }))).toBe(
+      "Brasil · ≥ 1.000 veículos",
+    );
+    expect(
+      resumoCartaoRankingMM(
+        {
+          itens: 1,
+          veiculos: 10,
+          pctFrota: null,
+          idadeMedia: null,
+          pctImportados: null,
+        },
+        "marcas",
+      ),
+    ).toBe("1 marca · 10 veículos no recorte");
+  });
+
+  it("linhas tipadas de LinhaRankingMM entram no cartão", () => {
+    const linhas: LinhaRankingMM[] = [
+      {
+        id: 0,
+        nome: "Alpha",
+        chave: "alpha",
+        qtd: 100,
+        pos: 1,
+        detalhe: null,
+        valor: 100,
+      },
+      {
+        id: 1,
+        nome: "Beta",
+        chave: "beta",
+        qtd: 50,
+        pos: 2,
+        detalhe: null,
+        valor: 50,
+      },
+    ];
+    const cartao = montarDadosCartaoRankingMM(estadoMM(), linhas, {
+      mes: mesFmt,
+      resumo: resumirRankingMM(linhas, 200, false),
+    });
+    expect(cartao!.itens).toHaveLength(2);
+    expect(cartao!.itens[0]!.fracao).toBe(1);
+    expect(cartao!.itens[1]!.fracao).toBe(0.5);
   });
 });
