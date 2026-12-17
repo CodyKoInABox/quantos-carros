@@ -7,6 +7,7 @@ import { buscar, criarIndiceVeiculos } from "./busca";
 import type { ItemBusca } from "./busca";
 import { hashEstado, hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { linkMapa } from "./municipio";
+import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
@@ -642,12 +643,12 @@ export async function renderizarComparadorMM(
   pedidos: readonly string[],
 ): Promise<void> {
   const id = ++renderAtual;
-  const barraVoltar = (comCsv: boolean) =>
+  const barraVoltar = (comAcoes: boolean) =>
     '<p class="cmp-voltar"><a href="' +
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +
     botaoCopiarLink() +
-    (comCsv ? " · " + botaoBaixarCsv() : "") +
+    (comAcoes ? " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : "") +
     " · " +
     botaoImprimir() +
     "</p>";
