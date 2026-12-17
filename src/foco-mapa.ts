@@ -1,6 +1,7 @@
 /** Recorte geográfico do mapa (município, estado ou região) pela URL: ?municipio=, ?uf=, ?regiao=. */
 
 import type { MunicipioFeature, Municipios } from "./dados";
+import { buscaMapaParaLinks } from "./memoria-mapa";
 import { REGIOES, regiaoPorSlug } from "./regiao-estado";
 import type { Regiao } from "./regiao-estado";
 import { hashEstado, hashMunicipio, hashRegiao } from "./rotas";
@@ -50,7 +51,10 @@ export function escreverFoco(foco: Foco | null, buscaAtual = ""): string {
 
 /** Link do mapa atual focado em um lugar, mantendo os filtros da query. */
 export function linkMapaFoco(foco: Foco): string {
-  return window.location.pathname + escreverFoco(foco, window.location.search);
+  return (
+    window.location.pathname +
+    escreverFoco(foco, buscaMapaParaLinks(window.location.search))
+  );
 }
 
 export function mesmoFoco(a: Foco | null, b: Foco | null): boolean {

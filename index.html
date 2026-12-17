@@ -126,28 +126,46 @@
         >
       </fieldset>
       <p id="filtro-ativo" class="filtro-ativo" role="status" hidden></p>
-      <button
-        type="button"
-        id="salvar-imagem"
-        class="salvar-imagem"
-        title="Baixar a imagem do mapa atual (PNG)"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          width="14"
-          height="14"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+      <span class="acoes-mapa">
+        <button
+          type="button"
+          id="salvar-imagem"
+          class="salvar-imagem"
+          title="Baixar a imagem do mapa atual (PNG)"
         >
-          <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" />
-        </svg>
-        <span class="salvar-imagem-texto">Salvar imagem</span>
-      </button>
-      <span id="salvar-imagem-status" class="sr-only" role="status"></span>
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" />
+          </svg>
+          <span class="salvar-imagem-texto">Salvar imagem</span>
+        </button>
+        <span id="salvar-imagem-status" class="sr-only" role="status"></span>
+        <span class="copiar-link-area copiar-link-mapa">
+          <button
+            type="button"
+            class="copiar-link"
+            data-copiar-link
+            title="Copiar o link do mapa com os filtros atuais"
+          >
+            Copiar link
+          </button>
+          <span
+            class="copiar-link-status"
+            data-copiar-status
+            role="status"
+            aria-live="polite"
+          ></span>
+        </span>
+      </span>
       <label class="controle recorte">
         <span>Recorte</span>
         <select id="recorte" aria-label="Recorte do mapa"></select>
