@@ -1,0 +1,19 @@
+{
+  "name": "Quantos Carros",
+  "short_name": "Quantos Carros",
+  "description": "Mapa interativo com a quantidade de veículos registrados em cada município do Brasil, com dados abertos da SENATRAN.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1d68b2",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

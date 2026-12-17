@@ -1,0 +1,47 @@
+/**
+ * Navegação do cabeçalho: marca o link da página atual com aria-current="page".
+ */
+
+import type { Rota } from "./rotas";
+
+/** Páginas com link dedicado no nav-topo. */
+export type PaginaNav = "mapa" | "brasil" | "ranking" | "comparar" | "sobre";
+
+/** Qual item do nav corresponde à rota (ou null se nenhum). */
+export function paginaNavAtiva(pagina: Rota["pagina"]): PaginaNav | null {
+  switch (pagina) {
+    case "mapa":
+      return "mapa";
+    case "brasil":
+      return "brasil";
+    case "ranking":
+    case "ranking-municipios":
+      return "ranking";
+    case "comparar":
+      return "comparar";
+    case "sobre":
+      return "sobre";
+    default:
+      return null;
+  }
+}
+
+interface LinkNav {
+  dataset: { nav?: string };
+  setAttribute(nome: string, valor: string): void;
+  removeAttribute(nome: string): void;
+}
+
+interface NavTopo {
+  querySelectorAll(sel: string): Iterable<LinkNav>;
+}
+
+/**
+ * Atualiza aria-current nos links com data-nav. Remove o atributo dos demais.
+ */
+export function atualizarNavTopo(nav: NavTopo, ativa: PaginaNav | null): void {
+  for (const a of nav.querySelectorAll("a[data-nav]")) {
+    if (a.dataset.nav === ativa) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+}

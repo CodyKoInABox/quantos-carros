@@ -90,6 +90,10 @@
   --mapa-foco: #f8fafc;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 html,
 body {
   height: 100%;
@@ -99,6 +103,70 @@ body {
   margin: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* Skip link: oculto até receber foco pelo teclado. */
+.pular-conteudo {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 1000;
+  padding: 0.5rem 0.85rem;
+  border: 2px solid var(--cor-foco);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: var(--cor-link);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.pular-conteudo:focus-visible {
+  clip-path: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+#conteudo-principal {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+#conteudo-principal:focus {
+  outline: none;
+}
+
+#conteudo-principal:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: -2px;
+}
+
+/* Contorno de foco legível em claro e escuro. */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+:where(input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.nav-topo a[aria-current="page"] {
+  color: var(--cor-texto);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .cabecalho {
@@ -743,8 +811,21 @@ body {
 }
 
 .nav-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.85rem;
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+.nav-topo a {
+  color: var(--cor-link);
+  text-decoration: none;
+}
+
+.nav-topo a:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
 }
 
 .ranking-controles label {
@@ -1034,6 +1115,19 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .foto-modelo-nova .foto-modelo {
     animation: none;
   }
@@ -1329,10 +1423,6 @@ body {
 }
 
 /* Comparador de cidades */
-.nav-topo a + a {
-  margin-left: 1rem;
-}
-
 .municipio-comparar {
   margin: -0.5rem 0 1rem;
 }

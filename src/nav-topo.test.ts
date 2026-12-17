@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
+
+describe("paginaNavAtiva", () => {
+  it("mapeia as páginas do cabeçalho", () => {
+    expect(paginaNavAtiva("mapa")).toBe("mapa");
+    expect(paginaNavAtiva("brasil")).toBe("brasil");
+    expect(paginaNavAtiva("ranking")).toBe("ranking");
+    expect(paginaNavAtiva("ranking-municipios")).toBe("ranking");
+    expect(paginaNavAtiva("comparar")).toBe("comparar");
+    expect(paginaNavAtiva("sobre")).toBe("sobre");
+  });
+
+  it("não marca o nav em páginas internas", () => {
+    expect(paginaNavAtiva("municipio")).toBeNull();
+    expect(paginaNavAtiva("marca")).toBeNull();
+    expect(paginaNavAtiva("modelo")).toBeNull();
+    expect(paginaNavAtiva("estado")).toBeNull();
+    expect(paginaNavAtiva("regiao")).toBeNull();
+    expect(paginaNavAtiva("destaques")).toBeNull();
+  });
+});
+
+describe("atualizarNavTopo", () => {
+  function navFalso(chaves: string[]) {
+    const links = chaves.map((chave) => {
+      const attrs = new Map<string, string>();
+      return {
+        dataset: { nav: chave },
+        attrs,
+        setAttribute: (n: string, v: string) => void attrs.set(n, v),
+        removeAttribute: (n: string) => void attrs.delete(n),
+        getAttribute: (n: string) => attrs.get(n) ?? null,
+        hasAttribute: (n: string) => attrs.has(n),
+      };
+    });
+    return {
+      links,
+      querySelectorAll: () => links,
+    };
+  }
+
+  it("define aria-current=page só no link ativo", () => {
+    const nav = navFalso(["mapa", "brasil", "ranking", "comparar", "sobre"]);
+    atualizarNavTopo(nav, "brasil");
+    expect(
+      nav.links.map((a) => [a.dataset.nav, a.getAttribute("aria-current")]),
+    ).toEqual([
+      ["mapa", null],
+      ["brasil", "page"],
+      ["ranking", null],
+      ["comparar", null],
+      ["sobre", null],
+    ]);
+  });
+
+  it("remove aria-current quando nenhuma página do nav está ativa", () => {
+    const nav = navFalso(["mapa", "brasil", "ranking", "comparar", "sobre"]);
+    atualizarNavTopo(nav, "ranking");
+    atualizarNavTopo(nav, null);
+    for (const a of nav.links) {
+      expect(a.hasAttribute("aria-current")).toBe(false);
+    }
+  });
+
+  it("troca o link marcado ao mudar de rota", () => {
+    const nav = navFalso(["mapa", "brasil", "ranking", "comparar", "sobre"]);
+    atualizarNavTopo(nav, "mapa");
+    atualizarNavTopo(nav, "comparar");
+    expect(nav.links[0]!.getAttribute("aria-current")).toBeNull();
+    expect(nav.links[3]!.getAttribute("aria-current")).toBe("page");
+  });
+});

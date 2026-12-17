@@ -2,8 +2,9 @@
  * Tema claro/escuro.
  *
  * O tema efetivo fica em `data-tema` no `<html>` ("claro" ou "escuro"). Um script inline no
- * `<head>` do index.html aplica o tema antes da primeira pintura, com a mesma lógica de
- * `resolverTema`; este módulo cuida do botão, da troca ao vivo e da preferência salva.
+ * `<head>` do index.html aplica o tema e a `<meta name="theme-color">` antes da primeira
+ * pintura, com a mesma lógica de `resolverTema` / `corDaBarra`; este módulo cuida do botão,
+ * da troca ao vivo, da preferência salva e de manter a cor da barra do navegador sincronizada.
  */
 
 export type Tema = "claro" | "escuro";
