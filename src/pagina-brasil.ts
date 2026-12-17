@@ -70,6 +70,10 @@ import { linkCompararTopMM } from "./ranking-mm";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { pct } from "./municipio-mm";
 import {
+  exclusivosDoBrasil,
+  renderizarSecaoExclusivosLugar,
+} from "./exclusivos";
+import {
   carregarMetaDim,
   carregarNacionalDim,
   decodificarDimensoes,
@@ -786,7 +790,11 @@ async function preencherMM(raiz: HTMLElement, id: number): Promise<void> {
       `<div class="lug-mm-colunas">${tabelaMM(indice, "marca", tops.marcas, total)}${tabelaMM(indice, "modelo", tops.modelos, total)}</div>` +
       `<p class="nota">Sem contar reboques e máquinas. Porcentagem sobre os veículos com marca e modelo de veículo. RENAVAM, ${esc(formatarMes(indice.mes))}.</p>` +
       `<p class="nota"><a href="#/ranking">Ver o ranking completo de marcas e modelos do Brasil</a></p>` +
-      `</section>`;
+      `</section>` +
+      renderizarSecaoExclusivosLugar(exclusivosDoBrasil(indice), {
+        titulo: "Marcas exclusivas no Brasil",
+        complemento: "no país",
+      });
     el.removeAttribute("aria-busy");
     void aplicarFotos(el, () => id === renderAtual);
   } catch (erro) {
