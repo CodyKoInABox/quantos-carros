@@ -47,6 +47,8 @@ import {
 } from "./mm";
 import { carregarMetaDim, carregarUfDim, decodificarDimensoes } from "./dim";
 import type { DimensoesMunicipio } from "./dim";
+import { abasComparar, renderizarComparadorMM } from "./pagina-comparar-mm";
+import type { AbaComparar } from "./comparar-mm-rotas";
 
 /** Cores das cidades (azul, laranja, roxo), com traços diferentes para não depender só da cor. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
@@ -926,6 +928,7 @@ export function renderizarComparador(
     cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar cidades";
   let html =
     voltar +
+    abasComparar("cidades") +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${
       cs.length >= 2 ? "Comparando: " : ""
     }${esc(titulo)}</h2>` +
@@ -954,4 +957,16 @@ export function renderizarComparador(
     void preencherMarcas(container, cs);
     void preencherPerfil(container, cs);
   }
+}
+
+/** Entrada do comparador: escolhe a aba (cidades, marcas ou modelos). */
+export function renderizarComparadorAba(
+  container: HTMLElement,
+  dados: Dados,
+  aba: AbaComparar,
+  cidadesPedidas: readonly string[],
+  itens: readonly string[],
+): void {
+  if (aba === "cidades") renderizarComparador(container, dados, cidadesPedidas);
+  else void renderizarComparadorMM(container, dados, aba, itens);
 }

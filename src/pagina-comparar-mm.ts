@@ -1,0 +1,732 @@
+/** Abas Marcas e Modelos do comparador (#/comparar/marcas e #/comparar/modelos). */
+
+import type { Dados } from "./dados";
+import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import { esc } from "./html";
+import { buscar, criarIndiceVeiculos } from "./busca";
+import type { ItemBusca } from "./busca";
+import { hashEstado, hashMarca, hashModelo, hashMunicipio } from "./rotas";
+import { linkMapa } from "./municipio";
+import { botaoCopiarLink } from "./copiar-link";
+import { tituloPagina } from "./titulos";
+import { anos, pct } from "./municipio-mm";
+import { carregarIndice, carregarMarca } from "./mm";
+import type { IndiceMM } from "./mm";
+import type { Geografia } from "./mm-geo";
+import { carregarFotos, chaveModelo, legendaFoto } from "./fotos";
+import type { Foto } from "./fotos";
+import {
+  MAX_ITENS,
+  adicionarItem,
+  dadosDoItem,
+  distribuicaoRegioes,
+  hashCompararMM,
+  lideres,
+  montarGeo,
+  moverItem,
+  removerItem,
+  resolverItens,
+  resumoMM,
+  topEstados,
+  topMunicipios,
+} from "./comparar-mm";
+import type { AbaMM, DadosItem, ItemMM, TopLugar } from "./comparar-mm";
+
+const CORES = ["#1f6feb", "#d9480f", "#8250df"];
+
+const EXEMPLOS: Record<AbaMM, string[][]> = {
+  marcas: [
+    ["volkswagen", "fiat", "chevrolet"],
+    ["honda", "yamaha"],
+    ["toyota", "hyundai", "jeep"],
+  ],
+  modelos: [
+    ["volkswagen/gol", "fiat/uno", "chevrolet/onix"],
+    ["honda/cg", "yamaha/factor"],
+    ["toyota/corolla", "honda/civic"],
+  ],
+};
+
+const fracao = (v: number | null) => (v === null ? "–" : pct(v * 100, 100));
+
+interface Coluna {
+  item: ItemMM;
+  cor: string;
+}
+
+let geoCache: { dados: Dados; geo: Geografia } | null = null;
+function geografia(dados: Dados): Geografia {
+  if (geoCache?.dados !== dados) geoCache = { dados, geo: montarGeo(dados) };
+  return geoCache.geo;
+}
+
+let renderAtual = 0;
+
+const rotulo = (aba: AbaMM) => (aba === "marcas" ? "marca" : "modelo");
+const rotuloPlural = (aba: AbaMM) => (aba === "marcas" ? "marcas" : "modelos");
+
+function hashItem(aba: AbaMM, chave: string): string {
+  if (aba === "marcas") return hashMarca(chave);
+  const [m, mo] = chave.split("/");
+  return hashModelo(m!, mo!);
+}
+
+/** Abas Cidades | Marcas | Modelos. */
+export function abasComparar(ativa: "cidades" | AbaMM): string {
+  const aba = (chave: string, href: string, texto: string) =>
+    '<a class="aba-ranking' +
+    (chave === ativa ? " aba-ativa" : "") +
+    '" href="' +
+    href +
+    '"' +
+    (chave === ativa ? ' aria-current="page"' : "") +
+    ">" +
+    texto +
+    "</a>";
+  return (
+    '<nav class="abas-ranking abas-comparar" aria-label="O que comparar">' +
+    aba("cidades", "#/comparar", "Cidades") +
+    aba("marcas", "#/comparar/marcas", "Marcas") +
+    aba("modelos", "#/comparar/modelos", "Modelos") +
+    "</nav>"
+  );
+}
+
+function irPara(aba: AbaMM, lista: readonly string[]): void {
+  window.location.hash = hashCompararMM(aba, lista);
+}
+
+// ---------- seleção ----------
+
+function seletor(aba: AbaMM, cols: Coluna[], chaves: string[]): string {
+  const fichas = cols
+    .map(
+      (c, i) =>
+        '<li class="cmp-ficha" style="--cmp-cor:' +
+        c.cor +
+        '">' +
+        '<a href="' +
+        esc(hashItem(aba, c.item.chave)) +
+        '">' +
+        esc(c.item.nome) +
+        "</a>" +
+        '<span class="cmp-ficha-acoes">' +
+        (cols.length > 1
+          ? '<button type="button" data-mm-mover="-1" data-i="' +
+            i +
+            '" aria-label="Mover ' +
+            esc(c.item.nome) +
+            ' para a esquerda"' +
+            (i === 0 ? " disabled" : "") +
+            ">←</button>" +
+            '<button type="button" data-mm-mover="1" data-i="' +
+            i +
+            '" aria-label="Mover ' +
+            esc(c.item.nome) +
+            ' para a direita"' +
+            (i === cols.length - 1 ? " disabled" : "") +
+            ">→</button>"
+          : "") +
+        '<button type="button" data-mm-remover="' +
+        esc(c.item.chave) +
+        '" aria-label="Remover ' +
+        esc(c.item.nome) +
+        '">×</button>' +
+        "</span></li>",
+    )
+    .join("");
+  const r = rotulo(aba);
+  const campo =
+    chaves.length < MAX_ITENS
+      ? '<div class="cmp-busca busca">' +
+        '<label class="sr-only" for="cmp-mm-busca">' +
+        (cols.length ? "Adicionar " : "Escolher ") +
+        r +
+        "</label>" +
+        '<input id="cmp-mm-busca" type="search" placeholder="' +
+        (cols.length ? "Adicionar " : "Escolher ") +
+        r +
+        '…" autocomplete="off" spellcheck="false"' +
+        ' role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cmp-mm-lista" />' +
+        '<ul id="cmp-mm-lista" class="busca-lista" role="listbox" aria-label="Resultados" hidden></ul></div>'
+      : '<p class="nota cmp-limite">Limite de ' +
+        MAX_ITENS +
+        " " +
+        rotuloPlural(aba) +
+        ". Remova " +
+        (aba === "marcas" ? "uma" : "um") +
+        " para trocar.</p>";
+  return (
+    '<div class="cmp-seletor">' +
+    (fichas
+      ? '<ul class="cmp-fichas" aria-label="Escolhidos">' + fichas + "</ul>"
+      : "") +
+    campo +
+    "</div>"
+  );
+}
+
+function exemplos(aba: AbaMM, indice: IndiceMM, cols: Coluna[]): string {
+  if (cols.length >= 2) return "";
+  const nome = (chaves: string[]) =>
+    resolverItens(indice, aba, chaves)
+      .map((i) => i.nome)
+      .join(" × ");
+  let pares: { lista: string[]; rotulo: string }[];
+  if (cols.length === 1) {
+    const atual = cols[0]!.item.chave;
+    const outras = [...new Set(EXEMPLOS[aba].flat())]
+      .filter((c) => c !== atual && resolverItens(indice, aba, [c]).length)
+      .slice(0, 3);
+    pares = outras.map((c) => ({
+      lista: [atual, c],
+      rotulo: resolverItens(indice, aba, [c])[0]!.nome,
+    }));
+  } else {
+    pares = EXEMPLOS[aba]
+      .filter((l) => resolverItens(indice, aba, l).length === l.length)
+      .map((l) => ({ lista: l, rotulo: nome(l) }));
+  }
+  const itens = pares
+    .map(
+      (p) =>
+        '<li><a class="cmp-exemplo" href="' +
+        esc(hashCompararMM(aba, p.lista)) +
+        '">' +
+        esc(p.rotulo) +
+        "</a></li>",
+    )
+    .join("");
+  const titulo =
+    cols.length === 1
+      ? "Comparar " + esc(cols[0]!.item.nome) + " com:"
+      : "Experimente:";
+  return (
+    '<div class="cmp-exemplos"><span>' +
+    titulo +
+    "</span><ul>" +
+    itens +
+    "</ul></div>"
+  );
+}
+
+/** Chave do item a partir do hash da busca ("#/marca/fiat" ou "#/modelo/fiat/uno"). */
+function chaveDoResultado(aba: AbaMM, hash: string): string | null {
+  if (aba === "marcas") {
+    const m = /^#\/marca\/([a-z0-9-]+)$/.exec(hash);
+    return m ? m[1]! : null;
+  }
+  const m = /^#\/modelo\/([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(hash);
+  return m ? m[1]! + "/" + m[2]! : null;
+}
+
+function ligarSeletor(
+  raiz: HTMLElement,
+  aba: AbaMM,
+  chaves: string[],
+  indiceBusca: ItemBusca[],
+): void {
+  raiz
+    .querySelectorAll<HTMLButtonElement>("[data-mm-remover]")
+    .forEach((b) =>
+      b.addEventListener("click", () =>
+        irPara(aba, removerItem(chaves, b.dataset.mmRemover!)),
+      ),
+    );
+  raiz
+    .querySelectorAll<HTMLButtonElement>("[data-mm-mover]")
+    .forEach((b) =>
+      b.addEventListener("click", () =>
+        irPara(
+          aba,
+          moverItem(
+            chaves,
+            Number(b.dataset.i),
+            Number(b.dataset.mmMover) as 1 | -1,
+          ),
+        ),
+      ),
+    );
+  const input = raiz.querySelector<HTMLInputElement>("#cmp-mm-busca");
+  const lista = raiz.querySelector<HTMLUListElement>("#cmp-mm-lista");
+  if (!input || !lista) return;
+  let resultados: { chave: string; nome: string; detalhe: string }[] = [];
+  let ativo = -1;
+  const marcar = () => {
+    lista.querySelectorAll<HTMLElement>("li[data-i]").forEach((li, i) => {
+      li.setAttribute("aria-selected", String(i === ativo));
+    });
+    if (ativo >= 0)
+      input.setAttribute("aria-activedescendant", "cmp-mm-op-" + ativo);
+    else input.removeAttribute("aria-activedescendant");
+  };
+  const fechar = () => {
+    lista.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    ativo = -1;
+  };
+  const atualizar = () => {
+    if (!input.value.trim()) {
+      fechar();
+      return;
+    }
+    const tipo = aba === "marcas" ? "marca" : "modelo";
+    const vistos = new Set<string>();
+    resultados = [];
+    for (const r of buscar(indiceBusca, input.value, 60)) {
+      if (r.tipo !== tipo) continue;
+      const chave = chaveDoResultado(aba, r.hash);
+      if (!chave || chaves.includes(chave) || vistos.has(chave)) continue;
+      vistos.add(chave);
+      resultados.push({ chave, nome: r.nome, detalhe: r.detalhe });
+      if (resultados.length >= 8) break;
+    }
+    ativo = -1;
+    lista.innerHTML = resultados.length
+      ? resultados
+          .map(
+            (r, i) =>
+              '<li id="cmp-mm-op-' +
+              i +
+              '" role="option" aria-selected="false" data-i="' +
+              i +
+              '"><span>' +
+              esc(r.nome) +
+              '</span> <span class="busca-uf">' +
+              esc(r.detalhe) +
+              "</span></li>",
+          )
+          .join("")
+      : '<li class="busca-vazio" role="option" aria-disabled="true">Nada encontrado</li>';
+    lista.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    marcar();
+  };
+  const escolher = (i: number) => {
+    const r = resultados[i];
+    if (r) irPara(aba, adicionarItem(chaves, r.chave));
+  };
+  input.addEventListener("input", atualizar);
+  input.addEventListener("focus", atualizar);
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      if (lista.hidden) atualizar();
+      const n = resultados.length;
+      if (!n) return;
+      const d = ev.key === "ArrowDown" ? 1 : -1;
+      ativo = ativo < 0 ? (d === 1 ? 0 : n - 1) : (ativo + d + n) % n;
+      marcar();
+    } else if (ev.key === "Enter") {
+      if (!lista.hidden && resultados.length) {
+        ev.preventDefault();
+        escolher(ativo >= 0 ? ativo : 0);
+      }
+    } else if (ev.key === "Escape") fechar();
+  });
+  lista.addEventListener("mousedown", (ev) => ev.preventDefault());
+  lista.addEventListener("click", (ev) => {
+    const li = (ev.target as Element).closest<HTMLElement>("li[data-i]");
+    if (li) escolher(Number(li.dataset.i));
+  });
+  input.addEventListener("blur", () => window.setTimeout(fechar, 120));
+}
+
+// ---------- conteúdo ----------
+
+function cabecalho(aba: AbaMM, cols: Coluna[]): string {
+  return cols
+    .map(
+      (c) =>
+        '<th scope="col" class="cmp-cidade-col" style="--cmp-cor:' +
+        c.cor +
+        '"><span class="cmp-cor-ponto" aria-hidden="true"></span><a href="' +
+        esc(hashItem(aba, c.item.chave)) +
+        '">' +
+        esc(c.item.nome) +
+        "</a></th>",
+    )
+    .join("");
+}
+
+function tabela(
+  primeira: string,
+  aba: AbaMM,
+  cols: Coluna[],
+  linhas: string,
+  classe = "",
+): string {
+  return (
+    '<div class="tabela-rolagem"><table class="tabela cmp-tabela ' +
+    classe +
+    '"><thead><tr><th scope="col">' +
+    esc(primeira) +
+    "</th>" +
+    cabecalho(aba, cols) +
+    "</tr></thead><tbody>" +
+    linhas +
+    "</tbody></table></div>"
+  );
+}
+
+function celulas(
+  cols: Coluna[],
+  textos: string[],
+  valores: (number | null)[],
+  menorMelhor = false,
+  classe = "",
+): string {
+  const lid = new Set(lideres(valores, menorMelhor));
+  return textos
+    .map(
+      (t, i) =>
+        '<td class="num' +
+        (classe ? " " + classe : "") +
+        (lid.has(i) ? " cmp-lider" : "") +
+        '" data-rotulo="' +
+        esc(cols[i]!.item.nome) +
+        '">' +
+        t +
+        (lid.has(i) ? '<span class="sr-only"> (destaque)</span>' : "") +
+        "</td>",
+    )
+    .join("");
+}
+
+function secaoFotos(cols: Coluna[], fotos: (Foto | null)[]): string {
+  if (!fotos.some((f) => f)) return "";
+  return (
+    '<div class="cmp-fotos" style="--cmp-n:' +
+    cols.length +
+    '">' +
+    cols
+      .map((c, i) => {
+        const f = fotos[i];
+        return (
+          '<figure class="cmp-foto" style="--cmp-cor:' +
+          c.cor +
+          '">' +
+          (f
+            ? '<img src="' +
+              esc(f.url) +
+              '" width="' +
+              f.largura +
+              '" height="' +
+              f.altura +
+              '" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="' +
+              esc(c.item.nome) +
+              '" data-foto-img />'
+            : '<div class="cmp-foto-vazia" aria-hidden="true">sem foto</div>') +
+          '<figcaption><a href="' +
+          esc(hashItem("modelos", c.item.chave)) +
+          '">' +
+          esc(c.item.nome) +
+          "</a>" +
+          (f ? "<br />" + legendaFoto(f) : "") +
+          "</figcaption></figure>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
+
+function secaoResumo(
+  aba: AbaMM,
+  cols: Coluna[],
+  dados: DadosItem[],
+  frotaBr: number,
+  popBr: number,
+): string {
+  const rs = dados.map((d) => resumoMM(d, frotaBr, popBr));
+  const linhas: {
+    rotulo: string;
+    valores: (number | null)[];
+    texto: string[];
+    menorMelhor?: boolean;
+  }[] = [
+    {
+      rotulo: "Total de veículos no Brasil",
+      valores: rs.map((r) => r.total),
+      texto: rs.map((r) => formatarInteiro(r.total)),
+    },
+    {
+      rotulo: "% da frota brasileira",
+      valores: rs.map((r) => r.pctFrota),
+      texto: rs.map((r) => fracao(r.pctFrota)),
+    },
+    {
+      rotulo: "Veículos por 1.000 hab.",
+      valores: rs.map((r) => r.porMil),
+      texto: rs.map((r) =>
+        r.porMil === null ? "–" : formatarPorMil(r.porMil),
+      ),
+    },
+    {
+      rotulo: "Posição no ranking nacional",
+      valores: rs.map((r) => r.posicao),
+      texto: rs.map(
+        (r) => formatarInteiro(r.posicao) + "º de " + formatarInteiro(r.de),
+      ),
+      menorMelhor: true,
+    },
+    {
+      rotulo: "Idade média da frota",
+      valores: rs.map(() => null),
+      texto: rs.map((r) => anos(r.idadeMedia)),
+    },
+    {
+      rotulo: "% importados",
+      valores: rs.map((r) => r.pctImportados),
+      texto: rs.map((r) => fracao(r.pctImportados)),
+    },
+    {
+      rotulo: "Municípios onde aparece",
+      valores: rs.map((r) => r.municipios),
+      texto: rs.map((r) => formatarInteiro(r.municipios)),
+    },
+  ];
+  const corpo = linhas
+    .map(
+      (l) =>
+        '<tr><th scope="row">' +
+        esc(l.rotulo) +
+        "</th>" +
+        celulas(cols, l.texto, l.valores, l.menorMelhor) +
+        "</tr>",
+    )
+    .join("");
+  return (
+    '<section class="secao"><h3>Resumo geral</h3>' +
+    tabela("Indicador", aba, cols, corpo) +
+    '<p class="nota">Em destaque, o maior valor de cada linha (na posição, a melhor). A idade média não recebe destaque, pois mais nova ou mais velha não é melhor.</p></section>'
+  );
+}
+
+function secaoRegioes(
+  aba: AbaMM,
+  cols: Coluna[],
+  geo: Geografia,
+  dados: DadosItem[],
+): string {
+  const corpo = distribuicaoRegioes(geo, dados)
+    .map((l) => {
+      const maior = Math.max(0, ...l.valores.map((v) => v.pct ?? 0));
+      const lid = new Set(lideres(l.valores.map((v) => v.pct)));
+      return (
+        '<tr><th scope="row">' +
+        esc(l.regiao) +
+        "</th>" +
+        l.valores
+          .map((v, i) => {
+            const largura = maior > 0 ? ((v.pct ?? 0) / maior) * 100 : 0;
+            return (
+              '<td class="num cmp-tipo' +
+              (lid.has(i) ? " cmp-lider" : "") +
+              '" data-rotulo="' +
+              esc(cols[i]!.item.nome) +
+              '"><span class="cmp-tipo-pct">' +
+              fracao(v.pct) +
+              '</span> <span class="cmp-tipo-qtd">' +
+              formatarInteiro(v.qtd) +
+              '</span><span class="cmp-barra" aria-hidden="true"><span style="width:' +
+              largura.toFixed(1) +
+              "%;background:" +
+              cols[i]!.cor +
+              '"></span></span></td>'
+            );
+          })
+          .join("") +
+        "</tr>"
+      );
+    })
+    .join("");
+  return (
+    '<section class="secao"><h3>Distribuição por região</h3>' +
+    tabela("Região", aba, cols, corpo, "cmp-tipos") +
+    '<p class="nota">% da frota ' +
+    (aba === "marcas" ? "da própria " : "do próprio ") +
+    rotulo(aba) +
+    " que está em cada região, e a quantidade. Em destaque, a maior participação.</p></section>"
+  );
+}
+
+function listaTop(lugares: TopLugar[], link: (l: TopLugar) => string): string {
+  if (!lugares.length) return '<p class="nota">Sem dados.</p>';
+  return (
+    '<ol class="cmp-mm-top">' +
+    lugares
+      .map(
+        (l) =>
+          '<li><a href="' +
+          esc(link(l)) +
+          '">' +
+          esc(l.nome) +
+          "</a>" +
+          (l.uf && l.chave !== l.uf
+            ? ' <span class="busca-uf">' + esc(l.uf) + "</span>"
+            : "") +
+          '<span class="cmp-mm-top-val">' +
+          formatarInteiro(l.qtd) +
+          " · " +
+          fracao(l.pct) +
+          "</span></li>",
+      )
+      .join("") +
+    "</ol>"
+  );
+}
+
+function secaoTops(
+  aba: AbaMM,
+  cols: Coluna[],
+  geo: Geografia,
+  dados: DadosItem[],
+  nomesUf: Record<string, string>,
+): string {
+  const cartoes = (
+    titulo: string,
+    listas: TopLugar[][],
+    link: (l: TopLugar) => string,
+  ) =>
+    '<section class="secao"><h3>' +
+    titulo +
+    '</h3><div class="cmp-mm-cartoes" style="--cmp-n:' +
+    cols.length +
+    '">' +
+    cols
+      .map(
+        (c, i) =>
+          '<div class="cmp-mm-cartao" style="--cmp-cor:' +
+          c.cor +
+          '"><h4><a href="' +
+          esc(hashItem(aba, c.item.chave)) +
+          '">' +
+          esc(c.item.nome) +
+          "</a></h4>" +
+          listaTop(listas[i]!, link) +
+          "</div>",
+      )
+      .join("") +
+    "</div></section>";
+  return (
+    cartoes(
+      "Top 5 estados",
+      dados.map((d) => topEstados(geo, d, nomesUf)),
+      (l) => hashEstado(l.chave),
+    ) +
+    cartoes(
+      "Top 5 municípios",
+      dados.map((d) => topMunicipios(geo, d)),
+      (l) => hashMunicipio(l.chave, l.nome),
+    ) +
+    '<p class="nota">Quantidade e % da frota ' +
+    (aba === "marcas" ? "da própria " : "do próprio ") +
+    rotulo(aba) +
+    ".</p>"
+  );
+}
+
+// ---------- página ----------
+
+export async function renderizarComparadorMM(
+  container: HTMLElement,
+  dados: Dados,
+  aba: AbaMM,
+  pedidos: readonly string[],
+): Promise<void> {
+  const id = ++renderAtual;
+  const voltar =
+    '<p class="cmp-voltar"><a href="' +
+    esc(linkMapa()) +
+    '" data-voltar>← Voltar ao mapa</a> · ' +
+    botaoCopiarLink() +
+    "</p>";
+  container.innerHTML =
+    voltar +
+    abasComparar(aba) +
+    '<p class="carregando-mm" aria-busy="true">Carregando ' +
+    rotuloPlural(aba) +
+    "…</p>";
+  try {
+    const indice = await carregarIndice();
+    if (id !== renderAtual) return;
+    const itens = resolverItens(indice, aba, pedidos);
+    const chaves = itens.map((i) => i.chave);
+    const cols: Coluna[] = itens.map((item, i) => ({
+      item,
+      cor: CORES[i % CORES.length]!,
+    }));
+    const plural = rotuloPlural(aba);
+    const titulo =
+      cols.length >= 2
+        ? cols.map((c) => c.item.nome).join(" × ")
+        : "Comparar " + plural;
+    const html =
+      voltar +
+      abasComparar(aba) +
+      '<header class="municipio-cabecalho"><h2 class="municipio-titulo">' +
+      (cols.length >= 2 ? "Comparando: " : "") +
+      esc(titulo) +
+      "</h2>" +
+      '<p class="municipio-sub">Compare até ' +
+      MAX_ITENS +
+      " " +
+      plural +
+      " lado a lado. Dados de " +
+      esc(formatarMes(indice.mes)) +
+      ".</p></header>" +
+      seletor(aba, cols, chaves) +
+      exemplos(aba, indice, cols);
+
+    let fotos: (Foto | null)[] = [];
+    let conteudo = "";
+    if (cols.length >= 2) {
+      const arquivos = await Promise.all(
+        itens.map((i) => carregarMarca(indice, i.marca)),
+      );
+      if (id !== renderAtual) return;
+      const anoRef = Number(indice.mes.slice(0, 4));
+      const ds = itens.map((it, i) => dadosDoItem(it, arquivos[i]!, anoRef));
+      const geo = geografia(dados);
+      const popBr = geo.populacao.reduce((a, b) => a + b, 0);
+      if (aba === "modelos") {
+        const f = await carregarFotos();
+        if (id !== renderAtual) return;
+        fotos = itens.map(
+          (it) => f?.modelos[chaveModelo(indice, it.modelo!)] ?? null,
+        );
+      }
+      conteudo =
+        secaoFotos(cols, fotos) +
+        secaoResumo(aba, cols, ds, indice.fonte.total_municipios, popBr) +
+        secaoRegioes(aba, cols, geo, ds) +
+        secaoTops(aba, cols, geo, ds, dados.meta.ufs);
+    } else if (cols.length === 1) {
+      conteudo =
+        '<p class="cmp-vazio">Escolha mais ' +
+        (aba === "marcas" ? "uma marca" : "um modelo") +
+        " para começar a comparação.</p>";
+    }
+    container.innerHTML = html + conteudo;
+    container
+      .querySelectorAll<HTMLImageElement>("img[data-foto-img]")
+      .forEach((img) =>
+        img.addEventListener("error", () => {
+          img.hidden = true;
+        }),
+      );
+    document.title =
+      cols.length >= 2
+        ? tituloPagina(titulo, "Comparar " + plural)
+        : tituloPagina("Comparar " + plural);
+    ligarSeletor(container, aba, chaves, criarIndiceVeiculos(indice));
+  } catch (e) {
+    if (id !== renderAtual) return;
+    console.error(e);
+    container.innerHTML =
+      voltar +
+      abasComparar(aba) +
+      "<p>Não foi possível carregar os dados. Tente recarregar a página.</p>";
+  }
+}
