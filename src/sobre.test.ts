@@ -145,6 +145,22 @@ describe("página sobre", () => {
     expect(html).toContain("<kbd>g</kbd> <kbd>x</kbd>");
   });
 
+  it("menciona Onde estão no Brasil?, selo em marca/modelo e Marcas exclusivas na hierarquia e nos comparadores", () => {
+    expect(html).toContain("Onde estão no Brasil?");
+    expect(html).toContain("por 100 mil hab.");
+    expect(html).toContain("top 10 estados");
+    expect(html).toContain("selo clicável de categoria");
+    expect(html).toContain("Raridade no Brasil");
+    expect(html).toContain("Outras marcas da categoria");
+    expect(html).toContain("Comparar com concorrentes");
+    expect(html).toContain(
+      "seção Marcas exclusivas aparece em #/brasil, região, estado e município",
+    );
+    expect(html).toContain(
+      "Nos comparadores de cidades, estados e regiões, a tabela lado a lado Marcas exclusivas",
+    );
+  });
+
   it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {
     expect(html).toContain("Ver ranking");
     expect(html).toContain("resumo agregado do recorte");

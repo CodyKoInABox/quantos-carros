@@ -7,9 +7,9 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 ## Visão geral
 
 - Mapa coroplético por município (frota, por 1.000 hab., % da frota, crescimento 2013 → 2026), com **presets rápidos** de um clique
-- Páginas de Brasil, região, estado, município, marca e modelo, com barra de **Composição da frota**
+- Páginas de Brasil, região, estado, município, marca e modelo, com barra de **Composição da frota** e seção **Marcas exclusivas** na hierarquia geográfica
 - Rankings (marcas/modelos, municípios e estados) com **presets rápidos**, filtro por **Tipo de veículo** (SENATRAN), resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) e destaques com **chips de região**, filtro por região/UF e **Baixar CSV**
-- **Exclusivos** (`#/exclusivos`): marcas exclusivas e superesportivos do RENAVAM (filtro por categoria, busca, ordenação, Só raridades, Comparar top 3, CSV e cartão PNG)
+- **Exclusivos** (`#/exclusivos`): marcas exclusivas e superesportivos do RENAVAM (filtro por categoria, busca, ordenação, Só raridades, Comparar top 3, CSV, cartão PNG e seção sob demanda **Onde estão no Brasil?**)
 - Busca do topo com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
 - **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques (com recorte região/UF), exclusivos, rankings (municípios, estados e marcas/modelos, com top 5 do recorte) e nas 5 abas do Comparador; Copiar imagem faz fallback para download se a Clipboard API falhar
@@ -111,8 +111,9 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
 
 Ao clicar em um município abre a página da cidade, com veículos por tipo (cada tipo liga ao Ranking
 de municípios filtrado por `&uf=` e `&tipo=`), marcas e modelos (com **Comparar top 3** em cada
-lista), idade da frota, ano de fabricação e ano do modelo, combustível, cor, potência, espécie,
-eixos e restrições.
+lista), **Marcas exclusivas na cidade** (chips com quantidade, **Comparar top 3** / **Comparar as 2**
+quando há ≥ 2 e link para `#/exclusivos`; some se a cidade não tiver nenhuma), idade da frota, ano
+de fabricação e ano do modelo, combustível, cor, potência, espécie, eixos e restrições.
 As seções de combustível, cor e demais características comparam a cidade com o estado e o Brasil.
 Há também a barra empilhada de **Composição da frota** (cinco grupos SENATRAN: Automóveis, Motos e
 motonetas, Caminhonetes e utilitários, Caminhões e ônibus, Outros), a tabela **Posição no ranking**
@@ -137,6 +138,12 @@ vazio e focado aparecem:
 - **Sugestões rápidas**: atalhos curados quando ainda não há recentes.
 
 Nada disso sai do navegador (ver Privacidade em `#/sobre`).
+
+Nas páginas de marca (`#/marca/<slug>`) e de modelo (`#/modelo/<marca>/<slug>`), marcas do catálogo
+de exclusivos ganham o selo clicável **Exclusivos · categoria** (com origem e, se a frota nacional
+for < 10, o badge **Raridade no Brasil**). Na página da marca, a faixa **Outras marcas** da mesma
+categoria lista rivais com frota > 0, com **Comparar com concorrentes** e link para o catálogo;
+marcas comuns ficam sem selo.
 
 A página do modelo mostra uma foto do modelo (quando há), com autor e licença e link para o
 Wikimedia Commons. As listas de modelos nas páginas de marca, de ranking e da cidade mostram
@@ -216,21 +223,24 @@ habitantes e posição no estado e no Brasil), **Composição da frota** compara
 por cidade, com legenda compartilhada), distribuição por tipo de veículo (cada tipo abre o Ranking
 de municípios filtrado, com o recorte geográfico da comparação quando há), evolução da frota de
 2013 a 2026 num mesmo gráfico (em índice 2013 = 100 ou em total absoluto, com o crescimento de cada
-cidade e **Salvar gráfico** / **Copiar imagem**), marcas, modelos e idade da frota, e combustível e
-cor. As cidades
-ficam na URL, por exemplo `#/comparar?cidades=3550308,3304557`. Com favoritas salvas, chips
+cidade e **Salvar gráfico** / **Copiar imagem**), marcas, modelos e idade da frota, tabela lado a
+lado de **Marcas exclusivas** (total, marcas distintas e até 12 marcas do catálogo, com destaque do
+líder e link para `#/exclusivos`; some se nenhuma cidade tiver exclusivos) e combustível e cor. As
+cidades ficam na URL, por exemplo `#/comparar?cidades=3550308,3304557`. Com favoritas salvas, chips
 **Suas favoritas** adicionam cidades à comparação (e **Comparar favoritas** quando nenhuma está
 escolhida). A página de cada cidade tem o botão **Comparar com outra cidade**.
 
 **Estados** compara até 3 UFs: resumo (região, municípios, população, total, por 1.000 hab.,
 crescimento 2013 → 2026), **Composição da frota** comparativa, evolução multi-linha, frota por tipo
-(cada tipo abre o Ranking de estados filtrado) e top 5 marcas/modelos. Exemplo:
-`#/comparar/estados?itens=SP,RJ,MG`. A página do estado tem o link **Comparar**.
+(cada tipo abre o Ranking de estados filtrado), top 5 marcas/modelos e a mesma tabela de **Marcas
+exclusivas** lado a lado. Exemplo: `#/comparar/estados?itens=SP,RJ,MG`. A página do estado tem o
+link **Comparar**.
 
 **Regiões** compara até 3 macrorregiões: resumo (UFs, municípios, população, total, por 1.000 hab.,
 participação no Brasil, crescimento), **Composição da frota** comparativa, evolução multi-linha,
-frota por tipo (cada tipo abre o Ranking de estados filtrado) e top marcas/modelos. Exemplo:
-`#/comparar/regioes?itens=sudeste,nordeste`. A página da região tem o link **Comparar**.
+frota por tipo (cada tipo abre o Ranking de estados filtrado), top marcas/modelos e a mesma tabela
+de **Marcas exclusivas** lado a lado. Exemplo: `#/comparar/regioes?itens=sudeste,nordeste`. A
+página da região tem o link **Comparar**.
 
 **Marcas** e **Modelos** comparam até 3 itens lado a lado: fotos dos modelos (quando há no
 catálogo), resumo geral (total, % da frota brasileira, por 1.000 habitantes, posição no ranking
@@ -275,6 +285,8 @@ A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas 
   soma população, frota, taxa real por 1.000 hab. e `%` da frota do estado/região;
   **Comparar top 3** (ou 2) e **Baixar CSV** usam a lista filtrada/ordenada ao vivo;
 - marcas e modelos mais comuns, com miniaturas e **Comparar top 3** em cada lista;
+- **Marcas exclusivas no estado** / **na região** (mesma seção compacta da cidade: chips,
+  **Comparar top 3** / **Comparar as 2** e link para `#/exclusivos`; some se não houver nenhuma);
 - perfil da frota: combustível, cor e idade, comparados com o Brasil;
 - **Baixar CSV**, **Baixar cartão PNG** / **Copiar imagem**, link **Comparar** (estado →
   `#/comparar/estados`; região → `#/comparar/regioes`) e atalho para **Destaques do estado** /
@@ -306,6 +318,8 @@ Brasil → região → estado → município. Ela mostra:
   **Copiar imagem**;
 - as 10 marcas e os 10 modelos mais comuns no Brasil, com miniaturas e **Comparar top 3** em cada
   lista;
+- **Marcas exclusivas no Brasil** (mesma seção compacta da hierarquia geográfica, sem request
+  extra);
 - perfil da frota: combustível, cor, idade, potência, espécie e restrições;
 - **Baixar CSV**, **Baixar cartão PNG** / **Copiar imagem** e link para **Destaques e recordes**.
 
@@ -340,9 +354,18 @@ icônicos, elétricos exclusivos e motos exclusivas. Os totais vêm do `mm/indic
 números). Dá para filtrar por categoria (`?cat=`), buscar por marca/modelo/origem, ordenar (maior
 frota, mais raras primeiro, A–Z) e marcar **Só raridades (< 10)**. Cada cartão mostra até 3 modelos
 clicáveis da marca; há comparativos prontos em 1 clique, **Comparar top 3** com as primeiras do
-recorte, **Baixar CSV** e **Baixar cartão PNG** / **Copiar imagem** (1200×630). Destaques e o
-ranking de marcas/modelos têm atalho para esta página. O código fica em chunk separado, baixado só
-quando a página é aberta.
+recorte, **Baixar CSV** e **Baixar cartão PNG** / **Copiar imagem** (1200×630).
+
+A seção sob demanda **Onde estão no Brasil?** carrega (sob clique, com cache em memória) o top 10
+de municípios por total ou por 100 mil hab. (piso de 20 mil hab. no per capita) e o top 10 de
+estados, com barras, alternância **Total** / **Por 100 mil hab.** e atalho **Comparar top 3** em
+cada bloco; se o recorte mudar depois de ativada, a seção atualiza sozinha.
+
+O catálogo também aparece fora de `#/exclusivos`: selo de categoria nas páginas de marca e modelo,
+seção **Marcas exclusivas** em `#/brasil`, `#/regiao/<slug>`, `#/estado/<uf>` e
+`#/municipio/<codigo>`, e tabela lado a lado nos comparadores geográficos (`#/comparar`,
+`#/comparar/estados` e `#/comparar/regioes`). Destaques e o ranking de marcas/modelos têm atalho
+para esta página. O código fica em chunk separado, baixado só quando a página é aberta.
 
 ## Exportações e impressão
 
