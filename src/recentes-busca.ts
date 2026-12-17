@@ -7,7 +7,14 @@ export const CHAVE_RECENTES = "qc-busca-recentes";
 export const MAX_RECENTES = 6;
 
 export type TipoRecente =
-  "cidade" | "marca" | "modelo" | "estado" | "regiao" | "brasil" | "destaques";
+  | "cidade"
+  | "marca"
+  | "modelo"
+  | "estado"
+  | "regiao"
+  | "brasil"
+  | "destaques"
+  | "exclusivos";
 
 export interface ItemRecente {
   tipo: TipoRecente;
@@ -35,6 +42,7 @@ const TIPOS = new Set<string>([
   "regiao",
   "brasil",
   "destaques",
+  "exclusivos",
 ]);
 
 function itemValido(v: unknown): v is ItemRecente {

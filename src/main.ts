@@ -25,7 +25,12 @@ import {
 } from "./format";
 import { formatarPctDaFrota, formatarValorLegenda } from "./legenda";
 import { criarMapaPreguicoso } from "./mapa-preguicoso";
-import { criarIndice, criarIndiceLugares, criarIndiceVeiculos } from "./busca";
+import {
+  criarIndice,
+  criarIndiceExclusivos,
+  criarIndiceLugares,
+  criarIndiceVeiculos,
+} from "./busca";
 import { carregarIndice } from "./mm";
 import { criarBusca } from "./busca-ui";
 import { ligarAtalhos, ligarCidadeAleatoria } from "./atalhos";
@@ -344,7 +349,9 @@ async function iniciar(): Promise<void> {
     montarRodape(dados);
     criarBusca(
       el("busca"),
-      criarIndice(dados.municipios).concat(criarIndiceLugares(dados.meta.ufs)),
+      criarIndice(dados.municipios)
+        .concat(criarIndiceLugares(dados.meta.ufs))
+        .concat(criarIndiceExclusivos()),
       {
         carregarMais: () => carregarIndice().then(criarIndiceVeiculos),
         dicaAtalho: true,

@@ -9,11 +9,12 @@ import {
   hashMunicipio,
   hashRegiao,
   HASH_BRASIL,
+  HASH_EXCLUSIVOS,
 } from "./rotas";
 import { REGIOES } from "./regiao-estado";
 
 export type TipoBusca =
-  "cidade" | "marca" | "modelo" | "estado" | "regiao" | "brasil";
+  "cidade" | "marca" | "modelo" | "estado" | "regiao" | "brasil" | "exclusivos";
 
 export interface ItemBusca {
   tipo: TipoBusca;
@@ -25,12 +26,39 @@ export interface ItemBusca {
   chave: string;
   /** Outra forma aceita (ex.: "chevrolet onix" para o modelo Onix). */
   chave2?: string;
+  /** Sinônimos normalizados (ex.: "luxo", "raridades" → Marcas exclusivas). */
+  aliases?: string[];
   /** Desempate: maior primeiro (frota nacional para marca/modelo; 0 para cidade). */
   peso: number;
   /** Reboques e máquinas: aparecem depois dos veículos com a mesma qualidade de acerto. */
   secundario?: boolean;
   codigo?: string;
   uf?: string;
+}
+
+/**
+ * Categorias de `#/exclusivos` na busca global.
+ * IDs iguais aos de `CATALOGO_EXCLUSIVOS` / `?cat=` em `hashExclusivos`.
+ */
+export const CATEGORIAS_EXCLUSIVAS = [
+  {
+    id: "superesportivos",
+    nome: "Superesportivos",
+    aliases: ["superesportivos e hipercarros", "hipercarros"],
+  },
+  { id: "alto-luxo", nome: "Alto luxo" },
+  {
+    id: "esportivos-iconicos",
+    nome: "Esportivos icônicos",
+    aliases: ["esportivos e icones"],
+  },
+  { id: "eletricos-exclusivos", nome: "Elétricos exclusivos" },
+  { id: "motos-exclusivas", nome: "Motos exclusivas" },
+] as const;
+
+/** Hash `#/exclusivos?cat=<id>` (mesmo formato de `hashExclusivos` em exclusivos.ts). */
+function hashCategoriaExclusivos(id: string): string {
+  return HASH_EXCLUSIVOS + "?cat=" + id;
 }
 
 /** Minúsculas, sem acentos e com espaços simples: "São  Paulo" → "sao paulo". */
@@ -94,6 +122,44 @@ export function criarIndiceLugares(ufs: Record<string, string>): ItemBusca[] {
   return out;
 }
 
+/**
+ * Seção Marcas exclusivas e suas categorias (`#/exclusivos`, `#/exclusivos?cat=`).
+ * Sinônimos só na seção-pai — categorias batem pelo nome (e aliases curtos).
+ */
+export function criarIndiceExclusivos(): ItemBusca[] {
+  const secao: ItemBusca = {
+    tipo: "exclusivos",
+    nome: "Marcas exclusivas",
+    detalhe: "seção · marcas exclusivas",
+    hash: HASH_EXCLUSIVOS,
+    chave: "marcas exclusivas",
+    aliases: [
+      "exclusivos",
+      "carros de luxo",
+      "luxo",
+      "raridades",
+      "marcas exclusivas",
+    ],
+    peso: 4,
+  };
+  const cats: ItemBusca[] = CATEGORIAS_EXCLUSIVAS.map((c) => {
+    const aliases =
+      "aliases" in c && c.aliases.length
+        ? c.aliases.map((a) => normalizar(a))
+        : undefined;
+    return {
+      tipo: "exclusivos" as const,
+      nome: c.nome,
+      detalhe: "categoria · exclusivos",
+      hash: hashCategoriaExclusivos(c.id),
+      chave: normalizar(c.nome),
+      aliases,
+      peso: 3,
+    };
+  });
+  return [secao, ...cats];
+}
+
 /** Itens de marca e modelo a partir do índice de marca/modelo (sem "sem informação"). */
 export function criarIndiceVeiculos(
   mm: Pick<IndiceMM, "marcas" | "modelos">,
@@ -154,6 +220,12 @@ export function buscar(
       const n2 = notaChave(item.chave2, q);
       if (n2 <= 2) nota = Math.min(nota, n2);
     }
+    if (item.aliases) {
+      for (const a of item.aliases) {
+        nota = Math.min(nota, notaChave(a, q));
+      }
+    }
+    const aliasExato = item.aliases?.some((a) => a === q) ?? false;
     // Sigla de estado igual à consulta ("sp" → São Paulo) vem antes de marcas/modelos com o mesmo nome.
     if (
       ((item.tipo === "estado" && item.chave2 === q) ||
@@ -164,6 +236,9 @@ export function buscar(
       nota = -1;
     // "brasil" digitado por inteiro leva primeiro à visão geral do país.
     else if (item.tipo === "brasil" && item.chave === q) nota = -2;
+    // Seção/categoria de exclusivos com nome ou sinônimo exato sobe ao topo.
+    else if (item.tipo === "exclusivos" && (item.chave === q || aliasExato))
+      nota = -1.5;
     else if (nota === 9) continue;
     else if (item.secundario) nota += 0.5;
     achados.push({ item, nota });
