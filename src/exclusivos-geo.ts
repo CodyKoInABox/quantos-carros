@@ -8,7 +8,8 @@ import { hashCompararEstados } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
 import type { EstadoExclusivos } from "./exclusivos";
-import type { ArquivoMarca } from "./mm";
+import type { ArquivoMarca, Histograma } from "./mm";
+import { somarHistogramas } from "./mm";
 import { agrupar, montarGeografia, porUf, somarCidades } from "./mm-geo";
 
 /**
@@ -67,6 +68,21 @@ export function somarPosicoesMarcas(
   return somarCidades(
     marcas.flatMap((m) => m.modelos.map((mod) => mod.cidades)),
   );
+}
+
+/**
+ * Soma `anos` e `semAno` de todos os modelos de todas as marcas do recorte.
+ * Sem nenhum histograma válido, `anos` fica `null` (ainda assim soma `semAno`).
+ */
+export function somarAnosMarcas(marcas: readonly ArquivoMarca[]): {
+  anos: Histograma | null;
+  semAno: number;
+} {
+  const modelos = marcas.flatMap((m) => m.modelos);
+  return {
+    anos: somarHistogramas(modelos.map((mod) => mod.anos)),
+    semAno: modelos.reduce((acc, mod) => acc + mod.semAno, 0),
+  };
 }
 
 function compararCidadeTotal(

@@ -50,6 +50,7 @@ import {
   nomeArquivoCsvExclusivosGeo,
   nomeCsvEstadosExclusivos,
   POP_MINIMA_EXCLUSIVOS_PER_CAPITA,
+  somarAnosMarcas,
   somarPosicoesMarcas,
   TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO,
   TOP_UI_EXCLUSIVOS_GEO,
@@ -61,9 +62,10 @@ import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
-import { carregarIndice, carregarMarca } from "./mm";
-import type { ArquivoMarca, IndiceMM } from "./mm";
+import { agruparAnos, carregarIndice, carregarMarca, resumirAnos } from "./mm";
+import type { ArquivoMarca, Histograma, IndiceMM } from "./mm";
 import { linkMapa } from "./municipio";
+import { anos, pct } from "./municipio-mm";
 import {
   hashEstado,
   hashMarca,
@@ -602,7 +604,7 @@ function secaoGeoInicial(): string {
   return (
     `<section class="secao exc-geo" data-exc-geo>` +
     `<h3>Onde estão no Brasil?</h3>` +
-    `<p class="exc-intro">Veja quais cidades e estados concentram os veículos deste recorte, no total e por 100 mil habitantes.</p>` +
+    `<p class="exc-intro">Veja quais cidades e estados concentram os veículos deste recorte e a idade da frota.</p>` +
     `<button type="button" class="botao-mais exc-geo-carregar" data-exc-geo-carregar>` +
     `Carregar cidades e estados líderes</button>` +
     `</section>`
@@ -699,12 +701,60 @@ function listaEstadosGeo(
   );
 }
 
+function barraAnosCelula(v: number, max: number): string {
+  return `<td class="barra-celula"><span class="barra" style="width:${max > 0 ? ((v / max) * 100).toFixed(1) : 0}%"></span></td>`;
+}
+
+const COL_GRAF_ANOS = `<th scope="col"><span class="sr-only">Gráfico</span></th>`;
+
+function blocoAnosGeo(
+  anosHist: Histograma | null,
+  semAno: number,
+  anoRef: number,
+  anosBrasil: Histograma | null,
+): string {
+  if (!anosHist) return "";
+  const r = resumirAnos(anosHist, anoRef);
+  if (r.total <= 0) return "";
+  const br = resumirAnos(anosBrasil, anoRef);
+  const faixas = agruparAnos(anosHist, 5);
+  const max = Math.max(...faixas.map((f) => f.qtd));
+  const rotulo = (de: number, ate: number) =>
+    de <= 1950
+      ? `até ${ate}`
+      : ate >= anoRef
+        ? `${de} a ${anoRef}`
+        : `${de} a ${ate}`;
+  return (
+    `<div class="exc-geo-bloco">` +
+    `<h4>Anos de fabricação neste recorte</h4>` +
+    `<p>Idade média de <strong>${anos(r.idadeMedia)}</strong> (frota do Brasil: <strong>${anos(br.idadeMedia)}</strong>). Ano mais comum: <strong>${r.anoMaisComum ?? "–"}</strong>. ` +
+    `${pct(r.ate5, 1)} têm até 5 anos e ${pct(r.mais20, 1)} têm mais de 20.</p>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr><th scope="col">Ano de fabricação</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">%</th>${COL_GRAF_ANOS}</tr></thead><tbody>` +
+    faixas
+      .map(
+        (f) =>
+          `<tr><th scope="row">${rotulo(f.de, f.ate)}</th><td class="num">${formatarInteiro(f.qtd)}</td><td class="num" data-rotulo="%">${pct(f.qtd, r.total)}</td>${barraAnosCelula(f.qtd, max)}</tr>`,
+      )
+      .join("") +
+    `</tbody></table></div>` +
+    (semAno > 0
+      ? `<p class="nota">${esc(formatarInteiro(semAno))} veículos sem ano informado.</p>`
+      : "") +
+    `</div>`
+  );
+}
+
 function secaoGeoResultado(
   agg: AgregacaoExclusivosGeo,
   modo: ModoCidadesGeo,
   modoEstados: ModoGeo,
   cidadesExpandidas: boolean,
   estadosExpandidos: boolean,
+  anosHist: Histograma | null,
+  semAno: number,
+  anoRef: number,
+  anosBrasil: Histograma | null,
 ): string {
   const todasCidades =
     modo === "total" ? agg.cidadesPorTotal : agg.cidadesPor100Mil;
@@ -820,7 +870,9 @@ function secaoGeoResultado(
     `</div>` +
     listaEstadosGeo(estados, modoEstados) +
     acoesEst +
-    `</div></section>`
+    `</div>` +
+    blocoAnosGeo(anosHist, semAno, anoRef, anosBrasil) +
+    `</section>`
   );
 }
 
@@ -907,6 +959,9 @@ function desenhar(
   let recorteAtual = m;
   let geoCidadesExpandidas = false;
   let geoEstadosExpandidos = false;
+  let geoAnos: Histograma | null = null;
+  let geoSemAno = 0;
+  const anoRef = Number((indice.mes || dados.frota.mes).slice(0, 4));
   const mesCsv = indice.mes || dados.frota.mes;
 
   const pintarGeo = (agg: AgregacaoExclusivosGeo) => {
@@ -918,6 +973,10 @@ function desenhar(
       geoModoEstados,
       geoCidadesExpandidas,
       geoEstadosExpandidos,
+      geoAnos,
+      geoSemAno,
+      anoRef,
+      indice.anos,
     );
     ligarGeoInteracoes(agg);
   };
@@ -987,6 +1046,9 @@ function desenhar(
     if (seq !== geoSeq || idDesenho !== renderAtual) return;
     const porPosicao = somarPosicoesMarcas(arquivos);
     const agg = agregarExclusivosPorLocal(dados, porPosicao);
+    const somados = somarAnosMarcas(arquivos);
+    geoAnos = somados.anos;
+    geoSemAno = somados.semAno;
     pintarGeo(agg);
   };
 
