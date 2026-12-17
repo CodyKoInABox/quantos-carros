@@ -27,6 +27,7 @@ export type Rota =
   | { pagina: "estado"; uf: string }
   | { pagina: "regiao"; slug: string }
   | { pagina: "brasil" }
+  | { pagina: "destaques" }
   | { pagina: "sobre" };
 
 /** "São Paulo" → "sao-paulo". */
@@ -73,6 +74,7 @@ export function lerRota(
   const es = /^#\/estado\/([a-z]{2})\/?$/i.exec(hash);
   if (es) return { pagina: "estado", uf: es[1]!.toUpperCase() };
   if (/^#\/brasil\/?$/i.test(hash)) return { pagina: "brasil" };
+  if (/^#\/destaques\/?$/i.test(hash)) return { pagina: "destaques" };
   if (/^#\/sobre\/?$/i.test(hash)) return { pagina: "sobre" };
   const rg = /^#\/regiao\/([a-z-]+)\/?$/i.exec(hash);
   if (rg) return { pagina: "regiao", slug: rg[1]!.toLowerCase() };
@@ -117,6 +119,9 @@ export function hashRegiao(slug: string): string {
 
 /** Página de visão geral do Brasil. */
 export const HASH_BRASIL = "#/brasil";
+
+/** Página de destaques e recordes do Brasil. */
+export const HASH_DESTAQUES = "#/destaques";
 
 /** Página "Sobre os dados e metodologia". */
 export const HASH_SOBRE = "#/sobre";

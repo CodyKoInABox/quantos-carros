@@ -11,6 +11,7 @@ import {
 import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
 import {
+  HASH_DESTAQUES,
   hashEstado,
   hashMarca,
   hashModelo,
@@ -1060,7 +1061,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Brasil</h2>` +
-    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoCidadeAleatoria()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · <a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoCidadeAleatoria()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(dados) +
     secaoLugares(dados) +
     secaoTipos(dados) +
