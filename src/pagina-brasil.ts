@@ -44,6 +44,8 @@ import {
   crescimentoUltimos12,
   crescimentosDoHistorico,
   ehOrdemEstados,
+  linkCompararTopEstadosBrasil,
+  linkCompararTopRegioesBrasil,
   linhasEstados,
   linhasRegioes,
   ordenarEstados,
@@ -372,6 +374,12 @@ function seletorOrdem(ordem: OrdemEstados): string {
 }
 
 function secaoLugares(dados: Dados): string {
+  const cmpRegioes = linkCompararTopRegioesBrasil(
+    [...linhasRegioes(dados, null)].sort((a, b) => b.total - a.total),
+  );
+  const cmpEstados = linkCompararTopEstadosBrasil(
+    ordenarEstados(linhasEstados(dados, null), "total"),
+  );
   return (
     `<section class="secao br-lugares"><h3>Regiões e estados</h3>` +
     `<div class="lug-pilulas br-pilulas-regioes" role="navigation" aria-label="Participação das regiões na frota">` +
@@ -382,9 +390,17 @@ function secaoLugares(dados: Dados): string {
       )
       .join("") +
     `</div>` +
+    (cmpRegioes
+      ? `<p class="lug-comparar br-comparar-regioes"><a class="cmp-link-cidade" data-br-comparar-regioes href="${esc(cmpRegioes.href)}">Comparar top 3 regiões</a></p>`
+      : "") +
     `<div data-regioes>${tabelaRegioes(dados, null)}</div>` +
     `<h4 class="br-estados-titulo">Os 27 estados</h4>` +
+    `<div class="lista-controles br-estados-controles">` +
     seletorOrdem("total") +
+    (cmpEstados
+      ? `<a class="cmp-link-cidade" data-br-comparar-estados href="${esc(cmpEstados.href)}">Comparar top 3 estados</a>`
+      : "") +
+    `</div>` +
     `<div data-estados>${tabelaEstadosBrasil(dados, null, "total")}</div>` +
     `<p class="nota">Clique na região ou no estado para abrir a página dele. Para ordenar os estados, clique no título de uma coluna ou use o seletor. Crescimento da frota total desde dezembro de 2013.</p>` +
     `</section>`
@@ -972,6 +988,19 @@ function redesenharEstados(
   if (el) el.innerHTML = tabelaEstadosBrasil(dados, estado.cresc, estado.ordem);
   const sel = raiz.querySelector<HTMLSelectElement>(".br-ordem");
   if (sel) sel.value = estado.ordem;
+  const link = raiz.querySelector<HTMLAnchorElement>(
+    "[data-br-comparar-estados]",
+  );
+  if (!link) return;
+  const cmp = linkCompararTopEstadosBrasil(
+    ordenarEstados(linhasEstados(dados, estado.cresc), estado.ordem),
+  );
+  if (cmp) {
+    link.href = cmp.href;
+    link.hidden = false;
+  } else {
+    link.hidden = true;
+  }
 }
 
 async function preencherHistorico(
