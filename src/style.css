@@ -3836,6 +3836,8 @@ input:disabled {
   [data-favorito],
   .salvar-grafico,
   .salvar-imagem,
+  .baixar-cartao,
+  [data-baixar-cartao],
   .cidade-aleatoria,
   .municipio-comparar,
   .cmp-link-cidade,
