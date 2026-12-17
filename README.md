@@ -241,8 +241,9 @@ A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas 
   população); na região, também filtro por UF e a tabela dos estados da região;
 - marcas e modelos mais comuns, com miniaturas;
 - perfil da frota: combustível, cor e idade, comparados com o Brasil;
-- **Baixar CSV**, **Baixar cartão PNG** / **Copiar imagem** e link **Comparar** (estado →
-  `#/comparar/estados`; região → `#/comparar/regioes`).
+- **Baixar CSV**, **Baixar cartão PNG** / **Copiar imagem**, link **Comparar** (estado →
+  `#/comparar/estados`; região → `#/comparar/regioes`) e atalho para **Destaques do estado** /
+  **Destaques da região**.
 
 No topo de cada página há links para as 5 regiões e para os estados da região. A busca do topo também
 acha estados (pelo nome ou pela sigla) e regiões. As páginas de cidade, de ranking e de marca/modelo
@@ -283,16 +284,18 @@ frota, por 1.000 habitantes, crescimento, participação de elétricos/híbridos
 motocicletas** (`motos-pct`); marcas e modelos em destaque; e atalhos para o ranking e o
 comparador. Dá para filtrar por **Região** (`#/destaques?regiao=nordeste`) ou **Estado (UF)**
 (`#/destaques?uf=PR`; a UF tem precedência); com o recorte ativo, os recordes municipais, o título
-e os links para Ranking e Mapa acompanham o foco. Há **Baixar cartão PNG** / **Copiar imagem**
-(1200×630) com os 4 principais recordes do recorte ativo. Usa os mesmos arquivos de frota,
-histórico, dimensões e marca/modelo, baixados só quando a página é aberta.
+e os links para Ranking e Mapa acompanham o foco. Há **Baixar CSV** (recordes municipais do
+recorte ativo) e **Baixar cartão PNG** / **Copiar imagem** (1200×630) com os 4 principais
+recordes do recorte. As páginas de estado e região têm atalho para os destaques do lugar.
+Usa os mesmos arquivos de frota, histórico, dimensões e marca/modelo, baixados só quando a
+página é aberta.
 
 ## Exportações e impressão
 
 - **Baixar CSV**: disponível nas páginas de município, estado, região, Brasil, marca, modelo,
-  rankings (marcas/modelos, municípios e estados) e no comparador (cidades, estados, regiões,
-  marcas e modelos, com ≥ 2 itens). UTF-8 com BOM e separador `;`, para abrir no Excel com os
-  acentos certos.
+  destaques (Brasil / região / UF), rankings (marcas/modelos, municípios e estados) e no
+  comparador (cidades, estados, regiões, marcas e modelos, com ≥ 2 itens). UTF-8 com BOM e
+  separador `;`, para abrir no Excel com os acentos certos.
 - **Salvar imagem** / **Copiar imagem**: PNG do mapa com título, legenda e fonte
   (`src/exportar-mapa-png.ts`); Copiar imagem usa a Clipboard API e, se não estiver disponível ou
   falhar, baixa o arquivo automaticamente (`src/cartao-clipboard.ts`).

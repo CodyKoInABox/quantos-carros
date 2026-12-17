@@ -8,6 +8,7 @@ import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoImprimir } from "./imprimir";
 import { botaoCidadeAleatoria } from "./atalhos";
+import { botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { atualizarCacheCartaoDestaques } from "./cartao-destaques-png";
 import { tituloPagina } from "./titulos";
@@ -659,7 +660,7 @@ export function renderizarDestaques(
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Recordes calculados a partir da frota registrada · ` +
-    `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ${botaoCidadeAleatoria()} · ` +
+    `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ${botaoCidadeAleatoria()} · ` +
     `Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     controles(dados, filtro) +
     `<p class="dst-intro-pagina">${esc(introRecorte)}</p>` +

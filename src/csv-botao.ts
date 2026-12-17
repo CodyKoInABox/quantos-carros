@@ -1,7 +1,8 @@
 /**
- * Botão "Baixar CSV" das páginas de cidade, estado, região, Brasil, marca, modelo
- * e do comparador. O conteúdo é montado no clique; séries históricas e marcas/modelos
- * são carregados sob demanda (em geral já estão no cache porque a página os usa).
+ * Botão "Baixar CSV" das páginas de cidade, estado, região, Brasil, marca, modelo,
+ * destaques e do comparador. O conteúdo é montado no clique; séries históricas e
+ * marcas/modelos são carregados sob demanda (em geral já estão no cache porque a
+ * página os usa).
  */
 
 import type { Dados } from "./dados";
@@ -12,10 +13,12 @@ import {
   csvCompararEstados,
   csvCompararMM,
   csvCompararRegioes,
+  csvDestaques,
   csvLugar,
   csvMarca,
   csvModelo,
   csvMunicipio,
+  nomeArquivoCsvDestaques,
   nomeCsvComparacao,
   nomeCsvLugar,
   nomeCsvMarca,
@@ -26,6 +29,7 @@ import type { EvolucaoCsv, ExtrasCidade, ItemMMCsv } from "./csv-paginas";
 import {
   carregarMetaHistorico,
   carregarNacionalHistorico,
+  carregarTipoHistorico,
   carregarUfHistorico,
   seriesDoMunicipio,
 } from "./historico";
@@ -52,6 +56,15 @@ import {
   resumirAnos,
   somarHistogramas,
 } from "./mm";
+import {
+  ehRotaDestaques,
+  lerFiltroDestaques,
+  montarDestaques,
+  type ExtrasDestaques,
+} from "./destaques";
+import { carregarMetaDim } from "./dim";
+import { carregarMapaDim } from "./dim-mapa";
+import type { ExtrasRanking } from "./ranking-municipios";
 
 const TOP = 10;
 /** Top de municípios nas páginas de marca/modelo (igual à tabela da página). */
@@ -151,11 +164,39 @@ function lugarDaRota(dados: Dados, hash: string): Lugar | null {
   return null;
 }
 
+async function extrasDestaquesCsv(): Promise<ExtrasDestaques> {
+  const [historico, metaDim, mapaComb] = await Promise.all([
+    carregarTipoHistorico("total").catch(() => null),
+    carregarMetaDim().catch(() => null),
+    carregarMapaDim("combustivel").catch(() => null),
+  ]);
+  const combustivel: ExtrasRanking["combustivel"] =
+    metaDim && mapaComb
+      ? {
+          mapa: mapaComb,
+          categorias: (metaDim.dimensoes.combustivel?.categorias ?? []).map(
+            (c) => c.slug,
+          ),
+        }
+      : null;
+  return { historico, combustivel };
+}
+
 /** Monta e baixa o CSV da página atual. Devolve false se a página não tiver CSV. */
 export async function baixarCsvDaPagina(
   dados: Dados,
   hash: string = window.location.hash,
 ): Promise<boolean> {
+  if (ehRotaDestaques(hash)) {
+    const filtro = lerFiltroDestaques(hash);
+    const extras = await extrasDestaquesCsv();
+    const d = montarDestaques(dados, extras, filtro);
+    baixarCsv(
+      nomeArquivoCsvDestaques(filtro),
+      csvDestaques(d, filtro, { ufs: dados.meta.ufs }),
+    );
+    return true;
+  }
   const cidade = /^#\/municipio\/(\d{7})/.exec(hash);
   if (cidade) {
     const codigo = cidade[1]!;

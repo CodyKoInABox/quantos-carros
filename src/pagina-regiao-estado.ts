@@ -20,6 +20,7 @@ import {
   hashRanking,
   hashRegiao,
 } from "./rotas";
+import { hashDestaques } from "./destaques";
 import {
   hashRankingMunicipios,
   thTipoRankingMunicipios,
@@ -1551,12 +1552,19 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     lugar.tipo === "estado"
       ? `${lugar.nome} (${lugar.chave})`
       : `Região ${lugar.nome}`;
+  const linkDestaques =
+    lugar.tipo === "estado"
+      ? `<a href="${esc(hashDestaques({ regiao: null, uf: lugar.chave }))}">Destaques do estado</a> · `
+      : lugar.tipo === "regiao"
+        ? `<a href="${esc(hashDestaques({ regiao: lugar.chave, uf: null }))}">Destaques da região</a> · `
+        : "";
   const sub =
     lugar.tipo === "estado"
       ? (regiao
           ? `Região <a href="${esc(hashRegiao(regiao.slug))}">${esc(regiao.nome)}</a> · `
           : "") +
-        `<a href="${esc(hashRanking(lugar.chave))}">Marcas e modelos do estado</a> · `
+        `<a href="${esc(hashRanking(lugar.chave))}">Marcas e modelos do estado</a> · ` +
+        linkDestaques
       : `${lugar.ufs.length} estados · <a href="${esc(
           hashRankingMunicipios({
             indicador: "total",
@@ -1567,7 +1575,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
             porte: "",
             ordem: "desc",
           }),
-        )}">Ranking de municípios</a> · `;
+        )}">Ranking de municípios</a> · ${linkDestaques}`;
   const compararLugar =
     lugar.tipo === "estado"
       ? ` · <a class="cmp-link-cidade" href="${esc(hashCompararEstados([lugar.chave]))}">Comparar</a>`
