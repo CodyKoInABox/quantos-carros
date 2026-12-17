@@ -43,10 +43,12 @@ import {
 } from "./exclusivos";
 import {
   agregarExclusivosPorLocal,
+  csvEstadosExclusivos,
   csvExclusivosGeoCidades,
   linkCompararTopCidadesExclusivos,
   linkCompararTopEstadosExclusivos,
   nomeArquivoCsvExclusivosGeo,
+  nomeCsvEstadosExclusivos,
   POP_MINIMA_EXCLUSIVOS_PER_CAPITA,
   somarPosicoesMarcas,
   TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO,
@@ -81,8 +83,10 @@ const cacheMarcasExc = new Map<string, ArquivoMarca | null>();
 /** Seção "Onde estão no Brasil?" já foi pedida nesta sessão. */
 let geoAtivado = false;
 
-type ModoCidadesGeo = "total" | "por100mil";
+type ModoGeo = "total" | "por100mil";
+type ModoCidadesGeo = ModoGeo;
 let geoModoCidades: ModoCidadesGeo = "total";
+let geoModoEstados: ModoGeo = "total";
 
 /** Preferência da barra de composição quando categoria e país têm ≥ 2 grupos. */
 type ModoComposicaoExc = "categoria" | "pais";
@@ -657,25 +661,37 @@ function listaCidadesGeo(
   );
 }
 
-function listaEstadosGeo(estados: readonly EstadoExclusivosGeo[]): string {
+function listaEstadosGeo(
+  estados: readonly EstadoExclusivosGeo[],
+  modo: ModoGeo,
+): string {
   if (!estados.length) {
     return `<p class="nota">Nenhum estado com veículos neste recorte.</p>`;
   }
-  const max = Math.max(...estados.map((e) => e.total));
+  const max =
+    modo === "total"
+      ? Math.max(...estados.map((e) => e.total))
+      : Math.max(...estados.map((e) => e.por100Mil));
   return (
     `<ol class="exc-geo-lista">` +
     estados
       .map((e, i) => {
-        const pct = max > 0 ? (e.total / max) * 100 : 0;
+        const metrica = modo === "total" ? e.total : e.por100Mil;
+        const pct = max > 0 ? (metrica / max) * 100 : 0;
+        const nums =
+          modo === "por100mil"
+            ? `${esc(formatarDecimal(e.por100Mil))}/100&nbsp;mil` +
+              ` · ${esc(formatarInteiro(e.total))}` +
+              ` · ${esc(pct1.format(e.pct))}`
+            : `${esc(formatarInteiro(e.total))}` +
+              ` · ${esc(formatarDecimal(e.por100Mil))}/100&nbsp;mil` +
+              ` · ${esc(pct1.format(e.pct))}`;
         return (
           `<li class="exc-geo-item">` +
           `<span class="exc-geo-pos">${esc(formatarInteiro(i + 1))}.</span>` +
           `<a class="exc-geo-nome" href="${esc(hashEstado(e.uf))}">${esc(e.nome)} (${esc(e.uf)})</a>` +
           barraGeo(pct) +
-          `<span class="exc-geo-nums">` +
-          `${esc(formatarInteiro(e.total))}` +
-          ` · ${esc(pct1.format(e.pct))}` +
-          `</span></li>`
+          `<span class="exc-geo-nums">${nums}</span></li>`
         );
       })
       .join("") +
@@ -686,22 +702,25 @@ function listaEstadosGeo(estados: readonly EstadoExclusivosGeo[]): string {
 function secaoGeoResultado(
   agg: AgregacaoExclusivosGeo,
   modo: ModoCidadesGeo,
+  modoEstados: ModoGeo,
   cidadesExpandidas: boolean,
   estadosExpandidos: boolean,
 ): string {
   const todasCidades =
     modo === "total" ? agg.cidadesPorTotal : agg.cidadesPor100Mil;
+  const todosEstados =
+    modoEstados === "total" ? agg.estados : agg.estadosPor100Mil;
   const limCid = cidadesExpandidas
     ? TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO
     : TOP_UI_EXCLUSIVOS_GEO;
   const cidades = todasCidades.slice(0, limCid);
   const estados = estadosExpandidos
-    ? agg.estados
-    : agg.estados.slice(0, TOP_UI_EXCLUSIVOS_GEO);
+    ? todosEstados
+    : todosEstados.slice(0, TOP_UI_EXCLUSIVOS_GEO);
   const hrefCid = linkCompararTopCidadesExclusivos(todasCidades);
-  const hrefEst = linkCompararTopEstadosExclusivos(agg.estados);
+  const hrefEst = linkCompararTopEstadosExclusivos(todosEstados);
   const nCid = Math.min(3, todasCidades.length);
-  const nEst = Math.min(3, agg.estados.length);
+  const nEst = Math.min(3, todosEstados.length);
   const tituloCid = cidadesExpandidas
     ? `Cidades líderes (Top ${TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO})`
     : `Cidades líderes (Top ${TOP_UI_EXCLUSIVOS_GEO})`;
@@ -712,6 +731,11 @@ function secaoGeoResultado(
     `<button type="button" class="preset-chip${modo === valor ? " ativo" : ""}" ` +
     `data-exc-geo-modo="${valor}"` +
     (modo === valor ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+    `>${esc(rotulo)}</button>`;
+  const chipEst = (valor: ModoGeo, rotulo: string) =>
+    `<button type="button" class="preset-chip${modoEstados === valor ? " ativo" : ""}" ` +
+    `data-exc-geo-modo-estados="${valor}"` +
+    (modoEstados === valor ? ' aria-pressed="true"' : ' aria-pressed="false"') +
     `>${esc(rotulo)}</button>`;
 
   const btnMaisCid =
@@ -734,16 +758,23 @@ function secaoGeoResultado(
       : "";
 
   const btnMaisEst =
-    agg.estados.length > TOP_UI_EXCLUSIVOS_GEO
+    todosEstados.length > TOP_UI_EXCLUSIVOS_GEO
       ? `<button type="button" class="copiar-link exc-geo-mais" data-exc-geo-mais-estados>` +
         (estadosExpandidos
           ? `Voltar ao top ${TOP_UI_EXCLUSIVOS_GEO}`
-          : `Ver todos os estados (${esc(formatarInteiro(agg.estados.length))})`) +
+          : `Ver todos os estados (${esc(formatarInteiro(todosEstados.length))})`) +
         `</button>`
       : "";
-  const acoesEst = btnMaisEst
-    ? `<p class="exc-geo-acoes">${btnMaisEst}</p>`
-    : "";
+  const btnCsvEst =
+    todosEstados.length > 0
+      ? `<button type="button" class="copiar-link baixar-csv exc-geo-csv" data-exc-geo-csv-estados ` +
+        `title="Baixar todos os estados deste recorte em CSV (para Excel)">` +
+        `Baixar CSV (estados)</button>`
+      : "";
+  const acoesEst =
+    btnMaisEst || btnCsvEst
+      ? `<p class="exc-geo-acoes">${btnMaisEst}${btnMaisEst && btnCsvEst ? " · " : ""}${btnCsvEst}</p>`
+      : "";
 
   return (
     `<section class="secao exc-geo" data-exc-geo data-exc-geo-pronto>` +
@@ -783,7 +814,11 @@ function secaoGeoResultado(
         )}</a>`
       : "") +
     `</div>` +
-    listaEstadosGeo(estados) +
+    `<div class="rm-presets exc-geo-modos" role="group" aria-label="Ordenar estados por">` +
+    chipEst("total", "Total") +
+    chipEst("por100mil", "Por 100 mil hab.") +
+    `</div>` +
+    listaEstadosGeo(estados, modoEstados) +
     acoesEst +
     `</div></section>`
   );
@@ -880,6 +915,7 @@ function desenhar(
     el.outerHTML = secaoGeoResultado(
       agg,
       geoModoCidades,
+      geoModoEstados,
       geoCidadesExpandidas,
       geoEstadosExpandidos,
     );
@@ -893,6 +929,15 @@ function desenhar(
         btn.addEventListener("click", () => {
           const v = btn.dataset.excGeoModo;
           geoModoCidades = v === "por100mil" ? "por100mil" : "total";
+          pintarGeo(agg);
+        });
+      });
+    container
+      .querySelectorAll<HTMLButtonElement>("[data-exc-geo-modo-estados]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = btn.dataset.excGeoModoEstados;
+          geoModoEstados = v === "por100mil" ? "por100mil" : "total";
           pintarGeo(agg);
         });
       });
@@ -919,6 +964,17 @@ function desenhar(
         baixarCsv(
           nomeArquivoCsvExclusivosGeo(estado, geoModoCidades, mesCsv),
           csvExclusivosGeoCidades(cidades, mesCsv),
+        );
+      });
+    container
+      .querySelector("[data-exc-geo-csv-estados]")
+      ?.addEventListener("click", () => {
+        const estados =
+          geoModoEstados === "total" ? agg.estados : agg.estadosPor100Mil;
+        const estado = estadoAtual();
+        baixarCsv(
+          nomeCsvEstadosExclusivos(estado, geoModoEstados, mesCsv),
+          csvEstadosExclusivos(estados),
         );
       });
   };
