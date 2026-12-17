@@ -836,6 +836,17 @@ body {
   color: var(--cor-link-hover);
 }
 
+/* Nomes de tipo clicáveis (Brasil / região / estado / município → ranking). */
+.tabela-posicao-link {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.tabela-posicao-link:hover {
+  color: var(--cor-link-hover);
+}
+
 /* Posições clicáveis no resumo de estado/região (mesma filosofia). */
 .resumo .resumo-posicao-link {
   color: var(--cor-link);

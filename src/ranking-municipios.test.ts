@@ -22,6 +22,7 @@ import {
   filtrarLinhasRanking,
   hashRankingMunicipios,
   hashTipoRankingMunicipios,
+  hrefRankingTipoVeiculo,
   indicadoresParaTipo,
   infoIndicadorEstado,
   lerEstadoRankingMunicipios,
@@ -1194,9 +1195,58 @@ describe("tipo de veículo (SENATRAN)", () => {
     expect(r.linhas[0]!.valor).toBe(frota.municipios["3550308"]![col("TOTAL")]);
   });
 
+  it("hrefRankingTipoVeiculo: Brasil, região, UF e round-trip", () => {
+    expect(hrefRankingTipoVeiculo("CAMINHAO")).toBe(
+      "#/ranking/municipios?tipo=caminhao",
+    );
+    expect(hrefRankingTipoVeiculo("CAMINHAO", { regiao: "sul" })).toBe(
+      "#/ranking/municipios?tipo=caminhao&regiao=sul",
+    );
+    expect(hrefRankingTipoVeiculo("CAMINHAO", { uf: "PR" })).toBe(
+      "#/ranking/municipios?tipo=caminhao&uf=pr",
+    );
+    // Município: escopo pela UF.
+    expect(hrefRankingTipoVeiculo("MOTOCICLETA", { uf: "SP" })).toBe(
+      "#/ranking/municipios?tipo=motocicleta&uf=sp",
+    );
+    // UF limpa região (URL canônica).
+    expect(hrefRankingTipoVeiculo("ONIBUS", { regiao: "sul", uf: "PR" })).toBe(
+      "#/ranking/municipios?tipo=onibus&uf=pr",
+    );
+
+    const br = lerEstadoRankingMunicipios(hrefRankingTipoVeiculo("CAMINHAO"));
+    expect(br).toMatchObject({
+      indicador: "total",
+      tipo: "CAMINHAO",
+      regiao: null,
+      uf: null,
+      pop: 0,
+      porte: "",
+      ordem: "desc",
+    });
+    const reg = lerEstadoRankingMunicipios(
+      hrefRankingTipoVeiculo("CAMINHAO", { regiao: "nordeste" }),
+    );
+    expect(reg).toMatchObject({
+      tipo: "CAMINHAO",
+      regiao: "nordeste",
+      uf: null,
+      pop: 0,
+    });
+    const uf = lerEstadoRankingMunicipios(
+      hrefRankingTipoVeiculo("UTILITARIO", { uf: "ce", regiao: "nordeste" }),
+    );
+    expect(uf).toMatchObject({
+      tipo: "UTILITARIO",
+      uf: "CE",
+      regiao: null,
+      pop: 0,
+    });
+  });
+
   it("links de tipo → ranking (Brasil, Região, Estado e Município)", () => {
     expect(hashTipoRankingMunicipios("CAMINHAO", { nivel: "brasil" })).toBe(
-      "#/ranking/municipios?tipo=caminhao",
+      hrefRankingTipoVeiculo("CAMINHAO"),
     );
     expect(
       hashTipoRankingMunicipios("CAMINHAO", {
@@ -1204,14 +1254,14 @@ describe("tipo de veículo (SENATRAN)", () => {
         slug: "sul",
         nome: "Sul",
       }),
-    ).toBe("#/ranking/municipios?tipo=caminhao&regiao=sul");
+    ).toBe(hrefRankingTipoVeiculo("CAMINHAO", { regiao: "sul" }));
     expect(
       hashTipoRankingMunicipios("CAMINHAO", {
         nivel: "estado",
         uf: "PR",
         nome: "Paraná",
       }),
-    ).toBe("#/ranking/municipios?tipo=caminhao&uf=pr");
+    ).toBe(hrefRankingTipoVeiculo("CAMINHAO", { uf: "PR" }));
     // Município: mesmo escopo de estado (situar a cidade na UF).
     expect(
       hashTipoRankingMunicipios("MOTOCICLETA", {
@@ -1219,7 +1269,7 @@ describe("tipo de veículo (SENATRAN)", () => {
         uf: "sp",
         nome: "São Paulo",
       }),
-    ).toBe("#/ranking/municipios?tipo=motocicleta&uf=sp");
+    ).toBe(hrefRankingTipoVeiculo("MOTOCICLETA", { uf: "sp" }));
 
     expect(tituloLinkTipoRanking("Caminhão", { nivel: "brasil" })).toBe(
       "Ver ranking de municípios por Caminhão no Brasil",
@@ -1243,6 +1293,7 @@ describe("tipo de veículo (SENATRAN)", () => {
       nivel: "brasil",
     });
     expect(thBr).toContain('<th scope="row">');
+    expect(thBr).toContain('class="tabela-posicao-link"');
     expect(thBr).toContain('href="#/ranking/municipios?tipo=caminhao"');
     expect(thBr).toContain(
       'title="Ver ranking de municípios por Caminhão no Brasil"',
@@ -1261,6 +1312,7 @@ describe("tipo de veículo (SENATRAN)", () => {
     expect(thPr).toContain(
       'href="#/ranking/municipios?tipo=caminhao&amp;uf=pr"',
     );
+    expect(thPr).toContain('class="tabela-posicao-link"');
   });
 });
 

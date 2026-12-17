@@ -10,7 +10,7 @@ import {
 import { porMilHabitantes, ordenarTipos } from "./selecao";
 import {
   hashRankingMunicipios,
-  thTipoRankingMunicipios,
+  hrefRankingTipoVeiculo,
 } from "./ranking-municipios";
 import {
   agregar,
@@ -150,11 +150,6 @@ function secaoTipos({ dados, codigo, tipos }: Contexto): string {
   const linha = dados.frota.municipios[codigo] ?? [];
   const idx = (c: string) => dados.frota.colunas.indexOf(c);
   const total = linha[idx("TOTAL")] ?? 0;
-  const escopo = {
-    nivel: "estado" as const,
-    uf: m.uf,
-    nome: nomeUf(dados, codigo),
-  };
   const itens = tipos
     .filter((t) => t.coluna !== "TOTAL" && idx(t.coluna) >= 0)
     .map((t) => ({
@@ -167,8 +162,10 @@ function secaoTipos({ dados, codigo, tipos }: Contexto): string {
   const linhas = itens
     .map((i) => {
       const pm = porMilHabitantes(i.valor, m.populacao);
+      const href = hrefRankingTipoVeiculo(i.coluna, { uf: m.uf });
+      const title = `Ver ranking de municípios por ${i.rotulo}`;
       return (
-        `<tr>${thTipoRankingMunicipios(i.coluna, i.rotulo, escopo)}` +
+        `<tr><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(i.rotulo)}</a></th>` +
         `<td class="num">${formatarInteiro(i.valor)}</td>` +
         `<td class="num" data-rotulo="% do total">${pct(i.valor, total)}</td>` +
         `<td class="num" data-rotulo="Por 1.000 hab.">${taxa(pm)}</td>` +

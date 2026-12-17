@@ -31,7 +31,7 @@ import {
   renderizarComposicaoFrota,
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
-import { thTipoRankingMunicipios } from "./ranking-municipios";
+import { hrefRankingTipoVeiculo } from "./ranking-municipios";
 import {
   agregarLugar,
   coluna,
@@ -419,15 +419,17 @@ function secaoTipos(dados: Dados): string {
     br,
   );
   const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
-  const escopo = { nivel: "brasil" as const };
   const corpo = linhas
-    .map(
-      (l) =>
-        `<tr>${thTipoRankingMunicipios(l.coluna, l.rotulo, escopo)}` +
+    .map((l) => {
+      const href = hrefRankingTipoVeiculo(l.coluna);
+      const title = `Ver ranking de municípios por ${l.rotulo}`;
+      return (
+        `<tr><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
         `<td class="num">${formatarInteiro(l.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pctTxt(l.pct)}</td>` +
-        `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td></tr>`,
-    )
+        `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td></tr>`
+      );
+    })
     .join("");
   const valores = valoresPorTipoDeLinha(dados.frota.colunas, br.colunas);
   return (
