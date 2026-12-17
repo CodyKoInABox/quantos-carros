@@ -673,3 +673,55 @@ export function vizinhasExclusivas(
 
   return { vizinhas: limitadas, compararConcorrentes };
 }
+
+export interface MarcaExclusivaLugar {
+  slug: string;
+  nome: string;
+  categoria: CategoriaExclusivos;
+  rotuloCategoria: string;
+  total: number;
+}
+
+export interface ExclusivosDoLugar {
+  total: number;
+  marcas: MarcaExclusivaLugar[];
+  /** Hash para comparar as até 3 primeiras; `null` se houver menos de 2. */
+  compararTop: string | null;
+}
+
+/**
+ * Cruza o mapa marca→quantidade de um lugar com o catálogo de exclusivos.
+ * Ignora marcas comuns e quantidades `<= 0`. Sem rede — só o índice e o mapa.
+ */
+export function exclusivosDoLugar(
+  indice: IndiceMM,
+  porMarca: ReadonlyMap<number, number>,
+): ExclusivosDoLugar {
+  const marcas: MarcaExclusivaLugar[] = [];
+  for (const [id, qtd] of porMarca) {
+    if (qtd <= 0) continue;
+    const marca = indice.marcas[id];
+    if (!marca) continue;
+    const cat = buscarCatalogoExclusivo(marca.slug);
+    if (!cat) continue;
+    marcas.push({
+      slug: cat.slug,
+      nome: cat.nomeExibicao,
+      categoria: cat.categoria,
+      rotuloCategoria: cat.rotuloCategoria,
+      total: qtd,
+    });
+  }
+  marcas.sort(
+    (a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  const total = marcas.reduce((s, m) => s + m.total, 0);
+  const compararTop =
+    marcas.length >= 2
+      ? hashCompararMM(
+          "marcas",
+          marcas.slice(0, 3).map((m) => m.slug),
+        )
+      : null;
+  return { total, marcas, compararTop };
+}
