@@ -1,7 +1,17 @@
 /** Tabela de todos os municípios (estado ou região): filtro, ordenação e paginação. Contas puras, sem DOM. */
 
 import { normalizar } from "./busca";
+import { hashComparar } from "./comparar";
+import { gerarCsv, numeroCsv } from "./csv";
 import type { MunicipioLugar } from "./regiao-estado";
+
+export type EscopoCsvMunicipiosEstado =
+  { tipo: "estado"; uf: string } | { tipo: "regiao"; slug: string };
+
+export type OpcoesCsvMunicipiosEstado = {
+  /** Se definido, inclui a coluna crescimento_2013_2026_pct. */
+  crescimentos?: ReadonlyMap<string, number | null> | null;
+};
 
 export type OrdemMunicipiosEstado =
   "total" | "porMil" | "populacao" | "nome" | "crescimento";
@@ -170,4 +180,71 @@ export function controlesListaMunicipiosVisiveis(total: number): {
     busca: total > 1,
     mostrarMais: total > 1,
   };
+}
+
+/**
+ * Link do comparador com os até 3 primeiros da lista filtrada/ordenada.
+ * Precisa de pelo menos 2 municípios.
+ */
+export function linkCompararTopMunicipios(
+  lista: readonly MunicipioLugar[],
+): string | null {
+  if (lista.length < 2) return null;
+  return hashComparar(lista.slice(0, 3).map((m) => m.codigo));
+}
+
+/** Rótulo do atalho: "Comparar top 3" ou "Comparar 2". */
+export function rotuloCompararTopMunicipios(n: number): string {
+  return n >= 3 ? "Comparar top 3" : "Comparar 2";
+}
+
+/**
+ * CSV (UTF-8 com BOM, separador ";") de todos os municípios da lista
+ * filtrada/ordenada, na ordem mostrada.
+ */
+export function csvMunicipiosEstado(
+  lista: readonly MunicipioLugar[],
+  opcoes: OpcoesCsvMunicipiosEstado = {},
+): string {
+  const comCresc = opcoes.crescimentos != null;
+  const colunas = [
+    "posicao",
+    "codigo_ibge",
+    "municipio",
+    "uf",
+    "frota_total",
+    "populacao",
+    "por_mil_hab",
+    ...(comCresc ? (["crescimento_2013_2026_pct"] as const) : []),
+  ];
+  const linhas = lista.map((m, i) => {
+    const base = [
+      i + 1,
+      m.codigo,
+      m.nome,
+      m.uf,
+      m.total,
+      m.populacao > 0 ? m.populacao : null,
+      numeroCsv(m.porMil, 1),
+    ];
+    if (!comCresc) return base;
+    const g = opcoes.crescimentos!.get(m.codigo);
+    return [...base, numeroCsv(g ?? null, 1)];
+  });
+  return gerarCsv(colunas, linhas);
+}
+
+/** Nome do arquivo CSV da lista de municípios (estado ou região). */
+export function nomeArquivoCsvMunicipiosEstado(
+  escopo: EscopoCsvMunicipiosEstado,
+  ufFiltro?: string | null,
+): string {
+  if (escopo.tipo === "estado")
+    return `quantos-carros-municipios-${escopo.uf.toLowerCase()}.csv`;
+  const uf = (ufFiltro ?? "").trim().toLowerCase();
+  return (
+    `quantos-carros-municipios-regiao-${escopo.slug}` +
+    (uf ? `-${uf}` : "") +
+    ".csv"
+  );
 }

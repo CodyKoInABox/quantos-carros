@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { BOM_UTF8 } from "./csv";
 import {
   PASSOS_MUNICIPIOS_ESTADO,
   controlesListaMunicipiosVisiveis,
+  csvMunicipiosEstado,
   ehOrdemMunicipiosEstado,
   fatiarMunicipiosEstado,
   filtrarMunicipiosEstado,
   filtrarMunicipiosPorUf,
   limiteInicialMunicipios,
+  linkCompararTopMunicipios,
+  nomeArquivoCsvMunicipiosEstado,
   ordenarMunicipiosEstado,
   prepararMunicipiosEstado,
   proximoLimiteMunicipios,
+  rotuloCompararTopMunicipios,
   rotuloTodasUfs,
   textoContagemMunicipios,
   ufsOrdenadas,
@@ -225,5 +230,96 @@ describe("ehOrdemMunicipiosEstado", () => {
     expect(ehOrdemMunicipiosEstado("total")).toBe(true);
     expect(ehOrdemMunicipiosEstado("nome")).toBe(true);
     expect(ehOrdemMunicipiosEstado("xyz")).toBe(false);
+  });
+});
+
+describe("linkCompararTopMunicipios", () => {
+  it("null com 0 ou 1 município", () => {
+    expect(linkCompararTopMunicipios([])).toBeNull();
+    expect(linkCompararTopMunicipios(lista.slice(0, 1))).toBeNull();
+  });
+  it("com 2 municípios gera hash das 2", () => {
+    expect(linkCompararTopMunicipios(lista.slice(0, 2))).toBe(
+      "#/comparar?cidades=3550308,3509502",
+    );
+    expect(rotuloCompararTopMunicipios(2)).toBe("Comparar 2");
+  });
+  it("com 3 municípios gera hash das 3", () => {
+    expect(linkCompararTopMunicipios(lista.slice(0, 3))).toBe(
+      "#/comparar?cidades=3550308,3509502,3518800",
+    );
+    expect(rotuloCompararTopMunicipios(3)).toBe("Comparar top 3");
+  });
+  it("com 5 municípios usa só os 3 primeiros", () => {
+    expect(linkCompararTopMunicipios(lista.slice(0, 5))).toBe(
+      "#/comparar?cidades=3550308,3509502,3518800",
+    );
+    expect(rotuloCompararTopMunicipios(5)).toBe("Comparar top 3");
+  });
+});
+
+describe("csvMunicipiosEstado", () => {
+  it("UTF-8 com BOM e colunas básicas", () => {
+    const csv = csvMunicipiosEstado(lista.slice(0, 2));
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(linhas[0]).toBe(
+      "posicao;codigo_ibge;municipio;uf;frota_total;populacao;por_mil_hab",
+    );
+    expect(linhas[1]).toBe("1;3550308;São Paulo;SP;800;1000;800,0");
+    expect(linhas[2]).toBe("2;3509502;Campinas;SP;300;500;600,0");
+  });
+  it("população nula/zero e porMil null ficam vazios", () => {
+    const csv = csvMunicipiosEstado([lista[4]!]); // Adamantina
+    const linha = csv.slice(1).trimEnd().split("\r\n")[1]!;
+    expect(linha).toBe("1;3500105;Adamantina;SP;50;;");
+  });
+  it("escaping de aspas e ponto-e-vírgula no nome", () => {
+    const m = {
+      codigo: "1234567",
+      nome: 'Foo; "Bar"',
+      uf: "PR",
+      total: 10,
+      populacao: 100,
+      porMil: 100,
+    };
+    const csv = csvMunicipiosEstado([m]);
+    expect(csv).toContain('"Foo; ""Bar"""');
+  });
+  it("com mapa de crescimento inclui a coluna", () => {
+    const cresc = new Map<string, number | null>([
+      ["3550308", 12.5],
+      ["3509502", null],
+    ]);
+    const csv = csvMunicipiosEstado(lista.slice(0, 2), {
+      crescimentos: cresc,
+    });
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(linhas[0]).toContain("crescimento_2013_2026_pct");
+    expect(linhas[1]).toBe("1;3550308;São Paulo;SP;800;1000;800,0;12,5");
+    expect(linhas[2]).toBe("2;3509502;Campinas;SP;300;500;600,0;");
+  });
+  it("sem mapa de crescimento não inclui a coluna", () => {
+    const csv = csvMunicipiosEstado(lista.slice(0, 1));
+    expect(csv).not.toContain("crescimento_2013_2026_pct");
+  });
+});
+
+describe("nomeArquivoCsvMunicipiosEstado", () => {
+  it("estado", () => {
+    expect(nomeArquivoCsvMunicipiosEstado({ tipo: "estado", uf: "PR" })).toBe(
+      "quantos-carros-municipios-pr.csv",
+    );
+  });
+  it("região sem e com filtro de UF", () => {
+    expect(
+      nomeArquivoCsvMunicipiosEstado({ tipo: "regiao", slug: "nordeste" }),
+    ).toBe("quantos-carros-municipios-regiao-nordeste.csv");
+    expect(
+      nomeArquivoCsvMunicipiosEstado(
+        { tipo: "regiao", slug: "nordeste" },
+        "BA",
+      ),
+    ).toBe("quantos-carros-municipios-regiao-nordeste-ba.csv");
   });
 });
