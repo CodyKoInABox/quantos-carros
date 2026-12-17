@@ -87,6 +87,11 @@ export interface MapaControle {
   destacarFoco: (
     foco: { municipio: string } | { codigos: string[] } | null,
   ) => void;
+  /**
+   * Cópia do canvas WebGL do mapa, feita logo depois de um novo quadro (antes de o navegador
+   * limpar o buffer, já que preserveDrawingBuffer fica desligado).
+   */
+  capturarImagem: () => Promise<HTMLCanvasElement>;
 }
 
 function limites(fc: MunicipioFeature): Caixa {
@@ -289,10 +294,36 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
 
   let comValor = new Set<string>();
 
+  const capturarImagem = () =>
+    new Promise<HTMLCanvasElement>((resolve, reject) => {
+      let feito = false;
+      const copiar = () => {
+        if (feito) return;
+        feito = true;
+        try {
+          const origem = map.getCanvas();
+          const copia = document.createElement("canvas");
+          copia.width = origem.width;
+          copia.height = origem.height;
+          const ctx = copia.getContext("2d");
+          if (!ctx) throw new Error("Canvas 2D indisponível");
+          ctx.drawImage(origem, 0, 0);
+          resolve(copia);
+        } catch (e) {
+          reject(e instanceof Error ? e : new Error(String(e)));
+        }
+      };
+      map.once("render", copiar);
+      map.triggerRepaint();
+      // Se o quadro não vier (contexto perdido, por exemplo), tenta copiar mesmo assim.
+      setTimeout(copiar, 2000);
+    });
+
   return new Promise((resolve) => {
     map.on("load", () => {
       resolve({
         redimensionar: () => map.resize(),
+        capturarImagem,
         destacar,
         destacarFoco,
         enquadrar,
