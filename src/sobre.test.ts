@@ -231,6 +231,20 @@ describe("página sobre", () => {
     expect(html).toContain("Baixar CSV (modelos)");
   });
 
+  it("menciona Estados líderes por 100 mil, CSV de estados, Por região e Anos de fabricação em exclusivos", () => {
+    expect(html).toContain("Total ↔ Por 100 mil hab.");
+    expect(html).toContain("Baixar CSV (estados) no modo ativo");
+    expect(html).toContain("Por região");
+    expect(html).toContain(
+      "taxa por 100 mil hab., % do recorte e Comparar top 3",
+    );
+    expect(html).toContain("Anos de fabricação neste recorte");
+    expect(html).toContain("idade média vs frota do Brasil");
+    expect(html).toContain("ano mais comum");
+    expect(html).toContain("% até 5 / mais de 20 anos e faixas de 5 anos");
+    expect(html).toContain("reaproveitando os dados já carregados");
+  });
+
   it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {
     expect(html).toContain("Ver ranking");
     expect(html).toContain("resumo agregado do recorte");
