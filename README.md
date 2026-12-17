@@ -51,6 +51,17 @@ foto precisa ser JPG, PNG ou WebP com licença livre. O resultado (inclusive qua
 fica guardado no navegador por alguns dias. Se não houver foto válida ou a consulta falhar, a
 página aparece sem foto.
 
+## Comparar cidades
+
+A página **Comparar cidades** (`#/comparar`), com link no topo, coloca até 3 cidades lado a lado:
+resumo geral (total, população, por 1.000 habitantes e posição no estado e no Brasil), distribuição
+por tipo de veículo, evolução da frota de 2013 a 2026 num mesmo gráfico (em índice 2013 = 100 ou em
+total absoluto, com o crescimento de cada cidade), marcas, modelos e idade da frota, e combustível e
+cor. As cidades ficam na URL, por exemplo `#/comparar?cidades=3550308,3304557`, então o link pode ser
+compartilhado. A página de cada cidade tem o botão **Comparar com outra cidade**. Não há arquivos de
+dados novos: o comparador usa os mesmos arquivos das páginas de cidade, baixados só quando ele é
+aberto, e o código da página fica num arquivo separado que a página inicial não baixa.
+
 ## Como rodar
 
 Requisitos: [Node.js](https://nodejs.org/) 24 ou mais recente (a versão está em `.nvmrc`).

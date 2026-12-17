@@ -1,3 +1,5 @@
+import { ehRotaComparar, lerCidadesComparar } from "./comparar";
+
 /** Rotas por hash: funcionam no GitHub Pages sem servidor e podem ser compartilhadas. */
 
 export type Rota =
@@ -5,7 +7,8 @@ export type Rota =
   | { pagina: "municipio"; codigo: string }
   | { pagina: "marca"; marca: string }
   | { pagina: "modelo"; marca: string; modelo: string }
-  | { pagina: "ranking"; uf: string | null };
+  | { pagina: "ranking"; uf: string | null }
+  | { pagina: "comparar"; cidades: string[] };
 
 /** "São Paulo" → "sao-paulo". */
 export function slugNome(nome: string): string {
@@ -21,7 +24,12 @@ export function slugNome(nome: string): string {
  * Lê o hash. Aceita "#/municipio/3550308" e "#/municipio/3550308-sao-paulo".
  * Qualquer outra coisa volta ao mapa.
  */
-export function lerRota(hash: string): Rota {
+export function lerRota(
+  hash: string,
+  existe?: (codigo: string) => boolean,
+): Rota {
+  if (ehRotaComparar(hash))
+    return { pagina: "comparar", cidades: lerCidadesComparar(hash, existe) };
   const m = /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/?$/.exec(hash);
   if (m) return { pagina: "municipio", codigo: m[1]! };
   const ma = /^#\/marca\/([a-z0-9-]+)\/?$/.exec(hash);

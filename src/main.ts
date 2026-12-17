@@ -915,7 +915,7 @@ async function iniciar(): Promise<void> {
     ];
     let mostrandoMunicipio = false;
     const mostrarRota = () => {
-      const rota = lerRota(window.location.hash);
+      const rota = lerRota(window.location.hash, (c) => c in dados.municipios);
       if (rota.pagina !== "mapa") {
         if (rota.pagina === "municipio")
           renderizarMunicipio(pagina, dados, rota.codigo, municipios);
@@ -923,7 +923,23 @@ async function iniciar(): Promise<void> {
           void renderizarMarca(pagina, dados, rota.marca);
         else if (rota.pagina === "modelo")
           void renderizarModelo(pagina, dados, rota.marca, rota.modelo);
-        else void renderizarRanking(pagina, dados, rota.uf);
+        else if (rota.pagina === "comparar") {
+          const cidades = rota.cidades;
+          void import("./pagina-comparar").then(
+            (m) => {
+              // Outra rota pode ter sido aberta enquanto o módulo carregava.
+              const atual = lerRota(window.location.hash);
+              if (atual.pagina === "comparar")
+                m.renderizarComparador(pagina, dados, cidades);
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar o comparador. Tente recarregar a página.</p>";
+            },
+          );
+        } else if (rota.pagina === "ranking")
+          void renderizarRanking(pagina, dados, rota.uf);
         pagina.hidden = false;
         for (const p of partesMapa) p.hidden = true;
         dica.hidden = true;
