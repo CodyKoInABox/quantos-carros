@@ -606,6 +606,97 @@ body {
   }
 }
 
+/* Presets rápidos: uma faixa compacta sob os controles do mapa. */
+.presets-mapa {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  padding: 0.3rem 1rem 0.4rem;
+  border-bottom: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+  font-size: 0.8rem;
+  min-width: 0;
+}
+
+.presets-mapa[hidden] {
+  display: none !important;
+}
+
+.presets-mapa-rotulo {
+  flex: none;
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.presets-mapa-faixa {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.presets-mapa-faixa::-webkit-scrollbar {
+  display: none;
+}
+
+.preset-mapa {
+  flex: none;
+  margin: 0;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.preset-mapa:hover {
+  border-color: var(--cor-acento);
+  color: var(--cor-acento);
+}
+
+.preset-mapa[aria-pressed="true"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+.preset-mapa[aria-pressed="true"]:hover {
+  color: var(--cor-sobre-acento);
+}
+
+.preset-mapa:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .presets-mapa {
+    padding: 0.25rem 0.5rem 0.35rem;
+    gap: 0.35rem 0.45rem;
+    font-size: 0.75rem;
+  }
+
+  .presets-mapa-rotulo {
+    font-size: 0.72rem;
+  }
+
+  .preset-mapa {
+    padding: 0.18rem 0.55rem;
+    font-size: 0.72rem;
+  }
+}
+
 .dica-acao {
   margin-top: 0.2rem;
   color: var(--cor-texto-suave);
@@ -3489,6 +3580,7 @@ input:disabled {
   .atalhos-ajuda,
   .atalhos-rodape,
   .controles,
+  .presets-mapa,
   #mapa-area,
   .maplibregl-ctrl,
   .maplibregl-ctrl-bottom-left,

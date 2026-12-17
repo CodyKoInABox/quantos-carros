@@ -93,6 +93,7 @@ import {
 } from "./foco-mapa";
 import type { Foco } from "./foco-mapa";
 import { localizarMunicipio } from "./localizar-municipio";
+import { PRESETS_MAPA, presetAtivo, presetPorId } from "./presets-mapa";
 
 const CLASSES = 7;
 
@@ -801,6 +802,7 @@ async function iniciar(): Promise<void> {
       }
       dica.hidden = true;
       mostrarFiltro();
+      sincronizarPresets();
       if (atualizarUrl) escreverUrlMapa();
     };
 
@@ -1043,6 +1045,29 @@ async function iniciar(): Promise<void> {
     });
     sincronizarMaisFiltros();
 
+    // ----- Presets rápidos -----
+    const presetsEl = el("presets-mapa");
+    presetsEl.innerHTML =
+      `<span class="presets-mapa-rotulo">Presets rápidos</span>` +
+      `<div class="presets-mapa-faixa">` +
+      PRESETS_MAPA.map(
+        (p) =>
+          `<button type="button" class="preset-mapa" data-preset="${escapar(p.id)}" aria-pressed="false">${escapar(p.rotulo)}</button>`,
+      ).join("") +
+      `</div>`;
+
+    function sincronizarPresets(): void {
+      const ativo = presetAtivo({ selecao, periodo });
+      for (const btn of presetsEl.querySelectorAll<HTMLButtonElement>(
+        "[data-preset]",
+      )) {
+        btn.setAttribute(
+          "aria-pressed",
+          btn.dataset.preset === ativo ? "true" : "false",
+        );
+      }
+    }
+
     // ----- Controles da linha do tempo -----
     const ltCaixa = el<HTMLDetailsElement>("linha-tempo");
     const ltPlay = el<HTMLButtonElement>("lt-play");
@@ -1117,6 +1142,33 @@ async function iniciar(): Promise<void> {
       ltPlay.textContent = "▶";
       ltPlay.setAttribute("aria-label", "Animar ano a ano");
     }
+
+    presetsEl.addEventListener("click", (ev) => {
+      const btn = (ev.target as Element | null)?.closest?.<HTMLButtonElement>(
+        "[data-preset]",
+      );
+      if (!btn?.dataset.preset) return;
+      const preset = presetPorId(btn.dataset.preset);
+      if (!preset) return;
+      pararAnimacao();
+      selecao = {
+        tipo: preset.selecao.tipo,
+        metrica: preset.selecao.metrica,
+        veiculo: null,
+        dimensao: preset.selecao.dimensao ?? null,
+      };
+      periodo = preset.periodo;
+      if (periodo.modo !== "atual") ltCaixa.open = true;
+      montarControles(tipos, selecao, periodoEhAtual());
+      sincronizarMaisFiltros();
+      sincronizarPresets();
+      if (periodo.modo !== "atual" && linhaTempoDisponivel()) {
+        void prepararLinhaTempo().then(
+          () => void aplicar(true),
+          () => void aplicar(true),
+        );
+      } else void aplicar(true);
+    });
 
     const definirPeriodo = (p: Periodo) => {
       if (mesmoPeriodo(p, periodo)) return;
@@ -1290,6 +1342,7 @@ async function iniciar(): Promise<void> {
     const partesMapa = [
       el("mapa-area"),
       document.querySelector<HTMLElement>(".controles")!,
+      presetsEl,
     ];
     let mostrandoMunicipio = false;
     /**

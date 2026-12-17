@@ -1,0 +1,141 @@
+/**
+ * Presets de um clique no mapa: combinações curadas de tipo, métrica, dimensão
+ * e período. Puros — sem DOM; a UI só lê PRESETS_MAPA e chama presetAtivo().
+ */
+
+import { MES_COMPARAR_CRESCIMENTO } from "./destaques";
+import { mesmoPeriodo, PERIODO_ATUAL } from "./linha-tempo";
+import type { Periodo } from "./linha-tempo";
+import type { Selecao } from "./selecao";
+
+/** Estado que um preset fixa (o recorte geográfico / foco fica de fora). */
+export interface EstadoPresetMapa {
+  selecao: Selecao;
+  periodo: Periodo;
+}
+
+export interface PresetMapa {
+  id: string;
+  /** Texto do chip. */
+  rotulo: string;
+  selecao: Selecao;
+  periodo: Periodo;
+}
+
+/**
+ * Primeiro recorte da série histórica (`meses[0]` em historico/meta.json).
+ * Reaproveita a constante já usada pelos Destaques.
+ */
+export const MES_CRESCIMENTO_PRESET = MES_COMPARAR_CRESCIMENTO;
+
+/** Categoria de combustível do mapa para o preset "Elétricos e híbridos". */
+export const SLUG_ELETRICO_PRESET = "eletrico";
+
+export const PRESETS_MAPA: readonly PresetMapa[] = [
+  {
+    id: "frota-total",
+    rotulo: "Frota total",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "total",
+      veiculo: null,
+      dimensao: null,
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "carros-por-mil",
+    rotulo: "Carros / 1.000 hab.",
+    selecao: {
+      tipo: "AUTOMOVEL",
+      metrica: "por1000",
+      veiculo: null,
+      dimensao: null,
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "motos-pct",
+    rotulo: "Motos (% da frota)",
+    selecao: {
+      tipo: "MOTOCICLETA",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: null,
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "caminhonetes-pct",
+    rotulo: "Caminhonetes (% da frota)",
+    selecao: {
+      tipo: "CAMINHONETE",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: null,
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "crescimento",
+    rotulo: "Crescimento 2013→2026",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "total",
+      veiculo: null,
+      dimensao: null,
+    },
+    periodo: { modo: "crescimento", de: MES_CRESCIMENTO_PRESET },
+  },
+  {
+    id: "eletricos",
+    rotulo: "Elétricos e híbridos",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "combustivel", valor: SLUG_ELETRICO_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+];
+
+function mesmaSelecao(a: Selecao, b: Selecao): boolean {
+  if (a.tipo !== b.tipo || a.metrica !== b.metrica) return false;
+  const va = a.veiculo ?? null;
+  const vb = b.veiculo ?? null;
+  if (va === null || vb === null) {
+    if (va !== vb) return false;
+  } else if (
+    va.marca !== vb.marca ||
+    (va.modelo ?? null) !== (vb.modelo ?? null)
+  ) {
+    return false;
+  }
+  const da = a.dimensao ?? null;
+  const db = b.dimensao ?? null;
+  if (da === null || db === null) return da === db;
+  return da.dim === db.dim && da.valor === db.valor;
+}
+
+/**
+ * Id do preset que bate com o estado atual do mapa, ou null se a combinação
+ * for customizada (tipo/métrica/período/dimensão fora da lista).
+ * O foco geográfico (`?uf=` / `?regiao=` / `?municipio=`) é ignorado.
+ */
+export function presetAtivo(estado: EstadoPresetMapa): string | null {
+  for (const p of PRESETS_MAPA) {
+    if (
+      mesmaSelecao(p.selecao, estado.selecao) &&
+      mesmoPeriodo(p.periodo, estado.periodo)
+    ) {
+      return p.id;
+    }
+  }
+  return null;
+}
+
+/** Acha o preset pelo id (útil na UI). */
+export function presetPorId(id: string): PresetMapa | undefined {
+  return PRESETS_MAPA.find((p) => p.id === id);
+}
