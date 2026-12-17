@@ -2005,6 +2005,10 @@ button.rm-csv {
   white-space: nowrap;
 }
 
+.br-ordenar.lug-mun-ordenar-nome {
+  text-align: left;
+}
+
 .br-ordenar:hover {
   text-decoration: underline;
 }
@@ -2024,6 +2028,14 @@ button.rm-csv {
     gap: 0.4rem;
     align-items: center;
   }
+}
+
+.lug-mun-controles {
+  margin-top: 0.75rem;
+}
+
+.lug-mun-contagem {
+  margin: 0.35rem 0 0.5rem;
 }
 
 @media (min-width: 900px) {
