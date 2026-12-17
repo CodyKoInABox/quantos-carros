@@ -14,6 +14,7 @@ import {
   ehRotaDestaques,
   liderGeralMenorQuePiso,
   linkMapaCrescimento,
+  linkMapaMotosPct,
   montarDestaques,
   topDoRanking,
   topMarcas,
@@ -76,6 +77,14 @@ describe("linkMapaCrescimento", () => {
     expect(MES_COMPARAR_CRESCIMENTO).toBe("2013-12");
     expect(linkMapaCrescimento("/quantos-carros/")).toBe(
       "/quantos-carros/?comparar=2013-12",
+    );
+  });
+});
+
+describe("linkMapaMotosPct", () => {
+  it("abre o mapa em motocicletas com % da frota", () => {
+    expect(linkMapaMotosPct("/quantos-carros/")).toBe(
+      "/quantos-carros/?tipo=motocicleta&metrica=pct",
     );
   });
 });

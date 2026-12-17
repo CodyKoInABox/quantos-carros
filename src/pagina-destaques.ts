@@ -20,6 +20,7 @@ import {
 import {
   POP_MINIMA_DESTAQUES,
   linkMapaCrescimento,
+  linkMapaMotosPct,
   montarDestaques,
   type CategoriaPredominante,
   type DestaquesCalculados,
@@ -325,6 +326,9 @@ function htmlMunicipios(d: DestaquesCalculados): string {
       formato: "pct",
       indicadorRanking: "motos-pct",
       nota: `${notaPiso()} Participação de motocicletas no total da frota.`,
+      acoesExtra: [
+        `<a href="${esc(linkMapaMotosPct(window.location.pathname))}">Ver no mapa</a>`,
+      ],
     })
   );
 }

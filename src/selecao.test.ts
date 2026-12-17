@@ -3,7 +3,10 @@ import {
   escreverSelecao,
   lerSelecao,
   linkMapaVeiculo,
+  metricaOuPadrao,
+  metricaPctAplicavel,
   ordenarTipos,
+  pctDaFrota,
   porMilHabitantes,
   slugTipo,
   valoresDaSelecao,
@@ -90,6 +93,41 @@ describe("URL da seleção", () => {
     ).toBe("?metrica=por-1000-habitantes");
   });
 
+  it("lê e escreve metrica=pct com tipo específico", () => {
+    const s = {
+      tipo: "MOTOCICLETA",
+      metrica: "pct" as const,
+      veiculo: null,
+      dimensao: null,
+    };
+    expect(escreverSelecao(s)).toBe("?tipo=motocicleta&metrica=pct");
+    expect(lerSelecao("?tipo=motocicleta&metrica=pct", tipos)).toEqual(s);
+    expect(lerSelecao("?tipo=automovel&metrica=pct", tipos)).toEqual({
+      tipo: "AUTOMOVEL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: null,
+    });
+  });
+
+  it("omite metrica=pct e cai para total quando tipo=TOTAL", () => {
+    expect(lerSelecao("?metrica=pct", tipos)).toEqual({
+      tipo: "TOTAL",
+      metrica: "total",
+      veiculo: null,
+      dimensao: null,
+    });
+    expect(lerSelecao("?tipo=total&metrica=pct", tipos).metrica).toBe("total");
+    expect(
+      escreverSelecao({
+        tipo: "TOTAL",
+        metrica: "pct",
+        veiculo: null,
+        dimensao: null,
+      }),
+    ).toBe("");
+  });
+
   it("mantém outros parâmetros", () => {
     expect(
       escreverSelecao(
@@ -105,18 +143,27 @@ describe("URL da seleção", () => {
         const s = { tipo: t.coluna, metrica, veiculo: null, dimensao: null };
         expect(lerSelecao(escreverSelecao(s), tipos)).toEqual(s);
       }
+      if (t.coluna !== "TOTAL") {
+        const s = {
+          tipo: t.coluna,
+          metrica: "pct" as const,
+          veiculo: null,
+          dimensao: null,
+        };
+        expect(lerSelecao(escreverSelecao(s), tipos)).toEqual(s);
+      }
     }
   });
 
   it("lê e escreve o filtro de marca/modelo", () => {
     const s = {
       tipo: "TOTAL",
-      metrica: "participacao" as const,
+      metrica: "pct" as const,
       veiculo: { marca: "chevrolet", modelo: "onix" },
       dimensao: null,
     };
     const q = escreverSelecao(s);
-    expect(q).toBe("?metrica=percentual-da-frota&marca=chevrolet&modelo=onix");
+    expect(q).toBe("?metrica=pct&marca=chevrolet&modelo=onix");
     expect(lerSelecao(q, tipos)).toEqual(s);
     expect(lerSelecao("?marca=fiat", tipos).veiculo).toEqual({
       marca: "fiat",
@@ -126,13 +173,28 @@ describe("URL da seleção", () => {
     expect(lerSelecao("?metrica=percentual-da-frota", tipos).metrica).toBe(
       "total",
     );
+    expect(lerSelecao("?metrica=pct", tipos).metrica).toBe("total");
     expect(lerSelecao("?marca=<x>", tipos).veiculo).toBeNull();
     expect(
       escreverSelecao(
         { ...s, veiculo: null, dimensao: null },
         "?marca=a&modelo=b&x=1",
       ),
-    ).toBe("?x=1&metrica=percentual-da-frota");
+    ).toBe("?x=1");
+  });
+
+  it("aceita o slug antigo percentual-da-frota com marca", () => {
+    expect(
+      lerSelecao(
+        "?metrica=percentual-da-frota&marca=chevrolet&modelo=onix",
+        tipos,
+      ),
+    ).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: { marca: "chevrolet", modelo: "onix" },
+      dimensao: null,
+    });
   });
 
   it("monta o link do mapa filtrado", () => {
@@ -156,13 +218,72 @@ describe("URL da seleção", () => {
         ["2", 1],
       ]),
       {},
-      "participacao",
+      "pct",
       new Map([
         ["1", 50],
         ["2", 0],
       ]),
     );
     expect([...r]).toEqual([["1", 10]]);
+  });
+});
+
+describe("pctDaFrota e disponibilidade", () => {
+  it("calcula (tipo / total) * 100", () => {
+    expect(pctDaFrota(32, 50)).toBeCloseTo(64);
+    expect(pctDaFrota(1, 8)).toBeCloseTo(12.5);
+  });
+
+  it("devolve null com total ausente ou ≤ 0", () => {
+    expect(pctDaFrota(10, 0)).toBeNull();
+    expect(pctDaFrota(10, undefined)).toBeNull();
+    expect(pctDaFrota(10, -1)).toBeNull();
+  });
+
+  it("só aplica % da frota com tipo específico ou filtro", () => {
+    expect(
+      metricaPctAplicavel({
+        tipo: "TOTAL",
+        metrica: "pct",
+        veiculo: null,
+        dimensao: null,
+      }),
+    ).toBe(false);
+    expect(
+      metricaPctAplicavel({
+        tipo: "MOTOCICLETA",
+        metrica: "pct",
+        veiculo: null,
+        dimensao: null,
+      }),
+    ).toBe(true);
+    expect(
+      metricaPctAplicavel({
+        tipo: "TOTAL",
+        metrica: "pct",
+        veiculo: { marca: "fiat", modelo: null },
+        dimensao: null,
+      }),
+    ).toBe(true);
+  });
+
+  it("cai de pct para total quando tipo=TOTAL sem filtro", () => {
+    expect(
+      metricaOuPadrao({
+        tipo: "TOTAL",
+        metrica: "pct",
+        veiculo: null,
+        dimensao: null,
+      }),
+    ).toBe("total");
+    expect(
+      metricaOuPadrao({
+        tipo: "AUTOMOVEL",
+        metrica: "pct",
+        veiculo: null,
+        dimensao: null,
+      }),
+    ).toBe("pct");
   });
 });
 

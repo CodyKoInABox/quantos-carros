@@ -23,6 +23,7 @@ import {
   formatarMes,
   formatarPorMil,
 } from "./format";
+import { formatarPctDaFrota, formatarValorLegenda } from "./legenda";
 import { criarMapaPreguicoso } from "./mapa-preguicoso";
 import { criarIndice, criarIndiceLugares, criarIndiceVeiculos } from "./busca";
 import { carregarIndice } from "./mm";
@@ -49,12 +50,15 @@ import { camadaDoTipo, carregarCamadaVeiculo, tituloDaLegenda } from "./camada";
 import type { Camada } from "./camada";
 import {
   lerSelecao,
+  metricaOuPadrao,
+  metricaPctAplicavel,
   ordenarTipos,
+  pctDaFrota,
   porMilHabitantes,
   valoresDaSelecao,
 } from "./selecao";
 import type { Dados } from "./dados";
-import type { Metrica, Selecao, Tipo } from "./selecao";
+import type { Selecao, Tipo } from "./selecao";
 import { carregarCamadaDimensao } from "./dim-mapa";
 import { carregarMetaDim } from "./dim";
 import type { MetaDim } from "./dim";
@@ -115,6 +119,7 @@ function conteudoMunicipio(
   codigo: string,
   toque: boolean,
   lt: DetalheTempo | null = null,
+  mostrarPct = false,
 ): string {
   const m = dados.municipios[codigo];
   if (!m) return "";
@@ -126,12 +131,9 @@ function conteudoMunicipio(
     `${escapar(camada.nome)}: ${v === undefined ? "sem dados" : formatarInteiro(v)}`,
     `Por 1.000 hab.: ${porMil === null ? "–" : formatarPorMil(porMil)}`,
   ];
-  if (camada.pagina || camada.participacao) {
-    const t = frotaTotal.get(codigo);
-    linhas.push(
-      "% da frota: " +
-        (v === undefined || !t ? "–" : formatarPorMil((v / t) * 100) + "%"),
-    );
+  if (mostrarPct || camada.pagina || camada.participacao) {
+    const pct = v === undefined ? null : pctDaFrota(v, frotaTotal.get(codigo));
+    linhas.push(pct === null ? "% da frota: –" : formatarPctDaFrota(pct));
   }
   linhas.push(
     `População (${dados.meta.populacao.ano}): ${formatarInteiro(m.populacao)}`,
@@ -213,7 +215,7 @@ function montarLegenda(
   limites: number[],
   cores: string[],
   titulo: string,
-  metrica: Metrica,
+  metrica: Selecao["metrica"],
   mes: string,
   opcoes: {
     formato?: (v: number) => string;
@@ -222,12 +224,7 @@ function montarLegenda(
   } = {},
 ): void {
   const fmt =
-    opcoes.formato ??
-    (metrica === "total"
-      ? formatarInteiro
-      : metrica === "por1000"
-        ? formatarPorMil
-        : (v: number) => `${formatarPorMil(v)}%`);
+    opcoes.formato ?? ((v: number) => formatarValorLegenda(metrica, v));
   const itens = faixas(valores, limites, cores)
     .map((f) => {
       const a = fmt(f.min);
@@ -295,7 +292,16 @@ function montarRodape(dados: Dados): void {
     `<button type="button" class="atalhos-rodape" data-atalhos-ajuda title="Atalhos de teclado">Atalhos (?)</button></p>`;
 }
 
-function montarControles(tipos: Tipo[], selecao: Selecao): void {
+const TITULO_PCT_DESABILITADA =
+  "Escolha um tipo de veículo específico para ver a fatia da frota";
+const TITULO_PCT_HISTORICO =
+  "% da frota só está disponível no período atual (mês de referência)";
+
+function montarControles(
+  tipos: Tipo[],
+  selecao: Selecao,
+  periodoAtual = true,
+): void {
   const select = el<HTMLSelectElement>("tipo");
   select.innerHTML = tipos
     .map(
@@ -305,8 +311,17 @@ function montarControles(tipos: Tipo[], selecao: Selecao): void {
     .join("");
   select.value = selecao.tipo;
   select.disabled = selecao.veiculo !== null || !!selecao.dimensao;
-  el("metrica-participacao").hidden =
-    selecao.veiculo === null && !selecao.dimensao;
+  const pctOk = metricaPctAplicavel(selecao) && periodoAtual;
+  const labelPct = el<HTMLLabelElement>("metrica-pct");
+  const radioPct = labelPct.querySelector<HTMLInputElement>(
+    'input[name="metrica"]',
+  )!;
+  radioPct.disabled = !pctOk;
+  labelPct.title = pctOk
+    ? "Participação do tipo (ou filtro) na frota do município"
+    : !metricaPctAplicavel(selecao)
+      ? TITULO_PCT_DESABILITADA
+      : TITULO_PCT_HISTORICO;
   for (const r of document.querySelectorAll<HTMLInputElement>(
     'input[name="metrica"]',
   )) {
@@ -393,7 +408,26 @@ async function iniciar(): Promise<void> {
         codigo,
         toque,
         detalheTempo,
+        selecao.metrica === "pct" || metricaPctAplicavel(selecao),
       );
+
+    const periodoEhAtual = () => periodo.modo === "atual";
+
+    /** Garante que "% da frota" só fique ativa quando faz sentido. */
+    const ajustarMetrica = (): boolean => {
+      let metrica = metricaOuPadrao(selecao);
+      if (
+        metrica === "pct" &&
+        !periodoEhAtual() &&
+        !selecao.veiculo &&
+        !selecao.dimensao
+      ) {
+        metrica = "por1000";
+      }
+      if (metrica === selecao.metrica) return false;
+      selecao = { ...selecao, metrica };
+      return true;
+    };
 
     const limitesIniciais = limitesParaValores(
       [...valoresDoTipo(selecao.tipo).values()],
@@ -579,9 +613,10 @@ async function iniciar(): Promise<void> {
         ...selecao,
         veiculo: null,
         dimensao: null,
-        metrica: selecao.metrica === "participacao" ? "total" : selecao.metrica,
+        metrica: selecao.metrica === "pct" ? "total" : selecao.metrica,
       };
-      montarControles(tipos, selecao);
+      selecao = { ...selecao, metrica: metricaOuPadrao(selecao) };
+      montarControles(tipos, selecao, periodoEhAtual());
       sincronizarMaisFiltros();
       void aplicar(true);
     };
@@ -629,10 +664,9 @@ async function iniciar(): Promise<void> {
           selecao = {
             ...selecao,
             dimensao: null,
-            metrica:
-              selecao.metrica === "participacao" ? "total" : selecao.metrica,
+            metrica: selecao.metrica === "pct" ? "total" : selecao.metrica,
           };
-          montarControles(tipos, selecao);
+          montarControles(tipos, selecao, periodoEhAtual());
           atualizarUrl = true;
           camadaAtual = camadaDoTipo(
             tipos,
@@ -656,10 +690,9 @@ async function iniciar(): Promise<void> {
           selecao = {
             ...selecao,
             veiculo: null,
-            metrica:
-              selecao.metrica === "participacao" ? "total" : selecao.metrica,
+            metrica: selecao.metrica === "pct" ? "total" : selecao.metrica,
           };
-          montarControles(tipos, selecao);
+          montarControles(tipos, selecao, periodoEhAtual());
           atualizarUrl = true;
           camadaAtual = camadaDoTipo(
             tipos,
@@ -707,6 +740,12 @@ async function iniciar(): Promise<void> {
         }
       }
       camadaAtual = camadaPintada;
+      if (ajustarMetrica()) {
+        montarControles(tipos, selecao, periodoEhAtual());
+        atualizarUrl = true;
+      } else {
+        montarControles(tipos, selecao, periodoEhAtual());
+      }
       sincronizarLinhaTempo();
 
       if (crescimentoAtivo && periodo.modo === "crescimento") {
@@ -919,7 +958,7 @@ async function iniciar(): Promise<void> {
             dimensao: null,
           };
         else return;
-        montarControles(tipos, selecao);
+        montarControles(tipos, selecao, periodoEhAtual());
         void aplicar(true);
       },
     });
@@ -995,7 +1034,7 @@ async function iniciar(): Promise<void> {
         dimensao: { dim: selDim.value, valor: selValor.value },
       };
       maisFiltros.open = false;
-      montarControles(tipos, selecao);
+      montarControles(tipos, selecao, periodoEhAtual());
       void aplicar(true);
     });
     document.addEventListener("click", (e) => {
@@ -1177,6 +1216,15 @@ async function iniciar(): Promise<void> {
         tipo: (e.target as HTMLSelectElement).value,
         dimensao: null,
       };
+      // TOTAL + % da frota não faz sentido: volta para total (ou por 1.000 se já estava).
+      selecao = {
+        ...selecao,
+        metrica:
+          selecao.metrica === "pct" && !metricaPctAplicavel(selecao)
+            ? "por1000"
+            : metricaOuPadrao(selecao),
+      };
+      montarControles(tipos, selecao, periodoEhAtual());
       sincronizarMaisFiltros();
       void aplicar(true);
     });
@@ -1184,15 +1232,18 @@ async function iniciar(): Promise<void> {
       'input[name="metrica"]',
     )) {
       r.addEventListener("change", () => {
-        if (!r.checked) return;
-        selecao = { ...selecao, metrica: r.value as Metrica };
+        if (!r.checked || r.disabled) return;
+        selecao = {
+          ...selecao,
+          metrica: r.value as Selecao["metrica"],
+        };
         void aplicar(true);
       });
     }
     /** Relê seleção, período e recorte da URL e aplica no mapa (voltar/avançar, restauração). */
     const restaurarDaUrl = () => {
       selecao = lerSelecao(window.location.search, tipos);
-      montarControles(tipos, selecao);
+      montarControles(tipos, selecao, periodoEhAtual());
       sincronizarMaisFiltros();
       pararAnimacao();
       const restaurar = async () => {

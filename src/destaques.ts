@@ -91,6 +91,11 @@ export function linkMapaCrescimento(pathname: string): string {
   return `${pathname}?comparar=${MES_COMPARAR_CRESCIMENTO}`;
 }
 
+/** Link do mapa na métrica "% da frota" para motocicletas. */
+export function linkMapaMotosPct(pathname: string): string {
+  return `${pathname}?tipo=motocicleta&metrica=pct`;
+}
+
 function deLinha(l: LinhaRankingMunicipio): RecordeMunicipio {
   return {
     codigo: l.codigo,

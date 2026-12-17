@@ -2,8 +2,11 @@
 
 import type { Municipios } from "./dados";
 
-/** "participacao" (% da frota do município) só existe com filtro de marca/modelo ou de dimensão. */
-export type Metrica = "total" | "por1000" | "participacao";
+/**
+ * "pct" (% da frota do município): tipo específico, ou filtro de marca/modelo/dimensão.
+ * Com tipo TOTAL e sem filtro, a métrica não se aplica.
+ */
+export type Metrica = "total" | "por1000" | "pct";
 
 /** Filtro de marca (modelo null) ou de modelo, pelos slugs. */
 export interface FiltroVeiculo {
@@ -46,7 +49,9 @@ export const SELECAO_PADRAO: Selecao = {
 const SLUG = /^[a-z0-9-]+$/;
 const METRICAS_URL: Record<string, Metrica> = {
   "por-1000-habitantes": "por1000",
-  "percentual-da-frota": "participacao",
+  pct: "pct",
+  /** Links antigos de marca/modelo/dimensão. */
+  "percentual-da-frota": "pct",
 };
 
 /** Ordem das opções: os tipos mais comuns e conhecidos primeiro. */
@@ -94,6 +99,34 @@ export function slugTipo(coluna: string): string {
     .replace(/^-|-$/g, "");
 }
 
+/**
+ * "% da frota" vale para tipo específico, marca/modelo ou dimensão.
+ * Com TOTAL puro (sem filtro) a fatia seria sempre 100%.
+ */
+export function metricaPctAplicavel(selecao: Selecao): boolean {
+  if (selecao.veiculo || selecao.dimensao) return true;
+  return selecao.tipo !== "TOTAL";
+}
+
+/** (valorTipo / valorTotal) * 100; null se o total for ausente ou ≤ 0. */
+export function pctDaFrota(
+  valorTipo: number,
+  valorTotal: number | undefined,
+): number | null {
+  if (valorTotal === undefined || valorTotal <= 0) return null;
+  return (valorTipo / valorTotal) * 100;
+}
+
+/**
+ * Se a métrica atual não se aplica (ex.: pct + TOTAL), cai para "total".
+ * Usado ao trocar o tipo e ao ler a URL.
+ */
+export function metricaOuPadrao(selecao: Selecao): Metrica {
+  if (selecao.metrica === "pct" && !metricaPctAplicavel(selecao))
+    return "total";
+  return selecao.metrica;
+}
+
 /** Lê ?tipo=…&metrica=…&marca=…&modelo=…; valores desconhecidos voltam ao padrão. */
 export function lerSelecao(busca: string, tipos: Tipo[]): Selecao {
   const p = new URLSearchParams(busca);
@@ -116,14 +149,13 @@ export function lerSelecao(busca: string, tipos: Tipo[]): Selecao {
     SLUG.test(valor)
       ? { dim, valor }
       : null;
-  let metrica = METRICAS_URL[p.get("metrica") ?? ""] ?? "total";
-  if (metrica === "participacao" && !veiculo && !dimensao) metrica = "total";
-  return {
+  const parcial: Selecao = {
     tipo: dimensao ? SELECAO_PADRAO.tipo : (tipo ?? SELECAO_PADRAO.tipo),
-    metrica,
+    metrica: METRICAS_URL[p.get("metrica") ?? ""] ?? "total",
     veiculo,
     dimensao,
   };
+  return { ...parcial, metrica: metricaOuPadrao(parcial) };
 }
 
 /** Link do mapa filtrado por uma marca (modelo null) ou por um modelo. */
@@ -145,10 +177,11 @@ export function linkMapaVeiculo(
 /** Query string da seleção, omitindo valores padrão. Mantém outros parâmetros. */
 export function escreverSelecao(selecao: Selecao, buscaAtual = ""): string {
   const p = new URLSearchParams(buscaAtual);
+  const metrica = metricaOuPadrao(selecao);
   if (selecao.tipo === SELECAO_PADRAO.tipo) p.delete("tipo");
   else p.set("tipo", slugTipo(selecao.tipo));
-  const m = Object.entries(METRICAS_URL).find(([, v]) => v === selecao.metrica);
-  if (m) p.set("metrica", m[0]);
+  if (metrica === "por1000") p.set("metrica", "por-1000-habitantes");
+  else if (metrica === "pct") p.set("metrica", "pct");
   else p.delete("metrica");
   if (selecao.veiculo) {
     p.set("marca", selecao.veiculo.marca);
@@ -181,6 +214,7 @@ export function porMilHabitantes(
 /**
  * Valores usados para colorir o mapa, por código.
  * No modo por habitante, municípios sem população ficam de fora (cinza).
+ * Em "% da frota", municípios sem total (ou total ≤ 0) ficam de fora.
  */
 export function valoresDaSelecao(
   valores: Map<string, number>,
@@ -189,11 +223,11 @@ export function valoresDaSelecao(
   frotaTotal?: Map<string, number>,
 ): Map<string, number> {
   if (metrica === "total") return valores;
-  if (metrica === "participacao") {
+  if (metrica === "pct") {
     const resultado = new Map<string, number>();
     for (const [codigo, v] of valores) {
-      const t = frotaTotal?.get(codigo);
-      if (t) resultado.set(codigo, (v / t) * 100);
+      const r = pctDaFrota(v, frotaTotal?.get(codigo));
+      if (r !== null) resultado.set(codigo, r);
     }
     return resultado;
   }

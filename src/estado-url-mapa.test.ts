@@ -122,7 +122,7 @@ describe("ida e volta do estado do mapa", () => {
       estado({
         selecao: {
           tipo: "TOTAL",
-          metrica: "participacao",
+          metrica: "pct",
           veiculo: { marca: "volkswagen", modelo: "gol" },
           dimensao: null,
         },
@@ -134,11 +134,22 @@ describe("ida e volta do estado do mapa", () => {
       estado({
         selecao: {
           tipo: "TOTAL",
-          metrica: "participacao",
+          metrica: "pct",
           veiculo: null,
           dimensao: { dim: "combustivel", valor: "eletrico" },
         },
         foco: { tipo: "regiao", slug: "nordeste" },
+      }),
+    ],
+    [
+      "tipo + % da frota",
+      estado({
+        selecao: {
+          tipo: "MOTOCICLETA",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: null,
+        },
       }),
     ],
     [
@@ -217,6 +228,23 @@ describe("valores inválidos", () => {
     expect(
       canonicalizarBuscaMapa("?metrica=percentual-da-frota", ctx, meses),
     ).toBe("");
+    expect(canonicalizarBuscaMapa("?metrica=pct", ctx, meses)).toBe("");
+    expect(canonicalizarBuscaMapa("?tipo=total&metrica=pct", ctx, meses)).toBe(
+      "",
+    );
+  });
+
+  it("mantém tipo + metrica=pct e aceita o slug antigo", () => {
+    expect(
+      canonicalizarBuscaMapa("?tipo=motocicleta&metrica=pct", ctx, meses),
+    ).toBe("?tipo=motocicleta&metrica=pct");
+    expect(
+      canonicalizarBuscaMapa(
+        "?metrica=percentual-da-frota&tipo=automovel",
+        ctx,
+        meses,
+      ),
+    ).toBe("?tipo=automovel&metrica=pct");
   });
 
   it("quando comparar e mes vêm juntos, vale comparar", () => {

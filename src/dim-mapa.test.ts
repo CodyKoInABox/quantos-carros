@@ -23,7 +23,7 @@ describe("URL do filtro de dimensão", () => {
       ),
     ).toEqual({
       tipo: "TOTAL",
-      metrica: "participacao",
+      metrica: "pct",
       veiculo: null,
       dimensao: { dim: "combustivel", valor: "eletrico" },
     });
@@ -43,6 +43,7 @@ describe("URL do filtro de dimensão", () => {
     expect(
       lerSelecao("?dim=nada&metrica=percentual-da-frota", tipos).metrica,
     ).toBe("total");
+    expect(lerSelecao("?dim=nada&metrica=pct", tipos).metrica).toBe("total");
   });
 
   it("marca/modelo tem prioridade sobre dimensão", () => {

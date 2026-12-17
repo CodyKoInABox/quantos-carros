@@ -37,7 +37,7 @@ export function camadaDoTipo(
 
 export function tituloDaLegenda(c: Camada, metrica: Metrica): string {
   if (metrica === "por1000") return `${c.titulo} por 1.000 habitantes`;
-  if (metrica === "participacao") return `${c.titulo}: % da frota`;
+  if (metrica === "pct") return `${c.titulo} (% da frota)`;
   return c.titulo;
 }
 
