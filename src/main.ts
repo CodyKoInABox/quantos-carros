@@ -96,6 +96,7 @@ import {
 import type { Foco } from "./foco-mapa";
 import { localizarMunicipio } from "./localizar-municipio";
 import { PRESETS_MAPA, presetAtivo, presetPorId } from "./presets-mapa";
+import { hashRankingDoMapa } from "./ranking-para-mapa";
 
 const CLASSES = 7;
 
@@ -507,9 +508,20 @@ async function iniciar(): Promise<void> {
     const selRecorte = el<HTMLSelectElement>("recorte");
     selRecorte.innerHTML = opcoesSeletor(dados.meta.ufs);
     const avisoFoco = el("foco-mapa");
+    const linkVerRanking = el<HTMLAnchorElement>("ver-ranking");
     const semAnimacao = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
+
+    /** Atualiza o atalho "Ver ranking" com os filtros/foco atuais do mapa. */
+    const sincronizarVerRanking = () => {
+      linkVerRanking.href = hashRankingDoMapa(
+        selecao,
+        periodo,
+        foco,
+        dados.municipios,
+      );
+    };
 
     const sincronizarFocoUI = () => {
       const temp = selRecorte.querySelector("option[data-municipio]");
@@ -567,6 +579,7 @@ async function iniciar(): Promise<void> {
         });
       }
       sincronizarFocoUI();
+      sincronizarVerRanking();
     };
 
     /** Grava o estado inteiro do mapa na URL (sem criar entrada no histórico). */
@@ -811,6 +824,7 @@ async function iniciar(): Promise<void> {
       dica.hidden = true;
       mostrarFiltro();
       sincronizarPresets();
+      sincronizarVerRanking();
       if (atualizarUrl) escreverUrlMapa();
     };
 

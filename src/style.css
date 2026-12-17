@@ -3277,6 +3277,33 @@ input:disabled {
   font-weight: 700;
 }
 
+/* Link "Ver ranking" do mapa (ao lado de salvar/copiar imagem). */
+.controles .ver-ranking {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.82rem;
+  line-height: normal;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.controles .ver-ranking:hover {
+  border-color: var(--cor-borda-forte);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+}
+
+@media (max-width: 600px) {
+  .controles .ver-ranking {
+    font-size: 0.8rem;
+  }
+}
+
 /* Botão "Salvar imagem" do mapa. */
 .salvar-imagem {
   display: inline-flex;
@@ -3850,6 +3877,7 @@ input:disabled {
   .municipio-comparar,
   .cmp-link-cidade,
   .rm-ver-mapa,
+  .ver-ranking,
   .botao-mais,
   button.rm-csv,
   .lista-controles,
