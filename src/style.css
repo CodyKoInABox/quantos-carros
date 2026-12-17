@@ -2120,6 +2120,16 @@ button.rm-csv {
   margin-top: 0.75rem;
 }
 
+.lug-mun-uf-filtro {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.lug-mun-uf-filtro select {
+  max-width: 100%;
+}
+
 .lug-mun-contagem {
   margin: 0.35rem 0 0.5rem;
 }
