@@ -1,0 +1,193 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { lerRota } from "./rotas";
+import {
+  abaComparar,
+  adicionarItem,
+  hashCompararRegioes,
+  lerRegioesComparar,
+  moverItem,
+  removerItem,
+} from "./comparar-mm-rotas";
+import {
+  crescimentoSerie,
+  distribuicaoTiposRegioes,
+  indiceBase100,
+  resolverRegioes,
+  resumoRegiao,
+} from "./comparar-regioes";
+import { csvCompararRegioes, nomeCsvComparacao } from "./csv-paginas";
+import type { Dados } from "./dados";
+
+const json = <T>(p: string): T =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + p, import.meta.url), "utf8"),
+  ) as T;
+
+const meta = json<{
+  mes_referencia: string;
+  ufs: Record<string, string>;
+  populacao: { ano: number };
+  tipos: { coluna: string; rotulo: string }[];
+}>("meta.json");
+
+const dados = {
+  municipios: json("municipios.json"),
+  frota: json("frota/" + meta.mes_referencia + ".json"),
+  meta,
+} as unknown as Dados;
+
+describe("rotas do comparador de regiões", () => {
+  it("reconhece a aba regiões", () => {
+    expect(abaComparar("#/comparar/regioes")).toBe("regioes");
+    expect(abaComparar("#/comparar/regioes/")).toBe("regioes");
+    expect(abaComparar("#/comparar/regioes?itens=sudeste,nordeste")).toBe(
+      "regioes",
+    );
+    expect(lerRota("#/comparar/regioes?itens=sudeste,nordeste,sul")).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "regioes",
+      itens: ["sudeste", "nordeste", "sul"],
+    });
+    expect(lerRota("#/comparar/regioes")).toMatchObject({
+      aba: "regioes",
+      itens: [],
+    });
+  });
+
+  it("normaliza slugs, remove repetidos/inválidos e limita a 3", () => {
+    expect(
+      lerRegioesComparar(
+        "#/comparar/regioes?itens=Sudeste,sudeste,nordeste,sul,norte,xx,,<x>,1",
+      ),
+    ).toEqual(["sudeste", "nordeste", "sul"]);
+    expect(
+      lerRegioesComparar("#/comparar/regioes?itens=centro-oeste%2Cnorte%2Csul"),
+    ).toEqual(["centro-oeste", "norte", "sul"]);
+    expect(
+      lerRegioesComparar(
+        "#/comparar/regioes?itens=sudeste,xyz,nordeste",
+        (s) => s === "sudeste" || s === "nordeste",
+      ),
+    ).toEqual(["sudeste", "nordeste"]);
+    expect(lerRegioesComparar("#/comparar/estados?itens=sudeste")).toEqual([]);
+  });
+
+  it("escreve a URL e mexe na lista", () => {
+    expect(hashCompararRegioes([])).toBe("#/comparar/regioes");
+    expect(hashCompararRegioes(["Sudeste", "sudeste", "nordeste"])).toBe(
+      "#/comparar/regioes?itens=sudeste,nordeste",
+    );
+    expect(hashCompararRegioes(["sudeste", "nordeste", "sul", "norte"])).toBe(
+      "#/comparar/regioes?itens=sudeste,nordeste,sul",
+    );
+    expect(adicionarItem(["sudeste", "nordeste"], "sul")).toEqual([
+      "sudeste",
+      "nordeste",
+      "sul",
+    ]);
+    expect(adicionarItem(["sudeste", "nordeste", "sul"], "norte")).toEqual([
+      "sudeste",
+      "nordeste",
+      "sul",
+    ]);
+    expect(removerItem(["sudeste", "nordeste"], "sudeste")).toEqual([
+      "nordeste",
+    ]);
+    expect(moverItem(["sudeste", "nordeste", "sul"], 2, -1)).toEqual([
+      "sudeste",
+      "sul",
+      "nordeste",
+    ]);
+  });
+});
+
+describe("agregação do comparador de regiões", () => {
+  it("resume região com estados, municípios, taxas e participação", () => {
+    const r = resumoRegiao(dados, "sudeste");
+    expect(r).not.toBeNull();
+    expect(r!.slug).toBe("sudeste");
+    expect(r!.nome).toBe("Sudeste");
+    expect(r!.estados).toBe(4);
+    expect(r!.municipios).toBeGreaterThan(1600);
+    expect(r!.populacao).toBeGreaterThan(80_000_000);
+    expect(r!.total).toBeGreaterThan(40_000_000);
+    expect(r!.porMil).toBeGreaterThan(0);
+    expect(r!.automoveisPorMil).toBeGreaterThan(0);
+    expect(r!.motosPorMil).toBeGreaterThan(0);
+    expect(r!.participacaoBr).toBeGreaterThan(40);
+    expect(r!.crescimento).toBeNull();
+  });
+
+  it("aplica crescimento quando a série histórica é passada", () => {
+    const serie = [100, 110, 150];
+    const r = resumoRegiao(dados, "sul", serie);
+    expect(r!.crescimento).toBeCloseTo(50, 5);
+  });
+
+  it("ignora slugs desconhecidos ao resolver", () => {
+    expect(
+      resolverRegioes(dados, ["sudeste", "xyz", "Nordeste"]).map((r) => r.slug),
+    ).toEqual(["sudeste", "nordeste"]);
+  });
+
+  it("distribui tipos lado a lado", () => {
+    const linhas = distribuicaoTiposRegioes(dados, ["sudeste", "nordeste"]);
+    expect(linhas.length).toBeGreaterThan(3);
+    expect(linhas[0]!.valores).toHaveLength(2);
+    expect(linhas.every((l) => l.coluna !== "TOTAL")).toBe(true);
+    const autos = linhas.find((l) => l.coluna === "AUTOMOVEL");
+    expect(autos).toBeDefined();
+    expect(autos!.valores[0]!.qtd).toBeGreaterThan(autos!.valores[1]!.qtd);
+  });
+
+  it("índice base 100 e crescimento detalhado", () => {
+    expect(indiceBase100([50, 75, 100])).toEqual([100, 150, 200]);
+    expect(indiceBase100([null, 50, 100])).toEqual([null, 100, 200]);
+    expect(crescimentoSerie([100, 120, 150])).toEqual({
+      de: 0,
+      inicio: 100,
+      fim: 150,
+      pct: 50,
+    });
+    expect(crescimentoSerie([null, null])).toBeNull();
+  });
+});
+
+describe("CSV do comparador de regiões", () => {
+  it("monta CSV com BOM, ; e crescimento", () => {
+    const cresc = new Map<string, number | null>([
+      ["sudeste", 40.5],
+      ["nordeste", 30],
+    ]);
+    const csv = csvCompararRegioes(
+      dados,
+      ["sudeste", "nordeste", "xyz"],
+      cresc,
+    );
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    const linhas = csv
+      .replace(/^\uFEFF/, "")
+      .trimEnd()
+      .split(/\r?\n/);
+    expect(linhas[0]).toBe("Indicador;Sudeste;Nordeste");
+    expect(linhas).toContain("Slug;sudeste;nordeste");
+    expect(linhas).toContain("Estados (UFs);4;9");
+    expect(linhas.some((l) => l.startsWith("Total de veículos;"))).toBe(true);
+    expect(linhas.some((l) => l.startsWith("% da frota do Brasil;"))).toBe(
+      true,
+    );
+    expect(linhas).toContain("Crescimento 2013 → 2026 (%);40,5;30,0");
+    expect(linhas.some((l) => l.startsWith("Automóvel (quantidade);"))).toBe(
+      true,
+    );
+    for (const linha of linhas)
+      expect((linha.match(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/g) ?? []).length).toBe(
+        2,
+      );
+    expect(nomeCsvComparacao("regioes")).toBe(
+      "quantos-carros-comparacao-regioes.csv",
+    );
+  });
+});

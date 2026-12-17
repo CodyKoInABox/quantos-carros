@@ -3,6 +3,7 @@ import {
   abaComparar,
   lerEstadosComparar,
   lerItensComparar,
+  lerRegioesComparar,
 } from "./comparar-mm-rotas";
 import type { AbaComparar } from "./comparar-mm-rotas";
 import {
@@ -23,9 +24,9 @@ export type Rota =
   | {
       pagina: "comparar";
       cidades: string[];
-      /** Aba ativa: cidades (padrão), estados, marcas ou modelos. */
+      /** Aba ativa: cidades (padrão), estados, regiões, marcas ou modelos. */
       aba: AbaComparar;
-      /** Marcas, modelos ou UFs escolhidos (vazio na aba cidades). */
+      /** Marcas, modelos, UFs ou regiões escolhidos (vazio na aba cidades). */
       itens: string[];
     }
   | { pagina: "estado"; uf: string }
@@ -73,6 +74,13 @@ export function lerRota(
       cidades: [],
       aba: "estados",
       itens: lerEstadosComparar(hash),
+    };
+  if (aba === "regioes")
+    return {
+      pagina: "comparar",
+      cidades: [],
+      aba: "regioes",
+      itens: lerRegioesComparar(hash),
     };
   if (aba === "cidades")
     return { pagina: "comparar", cidades: [], aba: "cidades", itens: [] };

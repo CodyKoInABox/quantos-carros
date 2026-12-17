@@ -44,10 +44,11 @@ describe("rotas do comparador de marcas e modelos", () => {
     });
   });
 
-  it("lê as abas marcas, modelos e estados", () => {
+  it("lê as abas marcas, modelos, estados e regiões", () => {
     expect(abaComparar("#/comparar/marcas")).toBe("marcas");
     expect(abaComparar("#/comparar/modelos/")).toBe("modelos");
     expect(abaComparar("#/comparar/estados")).toBe("estados");
+    expect(abaComparar("#/comparar/regioes")).toBe("regioes");
     expect(abaComparar("#/compararx")).toBeNull();
     expect(abaComparar("#/comparar/outra")).toBeNull();
     expect(
