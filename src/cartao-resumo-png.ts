@@ -792,6 +792,9 @@ export async function baixarCartaoDaPagina(
   const mm = await import("./cartao-mm-png");
   const nomeMm = await mm.tentarBaixarCartaoMM(dados, tema, hash, doc);
   if (nomeMm) return nomeMm;
+  const rk = await import("./cartao-ranking-png");
+  const nomeRk = await rk.tentarBaixarCartaoRanking(dados, tema, hash, doc);
+  if (nomeRk) return nomeRk;
   const modelo = await montarDadosCartaoDaPagina(dados, hash);
   if (!modelo) return null;
   return baixarCartaoResumoPng(modelo, tema, doc);
@@ -824,6 +827,9 @@ export async function copiarCartaoDaPagina(
   const mm = await import("./cartao-mm-png");
   const rMm = await mm.tentarCopiarCartaoMM(dados, tema, hash, doc);
   if (rMm) return rMm;
+  const rk = await import("./cartao-ranking-png");
+  const rRk = await rk.tentarCopiarCartaoRanking(dados, tema, hash, doc);
+  if (rRk) return rRk;
   const modelo = await montarDadosCartaoDaPagina(dados, hash);
   if (!modelo) return null;
   return copiarCartaoResumoPng(modelo, tema, doc);
