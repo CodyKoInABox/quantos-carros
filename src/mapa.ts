@@ -176,6 +176,8 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
     });
   });
 
+  let comValor = new Set<string>();
+
   return new Promise((resolve) => {
     map.on("load", () => {
       resolve({
@@ -188,6 +190,15 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
           const source = map.getSource(FONTE_MUNICIPIOS) as
             GeoJSONSource | undefined;
           if (!source) return;
+          // Municípios que tinham valor e agora não têm (sem dados no período) voltam ao cinza.
+          for (const codigo of comValor) {
+            if (!valores.has(codigo))
+              map.removeFeatureState(
+                { source: FONTE_MUNICIPIOS, id: codigo },
+                "valor",
+              );
+          }
+          comValor = new Set(valores.keys());
           for (const [codigo, valor] of valores) {
             map.setFeatureState(
               { source: FONTE_MUNICIPIOS, id: codigo },
