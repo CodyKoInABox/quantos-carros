@@ -11,11 +11,12 @@ import {
   nomeArquivoCsvExclusivosGeo,
   nomeCsvEstadosExclusivos,
   POP_MINIMA_EXCLUSIVOS_PER_CAPITA,
+  somarAnosMarcas,
   somarPosicoesMarcas,
   type CidadeExclusivosGeo,
   type EstadoExclusivosGeo,
 } from "./exclusivos-geo";
-import type { ArquivoMarca } from "./mm";
+import type { ArquivoMarca, Histograma, ModeloDaMarca } from "./mm";
 
 const dados = {
   meta: {
@@ -83,6 +84,63 @@ describe("somarPosicoesMarcas", () => {
 
   it("retorna mapa vazio sem marcas", () => {
     expect([...somarPosicoesMarcas([])]).toEqual([]);
+  });
+});
+
+function modeloAnos(
+  parcial: Partial<ModeloDaMarca> & Pick<ModeloDaMarca, "modelo">,
+): ModeloDaMarca {
+  return {
+    cidades: [],
+    anos: null,
+    semAno: 0,
+    importados: 0,
+    versoes: [],
+    ...parcial,
+  };
+}
+
+function marcaAnos(id: number, modelos: ModeloDaMarca[]): ArquivoMarca {
+  return { marca: id, modelos };
+}
+
+describe("somarAnosMarcas", () => {
+  it("soma histogramas com inícios diferentes e semAno", () => {
+    const a = marcaAnos(1, [
+      modeloAnos({
+        modelo: 10,
+        anos: { inicio: 2001, qtd: [1, 2] } satisfies Histograma,
+        semAno: 3,
+      }),
+      modeloAnos({
+        modelo: 11,
+        anos: null,
+        semAno: 1,
+      }),
+    ]);
+    const b = marcaAnos(2, [
+      modeloAnos({
+        modelo: 20,
+        anos: { inicio: 2004, qtd: [5] } satisfies Histograma,
+        semAno: 2,
+      }),
+    ]);
+    expect(somarAnosMarcas([a, b])).toEqual({
+      anos: { inicio: 2001, qtd: [1, 2, 0, 5] },
+      semAno: 6,
+    });
+  });
+
+  it("devolve anos null quando só há modelos sem histograma", () => {
+    const a = marcaAnos(1, [
+      modeloAnos({ modelo: 10, anos: null, semAno: 4 }),
+      modeloAnos({ modelo: 11, anos: null, semAno: 0 }),
+    ]);
+    expect(somarAnosMarcas([a])).toEqual({ anos: null, semAno: 4 });
+  });
+
+  it("lista vazia", () => {
+    expect(somarAnosMarcas([])).toEqual({ anos: null, semAno: 0 });
   });
 });
 
