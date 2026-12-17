@@ -31,7 +31,7 @@ import { ligarAtalhos, ligarCidadeAleatoria } from "./atalhos";
 import { renderizarMunicipio } from "./municipio";
 import { renderizarMarca, renderizarModelo } from "./pagina-mm";
 import { renderizarRanking } from "./pagina-ranking";
-import { HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
+import { HASH_DESTAQUES, HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
 import { ligarCopiarLink } from "./copiar-link";
 import {
   canonicalizarBuscaMapa,
@@ -285,7 +285,8 @@ function montarRodape(dados: Dados): void {
       ? ` ${formatarInteiro(naoInf)} veículo(s) sem município informado não aparecem no mapa.`
       : "") +
     `</p><p>Código sob licença <a href="https://github.com/CodyKoInABox/quantos-carros/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. ` +
-    `Dados: SENATRAN e IBGE. <a href="${HASH_SOBRE}">Sobre os dados e metodologia</a></p>`;
+    `Dados: SENATRAN e IBGE. <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ` +
+    `<a href="${HASH_SOBRE}">Sobre os dados e metodologia</a></p>`;
 }
 
 function montarControles(tipos: Tipo[], selecao: Selecao): void {
@@ -1241,6 +1242,19 @@ async function iniciar(): Promise<void> {
             (m) => {
               const atual = lerRota(window.location.hash);
               if (atual.pagina === "brasil") m.renderizarBrasil(pagina, dados);
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
+            },
+          );
+        } else if (rota.pagina === "destaques") {
+          void import("./pagina-destaques").then(
+            (m) => {
+              const atual = lerRota(window.location.hash);
+              if (atual.pagina === "destaques")
+                m.renderizarDestaques(pagina, dados);
             },
             (erro: unknown) => {
               console.error(erro);

@@ -1,0 +1,262 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { Dados, Frota, Meta, Municipios } from "./dados";
+import type { CategoriaDim, NacionalDim } from "./dim";
+import type { MapaDim } from "./dim-mapa";
+import type { TipoHistorico } from "./historico";
+import { decodificarIndice } from "./mm";
+import type { IndiceMM } from "./mm";
+import {
+  HASH_DESTAQUES,
+  MES_COMPARAR_CRESCIMENTO,
+  POP_MINIMA_DESTAQUES,
+  categoriaPredominante,
+  ehRotaDestaques,
+  liderGeralMenorQuePiso,
+  linkMapaCrescimento,
+  montarDestaques,
+  topDoRanking,
+  topMarcas,
+  topModelos,
+} from "./destaques";
+import { lerRota } from "./rotas";
+
+const ler = <T>(p: string): T =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + p, import.meta.url), "utf8"),
+  ) as T;
+
+const meta = ler<Meta>("meta.json");
+const municipios = ler<Municipios>("municipios.json");
+const frota = ler<Frota>("frota/2026-10.json");
+const historico = ler<TipoHistorico>("historico/tipo/total.json");
+const combustivelMapa = ler<MapaDim>("dim/mapa/combustivel.json");
+const nacionalDim = ler<NacionalDim>("dim/nacional.json");
+const dimMeta = ler<{
+  dimensoes: {
+    cor: { categorias: CategoriaDim[] };
+    combustivel: { categorias: CategoriaDim[] };
+  };
+}>("dim/meta.json");
+const indice: IndiceMM = decodificarIndice(
+  ler<Parameters<typeof decodificarIndice>[0]>("mm/indice.json"),
+);
+
+const dados = { meta, municipios, frota } as unknown as Dados;
+const categoriasComb = dimMeta.dimensoes.combustivel.categorias.map(
+  (c) => c.slug,
+);
+const extras = {
+  historico,
+  combustivel: { mapa: combustivelMapa, categorias: categoriasComb },
+  indice,
+  nacionalDim,
+  categoriasCor: dimMeta.dimensoes.cor.categorias,
+  categoriasCombustivel: dimMeta.dimensoes.combustivel.categorias,
+};
+
+describe("rota #/destaques", () => {
+  it("reconhece o hash com ou sem barra final", () => {
+    expect(ehRotaDestaques("#/destaques")).toBe(true);
+    expect(ehRotaDestaques("#/destaques/")).toBe(true);
+    expect(ehRotaDestaques("#/destaques?x=1")).toBe(true);
+    expect(ehRotaDestaques("#/destaque")).toBe(false);
+    expect(ehRotaDestaques("#/brasil")).toBe(false);
+    expect(HASH_DESTAQUES).toBe("#/destaques");
+  });
+
+  it("lerRota devolve a página destaques", () => {
+    expect(lerRota("#/destaques")).toEqual({ pagina: "destaques" });
+    expect(lerRota("#/destaques/")).toEqual({ pagina: "destaques" });
+  });
+});
+
+describe("linkMapaCrescimento", () => {
+  it("usa o mês base 2013-12", () => {
+    expect(MES_COMPARAR_CRESCIMENTO).toBe("2013-12");
+    expect(linkMapaCrescimento("/quantos-carros/")).toBe(
+      "/quantos-carros/?comparar=2013-12",
+    );
+  });
+});
+
+describe("maior e menor frota", () => {
+  it("São Paulo tem a maior frota e Afuá a menor", () => {
+    const d = montarDestaques(dados);
+    expect(d.maiorFrota?.codigo).toBe("3550308");
+    expect(d.maiorFrota?.nome).toBe("São Paulo");
+    expect(d.maiorFrota?.valor).toBeGreaterThan(10_000_000);
+    expect(d.menorFrota?.codigo).toBe("1500305");
+    expect(d.menorFrota?.nome).toBe("Afuá");
+    expect(d.menorFrota!.valor).toBeLessThan(d.maiorFrota!.valor);
+  });
+});
+
+describe("densidade com piso de 50 mil habitantes", () => {
+  it("só inclui municípios com população ≥ 50.000", () => {
+    for (const ind of ["automoveis-por-mil", "motocicletas-por-mil"] as const) {
+      const top = topDoRanking(dados, ind, POP_MINIMA_DESTAQUES, 3);
+      expect(top.length).toBe(3);
+      for (const l of top) {
+        expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+        expect(l.valor).toBeGreaterThan(0);
+      }
+      for (let i = 1; i < top.length; i++)
+        expect(top[i - 1]!.valor).toBeGreaterThanOrEqual(top[i]!.valor);
+    }
+  });
+
+  it("aponta o líder geral de autos se for cidade menor que 50 mil", () => {
+    const d = montarDestaques(dados);
+    expect(d.autosPorMil.length).toBe(3);
+    const geral = liderGeralMenorQuePiso(
+      dados,
+      "automoveis-por-mil",
+      POP_MINIMA_DESTAQUES,
+      d.autosPorMil[0]!,
+    );
+    expect(d.autosPorMilGeral).toEqual(geral);
+    if (geral) {
+      expect(geral.populacao).toBeLessThan(POP_MINIMA_DESTAQUES);
+      expect(geral.valor).toBeGreaterThanOrEqual(d.autosPorMil[0]!.valor);
+      expect(geral.codigo).not.toBe(d.autosPorMil[0]!.codigo);
+    }
+  });
+
+  it("motos por mil: top 3 estáveis e filtrados", () => {
+    const d = montarDestaques(dados);
+    expect(d.motosPorMil.length).toBe(3);
+    expect(new Set(d.motosPorMil.map((m) => m.codigo)).size).toBe(3);
+  });
+});
+
+describe("crescimento e elétricos", () => {
+  it("crescimento 2013→2026 entre cidades ≥ 50 mil", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.crescimento.length).toBe(3);
+    for (const l of d.crescimento) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).not.toBeNull();
+    }
+    for (let i = 1; i < d.crescimento.length; i++)
+      expect(d.crescimento[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.crescimento[i]!.valor,
+      );
+  });
+
+  it("sem histórico, crescimento fica vazio", () => {
+    expect(montarDestaques(dados, {}).crescimento).toEqual([]);
+  });
+
+  it("elétricos e híbridos entre cidades ≥ 50 mil", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.eletricos.length).toBe(3);
+    for (const l of d.eletricos) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it("sem combustível, elétricos fica vazio", () => {
+    expect(montarDestaques(dados, { historico }).eletricos).toEqual([]);
+  });
+});
+
+describe("marcas, modelos e categorias nacionais", () => {
+  it("top 3 marcas e modelos do grupo veículo", () => {
+    const marcas = topMarcas(indice, 3);
+    const modelos = topModelos(indice, 3);
+    expect(marcas.length).toBe(3);
+    expect(modelos.length).toBe(3);
+    for (let i = 1; i < marcas.length; i++)
+      expect(marcas[i - 1]!.total).toBeGreaterThanOrEqual(marcas[i]!.total);
+    for (let i = 1; i < modelos.length; i++)
+      expect(modelos[i - 1]!.total).toBeGreaterThanOrEqual(modelos[i]!.total);
+    expect(modelos[0]!.marcaSlug.length).toBeGreaterThan(0);
+    const d = montarDestaques(dados, extras);
+    expect(d.marcas).toEqual(marcas);
+    expect(d.modelos).toEqual(modelos);
+  });
+
+  it("cor e combustível predominantes no Brasil (sem arquivos de marca)", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.corPredominante?.slug).toBe("branca");
+    expect(d.corPredominante!.pct).toBeGreaterThan(0);
+    expect(d.combustivelPredominante?.slug).toBe("alcool-gasolina");
+    expect(d.combustivelPredominante!.qtd).toBeGreaterThan(1_000_000);
+  });
+
+  it("categoriaPredominante ignora exclusões e tolera dados ausentes", () => {
+    const cats: CategoriaDim[] = [
+      { slug: "a", rotulo: "A" },
+      { slug: "sem-informacao", rotulo: "Sem" },
+      { slug: "b", rotulo: "B" },
+    ];
+    expect(
+      categoriaPredominante(cats, [10, 99, 20], new Set(["sem-informacao"])),
+    ).toEqual({ slug: "b", rotulo: "B", qtd: 20, pct: (20 / 129) * 100 });
+    expect(categoriaPredominante(cats, undefined)).toBeNull();
+    expect(categoriaPredominante([], [1, 2])).toBeNull();
+    expect(categoriaPredominante(cats, [0, 0, 0])).toBeNull();
+  });
+
+  it("empate na categoria predominante escolhe a primeira na ordem do meta", () => {
+    const cats: CategoriaDim[] = [
+      { slug: "x", rotulo: "X" },
+      { slug: "y", rotulo: "Y" },
+    ];
+    expect(categoriaPredominante(cats, [5, 5])?.slug).toBe("x");
+  });
+});
+
+describe("resiliência a dados faltando", () => {
+  it("municípios sem frota não quebram o cálculo", () => {
+    const muns: Municipios = {
+      "3500001": { nome: "A", uf: "SP", populacao: 100_000 },
+      "3500002": { nome: "B", uf: "SP", populacao: 80_000 },
+      "3500003": { nome: "C", uf: "SP", populacao: 10_000 },
+    };
+    const f: Frota = {
+      mes: "2026-10",
+      colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA"],
+      municipios: {
+        "3500001": [1000, 600, 200],
+        "3500002": [500, 400, 50],
+        // 3500003 sem linha de frota
+      },
+    };
+    const mini = {
+      meta,
+      municipios: muns,
+      frota: f,
+    } as unknown as Dados;
+    const d = montarDestaques(mini);
+    expect(d.maiorFrota?.codigo).toBe("3500001");
+    expect(d.menorFrota?.codigo).toBe("3500002");
+    // 600/100000×1000 = 6; 400/80000×1000 = 5
+    expect(d.autosPorMil.map((x) => x.codigo)).toEqual(["3500001", "3500002"]);
+  });
+
+  it("população zero não entra em por-mil", () => {
+    const muns: Municipios = {
+      "3500001": { nome: "A", uf: "SP", populacao: 0 },
+      "3500002": { nome: "B", uf: "SP", populacao: 60_000 },
+    };
+    const f: Frota = {
+      mes: "2026-10",
+      colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA"],
+      municipios: {
+        "3500001": [9999, 9999, 1],
+        "3500002": [600, 300, 100],
+      },
+    };
+    const mini = {
+      meta,
+      municipios: muns,
+      frota: f,
+    } as unknown as Dados;
+    const top = topDoRanking(mini, "automoveis-por-mil", 0, 5);
+    expect(top.map((t) => t.codigo)).toEqual(["3500002"]);
+  });
+});

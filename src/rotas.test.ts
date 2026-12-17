@@ -93,3 +93,10 @@ describe("rotas de ranking", () => {
     expect(hashRanking("SP")).toBe("#/ranking/sp");
   });
 });
+
+describe("rota #/destaques", () => {
+  it("lê a página de destaques", () => {
+    expect(lerRota("#/destaques")).toEqual({ pagina: "destaques" });
+    expect(lerRota("#/destaques/")).toEqual({ pagina: "destaques" });
+  });
+});
