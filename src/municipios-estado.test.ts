@@ -15,6 +15,7 @@ import {
   ordenarMunicipiosEstado,
   prepararMunicipiosEstado,
   proximoLimiteMunicipios,
+  resumirMunicipiosEstado,
   rotuloCompararTopMunicipios,
   rotuloTodasUfs,
   textoContagemMunicipios,
@@ -420,5 +421,63 @@ describe("nomeArquivoCsvMunicipiosEstado", () => {
     expect(
       nomeArquivoCsvMunicipiosEstado({ tipo: "estado", uf: "PR" }, null, null),
     ).toBe("quantos-carros-municipios-pr.csv");
+  });
+});
+
+describe("resumirMunicipiosEstado", () => {
+  const frotaEscopo = lista.reduce((s, x) => s + x.total, 0);
+
+  it("lista vazia", () => {
+    expect(resumirMunicipiosEstado([], frotaEscopo, lista.length)).toEqual({
+      municipios: 0,
+      populacao: 0,
+      frota: 0,
+      porMil: null,
+      pctEscopo: null,
+    });
+  });
+
+  it("lista completa → pctEscopo null", () => {
+    const r = resumirMunicipiosEstado(lista, frotaEscopo, lista.length);
+    expect(r.municipios).toBe(lista.length);
+    expect(r.frota).toBe(frotaEscopo);
+    // Adamantina (pop 0) não entra na soma de população.
+    expect(r.populacao).toBe(1000 + 500 + 200 + 400 + 180);
+    expect(r.porMil).toBeCloseTo((frotaEscopo / r.populacao) * 1000);
+    expect(r.pctEscopo).toBeNull();
+  });
+
+  it("subconjunto filtrado → pctEscopo calculado", () => {
+    const sub = lista.slice(0, 2); // São Paulo + Campinas
+    const r = resumirMunicipiosEstado(sub, frotaEscopo, lista.length);
+    expect(r.municipios).toBe(2);
+    expect(r.populacao).toBe(1500);
+    expect(r.frota).toBe(1100);
+    expect(r.porMil).toBeCloseTo((1100 / 1500) * 1000);
+    expect(r.pctEscopo).toBeCloseTo((1100 / frotaEscopo) * 100);
+  });
+
+  it("taxa agregada real, não média simples das taxas", () => {
+    // Guarulhos: 400/200 = 2000 por mil; Campinas: 300/500 = 600 por mil.
+    // Média simples = 1300; agregada = 700/700 = 1000.
+    const sub = [lista[2]!, lista[1]!];
+    const r = resumirMunicipiosEstado(sub, frotaEscopo, lista.length);
+    expect(r.porMil).toBe(1000);
+    const mediaSimples = (2000 + 600) / 2;
+    expect(r.porMil).not.toBe(mediaSimples);
+  });
+
+  it("população zero → porMil null; frota ainda soma", () => {
+    const soSemPop = [lista[4]!]; // Adamantina
+    const r = resumirMunicipiosEstado(soSemPop, frotaEscopo, lista.length);
+    expect(r.populacao).toBe(0);
+    expect(r.frota).toBe(50);
+    expect(r.porMil).toBeNull();
+    expect(r.pctEscopo).toBeCloseTo((50 / frotaEscopo) * 100);
+  });
+
+  it("frotaTotalEscopo 0 → pctEscopo null mesmo com subconjunto", () => {
+    const r = resumirMunicipiosEstado(lista.slice(0, 1), 0, lista.length);
+    expect(r.pctEscopo).toBeNull();
   });
 });

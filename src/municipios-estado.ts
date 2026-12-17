@@ -257,6 +257,47 @@ export function csvMunicipiosEstado(
   return gerarCsv(colunas, linhas);
 }
 
+/**
+ * Totais do recorte filtrado na lista de municípios (estado/região).
+ * `porMil` é a taxa agregada real (soma / soma), nunca a média das taxas
+ * individuais. `pctEscopo` só quando o recorte é subconjunto do escopo.
+ */
+export interface ResumoMunicipiosEstado {
+  municipios: number;
+  populacao: number;
+  frota: number;
+  porMil: number | null;
+  pctEscopo: number | null;
+}
+
+/** Soma frota, população e taxas do recorte filtrado de municípios. */
+export function resumirMunicipiosEstado(
+  lista: readonly MunicipioLugar[],
+  frotaTotalEscopo: number,
+  totalMunicipiosEscopo: number,
+): ResumoMunicipiosEstado {
+  let populacao = 0;
+  let frota = 0;
+  for (const m of lista) {
+    if (m.populacao > 0) populacao += m.populacao;
+    frota += m.total;
+  }
+  const porMil = populacao > 0 ? (frota / populacao) * 1000 : null;
+  const pctEscopo =
+    lista.length > 0 &&
+    lista.length < totalMunicipiosEscopo &&
+    frotaTotalEscopo > 0
+      ? (frota / frotaTotalEscopo) * 100
+      : null;
+  return {
+    municipios: lista.length,
+    populacao,
+    frota,
+    porMil,
+    pctEscopo,
+  };
+}
+
 /** Nome do arquivo CSV da lista de municípios (estado ou região). */
 export function nomeArquivoCsvMunicipiosEstado(
   escopo: EscopoCsvMunicipiosEstado,
