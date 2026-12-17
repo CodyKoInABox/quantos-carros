@@ -1,6 +1,25 @@
 /** Páginas de estado e de região: regiões, agregados, rankings e textos. Contas puras, sem DOM. */
 
 import type { Dados, Municipios } from "./dados";
+import { hashCompararEstados } from "./comparar-mm-rotas";
+
+/** Mesmo conjunto de `#/brasil` (`OrdemEstados` / `ORDENS_ESTADOS`). */
+export type OrdemEstadosRegiao =
+  "total" | "porMil" | "populacao" | "crescimento";
+
+export const ORDENS_ESTADOS_REGIAO: {
+  valor: OrdemEstadosRegiao;
+  rotulo: string;
+}[] = [
+  { valor: "total", rotulo: "Veículos" },
+  { valor: "porMil", rotulo: "Por 1.000 hab." },
+  { valor: "populacao", rotulo: "População" },
+  { valor: "crescimento", rotulo: "Crescimento 2013–2026" },
+];
+
+export function ehOrdemEstadosRegiao(v: string): v is OrdemEstadosRegiao {
+  return ORDENS_ESTADOS_REGIAO.some((o) => o.valor === v);
+}
 
 export interface Regiao {
   slug: string;
@@ -239,6 +258,43 @@ export function topMunicipios(
         (v(b) ?? 0) - (v(a) ?? 0) || a.nome.localeCompare(b.nome, "pt-BR"),
     )
     .slice(0, n);
+}
+
+/**
+ * Ordena estados da região do maior para o menor; `null` fica no fim.
+ * Empate: total decrescente, depois UF.
+ * `cresc` alimenta a ordem `crescimento` (null enquanto a série não chegou).
+ */
+export function ordenarEstadosRegiao(
+  linhas: readonly ResumoEstado[],
+  ordem: OrdemEstadosRegiao,
+  cresc: ReadonlyMap<string, number | null> | null,
+): ResumoEstado[] {
+  const valor = (l: ResumoEstado): number | null => {
+    if (ordem === "crescimento") return cresc?.get(l.uf) ?? null;
+    return l[ordem];
+  };
+  return [...linhas].sort((a, b) => {
+    const va = valor(a);
+    const vb = valor(b);
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    return (
+      (vb ?? 0) - (va ?? 0) || b.total - a.total || a.uf.localeCompare(b.uf)
+    );
+  });
+}
+
+/**
+ * Link do comparador de estados com os até 3 primeiros UFs (ordem já recebida).
+ * Precisa de pelo menos 2 estados.
+ */
+export function linkCompararTopEstadosRegiao(
+  linhas: readonly Pick<ResumoEstado, "uf">[],
+): { href: string; n: number } | null {
+  const top = linhas.slice(0, 3).map((l) => l.uf);
+  if (top.length < 2) return null;
+  return { href: hashCompararEstados(top), n: top.length };
 }
 
 export interface LinhaTipo {

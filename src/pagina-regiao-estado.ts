@@ -42,14 +42,18 @@ import {
 } from "./composicao-frota";
 import {
   CAPITAIS,
+  ORDENS_ESTADOS_REGIAO,
   REGIOES,
   agregarLugar,
   coluna,
   crescimentoSerie,
   distribuicaoTipos,
+  ehOrdemEstadosRegiao,
   indiceBase100,
+  linkCompararTopEstadosRegiao,
   lugarEstado,
   lugarRegiao,
+  ordenarEstadosRegiao,
   porMil,
   posicaoEntre,
   regiaoDaUf,
@@ -57,7 +61,13 @@ import {
   resumoPorUf,
   topMunicipios,
 } from "./regiao-estado";
-import type { AgregadoLugar, Lugar, MunicipioLugar } from "./regiao-estado";
+import type {
+  AgregadoLugar,
+  Lugar,
+  MunicipioLugar,
+  OrdemEstadosRegiao,
+  ResumoEstado,
+} from "./regiao-estado";
 import {
   ORDENS_MUNICIPIOS_ESTADO,
   controlesListaMunicipiosVisiveis,
@@ -847,30 +857,46 @@ export function montarTabelaMunicipiosEstado(
   redesenhar();
 }
 
+function linkCompararTopMunicipiosSecao(
+  lista: MunicipioLugar[],
+): { href: string; n: number } | null {
+  const top = lista.slice(0, 3).map((m) => m.codigo);
+  if (top.length < 2) return null;
+  return { href: hashComparar(top), n: top.length };
+}
+
+function cabecalhoMunicipiosTop(
+  titulo: string,
+  lista: MunicipioLugar[],
+): string {
+  const comparar = linkCompararTopMunicipiosSecao(lista);
+  return (
+    `<div class="mm-subcabecalho"><h4>${esc(titulo)}</h4>` +
+    (comparar
+      ? `<a class="cmp-link-cidade" href="${esc(comparar.href)}">Comparar top ${comparar.n}</a>`
+      : "") +
+    `</div>`
+  );
+}
+
 function secaoMunicipios(c: Contexto): string {
   const { lugar, agregado: a, dados } = c;
   const top = topMunicipios(a.lista, "total", 10);
-  const top3 = top.slice(0, 3).map((m) => m.codigo);
-  const comparar =
-    top3.length >= 2
-      ? `<p class="lug-comparar"><a class="cmp-link-cidade" href="${esc(hashComparar(top3))}">Comparar top 3 lado a lado</a></p>`
-      : "";
   if (lugar.tipo === "estado" && lugar.chave === "DF") {
     return `<div class="lug-lista-municipios" data-lista-municipios></div>`;
   }
   const porMilTop = topMunicipios(a.lista, "porMil", 10);
   let estados = "";
   if (lugar.tipo === "regiao") {
-    estados = `<div class="lug-estados" data-estados>${tabelaEstados(c, null)}</div>`;
+    estados = secaoEstadosRegiao(c, null, "total");
   }
   const onde = lugar.tipo === "regiao" ? "da região" : "do estado";
   const listaCompleta = `<div class="lug-lista-municipios" data-lista-municipios></div>`;
   return (
     estados +
     `<section class="secao"><h3>Municípios ${onde} com mais veículos</h3>` +
-    comparar +
-    `<div class="pagina-colunas"><div><h4>Em quantidade</h4>${tabelaMunicipios(top, "total", lugar.tipo === "regiao")}</div>` +
-    `<div><h4>Por 1.000 habitantes</h4>${tabelaMunicipios(porMilTop, "porMil", lugar.tipo === "regiao")}` +
+    `<div class="pagina-colunas"><div>${cabecalhoMunicipiosTop("Em quantidade", top)}${tabelaMunicipios(top, "total", lugar.tipo === "regiao")}</div>` +
+    `<div>${cabecalhoMunicipiosTop("Por 1.000 habitantes", porMilTop)}${tabelaMunicipios(porMilTop, "porMil", lugar.tipo === "regiao")}` +
     `<p class="nota">Frotas de locadoras e empresas costumam ser registradas em poucas cidades, o que pode puxar alguns números para cima.</p></div></div>` +
     (lugar.tipo === "estado"
       ? `<p class="nota"><a href="${esc(hashRanking(lugar.chave))}">Ver marcas e modelos mais comuns em ${esc(dados.meta.ufs[lugar.chave] ?? lugar.chave)}</a></p>`
@@ -880,16 +906,59 @@ function secaoMunicipios(c: Contexto): string {
   );
 }
 
+function linhasEstadosDoLugar(c: Contexto): ResumoEstado[] {
+  const porUf = resumoPorUf(c.dados);
+  return c.lugar.ufs
+    .map((u) => porUf.get(u))
+    .filter((r): r is ResumoEstado => !!r);
+}
+
+function botaoOrdemEstados(
+  ordem: OrdemEstadosRegiao,
+  atual: OrdemEstadosRegiao,
+  rotulo: string,
+): string {
+  const ativo = ordem === atual;
+  return (
+    `<th scope="col" class="num" aria-sort="${ativo ? "descending" : "none"}">` +
+    `<button type="button" class="br-ordenar lug-est-ordenar${ativo ? " ativo" : ""}" data-ordem="${ordem}">${esc(rotulo)}${ativo ? ' <span aria-hidden="true">▼</span>' : ""}</button></th>`
+  );
+}
+
+function seletorOrdemEstadosRegiao(ordem: OrdemEstadosRegiao): string {
+  return (
+    `<label class="controle br-ordem-seletor lug-est-ordem-seletor"><span>Ordenar estados por</span><select class="lug-est-ordem">` +
+    ORDENS_ESTADOS_REGIAO.map(
+      (o) =>
+        `<option value="${o.valor}"${o.valor === ordem ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+    ).join("") +
+    `</select></label>`
+  );
+}
+
+function rotuloCompararTopEstadosRegiao(n: number): string {
+  return n >= 3 ? "Comparar top 3 estados" : `Comparar top ${n} estados`;
+}
+
+function linkAtalhoCompararEstados(
+  linhas: ResumoEstado[],
+  ordem: OrdemEstadosRegiao,
+  cresc: Map<string, number | null> | null,
+): string {
+  const cmp = linkCompararTopEstadosRegiao(
+    ordenarEstadosRegiao(linhas, ordem, cresc),
+  );
+  if (!cmp) return "";
+  return `<a class="cmp-link-cidade" data-lug-comparar-estados href="${esc(cmp.href)}">${esc(rotuloCompararTopEstadosRegiao(cmp.n))}</a>`;
+}
+
 function tabelaEstados(
   c: Contexto,
   cresc: Map<string, number | null> | null,
+  ordem: OrdemEstadosRegiao,
 ): string {
-  const { dados, lugar } = c;
-  const porUf = resumoPorUf(dados);
-  const linhas = lugar.ufs
-    .map((u) => porUf.get(u))
-    .filter((r): r is NonNullable<typeof r> => !!r)
-    .sort((a, b) => b.total - a.total);
+  const { lugar } = c;
+  const linhas = ordenarEstadosRegiao(linhasEstadosDoLugar(c), ordem, cresc);
   const corpo = linhas
     .map(
       (r, i) =>
@@ -903,15 +972,36 @@ function tabelaEstados(
     )
     .join("");
   return (
-    `<section class="secao"><h3>Estados da região</h3>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes lug-tabela-estados">` +
-    `<thead><tr><th scope="col">Estado</th><th scope="col" class="num">Veículos</th><th scope="col" class="num">% da região</th>` +
-    `<th scope="col" class="num">População</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">Municípios</th>` +
-    `<th scope="col" class="num">Crescimento 2013–2026</th></tr></thead><tbody>${corpo}</tbody>` +
+    `<thead><tr><th scope="col">Estado</th>` +
+    botaoOrdemEstados("total", ordem, "Veículos") +
+    `<th scope="col" class="num">% da região</th>` +
+    botaoOrdemEstados("populacao", ordem, "População") +
+    botaoOrdemEstados("porMil", ordem, "Por 1.000 hab.") +
+    `<th scope="col" class="num">Municípios</th>` +
+    botaoOrdemEstados("crescimento", ordem, "Crescimento 2013–2026") +
+    `</tr></thead><tbody>${corpo}</tbody>` +
     `<tfoot><tr><th scope="row">Região ${esc(lugar.nome)}</th><td class="num">${formatarInteiro(c.agregado.total)}</td><td class="num">100%</td>` +
     `<td class="num">${formatarInteiro(c.agregado.populacao)}</td><td class="num">${taxa(porMil(c.agregado.total, c.agregado.populacao))}</td>` +
     `<td class="num">${formatarInteiro(c.agregado.municipios)}</td><td class="num lug-cresc-regiao">${cresc ? esc(formatarVariacaoPct(cresc.get(lugar.chave) ?? null)) : "…"}</td></tr></tfoot>` +
-    `</table></div><p class="nota">Clique no estado para abrir a página dele. Crescimento da frota total desde dezembro de 2013.</p></section>`
+    `</table></div>`
+  );
+}
+
+function secaoEstadosRegiao(
+  c: Contexto,
+  cresc: Map<string, number | null> | null,
+  ordem: OrdemEstadosRegiao,
+): string {
+  const linhas = linhasEstadosDoLugar(c);
+  return (
+    `<div class="lug-estados"><section class="secao"><h3>Estados da região</h3>` +
+    `<div class="lista-controles lug-estados-controles">` +
+    seletorOrdemEstadosRegiao(ordem) +
+    linkAtalhoCompararEstados(linhas, ordem, cresc) +
+    `</div>` +
+    `<div data-estados>${tabelaEstados(c, cresc, ordem)}</div>` +
+    `<p class="nota">Clique no estado para abrir a página dele. Para ordenar, clique no título de uma coluna ou use o seletor. Crescimento da frota total desde dezembro de 2013.</p></section></div>`
   );
 }
 
@@ -1564,10 +1654,46 @@ async function preencherPerfil(
 
 // ---------- histórico ----------
 
+interface EstadoPaginaLugar {
+  ordemEstados: OrdemEstadosRegiao;
+  cresc: Map<string, number | null> | null;
+}
+
+function redesenharEstadosRegiao(
+  raiz: HTMLElement,
+  c: Contexto,
+  estado: EstadoPaginaLugar,
+): void {
+  if (c.lugar.tipo !== "regiao") return;
+  const el = raiz.querySelector<HTMLElement>("[data-estados]");
+  if (el) el.innerHTML = tabelaEstados(c, estado.cresc, estado.ordemEstados);
+  const sel = raiz.querySelector<HTMLSelectElement>(".lug-est-ordem");
+  if (sel) sel.value = estado.ordemEstados;
+  const link = raiz.querySelector<HTMLAnchorElement>(
+    "[data-lug-comparar-estados]",
+  );
+  if (!link) return;
+  const cmp = linkCompararTopEstadosRegiao(
+    ordenarEstadosRegiao(
+      linhasEstadosDoLugar(c),
+      estado.ordemEstados,
+      estado.cresc,
+    ),
+  );
+  if (cmp) {
+    link.href = cmp.href;
+    link.textContent = rotuloCompararTopEstadosRegiao(cmp.n);
+    link.hidden = false;
+  } else {
+    link.hidden = true;
+  }
+}
+
 async function preencherHistorico(
   raiz: HTMLElement,
   c: Contexto,
   id: number,
+  estado: EstadoPaginaLugar,
 ): Promise<void> {
   const el = raiz.querySelector<HTMLElement>(".lug-evolucao");
   try {
@@ -1596,13 +1722,13 @@ async function preencherHistorico(
           desde: mesCurto(meta.meses[i0] ?? ""),
         },
       ).join("")}</ul>`;
-    const estados = raiz.querySelector<HTMLElement>("[data-estados]");
-    if (estados && c.lugar.tipo === "regiao") {
+    if (c.lugar.tipo === "regiao") {
       const cresc = new Map<string, number | null>();
       for (const u of c.lugar.ufs)
         cresc.set(u, crescimentoSerie(nac.series[u]?.TOTAL));
       cresc.set(c.lugar.chave, crescimentoSerie(sl));
-      estados.innerHTML = tabelaEstados(c, cresc);
+      estado.cresc = cresc;
+      redesenharEstadosRegiao(raiz, c, estado);
     }
   } catch (erro) {
     console.error(erro);
@@ -1658,6 +1784,10 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     lugar,
     agregado: agregarLugar(dados, lugar.ufs),
     brasil: agregarLugar(dados, null),
+  };
+  const estado: EstadoPaginaLugar = {
+    ordemEstados: "total",
+    cresc: null,
   };
   const regiao = lugar.tipo === "estado" ? regiaoDaUf(lugar.chave) : null;
   const titulo =
@@ -1734,7 +1864,30 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
           };
     montarTabelaMunicipiosEstado(listaEl, c.agregado.lista, escopo);
   }
-  void preencherHistorico(container, c, id);
+  if (lugar.tipo === "regiao") {
+    container.addEventListener("click", (ev) => {
+      const b = (ev.target as Element | null)?.closest?.(".lug-est-ordenar");
+      if (!b) return;
+      const v = b.getAttribute("data-ordem") ?? "";
+      if (!ehOrdemEstadosRegiao(v)) return;
+      estado.ordemEstados = v;
+      redesenharEstadosRegiao(container, c, estado);
+      container
+        .querySelector<HTMLButtonElement>(`.lug-est-ordenar[data-ordem="${v}"]`)
+        ?.focus({ preventScroll: true });
+    });
+    container.addEventListener("change", (ev) => {
+      const s = ev.target as HTMLSelectElement | null;
+      if (
+        !s?.classList?.contains("lug-est-ordem") ||
+        !ehOrdemEstadosRegiao(s.value)
+      )
+        return;
+      estado.ordemEstados = s.value;
+      redesenharEstadosRegiao(container, c, estado);
+    });
+  }
+  void preencherHistorico(container, c, id, estado);
   void preencherMM(container, lugar, id);
   void preencherPerfil(container, lugar, id);
 }
