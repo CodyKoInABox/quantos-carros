@@ -24,7 +24,9 @@ import {
   FILTRO_DESTAQUES_PADRAO,
   POP_MINIMA_DESTAQUES,
   hashDestaques,
+  hashRankingModelosDestaques,
   lerFiltroDestaques,
+  linkCompararTopMM,
   linkMapaCrescimento,
   linkMapaMotosPct,
   montarDestaques,
@@ -163,6 +165,11 @@ function podium(
 function compararTop3(linhas: RecordeMunicipio[]): string {
   if (linhas.length < 2) return "";
   return `<a href="${esc(hashComparar(linhas.map((l) => l.codigo)))}">Comparar top 3</a>`;
+}
+
+function compararTop3MM(href: string | null): string {
+  if (!href) return "";
+  return `<a href="${esc(href)}">Comparar top 3</a>`;
 }
 
 function verRanking(
@@ -525,7 +532,15 @@ function htmlMarcas(
       nota: temRecorteDestaques(filtro)
         ? "Totais nacionais do RENAVAM — não filtrados pelo recorte geográfico."
         : undefined,
-      acoes: [`<a href="${esc(hashRanking(null))}">Ver ranking</a>`],
+      acoes: [
+        compararTop3MM(
+          linkCompararTopMM(
+            "marcas",
+            d.marcas.map((m) => m.slug),
+          ),
+        ),
+        `<a href="${esc(hashRanking(null))}">Ver ranking</a>`,
+      ],
     }) +
     cartaoSimples({
       titulo: "Modelos líderes" + sufixo,
@@ -533,7 +548,15 @@ function htmlMarcas(
       nota: temRecorteDestaques(filtro)
         ? "Totais nacionais do RENAVAM — não filtrados pelo recorte geográfico."
         : undefined,
-      acoes: [`<a href="${esc(hashRanking(null))}">Ver ranking</a>`],
+      acoes: [
+        compararTop3MM(
+          linkCompararTopMM(
+            "modelos",
+            d.modelos.map((m) => `${m.marcaSlug}/${m.slug}`),
+          ),
+        ),
+        `<a href="${esc(hashRankingModelosDestaques())}">Ver ranking</a>`,
+      ],
     })
   );
 }

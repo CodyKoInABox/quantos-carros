@@ -213,6 +213,20 @@ describe("linkCompararTopMM", () => {
     ],
   };
 
+  it("chaves: 3/2 itens geram link; <2 ou vazios → null", () => {
+    expect(linkCompararTopMM("marcas", ["fiat", "vw", "gm"])).toBe(
+      "#/comparar/marcas?itens=fiat,vw,gm",
+    );
+    expect(linkCompararTopMM("marcas", ["fiat", "vw"])).toBe(
+      "#/comparar/marcas?itens=fiat,vw",
+    );
+    expect(linkCompararTopMM("marcas", ["fiat"])).toBeNull();
+    expect(linkCompararTopMM("modelos", ["volkswagen/gol"])).toBeNull();
+    expect(
+      linkCompararTopMM("modelos", ["volkswagen/gol", "fiat/uno", "ford/ka"]),
+    ).toBe("#/comparar/modelos?itens=volkswagen/gol,fiat/uno,ford/ka");
+  });
+
   it("marca: menos de 2 → null; 2 → n:2; 3+ → n:3; ignora ids inválidos e duplicatas", () => {
     expect(linkCompararTopMM(indice, "marca", [])).toBeNull();
     expect(linkCompararTopMM(indice, "marca", [{ id: 0 }])).toBeNull();
