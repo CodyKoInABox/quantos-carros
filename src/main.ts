@@ -8,8 +8,12 @@ import {
 } from "./dados";
 import {
   CORES_7,
+  CORES_DIVERGENTE,
+  COR_SEM_DADOS,
+  LIMITES_CRESCIMENTO,
   coresParaClasses,
   expressaoCor,
+  expressaoCorComNegativos,
   faixas,
   limitesParaValores,
 } from "./escala";
@@ -42,6 +46,24 @@ import { carregarCamadaDimensao } from "./dim-mapa";
 import { carregarMetaDim } from "./dim";
 import type { MetaDim } from "./dim";
 import { DIMENSOES_MAPA } from "./selecao";
+import {
+  PERIODO_ATUAL,
+  TIPOS_LINHA_TEMPO,
+  crescimento,
+  decodificarTipo,
+  escreverPeriodo,
+  lerPeriodo,
+  mesmoPeriodo,
+  passosAnimacao,
+  valoresNoRecorte,
+} from "./linha-tempo";
+import type { Periodo } from "./linha-tempo";
+import {
+  carregarMetaHistorico,
+  carregarTipoHistorico,
+  mesCurto,
+} from "./historico";
+import { formatarVariacaoPct } from "./municipio-historico";
 
 const CLASSES = 7;
 
@@ -67,9 +89,11 @@ function conteudoMunicipio(
   frotaTotal: Map<string, number>,
   codigo: string,
   toque: boolean,
+  lt: DetalheTempo | null = null,
 ): string {
   const m = dados.municipios[codigo];
   if (!m) return "";
+  if (lt) return conteudoTempo(dados, camada, codigo, toque, lt);
   const v = camada.base.get(codigo);
   const porMil = v === undefined ? null : porMilHabitantes(v, m.populacao);
   const linhas = [
@@ -95,6 +119,70 @@ function conteudoMunicipio(
   return linhas.map((l) => `<div>${l}</div>`).join("");
 }
 
+/** Informações da linha do tempo para o balão do mapa. */
+interface DetalheTempo {
+  periodo: Periodo;
+  meses: string[];
+  series: Map<string, (number | null)[]>;
+}
+
+function conteudoTempo(
+  dados: Dados,
+  camada: Camada,
+  codigo: string,
+  toque: boolean,
+  lt: DetalheTempo,
+): string {
+  const m = dados.municipios[codigo]!;
+  const s = lt.series.get(codigo);
+  const linhas = [`<strong>${escapar(m.nome)} – ${escapar(m.uf)}</strong>`];
+  const ult = lt.meses.length - 1;
+  if (lt.periodo.modo === "crescimento") {
+    const i = lt.meses.indexOf(lt.periodo.de);
+    const a = s?.[i];
+    const b = s?.[ult];
+    const g = camada.base.get(codigo);
+    linhas.push(
+      `Crescimento ${escapar(mesCurto(lt.periodo.de))} → ${escapar(mesCurto(lt.meses[ult]!))}: ${
+        g === undefined
+          ? typeof a !== "number"
+            ? "sem dados neste período"
+            : "–"
+          : formatarVariacaoPct(g)
+      }`,
+    );
+    linhas.push(
+      `${escapar(camada.nome)} em ${escapar(mesCurto(lt.periodo.de))}: ${typeof a === "number" ? formatarInteiro(a) : "sem dados"}`,
+    );
+    linhas.push(
+      `${escapar(camada.nome)} em ${escapar(mesCurto(lt.meses[ult]!))}: ${typeof b === "number" ? formatarInteiro(b) : "sem dados"}`,
+    );
+  } else if (lt.periodo.modo === "mes") {
+    const i = lt.meses.indexOf(lt.periodo.mes);
+    const v = s?.[i];
+    const quando = escapar(mesCurto(lt.periodo.mes));
+    if (typeof v !== "number") {
+      linhas.push(
+        `${escapar(camada.nome)} em ${quando}: sem dados neste período`,
+      );
+    } else {
+      linhas.push(
+        `${escapar(camada.nome)} em ${quando}: ${formatarInteiro(v)}`,
+      );
+      const pm = porMilHabitantes(v, m.populacao);
+      linhas.push(
+        `Por 1.000 hab. (população ${dados.meta.populacao.ano}): ${pm === null ? "–" : formatarPorMil(pm)}`,
+      );
+    }
+  }
+  if (!toque) {
+    linhas.push(
+      `<div class="dica-acao">Clique para ver a página da cidade</div>`,
+    );
+  }
+  return linhas.map((l) => `<div>${l}</div>`).join("");
+}
+
 function montarLegenda(
   valores: number[],
   limites: number[],
@@ -102,13 +190,19 @@ function montarLegenda(
   titulo: string,
   metrica: Metrica,
   mes: string,
+  opcoes: {
+    formato?: (v: number) => string;
+    nota?: string;
+    semDados?: boolean;
+  } = {},
 ): void {
   const fmt =
-    metrica === "total"
+    opcoes.formato ??
+    (metrica === "total"
       ? formatarInteiro
       : metrica === "por1000"
         ? formatarPorMil
-        : (v: number) => `${formatarPorMil(v)}%`;
+        : (v: number) => `${formatarPorMil(v)}%`);
   const itens = faixas(valores, limites, cores)
     .map((f) => {
       const a = fmt(f.min);
@@ -119,7 +213,41 @@ function montarLegenda(
     .join("");
   el("legenda").innerHTML =
     `<h2>${escapar(titulo)}</h2><ul>${itens}</ul>` +
-    `<div class="legenda-nota">${escapar(formatarMes(mes))}</div>`;
+    (opcoes.semDados
+      ? `<ul class="legenda-sem-dados"><li><span class="cor" style="background:${COR_SEM_DADOS}"></span>Sem dados neste período</li></ul>`
+      : "") +
+    `<div class="legenda-nota">${escapar(opcoes.nota ?? formatarMes(mes))}</div>`;
+}
+
+const pct0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+
+/** Legenda da visão de crescimento, com faixas fixas e a cor de "sem dados". */
+function montarLegendaCrescimento(
+  valores: number[],
+  titulo: string,
+  nota: string,
+  semDados: boolean,
+): void {
+  const lim = LIMITES_CRESCIMENTO;
+  const f = (v: number) => `${pct0.format(v)}%`;
+  const rotulos = [
+    `queda (menos de ${f(lim[0]!)})`,
+    ...lim.slice(0, -1).map((a, i) => `${f(a)} a ${f(lim[i + 1]!)}`),
+    `${f(lim[lim.length - 1]!)} ou mais`,
+  ];
+  const itens = rotulos
+    .map(
+      (r, i) =>
+        `<li><span class="cor" style="background:${CORES_DIVERGENTE[i]}"></span>${escapar(r)}</li>`,
+    )
+    .join("");
+  void valores;
+  el("legenda").innerHTML =
+    `<h2>${escapar(titulo)}</h2><ul>${itens}</ul>` +
+    (semDados
+      ? `<ul class="legenda-sem-dados"><li><span class="cor" style="background:${COR_SEM_DADOS}"></span>Sem dados neste período</li></ul>`
+      : "") +
+    `<div class="legenda-nota">${escapar(nota)}</div>`;
 }
 
 function montarRodape(dados: Dados): void {
@@ -200,6 +328,26 @@ async function iniciar(): Promise<void> {
       selecao.tipo,
       valoresDoTipo(selecao.tipo),
     );
+    // ----- Linha do tempo (período) -----
+    let periodo: Periodo = PERIODO_ATUAL;
+    let mesesLT: string[] = [];
+    let detalheTempo: DetalheTempo | null = null;
+    const seriesLT = new Map<string, Promise<Map<string, (number | null)[]>>>();
+    const linhaTempoDisponivel = () =>
+      !selecao.veiculo &&
+      !selecao.dimensao &&
+      selecao.tipo in TIPOS_LINHA_TEMPO;
+
+    const carregarSeriesLT = (slug: string) => {
+      let p = seriesLT.get(slug);
+      if (!p) {
+        p = carregarTipoHistorico(slug).then(decodificarTipo);
+        seriesLT.set(slug, p);
+        p.catch(() => seriesLT.delete(slug));
+      }
+      return p;
+    };
+
     const conteudoAtual = (codigo: string) =>
       conteudoMunicipio(
         dados,
@@ -207,6 +355,7 @@ async function iniciar(): Promise<void> {
         valoresDoTipo("TOTAL"),
         codigo,
         toque,
+        detalheTempo,
       );
 
     const limitesIniciais = limitesParaValores(
@@ -365,25 +514,83 @@ async function iniciar(): Promise<void> {
           valoresDoTipo(selecao.tipo),
         );
       }
-      const valores = valoresDaSelecao(
-        camadaAtual.base,
-        dados.municipios,
-        selecao.metrica,
-        valoresDoTipo("TOTAL"),
-      );
-      const lista = [...valores.values()];
-      const limites = limitesParaValores(lista, CLASSES);
-      const cores = coresParaClasses(limites.length + 1, CORES_7);
-      mapa.definirValores(valores);
-      mapa.definirCor(expressaoCor("valor", limites, cores));
-      montarLegenda(
-        lista,
-        limites,
-        cores,
-        tituloDaLegenda(camadaAtual, selecao.metrica),
-        selecao.metrica,
-        dados.frota.mes,
-      );
+      // Linha do tempo: troca a base pelo recorte escolhido, carregando só quando precisa.
+      detalheTempo = null;
+      let camadaPintada = camadaAtual;
+      let crescimentoAtivo = false;
+      if (periodo.modo !== "atual" && linhaTempoDisponivel()) {
+        try {
+          if (mesesLT.length === 0)
+            mesesLT = (await carregarMetaHistorico()).meses;
+          const series = await carregarSeriesLT(
+            TIPOS_LINHA_TEMPO[selecao.tipo]!,
+          );
+          if (n !== seq) return;
+          const ult = mesesLT.length - 1;
+          if (periodo.modo === "mes") {
+            camadaPintada = {
+              ...camadaAtual,
+              base: valoresNoRecorte(series, mesesLT.indexOf(periodo.mes)),
+            };
+          } else {
+            camadaPintada = {
+              ...camadaAtual,
+              base: crescimento(series, mesesLT.indexOf(periodo.de), ult),
+            };
+            crescimentoAtivo = true;
+          }
+          detalheTempo = { periodo, meses: mesesLT, series };
+        } catch (e) {
+          console.error(e);
+          if (n !== seq) return;
+          periodo = PERIODO_ATUAL;
+        }
+      }
+      camadaAtual = camadaPintada;
+      sincronizarLinhaTempo();
+
+      if (crescimentoAtivo && periodo.modo === "crescimento") {
+        const valores = camadaAtual.base;
+        const lista = [...valores.values()];
+        const limites = LIMITES_CRESCIMENTO;
+        const cores = CORES_DIVERGENTE;
+        mapa.definirValores(valores);
+        mapa.definirCor(expressaoCorComNegativos("valor", limites, cores));
+        const ultimo = mesesLT[mesesLT.length - 1]!;
+        montarLegendaCrescimento(
+          lista,
+          `${camadaAtual.titulo}: crescimento (%)`,
+          `${mesCurto(periodo.de)} → ${mesCurto(ultimo)}`,
+          valores.size < Object.keys(dados.municipios).length,
+        );
+      } else {
+        const valores = valoresDaSelecao(
+          camadaAtual.base,
+          dados.municipios,
+          selecao.metrica,
+          valoresDoTipo("TOTAL"),
+        );
+        const lista = [...valores.values()];
+        const limites = limitesParaValores(lista, CLASSES);
+        const cores = coresParaClasses(limites.length + 1, CORES_7);
+        mapa.definirValores(valores);
+        mapa.definirCor(expressaoCor("valor", limites, cores));
+        const historico = periodo.modo === "mes" && detalheTempo !== null;
+        montarLegenda(
+          lista,
+          limites,
+          cores,
+          tituloDaLegenda(camadaAtual, selecao.metrica),
+          selecao.metrica,
+          historico && periodo.modo === "mes" ? periodo.mes : dados.frota.mes,
+          historico && periodo.modo === "mes"
+            ? {
+                nota: formatarMes(periodo.mes),
+                semDados: valores.size < Object.keys(dados.municipios).length,
+              }
+            : {},
+        );
+      }
       if (codigoInfo !== null && !info.hidden) {
         info.querySelector(".info-conteudo")!.innerHTML =
           conteudoAtual(codigoInfo);
@@ -391,7 +598,11 @@ async function iniciar(): Promise<void> {
       dica.hidden = true;
       mostrarFiltro();
       if (atualizarUrl) {
-        const busca = escreverSelecao(selecao, window.location.search);
+        let busca = escreverSelecao(selecao, window.location.search);
+        busca = escreverPeriodo(
+          linhaTempoDisponivel() ? periodo : PERIODO_ATUAL,
+          busca,
+        );
         window.history.replaceState(
           null,
           "",
@@ -504,6 +715,152 @@ async function iniciar(): Promise<void> {
     });
     sincronizarMaisFiltros();
 
+    // ----- Controles da linha do tempo -----
+    const ltCaixa = el<HTMLDetailsElement>("linha-tempo");
+    const ltPlay = el<HTMLButtonElement>("lt-play");
+    const ltSlider = el<HTMLInputElement>("lt-slider");
+    const ltRotulo = el<HTMLOutputElement>("lt-rotulo");
+    const ltCresc = el<HTMLInputElement>("lt-crescimento");
+    let ltAnimacao: number | null = null;
+    let metaLT: Promise<string[]> | null = null;
+
+    /** Carrega a lista de recortes (historico/meta.json) uma vez e prepara o slider. */
+    const prepararLinhaTempo = () => {
+      if (!metaLT) {
+        metaLT = carregarMetaHistorico().then((m) => {
+          mesesLT = m.meses;
+          ltSlider.max = String(Math.max(0, mesesLT.length - 1));
+          return mesesLT;
+        });
+        metaLT.catch(() => {
+          metaLT = null;
+        });
+      }
+      return metaLT;
+    };
+
+    function sincronizarLinhaTempo(): void {
+      const disp = linhaTempoDisponivel();
+      ltCaixa.hidden = !disp;
+      if (!disp) {
+        pararAnimacao();
+        el("mes-referencia").textContent =
+          `Dados de ${formatarMes(dados.meta.mes_referencia)}`;
+        return;
+      }
+      ltCaixa.classList.toggle("ativo", periodo.modo !== "atual");
+      const ultimoMes = mesesLT[mesesLT.length - 1];
+      el("mes-referencia").textContent =
+        periodo.modo === "mes"
+          ? `Dados de ${formatarMes(periodo.mes)}`
+          : periodo.modo === "crescimento" && ultimoMes
+            ? `Crescimento de ${formatarMes(periodo.de)} a ${formatarMes(ultimoMes)}`
+            : `Dados de ${formatarMes(dados.meta.mes_referencia)}`;
+      if (mesesLT.length === 0) {
+        if (periodo.modo !== "atual" || ltCaixa.open)
+          void prepararLinhaTempo().then(sincronizarLinhaTempo, () => {});
+        return;
+      }
+      const ultimo = mesesLT.length - 1;
+      const idx =
+        periodo.modo === "mes"
+          ? mesesLT.indexOf(periodo.mes)
+          : periodo.modo === "crescimento"
+            ? mesesLT.indexOf(periodo.de)
+            : ultimo;
+      ltSlider.value = String(Math.max(0, idx));
+      ltCresc.checked = periodo.modo === "crescimento";
+      ltSlider.disabled = periodo.modo === "crescimento";
+      ltPlay.disabled = periodo.modo === "crescimento";
+      ltRotulo.textContent =
+        periodo.modo === "crescimento"
+          ? `${mesCurto(periodo.de)} → ${mesCurto(mesesLT[ultimo]!)}`
+          : mesCurto(mesesLT[Math.max(0, idx)]!);
+      const cresc = ltCaixa.querySelector(".lt-crescimento-opcao");
+      if (cresc)
+        cresc.lastChild!.textContent = ` Crescimento ${mesesLT[0]!.slice(0, 4)} → ${mesesLT[ultimo]!.slice(0, 4)}`;
+    }
+
+    function pararAnimacao(): void {
+      if (ltAnimacao !== null) {
+        window.clearInterval(ltAnimacao);
+        ltAnimacao = null;
+      }
+      ltPlay.textContent = "▶";
+      ltPlay.setAttribute("aria-label", "Animar ano a ano");
+    }
+
+    const definirPeriodo = (p: Periodo) => {
+      if (mesmoPeriodo(p, periodo)) return;
+      periodo = p;
+      void aplicar(true);
+    };
+
+    ltCaixa.addEventListener("toggle", () => {
+      if (ltCaixa.open && linhaTempoDisponivel())
+        void prepararLinhaTempo().then(sincronizarLinhaTempo, () => {});
+      if (!ltCaixa.open) pararAnimacao();
+    });
+
+    ltSlider.addEventListener("input", () => {
+      pararAnimacao();
+      const i = Number(ltSlider.value);
+      const mes = mesesLT[i];
+      if (!mes) return;
+      definirPeriodo(
+        i === mesesLT.length - 1 ? PERIODO_ATUAL : { modo: "mes", mes },
+      );
+    });
+
+    ltCresc.addEventListener("change", () => {
+      pararAnimacao();
+      const de = mesesLT[0];
+      if (!de) return;
+      definirPeriodo(
+        ltCresc.checked ? { modo: "crescimento", de } : PERIODO_ATUAL,
+      );
+    });
+
+    ltPlay.addEventListener("click", () => {
+      if (ltAnimacao !== null) {
+        pararAnimacao();
+        return;
+      }
+      const passos = passosAnimacao(mesesLT);
+      if (passos.length < 2) return;
+      let k = 0;
+      const mostrar = () => {
+        const mes = passos[k]!;
+        periodo =
+          k === passos.length - 1 ? PERIODO_ATUAL : { modo: "mes", mes };
+        void aplicar(true);
+        if (k === passos.length - 1) {
+          pararAnimacao();
+          return;
+        }
+        k++;
+      };
+      ltPlay.textContent = "❚❚";
+      ltPlay.setAttribute("aria-label", "Pausar animação");
+      mostrar();
+      ltAnimacao = window.setInterval(mostrar, 1100);
+    });
+
+    // Período vindo da URL: só carrega a série histórica se houver ?mes ou ?comparar.
+    {
+      const p = new URLSearchParams(window.location.search);
+      if ((p.has("mes") || p.has("comparar")) && linhaTempoDisponivel()) {
+        try {
+          periodo = lerPeriodo(
+            window.location.search,
+            await prepararLinhaTempo(),
+          );
+          if (periodo.modo !== "atual") ltCaixa.open = true;
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
     void aplicar(false);
 
     el<HTMLSelectElement>("tipo").addEventListener("change", (e) => {
@@ -528,7 +885,22 @@ async function iniciar(): Promise<void> {
       selecao = lerSelecao(window.location.search, tipos);
       montarControles(tipos, selecao);
       sincronizarMaisFiltros();
-      void aplicar(false);
+      pararAnimacao();
+      const restaurar = async () => {
+        const p = new URLSearchParams(window.location.search);
+        if ((p.has("mes") || p.has("comparar")) && linhaTempoDisponivel()) {
+          try {
+            periodo = lerPeriodo(
+              window.location.search,
+              await prepararLinhaTempo(),
+            );
+          } catch {
+            periodo = PERIODO_ATUAL;
+          }
+        } else periodo = PERIODO_ATUAL;
+        void aplicar(false);
+      };
+      void restaurar();
     });
 
     info.querySelector(".info-fechar")!.addEventListener("click", () => {
