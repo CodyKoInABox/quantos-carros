@@ -1,0 +1,268 @@
+/**
+ * Parte interativa do ranking explorável de marcas e modelos (controles, tabela,
+ * "Mostrar mais", "Comparar top 3" e "Baixar CSV"). Carregada sob demanda.
+ */
+
+import { formatarInteiro } from "./format";
+import { esc } from "./html";
+import type { IndiceMM } from "./mm";
+import { anos, pct } from "./municipio-mm";
+import {
+  carregarDetalhesMM,
+  csvRankingMM,
+  hashRankingMM,
+  infoOrdemMM,
+  lerEstadoRankingMM,
+  linkCompararTop3,
+  MINIMOS_MM,
+  minimoAutomaticoAplicado,
+  minimoEfetivo,
+  montarRankingMM,
+  nomeArquivoCsvMM,
+  ORDENS_MM,
+  PASSOS_MM,
+  proximoLimite,
+} from "./ranking-mm";
+import type {
+  DetalhesMM,
+  EstadoRankingMM,
+  ItemRankingMM,
+  LinhaRankingMM,
+  TipoRankingMM,
+} from "./ranking-mm";
+
+export interface OpcoesVistaMM {
+  indice: IndiceMM;
+  uf: string | null;
+  marcas: ItemRankingMM[];
+  modelos: ItemRankingMM[];
+  /** HTML do nome (link, miniatura da foto, etiqueta). */
+  nomeHtml: (tipo: TipoRankingMM, id: number) => string;
+  aoMudarTabela: () => void;
+  ativo: () => boolean;
+}
+
+let detalhesCache: DetalhesMM | null = null;
+let chavePagina = "";
+let limite = PASSOS_MM[0]!;
+
+function tipoDe(e: EstadoRankingMM): TipoRankingMM {
+  return e.tipo ?? "modelos";
+}
+
+export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
+  const tipo = e.tipo ?? "";
+  const ordens = ORDENS_MM.map((o) => {
+    const bloq = uf && o.detalhes;
+    return `<option value="${o.chave}"${o.chave === e.ordem ? " selected" : ""}${bloq ? " disabled" : ""}>${esc(o.rotulo)}${bloq ? " (só no Brasil)" : ""}</option>`;
+  }).join("");
+  const min = e.min;
+  const efetivo = minimoEfetivo(e);
+  const minOpcoes =
+    `<option value=""${min === null ? " selected" : ""}>${minimoAutomaticoAplicado(e) ? `Automática (≥ ${formatarInteiro(efetivo)})` : "Todos"}</option>` +
+    MINIMOS_MM.map(
+      (m) =>
+        `<option value="${m.valor}"${min === m.valor ? " selected" : ""}>${esc(m.rotulo)}</option>`,
+    ).join("");
+  return (
+    `<section class="secao rmm" id="rmm"><h3>Explorar o ranking</h3>` +
+    `<div class="lista-controles rmm-controles">` +
+    `<label>Mostrar <select id="rmm-tipo"><option value=""${tipo === "" ? " selected" : ""}>Visão geral</option><option value="marcas"${tipo === "marcas" ? " selected" : ""}>Marcas</option><option value="modelos"${tipo === "modelos" ? " selected" : ""}>Modelos</option></select></label>` +
+    `<label>Ordenar por <select id="rmm-ordem"${e.tipo === null ? " disabled" : ""}>${ordens}</select></label>` +
+    `<label>Frota mínima <select id="rmm-min"${e.tipo === null ? " disabled" : ""}>${minOpcoes}</select></label>` +
+    `<label class="rmm-busca">Buscar <input type="search" id="rmm-q" value="${esc(e.q)}" placeholder="${tipoDe(e) === "marcas" ? "marca" : "modelo ou marca"}" autocomplete="off"${e.tipo === null ? " disabled" : ""} /></label>` +
+    `</div>` +
+    (uf
+      ? `<p class="nota rmm-nota">No ranking de um estado só dá para ordenar por quantidade: os arquivos por estado não trazem idade, importados nem municípios por marca/modelo. Escolha <a href="${esc(hashRankingMM(null, e))}">Brasil</a> para as outras ordens.</p>`
+      : `<p class="nota rmm-nota">Idade média, % de importados e nº de municípios são do Brasil e só são baixados quando você escolhe uma dessas ordens. Nas ordens por idade ou importados, a frota mínima automática é ≥ ${formatarInteiro(10000)} veículos, para não destacar casos isolados.</p>`) +
+    `<div class="rmm-corpo" aria-live="polite"></div></section>`
+  );
+}
+
+function linhaHtml(
+  o: OpcoesVistaMM,
+  tipo: TipoRankingMM,
+  l: LinhaRankingMM,
+  e: EstadoRankingMM,
+  comDetalhes: boolean,
+): string {
+  const d = l.detalhe;
+  const cel = (rotulo: string, v: string, destaque = false) =>
+    `<td class="num${destaque ? " rmm-destaque" : ""}" data-rotulo="${rotulo}">${v}</td>`;
+  return (
+    `<tr><th scope="row">${l.pos}. ${o.nomeHtml(tipo, l.id)}</th>` +
+    cel("Quantidade", formatarInteiro(l.qtd), e.ordem === "mais-comuns") +
+    (comDetalhes
+      ? cel(
+          "Idade média",
+          d?.idade != null ? anos(d.idade) : "–",
+          e.ordem === "mais-novos" || e.ordem === "mais-antigos",
+        ) +
+        cel(
+          "% importados",
+          d ? pct(d.importados, l.qtd) : "–",
+          e.ordem === "mais-importados",
+        ) +
+        cel(
+          "Municípios",
+          d ? formatarInteiro(d.municipios) : "–",
+          e.ordem === "mais-espalhados",
+        )
+      : "") +
+    `</tr>`
+  );
+}
+
+function baixar(conteudo: string, nome: string): void {
+  const blob = new Blob([conteudo], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Liga os controles e desenha a tabela conforme o hash atual. */
+export function ligarVistaMM(
+  container: HTMLElement,
+  o: OpcoesVistaMM,
+  redesenharPagina: () => void,
+): void {
+  const corpo = container.querySelector<HTMLElement>(".rmm-corpo");
+  if (!corpo) return;
+  let pedido = 0;
+
+  const estado = () => lerEstadoRankingMM(window.location.hash);
+
+  const ir = (e: EstadoRankingMM) => {
+    const novo = hashRankingMM(o.uf, e);
+    if (novo === window.location.hash) {
+      redesenharPagina();
+      return;
+    }
+    window.location.hash = novo;
+  };
+
+  const desenhar = async () => {
+    const meu = ++pedido;
+    const e = estado();
+    if (e.tipo === null) {
+      corpo.innerHTML = "";
+      return;
+    }
+    const tipo = e.tipo;
+    const precisa = infoOrdemMM(e.ordem).detalhes;
+    if (precisa && !detalhesCache) {
+      corpo.innerHTML = `<p class="carregando-mm" aria-busy="true">Carregando idade, importados e municípios das marcas e modelos…</p>`;
+      try {
+        detalhesCache = await carregarDetalhesMM(o.indice);
+      } catch (err) {
+        console.error(err);
+        if (meu === pedido && o.ativo())
+          corpo.innerHTML = `<p>Não foi possível carregar os detalhes. Tente de novo.</p>`;
+        return;
+      }
+      if (meu !== pedido || !o.ativo()) return;
+    }
+    const chave = JSON.stringify([o.uf, tipo, e.ordem, e.min, e.q]);
+    if (chave !== chavePagina) {
+      chavePagina = chave;
+      limite = PASSOS_MM[0]!;
+    }
+    const itens = tipo === "marcas" ? o.marcas : o.modelos;
+    const { linhas, semValor } = montarRankingMM(itens, e, detalhesCache, tipo);
+    const comDetalhes = detalhesCache !== null && !o.uf;
+    const mostradas = linhas.slice(0, limite);
+    const nome = tipo === "marcas" ? "marcas" : "modelos";
+    const comparar = linkCompararTop3(tipo, linhas);
+    const min = minimoEfetivo(e);
+    const resumo =
+      `<p class="rmm-resumo">${formatarInteiro(linhas.length)} ${linhas.length === 1 ? nome.replace(/s$/, "") : nome}` +
+      (min > 0 ? ` com ${formatarInteiro(min)} veículos ou mais` : "") +
+      (e.q ? ` para “${esc(e.q)}”` : "") +
+      ` · ${esc(infoOrdemMM(e.ordem).rotulo)}` +
+      (semValor
+        ? ` · ${formatarInteiro(semValor)} sem idade informada fora da lista`
+        : "") +
+      `</p>`;
+    const acoes =
+      `<div class="rm-acoes">` +
+      (comparar
+        ? `<a class="cmp-link-cidade" href="${esc(comparar)}" data-rmm-comparar>Comparar top 3</a>`
+        : "") +
+      (linhas.length
+        ? `<button type="button" class="cmp-link-cidade rm-csv" data-rmm-csv>Baixar CSV (${formatarInteiro(linhas.length)})</button>`
+        : "") +
+      `</div>`;
+    const tabela = linhas.length
+      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead><tr>` +
+        `<th scope="col">${tipo === "marcas" ? "Marca" : "Modelo"}</th><th scope="col" class="num">Quantidade</th>` +
+        (comDetalhes
+          ? `<th scope="col" class="num">Idade média</th><th scope="col" class="num">% importados</th><th scope="col" class="num">Municípios</th>`
+          : "") +
+        `</tr></thead><tbody>` +
+        mostradas.map((l) => linhaHtml(o, tipo, l, e, comDetalhes)).join("") +
+        `</tbody></table></div>` +
+        `<p class="rmm-contagem">Mostrando ${formatarInteiro(mostradas.length)} de ${formatarInteiro(linhas.length)}</p>` +
+        (mostradas.length < linhas.length
+          ? `<button type="button" class="botao-mais" data-rmm-mais>Mostrar mais</button>`
+          : "")
+      : `<p>Nenhum resultado com esses filtros.</p>`;
+    corpo.innerHTML = resumo + acoes + tabela;
+    corpo
+      .querySelector<HTMLButtonElement>("[data-rmm-mais]")
+      ?.addEventListener("click", () => {
+        limite = proximoLimite(limite, linhas.length);
+        void desenhar().then(() =>
+          corpo.querySelector<HTMLButtonElement>("[data-rmm-mais]")?.focus(),
+        );
+      });
+    corpo
+      .querySelector<HTMLButtonElement>("[data-rmm-csv]")
+      ?.addEventListener("click", () =>
+        baixar(
+          csvRankingMM(linhas, tipo, comDetalhes),
+          nomeArquivoCsvMM(o.uf, tipo, e),
+        ),
+      );
+    o.aoMudarTabela();
+  };
+
+  container
+    .querySelector<HTMLSelectElement>("#rmm-tipo")
+    ?.addEventListener("change", (ev) => {
+      const v = (ev.target as HTMLSelectElement).value;
+      const e = estado();
+      ir({ ...e, tipo: v === "marcas" || v === "modelos" ? v : null });
+    });
+  container
+    .querySelector<HTMLSelectElement>("#rmm-ordem")
+    ?.addEventListener("change", (ev) => {
+      const v = (ev.target as HTMLSelectElement).value;
+      const e = estado();
+      const ordem =
+        ORDENS_MM.find((x) => x.chave === v)?.chave ?? "mais-comuns";
+      ir({ ...e, tipo: e.tipo ?? "modelos", ordem });
+    });
+  container
+    .querySelector<HTMLSelectElement>("#rmm-min")
+    ?.addEventListener("change", (ev) => {
+      const v = (ev.target as HTMLSelectElement).value;
+      ir({ ...estado(), min: v === "" ? null : Number(v) });
+    });
+  container
+    .querySelector<HTMLInputElement>("#rmm-q")
+    ?.addEventListener("input", (ev) => {
+      const q = (ev.target as HTMLInputElement).value;
+      const e = estado();
+      if (e.tipo === null) return;
+      // Troca só a URL, sem recarregar a página, para não perder o foco do campo.
+      history.replaceState(null, "", hashRankingMM(o.uf, { ...e, q }));
+      void desenhar();
+    });
+
+  void desenhar();
+}

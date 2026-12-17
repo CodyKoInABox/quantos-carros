@@ -28,9 +28,13 @@ import {
 } from "./rotas";
 import { REGIOES } from "./regiao-estado";
 import { abasRanking } from "./ranking-municipios";
+import { hashRankingMM, lerEstadoRankingMM } from "./ranking-mm";
+import type { ItemRankingMM } from "./ranking-mm";
 
 let renderAtual = 0;
 let incluirOutros = false;
+/** Caminho do último desenho, para não rolar ao topo quando só os filtros do ranking mudam. */
+let ultimoCaminho: string | null = null;
 
 interface Linha {
   id: number;
@@ -268,9 +272,15 @@ function ligar(container: HTMLElement, c: Ctx, render: () => void): void {
   container
     .querySelector<HTMLSelectElement>("#ranking-uf")
     ?.addEventListener("change", (e) => {
-      window.location.hash = hashRanking(
-        (e.target as HTMLSelectElement).value || null,
-      );
+      const uf = (e.target as HTMLSelectElement).value || null;
+      const est = lerEstadoRankingMM(window.location.hash);
+      if (est.tipo === null) window.location.hash = hashRanking(uf);
+      else
+        window.location.hash = hashRankingMM(uf, {
+          ...est,
+          // No estado só existe a ordem por quantidade.
+          ordem: uf ? "mais-comuns" : est.ordem,
+        });
     });
   container
     .querySelector<HTMLInputElement>("#ranking-outros")
@@ -376,6 +386,8 @@ export async function renderizarRanking(
         lugar: null,
       };
     }
+    const estadoMM = lerEstadoRankingMM(window.location.hash);
+    const explorando = estadoMM.tipo !== null;
     const render = () => {
       container.innerHTML =
         voltar +
@@ -389,19 +401,91 @@ export async function renderizarRanking(
         (c.uf ? "" : linksRegioes()) +
         seletor(c) +
         secaoResumo(c) +
-        secaoTop(c, "marca", 20) +
-        secaoTop(c, "modelo", 30) +
+        `<div id="rmm-encaixe"></div>` +
+        (explorando
+          ? ""
+          : secaoTop(c, "marca", 20) + secaoTop(c, "modelo", 30)) +
         secaoPorEstado(c) +
         `<p class="nota">"vs. Brasil" compara a participação no estado com a participação no país. Fonte: <a href="${esc(indice.fonte.pagina)}" rel="noopener">RENAVAM – SENATRAN</a>.</p>`;
       ligar(container, c, render);
+      void montarExplorador(container, c, id, render);
       void aplicarFotos(container, () => id === renderAtual);
     };
     render();
     document.title = tituloPagina("Marcas e modelos", nomeLugar(c));
-    window.scrollTo(0, 0);
+    const caminho = window.location.hash.split("?")[0]!;
+    if (ultimoCaminho !== caminho) window.scrollTo(0, 0);
+    ultimoCaminho = caminho;
   } catch (e) {
     console.error(e);
     if (id === renderAtual)
       container.innerHTML = `${voltar}<p>Não foi possível carregar os rankings. Tente recarregar a página.</p>`;
+  }
+}
+
+function nomeItem(
+  ind: IndiceMM,
+  tipo: "marcas" | "modelos",
+  id: number,
+): string {
+  if (tipo === "marcas") return ind.marcas[id]!.nome;
+  const m = ind.modelos[id]!;
+  return `${ind.marcas[m.marca]!.nome} ${m.nome}`;
+}
+
+function chaveItem(
+  ind: IndiceMM,
+  tipo: "marcas" | "modelos",
+  id: number,
+): string {
+  if (tipo === "marcas") return ind.marcas[id]!.slug;
+  const m = ind.modelos[id]!;
+  return `${ind.marcas[m.marca]!.slug}/${m.slug}`;
+}
+
+/** Monta os controles do ranking explorável (módulo carregado sob demanda). */
+async function montarExplorador(
+  container: HTMLElement,
+  c: Ctx,
+  id: number,
+  render: () => void,
+): Promise<void> {
+  const encaixe = container.querySelector<HTMLElement>("#rmm-encaixe");
+  if (!encaixe) return;
+  try {
+    const v = await import("./ranking-mm-vista");
+    if (id !== renderAtual || !encaixe.isConnected) return;
+    const estado = lerEstadoRankingMM(window.location.hash);
+    encaixe.outerHTML = v.controlesMM(estado, c.uf);
+    const itens = (tipo: "marcas" | "modelos"): ItemRankingMM[] =>
+      (tipo === "marcas" ? c.marcas : c.modelos)
+        .filter((l) =>
+          visivel(c.indice, tipo === "marcas" ? "marca" : "modelo", l.id),
+        )
+        .map((l) => ({
+          id: l.id,
+          qtd: l.qtd,
+          nome: nomeItem(c.indice, tipo, l.id),
+          chave: chaveItem(c.indice, tipo, l.id),
+        }));
+    v.ligarVistaMM(
+      container,
+      {
+        indice: c.indice,
+        uf: c.uf,
+        marcas: itens("marcas"),
+        modelos: itens("modelos"),
+        nomeHtml: (tipo, idItem) =>
+          tipo === "marcas"
+            ? linkMarca(c.indice, idItem)
+            : linkModeloComFoto(c.indice, idItem),
+        aoMudarTabela: () =>
+          void aplicarFotos(container, () => id === renderAtual),
+        ativo: () => id === renderAtual,
+      },
+      render,
+    );
+  } catch (e) {
+    console.error(e);
   }
 }

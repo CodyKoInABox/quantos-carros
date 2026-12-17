@@ -68,6 +68,17 @@ O link **Rankings** no topo leva a `#/ranking`, com duas abas:
 
 - **Marcas e modelos** (`#/ranking` e `#/ranking/sp` para um estado): marcas e modelos mais comuns no
   Brasil ou em cada estado.
+  A seção **Explorar o ranking** permite escolher marcas ou modelos, ordenar por mais comuns,
+  mais novos ou mais antigos (idade média), mais importados (% importados) e mais espalhados
+  (nº de municípios), filtrar por frota mínima (1.000, 10.000 ou 50.000 veículos) e buscar pelo
+  nome sem acentos. A tabela mostra 50 itens, com **Mostrar mais** (100, 200 e depois todos).
+  **Comparar top 3** abre o comparador com os três primeiros do ranking filtrado, e **Baixar CSV**
+  salva o ranking filtrado inteiro. Os filtros ficam na URL, por exemplo
+  `#/ranking?tipo=modelos&ordem=mais-antigos&min=10000&q=volkswagen`. Nas ordens por idade ou
+  importados, a frota mínima automática é 10.000 veículos se você não escolher outra. Idade,
+  importados e municípios vêm dos arquivos de marca (`mm/marcas/`), baixados só quando uma dessas
+  ordens é escolhida; no ranking de um estado só a ordem por quantidade está disponível, porque os
+  arquivos por estado não trazem esses dados. Sem parâmetros na URL, a página continua igual.
 - **Municípios** (`#/ranking/municipios`): ranking de todos os 5.571 municípios por total de veículos,
   veículos, automóveis ou motocicletas por 1.000 habitantes, crescimento da frota de 2013 a 2026 (%)
   ou participação de elétricos e híbridos na frota (%). Dá para filtrar por estado e por faixa

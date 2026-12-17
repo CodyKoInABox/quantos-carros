@@ -2331,3 +2331,36 @@ input:disabled {
   text-decoration: none;
   background: var(--cor-fundo);
 }
+
+/* Ranking explorável de marcas e modelos */
+.rmm-controles label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rmm-controles select,
+.rmm-controles input[type="search"] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rmm-busca {
+  flex: 1 1 12rem;
+}
+
+.rmm-nota {
+  margin-top: 0.3rem;
+}
+
+.rmm-resumo,
+.rmm-contagem {
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+}
+
+.rmm-tabela td.rmm-destaque {
+  font-weight: 700;
+}
