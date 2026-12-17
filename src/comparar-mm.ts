@@ -28,6 +28,22 @@ export {
 import type { AbaMM } from "./comparar-mm-rotas";
 export type { AbaMM };
 
+/** Exemplos prontos das abas Marcas e Modelos (slugs do índice). */
+export const EXEMPLOS_COMPARAR_MM: Record<AbaMM, string[][]> = {
+  marcas: [
+    ["volkswagen", "fiat", "chevrolet"],
+    ["honda", "yamaha"],
+    ["toyota", "hyundai", "jeep"],
+    ["ferrari", "lamborghini", "porsche"],
+  ],
+  modelos: [
+    ["volkswagen/gol", "fiat/uno", "chevrolet/onix"],
+    ["honda/cg", "yamaha/factor"],
+    ["toyota/corolla", "honda/civic"],
+    ["porsche/911", "ferrari/458"],
+  ],
+};
+
 /** Ordem das regiões de norte a sul (a agregação vem ordenada pela quantidade). */
 export const ORDEM_REGIOES = [
   "Norte",

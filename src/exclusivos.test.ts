@@ -9,6 +9,7 @@ import {
   ESTADO_EXCLUSIVOS_PADRAO,
   LIMIAR_RARIDADE,
   buscarCatalogoExclusivo,
+  buscarCatalogoExclusivoDeChave,
   chipsCategoriaExclusivos,
   compararExclusivosCidades,
   composicaoCategoriasExclusivas,
@@ -29,6 +30,7 @@ import {
   renderizarSecaoExclusivosComparacao,
   renderizarSecaoExclusivosLugar,
   renderizarTabelaExclusivosComparacao,
+  rotuloCategoriaExclusiva,
   vizinhasExclusivas,
   type CategoriaExclusivos,
   type ComparacaoExclusivosCidades,
@@ -627,6 +629,44 @@ describe("buscarCatalogoExclusivo", () => {
     expect(buscarCatalogoExclusivo("volkswagen")).toBeNull();
     expect(buscarCatalogoExclusivo("honda")).toBeNull();
     expect(buscarCatalogoExclusivo("inexistente")).toBeNull();
+  });
+});
+
+describe("buscarCatalogoExclusivoDeChave", () => {
+  it("resolve marca pura e chave de modelo marca/modelo", () => {
+    const marca = buscarCatalogoExclusivoDeChave("porsche");
+    expect(marca).toMatchObject({
+      slug: "porsche",
+      categoria: "esportivos-iconicos",
+      hrefCategoria: "#/exclusivos?cat=esportivos-iconicos",
+    });
+
+    const modelo = buscarCatalogoExclusivoDeChave("porsche/911");
+    expect(modelo).toEqual(marca);
+
+    const ferrari = buscarCatalogoExclusivoDeChave("ferrari/458");
+    expect(ferrari).toMatchObject({
+      slug: "ferrari",
+      categoria: "superesportivos",
+      hrefCategoria: "#/exclusivos?cat=superesportivos",
+    });
+  });
+
+  it("retorna null para marca comum e chave de modelo comum", () => {
+    expect(buscarCatalogoExclusivoDeChave("fiat")).toBeNull();
+    expect(buscarCatalogoExclusivoDeChave("volkswagen/gol")).toBeNull();
+    expect(buscarCatalogoExclusivoDeChave("inexistente/x")).toBeNull();
+  });
+});
+
+describe("rotuloCategoriaExclusiva", () => {
+  it("devolve o rótulo curado da categoria", () => {
+    expect(rotuloCategoriaExclusiva("superesportivos")).toBe(
+      "Superesportivos e hipercarros",
+    );
+    expect(rotuloCategoriaExclusiva("esportivos-iconicos")).toBe(
+      "Esportivos e ícones",
+    );
   });
 });
 

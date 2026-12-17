@@ -5,7 +5,13 @@ import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
 import { buscar, criarIndiceVeiculos } from "./busca";
 import type { ItemBusca } from "./busca";
-import { hashEstado, hashMarca, hashModelo, hashMunicipio } from "./rotas";
+import {
+  HASH_EXCLUSIVOS,
+  hashEstado,
+  hashMarca,
+  hashModelo,
+  hashMunicipio,
+} from "./rotas";
 import { linkMapa } from "./municipio";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCopiarLink } from "./copiar-link";
@@ -19,6 +25,7 @@ import type { Geografia } from "./mm-geo";
 import { carregarFotos, chaveModelo, legendaFoto } from "./fotos";
 import type { Foto } from "./fotos";
 import {
+  EXEMPLOS_COMPARAR_MM,
   MAX_ITENS,
   adicionarItem,
   dadosDoItem,
@@ -34,27 +41,44 @@ import {
   topMunicipios,
 } from "./comparar-mm";
 import type { AbaMM, DadosItem, ItemMM, TopLugar } from "./comparar-mm";
+import {
+  buscarCatalogoExclusivoDeChave,
+  type ItemCatalogoExclusivo,
+} from "./exclusivos";
 
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
 
-const EXEMPLOS: Record<AbaMM, string[][]> = {
-  marcas: [
-    ["volkswagen", "fiat", "chevrolet"],
-    ["honda", "yamaha"],
-    ["toyota", "hyundai", "jeep"],
-  ],
-  modelos: [
-    ["volkswagen/gol", "fiat/uno", "chevrolet/onix"],
-    ["honda/cg", "yamaha/factor"],
-    ["toyota/corolla", "honda/civic"],
-  ],
-};
+const EXEMPLOS = EXEMPLOS_COMPARAR_MM;
 
 const fracao = (v: number | null) => (v === null ? "–" : pct(v * 100, 100));
 
 interface Coluna {
   item: ItemMM;
   cor: string;
+}
+
+/** Selo discreto (categoria + origem), no estilo de `pagina-mm`. */
+function seloExclusivoHtml(info: ItemCatalogoExclusivo | null): string {
+  if (!info) return "";
+  return (
+    `<p class="exc-selo-mm">` +
+    `<a class="exc-selo-link" href="${esc(info.hrefCategoria)}">Exclusivos · ${esc(info.rotuloCategoria)}</a>` +
+    `<span class="exc-selo-origem">${esc(info.origem)}</span>` +
+    `</p>`
+  );
+}
+
+function temExclusivo(cols: Coluna[]): boolean {
+  return cols.some((c) => !!buscarCatalogoExclusivoDeChave(c.item.chave));
+}
+
+function linkExplorarExclusivos(cols: Coluna[]): string {
+  if (!temExclusivo(cols)) return "";
+  return (
+    `<p class="nota cmp-exc-explorar">` +
+    `<a href="${HASH_EXCLUSIVOS}">Explorar todas em Marcas exclusivas →</a>` +
+    `</p>`
+  );
 }
 
 let geoCache: { dados: Dados; geo: Geografia } | null = null;
@@ -107,8 +131,18 @@ function irPara(aba: AbaMM, lista: readonly string[]): void {
 
 function seletor(aba: AbaMM, cols: Coluna[], chaves: string[]): string {
   const fichas = cols
-    .map(
-      (c, i) =>
+    .map((c, i) => {
+      const exc = buscarCatalogoExclusivoDeChave(c.item.chave);
+      const selo = exc
+        ? '<a class="exc-selo-link cmp-exc-chip" href="' +
+          esc(exc.hrefCategoria) +
+          '" title="' +
+          esc(exc.origem) +
+          '">Exclusivos · ' +
+          esc(exc.rotuloCategoria) +
+          "</a>"
+        : "";
+      return (
         '<li class="cmp-ficha" style="--cmp-cor:' +
         c.cor +
         '">' +
@@ -117,6 +151,7 @@ function seletor(aba: AbaMM, cols: Coluna[], chaves: string[]): string {
         '">' +
         esc(c.item.nome) +
         "</a>" +
+        selo +
         '<span class="cmp-ficha-acoes">' +
         (cols.length > 1
           ? '<button type="button" data-mm-mover="-1" data-i="' +
@@ -139,8 +174,9 @@ function seletor(aba: AbaMM, cols: Coluna[], chaves: string[]): string {
         '" aria-label="Remover ' +
         esc(c.item.nome) +
         '">×</button>' +
-        "</span></li>",
-    )
+        "</span></li>"
+      );
+    })
     .join("");
   const r = rotulo(aba);
   const campo =
@@ -343,16 +379,22 @@ function ligarSeletor(
 
 function cabecalho(aba: AbaMM, cols: Coluna[]): string {
   return cols
-    .map(
-      (c) =>
+    .map((c) => {
+      const selo = seloExclusivoHtml(
+        buscarCatalogoExclusivoDeChave(c.item.chave),
+      );
+      return (
         '<th scope="col" class="cmp-cidade-col" style="--cmp-cor:' +
         c.cor +
         '"><span class="cmp-cor-ponto" aria-hidden="true"></span><a href="' +
         esc(hashItem(aba, c.item.chave)) +
         '">' +
         esc(c.item.nome) +
-        "</a></th>",
-    )
+        "</a>" +
+        selo +
+        "</th>"
+      );
+    })
     .join("");
 }
 
@@ -506,7 +548,9 @@ function secaoResumo(
   return (
     '<section class="secao"><h3>Resumo geral</h3>' +
     tabela("Indicador", aba, cols, corpo) +
-    '<p class="nota">Em destaque, o maior valor de cada linha (na posição, a melhor). A idade média não recebe destaque, pois mais nova ou mais velha não é melhor.</p></section>'
+    '<p class="nota">Em destaque, o maior valor de cada linha (na posição, a melhor). A idade média não recebe destaque, pois mais nova ou mais velha não é melhor.</p>' +
+    linkExplorarExclusivos(cols) +
+    "</section>"
   );
 }
 
@@ -602,8 +646,11 @@ function secaoTops(
     cols.length +
     '">' +
     cols
-      .map(
-        (c, i) =>
+      .map((c, i) => {
+        const selo = seloExclusivoHtml(
+          buscarCatalogoExclusivoDeChave(c.item.chave),
+        );
+        return (
           '<div class="cmp-mm-cartao" style="--cmp-cor:' +
           c.cor +
           '"><h4><a href="' +
@@ -611,9 +658,11 @@ function secaoTops(
           '">' +
           esc(c.item.nome) +
           "</a></h4>" +
+          selo +
           listaTop(listas[i]!, link) +
-          "</div>",
-      )
+          "</div>"
+        );
+      })
       .join("") +
     "</div></section>";
   return (
@@ -688,7 +737,8 @@ export async function renderizarComparadorMM(
       esc(formatarMes(indice.mes)) +
       ".</p></header>" +
       seletor(aba, cols, chaves) +
-      exemplos(aba, indice, cols);
+      exemplos(aba, indice, cols) +
+      (cols.length < 2 ? linkExplorarExclusivos(cols) : "");
 
     let fotos: (Foto | null)[] = [];
     let conteudo = "";
