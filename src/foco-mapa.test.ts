@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import type { MunicipioFeature, Municipios } from "./dados";
+import type { Frota, MunicipioFeature, Municipios } from "./dados";
 import {
   caixaDasFeatures,
   caixaDoFoco,
   descreverFoco,
   escreverFoco,
   focoDoSeletor,
+  formatarResumoFoco,
   lerFoco,
   mesmoFoco,
   opcoesSeletor,
   pertenceAoFoco,
+  resumoFoco,
   valorSeletor,
   zoomMaximoDoFoco,
 } from "./foco-mapa";
@@ -24,6 +26,29 @@ const municipios: Municipios = {
   "4106902": { nome: "Curitiba", uf: "PR", populacao: 1 },
 };
 const ufs = { SP: "São Paulo", RJ: "Rio de Janeiro", PR: "Paraná" };
+
+/** Fixture rica para resumoFoco / formatarResumoFoco (SP, RJ, PR, DF). */
+const municipiosResumo: Municipios = {
+  "3550308": { nome: "São Paulo", uf: "SP", populacao: 12_000_000 },
+  "3509502": { nome: "Campinas", uf: "SP", populacao: 1_200_000 },
+  "3304557": { nome: "Rio de Janeiro", uf: "RJ", populacao: 6_700_000 },
+  "4106902": { nome: "Curitiba", uf: "PR", populacao: 1_900_000 },
+  "5300108": { nome: "Brasília", uf: "DF", populacao: 3_000_000 },
+  "9999999": { nome: "Sem frota", uf: "SP", populacao: 0 },
+};
+const frotaResumo: Frota = {
+  mes: "2026-10",
+  colunas: ["TOTAL", "AUTOMOVEL"],
+  municipios: {
+    "3550308": [9_000_000, 7_000_000],
+    "3509502": [900_000, 700_000],
+    "3304557": [4_000_000, 3_000_000],
+    "4106902": [1_500_000, 1_100_000],
+    "5300108": [2_000_000, 1_500_000],
+    // 9999999 ausente → frota 0
+  },
+};
+const dadosResumo = { municipios: municipiosResumo, frota: frotaResumo };
 
 const quadrado = (x: number, y: number, l: number) => [
   [
@@ -274,5 +299,121 @@ describe("interface", () => {
     });
     expect(focoDoSeletor("uf:SP")).toEqual({ tipo: "uf", uf: "SP" });
     expect(focoDoSeletor("")).toBeNull();
+  });
+});
+
+describe("resumoFoco", () => {
+  it("agrega UF (SP) com frota, população, porMil, municípios e % do Brasil", () => {
+    const r = resumoFoco({ tipo: "uf", uf: "SP" }, dadosResumo);
+    // SP: 9M + 900k + 0 (sem frota) = 9.900.000; pop 12M + 1,2M + 0; 3 municípios
+    expect(r.veiculos).toBe(9_900_000);
+    expect(r.populacao).toBe(13_200_000);
+    expect(r.municipios).toBe(3);
+    expect(r.porMil).toBeCloseTo((9_900_000 / 13_200_000) * 1000, 6);
+    // Brasil: 9M+900k+4M+1,5M+2M = 17.400.000
+    expect(r.pctBrasil).toBeCloseTo((9_900_000 / 17_400_000) * 100, 6);
+  });
+
+  it("DF tem 1 município (singular na formatação)", () => {
+    const r = resumoFoco({ tipo: "uf", uf: "DF" }, dadosResumo);
+    expect(r.municipios).toBe(1);
+    expect(r.veiculos).toBe(2_000_000);
+    expect(r.populacao).toBe(3_000_000);
+    expect(r.porMil).toBeCloseTo((2_000_000 / 3_000_000) * 1000, 6);
+    expect(formatarResumoFoco(r, { tipo: "uf", uf: "DF" })).toBe(
+      "2.000.000 veículos · 667 por 1.000 hab. · 1 município (11,49% do Brasil)",
+    );
+  });
+
+  it("agrega região (sudeste = SP + RJ)", () => {
+    const r = resumoFoco({ tipo: "regiao", slug: "sudeste" }, dadosResumo);
+    expect(r.veiculos).toBe(13_900_000);
+    expect(r.populacao).toBe(19_900_000);
+    expect(r.municipios).toBe(4); // SP×3 + RJ×1
+    expect(r.porMil).toBeCloseTo((13_900_000 / 19_900_000) * 1000, 6);
+    expect(r.pctBrasil).toBeCloseTo((13_900_000 / 17_400_000) * 100, 6);
+  });
+
+  it("município isolado", () => {
+    const r = resumoFoco({ tipo: "municipio", codigo: "3550308" }, dadosResumo);
+    expect(r.veiculos).toBe(9_000_000);
+    expect(r.populacao).toBe(12_000_000);
+    expect(r.municipios).toBe(1);
+    expect(r.porMil).toBeCloseTo(750, 6);
+    expect(r.pctBrasil).toBeCloseTo((9_000_000 / 17_400_000) * 100, 6);
+  });
+
+  it("população zero → porMil null; frota zero → veículos 0", () => {
+    const r = resumoFoco({ tipo: "municipio", codigo: "9999999" }, dadosResumo);
+    expect(r.veiculos).toBe(0);
+    expect(r.populacao).toBe(0);
+    expect(r.porMil).toBeNull();
+    expect(r.municipios).toBe(1);
+    expect(r.pctBrasil).toBe(0);
+  });
+
+  it("frota nacional zero → pctBrasil null", () => {
+    const vazio: Frota = {
+      mes: "2026-10",
+      colunas: ["TOTAL"],
+      municipios: {},
+    };
+    const r = resumoFoco(
+      { tipo: "uf", uf: "SP" },
+      { municipios: municipiosResumo, frota: vazio },
+    );
+    expect(r.veiculos).toBe(0);
+    expect(r.pctBrasil).toBeNull();
+  });
+});
+
+describe("formatarResumoFoco", () => {
+  it("UF: veículos · porMil · N municípios (% do Brasil)", () => {
+    const foco = { tipo: "uf" as const, uf: "SP" };
+    const r = resumoFoco(foco, dadosResumo);
+    expect(formatarResumoFoco(r, foco)).toBe(
+      "9.900.000 veículos · 750 por 1.000 hab. · 3 municípios (56,90% do Brasil)",
+    );
+  });
+
+  it("região: mesmo formato da UF", () => {
+    const foco = { tipo: "regiao" as const, slug: "sul" };
+    const r = resumoFoco(foco, dadosResumo);
+    // Só Curitiba (PR)
+    expect(formatarResumoFoco(r, foco)).toBe(
+      "1.500.000 veículos · 789 por 1.000 hab. · 1 município (8,62% do Brasil)",
+    );
+  });
+
+  it("município: só veículos e porMil (sem contagem nem %)", () => {
+    const foco = { tipo: "municipio" as const, codigo: "3550308" };
+    const r = resumoFoco(foco, dadosResumo);
+    expect(formatarResumoFoco(r, foco)).toBe(
+      "9.000.000 veículos · 750 por 1.000 hab.",
+    );
+  });
+
+  it("omite porMil quando população <= 0", () => {
+    const foco = { tipo: "municipio" as const, codigo: "9999999" };
+    const r = resumoFoco(foco, dadosResumo);
+    expect(formatarResumoFoco(r, foco)).toBe("0 veículos");
+  });
+
+  it("UF sem população omite porMil mas mantém municípios e %", () => {
+    const mun: Municipios = {
+      "3550308": { nome: "São Paulo", uf: "SP", populacao: 0 },
+      "3509502": { nome: "Campinas", uf: "SP", populacao: 0 },
+    };
+    const frota: Frota = {
+      mes: "2026-10",
+      colunas: ["TOTAL"],
+      municipios: { "3550308": [100], "3509502": [50] },
+    };
+    const foco = { tipo: "uf" as const, uf: "SP" };
+    const r = resumoFoco(foco, { municipios: mun, frota });
+    expect(r.porMil).toBeNull();
+    expect(formatarResumoFoco(r, foco)).toBe(
+      "150 veículos · 2 municípios (100,00% do Brasil)",
+    );
   });
 });

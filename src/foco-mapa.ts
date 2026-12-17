@@ -1,6 +1,7 @@
 /** Recorte geográfico do mapa (município, estado ou região) pela URL: ?municipio=, ?uf=, ?regiao=. */
 
-import type { MunicipioFeature, Municipios } from "./dados";
+import type { Dados, MunicipioFeature, Municipios } from "./dados";
+import { formatarDecimal, formatarInteiro, formatarPorMil } from "./format";
 import { buscaMapaParaLinks } from "./memoria-mapa";
 import { REGIOES, regiaoPorSlug } from "./regiao-estado";
 import type { Regiao } from "./regiao-estado";
@@ -79,6 +80,69 @@ export function pertenceAoFoco(
   if (foco.tipo === "uf") return uf === foco.uf;
   const r = regiaoPorSlug(foco.slug);
   return r ? r.ufs.includes(uf) : false;
+}
+
+/** Números agregados do recorte geográfico (consistentes com as páginas de lugar). */
+export interface ResumoFoco {
+  veiculos: number;
+  populacao: number;
+  /** Veículos por 1.000 hab.; null se a população for zero ou desconhecida. */
+  porMil: number | null;
+  municipios: number;
+  /** Participação na frota do Brasil (%); null se a frota nacional for zero. */
+  pctBrasil: number | null;
+}
+
+/**
+ * Soma frota e população dos municípios do foco (e a frota do Brasil para o %).
+ * Usa `pertenceAoFoco`, igual a `#/estado/<UF>`, `#/regiao/<slug>` e `#/municipio/<cod>`.
+ */
+export function resumoFoco(
+  foco: Foco,
+  dados: Pick<Dados, "municipios" | "frota">,
+): ResumoFoco {
+  const iTotal = dados.frota.colunas.indexOf("TOTAL");
+  let veiculos = 0;
+  let populacao = 0;
+  let municipios = 0;
+  let brasil = 0;
+  for (const [codigo, m] of Object.entries(dados.municipios)) {
+    const linha = dados.frota.municipios[codigo] ?? [];
+    const total = iTotal >= 0 ? (linha[iTotal] ?? 0) : 0;
+    brasil += total;
+    if (!pertenceAoFoco(codigo, foco, dados.municipios)) continue;
+    veiculos += total;
+    populacao += m.populacao;
+    municipios++;
+  }
+  return {
+    veiculos,
+    populacao,
+    porMil: populacao > 0 ? (veiculos / populacao) * 1000 : null,
+    municipios,
+    pctBrasil: brasil > 0 ? (veiculos / brasil) * 100 : null,
+  };
+}
+
+/**
+ * Texto compacto do banner de foco.
+ * UF/região: veículos · por 1.000 hab. · N município(s) (% do Brasil).
+ * Município: veículos · por 1.000 hab.
+ */
+export function formatarResumoFoco(resumo: ResumoFoco, foco: Foco): string {
+  const partes: string[] = [`${formatarInteiro(resumo.veiculos)} veículos`];
+  if (resumo.populacao > 0 && resumo.porMil !== null)
+    partes.push(`${formatarPorMil(resumo.porMil)} por 1.000 hab.`);
+  if (foco.tipo === "uf" || foco.tipo === "regiao") {
+    const n = resumo.municipios;
+    const rotulo = n === 1 ? "1 município" : `${formatarInteiro(n)} municípios`;
+    const pct =
+      resumo.pctBrasil === null
+        ? ""
+        : ` (${formatarDecimal(resumo.pctBrasil)}% do Brasil)`;
+    partes.push(`${rotulo}${pct}`);
+  }
+  return partes.join(" · ");
 }
 
 /** Caixa que envolve as geometrias dos municípios escolhidos, ou null se não houver nenhum. */
