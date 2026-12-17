@@ -84,6 +84,15 @@ describe("página sobre", () => {
     expect(html).toContain("<kbd>g</kbd>");
   });
 
+  it("menciona cartões PNG compartilháveis e Copiar imagem", () => {
+    expect(html).toContain("cartão PNG 1200×630 em 2×");
+    expect(html).toContain("tema claro/escuro");
+    expect(html).toContain("marca e modelo");
+    expect(html).toContain("5 abas do Comparador");
+    expect(html).toContain("Copiar imagem");
+    expect(html).toContain("fallback para download");
+  });
+
   it("menciona presets, % da frota, motos-pct, filtros e composição", () => {
     expect(html).toContain("presets rápidos");
     expect(html).toContain("Motos (% da frota)");
