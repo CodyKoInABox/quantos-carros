@@ -14,7 +14,10 @@ import {
   compararExclusivosCidades,
   composicaoCategoriasExclusivas,
   composicaoPaisesExclusivos,
+  LIMITE_MODELOS_EXPANDIDO,
+  LIMITE_MODELOS_PADRAO,
   csvExclusivos,
+  csvModelosExclusivos,
   ehRotaExclusivos,
   exclusivosDoBrasil,
   exclusivosDoLugar,
@@ -28,6 +31,7 @@ import {
   montarComparativosExclusivos,
   montarExclusivos,
   nomeArquivoCsvExclusivos,
+  nomeArquivoCsvModelosExclusivos,
   nomePaisExclusivo,
   paisDaOrigem,
   paisesExclusivos,
@@ -42,6 +46,7 @@ import {
   vizinhasExclusivas,
   type CategoriaExclusivos,
   type ComparacaoExclusivosCidades,
+  type EstadoExclusivos,
   type MarcaExclusiva,
 } from "./exclusivos";
 import { HASH_EXCLUSIVOS, lerRota } from "./rotas";
@@ -1036,7 +1041,7 @@ describe("topModelosExclusivos", () => {
 
   it("gera compararTop3 com chaves marca/modelo", () => {
     const m = montarExclusivos(indice, "superesportivos");
-    const r = topModelosExclusivos(indice, m.marcas, 10);
+    const r = topModelosExclusivos(indice, m.marcas, LIMITE_MODELOS_PADRAO);
     expect(r.itens.length).toBeGreaterThanOrEqual(3);
     expect(r.compararTop3).toBeTruthy();
     expect(r.compararTop3!.startsWith("#/comparar/modelos?itens=")).toBe(true);
@@ -1044,6 +1049,26 @@ describe("topModelosExclusivos", () => {
       .slice(0, 3)
       .map((x) => `${x.marcaSlug}/${x.modeloSlug}`);
     expect(r.compararTop3).toBe(`#/comparar/modelos?itens=${chaves.join(",")}`);
+  });
+
+  it("aceita limite 25 e Infinity (todos os modelos)", () => {
+    expect(LIMITE_MODELOS_PADRAO).toBe(10);
+    expect(LIMITE_MODELOS_EXPANDIDO).toBe(25);
+    const m = montarExclusivos(indice, "todas");
+    const top25 = topModelosExclusivos(
+      indice,
+      m.marcas,
+      LIMITE_MODELOS_EXPANDIDO,
+    );
+    expect(top25.itens.length).toBe(
+      Math.min(LIMITE_MODELOS_EXPANDIDO, top25.totalModelos),
+    );
+    expect(top25.totalModelos).toBeGreaterThan(LIMITE_MODELOS_PADRAO);
+
+    const todos = topModelosExclusivos(indice, m.marcas, Infinity);
+    expect(todos.itens).toHaveLength(todos.totalModelos);
+    expect(todos.itens.length).toBeGreaterThan(top25.itens.length);
+    expect(todos.itens.slice(0, top25.itens.length)).toEqual(top25.itens);
   });
 
   it("retorna compararTop3 null com menos de 2 modelos", () => {
@@ -1086,6 +1111,101 @@ describe("topModelosExclusivos", () => {
     expect(dois.itens).toHaveLength(2);
     expect(dois.compararTop3).toBe(
       "#/comparar/modelos?itens=ferrari/unico,ferrari/dois",
+    );
+  });
+});
+
+describe("csvModelosExclusivos", () => {
+  it("monta cabeçalho, ordem e colunas com categoria/origem/mês", () => {
+    const m = montarExclusivos(indice, "superesportivos");
+    const csv = csvModelosExclusivos(indice, m.marcas);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const linhas = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n");
+    expect(linhas[0]).toBe(
+      "posicao;marca;modelo;categoria;origem;veiculos;mes_referencia",
+    );
+
+    const ranking = topModelosExclusivos(indice, m.marcas, Infinity);
+    expect(linhas.length).toBe(ranking.itens.length + 1);
+
+    const porSlug = new Map(m.marcas.map((x) => [x.slug, x]));
+    for (let i = 0; i < ranking.itens.length; i++) {
+      const item = ranking.itens[i]!;
+      const marca = porSlug.get(item.marcaSlug)!;
+      expect(linhas[i + 1]).toBe(
+        [
+          i + 1,
+          item.marcaNome,
+          item.modeloNome,
+          rotuloCategoriaExclusiva(marca.categoria),
+          marca.origem,
+          item.total,
+          indice.mes,
+        ].join(";"),
+      );
+    }
+
+    for (let i = 2; i < linhas.length; i++) {
+      const veiculosAnt = Number(linhas[i - 1]!.split(";").at(-2));
+      const veiculos = Number(linhas[i]!.split(";").at(-2));
+      expect(veiculosAnt).toBeGreaterThanOrEqual(veiculos);
+    }
+  });
+
+  it("lista vazia gera só cabeçalho", () => {
+    const csv = csvModelosExclusivos(indice, []);
+    expect(csv).toBe(
+      BOM_UTF8 +
+        "posicao;marca;modelo;categoria;origem;veiculos;mes_referencia\r\n",
+    );
+  });
+});
+
+describe("nomeArquivoCsvModelosExclusivos", () => {
+  const estado = (
+    parcial: Partial<EstadoExclusivos> = {},
+  ): EstadoExclusivos => ({
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    ...parcial,
+  });
+
+  it("nomeia sem filtros extras", () => {
+    expect(nomeArquivoCsvModelosExclusivos(estado(), "2026-01")).toBe(
+      "quantos-carros-exclusivos-modelos-2026-01.csv",
+    );
+  });
+
+  it("inclui categoria, país, raridades e busca", () => {
+    expect(
+      nomeArquivoCsvModelosExclusivos(
+        estado({ categoria: "superesportivos" }),
+        "2026-01",
+      ),
+    ).toBe("quantos-carros-exclusivos-modelos-superesportivos-2026-01.csv");
+    expect(
+      nomeArquivoCsvModelosExclusivos(estado({ pais: "italia" }), "2026-01"),
+    ).toBe("quantos-carros-exclusivos-modelos-italia-2026-01.csv");
+    expect(
+      nomeArquivoCsvModelosExclusivos(estado({ raras: true }), "2026-01"),
+    ).toBe("quantos-carros-exclusivos-modelos-raras-2026-01.csv");
+    expect(
+      nomeArquivoCsvModelosExclusivos(
+        estado({ busca: "Ferrari 488" }),
+        "2026-02",
+      ),
+    ).toBe("quantos-carros-exclusivos-modelos-ferrari-488-2026-02.csv");
+    expect(
+      nomeArquivoCsvModelosExclusivos(
+        estado({
+          categoria: "alto-luxo",
+          pais: "reino-unido",
+          raras: true,
+          busca: "Phantom",
+        }),
+        "2026-03",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-modelos-alto-luxo-reino-unido-raras-phantom-2026-03.csv",
     );
   });
 });
