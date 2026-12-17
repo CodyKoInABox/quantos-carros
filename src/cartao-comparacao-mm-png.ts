@@ -10,12 +10,14 @@ import {
   tituloComparacao,
 } from "./cartao-comparacao-png";
 import { proporcaoBarraTop, textoFonteCartaoMM } from "./cartao-mm-png";
+import { canvasParaBlobPng, copiarCanvasPngOuBaixar } from "./cartao-clipboard";
 import {
   ALTURA_CARTAO,
   ESCALA_CARTAO,
   LARGURA_CARTAO,
   nomeArquivoCartao,
   truncarTextoCanvas,
+  type ResultadoCartaoPagina,
   type TemaExportacao,
 } from "./cartao-resumo-png";
 import {
@@ -27,11 +29,7 @@ import {
 } from "./comparar-mm";
 import { abaComparar, lerItensComparar, type AbaMM } from "./comparar-mm-rotas";
 import type { Dados } from "./dados";
-import {
-  baixarBlob,
-  canvasParaBlob,
-  CORES_EXPORTACAO,
-} from "./exportar-mapa-png";
+import { baixarBlob, CORES_EXPORTACAO } from "./exportar-mapa-png";
 import { formatarInteiro, formatarMes } from "./format";
 import { carregarIndice, carregarMarca, type IndiceMM } from "./mm";
 import type { Geografia } from "./mm-geo";
@@ -438,10 +436,22 @@ export async function baixarCartaoComparacaoMMPng(
   doc: Document = document,
 ): Promise<string> {
   const canvas = renderizarCartaoComparacaoMMCanvas(null, dados, tema);
-  const blob = await canvasParaBlob(canvas);
+  const blob = await canvasParaBlobPng(canvas);
   const nome = nomeArquivoCartao(...dados.partesArquivo);
   baixarBlob(blob, nome, doc);
   return nome;
+}
+
+/** Renderiza e copia o PNG comparativo MM (fallback: download). */
+export async function copiarCartaoComparacaoMMPng(
+  dados: DadosCartaoComparacaoMM,
+  tema: TemaExportacao,
+  doc: Document = document,
+): Promise<ResultadoCartaoPagina> {
+  const canvas = renderizarCartaoComparacaoMMCanvas(null, dados, tema);
+  const nome = nomeArquivoCartao(...dados.partesArquivo);
+  const resultado = await copiarCanvasPngOuBaixar(canvas, nome, doc);
+  return { nome, resultado };
 }
 
 /**
@@ -457,4 +467,19 @@ export async function tentarBaixarCartaoComparacaoMM(
   const modelo = await montarDadosCartaoComparacaoMMDaPagina(dados, hash);
   if (!modelo) return null;
   return baixarCartaoComparacaoMMPng(modelo, tema, doc);
+}
+
+/**
+ * Se a rota for comparador Marcas/Modelos com ≥ 2 itens, copia o PNG (ou
+ * baixa) e devolve o resultado; senão devolve `null`.
+ */
+export async function tentarCopiarCartaoComparacaoMM(
+  dados: Dados,
+  tema: TemaExportacao,
+  hash: string = typeof window !== "undefined" ? window.location.hash : "",
+  doc: Document = document,
+): Promise<ResultadoCartaoPagina | null> {
+  const modelo = await montarDadosCartaoComparacaoMMDaPagina(dados, hash);
+  if (!modelo) return null;
+  return copiarCartaoComparacaoMMPng(modelo, tema, doc);
 }

@@ -14,8 +14,12 @@ import type { Dados } from "./dados";
 import { valoresPorCodigo } from "./dados";
 import { mesmaUf, posicao } from "./estatisticas";
 import {
+  canvasParaBlobPng,
+  copiarCanvasPngOuBaixar,
+  type ResultadoCopiaCartao,
+} from "./cartao-clipboard";
+import {
   baixarBlob,
-  canvasParaBlob,
   CORES_EXPORTACAO,
   distribuirLegenda,
   periodoCurto,
@@ -45,16 +49,24 @@ import { porMilHabitantes } from "./selecao";
 import {
   TEMPO_FEEDBACK_CARTAO_MS,
   TEXTO_BOTAO_CARTAO,
+  TEXTO_BOTAO_COPIAR_CARTAO,
   TEXTO_CARTAO_BAIXADO,
+  TEXTO_IMAGEM_COPIADA,
   botaoBaixarCartao,
+  botaoCopiarCartao,
 } from "./cartao-resumo-botao";
 
-export type { TemaExportacao };
+export type { TemaExportacao, ResultadoCopiaCartao };
 export {
   TEMPO_FEEDBACK_CARTAO_MS,
   TEXTO_BOTAO_CARTAO,
+  TEXTO_BOTAO_COPIAR_CARTAO,
   TEXTO_CARTAO_BAIXADO,
+  TEXTO_IMAGEM_COPIADA,
   botaoBaixarCartao,
+  botaoCopiarCartao,
+  canvasParaBlobPng,
+  copiarCanvasPngOuBaixar,
 };
 
 /** Largura lógica do cartão (OG / redes). */
@@ -717,6 +729,11 @@ export function renderizarCartaoResumoCanvas(
   return out;
 }
 
+export interface ResultadoCartaoPagina {
+  nome: string;
+  resultado: ResultadoCopiaCartao;
+}
+
 /** Renderiza e dispara o download do PNG. Devolve o nome do arquivo. */
 export async function baixarCartaoResumoPng(
   dados: DadosCartaoResumo,
@@ -724,10 +741,22 @@ export async function baixarCartaoResumoPng(
   doc: Document = document,
 ): Promise<string> {
   const canvas = renderizarCartaoResumoCanvas(null, dados, tema);
-  const blob = await canvasParaBlob(canvas);
+  const blob = await canvasParaBlobPng(canvas);
   const nome = nomeArquivoCartao(...dados.partesArquivo);
   baixarBlob(blob, nome, doc);
   return nome;
+}
+
+/** Renderiza e copia o PNG (com fallback para download). */
+export async function copiarCartaoResumoPng(
+  dados: DadosCartaoResumo,
+  tema: TemaExportacao,
+  doc: Document = document,
+): Promise<ResultadoCartaoPagina> {
+  const canvas = renderizarCartaoResumoCanvas(null, dados, tema);
+  const nome = nomeArquivoCartao(...dados.partesArquivo);
+  const resultado = await copiarCanvasPngOuBaixar(canvas, nome, doc);
+  return { nome, resultado };
 }
 
 /**
@@ -763,4 +792,33 @@ export async function baixarCartaoDaPagina(
   const modelo = await montarDadosCartaoDaPagina(dados, hash);
   if (!modelo) return null;
   return baixarCartaoResumoPng(modelo, tema, doc);
+}
+
+/**
+ * Monta o cartão da página atual e copia o PNG (fallback: download).
+ * Devolve `{ nome, resultado }` ou `null` se a rota não tiver cartão.
+ */
+export async function copiarCartaoDaPagina(
+  dados: Dados,
+  tema: TemaExportacao,
+  hash: string = typeof window !== "undefined" ? window.location.hash : "",
+  doc: Document = document,
+): Promise<ResultadoCartaoPagina | null> {
+  const cmp = await import("./cartao-comparacao-png");
+  const rCmp = await cmp.tentarCopiarCartaoComparacao(dados, tema, hash, doc);
+  if (rCmp) return rCmp;
+  const cmpMm = await import("./cartao-comparacao-mm-png");
+  const rCmpMm = await cmpMm.tentarCopiarCartaoComparacaoMM(
+    dados,
+    tema,
+    hash,
+    doc,
+  );
+  if (rCmpMm) return rCmpMm;
+  const mm = await import("./cartao-mm-png");
+  const rMm = await mm.tentarCopiarCartaoMM(dados, tema, hash, doc);
+  if (rMm) return rMm;
+  const modelo = await montarDadosCartaoDaPagina(dados, hash);
+  if (!modelo) return null;
+  return copiarCartaoResumoPng(modelo, tema, doc);
 }

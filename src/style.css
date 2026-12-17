@@ -3838,6 +3838,8 @@ input:disabled {
   .salvar-imagem,
   .baixar-cartao,
   [data-baixar-cartao],
+  .copiar-cartao,
+  [data-copiar-cartao],
   .cidade-aleatoria,
   .municipio-comparar,
   .cmp-link-cidade,

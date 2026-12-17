@@ -4,6 +4,7 @@
  * helpers de canvas, slug e download de `cartao-resumo-png.ts`.
  */
 
+import { canvasParaBlobPng, copiarCanvasPngOuBaixar } from "./cartao-clipboard";
 import {
   ALTURA_CARTAO,
   ESCALA_CARTAO,
@@ -11,12 +12,12 @@ import {
   nomeArquivoCartao,
   truncarTextoCanvas,
   type KpiCartao,
+  type ResultadoCartaoPagina,
   type TemaExportacao,
 } from "./cartao-resumo-png";
 import type { Dados } from "./dados";
 import {
   baixarBlob,
-  canvasParaBlob,
   CORES_EXPORTACAO,
   periodoCurto,
   SITE,
@@ -586,10 +587,22 @@ export async function baixarCartaoMMPng(
   doc: Document = document,
 ): Promise<string> {
   const canvas = renderizarCartaoMMCanvas(null, dados, tema);
-  const blob = await canvasParaBlob(canvas);
+  const blob = await canvasParaBlobPng(canvas);
   const nome = nomeArquivoCartao(...dados.partesArquivo);
   baixarBlob(blob, nome, doc);
   return nome;
+}
+
+/** Renderiza e copia o PNG (fallback: download). */
+export async function copiarCartaoMMPng(
+  dados: DadosCartaoMM,
+  tema: TemaExportacao,
+  doc: Document = document,
+): Promise<ResultadoCartaoPagina> {
+  const canvas = renderizarCartaoMMCanvas(null, dados, tema);
+  const nome = nomeArquivoCartao(...dados.partesArquivo);
+  const resultado = await copiarCanvasPngOuBaixar(canvas, nome, doc);
+  return { nome, resultado };
 }
 
 /**
@@ -604,4 +617,19 @@ export async function tentarBaixarCartaoMM(
   const modelo = await montarDadosCartaoMMDaPagina(dados, hash);
   if (!modelo) return null;
   return baixarCartaoMMPng(modelo, tema, doc);
+}
+
+/**
+ * Se a rota for marca/modelo, copia o PNG (ou baixa) e devolve o resultado;
+ * senão `null`.
+ */
+export async function tentarCopiarCartaoMM(
+  dados: Dados,
+  tema: TemaExportacao,
+  hash: string = typeof window !== "undefined" ? window.location.hash : "",
+  doc: Document = document,
+): Promise<ResultadoCartaoPagina | null> {
+  const modelo = await montarDadosCartaoMMDaPagina(dados, hash);
+  if (!modelo) return null;
+  return copiarCartaoMMPng(modelo, tema, doc);
 }
