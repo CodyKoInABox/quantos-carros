@@ -11,8 +11,14 @@ import {
   montarRankingMM,
   ordensDisponiveis,
   proximoLimite,
+  resumirRankingMM,
 } from "./ranking-mm";
-import type { DetalhesMM, EstadoRankingMM, ItemRankingMM } from "./ranking-mm";
+import type {
+  DetalhesMM,
+  EstadoRankingMM,
+  ItemRankingMM,
+  LinhaRankingMM,
+} from "./ranking-mm";
 
 const itens: ItemRankingMM[] = [
   { id: 0, nome: "Volkswagen Gol", chave: "volkswagen/gol", qtd: 7000 },
@@ -166,6 +172,90 @@ describe("ações", () => {
       .slice(1)
       .split("\r\n");
     expect(simples[0]).toBe("Posição;Marca;Quantidade");
+  });
+});
+
+describe("resumirRankingMM", () => {
+  const linha = (
+    p: Partial<LinhaRankingMM> & Pick<LinhaRankingMM, "id" | "qtd">,
+  ): LinhaRankingMM => ({
+    nome: p.nome ?? `item-${p.id}`,
+    chave: p.chave ?? `chave-${p.id}`,
+    pos: p.pos ?? p.id + 1,
+    detalhe: p.detalhe ?? null,
+    valor: p.valor ?? p.qtd,
+    id: p.id,
+    qtd: p.qtd,
+  });
+
+  it("lista vazia", () => {
+    expect(resumirRankingMM([], 1000, true)).toEqual({
+      itens: 0,
+      veiculos: 0,
+      pctFrota: null,
+      idadeMedia: null,
+      pctImportados: null,
+    });
+  });
+
+  it("recorte sem detalhes (Brasil e UF; totalFrota = 0)", () => {
+    const linhas = [linha({ id: 0, qtd: 7000 }), linha({ id: 1, qtd: 3000 })];
+    expect(resumirRankingMM(linhas, 100_000, false)).toEqual({
+      itens: 2,
+      veiculos: 10_000,
+      pctFrota: 10,
+      idadeMedia: null,
+      pctImportados: null,
+    });
+    expect(resumirRankingMM(linhas, 50_000, false).pctFrota).toBe(20);
+    expect(resumirRankingMM(linhas, 0, false)).toEqual({
+      itens: 2,
+      veiculos: 10_000,
+      pctFrota: null,
+      idadeMedia: null,
+      pctImportados: null,
+    });
+  });
+
+  it("recorte com detalhes: idade ponderada e % importados", () => {
+    const linhas = [
+      linha({
+        id: 0,
+        qtd: 1000,
+        detalhe: { idade: 10, importados: 100, municipios: 10 },
+      }),
+      linha({
+        id: 1,
+        qtd: 3000,
+        detalhe: { idade: 20, importados: 600, municipios: 20 },
+      }),
+      // idade null entra em importados, mas não na média de idade
+      linha({
+        id: 2,
+        qtd: 1000,
+        detalhe: { idade: null, importados: 500, municipios: 5 },
+      }),
+      // sem detalhe: fora de idade e de importados
+      linha({ id: 3, qtd: 500, detalhe: null }),
+    ];
+    const r = resumirRankingMM(linhas, 10_000, true);
+    expect(r.itens).toBe(4);
+    expect(r.veiculos).toBe(5500);
+    expect(r.pctFrota).toBeCloseTo(55);
+    // (10*1000 + 20*3000) / (1000+3000) = 17.5
+    expect(r.idadeMedia).toBe(17.5);
+    // (100+600+500) / (1000+3000+1000) = 0.24 → 24%
+    expect(r.pctImportados).toBe(24);
+  });
+
+  it("soma o recorte inteiro, não só uma página", () => {
+    const linhas = Array.from({ length: 5 }, (_, i) =>
+      linha({ id: i, qtd: 1000 * (i + 1) }),
+    );
+    const r = resumirRankingMM(linhas, 100_000, false);
+    expect(r.itens).toBe(5);
+    expect(r.veiculos).toBe(15_000);
+    expect(r.pctFrota).toBe(15);
   });
 });
 

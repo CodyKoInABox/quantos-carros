@@ -475,6 +475,8 @@ async function montarExplorador(
       {
         indice: c.indice,
         uf: c.uf,
+        totalFrota: c.total,
+        nomeLugar: nomeLugar(c),
         marcas: itens("marcas"),
         modelos: itens("modelos"),
         nomeHtml: (tipo, idItem) =>

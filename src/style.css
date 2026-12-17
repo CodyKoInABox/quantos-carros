@@ -2579,6 +2579,27 @@ button.cmp-exemplo {
   word-break: break-word;
 }
 
+dl.rm-resumo-recorte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1.1rem;
+}
+
+.rm-resumo-recorte .rm-resumo-item {
+  margin: 0;
+}
+
+.rm-resumo-recorte .rm-resumo-item dt {
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.rm-resumo-recorte .rm-resumo-item dd {
+  margin: 0.1rem 0 0;
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
 .rm-acoes {
   display: flex;
   flex-wrap: wrap;
