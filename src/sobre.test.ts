@@ -221,7 +221,7 @@ describe("página sobre", () => {
   it("menciona países na busca do topo e Modelos mais comuns neste recorte em exclusivos", () => {
     expect(html).toContain("países de origem (?pais=");
     expect(html).toContain(
-      "aliases como italianos, britânicos, alemães, americanos, chineses, franceses e holanda",
+      "aliases como italianos, britânicos, alemães, americanos, chineses, franceses, holanda, brasileiros, japoneses e coreanos",
     );
     expect(html).toContain("Modelos mais comuns neste recorte");
     expect(html).toContain("top 10 modelos das marcas filtradas");
@@ -229,6 +229,15 @@ describe("página sobre", () => {
     expect(html).toContain("Comparar top 3 modelos");
     expect(html).toContain("expansão para top 25 modelos");
     expect(html).toContain("Baixar CSV (modelos)");
+  });
+
+  it("menciona Marca aleatória, Outra marca exclusiva e curadoria ampliada (50 marcas · 11 países)", () => {
+    expect(html).toContain("Marca aleatória (respeitando o recorte ativo)");
+    expect(html).toContain("Outra marca exclusiva");
+    expect(html).toContain("50 marcas exclusivas");
+    expect(html).toContain("11 países de origem");
+    expect(html).not.toContain("35 marcas");
+    expect(html).not.toContain("8 países");
   });
 
   it("menciona Estados líderes por 100 mil, CSV de estados, Por região e Anos de fabricação em exclusivos", () => {
