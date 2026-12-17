@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hashCompararEstados } from "./comparar-mm-rotas";
 import {
   CAPITAIS,
   REGIOES,
@@ -12,12 +13,14 @@ import {
   lugarEstado,
   lugarRegiao,
   ordenarEstadosRegiao,
+  outrosEstadosDaRegiao,
   porMil,
   posicaoEntre,
   posicaoEstadoNaRegiao,
   regiaoDaUf,
   regiaoPorSlug,
   resumoPorUf,
+  rotuloCompararOutrosEstados,
   topMunicipios,
 } from "./regiao-estado";
 import type { ResumoEstado } from "./regiao-estado";
@@ -451,6 +454,110 @@ describe("linkCompararTopEstadosRegiao", () => {
     });
     expect(total!.href).not.toBe(porMil!.href);
     expect(total!.href).not.toBe(crescimento!.href);
+  });
+});
+
+/** Monta Dados mínimos para `outrosEstadosDaRegiao` a partir de pop/frota por UF. */
+function dadosPorUf(
+  porUf: Record<string, { nome: string; populacao: number; total: number }>,
+): Dados {
+  const ufs: Record<string, string> = {};
+  const municipios: Dados["municipios"] = {};
+  const frotaMun: Record<string, number[]> = {};
+  let i = 0;
+  for (const [uf, v] of Object.entries(porUf)) {
+    ufs[uf] = v.nome;
+    const codigo = String(1000000 + i++);
+    municipios[codigo] = { nome: `Cap ${uf}`, uf, populacao: v.populacao };
+    frotaMun[codigo] = [v.total];
+  }
+  return {
+    meta: { ufs },
+    municipios,
+    frota: { mes: "2026-10", colunas: ["TOTAL"], municipios: frotaMun },
+  } as unknown as Dados;
+}
+
+describe("outrosEstadosDaRegiao", () => {
+  it("Sul (SC): devolve PR e RS e hashCompararTop com os 3", () => {
+    // Populações próximas às reais para o ranking por proximidade.
+    const d = dadosPorUf({
+      SC: { nome: "Santa Catarina", populacao: 7_600_000, total: 5_000_000 },
+      PR: { nome: "Paraná", populacao: 11_400_000, total: 8_000_000 },
+      RS: {
+        nome: "Rio Grande do Sul",
+        populacao: 10_800_000,
+        total: 7_500_000,
+      },
+    });
+    const r = outrosEstadosDaRegiao(d, "sc");
+    expect(r).not.toBeNull();
+    expect(r!.regiao.slug).toBe("sul");
+    expect(r!.hashRegiao).toBe("#/regiao/sul");
+    expect(r!.totalNaRegiao).toBe(2);
+    expect(r!.estados.map((e) => e.uf)).toEqual(["RS", "PR"]);
+    expect(r!.estados[0]).toMatchObject({
+      uf: "RS",
+      nome: "Rio Grande do Sul",
+      hash: "#/estado/RS",
+      hashComparar: hashCompararEstados(["SC", "RS"]),
+    });
+    expect(r!.estados[0]!.porMil).toBeCloseTo((7_500_000 / 10_800_000) * 1000);
+    expect(r!.hashCompararTop).toBe(hashCompararEstados(["SC", "RS", "PR"]));
+    expect(rotuloCompararOutrosEstados(r!.estados)).toBe(
+      "Comparar com RS e PR",
+    );
+  });
+
+  it("Nordeste: com > 4 estados, retorna os 4 mais próximos em população", () => {
+    const d = dadosPorUf({
+      AL: { nome: "Alagoas", populacao: 3_100_000, total: 1_000_000 },
+      BA: { nome: "Bahia", populacao: 14_100_000, total: 4_000_000 },
+      CE: { nome: "Ceará", populacao: 8_800_000, total: 3_000_000 },
+      MA: { nome: "Maranhão", populacao: 6_800_000, total: 2_000_000 },
+      PB: { nome: "Paraíba", populacao: 4_000_000, total: 1_200_000 },
+      PE: { nome: "Pernambuco", populacao: 9_100_000, total: 3_200_000 },
+      PI: { nome: "Piauí", populacao: 3_300_000, total: 1_100_000 },
+      RN: {
+        nome: "Rio Grande do Norte",
+        populacao: 3_300_000,
+        total: 1_150_000,
+      },
+      SE: { nome: "Sergipe", populacao: 2_200_000, total: 800_000 },
+    });
+    // PE (~9,1M): mais próximos CE (8,8M), MA (6,8M), BA (14,1M), PB (4,0M)
+    const r = outrosEstadosDaRegiao(d, "PE");
+    expect(r).not.toBeNull();
+    expect(r!.regiao.slug).toBe("nordeste");
+    expect(r!.totalNaRegiao).toBe(8);
+    expect(r!.estados).toHaveLength(4);
+    expect(r!.estados.map((e) => e.uf)).toEqual(["CE", "MA", "BA", "PB"]);
+    expect(r!.hashCompararTop).toBe(hashCompararEstados(["PE", "CE", "MA"]));
+    expect(rotuloCompararOutrosEstados(r!.estados)).toBe(
+      "Comparar com CE e MA",
+    );
+    // Limite explícito menor ainda prioriza proximidade.
+    const top2 = outrosEstadosDaRegiao(d, "PE", 2);
+    expect(top2!.estados.map((e) => e.uf)).toEqual(["CE", "MA"]);
+  });
+
+  it("UF desconhecida ou dados mínimos devolve null / lista vazia coerente", () => {
+    expect(outrosEstadosDaRegiao(dados, "XX")).toBeNull();
+    expect(outrosEstadosDaRegiao(dados, "BA")).toBeNull(); // BA não está em meta.ufs
+    // Só a própria UF no meta: região Sul existe, mas sem peers com resumo.
+    const soSc = dadosPorUf({
+      SC: { nome: "Santa Catarina", populacao: 100, total: 50 },
+    });
+    const r = outrosEstadosDaRegiao(soSc, "SC");
+    expect(r).not.toBeNull();
+    expect(r!.totalNaRegiao).toBe(2); // PR e RS na região, mesmo sem dados
+    expect(r!.estados).toHaveLength(2);
+    expect(r!.estados.every((e) => e.populacao === 0 && e.total === 0)).toBe(
+      true,
+    );
+    expect(r!.hashCompararTop).toBe(hashCompararEstados(["SC", "PR", "RS"]));
+    expect(rotuloCompararOutrosEstados([])).toBe("");
+    expect(rotuloCompararOutrosEstados([{ uf: "PR" }])).toBe("Comparar com PR");
   });
 });
 

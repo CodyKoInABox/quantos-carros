@@ -4382,9 +4382,13 @@ input:disabled {
   }
 }
 
-/* Cidades de porte parecido (página do município) */
+/* Cidades de porte parecido (município) e outros estados da região (estado). */
 .pp-secao {
   min-width: 0;
+}
+
+.lug-outros-estados .pp-metas {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .pp-cabecalho {
