@@ -21,8 +21,10 @@ import {
   FAIXAS_POPULACAO,
   FAIXAS_PORTE,
   FILTROS_REGIAO_MUNICIPIOS,
+  PRESETS_RANKING_MUNICIPIOS,
   aoMudarIndicador,
   aoMudarTipo,
+  aplicarPresetRankingMunicipios,
   csvRankingMunicipios,
   filtrarLinhasRanking,
   hashRankingMunicipios,
@@ -31,6 +33,7 @@ import {
   infoIndicadorEstado,
   montarRankingMunicipios,
   nomeArquivoCsv,
+  presetRankingMunicipiosAtivo,
   reconciliarRegiaoUf,
   reconciliarTipoIndicador,
   regiaoEfetiva,
@@ -130,6 +133,30 @@ async function carregarExtras(
   return {};
 }
 
+/** Faixa de chips de preset acima da barra de filtros. */
+function faixaPresets(e: EstadoRankingMunicipios): string {
+  const ativo = presetRankingMunicipiosAtivo(e);
+  return (
+    '<div class="rm-presets" role="group" aria-label="Atalhos de ranking">' +
+    PRESETS_RANKING_MUNICIPIOS.map((p) => {
+      const href = hashRankingMunicipios(aplicarPresetRankingMunicipios(e, p));
+      const ligado = p.id === ativo;
+      return (
+        '<a class="preset-chip' +
+        (ligado ? " ativo" : "") +
+        '" href="' +
+        esc(href) +
+        '"' +
+        (ligado ? ' aria-current="true"' : ' aria-current="false"') +
+        ">" +
+        esc(p.rotulo) +
+        "</a>"
+      );
+    }).join("") +
+    "</div>"
+  );
+}
+
 function controles(dados: Dados, e: EstadoRankingMunicipios): string {
   const regiaoUi = regiaoEfetiva(e);
   const ufsPermitidas = regiaoUi
@@ -146,6 +173,7 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
   if (favs.length === 0) somenteFavoritasLocal = false;
   const sel = (v: boolean) => (v ? " selected" : "");
   return (
+    faixaPresets(e) +
     '<div class="lista-controles ranking-mun-controles">' +
     '<label>Tipo de veículo <select id="rm-tipo" aria-label="Tipo de veículo">' +
     tipos
