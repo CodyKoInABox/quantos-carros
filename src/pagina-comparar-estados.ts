@@ -4,6 +4,10 @@ import type { Dados } from "./dados";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
 import { hashEstado, hashMarca, hashModelo } from "./rotas";
+import {
+  compararExclusivosCidades,
+  renderizarSecaoExclusivosComparacao,
+} from "./exclusivos";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
@@ -727,8 +731,10 @@ async function preencherMarcas(
       cols.map((c) => carregarUfMM(indice, c.uf)),
     );
     if (!el.isConnected) return;
+    const mapasPorMarca = frotas.map((f) => somarPorMarca(f.modelos, indice));
     const marcas = frotas.map((f) => topMarcasEstado(f, indice));
     const modelos = frotas.map((f) => topModelosEstado(f, indice));
+    const exclusivos = compararExclusivosCidades(indice, mapasPorMarca);
     const linkMarca = (ch: string) => {
       const m = indice.marcas[Number(ch)]!;
       return `<a href="${esc(hashMarca(m.slug))}">${esc(m.nome)}</a>`;
@@ -760,6 +766,14 @@ async function preencherMarcas(
             "</tr>",
         )
         .join("");
+    const htmlExclusivos = renderizarSecaoExclusivosComparacao(
+      exclusivos,
+      cols.map((c) => c.nome),
+      {
+        escopo: "em cada estado",
+        envolverTabela: (primeira, corpo) => tabela(primeira, cols, corpo),
+      },
+    );
     el.innerHTML =
       `<section class="secao"><h3>Top 5 marcas e modelos</h3>` +
       tabela(
@@ -769,7 +783,8 @@ async function preencherMarcas(
           linhaTop("Modelo", modelos, linkModelo),
         "cmp-mm-tabela",
       ) +
-      `<p class="nota">% da frota do estado (RENAVAM, ${esc(formatarMes(indice.mes))}). Sem contar reboques e máquinas.</p></section>`;
+      `<p class="nota">% da frota do estado (RENAVAM, ${esc(formatarMes(indice.mes))}). Sem contar reboques e máquinas.</p></section>` +
+      htmlExclusivos;
     el.removeAttribute("aria-busy");
   } catch (erro) {
     console.error(erro);

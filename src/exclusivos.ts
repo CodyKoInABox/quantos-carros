@@ -4,6 +4,7 @@
  */
 
 import { normalizar } from "./busca";
+import { lideres } from "./comparar";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { gerarCsv } from "./csv";
 import { formatarInteiro } from "./format";
@@ -806,6 +807,67 @@ export function compararExclusivosCidades(
     totalMarcasEncontradas: todas.length,
     linhas: todas.slice(0, lim),
   };
+}
+
+/**
+ * Corpo (`<tbody>`) da tabela lado a lado de marcas exclusivas.
+ * Retorna `""` quando não há linhas (nenhuma marca exclusiva com frota > 0).
+ */
+export function renderizarTabelaExclusivosComparacao(
+  comparacao: ComparacaoExclusivosCidades,
+  nomesColunas: readonly string[],
+): string {
+  if (!comparacao.linhas.length) return "";
+
+  const celula = (v: number, i: number, lid: ReadonlySet<number>) =>
+    `<td class="num${lid.has(i) ? " cmp-lider" : ""}" data-rotulo="${esc(nomesColunas[i] ?? "")}">${formatarInteiro(v)}</td>`;
+
+  const linhaNum = (rotulo: string, vals: readonly number[]) => {
+    const lid = new Set(lideres(vals));
+    return (
+      `<tr><th scope="row">${esc(rotulo)}</th>` +
+      vals.map((v, i) => celula(v, i, lid)).join("") +
+      "</tr>"
+    );
+  };
+
+  return (
+    linhaNum("Total de exclusivos", comparacao.totais) +
+    linhaNum("Marcas exclusivas distintas", comparacao.qtdMarcas) +
+    comparacao.linhas
+      .map((l) => {
+        const lid = new Set(lideres(l.valores));
+        return (
+          `<tr><th scope="row"><a href="${esc(hashMarca(l.slug))}">${esc(l.nome)}</a></th>` +
+          l.valores.map((v, i) => celula(v, i, lid)).join("") +
+          "</tr>"
+        );
+      })
+      .join("")
+  );
+}
+
+/**
+ * Seção "Marcas exclusivas" dos comparadores (cidades, estados, regiões).
+ * `envolverTabela` injeta o cabeçalho específico de cada página.
+ * Retorna `""` quando não há marcas exclusivas com frota > 0.
+ */
+export function renderizarSecaoExclusivosComparacao(
+  comparacao: ComparacaoExclusivosCidades,
+  nomesColunas: readonly string[],
+  opcoes: {
+    /** Trecho da nota, ex.: `"em cada cidade"`. */
+    escopo: string;
+    envolverTabela: (primeiraColuna: string, corpo: string) => string;
+  },
+): string {
+  const corpo = renderizarTabelaExclusivosComparacao(comparacao, nomesColunas);
+  if (!corpo) return "";
+  return (
+    `<section class="secao"><h3>Marcas exclusivas</h3>` +
+    opcoes.envolverTabela("Marca", corpo) +
+    `<p class="nota">Veículos de marcas do catálogo de exclusivos ${esc(opcoes.escopo)}. Em destaque, o maior valor de cada linha. <a href="${HASH_EXCLUSIVOS}">Ver todas em Exclusivos →</a></p></section>`
+  );
 }
 
 /**

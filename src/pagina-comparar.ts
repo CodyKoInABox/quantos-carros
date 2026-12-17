@@ -10,8 +10,11 @@ import {
 import { esc } from "./html";
 import { buscar, criarIndice } from "./busca";
 import type { ItemBusca } from "./busca";
-import { HASH_EXCLUSIVOS, hashMarca, hashModelo, hashMunicipio } from "./rotas";
-import { compararExclusivosCidades } from "./exclusivos";
+import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
+import {
+  compararExclusivosCidades,
+  renderizarSecaoExclusivosComparacao,
+} from "./exclusivos";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
@@ -877,35 +880,14 @@ async function preencherMarcas(raiz: HTMLElement, cs: Cidade[]): Promise<void> {
       ) +
       linhaTop("Marca", marcas, linkMarca) +
       linhaTop("Modelo", modelos, linkModelo);
-    let htmlExclusivos = "";
-    if (exclusivos.linhas.length > 0) {
-      const corpoExc =
-        linhaNum("Total de exclusivos", exclusivos.totais, (v) =>
-          v === null ? "–" : formatarInteiro(v),
-        ) +
-        linhaNum("Marcas exclusivas distintas", exclusivos.qtdMarcas, (v) =>
-          v === null ? "–" : formatarInteiro(v),
-        ) +
-        exclusivos.linhas
-          .map((l) => {
-            const lid = new Set(lideres(l.valores));
-            return (
-              `<tr><th scope="row"><a href="${esc(hashMarca(l.slug))}">${esc(l.nome)}</a></th>` +
-              l.valores
-                .map(
-                  (v, i) =>
-                    `<td class="num${lid.has(i) ? " cmp-lider" : ""}" data-rotulo="${esc(cs[i]!.nome)}">${formatarInteiro(v)}</td>`,
-                )
-                .join("") +
-              "</tr>"
-            );
-          })
-          .join("");
-      htmlExclusivos =
-        `<section class="secao"><h3>Marcas exclusivas</h3>` +
-        tabela("Marca", cs, corpoExc) +
-        `<p class="nota">Veículos de marcas do catálogo de exclusivos em cada cidade. Em destaque, o maior valor de cada linha. <a href="${HASH_EXCLUSIVOS}">Ver todas em Exclusivos →</a></p></section>`;
-    }
+    const htmlExclusivos = renderizarSecaoExclusivosComparacao(
+      exclusivos,
+      cs.map((c) => c.nome),
+      {
+        escopo: "em cada cidade",
+        envolverTabela: (primeira, corpoExc) => tabela(primeira, cs, corpoExc),
+      },
+    );
     el.innerHTML =
       `<section class="secao"><h3>Marcas, modelos e idade da frota</h3>` +
       tabela("Indicador", cs, corpo, "cmp-mm-tabela") +
