@@ -41,6 +41,12 @@ export function criarMapaPreguicoso(
     enquadrar: (caixa, maxZoom, animar) =>
       executar((m) => m.enquadrar(caixa, maxZoom, animar)),
     destacarFoco: (foco) => executar((m) => m.destacarFoco(foco)),
+    capturarImagem: async () => {
+      if (real) return real.capturarImagem();
+      return new Promise<HTMLCanvasElement>((resolve, reject) => {
+        executar((m) => m.capturarImagem().then(resolve, reject));
+      });
+    },
   };
 
   const carregar = () => {

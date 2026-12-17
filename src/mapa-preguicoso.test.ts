@@ -17,6 +17,10 @@ function mapaFalso() {
       chamadas.push(
         `foco:${f === null ? "null" : "municipio" in f ? f.municipio : f.codigos.join(",")}`,
       ),
+    capturarImagem: () => {
+      chamadas.push("capturar");
+      return Promise.resolve({} as HTMLCanvasElement);
+    },
   };
   return { chamadas, controle };
 }
