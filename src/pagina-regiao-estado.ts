@@ -55,6 +55,7 @@ import {
   lugarRegiao,
   ordenarEstadosRegiao,
   hrefRankingPosicaoEstado,
+  outrasRegioesDoBrasil,
   outrosEstadosDaRegiao,
   porMil,
   posicaoEntre,
@@ -70,8 +71,10 @@ import type {
   Lugar,
   MunicipioLugar,
   OrdemEstadosRegiao,
+  OutraRegiaoBrasil,
   OutroEstadoRegiao,
   OutrosEstadosDaRegiao,
+  OutrasRegioesDoBrasil,
   ResumoEstado,
 } from "./regiao-estado";
 import { lerFavoritos } from "./favoritos";
@@ -1045,6 +1048,62 @@ function secaoOutrosEstadosDaRegiao(c: Contexto): string {
   );
 }
 
+/** Cartão compacto de outra região (mesmo visual de outros estados). */
+function cartaoOutraRegiao(r: OutraRegiaoBrasil): string {
+  const frota = formatarInteiro(r.total);
+  const taxa = r.porMil === null ? "–" : formatarPorMil(r.porMil);
+  return (
+    `<li class="pp-item">` +
+    `<div class="pp-principal">` +
+    `<a class="pp-nome" href="${esc(r.hash)}">${esc(r.nome)}</a>` +
+    `<a class="pp-comparar" href="${esc(r.hashComparar)}">Comparar</a>` +
+    `</div>` +
+    `<dl class="pp-metas">` +
+    `<div><dt>Frota total</dt><dd>${frota}</dd></div>` +
+    `<div><dt>Veículos/1.000 hab.</dt><dd>${taxa}</dd></div>` +
+    `</dl>` +
+    `</li>`
+  );
+}
+
+/**
+ * Seção "Outras regiões do Brasil" só em `#/regiao/<slug>`.
+ * Reaproveita as classes `pp-*` (claro, escuro e impressão).
+ */
+function secaoOutrasRegioesDoBrasil(c: Contexto): string {
+  if (c.lugar.tipo !== "regiao") return "";
+  const r: OutrasRegioesDoBrasil | null = outrasRegioesDoBrasil(
+    c.dados,
+    c.lugar.chave,
+  );
+  if (!r || r.regioes.length === 0) return "";
+  const botaoTop =
+    r.hashCompararTop && r.rotuloCompararTop
+      ? `<a class="cmp-link-cidade pp-botao-top2" href="${esc(r.hashCompararTop)}">${esc(r.rotuloCompararTop)}</a>`
+      : "";
+  const verBrasil = `<a href="${esc(r.hashBrasil)}">Ver panorama do Brasil →</a>`;
+  const notaRodape =
+    `<p class="nota pp-rodape-outros">` +
+    (r.hashCompararTop && r.rotuloCompararTop
+      ? `<a class="cmp-link-cidade" href="${esc(r.hashCompararTop)}">${esc(r.rotuloCompararTop)}</a> · `
+      : "") +
+    verBrasil +
+    `</p>`;
+  return (
+    `<section class="secao pp-secao lug-outras-regioes" aria-labelledby="lug-outras-regioes-titulo">` +
+    `<div class="pp-cabecalho">` +
+    `<div class="pp-titulos">` +
+    `<h3 id="lug-outras-regioes-titulo">Outras regiões do Brasil</h3>` +
+    `<p class="pp-subtitulo">Comparação rápida entre regiões</p>` +
+    `</div>${botaoTop}</div>` +
+    `<ul class="pp-lista">` +
+    r.regioes.map(cartaoOutraRegiao).join("") +
+    `</ul>` +
+    notaRodape +
+    `</section>`
+  );
+}
+
 function secaoMunicipios(c: Contexto): string {
   const { lugar, agregado: a, dados } = c;
   const top = topMunicipios(a.lista, "total", 10);
@@ -1056,14 +1115,17 @@ function secaoMunicipios(c: Contexto): string {
   }
   const porMilTop = topMunicipios(a.lista, "porMil", 10);
   let estados = "";
+  let outrasRegioes = "";
   if (lugar.tipo === "regiao") {
     estados = secaoEstadosRegiao(c, null, "total");
+    outrasRegioes = secaoOutrasRegioesDoBrasil(c);
   }
   const onde = lugar.tipo === "regiao" ? "da região" : "do estado";
   const listaCompleta = `<div class="lug-lista-municipios" data-lista-municipios></div>`;
   return (
     (lugar.tipo === "estado" ? secaoOutrosEstadosDaRegiao(c) : "") +
     estados +
+    outrasRegioes +
     `<section class="secao"><h3>Municípios ${onde} com mais veículos</h3>` +
     `<div class="pagina-colunas"><div>${cabecalhoMunicipiosTop("Em quantidade", top)}${tabelaMunicipios(top, "total", lugar.tipo === "regiao")}</div>` +
     `<div>${cabecalhoMunicipiosTop("Por 1.000 habitantes", porMilTop)}${tabelaMunicipios(porMilTop, "porMil", lugar.tipo === "regiao")}` +
