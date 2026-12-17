@@ -74,6 +74,7 @@ function comoRecente(item: ItemLista): ItemRecente | null {
     "regiao",
     "brasil",
     "destaques",
+    "exclusivos",
   ];
   if (!tipos.includes(item.tipo as TipoRecente)) return null;
   return {
