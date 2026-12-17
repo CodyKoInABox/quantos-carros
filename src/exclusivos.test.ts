@@ -42,6 +42,7 @@ import {
   renderizarTabelaExclusivosComparacao,
   rotuloCategoriaExclusiva,
   slugPaisOrigem,
+  sortearMarcaExclusiva,
   topModelosExclusivos,
   vizinhasExclusivas,
   type CategoriaExclusivos,
@@ -213,6 +214,47 @@ describe("rota #/exclusivos", () => {
     expect(lerRota("#/exclusivos?cat=porsche")).toEqual({
       pagina: "exclusivos",
     });
+  });
+});
+
+describe("sortearMarcaExclusiva", () => {
+  const marcas = (
+    slugs: readonly string[],
+  ): readonly Pick<MarcaExclusiva, "slug">[] => slugs.map((slug) => ({ slug }));
+
+  it("retorna null para lista vazia", () => {
+    expect(sortearMarcaExclusiva([])).toBeNull();
+    expect(sortearMarcaExclusiva([], "ferrari")).toBeNull();
+  });
+
+  it("devolve a única marca quando não há exclusão", () => {
+    expect(sortearMarcaExclusiva(marcas(["ferrari"]))).toBe("ferrari");
+    expect(sortearMarcaExclusiva(marcas(["ferrari"]), "porsche")).toBe(
+      "ferrari",
+    );
+  });
+
+  it("retorna null quando a única marca é excluída", () => {
+    expect(sortearMarcaExclusiva(marcas(["ferrari"]), "ferrari")).toBeNull();
+  });
+
+  it("exclui excluirSlug entre várias opções", () => {
+    const lista = marcas(["ferrari", "lamborghini", "mclaren"]);
+    for (let i = 0; i < 40; i++) {
+      const slug = sortearMarcaExclusiva(lista, "ferrari");
+      expect(slug).not.toBe("ferrari");
+      expect(["lamborghini", "mclaren"]).toContain(slug);
+    }
+  });
+
+  it("é determinístico com aleatorio customizado e clampeia >= 1", () => {
+    const lista = marcas(["a", "b", "c"]);
+    expect(sortearMarcaExclusiva(lista, undefined, () => 0)).toBe("a");
+    expect(sortearMarcaExclusiva(lista, undefined, () => 0.5)).toBe("b");
+    expect(sortearMarcaExclusiva(lista, undefined, () => 0.9999)).toBe("c");
+    expect(sortearMarcaExclusiva(lista, undefined, () => 1)).toBe("c");
+    expect(sortearMarcaExclusiva(lista, undefined, () => 2)).toBe("c");
+    expect(sortearMarcaExclusiva(lista, undefined, () => -0.5)).toBe("a");
   });
 });
 

@@ -30,6 +30,7 @@ import {
   nomePaisExclusivo,
   paisesExclusivos,
   renderizarOrigemClicavel,
+  sortearMarcaExclusiva,
   topModelosExclusivos,
   type CategoriaExclusivos,
   type EstadoExclusivos,
@@ -981,6 +982,7 @@ function desenhar(
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Superesportivos, alto luxo, ícones e elétricos exclusivos registrados no RENAVAM · ` +
     `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
+    `<button type="button" class="copiar-link" data-exc-aleatoria title="Abrir uma marca exclusiva aleatória deste recorte">Marca aleatória</button> · ` +
     `Dados de ${esc(mesFmt)}</p></header>` +
     chipsFiltro(estado) +
     controles(estado, base.resumo.raridades.length, listaPaises) +
@@ -1267,6 +1269,16 @@ function desenhar(
         raras: (ev.target as HTMLInputElement).checked,
       });
     });
+  container
+    .querySelector("[data-exc-aleatoria]")
+    ?.addEventListener("click", () => {
+      const lista =
+        recorteAtual.marcas.length >= 1 ? recorteAtual.marcas : base.marcas;
+      const slug = sortearMarcaExclusiva(lista);
+      if (!slug) return;
+      window.location.hash = hashMarca(slug);
+    });
+
   ligarLimpar();
   ligarComposicao();
   ligarTopModelos();
