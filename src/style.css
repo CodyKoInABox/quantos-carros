@@ -2659,3 +2659,174 @@ input:disabled {
     padding: 0.75rem 0.8rem;
   }
 }
+
+/* Cidades de porte parecido (página do município) */
+.pp-secao {
+  min-width: 0;
+}
+
+.pp-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.75rem;
+  min-width: 0;
+}
+
+.pp-titulos {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.pp-cabecalho h3 {
+  margin: 0;
+}
+
+.pp-subtitulo {
+  margin: 0.2rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.92rem;
+}
+
+.pp-botao-top2 {
+  flex: 0 1 auto;
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.pp-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.pp-item {
+  min-width: 0;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: var(--cor-superficie);
+}
+
+.pp-principal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  min-width: 0;
+}
+
+.pp-nome {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.pp-uf {
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+  font-size: 0.9em;
+}
+
+.pp-comparar {
+  flex: 0 0 auto;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  padding: 0.12rem 0.65rem;
+  background: var(--cor-fundo);
+  white-space: nowrap;
+}
+
+.pp-comparar:hover {
+  background: var(--cor-superficie-2);
+}
+
+.pp-metas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem 0.5rem;
+  margin: 0.55rem 0 0;
+  min-width: 0;
+}
+
+.pp-metas div {
+  min-width: 0;
+}
+
+.pp-metas dt {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--cor-texto-suave);
+  line-height: 1.25;
+}
+
+.pp-metas dd {
+  margin: 0.1rem 0 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.pp-delta {
+  margin-left: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+}
+
+.pp-delta-mais {
+  color: var(--cor-positivo);
+}
+
+.pp-delta-menos {
+  color: var(--cor-negativo);
+}
+
+.pp-delta-igual {
+  color: var(--cor-apagado);
+}
+
+@media (max-width: 600px) {
+  .pp-metas {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+
+  .pp-metas div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .pp-metas dt {
+    font-size: 0.8rem;
+  }
+
+  .pp-metas dd {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .pp-item {
+    padding: 0.65rem 0.7rem;
+  }
+
+  .pp-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
