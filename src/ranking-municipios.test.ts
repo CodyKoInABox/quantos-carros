@@ -16,8 +16,12 @@ import {
   lerEstadoRankingMunicipios,
   montarRankingMunicipios,
   nomeArquivoCsv,
+  reconciliarRegiaoUf,
+  regiaoEfetiva,
+  rotuloEscopo,
 } from "./ranking-municipios";
 import type { EstadoRankingMunicipios } from "./ranking-municipios";
+import { regiaoPorSlug } from "./regiao-estado";
 import { lerRota } from "./rotas";
 
 const ler = <T>(p: string): T =>
@@ -133,6 +137,29 @@ describe("filtros e ordem", () => {
     expect(r.linhas.every((l) => l.uf === "CE")).toBe(true);
   });
 
+  it("filtra por região (UFs do Nordeste)", () => {
+    const nordeste = regiaoPorSlug("nordeste")!;
+    const r = montarRankingMunicipios(dados, estado({ regiao: "nordeste" }));
+    const esperados = Object.values(municipios).filter((m) =>
+      nordeste.ufs.includes(m.uf),
+    ).length;
+    expect(r.linhas.length + r.semValor.length).toBe(esperados);
+    expect(r.linhas.every((l) => nordeste.ufs.includes(l.uf))).toBe(true);
+    expect(r.linhas.some((l) => l.uf === "SP")).toBe(false);
+    expect(r.linhas.some((l) => l.uf === "BA")).toBe(true);
+  });
+
+  it("UF prevalece sobre região no ranking", () => {
+    const r = montarRankingMunicipios(
+      dados,
+      estado({ regiao: "nordeste", uf: "CE" }),
+    );
+    expect(r.linhas.every((l) => l.uf === "CE")).toBe(true);
+    expect(r.linhas.length).toBe(
+      Object.values(municipios).filter((m) => m.uf === "CE").length,
+    );
+  });
+
   it("filtra por faixa populacional", () => {
     for (const pop of [10_000, 50_000, 100_000, 500_000]) {
       const r = montarRankingMunicipios(
@@ -201,6 +228,22 @@ describe("CSV", () => {
     );
   });
 
+  it("CSV e nome do arquivo incluem a região", () => {
+    const e = estado({ indicador: "total", regiao: "nordeste" });
+    const r = montarRankingMunicipios(dados, e);
+    const csv = csvRankingMunicipios(r, e);
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(linhas.length).toBe(r.linhas.length + 1);
+    expect(nomeArquivoCsv(e)).toBe("ranking-municipios-total-nordeste.csv");
+    expect(
+      nomeArquivoCsv(estado({ indicador: "crescimento", regiao: "sul" })),
+    ).toBe("ranking-municipios-crescimento-sul.csv");
+    // UF na URL canônica: o nome usa a UF, não a região.
+    expect(nomeArquivoCsv(estado({ regiao: "nordeste", uf: "BA" }))).toBe(
+      "ranking-municipios-total-ba.csv",
+    );
+  });
+
   it("no indicador total não repete a coluna de veículos", () => {
     const e = estado();
     const csv = csvRankingMunicipios(montarRankingMunicipios(dados, e), e);
@@ -217,6 +260,8 @@ describe("estado na URL", () => {
       estado({ indicador: "crescimento", uf: "MT", pop: 50_000, ordem: "asc" }),
       estado({ indicador: "eletricos", pop: 500_000 }),
       estado({ indicador: "motocicletas-por-mil", uf: "RS", ordem: "asc" }),
+      estado({ indicador: "crescimento", regiao: "nordeste" }),
+      estado({ indicador: "por-mil", regiao: "centro-oeste", pop: 50_000 }),
     ];
     for (const c of casos) {
       const h = hashRankingMunicipios(c);
@@ -236,6 +281,37 @@ describe("estado na URL", () => {
     ).toBe(
       "#/ranking/municipios?indicador=eletricos&uf=sp&pop=100000&ordem=asc",
     );
+    expect(
+      hashRankingMunicipios(
+        estado({ indicador: "crescimento", regiao: "nordeste" }),
+      ),
+    ).toBe("#/ranking/municipios?indicador=crescimento&regiao=nordeste");
+  });
+
+  it("UF prevalece e omite região redundante na URL", () => {
+    expect(reconciliarRegiaoUf("nordeste", "CE")).toEqual({
+      uf: "CE",
+      regiao: null,
+    });
+    expect(reconciliarRegiaoUf("sul", null)).toEqual({
+      uf: null,
+      regiao: "sul",
+    });
+    expect(
+      hashRankingMunicipios(estado({ regiao: "nordeste", uf: "CE" })),
+    ).toBe("#/ranking/municipios?uf=ce");
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?regiao=nordeste&uf=ce"),
+    ).toEqual(estado({ uf: "CE" }));
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?regiao=sul&uf=ce"),
+    ).toEqual(estado({ uf: "CE" }));
+    expect(regiaoEfetiva(estado({ uf: "CE" }))).toBe("nordeste");
+    expect(regiaoEfetiva(estado({ regiao: "sul" }))).toBe("sul");
+    expect(rotuloEscopo(estado({ regiao: "nordeste" }), meta.ufs)).toBe(
+      "Nordeste",
+    );
+    expect(rotuloEscopo(estado({ uf: "CE" }), meta.ufs)).toBe("Ceará");
   });
 
   it("aceita o plural e ignora valores inválidos", () => {
@@ -244,9 +320,13 @@ describe("estado na URL", () => {
       pagina: "ranking-municipios",
       estado: estado({ uf: "CE" }),
     });
+    expect(lerRota("#/ranking/municipios?regiao=NORDESTE")).toEqual({
+      pagina: "ranking-municipios",
+      estado: estado({ regiao: "nordeste" }),
+    });
     expect(
       lerEstadoRankingMunicipios(
-        "#/ranking/municipios?indicador=x&uf=abc&pop=123&ordem=zz",
+        "#/ranking/municipios?indicador=x&uf=abc&pop=123&ordem=zz&regiao=xyz",
       ),
     ).toEqual(estado());
     expect(

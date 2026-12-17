@@ -14,15 +14,20 @@ import { botaoCidadeAleatoria } from "./atalhos";
 import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
 import { hashEstado, hashMunicipio } from "./rotas";
+import { regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
 import { abasRanking } from "./ranking-municipios";
 import {
   FAIXAS_POPULACAO,
+  FILTROS_REGIAO_MUNICIPIOS,
   INDICADORES,
   csvRankingMunicipios,
   hashRankingMunicipios,
   infoIndicador,
   montarRankingMunicipios,
   nomeArquivoCsv,
+  reconciliarRegiaoUf,
+  regiaoEfetiva,
+  rotuloEscopo,
 } from "./ranking-municipios";
 import type {
   EstadoRankingMunicipios,
@@ -90,9 +95,14 @@ async function carregarExtras(
 }
 
 function controles(dados: Dados, e: EstadoRankingMunicipios): string {
-  const ufs = Object.entries(dados.meta.ufs).sort((a, b) =>
-    a[1].localeCompare(b[1], "pt-BR"),
-  );
+  const regiaoUi = regiaoEfetiva(e);
+  const ufsPermitidas = regiaoUi
+    ? new Set(regiaoPorSlug(regiaoUi)?.ufs ?? [])
+    : null;
+  const ufs = Object.entries(dados.meta.ufs)
+    .filter(([s]) => !ufsPermitidas || ufsPermitidas.has(s))
+    .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  const rotuloTodos = regiaoUi ? "Todos da região" : "Todo o Brasil";
   const sel = (v: boolean) => (v ? " selected" : "");
   return (
     '<div class="lista-controles ranking-mun-controles">' +
@@ -108,7 +118,21 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
         "</option>",
     ).join("") +
     "</select></label>" +
-    '<label>Estado <select id="rm-uf"><option value="">Todo o Brasil</option>' +
+    '<label>Região <select id="rm-regiao">' +
+    FILTROS_REGIAO_MUNICIPIOS.map(
+      (f) =>
+        '<option value="' +
+        (f.slug ?? "") +
+        '"' +
+        sel(f.slug === regiaoUi) +
+        ">" +
+        esc(f.rotulo) +
+        "</option>",
+    ).join("") +
+    "</select></label>" +
+    '<label>Estado <select id="rm-uf"><option value="">' +
+    esc(rotuloTodos) +
+    "</option>" +
     ufs
       .map(
         ([s, n]) =>
@@ -338,9 +362,15 @@ export async function renderizarRankingMunicipios(
   estadoLido: EstadoRankingMunicipios,
 ): Promise<void> {
   const id = ++renderAtual;
+  const ufOk =
+    estadoLido.uf && dados.meta.ufs[estadoLido.uf] ? estadoLido.uf : null;
+  const regiaoOk =
+    estadoLido.regiao && regiaoPorSlug(estadoLido.regiao)
+      ? estadoLido.regiao
+      : null;
   const e: EstadoRankingMunicipios = {
     ...estadoLido,
-    uf: estadoLido.uf && dados.meta.ufs[estadoLido.uf] ? estadoLido.uf : null,
+    ...reconciliarRegiaoUf(regiaoOk, ufOk),
   };
   const voltar =
     '<p><a href="' +
@@ -368,7 +398,7 @@ export async function renderizarRankingMunicipios(
     if (id !== renderAtual || container.dataset.rmAba !== "1") return;
     const r = montarRankingMunicipios(dados, e, extras);
     let n = visiveis.get(chave) ?? PASSO;
-    const lugar = e.uf ? (dados.meta.ufs[e.uf] ?? e.uf) : "Brasil";
+    const lugar = rotuloEscopo(e, dados.meta.ufs);
     const desenharTabela = () => {
       const alvo = container.querySelector<HTMLElement>("[data-rm-resultado]")!;
       alvo.innerHTML = tabela(r, e, n) + acoes(r, n);
@@ -404,7 +434,11 @@ export async function renderizarRankingMunicipios(
     desenharTabela();
 
     const mudar = (parcial: Partial<EstadoRankingMunicipios>) => {
-      window.location.hash = hashRankingMunicipios({ ...e, ...parcial });
+      const proximo = { ...e, ...parcial };
+      window.location.hash = hashRankingMunicipios({
+        ...proximo,
+        ...reconciliarRegiaoUf(proximo.regiao, proximo.uf),
+      });
     };
     const ligarSelect = (
       sel: string,
@@ -418,7 +452,29 @@ export async function renderizarRankingMunicipios(
     ligarSelect("#rm-indicador", (v) => ({
       indicador: v as EstadoRankingMunicipios["indicador"],
     }));
-    ligarSelect("#rm-uf", (v) => ({ uf: v || null }));
+    ligarSelect("#rm-regiao", (v) => {
+      const regiao = v || null;
+      let uf = e.uf;
+      if (regiao && uf) {
+        const r = regiaoPorSlug(regiao);
+        if (r && !r.ufs.includes(uf)) uf = null;
+      }
+      if (!regiao) {
+        // "Todas as regiões": mantém a UF se houver.
+        return { regiao: null, uf };
+      }
+      // Região explícita: se a UF ainda cabe, a URL fica só com uf (canônica).
+      return reconciliarRegiaoUf(regiao, uf);
+    });
+    ligarSelect("#rm-uf", (v) => {
+      const uf = v || null;
+      if (uf) return { uf, regiao: null };
+      // Voltar a "Todos da região" / "Todo o Brasil": preserva a região
+      // que o select mostrava (explícita ou derivada da UF anterior).
+      const regiao =
+        e.regiao ?? (e.uf ? (regiaoDaUf(e.uf)?.slug ?? null) : null);
+      return { uf: null, regiao };
+    });
     ligarSelect("#rm-pop", (v) => ({ pop: Number(v) || 0 }));
     ligarSelect("#rm-ordem", (v) => ({ ordem: v === "asc" ? "asc" : "desc" }));
 

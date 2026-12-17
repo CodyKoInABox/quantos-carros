@@ -144,6 +144,7 @@ function verRanking(
   return `<a href="${esc(
     hashRankingMunicipios({
       indicador,
+      regiao: null,
       uf: null,
       pop: POP_MINIMA_DESTAQUES,
       ordem: "desc",
@@ -172,6 +173,7 @@ function cartaoExtremo(
       `<a href="${esc(
         hashRankingMunicipios({
           indicador: "total",
+          regiao: null,
           uf: null,
           pop: 0,
           ordem: ordem === "maior" ? "desc" : "asc",

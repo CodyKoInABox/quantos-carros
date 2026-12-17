@@ -20,6 +20,7 @@ import {
   hashRanking,
   hashRegiao,
 } from "./rotas";
+import { hashRankingMunicipios } from "./ranking-municipios";
 import { linkMapa } from "./municipio";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
@@ -1535,7 +1536,15 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
           ? `Região <a href="${esc(hashRegiao(regiao.slug))}">${esc(regiao.nome)}</a> · `
           : "") +
         `<a href="${esc(hashRanking(lugar.chave))}">Marcas e modelos do estado</a> · `
-      : `${lugar.ufs.length} estados · `;
+      : `${lugar.ufs.length} estados · <a href="${esc(
+          hashRankingMunicipios({
+            indicador: "total",
+            regiao: lugar.chave,
+            uf: null,
+            pop: 0,
+            ordem: "desc",
+          }),
+        )}">Ranking de municípios</a> · `;
   const compararLugar =
     lugar.tipo === "estado"
       ? ` · <a class="cmp-link-cidade" href="${esc(hashCompararEstados([lugar.chave]))}">Comparar</a>`
