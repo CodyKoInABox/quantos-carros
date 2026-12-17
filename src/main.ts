@@ -83,11 +83,13 @@ import { formatarVariacaoPct } from "./municipio-historico";
 import {
   caixaDoFoco,
   descreverFoco,
+  formatarResumoFoco,
   focoDoSeletor,
   lerFoco,
   mesmoFoco,
   opcoesSeletor,
   pertenceAoFoco,
+  resumoFoco,
   valorSeletor,
   zoomMaximoDoFoco,
 } from "./foco-mapa";
@@ -530,11 +532,17 @@ async function iniciar(): Promise<void> {
         return;
       }
       const d = descreverFoco(foco, dados.municipios, dados.meta.ufs);
+      const resumo = formatarResumoFoco(resumoFoco(foco, dados), foco);
       avisoFoco.innerHTML =
+        `<span class="foco-mapa-texto">` +
         `<strong>${escapar(d.rotulo)}</strong>` +
+        `<span class="foco-mapa-resumo">${escapar(resumo)}</span>` +
+        `</span>` +
+        `<span class="foco-mapa-acoes">` +
         `<a href="${escapar(d.pagina)}">${escapar(d.abrir)}</a> · ` +
         `<button type="button" class="foco-brasil">Ver Brasil todo</button>` +
-        `<button type="button" class="foco-fechar" aria-label="Ver Brasil todo" title="Ver Brasil todo">×</button>`;
+        `<button type="button" class="foco-fechar" aria-label="Ver Brasil todo" title="Ver Brasil todo">×</button>` +
+        `</span>`;
       avisoFoco.hidden = false;
       for (const b of avisoFoco.querySelectorAll("button"))
         b.addEventListener("click", () => definirFoco(null, true));
