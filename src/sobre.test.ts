@@ -84,6 +84,19 @@ describe("página sobre", () => {
     expect(html).toContain("<kbd>g</kbd>");
   });
 
+  it("menciona presets, % da frota, motos-pct, filtros e composição", () => {
+    expect(html).toContain("presets rápidos");
+    expect(html).toContain("Motos (% da frota)");
+    expect(html).toContain("Caminhonetes (% da frota)");
+    expect(html).toContain("% da frota por tipo");
+    expect(html).toContain("resumo da frota");
+    expect(html).toContain("% de motocicletas na frota");
+    expect(html).toContain("porte");
+    expect(html).toContain("Só favoritas");
+    expect(html).toContain("Composição da frota");
+    expect(html).toContain("cinco grupos");
+  });
+
   it("explica a privacidade de Minha cidade, Recentes, Favoritas e fotos", () => {
     expect(html).toContain("Privacidade");
     expect(html).toContain("Minha cidade");
