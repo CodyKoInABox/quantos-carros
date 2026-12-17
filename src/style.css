@@ -655,7 +655,15 @@ body {
   white-space: nowrap;
 }
 
-.busca-limpar {
+.busca-cabecalho-acoes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: none;
+}
+
+.busca-limpar,
+.busca-comparar-fav {
   border: 0;
   margin: 0;
   padding: 0;
@@ -671,13 +679,26 @@ body {
 }
 
 .busca-limpar:hover,
-.busca-limpar:focus-visible {
+.busca-limpar:focus-visible,
+.busca-comparar-fav:hover,
+.busca-comparar-fav:focus-visible {
   color: var(--cor-texto);
 }
 
-.busca-limpar:focus-visible {
+.busca-limpar:focus-visible,
+.busca-comparar-fav:focus-visible {
   outline: 2px solid var(--cor-foco);
   outline-offset: 2px;
+}
+
+.busca-estrela {
+  color: #c47a1a;
+  font-size: 0.78em;
+  margin-right: 0.1rem;
+}
+
+html[data-tema="escuro"] .busca-estrela {
+  color: #e6b35a;
 }
 
 @media (max-width: 600px) {
@@ -2203,6 +2224,40 @@ button.rm-csv {
   flex: none;
 }
 
+/* Botão "Favoritar" / "Favorita" (estrela; preenchida quando ativa). */
+.btn-favorito {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+.btn-favorito .favorito-icone {
+  flex: none;
+}
+
+.btn-favorito[aria-pressed="true"] {
+  color: #b86a12;
+}
+
+.btn-favorito[aria-pressed="true"]:hover {
+  color: #8f520d;
+}
+
+.btn-favorito:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+html[data-tema="escuro"] .btn-favorito[aria-pressed="true"] {
+  color: #e6b35a;
+}
+
+html[data-tema="escuro"] .btn-favorito[aria-pressed="true"]:hover {
+  color: #f0c877;
+}
+
 .copiar-link-status {
   margin-left: 0.35rem;
   color: var(--cor-positivo);
@@ -3214,6 +3269,8 @@ input:disabled {
   .baixar-csv,
   .btn-imprimir,
   [data-imprimir],
+  .btn-favorito,
+  [data-favorito],
   .salvar-grafico,
   .salvar-imagem,
   .cidade-aleatoria,

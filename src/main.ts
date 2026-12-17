@@ -33,6 +33,7 @@ import { renderizarMarca, renderizarModelo } from "./pagina-mm";
 import { renderizarRanking } from "./pagina-ranking";
 import { HASH_DESTAQUES, HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
 import { ligarCopiarLink } from "./copiar-link";
+import { ligarBotoesFavorito } from "./favoritos";
 import { ligarBotoesImprimir } from "./imprimir";
 import {
   canonicalizarBuscaMapa,
@@ -327,6 +328,7 @@ async function iniciar(): Promise<void> {
         carregarMais: () => carregarIndice().then(criarIndiceVeiculos),
         dicaAtalho: true,
         painelQuandoVazio: true,
+        municipios: dados.municipios,
       },
     );
     ligarCidadeAleatoria(dados.municipios);
@@ -1398,6 +1400,7 @@ async function iniciar(): Promise<void> {
     };
     ligarCopiarLink();
     ligarBotoesImprimir();
+    ligarBotoesFavorito();
     document.addEventListener("click", (ev) => {
       const botao = (ev.target as Element | null)?.closest?.<HTMLButtonElement>(
         "[data-baixar-csv]",
