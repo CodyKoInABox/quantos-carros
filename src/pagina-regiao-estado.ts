@@ -10,6 +10,7 @@ import {
 } from "./format";
 import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
+import { hashCompararEstados } from "./comparar-mm-rotas";
 import {
   HASH_BRASIL,
   hashEstado,
@@ -1489,6 +1490,10 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
           : "") +
         `<a href="${esc(hashRanking(lugar.chave))}">Marcas e modelos do estado</a> · `
       : `${lugar.ufs.length} estados · `;
+  const compararEstado =
+    lugar.tipo === "estado"
+      ? ` · <a class="cmp-link-cidade" href="${esc(hashCompararEstados([lugar.chave]))}">Comparar</a>`
+      : "";
   container.innerHTML =
     navegacao(lugar, dados.meta.ufs) +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(titulo)}</h2>` +
@@ -1498,7 +1503,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
           ? { tipo: "uf", uf: lugar.chave }
           : { tipo: "regiao", slug: lugar.chave },
       ),
-    )}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    )}">Ver no mapa</a>${compararEstado} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(c) +
     secaoTipos(c) +
     `<div class="lug-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +

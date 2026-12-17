@@ -1866,6 +1866,42 @@ body {
   border-bottom: 1px solid var(--cor-borda);
 }
 
+/* Quatro abas do comparador: cabem em 320px sem rolagem horizontal. */
+.abas-comparar {
+  flex-wrap: nowrap;
+  gap: 0.1rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.abas-comparar .aba-ranking {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.35rem 0.3rem;
+  text-align: center;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 390px) {
+  .abas-comparar {
+    gap: 0;
+  }
+
+  .abas-comparar .aba-ranking {
+    padding: 0.3rem 0.15rem;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 320px) {
+  .abas-comparar .aba-ranking {
+    padding: 0.28rem 0.08rem;
+    font-size: 0.72rem;
+    letter-spacing: -0.02em;
+  }
+}
+
 .aba-ranking {
   padding: 0.35rem 0.8rem;
   margin-bottom: -1px;

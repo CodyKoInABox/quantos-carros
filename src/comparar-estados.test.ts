@@ -1,0 +1,167 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { lerRota } from "./rotas";
+import {
+  abaComparar,
+  adicionarItem,
+  hashCompararEstados,
+  lerEstadosComparar,
+  moverItem,
+  removerItem,
+} from "./comparar-mm-rotas";
+import {
+  crescimentoSerie,
+  distribuicaoTiposEstados,
+  indiceBase100,
+  resolverEstados,
+  resumoEstado,
+} from "./comparar-estados";
+import { csvCompararEstados, nomeCsvComparacao } from "./csv-paginas";
+import type { Dados } from "./dados";
+
+const json = <T>(p: string): T =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + p, import.meta.url), "utf8"),
+  ) as T;
+
+const meta = json<{
+  mes_referencia: string;
+  ufs: Record<string, string>;
+  populacao: { ano: number };
+  tipos: { coluna: string; rotulo: string }[];
+}>("meta.json");
+
+const dados = {
+  municipios: json("municipios.json"),
+  frota: json("frota/" + meta.mes_referencia + ".json"),
+  meta,
+} as unknown as Dados;
+
+describe("rotas do comparador de estados", () => {
+  it("reconhece a aba estados", () => {
+    expect(abaComparar("#/comparar/estados")).toBe("estados");
+    expect(abaComparar("#/comparar/estados/")).toBe("estados");
+    expect(abaComparar("#/comparar/estados?itens=SP,RJ")).toBe("estados");
+    expect(lerRota("#/comparar/estados?itens=SP,RJ,MG")).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "estados",
+      itens: ["SP", "RJ", "MG"],
+    });
+    expect(lerRota("#/comparar/estados")).toMatchObject({
+      aba: "estados",
+      itens: [],
+    });
+  });
+
+  it("normaliza UFs, remove repetidos/inválidos e limita a 3", () => {
+    expect(
+      lerEstadosComparar("#/comparar/estados?itens=sp,SP,rj,mg,pr,xx,,<x>,1"),
+    ).toEqual(["SP", "RJ", "MG"]);
+    expect(lerEstadosComparar("#/comparar/estados?itens=sc%2Cpr%2Crs")).toEqual(
+      ["SC", "PR", "RS"],
+    );
+    expect(
+      lerEstadosComparar(
+        "#/comparar/estados?itens=SP,ZZ,RJ",
+        (u) => u === "SP" || u === "RJ",
+      ),
+    ).toEqual(["SP", "RJ"]);
+    expect(lerEstadosComparar("#/comparar/marcas?itens=SP")).toEqual([]);
+  });
+
+  it("escreve a URL e mexe na lista", () => {
+    expect(hashCompararEstados([])).toBe("#/comparar/estados");
+    expect(hashCompararEstados(["sp", "sp", "rj"])).toBe(
+      "#/comparar/estados?itens=SP,RJ",
+    );
+    expect(hashCompararEstados(["SC", "PR", "RS", "BA"])).toBe(
+      "#/comparar/estados?itens=SC,PR,RS",
+    );
+    expect(adicionarItem(["SP", "RJ"], "MG")).toEqual(["SP", "RJ", "MG"]);
+    expect(adicionarItem(["SP", "RJ", "MG"], "BA")).toEqual(["SP", "RJ", "MG"]);
+    expect(removerItem(["SP", "RJ"], "SP")).toEqual(["RJ"]);
+    expect(moverItem(["SP", "RJ", "MG"], 2, -1)).toEqual(["SP", "MG", "RJ"]);
+  });
+});
+
+describe("agregação do comparador de estados", () => {
+  it("resume estado com região, municípios e taxas", () => {
+    const r = resumoEstado(dados, "sp");
+    expect(r).not.toBeNull();
+    expect(r!.uf).toBe("SP");
+    expect(r!.nome).toBe("São Paulo");
+    expect(r!.regiao).toBe("Sudeste");
+    expect(r!.municipios).toBeGreaterThan(600);
+    expect(r!.populacao).toBeGreaterThan(40_000_000);
+    expect(r!.total).toBeGreaterThan(20_000_000);
+    expect(r!.porMil).toBeGreaterThan(0);
+    expect(r!.automoveisPorMil).toBeGreaterThan(0);
+    expect(r!.motosPorMil).toBeGreaterThan(0);
+    expect(r!.crescimento).toBeNull();
+  });
+
+  it("aplica crescimento quando a série histórica é passada", () => {
+    const serie = [100, 110, 150];
+    const r = resumoEstado(dados, "SP", serie);
+    expect(r!.crescimento).toBeCloseTo(50, 5);
+  });
+
+  it("ignora UFs desconhecidas ao resolver", () => {
+    expect(resolverEstados(dados, ["SP", "ZZ", "rj"]).map((r) => r.uf)).toEqual(
+      ["SP", "RJ"],
+    );
+  });
+
+  it("distribui tipos lado a lado", () => {
+    const linhas = distribuicaoTiposEstados(dados, ["SP", "RJ"]);
+    expect(linhas.length).toBeGreaterThan(3);
+    expect(linhas[0]!.valores).toHaveLength(2);
+    expect(linhas.every((l) => l.coluna !== "TOTAL")).toBe(true);
+    const autos = linhas.find((l) => l.coluna === "AUTOMOVEL");
+    expect(autos).toBeDefined();
+    expect(autos!.valores[0]!.qtd).toBeGreaterThan(autos!.valores[1]!.qtd);
+  });
+
+  it("índice base 100 e crescimento detalhado", () => {
+    expect(indiceBase100([50, 75, 100])).toEqual([100, 150, 200]);
+    expect(indiceBase100([null, 50, 100])).toEqual([null, 100, 200]);
+    expect(crescimentoSerie([100, 120, 150])).toEqual({
+      de: 0,
+      inicio: 100,
+      fim: 150,
+      pct: 50,
+    });
+    expect(crescimentoSerie([null, null])).toBeNull();
+  });
+});
+
+describe("CSV do comparador de estados", () => {
+  it("monta CSV com BOM, ; e crescimento", () => {
+    const cresc = new Map<string, number | null>([
+      ["SP", 40.5],
+      ["RJ", 30],
+    ]);
+    const csv = csvCompararEstados(dados, ["SP", "RJ", "ZZ"], cresc);
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    const linhas = csv
+      .replace(/^\uFEFF/, "")
+      .trimEnd()
+      .split(/\r?\n/);
+    expect(linhas[0]).toBe("Indicador;São Paulo (SP);Rio de Janeiro (RJ)");
+    expect(linhas).toContain("UF;SP;RJ");
+    expect(linhas).toContain("Região;Sudeste;Sudeste");
+    expect(linhas.some((l) => l.startsWith("Total de veículos;"))).toBe(true);
+    expect(linhas).toContain("Crescimento 2013 → 2026 (%);40,5;30,0");
+    expect(linhas.some((l) => l.startsWith("Automóvel (quantidade);"))).toBe(
+      true,
+    );
+    for (const linha of linhas)
+      expect((linha.match(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/g) ?? []).length).toBe(
+        2,
+      );
+    expect(nomeCsvComparacao("estados")).toBe(
+      "quantos-carros-comparacao-estados.csv",
+    );
+  });
+});

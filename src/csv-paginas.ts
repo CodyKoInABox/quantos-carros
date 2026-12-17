@@ -24,6 +24,7 @@ import { distribuicaoTipos as tiposComparar, resumoCidade } from "./comparar";
 import { distribuicaoRegioes, montarGeo, resumoMM } from "./comparar-mm";
 import type { DadosItem } from "./comparar-mm";
 import type { AbaMM } from "./comparar-mm-rotas";
+import { distribuicaoTiposEstados, resumoEstado } from "./comparar-estados";
 import type { IndiceMM } from "./mm";
 import type { ValorSerie } from "./historico";
 
@@ -389,7 +390,53 @@ export function csvCompararMM(
   return gerarCsv(["Indicador", ...itens.map((d) => d.item.nome)], linhas);
 }
 
-export function nomeCsvComparacao(tipo: "cidades" | AbaMM): string {
+/**
+ * Comparador de estados: indicador + uma coluna por UF.
+ * `crescimentos` é UF → % 2013→recente (opcional; sem série, a linha fica vazia).
+ */
+export function csvCompararEstados(
+  dados: Dados,
+  ufs: readonly string[],
+  crescimentos?: Map<string, number | null> | null,
+): string {
+  const rs = ufs
+    .map((u) => {
+      const base = resumoEstado(dados, u);
+      if (!base) return null;
+      const c = crescimentos?.get(u.toUpperCase());
+      return c === undefined ? base : { ...base, crescimento: c };
+    })
+    .filter((r): r is NonNullable<typeof r> => r !== null);
+  const ano = dados.meta.populacao.ano;
+  const n1 = (v: number | null) => numeroCsv(v, 1);
+  const linhas: Linha[] = [
+    ["UF", ...rs.map((r) => r.uf)],
+    ["Região", ...rs.map((r) => r.regiao)],
+    ["Municípios", ...rs.map((r) => r.municipios)],
+    ["População (" + ano + ")", ...rs.map((r) => r.populacao)],
+    ["Total de veículos", ...rs.map((r) => r.total)],
+    ["Veículos por 1.000 hab.", ...rs.map((r) => n1(r.porMil))],
+    ["Automóveis por 1.000 hab.", ...rs.map((r) => n1(r.automoveisPorMil))],
+    ["Motocicletas por 1.000 hab.", ...rs.map((r) => n1(r.motosPorMil))],
+    ["Crescimento 2013 → 2026 (%)", ...rs.map((r) => n1(r.crescimento))],
+  ];
+  for (const t of distribuicaoTiposEstados(
+    dados,
+    rs.map((r) => r.uf),
+  )) {
+    linhas.push([t.rotulo + " (quantidade)", ...t.valores.map((v) => v.qtd)]);
+    linhas.push([
+      t.rotulo + " (% da frota)",
+      ...t.valores.map((v) => n1(v.pct)),
+    ]);
+  }
+  return gerarCsv(
+    ["Indicador", ...rs.map((r) => r.nome + " (" + r.uf + ")")],
+    linhas,
+  );
+}
+
+export function nomeCsvComparacao(tipo: "cidades" | "estados" | AbaMM): string {
   return "quantos-carros-comparacao-" + tipo + ".csv";
 }
 
