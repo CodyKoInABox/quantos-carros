@@ -2,12 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   agrupar,
   cidadesDoRanking,
+  linkCompararTopCidadesMM,
+  linkCompararTopEstadosMM,
   linkCompararTopModelos,
   montarGeografia,
   ORDENS_GRUPOS_MM,
   ordenarGruposMM,
   porRegiao,
   porUf,
+  rotuloCompararTopCidadesMM,
+  rotuloCompararTopEstadosMM,
   rotuloCompararTopModelos,
   somarCidades,
   valorBarraGrupoMM,
@@ -228,5 +232,115 @@ describe("linkCompararTopModelos", () => {
       "#/comparar/modelos?itens=volkswagen/gol,volkswagen/fusca,volkswagen/fox",
     );
     expect(rotuloCompararTopModelos(4)).toBe("Comparar top 3 modelos");
+  });
+});
+
+describe("linkCompararTopEstadosMM", () => {
+  const lista = [
+    g("SP", 100, 1000, 10_000), // pct 0.10, porMil 10, vs 1.0
+    g("RJ", 80, 500, 4_000), // pct 0.16, porMil 20, vs 1.6
+    g("MG", 100, 2000, 20_000), // pct 0.05, porMil 5, vs 0.5
+    g("AC", 50, 0, 1_000), // sem frota
+    g("RR", 40, 200, 0), // sem população
+  ];
+  const alvoTotal = 100;
+  const frotaBr = 1000; // shareBr = 0.1
+
+  it("null com menos de 2 estados", () => {
+    expect(linkCompararTopEstadosMM([], "qtd", alvoTotal, frotaBr)).toBeNull();
+    expect(
+      linkCompararTopEstadosMM([g("SP", 1, 1, 1)], "qtd", alvoTotal, frotaBr),
+    ).toBeNull();
+  });
+
+  it("2 estados: n = 2", () => {
+    const r = linkCompararTopEstadosMM(
+      [g("SP", 10, 1, 1), g("RJ", 5, 1, 1)],
+      "qtd",
+      alvoTotal,
+      frotaBr,
+    );
+    expect(r).toEqual({
+      href: "#/comparar/estados?itens=SP,RJ",
+      n: 2,
+    });
+    expect(rotuloCompararTopEstadosMM(2)).toBe("Comparar top 2 estados");
+  });
+
+  it("3+: n = 3; hash muda conforme a ordenação", () => {
+    const qtd = linkCompararTopEstadosMM(lista, "qtd", alvoTotal, frotaBr);
+    expect(qtd).toEqual({
+      href: "#/comparar/estados?itens=MG,SP,RJ",
+      n: 3,
+    });
+
+    const porMil = linkCompararTopEstadosMM(
+      lista,
+      "por-mil",
+      alvoTotal,
+      frotaBr,
+    );
+    expect(porMil).toEqual({
+      href: "#/comparar/estados?itens=AC,RJ,SP",
+      n: 3,
+    });
+
+    const razao = linkCompararTopEstadosMM(
+      lista,
+      "vs-brasil",
+      alvoTotal,
+      frotaBr,
+    );
+    expect(razao).toEqual({
+      href: "#/comparar/estados?itens=RR,RJ,SP",
+      n: 3,
+    });
+
+    const pctFrota = linkCompararTopEstadosMM(
+      lista,
+      "pct-frota",
+      alvoTotal,
+      frotaBr,
+    );
+    expect(pctFrota).toEqual({
+      href: "#/comparar/estados?itens=RR,RJ,SP",
+      n: 3,
+    });
+
+    expect(qtd!.href).not.toBe(porMil!.href);
+    expect(qtd!.href).not.toBe(razao!.href);
+    expect(rotuloCompararTopEstadosMM(5)).toBe("Comparar top 3 estados");
+  });
+});
+
+describe("linkCompararTopCidadesMM", () => {
+  it("null com 0 ou 1 cidade", () => {
+    expect(linkCompararTopCidadesMM([])).toBeNull();
+    expect(linkCompararTopCidadesMM([{ codigo: "3550308" }])).toBeNull();
+  });
+
+  it("2 cidades: n = 2", () => {
+    expect(
+      linkCompararTopCidadesMM([{ codigo: "3550308" }, { codigo: "3304557" }]),
+    ).toEqual({
+      href: "#/comparar?cidades=3550308,3304557",
+      n: 2,
+    });
+    expect(rotuloCompararTopCidadesMM(2)).toBe("Comparar top 2");
+  });
+
+  it("3+: só os 3 primeiros códigos", () => {
+    expect(
+      linkCompararTopCidadesMM([
+        { codigo: "3550308" },
+        { codigo: "3304557" },
+        { codigo: "2304400" },
+        { codigo: "4106902" },
+      ]),
+    ).toEqual({
+      href: "#/comparar?cidades=3550308,3304557,2304400",
+      n: 3,
+    });
+    expect(rotuloCompararTopCidadesMM(4)).toBe("Comparar top 3");
   });
 });

@@ -8,12 +8,16 @@ import type { LinhaLista } from "./lista";
 import {
   agrupar,
   cidadesDoRanking,
+  linkCompararTopCidadesMM,
+  linkCompararTopEstadosMM,
   linkCompararTopModelos,
   montarGeografia,
   ORDENS_GRUPOS_MM,
   ordenarGruposMM,
   porRegiao,
   porUf,
+  rotuloCompararTopCidadesMM,
+  rotuloCompararTopEstadosMM,
   rotuloCompararTopModelos,
   somarCidades,
   valorBarraGrupoMM,
@@ -278,7 +282,14 @@ function tabelaGrupos(
   );
 }
 
-function seletorOrdemEstados(ordem: OrdemGruposMM = "qtd"): string {
+function seletorOrdemEstados(c: Ctx, ordem: OrdemGruposMM = "qtd"): string {
+  const comparar = linkCompararTopEstadosMM(
+    c.ufs,
+    ordem,
+    c.alvo.total,
+    c.frotaBr,
+    nomeEstado(c),
+  );
   return (
     `<div class="lista-controles mm-uf-ordem">` +
     `<label>Ordenar por <select data-mm-uf-ordem aria-label="Ordenar estados por">` +
@@ -286,7 +297,11 @@ function seletorOrdemEstados(ordem: OrdemGruposMM = "qtd"): string {
       (o) =>
         `<option value="${o.valor}"${o.valor === ordem ? " selected" : ""}>${esc(o.rotulo)}</option>`,
     ).join("") +
-    `</select></label></div>`
+    `</select></label>` +
+    (comparar
+      ? `<a class="cmp-link-cidade" data-mm-uf-comparar href="${esc(comparar.href)}">${esc(rotuloCompararTopEstadosMM(comparar.n))}</a>`
+      : "") +
+    `</div>`
   );
 }
 
@@ -304,7 +319,7 @@ function secaoGeografia(c: Ctx): string {
       (k) => k,
       (k) => hashRegiao(slugNome(k)),
     )}</section>` +
-    `<section class="secao"><h3>Por estado</h3>${seletorOrdemEstados()}` +
+    `<section class="secao"><h3>Por estado</h3>${seletorOrdemEstados(c)}` +
     tabelaGrupos(c, c.ufs, "Estado", nomeUf, hashEstado, "qtd", true) +
     `<p class="nota">"% da frota local" e "vs. Brasil" usam a frota total do lugar (arquivo por tipo do SENATRAN) como base.</p></section>`
   );
@@ -328,6 +343,19 @@ function tabelaCidades(lista: CidadeNoRanking[]): string {
   );
 }
 
+function cabecalhoCidades(
+  titulo: string,
+  comparar: { href: string; n: number } | null,
+): string {
+  return (
+    `<div class="mm-subcabecalho"><h4>${esc(titulo)}</h4>` +
+    (comparar
+      ? `<a class="cmp-link-cidade" href="${esc(comparar.href)}">${esc(rotuloCompararTopCidadesMM(comparar.n))}</a>`
+      : "") +
+    `</div>`
+  );
+}
+
 function secaoCidades(c: Ctx): string {
   const abs = c.cidades
     .slice()
@@ -339,8 +367,8 @@ function secaoCidades(c: Ctx): string {
     .slice(0, 15);
   return (
     `<section class="secao"><h3>Cidades com mais</h3>` +
-    `<div class="pagina-colunas"><div><h4>Em quantidade</h4>${tabelaCidades(abs)}</div>` +
-    `<div><h4>Por 1.000 habitantes</h4>${tabelaCidades(mil)}` +
+    `<div class="pagina-colunas"><div>${cabecalhoCidades("Em quantidade", linkCompararTopCidadesMM(abs))}${tabelaCidades(abs)}</div>` +
+    `<div>${cabecalhoCidades("Por 1.000 habitantes", linkCompararTopCidadesMM(mil))}${tabelaCidades(mil)}` +
     `<p class="nota">Só cidades com pelo menos ${formatarInteiro(POP_MINIMA_POR_MIL)} habitantes. Frotas de locadoras e empresas costumam ser registradas em poucas cidades, o que pode puxar alguns números para cima.</p></div></div>` +
     `<details class="lista-completa" data-lista="cidades"><summary>Ver todas as ${formatarInteiro(c.cidades.length)} cidades</summary><div class="lista-corpo"></div></details>` +
     `</section>`
@@ -418,10 +446,29 @@ function ligarOrdenacaoEstados(el: HTMLElement, c: Ctx): void {
   const thead = tabela.tHead;
   if (!tbody || !thead) return;
   const nomeUf = nomeEstado(c);
+  const linkComparar = el.querySelector<HTMLAnchorElement>(
+    "[data-mm-uf-comparar]",
+  );
   const aplicar = () => {
     const ordem = (sel.value as OrdemGruposMM) || "qtd";
     thead.innerHTML = cabecalhoGrupos("Estado", ordem);
     tbody.innerHTML = linhasGrupos(c, c.ufs, nomeUf, hashEstado, ordem);
+    if (linkComparar) {
+      const comparar = linkCompararTopEstadosMM(
+        c.ufs,
+        ordem,
+        c.alvo.total,
+        c.frotaBr,
+        nomeUf,
+      );
+      if (comparar) {
+        linkComparar.href = comparar.href;
+        linkComparar.textContent = rotuloCompararTopEstadosMM(comparar.n);
+        linkComparar.hidden = false;
+      } else {
+        linkComparar.hidden = true;
+      }
+    }
   };
   sel.addEventListener("change", aplicar);
 }
