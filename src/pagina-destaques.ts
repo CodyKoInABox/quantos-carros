@@ -166,6 +166,7 @@ function verRanking(
       regiao: null,
       uf: null,
       pop: POP_MINIMA_DESTAQUES,
+      porte: "",
       ordem: "desc",
     }),
   )}">Ver ranking</a>`;
@@ -195,6 +196,7 @@ function cartaoExtremo(
           regiao: null,
           uf: null,
           pop: 0,
+          porte: "",
           ordem: ordem === "maior" ? "desc" : "asc",
         }),
       )}">Ver ranking</a>`,

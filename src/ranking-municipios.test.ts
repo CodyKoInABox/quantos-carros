@@ -6,6 +6,7 @@ import type { TipoHistorico } from "./historico";
 import {
   BOM_UTF8,
   ESTADO_PADRAO,
+  FAIXAS_PORTE,
   SLUGS_ELETRICOS,
   campoCsv,
   crescimentoPorCodigo,
@@ -16,12 +17,17 @@ import {
   hashRankingMunicipios,
   lerEstadoRankingMunicipios,
   montarRankingMunicipios,
+  municipioNoPorte,
   nomeArquivoCsv,
+  porteDaPopulacao,
   reconciliarRegiaoUf,
   regiaoEfetiva,
   rotuloEscopo,
 } from "./ranking-municipios";
-import type { EstadoRankingMunicipios } from "./ranking-municipios";
+import type {
+  EstadoRankingMunicipios,
+  PorteMunicipio,
+} from "./ranking-municipios";
 import { regiaoPorSlug } from "./regiao-estado";
 import { lerRota } from "./rotas";
 
@@ -226,6 +232,82 @@ describe("filtros e ordem", () => {
     expect(grande.linhas.length).toBeGreaterThan(0);
   });
 
+  it("filtra por porte (faixa populacional sem sobreposição)", () => {
+    const portes: Exclude<PorteMunicipio, "">[] = [
+      "ate-20k",
+      "20k-100k",
+      "100k-500k",
+      "acima-500k",
+    ];
+    for (const porte of portes) {
+      const r = montarRankingMunicipios(
+        dados,
+        estado({ porte, indicador: "por-mil" }),
+      );
+      expect(
+        r.linhas.every((l) => porteDaPopulacao(l.populacao) === porte),
+      ).toBe(true);
+      expect(r.linhas.length).toBe(
+        Object.values(municipios).filter(
+          (m) => porteDaPopulacao(m.populacao) === porte,
+        ).length,
+      );
+    }
+    const grandes = montarRankingMunicipios(
+      dados,
+      estado({ porte: "acima-500k", indicador: "por-mil" }),
+    );
+    expect(grandes.linhas.length).toBeGreaterThan(0);
+    expect(grandes.linhas.every((l) => l.populacao >= 500_000)).toBe(true);
+
+    // Combinação UF + porte sem cidade grande → ranking vazio (estado amigável).
+    const vazio = montarRankingMunicipios(
+      dados,
+      estado({ porte: "acima-500k", uf: "AC" }),
+    );
+    expect(vazio.linhas).toEqual([]);
+    expect(vazio.semValor).toEqual([]);
+  });
+
+  it("limites de porte com população sintética (inclui pop 0 / ausente)", () => {
+    const muns: Municipios = {
+      "1000001": { nome: "SemPop", uf: "AC", populacao: 0 },
+      "1000002": { nome: "Limite19k", uf: "AC", populacao: 19_999 },
+      "1000003": { nome: "Limite20k", uf: "AC", populacao: 20_000 },
+      "1000004": { nome: "Limite99k", uf: "AC", populacao: 99_999 },
+      "1000005": { nome: "Limite100k", uf: "AC", populacao: 100_000 },
+      "1000006": { nome: "Limite499k", uf: "AC", populacao: 499_999 },
+      "1000007": { nome: "Limite500k", uf: "AC", populacao: 500_000 },
+    };
+    const f: Frota = {
+      mes: "2026-10",
+      colunas: ["TOTAL"],
+      municipios: Object.fromEntries(Object.keys(muns).map((c) => [c, [1000]])),
+    };
+    const mini = { meta, municipios: muns, frota: f } as unknown as Dados;
+    const nomes = (porte: PorteMunicipio) =>
+      montarRankingMunicipios(mini, estado({ porte })).linhas.map(
+        (l) => l.nome,
+      );
+    expect(nomes("ate-20k")).toEqual(["Limite19k"]);
+    expect(nomes("20k-100k").sort()).toEqual(["Limite20k", "Limite99k"]);
+    expect(nomes("100k-500k").sort()).toEqual(["Limite100k", "Limite499k"]);
+    expect(nomes("acima-500k")).toEqual(["Limite500k"]);
+    // SemPop (pop 0) não entra em faixa numérica, mas aparece em "todos".
+    expect(nomes("").sort()).toContain("SemPop");
+    expect(nomes("ate-20k")).not.toContain("SemPop");
+  });
+
+  it("porte e população mínima combinam (interseção)", () => {
+    const r = montarRankingMunicipios(
+      dados,
+      estado({ porte: "100k-500k", pop: 100_000, indicador: "motos-pct" }),
+    );
+    expect(
+      r.linhas.every((l) => l.populacao >= 100_000 && l.populacao < 500_000),
+    ).toBe(true);
+  });
+
   it("ordem crescente inverte o ranking", () => {
     const desc = montarRankingMunicipios(dados, estado({ uf: "RR" }));
     const asc = montarRankingMunicipios(
@@ -274,6 +356,28 @@ describe("CSV", () => {
     expect(nomeArquivoCsv(estado({ pop: 100_000, ordem: "asc" }))).toBe(
       "ranking-municipios-total-brasil-pop-100000-menores.csv",
     );
+    expect(
+      nomeArquivoCsv(estado({ indicador: "por-mil", porte: "acima-500k" })),
+    ).toBe("ranking-municipios-por-mil-brasil-porte-acima-500k.csv");
+    expect(
+      nomeArquivoCsv(
+        estado({
+          indicador: "motos-pct",
+          uf: "SP",
+          porte: "100k-500k",
+          ordem: "asc",
+        }),
+      ),
+    ).toBe("ranking-municipios-motos-pct-sp-porte-100k-500k-menores.csv");
+  });
+
+  it("CSV exportado com porte só traz as linhas da faixa", () => {
+    const e = estado({ indicador: "por-mil", porte: "acima-500k" });
+    const r = montarRankingMunicipios(dados, e);
+    const csv = csvRankingMunicipios(r, e);
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(linhas.length).toBe(r.linhas.length + 1);
+    expect(r.linhas.every((l) => l.populacao >= 500_000)).toBe(true);
   });
 
   it("CSV e nome do arquivo incluem a região", () => {
@@ -312,6 +416,38 @@ describe("CSV", () => {
   });
 });
 
+describe("porteDaPopulacao", () => {
+  it("limites exatos das 4 faixas e pop inválida", () => {
+    expect(porteDaPopulacao(0)).toBeNull();
+    expect(porteDaPopulacao(-1)).toBeNull();
+    expect(porteDaPopulacao(Number.NaN)).toBeNull();
+    expect(porteDaPopulacao(1)).toBe("ate-20k");
+    expect(porteDaPopulacao(19_999)).toBe("ate-20k");
+    expect(porteDaPopulacao(20_000)).toBe("20k-100k");
+    expect(porteDaPopulacao(99_999)).toBe("20k-100k");
+    expect(porteDaPopulacao(100_000)).toBe("100k-500k");
+    expect(porteDaPopulacao(499_999)).toBe("100k-500k");
+    expect(porteDaPopulacao(500_000)).toBe("acima-500k");
+    expect(porteDaPopulacao(12_000_000)).toBe("acima-500k");
+  });
+
+  it("municipioNoPorte: todos aceita qualquer pop; faixas exigem match", () => {
+    expect(municipioNoPorte(0, "")).toBe(true);
+    expect(municipioNoPorte(15_000, "")).toBe(true);
+    expect(municipioNoPorte(0, "ate-20k")).toBe(false);
+    expect(municipioNoPorte(19_999, "ate-20k")).toBe(true);
+    expect(municipioNoPorte(20_000, "ate-20k")).toBe(false);
+    expect(municipioNoPorte(20_000, "20k-100k")).toBe(true);
+    expect(FAIXAS_PORTE.map((f) => f.slug)).toEqual([
+      "",
+      "ate-20k",
+      "20k-100k",
+      "100k-500k",
+      "acima-500k",
+    ]);
+  });
+});
+
 describe("estado na URL", () => {
   it("ida e volta", () => {
     const casos: EstadoRankingMunicipios[] = [
@@ -322,6 +458,18 @@ describe("estado na URL", () => {
       estado({ indicador: "motos-pct", uf: "AM", pop: 50_000 }),
       estado({ indicador: "crescimento", regiao: "nordeste" }),
       estado({ indicador: "por-mil", regiao: "centro-oeste", pop: 50_000 }),
+      estado({ indicador: "por-mil", porte: "acima-500k" }),
+      estado({
+        indicador: "motos-pct",
+        uf: "SP",
+        porte: "100k-500k",
+        ordem: "asc",
+      }),
+      estado({
+        indicador: "crescimento",
+        regiao: "sudeste",
+        porte: "20k-100k",
+      }),
     ];
     for (const c of casos) {
       const h = hashRankingMunicipios(c);
@@ -346,6 +494,23 @@ describe("estado na URL", () => {
         estado({ indicador: "crescimento", regiao: "nordeste" }),
       ),
     ).toBe("#/ranking/municipios?indicador=crescimento&regiao=nordeste");
+    expect(
+      hashRankingMunicipios(
+        estado({ indicador: "por-mil", porte: "acima-500k" }),
+      ),
+    ).toBe("#/ranking/municipios?indicador=por-mil&porte=acima-500k");
+    expect(
+      hashRankingMunicipios(
+        estado({
+          indicador: "motos-pct",
+          uf: "RJ",
+          porte: "100k-500k",
+          ordem: "asc",
+        }),
+      ),
+    ).toBe(
+      "#/ranking/municipios?indicador=motos-pct&uf=rj&porte=100k-500k&ordem=asc",
+    );
   });
 
   it("UF prevalece e omite região redundante na URL", () => {
@@ -395,6 +560,20 @@ describe("estado na URL", () => {
         Object.keys(meta.ufs),
       ),
     ).toEqual(estado());
+    // porte inválido → todos os portes; porte válido sozinho ou com outros filtros.
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?porte=gigante"),
+    ).toEqual(estado());
+    expect(
+      lerEstadoRankingMunicipios(
+        "#/ranking/municipios?indicador=por-mil&porte=acima-500k&uf=sp",
+      ),
+    ).toEqual(estado({ indicador: "por-mil", porte: "acima-500k", uf: "SP" }));
+    expect(
+      lerEstadoRankingMunicipios(
+        "#/ranking/municipios?porte=100k-500k&regiao=sudeste&ordem=asc",
+      ),
+    ).toEqual(estado({ porte: "100k-500k", regiao: "sudeste", ordem: "asc" }));
   });
 
   it("mantém as rotas antigas de marcas e modelos", () => {

@@ -1551,6 +1551,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
             regiao: lugar.chave,
             uf: null,
             pop: 0,
+            porte: "",
             ordem: "desc",
           }),
         )}">Ranking de municípios</a> · `;
