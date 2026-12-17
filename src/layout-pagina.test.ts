@@ -1,0 +1,62 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { aplicarClasseEmPagina, rotaEmPagina } from "./layout-pagina";
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+describe("rotaEmPagina", () => {
+  it("é falso só no mapa", () => {
+    expect(rotaEmPagina({ pagina: "mapa" })).toBe(false);
+    expect(rotaEmPagina({ pagina: "ranking" })).toBe(true);
+    expect(rotaEmPagina({ pagina: "brasil" })).toBe(true);
+    expect(rotaEmPagina({ pagina: "sobre" })).toBe(true);
+    expect(rotaEmPagina({ pagina: "municipio" })).toBe(true);
+  });
+});
+
+describe("aplicarClasseEmPagina", () => {
+  it("liga e desliga body.em-pagina", () => {
+    const classes = new Set<string>();
+    const body = {
+      classList: {
+        toggle: (token: string, force?: boolean) => {
+          if (force === undefined) {
+            if (classes.has(token)) {
+              classes.delete(token);
+              return false;
+            }
+            classes.add(token);
+            return true;
+          }
+          if (force) classes.add(token);
+          else classes.delete(token);
+          return force;
+        },
+      },
+    };
+    aplicarClasseEmPagina(body, true);
+    expect(classes.has("em-pagina")).toBe(true);
+    aplicarClasseEmPagina(body, false);
+    expect(classes.has("em-pagina")).toBe(false);
+  });
+});
+
+describe("layout CSS (rodapé vs página)", () => {
+  it("libera altura do body em modo página e protege o rodapé", () => {
+    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
+
+    expect(css).toMatch(
+      /body\.em-pagina\s*,\s*body:has\(#pagina-municipio:not\(\[hidden\]\)\)\s*\{[^}]*height:\s*auto/s,
+    );
+    expect(css).toMatch(
+      /body\.em-pagina\s*,\s*body:has\(#pagina-municipio:not\(\[hidden\]\)\)\s*\{[^}]*min-height:\s*100%/s,
+    );
+    expect(css).toMatch(
+      /body\.em-pagina\s+#conteudo-principal\s*,\s*body:has\(#pagina-municipio:not\(\[hidden\]\)\)\s+#conteudo-principal\s*\{[^}]*min-height:\s*auto/s,
+    );
+    expect(css).toMatch(/\.rodape\s*\{[^}]*flex-shrink:\s*0/s);
+    expect(css).toMatch(/\.rodape\s*\{[^}]*background:\s*var\(--cor-fundo\)/s);
+  });
+});
