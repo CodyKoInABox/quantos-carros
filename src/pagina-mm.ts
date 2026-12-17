@@ -27,6 +27,7 @@ import { aplicarFotoRuntime, aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
@@ -463,7 +464,7 @@ function voltar(veiculo?: { marca: string; modelo: string | null }): string {
     veiculo.marca,
     veiculo.modelo,
   );
-  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoImprimir()}</p>`;
+  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}</p>`;
 }
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {

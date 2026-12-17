@@ -749,6 +749,9 @@ export async function baixarCartaoDaPagina(
     doc,
   );
   if (nomeCmp) return nomeCmp;
+  const mm = await import("./cartao-mm-png");
+  const nomeMm = await mm.tentarBaixarCartaoMM(dados, tema, hash, doc);
+  if (nomeMm) return nomeMm;
   const modelo = await montarDadosCartaoDaPagina(dados, hash);
   if (!modelo) return null;
   return baixarCartaoResumoPng(modelo, tema, doc);
