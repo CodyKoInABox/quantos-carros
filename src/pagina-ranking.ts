@@ -30,7 +30,11 @@ import {
 } from "./rotas";
 import { REGIOES } from "./regiao-estado";
 import { abasRanking } from "./ranking-municipios";
-import { hashRankingMM, lerEstadoRankingMM } from "./ranking-mm";
+import {
+  hashRankingMM,
+  lerEstadoRankingMM,
+  linkCompararTopMM,
+} from "./ranking-mm";
 import type { ItemRankingMM } from "./ranking-mm";
 
 let renderAtual = 0;
@@ -134,8 +138,13 @@ function secaoTop(c: Ctx, tipo: "marca" | "modelo", n: number): string {
   const max = top[0]?.qtd ?? 0;
   const titulo =
     tipo === "marca" ? "Marcas mais comuns" : "Modelos mais comuns";
+  const cmp = linkCompararTopMM(c.indice, tipo, top);
   return (
-    `<section class="secao"><h3>${titulo}</h3>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h3>${titulo}</h3>` +
+    (cmp
+      ? `<a class="cmp-link-cidade" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
+      : "") +
+    `</div>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${colunas(c, tipo)}<th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead><tbody>` +
     top.map((l, i) => linhaHtml(c, tipo, l, i + 1, max)).join("") +
     `</tbody></table></div>` +

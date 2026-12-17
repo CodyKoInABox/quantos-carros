@@ -318,6 +318,37 @@ export function linkCompararTop3(
   );
 }
 
+/**
+ * Link do comparador com os até 3 primeiros da visão geral (marcas/modelos
+ * por id no índice). Precisa de pelo menos 2 chaves válidas e sem duplicatas.
+ */
+export function linkCompararTopMM(
+  indice: Pick<IndiceMM, "marcas" | "modelos">,
+  tipo: "marca" | "modelo",
+  itens: readonly { id: number }[],
+): { href: string; n: number } | null {
+  const chaves: string[] = [];
+  for (const item of itens) {
+    let chave: string | undefined;
+    if (tipo === "marca") {
+      const slug = indice.marcas[item.id]?.slug;
+      if (slug) chave = slug;
+    } else {
+      const modelo = indice.modelos[item.id];
+      const marca = modelo ? indice.marcas[modelo.marca] : undefined;
+      if (modelo?.slug && marca?.slug) chave = `${marca.slug}/${modelo.slug}`;
+    }
+    if (!chave || chaves.includes(chave)) continue;
+    chaves.push(chave);
+    if (chaves.length >= 3) break;
+  }
+  if (chaves.length < 2) return null;
+  return {
+    href: hashCompararMM(tipo === "marca" ? "marcas" : "modelos", chaves),
+    n: chaves.length,
+  };
+}
+
 function numeroCsv(v: number, casas: number): string {
   return v.toFixed(casas).replace(".", ",");
 }
