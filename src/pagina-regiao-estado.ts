@@ -22,10 +22,11 @@ import {
 } from "./rotas";
 import { hashDestaques } from "./destaques";
 import {
+  FAIXAS_PORTE,
   hashRankingMunicipios,
   thTipoRankingMunicipios,
 } from "./ranking-municipios";
-import type { EscopoTipoRanking } from "./ranking-municipios";
+import type { EscopoTipoRanking, PorteMunicipio } from "./ranking-municipios";
 import { linkMapa } from "./municipio";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
@@ -589,6 +590,7 @@ export type EscopoTabelaMunicipios =
 interface EstadoTabelaMun {
   texto: string;
   uf: string;
+  porte: PorteMunicipio;
   ordem: OrdemMunicipiosEstado;
   limite: number;
 }
@@ -609,6 +611,18 @@ function seletorUfRegiao(ufs: readonly string[], ufAtual: string): string {
   );
 }
 
+function seletorPorteMun(porteAtual: PorteMunicipio): string {
+  return (
+    `<label class="controle lug-mun-porte-filtro"><span class="sr-only">Porte</span>` +
+    `<select class="lug-mun-porte" aria-label="Filtrar por porte populacional">` +
+    FAIXAS_PORTE.map(
+      (f) =>
+        `<option value="${esc(f.slug)}"${f.slug === porteAtual ? " selected" : ""}>${esc(f.rotulo)}</option>`,
+    ).join("") +
+    `</select></label>`
+  );
+}
+
 /** Tabela completa de municípios (estado ou região): filtro, ordenação e "Mostrar mais". */
 export function montarTabelaMunicipiosEstado(
   el: HTMLElement,
@@ -621,6 +635,7 @@ export function montarTabelaMunicipiosEstado(
   const estado: EstadoTabelaMun = {
     texto: "",
     uf: "",
+    porte: "",
     ordem: "total",
     limite: limiteInicialMunicipios(lista.length),
   };
@@ -635,6 +650,7 @@ export function montarTabelaMunicipiosEstado(
       estado.ordem,
       null,
       estado.uf || null,
+      estado.porte || null,
     );
   const escopoCsv =
     escopo.tipo === "estado"
@@ -651,6 +667,7 @@ export function montarTabelaMunicipiosEstado(
         `<label class="sr-only" for="lug-mun-busca">${esc(placeholder)}</label>` +
         `<input id="lug-mun-busca" type="search" placeholder="${esc(placeholder)}" autocomplete="off" />` +
         (mostrarUf ? seletorUfRegiao(ufsRegiao, estado.uf) : "") +
+        seletorPorteMun(estado.porte) +
         seletorOrdemMun(estado.ordem) +
         `</div>`
       : "") +
@@ -666,6 +683,7 @@ export function montarTabelaMunicipiosEstado(
 
   const busca = el.querySelector<HTMLInputElement>("#lug-mun-busca");
   const selUf = el.querySelector<HTMLSelectElement>(".lug-mun-uf");
+  const selPorte = el.querySelector<HTMLSelectElement>(".lug-mun-porte");
   const sel = el.querySelector<HTMLSelectElement>(".lug-mun-ordem");
   const contagem = el.querySelector<HTMLElement>(".lug-mun-contagem")!;
   const acoes = el.querySelector<HTMLElement>(".lug-mun-acoes")!;
@@ -701,6 +719,7 @@ export function montarTabelaMunicipiosEstado(
     );
     if (sel) sel.value = estado.ordem;
     if (selUf) selUf.value = estado.uf;
+    if (selPorte) selPorte.value = estado.porte;
     if (mais) {
       const prox = proximoLimiteMunicipios(estado.limite, filtrados.length);
       if (prox === null) {
@@ -734,6 +753,11 @@ export function montarTabelaMunicipiosEstado(
     resetLimite();
     redesenhar();
   });
+  selPorte?.addEventListener("change", () => {
+    estado.porte = selPorte.value as PorteMunicipio;
+    resetLimite();
+    redesenhar();
+  });
   sel?.addEventListener("change", () => {
     if (!ehOrdemMunicipiosEstado(sel.value)) return;
     estado.ordem = sel.value;
@@ -745,7 +769,11 @@ export function montarTabelaMunicipiosEstado(
       const filtrados = filtradosAgora();
       if (!filtrados.length) return;
       baixarCsv(
-        nomeArquivoCsvMunicipiosEstado(escopoCsv, estado.uf || null),
+        nomeArquivoCsvMunicipiosEstado(
+          escopoCsv,
+          estado.uf || null,
+          estado.porte || null,
+        ),
         csvMunicipiosEstado(filtrados),
       );
       return;
