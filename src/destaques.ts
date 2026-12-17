@@ -8,9 +8,11 @@ import type { CategoriaDim, NacionalDim } from "./dim";
 import type { IndiceMM } from "./mm";
 import {
   montarRankingMunicipios,
+  reconciliarRegiaoUf,
   type ExtrasRanking,
   type LinhaRankingMunicipio,
 } from "./ranking-municipios";
+import { REGIOES, regiaoPorSlug } from "./regiao-estado";
 import { HASH_DESTAQUES } from "./rotas";
 
 /** População mínima para recordes de densidade, crescimento e eletrificação. */
@@ -21,6 +23,83 @@ export { HASH_DESTAQUES };
 /** Mês base do mapa de crescimento (primeiro recorte da série histórica). */
 export const MES_COMPARAR_CRESCIMENTO = "2013-12";
 
+/** Recorte geográfico da página `#/destaques` (Brasil, região ou UF). */
+export interface FiltroDestaques {
+  regiao: string | null;
+  uf: string | null;
+}
+
+export const FILTRO_DESTAQUES_PADRAO: FiltroDestaques = {
+  regiao: null,
+  uf: null,
+};
+
+const UFS_VALIDAS = new Set(REGIOES.flatMap((r) => r.ufs));
+
+function partesHash(hash: string): [string, string] {
+  const i = hash.indexOf("?");
+  return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
+}
+
+/**
+ * Lê o filtro geográfico do hash. UF válida tem precedência sobre região;
+ * valores inválidos caem no padrão Brasil.
+ */
+export function lerFiltroDestaques(hash: string): FiltroDestaques {
+  if (!ehRotaDestaques(hash)) return { ...FILTRO_DESTAQUES_PADRAO };
+  const p = new URLSearchParams(partesHash(hash)[1]);
+  const ufRaw = p.get("uf")?.toUpperCase() ?? "";
+  const uf = /^[A-Z]{2}$/.test(ufRaw) && UFS_VALIDAS.has(ufRaw) ? ufRaw : null;
+  const reg = p.get("regiao")?.toLowerCase() ?? "";
+  const regiao = regiaoPorSlug(reg)?.slug ?? null;
+  return reconciliarRegiaoUf(regiao, uf);
+}
+
+/** Hash canônico de `#/destaques` com recorte (UF ou região, mutuamente exclusivos). */
+export function hashDestaques(
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+): string {
+  const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
+  if (uf) return HASH_DESTAQUES + "?uf=" + uf.toLowerCase();
+  if (regiao) return HASH_DESTAQUES + "?regiao=" + regiao;
+  return HASH_DESTAQUES;
+}
+
+/** Há recorte estadual ou regional ativo? */
+export function temRecorteDestaques(filtro: FiltroDestaques): boolean {
+  return !!(filtro.uf || filtro.regiao);
+}
+
+/** Rótulo curto do recorte para títulos (ex.: "Paraná", "Região Nordeste"). */
+export function rotuloRecorteDestaques(
+  filtro: FiltroDestaques,
+  ufs: Record<string, string>,
+): string | null {
+  if (filtro.uf) return ufs[filtro.uf] ?? filtro.uf;
+  if (filtro.regiao) {
+    const r = regiaoPorSlug(filtro.regiao);
+    return r ? `Região ${r.nome}` : null;
+  }
+  return null;
+}
+
+/** Título principal da página conforme o recorte. */
+export function tituloDestaques(
+  filtro: FiltroDestaques,
+  ufs: Record<string, string>,
+): string {
+  const rotulo = rotuloRecorteDestaques(filtro, ufs);
+  if (!rotulo) return "Destaques e recordes do Brasil";
+  return `Destaques e recordes — ${rotulo}`;
+}
+
+function anexarFocoMapa(
+  params: URLSearchParams,
+  filtro: FiltroDestaques,
+): void {
+  if (filtro.uf) params.set("uf", filtro.uf);
+  else if (filtro.regiao) params.set("regiao", filtro.regiao);
+}
 export interface RecordeMunicipio {
   codigo: string;
   nome: string;
@@ -87,13 +166,26 @@ export function ehRotaDestaques(hash: string): boolean {
 }
 
 /** Link do mapa no modo crescimento desde o primeiro recorte. */
-export function linkMapaCrescimento(pathname: string): string {
-  return `${pathname}?comparar=${MES_COMPARAR_CRESCIMENTO}`;
+export function linkMapaCrescimento(
+  pathname: string,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+): string {
+  const p = new URLSearchParams();
+  p.set("comparar", MES_COMPARAR_CRESCIMENTO);
+  anexarFocoMapa(p, filtro);
+  return `${pathname}?${p.toString()}`;
 }
 
 /** Link do mapa na métrica "% da frota" para motocicletas. */
-export function linkMapaMotosPct(pathname: string): string {
-  return `${pathname}?tipo=motocicleta&metrica=pct`;
+export function linkMapaMotosPct(
+  pathname: string,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+): string {
+  const p = new URLSearchParams();
+  p.set("tipo", "motocicleta");
+  p.set("metrica", "pct");
+  anexarFocoMapa(p, filtro);
+  return `${pathname}?${p.toString()}`;
 }
 
 function deLinha(l: LinhaRankingMunicipio): RecordeMunicipio {
@@ -115,10 +207,12 @@ export function topDoRanking(
   n: number,
   extras: ExtrasRanking = {},
   ordem: "desc" | "asc" = "desc",
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
 ): RecordeMunicipio[] {
+  const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
   const r = montarRankingMunicipios(
     dados,
-    { indicador, tipo: "TOTAL", regiao: null, uf: null, pop, porte: "", ordem },
+    { indicador, tipo: "TOTAL", regiao, uf, pop, porte: "", ordem },
     extras,
   );
   return r.linhas.slice(0, n).map(deLinha);
@@ -133,8 +227,10 @@ export function liderGeralMenorQuePiso(
   indicador: "automoveis-por-mil" | "motocicletas-por-mil",
   piso: number,
   filtrado: RecordeMunicipio | null,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
 ): RecordeMunicipio | null {
-  const geral = topDoRanking(dados, indicador, 0, 1)[0] ?? null;
+  const geral =
+    topDoRanking(dados, indicador, 0, 1, {}, "desc", filtro)[0] ?? null;
   if (!geral || geral.populacao >= piso) return null;
   if (filtrado && geral.codigo === filtrado.codigo) return null;
   return geral;
@@ -208,26 +304,34 @@ export function categoriaPredominante(
 export function montarDestaques(
   dados: Dados,
   extras: ExtrasDestaques = {},
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
 ): DestaquesCalculados {
   const rankingExtras: ExtrasRanking = {
     historico: extras.historico,
     combustivel: extras.combustivel,
   };
+  const f = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
 
-  const maiorFrota = topDoRanking(dados, "total", 0, 1)[0] ?? null;
-  const menorFrota = topDoRanking(dados, "total", 0, 1, {}, "asc")[0] ?? null;
+  const maiorFrota =
+    topDoRanking(dados, "total", 0, 1, {}, "desc", f)[0] ?? null;
+  const menorFrota =
+    topDoRanking(dados, "total", 0, 1, {}, "asc", f)[0] ?? null;
 
   const autosPorMil = topDoRanking(
     dados,
     "automoveis-por-mil",
     POP_MINIMA_DESTAQUES,
     3,
+    {},
+    "desc",
+    f,
   );
   const autosPorMilGeral = liderGeralMenorQuePiso(
     dados,
     "automoveis-por-mil",
     POP_MINIMA_DESTAQUES,
     autosPorMil[0] ?? null,
+    f,
   );
 
   const motosPorMil = topDoRanking(
@@ -235,6 +339,9 @@ export function montarDestaques(
     "motocicletas-por-mil",
     POP_MINIMA_DESTAQUES,
     3,
+    {},
+    "desc",
+    f,
   );
 
   const iMotos = dados.frota.colunas.indexOf("MOTOCICLETA");
@@ -243,6 +350,9 @@ export function montarDestaques(
     "motos-pct",
     POP_MINIMA_DESTAQUES,
     3,
+    {},
+    "desc",
+    f,
   ).map((r) => ({
     ...r,
     absoluto:
@@ -257,12 +367,22 @@ export function montarDestaques(
           POP_MINIMA_DESTAQUES,
           3,
           rankingExtras,
+          "desc",
+          f,
         )
       : [];
 
   const eletricos =
     extras.combustivel != null
-      ? topDoRanking(dados, "eletricos", POP_MINIMA_DESTAQUES, 3, rankingExtras)
+      ? topDoRanking(
+          dados,
+          "eletricos",
+          POP_MINIMA_DESTAQUES,
+          3,
+          rankingExtras,
+          "desc",
+          f,
+        )
       : [];
 
   const marcas = extras.indice ? topMarcas(extras.indice, 3) : [];
