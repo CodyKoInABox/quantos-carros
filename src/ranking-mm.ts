@@ -85,6 +85,67 @@ export const ESTADO_MM_PADRAO: EstadoRankingMM = {
   q: "",
 };
 
+/** Preset de um clique no ranking explorável de marcas e modelos. */
+export interface PresetRankingMM {
+  id: string;
+  rotulo: string;
+  tipo: TipoRankingMM;
+  ordem: OrdemRankingMM;
+  /** Piso mínimo de veículos (deve pertencer a `MINIMOS_MM`). */
+  minimo: number;
+}
+
+/**
+ * Combinações curadas de tipo/ordem/mínimo.
+ * Puros — sem DOM; a UI só lê a lista e chama `presetRankingMMAtivo` /
+ * `aplicarPresetRankingMM`. Em UF, só presets sem detalhes (ver
+ * `presetsRankingMMDisponiveis`).
+ */
+export const PRESETS_RANKING_MM: readonly PresetRankingMM[] = [
+  {
+    id: "marcas-comuns",
+    rotulo: "Marcas mais comuns",
+    tipo: "marcas",
+    ordem: "mais-comuns",
+    minimo: 0,
+  },
+  {
+    id: "modelos-comuns",
+    rotulo: "Modelos mais comuns",
+    tipo: "modelos",
+    ordem: "mais-comuns",
+    minimo: 0,
+  },
+  {
+    id: "modelos-novos",
+    rotulo: "Modelos mais novos",
+    tipo: "modelos",
+    ordem: "mais-novos",
+    minimo: MINIMO_AUTOMATICO,
+  },
+  {
+    id: "modelos-antigos",
+    rotulo: "Modelos mais antigos",
+    tipo: "modelos",
+    ordem: "mais-antigos",
+    minimo: MINIMO_AUTOMATICO,
+  },
+  {
+    id: "modelos-importados",
+    rotulo: "Modelos mais importados",
+    tipo: "modelos",
+    ordem: "mais-importados",
+    minimo: MINIMO_AUTOMATICO,
+  },
+  {
+    id: "modelos-espalhados",
+    rotulo: "Modelos mais espalhados",
+    tipo: "modelos",
+    ordem: "mais-espalhados",
+    minimo: 0,
+  },
+];
+
 function partesHash(hash: string): [string, string] {
   const i = hash.indexOf("?");
   return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
@@ -104,6 +165,45 @@ export function infoOrdemMM(chave: OrdemRankingMM): InfoOrdemMM {
 /** Ordens disponíveis: no estado, só "mais comuns". */
 export function ordensDisponiveis(uf: string | null): readonly InfoOrdemMM[] {
   return uf ? ORDENS_MM.filter((o) => !o.detalhes) : ORDENS_MM;
+}
+
+/** Presets disponíveis: no estado, só os que não precisam de detalhes. */
+export function presetsRankingMMDisponiveis(
+  uf: string | null,
+): readonly PresetRankingMM[] {
+  const ordens = new Set(ordensDisponiveis(uf).map((o) => o.chave));
+  return PRESETS_RANKING_MM.filter((p) => ordens.has(p.ordem));
+}
+
+/**
+ * Id do preset disponível para `uf` cujo `tipo` e `ordem` casam com o estado,
+ * ou `null` se a combinação for customizada. Ignora `min` e `q`.
+ */
+export function presetRankingMMAtivo(
+  estado: EstadoRankingMM,
+  uf: string | null,
+): string | null {
+  for (const p of presetsRankingMMDisponiveis(uf)) {
+    if (p.tipo === estado.tipo && p.ordem === estado.ordem) return p.id;
+  }
+  return null;
+}
+
+/**
+ * Aplica o preset mantendo a busca (`q`). Define `tipo`, `ordem` e `min`
+ * (`minimo` do preset). A restrição de UF fica em `presetsRankingMMDisponiveis`
+ * (a UI só oferece os disponíveis).
+ */
+export function aplicarPresetRankingMM(
+  estado: EstadoRankingMM,
+  preset: PresetRankingMM,
+): EstadoRankingMM {
+  return {
+    ...estado,
+    tipo: preset.tipo,
+    ordem: preset.ordem,
+    min: preset.minimo,
+  };
 }
 
 /** Lê o estado do hash; valores inválidos voltam ao padrão. Não aplica o mínimo automático. */
