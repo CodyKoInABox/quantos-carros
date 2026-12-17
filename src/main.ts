@@ -23,7 +23,7 @@ import {
   formatarMes,
   formatarPorMil,
 } from "./format";
-import { criarMapa } from "./mapa";
+import { criarMapaPreguicoso } from "./mapa-preguicoso";
 import { criarIndice, criarIndiceLugares, criarIndiceVeiculos } from "./busca";
 import { carregarIndice } from "./mm";
 import { criarBusca } from "./busca-ui";
@@ -388,7 +388,8 @@ async function iniciar(): Promise<void> {
       CLASSES,
     );
 
-    const mapa = await criarMapa({
+    // O MapLibre só é baixado quando o mapa aparece (ver garantirMapa).
+    const mapaPreguicoso = criarMapaPreguicoso(() => ({
       container: el("mapa"),
       municipios,
       divisas,
@@ -436,7 +437,8 @@ async function iniciar(): Promise<void> {
           `<a class="info-link" href="${hashMunicipio(codigo, dados.municipios[codigo]?.nome)}">Ver página da cidade →</a>`;
         info.hidden = false;
       },
-    });
+    }));
+    const mapa = mapaPreguicoso.controle;
 
     // ----- Recorte geográfico (município, estado ou região em foco) -----
     let foco: Foco | null = lerFoco(
@@ -973,6 +975,12 @@ async function iniciar(): Promise<void> {
         }
       }
     }
+    // Link direto para o mapa: espera o mapa antes de esconder "Carregando dados…".
+    if (
+      lerRota(window.location.hash, (c) => c in dados.municipios).pagina ===
+      "mapa"
+    )
+      await mapaPreguicoso.carregar();
     void aplicar(false);
     // Limpa da URL parâmetros de foco inválidos ou repetidos e enquadra o foco vindo da URL.
     if (
@@ -1045,6 +1053,35 @@ async function iniciar(): Promise<void> {
       document.querySelector<HTMLElement>(".controles")!,
     ];
     let mostrandoMunicipio = false;
+    /**
+     * Carrega o mapa na primeira vez que ele aparece. Chamadas feitas antes (cores, valores,
+     * foco) ficam guardadas e são aplicadas quando o mapa é criado.
+     */
+    const garantirMapa = () => {
+      if (mapaPreguicoso.carregado()) {
+        mapa.redimensionar();
+        return;
+      }
+      const jaIniciado = mapaPreguicoso.iniciado();
+      if (!jaIniciado) {
+        carregando.textContent = "Carregando mapa…";
+        carregando.hidden = false;
+      }
+      mapaPreguicoso.carregar().then(
+        () => {
+          carregando.hidden = true;
+          // O contêiner pode ter ficado oculto ou mudado de tamanho durante o carregamento.
+          if (!pagina.hidden) return;
+          mapa.redimensionar();
+        },
+        (erro: unknown) => {
+          console.error(erro);
+          carregando.textContent =
+            "Não foi possível carregar o mapa. Tente recarregar a página.";
+          carregando.hidden = false;
+        },
+      );
+    };
     const mostrarRota = () => {
       const rota = lerRota(window.location.hash, (c) => c in dados.municipios);
       if (rota.pagina !== "ranking-municipios") delete pagina.dataset.rmAba;
@@ -1152,7 +1189,7 @@ async function iniciar(): Promise<void> {
         pagina.hidden = true;
         for (const p of partesMapa) p.hidden = false;
         document.title = TITULO_MAPA;
-        if (mostrandoMunicipio) mapa.redimensionar();
+        if (mostrandoMunicipio || !mapaPreguicoso.carregado()) garantirMapa();
         mostrandoMunicipio = false;
       }
     };
