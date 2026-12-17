@@ -3,6 +3,7 @@
  * Contas puras a partir do índice MM — sem DOM e sem inventar totais.
  */
 
+import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { gerarCsv } from "./csv";
 import type { IndiceMM, Marca, Modelo } from "./mm";
@@ -17,6 +18,24 @@ export type CategoriaExclusivos =
   | "esportivos-iconicos"
   | "eletricos-exclusivos"
   | "motos-exclusivas";
+
+/** Ordenação da lista em `#/exclusivos`. */
+export type OrdemExclusivos = "frota" | "raras" | "nome";
+
+/** Estado de filtros/ordenação da página (além da categoria). */
+export interface EstadoExclusivos {
+  categoria: CategoriaExclusivos | "todas";
+  ordem: OrdemExclusivos;
+  raras: boolean;
+  busca: string;
+}
+
+export const ESTADO_EXCLUSIVOS_PADRAO: EstadoExclusivos = {
+  categoria: "todas",
+  ordem: "frota",
+  raras: false,
+  busca: "",
+};
 
 export interface EntradaCurada {
   slug: string;
@@ -243,23 +262,53 @@ export function ehRotaExclusivos(hash: string): boolean {
 }
 
 /**
+ * Lê filtros/ordenação do hash. Valores inválidos caem no padrão.
+ * Retrocompatível com `#/exclusivos` e `#/exclusivos?cat=superesportivos`.
+ */
+export function lerEstadoExclusivos(hash: string): EstadoExclusivos {
+  const e: EstadoExclusivos = { ...ESTADO_EXCLUSIVOS_PADRAO };
+  if (!ehRotaExclusivos(hash)) return e;
+  const p = new URLSearchParams(partesHash(hash)[1]);
+  const cat = p.get("cat") ?? "";
+  if (IDS_CATEGORIA.has(cat)) e.categoria = cat as CategoriaExclusivos;
+  const ordem = p.get("ordem");
+  if (ordem === "raras" || ordem === "nome") e.ordem = ordem;
+  e.raras = p.get("raras") === "1";
+  e.busca = (p.get("q") ?? "").trim().slice(0, 80);
+  return e;
+}
+
+/**
  * Lê a categoria do hash. Valores inválidos caem em `"todas"`.
  */
 export function lerCategoriaExclusivos(
   hash: string,
 ): CategoriaExclusivos | "todas" {
-  if (!ehRotaExclusivos(hash)) return "todas";
-  const cat = new URLSearchParams(partesHash(hash)[1]).get("cat") ?? "";
-  if (IDS_CATEGORIA.has(cat)) return cat as CategoriaExclusivos;
-  return "todas";
+  return lerEstadoExclusivos(hash).categoria;
+}
+
+/**
+ * Hash canônico de `#/exclusivos` com query só quando difere do padrão
+ * (`cat`, `ordem`, `raras=1`, `q`).
+ */
+export function hashExclusivosEstado(estado: EstadoExclusivos): string {
+  const p = new URLSearchParams();
+  if (estado.categoria && estado.categoria !== "todas")
+    p.set("cat", estado.categoria);
+  if (estado.ordem === "raras" || estado.ordem === "nome")
+    p.set("ordem", estado.ordem);
+  if (estado.raras) p.set("raras", "1");
+  const q = estado.busca.trim();
+  if (q) p.set("q", q);
+  const qs = p.toString().replace(/\+/g, "%20");
+  return qs ? HASH_EXCLUSIVOS + "?" + qs : HASH_EXCLUSIVOS;
 }
 
 /** Hash canônico de `#/exclusivos` (com `?cat=` quando filtrado). */
 export function hashExclusivos(
   categoria: CategoriaExclusivos | "todas" = "todas",
 ): string {
-  if (!categoria || categoria === "todas") return HASH_EXCLUSIVOS;
-  return HASH_EXCLUSIVOS + "?cat=" + categoria;
+  return hashExclusivosEstado({ ...ESTADO_EXCLUSIVOS_PADRAO, categoria });
 }
 
 function mapaMarcas(indice: IndiceMM): Map<string, Marca> {
@@ -292,6 +341,95 @@ function modelosDaMarca(
 
 function ordenarPorTotal(a: MarcaExclusiva, b: MarcaExclusiva): number {
   return b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR");
+}
+
+function ordenarPorRaridade(a: MarcaExclusiva, b: MarcaExclusiva): number {
+  return a.total - b.total || a.nome.localeCompare(b.nome, "pt-BR");
+}
+
+function ordenarPorNome(a: MarcaExclusiva, b: MarcaExclusiva): number {
+  return a.nome.localeCompare(b.nome, "pt-BR");
+}
+
+function ordenarMarcas(
+  marcas: MarcaExclusiva[],
+  ordem: OrdemExclusivos,
+): MarcaExclusiva[] {
+  const cmp =
+    ordem === "raras"
+      ? ordenarPorRaridade
+      : ordem === "nome"
+        ? ordenarPorNome
+        : ordenarPorTotal;
+  return [...marcas].sort(cmp);
+}
+
+function marcaBateBusca(marca: MarcaExclusiva, termo: string): boolean {
+  if (!termo) return true;
+  if (normalizar(marca.nome).includes(termo)) return true;
+  if (normalizar(marca.origem).includes(termo)) return true;
+  return marca.topModelos.some((m) => normalizar(m.nome).includes(termo));
+}
+
+/**
+ * Filtra (raridades / busca) e ordena o recorte já montado, recalculando
+ * `resumo` e `grupos` (grupos vazios somem).
+ */
+export function filtrarOrdenarExclusivos(
+  dados: ExclusivosMontados,
+  estado: Pick<EstadoExclusivos, "ordem" | "raras" | "busca">,
+): ExclusivosMontados {
+  const termo = normalizar(estado.busca);
+  const grupos: GrupoExclusivos[] = [];
+  for (const g of dados.grupos) {
+    let marcas = g.marcas.filter((m) => {
+      if (estado.raras && !m.raridade) return false;
+      return marcaBateBusca(m, termo);
+    });
+    if (!marcas.length) continue;
+    marcas = ordenarMarcas(marcas, estado.ordem);
+    grupos.push({
+      id: g.id,
+      rotulo: g.rotulo,
+      marcas,
+      maxTotal: Math.max(...marcas.map((m) => m.total)),
+    });
+  }
+
+  const marcas = ordenarMarcas(
+    grupos.flatMap((g) => g.marcas),
+    estado.ordem,
+  );
+  const raridades = marcas.filter((m) => m.raridade);
+  const lider = ordenarMarcas(marcas, "frota")[0] ?? null;
+  const totalVeiculos = marcas.reduce((s, m) => s + m.total, 0);
+
+  return {
+    categoria: dados.categoria,
+    grupos,
+    marcas,
+    resumo: {
+      totalVeiculos,
+      totalMarcas: marcas.length,
+      raridades,
+      lider,
+    },
+    comparativos: dados.comparativos,
+  };
+}
+
+/**
+ * Atalho para comparar as até 3 primeiras marcas da lista atual.
+ * `null` se houver menos de 2 marcas visíveis.
+ */
+export function linkCompararTopExclusivos(
+  marcas: readonly MarcaExclusiva[],
+): string | null {
+  if (marcas.length < 2) return null;
+  return hashCompararMM(
+    "marcas",
+    marcas.slice(0, 3).map((m) => m.slug),
+  );
 }
 
 function rotuloCategoria(id: CategoriaExclusivos): string {
@@ -393,20 +531,24 @@ export interface ChipCategoriaExclusivos {
 }
 
 export function chipsCategoriaExclusivos(
-  ativa: CategoriaExclusivos | "todas",
+  estado: EstadoExclusivos | CategoriaExclusivos | "todas",
 ): ChipCategoriaExclusivos[] {
+  const atual: EstadoExclusivos =
+    typeof estado === "string"
+      ? { ...ESTADO_EXCLUSIVOS_PADRAO, categoria: estado }
+      : estado;
   return [
     {
       id: "todas",
       rotulo: "Todas",
-      href: hashExclusivos("todas"),
-      ativo: ativa === "todas",
+      href: hashExclusivosEstado({ ...atual, categoria: "todas" }),
+      ativo: atual.categoria === "todas",
     },
     ...CATALOGO_EXCLUSIVOS.map((c) => ({
       id: c.id as CategoriaExclusivos | "todas",
       rotulo: c.rotulo,
-      href: hashExclusivos(c.id),
-      ativo: ativa === c.id,
+      href: hashExclusivosEstado({ ...atual, categoria: c.id }),
+      ativo: atual.categoria === c.id,
     })),
   ];
 }

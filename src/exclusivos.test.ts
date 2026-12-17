@@ -6,16 +6,22 @@ import type { IndiceMM } from "./mm";
 import {
   CATALOGO_EXCLUSIVOS,
   COMPARATIVOS_EXCLUSIVOS,
+  ESTADO_EXCLUSIVOS_PADRAO,
   LIMIAR_RARIDADE,
   chipsCategoriaExclusivos,
   csvExclusivos,
   ehRotaExclusivos,
+  filtrarOrdenarExclusivos,
   hashExclusivos,
+  hashExclusivosEstado,
   lerCategoriaExclusivos,
+  lerEstadoExclusivos,
+  linkCompararTopExclusivos,
   modeloGenerico,
   montarComparativosExclusivos,
   montarExclusivos,
   nomeArquivoCsvExclusivos,
+  type MarcaExclusiva,
 } from "./exclusivos";
 import { HASH_EXCLUSIVOS, lerRota } from "./rotas";
 
@@ -83,6 +89,70 @@ describe("rota #/exclusivos", () => {
     expect(hashExclusivos("motos-exclusivas")).toBe(
       "#/exclusivos?cat=motos-exclusivas",
     );
+  });
+
+  it("lê e escreve o estado completo (padrões, query e round-trip)", () => {
+    expect(lerEstadoExclusivos("#/exclusivos")).toEqual(
+      ESTADO_EXCLUSIVOS_PADRAO,
+    );
+    expect(lerEstadoExclusivos("#/outra")).toEqual(ESTADO_EXCLUSIVOS_PADRAO);
+    expect(hashExclusivosEstado(ESTADO_EXCLUSIVOS_PADRAO)).toBe("#/exclusivos");
+
+    expect(
+      lerEstadoExclusivos("#/exclusivos?cat=superesportivos"),
+    ).toMatchObject({
+      categoria: "superesportivos",
+      ordem: "frota",
+      raras: false,
+      busca: "",
+    });
+    expect(
+      hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria: "superesportivos",
+      }),
+    ).toBe("#/exclusivos?cat=superesportivos");
+
+    const completo = {
+      categoria: "alto-luxo" as const,
+      ordem: "raras" as const,
+      raras: true,
+      busca: "Itália",
+    };
+    const h = hashExclusivosEstado(completo);
+    expect(h).toContain("cat=alto-luxo");
+    expect(h).toContain("ordem=raras");
+    expect(h).toContain("raras=1");
+    expect(h).toMatch(/q=It(á|%C3%A1)lia/);
+    expect(lerEstadoExclusivos(h)).toEqual(completo);
+
+    expect(
+      lerEstadoExclusivos("#/exclusivos?ordem=nome&q=ferrari"),
+    ).toMatchObject({
+      categoria: "todas",
+      ordem: "nome",
+      raras: false,
+      busca: "ferrari",
+    });
+    expect(
+      lerEstadoExclusivos("#/exclusivos?ordem=zzz&raras=sim&cat=x"),
+    ).toEqual(ESTADO_EXCLUSIVOS_PADRAO);
+
+    // Retrocompatibilidade: APIs antigas continuam válidas.
+    expect(lerCategoriaExclusivos("#/exclusivos?cat=superesportivos")).toBe(
+      "superesportivos",
+    );
+    expect(hashExclusivos("superesportivos")).toBe(
+      "#/exclusivos?cat=superesportivos",
+    );
+    expect(
+      lerEstadoExclusivos(hashExclusivos("eletricos-exclusivos")),
+    ).toMatchObject({
+      categoria: "eletricos-exclusivos",
+      ordem: "frota",
+      raras: false,
+      busca: "",
+    });
   });
 
   it("lerRota reconhece a página", () => {
@@ -291,6 +361,142 @@ describe("links de descoberta", () => {
   });
 });
 
+describe("filtrarOrdenarExclusivos", () => {
+  const base = montarExclusivos(indice, "todas");
+
+  it("filtra só raridades e recalcula o resumo", () => {
+    const f = filtrarOrdenarExclusivos(base, {
+      ordem: "frota",
+      raras: true,
+      busca: "",
+    });
+    expect(f.marcas.length).toBeGreaterThan(0);
+    expect(f.marcas.every((m) => m.raridade)).toBe(true);
+    expect(f.resumo.totalMarcas).toBe(f.marcas.length);
+    expect(f.resumo.raridades).toHaveLength(f.marcas.length);
+    expect(f.resumo.totalVeiculos).toBe(
+      f.marcas.reduce((s, m) => s + m.total, 0),
+    );
+    expect(f.resumo.lider?.slug).toBe(
+      [...f.marcas].sort(
+        (a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"),
+      )[0]!.slug,
+    );
+  });
+
+  it("busca por nome, origem e modelo (sem acentos / case-insensitive)", () => {
+    const porNome = filtrarOrdenarExclusivos(base, {
+      ordem: "frota",
+      raras: false,
+      busca: "Ferrari",
+    });
+    expect(porNome.marcas.map((m) => m.slug)).toEqual(["ferrari"]);
+
+    const porOrigem = filtrarOrdenarExclusivos(base, {
+      ordem: "frota",
+      raras: false,
+      busca: "Italia",
+    });
+    expect(porOrigem.marcas.length).toBeGreaterThan(1);
+    expect(
+      porOrigem.marcas.every((m) =>
+        m.origem.toLowerCase().normalize("NFD").includes("ita"),
+      ),
+    ).toBe(true);
+
+    const urus = filtrarOrdenarExclusivos(base, {
+      ordem: "frota",
+      raras: false,
+      busca: "urus",
+    });
+    expect(urus.marcas.some((m) => m.slug === "lamborghini")).toBe(true);
+
+    const chiron = filtrarOrdenarExclusivos(base, {
+      ordem: "frota",
+      raras: false,
+      busca: "Chiron",
+    });
+    expect(chiron.marcas.map((m) => m.slug)).toContain("bugatti");
+  });
+
+  it("ordena por frota, raras e nome", () => {
+    const frota = filtrarOrdenarExclusivos(base, {
+      ordem: "frota",
+      raras: false,
+      busca: "",
+    });
+    for (let i = 1; i < frota.marcas.length; i++) {
+      expect(frota.marcas[i - 1]!.total).toBeGreaterThanOrEqual(
+        frota.marcas[i]!.total,
+      );
+    }
+
+    const raras = filtrarOrdenarExclusivos(base, {
+      ordem: "raras",
+      raras: false,
+      busca: "",
+    });
+    for (let i = 1; i < raras.marcas.length; i++) {
+      expect(raras.marcas[i - 1]!.total).toBeLessThanOrEqual(
+        raras.marcas[i]!.total,
+      );
+    }
+
+    const nome = filtrarOrdenarExclusivos(base, {
+      ordem: "nome",
+      raras: false,
+      busca: "",
+    });
+    const nomes = nome.marcas.map((m) => m.nome);
+    expect(nomes).toEqual(
+      [...nomes].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    );
+  });
+
+  it("omite grupos vazios após o filtro", () => {
+    const f = filtrarOrdenarExclusivos(base, {
+      ordem: "frota",
+      raras: false,
+      busca: "pagani",
+    });
+    expect(f.grupos).toHaveLength(1);
+    expect(f.grupos[0]!.id).toBe("superesportivos");
+    expect(f.marcas).toHaveLength(1);
+  });
+});
+
+describe("linkCompararTopExclusivos", () => {
+  const marca = (slug: string, total: number): MarcaExclusiva => ({
+    slug,
+    nome: slug,
+    origem: "teste",
+    total,
+    categoria: "superesportivos",
+    raridade: total < LIMIAR_RARIDADE,
+    topModelos: [],
+    qtdModelos: 0,
+  });
+
+  it("devolve null com 0 ou 1 marca e link com 2 ou 3+", () => {
+    expect(linkCompararTopExclusivos([])).toBeNull();
+    expect(linkCompararTopExclusivos([marca("ferrari", 100)])).toBeNull();
+
+    const dois = linkCompararTopExclusivos([
+      marca("ferrari", 100),
+      marca("lamborghini", 80),
+    ]);
+    expect(dois).toBe("#/comparar/marcas?itens=ferrari,lamborghini");
+
+    const tres = linkCompararTopExclusivos([
+      marca("ferrari", 100),
+      marca("lamborghini", 80),
+      marca("mclaren", 50),
+      marca("porsche", 200),
+    ]);
+    expect(tres).toBe("#/comparar/marcas?itens=ferrari,lamborghini,mclaren");
+  });
+});
+
 describe("comparativos e chips", () => {
   it("monta hrefs só com slugs existentes", () => {
     const links = montarComparativosExclusivos(indice);
@@ -308,7 +514,7 @@ describe("comparativos e chips", () => {
     expect(links[0]!.href).toContain("mclaren");
   });
 
-  it("chips de categoria marcam o ativo", () => {
+  it("chips de categoria marcam o ativo e preservam filtros", () => {
     const chips = chipsCategoriaExclusivos("alto-luxo");
     expect(chips[0]).toMatchObject({
       id: "todas",
@@ -318,5 +524,17 @@ describe("comparativos e chips", () => {
     const luxo = chips.find((c) => c.id === "alto-luxo");
     expect(luxo?.ativo).toBe(true);
     expect(luxo?.href).toBe("#/exclusivos?cat=alto-luxo");
+
+    const comFiltro = chipsCategoriaExclusivos({
+      categoria: "superesportivos",
+      ordem: "nome",
+      raras: true,
+      busca: "urus",
+    });
+    const chip = comFiltro.find((c) => c.id === "alto-luxo")!;
+    expect(chip.href).toContain("cat=alto-luxo");
+    expect(chip.href).toContain("ordem=nome");
+    expect(chip.href).toContain("raras=1");
+    expect(chip.href).toContain("q=urus");
   });
 });

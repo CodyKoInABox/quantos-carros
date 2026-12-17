@@ -13,14 +13,19 @@ import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
 import {
   CATALOGO_EXCLUSIVOS,
+  ESTADO_EXCLUSIVOS_PADRAO,
   LIMIAR_RARIDADE,
   chipsCategoriaExclusivos,
-  lerCategoriaExclusivos,
+  filtrarOrdenarExclusivos,
+  hashExclusivosEstado,
+  lerEstadoExclusivos,
+  linkCompararTopExclusivos,
   montarExclusivos,
-  type CategoriaExclusivos,
+  type EstadoExclusivos,
   type ExclusivosMontados,
   type GrupoExclusivos,
   type MarcaExclusiva,
+  type OrdemExclusivos,
 } from "./exclusivos";
 import { formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
@@ -89,10 +94,22 @@ function faixaResumo(m: ExclusivosMontados): string {
   );
 }
 
-function chipsFiltro(ativa: CategoriaExclusivos | "todas"): string {
+function atalhoComparar(m: ExclusivosMontados): string {
+  const href = linkCompararTopExclusivos(m.marcas);
+  if (!href) return "";
+  const n = Math.min(3, m.marcas.length);
+  const rotulo = n === 2 ? "Comparar top 2" : "Comparar top 3";
+  return (
+    `<p class="exc-atalhos rm-acoes">` +
+    `<a class="preset-chip" href="${esc(href)}">${esc(rotulo)}</a>` +
+    `</p>`
+  );
+}
+
+function chipsFiltro(estado: EstadoExclusivos): string {
   return (
     '<div class="rm-presets exc-filtros" role="group" aria-label="Filtrar por categoria">' +
-    chipsCategoriaExclusivos(ativa)
+    chipsCategoriaExclusivos(estado)
       .map((p) => {
         return (
           '<a class="preset-chip' +
@@ -108,6 +125,25 @@ function chipsFiltro(ativa: CategoriaExclusivos | "todas"): string {
       })
       .join("") +
     "</div>"
+  );
+}
+
+function controles(estado: EstadoExclusivos, qtdRaras: number): string {
+  const sel = (v: OrdemExclusivos) => (estado.ordem === v ? " selected" : "");
+  const contagem = qtdRaras > 0 ? ` (${formatarInteiro(qtdRaras)})` : "";
+  return (
+    `<div class="lista-controles ranking-mun-controles exc-controles">` +
+    `<input type="search" id="exc-busca" placeholder="Buscar marca, modelo ou origem…" ` +
+    `aria-label="Buscar marca, modelo ou origem" autocomplete="off" value="${esc(estado.busca)}" />` +
+    `<label>Ordem <select id="exc-ordem" aria-label="Ordenar marcas">` +
+    `<option value="frota"${sel("frota")}>Maior frota</option>` +
+    `<option value="raras"${sel("raras")}>Mais raras primeiro</option>` +
+    `<option value="nome"${sel("nome")}>A–Z</option>` +
+    `</select></label>` +
+    `<label class="rm-favoritas"><input type="checkbox" id="exc-raras"` +
+    (estado.raras ? " checked" : "") +
+    ` /> Só raridades (&lt; ${LIMIAR_RARIDADE})${esc(contagem)}</label>` +
+    `</div>`
   );
 }
 
@@ -185,10 +221,20 @@ function gradeGrupo(g: GrupoExclusivos): string {
   );
 }
 
+function filtroAtivo(estado: EstadoExclusivos): boolean {
+  return estado.raras || estado.busca.trim() !== "";
+}
+
+function vazioFiltrado(): string {
+  return (
+    `<p class="rm-vazio">Nenhuma marca corresponde a estes filtros. ` +
+    `<button type="button" class="filtro-limpar" data-exc-limpar>Limpar filtros</button></p>`
+  );
+}
+
 function gradeFiltrada(m: ExclusivosMontados): string {
-  if (!m.marcas.length)
-    return `<p class="nota">Nenhuma marca desta categoria no índice atual.</p>`;
-  const max = m.marcas[0]!.total;
+  if (!m.marcas.length) return "";
+  const max = Math.max(...m.marcas.map((x) => x.total));
   const rotulo =
     CATALOGO_EXCLUSIVOS.find((c) => c.id === m.categoria)?.rotulo ??
     "Marcas exclusivas";
@@ -201,14 +247,33 @@ function gradeFiltrada(m: ExclusivosMontados): string {
   );
 }
 
-function corpo(m: ExclusivosMontados): string {
-  if (m.categoria === "todas") {
-    return (
-      m.grupos.map(gradeGrupo).join("") ||
-      `<p class="nota">Nenhuma marca exclusiva encontrada no índice.</p>`
-    );
+function corpo(m: ExclusivosMontados, estado: EstadoExclusivos): string {
+  if (!m.marcas.length) {
+    if (filtroAtivo(estado)) return vazioFiltrado();
+    return m.categoria === "todas"
+      ? `<p class="nota">Nenhuma marca exclusiva encontrada no índice.</p>`
+      : `<p class="nota">Nenhuma marca desta categoria no índice atual.</p>`;
   }
+  if (m.categoria === "todas") return m.grupos.map(gradeGrupo).join("");
   return gradeFiltrada(m);
+}
+
+function blocoDinamico(
+  m: ExclusivosMontados,
+  estado: EstadoExclusivos,
+): string {
+  return (
+    faixaResumo(m) +
+    atalhoComparar(m) +
+    chipsComparativos(m) +
+    `<div data-exc-corpo>${corpo(m, estado)}</div>`
+  );
+}
+
+function sincronizarUrl(estado: EstadoExclusivos): void {
+  const novo = hashExclusivosEstado(estado);
+  if (novo === window.location.hash) return;
+  history.replaceState(null, "", novo);
 }
 
 function desenhar(
@@ -216,8 +281,9 @@ function desenhar(
   dados: Dados,
   indice: IndiceMM,
 ): void {
-  const categoria = lerCategoriaExclusivos(window.location.hash);
-  const m = montarExclusivos(indice, categoria);
+  const estado = lerEstadoExclusivos(window.location.hash);
+  const base = montarExclusivos(indice, estado.categoria);
+  const m = filtrarOrdenarExclusivos(base, estado);
   const titulo = "Marcas exclusivas e superesportivos";
   const mesFmt = formatarMes(indice.mes || dados.frota.mes);
   const cartao = prepararCartaoExclusivos(m, mesFmt);
@@ -231,15 +297,77 @@ function desenhar(
     `<p class="municipio-sub">Superesportivos, alto luxo, ícones e elétricos exclusivos registrados no RENAVAM · ` +
     `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `Dados de ${esc(mesFmt)}</p></header>` +
-    chipsFiltro(categoria) +
-    faixaResumo(m) +
-    chipsComparativos(m) +
-    `<div data-exc-corpo>${corpo(m)}</div>` +
+    chipsFiltro(estado) +
+    controles(estado, base.resumo.raridades.length) +
+    `<div data-exc-dinamico>${blocoDinamico(m, estado)}</div>` +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. ` +
     `<a href="${HASH_EXCLUSIVOS}">Ver todas as categorias</a> · ` +
     `<a href="${esc(hashRanking(null))}">Rankings</a>.</p>`;
 
   document.title = tituloPagina(titulo);
+
+  const atualizar = (proximo: EstadoExclusivos, focarBusca = false) => {
+    sincronizarUrl(proximo);
+    const filtrado = filtrarOrdenarExclusivos(base, proximo);
+    const cartaoNovo = prepararCartaoExclusivos(filtrado, mesFmt);
+    if (cartaoNovo) atualizarCacheCartaoExclusivos({ dados: cartaoNovo });
+    else limparCacheCartaoExclusivos();
+
+    const chips = container.querySelector(".exc-filtros");
+    if (chips) chips.outerHTML = chipsFiltro(proximo);
+
+    const din = container.querySelector<HTMLElement>("[data-exc-dinamico]");
+    if (din) din.innerHTML = blocoDinamico(filtrado, proximo);
+
+    ligarLimpar();
+    if (focarBusca)
+      container.querySelector<HTMLInputElement>("#exc-busca")?.focus();
+  };
+
+  const estadoAtual = (): EstadoExclusivos =>
+    lerEstadoExclusivos(window.location.hash);
+
+  const ligarLimpar = () => {
+    container
+      .querySelector("[data-exc-limpar]")
+      ?.addEventListener("click", () => {
+        const limpo: EstadoExclusivos = {
+          ...ESTADO_EXCLUSIVOS_PADRAO,
+          categoria: estadoAtual().categoria,
+        };
+        const busca = container.querySelector<HTMLInputElement>("#exc-busca");
+        if (busca) busca.value = "";
+        const ordem = container.querySelector<HTMLSelectElement>("#exc-ordem");
+        if (ordem) ordem.value = "frota";
+        const raras = container.querySelector<HTMLInputElement>("#exc-raras");
+        if (raras) raras.checked = false;
+        atualizar(limpo, true);
+      });
+  };
+
+  container
+    .querySelector<HTMLInputElement>("#exc-busca")
+    ?.addEventListener("input", (ev) => {
+      const busca = (ev.target as HTMLInputElement).value;
+      atualizar({ ...estadoAtual(), busca });
+    });
+  container
+    .querySelector<HTMLSelectElement>("#exc-ordem")
+    ?.addEventListener("change", (ev) => {
+      const v = (ev.target as HTMLSelectElement).value;
+      const ordem: OrdemExclusivos =
+        v === "raras" || v === "nome" ? v : "frota";
+      atualizar({ ...estadoAtual(), ordem });
+    });
+  container
+    .querySelector<HTMLInputElement>("#exc-raras")
+    ?.addEventListener("change", (ev) => {
+      atualizar({
+        ...estadoAtual(),
+        raras: (ev.target as HTMLInputElement).checked,
+      });
+    });
+  ligarLimpar();
 }
 
 export function renderizarExclusivos(
@@ -247,14 +375,14 @@ export function renderizarExclusivos(
   dados: Dados,
 ): void {
   const id = ++renderAtual;
-  const categoria = lerCategoriaExclusivos(window.location.hash);
+  const estado = lerEstadoExclusivos(window.location.hash);
 
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">Marcas exclusivas e superesportivos</h2>` +
     `<p class="municipio-sub">Carregando marcas exclusivas…</p></header>` +
-    chipsFiltro(categoria) +
+    chipsFiltro(estado) +
     `<p class="carregando-mm" aria-busy="true">Carregando o índice de marcas…</p>`;
 
   document.title = tituloPagina("Marcas exclusivas e superesportivos");
