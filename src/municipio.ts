@@ -8,7 +8,10 @@ import {
   formatarPorMil,
 } from "./format";
 import { porMilHabitantes, ordenarTipos } from "./selecao";
-import { thTipoRankingMunicipios } from "./ranking-municipios";
+import {
+  hashRankingMunicipios,
+  thTipoRankingMunicipios,
+} from "./ranking-municipios";
 import {
   agregar,
   mesmaUf,
@@ -218,20 +221,62 @@ function secaoComparacoes({ dados, codigo, tipos }: Contexto): string {
   );
 }
 
+/** Indicadores da tabela "Posição no ranking" com link para `#/ranking/municipios`. */
+export type IndicadorPosicaoRanking =
+  "total" | "por-mil" | "automoveis-por-mil";
+
+/**
+ * Hash do ranking de municípios para a posição clicável.
+ * `pop: 0` garante que qualquer município (mesmo pequeno) aparece no ranking.
+ */
+export function hrefPosicaoRankingMunicipio(
+  indicador: IndicadorPosicaoRanking,
+  uf: string | null,
+): string {
+  return hashRankingMunicipios({
+    indicador,
+    tipo: "TOTAL",
+    regiao: null,
+    uf: uf ? uf.toUpperCase() : null,
+    pop: 0,
+    porte: "",
+    ordem: "desc",
+  });
+}
+
 function secaoRankings({ dados, codigo }: Contexto): string {
   const total = valoresPorCodigo(dados.frota, "TOTAL");
   const taxas = taxasPorMil(total, dados.municipios);
-  const uf = mesmaUf(codigo);
+  const automoveis = valoresPorCodigo(dados.frota, "AUTOMOVEL");
+  const taxasAutos = taxasPorMil(automoveis, dados.municipios);
+  const filtroUf = mesmaUf(codigo);
+  const ufSigla = dados.municipios[codigo]!.uf;
   const nomeEstado = nomeUf(dados, codigo);
-  const cel = (p: ReturnType<typeof posicao>) =>
-    p ? `${formatarInteiro(p.posicao)}º de ${formatarInteiro(p.de)}` : "–";
-  const linha = (rotulo: string, v: Map<string, number>) =>
-    `<tr><th scope="row">${rotulo}</th><td class="num">${cel(posicao(v, codigo, uf))}</td><td class="num">${cel(posicao(v, codigo))}</td></tr>`;
+  const cel = (
+    p: ReturnType<typeof posicao>,
+    indicador: IndicadorPosicaoRanking,
+    ufColuna: string | null,
+  ) =>
+    p
+      ? `<a href="${esc(hrefPosicaoRankingMunicipio(indicador, ufColuna))}" title="Abrir ranking correspondente">${formatarInteiro(p.posicao)}º de ${formatarInteiro(p.de)}</a>`
+      : "–";
+  const linha = (
+    rotulo: string,
+    v: Map<string, number>,
+    indicador: IndicadorPosicaoRanking,
+  ) =>
+    `<tr><th scope="row">${rotulo}</th>` +
+    `<td class="num">${cel(posicao(v, codigo, filtroUf), indicador, ufSigla)}</td>` +
+    `<td class="num">${cel(posicao(v, codigo), indicador, null)}</td></tr>`;
   return (
     `<section class="secao"><h3>Posição no ranking</h3>` +
     `<div class="tabela-rolagem"><table class="tabela">` +
     `<thead><tr><th scope="col">Critério</th><th scope="col" class="num">Em ${esc(nomeEstado)}</th><th scope="col" class="num">No Brasil</th></tr></thead>` +
-    `<tbody>${linha("Total de veículos", total)}${linha("Veículos por 1.000 hab.", taxas)}</tbody></table></div>` +
+    `<tbody>` +
+    `${linha("Total de veículos", total, "total")}` +
+    `${linha("Veículos por 1.000 hab.", taxas, "por-mil")}` +
+    `${linha("Automóveis por 1.000 hab.", taxasAutos, "automoveis-por-mil")}` +
+    `</tbody></table></div>` +
     `<p class="nota">1º = maior valor. Municípios empatados recebem a mesma posição.</p></section>`
   );
 }
