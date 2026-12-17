@@ -41,6 +41,7 @@ import {
 import { guardarBuscaMapa } from "./memoria-mapa";
 import { TITULO_MAPA, tituloPagina } from "./titulos";
 import { iniciarTema } from "./tema";
+import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
 import { camadaDoTipo, carregarCamadaVeiculo, tituloDaLegenda } from "./camada";
 import type { Camada } from "./camada";
 import {
@@ -1190,8 +1191,10 @@ async function iniciar(): Promise<void> {
     };
     let rotaMapaAnterior = rotaEhMapa();
 
+    const navTopo = document.querySelector(".nav-topo");
     const mostrarRota = () => {
       const rota = lerRota(window.location.hash, (c) => c in dados.municipios);
+      if (navTopo) atualizarNavTopo(navTopo, paginaNavAtiva(rota.pagina));
       sincronizarQueryRota(rota.pagina === "mapa");
       if (rota.pagina !== "ranking-municipios") delete pagina.dataset.rmAba;
       if (rota.pagina !== "mapa") {
