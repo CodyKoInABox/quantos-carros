@@ -3087,3 +3087,244 @@ input:disabled {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Relatórios A4 / "Salvar como PDF" (Ctrl+P). Sem JS: só CSS. */
+@page {
+  margin: 14mm;
+  size: A4;
+}
+
+@media print {
+  /* Força tinta escura em papel branco mesmo com data-tema="escuro". */
+  :root,
+  :root[data-tema="escuro"],
+  html,
+  html[data-tema="escuro"],
+  body,
+  [data-tema="escuro"] {
+    color-scheme: only light;
+    --cor-texto: #1f2328;
+    --cor-fundo: #ffffff;
+    --cor-texto-suave: #57606a;
+    --cor-borda: #d0d7de;
+    --cor-borda-forte: #afb8c1;
+    --cor-superficie: #f6f8fa;
+    --cor-superficie-2: #eaeef2;
+    --cor-linha: #e5e9ee;
+    --cor-link: #0969da;
+    --cor-link-hover: #1d68b2;
+    --cor-acento: #2171b5;
+    --cor-foco: #d9480f;
+    --cor-realce: #eaf2fb;
+    --cor-lider-fundo: #eef6ee;
+    --cor-positivo: #1a7f37;
+    --cor-negativo: #b42318;
+    --cor-apagado: #8c959f;
+    --cor-barra: #4292c6;
+    --cor-azul-vivo: #1f6feb;
+    --cor-sobre-acento: #ffffff;
+    --cor-painel: #ffffff;
+    --cor-sombra: transparent;
+    --cor-sombra-forte: transparent;
+    --cor-borda-amostra: rgba(0, 0, 0, 0.15);
+    --cor-borda-amostra-forte: rgba(0, 0, 0, 0.25);
+    --loc-outros: #dbe4ee;
+    --loc-borda: #ffffff;
+    --loc-alvo-borda: #7a2808;
+    --mapa-fundo: #f4f6f8;
+    --mapa-borda-municipio: #ffffff;
+    --mapa-divisa: #4a4a4a;
+    --mapa-fora-foco: #f4f6f8;
+    --mapa-destaque: #d9480f;
+    --mapa-foco-halo: #ffffff;
+    --mapa-foco: #1f2328;
+    color: var(--cor-texto);
+    background: #ffffff;
+    background-color: #ffffff;
+  }
+
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+  }
+
+  body {
+    display: block;
+    margin: 0;
+  }
+
+  /* Chrome interativo fora do relatório impresso. */
+  .pular-conteudo,
+  .nav-topo,
+  .cabecalho .busca,
+  #busca,
+  .tema-botao,
+  .controles,
+  #mapa-area,
+  .maplibregl-ctrl,
+  .maplibregl-ctrl-bottom-left,
+  .maplibregl-ctrl-bottom-right,
+  .maplibregl-ctrl-top-left,
+  .maplibregl-ctrl-top-right,
+  .copiar-link-area,
+  .copiar-link,
+  .baixar-csv,
+  .salvar-grafico,
+  .salvar-imagem,
+  .cidade-aleatoria,
+  .municipio-comparar,
+  .cmp-link-cidade,
+  .botao-mais,
+  button.rm-csv,
+  .lista-controles,
+  .lug-mun-controles,
+  .lug-mun-uf-filtro,
+  .ranking-mun-controles,
+  .ranking-controles,
+  .rmm-controles,
+  .rmm-busca,
+  .cmp-seletor,
+  .cmp-ficha-acoes,
+  .cmp-busca,
+  .dst-acoes,
+  .ev-controles,
+  .br-ordem-seletor,
+  .ev-dica,
+  .dica,
+  .info,
+  .foco-mapa,
+  .minha-cidade-area {
+    display: none !important;
+  }
+
+  .cabecalho {
+    display: block;
+    padding: 0 0 0.5rem;
+    border-bottom: 1px solid var(--cor-borda);
+    position: static;
+  }
+
+  .cabecalho h1 {
+    font-size: 1.35rem;
+  }
+
+  .subtitulo,
+  .mes {
+    display: inline;
+    margin-left: 0;
+  }
+
+  .mes::before {
+    content: " · ";
+  }
+
+  #conteudo-principal,
+  .pagina,
+  #pagina-municipio {
+    display: block;
+    flex: none;
+    max-width: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .rodape {
+    max-width: none;
+    position: static;
+    margin-top: 1.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--cor-borda);
+  }
+
+  /* Evita cortes estranhos entre páginas. */
+  h1,
+  h2,
+  h3,
+  h4,
+  .municipio-titulo,
+  .secao > h3,
+  .lug-resumo-titulo,
+  .dst-cartao-titulo,
+  .ev-cabecalho {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .resumo > div,
+  .dst-cartao,
+  .destaques li,
+  .ev-grafico,
+  .cmp-grafico,
+  .cmp-ficha,
+  .cmp-cartao-cresc,
+  .cmp-mm-cartao,
+  .cmp-foto,
+  .pp-item,
+  .localizador-figura,
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Largura total, sem sticky/fixed nem clipping de tabelas/SVG. */
+  .tabela-rolagem,
+  .ev-grafico,
+  .pagina,
+  .cmp-tabela,
+  svg {
+    overflow: visible !important;
+    max-width: none;
+  }
+
+  .ev-svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .cmp-tabela th:first-child,
+  [style*="position: sticky"],
+  [style*="position: fixed"] {
+    position: static !important;
+    box-shadow: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  a {
+    color: var(--cor-link);
+    text-decoration: underline;
+  }
+
+  /* Barras e gráficos com cor legível no PDF. */
+  .barra,
+  .lug-barra,
+  .cmp-barra,
+  .cmp-barra > span,
+  .cmp-amostra,
+  .cmp-cor-ponto,
+  .cmp-linha,
+  .ev-grafico,
+  .ev-svg,
+  .ev-area,
+  .ev-linha,
+  .ev-ponto,
+  .localizador-figura svg,
+  .localizador-figura path,
+  .resumo > div,
+  .dst-cartao,
+  .cmp-ficha,
+  .cmp-cartao-cresc,
+  .cmp-mm-cartao {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
