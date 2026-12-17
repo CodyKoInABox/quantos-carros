@@ -5,6 +5,7 @@
  * de marca são posições na lista ordenada de códigos de `municipios.json`.
  */
 
+import { hashCompararMM } from "./comparar-mm-rotas";
 import { buscarJson } from "./dados";
 
 export type Grupo = "veiculo" | "reboque" | "maquina" | "sem_informacao";
@@ -373,6 +374,55 @@ export function destaquesLocais(
     .filter((m) => m.razao >= 1.5)
     .sort((a, b) => b.razao - a.razao)
     .slice(0, limite);
+}
+
+export interface MarcaVizinha {
+  slug: string;
+  nome: string;
+  total: number;
+}
+
+export interface MarcasVizinhas {
+  vizinhas: MarcaVizinha[];
+  /** Hash para comparar a marca atual com até 2 mais próximas em frota. */
+  compararVizinhas: string | null;
+}
+
+/**
+ * Outras marcas do mesmo grupo com frota de porte parecido.
+ * Sem rede — só `indice.marcas`. `null` se o slug não existir no índice.
+ */
+export function marcasVizinhas(
+  indice: IndiceMM,
+  marcaSlug: string,
+  limite = 6,
+): MarcasVizinhas | null {
+  const atual = indice.marcas.find((m) => m.slug === marcaSlug);
+  if (!atual) return null;
+
+  const candidatas = indice.marcas.filter(
+    (m) => m.slug !== marcaSlug && m.grupo === atual.grupo,
+  );
+  if (!candidatas.length) {
+    return { vizinhas: [], compararVizinhas: null };
+  }
+
+  const porProximidade = [...candidatas].sort(
+    (a, b) =>
+      Math.abs(a.total - atual.total) - Math.abs(b.total - atual.total) ||
+      b.total - a.total ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  const maisProximas = porProximidade.slice(0, Math.max(0, limite));
+  const vizinhas = [...maisProximas]
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"))
+    .map((m) => ({ slug: m.slug, nome: m.nome, total: m.total }));
+
+  const ate2 = porProximidade.slice(0, 2).map((m) => m.slug);
+  const compararVizinhas =
+    ate2.length >= 1 ? hashCompararMM("marcas", [marcaSlug, ...ate2]) : null;
+
+  return { vizinhas, compararVizinhas };
 }
 
 // ---------- carregamento (com cache) ----------

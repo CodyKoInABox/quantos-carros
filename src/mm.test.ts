@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { hashCompararMM } from "./comparar-mm-rotas";
 import {
   agruparAnos,
   decodificarLugar,
   desfazerDelta,
   destaquesLocais,
+  marcasVizinhas,
   pedacoDoMunicipio,
   razaoParticipacao,
   resumirAnos,
@@ -11,6 +13,38 @@ import {
   somarPorMarca,
   textoRazao,
 } from "./mm";
+import type { IndiceMM, Marca } from "./mm";
+
+function marca(
+  parcial: Pick<Marca, "id" | "nome" | "slug" | "grupo" | "total">,
+): Marca {
+  return { arquivo: -1, ...parcial };
+}
+
+function indiceCom(marcas: Marca[]): IndiceMM {
+  return {
+    mes: "2026-01",
+    marcas,
+    modelos: [],
+    anos: null,
+    semAno: 0,
+    pedacos: {},
+    idadeMinima: 10,
+    fonte: {
+      fonte: "t",
+      pagina: "t",
+      arquivo: "t",
+      url: "t",
+      modificado_utc: null,
+      total_arquivo: 0,
+      sem_municipio: 0,
+      total_municipios: 0,
+      total_por_tipo: 0,
+      diferenca_por_tipo: 0,
+      marca_modelo_sem_informacao: 0,
+    },
+  };
+}
 
 describe("decodificação", () => {
   it("desfaz delta", () => {
@@ -114,5 +148,123 @@ describe("contas", () => {
     );
     expect(d.map((x) => x.modelo)).toEqual([0]);
     expect(d[0]!.razao).toBeCloseTo(3);
+  });
+});
+
+describe("marcasVizinhas", () => {
+  const indice = indiceCom([
+    marca({
+      id: 0,
+      nome: "Grande",
+      slug: "grande",
+      grupo: "veiculo",
+      total: 1000,
+    }),
+    marca({
+      id: 1,
+      nome: "Média A",
+      slug: "media-a",
+      grupo: "veiculo",
+      total: 520,
+    }),
+    marca({ id: 2, nome: "Alvo", slug: "alvo", grupo: "veiculo", total: 500 }),
+    marca({
+      id: 3,
+      nome: "Média B",
+      slug: "media-b",
+      grupo: "veiculo",
+      total: 480,
+    }),
+    marca({
+      id: 4,
+      nome: "Pequena",
+      slug: "pequena",
+      grupo: "veiculo",
+      total: 50,
+    }),
+    marca({
+      id: 5,
+      nome: "Reboque X",
+      slug: "reboque-x",
+      grupo: "reboque",
+      total: 501,
+    }),
+    marca({
+      id: 6,
+      nome: "Máquina Y",
+      slug: "maquina-y",
+      grupo: "maquina",
+      total: 499,
+    }),
+    marca({
+      id: 7,
+      nome: "Só Reboque",
+      slug: "so-reboque",
+      grupo: "reboque",
+      total: 10,
+    }),
+  ]);
+
+  it("seleciona só o mesmo grupo e exclui a própria marca", () => {
+    const viz = marcasVizinhas(indice, "alvo");
+    expect(viz).not.toBeNull();
+    expect(viz!.vizinhas.every((v) => v.slug !== "alvo")).toBe(true);
+    expect(viz!.vizinhas.map((v) => v.slug)).not.toContain("reboque-x");
+    expect(viz!.vizinhas.map((v) => v.slug)).not.toContain("maquina-y");
+    for (const v of viz!.vizinhas) {
+      const m = indice.marcas.find((x) => x.slug === v.slug)!;
+      expect(m.grupo).toBe("veiculo");
+    }
+  });
+
+  it("prioriza frota parecida, ordena por total desc e respeita o limite", () => {
+    const viz = marcasVizinhas(indice, "alvo", 3);
+    expect(viz!.vizinhas).toHaveLength(3);
+    // |520-500|=20, |480-500|=20, |1000-500|=500, |50-500|=450 → top 3: media-a, media-b, pequena
+    expect(viz!.vizinhas.map((v) => v.slug)).toEqual([
+      "media-a",
+      "media-b",
+      "pequena",
+    ]);
+    for (let i = 1; i < viz!.vizinhas.length; i++) {
+      expect(viz!.vizinhas[i - 1]!.total).toBeGreaterThanOrEqual(
+        viz!.vizinhas[i]!.total,
+      );
+    }
+  });
+
+  it("gera compararVizinhas com a atual + até 2 mais próximas em frota", () => {
+    const viz = marcasVizinhas(indice, "alvo");
+    expect(viz!.compararVizinhas).toBe(
+      hashCompararMM("marcas", ["alvo", "media-a", "media-b"]),
+    );
+    expect(viz!.compararVizinhas!.startsWith("#/comparar/marcas?itens=")).toBe(
+      true,
+    );
+  });
+
+  it("retorna null para slug desconhecido", () => {
+    expect(marcasVizinhas(indice, "nao-existe")).toBeNull();
+  });
+
+  it("retorna lista vazia quando não há outra marca no mesmo grupo", () => {
+    const sozinha = indiceCom([
+      marca({
+        id: 0,
+        nome: "Única Máquina",
+        slug: "unica-maquina",
+        grupo: "maquina",
+        total: 42,
+      }),
+      marca({
+        id: 1,
+        nome: "Carro",
+        slug: "carro",
+        grupo: "veiculo",
+        total: 100,
+      }),
+    ]);
+    const viz = marcasVizinhas(sozinha, "unica-maquina");
+    expect(viz).toEqual({ vizinhas: [], compararVizinhas: null });
   });
 });
