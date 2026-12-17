@@ -26,6 +26,10 @@ import { botaoCidadeAleatoria } from "./atalhos";
 import { tituloMunicipio, tituloPagina } from "./titulos";
 import { valoresPorCodigo } from "./dados";
 import {
+  renderizarComposicaoFrota,
+  valoresPorTipoDeLinha,
+} from "./composicao-frota";
+import {
   preencherMarcasModelos,
   secaoMarcasModelosPlaceholder,
 } from "./municipio-mm";
@@ -158,8 +162,10 @@ function secaoTipos({ dados, codigo, tipos }: Contexto): string {
       );
     })
     .join("");
+  const valores = valoresPorTipoDeLinha(dados.frota.colunas, linha);
   return (
     `<section class="secao"><h3>Veículos por tipo</h3>` +
+    renderizarComposicaoFrota(valores, total) +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% do total</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
     `<tbody>${linhas}</tbody>` +

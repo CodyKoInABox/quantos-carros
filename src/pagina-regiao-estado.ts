@@ -30,6 +30,10 @@ import { cabecalhoEvolucao } from "./salvar-grafico";
 import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
 import {
+  renderizarComposicaoFrota,
+  valoresPorTipoDeLinha,
+} from "./composicao-frota";
+import {
   CAPITAIS,
   REGIOES,
   agregarLugar,
@@ -452,8 +456,13 @@ function secaoTipos(c: Contexto): string {
       );
     })
     .join("");
+  const valores = valoresPorTipoDeLinha(
+    dados.frota.colunas,
+    c.agregado.colunas,
+  );
   return (
     `<section class="secao"><h3>Distribuição por tipo de veículo</h3>` +
+    renderizarComposicaoFrota(valores, c.agregado.total) +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes lug-tipos">` +
     `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th>` +
     `<th scope="col" class="num">% no Brasil</th><th scope="col" class="num">vs. Brasil</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
