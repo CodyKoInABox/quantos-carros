@@ -1,0 +1,217 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { lerRota } from "./rotas";
+import {
+  abaComparar,
+  adicionarItem,
+  hashCompararMM,
+  lerItensComparar,
+  moverItem,
+  removerItem,
+} from "./comparar-mm-rotas";
+import {
+  dadosDoItem,
+  distribuicaoRegioes,
+  montarGeo,
+  resolverItens,
+  resumoMM,
+  topEstados,
+  topMunicipios,
+} from "./comparar-mm";
+import { decodificarBlocoMarca, decodificarIndice } from "./mm";
+import type { Dados } from "./dados";
+
+const json = <T>(p: string): T =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + p, import.meta.url), "utf8"),
+  ) as T;
+
+const indice = decodificarIndice(json("mm/indice.json"));
+
+describe("rotas do comparador de marcas e modelos", () => {
+  it("mantém #/comparar e #/comparar?cidades= na aba cidades", () => {
+    expect(lerRota("#/comparar")).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "cidades",
+      itens: [],
+    });
+    expect(lerRota("#/comparar?cidades=3550308,3304557")).toEqual({
+      pagina: "comparar",
+      cidades: ["3550308", "3304557"],
+      aba: "cidades",
+      itens: [],
+    });
+  });
+
+  it("lê as abas marcas e modelos", () => {
+    expect(abaComparar("#/comparar/marcas")).toBe("marcas");
+    expect(abaComparar("#/comparar/modelos/")).toBe("modelos");
+    expect(abaComparar("#/compararx")).toBeNull();
+    expect(abaComparar("#/comparar/outra")).toBeNull();
+    expect(
+      lerRota("#/comparar/marcas?itens=volkswagen,fiat,chevrolet"),
+    ).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "marcas",
+      itens: ["volkswagen", "fiat", "chevrolet"],
+    });
+    expect(
+      lerRota(
+        "#/comparar/modelos?itens=volkswagen/gol,fiat/uno,chevrolet/onix",
+      ),
+    ).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "modelos",
+      itens: ["volkswagen/gol", "fiat/uno", "chevrolet/onix"],
+    });
+    expect(lerRota("#/comparar/marcas")).toMatchObject({
+      aba: "marcas",
+      itens: [],
+    });
+  });
+
+  it("remove repetidos, inválidos e limita a 3", () => {
+    expect(
+      lerItensComparar(
+        "#/comparar/marcas?itens=Fiat,fiat,chevrolet,ford,jeep,a%20b,,<x>",
+        "marcas",
+      ),
+    ).toEqual(["fiat", "chevrolet", "ford"]);
+    expect(
+      lerItensComparar(
+        "#/comparar/modelos?itens=volkswagen/gol,gol,fiat/uno/x,fiat/uno,volkswagen/gol",
+        "modelos",
+      ),
+    ).toEqual(["volkswagen/gol", "fiat/uno"]);
+    expect(
+      lerItensComparar("#/comparar/modelos?itens=volkswagen%2Fgol", "modelos"),
+    ).toEqual(["volkswagen/gol"]);
+    expect(
+      lerItensComparar(
+        "#/comparar/marcas?itens=volkswagen,nao-existe",
+        "marcas",
+        (c) => c === "volkswagen",
+      ),
+    ).toEqual(["volkswagen"]);
+    // A aba errada não lê os itens da outra.
+    expect(lerItensComparar("#/comparar/marcas?itens=fiat", "modelos")).toEqual(
+      [],
+    );
+  });
+
+  it("escreve a URL e mexe na lista", () => {
+    expect(hashCompararMM("marcas", [])).toBe("#/comparar/marcas");
+    expect(hashCompararMM("marcas", ["fiat", "fiat", "vw"])).toBe(
+      "#/comparar/marcas?itens=fiat,vw",
+    );
+    expect(hashCompararMM("modelos", ["volkswagen/gol", "fiat/uno"])).toBe(
+      "#/comparar/modelos?itens=volkswagen/gol,fiat/uno",
+    );
+    expect(adicionarItem(["a", "b", "c"], "d")).toEqual(["a", "b", "c"]);
+    expect(adicionarItem(["a"], "a")).toEqual(["a"]);
+    expect(adicionarItem(["a"], "b")).toEqual(["a", "b"]);
+    expect(removerItem(["a", "b"], "a")).toEqual(["b"]);
+    expect(moverItem(["a", "b", "c"], 2, -1)).toEqual(["a", "c", "b"]);
+    expect(moverItem(["a", "b"], 0, -1)).toEqual(["a", "b"]);
+  });
+});
+
+describe("comparação de marcas e modelos", () => {
+  const dados = {
+    municipios: json("municipios.json"),
+    frota: json("frota/" + indice.mes + ".json"),
+    meta: json("meta.json"),
+  } as unknown as Dados;
+
+  const arquivo = (marca: number) => {
+    const m = indice.marcas[marca]!;
+    if (m.arquivo < 0)
+      return decodificarBlocoMarca(
+        marca,
+        json("mm/marcas/" + m.slug + ".json"),
+      );
+    const o = json<{ marcas: Record<string, never> }>(
+      "mm/marcas/outras-" + m.arquivo + ".json",
+    );
+    return decodificarBlocoMarca(marca, o.marcas[String(marca)]!);
+  };
+
+  const carregar = (aba: "marcas" | "modelos", chaves: string[]) =>
+    resolverItens(indice, aba, chaves).map((item) =>
+      dadosDoItem(item, arquivo(item.marca), 2026),
+    );
+
+  it("resolve marcas e modelos pelos slugs", () => {
+    const ms = resolverItens(indice, "marcas", [
+      "volkswagen",
+      "nao-existe",
+      "fiat",
+    ]);
+    expect(ms.map((m) => m.nome)).toEqual(["Volkswagen", "Fiat"]);
+    expect(ms[0]!.posicao).toBe(2);
+    expect(ms[1]!.posicao).toBe(3);
+    const mos = resolverItens(indice, "modelos", [
+      "volkswagen/gol",
+      "fiat/uno",
+      "chevrolet/onix",
+      "fiat/nao-existe",
+    ]);
+    expect(mos.map((m) => m.nome)).toEqual([
+      "Volkswagen Gol",
+      "Fiat Uno",
+      "Chevrolet Onix",
+    ]);
+    expect(mos[0]!.total).toBe(
+      indice.modelos.find((m) => m.id === mos[0]!.modelo)!.total,
+    );
+  });
+
+  it("soma a marca inteira e bate com o total do índice", () => {
+    const [vw] = carregar("marcas", ["volkswagen"]);
+    expect(vw!.somaCidades).toBe(vw!.item.total);
+    expect(vw!.municipios).toBeGreaterThan(5000);
+    expect(vw!.idadeMedia).toBeGreaterThan(0);
+  });
+
+  it("calcula o resumo, as regiões e os tops de um modelo", () => {
+    const geo = montarGeo(dados);
+    const ds = carregar("modelos", ["volkswagen/gol", "fiat/uno"]);
+    expect(ds[0]!.somaCidades).toBe(ds[0]!.item.total);
+    const pop = geo.populacao.reduce((a, b) => a + b, 0);
+    const r = resumoMM(ds[0]!, indice.fonte.total_municipios, pop);
+    expect(r.total).toBe(ds[0]!.item.total);
+    expect(r.pctFrota).toBeCloseTo(r.total / indice.fonte.total_municipios, 10);
+    expect(r.porMil).toBeCloseTo((r.total / pop) * 1000, 8);
+    expect(r.municipios).toBe(ds[0]!.municipios);
+    expect(r.pctImportados).toBeGreaterThanOrEqual(0);
+
+    const regioes = distribuicaoRegioes(geo, ds);
+    expect(regioes.map((l) => l.regiao)).toEqual([
+      "Norte",
+      "Nordeste",
+      "Centro-Oeste",
+      "Sudeste",
+      "Sul",
+    ]);
+    for (let i = 0; i < ds.length; i++) {
+      const soma = regioes.reduce((a, l) => a + l.valores[i]!.qtd, 0);
+      expect(soma).toBe(ds[i]!.somaCidades);
+      const pcts = regioes.reduce((a, l) => a + (l.valores[i]!.pct ?? 0), 0);
+      expect(pcts).toBeCloseTo(1, 8);
+    }
+
+    const ufs = topEstados(geo, ds[0]!, dados.meta.ufs);
+    expect(ufs).toHaveLength(5);
+    expect(ufs[0]!.chave).toBe("SP");
+    expect(ufs[0]!.nome).toBe("São Paulo");
+    for (let i = 1; i < ufs.length; i++)
+      expect(ufs[i - 1]!.qtd).toBeGreaterThanOrEqual(ufs[i]!.qtd);
+    const cidades = topMunicipios(geo, ds[0]!);
+    expect(cidades).toHaveLength(5);
+    expect(cidades[0]!.nome).toBe("São Paulo");
+    expect(cidades[0]!.uf).toBe("SP");
+  });
+});

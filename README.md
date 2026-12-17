@@ -78,15 +78,24 @@ baixa `historico/tipo/total.json` quando é escolhido, e elétricos e híbridos 
 `dim/meta.json` e `dim/mapa/combustivel.json`. Boa Esperança do Norte (MT), criado depois de 2013,
 fica fora do ranking de crescimento, com uma nota.
 
-## Comparar cidades
+## Comparar
 
 A página **Comparar cidades** (`#/comparar`), com link no topo, coloca até 3 cidades lado a lado:
 resumo geral (total, população, por 1.000 habitantes e posição no estado e no Brasil), distribuição
 por tipo de veículo, evolução da frota de 2013 a 2026 num mesmo gráfico (em índice 2013 = 100 ou em
 total absoluto, com o crescimento de cada cidade), marcas, modelos e idade da frota, e combustível e
 cor. As cidades ficam na URL, por exemplo `#/comparar?cidades=3550308,3304557`, então o link pode ser
-compartilhado. A página de cada cidade tem o botão **Comparar com outra cidade**. Não há arquivos de
-dados novos: o comparador usa os mesmos arquivos das páginas de cidade, baixados só quando ele é
+compartilhado. A página de cada cidade tem o botão **Comparar com outra cidade**.
+
+O comparador tem três abas: **Cidades**, **Marcas** (`#/comparar/marcas`) e **Modelos**
+(`#/comparar/modelos`). As abas de marcas e modelos comparam até 3 marcas ou modelos lado a lado:
+fotos dos modelos (quando há no catálogo), resumo geral (total, % da frota brasileira, por 1.000
+habitantes, posição no ranking nacional, idade média, % importados e municípios onde aparece),
+distribuição por região e os 5 estados e 5 municípios com mais veículos de cada um. Os itens ficam
+na URL, por exemplo `#/comparar/marcas?itens=volkswagen,fiat,chevrolet` e
+`#/comparar/modelos?itens=volkswagen/gol,fiat/uno,chevrolet/onix`. As páginas de marca e de modelo
+têm os botões **Comparar com outra marca** e **Comparar com outro modelo**. Também não há arquivos
+de dados novos: o comparador usa os mesmos arquivos das páginas de cidade, baixados só quando ele é
 aberto, e o código da página fica num arquivo separado que a página inicial não baixa.
 
 ## Páginas de estado e de região
