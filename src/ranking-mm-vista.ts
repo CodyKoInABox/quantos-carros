@@ -4,7 +4,12 @@ import { baixarCsv } from "./csv";
  * "Mostrar mais", "Comparar top 3" e "Baixar CSV"). Carregada sob demanda.
  */
 
-import { formatarInteiro } from "./format";
+import {
+  atualizarCacheCartaoRanking,
+  limparCacheCartaoRanking,
+  montarDadosCartaoRankingMM,
+} from "./cartao-ranking-png";
+import { formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import type { IndiceMM } from "./mm";
 import { anos, pct } from "./municipio-mm";
@@ -203,23 +208,60 @@ export function ligarVistaMM(
     window.location.hash = novo;
   };
 
+  const atualizarBotoesCartao = (ativo: boolean) => {
+    for (const botao of container.querySelectorAll<HTMLButtonElement>(
+      "[data-baixar-cartao], [data-copiar-cartao]",
+    )) {
+      botao.disabled = !ativo;
+    }
+  };
+
+  const sincronizarCacheCartao = (
+    e: EstadoRankingMM,
+    linhas: readonly LinhaRankingMM[],
+    comDetalhes: boolean,
+  ) => {
+    if (e.tipo === null || linhas.length === 0) {
+      limparCacheCartaoRanking();
+      atualizarBotoesCartao(false);
+      return;
+    }
+    const resumo = resumirRankingMM(linhas, o.totalFrota, comDetalhes);
+    const cartao = montarDadosCartaoRankingMM(e, linhas, {
+      mes: formatarMes(o.indice.mes),
+      uf: o.uf,
+      ufNome: o.nomeLugar,
+      resumo,
+    });
+    if (cartao) atualizarCacheCartaoRanking({ dados: cartao });
+    else limparCacheCartaoRanking();
+    atualizarBotoesCartao(!!cartao);
+  };
+
   const desenhar = async () => {
     const meu = ++pedido;
     const e = estado();
     if (e.tipo === null) {
       corpo.innerHTML = "";
+      limparCacheCartaoRanking();
+      atualizarBotoesCartao(false);
       return;
     }
     const tipo = e.tipo;
     const precisa = infoOrdemMM(e.ordem).detalhes;
     if (precisa && !detalhesCache) {
+      limparCacheCartaoRanking();
+      atualizarBotoesCartao(false);
       corpo.innerHTML = `<p class="carregando-mm" aria-busy="true">Carregando idade, importados e municípios das marcas e modelos…</p>`;
       try {
         detalhesCache = await carregarDetalhesMM(o.indice);
       } catch (err) {
         console.error(err);
-        if (meu === pedido && o.ativo())
+        if (meu === pedido && o.ativo()) {
+          limparCacheCartaoRanking();
+          atualizarBotoesCartao(false);
           corpo.innerHTML = `<p>Não foi possível carregar os detalhes. Tente de novo.</p>`;
+        }
         return;
       }
       if (meu !== pedido || !o.ativo()) return;
@@ -279,6 +321,7 @@ export function ligarVistaMM(
           : "")
       : `<p>Nenhum resultado com esses filtros.</p>`;
     corpo.innerHTML = resumo + faixaResumo + acoes + tabela;
+    sincronizarCacheCartao(e, linhas, comDetalhes);
     corpo
       .querySelector<HTMLButtonElement>("[data-rmm-mais]")
       ?.addEventListener("click", () => {

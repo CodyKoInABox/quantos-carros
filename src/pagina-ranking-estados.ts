@@ -10,6 +10,12 @@ import { esc } from "./html";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoImprimir } from "./imprimir";
+import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import {
+  atualizarCacheCartaoRanking,
+  limparCacheCartaoRanking,
+  montarDadosCartaoRankingEstados,
+} from "./cartao-ranking-png";
 import { tituloPagina } from "./titulos";
 import { hashCompararEstados } from "./comparar-mm-rotas";
 import { hashEstado, hashRegiao } from "./rotas";
@@ -438,6 +444,8 @@ export async function renderizarRankingEstados(
     '" data-voltar>← Voltar ao mapa</a> · ' +
     botaoCopiarLink() +
     " · " +
+    botaoBaixarCartao() +
+    " · " +
     botaoImprimir() +
     "</p>";
   const mesmaAba = container.dataset.reAba === "1";
@@ -479,6 +487,21 @@ export async function renderizarRankingEstados(
       .querySelector("[data-re-csv]")
       ?.addEventListener("click", () => baixarCsvRanking(r, e, tipos));
 
+    const atualizarBotoesCartao = (ativo: boolean) => {
+      for (const botao of container.querySelectorAll<HTMLButtonElement>(
+        "[data-baixar-cartao], [data-copiar-cartao]",
+      )) {
+        botao.disabled = !ativo;
+      }
+    };
+    const cartao = montarDadosCartaoRankingEstados(e, r.linhas, dados, {
+      tipos,
+      mes: formatarMes(dados.frota.mes),
+    });
+    if (cartao) atualizarCacheCartaoRanking({ dados: cartao });
+    else limparCacheCartaoRanking();
+    atualizarBotoesCartao(!!cartao);
+
     const mudar = (parcial: Partial<EstadoRankingEstados>) => {
       const proximo = { ...e, ...parcial };
       window.location.hash = hashRankingEstados({
@@ -509,6 +532,7 @@ export async function renderizarRankingEstados(
     } else window.scrollTo(0, 0);
   } catch (erro) {
     console.error(erro);
+    limparCacheCartaoRanking();
     if (id === renderAtual)
       container.innerHTML =
         voltar +
