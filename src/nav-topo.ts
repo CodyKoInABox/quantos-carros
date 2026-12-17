@@ -16,6 +16,7 @@ export function paginaNavAtiva(pagina: Rota["pagina"]): PaginaNav | null {
       return "brasil";
     case "ranking":
     case "ranking-municipios":
+    case "ranking-estados":
       return "ranking";
     case "comparar":
       return "comparar";

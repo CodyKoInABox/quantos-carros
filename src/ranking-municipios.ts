@@ -362,12 +362,16 @@ export function nomeArquivoCsv(estado: EstadoRankingMunicipios): string {
   );
 }
 
-/** Abas do ranking: Marcas e modelos | Municípios. */
+/** Abas do ranking: Marcas e modelos | Municípios | Estados. */
 export function abasRanking(
-  ativa: "marcas" | "municipios",
+  ativa: "marcas" | "municipios" | "estados",
   uf: string | null,
 ): string {
-  const aba = (chave: "marcas" | "municipios", href: string, texto: string) =>
+  const aba = (
+    chave: "marcas" | "municipios" | "estados",
+    href: string,
+    texto: string,
+  ) =>
     '<a class="aba-ranking' +
     (chave === ativa ? " aba-ativa" : "") +
     '" href="' +
@@ -389,6 +393,7 @@ export function abasRanking(
       hashRankingMunicipios({ indicador: "total", uf, pop: 0, ordem: "desc" }),
       "Municípios",
     ) +
+    aba("estados", "#/ranking/estados", "Estados") +
     "</nav>"
   );
 }
