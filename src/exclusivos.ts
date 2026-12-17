@@ -590,3 +590,86 @@ export function nomeArquivoCsvExclusivos(
     return "quantos-carros-exclusivos.csv";
   return "quantos-carros-exclusivos-" + categoria + ".csv";
 }
+
+/** Item do catálogo curado com href da categoria em `#/exclusivos`. */
+export interface ItemCatalogoExclusivo {
+  slug: string;
+  nomeExibicao: string;
+  categoria: CategoriaExclusivos;
+  rotuloCategoria: string;
+  origem: string;
+  hrefCategoria: string;
+}
+
+/**
+ * Se `slug` pertence ao catálogo de exclusivos, devolve metadados curados;
+ * senão `null` (marcas comuns ficam sem selo).
+ */
+export function buscarCatalogoExclusivo(
+  slug: string,
+): ItemCatalogoExclusivo | null {
+  for (const cat of CATALOGO_EXCLUSIVOS) {
+    for (const e of cat.marcas) {
+      if (e.slug !== slug) continue;
+      return {
+        slug: e.slug,
+        nomeExibicao: e.nome,
+        categoria: cat.id,
+        rotuloCategoria: cat.rotulo,
+        origem: e.origem,
+        hrefCategoria: hashExclusivos(cat.id),
+      };
+    }
+  }
+  return null;
+}
+
+export interface VizinhaExclusiva {
+  slug: string;
+  nome: string;
+  total: number;
+}
+
+export interface VizinhasExclusivas {
+  vizinhas: VizinhaExclusiva[];
+  /** Hash para comparar a marca com até 2 irmãs da mesma categoria. */
+  compararConcorrentes: string | null;
+}
+
+/**
+ * Outras marcas da mesma categoria (com frota > 0 no índice), ordenadas por
+ * total desc. `null` se `slug` não for do catálogo de exclusivos.
+ */
+export function vizinhasExclusivas(
+  indice: IndiceMM,
+  slug: string,
+  limite = 6,
+): VizinhasExclusivas | null {
+  const info = buscarCatalogoExclusivo(slug);
+  if (!info) return null;
+
+  const cat = CATALOGO_EXCLUSIVOS.find((c) => c.id === info.categoria);
+  if (!cat) return null;
+
+  const mapa = mapaMarcas(indice);
+  const vizinhas: VizinhaExclusiva[] = [];
+  for (const e of cat.marcas) {
+    if (e.slug === slug) continue;
+    const m = mapa.get(e.slug);
+    if (!m || m.total <= 0) continue;
+    vizinhas.push({ slug: e.slug, nome: e.nome, total: m.total });
+  }
+  vizinhas.sort(
+    (a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  const limitadas = vizinhas.slice(0, Math.max(0, limite));
+  const compararConcorrentes =
+    limitadas.length >= 1
+      ? hashCompararMM("marcas", [
+          slug,
+          ...limitadas.slice(0, 2).map((v) => v.slug),
+        ])
+      : null;
+
+  return { vizinhas: limitadas, compararConcorrentes };
+}

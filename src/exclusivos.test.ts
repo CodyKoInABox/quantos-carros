@@ -8,6 +8,7 @@ import {
   COMPARATIVOS_EXCLUSIVOS,
   ESTADO_EXCLUSIVOS_PADRAO,
   LIMIAR_RARIDADE,
+  buscarCatalogoExclusivo,
   chipsCategoriaExclusivos,
   csvExclusivos,
   ehRotaExclusivos,
@@ -21,6 +22,7 @@ import {
   montarComparativosExclusivos,
   montarExclusivos,
   nomeArquivoCsvExclusivos,
+  vizinhasExclusivas,
   type MarcaExclusiva,
 } from "./exclusivos";
 import { HASH_EXCLUSIVOS, lerRota } from "./rotas";
@@ -494,6 +496,92 @@ describe("linkCompararTopExclusivos", () => {
       marca("porsche", 200),
     ]);
     expect(tres).toBe("#/comparar/marcas?itens=ferrari,lamborghini,mclaren");
+  });
+});
+
+describe("buscarCatalogoExclusivo", () => {
+  it("devolve metadados de marca exclusiva conhecida", () => {
+    const ferrari = buscarCatalogoExclusivo("ferrari");
+    expect(ferrari).toMatchObject({
+      slug: "ferrari",
+      nomeExibicao: "Ferrari",
+      categoria: "superesportivos",
+      rotuloCategoria: "Superesportivos e hipercarros",
+      origem: "Itália · superesportivos",
+      hrefCategoria: "#/exclusivos?cat=superesportivos",
+    });
+
+    const rolls = buscarCatalogoExclusivo("rolls-royce");
+    expect(rolls).toMatchObject({
+      slug: "rolls-royce",
+      nomeExibicao: "Rolls-Royce",
+      categoria: "alto-luxo",
+      hrefCategoria: "#/exclusivos?cat=alto-luxo",
+    });
+  });
+
+  it("retorna null para marca comum fora do catálogo", () => {
+    expect(buscarCatalogoExclusivo("fiat")).toBeNull();
+    expect(buscarCatalogoExclusivo("volkswagen")).toBeNull();
+    expect(buscarCatalogoExclusivo("honda")).toBeNull();
+    expect(buscarCatalogoExclusivo("inexistente")).toBeNull();
+  });
+});
+
+describe("vizinhasExclusivas", () => {
+  it("exclui a própria marca, ordena por frota e respeita o limite", () => {
+    const viz = vizinhasExclusivas(indice, "ferrari");
+    expect(viz).not.toBeNull();
+    expect(viz!.vizinhas.every((v) => v.slug !== "ferrari")).toBe(true);
+    expect(viz!.vizinhas.length).toBeGreaterThan(0);
+    expect(viz!.vizinhas.length).toBeLessThanOrEqual(6);
+
+    for (let i = 1; i < viz!.vizinhas.length; i++) {
+      expect(viz!.vizinhas[i - 1]!.total).toBeGreaterThanOrEqual(
+        viz!.vizinhas[i]!.total,
+      );
+    }
+
+    const limitado = vizinhasExclusivas(indice, "ferrari", 2);
+    expect(limitado!.vizinhas).toHaveLength(2);
+    expect(limitado!.vizinhas.map((v) => v.slug)).toEqual(
+      viz!.vizinhas.slice(0, 2).map((v) => v.slug),
+    );
+  });
+
+  it("gera compararConcorrentes com a própria marca + até 2 vizinhas", () => {
+    const viz = vizinhasExclusivas(indice, "ferrari");
+    expect(viz!.compararConcorrentes).toBeTruthy();
+    expect(
+      viz!.compararConcorrentes!.startsWith("#/comparar/marcas?itens="),
+    ).toBe(true);
+    expect(viz!.compararConcorrentes).toContain("ferrari");
+    const top2 = viz!.vizinhas.slice(0, 2).map((v) => v.slug);
+    for (const s of top2) {
+      expect(viz!.compararConcorrentes).toContain(s);
+    }
+    // Ferrari × Lamborghini × McLaren (quando as duas lideram a categoria).
+    expect(viz!.compararConcorrentes).toMatch(/lamborghini/);
+    expect(viz!.compararConcorrentes).toMatch(/mclaren/);
+  });
+
+  it("retorna null para marca fora do catálogo", () => {
+    expect(vizinhasExclusivas(indice, "fiat")).toBeNull();
+    expect(vizinhasExclusivas(indice, "toyota")).toBeNull();
+  });
+});
+
+describe("integração em pagina-mm", () => {
+  it("usa buscarCatalogoExclusivo e vizinhasExclusivas", () => {
+    const src = readFileSync(
+      new URL("./pagina-mm.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain("buscarCatalogoExclusivo");
+    expect(src).toContain("vizinhasExclusivas");
+    expect(src).toContain("exc-selo-link");
+    expect(src).toContain("exc-badge-raridade");
+    expect(src).toContain("Outras marcas em");
   });
 });
 
