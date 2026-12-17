@@ -27,6 +27,7 @@ import { criarMapa } from "./mapa";
 import { criarIndice, criarIndiceLugares, criarIndiceVeiculos } from "./busca";
 import { carregarIndice } from "./mm";
 import { criarBusca } from "./busca-ui";
+import { ligarAtalhos, ligarCidadeAleatoria } from "./atalhos";
 import { renderizarMunicipio } from "./municipio";
 import { renderizarMarca, renderizarModelo } from "./pagina-mm";
 import { renderizarRanking } from "./pagina-ranking";
@@ -317,8 +318,10 @@ async function iniciar(): Promise<void> {
       criarIndice(dados.municipios).concat(criarIndiceLugares(dados.meta.ufs)),
       {
         carregarMais: () => carregarIndice().then(criarIndiceVeiculos),
+        dicaAtalho: true,
       },
     );
+    ligarCidadeAleatoria(dados.municipios);
 
     const tipos = ordenarTipos(dados.meta.tipos).filter((t) =>
       dados.frota.colunas.includes(t.coluna),
@@ -1024,10 +1027,17 @@ async function iniciar(): Promise<void> {
       );
     });
 
-    info.querySelector(".info-fechar")!.addEventListener("click", () => {
+    const fecharInfo = () => {
       info.hidden = true;
       codigoInfo = null;
       mapa.destacar(null);
+    };
+    info.querySelector(".info-fechar")!.addEventListener("click", fecharInfo);
+    ligarAtalhos({
+      busca: el("busca"),
+      paineis: [maisFiltros, ltCaixa],
+      info,
+      fecharInfo,
     });
     const pagina = el("pagina-municipio");
     const partesMapa = [

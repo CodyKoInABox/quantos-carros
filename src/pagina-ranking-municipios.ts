@@ -8,6 +8,7 @@ import { carregarTipoHistorico, mesCurto } from "./historico";
 import { esc } from "./html";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import { botaoCidadeAleatoria } from "./atalhos";
 import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
 import { hashEstado, hashMunicipio } from "./rotas";
@@ -245,6 +246,7 @@ function acoes(r: ResultadoRanking, n: number): string {
         (total === 1 ? " município" : " municípios") +
         ")</button>",
     );
+  links.push(botaoCidadeAleatoria());
   return (
     '<p class="rm-mostrando">Mostrando ' +
     formatarInteiro(Math.min(n, total)) +

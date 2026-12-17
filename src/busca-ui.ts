@@ -13,6 +13,8 @@ export interface OpcoesBusca {
   /** id do campo (padrão "busca-cidades"). */
   id?: string;
   rotulo?: string;
+  /** Mostra a dica "/" de atalho de teclado na borda direita do campo. */
+  dicaAtalho?: boolean;
   /** Em vez de abrir a página do resultado. */
   aoEscolher?: (item: ItemBusca) => void;
 }
@@ -32,7 +34,12 @@ export function criarBusca(
   container.innerHTML =
     `<label class="sr-only" for="${id}">${esc(rotulo)}</label>` +
     `<input id="${id}" type="search" placeholder="${esc(rotulo)}…" autocomplete="off" spellcheck="false"` +
-    ` role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-lista" />` +
+    ` role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-lista"` +
+    (opcoes.dicaAtalho ? ` aria-keyshortcuts="/"` : "") +
+    ` />` +
+    (opcoes.dicaAtalho
+      ? `<kbd class="busca-atalho" aria-hidden="true" title="Aperte / para buscar">/</kbd>`
+      : "") +
     `<ul id="${id}-lista" class="busca-lista" role="listbox" aria-label="Resultados da busca" hidden></ul>`;
   const input = container.querySelector<HTMLInputElement>("input")!;
   const lista = container.querySelector<HTMLUListElement>("ul")!;
