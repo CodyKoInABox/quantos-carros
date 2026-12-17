@@ -2079,6 +2079,16 @@ button.rm-csv {
   white-space: nowrap;
 }
 
+.re-regiao {
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+  font-size: 0.9em;
+}
+
+.re-tabela .mapa-celula {
+  white-space: nowrap;
+}
+
 /* Celular: cada município do ranking vira um cartão com o valor à direita do nome. */
 @media (max-width: 600px) {
   .rm-tabela tbody th {

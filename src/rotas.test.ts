@@ -92,6 +92,23 @@ describe("rotas de ranking", () => {
     expect(hashRanking(null)).toBe("#/ranking");
     expect(hashRanking("SP")).toBe("#/ranking/sp");
   });
+  it("lê a aba Estados do ranking", () => {
+    expect(lerRota("#/ranking/estados")).toEqual({
+      pagina: "ranking-estados",
+      estado: { indicador: "total", regiao: null, ordem: "desc" },
+    });
+    expect(
+      lerRota("#/ranking/estados?indicador=crescimento&regiao=nordeste"),
+    ).toEqual({
+      pagina: "ranking-estados",
+      estado: {
+        indicador: "crescimento",
+        regiao: "nordeste",
+        ordem: "desc",
+      },
+    });
+    expect(lerRota("#/ranking/estadosx")).toEqual({ pagina: "mapa" });
+  });
 });
 
 describe("rota #/destaques", () => {

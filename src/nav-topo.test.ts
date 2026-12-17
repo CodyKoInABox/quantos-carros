@@ -7,6 +7,7 @@ describe("paginaNavAtiva", () => {
     expect(paginaNavAtiva("brasil")).toBe("brasil");
     expect(paginaNavAtiva("ranking")).toBe("ranking");
     expect(paginaNavAtiva("ranking-municipios")).toBe("ranking");
+    expect(paginaNavAtiva("ranking-estados")).toBe("ranking");
     expect(paginaNavAtiva("comparar")).toBe("comparar");
     expect(paginaNavAtiva("sobre")).toBe("sobre");
   });

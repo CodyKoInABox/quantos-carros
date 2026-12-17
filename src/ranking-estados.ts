@@ -1,0 +1,284 @@
+/** Ranking de estados: indicadores, filtro por região, ordenação, CSV e estado na URL. Contas puras, sem DOM. */
+
+import type { Dados } from "./dados";
+import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
+import type { MapaDim } from "./dim-mapa";
+import type { NacionalHistorico } from "./historico";
+import {
+  INDICADORES,
+  SLUGS_ELETRICOS,
+  infoIndicador,
+} from "./ranking-municipios";
+import type { IndicadorMunicipios, InfoIndicador } from "./ranking-municipios";
+import {
+  REGIOES,
+  agregarLugar,
+  coluna,
+  crescimentoSerie,
+  porMil,
+  regiaoDaUf,
+  regiaoPorSlug,
+} from "./regiao-estado";
+
+export type IndicadorEstados = IndicadorMunicipios;
+export type OrdemEstados = "desc" | "asc";
+
+export interface EstadoRankingEstados {
+  indicador: IndicadorEstados;
+  /** Slug da região ou null para todas. */
+  regiao: string | null;
+  ordem: OrdemEstados;
+}
+
+export { INDICADORES, infoIndicador, SLUGS_ELETRICOS };
+
+export const FILTROS_REGIAO: readonly {
+  slug: string | null;
+  rotulo: string;
+}[] = [
+  { slug: null, rotulo: "Todas as regiões" },
+  ...REGIOES.map((r) => ({ slug: r.slug, rotulo: r.nome })),
+];
+
+export const ESTADO_PADRAO: EstadoRankingEstados = {
+  indicador: "total",
+  regiao: null,
+  ordem: "desc",
+};
+
+export function infoIndicadorEstados(chave: IndicadorEstados): InfoIndicador {
+  return infoIndicador(chave);
+}
+
+function partesHash(hash: string): [string, string] {
+  const i = hash.indexOf("?");
+  return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
+}
+
+/** O hash é a aba Estados do ranking? Aceita "#/ranking/estados" e "#/rankings/estados". */
+export function ehRotaRankingEstados(hash: string): boolean {
+  return /^#\/rankings?\/estados\/?$/i.test(partesHash(hash)[0]);
+}
+
+/** Lê o estado da aba Estados a partir do hash; valores inválidos voltam ao padrão. */
+export function lerEstadoRankingEstados(hash: string): EstadoRankingEstados {
+  const e: EstadoRankingEstados = { ...ESTADO_PADRAO };
+  if (!ehRotaRankingEstados(hash)) return e;
+  const p = new URLSearchParams(partesHash(hash)[1]);
+  const ind = p.get("indicador");
+  if (ind && INDICADORES.some((i) => i.chave === ind))
+    e.indicador = ind as IndicadorEstados;
+  const reg = p.get("regiao")?.toLowerCase() ?? "";
+  const r = reg ? regiaoPorSlug(reg) : null;
+  if (r) e.regiao = r.slug;
+  if (p.get("ordem") === "asc") e.ordem = "asc";
+  return e;
+}
+
+/** Hash da aba Estados; só escreve o que difere do padrão. */
+export function hashRankingEstados(e: EstadoRankingEstados): string {
+  const p = new URLSearchParams();
+  if (e.indicador !== ESTADO_PADRAO.indicador) p.set("indicador", e.indicador);
+  if (e.regiao) p.set("regiao", e.regiao);
+  if (e.ordem !== ESTADO_PADRAO.ordem) p.set("ordem", e.ordem);
+  const q = p.toString();
+  return "#/ranking/estados" + (q ? "?" + q : "");
+}
+
+export interface LinhaRankingEstado {
+  uf: string;
+  nome: string;
+  regiaoSlug: string;
+  regiao: string;
+  populacao: number;
+  municipios: number;
+  total: number;
+  /** Participação na frota do Brasil (%). */
+  pctBrasil: number | null;
+  /** Valor do indicador; null quando não pode ser calculado. */
+  valor: number | null;
+}
+
+export interface ExtrasRankingEstados {
+  /** Série histórica nacional, só para o indicador de crescimento. */
+  nacional?: NacionalHistorico | null;
+  /** Combustível por município e slugs, só para elétricos e híbridos. */
+  combustivel?: { mapa: MapaDim; categorias: readonly string[] } | null;
+}
+
+/** Participação (%) de elétricos e híbridos na frota de cada UF. */
+export function eletricosPorUf(
+  dados: Pick<Dados, "municipios">,
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_ELETRICOS.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria de elétricos e híbridos encontrada");
+  const soma = new Map<string, { total: number; eletricos: number }>();
+  mapa.municipios.forEach((codigo, i) => {
+    const uf = dados.municipios[String(codigo)]?.uf;
+    if (!uf) return;
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const eletricos = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    const cur = soma.get(uf) ?? { total: 0, eletricos: 0 };
+    cur.total += total;
+    cur.eletricos += eletricos;
+    soma.set(uf, cur);
+  });
+  const out = new Map<string, number | null>();
+  for (const [uf, s] of soma)
+    out.set(uf, s.total > 0 ? (s.eletricos / s.total) * 100 : null);
+  return out;
+}
+
+function valoresDoIndicador(
+  dados: Dados,
+  indicador: IndicadorEstados,
+  extras: ExtrasRankingEstados,
+): (uf: string) => number | null {
+  switch (indicador) {
+    case "total":
+      return (uf) => agregarLugar(dados, [uf]).total;
+    case "por-mil":
+      return (uf) => {
+        const a = agregarLugar(dados, [uf]);
+        return porMil(a.total, a.populacao);
+      };
+    case "automoveis-por-mil":
+      return (uf) => {
+        const a = agregarLugar(dados, [uf]);
+        return porMil(coluna(dados.frota, a, "AUTOMOVEL"), a.populacao);
+      };
+    case "motocicletas-por-mil":
+      return (uf) => {
+        const a = agregarLugar(dados, [uf]);
+        return porMil(coluna(dados.frota, a, "MOTOCICLETA"), a.populacao);
+      };
+    case "crescimento": {
+      if (!extras.nacional)
+        throw new Error("Série histórica nacional não carregada");
+      const series = extras.nacional.series;
+      return (uf) => crescimentoSerie(series[uf]?.TOTAL);
+    }
+    case "eletricos": {
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = eletricosPorUf(
+        dados,
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
+      return (uf) => m.get(uf) ?? null;
+    }
+  }
+}
+
+export interface ResultadoRankingEstados {
+  /** Linhas com valor, já filtradas e ordenadas. */
+  linhas: LinhaRankingEstado[];
+  /** Estados que passaram no filtro mas não têm valor para o indicador. */
+  semValor: LinhaRankingEstado[];
+}
+
+/** Monta o ranking das UFs para o estado escolhido. */
+export function montarRankingEstados(
+  dados: Dados,
+  estado: EstadoRankingEstados,
+  extras: ExtrasRankingEstados = {},
+): ResultadoRankingEstados {
+  const valor = valoresDoIndicador(dados, estado.indicador, extras);
+  const brasil = agregarLugar(dados, null);
+  const regiao = estado.regiao ? regiaoPorSlug(estado.regiao) : null;
+  const ufs = regiao ? regiao.ufs : Object.keys(dados.meta.ufs);
+  const linhas: LinhaRankingEstado[] = [];
+  const semValor: LinhaRankingEstado[] = [];
+  for (const uf of ufs) {
+    const nome = dados.meta.ufs[uf];
+    if (!nome) continue;
+    const a = agregarLugar(dados, [uf]);
+    const reg = regiaoDaUf(uf);
+    const l: LinhaRankingEstado = {
+      uf,
+      nome,
+      regiaoSlug: reg?.slug ?? "",
+      regiao: reg?.nome ?? "",
+      populacao: a.populacao,
+      municipios: a.municipios,
+      total: a.total,
+      pctBrasil: brasil.total > 0 ? (a.total / brasil.total) * 100 : null,
+      valor: valor(uf),
+    };
+    (l.valor === null ? semValor : linhas).push(l);
+  }
+  const sinal = estado.ordem === "asc" ? 1 : -1;
+  linhas.sort(
+    (a, b) =>
+      sinal * (a.valor! - b.valor!) || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  semValor.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  return { linhas, semValor };
+}
+
+function numeroCsv(v: number, casas: number): string {
+  return v.toFixed(casas).replace(".", ",");
+}
+
+export { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
+
+/** CSV (UTF-8 com BOM, separador ";") do ranking inteiro, na ordem mostrada. */
+export function csvRankingEstados(
+  resultado: ResultadoRankingEstados,
+  estado: EstadoRankingEstados,
+): string {
+  const info = infoIndicadorEstados(estado.indicador);
+  const cabecalho = [
+    "Posição",
+    "UF",
+    "Estado",
+    "Região",
+    "Municípios",
+    "População",
+    "Total de veículos",
+    "% do Brasil",
+  ];
+  if (estado.indicador !== "total") cabecalho.push(info.coluna);
+  const linhas = [cabecalho.map(campoCsv).join(";")];
+  const formatar = (v: number) =>
+    info.formato === "inteiro"
+      ? String(v)
+      : info.formato === "por-mil"
+        ? numeroCsv(v, 1)
+        : numeroCsv(v, 2);
+  resultado.linhas.forEach((l, i) => {
+    const campos: (string | number)[] = [
+      i + 1,
+      l.uf,
+      l.nome,
+      l.regiao,
+      l.municipios,
+      l.populacao,
+      l.total,
+      l.pctBrasil === null ? "" : numeroCsv(l.pctBrasil, 2),
+    ];
+    if (estado.indicador !== "total") campos.push(formatar(l.valor!));
+    linhas.push(campos.map(campoCsv).join(";"));
+  });
+  return BOM_UTF8 + linhas.join("\r\n") + "\r\n";
+}
+
+/** Nome do arquivo CSV baixado. */
+export function nomeArquivoCsvEstados(estado: EstadoRankingEstados): string {
+  return (
+    [
+      "ranking-estados",
+      estado.indicador,
+      estado.regiao ? estado.regiao : null,
+      estado.ordem === "asc" ? "menores" : null,
+    ]
+      .filter(Boolean)
+      .join("-") + ".csv"
+  );
+}

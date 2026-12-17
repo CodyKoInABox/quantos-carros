@@ -1277,6 +1277,7 @@ async function iniciar(): Promise<void> {
       if (navTopo) atualizarNavTopo(navTopo, paginaNavAtiva(rota.pagina));
       sincronizarQueryRota(rota.pagina === "mapa");
       if (rota.pagina !== "ranking-municipios") delete pagina.dataset.rmAba;
+      if (rota.pagina !== "ranking-estados") delete pagina.dataset.reAba;
       if (rota.pagina !== "mapa") {
         if (rota.pagina === "municipio")
           renderizarMunicipio(pagina, dados, rota.codigo, municipios);
@@ -1313,6 +1314,19 @@ async function iniciar(): Promise<void> {
               const atual = lerRota(window.location.hash);
               if (atual.pagina === "ranking-municipios")
                 void m.renderizarRankingMunicipios(pagina, dados, atual.estado);
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar o ranking. Tente recarregar a página.</p>";
+            },
+          );
+        } else if (rota.pagina === "ranking-estados") {
+          void import("./pagina-ranking-estados").then(
+            (m) => {
+              const atual = lerRota(window.location.hash);
+              if (atual.pagina === "ranking-estados")
+                void m.renderizarRankingEstados(pagina, dados, atual.estado);
             },
             (erro: unknown) => {
               console.error(erro);
