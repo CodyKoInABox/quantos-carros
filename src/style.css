@@ -1300,6 +1300,7 @@ body {
   font-size: 0.9rem;
   font-weight: 600;
   text-decoration: none;
+  background: var(--cor-fundo);
 }
 
 .cmp-link-cidade:hover {
@@ -2263,4 +2264,70 @@ input::placeholder {
 select:disabled,
 input:disabled {
   color: var(--cor-texto-suave);
+}
+
+/* Dica "/" dentro da busca do topo (só no computador; some com o foco ou ao digitar). */
+.busca-atalho {
+  display: none;
+}
+
+@media (min-width: 601px) and (hover: hover) {
+  #busca input {
+    padding-right: 2rem;
+  }
+
+  #busca .busca-atalho {
+    position: absolute;
+    top: 50%;
+    right: 0.45rem;
+    transform: translateY(-50%);
+    display: inline-block;
+    min-width: 1.1rem;
+    padding: 0 0.2rem;
+    border: 1px solid var(--cor-borda);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--cor-superficie);
+    color: var(--cor-texto-suave);
+    font: inherit;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  #busca:focus-within .busca-atalho,
+  #busca input:not(:placeholder-shown) ~ .busca-atalho {
+    display: none;
+  }
+}
+
+/* Botão "Cidade aleatória". */
+.cidade-aleatoria {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--cor-link);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.cidade-aleatoria .aleatoria-icone {
+  flex: none;
+}
+
+.rm-acoes .cidade-aleatoria {
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  padding: 0.2rem 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--cor-fundo);
 }
