@@ -116,6 +116,27 @@ export const PAISES_EXCLUSIVOS = [
     nome: "EUA/Irlanda",
     aliases: ["irlanda", "irlandeses"],
   },
+  {
+    slug: "brasil",
+    nome: "Brasil",
+    aliases: [
+      "brasileiros",
+      "brasileiras",
+      "nacionais",
+      "fora de serie",
+      "fora-de-serie",
+    ],
+  },
+  {
+    slug: "japao",
+    nome: "Japão",
+    aliases: ["japoneses", "japonesas", "carros japoneses"],
+  },
+  {
+    slug: "coreia-do-sul",
+    nome: "Coreia do Sul",
+    aliases: ["coreanos", "coreanas", "sul-coreanos", "sul coreanos", "coreia"],
+  },
 ] as const;
 
 /** Hash `#/exclusivos?cat=<id>` (mesmo formato de `hashExclusivos` em exclusivos.ts). */

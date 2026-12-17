@@ -204,8 +204,8 @@ describe("marcas exclusivas na busca", () => {
 
   it("cria a seção, as 5 categorias e os países com hashes canônicos", () => {
     expect(CATEGORIAS_EXCLUSIVAS).toHaveLength(5);
-    expect(PAISES_EXCLUSIVOS).toHaveLength(8);
-    expect(exclusivos).toHaveLength(1 + 5 + 8);
+    expect(PAISES_EXCLUSIVOS).toHaveLength(11);
+    expect(exclusivos).toHaveLength(1 + 5 + 11);
     expect(exclusivos[0]).toMatchObject({
       tipo: "exclusivos",
       nome: "Marcas exclusivas",
@@ -299,6 +299,17 @@ describe("marcas exclusivas na busca", () => {
     expect(buscar(tudo, "eua")[0]?.hash).toBe("#/exclusivos?pais=eua");
     expect(buscar(tudo, "holanda")[0]?.hash).toBe(
       "#/exclusivos?pais=paises-baixos",
+    );
+    expect(buscar(tudo, "japoneses")[0]?.hash).toBe("#/exclusivos?pais=japao");
+    expect(buscar(tudo, "coreanos")[0]?.hash).toBe(
+      "#/exclusivos?pais=coreia-do-sul",
+    );
+    expect(buscar(tudo, "brasileiros")[0]?.hash).toBe(
+      "#/exclusivos?pais=brasil",
+    );
+    expect(buscar(tudo, "nacionais")[0]?.hash).toBe("#/exclusivos?pais=brasil");
+    expect(buscar(tudo, "fora de serie")[0]?.hash).toBe(
+      "#/exclusivos?pais=brasil",
     );
   });
 

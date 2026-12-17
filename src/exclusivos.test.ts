@@ -71,8 +71,62 @@ describe("constantes", () => {
     for (const cat of CATALOGO_EXCLUSIVOS) {
       for (const e of cat.marcas) {
         expect(noIndice.has(e.slug), e.slug).toBe(true);
+        const marca = indice.marcas.find((m) => m.slug === e.slug)!;
+        expect(marca.grupo, e.slug).toBe("veiculo");
+        expect(marca.total, e.slug).toBeGreaterThan(0);
       }
     }
+  });
+
+  it("inclui raridades e fora-de-série reais do RENAVAM", () => {
+    const porCat = Object.fromEntries(
+      CATALOGO_EXCLUSIVOS.map((c) => [c.id, c.marcas.map((m) => m.slug)]),
+    );
+    expect(porCat.superesportivos).toEqual(expect.arrayContaining(["ruf"]));
+    expect(porCat["alto-luxo"]).toEqual(
+      expect.arrayContaining(["lincoln", "infiniti", "genesis"]),
+    );
+    expect(porCat["esportivos-iconicos"]).toEqual(
+      expect.arrayContaining([
+        "wiesmann",
+        "jensen",
+        "lancia",
+        "abarth",
+        "acura",
+        "miura",
+        "mp-lafer",
+        "puma",
+        "santa-matilde",
+        "lobini",
+      ]),
+    );
+    expect(porCat["eletricos-exclusivos"]).toEqual(
+      expect.arrayContaining(["fisker"]),
+    );
+
+    const m = montarExclusivos(indice, "todas");
+    for (const slug of [
+      "ruf",
+      "wiesmann",
+      "fisker",
+      "lobini",
+      "genesis",
+      "acura",
+    ]) {
+      expect(
+        m.marcas.some((x) => x.slug === slug),
+        slug,
+      ).toBe(true);
+    }
+    expect(buscarCatalogoExclusivo("ruf")?.origem).toBe(
+      "Alemanha · superesportivos",
+    );
+    expect(buscarCatalogoExclusivo("genesis")?.paisSlug).toBe("coreia-do-sul");
+    expect(buscarCatalogoExclusivo("acura")?.paisSlug).toBe("japao");
+    expect(buscarCatalogoExclusivo("miura")?.paisSlug).toBe("brasil");
+    expect(buscarCatalogoExclusivo("fisker")?.categoria).toBe(
+      "eletricos-exclusivos",
+    );
   });
 
   it("tem 5 comparativos prontos", () => {
@@ -521,6 +575,9 @@ describe("país de origem", () => {
         "franca",
         "paises-baixos",
         "eua-irlanda",
+        "brasil",
+        "japao",
+        "coreia-do-sul",
       ]),
     );
     for (let i = 1; i < paises.length; i++) {
