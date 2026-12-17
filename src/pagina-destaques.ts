@@ -15,14 +15,17 @@ import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
 import {
   HASH_BRASIL,
+  hashEstado,
   hashMarca,
   hashModelo,
   hashMunicipio,
   hashRanking,
+  hashRegiao,
 } from "./rotas";
 import {
   FILTRO_DESTAQUES_PADRAO,
   POP_MINIMA_DESTAQUES,
+  atalhosRegiaoDestaques,
   hashDestaques,
   hashRankingModelosDestaques,
   lerFiltroDestaques,
@@ -30,6 +33,7 @@ import {
   linkMapaCrescimento,
   linkMapaMotosPct,
   montarDestaques,
+  resumirRecorteDestaques,
   rotuloRecorteDestaques,
   temRecorteDestaques,
   tituloDestaques,
@@ -206,6 +210,63 @@ function linkMapaRecorte(filtro: FiltroDestaques): string {
   return `<a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a>`;
 }
 
+/** Chips rápidos Brasil / regiões acima da barra de filtros. */
+function faixaPresets(filtro: FiltroDestaques): string {
+  return (
+    '<div class="rm-presets" role="group" aria-label="Atalhos de região">' +
+    atalhosRegiaoDestaques(filtro)
+      .map((p) => {
+        return (
+          '<a class="preset-chip' +
+          (p.ativo ? " ativo" : "") +
+          '" href="' +
+          esc(p.href) +
+          '"' +
+          (p.ativo ? ' aria-current="true"' : ' aria-current="false"') +
+          ">" +
+          esc(p.rotulo) +
+          "</a>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
+
+/** Faixa com totais do recorte geográfico e link para a página do lugar. */
+function faixaResumoRecorte(dados: Dados, filtro: FiltroDestaques): string {
+  const r = resumirRecorteDestaques(dados, filtro);
+  const partes: string[] = [
+    formatarInteiro(r.municipios) +
+      (r.municipios === 1 ? " município" : " municípios"),
+    formatarInteiro(r.frota) + " veículos",
+  ];
+  if (r.porMil !== null)
+    partes.push(formatarPorMil(r.porMil) + " por 1.000 hab.");
+  if (r.pctBrasil !== null)
+    partes.push(pct1.format(r.pctBrasil) + "% da frota do Brasil");
+
+  let link = "";
+  if (filtro.uf) {
+    link =
+      ' · <a href="' +
+      esc(hashEstado(filtro.uf)) +
+      '">Abrir página do estado</a>';
+  } else if (filtro.regiao) {
+    link =
+      ' · <a href="' +
+      esc(hashRegiao(filtro.regiao)) +
+      '">Abrir página da região</a>';
+  }
+
+  return (
+    '<p class="rm-resumo-recorte" aria-live="polite">' +
+    esc(partes.join(" • ")) +
+    link +
+    "</p>"
+  );
+}
+
 function controles(dados: Dados, filtro: FiltroDestaques): string {
   const regiaoUi =
     filtro.regiao ?? (filtro.uf ? (regiaoDaUf(filtro.uf)?.slug ?? null) : null);
@@ -218,6 +279,7 @@ function controles(dados: Dados, filtro: FiltroDestaques): string {
   const rotuloTodos = regiaoUi ? "Todos da região" : "Todo o Brasil";
   const sel = (v: boolean) => (v ? " selected" : "");
   return (
+    faixaPresets(filtro) +
     '<div class="lista-controles dst-controles" role="search" aria-label="Recorte geográfico">' +
     '<label>Região <select id="dst-regiao">' +
     FILTROS_REGIAO_MUNICIPIOS.map((f) => {
@@ -686,6 +748,7 @@ export function renderizarDestaques(
     `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ${botaoCidadeAleatoria()} · ` +
     `Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     controles(dados, filtro) +
+    faixaResumoRecorte(dados, filtro) +
     `<p class="dst-intro-pagina">${esc(introRecorte)}</p>` +
     secao(
       "Municípios",

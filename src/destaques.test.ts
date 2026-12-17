@@ -11,6 +11,7 @@ import {
   HASH_DESTAQUES,
   MES_COMPARAR_CRESCIMENTO,
   POP_MINIMA_DESTAQUES,
+  atalhosRegiaoDestaques,
   categoriaPredominante,
   ehRotaDestaques,
   hashDestaques,
@@ -21,6 +22,7 @@ import {
   linkMapaCrescimento,
   linkMapaMotosPct,
   montarDestaques,
+  resumirRecorteDestaques,
   rotuloRecorteDestaques,
   temRecorteDestaques,
   tituloDestaques,
@@ -28,6 +30,7 @@ import {
   topMarcas,
   topModelos,
 } from "./destaques";
+import { REGIOES, agregarLugar } from "./regiao-estado";
 import { BOM_UTF8 } from "./csv";
 import {
   COLUNAS_DESTAQUES,
@@ -166,6 +169,99 @@ describe("filtro na URL (#/destaques)", () => {
     expect(rotuloRecorteDestaques({ regiao: null, uf: "RR" }, ufs)).toBe(
       "Roraima",
     );
+  });
+});
+
+describe("atalhosRegiaoDestaques", () => {
+  it("gera 6 chips Brasil + regiões com hashes válidos", () => {
+    const chips = atalhosRegiaoDestaques(FILTRO_DESTAQUES_PADRAO);
+    expect(chips).toHaveLength(6);
+    expect(chips.map((c) => c.id)).toEqual([
+      "brasil",
+      ...REGIOES.map((r) => r.slug),
+    ]);
+    expect(chips.map((c) => c.rotulo)).toEqual([
+      "Brasil",
+      ...REGIOES.map((r) => r.nome),
+    ]);
+    expect(chips[0]!.href).toBe("#/destaques");
+    expect(chips[0]!.ativo).toBe(true);
+    for (const c of chips.slice(1)) {
+      expect(c.href).toBe(hashDestaques({ regiao: c.id, uf: null }));
+      expect(lerFiltroDestaques(c.href)).toEqual({
+        regiao: c.id,
+        uf: null,
+      });
+      expect(c.ativo).toBe(false);
+    }
+  });
+
+  it("marca a região ativa quando o filtro é regional", () => {
+    const chips = atalhosRegiaoDestaques({
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(chips.find((c) => c.id === "brasil")!.ativo).toBe(false);
+    expect(chips.find((c) => c.id === "nordeste")!.ativo).toBe(true);
+    expect(chips.filter((c) => c.ativo)).toHaveLength(1);
+  });
+
+  it("com UF selecionada nenhum chip de região/Brasil fica ativo", () => {
+    const chips = atalhosRegiaoDestaques({ regiao: null, uf: "PR" });
+    expect(chips.every((c) => !c.ativo)).toBe(true);
+    // Mesmo se a região vier junto, UF prevalece e nenhum chip liga.
+    const chipsComRegiao = atalhosRegiaoDestaques({
+      regiao: "sul",
+      uf: "PR",
+    });
+    expect(chipsComRegiao.every((c) => !c.ativo)).toBe(true);
+  });
+});
+
+describe("resumirRecorteDestaques", () => {
+  it("Brasil inteiro: totais e pctBrasil null", () => {
+    const br = agregarLugar(dados, null);
+    const r = resumirRecorteDestaques(dados, FILTRO_DESTAQUES_PADRAO);
+    expect(r.municipios).toBe(br.municipios);
+    expect(r.populacao).toBe(br.populacao);
+    expect(r.frota).toBe(br.total);
+    expect(r.porMil).toBeCloseTo((br.total / br.populacao) * 1000, 9);
+    const iAuto = dados.frota.colunas.indexOf("AUTOMOVEL");
+    const autos = br.colunas[iAuto]!;
+    expect(r.autosPorMil).toBeCloseTo((autos / br.populacao) * 1000, 9);
+    expect(r.pctBrasil).toBeNull();
+  });
+
+  it("recorte por região: soma só as UFs e calcula pctBrasil", () => {
+    const ne = REGIOES.find((x) => x.slug === "nordeste")!;
+    const a = agregarLugar(dados, ne.ufs);
+    const br = agregarLugar(dados, null);
+    const r = resumirRecorteDestaques(dados, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(r.municipios).toBe(a.municipios);
+    expect(r.populacao).toBe(a.populacao);
+    expect(r.frota).toBe(a.total);
+    expect(r.frota).toBeLessThan(br.total);
+    expect(r.porMil).toBeCloseTo((a.total / a.populacao) * 1000, 9);
+    expect(r.pctBrasil).not.toBeNull();
+    expect(r.pctBrasil!).toBeCloseTo((a.total / br.total) * 100, 9);
+  });
+
+  it("recorte por UF: totais do estado e pctBrasil", () => {
+    const a = agregarLugar(dados, ["PR"]);
+    const br = agregarLugar(dados, null);
+    const r = resumirRecorteDestaques(dados, { regiao: null, uf: "PR" });
+    expect(r.municipios).toBe(a.municipios);
+    expect(r.frota).toBe(a.total);
+    expect(r.porMil).toBeCloseTo((a.total / a.populacao) * 1000, 9);
+    const iAuto = dados.frota.colunas.indexOf("AUTOMOVEL");
+    expect(r.autosPorMil).toBeCloseTo(
+      (a.colunas[iAuto]! / a.populacao) * 1000,
+      9,
+    );
+    expect(r.pctBrasil!).toBeCloseTo((a.total / br.total) * 100, 9);
   });
 });
 
