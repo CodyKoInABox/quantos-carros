@@ -1598,9 +1598,10 @@ async function iniciar(): Promise<void> {
     });
     document.addEventListener("click", (ev) => {
       const botao = (ev.target as Element | null)?.closest?.<HTMLButtonElement>(
-        "[data-baixar-cartao]",
+        "[data-baixar-cartao], [data-copiar-cartao]",
       );
       if (!botao || botao.disabled) return;
+      const copiar = botao.hasAttribute("data-copiar-cartao");
       botao.disabled = true;
       botao.setAttribute("aria-busy", "true");
       const rotulo = botao.textContent;
@@ -1611,22 +1612,32 @@ async function iniciar(): Promise<void> {
             document.documentElement.getAttribute("data-tema") === "escuro"
               ? "escuro"
               : "claro";
-          const nome = await cartao.baixarCartaoDaPagina(dados, tema);
-          if (!nome) throw new Error("Página sem cartão PNG");
-          botao.textContent = cartao.TEXTO_CARTAO_BAIXADO;
+          if (copiar) {
+            const r = await cartao.copiarCartaoDaPagina(dados, tema);
+            if (!r) throw new Error("Página sem cartão PNG");
+            botao.textContent =
+              r.resultado === "copiado"
+                ? cartao.TEXTO_IMAGEM_COPIADA
+                : cartao.TEXTO_CARTAO_BAIXADO;
+          } else {
+            const nome = await cartao.baixarCartaoDaPagina(dados, tema);
+            if (!nome) throw new Error("Página sem cartão PNG");
+            botao.textContent = cartao.TEXTO_CARTAO_BAIXADO;
+          }
           await new Promise((r) =>
             setTimeout(r, cartao.TEMPO_FEEDBACK_CARTAO_MS),
           );
         })
         .catch((erro: unknown) => {
           console.error(erro);
-          botao.textContent = "Erro ao baixar";
+          botao.textContent = copiar ? "Erro ao copiar" : "Erro ao baixar";
           return new Promise((r) => setTimeout(r, 2500));
         })
         .finally(() => {
           botao.disabled = false;
           botao.removeAttribute("aria-busy");
-          botao.textContent = rotulo || "Baixar cartão PNG";
+          botao.textContent =
+            rotulo || (copiar ? "Copiar imagem" : "Baixar cartão PNG");
         });
     });
     window.addEventListener("hashchange", mostrarRota);

@@ -239,10 +239,12 @@ describe("fonte e botão MM", () => {
     );
   });
 
-  it("reusa o botão Baixar cartão PNG", () => {
+  it("reusa os botões Baixar cartão PNG e Copiar imagem", () => {
     const html = botaoBaixarCartao();
     expect(html).toContain("data-baixar-cartao");
     expect(html).toContain("Baixar cartão PNG");
+    expect(html).toContain("data-copiar-cartao");
+    expect(html).toContain("Copiar imagem");
   });
 });
 

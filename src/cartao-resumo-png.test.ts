@@ -105,12 +105,15 @@ describe("fonte e botão", () => {
     );
   });
 
-  it("expõe o botão no mesmo estilo dos demais", () => {
+  it("expõe os botões Baixar e Copiar no mesmo estilo dos demais", () => {
     const html = botaoBaixarCartao();
     expect(html).toContain("data-baixar-cartao");
     expect(html).toContain("Baixar cartão PNG");
+    expect(html).toContain("data-copiar-cartao");
+    expect(html).toContain("Copiar imagem");
     expect(html).toContain("copiar-link");
     expect(html).toContain("baixar-cartao");
+    expect(html).toContain("copiar-cartao");
   });
 });
 

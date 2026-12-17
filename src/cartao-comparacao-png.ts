@@ -13,6 +13,7 @@ import type { Dados } from "./dados";
 import { valoresPorCodigo } from "./dados";
 import { lerCidadesComparar } from "./comparar";
 import { lerEstadosComparar, lerRegioesComparar } from "./comparar-mm-rotas";
+import { canvasParaBlobPng, copiarCanvasPngOuBaixar } from "./cartao-clipboard";
 import {
   ALTURA_CARTAO,
   ESCALA_CARTAO,
@@ -22,11 +23,11 @@ import {
   textoFonteCartao,
   truncarTextoCanvas,
   type CrescimentoCartao,
+  type ResultadoCartaoPagina,
   type TemaExportacao,
 } from "./cartao-resumo-png";
 import {
   baixarBlob,
-  canvasParaBlob,
   CORES_EXPORTACAO,
   distribuirLegenda,
 } from "./exportar-mapa-png";
@@ -625,10 +626,22 @@ export async function baixarCartaoComparacaoPng(
   doc: Document = document,
 ): Promise<string> {
   const canvas = renderizarCartaoComparacaoCanvas(null, dados, tema);
-  const blob = await canvasParaBlob(canvas);
+  const blob = await canvasParaBlobPng(canvas);
   const nome = nomeArquivoCartao(...dados.partesArquivo);
   baixarBlob(blob, nome, doc);
   return nome;
+}
+
+/** Renderiza e copia o PNG comparativo (fallback: download). */
+export async function copiarCartaoComparacaoPng(
+  dados: DadosCartaoComparacao,
+  tema: TemaExportacao,
+  doc: Document = document,
+): Promise<ResultadoCartaoPagina> {
+  const canvas = renderizarCartaoComparacaoCanvas(null, dados, tema);
+  const nome = nomeArquivoCartao(...dados.partesArquivo);
+  const resultado = await copiarCanvasPngOuBaixar(canvas, nome, doc);
+  return { nome, resultado };
 }
 
 /**
@@ -644,4 +657,19 @@ export async function tentarBaixarCartaoComparacao(
   const modelo = await montarDadosCartaoComparacaoDaPagina(dados, hash);
   if (!modelo) return null;
   return baixarCartaoComparacaoPng(modelo, tema, doc);
+}
+
+/**
+ * Se a rota for comparador geográfico com ≥ 2 itens, copia o PNG (ou baixa)
+ * e devolve o resultado; senão devolve `null`.
+ */
+export async function tentarCopiarCartaoComparacao(
+  dados: Dados,
+  tema: TemaExportacao,
+  hash: string = typeof window !== "undefined" ? window.location.hash : "",
+  doc: Document = document,
+): Promise<ResultadoCartaoPagina | null> {
+  const modelo = await montarDadosCartaoComparacaoDaPagina(dados, hash);
+  if (!modelo) return null;
+  return copiarCartaoComparacaoPng(modelo, tema, doc);
 }
