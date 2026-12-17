@@ -16,6 +16,8 @@ import {
   taxasPorMil,
 } from "./estatisticas";
 import { svgLocalizador } from "./localizador";
+import { botaoCopiarLink } from "./copiar-link";
+import { tituloMunicipio, tituloPagina } from "./titulos";
 import { valoresPorCodigo } from "./dados";
 import {
   preencherMarcasModelos,
@@ -247,11 +249,11 @@ export function renderizarMunicipio(
   codigo: string,
   geo: MunicipioFeature,
 ): void {
-  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>`;
+  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}</p>`;
   const m = dados.municipios[codigo];
   if (!m) {
     container.innerHTML = `${voltar}<h2>Município não encontrado</h2><p>Não há dados para o código ${esc(codigo)}.</p>`;
-    document.title = "Município não encontrado – Quantos Carros";
+    document.title = tituloPagina("Município não encontrado");
     return;
   }
   const ctx: Contexto = {
@@ -261,7 +263,7 @@ export function renderizarMunicipio(
     tipos: ordenarTipos(dados.meta.tipos),
   };
   container.innerHTML = voltar + SECOES.map((s) => s(ctx)).join("");
-  document.title = `${m.nome} – ${m.uf} – Quantos Carros`;
+  document.title = tituloMunicipio(m.nome, m.uf);
   void preencherMarcasModelos(container, dados, codigo);
   void preencherDimensoes(container, dados, codigo);
   void preencherEvolucao(container, dados, codigo);

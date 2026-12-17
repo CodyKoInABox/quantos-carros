@@ -126,6 +126,18 @@ link **Brasil** do caminho no topo abre esta página, e a página da cidade tamb
 Não há arquivos de dados novos: a página usa os arquivos já existentes, e o código fica num arquivo
 separado que a página inicial não baixa.
 
+## Sobre os dados e metodologia
+
+A página **Sobre os dados e metodologia** (`#/sobre`), com link no rodapé, explica de onde vêm os
+números (SENATRAN, RENAVAM, IBGE, Wikidata/Wikimedia Commons), com as datas lidas dos próprios
+arquivos de dados, e os cuidados na leitura: locadoras e frotistas, Boa Esperança do Norte (MT),
+o distrito de Ibitiúva (SP), veículos sem município informado e a normalização de marcas e modelos.
+Ela é carregada só quando aberta.
+
+As páginas de cidade, estado, região, Brasil, marca, modelo, rankings, comparador e sobre têm um
+botão discreto **Copiar link**, que copia o endereço atual (com os filtros) e mostra "Link copiado!".
+O título da aba muda conforme a página (por exemplo, "São Paulo (SP) – Quantos Carros").
+
 ## Como rodar
 
 Requisitos: [Node.js](https://nodejs.org/) 24 ou mais recente (a versão está em `.nvmrc`).

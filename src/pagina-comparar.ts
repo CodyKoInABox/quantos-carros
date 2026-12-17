@@ -12,6 +12,8 @@ import { buscar, criarIndice } from "./busca";
 import type { ItemBusca } from "./busca";
 import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { linkMapa } from "./municipio";
+import { botaoCopiarLink } from "./copiar-link";
+import { tituloPagina } from "./titulos";
 import {
   MAX_CIDADES,
   adicionarCidade,
@@ -919,7 +921,7 @@ export function renderizarComparador(
 ): void {
   const codigos = codigosPedidos.filter((c) => dados.municipios[c]);
   const cs = cidades(dados, codigos);
-  const voltar = `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>`;
+  const voltar = `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}</p>`;
   const titulo =
     cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar cidades";
   let html =
@@ -943,8 +945,8 @@ export function renderizarComparador(
   container.innerHTML = html;
   document.title =
     cs.length >= 2
-      ? `${titulo} – Comparar cidades – Quantos Carros`
-      : "Comparar cidades – Quantos Carros";
+      ? tituloPagina(titulo, "Comparar cidades")
+      : tituloPagina("Comparar cidades");
   indiceCidades ??= criarIndice(dados.municipios);
   ligarSeletor(container, codigos, indiceCidades);
   if (cs.length >= 2) {

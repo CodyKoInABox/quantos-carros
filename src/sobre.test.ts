@@ -1,0 +1,185 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { lerRota, HASH_SOBRE } from "./rotas";
+import { htmlSobre, rotulosEletricos } from "./pagina-sobre";
+import type { Dados } from "./dados";
+import { tituloMunicipio, tituloPagina, TITULO_MAPA } from "./titulos";
+import { botaoCopiarLink, copiarTexto, TEXTO_COPIADO } from "./copiar-link";
+
+const ler = (p: string) =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + p, import.meta.url), "utf8"),
+  );
+
+(globalThis as { window?: unknown }).window ??= {
+  location: { pathname: "/quantos-carros/", search: "" },
+};
+
+const meta = ler("meta.json");
+const municipios = ler("municipios.json");
+const dados = { meta, municipios } as unknown as Dados;
+const metas = {
+  historico: ler("historico/meta.json"),
+  mm: ler("mm/indice.json"),
+  dim: ler("dim/meta.json"),
+};
+
+describe("rota #/sobre", () => {
+  it("reconhece #/sobre com ou sem barra", () => {
+    expect(lerRota("#/sobre")).toEqual({ pagina: "sobre" });
+    expect(lerRota("#/sobre/")).toEqual({ pagina: "sobre" });
+    expect(lerRota("#/SOBRE")).toEqual({ pagina: "sobre" });
+    expect(HASH_SOBRE).toBe("#/sobre");
+  });
+
+  it("não confunde com outras rotas", () => {
+    expect(lerRota("#/sobre/x")).toEqual({ pagina: "mapa" });
+    expect(lerRota("#/brasil")).toEqual({ pagina: "brasil" });
+  });
+});
+
+describe("página sobre", () => {
+  const html = htmlSobre(dados, metas, Object.keys(municipios).length);
+
+  it("mostra as datas lidas dos metadados", () => {
+    expect(html).toContain("outubro de 2026");
+    expect(html).toContain("dezembro de 2013");
+    expect(html).toContain("23/11/2026");
+    expect(html).toContain("estimativa da população 2026");
+  });
+
+  it("explica as fontes e as particularidades", () => {
+    for (const t of [
+      "SENATRAN",
+      "RENAVAM",
+      "IBGE",
+      "Wikimedia Commons",
+      "Boa Esperança do Norte",
+      "Ibitiúva",
+      "Pitangueiras",
+      "sem município informado",
+      "Locadoras",
+      "Elétricos e híbridos",
+      "GPL-3.0",
+      "https://github.com/CodyKoInABox/quantos-carros",
+      "5.571",
+    ])
+      expect(html).toContain(t);
+    expect(html).toContain("data-copiar-link");
+  });
+
+  it("funciona mesmo sem os metadados extras", () => {
+    const h = htmlSobre(dados, { historico: null, mm: null, dim: null }, 5571);
+    expect(h).toContain("Sobre os dados e metodologia");
+    expect(h).not.toContain("Série histórica:");
+  });
+
+  it("lista os combustíveis somados em elétricos e híbridos", () => {
+    const r = rotulosEletricos(metas.dim);
+    expect(r.length).toBe(9);
+    expect(r).toContain("Híbrido plug-in");
+  });
+});
+
+describe("títulos da aba", () => {
+  it("monta o título no formato página – Quantos Carros", () => {
+    expect(tituloPagina("Brasil")).toBe("Brasil – Quantos Carros");
+    expect(tituloPagina("Sobre os dados")).toBe(
+      "Sobre os dados – Quantos Carros",
+    );
+    expect(tituloMunicipio("São Paulo", "SP")).toBe(
+      "São Paulo (SP) – Quantos Carros",
+    );
+    expect(tituloPagina("Região Nordeste")).toBe(
+      "Região Nordeste – Quantos Carros",
+    );
+    expect(tituloPagina("Volkswagen Gol")).toBe(
+      "Volkswagen Gol – Quantos Carros",
+    );
+    expect(tituloPagina("", null, "Comparar cidades")).toBe(
+      "Comparar cidades – Quantos Carros",
+    );
+    expect(TITULO_MAPA).toBe(
+      "Quantos Carros – Veículos registrados por município",
+    );
+  });
+
+  it("todas as páginas usam o helper de título", () => {
+    const dir = new URL("./", import.meta.url);
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith(".ts") || f.endsWith(".test.ts") || f === "titulos.ts")
+        continue;
+      const s = readFileSync(new URL(f, dir), "utf8");
+      expect(
+        /document\.title =\s*[\x60"][^\x60"]*Quantos Carros/.test(s),
+        f,
+      ).toBe(false);
+    }
+  });
+});
+
+describe("copiar link", () => {
+  it("gera botão com aviso aria-live", () => {
+    const h = botaoCopiarLink();
+    expect(h).toContain("data-copiar-link");
+    expect(h).toContain('aria-live="polite"');
+    expect(h).toContain("Copiar link");
+    expect(TEXTO_COPIADO).toBe("Link copiado!");
+  });
+
+  it("usa a API da área de transferência quando disponível", async () => {
+    let copiado = "";
+    const ok = await copiarTexto(
+      "https://exemplo/#/brasil",
+      {
+        writeText: async (t) => {
+          copiado = t;
+        },
+      },
+      undefined,
+    );
+    expect(ok).toBe(true);
+    expect(copiado).toBe("https://exemplo/#/brasil");
+  });
+
+  it("cai no textarea quando a API falha", async () => {
+    let comando = "";
+    let removido = false;
+    const area = {
+      value: "",
+      style: {} as Record<string, string>,
+      setAttribute() {},
+      select() {},
+      setSelectionRange() {},
+      remove() {
+        removido = true;
+      },
+    };
+    const doc = {
+      activeElement: null,
+      createElement: () => area,
+      body: { appendChild() {} },
+      execCommand: (c: string) => {
+        comando = c;
+        return true;
+      },
+    } as unknown as Document;
+    const ok = await copiarTexto(
+      "abc",
+      {
+        writeText: async () => {
+          throw new Error("negado");
+        },
+      },
+      doc,
+    );
+    expect(ok).toBe(true);
+    expect(comando).toBe("copy");
+    expect(area.value).toBe("abc");
+    expect(removido).toBe(true);
+  });
+
+  it("devolve false quando não há como copiar", async () => {
+    expect(await copiarTexto("abc", undefined, undefined)).toBe(false);
+  });
+});

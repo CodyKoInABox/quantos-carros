@@ -20,6 +20,8 @@ import {
   hashRegiao,
 } from "./rotas";
 import { linkMapa } from "./municipio";
+import { botaoCopiarLink } from "./copiar-link";
+import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
 import {
   CAPITAIS,
@@ -1258,7 +1260,7 @@ function naoEncontrado(
   valor: string,
 ): void {
   container.innerHTML =
-    `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>` +
+    `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}</p>` +
     `<h2>${esc(oque)} ${oque === "Região" ? "não encontrada" : "não encontrado"}</h2><p>Não há página para "${esc(valor)}".</p>` +
     `<div class="lug-pilulas" role="navigation" aria-label="Regiões"><span class="lug-pilulas-rotulo">Regiões:</span>` +
     REGIOES.map(
@@ -1266,7 +1268,9 @@ function naoEncontrado(
         `<a class="lug-pilula" href="${esc(hashRegiao(r.slug))}">${esc(r.nome)}</a>`,
     ).join("") +
     `</div>`;
-  document.title = `${oque} ${oque === "Região" ? "não encontrada" : "não encontrado"} – Quantos Carros`;
+  document.title = tituloPagina(
+    `${oque} ${oque === "Região" ? "não encontrada" : "não encontrado"}`,
+  );
 }
 
 function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
@@ -1292,7 +1296,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
   container.innerHTML =
     navegacao(lugar, dados.meta.ufs) +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    `<p class="municipio-sub">${sub}Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    `<p class="municipio-sub">${sub}${botaoCopiarLink()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(c) +
     secaoTipos(c) +
     `<div class="lug-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
@@ -1307,7 +1311,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       "afterbegin",
       `<h3 class="lug-resumo-titulo">Em resumo</h3>`,
     );
-  document.title = `${titulo} – Quantos Carros`;
+  document.title = tituloPagina(titulo);
   void preencherHistorico(container, c, id);
   void preencherMM(container, lugar, id);
   void preencherPerfil(container, lugar, id);

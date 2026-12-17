@@ -1,0 +1,221 @@
+/** Página "Sobre os dados e metodologia" (#/sobre), carregada só quando aberta. */
+
+import { buscarJson } from "./dados";
+import type { Dados } from "./dados";
+import { formatarData, formatarInteiro, formatarMes } from "./format";
+import { esc } from "./html";
+import { linkMapa } from "./municipio";
+import { botaoCopiarLink } from "./copiar-link";
+import { tituloPagina } from "./titulos";
+import { SLUGS_ELETRICOS } from "./ranking-municipios";
+
+export const REPO = "https://github.com/CodyKoInABox/quantos-carros";
+
+interface FonteArquivo {
+  arquivo?: string;
+  url?: string;
+}
+
+export interface MetaHistoricoSobre {
+  meses: string[];
+}
+
+export interface IndiceMMSobre {
+  mes: string;
+  fonte?: FonteArquivo & { fonte?: string; pagina?: string };
+}
+
+export interface MetaDimSobre {
+  mes: string;
+  fonte?: string;
+  fontes?: Record<string, FonteArquivo>;
+  dimensoes?: Record<
+    string,
+    { nome: string; categorias?: { slug: string; rotulo: string }[] }
+  >;
+}
+
+export interface MetasSobre {
+  historico: MetaHistoricoSobre | null;
+  mm: IndiceMMSobre | null;
+  dim: MetaDimSobre | null;
+}
+
+/** Busca um arquivo de metadados; se falhar, a página continua sem ele. */
+async function opcional<T>(caminho: string): Promise<T | null> {
+  try {
+    return await buscarJson<T>(caminho);
+  } catch {
+    return null;
+  }
+}
+
+export async function carregarMetasSobre(): Promise<MetasSobre> {
+  const [historico, mm, dim] = await Promise.all([
+    opcional<MetaHistoricoSobre>("historico/meta.json"),
+    opcional<IndiceMMSobre>("mm/indice.json"),
+    opcional<MetaDimSobre>("dim/meta.json"),
+  ]);
+  return { historico, mm, dim };
+}
+
+function link(url: string | undefined | null, texto: string): string {
+  return url
+    ? '<a href="' + esc(url) + '" rel="noopener">' + esc(texto) + "</a>"
+    : esc(texto);
+}
+
+function mes(m: string | undefined): string {
+  if (!m) return "";
+  try {
+    return formatarMes(m);
+  } catch {
+    return m;
+  }
+}
+
+/** Nomes dos combustíveis somados em "elétricos e híbridos". */
+export function rotulosEletricos(dim: MetaDimSobre | null): string[] {
+  const categorias = dim?.dimensoes?.combustivel?.categorias ?? [];
+  return SLUGS_ELETRICOS.map(
+    (s) => categorias.find((v) => v.slug === s)?.rotulo,
+  ).filter((r): r is string => !!r);
+}
+
+export function htmlSobre(
+  dados: Dados,
+  metas: MetasSobre,
+  totalMunicipios: number,
+): string {
+  const { meta } = dados;
+  const meses = metas.historico?.meses ?? [];
+  const inicio = meses[0];
+  const fim = meses[meses.length - 1];
+  const publicado = meta.senatran.modificado_em
+    ? ", publicado em " + formatarData(meta.senatran.modificado_em)
+    : "";
+  const naoInf = meta.senatran.municipio_nao_informado.total;
+  const mmMes = metas.mm?.mes;
+  const dimMes = metas.dim?.mes;
+  const dims = Object.values(metas.dim?.fontes ?? {});
+  const nomesDim = Object.values(metas.dim?.dimensoes ?? {}).map((d) => d.nome);
+  const eletricos = rotulosEletricos(metas.dim);
+
+  const fontes =
+    '<section class="secao sobre-secao"><h3>De onde vêm os números</h3><ul class="sobre-lista">' +
+    "<li><strong>Frota por município e tipo:</strong> " +
+    link(
+      meta.senatran.url,
+      "SENATRAN – frota de veículos por município e tipo",
+    ) +
+    ", mês de referência <strong>" +
+    esc(mes(meta.mes_referencia)) +
+    "</strong>" +
+    esc(publicado) +
+    ". É a base do mapa e das páginas de cidade, estado, região e Brasil.</li>" +
+    (inicio && fim
+      ? "<li><strong>Série histórica:</strong> arquivos mensais da mesma frota da SENATRAN, de <strong>" +
+        esc(mes(inicio)) +
+        "</strong> a <strong>" +
+        esc(mes(fim)) +
+        "</strong> (dezembro de cada ano até 2024 e todos os meses a partir de novembro de 2025). É o que aparece nos gráficos de evolução e na linha do tempo do mapa.</li>"
+      : "") +
+    "<li><strong>Marcas, modelos e ano de fabricação:</strong> " +
+    link(
+      metas.mm?.fonte?.pagina ??
+        "https://dados.transportes.gov.br/dataset/registro-nacional-de-veiculos-automotores-renavam",
+      "RENAVAM, arquivo “I – Frota por UF, município, marca e modelo”",
+    ) +
+    ", no portal de dados abertos do Ministério dos Transportes" +
+    (mmMes ? ", de " + esc(mes(mmMes)) : "") +
+    ".</li>" +
+    "<li><strong>Combustível, cor, potência, restrição, espécie e eixos:</strong> arquivos complementares da SENATRAN publicados no gov.br" +
+    (dimMes ? ", de " + esc(mes(dimMes)) : "") +
+    (dims.length ? " (" + dims.length + " arquivos)" : "") +
+    (nomesDim.length ? ": " + esc(nomesDim.join(", ").toLowerCase()) : "") +
+    ".</li>" +
+    "<li><strong>Mapa e população:</strong> " +
+    link(
+      "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html",
+      "IBGE – malha municipal (API de malhas v4)",
+    ) +
+    ", simplificada para o site ficar leve, e " +
+    link(
+      "https://sidra.ibge.gov.br/tabela/6579",
+      "estimativa da população " + meta.populacao.ano + " (SIDRA, tabela 6579)",
+    ) +
+    ", usada nos números por 1.000 habitantes.</li>" +
+    "<li><strong>Fotos de modelos:</strong> " +
+    link("https://www.wikidata.org/", "Wikidata") +
+    " e " +
+    link("https://commons.wikimedia.org/", "Wikimedia Commons") +
+    ", só imagens com licença livre. A maioria vem de um catálogo preparado junto com os dados; quando um modelo não está no catálogo, a página procura a foto na hora, direto no seu navegador.</li>" +
+    "</ul></section>";
+
+  const cuidados =
+    '<section class="secao sobre-secao"><h3>Cuidados na leitura</h3><ul class="sobre-lista">' +
+    "<li><strong>Locadoras e frotistas:</strong> os veículos são contados no município onde estão registrados, que nem sempre é onde circulam. Cidades pequenas com muitas locadoras ou empresas de frota podem ter mais de 1.000 veículos por 1.000 habitantes. Por isso, rankings por 1.000 habitantes de marcas e modelos consideram só cidades com pelo menos 5.000 habitantes.</li>" +
+    "<li><strong>Boa Esperança do Norte (MT):</strong> município novo, que aparece na SENATRAN a partir de novembro de 2025. Na série histórica ele fica sem dados de 2013 a 2024 (aparece em cinza no mapa de períodos antigos) e fica fora do ranking de crescimento 2013 → 2026.</li>" +
+    "<li><strong>Distrito de Ibitiúva (SP):</strong> em alguns meses a SENATRAN listou Ibitiúva, distrito de Pitangueiras (SP), como se fosse um município. Esses veículos foram somados a Pitangueiras.</li>" +
+    "<li><strong>Veículos sem município informado:</strong> não entram no mapa nem nos totais por município" +
+    (naoInf > 0
+      ? " (em " +
+        esc(mes(meta.mes_referencia)) +
+        ", " +
+        formatarInteiro(naoInf) +
+        (naoInf === 1 ? " veículo" : " veículos") +
+        " na frota por tipo)"
+      : "") +
+    ". A quantidade aparece na nota do rodapé. Nos arquivos de marcas e de características há bem mais veículos sem município, então os totais dessas páginas podem ser um pouco diferentes do mapa.</li>" +
+    "<li><strong>Marcas e modelos:</strong> o RENAVAM grava marca e modelo juntos, com grafias diferentes para o mesmo veículo. O site separa a marca do modelo e junta as grafias equivalentes num nome só. Reboques, semirreboques e máquinas aparecem marcados como tal.</li>" +
+    "<li><strong>Elétricos e híbridos:</strong> o indicador soma os combustíveis com parte elétrica" +
+    (eletricos.length ? ": " + esc(eletricos.join("; ")) : "") +
+    ".</li>" +
+    "<li><strong>Municípios:</strong> o site usa os " +
+    formatarInteiro(totalMunicipios) +
+    " municípios (incluindo o Distrito Federal e Fernando de Noronha) da malha atual do IBGE.</li>" +
+    "</ul></section>";
+
+  const codigo =
+    '<section class="secao sobre-secao"><h3>Código aberto</h3><p>O código do site e todo o processamento dos dados são abertos, sob licença ' +
+    link(REPO + "/blob/main/LICENSE", "GPL-3.0") +
+    ". Os scripts que baixam e preparam os arquivos da SENATRAN, do RENAVAM e do IBGE ficam na pasta <code>pipeline</code> do " +
+    link(REPO, "repositório no GitHub") +
+    ", então dá para reproduzir os números a partir das fontes originais. Sugestões e problemas podem ser registrados nas " +
+    link(REPO + "/issues", "issues do projeto") +
+    ".</p></section>";
+
+  return (
+    '<p><a href="' +
+    esc(linkMapa()) +
+    '" data-voltar>← Voltar ao mapa</a> · ' +
+    botaoCopiarLink() +
+    "</p>" +
+    '<header class="municipio-cabecalho"><h2 class="municipio-titulo">Sobre os dados e metodologia</h2>' +
+    '<p class="municipio-sub">De onde vêm os números do Quantos Carros e o que observar ao lê-los. Dados de ' +
+    esc(mes(meta.mes_referencia)) +
+    ".</p></header>" +
+    fontes +
+    cuidados +
+    codigo
+  );
+}
+
+let renderAtual = 0;
+
+export async function renderizarSobre(
+  container: HTMLElement,
+  dados: Dados,
+): Promise<void> {
+  const id = ++renderAtual;
+  document.title = tituloPagina("Sobre os dados");
+  const total = Object.keys(dados.municipios).length;
+  container.innerHTML = htmlSobre(
+    dados,
+    { historico: null, mm: null, dim: null },
+    total,
+  );
+  const metas = await carregarMetasSobre();
+  if (id !== renderAtual) return;
+  container.innerHTML = htmlSobre(dados, metas, total);
+}

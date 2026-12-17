@@ -17,6 +17,8 @@ import type { FrotaLugarMM, IndiceMM } from "./mm";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
+import { botaoCopiarLink } from "./copiar-link";
+import { tituloPagina } from "./titulos";
 import {
   hashEstado,
   hashMarca,
@@ -323,7 +325,7 @@ export async function renderizarRanking(
   uf: string | null,
 ): Promise<void> {
   const id = ++renderAtual;
-  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>`;
+  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}</p>`;
   container.innerHTML = `${voltar}<p class="carregando-mm" aria-busy="true">Carregando rankings…</p>`;
   try {
     const indice = await carregarIndice();
@@ -395,7 +397,7 @@ export async function renderizarRanking(
       void aplicarFotos(container, () => id === renderAtual);
     };
     render();
-    document.title = `Marcas e modelos – ${nomeLugar(c)} – Quantos Carros`;
+    document.title = tituloPagina("Marcas e modelos", nomeLugar(c));
     window.scrollTo(0, 0);
   } catch (e) {
     console.error(e);
