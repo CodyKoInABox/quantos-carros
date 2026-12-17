@@ -4,6 +4,8 @@ import {
   crescimentoUltimos12,
   crescimentosDoHistorico,
   ehOrdemEstados,
+  linkCompararTopEstadosBrasil,
+  linkCompararTopRegioesBrasil,
   linhasEstados,
   linhasRegioes,
   ordenarEstados,
@@ -156,6 +158,74 @@ describe("ordenação dos estados", () => {
     expect(html.indexOf("Paraná")).toBeLessThan(html.indexOf("São Paulo"));
     expect(html).toContain("1. <a");
     expect(html).toContain('href="#/estado/PR"');
+  });
+});
+
+describe("linkCompararTopRegioesBrasil", () => {
+  it("null com menos de 2 slugs", () => {
+    expect(linkCompararTopRegioesBrasil([])).toBeNull();
+    expect(linkCompararTopRegioesBrasil([{ slug: "sudeste" }])).toBeNull();
+    expect(
+      linkCompararTopRegioesBrasil([{ slug: "" }, { slug: "sudeste" }]),
+    ).toBeNull();
+  });
+  it("2 regiões: n = 2", () => {
+    expect(
+      linkCompararTopRegioesBrasil([{ slug: "sudeste" }, { slug: "sul" }]),
+    ).toEqual({
+      href: "#/comparar/regioes?itens=sudeste,sul",
+      n: 2,
+    });
+  });
+  it("3+: n = 3 com os primeiros slugs", () => {
+    expect(
+      linkCompararTopRegioesBrasil([
+        { slug: "sudeste" },
+        { slug: "sul" },
+        { slug: "nordeste" },
+        { slug: "norte" },
+      ]),
+    ).toEqual({
+      href: "#/comparar/regioes?itens=sudeste,sul,nordeste",
+      n: 3,
+    });
+  });
+});
+
+describe("linkCompararTopEstadosBrasil", () => {
+  const es = linhasEstados(dados, cresc);
+  it("null com menos de 2 estados", () => {
+    expect(linkCompararTopEstadosBrasil([])).toBeNull();
+    expect(linkCompararTopEstadosBrasil([{ uf: "SP" }])).toBeNull();
+  });
+  it("2 estados: n = 2", () => {
+    expect(linkCompararTopEstadosBrasil([{ uf: "SP" }, { uf: "PR" }])).toEqual({
+      href: "#/comparar/estados?itens=SP,PR",
+      n: 2,
+    });
+  });
+  it("3+: n = 3 e acompanha ordenarEstados", () => {
+    const total = linkCompararTopEstadosBrasil(ordenarEstados(es, "total"));
+    expect(total).toEqual({
+      href: "#/comparar/estados?itens=SP,PR,RJ",
+      n: 3,
+    });
+
+    const porMil = linkCompararTopEstadosBrasil(ordenarEstados(es, "porMil"));
+    expect(porMil?.n).toBe(3);
+    expect(porMil!.href).toMatch(/^#\/comparar\/estados\?itens=/);
+    expect(porMil!.href.split("=")[1]!.split(",")[0]).toBe("SC");
+
+    const crescimento = linkCompararTopEstadosBrasil(
+      ordenarEstados(es, "crescimento"),
+    );
+    expect(crescimento).toEqual({
+      href: "#/comparar/estados?itens=PR,SP,BA",
+      n: 3,
+    });
+
+    expect(total!.href).not.toBe(porMil!.href);
+    expect(total!.href).not.toBe(crescimento!.href);
   });
 });
 

@@ -1,5 +1,6 @@
 /** Página do Brasil (#/brasil): regiões, estados, ordenação e crescimento. Contas puras, sem DOM. */
 
+import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import type { Dados } from "./dados";
 import type { ValorSerie } from "./historico";
 import {
@@ -122,6 +123,36 @@ export function ordenarEstados(
     if (vb === null && va !== null) return -1;
     return (vb ?? 0) - (va ?? 0) || a.nome.localeCompare(b.nome, "pt-BR");
   });
+}
+
+/**
+ * Link do comparador de regiões com os até 3 primeiros slugs (ordem já recebida).
+ * Precisa de pelo menos 2 slugs não vazios.
+ */
+export function linkCompararTopRegioesBrasil(
+  linhas: readonly Pick<LinhaRegiao, "slug">[],
+): { href: string; n: number } | null {
+  const top: string[] = [];
+  for (const l of linhas) {
+    const s = l.slug.trim();
+    if (!s) continue;
+    top.push(s);
+    if (top.length >= 3) break;
+  }
+  if (top.length < 2) return null;
+  return { href: hashCompararRegioes(top), n: top.length };
+}
+
+/**
+ * Link do comparador de estados com os até 3 primeiros UFs (ordem já recebida).
+ * Precisa de pelo menos 2 estados.
+ */
+export function linkCompararTopEstadosBrasil(
+  linhas: readonly Pick<LinhaEstadoBr, "uf">[],
+): { href: string; n: number } | null {
+  const top = linhas.slice(0, 3).map((l) => l.uf);
+  if (top.length < 2) return null;
+  return { href: hashCompararEstados(top), n: top.length };
 }
 
 export interface CrescimentoPeriodo {

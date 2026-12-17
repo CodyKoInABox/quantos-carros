@@ -2736,6 +2736,18 @@ button.rm-csv {
   margin: 0 0 0.5rem;
 }
 
+.br-estados-controles {
+  margin: 0 0 0.5rem;
+}
+
+.br-estados-controles .br-ordem-seletor {
+  margin: 0;
+}
+
+.br-estados-controles .cmp-link-cidade {
+  margin: 0;
+}
+
 @media (max-width: 600px) {
   .br-ordem-seletor {
     display: inline-flex;
