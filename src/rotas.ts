@@ -39,6 +39,7 @@ export type Rota =
   | { pagina: "regiao"; slug: string }
   | { pagina: "brasil" }
   | { pagina: "destaques" }
+  | { pagina: "exclusivos" }
   | { pagina: "sobre" };
 
 /** "São Paulo" → "sao-paulo". */
@@ -102,6 +103,9 @@ export function lerRota(
   // Aceita query (`?uf=`, `?regiao=`); a lógica do filtro fica em destaques.ts.
   if (/^#\/destaques\/?$/i.test(hash.split("?")[0]!))
     return { pagina: "destaques" };
+  // Aceita query (`?cat=`); a lógica do filtro fica em exclusivos.ts.
+  if (/^#\/exclusivos\/?$/i.test(hash.split("?")[0]!))
+    return { pagina: "exclusivos" };
   if (/^#\/sobre\/?$/i.test(hash)) return { pagina: "sobre" };
   const rg = /^#\/regiao\/([a-z-]+)\/?$/i.exec(hash);
   if (rg) return { pagina: "regiao", slug: rg[1]!.toLowerCase() };
@@ -154,6 +158,9 @@ export const HASH_BRASIL = "#/brasil";
 
 /** Página de destaques e recordes do Brasil. */
 export const HASH_DESTAQUES = "#/destaques";
+
+/** Página de marcas exclusivas e superesportivos. */
+export const HASH_EXCLUSIVOS = "#/exclusivos";
 
 /** Página "Sobre os dados e metodologia". */
 export const HASH_SOBRE = "#/sobre";

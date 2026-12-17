@@ -3631,6 +3631,127 @@ input:disabled {
   }
 }
 
+/* Marcas exclusivas e superesportivos (#/exclusivos) */
+.exc-resumo {
+  margin: 0.75rem 0 1rem;
+}
+
+.exc-filtros {
+  margin: 0.65rem 0 0.35rem;
+}
+
+.exc-intro {
+  margin: 0.15rem 0 0.55rem;
+  color: var(--cor-texto-suave);
+  max-width: 40rem;
+}
+
+.exc-comparativos {
+  margin: 0 0 0.35rem;
+}
+
+.exc-secao {
+  margin-top: 1.1rem;
+}
+
+.exc-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.exc-cartao {
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  background: var(--cor-superficie);
+}
+
+.exc-cartao-topo {
+  min-width: 0;
+}
+
+.exc-nome {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.exc-origem {
+  margin: 0.2rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+}
+
+.exc-total {
+  margin: 0.55rem 0 0.35rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-acento);
+}
+
+.exc-total-rotulo {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+}
+
+.exc-barra {
+  display: block;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: var(--cor-superficie-2);
+  overflow: hidden;
+}
+
+.exc-barra-preenchida {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cor-barra);
+}
+
+.exc-selo {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 4px;
+  background: var(--cor-realce);
+  color: var(--cor-texto);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.exc-acoes {
+  margin: 0.65rem 0 0;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.exc-rodape {
+  margin: 1rem 0 1.25rem;
+}
+
+@media (max-width: 390px) {
+  .exc-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .exc-cartao {
+    padding: 0.75rem 0.8rem;
+  }
+}
+
 /* Destaques e recordes (#/destaques) */
 .dst-intro-pagina,
 .dst-intro {
@@ -4068,6 +4189,9 @@ input:disabled {
   .cmp-favoritas,
   .dst-acoes,
   .dst-controles,
+  .exc-acoes,
+  .exc-filtros,
+  .exc-comparativos,
   .ev-controles,
   .br-ordem-seletor,
   .ev-dica,
@@ -4129,6 +4253,7 @@ input:disabled {
   .secao > h3,
   .lug-resumo-titulo,
   .dst-cartao-titulo,
+  .exc-nome,
   .ev-cabecalho {
     break-after: avoid;
     page-break-after: avoid;
@@ -4136,6 +4261,7 @@ input:disabled {
 
   .resumo > div,
   .dst-cartao,
+  .exc-cartao,
   .destaques li,
   .ev-grafico,
   .cmp-grafico,
@@ -4201,6 +4327,9 @@ input:disabled {
   .localizador-figura path,
   .resumo > div,
   .dst-cartao,
+  .exc-cartao,
+  .exc-barra-preenchida,
+  .exc-selo,
   .cmp-ficha,
   .cmp-cartao-cresc,
   .cmp-mm-cartao,

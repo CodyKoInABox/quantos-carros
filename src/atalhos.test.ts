@@ -15,7 +15,12 @@ import {
   processarAcordeG,
   rotaDoAcordeG,
 } from "./atalhos";
-import { HASH_BRASIL, HASH_DESTAQUES, HASH_SOBRE } from "./rotas";
+import {
+  HASH_BRASIL,
+  HASH_DESTAQUES,
+  HASH_EXCLUSIVOS,
+  HASH_SOBRE,
+} from "./rotas";
 
 describe("atalho /", () => {
   it("foca a busca fora de campos de texto", () => {
@@ -140,11 +145,12 @@ describe("acorde g", () => {
     expect(rotaDoAcordeG("e")).toBe("#/ranking/estados");
     expect(rotaDoAcordeG("c")).toBe("#/comparar");
     expect(rotaDoAcordeG("d")).toBe(HASH_DESTAQUES);
+    expect(rotaDoAcordeG("x")).toBe(HASH_EXCLUSIVOS);
     expect(rotaDoAcordeG("s")).toBe(HASH_SOBRE);
     expect(rotaDoAcordeG("M")).toBe(HASH_MAPA);
-    expect(rotaDoAcordeG("x")).toBe(null);
+    expect(rotaDoAcordeG("z")).toBe(null);
     expect(TEMPO_ACORDE_G_MS).toBe(1000);
-    expect(Object.keys(ROTAS_ACORDE_G).sort().join("")).toBe("bcdemrsu");
+    expect(Object.keys(ROTAS_ACORDE_G).sort().join("")).toBe("bcdemrsux");
   });
 
   it("inicia com g e navega com a segunda tecla", () => {
@@ -165,7 +171,7 @@ describe("acorde g", () => {
 
   it("cancela com tecla inválida ou timeout", () => {
     expect(
-      processarAcordeG({ key: "x" }, null, true, { modalAberto: false }),
+      processarAcordeG({ key: "z" }, null, true, { modalAberto: false }),
     ).toEqual({ tipo: "cancelar" });
     expect(
       processarAcordeG({ key: "m" }, null, true, {
@@ -218,11 +224,13 @@ describe("markup da ajuda", () => {
     expect(html).toContain("<kbd>e</kbd>");
     expect(html).toContain("<kbd>c</kbd>");
     expect(html).toContain("<kbd>d</kbd>");
+    expect(html).toContain("<kbd>x</kbd>");
     expect(html).toContain("<kbd>s</kbd>");
     expect(html).toContain("Focar a busca");
     expect(html).toContain("Ir para Ranking de marcas e modelos");
     expect(html).toContain("Ir para Ranking de municípios");
     expect(html).toContain("Ir para Ranking de estados");
+    expect(html).toContain("Ir para Exclusivos");
     expect(html).toContain("Ir para Sobre");
     expect(html).toContain("data-atalhos-fechar");
   });

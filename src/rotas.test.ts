@@ -179,6 +179,16 @@ describe("rota #/destaques", () => {
   });
 });
 
+describe("rota #/exclusivos", () => {
+  it("lê a página de exclusivos", () => {
+    expect(lerRota("#/exclusivos")).toEqual({ pagina: "exclusivos" });
+    expect(lerRota("#/exclusivos/")).toEqual({ pagina: "exclusivos" });
+    expect(lerRota("#/exclusivos?cat=superesportivos")).toEqual({
+      pagina: "exclusivos",
+    });
+  });
+});
+
 describe("rota #/comparar/regioes", () => {
   it("lê a aba regiões e os itens", () => {
     expect(lerRota("#/comparar/regioes")).toEqual({

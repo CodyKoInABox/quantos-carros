@@ -1554,6 +1554,19 @@ async function iniciar(): Promise<void> {
                 "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
             },
           );
+        } else if (rota.pagina === "exclusivos") {
+          void import("./pagina-exclusivos").then(
+            (m) => {
+              const atual = lerRota(window.location.hash);
+              if (atual.pagina === "exclusivos")
+                m.renderizarExclusivos(pagina, dados);
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
+            },
+          );
         } else if (rota.pagina === "sobre") {
           document.title = tituloPagina("Sobre os dados");
           void import("./pagina-sobre").then(

@@ -9,6 +9,7 @@ import type { Municipios } from "./dados";
 import {
   HASH_BRASIL,
   HASH_DESTAQUES,
+  HASH_EXCLUSIVOS,
   HASH_SOBRE,
   hashMunicipio,
 } from "./rotas";
@@ -30,6 +31,7 @@ export const ROTAS_ACORDE_G: Readonly<Record<string, string>> = {
   e: "#/ranking/estados",
   c: "#/comparar",
   d: HASH_DESTAQUES,
+  x: HASH_EXCLUSIVOS,
   s: HASH_SOBRE,
 };
 
@@ -169,6 +171,7 @@ const LINHAS_AJUDA: ReadonlyArray<{
   { teclas: ["g", "e"], texto: "Ir para Ranking de estados" },
   { teclas: ["g", "c"], texto: "Ir para o Comparador" },
   { teclas: ["g", "d"], texto: "Ir para Destaques" },
+  { teclas: ["g", "x"], texto: "Ir para Exclusivos" },
   { teclas: ["g", "s"], texto: "Ir para Sobre" },
 ];
 
