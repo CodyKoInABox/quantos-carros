@@ -53,6 +53,7 @@ import { hashCompararMM } from "./comparar-mm-rotas";
 import {
   LIMIAR_RARIDADE,
   buscarCatalogoExclusivo,
+  renderizarOrigemClicavel,
   vizinhasExclusivas,
   type ItemCatalogoExclusivo,
 } from "./exclusivos";
@@ -644,7 +645,7 @@ function seloExclusivo(
   return (
     `<p class="exc-selo-mm">` +
     `<a class="exc-selo-link" href="${esc(info.hrefCategoria)}">Exclusivos · ${esc(info.rotuloCategoria)}</a>` +
-    `<span class="exc-selo-origem">${esc(info.origem)}</span>` +
+    `<span class="exc-selo-origem">${renderizarOrigemClicavel(info.origem)}</span>` +
     raridade +
     `</p>`
   );

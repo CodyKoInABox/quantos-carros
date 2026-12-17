@@ -25,6 +25,7 @@ import {
   montarExclusivos,
   nomePaisExclusivo,
   paisesExclusivos,
+  renderizarOrigemClicavel,
   type CategoriaExclusivos,
   type EstadoExclusivos,
   type ExclusivosMontados,
@@ -435,7 +436,7 @@ function cartaoMarca(marca: MarcaExclusiva, maxTotal: number): string {
     `<article class="exc-cartao">` +
     `<div class="exc-cartao-topo">` +
     `<h4 class="exc-nome"><a href="${esc(hashMarca(marca.slug))}">${esc(marca.nome)}</a>${selo}</h4>` +
-    `<p class="exc-origem">${esc(marca.origem)}</p>` +
+    `<p class="exc-origem">${renderizarOrigemClicavel(marca.origem)}</p>` +
     `</div>` +
     `<p class="exc-total">${esc(formatarInteiro(marca.total))} <span class="exc-total-rotulo">${marca.total === 1 ? "veículo" : "veículos"}</span></p>` +
     barra(pct) +
