@@ -920,6 +920,7 @@ async function iniciar(): Promise<void> {
     let mostrandoMunicipio = false;
     const mostrarRota = () => {
       const rota = lerRota(window.location.hash, (c) => c in dados.municipios);
+      if (rota.pagina !== "ranking-municipios") delete pagina.dataset.rmAba;
       if (rota.pagina !== "mapa") {
         if (rota.pagina === "municipio")
           renderizarMunicipio(pagina, dados, rota.codigo, municipios);
@@ -944,7 +945,20 @@ async function iniciar(): Promise<void> {
           );
         } else if (rota.pagina === "ranking")
           void renderizarRanking(pagina, dados, rota.uf);
-        else if (rota.pagina === "estado" || rota.pagina === "regiao") {
+        else if (rota.pagina === "ranking-municipios") {
+          void import("./pagina-ranking-municipios").then(
+            (m) => {
+              const atual = lerRota(window.location.hash);
+              if (atual.pagina === "ranking-municipios")
+                void m.renderizarRankingMunicipios(pagina, dados, atual.estado);
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar o ranking. Tente recarregar a página.</p>";
+            },
+          );
+        } else if (rota.pagina === "estado" || rota.pagina === "regiao") {
           const rotaLugar = rota;
           void import("./pagina-regiao-estado").then(
             (m) => {

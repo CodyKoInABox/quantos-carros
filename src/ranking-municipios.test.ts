@@ -1,0 +1,266 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { Dados, Frota, Meta, Municipios } from "./dados";
+import type { MapaDim } from "./dim-mapa";
+import type { TipoHistorico } from "./historico";
+import {
+  BOM_UTF8,
+  ESTADO_PADRAO,
+  SLUGS_ELETRICOS,
+  campoCsv,
+  crescimentoPorCodigo,
+  csvRankingMunicipios,
+  ehRotaRankingMunicipios,
+  eletricosPorCodigo,
+  hashRankingMunicipios,
+  lerEstadoRankingMunicipios,
+  montarRankingMunicipios,
+  nomeArquivoCsv,
+} from "./ranking-municipios";
+import type { EstadoRankingMunicipios } from "./ranking-municipios";
+import { lerRota } from "./rotas";
+
+const ler = <T>(p: string): T =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + p, import.meta.url), "utf8"),
+  ) as T;
+
+const meta = ler<Meta>("meta.json");
+const municipios = ler<Municipios>("municipios.json");
+const frota = ler<Frota>("frota/2026-10.json");
+const historico = ler<TipoHistorico>("historico/tipo/total.json");
+const combustivelMapa = ler<MapaDim>("dim/mapa/combustivel.json");
+const dimMeta = ler<{
+  dimensoes: { combustivel: { categorias: { slug: string }[] } };
+}>("dim/meta.json");
+const categorias = dimMeta.dimensoes.combustivel.categorias.map((c) => c.slug);
+
+const dados = { meta, municipios, frota } as unknown as Dados;
+const extras = {
+  historico,
+  combustivel: { mapa: combustivelMapa, categorias },
+};
+const estado = (
+  p: Partial<EstadoRankingMunicipios> = {},
+): EstadoRankingMunicipios => ({ ...ESTADO_PADRAO, ...p });
+const col = (nome: string) => frota.colunas.indexOf(nome);
+
+describe("indicadores", () => {
+  it("total de veículos em ordem decrescente, com os 5.571 municípios", () => {
+    const r = montarRankingMunicipios(dados, estado());
+    expect(r.linhas.length + r.semValor.length).toBe(5571);
+    expect(r.linhas[0]!.codigo).toBe("3550308");
+    for (let i = 1; i < r.linhas.length; i++)
+      expect(r.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        r.linhas[i]!.valor!,
+      );
+    const sp = r.linhas[0]!;
+    expect(sp.valor).toBe(frota.municipios["3550308"]![col("TOTAL")]);
+  });
+
+  it("por 1.000 habitantes usa a população do município", () => {
+    for (const [ind, coluna] of [
+      ["por-mil", "TOTAL"],
+      ["automoveis-por-mil", "AUTOMOVEL"],
+      ["motocicletas-por-mil", "MOTOCICLETA"],
+    ] as const) {
+      const r = montarRankingMunicipios(
+        dados,
+        estado({ indicador: ind, uf: "AC" }),
+      );
+      for (const l of r.linhas) {
+        const esperado =
+          (frota.municipios[l.codigo]![col(coluna)]! /
+            municipios[l.codigo]!.populacao) *
+          1000;
+        expect(l.valor!).toBeCloseTo(esperado, 9);
+      }
+    }
+  });
+
+  it("crescimento 2013 → 2026 bate com a série decodificada e deixa Boa Esperança do Norte de fora", () => {
+    const m = crescimentoPorCodigo(historico);
+    expect(m.get("5101837")).toBeNull();
+    const r = montarRankingMunicipios(
+      dados,
+      estado({ indicador: "crescimento" }),
+      extras,
+    );
+    expect(r.semValor.map((l) => l.codigo)).toEqual(["5101837"]);
+    expect(r.linhas.length).toBe(5570);
+    expect(r.linhas.some((l) => l.codigo === "5101837")).toBe(false);
+    // São Paulo: soma acumulada das diferenças.
+    const i = historico.municipios.indexOf(3550308);
+    let soma = 0;
+    const serie = historico.v[i]!.map((d) => (soma += d ?? 0));
+    const esperado = ((serie[serie.length - 1]! - serie[0]!) / serie[0]!) * 100;
+    expect(m.get("3550308")!).toBeCloseTo(esperado, 9);
+  });
+
+  it("elétricos e híbridos somam as categorias certas do arquivo de combustível", () => {
+    for (const s of SLUGS_ELETRICOS) expect(categorias).toContain(s);
+    const idx = SLUGS_ELETRICOS.map((s) => categorias.indexOf(s));
+    const m = eletricosPorCodigo(combustivelMapa, categorias);
+    const k = combustivelMapa.municipios.indexOf(3550308);
+    const linha = combustivelMapa.v[k]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const eletr = idx.reduce((a, j) => a + linha[j]!, 0);
+    expect(m.get("3550308")!).toBeCloseTo((eletr / total) * 100, 9);
+    const r = montarRankingMunicipios(
+      dados,
+      estado({ indicador: "eletricos" }),
+      extras,
+    );
+    expect(r.linhas.every((l) => l.valor! >= 0 && l.valor! <= 100)).toBe(true);
+  });
+
+  it("crescimento e elétricos exigem os arquivos extras", () => {
+    expect(() =>
+      montarRankingMunicipios(dados, estado({ indicador: "crescimento" })),
+    ).toThrow();
+    expect(() =>
+      montarRankingMunicipios(dados, estado({ indicador: "eletricos" })),
+    ).toThrow();
+  });
+});
+
+describe("filtros e ordem", () => {
+  it("filtra por UF", () => {
+    const r = montarRankingMunicipios(dados, estado({ uf: "CE" }));
+    expect(r.linhas.length).toBe(
+      Object.values(municipios).filter((m) => m.uf === "CE").length,
+    );
+    expect(r.linhas.every((l) => l.uf === "CE")).toBe(true);
+  });
+
+  it("filtra por faixa populacional", () => {
+    for (const pop of [10_000, 50_000, 100_000, 500_000]) {
+      const r = montarRankingMunicipios(
+        dados,
+        estado({ pop, indicador: "por-mil" }),
+      );
+      expect(r.linhas.every((l) => l.populacao >= pop)).toBe(true);
+      expect(r.linhas.length).toBe(
+        Object.values(municipios).filter((m) => m.populacao >= pop).length,
+      );
+    }
+    const grande = montarRankingMunicipios(
+      dados,
+      estado({ pop: 500_000, uf: "SP" }),
+    );
+    expect(grande.linhas.length).toBeGreaterThan(0);
+  });
+
+  it("ordem crescente inverte o ranking", () => {
+    const desc = montarRankingMunicipios(dados, estado({ uf: "RR" }));
+    const asc = montarRankingMunicipios(
+      dados,
+      estado({ uf: "RR", ordem: "asc" }),
+    );
+    expect(asc.linhas.map((l) => l.codigo)).toEqual(
+      [...desc.linhas].reverse().map((l) => l.codigo),
+    );
+    const c = montarRankingMunicipios(
+      dados,
+      estado({ indicador: "crescimento", ordem: "asc" }),
+      extras,
+    );
+    expect(c.linhas[0]!.valor!).toBeLessThanOrEqual(c.linhas[1]!.valor!);
+    expect(c.semValor.map((l) => l.codigo)).toEqual(["5101837"]);
+  });
+});
+
+describe("CSV", () => {
+  it("escapa campos com separador, aspas e quebras de linha", () => {
+    expect(campoCsv("São Paulo")).toBe("São Paulo");
+    expect(campoCsv("a;b")).toBe('"a;b"');
+    expect(campoCsv('diz "oi"')).toBe('"diz ""oi"""');
+    expect(campoCsv("x\ny")).toBe(`"x\ny"`);
+    expect(campoCsv(12)).toBe("12");
+  });
+
+  it("começa com BOM UTF-8 e traz todas as linhas filtradas", () => {
+    const e = estado({ uf: "AC", indicador: "por-mil" });
+    const r = montarRankingMunicipios(dados, e);
+    const csv = csvRankingMunicipios(r, e);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(linhas.length).toBe(r.linhas.length + 1);
+    expect(linhas[0]).toBe(
+      "Posição;Código IBGE;Município;UF;População;Total de veículos;Veículos por 1.000 hab.",
+    );
+    expect(linhas[1]!.startsWith("1;")).toBe(true);
+    expect(linhas[1]).toContain(";");
+    // Decimal com vírgula, sem ponto.
+    const ultimo = linhas[1]!.split(";").pop()!;
+    expect(ultimo).toMatch(/^\d+,\d$/);
+    expect(nomeArquivoCsv(e)).toBe("ranking-municipios-por-mil-ac.csv");
+    expect(nomeArquivoCsv(estado({ pop: 100_000, ordem: "asc" }))).toBe(
+      "ranking-municipios-total-brasil-pop-100000-menores.csv",
+    );
+  });
+
+  it("no indicador total não repete a coluna de veículos", () => {
+    const e = estado();
+    const csv = csvRankingMunicipios(montarRankingMunicipios(dados, e), e);
+    expect(csv.slice(1).split("\r\n")[0]).toBe(
+      "Posição;Código IBGE;Município;UF;População;Total de veículos",
+    );
+  });
+});
+
+describe("estado na URL", () => {
+  it("ida e volta", () => {
+    const casos: EstadoRankingMunicipios[] = [
+      estado(),
+      estado({ indicador: "crescimento", uf: "MT", pop: 50_000, ordem: "asc" }),
+      estado({ indicador: "eletricos", pop: 500_000 }),
+      estado({ indicador: "motocicletas-por-mil", uf: "RS", ordem: "asc" }),
+    ];
+    for (const c of casos) {
+      const h = hashRankingMunicipios(c);
+      expect(lerEstadoRankingMunicipios(h)).toEqual(c);
+      expect(lerRota(h)).toEqual({ pagina: "ranking-municipios", estado: c });
+    }
+    expect(hashRankingMunicipios(estado())).toBe("#/ranking/municipios");
+    expect(
+      hashRankingMunicipios(
+        estado({
+          indicador: "eletricos",
+          uf: "SP",
+          pop: 100_000,
+          ordem: "asc",
+        }),
+      ),
+    ).toBe(
+      "#/ranking/municipios?indicador=eletricos&uf=sp&pop=100000&ordem=asc",
+    );
+  });
+
+  it("aceita o plural e ignora valores inválidos", () => {
+    expect(ehRotaRankingMunicipios("#/rankings/municipios")).toBe(true);
+    expect(lerRota("#/rankings/municipios?uf=ce")).toEqual({
+      pagina: "ranking-municipios",
+      estado: estado({ uf: "CE" }),
+    });
+    expect(
+      lerEstadoRankingMunicipios(
+        "#/ranking/municipios?indicador=x&uf=abc&pop=123&ordem=zz",
+      ),
+    ).toEqual(estado());
+    expect(
+      lerEstadoRankingMunicipios(
+        "#/ranking/municipios?uf=xx",
+        Object.keys(meta.ufs),
+      ),
+    ).toEqual(estado());
+  });
+
+  it("mantém as rotas antigas de marcas e modelos", () => {
+    expect(lerRota("#/ranking")).toEqual({ pagina: "ranking", uf: null });
+    expect(lerRota("#/ranking/sp")).toEqual({ pagina: "ranking", uf: "sp" });
+    expect(lerRota("#/rankings")).toEqual({ pagina: "ranking", uf: null });
+    expect(lerRota("#/ranking/municipiosx")).toEqual({ pagina: "mapa" });
+  });
+});

@@ -25,6 +25,7 @@ import {
   hashRegiao,
 } from "./rotas";
 import { REGIOES } from "./regiao-estado";
+import { abasRanking } from "./ranking-municipios";
 
 let renderAtual = 0;
 let incluirOutros = false;
@@ -376,6 +377,7 @@ export async function renderizarRanking(
     const render = () => {
       container.innerHTML =
         voltar +
+        abasRanking("marcas", c.uf) +
         `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Marcas e modelos mais comuns – ${esc(nomeLugar(c))}</h2>` +
         `<p class="municipio-sub">RENAVAM, ${esc(formatarMes(indice.mes))} · veículos com município informado` +
         (c.uf

@@ -51,6 +51,27 @@ foto precisa ser JPG, PNG ou WebP com licença livre. O resultado (inclusive qua
 fica guardado no navegador por alguns dias. Se não houver foto válida ou a consulta falhar, a
 página aparece sem foto.
 
+## Rankings
+
+O link **Rankings** no topo leva a `#/ranking`, com duas abas:
+
+- **Marcas e modelos** (`#/ranking` e `#/ranking/sp` para um estado): marcas e modelos mais comuns no
+  Brasil ou em cada estado.
+- **Municípios** (`#/ranking/municipios`): ranking de todos os 5.571 municípios por total de veículos,
+  veículos, automóveis ou motocicletas por 1.000 habitantes, crescimento da frota de 2013 a 2026 (%)
+  ou participação de elétricos e híbridos na frota (%). Dá para filtrar por estado e por faixa
+  populacional (a partir de 10, 50, 100 ou 500 mil habitantes) e inverter a ordem. A tabela mostra
+  50 municípios por vez, com **Mostrar mais**. **Comparar top 3** abre o comparador com os três
+  primeiros, e **Baixar CSV** salva o ranking filtrado inteiro (UTF-8 com BOM, separado por `;`,
+  para abrir no Excel com os acentos certos).
+
+Os filtros ficam na URL, por exemplo
+`#/ranking/municipios?indicador=crescimento&uf=mt&pop=50000&ordem=asc`, então o link pode ser
+compartilhado e os botões voltar/avançar funcionam. Não há arquivos de dados novos: o crescimento só
+baixa `historico/tipo/total.json` quando é escolhido, e elétricos e híbridos só baixam
+`dim/meta.json` e `dim/mapa/combustivel.json`. Boa Esperança do Norte (MT), criado depois de 2013,
+fica fora do ranking de crescimento, com uma nota.
+
 ## Comparar cidades
 
 A página **Comparar cidades** (`#/comparar`), com link no topo, coloca até 3 cidades lado a lado:

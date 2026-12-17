@@ -1635,3 +1635,129 @@ body {
   font-size: 0.9rem;
   color: #57606a;
 }
+
+/* Abas do ranking (Marcas e modelos | Municípios) */
+.abas-ranking {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0.8rem;
+  border-bottom: 1px solid #d0d7de;
+}
+
+.aba-ranking {
+  padding: 0.35rem 0.8rem;
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  color: #57606a;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.aba-ranking:hover {
+  background: #f6f8fa;
+}
+
+.aba-ranking.aba-ativa {
+  color: #1f2328;
+  border-bottom-color: #0969da;
+}
+
+.ranking-mun-controles label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+}
+
+.ranking-mun-controles select {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.rm-pos {
+  display: inline-block;
+  min-width: 1.8rem;
+  color: #57606a;
+  font-weight: 400;
+}
+
+.rm-mostrando {
+  margin: 0.6rem 0 0;
+  color: #57606a;
+  font-size: 0.9rem;
+}
+
+.rm-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.rm-acoes .botao-mais {
+  margin-top: 0;
+  cursor: pointer;
+}
+
+button.rm-csv {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0969da;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.rm-notas {
+  margin-top: 1rem;
+  padding-left: 1.2rem;
+}
+
+.rm-tabela td[data-rotulo="UF"] {
+  white-space: nowrap;
+}
+
+/* Celular: cada município do ranking vira um cartão com o valor à direita do nome. */
+@media (max-width: 600px) {
+  .rm-tabela tbody th {
+    flex: 1 1 0;
+  }
+
+  .rm-tabela td[data-rotulo="UF"] {
+    order: 3;
+    flex: 0 0 100%;
+    margin-left: 2.1rem;
+    color: #57606a;
+    font-size: 0.85rem;
+  }
+
+  .rm-tabela td.num:nth-of-type(2) {
+    order: 2;
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-weight: 600;
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .rm-tabela td.num:nth-of-type(2)::before {
+    content: none;
+  }
+
+  .rm-tabela td.num[data-rotulo] {
+    order: 4;
+  }
+
+  .rm-tabela td.num:nth-of-type(2)[data-rotulo] + td.num[data-rotulo] {
+    margin-left: 2.1rem;
+  }
+
+  .rm-tabela .barra-celula {
+    order: 5;
+  }
+}

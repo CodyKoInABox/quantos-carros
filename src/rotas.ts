@@ -1,4 +1,9 @@
 import { ehRotaComparar, lerCidadesComparar } from "./comparar";
+import {
+  ehRotaRankingMunicipios,
+  lerEstadoRankingMunicipios,
+} from "./ranking-municipios";
+import type { EstadoRankingMunicipios } from "./ranking-municipios";
 
 /** Rotas por hash: funcionam no GitHub Pages sem servidor e podem ser compartilhadas. */
 
@@ -8,6 +13,7 @@ export type Rota =
   | { pagina: "marca"; marca: string }
   | { pagina: "modelo"; marca: string; modelo: string }
   | { pagina: "ranking"; uf: string | null }
+  | { pagina: "ranking-municipios"; estado: EstadoRankingMunicipios }
   | { pagina: "comparar"; cidades: string[] }
   | { pagina: "estado"; uf: string }
   | { pagina: "regiao"; slug: string };
@@ -42,7 +48,12 @@ export function lerRota(
   if (es) return { pagina: "estado", uf: es[1]!.toUpperCase() };
   const rg = /^#\/regiao\/([a-z-]+)\/?$/i.exec(hash);
   if (rg) return { pagina: "regiao", slug: rg[1]!.toLowerCase() };
-  const rk = /^#\/ranking(?:\/([a-z]{2}))?\/?$/.exec(hash);
+  if (ehRotaRankingMunicipios(hash))
+    return {
+      pagina: "ranking-municipios",
+      estado: lerEstadoRankingMunicipios(hash),
+    };
+  const rk = /^#\/rankings?(?:\/([a-z]{2}))?\/?$/.exec(hash);
   if (rk) return { pagina: "ranking", uf: rk[1] ?? null };
   return { pagina: "mapa" };
 }
