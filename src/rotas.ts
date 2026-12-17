@@ -16,7 +16,8 @@ export type Rota =
   | { pagina: "ranking-municipios"; estado: EstadoRankingMunicipios }
   | { pagina: "comparar"; cidades: string[] }
   | { pagina: "estado"; uf: string }
-  | { pagina: "regiao"; slug: string };
+  | { pagina: "regiao"; slug: string }
+  | { pagina: "brasil" };
 
 /** "São Paulo" → "sao-paulo". */
 export function slugNome(nome: string): string {
@@ -46,6 +47,7 @@ export function lerRota(
   if (mo) return { pagina: "modelo", marca: mo[1]!, modelo: mo[2]! };
   const es = /^#\/estado\/([a-z]{2})\/?$/i.exec(hash);
   if (es) return { pagina: "estado", uf: es[1]!.toUpperCase() };
+  if (/^#\/brasil\/?$/i.test(hash)) return { pagina: "brasil" };
   const rg = /^#\/regiao\/([a-z-]+)\/?$/i.exec(hash);
   if (rg) return { pagina: "regiao", slug: rg[1]!.toLowerCase() };
   if (ehRotaRankingMunicipios(hash))
@@ -86,3 +88,6 @@ export function hashEstado(uf: string): string {
 export function hashRegiao(slug: string): string {
   return "#/regiao/" + slug.toLowerCase();
 }
+
+/** Página de visão geral do Brasil. */
+export const HASH_BRASIL = "#/brasil";

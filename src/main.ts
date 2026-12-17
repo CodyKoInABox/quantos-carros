@@ -958,6 +958,18 @@ async function iniciar(): Promise<void> {
                 "<p>Não foi possível carregar o ranking. Tente recarregar a página.</p>";
             },
           );
+        } else if (rota.pagina === "brasil") {
+          void import("./pagina-brasil").then(
+            (m) => {
+              const atual = lerRota(window.location.hash);
+              if (atual.pagina === "brasil") m.renderizarBrasil(pagina, dados);
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
+            },
+          );
         } else if (rota.pagina === "estado" || rota.pagina === "regiao") {
           const rotaLugar = rota;
           void import("./pagina-regiao-estado").then(

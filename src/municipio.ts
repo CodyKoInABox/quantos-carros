@@ -31,7 +31,7 @@ import {
   secaoEvolucaoPlaceholder,
 } from "./municipio-historico";
 import { hashComparar } from "./comparar";
-import { hashEstado, hashRegiao, slugNome } from "./rotas";
+import { HASH_BRASIL, hashEstado, hashRegiao, slugNome } from "./rotas";
 import type { Dados, MunicipioFeature } from "./dados";
 import type { Tipo } from "./selecao";
 
@@ -99,7 +99,7 @@ function secaoCabecalho({ dados, codigo }: Contexto): string {
   return (
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(m.nome)} – ${esc(m.uf)}</h2>` +
-    `<p class="municipio-sub"><a href="${esc(hashEstado(m.uf))}">${esc(nomeUf(dados, codigo))}</a> · Região <a href="${esc(hashRegiao(slugNome(regiaoDoCodigo(codigo))))}">${esc(regiaoDoCodigo(codigo))}</a> · Código IBGE ${esc(codigo)} · Dados de ${esc(formatarMes(dados.frota.mes))}</p>` +
+    `<p class="municipio-sub"><a href="${HASH_BRASIL}">Brasil</a> · <a href="${esc(hashEstado(m.uf))}">${esc(nomeUf(dados, codigo))}</a> · Região <a href="${esc(hashRegiao(slugNome(regiaoDoCodigo(codigo))))}">${esc(regiaoDoCodigo(codigo))}</a> · Código IBGE ${esc(codigo)} · Dados de ${esc(formatarMes(dados.frota.mes))}</p>` +
     `<p class="municipio-comparar"><a class="cmp-link-cidade" href="${esc(hashComparar([codigo]))}">Comparar com outra cidade</a></p>` +
     `</header>`
   );

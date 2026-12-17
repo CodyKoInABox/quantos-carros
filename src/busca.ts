@@ -8,10 +8,12 @@ import {
   hashModelo,
   hashMunicipio,
   hashRegiao,
+  HASH_BRASIL,
 } from "./rotas";
 import { REGIOES } from "./regiao-estado";
 
-export type TipoBusca = "cidade" | "marca" | "modelo" | "estado" | "regiao";
+export type TipoBusca =
+  "cidade" | "marca" | "modelo" | "estado" | "regiao" | "brasil";
 
 export interface ItemBusca {
   tipo: TipoBusca;
@@ -58,14 +60,26 @@ export function criarIndice(municipios: Municipios): ItemBusca[] {
 
 /** Estados (nome e sigla) e regiões, para a busca do topo. */
 export function criarIndiceLugares(ufs: Record<string, string>): ItemBusca[] {
-  const out: ItemBusca[] = REGIOES.map((r) => ({
-    tipo: "regiao" as const,
-    nome: r.nome,
-    detalhe: "região",
-    hash: hashRegiao(r.slug),
-    chave: normalizar(r.nome),
-    peso: 2,
-  }));
+  const out: ItemBusca[] = [
+    {
+      tipo: "brasil",
+      nome: "Brasil",
+      detalhe: "visão geral do país",
+      hash: HASH_BRASIL,
+      chave: "brasil",
+      peso: 3,
+    },
+  ];
+  out.push(
+    ...REGIOES.map((r): ItemBusca => ({
+      tipo: "regiao" as const,
+      nome: r.nome,
+      detalhe: "região",
+      hash: hashRegiao(r.slug),
+      chave: normalizar(r.nome),
+      peso: 2,
+    })),
+  );
   for (const [uf, nome] of Object.entries(ufs)) {
     out.push({
       tipo: "estado",
@@ -148,6 +162,8 @@ export function buscar(
       (item.secundario ? nota + 0.5 : nota) > -1
     )
       nota = -1;
+    // "brasil" digitado por inteiro leva primeiro à visão geral do país.
+    else if (item.tipo === "brasil" && item.chave === q) nota = -2;
     else if (nota === 9) continue;
     else if (item.secundario) nota += 0.5;
     achados.push({ item, nota });

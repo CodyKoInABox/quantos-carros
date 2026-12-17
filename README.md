@@ -105,6 +105,27 @@ têm links para o estado e a região. Não há arquivos de dados novos: as pági
 existentes, baixados só quando a página é aberta, e o código fica num arquivo separado que a página
 inicial não baixa.
 
+## Página do Brasil
+
+A página **Brasil** (`#/brasil`), com link no topo, é a visão geral do país e completa a hierarquia
+Brasil → região → estado → município. Ela mostra:
+
+- resumo geral (total de veículos, população, veículos, automóveis e motocicletas por 1.000
+  habitantes, municípios e estados) e um "Em resumo" em frases curtas;
+- as 5 regiões e os 27 estados, com frota, participação no Brasil, por 1.000 habitantes e
+  crescimento de 2013 a 2026; a tabela dos estados pode ser ordenada pelo título das colunas ou
+  pelo seletor (no celular);
+- distribuição pelos 21 tipos de veículo;
+- evolução da frota brasileira de 2013 a 2026, com visão anual ou dos últimos 12 meses, escolha do
+  tipo e o crescimento desde dezembro de 2013 e nos últimos 12 meses;
+- as 10 marcas e os 10 modelos mais comuns no Brasil, com miniaturas;
+- perfil da frota: combustível, cor, idade, potência, espécie e restrições.
+
+A busca do topo leva a `#/brasil` quando se digita "Brasil". Nas páginas de estado e de região, o
+link **Brasil** do caminho no topo abre esta página, e a página da cidade também ganhou esse link.
+Não há arquivos de dados novos: a página usa os arquivos já existentes, e o código fica num arquivo
+separado que a página inicial não baixa.
+
 ## Como rodar
 
 Requisitos: [Node.js](https://nodejs.org/) 24 ou mais recente (a versão está em `.nvmrc`).

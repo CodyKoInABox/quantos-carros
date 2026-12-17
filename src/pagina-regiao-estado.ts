@@ -11,6 +11,7 @@ import {
 import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
 import {
+  HASH_BRASIL,
   hashEstado,
   hashMarca,
   hashModelo,
@@ -111,7 +112,7 @@ function navegacao(lugar: Lugar, ufs: Record<string, string>): string {
       ? regiaoDaUf(lugar.chave)
       : regiaoPorSlug(lugar.chave);
   const migalhas =
-    `<nav class="lug-migalhas" aria-label="Você está em"><a href="${esc(linkMapa())}" data-voltar>Brasil</a>` +
+    `<nav class="lug-migalhas" aria-label="Você está em"><a href="${HASH_BRASIL}">Brasil</a>` +
     (lugar.tipo === "estado" && regiao
       ? ` <span aria-hidden="true">›</span> <a href="${esc(hashRegiao(regiao.slug))}">Região ${esc(regiao.nome)}</a>` +
         ` <span aria-hidden="true">›</span> <span aria-current="page">${esc(lugar.nome)}</span>`
