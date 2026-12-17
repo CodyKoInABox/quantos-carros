@@ -72,6 +72,10 @@
         >
       </fieldset>
       <p id="filtro-ativo" class="filtro-ativo" role="status" hidden></p>
+      <label class="controle recorte">
+        <span>Recorte</span>
+        <select id="recorte" aria-label="Recorte do mapa"></select>
+      </label>
       <details class="controle linha-tempo" id="linha-tempo" hidden>
         <summary>Período</summary>
         <div class="linha-tempo-corpo">
@@ -106,6 +110,7 @@
         role="region"
         aria-label="Mapa do Brasil por município"
       ></div>
+      <div id="foco-mapa" class="foco-mapa" role="status" hidden></div>
       <div id="legenda" class="legenda" aria-label="Legenda"></div>
       <div id="dica" class="dica" role="status" hidden></div>
       <div id="info" class="info" hidden>

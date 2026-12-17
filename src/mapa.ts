@@ -15,12 +15,17 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import type { Feature, MultiLineString } from "geojson";
 
 import type { MunicipioFeature } from "./dados";
+import { caixaDasFeatures } from "./foco-mapa";
+import type { Caixa } from "./foco-mapa";
 
 setWorkerUrl(workerUrl);
 
 export const FONTE_MUNICIPIOS = "municipios";
 const CAMADA_PREENCHIMENTO = "municipios-fill";
 const CAMADA_DESTAQUE = "municipios-destaque";
+const CAMADA_FOCO = "municipios-foco";
+const CAMADA_FOCO_HALO = "municipios-foco-halo";
+const CAMADA_FORA_FOCO = "municipios-fora-foco";
 
 export interface MapaOpcoes {
   container: HTMLElement;
@@ -37,26 +42,19 @@ export interface MapaControle {
   /** Troca a escala de cores (expressão de fill-color). */
   definirCor: (cor: FillColor) => void;
   destacar: (codigo: string | null) => void;
+  /** Enquadra a caixa (null = Brasil todo), sem animação. */
+  enquadrar: (caixa: Caixa | null, maxZoom: number, animar: boolean) => void;
+  /**
+   * Contorno do foco: município em destaque (contorno forte) ou estado/região (municípios de fora
+   * esmaecidos). null limpa.
+   */
+  destacarFoco: (
+    foco: { municipio: string } | { codigos: string[] } | null,
+  ) => void;
 }
 
-function limites(fc: MunicipioFeature): [number, number, number, number] {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  const visitar = (c: unknown): void => {
-    if (Array.isArray(c) && typeof c[0] === "number") {
-      const [x, y] = c as [number, number];
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-    } else if (Array.isArray(c)) {
-      for (const item of c) visitar(item);
-    }
-  };
-  for (const f of fc.features) visitar(f.geometry.coordinates);
-  return [minX, minY, maxX, maxY];
+function limites(fc: MunicipioFeature): Caixa {
+  return caixaDasFeatures(fc, () => true) ?? [-74, -34, -34, 6];
 }
 
 export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
@@ -146,12 +144,36 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
       source: "divisas",
       paint: { "line-color": "#4a4a4a", "line-width": 0.9 },
     });
+    // Municípios fora do estado/região em foco ficam esmaecidos.
+    map.addLayer({
+      id: CAMADA_FORA_FOCO,
+      type: "fill",
+      source: FONTE_MUNICIPIOS,
+      filter: ["==", ["to-string", ["id"]], ""],
+      paint: { "fill-color": "#f4f6f8", "fill-opacity": 0.55 },
+    });
     map.addLayer({
       id: CAMADA_DESTAQUE,
       type: "line",
       source: FONTE_MUNICIPIOS,
       filter: ["==", ["to-string", ["id"]], ""],
       paint: { "line-color": "#d9480f", "line-width": 2 },
+    });
+
+    // Contorno do município em foco: halo branco por baixo e traço escuro por cima.
+    map.addLayer({
+      id: CAMADA_FOCO_HALO,
+      type: "line",
+      source: FONTE_MUNICIPIOS,
+      filter: ["==", ["to-string", ["id"]], ""],
+      paint: { "line-color": "#ffffff", "line-width": 5 },
+    });
+    map.addLayer({
+      id: CAMADA_FOCO,
+      type: "line",
+      source: FONTE_MUNICIPIOS,
+      filter: ["==", ["to-string", ["id"]], ""],
+      paint: { "line-color": "#1f2328", "line-width": 2.5 },
     });
 
     map.on("mousemove", CAMADA_PREENCHIMENTO, (e) => {
@@ -176,6 +198,45 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
     });
   });
 
+  const porId = (codigo: string) =>
+    ["==", ["to-string", ["id"]], codigo] as unknown as [
+      "==",
+      ["to-string", ["id"]],
+      string,
+    ];
+
+  const destacarFoco = (
+    foco: { municipio: string } | { codigos: string[] } | null,
+  ) => {
+    if (!map.getLayer(CAMADA_FOCO)) return;
+    const mun = foco && "municipio" in foco ? foco.municipio : "";
+    map.setFilter(CAMADA_FOCO, porId(mun));
+    map.setFilter(CAMADA_FOCO_HALO, porId(mun));
+    const dentro = foco && "codigos" in foco ? foco.codigos : null;
+    map.setFilter(
+      CAMADA_FORA_FOCO,
+      dentro
+        ? ["!", ["in", ["to-string", ["id"]], ["literal", dentro]]]
+        : porId(""),
+    );
+  };
+
+  const caixaBrasil = bounds;
+  const enquadrar = (caixa: Caixa | null, maxZoom: number, animar: boolean) => {
+    const c = caixa ?? caixaBrasil;
+    map.fitBounds(
+      [
+        [c[0], c[1]],
+        [c[2], c[3]],
+      ],
+      {
+        padding: { top: 48, bottom: 24, left: 24, right: 24 },
+        maxZoom,
+        duration: animar ? 600 : 0,
+      },
+    );
+  };
+
   let comValor = new Set<string>();
 
   return new Promise((resolve) => {
@@ -183,6 +244,8 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
       resolve({
         redimensionar: () => map.resize(),
         destacar,
+        destacarFoco,
+        enquadrar,
         definirCor: (cor) => {
           map.setPaintProperty(CAMADA_PREENCHIMENTO, "fill-color", cor);
         },
