@@ -4,6 +4,7 @@ import { baixarCsv } from "./csv";
 import type { Dados } from "./dados";
 import { carregarMetaDim } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
+import { lerFavoritos } from "./favoritos";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { carregarTipoHistorico, mesCurto } from "./historico";
 import { esc } from "./html";
@@ -21,6 +22,7 @@ import {
   FILTROS_REGIAO_MUNICIPIOS,
   INDICADORES,
   csvRankingMunicipios,
+  filtrarLinhasRanking,
   hashRankingMunicipios,
   infoIndicador,
   montarRankingMunicipios,
@@ -40,6 +42,9 @@ const PASSO = 50;
 
 /** Quantas linhas estão visíveis, por estado da URL (mantido ao voltar/avançar). */
 const visiveis = new Map<string, number>();
+/** Busca e "Só favoritas" ficam locais (não vão na URL) e sobrevivem à troca de indicador. */
+let consultaLocal = "";
+let somenteFavoritasLocal = false;
 let renderAtual = 0;
 
 const pct2 = new Intl.NumberFormat("pt-BR", {
@@ -103,6 +108,9 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
     .filter(([s]) => !ufsPermitidas || ufsPermitidas.has(s))
     .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
   const rotuloTodos = regiaoUi ? "Todos da região" : "Todo o Brasil";
+  const favs = lerFavoritos();
+  // Sem favoritas: desliga o toggle para não filtrar "no vazio" na próxima visita.
+  if (favs.length === 0) somenteFavoritasLocal = false;
   const sel = (v: boolean) => (v ? " selected" : "");
   return (
     '<div class="lista-controles ranking-mun-controles">' +
@@ -168,6 +176,16 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
     sel(e.ordem === "asc") +
     ">Menores primeiro</option>" +
     "</select></label>" +
+    '<input type="search" id="rm-busca" placeholder="Encontrar município…" aria-label="Filtrar municípios no ranking" autocomplete="off" value="' +
+    esc(consultaLocal) +
+    '" />' +
+    (favs.length > 0
+      ? '<label class="rm-favoritas"><input type="checkbox" id="rm-favoritas"' +
+        (somenteFavoritasLocal ? " checked" : "") +
+        " /> Só favoritas (" +
+        formatarInteiro(favs.length) +
+        ")</label>"
+      : "") +
     "</div>"
   );
 }
@@ -210,16 +228,14 @@ function linhaHtml(
 }
 
 function tabela(
-  r: ResultadoRanking,
+  linhas: readonly LinhaRankingMunicipio[],
   e: EstadoRankingMunicipios,
   n: number,
+  maxBarra: number,
+  filtrado: boolean,
 ): string {
   const info = infoIndicador(e.indicador);
-  const mostradas = r.linhas.slice(0, n);
-  const max =
-    e.ordem === "desc"
-      ? (r.linhas[0]?.valor ?? 0)
-      : Math.max(0, ...r.linhas.map((l) => l.valor!));
+  const mostradas = linhas.slice(0, n);
   const cab =
     '<tr><th scope="col">Município</th><th scope="col">UF</th>' +
     '<th scope="col" class="num">' +
@@ -229,20 +245,31 @@ function tabela(
       ? ""
       : '<th scope="col" class="num">Veículos</th>') +
     '<th scope="col" class="num">População</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr>';
-  if (r.linhas.length === 0)
+  if (linhas.length === 0) {
+    if (filtrado)
+      return (
+        '<p class="rm-vazio">Nenhum município corresponde a este filtro. ' +
+        '<button type="button" class="filtro-limpar" data-rm-limpar>Limpar filtro</button></p>'
+      );
     return "<p>Nenhum município com valor para este indicador e estes filtros.</p>";
+  }
   return (
     '<div class="tabela-rolagem"><table class="tabela tabela-cartoes rm-tabela"><thead>' +
     cab +
     "</thead><tbody>" +
-    mostradas.map((l, i) => linhaHtml(l, i + 1, e, max)).join("") +
+    mostradas.map((l) => linhaHtml(l, l.posicao, e, maxBarra)).join("") +
     "</tbody></table></div>"
   );
 }
 
-function acoes(r: ResultadoRanking, n: number): string {
-  const total = r.linhas.length;
-  const top3 = r.linhas.slice(0, 3).map((l) => l.codigo);
+function acoes(
+  linhas: readonly LinhaRankingMunicipio[],
+  n: number,
+  totalRanking: number,
+  filtrado: boolean,
+): string {
+  const total = linhas.length;
+  const top3 = linhas.slice(0, 3).map((l) => l.codigo);
   const partes: string[] = [];
   if (n < total) {
     const proximo = Math.min(PASSO, total - n);
@@ -273,12 +300,21 @@ function acoes(r: ResultadoRanking, n: number): string {
         ")</button>",
     );
   links.push(botaoCidadeAleatoria());
+  const contagem = filtrado
+    ? "Mostrando " +
+      formatarInteiro(total) +
+      " de " +
+      formatarInteiro(totalRanking) +
+      " municípios (posição mantida no ranking completo)"
+    : "Mostrando " +
+      formatarInteiro(Math.min(n, total)) +
+      " de " +
+      formatarInteiro(total) +
+      " municípios";
   return (
-    '<p class="rm-mostrando">Mostrando ' +
-    formatarInteiro(Math.min(n, total)) +
-    " de " +
-    formatarInteiro(total) +
-    " municípios</p>" +
+    '<p class="rm-mostrando">' +
+    contagem +
+    "</p>" +
     (partes.length
       ? '<div class="rm-acoes">' + partes.join("") + "</div>"
       : "") +
@@ -399,9 +435,31 @@ export async function renderizarRankingMunicipios(
     const r = montarRankingMunicipios(dados, e, extras);
     let n = visiveis.get(chave) ?? PASSO;
     const lugar = rotuloEscopo(e, dados.meta.ufs);
+    const maxBarra =
+      e.ordem === "desc"
+        ? (r.linhas[0]?.valor ?? 0)
+        : Math.max(0, ...r.linhas.map((l) => l.valor!));
+    const linhasFiltradas = () => {
+      const favs = lerFavoritos();
+      const soFav = somenteFavoritasLocal && favs.length > 0;
+      return filtrarLinhasRanking(r.linhas, {
+        consulta: consultaLocal,
+        somenteFavoritas: soFav,
+        favoritas: soFav ? new Set(favs) : undefined,
+      });
+    };
+    const filtroAtivo = () =>
+      !!consultaLocal.trim() ||
+      (somenteFavoritasLocal && lerFavoritos().length > 0);
     const desenharTabela = () => {
+      const filtradas = linhasFiltradas();
+      const filtrado = filtroAtivo();
+      // Com filtro, mostra tudo de uma vez (lista curta); sem filtro, pagina.
+      const limite = filtrado ? filtradas.length : n;
       const alvo = container.querySelector<HTMLElement>("[data-rm-resultado]")!;
-      alvo.innerHTML = tabela(r, e, n) + acoes(r, n);
+      alvo.innerHTML =
+        tabela(filtradas, e, limite, maxBarra, filtrado) +
+        acoes(filtradas, limite, r.linhas.length, filtrado);
       alvo
         .querySelector("[data-rm-mais]")
         ?.addEventListener("click", () => ampliar(n + PASSO));
@@ -410,7 +468,19 @@ export async function renderizarRankingMunicipios(
         ?.addEventListener("click", () => ampliar(r.linhas.length));
       alvo
         .querySelector("[data-rm-csv]")
-        ?.addEventListener("click", () => baixarCsvRanking(r, e));
+        ?.addEventListener("click", () =>
+          baixarCsvRanking({ linhas: filtradas, semValor: r.semValor }, e),
+        );
+      alvo.querySelector("[data-rm-limpar]")?.addEventListener("click", () => {
+        consultaLocal = "";
+        somenteFavoritasLocal = false;
+        const busca = container.querySelector<HTMLInputElement>("#rm-busca");
+        if (busca) busca.value = "";
+        const fav = container.querySelector<HTMLInputElement>("#rm-favoritas");
+        if (fav) fav.checked = false;
+        desenharTabela();
+        busca?.focus();
+      });
     };
     const ampliar = (novo: number) => {
       n = novo;
@@ -477,6 +547,20 @@ export async function renderizarRankingMunicipios(
     });
     ligarSelect("#rm-pop", (v) => ({ pop: Number(v) || 0 }));
     ligarSelect("#rm-ordem", (v) => ({ ordem: v === "asc" ? "asc" : "desc" }));
+
+    // Busca e favoritas: só redesenham a tabela (foco em #rm-busca permanece).
+    container
+      .querySelector<HTMLInputElement>("#rm-busca")
+      ?.addEventListener("input", (ev) => {
+        consultaLocal = (ev.target as HTMLInputElement).value;
+        desenharTabela();
+      });
+    container
+      .querySelector<HTMLInputElement>("#rm-favoritas")
+      ?.addEventListener("change", (ev) => {
+        somenteFavoritasLocal = (ev.target as HTMLInputElement).checked;
+        desenharTabela();
+      });
 
     document.title = tituloPagina("Ranking de municípios", lugar);
     if (mesmaAba) {

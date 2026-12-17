@@ -12,6 +12,7 @@ import {
   csvRankingMunicipios,
   ehRotaRankingMunicipios,
   eletricosPorCodigo,
+  filtrarLinhasRanking,
   hashRankingMunicipios,
   lerEstadoRankingMunicipios,
   montarRankingMunicipios,
@@ -342,5 +343,112 @@ describe("estado na URL", () => {
     expect(lerRota("#/ranking/sp")).toEqual({ pagina: "ranking", uf: "sp" });
     expect(lerRota("#/rankings")).toEqual({ pagina: "ranking", uf: null });
     expect(lerRota("#/ranking/municipiosx")).toEqual({ pagina: "mapa" });
+  });
+});
+
+describe("filtrarLinhasRanking", () => {
+  const ranking = montarRankingMunicipios(
+    dados,
+    estado({ indicador: "crescimento", regiao: "nordeste" }),
+    extras,
+  );
+
+  it("busca sem acento e preserva a posição real no ranking", () => {
+    const campina = ranking.linhas.find((l) => l.codigo === "2504009")!;
+    expect(campina.nome).toMatch(/Campina Grande/i);
+    expect(campina.posicao).toBeGreaterThan(1);
+
+    const filtradas = filtrarLinhasRanking(ranking.linhas, {
+      consulta: "campina",
+    });
+    expect(filtradas.some((l) => l.codigo === "2504009")).toBe(true);
+    const achada = filtradas.find((l) => l.codigo === "2504009")!;
+    expect(achada.posicao).toBe(campina.posicao);
+    // Não renumerar: a primeira linha filtrada não vira #1 se não era.
+    expect(filtradas[0]!.posicao).toBe(
+      ranking.linhas.find((l) => l.codigo === filtradas[0]!.codigo)!.posicao,
+    );
+
+    const comAcento = filtrarLinhasRanking(ranking.linhas, {
+      consulta: "São Luís",
+    });
+    const semAcento = filtrarLinhasRanking(ranking.linhas, {
+      consulta: "sao luis",
+    });
+    expect(comAcento.map((l) => l.codigo)).toEqual(
+      semAcento.map((l) => l.codigo),
+    );
+    expect(semAcento.length).toBeGreaterThan(0);
+  });
+
+  it("aceita nome + UF (ex.: campina pb, sao paulo)", () => {
+    const nordeste = filtrarLinhasRanking(ranking.linhas, {
+      consulta: "campina pb",
+    });
+    expect(nordeste.map((l) => l.codigo)).toContain("2504009");
+    expect(nordeste.every((l) => l.uf === "PB")).toBe(true);
+
+    const brasil = montarRankingMunicipios(dados, estado());
+    const sp = filtrarLinhasRanking(brasil.linhas, { consulta: "sao paulo" });
+    expect(sp.some((l) => l.codigo === "3550308")).toBe(true);
+    expect(sp.find((l) => l.codigo === "3550308")!.posicao).toBe(1);
+  });
+
+  it("filtra só favoritas sem alterar posicao", () => {
+    const favs = new Set(["2504009", "2611606"]); // Campina Grande, Recife
+    const filtradas = filtrarLinhasRanking(ranking.linhas, {
+      somenteFavoritas: true,
+      favoritas: favs,
+    });
+    expect(filtradas.map((l) => l.codigo).sort()).toEqual(
+      [...favs]
+        .filter((c) => ranking.linhas.some((l) => l.codigo === c))
+        .sort(),
+    );
+    for (const l of filtradas) {
+      expect(l.posicao).toBe(
+        ranking.linhas.find((x) => x.codigo === l.codigo)!.posicao,
+      );
+    }
+  });
+
+  it("combina busca e favoritas", () => {
+    const favs = new Set(["2504009", "2611606", "2304400"]); // CG, Recife, Fortaleza
+    const filtradas = filtrarLinhasRanking(ranking.linhas, {
+      consulta: "campina",
+      somenteFavoritas: true,
+      favoritas: favs,
+    });
+    expect(filtradas.map((l) => l.codigo)).toEqual(["2504009"]);
+    expect(filtradas[0]!.posicao).toBe(
+      ranking.linhas.find((l) => l.codigo === "2504009")!.posicao,
+    );
+  });
+
+  it("consulta vazia / sem match devolve cópia ou lista vazia", () => {
+    const todas = filtrarLinhasRanking(ranking.linhas, { consulta: "  " });
+    expect(todas).toEqual(ranking.linhas);
+    expect(todas).not.toBe(ranking.linhas);
+
+    const vazias = filtrarLinhasRanking(ranking.linhas, {
+      consulta: "xyzzy-cidade-inexistente",
+    });
+    expect(vazias).toEqual([]);
+
+    const favVazio = filtrarLinhasRanking(ranking.linhas, {
+      somenteFavoritas: true,
+      favoritas: new Set(),
+    });
+    expect(favVazio).toEqual([]);
+  });
+
+  it("CSV exportado com filtro mantém a posição real", () => {
+    const filtradas = filtrarLinhasRanking(ranking.linhas, {
+      consulta: "campina grande",
+    });
+    const e = estado({ indicador: "crescimento", regiao: "nordeste" });
+    const csv = csvRankingMunicipios({ linhas: filtradas, semValor: [] }, e);
+    const linha = csv.slice(1).trimEnd().split("\r\n")[1]!;
+    expect(linha.startsWith(String(filtradas[0]!.posicao) + ";")).toBe(true);
   });
 });

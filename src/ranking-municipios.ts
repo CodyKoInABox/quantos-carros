@@ -1,5 +1,6 @@
 /** Ranking de municípios: indicadores, filtros, ordenação, CSV e estado na URL. Contas puras, sem DOM. */
 
+import { normalizar } from "./busca";
 import type { Dados, Municipios } from "./dados";
 import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 import { esc } from "./html";
@@ -198,6 +199,44 @@ export interface LinhaRankingMunicipio {
   total: number;
   /** Valor do indicador; null quando não pode ser calculado. */
   valor: number | null;
+  /**
+   * Posição no ranking completo (1-based). Mantida ao filtrar por busca /
+   * favoritas — a linha filtrada continua mostrando o `#N` real.
+   */
+  posicao: number;
+}
+
+export interface OpcoesFiltroRanking {
+  /** Texto livre; acentos e maiúsculas são ignorados. Vazio = sem filtro de nome. */
+  consulta?: string;
+  /** Se true, só linhas cujo código está em `favoritas`. */
+  somenteFavoritas?: boolean;
+  /** Códigos IBGE favoritos; usado só quando `somenteFavoritas` é true. */
+  favoritas?: ReadonlySet<string>;
+}
+
+/**
+ * Filtra linhas já ranqueadas sem reordenar nem renumerar `posicao`.
+ * A consulta casa com o nome (ex.: "são paulo") e, se houver mais de um
+ * termo, com nome+UF (ex.: "campina pb" acha Campina Grande–PB).
+ */
+export function filtrarLinhasRanking(
+  linhas: readonly LinhaRankingMunicipio[],
+  opcoes: OpcoesFiltroRanking = {},
+): LinhaRankingMunicipio[] {
+  const q = normalizar(opcoes.consulta ?? "");
+  const soFav = !!opcoes.somenteFavoritas;
+  const favs = opcoes.favoritas;
+  if (!q && !soFav) return [...linhas];
+  const tokens = q ? q.split(" ").filter(Boolean) : [];
+  return linhas.filter((l) => {
+    if (soFav && !(favs?.has(l.codigo) ?? false)) return false;
+    if (!q) return true;
+    const alvo = normalizar(l.nome + " " + l.uf);
+    if (alvo.includes(q)) return true;
+    // "campina pb" não é substring de "campina grande pb", mas cada token está lá.
+    return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
+  });
 }
 
 export interface ExtrasRanking {
@@ -330,6 +369,7 @@ export function montarRankingMunicipios(
       populacao: m.populacao,
       total: dados.frota.municipios[codigo]?.[cTotal] ?? 0,
       valor: valor(codigo),
+      posicao: 0,
     };
     (l.valor === null ? semValor : linhas).push(l);
   }
@@ -338,6 +378,9 @@ export function montarRankingMunicipios(
     (a, b) =>
       sinal * (a.valor! - b.valor!) || a.nome.localeCompare(b.nome, "pt-BR"),
   );
+  linhas.forEach((l, i) => {
+    l.posicao = i + 1;
+  });
   semValor.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   return { linhas, semValor };
 }
@@ -370,9 +413,9 @@ export function csvRankingMunicipios(
       : info.formato === "por-mil"
         ? numeroCsv(v, 1)
         : numeroCsv(v, 2);
-  resultado.linhas.forEach((l, i) => {
+  resultado.linhas.forEach((l) => {
     const campos: (string | number)[] = [
-      i + 1,
+      l.posicao,
       l.codigo,
       l.nome,
       l.uf,
