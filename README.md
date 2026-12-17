@@ -11,7 +11,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - Rankings (marcas/modelos, municípios e estados), comparador (cidades, estados, regiões, marcas, modelos) e destaques
 - Busca do topo com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
-- **Salvar imagem** (PNG do mapa), **Salvar gráfico** (PNG dos gráficos de evolução 2013–2026) e **Baixar cartão PNG** (1200×630) nas páginas de município, estado, região e Brasil
+- **Salvar imagem** (PNG do mapa), **Salvar gráfico** (PNG dos gráficos de evolução 2013–2026) e **Baixar cartão PNG** (1200×630) nas páginas de município, estado, região, Brasil e no comparador geográfico (cidades, estados, regiões)
 - **Imprimir / PDF**: layout A4 limpo (`@media print`) nas páginas de relatório
 - **Minha cidade**: geolocalização 100% no navegador (point-in-polygon na malha; sem API externa)
 - Foto de modelo sob demanda via Wikidata/Wikimedia Commons quando não está no catálogo

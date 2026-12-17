@@ -732,7 +732,8 @@ export async function baixarCartaoResumoPng(
 
 /**
  * Monta o cartão da página geográfica atual e baixa o PNG.
- * Devolve o nome do arquivo, ou `null` se a rota não for município/estado/região/Brasil.
+ * Devolve o nome do arquivo, ou `null` se a rota não for município/estado/região/Brasil
+ * nem comparador geográfico com ≥ 2 itens.
  */
 export async function baixarCartaoDaPagina(
   dados: Dados,
@@ -740,6 +741,14 @@ export async function baixarCartaoDaPagina(
   hash: string = typeof window !== "undefined" ? window.location.hash : "",
   doc: Document = document,
 ): Promise<string | null> {
+  const cmp = await import("./cartao-comparacao-png");
+  const nomeCmp = await cmp.tentarBaixarCartaoComparacao(
+    dados,
+    tema,
+    hash,
+    doc,
+  );
+  if (nomeCmp) return nomeCmp;
   const modelo = await montarDadosCartaoDaPagina(dados, hash);
   if (!modelo) return null;
   return baixarCartaoResumoPng(modelo, tema, doc);
