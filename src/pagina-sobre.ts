@@ -8,6 +8,7 @@ import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { tituloPagina } from "./titulos";
 import { SLUGS_ELETRICOS } from "./ranking-municipios";
+import { HASH_BRASIL, HASH_DESTAQUES, hashRanking } from "./rotas";
 
 export const REPO = "https://github.com/CodyKoInABox/quantos-carros";
 
@@ -176,6 +177,28 @@ export function htmlSobre(
     " municípios (incluindo o Distrito Federal e Fernando de Noronha) da malha atual do IBGE.</li>" +
     "</ul></section>";
 
+  const explorar =
+    '<section class="secao sobre-secao"><h3>Explorar o site</h3><p>Além do ' +
+    '<a href="' +
+    esc(linkMapa()) +
+    '" data-voltar>mapa</a> e desta página, dá para ver a ' +
+    '<a href="' +
+    HASH_BRASIL +
+    '">visão do Brasil</a>, os ' +
+    '<a href="' +
+    HASH_DESTAQUES +
+    '">destaques e recordes</a>, os ' +
+    '<a href="' +
+    hashRanking(null) +
+    '">rankings</a> de marcas, modelos e municípios, e o ' +
+    '<a href="#/comparar">comparador</a> de cidades, estados, marcas e modelos.</p></section>';
+
+  const privacidade =
+    '<section class="secao sobre-secao"><h3>Privacidade</h3><ul class="sobre-lista">' +
+    "<li><strong>Minha cidade:</strong> a geolocalização roda 100% no navegador. O site só usa as coordenadas para achar o município na malha já carregada (point-in-polygon) e não as envia a nenhum servidor nem a API externa.</li>" +
+    "<li><strong>Fotos de modelos:</strong> quando um modelo não está no catálogo local, a página consulta o Wikidata e o Wikimedia Commons direto do seu navegador. Não há backend nem rastreamento nessa busca; o resultado (ou a ausência de foto) fica só no seu aparelho por alguns dias.</li>" +
+    "</ul></section>";
+
   const codigo =
     '<section class="secao sobre-secao"><h3>Código aberto</h3><p>O código do site e todo o processamento dos dados são abertos, sob licença ' +
     link(REPO + "/blob/main/LICENSE", "GPL-3.0") +
@@ -197,6 +220,8 @@ export function htmlSobre(
     ".</p></header>" +
     fontes +
     cuidados +
+    explorar +
+    privacidade +
     codigo
   );
 }

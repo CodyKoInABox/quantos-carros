@@ -68,6 +68,22 @@ describe("página sobre", () => {
     expect(html).toContain("data-copiar-link");
   });
 
+  it("tem atalhos para destaques, rankings e comparador", () => {
+    expect(html).toContain('href="#/destaques"');
+    expect(html).toContain('href="#/ranking"');
+    expect(html).toContain('href="#/comparar"');
+    expect(html).toContain('href="#/brasil"');
+    expect(html).toContain("Explorar o site");
+  });
+
+  it("explica a privacidade de Minha cidade e do fallback de fotos", () => {
+    expect(html).toContain("Privacidade");
+    expect(html).toContain("Minha cidade");
+    expect(html).toContain("100% no navegador");
+    expect(html).toContain("Wikidata");
+    expect(html).toContain("Não há backend nem rastreamento");
+  });
+
   it("funciona mesmo sem os metadados extras", () => {
     const h = htmlSobre(dados, { historico: null, mm: null, dim: null }, 5571);
     expect(h).toContain("Sobre os dados e metodologia");

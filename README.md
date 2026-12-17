@@ -2,9 +2,44 @@
 
 Mapa interativo com a quantidade de veículos registrados em cada município do Brasil, a partir dos dados abertos da SENATRAN.
 
+**Site:** [https://codykoinabox.github.io/quantos-carros/](https://codykoinabox.github.io/quantos-carros/)
+
+## Visão geral
+
+- Mapa coroplético por município (frota, por 1.000 hab., % da frota, crescimento 2013 → 2026)
+- Páginas de Brasil, região, estado, município, marca e modelo
+- Rankings (marcas/modelos e municípios), comparador (cidades, estados, marcas, modelos) e destaques
+- **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
+- **Salvar imagem** (PNG do mapa) e **Salvar gráfico** (PNG dos gráficos de evolução)
+- **Minha cidade**: geolocalização 100% no navegador (point-in-polygon na malha; sem API externa)
+- Foto de modelo sob demanda via Wikidata/Wikimedia Commons quando não está no catálogo
+- MapLibre GL JS carregado só quando o mapa aparece (`src/mapa-preguicoso.ts`)
+- Modo escuro, atalhos `/` (busca) e `Esc` (fecha painéis), manifesto PWA (`public/manifest.webmanifest`)
+
+## Rotas
+
+| Rota                        | Página                                                |
+| --------------------------- | ----------------------------------------------------- |
+| `#/`                        | Mapa                                                  |
+| `#/brasil`                  | Visão geral do Brasil                                 |
+| `#/regiao/<slug>`           | Região (ex.: `nordeste`, `centro-oeste`)              |
+| `#/estado/<UF>`             | Estado (ex.: `SP`)                                    |
+| `#/municipio/<code>-<slug>` | Município (ex.: `3550308-sao-paulo`)                  |
+| `#/marca/<slug>`            | Marca                                                 |
+| `#/modelo/<marca>/<modelo>` | Modelo                                                |
+| `#/ranking`                 | Ranking de marcas e modelos (também `#/ranking/<uf>`) |
+| `#/ranking/municipios`      | Ranking de municípios                                 |
+| `#/comparar`                | Comparar cidades                                      |
+| `#/comparar/estados`        | Comparar estados                                      |
+| `#/comparar/marcas`         | Comparar marcas                                       |
+| `#/comparar/modelos`        | Comparar modelos                                      |
+| `#/destaques`               | Destaques e recordes                                  |
+| `#/sobre`                   | Sobre os dados e metodologia                          |
+
 ## Como usar o mapa
 
-O mapa mostra a frota registrada em cada município no mês mais recente (indicado no topo).
+O mapa mostra a frota registrada em cada município no mês mais recente (indicado no topo). O
+MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
 
 - **Tipo de veículo**: escolha Total, Automóvel, Motocicleta, Caminhão etc. na lista acima do mapa.
 - **Marca ou modelo**: digite uma marca (ex.: Fiat) ou um modelo (ex.: Volkswagen Gol) no campo
@@ -33,11 +68,18 @@ O mapa mostra a frota registrada em cada município no mês mais recente (indica
   país fica esmaecido. Um aviso no mapa mostra o lugar em foco, com link para a página dele e
   **Ver Brasil todo**, que volta à visão do país inteiro. As páginas de cidade, estado e região têm o
   link **Ver no mapa**, que abre o mapa já aproximado.
+- **Minha cidade**: pede a localização ao navegador e centraliza o mapa no município correspondente.
+  O cálculo é point-in-polygon sobre a malha já carregada (`src/localizar-municipio.ts`); as
+  coordenadas não saem do dispositivo e não há API externa de geocodificação.
+- **Salvar imagem**: exporta o mapa atual em PNG (título, legenda e fonte). **Copiar link** copia a
+  URL com o estado completo dos filtros.
 - **Modo escuro**: o botão de sol/lua no canto direito do cabeçalho alterna entre o tema claro e o
   escuro. Sem escolha, o site segue a preferência do sistema (`prefers-color-scheme`) e acompanha
   mudanças dela ao vivo. A escolha fica salva no navegador (`localStorage`, chave `qc-tema`), e um
-  script no `<head>` aplica o tema antes da primeira pintura, sem piscar. O mapa, os gráficos e todas
-  as páginas usam o mesmo tema.
+  script no `<head>` aplica o tema e a `theme-color` antes da primeira pintura, sem piscar. O mapa,
+  os gráficos e todas as páginas usam o mesmo tema.
+- **Atalhos**: `/` foca a busca do topo; `Esc` fecha a lista da busca, os painéis do mapa (Mais
+  filtros / Período) e o cartão de informações da cidade, nessa ordem.
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo
@@ -47,20 +89,24 @@ O mapa mostra a frota registrada em cada município no mês mais recente (indica
 Ao clicar em um município abre a página da cidade, com veículos por tipo, marcas e modelos, idade da
 frota, ano de fabricação e ano do modelo, combustível, cor, potência, espécie, eixos e restrições.
 As seções de combustível, cor e demais características comparam a cidade com o estado e o Brasil.
-Esses arquivos (`public/data/dim/`) só são baixados quando uma página de cidade é aberta. A seção **Evolução da frota (2013–2026)** mostra um gráfico da série histórica, com visão anual ou
-dos últimos 12 meses, escolha do tipo e o crescimento comparado com o estado e o Brasil; ela baixa
-`historico/meta.json`, `historico/nacional.json` e o arquivo da UF só na página da cidade.
+Há também **Cidades de porte parecido** (até 4 municípios próximos em população ou frota) e o botão
+**Baixar CSV**. Esses arquivos (`public/data/dim/`) só são baixados quando uma página de cidade é
+aberta. A seção **Evolução da frota (2013–2026)** mostra um gráfico da série histórica, com visão
+anual ou dos últimos 12 meses, escolha do tipo, crescimento comparado com o estado e o Brasil, e
+**Salvar gráfico** (PNG); ela baixa `historico/meta.json`, `historico/nacional.json` e o arquivo da
+UF só na página da cidade.
 
 A página do modelo mostra uma foto do modelo (quando há), com autor e licença e link para o
 Wikimedia Commons. As listas de modelos nas páginas de marca, de ranking e da cidade mostram
 miniaturas. O arquivo `mm/fotos.json` só é baixado nessas páginas, depois que o conteúdo aparece,
 e a página inicial não o baixa.
 Quando o modelo não está em `mm/fotos.json`, só a página do modelo procura uma foto na hora no
-Wikidata (item do modelo e imagem P18) e no Wikimedia Commons (autor e licença), com as mesmas
-regras do pipeline: o item precisa ser um modelo de veículo com o nome da marca e do modelo, e a
-foto precisa ser JPG, PNG ou WebP com licença livre. O resultado (inclusive quando não há foto)
-fica guardado no navegador por alguns dias. Se não houver foto válida ou a consulta falhar, a
-página aparece sem foto.
+Wikidata (item do modelo e imagem P18) e no Wikimedia Commons (autor e licença), direto do
+navegador (`src/fotos-runtime.ts`), com as mesmas regras do pipeline: o item precisa ser um modelo
+de veículo com o nome da marca e do modelo, e a foto precisa ser JPG, PNG ou WebP com licença
+livre. O resultado (inclusive quando não há foto) fica guardado no navegador por alguns dias. Se
+não houver foto válida ou a consulta falhar, a página aparece sem foto. Não há backend nem
+rastreamento nessa consulta.
 
 ## Rankings
 
@@ -96,23 +142,31 @@ fica fora do ranking de crescimento, com uma nota.
 
 ## Comparar
 
-A página **Comparar cidades** (`#/comparar`), com link no topo, coloca até 3 cidades lado a lado:
-resumo geral (total, população, por 1.000 habitantes e posição no estado e no Brasil), distribuição
-por tipo de veículo, evolução da frota de 2013 a 2026 num mesmo gráfico (em índice 2013 = 100 ou em
-total absoluto, com o crescimento de cada cidade), marcas, modelos e idade da frota, e combustível e
-cor. As cidades ficam na URL, por exemplo `#/comparar?cidades=3550308,3304557`, então o link pode ser
-compartilhado. A página de cada cidade tem o botão **Comparar com outra cidade**.
+A página **Comparar** (`#/comparar`), com link no topo, tem quatro abas: **Cidades**, **Estados**
+(`#/comparar/estados`), **Marcas** (`#/comparar/marcas`) e **Modelos** (`#/comparar/modelos`).
 
-O comparador tem três abas: **Cidades**, **Marcas** (`#/comparar/marcas`) e **Modelos**
-(`#/comparar/modelos`). As abas de marcas e modelos comparam até 3 marcas ou modelos lado a lado:
-fotos dos modelos (quando há no catálogo), resumo geral (total, % da frota brasileira, por 1.000
-habitantes, posição no ranking nacional, idade média, % importados e municípios onde aparece),
-distribuição por região e os 5 estados e 5 municípios com mais veículos de cada um. Os itens ficam
-na URL, por exemplo `#/comparar/marcas?itens=volkswagen,fiat,chevrolet` e
+**Cidades** coloca até 3 municípios lado a lado: resumo geral (total, população, por 1.000
+habitantes e posição no estado e no Brasil), distribuição por tipo de veículo, evolução da frota de
+2013 a 2026 num mesmo gráfico (em índice 2013 = 100 ou em total absoluto, com o crescimento de cada
+cidade e **Salvar gráfico**), marcas, modelos e idade da frota, e combustível e cor. As cidades
+ficam na URL, por exemplo `#/comparar?cidades=3550308,3304557`. A página de cada cidade tem o botão
+**Comparar com outra cidade**.
+
+**Estados** compara até 3 UFs: resumo (região, municípios, população, total, por 1.000 hab.,
+crescimento 2013 → 2026), evolução multi-linha, frota por tipo e top 5 marcas/modelos. Exemplo:
+`#/comparar/estados?itens=SP,RJ,MG`. A página do estado tem o link **Comparar**.
+
+**Marcas** e **Modelos** comparam até 3 itens lado a lado: fotos dos modelos (quando há no
+catálogo), resumo geral (total, % da frota brasileira, por 1.000 habitantes, posição no ranking
+nacional, idade média, % importados e municípios onde aparece), distribuição por região e os 5
+estados e 5 municípios com mais veículos de cada um. Exemplo:
+`#/comparar/marcas?itens=volkswagen,fiat,chevrolet` e
 `#/comparar/modelos?itens=volkswagen/gol,fiat/uno,chevrolet/onix`. As páginas de marca e de modelo
-têm os botões **Comparar com outra marca** e **Comparar com outro modelo**. Também não há arquivos
-de dados novos: o comparador usa os mesmos arquivos das páginas de cidade, baixados só quando ele é
-aberto, e o código da página fica num arquivo separado que a página inicial não baixa.
+têm **Comparar com outra marca** / **Comparar com outro modelo**.
+
+Com 2 ou mais itens, **Baixar CSV** exporta a comparação. Não há arquivos de dados novos: o
+comparador reusa os arquivos das outras páginas, baixados só quando aberto, e o código fica em
+chunks separados que a página inicial não baixa.
 
 ## Páginas de estado e de região
 
@@ -123,12 +177,14 @@ A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas 
 - resumo com comparação com o Brasil (total, população, por 1.000 habitantes, participação na frota
   brasileira, posição entre os estados e número de municípios) e um "Em resumo" em frases curtas;
 - distribuição pelos 21 tipos de veículo, comparada com o Brasil;
-- evolução da frota de 2013 a 2026, com visão anual ou dos últimos 12 meses, escolha do tipo e
-  comparação com o Brasil (em índice ou em total);
+- evolução da frota de 2013 a 2026, com visão anual ou dos últimos 12 meses, escolha do tipo,
+  comparação com o Brasil (em índice ou em total) e **Salvar gráfico**;
 - os 10 municípios com mais veículos e os 10 com mais veículos por 1.000 habitantes, com o atalho
-  **Comparar top 3 lado a lado**; na página da região, também a tabela dos estados da região;
+  **Comparar top 3 lado a lado**; na página do estado, tabela pesquisável e ordenável de **todos**
+  os municípios; na página da região, também a tabela dos estados da região;
 - marcas e modelos mais comuns, com miniaturas;
-- perfil da frota: combustível, cor e idade, comparados com o Brasil.
+- perfil da frota: combustível, cor e idade, comparados com o Brasil;
+- **Baixar CSV** e, na página do estado, link **Comparar** para `#/comparar/estados`.
 
 No topo de cada página há links para as 5 regiões e para os estados da região. A busca do topo também
 acha estados (pelo nome ou pela sigla) e regiões. As páginas de cidade, de ranking e de marca/modelo
@@ -148,26 +204,51 @@ Brasil → região → estado → município. Ela mostra:
   pelo seletor (no celular);
 - distribuição pelos 21 tipos de veículo;
 - evolução da frota brasileira de 2013 a 2026, com visão anual ou dos últimos 12 meses, escolha do
-  tipo e o crescimento desde dezembro de 2013 e nos últimos 12 meses;
+  tipo, crescimento desde dezembro de 2013 e nos últimos 12 meses, e **Salvar gráfico**;
 - as 10 marcas e os 10 modelos mais comuns no Brasil, com miniaturas;
-- perfil da frota: combustível, cor, idade, potência, espécie e restrições.
+- perfil da frota: combustível, cor, idade, potência, espécie e restrições;
+- **Baixar CSV** e link para **Destaques e recordes**.
 
 A busca do topo leva a `#/brasil` quando se digita "Brasil". Nas páginas de estado e de região, o
 link **Brasil** do caminho no topo abre esta página, e a página da cidade também ganhou esse link.
 Não há arquivos de dados novos: a página usa os arquivos já existentes, e o código fica num arquivo
 separado que a página inicial não baixa.
 
+## Destaques
+
+A página **Destaques e recordes** (`#/destaques`) reúne recordes do Brasil: municípios com maior
+frota, por 1.000 habitantes, crescimento e participação de elétricos/híbridos; marcas e modelos em
+destaque; e atalhos para o ranking e o comparador. Usa os mesmos arquivos de frota, histórico,
+dimensões e marca/modelo, baixados só quando a página é aberta.
+
+## Exportações
+
+- **Baixar CSV**: disponível nas páginas de município, estado, região, Brasil, marca, modelo,
+  rankings (marcas/modelos e municípios) e no comparador (cidades, estados, marcas e modelos, com
+  ≥ 2 itens). UTF-8 com BOM e separador `;`, para abrir no Excel com os acentos certos.
+- **Salvar imagem**: PNG do mapa com título, legenda e fonte (`src/exportar-mapa-png.ts`).
+- **Salvar gráfico**: PNG dos gráficos de evolução (`src/exportar-grafico-png.ts`), nas páginas que
+  têm a série histórica.
+
 ## Sobre os dados e metodologia
 
-A página **Sobre os dados e metodologia** (`#/sobre`), com link no rodapé, explica de onde vêm os
-números (SENATRAN, RENAVAM, IBGE, Wikidata/Wikimedia Commons), com as datas lidas dos próprios
-arquivos de dados, e os cuidados na leitura: locadoras e frotistas, Boa Esperança do Norte (MT),
-o distrito de Ibitiúva (SP), veículos sem município informado e a normalização de marcas e modelos.
-Ela é carregada só quando aberta.
+A página **Sobre os dados e metodologia** (`#/sobre`), com link no topo e no rodapé, explica de onde
+vêm os números (SENATRAN, RENAVAM, IBGE, Wikidata/Wikimedia Commons), com as datas lidas dos
+próprios arquivos de dados, os cuidados na leitura (locadoras e frotistas, Boa Esperança do Norte
+(MT), o distrito de Ibitiúva (SP), veículos sem município informado e a normalização de marcas e
+modelos) e uma nota de privacidade sobre **Minha cidade** e o fallback de fotos. Ela é carregada só
+quando aberta.
 
-As páginas de cidade, estado, região, Brasil, marca, modelo, rankings, comparador e sobre têm um
-botão discreto **Copiar link**, que copia o endereço atual (com os filtros) e mostra "Link copiado!".
-O título da aba muda conforme a página (por exemplo, "São Paulo (SP) – Quantos Carros").
+As páginas de cidade, estado, região, Brasil, marca, modelo, rankings, comparador, destaques e
+sobre têm um botão discreto **Copiar link**, que copia o endereço atual (com os filtros) e mostra
+"Link copiado!". O título da aba muda conforme a página (por exemplo, "São Paulo (SP) – Quantos
+Carros").
+
+## Manifesto PWA
+
+O arquivo `public/manifest.webmanifest` (referenciado em `index.html`) permite instalar o site como
+aplicativo: nome, ícone (`favicon.svg`), `display: standalone`, `start_url` e `theme_color`
+alinhados ao tema claro/escuro.
 
 ## Como rodar
 
@@ -182,16 +263,18 @@ Depois abra o endereço mostrado no terminal (o site fica em `/quantos-carros/`)
 
 ## Scripts
 
-| Comando                | O que faz                                 |
-| ---------------------- | ----------------------------------------- |
-| `npm run dev`          | Servidor de desenvolvimento               |
-| `npm run build`        | Checa os tipos e gera o site em `dist/`   |
-| `npm run preview`      | Serve o `dist/` gerado                    |
-| `npm run lint`         | Roda o ESLint                             |
-| `npm run format`       | Formata os arquivos com o Prettier        |
-| `npm run format:check` | Confere a formatação sem alterar arquivos |
-| `npm run typecheck`    | Checa os tipos com o TypeScript           |
-| `npm test`             | Roda os testes com o Vitest               |
+| Comando                | O que faz                                        |
+| ---------------------- | ------------------------------------------------ |
+| `npm run dev`          | Servidor de desenvolvimento                      |
+| `npm run build`        | Checa os tipos e gera o site em `dist/`          |
+| `npm run preview`      | Serve o `dist/` gerado                           |
+| `npm run lint`         | Roda o ESLint                                    |
+| `npm run format`       | Formata os arquivos com o Prettier               |
+| `npm run format:check` | Confere a formatação sem alterar arquivos        |
+| `npm run typecheck`    | Checa os tipos com o TypeScript                  |
+| `npm test`             | Roda os testes com o Vitest                      |
+| `npm run test:watch`   | Vitest em modo watch                             |
+| `npm run check:data`   | Confere limites e consistência de `public/data/` |
 
 ## Publicação
 
