@@ -11,7 +11,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - Rankings (marcas/modelos, municípios e estados) com **presets rápidos**, filtro por **Tipo de veículo** (SENATRAN), resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) e destaques com filtro por região/UF e **Baixar CSV**
 - Busca do topo com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
-- **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques (com recorte região/UF) e nas 5 abas do Comparador; Copiar imagem faz fallback para download se a Clipboard API falhar
+- **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques (com recorte região/UF), rankings (municípios, estados e marcas/modelos, com top 5 do recorte) e nas 5 abas do Comparador; Copiar imagem faz fallback para download se a Clipboard API falhar
 - **Imprimir / PDF**: layout A4 limpo (`@media print`) nas páginas de relatório
 - **Minha cidade**: geolocalização 100% no navegador (point-in-polygon na malha; sem API externa)
 - Foto de modelo sob demanda via Wikidata/Wikimedia Commons quando não está no catálogo
@@ -160,13 +160,14 @@ O link **Rankings** no topo leva a `#/ranking`, com três abas:
   todos). Acima dela, uma faixa de **resumo agregado do recorte** (`.rm-resumo-recorte`) mostra
   total de itens, veículos somados, `%` da frota e (no Brasil com detalhes carregados) idade média
   ponderada e `%` de importados. **Comparar top 3** abre o comparador com os três primeiros do
-  ranking filtrado, e **Baixar CSV** salva o ranking filtrado inteiro. Os filtros ficam na URL,
-  por exemplo `#/ranking?tipo=modelos&ordem=mais-antigos&min=10000&q=volkswagen`. Nas ordens por
-  idade ou importados, a frota mínima automática é 10.000 veículos se você não escolher outra.
-  Idade, importados e municípios vêm dos arquivos de marca (`mm/marcas/`), baixados só quando uma
-  dessas ordens é escolhida; no ranking de um estado só a ordem por quantidade está disponível,
-  porque os arquivos por estado não trazem esses dados. Sem parâmetros na URL, a página continua
-  igual.
+  ranking filtrado, **Baixar CSV** salva o ranking filtrado inteiro, e **Baixar cartão PNG** /
+  **Copiar imagem** (1200×630) mostra o top 5 do recorte com barras proporcionais, filtros e
+  resumo. Os filtros ficam na URL, por exemplo
+  `#/ranking?tipo=modelos&ordem=mais-antigos&min=10000&q=volkswagen`. Nas ordens por idade ou
+  importados, a frota mínima automática é 10.000 veículos se você não escolher outra. Idade,
+  importados e municípios vêm dos arquivos de marca (`mm/marcas/`), baixados só quando uma dessas
+  ordens é escolhida; no ranking de um estado só a ordem por quantidade está disponível, porque
+  os arquivos por estado não trazem esses dados. Sem parâmetros na URL, a página continua igual.
 - **Municípios** (`#/ranking/municipios`): ranking de todos os 5.571 municípios por total de veículos,
   veículos, automóveis ou motocicletas por 1.000 habitantes, **% de motocicletas na frota**
   (`motos-pct`), crescimento da frota de 2013 a 2026 (%) ou participação de elétricos e híbridos na
@@ -180,14 +181,17 @@ O link **Rankings** no topo leva a `#/ranking`, com três abas:
   real `#N`) e **Só favoritas**. A tabela mostra 50 municípios por vez, com **Mostrar mais**. Acima
   dela, uma faixa de **resumo agregado do recorte** soma população, frota total ou do tipo
   selecionado, taxa agregada real por 1.000 hab. e `%` da frota do Brasil conforme os filtros ativos.
-  **Comparar top 3**, **Ver no mapa** (URL canônica do mapa com tipo/foco) e **Baixar CSV** usam o
-  ranking filtrado (UTF-8 com BOM, separado por `;`; o CSV inclui o tipo quando ≠ Total).
-  Exemplo: `#/ranking/municipios?tipo=caminhao&indicador=tipo-pct&regiao=sudeste&porte=acima-500k`.
+  **Comparar top 3**, **Ver no mapa** (URL canônica do mapa com tipo/foco), **Baixar CSV** e
+  **Baixar cartão PNG** / **Copiar imagem** (1200×630, top 5 do recorte com barras proporcionais,
+  filtros e resumo) usam o ranking filtrado (UTF-8 com BOM, separado por `;`; o CSV inclui o tipo
+  quando ≠ Total). Exemplo:
+  `#/ranking/municipios?tipo=caminhao&indicador=tipo-pct&regiao=sudeste&porte=acima-500k`.
 - **Estados** (`#/ranking/estados`): os 27 UFs pelos mesmos indicadores (incluindo `% de motocicletas
 na frota` e o filtro **Tipo de veículo** com total / por 1.000 hab. / `% da frota`), com os mesmos
   **presets rápidos** (preservam a região) e filtro por região e ordem crescente/decrescente.
   Também há **resumo agregado do recorte** (atualiza com Região, Indicador e Tipo). **Comparar top
-  3**, **Ver no mapa** e **Baixar CSV** usam o ranking filtrado. Exemplo:
+  3**, **Ver no mapa**, **Baixar CSV** e **Baixar cartão PNG** / **Copiar imagem** (1200×630, top
+  5 do recorte) usam o ranking filtrado. Exemplo:
   `#/ranking/estados?tipo=onibus&indicador=tipo-pct&regiao=nordeste&ordem=asc`.
 
 Os filtros da URL (indicador, tipo, região, UF, porte, pop, ordem) podem ser compartilhados; busca e
@@ -306,13 +310,14 @@ separado que a página inicial não baixa.
 A página **Destaques e recordes** (`#/destaques`) reúne recordes do Brasil: municípios com maior
 frota, por 1.000 habitantes, crescimento, participação de elétricos/híbridos e **maior fatia de
 motocicletas** (`motos-pct`); marcas e modelos em destaque; e atalhos para o ranking e o
-comparador. Dá para filtrar por **Região** (`#/destaques?regiao=nordeste`) ou **Estado (UF)**
-(`#/destaques?uf=PR`; a UF tem precedência); com o recorte ativo, os recordes municipais, o título
-e os links para Ranking e Mapa acompanham o foco. Há **Baixar CSV** (recordes municipais do
-recorte ativo) e **Baixar cartão PNG** / **Copiar imagem** (1200×630) com os 4 principais
-recordes do recorte. As páginas de estado e região têm atalho para os destaques do lugar.
-Usa os mesmos arquivos de frota, histórico, dimensões e marca/modelo, baixados só quando a
-página é aberta.
+comparador. Nos cartões **Marcas líderes** e **Modelos líderes**, **Comparar top 3** abre o
+comparador; **Ver ranking** de Modelos líderes abre direto na aba de modelos. Dá para filtrar por
+**Região** (`#/destaques?regiao=nordeste`) ou **Estado (UF)** (`#/destaques?uf=PR`; a UF tem
+precedência); com o recorte ativo, os recordes municipais, o título e os links para Ranking e Mapa
+acompanham o foco. Há **Baixar CSV** (recordes municipais do recorte ativo) e **Baixar cartão
+PNG** / **Copiar imagem** (1200×630) com os 4 principais recordes do recorte. As páginas de
+estado e região têm atalho para os destaques do lugar. Usa os mesmos arquivos de frota,
+histórico, dimensões e marca/modelo, baixados só quando a página é aberta.
 
 ## Exportações e impressão
 
@@ -328,10 +333,12 @@ página é aberta.
   região, Brasil e comparador geográfico), com o mesmo fallback de download.
 - **Baixar cartão PNG** / **Copiar imagem**: cartão compartilhável 1200×630 renderizado em 2×
   (tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo e destaques
-  (Brasil / região / UF), e nas 5 abas do Comparador (cidades, estados, regiões, marcas e modelos,
-  com ≥ 2 itens). Módulos em `src/cartao-resumo-png.ts`, `src/cartao-comparacao-png.ts`,
-  `src/cartao-mm-png.ts`, `src/cartao-comparacao-mm-png.ts` e `src/cartao-destaques-png.ts`;
-  botões em `src/cartao-resumo-botao.ts`.
+  (Brasil / região / UF), nos rankings (municípios, estados e marcas/modelos: top 5 do recorte,
+  barras proporcionais, filtros e resumo) e nas 5 abas do Comparador (cidades, estados, regiões,
+  marcas e modelos, com ≥ 2 itens). Módulos em `src/cartao-resumo-png.ts`,
+  `src/cartao-comparacao-png.ts`, `src/cartao-mm-png.ts`, `src/cartao-comparacao-mm-png.ts`,
+  `src/cartao-destaques-png.ts` e `src/cartao-ranking-png.ts`; botões em
+  `src/cartao-resumo-botao.ts`.
 - **Imprimir / PDF**: botão nas páginas de relatório; usa o diálogo nativo do navegador e o
   stylesheet A4 em `@media print` (sem chrome da UI).
 
