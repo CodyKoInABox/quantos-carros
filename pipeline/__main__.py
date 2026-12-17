@@ -58,7 +58,7 @@ def cmd_senatran(args: argparse.Namespace) -> int:
     table = parse_file(path)
     municipios = ibge.fetch_ibge_municipios(force=args.force)
     aliases = ibge.load_aliases()
-    result = ibge.match_municipios(table, municipios, aliases)
+    result = ibge.match_municipios(table, municipios, aliases, ibge.load_distritos())
 
     out = Path(args.out) if args.out else OUT_DIR / f"frota_{month}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -105,7 +105,7 @@ def cmd_build(args: argparse.Namespace) -> int:
     path = download(month, entry, force=args.force)
     table = parse_file(path)
     localidades = ibge.fetch_ibge_municipios(force=args.force)
-    matched = ibge.match_municipios(table, localidades, ibge.load_aliases())
+    matched = ibge.match_municipios(table, localidades, ibge.load_aliases(), ibge.load_distritos())
 
     # IBGE: população, nomes, malha
     pop, ano_pop = populacao.parse_populacao(populacao.fetch_populacao_raw(force=args.force))

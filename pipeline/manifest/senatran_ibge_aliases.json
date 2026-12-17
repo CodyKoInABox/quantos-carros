@@ -25,9 +25,24 @@
       "codigo_ibge": 3105509,
       "nome_ibge": "Barão do Monte Alto"
     },
+    "MG|BRASOPOLIS": {
+      "codigo_ibge": 3108909,
+      "nome_ibge": "Brazópolis",
+      "observacao": "grafia antiga com s"
+    },
+    "MG|GOUVEA": {
+      "codigo_ibge": 3127602,
+      "nome_ibge": "Gouveia",
+      "observacao": "grafia antiga com e"
+    },
     "MG|QUELUZITA": {
       "codigo_ibge": 3153806,
       "nome_ibge": "Queluzito"
+    },
+    "MT|POXOREO": {
+      "codigo_ibge": 5107008,
+      "nome_ibge": "Poxoréu",
+      "observacao": "grafia antiga sem acento, com o final"
     },
     "MT|SANTO ANTONIO DO LEVERGER": {
       "codigo_ibge": 5107800,
@@ -44,6 +59,11 @@
     "PA|SANTA ISABEL DO PARA": {
       "codigo_ibge": 1506500,
       "nome_ibge": "Santa Izabel do Pará"
+    },
+    "PB|CAMPO DE SANTANA": {
+      "codigo_ibge": 2516409,
+      "nome_ibge": "Tacima",
+      "observacao": "nome do município entre 1996 e 2009"
     },
     "PB|SANTAREM": {
       "codigo_ibge": 2513653,
@@ -85,6 +105,11 @@
       "codigo_ibge": 4123303,
       "nome_ibge": "Santa Cruz de Monte Castelo"
     },
+    "RJ|ARMACAO DE BUZIOS": {
+      "codigo_ibge": 3300233,
+      "nome_ibge": "Armação dos Búzios",
+      "observacao": "grafia antiga com 'de'"
+    },
     "RJ|PARATI": {
       "codigo_ibge": 3303807,
       "nome_ibge": "Paraty"
@@ -104,6 +129,11 @@
     "RN|LAGOA DANTA": {
       "codigo_ibge": 2406205,
       "nome_ibge": "Lagoa d'Anta"
+    },
+    "RO|NOVA DO MAMORE": {
+      "codigo_ibge": 1100338,
+      "nome_ibge": "Nova Mamoré",
+      "observacao": "grafia antiga com 'do'"
     },
     "RR|SAO LUIZ": {
       "codigo_ibge": 1400605,
@@ -137,6 +167,11 @@
       "codigo_ibge": 2800100,
       "nome_ibge": "Amparo do São Francisco"
     },
+    "SP|EMBU": {
+      "codigo_ibge": 3515004,
+      "nome_ibge": "Embu das Artes",
+      "observacao": "nome do município até 2011"
+    },
     "TO|COUTO DE MAGALHAES": {
       "codigo_ibge": 1706001,
       "nome_ibge": "Couto Magalhães"
@@ -148,6 +183,17 @@
     "TO|SAO VALERIO DA NATIVIDADE": {
       "codigo_ibge": 1720499,
       "nome_ibge": "São Valério"
+    }
+  },
+  "distritos": {
+    "description": "Distritos que a SENATRAN às vezes lista como se fossem municípios. Os veículos são somados ao município a que o distrito pertence (conferido na API de distritos do IBGE).",
+    "itens": {
+      "SP|IBITIUVA": {
+        "codigo_ibge": 3539509,
+        "nome_ibge": "Pitangueiras",
+        "distrito_ibge": 353950910,
+        "observacao": "distrito de Pitangueiras; aparece de 2024-11 a 2025-05 com 1 utilitário"
+      }
     }
   }
 }

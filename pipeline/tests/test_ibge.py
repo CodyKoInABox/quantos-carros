@@ -74,9 +74,14 @@ def test_mesmo_nome_em_outra_uf_nao_casa():
         match_municipios(parse_rows(linhas(dados)), IBGE, {})
 
 
-def test_tabela_de_apelidos_versionada_tem_37_entradas():
+def test_tabela_de_apelidos_versionada_tem_44_entradas():
     aliases = load_aliases()
-    assert len(aliases) == 37
+    assert len(aliases) == 44
+    # grafias antigas dos meses históricos
+    assert aliases[("MG", "GOUVEA")] == 3127602
+    assert aliases[("MG", "BRASOPOLIS")] == 3108909
+    assert aliases[("PB", "CAMPO DE SANTANA")] == 2516409
+    assert aliases[("SP", "EMBU")] == 3515004
     assert aliases[("MG", "BARAO D0 MONTE ALTO")] == 3105509
     assert aliases[("SC", "SAO MIGUEL D OESTE")] == 4217204
     raw = json.loads(ALIASES_PATH.read_text(encoding="utf-8"))
