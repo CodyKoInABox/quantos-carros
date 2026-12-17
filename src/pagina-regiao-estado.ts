@@ -54,8 +54,10 @@ import {
   lugarEstado,
   lugarRegiao,
   ordenarEstadosRegiao,
+  hrefRankingPosicaoEstado,
   porMil,
   posicaoEntre,
+  posicaoEstadoNaRegiao,
   regiaoDaUf,
   regiaoPorSlug,
   resumoPorUf,
@@ -212,8 +214,23 @@ interface Contexto {
   brasil: AgregadoLugar;
 }
 
-function cartao(dt: string, dd: string, sub = ""): string {
-  return `<div><dt>${dt}</dt><dd>${dd}${sub ? `<span class="sub">${sub}</span>` : ""}</dd></div>`;
+/**
+ * Cartão do resumo. Por padrão escapa `dd` e `sub`.
+ * Passe `valorHtml` / `detalheHtml` (já escapados) para incluir links.
+ */
+function cartao(
+  dt: string,
+  dd: string,
+  sub = "",
+  html?: { valorHtml?: string; detalheHtml?: string },
+): string {
+  const valor = html?.valorHtml ?? esc(dd);
+  const detalhe = html?.detalheHtml ?? (sub ? esc(sub) : "");
+  return `<div><dt>${esc(dt)}</dt><dd>${valor}${detalhe ? `<span class="sub">${detalhe}</span>` : ""}</dd></div>`;
+}
+
+function linkPosicao(href: string, texto: string, titulo: string): string {
+  return `<a href="${esc(href)}" class="resumo-posicao-link" title="${esc(titulo)}">${texto}</a>`;
 }
 
 function secaoResumo(c: Contexto): string {
@@ -232,22 +249,56 @@ function secaoResumo(c: Contexto): string {
   let posicoes: string;
   if (lugar.tipo === "estado") {
     const porUf = resumoPorUf(dados);
-    const pTotal = posicaoEntre(
-      new Map([...porUf].map(([u, r]) => [u, r.total as number | null])),
-      lugar.chave,
+    const totais = new Map(
+      [...porUf].map(([u, r]) => [u, r.total as number | null]),
     );
-    const pMil = posicaoEntre(
-      new Map([...porUf].map(([u, r]) => [u, r.porMil])),
-      lugar.chave,
-    );
+    const taxas = new Map([...porUf].map(([u, r]) => [u, r.porMil]));
+    const regiao = regiaoDaUf(lugar.chave);
+    const pTotal = posicaoEntre(totais, lugar.chave);
+    const pMil = posicaoEntre(taxas, lugar.chave);
+    const pTotalReg = posicaoEstadoNaRegiao(totais, lugar.chave, regiao);
+    const pMilReg = posicaoEstadoNaRegiao(taxas, lugar.chave, regiao);
+    const detalheRegiao = (
+      p: { posicao: number; de: number } | null,
+      indicador: "total" | "por-mil",
+    ) =>
+      p && regiao
+        ? linkPosicao(
+            hrefRankingPosicaoEstado(indicador, regiao.slug),
+            `${ordinal(p.posicao)} no ${esc(regiao.nome)}`,
+            `Abrir ranking de estados da região ${regiao.nome}`,
+          )
+        : undefined;
     posicoes =
       cartao(
         "Posição entre os estados (total)",
         pTotal ? `${ordinal(pTotal.posicao)} de ${pTotal.de}` : "–",
+        "",
+        {
+          valorHtml: pTotal
+            ? linkPosicao(
+                hrefRankingPosicaoEstado("total"),
+                `${ordinal(pTotal.posicao)} de ${pTotal.de}`,
+                "Abrir ranking de estados (total)",
+              )
+            : undefined,
+          detalheHtml: detalheRegiao(pTotalReg, "total"),
+        },
       ) +
       cartao(
         "Posição entre os estados (por 1.000 hab.)",
         pMil ? `${ordinal(pMil.posicao)} de ${pMil.de}` : "–",
+        "",
+        {
+          valorHtml: pMil
+            ? linkPosicao(
+                hrefRankingPosicaoEstado("por-mil"),
+                `${ordinal(pMil.posicao)} de ${pMil.de}`,
+                "Abrir ranking de estados (por 1.000 hab.)",
+              )
+            : undefined,
+          detalheHtml: detalheRegiao(pMilReg, "por-mil"),
+        },
       );
   } else {
     const reg = REGIOES.map((r) => {
@@ -266,10 +317,30 @@ function secaoResumo(c: Contexto): string {
       cartao(
         "Posição entre as regiões (total)",
         pTotal ? `${ordinal(pTotal.posicao)} de ${pTotal.de}` : "–",
+        "",
+        {
+          valorHtml: pTotal
+            ? linkPosicao(
+                HASH_BRASIL,
+                `${ordinal(pTotal.posicao)} de ${pTotal.de}`,
+                "Abrir visão do Brasil (regiões)",
+              )
+            : undefined,
+        },
       ) +
       cartao(
         "Posição entre as regiões (por 1.000 hab.)",
         pMil ? `${ordinal(pMil.posicao)} de ${pMil.de}` : "–",
+        "",
+        {
+          valorHtml: pMil
+            ? linkPosicao(
+                HASH_BRASIL,
+                `${ordinal(pMil.posicao)} de ${pMil.de}`,
+                "Abrir visão do Brasil (regiões)",
+              )
+            : undefined,
+        },
       );
   }
 
