@@ -20,6 +20,13 @@ export type IndicadorMunicipios =
 
 export type OrdemMunicipios = "desc" | "asc";
 
+/**
+ * Faixa populacional (porte) do município. `""` = todos os portes.
+ * Municípios sem população válida (`pop <= 0`) não entram nas faixas numéricas.
+ */
+export type PorteMunicipio =
+  "" | "ate-20k" | "20k-100k" | "100k-500k" | "acima-500k";
+
 export interface EstadoRankingMunicipios {
   indicador: IndicadorMunicipios;
   /** Slug da região ou null; omitido na URL quando `uf` está definida. */
@@ -28,6 +35,8 @@ export interface EstadoRankingMunicipios {
   uf: string | null;
   /** População mínima (0 = todos). */
   pop: number;
+  /** Porte (faixa populacional); `""` = todos. */
+  porte: PorteMunicipio;
   ordem: OrdemMunicipios;
 }
 
@@ -110,13 +119,60 @@ export const FAIXAS_POPULACAO: readonly { minimo: number; rotulo: string }[] = [
   { minimo: 500_000, rotulo: "≥ 500 mil hab." },
 ];
 
+/** Faixas de porte populacional (sem sobreposição; limites exclusivos à direita). */
+export const FAIXAS_PORTE: readonly {
+  slug: PorteMunicipio;
+  rotulo: string;
+}[] = [
+  { slug: "", rotulo: "Todos os portes" },
+  { slug: "ate-20k", rotulo: "Até 20 mil hab." },
+  { slug: "20k-100k", rotulo: "20 mil a 100 mil" },
+  { slug: "100k-500k", rotulo: "100 mil a 500 mil" },
+  { slug: "acima-500k", rotulo: "Acima de 500 mil" },
+];
+
+const PORTES_NUMERICOS: readonly Exclude<PorteMunicipio, "">[] = [
+  "ate-20k",
+  "20k-100k",
+  "100k-500k",
+  "acima-500k",
+];
+
 export const ESTADO_PADRAO: EstadoRankingMunicipios = {
   indicador: "total",
   regiao: null,
   uf: null,
   pop: 0,
+  porte: "",
   ordem: "desc",
 };
+
+/**
+ * Porte da população. `null` quando `pop <= 0` / ausente — não entra em
+ * nenhuma faixa numérica.
+ */
+export function porteDaPopulacao(
+  pop: number,
+): Exclude<PorteMunicipio, ""> | null {
+  if (!(pop > 0)) return null;
+  if (pop < 20_000) return "ate-20k";
+  if (pop < 100_000) return "20k-100k";
+  if (pop < 500_000) return "100k-500k";
+  return "acima-500k";
+}
+
+/** O município passa no filtro de porte? `porte === ""` aceita todos. */
+export function municipioNoPorte(pop: number, porte: PorteMunicipio): boolean {
+  if (!porte) return true;
+  return porteDaPopulacao(pop) === porte;
+}
+
+function porteValido(v: string | null): PorteMunicipio {
+  if (!v) return "";
+  return PORTES_NUMERICOS.includes(v as Exclude<PorteMunicipio, "">)
+    ? (v as PorteMunicipio)
+    : "";
+}
 
 /**
  * Combustíveis elétricos e híbridos, o mesmo grupo "Elétricos e híbridos" usado
@@ -182,6 +238,7 @@ export function lerEstadoRankingMunicipios(
   Object.assign(e, reconciliarRegiaoUf(regiao, uf));
   const pop = Number(p.get("pop"));
   if (FAIXAS_POPULACAO.some((f) => f.minimo === pop && pop > 0)) e.pop = pop;
+  e.porte = porteValido(p.get("porte"));
   if (p.get("ordem") === "asc") e.ordem = "asc";
   return e;
 }
@@ -194,6 +251,7 @@ export function hashRankingMunicipios(e: EstadoRankingMunicipios): string {
   if (uf) p.set("uf", uf.toLowerCase());
   else if (regiao) p.set("regiao", regiao);
   if (e.pop > 0) p.set("pop", String(e.pop));
+  if (e.porte) p.set("porte", e.porte);
   if (e.ordem !== ESTADO_PADRAO.ordem) p.set("ordem", e.ordem);
   const q = p.toString();
   return "#/ranking/municipios" + (q ? "?" + q : "");
@@ -384,6 +442,7 @@ export function montarRankingMunicipios(
     if (estado.uf && m.uf !== estado.uf) continue;
     if (ufsRegiao && !ufsRegiao.has(m.uf)) continue;
     if (estado.pop > 0 && m.populacao < estado.pop) continue;
+    if (!municipioNoPorte(m.populacao, estado.porte)) continue;
     const l: LinhaRankingMunicipio = {
       codigo,
       nome: m.nome,
@@ -459,6 +518,7 @@ export function nomeArquivoCsv(estado: EstadoRankingMunicipios): string {
       estado.indicador,
       uf ? uf.toLowerCase() : regiao ? regiao : "brasil",
       estado.pop > 0 ? "pop-" + estado.pop : null,
+      estado.porte ? "porte-" + estado.porte : null,
       estado.ordem === "asc" ? "menores" : null,
     ]
       .filter(Boolean)
@@ -515,6 +575,7 @@ export function abasRanking(
         regiao: null,
         uf,
         pop: 0,
+        porte: "",
         ordem: "desc",
       }),
       "Municípios",

@@ -117,6 +117,7 @@ describe("rotas de ranking", () => {
         regiao: null,
         uf: null,
         pop: 0,
+        porte: "",
         ordem: "desc",
       },
     });
@@ -129,6 +130,7 @@ describe("rotas de ranking", () => {
         regiao: "nordeste",
         uf: null,
         pop: 0,
+        porte: "",
         ordem: "desc",
       },
     });
@@ -139,6 +141,7 @@ describe("rotas de ranking", () => {
         regiao: null,
         uf: "BA",
         pop: 0,
+        porte: "",
         ordem: "desc",
       },
     });

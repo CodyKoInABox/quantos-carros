@@ -152,11 +152,13 @@ O link **Rankings** no topo leva a `#/ranking`, com três abas:
   arquivos por estado não trazem esses dados. Sem parâmetros na URL, a página continua igual.
 - **Municípios** (`#/ranking/municipios`): ranking de todos os 5.571 municípios por total de veículos,
   veículos, automóveis ou motocicletas por 1.000 habitantes, crescimento da frota de 2013 a 2026 (%)
-  ou participação de elétricos e híbridos na frota (%). Dá para filtrar por estado e por faixa
-  populacional (a partir de 10, 50, 100 ou 500 mil habitantes) e inverter a ordem. A tabela mostra
+  ou participação de elétricos e híbridos na frota (%). Dá para filtrar por estado, por **porte**
+  (faixa populacional: até 20 mil, 20–100 mil, 100–500 mil ou acima de 500 mil) e por população
+  mínima (a partir de 10, 50, 100 ou 500 mil habitantes), e inverter a ordem. A tabela mostra
   50 municípios por vez, com **Mostrar mais**. **Comparar top 3** abre o comparador com os três
   primeiros, e **Baixar CSV** salva o ranking filtrado inteiro (UTF-8 com BOM, separado por `;`,
-  para abrir no Excel com os acentos certos).
+  para abrir no Excel com os acentos certos). Exemplo:
+  `#/ranking/municipios?indicador=por-mil&porte=acima-500k`.
 - **Estados** (`#/ranking/estados`): os 27 UFs pelos mesmos indicadores (total, por 1.000 hab.,
   crescimento, elétricos/híbridos etc.), com filtro por região e ordem crescente/decrescente.
   **Comparar top 3** abre `#/comparar/estados` com os três primeiros, e **Baixar CSV** exporta o

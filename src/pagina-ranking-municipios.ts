@@ -19,6 +19,7 @@ import { regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
 import { abasRanking } from "./ranking-municipios";
 import {
   FAIXAS_POPULACAO,
+  FAIXAS_PORTE,
   FILTROS_REGIAO_MUNICIPIOS,
   INDICADORES,
   csvRankingMunicipios,
@@ -35,6 +36,7 @@ import type {
   EstadoRankingMunicipios,
   ExtrasRanking,
   LinhaRankingMunicipio,
+  PorteMunicipio,
   ResultadoRanking,
 } from "./ranking-municipios";
 
@@ -155,6 +157,18 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
           ")</option>",
       )
       .join("") +
+    "</select></label>" +
+    '<label>Porte <select id="rm-porte">' +
+    FAIXAS_PORTE.map(
+      (f) =>
+        '<option value="' +
+        f.slug +
+        '"' +
+        sel(f.slug === e.porte) +
+        ">" +
+        esc(f.rotulo) +
+        "</option>",
+    ).join("") +
     "</select></label>" +
     '<label>População <select id="rm-pop">' +
     FAIXAS_POPULACAO.map(
@@ -372,9 +386,9 @@ function notas(
     itens.push(
       "Elétricos e híbridos: veículos com combustível elétrico ou híbrido (inclusive híbrido plug-in e flex híbrido), como % da frota do município no arquivo de combustível da SENATRAN.",
     );
-  if (e.pop === 0 && (e.indicador !== "total" || e.ordem === "asc"))
+  if (e.pop === 0 && !e.porte && (e.indicador !== "total" || e.ordem === "asc"))
     itens.push(
-      "Municípios muito pequenos podem ter valores extremos; use a faixa populacional para comparar cidades de porte parecido.",
+      "Municípios muito pequenos podem ter valores extremos; use o porte (faixa populacional) para comparar cidades de porte parecido.",
     );
   itens.push(
     "Frota: SENATRAN, " +
@@ -545,6 +559,7 @@ export async function renderizarRankingMunicipios(
         e.regiao ?? (e.uf ? (regiaoDaUf(e.uf)?.slug ?? null) : null);
       return { uf: null, regiao };
     });
+    ligarSelect("#rm-porte", (v) => ({ porte: v as PorteMunicipio }));
     ligarSelect("#rm-pop", (v) => ({ pop: Number(v) || 0 }));
     ligarSelect("#rm-ordem", (v) => ({ ordem: v === "asc" ? "asc" : "desc" }));
 
