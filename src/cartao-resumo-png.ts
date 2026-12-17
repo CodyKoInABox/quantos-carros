@@ -773,6 +773,14 @@ export async function baixarCartaoDaPagina(
   const dst = await import("./cartao-destaques-png");
   const nomeDst = await dst.tentarBaixarCartaoDestaques(dados, tema, hash, doc);
   if (nomeDst) return nomeDst;
+  const exc = await import("./cartao-exclusivos-png");
+  const nomeExc = await exc.tentarBaixarCartaoExclusivos(
+    dados,
+    tema,
+    hash,
+    doc,
+  );
+  if (nomeExc) return nomeExc;
   const cmp = await import("./cartao-comparacao-png");
   const nomeCmp = await cmp.tentarBaixarCartaoComparacao(
     dados,
@@ -813,6 +821,9 @@ export async function copiarCartaoDaPagina(
   const dst = await import("./cartao-destaques-png");
   const rDst = await dst.tentarCopiarCartaoDestaques(dados, tema, hash, doc);
   if (rDst) return rDst;
+  const exc = await import("./cartao-exclusivos-png");
+  const rExc = await exc.tentarCopiarCartaoExclusivos(dados, tema, hash, doc);
+  if (rExc) return rExc;
   const cmp = await import("./cartao-comparacao-png");
   const rCmp = await cmp.tentarCopiarCartaoComparacao(dados, tema, hash, doc);
   if (rCmp) return rCmp;
