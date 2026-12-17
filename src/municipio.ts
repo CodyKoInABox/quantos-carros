@@ -37,6 +37,11 @@ import {
   secaoEvolucaoPlaceholder,
 } from "./municipio-historico";
 import { hashComparar } from "./comparar";
+import {
+  calcularCidadesParecidas,
+  type CidadeParecida,
+  type CidadesParecidas,
+} from "./cidades-parecidas";
 import { HASH_BRASIL, hashEstado, hashRegiao, slugNome } from "./rotas";
 import type { Dados, MunicipioFeature } from "./dados";
 import type { Tipo } from "./selecao";
@@ -94,6 +99,7 @@ const SECOES: ((ctx: Contexto) => string)[] = [
   ({ codigo }) => secaoDimensoesPlaceholder(codigo),
   secaoComparacoes,
   secaoRankingsELocalizacao,
+  secaoCidadesParecidas,
   secaoFontes,
 ];
 
@@ -233,6 +239,70 @@ function secaoLocalizacao({ dados, codigo, geo }: Contexto): string {
   return (
     `<section class="secao"><h3>Localização</h3><figure class="localizador-figura">${svg}` +
     `<figcaption>${esc(legendaLocalizador(dados.municipios[codigo]!.nome, dados.municipios[codigo]!.uf, nomeUf(dados, codigo)))}</figcaption></figure></section>`
+  );
+}
+
+/** Indicador sutil de veículos/1.000 hab. vs a cidade atual. */
+function deltaPorMil(peer: number | null, atual: number | null): string {
+  if (peer === null || atual === null || atual <= 0) return "";
+  const diff = peer - atual;
+  if (Math.abs(diff) < 0.05) {
+    return `<span class="pp-delta pp-delta-igual" title="Quase igual a esta cidade">≈</span>`;
+  }
+  const sinal = diff > 0 ? "+" : "−";
+  const cls = diff > 0 ? "pp-delta-mais" : "pp-delta-menos";
+  return `<span class="pp-delta ${cls}" title="Diferença vs esta cidade">${sinal}${formatarPorMil(Math.abs(diff))}</span>`;
+}
+
+function cartaoParecida(
+  p: CidadeParecida,
+  porMilAtual: number | null,
+  anoPop: number,
+): string {
+  const pop = p.populacao > 0 ? formatarInteiro(p.populacao) : "sem dados";
+  const frota = p.total === null ? "sem dados" : formatarInteiro(p.total);
+  const porMil = p.porMil === null ? "–" : formatarPorMil(p.porMil);
+  return (
+    `<li class="pp-item">` +
+    `<div class="pp-principal">` +
+    `<a class="pp-nome" href="${esc(p.hash)}">${esc(p.nome)} <span class="pp-uf">${esc(p.uf)}</span></a>` +
+    `<a class="pp-comparar" href="${esc(p.hashComparar)}">Comparar</a>` +
+    `</div>` +
+    `<dl class="pp-metas">` +
+    `<div><dt>População (${anoPop})</dt><dd>${pop}</dd></div>` +
+    `<div><dt>Frota total</dt><dd>${frota}</dd></div>` +
+    `<div><dt>Veículos/1.000 hab.</dt><dd>${porMil}${deltaPorMil(p.porMil, porMilAtual)}</dd></div>` +
+    `</dl>` +
+    `</li>`
+  );
+}
+
+function secaoCidadesParecidas({ dados, codigo }: Contexto): string {
+  const r: CidadesParecidas | null = calcularCidadesParecidas(dados, codigo);
+  if (!r || r.peers.length === 0) return "";
+  const m = dados.municipios[codigo]!;
+  const totalAtual = valoresPorCodigo(dados.frota, "TOTAL").get(codigo);
+  const porMilAtual =
+    totalAtual === undefined ? null : porMilHabitantes(totalAtual, m.populacao);
+  const ano = dados.meta.populacao.ano;
+  const botaoTop2 =
+    r.peers.length >= 2
+      ? `<a class="cmp-link-cidade pp-botao-top2" href="${esc(r.hashCompararTop2)}">Comparar com as 2 mais próximas</a>`
+      : "";
+  return (
+    `<section class="secao pp-secao" aria-labelledby="pp-titulo">` +
+    `<div class="pp-cabecalho">` +
+    `<div class="pp-titulos">` +
+    `<h3 id="pp-titulo">Cidades de porte parecido</h3>` +
+    `<p class="pp-subtitulo">${esc(r.subtitulo)}</p>` +
+    `</div>${botaoTop2}</div>` +
+    `<ul class="pp-lista">` +
+    r.peers.map((p) => cartaoParecida(p, porMilAtual, ano)).join("") +
+    `</ul>` +
+    `<p class="nota">Ordenado pela proximidade de população` +
+    (m.populacao > 0 ? "" : " (frota total, sem população nesta cidade)") +
+    `. Clique em Comparar para abrir o comparador lado a lado.</p>` +
+    `</section>`
   );
 }
 
