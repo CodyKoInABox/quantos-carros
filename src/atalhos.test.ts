@@ -1,12 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  HASH_MAPA,
+  ROTAS_ACORDE_G,
+  TEMPO_ACORDE_G_MS,
   acaoEsc,
   botaoCidadeAleatoria,
   codigoDaRota,
+  deveAlternarAjuda,
   deveFocarBusca,
   ehCampoDeTexto,
   escolherAleatorio,
+  ligarAtalhos,
+  markupAjudaAtalhos,
+  processarAcordeG,
+  rotaDoAcordeG,
 } from "./atalhos";
+import { HASH_BRASIL, HASH_DESTAQUES, HASH_SOBRE } from "./rotas";
 
 describe("atalho /", () => {
   it("foca a busca fora de campos de texto", () => {
@@ -58,6 +67,15 @@ describe("Esc", () => {
     ).toBe("busca");
   });
 
+  it("fecha a ajuda antes da busca, painéis e cartão", () => {
+    expect(
+      acaoEsc(
+        { key: "Escape" },
+        { ...nada, ajudaAberta: true, buscaAberta: true, painelAberto: true },
+      ),
+    ).toBe("ajuda");
+  });
+
   it("depois fecha painéis do mapa e o cartão da cidade", () => {
     expect(
       acaoEsc(
@@ -81,6 +99,419 @@ describe("Esc", () => {
         { ...nada, buscaAberta: true },
       ),
     ).toBe(null);
+    expect(
+      acaoEsc({ key: "Escape", ctrlKey: true }, { ...nada, ajudaAberta: true }),
+    ).toBe(null);
+  });
+});
+
+describe("atalho ?", () => {
+  it("alterna a ajuda fora de campos de texto", () => {
+    expect(deveAlternarAjuda({ key: "?" }, { tagName: "BODY" })).toBe(true);
+    expect(deveAlternarAjuda({ key: "?", shiftKey: true }, null)).toBe(true);
+  });
+
+  it("é ignorado dentro de input, textarea, select e contentEditable", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(deveAlternarAjuda({ key: "?" }, { tagName: tag })).toBe(false);
+    }
+    expect(
+      deveAlternarAjuda(
+        { key: "?" },
+        { tagName: "DIV", isContentEditable: true },
+      ),
+    ).toBe(false);
+  });
+
+  it("é ignorado com Ctrl, Meta ou Alt", () => {
+    expect(deveAlternarAjuda({ key: "?", ctrlKey: true }, null)).toBe(false);
+    expect(deveAlternarAjuda({ key: "?", metaKey: true }, null)).toBe(false);
+    expect(deveAlternarAjuda({ key: "?", altKey: true }, null)).toBe(false);
+    expect(deveAlternarAjuda({ key: "/" }, null)).toBe(false);
+  });
+});
+
+describe("acorde g", () => {
+  it("mapeia as rotas de navegação rápida", () => {
+    expect(rotaDoAcordeG("m")).toBe(HASH_MAPA);
+    expect(rotaDoAcordeG("b")).toBe(HASH_BRASIL);
+    expect(rotaDoAcordeG("r")).toBe("#/ranking");
+    expect(rotaDoAcordeG("c")).toBe("#/comparar");
+    expect(rotaDoAcordeG("d")).toBe(HASH_DESTAQUES);
+    expect(rotaDoAcordeG("s")).toBe(HASH_SOBRE);
+    expect(rotaDoAcordeG("M")).toBe(HASH_MAPA);
+    expect(rotaDoAcordeG("x")).toBe(null);
+    expect(TEMPO_ACORDE_G_MS).toBe(1000);
+    expect(Object.keys(ROTAS_ACORDE_G).sort().join("")).toBe("bcdmrs");
+  });
+
+  it("inicia com g e navega com a segunda tecla", () => {
+    expect(
+      processarAcordeG({ key: "g" }, { tagName: "BODY" }, false, {
+        modalAberto: false,
+      }),
+    ).toEqual({ tipo: "iniciar" });
+    expect(
+      processarAcordeG({ key: "G" }, null, false, { modalAberto: false }),
+    ).toEqual({ tipo: "iniciar" });
+    for (const [tecla, hash] of Object.entries(ROTAS_ACORDE_G)) {
+      expect(
+        processarAcordeG({ key: tecla }, null, true, { modalAberto: false }),
+      ).toEqual({ tipo: "navegar", hash });
+    }
+  });
+
+  it("cancela com tecla inválida ou timeout", () => {
+    expect(
+      processarAcordeG({ key: "x" }, null, true, { modalAberto: false }),
+    ).toEqual({ tipo: "cancelar" });
+    expect(
+      processarAcordeG({ key: "m" }, null, true, {
+        modalAberto: false,
+        expirado: true,
+      }),
+    ).toEqual({ tipo: "cancelar" });
+  });
+
+  it("ignora em campos, com modificadores ou com o modal aberto", () => {
+    expect(
+      processarAcordeG({ key: "g" }, { tagName: "INPUT" }, false, {
+        modalAberto: false,
+      }),
+    ).toEqual({ tipo: "ignorar" });
+    expect(
+      processarAcordeG({ key: "g", ctrlKey: true }, null, false, {
+        modalAberto: false,
+      }),
+    ).toEqual({ tipo: "ignorar" });
+    expect(
+      processarAcordeG({ key: "g" }, null, false, { modalAberto: true }),
+    ).toEqual({ tipo: "ignorar" });
+    expect(
+      processarAcordeG({ key: "m" }, { tagName: "TEXTAREA" }, true, {
+        modalAberto: false,
+      }),
+    ).toEqual({ tipo: "cancelar" });
+    expect(
+      processarAcordeG({ key: "m" }, null, true, { modalAberto: true }),
+    ).toEqual({ tipo: "cancelar" });
+  });
+});
+
+describe("markup da ajuda", () => {
+  it("expõe dialog acessível com as teclas pedidas", () => {
+    const html = markupAjudaAtalhos();
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('aria-labelledby="atalhos-ajuda-titulo"');
+    expect(html).toContain('id="atalhos-ajuda-titulo"');
+    expect(html).toContain("<kbd>/</kbd>");
+    expect(html).toContain("<kbd>Esc</kbd>");
+    expect(html).toContain("<kbd>?</kbd>");
+    expect(html).toContain("<kbd>g</kbd>");
+    expect(html).toContain("<kbd>m</kbd>");
+    expect(html).toContain("<kbd>b</kbd>");
+    expect(html).toContain("<kbd>r</kbd>");
+    expect(html).toContain("<kbd>c</kbd>");
+    expect(html).toContain("<kbd>d</kbd>");
+    expect(html).toContain("<kbd>s</kbd>");
+    expect(html).toContain("Focar a busca");
+    expect(html).toContain("Ir para Sobre");
+    expect(html).toContain("data-atalhos-fechar");
+  });
+});
+
+/** Documento mínimo para exercitar ligarAtalhos sem jsdom. */
+function docAtalhos() {
+  const ouvintes = new Map<string, Set<EventListener>>();
+  let ativo: HTMLElement | null = null;
+  const dialogOuvintes = new Map<string, Set<EventListener>>();
+
+  const fecharBtn = {
+    focus: vi.fn(),
+    addEventListener(tipo: string, fn: EventListener) {
+      if (!dialogOuvintes.has(tipo)) dialogOuvintes.set(tipo, new Set());
+      dialogOuvintes.get(tipo)!.add(fn);
+    },
+    closest(sel: string) {
+      return sel === "[data-atalhos-fechar]" || sel === "button"
+        ? fecharBtn
+        : null;
+    },
+  };
+
+  const dialog = {
+    open: false,
+    className: "atalhos-ajuda",
+    tagName: "DIALOG",
+    showModal() {
+      this.open = true;
+    },
+    close() {
+      if (!this.open) return;
+      this.open = false;
+      for (const fn of dialogOuvintes.get("close") ?? []) {
+        fn({} as Event);
+      }
+    },
+    getBoundingClientRect() {
+      return { left: 100, right: 300, top: 100, bottom: 300 };
+    },
+    addEventListener(tipo: string, fn: EventListener) {
+      if (!dialogOuvintes.has(tipo)) dialogOuvintes.set(tipo, new Set());
+      dialogOuvintes.get(tipo)!.add(fn);
+    },
+    querySelector(sel: string) {
+      if (sel === "[data-atalhos-fechar]" || sel === "dialog") return fecharBtn;
+      return null;
+    },
+    matches(sel: string) {
+      return sel === "dialog.atalhos-ajuda" || sel === "dialog";
+    },
+  };
+
+  const input = {
+    tagName: "INPUT",
+    focus: vi.fn(),
+    select: vi.fn(),
+    blur: vi.fn(),
+    setAttribute: vi.fn(),
+    removeAttribute: vi.fn(),
+  };
+
+  const lista = { hidden: true, tagName: "DIV" };
+
+  const busca = {
+    querySelector(sel: string) {
+      if (sel === "input") return input;
+      if (sel === ".busca-lista") return lista;
+      return null;
+    },
+  };
+
+  const bodyKids: unknown[] = [];
+  const body = {
+    appendChild(el: unknown) {
+      bodyKids.push(el);
+      return el;
+    },
+    querySelector(sel: string) {
+      if (sel === "dialog.atalhos-ajuda" && bodyKids.includes(dialog))
+        return dialog;
+      return null;
+    },
+  };
+
+  const doc = {
+    body,
+    get activeElement() {
+      return ativo;
+    },
+    createElement(tag: string) {
+      if (tag === "div") {
+        return {
+          innerHTML: "",
+          querySelector(sel: string) {
+            if (sel === "dialog" && this.innerHTML.includes("atalhos-ajuda"))
+              return dialog;
+            return null;
+          },
+        };
+      }
+      return {};
+    },
+    addEventListener(tipo: string, fn: EventListener) {
+      if (!ouvintes.has(tipo)) ouvintes.set(tipo, new Set());
+      ouvintes.get(tipo)!.add(fn);
+    },
+    querySelector() {
+      return null;
+    },
+  };
+
+  return {
+    doc: doc as unknown as Document,
+    busca: busca as unknown as HTMLElement,
+    input,
+    lista,
+    dialog,
+    fecharBtn,
+    setAtivo(el: HTMLElement | null) {
+      ativo = el;
+    },
+    dispararKey(
+      ev: Record<string, unknown>,
+      alvo: unknown = { tagName: "BODY" },
+    ) {
+      const evento = {
+        ...ev,
+        target: alvo,
+        preventDefault: vi.fn(),
+      };
+      for (const fn of [...(ouvintes.get("keydown") ?? [])]) {
+        fn(evento as unknown as Event);
+      }
+      return evento;
+    },
+    dispararClick(alvo: { closest?: (sel: string) => unknown }) {
+      const evento = {
+        target: alvo,
+        preventDefault: vi.fn(),
+      };
+      for (const fn of [...(ouvintes.get("click") ?? [])]) {
+        fn(evento as unknown as Event);
+      }
+      return evento;
+    },
+  };
+}
+
+describe("ligarAtalhos (integração)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("abre e fecha a ajuda com ?, Esc e o botão ×, restaurando o foco", () => {
+    const ctx = docAtalhos();
+    const clicks = new Set<EventListener>();
+    const addOrig = ctx.fecharBtn.addEventListener;
+    ctx.fecharBtn.addEventListener = (tipo: string, fn: EventListener) => {
+      if (tipo === "click") clicks.add(fn);
+      addOrig(tipo, fn);
+    };
+
+    const focoAnterior = vi.fn();
+    const anterior = {
+      tagName: "BUTTON",
+      focus: focoAnterior,
+    } as unknown as HTMLElement;
+    ctx.setAtivo(anterior);
+
+    ligarAtalhos({ busca: ctx.busca, raizAjuda: ctx.doc.body }, ctx.doc);
+
+    expect(ctx.dialog.open).toBe(false);
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(true);
+    expect(ctx.fecharBtn.focus).toHaveBeenCalled();
+
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(false);
+    expect(focoAnterior).toHaveBeenCalled();
+
+    ctx.setAtivo(anterior);
+    focoAnterior.mockClear();
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(true);
+    ctx.dispararKey({ key: "Escape" });
+    expect(ctx.dialog.open).toBe(false);
+    expect(focoAnterior).toHaveBeenCalled();
+
+    ctx.setAtivo(anterior);
+    focoAnterior.mockClear();
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(true);
+    expect(clicks.size).toBeGreaterThan(0);
+    for (const fn of clicks) fn({} as Event);
+    expect(ctx.dialog.open).toBe(false);
+    expect(focoAnterior).toHaveBeenCalled();
+  });
+
+  it("ignora ? dentro de inputs/selects/textareas ou com modificadores", () => {
+    const ctx = docAtalhos();
+    ligarAtalhos({ busca: ctx.busca, raizAjuda: ctx.doc.body }, ctx.doc);
+
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      ctx.dispararKey({ key: "?" }, { tagName: tag });
+      expect(ctx.dialog.open).toBe(false);
+    }
+    ctx.dispararKey({ key: "?", ctrlKey: true });
+    expect(ctx.dialog.open).toBe(false);
+    ctx.dispararKey({ key: "?", metaKey: true });
+    expect(ctx.dialog.open).toBe(false);
+    ctx.dispararKey({ key: "?", altKey: true });
+    expect(ctx.dialog.open).toBe(false);
+  });
+
+  it("navega com g + m/b/r/c/d/s e cancela timeout ou tecla inválida", () => {
+    vi.useFakeTimers();
+    let agora = 1_000;
+    const rotas: string[] = [];
+    const ctx = docAtalhos();
+    ligarAtalhos(
+      {
+        busca: ctx.busca,
+        raizAjuda: ctx.doc.body,
+        irPara: (h) => rotas.push(h),
+        agora: () => agora,
+        tempoAcordeMs: 1000,
+      },
+      ctx.doc,
+    );
+
+    const casos: Array<[string, string]> = [
+      ["m", HASH_MAPA],
+      ["b", HASH_BRASIL],
+      ["r", "#/ranking"],
+      ["c", "#/comparar"],
+      ["d", HASH_DESTAQUES],
+      ["s", HASH_SOBRE],
+    ];
+    for (const [tecla, hash] of casos) {
+      ctx.dispararKey({ key: "g" });
+      ctx.dispararKey({ key: tecla });
+      expect(rotas.at(-1)).toBe(hash);
+    }
+
+    // Timeout: após 1000ms o "g" pendente some e "m" sozinho não navega.
+    const antes = rotas.length;
+    ctx.dispararKey({ key: "g" });
+    agora += 1001;
+    vi.advanceTimersByTime(1001);
+    ctx.dispararKey({ key: "m" });
+    expect(rotas.length).toBe(antes);
+
+    // Tecla inválida cancela sem navegar.
+    ctx.dispararKey({ key: "g" });
+    ctx.dispararKey({ key: "z" });
+    expect(rotas.length).toBe(antes);
+
+    // Ignorado dentro de input.
+    ctx.dispararKey({ key: "g" }, { tagName: "INPUT" });
+    ctx.dispararKey({ key: "r" }, { tagName: "INPUT" });
+    expect(rotas.length).toBe(antes);
+
+    // Ignorado com modal aberto.
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(true);
+    ctx.dispararKey({ key: "g" });
+    ctx.dispararKey({ key: "r" });
+    expect(rotas.length).toBe(antes);
+  });
+
+  it("mantém / focando a busca e Esc fechando a lista", () => {
+    const ctx = docAtalhos();
+    ctx.lista.hidden = false;
+    ctx.setAtivo(ctx.input as unknown as HTMLElement);
+    ligarAtalhos({ busca: ctx.busca, raizAjuda: ctx.doc.body }, ctx.doc);
+
+    ctx.dispararKey({ key: "/" });
+    expect(ctx.input.focus).toHaveBeenCalled();
+    expect(ctx.input.select).toHaveBeenCalled();
+
+    ctx.dispararKey({ key: "Escape" });
+    expect(ctx.lista.hidden).toBe(true);
+    expect(ctx.input.blur).toHaveBeenCalled();
+  });
+
+  it("abre a ajuda pelo gatilho data-atalhos-ajuda do rodapé", () => {
+    const ctx = docAtalhos();
+    ligarAtalhos({ busca: ctx.busca, raizAjuda: ctx.doc.body }, ctx.doc);
+    ctx.dispararClick({
+      closest(sel: string) {
+        return sel === "[data-atalhos-ajuda]" ? {} : null;
+      },
+    });
+    expect(ctx.dialog.open).toBe(true);
   });
 });
 
