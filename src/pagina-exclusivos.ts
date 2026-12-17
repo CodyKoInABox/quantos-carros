@@ -998,7 +998,10 @@ function desenhar(
           const din = container.querySelector<HTMLElement>(
             "[data-exc-dinamico]",
           );
-          if (din) din.innerHTML = blocoDinamico(recorteAtual, estadoAtual());
+          if (din) {
+            din.innerHTML = blocoDinamico(indice, recorteAtual, estadoAtual());
+            void aplicarFotos(din, () => idDesenho === renderAtual);
+          }
           ligarLimpar();
           ligarComposicao();
         });
