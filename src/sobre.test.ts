@@ -122,6 +122,13 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos a partir das páginas de estado e região");
   });
 
+  it("menciona Porte, Comparar top 3/CSV e resumo nas páginas de estado e região", () => {
+    expect(html).toContain("Porte populacional");
+    expect(html).toContain("Comparar top 3");
+    expect(html).toContain("Baixar CSV ao vivo");
+    expect(html).toContain("% da frota do estado/região");
+  });
+
   it("explica a privacidade de Minha cidade, Recentes, Favoritas e fotos", () => {
     expect(html).toContain("Privacidade");
     expect(html).toContain("Minha cidade");

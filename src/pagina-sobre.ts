@@ -201,7 +201,7 @@ export function htmlSobre(
     "Nas tabelas de Distribuição por tipo de veículo (Brasil, região, estado e município), cada tipo abre o Ranking de municípios já filtrado. " +
     "Em Destaques e recordes dá para filtrar por região ou UF, com Baixar CSV do recorte e atalhos a partir das páginas de estado e região. " +
     "Páginas de município, estado, região e Brasil (e o comparador geográfico) mostram a Composição da frota em cinco grupos. " +
-    "A busca do topo guarda Recentes e até 12 Favoritas só no navegador; nas páginas de região e de estado, a tabela de municípios é pesquisável e ordenável (com filtro por UF na região) e há atalho Comparar. " +
+    "A busca do topo guarda Recentes e até 12 Favoritas só no navegador; nas páginas de região e de estado, a tabela de municípios é pesquisável e ordenável (com filtro por UF na região e Porte populacional), com Comparar top 3 (ou 2) e Baixar CSV ao vivo conforme busca, UF e ordenação; com filtro ativo (busca, UF ou porte), uma faixa de resumo agregado do recorte soma população, frota, taxa por 1.000 hab. e % da frota do estado/região; há também atalho Comparar. " +
     "CSV, PNG do mapa e dos gráficos de evolução (2013–2026), cartão PNG 1200×630 em 2× (tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo e destaques e nas 5 abas do Comparador, Copiar imagem (mapa, gráficos e cartões, com fallback para download) e o botão Imprimir / PDF (layout A4) cobrem as páginas de dados. " +
     "Atalhos: <kbd>/</kbd> busca, <kbd>Esc</kbd> fecha, <kbd>?</kbd> ajuda e <kbd>g</kbd> + tecla (mapa, Brasil, rankings, comparador, destaques, sobre).</p></section>";
 
