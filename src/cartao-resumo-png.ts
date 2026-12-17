@@ -770,6 +770,9 @@ export async function baixarCartaoDaPagina(
   hash: string = typeof window !== "undefined" ? window.location.hash : "",
   doc: Document = document,
 ): Promise<string | null> {
+  const dst = await import("./cartao-destaques-png");
+  const nomeDst = await dst.tentarBaixarCartaoDestaques(dados, tema, hash, doc);
+  if (nomeDst) return nomeDst;
   const cmp = await import("./cartao-comparacao-png");
   const nomeCmp = await cmp.tentarBaixarCartaoComparacao(
     dados,
@@ -804,6 +807,9 @@ export async function copiarCartaoDaPagina(
   hash: string = typeof window !== "undefined" ? window.location.hash : "",
   doc: Document = document,
 ): Promise<ResultadoCartaoPagina | null> {
+  const dst = await import("./cartao-destaques-png");
+  const rDst = await dst.tentarCopiarCartaoDestaques(dados, tema, hash, doc);
+  if (rDst) return rDst;
   const cmp = await import("./cartao-comparacao-png");
   const rCmp = await cmp.tentarCopiarCartaoComparacao(dados, tema, hash, doc);
   if (rCmp) return rCmp;

@@ -8,6 +8,8 @@ import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoImprimir } from "./imprimir";
 import { botaoCidadeAleatoria } from "./atalhos";
+import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import { atualizarCacheCartaoDestaques } from "./cartao-destaques-png";
 import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
 import {
@@ -535,6 +537,19 @@ function htmlMarcas(
   );
 }
 
+function guardarCacheCartao(
+  dados: Dados,
+  d: DestaquesCalculados,
+  filtro: FiltroDestaques,
+): void {
+  atualizarCacheCartaoDestaques({
+    filtro,
+    destaques: d,
+    mes: dados.frota.mes,
+    ufs: dados.meta.ufs,
+  });
+}
+
 function redesenhar(
   container: HTMLElement,
   d: DestaquesCalculados,
@@ -542,6 +557,7 @@ function redesenhar(
   mmPronto: boolean,
   filtro: FiltroDestaques,
   combustivelPronto: boolean,
+  dados: Dados,
 ): void {
   const mun = container.querySelector<HTMLElement>("[data-dst-municipios]");
   const evo = container.querySelector<HTMLElement>("[data-dst-evolucao]");
@@ -549,6 +565,7 @@ function redesenhar(
   if (mun) mun.innerHTML = htmlMunicipios(d, filtro);
   if (evo) evo.innerHTML = htmlEvolucao(d, periodo, filtro, combustivelPronto);
   if (mm) mm.innerHTML = htmlMarcas(d, mmPronto, filtro);
+  guardarCacheCartao(dados, d, filtro);
 }
 
 async function carregarExtras(): Promise<
@@ -642,7 +659,7 @@ export function renderizarDestaques(
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Recordes calculados a partir da frota registrada · ` +
-    `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoImprimir()} · ${botaoCidadeAleatoria()} · ` +
+    `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ${botaoCidadeAleatoria()} · ` +
     `Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     controles(dados, filtro) +
     `<p class="dst-intro-pagina">${esc(introRecorte)}</p>` +
@@ -667,6 +684,7 @@ export function renderizarDestaques(
 
   document.title = tituloPagina(titulo);
   ligarControles(filtro);
+  guardarCacheCartao(dados, inicial, filtro);
 
   void carregarExtras().then((extras) => {
     if (id !== renderAtual) return;
@@ -679,6 +697,7 @@ export function renderizarDestaques(
       !!resto.indice,
       filtro,
       resto.combustivel != null,
+      dados,
     );
   });
 }

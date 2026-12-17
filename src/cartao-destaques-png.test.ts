@@ -1,0 +1,406 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import type { Dados, Frota, Meta, Municipios } from "./dados";
+import type { CategoriaDim, NacionalDim } from "./dim";
+import type { MapaDim } from "./dim-mapa";
+import type { TipoHistorico } from "./historico";
+import {
+  FILTRO_DESTAQUES_PADRAO,
+  montarDestaques,
+  type DestaquesCalculados,
+  type RecordeMunicipio,
+} from "./destaques";
+import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import {
+  ALTURA_CARTAO,
+  ESCALA_CARTAO,
+  LARGURA_CARTAO,
+} from "./cartao-resumo-png";
+import {
+  desenharCartaoDestaques,
+  limparCacheCartaoDestaques,
+  montarDadosCartaoDestaques,
+  montarDadosCartaoDestaquesDaPagina,
+  nomeArquivoCartaoDestaques,
+  subtituloCartaoDestaques,
+  textoFonteCartaoDestaques,
+  tituloCartaoDestaques,
+  atualizarCacheCartaoDestaques,
+  type DadosCartaoDestaques,
+} from "./cartao-destaques-png";
+
+const ler = <T>(p: string): T =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + p, import.meta.url), "utf8"),
+  ) as T;
+
+const meta = ler<Meta>("meta.json");
+const municipios = ler<Municipios>("municipios.json");
+const frota = ler<Frota>("frota/2026-10.json");
+const historico = ler<TipoHistorico>("historico/tipo/total.json");
+const combustivelMapa = ler<MapaDim>("dim/mapa/combustivel.json");
+const nacionalDim = ler<NacionalDim>("dim/nacional.json");
+const dimMeta = ler<{
+  dimensoes: {
+    cor: { categorias: CategoriaDim[] };
+    combustivel: { categorias: CategoriaDim[] };
+  };
+}>("dim/meta.json");
+
+const dados = { meta, municipios, frota } as unknown as Dados;
+const categoriasComb = dimMeta.dimensoes.combustivel.categorias.map(
+  (c) => c.slug,
+);
+const extras = {
+  historico,
+  combustivel: { mapa: combustivelMapa, categorias: categoriasComb },
+  nacionalDim,
+  categoriasCor: dimMeta.dimensoes.cor.categorias,
+  categoriasCombustivel: dimMeta.dimensoes.combustivel.categorias,
+};
+
+function mockCtx() {
+  return {
+    fillRect: vi.fn(),
+    strokeRect: vi.fn(),
+    fillText: vi.fn(),
+    measureText: vi.fn((t: string) => ({ width: String(t).length * 8 })),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    arcTo: vi.fn(),
+    closePath: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+    save: vi.fn(),
+    restore: vi.fn(),
+    clip: vi.fn(),
+    arc: vi.fn(),
+    font: "",
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    textBaseline: "top",
+    textAlign: "left",
+  };
+}
+
+function stubCanvas(): HTMLCanvasElement {
+  const ctx = mockCtx();
+  return {
+    width: 0,
+    height: 0,
+    getContext: () => ctx,
+  } as unknown as HTMLCanvasElement;
+}
+
+function re(
+  codigo: string,
+  nome: string,
+  uf: string,
+  valor: number,
+  extrasRec: Partial<RecordeMunicipio> = {},
+): RecordeMunicipio {
+  return {
+    codigo,
+    nome,
+    uf,
+    populacao: extrasRec.populacao ?? 100_000,
+    total: extrasRec.total ?? valor,
+    valor,
+    ...extrasRec,
+  };
+}
+
+function baseDestaques(
+  parcial: Partial<DestaquesCalculados> = {},
+): DestaquesCalculados {
+  return {
+    maiorFrota: re("3550308", "São Paulo", "SP", 9_736_932),
+    menorFrota: re("4300001", "Borá", "SP", 1_234, { populacao: 800 }),
+    autosPorMil: [re("4301602", "Bagé", "RS", 870.5, { populacao: 6_000 })],
+    autosPorMilGeral: null,
+    motosPorMil: [re("1302603", "Manaus", "AM", 412.3)],
+    motosPct: [re("2304400", "Fortaleza", "CE", 48.2)],
+    crescimento: [re("5218805", "Rio Verde", "GO", 118.4)],
+    eletricos: [re("3550308", "São Paulo", "SP", 3.2)],
+    marcas: [],
+    modelos: [],
+    corPredominante: null,
+    combustivelPredominante: null,
+    ...parcial,
+  };
+}
+
+describe("nomeArquivoCartaoDestaques", () => {
+  it("gera nomes por Brasil, UF e região", () => {
+    expect(nomeArquivoCartaoDestaques()).toBe(
+      "quantos-carros-destaques-brasil.png",
+    );
+    expect(nomeArquivoCartaoDestaques(FILTRO_DESTAQUES_PADRAO)).toBe(
+      "quantos-carros-destaques-brasil.png",
+    );
+    expect(nomeArquivoCartaoDestaques({ regiao: null, uf: "PR" })).toBe(
+      "quantos-carros-destaques-pr.png",
+    );
+    expect(nomeArquivoCartaoDestaques({ regiao: "nordeste", uf: null })).toBe(
+      "quantos-carros-destaques-regiao-nordeste.png",
+    );
+  });
+});
+
+describe("título e subtítulo do cartão", () => {
+  it("reflete Brasil, região e estado", () => {
+    const ufs = meta.ufs;
+    expect(tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, ufs)).toBe(
+      "Destaques do Brasil",
+    );
+    expect(tituloCartaoDestaques({ regiao: null, uf: "PR" }, ufs)).toBe(
+      "Destaques — Paraná",
+    );
+    expect(tituloCartaoDestaques({ regiao: "nordeste", uf: null }, ufs)).toBe(
+      "Destaques — Região Nordeste",
+    );
+  });
+
+  it("monta subtítulo com mês e nota de recorte", () => {
+    expect(
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+    ).toContain("50.000");
+    expect(
+      subtituloCartaoDestaques(
+        "outubro de 2026",
+        { regiao: null, uf: "PR" },
+        {
+          PR: "Paraná",
+        },
+      ),
+    ).toBe("outubro de 2026 · Recorte: Paraná");
+  });
+
+  it("rodapé com SENATRAN • IBGE • Quantos Carros e mês", () => {
+    expect(textoFonteCartaoDestaques("outubro de 2026")).toBe(
+      "SENATRAN • IBGE • Quantos Carros · out/2026",
+    );
+  });
+});
+
+describe("montarDadosCartaoDestaques", () => {
+  it("monta os 4 blocos no Brasil com dados completos", () => {
+    const d = montarDestaques(dados, extras);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, meta.ufs),
+      subtituloCartaoDestaques(
+        "outubro de 2026",
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+      ),
+      d,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+    );
+    expect(cartao.titulo).toBe("Destaques do Brasil");
+    expect(cartao.blocos).toHaveLength(4);
+    expect(cartao.blocos[0]!.rotulo).toBe("Maior frota");
+    expect(cartao.blocos[0]!.cidade).toMatch(/\(SP\)$/);
+    expect(cartao.blocos[0]!.valor).toMatch(/veículos$/);
+    expect(cartao.blocos[1]!.rotulo).toBe("Mais carros / 1.000 hab.");
+    expect(cartao.blocos[2]!.rotulo).toBe("Maior % de motocicletas");
+    expect(cartao.blocos[2]!.valor).toMatch(/%$/);
+    expect(cartao.blocos[3]!.rotulo).toBe("Maior crescimento (2013→2026)");
+    expect(cartao.fonte).toContain("SENATRAN • IBGE • Quantos Carros");
+  });
+
+  it("respeita recorte por UF (Paraná)", () => {
+    const filtro = { regiao: null, uf: "PR" as const };
+    const d = montarDestaques(dados, extras, filtro);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(filtro, meta.ufs),
+      subtituloCartaoDestaques("outubro de 2026", filtro, meta.ufs),
+      d,
+      filtro,
+      "outubro de 2026",
+    );
+    expect(cartao.titulo).toBe("Destaques — Paraná");
+    for (const b of cartao.blocos) {
+      if (b.cidade !== "–") expect(b.cidade).toMatch(/\(PR\)$/);
+    }
+    expect(nomeArquivoCartaoDestaques(cartao.filtro)).toBe(
+      "quantos-carros-destaques-pr.png",
+    );
+  });
+
+  it("respeita recorte por região (Nordeste)", () => {
+    const filtro = { regiao: "nordeste", uf: null };
+    const d = montarDestaques(dados, extras, filtro);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(filtro, meta.ufs),
+      subtituloCartaoDestaques("outubro de 2026", filtro, meta.ufs),
+      d,
+      filtro,
+      "outubro de 2026",
+    );
+    expect(cartao.titulo).toBe("Destaques — Região Nordeste");
+    expect(cartao.subtitulo).toContain("Nordeste");
+    expect(nomeArquivoCartaoDestaques(cartao.filtro)).toBe(
+      "quantos-carros-destaques-regiao-nordeste.png",
+    );
+  });
+
+  it("usa autosPorMilGeral quando não há município ≥ 50 mil", () => {
+    const d = baseDestaques({
+      autosPorMil: [],
+      autosPorMilGeral: re("4301602", "Bagé", "RS", 1200, {
+        populacao: 6_000,
+      }),
+    });
+    const cartao = montarDadosCartaoDestaques(
+      "Destaques do Brasil",
+      "outubro de 2026 · nota",
+      d,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+    );
+    expect(cartao.blocos[1]!.cidade).toBe("Bagé (RS)");
+    expect(cartao.blocos[1]!.valor).toContain("/ 1.000 hab.");
+  });
+
+  it("cai em Mais motos / 1.000 hab. ou Menor frota sem motosPct", () => {
+    const comMotosMil = montarDadosCartaoDestaques(
+      "T",
+      "S",
+      baseDestaques({ motosPct: [] }),
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+    );
+    expect(comMotosMil.blocos[2]!.rotulo).toBe("Mais motos / 1.000 hab.");
+    expect(comMotosMil.blocos[2]!.cidade).toBe("Manaus (AM)");
+
+    const semMotos = montarDadosCartaoDestaques(
+      "T",
+      "S",
+      baseDestaques({ motosPct: [], motosPorMil: [] }),
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+    );
+    expect(semMotos.blocos[2]!.rotulo).toBe("Menor frota");
+    expect(semMotos.blocos[2]!.cidade).toBe("Borá (SP)");
+  });
+
+  it("cai em Mais elétricos ou Menor frota sem crescimento", () => {
+    const comElet = montarDadosCartaoDestaques(
+      "T",
+      "S",
+      baseDestaques({ crescimento: [] }),
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+    );
+    expect(comElet.blocos[3]!.rotulo).toBe("Mais elétricos");
+    expect(comElet.blocos[3]!.cidade).toBe("São Paulo (SP)");
+
+    const semExtras = montarDadosCartaoDestaques(
+      "T",
+      "S",
+      baseDestaques({ crescimento: [], eletricos: [] }),
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+    );
+    expect(semExtras.blocos[3]!.rotulo).toBe("Menor frota");
+  });
+
+  it("sem histórico/elétricos (extras ainda não carregados) usa fallbacks", () => {
+    const d = montarDestaques(dados, {});
+    expect(d.crescimento).toEqual([]);
+    expect(d.eletricos).toEqual([]);
+    const cartao = montarDadosCartaoDestaques(
+      "Destaques do Brasil",
+      "outubro de 2026 · nota",
+      d,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+    );
+    expect(cartao.blocos[0]!.rotulo).toBe("Maior frota");
+    expect(cartao.blocos[3]!.rotulo).toBe("Menor frota");
+  });
+});
+
+describe("cache da página e botões", () => {
+  it("usa o cache da página no download", () => {
+    limparCacheCartaoDestaques();
+    const filtro = { regiao: null, uf: "PR" as const };
+    const d = montarDestaques(dados, extras, filtro);
+    atualizarCacheCartaoDestaques({
+      filtro,
+      destaques: d,
+      mes: dados.frota.mes,
+      ufs: meta.ufs,
+    });
+    const modelo = montarDadosCartaoDestaquesDaPagina(
+      dados,
+      "#/destaques?uf=pr",
+    );
+    expect(modelo).not.toBeNull();
+    expect(modelo!.titulo).toBe("Destaques — Paraná");
+    expect(modelo!.blocos[3]!.rotulo).toBe("Maior crescimento (2013→2026)");
+    limparCacheCartaoDestaques();
+    expect(montarDadosCartaoDestaquesDaPagina(dados, "#/brasil")).toBeNull();
+  });
+
+  it("botão Baixar cartão PNG segue o padrão visual compartilhado", () => {
+    const html = botaoBaixarCartao();
+    expect(html).toContain("data-baixar-cartao");
+    expect(html).toContain("data-copiar-cartao");
+    expect(html).toContain("Baixar cartão PNG");
+    expect(html).toContain("Copiar imagem");
+  });
+});
+
+describe("desenharCartaoDestaques", () => {
+  const amostra: DadosCartaoDestaques = {
+    titulo: "Destaques do Brasil",
+    subtitulo: "outubro de 2026 · Municípios ≥ 50.000 hab.",
+    blocos: [
+      {
+        rotulo: "Maior frota",
+        cidade: "São Paulo (SP)",
+        valor: "9.736.932 veículos",
+      },
+      {
+        rotulo: "Mais carros / 1.000 hab.",
+        cidade: "Bagé (RS)",
+        valor: "870,5 / 1.000 hab.",
+      },
+      {
+        rotulo: "Maior % de motocicletas",
+        cidade: "Fortaleza (CE)",
+        valor: "48,2%",
+      },
+      {
+        rotulo: "Maior crescimento (2013→2026)",
+        cidade: "Rio Verde (GO)",
+        valor: "+118,4%",
+      },
+    ],
+    fonte: "SENATRAN • IBGE • Quantos Carros · out/2026",
+    filtro: FILTRO_DESTAQUES_PADRAO,
+  };
+
+  it("preenche o canvas em 2× 1200×630 nos temas claro e escuro", () => {
+    for (const tema of ["claro", "escuro"] as const) {
+      const canvas = stubCanvas();
+      const out = desenharCartaoDestaques(amostra, tema, canvas);
+      expect(out.width).toBe(LARGURA_CARTAO * ESCALA_CARTAO);
+      expect(out.height).toBe(ALTURA_CARTAO * ESCALA_CARTAO);
+      expect(out.width).toBe(2400);
+      expect(out.height).toBe(1260);
+      const ctx = out.getContext("2d")!;
+      expect(ctx.fillRect).toHaveBeenCalled();
+      const textos = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls.map(
+        (c) => c[0],
+      );
+      expect(textos).toContain("Quantos Carros · Destaques");
+      expect(textos).toContain("Destaques do Brasil");
+      expect(textos).toContain("São Paulo (SP)");
+      expect(textos).toContain("SENATRAN • IBGE • Quantos Carros · out/2026");
+    }
+  });
+});
