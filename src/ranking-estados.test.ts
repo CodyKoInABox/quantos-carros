@@ -16,6 +16,7 @@ import {
   ehRotaRankingEstados,
   eletricosPorUf,
   hashRankingEstados,
+  hrefRankingEstadosTipoVeiculo,
   indicadoresParaTipo,
   infoIndicadorEstados,
   lerEstadoRankingEstados,
@@ -460,6 +461,47 @@ describe("tipo de veículo (SENATRAN)", () => {
     expect(resolverTipoColuna("onibus")).toBe("ONIBUS");
     expect(resolverTipoColuna("xyz-invalido")).toBe("TOTAL");
     expect(resolverTipoColuna("caminhao", tipos)).toBe("CAMINHAO");
+  });
+
+  it("hrefRankingEstadosTipoVeiculo: Brasil, região e round-trip", () => {
+    expect(hrefRankingEstadosTipoVeiculo("CAMINHAO")).toBe(
+      "#/ranking/estados?tipo=caminhao",
+    );
+    expect(hrefRankingEstadosTipoVeiculo("CAMINHAO", "sul")).toBe(
+      "#/ranking/estados?tipo=caminhao&regiao=sul",
+    );
+    expect(hrefRankingEstadosTipoVeiculo("MOTOCICLETA", "nordeste")).toBe(
+      "#/ranking/estados?tipo=motocicleta&regiao=nordeste",
+    );
+
+    const br = lerEstadoRankingEstados(
+      hrefRankingEstadosTipoVeiculo("CAMINHAO"),
+    );
+    expect(br).toEqual(
+      estado({
+        indicador: "total",
+        tipo: "CAMINHAO",
+        regiao: null,
+        ordem: "desc",
+      }),
+    );
+    const reg = lerEstadoRankingEstados(
+      hrefRankingEstadosTipoVeiculo("UTILITARIO", "centro-oeste"),
+    );
+    expect(reg).toEqual(
+      estado({
+        indicador: "total",
+        tipo: "UTILITARIO",
+        regiao: "centro-oeste",
+        ordem: "desc",
+      }),
+    );
+    expect(hrefRankingEstadosTipoVeiculo("CAMINHAO")).toBe(
+      hashRankingEstados(estado({ tipo: "CAMINHAO" })),
+    );
+    expect(hrefRankingEstadosTipoVeiculo("CAMINHAO", "sul")).toBe(
+      hashRankingEstados(estado({ tipo: "CAMINHAO", regiao: "sul" })),
+    );
   });
 
   it("parse/serialização de &tipo= na URL canônica", () => {

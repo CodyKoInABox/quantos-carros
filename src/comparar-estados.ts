@@ -127,3 +127,15 @@ export function crescimentoSerie(serie: readonly ValorSerie[]): {
     pct: inicio === 0 ? null : ((fim - inicio) / inicio) * 100,
   };
 }
+
+/**
+ * Slug da região comum às UFs comparadas, ou `undefined` se forem de
+ * regiões diferentes / lista vazia.
+ */
+export function regiaoComumUfs(ufs: readonly string[]): string | undefined {
+  if (ufs.length === 0) return undefined;
+  const slugs = ufs.map((u) => regiaoDaUf(u)?.slug);
+  const slug = slugs[0];
+  if (slug && slugs.every((s) => s === slug)) return slug;
+  return undefined;
+}

@@ -179,6 +179,22 @@ export function hashRankingEstados(e: EstadoRankingEstados): string {
   return "#/ranking/estados" + (q ? "?" + q : "");
 }
 
+/**
+ * Hash do ranking de estados filtrado por tipo SENATRAN e, opcionalmente, região.
+ * Usa o critério padrão (`indicador: "total"`, `ordem: "desc"`).
+ */
+export function hrefRankingEstadosTipoVeiculo(
+  coluna: string,
+  regiao?: string,
+): string {
+  return hashRankingEstados({
+    indicador: ESTADO_PADRAO.indicador,
+    tipo: coluna,
+    regiao: regiao ?? null,
+    ordem: ESTADO_PADRAO.ordem,
+  });
+}
+
 export interface LinhaRankingEstado {
   uf: string;
   nome: string;

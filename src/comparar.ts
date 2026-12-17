@@ -3,6 +3,7 @@
 import type { Dados } from "./dados";
 import { valoresPorCodigo } from "./dados";
 import { mesmaUf, posicao, taxasPorMil } from "./estatisticas";
+import { regiaoDaUf } from "./regiao-estado";
 import { porMilHabitantes } from "./selecao";
 import type { ValorSerie } from "./historico";
 
@@ -273,4 +274,22 @@ export function gruposCombustivel(
       pct: total > 0 ? (qtd / total) * 100 : null,
     };
   });
+}
+
+/**
+ * Escopo geográfico do ranking de municípios a partir das UFs comparadas:
+ * mesma UF → `{ uf }`; mesma região → `{ regiao }`; senão Brasil (`{}`).
+ */
+export function escopoRankingCidades(ufs: readonly string[]): {
+  uf?: string;
+  regiao?: string;
+} {
+  if (ufs.length === 0) return {};
+  const norm = ufs.map((u) => u.toUpperCase());
+  const primeira = norm[0]!;
+  if (norm.every((u) => u === primeira)) return { uf: primeira };
+  const slugs = norm.map((u) => regiaoDaUf(u)?.slug);
+  const slug = slugs[0];
+  if (slug && slugs.every((s) => s === slug)) return { regiao: slug };
+  return {};
 }

@@ -30,6 +30,7 @@ import {
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
 import { REGIOES, agregarLugar, regiaoPorSlug } from "./regiao-estado";
+import { hrefRankingTipoVeiculo } from "./ranking-municipios";
 import {
   carregarMetaHistorico,
   carregarNacionalHistorico,
@@ -315,8 +316,10 @@ function secaoTipos(dados: Dados, cols: RegiaoCol[]): string {
     .map((l) => {
       const lid = new Set(lideres(l.valores.map((v) => v.pct)));
       const maiorPct = Math.max(0, ...l.valores.map((v) => v.pct ?? 0));
+      const href = hrefRankingTipoVeiculo(l.coluna);
+      const titulo = `Ver ranking de municípios por ${l.rotulo} no Brasil`;
       return (
-        `<tr><th scope="row">${esc(l.rotulo)}</th>` +
+        `<tr><th scope="row"><a class="tabela-posicao-link" href="${esc(href)}" title="${esc(titulo)}">${esc(l.rotulo)}</a></th>` +
         l.valores
           .map((v, i) => {
             const largura = maiorPct > 0 ? ((v.pct ?? 0) / maiorPct) * 100 : 0;

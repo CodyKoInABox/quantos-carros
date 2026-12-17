@@ -21,6 +21,7 @@ import {
   indiceBase100,
   lideres,
   moverItem,
+  regiaoComumUfs,
   removerItem,
   resumoEstado,
 } from "./comparar-estados";
@@ -29,7 +30,8 @@ import {
   renderizarComposicaoComparativa,
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
-import { agregarLugar } from "./regiao-estado";
+import { agregarLugar, regiaoPorSlug } from "./regiao-estado";
+import { hrefRankingEstadosTipoVeiculo } from "./ranking-estados";
 import {
   carregarMetaHistorico,
   carregarNacionalHistorico,
@@ -371,16 +373,20 @@ function frotaEstado(dados: Dados, uf: string): Record<string, number> {
 }
 
 function secaoTipos(dados: Dados, cols: EstadoCol[]): string {
-  const linhas = distribuicaoTiposEstados(
-    dados,
-    cols.map((c) => c.uf),
-  );
+  const ufs = cols.map((c) => c.uf);
+  const linhas = distribuicaoTiposEstados(dados, ufs);
+  const regiaoComum = regiaoComumUfs(ufs);
+  const onde = regiaoComum
+    ? ` na região ${regiaoPorSlug(regiaoComum)?.nome ?? regiaoComum}`
+    : "";
   const corpo = linhas
     .map((l) => {
       const lid = new Set(lideres(l.valores.map((v) => v.pct)));
       const maiorPct = Math.max(0, ...l.valores.map((v) => v.pct ?? 0));
+      const href = hrefRankingEstadosTipoVeiculo(l.coluna, regiaoComum);
+      const titulo = `Ver ranking de estados por ${l.rotulo}${onde}`;
       return (
-        `<tr><th scope="row">${esc(l.rotulo)}</th>` +
+        `<tr><th scope="row"><a class="tabela-posicao-link" href="${esc(href)}" title="${esc(titulo)}">${esc(l.rotulo)}</a></th>` +
         l.valores
           .map((v, i) => {
             const largura = maiorPct > 0 ? ((v.pct ?? 0) / maiorPct) * 100 : 0;

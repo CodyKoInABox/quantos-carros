@@ -196,6 +196,23 @@ describe("páginas geográficas e rankings ligam tipos/mapa", () => {
     expect(lerSrc("municipio.ts")).toContain("tabela-posicao-link");
   });
 
+  it("Comparadores usam hrefRankingTipoVeiculo / hrefRankingEstadosTipoVeiculo", () => {
+    expect(lerSrc("pagina-comparar.ts")).toContain("hrefRankingTipoVeiculo");
+    expect(lerSrc("pagina-comparar.ts")).toContain("tabela-posicao-link");
+    expect(lerSrc("pagina-comparar-estados.ts")).toContain(
+      "hrefRankingEstadosTipoVeiculo",
+    );
+    expect(lerSrc("pagina-comparar-estados.ts")).toContain(
+      "tabela-posicao-link",
+    );
+    expect(lerSrc("pagina-comparar-regioes.ts")).toContain(
+      "hrefRankingTipoVeiculo",
+    );
+    expect(lerSrc("pagina-comparar-regioes.ts")).toContain(
+      "tabela-posicao-link",
+    );
+  });
+
   it("Rankings usam buscaMapaDoRanking*", () => {
     expect(lerSrc("pagina-ranking-municipios.ts")).toContain(
       "buscaMapaDoRankingMunicipios",
