@@ -65,7 +65,8 @@ import {
 import {
   csvExclusivos,
   ehRotaExclusivos,
-  lerCategoriaExclusivos,
+  filtrarOrdenarExclusivos,
+  lerEstadoExclusivos,
   montarExclusivos,
   nomeArquivoCsvExclusivos,
 } from "./exclusivos";
@@ -205,11 +206,14 @@ export async function baixarCsvDaPagina(
     return true;
   }
   if (ehRotaExclusivos(hash)) {
-    const categoria = lerCategoriaExclusivos(hash);
+    const estado = lerEstadoExclusivos(hash);
     const indice = await carregarIndice();
-    const m = montarExclusivos(indice, categoria);
+    const m = filtrarOrdenarExclusivos(
+      montarExclusivos(indice, estado.categoria),
+      estado,
+    );
     baixarCsv(
-      nomeArquivoCsvExclusivos(categoria),
+      nomeArquivoCsvExclusivos(estado.categoria),
       csvExclusivos(m, indice.mes || dados.frota.mes),
     );
     return true;
