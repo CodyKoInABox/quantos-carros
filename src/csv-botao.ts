@@ -11,6 +11,7 @@ import {
   csvCompararCidades,
   csvCompararEstados,
   csvCompararMM,
+  csvCompararRegioes,
   csvLugar,
   csvMarca,
   csvModelo,
@@ -35,6 +36,7 @@ import {
   abaComparar,
   lerEstadosComparar,
   lerItensComparar,
+  lerRegioesComparar,
 } from "./comparar-mm-rotas";
 import { lerCidadesComparar } from "./comparar";
 import {
@@ -196,6 +198,19 @@ export async function baixarCsvDaPagina(
     baixarCsv(
       nomeCsvComparacao("estados"),
       csvCompararEstados(dados, ufs, porUf),
+    );
+    return true;
+  }
+  if (aba === "regioes") {
+    const slugs = lerRegioesComparar(hash);
+    if (slugs.length < 2) return false;
+    const crescimentos = await crescimentosNacionais();
+    const porSlug = new Map<string, number | null>();
+    if (crescimentos)
+      for (const s of slugs) porSlug.set(s, crescimentos.get(s) ?? null);
+    baixarCsv(
+      nomeCsvComparacao("regioes"),
+      csvCompararRegioes(dados, slugs, porSlug),
     );
     return true;
   }

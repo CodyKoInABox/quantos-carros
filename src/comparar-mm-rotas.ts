@@ -1,13 +1,24 @@
 /**
- * Comparador de marcas, modelos e estados (#/comparar/marcas, #/comparar/modelos,
- * #/comparar/estados): leitura e escrita da URL (sem DOM). Fica no pacote inicial,
- * por isso não importa os dados de marca/modelo nem a série histórica.
+ * Comparador de marcas, modelos, estados e regiões (#/comparar/marcas,
+ * #/comparar/modelos, #/comparar/estados, #/comparar/regioes): leitura e escrita
+ * da URL (sem DOM). Fica no pacote inicial, por isso não importa os dados de
+ * marca/modelo nem a série histórica.
  */
 
-export type AbaComparar = "cidades" | "marcas" | "modelos" | "estados";
+export type AbaComparar =
+  "cidades" | "marcas" | "modelos" | "estados" | "regioes";
 export type AbaMM = "marcas" | "modelos";
 
 export const MAX_ITENS = 3;
+
+/** Slugs das 5 regiões do IBGE (espelho de REGIOES em regiao-estado.ts). */
+const SLUGS_REGIAO = new Set([
+  "norte",
+  "nordeste",
+  "sudeste",
+  "sul",
+  "centro-oeste",
+]);
 
 function partesHash(hash: string): [string, string] {
   const i = hash.indexOf("?");
@@ -18,7 +29,9 @@ function partesHash(hash: string): [string, string] {
 export function abaComparar(hash: string): AbaComparar | null {
   const caminho = partesHash(hash)[0].replace(/\/$/, "");
   if (caminho === "#/comparar") return "cidades";
-  const m = /^#\/comparar\/(marcas|modelos|cidades|estados)$/.exec(caminho);
+  const m = /^#\/comparar\/(marcas|modelos|cidades|estados|regioes)$/.exec(
+    caminho,
+  );
   return m ? (m[1] as AbaComparar) : null;
 }
 
@@ -119,5 +132,37 @@ export function hashCompararEstados(ufs: readonly string[]): string {
   );
   return (
     "#/comparar/estados" + (lista.length ? "?itens=" + lista.join(",") : "")
+  );
+}
+
+/**
+ * Regiões em "#/comparar/regioes?itens=sudeste,nordeste,sul".
+ * Normaliza para minúsculas, ignora slugs inválidos, remove repetidos e mantém
+ * no máximo 3, na ordem da URL.
+ */
+export function lerRegioesComparar(
+  hash: string,
+  existe?: (slug: string) => boolean,
+): string[] {
+  if (abaComparar(hash) !== "regioes") return [];
+  const bruto = new URLSearchParams(partesHash(hash)[1]).get("itens") ?? "";
+  const out: string[] = [];
+  for (const parte of bruto.split(",")) {
+    const s = parte.trim().toLowerCase();
+    if (!SLUGS_REGIAO.has(s) || out.includes(s)) continue;
+    if (existe && !existe(s)) continue;
+    out.push(s);
+    if (out.length >= MAX_ITENS) break;
+  }
+  return out;
+}
+
+/** Hash do comparador de regiões com os slugs dados (normalizados). */
+export function hashCompararRegioes(slugs: readonly string[]): string {
+  const lista = lerRegioesComparar(
+    "#/comparar/regioes?itens=" + slugs.map(encodeURIComponent).join(","),
+  );
+  return (
+    "#/comparar/regioes" + (lista.length ? "?itens=" + lista.join(",") : "")
   );
 }

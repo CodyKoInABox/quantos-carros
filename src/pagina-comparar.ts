@@ -961,7 +961,7 @@ export function renderizarComparador(
   }
 }
 
-/** Entrada do comparador: escolhe a aba (cidades, estados, marcas ou modelos). */
+/** Entrada do comparador: escolhe a aba (cidades, estados, regiões, marcas ou modelos). */
 export function renderizarComparadorAba(
   container: HTMLElement,
   dados: Dados,
@@ -973,6 +973,10 @@ export function renderizarComparadorAba(
   else if (aba === "estados")
     void import("./pagina-comparar-estados").then((m) =>
       m.renderizarComparadorEstados(container, dados, itens),
+    );
+  else if (aba === "regioes")
+    void import("./pagina-comparar-regioes").then((m) =>
+      m.renderizarComparadorRegioes(container, dados, itens),
     );
   else void renderizarComparadorMM(container, dados, aba, itens);
 }

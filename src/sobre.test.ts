@@ -115,6 +115,12 @@ describe("títulos da aba", () => {
     expect(tituloPagina("", null, "Comparar cidades")).toBe(
       "Comparar cidades – Quantos Carros",
     );
+    expect(tituloPagina("Comparar regiões")).toBe(
+      "Comparar regiões – Quantos Carros",
+    );
+    expect(tituloPagina("Sudeste × Nordeste", "Comparar regiões")).toBe(
+      "Sudeste × Nordeste – Comparar regiões – Quantos Carros",
+    );
     expect(TITULO_MAPA).toBe(
       "Quantos Carros – Veículos registrados por município",
     );

@@ -100,3 +100,20 @@ describe("rota #/destaques", () => {
     expect(lerRota("#/destaques/")).toEqual({ pagina: "destaques" });
   });
 });
+
+describe("rota #/comparar/regioes", () => {
+  it("lê a aba regiões e os itens", () => {
+    expect(lerRota("#/comparar/regioes")).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "regioes",
+      itens: [],
+    });
+    expect(lerRota("#/comparar/regioes?itens=sudeste,nordeste")).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "regioes",
+      itens: ["sudeste", "nordeste"],
+    });
+  });
+});

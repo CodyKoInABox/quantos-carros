@@ -1587,7 +1587,14 @@ body {
   border-radius: 999px;
   padding: 0.15rem 0.7rem;
   text-decoration: none;
+  color: inherit;
   background: var(--cor-superficie);
+}
+
+button.cmp-exemplo {
+  font: inherit;
+  cursor: pointer;
+  line-height: inherit;
 }
 
 .cmp-vazio {
@@ -1916,12 +1923,34 @@ body {
   border-bottom: 1px solid var(--cor-borda);
 }
 
-/* Quatro abas do comparador: cabem em 320px sem rolagem horizontal. */
+/* Cinco abas do comparador: cabem em 320px sem rolagem horizontal. */
 .abas-comparar {
   flex-wrap: nowrap;
   gap: 0.1rem;
   max-width: 100%;
   min-width: 0;
+}
+
+.cmp-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  font-size: 0.9rem;
+}
+
+.cmp-opcoes ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cmp-opcoes .cmp-exemplo {
+  font: inherit;
+  cursor: pointer;
 }
 
 .abas-comparar .aba-ranking {
