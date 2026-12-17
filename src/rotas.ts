@@ -8,7 +8,9 @@ export type Rota =
   | { pagina: "marca"; marca: string }
   | { pagina: "modelo"; marca: string; modelo: string }
   | { pagina: "ranking"; uf: string | null }
-  | { pagina: "comparar"; cidades: string[] };
+  | { pagina: "comparar"; cidades: string[] }
+  | { pagina: "estado"; uf: string }
+  | { pagina: "regiao"; slug: string };
 
 /** "São Paulo" → "sao-paulo". */
 export function slugNome(nome: string): string {
@@ -36,6 +38,10 @@ export function lerRota(
   if (ma) return { pagina: "marca", marca: ma[1]! };
   const mo = /^#\/modelo\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/.exec(hash);
   if (mo) return { pagina: "modelo", marca: mo[1]!, modelo: mo[2]! };
+  const es = /^#\/estado\/([a-z]{2})\/?$/i.exec(hash);
+  if (es) return { pagina: "estado", uf: es[1]!.toUpperCase() };
+  const rg = /^#\/regiao\/([a-z-]+)\/?$/i.exec(hash);
+  if (rg) return { pagina: "regiao", slug: rg[1]!.toLowerCase() };
   const rk = /^#\/ranking(?:\/([a-z]{2}))?\/?$/.exec(hash);
   if (rk) return { pagina: "ranking", uf: rk[1] ?? null };
   return { pagina: "mapa" };
@@ -58,4 +64,14 @@ export function hashModelo(marcaSlug: string, modeloSlug: string): string {
 export function hashMunicipio(codigo: string, nome?: string): string {
   const slug = nome ? slugNome(nome) : "";
   return `#/municipio/${codigo}${slug ? `-${slug}` : ""}`;
+}
+
+/** Página do estado: "sp" vira "#/estado/SP". */
+export function hashEstado(uf: string): string {
+  return "#/estado/" + uf.toUpperCase();
+}
+
+/** Página da região: "nordeste", "centro-oeste"… */
+export function hashRegiao(slug: string): string {
+  return "#/regiao/" + slug.toLowerCase();
 }

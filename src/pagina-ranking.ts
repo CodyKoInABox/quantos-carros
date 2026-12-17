@@ -17,7 +17,14 @@ import type { FrotaLugarMM, IndiceMM } from "./mm";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
-import { hashMarca, hashModelo, hashRanking } from "./rotas";
+import {
+  hashEstado,
+  hashMarca,
+  hashModelo,
+  hashRanking,
+  hashRegiao,
+} from "./rotas";
+import { REGIOES } from "./regiao-estado";
 
 let renderAtual = 0;
 let incluirOutros = false;
@@ -177,6 +184,25 @@ function secaoResumo(c: Ctx): string {
   );
 }
 
+/** Links para as páginas das regiões e dos estados (só no ranking do Brasil). */
+function linksRegioes(): string {
+  return (
+    `<details class="lug-lista-lugares"><summary>Páginas dos estados e das regiões</summary>` +
+    REGIOES.map(
+      (r) =>
+        `<div class="lug-pilulas"><a class="lug-pilula lug-pilula-regiao" href="${esc(hashRegiao(r.slug))}">Região ${esc(r.nome)}</a>` +
+        r.ufs
+          .map(
+            (u) =>
+              `<a class="lug-pilula" href="${esc(hashEstado(u))}">${esc(u)}</a>`,
+          )
+          .join("") +
+        `</div>`,
+    ).join("") +
+    `</details>`
+  );
+}
+
 function seletor(c: Ctx): string {
   const ufs = Object.entries(c.dados.meta.ufs).sort((a, b) =>
     a[1].localeCompare(b[1], "pt-BR"),
@@ -223,7 +249,7 @@ async function preencherPorEstado(corpo: HTMLElement, c: Ctx): Promise<void> {
       const mo = mods[0];
       const ma = marcas[0];
       return (
-        `<tr><th scope="row"><a href="${hashRanking(u)}">${esc(c.dados.meta.ufs[u] ?? u)}</a></th>` +
+        `<tr><th scope="row"><a href="${hashRanking(u)}">${esc(c.dados.meta.ufs[u] ?? u)}</a> <a class="lug-link-estado" href="${hashEstado(u)}" aria-label="Página de ${esc(c.dados.meta.ufs[u] ?? u)}">ver estado</a></th>` +
         `<td data-rotulo="Marca líder">${ma ? `${linkMarca(c.indice, ma[0])} (${pct(ma[1], total)})` : "–"}</td>` +
         `<td data-rotulo="Modelo líder">${mo ? `${linkModelo(c.indice, mo.modelo)} (${pct(mo.qtd, total)})` : "–"}</td></tr>`
       );
@@ -351,7 +377,12 @@ export async function renderizarRanking(
       container.innerHTML =
         voltar +
         `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Marcas e modelos mais comuns – ${esc(nomeLugar(c))}</h2>` +
-        `<p class="municipio-sub">RENAVAM, ${esc(formatarMes(indice.mes))} · veículos com município informado</p></header>` +
+        `<p class="municipio-sub">RENAVAM, ${esc(formatarMes(indice.mes))} · veículos com município informado` +
+        (c.uf
+          ? ` · <a href="${esc(hashEstado(c.uf))}">Página de ${esc(c.dados.meta.ufs[c.uf] ?? c.uf)}</a>`
+          : "") +
+        `</p></header>` +
+        (c.uf ? "" : linksRegioes()) +
         seletor(c) +
         secaoResumo(c) +
         secaoTop(c, "marca", 20) +

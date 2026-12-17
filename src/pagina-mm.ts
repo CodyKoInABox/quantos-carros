@@ -27,7 +27,14 @@ import { aplicarFotoRuntime, aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { linkMapaVeiculo } from "./selecao";
-import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
+import {
+  hashEstado,
+  hashMarca,
+  hashModelo,
+  hashMunicipio,
+  hashRegiao,
+  slugNome,
+} from "./rotas";
 
 /** População mínima para entrar no ranking "por 1.000 hab." (evita distorção de cidades minúsculas). */
 export const POP_MINIMA_POR_MIL = 5_000;
@@ -172,6 +179,7 @@ function tabelaGrupos(
   grupos: Grupo[],
   rotulo: string,
   nome: (k: string) => string,
+  link?: (k: string) => string,
 ): string {
   const { alvo } = c;
   const shareBr = alvo.total / c.frotaBr;
@@ -179,7 +187,11 @@ function tabelaGrupos(
   const linhas = grupos
     .map(
       (g) =>
-        `<tr><th scope="row">${esc(nome(g.chave))}</th>` +
+        `<tr><th scope="row">${
+          link
+            ? `<a href="${esc(link(g.chave))}">${esc(nome(g.chave))}</a>`
+            : esc(nome(g.chave))
+        }</th>` +
         `<td class="num">${formatarInteiro(g.qtd)}</td>` +
         `<td class="num" data-rotulo="% do total d${alvo.artigo}">${pct(g.qtd, alvo.total)}</td>` +
         `<td class="num" data-rotulo="% da frota local">${pct(g.qtd, g.frota)}</td>` +
@@ -201,8 +213,14 @@ function tabelaGrupos(
 
 function secaoGeografia(c: Ctx): string {
   return (
-    `<section class="secao"><h3>Por região</h3>${tabelaGrupos(c, c.regioes, "Região", (k) => k)}</section>` +
-    `<section class="secao"><h3>Por estado</h3>${tabelaGrupos(c, c.ufs, "Estado", (k) => `${c.dados.meta.ufs[k] ?? k} (${k})`)}` +
+    `<section class="secao"><h3>Por região</h3>${tabelaGrupos(
+      c,
+      c.regioes,
+      "Região",
+      (k) => k,
+      (k) => hashRegiao(slugNome(k)),
+    )}</section>` +
+    `<section class="secao"><h3>Por estado</h3>${tabelaGrupos(c, c.ufs, "Estado", (k) => `${c.dados.meta.ufs[k] ?? k} (${k})`, hashEstado)}` +
     `<p class="nota">"% da frota local" e "vs. Brasil" usam a frota total do lugar (arquivo por tipo do SENATRAN) como base.</p></section>`
   );
 }

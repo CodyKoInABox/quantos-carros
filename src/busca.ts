@@ -2,9 +2,16 @@
 
 import type { Municipios } from "./dados";
 import type { IndiceMM } from "./mm";
-import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
+import {
+  hashEstado,
+  hashMarca,
+  hashModelo,
+  hashMunicipio,
+  hashRegiao,
+} from "./rotas";
+import { REGIOES } from "./regiao-estado";
 
-export type TipoBusca = "cidade" | "marca" | "modelo";
+export type TipoBusca = "cidade" | "marca" | "modelo" | "estado" | "regiao";
 
 export interface ItemBusca {
   tipo: TipoBusca;
@@ -47,6 +54,30 @@ export function criarIndice(municipios: Municipios): ItemBusca[] {
     chave: normalizar(m.nome),
     peso: 0,
   }));
+}
+
+/** Estados (nome e sigla) e regiões, para a busca do topo. */
+export function criarIndiceLugares(ufs: Record<string, string>): ItemBusca[] {
+  const out: ItemBusca[] = REGIOES.map((r) => ({
+    tipo: "regiao" as const,
+    nome: r.nome,
+    detalhe: "região",
+    hash: hashRegiao(r.slug),
+    chave: normalizar(r.nome),
+    peso: 2,
+  }));
+  for (const [uf, nome] of Object.entries(ufs)) {
+    out.push({
+      tipo: "estado",
+      nome,
+      detalhe: `estado · ${uf}`,
+      hash: hashEstado(uf),
+      chave: normalizar(nome),
+      chave2: uf.toLowerCase(),
+      peso: 1,
+    });
+  }
+  return out;
 }
 
 /** Itens de marca e modelo a partir do índice de marca/modelo (sem "sem informação"). */
@@ -109,8 +140,17 @@ export function buscar(
       const n2 = notaChave(item.chave2, q);
       if (n2 <= 2) nota = Math.min(nota, n2);
     }
-    if (nota === 9) continue;
-    achados.push({ item, nota: item.secundario ? nota + 0.5 : nota });
+    // Sigla de estado igual à consulta ("sp" → São Paulo) vem antes de marcas/modelos com o mesmo nome.
+    if (
+      ((item.tipo === "estado" && item.chave2 === q) ||
+        ((item.tipo === "estado" || item.tipo === "regiao") &&
+          item.chave === q)) &&
+      (item.secundario ? nota + 0.5 : nota) > -1
+    )
+      nota = -1;
+    else if (nota === 9) continue;
+    else if (item.secundario) nota += 0.5;
+    achados.push({ item, nota });
   }
   achados.sort(
     (a, b) =>

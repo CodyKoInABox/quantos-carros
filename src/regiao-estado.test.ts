@@ -1,0 +1,289 @@
+import { describe, expect, it } from "vitest";
+import {
+  CAPITAIS,
+  REGIOES,
+  agregarLugar,
+  crescimentoSerie,
+  distribuicaoTipos,
+  indiceBase100,
+  lugarEstado,
+  lugarRegiao,
+  porMil,
+  posicaoEntre,
+  regiaoDaUf,
+  regiaoPorSlug,
+  resumoPorUf,
+  topMunicipios,
+} from "./regiao-estado";
+import { hashEstado, hashRegiao, lerRota } from "./rotas";
+import {
+  buscar,
+  criarIndice,
+  criarIndiceLugares,
+  criarIndiceVeiculos,
+  limitarPorTipo,
+} from "./busca";
+import { somarLugaresMM, idadeMediaAnos } from "./pagina-regiao-estado";
+import type { Dados } from "./dados";
+
+const UFS = {
+  SP: "São Paulo",
+  RJ: "Rio de Janeiro",
+  PR: "Paraná",
+  RS: "Rio Grande do Sul",
+  SC: "Santa Catarina",
+  BA: "Bahia",
+  CE: "Ceará",
+};
+
+const dados = {
+  meta: { ufs: { SP: "São Paulo", PR: "Paraná", SC: "Santa Catarina" } },
+  municipios: {
+    "3550308": { nome: "São Paulo", uf: "SP", populacao: 1000 },
+    "3509502": { nome: "Campinas", uf: "SP", populacao: 500 },
+    "4106902": { nome: "Curitiba", uf: "PR", populacao: 400 },
+    "4205407": { nome: "Florianópolis", uf: "SC", populacao: 0 },
+  },
+  frota: {
+    mes: "2026-10",
+    colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA"],
+    municipios: {
+      "3550308": [800, 500, 200],
+      "3509502": [300, 200, 50],
+      "4106902": [200, 100, 80],
+      "4205407": [50, 20, 20],
+    },
+  },
+} as unknown as Dados;
+
+describe("regiões", () => {
+  it("cobre as 27 UFs sem repetição", () => {
+    const todas = REGIOES.flatMap((r) => r.ufs);
+    expect(todas).toHaveLength(27);
+    expect(new Set(todas).size).toBe(27);
+    expect(REGIOES.map((r) => r.slug)).toEqual([
+      "norte",
+      "nordeste",
+      "sudeste",
+      "sul",
+      "centro-oeste",
+    ]);
+  });
+  it("acha região por slug e por UF", () => {
+    expect(regiaoPorSlug("NORDESTE")?.nome).toBe("Nordeste");
+    expect(regiaoPorSlug("xyz")).toBeNull();
+    expect(regiaoDaUf("sp")?.slug).toBe("sudeste");
+    expect(regiaoDaUf("DF")?.slug).toBe("centro-oeste");
+    expect(regiaoDaUf("XX")).toBeNull();
+  });
+  it("capitais de todas as UFs", () => {
+    expect(Object.keys(CAPITAIS)).toHaveLength(27);
+    for (const u of REGIOES.flatMap((r) => r.ufs))
+      expect(CAPITAIS[u]).toMatch(/^\d{7}$/);
+  });
+  it("monta lugares", () => {
+    expect(lugarEstado("sp", UFS)).toMatchObject({
+      chave: "SP",
+      nome: "São Paulo",
+      ufs: ["SP"],
+    });
+    expect(lugarRegiao(regiaoPorSlug("sul")!).ufs).toEqual(["PR", "RS", "SC"]);
+  });
+});
+
+describe("rotas de estado e região", () => {
+  it("lê UF sem diferenciar maiúsculas", () => {
+    expect(lerRota("#/estado/SP")).toEqual({ pagina: "estado", uf: "SP" });
+    expect(lerRota("#/estado/sp")).toEqual({ pagina: "estado", uf: "SP" });
+    expect(lerRota("#/estado/Mg/")).toEqual({ pagina: "estado", uf: "MG" });
+    expect(lerRota("#/estado/sao")).toEqual({ pagina: "mapa" });
+    expect(lerRota("#/estado/")).toEqual({ pagina: "mapa" });
+  });
+  it("lê região", () => {
+    expect(lerRota("#/regiao/nordeste")).toEqual({
+      pagina: "regiao",
+      slug: "nordeste",
+    });
+    expect(lerRota("#/regiao/Centro-Oeste")).toEqual({
+      pagina: "regiao",
+      slug: "centro-oeste",
+    });
+    expect(lerRota("#/regiao/")).toEqual({ pagina: "mapa" });
+  });
+  it("monta hashes canônicos", () => {
+    expect(hashEstado("sp")).toBe("#/estado/SP");
+    expect(hashRegiao("Sul")).toBe("#/regiao/sul");
+    expect(lerRota(hashEstado("df"))).toEqual({ pagina: "estado", uf: "DF" });
+    expect(lerRota(hashRegiao("centro-oeste"))).toEqual({
+      pagina: "regiao",
+      slug: "centro-oeste",
+    });
+  });
+});
+
+describe("agregados", () => {
+  it("soma estado e região", () => {
+    const sp = agregarLugar(dados, ["SP"]);
+    expect(sp.total).toBe(1100);
+    expect(sp.populacao).toBe(1500);
+    expect(sp.municipios).toBe(2);
+    const sul = agregarLugar(dados, ["PR", "SC"]);
+    expect(sul.total).toBe(250);
+    expect(agregarLugar(dados, null).total).toBe(1350);
+    expect(agregarLugar(dados, ["XX"]).municipios).toBe(0);
+  });
+  it("por 1.000 hab. sem população é null", () => {
+    expect(porMil(10, 0)).toBeNull();
+    expect(porMil(500, 1000)).toBe(500);
+    const sc = agregarLugar(dados, ["SC"]);
+    expect(sc.lista[0]!.porMil).toBeNull();
+  });
+  it("resumo e ranking por UF", () => {
+    const r = resumoPorUf(dados);
+    expect(r.get("SP")!.total).toBe(1100);
+    const p = posicaoEntre(new Map([...r].map(([u, x]) => [u, x.total])), "PR");
+    expect(p).toEqual({ posicao: 2, de: 3 });
+    expect(posicaoEntre(new Map([["A", null]]), "A")).toBeNull();
+    expect(posicaoEntre(new Map([["A", 1]]), "B")).toBeNull();
+  });
+  it("top municípios", () => {
+    const sp = agregarLugar(dados, ["SP"]);
+    expect(topMunicipios(sp.lista, "total", 1).map((m) => m.nome)).toEqual([
+      "São Paulo",
+    ]);
+    expect(topMunicipios(sp.lista, "porMil").map((m) => m.nome)).toEqual([
+      "São Paulo",
+      "Campinas",
+    ]);
+    // município sem população fica fora do ranking por 1.000 hab.
+    expect(topMunicipios(agregarLugar(dados, ["SC"]).lista, "porMil")).toEqual(
+      [],
+    );
+  });
+  it("distribuição por tipo", () => {
+    const tipos = [
+      { coluna: "TOTAL", rotulo: "Total" },
+      { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+      { coluna: "MOTOCICLETA", rotulo: "Motocicleta" },
+      { coluna: "ONIBUS", rotulo: "Ônibus" },
+    ];
+    const l = distribuicaoTipos(
+      dados.frota,
+      tipos,
+      agregarLugar(dados, ["SP"]),
+      agregarLugar(dados, null),
+    );
+    expect(l.map((x) => x.coluna)).toEqual(["AUTOMOVEL", "MOTOCICLETA"]);
+    expect(l[0]!.pct).toBeCloseTo((700 / 1100) * 100);
+    expect(l[0]!.pctBr).toBeCloseTo((820 / 1350) * 100);
+    const vazio = distribuicaoTipos(
+      dados.frota,
+      tipos,
+      agregarLugar(dados, ["XX"]),
+      agregarLugar(dados, null),
+    );
+    expect(vazio[0]!.pct).toBeNull();
+  });
+});
+
+describe("séries", () => {
+  it("crescimento", () => {
+    expect(crescimentoSerie([100, 150])).toBeCloseTo(50);
+    expect(crescimentoSerie([null, 100, 200])).toBeCloseTo(100);
+    expect(crescimentoSerie([0, 10])).toBeNull();
+    expect(crescimentoSerie(undefined)).toBeNull();
+    expect(crescimentoSerie([5])).toBeNull();
+    expect(crescimentoSerie([10, null])).toBeNull();
+  });
+  it("índice base 100", () => {
+    expect(indiceBase100([50, 75, null])).toEqual([100, 150, null]);
+    expect(indiceBase100([null, null])).toEqual([null, null]);
+    expect(indiceBase100([0, 5])).toEqual([null, null]);
+  });
+});
+
+describe("busca de estados e regiões", () => {
+  const mm = {
+    marcas: [
+      {
+        id: 0,
+        nome: "SP",
+        slug: "sp",
+        grupo: "veiculo",
+        total: 10,
+        arquivo: -1,
+      },
+    ],
+    modelos: [
+      { id: 0, marca: 0, nome: "Sul", slug: "sul", grupo: "veiculo", total: 5 },
+    ],
+  } as unknown as Parameters<typeof criarIndiceVeiculos>[0];
+  const indice = criarIndice({
+    "4106902": { nome: "Curitiba", uf: "PR", populacao: 1 },
+    "4119905": { nome: "Ponta Grossa", uf: "PR", populacao: 1 },
+  })
+    .concat(criarIndiceLugares(UFS))
+    .concat(criarIndiceVeiculos(mm));
+  const topo = (q: string) => limitarPorTipo(buscar(indice, q, 200), 5, 10)[0]!;
+
+  it("cria 5 regiões e um item por UF", () => {
+    const l = criarIndiceLugares(UFS);
+    expect(l.filter((i) => i.tipo === "regiao")).toHaveLength(5);
+    expect(l.filter((i) => i.tipo === "estado")).toHaveLength(7);
+  });
+  it("nome do estado", () => {
+    expect(topo("Paraná")).toMatchObject({
+      tipo: "estado",
+      hash: "#/estado/PR",
+    });
+    expect(topo("parana")).toMatchObject({
+      tipo: "estado",
+      hash: "#/estado/PR",
+    });
+  });
+  it("sigla do estado vem antes de marca com o mesmo nome", () => {
+    expect(topo("SP")).toMatchObject({ tipo: "estado", hash: "#/estado/SP" });
+  });
+  it("região vem antes de modelo com o mesmo nome", () => {
+    expect(topo("Sul")).toMatchObject({ tipo: "regiao", hash: "#/regiao/sul" });
+    expect(topo("nordeste").hash).toBe("#/regiao/nordeste");
+    expect(topo("centro-oeste").hash).toBe("#/regiao/centro-oeste");
+  });
+});
+
+describe("marcas e perfil", () => {
+  it("soma modelos de várias UFs", () => {
+    const a = {
+      modelos: [
+        { modelo: 1, qtd: 3, idade: null },
+        { modelo: 2, qtd: 1, idade: null },
+      ],
+      anos: null,
+      semAno: 0,
+    };
+    const b = {
+      modelos: [{ modelo: 2, qtd: 4, idade: null }],
+      anos: null,
+      semAno: 0,
+    };
+    expect(somarLugaresMM([a, b]).sort((x, y) => x.modelo - y.modelo)).toEqual([
+      { modelo: 1, qtd: 3 },
+      { modelo: 2, qtd: 5 },
+    ]);
+    expect(somarLugaresMM([])).toEqual([]);
+  });
+  it("idade média ignora ano não informado", () => {
+    expect(
+      idadeMediaAnos(
+        new Map([
+          [0, 100],
+          [2016, 10],
+          [2026, 10],
+        ]),
+        2026,
+      ),
+    ).toBeCloseTo(5);
+    expect(idadeMediaAnos(new Map([[0, 5]]), 2026)).toBeNull();
+    expect(idadeMediaAnos(undefined, 2026)).toBeNull();
+  });
+});

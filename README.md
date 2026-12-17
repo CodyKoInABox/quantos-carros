@@ -62,6 +62,28 @@ compartilhado. A página de cada cidade tem o botão **Comparar com outra cidade
 dados novos: o comparador usa os mesmos arquivos das páginas de cidade, baixados só quando ele é
 aberto, e o código da página fica num arquivo separado que a página inicial não baixa.
 
+## Páginas de estado e de região
+
+Cada estado tem uma página (`#/estado/SP`, `#/estado/CE`…) e cada região também
+(`#/regiao/norte`, `#/regiao/nordeste`, `#/regiao/sudeste`, `#/regiao/sul`, `#/regiao/centro-oeste`).
+A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas mostram:
+
+- resumo com comparação com o Brasil (total, população, por 1.000 habitantes, participação na frota
+  brasileira, posição entre os estados e número de municípios) e um "Em resumo" em frases curtas;
+- distribuição pelos 21 tipos de veículo, comparada com o Brasil;
+- evolução da frota de 2013 a 2026, com visão anual ou dos últimos 12 meses, escolha do tipo e
+  comparação com o Brasil (em índice ou em total);
+- os 10 municípios com mais veículos e os 10 com mais veículos por 1.000 habitantes, com o atalho
+  **Comparar top 3 lado a lado**; na página da região, também a tabela dos estados da região;
+- marcas e modelos mais comuns, com miniaturas;
+- perfil da frota: combustível, cor e idade, comparados com o Brasil.
+
+No topo de cada página há links para as 5 regiões e para os estados da região. A busca do topo também
+acha estados (pelo nome ou pela sigla) e regiões. As páginas de cidade, de ranking e de marca/modelo
+têm links para o estado e a região. Não há arquivos de dados novos: as páginas usam os arquivos já
+existentes, baixados só quando a página é aberta, e o código fica num arquivo separado que a página
+inicial não baixa.
+
 ## Como rodar
 
 Requisitos: [Node.js](https://nodejs.org/) 24 ou mais recente (a versão está em `.nvmrc`).
