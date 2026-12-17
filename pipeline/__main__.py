@@ -8,7 +8,7 @@ import json
 import sys
 from pathlib import Path
 
-from pipeline import build
+from pipeline import build, historico
 from pipeline.dimensoes import manifest as dim_manifest
 from pipeline.dimensoes import parser as dim_parser
 from pipeline.dimensoes import site as dim_site
@@ -19,11 +19,21 @@ from pipeline.renavam import ckan as renavam_ckan
 from pipeline.renavam import download as renavam_download
 from pipeline.renavam import parser as renavam_parser
 from pipeline.renavam import site as renavam_site
+from pipeline.senatran import download as download_mod
 from pipeline.senatran import ibge, manifest
-from pipeline.senatran.download import UnsupportedFormatError, download
+from pipeline.senatran import parser as parser_mod
+from pipeline.senatran.download import DownloadError, UnsupportedFormatError, download
 from pipeline.senatran.parser import parse_file
 
 OUT_DIR = Path(__file__).resolve().parent / "out"
+NOMES_REGIOES = {
+    "norte": "Norte",
+    "nordeste": "Nordeste",
+    "sudeste": "Sudeste",
+    "sul": "Sul",
+    "centro-oeste": "Centro-Oeste",
+}
+
 REPO_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -333,6 +343,164 @@ def cmd_build_dim(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_build_historico(args: argparse.Namespace) -> int:
+    m = manifest.load_manifest()
+    months = m["months"]
+    if not months:
+        print("Manifesto vazio; rode: python -m pipeline manifest", file=sys.stderr)
+        return 1
+    data_dir = Path(args.data_dir) if args.data_dir else build.PUBLIC_DATA_DIR
+    municipios = json.loads((data_dir / "municipios.json").read_text(encoding="utf-8"))
+    uf_por_codigo = {int(c): v["uf"] for c, v in municipios.items()}
+
+    localidades = ibge.fetch_ibge_municipios(force=args.force)
+    aliases = ibge.load_aliases()
+    distritos = ibge.load_distritos()
+
+    alvos = historico.recortes_alvo(list(months))
+    serie: historico.Serie | None = None
+    recortes_meta: list[dict] = []
+    pulados: list[dict] = []
+    for mes, tipos_recorte in alvos:
+        entry = months[mes]
+        path = None
+        erros_download = []
+        for url in [entry["url"], *entry.get("alternatives", [])]:
+            try:
+                path = download(mes, dict(entry, url=url), force=args.force)
+                break
+            except download_mod.DownloadError as e:
+                erros_download.append(str(e))
+        if path is None:
+            pulados.append({"mes": mes, "motivo": "; ".join(erros_download)})
+            continue
+        try:
+            table = parse_file(path)
+        except UnsupportedFormatError as e:
+            pulados.append({"mes": mes, "motivo": str(e)})
+            continue
+        matched = ibge.match_municipios(table, localidades, aliases, distritos)
+        if serie is None:
+            serie = historico.Serie(table.tipos, sorted(uf_por_codigo))
+        elif table.tipos != serie.tipos:
+            raise historico.HistoricoError(
+                f"{mes}: tipos de veículo diferentes dos outros recortes: {table.tipos}"
+            )
+        linhas = {
+            code: [row.total, *[row.tipos[t] for t in table.tipos]] for code, row in matched.rows
+        }
+        serie.adicionar(mes, linhas)
+        nao_inf = sum(matched.nao_informado.values())
+        soma = sum(v[0] for v in linhas.values())
+        if table.total_nacional is not None and soma + nao_inf != table.total_nacional:
+            raise historico.HistoricoError(
+                f"{mes}: soma dos municípios {soma} + não informado {nao_inf} "
+                f"!= total nacional {table.total_nacional}"
+            )
+        recortes_meta.append(
+            {
+                "mes": mes,
+                "tipos": tipos_recorte,
+                "arquivo": entry["filename"],
+                "url": entry["url"],
+                "modificado_em": entry.get("modified"),
+                "municipios": len(linhas),
+                "total_publicado": table.total_nacional,
+                "total_municipios": soma,
+                "municipio_nao_informado": {
+                    "por_uf": dict(sorted(matched.nao_informado.items())),
+                    "total": nao_inf,
+                },
+                "distritos_somados": matched.distritos,
+            }
+        )
+        print(
+            f"{mes}: {len(linhas)} municípios, total {soma} "
+            f"(+{nao_inf} sem município informado), {', '.join(tipos_recorte)}"
+        )
+
+    if serie is None:
+        raise historico.HistoricoError("nenhum recorte pôde ser lido")
+    for p in pulados:
+        print(f"{p['mes']}: pulado ({p['motivo']})", file=sys.stderr)
+
+    nacional = historico.build_nacional(serie, uf_por_codigo)
+    faltando = historico.ausentes(serie)
+    meta = {
+        "meses": serie.meses,
+        "recortes": recortes_meta,
+        "pulados": pulados,
+        "tipos": [
+            {
+                "coluna": c,
+                "rotulo": build.ROTULOS_TIPOS[c],
+                "arquivo": (
+                    f"tipo/{historico.slug_tipo(c)}.json" if c in historico.TIPOS_MAPA else None
+                ),
+            }
+            for c in serie.colunas
+        ],
+        "tipos_cidade": [c for c in historico.TIPOS_CIDADE if c in serie.colunas],
+        "codificacao": (
+            "Nos arquivos tipo/ e uf/, cada série municipal vem como diferenças em relação "
+            "ao recorte anterior (o primeiro valor é o próprio valor). Some acumulando para "
+            "obter os valores; null indica município que ainda não existia."
+        ),
+        "regioes": {k: NOMES_REGIOES[k] for k in historico.REGIOES.values()},
+        "municipios_ausentes": faltando,
+        "fontes": {
+            "senatran": {
+                "fonte": "SENATRAN - Frota de veículos por município e tipo",
+                "pagina": manifest.SITE_BASE,
+            },
+            "nomes": {
+                "fonte": "IBGE - API de localidades, municípios",
+                "url": ibge.IBGE_MUNICIPIOS_URL,
+            },
+        },
+        "observacoes": [
+            "Cada recorte é a frota registrada no mês indicado, como publicada pela SENATRAN.",
+            "Os totais são a soma dos municípios; veículos sem município informado ficam de fora.",
+            "null indica município que ainda não existia no recorte (Boa Esperança do Norte/MT).",
+            "Distritos listados como município (Ibitiúva/SP) foram somados ao município.",
+        ],
+    }
+
+    out = data_dir / "historico"
+    for old in sorted(out.rglob("*.json")) if out.exists() else []:
+        old.unlink()
+    build.write_json(out / "meta.json", meta)
+    build.write_json(out / "nacional.json", nacional)
+    for col in historico.TIPOS_MAPA:
+        j = serie.colunas.index(col)
+        build.write_json(
+            out / "tipo" / f"{historico.slug_tipo(col)}.json", historico.build_tipo(serie, j)
+        )
+    ufs = sorted(set(uf_por_codigo.values()))
+    for uf in ufs:
+        build.write_json(out / "uf" / f"{uf}.json", historico.build_uf(serie, uf, uf_por_codigo))
+    historico.validate(out, serie, nacional, ufs)
+
+    print(f"Recortes: {len(serie.meses)} ({serie.meses[0]} a {serie.meses[-1]})")
+    print("Arquivos em public/data/historico (bytes / gzip):")
+    grupos: dict[str, list[int]] = {}
+    for f in sorted(out.rglob("*.json")):
+        raw, gz = build.file_sizes(f)
+        rel = f.relative_to(out)
+        g = rel.parts[0] if len(rel.parts) > 1 else rel.name
+        t = grupos.setdefault(g, [0, 0, 0, 0])
+        t[0] += 1
+        t[1] += raw
+        t[2] += gz
+        t[3] = max(t[3], gz)
+    total = 0
+    for g, (n, raw, gz, maior) in grupos.items():
+        total += gz
+        print(f"  {g}: {n} arquivo(s), {raw} B, {gz} B gzip, maior {maior} B gzip")
+    print(f"  total: {total} B gzip")
+    return 0
+
+
 def cmd_fotos(args: argparse.Namespace) -> int:
     dados = fotos_build.gerar()
     print(
@@ -398,6 +566,13 @@ def main(argv: list[str] | None = None) -> int:
     p_bd.add_argument("--data-dir", help="diretório de dados (padrão: public/data)")
     p_bd.set_defaults(func=cmd_build_dim)
 
+    p_hist = sub.add_parser(
+        "build-historico", help="gera public/data/historico/ (série histórica da frota por tipo)"
+    )
+    p_hist.add_argument("--data-dir", help="diretório de dados (padrão: public/data)")
+    p_hist.add_argument("--force", action="store_true", help="ignora o cache de downloads")
+    p_hist.set_defaults(func=cmd_build_historico)
+
     p_fotos = sub.add_parser(
         "fotos", help="gera public/data/mm/fotos.json (fotos dos modelos no Wikimedia Commons)"
     )
@@ -408,6 +583,9 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except (
         UnsupportedFormatError,
+        DownloadError,
+        historico.HistoricoError,
+        parser_mod.ParseError,
         ibge.MatchError,
         build.BuildError,
         malha.MalhaError,
