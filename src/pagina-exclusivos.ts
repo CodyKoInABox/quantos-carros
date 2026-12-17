@@ -45,6 +45,7 @@ import {
   agregarExclusivosPorLocal,
   csvEstadosExclusivos,
   csvExclusivosGeoCidades,
+  linkCompararRegioesExclusivos,
   linkCompararTopCidadesExclusivos,
   linkCompararTopEstadosExclusivos,
   nomeArquivoCsvExclusivosGeo,
@@ -57,6 +58,7 @@ import {
   type AgregacaoExclusivosGeo,
   type CidadeExclusivosGeo,
   type EstadoExclusivosGeo,
+  type RegiaoExclusivosGeo,
 } from "./exclusivos-geo";
 import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
 import { aplicarFotos, chaveModelo } from "./fotos";
@@ -71,6 +73,7 @@ import {
   hashMarca,
   hashModelo,
   hashMunicipio,
+  hashRegiao,
   hashRanking,
   HASH_EXCLUSIVOS,
 } from "./rotas";
@@ -701,6 +704,33 @@ function listaEstadosGeo(
   );
 }
 
+function listaRegioesGeo(regioes: readonly RegiaoExclusivosGeo[]): string {
+  if (!regioes.length) {
+    return `<p class="nota">Nenhuma região com veículos neste recorte.</p>`;
+  }
+  const max = Math.max(...regioes.map((r) => r.total));
+  return (
+    `<ol class="exc-geo-lista">` +
+    regioes
+      .map((r, i) => {
+        const pctBarra = max > 0 ? (r.total / max) * 100 : 0;
+        return (
+          `<li class="exc-geo-item">` +
+          `<span class="exc-geo-pos">${esc(formatarInteiro(i + 1))}.</span>` +
+          `<a class="exc-geo-nome" href="${esc(hashRegiao(r.slug))}">${esc(r.nome)}</a>` +
+          barraGeo(pctBarra) +
+          `<span class="exc-geo-nums">` +
+          `${esc(formatarInteiro(r.total))}` +
+          ` · ${esc(formatarDecimal(r.por100Mil))}/100&nbsp;mil` +
+          ` · ${esc(pct1.format(r.pct))}` +
+          `</span></li>`
+        );
+      })
+      .join("") +
+    `</ol>`
+  );
+}
+
 function barraAnosCelula(v: number, max: number): string {
   return `<td class="barra-celula"><span class="barra" style="width:${max > 0 ? ((v / max) * 100).toFixed(1) : 0}%"></span></td>`;
 }
@@ -769,8 +799,10 @@ function secaoGeoResultado(
     : todosEstados.slice(0, TOP_UI_EXCLUSIVOS_GEO);
   const hrefCid = linkCompararTopCidadesExclusivos(todasCidades);
   const hrefEst = linkCompararTopEstadosExclusivos(todosEstados);
+  const hrefReg = linkCompararRegioesExclusivos(agg.regioes);
   const nCid = Math.min(3, todasCidades.length);
   const nEst = Math.min(3, todosEstados.length);
+  const nReg = Math.min(3, agg.regioes.length);
   const tituloCid = cidadesExpandidas
     ? `Cidades líderes (Top ${TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO})`
     : `Cidades líderes (Top ${TOP_UI_EXCLUSIVOS_GEO})`;
@@ -870,6 +902,17 @@ function secaoGeoResultado(
     `</div>` +
     listaEstadosGeo(estados, modoEstados) +
     acoesEst +
+    `</div>` +
+    `<div class="exc-geo-bloco">` +
+    `<div class="exc-geo-subcab">` +
+    `<h4>Por região</h4>` +
+    (hrefReg
+      ? `<a class="cmp-link-cidade" href="${esc(hrefReg)}">${esc(
+          nReg >= 3 ? "Comparar top 3" : "Comparar top 2",
+        )}</a>`
+      : "") +
+    `</div>` +
+    listaRegioesGeo(agg.regioes) +
     `</div>` +
     blocoAnosGeo(anosHist, semAno, anoRef, anosBrasil) +
     `</section>`

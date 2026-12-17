@@ -6,6 +6,7 @@ import {
   agregarExclusivosPorLocal,
   csvEstadosExclusivos,
   csvExclusivosGeoCidades,
+  linkCompararRegioesExclusivos,
   linkCompararTopCidadesExclusivos,
   linkCompararTopEstadosExclusivos,
   nomeArquivoCsvExclusivosGeo,
@@ -15,6 +16,7 @@ import {
   somarPosicoesMarcas,
   type CidadeExclusivosGeo,
   type EstadoExclusivosGeo,
+  type RegiaoExclusivosGeo,
 } from "./exclusivos-geo";
 import type { ArquivoMarca, Histograma, ModeloDaMarca } from "./mm";
 
@@ -24,6 +26,7 @@ const dados = {
       SP: "São Paulo",
       RO: "Rondônia",
       RJ: "Rio de Janeiro",
+      PR: "Paraná",
     },
   },
   municipios: {
@@ -31,6 +34,8 @@ const dados = {
     "1100015": { nome: "Alta Floresta", uf: "RO", populacao: 5_000 },
     "3500105": { nome: "Adamantina", uf: "SP", populacao: 25_000 },
     "3304557": { nome: "Rio de Janeiro", uf: "RJ", populacao: 80_000 },
+    // Sul sem veículos no recorte — deve sumir de `regioes`.
+    "4106902": { nome: "Curitiba", uf: "PR", populacao: 50_000 },
   },
   frota: {
     colunas: ["TOTAL"],
@@ -39,6 +44,7 @@ const dados = {
       "1100015": [50],
       "3500105": [100],
       "3304557": [400],
+      "4106902": [200],
     },
   },
 } as unknown as Dados;
@@ -159,6 +165,7 @@ describe("agregarExclusivosPorLocal", () => {
     expect(r.cidadesPor100Mil).toHaveLength(3);
     expect(r.estados).toHaveLength(3);
     expect(r.estadosPor100Mil).toHaveLength(3);
+    expect(r.regioes).toHaveLength(2);
   });
 
   it("ordena cidades por total e calcula por 100 mil", () => {
@@ -240,6 +247,42 @@ describe("agregarExclusivosPorLocal", () => {
     expect(r.estados).toHaveLength(2);
     expect(r.estadosPor100Mil).toHaveLength(2);
     expect(r.estadosPor100Mil.map((e) => e.uf)).toEqual(["RO", "SP"]);
+    // Regiões não são fatiadas pelo limite (bloco compacto completo).
+    expect(r.regioes).toHaveLength(2);
+  });
+
+  it("agrega regiões com slug, população, por 100 mil e percentuais", () => {
+    const r = agregarExclusivosPorLocal(dados, porPosicao);
+    // Sudeste = RJ(20)+SP(10+30)=60; Norte = RO(4); Sul (Curitiba) omitida
+    expect(r.regioes).toEqual([
+      {
+        nome: "Sudeste",
+        slug: "sudeste",
+        total: 60,
+        populacao: 205_000,
+        por100Mil: (60 / 205_000) * 100_000,
+        pct: 60 / 64,
+      },
+      {
+        nome: "Norte",
+        slug: "norte",
+        total: 4,
+        populacao: 5_000,
+        por100Mil: 80,
+        pct: 4 / 64,
+      },
+    ]);
+    expect(r.regioes.map((x) => x.nome)).not.toContain("Sul");
+  });
+
+  it("desempata regiões pelo nome quando o total empatar", () => {
+    // Norte (pos 0) e Sudeste via RJ (pos 1) com o mesmo total
+    const empate = new Map([
+      [0, 10],
+      [1, 10],
+    ]);
+    const r = agregarExclusivosPorLocal(dados, empate);
+    expect(r.regioes.map((x) => x.nome)).toEqual(["Norte", "Sudeste"]);
   });
 
   it("caso vazio", () => {
@@ -250,6 +293,7 @@ describe("agregarExclusivosPorLocal", () => {
       cidadesPor100Mil: [],
       estados: [],
       estadosPor100Mil: [],
+      regioes: [],
       cidadesComRegistro: 0,
     });
   });
@@ -506,5 +550,38 @@ describe("linkCompararTopEstadosExclusivos", () => {
     expect(
       linkCompararTopEstadosExclusivos([e("SP"), e("RJ"), e("MG"), e("PR")]),
     ).toBe("#/comparar/estados?itens=SP,RJ,MG");
+  });
+});
+
+describe("linkCompararRegioesExclusivos", () => {
+  const r = (slug: string): RegiaoExclusivosGeo => ({
+    nome: slug,
+    slug,
+    total: 1,
+    populacao: 1,
+    por100Mil: 1,
+    pct: 1,
+  });
+
+  it("retorna null com 0 ou 1 região", () => {
+    expect(linkCompararRegioesExclusivos([])).toBeNull();
+    expect(linkCompararRegioesExclusivos([r("sudeste")])).toBeNull();
+  });
+
+  it("compara as 2 primeiras quando há exatamente 2", () => {
+    expect(linkCompararRegioesExclusivos([r("sudeste"), r("norte")])).toBe(
+      "#/comparar/regioes?itens=sudeste,norte",
+    );
+  });
+
+  it("limita a 3 regiões", () => {
+    expect(
+      linkCompararRegioesExclusivos([
+        r("sudeste"),
+        r("sul"),
+        r("nordeste"),
+        r("norte"),
+      ]),
+    ).toBe("#/comparar/regioes?itens=sudeste,sul,nordeste");
   });
 });
