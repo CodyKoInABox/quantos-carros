@@ -88,6 +88,9 @@ describe("página sobre", () => {
     expect(html).toContain("cartão PNG 1200×630 em 2×");
     expect(html).toContain("tema claro/escuro");
     expect(html).toContain("marca, modelo e destaques");
+    expect(html).toContain(
+      "rankings (municípios, estados e marcas/modelos, com top 5 do recorte)",
+    );
     expect(html).toContain("5 abas do Comparador");
     expect(html).toContain("Copiar imagem");
     expect(html).toContain("fallback para download");
@@ -112,6 +115,11 @@ describe("página sobre", () => {
     expect(html).toContain("Distribuição por tipo de veículo");
     expect(html).toContain("Ranking de municípios já filtrado");
     expect(html).toContain("filtrar por região ou UF");
+    expect(html).toContain("Marcas líderes");
+    expect(html).toContain("Modelos líderes");
+    expect(html).toContain(
+      "Ver ranking de modelos abre direto na aba de modelos",
+    );
   });
 
   it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {
