@@ -3,6 +3,7 @@
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
+import { lerFavoritos } from "./favoritos";
 import { montarLista } from "./lista";
 import type { LinhaLista } from "./lista";
 import {
@@ -490,8 +491,11 @@ function ligarListas(el: HTMLElement, c: Ctx): void {
       const corpo = det.querySelector<HTMLElement>(".lista-corpo")!;
       const tipo = det.dataset.lista;
       if (tipo === "cidades") {
+        const favoritos = new Set(lerFavoritos());
         const linhas: LinhaLista[] = c.cidades.map((x) => ({
           busca: `${x.nome} ${x.uf}`,
+          grupo: x.uf,
+          destaque: favoritos.has(x.codigo),
           ordem: {
             qtd: x.qtd,
             porMil: x.porMil,
@@ -513,6 +517,13 @@ function ligarListas(el: HTMLElement, c: Ctx): void {
             { chave: "part", rotulo: "% da frota" },
             { chave: "nome", rotulo: "Nome (A–Z)", crescente: true },
           ],
+          filtroGrupo: {
+            rotulo: "Estado",
+            todos: "Todos os estados",
+          },
+          ...(favoritos.size > 0
+            ? { filtroDestaque: { rotulo: "Só favoritas" } }
+            : {}),
         });
       } else if (tipo === "versoes") {
         montarLista(

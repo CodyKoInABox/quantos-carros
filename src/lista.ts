@@ -1,6 +1,7 @@
 /** Lista completa com busca, ordenação e "mostrar mais" (para centenas ou milhares de linhas). */
 
 import { normalizar } from "./busca";
+import { esc } from "./html";
 
 export interface LinhaLista {
   /** Texto usado na busca (nome, marca…). */
@@ -8,6 +9,10 @@ export interface LinhaLista {
   /** Valores para ordenar, por chave de ordenação. */
   ordem: Record<string, number | string>;
   html: string;
+  /** Grupo opcional (ex.: UF) para filtro por `<select>`. */
+  grupo?: string;
+  /** Destaque opcional (ex.: cidade favorita) para filtro por checkbox. */
+  destaque?: boolean;
 }
 
 export interface OpcoesLista {
@@ -16,19 +21,55 @@ export interface OpcoesLista {
   ordens: { chave: string; rotulo: string; crescente?: boolean }[];
   rotuloBusca: string;
   passo?: number;
+  /** Filtro opcional por grupo (ex.: Estado/UF). Opções = grupos presentes nas linhas, A–Z. */
+  filtroGrupo?: {
+    rotulo: string;
+    /** Rótulo da opção que mostra todos (ex.: "Todos os estados"). */
+    todos: string;
+  };
+  /**
+   * Checkbox opcional (ex.: "Só favoritas"). Aparece sempre que configurado;
+   * o chamador decide se passa a opção (ex.: só se houver favoritas).
+   */
+  filtroDestaque?: {
+    rotulo: string;
+  };
 }
 
-/** Filtra e ordena (pura). Texto vazio = tudo. */
+/** Filtros opcionais aplicados junto com a busca textual. */
+export interface FiltrosLista {
+  /** Valor do grupo selecionado; vazio/`undefined` = todos. */
+  grupo?: string;
+  /** Se true, mantém só linhas com `destaque`. */
+  soDestaque?: boolean;
+}
+
+/** Grupos distintos presentes nas linhas, ordenados A–Z (pt-BR). */
+export function gruposPresentes(linhas: readonly LinhaLista[]): string[] {
+  const vistos = new Set<string>();
+  for (const l of linhas) {
+    if (l.grupo) vistos.add(l.grupo);
+  }
+  return [...vistos].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+/** Filtra e ordena (pura). Texto vazio = tudo. `filtros` é opcional (retrocompatível). */
 export function filtrarOrdenar(
   linhas: LinhaLista[],
   texto: string,
   chave: string,
   crescente: boolean,
+  filtros?: FiltrosLista,
 ): LinhaLista[] {
   const q = normalizar(texto);
-  const fil = q
-    ? linhas.filter((l) => normalizar(l.busca).includes(q))
-    : linhas.slice();
+  const grupo = filtros?.grupo?.trim() || "";
+  const soDestaque = Boolean(filtros?.soDestaque);
+  const fil = linhas.filter((l) => {
+    if (grupo && l.grupo !== grupo) return false;
+    if (soDestaque && !l.destaque) return false;
+    if (q && !normalizar(l.busca).includes(q)) return false;
+    return true;
+  });
   fil.sort((a, b) => {
     const x = a.ordem[chave]!;
     const y = b.ordem[chave]!;
@@ -41,6 +82,25 @@ export function filtrarOrdenar(
   return fil;
 }
 
+function htmlFiltroGrupo(id: string, o: OpcoesLista, grupos: string[]): string {
+  if (!o.filtroGrupo || grupos.length === 0) return "";
+  const fg = o.filtroGrupo;
+  return (
+    `<label>${esc(fg.rotulo)} <select id="${id}-grupo">` +
+    `<option value="">${esc(fg.todos)}</option>` +
+    grupos.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join("") +
+    `</select></label>`
+  );
+}
+
+function htmlFiltroDestaque(id: string, o: OpcoesLista): string {
+  if (!o.filtroDestaque) return "";
+  return (
+    `<label class="rm-favoritas"><input type="checkbox" id="${id}-destaque" /> ` +
+    `${esc(o.filtroDestaque.rotulo)}</label>`
+  );
+}
+
 /** Monta a lista dentro de `el`. */
 export function montarLista(
   el: HTMLElement,
@@ -48,10 +108,13 @@ export function montarLista(
   o: OpcoesLista,
 ): void {
   const passo = o.passo ?? 100;
+  const grupos = o.filtroGrupo ? gruposPresentes(linhas) : [];
   el.innerHTML =
     `<div class="lista-controles">` +
     `<label class="sr-only" for="${o.id}-busca">${o.rotuloBusca}</label>` +
     `<input id="${o.id}-busca" type="search" placeholder="${o.rotuloBusca}…" autocomplete="off" />` +
+    htmlFiltroGrupo(o.id, o, grupos) +
+    htmlFiltroDestaque(o.id, o) +
     `<label>Ordenar por <select id="${o.id}-ordem">` +
     o.ordens
       .map((x, i) => `<option value="${i}">${x.rotulo}</option>`)
@@ -60,8 +123,10 @@ export function montarLista(
     `<p class="nota" id="${o.id}-contagem" aria-live="polite"></p>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${o.cabecalho}</thead><tbody></tbody></table></div>` +
     `<button type="button" class="botao-mais" hidden>Mostrar mais</button>`;
-  const busca = el.querySelector<HTMLInputElement>("input")!;
-  const ordem = el.querySelector<HTMLSelectElement>("select")!;
+  const busca = el.querySelector<HTMLInputElement>(`#${o.id}-busca`)!;
+  const ordem = el.querySelector<HTMLSelectElement>(`#${o.id}-ordem`)!;
+  const selGrupo = el.querySelector<HTMLSelectElement>(`#${o.id}-grupo`);
+  const chkDestaque = el.querySelector<HTMLInputElement>(`#${o.id}-destaque`);
   const tbody = el.querySelector("tbody")!;
   const contagem = el.querySelector<HTMLElement>(`#${o.id}-contagem`)!;
   const mais = el.querySelector<HTMLButtonElement>(".botao-mais")!;
@@ -77,21 +142,32 @@ export function montarLista(
   };
   const atualizar = () => {
     const op = o.ordens[Number(ordem.value)]!;
+    const filtros: FiltrosLista = {
+      grupo: selGrupo?.value || undefined,
+      soDestaque: chkDestaque?.checked ?? false,
+    };
     atuais = filtrarOrdenar(
       linhas,
       busca.value,
       op.chave,
       op.crescente ?? false,
+      filtros,
     );
     tbody.innerHTML = "";
     mostradas = 0;
-    contagem.textContent = busca.value.trim()
+    const filtrando =
+      Boolean(busca.value.trim()) ||
+      Boolean(filtros.grupo) ||
+      Boolean(filtros.soDestaque);
+    contagem.textContent = filtrando
       ? `${atuais.length.toLocaleString("pt-BR")} de ${linhas.length.toLocaleString("pt-BR")} encontrados`
       : `${linhas.length.toLocaleString("pt-BR")} no total`;
     mostrarMais();
   };
   busca.addEventListener("input", atualizar);
   ordem.addEventListener("change", atualizar);
+  selGrupo?.addEventListener("change", atualizar);
+  chkDestaque?.addEventListener("change", atualizar);
   mais.addEventListener("click", mostrarMais);
   atualizar();
 }
