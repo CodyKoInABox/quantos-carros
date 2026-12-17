@@ -2,11 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   agrupar,
   cidadesDoRanking,
+  linkCompararTopModelos,
   montarGeografia,
+  ORDENS_GRUPOS_MM,
+  ordenarGruposMM,
   porRegiao,
   porUf,
+  rotuloCompararTopModelos,
   somarCidades,
+  valorBarraGrupoMM,
 } from "./mm-geo";
+import type { Grupo } from "./mm-geo";
 
 const dados = {
   municipios: {
@@ -23,6 +29,28 @@ const dados = {
     },
   },
 } as never;
+
+function g(
+  chave: string,
+  qtd: number,
+  frota: number,
+  populacao: number,
+): Grupo {
+  return { chave, qtd, frota, populacao, comVeiculo: qtd > 0 ? 1 : 0 };
+}
+
+const nomes: Record<string, string> = {
+  SP: "São Paulo",
+  RJ: "Rio de Janeiro",
+  MG: "Minas Gerais",
+  AC: "Acre",
+  RR: "Roraima",
+};
+
+const ctx = {
+  shareBr: 0.1,
+  nome: (k: string) => nomes[k] ?? k,
+};
 
 describe("mm-geo", () => {
   const geo = montarGeografia(dados);
@@ -68,5 +96,137 @@ describe("mm-geo", () => {
       porMil: 100,
       participacao: 0.2,
     });
+  });
+});
+
+describe("ordenarGruposMM", () => {
+  const lista = [
+    g("SP", 100, 1000, 10_000), // pct 0.10, porMil 10, vs 1.0
+    g("RJ", 80, 500, 4_000), // pct 0.16, porMil 20, vs 1.6
+    g("MG", 100, 2000, 20_000), // pct 0.05, porMil 5, vs 0.5
+    g("AC", 50, 0, 1_000), // sem frota
+    g("RR", 40, 200, 0), // sem população
+  ];
+
+  it("lista as 5 ordens disponíveis", () => {
+    expect(ORDENS_GRUPOS_MM.map((o) => o.valor)).toEqual([
+      "qtd",
+      "pct-frota",
+      "por-mil",
+      "vs-brasil",
+      "nome",
+    ]);
+  });
+
+  it("qtd: maior quantidade primeiro; empate por chave", () => {
+    expect(ordenarGruposMM(lista, "qtd", ctx).map((x) => x.chave)).toEqual([
+      "MG",
+      "SP",
+      "RJ",
+      "AC",
+      "RR",
+    ]);
+  });
+
+  it("pct-frota: maior qtd/frota; sem frota no fim", () => {
+    // RR 0.20, RJ 0.16, SP 0.10, MG 0.05, AC sem frota
+    expect(
+      ordenarGruposMM(lista, "pct-frota", ctx).map((x) => x.chave),
+    ).toEqual(["RR", "RJ", "SP", "MG", "AC"]);
+  });
+
+  it("por-mil: maior (qtd/pop)*1000; sem população no fim", () => {
+    // AC 50, RJ 20, SP 10, MG 5, RR sem população
+    expect(ordenarGruposMM(lista, "por-mil", ctx).map((x) => x.chave)).toEqual([
+      "AC",
+      "RJ",
+      "SP",
+      "MG",
+      "RR",
+    ]);
+  });
+
+  it("vs-brasil: maior razão vs shareBr; nulos no fim", () => {
+    // RR 2.0, RJ 1.6, SP 1.0, MG 0.5, AC sem frota
+    expect(
+      ordenarGruposMM(lista, "vs-brasil", ctx).map((x) => x.chave),
+    ).toEqual(["RR", "RJ", "SP", "MG", "AC"]);
+  });
+
+  it("vs-brasil com shareBr 0: todos nulos, desempate por qtd", () => {
+    expect(
+      ordenarGruposMM(lista, "vs-brasil", { ...ctx, shareBr: 0 }).map(
+        (x) => x.chave,
+      ),
+    ).toEqual(["MG", "SP", "RJ", "AC", "RR"]);
+  });
+
+  it("nome: A–Z em pt-BR; empate por qtd", () => {
+    const empate = [g("SP", 10, 1, 1), g("RJ", 20, 1, 1), g("MG", 30, 1, 1)];
+    expect(ordenarGruposMM(empate, "nome", ctx).map((x) => x.chave)).toEqual([
+      "MG",
+      "RJ",
+      "SP",
+    ]);
+  });
+
+  it("não muta a lista original", () => {
+    const orig = lista.map((x) => x.chave);
+    ordenarGruposMM(lista, "nome", ctx);
+    expect(lista.map((x) => x.chave)).toEqual(orig);
+  });
+});
+
+describe("valorBarraGrupoMM", () => {
+  const sp = g("SP", 100, 1000, 10_000);
+  const semFrota = g("AC", 50, 0, 1_000);
+  const shareBr = 0.1;
+
+  it("qtd e nome usam a quantidade", () => {
+    expect(valorBarraGrupoMM(sp, "qtd", shareBr)).toBe(100);
+    expect(valorBarraGrupoMM(sp, "nome", shareBr)).toBe(100);
+  });
+
+  it("pct-frota, por-mil e vs-brasil usam a métrica", () => {
+    expect(valorBarraGrupoMM(sp, "pct-frota", shareBr)).toBeCloseTo(0.1);
+    expect(valorBarraGrupoMM(sp, "por-mil", shareBr)).toBeCloseTo(10);
+    expect(valorBarraGrupoMM(sp, "vs-brasil", shareBr)).toBeCloseTo(1);
+  });
+
+  it("métrica sem base vira 0 na barra", () => {
+    expect(valorBarraGrupoMM(semFrota, "pct-frota", shareBr)).toBe(0);
+    expect(valorBarraGrupoMM(semFrota, "vs-brasil", shareBr)).toBe(0);
+    expect(valorBarraGrupoMM(g("RR", 1, 10, 0), "por-mil", shareBr)).toBe(0);
+  });
+});
+
+describe("linkCompararTopModelos", () => {
+  it("null com 0 ou 1 modelo", () => {
+    expect(linkCompararTopModelos("volkswagen", [])).toBeNull();
+    expect(linkCompararTopModelos("volkswagen", [{ slug: "gol" }])).toBeNull();
+  });
+
+  it("2 modelos", () => {
+    expect(
+      linkCompararTopModelos("volkswagen", [
+        { slug: "gol" },
+        { slug: "fusca" },
+      ]),
+    ).toBe("#/comparar/modelos?itens=volkswagen/gol,volkswagen/fusca");
+    expect(rotuloCompararTopModelos(2)).toBe("Comparar 2 modelos");
+  });
+
+  it("3 ou mais: só os 3 primeiros", () => {
+    expect(
+      linkCompararTopModelos("volkswagen", [
+        { slug: "gol" },
+        { slug: "fusca" },
+        { slug: "fox" },
+        { slug: "polo" },
+      ]),
+    ).toBe(
+      "#/comparar/modelos?itens=volkswagen/gol,volkswagen/fusca,volkswagen/fox",
+    );
+    expect(rotuloCompararTopModelos(4)).toBe("Comparar top 3 modelos");
   });
 });
