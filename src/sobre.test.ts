@@ -120,6 +120,14 @@ describe("página sobre", () => {
     expect(html).toContain(
       "Ver ranking de modelos abre direto na aba de modelos",
     );
+    expect(html).toContain("chips rápidos de região");
+    expect(html).toContain(
+      "Brasil, Norte, Nordeste, Centro-Oeste, Sudeste, Sul",
+    );
+    expect(html).toContain("faixa de resumo do recorte");
+    expect(html).toContain(
+      "link para a página do estado ou da região quando filtrado",
+    );
   });
 
   it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {
@@ -135,6 +143,15 @@ describe("página sobre", () => {
     expect(html).toContain("Comparar top 3");
     expect(html).toContain("Baixar CSV ao vivo");
     expect(html).toContain("% da frota do estado/região");
+  });
+
+  it("menciona posições clicáveis no município, estado e região", () => {
+    expect(html).toContain("Posição no ranking");
+    expect(html).toContain("Automóveis por 1.000 hab.");
+    expect(html).toContain("liga cada posição ao Ranking de municípios");
+    expect(html).toContain("posições nacionais e na própria região");
+    expect(html).toContain("Ranking de estados");
+    expect(html).toContain("posições entre regiões abrem #/brasil");
   });
 
   it("menciona resumo no ranking de marcas/modelos e atalhos nas páginas de marca/modelo", () => {
