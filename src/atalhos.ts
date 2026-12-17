@@ -1,18 +1,42 @@
 /**
- * Atalhos de teclado ("/" foca a busca do topo, "Esc" fecha listas e painéis)
- * e o botão "Cidade aleatória", que leva a um município sorteado.
+ * Atalhos de teclado:
+ * "/" foca a busca do topo, "Esc" fecha listas/painéis/ajuda,
+ * "?" abre a ajuda, "g" + tecla navega entre páginas.
+ * Também o botão "Cidade aleatória", que leva a um município sorteado.
  */
 
 import type { Municipios } from "./dados";
-import { hashMunicipio } from "./rotas";
+import {
+  HASH_BRASIL,
+  HASH_DESTAQUES,
+  HASH_SOBRE,
+  hashMunicipio,
+} from "./rotas";
 
 // ----- Atalhos de teclado -----
+
+/** Tempo máximo (ms) entre "g" e a segunda tecla do acorde. */
+export const TEMPO_ACORDE_G_MS = 1000;
+
+/** Hash do mapa (navegação "g m"). */
+export const HASH_MAPA = "#/";
+
+/** Segunda tecla do acorde "g" → rota. */
+export const ROTAS_ACORDE_G: Readonly<Record<string, string>> = {
+  m: HASH_MAPA,
+  b: HASH_BRASIL,
+  r: "#/ranking",
+  c: "#/comparar",
+  d: HASH_DESTAQUES,
+  s: HASH_SOBRE,
+};
 
 export interface TeclaAtalho {
   key: string;
   ctrlKey?: boolean;
   metaKey?: boolean;
   altKey?: boolean;
+  shiftKey?: boolean;
   defaultPrevented?: boolean;
   isComposing?: boolean;
 }
@@ -30,19 +54,81 @@ export function ehCampoDeTexto(alvo: AlvoTecla | null | undefined): boolean {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
+/** Modificadores que desativam os atalhos (Shift é permitido para "?"). */
+export function temModificadorAtalho(ev: TeclaAtalho): boolean {
+  return !!(ev.ctrlKey || ev.metaKey || ev.altKey);
+}
+
 /** "/" foca a busca, exceto dentro de campos de texto ou com Ctrl/Meta/Alt. */
 export function deveFocarBusca(
   ev: TeclaAtalho,
   alvo: AlvoTecla | null | undefined,
 ): boolean {
   if (ev.key !== "/" || ev.defaultPrevented || ev.isComposing) return false;
-  if (ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+  if (temModificadorAtalho(ev)) return false;
   return !ehCampoDeTexto(alvo);
 }
 
-export type AcaoEsc = "busca" | "painel" | "info" | null;
+/** "?" alterna a janela de ajuda (Shift+/); ignora campos e Ctrl/Meta/Alt. */
+export function deveAlternarAjuda(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+): boolean {
+  if (ev.key !== "?" || ev.defaultPrevented || ev.isComposing) return false;
+  if (temModificadorAtalho(ev)) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
+/** Rota do acorde "g" + tecla, ou null se a segunda tecla não for válida. */
+export function rotaDoAcordeG(tecla: string): string | null {
+  const k = tecla.length === 1 ? tecla.toLowerCase() : tecla;
+  return ROTAS_ACORDE_G[k] ?? null;
+}
+
+export type ResultadoAcordeG =
+  | { tipo: "iniciar" }
+  | { tipo: "navegar"; hash: string }
+  | { tipo: "cancelar" }
+  | { tipo: "ignorar" };
+
+/**
+ * Máquina do acorde "g" + tecla. `pendente` = "g" já foi pressionado e ainda
+ * não expirou; `expirado` = o timeout já passou (cancela sem consumir a tecla).
+ */
+export function processarAcordeG(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+  pendente: boolean,
+  opcoes: { modalAberto: boolean; expirado?: boolean },
+): ResultadoAcordeG {
+  if (ev.defaultPrevented || ev.isComposing) return { tipo: "ignorar" };
+
+  const bloqueado =
+    opcoes.modalAberto || ehCampoDeTexto(alvo) || temModificadorAtalho(ev);
+
+  if (pendente && opcoes.expirado) {
+    return { tipo: "cancelar" };
+  }
+
+  if (bloqueado) {
+    return pendente ? { tipo: "cancelar" } : { tipo: "ignorar" };
+  }
+
+  if (pendente) {
+    const hash = rotaDoAcordeG(ev.key);
+    if (hash) return { tipo: "navegar", hash };
+    return { tipo: "cancelar" };
+  }
+
+  if (ev.key === "g" || ev.key === "G") return { tipo: "iniciar" };
+  return { tipo: "ignorar" };
+}
+
+export type AcaoEsc = "ajuda" | "busca" | "painel" | "info" | null;
 
 export interface EstadoEsc {
+  /** Janela de atalhos aberta. */
+  ajudaAberta?: boolean;
   /** Lista de resultados da busca do topo aberta. */
   buscaAberta: boolean;
   /** Foco dentro da busca do topo. */
@@ -53,14 +139,54 @@ export interface EstadoEsc {
   infoVisivel: boolean;
 }
 
-/** O que o Esc deve fechar, na ordem: busca do topo, painel do mapa, cartão da cidade. */
+/** O que o Esc deve fechar, na ordem: ajuda, busca do topo, painel do mapa, cartão. */
 export function acaoEsc(ev: TeclaAtalho, estado: EstadoEsc): AcaoEsc {
   if (ev.key !== "Escape" || ev.defaultPrevented) return null;
-  if (ev.ctrlKey || ev.metaKey || ev.altKey) return null;
+  if (temModificadorAtalho(ev)) return null;
+  if (estado.ajudaAberta) return "ajuda";
   if (estado.buscaAberta || estado.buscaFocada) return "busca";
   if (estado.painelAberto) return "painel";
   if (estado.infoVisivel) return "info";
   return null;
+}
+
+const ID_TITULO_AJUDA = "atalhos-ajuda-titulo";
+
+/** Linhas da janela de ajuda: teclas (cada uma vira um <kbd>) e descrição. */
+const LINHAS_AJUDA: ReadonlyArray<{
+  teclas: readonly string[];
+  texto: string;
+}> = [
+  { teclas: ["/"], texto: "Focar a busca" },
+  { teclas: ["Esc"], texto: "Fechar busca, painel ou janela" },
+  { teclas: ["?"], texto: "Mostrar ou ocultar esta ajuda" },
+  { teclas: ["g", "m"], texto: "Ir para o Mapa" },
+  { teclas: ["g", "b"], texto: "Ir para o Brasil" },
+  { teclas: ["g", "r"], texto: "Ir para Rankings" },
+  { teclas: ["g", "c"], texto: "Ir para o Comparador" },
+  { teclas: ["g", "d"], texto: "Ir para Destaques" },
+  { teclas: ["g", "s"], texto: "Ir para Sobre" },
+];
+
+/** Markup da janela de atalhos (dialog nativo + lista com <kbd>). */
+export function markupAjudaAtalhos(): string {
+  const itens = LINHAS_AJUDA.map((l) => {
+    const kbd = l.teclas
+      .map((t) => `<kbd>${t === "<" ? "&lt;" : t}</kbd>`)
+      .join(" ");
+    return `<li><span class="atalhos-ajuda-teclas">${kbd}</span><span class="atalhos-ajuda-desc">${l.texto}</span></li>`;
+  }).join("");
+  return (
+    `<dialog class="atalhos-ajuda" role="dialog" aria-modal="true"` +
+    ` aria-labelledby="${ID_TITULO_AJUDA}" closedby="any">` +
+    `<div class="atalhos-ajuda-caixa">` +
+    `<div class="atalhos-ajuda-cabecalho">` +
+    `<h2 id="${ID_TITULO_AJUDA}">Atalhos de teclado</h2>` +
+    `<button type="button" class="atalhos-ajuda-fechar" aria-label="Fechar" data-atalhos-fechar>×</button>` +
+    `</div>` +
+    `<ul class="atalhos-ajuda-lista">${itens}</ul>` +
+    `</div></dialog>`
+  );
 }
 
 export interface OpcoesAtalhos {
@@ -72,9 +198,23 @@ export interface OpcoesAtalhos {
   info?: HTMLElement | null;
   /** Fecha o cartão de informações (mesmo efeito do botão ×). */
   fecharInfo?: () => void;
+  /** Navega para um hash (testes podem injetar). */
+  irPara?: (hash: string) => void;
+  /** Relógio injetável (testes do acorde g). */
+  agora?: () => number;
+  /** Timeout do acorde g em ms (padrão TEMPO_ACORDE_G_MS). */
+  tempoAcordeMs?: number;
+  /** Onde montar o dialog de ajuda (padrão: document.body). */
+  raizAjuda?: HTMLElement;
 }
 
-/** Liga os atalhos "/" e "Esc" no documento. */
+interface DialogoAjuda extends HTMLElement {
+  open: boolean;
+  showModal(): void;
+  close(): void;
+}
+
+/** Liga os atalhos "/", "Esc", "?", "g …" e a janela de ajuda. */
 export function ligarAtalhos(
   opcoes: OpcoesAtalhos,
   doc: Document = document,
@@ -83,23 +223,169 @@ export function ligarAtalhos(
   if (!input) return;
   const lista = opcoes.busca.querySelector<HTMLElement>(".busca-lista");
   const paineis = opcoes.paineis ?? [];
+  const irPara =
+    opcoes.irPara ??
+    ((hash: string) => {
+      window.location.hash = hash;
+    });
+  const agora = opcoes.agora ?? (() => Date.now());
+  const tempoAcorde = opcoes.tempoAcordeMs ?? TEMPO_ACORDE_G_MS;
+
+  const raiz = opcoes.raizAjuda ?? doc.body;
+  let dialog = raiz.querySelector<DialogoAjuda>("dialog.atalhos-ajuda");
+  if (!dialog) {
+    const wrap = doc.createElement("div");
+    wrap.innerHTML = markupAjudaAtalhos();
+    dialog = wrap.querySelector("dialog") as DialogoAjuda | null;
+    if (dialog) raiz.appendChild(dialog);
+  }
+  if (!dialog) return;
+
+  // Fallback de light-dismiss onde closedby ainda não existe (ex.: Safari).
+  const temClosedBy =
+    typeof HTMLDialogElement !== "undefined" &&
+    "closedBy" in HTMLDialogElement.prototype;
+  if (!temClosedBy) {
+    const fora = (e: MouseEvent, d: DOMRect) =>
+      e.clientX < d.left ||
+      e.clientX > d.right ||
+      e.clientY < d.top ||
+      e.clientY > d.bottom;
+    let pressionouFora = false;
+    dialog.addEventListener("pointerdown", (e) => {
+      pressionouFora = fora(e as PointerEvent, dialog!.getBoundingClientRect());
+    });
+    dialog.addEventListener("pointerup", (e) => {
+      if (
+        pressionouFora &&
+        fora(e as PointerEvent, dialog!.getBoundingClientRect())
+      )
+        dialog!.close();
+    });
+  }
+
+  let focoAnterior: HTMLElement | null = null;
+  let acordeDesde: number | null = null;
+  let acordeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const ajudaAberta = () => !!dialog!.open;
+
+  const limparAcorde = () => {
+    acordeDesde = null;
+    if (acordeTimer !== undefined) {
+      clearTimeout(acordeTimer);
+      acordeTimer = undefined;
+    }
+  };
+
+  const abrirAjuda = () => {
+    if (dialog!.open) return;
+    limparAcorde();
+    const ativo = doc.activeElement as HTMLElement | null;
+    // Duck-type: evita `instanceof HTMLElement` (inexistente no ambiente dos testes).
+    focoAnterior =
+      ativo &&
+      ativo !== doc.body &&
+      typeof (ativo as HTMLElement).focus === "function"
+        ? ativo
+        : null;
+    dialog!.showModal();
+    const fechar = dialog!.querySelector<HTMLElement>("[data-atalhos-fechar]");
+    fechar?.focus();
+  };
+
+  const fecharAjuda = () => {
+    if (!dialog!.open) return;
+    dialog!.close();
+  };
+
+  const aoFecharDialog = () => {
+    const restaurar = focoAnterior;
+    focoAnterior = null;
+    if (restaurar && typeof restaurar.focus === "function") {
+      try {
+        restaurar.focus();
+      } catch {
+        /* elemento pode ter sumido */
+      }
+    }
+  };
+  dialog.addEventListener("close", aoFecharDialog);
+
+  dialog
+    .querySelector("[data-atalhos-fechar]")
+    ?.addEventListener("click", () => fecharAjuda());
+
+  doc.addEventListener("click", (ev) => {
+    const alvo = ev.target as Element | null;
+    if (alvo?.closest?.("[data-atalhos-ajuda]")) {
+      ev.preventDefault();
+      if (ajudaAberta()) fecharAjuda();
+      else abrirAjuda();
+    }
+  });
 
   doc.addEventListener("keydown", (ev) => {
     const alvo = ev.target as (HTMLElement & AlvoTecla) | null;
-    if (deveFocarBusca(ev, alvo)) {
+
+    if (deveAlternarAjuda(ev, alvo)) {
+      ev.preventDefault();
+      if (ajudaAberta()) fecharAjuda();
+      else abrirAjuda();
+      return;
+    }
+
+    const pendente = acordeDesde !== null;
+    const expirado =
+      pendente && agora() - (acordeDesde as number) > tempoAcorde;
+    if (pendente && expirado) limparAcorde();
+    const acorde = processarAcordeG(ev, alvo, pendente && !expirado, {
+      modalAberto: ajudaAberta(),
+    });
+
+    if (acorde.tipo === "iniciar") {
+      ev.preventDefault();
+      limparAcorde();
+      acordeDesde = agora();
+      acordeTimer = setTimeout(limparAcorde, tempoAcorde);
+      return;
+    }
+    if (acorde.tipo === "navegar") {
+      ev.preventDefault();
+      limparAcorde();
+      irPara(acorde.hash);
+      return;
+    }
+    if (acorde.tipo === "cancelar") {
+      limparAcorde();
+      // Tecla inválida após "g": cancela sem atrapalhar outros atalhos.
+    }
+
+    if (deveFocarBusca(ev, alvo) && !ajudaAberta()) {
       ev.preventDefault();
       input.focus();
       input.select();
       return;
     }
+
+    // Com a ajuda aberta, o Esc do dialog nativo fecha; não propaga para busca/painel.
+    if (ev.key === "Escape" && ajudaAberta()) {
+      fecharAjuda();
+      ev.preventDefault();
+      return;
+    }
+
     const aberto = paineis.filter((p) => p.open && !p.hidden);
     const acao = acaoEsc(ev, {
+      ajudaAberta: ajudaAberta(),
       buscaAberta: !!lista && !lista.hidden,
       buscaFocada: doc.activeElement === input,
       painelAberto: aberto.length > 0,
       infoVisivel: !!opcoes.info && !opcoes.info.hidden,
     });
-    if (acao === "busca") {
+    if (acao === "ajuda") {
+      fecharAjuda();
+    } else if (acao === "busca") {
       if (lista) {
         lista.hidden = true;
         input.setAttribute("aria-expanded", "false");
