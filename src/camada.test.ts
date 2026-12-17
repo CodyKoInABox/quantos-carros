@@ -4,6 +4,7 @@ import { camadaDoTipo, tituloDaLegenda, valoresPorPosicao } from "./camada";
 const tipos = [
   { coluna: "TOTAL", rotulo: "Total" },
   { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+  { coluna: "MOTOCICLETA", rotulo: "Motocicleta" },
 ];
 
 describe("camada", () => {
@@ -27,9 +28,13 @@ describe("camada", () => {
     expect(tituloDaLegenda(c, "por1000")).toBe(
       "Chevrolet Onix por 1.000 habitantes",
     );
-    expect(tituloDaLegenda(c, "participacao")).toBe(
-      "Chevrolet Onix: % da frota",
-    );
+    expect(tituloDaLegenda(c, "pct")).toBe("Chevrolet Onix (% da frota)");
+    expect(
+      tituloDaLegenda(camadaDoTipo(tipos, "MOTOCICLETA", new Map()), "pct"),
+    ).toBe("Motocicleta (% da frota)");
+    expect(
+      tituloDaLegenda(camadaDoTipo(tipos, "AUTOMOVEL", new Map()), "pct"),
+    ).toBe("Automóvel (% da frota)");
   });
 
   it("preenche com zero os municípios sem o veículo", () => {

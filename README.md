@@ -57,8 +57,10 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   tipo de veículo e com marca/modelo; com ele ativo aparecem as métricas **Total**, **Por 1.000 hab.** e
   **% da frota**, e a linha "Mostrando … · Limpar filtro". Na restrição, "% da frota" usa a frota total
   do município.
-- **Total / Por 1.000 hab.**: alterna entre a quantidade de veículos e a quantidade por 1.000 habitantes
-  (usando a população estimada do IBGE). As faixas de cor são recalculadas a cada seleção.
+- **Total / Por 1.000 hab. / % da frota**: alterna entre a quantidade de veículos, a quantidade por 1.000
+  habitantes (população estimada do IBGE) e a participação do tipo escolhido na frota do município
+  (`?tipo=motocicleta&metrica=pct`). Com **Total** selecionado (sem marca/modelo nem dimensão),
+  **% da frota** fica desabilitada. As faixas de cor são recalculadas a cada seleção.
 - **Período**: para Total, Automóvel, Motocicleta, Caminhão e Ônibus, abre uma linha do tempo com um
   controle deslizante (dezembro de cada ano, de 2013 a 2025, e os meses de nov/2025 a out/2026) e um
   botão ▶ que anima ano a ano. A opção **Crescimento 2013 → 2026** colore o mapa pelo crescimento
@@ -89,8 +91,11 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo
-  `?tipo=motocicleta&metrica=por-1000-habitantes` ou
-  `?marca=volkswagen&modelo=gol&metrica=percentual-da-frota`. O filtro de característica usa `?dim=combustivel&valor=eletrico&metrica=percentual-da-frota`, e os links **Ver no mapa** da página da cidade levam a ele.
+  `?tipo=motocicleta&metrica=por-1000-habitantes`,
+  `?tipo=motocicleta&metrica=pct` (% da frota) ou
+  `?marca=volkswagen&modelo=gol&metrica=pct`. O filtro de característica usa
+  `?dim=combustivel&valor=eletrico&metrica=pct`, e os links **Ver no mapa** da página da cidade
+  levam a ele. O slug antigo `metrica=percentual-da-frota` continua sendo aceito.
 
 Ao clicar em um município abre a página da cidade, com veículos por tipo, marcas e modelos, idade da
 frota, ano de fabricação e ano do modelo, combustível, cor, potência, espécie, eixos e restrições.

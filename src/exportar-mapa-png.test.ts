@@ -49,6 +49,8 @@ describe("nome do arquivo", () => {
       "motocicletas-por-1-000-hab",
     );
     expect(slug("Total: % da frota")).toBe("total-pct-da-frota");
+    expect(slug("Motocicleta (% da frota)")).toBe("motocicleta-pct-da-frota");
+    expect(slug("Automóvel (% da frota)")).toBe("automovel-pct-da-frota");
   });
 
   it("inclui título, recorte e período", () => {

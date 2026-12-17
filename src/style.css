@@ -568,6 +568,15 @@ body {
   color: var(--cor-sobre-acento);
 }
 
+.metrica label:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.metrica label + label {
+  border-left: 0;
+}
+
 .metrica input {
   position: absolute;
   opacity: 0;
