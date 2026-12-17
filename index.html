@@ -199,19 +199,23 @@
       </details>
     </div>
     <main id="mapa-area">
-      <div
-        id="mapa"
-        role="region"
-        aria-label="Mapa do Brasil por município"
-      ></div>
       <div id="foco-mapa" class="foco-mapa" role="status" hidden></div>
-      <div id="legenda" class="legenda" aria-label="Legenda"></div>
-      <div id="dica" class="dica" role="status" hidden></div>
-      <div id="info" class="info" hidden>
-        <button type="button" class="info-fechar" aria-label="Fechar">×</button>
-        <div class="info-conteudo"></div>
+      <div class="mapa-palco">
+        <div
+          id="mapa"
+          role="region"
+          aria-label="Mapa do Brasil por município"
+        ></div>
+        <div id="legenda" class="legenda" aria-label="Legenda"></div>
+        <div id="dica" class="dica" role="status" hidden></div>
+        <div id="info" class="info" hidden>
+          <button type="button" class="info-fechar" aria-label="Fechar">
+            ×
+          </button>
+          <div class="info-conteudo"></div>
+        </div>
+        <p id="carregando" class="carregando">Carregando dados…</p>
       </div>
-      <p id="carregando" class="carregando">Carregando dados…</p>
     </main>
     <main id="pagina-municipio" class="pagina" hidden></main>
     <footer id="rodape" class="rodape"></footer>
