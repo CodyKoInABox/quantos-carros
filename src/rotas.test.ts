@@ -114,6 +114,7 @@ describe("rotas de ranking", () => {
       pagina: "ranking-municipios",
       estado: {
         indicador: "total",
+        tipo: "TOTAL",
         regiao: null,
         uf: null,
         pop: 0,
@@ -127,6 +128,7 @@ describe("rotas de ranking", () => {
       pagina: "ranking-municipios",
       estado: {
         indicador: "crescimento",
+        tipo: "TOTAL",
         regiao: "nordeste",
         uf: null,
         pop: 0,
@@ -138,6 +140,7 @@ describe("rotas de ranking", () => {
       pagina: "ranking-municipios",
       estado: {
         indicador: "total",
+        tipo: "TOTAL",
         regiao: null,
         uf: "BA",
         pop: 0,

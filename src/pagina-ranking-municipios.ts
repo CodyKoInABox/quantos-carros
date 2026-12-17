@@ -21,24 +21,31 @@ import {
   FAIXAS_POPULACAO,
   FAIXAS_PORTE,
   FILTROS_REGIAO_MUNICIPIOS,
-  INDICADORES,
+  aoMudarIndicador,
+  aoMudarTipo,
   csvRankingMunicipios,
   filtrarLinhasRanking,
   hashRankingMunicipios,
+  indicadoresParaTipo,
   infoIndicador,
+  infoIndicadorEstado,
   montarRankingMunicipios,
   nomeArquivoCsv,
   reconciliarRegiaoUf,
+  reconciliarTipoIndicador,
   regiaoEfetiva,
   rotuloEscopo,
 } from "./ranking-municipios";
 import type {
   EstadoRankingMunicipios,
   ExtrasRanking,
+  IndicadorMunicipios,
   LinhaRankingMunicipio,
   PorteMunicipio,
   ResultadoRanking,
 } from "./ranking-municipios";
+import { ordenarTipos } from "./selecao";
+import type { Tipo } from "./selecao";
 
 const PASSO = 50;
 
@@ -59,9 +66,13 @@ const pct1 = new Intl.NumberFormat("pt-BR", {
   signDisplay: "exceptZero",
 });
 
-function formatarValor(l: LinhaRankingMunicipio, e: EstadoRankingMunicipios) {
+function formatarValor(
+  l: LinhaRankingMunicipio,
+  e: EstadoRankingMunicipios,
+  tipos: readonly Tipo[] = [],
+) {
   const v = l.valor!;
-  switch (infoIndicador(e.indicador).formato) {
+  switch (infoIndicadorEstado(e, tipos).formato) {
     case "inteiro":
       return formatarInteiro(v);
     case "por-mil":
@@ -110,23 +121,41 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
     .filter(([s]) => !ufsPermitidas || ufsPermitidas.has(s))
     .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
   const rotuloTodos = regiaoUi ? "Todos da região" : "Todo o Brasil";
+  const tipos = ordenarTipos(dados.meta.tipos);
+  const indicadores = indicadoresParaTipo(e.tipo, tipos);
   const favs = lerFavoritos();
   // Sem favoritas: desliga o toggle para não filtrar "no vazio" na próxima visita.
   if (favs.length === 0) somenteFavoritasLocal = false;
   const sel = (v: boolean) => (v ? " selected" : "");
   return (
     '<div class="lista-controles ranking-mun-controles">' +
+    '<label>Tipo de veículo <select id="rm-tipo" aria-label="Tipo de veículo">' +
+    tipos
+      .map(
+        (t) =>
+          '<option value="' +
+          esc(t.coluna) +
+          '"' +
+          sel(t.coluna === e.tipo) +
+          ">" +
+          esc(t.rotulo) +
+          "</option>",
+      )
+      .join("") +
+    "</select></label>" +
     '<label>Indicador <select id="rm-indicador">' +
-    INDICADORES.map(
-      (i) =>
-        '<option value="' +
-        i.chave +
-        '"' +
-        sel(i.chave === e.indicador) +
-        ">" +
-        esc(i.rotulo) +
-        "</option>",
-    ).join("") +
+    indicadores
+      .map(
+        (i) =>
+          '<option value="' +
+          i.chave +
+          '"' +
+          sel(i.chave === e.indicador) +
+          ">" +
+          esc(i.rotulo) +
+          "</option>",
+      )
+      .join("") +
     "</select></label>" +
     '<label>Região <select id="rm-regiao">' +
     FILTROS_REGIAO_MUNICIPIOS.map(
@@ -209,6 +238,7 @@ function linhaHtml(
   pos: number,
   e: EstadoRankingMunicipios,
   max: number,
+  tipos: readonly Tipo[],
 ): string {
   const largura = max > 0 ? Math.max(0, (l.valor! / max) * 100) : 0;
   return (
@@ -225,7 +255,7 @@ function linhaHtml(
     esc(l.uf) +
     "</a></td>" +
     '<td class="num">' +
-    esc(formatarValor(l, e)) +
+    esc(formatarValor(l, e, tipos)) +
     "</td>" +
     (e.indicador === "total"
       ? ""
@@ -247,8 +277,9 @@ function tabela(
   n: number,
   maxBarra: number,
   filtrado: boolean,
+  tipos: readonly Tipo[],
 ): string {
-  const info = infoIndicador(e.indicador);
+  const info = infoIndicadorEstado(e, tipos);
   const mostradas = linhas.slice(0, n);
   const cab =
     '<tr><th scope="col">Município</th><th scope="col">UF</th>' +
@@ -271,7 +302,7 @@ function tabela(
     '<div class="tabela-rolagem"><table class="tabela tabela-cartoes rm-tabela"><thead>' +
     cab +
     "</thead><tbody>" +
-    mostradas.map((l) => linhaHtml(l, l.posicao, e, maxBarra)).join("") +
+    mostradas.map((l) => linhaHtml(l, l.posicao, e, maxBarra, tipos)).join("") +
     "</tbody></table></div>"
   );
 }
@@ -339,8 +370,9 @@ function acoes(
 function baixarCsvRanking(
   r: ResultadoRanking,
   e: EstadoRankingMunicipios,
+  tipos: readonly Tipo[],
 ): void {
-  baixarCsv(nomeArquivoCsv(e), csvRankingMunicipios(r, e));
+  baixarCsv(nomeArquivoCsv(e), csvRankingMunicipios(r, e, tipos));
 }
 
 function notas(
@@ -418,9 +450,14 @@ export async function renderizarRankingMunicipios(
     estadoLido.regiao && regiaoPorSlug(estadoLido.regiao)
       ? estadoLido.regiao
       : null;
+  const tipos = ordenarTipos(dados.meta.tipos);
+  const tipoOk = tipos.some((t) => t.coluna === estadoLido.tipo)
+    ? estadoLido.tipo
+    : "TOTAL";
   const e: EstadoRankingMunicipios = {
     ...estadoLido,
     ...reconciliarRegiaoUf(regiaoOk, ufOk),
+    ...reconciliarTipoIndicador(tipoOk, estadoLido.indicador),
   };
   const voltar =
     '<p><a href="' +
@@ -449,6 +486,7 @@ export async function renderizarRankingMunicipios(
     const r = montarRankingMunicipios(dados, e, extras);
     let n = visiveis.get(chave) ?? PASSO;
     const lugar = rotuloEscopo(e, dados.meta.ufs);
+    const info = infoIndicadorEstado(e, tipos);
     const maxBarra =
       e.ordem === "desc"
         ? (r.linhas[0]?.valor ?? 0)
@@ -472,7 +510,7 @@ export async function renderizarRankingMunicipios(
       const limite = filtrado ? filtradas.length : n;
       const alvo = container.querySelector<HTMLElement>("[data-rm-resultado]")!;
       alvo.innerHTML =
-        tabela(filtradas, e, limite, maxBarra, filtrado) +
+        tabela(filtradas, e, limite, maxBarra, filtrado, tipos) +
         acoes(filtradas, limite, r.linhas.length, filtrado);
       alvo
         .querySelector("[data-rm-mais]")
@@ -483,7 +521,11 @@ export async function renderizarRankingMunicipios(
       alvo
         .querySelector("[data-rm-csv]")
         ?.addEventListener("click", () =>
-          baixarCsvRanking({ linhas: filtradas, semValor: r.semValor }, e),
+          baixarCsvRanking(
+            { linhas: filtradas, semValor: r.semValor },
+            e,
+            tipos,
+          ),
         );
       alvo.querySelector("[data-rm-limpar]")?.addEventListener("click", () => {
         consultaLocal = "";
@@ -508,7 +550,7 @@ export async function renderizarRankingMunicipios(
       esc(lugar) +
       "</h2>" +
       '<p class="municipio-sub">' +
-      esc(infoIndicador(e.indicador).rotulo) +
+      esc(info.rotulo) +
       " · " +
       (e.ordem === "asc" ? "menores primeiro" : "maiores primeiro") +
       "</p></header>" +
@@ -522,6 +564,7 @@ export async function renderizarRankingMunicipios(
       window.location.hash = hashRankingMunicipios({
         ...proximo,
         ...reconciliarRegiaoUf(proximo.regiao, proximo.uf),
+        ...reconciliarTipoIndicador(proximo.tipo, proximo.indicador),
       });
     };
     const ligarSelect = (
@@ -533,9 +576,10 @@ export async function renderizarRankingMunicipios(
         ?.addEventListener("change", (ev) =>
           mudar(ler((ev.target as HTMLSelectElement).value)),
         );
-    ligarSelect("#rm-indicador", (v) => ({
-      indicador: v as EstadoRankingMunicipios["indicador"],
-    }));
+    ligarSelect("#rm-tipo", (v) => aoMudarTipo(v || "TOTAL", e.indicador));
+    ligarSelect("#rm-indicador", (v) =>
+      aoMudarIndicador(v as IndicadorMunicipios, e.tipo),
+    );
     ligarSelect("#rm-regiao", (v) => {
       const regiao = v || null;
       let uf = e.uf;

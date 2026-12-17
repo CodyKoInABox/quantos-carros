@@ -8,6 +8,8 @@ import type { MapaDim } from "./dim-mapa";
 import { decodificarDiferencas } from "./historico";
 import type { TipoHistorico } from "./historico";
 import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
+import { slugTipo } from "./selecao";
+import type { Tipo } from "./selecao";
 
 export type IndicadorMunicipios =
   | "total"
@@ -16,7 +18,8 @@ export type IndicadorMunicipios =
   | "motocicletas-por-mil"
   | "motos-pct"
   | "crescimento"
-  | "eletricos";
+  | "eletricos"
+  | "tipo-pct";
 
 export type OrdemMunicipios = "desc" | "asc";
 
@@ -29,6 +32,11 @@ export type PorteMunicipio =
 
 export interface EstadoRankingMunicipios {
   indicador: IndicadorMunicipios;
+  /**
+   * Coluna SENATRAN (ex.: `"TOTAL"`, `"CAMINHAO"`). Padrão `"TOTAL"`.
+   * Na URL: `&tipo=<slug>` em minúsculas (como no mapa); omitido quando TOTAL.
+   */
+  tipo: string;
   /** Slug da região ou null; omitido na URL quando `uf` está definida. */
   regiao: string | null;
   /** Sigla da UF ou null para todo o Brasil / toda a região. */
@@ -39,6 +47,50 @@ export interface EstadoRankingMunicipios {
   porte: PorteMunicipio;
   ordem: OrdemMunicipios;
 }
+
+/**
+ * Colunas de tipo SENATRAN (sem TOTAL) para validar `?tipo=` na URL quando
+ * a lista de `meta.tipos` ainda não está disponível (ex.: `lerRota`).
+ */
+export const COLUNAS_TIPO_SENATRAN: readonly string[] = [
+  "AUTOMOVEL",
+  "BONDE",
+  "CAMINHAO",
+  "CAMINHAO TRATOR",
+  "CAMINHONETE",
+  "CAMIONETA",
+  "CHASSI PLATAF",
+  "CICLOMOTOR",
+  "MICRO-ONIBUS",
+  "MOTOCICLETA",
+  "MOTONETA",
+  "ONIBUS",
+  "QUADRICICLO",
+  "REBOQUE",
+  "SEMI-REBOQUE",
+  "SIDE-CAR",
+  "OUTROS",
+  "TRATOR ESTEI",
+  "TRATOR RODAS",
+  "TRICICLO",
+  "UTILITARIO",
+];
+
+/** Indicadores que só fazem sentido com a frota total (tipo TOTAL). */
+export const INDICADORES_SO_TOTAL: readonly IndicadorMunicipios[] = [
+  "automoveis-por-mil",
+  "motocicletas-por-mil",
+  "motos-pct",
+  "crescimento",
+  "eletricos",
+];
+
+/** Com tipo específico: total, por 1.000 hab. e % da frota. */
+export const INDICADORES_COM_TIPO: readonly IndicadorMunicipios[] = [
+  "total",
+  "por-mil",
+  "tipo-pct",
+];
 
 /** Filtro de região no select (mesma ordem do ranking de estados). */
 export const FILTROS_REGIAO_MUNICIPIOS: readonly {
@@ -111,6 +163,15 @@ export const INDICADORES: readonly InfoIndicador[] = [
   },
 ];
 
+/** Indicador `% da frota` (só com tipo ≠ TOTAL); fora de `INDICADORES` para não aparecer no ranking de estados. */
+export const INDICADOR_TIPO_PCT: InfoIndicador = {
+  chave: "tipo-pct",
+  rotulo: "% da frota",
+  coluna: "% da frota",
+  formato: "pct",
+  extra: null,
+};
+
 export const FAIXAS_POPULACAO: readonly { minimo: number; rotulo: string }[] = [
   { minimo: 0, rotulo: "Todos os municípios" },
   { minimo: 10_000, rotulo: "≥ 10 mil hab." },
@@ -140,6 +201,7 @@ const PORTES_NUMERICOS: readonly Exclude<PorteMunicipio, "">[] = [
 
 export const ESTADO_PADRAO: EstadoRankingMunicipios = {
   indicador: "total",
+  tipo: "TOTAL",
   regiao: null,
   uf: null,
   pop: 0,
@@ -191,7 +253,125 @@ export const SLUGS_ELETRICOS: readonly string[] = [
 ];
 
 export function infoIndicador(chave: IndicadorMunicipios): InfoIndicador {
+  if (chave === "tipo-pct") return INDICADOR_TIPO_PCT;
   return INDICADORES.find((i) => i.chave === chave) ?? INDICADORES[0]!;
+}
+
+/** Rótulo amigável da coluna SENATRAN (ex.: `"Caminhão"`); cai na própria coluna se não achar. */
+export function rotuloTipo(tipo: string, tipos: readonly Tipo[] = []): string {
+  if (tipo === "TOTAL") return "Total";
+  return tipos.find((t) => t.coluna === tipo)?.rotulo ?? tipo;
+}
+
+/**
+ * Indicadores disponíveis no select conforme o tipo.
+ * Com tipo específico: só total, por-mil e % da frota (rótulos dinâmicos).
+ */
+export function indicadoresParaTipo(
+  tipo: string,
+  tipos: readonly Tipo[] = [],
+): InfoIndicador[] {
+  if (tipo === "TOTAL") return [...INDICADORES];
+  const nome = rotuloTipo(tipo, tipos);
+  return [
+    {
+      chave: "total",
+      rotulo: nome,
+      coluna: nome,
+      formato: "inteiro",
+      extra: null,
+    },
+    {
+      chave: "por-mil",
+      rotulo: nome + " por 1.000 hab.",
+      coluna: nome + " por 1.000 hab.",
+      formato: "por-mil",
+      extra: null,
+    },
+    {
+      chave: "tipo-pct",
+      rotulo: "% de " + nome + " na frota",
+      coluna: "% de " + nome,
+      formato: "pct",
+      extra: null,
+    },
+  ];
+}
+
+/** Info do indicador com rótulos dinâmicos quando `tipo !== "TOTAL"`. */
+export function infoIndicadorEstado(
+  estado: Pick<EstadoRankingMunicipios, "indicador" | "tipo">,
+  tipos: readonly Tipo[] = [],
+): InfoIndicador {
+  if (estado.tipo === "TOTAL") return infoIndicador(estado.indicador);
+  const dyn = indicadoresParaTipo(estado.tipo, tipos).find(
+    (i) => i.chave === estado.indicador,
+  );
+  return dyn ?? infoIndicador(estado.indicador);
+}
+
+/**
+ * Resolve o slug `?tipo=` para a coluna SENATRAN. Inválido / ausente → `"TOTAL"`.
+ * Aceita lista opcional de tipos (meta); senão usa as colunas SENATRAN conhecidas.
+ */
+export function resolverTipoColuna(
+  slug: string | null | undefined,
+  tipos?: readonly Tipo[],
+): string {
+  if (!slug) return "TOTAL";
+  const s = slug.toLowerCase();
+  if (s === "total") return "TOTAL";
+  const colunas = tipos?.map((t) => t.coluna) ?? [
+    "TOTAL",
+    ...COLUNAS_TIPO_SENATRAN,
+  ];
+  return colunas.find((c) => slugTipo(c) === s) ?? "TOTAL";
+}
+
+/**
+ * Evita estados impossíveis tipo×indicador.
+ * - `tipo-pct` sem tipo específico → `total`.
+ * - Tipo específico + indicador fixo (crescimento, elétricos, motos…) → tipo volta a TOTAL
+ *   (o indicador fixo prevalece, como ao escolher esse indicador na UI).
+ */
+export function reconciliarTipoIndicador(
+  tipo: string,
+  indicador: IndicadorMunicipios,
+): Pick<EstadoRankingMunicipios, "tipo" | "indicador"> {
+  if (indicador === "tipo-pct" && tipo === "TOTAL")
+    return { tipo: "TOTAL", indicador: "total" };
+  if (
+    tipo !== "TOTAL" &&
+    !(INDICADORES_COM_TIPO as readonly string[]).includes(indicador)
+  )
+    return { tipo: "TOTAL", indicador };
+  return { tipo, indicador };
+}
+
+/**
+ * Ao trocar o tipo na UI: tipo específico com indicador fixo cai para `total`
+ * (em vez de descartar o tipo escolhido).
+ */
+export function aoMudarTipo(
+  tipo: string,
+  indicadorAtual: IndicadorMunicipios,
+): Pick<EstadoRankingMunicipios, "tipo" | "indicador"> {
+  if (tipo === "TOTAL") {
+    if (indicadorAtual === "tipo-pct")
+      return { tipo: "TOTAL", indicador: "total" };
+    return { tipo: "TOTAL", indicador: indicadorAtual };
+  }
+  if (!(INDICADORES_COM_TIPO as readonly string[]).includes(indicadorAtual))
+    return { tipo, indicador: "total" };
+  return { tipo, indicador: indicadorAtual };
+}
+
+/** Ao trocar o indicador na UI: indicador fixo zera o tipo para TOTAL. */
+export function aoMudarIndicador(
+  indicador: IndicadorMunicipios,
+  tipoAtual: string,
+): Pick<EstadoRankingMunicipios, "tipo" | "indicador"> {
+  return reconciliarTipoIndicador(tipoAtual, indicador);
 }
 
 function partesHash(hash: string): [string, string] {
@@ -221,13 +401,17 @@ export function reconciliarRegiaoUf(
 export function lerEstadoRankingMunicipios(
   hash: string,
   ufsValidas?: readonly string[],
+  tipos?: readonly Tipo[],
 ): EstadoRankingMunicipios {
   const e: EstadoRankingMunicipios = { ...ESTADO_PADRAO };
   if (!ehRotaRankingMunicipios(hash)) return e;
   const p = new URLSearchParams(partesHash(hash)[1]);
   const ind = p.get("indicador");
-  if (ind && INDICADORES.some((i) => i.chave === ind))
-    e.indicador = ind as IndicadorMunicipios;
+  let indicador: IndicadorMunicipios = ESTADO_PADRAO.indicador;
+  if (ind === "tipo-pct" || INDICADORES.some((i) => i.chave === ind))
+    indicador = ind as IndicadorMunicipios;
+  const tipo = resolverTipoColuna(p.get("tipo"), tipos);
+  Object.assign(e, reconciliarTipoIndicador(tipo, indicador));
   const ufRaw = p.get("uf")?.toUpperCase() ?? "";
   const uf =
     /^[A-Z]{2}$/.test(ufRaw) && (!ufsValidas || ufsValidas.includes(ufRaw))
@@ -246,8 +430,10 @@ export function lerEstadoRankingMunicipios(
 /** Hash da aba Municípios; só escreve o que difere do padrão. */
 export function hashRankingMunicipios(e: EstadoRankingMunicipios): string {
   const { regiao, uf } = reconciliarRegiaoUf(e.regiao, e.uf);
+  const { tipo, indicador } = reconciliarTipoIndicador(e.tipo, e.indicador);
   const p = new URLSearchParams();
-  if (e.indicador !== ESTADO_PADRAO.indicador) p.set("indicador", e.indicador);
+  if (tipo !== ESTADO_PADRAO.tipo) p.set("tipo", slugTipo(tipo));
+  if (indicador !== ESTADO_PADRAO.indicador) p.set("indicador", indicador);
   if (uf) p.set("uf", uf.toLowerCase());
   else if (regiao) p.set("regiao", regiao);
   if (e.pop > 0) p.set("pop", String(e.pop));
@@ -364,9 +550,11 @@ export function eletricosPorCodigo(
 function valoresDoIndicador(
   dados: Dados,
   indicador: IndicadorMunicipios,
+  tipo: string,
   extras: ExtrasRanking,
 ): (codigo: string) => number | null {
   const f = dados.frota.municipios;
+  const colunaTipo = tipo === "TOTAL" ? "TOTAL" : tipo;
   const porMil = (nome: string) => {
     const c = coluna(dados, nome);
     return (codigo: string) => {
@@ -377,11 +565,23 @@ function valoresDoIndicador(
   };
   switch (indicador) {
     case "total": {
-      const c = coluna(dados, "TOTAL");
+      const c = coluna(dados, colunaTipo);
       return (codigo) => f[codigo]?.[c] ?? null;
     }
     case "por-mil":
-      return porMil("TOTAL");
+      return porMil(colunaTipo);
+    case "tipo-pct": {
+      const cTotal = coluna(dados, "TOTAL");
+      const cTipo = coluna(dados, colunaTipo);
+      return (codigo) => {
+        const linha = f[codigo];
+        const total = linha?.[cTotal];
+        const v = linha?.[cTipo];
+        return typeof total === "number" && total > 0 && typeof v === "number"
+          ? (v / total) * 100
+          : null;
+      };
+    }
     case "automoveis-por-mil":
       return porMil("AUTOMOVEL");
     case "motocicletas-por-mil":
@@ -429,7 +629,11 @@ export function montarRankingMunicipios(
   estado: EstadoRankingMunicipios,
   extras: ExtrasRanking = {},
 ): ResultadoRanking {
-  const valor = valoresDoIndicador(dados, estado.indicador, extras);
+  const { tipo, indicador } = reconciliarTipoIndicador(
+    estado.tipo,
+    estado.indicador,
+  );
+  const valor = valoresDoIndicador(dados, indicador, tipo, extras);
   const cTotal = coluna(dados, "TOTAL");
   const linhas: LinhaRankingMunicipio[] = [];
   const semValor: LinhaRankingMunicipio[] = [];
@@ -476,17 +680,20 @@ export { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 export function csvRankingMunicipios(
   resultado: ResultadoRanking,
   estado: EstadoRankingMunicipios,
+  tipos: readonly Tipo[] = [],
 ): string {
-  const info = infoIndicador(estado.indicador);
-  const cabecalho = [
-    "Posição",
-    "Código IBGE",
-    "Município",
-    "UF",
-    "População",
-    "Total de veículos",
-  ];
-  if (estado.indicador !== "total") cabecalho.push(info.coluna);
+  const { tipo, indicador } = reconciliarTipoIndicador(
+    estado.tipo,
+    estado.indicador,
+  );
+  const info = infoIndicadorEstado({ tipo, indicador }, tipos);
+  const cabecalho = ["Posição", "Código IBGE", "Município", "UF", "População"];
+  if (indicador === "total") {
+    // TOTAL → "Total de veículos"; tipo específico → rótulo do tipo (ex.: Caminhão).
+    cabecalho.push(tipo === "TOTAL" ? "Total de veículos" : info.coluna);
+  } else {
+    cabecalho.push("Total de veículos", info.coluna);
+  }
   const linhas = [cabecalho.map(campoCsv).join(";")];
   const formatar = (v: number) =>
     info.formato === "inteiro"
@@ -501,9 +708,12 @@ export function csvRankingMunicipios(
       l.nome,
       l.uf,
       l.populacao,
-      l.total,
     ];
-    if (estado.indicador !== "total") campos.push(formatar(l.valor!));
+    if (indicador === "total") {
+      campos.push(tipo === "TOTAL" ? l.total : formatar(l.valor!));
+    } else {
+      campos.push(l.total, formatar(l.valor!));
+    }
     linhas.push(campos.map(campoCsv).join(";"));
   });
   return BOM_UTF8 + linhas.join("\r\n") + "\r\n";
@@ -512,10 +722,15 @@ export function csvRankingMunicipios(
 /** Nome do arquivo CSV baixado. */
 export function nomeArquivoCsv(estado: EstadoRankingMunicipios): string {
   const { regiao, uf } = reconciliarRegiaoUf(estado.regiao, estado.uf);
+  const { tipo, indicador } = reconciliarTipoIndicador(
+    estado.tipo,
+    estado.indicador,
+  );
   return (
     [
       "ranking-municipios",
-      estado.indicador,
+      indicador,
+      tipo !== "TOTAL" ? slugTipo(tipo) : null,
       uf ? uf.toLowerCase() : regiao ? regiao : "brasil",
       estado.pop > 0 ? "pop-" + estado.pop : null,
       estado.porte ? "porte-" + estado.porte : null,
@@ -572,6 +787,7 @@ export function abasRanking(
       "municipios",
       hashRankingMunicipios({
         indicador: "total",
+        tipo: "TOTAL",
         regiao: null,
         uf,
         pop: 0,

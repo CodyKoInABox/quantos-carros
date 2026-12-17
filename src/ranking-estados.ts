@@ -20,7 +20,7 @@ import {
   regiaoPorSlug,
 } from "./regiao-estado";
 
-export type IndicadorEstados = IndicadorMunicipios;
+export type IndicadorEstados = Exclude<IndicadorMunicipios, "tipo-pct">;
 export type OrdemEstados = "desc" | "asc";
 
 export interface EstadoRankingEstados {

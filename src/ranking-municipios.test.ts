@@ -8,6 +8,8 @@ import {
   ESTADO_PADRAO,
   FAIXAS_PORTE,
   SLUGS_ELETRICOS,
+  aoMudarIndicador,
+  aoMudarTipo,
   campoCsv,
   crescimentoPorCodigo,
   csvRankingMunicipios,
@@ -15,13 +17,17 @@ import {
   eletricosPorCodigo,
   filtrarLinhasRanking,
   hashRankingMunicipios,
+  indicadoresParaTipo,
+  infoIndicadorEstado,
   lerEstadoRankingMunicipios,
   montarRankingMunicipios,
   municipioNoPorte,
   nomeArquivoCsv,
   porteDaPopulacao,
   reconciliarRegiaoUf,
+  reconciliarTipoIndicador,
   regiaoEfetiva,
+  resolverTipoColuna,
   rotuloEscopo,
 } from "./ranking-municipios";
 import type {
@@ -30,6 +36,7 @@ import type {
 } from "./ranking-municipios";
 import { regiaoPorSlug } from "./regiao-estado";
 import { lerRota } from "./rotas";
+import { slugTipo } from "./selecao";
 
 const ler = <T>(p: string): T =>
   JSON.parse(
@@ -688,5 +695,294 @@ describe("filtrarLinhasRanking", () => {
     const csv = csvRankingMunicipios({ linhas: filtradas, semValor: [] }, e);
     const linha = csv.slice(1).trimEnd().split("\r\n")[1]!;
     expect(linha.startsWith(String(filtradas[0]!.posicao) + ";")).toBe(true);
+  });
+});
+
+describe("tipo de veículo (SENATRAN)", () => {
+  const tipos = meta.tipos;
+
+  it("resolve slug → coluna e ignora inválidos", () => {
+    expect(resolverTipoColuna(null)).toBe("TOTAL");
+    expect(resolverTipoColuna("total")).toBe("TOTAL");
+    expect(resolverTipoColuna("caminhao")).toBe("CAMINHAO");
+    expect(resolverTipoColuna("caminhao-trator")).toBe("CAMINHAO TRATOR");
+    expect(resolverTipoColuna("caminhonete")).toBe("CAMINHONETE");
+    expect(resolverTipoColuna("onibus")).toBe("ONIBUS");
+    expect(resolverTipoColuna("micro-onibus")).toBe("MICRO-ONIBUS");
+    expect(resolverTipoColuna("trator-rodas")).toBe("TRATOR RODAS");
+    expect(resolverTipoColuna("xyz-invalido")).toBe("TOTAL");
+    expect(resolverTipoColuna("CAMINHAO")).toBe("CAMINHAO");
+    expect(resolverTipoColuna("caminhao", tipos)).toBe("CAMINHAO");
+  });
+
+  it("parse/serialização de &tipo= na URL canônica", () => {
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?tipo=caminhao"),
+    ).toEqual(estado({ tipo: "CAMINHAO" }));
+    expect(hashRankingMunicipios(estado({ tipo: "CAMINHAO" }))).toBe(
+      "#/ranking/municipios?tipo=caminhao",
+    );
+    expect(
+      hashRankingMunicipios(
+        estado({ tipo: "CAMINHONETE", indicador: "por-mil" }),
+      ),
+    ).toBe("#/ranking/municipios?tipo=caminhonete&indicador=por-mil");
+    expect(
+      hashRankingMunicipios(
+        estado({ tipo: "ONIBUS", indicador: "tipo-pct", ordem: "asc" }),
+      ),
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct&ordem=asc");
+    // TOTAL omitido na URL.
+    expect(hashRankingMunicipios(estado({ tipo: "TOTAL" }))).toBe(
+      "#/ranking/municipios",
+    );
+    // Inválido → TOTAL.
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?tipo=foguete"),
+    ).toEqual(estado());
+    // tipo-pct sem tipo → total.
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?indicador=tipo-pct"),
+    ).toEqual(estado({ indicador: "total" }));
+    // Indicador fixo + tipo → tipo volta a TOTAL (indicador prevalece).
+    expect(
+      lerEstadoRankingMunicipios(
+        "#/ranking/municipios?tipo=caminhao&indicador=crescimento",
+      ),
+    ).toEqual(estado({ indicador: "crescimento" }));
+    expect(
+      lerEstadoRankingMunicipios(
+        "#/ranking/municipios?tipo=onibus&indicador=eletricos",
+      ),
+    ).toEqual(estado({ indicador: "eletricos" }));
+    expect(
+      lerEstadoRankingMunicipios(
+        "#/ranking/municipios?tipo=caminhonete&indicador=motos-pct",
+      ),
+    ).toEqual(estado({ indicador: "motos-pct" }));
+    // Ida e volta com tipo.
+    for (const c of [
+      estado({ tipo: "CAMINHAO", indicador: "total" }),
+      estado({ tipo: "CAMINHONETE", indicador: "por-mil", porte: "100k-500k" }),
+      estado({ tipo: "UTILITARIO", indicador: "tipo-pct", uf: "SP" }),
+      estado({ tipo: "CAMINHAO TRATOR", indicador: "por-mil", regiao: "sul" }),
+    ]) {
+      const h = hashRankingMunicipios(c);
+      expect(lerEstadoRankingMunicipios(h)).toEqual(c);
+      expect(lerRota(h)).toEqual({ pagina: "ranking-municipios", estado: c });
+    }
+  });
+
+  it("reconciliar / aoMudarTipo / aoMudarIndicador sem estados impossíveis", () => {
+    expect(reconciliarTipoIndicador("CAMINHAO", "crescimento")).toEqual({
+      tipo: "TOTAL",
+      indicador: "crescimento",
+    });
+    expect(reconciliarTipoIndicador("TOTAL", "tipo-pct")).toEqual({
+      tipo: "TOTAL",
+      indicador: "total",
+    });
+    expect(reconciliarTipoIndicador("ONIBUS", "tipo-pct")).toEqual({
+      tipo: "ONIBUS",
+      indicador: "tipo-pct",
+    });
+    // UI: escolher tipo específico com indicador fixo → cai para total.
+    expect(aoMudarTipo("CAMINHAO", "eletricos")).toEqual({
+      tipo: "CAMINHAO",
+      indicador: "total",
+    });
+    expect(aoMudarTipo("TOTAL", "tipo-pct")).toEqual({
+      tipo: "TOTAL",
+      indicador: "total",
+    });
+    expect(aoMudarTipo("CAMINHONETE", "por-mil")).toEqual({
+      tipo: "CAMINHONETE",
+      indicador: "por-mil",
+    });
+    // UI: escolher indicador fixo → zera tipo.
+    expect(aoMudarIndicador("crescimento", "CAMINHAO")).toEqual({
+      tipo: "TOTAL",
+      indicador: "crescimento",
+    });
+    expect(aoMudarIndicador("tipo-pct", "CAMINHAO")).toEqual({
+      tipo: "CAMINHAO",
+      indicador: "tipo-pct",
+    });
+  });
+
+  it("rótulos dinâmicos e indicadores disponíveis por tipo", () => {
+    expect(indicadoresParaTipo("TOTAL")).toHaveLength(7);
+    expect(indicadoresParaTipo("CAMINHAO", tipos).map((i) => i.chave)).toEqual([
+      "total",
+      "por-mil",
+      "tipo-pct",
+    ]);
+    const info = infoIndicadorEstado(
+      { tipo: "CAMINHAO", indicador: "por-mil" },
+      tipos,
+    );
+    expect(info.rotulo).toMatch(/Caminhão/);
+    expect(info.rotulo).toMatch(/1\.000/);
+    expect(
+      infoIndicadorEstado({ tipo: "ONIBUS", indicador: "tipo-pct" }, tipos)
+        .coluna,
+    ).toMatch(/Ônibus|Onibus/i);
+  });
+
+  it("total / por-mil / % da frota para CAMINHAO e CAMINHONETE", () => {
+    for (const tipo of ["CAMINHAO", "CAMINHONETE"] as const) {
+      const rTotal = montarRankingMunicipios(
+        dados,
+        estado({ tipo, indicador: "total", uf: "AC" }),
+      );
+      expect(rTotal.linhas.length).toBeGreaterThan(0);
+      for (const l of rTotal.linhas) {
+        expect(l.valor).toBe(frota.municipios[l.codigo]![col(tipo)]);
+        expect(l.uf).toBe("AC");
+      }
+      for (let i = 1; i < rTotal.linhas.length; i++)
+        expect(rTotal.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+          rTotal.linhas[i]!.valor!,
+        );
+
+      const rMil = montarRankingMunicipios(
+        dados,
+        estado({ tipo, indicador: "por-mil", uf: "AC" }),
+      );
+      for (const l of rMil.linhas) {
+        const esperado =
+          (frota.municipios[l.codigo]![col(tipo)]! /
+            municipios[l.codigo]!.populacao) *
+          1000;
+        expect(l.valor!).toBeCloseTo(esperado, 9);
+      }
+
+      const rPct = montarRankingMunicipios(
+        dados,
+        estado({ tipo, indicador: "tipo-pct", uf: "AC" }),
+      );
+      for (const l of rPct.linhas) {
+        const total = frota.municipios[l.codigo]![col("TOTAL")]!;
+        const v = frota.municipios[l.codigo]![col(tipo)]!;
+        expect(l.valor!).toBeCloseTo((v / total) * 100, 9);
+        expect(l.valor!).toBeGreaterThanOrEqual(0);
+        expect(l.valor!).toBeLessThanOrEqual(100);
+      }
+    }
+  });
+
+  it("ordem asc e filtros combinados (região, uf, porte) com tipo", () => {
+    const desc = montarRankingMunicipios(
+      dados,
+      estado({ tipo: "CAMINHAO", indicador: "total", uf: "RR" }),
+    );
+    const asc = montarRankingMunicipios(
+      dados,
+      estado({
+        tipo: "CAMINHAO",
+        indicador: "total",
+        uf: "RR",
+        ordem: "asc",
+      }),
+    );
+    expect(asc.linhas.map((l) => l.codigo)).toEqual(
+      [...desc.linhas].reverse().map((l) => l.codigo),
+    );
+
+    const nordeste = regiaoPorSlug("nordeste")!;
+    const rReg = montarRankingMunicipios(
+      dados,
+      estado({
+        tipo: "ONIBUS",
+        indicador: "por-mil",
+        regiao: "nordeste",
+        porte: "100k-500k",
+      }),
+    );
+    expect(
+      rReg.linhas.every(
+        (l) =>
+          nordeste.ufs.includes(l.uf) &&
+          l.populacao >= 100_000 &&
+          l.populacao < 500_000,
+      ),
+    ).toBe(true);
+    expect(rReg.linhas.some((l) => l.uf === "SP")).toBe(false);
+
+    const rUf = montarRankingMunicipios(
+      dados,
+      estado({
+        tipo: "UTILITARIO",
+        indicador: "tipo-pct",
+        uf: "CE",
+        porte: "20k-100k",
+      }),
+    );
+    expect(rUf.linhas.every((l) => l.uf === "CE")).toBe(true);
+    expect(
+      rUf.linhas.every((l) => porteDaPopulacao(l.populacao) === "20k-100k"),
+    ).toBe(true);
+  });
+
+  it("CSV e nome do arquivo incluem o tipo específico", () => {
+    const e = estado({
+      tipo: "CAMINHAO",
+      indicador: "total",
+      uf: "AC",
+    });
+    const r = montarRankingMunicipios(dados, e);
+    const csv = csvRankingMunicipios(r, e, tipos);
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(linhas[0]).toBe(
+      "Posição;Código IBGE;Município;UF;População;Caminhão",
+    );
+    expect(linhas[1]!.startsWith("1;")).toBe(true);
+    expect(nomeArquivoCsv(e)).toBe("ranking-municipios-total-caminhao-ac.csv");
+
+    const eMil = estado({
+      tipo: "CAMINHONETE",
+      indicador: "por-mil",
+      porte: "100k-500k",
+    });
+    const csvMil = csvRankingMunicipios(
+      montarRankingMunicipios(dados, eMil),
+      eMil,
+      tipos,
+    );
+    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Caminhonete por 1.000");
+    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Total de veículos");
+    expect(nomeArquivoCsv(eMil)).toBe(
+      "ranking-municipios-por-mil-caminhonete-brasil-porte-100k-500k.csv",
+    );
+
+    const ePct = estado({ tipo: "ONIBUS", indicador: "tipo-pct" });
+    expect(nomeArquivoCsv(ePct)).toBe(
+      "ranking-municipios-tipo-pct-onibus-brasil.csv",
+    );
+    expect(slugTipo("CAMINHAO TRATOR")).toBe("caminhao-trator");
+    expect(
+      nomeArquivoCsv(
+        estado({ tipo: "CAMINHAO TRATOR", indicador: "total", ordem: "asc" }),
+      ),
+    ).toBe("ranking-municipios-total-caminhao-trator-brasil-menores.csv");
+  });
+
+  it("com tipo TOTAL, indicadores e URLs antigas continuam iguais", () => {
+    expect(hashRankingMunicipios(estado())).toBe("#/ranking/municipios");
+    expect(
+      hashRankingMunicipios(
+        estado({
+          indicador: "eletricos",
+          uf: "SP",
+          pop: 100_000,
+          ordem: "asc",
+        }),
+      ),
+    ).toBe(
+      "#/ranking/municipios?indicador=eletricos&uf=sp&pop=100000&ordem=asc",
+    );
+    const r = montarRankingMunicipios(dados, estado());
+    expect(r.linhas[0]!.codigo).toBe("3550308");
+    expect(r.linhas[0]!.valor).toBe(frota.municipios["3550308"]![col("TOTAL")]);
   });
 });
