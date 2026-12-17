@@ -119,6 +119,53 @@ describe("indicadores", () => {
     expect(r.linhas.every((l) => l.valor! >= 0 && l.valor! <= 100)).toBe(true);
   });
 
+  it("% de motocicletas na frota usa MOTOCICLETA / TOTAL", () => {
+    const r = montarRankingMunicipios(
+      dados,
+      estado({ indicador: "motos-pct", uf: "AC" }),
+    );
+    expect(r.linhas.length).toBeGreaterThan(0);
+    for (const l of r.linhas) {
+      const total = frota.municipios[l.codigo]![col("TOTAL")]!;
+      const motos = frota.municipios[l.codigo]![col("MOTOCICLETA")]!;
+      expect(l.valor!).toBeCloseTo((motos / total) * 100, 9);
+      expect(l.valor!).toBeGreaterThanOrEqual(0);
+      expect(l.valor!).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < r.linhas.length; i++)
+      expect(r.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        r.linhas[i]!.valor!,
+      );
+  });
+
+  it("% de motos exclui município com TOTAL zero", () => {
+    const muns: Municipios = {
+      "1200013": { nome: "A", uf: "AC", populacao: 10_000 },
+      "1200054": { nome: "B", uf: "AC", populacao: 20_000 },
+    };
+    const f: Frota = {
+      mes: "2026-10",
+      colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA"],
+      municipios: {
+        "1200013": [0, 0, 0],
+        "1200054": [1000, 400, 250],
+      },
+    };
+    const mini = {
+      meta,
+      municipios: muns,
+      frota: f,
+    } as unknown as Dados;
+    const r = montarRankingMunicipios(
+      mini,
+      estado({ indicador: "motos-pct", uf: "AC" }),
+    );
+    expect(r.semValor.map((l) => l.codigo)).toEqual(["1200013"]);
+    expect(r.linhas).toHaveLength(1);
+    expect(r.linhas[0]!.codigo).toBe("1200054");
+    expect(r.linhas[0]!.valor!).toBeCloseTo(25, 9);
+  });
+
   it("crescimento e elétricos exigem os arquivos extras", () => {
     expect(() =>
       montarRankingMunicipios(dados, estado({ indicador: "crescimento" })),
@@ -252,6 +299,17 @@ describe("CSV", () => {
       "Posição;Código IBGE;Município;UF;População;Total de veículos",
     );
   });
+
+  it("CSV de motos-pct usa 2 casas e vírgula decimal", () => {
+    const e = estado({ uf: "RR", indicador: "motos-pct" });
+    const r = montarRankingMunicipios(dados, e);
+    const csv = csvRankingMunicipios(r, e);
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(linhas[0]).toContain("% de motos");
+    const ultimo = linhas[1]!.split(";").pop()!;
+    expect(ultimo).toMatch(/^\d+,\d{2}$/);
+    expect(nomeArquivoCsv(e)).toBe("ranking-municipios-motos-pct-rr.csv");
+  });
 });
 
 describe("estado na URL", () => {
@@ -261,6 +319,7 @@ describe("estado na URL", () => {
       estado({ indicador: "crescimento", uf: "MT", pop: 50_000, ordem: "asc" }),
       estado({ indicador: "eletricos", pop: 500_000 }),
       estado({ indicador: "motocicletas-por-mil", uf: "RS", ordem: "asc" }),
+      estado({ indicador: "motos-pct", uf: "AM", pop: 50_000 }),
       estado({ indicador: "crescimento", regiao: "nordeste" }),
       estado({ indicador: "por-mil", regiao: "centro-oeste", pop: 50_000 }),
     ];

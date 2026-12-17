@@ -14,6 +14,7 @@ export type IndicadorMunicipios =
   | "por-mil"
   | "automoveis-por-mil"
   | "motocicletas-por-mil"
+  | "motos-pct"
   | "crescimento"
   | "eletricos";
 
@@ -76,6 +77,13 @@ export const INDICADORES: readonly InfoIndicador[] = [
     rotulo: "Motocicletas por 1.000 hab.",
     coluna: "Motocicletas por 1.000 hab.",
     formato: "por-mil",
+    extra: null,
+  },
+  {
+    chave: "motos-pct",
+    rotulo: "% de motocicletas na frota",
+    coluna: "% de motos",
+    formato: "pct",
     extra: null,
   },
   {
@@ -320,6 +328,20 @@ function valoresDoIndicador(
       return porMil("AUTOMOVEL");
     case "motocicletas-por-mil":
       return porMil("MOTOCICLETA");
+    case "motos-pct": {
+      const cTotal = coluna(dados, "TOTAL");
+      const cMotos = coluna(dados, "MOTOCICLETA");
+      return (codigo) => {
+        const linha = f[codigo];
+        const total = linha?.[cTotal];
+        const motos = linha?.[cMotos];
+        return typeof total === "number" &&
+          total > 0 &&
+          typeof motos === "number"
+          ? (motos / total) * 100
+          : null;
+      };
+    }
     case "crescimento": {
       if (!extras.historico) throw new Error("Série histórica não carregada");
       const m = crescimentoPorCodigo(extras.historico);
