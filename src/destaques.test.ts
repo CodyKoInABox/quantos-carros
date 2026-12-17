@@ -14,8 +14,10 @@ import {
   categoriaPredominante,
   ehRotaDestaques,
   hashDestaques,
+  hashRankingModelosDestaques,
   lerFiltroDestaques,
   liderGeralMenorQuePiso,
+  linkCompararTopMM,
   linkMapaCrescimento,
   linkMapaMotosPct,
   montarDestaques,
@@ -387,6 +389,60 @@ describe("crescimento e elétricos", () => {
 
   it("sem combustível, elétricos fica vazio", () => {
     expect(montarDestaques(dados, { historico }).eletricos).toEqual([]);
+  });
+});
+
+describe("atalhos Comparar top 3 e ranking MM nos destaques", () => {
+  it("marcas: 3 itens geram link com até 3 slugs", () => {
+    expect(linkCompararTopMM("marcas", ["fiat", "vw", "gm"])).toBe(
+      "#/comparar/marcas?itens=fiat,vw,gm",
+    );
+  });
+
+  it("marcas: 2 itens geram link; <2 retorna null", () => {
+    expect(linkCompararTopMM("marcas", ["fiat", "vw"])).toBe(
+      "#/comparar/marcas?itens=fiat,vw",
+    );
+    expect(linkCompararTopMM("marcas", ["fiat"])).toBeNull();
+    expect(linkCompararTopMM("marcas", [])).toBeNull();
+  });
+
+  it("modelos: 3 itens com marca/slug; 2 itens; <2 null", () => {
+    expect(
+      linkCompararTopMM("modelos", [
+        "volkswagen/gol",
+        "fiat/uno",
+        "toyota/hilux",
+      ]),
+    ).toBe("#/comparar/modelos?itens=volkswagen/gol,fiat/uno,toyota/hilux");
+    expect(linkCompararTopMM("modelos", ["volkswagen/gol", "fiat/uno"])).toBe(
+      "#/comparar/modelos?itens=volkswagen/gol,fiat/uno",
+    );
+    expect(linkCompararTopMM("modelos", ["volkswagen/gol"])).toBeNull();
+  });
+
+  it("usa os slugs reais do top 3 de marcas e modelos", () => {
+    const d = montarDestaques(dados, extras);
+    expect(
+      linkCompararTopMM(
+        "marcas",
+        d.marcas.map((m) => m.slug),
+      ),
+    ).toBe(`#/comparar/marcas?itens=${d.marcas.map((m) => m.slug).join(",")}`);
+    expect(
+      linkCompararTopMM(
+        "modelos",
+        d.modelos.map((m) => `${m.marcaSlug}/${m.slug}`),
+      ),
+    ).toBe(
+      `#/comparar/modelos?itens=${d.modelos
+        .map((m) => `${m.marcaSlug}/${m.slug}`)
+        .join(",")}`,
+    );
+  });
+
+  it("Ver ranking de modelos abre a aba modelos", () => {
+    expect(hashRankingModelosDestaques()).toBe("#/ranking?tipo=modelos");
   });
 });
 

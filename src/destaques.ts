@@ -6,6 +6,7 @@
 import type { Dados } from "./dados";
 import type { CategoriaDim, NacionalDim } from "./dim";
 import type { IndiceMM } from "./mm";
+import { ESTADO_MM_PADRAO, hashRankingMM } from "./ranking-mm";
 import {
   montarRankingMunicipios,
   reconciliarRegiaoUf,
@@ -14,6 +15,9 @@ import {
 } from "./ranking-municipios";
 import { REGIOES, regiaoPorSlug } from "./regiao-estado";
 import { HASH_DESTAQUES } from "./rotas";
+
+/** Reexport para testes dos atalhos MM nos cartões de destaques. */
+export { linkCompararTopMM } from "./ranking-mm";
 
 /** População mínima para recordes de densidade, crescimento e eletrificação. */
 export const POP_MINIMA_DESTAQUES = 50_000;
@@ -186,6 +190,11 @@ export function linkMapaMotosPct(
   p.set("metrica", "pct");
   anexarFocoMapa(p, filtro);
   return `${pathname}?${p.toString()}`;
+}
+
+/** Ranking explorável de marcas/modelos já na aba `modelos`. */
+export function hashRankingModelosDestaques(): string {
+  return hashRankingMM(null, { ...ESTADO_MM_PADRAO, tipo: "modelos" });
 }
 
 function deLinha(l: LinhaRankingMunicipio): RecordeMunicipio {

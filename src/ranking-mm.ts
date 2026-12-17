@@ -419,6 +419,15 @@ export function linkCompararTop3(
 }
 
 /**
+ * Link do comparador a partir de chaves já resolvidas (slug da marca ou
+ * "marca/modelo"). Precisa de pelo menos 2 chaves válidas; no máximo 3.
+ */
+export function linkCompararTopMM(
+  tipo: TipoRankingMM,
+  chaves: readonly string[],
+): string | null;
+
+/**
  * Link do comparador com os até 3 primeiros da visão geral (marcas/modelos
  * por id no índice). Precisa de pelo menos 2 chaves válidas e sem duplicatas.
  */
@@ -426,7 +435,28 @@ export function linkCompararTopMM(
   indice: Pick<IndiceMM, "marcas" | "modelos">,
   tipo: "marca" | "modelo",
   itens: readonly { id: number }[],
-): { href: string; n: number } | null {
+): { href: string; n: number } | null;
+
+export function linkCompararTopMM(
+  a: TipoRankingMM | Pick<IndiceMM, "marcas" | "modelos">,
+  b: readonly string[] | "marca" | "modelo",
+  c?: readonly { id: number }[],
+): string | null | { href: string; n: number } {
+  if (typeof a === "string") {
+    const chavesIn = b as readonly string[];
+    const unicas: string[] = [];
+    for (const chave of chavesIn) {
+      if (!chave || unicas.includes(chave)) continue;
+      unicas.push(chave);
+      if (unicas.length >= 3) break;
+    }
+    if (unicas.length < 2) return null;
+    return hashCompararMM(a, unicas);
+  }
+
+  const indice = a;
+  const tipo = b as "marca" | "modelo";
+  const itens = c ?? [];
   const chaves: string[] = [];
   for (const item of itens) {
     let chave: string | undefined;
