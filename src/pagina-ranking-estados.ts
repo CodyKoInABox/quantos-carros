@@ -36,6 +36,7 @@ import type {
   LinhaRankingEstado,
   ResultadoRankingEstados,
 } from "./ranking-estados";
+import { buscaMapaDoRankingEstados } from "./ranking-para-mapa";
 import { ordenarTipos } from "./selecao";
 import type { Tipo } from "./selecao";
 
@@ -235,7 +236,16 @@ function tabela(
   );
 }
 
-function acoes(r: ResultadoRankingEstados): string {
+function linkVerNoMapaEstados(e: EstadoRankingEstados): string {
+  const href = window.location.pathname + buscaMapaDoRankingEstados(e);
+  return (
+    '<a class="cmp-link-cidade rm-ver-mapa" href="' +
+    esc(href) +
+    '">Ver no mapa</a>'
+  );
+}
+
+function acoes(r: ResultadoRankingEstados, e: EstadoRankingEstados): string {
   const total = r.linhas.length;
   const top3 = r.linhas.slice(0, 3).map((l) => l.uf);
   const links: string[] = [];
@@ -245,6 +255,7 @@ function acoes(r: ResultadoRankingEstados): string {
         esc(hashCompararEstados(top3)) +
         '">Comparar top 3</a>',
     );
+  links.push(linkVerNoMapaEstados(e));
   links.push(botaoCopiarLink());
   if (total > 0)
     links.push(
@@ -372,7 +383,7 @@ export async function renderizarRankingEstados(
       (e.ordem === "asc" ? "menor → maior" : "maior → menor") +
       "</p></header>" +
       controles(dados, e) +
-      acoes(r) +
+      acoes(r, e) +
       "<div data-re-resultado>" +
       tabela(r, e, tipos) +
       "</div>" +

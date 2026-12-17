@@ -8,6 +8,7 @@ import {
   formatarPorMil,
 } from "./format";
 import { porMilHabitantes, ordenarTipos } from "./selecao";
+import { thTipoRankingMunicipios } from "./ranking-municipios";
 import {
   agregar,
   mesmaUf,
@@ -146,16 +147,25 @@ function secaoTipos({ dados, codigo, tipos }: Contexto): string {
   const linha = dados.frota.municipios[codigo] ?? [];
   const idx = (c: string) => dados.frota.colunas.indexOf(c);
   const total = linha[idx("TOTAL")] ?? 0;
+  const escopo = {
+    nivel: "estado" as const,
+    uf: m.uf,
+    nome: nomeUf(dados, codigo),
+  };
   const itens = tipos
     .filter((t) => t.coluna !== "TOTAL" && idx(t.coluna) >= 0)
-    .map((t) => ({ rotulo: t.rotulo, valor: linha[idx(t.coluna)] ?? 0 }))
+    .map((t) => ({
+      coluna: t.coluna,
+      rotulo: t.rotulo,
+      valor: linha[idx(t.coluna)] ?? 0,
+    }))
     .sort((a, b) => b.valor - a.valor);
   const maior = Math.max(1, ...itens.map((i) => i.valor));
   const linhas = itens
     .map((i) => {
       const pm = porMilHabitantes(i.valor, m.populacao);
       return (
-        `<tr><th scope="row">${esc(i.rotulo)}</th>` +
+        `<tr>${thTipoRankingMunicipios(i.coluna, i.rotulo, escopo)}` +
         `<td class="num">${formatarInteiro(i.valor)}</td>` +
         `<td class="num" data-rotulo="% do total">${pct(i.valor, total)}</td>` +
         `<td class="num" data-rotulo="Por 1.000 hab.">${taxa(pm)}</td>` +

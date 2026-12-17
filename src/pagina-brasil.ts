@@ -31,6 +31,7 @@ import {
   renderizarComposicaoFrota,
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
+import { thTipoRankingMunicipios } from "./ranking-municipios";
 import {
   agregarLugar,
   coluna,
@@ -401,10 +402,11 @@ function secaoTipos(dados: Dados): string {
     br,
   );
   const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
+  const escopo = { nivel: "brasil" as const };
   const corpo = linhas
     .map(
       (l) =>
-        `<tr><th scope="row">${esc(l.rotulo)}</th>` +
+        `<tr>${thTipoRankingMunicipios(l.coluna, l.rotulo, escopo)}` +
         `<td class="num">${formatarInteiro(l.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pctTxt(l.pct)}</td>` +
         `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td></tr>`,
