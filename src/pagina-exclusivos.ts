@@ -7,11 +7,12 @@ import { formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import { botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
 import { carregarIndice } from "./mm";
 import type { IndiceMM } from "./mm";
-import { hashMarca, hashRanking, HASH_EXCLUSIVOS } from "./rotas";
+import { hashMarca, hashModelo, hashRanking, HASH_EXCLUSIVOS } from "./rotas";
 import { linkMapaVeiculo } from "./selecao";
 import {
   CATALOGO_EXCLUSIVOS,
@@ -130,6 +131,22 @@ function barra(pct: number): string {
   );
 }
 
+function listaTopModelos(marca: MarcaExclusiva): string {
+  if (!marca.topModelos.length) return "";
+  return (
+    `<ul class="exc-modelos" aria-label="Modelos mais comuns">` +
+    marca.topModelos
+      .map(
+        (mod) =>
+          `<li><a class="exc-modelo-link" href="${esc(hashModelo(marca.slug, mod.slug))}">` +
+          `${esc(mod.nome)} <span class="exc-modelo-qtd">(${esc(formatarInteiro(mod.total))})</span>` +
+          `</a></li>`,
+      )
+      .join("") +
+    `</ul>`
+  );
+}
+
 function cartaoMarca(marca: MarcaExclusiva, maxTotal: number): string {
   const pct = maxTotal > 0 ? (marca.total / maxTotal) * 100 : 0;
   const mapa = linkMapaVeiculo(window.location.pathname, marca.slug);
@@ -142,6 +159,7 @@ function cartaoMarca(marca: MarcaExclusiva, maxTotal: number): string {
     `</div>` +
     `<p class="exc-total">${esc(formatarInteiro(marca.total))} <span class="exc-total-rotulo">${marca.total === 1 ? "veículo" : "veículos"}</span></p>` +
     barra(pct) +
+    listaTopModelos(marca) +
     `<p class="exc-acoes">` +
     `<a href="${esc(hashMarca(marca.slug))}">Ver página da marca</a>` +
     ` · ` +
@@ -201,7 +219,7 @@ function desenhar(
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Superesportivos, alto luxo, ícones e elétricos exclusivos registrados no RENAVAM · ` +
-    `${botaoCopiarLink()} · ${botaoImprimir()} · ` +
+    `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoImprimir()} · ` +
     `Dados de ${esc(formatarMes(indice.mes || dados.frota.mes))}</p></header>` +
     chipsFiltro(categoria) +
     faixaResumo(m) +

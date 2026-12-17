@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { BOM_UTF8 } from "./csv";
 import { decodificarIndice } from "./mm";
 import type { IndiceMM } from "./mm";
 import {
@@ -7,11 +8,14 @@ import {
   COMPARATIVOS_EXCLUSIVOS,
   LIMIAR_RARIDADE,
   chipsCategoriaExclusivos,
+  csvExclusivos,
   ehRotaExclusivos,
   hashExclusivos,
   lerCategoriaExclusivos,
+  modeloGenerico,
   montarComparativosExclusivos,
   montarExclusivos,
+  nomeArquivoCsvExclusivos,
 } from "./exclusivos";
 import { HASH_EXCLUSIVOS, lerRota } from "./rotas";
 
@@ -152,6 +156,138 @@ describe("montarExclusivos", () => {
     };
     const m = montarExclusivos(fake, "superesportivos");
     expect(m.marcas.find((x) => x.slug === "pagani")).toBeUndefined();
+  });
+
+  it("preenche topModelos (até 3) e qtdModelos ignorando genéricos", () => {
+    const ferrariMarca = indice.marcas.find((x) => x.slug === "ferrari")!;
+    const validos = indice.modelos
+      .filter((x) => x.marca === ferrariMarca.id && !modeloGenerico(x))
+      .sort(
+        (a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"),
+      );
+    expect(validos.length).toBeGreaterThanOrEqual(3);
+    expect(
+      indice.modelos.some(
+        (x) =>
+          x.marca === ferrariMarca.id &&
+          x.nome.toLowerCase() === "sem modelo informado",
+      ),
+    ).toBe(true);
+
+    const m = montarExclusivos(indice, "superesportivos");
+    const ferrari = m.marcas.find((x) => x.slug === "ferrari")!;
+    expect(ferrari.qtdModelos).toBe(validos.length);
+    expect(ferrari.topModelos).toHaveLength(3);
+    expect(ferrari.topModelos.map((x) => x.slug)).toEqual(
+      validos.slice(0, 3).map((x) => x.slug),
+    );
+    expect(ferrari.topModelos.map((x) => x.total)).toEqual(
+      validos.slice(0, 3).map((x) => x.total),
+    );
+    for (let i = 1; i < ferrari.topModelos.length; i++) {
+      expect(ferrari.topModelos[i - 1]!.total).toBeGreaterThanOrEqual(
+        ferrari.topModelos[i]!.total,
+      );
+    }
+    expect(ferrari.topModelos.every((x) => !modeloGenerico(x))).toBe(true);
+
+    const fake: IndiceMM = {
+      ...indice,
+      modelos: [
+        {
+          id: 0,
+          marca: ferrariMarca.id,
+          nome: "Sem modelo informado",
+          slug: "sem-modelo-informado",
+          grupo: "veiculo",
+          total: 999,
+        },
+        {
+          id: 1,
+          marca: ferrariMarca.id,
+          nome: "Testarossa",
+          slug: "testarossa",
+          grupo: "veiculo",
+          total: 5,
+        },
+        {
+          id: 2,
+          marca: ferrariMarca.id,
+          nome: "Enzo",
+          slug: "enzo",
+          grupo: "veiculo",
+          total: 3,
+        },
+        {
+          id: 3,
+          marca: ferrariMarca.id,
+          nome: "F40",
+          slug: "",
+          grupo: "veiculo",
+          total: 100,
+        },
+      ],
+    };
+    const mFake = montarExclusivos(fake, "superesportivos");
+    const f = mFake.marcas.find((x) => x.slug === "ferrari")!;
+    expect(f.qtdModelos).toBe(2);
+    expect(f.topModelos).toEqual([
+      { nome: "Testarossa", slug: "testarossa", total: 5 },
+      { nome: "Enzo", slug: "enzo", total: 3 },
+    ]);
+  });
+});
+
+describe("csvExclusivos", () => {
+  it("monta cabeçalho, linhas, top_modelos e raridade", () => {
+    const m = montarExclusivos(indice, "superesportivos");
+    const csv = csvExclusivos(m, "2026-01");
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const linhas = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n");
+    expect(linhas[0]).toBe(
+      "marca;categoria;origem;veiculos;modelos_registrados;top_modelos;raridade;mes_referencia",
+    );
+    expect(linhas.length).toBe(m.marcas.length + 1);
+
+    const ferrari = m.marcas.find((x) => x.slug === "ferrari")!;
+    const linhaFerrari = linhas.find((l) => l.startsWith("Ferrari;"))!;
+    expect(linhaFerrari).toContain("Superesportivos e hipercarros");
+    expect(linhaFerrari).toContain(String(ferrari.total));
+    expect(linhaFerrari).toContain(String(ferrari.qtdModelos));
+    expect(linhaFerrari).toContain(
+      ferrari.topModelos.map((x) => `${x.nome} (${x.total})`).join(" | "),
+    );
+    expect(linhaFerrari.endsWith(";nao;2026-01")).toBe(true);
+
+    const pagani = m.marcas.find((x) => x.slug === "pagani")!;
+    expect(pagani.raridade).toBe(true);
+    const linhaPagani = linhas.find((l) => l.startsWith("Pagani;"))!;
+    expect(linhaPagani).toMatch(/;sim;2026-01$/);
+  });
+
+  it("nomeia o arquivo conforme a categoria", () => {
+    expect(nomeArquivoCsvExclusivos()).toBe("quantos-carros-exclusivos.csv");
+    expect(nomeArquivoCsvExclusivos("todas")).toBe(
+      "quantos-carros-exclusivos.csv",
+    );
+    expect(nomeArquivoCsvExclusivos("superesportivos")).toBe(
+      "quantos-carros-exclusivos-superesportivos.csv",
+    );
+  });
+});
+
+describe("links de descoberta", () => {
+  it("pagina-destaques e ranking-mm-vista referenciam HASH_EXCLUSIVOS", () => {
+    const destaques = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    const ranking = readFileSync(
+      new URL("./ranking-mm-vista.ts", import.meta.url),
+      "utf8",
+    );
+    expect(destaques).toContain("HASH_EXCLUSIVOS");
+    expect(ranking).toContain("HASH_EXCLUSIVOS");
   });
 });
 

@@ -62,6 +62,13 @@ import {
   montarDestaques,
   type ExtrasDestaques,
 } from "./destaques";
+import {
+  csvExclusivos,
+  ehRotaExclusivos,
+  lerCategoriaExclusivos,
+  montarExclusivos,
+  nomeArquivoCsvExclusivos,
+} from "./exclusivos";
 import { carregarMetaDim } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
 import type { ExtrasRanking } from "./ranking-municipios";
@@ -194,6 +201,16 @@ export async function baixarCsvDaPagina(
     baixarCsv(
       nomeArquivoCsvDestaques(filtro),
       csvDestaques(d, filtro, { ufs: dados.meta.ufs }),
+    );
+    return true;
+  }
+  if (ehRotaExclusivos(hash)) {
+    const categoria = lerCategoriaExclusivos(hash);
+    const indice = await carregarIndice();
+    const m = montarExclusivos(indice, categoria);
+    baixarCsv(
+      nomeArquivoCsvExclusivos(categoria),
+      csvExclusivos(m, indice.mes || dados.frota.mes),
     );
     return true;
   }
