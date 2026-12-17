@@ -1,5 +1,6 @@
 /** Agregações geográficas (município → UF → região → Brasil) para marcas e modelos. Puras. */
 
+import { hashCompararMM } from "./comparar-mm-rotas";
 import type { Dados } from "./dados";
 
 export const REGIOES: Record<string, string> = {
@@ -105,4 +106,97 @@ export function cidadesDoRanking(
     porMil: geo.populacao[p]! > 0 ? (qtd / geo.populacao[p]!) * 1000 : 0,
     participacao: geo.frota[p]! > 0 ? qtd / geo.frota[p]! : 0,
   }));
+}
+
+/** Ordenação interativa da tabela "Por estado" (marca/modelo). */
+export type OrdemGruposMM =
+  "qtd" | "pct-frota" | "por-mil" | "vs-brasil" | "nome";
+
+export const ORDENS_GRUPOS_MM: readonly {
+  valor: OrdemGruposMM;
+  rotulo: string;
+}[] = [
+  { valor: "qtd", rotulo: "Quantidade" },
+  { valor: "pct-frota", rotulo: "% da frota local" },
+  { valor: "por-mil", rotulo: "Por 1.000 hab." },
+  { valor: "vs-brasil", rotulo: "vs. Brasil" },
+  { valor: "nome", rotulo: "Estado (A–Z)" },
+];
+
+export interface ContextoOrdenarGruposMM {
+  /** Participação do alvo na frota do Brasil (qtd / frotaBr). */
+  shareBr: number;
+  /** Nome exibido do grupo (para ordem alfabética). */
+  nome: (chave: string) => string;
+}
+
+/** Métrica numérica da ordem; `null` = sem base (vai para o fim). */
+function metricaGrupoMM(
+  g: Grupo,
+  ordem: OrdemGruposMM,
+  shareBr: number,
+): number | null {
+  if (ordem === "qtd" || ordem === "nome") return g.qtd;
+  if (ordem === "pct-frota") return g.frota > 0 ? g.qtd / g.frota : null;
+  if (ordem === "por-mil")
+    return g.populacao > 0 ? (g.qtd / g.populacao) * 1000 : null;
+  // vs-brasil
+  return g.frota > 0 && shareBr > 0 ? g.qtd / g.frota / shareBr : null;
+}
+
+/**
+ * Ordena grupos pela métrica pedida. Valores sem frota/população (ou vs. Brasil
+ * nulo) ficam no fim. Desempate: quantidade decrescente, depois chave.
+ */
+export function ordenarGruposMM(
+  grupos: readonly Grupo[],
+  ordem: OrdemGruposMM,
+  contexto: ContextoOrdenarGruposMM,
+): Grupo[] {
+  return [...grupos].sort((a, b) => {
+    if (ordem === "nome") {
+      const c = contexto
+        .nome(a.chave)
+        .localeCompare(contexto.nome(b.chave), "pt-BR");
+      return c || b.qtd - a.qtd || a.chave.localeCompare(b.chave, "pt-BR");
+    }
+    const va = metricaGrupoMM(a, ordem, contexto.shareBr);
+    const vb = metricaGrupoMM(b, ordem, contexto.shareBr);
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va !== null && vb !== null && va !== vb) return vb - va;
+    return b.qtd - a.qtd || a.chave.localeCompare(b.chave, "pt-BR");
+  });
+}
+
+/**
+ * Valor da barra proporcional da última coluna conforme a métrica ativa.
+ * Em ordem por nome (ou quantidade), usa a quantidade.
+ */
+export function valorBarraGrupoMM(
+  g: Grupo,
+  ordem: OrdemGruposMM,
+  shareBr: number,
+): number {
+  return metricaGrupoMM(g, ordem, shareBr) ?? 0;
+}
+
+/**
+ * Link do comparador com os 2 ou 3 primeiros modelos da marca (já ordenados).
+ * Precisa de pelo menos 2 modelos.
+ */
+export function linkCompararTopModelos(
+  marcaSlug: string,
+  modelos: readonly { slug: string }[],
+): string | null {
+  if (modelos.length < 2) return null;
+  return hashCompararMM(
+    "modelos",
+    modelos.slice(0, 3).map((m) => `${marcaSlug}/${m.slug}`),
+  );
+}
+
+/** Rótulo do atalho: "Comparar top 3 modelos" ou "Comparar 2 modelos". */
+export function rotuloCompararTopModelos(n: number): string {
+  return n >= 3 ? "Comparar top 3 modelos" : "Comparar 2 modelos";
 }

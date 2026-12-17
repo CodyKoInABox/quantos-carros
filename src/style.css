@@ -1177,6 +1177,14 @@ html[data-tema="escuro"] .busca-estrela {
   margin-top: 1rem;
 }
 
+.mm-uf-ordem {
+  margin: 0 0 0.45rem;
+}
+
+.tabela thead th.mm-col-ordenada {
+  color: var(--cor-texto);
+}
+
 .pagina-colunas > div {
   min-width: 0;
 }

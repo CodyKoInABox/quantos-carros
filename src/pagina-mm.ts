@@ -8,12 +8,22 @@ import type { LinhaLista } from "./lista";
 import {
   agrupar,
   cidadesDoRanking,
+  linkCompararTopModelos,
   montarGeografia,
+  ORDENS_GRUPOS_MM,
+  ordenarGruposMM,
   porRegiao,
   porUf,
+  rotuloCompararTopModelos,
   somarCidades,
+  valorBarraGrupoMM,
 } from "./mm-geo";
-import type { CidadeNoRanking, Geografia, Grupo } from "./mm-geo";
+import type {
+  CidadeNoRanking,
+  Geografia,
+  Grupo,
+  OrdemGruposMM,
+} from "./mm-geo";
 import {
   agruparAnos,
   carregarIndice,
@@ -180,19 +190,59 @@ function secaoDestaques(c: Ctx): string {
   return `<ul class="destaques">${frases.map((f) => `<li>${f}</li>`).join("")}</ul>`;
 }
 
-function tabelaGrupos(
+/** Índice da coluna destacada conforme a ordem (0 = Estado; 1 = Quantidade…). */
+const COLUNA_ORDEM_UF: Record<OrdemGruposMM, number> = {
+  nome: 0,
+  qtd: 1,
+  "pct-frota": 3,
+  "por-mil": 4,
+  "vs-brasil": 5,
+};
+
+function cabecalhoGrupos(rotulo: string, ordem?: OrdemGruposMM): string {
+  const cols = [
+    rotulo,
+    "Quantidade",
+    "% do total",
+    "% da frota local",
+    "Por 1.000 hab.",
+    "vs. Brasil",
+  ];
+  const ativo = ordem ? COLUNA_ORDEM_UF[ordem] : -1;
+  return (
+    `<tr>` +
+    cols
+      .map((t, i) => {
+        const classes = [
+          i > 0 ? "num" : "",
+          i === ativo ? "mm-col-ordenada" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        return `<th scope="col"${classes ? ` class="${classes}"` : ""}>${t}</th>`;
+      })
+      .join("") +
+    COL_GRAF +
+    `</tr>`
+  );
+}
+
+function linhasGrupos(
   c: Ctx,
-  grupos: Grupo[],
-  rotulo: string,
+  grupos: readonly Grupo[],
   nome: (k: string) => string,
-  link?: (k: string) => string,
+  link: ((k: string) => string) | undefined,
+  ordem: OrdemGruposMM,
 ): string {
   const { alvo } = c;
   const shareBr = alvo.total / c.frotaBr;
-  const max = Math.max(0, ...grupos.map((g) => g.qtd));
-  const linhas = grupos
-    .map(
-      (g) =>
+  const ordenados = ordenarGruposMM(grupos, ordem, { shareBr, nome });
+  const valores = ordenados.map((g) => valorBarraGrupoMM(g, ordem, shareBr));
+  const max = Math.max(0, ...valores);
+  return ordenados
+    .map((g, i) => {
+      const v = valores[i]!;
+      return (
         `<tr><th scope="row">${
           link
             ? `<a href="${esc(link(g.chave))}">${esc(nome(g.chave))}</a>`
@@ -203,21 +253,49 @@ function tabelaGrupos(
         `<td class="num" data-rotulo="% da frota local">${pct(g.qtd, g.frota)}</td>` +
         `<td class="num" data-rotulo="Por 1.000 hab.">${porMil(g.qtd, g.populacao)}</td>` +
         `<td class="num" data-rotulo="vs. Brasil">${textoRazao(g.frota > 0 && shareBr > 0 ? g.qtd / g.frota / shareBr : null)}</td>` +
-        barra(g.qtd, max) +
-        `</tr>`,
-    )
+        barra(v, max) +
+        `</tr>`
+      );
+    })
     .join("");
+}
+
+function tabelaGrupos(
+  c: Ctx,
+  grupos: Grupo[],
+  rotulo: string,
+  nome: (k: string) => string,
+  link?: (k: string) => string,
+  ordem: OrdemGruposMM = "qtd",
+  comOrdem = false,
+): string {
+  const { alvo } = c;
   return (
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr>` +
-    `<th scope="col">${rotulo}</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% do total</th>` +
-    `<th scope="col" class="num">% da frota local</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">vs. Brasil</th>${COL_GRAF}` +
-    `</tr></thead><tbody>${linhas}</tbody>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"${comOrdem ? ' data-mm-uf-tabela="1"' : ""}><thead>${cabecalhoGrupos(rotulo, comOrdem ? ordem : undefined)}</thead>` +
+    `<tbody>${linhasGrupos(c, grupos, nome, link, ordem)}</tbody>` +
     `<tfoot><tr><th scope="row">Brasil</th><td class="num">${formatarInteiro(alvo.total)}</td><td class="num">100%</td><td class="num">${pct(alvo.total, c.frotaBr)}</td><td class="num">${porMil(alvo.total, c.populacaoBr)}</td><td></td><td></td></tr></tfoot>` +
     `</table></div>`
   );
 }
 
+function seletorOrdemEstados(ordem: OrdemGruposMM = "qtd"): string {
+  return (
+    `<div class="lista-controles mm-uf-ordem">` +
+    `<label>Ordenar por <select data-mm-uf-ordem aria-label="Ordenar estados por">` +
+    ORDENS_GRUPOS_MM.map(
+      (o) =>
+        `<option value="${o.valor}"${o.valor === ordem ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+    ).join("") +
+    `</select></label></div>`
+  );
+}
+
+function nomeEstado(c: Ctx): (k: string) => string {
+  return (k) => `${c.dados.meta.ufs[k] ?? k} (${k})`;
+}
+
 function secaoGeografia(c: Ctx): string {
+  const nomeUf = nomeEstado(c);
   return (
     `<section class="secao"><h3>Por região</h3>${tabelaGrupos(
       c,
@@ -226,7 +304,8 @@ function secaoGeografia(c: Ctx): string {
       (k) => k,
       (k) => hashRegiao(slugNome(k)),
     )}</section>` +
-    `<section class="secao"><h3>Por estado</h3>${tabelaGrupos(c, c.ufs, "Estado", (k) => `${c.dados.meta.ufs[k] ?? k} (${k})`, hashEstado)}` +
+    `<section class="secao"><h3>Por estado</h3>${seletorOrdemEstados()}` +
+    tabelaGrupos(c, c.ufs, "Estado", nomeUf, hashEstado, "qtd", true) +
     `<p class="nota">"% da frota local" e "vs. Brasil" usam a frota total do lugar (arquivo por tipo do SENATRAN) como base.</p></section>`
   );
 }
@@ -331,7 +410,24 @@ function notaFonte(c: Ctx): string {
   );
 }
 
+function ligarOrdenacaoEstados(el: HTMLElement, c: Ctx): void {
+  const sel = el.querySelector<HTMLSelectElement>("[data-mm-uf-ordem]");
+  const tabela = el.querySelector<HTMLTableElement>("[data-mm-uf-tabela]");
+  if (!sel || !tabela) return;
+  const tbody = tabela.tBodies[0];
+  const thead = tabela.tHead;
+  if (!tbody || !thead) return;
+  const nomeUf = nomeEstado(c);
+  const aplicar = () => {
+    const ordem = (sel.value as OrdemGruposMM) || "qtd";
+    thead.innerHTML = cabecalhoGrupos("Estado", ordem);
+    tbody.innerHTML = linhasGrupos(c, c.ufs, nomeUf, hashEstado, ordem);
+  };
+  sel.addEventListener("change", aplicar);
+}
+
 function ligarListas(el: HTMLElement, c: Ctx): void {
+  ligarOrdenacaoEstados(el, c);
   for (const det of el.querySelectorAll<HTMLDetailsElement>(
     "details.lista-completa",
   )) {
@@ -424,11 +520,24 @@ function linhasModelos(c: Ctx): LinhaLista[] {
 }
 
 function secaoModelosDaMarca(c: Ctx): string {
+  const marca =
+    c.indice.marcas[c.indice.modelos[c.alvo.modelos[0]!.modelo]!.marca]!;
+  const topModelos = c.alvo.modelos
+    .slice()
+    .sort(
+      (a, b) =>
+        c.indice.modelos[b.modelo]!.total - c.indice.modelos[a.modelo]!.total,
+    )
+    .map((m) => ({ slug: c.indice.modelos[m.modelo]!.slug }));
+  const comparar = linkCompararTopModelos(marca.slug, topModelos);
   const linhas = linhasModelos(c).sort(
     (a, b) => (b.ordem.qtd as number) - (a.ordem.qtd as number),
   );
   return (
     `<section class="secao"><h3>Modelos da marca</h3>` +
+    (comparar
+      ? `<p class="municipio-comparar mm-comparar-modelos"><a class="cmp-link-cidade" href="${esc(comparar)}">${esc(rotuloCompararTopModelos(topModelos.length))}</a></p>`
+      : "") +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${cabecalhoModelos()}</thead><tbody>` +
     linhas
       .slice(0, 15)
