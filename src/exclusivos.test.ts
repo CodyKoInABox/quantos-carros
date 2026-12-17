@@ -23,6 +23,7 @@ import {
   montarComparativosExclusivos,
   montarExclusivos,
   nomeArquivoCsvExclusivos,
+  renderizarSecaoExclusivosLugar,
   vizinhasExclusivas,
   type MarcaExclusiva,
 } from "./exclusivos";
@@ -684,15 +685,144 @@ describe("integração em pagina-mm", () => {
   });
 });
 
+describe("renderizarSecaoExclusivosLugar", () => {
+  const opcoes = {
+    titulo: "Marcas exclusivas na cidade",
+    complemento: "neste município",
+  };
+
+  it("retorna string vazia sem marcas", () => {
+    expect(
+      renderizarSecaoExclusivosLugar(
+        { total: 0, marcas: [], compararTop: null },
+        opcoes,
+      ),
+    ).toBe("");
+  });
+
+  it("usa singular com 1 veículo de 1 marca exclusiva", () => {
+    const html = renderizarSecaoExclusivosLugar(
+      {
+        total: 1,
+        marcas: [
+          {
+            slug: "ferrari",
+            nome: "Ferrari",
+            categoria: "superesportivos",
+            rotuloCategoria: "Superesportivos e hipercarros",
+            total: 1,
+          },
+        ],
+        compararTop: null,
+      },
+      opcoes,
+    );
+    expect(html).toContain("1 veículo de 1 marca exclusiva registrado");
+    expect(html).toContain("neste município");
+    expect(html).toContain('href="#/marca/ferrari"');
+    expect(html).toContain(`href="${HASH_EXCLUSIVOS}"`);
+    expect(html).toContain("Ver todas em Exclusivos →");
+    expect(html).not.toContain("Comparar");
+  });
+
+  it("com 2 marcas mostra Comparar as 2", () => {
+    const html = renderizarSecaoExclusivosLugar(
+      {
+        total: 18,
+        marcas: [
+          {
+            slug: "ferrari",
+            nome: "Ferrari",
+            categoria: "superesportivos",
+            rotuloCategoria: "Superesportivos e hipercarros",
+            total: 10,
+          },
+          {
+            slug: "lamborghini",
+            nome: "Lamborghini",
+            categoria: "superesportivos",
+            rotuloCategoria: "Superesportivos e hipercarros",
+            total: 8,
+          },
+        ],
+        compararTop: "#/comparar/marcas?itens=ferrari,lamborghini",
+      },
+      opcoes,
+    );
+    expect(html).toContain("18 veículos de 2 marcas exclusivas registrados");
+    expect(html).toContain("Comparar as 2");
+    expect(html).toContain('href="#/marca/ferrari"');
+    expect(html).toContain('href="#/marca/lamborghini"');
+    expect(html).toContain(
+      'href="#/comparar/marcas?itens=ferrari,lamborghini"',
+    );
+    expect(html).toContain(`href="${HASH_EXCLUSIVOS}"`);
+  });
+
+  it("com 3+ marcas mostra Comparar top 3", () => {
+    const html = renderizarSecaoExclusivosLugar(
+      {
+        total: 22,
+        marcas: [
+          {
+            slug: "ferrari",
+            nome: "Ferrari",
+            categoria: "superesportivos",
+            rotuloCategoria: "Superesportivos e hipercarros",
+            total: 10,
+          },
+          {
+            slug: "lamborghini",
+            nome: "Lamborghini",
+            categoria: "superesportivos",
+            rotuloCategoria: "Superesportivos e hipercarros",
+            total: 8,
+          },
+          {
+            slug: "mclaren",
+            nome: "McLaren",
+            categoria: "superesportivos",
+            rotuloCategoria: "Superesportivos e hipercarros",
+            total: 4,
+          },
+        ],
+        compararTop: "#/comparar/marcas?itens=ferrari,lamborghini,mclaren",
+      },
+      { titulo: "Marcas exclusivas no estado", complemento: "neste estado" },
+    );
+    expect(html).toContain("Marcas exclusivas no estado");
+    expect(html).toContain("Comparar top 3");
+    expect(html).toContain("neste estado");
+    expect(html).toContain('href="#/marca/mclaren"');
+    expect(html).toContain(`href="${HASH_EXCLUSIVOS}"`);
+  });
+});
+
 describe("integração em municipio-mm", () => {
-  it("usa exclusivosDoLugar", () => {
+  it("usa exclusivosDoLugar e renderizarSecaoExclusivosLugar", () => {
     const src = readFileSync(
       new URL("./municipio-mm.ts", import.meta.url),
       "utf8",
     );
     expect(src).toContain("exclusivosDoLugar");
+    expect(src).toContain("renderizarSecaoExclusivosLugar");
     expect(src).toContain("Marcas exclusivas na cidade");
-    expect(src).toContain("exc-lugar");
+    expect(src).toContain("neste município");
+  });
+});
+
+describe("integração em pagina-regiao-estado", () => {
+  it("usa exclusivosDoLugar e renderizarSecaoExclusivosLugar", () => {
+    const src = readFileSync(
+      new URL("./pagina-regiao-estado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain("exclusivosDoLugar");
+    expect(src).toContain("renderizarSecaoExclusivosLugar");
+    expect(src).toContain("Marcas exclusivas no estado");
+    expect(src).toContain("Marcas exclusivas na região");
+    expect(src).toContain("neste estado");
+    expect(src).toContain("nesta região");
   });
 });
 

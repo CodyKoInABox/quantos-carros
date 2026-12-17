@@ -1,7 +1,10 @@
 /** Seções de marca/modelo da página da cidade (carregadas sob demanda). */
 
 import type { Dados } from "./dados";
-import { exclusivosDoLugar } from "./exclusivos";
+import {
+  exclusivosDoLugar,
+  renderizarSecaoExclusivosLugar,
+} from "./exclusivos";
 import {
   formatarData,
   formatarInteiro,
@@ -11,7 +14,7 @@ import {
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { esc } from "./html";
 import { montarLista } from "./lista";
-import { HASH_EXCLUSIVOS, hashMarca, hashModelo } from "./rotas";
+import { hashMarca, hashModelo } from "./rotas";
 import type { LinhaLista } from "./lista";
 import {
   agruparAnos,
@@ -245,43 +248,10 @@ function secaoExclusivosLugar(
   indice: IndiceMM,
   porMarca: ReadonlyMap<number, number>,
 ): string {
-  const resultado = exclusivosDoLugar(indice, porMarca);
-  if (!resultado.marcas.length) return "";
-
-  const nVeic = resultado.total;
-  const nMarcas = resultado.marcas.length;
-  const rotuloVeic = nVeic === 1 ? "veículo" : "veículos";
-  const rotuloMarca = nMarcas === 1 ? "marca exclusiva" : "marcas exclusivas";
-  const registrado = nVeic === 1 ? "registrado" : "registrados";
-  const resumo =
-    `${formatarInteiro(nVeic)} ${rotuloVeic} de ` +
-    `${formatarInteiro(nMarcas)} ${rotuloMarca} ` +
-    `${registrado} neste município.`;
-
-  const chips = resultado.marcas
-    .map(
-      (m) =>
-        `<a class="exc-vizinha" href="${hashMarca(m.slug)}">${esc(m.nome)} ` +
-        `<span class="exc-vizinha-qtd">${formatarInteiro(m.total)}</span></a>`,
-    )
-    .join("");
-
-  const comparar = resultado.compararTop
-    ? `<a class="cmp-link-cidade" href="${esc(resultado.compararTop)}">` +
-      (nMarcas === 2 ? "Comparar as 2" : "Comparar top 3") +
-      `</a>`
-    : "";
-  const verTodos = `<a href="${HASH_EXCLUSIVOS}">Ver todas em Exclusivos →</a>`;
-  const acoes = [comparar, verTodos].filter(Boolean).join(" · ");
-
-  return (
-    `<section class="secao exc-lugar">` +
-    `<h3>Marcas exclusivas na cidade</h3>` +
-    `<p class="exc-lugar-resumo">${resumo}</p>` +
-    `<div class="exc-vizinhas-lista">${chips}</div>` +
-    `<p class="exc-vizinhas-acoes">${acoes}</p>` +
-    `</section>`
-  );
+  return renderizarSecaoExclusivosLugar(exclusivosDoLugar(indice, porMarca), {
+    titulo: "Marcas exclusivas na cidade",
+    complemento: "neste município",
+  });
 }
 
 function secaoModelos(c: Ctx, totalCidade: number): string {

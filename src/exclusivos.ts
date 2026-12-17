@@ -6,8 +6,10 @@
 import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { gerarCsv } from "./csv";
+import { formatarInteiro } from "./format";
+import { esc } from "./html";
 import type { IndiceMM, Marca, Modelo } from "./mm";
-import { HASH_EXCLUSIVOS } from "./rotas";
+import { HASH_EXCLUSIVOS, hashMarca } from "./rotas";
 
 /** Marcas com menos unidades que este limiar ganham o selo de raridade. */
 export const LIMIAR_RARIDADE = 10;
@@ -724,4 +726,50 @@ export function exclusivosDoLugar(
         )
       : null;
   return { total, marcas, compararTop };
+}
+
+/**
+ * HTML da seção compacta de marcas exclusivas num lugar (cidade, estado ou
+ * região). Retorna `""` quando não há nenhuma marca do catálogo.
+ */
+export function renderizarSecaoExclusivosLugar(
+  resultado: ExclusivosDoLugar,
+  opcoes: { titulo: string; complemento: string },
+): string {
+  if (!resultado.marcas.length) return "";
+
+  const nVeic = resultado.total;
+  const nMarcas = resultado.marcas.length;
+  const rotuloVeic = nVeic === 1 ? "veículo" : "veículos";
+  const rotuloMarca = nMarcas === 1 ? "marca exclusiva" : "marcas exclusivas";
+  const registrado = nVeic === 1 ? "registrado" : "registrados";
+  const resumo =
+    `${formatarInteiro(nVeic)} ${rotuloVeic} de ` +
+    `${formatarInteiro(nMarcas)} ${rotuloMarca} ` +
+    `${registrado} ${opcoes.complemento}.`;
+
+  const chips = resultado.marcas
+    .map(
+      (m) =>
+        `<a class="exc-vizinha" href="${hashMarca(m.slug)}">${esc(m.nome)} ` +
+        `<span class="exc-vizinha-qtd">${formatarInteiro(m.total)}</span></a>`,
+    )
+    .join("");
+
+  const comparar = resultado.compararTop
+    ? `<a class="cmp-link-cidade" href="${esc(resultado.compararTop)}">` +
+      (nMarcas === 2 ? "Comparar as 2" : "Comparar top 3") +
+      `</a>`
+    : "";
+  const verTodos = `<a href="${HASH_EXCLUSIVOS}">Ver todas em Exclusivos →</a>`;
+  const acoes = [comparar, verTodos].filter(Boolean).join(" · ");
+
+  return (
+    `<section class="secao exc-lugar">` +
+    `<h3>${esc(opcoes.titulo)}</h3>` +
+    `<p class="exc-lugar-resumo">${resumo}</p>` +
+    `<div class="exc-vizinhas-lista">${chips}</div>` +
+    `<p class="exc-vizinhas-acoes">${acoes}</p>` +
+    `</section>`
+  );
 }
