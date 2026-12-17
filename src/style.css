@@ -44,6 +44,13 @@
   --mapa-foco-halo: #ffffff;
   --mapa-foco: #1f2328;
 
+  /* Composição da frota (Okabe–Ito, legível em claro e escuro). */
+  --composicao-automoveis: #0072b2;
+  --composicao-motos: #e69f00;
+  --composicao-caminhonetes: #009e73;
+  --composicao-caminhoes: #d55e00;
+  --composicao-outros: #cc79a7;
+
   color: var(--cor-texto);
   background-color: var(--cor-fundo);
 }
@@ -88,6 +95,12 @@
   --mapa-destaque: #fb923c;
   --mapa-foco-halo: #0b1120;
   --mapa-foco: #f8fafc;
+
+  --composicao-automoveis: #56b4e9;
+  --composicao-motos: #e69f00;
+  --composicao-caminhonetes: #33b88a;
+  --composicao-caminhoes: #ee8249;
+  --composicao-outros: #d99bbd;
 }
 
 html {
@@ -1325,6 +1338,108 @@ html[data-tema="escuro"] .busca-estrela {
 .dist-legenda .amostra-cor {
   border-radius: 2px;
   margin-right: 0.3rem;
+}
+
+/* Barra empilhada: composição da frota por grupos. */
+.composicao-frota {
+  margin: 0 0 1rem;
+}
+
+.composicao-titulo {
+  margin: 0 0 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.composicao-barra {
+  display: flex;
+  gap: 2px;
+  height: 15px;
+  margin: 0 0 0.55rem;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--cor-superficie-2);
+}
+
+.composicao-seg {
+  display: block;
+  min-width: 0;
+  flex-shrink: 1;
+  flex-basis: 0;
+}
+
+.composicao-seg--automoveis {
+  background: var(--composicao-automoveis);
+}
+.composicao-seg--motos {
+  background: var(--composicao-motos);
+}
+.composicao-seg--caminhonetes {
+  background: var(--composicao-caminhonetes);
+}
+.composicao-seg--caminhoes {
+  background: var(--composicao-caminhoes);
+}
+.composicao-seg--outros {
+  background: var(--composicao-outros);
+}
+
+.composicao-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.95rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8rem;
+  color: var(--cor-texto-suave);
+}
+
+.composicao-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  max-width: 100%;
+}
+
+.composicao-ponto {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.composicao-ponto--automoveis {
+  background: var(--composicao-automoveis);
+}
+.composicao-ponto--motos {
+  background: var(--composicao-motos);
+}
+.composicao-ponto--caminhonetes {
+  background: var(--composicao-caminhonetes);
+}
+.composicao-ponto--caminhoes {
+  background: var(--composicao-caminhoes);
+}
+.composicao-ponto--outros {
+  background: var(--composicao-outros);
+}
+
+.composicao-rotulo {
+  color: var(--cor-texto);
+}
+
+.composicao-pct {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.composicao-qtd {
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
 }
 
 @media (max-width: 600px) {
@@ -3590,6 +3705,11 @@ input:disabled {
     --mapa-destaque: #d9480f;
     --mapa-foco-halo: #ffffff;
     --mapa-foco: #1f2328;
+    --composicao-automoveis: #0072b2;
+    --composicao-motos: #e69f00;
+    --composicao-caminhonetes: #009e73;
+    --composicao-caminhoes: #d55e00;
+    --composicao-outros: #cc79a7;
     color: var(--cor-texto);
     background: #ffffff;
     background-color: #ffffff;
@@ -3784,7 +3904,10 @@ input:disabled {
   .dst-cartao,
   .cmp-ficha,
   .cmp-cartao-cresc,
-  .cmp-mm-cartao {
+  .cmp-mm-cartao,
+  .composicao-barra,
+  .composicao-seg,
+  .composicao-ponto {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }

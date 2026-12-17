@@ -27,6 +27,10 @@ import { cabecalhoEvolucao } from "./salvar-grafico";
 import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
 import {
+  renderizarComposicaoFrota,
+  valoresPorTipoDeLinha,
+} from "./composicao-frota";
+import {
   agregarLugar,
   coluna,
   distribuicaoTipos,
@@ -405,8 +409,10 @@ function secaoTipos(dados: Dados): string {
         `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td></tr>`,
     )
     .join("");
+  const valores = valoresPorTipoDeLinha(dados.frota.colunas, br.colunas);
   return (
     `<section class="secao"><h3>Distribuição por tipo de veículo</h3>` +
+    renderizarComposicaoFrota(valores, br.total) +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tipos">` +
     `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
     `<tbody>${corpo}</tbody>` +
