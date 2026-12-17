@@ -2,6 +2,7 @@
 
     python -m pipeline.atualizar --check              # compara o site com o manifesto local
     python -m pipeline.atualizar --check --remote     # atualiza os manifestos antes de comparar
+    python -m pipeline.atualizar --check --remote --json  # mesma verificação, saída em JSON
     python -m pipeline.atualizar --dry-run [--mes AAAA-MM]
     python -m pipeline.atualizar --apply [--mes AAAA-MM]
 
@@ -324,6 +325,35 @@ def validar_mes(mes: str, estado: Estado) -> str | None:
     return None
 
 
+def estado_json(estado: Estado) -> dict[str, Any]:
+    """Resumo da verificação em JSON (para automação, como o workflow mensal)."""
+    _, codigo = relatorio_check(estado)
+    passos = planejar(estado, estado.alvo)
+    return {
+        "mes_local": estado.site,
+        "mes_remoto": estado.senatran,
+        "atualizado": codigo == SAIDA_EM_DIA,
+        "mes_novo": estado.mes_novo,
+        "fonte": estado.fonte,
+        "fontes": {
+            "historico": estado.historico,
+            "marca_modelo": estado.mm,
+            "renavam": estado.renavam,
+            "dimensoes_site": estado.dim,
+            "dimensoes": estado.dimensoes,
+        },
+        "passos": [
+            {
+                "nome": p.nome,
+                "situacao": "rodaria" if p.comandos else "pendente",
+                "motivo": p.motivo,
+            }
+            for p in passos
+            if p.nome != "manifestos"
+        ],
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m pipeline.atualizar",
@@ -335,11 +365,19 @@ def main(argv: list[str] | None = None) -> int:
     modo.add_argument("--apply", action="store_true", help="executa os passos e npm run check:data")
     parser.add_argument("--mes", help="mês alvo AAAA-MM (padrão: o mais novo da SENATRAN)")
     parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="json_saida",
+        help="com --check, escreve o resultado em JSON na saída padrão",
+    )
+    parser.add_argument(
         "--remote",
         action="store_true",
         help="com --check, consulta a listagem do gov.br sem salvar o manifesto",
     )
     args = parser.parse_args(argv)
+    if args.json_saida and (args.dry_run or args.apply):
+        parser.error("--json só pode ser usado com --check")
 
     try:
         if args.check or not (args.dry_run or args.apply):
@@ -350,7 +388,10 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 estado = carregar_estado()
             texto, codigo = relatorio_check(estado)
-            print(texto)
+            if args.json_saida:
+                print(json.dumps(estado_json(estado), ensure_ascii=False, indent=2))
+            else:
+                print(texto)
             return codigo
 
         estado = carregar_estado()

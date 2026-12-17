@@ -139,3 +139,62 @@ def test_cli_remote_usa_manifesto_remoto(repo, monkeypatch, capsys):
     )
     assert A.main(["--check", "--remote"]) == A.SAIDA_MES_NOVO
     assert "(gov.br)" in capsys.readouterr().out
+
+
+def test_json_em_dia(repo):
+    data, man = repo
+    dados = A.estado_json(A.carregar_estado(data, man))
+    assert dados["mes_local"] == "2026-10"
+    assert dados["mes_remoto"] == "2026-10"
+    assert dados["atualizado"] is True
+    assert dados["mes_novo"] is False
+    assert dados["fontes"] == {
+        "historico": "2026-10",
+        "marca_modelo": "2026-10",
+        "renavam": "2026-10",
+        "dimensoes_site": "2026-10",
+        "dimensoes": "2026-10",
+    }
+    assert dados["passos"] == []
+
+
+def test_json_mes_novo(repo):
+    data, man = repo
+    _escrever(
+        man / "senatran.json",
+        {"months": {"2026-10": {"supported": True}, "2026-11": {"supported": True}}},
+    )
+    dados = A.estado_json(A.carregar_estado(data, man))
+    assert dados["mes_local"] == "2026-10"
+    assert dados["mes_remoto"] == "2026-11"
+    assert dados["atualizado"] is False
+    assert dados["mes_novo"] is True
+    passos = {p["nome"]: p["situacao"] for p in dados["passos"]}
+    assert passos["senatran"] == "rodaria"
+    assert passos["dim"] == "pendente"  # dimensões de 2026-11 ainda não publicadas
+
+
+def test_json_partes_atrasadas(repo):
+    data, man = repo
+    _escrever(data / "mm" / "indice.json", {"mes": "2026-09"})
+    dados = A.estado_json(A.carregar_estado(data, man))
+    assert dados["mes_novo"] is False
+    assert dados["atualizado"] is False
+    assert dados["fontes"]["marca_modelo"] == "2026-09"
+
+
+def test_cli_json_stdout_so_json(repo, monkeypatch, capsys):
+    data, man = repo
+    monkeypatch.setattr(A, "DATA_DIR", data)
+    monkeypatch.setattr(A, "MANIFEST_DIR", man)
+    monkeypatch.setattr(
+        A, "buscar_manifesto_remoto", lambda: {"months": {"2026-11": {"supported": True}}}
+    )
+    assert A.main(["--check", "--remote", "--json"]) == A.SAIDA_MES_NOVO
+    dados = json.loads(capsys.readouterr().out)
+    assert dados["mes_remoto"] == "2026-11"
+    assert dados["fonte"] == "gov.br"
+    assert dados["atualizado"] is False
+    with pytest.raises(SystemExit) as e:
+        A.main(["--apply", "--json"])
+    assert e.value.code == 2

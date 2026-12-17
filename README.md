@@ -240,6 +240,7 @@ Quando sai um mês novo da SENATRAN, `pipeline/atualizar.py` confere e atualiza 
 ```sh
 python -m pipeline.atualizar --check           # compara public/data/meta.json com o manifesto local
 python -m pipeline.atualizar --check --remote  # consulta a listagem do gov.br (sem salvar o manifesto)
+python -m pipeline.atualizar --check --json    # mesma verificação, com o resultado em JSON
 python -m pipeline.atualizar --dry-run         # mostra os comandos que rodariam, sem alterar nada
 python -m pipeline.atualizar --apply           # roda os passos e termina com npm run check:data
 ```
@@ -250,6 +251,14 @@ python -m pipeline.atualizar --apply           # roda os passos e termina com np
 - Os passos seguem a ordem manifestos, `senatran`, `build` (site), `build-historico`,
   dimensões e RENAVAM (marca/modelo). Se as dimensões ou o RENAVAM do mês ainda não foram
   publicados, esse passo é pulado e aparece como "aguardando".
+- `--json` (só com `--check`) escreve um objeto JSON com `mes_local` (mês do site), `mes_remoto`
+  (último mês da SENATRAN), `atualizado` (`true` se o site está em dia), `mes_novo`, `fonte`,
+  `fontes` (mês de cada parte: série histórica, marca/modelo, RENAVAM e dimensões) e `passos`.
+- O workflow [`.github/workflows/checar-dados.yml`](.github/workflows/checar-dados.yml) roda
+  `python -m pipeline.atualizar --check --remote --json` nos dias 18 e 28 de cada mês (12:00 UTC,
+  09:00 em Brasília) e também manualmente pela aba Actions. Se houver mês novo da SENATRAN, ele abre
+  uma issue `Nova base SENATRAN disponível: AAAA-MM` (sem duplicar se já existir uma aberta); se o
+  site estiver em dia, só registra isso no log.
 
 - `pipeline/manifest/senatran.json`: mês → URL de download, nome, formato e data de modificação.
   Os nomes dos arquivos mudam todo mês, por isso o manifesto é versionado no repositório.
