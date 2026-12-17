@@ -137,6 +137,23 @@ body {
   flex-direction: column;
 }
 
+/*
+ * Modo página (qualquer rota que não seja o mapa): o body precisa crescer com
+ * o conteúdo. Com height:100% + #conteudo-principal { min-height:0 }, o rodapé
+ * ficava preso na base da viewport e atravessava tabelas/cards ao rolar.
+ * O mapa (#/) mantém height:100% para #mapa-area preencher a tela.
+ */
+body.em-pagina,
+body:has(#pagina-municipio:not([hidden])) {
+  height: auto;
+  min-height: 100%;
+}
+
+body.em-pagina #conteudo-principal,
+body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
+  min-height: auto;
+}
+
 /* Skip link: oculto até receber foco pelo teclado. */
 .pular-conteudo {
   position: absolute;
@@ -339,8 +356,10 @@ body {
 }
 
 .rodape {
+  flex-shrink: 0;
   padding: 0.4rem 1rem;
   border-top: 1px solid var(--cor-borda);
+  background: var(--cor-fundo);
   font-size: 0.75rem;
   color: var(--cor-texto-suave);
 }

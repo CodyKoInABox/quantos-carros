@@ -51,6 +51,7 @@ import { guardarBuscaMapa } from "./memoria-mapa";
 import { TITULO_MAPA, tituloPagina } from "./titulos";
 import { iniciarTema } from "./tema";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
+import { aplicarClasseEmPagina, rotaEmPagina } from "./layout-pagina";
 import { camadaDoTipo, carregarCamadaVeiculo, tituloDaLegenda } from "./camada";
 import type { Camada } from "./camada";
 import {
@@ -1476,6 +1477,8 @@ async function iniciar(): Promise<void> {
     const navTopo = document.querySelector(".nav-topo");
     const mostrarRota = () => {
       const rota = lerRota(window.location.hash, (c) => c in dados.municipios);
+      // Libera altura do body nas páginas roláveis (evita rodapé no meio do conteúdo).
+      aplicarClasseEmPagina(document.body, rotaEmPagina(rota));
       if (navTopo) atualizarNavTopo(navTopo, paginaNavAtiva(rota.pagina));
       sincronizarQueryRota(rota.pagina === "mapa");
       if (rota.pagina !== "ranking-municipios") delete pagina.dataset.rmAba;
