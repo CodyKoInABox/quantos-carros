@@ -49,7 +49,7 @@ export interface ItemCartaoExclusivos {
 
 /** Modelo do cartão de `#/exclusivos`. */
 export interface DadosCartaoExclusivos {
-  /** Ex.: `"Marcas exclusivas e superesportivos"` ou rótulo da categoria. */
+  /** Ex.: `"Carros exclusivos"`, `"Motos exclusivas"` ou rótulo da categoria. */
   titulo: string;
   /** Totais do recorte (veículos, marcas, raridades). */
   subtitulo: string;
@@ -110,7 +110,8 @@ export function nomeArquivoCartaoExclusivos(
 export function tituloCartaoExclusivos(
   categoria: CategoriaExclusivos | "todas",
 ): string {
-  if (categoria === "todas") return "Marcas exclusivas e superesportivos";
+  if (categoria === "todas") return "Carros exclusivos";
+  if (categoria === "motos-exclusivas") return "Motos exclusivas";
   return (
     CATALOGO_EXCLUSIVOS.find((c) => c.id === categoria)?.rotulo ?? categoria
   );

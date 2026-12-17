@@ -89,9 +89,8 @@ describe("nomeArquivoCartaoExclusivos", () => {
 
 describe("título e subtítulo", () => {
   it("usa o título geral ou o rótulo da categoria", () => {
-    expect(tituloCartaoExclusivos("todas")).toBe(
-      "Marcas exclusivas e superesportivos",
-    );
+    expect(tituloCartaoExclusivos("todas")).toBe("Carros exclusivos");
+    expect(tituloCartaoExclusivos("motos-exclusivas")).toBe("Motos exclusivas");
     expect(tituloCartaoExclusivos("superesportivos")).toBe(
       "Superesportivos e hipercarros",
     );
@@ -134,7 +133,7 @@ describe("prepararCartaoExclusivos", () => {
     const m = montarExclusivos(indice, "todas");
     const cartao = prepararCartaoExclusivos(m, mesFmt);
     expect(cartao).not.toBeNull();
-    expect(cartao!.titulo).toBe("Marcas exclusivas e superesportivos");
+    expect(cartao!.titulo).toBe("Carros exclusivos");
     expect(cartao!.itens).toHaveLength(5);
     expect(cartao!.itens[0]!.fracao).toBe(1);
     expect(cartao!.itens[0]!.posicao).toBe(1);
@@ -269,7 +268,7 @@ describe("cache da página e wiring", () => {
 
 describe("desenharCartaoExclusivos", () => {
   const amostra: DadosCartaoExclusivos = {
-    titulo: "Marcas exclusivas e superesportivos",
+    titulo: "Carros exclusivos",
     subtitulo: "12.345 veículos · 28 marcas · 5 raridades (< 10)",
     itens: [
       {
@@ -328,7 +327,7 @@ describe("desenharCartaoExclusivos", () => {
         (c) => c[0],
       );
       expect(textos).toContain("Quantos Carros · Exclusivos");
-      expect(textos).toContain("Marcas exclusivas e superesportivos");
+      expect(textos).toContain("Carros exclusivos");
       expect(textos.some((t) => String(t).includes("Porsche"))).toBe(true);
       expect(textos.some((t) => String(t).includes("Cayenne"))).toBe(true);
       expect(textos).toContain(amostra.fonte);

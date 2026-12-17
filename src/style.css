@@ -2576,6 +2576,11 @@ button.cmp-exemplo {
   border-bottom: 1px solid var(--cor-borda);
 }
 
+/* Abas Carros | Motos em #/exclusivos */
+.abas-exclusivos {
+  margin-top: 0.2rem;
+}
+
 /* Cinco abas do comparador: cabem em 320px sem rolagem horizontal. */
 .abas-comparar {
   flex-wrap: nowrap;

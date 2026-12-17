@@ -5,6 +5,7 @@ import { decodificarIndice } from "./mm";
 import type { IndiceMM } from "./mm";
 import {
   CATALOGO_EXCLUSIVOS,
+  CATEGORIAS_CARROS_EXCLUSIVOS,
   COMPARATIVOS_EXCLUSIVOS,
   ESTADO_EXCLUSIVOS_PADRAO,
   LIMIAR_RARIDADE,
@@ -18,6 +19,7 @@ import {
   LIMITE_MODELOS_PADRAO,
   csvExclusivos,
   csvModelosExclusivos,
+  ehCategoriaMoto,
   ehRotaExclusivos,
   exclusivosDoBrasil,
   exclusivosDoLugar,
@@ -43,6 +45,7 @@ import {
   rotuloCategoriaExclusiva,
   slugPaisOrigem,
   sortearMarcaExclusiva,
+  tipoExclusivoDaCategoria,
   topModelosExclusivos,
   vizinhasExclusivas,
   type CategoriaExclusivos,
@@ -129,15 +132,37 @@ describe("constantes", () => {
     );
   });
 
-  it("tem 5 comparativos prontos", () => {
-    expect(COMPARATIVOS_EXCLUSIVOS).toHaveLength(5);
+  it("tem comparativos prontos separados por tipo (carros × motos)", () => {
+    expect(COMPARATIVOS_EXCLUSIVOS).toHaveLength(6);
     expect(COMPARATIVOS_EXCLUSIVOS.map((c) => c.titulo)).toEqual([
       "Ferrari × Lamborghini × McLaren",
       "Rolls-Royce × Bentley × Aston Martin",
       "Porsche × Ferrari × Maserati",
       "Tesla × Rivian × Zeekr",
       "Ducati × MV Agusta × Indian",
+      "Harley-Davidson × Triumph × Ducati",
     ]);
+    expect(
+      COMPARATIVOS_EXCLUSIVOS.filter((c) => c.tipo === "carros"),
+    ).toHaveLength(4);
+    expect(
+      COMPARATIVOS_EXCLUSIVOS.filter((c) => c.tipo === "motos"),
+    ).toHaveLength(2);
+  });
+
+  it("helpers separam carros e motos", () => {
+    expect(CATEGORIAS_CARROS_EXCLUSIVOS).toEqual([
+      "superesportivos",
+      "alto-luxo",
+      "esportivos-iconicos",
+      "eletricos-exclusivos",
+    ]);
+    expect(ehCategoriaMoto("motos-exclusivas")).toBe(true);
+    expect(ehCategoriaMoto("todas")).toBe(false);
+    expect(ehCategoriaMoto("superesportivos")).toBe(false);
+    expect(tipoExclusivoDaCategoria("todas")).toBe("carros");
+    expect(tipoExclusivoDaCategoria("alto-luxo")).toBe("carros");
+    expect(tipoExclusivoDaCategoria("motos-exclusivas")).toBe("motos");
   });
 });
 
@@ -313,15 +338,29 @@ describe("sortearMarcaExclusiva", () => {
 });
 
 describe("montarExclusivos", () => {
-  it("monta todas as categorias com totais reais e ordenação", () => {
+  it("monta só as 4 categorias de carros em 'todas' (zero motos)", () => {
     const m = montarExclusivos(indice, "todas");
     expect(m.categoria).toBe("todas");
-    expect(m.grupos.length).toBe(CATALOGO_EXCLUSIVOS.length);
+    expect(m.grupos.length).toBe(CATEGORIAS_CARROS_EXCLUSIVOS.length);
+    expect(m.grupos.every((g) => g.id !== "motos-exclusivas")).toBe(true);
+    expect(m.marcas.every((x) => x.categoria !== "motos-exclusivas")).toBe(
+      true,
+    );
+    expect(m.marcas.some((x) => x.slug === "ducati")).toBe(false);
+    expect(m.marcas.some((x) => x.slug === "harley-davidson")).toBe(false);
     expect(m.resumo.totalMarcas).toBe(m.marcas.length);
     expect(m.resumo.totalVeiculos).toBe(
       m.marcas.reduce((s, x) => s + x.total, 0),
     );
     expect(m.resumo.lider?.slug).toBe(m.marcas[0]!.slug);
+    expect(m.comparativos.some((c) => c.titulo.includes("Ducati"))).toBe(false);
+    expect(
+      m.comparativos.every((c) =>
+        COMPARATIVOS_EXCLUSIVOS.some(
+          (x) => x.titulo === c.titulo && x.tipo === "carros",
+        ),
+      ),
+    ).toBe(true);
 
     for (let i = 1; i < m.marcas.length; i++) {
       expect(m.marcas[i - 1]!.total).toBeGreaterThanOrEqual(m.marcas[i]!.total);
@@ -344,6 +383,28 @@ describe("montarExclusivos", () => {
 
     const detomaso = m.marcas.find((x) => x.slug === "detomaso");
     expect(detomaso?.nome).toBe("De Tomaso");
+  });
+
+  it("monta só motos-exclusivas no recorte de motos", () => {
+    const m = montarExclusivos(indice, "motos-exclusivas");
+    expect(m.categoria).toBe("motos-exclusivas");
+    expect(m.grupos).toHaveLength(1);
+    expect(m.grupos[0]!.id).toBe("motos-exclusivas");
+    expect(m.marcas.every((x) => x.categoria === "motos-exclusivas")).toBe(
+      true,
+    );
+    expect(m.marcas.some((x) => x.slug === "ducati")).toBe(true);
+    expect(m.marcas.some((x) => x.slug === "ferrari")).toBe(false);
+    expect(
+      m.comparativos.every((c) =>
+        COMPARATIVOS_EXCLUSIVOS.some(
+          (x) => x.titulo === c.titulo && x.tipo === "motos",
+        ),
+      ),
+    ).toBe(true);
+    expect(m.comparativos.some((c) => c.titulo.includes("Ferrari"))).toBe(
+      false,
+    );
   });
 
   it("marca raridades com total < LIMIAR_RARIDADE", () => {
@@ -1961,10 +2022,10 @@ describe("integração em pagina-brasil", () => {
 });
 
 describe("comparativos e chips", () => {
-  it("monta hrefs só com slugs existentes", () => {
-    const links = montarComparativosExclusivos(indice);
-    expect(links.length).toBe(5);
-    for (const l of links) {
+  it("monta hrefs só com slugs existentes e separa carros de motos", () => {
+    const carros = montarComparativosExclusivos(indice, "todas");
+    expect(carros.length).toBe(4);
+    for (const l of carros) {
       expect(l.slugs.length).toBeGreaterThanOrEqual(2);
       expect(l.href.startsWith("#/comparar/marcas?itens=")).toBe(true);
       for (const s of l.slugs) {
@@ -1972,20 +2033,36 @@ describe("comparativos e chips", () => {
         expect(m && m.total > 0).toBe(true);
       }
     }
-    expect(links[0]!.href).toContain("ferrari");
-    expect(links[0]!.href).toContain("lamborghini");
-    expect(links[0]!.href).toContain("mclaren");
+    expect(carros[0]!.href).toContain("ferrari");
+    expect(carros[0]!.href).toContain("lamborghini");
+    expect(carros[0]!.href).toContain("mclaren");
+    expect(carros.every((c) => !c.titulo.includes("Ducati"))).toBe(true);
+
+    const motos = montarComparativosExclusivos(indice, "motos-exclusivas");
+    expect(motos.length).toBe(2);
+    expect(motos.map((c) => c.titulo)).toEqual([
+      "Ducati × MV Agusta × Indian",
+      "Harley-Davidson × Triumph × Ducati",
+    ]);
+    expect(motos.every((c) => !c.titulo.includes("Ferrari"))).toBe(true);
   });
 
-  it("chips de categoria marcam o ativo e preservam filtros", () => {
+  it("chips de categoria são só de carros, marcam o ativo e preservam filtros", () => {
     const chips = chipsCategoriaExclusivos("alto-luxo");
+    expect(chips.map((c) => c.id)).toEqual([
+      "todas",
+      ...CATEGORIAS_CARROS_EXCLUSIVOS,
+    ]);
+    expect(chips.some((c) => c.id === "motos-exclusivas")).toBe(false);
     expect(chips[0]).toMatchObject({
       id: "todas",
+      rotulo: "Todos os carros",
       href: "#/exclusivos",
       ativo: false,
     });
     const luxo = chips.find((c) => c.id === "alto-luxo");
     expect(luxo?.ativo).toBe(true);
+    expect(luxo?.rotulo).toBe("Alto luxo");
     expect(luxo?.href).toBe("#/exclusivos?cat=alto-luxo");
 
     const comFiltro = chipsCategoriaExclusivos({
