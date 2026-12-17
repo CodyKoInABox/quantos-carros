@@ -1,4 +1,4 @@
-/** Tabela de todos os municípios de um estado: filtro, ordenação e paginação. Contas puras, sem DOM. */
+/** Tabela de todos os municípios (estado ou região): filtro, ordenação e paginação. Contas puras, sem DOM. */
 
 import { normalizar } from "./busca";
 import type { MunicipioLugar } from "./regiao-estado";
@@ -40,6 +40,28 @@ export function infoOrdemMunicipiosEstado(ordem: OrdemMunicipiosEstado): {
     ORDENS_MUNICIPIOS_ESTADO.find((o) => o.valor === ordem) ??
     ORDENS_MUNICIPIOS_ESTADO[0]!
   );
+}
+
+/** UFs da região (ou da lista), em ordem A–Z. */
+export function ufsOrdenadas(ufs: readonly string[]): string[] {
+  return [...new Set(ufs.map((u) => u.toUpperCase()))].sort((a, b) =>
+    a.localeCompare(b, "pt-BR"),
+  );
+}
+
+/** Ex.: "Todas as UFs (9)". */
+export function rotuloTodasUfs(n: number): string {
+  return `Todas as UFs (${n.toLocaleString("pt-BR")})`;
+}
+
+/** Filtra por UF. Vazio / null = todas as UFs do escopo. */
+export function filtrarMunicipiosPorUf(
+  lista: readonly MunicipioLugar[],
+  uf: string | null | undefined,
+): MunicipioLugar[] {
+  const u = (uf ?? "").trim().toUpperCase();
+  if (!u) return [...lista];
+  return lista.filter((m) => m.uf === u);
 }
 
 /** Filtro por nome, sem acento nem maiúsculas. Texto vazio = tudo. */
@@ -86,15 +108,16 @@ export function ordenarMunicipiosEstado(
   });
 }
 
-/** Filtra e ordena de uma vez. */
+/** Filtra (UF opcional + nome) e ordena de uma vez. */
 export function prepararMunicipiosEstado(
   lista: readonly MunicipioLugar[],
   texto: string,
   ordem: OrdemMunicipiosEstado,
   crescimentos?: ReadonlyMap<string, number | null> | null,
+  uf?: string | null,
 ): MunicipioLugar[] {
   return ordenarMunicipiosEstado(
-    filtrarMunicipiosEstado(lista, texto),
+    filtrarMunicipiosEstado(filtrarMunicipiosPorUf(lista, uf), texto),
     ordem,
     crescimentos,
   );
