@@ -15,6 +15,7 @@ import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
 import {
   HASH_BRASIL,
+  HASH_EXCLUSIVOS,
   hashEstado,
   hashMarca,
   hashModelo,
@@ -602,6 +603,7 @@ function htmlMarcas(
           ),
         ),
         `<a href="${esc(hashRanking(null))}">Ver ranking</a>`,
+        `<a href="${HASH_EXCLUSIVOS}">Ver marcas exclusivas e superesportivos →</a>`,
       ],
     }) +
     cartaoSimples({
@@ -767,7 +769,8 @@ export function renderizarDestaques(
         : "Totais nacionais do RENAVAM (grupo veículo, sem reboques e máquinas).",
     ) +
     `<p class="nota dst-rodape-nota">Fonte: SENATRAN (frota por município e tipo, combustível, cor, marcas/modelos) e IBGE (população). ` +
-    `<a href="${HASH_BRASIL}">Visão geral do Brasil</a> · <a href="${esc(hashRanking(null))}">Rankings</a>.</p>`;
+    `<a href="${HASH_BRASIL}">Visão geral do Brasil</a> · <a href="${esc(hashRanking(null))}">Rankings</a> · ` +
+    `<a href="${HASH_EXCLUSIVOS}">Exclusivos</a>.</p>`;
 
   document.title = tituloPagina(titulo);
   ligarControles(filtro);

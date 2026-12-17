@@ -41,6 +41,7 @@ import type {
   ResumoRankingMM,
   TipoRankingMM,
 } from "./ranking-mm";
+import { HASH_EXCLUSIVOS } from "./rotas";
 
 export interface OpcoesVistaMM {
   indice: IndiceMM;
@@ -140,6 +141,7 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
   return (
     `<section class="secao rmm" id="rmm"><h3>Explorar o ranking</h3>` +
     faixaPresets(e, uf) +
+    `<p class="rmm-nota rmm-descoberta"><a href="${HASH_EXCLUSIVOS}">Ver marcas exclusivas e superesportivos →</a></p>` +
     `<div class="lista-controles rmm-controles">` +
     `<label>Mostrar <select id="rmm-tipo"><option value=""${tipo === "" ? " selected" : ""}>Visão geral</option><option value="marcas"${tipo === "marcas" ? " selected" : ""}>Marcas</option><option value="modelos"${tipo === "modelos" ? " selected" : ""}>Modelos</option></select></label>` +
     `<label>Ordenar por <select id="rmm-ordem"${e.tipo === null ? " disabled" : ""}>${ordens}</select></label>` +

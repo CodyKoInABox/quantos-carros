@@ -4,7 +4,8 @@
  */
 
 import { hashCompararMM } from "./comparar-mm-rotas";
-import type { IndiceMM, Marca } from "./mm";
+import { gerarCsv } from "./csv";
+import type { IndiceMM, Marca, Modelo } from "./mm";
 import { HASH_EXCLUSIVOS } from "./rotas";
 
 /** Marcas com menos unidades que este limiar ganham o selo de raridade. */
@@ -181,6 +182,12 @@ export const COMPARATIVOS_EXCLUSIVOS: readonly {
   },
 ];
 
+export interface TopModeloExclusivo {
+  nome: string;
+  slug: string;
+  total: number;
+}
+
 export interface MarcaExclusiva {
   slug: string;
   nome: string;
@@ -188,6 +195,10 @@ export interface MarcaExclusiva {
   total: number;
   categoria: CategoriaExclusivos;
   raridade: boolean;
+  /** Até 3 modelos de maior frota (sem genéricos). */
+  topModelos: TopModeloExclusivo[];
+  /** Quantidade de modelos válidos (não genéricos) no índice. */
+  qtdModelos: number;
 }
 
 export interface GrupoExclusivos {
@@ -257,8 +268,38 @@ function mapaMarcas(indice: IndiceMM): Map<string, Marca> {
   return m;
 }
 
+/** Entrada genérica do RENAVAM (sem modelo útil para listar). */
+export function modeloGenerico(m: Pick<Modelo, "nome" | "slug">): boolean {
+  const slug = (m.slug ?? "").trim().toLowerCase();
+  if (!slug || slug === "sem-modelo-informado") return true;
+  return m.nome.trim().toLowerCase() === "sem modelo informado";
+}
+
+function modelosDaMarca(
+  indice: IndiceMM,
+  marcaId: number,
+): { topModelos: TopModeloExclusivo[]; qtdModelos: number } {
+  const validos: TopModeloExclusivo[] = [];
+  for (const mod of indice.modelos) {
+    if (mod.marca !== marcaId || modeloGenerico(mod)) continue;
+    validos.push({ nome: mod.nome, slug: mod.slug, total: mod.total });
+  }
+  validos.sort(
+    (a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  return { topModelos: validos.slice(0, 3), qtdModelos: validos.length };
+}
+
 function ordenarPorTotal(a: MarcaExclusiva, b: MarcaExclusiva): number {
   return b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR");
+}
+
+function rotuloCategoria(id: CategoriaExclusivos): string {
+  return CATALOGO_EXCLUSIVOS.find((c) => c.id === id)?.rotulo ?? id;
+}
+
+function formatarTopModelosCsv(top: readonly TopModeloExclusivo[]): string {
+  return top.map((m) => `${m.nome} (${m.total})`).join(" | ");
 }
 
 /** Comparativos com pelo menos 2 slugs presentes e com frota > 0. */
@@ -302,6 +343,7 @@ export function montarExclusivos(
     for (const e of cat.marcas) {
       const m = mapa.get(e.slug);
       if (!m || m.total <= 0) continue;
+      const { topModelos, qtdModelos } = modelosDaMarca(indice, m.id);
       marcas.push({
         slug: e.slug,
         nome: e.nome,
@@ -309,6 +351,8 @@ export function montarExclusivos(
         total: m.total,
         categoria: cat.id,
         raridade: m.total < LIMIAR_RARIDADE,
+        topModelos,
+        qtdModelos,
       });
     }
     marcas.sort(ordenarPorTotal);
@@ -365,4 +409,42 @@ export function chipsCategoriaExclusivos(
       ativo: ativa === c.id,
     })),
   ];
+}
+
+const COLUNAS_CSV_EXCLUSIVOS = [
+  "marca",
+  "categoria",
+  "origem",
+  "veiculos",
+  "modelos_registrados",
+  "top_modelos",
+  "raridade",
+  "mes_referencia",
+] as const;
+
+/**
+ * CSV do recorte de `#/exclusivos` (UTF-8 com BOM, separador `;`).
+ * Uma linha por marca do recorte já filtrado/ordenado.
+ */
+export function csvExclusivos(dados: ExclusivosMontados, mes: string): string {
+  const linhas = dados.marcas.map((m) => [
+    m.nome,
+    rotuloCategoria(m.categoria),
+    m.origem,
+    m.total,
+    m.qtdModelos,
+    formatarTopModelosCsv(m.topModelos),
+    m.raridade ? "sim" : "nao",
+    mes,
+  ]);
+  return gerarCsv(COLUNAS_CSV_EXCLUSIVOS, linhas);
+}
+
+/** Nome do arquivo CSV conforme a categoria filtrada. */
+export function nomeArquivoCsvExclusivos(
+  categoria: CategoriaExclusivos | "todas" = "todas",
+): string {
+  if (!categoria || categoria === "todas")
+    return "quantos-carros-exclusivos.csv";
+  return "quantos-carros-exclusivos-" + categoria + ".csv";
 }

@@ -3732,6 +3732,35 @@ input:disabled {
   text-transform: uppercase;
 }
 
+.exc-modelos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  font-size: 0.82rem;
+  color: var(--cor-texto-suave);
+}
+
+.exc-modelo-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  text-decoration-color: color-mix(in srgb, var(--cor-link) 45%, transparent);
+}
+
+.exc-modelo-link:hover,
+.exc-modelo-link:focus-visible {
+  color: var(--cor-link);
+  text-decoration-color: currentColor;
+}
+
+.exc-modelo-qtd {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .exc-acoes {
   margin: 0.65rem 0 0;
   font-size: 0.88rem;
@@ -3740,6 +3769,11 @@ input:disabled {
 
 .exc-rodape {
   margin: 1rem 0 1.25rem;
+}
+
+.rmm-descoberta {
+  margin: 0.35rem 0 0.55rem;
+  font-size: 0.88rem;
 }
 
 @media (max-width: 390px) {
