@@ -31,6 +31,8 @@ import {
   nomePaisExclusivo,
   paisDaOrigem,
   paisesExclusivos,
+  partesOrigem,
+  renderizarOrigemClicavel,
   renderizarSecaoExclusivosComparacao,
   renderizarSecaoExclusivosLugar,
   renderizarTabelaExclusivosComparacao,
@@ -414,6 +416,47 @@ describe("país de origem", () => {
     expect(nomePaisExclusivo("italia")).toBe("Itália");
     expect(nomePaisExclusivo("eua")).toBe("EUA");
     expect(nomePaisExclusivo("marte")).toBeNull();
+  });
+
+  it("partesOrigem separa país, slug, detalhe e hrefPais", () => {
+    expect(partesOrigem("Itália · superesportivos")).toEqual({
+      pais: "Itália",
+      paisSlug: "italia",
+      detalhe: "superesportivos",
+      hrefPais: "#/exclusivos?pais=italia",
+    });
+    expect(partesOrigem("Reino Unido · ultra-luxo")).toEqual({
+      pais: "Reino Unido",
+      paisSlug: "reino-unido",
+      detalhe: "ultra-luxo",
+      hrefPais: "#/exclusivos?pais=reino-unido",
+    });
+    expect(partesOrigem("EUA/Irlanda · ícone pop")).toEqual({
+      pais: "EUA/Irlanda",
+      paisSlug: "eua-irlanda",
+      detalhe: "ícone pop",
+      hrefPais: "#/exclusivos?pais=eua-irlanda",
+    });
+    expect(partesOrigem("Alemanha")).toEqual({
+      pais: "Alemanha",
+      paisSlug: "alemanha",
+      detalhe: null,
+      hrefPais: "#/exclusivos?pais=alemanha",
+    });
+  });
+
+  it("renderizarOrigemClicavel gera link ?pais= e preserva detalhe escapado", () => {
+    expect(renderizarOrigemClicavel("Itália · superesportivos")).toBe(
+      `<a class="exc-origem-link" href="#/exclusivos?pais=italia">Itália</a> · superesportivos`,
+    );
+    expect(renderizarOrigemClicavel("Reino Unido")).toBe(
+      `<a class="exc-origem-link" href="#/exclusivos?pais=reino-unido">Reino Unido</a>`,
+    );
+    expect(
+      renderizarOrigemClicavel('EUA · luxo <"premium">', "exc-origem-link"),
+    ).toBe(
+      `<a class="exc-origem-link" href="#/exclusivos?pais=eua">EUA</a> · luxo &lt;&quot;premium&quot;&gt;`,
+    );
   });
 
   it("lista países únicos do recorte ordenados por frota", () => {
@@ -885,6 +928,9 @@ describe("buscarCatalogoExclusivo", () => {
       categoria: "superesportivos",
       rotuloCategoria: "Superesportivos e hipercarros",
       origem: "Itália · superesportivos",
+      pais: "Itália",
+      paisSlug: "italia",
+      hrefPais: "#/exclusivos?pais=italia",
       hrefCategoria: "#/exclusivos?cat=superesportivos",
     });
 
@@ -893,7 +939,17 @@ describe("buscarCatalogoExclusivo", () => {
       slug: "rolls-royce",
       nomeExibicao: "Rolls-Royce",
       categoria: "alto-luxo",
+      pais: "Reino Unido",
+      paisSlug: "reino-unido",
+      hrefPais: "#/exclusivos?pais=reino-unido",
       hrefCategoria: "#/exclusivos?cat=alto-luxo",
+    });
+
+    const delorean = buscarCatalogoExclusivo("delorean");
+    expect(delorean).toMatchObject({
+      pais: "EUA/Irlanda",
+      paisSlug: "eua-irlanda",
+      hrefPais: "#/exclusivos?pais=eua-irlanda",
     });
   });
 
@@ -1325,6 +1381,7 @@ describe("integração em pagina-mm", () => {
     );
     expect(src).toContain("buscarCatalogoExclusivo");
     expect(src).toContain("vizinhasExclusivas");
+    expect(src).toContain("renderizarOrigemClicavel");
     expect(src).toContain("exc-selo-link");
     expect(src).toContain("exc-badge-raridade");
     expect(src).toContain("Outras marcas em");
