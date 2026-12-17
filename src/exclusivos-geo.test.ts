@@ -4,13 +4,16 @@ import type { Dados } from "./dados";
 import { ESTADO_EXCLUSIVOS_PADRAO, type EstadoExclusivos } from "./exclusivos";
 import {
   agregarExclusivosPorLocal,
+  csvEstadosExclusivos,
   csvExclusivosGeoCidades,
   linkCompararTopCidadesExclusivos,
   linkCompararTopEstadosExclusivos,
   nomeArquivoCsvExclusivosGeo,
+  nomeCsvEstadosExclusivos,
   POP_MINIMA_EXCLUSIVOS_PER_CAPITA,
   somarPosicoesMarcas,
   type CidadeExclusivosGeo,
+  type EstadoExclusivosGeo,
 } from "./exclusivos-geo";
 import type { ArquivoMarca } from "./mm";
 
@@ -97,6 +100,7 @@ describe("agregarExclusivosPorLocal", () => {
     expect(r.cidadesPorTotal).toHaveLength(4);
     expect(r.cidadesPor100Mil).toHaveLength(3);
     expect(r.estados).toHaveLength(3);
+    expect(r.estadosPor100Mil).toHaveLength(3);
   });
 
   it("ordena cidades por total e calcula por 100 mil", () => {
@@ -129,19 +133,55 @@ describe("agregarExclusivosPorLocal", () => {
     expect(r.cidadesPor100Mil[0]!.por100Mil).toBeCloseTo(40);
   });
 
-  it("agrega estados com percentuais", () => {
+  it("agrega estados com população, por 100 mil e percentuais", () => {
     const r = agregarExclusivosPorLocal(dados, porPosicao, 10);
     expect(r.estados).toEqual([
-      { uf: "SP", nome: "São Paulo", total: 40, pct: 40 / 64 },
-      { uf: "RJ", nome: "Rio de Janeiro", total: 20, pct: 20 / 64 },
-      { uf: "RO", nome: "Rondônia", total: 4, pct: 4 / 64 },
+      {
+        uf: "SP",
+        nome: "São Paulo",
+        populacao: 125_000,
+        total: 40,
+        por100Mil: 32,
+        pct: 40 / 64,
+      },
+      {
+        uf: "RJ",
+        nome: "Rio de Janeiro",
+        populacao: 80_000,
+        total: 20,
+        por100Mil: 25,
+        pct: 20 / 64,
+      },
+      {
+        uf: "RO",
+        nome: "Rondônia",
+        populacao: 5_000,
+        total: 4,
+        por100Mil: 80,
+        pct: 4 / 64,
+      },
     ]);
+  });
+
+  it("ordena estados por 100 mil hab. (menor estado lidera per capita)", () => {
+    const r = agregarExclusivosPorLocal(dados, porPosicao, 10);
+    // SP lidera em total (40); RO lidera per capita (80/100 mil)
+    expect(r.estados.map((e) => e.uf)).toEqual(["SP", "RJ", "RO"]);
+    expect(r.estadosPor100Mil.map((e) => e.uf)).toEqual(["RO", "SP", "RJ"]);
+    expect(r.estadosPor100Mil[0]).toMatchObject({
+      uf: "RO",
+      total: 4,
+      por100Mil: 80,
+    });
+    expect(r.estados[0]).toMatchObject({ uf: "SP", total: 40, por100Mil: 32 });
   });
 
   it("respeita o limite", () => {
     const r = agregarExclusivosPorLocal(dados, porPosicao, 2);
     expect(r.cidadesPorTotal).toHaveLength(2);
     expect(r.estados).toHaveLength(2);
+    expect(r.estadosPor100Mil).toHaveLength(2);
+    expect(r.estadosPor100Mil.map((e) => e.uf)).toEqual(["RO", "SP"]);
   });
 
   it("caso vazio", () => {
@@ -151,6 +191,7 @@ describe("agregarExclusivosPorLocal", () => {
       cidadesPorTotal: [],
       cidadesPor100Mil: [],
       estados: [],
+      estadosPor100Mil: [],
       cidadesComRegistro: 0,
     });
   });
@@ -259,6 +300,106 @@ describe("nomeArquivoCsvExclusivosGeo", () => {
       ),
     ).toBe(
       "quantos-carros-exclusivos-geo-por100mil-alto-luxo-reino-unido-raras-2026-03.csv",
+    );
+  });
+});
+
+describe("csvEstadosExclusivos", () => {
+  const estado = (
+    parcial: Partial<EstadoExclusivosGeo> & Pick<EstadoExclusivosGeo, "uf">,
+  ): EstadoExclusivosGeo => ({
+    nome: "São Paulo",
+    populacao: 125_000,
+    total: 40,
+    por100Mil: 32,
+    pct: 0.625,
+    ...parcial,
+  });
+
+  it("inclui BOM, cabeçalho e % do recorte", () => {
+    const csv = csvEstadosExclusivos([
+      estado({ uf: "SP", pct: 40 / 64 }),
+      estado({
+        uf: "RJ",
+        nome: "Rio de Janeiro",
+        populacao: 80_000,
+        total: 20,
+        por100Mil: 25,
+        pct: 20 / 64,
+      }),
+    ]);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const linhas = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n");
+    expect(linhas[0]).toBe(
+      "Posição;UF;Estado;Veículos;População;Por 100 mil hab.;% do recorte",
+    );
+    expect(linhas[1]).toBe("1;SP;São Paulo;40;125000;32,00;62,50");
+    expect(linhas[2]).toBe("2;RJ;Rio de Janeiro;20;80000;25,00;31,25");
+  });
+
+  it("escapa separador e aspas no nome do estado", () => {
+    const csv = csvEstadosExclusivos([
+      estado({
+        uf: "XX",
+        nome: 'Foo; "Bar"',
+        populacao: 1,
+        total: 2,
+        por100Mil: 200_000,
+        pct: 1,
+      }),
+    ]);
+    const linhas = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n");
+    expect(linhas[1]).toBe('1;XX;"Foo; ""Bar""";2;1;200000,00;100,00');
+  });
+
+  it("lista vazia gera só cabeçalho", () => {
+    const csv = csvEstadosExclusivos([]);
+    expect(csv).toBe(
+      BOM_UTF8 +
+        "Posição;UF;Estado;Veículos;População;Por 100 mil hab.;% do recorte\r\n",
+    );
+  });
+});
+
+describe("nomeCsvEstadosExclusivos", () => {
+  const estado = (
+    parcial: Partial<EstadoExclusivos> = {},
+  ): EstadoExclusivos => ({
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    ...parcial,
+  });
+
+  it("nomeia sem filtros extras", () => {
+    expect(nomeCsvEstadosExclusivos(estado(), "total", "2026-01")).toBe(
+      "quantos-carros-exclusivos-geo-estados-total-2026-01.csv",
+    );
+    expect(nomeCsvEstadosExclusivos(estado(), "por100mil", "2026-01")).toBe(
+      "quantos-carros-exclusivos-geo-estados-por100mil-2026-01.csv",
+    );
+  });
+
+  it("inclui categoria, país e raridades", () => {
+    expect(
+      nomeCsvEstadosExclusivos(
+        estado({ categoria: "superesportivos" }),
+        "total",
+        "2026-01",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-geo-estados-total-superesportivos-2026-01.csv",
+    );
+    expect(
+      nomeCsvEstadosExclusivos(
+        estado({
+          categoria: "alto-luxo",
+          pais: "reino-unido",
+          raras: true,
+        }),
+        "por100mil",
+        "2026-03",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-geo-estados-por100mil-alto-luxo-reino-unido-raras-2026-03.csv",
     );
   });
 });

@@ -36,7 +36,10 @@ export interface CidadeExclusivosGeo {
 export interface EstadoExclusivosGeo {
   uf: string;
   nome: string;
+  populacao: number;
   total: number;
+  /** (total / população) × 100.000; 0 se população for 0. */
+  por100Mil: number;
   /** Fração do total do recorte (0–1). */
   pct: number;
 }
@@ -46,7 +49,10 @@ export interface AgregacaoExclusivosGeo {
   total: number;
   cidadesPorTotal: CidadeExclusivosGeo[];
   cidadesPor100Mil: CidadeExclusivosGeo[];
+  /** Estados ordenados por total decrescente. */
   estados: EstadoExclusivosGeo[];
+  /** Estados ordenados por veículos por 100 mil hab. decrescente. */
+  estadosPor100Mil: EstadoExclusivosGeo[];
   /** Quantas cidades têm ≥ 1 veículo no recorte. */
   cidadesComRegistro: number;
 }
@@ -73,6 +79,20 @@ function compararCidadeTotal(
 function compararCidadePor100Mil(
   a: CidadeExclusivosGeo,
   b: CidadeExclusivosGeo,
+): number {
+  return b.por100Mil - a.por100Mil || a.nome.localeCompare(b.nome, "pt-BR");
+}
+
+function compararEstadoTotal(
+  a: EstadoExclusivosGeo,
+  b: EstadoExclusivosGeo,
+): number {
+  return b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR");
+}
+
+function compararEstadoPor100Mil(
+  a: EstadoExclusivosGeo,
+  b: EstadoExclusivosGeo,
 ): number {
   return b.por100Mil - a.por100Mil || a.nome.localeCompare(b.nome, "pt-BR");
 }
@@ -118,15 +138,23 @@ export function agregarExclusivosPorLocal(
       .sort(compararCidadePor100Mil),
   );
 
-  const estados = cortar(
-    agrupar(geo, porPosicao, porUf(geo))
-      .filter((g) => g.qtd > 0)
-      .map((g) => ({
+  const estadosBase = agrupar(geo, porPosicao, porUf(geo))
+    .filter((g) => g.qtd > 0)
+    .map((g) => {
+      const populacao = g.populacao;
+      return {
         uf: g.chave,
         nome: dados.meta.ufs[g.chave] ?? g.chave,
+        populacao,
         total: g.qtd,
+        por100Mil: populacao > 0 ? (g.qtd / populacao) * 100_000 : 0,
         pct: total > 0 ? g.qtd / total : 0,
-      })),
+      };
+    });
+
+  const estados = cortar([...estadosBase].sort(compararEstadoTotal));
+  const estadosPor100Mil = cortar(
+    [...estadosBase].sort(compararEstadoPor100Mil),
   );
 
   return {
@@ -134,6 +162,7 @@ export function agregarExclusivosPorLocal(
     cidadesPorTotal,
     cidadesPor100Mil,
     estados,
+    estadosPor100Mil,
     cidadesComRegistro,
   };
 }
@@ -179,6 +208,56 @@ export function nomeArquivoCsvExclusivosGeo(
   mes: string,
 ): string {
   const partes = ["quantos-carros-exclusivos-geo", modo];
+  if (estado.categoria && estado.categoria !== "todas")
+    partes.push(estado.categoria);
+  const pais = (estado.pais ?? "").trim();
+  if (pais) partes.push(pais);
+  if (estado.raras) partes.push("raras");
+  const ref = mes.trim();
+  if (ref) partes.push(ref);
+  return partes.join("-") + ".csv";
+}
+
+const COLUNAS_CSV_ESTADOS_EXCLUSIVOS = [
+  "Posição",
+  "UF",
+  "Estado",
+  "Veículos",
+  "População",
+  "Por 100 mil hab.",
+  "% do recorte",
+] as const;
+
+/**
+ * CSV dos estados do recorte geográfico (UTF-8 com BOM, separador `;`).
+ * Uma linha por UF, na ordem já ordenada (total ou por 100 mil).
+ */
+export function csvEstadosExclusivos(
+  estados: readonly EstadoExclusivosGeo[],
+): string {
+  const linhas = estados.map((e, i) => [
+    i + 1,
+    e.uf,
+    e.nome,
+    e.total,
+    e.populacao,
+    numeroCsv(e.por100Mil, 2),
+    numeroCsv(e.pct * 100, 2),
+  ]);
+  return gerarCsv(COLUNAS_CSV_ESTADOS_EXCLUSIVOS, linhas);
+}
+
+/**
+ * Nome do arquivo CSV de estados conforme modo, categoria, país e raridades.
+ * Ex.: `quantos-carros-exclusivos-geo-estados-total-2026-01.csv`,
+ * `quantos-carros-exclusivos-geo-estados-por100mil-superesportivos-italia-raras-2026-01.csv`.
+ */
+export function nomeCsvEstadosExclusivos(
+  estado: EstadoExclusivos,
+  modo: "total" | "por100mil",
+  mes: string,
+): string {
+  const partes = ["quantos-carros-exclusivos-geo-estados", modo];
   if (estado.categoria && estado.categoria !== "todas")
     partes.push(estado.categoria);
   const pais = (estado.pais ?? "").trim();
