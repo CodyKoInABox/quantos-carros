@@ -3767,6 +3767,84 @@ input:disabled {
   text-transform: uppercase;
 }
 
+/* Selo / faixa de exclusivos nas páginas de marca e modelo. */
+.exc-selo-mm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin: 0.45rem 0 0;
+  font-size: 0.88rem;
+  color: var(--cor-texto-suave);
+}
+
+.exc-selo-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.exc-selo-link:hover,
+.exc-selo-link:focus-visible {
+  color: var(--cor-texto);
+}
+
+.exc-selo-origem {
+  color: var(--cor-texto-suave);
+}
+
+.exc-badge-raridade {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 4px;
+  background: var(--cor-realce);
+  color: var(--cor-texto);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.exc-vizinhas {
+  margin-top: 0.25rem;
+}
+
+.exc-vizinhas-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.55rem;
+  margin: 0.35rem 0 0.55rem;
+}
+
+.exc-vizinha-chip {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 4px;
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto);
+  font-size: 0.86rem;
+  text-decoration: none;
+}
+
+.exc-vizinha-chip:hover,
+.exc-vizinha-chip:focus-visible {
+  border-color: var(--cor-borda-forte);
+  background: var(--cor-realce);
+}
+
+.exc-vizinhas-acoes {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--cor-texto-suave);
+}
+
+.exc-vizinhas-acoes a {
+  color: inherit;
+  text-underline-offset: 0.12em;
+}
+
 .exc-modelos {
   display: flex;
   flex-wrap: wrap;
@@ -4522,6 +4600,8 @@ input:disabled {
   .exc-cartao,
   .exc-barra-preenchida,
   .exc-selo,
+  .exc-badge-raridade,
+  .exc-vizinha-chip,
   .exc-geo-barra .exc-barra-preenchida,
   .cmp-ficha,
   .cmp-cartao-cresc,

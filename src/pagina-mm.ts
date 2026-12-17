@@ -48,6 +48,12 @@ import { tituloPagina } from "./titulos";
 import { linkMapaVeiculo } from "./selecao";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import {
+  LIMIAR_RARIDADE,
+  buscarCatalogoExclusivo,
+  vizinhasExclusivas,
+  type ItemCatalogoExclusivo,
+} from "./exclusivos";
+import {
   hashEstado,
   hashMarca,
   hashModelo,
@@ -611,6 +617,53 @@ function botaoComparar(aba: "marcas" | "modelos", chave: string): string {
   );
 }
 
+/** Selo discreto ligando a página ao catálogo `#/exclusivos`. */
+function seloExclusivo(
+  info: ItemCatalogoExclusivo | null,
+  totalMarca: number | null,
+): string {
+  if (!info) return "";
+  const raridade =
+    totalMarca != null && totalMarca < LIMIAR_RARIDADE
+      ? `<span class="exc-badge-raridade">Raridade no Brasil</span>`
+      : "";
+  return (
+    `<p class="exc-selo-mm">` +
+    `<a class="exc-selo-link" href="${esc(info.hrefCategoria)}">Exclusivos · ${esc(info.rotuloCategoria)}</a>` +
+    `<span class="exc-selo-origem">${esc(info.origem)}</span>` +
+    raridade +
+    `</p>`
+  );
+}
+
+/** Faixa compacta com marcas irmãs da mesma categoria (só na página da marca). */
+function faixaVizinhasExclusivas(
+  indice: IndiceMM,
+  marcaSlug: string,
+  info: ItemCatalogoExclusivo,
+): string {
+  const viz = vizinhasExclusivas(indice, marcaSlug);
+  if (!viz || !viz.vizinhas.length) return "";
+  const chips = viz.vizinhas
+    .map(
+      (v) =>
+        `<a class="exc-vizinha-chip" href="${hashMarca(v.slug)}">${esc(v.nome)} (${formatarInteiro(v.total)})</a>`,
+    )
+    .join("");
+  const comparar = viz.compararConcorrentes
+    ? `<a class="cmp-link-cidade" href="${esc(viz.compararConcorrentes)}">Comparar com concorrentes</a>`
+    : "";
+  const verTodos = `<a href="${esc(info.hrefCategoria)}">Ver todos os exclusivos →</a>`;
+  const acoes = [comparar, verTodos].filter(Boolean).join(" · ");
+  return (
+    `<section class="secao exc-vizinhas">` +
+    `<h3>Outras marcas em ${esc(info.rotuloCategoria)}</h3>` +
+    `<div class="exc-vizinhas-chips">${chips}</div>` +
+    (acoes ? `<p class="exc-vizinhas-acoes">${acoes}</p>` : "") +
+    `</section>`
+  );
+}
+
 function voltar(veiculo?: { marca: string; modelo: string | null }): string {
   const mapa = `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>`;
   if (!veiculo)
@@ -681,10 +734,13 @@ export async function renderizarMarca(
         : marca.grupo === "maquina"
           ? ` <span class="tag">máquinas</span>`
           : "";
+    const exclusivos = buscarCatalogoExclusivo(marca.slug);
     container.innerHTML =
       voltar({ marca: marca.slug, modelo: null }) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(marca.nome)}${tag}</h2>` +
-      `<p class="municipio-sub">Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}</p></header>` +
+      `<p class="municipio-sub">Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}</p>` +
+      seloExclusivo(exclusivos, marca.total) +
+      `</header>` +
       botaoComparar("marcas", marca.slug) +
       cartoes([
         [
@@ -709,6 +765,9 @@ export async function renderizarMarca(
         ],
       ]) +
       `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>` +
+      (exclusivos
+        ? faixaVizinhasExclusivas(indice, marca.slug, exclusivos)
+        : "") +
       secaoModelosDaMarca(c) +
       secaoGeografia(c) +
       secaoCidades(c) +
@@ -761,10 +820,13 @@ export async function renderizarModelo(
       indice.modelos.filter(
         (x) => x.marca === marca.id && x.total > modelo.total,
       ).length + 1;
+    const exclusivos = buscarCatalogoExclusivo(marca.slug);
     container.innerHTML =
       voltar({ marca: marca.slug, modelo: modelo.slug }) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(alvo.nome)}</h2>` +
-      `<p class="municipio-sub">Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}</p></header>` +
+      `<p class="municipio-sub">Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}</p>` +
+      seloExclusivo(exclusivos, null) +
+      `</header>` +
       botaoComparar("modelos", marca.slug + "/" + modelo.slug) +
       `<div class="foto-modelo-espaco" data-foto-cartao="${chaveModelo(indice, modelo.id)}" data-foto-nome="${esc(alvo.nome)}" data-foto-runtime="${esc(chaveModelo(indice, modelo.id))}" data-foto-alvo="${esc([marca.nome, modelo.nome, modelo.grupo].map(encodeURIComponent).join("|"))}" hidden></div>` +
       cartoes([
