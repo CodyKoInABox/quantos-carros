@@ -222,6 +222,24 @@ ruff check pipeline
 python -m pytest pipeline/tests
 ```
 
+### Atualizando os dados
+
+Quando sai um mês novo da SENATRAN, `pipeline/atualizar.py` confere e atualiza tudo de uma vez:
+
+```sh
+python -m pipeline.atualizar --check           # compara public/data/meta.json com o manifesto local
+python -m pipeline.atualizar --check --remote  # consulta a listagem do gov.br (sem salvar o manifesto)
+python -m pipeline.atualizar --dry-run         # mostra os comandos que rodariam, sem alterar nada
+python -m pipeline.atualizar --apply           # roda os passos e termina com npm run check:data
+```
+
+- `--check` sai com código `0` se o site está em dia e `2` se há mês novo da SENATRAN (ou alguma
+  parte atrasada: série histórica, dimensões ou marca/modelo), o que serve para automação.
+- `--dry-run` e `--apply` aceitam `--mes AAAA-MM` (padrão: o mês mais novo da SENATRAN).
+- Os passos seguem a ordem manifestos, `senatran`, `build` (site), `build-historico`,
+  dimensões e RENAVAM (marca/modelo). Se as dimensões ou o RENAVAM do mês ainda não foram
+  publicados, esse passo é pulado e aparece como "aguardando".
+
 - `pipeline/manifest/senatran.json`: mês → URL de download, nome, formato e data de modificação.
   Os nomes dos arquivos mudam todo mês, por isso o manifesto é versionado no repositório.
 - `pipeline/manifest/senatran_ibge_aliases.json`: grafias da SENATRAN que não batem com o nome
