@@ -5,9 +5,12 @@ import {
   agregarLugar,
   crescimentoSerie,
   distribuicaoTipos,
+  ehOrdemEstadosRegiao,
   indiceBase100,
+  linkCompararTopEstadosRegiao,
   lugarEstado,
   lugarRegiao,
+  ordenarEstadosRegiao,
   porMil,
   posicaoEntre,
   regiaoDaUf,
@@ -15,6 +18,7 @@ import {
   resumoPorUf,
   topMunicipios,
 } from "./regiao-estado";
+import type { ResumoEstado } from "./regiao-estado";
 import { hashEstado, hashRegiao, lerRota } from "./rotas";
 import {
   buscar,
@@ -248,6 +252,145 @@ describe("busca de estados e regiões", () => {
     expect(topo("Sul")).toMatchObject({ tipo: "regiao", hash: "#/regiao/sul" });
     expect(topo("nordeste").hash).toBe("#/regiao/nordeste");
     expect(topo("centro-oeste").hash).toBe("#/regiao/centro-oeste");
+  });
+});
+
+describe("ordenarEstadosRegiao", () => {
+  const linhas: ResumoEstado[] = [
+    {
+      uf: "SP",
+      nome: "São Paulo",
+      total: 1100,
+      populacao: 1500,
+      porMil: 733.3,
+      municipios: 2,
+    },
+    {
+      uf: "PR",
+      nome: "Paraná",
+      total: 200,
+      populacao: 400,
+      porMil: 500,
+      municipios: 1,
+    },
+    {
+      uf: "SC",
+      nome: "Santa Catarina",
+      total: 50,
+      populacao: 0,
+      porMil: null,
+      municipios: 1,
+    },
+    {
+      uf: "RJ",
+      nome: "Rio de Janeiro",
+      total: 300,
+      populacao: 800,
+      porMil: 375,
+      municipios: 1,
+    },
+  ];
+  const cresc = new Map<string, number | null>([
+    ["SP", 40],
+    ["PR", 80],
+    ["SC", null],
+    ["RJ", 10],
+  ]);
+  const ufs = (
+    ordem: Parameters<typeof ordenarEstadosRegiao>[1],
+    c: typeof cresc | null = cresc,
+  ) => ordenarEstadosRegiao(linhas, ordem, c).map((e) => e.uf);
+
+  it("por total, porMil e população; null no fim", () => {
+    expect(ufs("total")).toEqual(["SP", "RJ", "PR", "SC"]);
+    expect(ufs("porMil")).toEqual(["SP", "PR", "RJ", "SC"]);
+    expect(ufs("populacao")).toEqual(["SP", "RJ", "PR", "SC"]);
+    expect(ehOrdemEstadosRegiao("porMil")).toBe(true);
+    expect(ehOrdemEstadosRegiao("nome")).toBe(false);
+  });
+  it("por crescimento; cresc null trata todos como ausentes", () => {
+    expect(ufs("crescimento")).toEqual(["PR", "SP", "RJ", "SC"]);
+    // Sem mapa: todos null → desempate por total desc e UF.
+    expect(ufs("crescimento", null)).toEqual(["SP", "RJ", "PR", "SC"]);
+  });
+});
+
+describe("linkCompararTopEstadosRegiao", () => {
+  const linhas: ResumoEstado[] = [
+    {
+      uf: "SP",
+      nome: "São Paulo",
+      total: 1100,
+      populacao: 1500,
+      porMil: 733.3,
+      municipios: 2,
+    },
+    {
+      uf: "PR",
+      nome: "Paraná",
+      total: 200,
+      populacao: 400,
+      porMil: 500,
+      municipios: 1,
+    },
+    {
+      uf: "RJ",
+      nome: "Rio de Janeiro",
+      total: 300,
+      populacao: 800,
+      porMil: 375,
+      municipios: 1,
+    },
+    {
+      uf: "SC",
+      nome: "Santa Catarina",
+      total: 50,
+      populacao: 100,
+      porMil: 500,
+      municipios: 1,
+    },
+  ];
+  const cresc = new Map<string, number | null>([
+    ["SP", 40],
+    ["PR", 80],
+    ["RJ", 10],
+    ["SC", 90],
+  ]);
+
+  it("null com menos de 2 estados", () => {
+    expect(linkCompararTopEstadosRegiao([])).toBeNull();
+    expect(linkCompararTopEstadosRegiao([{ uf: "SP" }])).toBeNull();
+  });
+  it("2 estados: n = 2", () => {
+    expect(linkCompararTopEstadosRegiao([{ uf: "SP" }, { uf: "PR" }])).toEqual({
+      href: "#/comparar/estados?itens=SP,PR",
+      n: 2,
+    });
+  });
+  it("3+: n = 3 e acompanha a ordenação", () => {
+    const total = linkCompararTopEstadosRegiao(
+      ordenarEstadosRegiao(linhas, "total", cresc),
+    );
+    expect(total).toEqual({
+      href: "#/comparar/estados?itens=SP,RJ,PR",
+      n: 3,
+    });
+    const porMil = linkCompararTopEstadosRegiao(
+      ordenarEstadosRegiao(linhas, "porMil", cresc),
+    );
+    expect(porMil).toEqual({
+      href: "#/comparar/estados?itens=SP,PR,SC",
+      n: 3,
+    });
+    const crescimento = linkCompararTopEstadosRegiao(
+      ordenarEstadosRegiao(linhas, "crescimento", cresc),
+    );
+    expect(crescimento).toEqual({
+      href: "#/comparar/estados?itens=SC,PR,SP",
+      n: 3,
+    });
+    expect(total!.href).not.toBe(porMil!.href);
+    expect(total!.href).not.toBe(crescimento!.href);
   });
 });
 

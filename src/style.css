@@ -2736,15 +2736,18 @@ button.rm-csv {
   margin: 0 0 0.5rem;
 }
 
-.br-estados-controles {
+.br-estados-controles,
+.lug-estados-controles {
   margin: 0 0 0.5rem;
 }
 
-.br-estados-controles .br-ordem-seletor {
+.br-estados-controles .br-ordem-seletor,
+.lug-estados-controles .br-ordem-seletor {
   margin: 0;
 }
 
-.br-estados-controles .cmp-link-cidade {
+.br-estados-controles .cmp-link-cidade,
+.lug-estados-controles .cmp-link-cidade {
   margin: 0;
 }
 
