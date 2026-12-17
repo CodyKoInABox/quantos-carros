@@ -162,8 +162,11 @@ describe("página sobre", () => {
   });
 
   it("menciona Composição por categoria, busca de exclusivos, cartão em destaques, Só exclusivas e selo no comparador MM", () => {
-    expect(html).toContain("Composição por categoria");
-    expect(html).toContain("clique na barra ou na legenda filtra via ?cat=");
+    expect(html).toContain("Por categoria");
+    expect(html).toContain("Por país de origem");
+    expect(html).toContain(
+      "clique no segmento ou na legenda filtra via ?cat= ou ?pais=",
+    );
     expect(html).toContain(
       "Marcas exclusivas e suas categorias (exclusivos, superesportivos, alto luxo, luxo, raridades)",
     );
@@ -176,6 +179,43 @@ describe("página sobre", () => {
     expect(html).toContain("país de origem");
     expect(html).toContain("Ferrari × Lamborghini × Porsche");
     expect(html).toContain("Porsche 911 × Ferrari 458");
+  });
+
+  it("menciona filtros UF/favoritas em marca/modelo, Só exclusivas no município, país e top 25/CSV em exclusivos", () => {
+    expect(html).toContain(
+      "na lista completa de cidades, filtros Estado (UF) e Só favoritas",
+    );
+    expect(html).toContain("Ver todas as marcas e Ver todos os modelos");
+    expect(html).toContain("filtro Só exclusivas");
+    expect(html).toContain("País de origem (?pais=");
+    expect(html).toContain(
+      "refletido em resumo, CSV, cartão PNG, Comparar top 3 e Onde estão no Brasil?",
+    );
+    expect(html).toContain("expansão para top 25 cidades / todos os estados");
+    expect(html).toContain("Baixar CSV (cidades)");
+  });
+
+  it("menciona Outros estados da região e Outras regiões do Brasil com atalhos de comparação", () => {
+    expect(html).toContain("Outros estados da região");
+    expect(html).toContain(
+      "por porte populacional, com comparação 1×1 e atalho para #/comparar/estados",
+    );
+    expect(html).toContain("Outras regiões do Brasil");
+    expect(html).toContain(
+      "por porte populacional, com comparação 1×1, atalho para #/comparar/regioes e link para #/brasil",
+    );
+  });
+
+  it("menciona Marcas de porte parecido, Outros modelos da marca e origem clicável para ?pais=", () => {
+    expect(html).toContain("Marcas de porte parecido");
+    expect(html).toContain("Comparar com marcas vizinhas");
+    expect(html).toContain("link para #/ranking");
+    expect(html).toContain("Outros modelos da marca");
+    expect(html).toContain("Comparar modelos da marca");
+    expect(html).toContain("link para #/marca/");
+    expect(html).toContain("origem clicável para #/exclusivos?pais=");
+    expect(html).toContain("país de origem (clicável para #/exclusivos?pais=");
+    expect(html).toContain("também nos cartões de #/exclusivos");
   });
 
   it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {

@@ -51,6 +51,16 @@
   --composicao-caminhoes: #d55e00;
   --composicao-outros: #cc79a7;
 
+  /* Países de origem em #/exclusivos (Okabe–Ito + Tol, acessível). */
+  --composicao-pais-italia: #0072b2;
+  --composicao-pais-reino-unido: #e69f00;
+  --composicao-pais-alemanha: #009e73;
+  --composicao-pais-eua: #d55e00;
+  --composicao-pais-china: #cc79a7;
+  --composicao-pais-franca: #56b4e9;
+  --composicao-pais-paises-baixos: #882255;
+  --composicao-pais-eua-irlanda: #332288;
+
   color: var(--cor-texto);
   background-color: var(--cor-fundo);
 }
@@ -101,6 +111,15 @@
   --composicao-caminhonetes: #33b88a;
   --composicao-caminhoes: #ee8249;
   --composicao-outros: #d99bbd;
+
+  --composicao-pais-italia: #56b4e9;
+  --composicao-pais-reino-unido: #e69f00;
+  --composicao-pais-alemanha: #33b88a;
+  --composicao-pais-eua: #ee8249;
+  --composicao-pais-china: #d99bbd;
+  --composicao-pais-franca: #7ec8e3;
+  --composicao-pais-paises-baixos: #c44e8a;
+  --composicao-pais-eua-irlanda: #7a6bb5;
 }
 
 html {
@@ -1466,6 +1485,40 @@ html[data-tema="escuro"] .busca-estrela {
 .composicao-seg--motos-exclusivas,
 .composicao-ponto--motos-exclusivas {
   background: var(--composicao-outros);
+}
+
+/* Países de origem em #/exclusivos. */
+.composicao-seg--pais-italia,
+.composicao-ponto--pais-italia {
+  background: var(--composicao-pais-italia);
+}
+.composicao-seg--pais-reino-unido,
+.composicao-ponto--pais-reino-unido {
+  background: var(--composicao-pais-reino-unido);
+}
+.composicao-seg--pais-alemanha,
+.composicao-ponto--pais-alemanha {
+  background: var(--composicao-pais-alemanha);
+}
+.composicao-seg--pais-eua,
+.composicao-ponto--pais-eua {
+  background: var(--composicao-pais-eua);
+}
+.composicao-seg--pais-china,
+.composicao-ponto--pais-china {
+  background: var(--composicao-pais-china);
+}
+.composicao-seg--pais-franca,
+.composicao-ponto--pais-franca {
+  background: var(--composicao-pais-franca);
+}
+.composicao-seg--pais-paises-baixos,
+.composicao-ponto--pais-paises-baixos {
+  background: var(--composicao-pais-paises-baixos);
+}
+.composicao-seg--pais-eua-irlanda,
+.composicao-ponto--pais-eua-irlanda {
+  background: var(--composicao-pais-eua-irlanda);
 }
 
 .composicao-legenda {
@@ -3662,6 +3715,70 @@ input:disabled {
   margin: 0 0 0.85rem;
 }
 
+.exc-comp-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin: 0 0 0.45rem;
+}
+
+.exc-comp-cabeca .composicao-titulo {
+  margin: 0;
+}
+
+.exc-comp-modos {
+  display: inline-flex;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--cor-superficie);
+}
+
+.exc-comp-modo {
+  appearance: none;
+  margin: 0;
+  padding: 0.2rem 0.55rem;
+  border: 0;
+  border-right: 1px solid var(--cor-borda);
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.exc-comp-modo:last-child {
+  border-right: 0;
+}
+
+.exc-comp-modo:hover {
+  background: var(--cor-realce);
+  color: var(--cor-texto);
+}
+
+.exc-comp-modo:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.exc-comp-modo.ativo,
+.exc-comp-modo[aria-pressed="true"] {
+  background: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+.exc-comp-modo.ativo:hover,
+.exc-comp-modo[aria-pressed="true"]:hover {
+  background: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  filter: brightness(1.05);
+}
+
 .exc-comp-seg {
   appearance: none;
   border: 0;
@@ -3792,6 +3909,19 @@ input:disabled {
   margin: 0.2rem 0 0;
   color: var(--cor-texto-suave);
   font-size: 0.85rem;
+}
+
+.exc-origem-link {
+  color: inherit;
+  text-decoration: none;
+  font-weight: inherit;
+}
+
+.exc-origem-link:hover,
+.exc-origem-link:focus-visible {
+  color: var(--cor-acento);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
 }
 
 .exc-total {
@@ -4171,6 +4301,11 @@ input:disabled {
   margin: 0 0 0.45rem;
 }
 
+.exc-geo-acoes {
+  margin: 0.45rem 0 0;
+  font-size: 0.9rem;
+}
+
 .exc-geo-lista {
   list-style: none;
   margin: 0;
@@ -4395,9 +4530,14 @@ input:disabled {
   }
 }
 
-/* Cidades de porte parecido (página do município) */
+/* Cidades de porte parecido (município) e outros estados da região (estado). */
 .pp-secao {
   min-width: 0;
+}
+
+.lug-outros-estados .pp-metas,
+.lug-outras-regioes .pp-metas {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .pp-cabecalho {
@@ -4621,6 +4761,14 @@ input:disabled {
     --composicao-caminhonetes: #009e73;
     --composicao-caminhoes: #d55e00;
     --composicao-outros: #cc79a7;
+    --composicao-pais-italia: #0072b2;
+    --composicao-pais-reino-unido: #e69f00;
+    --composicao-pais-alemanha: #009e73;
+    --composicao-pais-eua: #d55e00;
+    --composicao-pais-china: #cc79a7;
+    --composicao-pais-franca: #56b4e9;
+    --composicao-pais-paises-baixos: #882255;
+    --composicao-pais-eua-irlanda: #332288;
     color: var(--cor-texto);
     background: #ffffff;
     background-color: #ffffff;
@@ -4698,9 +4846,11 @@ input:disabled {
   .exc-controles,
   .exc-atalhos,
   .exc-comparativos,
+  .exc-comp-modos,
   .exc-modelos-ranking-foto,
   .exc-geo-carregar,
   .exc-geo-modos,
+  .exc-geo-acoes,
   .ev-controles,
   .br-ordem-seletor,
   .ev-dica,

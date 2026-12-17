@@ -68,6 +68,42 @@ export function slugPaisOrigem(origem: string): string {
 }
 
 /**
+ * Partes da origem curada para UI clicável.
+ * Ex.: `"Itália · superesportivos"` → país, slug, detalhe e `#/exclusivos?pais=`.
+ */
+export function partesOrigem(origem: string): {
+  pais: string;
+  paisSlug: string;
+  detalhe: string | null;
+  hrefPais: string;
+} {
+  const i = origem.indexOf(" · ");
+  const pais = paisDaOrigem(origem);
+  const detalheRaw = i < 0 ? "" : origem.slice(i + 3).trim();
+  const detalhe = detalheRaw || null;
+  const paisSlug = slugNome(pais);
+  const hrefPais = hashExclusivosEstado({
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    pais: paisSlug,
+  });
+  return { pais, paisSlug, detalhe, hrefPais };
+}
+
+/**
+ * HTML do país de origem como link para `#/exclusivos?pais=<slug>`,
+ * preservando o detalhe após `" · "` quando houver.
+ */
+export function renderizarOrigemClicavel(
+  origem: string,
+  classeLink = "exc-origem-link",
+): string {
+  const { pais, detalhe, hrefPais } = partesOrigem(origem);
+  let html = `<a class="${classeLink}" href="${esc(hrefPais)}">${esc(pais)}</a>`;
+  if (detalhe) html += ` · ${esc(detalhe)}`;
+  return html;
+}
+
+/**
  * Países únicos presentes nas marcas do recorte, com slug normalizado,
  * ordenados por total de veículos desc (empate: nome A–Z).
  */
@@ -512,6 +548,37 @@ export function composicaoCategoriasExclusivas(
   return fatias;
 }
 
+export interface FatiaComposicaoPaisExclusivos {
+  slug: string;
+  nome: string;
+  /** Quantidade de marcas do país no recorte. */
+  marcas: number;
+  /** Soma de veículos das marcas do país. */
+  total: number;
+  /** Participação em % do total de veículos do recorte (0–100). */
+  pct: number;
+}
+
+/**
+ * Agrega o recorte por país de origem. Omite países com 0 veículos
+ * e ordena por frota decrescente (empate: nome A–Z).
+ * Com lista vazia ou total ≤ 0, devolve `[]`.
+ */
+export function composicaoPaisesExclusivos(
+  marcas: readonly MarcaExclusiva[],
+): FatiaComposicaoPaisExclusivos[] {
+  const paises = paisesExclusivos(marcas).filter((p) => p.total > 0);
+  const totalVeiculos = paises.reduce((s, p) => s + p.total, 0);
+  if (!(totalVeiculos > 0)) return [];
+  return paises.map((p) => ({
+    slug: p.slug,
+    nome: p.nome,
+    marcas: p.marcas,
+    total: p.total,
+    pct: (p.total / totalVeiculos) * 100,
+  }));
+}
+
 /**
  * Filtra (país / raridades / busca) e ordena o recorte já montado, recalculando
  * `resumo` e `grupos` (grupos vazios somem).
@@ -838,6 +905,12 @@ export interface ItemCatalogoExclusivo {
   categoria: CategoriaExclusivos;
   rotuloCategoria: string;
   origem: string;
+  /** País extraído de `origem` (antes de `" · "`). */
+  pais: string;
+  /** Slug canônico do país para `?pais=`. */
+  paisSlug: string;
+  /** Hash `#/exclusivos?pais=<slug>` (sem request). */
+  hrefPais: string;
   hrefCategoria: string;
 }
 
@@ -851,12 +924,16 @@ export function buscarCatalogoExclusivo(
   for (const cat of CATALOGO_EXCLUSIVOS) {
     for (const e of cat.marcas) {
       if (e.slug !== slug) continue;
+      const partes = partesOrigem(e.origem);
       return {
         slug: e.slug,
         nomeExibicao: e.nome,
         categoria: cat.id,
         rotuloCategoria: cat.rotulo,
         origem: e.origem,
+        pais: partes.pais,
+        paisSlug: partes.paisSlug,
+        hrefPais: partes.hrefPais,
         hrefCategoria: hashExclusivos(cat.id),
       };
     }

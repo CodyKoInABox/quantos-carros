@@ -33,6 +33,8 @@ import {
   agruparAnos,
   carregarIndice,
   carregarMarca,
+  marcasVizinhas,
+  outrosModelosDaMarca,
   resumirAnos,
   somarHistogramas,
   textoRazao,
@@ -51,6 +53,7 @@ import { hashCompararMM } from "./comparar-mm-rotas";
 import {
   LIMIAR_RARIDADE,
   buscarCatalogoExclusivo,
+  renderizarOrigemClicavel,
   vizinhasExclusivas,
   type ItemCatalogoExclusivo,
 } from "./exclusivos";
@@ -59,6 +62,7 @@ import {
   hashMarca,
   hashModelo,
   hashMunicipio,
+  hashRanking,
   hashRegiao,
   slugNome,
 } from "./rotas";
@@ -641,7 +645,7 @@ function seloExclusivo(
   return (
     `<p class="exc-selo-mm">` +
     `<a class="exc-selo-link" href="${esc(info.hrefCategoria)}">Exclusivos · ${esc(info.rotuloCategoria)}</a>` +
-    `<span class="exc-selo-origem">${esc(info.origem)}</span>` +
+    `<span class="exc-selo-origem">${renderizarOrigemClicavel(info.origem)}</span>` +
     raridade +
     `</p>`
   );
@@ -669,6 +673,59 @@ function faixaVizinhasExclusivas(
   return (
     `<section class="secao exc-vizinhas">` +
     `<h3>Outras marcas em ${esc(info.rotuloCategoria)}</h3>` +
+    `<div class="exc-vizinhas-chips">${chips}</div>` +
+    (acoes ? `<p class="exc-vizinhas-acoes">${acoes}</p>` : "") +
+    `</section>`
+  );
+}
+
+/** Faixa compacta com marcas do mesmo grupo e frota parecida (marcas fora de Exclusivos). */
+function faixaMarcasVizinhas(indice: IndiceMM, marcaSlug: string): string {
+  const viz = marcasVizinhas(indice, marcaSlug);
+  if (!viz || !viz.vizinhas.length) return "";
+  const chips = viz.vizinhas
+    .map(
+      (v) =>
+        `<a class="exc-vizinha-chip" href="${hashMarca(v.slug)}">${esc(v.nome)} (${formatarInteiro(v.total)})</a>`,
+    )
+    .join("");
+  const comparar = viz.compararVizinhas
+    ? `<a class="cmp-link-cidade" href="${esc(viz.compararVizinhas)}">Comparar com marcas vizinhas</a>`
+    : "";
+  const verRanking = `<a href="${esc(hashRanking(null))}">Ver ranking de marcas →</a>`;
+  const acoes = [comparar, verRanking].filter(Boolean).join(" · ");
+  return (
+    `<section class="secao exc-vizinhas">` +
+    `<h3>Marcas de porte parecido</h3>` +
+    `<div class="exc-vizinhas-chips">${chips}</div>` +
+    (acoes ? `<p class="exc-vizinhas-acoes">${acoes}</p>` : "") +
+    `</section>`
+  );
+}
+
+/** Faixa compacta com outros modelos da mesma marca (página `#/modelo/...`). */
+function faixaOutrosModelos(
+  indice: IndiceMM,
+  marcaSlug: string,
+  marcaNome: string,
+  modeloSlug: string,
+): string {
+  const res = outrosModelosDaMarca(indice, marcaSlug, modeloSlug);
+  if (!res || !res.modelos.length) return "";
+  const chips = res.modelos
+    .map(
+      (x) =>
+        `<a class="exc-vizinha-chip" href="${hashModelo(marcaSlug, x.slug)}">${esc(x.nome)} (${formatarInteiro(x.total)})</a>`,
+    )
+    .join("");
+  const comparar = res.compararOutros
+    ? `<a class="cmp-link-cidade" href="${esc(res.compararOutros)}">Comparar modelos da marca</a>`
+    : "";
+  const verTodos = `<a href="${hashMarca(marcaSlug)}">Ver todos os ${formatarInteiro(res.totalNaMarca)} modelos →</a>`;
+  const acoes = [comparar, verTodos].filter(Boolean).join(" · ");
+  return (
+    `<section class="secao exc-vizinhas">` +
+    `<h3>Outros modelos de ${esc(marcaNome)}</h3>` +
     `<div class="exc-vizinhas-chips">${chips}</div>` +
     (acoes ? `<p class="exc-vizinhas-acoes">${acoes}</p>` : "") +
     `</section>`
@@ -778,7 +835,7 @@ export async function renderizarMarca(
       `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>` +
       (exclusivos
         ? faixaVizinhasExclusivas(indice, marca.slug, exclusivos)
-        : "") +
+        : faixaMarcasVizinhas(indice, marca.slug)) +
       secaoModelosDaMarca(c) +
       secaoGeografia(c) +
       secaoCidades(c) +
@@ -863,6 +920,7 @@ export async function renderizarModelo(
         ],
       ]) +
       `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>` +
+      faixaOutrosModelos(indice, marca.slug, marca.nome, modelo.slug) +
       secaoGeografia(c) +
       secaoCidades(c) +
       secaoAnos(c) +

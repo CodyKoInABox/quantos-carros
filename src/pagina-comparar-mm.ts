@@ -43,6 +43,7 @@ import {
 import type { AbaMM, DadosItem, ItemMM, TopLugar } from "./comparar-mm";
 import {
   buscarCatalogoExclusivoDeChave,
+  renderizarOrigemClicavel,
   type ItemCatalogoExclusivo,
 } from "./exclusivos";
 
@@ -63,7 +64,7 @@ function seloExclusivoHtml(info: ItemCatalogoExclusivo | null): string {
   return (
     `<p class="exc-selo-mm">` +
     `<a class="exc-selo-link" href="${esc(info.hrefCategoria)}">Exclusivos · ${esc(info.rotuloCategoria)}</a>` +
-    `<span class="exc-selo-origem">${esc(info.origem)}</span>` +
+    `<span class="exc-selo-origem">${renderizarOrigemClicavel(info.origem)}</span>` +
     `</p>`
   );
 }

@@ -5,7 +5,9 @@
 
 import { hashComparar } from "./comparar";
 import { hashCompararEstados } from "./comparar-mm-rotas";
+import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
+import type { EstadoExclusivos } from "./exclusivos";
 import type { ArquivoMarca } from "./mm";
 import { agrupar, montarGeografia, porUf, somarCidades } from "./mm-geo";
 
@@ -14,6 +16,12 @@ import { agrupar, montarGeografia, porUf, somarCidades } from "./mm-geo";
  * (evita distorção de municípios minúsculos).
  */
 export const POP_MINIMA_EXCLUSIVOS_PER_CAPITA = 20_000;
+
+/** Quantidade padrão na UI da seção "Onde estão no Brasil?". */
+export const TOP_UI_EXCLUSIVOS_GEO = 10;
+
+/** Máximo de cidades ao expandir a lista na UI. */
+export const TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO = 25;
 
 export interface CidadeExclusivosGeo {
   codigo: string;
@@ -70,13 +78,14 @@ function compararCidadePor100Mil(
 }
 
 /**
- * Agrega o mapa posição→quantidade em top cidades (total e per capita)
- * e top estados do recorte.
+ * Agrega o mapa posição→quantidade em cidades (total e per capita) e estados
+ * do recorte. Sem `limite`, devolve todas as cidades/estados com registro
+ * (UI fatia 10/25; CSV usa a lista completa).
  */
 export function agregarExclusivosPorLocal(
   dados: Dados,
   porPosicao: Map<number, number>,
-  limite = 10,
+  limite?: number,
 ): AgregacaoExclusivosGeo {
   const geo = montarGeografia(dados);
   let total = 0;
@@ -98,24 +107,27 @@ export function agregarExclusivosPorLocal(
     });
   }
 
-  const cidadesPorTotal = [...cidades]
-    .sort(compararCidadeTotal)
-    .slice(0, limite);
+  const cortar = <T>(arr: T[]): T[] =>
+    limite === undefined ? arr : arr.slice(0, limite);
 
-  const cidadesPor100Mil = cidades
-    .filter((c) => c.populacao >= POP_MINIMA_EXCLUSIVOS_PER_CAPITA)
-    .sort(compararCidadePor100Mil)
-    .slice(0, limite);
+  const cidadesPorTotal = cortar([...cidades].sort(compararCidadeTotal));
 
-  const estados = agrupar(geo, porPosicao, porUf(geo))
-    .filter((g) => g.qtd > 0)
-    .slice(0, limite)
-    .map((g) => ({
-      uf: g.chave,
-      nome: dados.meta.ufs[g.chave] ?? g.chave,
-      total: g.qtd,
-      pct: total > 0 ? g.qtd / total : 0,
-    }));
+  const cidadesPor100Mil = cortar(
+    cidades
+      .filter((c) => c.populacao >= POP_MINIMA_EXCLUSIVOS_PER_CAPITA)
+      .sort(compararCidadePor100Mil),
+  );
+
+  const estados = cortar(
+    agrupar(geo, porPosicao, porUf(geo))
+      .filter((g) => g.qtd > 0)
+      .map((g) => ({
+        uf: g.chave,
+        nome: dados.meta.ufs[g.chave] ?? g.chave,
+        total: g.qtd,
+        pct: total > 0 ? g.qtd / total : 0,
+      })),
+  );
 
   return {
     total,
@@ -124,6 +136,57 @@ export function agregarExclusivosPorLocal(
     estados,
     cidadesComRegistro,
   };
+}
+
+const COLUNAS_CSV_EXCLUSIVOS_GEO = [
+  "codigo_ibge",
+  "municipio",
+  "uf",
+  "populacao",
+  "veiculos",
+  "por_100mil_hab",
+  "mes",
+] as const;
+
+/**
+ * CSV das cidades do recorte geográfico (UTF-8 com BOM, separador `;`).
+ * Uma linha por município, na ordem já ordenada (total ou por 100 mil).
+ */
+export function csvExclusivosGeoCidades(
+  cidades: readonly CidadeExclusivosGeo[],
+  mes: string,
+): string {
+  const linhas = cidades.map((c) => [
+    c.codigo,
+    c.nome,
+    c.uf,
+    c.populacao,
+    c.total,
+    numeroCsv(c.por100Mil, 2),
+    mes,
+  ]);
+  return gerarCsv(COLUNAS_CSV_EXCLUSIVOS_GEO, linhas);
+}
+
+/**
+ * Nome do arquivo CSV conforme modo, categoria, país e raridades.
+ * Ex.: `quantos-carros-exclusivos-geo-total-2026-01.csv`,
+ * `quantos-carros-exclusivos-geo-por100mil-superesportivos-italia-raras-2026-01.csv`.
+ */
+export function nomeArquivoCsvExclusivosGeo(
+  estado: EstadoExclusivos,
+  modo: "total" | "por100mil",
+  mes: string,
+): string {
+  const partes = ["quantos-carros-exclusivos-geo", modo];
+  if (estado.categoria && estado.categoria !== "todas")
+    partes.push(estado.categoria);
+  const pais = (estado.pais ?? "").trim();
+  if (pais) partes.push(pais);
+  if (estado.raras) partes.push("raras");
+  const ref = mes.trim();
+  if (ref) partes.push(ref);
+  return partes.join("-") + ".csv";
 }
 
 /**

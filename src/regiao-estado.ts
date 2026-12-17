@@ -1,7 +1,7 @@
 /** Páginas de estado e de região: regiões, agregados, rankings e textos. Contas puras, sem DOM. */
 
 import type { Dados, Municipios } from "./dados";
-import { hashCompararEstados } from "./comparar-mm-rotas";
+import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 
 /** Mesmo conjunto de `#/brasil` (`OrdemEstados` / `ORDENS_ESTADOS`). */
 export type OrdemEstadosRegiao =
@@ -385,4 +385,211 @@ export function indiceBase100(
 
 export function ufsPresentes(municipios: Municipios): Set<string> {
   return new Set(Object.values(municipios).map((m) => m.uf));
+}
+
+/** Quantos outros estados listar na seção da página de estado. */
+export const MAX_OUTROS_ESTADOS = 4;
+
+export interface OutroEstadoRegiao {
+  uf: string;
+  nome: string;
+  populacao: number;
+  total: number;
+  porMil: number | null;
+  /** Link para `#/estado/<uf>`. */
+  hash: string;
+  /** Comparar só este estado com o atual. */
+  hashComparar: string;
+  /** Distância de população usada no ranking (menor = mais próximo). */
+  distancia: number;
+}
+
+export interface OutrosEstadosDaRegiao {
+  regiao: Regiao;
+  /** Link para a página da região. */
+  hashRegiao: string;
+  estados: OutroEstadoRegiao[];
+  /** Quantos outros estados existem na região (além da UF atual). */
+  totalNaRegiao: number;
+  /**
+   * Comparar a UF atual com até 2 dos mais próximos em população
+   * (`#/comparar/estados?itens=…`). `null` se não houver outros.
+   */
+  hashCompararTop: string | null;
+}
+
+/**
+ * Rótulo do atalho 1-clique: "Comparar com PR e RS" ou "Comparar com PR".
+ * Recebe as UFs dos peers (sem a atual), na ordem de proximidade.
+ */
+export function rotuloCompararOutrosEstados(
+  peers: readonly Pick<OutroEstadoRegiao, "uf">[],
+): string {
+  const ufs = peers.slice(0, 2).map((p) => p.uf);
+  if (ufs.length === 0) return "";
+  if (ufs.length === 1) return `Comparar com ${ufs[0]}`;
+  return `Comparar com ${ufs[0]} e ${ufs[1]}`;
+}
+
+/**
+ * Distância relativa por log (espelha `distanciaPorte` de cidades-parecidas).
+ * Inline para não criar ciclo de imports com `rotas` / `ranking-municipios`.
+ */
+function distanciaPopulacao(a: number, b: number): number {
+  if (!(a > 0) || !(b > 0) || !Number.isFinite(a) || !Number.isFinite(b)) {
+    if (!Number.isFinite(a) || !Number.isFinite(b))
+      return Number.POSITIVE_INFINITY;
+    return Math.abs(a - b);
+  }
+  return Math.abs(Math.log(a / b));
+}
+
+/**
+ * Outros estados da mesma região que `uf`, para a seção compacta da página
+ * de estado. Sem requests extras: usa só `resumoPorUf` / dados já carregados.
+ * Quando a região tem mais estados que `limite`, prioriza os mais próximos
+ * em população (mesma distância relativa de `cidades-parecidas`).
+ */
+export function outrosEstadosDaRegiao(
+  dados: Pick<Dados, "frota" | "municipios" | "meta">,
+  uf: string,
+  limite = MAX_OUTROS_ESTADOS,
+): OutrosEstadosDaRegiao | null {
+  const u = uf.toUpperCase();
+  if (!dados.meta.ufs[u]) return null;
+  const regiao = regiaoDaUf(u);
+  if (!regiao) return null;
+
+  const porUf = resumoPorUf(dados);
+  const atual = porUf.get(u);
+  const popAtual = atual?.populacao ?? 0;
+
+  const outros = regiao.ufs.filter((x) => x !== u);
+  const ranqueados = outros
+    .map((ou) => {
+      const r = porUf.get(ou);
+      const populacao = r?.populacao ?? 0;
+      const total = r?.total ?? 0;
+      return {
+        uf: ou,
+        nome: r?.nome ?? dados.meta.ufs[ou] ?? ou,
+        populacao,
+        total,
+        porMil: r?.porMil ?? porMil(total, populacao),
+        distancia: distanciaPopulacao(populacao, popAtual),
+        hash: "#/estado/" + ou,
+        hashComparar: hashCompararEstados([u, ou]),
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.distancia - b.distancia ||
+        a.uf.localeCompare(b.uf) ||
+        a.nome.localeCompare(b.nome, "pt-BR"),
+    );
+
+  const lim = Math.max(0, limite);
+  const estados = ranqueados.slice(0, lim);
+  const top2 = ranqueados.slice(0, 2).map((e) => e.uf);
+  const hashCompararTop =
+    top2.length > 0 ? hashCompararEstados([u, ...top2]) : null;
+
+  return {
+    regiao,
+    hashRegiao: "#/regiao/" + regiao.slug,
+    estados,
+    totalNaRegiao: outros.length,
+    hashCompararTop,
+  };
+}
+
+export interface OutraRegiaoBrasil {
+  slug: string;
+  nome: string;
+  populacao: number;
+  total: number;
+  porMil: number | null;
+  /** Link para `#/regiao/<slug>`. */
+  hash: string;
+  /** Comparar só esta região com a atual. */
+  hashComparar: string;
+  /** Distância de população usada no ranking (menor = mais próximo). */
+  distancia: number;
+}
+
+export interface OutrasRegioesDoBrasil {
+  regioes: OutraRegiaoBrasil[];
+  /**
+   * Comparar a região atual com até 2 das mais próximas em população
+   * (`#/comparar/regioes?itens=…`). `null` se não houver outras.
+   */
+  hashCompararTop: string | null;
+  /** Ex.: "Comparar com Centro-Oeste e Norte". */
+  rotuloCompararTop: string;
+  /** Link para o panorama do Brasil. */
+  hashBrasil: string;
+}
+
+/**
+ * Rótulo do atalho 1-clique entre regiões: "Comparar com Sul e Norte".
+ * Recebe as peers (sem a atual), na ordem de proximidade.
+ */
+export function rotuloCompararOutrasRegioes(
+  peers: readonly Pick<OutraRegiaoBrasil, "nome">[],
+): string {
+  const nomes = peers.slice(0, 2).map((p) => p.nome);
+  if (nomes.length === 0) return "";
+  if (nomes.length === 1) return `Comparar com ${nomes[0]}`;
+  return `Comparar com ${nomes[0]} e ${nomes[1]}`;
+}
+
+/**
+ * Outras grandes regiões do Brasil para a seção compacta de `#/regiao/<slug>`.
+ * Sem requests extras: agrega só com dados já carregados.
+ * Ordena por proximidade de população (mesma distância relativa de
+ * `outrosEstadosDaRegiao` / cidades de porte parecido).
+ */
+export function outrasRegioesDoBrasil(
+  dados: Pick<Dados, "frota" | "municipios" | "meta">,
+  slugRegiao: string,
+): OutrasRegioesDoBrasil | null {
+  const regiao = regiaoPorSlug(slugRegiao);
+  if (!regiao) return null;
+
+  const atual = agregarLugar(dados, regiao.ufs);
+  const popAtual = atual.populacao;
+
+  const ranqueados = REGIOES.filter((r) => r.slug !== regiao.slug)
+    .map((outra) => {
+      const ag = agregarLugar(dados, outra.ufs);
+      return {
+        slug: outra.slug,
+        nome: outra.nome,
+        populacao: ag.populacao,
+        total: ag.total,
+        porMil: porMil(ag.total, ag.populacao),
+        distancia: distanciaPopulacao(ag.populacao, popAtual),
+        hash: "#/regiao/" + outra.slug,
+        hashComparar: hashCompararRegioes([regiao.slug, outra.slug]),
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.distancia - b.distancia ||
+        a.slug.localeCompare(b.slug) ||
+        a.nome.localeCompare(b.nome, "pt-BR"),
+    );
+
+  const top2 = ranqueados.slice(0, 2);
+  const hashCompararTop =
+    top2.length > 0
+      ? hashCompararRegioes([regiao.slug, ...top2.map((r) => r.slug)])
+      : null;
+
+  return {
+    regioes: ranqueados,
+    hashCompararTop,
+    rotuloCompararTop: rotuloCompararOutrasRegioes(top2),
+    hashBrasil: "#/brasil",
+  };
 }

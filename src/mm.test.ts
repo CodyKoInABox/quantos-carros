@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { hashCompararMM } from "./comparar-mm-rotas";
 import {
   agruparAnos,
   decodificarLugar,
   desfazerDelta,
   destaquesLocais,
+  marcasVizinhas,
+  outrosModelosDaMarca,
   pedacoDoMunicipio,
   razaoParticipacao,
   resumirAnos,
@@ -11,6 +14,44 @@ import {
   somarPorMarca,
   textoRazao,
 } from "./mm";
+import type { IndiceMM, Marca, Modelo } from "./mm";
+
+function marca(
+  parcial: Pick<Marca, "id" | "nome" | "slug" | "grupo" | "total">,
+): Marca {
+  return { arquivo: -1, ...parcial };
+}
+
+function modelo(
+  parcial: Pick<Modelo, "id" | "marca" | "nome" | "slug" | "grupo" | "total">,
+): Modelo {
+  return parcial;
+}
+
+function indiceCom(marcas: Marca[], modelos: Modelo[] = []): IndiceMM {
+  return {
+    mes: "2026-01",
+    marcas,
+    modelos,
+    anos: null,
+    semAno: 0,
+    pedacos: {},
+    idadeMinima: 10,
+    fonte: {
+      fonte: "t",
+      pagina: "t",
+      arquivo: "t",
+      url: "t",
+      modificado_utc: null,
+      total_arquivo: 0,
+      sem_municipio: 0,
+      total_municipios: 0,
+      total_por_tipo: 0,
+      diferenca_por_tipo: 0,
+      marca_modelo_sem_informacao: 0,
+    },
+  };
+}
 
 describe("decodificação", () => {
   it("desfaz delta", () => {
@@ -114,5 +155,291 @@ describe("contas", () => {
     );
     expect(d.map((x) => x.modelo)).toEqual([0]);
     expect(d[0]!.razao).toBeCloseTo(3);
+  });
+});
+
+describe("marcasVizinhas", () => {
+  const indice = indiceCom([
+    marca({
+      id: 0,
+      nome: "Grande",
+      slug: "grande",
+      grupo: "veiculo",
+      total: 1000,
+    }),
+    marca({
+      id: 1,
+      nome: "Média A",
+      slug: "media-a",
+      grupo: "veiculo",
+      total: 520,
+    }),
+    marca({ id: 2, nome: "Alvo", slug: "alvo", grupo: "veiculo", total: 500 }),
+    marca({
+      id: 3,
+      nome: "Média B",
+      slug: "media-b",
+      grupo: "veiculo",
+      total: 480,
+    }),
+    marca({
+      id: 4,
+      nome: "Pequena",
+      slug: "pequena",
+      grupo: "veiculo",
+      total: 50,
+    }),
+    marca({
+      id: 5,
+      nome: "Reboque X",
+      slug: "reboque-x",
+      grupo: "reboque",
+      total: 501,
+    }),
+    marca({
+      id: 6,
+      nome: "Máquina Y",
+      slug: "maquina-y",
+      grupo: "maquina",
+      total: 499,
+    }),
+    marca({
+      id: 7,
+      nome: "Só Reboque",
+      slug: "so-reboque",
+      grupo: "reboque",
+      total: 10,
+    }),
+  ]);
+
+  it("seleciona só o mesmo grupo e exclui a própria marca", () => {
+    const viz = marcasVizinhas(indice, "alvo");
+    expect(viz).not.toBeNull();
+    expect(viz!.vizinhas.every((v) => v.slug !== "alvo")).toBe(true);
+    expect(viz!.vizinhas.map((v) => v.slug)).not.toContain("reboque-x");
+    expect(viz!.vizinhas.map((v) => v.slug)).not.toContain("maquina-y");
+    for (const v of viz!.vizinhas) {
+      const m = indice.marcas.find((x) => x.slug === v.slug)!;
+      expect(m.grupo).toBe("veiculo");
+    }
+  });
+
+  it("prioriza frota parecida, ordena por total desc e respeita o limite", () => {
+    const viz = marcasVizinhas(indice, "alvo", 3);
+    expect(viz!.vizinhas).toHaveLength(3);
+    // |520-500|=20, |480-500|=20, |1000-500|=500, |50-500|=450 → top 3: media-a, media-b, pequena
+    expect(viz!.vizinhas.map((v) => v.slug)).toEqual([
+      "media-a",
+      "media-b",
+      "pequena",
+    ]);
+    for (let i = 1; i < viz!.vizinhas.length; i++) {
+      expect(viz!.vizinhas[i - 1]!.total).toBeGreaterThanOrEqual(
+        viz!.vizinhas[i]!.total,
+      );
+    }
+  });
+
+  it("gera compararVizinhas com a atual + até 2 mais próximas em frota", () => {
+    const viz = marcasVizinhas(indice, "alvo");
+    expect(viz!.compararVizinhas).toBe(
+      hashCompararMM("marcas", ["alvo", "media-a", "media-b"]),
+    );
+    expect(viz!.compararVizinhas!.startsWith("#/comparar/marcas?itens=")).toBe(
+      true,
+    );
+  });
+
+  it("retorna null para slug desconhecido", () => {
+    expect(marcasVizinhas(indice, "nao-existe")).toBeNull();
+  });
+
+  it("retorna lista vazia quando não há outra marca no mesmo grupo", () => {
+    const sozinha = indiceCom([
+      marca({
+        id: 0,
+        nome: "Única Máquina",
+        slug: "unica-maquina",
+        grupo: "maquina",
+        total: 42,
+      }),
+      marca({
+        id: 1,
+        nome: "Carro",
+        slug: "carro",
+        grupo: "veiculo",
+        total: 100,
+      }),
+    ]);
+    const viz = marcasVizinhas(sozinha, "unica-maquina");
+    expect(viz).toEqual({ vizinhas: [], compararVizinhas: null });
+  });
+});
+
+describe("outrosModelosDaMarca", () => {
+  const fiat = marca({
+    id: 0,
+    nome: "Fiat",
+    slug: "fiat",
+    grupo: "veiculo",
+    total: 3000,
+  });
+  const vw = marca({
+    id: 1,
+    nome: "Volkswagen",
+    slug: "volkswagen",
+    grupo: "veiculo",
+    total: 2500,
+  });
+  const indice = indiceCom(
+    [fiat, vw],
+    [
+      modelo({
+        id: 0,
+        marca: 0,
+        nome: "Uno",
+        slug: "uno",
+        grupo: "veiculo",
+        total: 900,
+      }),
+      modelo({
+        id: 1,
+        marca: 0,
+        nome: "Palio",
+        slug: "palio",
+        grupo: "veiculo",
+        total: 700,
+      }),
+      modelo({
+        id: 2,
+        marca: 0,
+        nome: "Argo",
+        slug: "argo",
+        grupo: "veiculo",
+        total: 500,
+      }),
+      modelo({
+        id: 3,
+        marca: 0,
+        nome: "Mobi",
+        slug: "mobi",
+        grupo: "veiculo",
+        total: 300,
+      }),
+      modelo({
+        id: 4,
+        marca: 0,
+        nome: "Strada",
+        slug: "strada",
+        grupo: "veiculo",
+        total: 200,
+      }),
+      modelo({
+        id: 5,
+        marca: 0,
+        nome: "Toro",
+        slug: "toro",
+        grupo: "veiculo",
+        total: 150,
+      }),
+      modelo({
+        id: 6,
+        marca: 0,
+        nome: "Cronos",
+        slug: "cronos",
+        grupo: "veiculo",
+        total: 100,
+      }),
+      modelo({
+        id: 7,
+        marca: 0,
+        nome: "Pulse",
+        slug: "pulse",
+        grupo: "veiculo",
+        total: 80,
+      }),
+      modelo({
+        id: 8,
+        marca: 1,
+        nome: "Gol",
+        slug: "gol",
+        grupo: "veiculo",
+        total: 800,
+      }),
+      modelo({
+        id: 9,
+        marca: 1,
+        nome: "Fox",
+        slug: "fox",
+        grupo: "veiculo",
+        total: 400,
+      }),
+    ],
+  );
+
+  it("exclui o modelo atual e filtra apenas a mesma marca", () => {
+    const res = outrosModelosDaMarca(indice, "fiat", "argo");
+    expect(res).not.toBeNull();
+    expect(res!.modelos.every((m) => m.slug !== "argo")).toBe(true);
+    expect(res!.modelos.map((m) => m.slug)).not.toContain("gol");
+    expect(res!.modelos.map((m) => m.slug)).not.toContain("fox");
+    expect(res!.totalNaMarca).toBe(8);
+  });
+
+  it("ordena por total decrescente e respeita o limite", () => {
+    const res = outrosModelosDaMarca(indice, "fiat", "argo", 3);
+    expect(res!.modelos).toHaveLength(3);
+    expect(res!.modelos.map((m) => m.slug)).toEqual(["uno", "palio", "mobi"]);
+    for (let i = 1; i < res!.modelos.length; i++) {
+      expect(res!.modelos[i - 1]!.total).toBeGreaterThanOrEqual(
+        res!.modelos[i]!.total,
+      );
+    }
+  });
+
+  it("monta compararOutros com chaves <marca>/<modelo>", () => {
+    const res = outrosModelosDaMarca(indice, "fiat", "argo");
+    expect(res!.compararOutros).toBe(
+      hashCompararMM("modelos", ["fiat/argo", "fiat/uno", "fiat/palio"]),
+    );
+    expect(res!.compararOutros!.startsWith("#/comparar/modelos?itens=")).toBe(
+      true,
+    );
+  });
+
+  it("retorna lista vazia e compararOutros null quando a marca tem só 1 modelo", () => {
+    const sozinho = indiceCom(
+      [
+        marca({
+          id: 0,
+          nome: "Rara",
+          slug: "rara",
+          grupo: "veiculo",
+          total: 10,
+        }),
+      ],
+      [
+        modelo({
+          id: 0,
+          marca: 0,
+          nome: "Único",
+          slug: "unico",
+          grupo: "veiculo",
+          total: 10,
+        }),
+      ],
+    );
+    const res = outrosModelosDaMarca(sozinho, "rara", "unico");
+    expect(res).toEqual({
+      modelos: [],
+      totalNaMarca: 1,
+      compararOutros: null,
+    });
+  });
+
+  it("retorna null para marca ou modelo desconhecido", () => {
+    expect(outrosModelosDaMarca(indice, "nao-existe", "argo")).toBeNull();
+    expect(outrosModelosDaMarca(indice, "fiat", "nao-existe")).toBeNull();
+    expect(outrosModelosDaMarca(indice, "volkswagen", "uno")).toBeNull();
   });
 });
