@@ -564,6 +564,26 @@ export function hashRankingMunicipios(e: EstadoRankingMunicipios): string {
 }
 
 /**
+ * Hash do ranking de municípios filtrado por tipo SENATRAN e recorte geográfico.
+ * Com `uf` definida, `regiao` fica `null` (URL canônica).
+ */
+export function hrefRankingTipoVeiculo(
+  coluna: string,
+  escopo: { regiao?: string | null; uf?: string | null } = {},
+): string {
+  const uf = escopo.uf ?? null;
+  return hashRankingMunicipios({
+    indicador: "total",
+    tipo: coluna,
+    regiao: uf ? null : (escopo.regiao ?? null),
+    uf,
+    pop: 0,
+    porte: "",
+    ordem: "desc",
+  });
+}
+
+/**
  * Escopo geográfico do link tipo de veículo → ranking de municípios.
  * Município usa o estado (`nivel: "estado"`) para situar a cidade na UF.
  */
@@ -577,15 +597,11 @@ export function hashTipoRankingMunicipios(
   coluna: string,
   escopo: EscopoTipoRanking,
 ): string {
-  return hashRankingMunicipios({
-    indicador: "total",
-    tipo: coluna,
-    regiao: escopo.nivel === "regiao" ? escopo.slug : null,
-    uf: escopo.nivel === "estado" ? escopo.uf.toUpperCase() : null,
-    pop: 0,
-    porte: "",
-    ordem: "desc",
-  });
+  if (escopo.nivel === "regiao")
+    return hrefRankingTipoVeiculo(coluna, { regiao: escopo.slug });
+  if (escopo.nivel === "estado")
+    return hrefRankingTipoVeiculo(coluna, { uf: escopo.uf.toUpperCase() });
+  return hrefRankingTipoVeiculo(coluna);
 }
 
 /** `title` acessível do link (ex.: "Ver ranking de municípios por Caminhão no Paraná"). */
@@ -613,7 +629,7 @@ export function thTipoRankingMunicipios(
 ): string {
   const href = hashTipoRankingMunicipios(coluna, escopo);
   const title = tituloLinkTipoRanking(rotulo, escopo);
-  return `<th scope="row"><a href="${esc(href)}" title="${esc(title)}">${esc(rotulo)}</a></th>`;
+  return `<th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(rotulo)}</a></th>`;
 }
 
 export interface LinhaRankingMunicipio {

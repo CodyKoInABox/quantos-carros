@@ -185,12 +185,15 @@ describe("páginas geográficas e rankings ligam tipos/mapa", () => {
   const lerSrc = (nome: string) =>
     readFileSync(new URL("./" + nome, import.meta.url), "utf8");
 
-  it("Brasil, Região/Estado e Município usam thTipoRankingMunicipios", () => {
-    expect(lerSrc("pagina-brasil.ts")).toContain("thTipoRankingMunicipios");
+  it("Brasil, Região/Estado e Município usam hrefRankingTipoVeiculo", () => {
+    expect(lerSrc("pagina-brasil.ts")).toContain("hrefRankingTipoVeiculo");
     expect(lerSrc("pagina-regiao-estado.ts")).toContain(
-      "thTipoRankingMunicipios",
+      "hrefRankingTipoVeiculo",
     );
-    expect(lerSrc("municipio.ts")).toContain("thTipoRankingMunicipios");
+    expect(lerSrc("municipio.ts")).toContain("hrefRankingTipoVeiculo");
+    expect(lerSrc("pagina-brasil.ts")).toContain("tabela-posicao-link");
+    expect(lerSrc("pagina-regiao-estado.ts")).toContain("tabela-posicao-link");
+    expect(lerSrc("municipio.ts")).toContain("tabela-posicao-link");
   });
 
   it("Rankings usam buscaMapaDoRanking*", () => {
