@@ -101,7 +101,7 @@ python -m pytest pipeline/tests
 - `pipeline/manifest/senatran.json`: mês → URL de download, nome, formato e data de modificação.
   Os nomes dos arquivos mudam todo mês, por isso o manifesto é versionado no repositório.
 - `pipeline/manifest/senatran_ibge_aliases.json`: grafias da SENATRAN que não batem com o nome
-  atual do IBGE (37 casos).
+  atual do IBGE (44 casos, incluindo grafias antigas como GOUVEA, EMBU e CAMPO DE SANTANA).
 - `pipeline/cache/` (downloads) e `pipeline/out/` (CSV intermediário) não são versionados.
 - `pipeline/manifest/renavam.json`: mês → URL do arquivo "I – Frota por UF, município, marca e
   modelo" no [CKAN do Ministério dos Transportes](https://dados.transportes.gov.br/dataset/registro-nacional-de-veiculos-automotores-renavam).
@@ -109,7 +109,12 @@ python -m pytest pipeline/tests
   (cerca de 15 s), casa os municípios com o mesmo casador e apelidos da frota por tipo e grava
   `pipeline/cache/renavam/AAAA-MM.parquet` (`codigo, marca_modelo, ano, qtd`) e um `.stats.json`
   com os totais. Ele falha se algum município ficar sem código IBGE ou se as somas não baterem.
-- Arquivos `.zip` (2013) e `.rar` (2015–2016) aparecem no manifesto, mas ainda não são lidos.
+- Arquivos `.zip` (2013) são extraídos com o `zipfile` do Python. Arquivos `.rar` (2015–2016)
+  precisam do programa `unar` (`sudo apt-get install unar`); sem ele, a leitura falha com uma
+  mensagem dizendo o que instalar. O 7-Zip do Debian não abre esses rar ("Unsupported Method").
+- `pipeline/manifest/senatran_ibge_aliases.json` também lista, em `distritos`, distritos que a
+  SENATRAN às vezes publica como município (Ibitiúva, distrito de Pitangueiras/SP, de 2024-11 a
+  2025-05). Os veículos do distrito são somados ao município.
 - `pipeline/manifest/dimensoes.json`: mês → arquivos da SENATRAN por UF e município com outros
   recortes, de 2024-01 em diante: cor (C), combustível (D), potência (E), ano de fabricação/modelo (F),
   tipo/espécie/eixos (G) e restrição (H). O CEP (A) fica de fora (22 mil valores, a maioria inválida) e
