@@ -10,6 +10,7 @@
 
 import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";
+import { buscarCatalogoExclusivo } from "./exclusivos";
 import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
 import type { Histograma, IndiceMM } from "./mm";
 import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
@@ -76,6 +77,8 @@ export interface EstadoRankingMM {
   /** Frota mínima; null = não escolhida (pode virar o mínimo automático). */
   min: number | null;
   q: string;
+  /** Só marcas/modelos do catálogo de exclusivos (`?exclusivas=1`). */
+  exclusivas: boolean;
 }
 
 export const ESTADO_MM_PADRAO: EstadoRankingMM = {
@@ -83,6 +86,7 @@ export const ESTADO_MM_PADRAO: EstadoRankingMM = {
   ordem: "mais-comuns",
   min: null,
   q: "",
+  exclusivas: false,
 };
 
 /** Preset de um clique no ranking explorável de marcas e modelos. */
@@ -220,8 +224,12 @@ export function lerEstadoRankingMM(hash: string): EstadoRankingMM {
   const min = p.get("min");
   if (min !== null && MINIMOS_MM.some((m) => m.valor === Number(min)))
     e.min = Number(min);
+  e.exclusivas = p.get("exclusivas") === "1";
   const outros =
-    e.ordem !== "mais-comuns" || e.min !== null || (p.get("q") ?? "") !== "";
+    e.ordem !== "mais-comuns" ||
+    e.min !== null ||
+    e.exclusivas ||
+    (p.get("q") ?? "") !== "";
   if (e.tipo === null && (tipo === "marcas" || tipo === "modelos" || outros))
     e.tipo = "modelos";
   if (e.tipo !== null) e.q = (p.get("q") ?? "").trim().slice(0, 80);
@@ -231,6 +239,8 @@ export function lerEstadoRankingMM(hash: string): EstadoRankingMM {
 /** Frota mínima efetiva (aplica ≥ 10.000 nas ordens por idade e por importados sem escolha). */
 export function minimoEfetivo(e: EstadoRankingMM): number {
   if (e.min !== null) return e.min;
+  // Exclusivas raramente passam de 10 mil — não aplicar o piso automático.
+  if (e.exclusivas) return 0;
   if (
     e.ordem === "mais-novos" ||
     e.ordem === "mais-antigos" ||
@@ -256,6 +266,7 @@ export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
   )
     p.set("ordem", e.ordem);
   if (e.min !== null) p.set("min", String(e.min));
+  if (e.exclusivas) p.set("exclusivas", "1");
   if (e.q.trim()) p.set("q", e.q.trim());
   return base + "?" + p.toString().replace(/\+/g, "%20");
 }
@@ -266,6 +277,16 @@ export interface ItemRankingMM {
   /** Chave no comparador: slug da marca ou "marca/modelo". */
   chave: string;
   qtd: number;
+}
+
+/** Slug da marca: a própria `chave` (marcas) ou o prefixo antes de `/` (modelos). */
+export function slugMarcaDoItem(
+  tipo: TipoRankingMM,
+  item: Pick<ItemRankingMM, "chave">,
+): string {
+  if (tipo === "marcas") return item.chave;
+  const i = item.chave.indexOf("/");
+  return i < 0 ? item.chave : item.chave.slice(0, i);
 }
 
 export interface DetalheMM {
@@ -322,6 +343,11 @@ export function montarRankingMM(
   let semValor = 0;
   for (const it of itens) {
     if (it.qtd < min) continue;
+    if (
+      e.exclusivas &&
+      buscarCatalogoExclusivo(slugMarcaDoItem(tipo, it)) == null
+    )
+      continue;
     if (q && !normalizar(it.nome).includes(q)) continue;
     const d = lista?.[it.id] ?? null;
     const valor = valorDaOrdem(e.ordem, it, d);
@@ -522,6 +548,7 @@ export function nomeArquivoCsvMM(
       uf ? uf.toLowerCase() : "brasil",
       e.ordem,
       min > 0 ? "min-" + min : null,
+      e.exclusivas ? "exclusivas" : null,
     ]
       .filter(Boolean)
       .join("-") + ".csv"

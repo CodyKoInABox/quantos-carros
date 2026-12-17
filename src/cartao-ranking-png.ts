@@ -469,6 +469,8 @@ export function subtituloCartaoRankingMM(
   const min = minimoEfetivo(estado);
   if (min > 0) partes.push(`≥ ${formatarInteiro(min)} veículos`);
 
+  if (estado.exclusivas) partes.push("só exclusivas");
+
   const busca = estado.q.trim();
   if (busca) partes.push(`busca “${busca}”`);
 
@@ -521,6 +523,7 @@ export function partesArquivoCartaoRankingMM(
     uf ? uf.toLowerCase() : "brasil",
     estado.ordem,
     min > 0 ? "min-" + min : "",
+    estado.exclusivas ? "exclusivas" : "",
   ].filter((p) => p.length > 0);
 }
 

@@ -584,6 +584,15 @@ describe("montarDadosCartaoRankingMM", () => {
     expect(subtituloCartaoRankingMM(estadoMM({ min: 1000 }))).toBe(
       "Brasil · ≥ 1.000 veículos",
     );
+    expect(subtituloCartaoRankingMM(estadoMM({ exclusivas: true }))).toBe(
+      "Brasil · só exclusivas",
+    );
+    expect(
+      partesArquivoCartaoRankingMM(
+        estadoMM({ tipo: "marcas", exclusivas: true }),
+        null,
+      ),
+    ).toEqual(["marcas", "brasil", "mais-comuns", "exclusivas"]);
     expect(
       resumoCartaoRankingMM(
         {
