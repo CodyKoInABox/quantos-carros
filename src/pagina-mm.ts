@@ -27,6 +27,7 @@ import { aplicarFotoRuntime, aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import { botaoBaixarCsv } from "./csv";
 import { tituloPagina } from "./titulos";
 import { linkMapaVeiculo } from "./selecao";
 import { hashCompararMM } from "./comparar-mm-rotas";
@@ -460,7 +461,7 @@ function voltar(veiculo?: { marca: string; modelo: string | null }): string {
     veiculo.marca,
     veiculo.modelo,
   );
-  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()}</p>`;
+  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()}</p>`;
 }
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
