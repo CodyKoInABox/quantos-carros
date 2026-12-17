@@ -24,7 +24,8 @@ import {
   CATALOGO_EXCLUSIVOS,
   LIMIAR_RARIDADE,
   ehRotaExclusivos,
-  lerCategoriaExclusivos,
+  lerEstadoExclusivos,
+  nomePaisExclusivo,
   type CategoriaExclusivos,
   type ExclusivosMontados,
 } from "./exclusivos";
@@ -60,6 +61,8 @@ export interface DadosCartaoExclusivos {
   /** Nome do arquivo `.png`. */
   arquivo: string;
   categoria: CategoriaExclusivos | "todas";
+  /** Slug do país filtrado (`""` = todos). */
+  pais: string;
 }
 
 /** Cache da página `#/exclusivos` para download/cópia. */
@@ -87,15 +90,20 @@ export function limparCacheCartaoExclusivos(): void {
 }
 
 /**
- * Nome do PNG: `quantos-carros-exclusivos.png` ou
- * `quantos-carros-exclusivos-<cat>.png`.
+ * Nome do PNG: `quantos-carros-exclusivos.png`,
+ * `quantos-carros-exclusivos-<cat>.png` ou com sufixo de país.
  */
 export function nomeArquivoCartaoExclusivos(
   categoria: CategoriaExclusivos | "todas" = "todas",
+  pais = "",
 ): string {
-  if (!categoria || categoria === "todas")
-    return nomeArquivoCartao("exclusivos");
-  return nomeArquivoCartao("exclusivos", categoria);
+  const extras: string[] = [];
+  if (categoria && categoria !== "todas") extras.push(categoria);
+  const p = pais.trim();
+  if (p) extras.push(p);
+  return extras.length
+    ? nomeArquivoCartao("exclusivos", ...extras)
+    : nomeArquivoCartao("exclusivos");
 }
 
 /** Título conforme a categoria ativa. */
@@ -108,8 +116,11 @@ export function tituloCartaoExclusivos(
   );
 }
 
-/** Subtítulo com totais do recorte (raridades só se houver). */
-export function subtituloCartaoExclusivos(dados: ExclusivosMontados): string {
+/** Subtítulo com totais do recorte (país e raridades quando houver). */
+export function subtituloCartaoExclusivos(
+  dados: ExclusivosMontados,
+  pais = "",
+): string {
   const r = dados.resumo;
   const veiculos =
     formatarInteiro(r.totalVeiculos) +
@@ -117,7 +128,10 @@ export function subtituloCartaoExclusivos(dados: ExclusivosMontados): string {
   const marcas =
     formatarInteiro(r.totalMarcas) +
     (r.totalMarcas === 1 ? " marca" : " marcas");
-  const partes = [veiculos, marcas];
+  const partes: string[] = [];
+  const nomePais = pais ? nomePaisExclusivo(pais) : null;
+  if (nomePais) partes.push(nomePais);
+  partes.push(veiculos, marcas);
   if (r.raridades.length > 0) {
     const n = formatarInteiro(r.raridades.length);
     const rotulo =
@@ -136,6 +150,7 @@ export function subtituloCartaoExclusivos(dados: ExclusivosMontados): string {
 export function prepararCartaoExclusivos(
   dados: ExclusivosMontados,
   mes: string,
+  pais = "",
 ): DadosCartaoExclusivos | null {
   if (dados.marcas.length === 0) return null;
   const top = dados.marcas.slice(0, TOP_N);
@@ -152,15 +167,17 @@ export function prepararCartaoExclusivos(
     };
   });
 
+  const paisSlug = pais.trim();
   const mesFmt = mes.trim() || "";
   return {
     titulo: tituloCartaoExclusivos(dados.categoria),
-    subtitulo: subtituloCartaoExclusivos(dados),
+    subtitulo: subtituloCartaoExclusivos(dados, paisSlug),
     itens,
     mes: mesFmt,
     fonte: textoFonteCartaoMM(mesFmt),
-    arquivo: nomeArquivoCartaoExclusivos(dados.categoria),
+    arquivo: nomeArquivoCartaoExclusivos(dados.categoria, paisSlug),
     categoria: dados.categoria,
+    pais: paisSlug,
   };
 }
 
@@ -341,8 +358,9 @@ export function montarDadosCartaoExclusivosDaPagina(
   if (!ehRotaExclusivos(hash)) return null;
   const cache = cachePagina?.dados ?? null;
   if (!cache) return null;
-  const catHash = lerCategoriaExclusivos(hash);
-  if (cache.categoria !== catHash) return null;
+  const estado = lerEstadoExclusivos(hash);
+  if (cache.categoria !== estado.categoria) return null;
+  if ((cache.pais || "") !== (estado.pais || "")) return null;
   return cache;
 }
 

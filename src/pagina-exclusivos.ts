@@ -22,6 +22,8 @@ import {
   lerEstadoExclusivos,
   linkCompararTopExclusivos,
   montarExclusivos,
+  nomePaisExclusivo,
+  paisesExclusivos,
   type CategoriaExclusivos,
   type EstadoExclusivos,
   type ExclusivosMontados,
@@ -29,6 +31,7 @@ import {
   type GrupoExclusivos,
   type MarcaExclusiva,
   type OrdemExclusivos,
+  type PaisExclusivo,
 } from "./exclusivos";
 import {
   agregarExclusivosPorLocal,
@@ -237,13 +240,47 @@ function chipsFiltro(estado: EstadoExclusivos): string {
   );
 }
 
-function controles(estado: EstadoExclusivos, qtdRaras: number): string {
+function opcoesPais(
+  paises: readonly PaisExclusivo[],
+  selecionado: string,
+): string {
+  const todos =
+    `<option value=""` +
+    (selecionado === "" ? " selected" : "") +
+    `>Todos os países</option>`;
+  const opts = paises
+    .map((p) => {
+      const rotulo = `${p.nome} (${formatarInteiro(p.marcas)})`;
+      return (
+        `<option value="${esc(p.slug)}"` +
+        (selecionado === p.slug ? " selected" : "") +
+        `>${esc(rotulo)}</option>`
+      );
+    })
+    .join("");
+  const extra =
+    selecionado && !paises.some((p) => p.slug === selecionado)
+      ? `<option value="${esc(selecionado)}" selected>${esc(
+          (nomePaisExclusivo(selecionado) ?? selecionado) + " (0)",
+        )}</option>`
+      : "";
+  return todos + opts + extra;
+}
+
+function controles(
+  estado: EstadoExclusivos,
+  qtdRaras: number,
+  paises: readonly PaisExclusivo[],
+): string {
   const sel = (v: OrdemExclusivos) => (estado.ordem === v ? " selected" : "");
   const contagem = qtdRaras > 0 ? ` (${formatarInteiro(qtdRaras)})` : "";
   return (
     `<div class="lista-controles ranking-mun-controles exc-controles">` +
     `<input type="search" id="exc-busca" placeholder="Buscar marca, modelo ou origem…" ` +
     `aria-label="Buscar marca, modelo ou origem" autocomplete="off" value="${esc(estado.busca)}" />` +
+    `<label>País <select id="exc-pais" aria-label="País de origem">` +
+    opcoesPais(paises, estado.pais) +
+    `</select></label>` +
     `<label>Ordem <select id="exc-ordem" aria-label="Ordenar marcas">` +
     `<option value="frota"${sel("frota")}>Maior frota</option>` +
     `<option value="raras"${sel("raras")}>Mais raras primeiro</option>` +
@@ -331,7 +368,9 @@ function gradeGrupo(g: GrupoExclusivos): string {
 }
 
 function filtroAtivo(estado: EstadoExclusivos): boolean {
-  return estado.raras || estado.busca.trim() !== "";
+  return (
+    estado.raras || estado.busca.trim() !== "" || estado.pais.trim() !== ""
+  );
 }
 
 function vazioFiltrado(): string {
@@ -572,10 +611,11 @@ function desenhar(
   const idDesenho = renderAtual;
   const estado = lerEstadoExclusivos(window.location.hash);
   const base = montarExclusivos(indice, estado.categoria);
+  const listaPaises = paisesExclusivos(base.marcas);
   const m = filtrarOrdenarExclusivos(base, estado);
   const titulo = "Marcas exclusivas e superesportivos";
   const mesFmt = formatarMes(indice.mes || dados.frota.mes);
-  const cartao = prepararCartaoExclusivos(m, mesFmt);
+  const cartao = prepararCartaoExclusivos(m, mesFmt, estado.pais);
   if (cartao) atualizarCacheCartaoExclusivos({ dados: cartao });
   else limparCacheCartaoExclusivos();
 
@@ -587,7 +627,7 @@ function desenhar(
     `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `Dados de ${esc(mesFmt)}</p></header>` +
     chipsFiltro(estado) +
-    controles(estado, base.resumo.raridades.length) +
+    controles(estado, base.resumo.raridades.length, listaPaises) +
     `<div data-exc-dinamico>${blocoDinamico(m, estado)}</div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. ` +
@@ -642,7 +682,7 @@ function desenhar(
     sincronizarUrl(proximo);
     const filtrado = filtrarOrdenarExclusivos(base, proximo);
     recorteAtual = filtrado;
-    const cartaoNovo = prepararCartaoExclusivos(filtrado, mesFmt);
+    const cartaoNovo = prepararCartaoExclusivos(filtrado, mesFmt, proximo.pais);
     if (cartaoNovo) atualizarCacheCartaoExclusivos({ dados: cartaoNovo });
     else limparCacheCartaoExclusivos();
 
@@ -672,6 +712,8 @@ function desenhar(
         };
         const busca = container.querySelector<HTMLInputElement>("#exc-busca");
         if (busca) busca.value = "";
+        const pais = container.querySelector<HTMLSelectElement>("#exc-pais");
+        if (pais) pais.value = "";
         const ordem = container.querySelector<HTMLSelectElement>("#exc-ordem");
         if (ordem) ordem.value = "frota";
         const raras = container.querySelector<HTMLInputElement>("#exc-raras");
@@ -701,6 +743,12 @@ function desenhar(
     ?.addEventListener("input", (ev) => {
       const busca = (ev.target as HTMLInputElement).value;
       atualizar({ ...estadoAtual(), busca });
+    });
+  container
+    .querySelector<HTMLSelectElement>("#exc-pais")
+    ?.addEventListener("change", (ev) => {
+      const pais = (ev.target as HTMLSelectElement).value;
+      atualizar({ ...estadoAtual(), pais });
     });
   container
     .querySelector<HTMLSelectElement>("#exc-ordem")
