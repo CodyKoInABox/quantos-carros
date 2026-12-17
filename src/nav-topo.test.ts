@@ -8,6 +8,7 @@ describe("paginaNavAtiva", () => {
     expect(paginaNavAtiva("ranking")).toBe("ranking");
     expect(paginaNavAtiva("ranking-municipios")).toBe("ranking");
     expect(paginaNavAtiva("ranking-estados")).toBe("ranking");
+    expect(paginaNavAtiva("exclusivos")).toBe("exclusivos");
     expect(paginaNavAtiva("comparar")).toBe("comparar");
     expect(paginaNavAtiva("sobre")).toBe("sobre");
   });
@@ -42,7 +43,14 @@ describe("atualizarNavTopo", () => {
   }
 
   it("define aria-current=page só no link ativo", () => {
-    const nav = navFalso(["mapa", "brasil", "ranking", "comparar", "sobre"]);
+    const nav = navFalso([
+      "mapa",
+      "brasil",
+      "ranking",
+      "exclusivos",
+      "comparar",
+      "sobre",
+    ]);
     atualizarNavTopo(nav, "brasil");
     expect(
       nav.links.map((a) => [a.dataset.nav, a.getAttribute("aria-current")]),
@@ -50,13 +58,21 @@ describe("atualizarNavTopo", () => {
       ["mapa", null],
       ["brasil", "page"],
       ["ranking", null],
+      ["exclusivos", null],
       ["comparar", null],
       ["sobre", null],
     ]);
   });
 
   it("remove aria-current quando nenhuma página do nav está ativa", () => {
-    const nav = navFalso(["mapa", "brasil", "ranking", "comparar", "sobre"]);
+    const nav = navFalso([
+      "mapa",
+      "brasil",
+      "ranking",
+      "exclusivos",
+      "comparar",
+      "sobre",
+    ]);
     atualizarNavTopo(nav, "ranking");
     atualizarNavTopo(nav, null);
     for (const a of nav.links) {
@@ -65,10 +81,17 @@ describe("atualizarNavTopo", () => {
   });
 
   it("troca o link marcado ao mudar de rota", () => {
-    const nav = navFalso(["mapa", "brasil", "ranking", "comparar", "sobre"]);
+    const nav = navFalso([
+      "mapa",
+      "brasil",
+      "ranking",
+      "exclusivos",
+      "comparar",
+      "sobre",
+    ]);
     atualizarNavTopo(nav, "mapa");
     atualizarNavTopo(nav, "comparar");
     expect(nav.links[0]!.getAttribute("aria-current")).toBeNull();
-    expect(nav.links[3]!.getAttribute("aria-current")).toBe("page");
+    expect(nav.links[4]!.getAttribute("aria-current")).toBe("page");
   });
 });
