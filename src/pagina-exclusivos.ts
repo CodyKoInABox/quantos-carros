@@ -50,10 +50,17 @@ function faixaResumo(m: ExclusivosMontados): string {
       ? "Nenhuma neste recorte"
       : formatarInteiro(raros.length) +
         (exemplos ? ` (${exemplos}${raros.length > 3 ? "…" : ""})` : "");
+  const raridadeSub =
+    raros.length === 1
+      ? "marca com poucas unidades"
+      : "marcas com poucas unidades";
   const liderHtml = r.lider
     ? `<a href="${esc(hashMarca(r.lider.slug))}">${esc(r.lider.nome)}</a>`
     : esc("–");
-  const liderSub = r.lider ? formatarInteiro(r.lider.total) + " veículos" : "";
+  const liderSub = r.lider
+    ? formatarInteiro(r.lider.total) +
+      (r.lider.total === 1 ? " veículo" : " veículos")
+    : "";
 
   return (
     `<dl class="resumo resumo-4 exc-resumo" aria-label="Resumo do recorte">` +
@@ -67,7 +74,7 @@ function faixaResumo(m: ExclusivosMontados): string {
     )}</span></dd></div>` +
     `<div><dt>${esc(`Raridades (< ${LIMIAR_RARIDADE})`)}</dt>` +
     `<dd>${esc(raridadeTxt)}` +
-    `<span class="sub">${esc("unidades no país")}</span></dd></div>` +
+    `<span class="sub">${esc(raridadeSub)}</span></dd></div>` +
     `<div><dt>${esc("Marca líder")}</dt>` +
     `<dd>${liderHtml}` +
     (liderSub ? `<span class="sub">${esc(liderSub)}</span>` : "") +
@@ -133,7 +140,7 @@ function cartaoMarca(marca: MarcaExclusiva, maxTotal: number): string {
     `<h4 class="exc-nome"><a href="${esc(hashMarca(marca.slug))}">${esc(marca.nome)}</a>${selo}</h4>` +
     `<p class="exc-origem">${esc(marca.origem)}</p>` +
     `</div>` +
-    `<p class="exc-total">${esc(formatarInteiro(marca.total))} <span class="exc-total-rotulo">veículos</span></p>` +
+    `<p class="exc-total">${esc(formatarInteiro(marca.total))} <span class="exc-total-rotulo">${marca.total === 1 ? "veículo" : "veículos"}</span></p>` +
     barra(pct) +
     `<p class="exc-acoes">` +
     `<a href="${esc(hashMarca(marca.slug))}">Ver página da marca</a>` +
