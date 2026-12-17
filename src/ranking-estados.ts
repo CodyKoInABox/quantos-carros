@@ -6,6 +6,7 @@ import type { MapaDim } from "./dim-mapa";
 import type { NacionalHistorico } from "./historico";
 import {
   INDICADORES,
+  PRESETS_RANKING_MUNICIPIOS,
   SLUGS_ELETRICOS,
   aoMudarIndicador,
   aoMudarTipo,
@@ -16,7 +17,11 @@ import {
   resolverTipoColuna,
   rotuloTipo,
 } from "./ranking-municipios";
-import type { IndicadorMunicipios, InfoIndicador } from "./ranking-municipios";
+import type {
+  IndicadorMunicipios,
+  InfoIndicador,
+  PresetRankingMunicipios,
+} from "./ranking-municipios";
 import {
   REGIOES,
   agregarLugar,
@@ -57,6 +62,15 @@ export {
   rotuloTipo,
 };
 
+export type { PresetRankingMunicipios };
+
+/**
+ * Mesmos atalhos do ranking de municípios (id/rótulo/indicador/tipo/ordem).
+ * Reexport — sem duplicar a lista; `pop` do preset é ignorado nos estados.
+ */
+export const PRESETS_RANKING_ESTADOS: readonly PresetRankingMunicipios[] =
+  PRESETS_RANKING_MUNICIPIOS;
+
 export const FILTROS_REGIAO: readonly {
   slug: string | null;
   rotulo: string;
@@ -71,6 +85,49 @@ export const ESTADO_PADRAO: EstadoRankingEstados = {
   regiao: null,
   ordem: "desc",
 };
+
+/**
+ * Id do preset que casa com `indicador`, `tipo` e `ordem` do estado, ou
+ * `null` se a combinação for customizada. Ignora `regiao`.
+ */
+export function presetRankingEstadosAtivo(
+  estado: EstadoRankingEstados,
+): string | null {
+  const { tipo, indicador } = reconciliarTipoIndicador(
+    estado.tipo,
+    estado.indicador,
+  );
+  for (const p of PRESETS_RANKING_ESTADOS) {
+    if (
+      p.indicador === indicador &&
+      p.tipo === tipo &&
+      p.ordem === estado.ordem
+    ) {
+      return p.id;
+    }
+  }
+  return null;
+}
+
+/**
+ * Aplica o preset mantendo a região. Só altera `indicador`, `tipo` e `ordem`
+ * (`pop` do preset de municípios não se aplica aos estados).
+ */
+export function aplicarPresetRankingEstados(
+  estado: EstadoRankingEstados,
+  preset: PresetRankingMunicipios,
+): EstadoRankingEstados {
+  const { tipo, indicador } = reconciliarTipoIndicador(
+    preset.tipo,
+    preset.indicador,
+  );
+  return {
+    ...estado,
+    indicador,
+    tipo,
+    ordem: preset.ordem,
+  };
+}
 
 export function infoIndicadorEstados(
   estado: Pick<EstadoRankingEstados, "indicador" | "tipo">,
