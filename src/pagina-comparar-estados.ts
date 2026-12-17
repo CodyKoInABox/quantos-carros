@@ -1,0 +1,810 @@
+/** Aba Estados do comparador (#/comparar/estados). */
+
+import type { Dados } from "./dados";
+import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import { esc } from "./html";
+import { hashEstado, hashMarca, hashModelo } from "./rotas";
+import { linkMapa } from "./municipio";
+import { botaoCopiarLink } from "./copiar-link";
+import { botaoBaixarCsv } from "./csv";
+import { tituloPagina } from "./titulos";
+import { cabecalhoEvolucao } from "./salvar-grafico";
+import { topItens } from "./comparar";
+import {
+  MAX_ITENS,
+  adicionarItem,
+  crescimentoSerie,
+  distribuicaoTiposEstados,
+  hashCompararEstados,
+  indiceBase100,
+  lideres,
+  moverItem,
+  removerItem,
+  resumoEstado,
+} from "./comparar-estados";
+import type { ResumoEstadoCmp } from "./comparar-estados";
+import {
+  carregarMetaHistorico,
+  carregarNacionalHistorico,
+  indicesDaVisao,
+  mesCurto,
+} from "./historico";
+import type { ValorSerie } from "./historico";
+import { formatarVariacaoPct, marcasEixo } from "./municipio-historico";
+import { pct } from "./municipio-mm";
+import { carregarIndice, carregarUfMM, somarPorMarca } from "./mm";
+import type { FrotaLugarMM, IndiceMM } from "./mm";
+import { abasComparar } from "./pagina-comparar-mm";
+
+/** Cores dos estados (azul, laranja, roxo), com traços diferentes. */
+const CORES = ["#1f6feb", "#d9480f", "#8250df"];
+const TRACOS = ["", "7 4", "2 3"];
+
+const EXEMPLOS: string[][] = [
+  ["SP", "RJ", "MG"],
+  ["SC", "PR", "RS"],
+  ["BA", "PE", "CE"],
+];
+
+const umaCasa = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const pctTxt = (v: number | null) => (v === null ? "–" : pct(v, 100));
+const taxa = (v: number | null) => (v === null ? "–" : formatarPorMil(v));
+const inteiro = (v: number | null) =>
+  v === null ? "sem dados" : formatarInteiro(v);
+
+interface EstadoCol {
+  uf: string;
+  nome: string;
+  cor: string;
+}
+
+function colunas(dados: Dados, ufs: readonly string[]): EstadoCol[] {
+  return ufs.map((uf, i) => ({
+    uf,
+    nome: dados.meta.ufs[uf] ?? uf,
+    cor: CORES[i % CORES.length]!,
+  }));
+}
+
+const nomeCurto = (e: EstadoCol) => `${esc(e.nome)} (${esc(e.uf)})`;
+
+function amostra(e: EstadoCol, i: number): string {
+  const traco = TRACOS[i % TRACOS.length]!;
+  return (
+    `<svg class="cmp-amostra" viewBox="0 0 22 8" width="22" height="8" aria-hidden="true">` +
+    `<line x1="1" x2="21" y1="4" y2="4" stroke="${e.cor}" stroke-width="3"${traco ? ` stroke-dasharray="${traco}"` : ""}/></svg>`
+  );
+}
+
+function irPara(lista: readonly string[]): void {
+  window.location.hash = hashCompararEstados(lista);
+}
+
+// ---------- seleção ----------
+
+function seletor(cols: EstadoCol[], ufs: string[]): string {
+  const fichas = cols
+    .map(
+      (e, i) =>
+        `<li class="cmp-ficha" style="--cmp-cor:${e.cor}">` +
+        amostra(e, i) +
+        `<a href="${esc(hashEstado(e.uf))}">${nomeCurto(e)}</a>` +
+        `<span class="cmp-ficha-acoes">` +
+        (cols.length > 1
+          ? `<button type="button" data-est-mover="-1" data-i="${i}" aria-label="Mover ${esc(e.nome)} para a esquerda"${i === 0 ? " disabled" : ""}>←</button>` +
+            `<button type="button" data-est-mover="1" data-i="${i}" aria-label="Mover ${esc(e.nome)} para a direita"${i === cols.length - 1 ? " disabled" : ""}>→</button>`
+          : "") +
+        `<button type="button" data-est-remover="${esc(e.uf)}" aria-label="Remover ${esc(e.nome)}">×</button>` +
+        `</span></li>`,
+    )
+    .join("");
+  const campo =
+    ufs.length < MAX_ITENS
+      ? `<div class="cmp-busca busca">` +
+        `<label class="sr-only" for="cmp-est-busca">${cols.length ? "Adicionar estado" : "Escolher estado"}</label>` +
+        `<input id="cmp-est-busca" type="search" placeholder="${cols.length ? "Adicionar estado…" : "Escolher estado…"}" autocomplete="off" spellcheck="false"` +
+        ` role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cmp-est-lista" />` +
+        `<ul id="cmp-est-lista" class="busca-lista" role="listbox" aria-label="Estados encontrados" hidden></ul></div>`
+      : `<p class="nota cmp-limite">Limite de ${MAX_ITENS} estados. Remova um para trocar.</p>`;
+  return (
+    `<div class="cmp-seletor">` +
+    (fichas
+      ? `<ul class="cmp-fichas" aria-label="Estados escolhidos">${fichas}</ul>`
+      : "") +
+    campo +
+    `</div>`
+  );
+}
+
+function exemplos(dados: Dados, cols: EstadoCol[]): string {
+  if (cols.length >= 2) return "";
+  const nome = (lista: string[]) =>
+    lista.map((u) => dados.meta.ufs[u] ?? u).join(" × ");
+  let pares: { lista: string[]; rotulo: string }[];
+  if (cols.length === 1) {
+    const atual = cols[0]!.uf;
+    const outras = [...new Set(EXEMPLOS.flat())]
+      .filter((u) => u !== atual && dados.meta.ufs[u])
+      .slice(0, 3);
+    pares = outras.map((u) => ({
+      lista: [atual, u],
+      rotulo: dados.meta.ufs[u]!,
+    }));
+  } else {
+    pares = EXEMPLOS.filter((l) => l.every((u) => dados.meta.ufs[u])).map(
+      (l) => ({ lista: l, rotulo: nome(l) }),
+    );
+  }
+  const itens = pares
+    .map(
+      (p) =>
+        `<li><a class="cmp-exemplo" href="${esc(hashCompararEstados(p.lista))}">${esc(p.rotulo)}</a></li>`,
+    )
+    .join("");
+  const titulo =
+    cols.length === 1 ? `Comparar ${esc(cols[0]!.nome)} com:` : "Experimente:";
+  return `<div class="cmp-exemplos"><span>${titulo}</span><ul>${itens}</ul></div>`;
+}
+
+function normalizarBusca(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function ligarSeletor(raiz: HTMLElement, ufs: string[], dados: Dados): void {
+  raiz
+    .querySelectorAll<HTMLButtonElement>("[data-est-remover]")
+    .forEach((b) =>
+      b.addEventListener("click", () =>
+        irPara(removerItem(ufs, b.dataset.estRemover!)),
+      ),
+    );
+  raiz
+    .querySelectorAll<HTMLButtonElement>("[data-est-mover]")
+    .forEach((b) =>
+      b.addEventListener("click", () =>
+        irPara(
+          moverItem(
+            ufs,
+            Number(b.dataset.i),
+            Number(b.dataset.estMover) as 1 | -1,
+          ),
+        ),
+      ),
+    );
+  const input = raiz.querySelector<HTMLInputElement>("#cmp-est-busca");
+  const lista = raiz.querySelector<HTMLUListElement>("#cmp-est-lista");
+  if (!input || !lista) return;
+  const todos = Object.entries(dados.meta.ufs)
+    .map(([uf, nome]) => ({ uf, nome }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  let resultados: { uf: string; nome: string }[] = [];
+  let ativo = -1;
+  const marcar = () => {
+    lista.querySelectorAll<HTMLElement>("li[data-i]").forEach((li, i) => {
+      li.setAttribute("aria-selected", String(i === ativo));
+    });
+    if (ativo >= 0)
+      input.setAttribute("aria-activedescendant", `cmp-est-op-${ativo}`);
+    else input.removeAttribute("aria-activedescendant");
+  };
+  const fechar = () => {
+    lista.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    ativo = -1;
+  };
+  const atualizar = () => {
+    const q = normalizarBusca(input.value.trim());
+    if (!q) {
+      fechar();
+      return;
+    }
+    resultados = todos
+      .filter(
+        (e) =>
+          !ufs.includes(e.uf) &&
+          (normalizarBusca(e.nome).includes(q) ||
+            e.uf.toLowerCase().includes(q)),
+      )
+      .slice(0, 8);
+    ativo = -1;
+    lista.innerHTML = resultados.length
+      ? resultados
+          .map(
+            (r, i) =>
+              `<li id="cmp-est-op-${i}" role="option" aria-selected="false" data-i="${i}"><span>${esc(r.nome)}</span> <span class="busca-uf">${esc(r.uf)}</span></li>`,
+          )
+          .join("")
+      : `<li class="busca-vazio" role="option" aria-disabled="true">Nenhum estado encontrado</li>`;
+    lista.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    marcar();
+  };
+  const escolher = (i: number) => {
+    const r = resultados[i];
+    if (r) irPara(adicionarItem(ufs, r.uf));
+  };
+  input.addEventListener("input", atualizar);
+  input.addEventListener("focus", atualizar);
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      if (lista.hidden) atualizar();
+      const n = resultados.length;
+      if (!n) return;
+      const d = ev.key === "ArrowDown" ? 1 : -1;
+      ativo = ativo < 0 ? (d === 1 ? 0 : n - 1) : (ativo + d + n) % n;
+      marcar();
+    } else if (ev.key === "Enter") {
+      if (!lista.hidden && resultados.length) {
+        ev.preventDefault();
+        escolher(ativo >= 0 ? ativo : 0);
+      }
+    } else if (ev.key === "Escape") fechar();
+  });
+  lista.addEventListener("mousedown", (ev) => ev.preventDefault());
+  lista.addEventListener("click", (ev) => {
+    const li = (ev.target as Element).closest<HTMLElement>("li[data-i]");
+    if (li) escolher(Number(li.dataset.i));
+  });
+  input.addEventListener("blur", () => window.setTimeout(fechar, 120));
+}
+
+// ---------- tabelas ----------
+
+function cabecalhoEstados(cols: EstadoCol[]): string {
+  return cols
+    .map(
+      (e) =>
+        `<th scope="col" class="cmp-cidade-col" style="--cmp-cor:${e.cor}"><span class="cmp-cor-ponto" aria-hidden="true"></span><a href="${esc(hashEstado(e.uf))}">${esc(e.nome)}</a> <span class="cmp-uf">${esc(e.uf)}</span></th>`,
+    )
+    .join("");
+}
+
+function tabela(
+  primeiraColuna: string,
+  cols: EstadoCol[],
+  linhas: string,
+  classe = "",
+): string {
+  return (
+    `<div class="tabela-rolagem"><table class="tabela cmp-tabela ${classe}">` +
+    `<thead><tr><th scope="col">${esc(primeiraColuna)}</th>${cabecalhoEstados(cols)}</tr></thead>` +
+    `<tbody>${linhas}</tbody></table></div>`
+  );
+}
+
+function secaoResumo(
+  cols: EstadoCol[],
+  resumos: ResumoEstadoCmp[],
+  anoPop: number,
+  mesFrota: string,
+): string {
+  const linhas: {
+    rotulo: string;
+    valores: (number | null)[];
+    texto: string[];
+    menorMelhor?: boolean;
+  }[] = [
+    {
+      rotulo: "Região",
+      valores: resumos.map(() => null),
+      texto: resumos.map((r) => r.regiao),
+    },
+    {
+      rotulo: "Municípios",
+      valores: resumos.map((r) => r.municipios),
+      texto: resumos.map((r) => formatarInteiro(r.municipios)),
+    },
+    {
+      rotulo: `População (${anoPop})`,
+      valores: resumos.map((r) => r.populacao),
+      texto: resumos.map((r) => formatarInteiro(r.populacao)),
+    },
+    {
+      rotulo: "Total de veículos",
+      valores: resumos.map((r) => r.total),
+      texto: resumos.map((r) => inteiro(r.total)),
+    },
+    {
+      rotulo: "Veículos por 1.000 hab.",
+      valores: resumos.map((r) => r.porMil),
+      texto: resumos.map((r) => taxa(r.porMil)),
+    },
+    {
+      rotulo: "Automóveis por 1.000 hab.",
+      valores: resumos.map((r) => r.automoveisPorMil),
+      texto: resumos.map((r) => taxa(r.automoveisPorMil)),
+    },
+    {
+      rotulo: "Motocicletas por 1.000 hab.",
+      valores: resumos.map((r) => r.motosPorMil),
+      texto: resumos.map((r) => taxa(r.motosPorMil)),
+    },
+    {
+      rotulo: "Crescimento 2013 → 2026",
+      valores: resumos.map((r) => r.crescimento),
+      texto: resumos.map((r) =>
+        r.crescimento === null ? "–" : formatarVariacaoPct(r.crescimento),
+      ),
+    },
+  ];
+  const corpo = linhas
+    .map((l) => {
+      const lid = new Set(lideres(l.valores, l.menorMelhor));
+      return (
+        `<tr><th scope="row">${esc(l.rotulo)}</th>` +
+        l.texto
+          .map(
+            (t, i) =>
+              `<td class="num${lid.has(i) ? " cmp-lider" : ""}" data-rotulo="${esc(cols[i]!.nome)}">${t}${lid.has(i) ? '<span class="sr-only"> (destaque)</span>' : ""}</td>`,
+          )
+          .join("") +
+        "</tr>"
+      );
+    })
+    .join("");
+  return (
+    `<section class="secao"><h3>Resumo geral</h3>` +
+    tabela("Indicador", cols, corpo) +
+    `<p class="nota">Em destaque, o maior valor de cada linha (região não recebe destaque). Dados de ${esc(formatarMes(mesFrota))}. Crescimento da frota total desde dezembro de 2013.</p></section>`
+  );
+}
+
+function secaoTipos(dados: Dados, cols: EstadoCol[]): string {
+  const linhas = distribuicaoTiposEstados(
+    dados,
+    cols.map((c) => c.uf),
+  );
+  const corpo = linhas
+    .map((l) => {
+      const lid = new Set(lideres(l.valores.map((v) => v.pct)));
+      const maiorPct = Math.max(0, ...l.valores.map((v) => v.pct ?? 0));
+      return (
+        `<tr><th scope="row">${esc(l.rotulo)}</th>` +
+        l.valores
+          .map((v, i) => {
+            const largura = maiorPct > 0 ? ((v.pct ?? 0) / maiorPct) * 100 : 0;
+            return (
+              `<td class="num cmp-tipo${lid.has(i) ? " cmp-lider" : ""}" data-rotulo="${esc(cols[i]!.nome)}">` +
+              `<span class="cmp-tipo-pct">${pctTxt(v.pct)}</span> <span class="cmp-tipo-qtd">${formatarInteiro(v.qtd)}</span>` +
+              `<span class="cmp-barra" aria-hidden="true"><span style="width:${largura.toFixed(1)}%;background:${cols[i]!.cor}"></span></span></td>`
+            );
+          })
+          .join("") +
+        "</tr>"
+      );
+    })
+    .join("");
+  return (
+    `<section class="secao"><h3>Frota por tipo de veículo</h3>` +
+    tabela("Tipo", cols, corpo, "cmp-tipos") +
+    `<p class="nota">% da frota total do estado e quantidade. Em destaque, a maior participação. As barras comparam a participação na frota (a maior vale 100%).</p></section>`
+  );
+}
+
+// ---------- evolução ----------
+
+type ModoGrafico = "indice" | "absoluto";
+let modoGrafico: ModoGrafico = "indice";
+
+interface SerieEstado {
+  estado: EstadoCol;
+  serie: ValorSerie[] | null;
+}
+
+function svgComparacao(
+  meses: string[],
+  indices: number[],
+  series: SerieEstado[],
+  modo: ModoGrafico,
+  largura: number,
+): string {
+  const L = Math.max(240, Math.round(largura));
+  const A = L < 420 ? 230 : 300;
+  const esq = L < 420 ? 42 : 56;
+  const dir = 16;
+  const topo = 12;
+  const baixo = 36;
+  const dados = series.map((s) => {
+    const base = s.serie ?? [];
+    const valores = modo === "indice" ? indiceBase100(base) : base;
+    return indices.map((i) => valores[i] ?? null);
+  });
+  const todos = dados.flat().filter((v): v is number => v !== null);
+  const marcas = marcasEixo(Math.max(...todos, modo === "indice" ? 100 : 0));
+  let base = 0;
+  if (modo === "indice" && todos.length) {
+    const passo = marcas.length > 1 ? marcas[1]! - marcas[0]! : 1;
+    base = Math.max(0, Math.floor(Math.min(...todos) / passo) * passo - passo);
+  }
+  const ymax = marcas[marcas.length - 1]!;
+  const marcasVis = marcas.filter((m) => m >= base);
+  const n = indices.length;
+  const x = (k: number) =>
+    n <= 1 ? esq + (L - esq - dir) / 2 : esq + (k * (L - esq - dir)) / (n - 1);
+  const y = (v: number) =>
+    topo + (1 - (v - base) / (ymax - base)) * (A - topo - baixo);
+  const grade = marcasVis
+    .map(
+      (m) =>
+        `<line class="ev-grade" x1="${esq}" x2="${L - dir}" y1="${y(m).toFixed(1)}" y2="${y(m).toFixed(1)}"/>` +
+        `<text class="ev-rotulo-y" x="${esq - 6}" y="${(y(m) + 4).toFixed(1)}" text-anchor="end">${esc(compacto.format(m))}</text>`,
+    )
+    .join("");
+  const espaco = L < 420 ? 46 : 52;
+  const cabem = Math.max(2, Math.floor((L - esq - dir) / espaco));
+  const salto = Math.max(1, Math.ceil(n / cabem));
+  const eixoX = indices
+    .map((idx, k) => {
+      const ultimo = k === n - 1;
+      if (!ultimo && ((n - 1 - k) % salto !== 0 || n - 1 - k < salto))
+        return "";
+      const mes = meses[idx]!;
+      const rot = mes.endsWith("-12") ? mes.slice(0, 4) : mesCurto(mes);
+      const ancora = k === 0 ? "start" : ultimo ? "end" : "middle";
+      const dx = k === 0 ? -4 : ultimo ? 4 : 0;
+      return `<text class="ev-rotulo-x" x="${(x(k) + dx).toFixed(1)}" y="${A - baixo + 18}" text-anchor="${ancora}">${esc(rot)}</text>`;
+    })
+    .join("");
+  const linhas = dados
+    .map((vals, s) => {
+      const segmentos: { k: number; v: number }[][] = [];
+      vals.forEach((v, k) => {
+        if (v === null) return;
+        const ult = segmentos[segmentos.length - 1];
+        if (ult && ult[ult.length - 1]!.k === k - 1) ult.push({ k, v });
+        else segmentos.push([{ k, v }]);
+      });
+      const e = series[s]!.estado;
+      const traco = TRACOS[s % TRACOS.length]!;
+      const estilo = `stroke:${e.cor}${traco ? `;stroke-dasharray:${traco}` : ""}`;
+      return (
+        segmentos
+          .map((seg) =>
+            seg.length === 1
+              ? `<circle cx="${x(seg[0]!.k).toFixed(1)}" cy="${y(seg[0]!.v).toFixed(1)}" r="3.5" fill="${e.cor}"/>`
+              : `<path class="cmp-linha" style="${estilo}" d="${seg.map((p, j) => `${j ? "L" : "M"}${x(p.k).toFixed(1)},${y(p.v).toFixed(1)}`).join("")}"/>`,
+          )
+          .join("") +
+        vals
+          .map((v, k) =>
+            v === null
+              ? ""
+              : `<circle class="cmp-ponto" data-s="${s}" cx="${x(k).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.6" fill="${e.cor}"/>`,
+          )
+          .join("")
+      );
+    })
+    .join("");
+  const passo = n > 1 ? (L - esq - dir) / (n - 1) : L;
+  const alvos = indices
+    .map(
+      (_i, k) =>
+        `<rect class="ev-alvo" data-k="${k}" x="${(x(k) - passo / 2).toFixed(1)}" y="${topo}" width="${passo.toFixed(1)}" height="${A - topo - baixo}"/>`,
+    )
+    .join("");
+  const desc = series.map((s) => s.estado.nome).join(", ");
+  return (
+    `<svg class="ev-svg cmp-svg" viewBox="0 0 ${L} ${A}" width="${L}" height="${A}" role="img" tabindex="0" ` +
+    `aria-label="Evolução da frota de ${esc(desc)}, ${modo === "indice" ? "em índice com base 100 no primeiro ano com dados" : "em total de veículos"}. Use as setas para percorrer os anos.">` +
+    grade +
+    eixoX +
+    linhas +
+    `<line class="ev-guia" x1="0" x2="0" y1="${topo}" y2="${y(base).toFixed(1)}" hidden/>` +
+    alvos +
+    `</svg>`
+  );
+}
+
+const compacto = new Intl.NumberFormat("pt-BR", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+function montarEvolucao(
+  el: HTMLElement,
+  meses: string[],
+  recortes: { mes: string; tipos: string[] }[],
+  series: SerieEstado[],
+): void {
+  const indices = indicesDaVisao(meses, "anual", recortes);
+  const cartoes = series
+    .map((s, i) => {
+      const g = s.serie ? crescimentoSerie(s.serie) : null;
+      const desde = g ? mesCurto(meses[g.de]!) : "";
+      return (
+        `<div class="cmp-cartao-cresc" style="--cmp-cor:${s.estado.cor}">` +
+        `<dt>${amostra(s.estado, i)} ${nomeCurto(s.estado)}</dt>` +
+        (g
+          ? `<dd>${esc(formatarVariacaoPct(g.pct))}<span class="sub">${formatarInteiro(g.inicio)} → ${formatarInteiro(g.fim)} veículos, desde ${esc(desde)}</span></dd>`
+          : `<dd>–<span class="sub">sem dados históricos</span></dd>`) +
+        `</div>`
+      );
+    })
+    .join("");
+  el.innerHTML =
+    `<section class="secao evolucao">${cabecalhoEvolucao("Evolução da frota (2013–2026)")}` +
+    `<div class="ev-controles cmp-modos" role="group" aria-label="Escala do gráfico">` +
+    `<label><input type="radio" name="cmp-est-modo" value="indice"${modoGrafico === "indice" ? " checked" : ""} /> Índice (2013 = 100)</label>` +
+    `<label><input type="radio" name="cmp-est-modo" value="absoluto"${modoGrafico === "absoluto" ? " checked" : ""} /> Total absoluto</label></div>` +
+    `<ul class="cmp-legenda">${series.map((s, i) => `<li>${amostra(s.estado, i)} ${nomeCurto(s.estado)}</li>`).join("")}</ul>` +
+    `<div class="ev-grafico cmp-grafico"></div>` +
+    `<dl class="cmp-crescimento">${cartoes}</dl>` +
+    `<p class="nota">Total de veículos em dezembro de cada ano e no mês mais recente. O índice facilita comparar estados de tamanhos diferentes.</p></section>`;
+  const area = el.querySelector<HTMLElement>(".cmp-grafico")!;
+  const dica = document.createElement("div");
+  dica.className = "ev-dica";
+  dica.hidden = true;
+  area.appendChild(dica);
+  let ativo = -1;
+  const mostrar = (k: number) => {
+    const svg = area.querySelector("svg")!;
+    const alvo = svg.querySelector<SVGRectElement>(`rect[data-k="${k}"]`);
+    if (!alvo) return;
+    ativo = k;
+    const idx = indices[k]!;
+    const linhas = [`<strong>${esc(mesCurto(meses[idx]!))}</strong>`];
+    series.forEach((s, i) => {
+      const base = s.serie ?? [];
+      const v = base[idx] ?? null;
+      const ind = s.serie ? indiceBase100(s.serie)[idx] : null;
+      linhas.push(
+        `${amostra(s.estado, i)} ${esc(s.estado.nome)}: ` +
+          (v === null
+            ? "sem dados"
+            : `${formatarInteiro(v)}${ind === null || ind === undefined ? "" : ` (índice ${umaCasa.format(ind)})`}`),
+      );
+    });
+    dica.innerHTML = linhas.join("<br>");
+    dica.hidden = false;
+    const guia = svg.querySelector<SVGLineElement>(".ev-guia")!;
+    const cx =
+      Number(alvo.getAttribute("x")) + Number(alvo.getAttribute("width")) / 2;
+    guia.setAttribute("x1", cx.toFixed(1));
+    guia.setAttribute("x2", cx.toFixed(1));
+    guia.removeAttribute("hidden");
+    const escala =
+      svg.getBoundingClientRect().width / svg.viewBox.baseVal.width || 1;
+    const px = cx * escala;
+    dica.style.left = `${Math.max(0, Math.min(area.clientWidth - dica.offsetWidth, px - dica.offsetWidth / 2))}px`;
+    dica.style.top = "4px";
+  };
+  const esconder = () => {
+    dica.hidden = true;
+    ativo = -1;
+    area.querySelector<SVGLineElement>(".ev-guia")?.setAttribute("hidden", "");
+  };
+  const desenhar = () => {
+    area.querySelector("svg")?.remove();
+    area.insertAdjacentHTML(
+      "afterbegin",
+      svgComparacao(meses, indices, series, modoGrafico, area.clientWidth),
+    );
+    esconder();
+  };
+  area.addEventListener("pointermove", (ev) => {
+    const t = (ev.target as Element).closest?.("[data-k]");
+    if (t) mostrar(Number((t as HTMLElement).dataset.k));
+  });
+  area.addEventListener("pointerleave", esconder);
+  area.addEventListener("keydown", (ev) => {
+    if (!(ev.target as Element).classList?.contains("cmp-svg")) return;
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+      ev.preventDefault();
+      const passo = ev.key === "ArrowLeft" ? -1 : 1;
+      const base = ativo < 0 ? indices.length - 1 : ativo;
+      mostrar(Math.min(indices.length - 1, Math.max(0, base + passo)));
+    } else if (ev.key === "Escape") esconder();
+  });
+  el.querySelectorAll<HTMLInputElement>('input[name="cmp-est-modo"]').forEach(
+    (r) =>
+      r.addEventListener("change", () => {
+        if (!r.checked) return;
+        modoGrafico = r.value as ModoGrafico;
+        desenhar();
+      }),
+  );
+  desenhar();
+  if (typeof ResizeObserver !== "undefined") {
+    let ultima = area.clientWidth;
+    new ResizeObserver(() => {
+      if (!area.isConnected) return;
+      if (Math.abs(area.clientWidth - ultima) > 2) {
+        ultima = area.clientWidth;
+        desenhar();
+      }
+    }).observe(area);
+  }
+}
+
+async function preencherEvolucao(
+  raiz: HTMLElement,
+  cols: EstadoCol[],
+): Promise<Map<string, number[] | undefined> | null> {
+  const el = raiz.querySelector<HTMLElement>(".cmp-est-evolucao");
+  if (!el) return null;
+  try {
+    const [meta, nac] = await Promise.all([
+      carregarMetaHistorico(),
+      carregarNacionalHistorico(),
+    ]);
+    if (!el.isConnected) return null;
+    const series: SerieEstado[] = cols.map((e) => ({
+      estado: e,
+      serie: nac.series[e.uf]?.TOTAL ?? null,
+    }));
+    montarEvolucao(el, meta.meses, meta.recortes, series);
+    el.removeAttribute("aria-busy");
+    const mapa = new Map<string, number[] | undefined>();
+    for (const e of cols) mapa.set(e.uf, nac.series[e.uf]?.TOTAL);
+    return mapa;
+  } catch (erro) {
+    console.error(erro);
+    if (el.isConnected) {
+      el.innerHTML = `<section class="secao"><h3>Evolução da frota (2013–2026)</h3><p>Não foi possível carregar a série histórica.</p></section>`;
+      el.removeAttribute("aria-busy");
+    }
+    return null;
+  }
+}
+
+// ---------- marcas e modelos ----------
+
+function topMarcasEstado(frota: FrotaLugarMM, indice: IndiceMM) {
+  const total = frota.modelos.reduce((a, m) => a + m.qtd, 0);
+  return topItens(
+    [...somarPorMarca(frota.modelos, indice)]
+      .filter(([id]) => indice.marcas[id]!.grupo !== "sem_informacao")
+      .map(([id, qtd]) => ({
+        chave: String(id),
+        rotulo: indice.marcas[id]!.nome,
+        qtd,
+      })),
+    total,
+  );
+}
+
+function topModelosEstado(frota: FrotaLugarMM, indice: IndiceMM) {
+  const total = frota.modelos.reduce((a, m) => a + m.qtd, 0);
+  return topItens(
+    frota.modelos
+      .filter((m) => indice.modelos[m.modelo]!.grupo !== "sem_informacao")
+      .map((m) => {
+        const mo = indice.modelos[m.modelo]!;
+        return {
+          chave: String(m.modelo),
+          rotulo: `${indice.marcas[mo.marca]!.nome} ${mo.nome}`,
+          qtd: m.qtd,
+        };
+      }),
+    total,
+  );
+}
+
+async function preencherMarcas(
+  raiz: HTMLElement,
+  cols: EstadoCol[],
+): Promise<void> {
+  const el = raiz.querySelector<HTMLElement>(".cmp-est-mm");
+  if (!el) return;
+  try {
+    const indice = await carregarIndice();
+    const frotas = await Promise.all(
+      cols.map((c) => carregarUfMM(indice, c.uf)),
+    );
+    if (!el.isConnected) return;
+    const marcas = frotas.map((f) => topMarcasEstado(f, indice));
+    const modelos = frotas.map((f) => topModelosEstado(f, indice));
+    const linkMarca = (ch: string) => {
+      const m = indice.marcas[Number(ch)]!;
+      return `<a href="${esc(hashMarca(m.slug))}">${esc(m.nome)}</a>`;
+    };
+    const linkModelo = (ch: string) => {
+      const m = indice.modelos[Number(ch)]!;
+      const marca = indice.marcas[m.marca]!;
+      return `<a href="${esc(hashModelo(marca.slug, m.slug))}">${esc(`${marca.nome} ${m.nome}`)}</a>`;
+    };
+    const linhaTop = (
+      titulo: string,
+      tops: ReturnType<typeof topMarcasEstado>[],
+      link: (chave: string) => string,
+    ) =>
+      [0, 1, 2, 3, 4]
+        .map(
+          (k) =>
+            `<tr><th scope="row">${k === 0 ? esc(titulo) + " " : ""}${k + 1}º</th>` +
+            tops
+              .map((t, i) => {
+                const it = t[k];
+                return `<td class="cmp-top" data-rotulo="${esc(cols[i]!.nome)}">${
+                  it
+                    ? `${link(it.chave)}<span class="cmp-top-pct">${pctTxt(it.pct)}</span>`
+                    : "–"
+                }</td>`;
+              })
+              .join("") +
+            "</tr>",
+        )
+        .join("");
+    el.innerHTML =
+      `<section class="secao"><h3>Top 5 marcas e modelos</h3>` +
+      tabela(
+        "Indicador",
+        cols,
+        linhaTop("Marca", marcas, linkMarca) +
+          linhaTop("Modelo", modelos, linkModelo),
+        "cmp-mm-tabela",
+      ) +
+      `<p class="nota">% da frota do estado (RENAVAM, ${esc(formatarMes(indice.mes))}). Sem contar reboques e máquinas.</p></section>`;
+    el.removeAttribute("aria-busy");
+  } catch (erro) {
+    console.error(erro);
+    if (el.isConnected) {
+      el.innerHTML = `<section class="secao"><h3>Top 5 marcas e modelos</h3><p>Não foi possível carregar marcas e modelos.</p></section>`;
+      el.removeAttribute("aria-busy");
+    }
+  }
+}
+
+// ---------- página ----------
+
+export function renderizarComparadorEstados(
+  container: HTMLElement,
+  dados: Dados,
+  ufsPedidas: readonly string[],
+): void {
+  const ufs = ufsPedidas.filter((u) => dados.meta.ufs[u]);
+  const cols = colunas(dados, ufs);
+  const voltar = `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoBaixarCsv() : ""}</p>`;
+  const titulo =
+    cols.length >= 2 ? cols.map((c) => c.nome).join(" × ") : "Comparar estados";
+  // Resumo sem crescimento; preenche depois com a série histórica.
+  const resumos = ufs.map((u) => resumoEstado(dados, u)!);
+  let html =
+    voltar +
+    abasComparar("estados") +
+    `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${
+      cols.length >= 2 ? "Comparando: " : ""
+    }${esc(titulo)}</h2>` +
+    `<p class="municipio-sub">Compare até ${MAX_ITENS} estados lado a lado. Dados de ${esc(formatarMes(dados.frota.mes))}.</p></header>` +
+    seletor(cols, ufs) +
+    exemplos(dados, cols);
+  if (cols.length >= 2) {
+    html +=
+      `<div class="cmp-est-resumo">${secaoResumo(cols, resumos, dados.meta.populacao.ano, dados.frota.mes)}</div>` +
+      secaoTipos(dados, cols) +
+      `<div class="cmp-est-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
+      `<div class="cmp-est-mm" aria-busy="true"><section class="secao"><h3>Top 5 marcas e modelos</h3><p class="carregando-mm">Carregando marcas e modelos…</p></section></div>`;
+  } else if (cols.length === 1) {
+    html += `<p class="cmp-vazio">Escolha mais um estado para começar a comparação.</p>`;
+  }
+  container.innerHTML = html;
+  document.title =
+    cols.length >= 2
+      ? tituloPagina(titulo, "Comparar estados")
+      : tituloPagina("Comparar estados");
+  ligarSeletor(container, ufs, dados);
+  if (cols.length >= 2) {
+    void preencherEvolucao(container, cols).then((series) => {
+      if (!series || !container.isConnected) return;
+      const atualizados = ufs.map((u) =>
+        resumoEstado(dados, u, series.get(u) ?? null)!,
+      );
+      const el = container.querySelector(".cmp-est-resumo");
+      if (el)
+        el.innerHTML = secaoResumo(
+          cols,
+          atualizados,
+          dados.meta.populacao.ano,
+          dados.frota.mes,
+        );
+    });
+    void preencherMarcas(container, cols);
+  }
+}

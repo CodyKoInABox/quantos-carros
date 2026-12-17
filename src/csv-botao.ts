@@ -9,6 +9,7 @@ import { baixarCsv } from "./csv";
 import {
   csvBrasil,
   csvCompararCidades,
+  csvCompararEstados,
   csvCompararMM,
   csvLugar,
   csvMarca,
@@ -30,7 +31,11 @@ import {
 import { crescimentoSerie } from "./regiao-estado";
 import { lugarEstado, lugarRegiao, regiaoPorSlug } from "./regiao-estado";
 import type { Lugar } from "./regiao-estado";
-import { abaComparar, lerItensComparar } from "./comparar-mm-rotas";
+import {
+  abaComparar,
+  lerEstadosComparar,
+  lerItensComparar,
+} from "./comparar-mm-rotas";
 import { lerCidadesComparar } from "./comparar";
 import {
   agrupar,
@@ -181,6 +186,19 @@ export async function baixarCsvDaPagina(
     return true;
   }
   const aba = abaComparar(hash);
+  if (aba === "estados") {
+    const ufs = lerEstadosComparar(hash, (u) => !!dados.meta.ufs[u]);
+    if (ufs.length < 2) return false;
+    const crescimentos = await crescimentosNacionais();
+    const porUf = new Map<string, number | null>();
+    if (crescimentos)
+      for (const u of ufs) porUf.set(u, crescimentos.get(u) ?? null);
+    baixarCsv(
+      nomeCsvComparacao("estados"),
+      csvCompararEstados(dados, ufs, porUf),
+    );
+    return true;
+  }
   if (aba === "marcas" || aba === "modelos") {
     const mm = await import("./comparar-mm");
     const indice = await carregarIndice();

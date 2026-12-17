@@ -1,5 +1,9 @@
 import { ehRotaComparar, lerCidadesComparar } from "./comparar";
-import { abaComparar, lerItensComparar } from "./comparar-mm-rotas";
+import {
+  abaComparar,
+  lerEstadosComparar,
+  lerItensComparar,
+} from "./comparar-mm-rotas";
 import type { AbaComparar } from "./comparar-mm-rotas";
 import {
   ehRotaRankingMunicipios,
@@ -19,9 +23,9 @@ export type Rota =
   | {
       pagina: "comparar";
       cidades: string[];
-      /** Aba ativa: cidades (padrão), marcas ou modelos. */
+      /** Aba ativa: cidades (padrão), estados, marcas ou modelos. */
       aba: AbaComparar;
-      /** Marcas ou modelos escolhidos (vazio na aba cidades). */
+      /** Marcas, modelos ou UFs escolhidos (vazio na aba cidades). */
       itens: string[];
     }
   | { pagina: "estado"; uf: string }
@@ -62,6 +66,13 @@ export function lerRota(
       cidades: [],
       aba,
       itens: lerItensComparar(hash, aba),
+    };
+  if (aba === "estados")
+    return {
+      pagina: "comparar",
+      cidades: [],
+      aba: "estados",
+      itens: lerEstadosComparar(hash),
     };
   if (aba === "cidades")
     return { pagina: "comparar", cidades: [], aba: "cidades", itens: [] };

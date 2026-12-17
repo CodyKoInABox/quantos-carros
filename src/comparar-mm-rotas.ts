@@ -1,9 +1,10 @@
 /**
- * Comparador de marcas e modelos (#/comparar/marcas, #/comparar/modelos):
- * leitura e escrita da URL (sem DOM). Fica no pacote inicial, por isso não importa os dados de marca/modelo.
+ * Comparador de marcas, modelos e estados (#/comparar/marcas, #/comparar/modelos,
+ * #/comparar/estados): leitura e escrita da URL (sem DOM). Fica no pacote inicial,
+ * por isso não importa os dados de marca/modelo nem a série histórica.
  */
 
-export type AbaComparar = "cidades" | "marcas" | "modelos";
+export type AbaComparar = "cidades" | "marcas" | "modelos" | "estados";
 export type AbaMM = "marcas" | "modelos";
 
 export const MAX_ITENS = 3;
@@ -13,11 +14,11 @@ function partesHash(hash: string): [string, string] {
   return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
 }
 
-/** Aba do comparador: "cidades" em #/comparar, "marcas"/"modelos" em #/comparar/<aba>. */
+/** Aba do comparador: "cidades" em #/comparar, demais em #/comparar/<aba>. */
 export function abaComparar(hash: string): AbaComparar | null {
   const caminho = partesHash(hash)[0].replace(/\/$/, "");
   if (caminho === "#/comparar") return "cidades";
-  const m = /^#\/comparar\/(marcas|modelos|cidades)$/.exec(caminho);
+  const m = /^#\/comparar\/(marcas|modelos|cidades|estados)$/.exec(caminho);
   return m ? (m[1] as AbaComparar) : null;
 }
 
@@ -85,4 +86,38 @@ export function moverItem(
   if (i < 0 || i >= out.length || j < 0 || j >= out.length) return out;
   [out[i], out[j]] = [out[j]!, out[i]!];
   return out;
+}
+
+const UF = /^[a-z]{2}$/i;
+
+/**
+ * UFs em "#/comparar/estados?itens=SP,RJ,MG".
+ * Normaliza para maiúsculas, ignora códigos inválidos ou inexistentes, remove
+ * repetidos e mantém no máximo 3, na ordem da URL.
+ */
+export function lerEstadosComparar(
+  hash: string,
+  existe?: (uf: string) => boolean,
+): string[] {
+  if (abaComparar(hash) !== "estados") return [];
+  const bruto = new URLSearchParams(partesHash(hash)[1]).get("itens") ?? "";
+  const out: string[] = [];
+  for (const parte of bruto.split(",")) {
+    const u = parte.trim().toUpperCase();
+    if (!UF.test(u) || out.includes(u)) continue;
+    if (existe && !existe(u)) continue;
+    out.push(u);
+    if (out.length >= MAX_ITENS) break;
+  }
+  return out;
+}
+
+/** Hash do comparador de estados com as UFs dadas (normalizadas). */
+export function hashCompararEstados(ufs: readonly string[]): string {
+  const lista = lerEstadosComparar(
+    "#/comparar/estados?itens=" + ufs.map(encodeURIComponent).join(","),
+  );
+  return (
+    "#/comparar/estados" + (lista.length ? "?itens=" + lista.join(",") : "")
+  );
 }

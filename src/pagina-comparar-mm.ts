@@ -72,8 +72,8 @@ function hashItem(aba: AbaMM, chave: string): string {
   return hashModelo(m!, mo!);
 }
 
-/** Abas Cidades | Marcas | Modelos. */
-export function abasComparar(ativa: "cidades" | AbaMM): string {
+/** Abas Cidades | Estados | Marcas | Modelos. */
+export function abasComparar(ativa: "cidades" | "estados" | AbaMM): string {
   const aba = (chave: string, href: string, texto: string) =>
     '<a class="aba-ranking' +
     (chave === ativa ? " aba-ativa" : "") +
@@ -87,6 +87,7 @@ export function abasComparar(ativa: "cidades" | AbaMM): string {
   return (
     '<nav class="abas-ranking abas-comparar" aria-label="O que comparar">' +
     aba("cidades", "#/comparar", "Cidades") +
+    aba("estados", "#/comparar/estados", "Estados") +
     aba("marcas", "#/comparar/marcas", "Marcas") +
     aba("modelos", "#/comparar/modelos", "Modelos") +
     "</nav>"
