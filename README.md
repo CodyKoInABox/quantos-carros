@@ -94,6 +94,8 @@ python -m pipeline build-dim --month latest   # gera public/data/dim/ (dimensõe
 
 python -m pipeline fotos                    # gera public/data/mm/fotos.json (fotos dos modelos)
 
+python -m pipeline build-historico          # gera public/data/historico/ (série histórica)
+
 ruff check pipeline
 python -m pytest pipeline/tests
 ```
@@ -177,6 +179,25 @@ veículos sem ano ou com ano inválido. A potência é agrupada em 11 faixas (de
 `public/data/dim/` tem ~2,2 MB com gzip; `npm run check:data` limita esse total a 2,5 MB. O
 comando `build-dim` falha se as somas por Brasil, região, UF, município e mapa não baterem com os
 totais dos municípios de cada dimensão.
+
+A série histórica da frota por município e tipo fica em `public/data/historico/`, gerada por
+`python -m pipeline build-historico`. Os recortes são dezembro de cada ano, de 2013 a 2025, e
+todos os meses de 2025-11 a 2026-10 (24 recortes):
+
+| Arquivo                      | Conteúdo                                                                                                             | Tamanho (gzip)             |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `historico/meta.json`        | Recortes em ordem (anual e/ou mensal), arquivo, URL e data de cada publicação, fontes e observações                  | ~2 KB                      |
+| `historico/nacional.json`    | Brasil, regiões e UFs em cada recorte, para o total e os 21 tipos (valores absolutos)                                | ~44 KB                     |
+| `historico/tipo/<tipo>.json` | Um tipo em todos os municípios e recortes (linha do tempo do mapa): total, automóvel, motocicleta, caminhão e ônibus | 92–209 KB                  |
+| `historico/uf/<UF>.json`     | Os mesmos 5 tipos de cada município da UF, em todos os recortes (evolução na página da cidade)                       | 0,5–114 KB, mediana ~21 KB |
+
+Nos arquivos `tipo/` e `uf/`, cada série vem como diferenças em relação ao recorte anterior (o
+primeiro valor é o próprio valor), o que reduz o tamanho com gzip em cerca de 35%. Para ler, some
+acumulando. `null` indica município que ainda não existia no recorte (Boa Esperança do Norte/MT,
+antes de 2025-07). Os totais são a soma dos municípios, sem os veículos sem município informado.
+No total, `public/data/historico/` tem ~1,6 MB com gzip; `npm run check:data` limita esse total a
+1,8 MB. Motoneta e caminhonete por município ficaram de fora por causa desse limite; os totais
+delas por UF, região e Brasil estão no `nacional.json`.
 
 O build falha se a malha, os nomes, a população e a frota não cobrirem exatamente os mesmos
 5.571 municípios. Rodar de novo com os mesmos dados gera arquivos idênticos (não há data de
