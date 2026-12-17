@@ -1040,6 +1040,43 @@ body {
 }
 
 /* Evolução da frota na página da cidade */
+.ev-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ev-cabecalho h3 {
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ev-cabecalho-acoes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ev-cabecalho .salvar-grafico {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.ev-cabecalho .salvar-grafico:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
 .ev-controles {
   display: flex;
   flex-wrap: wrap;

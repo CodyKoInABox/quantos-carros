@@ -21,6 +21,7 @@ import type {
   Variacao,
   VisaoEvolucao,
 } from "./historico";
+import { cabecalhoEvolucao } from "./salvar-grafico";
 
 const TITULO = "Evolução da frota (2013–2026)";
 
@@ -311,7 +312,7 @@ function controles(e: Estado): string {
 function montar(el: HTMLElement, c: Ctx): void {
   const estado: Estado = { visao: "anual", coluna: "TOTAL" };
   el.innerHTML =
-    `<section class="secao evolucao"><h3>${TITULO}</h3>` +
+    `<section class="secao evolucao">${cabecalhoEvolucao(TITULO)}` +
     controles(estado) +
     `<div class="ev-grafico"><div class="ev-dica" role="status" hidden></div></div>` +
     `<div class="ev-stats"></div>` +

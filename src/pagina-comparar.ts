@@ -14,6 +14,7 @@ import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
+import { cabecalhoEvolucao } from "./salvar-grafico";
 import { tituloPagina } from "./titulos";
 import {
   MAX_CIDADES,
@@ -545,7 +546,7 @@ function montarEvolucao(
       )}; o índice dessa cidade usa esse mês como base 100.`
     : "";
   el.innerHTML =
-    `<section class="secao"><h3>Evolução da frota (2013–2026)</h3>` +
+    `<section class="secao evolucao">${cabecalhoEvolucao("Evolução da frota (2013–2026)")}` +
     `<div class="ev-controles cmp-modos" role="group" aria-label="Escala do gráfico">` +
     `<label><input type="radio" name="cmp-modo" value="indice"${modoGrafico === "indice" ? " checked" : ""} /> Índice (2013 = 100)</label>` +
     `<label><input type="radio" name="cmp-modo" value="absoluto"${modoGrafico === "absoluto" ? " checked" : ""} /> Total absoluto</label></div>` +

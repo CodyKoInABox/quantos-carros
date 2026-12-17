@@ -23,6 +23,7 @@ import { linkMapa } from "./municipio";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
+import { cabecalhoEvolucao } from "./salvar-grafico";
 import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
 import {
@@ -685,7 +686,7 @@ function montarEvolucao(
   const visao = (v: VisaoEvolucao, rotulo: string) =>
     `<label><input type="radio" name="lug-visao" value="${v}"${g.visao === v ? " checked" : ""} /> ${rotulo}</label>`;
   el.innerHTML =
-    `<section class="secao evolucao"><h3>Evolução da frota (2013–2026)</h3>` +
+    `<section class="secao evolucao">${cabecalhoEvolucao("Evolução da frota (2013–2026)")}` +
     (disponiveis.length
       ? `<div class="ev-controles">` +
         `<fieldset class="controle metrica ev-visao"><legend class="sr-only">Período do gráfico</legend>` +
