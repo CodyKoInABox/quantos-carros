@@ -136,13 +136,15 @@ describe("acorde g", () => {
     expect(rotaDoAcordeG("m")).toBe(HASH_MAPA);
     expect(rotaDoAcordeG("b")).toBe(HASH_BRASIL);
     expect(rotaDoAcordeG("r")).toBe("#/ranking");
+    expect(rotaDoAcordeG("u")).toBe("#/ranking/municipios");
+    expect(rotaDoAcordeG("e")).toBe("#/ranking/estados");
     expect(rotaDoAcordeG("c")).toBe("#/comparar");
     expect(rotaDoAcordeG("d")).toBe(HASH_DESTAQUES);
     expect(rotaDoAcordeG("s")).toBe(HASH_SOBRE);
     expect(rotaDoAcordeG("M")).toBe(HASH_MAPA);
     expect(rotaDoAcordeG("x")).toBe(null);
     expect(TEMPO_ACORDE_G_MS).toBe(1000);
-    expect(Object.keys(ROTAS_ACORDE_G).sort().join("")).toBe("bcdmrs");
+    expect(Object.keys(ROTAS_ACORDE_G).sort().join("")).toBe("bcdemrsu");
   });
 
   it("inicia com g e navega com a segunda tecla", () => {
@@ -212,10 +214,15 @@ describe("markup da ajuda", () => {
     expect(html).toContain("<kbd>m</kbd>");
     expect(html).toContain("<kbd>b</kbd>");
     expect(html).toContain("<kbd>r</kbd>");
+    expect(html).toContain("<kbd>u</kbd>");
+    expect(html).toContain("<kbd>e</kbd>");
     expect(html).toContain("<kbd>c</kbd>");
     expect(html).toContain("<kbd>d</kbd>");
     expect(html).toContain("<kbd>s</kbd>");
     expect(html).toContain("Focar a busca");
+    expect(html).toContain("Ir para Ranking de marcas e modelos");
+    expect(html).toContain("Ir para Ranking de municípios");
+    expect(html).toContain("Ir para Ranking de estados");
     expect(html).toContain("Ir para Sobre");
     expect(html).toContain("data-atalhos-fechar");
   });
@@ -432,7 +439,7 @@ describe("ligarAtalhos (integração)", () => {
     expect(ctx.dialog.open).toBe(false);
   });
 
-  it("navega com g + m/b/r/c/d/s e cancela timeout ou tecla inválida", () => {
+  it("navega com g + m/b/r/u/e/c/d/s e cancela timeout ou tecla inválida", () => {
     vi.useFakeTimers();
     let agora = 1_000;
     const rotas: string[] = [];
@@ -452,6 +459,8 @@ describe("ligarAtalhos (integração)", () => {
       ["m", HASH_MAPA],
       ["b", HASH_BRASIL],
       ["r", "#/ranking"],
+      ["u", "#/ranking/municipios"],
+      ["e", "#/ranking/estados"],
       ["c", "#/comparar"],
       ["d", HASH_DESTAQUES],
       ["s", HASH_SOBRE],

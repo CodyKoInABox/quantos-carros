@@ -95,7 +95,9 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
 - **Atalhos**: `/` foca a busca do topo; `Esc` fecha a janela de ajuda, a lista da busca, os painéis
   do mapa (Mais filtros / Período) e o cartão da cidade, nessa ordem; `?` abre ou fecha a ajuda de
   atalhos (também pelo link **Atalhos (?)** no rodapé); `g` + tecla navega em ~1 s —
-  `g m` mapa, `g b` Brasil, `g r` rankings, `g c` comparador, `g d` destaques, `g s` sobre.
+  `g m` mapa, `g b` Brasil, `g r` ranking de marcas e modelos, `g u` ranking de
+  municípios, `g e` ranking de estados, `g c` comparador, `g d` destaques,
+  `g s` sobre.
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo
