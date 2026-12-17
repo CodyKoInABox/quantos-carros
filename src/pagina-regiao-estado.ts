@@ -70,8 +70,10 @@ import type {
   OrdemEstadosRegiao,
   ResumoEstado,
 } from "./regiao-estado";
+import { lerFavoritos } from "./favoritos";
 import {
   ORDENS_MUNICIPIOS_ESTADO,
+  contarFavoritasNoLugar,
   controlesListaMunicipiosVisiveis,
   csvMunicipiosEstado,
   ehOrdemMunicipiosEstado,
@@ -681,6 +683,8 @@ interface EstadoTabelaMun {
   texto: string;
   uf: string;
   porte: PorteMunicipio;
+  /** Só municípios favoritos deste estado/região (local; não vai na URL). */
+  somenteFavoritas: boolean;
   ordem: OrdemMunicipiosEstado;
   limite: number;
 }
@@ -733,9 +737,14 @@ function textoResumoMunicipiosEstado(
   return partes.join(" • ");
 }
 
-/** Busca, UF (região) ou porte ativos — aí a faixa de resumo faz sentido. */
+/** Busca, UF (região), porte ou favoritas ativos — aí a faixa de resumo faz sentido. */
 function filtroMunicipiosEstadoAtivo(estado: EstadoTabelaMun): boolean {
-  return estado.texto.trim() !== "" || estado.uf !== "" || estado.porte !== "";
+  return (
+    estado.texto.trim() !== "" ||
+    estado.uf !== "" ||
+    estado.porte !== "" ||
+    estado.somenteFavoritas
+  );
 }
 
 /** Tabela completa de municípios (estado ou região): filtro, ordenação e "Mostrar mais". */
@@ -749,10 +758,13 @@ export function montarTabelaMunicipiosEstado(
   const ufsRegiao = escopo.tipo === "regiao" ? escopo.ufs : [];
   const frotaTotalEscopo = lista.reduce((s, m) => s + m.total, 0);
   const totalMunicipiosEscopo = lista.length;
+  const setFav = new Set(lerFavoritos());
+  const qtdFavNoLugar = contarFavoritasNoLugar(lista, setFav);
   const estado: EstadoTabelaMun = {
     texto: "",
     uf: "",
     porte: "",
+    somenteFavoritas: false,
     ordem: "total",
     limite: limiteInicialMunicipios(lista.length),
   };
@@ -768,6 +780,7 @@ export function montarTabelaMunicipiosEstado(
       null,
       estado.uf || null,
       estado.porte || null,
+      estado.somenteFavoritas && qtdFavNoLugar > 0 ? setFav : undefined,
     );
   const escopoCsv =
     escopo.tipo === "estado"
@@ -786,6 +799,9 @@ export function montarTabelaMunicipiosEstado(
         (mostrarUf ? seletorUfRegiao(ufsRegiao, estado.uf) : "") +
         seletorPorteMun(estado.porte) +
         seletorOrdemMun(estado.ordem) +
+        (qtdFavNoLugar > 0
+          ? `<label class="rm-favoritas"><input type="checkbox" data-lug-favoritas /> Só favoritas (${formatarInteiro(qtdFavNoLugar)})</label>`
+          : "") +
         `</div>`
       : "") +
     `<p class="nota lug-mun-contagem" aria-live="polite"></p>` +
@@ -803,6 +819,7 @@ export function montarTabelaMunicipiosEstado(
   const selUf = el.querySelector<HTMLSelectElement>(".lug-mun-uf");
   const selPorte = el.querySelector<HTMLSelectElement>(".lug-mun-porte");
   const sel = el.querySelector<HTMLSelectElement>(".lug-mun-ordem");
+  const chkFav = el.querySelector<HTMLInputElement>("[data-lug-favoritas]");
   const contagem = el.querySelector<HTMLElement>(".lug-mun-contagem")!;
   const resumoEl = el.querySelector<HTMLElement>(".lug-mun-resumo")!;
   const acoes = el.querySelector<HTMLElement>(".lug-mun-acoes")!;
@@ -853,6 +870,7 @@ export function montarTabelaMunicipiosEstado(
     if (sel) sel.value = estado.ordem;
     if (selUf) selUf.value = estado.uf;
     if (selPorte) selPorte.value = estado.porte;
+    if (chkFav) chkFav.checked = estado.somenteFavoritas;
     if (mais) {
       const prox = proximoLimiteMunicipios(estado.limite, filtrados.length);
       if (prox === null) {
@@ -891,6 +909,11 @@ export function montarTabelaMunicipiosEstado(
     resetLimite();
     redesenhar();
   });
+  chkFav?.addEventListener("change", () => {
+    estado.somenteFavoritas = chkFav.checked;
+    resetLimite();
+    redesenhar();
+  });
   sel?.addEventListener("change", () => {
     if (!ehOrdemMunicipiosEstado(sel.value)) return;
     estado.ordem = sel.value;
@@ -906,6 +929,7 @@ export function montarTabelaMunicipiosEstado(
           escopoCsv,
           estado.uf || null,
           estado.porte || null,
+          estado.somenteFavoritas,
         ),
         csvMunicipiosEstado(filtrados),
       );
