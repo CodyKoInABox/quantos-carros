@@ -13,6 +13,7 @@ import {
   chipsCategoriaExclusivos,
   compararExclusivosCidades,
   composicaoCategoriasExclusivas,
+  composicaoPaisesExclusivos,
   csvExclusivos,
   ehRotaExclusivos,
   exclusivosDoBrasil,
@@ -720,6 +721,125 @@ describe("composicaoCategoriasExclusivas", () => {
       expect(fatias[i - 1]!.veiculos).toBeGreaterThanOrEqual(
         fatias[i]!.veiculos,
       );
+    }
+  });
+});
+
+describe("composicaoPaisesExclusivos", () => {
+  const marca = (
+    slug: string,
+    total: number,
+    origem: string,
+    categoria: CategoriaExclusivos = "superesportivos",
+  ): MarcaExclusiva => ({
+    slug,
+    nome: slug,
+    origem,
+    total,
+    categoria,
+    raridade: total < LIMIAR_RARIDADE,
+    topModelos: [],
+    qtdModelos: 0,
+  });
+
+  it("devolve [] para lista vazia ou só totais ≤ 0", () => {
+    expect(composicaoPaisesExclusivos([])).toEqual([]);
+    expect(
+      composicaoPaisesExclusivos([
+        marca("a", 0, "Itália · teste"),
+        marca("b", 0, "França · teste"),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("omite países sem veículos e ordena por total decrescente", () => {
+    const fatias = composicaoPaisesExclusivos([
+      marca("ferrari", 40, "Itália · superesportivos"),
+      marca("lamborghini", 10, "Itália · superesportivos"),
+      marca("mclaren", 30, "Reino Unido · superesportivos"),
+      marca("bugatti", 20, "França · hipercarros"),
+      marca("spyker", 0, "Países Baixos · hipercarros"),
+    ]);
+    expect(fatias.map((f) => f.slug)).toEqual([
+      "italia",
+      "reino-unido",
+      "franca",
+    ]);
+    expect(fatias.find((f) => f.slug === "paises-baixos")).toBeUndefined();
+    expect(fatias[0]).toMatchObject({
+      slug: "italia",
+      nome: "Itália",
+      marcas: 2,
+      total: 50,
+      pct: 50,
+    });
+    expect(fatias[1]).toMatchObject({
+      slug: "reino-unido",
+      nome: "Reino Unido",
+      marcas: 1,
+      total: 30,
+      pct: 30,
+    });
+    expect(fatias[2]).toMatchObject({
+      slug: "franca",
+      nome: "França",
+      marcas: 1,
+      total: 20,
+      pct: 20,
+    });
+  });
+
+  it("percentuais somam 100% do total de veículos", () => {
+    const marcas = [
+      marca("ferrari", 100, "Itália · superesportivos"),
+      marca("mclaren", 50, "Reino Unido · superesportivos"),
+      marca("bugatti", 30, "França · hipercarros"),
+      marca("spyker", 15, "Países Baixos · hipercarros"),
+      marca("porsche", 5, "Alemanha · esportivos"),
+    ];
+    const fatias = composicaoPaisesExclusivos(marcas);
+    expect(fatias).toHaveLength(5);
+    const somaPct = fatias.reduce((s, f) => s + f.pct, 0);
+    expect(somaPct).toBeCloseTo(100, 10);
+    expect(fatias.reduce((s, f) => s + f.total, 0)).toBe(200);
+    expect(fatias.reduce((s, f) => s + f.marcas, 0)).toBe(5);
+  });
+
+  it("no recorte de Superesportivos lista Itália, Reino Unido, França e Países Baixos", () => {
+    const m = montarExclusivos(indice, "superesportivos");
+    const fatias = composicaoPaisesExclusivos(m.marcas);
+    expect(fatias.length).toBeGreaterThanOrEqual(2);
+    expect(fatias.map((f) => f.slug)).toEqual(
+      expect.arrayContaining([
+        "italia",
+        "reino-unido",
+        "franca",
+        "paises-baixos",
+      ]),
+    );
+    expect(fatias.reduce((s, f) => s + f.pct, 0)).toBeCloseTo(100, 10);
+    expect(fatias.reduce((s, f) => s + f.total, 0)).toBe(
+      m.resumo.totalVeiculos,
+    );
+    expect(fatias.reduce((s, f) => s + f.marcas, 0)).toBe(m.resumo.totalMarcas);
+    for (let i = 1; i < fatias.length; i++) {
+      expect(fatias[i - 1]!.total).toBeGreaterThanOrEqual(fatias[i]!.total);
+    }
+    // Uma só categoria no recorte → composição por país continua útil.
+    expect(composicaoCategoriasExclusivas(m.marcas)).toHaveLength(1);
+  });
+
+  it("usa dados reais do índice em todas as categorias", () => {
+    const m = montarExclusivos(indice, "todas");
+    const fatias = composicaoPaisesExclusivos(m.marcas);
+    expect(fatias.length).toBeGreaterThanOrEqual(2);
+    expect(fatias.reduce((s, f) => s + f.pct, 0)).toBeCloseTo(100, 10);
+    expect(fatias.reduce((s, f) => s + f.total, 0)).toBe(
+      m.resumo.totalVeiculos,
+    );
+    expect(fatias.reduce((s, f) => s + f.marcas, 0)).toBe(m.resumo.totalMarcas);
+    for (let i = 1; i < fatias.length; i++) {
+      expect(fatias[i - 1]!.total).toBeGreaterThanOrEqual(fatias[i]!.total);
     }
   });
 });

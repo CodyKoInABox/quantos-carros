@@ -17,6 +17,7 @@ import {
   LIMIAR_RARIDADE,
   chipsCategoriaExclusivos,
   composicaoCategoriasExclusivas,
+  composicaoPaisesExclusivos,
   filtrarOrdenarExclusivos,
   hashExclusivosEstado,
   lerEstadoExclusivos,
@@ -28,6 +29,7 @@ import {
   type EstadoExclusivos,
   type ExclusivosMontados,
   type FatiaComposicaoExclusivos,
+  type FatiaComposicaoPaisExclusivos,
   type GrupoExclusivos,
   type MarcaExclusiva,
   type OrdemExclusivos,
@@ -74,6 +76,10 @@ let geoAtivado = false;
 
 type ModoCidadesGeo = "total" | "por100mil";
 let geoModoCidades: ModoCidadesGeo = "total";
+
+/** Preferência da barra de composição quando categoria e país têm ≥ 2 grupos. */
+type ModoComposicaoExc = "categoria" | "pais";
+let modoComposicaoExc: ModoComposicaoExc = "categoria";
 
 const pct1 = new Intl.NumberFormat("pt-BR", {
   style: "percent",
@@ -169,22 +175,24 @@ function rotuloTooltipComp(f: FatiaComposicaoExclusivos): string {
   );
 }
 
-/**
- * Barra empilhada interativa na visão "todas", com ≥ 2 categorias no recorte
- * (respeita busca/raridades já filtrados em `m.marcas`).
- */
-function secaoComposicaoCategorias(
-  m: ExclusivosMontados,
-  estado: EstadoExclusivos,
-): string {
-  if (estado.categoria !== "todas") return "";
-  const fatias = composicaoCategoriasExclusivas(m.marcas);
-  if (fatias.length < 2) return "";
+function rotuloTooltipPais(f: FatiaComposicaoPaisExclusivos): string {
+  const veic = formatarInteiro(f.total);
+  const marcas = formatarInteiro(f.marcas);
+  const rotuloMarca = f.marcas === 1 ? "marca" : "marcas";
+  return (
+    `${f.nome}: ${veic} veículos · ${marcas} ${rotuloMarca} ` +
+    `(${formatarPctComp(f.pct)})`
+  );
+}
 
+function htmlBarraCategorias(fatias: readonly FatiaComposicaoExclusivos[]): {
+  segmentos: string;
+  legenda: string;
+  aria: string;
+} {
   const aria = `Composição por categoria: ${fatias
     .map((f) => `${f.rotulo} ${formatarPctComp(f.percentual)}`)
     .join("; ")}`;
-
   const segmentos = fatias
     .map((f) => {
       const tip = rotuloTooltipComp(f);
@@ -195,8 +203,7 @@ function secaoComposicaoCategorias(
       );
     })
     .join("");
-
-  const itensLegenda = fatias
+  const legenda = fatias
     .map((f) => {
       const tip = rotuloTooltipComp(f);
       const rotuloMarca = f.marcas === 1 ? "marca" : "marcas";
@@ -212,12 +219,93 @@ function secaoComposicaoCategorias(
       );
     })
     .join("");
+  return { segmentos, legenda, aria };
+}
+
+function htmlBarraPaises(fatias: readonly FatiaComposicaoPaisExclusivos[]): {
+  segmentos: string;
+  legenda: string;
+  aria: string;
+} {
+  const aria = `Composição por país de origem: ${fatias
+    .map((f) => `${f.nome} ${formatarPctComp(f.pct)}`)
+    .join("; ")}`;
+  const segmentos = fatias
+    .map((f) => {
+      const tip = rotuloTooltipPais(f);
+      return (
+        `<button type="button" class="composicao-seg composicao-seg--pais-${esc(f.slug)} exc-comp-seg" ` +
+        `style="flex-grow:${f.total}" data-exc-comp-pais="${esc(f.slug)}" ` +
+        `title="${esc(tip)}" aria-label="${esc(`Filtrar por ${tip}`)}"></button>`
+      );
+    })
+    .join("");
+  const legenda = fatias
+    .map((f) => {
+      const tip = rotuloTooltipPais(f);
+      const rotuloMarca = f.marcas === 1 ? "marca" : "marcas";
+      return (
+        `<li class="composicao-item">` +
+        `<button type="button" class="exc-comp-legenda" data-exc-comp-pais="${esc(f.slug)}" ` +
+        `title="${esc(tip)}" aria-label="${esc(`Filtrar por ${tip}`)}">` +
+        `<span class="composicao-ponto composicao-ponto--pais-${esc(f.slug)}" aria-hidden="true"></span>` +
+        `<span class="composicao-rotulo">${esc(f.nome)}</span>` +
+        `<span class="composicao-qtd">${esc(formatarInteiro(f.total))} · ${esc(formatarInteiro(f.marcas))} ${rotuloMarca}</span>` +
+        `<span class="composicao-pct">${esc(formatarPctComp(f.pct))}</span>` +
+        `</button></li>`
+      );
+    })
+    .join("");
+  return { segmentos, legenda, aria };
+}
+
+/**
+ * Barra empilhada interativa: por categoria e/ou por país de origem,
+ * conforme o recorte (respeita busca/raridades/país/categoria já filtrados).
+ * Com ≥ 2 grupos nos dois eixos, mostra toggle; com só um eixo, exibe direto.
+ */
+function secaoComposicao(m: ExclusivosMontados): string {
+  const fatiasCat = composicaoCategoriasExclusivas(m.marcas);
+  const fatiasPais = composicaoPaisesExclusivos(m.marcas);
+  const temCat = fatiasCat.length >= 2;
+  const temPais = fatiasPais.length >= 2;
+  if (!temCat && !temPais) return "";
+
+  const modo: ModoComposicaoExc =
+    temCat && temPais ? modoComposicaoExc : temCat ? "categoria" : "pais";
+  const mostrarToggle = temCat && temPais;
+  const titulo =
+    modo === "categoria"
+      ? "Composição por categoria"
+      : "Composição por país de origem";
+  const barra =
+    modo === "categoria"
+      ? htmlBarraCategorias(fatiasCat)
+      : htmlBarraPaises(fatiasPais);
+
+  const toggle = mostrarToggle
+    ? `<div class="exc-comp-modos" role="group" aria-label="Modo da composição">` +
+      `<button type="button" class="exc-comp-modo${modo === "categoria" ? " ativo" : ""}" ` +
+      `data-exc-comp-modo="categoria"` +
+      (modo === "categoria"
+        ? ' aria-pressed="true"'
+        : ' aria-pressed="false"') +
+      `>Por categoria</button>` +
+      `<button type="button" class="exc-comp-modo${modo === "pais" ? " ativo" : ""}" ` +
+      `data-exc-comp-modo="pais"` +
+      (modo === "pais" ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+      `>Por país de origem</button>` +
+      `</div>`
+    : "";
 
   return (
-    `<section class="composicao-frota exc-comp" aria-label="Composição por categoria">` +
-    `<h4 class="composicao-titulo">Composição por categoria</h4>` +
-    `<div class="composicao-barra" role="group" aria-label="${esc(aria)}">${segmentos}</div>` +
-    `<ul class="composicao-legenda">${itensLegenda}</ul>` +
+    `<section class="composicao-frota exc-comp" aria-label="${esc(titulo)}">` +
+    `<div class="exc-comp-cabeca">` +
+    `<h4 class="composicao-titulo">${esc(titulo)}</h4>` +
+    toggle +
+    `</div>` +
+    `<div class="composicao-barra" role="group" aria-label="${esc(barra.aria)}">${barra.segmentos}</div>` +
+    `<ul class="composicao-legenda">${barra.legenda}</ul>` +
     `</section>`
   );
 }
@@ -416,7 +504,7 @@ function blocoDinamico(
 ): string {
   return (
     faixaResumo(m) +
-    secaoComposicaoCategorias(m, estado) +
+    secaoComposicao(m) +
     atalhoComparar(m) +
     chipsComparativos(m) +
     `<div data-exc-corpo>${corpo(m, estado)}</div>`
@@ -810,7 +898,7 @@ function desenhar(
       });
   };
 
-  /** Clique na barra/legenda = mesmo filtro das abas (`?cat=` + remount via hash). */
+  /** Clique na barra/legenda = filtro `?cat=` / `?pais=` (remount via hash). */
   const ligarComposicao = () => {
     container
       .querySelectorAll<HTMLButtonElement>("[data-exc-comp-cat]")
@@ -822,6 +910,34 @@ function desenhar(
             ...estadoAtual(),
             categoria: id as CategoriaExclusivos,
           });
+        });
+      });
+    container
+      .querySelectorAll<HTMLButtonElement>("[data-exc-comp-pais]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const slug = (btn.dataset.excCompPais ?? "").trim();
+          if (!slug) return;
+          window.location.hash = hashExclusivosEstado({
+            ...estadoAtual(),
+            pais: slug,
+          });
+        });
+      });
+    container
+      .querySelectorAll<HTMLButtonElement>("[data-exc-comp-modo]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = btn.dataset.excCompModo;
+          if (v !== "categoria" && v !== "pais") return;
+          if (v === modoComposicaoExc) return;
+          modoComposicaoExc = v;
+          const din = container.querySelector<HTMLElement>(
+            "[data-exc-dinamico]",
+          );
+          if (din) din.innerHTML = blocoDinamico(recorteAtual, estadoAtual());
+          ligarLimpar();
+          ligarComposicao();
         });
       });
   };

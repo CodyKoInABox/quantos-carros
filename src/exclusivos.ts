@@ -512,6 +512,37 @@ export function composicaoCategoriasExclusivas(
   return fatias;
 }
 
+export interface FatiaComposicaoPaisExclusivos {
+  slug: string;
+  nome: string;
+  /** Quantidade de marcas do país no recorte. */
+  marcas: number;
+  /** Soma de veículos das marcas do país. */
+  total: number;
+  /** Participação em % do total de veículos do recorte (0–100). */
+  pct: number;
+}
+
+/**
+ * Agrega o recorte por país de origem. Omite países com 0 veículos
+ * e ordena por frota decrescente (empate: nome A–Z).
+ * Com lista vazia ou total ≤ 0, devolve `[]`.
+ */
+export function composicaoPaisesExclusivos(
+  marcas: readonly MarcaExclusiva[],
+): FatiaComposicaoPaisExclusivos[] {
+  const paises = paisesExclusivos(marcas).filter((p) => p.total > 0);
+  const totalVeiculos = paises.reduce((s, p) => s + p.total, 0);
+  if (!(totalVeiculos > 0)) return [];
+  return paises.map((p) => ({
+    slug: p.slug,
+    nome: p.nome,
+    marcas: p.marcas,
+    total: p.total,
+    pct: (p.total / totalVeiculos) * 100,
+  }));
+}
+
 /**
  * Filtra (país / raridades / busca) e ordena o recorte já montado, recalculando
  * `resumo` e `grupos` (grupos vazios somem).
