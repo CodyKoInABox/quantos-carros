@@ -17,6 +17,7 @@ import {
   eletricosPorCodigo,
   filtrarLinhasRanking,
   hashRankingMunicipios,
+  hashTipoRankingMunicipios,
   indicadoresParaTipo,
   infoIndicadorEstado,
   lerEstadoRankingMunicipios,
@@ -29,6 +30,8 @@ import {
   regiaoEfetiva,
   resolverTipoColuna,
   rotuloEscopo,
+  thTipoRankingMunicipios,
+  tituloLinkTipoRanking,
 } from "./ranking-municipios";
 import type {
   EstadoRankingMunicipios,
@@ -984,5 +987,74 @@ describe("tipo de veículo (SENATRAN)", () => {
     const r = montarRankingMunicipios(dados, estado());
     expect(r.linhas[0]!.codigo).toBe("3550308");
     expect(r.linhas[0]!.valor).toBe(frota.municipios["3550308"]![col("TOTAL")]);
+  });
+
+  it("links de tipo → ranking (Brasil, Região, Estado e Município)", () => {
+    expect(hashTipoRankingMunicipios("CAMINHAO", { nivel: "brasil" })).toBe(
+      "#/ranking/municipios?tipo=caminhao",
+    );
+    expect(
+      hashTipoRankingMunicipios("CAMINHAO", {
+        nivel: "regiao",
+        slug: "sul",
+        nome: "Sul",
+      }),
+    ).toBe("#/ranking/municipios?tipo=caminhao&regiao=sul");
+    expect(
+      hashTipoRankingMunicipios("CAMINHAO", {
+        nivel: "estado",
+        uf: "PR",
+        nome: "Paraná",
+      }),
+    ).toBe("#/ranking/municipios?tipo=caminhao&uf=pr");
+    // Município: mesmo escopo de estado (situar a cidade na UF).
+    expect(
+      hashTipoRankingMunicipios("MOTOCICLETA", {
+        nivel: "estado",
+        uf: "sp",
+        nome: "São Paulo",
+      }),
+    ).toBe("#/ranking/municipios?tipo=motocicleta&uf=sp");
+
+    expect(tituloLinkTipoRanking("Caminhão", { nivel: "brasil" })).toBe(
+      "Ver ranking de municípios por Caminhão no Brasil",
+    );
+    expect(
+      tituloLinkTipoRanking("Caminhão", {
+        nivel: "regiao",
+        slug: "sul",
+        nome: "Sul",
+      }),
+    ).toBe("Ver ranking de municípios por Caminhão na Região Sul");
+    expect(
+      tituloLinkTipoRanking("Caminhão", {
+        nivel: "estado",
+        uf: "PR",
+        nome: "Paraná",
+      }),
+    ).toBe("Ver ranking de municípios por Caminhão no Paraná");
+
+    const thBr = thTipoRankingMunicipios("CAMINHAO", "Caminhão", {
+      nivel: "brasil",
+    });
+    expect(thBr).toContain('<th scope="row">');
+    expect(thBr).toContain('href="#/ranking/municipios?tipo=caminhao"');
+    expect(thBr).toContain(
+      'title="Ver ranking de municípios por Caminhão no Brasil"',
+    );
+    expect(thBr).toContain(">Caminhão</a></th>");
+    expect(thBr).not.toContain("Total");
+
+    const thPr = thTipoRankingMunicipios("CAMINHAO", "Caminhão", {
+      nivel: "estado",
+      uf: "PR",
+      nome: "Paraná",
+    });
+    expect(thPr).toContain(
+      'title="Ver ranking de municípios por Caminhão no Paraná"',
+    );
+    expect(thPr).toContain(
+      'href="#/ranking/municipios?tipo=caminhao&amp;uf=pr"',
+    );
   });
 });

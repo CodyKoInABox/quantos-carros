@@ -44,6 +44,7 @@ import type {
   PorteMunicipio,
   ResultadoRanking,
 } from "./ranking-municipios";
+import { buscaMapaDoRankingMunicipios } from "./ranking-para-mapa";
 import { ordenarTipos } from "./selecao";
 import type { Tipo } from "./selecao";
 
@@ -307,11 +308,21 @@ function tabela(
   );
 }
 
+function linkVerNoMapaMunicipios(e: EstadoRankingMunicipios): string {
+  const href = window.location.pathname + buscaMapaDoRankingMunicipios(e);
+  return (
+    '<a class="cmp-link-cidade rm-ver-mapa" href="' +
+    esc(href) +
+    '">Ver no mapa</a>'
+  );
+}
+
 function acoes(
   linhas: readonly LinhaRankingMunicipio[],
   n: number,
   totalRanking: number,
   filtrado: boolean,
+  e: EstadoRankingMunicipios,
 ): string {
   const total = linhas.length;
   const top3 = linhas.slice(0, 3).map((l) => l.codigo);
@@ -337,6 +348,7 @@ function acoes(
         esc(hashComparar(top3)) +
         '">Comparar top 3</a>',
     );
+  links.push(linkVerNoMapaMunicipios(e));
   if (total > 0)
     links.push(
       '<button type="button" class="cmp-link-cidade rm-csv" data-rm-csv>Baixar CSV (' +
@@ -363,7 +375,9 @@ function acoes(
     (partes.length
       ? '<div class="rm-acoes">' + partes.join("") + "</div>"
       : "") +
-    (links.length ? '<div class="rm-acoes">' + links.join("") + "</div>" : "")
+    (links.length
+      ? '<div class="rm-acoes acoes-pagina">' + links.join("") + "</div>"
+      : "")
   );
 }
 
@@ -511,7 +525,7 @@ export async function renderizarRankingMunicipios(
       const alvo = container.querySelector<HTMLElement>("[data-rm-resultado]")!;
       alvo.innerHTML =
         tabela(filtradas, e, limite, maxBarra, filtrado, tipos) +
-        acoes(filtradas, limite, r.linhas.length, filtrado);
+        acoes(filtradas, limite, r.linhas.length, filtrado, e);
       alvo
         .querySelector("[data-rm-mais]")
         ?.addEventListener("click", () => ampliar(n + PASSO));

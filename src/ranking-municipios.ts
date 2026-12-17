@@ -443,6 +443,59 @@ export function hashRankingMunicipios(e: EstadoRankingMunicipios): string {
   return "#/ranking/municipios" + (q ? "?" + q : "");
 }
 
+/**
+ * Escopo geográfico do link tipo de veículo → ranking de municípios.
+ * Município usa o estado (`nivel: "estado"`) para situar a cidade na UF.
+ */
+export type EscopoTipoRanking =
+  | { nivel: "brasil" }
+  | { nivel: "regiao"; slug: string; nome: string }
+  | { nivel: "estado"; uf: string; nome: string };
+
+/** Hash do ranking já filtrado por tipo SENATRAN e escopo. */
+export function hashTipoRankingMunicipios(
+  coluna: string,
+  escopo: EscopoTipoRanking,
+): string {
+  return hashRankingMunicipios({
+    indicador: "total",
+    tipo: coluna,
+    regiao: escopo.nivel === "regiao" ? escopo.slug : null,
+    uf: escopo.nivel === "estado" ? escopo.uf.toUpperCase() : null,
+    pop: 0,
+    porte: "",
+    ordem: "desc",
+  });
+}
+
+/** `title` acessível do link (ex.: "Ver ranking de municípios por Caminhão no Paraná"). */
+export function tituloLinkTipoRanking(
+  rotuloTipoVeiculo: string,
+  escopo: EscopoTipoRanking,
+): string {
+  const onde =
+    escopo.nivel === "brasil"
+      ? "no Brasil"
+      : escopo.nivel === "regiao"
+        ? `na Região ${escopo.nome}`
+        : `no ${escopo.nome}`;
+  return `Ver ranking de municípios por ${rotuloTipoVeiculo} ${onde}`;
+}
+
+/**
+ * Célula `<th scope="row">` com link limpo para o ranking filtrado.
+ * O rodapé Total continua sem link (não use esta função nele).
+ */
+export function thTipoRankingMunicipios(
+  coluna: string,
+  rotulo: string,
+  escopo: EscopoTipoRanking,
+): string {
+  const href = hashTipoRankingMunicipios(coluna, escopo);
+  const title = tituloLinkTipoRanking(rotulo, escopo);
+  return `<th scope="row"><a href="${esc(href)}" title="${esc(title)}">${esc(rotulo)}</a></th>`;
+}
+
 export interface LinhaRankingMunicipio {
   codigo: string;
   nome: string;

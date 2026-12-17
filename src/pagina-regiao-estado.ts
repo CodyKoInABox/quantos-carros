@@ -20,7 +20,11 @@ import {
   hashRanking,
   hashRegiao,
 } from "./rotas";
-import { hashRankingMunicipios } from "./ranking-municipios";
+import {
+  hashRankingMunicipios,
+  thTipoRankingMunicipios,
+} from "./ranking-municipios";
+import type { EscopoTipoRanking } from "./ranking-municipios";
 import { linkMapa } from "./municipio";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
@@ -431,6 +435,12 @@ function barraDupla(p: number | null, pbr: number | null, max: number): string {
   );
 }
 
+function escopoTipoDoLugar(lugar: Lugar): EscopoTipoRanking {
+  return lugar.tipo === "estado"
+    ? { nivel: "estado", uf: lugar.chave, nome: lugar.nome }
+    : { nivel: "regiao", slug: lugar.chave, nome: lugar.nome };
+}
+
 function secaoTipos(c: Contexto): string {
   const { dados, lugar } = c;
   const linhas = distribuicaoTipos(
@@ -439,6 +449,7 @@ function secaoTipos(c: Contexto): string {
     c.agregado,
     c.brasil,
   );
+  const escopo = escopoTipoDoLugar(lugar);
   const max = Math.max(0, ...linhas.flatMap((l) => [l.pct ?? 0, l.pctBr ?? 0]));
   const corpo = linhas
     .map((l) => {
@@ -447,7 +458,7 @@ function secaoTipos(c: Contexto): string {
           ? l.pct / l.pctBr
           : null;
       return (
-        `<tr><th scope="row">${esc(l.rotulo)}</th>` +
+        `<tr>${thTipoRankingMunicipios(l.coluna, l.rotulo, escopo)}` +
         `<td class="num">${formatarInteiro(l.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pctTxt(l.pct)}</td>` +
         `<td class="num" data-rotulo="% no Brasil">${pctTxt(l.pctBr)}</td>` +
