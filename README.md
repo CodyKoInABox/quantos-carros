@@ -20,6 +20,13 @@ O mapa mostra a frota registrada em cada município no mês mais recente (indica
   do município.
 - **Total / Por 1.000 hab.**: alterna entre a quantidade de veículos e a quantidade por 1.000 habitantes
   (usando a população estimada do IBGE). As faixas de cor são recalculadas a cada seleção.
+- **Período**: para Total, Automóvel, Motocicleta, Caminhão e Ônibus, abre uma linha do tempo com um
+  controle deslizante (dezembro de cada ano, de 2013 a 2025, e os meses de nov/2025 a out/2026) e um
+  botão ▶ que anima ano a ano. A opção **Crescimento 2013 → 2026** colore o mapa pelo crescimento
+  percentual da frota, numa escala divergente (vermelho = queda). Municípios sem dados no período
+  (Boa Esperança do Norte/MT antes de nov/2025) ficam cinza, com "sem dados neste período" no balão.
+  Os arquivos históricos só são baixados quando o período é aberto ou vem na URL (`?mes=2015-12` ou
+  `?comparar=2013-12`).
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo
@@ -29,7 +36,9 @@ O mapa mostra a frota registrada em cada município no mês mais recente (indica
 Ao clicar em um município abre a página da cidade, com veículos por tipo, marcas e modelos, idade da
 frota, ano de fabricação e ano do modelo, combustível, cor, potência, espécie, eixos e restrições.
 As seções de combustível, cor e demais características comparam a cidade com o estado e o Brasil.
-Esses arquivos (`public/data/dim/`) só são baixados quando uma página de cidade é aberta.
+Esses arquivos (`public/data/dim/`) só são baixados quando uma página de cidade é aberta. A seção **Evolução da frota (2013–2026)** mostra um gráfico da série histórica, com visão anual ou
+dos últimos 12 meses, escolha do tipo e o crescimento comparado com o estado e o Brasil; ela baixa
+`historico/meta.json`, `historico/nacional.json` e o arquivo da UF só na página da cidade.
 
 A página do modelo mostra uma foto do modelo (quando há), com autor e licença e link para o
 Wikimedia Commons. As listas de modelos nas páginas de marca, de ranking e da cidade mostram
