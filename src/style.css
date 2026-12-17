@@ -1476,3 +1476,162 @@ body {
     background: #eef6ee;
   }
 }
+
+/* Páginas de estado e de região */
+.lug-migalhas {
+  font-size: 0.9rem;
+  color: #57606a;
+  margin: 0 0 0.4rem;
+}
+
+.lug-pilulas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.3rem 0;
+}
+
+.lug-pilulas-rotulo {
+  font-size: 0.85rem;
+  color: #57606a;
+  margin-right: 0.15rem;
+}
+
+.lug-pilula {
+  display: inline-block;
+  padding: 0.12rem 0.6rem;
+  border: 1px solid #d0d7de;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  text-decoration: none;
+  background: #f6f8fa;
+  color: #0969da;
+}
+
+.lug-pilula:hover {
+  background: #eaeef2;
+}
+
+.lug-pilula.atual {
+  background: #0969da;
+  border-color: #0969da;
+  color: #ffffff;
+}
+
+.lug-pilula-regiao {
+  font-weight: 600;
+}
+
+.lug-lista-lugares {
+  margin: 0.4rem 0 0.8rem;
+}
+
+.lug-lista-lugares summary {
+  cursor: pointer;
+  color: #0969da;
+}
+
+.lug-link-estado {
+  font-size: 0.8rem;
+  margin-left: 0.3rem;
+}
+
+.resumo-lugar {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.resumo .sub,
+.resumo-lugar .sub {
+  display: block;
+  color: #57606a;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.lug-resumo-texto {
+  margin: 0.6rem 0 1rem;
+}
+
+.lug-resumo-titulo {
+  font-size: 1.05rem;
+  margin: 0 0 0.3rem;
+}
+
+.lug-barras {
+  min-width: 90px;
+}
+
+.lug-barra {
+  display: block;
+  height: 6px;
+  background: #1f6feb;
+  border-radius: 3px;
+  margin: 2px 0;
+}
+
+.lug-barra-br {
+  background: #afb8c1;
+}
+
+.lug-legenda-barras .lug-amostra {
+  display: inline-block;
+  width: 1.2rem;
+  height: 6px;
+  border-radius: 3px;
+  background: #1f6feb;
+  vertical-align: middle;
+  margin: 0 0.25rem 0 0.4rem;
+}
+
+.lug-legenda-barras .lug-amostra-br {
+  background: #afb8c1;
+}
+
+.lug-comparar {
+  margin: 0.2rem 0 0.6rem;
+}
+
+.lug-crescimento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+  align-items: flex-end;
+}
+
+.lug-cresc-titulo {
+  flex-basis: 100%;
+  font-size: 0.9rem;
+  color: #57606a;
+}
+
+.lug-crescimento dd {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.lug-modo {
+  margin-left: 0.4rem;
+}
+
+@media (max-width: 600px) {
+  .lug-pilula {
+    padding: 0.2rem 0.55rem;
+  }
+
+  .lug-barras {
+    min-width: 0;
+  }
+}
+
+.lug-mm-colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.lug-cresc-titulo {
+  margin: 0.6rem 0 0.3rem;
+  font-size: 0.9rem;
+  color: #57606a;
+}
