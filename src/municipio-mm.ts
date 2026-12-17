@@ -2,6 +2,7 @@
 
 import type { Dados } from "./dados";
 import {
+  buscarCatalogoExclusivo,
   exclusivosDoLugar,
   renderizarSecaoExclusivosLugar,
 } from "./exclusivos";
@@ -356,21 +357,20 @@ function notaFonte(c: Ctx, totalCidade: number): string {
   );
 }
 
-function linhasMarcas(
-  c: Ctx,
+/** Linhas da lista completa de marcas; `destaque` marca exclusivas do catálogo. */
+export function linhasMarcas(
+  indice: IndiceMM,
   totalCidade: number,
   porMarcaCidade: Map<number, number>,
 ): LinhaLista[] {
-  const { indice } = c;
   const totalBr = indice.fonte.total_municipios;
   return [...porMarcaCidade].map(([marca, q]) => {
-    const r =
-      razaoParticipacao(q, totalCidade, indice.marcas[marca]!.total, totalBr) ??
-      0;
-    const nome = indice.marcas[marca]!.nome;
+    const m = indice.marcas[marca]!;
+    const r = razaoParticipacao(q, totalCidade, m.total, totalBr) ?? 0;
     return {
-      busca: nome,
-      ordem: { qtd: q, nome, razao: r },
+      busca: m.nome,
+      ordem: { qtd: q, nome: m.nome, razao: r },
+      destaque: buscarCatalogoExclusivo(m.slug) != null,
       html:
         `<tr><th scope="row">${linkMarca(indice, marca)}${tagGrupo(indice, marca)}</th><td class="num">${formatarInteiro(q)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pct(q, totalCidade)}</td>` +
@@ -379,10 +379,14 @@ function linhasMarcas(
   });
 }
 
-function linhasModelos(c: Ctx, totalCidade: number): LinhaLista[] {
-  const { indice } = c;
+/** Linhas da lista completa de modelos; `destaque` pela marca no catálogo de exclusivos. */
+export function linhasModelos(
+  indice: IndiceMM,
+  cidade: FrotaLugarMM,
+  totalCidade: number,
+): LinhaLista[] {
   const totalBr = indice.fonte.total_municipios;
-  return c.cidade.modelos.map((m) => {
+  return cidade.modelos.map((m) => {
     const r =
       razaoParticipacao(
         m.qtd,
@@ -391,9 +395,11 @@ function linhasModelos(c: Ctx, totalCidade: number): LinhaLista[] {
         totalBr,
       ) ?? 0;
     const nome = nomeModelo(indice, m.modelo);
+    const marca = indice.marcas[indice.modelos[m.modelo]!.marca]!;
     return {
       busca: nome,
       ordem: { qtd: m.qtd, nome, razao: r, idade: m.idade ?? -1 },
+      destaque: buscarCatalogoExclusivo(marca.slug) != null,
       html:
         `<tr><th scope="row"><span data-foto-mini="${chaveModelo(indice, m.modelo)}"></span>${linkModelo(indice, m.modelo)}</th><td class="num">${formatarInteiro(m.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pct(m.qtd, totalCidade)}</td>` +
@@ -417,7 +423,8 @@ function ligarListas(
       det.dataset.montada = "1";
       const corpo = det.querySelector<HTMLElement>(".lista-corpo")!;
       if (det.dataset.lista === "marcas") {
-        montarLista(corpo, linhasMarcas(c, totalCidade, porMarcaCidade), {
+        const linhas = linhasMarcas(c.indice, totalCidade, porMarcaCidade);
+        montarLista(corpo, linhas, {
           id: "lista-marcas",
           rotuloBusca: "Buscar marca",
           cabecalho: `<tr><th scope="col">Marca</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th><th scope="col" class="num">vs. Brasil</th></tr>`,
@@ -426,9 +433,13 @@ function ligarListas(
             { chave: "nome", rotulo: "Nome (A–Z)", crescente: true },
             { chave: "razao", rotulo: "Mais comum que no Brasil" },
           ],
+          ...(linhas.some((l) => l.destaque)
+            ? { filtroDestaque: { rotulo: "Só exclusivas" } }
+            : {}),
         });
       } else {
-        montarLista(corpo, linhasModelos(c, totalCidade), {
+        const linhas = linhasModelos(c.indice, c.cidade, totalCidade);
+        montarLista(corpo, linhas, {
           id: "lista-modelos",
           rotuloBusca: "Buscar modelo ou marca",
           cabecalho: `<tr><th scope="col">Modelo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th><th scope="col" class="num">Idade média</th><th scope="col" class="num">vs. Brasil</th></tr>`,
@@ -438,6 +449,9 @@ function ligarListas(
             { chave: "idade", rotulo: "Mais velhos" },
             { chave: "razao", rotulo: "Mais comum que no Brasil" },
           ],
+          ...(linhas.some((l) => l.destaque)
+            ? { filtroDestaque: { rotulo: "Só exclusivas" } }
+            : {}),
         });
       }
     });
