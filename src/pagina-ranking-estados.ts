@@ -18,8 +18,10 @@ import { abasRanking } from "./ranking-municipios";
 import { regiaoPorSlug } from "./regiao-estado";
 import {
   FILTROS_REGIAO,
+  PRESETS_RANKING_ESTADOS,
   aoMudarIndicador,
   aoMudarTipo,
+  aplicarPresetRankingEstados,
   csvRankingEstados,
   hashRankingEstados,
   indicadoresParaTipo,
@@ -27,6 +29,7 @@ import {
   infoIndicadorEstados,
   montarRankingEstados,
   nomeArquivoCsvEstados,
+  presetRankingEstadosAtivo,
   reconciliarTipoIndicador,
   resumirLinhasEstados,
   rotuloTipo,
@@ -115,11 +118,36 @@ async function carregarExtras(
   return {};
 }
 
+/** Faixa de chips de preset acima da barra de filtros. */
+function faixaPresets(e: EstadoRankingEstados): string {
+  const ativo = presetRankingEstadosAtivo(e);
+  return (
+    '<div class="rm-presets" role="group" aria-label="Atalhos de ranking">' +
+    PRESETS_RANKING_ESTADOS.map((p) => {
+      const href = hashRankingEstados(aplicarPresetRankingEstados(e, p));
+      const ligado = p.id === ativo;
+      return (
+        '<a class="preset-chip' +
+        (ligado ? " ativo" : "") +
+        '" href="' +
+        esc(href) +
+        '"' +
+        (ligado ? ' aria-current="true"' : ' aria-current="false"') +
+        ">" +
+        esc(p.rotulo) +
+        "</a>"
+      );
+    }).join("") +
+    "</div>"
+  );
+}
+
 function controles(dados: Dados, e: EstadoRankingEstados): string {
   const tipos = ordenarTipos(dados.meta.tipos);
   const indicadores = indicadoresParaTipo(e.tipo, tipos);
   const sel = (v: boolean) => (v ? " selected" : "");
   return (
+    faixaPresets(e) +
     '<div class="lista-controles ranking-mun-controles">' +
     '<label>Tipo de veículo <select id="re-tipo" aria-label="Tipo de veículo">' +
     tipos

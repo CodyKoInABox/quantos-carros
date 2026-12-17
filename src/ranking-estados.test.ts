@@ -6,9 +6,11 @@ import type { NacionalHistorico } from "./historico";
 import {
   BOM_UTF8,
   ESTADO_PADRAO,
+  PRESETS_RANKING_ESTADOS,
   SLUGS_ELETRICOS,
   aoMudarIndicador,
   aoMudarTipo,
+  aplicarPresetRankingEstados,
   campoCsv,
   csvRankingEstados,
   ehRotaRankingEstados,
@@ -19,6 +21,7 @@ import {
   lerEstadoRankingEstados,
   montarRankingEstados,
   nomeArquivoCsvEstados,
+  presetRankingEstadosAtivo,
   reconciliarTipoIndicador,
   resolverTipoColuna,
   resumirLinhasEstados,
@@ -35,7 +38,7 @@ import {
   regiaoPorSlug,
 } from "./regiao-estado";
 import { lerRota } from "./rotas";
-import { abasRanking } from "./ranking-municipios";
+import { PRESETS_RANKING_MUNICIPIOS, abasRanking } from "./ranking-municipios";
 import { slugTipo } from "./selecao";
 
 const ler = <T>(p: string): T =>
@@ -61,6 +64,153 @@ const extras = {
 const estado = (
   p: Partial<EstadoRankingEstados> = {},
 ): EstadoRankingEstados => ({ ...ESTADO_PADRAO, ...p });
+
+describe("PRESETS_RANKING_ESTADOS", () => {
+  it("reexporta os 6 presets de municípios sem duplicar", () => {
+    expect(PRESETS_RANKING_ESTADOS).toBe(PRESETS_RANKING_MUNICIPIOS);
+    expect(PRESETS_RANKING_ESTADOS).toHaveLength(6);
+    const ids = PRESETS_RANKING_ESTADOS.map((p) => p.id);
+    expect(ids).toEqual([
+      "frota-total",
+      "carros-por-mil",
+      "motos-pct",
+      "caminhoes-pct",
+      "crescimento",
+      "eletricos",
+    ]);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const p of PRESETS_RANKING_ESTADOS) {
+      expect(p.rotulo.trim().length).toBeGreaterThan(0);
+      expect(p.ordem).toBe("desc");
+      expect(p).toHaveProperty("indicador");
+      expect(p).toHaveProperty("tipo");
+    }
+  });
+});
+
+describe("presetRankingEstadosAtivo", () => {
+  it("reconhece cada preset", () => {
+    for (const p of PRESETS_RANKING_ESTADOS) {
+      expect(
+        presetRankingEstadosAtivo(
+          estado({
+            indicador: p.indicador,
+            tipo: p.tipo,
+            ordem: p.ordem,
+          }),
+        ),
+        p.id,
+      ).toBe(p.id);
+    }
+    expect(presetRankingEstadosAtivo(estado())).toBe("frota-total");
+  });
+
+  it("ordem asc não casa com nenhum preset", () => {
+    for (const p of PRESETS_RANKING_ESTADOS) {
+      expect(
+        presetRankingEstadosAtivo(
+          estado({
+            indicador: p.indicador,
+            tipo: p.tipo,
+            ordem: "asc",
+          }),
+        ),
+        p.id,
+      ).toBeNull();
+    }
+  });
+
+  it("região mantém o preset ativo", () => {
+    expect(
+      presetRankingEstadosAtivo(
+        estado({ indicador: "motos-pct", regiao: "nordeste" }),
+      ),
+    ).toBe("motos-pct");
+    expect(
+      presetRankingEstadosAtivo(
+        estado({ indicador: "crescimento", regiao: "sul" }),
+      ),
+    ).toBe("crescimento");
+    expect(
+      presetRankingEstadosAtivo(
+        estado({
+          indicador: "tipo-pct",
+          tipo: "CAMINHAO",
+          regiao: "centro-oeste",
+        }),
+      ),
+    ).toBe("caminhoes-pct");
+  });
+
+  it("combinações customizadas voltam null", () => {
+    expect(
+      presetRankingEstadosAtivo(estado({ indicador: "por-mil" })),
+    ).toBeNull();
+    expect(
+      presetRankingEstadosAtivo(estado({ tipo: "ONIBUS", indicador: "total" })),
+    ).toBeNull();
+    expect(
+      presetRankingEstadosAtivo(
+        estado({ tipo: "CAMINHONETE", indicador: "tipo-pct" }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("aplicarPresetRankingEstados", () => {
+  it("preserva região e aplica indicador/tipo/ordem", () => {
+    const base = estado({
+      regiao: "sul",
+      indicador: "total",
+      tipo: "TOTAL",
+      ordem: "desc",
+    });
+    const carros = PRESETS_RANKING_ESTADOS.find(
+      (p) => p.id === "carros-por-mil",
+    )!;
+    const aplicado = aplicarPresetRankingEstados(base, carros);
+    expect(aplicado).toEqual({
+      ...base,
+      indicador: "automoveis-por-mil",
+      tipo: "TOTAL",
+      ordem: "desc",
+    });
+    expect(aplicado.regiao).toBe("sul");
+    expect(lerEstadoRankingEstados(hashRankingEstados(aplicado))).toEqual(
+      aplicado,
+    );
+
+    const comRegiao = estado({
+      regiao: "nordeste",
+      indicador: "por-mil",
+      ordem: "asc",
+    });
+    const caminhoes = PRESETS_RANKING_ESTADOS.find(
+      (p) => p.id === "caminhoes-pct",
+    )!;
+    const comCaminhoes = aplicarPresetRankingEstados(comRegiao, caminhoes);
+    expect(comCaminhoes).toEqual({
+      ...comRegiao,
+      indicador: "tipo-pct",
+      tipo: "CAMINHAO",
+      ordem: "desc",
+    });
+    expect(comCaminhoes.regiao).toBe("nordeste");
+    expect(lerEstadoRankingEstados(hashRankingEstados(comCaminhoes))).toEqual(
+      comCaminhoes,
+    );
+  });
+
+  it("hash de cada preset é válido e ida-e-volta", () => {
+    for (const p of PRESETS_RANKING_ESTADOS) {
+      const e = aplicarPresetRankingEstados(estado({ regiao: "norte" }), p);
+      const h = hashRankingEstados(e);
+      expect(h.startsWith("#/ranking/estados")).toBe(true);
+      expect(lerEstadoRankingEstados(h)).toEqual(e);
+      expect(presetRankingEstadosAtivo(e)).toBe(p.id);
+    }
+  });
+});
 
 describe("indicadores", () => {
   it("total de veículos em ordem decrescente, com os 27 estados", () => {
