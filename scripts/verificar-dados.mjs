@@ -18,10 +18,16 @@ const ORCAMENTOS = [
   [/^dim\/(meta|nacional)\.json$/, 50 * KB],
   [/^dim\/uf\//, 300 * KB],
   [/^dim\/mapa\//, 200 * KB],
+  [/^historico\/(meta|nacional)\.json$/, 60 * KB],
+  [/^historico\/tipo\//, 250 * KB],
+  [/^historico\/uf\//, 150 * KB],
   [/./, 300 * KB],
 ];
 /** Soma por diretório (gzip). */
-const ORCAMENTOS_GRUPO = [["dim/", 2500 * KB]];
+const ORCAMENTOS_GRUPO = [
+  ["dim/", 2500 * KB],
+  ["historico/", 1800 * KB],
+];
 /** Soma de todos os arquivos (gzip). */
 const ORCAMENTO_TOTAL = 15_000 * KB;
 
