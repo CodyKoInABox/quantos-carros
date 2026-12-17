@@ -109,6 +109,40 @@ describe("rotas de ranking", () => {
     });
     expect(lerRota("#/ranking/estadosx")).toEqual({ pagina: "mapa" });
   });
+  it("lê a aba Municípios com filtro de região", () => {
+    expect(lerRota("#/ranking/municipios")).toEqual({
+      pagina: "ranking-municipios",
+      estado: {
+        indicador: "total",
+        regiao: null,
+        uf: null,
+        pop: 0,
+        ordem: "desc",
+      },
+    });
+    expect(
+      lerRota("#/ranking/municipios?indicador=crescimento&regiao=nordeste"),
+    ).toEqual({
+      pagina: "ranking-municipios",
+      estado: {
+        indicador: "crescimento",
+        regiao: "nordeste",
+        uf: null,
+        pop: 0,
+        ordem: "desc",
+      },
+    });
+    expect(lerRota("#/ranking/municipios?regiao=nordeste&uf=ba")).toEqual({
+      pagina: "ranking-municipios",
+      estado: {
+        indicador: "total",
+        regiao: null,
+        uf: "BA",
+        pop: 0,
+        ordem: "desc",
+      },
+    });
+  });
 });
 
 describe("rota #/destaques", () => {

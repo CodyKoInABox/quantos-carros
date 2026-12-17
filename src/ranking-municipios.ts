@@ -6,6 +6,7 @@ import { esc } from "./html";
 import type { MapaDim } from "./dim-mapa";
 import { decodificarDiferencas } from "./historico";
 import type { TipoHistorico } from "./historico";
+import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
 
 export type IndicadorMunicipios =
   | "total"
@@ -19,12 +20,23 @@ export type OrdemMunicipios = "desc" | "asc";
 
 export interface EstadoRankingMunicipios {
   indicador: IndicadorMunicipios;
-  /** Sigla da UF ou null para todo o Brasil. */
+  /** Slug da região ou null; omitido na URL quando `uf` está definida. */
+  regiao: string | null;
+  /** Sigla da UF ou null para todo o Brasil / toda a região. */
   uf: string | null;
   /** População mínima (0 = todos). */
   pop: number;
   ordem: OrdemMunicipios;
 }
+
+/** Filtro de região no select (mesma ordem do ranking de estados). */
+export const FILTROS_REGIAO_MUNICIPIOS: readonly {
+  slug: string | null;
+  rotulo: string;
+}[] = [
+  { slug: null, rotulo: "Todas as regiões" },
+  ...REGIOES.map((r) => ({ slug: r.slug, rotulo: r.nome })),
+];
 
 export interface InfoIndicador {
   chave: IndicadorMunicipios;
@@ -91,6 +103,7 @@ export const FAIXAS_POPULACAO: readonly { minimo: number; rotulo: string }[] = [
 
 export const ESTADO_PADRAO: EstadoRankingMunicipios = {
   indicador: "total",
+  regiao: null,
   uf: null,
   pop: 0,
   ordem: "desc",
@@ -126,6 +139,19 @@ export function ehRotaRankingMunicipios(hash: string): boolean {
   return /^#\/rankings?\/municipios\/?$/i.test(partesHash(hash)[0]);
 }
 
+/**
+ * UF é o filtro mais específico: se houver UF válida, `regiao` fica null
+ * (URL canônica sem `regiao` redundante). Sem UF, aceita o slug da região.
+ */
+export function reconciliarRegiaoUf(
+  regiao: string | null,
+  uf: string | null,
+): Pick<EstadoRankingMunicipios, "regiao" | "uf"> {
+  if (uf) return { uf, regiao: null };
+  if (regiao && regiaoPorSlug(regiao)) return { uf: null, regiao };
+  return { uf: null, regiao: null };
+}
+
 /** Lê o estado da aba Municípios a partir do hash; valores inválidos voltam ao padrão. */
 export function lerEstadoRankingMunicipios(
   hash: string,
@@ -137,9 +163,14 @@ export function lerEstadoRankingMunicipios(
   const ind = p.get("indicador");
   if (ind && INDICADORES.some((i) => i.chave === ind))
     e.indicador = ind as IndicadorMunicipios;
-  const uf = p.get("uf")?.toUpperCase() ?? "";
-  if (/^[A-Z]{2}$/.test(uf) && (!ufsValidas || ufsValidas.includes(uf)))
-    e.uf = uf;
+  const ufRaw = p.get("uf")?.toUpperCase() ?? "";
+  const uf =
+    /^[A-Z]{2}$/.test(ufRaw) && (!ufsValidas || ufsValidas.includes(ufRaw))
+      ? ufRaw
+      : null;
+  const reg = p.get("regiao")?.toLowerCase() ?? "";
+  const regiao = regiaoPorSlug(reg)?.slug ?? null;
+  Object.assign(e, reconciliarRegiaoUf(regiao, uf));
   const pop = Number(p.get("pop"));
   if (FAIXAS_POPULACAO.some((f) => f.minimo === pop && pop > 0)) e.pop = pop;
   if (p.get("ordem") === "asc") e.ordem = "asc";
@@ -148,9 +179,11 @@ export function lerEstadoRankingMunicipios(
 
 /** Hash da aba Municípios; só escreve o que difere do padrão. */
 export function hashRankingMunicipios(e: EstadoRankingMunicipios): string {
+  const { regiao, uf } = reconciliarRegiaoUf(e.regiao, e.uf);
   const p = new URLSearchParams();
   if (e.indicador !== ESTADO_PADRAO.indicador) p.set("indicador", e.indicador);
-  if (e.uf) p.set("uf", e.uf.toLowerCase());
+  if (uf) p.set("uf", uf.toLowerCase());
+  else if (regiao) p.set("regiao", regiao);
   if (e.pop > 0) p.set("pop", String(e.pop));
   if (e.ordem !== ESTADO_PADRAO.ordem) p.set("ordem", e.ordem);
   const q = p.toString();
@@ -282,8 +315,13 @@ export function montarRankingMunicipios(
   const linhas: LinhaRankingMunicipio[] = [];
   const semValor: LinhaRankingMunicipio[] = [];
   const municipios: Municipios = dados.municipios;
+  const ufsRegiao =
+    !estado.uf && estado.regiao
+      ? new Set(regiaoPorSlug(estado.regiao)?.ufs ?? [])
+      : null;
   for (const [codigo, m] of Object.entries(municipios)) {
     if (estado.uf && m.uf !== estado.uf) continue;
+    if (ufsRegiao && !ufsRegiao.has(m.uf)) continue;
     if (estado.pop > 0 && m.populacao < estado.pop) continue;
     const l: LinhaRankingMunicipio = {
       codigo,
@@ -349,17 +387,34 @@ export function csvRankingMunicipios(
 
 /** Nome do arquivo CSV baixado. */
 export function nomeArquivoCsv(estado: EstadoRankingMunicipios): string {
+  const { regiao, uf } = reconciliarRegiaoUf(estado.regiao, estado.uf);
   return (
     [
       "ranking-municipios",
       estado.indicador,
-      estado.uf ? estado.uf.toLowerCase() : "brasil",
+      uf ? uf.toLowerCase() : regiao ? regiao : "brasil",
       estado.pop > 0 ? "pop-" + estado.pop : null,
       estado.ordem === "asc" ? "menores" : null,
     ]
       .filter(Boolean)
       .join("-") + ".csv"
   );
+}
+
+/** Região efetiva para o UI: explícita, ou a da UF quando só a UF está na URL. */
+export function regiaoEfetiva(e: EstadoRankingMunicipios): string | null {
+  if (e.uf) return regiaoDaUf(e.uf)?.slug ?? null;
+  return e.regiao && regiaoPorSlug(e.regiao) ? e.regiao : null;
+}
+
+/** Rótulo do escopo (Brasil, região ou estado) para título e resumo. */
+export function rotuloEscopo(
+  e: EstadoRankingMunicipios,
+  ufs: Record<string, string>,
+): string {
+  if (e.uf) return ufs[e.uf] ?? e.uf;
+  if (e.regiao) return regiaoPorSlug(e.regiao)?.nome ?? e.regiao;
+  return "Brasil";
 }
 
 /** Abas do ranking: Marcas e modelos | Municípios | Estados. */
@@ -390,7 +445,13 @@ export function abasRanking(
     ) +
     aba(
       "municipios",
-      hashRankingMunicipios({ indicador: "total", uf, pop: 0, ordem: "desc" }),
+      hashRankingMunicipios({
+        indicador: "total",
+        regiao: null,
+        uf,
+        pop: 0,
+        ordem: "desc",
+      }),
       "Municípios",
     ) +
     aba("estados", "#/ranking/estados", "Estados") +
