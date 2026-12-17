@@ -673,7 +673,7 @@ function montarEvolucao(
   const g: EstadoGrafico = {
     visao: "anual",
     coluna: "TOTAL",
-    modo: "absoluto",
+    modo: "indice",
   };
   const nomeLugar =
     lugar.tipo === "regiao" ? `Região ${lugar.nome}` : lugar.nome;
