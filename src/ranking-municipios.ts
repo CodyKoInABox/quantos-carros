@@ -544,6 +544,63 @@ export function filtrarLinhasRanking(
   });
 }
 
+/**
+ * Totais do recorte filtrado (municípios visíveis na tabela).
+ * `porMil` é a taxa agregada real (soma / soma), nunca a média das taxas
+ * individuais. `pctFrotaBrasil` só quando o recorte é subconjunto do Brasil.
+ */
+export interface ResumoRecorteRanking {
+  municipios: number;
+  populacao: number;
+  frotaTotal: number;
+  frotaTipo: number;
+  porMil: number | null;
+  pctFrota: number | null;
+  pctFrotaBrasil: number | null;
+}
+
+/** Soma frota, população e taxas do recorte filtrado. */
+export function resumirLinhasRanking(
+  linhas: readonly LinhaRankingMunicipio[],
+  dados: Dados,
+  tipoColuna: string,
+): ResumoRecorteRanking {
+  const cTotal = coluna(dados, "TOTAL");
+  const cTipo = tipoColuna === "TOTAL" ? cTotal : coluna(dados, tipoColuna);
+  let populacao = 0;
+  let frotaTotal = 0;
+  let frotaTipo = 0;
+  for (const l of linhas) {
+    if (l.populacao > 0) populacao += l.populacao;
+    frotaTotal += l.total;
+    if (tipoColuna !== "TOTAL")
+      frotaTipo += dados.frota.municipios[l.codigo]?.[cTipo] ?? 0;
+  }
+  if (tipoColuna === "TOTAL") frotaTipo = frotaTotal;
+  const porMil = populacao > 0 ? (frotaTipo / populacao) * 1000 : null;
+  const pctFrota =
+    tipoColuna !== "TOTAL" && frotaTotal > 0
+      ? (frotaTipo / frotaTotal) * 100
+      : null;
+  const totalMunicipiosBrasil = Object.keys(dados.municipios).length;
+  let pctFrotaBrasil: number | null = null;
+  if (linhas.length > 0 && linhas.length < totalMunicipiosBrasil) {
+    let totalBrasil = 0;
+    for (const codigo of Object.keys(dados.municipios))
+      totalBrasil += dados.frota.municipios[codigo]?.[cTotal] ?? 0;
+    if (totalBrasil > 0) pctFrotaBrasil = (frotaTotal / totalBrasil) * 100;
+  }
+  return {
+    municipios: linhas.length,
+    populacao,
+    frotaTotal,
+    frotaTipo,
+    porMil,
+    pctFrota,
+    pctFrotaBrasil,
+  };
+}
+
 export interface ExtrasRanking {
   /** Série histórica do total, só para o indicador de crescimento. */
   historico?: TipoHistorico | null;

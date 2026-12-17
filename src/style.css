@@ -2560,6 +2560,17 @@ button.cmp-exemplo {
   font-size: 0.9rem;
 }
 
+/* Totais do recorte filtrado (acima da tabela). */
+.rm-resumo-recorte {
+  margin: 0.25rem 0 0.65rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .rm-acoes {
   display: flex;
   flex-wrap: wrap;

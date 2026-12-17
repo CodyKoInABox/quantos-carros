@@ -29,12 +29,14 @@ import {
   reconciliarTipoIndicador,
   regiaoEfetiva,
   resolverTipoColuna,
+  resumirLinhasRanking,
   rotuloEscopo,
   thTipoRankingMunicipios,
   tituloLinkTipoRanking,
 } from "./ranking-municipios";
 import type {
   EstadoRankingMunicipios,
+  LinhaRankingMunicipio,
   PorteMunicipio,
 } from "./ranking-municipios";
 import { regiaoPorSlug } from "./regiao-estado";
@@ -1056,5 +1058,140 @@ describe("tipo de veículo (SENATRAN)", () => {
     expect(thPr).toContain(
       'href="#/ranking/municipios?tipo=caminhao&amp;uf=pr"',
     );
+  });
+});
+
+describe("resumirLinhasRanking", () => {
+  const linha = (
+    codigo: string,
+    parcial: Partial<LinhaRankingMunicipio> = {},
+  ): LinhaRankingMunicipio => {
+    const m = municipios[codigo]!;
+    return {
+      codigo,
+      nome: m.nome,
+      uf: m.uf,
+      populacao: m.populacao,
+      total: frota.municipios[codigo]![col("TOTAL")]!,
+      valor: frota.municipios[codigo]![col("TOTAL")]!,
+      posicao: 1,
+      ...parcial,
+    };
+  };
+
+  it("lista vazia zera totais e deixa taxas nulas", () => {
+    const r = resumirLinhasRanking([], dados, "TOTAL");
+    expect(r).toEqual({
+      municipios: 0,
+      populacao: 0,
+      frotaTotal: 0,
+      frotaTipo: 0,
+      porMil: null,
+      pctFrota: null,
+      pctFrotaBrasil: null,
+    });
+  });
+
+  it("Brasil inteiro: soma frota/população e não reporta % do Brasil", () => {
+    const rMontado = montarRankingMunicipios(dados, estado());
+    const r = resumirLinhasRanking(rMontado.linhas, dados, "TOTAL");
+    expect(r.municipios).toBe(rMontado.linhas.length);
+    expect(r.municipios).toBe(Object.keys(municipios).length);
+    let pop = 0;
+    let frotaTotal = 0;
+    for (const l of rMontado.linhas) {
+      if (l.populacao > 0) pop += l.populacao;
+      frotaTotal += l.total;
+    }
+    expect(r.populacao).toBe(pop);
+    expect(r.frotaTotal).toBe(frotaTotal);
+    expect(r.frotaTipo).toBe(frotaTotal);
+    expect(r.porMil).toBeCloseTo((frotaTotal / pop) * 1000, 9);
+    expect(r.pctFrota).toBeNull();
+    expect(r.pctFrotaBrasil).toBeNull();
+  });
+
+  it("recorte por UF e porte: taxa agregada real e % da frota do Brasil", () => {
+    const rMontado = montarRankingMunicipios(
+      dados,
+      estado({ uf: "PR", porte: "100k-500k" }),
+    );
+    const r = resumirLinhasRanking(rMontado.linhas, dados, "TOTAL");
+    expect(r.municipios).toBe(rMontado.linhas.length);
+    expect(r.municipios).toBeGreaterThan(0);
+    expect(r.municipios).toBeLessThan(Object.keys(municipios).length);
+    expect(r.pctFrota).toBeNull();
+    expect(r.pctFrotaBrasil).not.toBeNull();
+    let totalBrasil = 0;
+    for (const codigo of Object.keys(municipios))
+      totalBrasil += frota.municipios[codigo]![col("TOTAL")]!;
+    expect(r.pctFrotaBrasil!).toBeCloseTo(
+      (r.frotaTotal / totalBrasil) * 100,
+      9,
+    );
+    expect(r.porMil).toBeCloseTo((r.frotaTipo / r.populacao) * 1000, 9);
+  });
+
+  it("MOTOCICLETA e CAMINHAO: frotaTipo, pctFrota e porMil do tipo", () => {
+    for (const tipo of ["MOTOCICLETA", "CAMINHAO"] as const) {
+      const rMontado = montarRankingMunicipios(
+        dados,
+        estado({ uf: "PR", tipo, indicador: "total" }),
+      );
+      const r = resumirLinhasRanking(rMontado.linhas, dados, tipo);
+      let frotaTipo = 0;
+      let frotaTotal = 0;
+      let pop = 0;
+      for (const l of rMontado.linhas) {
+        frotaTipo += frota.municipios[l.codigo]![col(tipo)]!;
+        frotaTotal += l.total;
+        if (l.populacao > 0) pop += l.populacao;
+      }
+      expect(r.frotaTipo).toBe(frotaTipo);
+      expect(r.frotaTotal).toBe(frotaTotal);
+      expect(r.pctFrota).toBeCloseTo((frotaTipo / frotaTotal) * 100, 9);
+      expect(r.porMil).toBeCloseTo((frotaTipo / pop) * 1000, 9);
+      expect(r.pctFrotaBrasil).not.toBeNull();
+    }
+  });
+
+  it("população zero → porMil null (soma só valores positivos)", () => {
+    const r = resumirLinhasRanking(
+      [
+        linha("3550308", { populacao: 0 }),
+        {
+          codigo: "9999999",
+          nome: "Fantasma",
+          uf: "XX",
+          populacao: -10,
+          total: 100,
+          valor: 100,
+          posicao: 2,
+        },
+      ],
+      dados,
+      "TOTAL",
+    );
+    expect(r.populacao).toBe(0);
+    expect(r.frotaTotal).toBe(
+      frota.municipios["3550308"]![col("TOTAL")]! + 100,
+    );
+    expect(r.porMil).toBeNull();
+  });
+
+  it("taxa agregada real ≠ média simples das taxas individuais", () => {
+    // Cidade grande com taxa baixa + cidade pequena com taxa alta.
+    const a = linha("3550308"); // São Paulo
+    const b = linha("4106902"); // Curitiba (ou outro do PR)
+    // Monta duas linhas sintéticas com pops bem diferentes.
+    const linhas: LinhaRankingMunicipio[] = [
+      { ...a, populacao: 1_000_000, total: 100_000, valor: 100 },
+      { ...b, populacao: 1_000, total: 500, valor: 500 },
+    ];
+    const r = resumirLinhasRanking(linhas, dados, "TOTAL");
+    const agregada = ((100_000 + 500) / (1_000_000 + 1_000)) * 1000;
+    const mediaSimples = (100 + 500) / 2; // taxas individuais 100 e 500
+    expect(r.porMil).toBeCloseTo(agregada, 9);
+    expect(r.porMil).not.toBeCloseTo(mediaSimples, 1);
   });
 });
