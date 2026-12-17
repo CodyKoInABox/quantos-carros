@@ -53,6 +53,16 @@ def ibge_uf(m: dict) -> str:
     return m["microrregiao"]["mesorregiao"]["UF"]["sigla"]
 
 
+def load_distritos(path: Path = ALIASES_PATH) -> dict[tuple[str, str], int]:
+    """Distritos listados como município -> código IBGE do município a que pertencem."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    distritos: dict[tuple[str, str], int] = {}
+    for key, value in raw.get("distritos", {}).get("itens", {}).items():
+        uf, nome = key.split("|", 1)
+        distritos[(uf.strip().upper(), normalize_name(nome))] = int(value["codigo_ibge"])
+    return distritos
+
+
 def load_aliases(path: Path = ALIASES_PATH) -> dict[tuple[str, str], int]:
     raw = json.loads(path.read_text(encoding="utf-8"))
     aliases: dict[tuple[str, str], int] = {}
@@ -67,10 +77,14 @@ class MatchResult:
     rows: list[tuple[int, object]] = field(default_factory=list)  # (codigo, FrotaRow)
     nao_informado: dict[str, int] = field(default_factory=dict)  # UF -> total de veículos
     via_alias: int = 0
+    distritos: dict[str, int] = field(default_factory=dict)  # "UF NOME" -> veículos somados
 
 
 def match_municipios(
-    table: FrotaTable, municipios: list[dict], aliases: dict[tuple[str, str], int]
+    table: FrotaTable,
+    municipios: list[dict],
+    aliases: dict[tuple[str, str], int],
+    distritos: dict[tuple[str, str], int] | None = None,
 ) -> MatchResult:
     index: dict[tuple[str, str], list[int]] = defaultdict(list)
     ids = set()
@@ -78,12 +92,16 @@ def match_municipios(
         index[(ibge_uf(m), normalize_name(m["nome"]))].append(int(m["id"]))
         ids.add(int(m["id"]))
 
-    bad_alias = [f"{uf}|{n}" for (uf, n), c in aliases.items() if c not in ids]
+    distritos = distritos or {}
+    bad_alias = [
+        f"{uf}|{n}" for (uf, n), c in [*aliases.items(), *distritos.items()] if c not in ids
+    ]
     if bad_alias:
         raise MatchError(f"apelidos apontam para códigos IBGE inexistentes: {bad_alias}")
 
     result = MatchResult()
     unmatched: list[str] = []
+    pendentes: list[tuple[int, object]] = []  # linhas de distrito, somadas no fim
     for row in table.rows:
         nome = normalize_name(row.municipio)
         if nome == NAO_INFORMADO:
@@ -98,6 +116,10 @@ def match_municipios(
         elif key in aliases:
             code = aliases[key]
             result.via_alias += 1
+        elif key in distritos:
+            pendentes.append((distritos[key], row))
+            result.distritos[f"{row.uf} {row.municipio}"] = row.total
+            continue
         else:
             unmatched.append(f"{row.uf} {row.municipio}")
             continue
@@ -110,5 +132,28 @@ def match_municipios(
     dups = [c for c, n in Counter(c for c, _ in result.rows).items() if n > 1]
     if dups:
         raise MatchError(f"códigos IBGE duplicados após o casamento: {sorted(dups)}")
+    if pendentes:
+        from .parser import FrotaRow
+
+        por_codigo = {c: i for i, (c, _) in enumerate(result.rows)}
+        for code, row in pendentes:
+            if code not in por_codigo:
+                raise MatchError(
+                    f"distrito {row.uf} {row.municipio}: o município {code} não aparece no arquivo"
+                )
+            i = por_codigo[code]
+            base = result.rows[i][1]
+            tipos = dict(base.tipos)
+            for t, v in row.tipos.items():
+                tipos[t] = tipos.get(t, 0) + v
+            result.rows[i] = (
+                code,
+                FrotaRow(
+                    uf=base.uf,
+                    municipio=base.municipio,
+                    total=base.total + row.total,
+                    tipos=tipos,
+                ),
+            )
     result.rows.sort(key=lambda cr: cr[0])
     return result
