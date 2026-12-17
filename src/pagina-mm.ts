@@ -34,6 +34,7 @@ import {
   carregarIndice,
   carregarMarca,
   marcasVizinhas,
+  outrosModelosDaMarca,
   resumirAnos,
   somarHistogramas,
   textoRazao,
@@ -701,6 +702,35 @@ function faixaMarcasVizinhas(indice: IndiceMM, marcaSlug: string): string {
   );
 }
 
+/** Faixa compacta com outros modelos da mesma marca (página `#/modelo/...`). */
+function faixaOutrosModelos(
+  indice: IndiceMM,
+  marcaSlug: string,
+  marcaNome: string,
+  modeloSlug: string,
+): string {
+  const res = outrosModelosDaMarca(indice, marcaSlug, modeloSlug);
+  if (!res || !res.modelos.length) return "";
+  const chips = res.modelos
+    .map(
+      (x) =>
+        `<a class="exc-vizinha-chip" href="${hashModelo(marcaSlug, x.slug)}">${esc(x.nome)} (${formatarInteiro(x.total)})</a>`,
+    )
+    .join("");
+  const comparar = res.compararOutros
+    ? `<a class="cmp-link-cidade" href="${esc(res.compararOutros)}">Comparar modelos da marca</a>`
+    : "";
+  const verTodos = `<a href="${hashMarca(marcaSlug)}">Ver todos os ${formatarInteiro(res.totalNaMarca)} modelos →</a>`;
+  const acoes = [comparar, verTodos].filter(Boolean).join(" · ");
+  return (
+    `<section class="secao exc-vizinhas">` +
+    `<h3>Outros modelos de ${esc(marcaNome)}</h3>` +
+    `<div class="exc-vizinhas-chips">${chips}</div>` +
+    (acoes ? `<p class="exc-vizinhas-acoes">${acoes}</p>` : "") +
+    `</section>`
+  );
+}
+
 function voltar(veiculo?: { marca: string; modelo: string | null }): string {
   const mapa = `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>`;
   if (!veiculo)
@@ -889,6 +919,7 @@ export async function renderizarModelo(
         ],
       ]) +
       `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>` +
+      faixaOutrosModelos(indice, marca.slug, marca.nome, modelo.slug) +
       secaoGeografia(c) +
       secaoCidades(c) +
       secaoAnos(c) +

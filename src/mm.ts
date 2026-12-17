@@ -425,6 +425,61 @@ export function marcasVizinhas(
   return { vizinhas, compararVizinhas };
 }
 
+export interface OutroModeloDaMarca {
+  slug: string;
+  nome: string;
+  total: number;
+}
+
+export interface OutrosModelosDaMarca {
+  modelos: OutroModeloDaMarca[];
+  /** Quantidade de modelos da marca em `indice.modelos` (incluindo o atual). */
+  totalNaMarca: number;
+  /** Hash para comparar o modelo atual com até 2 outros mais populares da marca. */
+  compararOutros: string | null;
+}
+
+/**
+ * Outros modelos da mesma marca, ordenados por frota.
+ * Sem rede — só `indice.marcas` / `indice.modelos`. `null` se marca ou modelo não existirem.
+ */
+export function outrosModelosDaMarca(
+  indice: IndiceMM,
+  marcaSlug: string,
+  modeloSlug: string,
+  limite = 6,
+): OutrosModelosDaMarca | null {
+  const marca = indice.marcas.find((m) => m.slug === marcaSlug);
+  if (!marca) return null;
+  const atual = indice.modelos.find(
+    (m) => m.marca === marca.id && m.slug === modeloSlug,
+  );
+  if (!atual) return null;
+
+  const daMarca = indice.modelos.filter((m) => m.marca === marca.id);
+  const outros = daMarca
+    .filter((m) => m.slug !== modeloSlug)
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"));
+  const modelos = outros
+    .slice(0, Math.max(0, limite))
+    .map((m) => ({ slug: m.slug, nome: m.nome, total: m.total }));
+
+  const ate2MaisPopulares = outros.slice(0, 2);
+  const compararOutros =
+    ate2MaisPopulares.length >= 1
+      ? hashCompararMM("modelos", [
+          marcaSlug + "/" + modeloSlug,
+          ...ate2MaisPopulares.map((x) => marcaSlug + "/" + x.slug),
+        ])
+      : null;
+
+  return {
+    modelos,
+    totalNaMarca: daMarca.length,
+    compararOutros,
+  };
+}
+
 // ---------- carregamento (com cache) ----------
 
 const cache = new Map<string, Promise<unknown>>();
