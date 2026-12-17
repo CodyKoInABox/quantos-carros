@@ -27,6 +27,7 @@ import {
   filtrarOrdenarExclusivos,
   hashExclusivos,
   hashExclusivosDoGrupo,
+  aplicarComModeloExclusivos,
   hashExclusivosEstado,
   lerCategoriaExclusivos,
   lerEstadoExclusivos,
@@ -34,6 +35,7 @@ import {
   modeloGenerico,
   montarComparativosExclusivos,
   montarExclusivos,
+  montarExclusivosEstado,
   nomeArquivoCsvExclusivos,
   nomeArquivoCsvModelosExclusivos,
   nomePaisExclusivo,
@@ -232,6 +234,7 @@ describe("rota #/exclusivos", () => {
       raras: true,
       busca: "Itália",
       pais: "italia",
+      comModelo: false,
     };
     const h = hashExclusivosEstado(completo);
     expect(h).toContain("cat=alto-luxo");
@@ -275,6 +278,16 @@ describe("rota #/exclusivos", () => {
         pais: "inexistente",
       }),
     ).toBe("#/exclusivos");
+
+    expect(lerEstadoExclusivos("#/exclusivos?com_modelo=1")).toMatchObject({
+      comModelo: true,
+    });
+    expect(
+      hashExclusivosEstado({ ...ESTADO_EXCLUSIVOS_PADRAO, comModelo: true }),
+    ).toBe("#/exclusivos?com_modelo=1");
+    expect(nomeArquivoCsvExclusivos("todas", "", true)).toBe(
+      "quantos-carros-exclusivos-com-modelo.csv",
+    );
 
     // Retrocompatibilidade: APIs antigas continuam válidas.
     expect(lerCategoriaExclusivos("#/exclusivos?cat=superesportivos")).toBe(
@@ -521,6 +534,61 @@ describe("montarExclusivos", () => {
       { nome: "Testarossa", slug: "testarossa", total: 5 },
       { nome: "Enzo", slug: "enzo", total: 3 },
     ]);
+  });
+});
+
+describe("aplicarComModeloExclusivos", () => {
+  it("Bugatti: 51 → 1 (só Chiron) ao ignorar Sem modelo informado", () => {
+    const base = montarExclusivos(indice, "superesportivos");
+    const bugatti = base.marcas.find((x) => x.slug === "bugatti");
+    expect(bugatti?.total).toBe(51);
+
+    const filtrado = aplicarComModeloExclusivos(base, indice);
+    const b = filtrado.marcas.find((x) => x.slug === "bugatti");
+    expect(b?.total).toBe(1);
+    expect(b?.topModelos.map((m) => m.slug)).toEqual(["chiron"]);
+    expect(b?.qtdModelos).toBe(1);
+    expect(b?.raridade).toBe(true);
+
+    const viaEstado = montarExclusivosEstado(indice, {
+      categoria: "superesportivos",
+      comModelo: true,
+    });
+    expect(viaEstado.marcas.find((x) => x.slug === "bugatti")?.total).toBe(1);
+  });
+
+  it("marca só com Sem modelo informado some do ranking", () => {
+    const bugattiMeta = indice.marcas.find((x) => x.slug === "bugatti")!;
+    const fake: IndiceMM = {
+      ...indice,
+      marcas: indice.marcas.map((m) =>
+        m.slug === "bugatti" ? { ...m, total: 50 } : m,
+      ),
+      modelos: [
+        {
+          id: 0,
+          marca: bugattiMeta.id,
+          nome: "Sem modelo informado",
+          slug: "sem-modelo-informado",
+          grupo: "veiculo",
+          total: 50,
+        },
+      ],
+    };
+    const base = montarExclusivos(fake, "superesportivos");
+    expect(base.marcas.some((x) => x.slug === "bugatti")).toBe(true);
+    const filtrado = aplicarComModeloExclusivos(base, fake);
+    expect(filtrado.marcas.find((x) => x.slug === "bugatti")).toBeUndefined();
+  });
+
+  it("topModelosExclusivos com comModelo omite Sem modelo informado", () => {
+    const m = montarExclusivos(indice, "superesportivos");
+    const com = topModelosExclusivos(indice, m.marcas, Infinity, true);
+    expect(
+      com.itens.every(
+        (i) => i.modeloNome.toLowerCase() !== "sem modelo informado",
+      ),
+    ).toBe(true);
   });
 });
 
@@ -2220,6 +2288,7 @@ describe("comparativos e chips", () => {
       raras: true,
       busca: "urus",
       pais: "italia",
+      comModelo: false,
     });
     const chip = comFiltro.find((c) => c.id === "alto-luxo")!;
     expect(chip.href).toContain("cat=alto-luxo");

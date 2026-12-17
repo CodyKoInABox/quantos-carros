@@ -93,9 +93,12 @@ export function lerRota(
     return { pagina: "comparar", cidades: [], aba: "cidades", itens: [] };
   const m = /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/?$/.exec(hash);
   if (m) return { pagina: "municipio", codigo: m[1]! };
-  const ma = /^#\/marca\/([a-z0-9-]+)\/?$/.exec(hash);
+  // Aceita query (`?com_modelo=1`); a lógica do filtro fica em pagina-mm.ts.
+  const ma = /^#\/marca\/([a-z0-9-]+)\/?$/.exec(hash.split("?")[0]!);
   if (ma) return { pagina: "marca", marca: ma[1]! };
-  const mo = /^#\/modelo\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/.exec(hash);
+  const mo = /^#\/modelo\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/.exec(
+    hash.split("?")[0]!,
+  );
   if (mo) return { pagina: "modelo", marca: mo[1]!, modelo: mo[2]! };
   const es = /^#\/estado\/([a-z]{2})\/?$/i.exec(hash);
   if (es) return { pagina: "estado", uf: es[1]!.toUpperCase() };
@@ -129,8 +132,12 @@ export function hashRanking(uf: string | null): string {
   return uf ? "#/ranking/" + uf.toLowerCase() : "#/ranking";
 }
 
-export function hashMarca(slug: string): string {
-  return "#/marca/" + slug;
+export function hashMarca(
+  slug: string,
+  opcoes: { comModelo?: boolean } = {},
+): string {
+  const base = "#/marca/" + slug;
+  return opcoes.comModelo ? base + "?com_modelo=1" : base;
 }
 
 export function hashModelo(marcaSlug: string, modeloSlug: string): string {

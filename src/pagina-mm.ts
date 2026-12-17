@@ -1,6 +1,11 @@
 /** Páginas de marca (#/marca/<slug>) e de modelo (#/modelo/<marca>/<slug>). */
 
 import type { Dados } from "./dados";
+import {
+  eModeloSemInformacao,
+  lerComModeloDoHash,
+  somarModelosDefinidos,
+} from "./dados-mm";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
 import { lerFavoritos } from "./favoritos";
@@ -551,7 +556,9 @@ function ligarListas(el: HTMLElement, c: Ctx): void {
           },
         );
       } else if (tipo === "modelos") {
-        montarLista(corpo, linhasModelos(c), {
+        const comModelo = lerComModeloDoHash(window.location.hash);
+        const vis = modelosDaMarcaVisiveis(c, comModelo);
+        montarLista(corpo, linhasModelos(c, vis.modelos, vis.total), {
           id: "lista-modelos-marca",
           rotuloBusca: "Buscar modelo",
           cabecalho: cabecalhoModelos(),
@@ -572,10 +579,44 @@ function cabecalhoModelos(): string {
   return `<tr><th scope="col">Modelo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da marca</th><th scope="col" class="num">Idade média</th><th scope="col" class="num">Ano mais comum</th></tr>`;
 }
 
-function linhasModelos(c: Ctx): LinhaLista[] {
-  const marca =
-    c.indice.marcas[c.indice.modelos[c.alvo.modelos[0]!.modelo]!.marca]!;
-  return c.alvo.modelos.map((m) => {
+function modelosDaMarcaVisiveis(
+  c: Ctx,
+  comModelo: boolean,
+): {
+  modelos: ModeloDaMarca[];
+  total: number;
+  ignorados: number;
+  qtdIgnorados: number;
+} {
+  const todos = c.alvo.modelos.map((m) => {
+    const mod = c.indice.modelos[m.modelo]!;
+    return { bloco: m, nome: mod.nome, slug: mod.slug, total: mod.total };
+  });
+  const soma = somarModelosDefinidos(todos);
+  if (!comModelo) {
+    return {
+      modelos: c.alvo.modelos,
+      total: c.alvo.total,
+      ignorados: soma.ignorados,
+      qtdIgnorados: soma.qtdIgnorados,
+    };
+  }
+  return {
+    modelos: todos.filter((m) => !eModeloSemInformacao(m)).map((m) => m.bloco),
+    total: soma.total,
+    ignorados: soma.ignorados,
+    qtdIgnorados: soma.qtdIgnorados,
+  };
+}
+
+function linhasModelos(
+  c: Ctx,
+  modelos: ModeloDaMarca[],
+  totalBase: number,
+): LinhaLista[] {
+  if (!modelos.length) return [];
+  const marca = c.indice.marcas[c.indice.modelos[modelos[0]!.modelo]!.marca]!;
+  return modelos.map((m) => {
     const mod = c.indice.modelos[m.modelo]!;
     const r = resumirAnos(m.anos, c.anoRef);
     return {
@@ -583,17 +624,19 @@ function linhasModelos(c: Ctx): LinhaLista[] {
       ordem: { qtd: mod.total, nome: mod.nome, idade: r.idadeMedia ?? -1 },
       html:
         `<tr><th scope="row"><span data-foto-mini="${chaveModelo(c.indice, m.modelo)}"></span><a href="${hashModelo(marca.slug, mod.slug)}">${esc(mod.nome)}</a></th><td class="num">${formatarInteiro(mod.total)}</td>` +
-        `<td class="num" data-rotulo="% da marca">${pct(mod.total, c.alvo.total)}</td>` +
+        `<td class="num" data-rotulo="% da marca">${pct(mod.total, totalBase)}</td>` +
         `<td class="num" data-rotulo="Idade média">${anos(r.idadeMedia)}</td>` +
         `<td class="num" data-rotulo="Ano mais comum">${r.anoMaisComum ?? "–"}</td></tr>`,
     };
   });
 }
 
-function secaoModelosDaMarca(c: Ctx): string {
+function secaoModelosDaMarca(c: Ctx, comModelo: boolean): string {
+  if (!c.alvo.modelos.length) return "";
   const marca =
     c.indice.marcas[c.indice.modelos[c.alvo.modelos[0]!.modelo]!.marca]!;
-  const topModelos = c.alvo.modelos
+  const vis = modelosDaMarcaVisiveis(c, comModelo);
+  const topModelos = vis.modelos
     .slice()
     .sort(
       (a, b) =>
@@ -601,23 +644,41 @@ function secaoModelosDaMarca(c: Ctx): string {
     )
     .map((m) => ({ slug: c.indice.modelos[m.modelo]!.slug }));
   const comparar = linkCompararTopModelos(marca.slug, topModelos);
-  const linhas = linhasModelos(c).sort(
+  const linhas = linhasModelos(c, vis.modelos, vis.total).sort(
     (a, b) => (b.ordem.qtd as number) - (a.ordem.qtd as number),
   );
+  const filtro =
+    vis.qtdIgnorados > 0
+      ? `<label class="rm-favoritas"><input type="checkbox" id="mm-com-modelo"` +
+        (comModelo ? " checked" : "") +
+        ` /> Ignorar &quot;Sem modelo informado&quot; (${formatarInteiro(vis.qtdIgnorados)})</label>`
+      : "";
+  const nota =
+    vis.qtdIgnorados > 0
+      ? `<p class="nota mm-com-modelo-nota">` +
+        (comModelo
+          ? `${esc(formatarInteiro(vis.total))} com modelo definido · ${esc(formatarInteiro(vis.ignorados))} ignorados (total SENATRAN: ${esc(formatarInteiro(c.alvo.total))})`
+          : `${esc(formatarInteiro(c.alvo.total))} no total SENATRAN · ${esc(formatarInteiro(vis.total))} com modelo definido · ${esc(formatarInteiro(vis.ignorados))} sem modelo informado`) +
+        `</p>`
+      : "";
   return (
     `<section class="secao"><h3>Modelos da marca</h3>` +
+    (filtro ? `<div class="lista-controles">${filtro}</div>` : "") +
+    nota +
     (comparar
       ? `<p class="municipio-comparar mm-comparar-modelos"><a class="cmp-link-cidade" href="${esc(comparar)}">${esc(rotuloCompararTopModelos(topModelos.length))}</a></p>`
       : "") +
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${cabecalhoModelos()}</thead><tbody>` +
-    linhas
-      .slice(0, 15)
-      .map((l) => l.html)
-      .join("") +
-    `</tbody></table></div>` +
-    (linhas.length > 15
-      ? `<details class="lista-completa" data-lista="modelos"><summary>Ver todos os ${formatarInteiro(linhas.length)} modelos</summary><div class="lista-corpo"></div></details>`
-      : "") +
+    (linhas.length
+      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${cabecalhoModelos()}</thead><tbody>` +
+        linhas
+          .slice(0, 15)
+          .map((l) => l.html)
+          .join("") +
+        `</tbody></table></div>` +
+        (linhas.length > 15
+          ? `<details class="lista-completa" data-lista="modelos"><summary>Ver todos os ${formatarInteiro(linhas.length)} modelos</summary><div class="lista-corpo"></div></details>`
+          : "")
+      : `<p class="nota">Nenhum modelo com nome definido neste recorte.</p>`) +
     `</section>`
   );
 }
@@ -801,10 +862,16 @@ export async function renderizarMarca(
     };
     const c = montarCtx(dados, indice, alvo);
     const r = resumirAnos(alvo.anos, c.anoRef);
-    const topModelo = arq.modelos.reduce((a, b) =>
+    const comModelo = lerComModeloDoHash(window.location.hash);
+    const visModelos = modelosDaMarcaVisiveis(c, comModelo);
+    const poolTop = visModelos.modelos.length
+      ? visModelos.modelos
+      : arq.modelos;
+    const topModelo = poolTop.reduce((a, b) =>
       indice.modelos[b.modelo]!.total > indice.modelos[a.modelo]!.total ? b : a,
     );
     const tm = indice.modelos[topModelo.modelo]!;
+    const totalCartao = comModelo ? visModelos.total : marca.total;
     const tag =
       marca.grupo === "reboque"
         ? ` <span class="tag">reboques</span>`
@@ -822,18 +889,20 @@ export async function renderizarMarca(
       cartoes([
         [
           "Veículos no Brasil",
-          formatarInteiro(marca.total),
-          `${pct(marca.total, indice.fonte.total_municipios)} da frota`,
+          formatarInteiro(totalCartao),
+          comModelo && visModelos.qtdIgnorados > 0
+            ? `${formatarInteiro(visModelos.ignorados)} ignorados · total SENATRAN ${formatarInteiro(marca.total)}`
+            : `${pct(marca.total, indice.fonte.total_municipios)} da frota`,
         ],
         [
           "Por 1.000 hab.",
-          porMil(marca.total, c.populacaoBr),
+          porMil(totalCartao, c.populacaoBr),
           `em ${formatarInteiro(c.cidades.length)} municípios`,
         ],
         [
           "Modelo mais comum",
           `<a href="${hashModelo(marca.slug, tm.slug)}">${esc(tm.nome)}</a>`,
-          `${pct(tm.total, marca.total)} da marca`,
+          `${pct(tm.total, totalCartao > 0 ? totalCartao : marca.total)} da marca`,
         ],
         [
           "Idade média",
@@ -845,7 +914,7 @@ export async function renderizarMarca(
       (exclusivos
         ? faixaVizinhasExclusivas(indice, marca.slug, exclusivos)
         : faixaMarcasVizinhas(indice, marca.slug)) +
-      secaoModelosDaMarca(c) +
+      secaoModelosDaMarca(c, comModelo) +
       secaoGeografia(c) +
       secaoCidades(c) +
       secaoAnos(c) +
@@ -867,6 +936,13 @@ export async function renderizarMarca(
           window.location.hash = hashMarca(slugSorteado);
         });
     }
+    container
+      .querySelector<HTMLInputElement>("#mm-com-modelo")
+      ?.addEventListener("change", (ev) => {
+        window.location.hash = hashMarca(marca.slug, {
+          comModelo: (ev.target as HTMLInputElement).checked,
+        });
+      });
     ligarListas(container, c);
     void aplicarFotos(container, () => id === renderAtual);
     window.scrollTo(0, 0);

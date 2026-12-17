@@ -474,6 +474,9 @@ export function subtituloCartaoRankingMM(
   const exc = rotuloFiltroExclusivasMM(estado.exclusivas);
   if (exc) partes.push(exc);
 
+  if (estado.comModelo && estado.tipo === "modelos")
+    partes.push("só com modelo informado");
+
   const busca = estado.q.trim();
   if (busca) partes.push(`busca “${busca}”`);
 
@@ -527,6 +530,7 @@ export function partesArquivoCartaoRankingMM(
     estado.ordem,
     min > 0 ? "min-" + min : "",
     sufixoArquivoExclusivasMM(estado.exclusivas) ?? "",
+    estado.comModelo ? "com-modelo" : "",
   ].filter((p) => p.length > 0);
 }
 

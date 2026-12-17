@@ -10,6 +10,12 @@
 
 import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";
+import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
+import {
+  NOME_SEM_MODELO_INFORMADO,
+  SLUG_SEM_MODELO_INFORMADO,
+  eSemModeloInformado,
+} from "./dados-mm";
 import {
   buscarCatalogoExclusivo,
   tipoExclusivoDaCategoria,
@@ -17,7 +23,6 @@ import {
 } from "./exclusivos";
 import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
 import type { Histograma, IndiceMM } from "./mm";
-import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 
 export type TipoRankingMM = "marcas" | "modelos";
 export type OrdemRankingMM =
@@ -86,6 +91,11 @@ export interface EstadoRankingMM {
    * grupo. `?exclusivas=1` (legado) equivale a `"carros"`.
    */
   exclusivas: false | TipoExclusivo;
+  /**
+   * Na aba Modelos, ignora entradas `"Sem modelo informado"` (`?com_modelo=1`).
+   * Desligado por padrão (total oficial SENATRAN).
+   */
+  comModelo: boolean;
 }
 
 export const ESTADO_MM_PADRAO: EstadoRankingMM = {
@@ -94,6 +104,7 @@ export const ESTADO_MM_PADRAO: EstadoRankingMM = {
   min: null,
   q: "",
   exclusivas: false,
+  comModelo: false,
 };
 
 /** Lê `?exclusivas=` → `false` | `"carros"` | `"motos"`. `1` = carros. */
@@ -268,10 +279,12 @@ export function lerEstadoRankingMM(hash: string): EstadoRankingMM {
   if (min !== null && MINIMOS_MM.some((m) => m.valor === Number(min)))
     e.min = Number(min);
   e.exclusivas = lerFiltroExclusivasMM(p.get("exclusivas"));
+  e.comModelo = p.get("com_modelo") === "1";
   const outros =
     e.ordem !== "mais-comuns" ||
     e.min !== null ||
     e.exclusivas !== false ||
+    e.comModelo ||
     (p.get("q") ?? "") !== "";
   if (e.tipo === null && (tipo === "marcas" || tipo === "modelos" || outros))
     e.tipo = "modelos";
@@ -311,8 +324,29 @@ export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
   if (e.min !== null) p.set("min", String(e.min));
   const exc = valorQueryExclusivasMM(e.exclusivas);
   if (exc) p.set("exclusivas", exc);
+  if (e.comModelo && e.tipo === "modelos") p.set("com_modelo", "1");
   if (e.q.trim()) p.set("q", e.q.trim());
   return base + "?" + p.toString().replace(/\+/g, "%20");
+}
+
+/**
+ * Item de modelo cuja chave aponta para `"Sem modelo informado"`.
+ * Só faz sentido na aba `modelos` (chave `marca/slug`).
+ */
+export function itemRankingSemModeloInformado(
+  tipo: TipoRankingMM,
+  item: Pick<ItemRankingMM, "chave" | "nome">,
+): boolean {
+  if (tipo !== "modelos") return false;
+  const i = item.chave.lastIndexOf("/");
+  const slug = (i < 0 ? item.chave : item.chave.slice(i + 1))
+    .trim()
+    .toLowerCase();
+  if (!slug || slug === SLUG_SEM_MODELO_INFORMADO) return true;
+  return (
+    eSemModeloInformado(item.nome) ||
+    item.nome.endsWith(" " + NOME_SEM_MODELO_INFORMADO)
+  );
 }
 
 export interface ItemRankingMM {
@@ -387,6 +421,7 @@ export function montarRankingMM(
   let semValor = 0;
   for (const it of itens) {
     if (it.qtd < min) continue;
+    if (e.comModelo && itemRankingSemModeloInformado(tipo, it)) continue;
     if (e.exclusivas) {
       const cat = buscarCatalogoExclusivo(slugMarcaDoItem(tipo, it));
       if (!cat || tipoExclusivoDaCategoria(cat.categoria) !== e.exclusivas)
@@ -593,6 +628,7 @@ export function nomeArquivoCsvMM(
       e.ordem,
       min > 0 ? "min-" + min : null,
       sufixoArquivoExclusivasMM(e.exclusivas),
+      e.comModelo ? "com-modelo" : null,
     ]
       .filter(Boolean)
       .join("-") + ".csv"

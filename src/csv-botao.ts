@@ -6,6 +6,7 @@
  */
 
 import type { Dados } from "./dados";
+import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import { baixarCsv } from "./csv";
 import {
   csvBrasil,
@@ -67,7 +68,7 @@ import {
   ehRotaExclusivos,
   filtrarOrdenarExclusivos,
   lerEstadoExclusivos,
-  montarExclusivos,
+  montarExclusivosEstado,
   nomeArquivoCsvExclusivos,
 } from "./exclusivos";
 import { carregarMetaDim } from "./dim";
@@ -209,11 +210,11 @@ export async function baixarCsvDaPagina(
     const estado = lerEstadoExclusivos(hash);
     const indice = await carregarIndice();
     const m = filtrarOrdenarExclusivos(
-      montarExclusivos(indice, estado.categoria),
+      montarExclusivosEstado(indice, estado),
       estado,
     );
     baixarCsv(
-      nomeArquivoCsvExclusivos(estado.categoria, estado.pais),
+      nomeArquivoCsvExclusivos(estado.categoria, estado.pais, estado.comModelo),
       csvExclusivos(m, indice.mes || dados.frota.mes),
     );
     return true;
@@ -289,7 +290,7 @@ export async function baixarCsvDaPagina(
     baixarCsv(nomeCsvComparacao(aba), csvCompararMM(dados, indice, ds));
     return true;
   }
-  const marcaRota = /^#\/marca\/([a-z0-9-]+)\/?$/.exec(hash);
+  const marcaRota = /^#\/marca\/([a-z0-9-]+)\/?$/.exec(hash.split("?")[0]!);
   if (marcaRota) {
     const slug = marcaRota[1]!;
     const indice = await carregarIndice();
@@ -306,12 +307,22 @@ export async function baixarCsvDaPagina(
         nome: dados.meta.ufs[u.chave] ?? u.chave,
         qtd: u.qtd,
       }));
-    const modelos = arq.modelos
-      .map((m) => ({
-        nome: indice.modelos[m.modelo]!.nome,
-        qtd: indice.modelos[m.modelo]!.total,
-      }))
-      .sort((a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR"));
+    const comModelo = lerComModeloDoHash(hash);
+    let modelos = arq.modelos.map((m) => {
+      const mod = indice.modelos[m.modelo]!;
+      return {
+        nome: mod.nome,
+        slug: mod.slug,
+        qtd: mod.total,
+      };
+    });
+    if (comModelo) modelos = modelos.filter((m) => !eModeloSemInformacao(m));
+    modelos.sort(
+      (a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR"),
+    );
+    const totalCsv = comModelo
+      ? modelos.reduce((s, m) => s + m.qtd, 0)
+      : marca.total;
     const municipios = cidades
       .slice()
       .sort((a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR"))
@@ -328,12 +339,12 @@ export async function baixarCsvDaPagina(
       csvMarca({
         marca: marca.nome,
         slug: marca.slug,
-        total: marca.total,
+        total: totalCsv,
         frotaBrasil: indice.fonte.total_municipios,
         municipiosComRegistro: cidades.length,
         idadeMedia,
         importados,
-        modelos,
+        modelos: modelos.map(({ nome, qtd }) => ({ nome, qtd })),
         ufs,
         municipios,
       }),
