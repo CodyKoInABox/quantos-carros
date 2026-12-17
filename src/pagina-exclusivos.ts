@@ -27,17 +27,49 @@ import {
   type MarcaExclusiva,
   type OrdemExclusivos,
 } from "./exclusivos";
-import { formatarInteiro, formatarMes } from "./format";
+import {
+  agregarExclusivosPorLocal,
+  linkCompararTopCidadesExclusivos,
+  linkCompararTopEstadosExclusivos,
+  POP_MINIMA_EXCLUSIVOS_PER_CAPITA,
+  somarPosicoesMarcas,
+  type AgregacaoExclusivosGeo,
+  type CidadeExclusivosGeo,
+  type EstadoExclusivosGeo,
+} from "./exclusivos-geo";
+import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
-import { carregarIndice } from "./mm";
-import type { IndiceMM } from "./mm";
+import { carregarIndice, carregarMarca } from "./mm";
+import type { ArquivoMarca, IndiceMM } from "./mm";
 import { linkMapa } from "./municipio";
-import { hashMarca, hashModelo, hashRanking, HASH_EXCLUSIVOS } from "./rotas";
+import {
+  hashEstado,
+  hashMarca,
+  hashModelo,
+  hashMunicipio,
+  hashRanking,
+  HASH_EXCLUSIVOS,
+} from "./rotas";
 import { linkMapaVeiculo } from "./selecao";
 import { tituloPagina } from "./titulos";
 
 let renderAtual = 0;
+
+/** Cache em memória: slug → arquivo da marca (ou null se falhou). */
+const cacheMarcasExc = new Map<string, ArquivoMarca | null>();
+
+/** Seção "Onde estão no Brasil?" já foi pedida nesta sessão. */
+let geoAtivado = false;
+
+type ModoCidadesGeo = "total" | "por100mil";
+let geoModoCidades: ModoCidadesGeo = "total";
+
+const pct1 = new Intl.NumberFormat("pt-BR", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 
 function navegacao(): string {
   return (
@@ -270,6 +302,184 @@ function blocoDinamico(
   );
 }
 
+function secaoGeoInicial(): string {
+  return (
+    `<section class="secao exc-geo" data-exc-geo>` +
+    `<h3>Onde estão no Brasil?</h3>` +
+    `<p class="exc-intro">Veja quais cidades e estados concentram os veículos deste recorte, no total e por 100 mil habitantes.</p>` +
+    `<button type="button" class="botao-mais exc-geo-carregar" data-exc-geo-carregar>` +
+    `Carregar cidades e estados líderes</button>` +
+    `</section>`
+  );
+}
+
+function secaoGeoCarregando(): string {
+  return (
+    `<section class="secao exc-geo" data-exc-geo>` +
+    `<h3>Onde estão no Brasil?</h3>` +
+    `<p class="carregando-mm exc-geo-status" aria-busy="true">Carregando…</p>` +
+    `</section>`
+  );
+}
+
+function barraGeo(pct: number): string {
+  const w = Math.max(0, Math.min(100, pct));
+  return (
+    `<span class="exc-barra exc-geo-barra" aria-hidden="true">` +
+    `<span class="exc-barra-preenchida" style="width:${w.toFixed(1)}%"></span>` +
+    `</span>`
+  );
+}
+
+function listaCidadesGeo(
+  cidades: readonly CidadeExclusivosGeo[],
+  modo: ModoCidadesGeo,
+): string {
+  if (!cidades.length) {
+    return `<p class="nota">Nenhuma cidade com veículos neste recorte.</p>`;
+  }
+  const max =
+    modo === "total"
+      ? Math.max(...cidades.map((c) => c.total))
+      : Math.max(...cidades.map((c) => c.por100Mil));
+  return (
+    `<ol class="exc-geo-lista">` +
+    cidades
+      .map((c, i) => {
+        const metrica = modo === "total" ? c.total : c.por100Mil;
+        const pct = max > 0 ? (metrica / max) * 100 : 0;
+        return (
+          `<li class="exc-geo-item">` +
+          `<span class="exc-geo-pos">${esc(formatarInteiro(i + 1))}.</span>` +
+          `<a class="exc-geo-nome" href="${esc(hashMunicipio(c.codigo, c.nome))}">${esc(c.nome)}</a>` +
+          `<span class="busca-uf">${esc(c.uf)}</span>` +
+          barraGeo(pct) +
+          `<span class="exc-geo-nums">` +
+          `${esc(formatarInteiro(c.total))}` +
+          ` · ${esc(formatarDecimal(c.por100Mil))}/100&nbsp;mil` +
+          `</span></li>`
+        );
+      })
+      .join("") +
+    `</ol>`
+  );
+}
+
+function listaEstadosGeo(estados: readonly EstadoExclusivosGeo[]): string {
+  if (!estados.length) {
+    return `<p class="nota">Nenhum estado com veículos neste recorte.</p>`;
+  }
+  const max = Math.max(...estados.map((e) => e.total));
+  return (
+    `<ol class="exc-geo-lista">` +
+    estados
+      .map((e, i) => {
+        const pct = max > 0 ? (e.total / max) * 100 : 0;
+        return (
+          `<li class="exc-geo-item">` +
+          `<span class="exc-geo-pos">${esc(formatarInteiro(i + 1))}.</span>` +
+          `<a class="exc-geo-nome" href="${esc(hashEstado(e.uf))}">${esc(e.nome)} (${esc(e.uf)})</a>` +
+          barraGeo(pct) +
+          `<span class="exc-geo-nums">` +
+          `${esc(formatarInteiro(e.total))}` +
+          ` · ${esc(pct1.format(e.pct))}` +
+          `</span></li>`
+        );
+      })
+      .join("") +
+    `</ol>`
+  );
+}
+
+function secaoGeoResultado(
+  agg: AgregacaoExclusivosGeo,
+  modo: ModoCidadesGeo,
+): string {
+  const cidades = modo === "total" ? agg.cidadesPorTotal : agg.cidadesPor100Mil;
+  const hrefCid = linkCompararTopCidadesExclusivos(cidades);
+  const hrefEst = linkCompararTopEstadosExclusivos(agg.estados);
+  const nCid = Math.min(3, cidades.length);
+  const nEst = Math.min(3, agg.estados.length);
+  const chip = (valor: ModoCidadesGeo, rotulo: string) =>
+    `<button type="button" class="preset-chip${modo === valor ? " ativo" : ""}" ` +
+    `data-exc-geo-modo="${valor}"` +
+    (modo === valor ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+    `>${esc(rotulo)}</button>`;
+
+  return (
+    `<section class="secao exc-geo" data-exc-geo data-exc-geo-pronto>` +
+    `<h3>Onde estão no Brasil?</h3>` +
+    `<p class="exc-geo-resumo">` +
+    (agg.cidadesComRegistro === 0
+      ? "Nenhuma cidade do Brasil tem veículos deste recorte."
+      : agg.cidadesComRegistro === 1
+        ? "1 cidade do Brasil tem ao menos 1 veículo deste recorte."
+        : `${esc(formatarInteiro(agg.cidadesComRegistro))} cidades do Brasil têm ao menos 1 veículo deste recorte.`) +
+    `</p>` +
+    `<div class="exc-geo-bloco">` +
+    `<div class="exc-geo-subcab">` +
+    `<h4>Cidades líderes (Top 10)</h4>` +
+    (hrefCid
+      ? `<a class="cmp-link-cidade" href="${esc(hrefCid)}">${esc(
+          nCid >= 3 ? "Comparar top 3" : "Comparar top 2",
+        )}</a>`
+      : "") +
+    `</div>` +
+    `<div class="rm-presets exc-geo-modos" role="group" aria-label="Ordenar cidades por">` +
+    chip("total", "Total") +
+    chip("por100mil", "Por 100 mil hab.") +
+    `</div>` +
+    (modo === "por100mil"
+      ? `<p class="nota exc-geo-nota">Municípios com ${esc(formatarInteiro(POP_MINIMA_EXCLUSIVOS_PER_CAPITA))} hab. ou mais.</p>`
+      : "") +
+    listaCidadesGeo(cidades, modo) +
+    `</div>` +
+    `<div class="exc-geo-bloco">` +
+    `<div class="exc-geo-subcab">` +
+    `<h4>Estados líderes (Top 10)</h4>` +
+    (hrefEst
+      ? `<a class="cmp-link-cidade" href="${esc(hrefEst)}">${esc(
+          nEst >= 3 ? "Comparar top 3" : "Comparar top 2",
+        )}</a>`
+      : "") +
+    `</div>` +
+    listaEstadosGeo(agg.estados) +
+    `</div></section>`
+  );
+}
+
+async function carregarArquivosMarcas(
+  indice: IndiceMM,
+  marcas: readonly MarcaExclusiva[],
+): Promise<ArquivoMarca[]> {
+  const porSlug = new Map(indice.marcas.map((m) => [m.slug, m]));
+  const faltando = marcas.filter((m) => !cacheMarcasExc.has(m.slug));
+  if (faltando.length) {
+    await Promise.all(
+      faltando.map(async (m) => {
+        const meta = porSlug.get(m.slug);
+        if (!meta) {
+          cacheMarcasExc.set(m.slug, null);
+          return;
+        }
+        try {
+          const arq = await carregarMarca(indice, meta.id);
+          cacheMarcasExc.set(m.slug, arq);
+        } catch (erro) {
+          console.error(erro);
+          cacheMarcasExc.set(m.slug, null);
+        }
+      }),
+    );
+  }
+  const out: ArquivoMarca[] = [];
+  for (const m of marcas) {
+    const arq = cacheMarcasExc.get(m.slug);
+    if (arq) out.push(arq);
+  }
+  return out;
+}
+
 function sincronizarUrl(estado: EstadoExclusivos): void {
   const novo = hashExclusivosEstado(estado);
   if (novo === window.location.hash) return;
@@ -281,6 +491,7 @@ function desenhar(
   dados: Dados,
   indice: IndiceMM,
 ): void {
+  const idDesenho = renderAtual;
   const estado = lerEstadoExclusivos(window.location.hash);
   const base = montarExclusivos(indice, estado.categoria);
   const m = filtrarOrdenarExclusivos(base, estado);
@@ -300,15 +511,59 @@ function desenhar(
     chipsFiltro(estado) +
     controles(estado, base.resumo.raridades.length) +
     `<div data-exc-dinamico>${blocoDinamico(m, estado)}</div>` +
+    (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. ` +
     `<a href="${HASH_EXCLUSIVOS}">Ver todas as categorias</a> · ` +
     `<a href="${esc(hashRanking(null))}">Rankings</a>.</p>`;
 
   document.title = tituloPagina(titulo);
 
+  let geoSeq = 0;
+  let recorteAtual = m;
+
+  const pintarGeo = (agg: AgregacaoExclusivosGeo) => {
+    const el = container.querySelector<HTMLElement>("[data-exc-geo]");
+    if (!el) return;
+    el.outerHTML = secaoGeoResultado(agg, geoModoCidades);
+    ligarGeoModos(agg);
+  };
+
+  const ligarGeoModos = (agg: AgregacaoExclusivosGeo) => {
+    container
+      .querySelectorAll<HTMLButtonElement>("[data-exc-geo-modo]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = btn.dataset.excGeoModo;
+          geoModoCidades = v === "por100mil" ? "por100mil" : "total";
+          pintarGeo(agg);
+        });
+      });
+  };
+
+  const carregarGeo = async (recorte: ExclusivosMontados) => {
+    const seq = ++geoSeq;
+    const el = container.querySelector<HTMLElement>("[data-exc-geo]");
+    if (el) el.outerHTML = secaoGeoCarregando();
+    const arquivos = await carregarArquivosMarcas(indice, recorte.marcas);
+    if (seq !== geoSeq || idDesenho !== renderAtual) return;
+    const porPosicao = somarPosicoesMarcas(arquivos);
+    const agg = agregarExclusivosPorLocal(dados, porPosicao);
+    pintarGeo(agg);
+  };
+
+  const ligarGeoCarregar = () => {
+    container
+      .querySelector("[data-exc-geo-carregar]")
+      ?.addEventListener("click", () => {
+        geoAtivado = true;
+        void carregarGeo(recorteAtual);
+      });
+  };
+
   const atualizar = (proximo: EstadoExclusivos, focarBusca = false) => {
     sincronizarUrl(proximo);
     const filtrado = filtrarOrdenarExclusivos(base, proximo);
+    recorteAtual = filtrado;
     const cartaoNovo = prepararCartaoExclusivos(filtrado, mesFmt);
     if (cartaoNovo) atualizarCacheCartaoExclusivos({ dados: cartaoNovo });
     else limparCacheCartaoExclusivos();
@@ -320,6 +575,7 @@ function desenhar(
     if (din) din.innerHTML = blocoDinamico(filtrado, proximo);
 
     ligarLimpar();
+    if (geoAtivado) void carregarGeo(filtrado);
     if (focarBusca)
       container.querySelector<HTMLInputElement>("#exc-busca")?.focus();
   };
@@ -368,6 +624,8 @@ function desenhar(
       });
     });
   ligarLimpar();
+  ligarGeoCarregar();
+  if (geoAtivado) void carregarGeo(m);
 }
 
 export function renderizarExclusivos(

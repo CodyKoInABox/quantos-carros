@@ -3806,6 +3806,125 @@ input:disabled {
   margin: 1rem 0 1.25rem;
 }
 
+/* Geografia sob demanda em #/exclusivos */
+.exc-geo {
+  margin-top: 1.25rem;
+}
+
+.exc-geo-carregar {
+  margin-top: 0.35rem;
+}
+
+.exc-geo-status {
+  margin: 0.35rem 0 0;
+}
+
+.exc-geo-resumo {
+  margin: 0.2rem 0 0.85rem;
+  color: var(--cor-texto-suave);
+}
+
+.exc-geo-bloco {
+  margin: 0 0 1.1rem;
+}
+
+.exc-geo-subcab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.85rem;
+  margin: 0 0 0.4rem;
+}
+
+.exc-geo-subcab h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.exc-geo-modos {
+  margin: 0 0 0.35rem;
+}
+
+.exc-geo-modos .preset-chip {
+  cursor: pointer;
+  font: inherit;
+}
+
+.exc-geo-nota {
+  margin: 0 0 0.45rem;
+}
+
+.exc-geo-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.exc-geo-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "pos nome uf"
+    "barra barra barra"
+    "nums nums nums";
+  gap: 0.15rem 0.4rem;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.exc-geo-pos {
+  grid-area: pos;
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+}
+
+.exc-geo-nome {
+  grid-area: nome;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.exc-geo-item .busca-uf {
+  grid-area: uf;
+  justify-self: end;
+}
+
+.exc-geo-barra {
+  grid-area: barra;
+  margin: 0.1rem 0 0;
+}
+
+.exc-geo-nums {
+  grid-area: nums;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+}
+
+@media (min-width: 560px) {
+  .exc-geo-item {
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(5rem, 8rem) auto;
+    grid-template-areas: "pos nome uf barra nums";
+    gap: 0.25rem 0.55rem;
+  }
+
+  .exc-geo-barra {
+    margin: 0;
+    align-self: center;
+  }
+
+  .exc-geo-nums {
+    justify-self: end;
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
 .rmm-descoberta {
   margin: 0.35rem 0 0.55rem;
   font-size: 0.88rem;
@@ -4263,6 +4382,8 @@ input:disabled {
   .exc-controles,
   .exc-atalhos,
   .exc-comparativos,
+  .exc-geo-carregar,
+  .exc-geo-modos,
   .ev-controles,
   .br-ordem-seletor,
   .ev-dica,
@@ -4401,6 +4522,7 @@ input:disabled {
   .exc-cartao,
   .exc-barra-preenchida,
   .exc-selo,
+  .exc-geo-barra .exc-barra-preenchida,
   .cmp-ficha,
   .cmp-cartao-cresc,
   .cmp-mm-cartao,
