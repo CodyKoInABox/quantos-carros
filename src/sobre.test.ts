@@ -129,6 +129,14 @@ describe("página sobre", () => {
     expect(html).toContain("% da frota do estado/região");
   });
 
+  it("menciona resumo no ranking de marcas/modelos e atalhos nas páginas de marca/modelo", () => {
+    expect(html).toContain("ranking explorável de marcas e modelos");
+    expect(html).toContain("idade média e % de importados");
+    expect(html).toContain("Ordenar por");
+    expect(html).toContain("Comparar top 3 estados");
+    expect(html).toContain("Comparar top 3 (ou 2) modelos");
+  });
+
   it("explica a privacidade de Minha cidade, Recentes, Favoritas e fotos", () => {
     expect(html).toContain("Privacidade");
     expect(html).toContain("Minha cidade");

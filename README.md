@@ -154,13 +154,16 @@ O link **Rankings** no topo leva a `#/ranking`, com três abas:
   mais novos ou mais antigos (idade média), mais importados (% importados) e mais espalhados
   (nº de municípios), filtrar por frota mínima (1.000, 10.000 ou 50.000 veículos) e buscar pelo
   nome sem acentos. A tabela mostra 50 itens, com **Mostrar mais** (100, 200 e depois todos).
-  **Comparar top 3** abre o comparador com os três primeiros do ranking filtrado, e **Baixar CSV**
-  salva o ranking filtrado inteiro. Os filtros ficam na URL, por exemplo
-  `#/ranking?tipo=modelos&ordem=mais-antigos&min=10000&q=volkswagen`. Nas ordens por idade ou
-  importados, a frota mínima automática é 10.000 veículos se você não escolher outra. Idade,
-  importados e municípios vêm dos arquivos de marca (`mm/marcas/`), baixados só quando uma dessas
-  ordens é escolhida; no ranking de um estado só a ordem por quantidade está disponível, porque os
-  arquivos por estado não trazem esses dados. Sem parâmetros na URL, a página continua igual.
+  Acima dela, uma faixa de **resumo agregado do recorte** (`.rm-resumo-recorte`) mostra total de
+  itens, veículos somados, `%` da frota e (no Brasil com detalhes carregados) idade média
+  ponderada e `%` de importados. **Comparar top 3** abre o comparador com os três primeiros do
+  ranking filtrado, e **Baixar CSV** salva o ranking filtrado inteiro. Os filtros ficam na URL,
+  por exemplo `#/ranking?tipo=modelos&ordem=mais-antigos&min=10000&q=volkswagen`. Nas ordens por
+  idade ou importados, a frota mínima automática é 10.000 veículos se você não escolher outra.
+  Idade, importados e municípios vêm dos arquivos de marca (`mm/marcas/`), baixados só quando uma
+  dessas ordens é escolhida; no ranking de um estado só a ordem por quantidade está disponível,
+  porque os arquivos por estado não trazem esses dados. Sem parâmetros na URL, a página continua
+  igual.
 - **Municípios** (`#/ranking/municipios`): ranking de todos os 5.571 municípios por total de veículos,
   veículos, automóveis ou motocicletas por 1.000 habitantes, **% de motocicletas na frota**
   (`motos-pct`), crescimento da frota de 2013 a 2026 (%) ou participação de elétricos e híbridos na
@@ -220,7 +223,11 @@ nacional, idade média, % importados e municípios onde aparece), distribuição
 estados e 5 municípios com mais veículos de cada um. Exemplo:
 `#/comparar/marcas?itens=volkswagen,fiat,chevrolet` e
 `#/comparar/modelos?itens=volkswagen/gol,fiat/uno,chevrolet/onix`. As páginas de marca e de modelo
-têm **Comparar com outra marca** / **Comparar com outro modelo**.
+têm **Comparar com outra marca** / **Comparar com outro modelo**; na tabela **Por estado**, o
+seletor **Ordenar por** reordena as UFs (barras proporcionais à métrica ativa) e **Comparar top 3
+estados** (ou 2) acompanha a ordenação; em **Cidades com mais**, **Comparar top 3** (Em quantidade
+e Por 1.000 habitantes); na página da marca, **Comparar top 3 modelos** (ou 2) na seção Modelos da
+marca.
 
 Com 2 ou mais itens, **Baixar CSV** e **Baixar cartão PNG** / **Copiar imagem** (1200×630) exportam
 a comparação. Não há arquivos de dados novos: o comparador reusa os arquivos das outras páginas,
