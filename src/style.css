@@ -2032,3 +2032,46 @@ button.rm-csv {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Tabelas do comparador de marcas e modelos: cabem 3 colunas no celular. */
+@media (max-width: 600px) {
+  .cmp-mm-tabela th,
+  .cmp-mm-tabela td {
+    padding-left: 0.2rem;
+    padding-right: 0.2rem;
+  }
+
+  .cmp-mm-tabela .cmp-cidade-col a {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 360px) {
+  .cmp-mm-tabela {
+    font-size: 0.64rem;
+  }
+
+  .cmp-mm-tabela .cmp-barra {
+    display: none;
+  }
+
+  .cmp-mm-tabela th,
+  .cmp-mm-tabela td {
+    padding-left: 0.12rem;
+    padding-right: 0.12rem;
+  }
+
+  .cmp-mm-tabela .cmp-cor-ponto {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .cmp-mm-tabela {
+    table-layout: fixed;
+  }
+
+  .cmp-mm-tabela th:first-child {
+    width: 30%;
+  }
+}

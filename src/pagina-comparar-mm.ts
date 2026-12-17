@@ -357,7 +357,7 @@ function tabela(
   classe = "",
 ): string {
   return (
-    '<div class="tabela-rolagem"><table class="tabela cmp-tabela ' +
+    '<div class="tabela-rolagem"><table class="tabela cmp-tabela cmp-mm-tabela ' +
     classe +
     '"><thead><tr><th scope="col">' +
     esc(primeira) +
