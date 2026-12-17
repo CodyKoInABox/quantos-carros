@@ -12,6 +12,12 @@ import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoImprimir } from "./imprimir";
 import { botaoCidadeAleatoria } from "./atalhos";
+import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import {
+  atualizarCacheCartaoRanking,
+  limparCacheCartaoRanking,
+  montarDadosCartaoRankingMunicipios,
+} from "./cartao-ranking-png";
 import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
 import { hashEstado, hashMunicipio } from "./rotas";
@@ -575,6 +581,8 @@ export async function renderizarRankingMunicipios(
     '" data-voltar>← Voltar ao mapa</a> · ' +
     botaoCopiarLink() +
     " · " +
+    botaoBaixarCartao() +
+    " · " +
     botaoImprimir() +
     "</p>";
   const chave = hashRankingMunicipios(e);
@@ -613,6 +621,28 @@ export async function renderizarRankingMunicipios(
     const filtroAtivo = () =>
       !!consultaLocal.trim() ||
       (somenteFavoritasLocal && lerFavoritos().length > 0);
+    const atualizarBotoesCartao = (ativo: boolean) => {
+      for (const botao of container.querySelectorAll<HTMLButtonElement>(
+        "[data-baixar-cartao], [data-copiar-cartao]",
+      )) {
+        botao.disabled = !ativo;
+      }
+    };
+    const sincronizarCacheCartao = (
+      filtradas: readonly LinhaRankingMunicipio[],
+    ) => {
+      const favs = lerFavoritos();
+      const soFav = somenteFavoritasLocal && favs.length > 0;
+      const cartao = montarDadosCartaoRankingMunicipios(e, filtradas, dados, {
+        termoBusca: consultaLocal,
+        soFavoritas: soFav,
+        tipos,
+        mes: formatarMes(dados.frota.mes),
+      });
+      if (cartao) atualizarCacheCartaoRanking({ dados: cartao });
+      else limparCacheCartaoRanking();
+      atualizarBotoesCartao(!!cartao);
+    };
     const desenharTabela = () => {
       const filtradas = linhasFiltradas();
       const filtrado = filtroAtivo();
@@ -631,6 +661,7 @@ export async function renderizarRankingMunicipios(
         ) +
         tabela(filtradas, e, limite, maxBarra, filtrado, tipos) +
         acoes(filtradas, limite, e);
+      sincronizarCacheCartao(filtradas);
       alvo
         .querySelector("[data-rm-mais]")
         ?.addEventListener("click", () => ampliar(n + PASSO));
@@ -747,6 +778,7 @@ export async function renderizarRankingMunicipios(
     } else window.scrollTo(0, 0);
   } catch (erro) {
     console.error(erro);
+    limparCacheCartaoRanking();
     if (id === renderAtual)
       container.innerHTML =
         voltar +
