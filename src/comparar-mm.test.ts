@@ -10,6 +10,7 @@ import {
   removerItem,
 } from "./comparar-mm-rotas";
 import {
+  EXEMPLOS_COMPARAR_MM,
   dadosDoItem,
   distribuicaoRegioes,
   montarGeo,
@@ -18,6 +19,7 @@ import {
   topEstados,
   topMunicipios,
 } from "./comparar-mm";
+import { buscarCatalogoExclusivoDeChave } from "./exclusivos";
 import { decodificarBlocoMarca, decodificarIndice } from "./mm";
 import type { Dados } from "./dados";
 
@@ -169,6 +171,33 @@ describe("comparação de marcas e modelos", () => {
     expect(mos[0]!.total).toBe(
       indice.modelos.find((m) => m.id === mos[0]!.modelo)!.total,
     );
+  });
+
+  it("resolve todos os slugs de EXEMPLOS_COMPARAR_MM no índice", () => {
+    for (const [aba, listas] of Object.entries(EXEMPLOS_COMPARAR_MM) as [
+      "marcas" | "modelos",
+      string[][],
+    ][]) {
+      for (const lista of listas) {
+        const itens = resolverItens(indice, aba, lista);
+        expect(itens.map((i) => i.chave)).toEqual(lista);
+      }
+    }
+  });
+
+  it("reconhece metadados exclusivos nos exemplos de superesportivos", () => {
+    const marcas = ["ferrari", "lamborghini", "porsche"];
+    for (const slug of marcas) {
+      expect(buscarCatalogoExclusivoDeChave(slug)).not.toBeNull();
+    }
+    const modelos = ["porsche/911", "ferrari/458"];
+    for (const chave of modelos) {
+      const info = buscarCatalogoExclusivoDeChave(chave);
+      expect(info).not.toBeNull();
+      expect(info!.slug).toBe(chave.split("/")[0]);
+    }
+    expect(buscarCatalogoExclusivoDeChave("volkswagen")).toBeNull();
+    expect(buscarCatalogoExclusivoDeChave("volkswagen/gol")).toBeNull();
   });
 
   it("soma a marca inteira e bate com o total do índice", () => {

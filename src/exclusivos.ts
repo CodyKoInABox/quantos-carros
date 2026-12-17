@@ -494,7 +494,8 @@ export function linkCompararTopExclusivos(
   );
 }
 
-function rotuloCategoria(id: CategoriaExclusivos): string {
+/** Rótulo legível da categoria do catálogo de exclusivos. */
+export function rotuloCategoriaExclusiva(id: CategoriaExclusivos): string {
   return CATALOGO_EXCLUSIVOS.find((c) => c.id === id)?.rotulo ?? id;
 }
 
@@ -633,7 +634,7 @@ const COLUNAS_CSV_EXCLUSIVOS = [
 export function csvExclusivos(dados: ExclusivosMontados, mes: string): string {
   const linhas = dados.marcas.map((m) => [
     m.nome,
-    rotuloCategoria(m.categoria),
+    rotuloCategoriaExclusiva(m.categoria),
     m.origem,
     m.total,
     m.qtdModelos,
@@ -684,6 +685,18 @@ export function buscarCatalogoExclusivo(
     }
   }
   return null;
+}
+
+/**
+ * Aceita slug de marca (`ferrari`) ou chave de modelo do comparador
+ * (`porsche/911`). Extrai a marca e consulta o catálogo — sem request.
+ */
+export function buscarCatalogoExclusivoDeChave(
+  chave: string,
+): ItemCatalogoExclusivo | null {
+  const barra = chave.indexOf("/");
+  const slug = barra === -1 ? chave : chave.slice(0, barra);
+  return buscarCatalogoExclusivo(slug);
 }
 
 export interface VizinhaExclusiva {
