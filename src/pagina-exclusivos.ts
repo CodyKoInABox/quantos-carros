@@ -21,7 +21,9 @@ import {
   composicaoCategoriasExclusivas,
   composicaoPaisesExclusivos,
   csvModelosExclusivos,
+  ehCategoriaMoto,
   filtrarOrdenarExclusivos,
+  hashExclusivos,
   hashExclusivosEstado,
   lerEstadoExclusivos,
   linkCompararTopExclusivos,
@@ -31,6 +33,7 @@ import {
   paisesExclusivos,
   renderizarOrigemClicavel,
   sortearMarcaExclusiva,
+  tipoExclusivoDaCategoria,
   topModelosExclusivos,
   type CategoriaExclusivos,
   type EstadoExclusivos,
@@ -126,6 +129,31 @@ function navegacao(): string {
   );
 }
 
+function tituloExclusivos(categoria: CategoriaExclusivos | "todas"): string {
+  return ehCategoriaMoto(categoria) ? "Motos exclusivas" : "Carros exclusivos";
+}
+
+function subtituloExclusivos(categoria: CategoriaExclusivos | "todas"): string {
+  return ehCategoriaMoto(categoria)
+    ? "Marcas de motos premium e icônicas registradas no RENAVAM"
+    : "Superesportivos, alto luxo, ícones e elétricos exclusivos registrados no RENAVAM";
+}
+
+function abasExclusivos(categoria: CategoriaExclusivos | "todas"): string {
+  const tipo = tipoExclusivoDaCategoria(categoria);
+  const aba = (chave: "carros" | "motos", href: string, texto: string) =>
+    `<a class="aba-ranking${chave === tipo ? " aba-ativa" : ""}" href="${esc(href)}"` +
+    (chave === tipo ? ' aria-current="page"' : "") +
+    ` role="tab"${chave === tipo ? ' aria-selected="true"' : ' aria-selected="false"'}>` +
+    `${esc(texto)}</a>`;
+  return (
+    `<nav class="abas-ranking abas-exclusivos" role="tablist" aria-label="Tipo de exclusivos">` +
+    aba("carros", hashExclusivos("todas"), "Carros exclusivos") +
+    aba("motos", hashExclusivos("motos-exclusivas"), "Motos exclusivas") +
+    `</nav>`
+  );
+}
+
 function faixaResumo(m: ExclusivosMontados): string {
   const r = m.resumo;
   const raros = r.raridades;
@@ -149,6 +177,11 @@ function faixaResumo(m: ExclusivosMontados): string {
     ? formatarInteiro(r.lider.total) +
       (r.lider.total === 1 ? " veículo" : " veículos")
     : "";
+  const marcasSub = ehCategoriaMoto(m.categoria)
+    ? "de motos exclusivas"
+    : m.categoria === "todas"
+      ? "nas quatro categorias de carros"
+      : "nesta categoria de carros";
 
   return (
     `<dl class="resumo resumo-4 exc-resumo" aria-label="Resumo do recorte">` +
@@ -157,9 +190,7 @@ function faixaResumo(m: ExclusivosMontados): string {
     `<span class="sub">${esc("emplacados no Brasil")}</span></dd></div>` +
     `<div><dt>${esc("Marcas reunidas")}</dt>` +
     `<dd>${esc(formatarInteiro(r.totalMarcas))}` +
-    `<span class="sub">${esc(
-      m.categoria === "todas" ? "nas cinco categorias" : "nesta categoria",
-    )}</span></dd></div>` +
+    `<span class="sub">${esc(marcasSub)}</span></dd></div>` +
     `<div><dt>${esc(`Raridades (< ${LIMIAR_RARIDADE})`)}</dt>` +
     `<dd>${esc(raridadeTxt)}` +
     `<span class="sub">${esc(raridadeSub)}</span></dd></div>` +
@@ -328,8 +359,9 @@ function secaoComposicao(m: ExclusivosMontados): string {
 }
 
 function chipsFiltro(estado: EstadoExclusivos): string {
+  if (ehCategoriaMoto(estado.categoria)) return "";
   return (
-    '<div class="rm-presets exc-filtros" role="group" aria-label="Filtrar por categoria">' +
+    '<div class="rm-presets exc-filtros" role="group" aria-label="Filtrar por categoria de carros">' +
     chipsCategoriaExclusivos(estado)
       .map((p) => {
         return (
@@ -968,7 +1000,7 @@ function desenhar(
   const base = montarExclusivos(indice, estado.categoria);
   const listaPaises = paisesExclusivos(base.marcas);
   const m = filtrarOrdenarExclusivos(base, estado);
-  const titulo = "Marcas exclusivas e superesportivos";
+  const titulo = tituloExclusivos(estado.categoria);
   const mesFmt = formatarMes(indice.mes || dados.frota.mes);
   const cartao = prepararCartaoExclusivos(m, mesFmt, estado.pais);
   if (cartao) atualizarCacheCartaoExclusivos({ dados: cartao });
@@ -976,11 +1008,16 @@ function desenhar(
 
   let modelosExpandidos = false;
 
+  const linkOutroTipo = ehCategoriaMoto(estado.categoria)
+    ? `<a href="${HASH_EXCLUSIVOS}">Ver carros exclusivos</a>`
+    : `<a href="${esc(hashExclusivos("motos-exclusivas"))}">Ver motos exclusivas</a>`;
+
   container.innerHTML =
     navegacao() +
+    abasExclusivos(estado.categoria) +
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    `<p class="municipio-sub">Superesportivos, alto luxo, ícones e elétricos exclusivos registrados no RENAVAM · ` +
+    `<p class="municipio-sub">${esc(subtituloExclusivos(estado.categoria))} · ` +
     `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `<button type="button" class="copiar-link" data-exc-aleatoria title="Abrir uma marca exclusiva aleatória deste recorte">Marca aleatória</button> · ` +
     `Dados de ${esc(mesFmt)}</p></header>` +
@@ -989,7 +1026,7 @@ function desenhar(
     `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos)}</div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. ` +
-    `<a href="${HASH_EXCLUSIVOS}">Ver todas as categorias</a> · ` +
+    `${linkOutroTipo} · ` +
     `<a href="${esc(hashRanking(null))}">Rankings</a>.</p>`;
 
   document.title = tituloPagina(titulo);
@@ -1143,8 +1180,16 @@ function desenhar(
     if (cartaoNovo) atualizarCacheCartaoExclusivos({ dados: cartaoNovo });
     else limparCacheCartaoExclusivos();
 
-    const chips = container.querySelector(".exc-filtros");
-    if (chips) chips.outerHTML = chipsFiltro(proximo);
+    const chipsAntigos = container.querySelector(".exc-filtros");
+    const chipsHtml = chipsFiltro(proximo);
+    if (chipsAntigos) {
+      if (chipsHtml) chipsAntigos.outerHTML = chipsHtml;
+      else chipsAntigos.remove();
+    } else if (chipsHtml) {
+      container
+        .querySelector(".municipio-cabecalho")
+        ?.insertAdjacentHTML("afterend", chipsHtml);
+    }
 
     const din = container.querySelector<HTMLElement>("[data-exc-dinamico]");
     if (din) {
@@ -1292,16 +1337,18 @@ export function renderizarExclusivos(
 ): void {
   const id = ++renderAtual;
   const estado = lerEstadoExclusivos(window.location.hash);
+  const titulo = tituloExclusivos(estado.categoria);
 
   container.innerHTML =
     navegacao() +
+    abasExclusivos(estado.categoria) +
     `<header class="municipio-cabecalho">` +
-    `<h2 class="municipio-titulo">Marcas exclusivas e superesportivos</h2>` +
-    `<p class="municipio-sub">Carregando marcas exclusivas…</p></header>` +
+    `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
+    `<p class="municipio-sub">Carregando ${esc(titulo.toLowerCase())}…</p></header>` +
     chipsFiltro(estado) +
     `<p class="carregando-mm" aria-busy="true">Carregando o índice de marcas…</p>`;
 
-  document.title = tituloPagina("Marcas exclusivas e superesportivos");
+  document.title = tituloPagina(titulo);
 
   void carregarIndice().then(
     (indice) => {

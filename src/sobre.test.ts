@@ -141,7 +141,7 @@ describe("página sobre", () => {
     expect(html).toContain("Exclusivos");
     expect(html).toContain("marcas exclusivas e superesportivos");
     expect(html).toContain("Só raridades");
-    expect(html).toContain("comparativos prontos em 1 clique");
+    expect(html).toContain("comparativos prontos por tipo em 1 clique");
     expect(html).toContain("<kbd>g</kbd> <kbd>x</kbd>");
   });
 
@@ -231,11 +231,12 @@ describe("página sobre", () => {
     expect(html).toContain("Baixar CSV (modelos)");
   });
 
-  it("menciona Marca aleatória, Outra marca exclusiva e curadoria ampliada (50 marcas · 11 países)", () => {
-    expect(html).toContain("Marca aleatória (respeitando o recorte ativo)");
+  it("menciona Marca aleatória, Outra marca exclusiva e curadoria ampliada (50 marcas · abas carros/motos)", () => {
+    expect(html).toContain("Marca aleatória (respeitando o tipo ativo)");
     expect(html).toContain("Outra marca exclusiva");
     expect(html).toContain("50 marcas exclusivas");
     expect(html).toContain("11 países de origem");
+    expect(html).toContain("abas Carros exclusivos e Motos exclusivas");
     expect(html).not.toContain("35 marcas");
     expect(html).not.toContain("8 países");
   });

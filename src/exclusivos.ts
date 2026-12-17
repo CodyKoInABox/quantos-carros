@@ -22,6 +22,36 @@ export type CategoriaExclusivos =
   | "eletricos-exclusivos"
   | "motos-exclusivas";
 
+/** As 4 categorias de carros exclusivos (sem motos). */
+export const CATEGORIAS_CARROS_EXCLUSIVOS = [
+  "superesportivos",
+  "alto-luxo",
+  "esportivos-iconicos",
+  "eletricos-exclusivos",
+] as const satisfies readonly CategoriaExclusivos[];
+
+export type CategoriaCarroExclusivo =
+  (typeof CATEGORIAS_CARROS_EXCLUSIVOS)[number];
+
+/** Tipo de veículo do recorte de exclusivos. */
+export type TipoExclusivo = "carros" | "motos";
+
+/** `true` quando a categoria (ou `"todas"`) é a aba/recorte de motos. */
+export function ehCategoriaMoto(
+  cat: CategoriaExclusivos | "todas",
+): cat is "motos-exclusivas" {
+  return cat === "motos-exclusivas";
+}
+
+/** `"motos"` só para `motos-exclusivas`; qualquer outro recorte é `"carros"`. */
+export function tipoExclusivoDaCategoria(
+  cat: CategoriaExclusivos | "todas",
+): TipoExclusivo {
+  return ehCategoriaMoto(cat) ? "motos" : "carros";
+}
+
+const SET_CATEGORIAS_CARROS = new Set<string>(CATEGORIAS_CARROS_EXCLUSIVOS);
+
 /** Ordenação da lista em `#/exclusivos`. */
 export type OrdemExclusivos = "frota" | "raras" | "nome";
 
@@ -355,28 +385,48 @@ const SLUGS_PAIS_CATALOGO: ReadonlySet<string> = (() => {
 export const COMPARATIVOS_EXCLUSIVOS: readonly {
   titulo: string;
   slugs: readonly string[];
+  tipo: TipoExclusivo;
 }[] = [
   {
     titulo: "Ferrari × Lamborghini × McLaren",
     slugs: ["ferrari", "lamborghini", "mclaren"],
+    tipo: "carros",
   },
   {
     titulo: "Rolls-Royce × Bentley × Aston Martin",
     slugs: ["rolls-royce", "bentley", "aston-martin"],
+    tipo: "carros",
   },
   {
     titulo: "Porsche × Ferrari × Maserati",
     slugs: ["porsche", "ferrari", "maserati"],
+    tipo: "carros",
   },
   {
     titulo: "Tesla × Rivian × Zeekr",
     slugs: ["tesla", "rivian", "zeekr"],
+    tipo: "carros",
   },
   {
     titulo: "Ducati × MV Agusta × Indian",
     slugs: ["ducati", "mv-agusta", "indian"],
+    tipo: "motos",
+  },
+  {
+    titulo: "Harley-Davidson × Triumph × Ducati",
+    slugs: ["harley-davidson", "triumph", "ducati"],
+    tipo: "motos",
   },
 ];
+
+/** Rótulos curtos dos chips de subcategoria na aba Carros. */
+const ROTULO_CHIP_CARRO: Record<CategoriaCarroExclusivo | "todas", string> = {
+  todas: "Todos os carros",
+  superesportivos: "Superesportivos",
+  "alto-luxo": "Alto luxo",
+  "esportivos-iconicos": "Esportivos icônicos",
+  "eletricos-exclusivos": "Elétricos exclusivos",
+};
 
 export interface TopModeloExclusivo {
   nome: string;
@@ -809,13 +859,20 @@ function formatarTopModelosCsv(top: readonly TopModeloExclusivo[]): string {
   return top.map((m) => `${m.nome} (${m.total})`).join(" | ");
 }
 
-/** Comparativos com pelo menos 2 slugs presentes e com frota > 0. */
+/**
+ * Comparativos com pelo menos 2 slugs presentes e com frota > 0.
+ * Filtra por tipo: na aba Carros (`"todas"` ou categoria de carro) só
+ * comparativos de carros; em `"motos-exclusivas"`, só de motos.
+ */
 export function montarComparativosExclusivos(
   indice: IndiceMM,
+  categoria: CategoriaExclusivos | "todas" = "todas",
 ): ComparativoExclusivo[] {
   const mapa = mapaMarcas(indice);
+  const tipo = tipoExclusivoDaCategoria(categoria);
   const out: ComparativoExclusivo[] = [];
   for (const c of COMPARATIVOS_EXCLUSIVOS) {
+    if (c.tipo !== tipo) continue;
     const slugs = c.slugs.filter((s) => {
       const m = mapa.get(s);
       return !!m && m.total > 0;
@@ -833,6 +890,9 @@ export function montarComparativosExclusivos(
 /**
  * Cruza o catálogo curado com `indice.marcas`, ignora slugs ausentes ou
  * `total <= 0`, ordena por frota e calcula o resumo do recorte.
+ *
+ * `"todas"` = só as 4 categorias de **carros** (nunca mistura motos).
+ * `"motos-exclusivas"` = só motos. Demais ids = só aquela categoria de carro.
  */
 export function montarExclusivos(
   indice: IndiceMM,
@@ -841,7 +901,7 @@ export function montarExclusivos(
   const mapa = mapaMarcas(indice);
   const cats =
     categoria === "todas"
-      ? CATALOGO_EXCLUSIVOS
+      ? CATALOGO_EXCLUSIVOS.filter((c) => SET_CATEGORIAS_CARROS.has(c.id))
       : CATALOGO_EXCLUSIVOS.filter((c) => c.id === categoria);
 
   const grupos: GrupoExclusivos[] = [];
@@ -887,7 +947,7 @@ export function montarExclusivos(
       raridades,
       lider,
     },
-    comparativos: montarComparativosExclusivos(indice),
+    comparativos: montarComparativosExclusivos(indice, categoria),
   };
 }
 
@@ -926,6 +986,10 @@ export interface ChipCategoriaExclusivos {
   ativo: boolean;
 }
 
+/**
+ * Chips de subcategoria da aba **Carros** (sem "Motos exclusivas").
+ * Na aba Motos a UI não exibe estes chips.
+ */
 export function chipsCategoriaExclusivos(
   estado: EstadoExclusivos | CategoriaExclusivos | "todas",
 ): ChipCategoriaExclusivos[] {
@@ -933,16 +997,19 @@ export function chipsCategoriaExclusivos(
     typeof estado === "string"
       ? { ...ESTADO_EXCLUSIVOS_PADRAO, categoria: estado }
       : estado;
+  const catsCarros = CATALOGO_EXCLUSIVOS.filter((c) =>
+    SET_CATEGORIAS_CARROS.has(c.id),
+  );
   return [
     {
       id: "todas",
-      rotulo: "Todas",
+      rotulo: ROTULO_CHIP_CARRO.todas,
       href: hashExclusivosEstado({ ...atual, categoria: "todas" }),
       ativo: atual.categoria === "todas",
     },
-    ...CATALOGO_EXCLUSIVOS.map((c) => ({
+    ...catsCarros.map((c) => ({
       id: c.id as CategoriaExclusivos | "todas",
-      rotulo: c.rotulo,
+      rotulo: ROTULO_CHIP_CARRO[c.id as CategoriaCarroExclusivo] ?? c.rotulo,
       href: hashExclusivosEstado({ ...atual, categoria: c.id }),
       ativo: atual.categoria === c.id,
     })),

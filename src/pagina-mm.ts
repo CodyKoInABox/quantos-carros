@@ -53,6 +53,7 @@ import { hashCompararMM } from "./comparar-mm-rotas";
 import {
   LIMIAR_RARIDADE,
   buscarCatalogoExclusivo,
+  ehCategoriaMoto,
   montarExclusivos,
   renderizarOrigemClicavel,
   sortearMarcaExclusiva,
@@ -855,8 +856,11 @@ export async function renderizarMarca(
       container
         .querySelector("[data-mm-exclusiva-aleatoria]")
         ?.addEventListener("click", () => {
+          const poolCat = ehCategoriaMoto(exclusivos.categoria)
+            ? "motos-exclusivas"
+            : "todas";
           const slugSorteado = sortearMarcaExclusiva(
-            montarExclusivos(indice, "todas").marcas,
+            montarExclusivos(indice, poolCat).marcas,
             marca.slug,
           );
           if (!slugSorteado) return;
