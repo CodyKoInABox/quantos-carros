@@ -243,7 +243,11 @@ A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas 
 - os 10 municípios com mais veículos e os 10 com mais veículos por 1.000 habitantes, com o atalho
   **Comparar top 3 lado a lado**;
 - tabela pesquisável e ordenável de **todos** os municípios (nome, veículos, por 1.000 hab.,
-  população); na região, também filtro por UF e a tabela dos estados da região;
+  população), com filtro por **Porte** populacional (Até 20 mil, 20–100 mil, 100–500 mil,
+  Acima de 500 mil); na região, também filtro por UF e a tabela dos estados da região;
+  com filtro ativo (busca, UF ou porte), uma faixa de **resumo agregado do recorte** soma
+  população, frota, taxa real por 1.000 hab. e `%` da frota do estado/região;
+  **Comparar top 3** (ou 2) e **Baixar CSV** usam a lista filtrada/ordenada ao vivo;
 - marcas e modelos mais comuns, com miniaturas;
 - perfil da frota: combustível, cor e idade, comparados com o Brasil;
 - **Baixar CSV**, **Baixar cartão PNG** / **Copiar imagem**, link **Comparar** (estado →
