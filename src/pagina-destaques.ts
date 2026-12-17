@@ -18,21 +18,31 @@ import {
   hashRanking,
 } from "./rotas";
 import {
+  FILTRO_DESTAQUES_PADRAO,
   POP_MINIMA_DESTAQUES,
+  hashDestaques,
+  lerFiltroDestaques,
   linkMapaCrescimento,
   linkMapaMotosPct,
   montarDestaques,
+  rotuloRecorteDestaques,
+  temRecorteDestaques,
+  tituloDestaques,
   type CategoriaPredominante,
   type DestaquesCalculados,
   type ExtrasDestaques,
+  type FiltroDestaques,
   type ItemMarcaDestaque,
   type ItemModeloDestaque,
   type RecordeMunicipio,
 } from "./destaques";
 import {
+  FILTROS_REGIAO_MUNICIPIOS,
   hashRankingMunicipios,
+  reconciliarRegiaoUf,
   type ExtrasRanking,
 } from "./ranking-municipios";
+import { regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
 import { carregarTipoHistorico, mesCurto } from "./historico";
 import { carregarMetaDim, carregarNacionalDim } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
@@ -127,8 +137,9 @@ function metaRecorde(l: RecordeMunicipio): string {
 function podium(
   linhas: RecordeMunicipio[],
   formato: "inteiro" | "por-mil" | "pct" | "pct-variacao",
+  vazio = "Sem dados para este recorde.",
 ): string {
-  if (!linhas.length) return `<p class="nota">Sem dados para este recorde.</p>`;
+  if (!linhas.length) return `<p class="nota">${esc(vazio)}</p>`;
   return (
     `<ol class="dst-podium">` +
     linhas
@@ -159,24 +170,85 @@ function verRanking(
     | "crescimento"
     | "eletricos"
     | "total",
+  filtro: FiltroDestaques,
+  pop = POP_MINIMA_DESTAQUES,
+  ordem: "desc" | "asc" = "desc",
 ): string {
+  const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
   return `<a href="${esc(
     hashRankingMunicipios({
       indicador,
       tipo: "TOTAL",
-      regiao: null,
-      uf: null,
-      pop: POP_MINIMA_DESTAQUES,
+      regiao,
+      uf,
+      pop,
       porte: "",
-      ordem: "desc",
+      ordem,
     }),
   )}">Ver ranking</a>`;
+}
+
+function linkMapaRecorte(filtro: FiltroDestaques): string {
+  if (filtro.uf)
+    return `<a href="${esc(linkMapaFoco({ tipo: "uf", uf: filtro.uf }))}">Ver no mapa</a>`;
+  if (filtro.regiao)
+    return `<a href="${esc(linkMapaFoco({ tipo: "regiao", slug: filtro.regiao }))}">Ver no mapa</a>`;
+  return `<a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a>`;
+}
+
+function controles(dados: Dados, filtro: FiltroDestaques): string {
+  const regiaoUi =
+    filtro.regiao ?? (filtro.uf ? (regiaoDaUf(filtro.uf)?.slug ?? null) : null);
+  const ufsPermitidas = regiaoUi
+    ? new Set(regiaoPorSlug(regiaoUi)?.ufs ?? [])
+    : null;
+  const ufs = Object.entries(dados.meta.ufs)
+    .filter(([s]) => !ufsPermitidas || ufsPermitidas.has(s))
+    .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  const rotuloTodos = regiaoUi ? "Todos da região" : "Todo o Brasil";
+  const sel = (v: boolean) => (v ? " selected" : "");
+  return (
+    '<div class="lista-controles dst-controles" role="search" aria-label="Recorte geográfico">' +
+    '<label>Região <select id="dst-regiao">' +
+    FILTROS_REGIAO_MUNICIPIOS.map((f) => {
+      const marcada = f.slug === null ? !regiaoUi : f.slug === regiaoUi;
+      return (
+        '<option value="' +
+        (f.slug ?? "") +
+        '"' +
+        sel(marcada) +
+        ">" +
+        esc(f.rotulo) +
+        "</option>"
+      );
+    }).join("") +
+    "</select></label>" +
+    '<label>Estado <select id="dst-uf"><option value="">' +
+    esc(rotuloTodos) +
+    "</option>" +
+    ufs
+      .map(
+        ([s, n]) =>
+          '<option value="' +
+          s +
+          '"' +
+          sel(s === filtro.uf) +
+          ">" +
+          esc(n) +
+          " (" +
+          s +
+          ")</option>",
+      )
+      .join("") +
+    "</select></label></div>"
+  );
 }
 
 function cartaoExtremo(
   titulo: string,
   r: RecordeMunicipio | null,
   ordem: "maior" | "menor",
+  filtro: FiltroDestaques,
 ): string {
   if (!r)
     return cartaoSimples({
@@ -191,19 +263,26 @@ function cartaoExtremo(
       `<p class="dst-meta">${esc(popTxt(r.populacao))}</p>`,
     acoes: [
       `<a href="${esc(linkMapaFoco({ tipo: "municipio", codigo: r.codigo }))}">Ver no mapa</a>`,
-      `<a href="${esc(
-        hashRankingMunicipios({
-          indicador: "total",
-          tipo: "TOTAL",
-          regiao: null,
-          uf: null,
-          pop: 0,
-          porte: "",
-          ordem: ordem === "maior" ? "desc" : "asc",
-        }),
-      )}">Ver ranking</a>`,
+      verRanking("total", filtro, 0, ordem === "maior" ? "desc" : "asc"),
     ],
   });
+}
+
+/** Nota discreta quando o recorte tem poucos municípios ≥ 50 mil (não vazios). */
+function notaPisoRecorte(
+  linhas: RecordeMunicipio[],
+  filtro: FiltroDestaques,
+): string | undefined {
+  if (!temRecorteDestaques(filtro)) return undefined;
+  if (linhas.length === 0) return undefined;
+  if (linhas.length < 3)
+    return `Só ${formatarInteiro(linhas.length)} município${linhas.length === 1 ? "" : "s"} com pelo menos ${formatarInteiro(POP_MINIMA_DESTAQUES)} habitantes neste recorte.`;
+  return undefined;
+}
+
+function juntarNotas(...partes: (string | undefined)[]): string | undefined {
+  const limpas = partes.filter((p): p is string => !!p && p.length > 0);
+  return limpas.length ? limpas.join(" ") : undefined;
 }
 
 function cartaoPodio(opcoes: {
@@ -216,17 +295,21 @@ function cartaoPodio(opcoes: {
     | "motos-pct"
     | "crescimento"
     | "eletricos";
+  filtro: FiltroDestaques;
   nota?: string;
   acoesExtra?: string[];
 }): string {
+  const vazio = temRecorteDestaques(opcoes.filtro)
+    ? `Nenhum município com pelo menos ${formatarInteiro(POP_MINIMA_DESTAQUES)} habitantes neste recorte.`
+    : "Sem dados para este recorde.";
   return cartaoSimples({
     titulo: opcoes.titulo,
-    corpo: podium(opcoes.linhas, opcoes.formato),
+    corpo: podium(opcoes.linhas, opcoes.formato, vazio),
     nota: opcoes.nota,
     acoes: [
       compararTop3(opcoes.linhas),
       ...(opcoes.acoesExtra ?? []),
-      verRanking(opcoes.indicadorRanking),
+      verRanking(opcoes.indicadorRanking, opcoes.filtro),
     ],
   });
 }
@@ -304,40 +387,80 @@ function notaPiso(): string {
   return `Entre municípios com pelo menos ${formatarInteiro(POP_MINIMA_DESTAQUES)} habitantes.`;
 }
 
-function htmlMunicipios(d: DestaquesCalculados): string {
+function escopoFrase(filtro: FiltroDestaques): {
+  doLugar: string;
+  noLugarTodo: string;
+} {
+  if (filtro.uf) return { doLugar: "do estado", noLugarTodo: "No estado todo" };
+  if (filtro.regiao)
+    return { doLugar: "da região", noLugarTodo: "Na região toda" };
+  return { doLugar: "do país", noLugarTodo: "No país todo" };
+}
+
+function htmlMunicipios(
+  d: DestaquesCalculados,
+  filtro: FiltroDestaques,
+): string {
+  const escopo = escopoFrase(filtro);
   const notaGeral = d.autosPorMilGeral
-    ? `No país todo (sem piso de população), a liderança fica com ${esc(d.autosPorMilGeral.nome)} (${esc(d.autosPorMilGeral.uf)}), com ${esc(formatarPorMil(d.autosPorMilGeral.valor))} automóveis por 1.000 hab. e ${esc(popTxt(d.autosPorMilGeral.populacao))}.`
+    ? `${escopo.noLugarTodo} (sem piso de população), a liderança fica com ${esc(d.autosPorMilGeral.nome)} (${esc(d.autosPorMilGeral.uf)}), com ${esc(formatarPorMil(d.autosPorMilGeral.valor))} automóveis por 1.000 hab. e ${esc(popTxt(d.autosPorMilGeral.populacao))}.`
     : undefined;
   return (
-    cartaoExtremo("Maior frota do país", d.maiorFrota, "maior") +
-    cartaoExtremo("Menor frota do país", d.menorFrota, "menor") +
+    cartaoExtremo(
+      `Maior frota ${escopo.doLugar}`,
+      d.maiorFrota,
+      "maior",
+      filtro,
+    ) +
+    cartaoExtremo(
+      `Menor frota ${escopo.doLugar}`,
+      d.menorFrota,
+      "menor",
+      filtro,
+    ) +
     cartaoPodio({
       titulo: "Mais automóveis por 1.000 hab.",
       linhas: d.autosPorMil,
       formato: "por-mil",
       indicadorRanking: "automoveis-por-mil",
-      nota: notaGeral,
+      filtro,
+      nota: juntarNotas(notaGeral, notaPisoRecorte(d.autosPorMil, filtro)),
     }) +
     cartaoPodio({
       titulo: "Mais motocicletas por 1.000 hab.",
       linhas: d.motosPorMil,
       formato: "por-mil",
       indicadorRanking: "motocicletas-por-mil",
+      filtro,
+      nota: notaPisoRecorte(d.motosPorMil, filtro),
     }) +
     cartaoPodio({
       titulo: "Maior fatia de motocicletas",
       linhas: d.motosPct,
       formato: "pct",
       indicadorRanking: "motos-pct",
-      nota: `${notaPiso()} Participação de motocicletas no total da frota.`,
+      filtro,
+      nota: juntarNotas(
+        `${notaPiso()} Participação de motocicletas no total da frota.`,
+        notaPisoRecorte(d.motosPct, filtro),
+      ),
       acoesExtra: [
-        `<a href="${esc(linkMapaMotosPct(window.location.pathname))}">Ver no mapa</a>`,
+        `<a href="${esc(linkMapaMotosPct(window.location.pathname, filtro))}">Ver no mapa</a>`,
       ],
     })
   );
 }
 
-function htmlEvolucao(d: DestaquesCalculados, periodo: string | null): string {
+function sufixoNacional(filtro: FiltroDestaques): string {
+  return temRecorteDestaques(filtro) ? " (no Brasil inteiro)" : " no Brasil";
+}
+
+function htmlEvolucao(
+  d: DestaquesCalculados,
+  periodo: string | null,
+  filtro: FiltroDestaques,
+  combustivelPronto = false,
+): string {
   const carregando =
     periodo === null
       ? `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Maior crescimento 2013 → 2026</h4><p class="carregando-mm">Carregando a série histórica…</p></article>`
@@ -346,51 +469,67 @@ function htmlEvolucao(d: DestaquesCalculados, periodo: string | null): string {
           linhas: d.crescimento,
           formato: "pct-variacao",
           indicadorRanking: "crescimento",
-          nota: periodo
-            ? `Variação do total de veículos (${esc(periodo)}). ${notaPiso()}`
-            : notaPiso(),
+          filtro,
+          nota: juntarNotas(
+            periodo
+              ? `Variação do total de veículos (${esc(periodo)}). ${notaPiso()}`
+              : notaPiso(),
+            notaPisoRecorte(d.crescimento, filtro),
+          ),
           acoesExtra: [
-            `<a href="${esc(linkMapaCrescimento(window.location.pathname))}">Ver no mapa</a>`,
+            `<a href="${esc(linkMapaCrescimento(window.location.pathname, filtro))}">Ver no mapa</a>`,
           ],
         });
-  const elet =
-    d.eletricos.length > 0
-      ? cartaoPodio({
-          titulo: "Mais elétricos e híbridos (%)",
-          linhas: d.eletricos,
-          formato: "pct",
-          indicadorRanking: "eletricos",
-          nota: `${notaPiso()} Participação na frota com combustível informado.`,
-        })
-      : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais elétricos e híbridos (%)</h4><p class="carregando-mm">Carregando o perfil de combustível…</p></article>`;
+  const elet = combustivelPronto
+    ? cartaoPodio({
+        titulo: "Mais elétricos e híbridos (%)",
+        linhas: d.eletricos,
+        formato: "pct",
+        indicadorRanking: "eletricos",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação na frota com combustível informado.`,
+          notaPisoRecorte(d.eletricos, filtro),
+        ),
+      })
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais elétricos e híbridos (%)</h4><p class="carregando-mm">Carregando o perfil de combustível…</p></article>`;
+  const tituloCor = "Cor predominante" + sufixoNacional(filtro);
+  const tituloComb = "Combustível predominante" + sufixoNacional(filtro);
   const cor = d.corPredominante
-    ? cartaoCategoria("Cor predominante no Brasil", d.corPredominante, "cor")
-    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Cor predominante no Brasil</h4><p class="carregando-mm">Carregando…</p></article>`;
+    ? cartaoCategoria(tituloCor, d.corPredominante, "cor")
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">${esc(tituloCor)}</h4><p class="carregando-mm">Carregando…</p></article>`;
   const comb = d.combustivelPredominante
-    ? cartaoCategoria(
-        "Combustível predominante no Brasil",
-        d.combustivelPredominante,
-        "combustivel",
-      )
-    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Combustível predominante no Brasil</h4><p class="carregando-mm">Carregando…</p></article>`;
+    ? cartaoCategoria(tituloComb, d.combustivelPredominante, "combustivel")
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">${esc(tituloComb)}</h4><p class="carregando-mm">Carregando…</p></article>`;
   return carregando + elet + cor + comb;
 }
 
-function htmlMarcas(d: DestaquesCalculados, pronto: boolean): string {
+function htmlMarcas(
+  d: DestaquesCalculados,
+  pronto: boolean,
+  filtro: FiltroDestaques,
+): string {
+  const sufixo = temRecorteDestaques(filtro) ? " no Brasil inteiro" : "";
   if (!pronto)
     return (
-      `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas líderes</h4><p class="carregando-mm">Carregando marcas e modelos…</p></article>` +
-      `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos líderes</h4><p class="carregando-mm">Carregando…</p></article>`
+      `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas líderes${esc(sufixo)}</h4><p class="carregando-mm">Carregando marcas e modelos…</p></article>` +
+      `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos líderes${esc(sufixo)}</h4><p class="carregando-mm">Carregando…</p></article>`
     );
   return (
     cartaoSimples({
-      titulo: "Marcas líderes",
+      titulo: "Marcas líderes" + sufixo,
       corpo: listaMarcas(d.marcas),
+      nota: temRecorteDestaques(filtro)
+        ? "Totais nacionais do RENAVAM — não filtrados pelo recorte geográfico."
+        : undefined,
       acoes: [`<a href="${esc(hashRanking(null))}">Ver ranking</a>`],
     }) +
     cartaoSimples({
-      titulo: "Modelos líderes",
+      titulo: "Modelos líderes" + sufixo,
       corpo: listaModelos(d.modelos),
+      nota: temRecorteDestaques(filtro)
+        ? "Totais nacionais do RENAVAM — não filtrados pelo recorte geográfico."
+        : undefined,
       acoes: [`<a href="${esc(hashRanking(null))}">Ver ranking</a>`],
     })
   );
@@ -401,13 +540,15 @@ function redesenhar(
   d: DestaquesCalculados,
   periodo: string | null,
   mmPronto: boolean,
+  filtro: FiltroDestaques,
+  combustivelPronto: boolean,
 ): void {
   const mun = container.querySelector<HTMLElement>("[data-dst-municipios]");
   const evo = container.querySelector<HTMLElement>("[data-dst-evolucao]");
   const mm = container.querySelector<HTMLElement>("[data-dst-marcas]");
-  if (mun) mun.innerHTML = htmlMunicipios(d);
-  if (evo) evo.innerHTML = htmlEvolucao(d, periodo);
-  if (mm) mm.innerHTML = htmlMarcas(d, mmPronto);
+  if (mun) mun.innerHTML = htmlMunicipios(d, filtro);
+  if (evo) evo.innerHTML = htmlEvolucao(d, periodo, filtro, combustivelPronto);
+  if (mm) mm.innerHTML = htmlMarcas(d, mmPronto, filtro);
 }
 
 async function carregarExtras(): Promise<
@@ -448,44 +589,96 @@ async function carregarExtras(): Promise<
   };
 }
 
+function ligarControles(filtro: FiltroDestaques): void {
+  const regiaoSel = document.querySelector<HTMLSelectElement>("#dst-regiao");
+  const ufSel = document.querySelector<HTMLSelectElement>("#dst-uf");
+  if (regiaoSel) {
+    regiaoSel.addEventListener("change", () => {
+      const regiao = regiaoSel.value || null;
+      let uf = ufSel?.value || null;
+      if (regiao && uf) {
+        const r = regiaoPorSlug(regiao);
+        if (r && !r.ufs.includes(uf)) uf = null;
+      }
+      if (!regiao) {
+        window.location.hash = hashDestaques(
+          uf ? { regiao: null, uf } : FILTRO_DESTAQUES_PADRAO,
+        );
+        return;
+      }
+      window.location.hash = hashDestaques(reconciliarRegiaoUf(regiao, uf));
+    });
+  }
+  if (ufSel) {
+    ufSel.addEventListener("change", () => {
+      const uf = ufSel.value || null;
+      if (uf) {
+        window.location.hash = hashDestaques({ regiao: null, uf });
+        return;
+      }
+      const regiao =
+        filtro.regiao ??
+        (filtro.uf ? (regiaoDaUf(filtro.uf)?.slug ?? null) : null);
+      window.location.hash = hashDestaques({ uf: null, regiao });
+    });
+  }
+}
+
 export function renderizarDestaques(
   container: HTMLElement,
   dados: Dados,
 ): void {
   const id = ++renderAtual;
-  const inicial = montarDestaques(dados);
+  const filtro = lerFiltroDestaques(window.location.hash);
+  const inicial = montarDestaques(dados, {}, filtro);
+  const titulo = tituloDestaques(filtro, dados.meta.ufs);
+  const rotulo = rotuloRecorteDestaques(filtro, dados.meta.ufs);
+  const introRecorte = rotulo
+    ? `Recordes dos municípios ${filtro.uf ? "do " + rotulo : "da " + rotulo}. Marcas, modelos, cor e combustível continuam nacionais.`
+    : "Uma porta de entrada editorial para a frota brasileira: cada cartão mostra números reais e leva direto à cidade, ao ranking, ao comparador ou ao mapa.";
 
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho">` +
-    `<h2 class="municipio-titulo">Destaques e recordes do Brasil</h2>` +
+    `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Recordes calculados a partir da frota registrada · ` +
-    `<a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()} · ${botaoCidadeAleatoria()} · ` +
+    `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoImprimir()} · ${botaoCidadeAleatoria()} · ` +
     `Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
-    `<p class="dst-intro-pagina">Uma porta de entrada editorial para a frota brasileira: cada cartão mostra números reais e leva direto à cidade, ao ranking, ao comparador ou ao mapa.</p>` +
+    controles(dados, filtro) +
+    `<p class="dst-intro-pagina">${esc(introRecorte)}</p>` +
     secao(
       "Municípios",
-      `<div data-dst-municipios>${htmlMunicipios(inicial)}</div>`,
+      `<div data-dst-municipios>${htmlMunicipios(inicial, filtro)}</div>`,
       notaPiso() + " Nos extremos de frota, entram todos os municípios.",
     ) +
     secao(
       "Evolução e eletrificação",
-      `<div data-dst-evolucao>${htmlEvolucao(inicial, null)}</div>`,
+      `<div data-dst-evolucao>${htmlEvolucao(inicial, null, filtro)}</div>`,
     ) +
     secao(
       "Marcas e modelos",
-      `<div data-dst-marcas>${htmlMarcas(inicial, false)}</div>`,
-      "Totais nacionais do RENAVAM (grupo veículo, sem reboques e máquinas).",
+      `<div data-dst-marcas>${htmlMarcas(inicial, false, filtro)}</div>`,
+      temRecorteDestaques(filtro)
+        ? "Totais nacionais do RENAVAM (grupo veículo) — no Brasil inteiro, independente do recorte."
+        : "Totais nacionais do RENAVAM (grupo veículo, sem reboques e máquinas).",
     ) +
     `<p class="nota dst-rodape-nota">Fonte: SENATRAN (frota por município e tipo, combustível, cor, marcas/modelos) e IBGE (população). ` +
     `<a href="${HASH_BRASIL}">Visão geral do Brasil</a> · <a href="${esc(hashRanking(null))}">Rankings</a>.</p>`;
 
-  document.title = tituloPagina("Destaques e recordes");
+  document.title = tituloPagina(titulo);
+  ligarControles(filtro);
 
   void carregarExtras().then((extras) => {
     if (id !== renderAtual) return;
     const { periodo, ...resto } = extras;
-    const completo = montarDestaques(dados, resto);
-    redesenhar(container, completo, periodo, !!resto.indice);
+    const completo = montarDestaques(dados, resto, filtro);
+    redesenhar(
+      container,
+      completo,
+      periodo,
+      !!resto.indice,
+      filtro,
+      resto.combustivel != null,
+    );
   });
 }

@@ -7,19 +7,26 @@ import type { TipoHistorico } from "./historico";
 import { decodificarIndice } from "./mm";
 import type { IndiceMM } from "./mm";
 import {
+  FILTRO_DESTAQUES_PADRAO,
   HASH_DESTAQUES,
   MES_COMPARAR_CRESCIMENTO,
   POP_MINIMA_DESTAQUES,
   categoriaPredominante,
   ehRotaDestaques,
+  hashDestaques,
+  lerFiltroDestaques,
   liderGeralMenorQuePiso,
   linkMapaCrescimento,
   linkMapaMotosPct,
   montarDestaques,
+  rotuloRecorteDestaques,
+  temRecorteDestaques,
+  tituloDestaques,
   topDoRanking,
   topMarcas,
   topModelos,
 } from "./destaques";
+import { hashRankingMunicipios } from "./ranking-municipios";
 import { lerRota } from "./rotas";
 
 const ler = <T>(p: string): T =>
@@ -72,12 +79,106 @@ describe("rota #/destaques", () => {
   });
 });
 
+describe("filtro na URL (#/destaques)", () => {
+  it("padrão Brasil sem query", () => {
+    expect(lerFiltroDestaques("#/destaques")).toEqual(FILTRO_DESTAQUES_PADRAO);
+    expect(lerFiltroDestaques("#/destaques/")).toEqual(FILTRO_DESTAQUES_PADRAO);
+    expect(hashDestaques()).toBe("#/destaques");
+    expect(hashDestaques(FILTRO_DESTAQUES_PADRAO)).toBe("#/destaques");
+    expect(temRecorteDestaques(FILTRO_DESTAQUES_PADRAO)).toBe(false);
+  });
+
+  it("lê região e UF normalizadas", () => {
+    expect(lerFiltroDestaques("#/destaques?regiao=nordeste")).toEqual({
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(lerFiltroDestaques("#/destaques?regiao=CENTRO-OESTE")).toEqual({
+      regiao: "centro-oeste",
+      uf: null,
+    });
+    expect(lerFiltroDestaques("#/destaques?uf=pr")).toEqual({
+      regiao: null,
+      uf: "PR",
+    });
+    expect(lerFiltroDestaques("#/destaques?uf=SP")).toEqual({
+      regiao: null,
+      uf: "SP",
+    });
+  });
+
+  it("UF válida tem precedência sobre região", () => {
+    expect(lerFiltroDestaques("#/destaques?uf=ba&regiao=sul")).toEqual({
+      regiao: null,
+      uf: "BA",
+    });
+    expect(hashDestaques({ regiao: "nordeste", uf: "BA" })).toBe(
+      "#/destaques?uf=ba",
+    );
+    expect(hashDestaques({ regiao: "nordeste", uf: null })).toBe(
+      "#/destaques?regiao=nordeste",
+    );
+  });
+
+  it("valores inválidos caem no Brasil", () => {
+    expect(lerFiltroDestaques("#/destaques?uf=xx")).toEqual(
+      FILTRO_DESTAQUES_PADRAO,
+    );
+    expect(lerFiltroDestaques("#/destaques?regiao=atlantida")).toEqual(
+      FILTRO_DESTAQUES_PADRAO,
+    );
+    expect(lerFiltroDestaques("#/destaques?uf=1&regiao=xyz")).toEqual(
+      FILTRO_DESTAQUES_PADRAO,
+    );
+    expect(lerFiltroDestaques("#/brasil")).toEqual(FILTRO_DESTAQUES_PADRAO);
+  });
+
+  it("ida e volta do hash", () => {
+    for (const f of [
+      FILTRO_DESTAQUES_PADRAO,
+      { regiao: "sul", uf: null },
+      { regiao: null, uf: "DF" },
+      { regiao: "norte", uf: null },
+    ] as const) {
+      expect(lerFiltroDestaques(hashDestaques(f))).toEqual(f);
+    }
+  });
+
+  it("títulos e rótulos do recorte", () => {
+    const ufs = meta.ufs;
+    expect(tituloDestaques(FILTRO_DESTAQUES_PADRAO, ufs)).toBe(
+      "Destaques e recordes do Brasil",
+    );
+    expect(tituloDestaques({ regiao: null, uf: "PR" }, ufs)).toBe(
+      "Destaques e recordes — Paraná",
+    );
+    expect(tituloDestaques({ regiao: "nordeste", uf: null }, ufs)).toBe(
+      "Destaques e recordes — Região Nordeste",
+    );
+    expect(rotuloRecorteDestaques({ regiao: null, uf: "RR" }, ufs)).toBe(
+      "Roraima",
+    );
+  });
+});
+
 describe("linkMapaCrescimento", () => {
   it("usa o mês base 2013-12", () => {
     expect(MES_COMPARAR_CRESCIMENTO).toBe("2013-12");
     expect(linkMapaCrescimento("/quantos-carros/")).toBe(
       "/quantos-carros/?comparar=2013-12",
     );
+  });
+
+  it("preserva uf e regiao no foco do mapa", () => {
+    expect(
+      linkMapaCrescimento("/quantos-carros/", { regiao: null, uf: "PR" }),
+    ).toBe("/quantos-carros/?comparar=2013-12&uf=PR");
+    expect(
+      linkMapaCrescimento("/quantos-carros/", {
+        regiao: "nordeste",
+        uf: null,
+      }),
+    ).toBe("/quantos-carros/?comparar=2013-12&regiao=nordeste");
   });
 });
 
@@ -86,6 +187,99 @@ describe("linkMapaMotosPct", () => {
     expect(linkMapaMotosPct("/quantos-carros/")).toBe(
       "/quantos-carros/?tipo=motocicleta&metrica=pct",
     );
+  });
+
+  it("preserva uf e regiao no foco do mapa", () => {
+    expect(
+      linkMapaMotosPct("/quantos-carros/", { regiao: null, uf: "SP" }),
+    ).toBe("/quantos-carros/?tipo=motocicleta&metrica=pct&uf=SP");
+    expect(
+      linkMapaMotosPct("/quantos-carros/", { regiao: "sul", uf: null }),
+    ).toBe("/quantos-carros/?tipo=motocicleta&metrica=pct&regiao=sul");
+  });
+});
+
+describe("montarDestaques com recorte", () => {
+  it("filtra por UF (Paraná)", () => {
+    const d = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
+    expect(d.maiorFrota?.uf).toBe("PR");
+    expect(d.menorFrota?.uf).toBe("PR");
+    for (const l of [
+      ...d.autosPorMil,
+      ...d.motosPorMil,
+      ...d.motosPct,
+      ...d.crescimento,
+      ...d.eletricos,
+    ]) {
+      expect(l.uf).toBe("PR");
+    }
+    // Marcas/modelos e dimensões nacionais não mudam com o recorte.
+    expect(d.marcas.length).toBe(3);
+    expect(d.corPredominante?.slug).toBe("branca");
+  });
+
+  it("filtra por região (Nordeste)", () => {
+    const d = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    const ufsNe = new Set([
+      "AL",
+      "BA",
+      "CE",
+      "MA",
+      "PB",
+      "PE",
+      "PI",
+      "RN",
+      "SE",
+    ]);
+    expect(ufsNe.has(d.maiorFrota!.uf)).toBe(true);
+    for (const l of d.autosPorMil) expect(ufsNe.has(l.uf)).toBe(true);
+    expect(d.autosPorMil.length).toBeGreaterThan(0);
+  });
+
+  it("UF pequena (DF/RR) não quebra com poucos municípios ≥ 50 mil", () => {
+    for (const uf of ["DF", "RR", "AP", "AC"] as const) {
+      const d = montarDestaques(dados, extras, { regiao: null, uf });
+      expect(d.maiorFrota?.uf).toBe(uf);
+      expect(d.menorFrota?.uf).toBe(uf);
+      expect(d.autosPorMil.length).toBeLessThanOrEqual(3);
+      for (const l of d.autosPorMil) {
+        expect(l.uf).toBe(uf);
+        expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      }
+      // Sem throw; listas curtas ou vazias são válidas.
+      expect(Array.isArray(d.motosPorMil)).toBe(true);
+      expect(Array.isArray(d.crescimento)).toBe(true);
+      expect(Array.isArray(d.eletricos)).toBe(true);
+    }
+  });
+
+  it("links de ranking preservam o recorte", () => {
+    const filtro = { regiao: null, uf: "PR" as const };
+    expect(
+      hashRankingMunicipios({
+        indicador: "automoveis-por-mil",
+        tipo: "TOTAL",
+        regiao: filtro.regiao,
+        uf: filtro.uf,
+        pop: POP_MINIMA_DESTAQUES,
+        porte: "",
+        ordem: "desc",
+      }),
+    ).toContain("uf=pr");
+    expect(
+      hashRankingMunicipios({
+        indicador: "crescimento",
+        tipo: "TOTAL",
+        regiao: "nordeste",
+        uf: null,
+        pop: POP_MINIMA_DESTAQUES,
+        porte: "",
+        ordem: "desc",
+      }),
+    ).toContain("regiao=nordeste");
   });
 });
 

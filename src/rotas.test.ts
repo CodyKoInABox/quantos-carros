@@ -172,6 +172,10 @@ describe("rota #/destaques", () => {
   it("lê a página de destaques", () => {
     expect(lerRota("#/destaques")).toEqual({ pagina: "destaques" });
     expect(lerRota("#/destaques/")).toEqual({ pagina: "destaques" });
+    expect(lerRota("#/destaques?uf=pr")).toEqual({ pagina: "destaques" });
+    expect(lerRota("#/destaques?regiao=nordeste")).toEqual({
+      pagina: "destaques",
+    });
   });
 });
 
