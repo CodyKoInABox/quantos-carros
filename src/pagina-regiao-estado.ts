@@ -108,6 +108,10 @@ import type {
 } from "./historico";
 import { formatarVariacaoPct, marcasEixo } from "./municipio-historico";
 import {
+  exclusivosDoLugar,
+  renderizarSecaoExclusivosLugar,
+} from "./exclusivos";
+import {
   carregarIndice,
   carregarUfMM,
   razaoParticipacao,
@@ -1528,7 +1532,8 @@ async function preencherMM(
     const porModelo = modelos
       .map((m) => ({ id: m.modelo, qtd: m.qtd }))
       .sort((a, b) => b.qtd - a.qtd);
-    const porMarca = [...somarPorMarca(modelos, indice)]
+    const mapaPorMarca = somarPorMarca(modelos, indice);
+    const porMarca = [...mapaPorMarca]
       .map(([mid, qtd]) => ({ id: mid, qtd }))
       .sort((a, b) => b.qtd - a.qtd);
     const totalBr = indice.fonte.total_municipios;
@@ -1536,12 +1541,25 @@ async function preencherMM(
       lugar.tipo === "estado"
         ? `<p class="nota"><a href="${esc(hashRanking(lugar.chave))}">Ver o ranking completo de marcas e modelos ${doLugar(lugar)}</a></p>`
         : `<p class="nota"><a href="#/ranking">Ver o ranking de marcas e modelos do Brasil</a></p>`;
+    const secaoExclusivos = renderizarSecaoExclusivosLugar(
+      exclusivosDoLugar(indice, mapaPorMarca),
+      lugar.tipo === "estado"
+        ? {
+            titulo: "Marcas exclusivas no estado",
+            complemento: "neste estado",
+          }
+        : {
+            titulo: "Marcas exclusivas na região",
+            complemento: "nesta região",
+          },
+    );
     el.innerHTML =
       `<section class="secao"><h3>Marcas e modelos mais comuns</h3>` +
       `<div class="lug-mm-colunas">${tabelaMM(indice, "marca", porMarca, total, totalBr)}${tabelaMM(indice, "modelo", porModelo, total, totalBr)}</div>` +
       `<p class="nota">Sem contar reboques e máquinas. "vs. Brasil" compara a participação ${em(lugar)} com a participação no país. RENAVAM, ${esc(formatarMes(indice.mes))}.</p>` +
       linkRanking +
-      `</section>`;
+      `</section>` +
+      secaoExclusivos;
     el.removeAttribute("aria-busy");
     void aplicarFotos(el, () => id === renderAtual);
   } catch (erro) {
