@@ -26,6 +26,12 @@ import {
   topMarcas,
   topModelos,
 } from "./destaques";
+import { BOM_UTF8 } from "./csv";
+import {
+  COLUNAS_DESTAQUES,
+  csvDestaques,
+  nomeArquivoCsvDestaques,
+} from "./csv-paginas";
 import { hashRankingMunicipios } from "./ranking-municipios";
 import { lerRota } from "./rotas";
 
@@ -503,5 +509,106 @@ describe("resiliência a dados faltando", () => {
     expect(d.motosPct.map((t) => t.codigo)).toEqual(["3500002"]);
     expect(d.motosPct[0]!.valor).toBeCloseTo(50, 9);
     expect(d.motosPct[0]!.absoluto).toBe(400);
+  });
+});
+
+describe("csvDestaques e nomeArquivoCsvDestaques", () => {
+  const linhasDe = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
+  const metaUfs = { ufs: meta.ufs };
+
+  it("nome do arquivo conforme Brasil, UF e região", () => {
+    expect(nomeArquivoCsvDestaques()).toBe(
+      "quantos-carros-destaques-brasil.csv",
+    );
+    expect(nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO)).toBe(
+      "quantos-carros-destaques-brasil.csv",
+    );
+    expect(nomeArquivoCsvDestaques({ regiao: null, uf: "PR" })).toBe(
+      "quantos-carros-destaques-pr.csv",
+    );
+    expect(nomeArquivoCsvDestaques({ regiao: "nordeste", uf: null })).toBe(
+      "quantos-carros-destaques-regiao-nordeste.csv",
+    );
+    // UF tem precedência sobre região.
+    expect(nomeArquivoCsvDestaques({ regiao: "sul", uf: "PR" })).toBe(
+      "quantos-carros-destaques-pr.csv",
+    );
+  });
+
+  it("Brasil: BOM UTF-8, colunas e categorias base (sem extras)", () => {
+    const d = montarDestaques(dados);
+    const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO, metaUfs);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    const l = linhasDe(csv);
+    expect(l[0]).toBe(COLUNAS_DESTAQUES.join(";"));
+    expect(l.some((x) => x.startsWith("Maior frota;1;"))).toBe(true);
+    expect(l.some((x) => x.startsWith("Menor frota;1;"))).toBe(true);
+    expect(l.some((x) => x.startsWith("Automóveis por 1.000 hab.;1;"))).toBe(
+      true,
+    );
+    expect(l.some((x) => x.startsWith("Motocicletas por 1.000 hab.;1;"))).toBe(
+      true,
+    );
+    expect(l.some((x) => x.startsWith("% de motocicletas na frota;1;"))).toBe(
+      true,
+    );
+    expect(l.some((x) => x.includes(";Brasil"))).toBe(true);
+    expect(l.some((x) => x.startsWith("Maior crescimento"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Mais elétricos"))).toBe(false);
+  });
+
+  it("com extras: inclui crescimento e elétricos", () => {
+    const d = montarDestaques(dados, extras);
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, metaUfs));
+    expect(l.some((x) => x.startsWith("Maior crescimento 2013→2026;1;"))).toBe(
+      true,
+    );
+    expect(l.some((x) => x.startsWith("Mais elétricos;1;"))).toBe(true);
+    expect(
+      l.filter((x) => x.startsWith("Maior crescimento 2013→2026;")).length,
+    ).toBe(3);
+    expect(l.filter((x) => x.startsWith("Mais elétricos;")).length).toBe(3);
+  });
+
+  it("recorte por UF e região no escopo e no arquivo", () => {
+    const filtroPr = { regiao: null, uf: "PR" as const };
+    const dPr = montarDestaques(dados, extras, filtroPr);
+    const lPr = linhasDe(csvDestaques(dPr, filtroPr, metaUfs));
+    expect(lPr.every((x, i) => i === 0 || x.endsWith(";Paraná"))).toBe(true);
+    expect(lPr.some((x) => x.includes(";PR;"))).toBe(true);
+
+    const filtroNe = { regiao: "nordeste" as const, uf: null };
+    const dNe = montarDestaques(dados, extras, filtroNe);
+    const lNe = linhasDe(csvDestaques(dNe, filtroNe, metaUfs));
+    expect(lNe.every((x, i) => i === 0 || x.endsWith(";Região Nordeste"))).toBe(
+      true,
+    );
+  });
+
+  it("escapa ; aspas e quebras no nome do município", () => {
+    const d = montarDestaques(dados);
+    const fake = {
+      ...d,
+      maiorFrota: d.maiorFrota
+        ? {
+            ...d.maiorFrota,
+            nome: 'Foo; "Bar"\nBaz',
+          }
+        : null,
+    };
+    const csv = csvDestaques(fake, FILTRO_DESTAQUES_PADRAO, metaUfs);
+    expect(csv).toContain('"Foo; ""Bar""\nBaz"');
+  });
+
+  it("líder geral de autos entra sem posição quando existir", () => {
+    const d = montarDestaques(dados);
+    if (!d.autosPorMilGeral) return;
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, metaUfs));
+    const geral = l.find((x) =>
+      x.startsWith("Automóveis por 1.000 hab. (líder geral);;"),
+    );
+    expect(geral).toBeDefined();
+    expect(geral).toContain(d.autosPorMilGeral.codigo);
   });
 });

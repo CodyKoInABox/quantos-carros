@@ -28,10 +28,31 @@ import { distribuicaoTiposEstados, resumoEstado } from "./comparar-estados";
 import { distribuicaoTiposRegioes, resumoRegiao } from "./comparar-regioes";
 import type { IndiceMM } from "./mm";
 import type { ValorSerie } from "./historico";
+import type {
+  DestaquesCalculados,
+  FiltroDestaques,
+  RecordeMunicipio,
+} from "./destaques";
+import { FILTRO_DESTAQUES_PADRAO, rotuloRecorteDestaques } from "./destaques";
+import { reconciliarRegiaoUf } from "./ranking-municipios";
 
 type Linha = CelulaCsv[];
 
 export const COLUNAS_LUGAR = ["secao", "item", "valor", "detalhe"];
+
+/** Colunas do CSV de `#/destaques` (recordes municipais do recorte ativo). */
+export const COLUNAS_DESTAQUES = [
+  "categoria",
+  "posicao",
+  "codigo_ibge",
+  "municipio",
+  "uf",
+  "valor",
+  "unidade",
+  "populacao",
+  "frota_total",
+  "escopo",
+] as const;
 
 const pct = (parte: number, total: number): string =>
   total > 0 ? numeroCsv((parte / total) * 100, 1) : "";
@@ -631,4 +652,163 @@ export function nomeCsvModelo(marcaSlug: string, modeloSlug: string): string {
     slugNome(modeloSlug) +
     ".csv"
   );
+}
+
+// ---------- destaques ----------
+
+export interface MetaCsvDestaques {
+  ufs: Record<string, string>;
+}
+
+function escopoDestaques(
+  filtro: FiltroDestaques,
+  meta: MetaCsvDestaques,
+): string {
+  return rotuloRecorteDestaques(filtro, meta.ufs) ?? "Brasil";
+}
+
+function formatarValorDestaque(
+  valor: number,
+  unidade: "veiculos" | "por-mil" | "pct",
+): string {
+  if (unidade === "veiculos") return String(valor);
+  return numeroCsv(valor, 1);
+}
+
+function linhaRecorde(
+  categoria: string,
+  posicao: number | "",
+  r: RecordeMunicipio,
+  unidade: "veiculos" | "por-mil" | "pct",
+  unidadeRotulo: string,
+  escopo: string,
+): Linha {
+  return [
+    categoria,
+    posicao,
+    r.codigo,
+    r.nome,
+    r.uf,
+    formatarValorDestaque(r.valor, unidade),
+    unidadeRotulo,
+    r.populacao,
+    r.total,
+    escopo,
+  ];
+}
+
+function linhasPodio(
+  categoria: string,
+  itens: readonly RecordeMunicipio[],
+  unidade: "por-mil" | "pct",
+  unidadeRotulo: string,
+  escopo: string,
+): Linha[] {
+  return itens.map((r, i) =>
+    linhaRecorde(categoria, i + 1, r, unidade, unidadeRotulo, escopo),
+  );
+}
+
+/**
+ * CSV dos recordes municipais do recorte ativo em `#/destaques`.
+ * Crescimento e elétricos só entram quando já carregados (listas não vazias).
+ */
+export function csvDestaques(
+  d: DestaquesCalculados,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+  meta: MetaCsvDestaques,
+): string {
+  const f = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
+  const escopo = escopoDestaques(f, meta);
+  const linhas: Linha[] = [];
+
+  if (d.maiorFrota)
+    linhas.push(
+      linhaRecorde(
+        "Maior frota",
+        1,
+        d.maiorFrota,
+        "veiculos",
+        "veículos",
+        escopo,
+      ),
+    );
+  if (d.menorFrota)
+    linhas.push(
+      linhaRecorde(
+        "Menor frota",
+        1,
+        d.menorFrota,
+        "veiculos",
+        "veículos",
+        escopo,
+      ),
+    );
+
+  linhas.push(
+    ...linhasPodio(
+      "Automóveis por 1.000 hab.",
+      d.autosPorMil,
+      "por-mil",
+      "por 1.000 hab.",
+      escopo,
+    ),
+  );
+  if (d.autosPorMilGeral)
+    linhas.push(
+      linhaRecorde(
+        "Automóveis por 1.000 hab. (líder geral)",
+        "",
+        d.autosPorMilGeral,
+        "por-mil",
+        "por 1.000 hab.",
+        escopo,
+      ),
+    );
+
+  linhas.push(
+    ...linhasPodio(
+      "Motocicletas por 1.000 hab.",
+      d.motosPorMil,
+      "por-mil",
+      "por 1.000 hab.",
+      escopo,
+    ),
+  );
+  linhas.push(
+    ...linhasPodio(
+      "% de motocicletas na frota",
+      d.motosPct,
+      "pct",
+      "%",
+      escopo,
+    ),
+  );
+
+  if (d.crescimento.length)
+    linhas.push(
+      ...linhasPodio(
+        "Maior crescimento 2013→2026",
+        d.crescimento,
+        "pct",
+        "%",
+        escopo,
+      ),
+    );
+  if (d.eletricos.length)
+    linhas.push(
+      ...linhasPodio("Mais elétricos", d.eletricos, "pct", "%", escopo),
+    );
+
+  return gerarCsv([...COLUNAS_DESTAQUES], linhas);
+}
+
+/** Nome do arquivo CSV de `#/destaques` conforme o recorte. */
+export function nomeArquivoCsvDestaques(
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+): string {
+  const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
+  if (uf) return "quantos-carros-destaques-" + uf.toLowerCase() + ".csv";
+  if (regiao) return "quantos-carros-destaques-regiao-" + regiao + ".csv";
+  return "quantos-carros-destaques-brasil.csv";
 }
