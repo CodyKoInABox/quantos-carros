@@ -610,9 +610,11 @@ body {
 .busca-lista li {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 0.75rem;
   padding: 0.35rem 0.7rem;
   cursor: pointer;
+  min-width: 0;
 }
 
 .busca-lista li[aria-selected="true"],
@@ -625,9 +627,57 @@ body {
   color: var(--cor-texto-suave);
 }
 
+.busca-lista .busca-cabecalho {
+  cursor: default;
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding-top: 0.4rem;
+  padding-bottom: 0.2rem;
+}
+
+.busca-lista .busca-cabecalho:hover,
+.busca-lista .busca-cabecalho[aria-selected="true"] {
+  background: transparent;
+}
+
+.busca-lista .busca-nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .busca-uf {
+  flex: none;
   color: var(--cor-texto-suave);
   font-weight: 600;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.busca-limpar {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--cor-link);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.busca-limpar:hover,
+.busca-limpar:focus-visible {
+  color: var(--cor-texto);
+}
+
+.busca-limpar:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
 }
 
 @media (max-width: 600px) {

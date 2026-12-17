@@ -325,6 +325,7 @@ async function iniciar(): Promise<void> {
       {
         carregarMais: () => carregarIndice().then(criarIndiceVeiculos),
         dicaAtalho: true,
+        painelQuandoVazio: true,
       },
     );
     ligarCidadeAleatoria(dados.municipios);
