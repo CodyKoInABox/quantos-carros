@@ -28,6 +28,8 @@ import {
   montarRankingEstados,
   nomeArquivoCsvEstados,
   reconciliarTipoIndicador,
+  resumirLinhasEstados,
+  rotuloTipo,
 } from "./ranking-estados";
 import type {
   EstadoRankingEstados,
@@ -51,6 +53,21 @@ const pct1 = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
   signDisplay: "exceptZero",
 });
+const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** Plural minúsculo do tipo para a faixa de resumo (ex.: "motocicletas"). */
+function nomeTipoResumo(tipo: string, tipos: readonly Tipo[]): string {
+  if (tipo === "TOTAL") return "veículos";
+  const base = rotuloTipo(tipo, tipos).toLowerCase();
+  if (base.endsWith("ão")) return base.slice(0, -2) + "ões";
+  if (base.endsWith("óvel")) return base.slice(0, -4) + "óveis";
+  if (base.endsWith("l")) return base.slice(0, -1) + "is";
+  if (base.endsWith("s") || base.endsWith("x")) return base;
+  return base + "s";
+}
 
 function formatarValor(
   l: LinhaRankingEstado,
@@ -245,7 +262,48 @@ function linkVerNoMapaEstados(e: EstadoRankingEstados): string {
   );
 }
 
-function acoes(r: ResultadoRankingEstados, e: EstadoRankingEstados): string {
+/**
+ * Faixa discreta com totais do recorte filtrado.
+ * Só aparece quando há linhas; atualiza com região / indicador / tipo.
+ */
+function faixaResumoRecorte(
+  linhas: readonly LinhaRankingEstado[],
+  dados: Dados,
+  e: EstadoRankingEstados,
+  tipos: readonly Tipo[],
+): string {
+  if (linhas.length === 0) return "";
+  const r = resumirLinhasEstados(linhas, dados, e.tipo);
+  const partes: string[] = [
+    formatarInteiro(r.estados) + (r.estados === 1 ? " estado" : " estados"),
+    formatarInteiro(r.populacao) + " hab.",
+  ];
+  if (e.tipo === "TOTAL") {
+    partes.push(formatarInteiro(r.frotaTotal) + " veículos");
+  } else {
+    const nome = nomeTipoResumo(e.tipo, tipos);
+    let frota = formatarInteiro(r.frotaTipo) + " " + nome;
+    if (r.pctFrota !== null)
+      frota += " (" + pctUmaCasa.format(r.pctFrota) + "% da frota)";
+    partes.push(frota);
+  }
+  if (r.porMil !== null)
+    partes.push(formatarPorMil(r.porMil) + " por 1.000 hab.");
+  if (r.pctFrotaBrasil !== null)
+    partes.push(pctUmaCasa.format(r.pctFrotaBrasil) + "% da frota do Brasil");
+  return (
+    '<p class="rm-resumo-recorte" aria-live="polite">' +
+    esc(partes.join(" • ")) +
+    "</p>"
+  );
+}
+
+function acoes(
+  r: ResultadoRankingEstados,
+  e: EstadoRankingEstados,
+  dados: Dados,
+  tipos: readonly Tipo[],
+): string {
   const total = r.linhas.length;
   const top3 = r.linhas.slice(0, 3).map((l) => l.uf);
   const links: string[] = [];
@@ -270,6 +328,7 @@ function acoes(r: ResultadoRankingEstados, e: EstadoRankingEstados): string {
     formatarInteiro(total) +
     (total === 1 ? " estado" : " estados") +
     "</p>" +
+    faixaResumoRecorte(r.linhas, dados, e, tipos) +
     '<div class="rm-acoes acoes-pagina">' +
     links.join("") +
     "</div>"
@@ -383,7 +442,7 @@ export async function renderizarRankingEstados(
       (e.ordem === "asc" ? "menor → maior" : "maior → menor") +
       "</p></header>" +
       controles(dados, e) +
-      acoes(r, e) +
+      acoes(r, e, dados, tipos) +
       "<div data-re-resultado>" +
       tabela(r, e, tipos) +
       "</div>" +

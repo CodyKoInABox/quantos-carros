@@ -234,6 +234,64 @@ function valoresDoIndicador(
   }
 }
 
+/**
+ * Totais do recorte filtrado (UFs visíveis na tabela).
+ * `porMil` é a taxa agregada real (soma / soma), nunca a média das taxas
+ * individuais. `pctFrotaBrasil` só quando o recorte tem menos de 27 UFs.
+ */
+export interface ResumoRecorteEstados {
+  estados: number;
+  populacao: number;
+  frotaTotal: number;
+  frotaTipo: number;
+  porMil: number | null;
+  pctFrota: number | null;
+  pctFrotaBrasil: number | null;
+}
+
+const TOTAL_UFS_BRASIL = 27;
+
+/** Soma frota, população e taxas do recorte filtrado de estados. */
+export function resumirLinhasEstados(
+  linhas: readonly LinhaRankingEstado[],
+  dados: Dados,
+  tipoColuna: string,
+): ResumoRecorteEstados {
+  let populacao = 0;
+  let frotaTotal = 0;
+  for (const l of linhas) {
+    if (l.populacao > 0) populacao += l.populacao;
+    frotaTotal += l.total;
+  }
+  let frotaTipo = frotaTotal;
+  if (tipoColuna !== "TOTAL" && linhas.length > 0) {
+    const agregado = agregarLugar(
+      dados,
+      linhas.map((l) => l.uf),
+    );
+    frotaTipo = coluna(dados.frota, agregado, tipoColuna);
+  }
+  const porMil = populacao > 0 ? (frotaTipo / populacao) * 1000 : null;
+  const pctFrota =
+    tipoColuna !== "TOTAL" && frotaTotal > 0
+      ? (frotaTipo / frotaTotal) * 100
+      : null;
+  let pctFrotaBrasil: number | null = null;
+  if (linhas.length > 0 && linhas.length < TOTAL_UFS_BRASIL) {
+    const brasil = agregarLugar(dados, null);
+    if (brasil.total > 0) pctFrotaBrasil = (frotaTotal / brasil.total) * 100;
+  }
+  return {
+    estados: linhas.length,
+    populacao,
+    frotaTotal,
+    frotaTipo,
+    porMil,
+    pctFrota,
+    pctFrotaBrasil,
+  };
+}
+
 export interface ResultadoRankingEstados {
   /** Linhas com valor, já filtradas e ordenadas. */
   linhas: LinhaRankingEstado[];
