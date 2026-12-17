@@ -10,7 +10,7 @@ import {
 } from "./cartao-exclusivos-png";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCopiarLink } from "./copiar-link";
-import { botaoBaixarCsv } from "./csv";
+import { baixarCsv, botaoBaixarCsv } from "./csv";
 import {
   CATALOGO_EXCLUSIVOS,
   ESTADO_EXCLUSIVOS_PADRAO,
@@ -35,10 +35,14 @@ import {
 } from "./exclusivos";
 import {
   agregarExclusivosPorLocal,
+  csvExclusivosGeoCidades,
   linkCompararTopCidadesExclusivos,
   linkCompararTopEstadosExclusivos,
+  nomeArquivoCsvExclusivosGeo,
   POP_MINIMA_EXCLUSIVOS_PER_CAPITA,
   somarPosicoesMarcas,
+  TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO,
+  TOP_UI_EXCLUSIVOS_GEO,
   type AgregacaoExclusivosGeo,
   type CidadeExclusivosGeo,
   type EstadoExclusivosGeo,
@@ -511,17 +515,64 @@ function listaEstadosGeo(estados: readonly EstadoExclusivosGeo[]): string {
 function secaoGeoResultado(
   agg: AgregacaoExclusivosGeo,
   modo: ModoCidadesGeo,
+  cidadesExpandidas: boolean,
+  estadosExpandidos: boolean,
 ): string {
-  const cidades = modo === "total" ? agg.cidadesPorTotal : agg.cidadesPor100Mil;
-  const hrefCid = linkCompararTopCidadesExclusivos(cidades);
+  const todasCidades =
+    modo === "total" ? agg.cidadesPorTotal : agg.cidadesPor100Mil;
+  const limCid = cidadesExpandidas
+    ? TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO
+    : TOP_UI_EXCLUSIVOS_GEO;
+  const cidades = todasCidades.slice(0, limCid);
+  const estados = estadosExpandidos
+    ? agg.estados
+    : agg.estados.slice(0, TOP_UI_EXCLUSIVOS_GEO);
+  const hrefCid = linkCompararTopCidadesExclusivos(todasCidades);
   const hrefEst = linkCompararTopEstadosExclusivos(agg.estados);
-  const nCid = Math.min(3, cidades.length);
+  const nCid = Math.min(3, todasCidades.length);
   const nEst = Math.min(3, agg.estados.length);
+  const tituloCid = cidadesExpandidas
+    ? `Cidades líderes (Top ${TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO})`
+    : `Cidades líderes (Top ${TOP_UI_EXCLUSIVOS_GEO})`;
+  const tituloEst = estadosExpandidos
+    ? "Estados líderes"
+    : `Estados líderes (Top ${TOP_UI_EXCLUSIVOS_GEO})`;
   const chip = (valor: ModoCidadesGeo, rotulo: string) =>
     `<button type="button" class="preset-chip${modo === valor ? " ativo" : ""}" ` +
     `data-exc-geo-modo="${valor}"` +
     (modo === valor ? ' aria-pressed="true"' : ' aria-pressed="false"') +
     `>${esc(rotulo)}</button>`;
+
+  const btnMaisCid =
+    todasCidades.length > TOP_UI_EXCLUSIVOS_GEO
+      ? `<button type="button" class="copiar-link exc-geo-mais" data-exc-geo-mais-cidades>` +
+        (cidadesExpandidas
+          ? `Voltar ao top ${TOP_UI_EXCLUSIVOS_GEO}`
+          : `Ver top ${TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO}`) +
+        `</button>`
+      : "";
+  const btnCsv =
+    todasCidades.length > 0
+      ? `<button type="button" class="copiar-link baixar-csv exc-geo-csv" data-exc-geo-csv ` +
+        `title="Baixar todas as cidades deste recorte em CSV (para Excel)">` +
+        `Baixar CSV (cidades)</button>`
+      : "";
+  const acoesCid =
+    btnMaisCid || btnCsv
+      ? `<p class="exc-geo-acoes">${btnMaisCid}${btnMaisCid && btnCsv ? " · " : ""}${btnCsv}</p>`
+      : "";
+
+  const btnMaisEst =
+    agg.estados.length > TOP_UI_EXCLUSIVOS_GEO
+      ? `<button type="button" class="copiar-link exc-geo-mais" data-exc-geo-mais-estados>` +
+        (estadosExpandidos
+          ? `Voltar ao top ${TOP_UI_EXCLUSIVOS_GEO}`
+          : `Ver todos os estados (${esc(formatarInteiro(agg.estados.length))})`) +
+        `</button>`
+      : "";
+  const acoesEst = btnMaisEst
+    ? `<p class="exc-geo-acoes">${btnMaisEst}</p>`
+    : "";
 
   return (
     `<section class="secao exc-geo" data-exc-geo data-exc-geo-pronto>` +
@@ -535,7 +586,7 @@ function secaoGeoResultado(
     `</p>` +
     `<div class="exc-geo-bloco">` +
     `<div class="exc-geo-subcab">` +
-    `<h4>Cidades líderes (Top 10)</h4>` +
+    `<h4>${esc(tituloCid)}</h4>` +
     (hrefCid
       ? `<a class="cmp-link-cidade" href="${esc(hrefCid)}">${esc(
           nCid >= 3 ? "Comparar top 3" : "Comparar top 2",
@@ -550,17 +601,19 @@ function secaoGeoResultado(
       ? `<p class="nota exc-geo-nota">Municípios com ${esc(formatarInteiro(POP_MINIMA_EXCLUSIVOS_PER_CAPITA))} hab. ou mais.</p>`
       : "") +
     listaCidadesGeo(cidades, modo) +
+    acoesCid +
     `</div>` +
     `<div class="exc-geo-bloco">` +
     `<div class="exc-geo-subcab">` +
-    `<h4>Estados líderes (Top 10)</h4>` +
+    `<h4>${esc(tituloEst)}</h4>` +
     (hrefEst
       ? `<a class="cmp-link-cidade" href="${esc(hrefEst)}">${esc(
           nEst >= 3 ? "Comparar top 3" : "Comparar top 2",
         )}</a>`
       : "") +
     `</div>` +
-    listaEstadosGeo(agg.estados) +
+    listaEstadosGeo(estados) +
+    acoesEst +
     `</div></section>`
   );
 }
@@ -638,15 +691,23 @@ function desenhar(
 
   let geoSeq = 0;
   let recorteAtual = m;
+  let geoCidadesExpandidas = false;
+  let geoEstadosExpandidos = false;
+  const mesCsv = indice.mes || dados.frota.mes;
 
   const pintarGeo = (agg: AgregacaoExclusivosGeo) => {
     const el = container.querySelector<HTMLElement>("[data-exc-geo]");
     if (!el) return;
-    el.outerHTML = secaoGeoResultado(agg, geoModoCidades);
-    ligarGeoModos(agg);
+    el.outerHTML = secaoGeoResultado(
+      agg,
+      geoModoCidades,
+      geoCidadesExpandidas,
+      geoEstadosExpandidos,
+    );
+    ligarGeoInteracoes(agg);
   };
 
-  const ligarGeoModos = (agg: AgregacaoExclusivosGeo) => {
+  const ligarGeoInteracoes = (agg: AgregacaoExclusivosGeo) => {
     container
       .querySelectorAll<HTMLButtonElement>("[data-exc-geo-modo]")
       .forEach((btn) => {
@@ -655,6 +716,31 @@ function desenhar(
           geoModoCidades = v === "por100mil" ? "por100mil" : "total";
           pintarGeo(agg);
         });
+      });
+    container
+      .querySelector("[data-exc-geo-mais-cidades]")
+      ?.addEventListener("click", () => {
+        geoCidadesExpandidas = !geoCidadesExpandidas;
+        pintarGeo(agg);
+      });
+    container
+      .querySelector("[data-exc-geo-mais-estados]")
+      ?.addEventListener("click", () => {
+        geoEstadosExpandidos = !geoEstadosExpandidos;
+        pintarGeo(agg);
+      });
+    container
+      .querySelector("[data-exc-geo-csv]")
+      ?.addEventListener("click", () => {
+        const cidades =
+          geoModoCidades === "total"
+            ? agg.cidadesPorTotal
+            : agg.cidadesPor100Mil;
+        const estado = estadoAtual();
+        baixarCsv(
+          nomeArquivoCsvExclusivosGeo(estado, geoModoCidades, mesCsv),
+          csvExclusivosGeoCidades(cidades, mesCsv),
+        );
       });
   };
 
@@ -682,6 +768,8 @@ function desenhar(
     sincronizarUrl(proximo);
     const filtrado = filtrarOrdenarExclusivos(base, proximo);
     recorteAtual = filtrado;
+    geoCidadesExpandidas = false;
+    geoEstadosExpandidos = false;
     const cartaoNovo = prepararCartaoExclusivos(filtrado, mesFmt, proximo.pais);
     if (cartaoNovo) atualizarCacheCartaoExclusivos({ dados: cartaoNovo });
     else limparCacheCartaoExclusivos();
