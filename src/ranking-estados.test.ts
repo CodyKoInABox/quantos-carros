@@ -108,6 +108,44 @@ describe("indicadores", () => {
     );
   });
 
+  it("% de motocicletas na frota agrega MOTOCICLETA / TOTAL por UF", () => {
+    const r = montarRankingEstados(dados, estado({ indicador: "motos-pct" }));
+    expect(r.linhas.length).toBe(27);
+    expect(r.semValor.length).toBe(0);
+    expect(r.linhas.every((l) => l.valor! >= 0 && l.valor! <= 100)).toBe(true);
+    for (let i = 1; i < r.linhas.length; i++)
+      expect(r.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        r.linhas[i]!.valor!,
+      );
+    const sp = r.linhas.find((l) => l.uf === "SP")!;
+    expect(sp.valor!).toBeGreaterThan(0);
+    expect(sp.valor!).toBeLessThan(100);
+  });
+
+  it("% de motos com TOTAL zero fica sem valor", () => {
+    const muns: Municipios = {
+      "1200013": { nome: "A", uf: "AC", populacao: 10_000 },
+      "3500001": { nome: "B", uf: "SP", populacao: 100_000 },
+    };
+    const f: Frota = {
+      mes: "2026-10",
+      colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA"],
+      municipios: {
+        "1200013": [0, 0, 0],
+        "3500001": [2000, 1000, 400],
+      },
+    };
+    const mini = {
+      meta,
+      municipios: muns,
+      frota: f,
+    } as unknown as Dados;
+    const r = montarRankingEstados(mini, estado({ indicador: "motos-pct" }));
+    expect(r.semValor.map((l) => l.uf)).toContain("AC");
+    const sp = r.linhas.find((l) => l.uf === "SP")!;
+    expect(sp.valor!).toBeCloseTo(20, 9);
+  });
+
   it("crescimento e elétricos exigem os arquivos extras", () => {
     expect(() =>
       montarRankingEstados(dados, estado({ indicador: "crescimento" })),
@@ -170,6 +208,19 @@ describe("CSV", () => {
       "Posição;UF;Estado;Região;Municípios;População;Total de veículos;% do Brasil",
     );
   });
+
+  it("CSV de motos-pct usa 2 casas e vírgula decimal", () => {
+    const e = estado({ indicador: "motos-pct", regiao: "norte" });
+    const r = montarRankingEstados(dados, e);
+    const csv = csvRankingEstados(r, e);
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(linhas[0]).toContain("% de motos");
+    const ultimo = linhas[1]!.split(";").pop()!;
+    expect(ultimo).toMatch(/^\d+,\d{2}$/);
+    expect(nomeArquivoCsvEstados(e)).toBe(
+      "ranking-estados-motos-pct-norte.csv",
+    );
+  });
 });
 
 describe("estado na URL", () => {
@@ -183,6 +234,7 @@ describe("estado na URL", () => {
       }),
       estado({ indicador: "eletricos", regiao: "centro-oeste" }),
       estado({ indicador: "motocicletas-por-mil", ordem: "asc" }),
+      estado({ indicador: "motos-pct", regiao: "norte", ordem: "asc" }),
     ];
     for (const c of casos) {
       const h = hashRankingEstados(c);

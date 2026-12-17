@@ -128,6 +128,24 @@ describe("densidade com piso de 50 mil habitantes", () => {
     expect(d.motosPorMil.length).toBe(3);
     expect(new Set(d.motosPorMil.map((m) => m.codigo)).size).toBe(3);
   });
+
+  it("maior fatia de motocicletas: top 3 com ≥ 50 mil e contagem absoluta", () => {
+    const d = montarDestaques(dados);
+    expect(d.motosPct.length).toBe(3);
+    expect(new Set(d.motosPct.map((m) => m.codigo)).size).toBe(3);
+    for (const l of d.motosPct) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+      expect(l.absoluto).toBeGreaterThan(0);
+      expect(l.absoluto!).toBeLessThanOrEqual(l.total);
+      expect(l.valor).toBeCloseTo((l.absoluto! / l.total) * 100, 6);
+    }
+    for (let i = 1; i < d.motosPct.length; i++)
+      expect(d.motosPct[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.motosPct[i]!.valor,
+      );
+  });
 });
 
 describe("crescimento e elétricos", () => {
@@ -258,5 +276,29 @@ describe("resiliência a dados faltando", () => {
     } as unknown as Dados;
     const top = topDoRanking(mini, "automoveis-por-mil", 0, 5);
     expect(top.map((t) => t.codigo)).toEqual(["3500002"]);
+  });
+
+  it("TOTAL zero não entra em motos-pct", () => {
+    const muns: Municipios = {
+      "3500001": { nome: "A", uf: "SP", populacao: 80_000 },
+      "3500002": { nome: "B", uf: "SP", populacao: 60_000 },
+    };
+    const f: Frota = {
+      mes: "2026-10",
+      colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA"],
+      municipios: {
+        "3500001": [0, 0, 0],
+        "3500002": [800, 200, 400],
+      },
+    };
+    const mini = {
+      meta,
+      municipios: muns,
+      frota: f,
+    } as unknown as Dados;
+    const d = montarDestaques(mini);
+    expect(d.motosPct.map((t) => t.codigo)).toEqual(["3500002"]);
+    expect(d.motosPct[0]!.valor).toBeCloseTo(50, 9);
+    expect(d.motosPct[0]!.absoluto).toBe(400);
   });
 });

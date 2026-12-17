@@ -28,6 +28,8 @@ export interface RecordeMunicipio {
   populacao: number;
   total: number;
   valor: number;
+  /** Contagem absoluta opcional (ex.: motocicletas) para cartões de participação. */
+  absoluto?: number;
 }
 
 export interface ItemMarcaDestaque {
@@ -58,6 +60,8 @@ export interface DestaquesCalculados {
   /** Líder geral (qualquer população) quando diferente do 1º com ≥ 50 mil hab. */
   autosPorMilGeral: RecordeMunicipio | null;
   motosPorMil: RecordeMunicipio[];
+  /** Maior % de motocicletas na frota (≥ 50 mil hab.). */
+  motosPct: RecordeMunicipio[];
   crescimento: RecordeMunicipio[];
   eletricos: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
@@ -228,6 +232,18 @@ export function montarDestaques(
     3,
   );
 
+  const iMotos = dados.frota.colunas.indexOf("MOTOCICLETA");
+  const motosPct = topDoRanking(
+    dados,
+    "motos-pct",
+    POP_MINIMA_DESTAQUES,
+    3,
+  ).map((r) => ({
+    ...r,
+    absoluto:
+      iMotos >= 0 ? (dados.frota.municipios[r.codigo]?.[iMotos] ?? 0) : 0,
+  }));
+
   const crescimento =
     extras.historico != null
       ? topDoRanking(
@@ -265,6 +281,7 @@ export function montarDestaques(
     autosPorMil,
     autosPorMilGeral,
     motosPorMil,
+    motosPct,
     crescimento,
     eletricos,
     marcas,

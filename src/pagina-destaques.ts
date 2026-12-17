@@ -106,6 +106,23 @@ function cartaoSimples(opcoes: {
   );
 }
 
+function metaRecorde(l: RecordeMunicipio): string {
+  if (typeof l.absoluto === "number")
+    return (
+      esc(formatarInteiro(l.absoluto)) +
+      " motos · " +
+      esc(formatarInteiro(l.total)) +
+      " veículos · " +
+      esc(popTxt(l.populacao))
+    );
+  return (
+    esc(popTxt(l.populacao)) +
+    " · " +
+    esc(formatarInteiro(l.total)) +
+    " veículos"
+  );
+}
+
 function podium(
   linhas: RecordeMunicipio[],
   formato: "inteiro" | "por-mil" | "pct" | "pct-variacao",
@@ -120,7 +137,7 @@ function podium(
           `<span class="dst-podium-texto">` +
           `${linkCidade(l)} <span class="dst-uf">(${esc(l.uf)})</span>` +
           `<span class="dst-valor">${esc(fmtValor(l.valor, formato))}</span>` +
-          `<span class="dst-meta">${esc(popTxt(l.populacao))} · ${esc(formatarInteiro(l.total))} veículos</span>` +
+          `<span class="dst-meta">${metaRecorde(l)}</span>` +
           `</span></li>`,
       )
       .join("") +
@@ -137,6 +154,7 @@ function verRanking(
   indicador:
     | "automoveis-por-mil"
     | "motocicletas-por-mil"
+    | "motos-pct"
     | "crescimento"
     | "eletricos"
     | "total",
@@ -188,7 +206,11 @@ function cartaoPodio(opcoes: {
   linhas: RecordeMunicipio[];
   formato: "por-mil" | "pct" | "pct-variacao";
   indicadorRanking:
-    "automoveis-por-mil" | "motocicletas-por-mil" | "crescimento" | "eletricos";
+    | "automoveis-por-mil"
+    | "motocicletas-por-mil"
+    | "motos-pct"
+    | "crescimento"
+    | "eletricos";
   nota?: string;
   acoesExtra?: string[];
 }): string {
@@ -296,6 +318,13 @@ function htmlMunicipios(d: DestaquesCalculados): string {
       linhas: d.motosPorMil,
       formato: "por-mil",
       indicadorRanking: "motocicletas-por-mil",
+    }) +
+    cartaoPodio({
+      titulo: "Maior fatia de motocicletas",
+      linhas: d.motosPct,
+      formato: "pct",
+      indicadorRanking: "motos-pct",
+      nota: `${notaPiso()} Participação de motocicletas no total da frota.`,
     })
   );
 }

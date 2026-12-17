@@ -158,6 +158,12 @@ function valoresDoIndicador(
         const a = agregarLugar(dados, [uf]);
         return porMil(coluna(dados.frota, a, "MOTOCICLETA"), a.populacao);
       };
+    case "motos-pct":
+      return (uf) => {
+        const a = agregarLugar(dados, [uf]);
+        if (a.total <= 0) return null;
+        return (coluna(dados.frota, a, "MOTOCICLETA") / a.total) * 100;
+      };
     case "crescimento": {
       if (!extras.nacional)
         throw new Error("Série histórica nacional não carregada");
