@@ -1549,6 +1549,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       : `${lugar.ufs.length} estados · <a href="${esc(
           hashRankingMunicipios({
             indicador: "total",
+            tipo: "TOTAL",
             regiao: lugar.chave,
             uf: null,
             pop: 0,

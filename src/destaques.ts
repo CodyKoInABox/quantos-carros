@@ -118,7 +118,7 @@ export function topDoRanking(
 ): RecordeMunicipio[] {
   const r = montarRankingMunicipios(
     dados,
-    { indicador, regiao: null, uf: null, pop, porte: "", ordem },
+    { indicador, tipo: "TOTAL", regiao: null, uf: null, pop, porte: "", ordem },
     extras,
   );
   return r.linhas.slice(0, n).map(deLinha);
