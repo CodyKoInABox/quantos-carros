@@ -12,7 +12,7 @@ import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
 import type { Histograma, IndiceMM } from "./mm";
-import { BOM_UTF8, campoCsv } from "./ranking-municipios";
+import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 
 export type TipoRankingMM = "marcas" | "modelos";
 export type OrdemRankingMM =

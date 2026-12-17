@@ -1194,6 +1194,19 @@ async function iniciar(): Promise<void> {
       }
     };
     ligarCopiarLink();
+    document.addEventListener("click", (ev) => {
+      const botao = (ev.target as Element | null)?.closest?.<HTMLButtonElement>(
+        "[data-baixar-csv]",
+      );
+      if (!botao || botao.disabled) return;
+      botao.disabled = true;
+      void import("./csv-botao")
+        .then((m) => m.baixarCsvDaPagina(dados))
+        .catch((erro: unknown) => console.error(erro))
+        .finally(() => {
+          botao.disabled = false;
+        });
+    });
     window.addEventListener("hashchange", mostrarRota);
     mostrarRota();
 

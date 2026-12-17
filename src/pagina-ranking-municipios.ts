@@ -1,3 +1,4 @@
+import { baixarCsv } from "./csv";
 /** Aba Municípios do ranking (#/ranking/municipios): todos os municípios, com filtros e CSV. */
 
 import type { Dados } from "./dados";
@@ -260,18 +261,11 @@ function acoes(r: ResultadoRanking, n: number): string {
   );
 }
 
-function baixarCsv(r: ResultadoRanking, e: EstadoRankingMunicipios): void {
-  const blob = new Blob([csvRankingMunicipios(r, e)], {
-    type: "text/csv;charset=utf-8",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nomeArquivoCsv(e);
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+function baixarCsvRanking(
+  r: ResultadoRanking,
+  e: EstadoRankingMunicipios,
+): void {
+  baixarCsv(nomeArquivoCsv(e), csvRankingMunicipios(r, e));
 }
 
 function notas(
@@ -383,7 +377,7 @@ export async function renderizarRankingMunicipios(
         ?.addEventListener("click", () => ampliar(r.linhas.length));
       alvo
         .querySelector("[data-rm-csv]")
-        ?.addEventListener("click", () => baixarCsv(r, e));
+        ?.addEventListener("click", () => baixarCsvRanking(r, e));
     };
     const ampliar = (novo: number) => {
       n = novo;
