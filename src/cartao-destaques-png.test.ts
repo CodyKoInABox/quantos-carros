@@ -125,6 +125,7 @@ function baseDestaques(
     eletricos: [re("3550308", "São Paulo", "SP", 3.2)],
     marcas: [],
     modelos: [],
+    exclusivas: [],
     corPredominante: null,
     combustivelPredominante: null,
     ...parcial,
