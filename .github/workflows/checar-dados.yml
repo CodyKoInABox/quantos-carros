@@ -1,0 +1,99 @@
+name: Checar dados
+
+on:
+  schedule:
+    # Dias 18 e 28 de cada mês, 12:00 UTC (09:00 em Brasília), perto de quando a SENATRAN publica.
+    - cron: "0 12 18,28 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  checar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+      - run: pip install -r pipeline/requirements.txt
+      - name: Verificar mês da SENATRAN no gov.br
+        id: check
+        run: |
+          set +e
+          python -m pipeline.atualizar --check --remote --json > check.json
+          codigo=$?
+          set -e
+          cat check.json
+          if [ ! -s check.json ]; then
+            echo "::error::A verificação não gerou JSON (código $codigo)."
+            exit 1
+          fi
+          if [ "$codigo" -ne 0 ] && [ "$codigo" -ne 2 ]; then
+            echo "::error::Falha ao verificar os dados da SENATRAN (código $codigo)."
+            exit 1
+          fi
+          python -c "import json; d = json.load(open('check.json')); assert 'atualizado' in d"
+          echo "atualizado=$(jq -r '.atualizado' check.json)" >> "$GITHUB_OUTPUT"
+          echo "mes_local=$(jq -r '.mes_local' check.json)" >> "$GITHUB_OUTPUT"
+          echo "mes_remoto=$(jq -r '.mes_remoto // empty' check.json)" >> "$GITHUB_OUTPUT"
+          echo "mes_novo=$(jq -r '.mes_novo' check.json)" >> "$GITHUB_OUTPUT"
+      - name: Site em dia
+        if: steps.check.outputs.atualizado == 'true'
+        run: echo "O site está em dia com a SENATRAN (mês ${{ steps.check.outputs.mes_local }}). Nenhuma issue necessária."
+      - name: Abrir issue se houver mês novo
+        if: steps.check.outputs.atualizado != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MES_LOCAL: ${{ steps.check.outputs.mes_local }}
+          MES_REMOTO: ${{ steps.check.outputs.mes_remoto }}
+          MES_NOVO: ${{ steps.check.outputs.mes_novo }}
+        run: |
+          if [ "$MES_NOVO" = "true" ]; then
+            titulo="Nova base SENATRAN disponível: $MES_REMOTO"
+            resumo="A SENATRAN publicou a base de **$MES_REMOTO** e o site ainda está em **$MES_LOCAL**."
+          else
+            titulo="Dados do site incompletos para $MES_LOCAL"
+            resumo="O mês principal do site ($MES_LOCAL) está em dia com a SENATRAN, mas alguma parte (série histórica, dimensões ou marca/modelo) ficou para trás."
+          fi
+          echo "$resumo"
+          existente=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 \
+            --json number,title --jq ".[] | select(.title == \"$titulo\") | .number" | head -n 1)
+          if [ -n "$existente" ]; then
+            echo "A issue #$existente (\"$titulo\") já está aberta; nada a fazer."
+            exit 0
+          fi
+          {
+            echo "$resumo"
+            echo
+            echo "| | Mês |"
+            echo "| --- | --- |"
+            echo "| Site (\`public/data/meta.json\`) | $MES_LOCAL |"
+            echo "| Último mês da SENATRAN (gov.br) | ${MES_REMOTO:-nenhum} |"
+            echo
+            echo "Resultado de \`python -m pipeline.atualizar --check --remote --json\`:"
+            echo
+            echo '```'
+            cat check.json
+            echo '```'
+            echo
+            echo "Para atualizar, rode localmente:"
+            echo
+            echo '```sh'
+            echo "python -m pipeline.atualizar --dry-run"
+            echo "python -m pipeline.atualizar --apply"
+            echo '```'
+            echo
+            echo "Depois confira com \`npm run check:data\` e abra um PR com os dados novos."
+            echo
+            echo "Fontes:"
+            echo "- [SENATRAN – dados abertos (gov.br)](https://www.gov.br/transportes/pt-br/assuntos/transito/conteudo-Senatran)"
+            echo "- [RENAVAM – marca e modelo (CKAN do Ministério dos Transportes)](https://dados.transportes.gov.br/dataset/registro-nacional-de-veiculos-automotores-renavam)"
+            echo
+            echo "_Issue aberta automaticamente pelo workflow [Checar dados]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)._"
+          } > issue.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$titulo" --body-file issue.md
