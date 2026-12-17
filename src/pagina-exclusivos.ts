@@ -442,7 +442,7 @@ function secaoTopModelos(indice: IndiceMM, m: ExclusivosMontados): string {
         return (
           `<li class="exc-modelos-ranking-item">` +
           `<span class="exc-modelos-ranking-pos">${esc(formatarInteiro(i + 1))}.</span>` +
-          `<span data-foto-mini="${esc(chaveModelo(indice, item.modeloId))}"></span>` +
+          `<span class="exc-modelos-ranking-foto" data-foto-mini="${esc(chaveModelo(indice, item.modeloId))}"></span>` +
           `<span class="exc-modelos-ranking-texto">` +
           `<a class="exc-modelos-ranking-modelo" href="${esc(item.href)}">${esc(item.modeloNome)}</a>` +
           `<a class="exc-modelos-ranking-marca" href="${esc(item.hrefMarca)}">${esc(item.marcaNome)}</a>` +

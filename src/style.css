@@ -3993,7 +3993,7 @@ input:disabled {
 
 .exc-modelos-ranking-item {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: 1.75rem 3.25rem minmax(0, 1fr);
   grid-template-areas:
     "pos foto texto"
     "barra barra barra"
@@ -4008,14 +4008,17 @@ input:disabled {
   color: var(--cor-texto-suave);
   font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
+  text-align: end;
   align-self: start;
   margin-top: 0.35rem;
 }
 
-.exc-modelos-ranking-item > [data-foto-mini] {
+.exc-modelos-ranking-foto {
   grid-area: foto;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 3.25rem;
   min-height: 2.2rem;
 }
 
@@ -4072,7 +4075,9 @@ input:disabled {
 
 @media (min-width: 560px) {
   .exc-modelos-ranking-item {
-    grid-template-columns: auto auto minmax(0, 1fr) minmax(5rem, 9rem) auto;
+    grid-template-columns:
+      1.75rem 3.25rem minmax(0, 1fr) minmax(5rem, 9rem)
+      5.5rem;
     grid-template-areas: "pos foto texto barra total";
     gap: 0.25rem 0.55rem;
   }
@@ -4093,6 +4098,17 @@ input:disabled {
     white-space: nowrap;
     color: var(--cor-texto);
     font-weight: 600;
+  }
+}
+
+@media (max-width: 559px) {
+  .exc-modelos-ranking-item {
+    grid-template-columns: 1.75rem 2.75rem minmax(0, 1fr);
+  }
+
+  .exc-modelos-ranking-foto {
+    width: 2.75rem;
+    min-height: 1.9rem;
   }
 }
 
@@ -4682,7 +4698,7 @@ input:disabled {
   .exc-controles,
   .exc-atalhos,
   .exc-comparativos,
-  .exc-modelos-ranking-item > [data-foto-mini],
+  .exc-modelos-ranking-foto,
   .exc-geo-carregar,
   .exc-geo-modos,
   .ev-controles,
