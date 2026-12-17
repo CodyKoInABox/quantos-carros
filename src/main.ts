@@ -1315,6 +1315,47 @@ async function iniciar(): Promise<void> {
           botao.disabled = false;
         });
     });
+    document.addEventListener("click", (ev) => {
+      const botao = (ev.target as Element | null)?.closest?.<HTMLButtonElement>(
+        "[data-salvar-grafico]",
+      );
+      if (!botao || botao.disabled) return;
+      const secao = botao.closest<HTMLElement>("section.secao");
+      if (!secao) return;
+      const status =
+        botao.parentElement?.querySelector<HTMLElement>(
+          "[data-salvar-grafico-status]",
+        ) ?? null;
+      botao.disabled = true;
+      botao.setAttribute("aria-busy", "true");
+      const rotulo = botao.textContent;
+      botao.textContent = "Gerando…";
+      if (status) status.textContent = "Gerando imagem do gráfico…";
+      void import("./exportar-grafico-png")
+        .then(async (exportar) => {
+          const tema =
+            document.documentElement.getAttribute("data-tema") === "escuro"
+              ? "escuro"
+              : "claro";
+          await exportar.salvarGraficoDaSecao({
+            secao,
+            mesReferencia: formatarMes(dados.frota.mes),
+            tema,
+          });
+          if (status) status.textContent = "Gráfico salvo.";
+        })
+        .catch((erro: unknown) => {
+          console.error(erro);
+          botao.textContent = "Erro ao salvar";
+          if (status) status.textContent = "Não foi possível salvar o gráfico.";
+          return new Promise((r) => setTimeout(r, 2500));
+        })
+        .finally(() => {
+          botao.disabled = false;
+          botao.removeAttribute("aria-busy");
+          botao.textContent = rotulo || "Salvar gráfico";
+        });
+    });
     window.addEventListener("hashchange", mostrarRota);
     mostrarRota();
 
