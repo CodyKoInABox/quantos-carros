@@ -144,10 +144,13 @@ aparecem:
 Nada disso sai do navegador (ver Privacidade em `#/sobre`).
 
 Nas páginas de marca (`#/marca/<slug>`) e de modelo (`#/modelo/<marca>/<slug>`), marcas do catálogo
-de exclusivos ganham o selo clicável **Exclusivos · categoria** (com origem e, se a frota nacional
-for < 10, o badge **Raridade no Brasil**). Na página da marca, a faixa **Outras marcas** da mesma
-categoria lista rivais com frota > 0, com **Comparar com concorrentes** e link para o catálogo;
-marcas comuns ficam sem selo. A lista completa de cidades nessas páginas tem filtros por **Estado
+de exclusivos ganham o selo clicável **Exclusivos · categoria** (com origem clicável para
+`#/exclusivos?pais=<slug>` e, se a frota nacional for < 10, o badge **Raridade no Brasil**). Na
+página da marca, a faixa **Outras marcas** da mesma categoria lista rivais com frota > 0, com
+**Comparar com concorrentes** e link para o catálogo; marcas fora do catálogo ganham **Marcas de
+porte parecido** (até 6 chips, **Comparar com marcas vizinhas** e link para `#/ranking`). Na página
+do modelo, **Outros modelos da marca** (até 6 mais populares, **Comparar modelos da marca** e link
+para `#/marca/<slug>`). A lista completa de cidades nessas páginas tem filtros por **Estado
 (UF)** (UFs presentes, A–Z, padrão “Todos os estados”) e **Só favoritas** (via `qc-favoritos`).
 
 A página do modelo mostra uma foto do modelo (quando há), com autor e licença e link para o
@@ -254,8 +257,9 @@ página da região tem o link **Comparar**.
 catálogo), resumo geral (total, % da frota brasileira, por 1.000 habitantes, posição no ranking
 nacional, idade média, % importados e municípios onde aparece), distribuição por região e os 5
 estados e 5 municípios com mais veículos de cada um. Marcas do catálogo de exclusivos ganham selo
-clicável de categoria e país de origem; há exemplos prontos (Ferrari × Lamborghini × Porsche;
-Porsche 911 × Ferrari 458) e link para `#/exclusivos` quando a comparação inclui algum exclusivo.
+clicável de categoria e país de origem (o país leva a `#/exclusivos?pais=<slug>`); há exemplos
+prontos (Ferrari × Lamborghini × Porsche; Porsche 911 × Ferrari 458) e link para `#/exclusivos`
+quando a comparação inclui algum exclusivo.
 Exemplo: `#/comparar/marcas?itens=volkswagen,fiat,chevrolet` e
 `#/comparar/modelos?itens=volkswagen/gol,fiat/uno,chevrolet/onix`. As páginas de marca e de modelo
 têm **Comparar com outra marca** / **Comparar com outro modelo**; na tabela **Por estado**, o
@@ -385,7 +389,8 @@ lista completa do modo ativo com **Baixar CSV (cidades)**; se o recorte mudar de
 seção atualiza sozinha (e a expansão volta ao top 10).
 
 O catálogo também aparece fora de `#/exclusivos`: selo de categoria nas páginas de marca e modelo
-e nos comparadores `#/comparar/marcas` e `#/comparar/modelos`; seção **Marcas exclusivas** em
+e nos comparadores `#/comparar/marcas` e `#/comparar/modelos` (país de origem clicável para
+`#/exclusivos?pais=<slug>`, também nos cartões de `#/exclusivos`); seção **Marcas exclusivas** em
 `#/brasil`, `#/regiao/<slug>`, `#/estado/<uf>` e `#/municipio/<codigo>`; cartão dedicado em
 `#/destaques`; tabela lado a lado nos comparadores geográficos (`#/comparar`,
 `#/comparar/estados` e `#/comparar/regioes`); filtro **Só exclusivas** no ranking de marcas/modelos;

@@ -206,6 +206,18 @@ describe("página sobre", () => {
     );
   });
 
+  it("menciona Marcas de porte parecido, Outros modelos da marca e origem clicável para ?pais=", () => {
+    expect(html).toContain("Marcas de porte parecido");
+    expect(html).toContain("Comparar com marcas vizinhas");
+    expect(html).toContain("link para #/ranking");
+    expect(html).toContain("Outros modelos da marca");
+    expect(html).toContain("Comparar modelos da marca");
+    expect(html).toContain("link para #/marca/");
+    expect(html).toContain("origem clicável para #/exclusivos?pais=");
+    expect(html).toContain("país de origem (clicável para #/exclusivos?pais=");
+    expect(html).toContain("também nos cartões de #/exclusivos");
+  });
+
   it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {
     expect(html).toContain("Ver ranking");
     expect(html).toContain("resumo agregado do recorte");
