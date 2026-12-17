@@ -8,7 +8,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 
 - Mapa coroplético por município (frota, por 1.000 hab., % da frota, crescimento 2013 → 2026), com **presets rápidos** de um clique
 - Páginas de Brasil, região, estado, município, marca e modelo, com barra de **Composição da frota**
-- Rankings (marcas/modelos, municípios e estados) com filtro por **Tipo de veículo** (SENATRAN), resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) e destaques com filtro por região/UF e **Baixar CSV**
+- Rankings (marcas/modelos, municípios e estados) com **presets rápidos**, filtro por **Tipo de veículo** (SENATRAN), resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) e destaques com filtro por região/UF e **Baixar CSV**
 - Busca do topo com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
 - **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques (com recorte região/UF) e nas 5 abas do Comparador; Copiar imagem faz fallback para download se a Clipboard API falhar
@@ -106,8 +106,9 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   levam a ele. O slug antigo `metrica=percentual-da-frota` continua sendo aceito.
 
 Ao clicar em um município abre a página da cidade, com veículos por tipo (cada tipo liga ao Ranking
-de municípios filtrado por `&uf=` e `&tipo=`), marcas e modelos, idade da frota, ano de fabricação
-e ano do modelo, combustível, cor, potência, espécie, eixos e restrições.
+de municípios filtrado por `&uf=` e `&tipo=`), marcas e modelos (com **Comparar top 3** em cada
+lista), idade da frota, ano de fabricação e ano do modelo, combustível, cor, potência, espécie,
+eixos e restrições.
 As seções de combustível, cor e demais características comparam a cidade com o estado e o Brasil.
 Há também a barra empilhada de **Composição da frota** (cinco grupos SENATRAN: Automóveis, Motos e
 motonetas, Caminhonetes e utilitários, Caminhões e ônibus, Outros), **Cidades de porte parecido**
@@ -150,12 +151,14 @@ O link **Rankings** no topo leva a `#/ranking`, com três abas:
 
 - **Marcas e modelos** (`#/ranking` e `#/ranking/sp` para um estado): marcas e modelos mais comuns no
   Brasil ou em cada estado. Na visão geral, **Comparar top 3** ao lado de Marcas/Modelos mais comuns.
-  A seção **Explorar o ranking** permite escolher marcas ou modelos, ordenar por mais comuns,
-  mais novos ou mais antigos (idade média), mais importados (% importados) e mais espalhados
-  (nº de municípios), filtrar por frota mínima (1.000, 10.000 ou 50.000 veículos) e buscar pelo
-  nome sem acentos. A tabela mostra 50 itens, com **Mostrar mais** (100, 200 e depois todos).
-  Acima dela, uma faixa de **resumo agregado do recorte** (`.rm-resumo-recorte`) mostra total de
-  itens, veículos somados, `%` da frota e (no Brasil com detalhes carregados) idade média
+  A seção **Explorar o ranking** tem **presets rápidos** acima dos filtros (**Marcas mais comuns**,
+  **Modelos mais comuns**, **Modelos mais novos**, **mais antigos**, **mais importados** e **mais
+  espalhados**; em UF só os 2 por quantidade) e permite escolher marcas ou modelos, ordenar por
+  mais comuns, mais novos ou mais antigos (idade média), mais importados (% importados) e mais
+  espalhados (nº de municípios), filtrar por frota mínima (1.000, 10.000 ou 50.000 veículos) e
+  buscar pelo nome sem acentos. A tabela mostra 50 itens, com **Mostrar mais** (100, 200 e depois
+  todos). Acima dela, uma faixa de **resumo agregado do recorte** (`.rm-resumo-recorte`) mostra
+  total de itens, veículos somados, `%` da frota e (no Brasil com detalhes carregados) idade média
   ponderada e `%` de importados. **Comparar top 3** abre o comparador com os três primeiros do
   ranking filtrado, e **Baixar CSV** salva o ranking filtrado inteiro. Os filtros ficam na URL,
   por exemplo `#/ranking?tipo=modelos&ordem=mais-antigos&min=10000&q=volkswagen`. Nas ordens por
@@ -167,22 +170,24 @@ O link **Rankings** no topo leva a `#/ranking`, com três abas:
 - **Municípios** (`#/ranking/municipios`): ranking de todos os 5.571 municípios por total de veículos,
   veículos, automóveis ou motocicletas por 1.000 habitantes, **% de motocicletas na frota**
   (`motos-pct`), crescimento da frota de 2013 a 2026 (%) ou participação de elétricos e híbridos na
-  frota (%). Filtro **Tipo de veículo** (os 22 tipos SENATRAN, incluindo Total): com um tipo
-  específico, os indicadores viram total daquele tipo, por 1.000 hab. ou **% da frota**
-  (`tipo-pct`, `&tipo=caminhao`). Demais filtros: **Região** (`&regiao=nordeste`), estado,
-  **Porte** / faixa populacional (`&porte=ate-20k|20k-100k|100k-500k|acima-500k`), população mínima
-  (`&pop=10000|50000|100000|500000`), busca ao vivo (insensível a acentos, preserva a posição real
-  `#N`) e **Só favoritas**. A tabela mostra 50 municípios por vez, com **Mostrar mais**. Acima dela,
-  uma faixa de **resumo agregado do recorte** soma população, frota total ou do tipo selecionado,
-  taxa agregada real por 1.000 hab. e `%` da frota do Brasil conforme os filtros ativos.
+  frota (%). **Presets rápidos** acima dos filtros (**Maior frota**, **Carros / 1.000 hab.**,
+  **Motos (% da frota)**, **Caminhões (% da frota)**, **Crescimento 2013–2026**, **Elétricos e
+  híbridos**) preservam região, UF e porte. Filtro **Tipo de veículo** (os 22 tipos SENATRAN,
+  incluindo Total): com um tipo específico, os indicadores viram total daquele tipo, por 1.000 hab.
+  ou **% da frota** (`tipo-pct`, `&tipo=caminhao`). Demais filtros: **Região** (`&regiao=nordeste`),
+  estado, **Porte** / faixa populacional (`&porte=ate-20k|20k-100k|100k-500k|acima-500k`), população
+  mínima (`&pop=10000|50000|100000|500000`), busca ao vivo (insensível a acentos, preserva a posição
+  real `#N`) e **Só favoritas**. A tabela mostra 50 municípios por vez, com **Mostrar mais**. Acima
+  dela, uma faixa de **resumo agregado do recorte** soma população, frota total ou do tipo
+  selecionado, taxa agregada real por 1.000 hab. e `%` da frota do Brasil conforme os filtros ativos.
   **Comparar top 3**, **Ver no mapa** (URL canônica do mapa com tipo/foco) e **Baixar CSV** usam o
   ranking filtrado (UTF-8 com BOM, separado por `;`; o CSV inclui o tipo quando ≠ Total).
   Exemplo: `#/ranking/municipios?tipo=caminhao&indicador=tipo-pct&regiao=sudeste&porte=acima-500k`.
 - **Estados** (`#/ranking/estados`): os 27 UFs pelos mesmos indicadores (incluindo `% de motocicletas
-na frota` e o filtro **Tipo de veículo** com total / por 1.000 hab. / `% da frota`), com filtro por
-  região e ordem crescente/decrescente. Também há **resumo agregado do recorte** (atualiza com
-  Região, Indicador e Tipo). **Comparar top 3**, **Ver no mapa** e **Baixar CSV** usam o ranking
-  filtrado. Exemplo:
+na frota` e o filtro **Tipo de veículo** com total / por 1.000 hab. / `% da frota`), com os mesmos
+  **presets rápidos** (preservam a região) e filtro por região e ordem crescente/decrescente.
+  Também há **resumo agregado do recorte** (atualiza com Região, Indicador e Tipo). **Comparar top
+  3**, **Ver no mapa** e **Baixar CSV** usam o ranking filtrado. Exemplo:
   `#/ranking/estados?tipo=onibus&indicador=tipo-pct&regiao=nordeste&ordem=asc`.
 
 Os filtros da URL (indicador, tipo, região, UF, porte, pop, ordem) podem ser compartilhados; busca e
@@ -256,7 +261,7 @@ A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas 
   com filtro ativo (busca, UF ou porte), uma faixa de **resumo agregado do recorte** soma
   população, frota, taxa real por 1.000 hab. e `%` da frota do estado/região;
   **Comparar top 3** (ou 2) e **Baixar CSV** usam a lista filtrada/ordenada ao vivo;
-- marcas e modelos mais comuns, com miniaturas;
+- marcas e modelos mais comuns, com miniaturas e **Comparar top 3** em cada lista;
 - perfil da frota: combustível, cor e idade, comparados com o Brasil;
 - **Baixar CSV**, **Baixar cartão PNG** / **Copiar imagem**, link **Comparar** (estado →
   `#/comparar/estados`; região → `#/comparar/regioes`) e atalho para **Destaques do estado** /
