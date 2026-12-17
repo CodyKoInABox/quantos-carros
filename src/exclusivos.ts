@@ -728,6 +728,16 @@ export function exclusivosDoLugar(
   return { total, marcas, compararTop };
 }
 
+/**
+ * Marcas exclusivas no Brasil a partir dos totais nacionais do índice MM.
+ * Sem rede — só `indice.marcas`.
+ */
+export function exclusivosDoBrasil(indice: IndiceMM): ExclusivosDoLugar {
+  const mapa = new Map<number, number>();
+  for (const marca of indice.marcas) mapa.set(marca.id, marca.total);
+  return exclusivosDoLugar(indice, mapa);
+}
+
 export interface LinhaExclusivosComparacao {
   slug: string;
   nome: string;

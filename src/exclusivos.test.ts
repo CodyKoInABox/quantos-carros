@@ -13,6 +13,7 @@ import {
   compararExclusivosCidades,
   csvExclusivos,
   ehRotaExclusivos,
+  exclusivosDoBrasil,
   exclusivosDoLugar,
   filtrarOrdenarExclusivos,
   hashExclusivos,
@@ -927,6 +928,47 @@ describe("integração em pagina-regiao-estado", () => {
     expect(src).toContain("Marcas exclusivas na região");
     expect(src).toContain("neste estado");
     expect(src).toContain("nesta região");
+  });
+});
+
+describe("exclusivosDoBrasil", () => {
+  it("equivale a exclusivosDoLugar com o mapa de totais nacionais", () => {
+    const mapa = new Map<number, number>();
+    for (const marca of indice.marcas) mapa.set(marca.id, marca.total);
+    const direto = exclusivosDoLugar(indice, mapa);
+    const br = exclusivosDoBrasil(indice);
+    expect(br).toEqual(direto);
+    expect(br.marcas.length).toBeGreaterThan(0);
+    expect(br.total).toBe(br.marcas.reduce((s, m) => s + m.total, 0));
+    for (let i = 1; i < br.marcas.length; i++) {
+      expect(br.marcas[i - 1]!.total).toBeGreaterThanOrEqual(
+        br.marcas[i]!.total,
+      );
+    }
+    expect(br.marcas.every((m) => buscarCatalogoExclusivo(m.slug))).toBe(true);
+    expect(br.compararTop).toBeTruthy();
+  });
+
+  it("usa totais do índice (Ferrari nacional)", () => {
+    const ferrariIndice = indice.marcas.find((m) => m.slug === "ferrari")!;
+    const br = exclusivosDoBrasil(indice);
+    const ferrari = br.marcas.find((m) => m.slug === "ferrari");
+    expect(ferrari?.nome).toBe("Ferrari");
+    expect(ferrari?.total).toBe(ferrariIndice.total);
+    expect(ferrari?.categoria).toBe("superesportivos");
+  });
+});
+
+describe("integração em pagina-brasil", () => {
+  it("usa exclusivosDoBrasil e renderizarSecaoExclusivosLugar", () => {
+    const src = readFileSync(
+      new URL("./pagina-brasil.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain("exclusivosDoBrasil");
+    expect(src).toContain("renderizarSecaoExclusivosLugar");
+    expect(src).toContain("Marcas exclusivas no Brasil");
+    expect(src).toContain("no país");
   });
 });
 
