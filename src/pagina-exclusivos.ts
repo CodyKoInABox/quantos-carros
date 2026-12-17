@@ -16,13 +16,16 @@ import {
   ESTADO_EXCLUSIVOS_PADRAO,
   LIMIAR_RARIDADE,
   chipsCategoriaExclusivos,
+  composicaoCategoriasExclusivas,
   filtrarOrdenarExclusivos,
   hashExclusivosEstado,
   lerEstadoExclusivos,
   linkCompararTopExclusivos,
   montarExclusivos,
+  type CategoriaExclusivos,
   type EstadoExclusivos,
   type ExclusivosMontados,
+  type FatiaComposicaoExclusivos,
   type GrupoExclusivos,
   type MarcaExclusiva,
   type OrdemExclusivos,
@@ -70,6 +73,17 @@ const pct1 = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+
+const pctComp = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+function formatarPctComp(p: number): string {
+  return `${pctComp.format(p)}%`;
+}
+
+const IDS_CATEGORIA_EXC = new Set<string>(CATALOGO_EXCLUSIVOS.map((c) => c.id));
 
 function navegacao(): string {
   return (
@@ -135,6 +149,69 @@ function atalhoComparar(m: ExclusivosMontados): string {
     `<p class="exc-atalhos rm-acoes">` +
     `<a class="preset-chip" href="${esc(href)}">${esc(rotulo)}</a>` +
     `</p>`
+  );
+}
+
+function rotuloTooltipComp(f: FatiaComposicaoExclusivos): string {
+  const veic = formatarInteiro(f.veiculos);
+  const marcas = formatarInteiro(f.marcas);
+  const rotuloMarca = f.marcas === 1 ? "marca" : "marcas";
+  return (
+    `${f.rotulo}: ${veic} veículos · ${marcas} ${rotuloMarca} ` +
+    `(${formatarPctComp(f.percentual)})`
+  );
+}
+
+/**
+ * Barra empilhada interativa na visão "todas", com ≥ 2 categorias no recorte
+ * (respeita busca/raridades já filtrados em `m.marcas`).
+ */
+function secaoComposicaoCategorias(
+  m: ExclusivosMontados,
+  estado: EstadoExclusivos,
+): string {
+  if (estado.categoria !== "todas") return "";
+  const fatias = composicaoCategoriasExclusivas(m.marcas);
+  if (fatias.length < 2) return "";
+
+  const aria = `Composição por categoria: ${fatias
+    .map((f) => `${f.rotulo} ${formatarPctComp(f.percentual)}`)
+    .join("; ")}`;
+
+  const segmentos = fatias
+    .map((f) => {
+      const tip = rotuloTooltipComp(f);
+      return (
+        `<button type="button" class="composicao-seg composicao-seg--${esc(f.id)} exc-comp-seg" ` +
+        `style="flex-grow:${f.veiculos}" data-exc-comp-cat="${esc(f.id)}" ` +
+        `title="${esc(tip)}" aria-label="${esc(`Filtrar por ${tip}`)}"></button>`
+      );
+    })
+    .join("");
+
+  const itensLegenda = fatias
+    .map((f) => {
+      const tip = rotuloTooltipComp(f);
+      const rotuloMarca = f.marcas === 1 ? "marca" : "marcas";
+      return (
+        `<li class="composicao-item">` +
+        `<button type="button" class="exc-comp-legenda" data-exc-comp-cat="${esc(f.id)}" ` +
+        `title="${esc(tip)}" aria-label="${esc(`Filtrar por ${tip}`)}">` +
+        `<span class="composicao-ponto composicao-ponto--${esc(f.id)}" aria-hidden="true"></span>` +
+        `<span class="composicao-rotulo">${esc(f.rotulo)}</span>` +
+        `<span class="composicao-qtd">${esc(formatarInteiro(f.veiculos))} · ${esc(formatarInteiro(f.marcas))} ${rotuloMarca}</span>` +
+        `<span class="composicao-pct">${esc(formatarPctComp(f.percentual))}</span>` +
+        `</button></li>`
+      );
+    })
+    .join("");
+
+  return (
+    `<section class="composicao-frota exc-comp" aria-label="Composição por categoria">` +
+    `<h4 class="composicao-titulo">Composição por categoria</h4>` +
+    `<div class="composicao-barra" role="group" aria-label="${esc(aria)}">${segmentos}</div>` +
+    `<ul class="composicao-legenda">${itensLegenda}</ul>` +
+    `</section>`
   );
 }
 
@@ -296,6 +373,7 @@ function blocoDinamico(
 ): string {
   return (
     faixaResumo(m) +
+    secaoComposicaoCategorias(m, estado) +
     atalhoComparar(m) +
     chipsComparativos(m) +
     `<div data-exc-corpo>${corpo(m, estado)}</div>`
@@ -575,6 +653,7 @@ function desenhar(
     if (din) din.innerHTML = blocoDinamico(filtrado, proximo);
 
     ligarLimpar();
+    ligarComposicao();
     if (geoAtivado) void carregarGeo(filtrado);
     if (focarBusca)
       container.querySelector<HTMLInputElement>("#exc-busca")?.focus();
@@ -601,6 +680,22 @@ function desenhar(
       });
   };
 
+  /** Clique na barra/legenda = mesmo filtro das abas (`?cat=` + remount via hash). */
+  const ligarComposicao = () => {
+    container
+      .querySelectorAll<HTMLButtonElement>("[data-exc-comp-cat]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.excCompCat ?? "";
+          if (!IDS_CATEGORIA_EXC.has(id)) return;
+          window.location.hash = hashExclusivosEstado({
+            ...estadoAtual(),
+            categoria: id as CategoriaExclusivos,
+          });
+        });
+      });
+  };
+
   container
     .querySelector<HTMLInputElement>("#exc-busca")
     ?.addEventListener("input", (ev) => {
@@ -624,6 +719,7 @@ function desenhar(
       });
     });
   ligarLimpar();
+  ligarComposicao();
   ligarGeoCarregar();
   if (geoAtivado) void carregarGeo(m);
 }

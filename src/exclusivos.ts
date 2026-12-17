@@ -374,6 +374,65 @@ function marcaBateBusca(marca: MarcaExclusiva, termo: string): boolean {
   return marca.topModelos.some((m) => normalizar(m.nome).includes(termo));
 }
 
+export interface FatiaComposicaoExclusivos {
+  id: CategoriaExclusivos;
+  rotulo: string;
+  /** Quantidade de marcas na categoria (no recorte informado). */
+  marcas: number;
+  /** Soma de veículos das marcas da categoria. */
+  veiculos: number;
+  /** Participação em % do total de veículos do recorte. */
+  percentual: number;
+}
+
+/**
+ * Agrega o recorte por categoria do catálogo. Omite categorias com 0 veículos
+ * e ordena por frota decrescente (empate: ordem de `CATALOGO_EXCLUSIVOS`).
+ * Com lista vazia ou total ≤ 0, devolve `[]`.
+ */
+export function composicaoCategoriasExclusivas(
+  marcas: readonly MarcaExclusiva[],
+): FatiaComposicaoExclusivos[] {
+  const totalVeiculos = marcas.reduce((s, m) => s + m.total, 0);
+  if (!(totalVeiculos > 0)) return [];
+
+  const acumulado = new Map<
+    CategoriaExclusivos,
+    { marcas: number; veiculos: number }
+  >();
+  for (const cat of CATALOGO_EXCLUSIVOS) {
+    acumulado.set(cat.id, { marcas: 0, veiculos: 0 });
+  }
+  for (const m of marcas) {
+    const slot = acumulado.get(m.categoria);
+    if (!slot) continue;
+    slot.marcas += 1;
+    slot.veiculos += m.total;
+  }
+
+  const ordemCat = new Map(
+    CATALOGO_EXCLUSIVOS.map((c, i) => [c.id, i] as const),
+  );
+  const fatias: FatiaComposicaoExclusivos[] = [];
+  for (const cat of CATALOGO_EXCLUSIVOS) {
+    const slot = acumulado.get(cat.id)!;
+    if (!(slot.veiculos > 0)) continue;
+    fatias.push({
+      id: cat.id,
+      rotulo: cat.rotulo,
+      marcas: slot.marcas,
+      veiculos: slot.veiculos,
+      percentual: (slot.veiculos / totalVeiculos) * 100,
+    });
+  }
+  fatias.sort(
+    (a, b) =>
+      b.veiculos - a.veiculos ||
+      (ordemCat.get(a.id) ?? 0) - (ordemCat.get(b.id) ?? 0),
+  );
+  return fatias;
+}
+
 /**
  * Filtra (raridades / busca) e ordena o recorte já montado, recalculando
  * `resumo` e `grupos` (grupos vazios somem).
