@@ -828,6 +828,33 @@ export function montarExclusivos(
   };
 }
 
+/**
+ * Sorteia o slug de uma marca exclusiva. `aleatorio` deve devolver um número
+ * em `[0, 1)` (padrão `Math.random`); valores fora disso são clampeados.
+ * Com `excluirSlug`, evita repetir essa marca quando houver outra opção.
+ */
+export function sortearMarcaExclusiva(
+  marcas: readonly Pick<MarcaExclusiva, "slug">[],
+  excluirSlug?: string,
+  aleatorio: () => number = Math.random,
+): string | null {
+  if (!marcas.length) return null;
+
+  let candidatos = marcas;
+  if (excluirSlug !== undefined) {
+    const filtradas = marcas.filter((m) => m.slug !== excluirSlug);
+    if (!filtradas.length) return null;
+    candidatos = filtradas;
+  }
+
+  let r = aleatorio();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+
+  const i = Math.min(candidatos.length - 1, Math.floor(r * candidatos.length));
+  return candidatos[i]?.slug ?? null;
+}
+
 /** Chip de filtro por categoria na página. */
 export interface ChipCategoriaExclusivos {
   id: CategoriaExclusivos | "todas";

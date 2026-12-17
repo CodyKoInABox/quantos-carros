@@ -53,7 +53,9 @@ import { hashCompararMM } from "./comparar-mm-rotas";
 import {
   LIMIAR_RARIDADE,
   buscarCatalogoExclusivo,
+  montarExclusivos,
   renderizarOrigemClicavel,
+  sortearMarcaExclusiva,
   vizinhasExclusivas,
   type ItemCatalogoExclusivo,
 } from "./exclusivos";
@@ -732,7 +734,10 @@ function faixaOutrosModelos(
   );
 }
 
-function voltar(veiculo?: { marca: string; modelo: string | null }): string {
+function voltar(
+  veiculo?: { marca: string; modelo: string | null },
+  exclusivaAleatoria = false,
+): string {
   const mapa = `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>`;
   if (!veiculo)
     return `<p>${mapa} · ${botaoCopiarLink()} · ${botaoImprimir()}</p>`;
@@ -741,7 +746,10 @@ function voltar(veiculo?: { marca: string; modelo: string | null }): string {
     veiculo.marca,
     veiculo.modelo,
   );
-  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}</p>`;
+  const outra = exclusivaAleatoria
+    ? ` · <button type="button" class="copiar-link" data-mm-exclusiva-aleatoria>Outra marca exclusiva</button>`
+    : "";
+  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${outra}</p>`;
 }
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
@@ -804,7 +812,7 @@ export async function renderizarMarca(
           : "";
     const exclusivos = buscarCatalogoExclusivo(marca.slug);
     container.innerHTML =
-      voltar({ marca: marca.slug, modelo: null }) +
+      voltar({ marca: marca.slug, modelo: null }, !!exclusivos) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(marca.nome)}${tag}</h2>` +
       `<p class="municipio-sub">Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}</p>` +
       seloExclusivo(exclusivos, marca.total) +
@@ -843,6 +851,18 @@ export async function renderizarMarca(
       secaoVersoes(c) +
       notaFonte(c);
     document.title = tituloPagina(marca.nome);
+    if (exclusivos) {
+      container
+        .querySelector("[data-mm-exclusiva-aleatoria]")
+        ?.addEventListener("click", () => {
+          const slugSorteado = sortearMarcaExclusiva(
+            montarExclusivos(indice, "todas").marcas,
+            marca.slug,
+          );
+          if (!slugSorteado) return;
+          window.location.hash = hashMarca(slugSorteado);
+        });
+    }
     ligarListas(container, c);
     void aplicarFotos(container, () => id === renderAtual);
     window.scrollTo(0, 0);
