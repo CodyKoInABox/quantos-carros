@@ -3,7 +3,11 @@
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import { gerarCsv, numeroCsv } from "./csv";
+import { municipioNoPorte } from "./ranking-municipios";
+import type { PorteMunicipio } from "./ranking-municipios";
 import type { MunicipioLugar } from "./regiao-estado";
+
+export type { PorteMunicipio };
 
 export type EscopoCsvMunicipiosEstado =
   { tipo: "estado"; uf: string } | { tipo: "regiao"; slug: string };
@@ -85,6 +89,19 @@ export function filtrarMunicipiosEstado(
 }
 
 /**
+ * Filtra pela faixa de porte populacional canônica (`FAIXAS_PORTE`).
+ * `null` / `undefined` / `""` = todos os portes. Reusa `municipioNoPorte`
+ * (população ≤ 0 não entra em nenhuma faixa numérica).
+ */
+export function filtrarMunicipiosPorPorte(
+  lista: readonly MunicipioLugar[],
+  porte: PorteMunicipio | null | undefined,
+): MunicipioLugar[] {
+  if (!porte) return [...lista];
+  return lista.filter((m) => municipioNoPorte(m.populacao, porte));
+}
+
+/**
  * Ordena municípios. Valores null (ex.: sem população → sem porMil) ficam no fim.
  * Empate: nome A–Z. `crescimento` só entra se a coluna estiver disponível.
  */
@@ -118,16 +135,20 @@ export function ordenarMunicipiosEstado(
   });
 }
 
-/** Filtra (UF opcional + nome) e ordena de uma vez. */
+/** Filtra (UF opcional + porte opcional + nome) e ordena de uma vez. */
 export function prepararMunicipiosEstado(
   lista: readonly MunicipioLugar[],
   texto: string,
   ordem: OrdemMunicipiosEstado,
   crescimentos?: ReadonlyMap<string, number | null> | null,
   uf?: string | null,
+  porte?: PorteMunicipio | null,
 ): MunicipioLugar[] {
   return ordenarMunicipiosEstado(
-    filtrarMunicipiosEstado(filtrarMunicipiosPorUf(lista, uf), texto),
+    filtrarMunicipiosEstado(
+      filtrarMunicipiosPorPorte(filtrarMunicipiosPorUf(lista, uf), porte),
+      texto,
+    ),
     ordem,
     crescimentos,
   );
@@ -161,11 +182,13 @@ export function fatiarMunicipiosEstado<T>(
 /**
  * Texto da contagem ao vivo.
  * Ex.: "Mostrando 25 de 645 municípios" / "Mostrando 12 de 12 municípios".
+ * Com 0 resultados (busca + UF + porte): mensagem clara de filtro vazio.
  */
 export function textoContagemMunicipios(
   mostradas: number,
   filtrados: number,
 ): string {
+  if (filtrados === 0) return "Nenhum município corresponde a estes filtros";
   const n = (x: number) => x.toLocaleString("pt-BR");
   const rotulo = filtrados === 1 ? "município" : "municípios";
   return `Mostrando ${n(mostradas)} de ${n(filtrados)} ${rotulo}`;
@@ -238,13 +261,20 @@ export function csvMunicipiosEstado(
 export function nomeArquivoCsvMunicipiosEstado(
   escopo: EscopoCsvMunicipiosEstado,
   ufFiltro?: string | null,
+  porte?: PorteMunicipio | null,
 ): string {
+  const sufixoPorte = porte ? `-${porte}` : "";
   if (escopo.tipo === "estado")
-    return `quantos-carros-municipios-${escopo.uf.toLowerCase()}.csv`;
+    return (
+      `quantos-carros-municipios-${escopo.uf.toLowerCase()}` +
+      sufixoPorte +
+      ".csv"
+    );
   const uf = (ufFiltro ?? "").trim().toLowerCase();
   return (
     `quantos-carros-municipios-regiao-${escopo.slug}` +
     (uf ? `-${uf}` : "") +
+    sufixoPorte +
     ".csv"
   );
 }

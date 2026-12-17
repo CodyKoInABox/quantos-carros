@@ -2703,13 +2703,15 @@ button.rm-csv {
   margin-top: 0.75rem;
 }
 
-.lug-mun-uf-filtro {
+.lug-mun-uf-filtro,
+.lug-mun-porte-filtro {
   display: inline-flex;
   align-items: center;
   min-width: 0;
 }
 
-.lug-mun-uf-filtro select {
+.lug-mun-uf-filtro select,
+.lug-mun-porte-filtro select {
   max-width: 100%;
 }
 

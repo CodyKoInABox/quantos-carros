@@ -7,6 +7,7 @@ import {
   ehOrdemMunicipiosEstado,
   fatiarMunicipiosEstado,
   filtrarMunicipiosEstado,
+  filtrarMunicipiosPorPorte,
   filtrarMunicipiosPorUf,
   limiteInicialMunicipios,
   linkCompararTopMunicipios,
@@ -20,6 +21,7 @@ import {
   ufsOrdenadas,
 } from "./municipios-estado";
 import type { MunicipioLugar } from "./regiao-estado";
+import type { PorteMunicipio } from "./ranking-municipios";
 
 const m = (
   codigo: string,
@@ -46,16 +48,28 @@ const lista: MunicipioLugar[] = [
   m("3552205", "Sorocaba", 180, 180),
 ];
 
-/** Recorte estilo região: UFs do Nordeste (amostra). */
+/** Populações nos limites canônicos das faixas de porte. */
+const portesLimite: MunicipioLugar[] = [
+  m("1000001", "SemPop", 10, 0),
+  m("1000002", "Ate19k", 10, 19_999),
+  m("1000003", "Exato20k", 10, 20_000),
+  m("1000004", "Ate99k", 10, 99_999),
+  m("1000005", "Exato100k", 10, 100_000),
+  m("1000006", "Ate499k", 10, 499_999),
+  m("1000007", "Exato500k", 10, 500_000),
+  m("1000008", "Gigante", 10, 12_000_000),
+];
+
+/** Recorte estilo região: UFs do Nordeste (amostra; portes mistos). */
 const nordeste: MunicipioLugar[] = [
-  m("2927408", "Salvador", 900, 2000, "BA"),
-  m("2910800", "Feira de Santana", 200, 500, "BA"),
-  m("2304400", "Fortaleza", 700, 1500, "CE"),
-  m("2303709", "Caucaia", 120, 300, "CE"),
-  m("2611606", "Recife", 500, 1000, "PE"),
-  m("2607901", "Jaboatão dos Guararapes", 180, 400, "PE"),
-  m("2800308", "Aracaju", 220, 600, "SE"),
-  m("2704302", "Maceió", 300, 800, "AL"),
+  m("2927408", "Salvador", 900, 2_000_000, "BA"),
+  m("2910800", "Feira de Santana", 200, 350_000, "BA"),
+  m("2304400", "Fortaleza", 700, 1_500_000, "CE"),
+  m("2303709", "Caucaia", 120, 300_000, "CE"),
+  m("2611606", "Recife", 500, 1_000_000, "PE"),
+  m("2607901", "Jaboatão dos Guararapes", 180, 400_000, "PE"),
+  m("2800308", "Aracaju", 220, 600_000, "SE"),
+  m("2704302", "Maceió", 300, 800_000, "AL"),
 ];
 
 describe("filtrarMunicipiosEstado", () => {
@@ -139,6 +153,25 @@ describe("ordenarMunicipiosEstado", () => {
   });
 });
 
+describe("filtrarMunicipiosPorPorte", () => {
+  it('null / undefined / "" devolve cópia de todos', () => {
+    for (const porte of [null, undefined, ""] as const) {
+      const r = filtrarMunicipiosPorPorte(portesLimite, porte);
+      expect(r).toHaveLength(portesLimite.length);
+      expect(r).not.toBe(portesLimite);
+    }
+  });
+  it("limites exclusivos à direita e pop 0 fora das faixas", () => {
+    const nomes = (porte: PorteMunicipio) =>
+      filtrarMunicipiosPorPorte(portesLimite, porte).map((x) => x.nome);
+    expect(nomes("ate-20k")).toEqual(["Ate19k"]);
+    expect(nomes("20k-100k")).toEqual(["Exato20k", "Ate99k"]);
+    expect(nomes("100k-500k")).toEqual(["Exato100k", "Ate499k"]);
+    expect(nomes("acima-500k")).toEqual(["Exato500k", "Gigante"]);
+    expect(nomes("ate-20k")).not.toContain("SemPop");
+  });
+});
+
 describe("prepararMunicipiosEstado", () => {
   it("filtra e ordena juntos", () => {
     const r = prepararMunicipiosEstado(lista, "sao", "total");
@@ -152,6 +185,50 @@ describe("prepararMunicipiosEstado", () => {
     const r = prepararMunicipiosEstado(nordeste, "", "total", null, "");
     expect(r).toHaveLength(nordeste.length);
     expect(r[0]!.nome).toBe("Salvador");
+  });
+  it("combina porte + UF + busca + ordenação", () => {
+    const r = prepararMunicipiosEstado(
+      nordeste,
+      "",
+      "total",
+      null,
+      "CE",
+      "100k-500k",
+    );
+    expect(r.map((x) => x.nome)).toEqual(["Caucaia"]);
+    const vazio = prepararMunicipiosEstado(
+      nordeste,
+      "salvador",
+      "nome",
+      null,
+      "BA",
+      "ate-20k",
+    );
+    expect(vazio).toHaveLength(0);
+    const grandes = prepararMunicipiosEstado(
+      nordeste,
+      "",
+      "populacao",
+      null,
+      null,
+      "acima-500k",
+    );
+    expect(grandes.map((x) => x.nome)).toEqual([
+      "Salvador",
+      "Fortaleza",
+      "Recife",
+      "Maceió",
+      "Aracaju",
+    ]);
+  });
+  it("porte null/undefined não altera o resultado", () => {
+    const base = prepararMunicipiosEstado(nordeste, "", "total", null, "PE");
+    expect(
+      prepararMunicipiosEstado(nordeste, "", "total", null, "PE", null),
+    ).toEqual(base);
+    expect(
+      prepararMunicipiosEstado(nordeste, "", "total", null, "PE", undefined),
+    ).toEqual(base);
   });
 });
 
@@ -208,6 +285,9 @@ describe("paginação", () => {
       "Mostrando 25 de 645 municípios",
     );
     expect(textoContagemMunicipios(1, 1)).toBe("Mostrando 1 de 1 município");
+    expect(textoContagemMunicipios(0, 0)).toBe(
+      "Nenhum município corresponde a estes filtros",
+    );
   });
 });
 
@@ -321,5 +401,24 @@ describe("nomeArquivoCsvMunicipiosEstado", () => {
         "BA",
       ),
     ).toBe("quantos-carros-municipios-regiao-nordeste-ba.csv");
+  });
+  it("inclui porte no nome quando filtrado", () => {
+    expect(
+      nomeArquivoCsvMunicipiosEstado(
+        { tipo: "estado", uf: "PR" },
+        null,
+        "100k-500k",
+      ),
+    ).toBe("quantos-carros-municipios-pr-100k-500k.csv");
+    expect(
+      nomeArquivoCsvMunicipiosEstado(
+        { tipo: "regiao", slug: "nordeste" },
+        "BA",
+        "acima-500k",
+      ),
+    ).toBe("quantos-carros-municipios-regiao-nordeste-ba-acima-500k.csv");
+    expect(
+      nomeArquivoCsvMunicipiosEstado({ tipo: "estado", uf: "PR" }, null, null),
+    ).toBe("quantos-carros-municipios-pr.csv");
   });
 });
