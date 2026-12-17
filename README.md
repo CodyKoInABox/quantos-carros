@@ -33,6 +33,11 @@ O mapa mostra a frota registrada em cada município no mês mais recente (indica
   país fica esmaecido. Um aviso no mapa mostra o lugar em foco, com link para a página dele e
   **Ver Brasil todo**, que volta à visão do país inteiro. As páginas de cidade, estado e região têm o
   link **Ver no mapa**, que abre o mapa já aproximado.
+- **Modo escuro**: o botão de sol/lua no canto direito do cabeçalho alterna entre o tema claro e o
+  escuro. Sem escolha, o site segue a preferência do sistema (`prefers-color-scheme`) e acompanha
+  mudanças dela ao vivo. A escolha fica salva no navegador (`localStorage`, chave `qc-tema`), e um
+  script no `<head>` aplica o tema antes da primeira pintura, sem piscar. O mapa, os gráficos e todas
+  as páginas usam o mesmo tema.
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo

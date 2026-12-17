@@ -14,11 +14,47 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import type { Feature, MultiLineString } from "geojson";
 
+import { EVENTO_TEMA } from "./tema";
+
 import type { MunicipioFeature } from "./dados";
 import { caixaDasFeatures } from "./foco-mapa";
 import type { Caixa } from "./foco-mapa";
 
 setWorkerUrl(workerUrl);
+
+/** Cores das camadas do mapa, lidas das variáveis CSS do tema atual. */
+export interface CoresMapa {
+  fundo: string;
+  bordaMunicipio: string;
+  divisa: string;
+  foraFoco: string;
+  destaque: string;
+  focoHalo: string;
+  foco: string;
+}
+
+const VARIAVEIS_MAPA: Record<keyof CoresMapa, [string, string]> = {
+  fundo: ["--mapa-fundo", "#f4f6f8"],
+  bordaMunicipio: ["--mapa-borda-municipio", "#ffffff"],
+  divisa: ["--mapa-divisa", "#4a4a4a"],
+  foraFoco: ["--mapa-fora-foco", "#f4f6f8"],
+  destaque: ["--mapa-destaque", "#d9480f"],
+  focoHalo: ["--mapa-foco-halo", "#ffffff"],
+  foco: ["--mapa-foco", "#1f2328"],
+};
+
+export function lerCoresMapa(
+  estilo: { getPropertyValue(nome: string): string } = getComputedStyle(
+    document.documentElement,
+  ),
+): CoresMapa {
+  const cores = {} as CoresMapa;
+  for (const chave of Object.keys(VARIAVEIS_MAPA) as (keyof CoresMapa)[]) {
+    const [nome, padrao] = VARIAVEIS_MAPA[chave];
+    cores[chave] = estilo.getPropertyValue(nome).trim() || padrao;
+  }
+  return cores;
+}
 
 export const FONTE_MUNICIPIOS = "municipios";
 const CAMADA_PREENCHIMENTO = "municipios-fill";
@@ -68,7 +104,7 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
         {
           id: "fundo",
           type: "background",
-          paint: { "background-color": "#f4f6f8" },
+          paint: { "background-color": lerCoresMapa().fundo },
         },
       ],
     },
@@ -133,7 +169,7 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
       type: "line",
       source: FONTE_MUNICIPIOS,
       paint: {
-        "line-color": "#ffffff",
+        "line-color": lerCoresMapa().bordaMunicipio,
         "line-width": 0.3,
         "line-opacity": 0.6,
       },
@@ -142,7 +178,7 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
       id: "divisas-estaduais",
       type: "line",
       source: "divisas",
-      paint: { "line-color": "#4a4a4a", "line-width": 0.9 },
+      paint: { "line-color": lerCoresMapa().divisa, "line-width": 0.9 },
     });
     // Municípios fora do estado/região em foco ficam esmaecidos.
     map.addLayer({
@@ -150,14 +186,14 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
       type: "fill",
       source: FONTE_MUNICIPIOS,
       filter: ["==", ["to-string", ["id"]], ""],
-      paint: { "fill-color": "#f4f6f8", "fill-opacity": 0.55 },
+      paint: { "fill-color": lerCoresMapa().foraFoco, "fill-opacity": 0.55 },
     });
     map.addLayer({
       id: CAMADA_DESTAQUE,
       type: "line",
       source: FONTE_MUNICIPIOS,
       filter: ["==", ["to-string", ["id"]], ""],
-      paint: { "line-color": "#d9480f", "line-width": 2 },
+      paint: { "line-color": lerCoresMapa().destaque, "line-width": 2 },
     });
 
     // Contorno do município em foco: halo branco por baixo e traço escuro por cima.
@@ -166,15 +202,29 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
       type: "line",
       source: FONTE_MUNICIPIOS,
       filter: ["==", ["to-string", ["id"]], ""],
-      paint: { "line-color": "#ffffff", "line-width": 5 },
+      paint: { "line-color": lerCoresMapa().focoHalo, "line-width": 5 },
     });
     map.addLayer({
       id: CAMADA_FOCO,
       type: "line",
       source: FONTE_MUNICIPIOS,
       filter: ["==", ["to-string", ["id"]], ""],
-      paint: { "line-color": "#1f2328", "line-width": 2.5 },
+      paint: { "line-color": lerCoresMapa().foco, "line-width": 2.5 },
     });
+
+    // Troca de tema com o mapa montado: atualiza as cores sem recriar o mapa.
+    const aplicarCoresTema = () => {
+      const c = lerCoresMapa();
+      map.setPaintProperty("fundo", "background-color", c.fundo);
+      map.setPaintProperty("municipios-bordas", "line-color", c.bordaMunicipio);
+      map.setPaintProperty("divisas-estaduais", "line-color", c.divisa);
+      map.setPaintProperty(CAMADA_FORA_FOCO, "fill-color", c.foraFoco);
+      map.setPaintProperty(CAMADA_DESTAQUE, "line-color", c.destaque);
+      map.setPaintProperty(CAMADA_FOCO_HALO, "line-color", c.focoHalo);
+      map.setPaintProperty(CAMADA_FOCO, "line-color", c.foco);
+    };
+    aplicarCoresTema();
+    document.addEventListener(EVENTO_TEMA, aplicarCoresTema);
 
     map.on("mousemove", CAMADA_PREENCHIMENTO, (e) => {
       const codigo = codigoDoEvento(e);

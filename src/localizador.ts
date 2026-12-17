@@ -61,9 +61,9 @@ export function svgLocalizador(
   const alvo = feats.find((f) => String(f.id) === codigo);
   return (
     `<svg class="localizador" viewBox="0 0 ${largura} ${altura}" width="${largura}" height="${altura}" role="img" aria-label="Localização do município na UF">` +
-    `<path d="${outros}" fill="#dbe4ee" stroke="#ffffff" stroke-width="0.4"/>` +
+    `<path class="loc-outros" d="${outros}" stroke-width="0.4"/>` +
     (alvo
-      ? `<path d="${caminho(alvo)}" fill="#d9480f" stroke="#7a2808" stroke-width="0.8"/>`
+      ? `<path class="loc-alvo" d="${caminho(alvo)}" stroke-width="0.8"/>`
       : "") +
     `</svg>`
   );

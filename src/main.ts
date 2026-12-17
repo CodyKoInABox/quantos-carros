@@ -33,6 +33,7 @@ import { renderizarRanking } from "./pagina-ranking";
 import { HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
 import { ligarCopiarLink } from "./copiar-link";
 import { TITULO_MAPA, tituloPagina } from "./titulos";
+import { iniciarTema } from "./tema";
 import { camadaDoTipo, carregarCamadaVeiculo, tituloDaLegenda } from "./camada";
 import type { Camada } from "./camada";
 import {
@@ -301,6 +302,8 @@ function montarControles(tipos: Tipo[], selecao: Selecao): void {
     r.checked = r.value === selecao.metrica;
   }
 }
+
+iniciarTema();
 
 async function iniciar(): Promise<void> {
   const carregando = el("carregando");

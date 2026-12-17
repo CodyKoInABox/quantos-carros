@@ -110,7 +110,7 @@ describe("svgLocalizador", () => {
     const svg = svgLocalizador(fc, "3500002");
     expect(svg.startsWith("<svg")).toBe(true);
     expect(svg.match(/<path/g)).toHaveLength(2);
-    expect(svg).toContain('fill="#d9480f"');
+    expect(svg).toContain(`class="loc-alvo"`);
   });
 
   it("vazio para UF sem geometria", () => {
