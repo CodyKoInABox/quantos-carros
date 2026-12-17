@@ -24,6 +24,7 @@ import { linkMapa } from "./municipio";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
+import { botaoImprimir } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
@@ -1502,7 +1503,7 @@ function naoEncontrado(
   valor: string,
 ): void {
   container.innerHTML =
-    `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}</p>` +
+    `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>` +
     `<h2>${esc(oque)} ${oque === "Região" ? "não encontrada" : "não encontrado"}</h2><p>Não há página para "${esc(valor)}".</p>` +
     `<div class="lug-pilulas" role="navigation" aria-label="Regiões"><span class="lug-pilulas-rotulo">Regiões:</span>` +
     REGIOES.map(
@@ -1550,7 +1551,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
           ? { tipo: "uf", uf: lugar.chave }
           : { tipo: "regiao", slug: lugar.chave },
       ),
-    )}">Ver no mapa</a>${compararLugar} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    )}">Ver no mapa</a>${compararLugar} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoImprimir()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(c) +
     secaoTipos(c) +
     `<div class="lug-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +

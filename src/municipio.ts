@@ -20,6 +20,7 @@ import { buscaMapaParaLinks } from "./memoria-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
+import { botaoImprimir } from "./imprimir";
 import { botaoCidadeAleatoria } from "./atalhos";
 import { tituloMunicipio, tituloPagina } from "./titulos";
 import { valoresPorCodigo } from "./dados";
@@ -325,8 +326,8 @@ export function renderizarMunicipio(
   codigo: string,
   geo: MunicipioFeature,
 ): void {
-  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}</p>`;
-  const voltarComMapa = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoCidadeAleatoria(codigo, "Outra cidade aleatória")}</p>`;
+  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>`;
+  const voltarComMapa = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoImprimir()} · ${botaoCidadeAleatoria(codigo, "Outra cidade aleatória")}</p>`;
   const m = dados.municipios[codigo];
   if (!m) {
     container.innerHTML = `${voltar}<h2>Município não encontrado</h2><p>Não há dados para o código ${esc(codigo)}.</p>`;

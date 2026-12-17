@@ -6,6 +6,7 @@ import { esc } from "./html";
 import { linkMapa } from "./municipio";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
+import { botaoImprimir } from "./imprimir";
 import { botaoCidadeAleatoria } from "./atalhos";
 import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
@@ -420,7 +421,7 @@ export function renderizarDestaques(
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">Destaques e recordes do Brasil</h2>` +
     `<p class="municipio-sub">Recordes calculados a partir da frota registrada · ` +
-    `<a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoCidadeAleatoria()} · ` +
+    `<a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()} · ${botaoCidadeAleatoria()} · ` +
     `Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     `<p class="dst-intro-pagina">Uma porta de entrada editorial para a frota brasileira: cada cartão mostra números reais e leva direto à cidade, ao ranking, ao comparador ou ao mapa.</p>` +
     secao(

@@ -21,6 +21,7 @@ import {
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
+import { botaoImprimir } from "./imprimir";
 import { botaoCidadeAleatoria } from "./atalhos";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { tituloPagina } from "./titulos";
@@ -1061,7 +1062,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Brasil</h2>` +
-    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · <a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoCidadeAleatoria()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · <a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoImprimir()} · ${botaoCidadeAleatoria()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(dados) +
     secaoLugares(dados) +
     secaoTipos(dados) +

@@ -2190,6 +2190,19 @@ button.rm-csv {
   color: var(--cor-link-hover);
 }
 
+/* Botão "Imprimir / PDF" (mesmo tom do Copiar link, com ícone). */
+.btn-imprimir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
+.btn-imprimir .imprimir-icone {
+  flex: none;
+}
+
 .copiar-link-status {
   margin-left: 0.35rem;
   color: var(--cor-positivo);
@@ -3199,6 +3212,8 @@ input:disabled {
   .copiar-link-area,
   .copiar-link,
   .baixar-csv,
+  .btn-imprimir,
+  [data-imprimir],
   .salvar-grafico,
   .salvar-imagem,
   .cidade-aleatoria,

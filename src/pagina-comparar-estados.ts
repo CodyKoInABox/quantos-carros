@@ -7,6 +7,7 @@ import { hashEstado, hashMarca, hashModelo } from "./rotas";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
+import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { topItens } from "./comparar";
@@ -761,7 +762,7 @@ export function renderizarComparadorEstados(
 ): void {
   const ufs = ufsPedidas.filter((u) => dados.meta.ufs[u]);
   const cols = colunas(dados, ufs);
-  const voltar = `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoBaixarCsv() : ""}</p>`;
+  const voltar = `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoBaixarCsv() : ""} · ${botaoImprimir()}</p>`;
   const titulo =
     cols.length >= 2 ? cols.map((c) => c.nome).join(" × ") : "Comparar estados";
   // Resumo sem crescimento; preenche depois com a série histórica.
