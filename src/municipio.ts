@@ -16,6 +16,7 @@ import {
   taxasPorMil,
 } from "./estatisticas";
 import { svgLocalizador } from "./localizador";
+import { buscaMapaParaLinks } from "./memoria-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
@@ -65,7 +66,9 @@ export function escaparHtml(texto: string): string {
 
 /** Link para voltar ao mapa mantendo os filtros da query. */
 export function linkMapa(): string {
-  return `${window.location.pathname}${window.location.search}`;
+  // Nas páginas por hash a URL não tem os parâmetros do mapa: usa o último estado guardado.
+  const busca = buscaMapaParaLinks(window.location.search);
+  return `${window.location.pathname}${busca}`;
 }
 
 const esc = escaparHtml;

@@ -33,12 +33,17 @@ import { renderizarMarca, renderizarModelo } from "./pagina-mm";
 import { renderizarRanking } from "./pagina-ranking";
 import { HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
 import { ligarCopiarLink } from "./copiar-link";
+import {
+  canonicalizarBuscaMapa,
+  escreverEstadoMapa,
+  navegacaoMapa,
+} from "./estado-url-mapa";
+import { guardarBuscaMapa } from "./memoria-mapa";
 import { TITULO_MAPA, tituloPagina } from "./titulos";
 import { iniciarTema } from "./tema";
 import { camadaDoTipo, carregarCamadaVeiculo, tituloDaLegenda } from "./camada";
 import type { Camada } from "./camada";
 import {
-  escreverSelecao,
   lerSelecao,
   ordenarTipos,
   porMilHabitantes,
@@ -55,7 +60,6 @@ import {
   TIPOS_LINHA_TEMPO,
   crescimento,
   decodificarTipo,
-  escreverPeriodo,
   lerPeriodo,
   mesmoPeriodo,
   passosAnimacao,
@@ -71,7 +75,6 @@ import { formatarVariacaoPct } from "./municipio-historico";
 import {
   caixaDoFoco,
   descreverFoco,
-  escreverFoco,
   focoDoSeletor,
   lerFoco,
   mesmoFoco,
@@ -441,6 +444,11 @@ async function iniciar(): Promise<void> {
     const mapa = mapaPreguicoso.controle;
 
     // ----- Recorte geográfico (município, estado ou região em foco) -----
+    const contextoUrl = {
+      tipos,
+      municipios: dados.municipios,
+      ufs: dados.meta.ufs,
+    };
     let foco: Foco | null = lerFoco(
       window.location.search,
       dados.municipios,
@@ -505,8 +513,29 @@ async function iniciar(): Promise<void> {
       sincronizarFocoUI();
     };
 
-    const escreverUrlFoco = () => {
-      const busca = escreverFoco(foco, window.location.search);
+    /** Grava o estado inteiro do mapa na URL (sem criar entrada no histórico). */
+    const escreverUrlMapa = () => {
+      const busca = escreverEstadoMapa(
+        {
+          selecao,
+          periodo: linhaTempoDisponivel() ? periodo : PERIODO_ATUAL,
+          foco,
+        },
+        window.location.search,
+      );
+      if (!rotaEhMapa()) {
+        // Numa página por hash, a URL fica sem os parâmetros do mapa; eles voltam ao voltar ao mapa.
+        guardarBuscaMapa(busca);
+        return;
+      }
+      trocarBusca(busca);
+      guardarBuscaMapa(busca);
+    };
+
+    const trocarBusca = (busca: string) => {
+      const atual =
+        window.location.search === "?" ? "" : window.location.search;
+      if (busca === atual) return;
       window.history.replaceState(
         null,
         "",
@@ -514,10 +543,14 @@ async function iniciar(): Promise<void> {
       );
     };
 
+    const rotaEhMapa = () =>
+      lerRota(window.location.hash, (c) => c in dados.municipios).pagina ===
+      "mapa";
+
     function definirFoco(novo: Foco | null, atualizarUrl: boolean): void {
       const mudou = !mesmoFoco(novo, foco);
       foco = novo;
-      if (atualizarUrl) escreverUrlFoco();
+      if (atualizarUrl) escreverUrlMapa();
       if (mudou) mostrarFoco(true);
       else sincronizarFocoUI();
     }
@@ -711,18 +744,7 @@ async function iniciar(): Promise<void> {
       }
       dica.hidden = true;
       mostrarFiltro();
-      if (atualizarUrl) {
-        let busca = escreverSelecao(selecao, window.location.search);
-        busca = escreverPeriodo(
-          linhaTempoDisponivel() ? periodo : PERIODO_ATUAL,
-          busca,
-        );
-        window.history.replaceState(
-          null,
-          "",
-          `${window.location.pathname}${busca}${window.location.hash}`,
-        );
-      }
+      if (atualizarUrl) escreverUrlMapa();
     };
 
     // ----- Salvar imagem do mapa (PNG) -----
@@ -1037,13 +1059,18 @@ async function iniciar(): Promise<void> {
       "mapa"
     )
       await mapaPreguicoso.carregar();
-    void aplicar(false);
-    // Limpa da URL parâmetros de foco inválidos ou repetidos e enquadra o foco vindo da URL.
-    if (
-      escreverFoco(foco, window.location.search) !==
-      (window.location.search === "?" ? "" : window.location.search)
-    )
-      escreverUrlFoco();
+    await aplicar(false);
+    // Deixa a URL canônica: sem parâmetros inválidos, repetidos ou padrão, na ordem fixa.
+    {
+      const canonica = canonicalizarBuscaMapa(
+        window.location.search,
+        contextoUrl,
+        mesesLT.length ? mesesLT : linhaTempoDisponivel() ? null : [],
+      );
+      guardarBuscaMapa(canonica);
+      if (rotaEhMapa()) trocarBusca(canonica);
+    }
+    // Enquadra o foco vindo da URL.
     if (foco) mostrarFoco(false);
     else sincronizarFocoUI();
 
@@ -1065,7 +1092,8 @@ async function iniciar(): Promise<void> {
         void aplicar(true);
       });
     }
-    window.addEventListener("popstate", () => {
+    /** Relê seleção, período e recorte da URL e aplica no mapa (voltar/avançar, restauração). */
+    const restaurarDaUrl = () => {
       selecao = lerSelecao(window.location.search, tipos);
       montarControles(tipos, selecao);
       sincronizarMaisFiltros();
@@ -1089,6 +1117,13 @@ async function iniciar(): Promise<void> {
         lerFoco(window.location.search, dados.municipios, dados.meta.ufs),
         false,
       );
+    };
+
+    window.addEventListener("popstate", () => {
+      // Numa página por hash a query não tem os parâmetros do mapa: mantém o estado.
+      if (!rotaEhMapa()) return;
+      restaurarDaUrl();
+      guardarBuscaMapa(window.location.search);
     });
 
     const fecharInfo = () => {
@@ -1138,8 +1173,25 @@ async function iniciar(): Promise<void> {
         },
       );
     };
+    /**
+     * Separa a query do mapa das páginas por hash: ao sair do mapa, guarda e tira os
+     * parâmetros do mapa da URL; ao voltar, restaura o estado guardado.
+     */
+    const sincronizarQueryRota = (ehMapa: boolean) => {
+      if (!ehMapa && rotaMapaAnterior) guardarBuscaMapa(window.location.search);
+      const nav = navegacaoMapa(ehMapa, window.location.search);
+      rotaMapaAnterior = ehMapa;
+      if (nav.acao === "manter") return;
+      if (!ehMapa) guardarBuscaMapa(window.location.search);
+      trocarBusca(nav.busca);
+      if (nav.reaplicar) restaurarDaUrl();
+      if (ehMapa) guardarBuscaMapa(window.location.search);
+    };
+    let rotaMapaAnterior = rotaEhMapa();
+
     const mostrarRota = () => {
       const rota = lerRota(window.location.hash, (c) => c in dados.municipios);
+      sincronizarQueryRota(rota.pagina === "mapa");
       if (rota.pagina !== "ranking-municipios") delete pagina.dataset.rmAba;
       if (rota.pagina !== "mapa") {
         if (rota.pagina === "municipio")
