@@ -1,16 +1,23 @@
 /**
- * Agregação geográfica do recorte de marcas exclusivas (cidades e estados).
- * Contas puras — sem DOM e sem rede.
+ * Agregação geográfica do recorte de marcas exclusivas
+ * (cidades, estados e regiões). Contas puras — sem DOM e sem rede.
  */
 
 import { hashComparar } from "./comparar";
-import { hashCompararEstados } from "./comparar-mm-rotas";
+import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
 import type { EstadoExclusivos } from "./exclusivos";
 import type { ArquivoMarca, Histograma } from "./mm";
 import { somarHistogramas } from "./mm";
-import { agrupar, montarGeografia, porUf, somarCidades } from "./mm-geo";
+import {
+  agrupar,
+  montarGeografia,
+  porRegiao,
+  porUf,
+  somarCidades,
+} from "./mm-geo";
+import { slugNome } from "./rotas";
 
 /**
  * População mínima para entrar no ranking "por 100 mil hab."
@@ -45,6 +52,18 @@ export interface EstadoExclusivosGeo {
   pct: number;
 }
 
+export interface RegiaoExclusivosGeo {
+  nome: string;
+  /** Slug de rota (`slugNome(nome)`), alinhado a `hashRegiao`. */
+  slug: string;
+  total: number;
+  populacao: number;
+  /** (total / população) × 100.000; 0 se população for 0. */
+  por100Mil: number;
+  /** Fração do total do recorte (0–1). */
+  pct: number;
+}
+
 export interface AgregacaoExclusivosGeo {
   /** Soma de veículos agregados no recorte. */
   total: number;
@@ -54,6 +73,11 @@ export interface AgregacaoExclusivosGeo {
   estados: EstadoExclusivosGeo[];
   /** Estados ordenados por veículos por 100 mil hab. decrescente. */
   estadosPor100Mil: EstadoExclusivosGeo[];
+  /**
+   * Regiões com total > 0, ordenadas por total decrescente
+   * (desempate por nome).
+   */
+  regioes: RegiaoExclusivosGeo[];
   /** Quantas cidades têm ≥ 1 veículo no recorte. */
   cidadesComRegistro: number;
 }
@@ -113,10 +137,18 @@ function compararEstadoPor100Mil(
   return b.por100Mil - a.por100Mil || a.nome.localeCompare(b.nome, "pt-BR");
 }
 
+function compararRegiaoTotal(
+  a: RegiaoExclusivosGeo,
+  b: RegiaoExclusivosGeo,
+): number {
+  return b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR");
+}
+
 /**
- * Agrega o mapa posição→quantidade em cidades (total e per capita) e estados
- * do recorte. Sem `limite`, devolve todas as cidades/estados com registro
- * (UI fatia 10/25; CSV usa a lista completa).
+ * Agrega o mapa posição→quantidade em cidades (total e per capita), estados
+ * e regiões do recorte. Sem `limite`, devolve todas as cidades/estados com
+ * registro (UI fatia 10/25; CSV usa a lista completa). Regiões sempre vêm
+ * completas (só as com total > 0).
  */
 export function agregarExclusivosPorLocal(
   dados: Dados,
@@ -173,12 +205,28 @@ export function agregarExclusivosPorLocal(
     [...estadosBase].sort(compararEstadoPor100Mil),
   );
 
+  const regioes = agrupar(geo, porPosicao, porRegiao(geo))
+    .filter((g) => g.qtd > 0 && g.chave)
+    .map((g) => {
+      const populacao = g.populacao;
+      return {
+        nome: g.chave,
+        slug: slugNome(g.chave),
+        total: g.qtd,
+        populacao,
+        por100Mil: populacao > 0 ? (g.qtd / populacao) * 100_000 : 0,
+        pct: total > 0 ? g.qtd / total : 0,
+      };
+    })
+    .sort(compararRegiaoTotal);
+
   return {
     total,
     cidadesPorTotal,
     cidadesPor100Mil,
     estados,
     estadosPor100Mil,
+    regioes,
     cidadesComRegistro,
   };
 }
@@ -304,4 +352,15 @@ export function linkCompararTopEstadosExclusivos(
 ): string | null {
   if (estados.length < 2) return null;
   return hashCompararEstados(estados.slice(0, 3).map((e) => e.uf));
+}
+
+/**
+ * Link do comparador de regiões com as 2 ou 3 primeiras.
+ * Precisa de pelo menos 2 regiões.
+ */
+export function linkCompararRegioesExclusivos(
+  regioes: readonly RegiaoExclusivosGeo[],
+): string | null {
+  if (regioes.length < 2) return null;
+  return hashCompararRegioes(regioes.slice(0, 3).map((r) => r.slug));
 }
