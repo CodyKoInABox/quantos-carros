@@ -8,6 +8,7 @@ import type { ItemBusca } from "./busca";
 import { hashEstado, hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import { botaoBaixarCsv } from "./csv";
 import { tituloPagina } from "./titulos";
 import { anos, pct } from "./municipio-mm";
 import { carregarIndice, carregarMarca } from "./mm";
@@ -636,12 +637,14 @@ export async function renderizarComparadorMM(
   pedidos: readonly string[],
 ): Promise<void> {
   const id = ++renderAtual;
-  const voltar =
+  const barraVoltar = (comCsv: boolean) =>
     '<p class="cmp-voltar"><a href="' +
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +
     botaoCopiarLink() +
+    (comCsv ? " · " + botaoBaixarCsv() : "") +
     "</p>";
+  const voltar = barraVoltar(false);
   container.innerHTML =
     voltar +
     abasComparar(aba) +
@@ -663,7 +666,7 @@ export async function renderizarComparadorMM(
         ? cols.map((c) => c.item.nome).join(" × ")
         : "Comparar " + plural;
     const html =
-      voltar +
+      barraVoltar(cols.length >= 2) +
       abasComparar(aba) +
       '<header class="municipio-cabecalho"><h2 class="municipio-titulo">' +
       (cols.length >= 2 ? "Comparando: " : "") +

@@ -13,6 +13,7 @@ import type { ItemBusca } from "./busca";
 import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import { botaoBaixarCsv } from "./csv";
 import { tituloPagina } from "./titulos";
 import {
   MAX_CIDADES,
@@ -923,7 +924,7 @@ export function renderizarComparador(
 ): void {
   const codigos = codigosPedidos.filter((c) => dados.municipios[c]);
   const cs = cidades(dados, codigos);
-  const voltar = `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}</p>`;
+  const voltar = `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cs.length >= 2 ? " · " + botaoBaixarCsv() : ""}</p>`;
   const titulo =
     cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar cidades";
   let html =
