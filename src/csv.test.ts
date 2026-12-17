@@ -13,9 +13,13 @@ import {
   csvCompararCidades,
   csvCompararMM,
   csvLugar,
+  csvMarca,
+  csvModelo,
   csvMunicipio,
   nomeCsvComparacao,
   nomeCsvLugar,
+  nomeCsvMarca,
+  nomeCsvModelo,
   nomeCsvMunicipio,
 } from "./csv-paginas";
 import { lugarEstado, lugarRegiao, regiaoPorSlug } from "./regiao-estado";
@@ -279,6 +283,144 @@ describe("CSV do comparador", () => {
     }
     expect(nomeCsvComparacao("modelos")).toBe(
       "quantos-carros-comparacao-modelos.csv",
+    );
+  });
+});
+
+describe("CSV de marca e modelo", () => {
+  it("marca: resumo, UFs, modelos e municípios com BOM e ;", () => {
+    const csv = csvMarca({
+      marca: 'Volkswagen; "Gol"',
+      slug: "volkswagen",
+      total: 1000,
+      frotaBrasil: 5000,
+      municipiosComRegistro: 3,
+      idadeMedia: 12.34,
+      importados: 50,
+      modelos: [
+        { nome: "Gol", qtd: 600 },
+        { nome: "Fusca", qtd: 400 },
+      ],
+      ufs: [
+        { uf: "SP", nome: "São Paulo", qtd: 700 },
+        { uf: "RJ", nome: "Rio de Janeiro", qtd: 300 },
+      ],
+      municipios: [
+        { nome: "São Paulo", uf: "SP", qtd: 500 },
+        { nome: "Campinas", uf: "SP", qtd: 200 },
+      ],
+    });
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    const l = linhasDe(csv);
+    expect(l[0]).toBe(COLUNAS_LUGAR.join(";"));
+    expect(l).toContain('Resumo;Marca;"Volkswagen; ""Gol""";');
+    expect(l).toContain("Resumo;Total de veículos;1000;");
+    expect(l).toContain("Resumo;Participação no Brasil;20,0%;");
+    expect(l).toContain("Resumo;Municípios com registro;3;");
+    expect(l).toContain("Resumo;Idade média (anos);12,3;");
+    expect(l).toContain("Resumo;% importados;5,0%;");
+    expect(l).toContain("Resumo;Nº de modelos;2;");
+    expect(l).toContain(
+      "Distribuição por UF;São Paulo (SP);700;70,0% do total",
+    );
+    expect(l).toContain("Principais modelos;Gol;600;60,0% da marca");
+    expect(l).toContain("Principais modelos;Fusca;400;40,0% da marca");
+    expect(l).toContain(
+      "Principais municípios;São Paulo (SP);500;1º | 50,0% do total",
+    );
+    for (const linha of l) {
+      const cols = linha.match(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/g) ?? [];
+      expect(cols.length).toBe(3);
+    }
+  });
+
+  it("marca: campos nulos e frota/total zero", () => {
+    const l = linhasDe(
+      csvMarca({
+        marca: "X",
+        slug: "x",
+        total: 0,
+        frotaBrasil: 0,
+        municipiosComRegistro: 0,
+        idadeMedia: null,
+        importados: 0,
+        modelos: [],
+        ufs: [],
+        municipios: [],
+      }),
+    );
+    expect(l).toContain("Resumo;Participação no Brasil;;");
+    expect(l).toContain("Resumo;Idade média (anos);;");
+    expect(l).toContain("Resumo;% importados;;");
+    expect(l).toContain("Resumo;Nº de modelos;0;");
+    expect(l.some((x) => x.startsWith("Distribuição por UF;"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Principais modelos;"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Principais municípios;"))).toBe(false);
+  });
+
+  it("modelo: resumo, UFs e municípios", () => {
+    const csv = csvModelo({
+      marca: "Volkswagen",
+      modelo: "Fusca",
+      marcaSlug: "volkswagen",
+      modeloSlug: "fusca",
+      total: 400,
+      totalMarca: 1000,
+      municipiosComRegistro: 2,
+      idadeMedia: 40.5,
+      importados: 10,
+      ufs: [{ uf: "SP", nome: "São Paulo", qtd: 400 }],
+      municipios: [{ nome: "São Paulo", uf: "SP", qtd: 400 }],
+    });
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const l = linhasDe(csv);
+    expect(l).toContain("Resumo;Marca;Volkswagen;");
+    expect(l).toContain("Resumo;Modelo;Fusca;");
+    expect(l).toContain("Resumo;Total de veículos;400;");
+    expect(l).toContain("Resumo;Participação na marca;40,0%;");
+    expect(l).toContain("Resumo;Municípios com registro;2;");
+    expect(l).toContain("Resumo;Idade média (anos);40,5;");
+    expect(l).toContain("Resumo;% importados;2,5%;");
+    expect(l).toContain(
+      "Distribuição por UF;São Paulo (SP);400;100,0% do total",
+    );
+    expect(l).toContain(
+      "Principais municípios;São Paulo (SP);400;1º | 100,0% do total",
+    );
+    expect(l.some((x) => x.startsWith("Principais modelos;"))).toBe(false);
+  });
+
+  it("modelo: nulos e participação vazia", () => {
+    const l = linhasDe(
+      csvModelo({
+        marca: "A",
+        modelo: "B",
+        marcaSlug: "a",
+        modeloSlug: "b",
+        total: 0,
+        totalMarca: 0,
+        municipiosComRegistro: 0,
+        idadeMedia: null,
+        importados: 0,
+        ufs: [],
+        municipios: [],
+      }),
+    );
+    expect(l).toContain("Resumo;Participação na marca;;");
+    expect(l).toContain("Resumo;Idade média (anos);;");
+    expect(l).toContain("Resumo;% importados;;");
+  });
+
+  it("nomes dos arquivos (slug)", () => {
+    expect(nomeCsvMarca("volkswagen")).toBe(
+      "quantos-carros-marca-volkswagen.csv",
+    );
+    expect(nomeCsvMarca("São José")).toBe("quantos-carros-marca-sao-jose.csv");
+    expect(nomeCsvModelo("volkswagen", "fusca")).toBe(
+      "quantos-carros-modelo-volkswagen-fusca.csv",
+    );
+    expect(nomeCsvModelo("CAOA Chery", "Tiggo 5X")).toBe(
+      "quantos-carros-modelo-caoa-chery-tiggo-5x.csv",
     );
   });
 });

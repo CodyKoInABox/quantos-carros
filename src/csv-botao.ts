@@ -1,7 +1,7 @@
 /**
- * Botão "Baixar CSV" das páginas de cidade, estado, região e Brasil e do comparador.
- * O conteúdo é montado no clique; séries históricas e marcas/modelos são carregados
- * sob demanda (normalmente já estão no cache do navegador porque a página os usa).
+ * Botão "Baixar CSV" das páginas de cidade, estado, região, Brasil, marca, modelo
+ * e do comparador. O conteúdo é montado no clique; séries históricas e marcas/modelos
+ * são carregados sob demanda (em geral já estão no cache porque a página os usa).
  */
 
 import type { Dados } from "./dados";
@@ -11,9 +11,13 @@ import {
   csvCompararCidades,
   csvCompararMM,
   csvLugar,
+  csvMarca,
+  csvModelo,
   csvMunicipio,
   nomeCsvComparacao,
   nomeCsvLugar,
+  nomeCsvMarca,
+  nomeCsvModelo,
   nomeCsvMunicipio,
 } from "./csv-paginas";
 import type { EvolucaoCsv, ExtrasCidade, ItemMMCsv } from "./csv-paginas";
@@ -28,8 +32,23 @@ import { lugarEstado, lugarRegiao, regiaoPorSlug } from "./regiao-estado";
 import type { Lugar } from "./regiao-estado";
 import { abaComparar, lerItensComparar } from "./comparar-mm-rotas";
 import { lerCidadesComparar } from "./comparar";
+import {
+  agrupar,
+  cidadesDoRanking,
+  montarGeografia,
+  porUf,
+  somarCidades,
+} from "./mm-geo";
+import {
+  carregarIndice,
+  carregarMarca,
+  resumirAnos,
+  somarHistogramas,
+} from "./mm";
 
 const TOP = 10;
+/** Top de municípios nas páginas de marca/modelo (igual à tabela da página). */
+const TOP_MUNICIPIOS_MM = 15;
 
 async function evolucaoCidade(
   dados: Dados,
@@ -164,7 +183,6 @@ export async function baixarCsvDaPagina(
   const aba = abaComparar(hash);
   if (aba === "marcas" || aba === "modelos") {
     const mm = await import("./comparar-mm");
-    const { carregarIndice, carregarMarca } = await import("./mm");
     const indice = await carregarIndice();
     const itens = mm.resolverItens(indice, aba, lerItensComparar(hash, aba));
     if (itens.length < 2) return false;
@@ -174,6 +192,107 @@ export async function baixarCsvDaPagina(
     const anoRef = Number(indice.mes.slice(0, 4));
     const ds = itens.map((it, i) => mm.dadosDoItem(it, arquivos[i]!, anoRef));
     baixarCsv(nomeCsvComparacao(aba), csvCompararMM(dados, indice, ds));
+    return true;
+  }
+  const marcaRota = /^#\/marca\/([a-z0-9-]+)\/?$/.exec(hash);
+  if (marcaRota) {
+    const slug = marcaRota[1]!;
+    const indice = await carregarIndice();
+    const marca = indice.marcas.find((m) => m.slug === slug);
+    if (!marca) return false;
+    const arq = await carregarMarca(indice, marca.id);
+    const geo = montarGeografia(dados);
+    const porPosicao = somarCidades(arq.modelos.map((m) => m.cidades));
+    const cidades = cidadesDoRanking(geo, porPosicao);
+    const ufs = agrupar(geo, porPosicao, porUf(geo))
+      .filter((u) => u.qtd > 0)
+      .map((u) => ({
+        uf: u.chave,
+        nome: dados.meta.ufs[u.chave] ?? u.chave,
+        qtd: u.qtd,
+      }));
+    const modelos = arq.modelos
+      .map((m) => ({
+        nome: indice.modelos[m.modelo]!.nome,
+        qtd: indice.modelos[m.modelo]!.total,
+      }))
+      .sort((a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR"));
+    const municipios = cidades
+      .slice()
+      .sort((a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR"))
+      .slice(0, TOP_MUNICIPIOS_MM)
+      .map((c) => ({ nome: c.nome, uf: c.uf, qtd: c.qtd }));
+    const anos = somarHistogramas(arq.modelos.map((m) => m.anos));
+    const idadeMedia = resumirAnos(
+      anos,
+      Number(indice.mes.slice(0, 4)),
+    ).idadeMedia;
+    const importados = arq.modelos.reduce((a, m) => a + m.importados, 0);
+    baixarCsv(
+      nomeCsvMarca(marca.slug),
+      csvMarca({
+        marca: marca.nome,
+        slug: marca.slug,
+        total: marca.total,
+        frotaBrasil: indice.fonte.total_municipios,
+        municipiosComRegistro: cidades.length,
+        idadeMedia,
+        importados,
+        modelos,
+        ufs,
+        municipios,
+      }),
+    );
+    return true;
+  }
+  const modeloRota = /^#\/modelo\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/.exec(hash);
+  if (modeloRota) {
+    const marcaSlug = modeloRota[1]!;
+    const modeloSlug = modeloRota[2]!;
+    const indice = await carregarIndice();
+    const marca = indice.marcas.find((m) => m.slug === marcaSlug);
+    const modelo =
+      marca &&
+      indice.modelos.find((m) => m.marca === marca.id && m.slug === modeloSlug);
+    if (!marca || !modelo) return false;
+    const arq = await carregarMarca(indice, marca.id);
+    const bloco = arq.modelos.find((x) => x.modelo === modelo.id);
+    if (!bloco) return false;
+    const geo = montarGeografia(dados);
+    const porPosicao = somarCidades([bloco.cidades]);
+    const cidades = cidadesDoRanking(geo, porPosicao);
+    const ufs = agrupar(geo, porPosicao, porUf(geo))
+      .filter((u) => u.qtd > 0)
+      .map((u) => ({
+        uf: u.chave,
+        nome: dados.meta.ufs[u.chave] ?? u.chave,
+        qtd: u.qtd,
+      }));
+    const municipios = cidades
+      .slice()
+      .sort((a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR"))
+      .slice(0, TOP_MUNICIPIOS_MM)
+      .map((c) => ({ nome: c.nome, uf: c.uf, qtd: c.qtd }));
+    const idadeMedia = resumirAnos(
+      bloco.anos,
+      Number(indice.mes.slice(0, 4)),
+    ).idadeMedia;
+    baixarCsv(
+      nomeCsvModelo(marca.slug, modelo.slug),
+      csvModelo({
+        marca: marca.nome,
+        modelo: modelo.nome,
+        marcaSlug: marca.slug,
+        modeloSlug: modelo.slug,
+        total: modelo.total,
+        totalMarca: marca.total,
+        municipiosComRegistro: cidades.length,
+        idadeMedia,
+        importados: bloco.importados,
+        ufs,
+        municipios,
+      }),
+    );
     return true;
   }
   return false;

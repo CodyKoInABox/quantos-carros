@@ -392,3 +392,148 @@ export function csvCompararMM(
 export function nomeCsvComparacao(tipo: "cidades" | AbaMM): string {
   return "quantos-carros-comparacao-" + tipo + ".csv";
 }
+
+// ---------- marca e modelo ----------
+
+export interface ItemQtdCsv {
+  nome: string;
+  qtd: number;
+  /** Texto opcional na coluna detalhe (ex.: "% da marca", "UF"). */
+  detalhe?: string;
+}
+
+export interface UfQtdCsv {
+  uf: string;
+  nome: string;
+  qtd: number;
+}
+
+export interface MunicipioQtdCsv {
+  nome: string;
+  uf: string;
+  qtd: number;
+}
+
+export interface DadosCsvMarca {
+  marca: string;
+  slug: string;
+  total: number;
+  /** Total da frota com marca/modelo no Brasil (para a participação). */
+  frotaBrasil: number;
+  municipiosComRegistro: number;
+  idadeMedia: number | null;
+  importados: number;
+  modelos: readonly ItemQtdCsv[];
+  ufs: readonly UfQtdCsv[];
+  municipios: readonly MunicipioQtdCsv[];
+}
+
+export interface DadosCsvModelo {
+  marca: string;
+  modelo: string;
+  marcaSlug: string;
+  modeloSlug: string;
+  total: number;
+  totalMarca: number;
+  municipiosComRegistro: number;
+  idadeMedia: number | null;
+  importados: number;
+  ufs: readonly UfQtdCsv[];
+  municipios: readonly MunicipioQtdCsv[];
+}
+
+function linhasUf(ufs: readonly UfQtdCsv[], total: number): Linha[] {
+  return ufs.map((u) => [
+    "Distribuição por UF",
+    u.nome + " (" + u.uf + ")",
+    u.qtd,
+    total > 0 ? pct(u.qtd, total) + "% do total" : "",
+  ]);
+}
+
+function linhasMunicipios(
+  municipios: readonly MunicipioQtdCsv[],
+  total: number,
+): Linha[] {
+  return municipios.map((m, i) => [
+    "Principais municípios",
+    m.nome + " (" + m.uf + ")",
+    m.qtd,
+    [i + 1 + "º", total > 0 ? pct(m.qtd, total) + "% do total" : ""]
+      .filter(Boolean)
+      .join(" | "),
+  ]);
+}
+
+/** Página da marca: resumo, UFs, modelos e principais municípios. */
+export function csvMarca(d: DadosCsvMarca): string {
+  const linhas: Linha[] = [
+    ["Resumo", "Marca", d.marca, ""],
+    ["Resumo", "Total de veículos", d.total, ""],
+    [
+      "Resumo",
+      "Participação no Brasil",
+      d.frotaBrasil > 0 ? pct(d.total, d.frotaBrasil) + "%" : "",
+      "",
+    ],
+    ["Resumo", "Municípios com registro", d.municipiosComRegistro, ""],
+    ["Resumo", "Idade média (anos)", numeroCsv(d.idadeMedia, 1), ""],
+    [
+      "Resumo",
+      "% importados",
+      d.total > 0 ? pct(d.importados, d.total) + "%" : "",
+      "",
+    ],
+    ["Resumo", "Nº de modelos", d.modelos.length, ""],
+  ];
+  linhas.push(...linhasUf(d.ufs, d.total));
+  for (const m of d.modelos)
+    linhas.push([
+      "Principais modelos",
+      m.nome,
+      m.qtd,
+      d.total > 0 ? pct(m.qtd, d.total) + "% da marca" : (m.detalhe ?? ""),
+    ]);
+  linhas.push(...linhasMunicipios(d.municipios, d.total));
+  return gerarCsv(COLUNAS_LUGAR, linhas);
+}
+
+export function nomeCsvMarca(slug: string): string {
+  return "quantos-carros-marca-" + slugNome(slug) + ".csv";
+}
+
+/** Página do modelo: resumo, UFs e principais municípios. */
+export function csvModelo(d: DadosCsvModelo): string {
+  const linhas: Linha[] = [
+    ["Resumo", "Marca", d.marca, ""],
+    ["Resumo", "Modelo", d.modelo, ""],
+    ["Resumo", "Total de veículos", d.total, ""],
+    [
+      "Resumo",
+      "Participação na marca",
+      d.totalMarca > 0 ? pct(d.total, d.totalMarca) + "%" : "",
+      "",
+    ],
+    ["Resumo", "Municípios com registro", d.municipiosComRegistro, ""],
+    ["Resumo", "Idade média (anos)", numeroCsv(d.idadeMedia, 1), ""],
+    [
+      "Resumo",
+      "% importados",
+      d.total > 0 ? pct(d.importados, d.total) + "%" : "",
+      "",
+    ],
+  ];
+  linhas.push(...linhasUf(d.ufs, d.total));
+  linhas.push(...linhasMunicipios(d.municipios, d.total));
+  return gerarCsv(COLUNAS_LUGAR, linhas);
+}
+
+export function nomeCsvModelo(marcaSlug: string, modeloSlug: string): string {
+  return (
+    "quantos-carros-modelo-" +
+    slugNome(marcaSlug) +
+    "-" +
+    slugNome(modeloSlug) +
+    ".csv"
+  );
+}
