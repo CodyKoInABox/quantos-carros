@@ -3,17 +3,14 @@
  */
 
 import type { Dados } from "./dados";
-import { formatarInteiro, formatarMes } from "./format";
-import { esc } from "./html";
-import { linkMapa } from "./municipio";
+import {
+  atualizarCacheCartaoExclusivos,
+  limparCacheCartaoExclusivos,
+  prepararCartaoExclusivos,
+} from "./cartao-exclusivos-png";
+import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
-import { botaoImprimir } from "./imprimir";
-import { tituloPagina } from "./titulos";
-import { carregarIndice } from "./mm";
-import type { IndiceMM } from "./mm";
-import { hashMarca, hashModelo, hashRanking, HASH_EXCLUSIVOS } from "./rotas";
-import { linkMapaVeiculo } from "./selecao";
 import {
   CATALOGO_EXCLUSIVOS,
   LIMIAR_RARIDADE,
@@ -25,6 +22,15 @@ import {
   type GrupoExclusivos,
   type MarcaExclusiva,
 } from "./exclusivos";
+import { formatarInteiro, formatarMes } from "./format";
+import { esc } from "./html";
+import { botaoImprimir } from "./imprimir";
+import { carregarIndice } from "./mm";
+import type { IndiceMM } from "./mm";
+import { linkMapa } from "./municipio";
+import { hashMarca, hashModelo, hashRanking, HASH_EXCLUSIVOS } from "./rotas";
+import { linkMapaVeiculo } from "./selecao";
+import { tituloPagina } from "./titulos";
 
 let renderAtual = 0;
 
@@ -213,14 +219,18 @@ function desenhar(
   const categoria = lerCategoriaExclusivos(window.location.hash);
   const m = montarExclusivos(indice, categoria);
   const titulo = "Marcas exclusivas e superesportivos";
+  const mesFmt = formatarMes(indice.mes || dados.frota.mes);
+  const cartao = prepararCartaoExclusivos(m, mesFmt);
+  if (cartao) atualizarCacheCartaoExclusivos({ dados: cartao });
+  else limparCacheCartaoExclusivos();
 
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Superesportivos, alto luxo, ícones e elétricos exclusivos registrados no RENAVAM · ` +
-    `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoImprimir()} · ` +
-    `Dados de ${esc(formatarMes(indice.mes || dados.frota.mes))}</p></header>` +
+    `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
+    `Dados de ${esc(mesFmt)}</p></header>` +
     chipsFiltro(categoria) +
     faixaResumo(m) +
     chipsComparativos(m) +
