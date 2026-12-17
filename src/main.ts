@@ -814,48 +814,66 @@ async function iniciar(): Promise<void> {
       if (atualizarUrl) escreverUrlMapa();
     };
 
-    // ----- Salvar imagem do mapa (PNG) -----
+    // ----- Salvar / Copiar imagem do mapa (PNG) -----
     const botaoImagem = el<HTMLButtonElement>("salvar-imagem");
+    const botaoCopiarImagem = el<HTMLButtonElement>("copiar-imagem");
     const textoImagem = botaoImagem.querySelector<HTMLElement>(
       ".salvar-imagem-texto",
     )!;
+    const textoCopiarImagem = botaoCopiarImagem.querySelector<HTMLElement>(
+      ".copiar-imagem-texto",
+    )!;
     const statusImagem = el("salvar-imagem-status");
+    const TEXTO_SALVAR_IMAGEM = "Salvar imagem";
+    const TEXTO_COPIAR_IMAGEM = "Copiar imagem";
+    const TEXTO_IMAGEM_COPIADA_MAPA = "Imagem copiada";
+    const TEXTO_IMAGEM_BAIXADA_MAPA = "Imagem baixada";
+    const TEMPO_FEEDBACK_IMAGEM_MS = 1800;
     let exportando = false;
+
+    const montarCanvasMapaPng = async () => {
+      await mapaPreguicoso.carregar();
+      const exportar = await import("./exportar-mapa-png");
+      const capturado = await mapa.capturarImagem();
+      if (exportar.imagemVazia(capturado))
+        throw new Error("O mapa capturado está vazio");
+      const legenda = exportar.lerLegenda(el("legenda"));
+      const escopo = exportar.lerEscopo(avisoFoco);
+      const tema =
+        document.documentElement.getAttribute("data-tema") === "escuro"
+          ? "escuro"
+          : "claro";
+      const areaMapa = el("mapa");
+      const canvas = exportar.comporImagemMapa({
+        mapa: capturado,
+        larguraCss: areaMapa.clientWidth || capturado.width,
+        alturaCss: areaMapa.clientHeight || capturado.height,
+        titulo: legenda.titulo,
+        subtitulo: exportar.montarSubtitulo(escopo, legenda.nota),
+        legenda: legenda.itens,
+        fonte: exportar.textoFonte(formatarMes(dados.frota.mes)),
+        tema,
+      });
+      const nome = exportar.nomeArquivoPng(
+        legenda.titulo,
+        escopo,
+        legenda.nota,
+      );
+      return { exportar, canvas, nome };
+    };
+
     botaoImagem.addEventListener("click", async () => {
       if (exportando) return;
       exportando = true;
       botaoImagem.disabled = true;
+      botaoCopiarImagem.disabled = true;
       botaoImagem.setAttribute("aria-busy", "true");
       textoImagem.textContent = "Gerando…";
       statusImagem.textContent = "Gerando imagem do mapa…";
       try {
-        await mapaPreguicoso.carregar();
-        const exportar = await import("./exportar-mapa-png");
-        const capturado = await mapa.capturarImagem();
-        if (exportar.imagemVazia(capturado))
-          throw new Error("O mapa capturado está vazio");
-        const legenda = exportar.lerLegenda(el("legenda"));
-        const escopo = exportar.lerEscopo(avisoFoco);
-        const tema =
-          document.documentElement.getAttribute("data-tema") === "escuro"
-            ? "escuro"
-            : "claro";
-        const areaMapa = el("mapa");
-        const imagem = exportar.comporImagemMapa({
-          mapa: capturado,
-          larguraCss: areaMapa.clientWidth || capturado.width,
-          alturaCss: areaMapa.clientHeight || capturado.height,
-          titulo: legenda.titulo,
-          subtitulo: exportar.montarSubtitulo(escopo, legenda.nota),
-          legenda: legenda.itens,
-          fonte: exportar.textoFonte(formatarMes(dados.frota.mes)),
-          tema,
-        });
-        const blob = await exportar.canvasParaBlob(imagem);
-        exportar.baixarBlob(
-          blob,
-          exportar.nomeArquivoPng(legenda.titulo, escopo, legenda.nota),
-        );
+        const { exportar, canvas, nome } = await montarCanvasMapaPng();
+        const blob = await exportar.canvasParaBlob(canvas);
+        exportar.baixarBlob(blob, nome);
         statusImagem.textContent = "Imagem do mapa salva.";
       } catch (e) {
         console.error(e);
@@ -865,8 +883,44 @@ async function iniciar(): Promise<void> {
       } finally {
         exportando = false;
         botaoImagem.disabled = false;
+        botaoCopiarImagem.disabled = false;
         botaoImagem.removeAttribute("aria-busy");
-        textoImagem.textContent = "Salvar imagem";
+        textoImagem.textContent = TEXTO_SALVAR_IMAGEM;
+      }
+    });
+
+    botaoCopiarImagem.addEventListener("click", async () => {
+      if (exportando) return;
+      exportando = true;
+      botaoImagem.disabled = true;
+      botaoCopiarImagem.disabled = true;
+      botaoCopiarImagem.setAttribute("aria-busy", "true");
+      textoCopiarImagem.textContent = "Gerando…";
+      statusImagem.textContent = "Gerando imagem do mapa…";
+      try {
+        const { canvas, nome } = await montarCanvasMapaPng();
+        const clipboard = await import("./cartao-clipboard");
+        const resultado = await clipboard.copiarCanvasPngOuBaixar(canvas, nome);
+        textoCopiarImagem.textContent =
+          resultado === "copiado"
+            ? TEXTO_IMAGEM_COPIADA_MAPA
+            : TEXTO_IMAGEM_BAIXADA_MAPA;
+        statusImagem.textContent =
+          resultado === "copiado"
+            ? "Imagem do mapa copiada."
+            : "Imagem do mapa baixada.";
+        await new Promise((r) => setTimeout(r, TEMPO_FEEDBACK_IMAGEM_MS));
+      } catch (e) {
+        console.error(e);
+        textoCopiarImagem.textContent = "Erro ao copiar";
+        statusImagem.textContent = "Não foi possível copiar a imagem do mapa.";
+        await new Promise((r) => setTimeout(r, 2500));
+      } finally {
+        exportando = false;
+        botaoImagem.disabled = false;
+        botaoCopiarImagem.disabled = false;
+        botaoCopiarImagem.removeAttribute("aria-busy");
+        textoCopiarImagem.textContent = TEXTO_COPIAR_IMAGEM;
       }
     });
 
@@ -1557,16 +1611,22 @@ async function iniciar(): Promise<void> {
     });
     document.addEventListener("click", (ev) => {
       const botao = (ev.target as Element | null)?.closest?.<HTMLButtonElement>(
-        "[data-salvar-grafico]",
+        "[data-salvar-grafico], [data-copiar-grafico]",
       );
       if (!botao || botao.disabled) return;
       const secao = botao.closest<HTMLElement>("section.secao");
       if (!secao) return;
+      const copiar = botao.hasAttribute("data-copiar-grafico");
       const status =
         botao.parentElement?.querySelector<HTMLElement>(
           "[data-salvar-grafico-status]",
         ) ?? null;
-      botao.disabled = true;
+      const irmaos = botao.parentElement?.querySelectorAll<HTMLButtonElement>(
+        "[data-salvar-grafico], [data-copiar-grafico]",
+      );
+      irmaos?.forEach((b) => {
+        b.disabled = true;
+      });
       botao.setAttribute("aria-busy", "true");
       const rotulo = botao.textContent;
       botao.textContent = "Gerando…";
@@ -1577,23 +1637,46 @@ async function iniciar(): Promise<void> {
             document.documentElement.getAttribute("data-tema") === "escuro"
               ? "escuro"
               : "claro";
-          await exportar.salvarGraficoDaSecao({
+          const opcoes = {
             secao,
             mesReferencia: formatarMes(dados.frota.mes),
             tema,
-          });
-          if (status) status.textContent = "Gráfico salvo.";
+          } as const;
+          if (copiar) {
+            const r = await exportar.copiarGraficoDaSecao(opcoes);
+            botao.textContent =
+              r.resultado === "copiado"
+                ? exportar.TEXTO_IMAGEM_COPIADA
+                : exportar.TEXTO_IMAGEM_BAIXADA;
+            if (status)
+              status.textContent =
+                r.resultado === "copiado"
+                  ? "Gráfico copiado."
+                  : "Gráfico baixado.";
+            await new Promise((res) =>
+              setTimeout(res, exportar.TEMPO_FEEDBACK_GRAFICO_MS),
+            );
+          } else {
+            await exportar.salvarGraficoDaSecao(opcoes);
+            if (status) status.textContent = "Gráfico salvo.";
+          }
         })
         .catch((erro: unknown) => {
           console.error(erro);
-          botao.textContent = "Erro ao salvar";
-          if (status) status.textContent = "Não foi possível salvar o gráfico.";
+          botao.textContent = copiar ? "Erro ao copiar" : "Erro ao salvar";
+          if (status)
+            status.textContent = copiar
+              ? "Não foi possível copiar o gráfico."
+              : "Não foi possível salvar o gráfico.";
           return new Promise((r) => setTimeout(r, 2500));
         })
         .finally(() => {
-          botao.disabled = false;
+          irmaos?.forEach((b) => {
+            b.disabled = false;
+          });
           botao.removeAttribute("aria-busy");
-          botao.textContent = rotulo || "Salvar gráfico";
+          botao.textContent =
+            rotulo || (copiar ? "Copiar imagem" : "Salvar gráfico");
         });
     });
     document.addEventListener("click", (ev) => {

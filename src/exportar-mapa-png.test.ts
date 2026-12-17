@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { copiarCanvasPngOuBaixar } from "./cartao-clipboard";
 import {
   canvasParaBlob,
   distribuirLegenda,
@@ -9,6 +13,8 @@ import {
   slug,
   textoFonte,
 } from "./exportar-mapa-png";
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 describe("período e subtítulo", () => {
   it("abrevia o mês por extenso", () => {
@@ -114,5 +120,88 @@ describe("erros", () => {
       toBlob: (cb: (b: Blob | null) => void) => cb(blob),
     } as unknown as HTMLCanvasElement;
     await expect(canvasParaBlob(ok)).resolves.toBe(blob);
+  });
+});
+
+describe("copiar imagem do mapa", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function canvasComBlob(blob: Blob): HTMLCanvasElement {
+    return {
+      toBlob: (cb: (b: Blob | null) => void) => cb(blob),
+    } as unknown as HTMLCanvasElement;
+  }
+
+  function docFake(): Document & { _clicks: string[] } {
+    const clicks: string[] = [];
+    const a = {
+      href: "",
+      download: "",
+      rel: "",
+      click: () => {
+        clicks.push(a.download);
+      },
+      remove: () => undefined,
+    };
+    return {
+      createElement: () => a,
+      body: { appendChild: () => a },
+      _clicks: clicks,
+    } as unknown as Document & { _clicks: string[] };
+  }
+
+  it("expõe o botão Copiar imagem ao lado de Salvar imagem no HTML", () => {
+    const html = readFileSync(join(raiz, "index.html"), "utf8");
+    expect(html).toContain('id="salvar-imagem"');
+    expect(html).toContain('id="copiar-imagem"');
+    expect(html).toContain("copiar-imagem-mapa");
+    expect(html).toContain("Copiar imagem");
+  });
+
+  it("oculta Salvar e Copiar imagem em @media print", () => {
+    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
+    const blocoPrint = css.split("@media print")[1] ?? "";
+    expect(blocoPrint).toContain(".salvar-imagem");
+    expect(blocoPrint).toContain(".copiar-imagem-mapa");
+    expect(blocoPrint).toContain("#copiar-imagem");
+  });
+
+  it("copia via ClipboardItem e devolve 'copiado'", async () => {
+    const blob = new Blob(["png"], { type: "image/png" });
+    const write = vi.fn(async () => undefined);
+    class FakeClipboardItem {
+      constructor(public readonly items: Record<string, Blob>) {}
+    }
+    const doc = docFake();
+    const r = await copiarCanvasPngOuBaixar(
+      canvasComBlob(blob),
+      "quantos-carros-mapa-teste.png",
+      doc,
+      { write },
+      FakeClipboardItem as unknown as typeof ClipboardItem,
+    );
+    expect(r).toBe("copiado");
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(doc._clicks).toEqual([]);
+  });
+
+  it("faz fallback para download e devolve 'baixado'", async () => {
+    const blob = new Blob(["png"], { type: "image/png" });
+    const doc = docFake();
+    vi.stubGlobal("URL", {
+      createObjectURL: () => "blob:fake",
+      revokeObjectURL: () => undefined,
+    });
+    const r = await copiarCanvasPngOuBaixar(
+      canvasComBlob(blob),
+      "quantos-carros-mapa-teste.png",
+      doc,
+      undefined,
+      undefined,
+    );
+    expect(r).toBe("baixado");
+    expect(doc._clicks).toEqual(["quantos-carros-mapa-teste.png"]);
   });
 });

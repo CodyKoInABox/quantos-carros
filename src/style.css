@@ -1719,12 +1719,14 @@ html[data-tema="escuro"] .busca-estrela {
   max-width: 100%;
 }
 
-.ev-cabecalho .salvar-grafico {
+.ev-cabecalho .salvar-grafico,
+.ev-cabecalho .copiar-grafico {
   font-size: 0.85rem;
   white-space: nowrap;
 }
 
-.ev-cabecalho .salvar-grafico:disabled {
+.ev-cabecalho .salvar-grafico:disabled,
+.ev-cabecalho .copiar-grafico:disabled {
   opacity: 0.65;
   cursor: progress;
 }
@@ -3835,7 +3837,11 @@ input:disabled {
   .btn-favorito,
   [data-favorito],
   .salvar-grafico,
+  .copiar-grafico,
+  [data-copiar-grafico],
   .salvar-imagem,
+  .copiar-imagem-mapa,
+  #copiar-imagem,
   .baixar-cartao,
   [data-baixar-cartao],
   .copiar-cartao,
