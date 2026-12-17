@@ -95,7 +95,12 @@ describe("rotas de ranking", () => {
   it("lê a aba Estados do ranking", () => {
     expect(lerRota("#/ranking/estados")).toEqual({
       pagina: "ranking-estados",
-      estado: { indicador: "total", regiao: null, ordem: "desc" },
+      estado: {
+        indicador: "total",
+        tipo: "TOTAL",
+        regiao: null,
+        ordem: "desc",
+      },
     });
     expect(
       lerRota("#/ranking/estados?indicador=crescimento&regiao=nordeste"),
@@ -103,7 +108,19 @@ describe("rotas de ranking", () => {
       pagina: "ranking-estados",
       estado: {
         indicador: "crescimento",
+        tipo: "TOTAL",
         regiao: "nordeste",
+        ordem: "desc",
+      },
+    });
+    expect(
+      lerRota("#/ranking/estados?tipo=caminhao&indicador=tipo-pct"),
+    ).toEqual({
+      pagina: "ranking-estados",
+      estado: {
+        indicador: "tipo-pct",
+        tipo: "CAMINHAO",
+        regiao: null,
         ordem: "desc",
       },
     });

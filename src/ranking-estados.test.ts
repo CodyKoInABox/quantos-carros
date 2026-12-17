@@ -7,19 +7,32 @@ import {
   BOM_UTF8,
   ESTADO_PADRAO,
   SLUGS_ELETRICOS,
+  aoMudarIndicador,
+  aoMudarTipo,
   campoCsv,
   csvRankingEstados,
   ehRotaRankingEstados,
   eletricosPorUf,
   hashRankingEstados,
+  indicadoresParaTipo,
+  infoIndicadorEstados,
   lerEstadoRankingEstados,
   montarRankingEstados,
   nomeArquivoCsvEstados,
+  reconciliarTipoIndicador,
+  resolverTipoColuna,
 } from "./ranking-estados";
 import type { EstadoRankingEstados } from "./ranking-estados";
-import { crescimentoSerie, regiaoPorSlug } from "./regiao-estado";
+import {
+  agregarLugar,
+  coluna,
+  crescimentoSerie,
+  porMil,
+  regiaoPorSlug,
+} from "./regiao-estado";
 import { lerRota } from "./rotas";
 import { abasRanking } from "./ranking-municipios";
+import { slugTipo } from "./selecao";
 
 const ler = <T>(p: string): T =>
   JSON.parse(
@@ -278,5 +291,268 @@ describe("abas do ranking", () => {
     expect(abasRanking("municipios", null)).toContain(
       'href="#/ranking/estados"',
     );
+  });
+});
+
+describe("tipo de veículo (SENATRAN)", () => {
+  const tipos = meta.tipos;
+
+  it("resolve slug → coluna e ignora inválidos", () => {
+    expect(resolverTipoColuna(null)).toBe("TOTAL");
+    expect(resolverTipoColuna("total")).toBe("TOTAL");
+    expect(resolverTipoColuna("caminhao")).toBe("CAMINHAO");
+    expect(resolverTipoColuna("caminhao-trator")).toBe("CAMINHAO TRATOR");
+    expect(resolverTipoColuna("caminhonete")).toBe("CAMINHONETE");
+    expect(resolverTipoColuna("onibus")).toBe("ONIBUS");
+    expect(resolverTipoColuna("xyz-invalido")).toBe("TOTAL");
+    expect(resolverTipoColuna("caminhao", tipos)).toBe("CAMINHAO");
+  });
+
+  it("parse/serialização de &tipo= na URL canônica", () => {
+    expect(lerEstadoRankingEstados("#/ranking/estados?tipo=caminhao")).toEqual(
+      estado({ tipo: "CAMINHAO" }),
+    );
+    expect(hashRankingEstados(estado({ tipo: "CAMINHAO" }))).toBe(
+      "#/ranking/estados?tipo=caminhao",
+    );
+    expect(
+      hashRankingEstados(estado({ tipo: "CAMINHONETE", indicador: "por-mil" })),
+    ).toBe("#/ranking/estados?tipo=caminhonete&indicador=por-mil");
+    expect(
+      hashRankingEstados(
+        estado({ tipo: "ONIBUS", indicador: "tipo-pct", ordem: "asc" }),
+      ),
+    ).toBe("#/ranking/estados?tipo=onibus&indicador=tipo-pct&ordem=asc");
+    // TOTAL omitido na URL.
+    expect(hashRankingEstados(estado({ tipo: "TOTAL" }))).toBe(
+      "#/ranking/estados",
+    );
+    // Inválido → TOTAL.
+    expect(lerEstadoRankingEstados("#/ranking/estados?tipo=foguete")).toEqual(
+      estado(),
+    );
+    // tipo-pct sem tipo → total.
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?indicador=tipo-pct"),
+    ).toEqual(estado({ indicador: "total" }));
+    // Indicador fixo + tipo → tipo volta a TOTAL (indicador prevalece).
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?tipo=caminhao&indicador=crescimento",
+      ),
+    ).toEqual(estado({ indicador: "crescimento" }));
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?tipo=onibus&indicador=eletricos",
+      ),
+    ).toEqual(estado({ indicador: "eletricos" }));
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?tipo=caminhonete&indicador=motos-pct",
+      ),
+    ).toEqual(estado({ indicador: "motos-pct" }));
+    // Ida e volta com tipo.
+    for (const c of [
+      estado({ tipo: "CAMINHAO", indicador: "total" }),
+      estado({ tipo: "CAMINHONETE", indicador: "por-mil", regiao: "sul" }),
+      estado({ tipo: "UTILITARIO", indicador: "tipo-pct", ordem: "asc" }),
+      estado({
+        tipo: "CAMINHAO TRATOR",
+        indicador: "por-mil",
+        regiao: "nordeste",
+      }),
+    ]) {
+      const h = hashRankingEstados(c);
+      expect(lerEstadoRankingEstados(h)).toEqual(c);
+      expect(lerRota(h)).toEqual({ pagina: "ranking-estados", estado: c });
+    }
+  });
+
+  it("reconciliar / aoMudarTipo / aoMudarIndicador sem estados impossíveis", () => {
+    expect(reconciliarTipoIndicador("CAMINHAO", "crescimento")).toEqual({
+      tipo: "TOTAL",
+      indicador: "crescimento",
+    });
+    expect(reconciliarTipoIndicador("TOTAL", "tipo-pct")).toEqual({
+      tipo: "TOTAL",
+      indicador: "total",
+    });
+    expect(reconciliarTipoIndicador("ONIBUS", "tipo-pct")).toEqual({
+      tipo: "ONIBUS",
+      indicador: "tipo-pct",
+    });
+    expect(aoMudarTipo("CAMINHAO", "eletricos")).toEqual({
+      tipo: "CAMINHAO",
+      indicador: "total",
+    });
+    expect(aoMudarTipo("TOTAL", "tipo-pct")).toEqual({
+      tipo: "TOTAL",
+      indicador: "total",
+    });
+    expect(aoMudarTipo("CAMINHONETE", "por-mil")).toEqual({
+      tipo: "CAMINHONETE",
+      indicador: "por-mil",
+    });
+    expect(aoMudarIndicador("crescimento", "CAMINHAO")).toEqual({
+      tipo: "TOTAL",
+      indicador: "crescimento",
+    });
+    expect(aoMudarIndicador("tipo-pct", "CAMINHAO")).toEqual({
+      tipo: "CAMINHAO",
+      indicador: "tipo-pct",
+    });
+  });
+
+  it("rótulos dinâmicos e indicadores disponíveis por tipo", () => {
+    expect(indicadoresParaTipo("TOTAL")).toHaveLength(7);
+    expect(indicadoresParaTipo("CAMINHAO", tipos).map((i) => i.chave)).toEqual([
+      "total",
+      "por-mil",
+      "tipo-pct",
+    ]);
+    const info = infoIndicadorEstados(
+      { tipo: "CAMINHAO", indicador: "por-mil" },
+      tipos,
+    );
+    expect(info.rotulo).toMatch(/Caminhão/);
+    expect(info.rotulo).toMatch(/1\.000/);
+    expect(
+      infoIndicadorEstados({ tipo: "ONIBUS", indicador: "tipo-pct" }, tipos)
+        .coluna,
+    ).toMatch(/Ônibus|Onibus/i);
+  });
+
+  it("total / por-mil / % da frota para CAMINHAO e CAMINHONETE", () => {
+    for (const tipo of ["CAMINHAO", "CAMINHONETE"] as const) {
+      const rTotal = montarRankingEstados(
+        dados,
+        estado({ tipo, indicador: "total" }),
+      );
+      expect(rTotal.linhas.length).toBe(27);
+      for (const l of rTotal.linhas) {
+        const a = agregarLugar(dados, [l.uf]);
+        expect(l.valor).toBe(coluna(dados.frota, a, tipo));
+      }
+      for (let i = 1; i < rTotal.linhas.length; i++)
+        expect(rTotal.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+          rTotal.linhas[i]!.valor!,
+        );
+
+      const rMil = montarRankingEstados(
+        dados,
+        estado({ tipo, indicador: "por-mil", regiao: "sul" }),
+      );
+      expect(rMil.linhas.length).toBe(3);
+      for (const l of rMil.linhas) {
+        const a = agregarLugar(dados, [l.uf]);
+        expect(l.valor!).toBeCloseTo(
+          porMil(coluna(dados.frota, a, tipo), a.populacao)!,
+          9,
+        );
+      }
+
+      const rPct = montarRankingEstados(
+        dados,
+        estado({ tipo, indicador: "tipo-pct" }),
+      );
+      expect(rPct.linhas.length).toBe(27);
+      for (const l of rPct.linhas) {
+        const a = agregarLugar(dados, [l.uf]);
+        expect(l.valor!).toBeCloseTo(
+          (coluna(dados.frota, a, tipo) / a.total) * 100,
+          9,
+        );
+        expect(l.valor!).toBeGreaterThanOrEqual(0);
+        expect(l.valor!).toBeLessThanOrEqual(100);
+      }
+    }
+  });
+
+  it("ordem asc e filtro por região com tipo", () => {
+    const desc = montarRankingEstados(
+      dados,
+      estado({ tipo: "CAMINHAO", indicador: "total", regiao: "sul" }),
+    );
+    const asc = montarRankingEstados(
+      dados,
+      estado({
+        tipo: "CAMINHAO",
+        indicador: "total",
+        regiao: "sul",
+        ordem: "asc",
+      }),
+    );
+    expect(asc.linhas.map((l) => l.uf)).toEqual(
+      [...desc.linhas].reverse().map((l) => l.uf),
+    );
+
+    const nordeste = regiaoPorSlug("nordeste")!;
+    const rReg = montarRankingEstados(
+      dados,
+      estado({
+        tipo: "CAMINHONETE",
+        indicador: "tipo-pct",
+        regiao: "nordeste",
+      }),
+    );
+    expect(rReg.linhas.length).toBe(nordeste.ufs.length);
+    expect(rReg.linhas.every((l) => nordeste.ufs.includes(l.uf))).toBe(true);
+    expect(rReg.linhas.some((l) => l.uf === "SP")).toBe(false);
+  });
+
+  it("CSV e nome do arquivo incluem o tipo específico", () => {
+    const e = estado({ tipo: "CAMINHAO", indicador: "total", regiao: "sul" });
+    const r = montarRankingEstados(dados, e);
+    const csv = csvRankingEstados(r, e, tipos);
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(linhas[0]).toBe(
+      "Posição;UF;Estado;Região;Municípios;População;Caminhão;% do Brasil",
+    );
+    expect(linhas[1]!.startsWith("1;")).toBe(true);
+    expect(nomeArquivoCsvEstados(e)).toBe(
+      "ranking-estados-total-caminhao-sul.csv",
+    );
+
+    const eMil = estado({
+      tipo: "CAMINHONETE",
+      indicador: "por-mil",
+    });
+    const csvMil = csvRankingEstados(
+      montarRankingEstados(dados, eMil),
+      eMil,
+      tipos,
+    );
+    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Caminhonete por 1.000");
+    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Total de veículos");
+    expect(nomeArquivoCsvEstados(eMil)).toBe(
+      "ranking-estados-por-mil-caminhonete.csv",
+    );
+
+    const ePct = estado({ tipo: "ONIBUS", indicador: "tipo-pct" });
+    expect(nomeArquivoCsvEstados(ePct)).toBe(
+      "ranking-estados-tipo-pct-onibus.csv",
+    );
+    expect(slugTipo("CAMINHAO TRATOR")).toBe("caminhao-trator");
+    expect(
+      nomeArquivoCsvEstados(
+        estado({ tipo: "CAMINHAO TRATOR", indicador: "total", ordem: "asc" }),
+      ),
+    ).toBe("ranking-estados-total-caminhao-trator-menores.csv");
+  });
+
+  it("com tipo TOTAL, indicadores e URLs antigas continuam iguais", () => {
+    expect(hashRankingEstados(estado())).toBe("#/ranking/estados");
+    expect(
+      hashRankingEstados(
+        estado({
+          indicador: "crescimento",
+          regiao: "nordeste",
+          ordem: "asc",
+        }),
+      ),
+    ).toBe("#/ranking/estados?indicador=crescimento&regiao=nordeste&ordem=asc");
+    const r = montarRankingEstados(dados, estado());
+    expect(r.linhas[0]!.uf).toBe("SP");
+    expect(r.linhas.length).toBe(27);
   });
 });
