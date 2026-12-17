@@ -4036,6 +4036,11 @@ input:disabled {
   margin: 0 0 0.45rem;
 }
 
+.exc-geo-acoes {
+  margin: 0.45rem 0 0;
+  font-size: 0.9rem;
+}
+
 .exc-geo-lista {
   list-style: none;
   margin: 0;
@@ -4565,6 +4570,7 @@ input:disabled {
   .exc-comparativos,
   .exc-geo-carregar,
   .exc-geo-modos,
+  .exc-geo-acoes,
   .ev-controles,
   .br-ordem-seletor,
   .ev-dica,

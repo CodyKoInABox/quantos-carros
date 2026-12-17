@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { BOM_UTF8 } from "./csv";
 import type { Dados } from "./dados";
+import { ESTADO_EXCLUSIVOS_PADRAO, type EstadoExclusivos } from "./exclusivos";
 import {
   agregarExclusivosPorLocal,
+  csvExclusivosGeoCidades,
   linkCompararTopCidadesExclusivos,
   linkCompararTopEstadosExclusivos,
+  nomeArquivoCsvExclusivosGeo,
   POP_MINIMA_EXCLUSIVOS_PER_CAPITA,
   somarPosicoesMarcas,
+  type CidadeExclusivosGeo,
 } from "./exclusivos-geo";
 import type { ArquivoMarca } from "./mm";
 
@@ -87,6 +92,13 @@ describe("agregarExclusivosPorLocal", () => {
     [3, 30], // São Paulo SP — pop 100k
   ]);
 
+  it("sem limite devolve todas as cidades e estados", () => {
+    const r = agregarExclusivosPorLocal(dados, porPosicao);
+    expect(r.cidadesPorTotal).toHaveLength(4);
+    expect(r.cidadesPor100Mil).toHaveLength(3);
+    expect(r.estados).toHaveLength(3);
+  });
+
   it("ordena cidades por total e calcula por 100 mil", () => {
     const r = agregarExclusivosPorLocal(dados, porPosicao, 10);
     expect(r.total).toBe(64);
@@ -141,6 +153,113 @@ describe("agregarExclusivosPorLocal", () => {
       estados: [],
       cidadesComRegistro: 0,
     });
+  });
+});
+
+describe("csvExclusivosGeoCidades", () => {
+  const cidade = (
+    parcial: Partial<CidadeExclusivosGeo> & Pick<CidadeExclusivosGeo, "codigo">,
+  ): CidadeExclusivosGeo => ({
+    nome: "São Paulo",
+    uf: "SP",
+    populacao: 100_000,
+    total: 30,
+    por100Mil: 30,
+    ...parcial,
+  });
+
+  it("inclui BOM, cabeçalho e valores por 100 mil hab.", () => {
+    const csv = csvExclusivosGeoCidades(
+      [cidade({ codigo: "3550308", por100Mil: 30.5 })],
+      "2026-01",
+    );
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const linhas = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n");
+    expect(linhas[0]).toBe(
+      "codigo_ibge;municipio;uf;populacao;veiculos;por_100mil_hab;mes",
+    );
+    expect(linhas[1]).toBe("3550308;São Paulo;SP;100000;30;30,50;2026-01");
+  });
+
+  it("escapa separador e aspas no município", () => {
+    const csv = csvExclusivosGeoCidades(
+      [
+        cidade({
+          codigo: "9999999",
+          nome: 'Foo; "Bar"',
+          uf: "RJ",
+          populacao: 1,
+          total: 2,
+          por100Mil: 200_000,
+        }),
+      ],
+      "2026-02",
+    );
+    const linhas = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n");
+    expect(linhas[1]).toBe('9999999;"Foo; ""Bar""";RJ;1;2;200000,00;2026-02');
+  });
+
+  it("lista vazia gera só cabeçalho", () => {
+    const csv = csvExclusivosGeoCidades([], "2026-01");
+    expect(csv).toBe(
+      BOM_UTF8 +
+        "codigo_ibge;municipio;uf;populacao;veiculos;por_100mil_hab;mes\r\n",
+    );
+  });
+});
+
+describe("nomeArquivoCsvExclusivosGeo", () => {
+  const estado = (
+    parcial: Partial<EstadoExclusivos> = {},
+  ): EstadoExclusivos => ({
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    ...parcial,
+  });
+
+  it("nomeia sem filtros extras", () => {
+    expect(nomeArquivoCsvExclusivosGeo(estado(), "total", "2026-01")).toBe(
+      "quantos-carros-exclusivos-geo-total-2026-01.csv",
+    );
+    expect(nomeArquivoCsvExclusivosGeo(estado(), "por100mil", "2026-01")).toBe(
+      "quantos-carros-exclusivos-geo-por100mil-2026-01.csv",
+    );
+  });
+
+  it("inclui categoria, país e raridades", () => {
+    expect(
+      nomeArquivoCsvExclusivosGeo(
+        estado({ categoria: "superesportivos" }),
+        "total",
+        "2026-01",
+      ),
+    ).toBe("quantos-carros-exclusivos-geo-total-superesportivos-2026-01.csv");
+    expect(
+      nomeArquivoCsvExclusivosGeo(
+        estado({ pais: "italia" }),
+        "total",
+        "2026-01",
+      ),
+    ).toBe("quantos-carros-exclusivos-geo-total-italia-2026-01.csv");
+    expect(
+      nomeArquivoCsvExclusivosGeo(
+        estado({ raras: true }),
+        "por100mil",
+        "2026-01",
+      ),
+    ).toBe("quantos-carros-exclusivos-geo-por100mil-raras-2026-01.csv");
+    expect(
+      nomeArquivoCsvExclusivosGeo(
+        estado({
+          categoria: "alto-luxo",
+          pais: "reino-unido",
+          raras: true,
+        }),
+        "por100mil",
+        "2026-03",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-geo-por100mil-alto-luxo-reino-unido-raras-2026-03.csv",
+    );
   });
 });
 
