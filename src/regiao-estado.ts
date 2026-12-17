@@ -216,6 +216,38 @@ export function posicaoEntre(
   return { posicao: maiores + 1, de };
 }
 
+/**
+ * Hash do ranking de estados para a posição clicável no resumo de `#/estado/<uf>`.
+ * Equivale a `hashRankingEstados({ indicador, tipo: "TOTAL", regiao, ordem: "desc" })`
+ * (implementado aqui para evitar dependência circular com `ranking-estados`).
+ * `regiao` null = Brasil; slug = só aquela região.
+ */
+export function hrefRankingPosicaoEstado(
+  indicador: "total" | "por-mil",
+  regiao: string | null = null,
+): string {
+  const p = new URLSearchParams();
+  if (indicador !== "total") p.set("indicador", indicador);
+  if (regiao) p.set("regiao", regiao);
+  const q = p.toString();
+  return "#/ranking/estados" + (q ? "?" + q : "");
+}
+
+/**
+ * Posição de `uf` entre os estados da própria região (subset de `valores`).
+ * Sem região conhecida, devolve null.
+ */
+export function posicaoEstadoNaRegiao(
+  valores: Map<string, number | null>,
+  uf: string,
+  regiao: Regiao | null = regiaoDaUf(uf),
+): { posicao: number; de: number } | null {
+  if (!regiao) return null;
+  const naRegiao = new Map<string, number | null>();
+  for (const u of regiao.ufs) naRegiao.set(u, valores.get(u) ?? null);
+  return posicaoEntre(naRegiao, uf.toUpperCase());
+}
+
 export interface ResumoEstado {
   uf: string;
   nome: string;

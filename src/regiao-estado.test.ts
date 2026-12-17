@@ -6,6 +6,7 @@ import {
   crescimentoSerie,
   distribuicaoTipos,
   ehOrdemEstadosRegiao,
+  hrefRankingPosicaoEstado,
   indiceBase100,
   linkCompararTopEstadosRegiao,
   lugarEstado,
@@ -13,12 +14,14 @@ import {
   ordenarEstadosRegiao,
   porMil,
   posicaoEntre,
+  posicaoEstadoNaRegiao,
   regiaoDaUf,
   regiaoPorSlug,
   resumoPorUf,
   topMunicipios,
 } from "./regiao-estado";
 import type { ResumoEstado } from "./regiao-estado";
+import { hashRankingEstados, lerEstadoRankingEstados } from "./ranking-estados";
 import { hashEstado, hashRegiao, lerRota } from "./rotas";
 import {
   buscar,
@@ -150,6 +153,29 @@ describe("agregados", () => {
     expect(posicaoEntre(new Map([["A", null]]), "A")).toBeNull();
     expect(posicaoEntre(new Map([["A", 1]]), "B")).toBeNull();
   });
+  it("posição do estado na própria região", () => {
+    const totais = new Map<string, number | null>([
+      ["SP", 1100],
+      ["RJ", 300],
+      ["MG", 500],
+      ["ES", 100],
+      ["PR", 200],
+      ["SC", 50],
+      ["RS", 250],
+    ]);
+    expect(posicaoEstadoNaRegiao(totais, "SP")).toEqual({
+      posicao: 1,
+      de: 4,
+    });
+    expect(posicaoEstadoNaRegiao(totais, "pr")).toEqual({
+      posicao: 2,
+      de: 3,
+    });
+    expect(posicaoEstadoNaRegiao(totais, "XX")).toBeNull();
+    expect(
+      posicaoEstadoNaRegiao(totais, "SP", regiaoPorSlug("sul")),
+    ).toBeNull();
+  });
   it("top municípios", () => {
     const sp = agregarLugar(dados, ["SP"]);
     expect(topMunicipios(sp.lista, "total", 1).map((m) => m.nome)).toEqual([
@@ -187,6 +213,40 @@ describe("agregados", () => {
       agregarLugar(dados, null),
     );
     expect(vazio[0]!.pct).toBeNull();
+  });
+});
+
+describe("hrefRankingPosicaoEstado", () => {
+  it("round-trip Brasil e com região (total e por-mil)", () => {
+    for (const indicador of ["total", "por-mil"] as const) {
+      for (const regiao of [null, "sudeste", "sul"] as const) {
+        const href = hrefRankingPosicaoEstado(indicador, regiao);
+        expect(lerEstadoRankingEstados(href)).toEqual({
+          indicador,
+          tipo: "TOTAL",
+          regiao,
+          ordem: "desc",
+        });
+      }
+    }
+  });
+  it("hashes canônicos iguais a hashRankingEstados", () => {
+    for (const indicador of ["total", "por-mil"] as const) {
+      for (const regiao of [null, "nordeste", "centro-oeste"] as const) {
+        expect(hrefRankingPosicaoEstado(indicador, regiao)).toBe(
+          hashRankingEstados({
+            indicador,
+            tipo: "TOTAL",
+            regiao,
+            ordem: "desc",
+          }),
+        );
+      }
+    }
+    expect(hrefRankingPosicaoEstado("total")).toBe("#/ranking/estados");
+    expect(hrefRankingPosicaoEstado("por-mil", "centro-oeste")).toBe(
+      "#/ranking/estados?indicador=por-mil&regiao=centro-oeste",
+    );
   });
 });
 
