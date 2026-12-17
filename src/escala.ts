@@ -129,3 +129,41 @@ export function limitesParaValores(
   }
   return limitesQuantis(v, classes);
 }
+
+/** Paleta divergente (vermelho = queda, azul = crescimento), segura para daltonismo. */
+export const CORES_DIVERGENTE = [
+  "#b2182b",
+  "#ef8a62",
+  "#fddbc7",
+  "#d1e5f0",
+  "#67a9cf",
+  "#2166ac",
+  "#053061",
+];
+
+/**
+ * Limites fixos do crescimento em %: abaixo de 0 (queda), 0–25, 25–50, 50–100,
+ * 100–150, 150–200 e 200 ou mais.
+ */
+export const LIMITES_CRESCIMENTO = [0, 25, 50, 100, 150, 200];
+
+/**
+ * Como `expressaoCor`, mas aceita valores negativos (crescimento negativo).
+ * Só municípios sem valor no feature-state ficam cinza.
+ */
+export function expressaoCorComNegativos(
+  campo: string,
+  limites: number[],
+  cores: string[],
+): ExpressionSpecification {
+  const passos: unknown[] = ["step", ["feature-state", campo], cores[0]];
+  limites.forEach((limite, i) => {
+    passos.push(limite, cores[i + 1]);
+  });
+  return [
+    "case",
+    ["==", ["feature-state", campo], null],
+    COR_SEM_DADOS,
+    passos,
+  ] as unknown as ExpressionSpecification;
+}

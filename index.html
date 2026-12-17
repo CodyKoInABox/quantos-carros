@@ -57,6 +57,33 @@
         >
       </fieldset>
       <p id="filtro-ativo" class="filtro-ativo" role="status" hidden></p>
+      <details class="controle linha-tempo" id="linha-tempo" hidden>
+        <summary>Período</summary>
+        <div class="linha-tempo-corpo">
+          <button
+            type="button"
+            id="lt-play"
+            class="lt-play"
+            aria-label="Animar ano a ano"
+            title="Animar ano a ano"
+          >
+            ▶
+          </button>
+          <input
+            type="range"
+            id="lt-slider"
+            min="0"
+            max="0"
+            value="0"
+            aria-label="Período do mapa"
+          />
+          <output id="lt-rotulo" for="lt-slider"></output>
+          <label class="lt-crescimento-opcao"
+            ><input type="checkbox" id="lt-crescimento" /> Crescimento 2013 →
+            2026</label
+          >
+        </div>
+      </details>
     </div>
     <main id="mapa-area">
       <div
