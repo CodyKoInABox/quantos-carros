@@ -162,8 +162,11 @@ describe("página sobre", () => {
   });
 
   it("menciona Composição por categoria, busca de exclusivos, cartão em destaques, Só exclusivas e selo no comparador MM", () => {
-    expect(html).toContain("Composição por categoria");
-    expect(html).toContain("clique na barra ou na legenda filtra via ?cat=");
+    expect(html).toContain("Por categoria");
+    expect(html).toContain("Por país de origem");
+    expect(html).toContain(
+      "clique no segmento ou na legenda filtra via ?cat= ou ?pais=",
+    );
     expect(html).toContain(
       "Marcas exclusivas e suas categorias (exclusivos, superesportivos, alto luxo, luxo, raridades)",
     );
@@ -190,6 +193,17 @@ describe("página sobre", () => {
     );
     expect(html).toContain("expansão para top 25 cidades / todos os estados");
     expect(html).toContain("Baixar CSV (cidades)");
+  });
+
+  it("menciona Outros estados da região e Outras regiões do Brasil com atalhos de comparação", () => {
+    expect(html).toContain("Outros estados da região");
+    expect(html).toContain(
+      "por porte populacional, com comparação 1×1 e atalho para #/comparar/estados",
+    );
+    expect(html).toContain("Outras regiões do Brasil");
+    expect(html).toContain(
+      "por porte populacional, com comparação 1×1, atalho para #/comparar/regioes e link para #/brasil",
+    );
   });
 
   it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {

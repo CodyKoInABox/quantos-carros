@@ -9,7 +9,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - Mapa coroplético por município (frota, por 1.000 hab., % da frota, crescimento 2013 → 2026), com **presets rápidos** de um clique
 - Páginas de Brasil, região, estado, município, marca e modelo, com barra de **Composição da frota** e seção **Marcas exclusivas** na hierarquia geográfica
 - Rankings (marcas/modelos, municípios e estados) com **presets rápidos**, filtro por **Tipo de veículo** (SENATRAN), **Só exclusivas** (`?exclusivas=1`) no ranking de marcas/modelos, resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) e destaques com **chips de região**, filtro por região/UF, cartão **Marcas exclusivas** e **Baixar CSV**
-- **Exclusivos** (`#/exclusivos`): marcas exclusivas e superesportivos do RENAVAM (barra empilhada **Composição por categoria**, filtro por categoria e por **País de origem** (`?pais=`), busca, ordenação, Só raridades, Comparar top 3, CSV, cartão PNG e seção sob demanda **Onde estão no Brasil?** com top 25/todos os estados e **Baixar CSV (cidades)**)
+- **Exclusivos** (`#/exclusivos`): marcas exclusivas e superesportivos do RENAVAM (barra empilhada com alternância **Por categoria** / **Por país de origem**, filtros `?cat=` / `?pais=`, busca, ordenação, Só raridades, Comparar top 3, CSV, cartão PNG e seção sob demanda **Onde estão no Brasil?** com top 25/todos os estados e **Baixar CSV (cidades)**)
 - Busca do topo (inclui `#/exclusivos` e suas categorias) com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
 - **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques (com recorte região/UF), exclusivos, rankings (municípios, estados e marcas/modelos, com top 5 do recorte) e nas 5 abas do Comparador; Copiar imagem faz fallback para download se a Clipboard API falhar
@@ -297,6 +297,10 @@ A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas 
 - marcas e modelos mais comuns, com miniaturas e **Comparar top 3** em cada lista;
 - **Marcas exclusivas no estado** / **na região** (mesma seção compacta da cidade: chips,
   **Comparar top 3** / **Comparar as 2** e link para `#/exclusivos`; some se não houver nenhuma);
+- na página do estado, **Outros estados da região** (até 4, ordenados por porte populacional),
+  com comparação 1×1 e atalho 1-clique para `#/comparar/estados`;
+- na página da região, **Outras regiões do Brasil** (ordenadas por porte populacional), com
+  comparação 1×1, atalho 1-clique para `#/comparar/regioes` e link para `#/brasil`;
 - perfil da frota: combustível, cor e idade, comparados com o Brasil;
 - **Baixar CSV**, **Baixar cartão PNG** / **Copiar imagem**, link **Comparar** (estado →
   `#/comparar/estados`; região → `#/comparar/regioes`) e atalho para **Destaques do estado** /
@@ -366,11 +370,12 @@ icônicos, elétricos exclusivos e motos exclusivas. Os totais vêm do `mm/indic
 números). Dá para filtrar por categoria (`?cat=`), por **País de origem** (`?pais=<slug>`), buscar
 por marca/modelo/origem, ordenar (maior frota, mais raras primeiro, A–Z) e marcar **Só raridades
 (< 10)**. O filtro de país combina com categoria, busca, raridades e ordenação; resumo, CSV,
-cartão PNG, **Comparar top 3** e **Onde estão no Brasil?** acompanham o recorte. Na visão
-**Todas**, a barra empilhada **Composição por categoria** (quando há ≥ 2 categorias com frota no
-recorte) permite filtrar clicando no segmento ou na legenda (`?cat=`). Cada cartão mostra até 3
-modelos clicáveis da marca; há comparativos prontos em 1 clique, **Comparar top 3** com as
-primeiras do recorte, **Baixar CSV** e **Baixar cartão PNG** / **Copiar imagem** (1200×630).
+cartão PNG, **Comparar top 3** e **Onde estão no Brasil?** acompanham o recorte. A barra
+empilhada de composição alterna entre **Por categoria** e **Por país de origem** (toggle quando
+ambos têm ≥ 2 grupos; senão mostra o eixo disponível) e permite filtrar clicando no segmento ou
+na legenda (`?cat=` / `?pais=<slug>`). Cada cartão mostra até 3 modelos clicáveis da marca; há
+comparativos prontos em 1 clique, **Comparar top 3** com as primeiras do recorte, **Baixar CSV**
+e **Baixar cartão PNG** / **Copiar imagem** (1200×630).
 
 A seção sob demanda **Onde estão no Brasil?** carrega (sob clique, com cache em memória) o top 10
 de municípios por total ou por 100 mil hab. (piso de 20 mil hab. no per capita) e o top 10 de
