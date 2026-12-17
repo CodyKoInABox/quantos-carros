@@ -71,15 +71,27 @@ describe("página sobre", () => {
   it("tem atalhos para destaques, rankings e comparador", () => {
     expect(html).toContain('href="#/destaques"');
     expect(html).toContain('href="#/ranking"');
+    expect(html).toContain('href="#/ranking/municipios"');
+    expect(html).toContain('href="#/ranking/estados"');
     expect(html).toContain('href="#/comparar"');
+    expect(html).toContain('href="#/comparar/estados"');
+    expect(html).toContain('href="#/comparar/regioes"');
     expect(html).toContain('href="#/brasil"');
     expect(html).toContain("Explorar o site");
+    expect(html).toContain("Favoritas");
+    expect(html).toContain("Imprimir / PDF");
+    expect(html).toContain("<kbd>?</kbd>");
+    expect(html).toContain("<kbd>g</kbd>");
   });
 
-  it("explica a privacidade de Minha cidade e do fallback de fotos", () => {
+  it("explica a privacidade de Minha cidade, Recentes, Favoritas e fotos", () => {
     expect(html).toContain("Privacidade");
     expect(html).toContain("Minha cidade");
     expect(html).toContain("100% no navegador");
+    expect(html).toContain("qc-busca-recentes");
+    expect(html).toContain("qc-favoritos");
+    expect(html).toContain("qc-tema");
+    expect(html).toContain("localStorage");
     expect(html).toContain("Wikidata");
     expect(html).toContain("Não há backend nem rastreamento");
   });
