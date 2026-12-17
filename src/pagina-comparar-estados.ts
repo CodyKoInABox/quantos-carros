@@ -25,6 +25,11 @@ import {
 } from "./comparar-estados";
 import type { ResumoEstadoCmp } from "./comparar-estados";
 import {
+  renderizarComposicaoComparativa,
+  valoresPorTipoDeLinha,
+} from "./composicao-frota";
+import { agregarLugar } from "./regiao-estado";
+import {
   carregarMetaHistorico,
   carregarNacionalHistorico,
   indicesDaVisao,
@@ -357,6 +362,13 @@ function secaoResumo(
   );
 }
 
+function frotaEstado(dados: Dados, uf: string): Record<string, number> {
+  const a = agregarLugar(dados, [uf]);
+  const frota = valoresPorTipoDeLinha(dados.frota.colunas, a.colunas);
+  frota.TOTAL = a.total;
+  return frota;
+}
+
 function secaoTipos(dados: Dados, cols: EstadoCol[]): string {
   const linhas = distribuicaoTiposEstados(
     dados,
@@ -382,8 +394,16 @@ function secaoTipos(dados: Dados, cols: EstadoCol[]): string {
       );
     })
     .join("");
+  const composicao = renderizarComposicaoComparativa(
+    cols.map((c) => ({
+      rotulo: `${c.nome} (${c.uf})`,
+      frota: frotaEstado(dados, c.uf),
+      cor: c.cor,
+    })),
+  );
   return (
     `<section class="secao"><h3>Frota por tipo de veículo</h3>` +
+    composicao +
     tabela("Tipo", cols, corpo, "cmp-tipos") +
     `<p class="nota">% da frota total do estado e quantidade. Em destaque, a maior participação. As barras comparam a participação na frota (a maior vale 100%).</p></section>`
   );

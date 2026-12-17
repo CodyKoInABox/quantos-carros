@@ -1442,6 +1442,91 @@ html[data-tema="escuro"] .busca-estrela {
   color: var(--cor-texto-suave);
 }
 
+/* Comparador: uma barra empilhada por item + legenda compartilhada. */
+.composicao-frota--comparativa {
+  margin-bottom: 1.1rem;
+}
+
+.composicao-sub {
+  margin: -0.15rem 0 0.65rem;
+  font-size: 0.82rem;
+  color: var(--cor-texto-suave);
+}
+
+.composicao-cmp-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  list-style: none;
+  margin: 0 0 0.65rem;
+  padding: 0;
+  min-width: 0;
+}
+
+.composicao-cmp-linha {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 10.5rem) minmax(0, 1fr);
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.composicao-cmp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.4rem;
+  min-width: 0;
+}
+
+.composicao-cmp-cor {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  align-self: center;
+  background: var(--cmp-cor, var(--cor-texto-suave));
+}
+
+.composicao-cmp-rotulo {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cor-texto);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.composicao-cmp-total {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+}
+
+.composicao-frota--comparativa .composicao-barra {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+}
+
+.composicao-frota--comparativa .composicao-legenda {
+  margin-top: 0.15rem;
+}
+
+@media (max-width: 600px) {
+  .composicao-cmp-linha {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .composicao-cmp-rotulo {
+    white-space: normal;
+  }
+}
+
 @media (max-width: 600px) {
   .tabela-cartoes td.mapa-celula {
     flex-basis: 100%;
@@ -3907,7 +3992,8 @@ input:disabled {
   .cmp-mm-cartao,
   .composicao-barra,
   .composicao-seg,
-  .composicao-ponto {
+  .composicao-ponto,
+  .composicao-cmp-cor {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }

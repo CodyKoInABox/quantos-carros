@@ -199,3 +199,119 @@ export function renderizarComposicaoFrota(
     `</div>`
   );
 }
+
+export interface ItemComposicaoComparativa {
+  rotulo: string;
+  /** Quantidades por coluna SENATRAN; `TOTAL` opcional (senão soma as demais). */
+  frota: Readonly<Record<string, number>>;
+  /** Cor do item no comparador (ponto ao lado do rótulo). */
+  cor?: string;
+}
+
+/** Total da frota: usa `TOTAL` se existir; senão soma as demais chaves. */
+export function totalDaFrota(frota: Readonly<Record<string, number>>): number {
+  if (Object.prototype.hasOwnProperty.call(frota, "TOTAL")) {
+    return frota.TOTAL ?? 0;
+  }
+  let s = 0;
+  for (const v of Object.values(frota)) s += v || 0;
+  return s;
+}
+
+function segmentosBarra(visiveis: readonly FatiaComposicao[]): string {
+  return visiveis
+    .map(
+      (f) =>
+        `<span class="composicao-seg composicao-seg--${f.id}" style="flex-grow:${f.quantidade}" title="${esc(rotuloTooltip(f))}"></span>`,
+    )
+    .join("");
+}
+
+function ariaComposicao(
+  prefixo: string,
+  visiveis: readonly FatiaComposicao[],
+): string {
+  return `${prefixo}: ${visiveis
+    .map((f) => `${f.rotulo} ${formatarPct(f.percentual)}`)
+    .join("; ")}`;
+}
+
+/**
+ * Barras empilhadas lado a lado para o Comparador (cidades/estados/regiões).
+ * Uma barra por item + legenda compartilhada. `""` se nenhum item tiver frota > 0.
+ */
+export function renderizarComposicaoComparativa(
+  itens: ReadonlyArray<ItemComposicaoComparativa>,
+): string {
+  if (!itens.length) return "";
+
+  type Linha = {
+    rotulo: string;
+    cor?: string;
+    total: number;
+    visiveis: FatiaComposicao[];
+  };
+
+  const linhas: Linha[] = [];
+  const idsLegenda = new Set<IdGrupoComposicao>();
+
+  for (const item of itens) {
+    const total = totalDaFrota(item.frota);
+    if (!(total > 0)) continue;
+    const visiveis = calcularComposicaoFrota(item.frota, total).filter(
+      (f) => f.quantidade > 0,
+    );
+    if (!visiveis.length) continue;
+    for (const f of visiveis) idsLegenda.add(f.id);
+    linhas.push({
+      rotulo: item.rotulo,
+      cor: item.cor,
+      total,
+      visiveis,
+    });
+  }
+
+  if (!linhas.length) return "";
+
+  const barras = linhas
+    .map((l) => {
+      const ponto =
+        l.cor !== undefined
+          ? `<span class="composicao-cmp-cor" style="--cmp-cor:${l.cor}" aria-hidden="true"></span>`
+          : "";
+      const aria = ariaComposicao(
+        `Composição da frota de ${l.rotulo}`,
+        l.visiveis,
+      );
+      return (
+        `<li class="composicao-cmp-linha">` +
+        `<div class="composicao-cmp-meta">` +
+        ponto +
+        `<span class="composicao-cmp-rotulo">${esc(l.rotulo)}</span>` +
+        `<span class="composicao-cmp-total">${esc(formatarInteiro(l.total))}</span>` +
+        `</div>` +
+        `<div class="composicao-barra" role="img" aria-label="${esc(aria)}">${segmentosBarra(l.visiveis)}</div>` +
+        `</li>`
+      );
+    })
+    .join("");
+
+  const itensLegenda = GRUPOS_COMPOSICAO.filter((g) => idsLegenda.has(g.id))
+    .map(
+      (g) =>
+        `<li class="composicao-item">` +
+        `<span class="composicao-ponto composicao-ponto--${g.id}" aria-hidden="true"></span>` +
+        `<span class="composicao-rotulo">${esc(g.rotulo)}</span>` +
+        `</li>`,
+    )
+    .join("");
+
+  return (
+    `<div class="composicao-frota composicao-frota--comparativa">` +
+    `<h4 class="composicao-titulo">Composição da frota</h4>` +
+    `<p class="composicao-sub">Participação dos grupos de tipos em cada lugar.</p>` +
+    `<ul class="composicao-cmp-lista">${barras}</ul>` +
+    `<ul class="composicao-legenda">${itensLegenda}</ul>` +
+    `</div>`
+  );
+}
