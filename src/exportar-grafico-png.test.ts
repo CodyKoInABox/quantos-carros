@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { canvasParaBlobPng, copiarCanvasPngOuBaixar } from "./cartao-clipboard";
 import { canvasParaBlob } from "./exportar-mapa-png";
 import {
   formatarLugarTitulo,
@@ -8,7 +9,10 @@ import {
   periodoDoTituloSecao,
   resolverVarsCss,
   slug,
+  TEMPO_FEEDBACK_GRAFICO_MS,
   textoFonte,
+  TEXTO_IMAGEM_BAIXADA,
+  TEXTO_IMAGEM_COPIADA,
 } from "./exportar-grafico-png";
 
 describe("título e subtítulo do gráfico", () => {
@@ -111,5 +115,85 @@ describe("erros", () => {
       toBlob: (cb: (b: Blob | null) => void) => cb(new Blob([])),
     } as unknown as HTMLCanvasElement;
     await expect(canvasParaBlob(vazio)).rejects.toThrow(/PNG/);
+  });
+});
+
+describe("copiar imagem do gráfico", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function canvasComBlob(blob: Blob): HTMLCanvasElement {
+    return {
+      toBlob: (cb: (b: Blob | null) => void) => cb(blob),
+    } as unknown as HTMLCanvasElement;
+  }
+
+  function docFake(): Document & { _clicks: string[] } {
+    const clicks: string[] = [];
+    const a = {
+      href: "",
+      download: "",
+      rel: "",
+      click: () => {
+        clicks.push(a.download);
+      },
+      remove: () => undefined,
+    };
+    return {
+      createElement: () => a,
+      body: { appendChild: () => a },
+      _clicks: clicks,
+    } as unknown as Document & { _clicks: string[] };
+  }
+
+  it("reexporta feedback de cópia/fallback usados na UI", () => {
+    expect(TEXTO_IMAGEM_COPIADA).toBe("Imagem copiada");
+    expect(TEXTO_IMAGEM_BAIXADA).toBe("Imagem baixada");
+    expect(TEMPO_FEEDBACK_GRAFICO_MS).toBe(1800);
+  });
+
+  it("copia via ClipboardItem e devolve 'copiado'", async () => {
+    const blob = new Blob(["png"], { type: "image/png" });
+    const write = vi.fn(async () => undefined);
+    class FakeClipboardItem {
+      constructor(public readonly items: Record<string, Blob>) {}
+    }
+    const doc = docFake();
+    const r = await copiarCanvasPngOuBaixar(
+      canvasComBlob(blob),
+      "quantos-carros-evolucao-teste.png",
+      doc,
+      { write },
+      FakeClipboardItem as unknown as typeof ClipboardItem,
+    );
+    expect(r).toBe("copiado");
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(doc._clicks).toEqual([]);
+    await expect(canvasParaBlobPng(canvasComBlob(blob))).resolves.toBe(blob);
+  });
+
+  it("faz fallback para download e devolve 'baixado'", async () => {
+    const blob = new Blob(["png"], { type: "image/png" });
+    const write = vi.fn(async () => {
+      throw new Error("Permission denied");
+    });
+    class FakeClipboardItem {
+      constructor(public readonly items: Record<string, Blob>) {}
+    }
+    const doc = docFake();
+    vi.stubGlobal("URL", {
+      createObjectURL: () => "blob:fake",
+      revokeObjectURL: () => undefined,
+    });
+    const r = await copiarCanvasPngOuBaixar(
+      canvasComBlob(blob),
+      "quantos-carros-evolucao-teste.png",
+      doc,
+      { write },
+      FakeClipboardItem as unknown as typeof ClipboardItem,
+    );
+    expect(r).toBe("baixado");
+    expect(doc._clicks).toEqual(["quantos-carros-evolucao-teste.png"]);
   });
 });

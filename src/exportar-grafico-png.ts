@@ -8,6 +8,10 @@
  */
 
 import {
+  copiarCanvasPngOuBaixar,
+  type ResultadoCopiaCartao,
+} from "./cartao-clipboard";
+import {
   baixarBlob,
   canvasParaBlob,
   CORES_EXPORTACAO,
@@ -17,10 +21,25 @@ import {
   type ItemLegenda,
   type TemaExportacao,
 } from "./exportar-mapa-png";
+import {
+  TEMPO_FEEDBACK_GRAFICO_MS,
+  TEXTO_BOTAO_COPIAR_GRAFICO,
+  TEXTO_BOTAO_SALVAR_GRAFICO,
+  TEXTO_IMAGEM_BAIXADA,
+  TEXTO_IMAGEM_COPIADA,
+} from "./salvar-grafico";
 
-export type { TemaExportacao, ItemLegenda };
+export type { TemaExportacao, ItemLegenda, ResultadoCopiaCartao };
 
-export { textoFonte, slug };
+export {
+  textoFonte,
+  slug,
+  TEMPO_FEEDBACK_GRAFICO_MS,
+  TEXTO_BOTAO_COPIAR_GRAFICO,
+  TEXTO_BOTAO_SALVAR_GRAFICO,
+  TEXTO_IMAGEM_BAIXADA,
+  TEXTO_IMAGEM_COPIADA,
+};
 
 /** Propriedades CSS relevantes para o desenho do SVG. */
 const PROPS_SVG = [
@@ -462,13 +481,15 @@ export interface OpcoesSalvarGrafico {
   doc?: Document;
 }
 
-/**
- * Serializa o SVG da seção, compõe o PNG e dispara o download.
- * Lança se o SVG estiver ausente ou a rasterização falhar.
- */
-export async function salvarGraficoDaSecao(
+export interface ResultadoGraficoPagina {
+  nome: string;
+  resultado: ResultadoCopiaCartao;
+}
+
+/** Serializa o SVG da seção e monta o canvas PNG (sem baixar nem copiar). */
+export async function gerarCanvasGraficoDaSecao(
   o: OpcoesSalvarGrafico,
-): Promise<string> {
+): Promise<{ canvas: HTMLCanvasElement; nome: string }> {
   const doc = o.doc ?? document;
   const ctx = lerContextoGrafico(o.secao, doc);
   const clone = clonarSvgParaExportacao(ctx.svg);
@@ -488,7 +509,7 @@ export async function salvarGraficoDaSecao(
 
   const xml = serializarSvg(clone);
   const img = await carregarImagem(svgParaDataUrl(xml));
-  const imagem = comporImagemGrafico({
+  const canvas = comporImagemGrafico({
     grafico: img,
     larguraCss,
     alturaCss,
@@ -498,8 +519,32 @@ export async function salvarGraficoDaSecao(
     fonte: textoFonte(o.mesReferencia),
     tema: o.tema,
   });
-  const blob = await canvasParaBlob(imagem);
-  const nome = nomeArquivoGrafico(ctx.slugArquivo);
+  return { canvas, nome: nomeArquivoGrafico(ctx.slugArquivo) };
+}
+
+/**
+ * Serializa o SVG da seção, compõe o PNG e dispara o download.
+ * Lança se o SVG estiver ausente ou a rasterização falhar.
+ */
+export async function salvarGraficoDaSecao(
+  o: OpcoesSalvarGrafico,
+): Promise<string> {
+  const doc = o.doc ?? document;
+  const { canvas, nome } = await gerarCanvasGraficoDaSecao(o);
+  const blob = await canvasParaBlob(canvas);
   baixarBlob(blob, nome, doc);
   return nome;
+}
+
+/**
+ * Serializa o SVG da seção, compõe o PNG e copia para a área de transferência
+ * (fallback: download via `copiarCanvasPngOuBaixar`).
+ */
+export async function copiarGraficoDaSecao(
+  o: OpcoesSalvarGrafico,
+): Promise<ResultadoGraficoPagina> {
+  const doc = o.doc ?? document;
+  const { canvas, nome } = await gerarCanvasGraficoDaSecao(o);
+  const resultado = await copiarCanvasPngOuBaixar(canvas, nome, doc);
+  return { nome, resultado };
 }
