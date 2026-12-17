@@ -728,6 +728,76 @@ export function exclusivosDoLugar(
   return { total, marcas, compararTop };
 }
 
+export interface LinhaExclusivosComparacao {
+  slug: string;
+  nome: string;
+  valores: number[];
+}
+
+export interface ComparacaoExclusivosCidades {
+  totais: number[];
+  qtdMarcas: number[];
+  /** Quantas marcas exclusivas distintas existem no conjunto das cidades. */
+  totalMarcasEncontradas: number;
+  /** Até `limite` marcas com soma > 0, ordenadas pela soma (desc). */
+  linhas: LinhaExclusivosComparacao[];
+}
+
+/**
+ * Compara marcas exclusivas entre cidades a partir dos mapas marca→qtd já
+ * carregados (sem rede). `null` em `mapasPorMarca[i]` = cidade sem dados.
+ */
+export function compararExclusivosCidades(
+  indice: IndiceMM,
+  mapasPorMarca: readonly (ReadonlyMap<number, number> | null)[],
+  limite = 12,
+): ComparacaoExclusivosCidades {
+  const n = mapasPorMarca.length;
+  const totais = Array.from({ length: n }, () => 0);
+  const qtdMarcas = Array.from({ length: n }, () => 0);
+  const porSlug = new Map<string, { nome: string; valores: number[] }>();
+
+  for (let i = 0; i < n; i++) {
+    const mapa = mapasPorMarca[i];
+    if (!mapa) continue;
+    for (const [id, qtd] of mapa) {
+      if (qtd <= 0) continue;
+      const marca = indice.marcas[id];
+      if (!marca) continue;
+      const cat = buscarCatalogoExclusivo(marca.slug);
+      if (!cat) continue;
+      let entrada = porSlug.get(cat.slug);
+      if (!entrada) {
+        entrada = {
+          nome: cat.nomeExibicao,
+          valores: Array.from({ length: n }, () => 0),
+        };
+        porSlug.set(cat.slug, entrada);
+      }
+      entrada.valores[i] = qtd;
+      totais[i]! += qtd;
+      qtdMarcas[i]! += 1;
+    }
+  }
+
+  const todas: LinhaExclusivosComparacao[] = [...porSlug.entries()].map(
+    ([slug, e]) => ({ slug, nome: e.nome, valores: e.valores }),
+  );
+  todas.sort((a, b) => {
+    const sa = a.valores.reduce((s, v) => s + v, 0);
+    const sb = b.valores.reduce((s, v) => s + v, 0);
+    return sb - sa || a.nome.localeCompare(b.nome, "pt-BR");
+  });
+
+  const lim = Math.max(0, limite);
+  return {
+    totais,
+    qtdMarcas,
+    totalMarcasEncontradas: todas.length,
+    linhas: todas.slice(0, lim),
+  };
+}
+
 /**
  * HTML da seção compacta de marcas exclusivas num lugar (cidade, estado ou
  * região). Retorna `""` quando não há nenhuma marca do catálogo.
