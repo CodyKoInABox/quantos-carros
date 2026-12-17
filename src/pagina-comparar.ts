@@ -28,6 +28,7 @@ import {
   adicionarCidade,
   crescimentoSerie,
   distribuicaoTipos,
+  escopoRankingCidades,
   gruposCombustivel,
   hashComparar,
   indiceBase100,
@@ -38,6 +39,8 @@ import {
   topItens,
 } from "./comparar";
 import type { ResumoCidade } from "./comparar";
+import { hrefRankingTipoVeiculo } from "./ranking-municipios";
+import { regiaoPorSlug } from "./regiao-estado";
 import {
   carregarMetaHistorico,
   carregarUfHistorico,
@@ -425,12 +428,20 @@ function secaoTipos(dados: Dados, cs: Cidade[]): string {
     dados,
     cs.map((c) => c.codigo),
   );
+  const escopo = escopoRankingCidades(cs.map((c) => c.uf));
+  const href = (coluna: string) => hrefRankingTipoVeiculo(coluna, escopo);
+  const onde = escopo.uf
+    ? `em ${escopo.uf}`
+    : escopo.regiao
+      ? `na região ${regiaoPorSlug(escopo.regiao)?.nome ?? escopo.regiao}`
+      : "no Brasil";
   const corpo = linhas
     .map((l) => {
       const lid = new Set(lideres(l.valores.map((v) => v.pct)));
       const maiorPct = Math.max(0, ...l.valores.map((v) => v.pct ?? 0));
+      const titulo = `Ver ranking de municípios por ${l.rotulo} ${onde}`;
       return (
-        `<tr><th scope="row">${esc(l.rotulo)}</th>` +
+        `<tr><th scope="row"><a class="tabela-posicao-link" href="${esc(href(l.coluna))}" title="${esc(titulo)}">${esc(l.rotulo)}</a></th>` +
         l.valores
           .map((v, i) => {
             const largura = maiorPct > 0 ? ((v.pct ?? 0) / maiorPct) * 100 : 0;

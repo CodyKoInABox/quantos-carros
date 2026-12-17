@@ -4,6 +4,7 @@ import {
   adicionarCidade,
   crescimentoSerie,
   distribuicaoTipos,
+  escopoRankingCidades,
   gruposCombustivel,
   hashComparar,
   indiceBase100,
@@ -219,5 +220,27 @@ describe("top e combustível", () => {
     expect(g.map((x) => x.qtd)).toEqual([50, 20, 10, 20, 0]);
     expect(g[3]!.pct).toBe(20);
     expect(gruposCombustivel(undefined)[0]!.pct).toBeNull();
+  });
+});
+
+describe("escopoRankingCidades", () => {
+  it("mesma UF → { uf }", () => {
+    expect(escopoRankingCidades(["SP", "sp", "Sp"])).toEqual({ uf: "SP" });
+    expect(escopoRankingCidades(["pr"])).toEqual({ uf: "PR" });
+  });
+
+  it("UFs diferentes da mesma região → { regiao }", () => {
+    expect(escopoRankingCidades(["PR", "SC", "RS"])).toEqual({
+      regiao: "sul",
+    });
+    expect(escopoRankingCidades(["sp", "RJ"])).toEqual({
+      regiao: "sudeste",
+    });
+  });
+
+  it("regiões diferentes ou lista vazia → {}", () => {
+    expect(escopoRankingCidades(["SP", "PR"])).toEqual({});
+    expect(escopoRankingCidades(["AM", "BA", "GO"])).toEqual({});
+    expect(escopoRankingCidades([])).toEqual({});
   });
 });

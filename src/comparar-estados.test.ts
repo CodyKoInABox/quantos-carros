@@ -13,6 +13,7 @@ import {
   crescimentoSerie,
   distribuicaoTiposEstados,
   indiceBase100,
+  regiaoComumUfs,
   resolverEstados,
   resumoEstado,
 } from "./comparar-estados";
@@ -163,5 +164,18 @@ describe("CSV do comparador de estados", () => {
     expect(nomeCsvComparacao("estados")).toBe(
       "quantos-carros-comparacao-estados.csv",
     );
+  });
+});
+
+describe("regiaoComumUfs", () => {
+  it("retorna o slug quando todas as UFs são da mesma região", () => {
+    expect(regiaoComumUfs(["PR", "SC", "RS"])).toBe("sul");
+    expect(regiaoComumUfs(["sp", "RJ"])).toBe("sudeste");
+    expect(regiaoComumUfs(["CE"])).toBe("nordeste");
+  });
+
+  it("retorna undefined se regiões diferem ou a lista está vazia", () => {
+    expect(regiaoComumUfs(["SP", "PR"])).toBeUndefined();
+    expect(regiaoComumUfs([])).toBeUndefined();
   });
 });
