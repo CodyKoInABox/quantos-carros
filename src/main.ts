@@ -66,6 +66,19 @@ import {
   mesCurto,
 } from "./historico";
 import { formatarVariacaoPct } from "./municipio-historico";
+import {
+  caixaDoFoco,
+  descreverFoco,
+  escreverFoco,
+  focoDoSeletor,
+  lerFoco,
+  mesmoFoco,
+  opcoesSeletor,
+  pertenceAoFoco,
+  valorSeletor,
+  zoomMaximoDoFoco,
+} from "./foco-mapa";
+import type { Foco } from "./foco-mapa";
 
 const CLASSES = 7;
 
@@ -417,6 +430,93 @@ async function iniciar(): Promise<void> {
           `<a class="info-link" href="${hashMunicipio(codigo, dados.municipios[codigo]?.nome)}">Ver página da cidade →</a>`;
         info.hidden = false;
       },
+    });
+
+    // ----- Recorte geográfico (município, estado ou região em foco) -----
+    let foco: Foco | null = lerFoco(
+      window.location.search,
+      dados.municipios,
+      dados.meta.ufs,
+    );
+    const selRecorte = el<HTMLSelectElement>("recorte");
+    selRecorte.innerHTML = opcoesSeletor(dados.meta.ufs);
+    const avisoFoco = el("foco-mapa");
+    const semAnimacao = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    const sincronizarFocoUI = () => {
+      const temp = selRecorte.querySelector("option[data-municipio]");
+      if (temp) temp.remove();
+      if (foco?.tipo === "municipio") {
+        const o = document.createElement("option");
+        o.dataset.municipio = "";
+        o.value = `municipio:${foco.codigo}`;
+        o.textContent = descreverFoco(
+          foco,
+          dados.municipios,
+          dados.meta.ufs,
+        ).rotulo;
+        selRecorte.insertBefore(o, selRecorte.firstChild);
+        selRecorte.value = o.value;
+      } else selRecorte.value = valorSeletor(foco);
+      if (!foco) {
+        avisoFoco.hidden = true;
+        avisoFoco.innerHTML = "";
+        return;
+      }
+      const d = descreverFoco(foco, dados.municipios, dados.meta.ufs);
+      avisoFoco.innerHTML =
+        `<strong>${escapar(d.rotulo)}</strong>` +
+        `<a href="${escapar(d.pagina)}">${escapar(d.abrir)}</a> · ` +
+        `<button type="button" class="foco-brasil">Ver Brasil todo</button>` +
+        `<button type="button" class="foco-fechar" aria-label="Ver Brasil todo" title="Ver Brasil todo">×</button>`;
+      avisoFoco.hidden = false;
+      for (const b of avisoFoco.querySelectorAll("button"))
+        b.addEventListener("click", () => definirFoco(null, true));
+    };
+
+    /** Enquadra e destaca o foco atual (sem mexer na URL). */
+    const mostrarFoco = (animar: boolean) => {
+      mapa.enquadrar(
+        caixaDoFoco(municipios, foco, dados.municipios),
+        foco ? zoomMaximoDoFoco(foco) : 22,
+        animar && !semAnimacao,
+      );
+      if (!foco) mapa.destacarFoco(null);
+      else if (foco.tipo === "municipio")
+        mapa.destacarFoco({ municipio: foco.codigo });
+      else {
+        const f = foco;
+        mapa.destacarFoco({
+          codigos: municipios.features
+            .map((ft) => String(ft.id))
+            .filter((c) => pertenceAoFoco(c, f, dados.municipios)),
+        });
+      }
+      sincronizarFocoUI();
+    };
+
+    const escreverUrlFoco = () => {
+      const busca = escreverFoco(foco, window.location.search);
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${busca}${window.location.hash}`,
+      );
+    };
+
+    function definirFoco(novo: Foco | null, atualizarUrl: boolean): void {
+      const mudou = !mesmoFoco(novo, foco);
+      foco = novo;
+      if (atualizarUrl) escreverUrlFoco();
+      if (mudou) mostrarFoco(true);
+      else sincronizarFocoUI();
+    }
+
+    selRecorte.addEventListener("change", () => {
+      if (selRecorte.value.startsWith("municipio:")) return;
+      definirFoco(focoDoSeletor(selRecorte.value), true);
     });
 
     const filtroAtivo = el("filtro-ativo");
@@ -868,6 +968,14 @@ async function iniciar(): Promise<void> {
       }
     }
     void aplicar(false);
+    // Limpa da URL parâmetros de foco inválidos ou repetidos e enquadra o foco vindo da URL.
+    if (
+      escreverFoco(foco, window.location.search) !==
+      (window.location.search === "?" ? "" : window.location.search)
+    )
+      escreverUrlFoco();
+    if (foco) mostrarFoco(false);
+    else sincronizarFocoUI();
 
     el<HTMLSelectElement>("tipo").addEventListener("change", (e) => {
       selecao = {
@@ -907,6 +1015,10 @@ async function iniciar(): Promise<void> {
         void aplicar(false);
       };
       void restaurar();
+      definirFoco(
+        lerFoco(window.location.search, dados.municipios, dados.meta.ufs),
+        false,
+      );
     });
 
     info.querySelector(".info-fechar")!.addEventListener("click", () => {

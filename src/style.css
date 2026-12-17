@@ -1862,3 +1862,69 @@ button.rm-csv {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
+/* Recorte geográfico do mapa (município, estado ou região em foco). */
+.recorte select {
+  max-width: 10rem;
+}
+
+.foco-mapa {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+  max-width: calc(100% - 4.5rem);
+  box-sizing: border-box;
+  padding: 0.3rem 0.35rem 0.3rem 0.65rem;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #1f2328;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  font-size: 0.82rem;
+}
+
+.foco-mapa[hidden] {
+  display: none;
+}
+
+.foco-mapa strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 12rem;
+}
+
+.foco-mapa button {
+  font: inherit;
+  line-height: 1;
+  padding: 0.1rem 0.35rem;
+  border: 0;
+  background: transparent;
+  color: #57606a;
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+
+/* No celular a legenda fica no topo à esquerda; o aviso vai para baixo. */
+@media (max-width: 600px) {
+  .foco-mapa {
+    top: auto;
+    bottom: 0.5rem;
+    left: 0.5rem;
+    max-width: calc(100% - 1rem);
+  }
+}
+
+@media (max-width: 600px) {
+  .recorte select {
+    max-width: 8rem;
+  }
+
+  .foco-mapa {
+    font-size: 0.78rem;
+  }
+}

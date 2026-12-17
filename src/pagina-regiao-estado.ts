@@ -20,6 +20,7 @@ import {
   hashRegiao,
 } from "./rotas";
 import { linkMapa } from "./municipio";
+import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
@@ -1296,7 +1297,13 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
   container.innerHTML =
     navegacao(lugar, dados.meta.ufs) +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    `<p class="municipio-sub">${sub}${botaoCopiarLink()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    `<p class="municipio-sub">${sub}<a href="${esc(
+      linkMapaFoco(
+        lugar.tipo === "estado"
+          ? { tipo: "uf", uf: lugar.chave }
+          : { tipo: "regiao", slug: lugar.chave },
+      ),
+    )}">Ver no mapa</a> · ${botaoCopiarLink()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(c) +
     secaoTipos(c) +
     `<div class="lug-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +

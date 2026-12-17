@@ -27,6 +27,12 @@ O mapa mostra a frota registrada em cada município no mês mais recente (indica
   (Boa Esperança do Norte/MT antes de nov/2025) ficam cinza, com "sem dados neste período" no balão.
   Os arquivos históricos só são baixados quando o período é aberto ou vem na URL (`?mes=2015-12` ou
   `?comparar=2013-12`).
+- **Recorte**: aproxima o mapa de uma região ou de um estado (ou volta para **Brasil todo**). O recorte
+  fica na URL (`?uf=SP`, `?regiao=nordeste` ou `?municipio=3550308`) e pode ser combinado com os outros
+  filtros. Com um município em foco, ele ganha um contorno escuro; com um estado ou região, o resto do
+  país fica esmaecido. Um aviso no mapa mostra o lugar em foco, com link para a página dele e
+  **Ver Brasil todo**, que volta à visão do país inteiro. As páginas de cidade, estado e região têm o
+  link **Ver no mapa**, que abre o mapa já aproximado.
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo

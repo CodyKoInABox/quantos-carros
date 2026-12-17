@@ -16,6 +16,7 @@ import {
   taxasPorMil,
 } from "./estatisticas";
 import { svgLocalizador } from "./localizador";
+import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { tituloMunicipio, tituloPagina } from "./titulos";
 import { valoresPorCodigo } from "./dados";
@@ -250,6 +251,7 @@ export function renderizarMunicipio(
   geo: MunicipioFeature,
 ): void {
   const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}</p>`;
+  const voltarComMapa = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a> · ${botaoCopiarLink()}</p>`;
   const m = dados.municipios[codigo];
   if (!m) {
     container.innerHTML = `${voltar}<h2>Município não encontrado</h2><p>Não há dados para o código ${esc(codigo)}.</p>`;
@@ -262,7 +264,7 @@ export function renderizarMunicipio(
     geo,
     tipos: ordenarTipos(dados.meta.tipos),
   };
-  container.innerHTML = voltar + SECOES.map((s) => s(ctx)).join("");
+  container.innerHTML = voltarComMapa + SECOES.map((s) => s(ctx)).join("");
   document.title = tituloMunicipio(m.nome, m.uf);
   void preencherMarcasModelos(container, dados, codigo);
   void preencherDimensoes(container, dados, codigo);
