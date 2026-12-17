@@ -25,8 +25,11 @@ import {
   montarComparativosExclusivos,
   montarExclusivos,
   nomeArquivoCsvExclusivos,
+  renderizarSecaoExclusivosComparacao,
   renderizarSecaoExclusivosLugar,
+  renderizarTabelaExclusivosComparacao,
   vizinhasExclusivas,
+  type ComparacaoExclusivosCidades,
   type MarcaExclusiva,
 } from "./exclusivos";
 import { HASH_EXCLUSIVOS, lerRota } from "./rotas";
@@ -763,16 +766,146 @@ describe("compararExclusivosCidades", () => {
   });
 });
 
+describe("renderizarTabelaExclusivosComparacao / seção", () => {
+  const vazia: ComparacaoExclusivosCidades = {
+    totais: [0, 0],
+    qtdMarcas: [0, 0],
+    totalMarcasEncontradas: 0,
+    linhas: [],
+  };
+
+  const amostra: ComparacaoExclusivosCidades = {
+    totais: [15, 7],
+    qtdMarcas: [2, 2],
+    totalMarcasEncontradas: 3,
+    linhas: [
+      { slug: "ferrari", nome: "Ferrari", valores: [10, 4] },
+      { slug: "mclaren", nome: "McLaren", valores: [5, 0] },
+      { slug: "porsche", nome: "Porsche", valores: [0, 3] },
+    ],
+  };
+
+  const envolver = (primeira: string, corpo: string) =>
+    `<table data-primeira="${primeira}">${corpo}</table>`;
+
+  it("retorna string vazia sem linhas", () => {
+    expect(renderizarTabelaExclusivosComparacao(vazia, ["A", "B"])).toBe("");
+    expect(
+      renderizarSecaoExclusivosComparacao(vazia, ["A", "B"], {
+        escopo: "em cada estado",
+        envolverTabela: envolver,
+      }),
+    ).toBe("");
+  });
+
+  it("monta totais, links de marca, destaque do líder e nota com escopo", () => {
+    const corpo = renderizarTabelaExclusivosComparacao(amostra, [
+      "São Paulo",
+      "Rio",
+    ]);
+    expect(corpo).toContain("Total de exclusivos");
+    expect(corpo).toContain("Marcas exclusivas distintas");
+    expect(corpo).toContain('href="#/marca/ferrari"');
+    expect(corpo).toContain(">Ferrari</a>");
+    expect(corpo).toContain('href="#/marca/mclaren"');
+    expect(corpo).toContain('data-rotulo="São Paulo"');
+    expect(corpo).toContain('data-rotulo="Rio"');
+    // Ferrari 10 > 4 → líder na 1ª coluna; McLaren 5 > 0; Porsche 0 < 3.
+    expect(corpo).toMatch(
+      /Ferrari<\/a><\/th><td class="num cmp-lider"[^>]*>10<\/td><td class="num"[^>]*>4<\/td>/,
+    );
+    expect(corpo).toMatch(
+      /McLaren<\/a><\/th><td class="num cmp-lider"[^>]*>5<\/td><td class="num"[^>]*>0<\/td>/,
+    );
+    expect(corpo).toMatch(
+      /Porsche<\/a><\/th><td class="num"[^>]*>0<\/td><td class="num cmp-lider"[^>]*>3<\/td>/,
+    );
+
+    const secao = renderizarSecaoExclusivosComparacao(
+      amostra,
+      ["São Paulo", "Rio"],
+      { escopo: "em cada região", envolverTabela: envolver },
+    );
+    expect(secao).toContain("<h3>Marcas exclusivas</h3>");
+    expect(secao).toContain('data-primeira="Marca"');
+    expect(secao).toContain("em cada região");
+    expect(secao).toContain(`href="${HASH_EXCLUSIVOS}"`);
+    expect(secao).toContain("Ver todas em Exclusivos →");
+    expect(secao).toContain(corpo);
+  });
+
+  it("escapa nomes de coluna e escopo no HTML", () => {
+    const corpo = renderizarTabelaExclusivosComparacao(
+      {
+        totais: [1],
+        qtdMarcas: [1],
+        totalMarcasEncontradas: 1,
+        linhas: [{ slug: "ferrari", nome: "Ferrari", valores: [1] }],
+      },
+      ["A <b>X</b>"],
+    );
+    expect(corpo).toContain('data-rotulo="A &lt;b&gt;X&lt;/b&gt;"');
+    expect(corpo).not.toContain('data-rotulo="A <b>X</b>"');
+
+    const secao = renderizarSecaoExclusivosComparacao(amostra, ["A", "B"], {
+      escopo: "em cada <script>alert(1)</script>",
+      envolverTabela: envolver,
+    });
+    expect(secao).toContain("em cada &lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(secao).not.toContain("<script>alert(1)</script>");
+  });
+
+  it("não destaca líder quando todos os valores empatam", () => {
+    const corpo = renderizarTabelaExclusivosComparacao(
+      {
+        totais: [3, 3],
+        qtdMarcas: [1, 1],
+        totalMarcasEncontradas: 1,
+        linhas: [{ slug: "ferrari", nome: "Ferrari", valores: [3, 3] }],
+      },
+      ["A", "B"],
+    );
+    expect(corpo).not.toContain("cmp-lider");
+  });
+});
+
 describe("integração em pagina-comparar", () => {
-  it("usa compararExclusivosCidades", () => {
+  it("usa compararExclusivosCidades e o helper compartilhado", () => {
     const src = readFileSync(
       new URL("./pagina-comparar.ts", import.meta.url),
       "utf8",
     );
     expect(src).toContain("compararExclusivosCidades");
-    expect(src).toContain("Marcas exclusivas");
-    expect(src).toContain("Ver todas em Exclusivos →");
-    expect(src).toContain("HASH_EXCLUSIVOS");
+    expect(src).toContain("renderizarSecaoExclusivosComparacao");
+    expect(src).toContain("em cada cidade");
+  });
+});
+
+describe("integração em pagina-comparar-estados", () => {
+  it("reusa compararExclusivosCidades sem requests extras", () => {
+    const src = readFileSync(
+      new URL("./pagina-comparar-estados.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain("compararExclusivosCidades");
+    expect(src).toContain("renderizarSecaoExclusivosComparacao");
+    expect(src).toContain("em cada estado");
+    expect(src).toContain("mapasPorMarca");
+    expect(src).toContain("somarPorMarca");
+  });
+});
+
+describe("integração em pagina-comparar-regioes", () => {
+  it("reusa compararExclusivosCidades sem requests extras", () => {
+    const src = readFileSync(
+      new URL("./pagina-comparar-regioes.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain("compararExclusivosCidades");
+    expect(src).toContain("renderizarSecaoExclusivosComparacao");
+    expect(src).toContain("em cada região");
+    expect(src).toContain("mapasPorMarca");
+    expect(src).toContain("somarPorMarca");
   });
 });
 
