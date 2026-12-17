@@ -1,0 +1,376 @@
+/**
+ * Ranking explorável de marcas e modelos (#/ranking e #/ranking/<uf>): estado da URL,
+ * ordenação, filtros, CSV e comparação do top 3 (sem DOM).
+ *
+ * Idade média, importados e nº de municípios no Brasil vêm dos arquivos de marca
+ * (`mm/marcas/*.json`), carregados só quando uma dessas ordens é escolhida.
+ * Os arquivos de UF (`mm/uf/<UF>.json`) só têm quantidades por modelo, então no
+ * estado só a ordem por quantidade está disponível.
+ */
+
+import { normalizar } from "./busca";
+import { hashCompararMM } from "./comparar-mm-rotas";
+import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
+import type { Histograma, IndiceMM } from "./mm";
+import { BOM_UTF8, campoCsv } from "./ranking-municipios";
+
+export type TipoRankingMM = "marcas" | "modelos";
+export type OrdemRankingMM =
+  | "mais-comuns"
+  | "mais-novos"
+  | "mais-antigos"
+  | "mais-importados"
+  | "mais-espalhados";
+
+export interface InfoOrdemMM {
+  chave: OrdemRankingMM;
+  rotulo: string;
+  /** Precisa dos detalhes dos arquivos de marca (só no Brasil). */
+  detalhes: boolean;
+}
+
+export const ORDENS_MM: readonly InfoOrdemMM[] = [
+  {
+    chave: "mais-comuns",
+    rotulo: "Mais comuns (total de veículos)",
+    detalhes: false,
+  },
+  {
+    chave: "mais-novos",
+    rotulo: "Mais novos (menor idade média)",
+    detalhes: true,
+  },
+  {
+    chave: "mais-antigos",
+    rotulo: "Mais antigos (maior idade média)",
+    detalhes: true,
+  },
+  {
+    chave: "mais-importados",
+    rotulo: "Mais importados (% importados)",
+    detalhes: true,
+  },
+  {
+    chave: "mais-espalhados",
+    rotulo: "Mais espalhados (nº de municípios)",
+    detalhes: true,
+  },
+];
+
+export const MINIMOS_MM: readonly { valor: number; rotulo: string }[] = [
+  { valor: 0, rotulo: "Todos" },
+  { valor: 1000, rotulo: "≥ 1.000 veículos" },
+  { valor: 10000, rotulo: "≥ 10.000 veículos" },
+  { valor: 50000, rotulo: "≥ 50.000 veículos" },
+];
+
+/** Frota mínima aplicada sozinha nas ordens por idade/importados, se o usuário não escolheu uma. */
+export const MINIMO_AUTOMATICO = 10000;
+
+export const PASSOS_MM: readonly number[] = [50, 100, 200];
+
+export interface EstadoRankingMM {
+  /** null: visão padrão (as duas tabelas de sempre). */
+  tipo: TipoRankingMM | null;
+  ordem: OrdemRankingMM;
+  /** Frota mínima; null = não escolhida (pode virar o mínimo automático). */
+  min: number | null;
+  q: string;
+}
+
+export const ESTADO_MM_PADRAO: EstadoRankingMM = {
+  tipo: null,
+  ordem: "mais-comuns",
+  min: null,
+  q: "",
+};
+
+function partesHash(hash: string): [string, string] {
+  const i = hash.indexOf("?");
+  return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
+}
+
+/** UF do ranking de marcas e modelos ("SP"), null para o Brasil; undefined se não é a rota. */
+export function ufDaRotaRankingMM(hash: string): string | null | undefined {
+  const m = /^#\/rankings?(?:\/([a-z]{2}))?\/?$/i.exec(partesHash(hash)[0]);
+  if (!m) return undefined;
+  return m[1] ? m[1].toUpperCase() : null;
+}
+
+export function infoOrdemMM(chave: OrdemRankingMM): InfoOrdemMM {
+  return ORDENS_MM.find((o) => o.chave === chave)!;
+}
+
+/** Ordens disponíveis: no estado, só "mais comuns". */
+export function ordensDisponiveis(uf: string | null): readonly InfoOrdemMM[] {
+  return uf ? ORDENS_MM.filter((o) => !o.detalhes) : ORDENS_MM;
+}
+
+/** Lê o estado do hash; valores inválidos voltam ao padrão. Não aplica o mínimo automático. */
+export function lerEstadoRankingMM(hash: string): EstadoRankingMM {
+  const e: EstadoRankingMM = { ...ESTADO_MM_PADRAO };
+  const uf = ufDaRotaRankingMM(hash);
+  if (uf === undefined) return e;
+  const p = new URLSearchParams(partesHash(hash)[1]);
+  const tipo = p.get("tipo");
+  if (tipo === "marcas" || tipo === "modelos") e.tipo = tipo;
+  const ordem = p.get("ordem");
+  if (ordem && ordensDisponiveis(uf).some((o) => o.chave === ordem))
+    e.ordem = ordem as OrdemRankingMM;
+  const min = p.get("min");
+  if (min !== null && MINIMOS_MM.some((m) => m.valor === Number(min)))
+    e.min = Number(min);
+  const outros =
+    e.ordem !== "mais-comuns" || e.min !== null || (p.get("q") ?? "") !== "";
+  if (e.tipo === null && (tipo === "marcas" || tipo === "modelos" || outros))
+    e.tipo = "modelos";
+  if (e.tipo !== null) e.q = (p.get("q") ?? "").trim().slice(0, 80);
+  return e;
+}
+
+/** Frota mínima efetiva (aplica ≥ 10.000 nas ordens por idade e por importados sem escolha). */
+export function minimoEfetivo(e: EstadoRankingMM): number {
+  if (e.min !== null) return e.min;
+  if (
+    e.ordem === "mais-novos" ||
+    e.ordem === "mais-antigos" ||
+    e.ordem === "mais-importados"
+  )
+    return MINIMO_AUTOMATICO;
+  return 0;
+}
+
+export function minimoAutomaticoAplicado(e: EstadoRankingMM): boolean {
+  return e.min === null && minimoEfetivo(e) > 0;
+}
+
+/** Hash do ranking; só escreve o que difere do padrão. */
+export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
+  const base = uf ? "#/ranking/" + uf.toLowerCase() : "#/ranking";
+  if (e.tipo === null) return base;
+  const p = new URLSearchParams();
+  p.set("tipo", e.tipo);
+  if (
+    e.ordem !== "mais-comuns" &&
+    ordensDisponiveis(uf).some((o) => o.chave === e.ordem)
+  )
+    p.set("ordem", e.ordem);
+  if (e.min !== null) p.set("min", String(e.min));
+  if (e.q.trim()) p.set("q", e.q.trim());
+  return base + "?" + p.toString().replace(/\+/g, "%20");
+}
+
+export interface ItemRankingMM {
+  id: number;
+  nome: string;
+  /** Chave no comparador: slug da marca ou "marca/modelo". */
+  chave: string;
+  qtd: number;
+}
+
+export interface DetalheMM {
+  /** Idade média em anos; null quando não informada. */
+  idade: number | null;
+  importados: number;
+  municipios: number;
+}
+
+export interface DetalhesMM {
+  marcas: (DetalheMM | undefined)[];
+  modelos: (DetalheMM | undefined)[];
+}
+
+export interface LinhaRankingMM extends ItemRankingMM {
+  pos: number;
+  detalhe: DetalheMM | null;
+  /** Valor da ordem escolhida (idade, % importados, municípios ou quantidade). */
+  valor: number | null;
+}
+
+export function valorDaOrdem(
+  ordem: OrdemRankingMM,
+  l: ItemRankingMM,
+  d: DetalheMM | null,
+): number | null {
+  switch (ordem) {
+    case "mais-comuns":
+      return l.qtd;
+    case "mais-novos":
+    case "mais-antigos":
+      return d?.idade ?? null;
+    case "mais-importados":
+      return d && l.qtd > 0 ? d.importados / l.qtd : null;
+    case "mais-espalhados":
+      return d?.municipios ?? null;
+  }
+}
+
+/**
+ * Filtra (frota mínima e texto sem acentos) e ordena. Itens sem valor para a ordem
+ * (ex.: idade não informada) ficam de fora e são contados em `semValor`.
+ */
+export function montarRankingMM(
+  itens: readonly ItemRankingMM[],
+  e: EstadoRankingMM,
+  detalhes: DetalhesMM | null,
+  tipo: TipoRankingMM,
+): { linhas: LinhaRankingMM[]; semValor: number } {
+  const min = minimoEfetivo(e);
+  const q = normalizar(e.q);
+  const lista = tipo === "marcas" ? detalhes?.marcas : detalhes?.modelos;
+  const linhas: LinhaRankingMM[] = [];
+  let semValor = 0;
+  for (const it of itens) {
+    if (it.qtd < min) continue;
+    if (q && !normalizar(it.nome).includes(q)) continue;
+    const d = lista?.[it.id] ?? null;
+    const valor = valorDaOrdem(e.ordem, it, d);
+    if (valor === null) {
+      semValor++;
+      continue;
+    }
+    linhas.push({ ...it, pos: 0, detalhe: d, valor });
+  }
+  const crescente = e.ordem === "mais-novos";
+  linhas.sort(
+    (a, b) =>
+      (crescente ? a.valor! - b.valor! : b.valor! - a.valor!) ||
+      b.qtd - a.qtd ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  linhas.forEach((l, i) => (l.pos = i + 1));
+  return { linhas, semValor };
+}
+
+/** Próximo tamanho de página: 50 → 100 → 200 → tudo. */
+export function proximoLimite(atual: number, total: number): number {
+  for (const p of PASSOS_MM) if (p > atual) return Math.min(p, total);
+  return total;
+}
+
+/** Link do comparador com os 3 primeiros do ranking filtrado. */
+export function linkCompararTop3(
+  tipo: TipoRankingMM,
+  linhas: readonly LinhaRankingMM[],
+): string | null {
+  if (linhas.length < 2) return null;
+  return hashCompararMM(
+    tipo,
+    linhas.slice(0, 3).map((l) => l.chave),
+  );
+}
+
+function numeroCsv(v: number, casas: number): string {
+  return v.toFixed(casas).replace(".", ",");
+}
+
+/** CSV (UTF-8 com BOM, separador ";") do ranking filtrado inteiro, na ordem mostrada. */
+export function csvRankingMM(
+  linhas: readonly LinhaRankingMM[],
+  tipo: TipoRankingMM,
+  comDetalhes: boolean,
+): string {
+  const cab = ["Posição", tipo === "marcas" ? "Marca" : "Modelo", "Quantidade"];
+  if (comDetalhes)
+    cab.push("Idade média (anos)", "Importados", "% importados", "Municípios");
+  const out = [cab.map(campoCsv).join(";")];
+  for (const l of linhas) {
+    const campos: (string | number)[] = [l.pos, l.nome, l.qtd];
+    if (comDetalhes) {
+      const d = l.detalhe;
+      campos.push(
+        d?.idade != null ? numeroCsv(d.idade, 1) : "",
+        d ? d.importados : "",
+        d && l.qtd > 0 ? numeroCsv((d.importados / l.qtd) * 100, 1) : "",
+        d ? d.municipios : "",
+      );
+    }
+    out.push(campos.map(campoCsv).join(";"));
+  }
+  return BOM_UTF8 + out.join("\r\n") + "\r\n";
+}
+
+export function nomeArquivoCsvMM(
+  uf: string | null,
+  tipo: TipoRankingMM,
+  e: EstadoRankingMM,
+): string {
+  const min = minimoEfetivo(e);
+  return (
+    [
+      "ranking",
+      tipo,
+      uf ? uf.toLowerCase() : "brasil",
+      e.ordem,
+      min > 0 ? "min-" + min : null,
+    ]
+      .filter(Boolean)
+      .join("-") + ".csv"
+  );
+}
+
+// ---------- detalhes nacionais (arquivos de marca) ----------
+
+function detalhe(
+  anos: Histograma | null,
+  anoRef: number,
+  importados: number,
+  municipios: number,
+  idadeMinima: number,
+): DetalheMM {
+  const r = resumirAnos(anos, anoRef);
+  return {
+    idade: r.total >= idadeMinima ? r.idadeMedia : null,
+    importados,
+    municipios,
+  };
+}
+
+let detalhesPromise: Promise<DetalhesMM> | null = null;
+
+/** Carrega todos os arquivos de marca (uma vez) e resume cada marca e modelo no Brasil. */
+export function carregarDetalhesMM(indice: IndiceMM): Promise<DetalhesMM> {
+  if (!detalhesPromise) {
+    detalhesPromise = (async () => {
+      const anoRef = Number(indice.mes.slice(0, 4));
+      const ids = indice.marcas.map((m) => m.id);
+      const detalhes: DetalhesMM = {
+        marcas: new Array<DetalheMM | undefined>(indice.marcas.length),
+        modelos: new Array<DetalheMM | undefined>(indice.modelos.length),
+      };
+      let proximo = 0;
+      const trabalhar = async () => {
+        while (proximo < ids.length) {
+          const id = ids[proximo++]!;
+          const arq = await carregarMarca(indice, id);
+          const cidadesMarca = new Set<number>();
+          let importados = 0;
+          for (const m of arq.modelos) {
+            const cidades = new Set<number>();
+            for (const [p, q] of m.cidades) if (q > 0) cidades.add(p);
+            for (const p of cidades) cidadesMarca.add(p);
+            importados += m.importados;
+            detalhes.modelos[m.modelo] = detalhe(
+              m.anos,
+              anoRef,
+              m.importados,
+              cidades.size,
+              indice.idadeMinima,
+            );
+          }
+          detalhes.marcas[id] = detalhe(
+            somarHistogramas(arq.modelos.map((m) => m.anos)),
+            anoRef,
+            importados,
+            cidadesMarca.size,
+            indice.idadeMinima,
+          );
+        }
+      };
+      await Promise.all(Array.from({ length: 8 }, trabalhar));
+      return detalhes;
+    })();
+    detalhesPromise.catch(() => (detalhesPromise = null));
+  }
+  return detalhesPromise;
+}
