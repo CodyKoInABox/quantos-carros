@@ -3810,14 +3810,16 @@ input:disabled {
   margin-top: 0.25rem;
 }
 
-.exc-vizinhas-chips {
+.exc-vizinhas-chips,
+.exc-vizinhas-lista {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 0.55rem;
   margin: 0.35rem 0 0.55rem;
 }
 
-.exc-vizinha-chip {
+.exc-vizinha-chip,
+.exc-vizinha {
   display: inline-block;
   padding: 0.2rem 0.55rem;
   border: 1px solid var(--cor-borda);
@@ -3829,9 +3831,22 @@ input:disabled {
 }
 
 .exc-vizinha-chip:hover,
-.exc-vizinha-chip:focus-visible {
+.exc-vizinha-chip:focus-visible,
+.exc-vizinha:hover,
+.exc-vizinha:focus-visible {
   border-color: var(--cor-borda-forte);
   background: var(--cor-realce);
+}
+
+.exc-vizinha-qtd {
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.exc-lugar-resumo {
+  margin: 0.15rem 0 0;
+  font-size: 0.92rem;
+  color: var(--cor-texto-suave);
 }
 
 .exc-vizinhas-acoes {
@@ -4602,6 +4617,7 @@ input:disabled {
   .exc-selo,
   .exc-badge-raridade,
   .exc-vizinha-chip,
+  .exc-vizinha,
   .exc-geo-barra .exc-barra-preenchida,
   .cmp-ficha,
   .cmp-cartao-cresc,
