@@ -137,6 +137,15 @@ describe("página sobre", () => {
     expect(html).toContain("Comparar top 3 (ou 2) modelos");
   });
 
+  it("menciona Comparar top 3 em Brasil, região e visões gerais de marcas/modelos", () => {
+    expect(html).toContain("Comparar top 3 regiões");
+    expect(html).toContain("3 maiores em frota");
+    expect(html).toContain("Estados da região");
+    expect(html).toContain("Em quantidade e Por 1.000 habitantes");
+    expect(html).toContain("visões gerais de marcas e modelos");
+    expect(html).toContain("#/ranking e #/brasil");
+  });
+
   it("explica a privacidade de Minha cidade, Recentes, Favoritas e fotos", () => {
     expect(html).toContain("Privacidade");
     expect(html).toContain("Minha cidade");

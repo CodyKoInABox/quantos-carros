@@ -149,7 +149,7 @@ rastreamento nessa consulta.
 O link **Rankings** no topo leva a `#/ranking`, com três abas:
 
 - **Marcas e modelos** (`#/ranking` e `#/ranking/sp` para um estado): marcas e modelos mais comuns no
-  Brasil ou em cada estado.
+  Brasil ou em cada estado. Na visão geral, **Comparar top 3** ao lado de Marcas/Modelos mais comuns.
   A seção **Explorar o ranking** permite escolher marcas ou modelos, ordenar por mais comuns,
   mais novos ou mais antigos (idade média), mais importados (% importados) e mais espalhados
   (nº de municípios), filtrar por frota mínima (1.000, 10.000 ou 50.000 veículos) e buscar pelo
@@ -247,11 +247,12 @@ A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas 
   tipo e, na região/estado, pelo escopo geográfico), comparada com o Brasil;
 - evolução da frota de 2013 a 2026, com visão anual ou dos últimos 12 meses, escolha do tipo,
   comparação com o Brasil (em índice ou em total) e **Salvar gráfico** / **Copiar imagem**;
-- os 10 municípios com mais veículos e os 10 com mais veículos por 1.000 habitantes, com o atalho
-  **Comparar top 3 lado a lado**;
+- os 10 municípios com mais veículos e os 10 com mais veículos por 1.000 habitantes, com atalho
+  **Comparar top 3** (ou 2) separado em **Em quantidade** e **Por 1.000 habitantes**;
 - tabela pesquisável e ordenável de **todos** os municípios (nome, veículos, por 1.000 hab.,
   população), com filtro por **Porte** populacional (Até 20 mil, 20–100 mil, 100–500 mil,
-  Acima de 500 mil); na região, também filtro por UF e a tabela dos estados da região;
+  Acima de 500 mil); na região, também filtro por UF e a tabela **Estados da região**
+  (ordenável, com **Comparar top 3 estados** acompanhando a ordenação);
   com filtro ativo (busca, UF ou porte), uma faixa de **resumo agregado do recorte** soma
   população, frota, taxa real por 1.000 hab. e `%` da frota do estado/região;
   **Comparar top 3** (ou 2) e **Baixar CSV** usam a lista filtrada/ordenada ao vivo;
@@ -277,14 +278,16 @@ Brasil → região → estado → município. Ela mostra:
 - barra empilhada de **Composição da frota** (os mesmos cinco grupos das páginas de cidade, estado
   e região);
 - as 5 regiões e os 27 estados, com frota, participação no Brasil, por 1.000 habitantes e
-  crescimento de 2013 a 2026; a tabela dos estados pode ser ordenada pelo título das colunas ou
-  pelo seletor (no celular);
+  crescimento de 2013 a 2026; **Comparar top 3 regiões** (pelas 3 maiores em frota) e
+  **Comparar top 3 estados** (acompanhando a ordenação da tabela dos 27 estados); a tabela dos
+  estados pode ser ordenada pelo título das colunas ou pelo seletor (no celular);
 - distribuição pelos 21 tipos de veículo (cada tipo abre o Ranking de municípios filtrado por
   `&tipo=<slug>`);
 - evolução da frota brasileira de 2013 a 2026, com visão anual ou dos últimos 12 meses, escolha do
   tipo, crescimento desde dezembro de 2013 e nos últimos 12 meses, e **Salvar gráfico** /
   **Copiar imagem**;
-- as 10 marcas e os 10 modelos mais comuns no Brasil, com miniaturas;
+- as 10 marcas e os 10 modelos mais comuns no Brasil, com miniaturas e **Comparar top 3** em cada
+  lista;
 - perfil da frota: combustível, cor, idade, potência, espécie e restrições;
 - **Baixar CSV**, **Baixar cartão PNG** / **Copiar imagem** e link para **Destaques e recordes**.
 
