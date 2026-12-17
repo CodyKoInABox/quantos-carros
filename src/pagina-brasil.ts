@@ -1,0 +1,1090 @@
+/** Página de visão geral do Brasil (#/brasil), carregada sob demanda. */
+
+import type { Dados } from "./dados";
+import {
+  formatarData,
+  formatarDecimal,
+  formatarInteiro,
+  formatarMes,
+  formatarPorMil,
+} from "./format";
+import { esc } from "./html";
+import { gruposCombustivel, hashComparar, topItens } from "./comparar";
+import {
+  hashEstado,
+  hashMarca,
+  hashModelo,
+  hashMunicipio,
+  hashRegiao,
+} from "./rotas";
+import { linkMapa } from "./municipio";
+import { ordenarTipos } from "./selecao";
+import {
+  agregarLugar,
+  coluna,
+  distribuicaoTipos,
+  topMunicipios,
+} from "./regiao-estado";
+import {
+  ORDENS_ESTADOS,
+  crescimentoDesdeInicio,
+  crescimentoUltimos12,
+  crescimentosDoHistorico,
+  ehOrdemEstados,
+  linhasEstados,
+  linhasRegioes,
+  ordenarEstados,
+} from "./brasil";
+import type { Crescimentos, LinhaEstadoBr, OrdemEstados } from "./brasil";
+import {
+  carregarMetaHistorico,
+  carregarNacionalHistorico,
+  indicesDaVisao,
+  mesCurto,
+} from "./historico";
+import type {
+  MetaHistorico,
+  NacionalHistorico,
+  ValorSerie,
+  VisaoEvolucao,
+} from "./historico";
+import { formatarVariacaoPct, marcasEixo } from "./municipio-historico";
+import { carregarIndice } from "./mm";
+import type { IndiceMM } from "./mm";
+import { aplicarFotos, chaveModelo } from "./fotos";
+import { pct } from "./municipio-mm";
+import {
+  carregarMetaDim,
+  carregarNacionalDim,
+  decodificarDimensoes,
+  resumirAnosDim,
+  soma,
+} from "./dim";
+import type { DimensoesMunicipio, MetaDim } from "./dim";
+
+/** Idade média pelo ano de fabricação (ano 0 = não informado). */
+function idadeMediaAnos(
+  anos: Map<number, number> | undefined,
+  anoRef: number,
+): number | null {
+  if (!anos) return null;
+  let s = 0;
+  let n = 0;
+  for (const [ano, q] of anos) {
+    if (ano <= 0) continue;
+    s += ano * q;
+    n += q;
+  }
+  return n > 0 ? anoRef - s / n : null;
+}
+
+let renderAtual = 0;
+
+const umaCasa = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const compacto = new Intl.NumberFormat("pt-BR", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+const pctTxt = (v: number | null) => (v === null ? "–" : pct(v, 100));
+const taxa = (v: number | null) => (v === null ? "–" : formatarPorMil(v));
+const crescTxt = (v: number | null | undefined, carregado: boolean) =>
+  !carregado ? "…" : esc(formatarVariacaoPct(v ?? null));
+
+const COR_BRASIL = "#1f6feb";
+const TIPOS_GRAFICO = [
+  "TOTAL",
+  "AUTOMOVEL",
+  "MOTOCICLETA",
+  "CAMINHAO",
+  "ONIBUS",
+];
+
+function cartao(dt: string, dd: string, sub = ""): string {
+  return `<div><dt>${dt}</dt><dd>${dd}${sub ? `<span class="sub">${sub}</span>` : ""}</dd></div>`;
+}
+
+function linkCidade(m: { codigo: string; nome: string }): string {
+  return `<a href="${esc(hashMunicipio(m.codigo, m.nome))}">${esc(m.nome)}</a>`;
+}
+
+function linkEstado(uf: string, nome: string): string {
+  return `<a href="${esc(hashEstado(uf))}">${esc(nome)}</a>`;
+}
+
+function linkRegiao(slug: string, nome: string): string {
+  return `<a href="${esc(hashRegiao(slug))}">${esc(nome)}</a>`;
+}
+
+// ---------- navegação ----------
+
+function navegacao(): string {
+  return (
+    `<nav class="lug-migalhas" aria-label="Você está em"><a href="${esc(linkMapa())}" data-voltar>Mapa</a>` +
+    ` <span aria-hidden="true">›</span> <span aria-current="page">Brasil</span></nav>`
+  );
+}
+
+// ---------- resumo ----------
+
+function secaoResumo(dados: Dados): string {
+  const br = agregarLugar(dados, null);
+  const ano = dados.meta.populacao.ano;
+  const estados = new Set(Object.values(dados.municipios).map((m) => m.uf))
+    .size;
+  const pm = (n: number) =>
+    br.populacao > 0 ? (n / br.populacao) * 1000 : null;
+  return (
+    `<dl class="resumo resumo-lugar br-resumo">` +
+    cartao("Total de veículos", formatarInteiro(br.total)) +
+    cartao(`População (${ano})`, formatarInteiro(br.populacao)) +
+    cartao("Veículos por 1.000 hab.", taxa(pm(br.total))) +
+    cartao(
+      "Automóveis por 1.000 hab.",
+      taxa(pm(coluna(dados.frota, br, "AUTOMOVEL"))),
+    ) +
+    cartao(
+      "Motocicletas por 1.000 hab.",
+      taxa(pm(coluna(dados.frota, br, "MOTOCICLETA"))),
+    ) +
+    cartao(
+      "Municípios",
+      formatarInteiro(br.municipios),
+      `${estados} estados (${estados - 1} + DF)`,
+    ) +
+    `</dl>` +
+    `<div class="lug-resumo-texto" data-resumo><h3 class="lug-resumo-titulo">Em resumo</h3><ul class="destaques">${frasesBrasil(
+      dados,
+      null,
+      null,
+    ).join("")}</ul></div>`
+  );
+}
+
+export interface HistoricoResumo {
+  crescimento: number | null;
+  desde: string;
+  ate: string;
+}
+
+export interface PerfilResumo {
+  idadeMedia: number | null;
+  eletricos: number | null;
+}
+
+const frase = (html: string) => `<li>${html}</li>`;
+
+/** "o "/"a " antes do nome do estado ("a Bahia", "o Paraná"; sem artigo para os demais). */
+function artigo(e: { uf: string; nome: string }): string {
+  if (["BA", "PB"].includes(e.uf)) return "a ";
+  if (
+    /^(Rio|Espírito|Acre|Amapá|Amazonas|Ceará|Maranhão|Pará|Paraná|Piauí|Tocantins|Distrito)/.test(
+      e.nome,
+    )
+  )
+    return "o ";
+  return "";
+}
+
+/** Frases "Em resumo". `hist` e `perfil` entram quando os arquivos já foram carregados. */
+export function frasesBrasil(
+  dados: Dados,
+  hist: HistoricoResumo | null,
+  perfil: PerfilResumo | null,
+): string[] {
+  const br = agregarLugar(dados, null);
+  const out: string[] = [];
+  const regioes = [...linhasRegioes(dados, null)].sort(
+    (a, b) => b.total - a.total,
+  );
+  const estados = [...linhasEstados(dados, null)].sort(
+    (a, b) => b.total - a.total,
+  );
+  const r1 = regioes[0];
+  const e1 = estados[0];
+  if (r1 && e1)
+    out.push(
+      frase(
+        `O Brasil tem <strong>${formatarInteiro(br.total)}</strong> veículos registrados. A região com mais veículos é o <strong>${linkRegiao(r1.slug, r1.nome)}</strong>, com ${pctTxt(r1.pct)} da frota, e o estado com mais é <strong>${linkEstado(e1.uf, e1.nome)}</strong>, com ${pctTxt(e1.pct)}.`,
+      ),
+    );
+  const porMilUf = estados
+    .filter((e) => e.porMil !== null)
+    .sort((a, b) => b.porMil! - a.porMil!);
+  const maior = porMilUf[0];
+  const menor = porMilUf[porMilUf.length - 1];
+  if (maior && menor && br.populacao > 0)
+    out.push(
+      frase(
+        `São <strong>${formatarPorMil((br.total / br.populacao) * 1000)}</strong> veículos por 1.000 habitantes. Entre os estados, <strong>${artigo(maior)}${linkEstado(maior.uf, maior.nome)}</strong> tem a maior taxa (${formatarPorMil(maior.porMil!)}) e <strong>${artigo(menor)}${linkEstado(menor.uf, menor.nome)}</strong> a menor (${formatarPorMil(menor.porMil!)}).`,
+      ),
+    );
+  const autos = coluna(dados.frota, br, "AUTOMOVEL");
+  const motos = coluna(dados.frota, br, "MOTOCICLETA");
+  if (br.total > 0)
+    out.push(
+      frase(
+        `Os automóveis são <strong>${pctTxt((autos / br.total) * 100)}</strong> da frota e as motocicletas, <strong>${pctTxt((motos / br.total) * 100)}</strong>` +
+          (autos > 0
+            ? ` (cerca de ${umaCasa.format((motos / autos) * 10)} motos para cada 10 automóveis)`
+            : "") +
+          ".",
+      ),
+    );
+  const top = topMunicipios(br.lista, "total", 10);
+  if (top.length && br.total > 0) {
+    const s10 = top.reduce((s, m) => s + m.total, 0);
+    const top3 = top.slice(0, 3).map((m) => m.codigo);
+    out.push(
+      frase(
+        `Os 10 municípios com mais veículos, liderados por <strong>${linkCidade(top[0]!)}</strong> (${esc(top[0]!.uf)}), somam ${pctTxt((s10 / br.total) * 100)} da frota.` +
+          (top3.length >= 2
+            ? ` <a href="${esc(hashComparar(top3))}">Comparar os 3 maiores</a>.`
+            : ""),
+      ),
+    );
+  }
+  if (hist && hist.crescimento !== null)
+    out.push(
+      frase(
+        `De ${esc(hist.desde)} a ${esc(hist.ate)}, a frota brasileira ${hist.crescimento >= 0 ? "cresceu" : "diminuiu"} <strong>${umaCasa.format(Math.abs(hist.crescimento))}%</strong>.`,
+      ),
+    );
+  if (perfil) {
+    const partes: string[] = [];
+    if (perfil.idadeMedia !== null)
+      partes.push(
+        `idade média de <strong>${formatarDecimal(perfil.idadeMedia)} anos</strong>`,
+      );
+    if (perfil.eletricos !== null)
+      partes.push(
+        `<strong>${pctTxt(perfil.eletricos)}</strong> da frota é elétrica ou híbrida`,
+      );
+    if (partes.length === 2)
+      out.push(frase(`A frota tem ${partes[0]}, e ${partes[1]}.`));
+    else if (partes.length === 1)
+      out.push(
+        frase(
+          perfil.idadeMedia !== null
+            ? `A frota tem ${partes[0]}.`
+            : `${partes[0]![0]!.toUpperCase()}${partes[0]!.slice(1)}.`,
+        ),
+      );
+  }
+  return out;
+}
+
+// ---------- regiões e estados ----------
+
+function tabelaRegioes(dados: Dados, cresc: Crescimentos | null): string {
+  const corpo = linhasRegioes(dados, cresc)
+    .map(
+      (r) =>
+        `<tr><th scope="row">${linkRegiao(r.slug, r.nome)}</th>` +
+        `<td class="num">${formatarInteiro(r.total)}</td>` +
+        `<td class="num" data-rotulo="% do Brasil">${pctTxt(r.pct)}</td>` +
+        `<td class="num" data-rotulo="Por 1.000 hab.">${taxa(r.porMil)}</td>` +
+        `<td class="num" data-rotulo="População">${formatarInteiro(r.populacao)}</td>` +
+        `<td class="num" data-rotulo="Estados">${r.estados}</td>` +
+        `<td class="num br-cresc" data-rotulo="Crescimento 2013–2026">${crescTxt(r.crescimento, cresc !== null)}</td></tr>`,
+    )
+    .join("");
+  return (
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tabela-regioes">` +
+    `<thead><tr><th scope="col">Região</th><th scope="col" class="num">Veículos</th><th scope="col" class="num">% do Brasil</th>` +
+    `<th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">População</th><th scope="col" class="num">Estados</th>` +
+    `<th scope="col" class="num">Crescimento 2013–2026</th></tr></thead><tbody>${corpo}</tbody></table></div>`
+  );
+}
+
+function botaoOrdem(
+  ordem: OrdemEstados,
+  atual: OrdemEstados,
+  rotulo: string,
+): string {
+  const ativo = ordem === atual;
+  return (
+    `<th scope="col" class="num" aria-sort="${ativo ? "descending" : "none"}">` +
+    `<button type="button" class="br-ordenar${ativo ? " ativo" : ""}" data-ordem="${ordem}">${esc(rotulo)}${ativo ? ' <span aria-hidden="true">▼</span>' : ""}</button></th>`
+  );
+}
+
+export function tabelaEstadosBrasil(
+  dados: Dados,
+  cresc: Crescimentos | null,
+  ordem: OrdemEstados,
+): string {
+  const linhas = ordenarEstados(linhasEstados(dados, cresc), ordem);
+  const corpo = linhas
+    .map(
+      (e: LinhaEstadoBr, i) =>
+        `<tr><th scope="row">${i + 1}. ${linkEstado(e.uf, e.nome)} <span class="busca-uf">${esc(e.uf)}</span></th>` +
+        `<td data-rotulo="Região">${e.regiaoSlug ? linkRegiao(e.regiaoSlug, e.regiao) : "–"}</td>` +
+        `<td class="num">${formatarInteiro(e.total)}</td>` +
+        `<td class="num" data-rotulo="% do Brasil">${pctTxt(e.pct)}</td>` +
+        `<td class="num" data-rotulo="Por 1.000 hab.">${taxa(e.porMil)}</td>` +
+        `<td class="num" data-rotulo="População">${formatarInteiro(e.populacao)}</td>` +
+        `<td class="num br-cresc" data-rotulo="Crescimento 2013–2026">${crescTxt(e.crescimento, cresc !== null)}</td></tr>`,
+    )
+    .join("");
+  const br = agregarLugar(dados, null);
+  return (
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tabela-estados">` +
+    `<thead><tr><th scope="col">Estado</th><th scope="col">Região</th>` +
+    botaoOrdem("total", ordem, "Veículos") +
+    `<th scope="col" class="num">% do Brasil</th>` +
+    botaoOrdem("porMil", ordem, "Por 1.000 hab.") +
+    botaoOrdem("populacao", ordem, "População") +
+    botaoOrdem("crescimento", ordem, "Crescimento 2013–2026") +
+    `</tr></thead><tbody>${corpo}</tbody>` +
+    `<tfoot><tr><th scope="row">Brasil</th><td data-rotulo="Regiões">5 regiões</td><td class="num">${formatarInteiro(br.total)}</td>` +
+    `<td class="num" data-rotulo="% do Brasil">100%</td><td class="num" data-rotulo="Por 1.000 hab.">${taxa(br.populacao > 0 ? (br.total / br.populacao) * 1000 : null)}</td>` +
+    `<td class="num" data-rotulo="População">${formatarInteiro(br.populacao)}</td>` +
+    `<td class="num br-cresc-br" data-rotulo="Crescimento 2013–2026">${crescTxt(cresc?.get("BR"), cresc !== null)}</td></tr></tfoot>` +
+    `</table></div>`
+  );
+}
+
+function seletorOrdem(ordem: OrdemEstados): string {
+  return (
+    `<label class="controle br-ordem-seletor"><span>Ordenar estados por</span><select class="br-ordem">` +
+    ORDENS_ESTADOS.map(
+      (o) =>
+        `<option value="${o.valor}"${o.valor === ordem ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+    ).join("") +
+    `</select></label>`
+  );
+}
+
+function secaoLugares(dados: Dados): string {
+  return (
+    `<section class="secao br-lugares"><h3>Regiões e estados</h3>` +
+    `<div class="lug-pilulas br-pilulas-regioes" role="navigation" aria-label="Participação das regiões na frota">` +
+    linhasRegioes(dados, null)
+      .map(
+        (r) =>
+          `<a class="lug-pilula" href="${esc(hashRegiao(r.slug))}">${esc(r.nome)} <span class="br-pilula-pct">${pctTxt(r.pct)}</span></a>`,
+      )
+      .join("") +
+    `</div>` +
+    `<div data-regioes>${tabelaRegioes(dados, null)}</div>` +
+    `<h4 class="br-estados-titulo">Os 27 estados</h4>` +
+    seletorOrdem("total") +
+    `<div data-estados>${tabelaEstadosBrasil(dados, null, "total")}</div>` +
+    `<p class="nota">Clique na região ou no estado para abrir a página dele. Para ordenar os estados, clique no título de uma coluna ou use o seletor. Crescimento da frota total desde dezembro de 2013.</p>` +
+    `</section>`
+  );
+}
+
+// ---------- tipos ----------
+
+function secaoTipos(dados: Dados): string {
+  const br = agregarLugar(dados, null);
+  const linhas = distribuicaoTipos(
+    dados.frota,
+    ordenarTipos(dados.meta.tipos),
+    br,
+    br,
+  );
+  const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
+  const corpo = linhas
+    .map(
+      (l) =>
+        `<tr><th scope="row">${esc(l.rotulo)}</th>` +
+        `<td class="num">${formatarInteiro(l.qtd)}</td>` +
+        `<td class="num" data-rotulo="% da frota">${pctTxt(l.pct)}</td>` +
+        `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td></tr>`,
+    )
+    .join("");
+  return (
+    `<section class="secao"><h3>Distribuição por tipo de veículo</h3>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tipos">` +
+    `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
+    `<tbody>${corpo}</tbody>` +
+    `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(br.total)}</td><td class="num">100%</td><td></td></tr></tfoot>` +
+    `</table></div><p class="nota">Os ${linhas.length} tipos de veículo da SENATRAN, ordenados pela quantidade.</p></section>`
+  );
+}
+
+// ---------- evolução ----------
+
+interface EstadoGrafico {
+  visao: VisaoEvolucao;
+  coluna: string;
+}
+
+function svgEvolucao(
+  meses: string[],
+  indices: number[],
+  serie: ValorSerie[],
+  g: EstadoGrafico,
+  largura: number,
+): string {
+  const L = Math.max(240, Math.round(largura));
+  const A = L < 420 ? 230 : 300;
+  const esq = L < 420 ? 46 : 62;
+  const dir = 16;
+  const topo = 12;
+  const baixo = 36;
+  const vals = indices.map((i) => serie[i] ?? null);
+  const todos = vals.filter((v): v is number => v !== null);
+  const marcas = marcasEixo(Math.max(0, ...todos));
+  const ymax = marcas[marcas.length - 1]!;
+  const ymin = todos.length ? Math.min(...todos) : 0;
+  const passo = marcas.length > 1 ? marcas[1]! - marcas[0]! : 1;
+  // Começa abaixo do menor valor, para a variação aparecer melhor.
+  let base = Math.max(0, Math.floor(ymin / passo) * passo);
+  if (base >= ymin) base = Math.max(0, base - passo);
+  if (ymax <= base) base = 0;
+  const n = indices.length;
+  const x = (k: number) =>
+    n <= 1 ? esq + (L - esq - dir) / 2 : esq + (k * (L - esq - dir)) / (n - 1);
+  const y = (v: number) =>
+    topo + (1 - (v - base) / (ymax - base)) * (A - topo - baixo);
+  const grade = marcas
+    .filter((m) => m >= base)
+    .map(
+      (m) =>
+        `<line class="ev-grade" x1="${esq}" x2="${L - dir}" y1="${y(m).toFixed(1)}" y2="${y(m).toFixed(1)}"/>` +
+        `<text class="ev-rotulo-y" x="${esq - 6}" y="${(y(m) + 4).toFixed(1)}" text-anchor="end">${esc(compacto.format(m))}</text>`,
+    )
+    .join("");
+  const espaco = L < 420 ? 46 : 52;
+  const cabem = Math.max(2, Math.floor((L - esq - dir) / espaco));
+  const salto = Math.max(1, Math.ceil(n / cabem));
+  const eixoX = indices
+    .map((idx, k) => {
+      const ultimo = k === n - 1;
+      if (!ultimo && ((n - 1 - k) % salto !== 0 || n - 1 - k < salto))
+        return "";
+      const mes = meses[idx]!;
+      const rot =
+        g.visao === "anual" && mes.endsWith("-12")
+          ? mes.slice(0, 4)
+          : mesCurto(mes).replace("/20", "/");
+      const ancora = k === 0 ? "start" : ultimo ? "end" : "middle";
+      const dx = k === 0 ? -4 : ultimo ? 4 : 0;
+      return `<text class="ev-rotulo-x" x="${(x(k) + dx).toFixed(1)}" y="${A - baixo + 18}" text-anchor="${ancora}">${esc(rot)}</text>`;
+    })
+    .join("");
+  const pts = vals
+    .map((v, k) => (v === null ? null : { k, v }))
+    .filter((p): p is { k: number; v: number } => p !== null);
+  const d = pts
+    .map((p, j) => `${j ? "L" : "M"}${x(p.k).toFixed(1)},${y(p.v).toFixed(1)}`)
+    .join("");
+  const linha =
+    (pts.length > 1
+      ? `<path class="cmp-linha" style="stroke:${COR_BRASIL}" d="${d}"/>`
+      : "") +
+    pts
+      .map(
+        (p) =>
+          `<circle class="cmp-ponto" cx="${x(p.k).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" fill="${COR_BRASIL}"/>`,
+      )
+      .join("");
+  const larg = n > 1 ? (L - esq - dir) / (n - 1) : L;
+  const alvos = indices
+    .map(
+      (_i, k) =>
+        `<rect class="ev-alvo" data-k="${k}" x="${(x(k) - larg / 2).toFixed(1)}" y="${topo}" width="${larg.toFixed(1)}" height="${A - topo - baixo}"/>`,
+    )
+    .join("");
+  return (
+    `<svg class="ev-svg cmp-svg br-svg" viewBox="0 0 ${L} ${A}" width="${L}" height="${A}" role="img" tabindex="0" ` +
+    `aria-label="Evolução da frota brasileira. Use as setas para percorrer os pontos.">` +
+    grade +
+    eixoX +
+    linha +
+    `<line class="ev-guia" x1="0" x2="0" y1="${topo}" y2="${(A - baixo).toFixed(1)}" hidden/>` +
+    alvos +
+    `</svg>`
+  );
+}
+
+function montarEvolucao(
+  el: HTMLElement,
+  meta: MetaHistorico,
+  nac: NacionalHistorico,
+  tipos: { coluna: string; rotulo: string }[],
+): void {
+  const series = nac.series.BR ?? {};
+  const disponiveis = TIPOS_GRAFICO.map((c) =>
+    tipos.find((t) => t.coluna === c),
+  ).filter(
+    (t): t is { coluna: string; rotulo: string } => !!t && !!series[t.coluna],
+  );
+  const g: EstadoGrafico = { visao: "anual", coluna: "TOTAL" };
+  const visao = (v: VisaoEvolucao, rotulo: string) =>
+    `<label><input type="radio" name="br-visao" value="${v}"${g.visao === v ? " checked" : ""} /> ${rotulo}</label>`;
+  el.innerHTML =
+    `<section class="secao evolucao"><h3>Evolução da frota brasileira (2013–2026)</h3>` +
+    (disponiveis.length
+      ? `<div class="ev-controles">` +
+        `<fieldset class="controle metrica ev-visao"><legend class="sr-only">Período do gráfico</legend>` +
+        visao("anual", "Anual") +
+        visao("mensal", "Últimos 12 meses") +
+        `</fieldset>` +
+        `<label class="controle ev-tipo"><span>Veículos</span><select class="ev-coluna br-coluna">` +
+        disponiveis
+          .map(
+            (t) => `<option value="${esc(t.coluna)}">${esc(t.rotulo)}</option>`,
+          )
+          .join("") +
+        `</select></label></div>` +
+        `<div class="ev-grafico"><div class="ev-dica" role="status" hidden></div></div>` +
+        `<dl class="resumo resumo-evolucao br-crescimento"></dl>` +
+        `<p class="nota">Frota registrada em dezembro de cada ano, de 2013 a 2025, e no mês mais recente. "Últimos 12 meses" mostra os recortes mensais disponíveis. O eixo vertical começa abaixo do menor valor. Fonte: SENATRAN.</p>`
+      : `<p>Sem série histórica para o Brasil.</p>`) +
+    `</section>`;
+  el.removeAttribute("aria-busy");
+  if (!disponiveis.length) return;
+
+  const area = el.querySelector<HTMLElement>(".ev-grafico")!;
+  const dica = el.querySelector<HTMLElement>(".ev-dica")!;
+  let indices: number[] = [];
+  let ativo = -1;
+  const serie = () => series[g.coluna] ?? [];
+
+  const esconder = () => {
+    dica.hidden = true;
+    ativo = -1;
+    area.querySelector(".ev-guia")?.setAttribute("hidden", "");
+  };
+  const mostrar = (k: number) => {
+    const alvo = area.querySelector<SVGRectElement>(`rect[data-k="${k}"]`);
+    if (!alvo) return;
+    ativo = k;
+    const idx = indices[k]!;
+    const v = serie()[idx] ?? null;
+    const ant = k > 0 ? (serie()[indices[k - 1]!] ?? null) : null;
+    const variacao =
+      v !== null && ant !== null && ant > 0 ? ((v - ant) / ant) * 100 : null;
+    dica.innerHTML =
+      `<strong>${esc(mesCurto(meta.meses[idx]!))}</strong><br>` +
+      (v === null ? "sem dados" : `${formatarInteiro(v)} veículos`) +
+      (variacao === null
+        ? ""
+        : `<br>${esc(formatarVariacaoPct(variacao))} desde o ponto anterior`);
+    dica.hidden = false;
+    const guia = area.querySelector<SVGLineElement>(".ev-guia")!;
+    const cx =
+      Number(alvo.getAttribute("x")) + Number(alvo.getAttribute("width")) / 2;
+    guia.setAttribute("x1", cx.toFixed(1));
+    guia.setAttribute("x2", cx.toFixed(1));
+    guia.removeAttribute("hidden");
+    const svg = area.querySelector("svg")!;
+    const escala =
+      svg.getBoundingClientRect().width / (svg.viewBox.baseVal.width || 1) || 1;
+    dica.style.left = `${Math.max(0, Math.min(area.clientWidth - dica.offsetWidth, cx * escala - dica.offsetWidth / 2))}px`;
+    dica.style.top = "4px";
+  };
+
+  const desenhar = () => {
+    indices = indicesDaVisao(meta.meses, g.visao, meta.recortes);
+    area.querySelector("svg")?.remove();
+    area.insertAdjacentHTML(
+      "afterbegin",
+      svgEvolucao(meta.meses, indices, serie(), g, area.clientWidth || 600),
+    );
+    esconder();
+  };
+
+  const crescimento = () => {
+    const s = series[g.coluna];
+    const total = crescimentoDesdeInicio(meta.meses, s);
+    const recente = crescimentoUltimos12(
+      meta.meses,
+      s,
+      indicesDaVisao(meta.meses, "mensal", meta.recortes),
+    );
+    const c = (titulo: string, v: typeof total) =>
+      `<div><dt>${esc(titulo)}</dt><dd>${esc(formatarVariacaoPct(v?.pct ?? null))}` +
+      (v
+        ? `<span class="sub">${formatarInteiro(v.de)} → ${formatarInteiro(v.para)}</span>`
+        : "") +
+      `</dd></div>`;
+    el.querySelector(".br-crescimento")!.innerHTML =
+      c(
+        total
+          ? `Crescimento ${mesCurto(total.mesDe)} → ${mesCurto(total.mesPara)}`
+          : "Crescimento desde 2013",
+        total,
+      ) +
+      c(
+        recente
+          ? `Últimos 12 meses (${mesCurto(recente.mesDe)} → ${mesCurto(recente.mesPara)})`
+          : "Últimos 12 meses",
+        recente,
+      );
+  };
+
+  el.querySelectorAll<HTMLInputElement>('input[name="br-visao"]').forEach((r) =>
+    r.addEventListener("change", () => {
+      if (!r.checked) return;
+      g.visao = r.value as VisaoEvolucao;
+      desenhar();
+    }),
+  );
+  el.querySelector<HTMLSelectElement>(".br-coluna")!.addEventListener(
+    "change",
+    (ev) => {
+      g.coluna = (ev.target as HTMLSelectElement).value;
+      desenhar();
+      crescimento();
+    },
+  );
+  const kDoEvento = (ev: Event): number => {
+    const alvo = (ev.target as Element | null)?.closest?.("[data-k]");
+    return alvo ? Number(alvo.getAttribute("data-k")) : -1;
+  };
+  area.addEventListener("pointermove", (ev) => {
+    const k = kDoEvento(ev);
+    if (k >= 0) mostrar(k);
+  });
+  area.addEventListener("pointerdown", (ev) => {
+    const k = kDoEvento(ev);
+    if (k >= 0) mostrar(k);
+  });
+  area.addEventListener("pointerleave", esconder);
+  area.addEventListener("keydown", (ev) => {
+    if (!(ev.target as Element).classList?.contains("br-svg")) return;
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+      ev.preventDefault();
+      const passo = ev.key === "ArrowLeft" ? -1 : 1;
+      const b = ativo < 0 ? indices.length - 1 : ativo;
+      mostrar(Math.min(indices.length - 1, Math.max(0, b + passo)));
+    } else if (ev.key === "Escape") esconder();
+  });
+  desenhar();
+  crescimento();
+  if (typeof ResizeObserver !== "undefined") {
+    let ultima = area.clientWidth;
+    new ResizeObserver(() => {
+      if (!area.isConnected) return;
+      if (Math.abs(area.clientWidth - ultima) > 2) {
+        ultima = area.clientWidth;
+        desenhar();
+      }
+    }).observe(area);
+  }
+}
+
+// ---------- marcas e modelos ----------
+
+const ehVeiculo = (grupo: string | undefined) => grupo === "veiculo";
+
+/** Top 10 marcas e modelos do Brasil, pelos totais nacionais do índice (mm/indice.json). */
+export function topsNacionais(indice: Pick<IndiceMM, "marcas" | "modelos">): {
+  marcas: { id: number; qtd: number }[];
+  modelos: { id: number; qtd: number }[];
+} {
+  const porQtd = (a: { qtd: number }, b: { qtd: number }) => b.qtd - a.qtd;
+  return {
+    marcas: indice.marcas
+      .filter((m) => ehVeiculo(m.grupo))
+      .map((m) => ({ id: m.id, qtd: m.total }))
+      .sort(porQtd)
+      .slice(0, 10),
+    modelos: indice.modelos
+      .filter((m) => ehVeiculo(m.grupo))
+      .map((m) => ({ id: m.id, qtd: m.total }))
+      .sort(porQtd)
+      .slice(0, 10),
+  };
+}
+
+function tabelaMM(
+  indice: IndiceMM,
+  tipo: "marca" | "modelo",
+  itens: { id: number; qtd: number }[],
+  total: number,
+): string {
+  const max = itens[0]?.qtd ?? 0;
+  const corpo = itens
+    .map((l, i) => {
+      let nome: string;
+      if (tipo === "marca") {
+        const m = indice.marcas[l.id]!;
+        nome = `<a href="${esc(hashMarca(m.slug))}">${esc(m.nome)}</a>`;
+      } else {
+        const m = indice.modelos[l.id]!;
+        const marca = indice.marcas[m.marca]!;
+        nome = `<span data-foto-mini="${esc(chaveModelo(indice, l.id))}"></span><a href="${esc(hashModelo(marca.slug, m.slug))}">${esc(`${marca.nome} ${m.nome}`)}</a>`;
+      }
+      return (
+        `<tr><th scope="row">${i + 1}. ${nome}</th>` +
+        `<td class="num">${formatarInteiro(l.qtd)}</td>` +
+        `<td class="num" data-rotulo="% do Brasil">${pct(l.qtd, total)}</td>` +
+        `<td class="barra-celula"><span class="barra" style="width:${max > 0 ? ((l.qtd / max) * 100).toFixed(1) : 0}%"></span></td></tr>`
+      );
+    })
+    .join("");
+  return (
+    `<div><h4>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h4>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
+    `<thead><tr><th scope="col">${tipo === "marca" ? "Marca" : "Modelo"}</th><th scope="col" class="num">Quantidade</th>` +
+    `<th scope="col" class="num">% do Brasil</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
+    `<tbody>${corpo || `<tr><td colspan="4">Sem dados.</td></tr>`}</tbody></table></div></div>`
+  );
+}
+
+async function preencherMM(raiz: HTMLElement, id: number): Promise<void> {
+  const el = raiz.querySelector<HTMLElement>(".br-mm");
+  if (!el) return;
+  try {
+    const indice = await carregarIndice();
+    if (id !== renderAtual || !el.isConnected) return;
+    const tops = topsNacionais(indice);
+    const total = indice.modelos
+      .filter((m) => ehVeiculo(m.grupo))
+      .reduce((a, m) => a + m.total, 0);
+    el.innerHTML =
+      `<section class="secao"><h3>Marcas e modelos mais comuns no Brasil</h3>` +
+      `<div class="lug-mm-colunas">${tabelaMM(indice, "marca", tops.marcas, total)}${tabelaMM(indice, "modelo", tops.modelos, total)}</div>` +
+      `<p class="nota">Sem contar reboques e máquinas. Porcentagem sobre os veículos com marca e modelo de veículo. RENAVAM, ${esc(formatarMes(indice.mes))}.</p>` +
+      `<p class="nota"><a href="#/ranking">Ver o ranking completo de marcas e modelos do Brasil</a></p>` +
+      `</section>`;
+    el.removeAttribute("aria-busy");
+    void aplicarFotos(el, () => id === renderAtual);
+  } catch (erro) {
+    console.error(erro);
+    if (el.isConnected) {
+      el.innerHTML = `<section class="secao"><h3>Marcas e modelos mais comuns no Brasil</h3><p>Não foi possível carregar marcas e modelos.</p></section>`;
+      el.removeAttribute("aria-busy");
+    }
+  }
+}
+
+// ---------- perfil da frota ----------
+
+interface LinhaPerfil {
+  rotulo: string;
+  qtd: number;
+  pct: number | null;
+}
+
+function categorias(
+  meta: MetaDim,
+  dim: string,
+  valores: Map<string, number> | undefined,
+  opcoes: {
+    excluir?: string[];
+    n?: number;
+    base?: number;
+    ordemOriginal?: boolean;
+  } = {},
+): LinhaPerfil[] {
+  if (!valores) return [];
+  const excluir = opcoes.excluir ?? [];
+  const cats = meta.dimensoes[dim]?.categorias ?? [];
+  const total = opcoes.base ?? soma(valores.values());
+  const itens = cats
+    .filter((c) => !excluir.includes(c.slug))
+    .map((c) => ({
+      chave: c.slug,
+      rotulo: c.rotulo,
+      qtd: valores.get(c.slug) ?? 0,
+    }));
+  if (opcoes.ordemOriginal)
+    return itens
+      .filter((i) => i.qtd > 0)
+      .map((i) => ({
+        rotulo: i.rotulo,
+        qtd: i.qtd,
+        pct: total > 0 ? (i.qtd / total) * 100 : null,
+      }));
+  return topItens(itens, total, opcoes.n ?? 8).map((t) => ({
+    rotulo: t.rotulo,
+    qtd: t.qtd,
+    pct: t.pct,
+  }));
+}
+
+function tabelaPerfil(
+  titulo: string,
+  linhas: LinhaPerfil[],
+  nota = "",
+): string {
+  const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
+  const corpo = linhas
+    .map(
+      (l) =>
+        `<tr><th scope="row">${esc(l.rotulo)}</th>` +
+        `<td class="num">${pctTxt(l.pct)}</td>` +
+        `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
+        `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td></tr>`,
+    )
+    .join("");
+  return (
+    `<div class="subsecao"><h4>${esc(titulo)}</h4>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
+    `<thead><tr><th scope="col">${esc(titulo)}</th><th scope="col" class="num">% da frota</th><th scope="col" class="num">Quantidade</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
+    `<tbody>${corpo}</tbody></table></div>${nota ? `<p class="nota">${nota}</p>` : ""}</div>`
+  );
+}
+
+export function perfilResumo(
+  meta: MetaDim,
+  br: DimensoesMunicipio,
+): PerfilResumo {
+  const anoRef = Number(meta.mes.slice(0, 4));
+  const comb = br.categorias.combustivel;
+  const elet = gruposCombustivel(comb).find(
+    (g) => g.rotulo === "Elétrico / híbrido",
+  );
+  return {
+    idadeMedia: idadeMediaAnos(br.anos.ano_fabricacao, anoRef),
+    eletricos: comb && elet ? elet.pct : null,
+  };
+}
+
+function secaoPerfil(
+  meta: MetaDim,
+  br: DimensoesMunicipio | null,
+  frotaTotal: number,
+): string {
+  if (!br)
+    return `<section class="secao"><h3>Perfil da frota brasileira</h3><p>Sem dados de perfil.</p></section>`;
+  const anoRef = Number(meta.mes.slice(0, 4));
+  const comb = br.categorias.combustivel;
+  const totalComb = comb ? soma(comb.values()) : 0;
+  const linhasComb = gruposCombustivel(comb).map((g) => ({
+    rotulo: g.rotulo,
+    qtd: g.qtd,
+    pct: totalComb > 0 ? g.pct : null,
+  }));
+  const cores = categorias(meta, "cor", br.categorias.cor, {
+    excluir: ["sem-informacao", "nao-identificado"],
+    n: 6,
+  });
+  const potencia = categorias(meta, "potencia", br.categorias.potencia, {
+    ordemOriginal: true,
+  });
+  const especie = categorias(meta, "especie", br.categorias.especie, { n: 10 });
+  const restr = categorias(meta, "restricao", br.categorias.restricao, {
+    excluir: ["sem-restricao"],
+    n: 8,
+    base: frotaTotal,
+  });
+  const anos = br.anos.ano_fabricacao;
+  const resumoAnos = resumirAnosDim(anos);
+  const idade = idadeMediaAnos(anos, anoRef);
+  const faixa = (teste: (i: number) => boolean) => {
+    if (!anos) return null;
+    let n = 0;
+    let t = 0;
+    for (const [a, q] of anos) {
+      if (a <= 0) continue;
+      t += q;
+      if (teste(anoRef - a)) n += q;
+    }
+    return t > 0 ? (n / t) * 100 : null;
+  };
+  const linhaIdade = (rotulo: string, v: string) =>
+    `<tr><th scope="row">${rotulo}</th><td class="num">${v}</td></tr>`;
+  return (
+    `<section class="secao"><h3>Perfil da frota brasileira</h3>` +
+    `<div class="pagina-colunas">` +
+    tabelaPerfil(
+      "Combustível",
+      linhasComb,
+      `"Elétrico / híbrido" soma os combustíveis elétricos e híbridos.`,
+    ) +
+    tabelaPerfil("Cor", cores) +
+    `</div>` +
+    `<div class="pagina-colunas">` +
+    `<div class="subsecao"><h4>Idade (ano de fabricação)</h4>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr><th scope="col">Indicador</th><th scope="col" class="num">Brasil</th></tr></thead><tbody>` +
+    linhaIdade(
+      "Idade média",
+      idade === null ? "–" : `${formatarDecimal(idade)} anos`,
+    ) +
+    linhaIdade(
+      "Ano mediano de fabricação",
+      resumoAnos.mediana === null ? "–" : String(resumoAnos.mediana),
+    ) +
+    linhaIdade("Com até 5 anos", pctTxt(faixa((i) => i <= 5))) +
+    linhaIdade("Com mais de 20 anos", pctTxt(faixa((i) => i > 20))) +
+    `</tbody></table></div></div>` +
+    tabelaPerfil(
+      "Potência",
+      potencia,
+      "Potência em cv. A cilindrada não está nos dados abertos usados aqui.",
+    ) +
+    `</div>` +
+    `<div class="pagina-colunas">` +
+    tabelaPerfil("Espécie", especie) +
+    tabelaPerfil(
+      "Restrições",
+      restr,
+      `Um veículo pode ter mais de uma restrição. As porcentagens usam a frota como base; "Sem restrição" não é mostrada.`,
+    ) +
+    `</div>` +
+    `<p class="nota">Idade com referência em ${anoRef}. Fonte: SENATRAN, ${esc(formatarMes(meta.mes))}.</p>` +
+    `</section>`
+  );
+}
+
+// ---------- carregamento ----------
+
+interface EstadoPagina {
+  ordem: OrdemEstados;
+  cresc: Crescimentos | null;
+  hist: HistoricoResumo | null;
+  perfil: PerfilResumo | null;
+}
+
+function atualizarResumo(
+  raiz: HTMLElement,
+  dados: Dados,
+  estado: EstadoPagina,
+): void {
+  const r = raiz.querySelector<HTMLElement>("[data-resumo]");
+  if (r)
+    r.innerHTML = `<h3 class="lug-resumo-titulo">Em resumo</h3><ul class="destaques">${frasesBrasil(dados, estado.hist, estado.perfil).join("")}</ul>`;
+}
+
+function redesenharEstados(
+  raiz: HTMLElement,
+  dados: Dados,
+  estado: EstadoPagina,
+): void {
+  const el = raiz.querySelector<HTMLElement>("[data-estados]");
+  if (el) el.innerHTML = tabelaEstadosBrasil(dados, estado.cresc, estado.ordem);
+  const sel = raiz.querySelector<HTMLSelectElement>(".br-ordem");
+  if (sel) sel.value = estado.ordem;
+}
+
+async function preencherHistorico(
+  raiz: HTMLElement,
+  dados: Dados,
+  id: number,
+  estado: EstadoPagina,
+): Promise<void> {
+  const el = raiz.querySelector<HTMLElement>(".br-evolucao");
+  try {
+    const [meta, nac] = await Promise.all([
+      carregarMetaHistorico(),
+      carregarNacionalHistorico(),
+    ]);
+    if (id !== renderAtual || !raiz.isConnected) return;
+    if (el) montarEvolucao(el, meta, nac, ordenarTipos(dados.meta.tipos));
+    const cresc = crescimentosDoHistorico(nac.series);
+    estado.cresc = cresc;
+    const regioes = raiz.querySelector<HTMLElement>("[data-regioes]");
+    if (regioes) regioes.innerHTML = tabelaRegioes(dados, cresc);
+    redesenharEstados(raiz, dados, estado);
+    const c = crescimentoDesdeInicio(meta.meses, nac.series.BR?.TOTAL);
+    estado.hist = c
+      ? {
+          crescimento: c.pct,
+          desde: mesCurto(c.mesDe),
+          ate: mesCurto(c.mesPara),
+        }
+      : null;
+    atualizarResumo(raiz, dados, estado);
+  } catch (erro) {
+    console.error(erro);
+    if (id !== renderAtual) return;
+    if (el?.isConnected) {
+      el.innerHTML = `<section class="secao"><h3>Evolução da frota brasileira (2013–2026)</h3><p>Não foi possível carregar a série histórica.</p></section>`;
+      el.removeAttribute("aria-busy");
+    }
+    raiz
+      .querySelectorAll<HTMLElement>(".br-cresc, .br-cresc-br")
+      .forEach((td) => (td.textContent = "–"));
+  }
+}
+
+async function preencherPerfil(
+  raiz: HTMLElement,
+  dados: Dados,
+  id: number,
+  estado: EstadoPagina,
+): Promise<void> {
+  const el = raiz.querySelector<HTMLElement>(".br-perfil");
+  if (!el) return;
+  try {
+    const [meta, nac] = await Promise.all([
+      carregarMetaDim(),
+      carregarNacionalDim(),
+    ]);
+    if (id !== renderAtual || !el.isConnected) return;
+    const br = decodificarDimensoes(meta, nac.brasil);
+    el.innerHTML = secaoPerfil(meta, br, agregarLugar(dados, null).total);
+    el.removeAttribute("aria-busy");
+    if (br) {
+      estado.perfil = perfilResumo(meta, br);
+      atualizarResumo(raiz, dados, estado);
+    }
+  } catch (erro) {
+    console.error(erro);
+    if (el.isConnected) {
+      el.innerHTML = `<section class="secao"><h3>Perfil da frota brasileira</h3><p>Não foi possível carregar o perfil da frota.</p></section>`;
+      el.removeAttribute("aria-busy");
+    }
+  }
+}
+
+// ---------- página ----------
+
+function fontes(dados: Dados): string {
+  const { meta } = dados;
+  const publicado = meta.senatran.modificado_em
+    ? `, modificado em ${formatarData(meta.senatran.modificado_em)}`
+    : "";
+  return (
+    `<section class="secao fontes"><h3>Fontes</h3><p>` +
+    `<a href="${esc(meta.senatran.url)}" rel="noopener">SENATRAN – frota por município e tipo, ${esc(formatarMes(meta.mes_referencia))}</a>${publicado}. ` +
+    `População: <a href="https://sidra.ibge.gov.br/tabela/6579" rel="noopener">IBGE, estimativas ${meta.populacao.ano}</a>. ` +
+    `Os totais são a soma dos municípios; veículos sem município informado ficam de fora.</p></section>`
+  );
+}
+
+export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
+  const id = ++renderAtual;
+  const estado: EstadoPagina = {
+    ordem: "total",
+    cresc: null,
+    hist: null,
+    perfil: null,
+  };
+  container.innerHTML =
+    navegacao() +
+    `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Brasil</h2>` +
+    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    secaoResumo(dados) +
+    secaoLugares(dados) +
+    secaoTipos(dados) +
+    `<div class="br-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota brasileira (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
+    `<div class="br-mm" aria-busy="true"><section class="secao"><h3>Marcas e modelos mais comuns no Brasil</h3><p class="carregando-mm">Carregando marcas e modelos…</p></section></div>` +
+    `<div class="br-perfil" aria-busy="true"><section class="secao"><h3>Perfil da frota brasileira</h3><p class="carregando-mm">Carregando o perfil da frota…</p></section></div>` +
+    fontes(dados);
+  document.title = "Brasil – Quantos Carros";
+
+  container.addEventListener("click", (ev) => {
+    const b = (ev.target as Element | null)?.closest?.(".br-ordenar");
+    if (!b) return;
+    const v = b.getAttribute("data-ordem") ?? "";
+    if (!ehOrdemEstados(v)) return;
+    estado.ordem = v;
+    redesenharEstados(container, dados, estado);
+    // Devolve o foco ao botão da coluna, que foi redesenhado.
+    container
+      .querySelector<HTMLButtonElement>(`.br-ordenar[data-ordem="${v}"]`)
+      ?.focus({ preventScroll: true });
+  });
+  container.addEventListener("change", (ev) => {
+    const s = ev.target as HTMLSelectElement | null;
+    if (!s?.classList?.contains("br-ordem") || !ehOrdemEstados(s.value)) return;
+    estado.ordem = s.value;
+    redesenharEstados(container, dados, estado);
+  });
+
+  void preencherHistorico(container, dados, id, estado);
+  void preencherMM(container, id);
+  void preencherPerfil(container, dados, id, estado);
+}

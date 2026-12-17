@@ -1761,3 +1761,52 @@ button.rm-csv {
     order: 5;
   }
 }
+
+/* Página do Brasil (#/brasil) */
+.br-estados-titulo {
+  margin: 1.2rem 0 0.4rem;
+}
+
+.br-pilula-pct {
+  color: #57606a;
+  font-weight: 400;
+}
+
+.br-ordenar {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: #0969da;
+  cursor: pointer;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.br-ordenar:hover {
+  text-decoration: underline;
+}
+
+.br-ordenar.ativo {
+  color: #1f2328;
+}
+
+.br-ordem-seletor {
+  display: none;
+  margin: 0 0 0.5rem;
+}
+
+@media (max-width: 600px) {
+  .br-ordem-seletor {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+  }
+}
+
+@media (min-width: 900px) {
+  .lug-mm-colunas:has(> div + div) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

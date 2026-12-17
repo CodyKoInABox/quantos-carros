@@ -1,0 +1,178 @@
+/** Página do Brasil (#/brasil): regiões, estados, ordenação e crescimento. Contas puras, sem DOM. */
+
+import type { Dados } from "./dados";
+import type { ValorSerie } from "./historico";
+import {
+  REGIOES,
+  agregarLugar,
+  crescimentoSerie,
+  porMil,
+  resumoPorUf,
+} from "./regiao-estado";
+
+export interface LinhaRegiao {
+  slug: string;
+  nome: string;
+  estados: number;
+  municipios: number;
+  total: number;
+  /** Participação na frota do Brasil, em %. */
+  pct: number | null;
+  populacao: number;
+  porMil: number | null;
+  crescimento: number | null;
+}
+
+export interface LinhaEstadoBr {
+  uf: string;
+  nome: string;
+  regiaoSlug: string;
+  regiao: string;
+  municipios: number;
+  total: number;
+  pct: number | null;
+  populacao: number;
+  porMil: number | null;
+  crescimento: number | null;
+}
+
+export type OrdemEstados = "total" | "porMil" | "populacao" | "crescimento";
+
+export const ORDENS_ESTADOS: { valor: OrdemEstados; rotulo: string }[] = [
+  { valor: "total", rotulo: "Total de veículos" },
+  { valor: "porMil", rotulo: "Por 1.000 hab." },
+  { valor: "populacao", rotulo: "População" },
+  { valor: "crescimento", rotulo: "Crescimento 2013–2026" },
+];
+
+export function ehOrdemEstados(v: string): v is OrdemEstados {
+  return ORDENS_ESTADOS.some((o) => o.valor === v);
+}
+
+/** Séries de historico/nacional.json usadas aqui: chave (BR, slug da região ou UF) → série do total. */
+export type Crescimentos = Map<string, number | null>;
+
+/** Crescimento do total de cada série de historico/nacional.json. */
+export function crescimentosDoHistorico(
+  series: Record<string, Record<string, ValorSerie[]>>,
+): Crescimentos {
+  const out: Crescimentos = new Map();
+  for (const [chave, s] of Object.entries(series))
+    out.set(chave, crescimentoSerie(s.TOTAL));
+  return out;
+}
+
+const parte = (a: number, b: number) => (b > 0 ? (a / b) * 100 : null);
+
+/** As 5 regiões com frota, participação, taxa e crescimento (null enquanto a série não chegou). */
+export function linhasRegioes(
+  dados: Pick<Dados, "frota" | "municipios">,
+  cresc: Crescimentos | null,
+): LinhaRegiao[] {
+  const br = agregarLugar(dados, null);
+  return REGIOES.map((r) => {
+    const a = agregarLugar(dados, r.ufs);
+    return {
+      slug: r.slug,
+      nome: r.nome,
+      estados: r.ufs.length,
+      municipios: a.municipios,
+      total: a.total,
+      pct: parte(a.total, br.total),
+      populacao: a.populacao,
+      porMil: porMil(a.total, a.populacao),
+      crescimento: cresc ? (cresc.get(r.slug) ?? null) : null,
+    };
+  });
+}
+
+/** Os 27 estados (26 + DF). */
+export function linhasEstados(
+  dados: Pick<Dados, "frota" | "municipios" | "meta">,
+  cresc: Crescimentos | null,
+): LinhaEstadoBr[] {
+  const br = agregarLugar(dados, null);
+  return [...resumoPorUf(dados).values()].map((r) => {
+    const reg = REGIOES.find((x) => x.ufs.includes(r.uf));
+    return {
+      uf: r.uf,
+      nome: r.nome,
+      regiaoSlug: reg?.slug ?? "",
+      regiao: reg?.nome ?? "",
+      municipios: r.municipios,
+      total: r.total,
+      pct: parte(r.total, br.total),
+      populacao: r.populacao,
+      porMil: r.porMil,
+      crescimento: cresc ? (cresc.get(r.uf) ?? null) : null,
+    };
+  });
+}
+
+/** Ordena do maior para o menor; valores ausentes (null) ficam no fim. Empate: nome. */
+export function ordenarEstados(
+  linhas: readonly LinhaEstadoBr[],
+  ordem: OrdemEstados,
+): LinhaEstadoBr[] {
+  const v = (l: LinhaEstadoBr): number | null => l[ordem];
+  return [...linhas].sort((a, b) => {
+    const va = v(a);
+    const vb = v(b);
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    return (vb ?? 0) - (va ?? 0) || a.nome.localeCompare(b.nome, "pt-BR");
+  });
+}
+
+export interface CrescimentoPeriodo {
+  de: number;
+  para: number;
+  mesDe: string;
+  mesPara: string;
+  pct: number | null;
+}
+
+function crescimentoEntre(
+  meses: readonly string[],
+  serie: readonly ValorSerie[] | undefined,
+  i0: number,
+  i1: number,
+): CrescimentoPeriodo | null {
+  if (!serie || i0 < 0 || i1 < 0 || i1 >= serie.length || i0 >= i1) return null;
+  const de = serie[i0];
+  const para = serie[i1];
+  if (de === null || de === undefined || para === null || para === undefined)
+    return null;
+  return {
+    de,
+    para,
+    mesDe: meses[i0] ?? "",
+    mesPara: meses[i1] ?? "",
+    pct: de > 0 ? ((para - de) / de) * 100 : null,
+  };
+}
+
+/** Crescimento do primeiro recorte com dados até o último. */
+export function crescimentoDesdeInicio(
+  meses: readonly string[],
+  serie: readonly ValorSerie[] | undefined,
+): CrescimentoPeriodo | null {
+  if (!serie) return null;
+  const i0 = serie.findIndex((v) => v !== null);
+  return crescimentoEntre(meses, serie, i0, serie.length - 1);
+}
+
+/** Crescimento nos últimos 12 meses: do primeiro recorte mensal até o último (mesmo critério da página da cidade). */
+export function crescimentoUltimos12(
+  meses: readonly string[],
+  serie: readonly ValorSerie[] | undefined,
+  indicesMensais: readonly number[],
+): CrescimentoPeriodo | null {
+  if (!indicesMensais.length) return null;
+  return crescimentoEntre(
+    meses,
+    serie,
+    indicesMensais[0]!,
+    indicesMensais[indicesMensais.length - 1]!,
+  );
+}
