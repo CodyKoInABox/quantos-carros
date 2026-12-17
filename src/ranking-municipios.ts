@@ -1,0 +1,399 @@
+/** Ranking de municípios: indicadores, filtros, ordenação, CSV e estado na URL. Contas puras, sem DOM. */
+
+import type { Dados, Municipios } from "./dados";
+import { esc } from "./html";
+import type { MapaDim } from "./dim-mapa";
+import { decodificarDiferencas } from "./historico";
+import type { TipoHistorico } from "./historico";
+
+export type IndicadorMunicipios =
+  | "total"
+  | "por-mil"
+  | "automoveis-por-mil"
+  | "motocicletas-por-mil"
+  | "crescimento"
+  | "eletricos";
+
+export type OrdemMunicipios = "desc" | "asc";
+
+export interface EstadoRankingMunicipios {
+  indicador: IndicadorMunicipios;
+  /** Sigla da UF ou null para todo o Brasil. */
+  uf: string | null;
+  /** População mínima (0 = todos). */
+  pop: number;
+  ordem: OrdemMunicipios;
+}
+
+export interface InfoIndicador {
+  chave: IndicadorMunicipios;
+  rotulo: string;
+  /** Cabeçalho da coluna do valor. */
+  coluna: string;
+  formato: "inteiro" | "por-mil" | "pct" | "pct-variacao";
+  /** Arquivo extra que o indicador precisa. */
+  extra: "historico" | "combustivel" | null;
+}
+
+export const INDICADORES: readonly InfoIndicador[] = [
+  {
+    chave: "total",
+    rotulo: "Total de veículos",
+    coluna: "Veículos",
+    formato: "inteiro",
+    extra: null,
+  },
+  {
+    chave: "por-mil",
+    rotulo: "Veículos por 1.000 hab.",
+    coluna: "Veículos por 1.000 hab.",
+    formato: "por-mil",
+    extra: null,
+  },
+  {
+    chave: "automoveis-por-mil",
+    rotulo: "Automóveis por 1.000 hab.",
+    coluna: "Automóveis por 1.000 hab.",
+    formato: "por-mil",
+    extra: null,
+  },
+  {
+    chave: "motocicletas-por-mil",
+    rotulo: "Motocicletas por 1.000 hab.",
+    coluna: "Motocicletas por 1.000 hab.",
+    formato: "por-mil",
+    extra: null,
+  },
+  {
+    chave: "crescimento",
+    rotulo: "Crescimento 2013 → 2026 (%)",
+    coluna: "Crescimento 2013 → 2026",
+    formato: "pct-variacao",
+    extra: "historico",
+  },
+  {
+    chave: "eletricos",
+    rotulo: "Elétricos e híbridos (% da frota)",
+    coluna: "Elétricos e híbridos",
+    formato: "pct",
+    extra: "combustivel",
+  },
+];
+
+export const FAIXAS_POPULACAO: readonly { minimo: number; rotulo: string }[] = [
+  { minimo: 0, rotulo: "Todos os municípios" },
+  { minimo: 10_000, rotulo: "≥ 10 mil hab." },
+  { minimo: 50_000, rotulo: "≥ 50 mil hab." },
+  { minimo: 100_000, rotulo: "≥ 100 mil hab." },
+  { minimo: 500_000, rotulo: "≥ 500 mil hab." },
+];
+
+export const ESTADO_PADRAO: EstadoRankingMunicipios = {
+  indicador: "total",
+  uf: null,
+  pop: 0,
+  ordem: "desc",
+};
+
+/**
+ * Combustíveis elétricos e híbridos, o mesmo grupo "Elétricos e híbridos" usado
+ * no perfil da frota da página da cidade. Diesel/elétrico fica no grupo diesel.
+ */
+export const SLUGS_ELETRICOS: readonly string[] = [
+  "gasolina-eletrico",
+  "eletrico-fonte-externa",
+  "gasolina-alcool-eletrico",
+  "hibrido-plug-in",
+  "hibrido",
+  "eletrico",
+  "eletrico-fonte-interna",
+  "etanol-eletrico",
+  "hibrido-gas-natural-veicular",
+];
+
+export function infoIndicador(chave: IndicadorMunicipios): InfoIndicador {
+  return INDICADORES.find((i) => i.chave === chave) ?? INDICADORES[0]!;
+}
+
+function partesHash(hash: string): [string, string] {
+  const i = hash.indexOf("?");
+  return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
+}
+
+/** O hash é a aba Municípios do ranking? Aceita "#/ranking/municipios" e "#/rankings/municipios". */
+export function ehRotaRankingMunicipios(hash: string): boolean {
+  return /^#\/rankings?\/municipios\/?$/i.test(partesHash(hash)[0]);
+}
+
+/** Lê o estado da aba Municípios a partir do hash; valores inválidos voltam ao padrão. */
+export function lerEstadoRankingMunicipios(
+  hash: string,
+  ufsValidas?: readonly string[],
+): EstadoRankingMunicipios {
+  const e: EstadoRankingMunicipios = { ...ESTADO_PADRAO };
+  if (!ehRotaRankingMunicipios(hash)) return e;
+  const p = new URLSearchParams(partesHash(hash)[1]);
+  const ind = p.get("indicador");
+  if (ind && INDICADORES.some((i) => i.chave === ind))
+    e.indicador = ind as IndicadorMunicipios;
+  const uf = p.get("uf")?.toUpperCase() ?? "";
+  if (/^[A-Z]{2}$/.test(uf) && (!ufsValidas || ufsValidas.includes(uf)))
+    e.uf = uf;
+  const pop = Number(p.get("pop"));
+  if (FAIXAS_POPULACAO.some((f) => f.minimo === pop && pop > 0)) e.pop = pop;
+  if (p.get("ordem") === "asc") e.ordem = "asc";
+  return e;
+}
+
+/** Hash da aba Municípios; só escreve o que difere do padrão. */
+export function hashRankingMunicipios(e: EstadoRankingMunicipios): string {
+  const p = new URLSearchParams();
+  if (e.indicador !== ESTADO_PADRAO.indicador) p.set("indicador", e.indicador);
+  if (e.uf) p.set("uf", e.uf.toLowerCase());
+  if (e.pop > 0) p.set("pop", String(e.pop));
+  if (e.ordem !== ESTADO_PADRAO.ordem) p.set("ordem", e.ordem);
+  const q = p.toString();
+  return "#/ranking/municipios" + (q ? "?" + q : "");
+}
+
+export interface LinhaRankingMunicipio {
+  codigo: string;
+  nome: string;
+  uf: string;
+  populacao: number;
+  total: number;
+  /** Valor do indicador; null quando não pode ser calculado. */
+  valor: number | null;
+}
+
+export interface ExtrasRanking {
+  /** Série histórica do total, só para o indicador de crescimento. */
+  historico?: TipoHistorico | null;
+  /** Combustível por município e slugs das categorias, só para elétricos e híbridos. */
+  combustivel?: { mapa: MapaDim; categorias: readonly string[] } | null;
+}
+
+function coluna(dados: Dados, nome: string): number {
+  const i = dados.frota.colunas.indexOf(nome);
+  if (i < 0) throw new Error("Coluna inexistente na frota: " + nome);
+  return i;
+}
+
+/** Crescimento (%) do total entre o primeiro e o último recorte, por código; null se não dá para calcular. */
+export function crescimentoPorCodigo(
+  hist: TipoHistorico,
+): Map<string, number | null> {
+  const out = new Map<string, number | null>();
+  hist.municipios.forEach((codigo, i) => {
+    const serie = decodificarDiferencas(hist.v[i] ?? []);
+    const de = serie[0];
+    const para = serie[serie.length - 1];
+    out.set(
+      String(codigo),
+      de === null ||
+        de === undefined ||
+        para === null ||
+        para === undefined ||
+        de <= 0
+        ? null
+        : ((para - de) / de) * 100,
+    );
+  });
+  return out;
+}
+
+/** Participação (%) de elétricos e híbridos na frota do município, por código. */
+export function eletricosPorCodigo(
+  mapa: MapaDim,
+  categorias: readonly string[],
+): Map<string, number | null> {
+  const indices = SLUGS_ELETRICOS.map((s) => categorias.indexOf(s)).filter(
+    (i) => i >= 0,
+  );
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria de elétricos e híbridos encontrada");
+  const out = new Map<string, number | null>();
+  mapa.municipios.forEach((codigo, i) => {
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const eletricos = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    out.set(String(codigo), total > 0 ? (eletricos / total) * 100 : null);
+  });
+  return out;
+}
+
+function valoresDoIndicador(
+  dados: Dados,
+  indicador: IndicadorMunicipios,
+  extras: ExtrasRanking,
+): (codigo: string) => number | null {
+  const f = dados.frota.municipios;
+  const porMil = (nome: string) => {
+    const c = coluna(dados, nome);
+    return (codigo: string) => {
+      const pop = dados.municipios[codigo]?.populacao ?? 0;
+      const v = f[codigo]?.[c];
+      return pop > 0 && typeof v === "number" ? (v / pop) * 1000 : null;
+    };
+  };
+  switch (indicador) {
+    case "total": {
+      const c = coluna(dados, "TOTAL");
+      return (codigo) => f[codigo]?.[c] ?? null;
+    }
+    case "por-mil":
+      return porMil("TOTAL");
+    case "automoveis-por-mil":
+      return porMil("AUTOMOVEL");
+    case "motocicletas-por-mil":
+      return porMil("MOTOCICLETA");
+    case "crescimento": {
+      if (!extras.historico) throw new Error("Série histórica não carregada");
+      const m = crescimentoPorCodigo(extras.historico);
+      return (codigo) => m.get(codigo) ?? null;
+    }
+    case "eletricos": {
+      if (!extras.combustivel) throw new Error("Combustível não carregado");
+      const m = eletricosPorCodigo(
+        extras.combustivel.mapa,
+        extras.combustivel.categorias,
+      );
+      return (codigo) => m.get(codigo) ?? null;
+    }
+  }
+}
+
+export interface ResultadoRanking {
+  /** Linhas com valor, já filtradas e ordenadas. */
+  linhas: LinhaRankingMunicipio[];
+  /** Municípios que passaram nos filtros mas não têm valor para o indicador. */
+  semValor: LinhaRankingMunicipio[];
+}
+
+/** Monta o ranking de todos os municípios para o estado escolhido. */
+export function montarRankingMunicipios(
+  dados: Dados,
+  estado: EstadoRankingMunicipios,
+  extras: ExtrasRanking = {},
+): ResultadoRanking {
+  const valor = valoresDoIndicador(dados, estado.indicador, extras);
+  const cTotal = coluna(dados, "TOTAL");
+  const linhas: LinhaRankingMunicipio[] = [];
+  const semValor: LinhaRankingMunicipio[] = [];
+  const municipios: Municipios = dados.municipios;
+  for (const [codigo, m] of Object.entries(municipios)) {
+    if (estado.uf && m.uf !== estado.uf) continue;
+    if (estado.pop > 0 && m.populacao < estado.pop) continue;
+    const l: LinhaRankingMunicipio = {
+      codigo,
+      nome: m.nome,
+      uf: m.uf,
+      populacao: m.populacao,
+      total: dados.frota.municipios[codigo]?.[cTotal] ?? 0,
+      valor: valor(codigo),
+    };
+    (l.valor === null ? semValor : linhas).push(l);
+  }
+  const sinal = estado.ordem === "asc" ? 1 : -1;
+  linhas.sort(
+    (a, b) =>
+      sinal * (a.valor! - b.valor!) || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  semValor.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  return { linhas, semValor };
+}
+
+function numeroCsv(v: number, casas: number): string {
+  return v.toFixed(casas).replace(".", ",");
+}
+
+/** Escapa um campo do CSV (separador ";"). */
+export function campoCsv(v: string | number): string {
+  const s = String(v);
+  return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+export const BOM_UTF8 = "\uFEFF";
+
+/** CSV (UTF-8 com BOM, separador ";") do ranking inteiro, na ordem mostrada. */
+export function csvRankingMunicipios(
+  resultado: ResultadoRanking,
+  estado: EstadoRankingMunicipios,
+): string {
+  const info = infoIndicador(estado.indicador);
+  const cabecalho = [
+    "Posição",
+    "Código IBGE",
+    "Município",
+    "UF",
+    "População",
+    "Total de veículos",
+  ];
+  if (estado.indicador !== "total") cabecalho.push(info.coluna);
+  const linhas = [cabecalho.map(campoCsv).join(";")];
+  const formatar = (v: number) =>
+    info.formato === "inteiro"
+      ? String(v)
+      : info.formato === "por-mil"
+        ? numeroCsv(v, 1)
+        : numeroCsv(v, 2);
+  resultado.linhas.forEach((l, i) => {
+    const campos: (string | number)[] = [
+      i + 1,
+      l.codigo,
+      l.nome,
+      l.uf,
+      l.populacao,
+      l.total,
+    ];
+    if (estado.indicador !== "total") campos.push(formatar(l.valor!));
+    linhas.push(campos.map(campoCsv).join(";"));
+  });
+  return BOM_UTF8 + linhas.join("\r\n") + "\r\n";
+}
+
+/** Nome do arquivo CSV baixado. */
+export function nomeArquivoCsv(estado: EstadoRankingMunicipios): string {
+  return (
+    [
+      "ranking-municipios",
+      estado.indicador,
+      estado.uf ? estado.uf.toLowerCase() : "brasil",
+      estado.pop > 0 ? "pop-" + estado.pop : null,
+      estado.ordem === "asc" ? "menores" : null,
+    ]
+      .filter(Boolean)
+      .join("-") + ".csv"
+  );
+}
+
+/** Abas do ranking: Marcas e modelos | Municípios. */
+export function abasRanking(
+  ativa: "marcas" | "municipios",
+  uf: string | null,
+): string {
+  const aba = (chave: "marcas" | "municipios", href: string, texto: string) =>
+    '<a class="aba-ranking' +
+    (chave === ativa ? " aba-ativa" : "") +
+    '" href="' +
+    esc(href) +
+    '"' +
+    (chave === ativa ? ' aria-current="page"' : "") +
+    ">" +
+    texto +
+    "</a>";
+  return (
+    '<nav class="abas-ranking" aria-label="Tipo de ranking">' +
+    aba(
+      "marcas",
+      uf ? "#/ranking/" + uf.toLowerCase() : "#/ranking",
+      "Marcas e modelos",
+    ) +
+    aba(
+      "municipios",
+      hashRankingMunicipios({ indicador: "total", uf, pop: 0, ordem: "desc" }),
+      "Municípios",
+    ) +
+    "</nav>"
+  );
+}
