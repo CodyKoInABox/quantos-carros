@@ -1,8 +1,11 @@
 /**
- * Traduz o estado do Ranking (municípios / estados) para a URL canônica do mapa.
+ * Ponte bidirecional Ranking ↔ Mapa.
+ * - Ranking → Mapa: `hashMapaDoRankingMunicipios` / `hashMapaDoRankingEstados`
+ * - Mapa → Ranking: `hashRankingDoMapa`
  * Contas puras — sem DOM.
  */
 
+import type { Municipios } from "./dados";
 import { escreverEstadoMapa } from "./estado-url-mapa";
 import type { EstadoMapa } from "./estado-url-mapa";
 import type { Foco } from "./foco-mapa";
@@ -11,8 +14,11 @@ import type { Periodo } from "./linha-tempo";
 import { MES_CRESCIMENTO_PRESET, SLUG_ELETRICO_PRESET } from "./presets-mapa";
 import type { EstadoRankingEstados } from "./ranking-estados";
 import {
+  ESTADO_PADRAO,
+  hashRankingMunicipios,
   reconciliarRegiaoUf,
   reconciliarTipoIndicador,
+  SLUGS_ELETRICOS,
 } from "./ranking-municipios";
 import type {
   EstadoRankingMunicipios,
@@ -167,4 +173,103 @@ export function buscaMapaDoRankingMunicipios(
 /** Query do mapa (`?…` ou `""`) — pronta para concatenar ao `pathname`. */
 export function buscaMapaDoRankingEstados(e: EstadoRankingEstados): string {
   return escreverEstadoMapa(estadoMapaDoRankingEstados(e));
+}
+
+/**
+ * Foco geográfico do mapa → `uf` / `regiao` do ranking de municípios.
+ * Município focado vira a UF da cidade (o ranking não tem filtro por município).
+ */
+function escopoDoFocoMapa(
+  foco: Foco | null,
+  municipios?: Municipios,
+): Pick<EstadoRankingMunicipios, "regiao" | "uf"> {
+  if (!foco) return { regiao: null, uf: null };
+  if (foco.tipo === "uf") return reconciliarRegiaoUf(null, foco.uf);
+  if (foco.tipo === "regiao") return reconciliarRegiaoUf(foco.slug, null);
+  const uf = municipios?.[foco.codigo]?.uf ?? null;
+  return reconciliarRegiaoUf(null, uf);
+}
+
+/**
+ * Tipo + métrica do mapa → indicador/tipo canônicos do ranking (após
+ * `reconciliarTipoIndicador`). Presets especiais (`automoveis-por-mil`,
+ * `motos-pct`, …) usam a forma com `tipo: "TOTAL"`.
+ */
+function indicadorTipoDoMapa(
+  selecao: Selecao,
+  periodo: Periodo,
+): Pick<EstadoRankingMunicipios, "tipo" | "indicador"> {
+  if (
+    selecao.dimensao?.dim === "combustivel" &&
+    (SLUGS_ELETRICOS as readonly string[]).includes(selecao.dimensao.valor)
+  ) {
+    return reconciliarTipoIndicador("TOTAL", "eletricos");
+  }
+  if (periodo.modo === "crescimento") {
+    return reconciliarTipoIndicador("TOTAL", "crescimento");
+  }
+  // Marca/modelo não tem equivalente no ranking de municípios: mantém o
+  // ranking padrão (total) + foco geográfico, para o rótulo "Ver ranking"
+  // continuar previsível (não navega para `#/marca/…` / `#/modelo/…`).
+  if (selecao.veiculo) {
+    return reconciliarTipoIndicador("TOTAL", "total");
+  }
+
+  const { tipo, metrica } = selecao;
+  if (tipo === "TOTAL") {
+    return reconciliarTipoIndicador(
+      "TOTAL",
+      metrica === "por1000" ? "por-mil" : "total",
+    );
+  }
+  if (tipo === "AUTOMOVEL" && metrica === "por1000") {
+    return reconciliarTipoIndicador("TOTAL", "automoveis-por-mil");
+  }
+  if (tipo === "MOTOCICLETA" && metrica === "por1000") {
+    return reconciliarTipoIndicador("TOTAL", "motocicletas-por-mil");
+  }
+  if (tipo === "MOTOCICLETA" && metrica === "pct") {
+    return reconciliarTipoIndicador("TOTAL", "motos-pct");
+  }
+  if (metrica === "por1000") {
+    return reconciliarTipoIndicador(tipo, "por-mil");
+  }
+  if (metrica === "pct") {
+    return reconciliarTipoIndicador(tipo, "tipo-pct");
+  }
+  return reconciliarTipoIndicador(tipo, "total");
+}
+
+/** Estado do ranking de municípios correspondente à seleção atual do mapa. */
+export function estadoRankingDoMapa(
+  selecao: Selecao,
+  periodo: Periodo,
+  foco: Foco | null,
+  municipios?: Municipios,
+): EstadoRankingMunicipios {
+  const { tipo, indicador } = indicadorTipoDoMapa(selecao, periodo);
+  const { regiao, uf } = escopoDoFocoMapa(foco, municipios);
+  return {
+    ...ESTADO_PADRAO,
+    tipo,
+    indicador,
+    regiao,
+    uf,
+  };
+}
+
+/**
+ * Hash canônico `#/ranking/municipios?…` a partir do estado do mapa.
+ * Preserva tipo/métrica/preset (elétricos, crescimento) e o foco geográfico
+ * (UF, região; município → UF da cidade).
+ */
+export function hashRankingDoMapa(
+  selecao: Selecao,
+  periodo: Periodo,
+  foco: Foco | null,
+  municipios?: Municipios,
+): string {
+  return hashRankingMunicipios(
+    estadoRankingDoMapa(selecao, periodo, foco, municipios),
+  );
 }
