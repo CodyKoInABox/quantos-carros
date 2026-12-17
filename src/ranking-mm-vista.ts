@@ -23,24 +23,62 @@ import {
   ORDENS_MM,
   PASSOS_MM,
   proximoLimite,
+  resumirRankingMM,
 } from "./ranking-mm";
 import type {
   DetalhesMM,
   EstadoRankingMM,
   ItemRankingMM,
   LinhaRankingMM,
+  ResumoRankingMM,
   TipoRankingMM,
 } from "./ranking-mm";
 
 export interface OpcoesVistaMM {
   indice: IndiceMM;
   uf: string | null;
+  /** Frota total do lugar (Brasil ou UF) para o % do recorte. */
+  totalFrota: number;
+  /** Nome do lugar no rótulo do % da frota (ex.: "Brasil", "São Paulo (SP)"). */
+  nomeLugar: string;
   marcas: ItemRankingMM[];
   modelos: ItemRankingMM[];
   /** HTML do nome (link, miniatura da foto, etiqueta). */
   nomeHtml: (tipo: TipoRankingMM, id: number) => string;
   aoMudarTabela: () => void;
   ativo: () => boolean;
+}
+
+/** Faixa discreta com totais do recorte filtrado (paridade com municípios/estados). */
+function htmlResumoRecorteMM(
+  r: ResumoRankingMM,
+  tipo: TipoRankingMM,
+  comDetalhes: boolean,
+  uf: string | null,
+  nomeLugar: string,
+): string {
+  const rotuloItens = tipo === "marcas" ? "Marcas" : "Modelos";
+  const rotuloFrota = uf
+    ? "% do estado"
+    : nomeLugar === "Brasil"
+      ? "% de Brasil"
+      : `% de ${nomeLugar}`;
+  const item = (dt: string, dd: string) =>
+    `<div class="rm-resumo-item"><dt>${esc(dt)}</dt><dd>${dd}</dd></div>`;
+  return (
+    `<dl class="rm-resumo-recorte" aria-label="Resumo do recorte">` +
+    item(rotuloItens, formatarInteiro(r.itens)) +
+    item("Veículos no recorte", formatarInteiro(r.veiculos)) +
+    item(rotuloFrota, r.pctFrota !== null ? pct(r.pctFrota, 100) : "–") +
+    (comDetalhes
+      ? item("Idade média", r.idadeMedia !== null ? anos(r.idadeMedia) : "–") +
+        item(
+          "Importados",
+          r.pctImportados !== null ? pct(r.pctImportados, 100) : "–",
+        )
+      : "") +
+    `</dl>`
+  );
 }
 
 let detalhesCache: DetalhesMM | null = null;
@@ -177,6 +215,16 @@ export function ligarVistaMM(
         ? ` · ${formatarInteiro(semValor)} sem idade informada fora da lista`
         : "") +
       `</p>`;
+    const faixaResumo =
+      linhas.length > 0
+        ? htmlResumoRecorteMM(
+            resumirRankingMM(linhas, o.totalFrota, comDetalhes),
+            tipo,
+            comDetalhes,
+            o.uf,
+            o.nomeLugar,
+          )
+        : "";
     const acoes =
       `<div class="rm-acoes">` +
       (comparar
@@ -200,7 +248,7 @@ export function ligarVistaMM(
           ? `<button type="button" class="botao-mais" data-rmm-mais>Mostrar mais</button>`
           : "")
       : `<p>Nenhum resultado com esses filtros.</p>`;
-    corpo.innerHTML = resumo + acoes + tabela;
+    corpo.innerHTML = resumo + faixaResumo + acoes + tabela;
     corpo
       .querySelector<HTMLButtonElement>("[data-rmm-mais]")
       ?.addEventListener("click", () => {

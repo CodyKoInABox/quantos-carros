@@ -242,6 +242,64 @@ export function montarRankingMM(
   return { linhas, semValor };
 }
 
+export interface ResumoRankingMM {
+  /** Quantidade de linhas do recorte filtrado (não só a página exibida). */
+  itens: number;
+  /** Soma de `l.qtd` em `linhas`. */
+  veiculos: number;
+  /** Participação do recorte na frota do lugar; null se `totalFrota` ≤ 0. */
+  pctFrota: number | null;
+  /** Média ponderada por `qtd` das idades informadas; null sem detalhes. */
+  idadeMedia: number | null;
+  /** % de importados no recorte com detalhe; null sem detalhes. */
+  pctImportados: number | null;
+}
+
+/** Totais do recorte filtrado de marcas/modelos (todas as linhas, não só a página). */
+export function resumirRankingMM(
+  linhas: readonly LinhaRankingMM[],
+  totalFrota: number,
+  comDetalhes: boolean,
+): ResumoRankingMM {
+  if (linhas.length === 0) {
+    return {
+      itens: 0,
+      veiculos: 0,
+      pctFrota: null,
+      idadeMedia: null,
+      pctImportados: null,
+    };
+  }
+  let veiculos = 0;
+  let somaIdade = 0;
+  let pesoIdade = 0;
+  let somaImportados = 0;
+  let somaComDetalhe = 0;
+  for (const l of linhas) {
+    veiculos += l.qtd;
+    if (comDetalhes) {
+      if (l.detalhe?.idade != null) {
+        somaIdade += l.detalhe.idade * l.qtd;
+        pesoIdade += l.qtd;
+      }
+      if (l.detalhe != null && l.qtd > 0) {
+        somaImportados += l.detalhe.importados;
+        somaComDetalhe += l.qtd;
+      }
+    }
+  }
+  return {
+    itens: linhas.length,
+    veiculos,
+    pctFrota: totalFrota > 0 ? (veiculos / totalFrota) * 100 : null,
+    idadeMedia: comDetalhes && pesoIdade > 0 ? somaIdade / pesoIdade : null,
+    pctImportados:
+      comDetalhes && somaComDetalhe > 0
+        ? (somaImportados / somaComDetalhe) * 100
+        : null,
+  };
+}
+
 /** Próximo tamanho de página: 50 → 100 → 200 → tudo. */
 export function proximoLimite(atual: number, total: number): number {
   for (const p of PASSOS_MM) if (p > atual) return Math.min(p, total);
