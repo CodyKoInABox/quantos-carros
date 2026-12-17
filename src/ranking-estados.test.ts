@@ -21,8 +21,12 @@ import {
   nomeArquivoCsvEstados,
   reconciliarTipoIndicador,
   resolverTipoColuna,
+  resumirLinhasEstados,
 } from "./ranking-estados";
-import type { EstadoRankingEstados } from "./ranking-estados";
+import type {
+  EstadoRankingEstados,
+  LinhaRankingEstado,
+} from "./ranking-estados";
 import {
   agregarLugar,
   coluna,
@@ -554,5 +558,124 @@ describe("tipo de veículo (SENATRAN)", () => {
     const r = montarRankingEstados(dados, estado());
     expect(r.linhas[0]!.uf).toBe("SP");
     expect(r.linhas.length).toBe(27);
+  });
+});
+
+describe("resumirLinhasEstados", () => {
+  const linhaSintetica = (
+    parcial: Partial<LinhaRankingEstado> & Pick<LinhaRankingEstado, "uf">,
+  ): LinhaRankingEstado => ({
+    nome: parcial.uf,
+    regiaoSlug: "",
+    regiao: "",
+    populacao: 0,
+    municipios: 0,
+    total: 0,
+    pctBrasil: null,
+    valor: 0,
+    ...parcial,
+  });
+
+  it("lista vazia zera totais e deixa taxas nulas", () => {
+    const r = resumirLinhasEstados([], dados, "TOTAL");
+    expect(r).toEqual({
+      estados: 0,
+      populacao: 0,
+      frotaTotal: 0,
+      frotaTipo: 0,
+      porMil: null,
+      pctFrota: null,
+      pctFrotaBrasil: null,
+    });
+  });
+
+  it("todas as 27 UFs: soma frota/população e pctFrotaBrasil null", () => {
+    const rMontado = montarRankingEstados(dados, estado());
+    const r = resumirLinhasEstados(rMontado.linhas, dados, "TOTAL");
+    expect(r.estados).toBe(27);
+    let pop = 0;
+    let frotaTotal = 0;
+    for (const l of rMontado.linhas) {
+      if (l.populacao > 0) pop += l.populacao;
+      frotaTotal += l.total;
+    }
+    expect(r.populacao).toBe(pop);
+    expect(r.frotaTotal).toBe(frotaTotal);
+    expect(r.frotaTipo).toBe(frotaTotal);
+    expect(r.porMil).toBeCloseTo((frotaTotal / pop) * 1000, 9);
+    expect(r.pctFrota).toBeNull();
+    expect(r.pctFrotaBrasil).toBeNull();
+  });
+
+  it("recorte por região: taxa agregada real e % da frota do Brasil", () => {
+    const rMontado = montarRankingEstados(
+      dados,
+      estado({ regiao: "nordeste" }),
+    );
+    const r = resumirLinhasEstados(rMontado.linhas, dados, "TOTAL");
+    expect(r.estados).toBe(regiaoPorSlug("nordeste")!.ufs.length);
+    expect(r.estados).toBeLessThan(27);
+    expect(r.pctFrota).toBeNull();
+    expect(r.pctFrotaBrasil).not.toBeNull();
+    const brasil = agregarLugar(dados, null);
+    expect(r.pctFrotaBrasil!).toBeCloseTo(
+      (r.frotaTotal / brasil.total) * 100,
+      9,
+    );
+    expect(r.porMil).toBeCloseTo((r.frotaTipo / r.populacao) * 1000, 9);
+  });
+
+  it("MOTOCICLETA e CAMINHAO: frotaTipo, pctFrota e porMil do tipo", () => {
+    for (const tipo of ["MOTOCICLETA", "CAMINHAO"] as const) {
+      const rMontado = montarRankingEstados(
+        dados,
+        estado({ regiao: "sul", tipo, indicador: "total" }),
+      );
+      const r = resumirLinhasEstados(rMontado.linhas, dados, tipo);
+      const agregado = agregarLugar(
+        dados,
+        rMontado.linhas.map((l) => l.uf),
+      );
+      const frotaTipo = coluna(dados.frota, agregado, tipo);
+      let frotaTotal = 0;
+      let pop = 0;
+      for (const l of rMontado.linhas) {
+        frotaTotal += l.total;
+        if (l.populacao > 0) pop += l.populacao;
+      }
+      expect(r.frotaTipo).toBe(frotaTipo);
+      expect(r.frotaTotal).toBe(frotaTotal);
+      expect(r.pctFrota).toBeCloseTo((frotaTipo / frotaTotal) * 100, 9);
+      expect(r.porMil).toBeCloseTo((frotaTipo / pop) * 1000, 9);
+      expect(r.pctFrotaBrasil).not.toBeNull();
+    }
+  });
+
+  it("taxa agregada real ≠ média simples das taxas individuais", () => {
+    const linhas: LinhaRankingEstado[] = [
+      linhaSintetica({ uf: "SP", populacao: 1_000_000, total: 100_000 }),
+      linhaSintetica({ uf: "RR", populacao: 1_000, total: 500 }),
+    ];
+    const r = resumirLinhasEstados(linhas, dados, "TOTAL");
+    const agregada = ((100_000 + 500) / (1_000_000 + 1_000)) * 1000;
+    const mediaSimples = (100 + 500) / 2;
+    expect(r.porMil).toBeCloseTo(agregada, 9);
+    expect(r.porMil).not.toBeCloseTo(mediaSimples, 1);
+  });
+
+  it("pctFrotaBrasil null com 27 UFs e calculado quando filtrado", () => {
+    const todas = montarRankingEstados(dados, estado());
+    expect(
+      resumirLinhasEstados(todas.linhas, dados, "TOTAL").pctFrotaBrasil,
+    ).toBeNull();
+    const sul = montarRankingEstados(dados, estado({ regiao: "sul" }));
+    const rSul = resumirLinhasEstados(sul.linhas, dados, "TOTAL");
+    expect(rSul.estados).toBe(3);
+    expect(rSul.pctFrotaBrasil).not.toBeNull();
+    const brasil = agregarLugar(dados, null);
+    expect(rSul.pctFrotaBrasil!).toBeCloseTo(
+      (rSul.frotaTotal / brasil.total) * 100,
+      9,
+    );
   });
 });
