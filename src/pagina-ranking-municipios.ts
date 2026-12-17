@@ -34,7 +34,9 @@ import {
   reconciliarRegiaoUf,
   reconciliarTipoIndicador,
   regiaoEfetiva,
+  resumirLinhasRanking,
   rotuloEscopo,
+  rotuloTipo,
 } from "./ranking-municipios";
 import type {
   EstadoRankingMunicipios,
@@ -66,6 +68,21 @@ const pct1 = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
   signDisplay: "exceptZero",
 });
+const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** Plural minúsculo do tipo para a faixa de resumo (ex.: "motocicletas"). */
+function nomeTipoResumo(tipo: string, tipos: readonly Tipo[]): string {
+  if (tipo === "TOTAL") return "veículos";
+  const base = rotuloTipo(tipo, tipos).toLowerCase();
+  if (base.endsWith("ão")) return base.slice(0, -2) + "ões";
+  if (base.endsWith("óvel")) return base.slice(0, -4) + "óveis";
+  if (base.endsWith("l")) return base.slice(0, -1) + "is";
+  if (base.endsWith("s") || base.endsWith("x")) return base;
+  return base + "s";
+}
 
 function formatarValor(
   l: LinhaRankingMunicipio,
@@ -317,11 +334,76 @@ function linkVerNoMapaMunicipios(e: EstadoRankingMunicipios): string {
   );
 }
 
-function acoes(
+/** Contador + faixa agregada do recorte (acima da tabela). */
+function cabecalhoResultado(
   linhas: readonly LinhaRankingMunicipio[],
   n: number,
   totalRanking: number,
   filtrado: boolean,
+  dados: Dados,
+  e: EstadoRankingMunicipios,
+  tipos: readonly Tipo[],
+): string {
+  const total = linhas.length;
+  const contagem = filtrado
+    ? "Mostrando " +
+      formatarInteiro(total) +
+      " de " +
+      formatarInteiro(totalRanking) +
+      " municípios (posição mantida no ranking completo)"
+    : "Mostrando " +
+      formatarInteiro(Math.min(n, total)) +
+      " de " +
+      formatarInteiro(total) +
+      " municípios";
+  return (
+    '<p class="rm-mostrando">' +
+    contagem +
+    "</p>" +
+    faixaResumoRecorte(linhas, dados, e, tipos)
+  );
+}
+
+/**
+ * Faixa discreta com totais do recorte filtrado.
+ * Só aparece quando há linhas; atualiza com busca / filtros.
+ */
+function faixaResumoRecorte(
+  linhas: readonly LinhaRankingMunicipio[],
+  dados: Dados,
+  e: EstadoRankingMunicipios,
+  tipos: readonly Tipo[],
+): string {
+  if (linhas.length === 0) return "";
+  const r = resumirLinhasRanking(linhas, dados, e.tipo);
+  const partes: string[] = [
+    formatarInteiro(r.municipios) +
+      (r.municipios === 1 ? " município" : " municípios"),
+    formatarInteiro(r.populacao) + " hab.",
+  ];
+  if (e.tipo === "TOTAL") {
+    partes.push(formatarInteiro(r.frotaTotal) + " veículos");
+  } else {
+    const nome = nomeTipoResumo(e.tipo, tipos);
+    let frota = formatarInteiro(r.frotaTipo) + " " + nome;
+    if (r.pctFrota !== null)
+      frota += " (" + pctUmaCasa.format(r.pctFrota) + "% da frota)";
+    partes.push(frota);
+  }
+  if (r.porMil !== null)
+    partes.push(formatarPorMil(r.porMil) + " por 1.000 hab.");
+  if (r.pctFrotaBrasil !== null)
+    partes.push(pctUmaCasa.format(r.pctFrotaBrasil) + "% da frota do Brasil");
+  return (
+    '<p class="rm-resumo-recorte" aria-live="polite">' +
+    esc(partes.join(" • ")) +
+    "</p>"
+  );
+}
+
+function acoes(
+  linhas: readonly LinhaRankingMunicipio[],
+  n: number,
   e: EstadoRankingMunicipios,
 ): string {
   const total = linhas.length;
@@ -357,21 +439,7 @@ function acoes(
         ")</button>",
     );
   links.push(botaoCidadeAleatoria());
-  const contagem = filtrado
-    ? "Mostrando " +
-      formatarInteiro(total) +
-      " de " +
-      formatarInteiro(totalRanking) +
-      " municípios (posição mantida no ranking completo)"
-    : "Mostrando " +
-      formatarInteiro(Math.min(n, total)) +
-      " de " +
-      formatarInteiro(total) +
-      " municípios";
   return (
-    '<p class="rm-mostrando">' +
-    contagem +
-    "</p>" +
     (partes.length
       ? '<div class="rm-acoes">' + partes.join("") + "</div>"
       : "") +
@@ -524,8 +592,17 @@ export async function renderizarRankingMunicipios(
       const limite = filtrado ? filtradas.length : n;
       const alvo = container.querySelector<HTMLElement>("[data-rm-resultado]")!;
       alvo.innerHTML =
+        cabecalhoResultado(
+          filtradas,
+          limite,
+          r.linhas.length,
+          filtrado,
+          dados,
+          e,
+          tipos,
+        ) +
         tabela(filtradas, e, limite, maxBarra, filtrado, tipos) +
-        acoes(filtradas, limite, r.linhas.length, filtrado, e);
+        acoes(filtradas, limite, e);
       alvo
         .querySelector("[data-rm-mais]")
         ?.addEventListener("click", () => ampliar(n + PASSO));
