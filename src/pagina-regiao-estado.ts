@@ -113,6 +113,7 @@ import {
 import type { FrotaLugarMM, IndiceMM } from "./mm";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { pct } from "./municipio-mm";
+import { linkCompararTopMM } from "./ranking-mm";
 import {
   carregarMetaDim,
   carregarNacionalDim,
@@ -1368,6 +1369,7 @@ function tabelaMM(
 ): string {
   const top = itens.filter((l) => visivelMM(indice, tipo, l.id)).slice(0, 10);
   const max = top[0]?.qtd ?? 0;
+  const cmp = linkCompararTopMM(indice, tipo, top);
   const corpo = top
     .map((l, i) => {
       let nome: string;
@@ -1392,7 +1394,11 @@ function tabelaMM(
     })
     .join("");
   return (
-    `<div><h4>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h4>` +
+    `<div><div class="mm-subcabecalho"><h4>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h4>` +
+    (cmp
+      ? `<a class="cmp-link-cidade" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
+      : "") +
+    `</div>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">${tipo === "marca" ? "Marca" : "Modelo"}</th><th scope="col" class="num">Quantidade</th>` +
     `<th scope="col" class="num">% da frota</th><th scope="col" class="num">vs. Brasil</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +

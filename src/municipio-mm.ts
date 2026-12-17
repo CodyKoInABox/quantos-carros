@@ -24,6 +24,7 @@ import {
   textoRazao,
 } from "./mm";
 import type { FrotaLugarMM, IndiceMM, ResumoAnos } from "./mm";
+import { linkCompararTopMM } from "./ranking-mm";
 
 const pct1 = new Intl.NumberFormat("pt-BR", {
   style: "percent",
@@ -201,6 +202,11 @@ function secaoMarcas(
   const totalBr = indice.fonte.total_municipios;
   const ordenadas = [...porMarcaCidade].sort((a, b) => b[1] - a[1]);
   const max = ordenadas[0]?.[1] ?? 0;
+  const cmp = linkCompararTopMM(
+    indice,
+    "marca",
+    ordenadas.map(([id]) => ({ id })),
+  );
   const linha = ([marca, q]: [number, number], pos: number) =>
     `<tr><th scope="row">${pos}. ${linkMarca(indice, marca)}${tagGrupo(indice, marca)}</th>` +
     `<td class="num">${formatarInteiro(q)}</td>` +
@@ -214,7 +220,11 @@ function secaoMarcas(
     `<tr><th scope="col">Marca</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th>` +
     `<th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">vs. estado</th><th scope="col" class="num">vs. Brasil</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr>`;
   return (
-    `<section class="secao"><h3>Marcas mais comuns</h3>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h3>Marcas mais comuns</h3>` +
+    (cmp
+      ? `<a class="cmp-link-cidade" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
+      : "") +
+    `</div>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${cab}</thead><tbody>` +
     ordenadas
       .slice(0, 10)
@@ -236,6 +246,11 @@ function secaoModelos(c: Ctx, totalCidade: number): string {
   const ufMap = new Map(c.uf.modelos.map((m) => [m.modelo, m.qtd]));
   const ord = c.cidade.modelos.slice().sort((a, b) => b.qtd - a.qtd);
   const max = ord[0]?.qtd ?? 0;
+  const cmp = linkCompararTopMM(
+    indice,
+    "modelo",
+    ord.map((m) => ({ id: m.modelo })),
+  );
   const cab =
     `<tr><th scope="col">Modelo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th>` +
     `<th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">Idade média</th><th scope="col" class="num">vs. estado</th><th scope="col" class="num">vs. Brasil</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr>`;
@@ -254,7 +269,11 @@ function secaoModelos(c: Ctx, totalCidade: number): string {
         `</tr>`,
     );
   return (
-    `<section class="secao"><h3>Modelos mais comuns</h3>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h3>Modelos mais comuns</h3>` +
+    (cmp
+      ? `<a class="cmp-link-cidade" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
+      : "") +
+    `</div>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${cab}</thead><tbody>${linhas.join("")}</tbody></table></div>` +
     `<p class="nota">Modelo agrupa as versões (ex.: "Gol 1.0" e "Gol CL" contam como Gol). Idade média aparece quando há pelo menos ${indice.idadeMinima} veículos do modelo na cidade.</p>` +
     (ord.length > 15
