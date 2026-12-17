@@ -1596,6 +1596,39 @@ async function iniciar(): Promise<void> {
           botao.textContent = rotulo || "Salvar gráfico";
         });
     });
+    document.addEventListener("click", (ev) => {
+      const botao = (ev.target as Element | null)?.closest?.<HTMLButtonElement>(
+        "[data-baixar-cartao]",
+      );
+      if (!botao || botao.disabled) return;
+      botao.disabled = true;
+      botao.setAttribute("aria-busy", "true");
+      const rotulo = botao.textContent;
+      botao.textContent = "Gerando…";
+      void import("./cartao-resumo-png")
+        .then(async (cartao) => {
+          const tema =
+            document.documentElement.getAttribute("data-tema") === "escuro"
+              ? "escuro"
+              : "claro";
+          const nome = await cartao.baixarCartaoDaPagina(dados, tema);
+          if (!nome) throw new Error("Página sem cartão PNG");
+          botao.textContent = cartao.TEXTO_CARTAO_BAIXADO;
+          await new Promise((r) =>
+            setTimeout(r, cartao.TEMPO_FEEDBACK_CARTAO_MS),
+          );
+        })
+        .catch((erro: unknown) => {
+          console.error(erro);
+          botao.textContent = "Erro ao baixar";
+          return new Promise((r) => setTimeout(r, 2500));
+        })
+        .finally(() => {
+          botao.disabled = false;
+          botao.removeAttribute("aria-busy");
+          botao.textContent = rotulo || "Baixar cartão PNG";
+        });
+    });
     window.addEventListener("hashchange", mostrarRota);
     mostrarRota();
 
