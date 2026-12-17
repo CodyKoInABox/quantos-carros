@@ -9,7 +9,9 @@ import {
   limitarPorTipo,
   moverAtivo,
   normalizar,
+  PAISES_EXCLUSIVOS,
 } from "./busca";
+import { CATALOGO_EXCLUSIVOS, slugPaisOrigem } from "./exclusivos";
 import { HASH_EXCLUSIVOS } from "./rotas";
 
 const indice = criarIndice({
@@ -200,28 +202,53 @@ describe("marcas exclusivas na busca", () => {
   });
   const tudo = [...indice, ...lugares, ...exclusivos, ...veiculos];
 
-  it("cria a seção e as 5 categorias com hashes canônicos", () => {
+  it("cria a seção, as 5 categorias e os países com hashes canônicos", () => {
     expect(CATEGORIAS_EXCLUSIVAS).toHaveLength(5);
-    expect(exclusivos).toHaveLength(6);
+    expect(PAISES_EXCLUSIVOS).toHaveLength(8);
+    expect(exclusivos).toHaveLength(1 + 5 + 8);
     expect(exclusivos[0]).toMatchObject({
       tipo: "exclusivos",
       nome: "Marcas exclusivas",
       detalhe: "seção · marcas exclusivas",
       hash: HASH_EXCLUSIVOS,
     });
-    expect(exclusivos.slice(1).map((c) => c.hash)).toEqual(
+    const cats = exclusivos.slice(1, 6);
+    expect(cats.map((c) => c.hash)).toEqual(
       CATEGORIAS_EXCLUSIVAS.map((c) => `${HASH_EXCLUSIVOS}?cat=${c.id}`),
     );
-    expect(exclusivos.slice(1).map((c) => c.nome)).toEqual([
+    expect(cats.map((c) => c.nome)).toEqual([
       "Superesportivos",
       "Alto luxo",
       "Esportivos icônicos",
       "Elétricos exclusivos",
       "Motos exclusivas",
     ]);
-    expect(
-      exclusivos.slice(1).every((c) => c.detalhe === "categoria · exclusivos"),
-    ).toBe(true);
+    expect(cats.every((c) => c.detalhe === "categoria · exclusivos")).toBe(
+      true,
+    );
+    const paises = exclusivos.slice(6);
+    expect(paises.map((p) => p.hash)).toEqual(
+      PAISES_EXCLUSIVOS.map((p) => `${HASH_EXCLUSIVOS}?pais=${p.slug}`),
+    );
+    expect(paises.map((p) => p.nome)).toEqual(
+      PAISES_EXCLUSIVOS.map((p) => "Exclusivos · " + p.nome),
+    );
+    expect(paises.every((p) => p.detalhe === "marcas exclusivas · país")).toBe(
+      true,
+    );
+  });
+
+  it("slugs de PAISES_EXCLUSIVOS batem com o catálogo de exclusivos", () => {
+    const doCatalogo = new Set<string>();
+    for (const cat of CATALOGO_EXCLUSIVOS) {
+      for (const e of cat.marcas) {
+        const slug = slugPaisOrigem(e.origem);
+        if (slug) doCatalogo.add(slug);
+      }
+    }
+    expect([...doCatalogo].sort()).toEqual(
+      [...PAISES_EXCLUSIVOS.map((p) => p.slug)].sort(),
+    );
   });
 
   it("exclusivos, raridades e luxo levam a seção ao topo", () => {
@@ -252,6 +279,26 @@ describe("marcas exclusivas na busca", () => {
     );
     expect(buscar(tudo, "motos exclusivas")[0]?.hash).toBe(
       "#/exclusivos?cat=motos-exclusivas",
+    );
+  });
+
+  it("países de origem levam a #/exclusivos?pais=", () => {
+    expect(buscar(tudo, "italia")[0]?.hash).toBe("#/exclusivos?pais=italia");
+    expect(buscar(tudo, "carros italianos")[0]?.hash).toBe(
+      "#/exclusivos?pais=italia",
+    );
+    expect(buscar(tudo, "reino unido")[0]?.hash).toBe(
+      "#/exclusivos?pais=reino-unido",
+    );
+    expect(buscar(tudo, "britanicos")[0]?.hash).toBe(
+      "#/exclusivos?pais=reino-unido",
+    );
+    expect(buscar(tudo, "alemanha")[0]?.hash).toBe(
+      "#/exclusivos?pais=alemanha",
+    );
+    expect(buscar(tudo, "eua")[0]?.hash).toBe("#/exclusivos?pais=eua");
+    expect(buscar(tudo, "holanda")[0]?.hash).toBe(
+      "#/exclusivos?pais=paises-baixos",
     );
   });
 

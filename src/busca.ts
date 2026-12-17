@@ -56,9 +56,76 @@ export const CATEGORIAS_EXCLUSIVAS = [
   { id: "motos-exclusivas", nome: "Motos exclusivas" },
 ] as const;
 
+/**
+ * Países de origem de `#/exclusivos` na busca global.
+ * Slugs iguais aos de `slugPaisOrigem` / `?pais=` em `hashExclusivosEstado`.
+ * Mantido leve aqui (sem importar `exclusivos.ts`) — o bundle inicial já
+ * carrega `busca.ts`.
+ */
+export const PAISES_EXCLUSIVOS = [
+  {
+    slug: "italia",
+    nome: "Itália",
+    aliases: ["italianos", "italianas", "carros italianos", "marcas italianas"],
+  },
+  {
+    slug: "reino-unido",
+    nome: "Reino Unido",
+    aliases: [
+      "ingleses",
+      "inglesas",
+      "britanicos",
+      "britanicas",
+      "inglaterra",
+      "carros ingleses",
+    ],
+  },
+  {
+    slug: "alemanha",
+    nome: "Alemanha",
+    aliases: ["alemaes", "alemas", "carros alemaes", "marcas alemas"],
+  },
+  {
+    slug: "eua",
+    nome: "EUA",
+    aliases: [
+      "estados unidos",
+      "americanos",
+      "americanas",
+      "carros americanos",
+      "marcas americanas",
+    ],
+  },
+  {
+    slug: "franca",
+    nome: "França",
+    aliases: ["franceses", "francesas", "carros franceses"],
+  },
+  {
+    slug: "china",
+    nome: "China",
+    aliases: ["chineses", "chinesas", "eletricos chineses", "carros chineses"],
+  },
+  {
+    slug: "paises-baixos",
+    nome: "Países Baixos",
+    aliases: ["holanda", "holandeses", "holandesas"],
+  },
+  {
+    slug: "eua-irlanda",
+    nome: "EUA/Irlanda",
+    aliases: ["irlanda", "irlandeses"],
+  },
+] as const;
+
 /** Hash `#/exclusivos?cat=<id>` (mesmo formato de `hashExclusivos` em exclusivos.ts). */
 function hashCategoriaExclusivos(id: string): string {
   return HASH_EXCLUSIVOS + "?cat=" + id;
+}
+
+/** Hash `#/exclusivos?pais=<slug>` (mesmo formato de `hashExclusivosEstado`). */
+function hashPaisExclusivos(slug: string): string {
+  return HASH_EXCLUSIVOS + "?pais=" + slug;
 }
 
 /** Minúsculas, sem acentos e com espaços simples: "São  Paulo" → "sao paulo". */
@@ -123,8 +190,10 @@ export function criarIndiceLugares(ufs: Record<string, string>): ItemBusca[] {
 }
 
 /**
- * Seção Marcas exclusivas e suas categorias (`#/exclusivos`, `#/exclusivos?cat=`).
- * Sinônimos só na seção-pai — categorias batem pelo nome (e aliases curtos).
+ * Seção Marcas exclusivas, categorias (`?cat=`) e países de origem (`?pais=`).
+ * Sinônimos só na seção-pai e nos países — categorias batem pelo nome (e
+ * aliases curtos). Nomes de país com prefixo "Exclusivos ·" evitam confusão
+ * com municípios brasileiros (ex.: Franca).
  */
 export function criarIndiceExclusivos(): ItemBusca[] {
   const secao: ItemBusca = {
@@ -157,7 +226,16 @@ export function criarIndiceExclusivos(): ItemBusca[] {
       peso: 3,
     };
   });
-  return [secao, ...cats];
+  const paises: ItemBusca[] = PAISES_EXCLUSIVOS.map((p) => ({
+    tipo: "exclusivos" as const,
+    nome: "Exclusivos · " + p.nome,
+    detalhe: "marcas exclusivas · país",
+    hash: hashPaisExclusivos(p.slug),
+    chave: normalizar(p.nome),
+    aliases: p.aliases.map((a) => normalizar(a)),
+    peso: 2,
+  }));
+  return [secao, ...cats, ...paises];
 }
 
 /** Itens de marca e modelo a partir do índice de marca/modelo (sem "sem informação"). */
