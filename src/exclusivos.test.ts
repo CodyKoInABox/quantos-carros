@@ -10,6 +10,7 @@ import {
   LIMIAR_RARIDADE,
   buscarCatalogoExclusivo,
   chipsCategoriaExclusivos,
+  compararExclusivosCidades,
   csvExclusivos,
   ehRotaExclusivos,
   exclusivosDoLugar,
@@ -668,6 +669,109 @@ describe("exclusivosDoLugar", () => {
     expect(tres.compararTop).toBe(
       "#/comparar/marcas?itens=ferrari,lamborghini,mclaren",
     );
+  });
+});
+
+describe("compararExclusivosCidades", () => {
+  const idDe = (slug: string): number => {
+    const m = indice.marcas.find((x) => x.slug === slug);
+    expect(m, slug).toBeTruthy();
+    return m!.id;
+  };
+
+  it("sem marcas exclusivas retorna linhas vazias e totais zerados", () => {
+    const vazios = compararExclusivosCidades(indice, [
+      new Map(),
+      new Map([[idDe("fiat"), 100]]),
+    ]);
+    expect(vazios.linhas).toEqual([]);
+    expect(vazios.totais).toEqual([0, 0]);
+    expect(vazios.qtdMarcas).toEqual([0, 0]);
+    expect(vazios.totalMarcasEncontradas).toBe(0);
+
+    const soZerados = compararExclusivosCidades(indice, [
+      new Map([
+        [idDe("ferrari"), 0],
+        [idDe("mclaren"), -1],
+      ]),
+    ]);
+    expect(soZerados.linhas).toEqual([]);
+    expect(soZerados.totais).toEqual([0]);
+    expect(soZerados.qtdMarcas).toEqual([0]);
+  });
+
+  it("cruza cidades, trata null e ordena por soma (desempate por nome)", () => {
+    const cidadeA = new Map<number, number>([
+      [idDe("fiat"), 9000],
+      [idDe("ferrari"), 10],
+      [idDe("lamborghini"), 5],
+      [idDe("mclaren"), 2],
+    ]);
+    const cidadeB = new Map<number, number>([
+      [idDe("volkswagen"), 8000],
+      [idDe("ferrari"), 4],
+      [idDe("porsche"), 7],
+      [idDe("rolls-royce"), 3],
+    ]);
+    const r = compararExclusivosCidades(indice, [cidadeA, null, cidadeB]);
+
+    expect(r.totais).toEqual([17, 0, 14]);
+    expect(r.qtdMarcas).toEqual([3, 0, 3]);
+    expect(r.totalMarcasEncontradas).toBe(5);
+    expect(r.linhas.map((l) => l.slug)).toEqual([
+      "ferrari",
+      "porsche",
+      "lamborghini",
+      "rolls-royce",
+      "mclaren",
+    ]);
+    expect(r.linhas[0]).toEqual({
+      slug: "ferrari",
+      nome: "Ferrari",
+      valores: [10, 0, 4],
+    });
+    expect(r.linhas.find((l) => l.slug === "porsche")!.valores).toEqual([
+      0, 0, 7,
+    ]);
+    expect(r.linhas.find((l) => l.slug === "lamborghini")!.valores).toEqual([
+      5, 0, 0,
+    ]);
+  });
+
+  it("respeita o limite e desempatar por nome em pt-BR", () => {
+    const empate = new Map<number, number>([
+      [idDe("ferrari"), 12],
+      [idDe("rolls-royce"), 12],
+      [idDe("mclaren"), 3],
+      [idDe("delorean"), 1],
+    ]);
+    const limitado = compararExclusivosCidades(indice, [empate], 2);
+    expect(limitado.totalMarcasEncontradas).toBe(4);
+    expect(limitado.linhas).toHaveLength(2);
+    // Empate 12×12: Ferrari antes de Rolls-Royce (A–Z em pt-BR).
+    expect(limitado.linhas.map((l) => l.slug)).toEqual([
+      "ferrari",
+      "rolls-royce",
+    ]);
+    expect(limitado.totais).toEqual([28]);
+    expect(limitado.qtdMarcas).toEqual([4]);
+
+    const zeroLimite = compararExclusivosCidades(indice, [empate], 0);
+    expect(zeroLimite.linhas).toEqual([]);
+    expect(zeroLimite.totalMarcasEncontradas).toBe(4);
+  });
+});
+
+describe("integração em pagina-comparar", () => {
+  it("usa compararExclusivosCidades", () => {
+    const src = readFileSync(
+      new URL("./pagina-comparar.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain("compararExclusivosCidades");
+    expect(src).toContain("Marcas exclusivas");
+    expect(src).toContain("Ver todas em Exclusivos →");
+    expect(src).toContain("HASH_EXCLUSIVOS");
   });
 });
 
