@@ -6,6 +6,7 @@ import {
   hashRankingMM,
   lerEstadoRankingMM,
   linkCompararTop3,
+  linkCompararTopMM,
   minimoAutomaticoAplicado,
   minimoEfetivo,
   montarRankingMM,
@@ -19,6 +20,7 @@ import type {
   ItemRankingMM,
   LinhaRankingMM,
 } from "./ranking-mm";
+import type { IndiceMM, Marca, Modelo } from "./mm";
 
 const itens: ItemRankingMM[] = [
   { id: 0, nome: "Volkswagen Gol", chave: "volkswagen/gol", qtd: 7000 },
@@ -172,6 +174,109 @@ describe("ações", () => {
       .slice(1)
       .split("\r\n");
     expect(simples[0]).toBe("Posição;Marca;Quantidade");
+  });
+});
+
+describe("linkCompararTopMM", () => {
+  const marca = (id: number, slug: string): Marca =>
+    ({
+      id,
+      nome: slug,
+      slug,
+      grupo: "veiculo",
+      total: 1,
+      arquivo: -1,
+    }) as Marca;
+  const modelo = (id: number, marcaId: number, slug: string): Modelo =>
+    ({
+      id,
+      marca: marcaId,
+      nome: slug,
+      slug,
+      grupo: "veiculo",
+      total: 1,
+    }) as Modelo;
+
+  const indice: Pick<IndiceMM, "marcas" | "modelos"> = {
+    marcas: [marca(0, "volkswagen"), marca(1, "fiat"), marca(2, "ford")],
+    modelos: [
+      modelo(0, 0, "gol"),
+      modelo(1, 0, "fusca"),
+      modelo(2, 1, "uno"),
+      modelo(3, 2, "ka"),
+    ],
+  };
+
+  it("marca: menos de 2 → null; 2 → n:2; 3+ → n:3; ignora ids inválidos e duplicatas", () => {
+    expect(linkCompararTopMM(indice, "marca", [])).toBeNull();
+    expect(linkCompararTopMM(indice, "marca", [{ id: 0 }])).toBeNull();
+    expect(
+      linkCompararTopMM(indice, "marca", [{ id: 99 }, { id: 0 }]),
+    ).toBeNull();
+    expect(linkCompararTopMM(indice, "marca", [{ id: 0 }, { id: 1 }])).toEqual({
+      href: "#/comparar/marcas?itens=volkswagen,fiat",
+      n: 2,
+    });
+    expect(
+      linkCompararTopMM(indice, "marca", [
+        { id: 0 },
+        { id: 1 },
+        { id: 2 },
+        { id: 0 },
+      ]),
+    ).toEqual({
+      href: "#/comparar/marcas?itens=volkswagen,fiat,ford",
+      n: 3,
+    });
+    expect(
+      linkCompararTopMM(indice, "marca", [
+        { id: 99 },
+        { id: 0 },
+        { id: 0 },
+        { id: 1 },
+        { id: 2 },
+      ]),
+    ).toEqual({
+      href: "#/comparar/marcas?itens=volkswagen,fiat,ford",
+      n: 3,
+    });
+  });
+
+  it("modelo: menos de 2 → null; 2 → n:2; 3+ → n:3; ignora ids inválidos e duplicatas", () => {
+    expect(linkCompararTopMM(indice, "modelo", [])).toBeNull();
+    expect(linkCompararTopMM(indice, "modelo", [{ id: 0 }])).toBeNull();
+    expect(
+      linkCompararTopMM(indice, "modelo", [{ id: 99 }, { id: 0 }]),
+    ).toBeNull();
+    expect(linkCompararTopMM(indice, "modelo", [{ id: 0 }, { id: 1 }])).toEqual(
+      {
+        href: "#/comparar/modelos?itens=volkswagen/gol,volkswagen/fusca",
+        n: 2,
+      },
+    );
+    expect(
+      linkCompararTopMM(indice, "modelo", [
+        { id: 0 },
+        { id: 1 },
+        { id: 2 },
+        { id: 3 },
+      ]),
+    ).toEqual({
+      href: "#/comparar/modelos?itens=volkswagen/gol,volkswagen/fusca,fiat/uno",
+      n: 3,
+    });
+    expect(
+      linkCompararTopMM(indice, "modelo", [
+        { id: 99 },
+        { id: 0 },
+        { id: 0 },
+        { id: 2 },
+        { id: 3 },
+      ]),
+    ).toEqual({
+      href: "#/comparar/modelos?itens=volkswagen/gol,fiat/uno,ford/ka",
+      n: 3,
+    });
   });
 });
 

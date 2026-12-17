@@ -66,6 +66,7 @@ import type {
 import { formatarVariacaoPct, marcasEixo } from "./municipio-historico";
 import { carregarIndice } from "./mm";
 import type { IndiceMM } from "./mm";
+import { linkCompararTopMM } from "./ranking-mm";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { pct } from "./municipio-mm";
 import {
@@ -735,6 +736,7 @@ function tabelaMM(
   total: number,
 ): string {
   const max = itens[0]?.qtd ?? 0;
+  const cmp = linkCompararTopMM(indice, tipo, itens);
   const corpo = itens
     .map((l, i) => {
       let nome: string;
@@ -755,7 +757,11 @@ function tabelaMM(
     })
     .join("");
   return (
-    `<div><h4>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h4>` +
+    `<div><div class="mm-subcabecalho"><h4>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h4>` +
+    (cmp
+      ? `<a class="cmp-link-cidade" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
+      : "") +
+    `</div>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">${tipo === "marca" ? "Marca" : "Modelo"}</th><th scope="col" class="num">Quantidade</th>` +
     `<th scope="col" class="num">% do Brasil</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
