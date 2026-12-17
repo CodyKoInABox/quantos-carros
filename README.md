@@ -9,8 +9,8 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - Mapa coroplético por município (frota, por 1.000 hab., % da frota, crescimento 2013 → 2026), com **presets rápidos** de um clique
 - Páginas de Brasil, região, estado, município, marca e modelo, com barra de **Composição da frota** e seção **Marcas exclusivas** na hierarquia geográfica
 - Rankings (marcas/modelos, municípios e estados) com **presets rápidos**, filtro por **Tipo de veículo** (SENATRAN), **Só exclusivas** (`?exclusivas=1`) no ranking de marcas/modelos, resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) e destaques com **chips de região**, filtro por região/UF, cartão **Marcas exclusivas** e **Baixar CSV**
-- **Exclusivos** (`#/exclusivos`): marcas exclusivas e superesportivos do RENAVAM (barra empilhada com alternância **Por categoria** / **Por país de origem**, filtros `?cat=` / `?pais=`, busca, ordenação, Só raridades, Comparar top 3, CSV, cartão PNG e seção sob demanda **Onde estão no Brasil?** com top 25/todos os estados e **Baixar CSV (cidades)**)
-- Busca do topo (inclui `#/exclusivos` e suas categorias) com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
+- **Exclusivos** (`#/exclusivos`): marcas exclusivas e superesportivos do RENAVAM (barra empilhada com alternância **Por categoria** / **Por país de origem**, filtros `?cat=` / `?pais=`, busca, ordenação, Só raridades, Comparar top 3, CSV, cartão PNG, seção **Modelos mais comuns neste recorte** com top 10/25, Comparar top 3 modelos e **Baixar CSV (modelos)**, e seção sob demanda **Onde estão no Brasil?** com top 25/todos os estados e **Baixar CSV (cidades)**)
+- Busca do topo (inclui `#/exclusivos`, categorias e países de origem) com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
 - **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques (com recorte região/UF), exclusivos, rankings (municípios, estados e marcas/modelos, com top 5 do recorte) e nas 5 abas do Comparador; Copiar imagem faz fallback para download se a Clipboard API falhar
 - **Imprimir / PDF**: layout A4 limpo (`@media print`) nas páginas de relatório
@@ -131,9 +131,10 @@ Brasil, e **Salvar gráfico** / **Copiar imagem** (PNG); ela baixa `historico/me
 ## Busca, Recentes e Favoritas
 
 A busca do topo acha municípios, estados, regiões, marcas, modelos, Brasil, destaques e
-**Marcas exclusivas** (`#/exclusivos`), além das cinco categorias (`#/exclusivos?cat=`), por termos
-como "exclusivos", "superesportivos", "alto luxo", "luxo" e "raridades". Com o campo vazio e focado
-aparecem:
+**Marcas exclusivas** (`#/exclusivos`), além das cinco categorias (`#/exclusivos?cat=`) e dos
+países de origem (`#/exclusivos?pais=<slug>`), por termos como "exclusivos", "superesportivos",
+"alto luxo", "luxo", "raridades" e aliases como "italianos", "britânicos", "alemães",
+"americanos", "chineses", "franceses" e "holanda". Com o campo vazio e focado aparecem:
 
 - **Favoritas**: até 12 municípios salvos no navegador (`localStorage`, chave `qc-favoritos`), com
   estrela na página da cidade ou no painel do mapa; com 2 ou mais, o botão **Comparar** abre o
@@ -381,6 +382,11 @@ na legenda (`?cat=` / `?pais=<slug>`). Cada cartão mostra até 3 modelos clicá
 comparativos prontos em 1 clique, **Comparar top 3** com as primeiras do recorte, **Baixar CSV**
 e **Baixar cartão PNG** / **Copiar imagem** (1200×630).
 
+A seção **Modelos mais comuns neste recorte** lista o top 10 modelos das marcas filtradas (por
+categoria, país, busca ou raridades), com miniaturas alinhadas, atalho 1-clique **Comparar top 3
+modelos**, expansão para **top 25 modelos** e **Baixar CSV (modelos)** com todos os modelos do
+recorte.
+
 A seção sob demanda **Onde estão no Brasil?** carrega (sob clique, com cache em memória) o top 10
 de municípios por total ou por 100 mil hab. (piso de 20 mil hab. no per capita) e o top 10 de
 estados, com barras, alternância **Total** / **Por 100 mil hab.** e atalho **Comparar top 3** em
@@ -394,8 +400,8 @@ e nos comparadores `#/comparar/marcas` e `#/comparar/modelos` (país de origem c
 `#/brasil`, `#/regiao/<slug>`, `#/estado/<uf>` e `#/municipio/<codigo>`; cartão dedicado em
 `#/destaques`; tabela lado a lado nos comparadores geográficos (`#/comparar`,
 `#/comparar/estados` e `#/comparar/regioes`); filtro **Só exclusivas** no ranking de marcas/modelos;
-e indexação na busca do topo (seção e categorias). O código fica em chunk separado, baixado só
-quando a página é aberta.
+e indexação na busca do topo (seção, categorias e países de origem). O código fica em chunk
+separado, baixado só quando a página é aberta.
 
 ## Exportações e impressão
 

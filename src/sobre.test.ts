@@ -168,7 +168,7 @@ describe("página sobre", () => {
       "clique no segmento ou na legenda filtra via ?cat= ou ?pais=",
     );
     expect(html).toContain(
-      "Marcas exclusivas e suas categorias (exclusivos, superesportivos, alto luxo, luxo, raridades)",
+      "Marcas exclusivas, suas categorias (exclusivos, superesportivos, alto luxo, luxo, raridades)",
     );
     expect(html).toContain("cartão Marcas exclusivas (top 5 do catálogo");
     expect(html).toContain("Só exclusivas (?exclusivas=1");
@@ -216,6 +216,19 @@ describe("página sobre", () => {
     expect(html).toContain("origem clicável para #/exclusivos?pais=");
     expect(html).toContain("país de origem (clicável para #/exclusivos?pais=");
     expect(html).toContain("também nos cartões de #/exclusivos");
+  });
+
+  it("menciona países na busca do topo e Modelos mais comuns neste recorte em exclusivos", () => {
+    expect(html).toContain("países de origem (?pais=");
+    expect(html).toContain(
+      "aliases como italianos, britânicos, alemães, americanos, chineses, franceses e holanda",
+    );
+    expect(html).toContain("Modelos mais comuns neste recorte");
+    expect(html).toContain("top 10 modelos das marcas filtradas");
+    expect(html).toContain("miniaturas alinhadas");
+    expect(html).toContain("Comparar top 3 modelos");
+    expect(html).toContain("expansão para top 25 modelos");
+    expect(html).toContain("Baixar CSV (modelos)");
   });
 
   it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {
