@@ -4,7 +4,9 @@ import type { Dados } from "./dados";
 import {
   buscarCatalogoExclusivo,
   exclusivosDoLugar,
-  renderizarSecaoExclusivosLugar,
+  renderizarSecoesExclusivosLugar,
+  ROTULO_GRUPO_EXCLUSIVOS,
+  tipoExclusivoDaCategoria,
 } from "./exclusivos";
 import {
   formatarData,
@@ -249,8 +251,8 @@ function secaoExclusivosLugar(
   indice: IndiceMM,
   porMarca: ReadonlyMap<number, number>,
 ): string {
-  return renderizarSecaoExclusivosLugar(exclusivosDoLugar(indice, porMarca), {
-    titulo: "Marcas exclusivas na cidade",
+  return renderizarSecoesExclusivosLugar(exclusivosDoLugar(indice, porMarca), {
+    lugar: "na cidade",
     complemento: "neste município",
   });
 }
@@ -357,7 +359,14 @@ function notaFonte(c: Ctx, totalCidade: number): string {
   );
 }
 
-/** Linhas da lista completa de marcas; `destaque` marca exclusivas do catálogo. */
+/** Grupo do filtro de lista: Carros exclusivos / Motos exclusivas (ou vazio). */
+function grupoExclusivoDaMarca(slug: string): string | undefined {
+  const cat = buscarCatalogoExclusivo(slug);
+  if (!cat) return undefined;
+  return ROTULO_GRUPO_EXCLUSIVOS[tipoExclusivoDaCategoria(cat.categoria)];
+}
+
+/** Linhas da lista completa de marcas; `grupo` separa carros/motos exclusivos. */
 export function linhasMarcas(
   indice: IndiceMM,
   totalCidade: number,
@@ -367,10 +376,12 @@ export function linhasMarcas(
   return [...porMarcaCidade].map(([marca, q]) => {
     const m = indice.marcas[marca]!;
     const r = razaoParticipacao(q, totalCidade, m.total, totalBr) ?? 0;
+    const grupo = grupoExclusivoDaMarca(m.slug);
     return {
       busca: m.nome,
       ordem: { qtd: q, nome: m.nome, razao: r },
-      destaque: buscarCatalogoExclusivo(m.slug) != null,
+      destaque: grupo != null,
+      grupo,
       html:
         `<tr><th scope="row">${linkMarca(indice, marca)}${tagGrupo(indice, marca)}</th><td class="num">${formatarInteiro(q)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pct(q, totalCidade)}</td>` +
@@ -379,7 +390,7 @@ export function linhasMarcas(
   });
 }
 
-/** Linhas da lista completa de modelos; `destaque` pela marca no catálogo de exclusivos. */
+/** Linhas da lista completa de modelos; `grupo` pela marca no catálogo. */
 export function linhasModelos(
   indice: IndiceMM,
   cidade: FrotaLugarMM,
@@ -396,10 +407,12 @@ export function linhasModelos(
       ) ?? 0;
     const nome = nomeModelo(indice, m.modelo);
     const marca = indice.marcas[indice.modelos[m.modelo]!.marca]!;
+    const grupo = grupoExclusivoDaMarca(marca.slug);
     return {
       busca: nome,
       ordem: { qtd: m.qtd, nome, razao: r, idade: m.idade ?? -1 },
-      destaque: buscarCatalogoExclusivo(marca.slug) != null,
+      destaque: grupo != null,
+      grupo,
       html:
         `<tr><th scope="row"><span data-foto-mini="${chaveModelo(indice, m.modelo)}"></span>${linkModelo(indice, m.modelo)}</th><td class="num">${formatarInteiro(m.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pct(m.qtd, totalCidade)}</td>` +
@@ -433,8 +446,13 @@ function ligarListas(
             { chave: "nome", rotulo: "Nome (A–Z)", crescente: true },
             { chave: "razao", rotulo: "Mais comum que no Brasil" },
           ],
-          ...(linhas.some((l) => l.destaque)
-            ? { filtroDestaque: { rotulo: "Só exclusivas" } }
+          ...(linhas.some((l) => l.grupo)
+            ? {
+                filtroGrupo: {
+                  rotulo: "Exclusivas",
+                  todos: "Todas as marcas",
+                },
+              }
             : {}),
         });
       } else {
@@ -449,8 +467,13 @@ function ligarListas(
             { chave: "idade", rotulo: "Mais velhos" },
             { chave: "razao", rotulo: "Mais comum que no Brasil" },
           ],
-          ...(linhas.some((l) => l.destaque)
-            ? { filtroDestaque: { rotulo: "Só exclusivas" } }
+          ...(linhas.some((l) => l.grupo)
+            ? {
+                filtroGrupo: {
+                  rotulo: "Exclusivas",
+                  todos: "Todos os modelos",
+                },
+              }
             : {}),
         });
       }

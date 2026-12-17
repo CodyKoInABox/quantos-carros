@@ -50,6 +50,13 @@ export function tipoExclusivoDaCategoria(
   return ehCategoriaMoto(cat) ? "motos" : "carros";
 }
 
+/** Rótulos curtos do grupo carro/moto (abas, seções territoriais, filtros). */
+export const ROTULO_GRUPO_EXCLUSIVOS: Readonly<Record<TipoExclusivo, string>> =
+  {
+    carros: "Carros exclusivos",
+    motos: "Motos exclusivas",
+  };
+
 const SET_CATEGORIAS_CARROS = new Set<string>(CATEGORIAS_CARROS_EXCLUSIVOS);
 
 /** Ordenação da lista em `#/exclusivos`. */
@@ -1240,6 +1247,23 @@ export interface ExclusivosDoLugar {
 }
 
 /**
+ * Recalcula total e Comparar top a partir de uma lista já filtrada/ordenada.
+ */
+function fecharExclusivosDoLugar(
+  marcas: MarcaExclusivaLugar[],
+): ExclusivosDoLugar {
+  const total = marcas.reduce((s, m) => s + m.total, 0);
+  const compararTop =
+    marcas.length >= 2
+      ? hashCompararMM(
+          "marcas",
+          marcas.slice(0, 3).map((m) => m.slug),
+        )
+      : null;
+  return { total, marcas, compararTop };
+}
+
+/**
  * Cruza o mapa marca→quantidade de um lugar com o catálogo de exclusivos.
  * Ignora marcas comuns e quantidades `<= 0`. Sem rede — só o índice e o mapa.
  */
@@ -1265,15 +1289,36 @@ export function exclusivosDoLugar(
   marcas.sort(
     (a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"),
   );
-  const total = marcas.reduce((s, m) => s + m.total, 0);
-  const compararTop =
-    marcas.length >= 2
-      ? hashCompararMM(
-          "marcas",
-          marcas.slice(0, 3).map((m) => m.slug),
-        )
-      : null;
-  return { total, marcas, compararTop };
+  return fecharExclusivosDoLugar(marcas);
+}
+
+/**
+ * Filtra o resultado de `exclusivosDoLugar` / `exclusivosDoBrasil` para um
+ * só grupo (carros ou motos), recalculando total e Comparar top.
+ * Nunca mistura Ferrari com Harley-Davidson no mesmo total/top N.
+ */
+export function filtrarExclusivosPorGrupo(
+  resultado: ExclusivosDoLugar,
+  grupo: TipoExclusivo,
+): ExclusivosDoLugar {
+  return fecharExclusivosDoLugar(
+    resultado.marcas.filter(
+      (m) => tipoExclusivoDaCategoria(m.categoria) === grupo,
+    ),
+  );
+}
+
+/** Título de seção territorial: `"Carros exclusivos no Brasil"`, etc. */
+export function tituloExclusivosLugar(
+  grupo: TipoExclusivo,
+  lugar: string,
+): string {
+  return `${ROTULO_GRUPO_EXCLUSIVOS[grupo]} ${lugar}`;
+}
+
+/** Hash `#/exclusivos` (carros) ou `#/exclusivos?cat=motos-exclusivas`. */
+export function hashExclusivosDoGrupo(grupo: TipoExclusivo): string {
+  return hashExclusivos(grupo === "motos" ? "motos-exclusivas" : "todas");
 }
 
 /**
@@ -1304,11 +1349,13 @@ export interface ComparacaoExclusivosCidades {
 /**
  * Compara marcas exclusivas entre cidades a partir dos mapas marca→qtd já
  * carregados (sem rede). `null` em `mapasPorMarca[i]` = cidade sem dados.
+ * Com `grupo`, só inclui carros ou só motos (nunca mistura os dois).
  */
 export function compararExclusivosCidades(
   indice: IndiceMM,
   mapasPorMarca: readonly (ReadonlyMap<number, number> | null)[],
   limite = 12,
+  grupo?: TipoExclusivo,
 ): ComparacaoExclusivosCidades {
   const n = mapasPorMarca.length;
   const totais = Array.from({ length: n }, () => 0);
@@ -1324,6 +1371,7 @@ export function compararExclusivosCidades(
       if (!marca) continue;
       const cat = buscarCatalogoExclusivo(marca.slug);
       if (!cat) continue;
+      if (grupo && tipoExclusivoDaCategoria(cat.categoria) !== grupo) continue;
       let entrada = porSlug.get(cat.slug);
       if (!entrada) {
         entrada = {
@@ -1395,7 +1443,7 @@ export function renderizarTabelaExclusivosComparacao(
 }
 
 /**
- * Seção "Marcas exclusivas" dos comparadores (cidades, estados, regiões).
+ * Seção de exclusivos dos comparadores (cidades, estados, regiões).
  * `envolverTabela` injeta o cabeçalho específico de cada página.
  * Retorna `""` quando não há marcas exclusivas com frota > 0.
  */
@@ -1406,15 +1454,52 @@ export function renderizarSecaoExclusivosComparacao(
     /** Trecho da nota, ex.: `"em cada cidade"`. */
     escopo: string;
     envolverTabela: (primeiraColuna: string, corpo: string) => string;
+    /** Padrão: `"Marcas exclusivas"`. Preferir `ROTULO_GRUPO_EXCLUSIVOS`. */
+    titulo?: string;
+    /** Hash do link "Ver todas"; padrão `#/exclusivos`. */
+    hrefVerTodos?: string;
   },
 ): string {
   const corpo = renderizarTabelaExclusivosComparacao(comparacao, nomesColunas);
   if (!corpo) return "";
+  const titulo = opcoes.titulo ?? "Marcas exclusivas";
+  const href = opcoes.hrefVerTodos ?? HASH_EXCLUSIVOS;
   return (
-    `<section class="secao"><h3>Marcas exclusivas</h3>` +
+    `<section class="secao"><h3>${esc(titulo)}</h3>` +
     opcoes.envolverTabela("Marca", corpo) +
-    `<p class="nota">Veículos de marcas do catálogo de exclusivos ${esc(opcoes.escopo)}. Em destaque, o maior valor de cada linha. <a href="${HASH_EXCLUSIVOS}">Ver todas em Exclusivos →</a></p></section>`
+    `<p class="nota">Veículos de marcas do catálogo de exclusivos ${esc(opcoes.escopo)}. Em destaque, o maior valor de cada linha. <a href="${esc(href)}">Ver todas em Exclusivos →</a></p></section>`
   );
+}
+
+/**
+ * Duas seções lado a lado no fluxo: Carros exclusivos e Motos exclusivas.
+ * Omite o grupo sem frota. Nunca soma os dois tipos no mesmo total/top N.
+ */
+export function renderizarSecoesExclusivosComparacao(
+  indice: IndiceMM,
+  mapasPorMarca: readonly (ReadonlyMap<number, number> | null)[],
+  nomesColunas: readonly string[],
+  opcoes: {
+    escopo: string;
+    envolverTabela: (primeiraColuna: string, corpo: string) => string;
+    limite?: number;
+  },
+): string {
+  const limite = opcoes.limite ?? 12;
+  return (["carros", "motos"] as const)
+    .map((grupo) =>
+      renderizarSecaoExclusivosComparacao(
+        compararExclusivosCidades(indice, mapasPorMarca, limite, grupo),
+        nomesColunas,
+        {
+          escopo: opcoes.escopo,
+          envolverTabela: opcoes.envolverTabela,
+          titulo: ROTULO_GRUPO_EXCLUSIVOS[grupo],
+          hrefVerTodos: hashExclusivosDoGrupo(grupo),
+        },
+      ),
+    )
+    .join("");
 }
 
 /**
@@ -1423,7 +1508,12 @@ export function renderizarSecaoExclusivosComparacao(
  */
 export function renderizarSecaoExclusivosLugar(
   resultado: ExclusivosDoLugar,
-  opcoes: { titulo: string; complemento: string },
+  opcoes: {
+    titulo: string;
+    complemento: string;
+    /** Hash do link "Ver todas"; padrão `#/exclusivos`. */
+    hrefVerTodos?: string;
+  },
 ): string {
   if (!resultado.marcas.length) return "";
 
@@ -1450,7 +1540,8 @@ export function renderizarSecaoExclusivosLugar(
       (nMarcas === 2 ? "Comparar as 2" : "Comparar top 3") +
       `</a>`
     : "";
-  const verTodos = `<a href="${HASH_EXCLUSIVOS}">Ver todas em Exclusivos →</a>`;
+  const href = opcoes.hrefVerTodos ?? HASH_EXCLUSIVOS;
+  const verTodos = `<a href="${esc(href)}">Ver todas em Exclusivos →</a>`;
   const acoes = [comparar, verTodos].filter(Boolean).join(" · ");
 
   return (
@@ -1461,4 +1552,27 @@ export function renderizarSecaoExclusivosLugar(
     `<p class="exc-vizinhas-acoes">${acoes}</p>` +
     `</section>`
   );
+}
+
+/**
+ * Seções separadas de Carros exclusivos e Motos exclusivas num lugar.
+ * `lugar` entra no título (ex.: `"no Brasil"`, `"na cidade"`).
+ * Omite o grupo sem frota — nunca mistura totais nem Comparar top 3.
+ */
+export function renderizarSecoesExclusivosLugar(
+  resultado: ExclusivosDoLugar,
+  opcoes: { lugar: string; complemento: string },
+): string {
+  return (["carros", "motos"] as const)
+    .map((grupo) =>
+      renderizarSecaoExclusivosLugar(
+        filtrarExclusivosPorGrupo(resultado, grupo),
+        {
+          titulo: tituloExclusivosLugar(grupo, opcoes.lugar),
+          complemento: opcoes.complemento,
+          hrefVerTodos: hashExclusivosDoGrupo(grupo),
+        },
+      ),
+    )
+    .join("");
 }

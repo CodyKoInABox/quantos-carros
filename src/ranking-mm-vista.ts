@@ -20,6 +20,7 @@ import {
   hashRankingMM,
   infoOrdemMM,
   lerEstadoRankingMM,
+  lerFiltroExclusivasMM,
   linkCompararTop3,
   MINIMOS_MM,
   minimoAutomaticoAplicado,
@@ -32,6 +33,7 @@ import {
   presetsRankingMMDisponiveis,
   proximoLimite,
   resumirRankingMM,
+  rotuloFiltroExclusivasMM,
 } from "./ranking-mm";
 import type {
   DetalhesMM,
@@ -147,7 +149,11 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     `<label>Ordenar por <select id="rmm-ordem"${e.tipo === null ? " disabled" : ""}>${ordens}</select></label>` +
     `<label>Frota mínima <select id="rmm-min"${e.tipo === null ? " disabled" : ""}>${minOpcoes}</select></label>` +
     `<label class="rmm-busca">Buscar <input type="search" id="rmm-q" value="${esc(e.q)}" placeholder="${tipoDe(e) === "marcas" ? "marca" : "modelo ou marca"}" autocomplete="off"${e.tipo === null ? " disabled" : ""} /></label>` +
-    `<label class="rm-favoritas"><input type="checkbox" id="rmm-exclusivas"${e.exclusivas ? " checked" : ""}${e.tipo === null ? " disabled" : ""} /> Só exclusivas</label>` +
+    `<label>Exclusivas <select id="rmm-exclusivas"${e.tipo === null ? " disabled" : ""}>` +
+    `<option value=""${e.exclusivas === false ? " selected" : ""}>Todas</option>` +
+    `<option value="carros"${e.exclusivas === "carros" ? " selected" : ""}>Só carros exclusivos</option>` +
+    `<option value="motos"${e.exclusivas === "motos" ? " selected" : ""}>Só motos exclusivas</option>` +
+    `</select></label>` +
     `</div>` +
     (uf
       ? `<p class="nota rmm-nota">No ranking de um estado só dá para ordenar por quantidade: os arquivos por estado não trazem idade, importados nem municípios por marca/modelo. Escolha <a href="${esc(hashRankingMM(null, e))}">Brasil</a> para as outras ordens.</p>`
@@ -288,10 +294,11 @@ export function ligarVistaMM(
     const nome = tipo === "marcas" ? "marcas" : "modelos";
     const comparar = linkCompararTop3(tipo, linhas);
     const min = minimoEfetivo(e);
+    const rotExc = rotuloFiltroExclusivasMM(e.exclusivas);
     const resumo =
       `<p class="rmm-resumo">${formatarInteiro(linhas.length)} ${linhas.length === 1 ? nome.replace(/s$/, "") : nome}` +
       (min > 0 ? ` com ${formatarInteiro(min)} veículos ou mais` : "") +
-      (e.exclusivas ? " · só exclusivas" : "") +
+      (rotExc ? ` · ${rotExc}` : "") +
       (e.q ? ` para “${esc(e.q)}”` : "") +
       ` · ${esc(infoOrdemMM(e.ordem).rotulo)}` +
       (semValor
@@ -385,9 +392,11 @@ export function ligarVistaMM(
       void desenhar();
     });
   container
-    .querySelector<HTMLInputElement>("#rmm-exclusivas")
+    .querySelector<HTMLSelectElement>("#rmm-exclusivas")
     ?.addEventListener("change", (ev) => {
-      const exclusivas = (ev.target as HTMLInputElement).checked;
+      const exclusivas = lerFiltroExclusivasMM(
+        (ev.target as HTMLSelectElement).value || null,
+      );
       const e = estado();
       ir({ ...e, tipo: e.tipo ?? "modelos", exclusivas });
     });

@@ -154,10 +154,10 @@ describe("página sobre", () => {
     expect(html).toContain("Outras marcas da categoria");
     expect(html).toContain("Comparar com concorrentes");
     expect(html).toContain(
-      "seção Marcas exclusivas aparece em #/brasil, região, estado e município",
+      "seções Carros exclusivos e Motos exclusivas aparecem em #/brasil, região, estado e município",
     );
     expect(html).toContain(
-      "Nos comparadores de cidades, estados e regiões, a tabela lado a lado Marcas exclusivas",
+      "Nos comparadores de cidades, estados e regiões, as tabelas lado a lado Carros exclusivos e Motos exclusivas",
     );
   });
 
@@ -170,10 +170,13 @@ describe("página sobre", () => {
     expect(html).toContain(
       "Marcas exclusivas, suas categorias (exclusivos, superesportivos, alto luxo, luxo, raridades)",
     );
-    expect(html).toContain("cartão Marcas exclusivas (top 5 do catálogo");
-    expect(html).toContain("Só exclusivas (?exclusivas=1");
     expect(html).toContain(
-      "refletido em resumo, CSV, cartão PNG e Comparar top 3",
+      "cartões Carros exclusivos e Motos exclusivas (top 5 de cada grupo",
+    );
+    expect(html).toContain("Só carros exclusivos / Só motos exclusivas");
+    expect(html).toContain("?exclusivas=1 para carros");
+    expect(html).toContain(
+      "refletido em resumo, CSV, cartão PNG e Comparar top 3, sem misturar os dois",
     );
     expect(html).toContain("#/comparar/marcas e #/comparar/modelos");
     expect(html).toContain("país de origem");
@@ -186,7 +189,9 @@ describe("página sobre", () => {
       "na lista completa de cidades, filtros Estado (UF) e Só favoritas",
     );
     expect(html).toContain("Ver todas as marcas e Ver todos os modelos");
-    expect(html).toContain("filtro Só exclusivas");
+    expect(html).toContain(
+      "filtro Exclusivas (Carros exclusivos / Motos exclusivas)",
+    );
     expect(html).toContain("País de origem (?pais=");
     expect(html).toContain(
       "refletido em resumo, CSV, cartão PNG, Comparar top 3 e Onde estão no Brasil?",

@@ -11,10 +11,7 @@ import { esc } from "./html";
 import { buscar, criarIndice } from "./busca";
 import type { ItemBusca } from "./busca";
 import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
-import {
-  compararExclusivosCidades,
-  renderizarSecaoExclusivosComparacao,
-} from "./exclusivos";
+import { renderizarSecoesExclusivosComparacao } from "./exclusivos";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
@@ -786,7 +783,6 @@ async function preencherMarcas(raiz: HTMLElement, cs: Cidade[]): Promise<void> {
           )
         : [],
     );
-    const exclusivos = compararExclusivosCidades(indice, mapasPorMarca);
     const modelos = frotas.map((f, k) =>
       f
         ? topItens(
@@ -880,8 +876,9 @@ async function preencherMarcas(raiz: HTMLElement, cs: Cidade[]): Promise<void> {
       ) +
       linhaTop("Marca", marcas, linkMarca) +
       linhaTop("Modelo", modelos, linkModelo);
-    const htmlExclusivos = renderizarSecaoExclusivosComparacao(
-      exclusivos,
+    const htmlExclusivos = renderizarSecoesExclusivosComparacao(
+      indice,
+      mapasPorMarca,
       cs.map((c) => c.nome),
       {
         escopo: "em cada cidade",

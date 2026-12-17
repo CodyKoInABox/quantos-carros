@@ -74,7 +74,7 @@ const cidade: FrotaLugarMM = {
 };
 
 describe("linhasMarcas", () => {
-  it("marca exclusivas com destaque e comuns sem", () => {
+  it("marca exclusivas com destaque/grupo e comuns sem (sem misturar carros e motos)", () => {
     const porMarca = new Map([
       [0, 500],
       [1, 3],
@@ -83,29 +83,35 @@ describe("linhasMarcas", () => {
     ]);
     const linhas = linhasMarcas(indice, 808, porMarca);
     const porNome = Object.fromEntries(
-      linhas.map((l) => [l.ordem.nome, l.destaque]),
+      linhas.map((l) => [
+        l.ordem.nome,
+        { destaque: l.destaque, grupo: l.grupo },
+      ]),
     );
     expect(porNome).toEqual({
-      volkswagen: false,
-      ferrari: true,
-      porsche: true,
-      fiat: false,
+      volkswagen: { destaque: false, grupo: undefined },
+      ferrari: { destaque: true, grupo: "Carros exclusivos" },
+      porsche: { destaque: true, grupo: "Carros exclusivos" },
+      fiat: { destaque: false, grupo: undefined },
     });
   });
 });
 
 describe("linhasModelos", () => {
-  it("marca modelos de marcas exclusivas com destaque", () => {
+  it("marca modelos de marcas exclusivas com destaque/grupo", () => {
     const linhas = linhasModelos(indice, cidade, 808);
     const porNome = Object.fromEntries(
-      linhas.map((l) => [l.ordem.nome, l.destaque]),
+      linhas.map((l) => [
+        l.ordem.nome,
+        { destaque: l.destaque, grupo: l.grupo },
+      ]),
     );
     expect(porNome).toEqual({
-      "volkswagen gol": false,
-      "ferrari 488": true,
-      "porsche 911": true,
-      "fiat uno": false,
-      "ferrari roma": true,
+      "volkswagen gol": { destaque: false, grupo: undefined },
+      "ferrari 488": { destaque: true, grupo: "Carros exclusivos" },
+      "porsche 911": { destaque: true, grupo: "Carros exclusivos" },
+      "fiat uno": { destaque: false, grupo: undefined },
+      "ferrari roma": { destaque: true, grupo: "Carros exclusivos" },
     });
   });
 });
