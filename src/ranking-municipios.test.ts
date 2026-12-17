@@ -6,10 +6,14 @@ import type { TipoHistorico } from "./historico";
 import {
   BOM_UTF8,
   ESTADO_PADRAO,
+  FAIXAS_POPULACAO,
   FAIXAS_PORTE,
+  POP_PRESET_RANKING,
+  PRESETS_RANKING_MUNICIPIOS,
   SLUGS_ELETRICOS,
   aoMudarIndicador,
   aoMudarTipo,
+  aplicarPresetRankingMunicipios,
   campoCsv,
   crescimentoPorCodigo,
   csvRankingMunicipios,
@@ -25,6 +29,7 @@ import {
   municipioNoPorte,
   nomeArquivoCsv,
   porteDaPopulacao,
+  presetRankingMunicipiosAtivo,
   reconciliarRegiaoUf,
   reconciliarTipoIndicador,
   regiaoEfetiva,
@@ -67,6 +72,204 @@ const estado = (
   p: Partial<EstadoRankingMunicipios> = {},
 ): EstadoRankingMunicipios => ({ ...ESTADO_PADRAO, ...p });
 const col = (nome: string) => frota.colunas.indexOf(nome);
+
+describe("PRESETS_RANKING_MUNICIPIOS", () => {
+  it("tem 6 presets com ids únicos, rótulos e pop canônico", () => {
+    expect(PRESETS_RANKING_MUNICIPIOS).toHaveLength(6);
+    expect(POP_PRESET_RANKING).toBe(10_000);
+    expect(FAIXAS_POPULACAO.some((f) => f.minimo === POP_PRESET_RANKING)).toBe(
+      true,
+    );
+    const ids = PRESETS_RANKING_MUNICIPIOS.map((p) => p.id);
+    expect(ids).toEqual([
+      "frota-total",
+      "carros-por-mil",
+      "motos-pct",
+      "caminhoes-pct",
+      "crescimento",
+      "eletricos",
+    ]);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const p of PRESETS_RANKING_MUNICIPIOS) {
+      expect(p.rotulo.trim().length).toBeGreaterThan(0);
+      expect(p.ordem).toBe("desc");
+    }
+    expect(PRESETS_RANKING_MUNICIPIOS[0]).toMatchObject({
+      id: "frota-total",
+      rotulo: "Maior frota",
+      indicador: "total",
+      tipo: "TOTAL",
+      pop: 0,
+    });
+    expect(PRESETS_RANKING_MUNICIPIOS[1]).toMatchObject({
+      id: "carros-por-mil",
+      indicador: "automoveis-por-mil",
+      tipo: "TOTAL",
+      pop: POP_PRESET_RANKING,
+    });
+    expect(PRESETS_RANKING_MUNICIPIOS[2]).toMatchObject({
+      id: "motos-pct",
+      indicador: "motos-pct",
+      tipo: "TOTAL",
+      pop: POP_PRESET_RANKING,
+    });
+    expect(PRESETS_RANKING_MUNICIPIOS[3]).toMatchObject({
+      id: "caminhoes-pct",
+      indicador: "tipo-pct",
+      tipo: "CAMINHAO",
+      pop: POP_PRESET_RANKING,
+    });
+    expect(PRESETS_RANKING_MUNICIPIOS[4]).toMatchObject({
+      id: "crescimento",
+      indicador: "crescimento",
+      tipo: "TOTAL",
+      pop: POP_PRESET_RANKING,
+    });
+    expect(PRESETS_RANKING_MUNICIPIOS[5]).toMatchObject({
+      id: "eletricos",
+      indicador: "eletricos",
+      tipo: "TOTAL",
+      pop: POP_PRESET_RANKING,
+    });
+  });
+});
+
+describe("presetRankingMunicipiosAtivo", () => {
+  it("reconhece cada preset", () => {
+    for (const p of PRESETS_RANKING_MUNICIPIOS) {
+      expect(
+        presetRankingMunicipiosAtivo(
+          estado({
+            indicador: p.indicador,
+            tipo: p.tipo,
+            ordem: p.ordem,
+            pop: p.pop,
+          }),
+        ),
+        p.id,
+      ).toBe(p.id);
+    }
+    expect(presetRankingMunicipiosAtivo(estado())).toBe("frota-total");
+  });
+
+  it("ordem asc não casa com nenhum preset", () => {
+    for (const p of PRESETS_RANKING_MUNICIPIOS) {
+      expect(
+        presetRankingMunicipiosAtivo(
+          estado({
+            indicador: p.indicador,
+            tipo: p.tipo,
+            ordem: "asc",
+            pop: p.pop,
+          }),
+        ),
+        p.id,
+      ).toBeNull();
+    }
+  });
+
+  it("recorte geográfico (uf/região) mantém o preset ativo", () => {
+    expect(
+      presetRankingMunicipiosAtivo(
+        estado({ indicador: "motos-pct", uf: "CE", pop: 10_000 }),
+      ),
+    ).toBe("motos-pct");
+    expect(
+      presetRankingMunicipiosAtivo(
+        estado({
+          indicador: "crescimento",
+          regiao: "nordeste",
+          pop: POP_PRESET_RANKING,
+        }),
+      ),
+    ).toBe("crescimento");
+    expect(
+      presetRankingMunicipiosAtivo(
+        estado({
+          indicador: "tipo-pct",
+          tipo: "CAMINHAO",
+          uf: "PR",
+          porte: "100k-500k",
+          pop: 0,
+        }),
+      ),
+    ).toBe("caminhoes-pct");
+  });
+
+  it("combinações customizadas voltam null", () => {
+    expect(
+      presetRankingMunicipiosAtivo(estado({ indicador: "por-mil" })),
+    ).toBeNull();
+    expect(
+      presetRankingMunicipiosAtivo(
+        estado({ tipo: "ONIBUS", indicador: "total" }),
+      ),
+    ).toBeNull();
+    expect(
+      presetRankingMunicipiosAtivo(
+        estado({ tipo: "CAMINHONETE", indicador: "tipo-pct" }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("aplicarPresetRankingMunicipios", () => {
+  it("preserva região, UF e porte; aplica pop só sem porte", () => {
+    const base = estado({
+      regiao: "sul",
+      uf: null,
+      porte: "",
+      indicador: "total",
+      pop: 0,
+    });
+    const carros = PRESETS_RANKING_MUNICIPIOS.find(
+      (p) => p.id === "carros-por-mil",
+    )!;
+    const aplicado = aplicarPresetRankingMunicipios(base, carros);
+    expect(aplicado).toEqual({
+      ...base,
+      indicador: "automoveis-por-mil",
+      tipo: "TOTAL",
+      ordem: "desc",
+      pop: POP_PRESET_RANKING,
+    });
+    expect(lerEstadoRankingMunicipios(hashRankingMunicipios(aplicado))).toEqual(
+      aplicado,
+    );
+
+    const comUf = estado({
+      uf: "SP",
+      regiao: null,
+      porte: "20k-100k",
+      pop: 50_000,
+      indicador: "por-mil",
+    });
+    const caminhoes = PRESETS_RANKING_MUNICIPIOS.find(
+      (p) => p.id === "caminhoes-pct",
+    )!;
+    const comPorte = aplicarPresetRankingMunicipios(comUf, caminhoes);
+    expect(comPorte).toEqual({
+      ...comUf,
+      indicador: "tipo-pct",
+      tipo: "CAMINHAO",
+      ordem: "desc",
+      pop: 0,
+    });
+    expect(lerEstadoRankingMunicipios(hashRankingMunicipios(comPorte))).toEqual(
+      comPorte,
+    );
+  });
+
+  it("hash de cada preset é válido e ida-e-volta", () => {
+    for (const p of PRESETS_RANKING_MUNICIPIOS) {
+      const e = aplicarPresetRankingMunicipios(estado({ uf: "BA" }), p);
+      const h = hashRankingMunicipios(e);
+      expect(h.startsWith("#/ranking/municipios")).toBe(true);
+      expect(lerEstadoRankingMunicipios(h)).toEqual(e);
+      expect(presetRankingMunicipiosAtivo(e)).toBe(p.id);
+    }
+  });
+});
 
 describe("indicadores", () => {
   it("total de veículos em ordem decrescente, com os 5.571 municípios", () => {

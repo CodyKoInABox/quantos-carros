@@ -210,6 +210,126 @@ export const ESTADO_PADRAO: EstadoRankingMunicipios = {
 };
 
 /**
+ * População mínima padrão dos presets (exceto frota total).
+ * Usa a menor faixa de `FAIXAS_POPULACAO` (> 0) para o hash ir e voltar
+ * intacto (`?pop=` só aceita mínimos da lista).
+ */
+export const POP_PRESET_RANKING = FAIXAS_POPULACAO[1]!.minimo;
+
+/** Preset de um clique no ranking de municípios. */
+export interface PresetRankingMunicipios {
+  id: string;
+  rotulo: string;
+  indicador: IndicadorMunicipios;
+  tipo: string;
+  ordem: OrdemMunicipios;
+  /** População mínima aplicada ao ativar o preset (quando `estado.porte === ""`). */
+  pop: number;
+}
+
+/**
+ * Combinações curadas de indicador/tipo/ordem/pop.
+ * Puros — sem DOM; a UI só lê a lista e chama `presetRankingMunicipiosAtivo`
+ * / `aplicarPresetRankingMunicipios`. O recorte geográfico e o porte ficam
+ * de fora do matching.
+ */
+export const PRESETS_RANKING_MUNICIPIOS: readonly PresetRankingMunicipios[] = [
+  {
+    id: "frota-total",
+    rotulo: "Maior frota",
+    indicador: "total",
+    tipo: "TOTAL",
+    ordem: "desc",
+    pop: 0,
+  },
+  {
+    id: "carros-por-mil",
+    rotulo: "Carros / 1.000 hab.",
+    indicador: "automoveis-por-mil",
+    tipo: "TOTAL",
+    ordem: "desc",
+    pop: POP_PRESET_RANKING,
+  },
+  {
+    id: "motos-pct",
+    rotulo: "Motos (% da frota)",
+    indicador: "motos-pct",
+    tipo: "TOTAL",
+    ordem: "desc",
+    pop: POP_PRESET_RANKING,
+  },
+  {
+    id: "caminhoes-pct",
+    rotulo: "Caminhões (% da frota)",
+    indicador: "tipo-pct",
+    tipo: "CAMINHAO",
+    ordem: "desc",
+    pop: POP_PRESET_RANKING,
+  },
+  {
+    id: "crescimento",
+    rotulo: "Crescimento 2013–2026",
+    indicador: "crescimento",
+    tipo: "TOTAL",
+    ordem: "desc",
+    pop: POP_PRESET_RANKING,
+  },
+  {
+    id: "eletricos",
+    rotulo: "Elétricos e híbridos",
+    indicador: "eletricos",
+    tipo: "TOTAL",
+    ordem: "desc",
+    pop: POP_PRESET_RANKING,
+  },
+];
+
+/**
+ * Id do preset que casa com `indicador`, `tipo` e `ordem` do estado, ou
+ * `null` se a combinação for customizada. Ignora `regiao`, `uf`, `porte` e
+ * `pop` (o recorte geográfico / populacional fica de fora).
+ */
+export function presetRankingMunicipiosAtivo(
+  estado: EstadoRankingMunicipios,
+): string | null {
+  const { tipo, indicador } = reconciliarTipoIndicador(
+    estado.tipo,
+    estado.indicador,
+  );
+  for (const p of PRESETS_RANKING_MUNICIPIOS) {
+    if (
+      p.indicador === indicador &&
+      p.tipo === tipo &&
+      p.ordem === estado.ordem
+    ) {
+      return p.id;
+    }
+  }
+  return null;
+}
+
+/**
+ * Aplica o preset mantendo região, UF e porte. Com porte ativo, `pop` fica
+ * 0 (o porte já restringe a faixa); sem porte, usa `preset.pop`.
+ */
+export function aplicarPresetRankingMunicipios(
+  estado: EstadoRankingMunicipios,
+  preset: PresetRankingMunicipios,
+): EstadoRankingMunicipios {
+  const { tipo, indicador } = reconciliarTipoIndicador(
+    preset.tipo,
+    preset.indicador,
+  );
+  return {
+    ...estado,
+    indicador,
+    tipo,
+    ordem: preset.ordem,
+    pop: estado.porte ? 0 : preset.pop,
+  };
+}
+
+/**
  * Porte da população. `null` quando `pop <= 0` / ausente — não entra em
  * nenhuma faixa numérica.
  */
