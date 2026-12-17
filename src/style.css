@@ -3569,7 +3569,7 @@ input:disabled {
   }
 }
 
-/* Cidades de porte parecido (página do município) */
+/* Cidades de porte semelhante (página do município) */
 .pp-secao {
   min-width: 0;
 }
@@ -3841,6 +3841,8 @@ input:disabled {
   .cidade-aleatoria,
   .municipio-comparar,
   .cmp-link-cidade,
+  .pp-comparar,
+  .pp-botao-top2,
   .botao-mais,
   button.rm-csv,
   .lista-controles,

@@ -106,8 +106,8 @@ Ao clicar em um município abre a página da cidade, com veículos por tipo, mar
 frota, ano de fabricação e ano do modelo, combustível, cor, potência, espécie, eixos e restrições.
 As seções de combustível, cor e demais características comparam a cidade com o estado e o Brasil.
 Há também a barra empilhada de **Composição da frota** (cinco grupos SENATRAN: Automóveis, Motos e
-motonetas, Caminhonetes e utilitários, Caminhões e ônibus, Outros), **Cidades de porte parecido**
-(até 4 municípios próximos em população ou frota), **Favoritar** (estrela, até 12 municípios em
+motonetas, Caminhonetes e utilitários, Caminhões e ônibus, Outros), **Cidades de porte semelhante**
+(até 5 municípios brasileiros com população mais próxima, com atalho para comparar), **Favoritar** (estrela, até 12 municípios em
 `qc-favoritos`) e o botão **Baixar CSV**. O cartão do mapa também permite favoritar. Esses arquivos
 (`public/data/dim/`) só são baixados quando uma página de cidade é aberta. A seção **Evolução da
 frota (2013–2026)** mostra um gráfico da série histórica, com visão anual ou dos últimos 12 meses,
