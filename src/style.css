@@ -1197,3 +1197,282 @@ body {
     width: 8rem;
   }
 }
+
+/* Comparador de cidades */
+.nav-topo a + a {
+  margin-left: 1rem;
+}
+
+.municipio-comparar {
+  margin: -0.5rem 0 1rem;
+}
+
+.cmp-link-cidade {
+  display: inline-block;
+  border: 1px solid #d0d7de;
+  border-radius: 999px;
+  padding: 0.2rem 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cmp-link-cidade:hover {
+  background: #f6f8fa;
+}
+
+.cmp-seletor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.cmp-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cmp-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid #d0d7de;
+  border-left: 4px solid var(--cmp-cor, #d0d7de);
+  border-radius: 8px;
+  padding: 0.2rem 0.3rem 0.2rem 0.5rem;
+  max-width: 100%;
+  font-size: 0.92rem;
+}
+
+.cmp-ficha a {
+  overflow-wrap: anywhere;
+}
+
+.cmp-ficha-acoes {
+  display: inline-flex;
+  gap: 0.1rem;
+}
+
+.cmp-ficha-acoes button {
+  font: inherit;
+  line-height: 1;
+  border: 0;
+  background: transparent;
+  color: #57606a;
+  cursor: pointer;
+  padding: 0.25rem 0.35rem;
+  border-radius: 4px;
+}
+
+.cmp-ficha-acoes button:hover:not(:disabled) {
+  background: #eaeef2;
+  color: #1f2328;
+}
+
+.cmp-ficha-acoes button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.cmp-busca {
+  flex: 1 1 14rem;
+  max-width: 20rem;
+}
+
+.cmp-busca input {
+  cursor: text;
+}
+
+.cmp-limite {
+  margin: 0;
+}
+
+.cmp-exemplos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.cmp-exemplos ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cmp-exemplo {
+  display: inline-block;
+  border: 1px solid #d0d7de;
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  text-decoration: none;
+  background: #f6f8fa;
+}
+
+.cmp-vazio {
+  color: #57606a;
+}
+
+.cmp-tabela th[scope="row"] {
+  white-space: normal;
+  min-width: 7.5rem;
+}
+
+.cmp-tabela .cmp-cidade-col {
+  border-top: 3px solid var(--cmp-cor, transparent);
+  vertical-align: bottom;
+}
+
+.cmp-cor-ponto {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--cmp-cor, #57606a);
+  margin-right: 0.3rem;
+}
+
+.cmp-uf {
+  color: #57606a;
+  font-weight: 400;
+}
+
+.cmp-tabela td.cmp-lider {
+  background: #eef6ee;
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 #1a7f37;
+}
+
+.cmp-tipo-pct {
+  font-weight: 600;
+}
+
+.cmp-tipo-qtd {
+  display: block;
+  color: #57606a;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.cmp-barra {
+  display: block;
+  height: 0.4rem;
+  margin-top: 0.2rem;
+  background: #eaeef2;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.cmp-barra > span {
+  display: block;
+  height: 100%;
+  min-width: 1px;
+}
+
+.cmp-top a,
+.cmp-top {
+  overflow-wrap: anywhere;
+}
+
+.cmp-top-pct {
+  display: block;
+  color: #57606a;
+  font-size: 0.8rem;
+}
+
+.cmp-espaco {
+  height: 0.75rem;
+}
+
+.cmp-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  list-style: none;
+  margin: 0 0 0.25rem;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.cmp-legenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.cmp-amostra {
+  vertical-align: middle;
+  flex: none;
+}
+
+.cmp-linha {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.cmp-crescimento {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+}
+
+.cmp-cartao-cresc {
+  border: 1px solid #d0d7de;
+  border-top: 3px solid var(--cmp-cor, #d0d7de);
+  border-radius: 8px;
+  padding: 0.5rem 0.8rem;
+}
+
+.cmp-cartao-cresc dt {
+  color: #57606a;
+  font-size: 0.85rem;
+}
+
+.cmp-cartao-cresc dd {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.cmp-cartao-cresc .sub {
+  display: block;
+  color: #57606a;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+@media (max-width: 600px) {
+  .cmp-tabela {
+    font-size: 0.82rem;
+  }
+
+  .cmp-tabela th,
+  .cmp-tabela td {
+    padding: 0.3rem 0.35rem;
+    white-space: normal;
+  }
+
+  .cmp-tabela th:first-child {
+    position: sticky;
+    left: 0;
+    background: #ffffff;
+    z-index: 1;
+    box-shadow: 1px 0 0 #e5e9ee;
+  }
+
+  .cmp-tabela td.cmp-lider {
+    background: #eef6ee;
+  }
+}

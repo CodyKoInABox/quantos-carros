@@ -30,6 +30,7 @@ import {
   preencherEvolucao,
   secaoEvolucaoPlaceholder,
 } from "./municipio-historico";
+import { hashComparar } from "./comparar";
 import type { Dados, MunicipioFeature } from "./dados";
 import type { Tipo } from "./selecao";
 
@@ -98,6 +99,7 @@ function secaoCabecalho({ dados, codigo }: Contexto): string {
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(m.nome)} – ${esc(m.uf)}</h2>` +
     `<p class="municipio-sub">${esc(nomeUf(dados, codigo))} · Região ${esc(regiaoDoCodigo(codigo))} · Código IBGE ${esc(codigo)} · Dados de ${esc(formatarMes(dados.frota.mes))}</p>` +
+    `<p class="municipio-comparar"><a class="cmp-link-cidade" href="${esc(hashComparar([codigo]))}">Comparar com outra cidade</a></p>` +
     `</header>`
   );
 }
