@@ -1,6 +1,7 @@
 /** Ranking de municípios: indicadores, filtros, ordenação, CSV e estado na URL. Contas puras, sem DOM. */
 
 import type { Dados, Municipios } from "./dados";
+import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 import { esc } from "./html";
 import type { MapaDim } from "./dim-mapa";
 import { decodificarDiferencas } from "./historico";
@@ -307,13 +308,7 @@ function numeroCsv(v: number, casas: number): string {
   return v.toFixed(casas).replace(".", ",");
 }
 
-/** Escapa um campo do CSV (separador ";"). */
-export function campoCsv(v: string | number): string {
-  const s = String(v);
-  return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-}
-
-export const BOM_UTF8 = "\uFEFF";
+export { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 
 /** CSV (UTF-8 com BOM, separador ";") do ranking inteiro, na ordem mostrada. */
 export function csvRankingMunicipios(

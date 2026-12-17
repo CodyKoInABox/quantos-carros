@@ -1,3 +1,4 @@
+import { baixarCsv } from "./csv";
 /**
  * Parte interativa do ranking explorável de marcas e modelos (controles, tabela,
  * "Mostrar mais", "Comparar top 3" e "Baixar CSV"). Carregada sob demanda.
@@ -113,18 +114,6 @@ function linhaHtml(
   );
 }
 
-function baixar(conteudo: string, nome: string): void {
-  const blob = new Blob([conteudo], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nome;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 /** Liga os controles e desenha a tabela conforme o hash atual. */
 export function ligarVistaMM(
   container: HTMLElement,
@@ -223,9 +212,9 @@ export function ligarVistaMM(
     corpo
       .querySelector<HTMLButtonElement>("[data-rmm-csv]")
       ?.addEventListener("click", () =>
-        baixar(
-          csvRankingMM(linhas, tipo, comDetalhes),
+        baixarCsv(
           nomeArquivoCsvMM(o.uf, tipo, e),
+          csvRankingMM(linhas, tipo, comDetalhes),
         ),
       );
     o.aoMudarTabela();
