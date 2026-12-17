@@ -5,7 +5,9 @@ import {
   COLUNAS_FROTA_SEM_TOTAL,
   GRUPOS_COMPOSICAO,
   calcularComposicaoFrota,
+  renderizarComposicaoComparativa,
   renderizarComposicaoFrota,
+  totalDaFrota,
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
 
@@ -190,5 +192,120 @@ describe("renderizarComposicaoFrota", () => {
       'aria-label="Composição da frota: Automóveis 100,0%"',
     );
     expect(html).toContain('title="Automóveis: 1 (100,0%)"');
+  });
+});
+
+describe("totalDaFrota", () => {
+  it("prefere TOTAL quando presente", () => {
+    expect(totalDaFrota({ TOTAL: 10, AUTOMOVEL: 7 })).toBe(10);
+    expect(totalDaFrota({ TOTAL: 0, AUTOMOVEL: 7 })).toBe(0);
+  });
+
+  it("soma as colunas quando TOTAL está ausente", () => {
+    expect(totalDaFrota({ AUTOMOVEL: 7, MOTOCICLETA: 3 })).toBe(10);
+  });
+});
+
+describe("renderizarComposicaoComparativa", () => {
+  const sp = {
+    rotulo: "São Paulo – SP",
+    frota: {
+      TOTAL: 1000,
+      AUTOMOVEL: 600,
+      MOTOCICLETA: 200,
+      CAMINHONETE: 100,
+      CAMINHAO: 50,
+      REBOQUE: 50,
+    },
+    cor: "#1f6feb",
+  };
+  const the = {
+    rotulo: "Teresina – PI",
+    frota: {
+      TOTAL: 500,
+      AUTOMOVEL: 200,
+      MOTOCICLETA: 200,
+      CAMINHONETE: 50,
+      CAMINHAO: 25,
+      REBOQUE: 25,
+    },
+    cor: "#d9480f",
+  };
+
+  it("devolve string vazia para lista vazia ou frota zerada", () => {
+    expect(renderizarComposicaoComparativa([])).toBe("");
+    expect(
+      renderizarComposicaoComparativa([
+        { rotulo: "Vazio", frota: { TOTAL: 0 } },
+        { rotulo: "Também", frota: {} },
+      ]),
+    ).toBe("");
+  });
+
+  it("renderiza uma barra por item e uma única legenda compartilhada", () => {
+    const html = renderizarComposicaoComparativa([sp, the]);
+    expect(html).toContain("composicao-frota--comparativa");
+    expect(html).toContain("Composição da frota");
+    expect(html).toContain("Participação dos grupos de tipos");
+    expect(html.match(/composicao-cmp-linha/g)?.length).toBe(2);
+    expect(html.match(/role="img"/g)?.length).toBe(2);
+    expect(html.match(/composicao-legenda/g)?.length).toBe(1);
+    expect(html).toContain("São Paulo – SP");
+    expect(html).toContain("Teresina – PI");
+    expect(html).toContain("1.000");
+    expect(html).toContain("500");
+    expect(html).toContain("composicao-seg--automoveis");
+    expect(html).toContain("composicao-seg--motos");
+    // Legenda compartilhada: grupos presentes, sem percentuais por item.
+    expect(html).toContain("Automóveis");
+    expect(html).toContain("Motos e motonetas");
+    expect(html.match(/composicao-pct/g)).toBeNull();
+  });
+
+  it("omite item sem frota e mantém os demais", () => {
+    const html = renderizarComposicaoComparativa([
+      sp,
+      { rotulo: "Zerada", frota: { TOTAL: 0, AUTOMOVEL: 0 } },
+      the,
+    ]);
+    expect(html.match(/composicao-cmp-linha/g)?.length).toBe(2);
+    expect(html).not.toContain("Zerada");
+  });
+
+  it("inclui role=img, aria-label descritivo e title nos segmentos", () => {
+    const html = renderizarComposicaoComparativa([sp]);
+    expect(html).toMatch(/aria-label="Composição da frota de São Paulo – SP:/);
+    expect(html).toContain('title="Automóveis: 600 (60,0%)"');
+    expect(html).toContain('style="--cmp-cor:#1f6feb"');
+  });
+
+  it("escapa HTML perigoso no rótulo e no aria-label", () => {
+    const html = renderizarComposicaoComparativa([
+      {
+        rotulo: `A <b>X</b> & "Y"`,
+        frota: { TOTAL: 10, AUTOMOVEL: 10 },
+      },
+    ]);
+    expect(html).toContain("A &lt;b&gt;X&lt;/b&gt; &amp; &quot;Y&quot;");
+    expect(html).not.toContain("<b>X</b>");
+    expect(html).toMatch(/aria-label="Composição da frota de A &lt;b&gt;/);
+  });
+
+  it("funciona com frota real de dois municípios", () => {
+    const a = "3550308"; // São Paulo
+    const b = "2211001"; // Teresina
+    const frotaDe = (codigo: string) => {
+      const linha = frota.municipios[codigo]!;
+      const valores = valoresPorTipoDeLinha(frota.colunas, linha);
+      valores.TOTAL = linha[frota.colunas.indexOf("TOTAL")]!;
+      return valores;
+    };
+    const html = renderizarComposicaoComparativa([
+      { rotulo: "São Paulo", frota: frotaDe(a), cor: "#1f6feb" },
+      { rotulo: "Teresina", frota: frotaDe(b), cor: "#d9480f" },
+    ]);
+    expect(html).toContain("composicao-frota--comparativa");
+    expect(html.match(/composicao-cmp-linha/g)?.length).toBe(2);
+    expect(html.match(/composicao-legenda/g)?.length).toBe(1);
   });
 });

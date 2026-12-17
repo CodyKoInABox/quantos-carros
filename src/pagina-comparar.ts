@@ -19,6 +19,10 @@ import { cabecalhoEvolucao } from "./salvar-grafico";
 import { tituloPagina } from "./titulos";
 import { favoritasParaComparar, lerFavoritos } from "./favoritos";
 import {
+  renderizarComposicaoComparativa,
+  valoresPorTipoDeLinha,
+} from "./composicao-frota";
+import {
   MAX_CIDADES,
   adicionarCidade,
   crescimentoSerie,
@@ -407,6 +411,14 @@ function secaoResumo(dados: Dados, cs: Cidade[]): string {
   );
 }
 
+function frotaCidade(dados: Dados, codigo: string): Record<string, number> {
+  const linha = dados.frota.municipios[codigo] ?? [];
+  const frota = valoresPorTipoDeLinha(dados.frota.colunas, linha);
+  const iTotal = dados.frota.colunas.indexOf("TOTAL");
+  if (iTotal >= 0) frota.TOTAL = linha[iTotal] ?? 0;
+  return frota;
+}
+
 function secaoTipos(dados: Dados, cs: Cidade[]): string {
   const linhas = distribuicaoTipos(
     dados,
@@ -432,8 +444,16 @@ function secaoTipos(dados: Dados, cs: Cidade[]): string {
       );
     })
     .join("");
+  const composicao = renderizarComposicaoComparativa(
+    cs.map((c) => ({
+      rotulo: `${c.nome} – ${c.uf}`,
+      frota: frotaCidade(dados, c.codigo),
+      cor: c.cor,
+    })),
+  );
   return (
     `<section class="secao"><h3>Distribuição por tipo de veículo</h3>` +
+    composicao +
     tabela("Tipo", cs, corpo, "cmp-tipos") +
     `<p class="nota">% da frota total da cidade e quantidade. Em destaque, a maior participação. As barras comparam a participação na frota (a maior vale 100%).</p></section>`
   );

@@ -24,6 +24,10 @@ import {
   resumoRegiao,
 } from "./comparar-regioes";
 import type { ResumoRegiaoCmp } from "./comparar-regioes";
+import {
+  renderizarComposicaoComparativa,
+  valoresPorTipoDeLinha,
+} from "./composicao-frota";
 import { REGIOES, agregarLugar, regiaoPorSlug } from "./regiao-estado";
 import {
   carregarMetaHistorico,
@@ -293,6 +297,14 @@ function secaoResumo(
   );
 }
 
+function frotaRegiao(dados: Dados, slug: string): Record<string, number> {
+  const r = regiaoPorSlug(slug);
+  const a = agregarLugar(dados, r?.ufs ?? []);
+  const frota = valoresPorTipoDeLinha(dados.frota.colunas, a.colunas);
+  frota.TOTAL = a.total;
+  return frota;
+}
+
 function secaoTipos(dados: Dados, cols: RegiaoCol[]): string {
   const linhas = distribuicaoTiposRegioes(
     dados,
@@ -318,8 +330,16 @@ function secaoTipos(dados: Dados, cols: RegiaoCol[]): string {
       );
     })
     .join("");
+  const composicao = renderizarComposicaoComparativa(
+    cols.map((c) => ({
+      rotulo: c.nome,
+      frota: frotaRegiao(dados, c.slug),
+      cor: c.cor,
+    })),
+  );
   return (
     `<section class="secao"><h3>Frota por tipo de veículo</h3>` +
+    composicao +
     tabela("Tipo", cols, corpo, "cmp-tipos") +
     `<p class="nota">% da frota total da região e quantidade. Em destaque, a maior participação. As barras comparam a participação na frota (a maior vale 100%).</p></section>`
   );
