@@ -68,7 +68,7 @@ describe("página sobre", () => {
     expect(html).toContain("data-copiar-link");
   });
 
-  it("tem atalhos para destaques, rankings e comparador", () => {
+  it("tem atalhos para destaques, rankings, comparador e exclusivos", () => {
     expect(html).toContain('href="#/destaques"');
     expect(html).toContain('href="#/ranking"');
     expect(html).toContain('href="#/ranking/municipios"');
@@ -77,17 +77,20 @@ describe("página sobre", () => {
     expect(html).toContain('href="#/comparar/estados"');
     expect(html).toContain('href="#/comparar/regioes"');
     expect(html).toContain('href="#/brasil"');
+    expect(html).toContain('href="#/exclusivos"');
+    expect(html).toContain("Exclusivos");
     expect(html).toContain("Explorar o site");
     expect(html).toContain("Favoritas");
     expect(html).toContain("Imprimir / PDF");
     expect(html).toContain("<kbd>?</kbd>");
     expect(html).toContain("<kbd>g</kbd>");
+    expect(html).toContain("<kbd>x</kbd>");
   });
 
   it("menciona cartões PNG compartilháveis e Copiar imagem", () => {
     expect(html).toContain("cartão PNG 1200×630 em 2×");
     expect(html).toContain("tema claro/escuro");
-    expect(html).toContain("marca, modelo e destaques");
+    expect(html).toContain("marca, modelo, destaques e exclusivos");
     expect(html).toContain(
       "rankings (municípios, estados e marcas/modelos, com top 5 do recorte)",
     );
@@ -114,6 +117,9 @@ describe("página sobre", () => {
     expect(html).toContain("Ver no mapa");
     expect(html).toContain("Distribuição por tipo de veículo");
     expect(html).toContain("Ranking de municípios já filtrado");
+    expect(html).toContain(
+      "nos comparadores de cidades, estados e regiões, cada tipo abre o ranking filtrado",
+    );
     expect(html).toContain("filtrar por região ou UF");
     expect(html).toContain("Marcas líderes");
     expect(html).toContain("Modelos líderes");
@@ -130,6 +136,15 @@ describe("página sobre", () => {
     );
   });
 
+  it("menciona Exclusivos (#/exclusivos) e o atalho g x", () => {
+    expect(html).toContain("#/exclusivos");
+    expect(html).toContain("Exclusivos");
+    expect(html).toContain("marcas exclusivas e superesportivos");
+    expect(html).toContain("Só raridades");
+    expect(html).toContain("comparativos prontos em 1 clique");
+    expect(html).toContain("<kbd>g</kbd> <kbd>x</kbd>");
+  });
+
   it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {
     expect(html).toContain("Ver ranking");
     expect(html).toContain("resumo agregado do recorte");
@@ -138,11 +153,13 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos a partir das páginas de estado e região");
   });
 
-  it("menciona Porte, Comparar top 3/CSV e resumo nas páginas de estado e região", () => {
+  it("menciona Porte, Só favoritas, Comparar top 3/CSV e resumo nas páginas de estado e região", () => {
     expect(html).toContain("Porte populacional");
+    expect(html).toContain("Só favoritas");
     expect(html).toContain("Comparar top 3");
     expect(html).toContain("Baixar CSV ao vivo");
     expect(html).toContain("% da frota do estado/região");
+    expect(html).toContain("porte ou favoritas");
   });
 
   it("menciona posições clicáveis no município, estado e região", () => {
