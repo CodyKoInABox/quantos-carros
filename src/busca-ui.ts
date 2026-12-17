@@ -1,8 +1,12 @@
 /** Campo de busca de cidades, marcas e modelos (combobox acessível, navegável pelo teclado). */
 
 import { buscar, limitarPorTipo, moverAtivo } from "./busca";
+import { hashComparar } from "./comparar";
+import { lerFavoritos, limparFavoritos } from "./favoritos";
 import { esc } from "./html";
+import { hashMunicipio } from "./rotas";
 import type { ItemBusca } from "./busca";
+import type { Municipios } from "./dados";
 import {
   SUGESTOES_RAPIDAS,
   adicionarRecente,
@@ -24,10 +28,12 @@ export interface OpcoesBusca {
   /** Mostra a dica "/" de atalho de teclado na borda direita do campo. */
   dicaAtalho?: boolean;
   /**
-   * Com o campo vazio e focado, mostra Recentes (localStorage) ou Sugestões rápidas.
-   * Só a busca do topo deve ligar isto.
+   * Com o campo vazio e focado, mostra Favoritas, Recentes (localStorage)
+   * ou Sugestões rápidas. Só a busca do topo deve ligar isto.
    */
   painelQuandoVazio?: boolean;
+  /** Municípios para resolver nomes/UF das favoritas no painel vazio. */
+  municipios?: Municipios;
   /** Em vez de abrir a página do resultado. */
   aoEscolher?: (item: ItemBusca) => void;
 }
@@ -37,6 +43,8 @@ type ItemLista = {
   nome: string;
   detalhe: string;
   href: string;
+  /** Estrela sutil ao lado do nome (itens da seção Favoritas). */
+  estrela?: boolean;
 };
 
 function deBusca(item: ItemBusca): ItemLista {
@@ -87,6 +95,7 @@ export function criarBusca(
   const id = opcoes.id ?? "busca-cidades";
   const rotulo = opcoes.rotulo ?? "Buscar cidade, marca ou modelo";
   const painelVazio = !!opcoes.painelQuandoVazio;
+  const municipios = opcoes.municipios;
   let indice = indiceInicial;
   container.classList.add("busca");
   container.innerHTML =
@@ -106,8 +115,8 @@ export function criarBusca(
   let ativo = -1;
   let carregandoMais: Promise<void> | null = null;
   let maisCarregados = !opcoes.carregarMais;
-  /** "busca" | "recentes" | "sugestoes" — controla o cabeçalho da lista vazia. */
-  let modo: "busca" | "recentes" | "sugestoes" = "busca";
+  /** "busca" | "painel" — painel = Favoritas / Recentes / Sugestões. */
+  let modo: "busca" | "painel" = "busca";
 
   const marcarAtivo = () => {
     const itens = lista.querySelectorAll<HTMLElement>("li[data-i]");
@@ -137,7 +146,11 @@ export function criarBusca(
 
   const htmlItem = (r: ItemLista, i: number) =>
     `<li id="${id}-op-${i}" role="option" aria-selected="false" data-i="${i}" data-tipo="${esc(r.tipo)}">` +
-    `<span class="busca-nome">${esc(r.nome)}</span>` +
+    `<span class="busca-nome">` +
+    (r.estrela
+      ? `<span class="busca-estrela" aria-hidden="true" title="Favorita">★</span> `
+      : "") +
+    `${esc(r.nome)}</span>` +
     ` <span class="busca-uf">${esc(r.detalhe)}</span></li>`;
 
   const cabecalho = (titulo: string, limparBtn: boolean) =>
@@ -148,27 +161,59 @@ export function criarBusca(
       : "") +
     `</li>`;
 
+  const cabecalhoFavoritas = (codigos: string[]) => {
+    const acoes: string[] = [];
+    if (codigos.length >= 2) {
+      acoes.push(
+        `<button type="button" class="busca-comparar-fav" data-busca-comparar-fav="${esc(hashComparar(codigos.slice(0, 3)))}">Comparar</button>`,
+      );
+    }
+    acoes.push(
+      `<button type="button" class="busca-limpar" data-busca-limpar-fav>Limpar</button>`,
+    );
+    return (
+      `<li class="busca-cabecalho" role="presentation">` +
+      `<span>Favoritas</span>` +
+      `<span class="busca-cabecalho-acoes">${acoes.join("")}</span>` +
+      `</li>`
+    );
+  };
+
+  const favoritasValidas = (): string[] => {
+    if (!municipios) return [];
+    return lerFavoritos().filter((c) => c in municipios);
+  };
+
+  const pintarHtml = (itens: ItemLista[], html: string) => {
+    resultados = itens;
+    ativo = -1;
+    lista.innerHTML = html;
+    lista.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    marcarAtivo();
+  };
+
   const pintarLista = (
     itens: ItemLista[],
     titulo?: string,
     comLimpar = false,
   ) => {
-    resultados = itens;
-    ativo = -1;
     const aviso =
       modo === "busca" && !maisCarregados
         ? `<li class="busca-vazio" role="option" aria-disabled="true">Carregando marcas e modelos…</li>`
         : "";
     const corpo = itens.map(htmlItem).join("");
     if (!corpo && !aviso) {
-      lista.innerHTML = `<li class="busca-vazio" role="option" aria-disabled="true">Nada encontrado</li>`;
-    } else {
-      lista.innerHTML =
-        (titulo ? cabecalho(titulo, comLimpar) : "") + corpo + aviso;
+      pintarHtml(
+        [],
+        `<li class="busca-vazio" role="option" aria-disabled="true">Nada encontrado</li>`,
+      );
+      return;
     }
-    lista.hidden = false;
-    input.setAttribute("aria-expanded", "true");
-    marcarAtivo();
+    pintarHtml(
+      itens,
+      (titulo ? cabecalho(titulo, comLimpar) : "") + corpo + aviso,
+    );
   };
 
   const mostrarVazio = () => {
@@ -176,14 +221,45 @@ export function criarBusca(
       fechar();
       return;
     }
+    modo = "painel";
+    const favs = favoritasValidas();
     const recentes = lerRecentes();
-    if (recentes.length) {
-      modo = "recentes";
-      pintarLista(recentes.map(deRecente), "Recentes", true);
-    } else {
-      modo = "sugestoes";
-      pintarLista(SUGESTOES_RAPIDAS.map(deRecente), "Sugestões rápidas");
+    const partes: string[] = [];
+    const itens: ItemLista[] = [];
+
+    if (favs.length && municipios) {
+      partes.push(cabecalhoFavoritas(favs));
+      for (const c of favs) {
+        const m = municipios[c]!;
+        const item: ItemLista = {
+          tipo: "cidade",
+          nome: m.nome,
+          detalhe: m.uf,
+          href: hashMunicipio(c, m.nome),
+          estrela: true,
+        };
+        partes.push(htmlItem(item, itens.length));
+        itens.push(item);
+      }
     }
+
+    if (recentes.length) {
+      partes.push(cabecalho("Recentes", true));
+      for (const r of recentes) {
+        const item = deRecente(r);
+        partes.push(htmlItem(item, itens.length));
+        itens.push(item);
+      }
+    } else {
+      partes.push(cabecalho("Sugestões rápidas", false));
+      for (const r of SUGESTOES_RAPIDAS) {
+        const item = deRecente(r);
+        partes.push(htmlItem(item, itens.length));
+        itens.push(item);
+      }
+    }
+
+    pintarHtml(itens, partes.join(""));
   };
 
   const atualizar = () => {
@@ -270,10 +346,27 @@ export function criarBusca(
   });
   lista.addEventListener("click", (e) => {
     const alvo = e.target as HTMLElement;
+    if (alvo.closest("[data-busca-limpar-fav]")) {
+      e.preventDefault();
+      limparFavoritos();
+      mostrarVazio();
+      return;
+    }
     if (alvo.closest("[data-busca-limpar]")) {
       e.preventDefault();
       limparRecentes();
       mostrarVazio();
+      return;
+    }
+    const comparar = alvo.closest<HTMLElement>("[data-busca-comparar-fav]");
+    if (comparar) {
+      e.preventDefault();
+      const href = comparar.getAttribute("data-busca-comparar-fav");
+      if (href) {
+        limpar();
+        input.blur();
+        window.location.hash = href;
+      }
       return;
     }
     const li = alvo.closest<HTMLElement>("li[data-i]");

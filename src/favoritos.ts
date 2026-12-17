@@ -1,0 +1,187 @@
+/**
+ * Cidades favoritas (códigos IBGE) salvas no localStorage.
+ * Persistência local e privacy-first: nada sai do navegador; erros
+ * (modo privado, cota, JSON inválido) são ignorados.
+ */
+
+import { esc } from "./html";
+
+export const CHAVE_FAVORITOS = "qc-favoritos";
+export const MAX_FAVORITOS = 12;
+
+type Armazem = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+function armazemPadrao(): Armazem | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Aceita só códigos IBGE municipais de 7 dígitos. */
+function codigoValido(v: unknown): v is string {
+  return typeof v === "string" && /^\d{7}$/.test(v);
+}
+
+/** Lê os favoritos; devolve [] se não houver, estiver corrompido ou o armazenamento falhar. */
+export function lerFavoritos(
+  armazem: Armazem | null = armazemPadrao(),
+): string[] {
+  try {
+    const raw = armazem?.getItem(CHAVE_FAVORITOS);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const out: string[] = [];
+    const vistos = new Set<string>();
+    for (const it of parsed) {
+      if (!codigoValido(it) || vistos.has(it)) continue;
+      vistos.add(it);
+      out.push(it);
+      if (out.length >= MAX_FAVORITOS) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+function gravar(codigos: string[], armazem: Armazem | null): void {
+  try {
+    armazem?.setItem(CHAVE_FAVORITOS, JSON.stringify(codigos));
+  } catch {
+    // cota cheia, modo privado etc.
+  }
+}
+
+/** A cidade já está nos favoritos? */
+export function ehFavorito(
+  codigo: string,
+  armazem: Armazem | null = armazemPadrao(),
+): boolean {
+  if (!codigoValido(codigo)) return false;
+  return lerFavoritos(armazem).includes(codigo);
+}
+
+/**
+ * Alterna o favorito: remove se já existir; senão insere no topo.
+ * Deduplica, corta em {@link MAX_FAVORITOS} e devolve `{ salvo, codigos }`.
+ */
+export function alternarFavorito(
+  codigo: string,
+  armazem: Armazem | null = armazemPadrao(),
+): { salvo: boolean; codigos: string[] } {
+  if (!codigoValido(codigo)) {
+    return { salvo: false, codigos: lerFavoritos(armazem) };
+  }
+  const atuais = lerFavoritos(armazem);
+  if (atuais.includes(codigo)) {
+    const codigos = atuais.filter((c) => c !== codigo);
+    gravar(codigos, armazem);
+    return { salvo: false, codigos };
+  }
+  const codigos = [codigo, ...atuais.filter((c) => c !== codigo)].slice(
+    0,
+    MAX_FAVORITOS,
+  );
+  gravar(codigos, armazem);
+  return { salvo: true, codigos };
+}
+
+/** Remove um código da lista (no-op se não existir). */
+export function removerFavorito(
+  codigo: string,
+  armazem: Armazem | null = armazemPadrao(),
+): string[] {
+  const codigos = lerFavoritos(armazem).filter((c) => c !== codigo);
+  gravar(codigos, armazem);
+  return codigos;
+}
+
+/** Apaga todos os favoritos. */
+export function limparFavoritos(
+  armazem: Armazem | null = armazemPadrao(),
+): void {
+  try {
+    armazem?.removeItem(CHAVE_FAVORITOS);
+  } catch {
+    // ignore
+  }
+}
+
+const ESTRELA_VAZIA =
+  '<svg class="favorito-icone" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"' +
+  ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+
+const ESTRELA_CHEIA =
+  '<svg class="favorito-icone favorito-icone-cheia" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="currentColor"' +
+  ' stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+
+/** Ícone SVG da estrela (contorno ou preenchida). */
+export function iconeEstrela(salvo: boolean): string {
+  return salvo ? ESTRELA_CHEIA : ESTRELA_VAZIA;
+}
+
+/** HTML do botão "Favoritar" / "Favorita" (mesmo estilo de Copiar link / Imprimir). */
+export function botaoFavorito(
+  codigo: string,
+  armazem: Armazem | null = armazemPadrao(),
+): string {
+  const salvo = ehFavorito(codigo, armazem);
+  const rotulo = salvo ? "Favorita" : "Favoritar";
+  return (
+    `<button type="button" class="copiar-link btn-favorito" data-favorito="${esc(codigo)}" ` +
+    `aria-pressed="${salvo ? "true" : "false"}" ` +
+    `title="${salvo ? "Remover dos favoritos" : "Salvar cidade nos favoritos"}">` +
+    iconeEstrela(salvo) +
+    `<span>${rotulo}</span></button>`
+  );
+}
+
+/** Atualiza todos os botões `[data-favorito="<codigo>"]` no DOM. */
+export function atualizarBotoesFavorito(
+  codigo: string,
+  salvo: boolean,
+  raiz: ParentNode = document,
+): void {
+  for (const botao of raiz.querySelectorAll<HTMLElement>("[data-favorito]")) {
+    if (botao.getAttribute("data-favorito") !== codigo) continue;
+    botao.setAttribute("aria-pressed", salvo ? "true" : "false");
+    botao.setAttribute(
+      "title",
+      salvo ? "Remover dos favoritos" : "Salvar cidade nos favoritos",
+    );
+    const rotulo = botao.querySelector("span");
+    if (rotulo) rotulo.textContent = salvo ? "Favorita" : "Favoritar";
+    const icone = botao.querySelector(".favorito-icone");
+    if (icone) icone.outerHTML = iconeEstrela(salvo);
+    else botao.insertAdjacentHTML("afterbegin", iconeEstrela(salvo));
+  }
+}
+
+/**
+ * Liga o clique em qualquer botão `[data-favorito]` dentro de `raiz` (delegação).
+ * Atualiza todos os botões do mesmo código no DOM e chama `aoMudar` se houver.
+ * Devolve uma função que desfaz o binding.
+ */
+export function ligarBotoesFavorito(
+  raiz: ParentNode = document,
+  aoMudar?: () => void,
+  armazem: Armazem | null = armazemPadrao(),
+): () => void {
+  const aoClicar = (ev: Event) => {
+    const alvo = ev.target as Element | null;
+    const botao = alvo?.closest?.<HTMLElement>("[data-favorito]");
+    if (!botao) return;
+    const codigo = botao.getAttribute("data-favorito") ?? "";
+    if (!codigoValido(codigo)) return;
+    const { salvo } = alternarFavorito(codigo, armazem);
+    atualizarBotoesFavorito(codigo, salvo, raiz);
+    aoMudar?.();
+  };
+  raiz.addEventListener("click", aoClicar);
+  return () => raiz.removeEventListener("click", aoClicar);
+}
