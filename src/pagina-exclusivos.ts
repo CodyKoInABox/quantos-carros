@@ -27,7 +27,7 @@ import {
   hashExclusivosEstado,
   lerEstadoExclusivos,
   linkCompararTopExclusivos,
-  montarExclusivos,
+  montarExclusivosEstado,
   nomeArquivoCsvModelosExclusivos,
   nomePaisExclusivo,
   paisesExclusivos,
@@ -430,6 +430,9 @@ function controles(
     `<label class="rm-favoritas"><input type="checkbox" id="exc-raras"` +
     (estado.raras ? " checked" : "") +
     ` /> Só raridades (&lt; ${LIMIAR_RARIDADE})${esc(contagem)}</label>` +
+    `<label class="rm-favoritas"><input type="checkbox" id="exc-com-modelo"` +
+    (estado.comModelo ? " checked" : "") +
+    ` /> Ignorar &quot;Sem modelo informado&quot;</label>` +
     `</div>`
   );
 }
@@ -510,7 +513,10 @@ function gradeGrupo(g: GrupoExclusivos): string {
 
 function filtroAtivo(estado: EstadoExclusivos): boolean {
   return (
-    estado.raras || estado.busca.trim() !== "" || estado.pais.trim() !== ""
+    estado.raras ||
+    estado.comModelo ||
+    estado.busca.trim() !== "" ||
+    estado.pais.trim() !== ""
   );
 }
 
@@ -551,12 +557,14 @@ function secaoTopModelos(
   indice: IndiceMM,
   m: ExclusivosMontados,
   expandido: boolean,
+  comModelo = false,
 ): string {
   const limite = expandido ? LIMITE_MODELOS_EXPANDIDO : LIMITE_MODELOS_PADRAO;
   const { itens, totalModelos, compararTop3 } = topModelosExclusivos(
     indice,
     m.marcas,
     limite,
+    comModelo,
   );
   if (!itens.length) return "";
 
@@ -632,7 +640,7 @@ function blocoDinamico(
     atalhoComparar(m) +
     chipsComparativos(m) +
     `<div data-exc-corpo>${corpo(m, estado)}</div>` +
-    secaoTopModelos(indice, m, modelosExpandidos)
+    secaoTopModelos(indice, m, modelosExpandidos, estado.comModelo)
   );
 }
 
@@ -997,8 +1005,10 @@ function desenhar(
 ): void {
   const idDesenho = renderAtual;
   const estado = lerEstadoExclusivos(window.location.hash);
-  const base = montarExclusivos(indice, estado.categoria);
-  const listaPaises = paisesExclusivos(base.marcas);
+  let base = montarExclusivosEstado(indice, estado);
+  const listaPaises = paisesExclusivos(
+    montarExclusivosEstado(indice, { ...estado, comModelo: false }).marcas,
+  );
   const m = filtrarOrdenarExclusivos(base, estado);
   const titulo = tituloExclusivos(estado.categoria);
   const mesFmt = formatarMes(indice.mes || dados.frota.mes);
@@ -1146,7 +1156,12 @@ function desenhar(
   const pintarTopModelos = () => {
     const el = container.querySelector<HTMLElement>("[data-exc-modelos-top]");
     if (!el) return;
-    el.outerHTML = secaoTopModelos(indice, recorteAtual, modelosExpandidos);
+    el.outerHTML = secaoTopModelos(
+      indice,
+      recorteAtual,
+      modelosExpandidos,
+      estadoAtual().comModelo,
+    );
     ligarTopModelos();
     const novo = container.querySelector<HTMLElement>("[data-exc-modelos-top]");
     if (novo) void aplicarFotos(novo, () => idDesenho === renderAtual);
@@ -1162,15 +1177,17 @@ function desenhar(
     container
       .querySelector("[data-exc-modelos-csv]")
       ?.addEventListener("click", () => {
+        const est = estadoAtual();
         baixarCsv(
-          nomeArquivoCsvModelosExclusivos(estadoAtual(), mesCsv),
-          csvModelosExclusivos(indice, recorteAtual.marcas),
+          nomeArquivoCsvModelosExclusivos(est, mesCsv),
+          csvModelosExclusivos(indice, recorteAtual.marcas, est.comModelo),
         );
       });
   };
 
   const atualizar = (proximo: EstadoExclusivos, focarBusca = false) => {
     sincronizarUrl(proximo);
+    base = montarExclusivosEstado(indice, proximo);
     const filtrado = filtrarOrdenarExclusivos(base, proximo);
     recorteAtual = filtrado;
     geoCidadesExpandidas = false;
@@ -1229,6 +1246,9 @@ function desenhar(
         if (ordem) ordem.value = "frota";
         const raras = container.querySelector<HTMLInputElement>("#exc-raras");
         if (raras) raras.checked = false;
+        const comModelo =
+          container.querySelector<HTMLInputElement>("#exc-com-modelo");
+        if (comModelo) comModelo.checked = false;
         atualizar(limpo, true);
       });
   };
@@ -1312,6 +1332,14 @@ function desenhar(
       atualizar({
         ...estadoAtual(),
         raras: (ev.target as HTMLInputElement).checked,
+      });
+    });
+  container
+    .querySelector<HTMLInputElement>("#exc-com-modelo")
+    ?.addEventListener("change", (ev) => {
+      atualizar({
+        ...estadoAtual(),
+        comModelo: (ev.target as HTMLInputElement).checked,
       });
     });
   container

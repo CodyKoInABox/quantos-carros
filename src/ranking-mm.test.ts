@@ -39,6 +39,21 @@ const itens: ItemRankingMM[] = [
   { id: 5, nome: "Raro X", chave: "raro/x", qtd: 12000 },
 ];
 
+const itensBugatti: ItemRankingMM[] = [
+  {
+    id: 10,
+    nome: "Bugatti Sem modelo informado",
+    chave: "bugatti/sem-modelo-informado",
+    qtd: 50,
+  },
+  {
+    id: 11,
+    nome: "Bugatti Chiron",
+    chave: "bugatti/chiron",
+    qtd: 1,
+  },
+];
+
 const detalhes: DetalhesMM = {
   marcas: [],
   modelos: [
@@ -521,6 +536,7 @@ describe("aplicarPresetRankingMM", () => {
       min: MINIMO_AUTOMATICO,
       q: "toyota",
       exclusivas: false,
+      comModelo: false,
     });
     expect(lerEstadoRankingMM(hashRankingMM(null, aplicado))).toEqual(aplicado);
 
@@ -535,6 +551,7 @@ describe("aplicarPresetRankingMM", () => {
       min: 0,
       q: "gol",
       exclusivas: "carros",
+      comModelo: false,
     });
   });
 
@@ -573,6 +590,7 @@ describe("URL", () => {
       min: 10000,
       q: "volkswagen",
       exclusivas: false,
+      comModelo: false,
     });
     expect(hashRankingMM(null, est)).toBe(h);
     const sp = lerEstadoRankingMM("#/ranking/sp?tipo=marcas&q=a%20b");
@@ -582,6 +600,7 @@ describe("URL", () => {
       min: null,
       q: "a b",
       exclusivas: false,
+      comModelo: false,
     });
     expect(hashRankingMM("SP", sp)).toBe("#/ranking/sp?tipo=marcas&q=a%20b");
     expect(lerRota(h)).toEqual({ pagina: "ranking", uf: null });
@@ -593,6 +612,26 @@ describe("URL", () => {
       "ranking-municipios",
     );
   });
+  it("lê e escreve ?com_modelo=1 na aba modelos", () => {
+    const h = "#/ranking?tipo=modelos&com_modelo=1";
+    const est = lerEstadoRankingMM(h);
+    expect(est).toEqual({
+      tipo: "modelos",
+      ordem: "mais-comuns",
+      min: null,
+      q: "",
+      exclusivas: false,
+      comModelo: true,
+    });
+    expect(hashRankingMM(null, est)).toBe(h);
+    // Sem tipo, com_modelo implica visão de modelos
+    expect(lerEstadoRankingMM("#/ranking?com_modelo=1").tipo).toBe("modelos");
+    // Em marcas, comModelo no estado não vai para a URL
+    expect(hashRankingMM(null, e({ tipo: "marcas", comModelo: true }))).toBe(
+      "#/ranking?tipo=marcas",
+    );
+  });
+
   it("lê e escreve ?exclusivas=1 (carros) e ?exclusivas=motos", () => {
     const h = "#/ranking?tipo=marcas&exclusivas=1";
     const est = lerEstadoRankingMM(h);
@@ -602,6 +641,7 @@ describe("URL", () => {
       min: null,
       q: "",
       exclusivas: "carros",
+      comModelo: false,
     });
     expect(hashRankingMM(null, est)).toBe(h);
     expect(hashRankingMM(null, e({ tipo: "modelos" }))).toBe(
@@ -614,6 +654,7 @@ describe("URL", () => {
       min: null,
       q: "",
       exclusivas: "carros",
+      comModelo: false,
     });
     expect(
       hashRankingMM("SP", e({ tipo: "modelos", exclusivas: "carros", q: "p" })),
@@ -627,6 +668,7 @@ describe("URL", () => {
       min: null,
       q: "",
       exclusivas: "motos",
+      comModelo: false,
     });
     expect(
       hashRankingMM(null, e({ tipo: "marcas", exclusivas: "motos" })),
@@ -791,6 +833,33 @@ describe("filtro só exclusivas", () => {
     );
     expect(nomeArquivoCsvMM("SP", "marcas", e({ tipo: "marcas" }))).toBe(
       "ranking-marcas-sp-mais-comuns.csv",
+    );
+  });
+});
+
+describe("filtro com_modelo", () => {
+  it("remove Sem modelo informado da lista, resumo, CSV e Comparar top 3", () => {
+    const semFiltro = montarRankingMM(itensBugatti, e({}), null, "modelos");
+    expect(semFiltro.linhas.map((l) => l.chave)).toEqual([
+      "bugatti/sem-modelo-informado",
+      "bugatti/chiron",
+    ]);
+    expect(resumirRankingMM(semFiltro.linhas, 100, false).veiculos).toBe(51);
+
+    const { linhas } = montarRankingMM(
+      itensBugatti,
+      e({ comModelo: true }),
+      null,
+      "modelos",
+    );
+    expect(linhas.map((l) => l.chave)).toEqual(["bugatti/chiron"]);
+    expect(resumirRankingMM(linhas, 100, false).veiculos).toBe(1);
+    expect(csvRankingMM(linhas, "modelos", false)).toContain("Chiron");
+    expect(csvRankingMM(linhas, "modelos", false)).not.toContain(
+      "Sem modelo informado",
+    );
+    expect(nomeArquivoCsvMM(null, "modelos", e({ comModelo: true }))).toBe(
+      "ranking-modelos-brasil-mais-comuns-com-modelo.csv",
     );
   });
 });

@@ -154,6 +154,10 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     `<option value="carros"${e.exclusivas === "carros" ? " selected" : ""}>Só carros exclusivos</option>` +
     `<option value="motos"${e.exclusivas === "motos" ? " selected" : ""}>Só motos exclusivas</option>` +
     `</select></label>` +
+    `<label class="rm-favoritas"><input type="checkbox" id="rmm-com-modelo"` +
+    (e.comModelo ? " checked" : "") +
+    (e.tipo !== "modelos" ? " disabled" : "") +
+    ` /> Ignorar &quot;Sem modelo informado&quot;</label>` +
     `</div>` +
     (uf
       ? `<p class="nota rmm-nota">No ranking de um estado só dá para ordenar por quantidade: os arquivos por estado não trazem idade, importados nem municípios por marca/modelo. Escolha <a href="${esc(hashRankingMM(null, e))}">Brasil</a> para as outras ordens.</p>`
@@ -282,6 +286,7 @@ export function ligarVistaMM(
       e.min,
       e.q,
       e.exclusivas,
+      e.comModelo,
     ]);
     if (chave !== chavePagina) {
       chavePagina = chave;
@@ -299,6 +304,7 @@ export function ligarVistaMM(
       `<p class="rmm-resumo">${formatarInteiro(linhas.length)} ${linhas.length === 1 ? nome.replace(/s$/, "") : nome}` +
       (min > 0 ? ` com ${formatarInteiro(min)} veículos ou mais` : "") +
       (rotExc ? ` · ${rotExc}` : "") +
+      (e.comModelo && tipo === "modelos" ? ` · só com modelo informado` : "") +
       (e.q ? ` para “${esc(e.q)}”` : "") +
       ` · ${esc(infoOrdemMM(e.ordem).rotulo)}` +
       (semValor
@@ -399,6 +405,13 @@ export function ligarVistaMM(
       );
       const e = estado();
       ir({ ...e, tipo: e.tipo ?? "modelos", exclusivas });
+    });
+  container
+    .querySelector<HTMLInputElement>("#rmm-com-modelo")
+    ?.addEventListener("change", (ev) => {
+      const comModelo = (ev.target as HTMLInputElement).checked;
+      const e = estado();
+      ir({ ...e, tipo: "modelos", comModelo });
     });
 
   void desenhar();

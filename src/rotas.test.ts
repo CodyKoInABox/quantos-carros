@@ -68,6 +68,10 @@ describe("rotas de marca e modelo", () => {
       pagina: "marca",
       marca: "volkswagen",
     });
+    expect(lerRota("#/marca/bugatti?com_modelo=1")).toEqual({
+      pagina: "marca",
+      marca: "bugatti",
+    });
     expect(lerRota("#/modelo/chevrolet/onix")).toEqual({
       pagina: "modelo",
       marca: "chevrolet",
@@ -78,6 +82,9 @@ describe("rotas de marca e modelo", () => {
   });
   it("monta os hashes", () => {
     expect(hashMarca("mercedes-benz")).toBe("#/marca/mercedes-benz");
+    expect(hashMarca("bugatti", { comModelo: true })).toBe(
+      "#/marca/bugatti?com_modelo=1",
+    );
     expect(hashModelo("vw", "gol")).toBe("#/modelo/vw/gol");
   });
 });

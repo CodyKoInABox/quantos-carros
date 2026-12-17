@@ -7,10 +7,13 @@ import { normalizar } from "./busca";
 import { lideres } from "./comparar";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { gerarCsv } from "./csv";
+import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import type { IndiceMM, Marca, Modelo } from "./mm";
 import { HASH_EXCLUSIVOS, hashMarca, hashModelo, slugNome } from "./rotas";
+
+export { eSemModeloInformado } from "./dados-mm";
 
 /** Marcas com menos unidades que este limiar ganham o selo de raridade. */
 export const LIMIAR_RARIDADE = 10;
@@ -70,6 +73,11 @@ export interface EstadoExclusivos {
   busca: string;
   /** Slug do país de origem (`""` = todos). */
   pais: string;
+  /**
+   * Ignorar registros `"Sem modelo informado"` ao recalcular totais
+   * (`?com_modelo=1`). Desligado por padrão (total oficial SENATRAN).
+   */
+  comModelo: boolean;
 }
 
 export const ESTADO_EXCLUSIVOS_PADRAO: EstadoExclusivos = {
@@ -78,6 +86,7 @@ export const ESTADO_EXCLUSIVOS_PADRAO: EstadoExclusivos = {
   raras: false,
   busca: "",
   pais: "",
+  comModelo: false,
 };
 
 /** País listado no filtro de `#/exclusivos`. */
@@ -511,6 +520,7 @@ export function lerEstadoExclusivos(hash: string): EstadoExclusivos {
   e.busca = (p.get("q") ?? "").trim().slice(0, 80);
   const pais = (p.get("pais") ?? "").trim().toLowerCase();
   if (pais && SLUGS_PAIS_CATALOGO.has(pais)) e.pais = pais;
+  e.comModelo = p.get("com_modelo") === "1";
   return e;
 }
 
@@ -525,7 +535,7 @@ export function lerCategoriaExclusivos(
 
 /**
  * Hash canônico de `#/exclusivos` com query só quando difere do padrão
- * (`cat`, `ordem`, `raras=1`, `q`, `pais`).
+ * (`cat`, `ordem`, `raras=1`, `q`, `pais`, `com_modelo=1`).
  */
 export function hashExclusivosEstado(estado: EstadoExclusivos): string {
   const p = new URLSearchParams();
@@ -538,6 +548,7 @@ export function hashExclusivosEstado(estado: EstadoExclusivos): string {
   if (q) p.set("q", q);
   const pais = (estado.pais ?? "").trim();
   if (pais && SLUGS_PAIS_CATALOGO.has(pais)) p.set("pais", pais);
+  if (estado.comModelo) p.set("com_modelo", "1");
   const qs = p.toString().replace(/\+/g, "%20");
   return qs ? HASH_EXCLUSIVOS + "?" + qs : HASH_EXCLUSIVOS;
 }
@@ -555,11 +566,66 @@ function mapaMarcas(indice: IndiceMM): Map<string, Marca> {
   return m;
 }
 
-/** Entrada genérica do RENAVAM (sem modelo útil para listar). */
+/**
+ * Entrada genérica do RENAVAM (sem modelo útil para listar).
+ * Inclui slug vazio além de {@link eModeloSemInformacao}.
+ */
 export function modeloGenerico(m: Pick<Modelo, "nome" | "slug">): boolean {
-  const slug = (m.slug ?? "").trim().toLowerCase();
-  if (!slug || slug === "sem-modelo-informado") return true;
-  return m.nome.trim().toLowerCase() === "sem modelo informado";
+  if (!(m.slug ?? "").trim()) return true;
+  return eModeloSemInformacao(m);
+}
+
+/**
+ * Recalcula totais do recorte excluindo `"Sem modelo informado"`.
+ * Marcas que ficam com 0 veículos saem da lista; raridade e resumo
+ * acompanham o novo total (ex.: Bugatti 51 → 1).
+ */
+export function aplicarComModeloExclusivos(
+  dados: ExclusivosMontados,
+  indice: IndiceMM,
+): ExclusivosMontados {
+  const porSlug = mapaMarcas(indice);
+  const grupos: GrupoExclusivos[] = [];
+  for (const g of dados.grupos) {
+    const marcas: MarcaExclusiva[] = [];
+    for (const marca of g.marcas) {
+      const meta = porSlug.get(marca.slug);
+      if (!meta) continue;
+      const modelos = indice.modelos.filter((m) => m.marca === meta.id);
+      const { total } = somarModelosDefinidos(modelos);
+      if (!(total > 0)) continue;
+      const { topModelos, qtdModelos } = modelosDaMarca(indice, meta.id);
+      marcas.push({
+        ...marca,
+        total,
+        raridade: total < LIMIAR_RARIDADE,
+        topModelos,
+        qtdModelos,
+      });
+    }
+    if (!marcas.length) continue;
+    const ordenadas = ordenarMarcas(marcas, "frota");
+    grupos.push({
+      id: g.id,
+      rotulo: g.rotulo,
+      marcas: ordenadas,
+      maxTotal: ordenadas[0]!.total,
+    });
+  }
+  const marcas = grupos.flatMap((g) => g.marcas).sort(ordenarPorTotal);
+  const raridades = marcas.filter((m) => m.raridade);
+  return {
+    categoria: dados.categoria,
+    grupos,
+    marcas,
+    resumo: {
+      totalVeiculos: marcas.reduce((s, m) => s + m.total, 0),
+      totalMarcas: marcas.length,
+      raridades,
+      lider: marcas[0] ?? null,
+    },
+    comparativos: dados.comparativos,
+  };
 }
 
 function modelosDaMarca(
@@ -791,11 +857,13 @@ export interface TopModelosExclusivos {
 /**
  * Até `limite` modelos mais comuns entre as marcas do recorte (já filtrado).
  * Usa só o índice MM — sem rede. Passe `Infinity` para listar todos (CSV).
+ * Com `comModelo`, omite entradas `"Sem modelo informado"`.
  */
 export function topModelosExclusivos(
   indice: IndiceMM,
   marcas: readonly MarcaExclusiva[],
   limite = LIMITE_MODELOS_PADRAO,
+  comModelo = false,
 ): TopModelosExclusivos {
   if (!marcas.length) {
     return { itens: [], totalModelos: 0, compararTop3: null };
@@ -814,6 +882,7 @@ export function topModelosExclusivos(
   const candidatos: Modelo[] = [];
   for (const m of indice.modelos) {
     if (!ids.has(m.marca) || !(m.total > 0)) continue;
+    if (comModelo && eModeloSemInformacao(m)) continue;
     candidatos.push(m);
   }
   candidatos.sort((a, b) => {
@@ -1060,12 +1129,26 @@ export function csvExclusivos(dados: ExclusivosMontados, mes: string): string {
 export function nomeArquivoCsvExclusivos(
   categoria: CategoriaExclusivos | "todas" = "todas",
   pais = "",
+  comModelo = false,
 ): string {
   const partes = ["quantos-carros-exclusivos"];
   if (categoria && categoria !== "todas") partes.push(categoria);
   const p = pais.trim();
   if (p) partes.push(p);
+  if (comModelo) partes.push("com-modelo");
   return partes.join("-") + ".csv";
+}
+
+/**
+ * Monta o recorte de exclusivos já com `com_modelo` aplicado quando pedido.
+ * Use antes de `filtrarOrdenarExclusivos`.
+ */
+export function montarExclusivosEstado(
+  indice: IndiceMM,
+  estado: Pick<EstadoExclusivos, "categoria" | "comModelo">,
+): ExclusivosMontados {
+  const base = montarExclusivos(indice, estado.categoria);
+  return estado.comModelo ? aplicarComModeloExclusivos(base, indice) : base;
 }
 
 const COLUNAS_CSV_MODELOS_EXCLUSIVOS = [
@@ -1085,9 +1168,10 @@ const COLUNAS_CSV_MODELOS_EXCLUSIVOS = [
 export function csvModelosExclusivos(
   indice: IndiceMM,
   marcas: readonly MarcaExclusiva[],
+  comModelo = false,
 ): string {
   const porSlug = new Map(marcas.map((m) => [m.slug, m]));
-  const { itens } = topModelosExclusivos(indice, marcas, Infinity);
+  const { itens } = topModelosExclusivos(indice, marcas, Infinity, comModelo);
   const mes = indice.mes || "";
   const linhas = itens.map((item, i) => {
     const marca = porSlug.get(item.marcaSlug);
@@ -1119,6 +1203,7 @@ export function nomeArquivoCsvModelosExclusivos(
   const pais = (estado.pais ?? "").trim();
   if (pais) partes.push(pais);
   if (estado.raras) partes.push("raras");
+  if (estado.comModelo) partes.push("com-modelo");
   const busca = slugNome((estado.busca ?? "").trim());
   if (busca) partes.push(busca);
   const ref = mes.trim();
