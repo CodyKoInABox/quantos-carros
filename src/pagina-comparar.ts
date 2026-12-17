@@ -17,6 +17,7 @@ import { botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { tituloPagina } from "./titulos";
+import { favoritasParaComparar, lerFavoritos } from "./favoritos";
 import {
   MAX_CIDADES,
   adicionarCidade,
@@ -134,6 +135,46 @@ function seletor(cs: Cidade[], codigos: string[]): string {
       ? `<ul class="cmp-fichas" aria-label="Cidades escolhidas">${fichas}</ul>`
       : "") +
     campo +
+    `</div>`
+  );
+}
+
+/**
+ * Chips "Suas favoritas" para o comparador: adiciona favoritas ainda fora
+ * da seleção e, com ≥2 favoritas e nenhuma cidade escolhida, um atalho
+ * "Comparar favoritas" (até 3). Vazio se não houver favoritas válidas.
+ */
+export function htmlFavoritasComparar(
+  dados: Dados,
+  selecionadas: readonly string[],
+  favoritos: readonly string[] = lerFavoritos(),
+): string {
+  const validas = favoritos.filter((c) => dados.municipios[c]);
+  if (validas.length === 0 || selecionadas.length >= MAX_CIDADES) return "";
+  const disponiveis = favoritasParaComparar(
+    validas,
+    selecionadas,
+    (c) => !!dados.municipios[c],
+  );
+  const atalho =
+    validas.length >= 2 && selecionadas.length === 0
+      ? `<a class="cmp-exemplo cmp-fav-atalho" href="${esc(hashComparar(validas.slice(0, MAX_CIDADES)))}">Comparar favoritas</a>`
+      : "";
+  const chips = disponiveis
+    .map((c) => {
+      const m = dados.municipios[c]!;
+      return (
+        `<li><a class="cmp-exemplo cmp-fav-chip" href="${esc(hashComparar(adicionarCidade(selecionadas, c)))}">` +
+        `+ ${esc(m.nome)} — ${esc(m.uf)}</a></li>`
+      );
+    })
+    .join("");
+  if (!atalho && !chips) return "";
+  return (
+    `<div class="cmp-favoritas">` +
+    `<span>Suas favoritas</span>` +
+    atalho +
+    (chips ? `<ul>${chips}</ul>` : "") +
     `</div>`
   );
 }
@@ -937,6 +978,7 @@ export function renderizarComparador(
     }${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Compare até ${MAX_CIDADES} cidades lado a lado. Dados de ${esc(formatarMes(dados.frota.mes))}.</p></header>` +
     seletor(cs, codigos) +
+    htmlFavoritasComparar(dados, codigos) +
     exemplos(dados, cs);
   if (cs.length >= 2) {
     html +=

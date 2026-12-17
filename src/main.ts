@@ -33,7 +33,8 @@ import { renderizarMarca, renderizarModelo } from "./pagina-mm";
 import { renderizarRanking } from "./pagina-ranking";
 import { HASH_DESTAQUES, HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
 import { ligarCopiarLink } from "./copiar-link";
-import { ligarBotoesFavorito } from "./favoritos";
+import { acoesInfoMapa, ligarBotoesFavorito } from "./favoritos";
+import { hashComparar } from "./comparar";
 import { ligarBotoesImprimir } from "./imprimir";
 import {
   canonicalizarBuscaMapa,
@@ -444,7 +445,11 @@ async function iniciar(): Promise<void> {
         }
         info.querySelector(".info-conteudo")!.innerHTML =
           conteudoAtual(codigo) +
-          `<a class="info-link" href="${hashMunicipio(codigo, dados.municipios[codigo]?.nome)}">Ver página da cidade →</a>`;
+          acoesInfoMapa(
+            codigo,
+            hashMunicipio(codigo, dados.municipios[codigo]?.nome),
+            hashComparar([codigo]),
+          );
         info.hidden = false;
       },
     }));
@@ -747,7 +752,12 @@ async function iniciar(): Promise<void> {
       }
       if (codigoInfo !== null && !info.hidden) {
         info.querySelector(".info-conteudo")!.innerHTML =
-          conteudoAtual(codigoInfo);
+          conteudoAtual(codigoInfo) +
+          acoesInfoMapa(
+            codigoInfo,
+            hashMunicipio(codigoInfo, dados.municipios[codigoInfo]?.nome),
+            hashComparar([codigoInfo]),
+          );
       }
       dica.hidden = true;
       mostrarFiltro();
@@ -835,7 +845,11 @@ async function iniciar(): Promise<void> {
       codigoInfo = codigo;
       info.querySelector(".info-conteudo")!.innerHTML =
         conteudoAtual(codigo) +
-        `<a class="info-link" href="${hashMunicipio(codigo, dados.municipios[codigo]?.nome)}">Ver página da cidade →</a>`;
+        acoesInfoMapa(
+          codigo,
+          hashMunicipio(codigo, dados.municipios[codigo]?.nome),
+          hashComparar([codigo]),
+        );
       info.hidden = false;
       mapa.destacar(codigo);
     };
