@@ -29,6 +29,7 @@ import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { tituloPagina } from "./titulos";
 import { linkMapaVeiculo } from "./selecao";
+import { hashCompararMM } from "./comparar-mm-rotas";
 import {
   hashEstado,
   hashMarca,
@@ -438,6 +439,19 @@ function secaoModelosDaMarca(c: Ctx): string {
   );
 }
 
+/** Botão "Comparar com outra marca/outro modelo", logo abaixo do cabeçalho. */
+function botaoComparar(aba: "marcas" | "modelos", chave: string): string {
+  const texto =
+    aba === "marcas" ? "Comparar com outra marca" : "Comparar com outro modelo";
+  return (
+    '<p class="municipio-comparar"><a class="cmp-link-cidade" href="' +
+    esc(hashCompararMM(aba, [chave])) +
+    '">' +
+    texto +
+    "</a></p>"
+  );
+}
+
 function voltar(veiculo?: { marca: string; modelo: string | null }): string {
   const mapa = `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>`;
   if (!veiculo) return `<p>${mapa} · ${botaoCopiarLink()}</p>`;
@@ -511,6 +525,7 @@ export async function renderizarMarca(
       voltar({ marca: marca.slug, modelo: null }) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(marca.nome)}${tag}</h2>` +
       `<p class="municipio-sub">Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}</p></header>` +
+      botaoComparar("marcas", marca.slug) +
       cartoes([
         [
           "Veículos no Brasil",
@@ -590,6 +605,7 @@ export async function renderizarModelo(
       voltar({ marca: marca.slug, modelo: modelo.slug }) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(alvo.nome)}</h2>` +
       `<p class="municipio-sub">Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}</p></header>` +
+      botaoComparar("modelos", marca.slug + "/" + modelo.slug) +
       `<div class="foto-modelo-espaco" data-foto-cartao="${chaveModelo(indice, modelo.id)}" data-foto-nome="${esc(alvo.nome)}" data-foto-runtime="${esc(chaveModelo(indice, modelo.id))}" data-foto-alvo="${esc([marca.nome, modelo.nome, modelo.grupo].map(encodeURIComponent).join("|"))}" hidden></div>` +
       cartoes([
         [

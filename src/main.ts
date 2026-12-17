@@ -1049,7 +1049,13 @@ async function iniciar(): Promise<void> {
               // Outra rota pode ter sido aberta enquanto o módulo carregava.
               const atual = lerRota(window.location.hash);
               if (atual.pagina === "comparar")
-                m.renderizarComparador(pagina, dados, cidades);
+                m.renderizarComparadorAba(
+                  pagina,
+                  dados,
+                  atual.aba,
+                  cidades,
+                  atual.itens,
+                );
             },
             (erro: unknown) => {
               console.error(erro);

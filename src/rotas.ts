@@ -1,4 +1,6 @@
 import { ehRotaComparar, lerCidadesComparar } from "./comparar";
+import { abaComparar, lerItensComparar } from "./comparar-mm-rotas";
+import type { AbaComparar } from "./comparar-mm-rotas";
 import {
   ehRotaRankingMunicipios,
   lerEstadoRankingMunicipios,
@@ -14,7 +16,14 @@ export type Rota =
   | { pagina: "modelo"; marca: string; modelo: string }
   | { pagina: "ranking"; uf: string | null }
   | { pagina: "ranking-municipios"; estado: EstadoRankingMunicipios }
-  | { pagina: "comparar"; cidades: string[] }
+  | {
+      pagina: "comparar";
+      cidades: string[];
+      /** Aba ativa: cidades (padrão), marcas ou modelos. */
+      aba: AbaComparar;
+      /** Marcas ou modelos escolhidos (vazio na aba cidades). */
+      itens: string[];
+    }
   | { pagina: "estado"; uf: string }
   | { pagina: "regiao"; slug: string }
   | { pagina: "brasil" }
@@ -39,7 +48,22 @@ export function lerRota(
   existe?: (codigo: string) => boolean,
 ): Rota {
   if (ehRotaComparar(hash))
-    return { pagina: "comparar", cidades: lerCidadesComparar(hash, existe) };
+    return {
+      pagina: "comparar",
+      cidades: lerCidadesComparar(hash, existe),
+      aba: "cidades",
+      itens: [],
+    };
+  const aba = abaComparar(hash);
+  if (aba === "marcas" || aba === "modelos")
+    return {
+      pagina: "comparar",
+      cidades: [],
+      aba,
+      itens: lerItensComparar(hash, aba),
+    };
+  if (aba === "cidades")
+    return { pagina: "comparar", cidades: [], aba: "cidades", itens: [] };
   const m = /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/?$/.exec(hash);
   if (m) return { pagina: "municipio", codigo: m[1]! };
   const ma = /^#\/marca\/([a-z0-9-]+)\/?$/.exec(hash);

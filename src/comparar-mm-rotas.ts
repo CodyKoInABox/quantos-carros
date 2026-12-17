@@ -1,0 +1,88 @@
+/**
+ * Comparador de marcas e modelos (#/comparar/marcas, #/comparar/modelos):
+ * leitura e escrita da URL (sem DOM). Fica no pacote inicial, por isso não importa os dados de marca/modelo.
+ */
+
+export type AbaComparar = "cidades" | "marcas" | "modelos";
+export type AbaMM = "marcas" | "modelos";
+
+export const MAX_ITENS = 3;
+
+function partesHash(hash: string): [string, string] {
+  const i = hash.indexOf("?");
+  return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
+}
+
+/** Aba do comparador: "cidades" em #/comparar, "marcas"/"modelos" em #/comparar/<aba>. */
+export function abaComparar(hash: string): AbaComparar | null {
+  const caminho = partesHash(hash)[0].replace(/\/$/, "");
+  if (caminho === "#/comparar") return "cidades";
+  const m = /^#\/comparar\/(marcas|modelos|cidades)$/.exec(caminho);
+  return m ? (m[1] as AbaComparar) : null;
+}
+
+const SLUG = /^[a-z0-9-]+$/;
+
+/**
+ * Itens em "#/comparar/marcas?itens=volkswagen,fiat" ou
+ * "#/comparar/modelos?itens=volkswagen/gol,fiat/uno".
+ * Normaliza para minúsculas, ignora itens malformados ou inexistentes, remove repetidos
+ * e mantém no máximo 3, na ordem da URL.
+ */
+export function lerItensComparar(
+  hash: string,
+  aba: AbaMM,
+  existe?: (chave: string) => boolean,
+): string[] {
+  if (abaComparar(hash) !== aba) return [];
+  const bruto = new URLSearchParams(partesHash(hash)[1]).get("itens") ?? "";
+  const out: string[] = [];
+  for (const parte of bruto.split(",")) {
+    const c = parte.trim().toLowerCase();
+    const partes = c.split("/");
+    const ok =
+      aba === "marcas"
+        ? SLUG.test(c)
+        : partes.length === 2 && partes.every((s) => SLUG.test(s));
+    if (!ok || out.includes(c)) continue;
+    if (existe && !existe(c)) continue;
+    out.push(c);
+    if (out.length >= MAX_ITENS) break;
+  }
+  return out;
+}
+
+/** Hash do comparador de marcas ou modelos com os itens dados (normalizados). */
+export function hashCompararMM(aba: AbaMM, itens: readonly string[]): string {
+  const lista = lerItensComparar(
+    "#/comparar/" + aba + "?itens=" + itens.map(encodeURIComponent).join(","),
+    aba,
+  );
+  return (
+    "#/comparar/" + aba + (lista.length ? "?itens=" + lista.join(",") : "")
+  );
+}
+
+export function adicionarItem(
+  itens: readonly string[],
+  chave: string,
+): string[] {
+  if (itens.includes(chave) || itens.length >= MAX_ITENS) return [...itens];
+  return [...itens, chave];
+}
+
+export function removerItem(itens: readonly string[], chave: string): string[] {
+  return itens.filter((c) => c !== chave);
+}
+
+export function moverItem(
+  itens: readonly string[],
+  i: number,
+  direcao: 1 | -1,
+): string[] {
+  const out = [...itens];
+  const j = i + direcao;
+  if (i < 0 || i >= out.length || j < 0 || j >= out.length) return out;
+  [out[i], out[j]] = [out[j]!, out[i]!];
+  return out;
+}

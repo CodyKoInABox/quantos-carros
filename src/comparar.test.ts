@@ -24,11 +24,23 @@ const json = <T>(p: string): T =>
 
 describe("rota do comparador", () => {
   it("lê #/comparar com e sem cidades", () => {
-    expect(lerRota("#/comparar")).toEqual({ pagina: "comparar", cidades: [] });
-    expect(lerRota("#/comparar/")).toEqual({ pagina: "comparar", cidades: [] });
+    expect(lerRota("#/comparar")).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "cidades",
+      itens: [],
+    });
+    expect(lerRota("#/comparar/")).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "cidades",
+      itens: [],
+    });
     expect(lerRota("#/comparar?cidades=3550308,3304557")).toEqual({
       pagina: "comparar",
       cidades: ["3550308", "3304557"],
+      aba: "cidades",
+      itens: [],
     });
   });
 
