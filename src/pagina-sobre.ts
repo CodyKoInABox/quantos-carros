@@ -190,12 +190,20 @@ export function htmlSobre(
     '">destaques e recordes</a>, os ' +
     '<a href="' +
     hashRanking(null) +
-    '">rankings</a> de marcas, modelos e municípios, e o ' +
-    '<a href="#/comparar">comparador</a> de cidades, estados, marcas e modelos.</p></section>';
+    '">rankings</a> (marcas e modelos, ' +
+    '<a href="#/ranking/municipios">municípios</a> e ' +
+    '<a href="#/ranking/estados">estados</a>) e o ' +
+    '<a href="#/comparar">comparador</a> (cidades, ' +
+    '<a href="#/comparar/estados">estados</a>, ' +
+    '<a href="#/comparar/regioes">regiões</a>, marcas e modelos). ' +
+    "A busca do topo guarda Recentes e até 12 Favoritas só no navegador; nas páginas de região e de estado, a tabela de municípios é pesquisável e ordenável (com filtro por UF na região) e há atalho Comparar. " +
+    "CSV, PNG do mapa e dos gráficos de evolução (2013–2026) e o botão Imprimir / PDF (layout A4) cobrem as páginas de dados. " +
+    "Atalhos: <kbd>/</kbd> busca, <kbd>Esc</kbd> fecha, <kbd>?</kbd> ajuda e <kbd>g</kbd> + tecla (mapa, Brasil, rankings, comparador, destaques, sobre).</p></section>";
 
   const privacidade =
     '<section class="secao sobre-secao"><h3>Privacidade</h3><ul class="sobre-lista">' +
     "<li><strong>Minha cidade:</strong> a geolocalização roda 100% no navegador. O site só usa as coordenadas para achar o município na malha já carregada (point-in-polygon) e não as envia a nenhum servidor nem a API externa.</li>" +
+    "<li><strong>Recentes e Favoritas:</strong> as buscas recentes (<code>qc-busca-recentes</code>) e até 12 municípios favoritos (<code>qc-favoritos</code>) ficam 100% no <code>localStorage</code> do navegador, junto com o tema (<code>qc-tema</code>). Como a geolocalização de Minha cidade, nada disso sai do aparelho.</li>" +
     "<li><strong>Fotos de modelos:</strong> quando um modelo não está no catálogo local, a página consulta o Wikidata e o Wikimedia Commons direto do seu navegador. Não há backend nem rastreamento nessa busca; o resultado (ou a ausência de foto) fica só no seu aparelho por alguns dias.</li>" +
     "</ul></section>";
 

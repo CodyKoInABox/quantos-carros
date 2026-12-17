@@ -8,13 +8,15 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 
 - Mapa coroplético por município (frota, por 1.000 hab., % da frota, crescimento 2013 → 2026)
 - Páginas de Brasil, região, estado, município, marca e modelo
-- Rankings (marcas/modelos e municípios), comparador (cidades, estados, marcas, modelos) e destaques
+- Rankings (marcas/modelos, municípios e estados), comparador (cidades, estados, regiões, marcas, modelos) e destaques
+- Busca do topo com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
-- **Salvar imagem** (PNG do mapa) e **Salvar gráfico** (PNG dos gráficos de evolução)
+- **Salvar imagem** (PNG do mapa) e **Salvar gráfico** (PNG dos gráficos de evolução 2013–2026)
+- **Imprimir / PDF**: layout A4 limpo (`@media print`) nas páginas de relatório
 - **Minha cidade**: geolocalização 100% no navegador (point-in-polygon na malha; sem API externa)
 - Foto de modelo sob demanda via Wikidata/Wikimedia Commons quando não está no catálogo
 - MapLibre GL JS carregado só quando o mapa aparece (`src/mapa-preguicoso.ts`)
-- Modo escuro, atalhos `/` (busca) e `Esc` (fecha painéis), manifesto PWA (`public/manifest.webmanifest`)
+- Modo escuro, atalhos `/`, `Esc`, `?` (ajuda) e `g` + tecla (navegação), manifesto PWA (`public/manifest.webmanifest`)
 
 ## Rotas
 
@@ -29,8 +31,10 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 | `#/modelo/<marca>/<modelo>` | Modelo                                                |
 | `#/ranking`                 | Ranking de marcas e modelos (também `#/ranking/<uf>`) |
 | `#/ranking/municipios`      | Ranking de municípios                                 |
+| `#/ranking/estados`         | Ranking de estados                                    |
 | `#/comparar`                | Comparar cidades                                      |
 | `#/comparar/estados`        | Comparar estados                                      |
+| `#/comparar/regioes`        | Comparar regiões                                      |
 | `#/comparar/marcas`         | Comparar marcas                                       |
 | `#/comparar/modelos`        | Comparar modelos                                      |
 | `#/destaques`               | Destaques e recordes                                  |
@@ -78,8 +82,10 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   mudanças dela ao vivo. A escolha fica salva no navegador (`localStorage`, chave `qc-tema`), e um
   script no `<head>` aplica o tema e a `theme-color` antes da primeira pintura, sem piscar. O mapa,
   os gráficos e todas as páginas usam o mesmo tema.
-- **Atalhos**: `/` foca a busca do topo; `Esc` fecha a lista da busca, os painéis do mapa (Mais
-  filtros / Período) e o cartão de informações da cidade, nessa ordem.
+- **Atalhos**: `/` foca a busca do topo; `Esc` fecha a janela de ajuda, a lista da busca, os painéis
+  do mapa (Mais filtros / Período) e o cartão da cidade, nessa ordem; `?` abre ou fecha a ajuda de
+  atalhos (também pelo link **Atalhos (?)** no rodapé); `g` + tecla navega em ~1 s —
+  `g m` mapa, `g b` Brasil, `g r` rankings, `g c` comparador, `g d` destaques, `g s` sobre.
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo
@@ -89,12 +95,26 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
 Ao clicar em um município abre a página da cidade, com veículos por tipo, marcas e modelos, idade da
 frota, ano de fabricação e ano do modelo, combustível, cor, potência, espécie, eixos e restrições.
 As seções de combustível, cor e demais características comparam a cidade com o estado e o Brasil.
-Há também **Cidades de porte parecido** (até 4 municípios próximos em população ou frota) e o botão
-**Baixar CSV**. Esses arquivos (`public/data/dim/`) só são baixados quando uma página de cidade é
-aberta. A seção **Evolução da frota (2013–2026)** mostra um gráfico da série histórica, com visão
-anual ou dos últimos 12 meses, escolha do tipo, crescimento comparado com o estado e o Brasil, e
-**Salvar gráfico** (PNG); ela baixa `historico/meta.json`, `historico/nacional.json` e o arquivo da
-UF só na página da cidade.
+Há também **Cidades de porte parecido** (até 4 municípios próximos em população ou frota),
+**Favoritar** (estrela, até 12 municípios em `qc-favoritos`) e o botão **Baixar CSV**. O cartão do
+mapa também permite favoritar. Esses arquivos (`public/data/dim/`) só são baixados quando uma página
+de cidade é aberta. A seção **Evolução da frota (2013–2026)** mostra um gráfico da série histórica,
+com visão anual ou dos últimos 12 meses, escolha do tipo, crescimento comparado com o estado e o
+Brasil, e **Salvar gráfico** (PNG); ela baixa `historico/meta.json`, `historico/nacional.json` e o
+arquivo da UF só na página da cidade.
+
+## Busca, Recentes e Favoritas
+
+A busca do topo acha municípios, estados, regiões, marcas, modelos, Brasil e destaques. Com o campo
+vazio e focado aparecem:
+
+- **Favoritas**: até 12 municípios salvos no navegador (`localStorage`, chave `qc-favoritos`), com
+  estrela na página da cidade ou no painel do mapa; com 2 ou mais, o botão **Comparar** abre o
+  comparador com até 3 delas.
+- **Recentes**: até 6 destinos visitados pela busca (`qc-busca-recentes`), também só no aparelho.
+- **Sugestões rápidas**: atalhos curados quando ainda não há recentes.
+
+Nada disso sai do navegador (ver Privacidade em `#/sobre`).
 
 A página do modelo mostra uma foto do modelo (quando há), com autor e licença e link para o
 Wikimedia Commons. As listas de modelos nas páginas de marca, de ranking e da cidade mostram
@@ -110,7 +130,7 @@ rastreamento nessa consulta.
 
 ## Rankings
 
-O link **Rankings** no topo leva a `#/ranking`, com duas abas:
+O link **Rankings** no topo leva a `#/ranking`, com três abas:
 
 - **Marcas e modelos** (`#/ranking` e `#/ranking/sp` para um estado): marcas e modelos mais comuns no
   Brasil ou em cada estado.
@@ -132,29 +152,39 @@ O link **Rankings** no topo leva a `#/ranking`, com duas abas:
   50 municípios por vez, com **Mostrar mais**. **Comparar top 3** abre o comparador com os três
   primeiros, e **Baixar CSV** salva o ranking filtrado inteiro (UTF-8 com BOM, separado por `;`,
   para abrir no Excel com os acentos certos).
+- **Estados** (`#/ranking/estados`): os 27 UFs pelos mesmos indicadores (total, por 1.000 hab.,
+  crescimento, elétricos/híbridos etc.), com filtro por região e ordem crescente/decrescente.
+  **Comparar top 3** abre `#/comparar/estados` com os três primeiros, e **Baixar CSV** exporta o
+  ranking filtrado. Exemplo: `#/ranking/estados?indicador=crescimento&regiao=nordeste&ordem=asc`.
 
 Os filtros ficam na URL, por exemplo
 `#/ranking/municipios?indicador=crescimento&uf=mt&pop=50000&ordem=asc`, então o link pode ser
 compartilhado e os botões voltar/avançar funcionam. Não há arquivos de dados novos: o crescimento só
-baixa `historico/tipo/total.json` quando é escolhido, e elétricos e híbridos só baixam
-`dim/meta.json` e `dim/mapa/combustivel.json`. Boa Esperança do Norte (MT), criado depois de 2013,
-fica fora do ranking de crescimento, com uma nota.
+baixa `historico/tipo/total.json` (ou a série nacional, na aba Estados) quando é escolhido, e
+elétricos e híbridos só baixam `dim/meta.json` e `dim/mapa/combustivel.json`. Boa Esperança do Norte
+(MT), criado depois de 2013, fica fora do ranking de crescimento de municípios, com uma nota.
 
 ## Comparar
 
-A página **Comparar** (`#/comparar`), com link no topo, tem quatro abas: **Cidades**, **Estados**
-(`#/comparar/estados`), **Marcas** (`#/comparar/marcas`) e **Modelos** (`#/comparar/modelos`).
+A página **Comparar** (`#/comparar`), com link no topo, tem cinco abas: **Cidades**, **Estados**
+(`#/comparar/estados`), **Regiões** (`#/comparar/regioes`), **Marcas** (`#/comparar/marcas`) e
+**Modelos** (`#/comparar/modelos`).
 
 **Cidades** coloca até 3 municípios lado a lado: resumo geral (total, população, por 1.000
 habitantes e posição no estado e no Brasil), distribuição por tipo de veículo, evolução da frota de
 2013 a 2026 num mesmo gráfico (em índice 2013 = 100 ou em total absoluto, com o crescimento de cada
 cidade e **Salvar gráfico**), marcas, modelos e idade da frota, e combustível e cor. As cidades
-ficam na URL, por exemplo `#/comparar?cidades=3550308,3304557`. A página de cada cidade tem o botão
-**Comparar com outra cidade**.
+ficam na URL, por exemplo `#/comparar?cidades=3550308,3304557`. Com favoritas salvas, chips
+**Suas favoritas** adicionam cidades à comparação (e **Comparar favoritas** quando nenhuma está
+escolhida). A página de cada cidade tem o botão **Comparar com outra cidade**.
 
 **Estados** compara até 3 UFs: resumo (região, municípios, população, total, por 1.000 hab.,
 crescimento 2013 → 2026), evolução multi-linha, frota por tipo e top 5 marcas/modelos. Exemplo:
 `#/comparar/estados?itens=SP,RJ,MG`. A página do estado tem o link **Comparar**.
+
+**Regiões** compara até 3 macrorregiões: resumo (UFs, municípios, população, total, por 1.000 hab.,
+participação no Brasil, crescimento), evolução multi-linha, frota por tipo e top marcas/modelos.
+Exemplo: `#/comparar/regioes?itens=sudeste,nordeste`. A página da região tem o link **Comparar**.
 
 **Marcas** e **Modelos** comparam até 3 itens lado a lado: fotos dos modelos (quando há no
 catálogo), resumo geral (total, % da frota brasileira, por 1.000 habitantes, posição no ranking
@@ -180,11 +210,12 @@ A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas 
 - evolução da frota de 2013 a 2026, com visão anual ou dos últimos 12 meses, escolha do tipo,
   comparação com o Brasil (em índice ou em total) e **Salvar gráfico**;
 - os 10 municípios com mais veículos e os 10 com mais veículos por 1.000 habitantes, com o atalho
-  **Comparar top 3 lado a lado**; na página do estado, tabela pesquisável e ordenável de **todos**
-  os municípios; na página da região, também a tabela dos estados da região;
+  **Comparar top 3 lado a lado**;
+- tabela pesquisável e ordenável de **todos** os municípios (nome, veículos, por 1.000 hab.,
+  população); na região, também filtro por UF e a tabela dos estados da região;
 - marcas e modelos mais comuns, com miniaturas;
 - perfil da frota: combustível, cor e idade, comparados com o Brasil;
-- **Baixar CSV** e, na página do estado, link **Comparar** para `#/comparar/estados`.
+- **Baixar CSV** e link **Comparar** (estado → `#/comparar/estados`; região → `#/comparar/regioes`).
 
 No topo de cada página há links para as 5 regiões e para os estados da região. A busca do topo também
 acha estados (pelo nome ou pela sigla) e regiões. As páginas de cidade, de ranking e de marca/modelo
@@ -221,14 +252,17 @@ frota, por 1.000 habitantes, crescimento e participação de elétricos/híbrido
 destaque; e atalhos para o ranking e o comparador. Usa os mesmos arquivos de frota, histórico,
 dimensões e marca/modelo, baixados só quando a página é aberta.
 
-## Exportações
+## Exportações e impressão
 
 - **Baixar CSV**: disponível nas páginas de município, estado, região, Brasil, marca, modelo,
-  rankings (marcas/modelos e municípios) e no comparador (cidades, estados, marcas e modelos, com
-  ≥ 2 itens). UTF-8 com BOM e separador `;`, para abrir no Excel com os acentos certos.
+  rankings (marcas/modelos, municípios e estados) e no comparador (cidades, estados, regiões,
+  marcas e modelos, com ≥ 2 itens). UTF-8 com BOM e separador `;`, para abrir no Excel com os
+  acentos certos.
 - **Salvar imagem**: PNG do mapa com título, legenda e fonte (`src/exportar-mapa-png.ts`).
-- **Salvar gráfico**: PNG dos gráficos de evolução (`src/exportar-grafico-png.ts`), nas páginas que
-  têm a série histórica.
+- **Salvar gráfico**: PNG dos gráficos de evolução 2013–2026 (`src/exportar-grafico-png.ts`), nas
+  páginas que têm a série histórica.
+- **Imprimir / PDF**: botão nas páginas de relatório; usa o diálogo nativo do navegador e o
+  stylesheet A4 em `@media print` (sem chrome da UI).
 
 ## Sobre os dados e metodologia
 
@@ -236,8 +270,9 @@ A página **Sobre os dados e metodologia** (`#/sobre`), com link no topo e no ro
 vêm os números (SENATRAN, RENAVAM, IBGE, Wikidata/Wikimedia Commons), com as datas lidas dos
 próprios arquivos de dados, os cuidados na leitura (locadoras e frotistas, Boa Esperança do Norte
 (MT), o distrito de Ibitiúva (SP), veículos sem município informado e a normalização de marcas e
-modelos) e uma nota de privacidade sobre **Minha cidade** e o fallback de fotos. Ela é carregada só
-quando aberta.
+modelos) e a seção de privacidade: **Minha cidade** e o fallback de fotos ficam no cliente; Recentes
+(`qc-busca-recentes`), Favoritas (`qc-favoritos`) e o tema (`qc-tema`) ficam 100% no `localStorage`.
+Ela é carregada só quando aberta.
 
 As páginas de cidade, estado, região, Brasil, marca, modelo, rankings, comparador, destaques e
 sobre têm um botão discreto **Copiar link**, que copia o endereço atual (com os filtros) e mostra
