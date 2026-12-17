@@ -1,4 +1,4 @@
-"""Leitura do arquivo "frota por município e tipo" (xlsx, xls ou csv)."""
+"""Leitura do arquivo "frota por município e tipo" (xlsx, xls, csv, zip ou rar)."""
 
 from __future__ import annotations
 
@@ -72,14 +72,36 @@ def read_rows(path: Path) -> list[list[Any]]:
     if fmt == "xlsx":
         if _zip_has_spreadsheet(data):
             return _read_xlsx(data)
-        raise UnsupportedFormatError(f"{path.name}: arquivo zip (ainda não suportado)")
+        # .zip de 2013: contém uma planilha .xls
+        from .arquivo import ArchiveError, extrair_zip
+
+        try:
+            _, interno = extrair_zip(data)
+        except ArchiveError as e:
+            raise UnsupportedFormatError(f"{path.name}: {e}") from e
+        return _read_planilha(interno, path.name)
+    if fmt == "rar":
+        from .arquivo import ArchiveError, extrair_rar
+
+        try:
+            _, interno = extrair_rar(path)
+        except ArchiveError as e:
+            raise UnsupportedFormatError(str(e)) from e
+        return _read_planilha(interno, path.name)
+    return _read_planilha(data, path.name)
+
+
+def _read_planilha(data: bytes, nome: str) -> list[list[Any]]:
+    fmt = detect_format(data)
+    if fmt == "xlsx" and _zip_has_spreadsheet(data):
+        return _read_xlsx(data)
     if fmt == "xls":
         return _read_xls(data)
     if fmt == "csv":
         return _read_csv(data)
-    if fmt == "rar":
-        raise UnsupportedFormatError(f"{path.name}: arquivo rar (ainda não suportado)")
-    raise ParseError(f"{path.name}: formato não reconhecido ({fmt})")
+    if fmt in ("xlsx", "rar"):
+        raise UnsupportedFormatError(f"{nome}: arquivo compactado dentro de outro compactado")
+    raise ParseError(f"{nome}: formato não reconhecido ({fmt})")
 
 
 def _zip_has_spreadsheet(data: bytes) -> bool:
