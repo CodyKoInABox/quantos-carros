@@ -178,6 +178,20 @@ describe("página sobre", () => {
     expect(html).toContain("Porsche 911 × Ferrari 458");
   });
 
+  it("menciona filtros UF/favoritas em marca/modelo, Só exclusivas no município, país e top 25/CSV em exclusivos", () => {
+    expect(html).toContain(
+      "na lista completa de cidades, filtros Estado (UF) e Só favoritas",
+    );
+    expect(html).toContain("Ver todas as marcas e Ver todos os modelos");
+    expect(html).toContain("filtro Só exclusivas");
+    expect(html).toContain("País de origem (?pais=");
+    expect(html).toContain(
+      "refletido em resumo, CSV, cartão PNG, Comparar top 3 e Onde estão no Brasil?",
+    );
+    expect(html).toContain("expansão para top 25 cidades / todos os estados");
+    expect(html).toContain("Baixar CSV (cidades)");
+  });
+
   it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {
     expect(html).toContain("Ver ranking");
     expect(html).toContain("resumo agregado do recorte");
