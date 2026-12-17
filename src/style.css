@@ -439,6 +439,23 @@ body {
   font-weight: 600;
 }
 
+/* Ações do painel de município no mapa (favoritar / página / comparar). */
+.info-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  margin-top: 0.4rem;
+}
+
+.info-acoes .btn-favorito {
+  margin-top: 0;
+}
+
+.info-acoes .info-link {
+  margin-top: 0;
+}
+
 .pagina {
   flex: 1 1 auto;
   width: 100%;
@@ -1584,7 +1601,8 @@ html[data-tema="escuro"] .busca-estrela {
   margin: 0;
 }
 
-.cmp-exemplos {
+.cmp-exemplos,
+.cmp-favoritas {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1593,13 +1611,18 @@ html[data-tema="escuro"] .busca-estrela {
   font-size: 0.9rem;
 }
 
-.cmp-exemplos ul {
+.cmp-exemplos ul,
+.cmp-favoritas ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.cmp-favoritas .cmp-fav-atalho {
+  font-weight: 600;
 }
 
 .cmp-exemplo {
@@ -3298,6 +3321,8 @@ input:disabled {
   .cmp-seletor,
   .cmp-ficha-acoes,
   .cmp-busca,
+  .cmp-exemplos,
+  .cmp-favoritas,
   .dst-acoes,
   .ev-controles,
   .br-ordem-seletor,

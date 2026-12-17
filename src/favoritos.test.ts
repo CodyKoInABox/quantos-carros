@@ -2,15 +2,19 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CHAVE_FAVORITOS,
   MAX_FAVORITOS,
+  acoesInfoMapa,
   atualizarBotoesFavorito,
   alternarFavorito,
   botaoFavorito,
   ehFavorito,
+  favoritasParaComparar,
   ligarBotoesFavorito,
   limparFavoritos,
   lerFavoritos,
   removerFavorito,
 } from "./favoritos";
+import { htmlFavoritasComparar } from "./pagina-comparar";
+import type { Dados } from "./dados";
 
 function armazem(inicial: Record<string, string> = {}) {
   const dados = { ...inicial };
@@ -200,6 +204,90 @@ describe("botaoFavorito", () => {
     expect(h).toContain("data-favorito=");
     expect(h).toContain("&quot;");
     expect(h).not.toContain('data-favorito="12"34"');
+  });
+});
+
+describe("acoesInfoMapa", () => {
+  it("inclui favoritar e o link da cidade", () => {
+    const h = acoesInfoMapa(
+      SP,
+      "#/municipio/3550308-sao-paulo",
+      undefined,
+      armazem(),
+    );
+    expect(h).toContain('class="info-acoes"');
+    expect(h).toContain(`data-favorito="${SP}"`);
+    expect(h).toContain('href="#/municipio/3550308-sao-paulo"');
+    expect(h).toContain("Ver página da cidade →");
+    expect(h).not.toContain(">Comparar</a>");
+  });
+
+  it("opcionalmente inclui Comparar", () => {
+    const h = acoesInfoMapa(
+      SP,
+      "#/municipio/3550308-sao-paulo",
+      "#/comparar?cidades=3550308",
+      armazem(),
+    );
+    expect(h).toContain('href="#/comparar?cidades=3550308"');
+    expect(h).toContain(">Comparar</a>");
+  });
+});
+
+describe("favoritasParaComparar", () => {
+  const existe = (c: string) => [SP, RJ, BH].includes(c);
+
+  it("devolve só favoritas válidas fora da seleção", () => {
+    expect(favoritasParaComparar([SP, RJ, "9999999"], [], existe)).toEqual([
+      SP,
+      RJ,
+    ]);
+    expect(favoritasParaComparar([SP, RJ, BH], [RJ], existe)).toEqual([SP, BH]);
+  });
+
+  it("fica vazio quando a seleção já está no limite", () => {
+    expect(favoritasParaComparar([SP, RJ], [SP, RJ, BH], existe)).toEqual([]);
+    expect(favoritasParaComparar([SP], ["1", "2", "3"], () => true, 3)).toEqual(
+      [],
+    );
+  });
+});
+
+describe("htmlFavoritasComparar", () => {
+  const dados = {
+    municipios: {
+      [SP]: { nome: "São Paulo", uf: "SP", populacao: 1 },
+      [RJ]: { nome: "Rio de Janeiro", uf: "RJ", populacao: 1 },
+      [BH]: { nome: "Belo Horizonte", uf: "MG", populacao: 1 },
+    },
+  } as unknown as Dados;
+
+  it("não renderiza nada sem favoritas válidas (presets intactos)", () => {
+    expect(htmlFavoritasComparar(dados, [], [])).toBe("");
+    expect(htmlFavoritasComparar(dados, [], ["0000000"])).toBe("");
+  });
+
+  it("mostra chips + Nome — UF e o atalho Comparar favoritas", () => {
+    const h = htmlFavoritasComparar(dados, [], [SP, RJ, BH]);
+    expect(h).toContain('class="cmp-favoritas"');
+    expect(h).toContain("Suas favoritas");
+    expect(h).toContain("Comparar favoritas");
+    expect(h).toContain('href="#/comparar?cidades=3550308,3304557,3106200"');
+    expect(h).toContain("+ São Paulo — SP");
+    expect(h).toContain("+ Rio de Janeiro — RJ");
+    expect(h).toContain("+ Belo Horizonte — MG");
+    expect(h).toContain('href="#/comparar?cidades=3550308"');
+  });
+
+  it("omite favoritas já selecionadas e o atalho se já há cidade", () => {
+    const h = htmlFavoritasComparar(dados, [SP], [SP, RJ]);
+    expect(h).toContain("+ Rio de Janeiro — RJ");
+    expect(h).not.toContain("+ São Paulo — SP");
+    expect(h).not.toContain("Comparar favoritas");
+  });
+
+  it("some quando já há 3 cidades na comparação", () => {
+    expect(htmlFavoritasComparar(dados, [SP, RJ, BH], [SP, RJ, BH])).toBe("");
   });
 });
 

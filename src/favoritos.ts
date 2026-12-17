@@ -141,6 +141,42 @@ export function botaoFavorito(
   );
 }
 
+/**
+ * Ações do painel de info do mapa: favoritar + link da cidade (+ opcional Comparar).
+ * Compacto o bastante para o cartão inferior em 390px/320px.
+ */
+export function acoesInfoMapa(
+  codigo: string,
+  pagina: string,
+  comparar?: string,
+  armazem: Armazem | null = armazemPadrao(),
+): string {
+  return (
+    `<div class="info-acoes">` +
+    botaoFavorito(codigo, armazem) +
+    `<a class="info-link" href="${esc(pagina)}">Ver página da cidade →</a>` +
+    (comparar
+      ? `<a class="info-link" href="${esc(comparar)}">Comparar</a>`
+      : "") +
+    `</div>`
+  );
+}
+
+/**
+ * Favoritos ainda utilizáveis no comparador: existem nos dados, não estão
+ * na seleção atual e só entram se ainda houver vaga (menos de `max`).
+ */
+export function favoritasParaComparar(
+  favoritos: readonly string[],
+  selecionadas: readonly string[],
+  existe: (codigo: string) => boolean,
+  max = 3,
+): string[] {
+  if (selecionadas.length >= max) return [];
+  const sel = new Set(selecionadas);
+  return favoritos.filter((c) => existe(c) && !sel.has(c));
+}
+
 /** Atualiza todos os botões `[data-favorito="<codigo>"]` no DOM. */
 export function atualizarBotoesFavorito(
   codigo: string,
