@@ -583,18 +583,20 @@ function htmlMarcas(
   filtro: FiltroDestaques,
 ): string {
   const sufixo = temRecorteDestaques(filtro) ? " no Brasil inteiro" : "";
+  const notaNacional = temRecorteDestaques(filtro)
+    ? "Totais nacionais do RENAVAM — não filtrados pelo recorte geográfico."
+    : undefined;
   if (!pronto)
     return (
       `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas líderes${esc(sufixo)}</h4><p class="carregando-mm">Carregando marcas e modelos…</p></article>` +
-      `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos líderes${esc(sufixo)}</h4><p class="carregando-mm">Carregando…</p></article>`
+      `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos líderes${esc(sufixo)}</h4><p class="carregando-mm">Carregando…</p></article>` +
+      `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas exclusivas${esc(sufixo)}</h4><p class="carregando-mm">Carregando…</p></article>`
     );
   return (
     cartaoSimples({
       titulo: "Marcas líderes" + sufixo,
       corpo: listaMarcas(d.marcas),
-      nota: temRecorteDestaques(filtro)
-        ? "Totais nacionais do RENAVAM — não filtrados pelo recorte geográfico."
-        : undefined,
+      nota: notaNacional,
       acoes: [
         compararTop3MM(
           linkCompararTopMM(
@@ -603,15 +605,12 @@ function htmlMarcas(
           ),
         ),
         `<a href="${esc(hashRanking(null))}">Ver ranking</a>`,
-        `<a href="${HASH_EXCLUSIVOS}">Ver marcas exclusivas e superesportivos →</a>`,
       ],
     }) +
     cartaoSimples({
       titulo: "Modelos líderes" + sufixo,
       corpo: listaModelos(d.modelos),
-      nota: temRecorteDestaques(filtro)
-        ? "Totais nacionais do RENAVAM — não filtrados pelo recorte geográfico."
-        : undefined,
+      nota: notaNacional,
       acoes: [
         compararTop3MM(
           linkCompararTopMM(
@@ -620,6 +619,20 @@ function htmlMarcas(
           ),
         ),
         `<a href="${esc(hashRankingModelosDestaques())}">Ver ranking</a>`,
+      ],
+    }) +
+    cartaoSimples({
+      titulo: "Marcas exclusivas" + sufixo,
+      corpo: listaMarcas(d.exclusivas),
+      nota: notaNacional,
+      acoes: [
+        compararTop3MM(
+          linkCompararTopMM(
+            "marcas",
+            d.exclusivas.map((m) => m.slug),
+          ),
+        ),
+        `<a href="${HASH_EXCLUSIVOS}">Ver todas em Exclusivos →</a>`,
       ],
     })
   );

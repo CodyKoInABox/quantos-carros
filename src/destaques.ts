@@ -5,6 +5,7 @@
 
 import type { Dados } from "./dados";
 import type { CategoriaDim, NacionalDim } from "./dim";
+import { exclusivosDoBrasil } from "./exclusivos";
 import type { IndiceMM } from "./mm";
 import { ESTADO_MM_PADRAO, hashRankingMM } from "./ranking-mm";
 import {
@@ -229,6 +230,8 @@ export interface DestaquesCalculados {
   eletricos: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
   modelos: ItemModeloDestaque[];
+  /** Top marcas do catálogo de exclusivos (superesportivos / alto luxo). */
+  exclusivas: ItemMarcaDestaque[];
   corPredominante: CategoriaPredominante | null;
   combustivelPredominante: CategoriaPredominante | null;
 }
@@ -331,6 +334,19 @@ export function topMarcas(indice: IndiceMM, n = 3): ItemMarcaDestaque[] {
     .filter((m) => m.grupo === "veiculo")
     .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"))
     .slice(0, n)
+    .map((m) => ({ nome: m.nome, slug: m.slug, total: m.total }));
+}
+
+/**
+ * Top N marcas exclusivas (catálogo curado) por frota nacional.
+ * Reusa o índice já carregado — sem requests extras.
+ */
+export function topMarcasExclusivas(
+  indice: IndiceMM,
+  n = 5,
+): ItemMarcaDestaque[] {
+  return exclusivosDoBrasil(indice)
+    .marcas.slice(0, n)
     .map((m) => ({ nome: m.nome, slug: m.slug, total: m.total }));
 }
 
@@ -476,6 +492,7 @@ export function montarDestaques(
 
   const marcas = extras.indice ? topMarcas(extras.indice, 3) : [];
   const modelos = extras.indice ? topModelos(extras.indice, 3) : [];
+  const exclusivas = extras.indice ? topMarcasExclusivas(extras.indice, 5) : [];
 
   const br = extras.nacionalDim?.brasil;
   const corPredominante = categoriaPredominante(
@@ -500,6 +517,7 @@ export function montarDestaques(
     eletricos,
     marcas,
     modelos,
+    exclusivas,
     corPredominante,
     combustivelPredominante,
   };
