@@ -161,6 +161,23 @@ describe("página sobre", () => {
     );
   });
 
+  it("menciona Composição por categoria, busca de exclusivos, cartão em destaques, Só exclusivas e selo no comparador MM", () => {
+    expect(html).toContain("Composição por categoria");
+    expect(html).toContain("clique na barra ou na legenda filtra via ?cat=");
+    expect(html).toContain(
+      "Marcas exclusivas e suas categorias (exclusivos, superesportivos, alto luxo, luxo, raridades)",
+    );
+    expect(html).toContain("cartão Marcas exclusivas (top 5 do catálogo");
+    expect(html).toContain("Só exclusivas (?exclusivas=1");
+    expect(html).toContain(
+      "refletido em resumo, CSV, cartão PNG e Comparar top 3",
+    );
+    expect(html).toContain("#/comparar/marcas e #/comparar/modelos");
+    expect(html).toContain("país de origem");
+    expect(html).toContain("Ferrari × Lamborghini × Porsche");
+    expect(html).toContain("Porsche 911 × Ferrari 458");
+  });
+
   it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {
     expect(html).toContain("Ver ranking");
     expect(html).toContain("resumo agregado do recorte");
