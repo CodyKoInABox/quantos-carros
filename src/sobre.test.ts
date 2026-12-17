@@ -114,6 +114,14 @@ describe("página sobre", () => {
     expect(html).toContain("filtrar por região ou UF");
   });
 
+  it("menciona Ver ranking, resumo agregado e CSV/atalhos em destaques", () => {
+    expect(html).toContain("Ver ranking");
+    expect(html).toContain("resumo agregado do recorte");
+    expect(html).toContain("% da frota do Brasil");
+    expect(html).toContain("Baixar CSV do recorte");
+    expect(html).toContain("atalhos a partir das páginas de estado e região");
+  });
+
   it("explica a privacidade de Minha cidade, Recentes, Favoritas e fotos", () => {
     expect(html).toContain("Privacidade");
     expect(html).toContain("Minha cidade");

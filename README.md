@@ -8,7 +8,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 
 - Mapa coroplético por município (frota, por 1.000 hab., % da frota, crescimento 2013 → 2026), com **presets rápidos** de um clique
 - Páginas de Brasil, região, estado, município, marca e modelo, com barra de **Composição da frota**
-- Rankings (marcas/modelos, municípios e estados) com filtro por **Tipo de veículo** (SENATRAN) nas abas de municípios e estados, comparador (cidades, estados, regiões, marcas, modelos) e destaques com filtro por região/UF
+- Rankings (marcas/modelos, municípios e estados) com filtro por **Tipo de veículo** (SENATRAN), resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) e destaques com filtro por região/UF e **Baixar CSV**
 - Busca do topo com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
 - **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques (com recorte região/UF) e nas 5 abas do Comparador; Copiar imagem faz fallback para download se a Clipboard API falhar
@@ -77,8 +77,10 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   filtros. Com um município em foco, ele ganha um contorno escuro; com um estado ou região, o resto do
   país fica esmaecido. O banner de foco (`.foco-mapa`) mostra o lugar, um resumo compacto da frota
   (veículos, por 1.000 hab. e, em UF/região, nº de municípios e % do Brasil), link para a página dele e
-  **Ver Brasil todo**, que volta à visão do país inteiro. As páginas de cidade, estado e região têm o
-  link **Ver no mapa**, que abre o mapa já aproximado.
+  **Ver Brasil todo**, que volta à visão do país inteiro. O atalho **Ver ranking** abre
+  `#/ranking/municipios` preservando tipo de veículo, métrica, crescimento/elétricos e o foco
+  geográfico (com município em foco, usa a UF da cidade). As páginas de cidade, estado, região e os
+  Rankings têm o link **Ver no mapa**, que abre o mapa já com os mesmos filtros.
 - **Minha cidade**: pede a localização ao navegador e centraliza o mapa no município correspondente.
   O cálculo é point-in-polygon sobre a malha já carregada (`src/localizar-municipio.ts`); as
   coordenadas não saem do dispositivo e não há API externa de geocodificação.
@@ -167,14 +169,17 @@ O link **Rankings** no topo leva a `#/ranking`, com três abas:
   (`tipo-pct`, `&tipo=caminhao`). Demais filtros: **Região** (`&regiao=nordeste`), estado,
   **Porte** / faixa populacional (`&porte=ate-20k|20k-100k|100k-500k|acima-500k`), população mínima
   (`&pop=10000|50000|100000|500000`), busca ao vivo (insensível a acentos, preserva a posição real
-  `#N`) e **Só favoritas**. A tabela mostra 50 municípios por vez, com **Mostrar mais**.
+  `#N`) e **Só favoritas**. A tabela mostra 50 municípios por vez, com **Mostrar mais**. Acima dela,
+  uma faixa de **resumo agregado do recorte** soma população, frota total ou do tipo selecionado,
+  taxa agregada real por 1.000 hab. e `%` da frota do Brasil conforme os filtros ativos.
   **Comparar top 3**, **Ver no mapa** (URL canônica do mapa com tipo/foco) e **Baixar CSV** usam o
   ranking filtrado (UTF-8 com BOM, separado por `;`; o CSV inclui o tipo quando ≠ Total).
   Exemplo: `#/ranking/municipios?tipo=caminhao&indicador=tipo-pct&regiao=sudeste&porte=acima-500k`.
 - **Estados** (`#/ranking/estados`): os 27 UFs pelos mesmos indicadores (incluindo `% de motocicletas
 na frota` e o filtro **Tipo de veículo** com total / por 1.000 hab. / `% da frota`), com filtro por
-  região e ordem crescente/decrescente. **Comparar top 3**, **Ver no mapa** e **Baixar CSV** usam o
-  ranking filtrado. Exemplo:
+  região e ordem crescente/decrescente. Também há **resumo agregado do recorte** (atualiza com
+  Região, Indicador e Tipo). **Comparar top 3**, **Ver no mapa** e **Baixar CSV** usam o ranking
+  filtrado. Exemplo:
   `#/ranking/estados?tipo=onibus&indicador=tipo-pct&regiao=nordeste&ordem=asc`.
 
 Os filtros da URL (indicador, tipo, região, UF, porte, pop, ordem) podem ser compartilhados; busca e
