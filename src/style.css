@@ -925,3 +925,144 @@ body {
     margin-right: 0.4rem;
   }
 }
+
+/* Evolução da frota na página da cidade */
+.ev-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.85rem;
+}
+
+.ev-controles select {
+  font: inherit;
+  padding: 0.15rem 0.3rem;
+}
+
+.ev-grafico {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+}
+
+.ev-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+
+.ev-svg:focus-visible {
+  outline: 2px solid #d9480f;
+  outline-offset: 2px;
+}
+
+.ev-grade {
+  stroke: #e5e9ee;
+  stroke-width: 1;
+}
+
+.ev-rotulo-y,
+.ev-rotulo-x {
+  fill: #57606a;
+  font-size: 11px;
+}
+
+.ev-area {
+  fill: #2171b5;
+  fill-opacity: 0.12;
+}
+
+.ev-linha {
+  fill: none;
+  stroke: #2171b5;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.ev-ponto {
+  fill: #ffffff;
+  stroke: #2171b5;
+  stroke-width: 2;
+}
+
+.ev-ponto.ativo {
+  fill: #d9480f;
+  stroke: #d9480f;
+}
+
+.ev-guia {
+  stroke: #afb8c1;
+  stroke-dasharray: 3 3;
+}
+
+.ev-alvo {
+  fill: transparent;
+}
+
+.ev-dica {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+  padding: 0.35rem 0.55rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.resumo-evolucao {
+  margin-top: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+}
+
+.resumo-evolucao .sub {
+  display: block;
+  color: #57606a;
+  font-size: 0.82rem;
+}
+
+.resumo-evolucao dd {
+  font-size: 1.3rem;
+}
+
+.ev-var.sobe {
+  color: #1a7f37;
+}
+
+.ev-var.desce {
+  color: #b42318;
+}
+
+.ev-comparacao {
+  margin-top: 0.5rem;
+}
+
+.ev-tabela {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.ev-tabela summary {
+  cursor: pointer;
+  color: #2171b5;
+}
+
+.ev-tabela .tabela {
+  margin-top: 0.4rem;
+}
+
+@media (max-width: 600px) {
+  .resumo-evolucao {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .resumo-evolucao dd {
+    font-size: 1.15rem;
+  }
+}
