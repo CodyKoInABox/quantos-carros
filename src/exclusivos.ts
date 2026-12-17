@@ -10,7 +10,7 @@ import { gerarCsv } from "./csv";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import type { IndiceMM, Marca, Modelo } from "./mm";
-import { HASH_EXCLUSIVOS, hashMarca, slugNome } from "./rotas";
+import { HASH_EXCLUSIVOS, hashMarca, hashModelo, slugNome } from "./rotas";
 
 /** Marcas com menos unidades que este limiar ganham o selo de raridade. */
 export const LIMIAR_RARIDADE = 10;
@@ -640,6 +640,95 @@ export function linkCompararTopExclusivos(
     "marcas",
     marcas.slice(0, 3).map((m) => m.slug),
   );
+}
+
+/** Modelo no ranking "mais comuns" do recorte de exclusivos. */
+export interface ItemModeloExclusivo {
+  modeloId: number;
+  marcaSlug: string;
+  marcaNome: string;
+  modeloSlug: string;
+  modeloNome: string;
+  total: number;
+  href: string;
+  hrefMarca: string;
+}
+
+export interface TopModelosExclusivos {
+  itens: ItemModeloExclusivo[];
+  /** Quantidade de modelos distintos no recorte (antes do limite). */
+  totalModelos: number;
+  /** Hash do comparador com até 3 modelos; `null` se houver menos de 2. */
+  compararTop3: string | null;
+}
+
+/**
+ * Até `limite` modelos mais comuns entre as marcas do recorte (já filtrado).
+ * Usa só o índice MM — sem rede.
+ */
+export function topModelosExclusivos(
+  indice: IndiceMM,
+  marcas: readonly MarcaExclusiva[],
+  limite = 10,
+): TopModelosExclusivos {
+  if (!marcas.length) {
+    return { itens: [], totalModelos: 0, compararTop3: null };
+  }
+
+  const porSlug = new Map(indice.marcas.map((m) => [m.slug, m]));
+  const ids = new Set<number>();
+  const porId = new Map<number, MarcaExclusiva>();
+  for (const marca of marcas) {
+    const meta = porSlug.get(marca.slug);
+    if (!meta) continue;
+    ids.add(meta.id);
+    porId.set(meta.id, marca);
+  }
+
+  const candidatos: Modelo[] = [];
+  for (const m of indice.modelos) {
+    if (!ids.has(m.marca) || !(m.total > 0)) continue;
+    candidatos.push(m);
+  }
+  candidatos.sort((a, b) => {
+    const ma = porId.get(a.marca)!;
+    const mb = porId.get(b.marca)!;
+    return (
+      b.total - a.total ||
+      ma.nome.localeCompare(mb.nome, "pt-BR") ||
+      a.nome.localeCompare(b.nome, "pt-BR")
+    );
+  });
+
+  const lim = Math.max(0, limite);
+  const top = candidatos.slice(0, lim);
+  const itens: ItemModeloExclusivo[] = top.map((m) => {
+    const marca = porId.get(m.marca)!;
+    return {
+      modeloId: m.id,
+      marcaSlug: marca.slug,
+      marcaNome: marca.nome,
+      modeloSlug: m.slug,
+      modeloNome: m.nome,
+      total: m.total,
+      href: hashModelo(marca.slug, m.slug),
+      hrefMarca: hashMarca(marca.slug),
+    };
+  });
+
+  const compararTop3 =
+    itens.length >= 2
+      ? hashCompararMM(
+          "modelos",
+          itens.slice(0, 3).map((x) => `${x.marcaSlug}/${x.modeloSlug}`),
+        )
+      : null;
+
+  return {
+    itens,
+    totalModelos: candidatos.length,
+    compararTop3,
+  };
 }
 
 /** Rótulo legível da categoria do catálogo de exclusivos. */
