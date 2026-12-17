@@ -825,6 +825,17 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Posições clicáveis (página do município): legíveis em claro/escuro, sem quebrar .num. */
+.tabela .num a {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.tabela .num a:hover {
+  color: var(--cor-link-hover);
+}
+
 .tabela tfoot th,
 .tabela tfoot td,
 .tabela tr.destaque th,
