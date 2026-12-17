@@ -374,7 +374,9 @@ function seletorOrdem(ordem: OrdemEstados): string {
 }
 
 function secaoLugares(dados: Dados): string {
-  const cmpRegioes = linkCompararTopRegioesBrasil(linhasRegioes(dados, null));
+  const cmpRegioes = linkCompararTopRegioesBrasil(
+    [...linhasRegioes(dados, null)].sort((a, b) => b.total - a.total),
+  );
   const cmpEstados = linkCompararTopEstadosBrasil(
     ordenarEstados(linhasEstados(dados, null), "total"),
   );
