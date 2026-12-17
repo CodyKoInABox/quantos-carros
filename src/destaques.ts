@@ -13,7 +13,7 @@ import {
   type ExtrasRanking,
   type LinhaRankingMunicipio,
 } from "./ranking-municipios";
-import { REGIOES, regiaoPorSlug } from "./regiao-estado";
+import { REGIOES, agregarLugar, regiaoPorSlug } from "./regiao-estado";
 import { HASH_DESTAQUES } from "./rotas";
 
 /** Reexport para testes dos atalhos MM nos cartões de destaques. */
@@ -72,6 +72,86 @@ export function hashDestaques(
 /** Há recorte estadual ou regional ativo? */
 export function temRecorteDestaques(filtro: FiltroDestaques): boolean {
   return !!(filtro.uf || filtro.regiao);
+}
+
+/** Chip de atalho Brasil / região na página de destaques. */
+export interface AtalhoRegiaoDestaque {
+  id: string;
+  rotulo: string;
+  href: string;
+  ativo: boolean;
+}
+
+/**
+ * Seis chips rápidos: Brasil + as 5 regiões (mesma ordem de `REGIOES`).
+ * Com UF selecionada, nenhum chip fica ativo.
+ */
+export function atalhosRegiaoDestaques(
+  filtro: FiltroDestaques,
+): AtalhoRegiaoDestaque[] {
+  const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
+  const brasil: AtalhoRegiaoDestaque = {
+    id: "brasil",
+    rotulo: "Brasil",
+    href: hashDestaques(FILTRO_DESTAQUES_PADRAO),
+    ativo: !uf && !regiao,
+  };
+  return [
+    brasil,
+    ...REGIOES.map((r) => ({
+      id: r.slug,
+      rotulo: r.nome,
+      href: hashDestaques({ regiao: r.slug, uf: null }),
+      ativo: !uf && regiao === r.slug,
+    })),
+  ];
+}
+
+/** Totais agregados do recorte geográfico em `#/destaques`. */
+export interface ResumoRecorteDestaques {
+  municipios: number;
+  populacao: number;
+  frota: number;
+  porMil: number | null;
+  autosPorMil: number | null;
+  /** Só quando há recorte (UF ou região); null no Brasil inteiro. */
+  pctBrasil: number | null;
+}
+
+/**
+ * Soma municípios, população, frota e automóveis do recorte e deriva taxas.
+ * `pctBrasil` é null sem recorte (evita redundância no modo Brasil).
+ */
+export function resumirRecorteDestaques(
+  dados: Dados,
+  filtro: FiltroDestaques,
+): ResumoRecorteDestaques {
+  const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
+  let ufs: readonly string[] | null = null;
+  if (uf) ufs = [uf];
+  else if (regiao) ufs = regiaoPorSlug(regiao)?.ufs ?? null;
+
+  const a = agregarLugar(dados, ufs);
+  const iAuto = dados.frota.colunas.indexOf("AUTOMOVEL");
+  const automoveis = iAuto >= 0 ? (a.colunas[iAuto] ?? 0) : 0;
+  const porMil = a.populacao > 0 ? (a.total / a.populacao) * 1000 : null;
+  const autosPorMil =
+    a.populacao > 0 ? (automoveis / a.populacao) * 1000 : null;
+
+  let pctBrasil: number | null = null;
+  if (temRecorteDestaques({ regiao, uf })) {
+    const br = agregarLugar(dados, null);
+    if (br.total > 0) pctBrasil = (a.total / br.total) * 100;
+  }
+
+  return {
+    municipios: a.municipios,
+    populacao: a.populacao,
+    frota: a.total,
+    porMil,
+    autosPorMil,
+    pctBrasil,
+  };
 }
 
 /** Rótulo curto do recorte para títulos (ex.: "Paraná", "Região Nordeste"). */
