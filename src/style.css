@@ -2397,7 +2397,66 @@ input:disabled {
 }
 
 @media (max-width: 600px) {
-  .salvar-imagem {
+  .acoes-mapa {
     margin-left: 0;
+  }
+}
+
+/* "Salvar imagem" e "Copiar link" do mapa, sempre lado a lado. */
+.acoes-mapa {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  max-width: 100%;
+}
+
+/* Botão "Copiar link" do mapa, ao lado de "Salvar imagem". */
+.controles .copiar-link-mapa {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.controles .copiar-link-mapa .copiar-link-status:not(:empty) {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 2px);
+  right: 0;
+  margin: 0;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 4px;
+  background: var(--cor-fundo);
+  white-space: nowrap;
+}
+
+.controles .copiar-link-mapa .copiar-link {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.82rem;
+  line-height: normal;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.controles .copiar-link-mapa .copiar-link:hover {
+  border-color: var(--cor-borda-forte);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+}
+
+.controles .copiar-link-mapa .copiar-link-status {
+  font-size: 0.78rem;
+}
+
+@media (max-width: 600px) {
+  .controles .copiar-link-mapa .copiar-link {
+    font-size: 0.8rem;
   }
 }
