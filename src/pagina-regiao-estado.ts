@@ -45,6 +45,18 @@ import {
 } from "./regiao-estado";
 import type { AgregadoLugar, Lugar, MunicipioLugar } from "./regiao-estado";
 import {
+  ORDENS_MUNICIPIOS_ESTADO,
+  controlesListaMunicipiosVisiveis,
+  ehOrdemMunicipiosEstado,
+  fatiarMunicipiosEstado,
+  infoOrdemMunicipiosEstado,
+  limiteInicialMunicipios,
+  prepararMunicipiosEstado,
+  proximoLimiteMunicipios,
+  textoContagemMunicipios,
+} from "./municipios-estado";
+import type { OrdemMunicipiosEstado } from "./municipios-estado";
+import {
   carregarMetaHistorico,
   carregarNacionalHistorico,
   indicesDaVisao,
@@ -474,6 +486,182 @@ function tabelaMunicipios(
   );
 }
 
+function botaoOrdemMun(
+  ordem: OrdemMunicipiosEstado,
+  atual: OrdemMunicipiosEstado,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = ordem === atual;
+  const info = infoOrdemMunicipiosEstado(ordem);
+  const aria = ativo ? (info.crescente ? "ascending" : "descending") : "none";
+  return (
+    `<th scope="col"${numerico ? ' class="num"' : ""} aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar lug-mun-ordenar${numerico ? "" : " lug-mun-ordenar-nome"}${ativo ? " ativo" : ""}" data-ordem="${ordem}" aria-description="Ordenável">${esc(rotulo)}${
+      ativo
+        ? ` <span aria-hidden="true">${info.crescente ? "▲" : "▼"}</span>`
+        : ""
+    }</button></th>`
+  );
+}
+
+function seletorOrdemMun(ordem: OrdemMunicipiosEstado): string {
+  return (
+    `<label class="controle br-ordem-seletor lug-mun-ordem-seletor"><span>Ordenar municípios por</span><select class="lug-mun-ordem">` +
+    ORDENS_MUNICIPIOS_ESTADO.map(
+      (o) =>
+        `<option value="${o.valor}"${o.valor === ordem ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+    ).join("") +
+    `</select></label>`
+  );
+}
+
+function linhasTabelaMunicipiosEstado(
+  linhas: MunicipioLugar[],
+  inicioRank: number,
+): string {
+  return linhas
+    .map(
+      (m, i) =>
+        `<tr><th scope="row">${inicioRank + i}. ${linkCidade(m)}</th>` +
+        `<td class="num">${formatarInteiro(m.total)}</td>` +
+        `<td class="num" data-rotulo="Por 1.000 hab.">${taxa(m.porMil)}</td>` +
+        `<td class="num" data-rotulo="População">${formatarInteiro(m.populacao)}</td></tr>`,
+    )
+    .join("");
+}
+
+function tabelaMunicipiosEstadoHtml(
+  linhas: MunicipioLugar[],
+  ordem: OrdemMunicipiosEstado,
+): string {
+  return (
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes lug-tabela-municipios">` +
+    `<thead><tr>` +
+    botaoOrdemMun("nome", ordem, "Município", false) +
+    botaoOrdemMun("total", ordem, "Veículos") +
+    botaoOrdemMun("porMil", ordem, "Por 1.000 hab.") +
+    botaoOrdemMun("populacao", ordem, "População") +
+    `</tr></thead><tbody>${linhasTabelaMunicipiosEstado(linhas, 1)}</tbody></table></div>`
+  );
+}
+
+interface EstadoTabelaMun {
+  texto: string;
+  ordem: OrdemMunicipiosEstado;
+  limite: number;
+}
+
+/** Tabela completa de municípios do estado: filtro, ordenação e "Mostrar mais". */
+export function montarTabelaMunicipiosEstado(
+  el: HTMLElement,
+  lista: MunicipioLugar[],
+  uf: string,
+): void {
+  const controles = controlesListaMunicipiosVisiveis(lista.length);
+  const estado: EstadoTabelaMun = {
+    texto: "",
+    ordem: "total",
+    limite: limiteInicialMunicipios(lista.length),
+  };
+  const placeholder = `Filtrar município em ${uf}…`;
+  el.innerHTML =
+    `<section class="secao lug-todos-municipios"><h3>Todos os municípios${lista.length === 1 ? "" : ` (${formatarInteiro(lista.length)})`}</h3>` +
+    (lista.length === 1
+      ? `<p>O Distrito Federal é um único município.</p>`
+      : "") +
+    (controles.busca
+      ? `<div class="lista-controles lug-mun-controles">` +
+        `<label class="sr-only" for="lug-mun-busca">${esc(placeholder)}</label>` +
+        `<input id="lug-mun-busca" type="search" placeholder="${esc(placeholder)}" autocomplete="off" />` +
+        seletorOrdemMun(estado.ordem) +
+        `</div>`
+      : "") +
+    `<p class="nota lug-mun-contagem" aria-live="polite"></p>` +
+    `<div class="lug-mun-tabela"></div>` +
+    (controles.mostrarMais
+      ? `<button type="button" class="botao-mais lug-mun-mais" hidden>Mostrar mais</button>`
+      : "") +
+    `<p class="nota">Clique no município para abrir a página dele. Para ordenar, clique no título de uma coluna` +
+    (controles.busca ? " ou use o seletor" : "") +
+    `.</p></section>`;
+
+  const busca = el.querySelector<HTMLInputElement>("#lug-mun-busca");
+  const sel = el.querySelector<HTMLSelectElement>(".lug-mun-ordem");
+  const contagem = el.querySelector<HTMLElement>(".lug-mun-contagem")!;
+  const area = el.querySelector<HTMLElement>(".lug-mun-tabela")!;
+  const mais = el.querySelector<HTMLButtonElement>(".lug-mun-mais");
+
+  const redesenhar = (manterFoco?: string) => {
+    const filtrados = prepararMunicipiosEstado(
+      lista,
+      estado.texto,
+      estado.ordem,
+    );
+    if (estado.limite > filtrados.length) estado.limite = filtrados.length;
+    if (estado.limite < limiteInicialMunicipios(filtrados.length))
+      estado.limite = limiteInicialMunicipios(filtrados.length);
+    const visiveis = fatiarMunicipiosEstado(filtrados, estado.limite);
+    contagem.textContent = textoContagemMunicipios(
+      visiveis.length,
+      filtrados.length,
+    );
+    area.innerHTML = tabelaMunicipiosEstadoHtml(visiveis, estado.ordem);
+    if (sel) sel.value = estado.ordem;
+    if (mais) {
+      const prox = proximoLimiteMunicipios(estado.limite, filtrados.length);
+      if (prox === null) {
+        mais.hidden = true;
+      } else {
+        mais.hidden = false;
+        const restam = filtrados.length - estado.limite;
+        mais.textContent =
+          prox >= filtrados.length
+            ? `Mostrar todos (${formatarInteiro(filtrados.length)})`
+            : `Mostrar mais (${formatarInteiro(restam)} restantes)`;
+      }
+    }
+    if (manterFoco)
+      el.querySelector<HTMLButtonElement>(
+        `.lug-mun-ordenar[data-ordem="${manterFoco}"]`,
+      )?.focus({ preventScroll: true });
+  };
+
+  busca?.addEventListener("input", () => {
+    estado.texto = busca.value;
+    estado.limite = limiteInicialMunicipios(
+      prepararMunicipiosEstado(lista, estado.texto, estado.ordem).length,
+    );
+    redesenhar();
+  });
+  sel?.addEventListener("change", () => {
+    if (!ehOrdemMunicipiosEstado(sel.value)) return;
+    estado.ordem = sel.value;
+    redesenhar();
+  });
+  el.addEventListener("click", (ev) => {
+    const b = (ev.target as Element | null)?.closest?.(".lug-mun-ordenar");
+    if (b) {
+      const v = b.getAttribute("data-ordem") ?? "";
+      if (!ehOrdemMunicipiosEstado(v)) return;
+      estado.ordem = v;
+      redesenhar(v);
+      return;
+    }
+    if (!(ev.target as Element | null)?.closest?.(".lug-mun-mais")) return;
+    const filtrados = prepararMunicipiosEstado(
+      lista,
+      estado.texto,
+      estado.ordem,
+    );
+    const prox = proximoLimiteMunicipios(estado.limite, filtrados.length);
+    if (prox === null) return;
+    estado.limite = prox;
+    redesenhar();
+  });
+  redesenhar();
+}
+
 function secaoMunicipios(c: Contexto): string {
   const { lugar, agregado: a, dados } = c;
   const top = topMunicipios(a.lista, "total", 10);
@@ -483,7 +671,7 @@ function secaoMunicipios(c: Contexto): string {
       ? `<p class="lug-comparar"><a class="cmp-link-cidade" href="${esc(hashComparar(top3))}">Comparar top 3 lado a lado</a></p>`
       : "";
   if (lugar.tipo === "estado" && lugar.chave === "DF") {
-    return `<section class="secao"><h3>Municípios</h3><p>O Distrito Federal é um único município: ${top[0] ? linkCidade(top[0]) : "Brasília"}.</p></section>`;
+    return `<div class="lug-lista-municipios" data-lista-municipios></div>`;
   }
   const porMilTop = topMunicipios(a.lista, "porMil", 10);
   let estados = "";
@@ -491,6 +679,10 @@ function secaoMunicipios(c: Contexto): string {
     estados = `<div class="lug-estados" data-estados>${tabelaEstados(c, null)}</div>`;
   }
   const onde = lugar.tipo === "regiao" ? "da região" : "do estado";
+  const listaCompleta =
+    lugar.tipo === "estado"
+      ? `<div class="lug-lista-municipios" data-lista-municipios></div>`
+      : "";
   return (
     estados +
     `<section class="secao"><h3>Municípios ${onde} com mais veículos</h3>` +
@@ -501,7 +693,8 @@ function secaoMunicipios(c: Contexto): string {
     (lugar.tipo === "estado"
       ? `<p class="nota"><a href="${esc(hashRanking(lugar.chave))}">Ver marcas e modelos mais comuns em ${esc(dados.meta.ufs[lugar.chave] ?? lugar.chave)}</a></p>`
       : "") +
-    `</section>`
+    `</section>` +
+    listaCompleta
   );
 }
 
@@ -1321,6 +1514,13 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       `<h3 class="lug-resumo-titulo">Em resumo</h3>`,
     );
   document.title = tituloPagina(titulo);
+  if (lugar.tipo === "estado") {
+    const listaEl = container.querySelector<HTMLElement>(
+      "[data-lista-municipios]",
+    );
+    if (listaEl)
+      montarTabelaMunicipiosEstado(listaEl, c.agregado.lista, lugar.chave);
+  }
   void preencherHistorico(container, c, id);
   void preencherMM(container, lugar, id);
   void preencherPerfil(container, lugar, id);

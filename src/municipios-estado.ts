@@ -1,0 +1,150 @@
+/** Tabela de todos os municípios de um estado: filtro, ordenação e paginação. Contas puras, sem DOM. */
+
+import { normalizar } from "./busca";
+import type { MunicipioLugar } from "./regiao-estado";
+
+export type OrdemMunicipiosEstado =
+  "total" | "porMil" | "populacao" | "nome" | "crescimento";
+
+export const ORDENS_MUNICIPIOS_ESTADO: {
+  valor: OrdemMunicipiosEstado;
+  rotulo: string;
+  /** true = A–Z / menor → maior; false = maior → menor (padrão das métricas). */
+  crescente: boolean;
+}[] = [
+  { valor: "total", rotulo: "Total de veículos", crescente: false },
+  { valor: "porMil", rotulo: "Por 1.000 hab.", crescente: false },
+  { valor: "populacao", rotulo: "População", crescente: false },
+  { valor: "nome", rotulo: "Município (A–Z)", crescente: true },
+];
+
+/** Passos de "Mostrar mais": 25 → 75 → 150 → todos. */
+export const PASSOS_MUNICIPIOS_ESTADO = [25, 75, 150] as const;
+
+export function ehOrdemMunicipiosEstado(v: string): v is OrdemMunicipiosEstado {
+  return ORDENS_MUNICIPIOS_ESTADO.some((o) => o.valor === v);
+}
+
+export function infoOrdemMunicipiosEstado(ordem: OrdemMunicipiosEstado): {
+  valor: OrdemMunicipiosEstado;
+  rotulo: string;
+  crescente: boolean;
+} {
+  if (ordem === "crescimento")
+    return {
+      valor: "crescimento",
+      rotulo: "Crescimento 2013 → 2026",
+      crescente: false,
+    };
+  return (
+    ORDENS_MUNICIPIOS_ESTADO.find((o) => o.valor === ordem) ??
+    ORDENS_MUNICIPIOS_ESTADO[0]!
+  );
+}
+
+/** Filtro por nome, sem acento nem maiúsculas. Texto vazio = tudo. */
+export function filtrarMunicipiosEstado(
+  lista: readonly MunicipioLugar[],
+  texto: string,
+): MunicipioLugar[] {
+  const q = normalizar(texto);
+  if (!q) return [...lista];
+  return lista.filter((m) => normalizar(m.nome).includes(q));
+}
+
+/**
+ * Ordena municípios. Valores null (ex.: sem população → sem porMil) ficam no fim.
+ * Empate: nome A–Z. `crescimento` só entra se a coluna estiver disponível.
+ */
+export function ordenarMunicipiosEstado(
+  lista: readonly MunicipioLugar[],
+  ordem: OrdemMunicipiosEstado,
+  crescimentos?: ReadonlyMap<string, number | null> | null,
+): MunicipioLugar[] {
+  const { crescente } = infoOrdemMunicipiosEstado(ordem);
+  const valor = (m: MunicipioLugar): number | string | null => {
+    if (ordem === "nome") return m.nome;
+    if (ordem === "crescimento") return crescimentos?.get(m.codigo) ?? null;
+    return m[ordem];
+  };
+  return [...lista].sort((a, b) => {
+    const va = valor(a);
+    const vb = valor(b);
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null)
+      return a.nome.localeCompare(b.nome, "pt-BR");
+    if (typeof va === "string" && typeof vb === "string") {
+      const c = va.localeCompare(vb, "pt-BR");
+      return crescente ? c : -c;
+    }
+    const na = va as number;
+    const nb = vb as number;
+    const c = na - nb;
+    const primario = crescente ? c : -c;
+    return primario || a.nome.localeCompare(b.nome, "pt-BR");
+  });
+}
+
+/** Filtra e ordena de uma vez. */
+export function prepararMunicipiosEstado(
+  lista: readonly MunicipioLugar[],
+  texto: string,
+  ordem: OrdemMunicipiosEstado,
+  crescimentos?: ReadonlyMap<string, number | null> | null,
+): MunicipioLugar[] {
+  return ordenarMunicipiosEstado(
+    filtrarMunicipiosEstado(lista, texto),
+    ordem,
+    crescimentos,
+  );
+}
+
+/** Próximo limite da paginação (null = já mostra todos). */
+export function proximoLimiteMunicipios(
+  limiteAtual: number,
+  totalFiltrado: number,
+): number | null {
+  if (limiteAtual >= totalFiltrado) return null;
+  for (const p of PASSOS_MUNICIPIOS_ESTADO) {
+    if (p > limiteAtual) return Math.min(p, totalFiltrado);
+  }
+  return totalFiltrado;
+}
+
+/** Quantas linhas exibir agora. */
+export function limiteInicialMunicipios(totalFiltrado: number): number {
+  if (totalFiltrado <= 1) return totalFiltrado;
+  return Math.min(PASSOS_MUNICIPIOS_ESTADO[0], totalFiltrado);
+}
+
+export function fatiarMunicipiosEstado<T>(
+  lista: readonly T[],
+  limite: number,
+): T[] {
+  return lista.slice(0, Math.max(0, limite));
+}
+
+/**
+ * Texto da contagem ao vivo.
+ * Ex.: "Mostrando 25 de 645 municípios" / "Mostrando 12 de 12 municípios".
+ */
+export function textoContagemMunicipios(
+  mostradas: number,
+  filtrados: number,
+): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  const rotulo = filtrados === 1 ? "município" : "municípios";
+  return `Mostrando ${n(mostradas)} de ${n(filtrados)} ${rotulo}`;
+}
+
+/** DF (e qualquer UF com 1 município): sem busca nem "Mostrar mais". */
+export function controlesListaMunicipiosVisiveis(total: number): {
+  busca: boolean;
+  mostrarMais: boolean;
+} {
+  return {
+    busca: total > 1,
+    mostrarMais: total > 1,
+  };
+}
