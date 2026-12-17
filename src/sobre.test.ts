@@ -87,7 +87,7 @@ describe("página sobre", () => {
   it("menciona cartões PNG compartilháveis e Copiar imagem", () => {
     expect(html).toContain("cartão PNG 1200×630 em 2×");
     expect(html).toContain("tema claro/escuro");
-    expect(html).toContain("marca e modelo");
+    expect(html).toContain("marca, modelo e destaques");
     expect(html).toContain("5 abas do Comparador");
     expect(html).toContain("Copiar imagem");
     expect(html).toContain("fallback para download");

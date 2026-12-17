@@ -11,7 +11,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - Rankings (marcas/modelos, municípios e estados) com filtro por **Tipo de veículo** (SENATRAN) nas abas de municípios e estados, comparador (cidades, estados, regiões, marcas, modelos) e destaques com filtro por região/UF
 - Busca do topo com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
-- **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo e nas 5 abas do Comparador; Copiar imagem faz fallback para download se a Clipboard API falhar
+- **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques (com recorte região/UF) e nas 5 abas do Comparador; Copiar imagem faz fallback para download se a Clipboard API falhar
 - **Imprimir / PDF**: layout A4 limpo (`@media print`) nas páginas de relatório
 - **Minha cidade**: geolocalização 100% no navegador (point-in-polygon na malha; sem API externa)
 - Foto de modelo sob demanda via Wikidata/Wikimedia Commons quando não está no catálogo
@@ -283,8 +283,9 @@ frota, por 1.000 habitantes, crescimento, participação de elétricos/híbridos
 motocicletas** (`motos-pct`); marcas e modelos em destaque; e atalhos para o ranking e o
 comparador. Dá para filtrar por **Região** (`#/destaques?regiao=nordeste`) ou **Estado (UF)**
 (`#/destaques?uf=PR`; a UF tem precedência); com o recorte ativo, os recordes municipais, o título
-e os links para Ranking e Mapa acompanham o foco. Usa os mesmos arquivos de frota, histórico,
-dimensões e marca/modelo, baixados só quando a página é aberta.
+e os links para Ranking e Mapa acompanham o foco. Há **Baixar cartão PNG** / **Copiar imagem**
+(1200×630) com os 4 principais recordes do recorte ativo. Usa os mesmos arquivos de frota,
+histórico, dimensões e marca/modelo, baixados só quando a página é aberta.
 
 ## Exportações e impressão
 
@@ -299,10 +300,11 @@ dimensões e marca/modelo, baixados só quando a página é aberta.
   (`src/exportar-grafico-png.ts`), nas páginas que têm a série histórica (município, estado,
   região, Brasil e comparador geográfico), com o mesmo fallback de download.
 - **Baixar cartão PNG** / **Copiar imagem**: cartão compartilhável 1200×630 renderizado em 2×
-  (tema claro/escuro) nas páginas de município, estado, região, Brasil, marca e modelo, e nas 5
-  abas do Comparador (cidades, estados, regiões, marcas e modelos, com ≥ 2 itens). Módulos em
-  `src/cartao-resumo-png.ts`, `src/cartao-comparacao-png.ts`, `src/cartao-mm-png.ts` e
-  `src/cartao-comparacao-mm-png.ts`; botões em `src/cartao-resumo-botao.ts`.
+  (tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo e destaques
+  (Brasil / região / UF), e nas 5 abas do Comparador (cidades, estados, regiões, marcas e modelos,
+  com ≥ 2 itens). Módulos em `src/cartao-resumo-png.ts`, `src/cartao-comparacao-png.ts`,
+  `src/cartao-mm-png.ts`, `src/cartao-comparacao-mm-png.ts` e `src/cartao-destaques-png.ts`;
+  botões em `src/cartao-resumo-botao.ts`.
 - **Imprimir / PDF**: botão nas páginas de relatório; usa o diálogo nativo do navegador e o
   stylesheet A4 em `@media print` (sem chrome da UI).
 

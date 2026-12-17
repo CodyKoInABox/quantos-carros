@@ -202,7 +202,7 @@ export function htmlSobre(
     "Em Destaques e recordes dá para filtrar por região ou UF. " +
     "Páginas de município, estado, região e Brasil (e o comparador geográfico) mostram a Composição da frota em cinco grupos. " +
     "A busca do topo guarda Recentes e até 12 Favoritas só no navegador; nas páginas de região e de estado, a tabela de municípios é pesquisável e ordenável (com filtro por UF na região) e há atalho Comparar. " +
-    "CSV, PNG do mapa e dos gráficos de evolução (2013–2026), cartão PNG 1200×630 em 2× (tema claro/escuro) nas páginas de município, estado, região, Brasil, marca e modelo e nas 5 abas do Comparador, Copiar imagem (mapa, gráficos e cartões, com fallback para download) e o botão Imprimir / PDF (layout A4) cobrem as páginas de dados. " +
+    "CSV, PNG do mapa e dos gráficos de evolução (2013–2026), cartão PNG 1200×630 em 2× (tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo e destaques e nas 5 abas do Comparador, Copiar imagem (mapa, gráficos e cartões, com fallback para download) e o botão Imprimir / PDF (layout A4) cobrem as páginas de dados. " +
     "Atalhos: <kbd>/</kbd> busca, <kbd>Esc</kbd> fecha, <kbd>?</kbd> ajuda e <kbd>g</kbd> + tecla (mapa, Brasil, rankings, comparador, destaques, sobre).</p></section>";
 
   const privacidade =
