@@ -8,7 +8,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 
 - Mapa coroplético por município (frota, por 1.000 hab., % da frota, crescimento 2013 → 2026), com **presets rápidos** de um clique
 - Páginas de Brasil, região, estado, município, marca e modelo, com barra de **Composição da frota**
-- Rankings (marcas/modelos, municípios e estados) com **presets rápidos**, filtro por **Tipo de veículo** (SENATRAN), resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) e destaques com filtro por região/UF e **Baixar CSV**
+- Rankings (marcas/modelos, municípios e estados) com **presets rápidos**, filtro por **Tipo de veículo** (SENATRAN), resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) e destaques com **chips de região**, filtro por região/UF e **Baixar CSV**
 - Busca do topo com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
 - **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques (com recorte região/UF), rankings (municípios, estados e marcas/modelos, com top 5 do recorte) e nas 5 abas do Comparador; Copiar imagem faz fallback para download se a Clipboard API falhar
@@ -113,10 +113,11 @@ lista), idade da frota, ano de fabricação e ano do modelo, combustível, cor, 
 eixos e restrições.
 As seções de combustível, cor e demais características comparam a cidade com o estado e o Brasil.
 Há também a barra empilhada de **Composição da frota** (cinco grupos SENATRAN: Automóveis, Motos e
-motonetas, Caminhonetes e utilitários, Caminhões e ônibus, Outros), **Cidades de porte parecido**
-(até 4 municípios próximos em população ou frota), **Favoritar** (estrela, até 12 municípios em
-`qc-favoritos`), **Baixar CSV** e **Baixar cartão PNG** / **Copiar imagem** (1200×630). O cartão do
-mapa também permite favoritar. Esses arquivos (`public/data/dim/`) só são baixados quando uma página
+motonetas, Caminhonetes e utilitários, Caminhões e ônibus, Outros), a tabela **Posição no ranking**
+(total, veículos e **Automóveis por 1.000 hab.**; cada posição abre `#/ranking/municipios` no
+estado ou no Brasil), **Cidades de porte parecido** (até 4 municípios próximos em população ou
+frota), **Favoritar** (estrela, até 12 municípios em `qc-favoritos`), **Baixar CSV** e **Baixar
+cartão PNG** / **Copiar imagem** (1200×630). O cartão do mapa também permite favoritar. Esses arquivos (`public/data/dim/`) só são baixados quando uma página
 de cidade é aberta. A seção **Evolução da frota (2013–2026)** mostra um gráfico da série histórica,
 com visão anual ou dos últimos 12 meses, escolha do tipo, crescimento comparado com o estado e o
 Brasil, e **Salvar gráfico** / **Copiar imagem** (PNG); ela baixa `historico/meta.json`,
@@ -251,7 +252,9 @@ Cada estado tem uma página (`#/estado/SP`, `#/estado/CE`…) e cada região tam
 A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas mostram:
 
 - resumo com comparação com o Brasil (total, população, por 1.000 habitantes, participação na frota
-  brasileira, posição entre os estados e número de municípios) e um "Em resumo" em frases curtas;
+  brasileira, posições clicáveis — no estado, nacional e na própria região abrem
+  `#/ranking/estados`; na região, entre regiões abrem `#/brasil` — e número de municípios) e um
+  "Em resumo" em frases curtas;
 - barra empilhada de **Composição da frota** (Automóveis, Motos e motonetas, Caminhonetes e
   utilitários, Caminhões e ônibus, Outros);
 - distribuição pelos 21 tipos de veículo (cada tipo abre o Ranking de municípios já filtrado por
@@ -313,13 +316,17 @@ A página **Destaques e recordes** (`#/destaques`) reúne recordes do Brasil: mu
 frota, por 1.000 habitantes, crescimento, participação de elétricos/híbridos e **maior fatia de
 motocicletas** (`motos-pct`); marcas e modelos em destaque; e atalhos para o ranking e o
 comparador. Nos cartões **Marcas líderes** e **Modelos líderes**, **Comparar top 3** abre o
-comparador; **Ver ranking** de Modelos líderes abre direto na aba de modelos. Dá para filtrar por
-**Região** (`#/destaques?regiao=nordeste`) ou **Estado (UF)** (`#/destaques?uf=PR`; a UF tem
-precedência); com o recorte ativo, os recordes municipais, o título e os links para Ranking e Mapa
-acompanham o foco. Há **Baixar CSV** (recordes municipais do recorte ativo) e **Baixar cartão
-PNG** / **Copiar imagem** (1200×630) com os 4 principais recordes do recorte. As páginas de
-estado e região têm atalho para os destaques do lugar. Usa os mesmos arquivos de frota,
-histórico, dimensões e marca/modelo, baixados só quando a página é aberta.
+comparador; **Ver ranking** de Modelos líderes abre direto na aba de modelos. Chips rápidos de
+região (**Brasil**, **Norte**, **Nordeste**, **Centro-Oeste**, **Sudeste**, **Sul**) ficam
+acima dos filtros; dá para filtrar por **Região** (`#/destaques?regiao=nordeste`) ou **Estado
+(UF)** (`#/destaques?uf=PR`; a UF tem precedência). Com o recorte ativo, os recordes municipais, o
+título e os links para Ranking e Mapa acompanham o foco, e a faixa de **resumo do recorte**
+(`.rm-resumo-recorte`) mostra municípios, veículos, por 1.000 hab. e `%` da frota do Brasil, com
+link direto para a página do estado ou da região. Há **Baixar CSV** (recordes municipais do
+recorte ativo) e **Baixar cartão PNG** / **Copiar imagem** (1200×630) com os 4 principais
+recordes do recorte. As páginas de estado e região têm atalho para os destaques do lugar. Usa os
+mesmos arquivos de frota, histórico, dimensões e marca/modelo, baixados só quando a página é
+aberta.
 
 ## Exportações e impressão
 
