@@ -35,6 +35,7 @@ import {
   renderizarTabelaExclusivosComparacao,
   rotuloCategoriaExclusiva,
   slugPaisOrigem,
+  topModelosExclusivos,
   vizinhasExclusivas,
   type CategoriaExclusivos,
   type ComparacaoExclusivosCidades,
@@ -753,6 +754,176 @@ describe("linkCompararTopExclusivos", () => {
       marca("porsche", 200),
     ]);
     expect(tres).toBe("#/comparar/marcas?itens=ferrari,lamborghini,mclaren");
+  });
+});
+
+describe("topModelosExclusivos", () => {
+  const marcaExc = (
+    slug: string,
+    nome: string,
+    total: number,
+  ): MarcaExclusiva => ({
+    slug,
+    nome,
+    origem: "teste",
+    total,
+    categoria: "superesportivos",
+    raridade: total < LIMIAR_RARIDADE,
+    topModelos: [],
+    qtdModelos: 0,
+  });
+
+  it("retorna vazio quando marcas é vazio", () => {
+    expect(topModelosExclusivos(indice, [])).toEqual({
+      itens: [],
+      totalModelos: 0,
+      compararTop3: null,
+    });
+  });
+
+  it("filtra apenas modelos das marcas do recorte", () => {
+    const m = montarExclusivos(indice, "superesportivos");
+    const soFerrari = m.marcas.filter((x) => x.slug === "ferrari");
+    const r = topModelosExclusivos(indice, soFerrari);
+    expect(r.itens.length).toBeGreaterThan(0);
+    expect(r.itens.every((x) => x.marcaSlug === "ferrari")).toBe(true);
+    expect(r.itens.every((x) => x.href.startsWith("#/modelo/ferrari/"))).toBe(
+      true,
+    );
+    expect(r.itens.every((x) => x.hrefMarca === "#/marca/ferrari")).toBe(true);
+
+    const ferrariId = indice.marcas.find((x) => x.slug === "ferrari")!.id;
+    const esperados = indice.modelos.filter(
+      (x) => x.marca === ferrariId && x.total > 0,
+    ).length;
+    expect(r.totalModelos).toBe(esperados);
+  });
+
+  it("ordena por total decrescente (empate: marca + modelo em pt-BR)", () => {
+    const ferrari = indice.marcas.find((x) => x.slug === "ferrari")!;
+    const lambo = indice.marcas.find((x) => x.slug === "lamborghini")!;
+    const fake: IndiceMM = {
+      ...indice,
+      marcas: [ferrari, lambo],
+      modelos: [
+        {
+          id: 0,
+          marca: ferrari.id,
+          nome: "Zeta",
+          slug: "zeta",
+          grupo: "veiculo",
+          total: 10,
+        },
+        {
+          id: 1,
+          marca: lambo.id,
+          nome: "Alpha",
+          slug: "alpha",
+          grupo: "veiculo",
+          total: 10,
+        },
+        {
+          id: 2,
+          marca: ferrari.id,
+          nome: "Beta",
+          slug: "beta",
+          grupo: "veiculo",
+          total: 20,
+        },
+        {
+          id: 3,
+          marca: lambo.id,
+          nome: "Zero",
+          slug: "zero",
+          grupo: "veiculo",
+          total: 0,
+        },
+      ],
+    };
+    const r = topModelosExclusivos(fake, [
+      marcaExc("ferrari", "Ferrari", 100),
+      marcaExc("lamborghini", "Lamborghini", 80),
+    ]);
+    expect(r.itens.map((x) => `${x.marcaSlug}/${x.modeloSlug}`)).toEqual([
+      "ferrari/beta",
+      "ferrari/zeta",
+      "lamborghini/alpha",
+    ]);
+    expect(r.totalModelos).toBe(3);
+    for (let i = 1; i < r.itens.length; i++) {
+      expect(r.itens[i - 1]!.total).toBeGreaterThanOrEqual(r.itens[i]!.total);
+    }
+  });
+
+  it("respeita o limite e preenche campos do item", () => {
+    const m = montarExclusivos(indice, "todas");
+    const r = topModelosExclusivos(indice, m.marcas, 3);
+    expect(r.itens).toHaveLength(3);
+    expect(r.totalModelos).toBeGreaterThan(3);
+    const primeiro = r.itens[0]!;
+    expect(primeiro.modeloId).toEqual(expect.any(Number));
+    expect(primeiro.modeloNome.length).toBeGreaterThan(0);
+    expect(primeiro.marcaNome.length).toBeGreaterThan(0);
+    expect(primeiro.href).toBe(
+      `#/modelo/${primeiro.marcaSlug}/${primeiro.modeloSlug}`,
+    );
+    expect(primeiro.hrefMarca).toBe(`#/marca/${primeiro.marcaSlug}`);
+    expect(primeiro.total).toBeGreaterThan(0);
+  });
+
+  it("gera compararTop3 com chaves marca/modelo", () => {
+    const m = montarExclusivos(indice, "superesportivos");
+    const r = topModelosExclusivos(indice, m.marcas, 10);
+    expect(r.itens.length).toBeGreaterThanOrEqual(3);
+    expect(r.compararTop3).toBeTruthy();
+    expect(r.compararTop3!.startsWith("#/comparar/modelos?itens=")).toBe(true);
+    const chaves = r.itens
+      .slice(0, 3)
+      .map((x) => `${x.marcaSlug}/${x.modeloSlug}`);
+    expect(r.compararTop3).toBe(`#/comparar/modelos?itens=${chaves.join(",")}`);
+  });
+
+  it("retorna compararTop3 null com menos de 2 modelos", () => {
+    const ferrari = indice.marcas.find((x) => x.slug === "ferrari")!;
+    const fake: IndiceMM = {
+      ...indice,
+      marcas: [ferrari],
+      modelos: [
+        {
+          id: 0,
+          marca: ferrari.id,
+          nome: "Único",
+          slug: "unico",
+          grupo: "veiculo",
+          total: 5,
+        },
+      ],
+    };
+    const um = topModelosExclusivos(fake, [marcaExc("ferrari", "Ferrari", 5)]);
+    expect(um.itens).toHaveLength(1);
+    expect(um.compararTop3).toBeNull();
+
+    const fakeDois: IndiceMM = {
+      ...fake,
+      modelos: [
+        ...fake.modelos,
+        {
+          id: 1,
+          marca: ferrari.id,
+          nome: "Dois",
+          slug: "dois",
+          grupo: "veiculo",
+          total: 3,
+        },
+      ],
+    };
+    const dois = topModelosExclusivos(fakeDois, [
+      marcaExc("ferrari", "Ferrari", 8),
+    ]);
+    expect(dois.itens).toHaveLength(2);
+    expect(dois.compararTop3).toBe(
+      "#/comparar/modelos?itens=ferrari/unico,ferrari/dois",
+    );
   });
 });
 

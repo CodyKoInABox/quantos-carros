@@ -24,6 +24,7 @@ import {
   montarExclusivos,
   nomePaisExclusivo,
   paisesExclusivos,
+  topModelosExclusivos,
   type CategoriaExclusivos,
   type EstadoExclusivos,
   type ExclusivosMontados,
@@ -44,6 +45,7 @@ import {
   type EstadoExclusivosGeo,
 } from "./exclusivos-geo";
 import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
+import { aplicarFotos, chaveModelo } from "./fotos";
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { carregarIndice, carregarMarca } from "./mm";
@@ -406,7 +408,57 @@ function corpo(m: ExclusivosMontados, estado: EstadoExclusivos): string {
   return gradeFiltrada(m);
 }
 
+function secaoTopModelos(indice: IndiceMM, m: ExclusivosMontados): string {
+  const { itens, totalModelos, compararTop3 } = topModelosExclusivos(
+    indice,
+    m.marcas,
+  );
+  if (!itens.length) return "";
+
+  const nTop = itens.length;
+  const meta =
+    `Top ${esc(formatarInteiro(nTop))} de ` +
+    `${esc(formatarInteiro(totalModelos))} ` +
+    (totalModelos === 1 ? "modelo registrado" : "modelos registrados");
+  const nCmp = Math.min(3, nTop);
+  const comparar = compararTop3
+    ? `<a class="cmp-link-cidade" href="${esc(compararTop3)}">${esc(
+        nCmp === 2 ? "Comparar top 2 modelos" : "Comparar top 3 modelos",
+      )}</a>`
+    : "";
+  const max = itens[0]!.total;
+
+  return (
+    `<section class="secao exc-secao exc-modelos-top" aria-label="Modelos mais comuns neste recorte">` +
+    `<div class="mm-subcabecalho">` +
+    `<h3>Modelos mais comuns neste recorte</h3>` +
+    comparar +
+    `</div>` +
+    `<p class="exc-intro">${meta}</p>` +
+    `<ol class="exc-modelos-ranking">` +
+    itens
+      .map((item, i) => {
+        const pct = max > 0 ? (item.total / max) * 100 : 0;
+        return (
+          `<li class="exc-modelos-ranking-item">` +
+          `<span class="exc-modelos-ranking-pos">${esc(formatarInteiro(i + 1))}.</span>` +
+          `<span data-foto-mini="${esc(chaveModelo(indice, item.modeloId))}"></span>` +
+          `<span class="exc-modelos-ranking-texto">` +
+          `<a class="exc-modelos-ranking-modelo" href="${esc(item.href)}">${esc(item.modeloNome)}</a>` +
+          `<a class="exc-modelos-ranking-marca" href="${esc(item.hrefMarca)}">${esc(item.marcaNome)}</a>` +
+          `</span>` +
+          barra(pct) +
+          `<span class="exc-modelos-ranking-total">${esc(formatarInteiro(item.total))}</span>` +
+          `</li>`
+        );
+      })
+      .join("") +
+    `</ol></section>`
+  );
+}
+
 function blocoDinamico(
+  indice: IndiceMM,
   m: ExclusivosMontados,
   estado: EstadoExclusivos,
 ): string {
@@ -415,7 +467,8 @@ function blocoDinamico(
     secaoComposicaoCategorias(m, estado) +
     atalhoComparar(m) +
     chipsComparativos(m) +
-    `<div data-exc-corpo>${corpo(m, estado)}</div>`
+    `<div data-exc-corpo>${corpo(m, estado)}</div>` +
+    secaoTopModelos(indice, m)
   );
 }
 
@@ -628,13 +681,19 @@ function desenhar(
     `Dados de ${esc(mesFmt)}</p></header>` +
     chipsFiltro(estado) +
     controles(estado, base.resumo.raridades.length, listaPaises) +
-    `<div data-exc-dinamico>${blocoDinamico(m, estado)}</div>` +
+    `<div data-exc-dinamico>${blocoDinamico(indice, m, estado)}</div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. ` +
     `<a href="${HASH_EXCLUSIVOS}">Ver todas as categorias</a> · ` +
     `<a href="${esc(hashRanking(null))}">Rankings</a>.</p>`;
 
   document.title = tituloPagina(titulo);
+
+  const dinInicial = container.querySelector<HTMLElement>(
+    "[data-exc-dinamico]",
+  );
+  if (dinInicial)
+    void aplicarFotos(dinInicial, () => idDesenho === renderAtual);
 
   let geoSeq = 0;
   let recorteAtual = m;
@@ -690,7 +749,10 @@ function desenhar(
     if (chips) chips.outerHTML = chipsFiltro(proximo);
 
     const din = container.querySelector<HTMLElement>("[data-exc-dinamico]");
-    if (din) din.innerHTML = blocoDinamico(filtrado, proximo);
+    if (din) {
+      din.innerHTML = blocoDinamico(indice, filtrado, proximo);
+      void aplicarFotos(din, () => idDesenho === renderAtual);
+    }
 
     ligarLimpar();
     ligarComposicao();

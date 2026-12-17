@@ -3977,6 +3977,125 @@ input:disabled {
   white-space: nowrap;
 }
 
+/* Ranking de modelos do recorte em #/exclusivos */
+.exc-modelos-top {
+  margin-top: 1.1rem;
+}
+
+.exc-modelos-ranking {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.exc-modelos-ranking-item {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    "pos foto texto"
+    "barra barra barra"
+    "total total total";
+  gap: 0.15rem 0.45rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.exc-modelos-ranking-pos {
+  grid-area: pos;
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  align-self: start;
+  margin-top: 0.35rem;
+}
+
+.exc-modelos-ranking-item > [data-foto-mini] {
+  grid-area: foto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+}
+
+.exc-modelos-ranking-item .foto-mini {
+  margin-right: 0;
+}
+
+.exc-modelos-ranking-texto {
+  grid-area: texto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.exc-modelos-ranking-modelo {
+  font-weight: 600;
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.exc-modelos-ranking-modelo:hover,
+.exc-modelos-ranking-modelo:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.exc-modelos-ranking-marca {
+  font-size: 0.82rem;
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+}
+
+.exc-modelos-ranking-marca:hover,
+.exc-modelos-ranking-marca:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.exc-modelos-ranking-item > .exc-barra {
+  grid-area: barra;
+  margin: 0.1rem 0 0;
+}
+
+.exc-modelos-ranking-total {
+  grid-area: total;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+}
+
+@media (min-width: 560px) {
+  .exc-modelos-ranking-item {
+    grid-template-columns: auto auto minmax(0, 1fr) minmax(5rem, 9rem) auto;
+    grid-template-areas: "pos foto texto barra total";
+    gap: 0.25rem 0.55rem;
+  }
+
+  .exc-modelos-ranking-pos {
+    margin-top: 0;
+    align-self: center;
+  }
+
+  .exc-modelos-ranking-item > .exc-barra {
+    margin: 0;
+    align-self: center;
+  }
+
+  .exc-modelos-ranking-total {
+    justify-self: end;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--cor-texto);
+    font-weight: 600;
+  }
+}
+
 .exc-acoes {
   margin: 0.65rem 0 0;
   font-size: 0.88rem;
@@ -4563,6 +4682,7 @@ input:disabled {
   .exc-controles,
   .exc-atalhos,
   .exc-comparativos,
+  .exc-modelos-ranking-item > [data-foto-mini],
   .exc-geo-carregar,
   .exc-geo-modos,
   .ev-controles,
@@ -4706,6 +4826,7 @@ input:disabled {
   .exc-badge-raridade,
   .exc-vizinha-chip,
   .exc-vizinha,
+  .exc-modelos-ranking-item .exc-barra-preenchida,
   .exc-geo-barra .exc-barra-preenchida,
   .cmp-ficha,
   .cmp-cartao-cresc,
