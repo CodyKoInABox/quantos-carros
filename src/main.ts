@@ -24,7 +24,7 @@ import {
   formatarPorMil,
 } from "./format";
 import { criarMapa } from "./mapa";
-import { criarIndice, criarIndiceVeiculos } from "./busca";
+import { criarIndice, criarIndiceLugares, criarIndiceVeiculos } from "./busca";
 import { carregarIndice } from "./mm";
 import { criarBusca } from "./busca-ui";
 import { renderizarMunicipio } from "./municipio";
@@ -294,9 +294,13 @@ async function iniciar(): Promise<void> {
     el("mes-referencia").textContent =
       `Dados de ${formatarMes(dados.meta.mes_referencia)}`;
     montarRodape(dados);
-    criarBusca(el("busca"), criarIndice(dados.municipios), {
-      carregarMais: () => carregarIndice().then(criarIndiceVeiculos),
-    });
+    criarBusca(
+      el("busca"),
+      criarIndice(dados.municipios).concat(criarIndiceLugares(dados.meta.ufs)),
+      {
+        carregarMais: () => carregarIndice().then(criarIndiceVeiculos),
+      },
+    );
 
     const tipos = ordenarTipos(dados.meta.tipos).filter((t) =>
       dados.frota.colunas.includes(t.coluna),
@@ -940,6 +944,32 @@ async function iniciar(): Promise<void> {
           );
         } else if (rota.pagina === "ranking")
           void renderizarRanking(pagina, dados, rota.uf);
+        else if (rota.pagina === "estado" || rota.pagina === "regiao") {
+          const rotaLugar = rota;
+          void import("./pagina-regiao-estado").then(
+            (m) => {
+              // Outra rota pode ter sido aberta enquanto o módulo carregava.
+              const atual = lerRota(window.location.hash);
+              if (
+                atual.pagina === "estado" &&
+                rotaLugar.pagina === "estado" &&
+                atual.uf === rotaLugar.uf
+              )
+                m.renderizarEstado(pagina, dados, atual.uf);
+              else if (
+                atual.pagina === "regiao" &&
+                rotaLugar.pagina === "regiao" &&
+                atual.slug === rotaLugar.slug
+              )
+                m.renderizarRegiao(pagina, dados, atual.slug);
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
+            },
+          );
+        }
         pagina.hidden = false;
         for (const p of partesMapa) p.hidden = true;
         dica.hidden = true;
