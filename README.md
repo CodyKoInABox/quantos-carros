@@ -9,7 +9,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - Mapa coroplético por município (frota, por 1.000 hab., % da frota, crescimento 2013 → 2026), com **presets rápidos** de um clique
 - Páginas de Brasil, região, estado, município, marca e modelo, com barra de **Composição da frota** e seção **Marcas exclusivas** na hierarquia geográfica
 - Rankings (marcas/modelos, municípios e estados) com **presets rápidos**, filtro por **Tipo de veículo** (SENATRAN), **Só exclusivas** (`?exclusivas=1`) no ranking de marcas/modelos, resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) e destaques com **chips de região**, filtro por região/UF, cartão **Marcas exclusivas** e **Baixar CSV**
-- **Exclusivos** (`#/exclusivos`): marcas exclusivas e superesportivos do RENAVAM (barra empilhada com alternância **Por categoria** / **Por país de origem**, filtros `?cat=` / `?pais=`, busca, ordenação, Só raridades, Comparar top 3, CSV, cartão PNG, seção **Modelos mais comuns neste recorte** com top 10/25, Comparar top 3 modelos e **Baixar CSV (modelos)**, e seção sob demanda **Onde estão no Brasil?** com top 25/todos os estados, **Total** ↔ **Por 100 mil hab.** nos estados, **Baixar CSV (cidades)** / **(estados)**, **Por região** e **Anos de fabricação neste recorte**)
+- **Exclusivos** (`#/exclusivos`): 50 marcas e 11 países de origem do RENAVAM (barra empilhada com alternância **Por categoria** / **Por país de origem**, filtros `?cat=` / `?pais=`, busca, ordenação, Só raridades, **Marca aleatória** no recorte ativo, Comparar top 3, CSV, cartão PNG, seção **Modelos mais comuns neste recorte** com top 10/25, Comparar top 3 modelos e **Baixar CSV (modelos)**, e seção sob demanda **Onde estão no Brasil?** com top 25/todos os estados, **Total** ↔ **Por 100 mil hab.** nos estados, **Baixar CSV (cidades)** / **(estados)**, **Por região** e **Anos de fabricação neste recorte**)
 - Busca do topo (inclui `#/exclusivos`, categorias e países de origem) com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`)
 - **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques (com recorte região/UF), exclusivos, rankings (municípios, estados e marcas/modelos, com top 5 do recorte) e nas 5 abas do Comparador; Copiar imagem faz fallback para download se a Clipboard API falhar
@@ -134,7 +134,8 @@ A busca do topo acha municípios, estados, regiões, marcas, modelos, Brasil, de
 **Marcas exclusivas** (`#/exclusivos`), além das cinco categorias (`#/exclusivos?cat=`) e dos
 países de origem (`#/exclusivos?pais=<slug>`), por termos como "exclusivos", "superesportivos",
 "alto luxo", "luxo", "raridades" e aliases como "italianos", "britânicos", "alemães",
-"americanos", "chineses", "franceses" e "holanda". Com o campo vazio e focado aparecem:
+"americanos", "chineses", "franceses", "holanda", "brasileiros", "japoneses" e "coreanos".
+Com o campo vazio e focado aparecem:
 
 - **Favoritas**: até 12 municípios salvos no navegador (`localStorage`, chave `qc-favoritos`), com
   estrela na página da cidade ou no painel do mapa; com 2 ou mais, o botão **Comparar** abre o
@@ -148,11 +149,12 @@ Nas páginas de marca (`#/marca/<slug>`) e de modelo (`#/modelo/<marca>/<slug>`)
 de exclusivos ganham o selo clicável **Exclusivos · categoria** (com origem clicável para
 `#/exclusivos?pais=<slug>` e, se a frota nacional for < 10, o badge **Raridade no Brasil**). Na
 página da marca, a faixa **Outras marcas** da mesma categoria lista rivais com frota > 0, com
-**Comparar com concorrentes** e link para o catálogo; marcas fora do catálogo ganham **Marcas de
-porte parecido** (até 6 chips, **Comparar com marcas vizinhas** e link para `#/ranking`). Na página
-do modelo, **Outros modelos da marca** (até 6 mais populares, **Comparar modelos da marca** e link
-para `#/marca/<slug>`). A lista completa de cidades nessas páginas tem filtros por **Estado
-(UF)** (UFs presentes, A–Z, padrão “Todos os estados”) e **Só favoritas** (via `qc-favoritos`).
+**Comparar com concorrentes** e link para o catálogo; no topo há também **Outra marca exclusiva**
+(sorteia outra do catálogo); marcas fora do catálogo ganham **Marcas de porte parecido** (até 6
+chips, **Comparar com marcas vizinhas** e link para `#/ranking`). Na página do modelo, **Outros
+modelos da marca** (até 6 mais populares, **Comparar modelos da marca** e link para
+`#/marca/<slug>`). A lista completa de cidades nessas páginas tem filtros por **Estado (UF)**
+(UFs presentes, A–Z, padrão “Todos os estados”) e **Só favoritas** (via `qc-favoritos`).
 
 A página do modelo mostra uma foto do modelo (quando há), com autor e licença e link para o
 Wikimedia Commons. As listas de modelos nas páginas de marca, de ranking e da cidade mostram
@@ -370,17 +372,20 @@ página é aberta.
 ## Exclusivos
 
 A página **Marcas exclusivas e superesportivos** (`#/exclusivos`), no menu superior e pelo atalho
-`g x`, reúne marcas curadas do RENAVAM em cinco categorias: superesportivos, alto luxo, esportivos
-icônicos, elétricos exclusivos e motos exclusivas. Os totais vêm do `mm/indice.json` (sem inventar
-números). Dá para filtrar por categoria (`?cat=`), por **País de origem** (`?pais=<slug>`), buscar
-por marca/modelo/origem, ordenar (maior frota, mais raras primeiro, A–Z) e marcar **Só raridades
-(< 10)**. O filtro de país combina com categoria, busca, raridades e ordenação; resumo, CSV,
-cartão PNG, **Comparar top 3** e **Onde estão no Brasil?** acompanham o recorte. A barra
-empilhada de composição alterna entre **Por categoria** e **Por país de origem** (toggle quando
-ambos têm ≥ 2 grupos; senão mostra o eixo disponível) e permite filtrar clicando no segmento ou
-na legenda (`?cat=` / `?pais=<slug>`). Cada cartão mostra até 3 modelos clicáveis da marca; há
-comparativos prontos em 1 clique, **Comparar top 3** com as primeiras do recorte, **Baixar CSV**
-e **Baixar cartão PNG** / **Copiar imagem** (1200×630).
+`g x`, reúne **50 marcas** curadas do RENAVAM em cinco categorias (superesportivos, alto luxo,
+esportivos icônicos, elétricos exclusivos e motos exclusivas) e **11 países de origem** —
+incluindo raridades como Ruf, Wiesmann, Fisker, Jensen, Abarth e Genesis, além de Lincoln,
+Infiniti, Acura, Lancia e fora-de-série brasileiros como Miura, MP Lafer, Puma, Santa Matilde e
+Lobini. Os totais vêm do `mm/indice.json` (sem inventar números). Dá para filtrar por categoria
+(`?cat=`), por **País de origem** (`?pais=<slug>`), buscar por marca/modelo/origem, ordenar (maior
+frota, mais raras primeiro, A–Z), marcar **Só raridades (< 10)** e usar **Marca aleatória**
+(respeitando o recorte ativo). O filtro de país combina com categoria, busca, raridades e
+ordenação; resumo, CSV, cartão PNG, **Comparar top 3** e **Onde estão no Brasil?** acompanham o
+recorte. A barra empilhada de composição alterna entre **Por categoria** e **Por país de origem**
+(toggle quando ambos têm ≥ 2 grupos; senão mostra o eixo disponível) e permite filtrar clicando
+no segmento ou na legenda (`?cat=` / `?pais=<slug>`). Cada cartão mostra até 3 modelos clicáveis
+da marca; há comparativos prontos em 1 clique, **Comparar top 3** com as primeiras do recorte,
+**Baixar CSV** e **Baixar cartão PNG** / **Copiar imagem** (1200×630).
 
 A seção **Modelos mais comuns neste recorte** lista o top 10 modelos das marcas filtradas (por
 categoria, país, busca ou raridades), com miniaturas alinhadas, atalho 1-clique **Comparar top 3
