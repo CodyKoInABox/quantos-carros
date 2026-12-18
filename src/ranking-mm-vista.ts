@@ -1,7 +1,8 @@
 import { baixarCsv } from "./csv";
 /**
  * Parte interativa do ranking explorável de marcas e modelos (controles, tabela,
- * "Mostrar mais", "Comparar top 3" e "Baixar CSV"). Carregada sob demanda.
+ * "Mostrar mais", "Comparar top 3", "Baixar CSV" e "Modelo aleatório").
+ * Carregada sob demanda.
  */
 
 import {
@@ -12,6 +13,12 @@ import {
 import { formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import type { IndiceMM } from "./mm";
+import {
+  botaoModeloAleatorio,
+  modelosValidosParaSorteio,
+  partesChaveModelo,
+  sortearModeloAleatorio,
+} from "./modelo-aleatorio";
 import { anos, pct } from "./municipio-mm";
 import {
   aplicarPresetRankingMM,
@@ -43,7 +50,7 @@ import type {
   ResumoRankingMM,
   TipoRankingMM,
 } from "./ranking-mm";
-import { HASH_EXCLUSIVOS } from "./rotas";
+import { HASH_EXCLUSIVOS, hashModelo } from "./rotas";
 
 export interface OpcoesVistaMM {
   indice: IndiceMM;
@@ -321,6 +328,16 @@ export function ligarVistaMM(
             o.nomeLugar,
           )
         : "";
+    const validosModelo =
+      tipo === "modelos" ? modelosValidosParaSorteio(linhas) : [];
+    const botaoAleatorio =
+      tipo === "modelos"
+        ? botaoModeloAleatorio(
+            validosModelo.length,
+            "data-rmm-modelo-aleatorio",
+            "Abrir um modelo aleatório deste recorte",
+          )
+        : "";
     const acoes =
       `<div class="rm-acoes">` +
       (comparar
@@ -329,6 +346,7 @@ export function ligarVistaMM(
       (linhas.length
         ? `<button type="button" class="cmp-link-cidade rm-csv" data-rmm-csv>Baixar CSV (${formatarInteiro(linhas.length)})</button>`
         : "") +
+      botaoAleatorio +
       `</div>`;
     const tabela = linhas.length
       ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead><tr>` +
@@ -362,6 +380,15 @@ export function ligarVistaMM(
           csvRankingMM(linhas, tipo, comDetalhes),
         ),
       );
+    corpo
+      .querySelector<HTMLButtonElement>("[data-rmm-modelo-aleatorio]")
+      ?.addEventListener("click", () => {
+        const sorteado = sortearModeloAleatorio(validosModelo);
+        if (!sorteado) return;
+        const partes = partesChaveModelo(sorteado.chave);
+        if (!partes) return;
+        window.location.hash = hashModelo(partes.marcaSlug, partes.modeloSlug);
+      });
     o.aoMudarTabela();
   };
 
