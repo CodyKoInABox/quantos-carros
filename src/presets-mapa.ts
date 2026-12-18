@@ -77,6 +77,11 @@ export const SLUG_FINANCIADOS_PRESET = "alienacao-fiduciaria";
 export const SLUG_COLECAO_PRESET = "colecao";
 
 /**
+ * Espécie carga em `dim/meta.json` → `especie` (`carga`).
+ */
+export const SLUG_CARGA_PRESET = "carga";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -367,6 +372,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "cor", valor: SLUG_VERMELHOS_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "carga",
+    rotulo: "Carga (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "especie", valor: SLUG_CARGA_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
