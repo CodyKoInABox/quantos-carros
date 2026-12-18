@@ -3,13 +3,22 @@ import {
   crescimentoDesdeInicio,
   crescimentoUltimos12,
   crescimentosDoHistorico,
+  csvEstadosBrasil,
+  csvMmBrasil,
+  csvRegioesBrasil,
+  csvTiposBrasil,
   ehOrdemEstados,
   linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
   linhasEstados,
   linhasRegioes,
+  nomeArquivoCsvEstadosBrasil,
+  nomeArquivoCsvMmBrasil,
+  nomeArquivoCsvRegioesBrasil,
+  nomeArquivoCsvTiposBrasil,
   ordenarEstados,
 } from "./brasil";
+import { BOM_UTF8 } from "./csv";
 import { lerRota } from "./rotas";
 import { buscar, criarIndice, criarIndiceLugares } from "./busca";
 import {
@@ -18,6 +27,8 @@ import {
   topsNacionais,
 } from "./pagina-brasil";
 import type { Dados } from "./dados";
+import { agregarLugar, distribuicaoTipos } from "./regiao-estado";
+import { ordenarTipos } from "./selecao";
 
 const dados = {
   meta: {
@@ -294,5 +305,88 @@ describe("textos e marcas", () => {
     });
     expect(t.marcas.map((m) => m.id)).toEqual([2, 0]);
     expect(t.modelos).toHaveLength(1);
+  });
+});
+
+const linhasCsv = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
+
+describe("CSV das tabelas de #/brasil", () => {
+  it("regiões: cabeçalho, valores formatados e nome do arquivo", () => {
+    const regs = [...linhasRegioes(dados, cresc)].sort(
+      (a, b) => b.total - a.total,
+    );
+    const csv = csvRegioesBrasil(regs);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const l = linhasCsv(csv);
+    expect(l[0]).toBe(
+      "Região;Veículos;% do Brasil;Por 1.000 hab.;População;Estados;Crescimento 2013–2026 (%)",
+    );
+    expect(l[1]).toBe("Sudeste;1500;56,6;652,2;2300;4;20,0");
+    expect(l.some((x) => x.startsWith("Norte;") && x.endsWith(";"))).toBe(true);
+    expect(l).toHaveLength(6);
+    expect(nomeArquivoCsvRegioesBrasil()).toBe(
+      "quantos-carros-brasil-regioes.csv",
+    );
+  });
+
+  it("estados: acompanha a ordenação e escapa células", () => {
+    const es = ordenarEstados(linhasEstados(dados, cresc), "total");
+    const csv = csvEstadosBrasil(es);
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    const l = linhasCsv(csv);
+    expect(l[0]).toBe(
+      "Posição;UF;Estado;Região;Veículos;% do Brasil;Por 1.000 hab.;População;Municípios;Crescimento 2013–2026 (%)",
+    );
+    expect(l[1]).toBe("1;SP;São Paulo;Sudeste;1100;41,5;733,3;1500;2;10,0");
+    expect(l[2]!.startsWith("2;PR;")).toBe(true);
+    expect(l).toHaveLength(es.length + 1);
+    const comAspas = csvEstadosBrasil([
+      {
+        ...es[0]!,
+        nome: 'São "Paulo"',
+        regiao: "Sudeste;Leste",
+      },
+    ]);
+    expect(linhasCsv(comAspas)[1]).toContain('"São ""Paulo"""');
+    expect(linhasCsv(comAspas)[1]).toContain('"Sudeste;Leste"');
+    expect(nomeArquivoCsvEstadosBrasil()).toBe(
+      "quantos-carros-brasil-estados.csv",
+    );
+  });
+
+  it("tipos: ordem por quantidade e porcentagens com vírgula", () => {
+    const br = agregarLugar(dados, null);
+    const tipos = distribuicaoTipos(
+      dados.frota,
+      ordenarTipos(dados.meta.tipos),
+      br,
+      br,
+    );
+    const csv = csvTiposBrasil(tipos);
+    const l = linhasCsv(csv);
+    expect(l[0]).toBe("Tipo;Quantidade;% da frota");
+    expect(l[1]).toBe("Automóvel;1490;56,2");
+    expect(l[2]).toBe("Motocicleta;720;27,2");
+    expect(nomeArquivoCsvTiposBrasil()).toBe("quantos-carros-brasil-tipos.csv");
+  });
+
+  it("marcas e modelos: colunas e nomes de arquivo", () => {
+    const csvM = csvMmBrasil("marca", [
+      { nome: "Volkswagen", qtd: 100, pct: 10 },
+      { nome: "Fiat", qtd: 50, pct: 5 },
+    ]);
+    expect(linhasCsv(csvM)[0]).toBe("Marca;Quantidade;% do Brasil");
+    expect(linhasCsv(csvM)[1]).toBe("Volkswagen;100;10,0");
+    const csvMo = csvMmBrasil("modelo", [
+      { nome: "VW Gol", qtd: 40, pct: null },
+    ]);
+    expect(linhasCsv(csvMo)[0]).toBe("Modelo;Quantidade;% do Brasil");
+    expect(linhasCsv(csvMo)[1]).toBe("VW Gol;40;");
+    expect(nomeArquivoCsvMmBrasil("marca")).toBe(
+      "quantos-carros-brasil-marcas.csv",
+    );
+    expect(nomeArquivoCsvMmBrasil("modelo")).toBe(
+      "quantos-carros-brasil-modelos.csv",
+    );
   });
 });

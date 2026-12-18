@@ -1,6 +1,7 @@
 /** Página do Brasil (#/brasil): regiões, estados, ordenação e crescimento. Contas puras, sem DOM. */
 
 import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
+import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
 import type { ValorSerie } from "./historico";
 import {
@@ -10,6 +11,7 @@ import {
   porMil,
   resumoPorUf,
 } from "./regiao-estado";
+import type { LinhaTipo } from "./regiao-estado";
 
 export interface LinhaRegiao {
   slug: string;
@@ -206,4 +208,100 @@ export function crescimentoUltimos12(
     indicesMensais[0]!,
     indicesMensais[indicesMensais.length - 1]!,
   );
+}
+
+// ---------- CSV das tabelas de #/brasil ----------
+
+/** CSV das 5 regiões (ordem recebida, em geral frota desc). */
+export function csvRegioesBrasil(linhas: readonly LinhaRegiao[]): string {
+  return gerarCsv(
+    [
+      "Região",
+      "Veículos",
+      "% do Brasil",
+      "Por 1.000 hab.",
+      "População",
+      "Estados",
+      "Crescimento 2013–2026 (%)",
+    ],
+    linhas.map((r) => [
+      r.nome,
+      r.total,
+      numeroCsv(r.pct, 1),
+      numeroCsv(r.porMil, 1),
+      r.populacao,
+      r.estados,
+      numeroCsv(r.crescimento, 1),
+    ]),
+  );
+}
+
+/** CSV dos 27 estados na ordem mostrada na tabela. */
+export function csvEstadosBrasil(linhas: readonly LinhaEstadoBr[]): string {
+  return gerarCsv(
+    [
+      "Posição",
+      "UF",
+      "Estado",
+      "Região",
+      "Veículos",
+      "% do Brasil",
+      "Por 1.000 hab.",
+      "População",
+      "Municípios",
+      "Crescimento 2013–2026 (%)",
+    ],
+    linhas.map((e, i) => [
+      i + 1,
+      e.uf,
+      e.nome,
+      e.regiao,
+      e.total,
+      numeroCsv(e.pct, 1),
+      numeroCsv(e.porMil, 1),
+      e.populacao,
+      e.municipios,
+      numeroCsv(e.crescimento, 1),
+    ]),
+  );
+}
+
+/** CSV da distribuição por tipo de veículo (ordem da tabela). */
+export function csvTiposBrasil(
+  linhas: readonly Pick<LinhaTipo, "rotulo" | "qtd" | "pct">[],
+): string {
+  return gerarCsv(
+    ["Tipo", "Quantidade", "% da frota"],
+    linhas.map((l) => [l.rotulo, l.qtd, numeroCsv(l.pct, 1)]),
+  );
+}
+
+/** Top marcas ou modelos do Brasil (mesma ordem da tabela). */
+export function csvMmBrasil(
+  tipo: "marca" | "modelo",
+  itens: readonly { nome: string; qtd: number; pct: number | null }[],
+): string {
+  const rotulo = tipo === "marca" ? "Marca" : "Modelo";
+  return gerarCsv(
+    [rotulo, "Quantidade", "% do Brasil"],
+    itens.map((l) => [l.nome, l.qtd, numeroCsv(l.pct, 1)]),
+  );
+}
+
+export function nomeArquivoCsvRegioesBrasil(): string {
+  return "quantos-carros-brasil-regioes.csv";
+}
+
+export function nomeArquivoCsvEstadosBrasil(): string {
+  return "quantos-carros-brasil-estados.csv";
+}
+
+export function nomeArquivoCsvTiposBrasil(): string {
+  return "quantos-carros-brasil-tipos.csv";
+}
+
+export function nomeArquivoCsvMmBrasil(tipo: "marca" | "modelo"): string {
+  return tipo === "marca"
+    ? "quantos-carros-brasil-marcas.csv"
+    : "quantos-carros-brasil-modelos.csv";
 }

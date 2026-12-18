@@ -20,7 +20,7 @@ import {
 } from "./rotas";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
-import { botaoBaixarCsv } from "./csv";
+import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
@@ -46,11 +46,19 @@ import {
   crescimentoDesdeInicio,
   crescimentoUltimos12,
   crescimentosDoHistorico,
+  csvEstadosBrasil,
+  csvMmBrasil,
+  csvRegioesBrasil,
+  csvTiposBrasil,
   ehOrdemEstados,
   linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
   linhasEstados,
   linhasRegioes,
+  nomeArquivoCsvEstadosBrasil,
+  nomeArquivoCsvMmBrasil,
+  nomeArquivoCsvRegioesBrasil,
+  nomeArquivoCsvTiposBrasil,
   ordenarEstados,
 } from "./brasil";
 import type { Crescimentos, LinhaEstadoBr, OrdemEstados } from "./brasil";
@@ -381,6 +389,10 @@ function seletorOrdem(ordem: OrdemEstados): string {
   );
 }
 
+function botaoCsvTabela(attr: string): string {
+  return `<button type="button" class="cmp-link-cidade rm-csv" ${attr}>Baixar CSV</button>`;
+}
+
 function secaoLugares(dados: Dados): string {
   const cmpRegioes = linkCompararTopRegioesBrasil(
     [...linhasRegioes(dados, null)].sort((a, b) => b.total - a.total),
@@ -398,9 +410,12 @@ function secaoLugares(dados: Dados): string {
       )
       .join("") +
     `</div>` +
+    `<div class="rm-acoes lug-comparar br-comparar-regioes">` +
     (cmpRegioes
-      ? `<p class="lug-comparar br-comparar-regioes"><a class="cmp-link-cidade" data-br-comparar-regioes href="${esc(cmpRegioes.href)}">Comparar top 3 regiões</a></p>`
+      ? `<a class="cmp-link-cidade" data-br-comparar-regioes href="${esc(cmpRegioes.href)}">Comparar top 3 regiões</a>`
       : "") +
+    botaoCsvTabela("data-br-regioes-csv") +
+    `</div>` +
     `<div data-regioes>${tabelaRegioes(dados, null)}</div>` +
     `<h4 class="br-estados-titulo">Os 27 estados</h4>` +
     `<div class="lista-controles br-estados-controles">` +
@@ -408,6 +423,7 @@ function secaoLugares(dados: Dados): string {
     (cmpEstados
       ? `<a class="cmp-link-cidade" data-br-comparar-estados href="${esc(cmpEstados.href)}">Comparar top 3 estados</a>`
       : "") +
+    botaoCsvTabela("data-br-estados-csv") +
     `</div>` +
     `<div data-estados>${tabelaEstadosBrasil(dados, null, "total")}</div>` +
     `<p class="nota">Clique na região ou no estado para abrir a página dele. Para ordenar os estados, clique no título de uma coluna ou use o seletor. Crescimento da frota total desde dezembro de 2013.</p>` +
@@ -440,7 +456,7 @@ function secaoTipos(dados: Dados): string {
     .join("");
   const valores = valoresPorTipoDeLinha(dados.frota.colunas, br.colunas);
   return (
-    `<section class="secao"><h3>Distribuição por tipo de veículo</h3>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h3>Distribuição por tipo de veículo</h3>${botaoCsvTabela("data-br-tipos-csv")}</div>` +
     renderizarComposicaoFrota(valores, br.total) +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tipos">` +
     `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
@@ -765,17 +781,42 @@ function tabelaMM(
       );
     })
     .join("");
+  const attrCsv =
+    tipo === "marca" ? "data-br-marcas-csv" : "data-br-modelos-csv";
   return (
     `<div><div class="mm-subcabecalho"><h4>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h4>` +
     (cmp
       ? `<a class="cmp-link-cidade" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
       : "") +
+    (itens.length ? botaoCsvTabela(attrCsv) : "") +
     `</div>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">${tipo === "marca" ? "Marca" : "Modelo"}</th><th scope="col" class="num">Quantidade</th>` +
     `<th scope="col" class="num">% do Brasil</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
     `<tbody>${corpo || `<tr><td colspan="4">Sem dados.</td></tr>`}</tbody></table></div></div>`
   );
+}
+
+function itensMmCsv(
+  indice: IndiceMM,
+  tipo: "marca" | "modelo",
+  itens: { id: number; qtd: number }[],
+  total: number,
+): { nome: string; qtd: number; pct: number | null }[] {
+  return itens.map((l) => {
+    let nome: string;
+    if (tipo === "marca") {
+      nome = indice.marcas[l.id]!.nome;
+    } else {
+      const m = indice.modelos[l.id]!;
+      nome = `${indice.marcas[m.marca]!.nome} ${m.nome}`;
+    }
+    return {
+      nome,
+      qtd: l.qtd,
+      pct: total > 0 ? (l.qtd / total) * 100 : null,
+    };
+  });
 }
 
 async function preencherMM(raiz: HTMLElement, id: number): Promise<void> {
@@ -799,6 +840,20 @@ async function preencherMM(raiz: HTMLElement, id: number): Promise<void> {
         complemento: "no país",
       });
     el.removeAttribute("aria-busy");
+    const baixarMm = (tipo: "marca" | "modelo") => {
+      const itens = tipo === "marca" ? tops.marcas : tops.modelos;
+      if (!itens.length) return;
+      baixarCsv(
+        nomeArquivoCsvMmBrasil(tipo),
+        csvMmBrasil(tipo, itensMmCsv(indice, tipo, itens, total)),
+      );
+    };
+    el.querySelector("[data-br-marcas-csv]")?.addEventListener("click", () =>
+      baixarMm("marca"),
+    );
+    el.querySelector("[data-br-modelos-csv]")?.addEventListener("click", () =>
+      baixarMm("modelo"),
+    );
     void aplicarFotos(el, () => id === renderAtual);
   } catch (erro) {
     console.error(erro);
@@ -1145,9 +1200,42 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     });
 
   container.addEventListener("click", (ev) => {
-    const b = (ev.target as Element | null)?.closest?.(".br-ordenar");
-    if (!b) return;
-    const v = b.getAttribute("data-ordem") ?? "";
+    const t = (ev.target as Element | null)?.closest?.(
+      "[data-br-regioes-csv], [data-br-estados-csv], [data-br-tipos-csv], .br-ordenar",
+    );
+    if (!t) return;
+    if (t.matches("[data-br-regioes-csv]")) {
+      baixarCsv(
+        nomeArquivoCsvRegioesBrasil(),
+        csvRegioesBrasil(linhasRegioes(dados, estado.cresc)),
+      );
+      return;
+    }
+    if (t.matches("[data-br-estados-csv]")) {
+      baixarCsv(
+        nomeArquivoCsvEstadosBrasil(),
+        csvEstadosBrasil(
+          ordenarEstados(linhasEstados(dados, estado.cresc), estado.ordem),
+        ),
+      );
+      return;
+    }
+    if (t.matches("[data-br-tipos-csv]")) {
+      const br = agregarLugar(dados, null);
+      baixarCsv(
+        nomeArquivoCsvTiposBrasil(),
+        csvTiposBrasil(
+          distribuicaoTipos(
+            dados.frota,
+            ordenarTipos(dados.meta.tipos),
+            br,
+            br,
+          ),
+        ),
+      );
+      return;
+    }
+    const v = t.getAttribute("data-ordem") ?? "";
     if (!ehOrdemEstados(v)) return;
     estado.ordem = v;
     redesenharEstados(container, dados, estado);
