@@ -2913,12 +2913,15 @@ button.cmp-exemplo {
 
 /* Estrela compacta na coluna Município: ícone só, sem inflar a linha.
    Ranking (#/ranking/municipios), #/estado / #/regiao, #/marca / #/modelo,
-   #/exclusivos (tabela de cidades) e cartões de porte parecido no município. */
+   #/exclusivos (tabela de cidades), cartões de porte parecido no município
+   e linhas de município dos cartões de pódio em #/destaques. */
 .rm-tabela tbody th .btn-favorito,
 .lug-tabela-municipios tbody th .btn-favorito,
 .mm-tabela-municipios tbody th .btn-favorito,
 .exc-tabela-cidades tbody th .btn-favorito,
-.pp-item .btn-favorito {
+.pp-item .btn-favorito,
+.dst-podium .btn-favorito,
+.dst-destaque .btn-favorito {
   text-decoration: none;
   padding: 0.05rem;
   margin-left: 0.1rem;
@@ -2931,7 +2934,9 @@ button.cmp-exemplo {
 .lug-tabela-municipios tbody th .btn-favorito:hover,
 .mm-tabela-municipios tbody th .btn-favorito:hover,
 .exc-tabela-cidades tbody th .btn-favorito:hover,
-.pp-item .btn-favorito:hover {
+.pp-item .btn-favorito:hover,
+.dst-podium .btn-favorito:hover,
+.dst-destaque .btn-favorito:hover {
   background: var(--cor-superficie-2);
 }
 
@@ -2939,7 +2944,9 @@ button.cmp-exemplo {
 .lug-tabela-municipios tbody th .btn-favorito .favorito-icone,
 .mm-tabela-municipios tbody th .btn-favorito .favorito-icone,
 .exc-tabela-cidades tbody th .btn-favorito .favorito-icone,
-.pp-item .btn-favorito .favorito-icone {
+.pp-item .btn-favorito .favorito-icone,
+.dst-podium .btn-favorito .favorito-icone,
+.dst-destaque .btn-favorito .favorito-icone {
   width: 13px;
   height: 13px;
 }

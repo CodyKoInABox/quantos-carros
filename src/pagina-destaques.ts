@@ -51,6 +51,7 @@ import {
   hashRankingModelosEspalhadosDestaques,
   hashRankingModelosIdadeDestaques,
   hashRankingModelosImportadosDestaques,
+  htmlNomeMunicipioDestaques,
   lerBuscaDestaques,
   lerFiltroDestaques,
   lerTemaDestaques,
@@ -139,10 +140,6 @@ function navegacao(): string {
   );
 }
 
-function linkCidade(m: Pick<RecordeMunicipio, "codigo" | "nome">): string {
-  return `<a href="${esc(hashMunicipio(m.codigo, m.nome))}">${esc(m.nome)}</a>`;
-}
-
 function fmtValor(
   v: number,
   formato: "inteiro" | "por-mil" | "pct" | "pct-variacao",
@@ -228,7 +225,8 @@ function podium(
         (l, i) =>
           `<li><span class="dst-pos" aria-hidden="true">${i + 1}</span>` +
           `<span class="dst-podium-texto">` +
-          `${linkCidade(l)} <span class="dst-uf">(${esc(l.uf)})</span>` +
+          // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
+          `${htmlNomeMunicipioDestaques(l)}` +
           `<span class="dst-valor">${esc(fmtValor(l.valor, formato))}</span>` +
           `<span class="dst-meta">${metaRecorde(l)}</span>` +
           `</span></li>`,
@@ -601,7 +599,8 @@ function cartaoExtremo(
     id,
     titulo,
     corpo:
-      `<p class="dst-destaque">${linkCidade(r)} <span class="dst-uf">(${esc(r.uf)})</span></p>` +
+      // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
+      `<p class="dst-destaque">${htmlNomeMunicipioDestaques(r)}</p>` +
       `<p class="dst-numero">${esc(formatarInteiro(r.valor))} veículos</p>` +
       `<p class="dst-meta">${esc(popTxt(r.populacao))}</p>`,
     acoes: [

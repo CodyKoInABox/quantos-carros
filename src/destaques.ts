@@ -1,6 +1,7 @@
 /**
  * Destaques e recordes do Brasil: contas puras a partir dos dados já existentes
- * (frota, histórico, dimensões, marcas/modelos). Sem DOM e sem arquivos novos.
+ * (frota, histórico, dimensões, marcas/modelos). Inclui o HTML do nome + estrela
+ * compacta nas linhas de município dos cartões de `#/destaques`.
  */
 
 import { normalizar } from "./busca";
@@ -12,6 +13,8 @@ import {
   filtrarExclusivosPorGrupo,
   type TipoExclusivo,
 } from "./exclusivos";
+import { botaoFavorito } from "./favoritos";
+import { esc } from "./html";
 import type { IndiceMM } from "./mm";
 import {
   deOrdemLegadaMM,
@@ -31,7 +34,7 @@ import {
   type LinhaRankingMunicipio,
 } from "./ranking-municipios";
 import { REGIOES, agregarLugar, regiaoPorSlug } from "./regiao-estado";
-import { HASH_DESTAQUES, slugNome } from "./rotas";
+import { HASH_DESTAQUES, hashMunicipio, slugNome } from "./rotas";
 
 /** Reexport para testes dos atalhos MM nos cartões de destaques. */
 export { linkCompararTopMM, MINIMO_AUTOMATICO };
@@ -932,6 +935,32 @@ export interface RecordeMunicipio {
   absoluto?: number;
   /** Rótulo da contagem absoluta (ex.: "motos", "caminhões"). */
   absolutoRotulo?: string;
+}
+
+/**
+ * Link do município + estrela compacta (+ UF) nas linhas dos cartões de
+ * pódio / extremos de `#/destaques`. Reutiliza `botaoFavorito` (`soIcone`);
+ * o listener global `ligarBotoesFavorito` sincroniza cliques sem recarregar
+ * a página (inclusive quando a mesma cidade aparece em vários cartões).
+ */
+export function htmlNomeMunicipioDestaques(
+  m: Pick<RecordeMunicipio, "codigo" | "nome" | "uf">,
+  opcoes: {
+    armazem?: Parameters<typeof botaoFavorito>[1];
+    /** Inclui `(UF)` após a estrela (padrão true). */
+    mostrarUf?: boolean;
+  } = {},
+): string {
+  const mostrarUf = opcoes.mostrarUf !== false;
+  return (
+    `<a href="${esc(hashMunicipio(m.codigo, m.nome))}">${esc(m.nome)}</a> ` +
+    botaoFavorito(m.codigo, opcoes.armazem, {
+      nome: m.nome,
+      uf: m.uf,
+      soIcone: true,
+    }) +
+    (mostrarUf ? ` <span class="dst-uf">(${esc(m.uf)})</span>` : "")
+  );
 }
 
 export interface ItemMarcaDestaque {
