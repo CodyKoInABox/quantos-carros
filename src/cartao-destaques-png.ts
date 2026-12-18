@@ -311,6 +311,7 @@ const ROTULOS_CARTAO_PNG: Record<IdCartaoDestaque, string> = {
   "restricao-judicial": "Mais restrição judicial (%)",
   "restricao-roubo-furto": "Mais restrição roubo/furto (%)",
   "sem-restricao": "Mais sem restrição (%)",
+  "beneficio-tributario": "Mais benefício tributário (%)",
   brancos: "Mais brancos (%)",
   pretos: "Mais pretos (%)",
   prata: "Mais prata (%)",
@@ -429,6 +430,10 @@ function blocoDeIdCartao(
     case "sem-restricao":
       return d.semRestricao[0]
         ? blocoDe(rotulo, d.semRestricao[0], fmtPct)
+        : null;
+    case "beneficio-tributario":
+      return d.beneficioTributario[0]
+        ? blocoDe(rotulo, d.beneficioTributario[0], fmtPct)
         : null;
     case "brancos":
       return d.brancos[0] ? blocoDe(rotulo, d.brancos[0], fmtPct) : null;
