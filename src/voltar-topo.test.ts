@@ -1,0 +1,265 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it, vi } from "vitest";
+import {
+  LIMIAR_VOLTAR_TOPO_PX,
+  ROTULO_VOLTAR_TOPO,
+  deveMostrarVoltarTopo,
+  hashEhMapa,
+  ligarVoltarTopo,
+  markupVoltarTopo,
+  prefereMovimentoReduzido,
+  rolarAoTopo,
+} from "./voltar-topo";
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+describe("hashEhMapa", () => {
+  it("reconhece #/, # e hash vazio como mapa", () => {
+    expect(hashEhMapa("#/")).toBe(true);
+    expect(hashEhMapa("#")).toBe(true);
+    expect(hashEhMapa("")).toBe(true);
+    expect(hashEhMapa("#/?tipo=TOTAL")).toBe(true);
+  });
+
+  it("não trata páginas longas como mapa", () => {
+    expect(hashEhMapa("#/destaques")).toBe(false);
+    expect(hashEhMapa("#/exclusivos")).toBe(false);
+    expect(hashEhMapa("#/brasil")).toBe(false);
+    expect(hashEhMapa("#/estado/sp")).toBe(false);
+    expect(hashEhMapa("#/regiao/sudeste")).toBe(false);
+    expect(hashEhMapa("#/ranking")).toBe(false);
+    expect(hashEhMapa("#/ranking/municipios")).toBe(false);
+    expect(hashEhMapa("#/municipio/3550308")).toBe(false);
+    expect(hashEhMapa("#/marca/vw")).toBe(false);
+    expect(hashEhMapa("#/modelo/vw/gol")).toBe(false);
+    expect(hashEhMapa("#/comparar")).toBe(false);
+    expect(hashEhMapa("#/sobre")).toBe(false);
+  });
+});
+
+describe("deveMostrarVoltarTopo", () => {
+  it("respeita o limiar de rolagem em páginas longas", () => {
+    expect(deveMostrarVoltarTopo(0, "#/brasil")).toBe(false);
+    expect(deveMostrarVoltarTopo(LIMIAR_VOLTAR_TOPO_PX, "#/brasil")).toBe(
+      false,
+    );
+    expect(deveMostrarVoltarTopo(LIMIAR_VOLTAR_TOPO_PX + 1, "#/brasil")).toBe(
+      true,
+    );
+    expect(deveMostrarVoltarTopo(800, "#/destaques", 400)).toBe(true);
+    expect(deveMostrarVoltarTopo(400, "#/destaques", 400)).toBe(false);
+  });
+
+  it("nunca mostra no mapa (#/ / vazio), mesmo com rolagem alta", () => {
+    expect(deveMostrarVoltarTopo(9999, "#/")).toBe(false);
+    expect(deveMostrarVoltarTopo(9999, "")).toBe(false);
+    expect(deveMostrarVoltarTopo(9999, "#")).toBe(false);
+    expect(deveMostrarVoltarTopo(9999, "#/?foco=sp")).toBe(false);
+  });
+});
+
+describe("prefereMovimentoReduzido / rolarAoTopo", () => {
+  it("detecta prefers-reduced-motion", () => {
+    expect(prefereMovimentoReduzido(() => true)).toBe(true);
+    expect(prefereMovimentoReduzido(() => false)).toBe(false);
+  });
+
+  it("chama scrollTo com smooth por padrão", () => {
+    const scrollTo = vi.fn();
+    rolarAoTopo(scrollTo, false);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+  });
+
+  it("chama scrollTo com auto quando prefers-reduced-motion", () => {
+    const scrollTo = vi.fn();
+    rolarAoTopo(scrollTo, true);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+  });
+});
+
+describe("markupVoltarTopo", () => {
+  it("monta botão acessível com classe e rótulos", () => {
+    const html = markupVoltarTopo();
+    expect(html).toContain('type="button"');
+    expect(html).toContain('class="voltar-topo"');
+    expect(html).toContain("hidden");
+    expect(html).toContain(`aria-label="${ROTULO_VOLTAR_TOPO}"`);
+    expect(html).toContain(`title="${ROTULO_VOLTAR_TOPO}"`);
+    expect(html).toContain("Topo");
+    expect(html).toContain("voltar-topo-icone");
+  });
+});
+
+/** Ambiente mínimo sem jsdom para exercitar ligarVoltarTopo. */
+function ambienteFalso(opcoes: {
+  hash?: string;
+  scrollY?: number;
+  reduzir?: boolean;
+}) {
+  const ouvintes = new Map<string, Set<EventListener>>();
+  const botaoOuvintes = new Set<EventListener>();
+  const botao = {
+    hidden: true,
+    classList: { contains: (t: string) => t === "voltar-topo" },
+    addEventListener(_tipo: string, fn: EventListener) {
+      botaoOuvintes.add(fn);
+    },
+    removeEventListener(_tipo: string, fn: EventListener) {
+      botaoOuvintes.delete(fn);
+    },
+  };
+  const estado = {
+    hash: opcoes.hash ?? "#/brasil",
+    scrollY: opcoes.scrollY ?? 0,
+    reduzir: opcoes.reduzir ?? false,
+  };
+  const scrollTo = vi.fn();
+  const janela = {
+    get scrollY() {
+      return estado.scrollY;
+    },
+    location: {
+      get hash() {
+        return estado.hash;
+      },
+    },
+    addEventListener(tipo: string, fn: EventListener) {
+      let s = ouvintes.get(tipo);
+      if (!s) {
+        s = new Set();
+        ouvintes.set(tipo, s);
+      }
+      s.add(fn);
+    },
+    removeEventListener(tipo: string, fn: EventListener) {
+      ouvintes.get(tipo)?.delete(fn);
+    },
+    scrollTo,
+    matchMedia(query: string) {
+      return {
+        matches: query.includes("prefers-reduced-motion") && estado.reduzir,
+      };
+    },
+  };
+  const doc = {
+    body: { appendChild: vi.fn() },
+    querySelector(sel: string) {
+      return sel === "button.voltar-topo" ? botao : null;
+    },
+    createElement: vi.fn(),
+  };
+  return {
+    doc,
+    janela,
+    botao,
+    scrollTo,
+    estado,
+    disparar(tipo: string) {
+      for (const fn of [...(ouvintes.get(tipo) ?? [])]) {
+        fn(new Event(tipo));
+      }
+    },
+    clicar() {
+      for (const fn of [...botaoOuvintes]) fn(new Event("click"));
+    },
+    scrollPassivo() {
+      const regs = ouvintes.get("scroll");
+      expect(regs?.size).toBeGreaterThan(0);
+    },
+  };
+}
+
+describe("ligarVoltarTopo", () => {
+  it("mostra após o limiar e esconde no mapa / no topo", () => {
+    const amb = ambienteFalso({ hash: "#/brasil", scrollY: 0 });
+    const limpar = ligarVoltarTopo(
+      amb.doc as never,
+      amb.janela as never,
+      LIMIAR_VOLTAR_TOPO_PX,
+    );
+    expect(amb.botao.hidden).toBe(true);
+
+    amb.estado.scrollY = LIMIAR_VOLTAR_TOPO_PX + 50;
+    amb.disparar("scroll");
+    expect(amb.botao.hidden).toBe(false);
+
+    amb.estado.scrollY = 0;
+    amb.disparar("scroll");
+    expect(amb.botao.hidden).toBe(true);
+
+    amb.estado.scrollY = 900;
+    amb.estado.hash = "#/";
+    amb.disparar("hashchange");
+    expect(amb.botao.hidden).toBe(true);
+
+    amb.scrollPassivo();
+    limpar();
+    expect(amb.botao.hidden).toBe(true);
+  });
+
+  it("no clique usa smooth ou auto conforme prefers-reduced-motion", () => {
+    const amb = ambienteFalso({
+      hash: "#/sobre",
+      scrollY: 500,
+      reduzir: false,
+    });
+    ligarVoltarTopo(amb.doc as never, amb.janela as never);
+    amb.clicar();
+    expect(amb.scrollTo).toHaveBeenCalledWith({
+      top: 0,
+      behavior: "smooth",
+    });
+
+    amb.scrollTo.mockClear();
+    amb.estado.reduzir = true;
+    amb.clicar();
+    expect(amb.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+  });
+
+  it("registra o listener de scroll com { passive: true }", () => {
+    const add = vi.fn();
+    const botao = {
+      hidden: true,
+      classList: { contains: () => true },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    const janela = {
+      scrollY: 0,
+      location: { hash: "#/brasil" },
+      addEventListener: add,
+      removeEventListener: vi.fn(),
+      scrollTo: vi.fn(),
+      matchMedia: () => ({ matches: false }),
+    };
+    const doc = {
+      body: { appendChild: vi.fn() },
+      querySelector: () => botao,
+      createElement: vi.fn(),
+    };
+    ligarVoltarTopo(doc as never, janela as never);
+    expect(add).toHaveBeenCalledWith("scroll", expect.any(Function), {
+      passive: true,
+    });
+  });
+});
+
+describe("voltar-topo no stylesheet", () => {
+  it("oculta .voltar-topo em @media print", () => {
+    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
+    const blocoPrint = css.split("@media print")[1] ?? "";
+    expect(blocoPrint).toContain(".voltar-topo");
+  });
+
+  it("usa variáveis de tema, safe-area e z-index abaixo de modais", () => {
+    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
+    expect(css).toMatch(/\.voltar-topo\s*\{[^}]*position:\s*fixed/s);
+    expect(css).toMatch(/\.voltar-topo\s*\{[^}]*z-index:\s*40/s);
+    expect(css).toContain("env(safe-area-inset-bottom");
+    expect(css).toContain("var(--cor-painel)");
+    expect(css).toContain("var(--cor-texto)");
+    expect(css).toContain("var(--cor-borda)");
+  });
+});
