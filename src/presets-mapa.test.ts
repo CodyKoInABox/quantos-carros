@@ -13,7 +13,9 @@ import {
   SLUG_ELETRICO_PRESET,
   SLUG_FINANCIADOS_PRESET,
   SLUG_FLEX_PRESET,
+  SLUG_JUDICIAL_PRESET,
   SLUG_ROUBO_FURTO_PRESET,
+  SLUG_SEM_RESTRICAO_PRESET,
   presetAtivo,
   presetPorId,
 } from "./presets-mapa";
@@ -30,8 +32,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 14 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(14);
+  it("tem 16 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(16);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -49,6 +51,8 @@ describe("PRESETS_MAPA", () => {
       "financiados",
       "colecao",
       "roubo-furto",
+      "sem-restricao",
+      "judicial",
     ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
@@ -310,6 +314,75 @@ describe("PRESETS_MAPA", () => {
       "roubo-furto",
     );
   });
+
+  it("sem restrição usa restricao + slug sem-restricao", () => {
+    expect(DIMENSOES_MAPA).toContain("restricao");
+    expect(metaDim.mapa).toContain("restricao");
+    expect(SLUG_SEM_RESTRICAO_PRESET).toBe("sem-restricao");
+    const cats = metaDim.dimensoes.restricao?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_SEM_RESTRICAO_PRESET)).toBe(true);
+    const sr = cats.find((c) => c.slug === SLUG_SEM_RESTRICAO_PRESET)!;
+    expect(sr.rotulo.toLowerCase()).toMatch(/sem/);
+    expect(sr.rotulo.toLowerCase()).toMatch(/restri/);
+
+    const p = presetPorId("sem-restricao")!;
+    expect(p.rotulo).toBe("Sem restrição (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_SEM_RESTRICAO_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=restricao");
+    expect(qs).toContain(`valor=${SLUG_SEM_RESTRICAO_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "restricao",
+      valor: SLUG_SEM_RESTRICAO_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "sem-restricao",
+    );
+  });
+
+  it("judicial usa restricao + slug restricao-judical (SENATRAN)", () => {
+    expect(DIMENSOES_MAPA).toContain("restricao");
+    expect(metaDim.mapa).toContain("restricao");
+    expect(SLUG_JUDICIAL_PRESET).toBe("restricao-judical");
+    const cats = metaDim.dimensoes.restricao?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_JUDICIAL_PRESET)).toBe(true);
+    const j = cats.find((c) => c.slug === SLUG_JUDICIAL_PRESET)!;
+    expect(j.rotulo.toLowerCase()).toMatch(/judicial/);
+
+    const p = presetPorId("judicial")!;
+    expect(p.rotulo).toBe("Judicial (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_JUDICIAL_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=restricao");
+    expect(qs).toContain(`valor=${SLUG_JUDICIAL_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "restricao",
+      valor: SLUG_JUDICIAL_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "judicial",
+    );
+  });
 });
 
 describe("presetAtivo", () => {
@@ -450,6 +523,37 @@ describe("presetAtivo", () => {
     expect(presetPorId("colecao")).not.toBe(presetPorId("alta-potencia"));
   });
 
+  it("reconhece sem-restricao e judicial sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "restricao", valor: SLUG_SEM_RESTRICAO_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("sem-restricao");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "restricao", valor: SLUG_JUDICIAL_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("judicial");
+    expect(presetPorId("sem-restricao")?.id).toBe("sem-restricao");
+    expect(presetPorId("judicial")?.id).toBe("judicial");
+    expect(presetPorId("sem-restricao")).not.toBe(presetPorId("judicial"));
+    expect(presetPorId("sem-restricao")).not.toBe(presetPorId("financiados"));
+    expect(presetPorId("judicial")).not.toBe(presetPorId("roubo-furto"));
+    expect(presetPorId("judicial")).not.toBe(presetPorId("financiados"));
+  });
+
   it("volta null para combinações customizadas", () => {
     expect(
       presetAtivo({
@@ -556,18 +660,6 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "restricao", valor: "restricao-judical" },
-        },
-        periodo: PERIODO_ATUAL,
-      }),
-    ).toBeNull();
-
-    expect(
-      presetAtivo({
-        selecao: {
-          tipo: "TOTAL",
-          metrica: "pct",
-          veiculo: null,
           dimensao: { dim: "especie", valor: "passageiro" },
         },
         periodo: PERIODO_ATUAL,
@@ -583,6 +675,21 @@ describe("presetAtivo", () => {
           dimensao: {
             dim: "restricao",
             valor: "restricao-administrativa",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "restricao",
+            valor: "restricao-beneficiario-tributario",
           },
         },
         periodo: PERIODO_ATUAL,

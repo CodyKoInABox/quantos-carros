@@ -63,6 +63,19 @@ export const SLUG_COLECAO_PRESET = "colecao";
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
 
+/**
+ * Sem restrição em `dim/meta.json` → `restricao`.
+ * Mesmo alvo do cartão “Mais veículos sem restrição …” dos Destaques.
+ */
+export const SLUG_SEM_RESTRICAO_PRESET = "sem-restricao";
+
+/**
+ * Restrição judicial em `dim/meta.json` → `restricao`.
+ * Slug SENATRAN histórico: `restricao-judical` (sem “i”); rótulo “judicial”.
+ * Mesmo alvo do cartão “Mais veículos com restrição judicial …” dos Destaques.
+ */
+export const SLUG_JUDICIAL_PRESET = "restricao-judical";
+
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
@@ -215,6 +228,28 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "restricao", valor: SLUG_ROUBO_FURTO_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "sem-restricao",
+    rotulo: "Sem restrição (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_SEM_RESTRICAO_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "judicial",
+    rotulo: "Judicial (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_JUDICIAL_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
