@@ -1,13 +1,19 @@
 /**
- * Testes da estrela compacta nas sugestões de município da busca global.
+ * Testes da estrela compacta nas sugestões de município da busca global
+ * e do botão Limpar (confirmação inline) no painel de Favoritas.
  */
 
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  MS_CONFIRMAR_LIMPAR_FAVORITAS,
   botaoFavoritoSugestaoBusca,
+  botaoLimparFavoritas,
+  botaoLimparFavoritasConfirmando,
   cliqueEhFavoritoSugestao,
   htmlItemSugestaoBusca,
+  mostrarBotaoLimparFavoritas,
+  sincronizarBotaoLimparFavoritas,
 } from "./busca-ui";
 import {
   CHAVE_FAVORITOS,
@@ -284,5 +290,138 @@ describe("cliqueEhFavoritoSugestao", () => {
     expect(aoMudar).toHaveBeenCalledTimes(1);
 
     limpar();
+  });
+});
+
+function botaoLimparFake(confirmando = false) {
+  const attrs = new Map<string, string>();
+  if (confirmando) attrs.set("data-confirmando", "true");
+  attrs.set(
+    "aria-label",
+    confirmando
+      ? "Confirmar limpeza das cidades favoritas"
+      : "Limpar cidades favoritas",
+  );
+  let texto = confirmando ? "Confirmar?" : "Limpar";
+  return {
+    get textContent() {
+      return texto;
+    },
+    set textContent(v: string | null) {
+      texto = v ?? "";
+    },
+    getAttribute(n: string) {
+      return attrs.get(n) ?? null;
+    },
+    setAttribute(n: string, v: string) {
+      attrs.set(n, v);
+    },
+    removeAttribute(n: string) {
+      attrs.delete(n);
+    },
+  };
+}
+
+describe("botão Limpar favoritas (confirmação inline)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("só aparece com 2 ou mais favoritas", () => {
+    expect(mostrarBotaoLimparFavoritas(0)).toBe(false);
+    expect(mostrarBotaoLimparFavoritas(1)).toBe(false);
+    expect(mostrarBotaoLimparFavoritas(2)).toBe(true);
+    expect(mostrarBotaoLimparFavoritas(5)).toBe(true);
+  });
+
+  it("monta markup normal e de confirmação", () => {
+    const normal = botaoLimparFavoritas();
+    expect(normal).toContain('type="button"');
+    expect(normal).toContain("busca-limpar");
+    expect(normal).toContain("data-busca-limpar-fav");
+    expect(normal).toContain('aria-label="Limpar cidades favoritas"');
+    expect(normal).toContain(">Limpar</button>");
+    expect(normal).not.toContain("data-confirmando");
+    expect(normal).not.toContain("Confirmar?");
+
+    const conf = botaoLimparFavoritas(true);
+    expect(conf).toContain('data-confirmando="true"');
+    expect(conf).toContain(
+      'aria-label="Confirmar limpeza das cidades favoritas"',
+    );
+    expect(conf).toContain(">Confirmar?</button>");
+  });
+
+  it("1º clique entra em confirmação; 2º confirma (helpers)", () => {
+    const botao = botaoLimparFake();
+    expect(botaoLimparFavoritasConfirmando(botao)).toBe(false);
+
+    sincronizarBotaoLimparFavoritas(botao, true);
+    expect(botaoLimparFavoritasConfirmando(botao)).toBe(true);
+    expect(botao.textContent).toBe("Confirmar?");
+    expect(botao.getAttribute("aria-label")).toBe(
+      "Confirmar limpeza das cidades favoritas",
+    );
+    expect(botao.getAttribute("data-confirmando")).toBe("true");
+
+    // 2º passo: limparFavoritos() + re-render do painel (testado em favoritos);
+    // aqui só garantimos o reset do estado do botão após confirmar.
+    sincronizarBotaoLimparFavoritas(botao, false);
+    expect(botaoLimparFavoritasConfirmando(botao)).toBe(false);
+    expect(botao.textContent).toBe("Limpar");
+    expect(botao.getAttribute("data-confirmando")).toBeNull();
+    expect(botao.getAttribute("aria-label")).toBe("Limpar cidades favoritas");
+  });
+
+  it("cancela confirmação após o timeout (~4s)", () => {
+    vi.useFakeTimers();
+    const botao = botaoLimparFake();
+    sincronizarBotaoLimparFavoritas(botao, true);
+    expect(botaoLimparFavoritasConfirmando(botao)).toBe(true);
+
+    const timer = setTimeout(() => {
+      if (botaoLimparFavoritasConfirmando(botao)) {
+        sincronizarBotaoLimparFavoritas(botao, false);
+      }
+    }, MS_CONFIRMAR_LIMPAR_FAVORITAS);
+
+    vi.advanceTimersByTime(MS_CONFIRMAR_LIMPAR_FAVORITAS - 1);
+    expect(botaoLimparFavoritasConfirmando(botao)).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(botaoLimparFavoritasConfirmando(botao)).toBe(false);
+    expect(botao.textContent).toBe("Limpar");
+    clearTimeout(timer);
+  });
+
+  it("Escape / fechar painel voltam ao estado Limpar", () => {
+    const botao = botaoLimparFake(true);
+    expect(botaoLimparFavoritasConfirmando(botao)).toBe(true);
+    // Espelha cancelarConfirmacaoLimparFav / Escape no criarBusca.
+    sincronizarBotaoLimparFavoritas(botao, false);
+    expect(botaoLimparFavoritasConfirmando(botao)).toBe(false);
+    expect(botao.textContent).toBe("Limpar");
+  });
+
+  it("painel de Favoritas e CSS cobrem Limpar (≥2) e confirmação", () => {
+    const modulo = readFileSync(
+      new URL("./busca-ui.ts", import.meta.url),
+      "utf8",
+    );
+    expect(modulo).toContain("mostrarBotaoLimparFavoritas");
+    expect(modulo).toContain("botaoLimparFavoritas()");
+    expect(modulo).toContain("MS_CONFIRMAR_LIMPAR_FAVORITAS");
+    expect(modulo).toContain("data-confirmando");
+    expect(modulo).toContain("Confirmar limpeza das cidades favoritas");
+    expect(modulo).toContain("limparFavoritos()");
+    // Só entra na barra de ações com ≥ 2.
+    expect(modulo).toMatch(
+      /mostrarBotaoLimparFavoritas\(codigos\.length\)[\s\S]*botaoLimparFavoritas\(\)/,
+    );
+
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toContain('.busca-limpar[data-confirmando="true"]');
+    expect(css).toContain("var(--cor-negativo)");
+    expect(css).toMatch(/@media print[\s\S]*\[data-busca-limpar-fav\]/);
+    expect(css).toMatch(/@media print[\s\S]*\.busca-limpar/);
   });
 });
