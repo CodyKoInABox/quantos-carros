@@ -21,6 +21,7 @@ import {
   tipoExclusivoDaCategoria,
   type TipoExclusivo,
 } from "./exclusivos";
+import { esc } from "./html";
 import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
 import type { Histograma, IndiceMM } from "./mm";
 import {
@@ -851,6 +852,100 @@ export function linkCompararTop3(
   opcoes: { comModelo?: boolean } = {},
 ): string | null {
   return atalhoCompararTopRankingMM(tipo, linhas, opcoes)?.href ?? null;
+}
+
+/** Mínimo de itens elegíveis para o duelo em `#/ranking` (marcas/modelos). */
+export const MIN_DUELO_RANKING_MM = 2;
+
+function clamparRngRankingMm(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceRankingMm(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngRankingMm(rng) * n));
+}
+
+/**
+ * Itens elegíveis ao duelo no ranking: chave não vazia, sem duplicatas.
+ * Em `modelos`, **sempre** exclui `"Sem modelo informado"` (mesmo com
+ * `?com_modelo=0`). Em marcas, não filtra por esse critério.
+ */
+export function itensElegiveisDueloRankingMm(
+  itens: readonly Pick<ItemRankingMM, "chave" | "nome">[],
+  tipo: TipoRankingMM,
+): Pick<ItemRankingMM, "chave" | "nome">[] {
+  const out: Pick<ItemRankingMM, "chave" | "nome">[] = [];
+  const vistos = new Set<string>();
+  for (const it of itens) {
+    if (itemRankingSemModeloInformado(tipo, it)) continue;
+    const chave = (it.chave ?? "").trim();
+    if (!chave || vistos.has(chave)) continue;
+    vistos.add(chave);
+    out.push({ chave, nome: it.nome });
+  }
+  return out;
+}
+
+/**
+ * Sorteia 2 itens distintos do recorte atual e devolve o hash do comparador
+ * (`#/comparar/marcas?itens=…` ou `#/comparar/modelos?itens=…`).
+ * Em modelos, sempre exclui `"Sem modelo informado"`. Em marcas,
+ * `comModelo` preserva `?com_modelo=1` no hash. `null` se houver menos de
+ * {@link MIN_DUELO_RANKING_MM} elegíveis.
+ * `rng` deve devolver um número em `[0, 1)` (padrão `Math.random`).
+ */
+export function sortearDueloRankingMm(
+  itens: readonly Pick<ItemRankingMM, "chave" | "nome">[],
+  tipo: TipoRankingMM,
+  rng: () => number = Math.random,
+  comModelo = false,
+): string | null {
+  const elegiveis = itensElegiveisDueloRankingMm(itens, tipo);
+  if (elegiveis.length < MIN_DUELO_RANKING_MM) return null;
+
+  const i = escolherIndiceRankingMm(elegiveis.length, rng);
+  const primeiro = elegiveis[i]!;
+  const resto = elegiveis.filter((_, j) => j !== i);
+  const j = escolherIndiceRankingMm(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+
+  return hashCompararMM(tipo, [primeiro.chave, segundo.chave], {
+    comModelo: tipo === "marcas" && comModelo,
+  });
+}
+
+/** Só exibe o atalho quando há pelo menos 2 itens elegíveis. */
+export function temItensParaDueloRankingMm(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_DUELO_RANKING_MM;
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Marca aleatória).
+ * Devolve string vazia se houver menos de 2 elegíveis no recorte (em modelos,
+ * sempre excluindo `"Sem modelo informado"`).
+ */
+export function botaoSortearDueloRankingMm(
+  itens: readonly Pick<ItemRankingMM, "chave" | "nome">[],
+  tipo: TipoRankingMM,
+): string {
+  const qtd = itensElegiveisDueloRankingMm(itens, tipo).length;
+  if (!temItensParaDueloRankingMm(qtd)) return "";
+  const deModelos = tipo === "modelos";
+  const tip = deModelos
+    ? "Sortear dois modelos distintos deste recorte para comparar"
+    : "Sortear duas marcas distintas deste recorte para comparar";
+  const aria = deModelos
+    ? "Sortear duelo entre dois modelos"
+    : "Sortear duelo entre duas marcas";
+  return (
+    `<button type="button" class="copiar-link" data-rmm-sortear-duelo ` +
+    `data-sortear-duelo title="${esc(tip)}" aria-label="${esc(aria)}">` +
+    `Sortear duelo</button>`
+  );
 }
 
 /**
