@@ -17,6 +17,7 @@ import {
   ehColunaOrdemRegioesBr,
   ehColunaOrdemTiposBr,
   ehOrdemEstados,
+  filtrarEstadosBrasil,
   linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
   linhasEstados,
@@ -32,6 +33,7 @@ import {
   proximaOrdemMmBr,
   proximaOrdemRegioesBr,
   proximaOrdemTiposBr,
+  textoContagemEstadosBrasil,
 } from "./brasil";
 import type { LinhaMmBrasil, LinhaRegiao } from "./brasil";
 import { BOM_UTF8 } from "./csv";
@@ -188,6 +190,102 @@ describe("ordenação dos estados", () => {
     expect(html.indexOf("Paraná")).toBeLessThan(html.indexOf("São Paulo"));
     expect(html).toContain("1. <a");
     expect(html).toContain('href="#/estado/PR"');
+  });
+});
+
+describe("filtrarEstadosBrasil / textoContagemEstadosBrasil", () => {
+  const es = linhasEstados(dados, cresc);
+
+  it("busca sem acento e maiúsculas", () => {
+    const comAcento = filtrarEstadosBrasil(es, "São Paulo");
+    const semAcento = filtrarEstadosBrasil(es, "sao paulo");
+    expect(comAcento.map((l) => l.uf)).toEqual(semAcento.map((l) => l.uf));
+    expect(semAcento).toHaveLength(1);
+    expect(semAcento[0]!.uf).toBe("SP");
+  });
+
+  it("filtra por UF (maiúsculas ou minúsculas)", () => {
+    expect(filtrarEstadosBrasil(es, "SC").map((l) => l.uf)).toEqual(["SC"]);
+    expect(filtrarEstadosBrasil(es, "pr").map((l) => l.uf)).toEqual(["PR"]);
+  });
+
+  it("filtra por região", () => {
+    expect(
+      filtrarEstadosBrasil(es, "sul")
+        .map((l) => l.uf)
+        .sort(),
+    ).toEqual(["PR", "SC"]);
+    expect(
+      filtrarEstadosBrasil(es, "SUDESTE")
+        .map((l) => l.uf)
+        .sort(),
+    ).toEqual(["RJ", "SP"]);
+  });
+
+  it("aceita múltiplos termos (ex.: santa catarina sc)", () => {
+    expect(filtrarEstadosBrasil(es, "santa catarina")).toHaveLength(1);
+    expect(filtrarEstadosBrasil(es, "santa catarina sc")[0]!.uf).toBe("SC");
+    expect(filtrarEstadosBrasil(es, "rio janeiro").map((l) => l.uf)).toEqual([
+      "RJ",
+    ]);
+  });
+
+  it("consulta vazia / sem match devolve cópia ou lista vazia", () => {
+    const todas = filtrarEstadosBrasil(es, "  ");
+    expect(todas).toEqual(es);
+    expect(todas).not.toBe(es);
+    expect(filtrarEstadosBrasil(es, "xyzzy-estado")).toEqual([]);
+    expect(textoContagemEstadosBrasil(0, es.length, true)).toBe(
+      "Nenhum estado corresponde a este filtro",
+    );
+  });
+
+  it("texto da contagem com e sem filtro", () => {
+    expect(textoContagemEstadosBrasil(6, 6, false)).toBe("6 estados");
+    expect(textoContagemEstadosBrasil(1, 1, false)).toBe("1 estado");
+    expect(textoContagemEstadosBrasil(2, 6, true)).toBe(
+      "Mostrando 2 de 6 estados",
+    );
+    expect(textoContagemEstadosBrasil(1, 1, true)).toBe(
+      "Mostrando 1 de 1 estado",
+    );
+  });
+
+  it("sincroniza filtro + ordenação + CSV", () => {
+    const filtradas = ordenarEstados(filtrarEstadosBrasil(es, "sul"), "total");
+    expect(filtradas.map((l) => l.uf)).toEqual(["PR", "SC"]);
+    const csv = csvEstadosBrasil(filtradas);
+    const linhas = csv
+      .replace(/^\uFEFF/, "")
+      .trimEnd()
+      .split("\r\n");
+    expect(linhas).toHaveLength(3);
+    expect(linhas[1]!.startsWith("1;PR;")).toBe(true);
+    expect(linhas[2]!.startsWith("2;SC;")).toBe(true);
+
+    const porMil = ordenarEstados(filtrarEstadosBrasil(es, "sul"), "porMil");
+    expect(porMil[0]!.uf).toBe("SC");
+    expect(csvEstadosBrasil(porMil).includes("1;SC;")).toBe(true);
+  });
+
+  it("tabela filtrada oculta rodapé e estado vazio tem Limpar filtro", () => {
+    const sul = tabelaEstadosBrasil(dados, cresc, "total", "sul");
+    expect(sul).toContain("Paraná");
+    expect(sul).toContain("Santa Catarina");
+    expect(sul).not.toContain("<tfoot>");
+    expect(sul).toContain('aria-sort="descending"');
+
+    const vazio = tabelaEstadosBrasil(dados, cresc, "total", "xyzzy");
+    expect(vazio).toContain("Nenhum estado corresponde a este filtro");
+    expect(vazio).toContain("data-br-estados-limpar");
+    expect(vazio).toContain("Limpar filtro");
+    expect(vazio).not.toContain("<table");
+  });
+
+  it("não muta a lista original", () => {
+    const orig = es.map((l) => l.uf);
+    filtrarEstadosBrasil(es, "SC");
+    expect(es.map((l) => l.uf)).toEqual(orig);
   });
 });
 

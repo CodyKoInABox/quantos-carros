@@ -62,6 +62,7 @@ import {
   ehColunaOrdemRegioesBr,
   ehColunaOrdemTiposBr,
   ehOrdemEstados,
+  filtrarEstadosBrasil,
   linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
   linhasEstados,
@@ -77,6 +78,7 @@ import {
   proximaOrdemMmBr,
   proximaOrdemRegioesBr,
   proximaOrdemTiposBr,
+  textoContagemEstadosBrasil,
 } from "./brasil";
 import type {
   ColunaOrdemMmBr,
@@ -414,8 +416,17 @@ export function tabelaEstadosBrasil(
   dados: Dados,
   cresc: Crescimentos | null,
   ordem: OrdemEstados,
+  consulta: string = "",
 ): string {
-  const linhas = ordenarEstados(linhasEstados(dados, cresc), ordem);
+  const todas = linhasEstados(dados, cresc);
+  const linhas = ordenarEstados(filtrarEstadosBrasil(todas, consulta), ordem);
+  const filtrando = !!consulta.trim();
+  if (filtrando && linhas.length === 0) {
+    return (
+      `<p class="rm-vazio">Nenhum estado corresponde a este filtro. ` +
+      `<button type="button" class="filtro-limpar" data-br-estados-limpar>Limpar filtro</button></p>`
+    );
+  }
   const corpo = linhas
     .map(
       (e: LinhaEstadoBr, i) =>
@@ -429,6 +440,12 @@ export function tabelaEstadosBrasil(
     )
     .join("");
   const br = agregarLugar(dados, null);
+  const rodape = filtrando
+    ? ""
+    : `<tfoot><tr><th scope="row">Brasil</th><td data-rotulo="Regiões">5 regiões</td><td class="num">${formatarInteiro(br.total)}</td>` +
+      `<td class="num" data-rotulo="% do Brasil">100%</td><td class="num" data-rotulo="Por 1.000 hab.">${taxa(br.populacao > 0 ? (br.total / br.populacao) * 1000 : null)}</td>` +
+      `<td class="num" data-rotulo="População">${formatarInteiro(br.populacao)}</td>` +
+      `<td class="num br-cresc-br" data-rotulo="Crescimento 2013–2026">${crescTxt(cresc?.get("BR"), cresc !== null)}</td></tr></tfoot>`;
   return (
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tabela-estados">` +
     `<thead><tr><th scope="col">Estado</th><th scope="col">Região</th>` +
@@ -438,10 +455,7 @@ export function tabelaEstadosBrasil(
     botaoOrdem("populacao", ordem, "População") +
     botaoOrdem("crescimento", ordem, "Crescimento 2013–2026") +
     `</tr></thead><tbody>${corpo}</tbody>` +
-    `<tfoot><tr><th scope="row">Brasil</th><td data-rotulo="Regiões">5 regiões</td><td class="num">${formatarInteiro(br.total)}</td>` +
-    `<td class="num" data-rotulo="% do Brasil">100%</td><td class="num" data-rotulo="Por 1.000 hab.">${taxa(br.populacao > 0 ? (br.total / br.populacao) * 1000 : null)}</td>` +
-    `<td class="num" data-rotulo="População">${formatarInteiro(br.populacao)}</td>` +
-    `<td class="num br-cresc-br" data-rotulo="Crescimento 2013–2026">${crescTxt(cresc?.get("BR"), cresc !== null)}</td></tr></tfoot>` +
+    rodape +
     `</table></div>`
   );
 }
@@ -488,14 +502,17 @@ function secaoLugares(dados: Dados): string {
     `<div data-regioes>${tabelaRegioes(dados, null, ordemReg)}</div>` +
     `<h4 class="br-estados-titulo">Os 27 estados</h4>` +
     `<div class="lista-controles br-estados-controles">` +
+    `<label class="sr-only" for="br-estados-busca">Filtrar estado, UF ou região</label>` +
+    `<input type="search" id="br-estados-busca" placeholder="Filtrar estado, UF ou região..." aria-label="Filtrar estado, UF ou região" autocomplete="off" />` +
     seletorOrdem("total") +
     (cmpEstados
       ? `<a class="cmp-link-cidade" data-br-comparar-estados href="${esc(cmpEstados.href)}">Comparar top 3 estados</a>`
-      : "") +
+      : `<a class="cmp-link-cidade" data-br-comparar-estados hidden href="#"></a>`) +
     botaoCsvTabela("data-br-estados-csv") +
     `</div>` +
+    `<p class="nota br-estados-contagem" aria-live="polite" hidden></p>` +
     `<div data-estados>${tabelaEstadosBrasil(dados, null, "total")}</div>` +
-    `<p class="nota">Clique na região ou no estado para abrir a página dele. Clique no título de uma coluna para ordenar (de novo para inverter). Nos estados, o seletor também funciona. Crescimento da frota total desde dezembro de 2013.</p>` +
+    `<p class="nota">Clique na região ou no estado para abrir a página dele. Clique no título de uma coluna para ordenar (de novo para inverter). Nos estados, o seletor e o filtro também funcionam. O CSV acompanha o filtro e a ordem ativos. Crescimento da frota total desde dezembro de 2013.</p>` +
     `</section>`
   );
 }
@@ -1251,9 +1268,22 @@ interface EstadoPagina {
   ordem: OrdemEstados;
   ordemRegioes: EstadoOrdemRegioesBr;
   ordemTipos: EstadoOrdemTiposBr;
+  /** Filtro da tabela de estados (nome, UF ou região). */
+  consulta: string;
   cresc: Crescimentos | null;
   hist: HistoricoResumo | null;
   perfil: PerfilResumo | null;
+}
+
+/** Estados filtrados e ordenados conforme o estado da página. */
+function linhasEstadosVisiveis(
+  dados: Dados,
+  estado: EstadoPagina,
+): LinhaEstadoBr[] {
+  return ordenarEstados(
+    filtrarEstadosBrasil(linhasEstados(dados, estado.cresc), estado.consulta),
+    estado.ordem,
+  );
 }
 
 function atualizarResumo(
@@ -1316,24 +1346,56 @@ function redesenharEstados(
   raiz: HTMLElement,
   dados: Dados,
   estado: EstadoPagina,
+  manterFoco?: OrdemEstados,
 ): void {
+  const todas = linhasEstados(dados, estado.cresc);
+  const filtradas = linhasEstadosVisiveis(dados, estado);
+  const filtrando = !!estado.consulta.trim();
+  const contagem = raiz.querySelector<HTMLElement>(".br-estados-contagem");
+  if (contagem) {
+    // Só exibe ao vivo com filtro ativo — o título já diz "Os 27 estados".
+    if (filtrando) {
+      contagem.textContent = textoContagemEstadosBrasil(
+        filtradas.length,
+        todas.length,
+        true,
+      );
+      contagem.hidden = false;
+    } else {
+      contagem.textContent = "";
+      contagem.hidden = true;
+    }
+  }
   const el = raiz.querySelector<HTMLElement>("[data-estados]");
-  if (el) el.innerHTML = tabelaEstadosBrasil(dados, estado.cresc, estado.ordem);
+  if (el)
+    el.innerHTML = tabelaEstadosBrasil(
+      dados,
+      estado.cresc,
+      estado.ordem,
+      estado.consulta,
+    );
   const sel = raiz.querySelector<HTMLSelectElement>(".br-ordem");
   if (sel) sel.value = estado.ordem;
+  const csv = raiz.querySelector<HTMLButtonElement>("[data-br-estados-csv]");
+  if (csv) csv.hidden = filtrando && filtradas.length === 0;
   const link = raiz.querySelector<HTMLAnchorElement>(
     "[data-br-comparar-estados]",
   );
-  if (!link) return;
-  const cmp = linkCompararTopEstadosBrasil(
-    ordenarEstados(linhasEstados(dados, estado.cresc), estado.ordem),
-  );
-  if (cmp) {
-    link.href = cmp.href;
-    link.hidden = false;
-  } else {
-    link.hidden = true;
+  if (link) {
+    const cmp = linkCompararTopEstadosBrasil(filtradas);
+    if (cmp) {
+      link.href = cmp.href;
+      link.hidden = false;
+    } else {
+      link.hidden = true;
+    }
   }
+  if (manterFoco)
+    raiz
+      .querySelector<HTMLButtonElement>(
+        `.br-ordenar[data-ordem="${manterFoco}"]`,
+      )
+      ?.focus({ preventScroll: true });
 }
 
 async function preencherHistorico(
@@ -1433,6 +1495,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     ordem: "total",
     ordemRegioes: ORDEM_REGIOES_BR_PADRAO,
     ordemTipos: ORDEM_TIPOS_BR_PADRAO,
+    consulta: "",
     cresc: null,
     hist: null,
     perfil: null,
@@ -1480,11 +1543,39 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     });
   });
 
+  const aoBuscarEstados = () => {
+    const busca =
+      container.querySelector<HTMLInputElement>("#br-estados-busca");
+    estado.consulta = busca?.value ?? "";
+    redesenharEstados(container, dados, estado);
+  };
+  const limparFiltroEstados = () => {
+    estado.consulta = "";
+    const busca =
+      container.querySelector<HTMLInputElement>("#br-estados-busca");
+    if (busca) busca.value = "";
+    redesenharEstados(container, dados, estado);
+    busca?.focus({ preventScroll: true });
+  };
+
+  container.addEventListener("input", (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (t?.id === "br-estados-busca") aoBuscarEstados();
+  });
+  container.addEventListener("search", (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (t?.id === "br-estados-busca") aoBuscarEstados();
+  });
+
   container.addEventListener("click", (ev) => {
     const t = (ev.target as Element | null)?.closest?.(
-      "[data-br-regioes-csv], [data-br-estados-csv], [data-br-tipos-csv], [data-br-reg-ordem], [data-br-tipo-ordem], .br-ordenar[data-ordem]",
+      "[data-br-regioes-csv], [data-br-estados-csv], [data-br-tipos-csv], [data-br-reg-ordem], [data-br-tipo-ordem], [data-br-estados-limpar], .br-ordenar[data-ordem]",
     );
     if (!t) return;
+    if (t.matches("[data-br-estados-limpar]")) {
+      limparFiltroEstados();
+      return;
+    }
     if (t.matches("[data-br-regioes-csv]")) {
       baixarCsv(
         nomeArquivoCsvRegioesBrasil(),
@@ -1500,9 +1591,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     if (t.matches("[data-br-estados-csv]")) {
       baixarCsv(
         nomeArquivoCsvEstadosBrasil(),
-        csvEstadosBrasil(
-          ordenarEstados(linhasEstados(dados, estado.cresc), estado.ordem),
-        ),
+        csvEstadosBrasil(linhasEstadosVisiveis(dados, estado)),
       );
       return;
     }
@@ -1539,11 +1628,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     const v = t.getAttribute("data-ordem") ?? "";
     if (!ehOrdemEstados(v)) return;
     estado.ordem = v;
-    redesenharEstados(container, dados, estado);
-    // Devolve o foco ao botão da coluna, que foi redesenhado.
-    container
-      .querySelector<HTMLButtonElement>(`.br-ordenar[data-ordem="${v}"]`)
-      ?.focus({ preventScroll: true });
+    redesenharEstados(container, dados, estado, v);
   });
   container.addEventListener("change", (ev) => {
     const s = ev.target as HTMLSelectElement | null;
@@ -1552,6 +1637,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     redesenharEstados(container, dados, estado);
   });
 
+  redesenharEstados(container, dados, estado);
   void preencherHistorico(container, dados, id, estado);
   void preencherMM(container, id);
   void preencherPerfil(container, dados, id, estado);

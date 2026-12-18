@@ -1,5 +1,6 @@
 /** Página do Brasil (#/brasil): regiões, estados, ordenação e crescimento. Contas puras, sem DOM. */
 
+import { normalizar } from "./busca";
 import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
@@ -125,6 +126,46 @@ export function ordenarEstados(
     if (vb === null && va !== null) return -1;
     return (vb ?? 0) - (va ?? 0) || a.nome.localeCompare(b.nome, "pt-BR");
   });
+}
+
+/**
+ * Filtra estados já montados sem reordenar.
+ * A consulta casa com nome, UF ou região (ex.: "santa catarina", "SC", "sul");
+ * com mais de um termo, cada token precisa aparecer em nome+UF+região
+ * (ex.: "rio grande sul" acha Rio Grande do Sul).
+ */
+export function filtrarEstadosBrasil(
+  linhas: readonly LinhaEstadoBr[],
+  consulta: string = "",
+): LinhaEstadoBr[] {
+  const q = normalizar(consulta);
+  if (!q) return [...linhas];
+  const tokens = q.split(" ").filter(Boolean);
+  return linhas.filter((l) => {
+    const alvo = normalizar(l.nome + " " + l.uf + " " + l.regiao);
+    if (alvo.includes(q)) return true;
+    return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
+  });
+}
+
+/**
+ * Contagem ao vivo da tabela de estados em #/brasil.
+ * Com filtro ativo: `"Mostrando X de Y estados"`; sem matches: mensagem clara;
+ * sem filtro: `"Y estados"` / `"1 estado"`.
+ */
+export function textoContagemEstadosBrasil(
+  filtrados: number,
+  total: number,
+  filtrando: boolean,
+): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  if (filtrando && filtrados === 0)
+    return "Nenhum estado corresponde a este filtro";
+  if (filtrando) {
+    const rotulo = total === 1 ? "estado" : "estados";
+    return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
+  }
+  return n(total) + (total === 1 ? " estado" : " estados");
 }
 
 // ---------- Ordenação clicável: Regiões e Tipos ----------
