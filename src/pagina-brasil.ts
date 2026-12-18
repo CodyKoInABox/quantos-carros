@@ -42,6 +42,7 @@ import {
   sortearMunicipioAleatorio,
 } from "./municipio-aleatorio";
 import {
+  ORDEM_MM_BR_PADRAO,
   ORDEM_REGIOES_BR_PADRAO,
   ORDEM_TIPOS_BR_PADRAO,
   ORDENS_ESTADOS,
@@ -52,6 +53,7 @@ import {
   csvMmBrasil,
   csvRegioesBrasil,
   csvTiposBrasil,
+  ehColunaOrdemMmBr,
   ehColunaOrdemRegioesBr,
   ehColunaOrdemTiposBr,
   ehOrdemEstados,
@@ -64,20 +66,26 @@ import {
   nomeArquivoCsvRegioesBrasil,
   nomeArquivoCsvTiposBrasil,
   ordenarEstados,
+  ordenarMmBrasil,
   ordenarRegioesBrasil,
   ordenarTiposBrasil,
+  proximaOrdemMmBr,
   proximaOrdemRegioesBr,
   proximaOrdemTiposBr,
 } from "./brasil";
 import type {
+  ColunaOrdemMmBr,
   ColunaOrdemRegioesBr,
   ColunaOrdemTiposBr,
   Crescimentos,
+  EstadoOrdemMmBr,
   EstadoOrdemRegioesBr,
   EstadoOrdemTiposBr,
   LinhaEstadoBr,
+  LinhaMmBrasil,
   OrdemEstados,
 } from "./brasil";
+import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import {
   carregarMetaHistorico,
   carregarNacionalHistorico,
@@ -839,24 +847,86 @@ function montarEvolucao(
 
 const ehVeiculo = (grupo: string | undefined) => grupo === "veiculo";
 
-/** Top 10 marcas e modelos do Brasil, pelos totais nacionais do índice (mm/indice.json). */
-export function topsNacionais(indice: Pick<IndiceMM, "marcas" | "modelos">): {
+/**
+ * Top 10 marcas e modelos do Brasil, pelos totais nacionais do índice
+ * (mm/indice.json). Com `comModelo` (ex.: `?com_modelo=1`), omite entradas
+ * `"Sem modelo informado"` nos modelos e no total de referência deles.
+ */
+export function topsNacionais(
+  indice: Pick<IndiceMM, "marcas" | "modelos">,
+  opcoes: { comModelo?: boolean } = {},
+): {
   marcas: { id: number; qtd: number }[];
   modelos: { id: number; qtd: number }[];
+  /** Soma dos veículos (grupo veiculo) usada no % das marcas. */
+  totalMarcas: number;
+  /**
+   * Soma usada no % dos modelos: com `comModelo`, exclui
+   * `"Sem modelo informado"`.
+   */
+  totalModelos: number;
 } {
   const porQtd = (a: { qtd: number }, b: { qtd: number }) => b.qtd - a.qtd;
+  const marcas = indice.marcas.filter((m) => ehVeiculo(m.grupo));
+  let modelos = indice.modelos.filter((m) => ehVeiculo(m.grupo));
+  if (opcoes.comModelo)
+    modelos = modelos.filter((m) => !eModeloSemInformacao(m));
+  const totalMarcas = marcas.reduce((a, m) => a + m.total, 0);
+  const totalModelos = modelos.reduce((a, m) => a + m.total, 0);
   return {
-    marcas: indice.marcas
-      .filter((m) => ehVeiculo(m.grupo))
+    marcas: marcas
       .map((m) => ({ id: m.id, qtd: m.total }))
       .sort(porQtd)
       .slice(0, 10),
-    modelos: indice.modelos
-      .filter((m) => ehVeiculo(m.grupo))
+    modelos: modelos
       .map((m) => ({ id: m.id, qtd: m.total }))
       .sort(porQtd)
       .slice(0, 10),
+    totalMarcas,
+    totalModelos,
   };
+}
+
+/** Linhas prontas para ordenar / CSV das tabelas Top marcas e Top modelos. */
+export function linhasMmBrasil(
+  indice: Pick<IndiceMM, "marcas" | "modelos">,
+  tipo: "marca" | "modelo",
+  itens: readonly { id: number; qtd: number }[],
+  total: number,
+): LinhaMmBrasil[] {
+  return itens.map((l) => {
+    let nome: string;
+    if (tipo === "marca") {
+      nome = indice.marcas[l.id]!.nome;
+    } else {
+      const m = indice.modelos[l.id]!;
+      nome = `${indice.marcas[m.marca]!.nome} ${m.nome}`;
+    }
+    return {
+      id: l.id,
+      nome,
+      qtd: l.qtd,
+      pct: total > 0 ? (l.qtd / total) * 100 : null,
+    };
+  });
+}
+
+function botaoOrdemMm(
+  coluna: ColunaOrdemMmBr,
+  atual: EstadoOrdemMmBr,
+  rotulo: string,
+  dataAttr: string,
+  numerico = true,
+): string {
+  const ativo = atual.coluna === coluna;
+  return botaoOrdemColuna(
+    coluna,
+    ativo,
+    ativo ? atual.direcao : null,
+    rotulo,
+    dataAttr,
+    numerico,
+  );
 }
 
 function tabelaMM(
@@ -864,10 +934,19 @@ function tabelaMM(
   tipo: "marca" | "modelo",
   itens: { id: number; qtd: number }[],
   total: number,
+  ordem: EstadoOrdemMmBr = ORDEM_MM_BR_PADRAO,
 ): string {
-  const max = itens[0]?.qtd ?? 0;
-  const cmp = linkCompararTopMM(indice, tipo, itens);
-  const corpo = itens
+  const linhas = ordenarMmBrasil(
+    linhasMmBrasil(indice, tipo, itens, total),
+    ordem,
+  );
+  const max = Math.max(0, ...linhas.map((l) => l.qtd));
+  const cmp = linkCompararTopMM(
+    indice,
+    tipo,
+    linhas.map((l) => ({ id: l.id, qtd: l.qtd })),
+  );
+  const corpo = linhas
     .map((l, i) => {
       let nome: string;
       if (tipo === "marca") {
@@ -888,40 +967,25 @@ function tabelaMM(
     .join("");
   const attrCsv =
     tipo === "marca" ? "data-br-marcas-csv" : "data-br-modelos-csv";
+  const dataOrdem =
+    tipo === "marca" ? "data-br-marca-ordem" : "data-br-modelo-ordem";
+  const rotuloNome = tipo === "marca" ? "Marca" : "Modelo";
   return (
-    `<div><div class="mm-subcabecalho"><h4>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h4>` +
+    `<div data-br-mm-bloco="${tipo}"><div class="mm-subcabecalho"><h4>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h4>` +
     (cmp
-      ? `<a class="cmp-link-cidade" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
-      : "") +
+      ? `<a class="cmp-link-cidade" data-br-mm-comparar="${tipo}" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
+      : `<a class="cmp-link-cidade" data-br-mm-comparar="${tipo}" hidden href="#"></a>`) +
     (itens.length ? botaoCsvTabela(attrCsv) : "") +
     `</div>` +
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
-    `<thead><tr><th scope="col">${tipo === "marca" ? "Marca" : "Modelo"}</th><th scope="col" class="num">Quantidade</th>` +
-    `<th scope="col" class="num">% do Brasil</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
+    `<div class="tabela-rolagem" data-br-mm-tabela="${tipo}"><table class="tabela tabela-cartoes">` +
+    `<thead><tr>` +
+    botaoOrdemMm("nome", ordem, rotuloNome, dataOrdem, false) +
+    botaoOrdemMm("qtd", ordem, "Quantidade", dataOrdem) +
+    botaoOrdemMm("pct", ordem, "% do Brasil", dataOrdem) +
+    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+    `</tr></thead>` +
     `<tbody>${corpo || `<tr><td colspan="4">Sem dados.</td></tr>`}</tbody></table></div></div>`
   );
-}
-
-function itensMmCsv(
-  indice: IndiceMM,
-  tipo: "marca" | "modelo",
-  itens: { id: number; qtd: number }[],
-  total: number,
-): { nome: string; qtd: number; pct: number | null }[] {
-  return itens.map((l) => {
-    let nome: string;
-    if (tipo === "marca") {
-      nome = indice.marcas[l.id]!.nome;
-    } else {
-      const m = indice.modelos[l.id]!;
-      nome = `${indice.marcas[m.marca]!.nome} ${m.nome}`;
-    }
-    return {
-      nome,
-      qtd: l.qtd,
-      pct: total > 0 ? (l.qtd / total) * 100 : null,
-    };
-  });
 }
 
 async function preencherMM(raiz: HTMLElement, id: number): Promise<void> {
@@ -930,14 +994,21 @@ async function preencherMM(raiz: HTMLElement, id: number): Promise<void> {
   try {
     const indice = await carregarIndice();
     if (id !== renderAtual || !el.isConnected) return;
-    const tops = topsNacionais(indice);
-    const total = indice.modelos
-      .filter((m) => ehVeiculo(m.grupo))
-      .reduce((a, m) => a + m.total, 0);
+    const comModelo = lerComModeloDoHash(window.location.hash);
+    const tops = topsNacionais(indice, { comModelo });
+    let ordemMarcas: EstadoOrdemMmBr = { ...ORDEM_MM_BR_PADRAO };
+    let ordemModelos: EstadoOrdemMmBr = { ...ORDEM_MM_BR_PADRAO };
+
+    const htmlTabelas = () =>
+      tabelaMM(indice, "marca", tops.marcas, tops.totalMarcas, ordemMarcas) +
+      tabelaMM(indice, "modelo", tops.modelos, tops.totalModelos, ordemModelos);
+
     el.innerHTML =
-      `<section class="secao"><h3>Marcas e modelos mais comuns no Brasil</h3>` +
-      `<div class="lug-mm-colunas">${tabelaMM(indice, "marca", tops.marcas, total)}${tabelaMM(indice, "modelo", tops.modelos, total)}</div>` +
-      `<p class="nota">Sem contar reboques e máquinas. Porcentagem sobre os veículos com marca e modelo de veículo. RENAVAM, ${esc(formatarMes(indice.mes))}.</p>` +
+      `<section class="secao" data-br-mm-secao><h3>Marcas e modelos mais comuns no Brasil</h3>` +
+      `<div class="lug-mm-colunas" data-br-mm-colunas>${htmlTabelas()}</div>` +
+      `<p class="nota">Sem contar reboques e máquinas. Porcentagem sobre os veículos com marca e modelo de veículo` +
+      (comModelo ? ` (ignorando &quot;Sem modelo informado&quot;)` : "") +
+      `. Clique no título de uma coluna para ordenar (de novo para inverter). RENAVAM, ${esc(formatarMes(indice.mes))}.</p>` +
       `<p class="nota"><a href="#/ranking">Ver o ranking completo de marcas e modelos do Brasil</a></p>` +
       `</section>` +
       renderizarSecoesExclusivosLugar(exclusivosDoBrasil(indice), {
@@ -945,20 +1016,62 @@ async function preencherMM(raiz: HTMLElement, id: number): Promise<void> {
         complemento: "no país",
       });
     el.removeAttribute("aria-busy");
+
+    const redesenharMm = (
+      tipo: "marca" | "modelo",
+      manterFoco?: ColunaOrdemMmBr,
+    ) => {
+      const colunas = el.querySelector<HTMLElement>("[data-br-mm-colunas]");
+      if (colunas) colunas.innerHTML = htmlTabelas();
+      if (manterFoco) {
+        const attr =
+          tipo === "marca" ? "data-br-marca-ordem" : "data-br-modelo-ordem";
+        el.querySelector<HTMLButtonElement>(`[${attr}="${manterFoco}"]`)?.focus(
+          { preventScroll: true },
+        );
+      }
+      void aplicarFotos(el, () => id === renderAtual);
+    };
+
     const baixarMm = (tipo: "marca" | "modelo") => {
       const itens = tipo === "marca" ? tops.marcas : tops.modelos;
       if (!itens.length) return;
+      const total = tipo === "marca" ? tops.totalMarcas : tops.totalModelos;
+      const ordem = tipo === "marca" ? ordemMarcas : ordemModelos;
       baixarCsv(
         nomeArquivoCsvMmBrasil(tipo),
-        csvMmBrasil(tipo, itensMmCsv(indice, tipo, itens, total)),
+        csvMmBrasil(
+          tipo,
+          ordenarMmBrasil(linhasMmBrasil(indice, tipo, itens, total), ordem),
+        ),
       );
     };
-    el.querySelector("[data-br-marcas-csv]")?.addEventListener("click", () =>
-      baixarMm("marca"),
-    );
-    el.querySelector("[data-br-modelos-csv]")?.addEventListener("click", () =>
-      baixarMm("modelo"),
-    );
+
+    el.addEventListener("click", (ev) => {
+      const t = (ev.target as Element | null)?.closest?.(
+        "[data-br-marcas-csv], [data-br-modelos-csv], [data-br-marca-ordem], [data-br-modelo-ordem]",
+      );
+      if (!t || !el.contains(t)) return;
+      if (t.matches("[data-br-marcas-csv]")) {
+        baixarMm("marca");
+        return;
+      }
+      if (t.matches("[data-br-modelos-csv]")) {
+        baixarMm("modelo");
+        return;
+      }
+      const colMarca = t.getAttribute("data-br-marca-ordem") ?? "";
+      if (ehColunaOrdemMmBr(colMarca)) {
+        ordemMarcas = proximaOrdemMmBr(ordemMarcas, colMarca);
+        redesenharMm("marca", colMarca);
+        return;
+      }
+      const colModelo = t.getAttribute("data-br-modelo-ordem") ?? "";
+      if (ehColunaOrdemMmBr(colModelo)) {
+        ordemModelos = proximaOrdemMmBr(ordemModelos, colModelo);
+        redesenharMm("modelo", colModelo);
+      }
+    });
     void aplicarFotos(el, () => id === renderAtual);
   } catch (erro) {
     console.error(erro);

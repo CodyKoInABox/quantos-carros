@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ORDEM_MM_BR_PADRAO,
   ORDEM_REGIOES_BR_PADRAO,
   ORDEM_TIPOS_BR_PADRAO,
   crescimentoDesdeInicio,
@@ -9,8 +10,10 @@ import {
   csvMmBrasil,
   csvRegioesBrasil,
   csvTiposBrasil,
+  direcaoPadraoColunaMmBr,
   direcaoPadraoColunaRegioesBr,
   direcaoPadraoColunaTiposBr,
+  ehColunaOrdemMmBr,
   ehColunaOrdemRegioesBr,
   ehColunaOrdemTiposBr,
   ehOrdemEstados,
@@ -23,17 +26,20 @@ import {
   nomeArquivoCsvRegioesBrasil,
   nomeArquivoCsvTiposBrasil,
   ordenarEstados,
+  ordenarMmBrasil,
   ordenarRegioesBrasil,
   ordenarTiposBrasil,
+  proximaOrdemMmBr,
   proximaOrdemRegioesBr,
   proximaOrdemTiposBr,
 } from "./brasil";
-import type { LinhaRegiao } from "./brasil";
+import type { LinhaMmBrasil, LinhaRegiao } from "./brasil";
 import { BOM_UTF8 } from "./csv";
 import { lerRota } from "./rotas";
 import { buscar, criarIndice, criarIndiceLugares } from "./busca";
 import {
   frasesBrasil,
+  linhasMmBrasil,
   tabelaEstadosBrasil,
   topsNacionais,
 } from "./pagina-brasil";
@@ -96,6 +102,7 @@ describe("rota #/brasil", () => {
     expect(lerRota("#/brasil")).toEqual({ pagina: "brasil" });
     expect(lerRota("#/brasil/")).toEqual({ pagina: "brasil" });
     expect(lerRota("#/BRASIL")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/brasil?com_modelo=1")).toEqual({ pagina: "brasil" });
     expect(lerRota("#/brasilx")).toEqual({ pagina: "mapa" });
   });
   it("não muda as outras rotas", () => {
@@ -317,6 +324,56 @@ describe("textos e marcas", () => {
     });
     expect(t.marcas.map((m) => m.id)).toEqual([2, 0]);
     expect(t.modelos).toHaveLength(1);
+    expect(t.totalMarcas).toBe(14);
+    expect(t.totalModelos).toBe(3);
+  });
+
+  it("com ?com_modelo=1 omite Sem modelo informado nos modelos", () => {
+    const indice = {
+      marcas: [
+        {
+          id: 0,
+          nome: "Fiat",
+          slug: "fiat",
+          grupo: "veiculo" as const,
+          total: 20,
+          arquivo: -1,
+        },
+      ],
+      modelos: [
+        {
+          id: 0,
+          marca: 0,
+          nome: "Uno",
+          slug: "uno",
+          grupo: "veiculo" as const,
+          total: 8,
+        },
+        {
+          id: 1,
+          marca: 0,
+          nome: "Sem modelo informado",
+          slug: "sem-modelo-informado",
+          grupo: "veiculo" as const,
+          total: 100,
+        },
+        {
+          id: 2,
+          marca: 0,
+          nome: "Palio",
+          slug: "palio",
+          grupo: "veiculo" as const,
+          total: 5,
+        },
+      ],
+    };
+    const semFiltro = topsNacionais(indice);
+    expect(semFiltro.modelos.map((m) => m.id)).toEqual([1, 0, 2]);
+    expect(semFiltro.totalModelos).toBe(113);
+    const comModelo = topsNacionais(indice, { comModelo: true });
+    expect(comModelo.modelos.map((m) => m.id)).toEqual([0, 2]);
+    expect(comModelo.totalModelos).toBe(13);
+    expect(comModelo.marcas.map((m) => m.id)).toEqual([0]);
   });
 });
 
@@ -604,5 +661,149 @@ describe("CSV das tabelas de #/brasil", () => {
     expect(nomeArquivoCsvMmBrasil("modelo")).toBe(
       "quantos-carros-brasil-modelos.csv",
     );
+  });
+
+  it("marcas e modelos: CSV acompanha a ordem ativa (nome A–Z)", () => {
+    const linhas: LinhaMmBrasil[] = [
+      { id: 2, nome: "Volkswagen", qtd: 100, pct: 50 },
+      { id: 1, nome: "Fiat", qtd: 80, pct: 40 },
+      { id: 0, nome: "Chevrolet", qtd: 20, pct: 10 },
+    ];
+    const ordenadas = ordenarMmBrasil(linhas, {
+      coluna: "nome",
+      direcao: "asc",
+    });
+    const l = linhasCsv(csvMmBrasil("marca", ordenadas));
+    expect(l[1]).toBe("Chevrolet;20;10,0");
+    expect(l[2]).toBe("Fiat;80;40,0");
+    expect(l[3]).toBe("Volkswagen;100;50,0");
+  });
+});
+
+describe("ordenarMmBrasil / proximaOrdemMmBr", () => {
+  const linhas: LinhaMmBrasil[] = [
+    { id: 2, nome: "Volkswagen", qtd: 100, pct: 50 },
+    { id: 1, nome: "Fiat", qtd: 80, pct: 40 },
+    { id: 0, nome: "Chevrolet", qtd: 100, pct: 50 },
+    { id: 3, nome: "Sem pct", qtd: 10, pct: null },
+  ];
+  const ids = (ordem: Parameters<typeof ordenarMmBrasil>[1]) =>
+    ordenarMmBrasil(linhas, ordem).map((l) => l.id);
+
+  it("reconhece colunas e direção padrão", () => {
+    expect(ehColunaOrdemMmBr("qtd")).toBe(true);
+    expect(ehColunaOrdemMmBr("pct")).toBe(true);
+    expect(ehColunaOrdemMmBr("nome")).toBe(true);
+    expect(ehColunaOrdemMmBr("total")).toBe(false);
+    expect(direcaoPadraoColunaMmBr("nome")).toBe("asc");
+    expect(direcaoPadraoColunaMmBr("qtd")).toBe("desc");
+    expect(direcaoPadraoColunaMmBr("pct")).toBe("desc");
+    expect(ORDEM_MM_BR_PADRAO).toEqual({ coluna: "qtd", direcao: "desc" });
+  });
+
+  it("primeiro clique usa padrão; segundo inverte; trocar coluna reinicia", () => {
+    const a = proximaOrdemMmBr(ORDEM_MM_BR_PADRAO, "pct");
+    expect(a).toEqual({ coluna: "pct", direcao: "desc" });
+    expect(proximaOrdemMmBr(a, "pct")).toEqual({
+      coluna: "pct",
+      direcao: "asc",
+    });
+    expect(proximaOrdemMmBr(a, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "asc",
+    });
+    const n = proximaOrdemMmBr(ORDEM_MM_BR_PADRAO, "nome");
+    expect(n).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(proximaOrdemMmBr(n, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "desc",
+    });
+  });
+
+  it("qtd desc/asc com desempate por id", () => {
+    // Chevrolet (0) e Volkswagen (2) empatam em 100 → id menor primeiro
+    expect(ids({ coluna: "qtd", direcao: "desc" })).toEqual([0, 2, 1, 3]);
+    expect(ids({ coluna: "qtd", direcao: "asc" })).toEqual([3, 1, 0, 2]);
+  });
+
+  it("pct desc/asc; nulls no fim", () => {
+    expect(ids({ coluna: "pct", direcao: "desc" })).toEqual([0, 2, 1, 3]);
+    expect(ids({ coluna: "pct", direcao: "asc" })).toEqual([1, 0, 2, 3]);
+  });
+
+  it("nome A–Z / Z–A; empate por qtd desc e id", () => {
+    expect(ids({ coluna: "nome", direcao: "asc" })).toEqual([0, 1, 3, 2]);
+    expect(ids({ coluna: "nome", direcao: "desc" })).toEqual([2, 3, 1, 0]);
+    const empate: LinhaMmBrasil[] = [
+      { id: 2, nome: "X", qtd: 1, pct: 0 },
+      { id: 1, nome: "X", qtd: 9, pct: 0 },
+    ];
+    expect(
+      ordenarMmBrasil(empate, { coluna: "nome", direcao: "asc" }).map(
+        (l) => l.id,
+      ),
+    ).toEqual([1, 2]);
+  });
+
+  it("não muta a lista original", () => {
+    const orig = linhas.map((l) => l.id);
+    ordenarMmBrasil(linhas, { coluna: "nome", direcao: "asc" });
+    expect(linhas.map((l) => l.id)).toEqual(orig);
+  });
+
+  it("linhasMmBrasil + comModelo: CSV na ordem ativa sem Sem modelo informado", () => {
+    const indice = {
+      marcas: [
+        {
+          id: 0,
+          nome: "Fiat",
+          slug: "fiat",
+          grupo: "veiculo" as const,
+          total: 20,
+          arquivo: -1,
+        },
+      ],
+      modelos: [
+        {
+          id: 0,
+          marca: 0,
+          nome: "Uno",
+          slug: "uno",
+          grupo: "veiculo" as const,
+          total: 8,
+        },
+        {
+          id: 1,
+          marca: 0,
+          nome: "Sem modelo informado",
+          slug: "sem-modelo-informado",
+          grupo: "veiculo" as const,
+          total: 100,
+        },
+        {
+          id: 2,
+          marca: 0,
+          nome: "Palio",
+          slug: "palio",
+          grupo: "veiculo" as const,
+          total: 5,
+        },
+      ],
+    };
+    const tops = topsNacionais(indice, { comModelo: true });
+    const base = linhasMmBrasil(
+      indice,
+      "modelo",
+      tops.modelos,
+      tops.totalModelos,
+    );
+    const ordenadas = ordenarMmBrasil(base, {
+      coluna: "nome",
+      direcao: "asc",
+    });
+    expect(ordenadas.map((l) => l.nome)).toEqual(["Fiat Palio", "Fiat Uno"]);
+    const l = linhasCsv(csvMmBrasil("modelo", ordenadas));
+    expect(l[1]).toBe("Fiat Palio;5;38,5");
+    expect(l[2]).toBe("Fiat Uno;8;61,5");
   });
 });
