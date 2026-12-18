@@ -59,6 +59,12 @@ export const SLUG_GASOLINA_PRESET = "gasolina";
 export const SLUG_ETANOL_PRESET = "alcool";
 
 /**
+ * Gás natural veicular (GNV) puro em `dim/meta.json` → `combustivel`.
+ * Mesmo alvo do cartão “Mais veículos a GNV (%)” dos Destaques.
+ */
+export const SLUG_GNV_PRESET = "gas-natural-veicular";
+
+/**
  * Alienação fiduciária em `dim/meta.json` → `restricao`.
  * Mesmo alvo do cartão “Mais veículos financiados …” dos Destaques.
  */
@@ -98,6 +104,11 @@ export const SLUG_BRANCOS_PRESET = "branca";
  * Cor preta em `dim/meta.json` → `cor` (`preta`).
  */
 export const SLUG_PRETOS_PRESET = "preta";
+
+/**
+ * Cor prata em `dim/meta.json` → `cor` (`prata`).
+ */
+export const SLUG_PRATA_PRESET = "prata";
 
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
@@ -244,6 +255,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
     periodo: PERIODO_ATUAL,
   },
   {
+    id: "gnv",
+    rotulo: "GNV (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "combustivel", valor: SLUG_GNV_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
     id: "financiados",
     rotulo: "Financiados (%)",
     selecao: {
@@ -317,6 +339,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "cor", valor: SLUG_PRETOS_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "prata",
+    rotulo: "Prata (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_PRATA_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
