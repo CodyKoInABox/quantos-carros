@@ -6,25 +6,31 @@ import {
   controlesListaMunicipiosVisiveis,
   csvMunicipiosEstado,
   ehOrdemMunicipiosEstado,
+  ehRotaMunicipiosLugar,
   fatiarMunicipiosEstado,
   filtrarMunicipiosEstado,
   filtrarMunicipiosPorFavoritas,
   filtrarMunicipiosPorPorte,
   filtrarMunicipiosPorUf,
+  hashMunicipiosLugar,
+  lerBuscaMunicipiosLugar,
   limiteInicialMunicipios,
   linkCompararTopMunicipios,
   nomeArquivoCsvMunicipiosEstado,
   ordenarMunicipiosEstado,
+  pathMunicipiosLugar,
   prepararMunicipiosEstado,
   proximoLimiteMunicipios,
   resumirMunicipiosEstado,
   rotuloCompararTopMunicipios,
   rotuloTodasUfs,
+  sincronizarUrlMunicipiosLugar,
   textoContagemMunicipios,
   ufsOrdenadas,
 } from "./municipios-estado";
 import type { MunicipioLugar } from "./regiao-estado";
 import type { PorteMunicipio } from "./ranking-municipios";
+import { lerRota } from "./rotas";
 
 const m = (
   codigo: string,
@@ -676,5 +682,162 @@ describe("resumirMunicipiosEstado", () => {
   it("frotaTotalEscopo 0 → pctEscopo null mesmo com subconjunto", () => {
     const r = resumirMunicipiosEstado(lista.slice(0, 1), 0, lista.length);
     expect(r.pctEscopo).toBeNull();
+  });
+});
+
+describe("busca textual na URL (#/estado e #/regiao ?q=)", () => {
+  it("lê ?q= isolado, com trim e combinado com outros params", () => {
+    expect(lerBuscaMunicipiosLugar("#/estado/SP")).toBe("");
+    expect(lerBuscaMunicipiosLugar("#/estado/SP?q=campinas")).toBe("campinas");
+    expect(lerBuscaMunicipiosLugar("#/estado/sp?q=%20campinas%20")).toBe(
+      "campinas",
+    );
+    expect(lerBuscaMunicipiosLugar("#/estado/SP?com_modelo=1&q=campinas")).toBe(
+      "campinas",
+    );
+    expect(lerBuscaMunicipiosLugar("#/regiao/sul?q=porto")).toBe("porto");
+    expect(lerBuscaMunicipiosLugar("#/regiao/sul?q=%20porto%20alegre%20")).toBe(
+      "porto alegre",
+    );
+    expect(lerBuscaMunicipiosLugar("#/regiao/sul?com_modelo=1&q=porto")).toBe(
+      "porto",
+    );
+    expect(lerBuscaMunicipiosLugar("#/brasil?q=nordeste")).toBe("");
+    expect(lerBuscaMunicipiosLugar("#/ranking/municipios?q=curitiba")).toBe("");
+    expect(lerBuscaMunicipiosLugar("#/estado/SP?q=")).toBe("");
+    expect(lerBuscaMunicipiosLugar("#/regiao/sul?q=+++")).toBe("");
+    expect(ehRotaMunicipiosLugar("#/estado/SP?q=x")).toBe(true);
+    expect(ehRotaMunicipiosLugar("#/regiao/sul?q=x")).toBe(true);
+  });
+
+  it("hash omite ?q= vazio e preserva demais params", () => {
+    expect(hashMunicipiosLugar({ tipo: "estado", uf: "sp" })).toBe(
+      "#/estado/SP",
+    );
+    expect(hashMunicipiosLugar({ tipo: "estado", uf: "SP" }, "   ")).toBe(
+      "#/estado/SP",
+    );
+    expect(hashMunicipiosLugar({ tipo: "estado", uf: "SP" }, "campinas")).toBe(
+      "#/estado/SP?q=campinas",
+    );
+    expect(hashMunicipiosLugar({ tipo: "estado", uf: "SP" }, "sao jose")).toBe(
+      "#/estado/SP?q=sao%20jose",
+    );
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "campinas",
+        "#/estado/SP?com_modelo=1",
+      ),
+    ).toBe("#/estado/SP?com_modelo=1&q=campinas");
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "",
+        "#/estado/SP?com_modelo=1&q=campinas",
+      ),
+    ).toBe("#/estado/SP?com_modelo=1");
+    expect(hashMunicipiosLugar({ tipo: "regiao", slug: "Sul" }, "porto")).toBe(
+      "#/regiao/sul?q=porto",
+    );
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "regiao", slug: "sul" },
+        "porto",
+        "#/regiao/sul?com_modelo=1",
+      ),
+    ).toBe("#/regiao/sul?com_modelo=1&q=porto");
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "x",
+        "#/estado/RJ?com_modelo=1",
+      ),
+    ).toBe("#/estado/SP?q=x");
+    expect(pathMunicipiosLugar({ tipo: "regiao", slug: "centro-oeste" })).toBe(
+      "#/regiao/centro-oeste",
+    );
+  });
+
+  it("ida e volta: lerBusca + hash com ?q=", () => {
+    for (const q of ["", "campinas", "sao jose"] as const) {
+      const hash = hashMunicipiosLugar({ tipo: "estado", uf: "SP" }, q);
+      expect(lerBuscaMunicipiosLugar(hash)).toBe(q.trim());
+      expect(lerRota(hash)).toEqual({ pagina: "estado", uf: "SP" });
+    }
+    for (const q of ["", "porto", "porto alegre"] as const) {
+      const hash = hashMunicipiosLugar({ tipo: "regiao", slug: "sul" }, q);
+      expect(lerBuscaMunicipiosLugar(hash)).toBe(q.trim());
+      expect(lerRota(hash)).toEqual({ pagina: "regiao", slug: "sul" });
+    }
+  });
+
+  it("carregamento inicial: ?q= filtra municípios do estado e da região", () => {
+    const qSp = lerBuscaMunicipiosLugar("#/estado/SP?q=campinas");
+    expect(qSp).toBe("campinas");
+    const filtradosSp = filtrarMunicipiosEstado(lista, qSp);
+    expect(filtradosSp.map((m) => m.nome)).toEqual(["Campinas"]);
+    expect(
+      filtrarMunicipiosEstado(lista, lerBuscaMunicipiosLugar("#/estado/SP")),
+    ).toHaveLength(lista.length);
+
+    const listaSul = [
+      m("4106902", "Curitiba", 400, 400, "PR"),
+      m("4314902", "Porto Alegre", 500, 500, "RS"),
+      m("4205407", "Florianópolis", 200, 200, "SC"),
+      m("4305108", "Porto Alegre do Sul", 10, 10, "RS"),
+    ];
+    const qSul = lerBuscaMunicipiosLugar("#/regiao/sul?q=porto");
+    expect(qSul).toBe("porto");
+    const filtradosSul = filtrarMunicipiosEstado(listaSul, qSul);
+    expect(filtradosSul.map((m) => m.nome).sort()).toEqual([
+      "Porto Alegre",
+      "Porto Alegre do Sul",
+    ]);
+  });
+
+  it("sincronizarUrlMunicipiosLugar usa replaceState e não reescreve se igual", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const hashEstado = sincronizarUrlMunicipiosLugar(
+      { tipo: "estado", uf: "SP" },
+      "campinas",
+      { hashAtual: "#/estado/SP", replaceState },
+    );
+    expect(hashEstado).toBe("#/estado/SP?q=campinas");
+    expect(calls).toEqual(["#/estado/SP?q=campinas"]);
+
+    calls.length = 0;
+    sincronizarUrlMunicipiosLugar({ tipo: "estado", uf: "SP" }, "campinas", {
+      hashAtual: "#/estado/SP?q=campinas",
+      replaceState,
+    });
+    expect(calls).toEqual([]);
+
+    sincronizarUrlMunicipiosLugar({ tipo: "estado", uf: "SP" }, "", {
+      hashAtual: "#/estado/SP?com_modelo=1&q=campinas",
+      replaceState,
+    });
+    expect(calls).toEqual(["#/estado/SP?com_modelo=1"]);
+
+    calls.length = 0;
+    const hashRegiao = sincronizarUrlMunicipiosLugar(
+      { tipo: "regiao", slug: "sul" },
+      "porto",
+      { hashAtual: "#/regiao/sul", replaceState },
+    );
+    expect(hashRegiao).toBe("#/regiao/sul?q=porto");
+    expect(calls).toEqual(["#/regiao/sul?q=porto"]);
+
+    sincronizarUrlMunicipiosLugar({ tipo: "regiao", slug: "sul" }, "", {
+      hashAtual: "#/regiao/sul?com_modelo=1&q=porto",
+      replaceState,
+    });
+    expect(calls).toEqual([
+      "#/regiao/sul?q=porto",
+      "#/regiao/sul?com_modelo=1",
+    ]);
   });
 });

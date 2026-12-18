@@ -12,6 +12,92 @@ export type { PorteMunicipio };
 export type EscopoCsvMunicipiosEstado =
   { tipo: "estado"; uf: string } | { tipo: "regiao"; slug: string };
 
+/** Escopo da URL da tabela de municípios (`#/estado/<uf>` ou `#/regiao/<slug>`). */
+export type EscopoUrlMunicipiosLugar =
+  { tipo: "estado"; uf: string } | { tipo: "regiao"; slug: string };
+
+/** Limite da busca textual na URL (mesmo teto de destaques / rankings). */
+export const MAX_BUSCA_MUNICIPIOS_LUGAR = 80;
+
+function partesHash(hash: string): [string, string] {
+  const i = hash.indexOf("?");
+  return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
+}
+
+/** Path canônico (`#/estado/SP` ou `#/regiao/sul`) a partir do escopo. */
+export function pathMunicipiosLugar(escopo: EscopoUrlMunicipiosLugar): string {
+  return escopo.tipo === "estado"
+    ? "#/estado/" + escopo.uf.toUpperCase()
+    : "#/regiao/" + escopo.slug.toLowerCase();
+}
+
+/**
+ * O hash é `#/estado/<uf>` ou `#/regiao/<slug>`? Ignora query
+ * (`?q=`, `?com_modelo=1`, …).
+ */
+export function ehRotaMunicipiosLugar(hash: string): boolean {
+  const path = partesHash(hash)[0];
+  return (
+    /^#\/estado\/[a-z]{2}\/?$/i.test(path) ||
+    /^#\/regiao\/[a-z0-9-]+\/?$/i.test(path)
+  );
+}
+
+/**
+ * Lê a busca textual do hash (`?q=`). Trim de espaços; vazia quando ausente
+ * ou só whitespace. Fora de `#/estado` / `#/regiao`, devolve `""`.
+ */
+export function lerBuscaMunicipiosLugar(hash: string): string {
+  if (!ehRotaMunicipiosLugar(hash)) return "";
+  return (new URLSearchParams(partesHash(hash)[1]).get("q") ?? "")
+    .trim()
+    .slice(0, MAX_BUSCA_MUNICIPIOS_LUGAR);
+}
+
+/**
+ * Hash canônico de `#/estado/<uf>` ou `#/regiao/<slug>` com busca textual
+ * opcional (`?q=` omitido quando vazio após trim). Preserva os demais query
+ * params de `hashAtual` quando o path for o mesmo (ex.: `?com_modelo=1`).
+ */
+export function hashMunicipiosLugar(
+  escopo: EscopoUrlMunicipiosLugar,
+  q: string = "",
+  hashAtual: string = "",
+): string {
+  const base = pathMunicipiosLugar(escopo);
+  const pathAtual = partesHash(hashAtual)[0].replace(/\/$/, "");
+  const mesmaRota = pathAtual.toLowerCase() === base.toLowerCase();
+  const p = new URLSearchParams(mesmaRota ? partesHash(hashAtual)[1] : "");
+  const busca = q.trim().slice(0, MAX_BUSCA_MUNICIPIOS_LUGAR);
+  if (busca) p.set("q", busca);
+  else p.delete("q");
+  const qs = p.toString().replace(/\+/g, "%20");
+  return base + (qs ? "?" + qs : "");
+}
+
+/**
+ * Atualiza o hash de `#/estado` / `#/regiao` via `history.replaceState` (não
+ * `pushState`, para não poluir o histórico ao digitar letra a letra).
+ * Retorna o hash canônico; só chama `replaceState` se mudou.
+ */
+export function sincronizarUrlMunicipiosLugar(
+  escopo: EscopoUrlMunicipiosLugar,
+  q: string,
+  deps: {
+    hashAtual: string;
+    replaceState: (data: unknown, unused: string, url: string) => void;
+  } = {
+    hashAtual: typeof location !== "undefined" ? location.hash : "",
+    replaceState: (data, unused, url) => {
+      history.replaceState(data, unused, url);
+    },
+  },
+): string {
+  const novo = hashMunicipiosLugar(escopo, q, deps.hashAtual);
+  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  return novo;
+}
+
 export type OpcoesCsvMunicipiosEstado = {
   /** Se definido, inclui a coluna crescimento_2013_2026_pct. */
   crescimentos?: ReadonlyMap<string, number | null> | null;

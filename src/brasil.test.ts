@@ -17,7 +17,10 @@ import {
   ehColunaOrdemRegioesBr,
   ehColunaOrdemTiposBr,
   ehOrdemEstados,
+  ehRotaBrasil,
   filtrarEstadosBrasil,
+  hashBrasil,
+  lerBuscaBrasil,
   linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
   linhasEstados,
@@ -33,6 +36,7 @@ import {
   proximaOrdemMmBr,
   proximaOrdemRegioesBr,
   proximaOrdemTiposBr,
+  sincronizarUrlBrasil,
   textoContagemEstadosBrasil,
 } from "./brasil";
 import type { LinhaMmBrasil, LinhaRegiao } from "./brasil";
@@ -105,6 +109,10 @@ describe("rota #/brasil", () => {
     expect(lerRota("#/brasil/")).toEqual({ pagina: "brasil" });
     expect(lerRota("#/BRASIL")).toEqual({ pagina: "brasil" });
     expect(lerRota("#/brasil?com_modelo=1")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/brasil?q=nordeste")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/brasil?com_modelo=1&q=nordeste")).toEqual({
+      pagina: "brasil",
+    });
     expect(lerRota("#/brasilx")).toEqual({ pagina: "mapa" });
   });
   it("não muda as outras rotas", () => {
@@ -286,6 +294,89 @@ describe("filtrarEstadosBrasil / textoContagemEstadosBrasil", () => {
     const orig = es.map((l) => l.uf);
     filtrarEstadosBrasil(es, "SC");
     expect(es.map((l) => l.uf)).toEqual(orig);
+  });
+});
+
+describe("busca textual na URL (#/brasil ?q=)", () => {
+  it("lê ?q= isolado, com trim e combinado com outros params", () => {
+    expect(lerBuscaBrasil("#/brasil")).toBe("");
+    expect(lerBuscaBrasil("#/brasil?q=nordeste")).toBe("nordeste");
+    expect(lerBuscaBrasil("#/brasil?q=%20sul%20")).toBe("sul");
+    expect(lerBuscaBrasil("#/brasil?com_modelo=1&q=nordeste")).toBe("nordeste");
+    expect(lerBuscaBrasil("#/brasil?q=nordeste&com_modelo=1")).toBe("nordeste");
+    expect(lerBuscaBrasil("#/destaques?q=nordeste")).toBe("");
+    expect(lerBuscaBrasil("#/estado/SP?q=campinas")).toBe("");
+    expect(lerBuscaBrasil("#/brasil?q=")).toBe("");
+    expect(lerBuscaBrasil("#/brasil?q=+++")).toBe("");
+    expect(ehRotaBrasil("#/brasil?q=sul")).toBe(true);
+  });
+
+  it("hash omite ?q= vazio e preserva demais params", () => {
+    expect(hashBrasil("")).toBe("#/brasil");
+    expect(hashBrasil("   ")).toBe("#/brasil");
+    expect(hashBrasil("nordeste")).toBe("#/brasil?q=nordeste");
+    expect(hashBrasil("rio grande")).toBe("#/brasil?q=rio%20grande");
+    expect(hashBrasil("nordeste", "#/brasil?com_modelo=1")).toBe(
+      "#/brasil?com_modelo=1&q=nordeste",
+    );
+    expect(hashBrasil("", "#/brasil?com_modelo=1&q=nordeste")).toBe(
+      "#/brasil?com_modelo=1",
+    );
+    expect(hashBrasil("sul", "#/destaques?com_modelo=1")).toBe(
+      "#/brasil?q=sul",
+    );
+  });
+
+  it("ida e volta: lerBusca + hash com ?q=", () => {
+    for (const q of ["", "nordeste", "rio grande"] as const) {
+      const hash = hashBrasil(q);
+      expect(lerBuscaBrasil(hash)).toBe(q.trim());
+      expect(lerRota(hash)).toEqual({ pagina: "brasil" });
+    }
+    const comModelo = hashBrasil("sul", "#/brasil?com_modelo=1");
+    expect(lerBuscaBrasil(comModelo)).toBe("sul");
+    expect(comModelo).toContain("com_modelo=1");
+  });
+
+  it("carregamento inicial: ?q= filtra a tabela de estados", () => {
+    const es = linhasEstados(dados, cresc);
+    const q = lerBuscaBrasil("#/brasil?q=nordeste");
+    expect(q).toBe("nordeste");
+    const filtradas = filtrarEstadosBrasil(es, q);
+    expect(filtradas.map((l) => l.uf).sort()).toEqual(["BA"]);
+    expect(filtrarEstadosBrasil(es, lerBuscaBrasil("#/brasil"))).toHaveLength(
+      es.length,
+    );
+    const html = tabelaEstadosBrasil(dados, cresc, "total", q);
+    expect(html).toContain("Bahia");
+    expect(html).not.toContain("<tfoot>");
+    expect(html).toContain('aria-sort="descending"');
+  });
+
+  it("sincronizarUrlBrasil usa replaceState e não reescreve se igual", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const hash = sincronizarUrlBrasil("nordeste", {
+      hashAtual: "#/brasil",
+      replaceState,
+    });
+    expect(hash).toBe("#/brasil?q=nordeste");
+    expect(calls).toEqual(["#/brasil?q=nordeste"]);
+
+    calls.length = 0;
+    sincronizarUrlBrasil("nordeste", {
+      hashAtual: "#/brasil?q=nordeste",
+      replaceState,
+    });
+    expect(calls).toEqual([]);
+
+    sincronizarUrlBrasil("", {
+      hashAtual: "#/brasil?com_modelo=1&q=nordeste",
+      replaceState,
+    });
+    expect(calls).toEqual(["#/brasil?com_modelo=1"]);
   });
 });
 

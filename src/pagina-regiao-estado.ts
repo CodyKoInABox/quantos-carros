@@ -117,6 +117,7 @@ import {
   ehOrdemMunicipiosEstado,
   fatiarMunicipiosEstado,
   infoOrdemMunicipiosEstado,
+  lerBuscaMunicipiosLugar,
   limiteInicialMunicipios,
   linkCompararTopMunicipios,
   nomeArquivoCsvMunicipiosEstado,
@@ -125,10 +126,12 @@ import {
   resumirMunicipiosEstado,
   rotuloCompararTopMunicipios,
   rotuloTodasUfs,
+  sincronizarUrlMunicipiosLugar,
   textoContagemMunicipios,
   ufsOrdenadas,
 } from "./municipios-estado";
 import type {
+  EscopoUrlMunicipiosLugar,
   OrdemMunicipiosEstado,
   ResumoMunicipiosEstado,
 } from "./municipios-estado";
@@ -940,8 +943,13 @@ export function montarTabelaMunicipiosEstado(
   const totalMunicipiosEscopo = lista.length;
   const setFav = new Set(lerFavoritos());
   const qtdFavNoLugar = contarFavoritasNoLugar(lista, setFav);
+  const escopoUrl: EscopoUrlMunicipiosLugar =
+    escopo.tipo === "estado"
+      ? { tipo: "estado", uf: escopo.uf }
+      : { tipo: "regiao", slug: escopo.slug };
+  // Carregamento inicial: preenche o campo a partir de ?q=.
   const estado: EstadoTabelaMun = {
-    texto: "",
+    texto: lerBuscaMunicipiosLugar(window.location.hash),
     uf: "",
     porte: "",
     somenteFavoritas: false,
@@ -992,6 +1000,7 @@ export function montarTabelaMunicipiosEstado(
     `. O CSV acompanha o filtro, os demais controles e a ordem ativa.</p></section>`;
 
   const busca = el.querySelector<HTMLInputElement>("#lug-mun-busca");
+  if (busca && estado.texto) busca.value = estado.texto;
   const selUf = el.querySelector<HTMLSelectElement>(".lug-mun-uf");
   const selPorte = el.querySelector<HTMLSelectElement>(".lug-mun-porte");
   const sel = el.querySelector<HTMLSelectElement>(".lug-mun-ordem");
@@ -1089,6 +1098,7 @@ export function montarTabelaMunicipiosEstado(
     if (selUf) selUf.value = "";
     if (selPorte) selPorte.value = "";
     if (chkFav) chkFav.checked = false;
+    sincronizarUrlMunicipiosLugar(escopoUrl, "");
     resetLimite();
     redesenhar();
     busca?.focus({ preventScroll: true });
@@ -1096,6 +1106,7 @@ export function montarTabelaMunicipiosEstado(
 
   const aoBuscar = () => {
     estado.texto = busca?.value ?? "";
+    sincronizarUrlMunicipiosLugar(escopoUrl, estado.texto);
     resetLimite();
     redesenhar();
   };

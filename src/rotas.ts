@@ -103,10 +103,12 @@ export function lerRota(
     hash.split("?")[0]!,
   );
   if (mo) return { pagina: "modelo", marca: mo[1]!, modelo: mo[2]! };
-  // Aceita query (`?com_modelo=1`); a lógica do filtro fica em pagina-regiao-estado.ts.
+  // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em municipios-estado.ts /
+  // pagina-regiao-estado.ts.
   const es = /^#\/estado\/([a-z]{2})\/?$/i.exec(hash.split("?")[0]!);
   if (es) return { pagina: "estado", uf: es[1]!.toUpperCase() };
-  // Aceita query (`?com_modelo=1`); a lógica do filtro fica em pagina-brasil.ts.
+  // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em brasil.ts /
+  // pagina-brasil.ts.
   if (/^#\/brasil\/?$/i.test(hash.split("?")[0]!)) return { pagina: "brasil" };
   // Aceita query (`?uf=`, `?regiao=`, `?tema=`, `?q=`); a lógica do filtro fica em destaques.ts.
   if (/^#\/destaques\/?$/i.test(hash.split("?")[0]!))
@@ -115,7 +117,8 @@ export function lerRota(
   if (/^#\/exclusivos\/?$/i.test(hash.split("?")[0]!))
     return { pagina: "exclusivos" };
   if (/^#\/sobre\/?$/i.test(hash)) return { pagina: "sobre" };
-  // Aceita query (`?com_modelo=1`); a lógica do filtro fica em pagina-regiao-estado.ts.
+  // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em municipios-estado.ts /
+  // pagina-regiao-estado.ts.
   const rg = /^#\/regiao\/([a-z-]+)\/?$/i.exec(hash.split("?")[0]!);
   if (rg) return { pagina: "regiao", slug: rg[1]!.toLowerCase() };
   if (ehRotaRankingEstados(hash))

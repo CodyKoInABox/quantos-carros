@@ -63,6 +63,7 @@ import {
   ehColunaOrdemTiposBr,
   ehOrdemEstados,
   filtrarEstadosBrasil,
+  lerBuscaBrasil,
   linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
   linhasEstados,
@@ -78,6 +79,7 @@ import {
   proximaOrdemMmBr,
   proximaOrdemRegioesBr,
   proximaOrdemTiposBr,
+  sincronizarUrlBrasil,
   textoContagemEstadosBrasil,
 } from "./brasil";
 import type {
@@ -1495,7 +1497,8 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     ordem: "total",
     ordemRegioes: ORDEM_REGIOES_BR_PADRAO,
     ordemTipos: ORDEM_TIPOS_BR_PADRAO,
-    consulta: "",
+    // Carregamento inicial: preenche o campo a partir de ?q=.
+    consulta: lerBuscaBrasil(window.location.hash),
     cresc: null,
     hist: null,
     perfil: null,
@@ -1543,10 +1546,16 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     });
   });
 
+  const campoBuscaEstados =
+    container.querySelector<HTMLInputElement>("#br-estados-busca");
+  if (campoBuscaEstados && estado.consulta)
+    campoBuscaEstados.value = estado.consulta;
+
   const aoBuscarEstados = () => {
     const busca =
       container.querySelector<HTMLInputElement>("#br-estados-busca");
     estado.consulta = busca?.value ?? "";
+    sincronizarUrlBrasil(estado.consulta);
     redesenharEstados(container, dados, estado);
   };
   const limparFiltroEstados = () => {
@@ -1554,6 +1563,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     const busca =
       container.querySelector<HTMLInputElement>("#br-estados-busca");
     if (busca) busca.value = "";
+    sincronizarUrlBrasil("");
     redesenharEstados(container, dados, estado);
     busca?.focus({ preventScroll: true });
   };
