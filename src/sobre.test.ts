@@ -243,6 +243,27 @@ describe("página sobre", () => {
     expect(html).toContain("Outra região");
   });
 
+  it("menciona Estado aleatório e Sortear duelo nas tabelas de estados (exclusivos, região, marca, modelo, brasil)", () => {
+    expect(html).toContain(
+      "Estados da região é ordenável com Estado aleatório, Sortear duelo e Comparar top 3 estados",
+    );
+    expect(html).toContain(
+      "Estado aleatório, Sortear duelo, Comparar top 3 estados / Comparar top 3 regiões acompanham a ordenação",
+    );
+    expect(html).toContain(
+      "tabela de estados ordenável pelos cabeçalhos Estado, Veículos, Por 100 mil hab., % do recorte e População, com Estado aleatório, Sortear duelo, Comparar top 3 e Baixar CSV (estados) na ordem ativa",
+    );
+    expect(html).toContain(
+      "Estado aleatório, Sortear duelo e Comparar top 3 estados / Comparar top 2 estados",
+    );
+  });
+
+  it("menciona Região aleatória e Sortear duelo na seção de regiões de #/brasil", () => {
+    expect(html).toContain(
+      "Região aleatória, Sortear duelo e Comparar top 3 regiões (pelas 3 maiores em frota)",
+    );
+  });
+
   it("menciona Veículos por tipo, Marcas e modelos e Evolução da frota ordenáveis com CSV na ordem ativa", () => {
     expect(html).toContain(
       "as tabelas Veículos por tipo, Marcas e modelos mais comuns e Evolução da frota (números em tabela) são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; ?ord_marcas= / ?ord_modelos= nas tabelas de marcas/modelos; o gráfico da evolução permanece cronológico)",
@@ -366,7 +387,7 @@ describe("página sobre", () => {
       "Por região lista as 5 macrorregiões (total, %, por 100 mil hab., respeitando ?com_modelo=1)",
     );
     expect(html).toContain(
-      "Comparar top 3 estados / Comparar top 3 regiões acompanham a ordenação",
+      "Estado aleatório, Sortear duelo, Comparar top 3 estados / Comparar top 3 regiões acompanham a ordenação",
     );
   });
 
@@ -400,6 +421,12 @@ describe("página sobre", () => {
   it("menciona Baixar CSV nas tabelas principais de #/brasil", () => {
     expect(html).toContain(
       "Baixar CSV nas tabelas principais (regiões, estados, tipos, marcas e modelos; na tabela de estados, slug da busca ?q= no arquivo e botão desabilitado com 0 linhas)",
+    );
+  });
+
+  it("menciona Comparar top 3 regiões / estados em #/brasil com Região/Estado aleatório e Sortear duelo", () => {
+    expect(html).toContain(
+      "Na página do Brasil, Região aleatória, Sortear duelo e Comparar top 3 regiões (pelas 3 maiores em frota), Estado aleatório, Sortear duelo e Comparar top 3 estados / Comparar top 2 estados",
     );
   });
 
@@ -476,7 +503,7 @@ describe("página sobre", () => {
     );
     expect(html).toContain("Baixar CSV (cidades) na ordem ativa");
     expect(html).toContain(
-      "tabela de estados ordenável pelos cabeçalhos Estado, Veículos, Por 100 mil hab., % do recorte e População",
+      "tabela de estados ordenável pelos cabeçalhos Estado, Veículos, Por 100 mil hab., % do recorte e População, com Estado aleatório, Sortear duelo, Comparar top 3 e Baixar CSV (estados) na ordem ativa",
     );
     expect(html).toContain("Baixar CSV (estados) na ordem ativa");
     expect(html).toContain(
@@ -533,6 +560,9 @@ describe("página sobre", () => {
     expect(html).toContain("3 maiores em frota");
     expect(html).toContain("Comparar top 3 estados / Comparar top 2 estados");
     expect(html).toContain("Estados da região");
+    expect(html).toContain(
+      "Estados da região é ordenável com Estado aleatório, Sortear duelo e Comparar top 3 estados",
+    );
     expect(html).toContain("Em quantidade e Por 1.000 habitantes");
     expect(html).toContain("Marcas e Modelos mais comuns");
     expect(html).toContain("estado, região e município");
@@ -600,7 +630,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, carga, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, leasing, brancos, pretos, prata, vermelhos, cinza e pesados em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, carga, mistos, tração, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, leasing, administrativa, brancos, pretos, prata, vermelhos, cinza, azuis e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
     expect(html).toContain("Mais veículos flex (%)");
@@ -611,6 +641,8 @@ describe("página sobre", () => {
       "Mais veículos de coleção (por 100 mil hab. / placa preta)",
     );
     expect(html).toContain("Mais veículos de carga (%)");
+    expect(html).toContain("Mais veículos mistos (%)");
+    expect(html).toContain("Mais veículos de tração (%)");
     expect(html).toContain(
       "Mais veículos financiados (alienação fiduciária, %)",
     );
@@ -619,11 +651,13 @@ describe("página sobre", () => {
     expect(html).toContain("Mais veículos sem restrição (%)");
     expect(html).toContain("Mais benefício tributário (%)");
     expect(html).toContain("Mais veículos em leasing (%)");
+    expect(html).toContain("Mais veículos com restrição administrativa (%)");
     expect(html).toContain("Mais veículos brancos (%)");
     expect(html).toContain("Mais veículos pretos (%)");
     expect(html).toContain("Mais veículos prata (%)");
     expect(html).toContain("Mais veículos vermelhos (%)");
     expect(html).toContain("Mais veículos cinza (%)");
+    expect(html).toContain("Mais veículos azuis (%)");
     expect(html).toContain("tema perfil-restricoes");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
   });
@@ -756,7 +790,7 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos <kbd>f</kbd> e <kbd>Esc</kbd>");
   });
 
-  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Benefício tributário, Leasing, Brancos, Pretos, Prata, Vermelhos, Cinza e Carga no mapa (27 no total)", () => {
+  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Benefício tributário, Leasing, Administrativa, Brancos, Pretos, Prata, Vermelhos, Cinza, Azuis, Carga, Mistos e Tração no mapa (31 no total)", () => {
     expect(html).toContain("Diesel (% da frota)");
     expect(html).toContain("Alta potência (200+ cv)");
     expect(html).toContain("Flex (%)");
@@ -770,14 +804,19 @@ describe("página sobre", () => {
     expect(html).toContain("Judicial (%)");
     expect(html).toContain("Benefício tributário (%)");
     expect(html).toContain("Leasing (%)");
+    expect(html).toContain("Administrativa (%)");
     expect(html).toContain("Brancos (%)");
     expect(html).toContain("Pretos (%)");
     expect(html).toContain("Prata (%)");
     expect(html).toContain("Vermelhos (%)");
     expect(html).toContain("Cinza (%)");
+    expect(html).toContain("Azuis (%)");
     expect(html).toContain("Carga (%)");
-    expect(html).toContain("27 no total");
+    expect(html).toContain("Mistos (%)");
+    expect(html).toContain("Tração (%)");
+    expect(html).toContain("31 no total");
     expect(html).toContain("validados contra dim/meta.json");
+    expect(html).not.toContain("27 no total");
     expect(html).not.toContain("26 no total");
     expect(html).not.toContain("23 no total");
     expect(html).not.toContain("22 no total");
