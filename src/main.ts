@@ -63,6 +63,7 @@ import {
 import { guardarBuscaMapa } from "./memoria-mapa";
 import { TITULO_MAPA, tituloPagina } from "./titulos";
 import { alternarTema, iniciarTema } from "./tema";
+import { ligarVoltarTopo } from "./voltar-topo";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
 import { aplicarClasseEmPagina, rotaEmPagina } from "./layout-pagina";
 import { camadaDoTipo, carregarCamadaVeiculo, tituloDaLegenda } from "./camada";
@@ -353,6 +354,7 @@ function montarControles(
 }
 
 iniciarTema();
+ligarVoltarTopo();
 
 async function iniciar(): Promise<void> {
   const carregando = el("carregando");
