@@ -52,6 +52,17 @@ export const SLUG_FLEX_PRESET = "alcool-gasolina";
  */
 export const SLUG_FINANCIADOS_PRESET = "alienacao-fiduciaria";
 
+/**
+ * Veículos de coleção (placa preta) em `dim/meta.json` → `especie` (`colecao`).
+ * Mesmo alvo do cartão “Mais veículos de coleção …” dos Destaques.
+ */
+export const SLUG_COLECAO_PRESET = "colecao";
+
+/**
+ * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
+ */
+export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
+
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
@@ -182,6 +193,28 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "restricao", valor: SLUG_FINANCIADOS_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "colecao",
+    rotulo: "Coleção (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "especie", valor: SLUG_COLECAO_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "roubo-furto",
+    rotulo: "Roubo/furto (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_ROUBO_FURTO_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
