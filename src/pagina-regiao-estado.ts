@@ -144,6 +144,10 @@ import {
   botaoMunicipioAleatorio,
   sortearMunicipioAleatorio,
 } from "./municipio-aleatorio";
+import {
+  sortearEstadoAleatorio,
+  temEstadosParaSortear,
+} from "./estado-aleatorio";
 
 let renderAtual = 0;
 
@@ -2116,6 +2120,11 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     "data-lug-municipio-aleatorio",
     tituloAleatorio,
   );
+  const ufsBrasil = Object.keys(dados.meta.ufs);
+  const botaoOutroEstado =
+    lugar.tipo === "estado" && temEstadosParaSortear(ufsBrasil.length)
+      ? `<button type="button" class="copiar-link" data-lug-outro-estado title="Abrir outro estado aleatório do Brasil">Outro estado</button>`
+      : "";
   container.innerHTML =
     navegacao(lugar, dados.meta.ufs) +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(titulo)}</h2>` +
@@ -2127,7 +2136,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       ),
     )}">Ver no mapa</a>${compararLugar} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${
       botaoAleatorio ? ` · ${botaoAleatorio}` : ""
-    } · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    }${botaoOutroEstado ? ` · ${botaoOutroEstado}` : ""} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(c) +
     secaoTipos(c) +
     `<div class="lug-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
@@ -2149,6 +2158,13 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       const sorteado = sortearMunicipioAleatorio(c.agregado.lista);
       if (!sorteado) return;
       window.location.hash = hashMunicipio(sorteado.codigo, sorteado.nome);
+    });
+  container
+    .querySelector("[data-lug-outro-estado]")
+    ?.addEventListener("click", () => {
+      const hash = sortearEstadoAleatorio(ufsBrasil, lugar.chave);
+      if (!hash) return;
+      window.location.hash = hash;
     });
   const listaEl = container.querySelector<HTMLElement>(
     "[data-lista-municipios]",
