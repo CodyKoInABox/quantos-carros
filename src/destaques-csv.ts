@@ -467,6 +467,13 @@ export function csvDestaques(
       "carga",
       linhasRecorde("Mais veículos de carga (%)", d.carga, "%", pct),
     );
+  if (d.misto.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "misto",
+      linhasRecorde("Mais veículos mistos (%)", d.misto, "%", pct),
+    );
   if (d.alienacaoFiduciaria.length)
     pushSeVisivel(
       linhas,
