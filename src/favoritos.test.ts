@@ -8,7 +8,9 @@ import {
   atualizarBotoesFavorito,
   alternarFavorito,
   botaoBaixarCsvFavoritos,
+  botaoCopiarResumoFavoritos,
   botaoFavorito,
+  cidadesFavoritasParaResumo,
   csvFavoritos,
   ehFavorito,
   favoritasParaComparar,
@@ -557,5 +559,49 @@ describe("csvFavoritos / nomeArquivoCsvFavoritos", () => {
     expect(h).toContain("busca-baixar-csv-fav");
     expect(h).toContain("data-busca-baixar-csv-fav");
     expect(h).toContain("Baixar CSV");
+  });
+
+  it("botão Copiar resumo usa estilo discreto com aria-live", () => {
+    const h = botaoCopiarResumoFavoritos();
+    expect(h).toContain('type="button"');
+    expect(h).toContain("busca-copiar-resumo-fav");
+    expect(h).toContain("data-busca-copiar-resumo-fav");
+    expect(h).toContain("Copiar resumo");
+    expect(h).toContain('aria-live="polite"');
+    expect(h).toContain("data-copiar-status");
+  });
+});
+
+describe("cidadesFavoritasParaResumo", () => {
+  it("resolve nome, UF, frota, população e taxa na ordem salva", () => {
+    const r = cidadesFavoritasParaResumo([RJ, SP], {
+      municipios: municipiosCsv,
+      frota: frotaCsv,
+    });
+    expect(r).toHaveLength(2);
+    expect(r[0]).toMatchObject({
+      codigo: RJ,
+      nome: "Rio de Janeiro",
+      uf: "RJ",
+      total: 4_000_000,
+      populacao: 6_000_000,
+    });
+    expect(r[0]!.porMil).toBeCloseTo((4_000_000 / 6_000_000) * 1000, 5);
+    expect(r[1]!.codigo).toBe(SP);
+  });
+
+  it("ignora código ausente e trata população zero sem taxa", () => {
+    const r = cidadesFavoritasParaResumo(["9999999", "4202404"], {
+      municipios: municipiosCsv,
+      frota: frotaCsv,
+    });
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({
+      codigo: "4202404",
+      nome: "Blumenau",
+      total: 100_000,
+      populacao: 0,
+      porMil: null,
+    });
   });
 });

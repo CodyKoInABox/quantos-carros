@@ -5,6 +5,7 @@
  * Reutiliza o estilo, a acessibilidade e o fallback de cópia de `copiar-link.ts`.
  */
 
+import { hashComparar } from "./comparar";
 import {
   copiarTexto,
   elementoVisivel,
@@ -18,6 +19,7 @@ import {
   cartaoPertenceAoTema,
 } from "./destaques";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import { hashMunicipio } from "./rotas";
 
 export { TEXTO_FALHOU };
 export const TEXTO_RESUMO_COPIADO = "Resumo copiado!";
@@ -833,4 +835,95 @@ export function resumoTextoDestaques(d: DadosResumoDestaques): string {
   linhas.push("");
   linhas.push(d.url);
   return linhas.join("\n");
+}
+
+export interface ItemResumoFavorita {
+  /** Código IBGE de 7 dígitos. */
+  codigo: string;
+  nome: string;
+  uf: string;
+  /** Frota total (coluna TOTAL). */
+  total: number;
+  /** População IBGE; 0/omitido = sem taxa por habitante nesta cidade. */
+  populacao?: number;
+  /** Veículos por 1.000 hab.; null/omitido = omitir na linha. */
+  porMil?: number | null;
+}
+
+export interface DadosResumoFavoritas {
+  /** Mês de referência SENATRAN (`YYYY-MM`). */
+  mes: string;
+  /** Cidades já resolvidas, na ordem das favoritas. */
+  cidades: readonly ItemResumoFavorita[];
+  /**
+   * URL completa opcional. Se omitida, o formatador monta o hash
+   * `#/municipio/…` (1 cidade) ou `#/comparar?cidades=…` (2 ou 3).
+   * Com 0 ou mais de 3 cidades, nenhum link é incluído.
+   */
+  url?: string;
+}
+
+/**
+ * Texto plano do resumo das cidades favoritas para colar em apps.
+ * Cabeçalho com totais + lista numerada + fonte SENATRAN/IBGE + link (1–3).
+ */
+export function gerarResumoFavoritas(d: DadosResumoFavoritas): string {
+  const cidades = d.cidades;
+  if (cidades.length === 0) return "";
+
+  const n = cidades.length;
+  const rotuloN = n === 1 ? "1 cidade" : `${formatarInteiro(n)} cidades`;
+  const linhas: string[] = [`Cidades favoritas — Quantos Carros (${rotuloN})`];
+
+  let frota = 0;
+  let populacao = 0;
+  for (const c of cidades) {
+    frota += c.total;
+    const pop = c.populacao && c.populacao > 0 ? c.populacao : 0;
+    if (pop > 0) populacao += pop;
+  }
+
+  const partesTotais: string[] = [`${formatarInteiro(frota)} veículos`];
+  const porMilCombinado = populacao > 0 ? (frota / populacao) * 1000 : null;
+  if (porMilCombinado != null)
+    partesTotais.push(`${formatarPorMil(porMilCombinado)} por 1.000 hab.`);
+  linhas.push(partesTotais.join(" · "));
+
+  if (populacao > 0)
+    linhas.push(`População IBGE: ${formatarInteiro(populacao)}`);
+
+  linhas.push("");
+  for (let i = 0; i < cidades.length; i++) {
+    const c = cidades[i]!;
+    const partes: string[] = [`${formatarInteiro(c.total)} veículos`];
+    if (c.porMil != null) partes.push(`${formatarPorMil(c.porMil)}/1.000 hab.`);
+    linhas.push(`${i + 1}. ${c.nome} (${c.uf}): ${partes.join(" · ")}`);
+  }
+
+  linhas.push("");
+  linhas.push(`Fonte: SENATRAN + IBGE · ${formatarMes(d.mes)}`);
+
+  const link = linkResumoFavoritas(cidades, d.url);
+  if (link) {
+    linhas.push("");
+    linhas.push(link);
+  }
+
+  return linhas.join("\n");
+}
+
+/** Link absoluto (se `url` veio) ou hash `#/municipio` / `#/comparar` (1–3). */
+function linkResumoFavoritas(
+  cidades: readonly ItemResumoFavorita[],
+  url?: string,
+): string | null {
+  const fornecida = url?.trim();
+  if (fornecida) return fornecida;
+  if (cidades.length === 1) {
+    const c = cidades[0]!;
+    return hashMunicipio(c.codigo, c.nome);
+  }
+  if (cidades.length === 2 || cidades.length === 3)
+    return hashComparar(cidades.map((c) => c.codigo));
+  return null;
 }

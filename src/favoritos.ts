@@ -4,7 +4,7 @@
  * (modo privado, cota, JSON inválido) são ignorados.
  */
 
-import { botaoCopiarResumo } from "./copiar-resumo";
+import { botaoCopiarResumo, type ItemResumoFavorita } from "./copiar-resumo";
 import { baixarCsv, gerarCsv, numeroCsv, type CelulaCsv } from "./csv";
 import type { Frota, Municipios } from "./dados";
 import { esc } from "./html";
@@ -337,5 +337,50 @@ export function botaoBaixarCsvFavoritos(): string {
   return (
     `<button type="button" class="busca-baixar-csv-fav" data-busca-baixar-csv-fav ` +
     `title="Baixar municípios favoritos em CSV (para Excel)">Baixar CSV</button>`
+  );
+}
+
+/**
+ * Resolve códigos favoritos para `gerarResumoFavoritas` (em `copiar-resumo`).
+ * Códigos ausentes em `dados.municipios` são ignorados (mesma regra do CSV).
+ */
+export function cidadesFavoritasParaResumo(
+  codigos: readonly string[],
+  dados: DadosCsvFavoritos,
+): ItemResumoFavorita[] {
+  const iTotal = dados.frota.colunas.indexOf("TOTAL");
+  const out: ItemResumoFavorita[] = [];
+  for (const codigo of codigos) {
+    const m = dados.municipios[codigo];
+    if (!m) continue;
+    const linha = dados.frota.municipios[codigo];
+    const total =
+      iTotal >= 0 && linha && typeof linha[iTotal] === "number"
+        ? linha[iTotal]!
+        : 0;
+    const populacao = m.populacao > 0 ? m.populacao : 0;
+    out.push({
+      codigo,
+      nome: m.nome,
+      uf: m.uf,
+      total,
+      populacao,
+      porMil: porMilHabitantes(total, m.populacao),
+    });
+  }
+  return out;
+}
+
+/**
+ * Botão discreto "Copiar resumo" no cabeçalho do painel de Favoritas
+ * (mesmo estilo de Baixar CSV / Comparar, com aviso aria-live).
+ */
+export function botaoCopiarResumoFavoritos(): string {
+  return (
+    `<span class="copiar-link-area busca-copiar-resumo-fav-area">` +
+    `<button type="button" class="busca-copiar-resumo-fav" data-busca-copiar-resumo-fav ` +
+    `title="Copiar um resumo das favoritas para colar no WhatsApp, X ou Slack">Copiar resumo</button>` +
+    `<span class="copiar-link-status" data-copiar-status role="status" aria-live="polite"></span>` +
+    `</span>`
   );
 }
