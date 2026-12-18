@@ -17,12 +17,14 @@ import {
   ehColunaOrdemRegioesBr,
   ehColunaOrdemTiposBr,
   ehOrdemEstados,
+  atalhoCompararTopEstadosBrasil,
   ehRotaBrasil,
   filtrarEstadosBrasil,
   hashBrasil,
   lerBuscaBrasil,
   linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
+  rotuloCompararTopEstadosBrasil,
   linhasEstados,
   linhasRegioes,
   nomeArquivoCsvEstadosBrasil,
@@ -445,6 +447,82 @@ describe("linkCompararTopEstadosBrasil", () => {
 
     expect(total!.href).not.toBe(porMil!.href);
     expect(total!.href).not.toBe(crescimento!.href);
+  });
+});
+
+describe("atalhoCompararTopEstadosBrasil", () => {
+  const es = linhasEstados(dados, cresc);
+
+  it("null / oculto com 0 ou 1 linha", () => {
+    expect(atalhoCompararTopEstadosBrasil([])).toBeNull();
+    expect(atalhoCompararTopEstadosBrasil([{ uf: "SP" }])).toBeNull();
+  });
+
+  it("2 estados: rótulo Comparar top 2 estados", () => {
+    expect(
+      atalhoCompararTopEstadosBrasil([{ uf: "SP" }, { uf: "PR" }]),
+    ).toEqual({
+      href: "#/comparar/estados?itens=SP,PR",
+      rotulo: "Comparar top 2 estados",
+    });
+    expect(rotuloCompararTopEstadosBrasil(2)).toBe("Comparar top 2 estados");
+  });
+
+  it("3+: rótulo Comparar top 3 estados e só os 3 primeiros", () => {
+    expect(atalhoCompararTopEstadosBrasil(ordenarEstados(es, "total"))).toEqual(
+      {
+        href: "#/comparar/estados?itens=SP,PR,RJ",
+        rotulo: "Comparar top 3 estados",
+      },
+    );
+    expect(rotuloCompararTopEstadosBrasil(5)).toBe("Comparar top 3 estados");
+  });
+
+  it("atualiza conforme filtro e ordenação ativos", () => {
+    const sul = filtrarEstadosBrasil(es, "sul");
+    const porTotal = ordenarEstados(sul, "total");
+    expect(atalhoCompararTopEstadosBrasil(porTotal)).toEqual({
+      href: "#/comparar/estados?itens=PR,SC",
+      rotulo: "Comparar top 2 estados",
+    });
+
+    const porMil = ordenarEstados(sul, "porMil");
+    expect(atalhoCompararTopEstadosBrasil(porMil)).toEqual({
+      href: "#/comparar/estados?itens=SC,PR",
+      rotulo: "Comparar top 2 estados",
+    });
+
+    const top3 = ordenarEstados(es, "total");
+    expect(atalhoCompararTopEstadosBrasil(top3)).toEqual({
+      href: "#/comparar/estados?itens=SP,PR,RJ",
+      rotulo: "Comparar top 3 estados",
+    });
+
+    expect(
+      atalhoCompararTopEstadosBrasil(filtrarEstadosBrasil(es, "xyzzy")),
+    ).toBeNull();
+  });
+
+  it("com ?com_modelo=1 na URL de #/brasil: atalho usa a ordem recebida e hashBrasil preserva o param", () => {
+    // A tabela de estados não muda com com_modelo=1; o atalho só reflete
+    // a lista filtrada/ordenada e a URL de #/brasil mantém o param.
+    const uma = filtrarEstadosBrasil(es, "santa catarina");
+    expect(
+      atalhoCompararTopEstadosBrasil(ordenarEstados(uma, "total")),
+    ).toBeNull();
+
+    const sul = ordenarEstados(filtrarEstadosBrasil(es, "sul"), "total");
+    expect(atalhoCompararTopEstadosBrasil(sul)).toEqual({
+      href: "#/comparar/estados?itens=PR,SC",
+      rotulo: "Comparar top 2 estados",
+    });
+
+    expect(hashBrasil("sul", "#/brasil?com_modelo=1")).toBe(
+      "#/brasil?com_modelo=1&q=sul",
+    );
+    expect(hashBrasil("", "#/brasil?com_modelo=1&q=sul")).toBe(
+      "#/brasil?com_modelo=1",
+    );
   });
 });
 

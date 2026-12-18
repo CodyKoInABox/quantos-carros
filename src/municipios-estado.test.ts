@@ -12,6 +12,7 @@ import {
   filtrarMunicipiosPorFavoritas,
   filtrarMunicipiosPorPorte,
   filtrarMunicipiosPorUf,
+  atalhoCompararTopMunicipios,
   hashMunicipiosLugar,
   lerBuscaMunicipiosLugar,
   limiteInicialMunicipios,
@@ -498,19 +499,105 @@ describe("linkCompararTopMunicipios", () => {
     expect(linkCompararTopMunicipios(lista.slice(0, 2))).toBe(
       "#/comparar?cidades=3550308,3509502",
     );
-    expect(rotuloCompararTopMunicipios(2)).toBe("Comparar 2");
+    expect(rotuloCompararTopMunicipios(2)).toBe("Comparar top 2 cidades");
   });
   it("com 3 municípios gera hash das 3", () => {
     expect(linkCompararTopMunicipios(lista.slice(0, 3))).toBe(
       "#/comparar?cidades=3550308,3509502,3518800",
     );
-    expect(rotuloCompararTopMunicipios(3)).toBe("Comparar top 3");
+    expect(rotuloCompararTopMunicipios(3)).toBe("Comparar top 3 cidades");
   });
   it("com 5 municípios usa só os 3 primeiros", () => {
     expect(linkCompararTopMunicipios(lista.slice(0, 5))).toBe(
       "#/comparar?cidades=3550308,3509502,3518800",
     );
-    expect(rotuloCompararTopMunicipios(5)).toBe("Comparar top 3");
+    expect(rotuloCompararTopMunicipios(5)).toBe("Comparar top 3 cidades");
+  });
+});
+
+describe("atalhoCompararTopMunicipios", () => {
+  it("null / oculto com 0 ou 1 linha", () => {
+    expect(atalhoCompararTopMunicipios([])).toBeNull();
+    expect(atalhoCompararTopMunicipios([{ codigo: "3550308" }])).toBeNull();
+  });
+
+  it("2 cidades: rótulo Comparar top 2 cidades", () => {
+    expect(
+      atalhoCompararTopMunicipios([
+        { codigo: "3550308" },
+        { codigo: "3509502" },
+      ]),
+    ).toEqual({
+      href: "#/comparar?cidades=3550308,3509502",
+      rotulo: "Comparar top 2 cidades",
+    });
+  });
+
+  it("3+: rótulo Comparar top 3 cidades e só os 3 primeiros", () => {
+    expect(
+      atalhoCompararTopMunicipios([
+        { codigo: "3550308" },
+        { codigo: "3509502" },
+        { codigo: "3518800" },
+        { codigo: "3549904" },
+      ]),
+    ).toEqual({
+      href: "#/comparar?cidades=3550308,3509502,3518800",
+      rotulo: "Comparar top 3 cidades",
+    });
+  });
+
+  it("atualiza conforme filtro e ordenação ativos", () => {
+    const filtradas = filtrarMunicipiosEstado(lista, "sao");
+    const porTotal = ordenarMunicipiosEstado(filtradas, "total");
+    expect(atalhoCompararTopMunicipios(porTotal)).toEqual({
+      href: "#/comparar?cidades=3550308,3549904",
+      rotulo: "Comparar top 2 cidades",
+    });
+
+    const porNome = ordenarMunicipiosEstado(filtradas, "nome");
+    expect(atalhoCompararTopMunicipios(porNome)).toEqual({
+      href: "#/comparar?cidades=3549904,3550308",
+      rotulo: "Comparar top 2 cidades",
+    });
+
+    const top3 = ordenarMunicipiosEstado(lista, "total");
+    expect(atalhoCompararTopMunicipios(top3)).toEqual({
+      href: "#/comparar?cidades=3550308,3518800,3509502",
+      rotulo: "Comparar top 3 cidades",
+    });
+
+    expect(
+      atalhoCompararTopMunicipios(filtrarMunicipiosEstado(lista, "xyzzy")),
+    ).toBeNull();
+  });
+
+  it("com ?com_modelo=1 na URL do território: atalho usa a ordem recebida e hashMunicipiosLugar preserva o param", () => {
+    // A tabela de municípios não muda com com_modelo=1; o atalho só reflete
+    // a lista filtrada/ordenada e a URL do território mantém o param.
+    const preparadas = prepararMunicipiosEstado(lista, "campinas", "total");
+    expect(atalhoCompararTopMunicipios(preparadas)).toBeNull(); // 1 match
+
+    const duas = prepararMunicipiosEstado(lista, "sao", "total");
+    expect(atalhoCompararTopMunicipios(duas)).toEqual({
+      href: "#/comparar?cidades=3550308,3549904",
+      rotulo: "Comparar top 2 cidades",
+    });
+
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "estado", uf: "SP" },
+        "campinas",
+        "#/estado/SP?com_modelo=1",
+      ),
+    ).toBe("#/estado/SP?com_modelo=1&q=campinas");
+    expect(
+      hashMunicipiosLugar(
+        { tipo: "regiao", slug: "sul" },
+        "porto",
+        "#/regiao/sul?com_modelo=1",
+      ),
+    ).toBe("#/regiao/sul?com_modelo=1&q=porto");
   });
 });
 

@@ -440,7 +440,7 @@ describe("página sobre", () => {
   it("menciona Porte, Só favoritas, Comparar top 3/CSV e resumo nas páginas de estado e região", () => {
     expect(html).toContain("Porte populacional");
     expect(html).toContain("Só favoritas");
-    expect(html).toContain("Comparar top 3");
+    expect(html).toContain("Comparar top 3 cidades / Comparar top 2 cidades");
     expect(html).toContain("Baixar CSV ao vivo");
     expect(html).toContain("% da frota do estado/região");
     expect(html).toContain("porte ou favoritas");
@@ -466,6 +466,7 @@ describe("página sobre", () => {
   it("menciona Comparar top 3 em Brasil, região e tabelas de marcas/modelos", () => {
     expect(html).toContain("Comparar top 3 regiões");
     expect(html).toContain("3 maiores em frota");
+    expect(html).toContain("Comparar top 3 estados / Comparar top 2 estados");
     expect(html).toContain("Estados da região");
     expect(html).toContain("Em quantidade e Por 1.000 habitantes");
     expect(html).toContain("Marcas e Modelos mais comuns");

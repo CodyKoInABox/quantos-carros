@@ -51,6 +51,7 @@ import {
   ORDEM_REGIOES_BR_PADRAO,
   ORDEM_TIPOS_BR_PADRAO,
   ORDENS_ESTADOS,
+  atalhoCompararTopEstadosBrasil,
   crescimentoDesdeInicio,
   crescimentoUltimos12,
   crescimentosDoHistorico,
@@ -64,7 +65,6 @@ import {
   ehOrdemEstados,
   filtrarEstadosBrasil,
   lerBuscaBrasil,
-  linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
   linhasEstados,
   linhasRegioes,
@@ -482,7 +482,7 @@ function secaoLugares(dados: Dados): string {
   const cmpRegioes = linkCompararTopRegioesBrasil(
     ordenarRegioesBrasil(linhasRegioes(dados, null), ordemReg),
   );
-  const cmpEstados = linkCompararTopEstadosBrasil(
+  const cmpEstados = atalhoCompararTopEstadosBrasil(
     ordenarEstados(linhasEstados(dados, null), "total"),
   );
   return (
@@ -508,13 +508,13 @@ function secaoLugares(dados: Dados): string {
     `<input type="search" id="br-estados-busca" placeholder="Filtrar estado, UF ou região..." aria-label="Filtrar estado, UF ou região" autocomplete="off" />` +
     seletorOrdem("total") +
     (cmpEstados
-      ? `<a class="cmp-link-cidade" data-br-comparar-estados href="${esc(cmpEstados.href)}">Comparar top 3 estados</a>`
+      ? `<a class="cmp-link-cidade" data-br-comparar-estados href="${esc(cmpEstados.href)}">${esc(cmpEstados.rotulo)}</a>`
       : `<a class="cmp-link-cidade" data-br-comparar-estados hidden href="#"></a>`) +
     botaoCsvTabela("data-br-estados-csv") +
     `</div>` +
     `<p class="nota br-estados-contagem" aria-live="polite" hidden></p>` +
     `<div data-estados>${tabelaEstadosBrasil(dados, null, "total")}</div>` +
-    `<p class="nota">Clique na região ou no estado para abrir a página dele. Clique no título de uma coluna para ordenar (de novo para inverter). Nos estados, o seletor e o filtro também funcionam. O CSV acompanha o filtro e a ordem ativos. Crescimento da frota total desde dezembro de 2013.</p>` +
+    `<p class="nota">Clique na região ou no estado para abrir a página dele. Clique no título de uma coluna para ordenar (de novo para inverter). Nos estados, o seletor e o filtro também funcionam. Comparar top e o CSV acompanham o filtro e a ordem ativos. Crescimento da frota total desde dezembro de 2013.</p>` +
     `</section>`
   );
 }
@@ -1384,9 +1384,10 @@ function redesenharEstados(
     "[data-br-comparar-estados]",
   );
   if (link) {
-    const cmp = linkCompararTopEstadosBrasil(filtradas);
+    const cmp = atalhoCompararTopEstadosBrasil(filtradas);
     if (cmp) {
       link.href = cmp.href;
+      link.textContent = cmp.rotulo;
       link.hidden = false;
     } else {
       link.hidden = true;

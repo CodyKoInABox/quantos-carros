@@ -118,13 +118,12 @@ import {
   fatiarMunicipiosEstado,
   infoOrdemMunicipiosEstado,
   lerBuscaMunicipiosLugar,
+  atalhoCompararTopMunicipios,
   limiteInicialMunicipios,
-  linkCompararTopMunicipios,
   nomeArquivoCsvMunicipiosEstado,
   prepararMunicipiosEstado,
   proximoLimiteMunicipios,
   resumirMunicipiosEstado,
-  rotuloCompararTopMunicipios,
   rotuloTodasUfs,
   sincronizarUrlMunicipiosLugar,
   textoContagemMunicipios,
@@ -997,7 +996,7 @@ export function montarTabelaMunicipiosEstado(
       : "") +
     `<p class="nota">Clique no município para abrir a página dele. Para ordenar, clique no título de uma coluna` +
     (controles.busca ? " ou use o seletor" : "") +
-    `. O CSV acompanha o filtro, os demais controles e a ordem ativa.</p></section>`;
+    `. Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.</p></section>`;
 
   const busca = el.querySelector<HTMLInputElement>("#lug-mun-busca");
   if (busca && estado.texto) busca.value = estado.texto;
@@ -1038,11 +1037,11 @@ export function montarTabelaMunicipiosEstado(
       resumoEl.hidden = true;
     }
     if (filtrados.length > 0) {
-      const comparar = linkCompararTopMunicipios(filtrados);
+      const cmp = atalhoCompararTopMunicipios(filtrados);
       const links: string[] = [];
-      if (comparar)
+      if (cmp)
         links.push(
-          `<a class="cmp-link-cidade" href="${esc(comparar)}" data-lug-mun-comparar>${esc(rotuloCompararTopMunicipios(filtrados.length))}</a>`,
+          `<a class="cmp-link-cidade" href="${esc(cmp.href)}" data-lug-mun-comparar>${esc(cmp.rotulo)}</a>`,
         );
       links.push(
         `<button type="button" class="cmp-link-cidade rm-csv" data-lug-mun-csv title="Baixar a lista de municípios em CSV (filtro e ordem ativos)">Baixar CSV</button>`,
