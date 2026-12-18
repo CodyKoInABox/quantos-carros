@@ -29,7 +29,9 @@ import {
   ehColunaOrdemModelosMM,
   atalhoCompararTopCidadesMM,
   botaoCidadeAleatoriaMM,
+  botaoEstadoAleatorioMM,
   botaoSortearDueloCidadesMM,
+  botaoSortearDueloEstadosMM,
   filtrarCidadesMM,
   formatarOrdMmCidades,
   formatarOrdMmModelos,
@@ -69,6 +71,8 @@ import {
   somarCidades,
   sortearCidadeMM,
   sortearDueloCidadesMM,
+  sortearDueloEstadosMM,
+  sortearEstadoMM,
   temOrdMmCidadesValido,
   textoContagemCidadesMM,
   valorBarraGeoMM,
@@ -462,6 +466,8 @@ function seletorOrdemEstados(
 ): string {
   const ordemSel = ordemGruposDoModo(modo);
   const comparar = compararTopEstadosOrdenados(ufsOrdenadosDoModo(c, modo));
+  const estadoAleatorio = botaoEstadoAleatorioMM(c.ufs);
+  const dueloEstados = botaoSortearDueloEstadosMM(c.ufs);
   return (
     `<div class="lista-controles mm-uf-ordem">` +
     `<label class="controle br-ordem-seletor mm-uf-ordem-seletor"><span>Ordenar por</span> <select data-mm-uf-ordem aria-label="Ordenar estados por">` +
@@ -473,6 +479,8 @@ function seletorOrdemEstados(
     (comparar
       ? `<a class="cmp-link-cidade" data-mm-uf-comparar href="${esc(comparar.href)}">${esc(rotuloCompararTopEstadosMM(comparar.n))}</a>`
       : "") +
+    estadoAleatorio +
+    dueloEstados +
     `</div>`
   );
 }
@@ -823,7 +831,18 @@ function ligarOrdenacaoEstados(
   });
 
   el.addEventListener("click", (ev) => {
-    const b = (ev.target as Element | null)?.closest?.(".mm-geo-ordenar");
+    const t = ev.target as Element | null;
+    if (t?.closest?.("[data-mm-est-aleatoria]")) {
+      const hash = sortearEstadoMM(c.ufs);
+      if (hash) window.location.hash = hash;
+      return;
+    }
+    if (t?.closest?.("[data-mm-est-duelo]")) {
+      const hash = sortearDueloEstadosMM(c.ufs);
+      if (hash) window.location.hash = hash;
+      return;
+    }
+    const b = t?.closest?.(".mm-geo-ordenar");
     if (!b) return;
     const col = b.getAttribute("data-mm-geo-ordem") ?? "";
     if (!ehColunaOrdemGeoMM(col)) return;

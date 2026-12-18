@@ -7,12 +7,15 @@ import {
   ligarBotoesFavorito,
   rotuloAcessivelFavorito,
 } from "./favoritos";
+import { hashCompararEstados } from "./comparar-mm-rotas";
 import {
   agregarRegioesDeUfs,
   agrupar,
   atalhoCompararTopCidadesMM,
   botaoCidadeAleatoriaMM,
+  botaoEstadoAleatorioMM,
   botaoSortearDueloCidadesMM,
+  botaoSortearDueloEstadosMM,
   cidadesDoRanking,
   cidadesElegiveisSorteioMM,
   csvCidadesMM,
@@ -73,8 +76,13 @@ import {
   somarCidades,
   sortearCidadeMM,
   sortearDueloCidadesMM,
+  sortearDueloEstadosMM,
+  sortearEstadoMM,
+  temEstadosParaAleatoriaMM,
+  temEstadosParaDueloMM,
   temOrdMmCidadesValido,
   textoContagemCidadesMM,
+  ufsDistintasEstadosMM,
   valorBarraGeoMM,
   valorBarraGrupoMM,
   valorBarraRegiaoMM,
@@ -86,7 +94,7 @@ import type {
   LinhaModeloMarcaMM,
   RegiaoMM,
 } from "./mm-geo";
-import { lerRota } from "./rotas";
+import { hashEstado, lerRota } from "./rotas";
 
 const dados = {
   municipios: {
@@ -809,6 +817,182 @@ describe("sortearDueloCidadesMM / botaoSortearDueloCidadesMM", () => {
     expect(pagina).toContain("data-mm-cid-aleatoria");
     expect(pagina).toContain("data-mm-cid-duelo");
     expect(pagina).toContain("atalhoCompararTopCidadesMM");
+  });
+});
+
+describe("sortearEstadoMM / botaoEstadoAleatorioMM", () => {
+  const marca = [g("SP", 100, 1000, 10_000), g("RJ", 80, 500, 4_000)];
+  const modelo = [g("PR", 50, 200, 2_000), g("SC", 40, 150, 1_500)];
+
+  it("null / botão oculto com 0 estados", () => {
+    expect(sortearEstadoMM([])).toBeNull();
+    expect(botaoEstadoAleatorioMM([])).toBe("");
+    expect(temEstadosParaAleatoriaMM(0)).toBe(false);
+    expect(temEstadosParaAleatoriaMM(1)).toBe(true);
+  });
+
+  it("1 estado: botão visível e rota #/estado/<UF>", () => {
+    const uma = [{ uf: "sp" }];
+    expect(sortearEstadoMM(uma, () => 0)).toBe(hashEstado("SP"));
+    expect(sortearEstadoMM(uma, () => 0)).toBe("#/estado/SP");
+    const html = botaoEstadoAleatorioMM(uma);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-mm-est-aleatoria");
+    expect(html).toContain("Estado aleatório");
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Estado aleatório deste recorte"');
+  });
+
+  it("aceita chave (Grupo) e uf; deduplica e ignora vazias", () => {
+    expect(
+      ufsDistintasEstadosMM([
+        { chave: " sp " },
+        { uf: "SP" },
+        { chave: "" },
+        { uf: "rj" },
+      ]),
+    ).toEqual(["SP", "RJ"]);
+    expect(sortearEstadoMM([{ chave: "mg" }], () => 0)).toBe("#/estado/MG");
+  });
+
+  it("sorteia só UFs da lista (marca vs. modelo) e navega com hashEstado", () => {
+    for (let n = 0; n < 30; n++) {
+      const hash = sortearEstadoMM(marca)!;
+      expect(hash.startsWith("#/estado/")).toBe(true);
+      const uf = hash.slice("#/estado/".length);
+      expect(["SP", "RJ"]).toContain(uf);
+      expect(hash).toBe(hashEstado(uf));
+    }
+    expect(sortearEstadoMM(marca, () => 0)).toBe(hashEstado("SP"));
+
+    for (let n = 0; n < 20; n++) {
+      const hMarca = sortearEstadoMM(marca)!;
+      expect(hMarca).not.toBe("#/estado/PR");
+      expect(hMarca).not.toBe("#/estado/SC");
+      const hModelo = sortearEstadoMM(modelo)!;
+      expect(["#/estado/PR", "#/estado/SC"]).toContain(hModelo);
+      expect(hModelo).not.toBe("#/estado/SP");
+    }
+  });
+
+  it("rng clampeado escolhe extremos de forma determinística", () => {
+    const lista = [{ chave: "SP" }, { chave: "RJ" }, { chave: "MG" }];
+    expect(sortearEstadoMM(lista, () => 0)).toBe(hashEstado("SP"));
+    expect(sortearEstadoMM(lista, () => 0.9999)).toBe(hashEstado("MG"));
+    expect(sortearEstadoMM(lista, () => 1)).toBe(hashEstado("MG"));
+    expect(sortearEstadoMM(lista, () => -0.5)).toBe(hashEstado("SP"));
+  });
+});
+
+describe("sortearDueloEstadosMM / botaoSortearDueloEstadosMM", () => {
+  const marca = [
+    g("SP", 100, 1000, 10_000),
+    g("RJ", 80, 500, 4_000),
+    g("MG", 60, 400, 3_000),
+  ];
+  const modelo = [g("PR", 50, 200, 2_000), g("SC", 40, 150, 1_500)];
+
+  it("null / botão oculto com 0 ou 1 estado", () => {
+    expect(sortearDueloEstadosMM([])).toBeNull();
+    expect(sortearDueloEstadosMM([{ chave: "SP" }])).toBeNull();
+    expect(botaoSortearDueloEstadosMM([])).toBe("");
+    expect(botaoSortearDueloEstadosMM([{ uf: "SP" }])).toBe("");
+    expect(temEstadosParaDueloMM(0)).toBe(false);
+    expect(temEstadosParaDueloMM(1)).toBe(false);
+    expect(temEstadosParaDueloMM(2)).toBe(true);
+    // Duplicatas não contam como 2 elegíveis.
+    expect(sortearDueloEstadosMM([{ chave: "SP" }, { uf: "sp" }])).toBeNull();
+  });
+
+  it("2 UFs sempre distintas e rota #/comparar/estados?itens=…", () => {
+    const linhas = [{ chave: "SP" }, { chave: "RJ" }, { chave: "MG" }];
+    const hash = sortearDueloEstadosMM(linhas, () => 0);
+    expect(hash).toBe(hashCompararEstados(["SP", "RJ"]));
+    expect(hash).toMatch(/^#\/comparar\/estados\?itens=[A-Z]{2},[A-Z]{2}$/);
+
+    for (let n = 0; n < 40; n++) {
+      const h = sortearDueloEstadosMM(linhas)!;
+      expect(h.startsWith("#/comparar/estados?itens=")).toBe(true);
+      const ufs = h.split("itens=")[1]!.split(",");
+      expect(ufs).toHaveLength(2);
+      expect(ufs[0]).not.toBe(ufs[1]);
+      expect(["SP", "RJ", "MG"]).toContain(ufs[0]!);
+      expect(["SP", "RJ", "MG"]).toContain(ufs[1]!);
+      expect(h).toBe(hashCompararEstados(ufs));
+    }
+
+    expect(sortearDueloEstadosMM(linhas, () => 0.9999)).toBe(
+      hashCompararEstados(["MG", "RJ"]),
+    );
+    expect(sortearDueloEstadosMM(linhas, () => 1)).toBe(
+      hashCompararEstados(["MG", "RJ"]),
+    );
+    expect(sortearDueloEstadosMM(linhas, () => -0.5)).toBe(
+      hashCompararEstados(["SP", "RJ"]),
+    );
+    const seq = [2 / 3, 0];
+    let k = 0;
+    expect(sortearDueloEstadosMM(linhas, () => seq[k++] ?? 0)).toBe(
+      hashCompararEstados(["MG", "SP"]),
+    );
+  });
+
+  it("respeita a lista da página (marca vs. modelo) e oculta duelo com < 2", () => {
+    const setMarca = new Set(marca.map((c) => c.chave));
+    const setModelo = new Set(modelo.map((c) => c.chave));
+
+    for (let n = 0; n < 25; n++) {
+      const hMarca = sortearDueloEstadosMM(marca)!;
+      for (const uf of hMarca.split("itens=")[1]!.split(",")) {
+        expect(setMarca.has(uf)).toBe(true);
+        expect(setModelo.has(uf)).toBe(false);
+      }
+      const hModelo = sortearDueloEstadosMM(modelo)!;
+      for (const uf of hModelo.split("itens=")[1]!.split(",")) {
+        expect(setModelo.has(uf)).toBe(true);
+        expect(setMarca.has(uf)).toBe(false);
+      }
+    }
+
+    expect(sortearDueloEstadosMM([{ chave: "SP" }])).toBeNull();
+    expect(botaoSortearDueloEstadosMM([{ chave: "SP" }])).toBe("");
+    expect(botaoEstadoAleatorioMM([{ chave: "SP" }])).toContain(
+      "data-mm-est-aleatoria",
+    );
+  });
+
+  it("botão Sortear duelo com data-mm-est-duelo e classe copiar-link", () => {
+    const html = botaoSortearDueloEstadosMM([{ chave: "SP" }, { chave: "RJ" }]);
+    expect(html).toBe(
+      `<button type="button" class="copiar-link" data-mm-est-duelo ` +
+        `data-sortear-duelo title="Sortear dois estados distintos deste recorte para comparar" ` +
+        `aria-label="Sortear duelo entre dois estados">Sortear duelo</button>`,
+    );
+  });
+
+  it("página liga Estado aleatório e Sortear duelo na barra de estados (marca e modelo)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-mm.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("botaoEstadoAleatorioMM");
+    expect(pagina).toContain("botaoSortearDueloEstadosMM");
+    expect(pagina).toContain("sortearEstadoMM");
+    expect(pagina).toContain("sortearDueloEstadosMM");
+    expect(pagina).toContain("data-mm-est-aleatoria");
+    expect(pagina).toContain("data-mm-est-duelo");
+    expect(pagina).toContain('"[data-mm-est-aleatoria]"');
+    expect(pagina).toContain('"[data-mm-est-duelo]"');
+    expect(pagina).toContain("sortearEstadoMM(c.ufs)");
+    expect(pagina).toContain("sortearDueloEstadosMM(c.ufs)");
+    expect(pagina).toContain("secaoGeografia(c, comModelo)");
+    expect(pagina).toContain("secaoGeografia(c)");
+    const idxCmp = pagina.indexOf("data-mm-uf-comparar");
+    const idxAleatoria = pagina.indexOf("botaoEstadoAleatorioMM(c.ufs)");
+    const idxDuelo = pagina.indexOf("botaoSortearDueloEstadosMM(c.ufs)");
+    expect(idxCmp).toBeGreaterThan(-1);
+    expect(idxAleatoria).toBeGreaterThan(-1);
+    expect(idxDuelo).toBeGreaterThan(idxAleatoria);
   });
 });
 

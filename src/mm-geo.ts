@@ -23,7 +23,13 @@ import {
   regiaoDaUf,
   type Regiao,
 } from "./regiao-estado";
-import { hashMarca, hashModelo, hashMunicipio, slugNome } from "./rotas";
+import {
+  hashEstado,
+  hashMarca,
+  hashModelo,
+  hashMunicipio,
+  slugNome,
+} from "./rotas";
 
 /** Escopo da URL da lista completa de cidades (`#/marca` ou `#/modelo`). */
 export type EscopoUrlMmCidades =
@@ -1280,6 +1286,134 @@ export function botaoSortearDueloCidadesMM(
   return (
     `<button type="button" class="copiar-link" data-mm-cid-duelo ` +
     `data-sortear-duelo title="${esc(tip)}" aria-label="${esc(aria)}">` +
+    `Sortear duelo</button>`
+  );
+}
+
+/** Mínimo de UFs para "Estado aleatório" em marca/modelo. */
+export const MIN_ESTADO_ALEATORIO_MM = 1;
+
+/** Mínimo de UFs distintas para "Sortear duelo" em marca/modelo. */
+export const MIN_DUELO_ESTADOS_MM = 2;
+
+/** Linha mínima para sorteio de estado (aceita `chave` de {@link Grupo} ou `uf`). */
+export type LinhaSorteioEstadoMM = {
+  chave?: string;
+  uf?: string;
+};
+
+function clamparRngEstadosMM(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceEstadosMM(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngEstadosMM(rng) * n));
+}
+
+/**
+ * UFs distintas da lista de estados (trim + maiúsculas), ordem preservada.
+ * Aceita `chave` ({@link Grupo}) ou `uf`. Ignora siglas vazias e duplicatas.
+ */
+export function ufsDistintasEstadosMM(
+  linhas: readonly LinhaSorteioEstadoMM[],
+): string[] {
+  const ufs: string[] = [];
+  for (const l of linhas) {
+    const uf = (l.uf ?? l.chave ?? "").trim().toUpperCase();
+    if (!uf || ufs.includes(uf)) continue;
+    ufs.push(uf);
+  }
+  return ufs;
+}
+
+/**
+ * Sorteia um estado da lista de `#/marca` / `#/modelo` e devolve
+ * `#/estado/<UF>` (via {@link hashEstado}).
+ * `null` se a lista estiver vazia.
+ * `rng` deve devolver um número em `[0, 1)` (padrão `Math.random`).
+ */
+export function sortearEstadoMM(
+  linhas: readonly LinhaSorteioEstadoMM[],
+  rng: () => number = Math.random,
+): string | null {
+  const ufs = ufsDistintasEstadosMM(linhas);
+  if (ufs.length < MIN_ESTADO_ALEATORIO_MM) return null;
+  const i = escolherIndiceEstadosMM(ufs.length, rng);
+  const uf = ufs[i];
+  if (!uf) return null;
+  return hashEstado(uf);
+}
+
+/**
+ * Sorteia 2 estados distintos da lista e devolve
+ * `#/comparar/estados?itens=<UF1>,<UF2>` (via {@link hashCompararEstados}).
+ * `null` se houver menos de {@link MIN_DUELO_ESTADOS_MM} UFs distintas.
+ * `rng` deve devolver um número em `[0, 1)` (padrão `Math.random`).
+ */
+export function sortearDueloEstadosMM(
+  linhas: readonly LinhaSorteioEstadoMM[],
+  rng: () => number = Math.random,
+): string | null {
+  const ufs = ufsDistintasEstadosMM(linhas);
+  if (ufs.length < MIN_DUELO_ESTADOS_MM) return null;
+
+  const i = escolherIndiceEstadosMM(ufs.length, rng);
+  const primeiro = ufs[i]!;
+  const resto = ufs.filter((_, j) => j !== i);
+  const j = escolherIndiceEstadosMM(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+
+  return hashCompararEstados([primeiro, segundo]);
+}
+
+/** Só exibe "Estado aleatório" com pelo menos 1 UF na lista. */
+export function temEstadosParaAleatoriaMM(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_ESTADO_ALEATORIO_MM;
+}
+
+/** Só exibe "Sortear duelo" com pelo menos 2 UFs distintas. */
+export function temEstadosParaDueloMM(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_DUELO_ESTADOS_MM;
+}
+
+/**
+ * Botão discreto "Estado aleatório" (estilo Copiar link).
+ * Devolve string vazia se a lista tiver menos de 1 estado.
+ * Atributo: `data-mm-est-aleatoria`.
+ */
+export function botaoEstadoAleatorioMM(
+  linhas: readonly LinhaSorteioEstadoMM[],
+): string {
+  const qtd = ufsDistintasEstadosMM(linhas).length;
+  if (!temEstadosParaAleatoriaMM(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-mm-est-aleatoria ` +
+    `title="${esc("Abrir um estado aleatório deste recorte")}" ` +
+    `aria-label="${esc("Estado aleatório deste recorte")}">` +
+    `Estado aleatório</button>`
+  );
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Comparar top).
+ * Devolve string vazia se houver menos de 2 UFs distintas na lista.
+ * Inclui `data-sortear-duelo` para o atalho de teclado <kbd>s</kbd>.
+ * Atributo: `data-mm-est-duelo`.
+ */
+export function botaoSortearDueloEstadosMM(
+  linhas: readonly LinhaSorteioEstadoMM[],
+): string {
+  const qtd = ufsDistintasEstadosMM(linhas).length;
+  if (!temEstadosParaDueloMM(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-mm-est-duelo ` +
+    `data-sortear-duelo ` +
+    `title="${esc("Sortear dois estados distintos deste recorte para comparar")}" ` +
+    `aria-label="${esc("Sortear duelo entre dois estados")}">` +
     `Sortear duelo</button>`
   );
 }
