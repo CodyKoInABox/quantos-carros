@@ -48,6 +48,10 @@ import type {
   ResultadoRankingEstados,
 } from "./ranking-estados";
 import { buscaMapaDoRankingEstados } from "./ranking-para-mapa";
+import {
+  botaoEstadoAleatorio,
+  sortearEstadoAleatorio,
+} from "./estado-aleatorio";
 import { ordenarTipos } from "./selecao";
 import type { Tipo } from "./selecao";
 
@@ -356,6 +360,12 @@ function acoes(
         (total === 1 ? " estado" : " estados") +
         ")</button>",
     );
+  const botaoAleatorio = botaoEstadoAleatorio(
+    total,
+    "data-re-estado-aleatorio",
+    "Abrir um estado aleatório deste recorte",
+  );
+  if (botaoAleatorio) links.push(botaoAleatorio);
   links.push(botaoImprimir());
   return (
     '<p class="rm-mostrando">' +
@@ -486,6 +496,13 @@ export async function renderizarRankingEstados(
     container
       .querySelector("[data-re-csv]")
       ?.addEventListener("click", () => baixarCsvRanking(r, e, tipos));
+    container
+      .querySelector("[data-re-estado-aleatorio]")
+      ?.addEventListener("click", () => {
+        const hash = sortearEstadoAleatorio(r.linhas.map((l) => l.uf));
+        if (!hash) return;
+        window.location.hash = hash;
+      });
 
     const atualizarBotoesCartao = (ativo: boolean) => {
       for (const botao of container.querySelectorAll<HTMLButtonElement>(
