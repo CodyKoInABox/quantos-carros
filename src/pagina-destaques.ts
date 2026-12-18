@@ -53,9 +53,12 @@ import {
   linkMapaCaminhonetesPct,
   linkMapaCombustivel,
   linkMapaCrescimento,
+  linkMapaDimensao,
   linkMapaMotosPct,
   linkMapaOnibusPct,
   montarDestaques,
+  SLUG_ALTA_POTENCIA_MAPA,
+  SLUG_COLECAO,
   SLUG_DIESEL,
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
@@ -921,6 +924,8 @@ function htmlEvolucao(
   periodo: string | null,
   filtro: FiltroDestaques,
   combustivelPronto = false,
+  potenciaPronto = false,
+  especiePronto = false,
 ): string {
   const carregando =
     periodo === null
@@ -984,6 +989,36 @@ function htmlEvolucao(
         ],
       })
     : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos a GNV (%)</h4><p class="carregando-mm">Carregando o perfil de combustível…</p></article>`;
+  const altaPot = potenciaPronto
+    ? cartaoPodio({
+        titulo: "Mais veículos de alta potência (200+ cv, %)",
+        linhas: d.altaPotencia,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Soma das faixas 201–300, 301–500 e acima de 500 cv, dividida pela frota total da dimensão potência (todas as faixas, inclusive não informada — mesmo critério de combustível).`,
+          notaPisoRecorte(d.altaPotencia, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "potencia", SLUG_ALTA_POTENCIA_MAPA, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos de alta potência (200+ cv, %)</h4><p class="carregando-mm">Carregando o perfil de potência…</p></article>`;
+  const colecao = especiePronto
+    ? cartaoPodio({
+        titulo: "Mais veículos de coleção (por 100 mil hab.)",
+        linhas: d.colecao,
+        formato: "por-mil",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Categoria Coleção (placa preta / antigomobilismo) por 100 mil habitantes; municípios sem veículos de coleção ficam de fora.`,
+          notaPisoRecorte(d.colecao, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "especie", SLUG_COLECAO, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos de coleção (por 100 mil hab.)</h4><p class="carregando-mm">Carregando o perfil de espécie…</p></article>`;
   const tituloCor = "Cor predominante" + sufixoNacional(filtro);
   const tituloComb = "Combustível predominante" + sufixoNacional(filtro);
   const cor = d.corPredominante
@@ -992,7 +1027,7 @@ function htmlEvolucao(
   const comb = d.combustivelPredominante
     ? cartaoCategoria(tituloComb, d.combustivelPredominante, "combustivel")
     : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">${esc(tituloComb)}</h4><p class="carregando-mm">Carregando…</p></article>`;
-  return carregando + elet + diesel + gnv + cor + comb;
+  return carregando + elet + diesel + gnv + altaPot + colecao + cor + comb;
 }
 
 function htmlMarcas(
@@ -1194,12 +1229,22 @@ function redesenhar(
   combustivelPronto: boolean,
   dados: Dados,
   idadePronta = false,
+  potenciaPronto = false,
+  especiePronto = false,
 ): void {
   const mun = container.querySelector<HTMLElement>("[data-dst-municipios]");
   const evo = container.querySelector<HTMLElement>("[data-dst-evolucao]");
   const mm = container.querySelector<HTMLElement>("[data-dst-marcas]");
   if (mun) mun.innerHTML = htmlMunicipios(d, filtro);
-  if (evo) evo.innerHTML = htmlEvolucao(d, periodo, filtro, combustivelPronto);
+  if (evo)
+    evo.innerHTML = htmlEvolucao(
+      d,
+      periodo,
+      filtro,
+      combustivelPronto,
+      potenciaPronto,
+      especiePronto,
+    );
   if (mm) mm.innerHTML = htmlMarcas(d, mmPronto, filtro, idadePronta);
   guardarCacheCartao(dados, d, filtro);
 }
@@ -1207,19 +1252,42 @@ function redesenhar(
 async function carregarExtras(): Promise<
   ExtrasDestaques & { periodo: string | null }
 > {
-  const [historico, metaDim, mapaComb, nacional, indice] = await Promise.all([
-    carregarTipoHistorico("total").catch(() => null),
-    carregarMetaDim().catch(() => null),
-    carregarMapaDim("combustivel").catch(() => null),
-    carregarNacionalDim().catch(() => null),
-    carregarIndice().catch(() => null),
-  ]);
+  const [historico, metaDim, mapaComb, mapaPot, mapaEsp, nacional, indice] =
+    await Promise.all([
+      carregarTipoHistorico("total").catch(() => null),
+      carregarMetaDim().catch(() => null),
+      carregarMapaDim("combustivel").catch(() => null),
+      carregarMapaDim("potencia").catch(() => null),
+      carregarMapaDim("especie").catch(() => null),
+      carregarNacionalDim().catch(() => null),
+      carregarIndice().catch(() => null),
+    ]);
 
   const combustivel: ExtrasRanking["combustivel"] =
     metaDim && mapaComb
       ? {
           mapa: mapaComb,
           categorias: (metaDim.dimensoes.combustivel?.categorias ?? []).map(
+            (c) => c.slug,
+          ),
+        }
+      : null;
+
+  const potencia =
+    metaDim && mapaPot
+      ? {
+          mapa: mapaPot,
+          categorias: (metaDim.dimensoes.potencia?.categorias ?? []).map(
+            (c) => c.slug,
+          ),
+        }
+      : null;
+
+  const especie =
+    metaDim && mapaEsp
+      ? {
+          mapa: mapaEsp,
+          categorias: (metaDim.dimensoes.especie?.categorias ?? []).map(
             (c) => c.slug,
           ),
         }
@@ -1234,6 +1302,8 @@ async function carregarExtras(): Promise<
   return {
     historico,
     combustivel,
+    potencia,
+    especie,
     indice,
     nacionalDim: nacional,
     categoriasCor: metaDim?.dimensoes.cor?.categorias ?? [],
@@ -1374,6 +1444,8 @@ export function renderizarDestaques(
       resto.combustivel != null,
       dados,
       false,
+      resto.potencia != null,
+      resto.especie != null,
     );
 
     // Idade média das marcas só no Brasil (detalhes dos arquivos de marca).
@@ -1390,6 +1462,8 @@ export function renderizarDestaques(
       resto.combustivel != null,
       dados,
       true,
+      resto.potencia != null,
+      resto.especie != null,
     );
   });
 }
