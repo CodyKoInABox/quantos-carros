@@ -14,6 +14,7 @@ import {
   botaoCartaoPngFavoritos,
   botaoCopiarLinkFavoritos,
   botaoCopiarResumoFavoritos,
+  botaoFavorito,
   cidadesFavoritasParaResumo,
   copiarLinkFavoritos,
   lerFavoritos,
@@ -58,14 +59,79 @@ export interface OpcoesBusca {
   aoEscolher?: (item: ItemBusca) => void;
 }
 
-type ItemLista = {
+/** Dados mínimos de um item da lista de sugestões (exportado para testes). */
+export type ItemSugestaoBusca = {
   tipo: string;
   nome: string;
   detalhe: string;
   href: string;
-  /** Estrela sutil ao lado do nome (itens da seção Favoritas). */
+  /** Estrela sutil ao lado do nome (painel Favoritas sem código). */
   estrela?: boolean;
+  /** Código IBGE — só municípios; habilita a estrela compacta. */
+  codigo?: string;
+  /** UF do município (para aria-label / data-favorito-uf). */
+  uf?: string;
 };
+
+type ItemLista = ItemSugestaoBusca;
+
+type ArmazemFavorito = Parameters<typeof botaoFavorito>[1];
+
+/**
+ * Estrela compacta (`soIcone`) para sugestão de município na busca.
+ * `tabindex="-1"` evita entrar no ciclo de Tab/setas do combobox;
+ * o listener global `ligarBotoesFavorito` sincroniza o estado.
+ */
+export function botaoFavoritoSugestaoBusca(
+  codigo: string,
+  nome: string,
+  uf: string,
+  armazem?: ArmazemFavorito,
+): string {
+  return botaoFavorito(codigo, armazem, {
+    nome,
+    uf,
+    soIcone: true,
+  }).replace("<button ", '<button tabindex="-1" ');
+}
+
+/** Clique no botão de favoritar: não deve selecionar/navegar o item. */
+export function cliqueEhFavoritoSugestao(alvo: EventTarget | null): boolean {
+  return !!(alvo as Element | null)?.closest?.("[data-favorito]");
+}
+
+/**
+ * Markup de um item da lista de busca (município pode trazer estrela compacta).
+ * Reutiliza `botaoFavorito` só quando `tipo === "cidade"` e há `codigo`+`uf`.
+ */
+export function htmlItemSugestaoBusca(
+  r: ItemSugestaoBusca,
+  i: number,
+  id = "busca-cidades",
+  armazem?: ArmazemFavorito,
+): string {
+  const comFavorito =
+    r.tipo === "cidade" &&
+    typeof r.codigo === "string" &&
+    /^\d{7}$/.test(r.codigo) &&
+    Boolean((r.uf ?? r.detalhe)?.trim());
+  const ufFav = (r.uf ?? r.detalhe).trim();
+  const fav = comFavorito
+    ? botaoFavoritoSugestaoBusca(r.codigo!, r.nome, ufFav, armazem)
+    : "";
+  return (
+    `<li id="${id}-op-${i}" role="option" aria-selected="false" data-i="${i}" data-tipo="${esc(r.tipo)}">` +
+    `<span class="busca-nome">` +
+    (r.estrela && !fav
+      ? `<span class="busca-estrela" aria-hidden="true" title="Favorita">★</span> `
+      : "") +
+    `${esc(r.nome)}</span>` +
+    `<span class="busca-direita">` +
+    `<span class="busca-uf">${esc(r.detalhe)}</span>` +
+    (fav ? ` ${fav}` : "") +
+    `</span></li>`
+  );
+}
 
 function deBusca(item: ItemBusca): ItemLista {
   return {
@@ -73,6 +139,8 @@ function deBusca(item: ItemBusca): ItemLista {
     nome: item.nome,
     detalhe: item.detalhe,
     href: item.hash,
+    codigo: item.tipo === "cidade" ? item.codigo : undefined,
+    uf: item.tipo === "cidade" ? item.uf : undefined,
   };
 }
 
@@ -166,14 +234,7 @@ export function criarBusca(
     fechar();
   };
 
-  const htmlItem = (r: ItemLista, i: number) =>
-    `<li id="${id}-op-${i}" role="option" aria-selected="false" data-i="${i}" data-tipo="${esc(r.tipo)}">` +
-    `<span class="busca-nome">` +
-    (r.estrela
-      ? `<span class="busca-estrela" aria-hidden="true" title="Favorita">★</span> `
-      : "") +
-    `${esc(r.nome)}</span>` +
-    ` <span class="busca-uf">${esc(r.detalhe)}</span></li>`;
+  const htmlItem = (r: ItemLista, i: number) => htmlItemSugestaoBusca(r, i, id);
 
   const cabecalho = (titulo: string, limparBtn: boolean) =>
     `<li class="busca-cabecalho" role="presentation">` +
@@ -264,7 +325,8 @@ export function criarBusca(
           nome: m.nome,
           detalhe: m.uf,
           href: hashMunicipio(c, m.nome),
-          estrela: true,
+          codigo: c,
+          uf: m.uf,
         };
         partes.push(htmlItem(item, itens.length));
         itens.push(item);
@@ -371,9 +433,13 @@ export function criarBusca(
   lista.addEventListener("mousedown", (e) => {
     // Mantém o foco no campo até o clique ser tratado.
     e.preventDefault();
+    // Estrela: não deixa o mousedown “roubar” o foco nem fechar o dropdown.
+    if (cliqueEhFavoritoSugestao(e.target)) e.stopPropagation();
   });
   lista.addEventListener("click", (e) => {
     const alvo = e.target as HTMLElement;
+    // Favoritar/desfavoritar: `ligarBotoesFavorito` trata; não navega.
+    if (cliqueEhFavoritoSugestao(alvo)) return;
     if (alvo.closest("[data-busca-limpar-fav]")) {
       e.preventDefault();
       limparFavoritos();
