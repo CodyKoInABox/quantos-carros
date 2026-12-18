@@ -41,6 +41,8 @@ import {
   atalhosRegiaoDestaques,
   atalhosTemaDestaques,
   cartaoPertenceAoTema,
+  contagemCartoesPorTema,
+  filtrarCartoesPorBusca,
   hashDestaques,
   hashRankingMarcasEspalhadosDestaques,
   hashRankingMarcasIdadeDestaques,
@@ -62,6 +64,7 @@ import {
   linkMapaOnibusPct,
   montarDestaques,
   secaoTemCartoesNoTema,
+  secaoTemCartoesVisiveis,
   SLUG_ALTA_POTENCIA_MAPA,
   SLUG_ALIENACAO_FIDUCIARIA,
   SLUG_BRANCA,
@@ -74,6 +77,7 @@ import {
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
   temRecorteDestaques,
+  textoContagemDestaques,
   tituloDestaques,
   type CategoriaPredominante,
   type DestaquesCalculados,
@@ -373,7 +377,7 @@ function controles(
   const sel = (v: boolean) => (v ? " selected" : "");
   return (
     faixaPresets(filtro, tema) +
-    '<div class="lista-controles dst-controles" role="search" aria-label="Recorte geográfico">' +
+    '<div class="lista-controles dst-controles" role="search" aria-label="Recorte geográfico e busca">' +
     '<label>Região <select id="dst-regiao">' +
     FILTROS_REGIAO_MUNICIPIOS.map((f) => {
       const marcada = f.slug === null ? !regiaoUi : f.slug === regiaoUi;
@@ -405,8 +409,95 @@ function controles(
           ")</option>",
       )
       .join("") +
-    "</select></label></div>"
+    "</select></label>" +
+    '<label class="sr-only" for="dst-busca">Filtrar destaques, cidades ou temas</label>' +
+    '<input type="search" id="dst-busca" placeholder="Filtrar destaques, cidades ou temas…" aria-label="Filtrar destaques, cidades ou temas" autocomplete="off" />' +
+    "</div>"
   );
+}
+
+/** Contagem ao vivo + estado vazio da busca instantânea. */
+function faixaBuscaStatus(
+  filtro: FiltroDestaques,
+  tema: TemaDestaques,
+): string {
+  const limparTema =
+    tema !== TEMA_DESTAQUES_PADRAO
+      ? ` · <a href="${esc(hashDestaques(filtro, TEMA_DESTAQUES_PADRAO))}">Limpar tema</a>`
+      : "";
+  return (
+    '<p class="nota dst-busca-contagem" aria-live="polite" hidden></p>' +
+    '<div class="dst-busca-vazio" hidden>' +
+    '<p class="rm-vazio">Nenhum destaque corresponde a este filtro. ' +
+    '<button type="button" class="filtro-limpar" data-dst-busca-limpar>Limpar filtro</button>' +
+    limparTema +
+    "</p></div>"
+  );
+}
+
+/**
+ * Aplica a busca instantânea: esconde cartões que não batem, atualiza a
+ * contagem e o estado vazio, e omite seções sem cartões visíveis.
+ */
+function aplicarBuscaDestaques(
+  container: HTMLElement,
+  tema: TemaDestaques,
+  d: DestaquesCalculados,
+  consulta: string,
+): void {
+  const ids = filtrarCartoesPorBusca(tema, consulta, d);
+  const visiveis = new Set(ids);
+  const totalTema = contagemCartoesPorTema()[tema];
+  const filtrando = consulta.trim().length > 0;
+
+  for (const el of container.querySelectorAll<HTMLElement>(
+    "[data-dst-cartao]",
+  )) {
+    const id = el.getAttribute("data-dst-cartao") as IdCartaoDestaque | null;
+    if (!id) continue;
+    // Cartões fora do tema já não estão no DOM; aqui só a busca.
+    el.hidden = filtrando && !visiveis.has(id);
+  }
+
+  for (const secao of container.querySelectorAll<HTMLElement>(".dst-secao")) {
+    const mun = secao.querySelector("[data-dst-municipios]");
+    const evo = secao.querySelector("[data-dst-evolucao]");
+    const mm = secao.querySelector("[data-dst-marcas]");
+    let chave: "municipios" | "evolucao" | "marcas" | null = null;
+    if (mun) chave = "municipios";
+    else if (evo) chave = "evolucao";
+    else if (mm) chave = "marcas";
+    if (!chave) continue;
+    const tem = filtrando
+      ? secaoTemCartoesVisiveis(chave, visiveis)
+      : secaoTemCartoesNoTema(chave, tema);
+    secao.hidden = !tem;
+  }
+
+  const contagem = container.querySelector<HTMLElement>(".dst-busca-contagem");
+  if (contagem) {
+    if (filtrando) {
+      contagem.hidden = false;
+      contagem.textContent = textoContagemDestaques(
+        ids.length,
+        totalTema,
+        true,
+      );
+    } else {
+      contagem.hidden = true;
+      contagem.textContent = "";
+    }
+  }
+
+  const vazio = container.querySelector<HTMLElement>(".dst-busca-vazio");
+  if (vazio) vazio.hidden = !(filtrando && ids.length === 0);
+
+  // Sem busca: seções vazias do tema já foram omitidas no HTML inicial.
+  if (!filtrando) {
+    for (const secao of container.querySelectorAll<HTMLElement>(".dst-secao")) {
+      secao.hidden = false;
+    }
+  }
 }
 
 function cartaoExtremo(
@@ -1617,6 +1708,7 @@ function redesenhar(
   corMapaPronto = false,
   eixosPronto = false,
   tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
+  consulta = "",
 ): void {
   const mun = container.querySelector<HTMLElement>("[data-dst-municipios]");
   const evo = container.querySelector<HTMLElement>("[data-dst-evolucao]");
@@ -1637,6 +1729,7 @@ function redesenhar(
     );
   if (mm) mm.innerHTML = htmlMarcas(d, mmPronto, filtro, idadePronta, tema);
   guardarCacheCartao(dados, d, filtro);
+  aplicarBuscaDestaques(container, tema, d, consulta);
 }
 
 async function carregarExtras(): Promise<
@@ -1770,6 +1863,9 @@ function ligarControles(
   dados: Dados,
   filtro: FiltroDestaques,
   tema: TemaDestaques,
+  obterDestaques: () => DestaquesCalculados,
+  obterConsulta: () => string,
+  setConsulta: (q: string) => void,
 ): void {
   const regiaoSel = document.querySelector<HTMLSelectElement>("#dst-regiao");
   const ufSel = document.querySelector<HTMLSelectElement>("#dst-uf");
@@ -1816,6 +1912,38 @@ function ligarControles(
       if (!sorteado) return;
       window.location.hash = hashMunicipio(sorteado.codigo, sorteado.nome);
     });
+
+  const aoBuscar = () => {
+    const busca = container.querySelector<HTMLInputElement>("#dst-busca");
+    const q = busca?.value ?? "";
+    setConsulta(q);
+    aplicarBuscaDestaques(container, tema, obterDestaques(), q);
+  };
+  const limparBusca = () => {
+    const busca = container.querySelector<HTMLInputElement>("#dst-busca");
+    if (busca) busca.value = "";
+    setConsulta("");
+    aplicarBuscaDestaques(container, tema, obterDestaques(), "");
+    busca?.focus({ preventScroll: true });
+  };
+  container.addEventListener("input", (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (t?.id === "dst-busca") aoBuscar();
+  });
+  container.addEventListener("search", (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (t?.id === "dst-busca") aoBuscar();
+  });
+  container.addEventListener("click", (ev) => {
+    const t = (ev.target as Element | null)?.closest?.(
+      "[data-dst-busca-limpar]",
+    );
+    if (t) limparBusca();
+  });
+  // Reaplica se o browser restaurou texto no campo (bfcache / autocomplete).
+  const buscaEl = container.querySelector<HTMLInputElement>("#dst-busca");
+  if (buscaEl?.value.trim()) aoBuscar();
+  else if (obterConsulta().trim()) aoBuscar();
 }
 
 export function renderizarDestaques(
@@ -1826,6 +1954,8 @@ export function renderizarDestaques(
   const filtro = lerFiltroDestaques(window.location.hash);
   const tema = lerTemaDestaques(window.location.hash);
   const inicial = montarDestaques(dados, {}, filtro);
+  let atuais = inicial;
+  let consultaBusca = "";
   const titulo = tituloDestaques(filtro, dados.meta.ufs);
   const rotulo = rotuloRecorteDestaques(filtro, dados.meta.ufs);
   const introRecorte = rotulo
@@ -1874,17 +2004,28 @@ export function renderizarDestaques(
     faixaResumoRecorte(dados, filtro) +
     `<p class="dst-intro-pagina">${esc(introRecorte)}</p>` +
     faixaTemas(filtro, tema) +
+    faixaBuscaStatus(filtro, tema) +
     secoes.join("") +
     `<p class="nota dst-rodape-nota">Fonte: SENATRAN (frota por município e tipo, combustível, cor, marcas/modelos) e IBGE (população). ` +
     `<a href="${HASH_BRASIL}">Visão geral do Brasil</a> · <a href="${esc(hashRanking(null))}">Rankings</a> · ` +
     `<a href="${HASH_EXCLUSIVOS}">Exclusivos</a>.</p>`;
 
   document.title = tituloPagina(titulo);
-  ligarControles(container, dados, filtro, tema);
+  ligarControles(
+    container,
+    dados,
+    filtro,
+    tema,
+    () => atuais,
+    () => consultaBusca,
+    (q) => {
+      consultaBusca = q;
+    },
+  );
   guardarCacheCartao(dados, inicial, filtro);
   conectarCopiarResumo(container, () => {
     const cache = lerCacheCartaoDestaques();
-    const d = cache?.destaques ?? inicial;
+    const d = cache?.destaques ?? atuais;
     const filtroAtual = cache?.filtro ?? filtro;
     const temaAtual = lerTemaDestaques(window.location.hash);
     return montarTextoResumoDestaques(dados, filtroAtual, d, temaAtual);
@@ -1894,6 +2035,7 @@ export function renderizarDestaques(
     if (id !== renderAtual) return;
     const { periodo, ...resto } = extras;
     const completo = montarDestaques(dados, resto, filtro);
+    atuais = completo;
     redesenhar(
       container,
       completo,
@@ -1909,6 +2051,7 @@ export function renderizarDestaques(
       resto.cor != null,
       resto.eixos != null,
       tema,
+      consultaBusca,
     );
 
     // Idade média das marcas só no Brasil (detalhes dos arquivos de marca).
@@ -1916,6 +2059,7 @@ export function renderizarDestaques(
     const detalhes = await carregarDetalhesMM(resto.indice).catch(() => null);
     if (id !== renderAtual || !detalhes) return;
     const comIdade = montarDestaques(dados, { ...resto, detalhes }, filtro);
+    atuais = comIdade;
     redesenhar(
       container,
       comIdade,
@@ -1931,6 +2075,7 @@ export function renderizarDestaques(
       resto.cor != null,
       resto.eixos != null,
       tema,
+      consultaBusca,
     );
   });
 }

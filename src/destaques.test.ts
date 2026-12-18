@@ -12,6 +12,7 @@ import {
   SLUG_SEM_MODELO_INFORMADO,
 } from "./dados-mm";
 import {
+  BUSCA_CARTAO_DESTAQUE,
   CARTOES_DESTAQUES,
   FILTRO_DESTAQUES_PADRAO,
   HASH_DESTAQUES,
@@ -23,11 +24,13 @@ import {
   TEMA_DESTAQUES_PADRAO,
   atalhosRegiaoDestaques,
   atalhosTemaDestaques,
+  cartaoCorrespondeABusca,
   cartaoPertenceAoTema,
   categoriaPredominante,
   contagemCartoesPorTema,
   ehRotaDestaques,
   ehTemaDestaques,
+  filtrarCartoesPorBusca,
   filtrarCartoesPorTema,
   hashDestaques,
   hashRankingMarcasEspalhadosDestaques,
@@ -58,6 +61,7 @@ import {
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
   secaoTemCartoesNoTema,
+  secaoTemCartoesVisiveis,
   SLUG_ALTA_POTENCIA_MAPA,
   SLUG_ALIENACAO_FIDUCIARIA,
   SLUG_BRANCA,
@@ -74,6 +78,8 @@ import {
   SLUGS_FLEX,
   SLUGS_GNV,
   temRecorteDestaques,
+  textoBuscaCartaoDestaque,
+  textoContagemDestaques,
   tituloDestaques,
   topColecaoPor100Mil,
   topDoRanking,
@@ -440,6 +446,130 @@ describe("catálogo de cartões e filtros por tema", () => {
     expect(chips.find((c) => c.id === "sul")!.href).toBe(
       "#/destaques?regiao=sul&tema=combustivel",
     );
+  });
+});
+
+describe("busca instantânea dos cartões (#/destaques)", () => {
+  const d = montarDestaques(dados, extras);
+
+  it("todo cartão tem título de busca no catálogo", () => {
+    for (const c of CARTOES_DESTAQUES) {
+      expect(BUSCA_CARTAO_DESTAQUE[c.id].titulo.length).toBeGreaterThan(0);
+      expect(textoBuscaCartaoDestaque(c.id, d).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("normaliza NFD / case-insensitive no título e sinônimos", () => {
+    expect(cartaoCorrespondeABusca("eletricos", "eletrico", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("eletricos", "ELÉTRICOS", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("eletricos", "hibridos", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("colecao", "placa preta", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("colecao", "veiculos de colecao", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("colecao", "antigomobilismo", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("onibus-pct", "onibus", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("caminhoes-por-mil", "caminhoes", d)).toBe(
+      true,
+    );
+  });
+
+  it("busca pelo rótulo do tema", () => {
+    const ids = filtrarCartoesPorBusca("todos", "combustivel", d);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(ids.every((id) => cartaoPertenceAoTema(id, "combustivel"))).toBe(
+      true,
+    );
+    expect(ids).toContain("eletricos");
+    expect(ids).toContain("diesel");
+    expect(ids).not.toContain("maior-frota");
+  });
+
+  it("busca por município/UF exibido no cartão", () => {
+    const lider = d.maiorFrota;
+    expect(lider).not.toBeNull();
+    const porNome = filtrarCartoesPorBusca("todos", lider!.nome, d);
+    expect(porNome).toContain("maior-frota");
+    // "sao paulo" encontra São Paulo (NFD) quando estiver no pódio.
+    const autos = d.autosPorMil;
+    const comAcento = autos.find((m) => /[áàâãéêíóôõúç]/i.test(m.nome));
+    if (comAcento) {
+      const semAcento = comAcento.nome
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      expect(cartaoCorrespondeABusca("autos-por-mil", semAcento, d)).toBe(true);
+    }
+    // UF do líder de frota.
+    expect(cartaoCorrespondeABusca("maior-frota", lider!.uf, d)).toBe(true);
+  });
+
+  it("busca por marca/modelo exibido no cartão", () => {
+    expect(d.marcas.length).toBeGreaterThan(0);
+    const marca = d.marcas[0]!;
+    expect(cartaoCorrespondeABusca("marcas-lideres", marca.nome, d)).toBe(true);
+    expect(filtrarCartoesPorBusca("todos", marca.nome, d)).toContain(
+      "marcas-lideres",
+    );
+    if (d.modelos[0]) {
+      const modelo = d.modelos[0];
+      expect(cartaoCorrespondeABusca("modelos-lideres", modelo.nome, d)).toBe(
+        true,
+      );
+      expect(
+        cartaoCorrespondeABusca(
+          "modelos-lideres",
+          `${modelo.marcaNome} ${modelo.nome}`,
+          d,
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it("combina com ?tema= (só cartões do tema ativo)", () => {
+    const noTema = filtrarCartoesPorBusca("combustivel", "eletrico", d);
+    expect(noTema).toEqual(["eletricos"]);
+    const frota = filtrarCartoesPorBusca("frota-motorizacao", "eletrico", d);
+    expect(frota).toEqual([]);
+    const todosComb = filtrarCartoesPorBusca("combustivel", "", d);
+    expect(todosComb).toEqual(
+      filtrarCartoesPorTema("combustivel").map((c) => c.id),
+    );
+  });
+
+  it("estado vazio e limpeza do filtro (consulta sem matches)", () => {
+    const vazios = filtrarCartoesPorBusca("todos", "xyzzy-inexistente-42", d);
+    expect(vazios).toEqual([]);
+    expect(textoContagemDestaques(0, CARTOES_DESTAQUES.length, true)).toBe(
+      "Nenhum destaque corresponde a este filtro",
+    );
+    // Limpar = consulta vazia devolve o tema inteiro.
+    expect(filtrarCartoesPorBusca("tipos-veiculo", "", d)).toEqual(
+      filtrarCartoesPorTema("tipos-veiculo").map((c) => c.id),
+    );
+    expect(filtrarCartoesPorBusca("tipos-veiculo", "   ", d)).toEqual(
+      filtrarCartoesPorTema("tipos-veiculo").map((c) => c.id),
+    );
+  });
+
+  it("textoContagemDestaques: ao vivo, plural e sem filtro", () => {
+    expect(textoContagemDestaques(3, 39, true)).toBe(
+      "Mostrando 3 de 39 destaques",
+    );
+    expect(textoContagemDestaques(1, 1, true)).toBe(
+      "Mostrando 1 de 1 destaque",
+    );
+    expect(textoContagemDestaques(39, 39, false)).toBe("39 destaques");
+    expect(textoContagemDestaques(1, 1, false)).toBe("1 destaque");
+    expect(textoContagemDestaques(0, 6, true)).toBe(
+      "Nenhum destaque corresponde a este filtro",
+    );
+  });
+
+  it("secaoTemCartoesVisiveis reflete o conjunto filtrado", () => {
+    const soElet = new Set(filtrarCartoesPorBusca("todos", "eletrico", d));
+    expect(secaoTemCartoesVisiveis("evolucao", soElet)).toBe(true);
+    expect(secaoTemCartoesVisiveis("municipios", soElet)).toBe(false);
+    expect(secaoTemCartoesVisiveis("marcas", soElet)).toBe(false);
   });
 });
 
