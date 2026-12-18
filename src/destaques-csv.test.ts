@@ -12,6 +12,7 @@ import {
   csvDestaques,
   nomeArquivoCsvDestaques,
 } from "./destaques-csv";
+import type { TipoHistorico } from "./historico";
 import { REGIOES } from "./regiao-estado";
 
 const ler = <T>(p: string): T =>
@@ -27,6 +28,73 @@ const dados = {
 
 const linhasDe = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
 const celulas = (linha: string) => linha.split(";");
+
+describe("csvDestaques — maior e menor crescimento 2013→2026", () => {
+  const historico = ler<TipoHistorico>("historico/tipo/total.json");
+  const extrasHist = { historico };
+
+  it("Brasil: inclui maior e menor crescimento (top 3, BOM UTF-8)", () => {
+    const d = montarDestaques(dados, extrasHist);
+    const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const l = linhasDe(csv);
+    expect(l[0]).toBe(COLUNAS_DESTAQUES.join(";"));
+
+    const maior = l.filter((x) =>
+      x.startsWith("Maior crescimento 2013 → 2026;"),
+    );
+    const menor = l.filter((x) =>
+      x.startsWith("Menor crescimento 2013 → 2026;"),
+    );
+    expect(maior.length).toBe(3);
+    expect(menor.length).toBe(3);
+    expect(d.crescimento.length).toBe(3);
+    expect(d.menorCrescimento.length).toBe(3);
+    for (const r of [...d.crescimento, ...d.menorCrescimento]) {
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+    for (let i = 1; i < d.menorCrescimento.length; i++)
+      expect(d.menorCrescimento[i - 1]!.valor).toBeLessThanOrEqual(
+        d.menorCrescimento[i]!.valor,
+      );
+
+    expect(celulas(maior[0]!)[1]).toBe("1");
+    expect(celulas(maior[0]!)[4]).toBe("%");
+    expect(celulas(menor[0]!)[1]).toBe("1");
+    expect(celulas(menor[0]!)[4]).toBe("%");
+    expect(celulas(maior[0]!)[2]).toBe(d.crescimento[0]!.nome);
+    expect(celulas(menor[0]!)[2]).toBe(d.menorCrescimento[0]!.nome);
+  });
+
+  it("recorte UF (SP): só municípios do estado nos cartões de crescimento", () => {
+    const filtro = { regiao: null, uf: "SP" as const };
+    const d = montarDestaques(dados, extrasHist, filtro);
+    const l = linhasDe(csvDestaques(d, filtro));
+    const linhas = l.filter(
+      (x) =>
+        x.startsWith("Maior crescimento 2013 → 2026;") ||
+        x.startsWith("Menor crescimento 2013 → 2026;"),
+    );
+    expect(linhas.length).toBeGreaterThan(0);
+    for (const x of linhas) {
+      expect(celulas(x)[3]).toBe("SP");
+    }
+    for (const r of [...d.crescimento, ...d.menorCrescimento]) {
+      expect(r.uf).toBe("SP");
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+    expect(nomeArquivoCsvDestaques(filtro)).toBe(
+      "quantos-carros-destaques-sp.csv",
+    );
+  });
+
+  it("sem histórico: crescimento não entra no CSV", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
+    expect(l.some((x) => x.startsWith("Maior crescimento"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Menor crescimento"))).toBe(false);
+  });
+});
 
 describe("csvDestaques — cartões de caminhões", () => {
   it("Brasil: inclui por 1.000 hab. e fatia de caminhões (top 3, BOM UTF-8)", () => {
@@ -1022,6 +1090,18 @@ describe("csvDestaques — filtro por tema (?tema=)", () => {
     ).toBe("quantos-carros-destaques-brasil-frota-motorizacao.csv");
   });
 
+  it("frota-motorizacao com histórico: inclui maior e menor crescimento", () => {
+    const historico = ler<TipoHistorico>("historico/tipo/total.json");
+    const d = montarDestaques(dados, { historico });
+    const l = linhasDe(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "frota-motorizacao"),
+    );
+    const cats = categoriasDe(l);
+    expect(cats.has("Maior crescimento 2013 → 2026")).toBe(true);
+    expect(cats.has("Menor crescimento 2013 → 2026")).toBe(true);
+    expect(cats.has("Mais elétricos e híbridos (%)")).toBe(false);
+  });
+
   it("combustivel: exclui frota/tipos/marcas; slug no nome com UF/região", () => {
     const d = montarDestaques(dados);
     const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "combustivel"));
@@ -1150,6 +1230,21 @@ describe("csvDestaques — busca textual", () => {
         "xyzzy-inexistente-42",
       ),
     ).toBe("quantos-carros-destaques-brasil-xyzzy-inexistente-42.csv");
+  });
+
+  it("busca queda/estagnação: só o cartão de menor crescimento", () => {
+    const historico = ler<TipoHistorico>("historico/tipo/total.json");
+    const d = montarDestaques(dados, { historico });
+    for (const q of ["queda", "estagnacao", "lento"] as const) {
+      const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "todos", q));
+      const cats = categoriasDe(l);
+      expect(cats.has("Menor crescimento 2013 → 2026")).toBe(true);
+      expect(cats.has("Maior crescimento 2013 → 2026")).toBe(false);
+      expect(cats.has("Maior frota")).toBe(false);
+    }
+    expect(
+      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "todos", "queda"),
+    ).toBe("quantos-carros-destaques-brasil-queda.csv");
   });
 
   it("busca roubo/furto: só o cartão de restrição por roubo e furto", () => {

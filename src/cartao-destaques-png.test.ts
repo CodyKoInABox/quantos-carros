@@ -761,6 +761,31 @@ describe("cartão PNG — busca textual", () => {
     ).toBe("quantos-carros-destaques-brasil-roubo.png");
   });
 
+  it("busca queda: bloco do cartão Menor crescimento", () => {
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "queda",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      d,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "queda",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "queda"');
+    expect(cartao.blocos[0]!.rotulo).toBe("Menor crescimento (2013→2026)");
+    expect(cartao.blocos[0]!.cidade).toBe("São Paulo (SP)");
+    expect(cartao.blocos[0]!.valor).toMatch(/\+/);
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "queda"),
+    ).toBe("quantos-carros-destaques-brasil-queda.png");
+  });
+
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
     const cartao = montarDadosCartaoDestaques(
       tituloCartaoDestaques(
