@@ -8,10 +8,12 @@ import {
   MES_CRESCIMENTO_PRESET,
   PRESETS_MAPA,
   SLUG_ALTA_POTENCIA_PRESET,
+  SLUG_COLECAO_PRESET,
   SLUG_DIESEL_PRESET,
   SLUG_ELETRICO_PRESET,
   SLUG_FINANCIADOS_PRESET,
   SLUG_FLEX_PRESET,
+  SLUG_ROUBO_FURTO_PRESET,
   presetAtivo,
   presetPorId,
 } from "./presets-mapa";
@@ -28,8 +30,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 12 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(12);
+  it("tem 14 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(14);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -45,6 +47,8 @@ describe("PRESETS_MAPA", () => {
       "alta-potencia",
       "flex",
       "financiados",
+      "colecao",
+      "roubo-furto",
     ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
@@ -237,6 +241,75 @@ describe("PRESETS_MAPA", () => {
       "financiados",
     );
   });
+
+  it("coleção usa especie + slug colecao (placa preta)", () => {
+    expect(DIMENSOES_MAPA).toContain("especie");
+    expect(metaDim.mapa).toContain("especie");
+    expect(SLUG_COLECAO_PRESET).toBe("colecao");
+    const cats = metaDim.dimensoes.especie?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_COLECAO_PRESET)).toBe(true);
+    const colecao = cats.find((c) => c.slug === SLUG_COLECAO_PRESET)!;
+    expect(colecao.rotulo.toLowerCase()).toContain("coleção");
+
+    const p = presetPorId("colecao")!;
+    expect(p.rotulo).toBe("Coleção (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "especie", valor: SLUG_COLECAO_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=especie");
+    expect(qs).toContain(`valor=${SLUG_COLECAO_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "especie",
+      valor: SLUG_COLECAO_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "colecao",
+    );
+  });
+
+  it("roubo/furto usa restricao + slug restricao-por-roubo-e-furto", () => {
+    expect(DIMENSOES_MAPA).toContain("restricao");
+    expect(metaDim.mapa).toContain("restricao");
+    expect(SLUG_ROUBO_FURTO_PRESET).toBe("restricao-por-roubo-e-furto");
+    const cats = metaDim.dimensoes.restricao?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_ROUBO_FURTO_PRESET)).toBe(true);
+    const rf = cats.find((c) => c.slug === SLUG_ROUBO_FURTO_PRESET)!;
+    expect(rf.rotulo.toLowerCase()).toMatch(/roubo/);
+    expect(rf.rotulo.toLowerCase()).toMatch(/furto/);
+
+    const p = presetPorId("roubo-furto")!;
+    expect(p.rotulo).toBe("Roubo/furto (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_ROUBO_FURTO_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=restricao");
+    expect(qs).toContain(`valor=${SLUG_ROUBO_FURTO_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "restricao",
+      valor: SLUG_ROUBO_FURTO_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "roubo-furto",
+    );
+  });
 });
 
 describe("presetAtivo", () => {
@@ -347,6 +420,36 @@ describe("presetAtivo", () => {
     expect(presetPorId("flex")).not.toBe(presetPorId("eletricos"));
   });
 
+  it("reconhece colecao e roubo-furto sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "especie", valor: SLUG_COLECAO_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("colecao");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "restricao", valor: SLUG_ROUBO_FURTO_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("roubo-furto");
+    expect(presetPorId("colecao")?.id).toBe("colecao");
+    expect(presetPorId("roubo-furto")?.id).toBe("roubo-furto");
+    expect(presetPorId("colecao")).not.toBe(presetPorId("roubo-furto"));
+    expect(presetPorId("roubo-furto")).not.toBe(presetPorId("financiados"));
+    expect(presetPorId("colecao")).not.toBe(presetPorId("alta-potencia"));
+  });
+
   it("volta null para combinações customizadas", () => {
     expect(
       presetAtivo({
@@ -454,6 +557,33 @@ describe("presetAtivo", () => {
           metrica: "pct",
           veiculo: null,
           dimensao: { dim: "restricao", valor: "restricao-judical" },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "especie", valor: "passageiro" },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "restricao",
+            valor: "restricao-administrativa",
+          },
         },
         periodo: PERIODO_ATUAL,
       }),
