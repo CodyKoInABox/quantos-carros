@@ -209,7 +209,7 @@ describe("página sobre", () => {
     );
     expect(html).toContain("Outras regiões do Brasil");
     expect(html).toContain(
-      "por porte populacional, com comparação 1×1, atalho para #/comparar/regioes e link para #/brasil",
+      "chips por frota total e atalho Comparar regiões para #/comparar/regioes",
     );
   });
 

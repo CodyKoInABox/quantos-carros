@@ -43,6 +43,10 @@ import {
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
 import {
+  outrasRegioesDoBrasilPorFrota,
+  type RegiaoFrota,
+} from "./regioes-parecidas";
+import {
   CAPITAIS,
   ORDENS_ESTADOS_REGIAO,
   REGIOES,
@@ -57,7 +61,6 @@ import {
   lugarRegiao,
   ordenarEstadosRegiao,
   hrefRankingPosicaoEstado,
-  outrasRegioesDoBrasil,
   outrosEstadosDaRegiao,
   porMil,
   posicaoEntre,
@@ -73,10 +76,8 @@ import type {
   Lugar,
   MunicipioLugar,
   OrdemEstadosRegiao,
-  OutraRegiaoBrasil,
   OutroEstadoRegiao,
   OutrosEstadosDaRegiao,
-  OutrasRegioesDoBrasil,
   ResumoEstado,
 } from "./regiao-estado";
 import { lerFavoritos } from "./favoritos";
@@ -1095,58 +1096,39 @@ function secaoOutrosEstadosDaRegiao(c: Contexto): string {
   );
 }
 
-/** Cartão compacto de outra região (mesmo visual de outros estados). */
-function cartaoOutraRegiao(r: OutraRegiaoBrasil): string {
-  const frota = formatarInteiro(r.total);
-  const taxa = r.porMil === null ? "–" : formatarPorMil(r.porMil);
-  return (
-    `<li class="pp-item">` +
-    `<div class="pp-principal">` +
-    `<a class="pp-nome" href="${esc(r.hash)}">${esc(r.nome)}</a>` +
-    `<a class="pp-comparar" href="${esc(r.hashComparar)}">Comparar</a>` +
-    `</div>` +
-    `<dl class="pp-metas">` +
-    `<div><dt>Frota total</dt><dd>${frota}</dd></div>` +
-    `<div><dt>Veículos/1.000 hab.</dt><dd>${taxa}</dd></div>` +
-    `</dl>` +
-    `</li>`
-  );
-}
-
 /**
- * Seção "Outras regiões do Brasil" só em `#/regiao/<slug>`.
- * Reaproveita as classes `pp-*` (claro, escuro e impressão).
+ * Chips das outras 4 grandes regiões (frota total desc).
+ * Só em `#/regiao/<slug>` — mesmo visual de Estados de frota parecida.
  */
 function secaoOutrasRegioesDoBrasil(c: Contexto): string {
   if (c.lugar.tipo !== "regiao") return "";
-  const r: OutrasRegioesDoBrasil | null = outrasRegioesDoBrasil(
-    c.dados,
-    c.lugar.chave,
-  );
-  if (!r || r.regioes.length === 0) return "";
-  const botaoTop =
-    r.hashCompararTop && r.rotuloCompararTop
-      ? `<a class="cmp-link-cidade pp-botao-top2" href="${esc(r.hashCompararTop)}">${esc(r.rotuloCompararTop)}</a>`
-      : "";
-  const verBrasil = `<a href="${esc(r.hashBrasil)}">Ver panorama do Brasil →</a>`;
-  const notaRodape =
-    `<p class="nota pp-rodape-outros">` +
-    (r.hashCompararTop && r.rotuloCompararTop
-      ? `<a class="cmp-link-cidade" href="${esc(r.hashCompararTop)}">${esc(r.rotuloCompararTop)}</a> · `
-      : "") +
-    verBrasil +
-    `</p>`;
+  const atualMeta = regiaoPorSlug(c.lugar.chave);
+  if (!atualMeta) return "";
+
+  const todas: RegiaoFrota[] = REGIOES.map((reg) => {
+    const ag = agregarLugar(c.dados, reg.ufs);
+    return { slug: reg.slug, nome: reg.nome, total: ag.total };
+  });
+  const atual = todas.find((reg) => reg.slug === atualMeta.slug);
+  if (!atual) return "";
+
+  const r = outrasRegioesDoBrasilPorFrota(atual, todas);
+  if (!r.outras.length) return "";
+
+  const chips = r.outras
+    .map(
+      (v) =>
+        `<a class="exc-vizinha-chip" href="${esc(hashRegiao(v.slug))}">${esc(v.nome)} (${esc(formatarCompacto(v.total))})</a>`,
+    )
+    .join("");
+  const comparar = r.compararRegioes
+    ? `<a class="cmp-link-cidade" href="${esc(r.compararRegioes)}">Comparar regiões</a>`
+    : "";
   return (
-    `<section class="secao pp-secao lug-outras-regioes" aria-labelledby="lug-outras-regioes-titulo">` +
-    `<div class="pp-cabecalho">` +
-    `<div class="pp-titulos">` +
-    `<h3 id="lug-outras-regioes-titulo">Outras regiões do Brasil</h3>` +
-    `<p class="pp-subtitulo">Comparação rápida entre regiões</p>` +
-    `</div>${botaoTop}</div>` +
-    `<ul class="pp-lista">` +
-    r.regioes.map(cartaoOutraRegiao).join("") +
-    `</ul>` +
-    notaRodape +
+    `<section class="secao exc-vizinhas">` +
+    `<h3>Outras regiões do Brasil</h3>` +
+    `<div class="exc-vizinhas-chips">${chips}</div>` +
+    (comparar ? `<p class="exc-vizinhas-acoes">${comparar}</p>` : "") +
     `</section>`
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
+import { hashCompararEstados } from "./comparar-mm-rotas";
 import {
   CAPITAIS,
   REGIOES,
@@ -13,7 +13,6 @@ import {
   lugarEstado,
   lugarRegiao,
   ordenarEstadosRegiao,
-  outrasRegioesDoBrasil,
   outrosEstadosDaRegiao,
   porMil,
   posicaoEntre,
@@ -21,7 +20,6 @@ import {
   regiaoDaUf,
   regiaoPorSlug,
   resumoPorUf,
-  rotuloCompararOutrasRegioes,
   rotuloCompararOutrosEstados,
   topMunicipios,
 } from "./regiao-estado";
@@ -560,69 +558,6 @@ describe("outrosEstadosDaRegiao", () => {
     expect(r!.hashCompararTop).toBe(hashCompararEstados(["SC", "PR", "RS"]));
     expect(rotuloCompararOutrosEstados([])).toBe("");
     expect(rotuloCompararOutrosEstados([{ uf: "PR" }])).toBe("Comparar com PR");
-  });
-});
-
-describe("outrasRegioesDoBrasil", () => {
-  // Uma UF por região com pop/frota aproximadas (só para ordenar por proximidade).
-  const d = dadosPorUf({
-    SP: { nome: "São Paulo", populacao: 85_000_000, total: 50_000_000 }, // Sudeste
-    BA: { nome: "Bahia", populacao: 55_000_000, total: 20_000_000 }, // Nordeste
-    PR: { nome: "Paraná", populacao: 30_000_000, total: 18_000_000 }, // Sul
-    AM: { nome: "Amazonas", populacao: 18_000_000, total: 5_000_000 }, // Norte
-    GO: { nome: "Goiás", populacao: 16_000_000, total: 8_000_000 }, // Centro-Oeste
-  });
-
-  it("devolve as 4 demais regiões ordenadas por proximidade populacional", () => {
-    const r = outrasRegioesDoBrasil(d, "sudeste");
-    expect(r).not.toBeNull();
-    expect(r!.regioes).toHaveLength(4);
-    expect(r!.regioes.map((x) => x.slug)).toEqual([
-      "nordeste",
-      "sul",
-      "norte",
-      "centro-oeste",
-    ]);
-    expect(r!.regioes[0]).toMatchObject({
-      slug: "nordeste",
-      nome: "Nordeste",
-      hash: "#/regiao/nordeste",
-      hashComparar: hashCompararRegioes(["sudeste", "nordeste"]),
-    });
-    expect(r!.regioes[0]!.porMil).toBeCloseTo((20_000_000 / 55_000_000) * 1000);
-    expect(r!.hashBrasil).toBe("#/brasil");
-  });
-
-  it("hashComparar e hashCompararTop válidos; rótulo com nomes", () => {
-    const r = outrasRegioesDoBrasil(d, "SUL");
-    expect(r).not.toBeNull();
-    // Sul (~30M): Nordeste (55M) e Norte (18M) mais próximos que Sudeste (85M)
-    // e Centro-Oeste (16M) — log: |ln(30/55)|≈0.61, |ln(30/18)|≈0.51 → Norte, Nordeste
-    expect(r!.regioes.map((x) => x.slug)).toEqual([
-      "norte",
-      "nordeste",
-      "centro-oeste",
-      "sudeste",
-    ]);
-    expect(r!.regioes[0]!.hashComparar).toBe(
-      hashCompararRegioes(["sul", "norte"]),
-    );
-    expect(r!.hashCompararTop).toBe(
-      hashCompararRegioes(["sul", "norte", "nordeste"]),
-    );
-    expect(r!.rotuloCompararTop).toBe("Comparar com Norte e Nordeste");
-    expect(rotuloCompararOutrasRegioes(r!.regioes)).toBe(
-      "Comparar com Norte e Nordeste",
-    );
-    expect(rotuloCompararOutrasRegioes([])).toBe("");
-    expect(rotuloCompararOutrasRegioes([{ nome: "Norte" }])).toBe(
-      "Comparar com Norte",
-    );
-  });
-
-  it("slug desconhecido retorna null", () => {
-    expect(outrasRegioesDoBrasil(d, "xyz")).toBeNull();
-    expect(outrasRegioesDoBrasil(d, "")).toBeNull();
   });
 });
 
