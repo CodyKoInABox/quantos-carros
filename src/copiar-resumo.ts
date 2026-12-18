@@ -15,6 +15,11 @@ const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+const pctVar = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
 const idadeUmaCasa = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
@@ -564,6 +569,124 @@ export function resumoTextoRanking(d: DadosResumoRanking): string {
     if (extra) partes.push(extra);
     linhas.push(`${i + 1}. ${item.nome}: ${partes.join(" · ")}`);
   }
+
+  linhas.push("");
+  linhas.push(d.url);
+  return linhas.join("\n");
+}
+
+export interface ItemResumoDestaqueMunicipio {
+  /** Nome do município (ex.: `"Brasília"`). */
+  nome: string;
+  uf: string;
+  /** Valor numérico (taxa por 1.000 ou variação %). */
+  valor: number;
+}
+
+export interface ItemResumoDestaqueMarca {
+  nome: string;
+  total: number;
+}
+
+export interface ItemResumoDestaqueModelo {
+  /** Nome completo exibido (ex.: `"Volkswagen Gol"`). */
+  nome: string;
+  total: number;
+}
+
+export interface DadosResumoDestaques {
+  /**
+   * Recorte geográfico já rotulado
+   * (ex.: `"Brasil"`, `"São Paulo (SP)"`, `"Região Nordeste"`).
+   */
+  recorte: string;
+  mes: string;
+  /** Líder em automóveis por 1.000 hab.; null/omitido = omitir. */
+  autosPorMil?: ItemResumoDestaqueMunicipio | null;
+  /** Líder em motos por 1.000 hab.; null/omitido = omitir. */
+  motosPorMil?: ItemResumoDestaqueMunicipio | null;
+  /** Líder em caminhões por 1.000 hab.; null/omitido = omitir. */
+  caminhoesPorMil?: ItemResumoDestaqueMunicipio | null;
+  /** Maior crescimento 2013 → 2026 (%); null/omitido = omitir. */
+  crescimento?: ItemResumoDestaqueMunicipio | null;
+  marcaLider?: ItemResumoDestaqueMarca | null;
+  modeloLider?: ItemResumoDestaqueModelo | null;
+  /**
+   * Líder de Carros exclusivos — nunca misturar/somar com Motos exclusivas.
+   */
+  carroExclusivo?: ItemResumoDestaqueMarca | null;
+  /**
+   * Líder de Motos exclusivas — nunca misturar/somar com Carros exclusivos.
+   */
+  motoExclusiva?: ItemResumoDestaqueMarca | null;
+  /** Quando `?com_modelo=1` (Ignorar “Sem modelo informado”). */
+  comModelo?: boolean;
+  url: string;
+}
+
+function cidadeUfResumo(m: ItemResumoDestaqueMunicipio): string {
+  return `${m.nome} (${m.uf})`;
+}
+
+/**
+ * Texto plano do resumo de `#/destaques` (6–8 linhas) para colar em apps.
+ * Reflete o recorte geográfico e, se houver, líderes de carros e motos
+ * exclusivos em rótulos separados (nunca somados).
+ */
+export function resumoTextoDestaques(d: DadosResumoDestaques): string {
+  const mesFmt = formatarMes(d.mes);
+  const titulo = d.comModelo
+    ? `Destaques da frota — ${d.recorte} (${mesFmt}, sem "Sem modelo informado")`
+    : `Destaques da frota — ${d.recorte} (${mesFmt})`;
+  const linhas: string[] = [titulo];
+
+  if (d.autosPorMil) {
+    linhas.push(
+      `Automóveis/1.000 hab.: ${cidadeUfResumo(d.autosPorMil)} — ${formatarPorMil(d.autosPorMil.valor)}`,
+    );
+  }
+  if (d.motosPorMil) {
+    linhas.push(
+      `Motos/1.000 hab.: ${cidadeUfResumo(d.motosPorMil)} — ${formatarPorMil(d.motosPorMil.valor)}`,
+    );
+  }
+  if (d.caminhoesPorMil) {
+    linhas.push(
+      `Caminhões/1.000 hab.: ${cidadeUfResumo(d.caminhoesPorMil)} — ${formatarPorMil(d.caminhoesPorMil.valor)}`,
+    );
+  }
+  if (d.crescimento) {
+    linhas.push(
+      `Crescimento 2013 → 2026: ${cidadeUfResumo(d.crescimento)} — ${pctVar.format(d.crescimento.valor)}%`,
+    );
+  }
+
+  const frota: string[] = [];
+  if (d.marcaLider) {
+    frota.push(
+      `Marca líder: ${d.marcaLider.nome} (${formatarInteiro(d.marcaLider.total)})`,
+    );
+  }
+  if (d.modeloLider) {
+    frota.push(
+      `Modelo líder: ${d.modeloLider.nome} (${formatarInteiro(d.modeloLider.total)})`,
+    );
+  }
+  if (frota.length) linhas.push(frota.join(" · "));
+
+  // Carros e motos exclusivos: rótulos distintos, nunca somados num só total.
+  const exclusivos: string[] = [];
+  if (d.carroExclusivo) {
+    exclusivos.push(
+      `Carros exclusivos: ${d.carroExclusivo.nome} (${formatarInteiro(d.carroExclusivo.total)})`,
+    );
+  }
+  if (d.motoExclusiva) {
+    exclusivos.push(
+      `Motos exclusivas: ${d.motoExclusiva.nome} (${formatarInteiro(d.motoExclusiva.total)})`,
+    );
+  }
+  if (exclusivos.length) linhas.push(exclusivos.join(" · "));
 
   linhas.push("");
   linhas.push(d.url);

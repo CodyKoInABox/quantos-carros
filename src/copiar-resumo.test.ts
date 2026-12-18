@@ -5,6 +5,7 @@ import {
   resumoTextoBrasil,
   resumoTextoComparacaoFrota,
   resumoTextoComparacaoTerritorial,
+  resumoTextoDestaques,
   resumoTextoExclusivos,
   resumoTextoMarca,
   resumoTextoModelo,
@@ -895,6 +896,143 @@ describe("resumoTextoRanking", () => {
     expect(texto).toContain("1. Roraima (RR): 100.000");
     expect(texto.split("\n").filter((l) => /^\d+\./.test(l))).toHaveLength(1);
     expect(texto.endsWith("https://exemplo.test/#/ranking/estados")).toBe(true);
+  });
+});
+
+describe("resumoTextoDestaques", () => {
+  it("monta resumo do Brasil com líderes, exclusivos separados e URL", () => {
+    const texto = resumoTextoDestaques({
+      recorte: "Brasil",
+      mes: "2026-10",
+      autosPorMil: { nome: "Brasília", uf: "DF", valor: 512.4 },
+      motosPorMil: { nome: "Caxias", uf: "MA", valor: 312.1 },
+      caminhoesPorMil: { nome: "Lucas do Rio Verde", uf: "MT", valor: 98.4 },
+      crescimento: { nome: "Rio Verde", uf: "GO", valor: 118.4 },
+      marcaLider: { nome: "Fiat", total: 9_000_000 },
+      modeloLider: { nome: "Volkswagen Gol", total: 2_500_000 },
+      carroExclusivo: { nome: "Ferrari", total: 500 },
+      motoExclusiva: { nome: "Ducati", total: 1_200 },
+      url: "https://exemplo.test/#/destaques",
+    });
+    expect(texto).toContain("Destaques da frota — Brasil (outubro de 2026)");
+    expect(texto).toContain("Automóveis/1.000 hab.: Brasília (DF) — 512");
+    expect(texto).toContain("Motos/1.000 hab.: Caxias (MA) — 312");
+    expect(texto).toContain(
+      "Caminhões/1.000 hab.: Lucas do Rio Verde (MT) — 98,4",
+    );
+    expect(texto).toContain(
+      "Crescimento 2013 → 2026: Rio Verde (GO) — +118,4%",
+    );
+    expect(texto).toContain(
+      "Marca líder: Fiat (9.000.000) · Modelo líder: Volkswagen Gol (2.500.000)",
+    );
+    expect(texto).toContain("Carros exclusivos: Ferrari (500)");
+    expect(texto).toContain("Motos exclusivas: Ducati (1.200)");
+    // Nunca soma nem mistura os dois segmentos de exclusivos.
+    expect(texto).not.toContain("1.700");
+    expect(texto).toMatch(/Carros exclusivos:.*· Motos exclusivas:/);
+    expect(texto.endsWith("https://exemplo.test/#/destaques")).toBe(true);
+    const linhas = texto.split("\n");
+    expect(linhas.length).toBeGreaterThanOrEqual(6);
+    expect(linhas.length).toBeLessThanOrEqual(9);
+  });
+
+  it("respeita recorte por UF no título", () => {
+    const texto = resumoTextoDestaques({
+      recorte: "São Paulo (SP)",
+      mes: "2026-10",
+      autosPorMil: { nome: "Campinas", uf: "SP", valor: 450.2 },
+      motosPorMil: { nome: "Santos", uf: "SP", valor: 120.5 },
+      caminhoesPorMil: null,
+      crescimento: null,
+      marcaLider: { nome: "Volkswagen", total: 3_000_000 },
+      modeloLider: { nome: "Fiat Uno", total: 800_000 },
+      url: "https://exemplo.test/#/destaques?uf=sp",
+    });
+    expect(texto).toContain(
+      "Destaques da frota — São Paulo (SP) (outubro de 2026)",
+    );
+    expect(texto).toContain("Automóveis/1.000 hab.: Campinas (SP) — 450");
+    expect(texto).toContain("Motos/1.000 hab.: Santos (SP) — 121");
+    expect(texto).not.toContain("Caminhões/1.000");
+    expect(texto).not.toContain("Crescimento 2013");
+    expect(texto).not.toContain("Carros exclusivos");
+    expect(texto).not.toContain("Motos exclusivas");
+    expect(texto).toContain("https://exemplo.test/#/destaques?uf=sp");
+  });
+
+  it("respeita recorte por região no título", () => {
+    const texto = resumoTextoDestaques({
+      recorte: "Região Nordeste",
+      mes: "2026-05",
+      autosPorMil: { nome: "Recife", uf: "PE", valor: 280.1 },
+      motosPorMil: { nome: "Teresina", uf: "PI", valor: 410.8 },
+      caminhoesPorMil: { nome: "Petrolina", uf: "PE", valor: 40.2 },
+      url: "https://exemplo.test/#/destaques?regiao=nordeste",
+    });
+    expect(texto).toContain(
+      "Destaques da frota — Região Nordeste (maio de 2026)",
+    );
+    expect(texto).toContain("Automóveis/1.000 hab.: Recife (PE) — 280");
+    expect(texto).toContain("Motos/1.000 hab.: Teresina (PI) — 411");
+    expect(texto).toContain("https://exemplo.test/#/destaques?regiao=nordeste");
+  });
+
+  it('indica ?com_modelo=1 com sem "Sem modelo informado"', () => {
+    const texto = resumoTextoDestaques({
+      recorte: "Brasil",
+      mes: "2026-10",
+      autosPorMil: { nome: "Brasília", uf: "DF", valor: 500 },
+      marcaLider: { nome: "Fiat", total: 1_000 },
+      modeloLider: { nome: "Fiat Uno", total: 500 },
+      comModelo: true,
+      url: "https://exemplo.test/#/destaques?com_modelo=1",
+    });
+    expect(texto).toContain(
+      'Destaques da frota — Brasil (outubro de 2026, sem "Sem modelo informado")',
+    );
+    expect(texto).toContain("Modelo líder: Fiat Uno (500)");
+    expect(texto).not.toMatch(/Sem modelo informado(?!")/);
+    expect(
+      texto.endsWith("https://exemplo.test/#/destaques?com_modelo=1"),
+    ).toBe(true);
+  });
+
+  it("não mistura Carros exclusivos e Motos exclusivas quando só um aparece", () => {
+    const soCarros = resumoTextoDestaques({
+      recorte: "Brasil",
+      mes: "2026-10",
+      carroExclusivo: { nome: "Ferrari", total: 500 },
+      motoExclusiva: null,
+      url: "https://exemplo.test/#/destaques",
+    });
+    expect(soCarros).toContain("Carros exclusivos: Ferrari (500)");
+    expect(soCarros).not.toContain("Motos exclusivas");
+    expect(soCarros).not.toContain("Ducati");
+
+    const soMotos = resumoTextoDestaques({
+      recorte: "Brasil",
+      mes: "2026-10",
+      carroExclusivo: null,
+      motoExclusiva: { nome: "Ducati", total: 1_200 },
+      url: "https://exemplo.test/#/destaques",
+    });
+    expect(soMotos).toContain("Motos exclusivas: Ducati (1.200)");
+    expect(soMotos).not.toContain("Carros exclusivos");
+    expect(soMotos).not.toContain("Ferrari");
+  });
+
+  it("omite líderes ausentes e sempre inclui a URL", () => {
+    const texto = resumoTextoDestaques({
+      recorte: "Brasil",
+      mes: "2026-01",
+      url: "https://exemplo.test/#/destaques",
+    });
+    expect(texto).toContain("Destaques da frota — Brasil (janeiro de 2026)");
+    expect(texto).not.toContain("Automóveis/1.000");
+    expect(texto).not.toContain("Marca líder");
+    expect(texto).not.toContain("exclusiv");
+    expect(texto.endsWith("https://exemplo.test/#/destaques")).toBe(true);
   });
 });
 
