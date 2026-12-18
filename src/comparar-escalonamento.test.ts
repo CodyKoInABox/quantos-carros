@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { hashComparar } from "./comparar";
 import {
   htmlAtalhoEscalonamento,
+  linkCompararCapitaisDosEstados,
   linkCompararEstadosDosMunicipios,
   linkCompararMarcasDosModelos,
+  linkCompararModelosLideresDasMarcas,
   linkCompararRegioesDosEstados,
 } from "./comparar-escalonamento";
 import {
@@ -10,6 +14,27 @@ import {
   hashCompararMM,
   hashCompararRegioes,
 } from "./comparar-mm-rotas";
+import { topModelosDaMarcaComparar } from "./comparar-mm";
+import {
+  eModeloSemInformacao,
+  NOME_SEM_MODELO_INFORMADO,
+} from "./dados-mm";
+import type { Municipios } from "./dados";
+import { decodificarIndice } from "./mm";
+
+const json = <T>(p: string): T =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + p, import.meta.url), "utf8"),
+  ) as T;
+
+const municipios = json<Municipios>("municipios.json");
+const indice = decodificarIndice(json("mm/indice.json"));
+
+function marcaPorSlug(slug: string) {
+  const m = indice.marcas.find((x) => x.slug === slug);
+  if (!m) throw new Error(`marca ${slug}`);
+  return { marca: m.id, marcaSlug: m.slug, marcaNome: m.nome };
+}
 
 describe("linkCompararEstadosDosMunicipios", () => {
   it("retorna null com menos de 2 municípios", () => {
@@ -228,6 +253,238 @@ describe("linkCompararMarcasDosModelos", () => {
   });
 });
 
+describe("linkCompararCapitaisDosEstados", () => {
+  it("retorna null com menos de 2 estados", () => {
+    expect(linkCompararCapitaisDosEstados([], municipios)).toBeNull();
+    expect(
+      linkCompararCapitaisDosEstados([{ uf: "SP" }], municipios),
+    ).toBeNull();
+  });
+
+  it("com 2 estados aponta para as capitais no comparador de cidades", () => {
+    const r = linkCompararCapitaisDosEstados(
+      [{ uf: "SP" }, { uf: "RJ" }],
+      municipios,
+    );
+    expect(r).toEqual({
+      href: hashComparar(["3550308", "3304557"]),
+      rotulo: "Comparar as capitais (São Paulo × Rio de Janeiro)",
+    });
+    expect(r!.href).toBe("#/comparar?cidades=3550308,3304557");
+  });
+
+  it("com 3 estados preserva a ordem das capitais", () => {
+    const r = linkCompararCapitaisDosEstados(
+      [{ uf: "mg" }, { uf: "SP" }, { uf: "ba" }],
+      municipios,
+    );
+    expect(r).toEqual({
+      href: hashComparar(["3106200", "3550308", "2927408"]),
+      rotulo: "Comparar as capitais (Belo Horizonte × São Paulo × Salvador)",
+    });
+  });
+
+  it("deduplica UFs preservando a ordem", () => {
+    const r = linkCompararCapitaisDosEstados(
+      [{ uf: "SP" }, { uf: "SP" }, { uf: "RJ" }],
+      municipios,
+    );
+    expect(r).toEqual({
+      href: hashComparar(["3550308", "3304557"]),
+      rotulo: "Comparar as capitais (São Paulo × Rio de Janeiro)",
+    });
+  });
+
+  it("omite UF sem capital no dataset e só linka com ≥ 2 capitais", () => {
+    const incompleto: Municipios = {
+      "3550308": municipios["3550308"]!,
+      // Rio de Janeiro (3304557) ausente — fixture incompleta
+    };
+    expect(
+      linkCompararCapitaisDosEstados(
+        [{ uf: "SP" }, { uf: "RJ" }],
+        incompleto,
+      ),
+    ).toBeNull();
+
+    const soUma: Municipios = {
+      "3550308": municipios["3550308"]!,
+      "3304557": municipios["3304557"]!,
+    };
+    // XX não está em CAPITAIS → omitida; SP e RJ bastam
+    const r = linkCompararCapitaisDosEstados(
+      [{ uf: "SP" }, { uf: "XX" }, { uf: "RJ" }],
+      soUma,
+    );
+    expect(r!.rotulo).toBe("Comparar as capitais (São Paulo × Rio de Janeiro)");
+    expect(r!.href).toBe(hashComparar(["3550308", "3304557"]));
+  });
+
+  it("retorna null quando só resta 1 capital resolvida", () => {
+    const soSp: Municipios = { "3550308": municipios["3550308"]! };
+    expect(
+      linkCompararCapitaisDosEstados(
+        [{ uf: "SP" }, { uf: "RJ" }, { uf: "PR" }],
+        soSp,
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("linkCompararModelosLideresDasMarcas", () => {
+  it("retorna null com menos de 2 marcas", () => {
+    expect(linkCompararModelosLideresDasMarcas([], indice)).toBeNull();
+    expect(
+      linkCompararModelosLideresDasMarcas([marcaPorSlug("fiat")], indice),
+    ).toBeNull();
+  });
+
+  it("retorna null quando todas as marcas são a mesma", () => {
+    const fiat = marcaPorSlug("fiat");
+    expect(
+      linkCompararModelosLideresDasMarcas([fiat, fiat], indice),
+    ).toBeNull();
+  });
+
+  it("com 2 marcas aponta para os modelos líderes reais", () => {
+    const fiat = marcaPorSlug("fiat");
+    const vw = marcaPorSlug("volkswagen");
+    const liderFiat = topModelosDaMarcaComparar(indice, fiat.marca, 1, true)[0]!;
+    const liderVw = topModelosDaMarcaComparar(indice, vw.marca, 1, true)[0]!;
+    expect(eModeloSemInformacao(liderFiat)).toBe(false);
+    expect(eModeloSemInformacao(liderVw)).toBe(false);
+
+    const r = linkCompararModelosLideresDasMarcas([fiat, vw], indice);
+    expect(r).toEqual({
+      href: hashCompararMM("modelos", [
+        `fiat/${liderFiat.slug}`,
+        `volkswagen/${liderVw.slug}`,
+      ]),
+      rotulo: `Comparar modelos líderes (${liderFiat.nome} × ${liderVw.nome})`,
+    });
+    expect(r!.href).toBe(
+      `#/comparar/modelos?itens=fiat/${liderFiat.slug},volkswagen/${liderVw.slug}`,
+    );
+    expect(r!.href).not.toContain("com_modelo");
+  });
+
+  it("com 3 marcas preserva a ordem dos líderes", () => {
+    const ford = marcaPorSlug("ford");
+    const fiat = marcaPorSlug("fiat");
+    const chevy = marcaPorSlug("chevrolet");
+    const lFord = topModelosDaMarcaComparar(indice, ford.marca, 1, true)[0]!;
+    const lFiat = topModelosDaMarcaComparar(indice, fiat.marca, 1, true)[0]!;
+    const lChevy = topModelosDaMarcaComparar(indice, chevy.marca, 1, true)[0]!;
+
+    const r = linkCompararModelosLideresDasMarcas([ford, fiat, chevy], indice);
+    expect(r).toEqual({
+      href: hashCompararMM("modelos", [
+        `ford/${lFord.slug}`,
+        `fiat/${lFiat.slug}`,
+        `chevrolet/${lChevy.slug}`,
+      ]),
+      rotulo: `Comparar modelos líderes (${lFord.nome} × ${lFiat.nome} × ${lChevy.nome})`,
+    });
+  });
+
+  it('sempre exclui "Sem modelo informado" ao escolher o líder', () => {
+    const bugatti = marcaPorSlug("bugatti");
+    const porsche = marcaPorSlug("porsche");
+    const oficial = topModelosDaMarcaComparar(indice, bugatti.marca, 1, false)[0]!;
+    expect(oficial.nome).toBe(NOME_SEM_MODELO_INFORMADO);
+
+    const r = linkCompararModelosLideresDasMarcas([bugatti, porsche], indice);
+    expect(r).not.toBeNull();
+    expect(r!.rotulo).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(r!.href).toContain("bugatti/chiron");
+    expect(r!.href).toMatch(/porsche\//);
+    expect(eModeloSemInformacao({ nome: "Chiron", slug: "chiron" })).toBe(
+      false,
+    );
+  });
+
+  it("preserva ?com_modelo=1 quando ativo", () => {
+    const fiat = marcaPorSlug("fiat");
+    const vw = marcaPorSlug("volkswagen");
+    const liderFiat = topModelosDaMarcaComparar(indice, fiat.marca, 1, true)[0]!;
+    const liderVw = topModelosDaMarcaComparar(indice, vw.marca, 1, true)[0]!;
+
+    const sem = linkCompararModelosLideresDasMarcas([fiat, vw], indice);
+    expect(sem!.href).not.toContain("com_modelo");
+
+    const com = linkCompararModelosLideresDasMarcas([fiat, vw], indice, {
+      comModelo: true,
+    });
+    expect(com!.href).toBe(
+      `#/comparar/modelos?itens=fiat/${liderFiat.slug},volkswagen/${liderVw.slug}&com_modelo=1`,
+    );
+    expect(com!.rotulo).toBe(sem!.rotulo);
+  });
+
+  it("não acrescenta com_modelo quando a opção é falsa ou omitida", () => {
+    const a = linkCompararModelosLideresDasMarcas(
+      [marcaPorSlug("fiat"), marcaPorSlug("ford")],
+      indice,
+      { comModelo: false },
+    );
+    expect(a!.href).not.toContain("com_modelo");
+  });
+
+  it("omite marca sem modelo real e só linka com ≥ 2 líderes", () => {
+    const soGenerico = {
+      modelos: [
+        {
+          id: 0,
+          marca: 1,
+          nome: NOME_SEM_MODELO_INFORMADO,
+          slug: "sem-modelo-informado",
+          grupo: "sem_informacao" as const,
+          total: 10,
+        },
+        {
+          id: 1,
+          marca: 2,
+          nome: "Uno",
+          slug: "uno",
+          grupo: "veiculo" as const,
+          total: 100,
+        },
+        {
+          id: 2,
+          marca: 3,
+          nome: "Gol",
+          slug: "gol",
+          grupo: "veiculo" as const,
+          total: 90,
+        },
+      ],
+    };
+    // marca 1 só tem Sem modelo → omitida; 2 e 3 bastam
+    const r = linkCompararModelosLideresDasMarcas(
+      [
+        { marca: 1, marcaSlug: "fantasma" },
+        { marca: 2, marcaSlug: "fiat" },
+        { marca: 3, marcaSlug: "volkswagen" },
+      ],
+      soGenerico,
+    );
+    expect(r).toEqual({
+      href: hashCompararMM("modelos", ["fiat/uno", "volkswagen/gol"]),
+      rotulo: "Comparar modelos líderes (Uno × Gol)",
+    });
+
+    expect(
+      linkCompararModelosLideresDasMarcas(
+        [
+          { marca: 1, marcaSlug: "fantasma" },
+          { marca: 2, marcaSlug: "fiat" },
+        ],
+        soGenerico,
+      ),
+    ).toBeNull();
+  });
+});
+
 describe("htmlAtalhoEscalonamento", () => {
   it("retorna string vazia quando não há link", () => {
     expect(htmlAtalhoEscalonamento(null)).toBe("");
@@ -241,5 +498,29 @@ describe("htmlAtalhoEscalonamento", () => {
     expect(html).toBe(
       '<a class="cmp-escalonar" href="#/comparar/estados?itens=SP,RJ&amp;x=&quot;y&quot;">Comparar os estados (SP × RJ) &lt;x&gt;</a>',
     );
+  });
+
+  it("renderiza o HTML do atalho de capitais", () => {
+    const link = linkCompararCapitaisDosEstados(
+      [{ uf: "SP" }, { uf: "RJ" }],
+      municipios,
+    );
+    const html = htmlAtalhoEscalonamento(link);
+    expect(html).toContain('class="cmp-escalonar"');
+    expect(html).toContain("Comparar as capitais (São Paulo × Rio de Janeiro)");
+    expect(html).toContain('href="#/comparar?cidades=3550308,3304557"');
+  });
+
+  it("renderiza o HTML do atalho de modelos líderes", () => {
+    const link = linkCompararModelosLideresDasMarcas(
+      [marcaPorSlug("fiat"), marcaPorSlug("volkswagen")],
+      indice,
+      { comModelo: true },
+    );
+    const html = htmlAtalhoEscalonamento(link);
+    expect(html).toContain('class="cmp-escalonar"');
+    expect(html).toContain("Comparar modelos líderes");
+    expect(html).toContain("com_modelo=1");
+    expect(html).toContain("#/comparar/modelos?itens=");
   });
 });

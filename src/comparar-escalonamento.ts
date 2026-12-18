@@ -1,16 +1,21 @@
 /**
  * Links contextuais de escalonamento entre abas do comparador:
- * municípios → estados, estados → regiões, modelos → marcas.
+ * municípios → estados, estados → regiões / capitais, modelos → marcas,
+ * marcas → modelos líderes.
  * Contas puras (sem DOM).
  */
 
-import { esc } from "./html";
+import { hashComparar } from "./comparar";
+import { topModelosDaMarcaComparar } from "./comparar-mm";
 import {
   hashCompararEstados,
   hashCompararMM,
   hashCompararRegioes,
 } from "./comparar-mm-rotas";
-import { regiaoDaUf } from "./regiao-estado";
+import type { Municipios } from "./dados";
+import { esc } from "./html";
+import type { IndiceMM } from "./mm";
+import { CAPITAIS, regiaoDaUf } from "./regiao-estado";
 
 export interface LinkEscalonamento {
   href: string;
@@ -101,6 +106,84 @@ export function linkCompararMarcasDosModelos(
       { comModelo: opcoes.comModelo === true },
     ),
     rotulo: `Comparar as marcas (${lista.map((m) => m.nome).join(" × ")})`,
+  };
+}
+
+/**
+ * Estados → capitais: códigos IBGE das capitais (2 ou 3), ordem da seleção.
+ * Usa {@link CAPITAIS}; omite UF sem capital no mapa ou sem município no
+ * dataset (fixture incompleta). Retorna `null` com menos de 2 estados ou
+ * menos de 2 capitais distintas resolvidas.
+ */
+export function linkCompararCapitaisDosEstados(
+  estados: readonly { uf: string }[],
+  municipios: Municipios,
+): LinkEscalonamento | null {
+  if (estados.length < 2) return null;
+  const capitais: { codigo: string; nome: string }[] = [];
+  for (const e of estados) {
+    const uf = e.uf.trim().toUpperCase();
+    if (!uf) continue;
+    const codigo = CAPITAIS[uf];
+    if (!codigo) continue;
+    const mun = municipios[codigo];
+    if (!mun) continue;
+    if (capitais.some((c) => c.codigo === codigo)) continue;
+    capitais.push({ codigo, nome: mun.nome });
+  }
+  if (capitais.length < 2) return null;
+  const lista = capitais.slice(0, 3);
+  return {
+    href: hashComparar(lista.map((c) => c.codigo)),
+    rotulo: `Comparar as capitais (${lista.map((c) => c.nome).join(" × ")})`,
+  };
+}
+
+/**
+ * Marcas → modelos líderes: modelo real mais comum de cada marca (2 ou 3),
+ * ordem da seleção. Sempre exclui `"Sem modelo informado"` via
+ * {@link topModelosDaMarcaComparar} com `comModelo: true`.
+ * Preserva `?com_modelo=1` no hash de destino quando `opcoes.comModelo`.
+ * Retorna `null` com menos de 2 marcas ou menos de 2 modelos líderes distintos.
+ */
+export function linkCompararModelosLideresDasMarcas(
+  marcas: readonly { marca: number; marcaSlug: string }[],
+  indice: Pick<IndiceMM, "modelos">,
+  opcoes: { comModelo?: boolean } = {},
+): LinkEscalonamento | null {
+  if (marcas.length < 2) return null;
+  const marcasUnicas = unicosOrdem(
+    marcas
+      .map((m) => ({
+        id: m.marca,
+        slug: m.marcaSlug.trim().toLowerCase(),
+      }))
+      .filter((m) => m.slug && Number.isFinite(m.id)),
+    (m) => m.slug,
+  );
+  if (marcasUnicas.length < 2) return null;
+
+  const lideres: { chave: string; nome: string }[] = [];
+  for (const marca of marcasUnicas.slice(0, 3)) {
+    const top = topModelosDaMarcaComparar(indice, marca.id, 1, true)[0];
+    if (!top) continue;
+    const chave = `${marca.slug}/${top.slug}`;
+    if (lideres.some((l) => l.chave === chave)) continue;
+    lideres.push({ chave, nome: top.nome });
+  }
+  if (lideres.length < 2) return null;
+
+  let href = hashCompararMM(
+    "modelos",
+    lideres.map((l) => l.chave),
+  );
+  // Round-trip: na aba modelos o atalho inverso lê `?com_modelo=1` do hash.
+  if (opcoes.comModelo === true) {
+    href += (href.includes("?") ? "&" : "?") + "com_modelo=1";
+  }
+  return {
+    href,
+    rotulo: `Comparar modelos líderes (${lideres.map((l) => l.nome).join(" × ")})`,
   };
 }
 
