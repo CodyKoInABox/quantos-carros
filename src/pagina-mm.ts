@@ -28,6 +28,8 @@ import {
   ehColunaOrdemGeoMM,
   ehColunaOrdemModelosMM,
   atalhoCompararTopCidadesMM,
+  botaoCidadeAleatoriaMM,
+  botaoSortearDueloCidadesMM,
   filtrarCidadesMM,
   formatarOrdMmCidades,
   formatarOrdMmModelos,
@@ -65,6 +67,8 @@ import {
   rotuloCompararTopRegioesMM,
   sincronizarUrlMmCidades,
   somarCidades,
+  sortearCidadeMM,
+  sortearDueloCidadesMM,
   temOrdMmCidadesValido,
   textoContagemCidadesMM,
   valorBarraGeoMM,
@@ -1088,12 +1092,17 @@ function montarListaCidadesMM(
       filtrando,
     );
     if (atuais.length) {
-      const cmp = atalhoCompararTopCidadesMM(atuais.map((l) => l.sort));
+      const sortLinhas = atuais.map((l) => l.sort);
+      const cmp = atalhoCompararTopCidadesMM(sortLinhas);
       const links: string[] = [];
       if (cmp)
         links.push(
           `<a class="cmp-link-cidade" data-mm-cidades-comparar href="${esc(cmp.href)}">${esc(cmp.rotulo)}</a>`,
         );
+      const cidadeAleatoria = botaoCidadeAleatoriaMM(sortLinhas);
+      if (cidadeAleatoria) links.push(cidadeAleatoria);
+      const duelo = botaoSortearDueloCidadesMM(sortLinhas);
+      if (duelo) links.push(duelo);
       links.push(
         `<button type="button" class="cmp-link-cidade rm-csv" data-mm-cidades-csv title="Baixar a lista de cidades em CSV (filtro e ordem ativos)">Baixar CSV</button>`,
       );
@@ -1147,6 +1156,16 @@ function montarListaCidadesMM(
     const t = ev.target as Element | null;
     if (t?.closest?.("[data-mm-cidades-limpar]")) {
       limparFiltros();
+      return;
+    }
+    if (t?.closest?.("[data-mm-cid-aleatoria]")) {
+      const hash = sortearCidadeMM(atuais.map((l) => l.sort));
+      if (hash) window.location.hash = hash;
+      return;
+    }
+    if (t?.closest?.("[data-mm-cid-duelo]")) {
+      const hash = sortearDueloCidadesMM(atuais.map((l) => l.sort));
+      if (hash) window.location.hash = hash;
       return;
     }
     if (t?.closest?.("[data-mm-cidades-csv]")) {
