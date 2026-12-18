@@ -527,6 +527,13 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.arrendamento.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "arrendamento",
+      linhasRecorde("Mais veículos em leasing (%)", d.arrendamento, "%", pct),
+    );
   if (d.brancos.length)
     pushSeVisivel(
       linhas,

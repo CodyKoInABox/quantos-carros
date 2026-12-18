@@ -82,6 +82,7 @@ import {
   SLUG_PRATA,
   SLUG_VERMELHA,
   SLUG_CINZA,
+  SLUG_ARRENDAMENTO,
   SLUG_BENEFICIO_TRIBUTARIO,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
@@ -1578,6 +1579,26 @@ function htmlEvolucao(
         "Mais benefício tributário (%)",
         "Carregando o perfil de restrição…",
       );
+  const arrendamento = restricaoPronto
+    ? cartaoPodio({
+        id: "arrendamento",
+        titulo: "Mais veículos em leasing (%)",
+        linhas: d.arrendamento,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação de veículos em arrendamento (leasing) na frota do município (denominador = frota real; um veículo pode ter mais de uma restrição).`,
+          notaPisoRecorte(d.arrendamento, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "restricao", SLUG_ARRENDAMENTO, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "arrendamento",
+        "Mais veículos em leasing (%)",
+        "Carregando o perfil de restrição…",
+      );
   const brancos = corMapaPronto
     ? cartaoPodio({
         id: "brancos",
@@ -1728,6 +1749,7 @@ function htmlEvolucao(
     seTema(tema, "restricao-roubo-furto", rouboFurto) +
     seTema(tema, "sem-restricao", semRestricao) +
     seTema(tema, "beneficio-tributario", beneficioTributario) +
+    seTema(tema, "arrendamento", arrendamento) +
     seTema(tema, "brancos", brancos) +
     seTema(tema, "pretos", pretos) +
     seTema(tema, "prata", prata) +
