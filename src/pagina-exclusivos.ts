@@ -834,9 +834,10 @@ function secaoTopModelos(
         `</button>`
       : "";
   const btnCsv =
-    ordenados.length > 0
-      ? `<button type="button" class="copiar-link baixar-csv exc-modelos-csv" data-exc-modelos-csv ` +
-        `title="Baixar os modelos deste recorte em CSV (filtro e ordem ativos)">` +
+    ordenados.length > 0 || filtrando
+      ? `<button type="button" class="copiar-link baixar-csv exc-modelos-csv" data-exc-modelos-csv` +
+        (ordenados.length === 0 ? " disabled" : "") +
+        ` title="Baixar os modelos deste recorte em CSV (filtro e ordem ativos)">` +
         `Baixar CSV (modelos)</button>`
       : "";
   const vazio =
@@ -1282,6 +1283,7 @@ function secaoGeoResultado(
     (chipAtivo === valor ? ' aria-pressed="true"' : ' aria-pressed="false"') +
     `>${esc(rotulo)}</button>`;
 
+  const filtrandoCid = Boolean(buscaCidades.trim());
   const btnMaisCid =
     todasCidades.length > TOP_UI_EXCLUSIVOS_GEO
       ? `<button type="button" class="copiar-link exc-geo-mais" data-exc-geo-mais-cidades>` +
@@ -1291,9 +1293,10 @@ function secaoGeoResultado(
         `</button>`
       : "";
   const btnCsv =
-    todasCidades.length > 0
-      ? `<button type="button" class="copiar-link baixar-csv exc-geo-csv" data-exc-geo-csv ` +
-        `title="Baixar as cidades deste recorte em CSV (filtro e ordem ativos)">` +
+    todasCidades.length > 0 || filtrandoCid
+      ? `<button type="button" class="copiar-link baixar-csv exc-geo-csv" data-exc-geo-csv` +
+        (todasCidades.length === 0 ? " disabled" : "") +
+        ` title="Baixar as cidades deste recorte em CSV (filtro e ordem ativos)">` +
         `Baixar CSV (cidades)</button>`
       : "";
   const acoesCid =
@@ -1607,7 +1610,12 @@ function desenhar(
         if (!cidades.length) return;
         const estado = estadoAtual();
         baixarCsv(
-          nomeArquivoCsvExclusivosGeo(estado, ordemCidades.coluna, mesCsv),
+          nomeArquivoCsvExclusivosGeo(
+            estado,
+            ordemCidades.coluna,
+            mesCsv,
+            buscaCidades,
+          ),
           csvExclusivosGeoCidades(cidades, mesCsv),
         );
       });
@@ -1725,7 +1733,10 @@ function desenhar(
         );
         if (!ordenados.length) return;
         baixarCsv(
-          nomeArquivoCsvModelosExclusivos(est, mesCsv),
+          nomeArquivoCsvModelosExclusivos(
+            { ...est, busca: buscaModelos },
+            mesCsv,
+          ),
           csvLinhasModelosExclusivos(ordenados, recorteAtual.marcas, mesCsv),
         );
       });

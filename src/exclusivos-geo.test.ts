@@ -605,6 +605,28 @@ describe("nomeArquivoCsvExclusivosGeo", () => {
       "quantos-carros-exclusivos-geo-por100mil-alto-luxo-reino-unido-raras-2026-03.csv",
     );
   });
+
+  it("inclui slug da busca (omitida/vazia = retrocompatível)", () => {
+    expect(nomeArquivoCsvExclusivosGeo(estado(), "total", "2026-01", "")).toBe(
+      "quantos-carros-exclusivos-geo-total-2026-01.csv",
+    );
+    expect(
+      nomeArquivoCsvExclusivosGeo(estado(), "total", "2026-01", "   "),
+    ).toBe("quantos-carros-exclusivos-geo-total-2026-01.csv");
+    expect(
+      nomeArquivoCsvExclusivosGeo(estado(), "total", "2026-01", "  São José  "),
+    ).toBe("quantos-carros-exclusivos-geo-total-sao-jose-2026-01.csv");
+    expect(
+      nomeArquivoCsvExclusivosGeo(
+        estado({ categoria: "motos-exclusivas", pais: "italia" }),
+        "por100mil",
+        "2026-02",
+        "Curitiba",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-geo-por100mil-motos-exclusivas-italia-curitiba-2026-02.csv",
+    );
+  });
 });
 
 describe("csvEstadosExclusivos", () => {

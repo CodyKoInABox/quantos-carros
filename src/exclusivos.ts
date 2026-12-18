@@ -1722,9 +1722,11 @@ export function csvModelosExclusivos(
 }
 
 /**
- * Nome do arquivo CSV de modelos conforme filtros do recorte e mês.
- * Ex.: `quantos-carros-exclusivos-modelos-2026-01.csv`,
- * `quantos-carros-exclusivos-modelos-superesportivos-italia-raras-2026-01.csv`.
+ * Nome do arquivo CSV de modelos conforme filtros do recorte, busca da tabela
+ * e mês. Ex.: `quantos-carros-exclusivos-modelos-2026-01.csv`,
+ * `quantos-carros-exclusivos-modelos-superesportivos-italia-raras-2026-01.csv`,
+ * `quantos-carros-exclusivos-modelos-ferrari-488-2026-02.csv`.
+ * Sem busca (omitida/vazia em `estado.busca`): idêntico ao comportamento anterior.
  */
 export function nomeArquivoCsvModelosExclusivos(
   estado: EstadoExclusivos,
