@@ -28,6 +28,7 @@ import {
   SLUG_MISTOS_PRESET,
   SLUG_PRATA_PRESET,
   SLUG_PRETOS_PRESET,
+  SLUG_RESERVA_DE_DOMINIO_PRESET,
   SLUG_ROUBO_FURTO_PRESET,
   SLUG_SEM_RESTRICAO_PRESET,
   SLUG_TRACAO_PRESET,
@@ -49,8 +50,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 33 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(33);
+  it("tem 34 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(34);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -76,6 +77,7 @@ describe("PRESETS_MAPA", () => {
       "beneficio-tributario",
       "leasing",
       "administrativa",
+      "reserva-de-dominio",
       "brancos",
       "pretos",
       "prata",
@@ -639,6 +641,42 @@ describe("PRESETS_MAPA", () => {
     expect(lida.metrica).toBe("pct");
     expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
       "administrativa",
+    );
+  });
+
+  it("reserva-de-dominio usa restricao + slug reserva-de-dominio", () => {
+    expect(DIMENSOES_MAPA).toContain("restricao");
+    expect(metaDim.mapa).toContain("restricao");
+    expect(SLUG_RESERVA_DE_DOMINIO_PRESET).toBe("reserva-de-dominio");
+    const cats = metaDim.dimensoes.restricao?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_RESERVA_DE_DOMINIO_PRESET)).toBe(
+      true,
+    );
+    const rd = cats.find((c) => c.slug === SLUG_RESERVA_DE_DOMINIO_PRESET)!;
+    expect(rd.rotulo).toBe("Reserva de domínio");
+
+    const p = presetPorId("reserva-de-dominio")!;
+    expect(p.rotulo).toBe("Reserva de domínio (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_RESERVA_DE_DOMINIO_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=restricao");
+    expect(qs).toContain(`valor=${SLUG_RESERVA_DE_DOMINIO_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "restricao",
+      valor: SLUG_RESERVA_DE_DOMINIO_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "reserva-de-dominio",
     );
   });
 
@@ -1297,6 +1335,41 @@ describe("presetAtivo", () => {
     expect(presetPorId("administrativa")).not.toBe(presetPorId("leasing"));
   });
 
+  it("reconhece reserva-de-dominio sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "restricao",
+            valor: SLUG_RESERVA_DE_DOMINIO_PRESET,
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("reserva-de-dominio");
+    expect(presetPorId("reserva-de-dominio")?.id).toBe("reserva-de-dominio");
+    expect(presetPorId("reserva-de-dominio")).not.toBe(
+      presetPorId("financiados"),
+    );
+    expect(presetPorId("reserva-de-dominio")).not.toBe(presetPorId("judicial"));
+    expect(presetPorId("reserva-de-dominio")).not.toBe(
+      presetPorId("roubo-furto"),
+    );
+    expect(presetPorId("reserva-de-dominio")).not.toBe(
+      presetPorId("sem-restricao"),
+    );
+    expect(presetPorId("reserva-de-dominio")).not.toBe(
+      presetPorId("beneficio-tributario"),
+    );
+    expect(presetPorId("reserva-de-dominio")).not.toBe(presetPorId("leasing"));
+    expect(presetPorId("reserva-de-dominio")).not.toBe(
+      presetPorId("administrativa"),
+    );
+  });
+
   it("reconhece brancos e pretos sem ambiguidade", () => {
     expect(
       presetAtivo({
@@ -1642,7 +1715,7 @@ describe("presetAtivo", () => {
           veiculo: null,
           dimensao: {
             dim: "restricao",
-            valor: "reserva-de-dominio",
+            valor: "baixa-alienacao-por-ordem-judicial",
           },
         },
         periodo: PERIODO_ATUAL,
