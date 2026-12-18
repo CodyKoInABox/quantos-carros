@@ -107,6 +107,7 @@ export type IdCartaoDestaque =
   | "gnv"
   | "flex"
   | "etanol"
+  | "gasolina"
   | "alta-potencia"
   | "colecao"
   | "alienacao-fiduciaria"
@@ -166,6 +167,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   { id: "gnv", tema: "combustivel", secao: "evolucao" },
   { id: "flex", tema: "combustivel", secao: "evolucao" },
   { id: "etanol", tema: "combustivel", secao: "evolucao" },
+  { id: "gasolina", tema: "combustivel", secao: "evolucao" },
   { id: "alta-potencia", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "colecao", tema: "perfil-restricoes", secao: "evolucao" },
   {
@@ -511,6 +513,10 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
     titulo: "Mais veículos a etanol (%)",
     sinonimos: ["etanol", "álcool"],
   },
+  gasolina: {
+    titulo: "Mais veículos a gasolina (%)",
+    sinonimos: ["gasolina"],
+  },
   "alta-potencia": {
     titulo: "Mais veículos de alta potência (200+ cv, %)",
     sinonimos: ["alta potência", "cv", "potência"],
@@ -679,6 +685,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.flex);
     case "etanol":
       return textoMunicipiosBusca(d.etanol);
+    case "gasolina":
+      return textoMunicipiosBusca(d.gasolina);
     case "alta-potencia":
       return textoMunicipiosBusca(d.altaPotencia);
     case "colecao":
@@ -1027,6 +1035,11 @@ export interface DestaquesCalculados {
    */
   etanol: RecordeMunicipio[];
   /**
+   * Mais veículos a gasolina (%) — só a categoria `gasolina` (≥ 50 mil hab.).
+   * Reusa o mesmo `combustivel.json` dos elétricos (sem download extra).
+   */
+  gasolina: RecordeMunicipio[];
+  /**
    * Mais veículos de alta potência (200+ cv, %) — soma de `201-300`,
    * `301-500` e `acima-500` (≥ 50 mil hab.). Denominador = frota total da
    * dimensão potência (todas as faixas, inclusive `nao-informada`), igual ao
@@ -1254,8 +1267,8 @@ export function linkMapaDimensao(
 
 /**
  * Link do mapa na dimensão combustível (ex.: `?dim=combustivel&valor=diesel`).
- * Usado pelos cartões de diesel / GNV / flex / etanol — não há indicador de
- * ranking dedicado.
+ * Usado pelos cartões de diesel / GNV / flex / etanol / gasolina — não há
+ * indicador de ranking dedicado.
  */
 export function linkMapaCombustivel(
   pathname: string,
@@ -1308,10 +1321,19 @@ export const SLUG_ETANOL = "alcool";
 
 export const SLUGS_ETANOL: readonly string[] = [SLUG_ETANOL];
 
+/**
+ * Categoria gasolina pura (`slug === "gasolina"`, rótulo “Gasolina”).
+ * Misturas (flex, gasolina+GNV, gasolina/elétrico) ficam de fora.
+ */
+export const SLUG_GASOLINA = "gasolina";
+
+export const SLUGS_GASOLINA: readonly string[] = [SLUG_GASOLINA];
+
 const SET_DIESEL = new Set<string>(SLUGS_DIESEL);
 const SET_GNV = new Set<string>(SLUGS_GNV);
 const SET_FLEX = new Set<string>(SLUGS_FLEX);
 const SET_ETANOL = new Set<string>(SLUGS_ETANOL);
+const SET_GASOLINA = new Set<string>(SLUGS_GASOLINA);
 
 /** `true` só para a categoria Diesel pura (`diesel`). */
 export function ehCategoriaDiesel(slug: string): boolean {
@@ -1331,6 +1353,11 @@ export function ehCategoriaFlex(slug: string): boolean {
 /** `true` só para a categoria álcool/etanol pura (`alcool`). */
 export function ehCategoriaEtanol(slug: string): boolean {
   return SET_ETANOL.has(slug);
+}
+
+/** `true` só para a categoria gasolina pura (`gasolina`). */
+export function ehCategoriaGasolina(slug: string): boolean {
+  return SET_GASOLINA.has(slug);
 }
 
 /**
@@ -2333,6 +2360,18 @@ export function montarDestaques(
         )
       : [];
 
+  const gasolina =
+    extras.combustivel != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.combustivel.mapa,
+          extras.combustivel.categorias,
+          SLUGS_GASOLINA,
+          3,
+          f,
+        )
+      : [];
+
   const altaPotencia =
     extras.potencia != null
       ? topPorPctCombustivel(
@@ -2500,6 +2539,7 @@ export function montarDestaques(
     gnv,
     flex,
     etanol,
+    gasolina,
     altaPotencia,
     colecao,
     alienacaoFiduciaria,
