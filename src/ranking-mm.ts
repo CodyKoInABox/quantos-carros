@@ -533,6 +533,10 @@ export interface DetalhesMM {
 }
 
 export interface LinhaRankingMM extends ItemRankingMM {
+  /**
+   * Posição no ranking completo (1-based). Mantida ao filtrar por busca —
+   * a linha filtrada continua mostrando o `#N` real.
+   */
   pos: number;
   detalhe: DetalheMM | null;
   /** Valor da ordem escolhida (idade, % importados, municípios ou quantidade). */
@@ -600,9 +604,11 @@ export function compararLinhasRankingMM(
 }
 
 /**
- * Filtra (frota mínima e texto sem acentos) e ordena. Itens sem valor para a
- * coluna ativa (ex.: idade não informada) ficam de fora e são contados em
- * `semValor`. Nulls no comparador vão ao fim; desempate determinístico.
+ * Filtra (frota mínima, exclusivas, com_modelo) e ordena. A busca por texto
+ * (`e.q`) fica de fora — use {@link filtrarLinhasRankingMM} depois, para
+ * preservar a posição real. Itens sem valor para a coluna ativa (ex.: idade
+ * não informada) ficam de fora e são contados em `semValor`. Nulls no
+ * comparador vão ao fim; desempate determinístico.
  */
 export function montarRankingMM(
   itens: readonly ItemRankingMM[],
@@ -611,7 +617,6 @@ export function montarRankingMM(
   tipo: TipoRankingMM,
 ): { linhas: LinhaRankingMM[]; semValor: number } {
   const min = minimoEfetivo(e);
-  const q = normalizar(e.q);
   const lista = tipo === "marcas" ? detalhes?.marcas : detalhes?.modelos;
   const coluna = ehColunaOrdemRankingMM(e.ordenarPor) ? e.ordenarPor : "qtd";
   const linhas: LinhaRankingMM[] = [];
@@ -624,7 +629,6 @@ export function montarRankingMM(
       if (!cat || tipoExclusivoDaCategoria(cat.categoria) !== e.exclusivas)
         continue;
     }
-    if (q && !normalizar(it.nome).includes(q)) continue;
     const d = lista?.[it.id] ?? null;
     const valor = coluna === "nome" ? it.qtd : valorDaColunaMM(coluna, it, d);
     if (coluna !== "nome" && valor === null) {
@@ -636,6 +640,51 @@ export function montarRankingMM(
   linhas.sort(compararLinhasRankingMM(e));
   linhas.forEach((l, i) => (l.pos = i + 1));
   return { linhas, semValor };
+}
+
+/**
+ * Filtra linhas já ranqueadas sem reordenar nem renumerar `pos`.
+ * A consulta casa com o nome (ex.: "citroën", "toyota hilux"); com mais de
+ * um termo, cada token precisa aparecer no nome (ex.: "toyota corolla",
+ * "honda cg", "fiat"). Acentos e maiúsculas são ignorados (NFD).
+ */
+export function filtrarLinhasRankingMM(
+  linhas: readonly LinhaRankingMM[],
+  consulta: string = "",
+): LinhaRankingMM[] {
+  const q = normalizar(consulta);
+  if (!q) return [...linhas];
+  const tokens = q.split(" ").filter(Boolean);
+  return linhas.filter((l) => {
+    const alvo = normalizar(l.nome);
+    if (alvo.includes(q)) return true;
+    return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
+  });
+}
+
+/**
+ * Contagem ao vivo do ranking de marcas/modelos.
+ * Com filtro ativo: `"Mostrando X de Y marcas"` / `"… modelos"`; sem matches:
+ * mensagem clara; sem filtro: `"Y marcas"` / `"Y modelos"`.
+ */
+export function textoContagemRankingMM(
+  filtrados: number,
+  total: number,
+  filtrando: boolean,
+  tipo: TipoRankingMM,
+): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  const singular = tipo === "marcas" ? "marca" : "modelo";
+  const plural = tipo === "marcas" ? "marcas" : "modelos";
+  if (filtrando && filtrados === 0) {
+    const artigo = tipo === "marcas" ? "Nenhuma" : "Nenhum";
+    return `${artigo} ${singular} corresponde a este filtro`;
+  }
+  if (filtrando) {
+    const rotulo = total === 1 ? singular : plural;
+    return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
+  }
+  return n(total) + (total === 1 ? ` ${singular}` : ` ${plural}`);
 }
 
 export interface ResumoRankingMM {

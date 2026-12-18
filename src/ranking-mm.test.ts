@@ -7,6 +7,7 @@ import {
   direcaoPadraoColunaRankingMM,
   ehColunaOrdemRankingMM,
   ESTADO_MM_PADRAO,
+  filtrarLinhasRankingMM,
   hashRankingMM,
   lerEstadoRankingMM,
   linkCompararTop3,
@@ -27,6 +28,7 @@ import {
   resumirRankingMM,
   slugMarcaDoItem,
   slugOrdemArquivoMM,
+  textoContagemRankingMM,
 } from "./ranking-mm";
 import type {
   ColunaOrdemRankingMM,
@@ -192,14 +194,6 @@ describe("filtros", () => {
       ),
     ).toBe(1000);
   });
-  it("busca sem acentos e sem diferenciar maiúsculas", () => {
-    expect(
-      nomes(montarRankingMM(itens, e({ q: "CITROEN" }), null, "modelos")),
-    ).toEqual(["Citroën C3"]);
-    expect(
-      nomes(montarRankingMM(itens, e({ q: "volkswagen" }), null, "modelos")),
-    ).toEqual(["Volkswagen Gol", "Volkswagen Fusca"]);
-  });
   it("paginação 50 → 100 → 200 → tudo", () => {
     expect(proximoLimite(50, 1000)).toBe(100);
     expect(proximoLimite(100, 1000)).toBe(200);
@@ -210,12 +204,10 @@ describe("filtros", () => {
 
 describe("ações", () => {
   it("Comparar top 3", () => {
-    const vw = montarRankingMM(
-      itens,
-      e({ q: "volkswagen" }),
-      null,
-      "modelos",
-    ).linhas;
+    const vw = filtrarLinhasRankingMM(
+      montarRankingMM(itens, e({}), null, "modelos").linhas,
+      "volkswagen",
+    );
     expect(linkCompararTop3("modelos", vw)).toBe(
       "#/comparar/modelos?itens=volkswagen/gol,volkswagen/fusca",
     );
@@ -887,6 +879,176 @@ describe("filtro só exclusivas", () => {
     expect(nomeArquivoCsvMM("SP", "marcas", e({ tipo: "marcas" }))).toBe(
       "ranking-marcas-sp-mais-comuns.csv",
     );
+  });
+});
+
+describe("filtrarLinhasRankingMM / textoContagemRankingMM", () => {
+  const ranking = montarRankingMM(itens, e({}), null, "modelos");
+  const rankingMarcas = montarRankingMM(
+    [
+      { id: 0, nome: "Fiat", chave: "fiat", qtd: 9000 },
+      { id: 1, nome: "Toyota", chave: "toyota", qtd: 8000 },
+      { id: 2, nome: "Honda", chave: "honda", qtd: 7000 },
+      { id: 3, nome: "Volkswagen", chave: "volkswagen", qtd: 6000 },
+    ],
+    e({ tipo: "marcas" }),
+    null,
+    "marcas",
+  );
+
+  it("numera pos 1..N após ordenar", () => {
+    ranking.linhas.forEach((l, i) => expect(l.pos).toBe(i + 1));
+  });
+
+  it("busca sem acento e preserva a posição real no ranking", () => {
+    const c3 = ranking.linhas.find((l) => l.chave === "citroen/c3")!;
+    expect(c3.pos).toBeGreaterThan(1);
+
+    const filtradas = filtrarLinhasRankingMM(ranking.linhas, "citroen");
+    expect(filtradas).toHaveLength(1);
+    expect(filtradas[0]!.nome).toBe("Citroën C3");
+    expect(filtradas[0]!.pos).toBe(c3.pos);
+
+    const comAcento = filtrarLinhasRankingMM(ranking.linhas, "Citroën");
+    const semAcento = filtrarLinhasRankingMM(ranking.linhas, "CITROEN");
+    expect(comAcento.map((l) => l.chave)).toEqual(
+      semAcento.map((l) => l.chave),
+    );
+    expect(semAcento).toHaveLength(1);
+    expect(semAcento[0]!.pos).toBe(c3.pos);
+  });
+
+  it("aceita múltiplos termos (toyota corolla / honda cg / fiat)", () => {
+    const mistos: ItemRankingMM[] = [
+      { id: 0, nome: "Toyota Corolla", chave: "toyota/corolla", qtd: 5000 },
+      { id: 1, nome: "Toyota Hilux", chave: "toyota/hilux", qtd: 4000 },
+      { id: 2, nome: "Honda CG 160", chave: "honda/cg-160", qtd: 3000 },
+      { id: 3, nome: "Honda Civic", chave: "honda/civic", qtd: 2000 },
+      { id: 4, nome: "Fiat Uno", chave: "fiat/uno", qtd: 1000 },
+      { id: 5, nome: "Fiat Argo", chave: "fiat/argo", qtd: 900 },
+    ];
+    const base = montarRankingMM(mistos, e({}), null, "modelos").linhas;
+
+    expect(
+      filtrarLinhasRankingMM(base, "toyota corolla").map((l) => l.chave),
+    ).toEqual(["toyota/corolla"]);
+    expect(
+      filtrarLinhasRankingMM(base, "honda cg").map((l) => l.chave),
+    ).toEqual(["honda/cg-160"]);
+    expect(filtrarLinhasRankingMM(base, "fiat").map((l) => l.chave)).toEqual([
+      "fiat/uno",
+      "fiat/argo",
+    ]);
+    // Tokens não contíguos: "toyota hatch" não casa com Hilux/Corolla.
+    expect(filtrarLinhasRankingMM(base, "toyota hatch")).toEqual([]);
+  });
+
+  it("consulta vazia / sem match devolve cópia ou lista vazia", () => {
+    const todas = filtrarLinhasRankingMM(ranking.linhas, "  ");
+    expect(todas).toEqual(ranking.linhas);
+    expect(todas).not.toBe(ranking.linhas);
+
+    expect(filtrarLinhasRankingMM(ranking.linhas, "xyzzy-modelo")).toEqual([]);
+    expect(
+      textoContagemRankingMM(0, ranking.linhas.length, true, "modelos"),
+    ).toBe("Nenhum modelo corresponde a este filtro");
+    expect(
+      textoContagemRankingMM(0, rankingMarcas.linhas.length, true, "marcas"),
+    ).toBe("Nenhuma marca corresponde a este filtro");
+  });
+
+  it("texto da contagem com e sem filtro", () => {
+    expect(textoContagemRankingMM(6, 6, false, "modelos")).toBe("6 modelos");
+    expect(textoContagemRankingMM(1, 1, false, "marcas")).toBe("1 marca");
+    expect(textoContagemRankingMM(2, 6, true, "modelos")).toBe(
+      "Mostrando 2 de 6 modelos",
+    );
+    expect(textoContagemRankingMM(1, 1, true, "marcas")).toBe(
+      "Mostrando 1 de 1 marca",
+    );
+  });
+
+  it("sincroniza filtro + ordenação + CSV com posição real", () => {
+    const filtradas = filtrarLinhasRankingMM(ranking.linhas, "volkswagen");
+    expect(filtradas.map((l) => l.chave)).toEqual([
+      "volkswagen/gol",
+      "volkswagen/fusca",
+    ]);
+    expect(filtradas[0]!.pos).toBe(
+      ranking.linhas.find((l) => l.chave === "volkswagen/gol")!.pos,
+    );
+    expect(filtradas[1]!.pos).toBe(
+      ranking.linhas.find((l) => l.chave === "volkswagen/fusca")!.pos,
+    );
+
+    const csv = csvRankingMM(filtradas, "modelos", false);
+    const linhasCsv = csv.slice(1).trimEnd().split("\r\n").slice(1);
+    expect(linhasCsv[0]!.startsWith(String(filtradas[0]!.pos) + ";")).toBe(
+      true,
+    );
+    expect(linhasCsv[1]!.startsWith(String(filtradas[1]!.pos) + ";")).toBe(
+      true,
+    );
+
+    const porNome = montarRankingMM(
+      itens,
+      e({ ordenarPor: "nome", ordem: "asc" }),
+      null,
+      "modelos",
+    );
+    const filtradasNome = filtrarLinhasRankingMM(porNome.linhas, "volkswagen");
+    expect(filtradasNome.map((l) => l.nome)).toEqual(
+      [...filtradasNome.map((l) => l.nome)].sort((a, b) =>
+        a.localeCompare(b, "pt-BR"),
+      ),
+    );
+    for (const l of filtradasNome) {
+      expect(l.pos).toBe(porNome.linhas.find((x) => x.chave === l.chave)!.pos);
+    }
+  });
+
+  it("sincroniza com ?com_modelo=1 e exporta só as linhas filtradas", () => {
+    const mistos: ItemRankingMM[] = [
+      ...itensBugatti,
+      { id: 2, nome: "Bugatti Veyron", chave: "bugatti/veyron", qtd: 3 },
+      { id: 3, nome: "Fiat Uno", chave: "fiat/uno", qtd: 100 },
+    ];
+    const comModelo = montarRankingMM(
+      mistos,
+      e({ comModelo: true }),
+      null,
+      "modelos",
+    );
+    expect(comModelo.linhas.every((l) => !l.chave.includes("sem-modelo"))).toBe(
+      true,
+    );
+    const filtradas = filtrarLinhasRankingMM(comModelo.linhas, "bugatti");
+    expect(filtradas.map((l) => l.chave)).toEqual([
+      "bugatti/veyron",
+      "bugatti/chiron",
+    ]);
+    for (const l of filtradas) {
+      expect(l.pos).toBe(
+        comModelo.linhas.find((x) => x.chave === l.chave)!.pos,
+      );
+    }
+    const csv = csvRankingMM(filtradas, "modelos", false);
+    expect(csv).toContain("Veyron");
+    expect(csv).toContain("Chiron");
+    expect(csv).not.toContain("Sem modelo informado");
+    expect(csv).not.toContain("Fiat Uno");
+  });
+
+  it("não muta a lista original", () => {
+    const orig = ranking.linhas.map((l) => l.chave);
+    filtrarLinhasRankingMM(ranking.linhas, "volkswagen");
+    expect(ranking.linhas.map((l) => l.chave)).toEqual(orig);
+  });
+
+  it("montarRankingMM ignora e.q (filtro de texto é pós-ranking)", () => {
+    const comQ = montarRankingMM(itens, e({ q: "citroen" }), null, "modelos");
+    expect(comQ.linhas.length).toBe(ranking.linhas.length);
+    expect(filtrarLinhasRankingMM(comQ.linhas, "citroen")).toHaveLength(1);
   });
 });
 
