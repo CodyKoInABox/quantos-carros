@@ -6,6 +6,7 @@ import { gerarCsv, numeroCsv } from "./csv";
 import { municipioNoPorte } from "./ranking-municipios";
 import type { PorteMunicipio } from "./ranking-municipios";
 import type { MunicipioLugar } from "./regiao-estado";
+import { slugNome } from "./rotas";
 
 export type { PorteMunicipio };
 
@@ -446,20 +447,42 @@ export function resumirMunicipiosEstado(
   };
 }
 
-/** Nome do arquivo CSV da lista de municípios (estado ou região). */
+/**
+ * Slug seguro/curto da busca textual para nomes de arquivo CSV.
+ * Vazio quando a consulta está em branco. Ex.: `"São José"` → `"sao-jose"`.
+ */
+export function slugBuscaMunicipiosEstado(
+  consulta: string,
+  maxLen = 40,
+): string {
+  const s = slugNome(consulta.trim());
+  if (!s) return "";
+  if (s.length <= maxLen) return s;
+  return s.slice(0, maxLen).replace(/-+$/, "");
+}
+
+/**
+ * Nome do arquivo CSV da lista de municípios (estado ou região).
+ * Com busca (`?q=`), acrescenta o slug no final (ex.: `…-pr-campinas.csv`).
+ * Sem busca (omitida/vazia): comportamento idêntico ao anterior.
+ */
 export function nomeArquivoCsvMunicipiosEstado(
   escopo: EscopoCsvMunicipiosEstado,
   ufFiltro?: string | null,
   porte?: PorteMunicipio | null,
   somenteFavoritas?: boolean,
+  busca = "",
 ): string {
   const sufixoPorte = porte ? `-${porte}` : "";
   const sufixoFav = somenteFavoritas ? "-favoritas" : "";
+  const slugBusca = slugBuscaMunicipiosEstado(busca);
+  const sufixoBusca = slugBusca ? `-${slugBusca}` : "";
   if (escopo.tipo === "estado")
     return (
       `quantos-carros-municipios-${escopo.uf.toLowerCase()}` +
       sufixoPorte +
       sufixoFav +
+      sufixoBusca +
       ".csv"
     );
   const uf = (ufFiltro ?? "").trim().toLowerCase();
@@ -468,6 +491,7 @@ export function nomeArquivoCsvMunicipiosEstado(
     (uf ? `-${uf}` : "") +
     sufixoPorte +
     sufixoFav +
+    sufixoBusca +
     ".csv"
   );
 }
