@@ -52,6 +52,8 @@ import {
   ORDEM_TIPOS_BR_PADRAO,
   ORDENS_ESTADOS,
   atalhoCompararTopEstadosBrasil,
+  botaoEstadoAleatorioBrasil,
+  botaoSortearDueloEstadosBrasil,
   crescimentoDesdeInicio,
   crescimentoUltimos12,
   crescimentosDoHistorico,
@@ -81,6 +83,10 @@ import {
   proximaOrdemRegioesBr,
   proximaOrdemTiposBr,
   sincronizarUrlBrasil,
+  sortearDueloEstadosBrasil,
+  sortearEstadoBrasil,
+  temEstadosParaAleatoriaBrasil,
+  temEstadosParaDueloBrasil,
   textoContagemEstadosBrasil,
 } from "./brasil";
 import type {
@@ -483,9 +489,10 @@ function secaoLugares(dados: Dados): string {
   const cmpRegioes = linkCompararTopRegioesBrasil(
     ordenarRegioesBrasil(linhasRegioes(dados, null), ordemReg),
   );
-  const cmpEstados = atalhoCompararTopEstadosBrasil(
-    ordenarEstados(linhasEstados(dados, null), "total"),
-  );
+  const estadosIniciais = ordenarEstados(linhasEstados(dados, null), "total");
+  const cmpEstados = atalhoCompararTopEstadosBrasil(estadosIniciais);
+  const botaoAleatorio = botaoEstadoAleatorioBrasil(estadosIniciais);
+  const botaoDuelo = botaoSortearDueloEstadosBrasil(estadosIniciais);
   return (
     `<section class="secao br-lugares"><h3>Regiões e estados</h3>` +
     `<div class="lug-pilulas br-pilulas-regioes" role="navigation" aria-label="Participação das regiões na frota">` +
@@ -511,11 +518,13 @@ function secaoLugares(dados: Dados): string {
     (cmpEstados
       ? `<a class="cmp-link-cidade" data-br-comparar-estados href="${esc(cmpEstados.href)}">${esc(cmpEstados.rotulo)}</a>`
       : `<a class="cmp-link-cidade" data-br-comparar-estados hidden href="#"></a>`) +
+    botaoAleatorio +
+    botaoDuelo +
     botaoCsvTabela("data-br-estados-csv") +
     `</div>` +
     `<p class="nota br-estados-contagem" aria-live="polite" hidden></p>` +
     `<div data-estados>${tabelaEstadosBrasil(dados, null, "total")}</div>` +
-    `<p class="nota">Clique na região ou no estado para abrir a página dele. Clique no título de uma coluna para ordenar (de novo para inverter). Nos estados, o seletor e o filtro também funcionam. Comparar top e o CSV acompanham o filtro e a ordem ativos. Crescimento da frota total desde dezembro de 2013.</p>` +
+    `<p class="nota">Clique na região ou no estado para abrir a página dele. Clique no título de uma coluna para ordenar (de novo para inverter). Nos estados, o seletor e o filtro também funcionam. Comparar top, Estado aleatório, Sortear duelo e o CSV acompanham o filtro e a ordem ativos. Crescimento da frota total desde dezembro de 2013.</p>` +
     `</section>`
   );
 }
@@ -1394,6 +1403,14 @@ function redesenharEstados(
       link.hidden = true;
     }
   }
+  const qtdUfs = filtradas.length;
+  const btnAleatorio = raiz.querySelector<HTMLButtonElement>(
+    "[data-br-est-aleatorio]",
+  );
+  if (btnAleatorio)
+    btnAleatorio.hidden = !temEstadosParaAleatoriaBrasil(qtdUfs);
+  const btnDuelo = raiz.querySelector<HTMLButtonElement>("[data-br-est-duelo]");
+  if (btnDuelo) btnDuelo.hidden = !temEstadosParaDueloBrasil(qtdUfs);
   if (manterFoco)
     raiz
       .querySelector<HTMLButtonElement>(
@@ -1585,7 +1602,20 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   });
 
   container.addEventListener("click", (ev) => {
-    const t = (ev.target as Element | null)?.closest?.(
+    const alvo = ev.target as Element | null;
+    if (alvo?.closest?.("[data-br-est-aleatorio]")) {
+      const hash = sortearEstadoBrasil(linhasEstadosVisiveis(dados, estado));
+      if (hash) window.location.hash = hash;
+      return;
+    }
+    if (alvo?.closest?.("[data-br-est-duelo]")) {
+      const hash = sortearDueloEstadosBrasil(
+        linhasEstadosVisiveis(dados, estado),
+      );
+      if (hash) window.location.hash = hash;
+      return;
+    }
+    const t = alvo?.closest?.(
       "[data-br-regioes-csv], [data-br-estados-csv], [data-br-tipos-csv], [data-br-reg-ordem], [data-br-tipo-ordem], [data-br-estados-limpar], .br-ordenar[data-ordem]",
     );
     if (!t) return;
