@@ -39,6 +39,130 @@ export interface CidadeExclusivosGeo {
   total: number;
   /** (total / população) × 100.000; 0 se população for 0. */
   por100Mil: number;
+  /** Fração do total do recorte (0–1). */
+  pct: number;
+}
+
+/** Colunas ordenáveis da tabela de cidades em "Onde estão no Brasil?". */
+export type ColunaOrdemCidadesExclusivos =
+  "nome" | "uf" | "qtd" | "por100mil" | "pct";
+
+export type EstadoOrdemCidadesExclusivos = {
+  coluna: ColunaOrdemCidadesExclusivos;
+  crescente: boolean;
+};
+
+/** Opções do seletor (mobile) e direção padrão no 1º clique. */
+export const ORDENS_CIDADES_EXCLUSIVOS: {
+  valor: ColunaOrdemCidadesExclusivos;
+  rotulo: string;
+  /** true = A–Z / menor → maior; false = maior → menor. */
+  crescente: boolean;
+}[] = [
+  { valor: "qtd", rotulo: "Veículos", crescente: false },
+  { valor: "por100mil", rotulo: "Por 100 mil hab.", crescente: false },
+  { valor: "pct", rotulo: "% do recorte", crescente: false },
+  { valor: "nome", rotulo: "Município (A–Z)", crescente: true },
+  { valor: "uf", rotulo: "UF (A–Z)", crescente: true },
+];
+
+/** Padrão: mais veículos primeiro (chip Total). */
+export const ORDEM_CIDADES_EXCLUSIVOS_PADRAO: EstadoOrdemCidadesExclusivos = {
+  coluna: "qtd",
+  crescente: false,
+};
+
+export function ehColunaOrdemCidadesExclusivos(
+  v: string,
+): v is ColunaOrdemCidadesExclusivos {
+  return ORDENS_CIDADES_EXCLUSIVOS.some((o) => o.valor === v);
+}
+
+/** Direção do primeiro clique (numérico: desc; texto: A–Z). */
+export function direcaoInicialOrdemCidadesExclusivos(
+  coluna: ColunaOrdemCidadesExclusivos,
+): boolean {
+  return (
+    ORDENS_CIDADES_EXCLUSIVOS.find((o) => o.valor === coluna)?.crescente ??
+    false
+  );
+}
+
+/**
+ * Próximo estado ao clicar num cabeçalho: 1º clique usa a direção padrão da
+ * coluna; novo clique na mesma coluna inverte.
+ */
+export function proximaOrdemCidadesExclusivos(
+  atual: EstadoOrdemCidadesExclusivos,
+  clicada: ColunaOrdemCidadesExclusivos,
+): EstadoOrdemCidadesExclusivos {
+  if (atual.coluna === clicada) {
+    return { coluna: clicada, crescente: !atual.crescente };
+  }
+  return {
+    coluna: clicada,
+    crescente: direcaoInicialOrdemCidadesExclusivos(clicada),
+  };
+}
+
+/**
+ * Taxa por 100 mil ordenável: `null` sem população (ou abaixo do mínimo do
+ * ranking per capita). Nulls ficam no fim em asc e desc.
+ */
+export function taxaPor100MilCidadeExclusivos(
+  c: Pick<CidadeExclusivosGeo, "populacao" | "por100Mil">,
+): number | null {
+  if (c.populacao < POP_MINIMA_EXCLUSIVOS_PER_CAPITA) return null;
+  return c.por100Mil;
+}
+
+/**
+ * Ordena cidades por qualquer coluna. Desempate: qtd desc, nome pt-BR, UF.
+ * Sem taxa (`por100mil` null) fica no fim em qualquer direção.
+ * Não muta a lista original.
+ */
+export function ordenarLinhasCidadesExclusivos(
+  cidades: readonly CidadeExclusivosGeo[],
+  ordem: EstadoOrdemCidadesExclusivos,
+): CidadeExclusivosGeo[] {
+  const { coluna, crescente } = ordem;
+  const desempate = (a: CidadeExclusivosGeo, b: CidadeExclusivosGeo) =>
+    b.total - a.total ||
+    a.nome.localeCompare(b.nome, "pt-BR") ||
+    a.uf.localeCompare(b.uf, "pt-BR");
+  const valorTexto = (c: CidadeExclusivosGeo): string =>
+    coluna === "uf" ? c.uf : c.nome;
+  const valorNum = (c: CidadeExclusivosGeo): number | null => {
+    if (coluna === "qtd") return c.total;
+    if (coluna === "pct") return c.pct;
+    return taxaPor100MilCidadeExclusivos(c);
+  };
+  return [...cidades].sort((a, b) => {
+    if (coluna === "nome" || coluna === "uf") {
+      const c = valorTexto(a).localeCompare(valorTexto(b), "pt-BR");
+      return (crescente ? c : -c) || desempate(a, b);
+    }
+    const va = valorNum(a);
+    const vb = valorNum(b);
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    const primario = crescente ? va! - vb! : vb! - va!;
+    return primario || desempate(a, b);
+  });
+}
+
+/** Valor da barra proporcional conforme a coluna de cidades ativa. */
+export function valorBarraCidadesExclusivos(
+  cidade: CidadeExclusivosGeo,
+  coluna: ColunaOrdemCidadesExclusivos,
+): number {
+  if (coluna === "nome" || coluna === "uf") return cidade.total;
+  if (coluna === "pct") return cidade.pct;
+  if (coluna === "por100mil") {
+    return taxaPor100MilCidadeExclusivos(cidade) ?? 0;
+  }
+  return cidade.total;
 }
 
 export interface EstadoExclusivosGeo {
@@ -277,7 +401,12 @@ export function agregarExclusivosPorLocal(
       populacao,
       total: qtd,
       por100Mil: populacao > 0 ? (qtd / populacao) * 100_000 : 0,
+      pct: 0,
     });
+  }
+
+  for (const c of cidades) {
+    c.pct = total > 0 ? c.total / total : 0;
   }
 
   const cortar = <T>(arr: T[]): T[] =>
@@ -367,15 +496,17 @@ export function csvExclusivosGeoCidades(
 }
 
 /**
- * Nome do arquivo CSV conforme modo, categoria, país e raridades.
+ * Nome do arquivo CSV conforme coluna/modo ativo, categoria, país e raridades.
  * Ex.: `quantos-carros-exclusivos-geo-total-2026-01.csv`,
+ * `quantos-carros-exclusivos-geo-qtd-2026-01.csv`,
  * `quantos-carros-exclusivos-geo-por100mil-superesportivos-italia-raras-2026-01.csv`.
  */
 export function nomeArquivoCsvExclusivosGeo(
   estado: EstadoExclusivos,
-  modo: "total" | "por100mil",
+  coluna: ColunaOrdemCidadesExclusivos | "total" | "por100mil",
   mes: string,
 ): string {
+  const modo = coluna === "qtd" ? "total" : coluna;
   const partes = ["quantos-carros-exclusivos-geo", modo];
   if (estado.categoria && estado.categoria !== "todas")
     partes.push(estado.categoria);

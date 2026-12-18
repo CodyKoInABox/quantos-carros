@@ -6,12 +6,17 @@ import {
   agregarExclusivosPorLocal,
   csvEstadosExclusivos,
   csvExclusivosGeoCidades,
+  direcaoInicialOrdemCidadesExclusivos,
+  ehColunaOrdemCidadesExclusivos,
   linkCompararRegioesExclusivos,
   linkCompararTopCidadesExclusivos,
   linkCompararTopEstadosExclusivos,
   nomeArquivoCsvExclusivosGeo,
   nomeCsvEstadosExclusivos,
+  ORDEM_CIDADES_EXCLUSIVOS_PADRAO,
+  ordenarLinhasCidadesExclusivos,
   POP_MINIMA_EXCLUSIVOS_PER_CAPITA,
+  proximaOrdemCidadesExclusivos,
   somarAnosMarcas,
   somarPosicoesMarcas,
   type CidadeExclusivosGeo,
@@ -182,6 +187,7 @@ describe("agregarExclusivosPorLocal", () => {
       nome: "São Paulo",
       uf: "SP",
       total: 30,
+      pct: 30 / 64,
     });
     expect(r.cidadesPorTotal[0]!.por100Mil).toBeCloseTo(30);
   });
@@ -299,6 +305,197 @@ describe("agregarExclusivosPorLocal", () => {
   });
 });
 
+describe("ordenarLinhasCidadesExclusivos / proximaOrdemCidadesExclusivos", () => {
+  const cidade = (
+    parcial: Partial<CidadeExclusivosGeo> & Pick<CidadeExclusivosGeo, "codigo">,
+  ): CidadeExclusivosGeo => ({
+    nome: parcial.nome ?? "Cidade",
+    uf: parcial.uf ?? "SP",
+    populacao: 100_000,
+    total: 40,
+    por100Mil: 40,
+    pct: 0.4,
+    ...parcial,
+  });
+
+  const base = (): CidadeExclusivosGeo[] => [
+    cidade({
+      codigo: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      total: 100,
+      por100Mil: 50,
+      pct: 0.5,
+      populacao: 200_000,
+    }),
+    cidade({
+      codigo: "3304557",
+      nome: "Rio de Janeiro",
+      uf: "RJ",
+      total: 50,
+      por100Mil: 80,
+      pct: 0.25,
+      populacao: 62_500,
+    }),
+    cidade({
+      codigo: "3500105",
+      nome: "Adamantina",
+      uf: "SP",
+      total: 50,
+      por100Mil: 20,
+      pct: 0.25,
+      populacao: 250_000,
+    }),
+  ];
+
+  const codigos = (lista: readonly CidadeExclusivosGeo[]) =>
+    lista.map((c) => c.codigo);
+
+  it("qtd desc (padrão) e asc; todas as colunas", () => {
+    expect(
+      codigos(
+        ordenarLinhasCidadesExclusivos(base(), ORDEM_CIDADES_EXCLUSIVOS_PADRAO),
+      ),
+    ).toEqual(["3550308", "3500105", "3304557"]);
+    expect(
+      codigos(
+        ordenarLinhasCidadesExclusivos(base(), {
+          coluna: "qtd",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["3500105", "3304557", "3550308"]);
+    expect(
+      codigos(
+        ordenarLinhasCidadesExclusivos(base(), {
+          coluna: "por100mil",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["3304557", "3550308", "3500105"]);
+    expect(
+      codigos(
+        ordenarLinhasCidadesExclusivos(base(), {
+          coluna: "pct",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["3550308", "3500105", "3304557"]);
+    expect(
+      codigos(
+        ordenarLinhasCidadesExclusivos(base(), {
+          coluna: "nome",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["3500105", "3304557", "3550308"]);
+    expect(
+      codigos(
+        ordenarLinhasCidadesExclusivos(base(), {
+          coluna: "uf",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["3304557", "3550308", "3500105"]);
+  });
+
+  it("não muta a lista e desempata por qtd desc / nome pt-BR", () => {
+    const lista = base();
+    const copia = codigos(lista);
+    ordenarLinhasCidadesExclusivos(lista, {
+      coluna: "qtd",
+      crescente: false,
+    });
+    expect(codigos(lista)).toEqual(copia);
+    // Adamantina e Rio empatam em 50: nome A–Z → Adamantina antes de Rio
+    expect(
+      codigos(
+        ordenarLinhasCidadesExclusivos(base(), {
+          coluna: "qtd",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["3550308", "3500105", "3304557"]);
+  });
+
+  it("cidades sem população / abaixo do mínimo ficam no fim em asc e desc", () => {
+    const comSemTaxa: CidadeExclusivosGeo[] = [
+      ...base(),
+      cidade({
+        codigo: "1100015",
+        nome: "Alta Floresta",
+        uf: "RO",
+        total: 200,
+        populacao: 0,
+        por100Mil: 0,
+        pct: 0.1,
+      }),
+      cidade({
+        codigo: "9999999",
+        nome: "Pequena",
+        uf: "SP",
+        total: 90,
+        populacao: 5_000,
+        por100Mil: 1_800,
+        pct: 0.05,
+      }),
+    ];
+    expect(
+      codigos(
+        ordenarLinhasCidadesExclusivos(comSemTaxa, {
+          coluna: "por100mil",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["3304557", "3550308", "3500105", "1100015", "9999999"]);
+    expect(
+      codigos(
+        ordenarLinhasCidadesExclusivos(comSemTaxa, {
+          coluna: "por100mil",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["3500105", "3550308", "3304557", "1100015", "9999999"]);
+  });
+
+  it("proximaOrdem e CSV na ordem ativa", () => {
+    const a = proximaOrdemCidadesExclusivos(
+      ORDEM_CIDADES_EXCLUSIVOS_PADRAO,
+      "nome",
+    );
+    expect(a).toEqual({ coluna: "nome", crescente: true });
+    expect(proximaOrdemCidadesExclusivos(a, "nome")).toEqual({
+      coluna: "nome",
+      crescente: false,
+    });
+    expect(proximaOrdemCidadesExclusivos(a, "por100mil")).toEqual({
+      coluna: "por100mil",
+      crescente: false,
+    });
+    expect(ehColunaOrdemCidadesExclusivos("qtd")).toBe(true);
+    expect(ehColunaOrdemCidadesExclusivos("xyz")).toBe(false);
+    expect(direcaoInicialOrdemCidadesExclusivos("uf")).toBe(true);
+
+    const ordenados = ordenarLinhasCidadesExclusivos(base(), {
+      coluna: "nome",
+      crescente: true,
+    });
+    const csv = csvExclusivosGeoCidades(ordenados, "2026-01");
+    const linhas = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n").slice(1);
+    expect(linhas.map((l) => l.split(";")[0])).toEqual([
+      "3500105",
+      "3304557",
+      "3550308",
+    ]);
+    expect(
+      nomeArquivoCsvExclusivosGeo(ESTADO_EXCLUSIVOS_PADRAO, "qtd", "2026-01"),
+    ).toBe("quantos-carros-exclusivos-geo-total-2026-01.csv");
+    expect(
+      nomeArquivoCsvExclusivosGeo(ESTADO_EXCLUSIVOS_PADRAO, "nome", "2026-01"),
+    ).toBe("quantos-carros-exclusivos-geo-nome-2026-01.csv");
+  });
+});
+
 describe("csvExclusivosGeoCidades", () => {
   const cidade = (
     parcial: Partial<CidadeExclusivosGeo> & Pick<CidadeExclusivosGeo, "codigo">,
@@ -308,6 +505,7 @@ describe("csvExclusivosGeoCidades", () => {
     populacao: 100_000,
     total: 30,
     por100Mil: 30,
+    pct: 0.3,
     ...parcial,
   });
 
