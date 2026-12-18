@@ -608,9 +608,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto e t
     );
     const car = l.filter((x) => x.startsWith("Mais veículos de carga (%);"));
     const mis = l.filter((x) => x.startsWith("Mais veículos mistos (%);"));
-    const tra = l.filter((x) =>
-      x.startsWith("Mais veículos de tração (%);"),
-    );
+    const tra = l.filter((x) => x.startsWith("Mais veículos de tração (%);"));
     expect(pot.length).toBe(3);
     expect(col.length).toBe(3);
     expect(car.length).toBe(3);
