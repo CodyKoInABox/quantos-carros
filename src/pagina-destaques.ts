@@ -86,6 +86,7 @@ import {
   SLUG_VERMELHA,
   SLUG_CINZA,
   SLUG_AZUL,
+  SLUG_VERDE,
   SLUG_ARRENDAMENTO,
   SLUG_RESTRICAO_ADMINISTRATIVA,
   SLUG_BENEFICIO_TRIBUTARIO,
@@ -1804,6 +1805,26 @@ function htmlEvolucao(
         "Mais veículos azuis (%)",
         "Carregando o perfil de cor…",
       );
+  const verde = corMapaPronto
+    ? cartaoPodio({
+        id: "verde",
+        titulo: "Mais veículos verdes (%)",
+        linhas: d.verde,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação da cor Verde (slug ${SLUG_VERDE}) na frota do município, dividida pela frota total da dimensão cor (todas as cores, inclusive sem informação — mesmo critério de combustível).`,
+          notaPisoRecorte(d.verde, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "cor", SLUG_VERDE, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "verde",
+        "Mais veículos verdes (%)",
+        "Carregando o perfil de cor…",
+      );
   const pesados = eixosPronto
     ? cartaoPodio({
         id: "pesados",
@@ -1865,6 +1886,7 @@ function htmlEvolucao(
     seTema(tema, "vermelhos", vermelhos) +
     seTema(tema, "cinza", cinza) +
     seTema(tema, "azul", azul) +
+    seTema(tema, "verde", verde) +
     seTema(tema, "pesados", pesados) +
     seTema(tema, "cor-predominante", cor) +
     seTema(tema, "combustivel-predominante", comb)

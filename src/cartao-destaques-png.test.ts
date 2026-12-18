@@ -164,6 +164,7 @@ function baseDestaques(
     vermelhos: [re("2611606", "Recife", "PE", 9.4)],
     cinza: [re("2927408", "Salvador", "BA", 14.2)],
     azul: [re("2304400", "Fortaleza", "CE", 11.3)],
+    verde: [re("4314902", "Porto Alegre", "RS", 8.6)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
     modelos: [],
