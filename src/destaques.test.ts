@@ -47,11 +47,14 @@ import {
   rotuloRecorteDestaques,
   SLUG_ALTA_POTENCIA_MAPA,
   SLUG_ALIENACAO_FIDUCIARIA,
+  SLUG_BRANCA,
   SLUG_COLECAO,
   SLUG_DIESEL,
+  SLUG_EIXOS_PESADOS_MAPA,
   SLUG_RESTRICAO_JUDICIAL,
   SLUGS_ALTA_POTENCIA,
   SLUGS_DIESEL,
+  SLUGS_EIXOS_PESADOS,
   SLUGS_GNV,
   temRecorteDestaques,
   tituloDestaques,
@@ -94,6 +97,8 @@ const combustivelMapa = ler<MapaDim>("dim/mapa/combustivel.json");
 const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
 const especieMapa = ler<MapaDim>("dim/mapa/especie.json");
 const restricaoMapa = ler<MapaDim>("dim/mapa/restricao.json");
+const corMapa = ler<MapaDim>("dim/mapa/cor.json");
+const eixosMapa = ler<MapaDim>("dim/mapa/eixos.json");
 const nacionalDim = ler<NacionalDim>("dim/nacional.json");
 const dimMeta = ler<{
   dimensoes: {
@@ -102,6 +107,7 @@ const dimMeta = ler<{
     potencia: { categorias: CategoriaDim[] };
     especie: { categorias: CategoriaDim[] };
     restricao: { categorias: CategoriaDim[] };
+    eixos: { categorias: CategoriaDim[] };
   };
 }>("dim/meta.json");
 const indice: IndiceMM = decodificarIndice(
@@ -117,12 +123,16 @@ const categoriasEsp = dimMeta.dimensoes.especie.categorias.map((c) => c.slug);
 const categoriasRest = dimMeta.dimensoes.restricao.categorias.map(
   (c) => c.slug,
 );
+const categoriasCor = dimMeta.dimensoes.cor.categorias.map((c) => c.slug);
+const categoriasEixos = dimMeta.dimensoes.eixos.categorias.map((c) => c.slug);
 const extras = {
   historico,
   combustivel: { mapa: combustivelMapa, categorias: categoriasComb },
   potencia: { mapa: potenciaMapa, categorias: categoriasPot },
   especie: { mapa: especieMapa, categorias: categoriasEsp },
   restricao: { mapa: restricaoMapa, categorias: categoriasRest },
+  cor: { mapa: corMapa, categorias: categoriasCor },
+  eixos: { mapa: eixosMapa, categorias: categoriasEixos },
   indice,
   nacionalDim,
   categoriasCor: dimMeta.dimensoes.cor.categorias,
@@ -488,6 +498,18 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
       ),
     ).toBe("/quantos-carros/?dim=restricao&valor=restricao-judical&uf=DF");
   });
+
+  it("abre cor branca e eixos 3+ nos slugs dos cartões novos", () => {
+    expect(linkMapaDimensao("/quantos-carros/", "cor", SLUG_BRANCA)).toBe(
+      "/quantos-carros/?dim=cor&valor=branca",
+    );
+    expect(
+      linkMapaDimensao("/quantos-carros/", "eixos", SLUG_EIXOS_PESADOS_MAPA, {
+        regiao: null,
+        uf: "MT",
+      }),
+    ).toBe("/quantos-carros/?dim=eixos&valor=3&uf=MT");
+  });
 });
 
 describe("helpers diesel e GNV", () => {
@@ -555,6 +577,8 @@ describe("montarDestaques com recorte", () => {
       ...d.colecao,
       ...d.alienacaoFiduciaria,
       ...d.restricaoJudicial,
+      ...d.brancos,
+      ...d.pesados,
     ]) {
       expect(l.uf).toBe("PR");
     }
@@ -595,6 +619,8 @@ describe("montarDestaques com recorte", () => {
       ...d.colecao,
       ...d.alienacaoFiduciaria,
       ...d.restricaoJudicial,
+      ...d.brancos,
+      ...d.pesados,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -629,6 +655,8 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.colecao)).toBe(true);
       expect(Array.isArray(d.alienacaoFiduciaria)).toBe(true);
       expect(Array.isArray(d.restricaoJudicial)).toBe(true);
+      expect(Array.isArray(d.brancos)).toBe(true);
+      expect(Array.isArray(d.pesados)).toBe(true);
     }
   });
 
@@ -1345,6 +1373,160 @@ describe("alienação fiduciária e restrição judicial", () => {
       20,
     );
     for (const l of [...af, ...rj]) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+});
+
+describe("veículos brancos (%) e pesados (3+ eixos, %)", () => {
+  it("slugs batem com o meta (branca; 3 / 4 / 5-ou-mais)", () => {
+    expect(categoriasCor).toContain(SLUG_BRANCA);
+    expect(SLUG_BRANCA).toBe("branca");
+    const rotuloBranca = dimMeta.dimensoes.cor.categorias.find(
+      (c) => c.slug === SLUG_BRANCA,
+    )?.rotulo;
+    expect(rotuloBranca).toBe("Branca");
+
+    for (const slug of SLUGS_EIXOS_PESADOS) {
+      expect(categoriasEixos).toContain(slug);
+    }
+    expect(categoriasEixos).toContain("nao-informado");
+    expect(SLUGS_EIXOS_PESADOS).toEqual(["3", "4", "5-ou-mais"]);
+    expect(SLUG_EIXOS_PESADOS_MAPA).toBe("3");
+    expect(
+      dimMeta.dimensoes.eixos.categorias.find((c) => c.slug === "3")?.rotulo,
+    ).toBe("3 eixos");
+    expect(
+      dimMeta.dimensoes.eixos.categorias.find((c) => c.slug === "4")?.rotulo,
+    ).toBe("4 eixos");
+    expect(
+      dimMeta.dimensoes.eixos.categorias.find((c) => c.slug === "5-ou-mais")
+        ?.rotulo,
+    ).toBe("5 ou mais eixos");
+  });
+
+  it("brancos (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão cor", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.brancos.length).toBe(3);
+    for (const l of d.brancos) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.brancos.length; i++)
+      expect(d.brancos[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.brancos[i]!.valor,
+      );
+
+    const direto = topPorPctCombustivel(
+      dados,
+      corMapa,
+      categoriasCor,
+      [SLUG_BRANCA],
+      3,
+    );
+    expect(d.brancos.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+
+    const iSp = corMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = corMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iBranca = categoriasCor.indexOf(SLUG_BRANCA);
+    expect(iBranca).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iBranca] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(corMapa, categoriasCor, [
+      SLUG_BRANCA,
+    ]);
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
+  it("pesados 3+ eixos (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.pesados.length).toBe(3);
+    for (const l of d.pesados) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.pesados.length; i++)
+      expect(d.pesados[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.pesados[i]!.valor,
+      );
+
+    const direto = topPorPctCombustivel(
+      dados,
+      eixosMapa,
+      categoriasEixos,
+      SLUGS_EIXOS_PESADOS,
+      3,
+    );
+    expect(d.pesados.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+
+    const iSp = eixosMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = eixosMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const indices = SLUGS_EIXOS_PESADOS.map((s) => categoriasEixos.indexOf(s));
+    const parte = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    const esperado = (parte / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      eixosMapa,
+      categoriasEixos,
+      SLUGS_EIXOS_PESADOS,
+    );
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
+  it("brancos e pesados respeitam recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
+    expect(pr.brancos.length).toBeGreaterThan(0);
+    expect(pr.pesados.length).toBeGreaterThan(0);
+    for (const l of [...pr.brancos, ...pr.pesados]) {
+      expect(l.uf).toBe("PR");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.brancos.length).toBeGreaterThan(0);
+    expect(ne.pesados.length).toBeGreaterThan(0);
+    for (const l of [...ne.brancos, ...ne.pesados]) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem cor/eixos, brancos e pesados ficam vazios", () => {
+    const d = montarDestaques(dados, {
+      historico,
+      combustivel: extras.combustivel,
+      potencia: extras.potencia,
+      especie: extras.especie,
+      restricao: extras.restricao,
+    });
+    expect(d.brancos).toEqual([]);
+    expect(d.pesados).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top", () => {
+    const br = topPorPctCombustivel(
+      dados,
+      corMapa,
+      categoriasCor,
+      [SLUG_BRANCA],
+      20,
+    );
+    const pe = topPorPctCombustivel(
+      dados,
+      eixosMapa,
+      categoriasEixos,
+      SLUGS_EIXOS_PESADOS,
+      20,
+    );
+    for (const l of [...br, ...pe]) {
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });

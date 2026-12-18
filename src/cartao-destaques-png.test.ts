@@ -142,6 +142,8 @@ function baseDestaques(
     ],
     alienacaoFiduciaria: [re("1504901", "Muaná", "PA", 79.9)],
     restricaoJudicial: [re("5300108", "Brasília", "DF", 2.6)],
+    brancos: [re("3550308", "São Paulo", "SP", 28.4)],
+    pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
     modelos: [],
     exclusivasCarros: [],

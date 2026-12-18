@@ -339,6 +339,18 @@ export interface DestaquesCalculados {
    * frota real que `alienacaoFiduciaria`.
    */
   restricaoJudicial: RecordeMunicipio[];
+  /**
+   * Mais veículos brancos (%) — categoria `branca` em cor (≥ 50 mil hab.).
+   * Denominador = frota total da dimensão cor (todas as cores, inclusive
+   * sem informação), igual ao critério de combustível/potência.
+   */
+  brancos: RecordeMunicipio[];
+  /**
+   * Mais veículos pesados (3+ eixos, %) — soma de `3`, `4` e `5-ou-mais`
+   * (≥ 50 mil hab.). Denominador = frota total da dimensão eixos (todas as
+   * faixas, inclusive `nao-informado`).
+   */
+  pesados: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
   modelos: ItemModeloDestaque[];
   /** Top carros exclusivos (superesportivos / alto luxo / etc.). */
@@ -406,6 +418,10 @@ export interface ExtrasDestaques {
   especie?: ExtraMapaDim;
   /** Restrição por município (`dim/mapa/restricao.json`). */
   restricao?: ExtraMapaDim;
+  /** Cor por município (`dim/mapa/cor.json`) — cartão “Mais veículos brancos”. */
+  cor?: ExtraMapaDim;
+  /** Eixos por município (`dim/mapa/eixos.json`) — cartão “Mais veículos pesados”. */
+  eixos?: ExtraMapaDim;
   indice?: IndiceMM | null;
   /** Idades/importados/municípios das marcas (só Brasil; ver `carregarDetalhesMM`). */
   detalhes?: DetalhesMM | null;
@@ -653,6 +669,19 @@ export const SLUG_ALIENACAO_FIDUCIARIA = "alienacao-fiduciaria";
  * “Restrição judicial”.
  */
 export const SLUG_RESTRICAO_JUDICIAL = "restricao-judical";
+
+/** Cor Branca em `dim/meta.json` → dimensão `cor`. */
+export const SLUG_BRANCA = "branca";
+
+/**
+ * Faixas de veículos pesados (3+ eixos) em `dim/meta.json` → `eixos`.
+ * Soma de `3`, `4` e `5-ou-mais` (rótulos: “3 eixos”, “4 eixos”,
+ * “5 ou mais eixos”).
+ */
+export const SLUGS_EIXOS_PESADOS: readonly string[] = ["3", "4", "5-ou-mais"];
+
+/** Primeira faixa do grupo 3+ eixos — alvo do link “Ver no mapa”. */
+export const SLUG_EIXOS_PESADOS_MAPA = "3";
 
 /**
  * Top N municípios por % de uma categoria de restrição sobre a frota real
@@ -1543,6 +1572,30 @@ export function montarDestaques(
         )
       : [];
 
+  const brancos =
+    extras.cor != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.cor.mapa,
+          extras.cor.categorias,
+          [SLUG_BRANCA],
+          3,
+          f,
+        )
+      : [];
+
+  const pesados =
+    extras.eixos != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.eixos.mapa,
+          extras.eixos.categorias,
+          SLUGS_EIXOS_PESADOS,
+          3,
+          f,
+        )
+      : [];
+
   const marcas = extras.indice ? topMarcas(extras.indice, 3) : [];
   const modelos = extras.indice ? topModelos(extras.indice, 3) : [];
   const exclusivasCarros = extras.indice
@@ -1616,6 +1669,8 @@ export function montarDestaques(
     colecao,
     alienacaoFiduciaria,
     restricaoJudicial,
+    brancos,
+    pesados,
     marcas,
     modelos,
     exclusivasCarros,

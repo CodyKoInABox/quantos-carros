@@ -367,6 +367,19 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.brancos.length)
+    linhas.push(
+      ...linhasRecorde("Mais veículos brancos (%)", d.brancos, "%", pct),
+    );
+  if (d.pesados.length)
+    linhas.push(
+      ...linhasRecorde(
+        "Mais veículos pesados (3+ eixos, %)",
+        d.pesados,
+        "%",
+        pct,
+      ),
+    );
 
   if (d.corPredominante)
     linhas.push(linhaCategoria("Cor predominante", d.corPredominante));
