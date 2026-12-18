@@ -4,6 +4,7 @@ import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import type { Dados, Municipios } from "./dados";
 import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
+import { botaoFavorito } from "./favoritos";
 import { esc } from "./html";
 import type { MapaDim } from "./dim-mapa";
 import { decodificarDiferencas } from "./historico";
@@ -16,7 +17,7 @@ import {
   type EstadoOrdUrl,
 } from "./ordenacao-url";
 import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
-import { slugNome } from "./rotas";
+import { hashMunicipio, slugNome } from "./rotas";
 import { slugTipo } from "./selecao";
 import type { Tipo } from "./selecao";
 
@@ -887,6 +888,32 @@ export interface LinhaRankingMunicipio {
    * favoritas — a linha filtrada continua mostrando o `#N` real.
    */
   posicao: number;
+}
+
+/**
+ * Conteúdo da célula Município: posição + link + estrela compacta.
+ * Reutiliza `botaoFavorito` (`soIcone`); o listener global
+ * `ligarBotoesFavorito` sincroniza cliques sem recarregar a página.
+ */
+export function htmlNomeMunicipioRanking(
+  l: Pick<LinhaRankingMunicipio, "codigo" | "nome" | "uf">,
+  posicao: number,
+  armazem?: Parameters<typeof botaoFavorito>[1],
+): string {
+  return (
+    '<span class="rm-pos">' +
+    posicao +
+    '.</span> <a href="' +
+    esc(hashMunicipio(l.codigo, l.nome)) +
+    '">' +
+    esc(l.nome) +
+    "</a> " +
+    botaoFavorito(l.codigo, armazem, {
+      nome: l.nome,
+      uf: l.uf,
+      soIcone: true,
+    })
+  );
 }
 
 export interface OpcoesFiltroRanking {
