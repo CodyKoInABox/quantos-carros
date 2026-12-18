@@ -32,6 +32,7 @@ import {
   botaoEstadoAleatorioMM,
   botaoSortearDueloCidadesMM,
   botaoSortearDueloEstadosMM,
+  htmlSorteiosModelosMarcaMM,
   filtrarCidadesMM,
   formatarOrdMmCidades,
   formatarOrdMmModelos,
@@ -72,7 +73,9 @@ import {
   sortearCidadeMM,
   sortearDueloCidadesMM,
   sortearDueloEstadosMM,
+  sortearDueloModelosMM,
   sortearEstadoMM,
+  sortearModeloMM,
   temOrdMmCidadesValido,
   textoContagemCidadesMM,
   valorBarraGeoMM,
@@ -1473,6 +1476,7 @@ function secaoModelosDaMarca(
   );
   const topModelos = linhas.slice(0, 3).map((l) => ({ slug: l.sort.id }));
   const comparar = linkCompararTopModelos(marca.slug, topModelos);
+  const sorteios = htmlSorteiosModelosMarcaMM(linhas.map((l) => l.sort));
   const filtro =
     vis.qtdIgnorados > 0
       ? `<label class="rm-favoritas"><input type="checkbox" id="mm-com-modelo"` +
@@ -1491,9 +1495,12 @@ function secaoModelosDaMarca(
     `<section class="secao" data-mm-modelos-secao><h3>Modelos da marca</h3>` +
     (filtro ? `<div class="lista-controles">${filtro}</div>` : "") +
     nota +
+    `<p class="municipio-comparar mm-comparar-modelos">` +
     (comparar
-      ? `<p class="municipio-comparar mm-comparar-modelos"><a class="cmp-link-cidade" data-mm-modelos-comparar href="${esc(comparar)}">${esc(rotuloCompararTopModelos(topModelos.length))}</a></p>`
-      : `<p class="municipio-comparar mm-comparar-modelos"><a class="cmp-link-cidade" data-mm-modelos-comparar hidden href="#"></a></p>`) +
+      ? `<a class="cmp-link-cidade" data-mm-modelos-comparar href="${esc(comparar)}">${esc(rotuloCompararTopModelos(topModelos.length))}</a>`
+      : `<a class="cmp-link-cidade" data-mm-modelos-comparar hidden href="#"></a>`) +
+    `<span data-mm-modelos-sorteios>${sorteios}</span>` +
+    `</p>` +
     (linhas.length
       ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes" data-mm-modelos-tabela><thead>${cabecalhoModelos(ordem)}</thead><tbody>` +
         linhas
@@ -1516,6 +1523,7 @@ function montarListaModelosMarca(
   linhas: readonly LinhaModeloUi[],
   getOrdem: () => EstadoOrdemModelosMM,
   onOrdem: (ordem: EstadoOrdemModelosMM, foco?: ColunaOrdemModelosMM) => void,
+  onFiltrar?: (filtradas: readonly LinhaModeloUi[]) => void,
 ): void {
   const id = "lista-modelos-marca";
   const passo = 100;
@@ -1557,6 +1565,7 @@ function montarListaModelosMarca(
       ? `${atuais.length.toLocaleString("pt-BR")} de ${linhas.length.toLocaleString("pt-BR")} encontrados`
       : `${linhas.length.toLocaleString("pt-BR")} no total`;
     mostrarMais();
+    onFiltrar?.(atuais);
     if (manterFoco)
       el.querySelector<HTMLButtonElement>(
         `.mm-modelos-ordenar[data-mm-modelos-ordem="${manterFoco}"]`,
@@ -1606,10 +1615,23 @@ function ligarOrdenacaoModelos(
   const linkComparar = secao.querySelector<HTMLAnchorElement>(
     "[data-mm-modelos-comparar]",
   );
+  const sorteiosEl = secao.querySelector<HTMLElement>(
+    "[data-mm-modelos-sorteios]",
+  );
   const det = secao.querySelector<HTMLDetailsElement>(
     'details.lista-completa[data-lista="modelos"]',
   );
   const corpo = det?.querySelector<HTMLElement>(".lista-corpo") ?? null;
+  /** Recorte atual para sorteio (lista filtrada em "Ver todos", senão todos). */
+  let linhasSorteio: readonly LinhaModeloUi[] = linhas;
+
+  const pintarSorteios = (atuais: readonly LinhaModeloUi[]) => {
+    linhasSorteio = atuais;
+    if (sorteiosEl)
+      sorteiosEl.innerHTML = htmlSorteiosModelosMarcaMM(
+        atuais.map((l) => l.sort),
+      );
+  };
 
   const aplicar = (manterFoco?: ColunaOrdemModelosMM) => {
     const ordenadas = modelosOrdenadosUi(linhas, ordem);
@@ -1638,6 +1660,8 @@ function ligarOrdenacaoModelos(
         }
       )._mmModelosAtualizar;
       atualizar?.(manterFoco);
+    } else {
+      pintarSorteios(ordenadas);
     }
 
     if (manterFoco)
@@ -1664,7 +1688,24 @@ function ligarOrdenacaoModelos(
   };
 
   secao.addEventListener("click", (ev) => {
-    const b = (ev.target as Element | null)?.closest?.(".mm-modelos-ordenar");
+    const t = ev.target as Element | null;
+    if (t?.closest?.("[data-mm-mod-aleatorio]")) {
+      const hash = sortearModeloMM(
+        marca.slug,
+        linhasSorteio.map((l) => l.sort),
+      );
+      if (hash) window.location.hash = hash;
+      return;
+    }
+    if (t?.closest?.("[data-mm-mod-duelo]")) {
+      const hash = sortearDueloModelosMM(
+        marca.slug,
+        linhasSorteio.map((l) => l.sort),
+      );
+      if (hash) window.location.hash = hash;
+      return;
+    }
+    const b = t?.closest?.(".mm-modelos-ordenar");
     if (!b || !tabela.contains(b)) return;
     const col = b.getAttribute("data-mm-modelos-ordem") ?? "";
     if (!ehColunaOrdemModelosMM(col)) return;
@@ -1672,13 +1713,28 @@ function ligarOrdenacaoModelos(
   });
 
   det?.addEventListener("toggle", () => {
-    if (!det.open || !corpo || det.dataset.montada) return;
+    if (!det.open) {
+      // Ao fechar "Ver todos", volta ao recorte completo da seção.
+      pintarSorteios(modelosOrdenadosUi(linhas, ordem));
+      return;
+    }
+    if (!corpo) return;
+    if (det.dataset.montada === "1") {
+      const atualizar = (
+        corpo as HTMLElement & {
+          _mmModelosAtualizar?: (foco?: ColunaOrdemModelosMM) => void;
+        }
+      )._mmModelosAtualizar;
+      atualizar?.();
+      return;
+    }
     det.dataset.montada = "1";
     montarListaModelosMarca(
       corpo,
       linhas,
       () => ordem,
       (prox, foco) => setOrdem(prox, foco),
+      pintarSorteios,
     );
   });
 }
