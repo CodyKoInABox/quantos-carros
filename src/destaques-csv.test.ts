@@ -457,7 +457,7 @@ describe("csvDestaques — cartões de diesel e GNV (%)", () => {
   });
 });
 
-describe("csvDestaques — cartões de flex e etanol (%)", () => {
+describe("csvDestaques — cartões de flex, etanol e gasolina (%)", () => {
   const combustivelMapa = ler<{
     dimensao: string;
     municipios: number[];
@@ -473,7 +473,7 @@ describe("csvDestaques — cartões de flex e etanol (%)", () => {
     combustivel: { mapa: combustivelMapa, categorias: categoriasComb },
   };
 
-  it("Brasil: inclui flex e etanol (top 3, BOM UTF-8) com combustível carregado", () => {
+  it("Brasil: inclui flex, etanol e gasolina (top 3, BOM UTF-8) com combustível carregado", () => {
     const d = montarDestaques(dados, extrasComb);
     const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
@@ -482,12 +482,17 @@ describe("csvDestaques — cartões de flex e etanol (%)", () => {
 
     const flex = l.filter((x) => x.startsWith("Mais veículos flex (%);"));
     const etanol = l.filter((x) => x.startsWith("Mais veículos a etanol (%);"));
+    const gasolina = l.filter((x) =>
+      x.startsWith("Mais veículos a gasolina (%);"),
+    );
     expect(flex.length).toBe(3);
     expect(etanol.length).toBe(3);
+    expect(gasolina.length).toBe(3);
 
     expect(d.flex.length).toBe(3);
     expect(d.etanol.length).toBe(3);
-    for (const r of [...d.flex, ...d.etanol]) {
+    expect(d.gasolina.length).toBe(3);
+    for (const r of [...d.flex, ...d.etanol, ...d.gasolina]) {
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
 
@@ -495,24 +500,28 @@ describe("csvDestaques — cartões de flex e etanol (%)", () => {
     expect(celulas(flex[0]!)[4]).toBe("%");
     expect(celulas(etanol[0]!)[1]).toBe("1");
     expect(celulas(etanol[0]!)[4]).toBe("%");
+    expect(celulas(gasolina[0]!)[1]).toBe("1");
+    expect(celulas(gasolina[0]!)[4]).toBe("%");
     expect(celulas(flex[0]!)[2]).toBe(d.flex[0]!.nome);
     expect(celulas(etanol[0]!)[2]).toBe(d.etanol[0]!.nome);
+    expect(celulas(gasolina[0]!)[2]).toBe(d.gasolina[0]!.nome);
   });
 
-  it("recorte UF (RJ): só municípios do estado nos cartões de flex/etanol", () => {
+  it("recorte UF (RJ): só municípios do estado nos cartões de flex/etanol/gasolina", () => {
     const filtro = { regiao: null, uf: "RJ" as const };
     const d = montarDestaques(dados, extrasComb, filtro);
     const l = linhasDe(csvDestaques(d, filtro));
     const linhas = l.filter(
       (x) =>
         x.startsWith("Mais veículos flex (%);") ||
-        x.startsWith("Mais veículos a etanol (%);"),
+        x.startsWith("Mais veículos a etanol (%);") ||
+        x.startsWith("Mais veículos a gasolina (%);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
     for (const x of linhas) {
       expect(celulas(x)[3]).toBe("RJ");
     }
-    for (const r of [...d.flex, ...d.etanol]) {
+    for (const r of [...d.flex, ...d.etanol, ...d.gasolina]) {
       expect(r.uf).toBe("RJ");
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
@@ -529,13 +538,14 @@ describe("csvDestaques — cartões de flex e etanol (%)", () => {
     const linhas = l.filter(
       (x) =>
         x.startsWith("Mais veículos flex (%);") ||
-        x.startsWith("Mais veículos a etanol (%);"),
+        x.startsWith("Mais veículos a etanol (%);") ||
+        x.startsWith("Mais veículos a gasolina (%);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
     for (const x of linhas) {
       expect(ufsSe.has(celulas(x)[3]!)).toBe(true);
     }
-    for (const r of [...d.flex, ...d.etanol]) {
+    for (const r of [...d.flex, ...d.etanol, ...d.gasolina]) {
       expect(ufsSe.has(r.uf)).toBe(true);
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
@@ -544,11 +554,14 @@ describe("csvDestaques — cartões de flex e etanol (%)", () => {
     );
   });
 
-  it("sem combustível: flex e etanol não entram no CSV", () => {
+  it("sem combustível: flex, etanol e gasolina não entram no CSV", () => {
     const d = montarDestaques(dados);
     const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
     expect(l.some((x) => x.startsWith("Mais veículos flex (%);"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais veículos a etanol (%);"))).toBe(
+      false,
+    );
+    expect(l.some((x) => x.startsWith("Mais veículos a gasolina (%);"))).toBe(
       false,
     );
   });
