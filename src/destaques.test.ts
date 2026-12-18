@@ -3249,9 +3249,9 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
   });
 
   it("cartão reserva de domínio entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("reserva-de-dominio", "perfil-restricoes")).toBe(
-      true,
-    );
+    expect(
+      cartaoPertenceAoTema("reserva-de-dominio", "perfil-restricoes"),
+    ).toBe(true);
     expect(cartaoPertenceAoTema("reserva-de-dominio", "combustivel")).toBe(
       false,
     );
