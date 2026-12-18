@@ -23,6 +23,7 @@ import {
   SLUG_GASOLINA_PRESET,
   SLUG_GNV_PRESET,
   SLUG_JUDICIAL_PRESET,
+  SLUG_MISTOS_PRESET,
   SLUG_PRATA_PRESET,
   SLUG_PRETOS_PRESET,
   SLUG_ROUBO_FURTO_PRESET,
@@ -44,8 +45,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 28 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(28);
+  it("tem 29 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(29);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -77,6 +78,7 @@ describe("PRESETS_MAPA", () => {
       "vermelhos",
       "cinza",
       "carga",
+      "mistos",
     ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
@@ -835,6 +837,40 @@ describe("PRESETS_MAPA", () => {
       "carga",
     );
   });
+
+  it("mistos usa especie + slug misto", () => {
+    expect(DIMENSOES_MAPA).toContain("especie");
+    expect(metaDim.mapa).toContain("especie");
+    expect(SLUG_MISTOS_PRESET).toBe("misto");
+    const cats = metaDim.dimensoes.especie?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_MISTOS_PRESET)).toBe(true);
+    const misto = cats.find((c) => c.slug === SLUG_MISTOS_PRESET)!;
+    expect(misto.rotulo).toBe("Misto");
+
+    const p = presetPorId("mistos")!;
+    expect(p.rotulo).toBe("Mistos (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "especie", valor: SLUG_MISTOS_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=especie");
+    expect(qs).toContain(`valor=${SLUG_MISTOS_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "especie",
+      valor: SLUG_MISTOS_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "mistos",
+    );
+  });
 });
 
 describe("presetAtivo", () => {
@@ -1233,6 +1269,26 @@ describe("presetAtivo", () => {
     expect(presetPorId("carga")).not.toBe(presetPorId("vermelhos"));
     expect(presetPorId("carga")).not.toBe(presetPorId("cinza"));
     expect(presetPorId("carga")).not.toBe(presetPorId("financiados"));
+  });
+
+  it("reconhece mistos sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "especie", valor: SLUG_MISTOS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("mistos");
+    expect(presetPorId("mistos")?.id).toBe("mistos");
+    expect(presetPorId("mistos")).not.toBe(presetPorId("carga"));
+    expect(presetPorId("mistos")).not.toBe(presetPorId("colecao"));
+    expect(presetPorId("mistos")).not.toBe(presetPorId("vermelhos"));
+    expect(presetPorId("mistos")).not.toBe(presetPorId("cinza"));
+    expect(presetPorId("mistos")).not.toBe(presetPorId("financiados"));
   });
 
   it("volta null para combinações customizadas", () => {
