@@ -18,6 +18,11 @@ import { aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoRanking,
+} from "./copiar-resumo";
 import { botaoImprimir } from "./imprimir";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { limparCacheCartaoRanking } from "./cartao-ranking-png";
@@ -43,6 +48,8 @@ let renderAtual = 0;
 let incluirOutros = false;
 /** Caminho do último desenho, para não rolar ao topo quando só os filtros do ranking mudam. */
 let ultimoCaminho: string | null = null;
+/** Texto do explorador MM (preenchido por `ranking-mm-vista`); null na visão geral. */
+let obterResumoExploradorMM: (() => string | null) | null = null;
 
 interface Linha {
   id: number;
@@ -353,7 +360,7 @@ export async function renderizarRanking(
   uf: string | null,
 ): Promise<void> {
   const id = ++renderAtual;
-  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoBaixarCartao()} · ${botaoImprimir()}</p>`;
+  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCartao()} · ${botaoImprimir()}</p>`;
   container.innerHTML = `${voltar}<p class="carregando-mm" aria-busy="true">Carregando rankings…</p>`;
   // Visão geral / carregamento: sem cartão até a tabela explorável montar.
   limparCacheCartaoRanking();
@@ -409,6 +416,26 @@ export async function renderizarRanking(
     }
     const estadoMM = lerEstadoRankingMM(window.location.hash);
     const explorando = estadoMM.tipo !== null;
+    const resumoVisaoGeral = (): string => {
+      const marcas = c.marcas
+        .filter((l) => visivel(c.indice, "marca", l.id))
+        .slice(0, 5);
+      const filtros: string[] = [];
+      if (c.uf) filtros.push(nomeLugar(c));
+      if (incluirOutros) filtros.push("com reboques e máquinas");
+      return resumoTextoRanking({
+        escopo: "marcas",
+        criterio: "Mais comuns (total de veículos)",
+        filtros,
+        mes: c.indice.mes,
+        itens: marcas.map((l) => ({
+          nome: c.indice.marcas[l.id]!.nome,
+          valor: `${formatarInteiro(l.qtd)} veículos`,
+          extra: pct(l.qtd, c.total) + " da frota",
+        })),
+        url: window.location.href,
+      });
+    };
     const render = () => {
       container.innerHTML =
         voltar +
@@ -435,6 +462,10 @@ export async function renderizarRanking(
         botao.disabled = true;
       }
       ligar(container, c, render);
+      conectarCopiarResumo(container, () => {
+        const explorador = obterResumoExploradorMM?.();
+        return explorador ?? resumoVisaoGeral();
+      });
       void montarExplorador(container, c, id, render);
       void aplicarFotos(container, () => id === renderAtual);
     };
@@ -496,6 +527,7 @@ async function montarExplorador(
           nome: nomeItem(c.indice, tipo, l.id),
           chave: chaveItem(c.indice, tipo, l.id),
         }));
+    obterResumoExploradorMM = () => v.textoResumoRankingMMAtual();
     v.ligarVistaMM(
       container,
       {

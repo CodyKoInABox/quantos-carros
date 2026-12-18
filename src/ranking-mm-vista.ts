@@ -10,6 +10,8 @@ import {
   limparCacheCartaoRanking,
   montarDadosCartaoRankingMM,
 } from "./cartao-ranking-png";
+import { resumoTextoRanking } from "./copiar-resumo";
+import type { ItemResumoRanking } from "./copiar-resumo";
 import { formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import { botaoMarcaAleatoria, sortearMarcaAleatoria } from "./marca-aleatoria";
@@ -108,9 +110,81 @@ function htmlResumoRecorteMM(
 let detalhesCache: DetalhesMM | null = null;
 let chavePagina = "";
 let limite = PASSOS_MM[0]!;
+/** Texto do Copiar resumo da vista explorável (atualizado a cada desenho). */
+let montarTextoResumoMM: (() => string) | null = null;
+
+/** Texto atual do resumo MM, ou `null` na visão geral / sem dados. */
+export function textoResumoRankingMMAtual(): string | null {
+  return montarTextoResumoMM?.() ?? null;
+}
 
 function tipoDe(e: EstadoRankingMM): TipoRankingMM {
   return e.tipo ?? "modelos";
+}
+
+/** Filtros ativos (lugar, mínimo, exclusivas, com_modelo, busca). */
+function filtrosResumoMM(
+  e: EstadoRankingMM,
+  uf: string | null,
+  nomeLugar: string,
+): string[] {
+  const out: string[] = [];
+  if (uf) out.push(nomeLugar);
+  const min = minimoEfetivo(e);
+  if (min > 0) out.push(`≥ ${formatarInteiro(min)} veículos`);
+  const exc = rotuloFiltroExclusivasMM(e.exclusivas);
+  if (exc) out.push(exc);
+  if (e.comModelo && e.tipo === "modelos")
+    out.push('sem "Sem modelo informado"');
+  const busca = e.q.trim();
+  if (busca) out.push(`busca “${busca}”`);
+  return out;
+}
+
+function formatarValorPrincipalMM(
+  e: EstadoRankingMM,
+  l: LinhaRankingMM,
+): string {
+  switch (e.ordenarPor) {
+    case "idade":
+      return l.detalhe?.idade != null ? anos(l.detalhe.idade) : "–";
+    case "importados":
+      return l.detalhe ? pct(l.detalhe.importados, l.qtd) : "–";
+    case "municipios":
+      return l.detalhe
+        ? formatarInteiro(l.detalhe.municipios) +
+            (l.detalhe.municipios === 1 ? " município" : " municípios")
+        : "–";
+    case "nome":
+    case "qtd":
+    default:
+      return formatarInteiro(l.qtd) + " veículos";
+  }
+}
+
+function formatarExtraMM(e: EstadoRankingMM, l: LinhaRankingMM): string | null {
+  switch (e.ordenarPor) {
+    case "idade":
+    case "importados":
+    case "municipios":
+      return formatarInteiro(l.qtd) + " veículos";
+    case "nome":
+    case "qtd":
+    default:
+      if (l.detalhe?.idade != null) return anos(l.detalhe.idade);
+      return null;
+  }
+}
+
+function itensResumoMM(
+  linhas: readonly LinhaRankingMM[],
+  e: EstadoRankingMM,
+): ItemResumoRanking[] {
+  return linhas.slice(0, 5).map((l) => ({
+    nome: l.nome,
+    valor: formatarValorPrincipalMM(e, l),
+    extra: formatarExtraMM(e, l),
+  }));
 }
 
 /** Faixa de chips de preset acima da barra de filtros. */
@@ -328,6 +402,7 @@ export function ligarVistaMM(
     const e = estado();
     if (e.tipo === null) {
       corpo.innerHTML = "";
+      montarTextoResumoMM = null;
       limparCacheCartaoRanking();
       atualizarBotoesCartao(false);
       return;
@@ -434,6 +509,15 @@ export function ligarVistaMM(
       : `<p>Nenhum resultado com esses filtros.</p>`;
     corpo.innerHTML = resumo + faixaResumo + acoes + tabela;
     sincronizarCacheCartao(e, linhas, comDetalhes);
+    montarTextoResumoMM = () =>
+      resumoTextoRanking({
+        escopo: tipo,
+        criterio: rotuloOrdemAtivaMM(e),
+        filtros: filtrosResumoMM(e, o.uf, o.nomeLugar),
+        mes: o.indice.mes,
+        itens: itensResumoMM(linhas, e),
+        url: window.location.href,
+      });
     corpo
       .querySelector<HTMLButtonElement>("[data-rmm-mais]")
       ?.addEventListener("click", () => {

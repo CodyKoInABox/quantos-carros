@@ -9,6 +9,12 @@ import { carregarNacionalHistorico, mesCurto } from "./historico";
 import { esc } from "./html";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoRanking,
+} from "./copiar-resumo";
+import type { ItemResumoRanking } from "./copiar-resumo";
 import { botaoImprimir } from "./imprimir";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import {
@@ -237,6 +243,72 @@ function rotuloOrdemAtiva(
     return e.ordem === "asc" ? "Estado A–Z" : "Estado Z–A";
   }
   return nome + (e.ordem === "asc" ? " · menor → maior" : " · maior → menor");
+}
+
+/** Filtros ativos (região / tipo) para o texto do Copiar resumo. */
+function filtrosResumoEstados(
+  e: EstadoRankingEstados,
+  tipos: readonly Tipo[],
+): string[] {
+  const out: string[] = [];
+  if (e.regiao) {
+    const reg = regiaoPorSlug(e.regiao);
+    out.push(reg?.nome ?? e.regiao);
+  }
+  if (e.tipo !== "TOTAL") out.push(rotuloTipo(e.tipo, tipos));
+  return out;
+}
+
+/** Critério curto: indicador + direção da ordenação. */
+function criterioResumoEstados(
+  e: EstadoRankingEstados,
+  tipos: readonly Tipo[],
+): string {
+  const info = infoIndicadorEstados(e, tipos);
+  if (e.ordenarPor === "estado") {
+    return (
+      info.rotulo + " · " + (e.ordem === "asc" ? "Estado A–Z" : "Estado Z–A")
+    );
+  }
+  if (e.ordenarPor === "valor") {
+    return info.rotulo + (e.ordem === "asc" ? " · menores" : " · maiores");
+  }
+  return info.rotulo + " · " + rotuloOrdemAtiva(e, tipos);
+}
+
+function itensResumoEstados(
+  linhas: readonly LinhaRankingEstado[],
+  e: EstadoRankingEstados,
+  tipos: readonly Tipo[],
+): ItemResumoRanking[] {
+  return linhas.slice(0, 5).map((l) => {
+    const valorIndicador = formatarValor(l, e, tipos);
+    let valor = valorIndicador;
+    let extra: string | null =
+      l.pctBrasil === null ? null : pct2.format(l.pctBrasil) + "% do Brasil";
+    switch (e.ordenarPor) {
+      case "pctBrasil":
+        valor =
+          l.pctBrasil === null ? "–" : pct2.format(l.pctBrasil) + "% do Brasil";
+        extra = valorIndicador;
+        break;
+      case "populacao":
+        valor = formatarInteiro(l.populacao) + " hab.";
+        extra = valorIndicador;
+        break;
+      case "municipios":
+        valor =
+          formatarInteiro(l.municipios) +
+          (l.municipios === 1 ? " município" : " municípios");
+        extra = valorIndicador;
+        break;
+    }
+    return {
+      nome: `${l.nome} (${l.uf})`,
+      valor,
+      extra,
+    };
+  });
 }
 
 function botaoOrdemColuna(
@@ -515,6 +587,8 @@ export async function renderizarRankingEstados(
     '" data-voltar>← Voltar ao mapa</a> · ' +
     botaoCopiarLink() +
     " · " +
+    botaoCopiarResumo() +
+    " · " +
     botaoBaixarCartao() +
     " · " +
     botaoImprimir() +
@@ -564,6 +638,17 @@ export async function renderizarRankingEstados(
         if (!hash) return;
         window.location.hash = hash;
       });
+
+    conectarCopiarResumo(container, () =>
+      resumoTextoRanking({
+        escopo: "estados",
+        criterio: criterioResumoEstados(e, tipos),
+        filtros: filtrosResumoEstados(e, tipos),
+        mes: dados.frota.mes,
+        itens: itensResumoEstados(r.linhas, e, tipos),
+        url: window.location.href,
+      }),
+    );
 
     const atualizarBotoesCartao = (ativo: boolean) => {
       for (const botao of container.querySelectorAll<HTMLButtonElement>(
