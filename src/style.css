@@ -1103,6 +1103,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 .busca-comparar-fav,
 .busca-baixar-csv-fav,
 .busca-cartao-png-fav,
+.busca-copiar-link-fav,
 .busca-copiar-resumo-fav {
   border: 0;
   margin: 0;
@@ -1126,6 +1127,8 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 .busca-baixar-csv-fav:focus-visible,
 .busca-cartao-png-fav:hover,
 .busca-cartao-png-fav:focus-visible,
+.busca-copiar-link-fav:hover,
+.busca-copiar-link-fav:focus-visible,
 .busca-copiar-resumo-fav:hover,
 .busca-copiar-resumo-fav:focus-visible {
   color: var(--cor-texto);
@@ -1135,17 +1138,22 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 .busca-comparar-fav:focus-visible,
 .busca-baixar-csv-fav:focus-visible,
 .busca-cartao-png-fav:focus-visible,
+.busca-copiar-link-fav:focus-visible,
 .busca-copiar-resumo-fav:focus-visible {
   outline: 2px solid var(--cor-foco);
   outline-offset: 2px;
 }
 
+.busca-copiar-link-fav-area,
 .busca-copiar-resumo-fav-area {
   position: relative;
   display: inline-flex;
   align-items: center;
 }
 
+.busca-cabecalho-acoes
+  .busca-copiar-link-fav-area
+  .copiar-link-status:not(:empty),
 .busca-cabecalho-acoes
   .busca-copiar-resumo-fav-area
   .copiar-link-status:not(:empty) {

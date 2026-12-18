@@ -4,11 +4,19 @@
  * (modo privado, cota, JSON inválido) são ignorados.
  */
 
+import { hashComparar } from "./comparar";
+import {
+  TEXTO_COPIADO,
+  TEXTO_FALHOU,
+  copiarTexto,
+  mostrarAviso,
+} from "./copiar-link";
 import { botaoCopiarResumo, type ItemResumoFavorita } from "./copiar-resumo";
 import { baixarCsv, gerarCsv, numeroCsv, type CelulaCsv } from "./csv";
 import type { Frota, Municipios } from "./dados";
 import { esc } from "./html";
 import { regiaoDaUf } from "./regiao-estado";
+import { hashMunicipio } from "./rotas";
 import { porMilHabitantes } from "./selecao";
 
 export const CHAVE_FAVORITOS = "qc-favoritos";
@@ -418,6 +426,64 @@ export function cidadesFavoritasParaResumo(
     });
   }
   return out;
+}
+
+/**
+ * URL canônica das favoritas (mesma usada no "Copiar resumo"):
+ * 1 cidade → `#/municipio/<ibge>-<slug>`; 2 ou 3 → `#/comparar?cidades=…`.
+ * Com 0 ou mais de 3 códigos, devolve `undefined` (sem link automático).
+ */
+export function urlFavoritas(
+  codigos: readonly string[],
+  municipios: Municipios,
+  baseHref?: string,
+): string | undefined {
+  const base =
+    baseHref ??
+    (typeof window !== "undefined"
+      ? window.location.href.replace(/#.*$/, "")
+      : "");
+  if (codigos.length === 1) {
+    const codigo = codigos[0]!;
+    const m = municipios[codigo];
+    if (!m) return undefined;
+    return base + hashMunicipio(codigo, m.nome);
+  }
+  if (codigos.length === 2 || codigos.length === 3)
+    return base + hashComparar(codigos);
+  return undefined;
+}
+
+/**
+ * Botão discreto "Copiar link" no cabeçalho do painel de Favoritas
+ * (mesmo estilo de Copiar resumo / Baixar CSV, com aviso aria-live).
+ */
+export function botaoCopiarLinkFavoritos(): string {
+  return (
+    `<span class="copiar-link-area busca-copiar-link-fav-area">` +
+    `<button type="button" class="busca-copiar-link-fav" data-busca-copiar-link-fav ` +
+    `title="Copiar o link das cidades favoritas">Copiar link</button>` +
+    `<span class="copiar-link-status" data-copiar-status role="status" aria-live="polite"></span>` +
+    `</span>`
+  );
+}
+
+/**
+ * Copia a URL canônica das favoritas e mostra o aviso no botão.
+ * Com mais de 3 favoritas, usa as primeiras 3 (mesmo recorte do Comparar).
+ */
+export async function copiarLinkFavoritos(
+  botao: Element,
+  codigos: readonly string[],
+  municipios: Municipios,
+  baseHref?: string,
+): Promise<boolean> {
+  const paraUrl = codigos.length > 3 ? codigos.slice(0, 3) : codigos;
+  const url = urlFavoritas(paraUrl, municipios, baseHref);
+  if (!url) return false;
+  const ok = await copiarTexto(url);
+  mostrarAviso(botao, ok ? TEXTO_COPIADO : TEXTO_FALHOU);
+  return ok;
 }
 
 /**
