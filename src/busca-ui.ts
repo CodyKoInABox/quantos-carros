@@ -100,6 +100,62 @@ export function cliqueEhFavoritoSugestao(alvo: EventTarget | null): boolean {
   return !!(alvo as Element | null)?.closest?.("[data-favorito]");
 }
 
+/** Timeout para cancelar o estado "Confirmar?" do Limpar favoritas. */
+export const MS_CONFIRMAR_LIMPAR_FAVORITAS = 4000;
+
+/** "Limpar" no painel de Favoritas só com 2+ cidades (1 basta o remover da linha). */
+export function mostrarBotaoLimparFavoritas(qtdFavoritas: number): boolean {
+  return qtdFavoritas >= 2;
+}
+
+type BotaoLimparFavoritasEl = {
+  textContent: string | null;
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+  getAttribute(name: string): string | null;
+};
+
+/** Botão está no estado de confirmação inline (2º clique limpa). */
+export function botaoLimparFavoritasConfirmando(
+  botao: Pick<BotaoLimparFavoritasEl, "getAttribute">,
+): boolean {
+  return botao.getAttribute("data-confirmando") === "true";
+}
+
+/** Aplica / remove o estado de confirmação inline no botão Limpar. */
+export function sincronizarBotaoLimparFavoritas(
+  botao: BotaoLimparFavoritasEl,
+  confirmando: boolean,
+): void {
+  if (confirmando) {
+    botao.setAttribute("data-confirmando", "true");
+    botao.textContent = "Confirmar?";
+    botao.setAttribute("aria-label", "Confirmar limpeza das cidades favoritas");
+  } else {
+    botao.removeAttribute("data-confirmando");
+    botao.textContent = "Limpar";
+    botao.setAttribute("aria-label", "Limpar cidades favoritas");
+  }
+}
+
+/**
+ * Markup do botão "Limpar" do painel de Favoritas (confirmação inline de
+ * dois cliques — sem `window.confirm`).
+ */
+export function botaoLimparFavoritas(confirmando = false): string {
+  if (confirmando) {
+    return (
+      `<button type="button" class="busca-limpar" data-busca-limpar-fav ` +
+      `data-confirmando="true" aria-label="Confirmar limpeza das cidades favoritas">` +
+      `Confirmar?</button>`
+    );
+  }
+  return (
+    `<button type="button" class="busca-limpar" data-busca-limpar-fav ` +
+    `aria-label="Limpar cidades favoritas">Limpar</button>`
+  );
+}
+
 /**
  * Markup de um item da lista de busca (município pode trazer estrela compacta).
  * Reutiliza `botaoFavorito` só quando `tipo === "cidade"` e há `codigo`+`uf`.
@@ -207,6 +263,8 @@ export function criarBusca(
   let maisCarregados = !opcoes.carregarMais;
   /** "busca" | "painel" — painel = Favoritas / Recentes / Sugestões. */
   let modo: "busca" | "painel" = "busca";
+  /** Timer do estado "Confirmar?" do Limpar favoritas (~4s). */
+  let timerConfirmacaoLimparFav: ReturnType<typeof setTimeout> | null = null;
 
   const marcarAtivo = () => {
     const itens = lista.querySelectorAll<HTMLElement>("li[data-i]");
@@ -219,7 +277,21 @@ export function criarBusca(
     else input.removeAttribute("aria-activedescendant");
   };
 
+  const cancelarConfirmacaoLimparFav = () => {
+    if (timerConfirmacaoLimparFav != null) {
+      clearTimeout(timerConfirmacaoLimparFav);
+      timerConfirmacaoLimparFav = null;
+    }
+    const botao = lista.querySelector<HTMLButtonElement>(
+      "[data-busca-limpar-fav]",
+    );
+    if (botao && botaoLimparFavoritasConfirmando(botao)) {
+      sincronizarBotaoLimparFavoritas(botao, false);
+    }
+  };
+
   const fechar = () => {
+    cancelarConfirmacaoLimparFav();
     lista.hidden = true;
     input.setAttribute("aria-expanded", "false");
     ativo = -1;
@@ -257,9 +329,9 @@ export function criarBusca(
       acoes.push(botaoCartaoPngFavoritos());
       acoes.push(botaoBaixarCsvFavoritos());
     }
-    acoes.push(
-      `<button type="button" class="busca-limpar" data-busca-limpar-fav>Limpar</button>`,
-    );
+    if (mostrarBotaoLimparFavoritas(codigos.length)) {
+      acoes.push(botaoLimparFavoritas());
+    }
     return (
       `<li class="busca-cabecalho" role="presentation">` +
       `<span>Favoritas</span>` +
@@ -426,6 +498,14 @@ export function criarBusca(
       e.preventDefault();
       escolher(ativo >= 0 ? ativo : 0);
     } else if (e.key === "Escape") {
+      const limparFav = lista.querySelector<HTMLButtonElement>(
+        "[data-busca-limpar-fav]",
+      );
+      if (limparFav && botaoLimparFavoritasConfirmando(limparFav)) {
+        e.preventDefault();
+        cancelarConfirmacaoLimparFav();
+        return;
+      }
       if (!lista.hidden) fechar();
       else limpar();
     }
@@ -440,10 +520,33 @@ export function criarBusca(
     const alvo = e.target as HTMLElement;
     // Favoritar/desfavoritar: `ligarBotoesFavorito` trata; não navega.
     if (cliqueEhFavoritoSugestao(alvo)) return;
-    if (alvo.closest("[data-busca-limpar-fav]")) {
+    const limparFavBtn = alvo.closest<HTMLButtonElement>(
+      "[data-busca-limpar-fav]",
+    );
+    if (limparFavBtn) {
       e.preventDefault();
-      limparFavoritos();
-      mostrarVazio();
+      if (botaoLimparFavoritasConfirmando(limparFavBtn)) {
+        if (timerConfirmacaoLimparFav != null) {
+          clearTimeout(timerConfirmacaoLimparFav);
+          timerConfirmacaoLimparFav = null;
+        }
+        limparFavoritos();
+        mostrarVazio();
+        return;
+      }
+      sincronizarBotaoLimparFavoritas(limparFavBtn, true);
+      if (timerConfirmacaoLimparFav != null) {
+        clearTimeout(timerConfirmacaoLimparFav);
+      }
+      timerConfirmacaoLimparFav = setTimeout(() => {
+        timerConfirmacaoLimparFav = null;
+        if (
+          limparFavBtn.isConnected &&
+          botaoLimparFavoritasConfirmando(limparFavBtn)
+        ) {
+          sincronizarBotaoLimparFavoritas(limparFavBtn, false);
+        }
+      }, MS_CONFIRMAR_LIMPAR_FAVORITAS);
       return;
     }
     if (alvo.closest("[data-busca-limpar]")) {

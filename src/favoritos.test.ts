@@ -187,6 +187,33 @@ describe("ehFavorito / alternarFavorito / removerFavorito", () => {
   });
 });
 
+describe("limparFavoritos", () => {
+  it("apaga a chave e deixa a lista vazia", () => {
+    const a = armazem({ [CHAVE_FAVORITOS]: JSON.stringify([SP, RJ, BH]) });
+    expect(lerFavoritos(a)).toEqual([SP, RJ, BH]);
+    limparFavoritos(a);
+    expect(a.dados[CHAVE_FAVORITOS]).toBeUndefined();
+    expect(lerFavoritos(a)).toEqual([]);
+    expect(ehFavorito(SP, a)).toBe(false);
+  });
+
+  it("é idempotente quando já está vazio", () => {
+    const a = armazem();
+    limparFavoritos(a);
+    expect(lerFavoritos(a)).toEqual([]);
+    limparFavoritos(a);
+    expect(lerFavoritos(a)).toEqual([]);
+    expect(a.dados[CHAVE_FAVORITOS]).toBeUndefined();
+  });
+
+  it("permite gravar de novo depois de limpar", () => {
+    const a = armazem({ [CHAVE_FAVORITOS]: JSON.stringify([SP, RJ]) });
+    limparFavoritos(a);
+    expect(alternarFavorito(BH, a)).toEqual({ salvo: true, codigos: [BH] });
+    expect(lerFavoritos(a)).toEqual([BH]);
+  });
+});
+
 describe("rotuloAcessivelFavorito", () => {
   it("usa rótulos genéricos sem nome/UF", () => {
     expect(rotuloAcessivelFavorito(false)).toBe("Salvar cidade nos favoritos");

@@ -1171,6 +1171,32 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   outline-offset: 2px;
 }
 
+/* Confirmação inline do Limpar favoritas (2º clique). */
+.busca-limpar[data-confirmando="true"] {
+  color: var(--cor-negativo);
+  background: color-mix(in srgb, var(--cor-negativo) 12%, transparent);
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  text-decoration: none;
+}
+
+.busca-limpar[data-confirmando="true"]:hover,
+.busca-limpar[data-confirmando="true"]:focus-visible {
+  color: var(--cor-negativo);
+  background: color-mix(in srgb, var(--cor-negativo) 18%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+html[data-tema="escuro"] .busca-limpar[data-confirmando="true"] {
+  background: color-mix(in srgb, var(--cor-negativo) 18%, transparent);
+}
+
+html[data-tema="escuro"] .busca-limpar[data-confirmando="true"]:hover,
+html[data-tema="escuro"] .busca-limpar[data-confirmando="true"]:focus-visible {
+  background: color-mix(in srgb, var(--cor-negativo) 26%, transparent);
+}
+
 .busca-copiar-link-fav-area,
 .busca-copiar-resumo-fav-area {
   position: relative;
@@ -5135,6 +5161,9 @@ input:disabled {
   [data-imprimir],
   .btn-favorito,
   [data-favorito],
+  .busca-limpar,
+  [data-busca-limpar-fav],
+  .busca-cabecalho-acoes,
   .salvar-grafico,
   .copiar-grafico,
   [data-copiar-grafico],
