@@ -21,6 +21,7 @@ import {
   urlFavoritas,
 } from "./favoritos";
 import { esc } from "./html";
+import { hashMunicipio } from "./rotas";
 import { temaAtual } from "./tema";
 import type { ItemBusca } from "./busca";
 import type { Frota, Municipios } from "./dados";
