@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ORDEM_MM_BR_PADRAO,
@@ -39,6 +40,7 @@ import {
   proximaOrdemRegioesBr,
   proximaOrdemTiposBr,
   sincronizarUrlBrasil,
+  slugBuscaBrasil,
   textoContagemEstadosBrasil,
 } from "./brasil";
 import type { LinhaMmBrasil, LinhaRegiao } from "./brasil";
@@ -296,6 +298,30 @@ describe("filtrarEstadosBrasil / textoContagemEstadosBrasil", () => {
     const orig = es.map((l) => l.uf);
     filtrarEstadosBrasil(es, "SC");
     expect(es.map((l) => l.uf)).toEqual(orig);
+  });
+
+  it("slugBuscaBrasil: seguro, curto e vazio sem consulta", () => {
+    expect(slugBuscaBrasil("")).toBe("");
+    expect(slugBuscaBrasil("   ")).toBe("");
+    expect(slugBuscaBrasil("sul")).toBe("sul");
+    expect(slugBuscaBrasil("São Paulo")).toBe("sao-paulo");
+    expect(slugBuscaBrasil("Santa Catarina!")).toBe("santa-catarina");
+    const longo = "a".repeat(80);
+    expect(slugBuscaBrasil(longo).length).toBeLessThanOrEqual(40);
+  });
+
+  it("0 estados no filtro: desabilita Baixar CSV e reabilita ao limpar", () => {
+    expect(filtrarEstadosBrasil(es, "xyzzy-estado")).toEqual([]);
+    const pagina = readFileSync(
+      new URL("./pagina-brasil.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('"[data-br-estados-csv]"');
+    expect(pagina).toContain("csv.disabled = filtradas.length === 0");
+    expect(pagina).toContain("nomeArquivoCsvEstadosBrasil(estado.consulta)");
+    expect(pagina).not.toContain(
+      "csv.hidden = filtrando && filtradas.length === 0",
+    );
   });
 });
 
@@ -882,6 +908,27 @@ describe("CSV das tabelas de #/brasil", () => {
     expect(linhasCsv(comAspas)[1]).toContain('"Sudeste;Leste"');
     expect(nomeArquivoCsvEstadosBrasil()).toBe(
       "quantos-carros-brasil-estados.csv",
+    );
+  });
+
+  it("nomeArquivoCsvEstadosBrasil: slug da busca ?q= e retrocompatibilidade", () => {
+    expect(nomeArquivoCsvEstadosBrasil()).toBe(
+      "quantos-carros-brasil-estados.csv",
+    );
+    expect(nomeArquivoCsvEstadosBrasil("")).toBe(
+      "quantos-carros-brasil-estados.csv",
+    );
+    expect(nomeArquivoCsvEstadosBrasil("   ")).toBe(
+      "quantos-carros-brasil-estados.csv",
+    );
+    expect(nomeArquivoCsvEstadosBrasil("sul")).toBe(
+      "quantos-carros-brasil-estados-sul.csv",
+    );
+    expect(nomeArquivoCsvEstadosBrasil("  São Paulo  ")).toBe(
+      "quantos-carros-brasil-estados-sao-paulo.csv",
+    );
+    expect(nomeArquivoCsvEstadosBrasil("Santa Catarina!")).toBe(
+      "quantos-carros-brasil-estados-santa-catarina.csv",
     );
   });
 

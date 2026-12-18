@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BOM_UTF8 } from "./csv";
 import {
@@ -26,6 +27,7 @@ import {
   rotuloCompararTopMunicipios,
   rotuloTodasUfs,
   sincronizarUrlMunicipiosLugar,
+  slugBuscaMunicipiosEstado,
   textoContagemMunicipios,
   ufsOrdenadas,
 } from "./municipios-estado";
@@ -711,6 +713,82 @@ describe("nomeArquivoCsvMunicipiosEstado", () => {
         false,
       ),
     ).toBe("quantos-carros-municipios-pr.csv");
+  });
+  it("inclui slug da busca ?q= e combina com UF/porte/favoritas", () => {
+    expect(
+      nomeArquivoCsvMunicipiosEstado(
+        { tipo: "estado", uf: "PR" },
+        null,
+        null,
+        false,
+        "",
+      ),
+    ).toBe("quantos-carros-municipios-pr.csv");
+    expect(
+      nomeArquivoCsvMunicipiosEstado(
+        { tipo: "estado", uf: "PR" },
+        null,
+        null,
+        false,
+        "   ",
+      ),
+    ).toBe("quantos-carros-municipios-pr.csv");
+    expect(
+      nomeArquivoCsvMunicipiosEstado(
+        { tipo: "estado", uf: "SP" },
+        null,
+        null,
+        false,
+        "  São José  ",
+      ),
+    ).toBe("quantos-carros-municipios-sp-sao-jose.csv");
+    expect(
+      nomeArquivoCsvMunicipiosEstado(
+        { tipo: "estado", uf: "PR" },
+        null,
+        "100k-500k",
+        true,
+        "Curitiba!",
+      ),
+    ).toBe("quantos-carros-municipios-pr-100k-500k-favoritas-curitiba.csv");
+    expect(
+      nomeArquivoCsvMunicipiosEstado(
+        { tipo: "regiao", slug: "nordeste" },
+        "BA",
+        "acima-500k",
+        true,
+        "Salvador",
+      ),
+    ).toBe(
+      "quantos-carros-municipios-regiao-nordeste-ba-acima-500k-favoritas-salvador.csv",
+    );
+  });
+});
+
+describe("slugBuscaMunicipiosEstado", () => {
+  it("slug seguro, curto e vazio sem consulta", () => {
+    expect(slugBuscaMunicipiosEstado("")).toBe("");
+    expect(slugBuscaMunicipiosEstado("   ")).toBe("");
+    expect(slugBuscaMunicipiosEstado("campinas")).toBe("campinas");
+    expect(slugBuscaMunicipiosEstado("São José!")).toBe("sao-jose");
+    expect(slugBuscaMunicipiosEstado("  Porto Alegre  ")).toBe("porto-alegre");
+    const longo = "a".repeat(80);
+    expect(slugBuscaMunicipiosEstado(longo).length).toBeLessThanOrEqual(40);
+  });
+});
+
+describe("Baixar CSV com filtro zerado (#/estado e #/regiao)", () => {
+  it("0 municípios: desabilita [data-lug-mun-csv] e passa estado.texto ao nome", () => {
+    expect(filtrarMunicipiosEstado(lista, "xyzzy-cidade")).toEqual([]);
+    const pagina = readFileSync(
+      new URL("./pagina-regiao-estado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("[data-lug-mun-csv]");
+    expect(pagina).toContain("csvMun.disabled = filtrados.length === 0");
+    expect(pagina).toContain("estado.texto");
+    expect(pagina).toContain("nomeArquivoCsvMunicipiosEstado(");
+    expect(pagina).toContain("data-lug-mun-csv disabled");
   });
 });
 

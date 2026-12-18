@@ -1056,11 +1056,14 @@ export function montarTabelaMunicipiosEstado(
     } else {
       acoes.innerHTML = filtrando
         ? `<p class="rm-vazio">Nenhum município corresponde a estes filtros. ` +
-          `<button type="button" class="filtro-limpar" data-lug-mun-limpar>Limpar filtro</button></p>`
+          `<button type="button" class="filtro-limpar" data-lug-mun-limpar>Limpar filtro</button></p>` +
+          `<button type="button" class="cmp-link-cidade rm-csv" data-lug-mun-csv disabled title="Baixar a lista de municípios em CSV (filtro e ordem ativos)">Baixar CSV</button>`
         : "";
       acoes.hidden = !filtrando;
       area.innerHTML = "";
     }
+    const csvMun = el.querySelector<HTMLButtonElement>("[data-lug-mun-csv]");
+    if (csvMun) csvMun.disabled = filtrados.length === 0;
     if (sel) sel.value = estado.ordem;
     if (selUf) selUf.value = estado.uf;
     if (selPorte) selPorte.value = estado.porte;
@@ -1146,6 +1149,7 @@ export function montarTabelaMunicipiosEstado(
           estado.uf || null,
           estado.porte || null,
           estado.somenteFavoritas,
+          estado.texto,
         ),
         csvMunicipiosEstado(filtrados),
       );
