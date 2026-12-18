@@ -213,12 +213,14 @@ describe("botaoFavorito", () => {
 });
 
 describe("acoesInfoMapa", () => {
-  it("inclui favoritar e o link da cidade", () => {
+  it("inclui favoritar, Copiar resumo e o link da cidade", () => {
     const h = acoesInfoMapa(SP, "#/municipio/3550308-sao-paulo", {
       armazem: armazem(),
     });
     expect(h).toContain('class="info-acoes"');
     expect(h).toContain(`data-favorito="${SP}"`);
+    expect(h).toContain("data-copiar-resumo");
+    expect(h).toContain("Copiar resumo");
     expect(h).toContain('href="#/municipio/3550308-sao-paulo"');
     expect(h).toContain("Ver página da cidade →");
     expect(h).not.toContain(">Comparar</a>");

@@ -11,6 +11,7 @@ import {
   resumoTextoModelo,
   resumoTextoMunicipio,
   resumoTextoRanking,
+  resumoTextoSelecaoMapa,
   resumoTextoTerritorio,
   TEXTO_RESUMO_COPIADO,
 } from "./copiar-resumo";
@@ -1033,6 +1034,86 @@ describe("resumoTextoDestaques", () => {
     expect(texto).not.toContain("Marca líder");
     expect(texto).not.toContain("exclusiv");
     expect(texto.endsWith("https://exemplo.test/#/destaques")).toBe(true);
+  });
+});
+
+describe("resumoTextoSelecaoMapa", () => {
+  it("monta resumo com camada padrão (só frota) e URL da vista do mapa", () => {
+    const url = "https://exemplo.test/?municipio=3509502#/";
+    const texto = resumoTextoSelecaoMapa({
+      nome: "Campinas",
+      uf: "SP",
+      mes: "2026-10",
+      total: 890123,
+      porMil: 712.4,
+      camadaAtiva: null,
+      url,
+    });
+    expect(texto).toContain("Campinas (SP) — outubro de 2026");
+    expect(texto).toContain("890.123 veículos");
+    expect(texto).toContain("712 por 1.000 hab.");
+    expect(texto).not.toContain("Caminhões");
+    expect(texto).not.toContain("Elétricos");
+    expect(texto.endsWith(url)).toBe(true);
+    const linhas = texto.split("\n").filter((l) => l.length > 0);
+    expect(linhas.length).toBe(3);
+  });
+
+  it("inclui destaque de camada percentual (ex.: caminhões %)", () => {
+    const texto = resumoTextoSelecaoMapa({
+      nome: "Blumenau",
+      uf: "SC",
+      mes: "2026-10",
+      total: 250000,
+      porMil: 690.5,
+      camadaAtiva: { rotulo: "Caminhões (%)", valor: "4,2%" },
+      url: "https://exemplo.test/?tipo=caminhao&metrica=pct&municipio=4202404#/",
+    });
+    expect(texto).toContain("Blumenau (SC) — outubro de 2026");
+    expect(texto).toContain("250.000 veículos · 691 por 1.000 hab.");
+    expect(texto).toContain("Caminhões (%): 4,2%");
+    expect(texto).toContain(
+      "https://exemplo.test/?tipo=caminhao&metrica=pct&municipio=4202404#/",
+    );
+    const linhas = texto.split("\n");
+    expect(linhas.length).toBeGreaterThanOrEqual(4);
+    expect(linhas.length).toBeLessThanOrEqual(5);
+  });
+
+  it("inclui destaque de dimensão/preset (elétricos e híbridos)", () => {
+    const texto = resumoTextoSelecaoMapa({
+      nome: "São Paulo",
+      uf: "SP",
+      mes: "2026-10",
+      total: 8900000,
+      porMil: 720.1,
+      camadaAtiva: { rotulo: "Elétricos e híbridos", valor: "1,8%" },
+      url: "https://exemplo.test/?dim=combustivel&valor=eletrico&metrica=pct#/",
+    });
+    expect(texto).toContain("Elétricos e híbridos: 1,8%");
+    expect(texto).toContain("8.900.000 veículos");
+  });
+
+  it("inclui destaque de crescimento e omite taxa sem população", () => {
+    const texto = resumoTextoSelecaoMapa({
+      nome: "Ilha",
+      uf: "RR",
+      mes: "2026-01",
+      total: 42,
+      porMil: null,
+      camadaAtiva: {
+        rotulo: "Crescimento jan/2013→out/2026",
+        valor: "+45,2%",
+      },
+      url: "https://exemplo.test/?periodo=crescimento&municipio=1400000#/",
+    });
+    expect(texto).toContain("Ilha (RR) — janeiro de 2026");
+    expect(texto).toContain("42 veículos");
+    expect(texto).not.toContain("por 1.000");
+    expect(texto).toContain("Crescimento jan/2013→out/2026: +45,2%");
+    expect(texto).toContain(
+      "https://exemplo.test/?periodo=crescimento&municipio=1400000#/",
+    );
   });
 });
 

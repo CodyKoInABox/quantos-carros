@@ -4,6 +4,7 @@
  * (modo privado, cota, JSON inválido) são ignorados.
  */
 
+import { botaoCopiarResumo } from "./copiar-resumo";
 import { baixarCsv, gerarCsv, numeroCsv, type CelulaCsv } from "./csv";
 import type { Frota, Municipios } from "./dados";
 import { esc } from "./html";
@@ -184,9 +185,9 @@ export type OpcoesAcoesInfoMapa = {
 };
 
 /**
- * Ações do painel de info do mapa: favoritar + link da cidade (+ opcional
- * Comparar e Comparar com a capital). Compacto o bastante para o cartão
- * inferior em 390px/320px.
+ * Ações do painel de info do mapa: favoritar + Copiar resumo + link da cidade
+ * (+ opcional Comparar e Comparar com a capital). Compacto o bastante para o
+ * cartão inferior em 390px/320px.
  */
 export function acoesInfoMapa(
   codigo: string,
@@ -202,6 +203,7 @@ export function acoesInfoMapa(
   return (
     `<div class="info-acoes">` +
     botaoFavorito(codigo, armazem) +
+    botaoCopiarResumo() +
     `<a class="info-link" href="${esc(pagina)}">Ver página da cidade →</a>` +
     (opcoes.comparar
       ? `<a class="info-link" href="${esc(opcoes.comparar)}">Comparar</a>`

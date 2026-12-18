@@ -43,6 +43,11 @@ import { renderizarMarca, renderizarModelo } from "./pagina-mm";
 import { renderizarRanking } from "./pagina-ranking";
 import { HASH_DESTAQUES, HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
 import { ligarCopiarLink } from "./copiar-link";
+import {
+  conectarCopiarResumo,
+  resumoTextoSelecaoMapa,
+  type DestaqueCamadaMapa,
+} from "./copiar-resumo";
 import { acoesInfoMapa, ligarBotoesFavorito } from "./favoritos";
 import { atalhoCompararComCapital } from "./comparar-capital";
 import { hashComparar } from "./comparar";
@@ -429,7 +434,7 @@ async function iniciar(): Promise<void> {
         selecao.metrica === "pct" || metricaPctAplicavel(selecao),
       );
 
-    /** Favoritar / página / Comparar (+ atalho com a capital, se não for a capital). */
+    /** Favoritar / Copiar resumo / página / Comparar (+ atalho com a capital). */
     const acoesPainelMunicipio = (codigo: string) =>
       acoesInfoMapa(
         codigo,
@@ -439,6 +444,92 @@ async function iniciar(): Promise<void> {
           compararCapital: atalhoCompararComCapital(codigo, dados.municipios),
         },
       );
+
+    /**
+     * Destaque da camada/métrica ativa quando ≠ frota total (preset padrão).
+     * Devolve null no modo “Frota total” atual.
+     */
+    const destaqueCamadaPainel = (
+      codigo: string,
+    ): DestaqueCamadaMapa | null => {
+      const padrao =
+        selecao.tipo === "TOTAL" &&
+        selecao.metrica === "total" &&
+        !selecao.veiculo &&
+        !selecao.dimensao &&
+        periodo.modo === "atual";
+      if (padrao) return null;
+
+      const m = dados.municipios[codigo];
+      const bruto = camadaAtual.base.get(codigo);
+
+      if (periodo.modo === "crescimento") {
+        const ult = mesesLT.length
+          ? mesesLT[mesesLT.length - 1]!
+          : dados.frota.mes;
+        return {
+          rotulo: `Crescimento ${mesCurto(periodo.de)}→${mesCurto(ult)}`,
+          valor: bruto === undefined ? "sem dados" : formatarVariacaoPct(bruto),
+        };
+      }
+
+      const presetId = presetAtivo({ selecao, periodo });
+      const preset = presetId ? presetPorId(presetId) : undefined;
+      let rotulo: string;
+      if (preset && presetId !== "frota-total") {
+        rotulo = preset.rotulo
+          .replace(" (% da frota)", " (%)")
+          .replace(" / 1.000 hab.", " por 1.000 hab.");
+      } else if (selecao.metrica === "pct") {
+        rotulo = `${camadaAtual.nome} (%)`;
+      } else if (selecao.metrica === "por1000") {
+        rotulo = `${camadaAtual.titulo} por 1.000 hab.`;
+      } else {
+        rotulo = camadaAtual.nome;
+      }
+
+      if (bruto === undefined) return { rotulo, valor: "sem dados" };
+
+      if (selecao.metrica === "pct") {
+        const pct = pctDaFrota(bruto, valoresDoTipo("TOTAL").get(codigo));
+        return {
+          rotulo,
+          valor: pct === null ? "–" : formatarValorLegenda("pct", pct),
+        };
+      }
+      if (selecao.metrica === "por1000") {
+        const taxa = porMilHabitantes(bruto, m?.populacao);
+        return {
+          rotulo,
+          valor: taxa === null ? "–" : formatarPorMil(taxa),
+        };
+      }
+      return { rotulo, valor: formatarInteiro(bruto) };
+    };
+
+    const montarResumoSelecaoMapa = (codigo: string): string => {
+      const m = dados.municipios[codigo];
+      if (!m) return "";
+      const total = valoresDoTipo("TOTAL").get(codigo) ?? 0;
+      return resumoTextoSelecaoMapa({
+        nome: m.nome,
+        uf: m.uf,
+        mes: dados.frota.mes,
+        total,
+        porMil: porMilHabitantes(total, m.populacao),
+        camadaAtiva: destaqueCamadaPainel(codigo),
+        url: window.location.href,
+      });
+    };
+
+    /** Atualiza o cartão do município e liga o botão Copiar resumo. */
+    const preencherPainelMunicipio = (codigo: string) => {
+      info.querySelector(".info-conteudo")!.innerHTML =
+        conteudoAtual(codigo) + acoesPainelMunicipio(codigo);
+      conectarCopiarResumo(info, () =>
+        montarResumoSelecaoMapa(codigoInfo ?? codigo),
+      );
+    };
 
     const periodoEhAtual = () => periodo.modo === "atual";
 
@@ -507,8 +598,7 @@ async function iniciar(): Promise<void> {
           info.hidden = true;
           return;
         }
-        info.querySelector(".info-conteudo")!.innerHTML =
-          conteudoAtual(codigo) + acoesPainelMunicipio(codigo);
+        preencherPainelMunicipio(codigo);
         info.hidden = false;
       },
     }));
@@ -833,8 +923,7 @@ async function iniciar(): Promise<void> {
         );
       }
       if (codigoInfo !== null && !info.hidden) {
-        info.querySelector(".info-conteudo")!.innerHTML =
-          conteudoAtual(codigoInfo) + acoesPainelMunicipio(codigoInfo);
+        preencherPainelMunicipio(codigoInfo);
       }
       dica.hidden = true;
       mostrarFiltro();
@@ -976,8 +1065,7 @@ async function iniciar(): Promise<void> {
     const abrirPainelMunicipio = (codigo: string) => {
       if (!dados.municipios[codigo]) return;
       codigoInfo = codigo;
-      info.querySelector(".info-conteudo")!.innerHTML =
-        conteudoAtual(codigo) + acoesPainelMunicipio(codigo);
+      preencherPainelMunicipio(codigo);
       info.hidden = false;
       mapa.destacar(codigo);
     };
