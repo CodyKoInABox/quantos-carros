@@ -1,8 +1,8 @@
 import { baixarCsv } from "./csv";
 /**
  * Parte interativa do ranking explorável de marcas e modelos (controles, tabela,
- * "Mostrar mais", "Comparar top 2/3", "Baixar CSV", "Marca aleatória" e
- * "Modelo aleatório"). Carregada sob demanda.
+ * "Mostrar mais", "Comparar top 2/3", "Baixar CSV", "Marca aleatória",
+ * "Modelo aleatório" e "Sortear duelo"). Carregada sob demanda.
  */
 
 import {
@@ -25,6 +25,7 @@ import {
 import { anos, pct } from "./municipio-mm";
 import {
   aplicarPresetRankingMM,
+  botaoSortearDueloRankingMm,
   carregarDetalhesMM,
   colunaPrecisaDetalhesMM,
   csvRankingMM,
@@ -50,6 +51,7 @@ import {
   resumirRankingMM,
   rotuloFiltroExclusivasMM,
   rotuloOrdemAtivaMM,
+  sortearDueloRankingMm,
   textoContagemRankingMM,
 } from "./ranking-mm";
 import type {
@@ -510,6 +512,7 @@ export function ligarVistaMM(
               "Abrir uma marca aleatória deste recorte",
             )
           : "";
+    const botaoDuelo = botaoSortearDueloRankingMm(linhas, tipo);
     const acoes =
       `<div class="rm-acoes">` +
       (comparar
@@ -521,6 +524,7 @@ export function ligarVistaMM(
       (linhas.length ? ` (${formatarInteiro(linhas.length)})` : "") +
       `</button>` +
       botaoAleatorio +
+      botaoDuelo +
       `</div>`;
     const tabela = linhas.length
       ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead>` +
@@ -594,6 +598,17 @@ export function ligarVistaMM(
         );
         if (!sorteada) return;
         window.location.hash = hashMarca(sorteada.slug);
+      });
+    corpo
+      .querySelector<HTMLButtonElement>("[data-rmm-sortear-duelo]")
+      ?.addEventListener("click", () => {
+        const hash = sortearDueloRankingMm(
+          linhas,
+          tipo,
+          Math.random,
+          e.comModelo,
+        );
+        if (hash) window.location.hash = hash;
       });
     for (const btn of corpo.querySelectorAll<HTMLButtonElement>(
       "[data-rmm-ordem]",
