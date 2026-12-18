@@ -17,6 +17,7 @@ import {
   SLUG_CARGA_PRESET,
   SLUG_CINZA_PRESET,
   SLUG_COLECAO_PRESET,
+  SLUG_CORRIDA_PRESET,
   SLUG_DIESEL_PRESET,
   SLUG_ELETRICO_PRESET,
   SLUG_ESPECIAIS_PRESET,
@@ -52,8 +53,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 36 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(36);
+  it("tem 37 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(37);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -93,6 +94,7 @@ describe("PRESETS_MAPA", () => {
       "mistos",
       "tracao",
       "especiais",
+      "corrida",
     ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
@@ -1125,6 +1127,40 @@ describe("PRESETS_MAPA", () => {
       "especiais",
     );
   });
+
+  it("corrida usa especie + slug corrida", () => {
+    expect(DIMENSOES_MAPA).toContain("especie");
+    expect(metaDim.mapa).toContain("especie");
+    expect(SLUG_CORRIDA_PRESET).toBe("corrida");
+    const cats = metaDim.dimensoes.especie?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_CORRIDA_PRESET)).toBe(true);
+    const corrida = cats.find((c) => c.slug === SLUG_CORRIDA_PRESET)!;
+    expect(corrida.rotulo).toBe("Corrida");
+
+    const p = presetPorId("corrida")!;
+    expect(p.rotulo).toBe("Corrida (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "especie", valor: SLUG_CORRIDA_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=especie");
+    expect(qs).toContain(`valor=${SLUG_CORRIDA_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "especie",
+      valor: SLUG_CORRIDA_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "corrida",
+    );
+  });
 });
 
 describe("presetAtivo", () => {
@@ -1716,6 +1752,27 @@ describe("presetAtivo", () => {
     expect(presetPorId("especiais")).not.toBe(presetPorId("vermelhos"));
     expect(presetPorId("especiais")).not.toBe(presetPorId("cinza"));
     expect(presetPorId("especiais")).not.toBe(presetPorId("financiados"));
+  });
+
+  it("reconhece corrida sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "especie", valor: SLUG_CORRIDA_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("corrida");
+    expect(presetPorId("corrida")?.id).toBe("corrida");
+    expect(presetPorId("corrida")).not.toBe(presetPorId("especiais"));
+    expect(presetPorId("corrida")).not.toBe(presetPorId("tracao"));
+    expect(presetPorId("corrida")).not.toBe(presetPorId("mistos"));
+    expect(presetPorId("corrida")).not.toBe(presetPorId("carga"));
+    expect(presetPorId("corrida")).not.toBe(presetPorId("colecao"));
+    expect(presetPorId("especiais")).not.toBe(presetPorId("corrida"));
   });
 
   it("volta null para combinações customizadas", () => {
