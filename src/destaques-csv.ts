@@ -325,6 +325,12 @@ export function csvDestaques(
     linhas.push(
       ...linhasRecorde("Mais elétricos e híbridos (%)", d.eletricos, "%", pct),
     );
+  if (d.diesel.length)
+    linhas.push(
+      ...linhasRecorde("Mais veículos a diesel (%)", d.diesel, "%", pct),
+    );
+  if (d.gnv.length)
+    linhas.push(...linhasRecorde("Mais veículos a GNV (%)", d.gnv, "%", pct));
 
   if (d.corPredominante)
     linhas.push(linhaCategoria("Cor predominante", d.corPredominante));

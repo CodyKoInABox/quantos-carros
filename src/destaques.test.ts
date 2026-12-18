@@ -30,16 +30,23 @@ import {
   hashRankingModelosImportadosDestaques,
   lerFiltroDestaques,
   liderGeralMenorQuePiso,
+  ehCategoriaDiesel,
+  ehCategoriaGnv,
   linkCompararTopMM,
   linkMapaAutomoveisPct,
   linkMapaCaminhoesPct,
   linkMapaCaminhonetesPct,
+  linkMapaCombustivel,
   linkMapaCrescimento,
   linkMapaMotosPct,
   linkMapaOnibusPct,
   montarDestaques,
+  pctSlugsCombustivelPorCodigo,
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
+  SLUG_DIESEL,
+  SLUGS_DIESEL,
+  SLUGS_GNV,
   temRecorteDestaques,
   tituloDestaques,
   topDoRanking,
@@ -54,6 +61,7 @@ import {
   topModelosFrotaMaisNova,
   topModelosMaisEspalhados,
   topModelosMaisImportados,
+  topPorPctCombustivel,
 } from "./destaques";
 import type { CategoriaDim, NacionalDim } from "./dim";
 import type { MapaDim } from "./dim-mapa";
@@ -399,6 +407,74 @@ describe("linkMapaCaminhonetesPct", () => {
   });
 });
 
+describe("linkMapaCombustivel", () => {
+  it("abre o mapa em combustível com o slug pedido", () => {
+    expect(linkMapaCombustivel("/quantos-carros/", SLUG_DIESEL)).toBe(
+      "/quantos-carros/?dim=combustivel&valor=diesel",
+    );
+    expect(
+      linkMapaCombustivel("/quantos-carros/", "gas-natural-veicular"),
+    ).toBe("/quantos-carros/?dim=combustivel&valor=gas-natural-veicular");
+  });
+
+  it("preserva uf e regiao no foco do mapa", () => {
+    expect(
+      linkMapaCombustivel("/quantos-carros/", SLUG_DIESEL, {
+        regiao: null,
+        uf: "RJ",
+      }),
+    ).toBe("/quantos-carros/?dim=combustivel&valor=diesel&uf=RJ");
+    expect(
+      linkMapaCombustivel("/quantos-carros/", "gas-natural-veicular", {
+        regiao: "sudeste",
+        uf: null,
+      }),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=gas-natural-veicular&regiao=sudeste",
+    );
+  });
+});
+
+describe("helpers diesel e GNV", () => {
+  it("ehCategoriaDiesel só aceita slug diesel", () => {
+    expect(SLUGS_DIESEL).toEqual([SLUG_DIESEL]);
+    expect(ehCategoriaDiesel("diesel")).toBe(true);
+    expect(ehCategoriaDiesel("diesel-eletrico")).toBe(false);
+    expect(ehCategoriaDiesel("diesel-gas-natural-veicular")).toBe(false);
+    expect(ehCategoriaDiesel("gasolina")).toBe(false);
+  });
+
+  it("ehCategoriaGnv cobre todas as categorias de gás natural do meta", () => {
+    const cats = dimMeta.dimensoes.combustivel.categorias.map((c) => c.slug);
+    for (const slug of SLUGS_GNV) {
+      expect(cats).toContain(slug);
+      expect(ehCategoriaGnv(slug)).toBe(true);
+    }
+    expect(ehCategoriaGnv("diesel")).toBe(false);
+    expect(ehCategoriaGnv("eletrico")).toBe(false);
+    expect(ehCategoriaGnv("alcool-gasolina")).toBe(false);
+    // Flex + GNV e híbrido + GNV entram no grupo GNV.
+    expect(ehCategoriaGnv("gasolina-alcool-gas-natural")).toBe(true);
+    expect(ehCategoriaGnv("hibrido-gas-natural-veicular")).toBe(true);
+  });
+
+  it("pctSlugsCombustivelPorCodigo bate com a soma manual (São Paulo)", () => {
+    const iSp = combustivelMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iDiesel = categoriasComb.findIndex((s) => s === SLUG_DIESEL);
+    expect(iDiesel).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iDiesel] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_DIESEL,
+    );
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+});
+
 describe("montarDestaques com recorte", () => {
   it("filtra por UF (Paraná)", () => {
     const d = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
@@ -418,6 +494,8 @@ describe("montarDestaques com recorte", () => {
       ...d.menosVeiculosPorMil,
       ...d.crescimento,
       ...d.eletricos,
+      ...d.diesel,
+      ...d.gnv,
     ]) {
       expect(l.uf).toBe("PR");
     }
@@ -482,6 +560,8 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.menosVeiculosPorMil)).toBe(true);
       expect(Array.isArray(d.crescimento)).toBe(true);
       expect(Array.isArray(d.eletricos)).toBe(true);
+      expect(Array.isArray(d.diesel)).toBe(true);
+      expect(Array.isArray(d.gnv)).toBe(true);
     }
   });
 
@@ -848,6 +928,75 @@ describe("crescimento e elétricos", () => {
 
   it("sem combustível, elétricos fica vazio", () => {
     expect(montarDestaques(dados, { historico }).eletricos).toEqual([]);
+  });
+
+  it("diesel (%) entre cidades ≥ 50 mil, só slug diesel", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.diesel.length).toBe(3);
+    for (const l of d.diesel) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.diesel.length; i++)
+      expect(d.diesel[i - 1]!.valor).toBeGreaterThanOrEqual(d.diesel[i]!.valor);
+    // Confere com o helper puro (mesmo mapa já carregado).
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_DIESEL,
+      3,
+    );
+    expect(d.diesel.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+  });
+
+  it("GNV (%) entre cidades ≥ 50 mil, soma das categorias GNV", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.gnv.length).toBe(3);
+    for (const l of d.gnv) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.gnv.length; i++)
+      expect(d.gnv[i - 1]!.valor).toBeGreaterThanOrEqual(d.gnv[i]!.valor);
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GNV,
+      3,
+    );
+    expect(d.gnv.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+  });
+
+  it("diesel e GNV respeitam recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
+    expect(pr.diesel.length).toBeGreaterThan(0);
+    expect(pr.gnv.length).toBeGreaterThan(0);
+    for (const l of [...pr.diesel, ...pr.gnv]) {
+      expect(l.uf).toBe("PR");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.diesel.length).toBeGreaterThan(0);
+    expect(ne.gnv.length).toBeGreaterThan(0);
+    for (const l of [...ne.diesel, ...ne.gnv]) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível, diesel e GNV ficam vazios", () => {
+    const d = montarDestaques(dados, { historico });
+    expect(d.diesel).toEqual([]);
+    expect(d.gnv).toEqual([]);
   });
 });
 
@@ -1985,15 +2134,17 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     expect(l.some((x) => x.startsWith("Maior fatia de caminhonetes;1;"))).toBe(
       true,
     );
-    // Sem extras: marcas/modelos/crescimento/elétricos ficam de fora.
+    // Sem extras: marcas/modelos/crescimento/elétricos/diesel/GNV ficam de fora.
     expect(l.some((x) => x.startsWith("Maior crescimento"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais elétricos"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Mais veículos a diesel"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Mais veículos a GNV"))).toBe(false);
     expect(l.some((x) => x.startsWith("Marcas líderes;"))).toBe(false);
     expect(l.some((x) => x.startsWith("Carros exclusivos;"))).toBe(false);
     expect(l.some((x) => x.startsWith("Motos exclusivas;"))).toBe(false);
   });
 
-  it("com extras: inclui crescimento, elétricos, marcas, modelos e exclusivos", () => {
+  it("com extras: inclui crescimento, elétricos, diesel, GNV, marcas, modelos e exclusivos", () => {
     const d = montarDestaques(dados, extras);
     const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
     expect(
@@ -2002,11 +2153,23 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     expect(
       l.some((x) => x.startsWith("Mais elétricos e híbridos (%);1;")),
     ).toBe(true);
+    expect(l.some((x) => x.startsWith("Mais veículos a diesel (%);1;"))).toBe(
+      true,
+    );
+    expect(l.some((x) => x.startsWith("Mais veículos a GNV (%);1;"))).toBe(
+      true,
+    );
     expect(
       l.filter((x) => x.startsWith("Maior crescimento 2013 → 2026;")).length,
     ).toBe(3);
     expect(
       l.filter((x) => x.startsWith("Mais elétricos e híbridos (%);")).length,
+    ).toBe(3);
+    expect(
+      l.filter((x) => x.startsWith("Mais veículos a diesel (%);")).length,
+    ).toBe(3);
+    expect(
+      l.filter((x) => x.startsWith("Mais veículos a GNV (%);")).length,
     ).toBe(3);
 
     expect(l.some((x) => x.startsWith("Marcas líderes;1;"))).toBe(true);
