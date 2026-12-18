@@ -8,7 +8,7 @@ import { hashComparar } from "./comparar";
 import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
-import type { EstadoExclusivos } from "./exclusivos";
+import { slugBuscaExclusivos, type EstadoExclusivos } from "./exclusivos";
 import type { ArquivoMarca, Histograma } from "./mm";
 import { somarHistogramas } from "./mm";
 import {
@@ -532,15 +532,18 @@ export function csvExclusivosGeoCidades(
 }
 
 /**
- * Nome do arquivo CSV conforme coluna/modo ativo, categoria, país e raridades.
+ * Nome do arquivo CSV conforme coluna/modo ativo, categoria, país, raridades
+ * e busca da tabela de cidades.
  * Ex.: `quantos-carros-exclusivos-geo-total-2026-01.csv`,
  * `quantos-carros-exclusivos-geo-qtd-2026-01.csv`,
- * `quantos-carros-exclusivos-geo-por100mil-superesportivos-italia-raras-2026-01.csv`.
+ * `quantos-carros-exclusivos-geo-por100mil-superesportivos-italia-raras-sao-jose-2026-01.csv`.
+ * Sem busca (omitida/vazia): comportamento idêntico ao anterior.
  */
 export function nomeArquivoCsvExclusivosGeo(
   estado: EstadoExclusivos,
   coluna: ColunaOrdemCidadesExclusivos | "total" | "por100mil",
   mes: string,
+  busca = "",
 ): string {
   const modo = coluna === "qtd" ? "total" : coluna;
   const partes = ["quantos-carros-exclusivos-geo", modo];
@@ -549,6 +552,8 @@ export function nomeArquivoCsvExclusivosGeo(
   const pais = (estado.pais ?? "").trim();
   if (pais) partes.push(pais);
   if (estado.raras) partes.push("raras");
+  const slugBusca = slugBuscaExclusivos(busca);
+  if (slugBusca) partes.push(slugBusca);
   const ref = mes.trim();
   if (ref) partes.push(ref);
   return partes.join("-") + ".csv";
