@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Dados, Frota, Meta, Municipios } from "./dados";
 import type { MapaDim } from "./dim-mapa";
 import type { NacionalHistorico } from "./historico";
+import { hashCompararEstados } from "./comparar-mm-rotas";
 import {
   BOM_UTF8,
   ESTADO_PADRAO,
@@ -13,6 +14,7 @@ import {
   aoMudarTipo,
   aplicarPresetRankingEstados,
   atalhoCompararTopEstadosRanking,
+  botaoSortearDueloEstados,
   campoCsv,
   csvRankingEstados,
   direcaoPadraoColunaRankingEstados,
@@ -35,7 +37,10 @@ import {
   resumirLinhasEstados,
   rotuloCompararTopEstadosRanking,
   slugBuscaRankingEstados,
+  sortearDueloEstados,
+  temUfsParaDueloEstados,
   textoContagemRankingEstados,
+  ufsDistintasRankingEstados,
 } from "./ranking-estados";
 import type {
   ColunaOrdemRankingEstados,
@@ -1435,6 +1440,135 @@ describe("atalhoCompararTopEstadosRanking", () => {
       href: `#/comparar/estados?itens=${sul.linhas[0]!.uf},${sul.linhas[1]!.uf}`,
       rotulo: "Comparar top 2 estados",
     });
+  });
+});
+
+describe("sortearDueloEstados / botaoSortearDueloEstados", () => {
+  const base = (
+    parcial: Partial<LinhaRankingEstado> & { uf: string },
+  ): LinhaRankingEstado => ({
+    nome: parcial.nome ?? parcial.uf,
+    regiaoSlug: parcial.regiaoSlug ?? "sul",
+    regiao: parcial.regiao ?? "Sul",
+    populacao: parcial.populacao ?? 1000,
+    municipios: parcial.municipios ?? 10,
+    total: parcial.total ?? 100,
+    pctBrasil: parcial.pctBrasil ?? 1,
+    valor: parcial.valor ?? 100,
+    posicao: parcial.posicao ?? 1,
+    ...parcial,
+  });
+
+  it("null / botão oculto com 0 ou 1 UF", () => {
+    expect(sortearDueloEstados([])).toBeNull();
+    expect(sortearDueloEstados([base({ uf: "SP" })])).toBeNull();
+    expect(botaoSortearDueloEstados([])).toBe("");
+    expect(botaoSortearDueloEstados([base({ uf: "SP" })])).toBe("");
+    expect(temUfsParaDueloEstados(0)).toBe(false);
+    expect(temUfsParaDueloEstados(1)).toBe(false);
+    expect(temUfsParaDueloEstados(2)).toBe(true);
+  });
+
+  it("2 UFs sempre distintas e rota válida de #/comparar/estados", () => {
+    const linhas = [base({ uf: "SP" }), base({ uf: "RJ" }), base({ uf: "MG" })];
+    const hash = sortearDueloEstados(linhas, () => 0);
+    expect(hash).toBe(hashCompararEstados(["SP", "RJ"]));
+    expect(hash).toMatch(/^#\/comparar\/estados\?itens=[A-Z]{2},[A-Z]{2}$/);
+
+    for (let n = 0; n < 40; n++) {
+      const h = sortearDueloEstados(linhas)!;
+      expect(h.startsWith("#/comparar/estados?itens=")).toBe(true);
+      const ufs = h.split("itens=")[1]!.split(",");
+      expect(ufs).toHaveLength(2);
+      expect(ufs[0]).not.toBe(ufs[1]);
+      expect(["SP", "RJ", "MG"]).toContain(ufs[0]!);
+      expect(["SP", "RJ", "MG"]).toContain(ufs[1]!);
+      expect(h).toBe(hashCompararEstados(ufs));
+    }
+
+    // rng constante: 1ª e 2ª chamada usam o mesmo valor.
+    expect(sortearDueloEstados(linhas, () => 0.9999)).toBe(
+      hashCompararEstados(["MG", "RJ"]),
+    );
+    expect(sortearDueloEstados(linhas, () => 1)).toBe(
+      hashCompararEstados(["MG", "RJ"]),
+    );
+    expect(sortearDueloEstados(linhas, () => -0.5)).toBe(
+      hashCompararEstados(["SP", "RJ"]),
+    );
+    // Sequência: 1ª → MG (índice 2), 2ª → SP (índice 0 no resto).
+    const seq = [2 / 3, 0];
+    let k = 0;
+    expect(sortearDueloEstados(linhas, () => seq[k++] ?? 0)).toBe(
+      hashCompararEstados(["MG", "SP"]),
+    );
+  });
+
+  it("deduplica UFs e normaliza maiúsculas / espaços", () => {
+    expect(
+      ufsDistintasRankingEstados([
+        base({ uf: " sp " }),
+        base({ uf: "SP" }),
+        base({ uf: "rj" }),
+        base({ uf: "" }),
+      ]),
+    ).toEqual(["SP", "RJ"]);
+    expect(
+      sortearDueloEstados(
+        [base({ uf: "sp" }), base({ uf: "SP" }), base({ uf: "rj" })],
+        () => 0,
+      ),
+    ).toBe(hashCompararEstados(["SP", "RJ"]));
+  });
+
+  it("respeita o recorte filtrado (ex.: só Sul)", () => {
+    const sul = montarRankingEstados(dados, estado({ regiao: "sul" }));
+    expect(sul.linhas.length).toBe(3);
+    const ufsSul = new Set(sul.linhas.map((l) => l.uf));
+    expect(ufsSul).toEqual(new Set(["PR", "RS", "SC"]));
+
+    for (let n = 0; n < 30; n++) {
+      const h = sortearDueloEstados(sul.linhas)!;
+      const ufs = h.split("itens=")[1]!.split(",");
+      expect(ufs).toHaveLength(2);
+      expect(ufs[0]).not.toBe(ufs[1]);
+      expect(ufsSul.has(ufs[0]!)).toBe(true);
+      expect(ufsSul.has(ufs[1]!)).toBe(true);
+      expect(ufsSul.has("SP")).toBe(false);
+    }
+
+    const uma = filtrarLinhasRankingEstados(sul.linhas, "santa catarina");
+    expect(uma).toHaveLength(1);
+    expect(sortearDueloEstados(uma)).toBeNull();
+    expect(botaoSortearDueloEstados(uma)).toBe("");
+  });
+
+  it("botão HTML com classe, data-re-sortear-duelo e data-sortear-duelo", () => {
+    const html = botaoSortearDueloEstados([
+      base({ uf: "SP" }),
+      base({ uf: "RJ" }),
+    ]);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-re-sortear-duelo");
+    expect(html).toContain("data-sortear-duelo");
+    expect(html).toContain("Sortear duelo");
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Sortear duelo entre dois estados"');
+  });
+
+  it("página liga o clique e coloca o botão ao lado de Estado aleatório", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-ranking-estados.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("botaoSortearDueloEstados");
+    expect(pagina).toContain("sortearDueloEstados");
+    expect(pagina).toContain('"[data-re-sortear-duelo]"');
+    expect(pagina).toContain("window.location.hash = hash");
+    const idxAleatorio = pagina.indexOf("botaoEstadoAleatorio");
+    const idxDuelo = pagina.indexOf("botaoSortearDueloEstados(linhas)");
+    expect(idxAleatorio).toBeGreaterThan(-1);
+    expect(idxDuelo).toBeGreaterThan(idxAleatorio);
   });
 });
 
