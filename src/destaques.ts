@@ -1598,6 +1598,7 @@ export function topDoRanking(
       pop,
       porte: "",
       ordem: { coluna: "valor", crescente: ordem === "asc" },
+      q: "",
     },
     extras,
   );
@@ -2167,6 +2168,7 @@ export function montarDestaques(
       pop: POP_MINIMA_DESTAQUES,
       porte: "",
       ordem: { coluna: "valor", crescente: true },
+      q: "",
     },
     {},
   )

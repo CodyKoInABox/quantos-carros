@@ -128,6 +128,7 @@ export function lerRota(
       pagina: "ranking-municipios",
       estado: lerEstadoRankingMunicipios(hash),
     };
+  // Aceita query (`?tipo=`, `?q=`, `?com_modelo=1`); a lógica fica em ranking-mm.ts.
   const rk = /^#\/rankings?(?:\/([a-z]{2}))?\/?$/i.exec(hash.split("?")[0]!);
   if (rk) return { pagina: "ranking", uf: rk[1] ?? null };
   return { pagina: "mapa" };

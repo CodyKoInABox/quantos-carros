@@ -483,6 +483,29 @@ export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
 }
 
 /**
+ * Atualiza o hash de `#/ranking` via `history.replaceState` (não
+ * `pushState`, para não poluir o histórico ao digitar letra a letra).
+ * Retorna o hash canônico; só chama `replaceState` se mudou.
+ */
+export function sincronizarUrlRankingMM(
+  uf: string | null,
+  e: EstadoRankingMM,
+  deps: {
+    hashAtual: string;
+    replaceState: (data: unknown, unused: string, url: string) => void;
+  } = {
+    hashAtual: typeof location !== "undefined" ? location.hash : "",
+    replaceState: (data, unused, url) => {
+      history.replaceState(data, unused, url);
+    },
+  },
+): string {
+  const novo = hashRankingMM(uf, e);
+  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  return novo;
+}
+
+/**
  * Item de modelo cuja chave aponta para `"Sem modelo informado"`.
  * Só faz sentido na aba `modelos` (chave `marca/slug`).
  */

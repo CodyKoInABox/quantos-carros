@@ -1206,6 +1206,7 @@ describe("montarDestaques com recorte", () => {
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
         ordem: { coluna: "valor", crescente: false },
+        q: "",
       }),
     ).toContain("uf=pr");
     expect(
@@ -1217,6 +1218,7 @@ describe("montarDestaques com recorte", () => {
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
         ordem: { coluna: "valor", crescente: false },
+        q: "",
       }),
     ).toContain("regiao=nordeste");
     expect(
@@ -1228,6 +1230,7 @@ describe("montarDestaques com recorte", () => {
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
         ordem: { coluna: "valor", crescente: false },
+        q: "",
       }),
     ).toBe(
       "#/ranking/municipios?tipo=caminhao&indicador=por-mil&uf=pr&pop=50000",
@@ -1241,6 +1244,7 @@ describe("montarDestaques com recorte", () => {
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
         ordem: { coluna: "valor", crescente: false },
+        q: "",
       }),
     ).toBe(
       "#/ranking/municipios?tipo=caminhao&indicador=tipo-pct&regiao=centro-oeste&pop=50000",
@@ -1254,6 +1258,7 @@ describe("montarDestaques com recorte", () => {
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
         ordem: { coluna: "valor", crescente: false },
+        q: "",
       }),
     ).toBe(
       "#/ranking/municipios?tipo=onibus&indicador=por-mil&uf=pr&pop=50000",
@@ -1267,6 +1272,7 @@ describe("montarDestaques com recorte", () => {
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
         ordem: { coluna: "valor", crescente: false },
+        q: "",
       }),
     ).toBe(
       "#/ranking/municipios?tipo=onibus&indicador=tipo-pct&regiao=sudeste&pop=50000",
@@ -1280,6 +1286,7 @@ describe("montarDestaques com recorte", () => {
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
         ordem: { coluna: "valor", crescente: false },
+        q: "",
       }),
     ).toBe(
       "#/ranking/municipios?tipo=caminhonete&indicador=por-mil&uf=pr&pop=50000",
@@ -1293,6 +1300,7 @@ describe("montarDestaques com recorte", () => {
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
         ordem: { coluna: "valor", crescente: false },
+        q: "",
       }),
     ).toBe(
       "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct&regiao=centro-oeste&pop=50000",
@@ -1306,6 +1314,7 @@ describe("montarDestaques com recorte", () => {
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
         ordem: { coluna: "valor", crescente: false },
+        q: "",
       }),
     ).toBe(
       "#/ranking/municipios?tipo=automovel&indicador=tipo-pct&uf=pr&pop=50000",
@@ -1319,6 +1328,7 @@ describe("montarDestaques com recorte", () => {
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
         ordem: { coluna: "valor", crescente: true },
+        q: "",
       }),
     ).toBe("#/ranking/municipios?indicador=por-mil&uf=pr&pop=50000&ordem=asc");
   });

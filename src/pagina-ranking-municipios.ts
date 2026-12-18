@@ -43,6 +43,7 @@ import {
   ehColunaOrdemMunicipios,
   filtrarLinhasRanking,
   hashRankingMunicipios,
+  sincronizarUrlRankingMunicipios,
   indicadoresParaTipo,
   infoIndicador,
   infoIndicadorEstado,
@@ -77,7 +78,10 @@ const PASSO = 50;
 
 /** Quantas linhas estão visíveis, por estado da URL (mantido ao voltar/avançar). */
 const visiveis = new Map<string, number>();
-/** Busca e "Só favoritas" ficam locais (não vão na URL) e sobrevivem à troca de indicador. */
+/**
+ * Busca espelha `?q=` da URL; "Só favoritas" continua só local e sobrevive à
+ * troca de indicador na mesma aba.
+ */
 let consultaLocal = "";
 let somenteFavoritasLocal = false;
 let renderAtual = 0;
@@ -745,6 +749,8 @@ export async function renderizarRankingMunicipios(
     ...reconciliarRegiaoUf(regiaoOk, ufOk),
     ...reconciliarTipoIndicador(tipoOk, estadoLido.indicador),
   };
+  // Carregamento inicial / troca de filtro: preenche o campo a partir de ?q=.
+  consultaLocal = e.q;
   const voltar =
     '<p><a href="' +
     esc(linkMapa()) +
@@ -817,7 +823,8 @@ export async function renderizarRankingMunicipios(
       atualizarBotoesCartao(!!cartao);
     };
     const mudar = (parcial: Partial<EstadoRankingMunicipios>) => {
-      const proximo = { ...e, ...parcial };
+      // Preserva a busca digitada (pode estar à frente do `e` do render).
+      const proximo = { ...e, ...parcial, q: consultaLocal };
       window.location.hash = hashRankingMunicipios({
         ...proximo,
         ...reconciliarRegiaoUf(proximo.regiao, proximo.uf),
@@ -865,6 +872,7 @@ export async function renderizarRankingMunicipios(
         if (busca) busca.value = "";
         const fav = container.querySelector<HTMLInputElement>("#rm-favoritas");
         if (fav) fav.checked = false;
+        sincronizarUrlRankingMunicipios({ ...e, q: "" });
         desenharTabela();
         busca?.focus({ preventScroll: true });
       });
@@ -969,6 +977,7 @@ export async function renderizarRankingMunicipios(
     const aoBuscar = () => {
       const busca = container.querySelector<HTMLInputElement>("#rm-busca");
       consultaLocal = busca?.value ?? "";
+      sincronizarUrlRankingMunicipios({ ...e, q: consultaLocal });
       desenharTabela();
     };
     const campoBusca = container.querySelector<HTMLInputElement>("#rm-busca");

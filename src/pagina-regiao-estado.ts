@@ -2485,6 +2485,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
             pop: 0,
             porte: "",
             ordem: { coluna: "valor", crescente: false },
+            q: "",
           }),
         )}">Ranking de municípios</a> · ${linkDestaques}`;
   const compararLugar =

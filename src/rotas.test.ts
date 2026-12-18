@@ -116,6 +116,7 @@ describe("rotas de ranking", () => {
         regiao: null,
         ordem: "desc",
         ordenarPor: "valor",
+        q: "",
       },
     });
     expect(
@@ -128,6 +129,7 @@ describe("rotas de ranking", () => {
         regiao: "nordeste",
         ordem: "desc",
         ordenarPor: "valor",
+        q: "",
       },
     });
     expect(
@@ -140,6 +142,18 @@ describe("rotas de ranking", () => {
         regiao: null,
         ordem: "desc",
         ordenarPor: "valor",
+        q: "",
+      },
+    });
+    expect(lerRota("#/ranking/estados?q=sul")).toEqual({
+      pagina: "ranking-estados",
+      estado: {
+        indicador: "total",
+        tipo: "TOTAL",
+        regiao: null,
+        ordem: "desc",
+        ordenarPor: "valor",
+        q: "sul",
       },
     });
     expect(lerRota("#/ranking/estadosx")).toEqual({ pagina: "mapa" });
@@ -156,6 +170,7 @@ describe("rotas de ranking", () => {
         pop: 0,
         porte: "",
         ordem: ordemPadrao,
+        q: "",
       },
     });
     expect(
@@ -170,6 +185,7 @@ describe("rotas de ranking", () => {
         pop: 0,
         porte: "",
         ordem: ordemPadrao,
+        q: "",
       },
     });
     expect(lerRota("#/ranking/municipios?regiao=nordeste&uf=ba")).toEqual({
@@ -182,7 +198,31 @@ describe("rotas de ranking", () => {
         pop: 0,
         porte: "",
         ordem: ordemPadrao,
+        q: "",
       },
+    });
+    expect(lerRota("#/ranking/municipios?q=curitiba")).toEqual({
+      pagina: "ranking-municipios",
+      estado: {
+        indicador: "total",
+        tipo: "TOTAL",
+        regiao: null,
+        uf: null,
+        pop: 0,
+        porte: "",
+        ordem: ordemPadrao,
+        q: "curitiba",
+      },
+    });
+  });
+  it("aceita ?q= nas rotas de ranking MM", () => {
+    expect(lerRota("#/ranking?q=porsche&tipo=modelos&com_modelo=1")).toEqual({
+      pagina: "ranking",
+      uf: null,
+    });
+    expect(lerRota("#/ranking/sp?tipo=marcas&q=vw")).toEqual({
+      pagina: "ranking",
+      uf: "sp",
     });
   });
 });

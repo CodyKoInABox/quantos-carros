@@ -32,6 +32,7 @@ describe("hrefPosicaoRankingMunicipio", () => {
           pop: 0,
           porte: "",
           ordem: { coluna: "valor", crescente: false },
+          q: "",
         });
       }
     }

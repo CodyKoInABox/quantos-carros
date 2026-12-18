@@ -170,7 +170,15 @@ export interface EstadoRankingMunicipios {
   /** Porte (faixa populacional); `""` = todos. */
   porte: PorteMunicipio;
   ordem: EstadoOrdemMunicipios;
+  /**
+   * Busca textual instantânea da tabela (`?q=`). Omitida na URL quando vazia
+   * após trim. Favoritas continuam só locais.
+   */
+  q: string;
 }
+
+/** Limite da busca textual na URL (mesmo teto de destaques / ranking MM). */
+export const MAX_BUSCA_RANKING_MUNICIPIOS = 80;
 
 /**
  * Colunas de tipo SENATRAN (sem TOTAL) para validar `?tipo=` na URL quando
@@ -331,6 +339,7 @@ export const ESTADO_PADRAO: EstadoRankingMunicipios = {
   pop: 0,
   porte: "",
   ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
+  q: "",
 };
 
 /**
@@ -354,8 +363,8 @@ export interface PresetRankingMunicipios {
 /**
  * Combinações curadas de indicador/tipo/ordem/pop.
  * Puros — sem DOM; a UI só lê a lista e chama `presetRankingMunicipiosAtivo`
- * / `aplicarPresetRankingMunicipios`. O recorte geográfico e o porte ficam
- * de fora do matching.
+ * / `aplicarPresetRankingMunicipios`. O recorte geográfico, o porte e a
+ * busca (`q`) ficam de fora do matching (preservados ao aplicar).
  */
 export const PRESETS_RANKING_MUNICIPIOS: readonly PresetRankingMunicipios[] = [
   {
@@ -624,7 +633,10 @@ function partesHash(hash: string): [string, string] {
   return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
 }
 
-/** O hash é a aba Municípios do ranking? Aceita "#/ranking/municipios" e "#/rankings/municipios". */
+/**
+ * O hash é a aba Municípios do ranking? Aceita "#/ranking/municipios" e
+ * "#/rankings/municipios". Ignora query (`?uf=`, `?q=`, …).
+ */
 export function ehRotaRankingMunicipios(hash: string): boolean {
   return /^#\/rankings?\/municipios\/?$/i.test(partesHash(hash)[0]);
 }
@@ -686,6 +698,7 @@ export function lerEstadoRankingMunicipios(
             : direcaoInicialOrdemMunicipios(ordemRaw),
     };
   }
+  e.q = (p.get("q") ?? "").trim().slice(0, MAX_BUSCA_RANKING_MUNICIPIOS);
   return e;
 }
 
@@ -703,8 +716,32 @@ export function hashRankingMunicipios(e: EstadoRankingMunicipios): string {
   const ser = serializarOrdemMunicipios(e.ordem);
   if (ser.ordem) p.set("ordem", ser.ordem);
   if (ser.dir) p.set("dir", ser.dir);
-  const q = p.toString();
-  return "#/ranking/municipios" + (q ? "?" + q : "");
+  const busca = e.q.trim().slice(0, MAX_BUSCA_RANKING_MUNICIPIOS);
+  if (busca) p.set("q", busca);
+  const qs = p.toString().replace(/\+/g, "%20");
+  return "#/ranking/municipios" + (qs ? "?" + qs : "");
+}
+
+/**
+ * Atualiza o hash de `#/ranking/municipios` via `history.replaceState` (não
+ * `pushState`, para não poluir o histórico ao digitar letra a letra).
+ * Retorna o hash canônico; só chama `replaceState` se mudou.
+ */
+export function sincronizarUrlRankingMunicipios(
+  e: EstadoRankingMunicipios,
+  deps: {
+    hashAtual: string;
+    replaceState: (data: unknown, unused: string, url: string) => void;
+  } = {
+    hashAtual: typeof location !== "undefined" ? location.hash : "",
+    replaceState: (data, unused, url) => {
+      history.replaceState(data, unused, url);
+    },
+  },
+): string {
+  const novo = hashRankingMunicipios(e);
+  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  return novo;
 }
 
 /**
@@ -717,13 +754,11 @@ export function hrefRankingTipoVeiculo(
 ): string {
   const uf = escopo.uf ?? null;
   return hashRankingMunicipios({
+    ...ESTADO_PADRAO,
     indicador: "total",
     tipo: coluna,
     regiao: uf ? null : (escopo.regiao ?? null),
     uf,
-    pop: 0,
-    porte: "",
-    ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
   });
 }
 
@@ -1248,15 +1283,7 @@ export function abasRanking(
     ) +
     aba(
       "municipios",
-      hashRankingMunicipios({
-        indicador: "total",
-        tipo: "TOTAL",
-        regiao: null,
-        uf,
-        pop: 0,
-        porte: "",
-        ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
-      }),
+      hashRankingMunicipios({ ...ESTADO_PADRAO, uf }),
       "Municípios",
     ) +
     aba("estados", "#/ranking/estados", "Estados") +
