@@ -3,6 +3,7 @@ import {
   botaoCopiarResumo,
   conectarCopiarResumo,
   resumoTextoBrasil,
+  resumoTextoComparacaoFrota,
   resumoTextoComparacaoTerritorial,
   resumoTextoExclusivos,
   resumoTextoMarca,
@@ -596,6 +597,172 @@ describe("resumoTextoComparacaoTerritorial", () => {
         "https://exemplo.test/#/comparar/regioes?itens=norte,nordeste,sudeste,sul,centro-oeste",
       ),
     ).toBe(true);
+  });
+});
+
+describe("resumoTextoComparacaoFrota", () => {
+  it("monta comparação de marcas com % da frota, estado líder e URL", () => {
+    const texto = resumoTextoComparacaoFrota({
+      escopo: "marcas",
+      mes: "2026-10",
+      itens: [
+        {
+          nome: "Fiat",
+          total: 9000000,
+          pctFrota: 7.5,
+          estadoLider: "SP",
+        },
+        {
+          nome: "Volkswagen",
+          total: 12345678,
+          pctFrota: 10.5,
+          estadoLider: "MG",
+        },
+      ],
+      url: "https://exemplo.test/#/comparar/marcas?itens=fiat,volkswagen",
+    });
+    expect(texto).toContain(
+      "Comparação de marcas (outubro de 2026): Fiat × Volkswagen",
+    );
+    expect(texto).not.toContain("Sem modelo informado");
+    expect(texto).toContain("Fiat: 9.000.000 veículos · 7,5% da frota");
+    expect(texto).toContain("estado líder: SP");
+    expect(texto).toContain(
+      "Volkswagen: 12.345.678 veículos · 10,5% da frota · estado líder: MG",
+    );
+    expect(texto).toContain(
+      "https://exemplo.test/#/comparar/marcas?itens=fiat,volkswagen",
+    );
+  });
+
+  it('indica ?com_modelo=1 com sem "Sem modelo informado" em marcas', () => {
+    const texto = resumoTextoComparacaoFrota({
+      escopo: "marcas",
+      mes: "2026-05",
+      comModelo: true,
+      itens: [
+        {
+          nome: "Fiat",
+          total: 8000000,
+          pctFrota: 6.8,
+          estadoLider: "SP",
+        },
+        {
+          nome: "Ford",
+          total: 3000000,
+          pctFrota: 2.5,
+          estadoLider: "PR",
+        },
+      ],
+      url: "https://exemplo.test/#/comparar/marcas?itens=fiat,ford&com_modelo=1",
+    });
+    expect(texto).toContain(
+      'Comparação de marcas (maio de 2026, sem "Sem modelo informado"): Fiat × Ford',
+    );
+    expect(texto).toContain("Fiat: 8.000.000 veículos · 6,8% da frota");
+    expect(texto).toContain("estado líder: SP");
+    expect(texto).toContain("Ford: 3.000.000 veículos · 2,5% da frota");
+    expect(texto).toContain("estado líder: PR");
+    expect(
+      texto.endsWith(
+        "https://exemplo.test/#/comparar/marcas?itens=fiat,ford&com_modelo=1",
+      ),
+    ).toBe(true);
+  });
+
+  it("monta comparação de modelos com estado líder e URL", () => {
+    const texto = resumoTextoComparacaoFrota({
+      escopo: "modelos",
+      mes: "2026-10",
+      itens: [
+        {
+          nome: "Volkswagen Gol",
+          total: 2500000,
+          pctFrota: 2.1,
+          estadoLider: "SP",
+        },
+        {
+          nome: "Fiat Uno",
+          total: 1800000,
+          pctFrota: 1.5,
+          estadoLider: "RJ",
+        },
+        {
+          nome: "Ford Ka",
+          total: 900000,
+          pctFrota: 0.8,
+          estadoLider: "MG",
+        },
+      ],
+      url: "https://exemplo.test/#/comparar/modelos?itens=volkswagen/gol,fiat/uno,ford/ka",
+    });
+    expect(texto).toContain(
+      "Comparação de modelos (outubro de 2026): Volkswagen Gol × Fiat Uno × Ford Ka",
+    );
+    expect(texto).not.toContain("Sem modelo informado");
+    expect(texto).toContain(
+      "Volkswagen Gol: 2.500.000 veículos · 2,1% da frota · estado líder: SP",
+    );
+    expect(texto).toContain(
+      "Fiat Uno: 1.800.000 veículos · 1,5% da frota · estado líder: RJ",
+    );
+    expect(texto).toContain(
+      "Ford Ka: 900.000 veículos · 0,8% da frota · estado líder: MG",
+    );
+    expect(
+      texto.endsWith(
+        "https://exemplo.test/#/comparar/modelos?itens=volkswagen/gol,fiat/uno,ford/ka",
+      ),
+    ).toBe(true);
+  });
+
+  it("omite % da frota e estado líder quando não há dados", () => {
+    const texto = resumoTextoComparacaoFrota({
+      escopo: "marcas",
+      mes: "2026-01",
+      itens: [
+        { nome: "Rara", total: 42, pctFrota: null, estadoLider: null },
+        { nome: "Outra", total: 10 },
+      ],
+      url: "https://exemplo.test/#/comparar/marcas?itens=rara,outra",
+    });
+    expect(texto).toContain(
+      "Comparação de marcas (janeiro de 2026): Rara × Outra",
+    );
+    expect(texto).toContain("Rara: 42 veículos");
+    expect(texto).toContain("Outra: 10 veículos");
+    expect(texto).not.toContain("% da frota");
+    expect(texto).not.toContain("estado líder");
+    expect(texto).toContain(
+      "https://exemplo.test/#/comparar/marcas?itens=rara,outra",
+    );
+  });
+
+  it("ignora comModelo em escopo modelos", () => {
+    const texto = resumoTextoComparacaoFrota({
+      escopo: "modelos",
+      mes: "2026-10",
+      comModelo: true,
+      itens: [
+        {
+          nome: "Porsche 911",
+          total: 5000,
+          pctFrota: 0.01,
+          estadoLider: "SP",
+        },
+        {
+          nome: "Ferrari 458",
+          total: 3000,
+          pctFrota: 0.005,
+          estadoLider: "SP",
+        },
+      ],
+      url: "https://exemplo.test/#/comparar/modelos?itens=porsche/911,ferrari/458",
+    });
+    expect(texto).toContain(
+      "Comparação de modelos (outubro de 2026): Porsche 911 × Ferrari 458",
+    );
+    expect(texto).not.toContain("Sem modelo informado");
   });
 });
 

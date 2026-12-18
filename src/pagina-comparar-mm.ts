@@ -15,6 +15,11 @@ import {
 import { linkMapa } from "./municipio";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoComparacaoFrota,
+} from "./copiar-resumo";
 import { botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
@@ -827,7 +832,14 @@ export async function renderizarComparadorMM(
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +
     botaoCopiarLink() +
-    (comAcoes ? " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : "") +
+    (comAcoes
+      ? " · " +
+        botaoCopiarResumo() +
+        " · " +
+        botaoBaixarCsv() +
+        " · " +
+        botaoBaixarCartao()
+      : "") +
     " · " +
     botaoImprimir() +
     (botaoSortear ? " · " + botaoSortear : "") +
@@ -890,6 +902,9 @@ export async function renderizarComparadorMM(
 
     let fotos: (Foto | null)[] = [];
     let conteudo = "";
+    let dsResumo: DadosItem[] | null = null;
+    let geoResumo: Geografia | null = null;
+    let popBrResumo = 0;
     if (cols.length >= 2) {
       const arquivos = await Promise.all(
         itens.map((i) => carregarMarca(indice, i.marca)),
@@ -905,6 +920,9 @@ export async function renderizarComparadorMM(
       );
       const geo = geografia(dados);
       const popBr = geo.populacao.reduce((a, b) => a + b, 0);
+      dsResumo = ds;
+      geoResumo = geo;
+      popBrResumo = popBr;
       if (aba === "modelos") {
         const f = await carregarFotos();
         if (id !== renderAtual) return;
@@ -963,6 +981,31 @@ export async function renderizarComparadorMM(
     if (chk) {
       chk.addEventListener("change", (ev) => {
         irPara(aba, chaves, (ev.target as HTMLInputElement).checked);
+      });
+    }
+    if (dsResumo && geoResumo) {
+      const ds = dsResumo;
+      const geo = geoResumo;
+      const popBr = popBrResumo;
+      const frotaBr = indice.fonte.total_municipios;
+      conectarCopiarResumo(container, () => {
+        const rs = ds.map((d) => resumoMM(d, frotaBr, popBr));
+        return resumoTextoComparacaoFrota({
+          escopo: aba,
+          mes: indice.mes,
+          comModelo: aba === "marcas" && comModelo,
+          itens: cols.map((c, i) => {
+            const r = rs[i]!;
+            const lider = topEstados(geo, ds[i]!, dados.meta.ufs, 1)[0];
+            return {
+              nome: c.item.nome,
+              total: r.total,
+              pctFrota: r.pctFrota != null ? r.pctFrota * 100 : null,
+              estadoLider: lider?.uf ?? null,
+            };
+          }),
+          url: window.location.href,
+        });
       });
     }
   } catch (e) {
