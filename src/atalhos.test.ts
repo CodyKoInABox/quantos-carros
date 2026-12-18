@@ -707,9 +707,9 @@ describe("alvoAtalhoFavoritar", () => {
       },
     } as unknown as Document;
 
-    expect(
-      alvoAtalhoFavoritar(doc, "#/municipio/3550308-sao-paulo"),
-    ).toBe(principal);
+    expect(alvoAtalhoFavoritar(doc, "#/municipio/3550308-sao-paulo")).toBe(
+      principal,
+    );
     expect(alvoAtalhoFavoritar(doc, "#/municipio/3550308")).toBe(principal);
     expect(alvoAtalhoFavoritar(doc, "#/municipio/3304557-rio")).toBe(
       compactoOutra,
@@ -771,9 +771,7 @@ describe("alvoAtalhoFavoritar", () => {
         return null;
       },
     } as unknown as Document;
-    expect(alvoAtalhoFavoritar(docMunicipio, "#/municipio/3550308")).toBe(
-      null,
-    );
+    expect(alvoAtalhoFavoritar(docMunicipio, "#/municipio/3550308")).toBe(null);
 
     const infoOculto = {
       id: "info",
@@ -818,9 +816,7 @@ describe("alvoAtalhoFavoritar", () => {
     expect(alvoAtalhoFavoritar(docOutras, "#/ranking")).toBe(null);
     expect(alvoAtalhoFavoritar(docOutras, "#/brasil")).toBe(null);
     expect(alvoAtalhoFavoritar(docOutras, "#/comparar")).toBe(null);
-    expect(() =>
-      acionarAtalhoFavoritar(docOutras, "#/ranking"),
-    ).not.toThrow();
+    expect(() => acionarAtalhoFavoritar(docOutras, "#/ranking")).not.toThrow();
   });
 
   it("acionarAtalhoFavoritar clica no alvo resolvido", () => {
