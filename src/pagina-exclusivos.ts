@@ -52,6 +52,7 @@ import {
   proximaOrdemExclusivos,
   proximaOrdemModelosExclusivos,
   renderizarOrigemClicavel,
+  sincronizarUrlExclusivos,
   sortearDueloExclusivos,
   sortearMarcaExclusiva,
   textoContagemMarcasExclusivos,
@@ -1394,12 +1395,6 @@ async function carregarArquivosMarcas(
   return out;
 }
 
-function sincronizarUrl(estado: EstadoExclusivos): void {
-  const novo = hashExclusivosEstado(estado);
-  if (novo === window.location.hash) return;
-  history.replaceState(null, "", novo);
-}
-
 function desenhar(
   container: HTMLElement,
   dados: Dados,
@@ -1791,7 +1786,7 @@ function desenhar(
   };
 
   const atualizar = (proximo: EstadoExclusivos, focarBusca = false) => {
-    sincronizarUrl(proximo);
+    sincronizarUrlExclusivos(proximo);
     base = montarExclusivosEstado(indice, proximo);
     const filtrado = filtrarOrdenarExclusivos(base, proximo);
     recorteAtual = filtrado;

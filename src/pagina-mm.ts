@@ -29,6 +29,7 @@ import {
   ehColunaOrdemModelosMM,
   atalhoCompararTopCidadesMM,
   filtrarCidadesMM,
+  lerBuscaMmCidades,
   linkCompararTopCidadesMM,
   linkCompararTopModelos,
   linhaCidadeMM,
@@ -57,6 +58,7 @@ import {
   rotuloCompararTopEstadosMM,
   rotuloCompararTopModelos,
   rotuloCompararTopRegioesMM,
+  sincronizarUrlMmCidades,
   somarCidades,
   textoContagemCidadesMM,
   valorBarraGeoMM,
@@ -68,6 +70,7 @@ import type {
   ColunaOrdemCidadesMM,
   ColunaOrdemGeoMM,
   ColunaOrdemModelosMM,
+  EscopoUrlMmCidades,
   EstadoOrdemCidadesMM,
   EstadoOrdemGeoMM,
   EstadoOrdemModelosMM,
@@ -966,6 +969,7 @@ function cidadesOrdenadasUi(
 /**
  * Lista completa de cidades com busca, filtros, ordenação clicável (aria-sort),
  * seletor mobile, Comparar top 2/3 cidades e Baixar CSV na ordem/filtro ativos.
+ * A busca textual espelha `?q=` na URL (replaceState ao digitar / limpar).
  */
 function montarListaCidadesMM(
   el: HTMLElement,
@@ -980,6 +984,15 @@ function montarListaCidadesMM(
 ): void {
   const id = "lista-cidades";
   const passo = 100;
+  const escopoUrl: EscopoUrlMmCidades = opcoes.modeloSlug
+    ? {
+        tipo: "modelo",
+        marca: opcoes.marcaSlug,
+        modelo: opcoes.modeloSlug,
+      }
+    : { tipo: "marca", marca: opcoes.marcaSlug };
+  // Carregamento inicial: preenche o campo a partir de ?q=.
+  const buscaInicial = lerBuscaMmCidades(window.location.hash);
   const ufs = [...new Set(linhas.map((l) => l.grupo))]
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -1011,6 +1024,7 @@ function montarListaCidadesMM(
     `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.</p>`;
 
   const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`)!;
+  if (buscaInicial) busca.value = buscaInicial;
   const selGrupo = el.querySelector<HTMLSelectElement>(`#${id}-grupo`);
   const chkDestaque = el.querySelector<HTMLInputElement>(`#${id}-destaque`);
   const selOrdem = el.querySelector<HTMLSelectElement>(
@@ -1091,16 +1105,22 @@ function montarListaCidadesMM(
       )?.focus({ preventScroll: true });
   };
 
+  const aoBuscar = () => {
+    sincronizarUrlMmCidades(escopoUrl, busca.value);
+    atualizar();
+  };
+
   const limparFiltros = () => {
     busca.value = "";
     if (selGrupo) selGrupo.value = "";
     if (chkDestaque) chkDestaque.checked = false;
+    sincronizarUrlMmCidades(escopoUrl, "");
     atualizar();
     busca.focus({ preventScroll: true });
   };
 
-  busca.addEventListener("input", () => atualizar());
-  busca.addEventListener("search", () => atualizar());
+  busca.addEventListener("input", aoBuscar);
+  busca.addEventListener("search", aoBuscar);
   selGrupo?.addEventListener("change", () => atualizar());
   chkDestaque?.addEventListener("change", () => atualizar());
   selOrdem.addEventListener("change", () => {
@@ -1178,7 +1198,7 @@ function ligarOrdenacaoCidades(
     }
   };
 
-  det.addEventListener("toggle", () => {
+  const montarSeAberto = () => {
     if (!det.open || det.dataset.montada) return;
     det.dataset.montada = "1";
     montarListaCidadesMM(
@@ -1188,7 +1208,14 @@ function ligarOrdenacaoCidades(
       (prox, foco) => setOrdem(prox, foco),
       opcoes,
     );
-  });
+  };
+
+  det.addEventListener("toggle", montarSeAberto);
+  // Link compartilhável com ?q=: abre a lista e aplica o filtro inicial.
+  if (lerBuscaMmCidades(window.location.hash)) {
+    det.open = true;
+    montarSeAberto();
+  }
 }
 
 function ligarListas(
