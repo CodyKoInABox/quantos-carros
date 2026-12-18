@@ -206,6 +206,11 @@ export const SLUG_VERDES_PRESET = "verde";
  */
 export const SLUG_AMARELOS_PRESET = "amarela";
 
+/**
+ * Cor marrom em `dim/meta.json` → `cor` (`marrom`).
+ */
+export const SLUG_MARRONS_PRESET = "marrom";
+
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
@@ -581,6 +586,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "cor", valor: SLUG_AMARELOS_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "marrons",
+    rotulo: "Marrons (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_MARRONS_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
