@@ -207,7 +207,7 @@ describe("página sobre", () => {
 
   it("menciona filtros UF/favoritas em marca/modelo, Só exclusivas no município, país e top 25/CSV em exclusivos", () => {
     expect(html).toContain(
-      "na lista completa de cidades (Ver todas as N cidades), filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro), ordenação clicável nos cabeçalhos (com Baixar CSV na ordem ativa), filtros Estado (UF) e Só favoritas",
+      "na lista completa de cidades (Ver todas as N cidades), filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
     );
     expect(html).toContain("Ver todas as marcas e Ver todos os modelos");
     expect(html).toContain(
@@ -611,7 +611,7 @@ describe("página sobre", () => {
   it("menciona ordenação clicável e CSV na lista completa de cidades em marca/modelo", () => {
     expect(html).toContain("Ver todas as N cidades");
     expect(html).toContain(
-      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro), ordenação clicável nos cabeçalhos (com Baixar CSV na ordem ativa), filtros Estado (UF) e Só favoritas",
+      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
     );
   });
 

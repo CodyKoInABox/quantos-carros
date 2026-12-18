@@ -3,6 +3,7 @@ import { BOM_UTF8 } from "./csv";
 import {
   agregarRegioesDeUfs,
   agrupar,
+  atalhoCompararTopCidadesMM,
   cidadesDoRanking,
   csvCidadesMM,
   csvRegioesMM,
@@ -368,7 +369,7 @@ describe("linkCompararTopCidadesMM", () => {
       href: "#/comparar?cidades=3550308,3304557",
       n: 2,
     });
-    expect(rotuloCompararTopCidadesMM(2)).toBe("Comparar top 2");
+    expect(rotuloCompararTopCidadesMM(2)).toBe("Comparar top 2 cidades");
   });
 
   it("3+: só os 3 primeiros códigos", () => {
@@ -383,7 +384,157 @@ describe("linkCompararTopCidadesMM", () => {
       href: "#/comparar?cidades=3550308,3304557,2304400",
       n: 3,
     });
-    expect(rotuloCompararTopCidadesMM(4)).toBe("Comparar top 3");
+    expect(rotuloCompararTopCidadesMM(4)).toBe("Comparar top 3 cidades");
+  });
+});
+
+describe("atalhoCompararTopCidadesMM", () => {
+  const linhas: LinhaCidadeMM[] = [
+    {
+      id: "4106902",
+      nome: "Curitiba",
+      uf: "PR",
+      qtd: 90,
+      porMil: 9,
+      pct: 0.18,
+    },
+    {
+      id: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      qtd: 100,
+      porMil: 10,
+      pct: 0.2,
+    },
+    {
+      id: "4205407",
+      nome: "Florianópolis",
+      uf: "SC",
+      qtd: 50,
+      porMil: 12,
+      pct: 0.1,
+    },
+    {
+      id: "4209102",
+      nome: "Joinville",
+      uf: "SC",
+      qtd: 70,
+      porMil: 8,
+      pct: 0.14,
+    },
+    {
+      id: "4314902",
+      nome: "Porto Alegre",
+      uf: "RS",
+      qtd: 60,
+      porMil: 7,
+      pct: 0.12,
+    },
+  ];
+
+  it("null / oculto com 0 ou 1 linha", () => {
+    expect(atalhoCompararTopCidadesMM([])).toBeNull();
+    expect(atalhoCompararTopCidadesMM([{ id: "3550308" }])).toBeNull();
+    expect(atalhoCompararTopCidadesMM([{ codigo: "3550308" }])).toBeNull();
+  });
+
+  it("2 cidades: rótulo Comparar top 2 cidades", () => {
+    expect(
+      atalhoCompararTopCidadesMM([{ id: "3550308" }, { codigo: "3304557" }]),
+    ).toEqual({
+      href: "#/comparar?cidades=3550308,3304557",
+      rotulo: "Comparar top 2 cidades",
+    });
+  });
+
+  it("3+: rótulo Comparar top 3 cidades e só os 3 primeiros", () => {
+    expect(
+      atalhoCompararTopCidadesMM([
+        { id: "3550308" },
+        { id: "3304557" },
+        { id: "2304400" },
+        { id: "4106902" },
+      ]),
+    ).toEqual({
+      href: "#/comparar?cidades=3550308,3304557,2304400",
+      rotulo: "Comparar top 3 cidades",
+    });
+  });
+
+  it("atualiza conforme filtro e ordenação ativos", () => {
+    const filtradas = filtrarCidadesMM(linhas, "SC");
+    const porQtd = ordenarCidadesMM(filtradas, {
+      coluna: "qtd",
+      direcao: "desc",
+    });
+    expect(atalhoCompararTopCidadesMM(porQtd)).toEqual({
+      href: "#/comparar?cidades=4209102,4205407",
+      rotulo: "Comparar top 2 cidades",
+    });
+
+    const porNome = ordenarCidadesMM(filtradas, {
+      coluna: "nome",
+      direcao: "asc",
+    });
+    expect(atalhoCompararTopCidadesMM(porNome)).toEqual({
+      href: "#/comparar?cidades=4205407,4209102",
+      rotulo: "Comparar top 2 cidades",
+    });
+
+    const top3 = ordenarCidadesMM(linhas, { coluna: "qtd", direcao: "desc" });
+    expect(atalhoCompararTopCidadesMM(top3)).toEqual({
+      href: "#/comparar?cidades=3550308,4106902,4209102",
+      rotulo: "Comparar top 3 cidades",
+    });
+
+    expect(
+      atalhoCompararTopCidadesMM(filtrarCidadesMM(linhas, "xyzzy")),
+    ).toBeNull();
+  });
+
+  it("lista já sob ?com_modelo=1: atalho usa a ordem recebida e CSV preserva o sufixo", () => {
+    // Recorte típico de marca com com_modelo=1 (totais sem "Sem modelo informado").
+    const comModelo: LinhaCidadeMM[] = [
+      {
+        id: "3550308",
+        nome: "São Paulo",
+        uf: "SP",
+        qtd: 80,
+        porMil: 8,
+        pct: 0.16,
+      },
+      {
+        id: "4106902",
+        nome: "Curitiba",
+        uf: "PR",
+        qtd: 70,
+        porMil: 7,
+        pct: 0.14,
+      },
+      {
+        id: "3304557",
+        nome: "Rio de Janeiro",
+        uf: "RJ",
+        qtd: 60,
+        porMil: 6,
+        pct: 0.12,
+      },
+    ];
+    const ordenadas = ordenarCidadesMM(comModelo, {
+      coluna: "qtd",
+      direcao: "desc",
+    });
+    expect(atalhoCompararTopCidadesMM(ordenadas)).toEqual({
+      href: "#/comparar?cidades=3550308,4106902,3304557",
+      rotulo: "Comparar top 3 cidades",
+    });
+    expect(
+      nomeArquivoCsvCidadesMM({
+        tipo: "marca",
+        marcaSlug: "volkswagen",
+        comModelo: true,
+      }),
+    ).toBe("quantos-carros-marca-volkswagen-cidades-com-modelo.csv");
   });
 });
 
