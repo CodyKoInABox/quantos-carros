@@ -340,6 +340,14 @@ export function botaoBaixarCsvFavoritos(): string {
   );
 }
 
+/** Botão discreto "Cartão PNG" no cabeçalho do painel de Favoritas. */
+export function botaoCartaoPngFavoritos(): string {
+  return (
+    `<button type="button" class="busca-cartao-png-fav" data-busca-cartao-png-fav ` +
+    `title="Baixar cartão PNG 1200×630 das cidades favoritas">Cartão PNG</button>`
+  );
+}
+
 /**
  * Resolve códigos favoritos para `gerarResumoFavoritas` (em `copiar-resumo`).
  * Códigos ausentes em `dados.municipios` são ignorados (mesma regra do CSV).
