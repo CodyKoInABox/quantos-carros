@@ -2,6 +2,7 @@
 
 import type { Dados, Municipios } from "./dados";
 import { hashCompararEstados } from "./comparar-mm-rotas";
+import { gerarCsv, numeroCsv } from "./csv";
 
 /** Mesmo conjunto de `#/brasil` (`OrdemEstados` / `ORDENS_ESTADOS`). */
 export type OrdemEstadosRegiao =
@@ -337,8 +338,112 @@ export interface LinhaTipo {
   pctBr: number | null;
 }
 
-/** Distribuição por tipo (sem o TOTAL), ordenada pela quantidade. */
-export function distribuicaoTipos(
+/** Colunas ordenáveis da tabela Distribuição por tipo (#/regiao e #/estado). */
+export type ColunaOrdemTiposLugar = "tipo" | "qtd" | "pct" | "pctBr" | "vsBr";
+
+export type EstadoOrdemTiposLugar = {
+  coluna: ColunaOrdemTiposLugar;
+  crescente: boolean;
+};
+
+/** Opções do seletor (mobile) e direção padrão no 1º clique. */
+export const ORDENS_TIPOS_LUGAR: {
+  valor: ColunaOrdemTiposLugar;
+  rotulo: string;
+  /** true = A–Z / menor → maior; false = maior → menor. */
+  crescente: boolean;
+}[] = [
+  { valor: "qtd", rotulo: "Quantidade", crescente: false },
+  { valor: "pct", rotulo: "% da frota", crescente: false },
+  { valor: "pctBr", rotulo: "% no Brasil", crescente: false },
+  { valor: "vsBr", rotulo: "vs. Brasil", crescente: false },
+  { valor: "tipo", rotulo: "Tipo (A–Z)", crescente: true },
+];
+
+/** Padrão da tabela: quantidade decrescente. */
+export const ORDEM_PADRAO_TIPOS_LUGAR: EstadoOrdemTiposLugar = {
+  coluna: "qtd",
+  crescente: false,
+};
+
+export function ehColunaOrdemTiposLugar(v: string): v is ColunaOrdemTiposLugar {
+  return ORDENS_TIPOS_LUGAR.some((o) => o.valor === v);
+}
+
+/** Direção do primeiro clique (numérico: desc; Tipo: A–Z). */
+export function direcaoInicialOrdemTiposLugar(
+  coluna: ColunaOrdemTiposLugar,
+): boolean {
+  return ORDENS_TIPOS_LUGAR.find((o) => o.valor === coluna)?.crescente ?? false;
+}
+
+/**
+ * Próximo estado ao clicar num cabeçalho: 1º clique usa a direção padrão da
+ * coluna; novo clique na mesma coluna inverte.
+ */
+export function proximaOrdemTiposLugar(
+  atual: EstadoOrdemTiposLugar,
+  clicada: ColunaOrdemTiposLugar,
+): EstadoOrdemTiposLugar {
+  if (atual.coluna === clicada) {
+    return { coluna: clicada, crescente: !atual.crescente };
+  }
+  return {
+    coluna: clicada,
+    crescente: direcaoInicialOrdemTiposLugar(clicada),
+  };
+}
+
+/**
+ * Razão (pct do lugar) / (pct no Brasil); null se faltar dado ou pctBr ≤ 0.
+ * Mesmo critério da coluna "vs. Brasil" na tabela.
+ */
+export function razaoVsBrasilTipo(l: LinhaTipo): number | null {
+  if (l.pct === null || l.pctBr === null || l.pctBr <= 0) return null;
+  return l.pct / l.pctBr;
+}
+
+/**
+ * Ordena as linhas por qualquer coluna. Nulls ficam no fim.
+ * Desempate: rótulo A–Z, depois coluna SENATRAN.
+ */
+export function ordenarLinhasTiposLugar(
+  linhas: readonly LinhaTipo[],
+  estado: EstadoOrdemTiposLugar,
+): LinhaTipo[] {
+  const { coluna, crescente } = estado;
+  const valor = (l: LinhaTipo): number | string | null => {
+    if (coluna === "tipo") return l.rotulo;
+    if (coluna === "qtd") return l.qtd;
+    if (coluna === "pct") return l.pct;
+    if (coluna === "pctBr") return l.pctBr;
+    return razaoVsBrasilTipo(l);
+  };
+  const desempate = (a: LinhaTipo, b: LinhaTipo) =>
+    a.rotulo.localeCompare(b.rotulo, "pt-BR") ||
+    a.coluna.localeCompare(b.coluna, "pt-BR");
+  return [...linhas].sort((a, b) => {
+    const va = valor(a);
+    const vb = valor(b);
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    if (typeof va === "string" && typeof vb === "string") {
+      const c = va.localeCompare(vb, "pt-BR");
+      return (crescente ? c : -c) || desempate(a, b);
+    }
+    const primario = crescente
+      ? (va as number) - (vb as number)
+      : (vb as number) - (va as number);
+    return primario || desempate(a, b);
+  });
+}
+
+/**
+ * Distribuição por tipo (sem o total), sem ordenar —
+ * use `ordenarLinhasTiposLugar` (padrão: quantidade desc).
+ */
+export function linhasDistribuicaoTipos(
   frota: Pick<Dados["frota"], "colunas">,
   tipos: { coluna: string; rotulo: string }[],
   lugar: AgregadoLugar,
@@ -356,8 +461,45 @@ export function distribuicaoTipos(
         pct: lugar.total > 0 ? (qtd / lugar.total) * 100 : null,
         pctBr: brasil.total > 0 ? (qtdBr / brasil.total) * 100 : null,
       };
-    })
-    .sort((a, b) => b.qtd - a.qtd || a.rotulo.localeCompare(b.rotulo, "pt-BR"));
+    });
+}
+
+/** Distribuição por tipo (sem o total), ordenada pela quantidade. */
+export function distribuicaoTipos(
+  frota: Pick<Dados["frota"], "colunas">,
+  tipos: { coluna: string; rotulo: string }[],
+  lugar: AgregadoLugar,
+  brasil: AgregadoLugar,
+): LinhaTipo[] {
+  return ordenarLinhasTiposLugar(
+    linhasDistribuicaoTipos(frota, tipos, lugar, brasil),
+    ORDEM_PADRAO_TIPOS_LUGAR,
+  );
+}
+
+/** CSV da distribuição por tipo (respeita a ordem recebida). */
+export function csvTiposLugar(linhas: readonly LinhaTipo[]): string {
+  return gerarCsv(
+    ["Tipo", "Quantidade", "% da frota", "% no Brasil", "vs. Brasil"],
+    linhas.map((l) => [
+      l.rotulo,
+      l.qtd,
+      numeroCsv(l.pct, 1),
+      numeroCsv(l.pctBr, 1),
+      numeroCsv(razaoVsBrasilTipo(l), 2),
+    ]),
+  );
+}
+
+/** Nome do arquivo CSV da tabela de tipos (estado ou região). */
+export function nomeArquivoCsvTiposLugar(lugar: {
+  tipo: "estado" | "regiao";
+  chave: string;
+}): string {
+  if (lugar.tipo === "estado") {
+    return `quantos-carros-${lugar.chave.toLowerCase()}-tipos.csv`;
+  }
+  return `quantos-carros-regiao-${lugar.chave}-tipos.csv`;
 }
 
 /** Crescimento em % do primeiro ao último valor; null se faltar dado ou o início for zero. */

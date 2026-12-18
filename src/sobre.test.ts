@@ -234,6 +234,12 @@ describe("página sobre", () => {
     expect(html).toContain("Baixar CSV também na Evolução da frota");
   });
 
+  it("menciona Distribuição por tipo ordenável em #/regiao e #/estado com CSV na ordem ativa", () => {
+    expect(html).toContain(
+      "em #/regiao e #/estado, a Distribuição por tipo de veículo também é ordenável pelos cabeçalhos (com Baixar CSV na ordem ativa)",
+    );
+  });
+
   it("menciona Sortear comparação nos comparadores de cidades, estados, marcas e modelos", () => {
     expect(html).toContain(
       "em #/comparar e #/comparar/estados, botão Sortear comparação",
