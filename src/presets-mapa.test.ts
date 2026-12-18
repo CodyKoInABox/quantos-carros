@@ -7,6 +7,7 @@ import type { Selecao } from "./selecao";
 import {
   MES_CRESCIMENTO_PRESET,
   PRESETS_MAPA,
+  SLUG_ADMINISTRATIVA_PRESET,
   SLUG_ALTA_POTENCIA_PRESET,
   SLUG_ARRENDAMENTO_PRESET,
   SLUG_BENEFICIO_TRIBUTARIO_PRESET,
@@ -43,8 +44,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 27 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(27);
+  it("tem 28 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(28);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -69,6 +70,7 @@ describe("PRESETS_MAPA", () => {
       "judicial",
       "beneficio-tributario",
       "leasing",
+      "administrativa",
       "brancos",
       "pretos",
       "prata",
@@ -596,6 +598,40 @@ describe("PRESETS_MAPA", () => {
     );
   });
 
+  it("administrativa usa restricao + slug restricao-administrativa", () => {
+    expect(DIMENSOES_MAPA).toContain("restricao");
+    expect(metaDim.mapa).toContain("restricao");
+    expect(SLUG_ADMINISTRATIVA_PRESET).toBe("restricao-administrativa");
+    const cats = metaDim.dimensoes.restricao?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_ADMINISTRATIVA_PRESET)).toBe(true);
+    const adm = cats.find((c) => c.slug === SLUG_ADMINISTRATIVA_PRESET)!;
+    expect(adm.rotulo).toBe("Restrição administrativa");
+
+    const p = presetPorId("administrativa")!;
+    expect(p.rotulo).toBe("Administrativa (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_ADMINISTRATIVA_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=restricao");
+    expect(qs).toContain(`valor=${SLUG_ADMINISTRATIVA_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "restricao",
+      valor: SLUG_ADMINISTRATIVA_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "administrativa",
+    );
+  });
+
   it("brancos usa cor + slug branca", () => {
     expect(DIMENSOES_MAPA).toContain("cor");
     expect(metaDim.mapa).toContain("cor");
@@ -1056,6 +1092,31 @@ describe("presetAtivo", () => {
     );
   });
 
+  it("reconhece administrativa sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "restricao", valor: SLUG_ADMINISTRATIVA_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("administrativa");
+    expect(presetPorId("administrativa")?.id).toBe("administrativa");
+    expect(presetPorId("administrativa")).not.toBe(presetPorId("financiados"));
+    expect(presetPorId("administrativa")).not.toBe(presetPorId("judicial"));
+    expect(presetPorId("administrativa")).not.toBe(presetPorId("roubo-furto"));
+    expect(presetPorId("administrativa")).not.toBe(
+      presetPorId("sem-restricao"),
+    );
+    expect(presetPorId("administrativa")).not.toBe(
+      presetPorId("beneficio-tributario"),
+    );
+    expect(presetPorId("administrativa")).not.toBe(presetPorId("leasing"));
+  });
+
   it("reconhece brancos e pretos sem ambiguidade", () => {
     expect(
       presetAtivo({
@@ -1294,7 +1355,7 @@ describe("presetAtivo", () => {
           veiculo: null,
           dimensao: {
             dim: "restricao",
-            valor: "restricao-administrativa",
+            valor: "reserva-de-dominio",
           },
         },
         periodo: PERIODO_ATUAL,
