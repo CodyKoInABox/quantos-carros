@@ -91,7 +91,10 @@ export function lerRota(
     };
   if (aba === "cidades")
     return { pagina: "comparar", cidades: [], aba: "cidades", itens: [] };
-  const m = /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/?$/.exec(hash);
+  // Aceita query (`?com_modelo=1`); a lógica do filtro fica em municipio-mm.ts.
+  const m = /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/?$/.exec(
+    hash.split("?")[0]!,
+  );
   if (m) return { pagina: "municipio", codigo: m[1]! };
   // Aceita query (`?com_modelo=1`); a lógica do filtro fica em pagina-mm.ts.
   const ma = /^#\/marca\/([a-z0-9-]+)\/?$/.exec(hash.split("?")[0]!);
