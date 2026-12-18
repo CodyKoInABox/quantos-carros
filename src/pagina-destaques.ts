@@ -34,7 +34,9 @@ import {
   hashRankingMarcasIdadeDestaques,
   hashRankingMarcasImportadosDestaques,
   hashRankingModelosDestaques,
+  hashRankingModelosEspalhadosDestaques,
   hashRankingModelosIdadeDestaques,
+  hashRankingModelosImportadosDestaques,
   lerFiltroDestaques,
   linkCompararTopMM,
   linkMapaCrescimento,
@@ -53,7 +55,9 @@ import {
   type ItemMarcaIdadeDestaque,
   type ItemMarcaImportadosDestaque,
   type ItemModeloDestaque,
+  type ItemModeloEspalhadosDestaque,
   type ItemModeloIdadeDestaque,
+  type ItemModeloImportadosDestaque,
   type RecordeMunicipio,
 } from "./destaques";
 import { carregarDetalhesMM } from "./ranking-mm";
@@ -574,6 +578,82 @@ function cartaoModelosIdade(
   });
 }
 
+function listaModelosImportados(itens: ItemModeloImportadosDestaque[]): string {
+  if (!itens.length) return `<p class="nota">Sem dados de modelos.</p>`;
+  return (
+    `<ol class="dst-podium">` +
+    itens
+      .map(
+        (m, i) =>
+          `<li><span class="dst-pos" aria-hidden="true">${i + 1}</span>` +
+          `<span class="dst-podium-texto">` +
+          `<a href="${esc(hashModelo(m.marcaSlug, m.slug))}">${esc(m.marcaNome)} ${esc(m.nome)}</a>` +
+          `<span class="dst-valor">${esc(pct1.format(m.pctImportados * 100))}% importados</span>` +
+          `<span class="dst-meta">${esc(formatarInteiro(m.total))} veículos</span>` +
+          `</span></li>`,
+      )
+      .join("") +
+    `</ol>`
+  );
+}
+
+function cartaoModelosImportados(
+  itens: ItemModeloImportadosDestaque[],
+): string {
+  return cartaoSimples({
+    titulo: "Modelos mais importados",
+    corpo: listaModelosImportados(itens),
+    nota: `Entre modelos com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos, sem “Sem modelo informado” (mesmo critério do ranking).`,
+    acoes: [
+      compararTop3MM(
+        linkCompararTopMM(
+          "modelos",
+          itens.map((m) => `${m.marcaSlug}/${m.slug}`),
+        ),
+      ),
+      `<a href="${esc(hashRankingModelosImportadosDestaques())}">Ver ranking</a>`,
+    ],
+  });
+}
+
+function listaModelosEspalhados(itens: ItemModeloEspalhadosDestaque[]): string {
+  if (!itens.length) return `<p class="nota">Sem dados de modelos.</p>`;
+  return (
+    `<ol class="dst-podium">` +
+    itens
+      .map(
+        (m, i) =>
+          `<li><span class="dst-pos" aria-hidden="true">${i + 1}</span>` +
+          `<span class="dst-podium-texto">` +
+          `<a href="${esc(hashModelo(m.marcaSlug, m.slug))}">${esc(m.marcaNome)} ${esc(m.nome)}</a>` +
+          `<span class="dst-valor">${esc(formatarInteiro(m.municipios))} município${m.municipios === 1 ? "" : "s"}</span>` +
+          `<span class="dst-meta">${esc(formatarInteiro(m.total))} veículos</span>` +
+          `</span></li>`,
+      )
+      .join("") +
+    `</ol>`
+  );
+}
+
+function cartaoModelosEspalhados(
+  itens: ItemModeloEspalhadosDestaque[],
+): string {
+  return cartaoSimples({
+    titulo: "Modelos mais espalhados no Brasil",
+    corpo: listaModelosEspalhados(itens),
+    nota: `Entre modelos com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos, sem “Sem modelo informado” (mesmo critério do ranking com esse piso).`,
+    acoes: [
+      compararTop3MM(
+        linkCompararTopMM(
+          "modelos",
+          itens.map((m) => `${m.marcaSlug}/${m.slug}`),
+        ),
+      ),
+      `<a href="${esc(hashRankingModelosEspalhadosDestaques())}">Ver ranking</a>`,
+    ],
+  });
+}
+
 function listaModelos(itens: ItemModeloDestaque[]): string {
   if (!itens.length) return `<p class="nota">Sem dados de modelos.</p>`;
   return (
@@ -766,7 +846,9 @@ function htmlMarcas(
         `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas mais importadas</h4><p class="carregando-mm">Carregando importados das marcas…</p></article>` +
         `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas mais espalhadas no Brasil</h4><p class="carregando-mm">Carregando…</p></article>` +
         `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos com frota mais nova</h4><p class="carregando-mm">Carregando idade média dos modelos…</p></article>` +
-        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos com frota mais antiga</h4><p class="carregando-mm">Carregando…</p></article>`
+        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos com frota mais antiga</h4><p class="carregando-mm">Carregando…</p></article>` +
+        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos mais importados</h4><p class="carregando-mm">Carregando importados dos modelos…</p></article>` +
+        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos mais espalhados no Brasil</h4><p class="carregando-mm">Carregando…</p></article>`
       );
     return (
       cartaoMarcasIdade(
@@ -790,7 +872,9 @@ function htmlMarcas(
         "Modelos com frota mais antiga",
         d.modelosMaisAntigos,
         "mais-antigos",
-      )
+      ) +
+      cartaoModelosImportados(d.modelosMaisImportados) +
+      cartaoModelosEspalhados(d.modelosMaisEspalhados)
     );
   };
   if (!pronto)
