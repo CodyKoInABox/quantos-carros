@@ -10,6 +10,13 @@ import {
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
 import {
+  PARAM_ORD,
+  aplicarOrdEmParams,
+  formatarOrdUrl,
+  lerOrdDoHash,
+  type EstadoOrdUrl,
+} from "./ordenacao-url";
+import {
   REGIOES as REGIOES_UF,
   regiaoDaUf,
   type Regiao,
@@ -36,16 +43,22 @@ export function pathMmCidades(escopo: EscopoUrlMmCidades): string {
     : hashModelo(escopo.marca, escopo.modelo);
 }
 
+/** O hash é `#/marca/<slug>`? Ignora query. */
+export function ehRotaMmMarca(hash: string): boolean {
+  return /^#\/marca\/[a-z0-9-]+\/?$/i.test(partesHash(hash)[0]);
+}
+
+/** O hash é `#/modelo/<marca>/<modelo>`? Ignora query. */
+export function ehRotaMmModelo(hash: string): boolean {
+  return /^#\/modelo\/[a-z0-9-]+\/[a-z0-9-]+\/?$/i.test(partesHash(hash)[0]);
+}
+
 /**
  * O hash é `#/marca/<slug>` ou `#/modelo/<marca>/<modelo>`? Ignora query
- * (`?q=`, `?com_modelo=1`, …).
+ * (`?q=`, `?com_modelo=1`, `?ord=`, …).
  */
 export function ehRotaMmCidades(hash: string): boolean {
-  const path = partesHash(hash)[0];
-  return (
-    /^#\/marca\/[a-z0-9-]+\/?$/i.test(path) ||
-    /^#\/modelo\/[a-z0-9-]+\/[a-z0-9-]+\/?$/i.test(path)
-  );
+  return ehRotaMmMarca(hash) || ehRotaMmModelo(hash);
 }
 
 /**
@@ -61,13 +74,16 @@ export function lerBuscaMmCidades(hash: string): string {
 
 /**
  * Hash canônico de `#/marca/<slug>` ou `#/modelo/<marca>/<modelo>` com busca
- * textual opcional (`?q=` omitido quando vazio após trim). Preserva os demais
- * query params de `hashAtual` quando o path for o mesmo (ex.: `?com_modelo=1`).
+ * textual opcional (`?q=` omitido quando vazio após trim) e ordenação
+ * opcional (`?ord=`). Preserva os demais query params de `hashAtual` quando
+ * o path for o mesmo (ex.: `?com_modelo=1`). Com `ord` indefinido, mantém
+ * `?ord=` já presente em `hashAtual`; `string` define; `null` remove.
  */
 export function hashMmCidades(
   escopo: EscopoUrlMmCidades,
   q: string = "",
   hashAtual: string = "",
+  ord?: string | null,
 ): string {
   const base = pathMmCidades(escopo);
   const pathAtual = partesHash(hashAtual)[0].replace(/\/$/, "");
@@ -76,6 +92,7 @@ export function hashMmCidades(
   const busca = q.trim().slice(0, MAX_BUSCA_MM_CIDADES);
   if (busca) p.set("q", busca);
   else p.delete("q");
+  aplicarOrdEmParams(p, ord);
   const qs = p.toString().replace(/\+/g, "%20");
   return base + (qs ? "?" + qs : "");
 }
@@ -84,22 +101,27 @@ export function hashMmCidades(
  * Atualiza o hash de `#/marca` / `#/modelo` via `history.replaceState` (não
  * `pushState`, para não poluir o histórico ao digitar letra a letra).
  * Retorna o hash canônico; só chama `replaceState` se mudou.
+ * `deps.ord` atualiza `?ord=` (`string` | `null`); omitido preserva o valor
+ * atual da URL.
  */
 export function sincronizarUrlMmCidades(
   escopo: EscopoUrlMmCidades,
   q: string,
   deps: {
-    hashAtual: string;
-    replaceState: (data: unknown, unused: string, url: string) => void;
-  } = {
-    hashAtual: typeof location !== "undefined" ? location.hash : "",
-    replaceState: (data, unused, url) => {
-      history.replaceState(data, unused, url);
-    },
-  },
+    hashAtual?: string;
+    replaceState?: (data: unknown, unused: string, url: string) => void;
+    ord?: string | null;
+  } = {},
 ): string {
-  const novo = hashMmCidades(escopo, q, deps.hashAtual);
-  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  const hashAtual =
+    deps.hashAtual ?? (typeof location !== "undefined" ? location.hash : "");
+  const replaceState =
+    deps.replaceState ??
+    ((data, unused, url) => {
+      history.replaceState(data, unused, url);
+    });
+  const novo = hashMmCidades(escopo, q, hashAtual, deps.ord);
+  if (novo !== hashAtual) replaceState(null, "", novo);
   return novo;
 }
 
@@ -241,6 +263,15 @@ export const ORDEM_CIDADES_MM_PADRAO: EstadoOrdemCidadesMM = {
   direcao: "desc",
 };
 
+/** Colunas válidas de `?ord=` na lista de cidades (`#/modelo/...`). */
+export const COLUNAS_ORD_CIDADES_MM: readonly ColunaOrdemCidadesMM[] = [
+  "nome",
+  "uf",
+  "qtd",
+  "porMil",
+  "pct",
+];
+
 export function ehColunaOrdemCidadesMM(v: string): v is ColunaOrdemCidadesMM {
   return (
     v === "nome" || v === "uf" || v === "qtd" || v === "porMil" || v === "pct"
@@ -252,6 +283,46 @@ export function direcaoPadraoColunaCidadesMM(
   coluna: ColunaOrdemCidadesMM,
 ): DirecaoOrdemCidadesMM {
   return coluna === "nome" || coluna === "uf" ? "asc" : "desc";
+}
+
+/**
+ * Lê a ordenação da lista de cidades em `#/modelo/...` (`?ord=`).
+ * Coluna inválida → padrão (qtd desc). Fora de `#/modelo/...`, devolve o padrão.
+ */
+export function lerOrdMmCidades(hash: string): EstadoOrdemCidadesMM {
+  if (!ehRotaMmModelo(hash)) return { ...ORDEM_CIDADES_MM_PADRAO };
+  return lerOrdDoHash(
+    hash,
+    COLUNAS_ORD_CIDADES_MM,
+    ORDEM_CIDADES_MM_PADRAO,
+    direcaoPadraoColunaCidadesMM,
+  );
+}
+
+/**
+ * Há `?ord=` com coluna válida em `#/modelo/...`? Usado para abrir a lista
+ * completa de cidades no carregamento (como `?q=`). Inválido / ausente → false.
+ */
+export function temOrdMmCidadesValido(hash: string): boolean {
+  if (!ehRotaMmModelo(hash)) return false;
+  const raw = (
+    new URLSearchParams(partesHash(hash)[1]).get(PARAM_ORD) ?? ""
+  ).trim();
+  if (!raw) return false;
+  const m = /^(.*)-(asc|desc)$/i.exec(raw);
+  if (m) return ehColunaOrdemCidadesMM(m[1]!);
+  return ehColunaOrdemCidadesMM(raw);
+}
+
+/** Serializa ordenação de cidades para `?ord=` (null = omitir / padrão). */
+export function formatarOrdMmCidades(
+  estado: EstadoOrdUrl<ColunaOrdemCidadesMM>,
+): string | null {
+  return formatarOrdUrl(
+    estado,
+    ORDEM_CIDADES_MM_PADRAO,
+    direcaoPadraoColunaCidadesMM,
+  );
 }
 
 /**
@@ -631,6 +702,15 @@ export const ORDEM_MODELOS_MM_PADRAO: EstadoOrdemModelosMM = {
   direcao: "desc",
 };
 
+/** Colunas válidas de `?ord=` na tabela de modelos (`#/marca/...`). */
+export const COLUNAS_ORD_MODELOS_MM: readonly ColunaOrdemModelosMM[] = [
+  "nome",
+  "qtd",
+  "pct",
+  "idade",
+  "ano",
+];
+
 export function ehColunaOrdemModelosMM(v: string): v is ColunaOrdemModelosMM {
   return (
     v === "nome" || v === "qtd" || v === "pct" || v === "idade" || v === "ano"
@@ -642,6 +722,31 @@ export function direcaoPadraoColunaModelosMM(
   coluna: ColunaOrdemModelosMM,
 ): DirecaoOrdemModelosMM {
   return coluna === "nome" ? "asc" : "desc";
+}
+
+/**
+ * Lê a ordenação da tabela de modelos em `#/marca/...` (`?ord=`).
+ * Coluna inválida → padrão (qtd desc). Fora de `#/marca/...`, devolve o padrão.
+ */
+export function lerOrdMmModelos(hash: string): EstadoOrdemModelosMM {
+  if (!ehRotaMmMarca(hash)) return { ...ORDEM_MODELOS_MM_PADRAO };
+  return lerOrdDoHash(
+    hash,
+    COLUNAS_ORD_MODELOS_MM,
+    ORDEM_MODELOS_MM_PADRAO,
+    direcaoPadraoColunaModelosMM,
+  );
+}
+
+/** Serializa ordenação de modelos para `?ord=` (null = omitir / padrão). */
+export function formatarOrdMmModelos(
+  estado: EstadoOrdUrl<ColunaOrdemModelosMM>,
+): string | null {
+  return formatarOrdUrl(
+    estado,
+    ORDEM_MODELOS_MM_PADRAO,
+    direcaoPadraoColunaModelosMM,
+  );
 }
 
 /**
