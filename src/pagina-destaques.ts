@@ -76,6 +76,7 @@ import {
   SLUG_MISTO,
   SLUG_TRACAO,
   SLUG_ESPECIAL,
+  SLUG_CORRIDA,
   SLUG_DIESEL,
   SLUG_EIXOS_PESADOS_MAPA,
   SLUG_ETANOL,
@@ -1548,6 +1549,26 @@ function htmlEvolucao(
         "Mais veículos especiais (%)",
         "Carregando o perfil de espécie…",
       );
+  const corrida = especiePronto
+    ? cartaoPodio({
+        id: "corrida",
+        titulo: "Mais veículos de corrida (%)",
+        linhas: d.corrida,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação da espécie Corrida (slug ${SLUG_CORRIDA}) na frota do município, dividida pela frota total da dimensão espécie (todas as categorias, inclusive sem informação — mesmo critério de combustível).`,
+          notaPisoRecorte(d.corrida, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "especie", SLUG_CORRIDA, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "corrida",
+        "Mais veículos de corrida (%)",
+        "Carregando o perfil de espécie…",
+      );
   const alienacao = restricaoPronto
     ? cartaoPodio({
         id: "alienacao-fiduciaria",
@@ -1936,6 +1957,7 @@ function htmlEvolucao(
     seTema(tema, "misto", misto) +
     seTema(tema, "tracao", tracao) +
     seTema(tema, "especial", especial) +
+    seTema(tema, "corrida", corrida) +
     seTema(tema, "alienacao-fiduciaria", alienacao) +
     seTema(tema, "restricao-judicial", judicial) +
     seTema(tema, "restricao-roubo-furto", rouboFurto) +
