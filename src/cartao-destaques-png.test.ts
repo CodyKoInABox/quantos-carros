@@ -139,6 +139,7 @@ function baseDestaques(
     gnv: [re("3304557", "Rio de Janeiro", "RJ", 4.1)],
     flex: [re("2507507", "João Pessoa", "PB", 82.1)],
     etanol: [re("5208707", "Goiânia", "GO", 6.4)],
+    gasolina: [re("4314902", "Porto Alegre", "RS", 35.2)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     colecao: [
       re("3550308", "São Paulo", "SP", 30.5, {

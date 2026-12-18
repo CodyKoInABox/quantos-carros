@@ -429,6 +429,13 @@ export function csvDestaques(
       "etanol",
       linhasRecorde("Mais veículos a etanol (%)", d.etanol, "%", pct),
     );
+  if (d.gasolina.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "gasolina",
+      linhasRecorde("Mais veículos a gasolina (%)", d.gasolina, "%", pct),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
