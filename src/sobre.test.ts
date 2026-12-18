@@ -185,6 +185,12 @@ describe("página sobre", () => {
     expect(html).toContain("Ferrari × Lamborghini × Porsche");
     expect(html).toContain("Porsche 911 × Ferrari 458");
     expect(html).toContain("botão Sortear comparação");
+    expect(html).toContain(
+      "em #/comparar e #/comparar/estados, botão Sortear comparação",
+    );
+    expect(html).toContain(
+      "em modelos exclui &quot;Sem modelo informado&quot;",
+    );
   });
 
   it("menciona filtros UF/favoritas em marca/modelo, Só exclusivas no município, país e top 25/CSV em exclusivos", () => {
@@ -212,6 +218,27 @@ describe("página sobre", () => {
     expect(html).toContain("Outras regiões do Brasil");
     expect(html).toContain(
       "chips por frota total e atalho Comparar regiões para #/comparar/regioes",
+    );
+  });
+
+  it("menciona Estado aleatório, Outro estado e Outra região", () => {
+    expect(html).toContain("Estado aleatório (respeitando o filtro ativo)");
+    expect(html).toContain("Outro estado");
+    expect(html).toContain("Outra região");
+  });
+
+  it("menciona Baixar CSV nas tabelas Veículos por tipo e Evolução da frota do município", () => {
+    expect(html).toContain(
+      "Baixar CSV nas tabelas Veículos por tipo e Evolução da frota",
+    );
+  });
+
+  it("menciona Sortear comparação nos comparadores de cidades, estados, marcas e modelos", () => {
+    expect(html).toContain(
+      "em #/comparar e #/comparar/estados, botão Sortear comparação",
+    );
+    expect(html).toContain(
+      "botão Sortear comparação (2 marcas ou 2 modelos distintos do dataset, preferindo frota relevante; em marcas preserva ?com_modelo=1; em modelos exclui &quot;Sem modelo informado&quot;)",
     );
   });
 
