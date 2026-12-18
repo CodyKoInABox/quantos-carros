@@ -49,12 +49,13 @@ import {
   carregarIndice,
   carregarMarca,
   marcasVizinhas,
+  modelosPorteParecido,
   outrosModelosDaMarca,
   resumirAnos,
   somarHistogramas,
   textoRazao,
 } from "./mm";
-import type { Histograma, IndiceMM, ModeloDaMarca } from "./mm";
+import type { Histograma, IndiceMM, Modelo, ModeloDaMarca } from "./mm";
 import { aplicarFotoRuntime, aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
@@ -903,6 +904,28 @@ function faixaOutrosModelos(
   );
 }
 
+/** Faixa com modelos de outras marcas e frota nacional parecida. */
+function faixaModelosPorteParecido(indice: IndiceMM, modelo: Modelo): string {
+  const res = modelosPorteParecido(modelo, indice);
+  if (!res || !res.modelos.length) return "";
+  const chips = res.modelos
+    .map(
+      (x) =>
+        `<a class="exc-vizinha-chip" href="${hashModelo(x.marcaSlug, x.slug)}">${esc(x.marcaNome)} ${esc(x.nome)} (${formatarInteiro(x.total)})</a>`,
+    )
+    .join("");
+  const comparar = res.compararSemelhantes
+    ? `<a class="cmp-link-cidade" href="${esc(res.compararSemelhantes)}">Comparar com semelhantes</a>`
+    : "";
+  return (
+    `<section class="secao exc-vizinhas">` +
+    `<h3>Modelos de porte parecido</h3>` +
+    `<div class="exc-vizinhas-chips">${chips}</div>` +
+    (comparar ? `<p class="exc-vizinhas-acoes">${comparar}</p>` : "") +
+    `</section>`
+  );
+}
+
 function voltar(
   veiculo?: { marca: string; modelo: string | null },
   exclusivaAleatoria = false,
@@ -1128,6 +1151,7 @@ export async function renderizarModelo(
       ]) +
       `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>` +
       faixaOutrosModelos(indice, marca.slug, marca.nome, modelo.slug) +
+      faixaModelosPorteParecido(indice, modelo) +
       secaoGeografia(c) +
       secaoCidades(c) +
       secaoAnos(c) +
