@@ -157,19 +157,59 @@ export function iconeEstrela(salvo: boolean): string {
   return salvo ? ESTRELA_CHEIA : ESTRELA_VAZIA;
 }
 
+/**
+ * Título / aria-label do botão de favoritar.
+ * Com nome+UF: "Favoritar São Paulo (SP)" / "Remover São Paulo (SP) das favoritas".
+ */
+export function rotuloAcessivelFavorito(
+  salvo: boolean,
+  nome?: string | null,
+  uf?: string | null,
+): string {
+  const n = (nome ?? "").trim();
+  const u = (uf ?? "").trim();
+  if (n && u) {
+    const quem = `${n} (${u})`;
+    return salvo ? `Remover ${quem} das favoritas` : `Favoritar ${quem}`;
+  }
+  return salvo ? "Remover dos favoritos" : "Salvar cidade nos favoritos";
+}
+
+/** Opções do botão de favoritar (rótulos contextualizados / ícone só). */
+export type OpcoesBotaoFavorito = {
+  /** Nome do município para aria-label/title (ex. "São Paulo"). */
+  nome?: string;
+  /** UF para aria-label/title (ex. "SP"). */
+  uf?: string;
+  /**
+   * Só o ícone visível; o texto "Favoritar"/"Favorita" fica em `.sr-only`.
+   * Útil em chips compactos (comparador).
+   */
+  soIcone?: boolean;
+};
+
 /** HTML do botão "Favoritar" / "Favorita" (mesmo estilo de Copiar link / Imprimir). */
 export function botaoFavorito(
   codigo: string,
   armazem: Armazem | null = armazemPadrao(),
+  opcoes: OpcoesBotaoFavorito = {},
 ): string {
   const salvo = ehFavorito(codigo, armazem);
   const rotulo = salvo ? "Favorita" : "Favoritar";
+  const nome = opcoes.nome?.trim() || "";
+  const uf = opcoes.uf?.trim() || "";
+  const acessivel = rotuloAcessivelFavorito(salvo, nome, uf);
+  const contextual = Boolean(nome && uf);
+  const dataNome = contextual ? ` data-favorito-nome="${esc(nome)}"` : "";
+  const dataUf = contextual ? ` data-favorito-uf="${esc(uf)}"` : "";
+  const ariaLabel = contextual ? ` aria-label="${esc(acessivel)}"` : "";
+  const spanClass = opcoes.soIcone ? ' class="sr-only"' : "";
   return (
-    `<button type="button" class="copiar-link btn-favorito" data-favorito="${esc(codigo)}" ` +
-    `aria-pressed="${salvo ? "true" : "false"}" ` +
-    `title="${salvo ? "Remover dos favoritos" : "Salvar cidade nos favoritos"}">` +
+    `<button type="button" class="copiar-link btn-favorito" data-favorito="${esc(codigo)}"${dataNome}${dataUf} ` +
+    `aria-pressed="${salvo ? "true" : "false"}"${ariaLabel} ` +
+    `title="${esc(acessivel)}">` +
     iconeEstrela(salvo) +
-    `<span>${rotulo}</span></button>`
+    `<span${spanClass}>${rotulo}</span></button>`
   );
 }
 
@@ -236,11 +276,12 @@ export function atualizarBotoesFavorito(
 ): void {
   for (const botao of raiz.querySelectorAll<HTMLElement>("[data-favorito]")) {
     if (botao.getAttribute("data-favorito") !== codigo) continue;
+    const nome = botao.getAttribute("data-favorito-nome");
+    const uf = botao.getAttribute("data-favorito-uf");
+    const acessivel = rotuloAcessivelFavorito(salvo, nome, uf);
     botao.setAttribute("aria-pressed", salvo ? "true" : "false");
-    botao.setAttribute(
-      "title",
-      salvo ? "Remover dos favoritos" : "Salvar cidade nos favoritos",
-    );
+    botao.setAttribute("title", acessivel);
+    if (nome && uf) botao.setAttribute("aria-label", acessivel);
     const rotulo = botao.querySelector("span");
     if (rotulo) rotulo.textContent = salvo ? "Favorita" : "Favoritar";
     const icone = botao.querySelector(".favorito-icone");

@@ -20,6 +20,7 @@ import {
   lerFavoritos,
   nomeArquivoCsvFavoritos,
   removerFavorito,
+  rotuloAcessivelFavorito,
 } from "./favoritos";
 import { htmlFavoritasComparar } from "./pagina-comparar";
 import type { Dados, Frota, Municipios } from "./dados";
@@ -182,6 +183,22 @@ describe("ehFavorito / alternarFavorito / removerFavorito", () => {
   });
 });
 
+describe("rotuloAcessivelFavorito", () => {
+  it("usa rótulos genéricos sem nome/UF", () => {
+    expect(rotuloAcessivelFavorito(false)).toBe("Salvar cidade nos favoritos");
+    expect(rotuloAcessivelFavorito(true)).toBe("Remover dos favoritos");
+  });
+
+  it("contextualiza com nome e UF", () => {
+    expect(rotuloAcessivelFavorito(false, "São Paulo", "SP")).toBe(
+      "Favoritar São Paulo (SP)",
+    );
+    expect(rotuloAcessivelFavorito(true, "São Paulo", "SP")).toBe(
+      "Remover São Paulo (SP) das favoritas",
+    );
+  });
+});
+
 describe("botaoFavorito", () => {
   it("monta markup com estrela vazia quando não é favorito", () => {
     const h = botaoFavorito(SP, armazem());
@@ -204,6 +221,22 @@ describe("botaoFavorito", () => {
     expect(h).toContain("Favorita");
     expect(h).toContain("favorito-icone-cheia");
     expect(h).toContain("Remover dos favoritos");
+  });
+
+  it("aceita nome/UF e modo só ícone (chips do comparador)", () => {
+    const h = botaoFavorito(SP, armazem(), {
+      nome: "São Paulo",
+      uf: "SP",
+      soIcone: true,
+    });
+    expect(h).toContain(`data-favorito="${SP}"`);
+    expect(h).toContain('data-favorito-nome="São Paulo"');
+    expect(h).toContain('data-favorito-uf="SP"');
+    expect(h).toContain('aria-pressed="false"');
+    expect(h).toContain('aria-label="Favoritar São Paulo (SP)"');
+    expect(h).toContain('title="Favoritar São Paulo (SP)"');
+    expect(h).toContain('class="sr-only"');
+    expect(h).toContain("Favoritar");
   });
 
   it("escapa o código no atributo", () => {
@@ -335,12 +368,22 @@ describe("htmlFavoritasComparar", () => {
 });
 
 /** Botão mínimo com o estado que `atualizarBotoesFavorito` / `ligarBotoesFavorito` mexem. */
-function botaoFake(codigo: string, salvo: boolean) {
+function botaoFake(
+  codigo: string,
+  salvo: boolean,
+  opcoes: { nome?: string; uf?: string } = {},
+) {
+  const acessivel = rotuloAcessivelFavorito(salvo, opcoes.nome, opcoes.uf);
   const attrs = new Map<string, string>([
     ["data-favorito", codigo],
     ["aria-pressed", salvo ? "true" : "false"],
-    ["title", salvo ? "Remover dos favoritos" : "Salvar cidade nos favoritos"],
+    ["title", acessivel],
   ]);
+  if (opcoes.nome && opcoes.uf) {
+    attrs.set("data-favorito-nome", opcoes.nome);
+    attrs.set("data-favorito-uf", opcoes.uf);
+    attrs.set("aria-label", acessivel);
+  }
   const span = { textContent: salvo ? "Favorita" : "Favoritar" };
   let iconeHtml = salvo ? "cheia" : "vazia";
   const icone = {
@@ -415,6 +458,21 @@ describe("atualizarBotoesFavorito / ligarBotoesFavorito", () => {
     expect(a.icone.className).toContain("favorito-icone-cheia");
     expect(outro.getAttribute("aria-pressed")).toBe("false");
     expect(outro.span.textContent).toBe("Favoritar");
+  });
+
+  it("atualiza aria-label contextual com nome e UF", () => {
+    const a = botaoFake(SP, false, { nome: "São Paulo", uf: "SP" });
+    const { raiz } = raizComBotoes([a]);
+    atualizarBotoesFavorito(SP, true, raiz);
+    expect(a.getAttribute("aria-pressed")).toBe("true");
+    expect(a.getAttribute("aria-label")).toBe(
+      "Remover São Paulo (SP) das favoritas",
+    );
+    expect(a.getAttribute("title")).toBe(
+      "Remover São Paulo (SP) das favoritas",
+    );
+    atualizarBotoesFavorito(SP, false, raiz);
+    expect(a.getAttribute("aria-label")).toBe("Favoritar São Paulo (SP)");
   });
 
   it("alterna no clique, sincroniza o DOM e chama aoMudar", () => {

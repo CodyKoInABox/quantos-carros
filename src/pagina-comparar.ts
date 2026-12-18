@@ -25,7 +25,11 @@ import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { tituloPagina } from "./titulos";
-import { favoritasParaComparar, lerFavoritos } from "./favoritos";
+import {
+  botaoFavorito,
+  favoritasParaComparar,
+  lerFavoritos,
+} from "./favoritos";
 import {
   renderizarComposicaoComparativa,
   tipoDominanteFrota,
@@ -141,6 +145,12 @@ function seletor(cs: Cidade[], codigos: string[]): string {
         `<li class="cmp-ficha" style="--cmp-cor:${c.cor}">` +
         amostra(c, i) +
         `<a href="${esc(hashMunicipio(c.codigo, c.nome))}">${nomeCurto(c)}</a>` +
+        // Estrela compacta (mesmo btn-favorito do município/mapa); oculta em @media print.
+        botaoFavorito(c.codigo, undefined, {
+          nome: c.nome,
+          uf: c.uf,
+          soIcone: true,
+        }) +
         `<span class="cmp-ficha-acoes">` +
         (cs.length > 1
           ? `<button type="button" data-mover="-1" data-i="${i}" aria-label="Mover ${esc(c.nome)} para a esquerda"${i === 0 ? " disabled" : ""}>←</button>` +
