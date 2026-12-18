@@ -3877,9 +3877,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
         "verde",
       );
     }
-    expect(BUSCA_CARTAO_DESTAQUE.verde.titulo).toBe(
-      "Mais veículos verdes (%)",
-    );
+    expect(BUSCA_CARTAO_DESTAQUE.verde.titulo).toBe("Mais veículos verdes (%)");
   });
 });
 
