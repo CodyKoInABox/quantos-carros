@@ -112,6 +112,11 @@ export const SLUG_ESPECIAIS_PRESET = "especial";
 export const SLUG_CORRIDA_PRESET = "corrida";
 
 /**
+ * Categoria "5 ou mais eixos" em `dim/meta.json` → `eixos` (`5-ou-mais`).
+ */
+export const SLUG_5_OU_MAIS_EIXOS_PRESET = "5-ou-mais";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -631,6 +636,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "especie", valor: SLUG_CORRIDA_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "eixos-5-ou-mais",
+    rotulo: "5+ eixos (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "eixos", valor: SLUG_5_OU_MAIS_EIXOS_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
