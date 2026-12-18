@@ -978,9 +978,7 @@ describe("csvDestaques — veículos brancos, pretos, prata e pesados (3+ eixos)
     expect(l.some((x) => x.startsWith("Mais veículos pretos (%);"))).toBe(
       false,
     );
-    expect(l.some((x) => x.startsWith("Mais veículos prata (%);"))).toBe(
-      false,
-    );
+    expect(l.some((x) => x.startsWith("Mais veículos prata (%);"))).toBe(false);
     expect(
       l.some((x) => x.startsWith("Mais veículos pesados (3+ eixos, %);")),
     ).toBe(false);
