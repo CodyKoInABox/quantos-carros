@@ -848,11 +848,46 @@ function ordenarMarcas(
   return ordenarLinhasMarcasExclusivos(marcas, ordem, total);
 }
 
-function marcaBateBusca(marca: MarcaExclusiva, termo: string): boolean {
-  if (!termo) return true;
-  if (normalizar(marca.nome).includes(termo)) return true;
-  if (normalizar(marca.origem).includes(termo)) return true;
-  return marca.topModelos.some((m) => normalizar(m.nome).includes(termo));
+/**
+ * Filtro instantâneo por nome de marca, origem e/ou top modelos (catálogo de
+ * marcas em `#/exclusivos`). Insensível a maiúsculas e acentos (NFD). Texto
+ * vazio = tudo (cópia rasa). Opera só sobre a lista recebida (já restrita ao
+ * modo Carros/Motos e aos demais filtros do recorte).
+ */
+export function filtrarMarcasExclusivos<
+  T extends {
+    nome: string;
+    origem: string;
+    topModelos: readonly { nome: string }[];
+  },
+>(linhas: readonly T[], texto: string): T[] {
+  const q = normalizar(texto);
+  if (!q) return [...linhas];
+  return linhas.filter((m) => {
+    if (normalizar(m.nome).includes(q)) return true;
+    if (normalizar(m.origem).includes(q)) return true;
+    return m.topModelos.some((mod) => normalizar(mod.nome).includes(q));
+  });
+}
+
+/**
+ * Contagem ao vivo do catálogo de marcas exclusivas.
+ * Com filtro ativo: `"Mostrando X de Y marcas"`; sem matches: mensagem clara;
+ * sem filtro: `"Y no total"`.
+ */
+export function textoContagemMarcasExclusivos(
+  filtrados: number,
+  total: number,
+  filtrando: boolean,
+): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  if (filtrando && filtrados === 0)
+    return "Nenhuma marca corresponde a este filtro";
+  if (filtrando) {
+    const rotulo = total === 1 ? "marca" : "marcas";
+    return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
+  }
+  return `${n(total)} no total`;
 }
 
 export interface FatiaComposicaoExclusivos {
@@ -960,7 +995,6 @@ export function filtrarOrdenarExclusivos(
     pais: string;
   },
 ): ExclusivosMontados {
-  const termo = normalizar(estado.busca);
   const pais = (estado.pais ?? "").trim();
   const ordem = normalizarOrdemExclusivos(
     estado.ordem ?? ORDEM_EXCLUSIVOS_PADRAO,
@@ -971,11 +1005,12 @@ export function filtrarOrdenarExclusivos(
     marcas: MarcaExclusiva[];
   }[] = [];
   for (const g of dados.grupos) {
-    const marcas = g.marcas.filter((m) => {
+    const semBusca = g.marcas.filter((m) => {
       if (pais && slugPaisOrigem(m.origem) !== pais) return false;
       if (estado.raras && !m.raridade) return false;
-      return marcaBateBusca(m, termo);
+      return true;
     });
+    const marcas = filtrarMarcasExclusivos(semBusca, estado.busca);
     if (!marcas.length) continue;
     filtradosPorGrupo.push({ id: g.id, rotulo: g.rotulo, marcas });
   }
