@@ -87,6 +87,7 @@ import {
   SLUG_VERDE,
   SLUG_ARRENDAMENTO,
   SLUG_RESTRICAO_ADMINISTRATIVA,
+  SLUG_RESERVA_DE_DOMINIO,
   SLUG_BENEFICIO_TRIBUTARIO,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
@@ -535,7 +536,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
     expect(porTema.combustivel).toBe(7); // elétricos, diesel, gnv, flex, etanol, gasolina, predominante
-    expect(porTema["perfil-restricoes"]).toBe(22); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, brancos, pretos, prata, vermelhos, cinza, azul, verde, pesados, cor
+    expect(porTema["perfil-restricoes"]).toBe(23); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, pesados, cor
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
       porTema["frota-motorizacao"] +
@@ -569,6 +570,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "beneficio-tributario",
       "arrendamento",
       "restricao-administrativa",
+      "reserva-de-dominio",
       "brancos",
       "pretos",
       "prata",
@@ -705,6 +707,24 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
     ).toBe(true);
     expect(
       cartaoCorrespondeABusca("restricao-administrativa", "impedimento", d),
+    ).toBe(true);
+    expect(cartaoCorrespondeABusca("reserva-de-dominio", "reserva", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("reserva-de-dominio", "dominio", d)).toBe(
+      true,
+    );
+    expect(
+      cartaoCorrespondeABusca("reserva-de-dominio", "reserva de dominio", d),
+    ).toBe(true);
+    expect(cartaoCorrespondeABusca("reserva-de-dominio", "restricao", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("reserva-de-dominio", "gravame", d)).toBe(
+      true,
+    );
+    expect(
+      cartaoCorrespondeABusca("reserva-de-dominio", "financiamento", d),
     ).toBe(true);
     expect(cartaoCorrespondeABusca("onibus-pct", "onibus", d)).toBe(true);
     expect(cartaoCorrespondeABusca("caminhoes-por-mil", "caminhoes", d)).toBe(
@@ -1150,7 +1170,7 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
     ).toBe("/quantos-carros/?dim=especie&valor=especial&metrica=pct&uf=RJ");
   });
 
-  it("abre restrição nos slugs de alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento e restrição administrativa", () => {
+  it("abre restrição nos slugs de alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa e reserva de domínio", () => {
     expect(
       linkMapaDimensao(
         "/quantos-carros/",
@@ -1251,6 +1271,28 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
       ),
     ).toBe(
       "/quantos-carros/?dim=restricao&valor=restricao-administrativa&metrica=pct&uf=RJ",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "restricao",
+        SLUG_RESERVA_DE_DOMINIO,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=restricao&valor=reserva-de-dominio&metrica=pct",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "restricao",
+        SLUG_RESERVA_DE_DOMINIO,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=restricao&valor=reserva-de-dominio&metrica=pct&uf=SP",
     );
   });
 
@@ -1446,6 +1488,7 @@ describe("montarDestaques com recorte", () => {
       ...d.beneficioTributario,
       ...d.arrendamento,
       ...d.restricaoAdministrativa,
+      ...d.reservaDeDominio,
       ...d.brancos,
       ...d.pretos,
       ...d.prata,
@@ -1503,6 +1546,7 @@ describe("montarDestaques com recorte", () => {
       ...d.beneficioTributario,
       ...d.arrendamento,
       ...d.restricaoAdministrativa,
+      ...d.reservaDeDominio,
       ...d.brancos,
       ...d.pretos,
       ...d.prata,
@@ -1558,6 +1602,7 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.beneficioTributario)).toBe(true);
       expect(Array.isArray(d.arrendamento)).toBe(true);
       expect(Array.isArray(d.restricaoAdministrativa)).toBe(true);
+      expect(Array.isArray(d.reservaDeDominio)).toBe(true);
       expect(Array.isArray(d.brancos)).toBe(true);
       expect(Array.isArray(d.pretos)).toBe(true);
       expect(Array.isArray(d.prata)).toBe(true);
@@ -2676,8 +2721,8 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
   });
 });
 
-describe("alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, arrendamento e restrição administrativa", () => {
-  it("slugs batem com o meta (judical sem i no SENATRAN; roubo/furto; sem restrição; benefício tributário; arrendamento; restrição administrativa)", () => {
+describe("alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa e reserva de domínio", () => {
+  it("slugs batem com o meta (judical sem i no SENATRAN; roubo/furto; sem restrição; benefício tributário; arrendamento; restrição administrativa; reserva de domínio)", () => {
     expect(categoriasRest).toContain(SLUG_ALIENACAO_FIDUCIARIA);
     expect(categoriasRest).toContain(SLUG_RESTRICAO_JUDICIAL);
     expect(categoriasRest).toContain(SLUG_RESTRICAO_ROUBO_FURTO);
@@ -2685,6 +2730,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(categoriasRest).toContain(SLUG_BENEFICIO_TRIBUTARIO);
     expect(categoriasRest).toContain(SLUG_ARRENDAMENTO);
     expect(categoriasRest).toContain(SLUG_RESTRICAO_ADMINISTRATIVA);
+    expect(categoriasRest).toContain(SLUG_RESERVA_DE_DOMINIO);
     expect(SLUG_ALIENACAO_FIDUCIARIA).toBe("alienacao-fiduciaria");
     expect(SLUG_RESTRICAO_JUDICIAL).toBe("restricao-judical");
     expect(SLUG_RESTRICAO_ROUBO_FURTO).toBe("restricao-por-roubo-e-furto");
@@ -2692,6 +2738,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(SLUG_BENEFICIO_TRIBUTARIO).toBe("restricao-beneficiario-tributario");
     expect(SLUG_ARRENDAMENTO).toBe("arrendamento");
     expect(SLUG_RESTRICAO_ADMINISTRATIVA).toBe("restricao-administrativa");
+    expect(SLUG_RESERVA_DE_DOMINIO).toBe("reserva-de-dominio");
     const rotuloJudicial = dimMeta.dimensoes.restricao.categorias.find(
       (c) => c.slug === SLUG_RESTRICAO_JUDICIAL,
     )?.rotulo;
@@ -2716,6 +2763,10 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       (c) => c.slug === SLUG_RESTRICAO_ADMINISTRATIVA,
     )?.rotulo;
     expect(rotuloAdm).toBe("Restrição administrativa");
+    const rotuloReserva = dimMeta.dimensoes.restricao.categorias.find(
+      (c) => c.slug === SLUG_RESERVA_DE_DOMINIO,
+    )?.rotulo;
+    expect(rotuloReserva).toBe("Reserva de domínio");
   });
 
   it("alienação fiduciária (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
@@ -3155,7 +3206,81 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     );
   });
 
-  it("alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento e restrição administrativa respeitam recorte por UF e região", () => {
+  it("reserva de domínio (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.reservaDeDominio.length).toBe(3);
+    for (const l of d.reservaDeDominio) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.reservaDeDominio.length; i++)
+      expect(d.reservaDeDominio[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.reservaDeDominio[i]!.valor,
+      );
+
+    const direto = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_RESERVA_DE_DOMINIO,
+      3,
+    );
+    expect(d.reservaDeDominio.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    const iSp = restricaoMapa.municipios.indexOf(3550308);
+    const iRd = categoriasRest.indexOf(SLUG_RESERVA_DE_DOMINIO);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    expect(iRd).toBeGreaterThanOrEqual(0);
+    const qtd = restricaoMapa.v[iSp]![iRd]!;
+    const cTotal = dados.frota.colunas.indexOf("TOTAL");
+    const total = dados.frota.municipios["3550308"]![cTotal]!;
+    const esperado = (qtd / total) * 100;
+    const diretoSp = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_RESERVA_DE_DOMINIO,
+      5571,
+    ).find((x) => x.codigo === "3550308");
+    expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
+  });
+
+  it("cartão reserva de domínio entra em perfil-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("reserva-de-dominio", "perfil-restricoes")).toBe(
+      true,
+    );
+    expect(cartaoPertenceAoTema("reserva-de-dominio", "combustivel")).toBe(
+      false,
+    );
+    expect(
+      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+    ).toContain("reserva-de-dominio");
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "reserva",
+      "dominio",
+      "reserva de dominio",
+      "restricao",
+      "gravame",
+      "financiamento",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "reserva-de-dominio",
+      );
+      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+        "reserva-de-dominio",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["reserva-de-dominio"].titulo).toBe(
+      "Mais veículos com reserva de domínio (%)",
+    );
+  });
+
+  it("alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa e reserva de domínio respeitam recorte por UF e região", () => {
     const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
     expect(pr.alienacaoFiduciaria.length).toBeGreaterThan(0);
     expect(pr.restricaoJudicial.length).toBeGreaterThan(0);
@@ -3164,6 +3289,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(pr.beneficioTributario.length).toBeGreaterThan(0);
     expect(pr.arrendamento.length).toBeGreaterThan(0);
     expect(pr.restricaoAdministrativa.length).toBeGreaterThan(0);
+    expect(pr.reservaDeDominio.length).toBeGreaterThan(0);
     for (const l of [
       ...pr.alienacaoFiduciaria,
       ...pr.restricaoJudicial,
@@ -3172,6 +3298,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       ...pr.beneficioTributario,
       ...pr.arrendamento,
       ...pr.restricaoAdministrativa,
+      ...pr.reservaDeDominio,
     ]) {
       expect(l.uf).toBe("PR");
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -3189,6 +3316,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(ne.beneficioTributario.length).toBeGreaterThan(0);
     expect(ne.arrendamento.length).toBeGreaterThan(0);
     expect(ne.restricaoAdministrativa.length).toBeGreaterThan(0);
+    expect(ne.reservaDeDominio.length).toBeGreaterThan(0);
     for (const l of [
       ...ne.alienacaoFiduciaria,
       ...ne.restricaoJudicial,
@@ -3197,13 +3325,14 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       ...ne.beneficioTributario,
       ...ne.arrendamento,
       ...ne.restricaoAdministrativa,
+      ...ne.reservaDeDominio,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });
 
-  it("sem dados de restrição, alienação/judicial/roubo/furto/sem restrição/benefício tributário/arrendamento/restrição administrativa ficam vazios", () => {
+  it("sem dados de restrição, alienação/judicial/roubo/furto/sem restrição/benefício tributário/arrendamento/restrição administrativa/reserva de domínio ficam vazios", () => {
     const d = montarDestaques(dados, {
       historico,
       combustivel: extras.combustivel,
@@ -3217,6 +3346,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(d.beneficioTributario).toEqual([]);
     expect(d.arrendamento).toEqual([]);
     expect(d.restricaoAdministrativa).toEqual([]);
+    expect(d.reservaDeDominio).toEqual([]);
   });
 
   it("piso populacional: ninguém abaixo de 50 mil no top", () => {
@@ -3269,7 +3399,14 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       SLUG_RESTRICAO_ADMINISTRATIVA,
       20,
     );
-    for (const l of [...af, ...rj, ...rf, ...sr, ...bt, ...ar, ...ra]) {
+    const rd = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_RESERVA_DE_DOMINIO,
+      20,
+    );
+    for (const l of [...af, ...rj, ...rf, ...sr, ...bt, ...ar, ...ra, ...rd]) {
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });
