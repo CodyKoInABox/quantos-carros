@@ -2,11 +2,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   HASH_MAPA,
   ROTAS_ACORDE_G,
+  SELETOR_COM_MODELO,
   TEMPO_ACORDE_G_MS,
   acaoEsc,
+  acionarComModelo,
   botaoCidadeAleatoria,
   codigoDaRota,
+  controleComModeloVisivel,
   deveAlternarAjuda,
+  deveAlternarComModelo,
   deveAlternarTema,
   deveBaixarCartaoPng,
   deveBaixarCsv,
@@ -564,6 +568,49 @@ describe("atalho s (sortear duelo)", () => {
   });
 });
 
+describe("atalho m (com_modelo)", () => {
+  it("ativa com m/M fora de campos e sem modificadores", () => {
+    expect(deveAlternarComModelo({ key: "m" }, { tagName: "BODY" })).toBe(true);
+    expect(deveAlternarComModelo({ key: "M" }, null)).toBe(true);
+  });
+
+  it("ignora campos de texto, modificadores, Shift e composição", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(deveAlternarComModelo({ key: "m" }, { tagName: tag })).toBe(false);
+    }
+    expect(
+      deveAlternarComModelo(
+        { key: "m" },
+        { tagName: "DIV", isContentEditable: true },
+      ),
+    ).toBe(false);
+    expect(deveAlternarComModelo({ key: "m", ctrlKey: true }, null)).toBe(
+      false,
+    );
+    expect(deveAlternarComModelo({ key: "m", metaKey: true }, null)).toBe(
+      false,
+    );
+    expect(deveAlternarComModelo({ key: "m", altKey: true }, null)).toBe(false);
+    expect(deveAlternarComModelo({ key: "m", shiftKey: true }, null)).toBe(
+      false,
+    );
+    expect(
+      deveAlternarComModelo({ key: "m", defaultPrevented: true }, null),
+    ).toBe(false);
+    expect(deveAlternarComModelo({ key: "m", isComposing: true }, null)).toBe(
+      false,
+    );
+    expect(deveAlternarComModelo({ key: "s" }, null)).toBe(false);
+  });
+
+  it("cede para g+m (Mapa) quando o acorde g está pendente", () => {
+    expect(Object.keys(ROTAS_ACORDE_G)).toContain("m");
+    expect(ROTAS_ACORDE_G.m).toBe(HASH_MAPA);
+    expect(deveAlternarComModelo({ key: "m" }, null, true)).toBe(false);
+    expect(deveAlternarComModelo({ key: "m" }, null, false)).toBe(true);
+  });
+});
+
 describe("botões inverter ordem / sortear duelo (visibilidade)", () => {
   function botoesMock() {
     const click = vi.fn();
@@ -661,6 +708,88 @@ describe("botões inverter ordem / sortear duelo (visibilidade)", () => {
     expect(sort.botaoDesabilitado.click).not.toHaveBeenCalled();
     expect(() =>
       acionarSortearDuelo({
+        querySelectorAll() {
+          return [];
+        },
+      } as unknown as Document),
+    ).not.toThrow();
+  });
+});
+
+describe("controle com_modelo (visibilidade)", () => {
+  function controleMock(
+    opcoes: {
+      tagName?: string;
+      id?: string;
+      hidden?: boolean;
+      disabled?: boolean;
+      dataAttr?: boolean;
+    } = {},
+  ) {
+    const self = {
+      tagName: opcoes.tagName ?? "INPUT",
+      id: opcoes.id ?? "rmm-com-modelo",
+      hidden: !!opcoes.hidden,
+      disabled: !!opcoes.disabled,
+      click: vi.fn(),
+      closest(sel: string) {
+        return sel === "[hidden]" && opcoes.hidden ? self : null;
+      },
+      getClientRects() {
+        return opcoes.hidden || opcoes.disabled
+          ? []
+          : [{ width: 1, height: 1 }];
+      },
+      matches(sel: string) {
+        if (sel === SELETOR_COM_MODELO) return true;
+        return false;
+      },
+    };
+    return self;
+  }
+
+  it("aciona checkbox, botão ou link visível e habilitado", () => {
+    for (const tag of ["INPUT", "BUTTON", "A"] as const) {
+      const ctrl = controleMock({
+        tagName: tag,
+        id: tag === "INPUT" ? "mm-com-modelo" : "exc-com-modelo",
+      });
+      const docOk = {
+        querySelectorAll(sel: string) {
+          return sel === SELETOR_COM_MODELO ? [ctrl] : [];
+        },
+      } as unknown as Document;
+      expect(controleComModeloVisivel(docOk)).toBe(ctrl);
+      acionarComModelo(docOk);
+      expect(ctrl.click).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("cobre os ids das páginas e [data-com-modelo]", () => {
+    expect(SELETOR_COM_MODELO).toContain("#rmm-com-modelo");
+    expect(SELETOR_COM_MODELO).toContain("#mm-com-modelo");
+    expect(SELETOR_COM_MODELO).toContain("#exc-com-modelo");
+    expect(SELETOR_COM_MODELO).toContain("#cmp-mm-com-modelo");
+    expect(SELETOR_COM_MODELO).toContain("[data-com-modelo]");
+  });
+
+  it("silencia quando oculto, desabilitado ou ausente", () => {
+    const oculto = controleMock({ hidden: true });
+    const desabilitado = controleMock({
+      id: "cmp-mm-com-modelo",
+      disabled: true,
+    });
+    const docAusente = {
+      querySelectorAll(sel: string) {
+        return sel === SELETOR_COM_MODELO ? [oculto, desabilitado] : [];
+      },
+    } as unknown as Document;
+    expect(controleComModeloVisivel(docAusente)).toBe(null);
+    acionarComModelo(docAusente);
+    expect(oculto.click).not.toHaveBeenCalled();
+    expect(desabilitado.click).not.toHaveBeenCalled();
+    expect(() =>
+      acionarComModelo({
         querySelectorAll() {
           return [];
         },
@@ -877,8 +1006,9 @@ describe("markup da ajuda", () => {
     expect(html).toContain("Inverter ordem no comparador");
     expect(html).toContain("<kbd>s</kbd>");
     expect(html).toContain("Sortear duelo no comparador");
-    expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>m</kbd>");
+    expect(html).toContain('Alternar Ignorar "Sem modelo informado"');
+    expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>b</kbd>");
     expect(html).toContain("<kbd>r</kbd>");
     expect(html).toContain("<kbd>u</kbd>");
@@ -976,6 +1106,7 @@ function docAtalhos() {
   let filtrosTabela: unknown[] = [];
   let botoesInverter: unknown[] = [];
   let botoesSortear: unknown[] = [];
+  let controlesComModelo: unknown[] = [];
 
   const bodyKids: unknown[] = [];
   const body = {
@@ -1019,6 +1150,7 @@ function docAtalhos() {
       if (sel === 'input[type="search"]') return filtrosTabela;
       if (sel === "[data-inverter-ordem]") return botoesInverter;
       if (sel === "[data-sortear-duelo]") return botoesSortear;
+      if (sel === SELETOR_COM_MODELO) return controlesComModelo;
       return [];
     },
   };
@@ -1038,6 +1170,9 @@ function docAtalhos() {
     },
     setBotoesSortear(els: unknown[]) {
       botoesSortear = els;
+    },
+    setControlesComModelo(els: unknown[]) {
+      controlesComModelo = els;
     },
     setAtivo(el: HTMLElement | null) {
       ativo = el;
@@ -1753,6 +1888,112 @@ describe("ligarAtalhos (integração)", () => {
     expect(oculto.click).not.toHaveBeenCalled();
     expect(desabilitado.click).not.toHaveBeenCalled();
     const evAusente = ctx2.dispararKey({ key: "s" });
+    expect(evAusente.preventDefault).not.toHaveBeenCalled();
+  });
+
+  it("aciona m no controle com_modelo visível; g+m navega para o mapa", () => {
+    function controleMock(
+      opcoes: {
+        tagName?: string;
+        hidden?: boolean;
+        disabled?: boolean;
+      } = {},
+    ) {
+      const self = {
+        tagName: opcoes.tagName ?? "INPUT",
+        hidden: !!opcoes.hidden,
+        disabled: !!opcoes.disabled,
+        click: vi.fn(),
+        closest(sel: string) {
+          return sel === "[hidden]" && opcoes.hidden ? self : null;
+        },
+        getClientRects() {
+          return opcoes.hidden || opcoes.disabled
+            ? []
+            : [{ width: 1, height: 1 }];
+        },
+      };
+      return self;
+    }
+
+    const checkbox = controleMock({ tagName: "INPUT" });
+    const ctx = docAtalhos();
+    ctx.setControlesComModelo([checkbox]);
+    const rotas: string[] = [];
+    ligarAtalhos(
+      {
+        busca: ctx.busca,
+        raizAjuda: ctx.doc.body,
+        irPara: (h) => rotas.push(h),
+      },
+      ctx.doc,
+    );
+
+    const evM = ctx.dispararKey({ key: "m" });
+    expect(evM.preventDefault).toHaveBeenCalled();
+    expect(checkbox.click).toHaveBeenCalledTimes(1);
+
+    // M maiúsculo também aciona.
+    checkbox.click.mockClear();
+    const evMaiusculo = ctx.dispararKey({ key: "M" });
+    expect(evMaiusculo.preventDefault).toHaveBeenCalled();
+    expect(checkbox.click).toHaveBeenCalledTimes(1);
+
+    // Dentro de input / com modificadores: não aciona.
+    checkbox.click.mockClear();
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      ctx.dispararKey({ key: "m" }, { tagName: tag });
+    }
+    ctx.dispararKey({ key: "m", ctrlKey: true });
+    ctx.dispararKey({ key: "m", metaKey: true });
+    ctx.dispararKey({ key: "m", altKey: true });
+    ctx.dispararKey({ key: "m", shiftKey: true });
+    expect(checkbox.click).not.toHaveBeenCalled();
+
+    // Com ajuda aberta: não aciona.
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(true);
+    ctx.dispararKey({ key: "m" });
+    expect(checkbox.click).not.toHaveBeenCalled();
+    ctx.dispararKey({ key: "?" }); // fecha ajuda
+    expect(ctx.dialog.open).toBe(false);
+
+    // Acorde g+m: navega para o mapa; m isolado não dispara o toggle.
+    checkbox.click.mockClear();
+    ctx.dispararKey({ key: "g" });
+    ctx.dispararKey({ key: "m" });
+    expect(checkbox.click).not.toHaveBeenCalled();
+    expect(rotas.at(-1)).toBe(HASH_MAPA);
+
+    // Botão e link também são acionados quando visíveis.
+    for (const tag of ["BUTTON", "A"] as const) {
+      const ctrl = controleMock({ tagName: tag });
+      const ctxTag = docAtalhos();
+      ctxTag.setControlesComModelo([ctrl]);
+      ligarAtalhos(
+        { busca: ctxTag.busca, raizAjuda: ctxTag.doc.body },
+        ctxTag.doc,
+      );
+      const ev = ctxTag.dispararKey({ key: "m" });
+      expect(ev.preventDefault).toHaveBeenCalled();
+      expect(ctrl.click).toHaveBeenCalledTimes(1);
+    }
+
+    // Oculto / desabilitado / ausente: não preventDefault.
+    const oculto = controleMock({ hidden: true });
+    const desabilitado = controleMock({ disabled: true });
+    const ctx2 = docAtalhos();
+    ctx2.setControlesComModelo([oculto, desabilitado]);
+    ligarAtalhos({ busca: ctx2.busca, raizAjuda: ctx2.doc.body }, ctx2.doc);
+    const evOculto = ctx2.dispararKey({ key: "m" });
+    expect(evOculto.preventDefault).not.toHaveBeenCalled();
+    expect(oculto.click).not.toHaveBeenCalled();
+    expect(desabilitado.click).not.toHaveBeenCalled();
+
+    const ctx3 = docAtalhos();
+    ctx3.setControlesComModelo([]);
+    ligarAtalhos({ busca: ctx3.busca, raizAjuda: ctx3.doc.body }, ctx3.doc);
+    const evAusente = ctx3.dispararKey({ key: "m" });
     expect(evAusente.preventDefault).not.toHaveBeenCalled();
   });
 
