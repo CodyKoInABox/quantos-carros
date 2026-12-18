@@ -30,7 +30,9 @@ import {
   POP_MINIMA_DESTAQUES,
   atalhosRegiaoDestaques,
   hashDestaques,
+  hashRankingMarcasEspalhadosDestaques,
   hashRankingMarcasIdadeDestaques,
+  hashRankingMarcasImportadosDestaques,
   hashRankingModelosDestaques,
   hashRankingModelosIdadeDestaques,
   lerFiltroDestaques,
@@ -47,7 +49,9 @@ import {
   type ExtrasDestaques,
   type FiltroDestaques,
   type ItemMarcaDestaque,
+  type ItemMarcaEspalhadosDestaque,
   type ItemMarcaIdadeDestaque,
+  type ItemMarcaImportadosDestaque,
   type ItemModeloDestaque,
   type ItemModeloIdadeDestaque,
   type RecordeMunicipio,
@@ -458,6 +462,78 @@ function cartaoMarcasIdade(
   });
 }
 
+function listaMarcasImportadas(itens: ItemMarcaImportadosDestaque[]): string {
+  if (!itens.length) return `<p class="nota">Sem dados de marcas.</p>`;
+  return (
+    `<ol class="dst-podium">` +
+    itens
+      .map(
+        (m, i) =>
+          `<li><span class="dst-pos" aria-hidden="true">${i + 1}</span>` +
+          `<span class="dst-podium-texto">` +
+          `<a href="${esc(hashMarca(m.slug))}">${esc(m.nome)}</a>` +
+          `<span class="dst-valor">${esc(pct1.format(m.pctImportados * 100))}% importados</span>` +
+          `<span class="dst-meta">${esc(formatarInteiro(m.total))} veículos</span>` +
+          `</span></li>`,
+      )
+      .join("") +
+    `</ol>`
+  );
+}
+
+function cartaoMarcasImportadas(itens: ItemMarcaImportadosDestaque[]): string {
+  return cartaoSimples({
+    titulo: "Marcas mais importadas",
+    corpo: listaMarcasImportadas(itens),
+    nota: `Entre marcas com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos (mesmo critério do ranking).`,
+    acoes: [
+      compararTop3MM(
+        linkCompararTopMM(
+          "marcas",
+          itens.map((m) => m.slug),
+        ),
+      ),
+      `<a href="${esc(hashRankingMarcasImportadosDestaques())}">Ver ranking</a>`,
+    ],
+  });
+}
+
+function listaMarcasEspalhadas(itens: ItemMarcaEspalhadosDestaque[]): string {
+  if (!itens.length) return `<p class="nota">Sem dados de marcas.</p>`;
+  return (
+    `<ol class="dst-podium">` +
+    itens
+      .map(
+        (m, i) =>
+          `<li><span class="dst-pos" aria-hidden="true">${i + 1}</span>` +
+          `<span class="dst-podium-texto">` +
+          `<a href="${esc(hashMarca(m.slug))}">${esc(m.nome)}</a>` +
+          `<span class="dst-valor">${esc(formatarInteiro(m.municipios))} município${m.municipios === 1 ? "" : "s"}</span>` +
+          `<span class="dst-meta">${esc(formatarInteiro(m.total))} veículos</span>` +
+          `</span></li>`,
+      )
+      .join("") +
+    `</ol>`
+  );
+}
+
+function cartaoMarcasEspalhadas(itens: ItemMarcaEspalhadosDestaque[]): string {
+  return cartaoSimples({
+    titulo: "Marcas mais espalhadas no Brasil",
+    corpo: listaMarcasEspalhadas(itens),
+    nota: `Entre marcas com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos (mesmo critério do ranking com esse piso).`,
+    acoes: [
+      compararTop3MM(
+        linkCompararTopMM(
+          "marcas",
+          itens.map((m) => m.slug),
+        ),
+      ),
+      `<a href="${esc(hashRankingMarcasEspalhadosDestaques())}">Ver ranking</a>`,
+    ],
+  });
+}
+
 function listaModelosIdade(itens: ItemModeloIdadeDestaque[]): string {
   if (!itens.length) return `<p class="nota">Sem dados de modelos.</p>`;
   return (
@@ -687,6 +763,8 @@ function htmlMarcas(
       return (
         `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas com frota mais nova</h4><p class="carregando-mm">Carregando idade média das marcas…</p></article>` +
         `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas com frota mais antiga</h4><p class="carregando-mm">Carregando…</p></article>` +
+        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas mais importadas</h4><p class="carregando-mm">Carregando importados das marcas…</p></article>` +
+        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas mais espalhadas no Brasil</h4><p class="carregando-mm">Carregando…</p></article>` +
         `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos com frota mais nova</h4><p class="carregando-mm">Carregando idade média dos modelos…</p></article>` +
         `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos com frota mais antiga</h4><p class="carregando-mm">Carregando…</p></article>`
       );
@@ -701,6 +779,8 @@ function htmlMarcas(
         d.marcasMaisAntigas,
         "mais-antigos",
       ) +
+      cartaoMarcasImportadas(d.marcasMaisImportadas) +
+      cartaoMarcasEspalhadas(d.marcasMaisEspalhadas) +
       cartaoModelosIdade(
         "Modelos com frota mais nova",
         d.modelosMaisNovos,

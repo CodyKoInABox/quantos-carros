@@ -21,7 +21,9 @@ import {
   categoriaPredominante,
   ehRotaDestaques,
   hashDestaques,
+  hashRankingMarcasEspalhadosDestaques,
   hashRankingMarcasIdadeDestaques,
+  hashRankingMarcasImportadosDestaques,
   hashRankingModelosDestaques,
   hashRankingModelosIdadeDestaques,
   lerFiltroDestaques,
@@ -39,6 +41,8 @@ import {
   topMarcasExclusivas,
   topMarcasFrotaMaisAntiga,
   topMarcasFrotaMaisNova,
+  topMarcasMaisEspalhadas,
+  topMarcasMaisImportadas,
   topModelos,
   topModelosFrotaMaisAntiga,
   topModelosFrotaMaisNova,
@@ -571,6 +575,15 @@ describe("atalhos Comparar top 3 e ranking MM nos destaques", () => {
       "#/ranking?tipo=modelos&ordem=mais-antigos&com_modelo=1",
     );
   });
+
+  it("Ver ranking de marcas importadas e espalhadas aponta a ordem correta", () => {
+    expect(hashRankingMarcasImportadosDestaques()).toBe(
+      "#/ranking?tipo=marcas&ordem=mais-importados",
+    );
+    expect(hashRankingMarcasEspalhadosDestaques()).toBe(
+      `#/ranking?tipo=marcas&ordem=mais-espalhados&min=${MINIMO_AUTOMATICO}`,
+    );
+  });
 });
 
 describe("marcas com frota mais nova e mais antiga", () => {
@@ -691,6 +704,8 @@ describe("marcas com frota mais nova e mais antiga", () => {
     expect(d.marcasMaisAntigas).toEqual([]);
     expect(d.modelosMaisNovos).toEqual([]);
     expect(d.modelosMaisAntigos).toEqual([]);
+    expect(d.marcasMaisImportadas).toEqual([]);
+    expect(d.marcasMaisEspalhadas).toEqual([]);
   });
 });
 
@@ -846,6 +861,137 @@ describe("modelos com frota mais nova e mais antiga", () => {
     });
     expect(ne.modelosMaisNovos).toEqual([]);
     expect(ne.modelosMaisAntigos).toEqual([]);
+  });
+});
+
+describe("marcas mais importadas e mais espalhadas", () => {
+  const marca = (
+    id: number,
+    nome: string,
+    slug: string,
+    total: number,
+    grupo: IndiceMM["marcas"][number]["grupo"] = "veiculo",
+  ): IndiceMM["marcas"][number] => ({
+    id,
+    nome,
+    slug,
+    grupo,
+    total,
+    arquivo: -1,
+  });
+
+  const indiceImpEsp: IndiceMM = {
+    ...indice,
+    mes: "2026-10",
+    marcas: [
+      marca(0, "ImportadaGrande", "importada-grande", 50_000),
+      marca(1, "EspalhadaGrande", "espalhada-grande", 40_000),
+      marca(2, "MeioTermo", "meio-termo", 30_000),
+      marca(3, "MinimaExata", "minima-exata", MINIMO_AUTOMATICO),
+      marca(4, "PequenaImportada", "pequena-importada", MINIMO_AUTOMATICO - 1),
+      marca(5, "ReboqueImportado", "reboque-importado", 80_000, "reboque"),
+      marca(6, "SemImportados", "sem-importados", 20_000),
+    ],
+    modelos: [],
+  };
+
+  const detalhesImpEsp: DetalhesMM = {
+    marcas: [
+      { idade: 5, importados: 40_000, municipios: 200 },
+      { idade: 8, importados: 4_000, municipios: 4_000 },
+      { idade: 10, importados: 9_000, municipios: 1_500 },
+      { idade: 4, importados: 8_000, municipios: 3_000 },
+      { idade: 2, importados: 9_000, municipios: 5_000 },
+      { idade: 12, importados: 70_000, municipios: 5_500 },
+      { idade: 7, importados: 0, municipios: 100 },
+    ],
+    modelos: [],
+  };
+
+  it("filtra frota mínima automática (≥ 10.000) e ignora não-veículo", () => {
+    const importadas = topMarcasMaisImportadas(
+      indiceImpEsp,
+      detalhesImpEsp,
+      10,
+    );
+    const espalhadas = topMarcasMaisEspalhadas(
+      indiceImpEsp,
+      detalhesImpEsp,
+      10,
+    );
+    for (const lista of [importadas, espalhadas]) {
+      const slugs = lista.map((m) => m.slug);
+      expect(slugs).not.toContain("pequena-importada");
+      expect(slugs).not.toContain("reboque-importado");
+      expect(slugs).toContain("minima-exata");
+      expect(lista.every((m) => m.total >= MINIMO_AUTOMATICO)).toBe(true);
+    }
+  });
+
+  it("ordena mais importadas (% importados) e preenche a fração", () => {
+    const importadas = topMarcasMaisImportadas(indiceImpEsp, detalhesImpEsp, 5);
+    // Empate em 80%: desempate por frota (importada-grande > minima-exata).
+    expect(importadas.map((m) => m.slug)).toEqual([
+      "importada-grande",
+      "minima-exata",
+      "meio-termo",
+      "espalhada-grande",
+      "sem-importados",
+    ]);
+    expect(importadas[0]!.pctImportados).toBeCloseTo(0.8, 9);
+    expect(importadas[1]!.pctImportados).toBeCloseTo(0.8, 9);
+    expect(importadas[0]!.total).toBeGreaterThan(importadas[1]!.total);
+    for (let i = 1; i < importadas.length; i++)
+      expect(importadas[i - 1]!.pctImportados).toBeGreaterThanOrEqual(
+        importadas[i]!.pctImportados,
+      );
+  });
+
+  it("ordena mais espalhadas (nº de municípios)", () => {
+    const espalhadas = topMarcasMaisEspalhadas(indiceImpEsp, detalhesImpEsp, 5);
+    expect(espalhadas.map((m) => m.slug)).toEqual([
+      "espalhada-grande",
+      "minima-exata",
+      "meio-termo",
+      "importada-grande",
+      "sem-importados",
+    ]);
+    expect(espalhadas[0]!.municipios).toBe(4_000);
+    for (let i = 1; i < espalhadas.length; i++)
+      expect(espalhadas[i - 1]!.municipios).toBeGreaterThanOrEqual(
+        espalhadas[i]!.municipios,
+      );
+  });
+
+  it("ausência fora do recorte Brasil (UF/região) mesmo com detalhes", () => {
+    const extrasImpEsp = {
+      ...extras,
+      detalhes: detalhesImpEsp,
+      indice: indiceImpEsp,
+    };
+    const br = montarDestaques(dados, extrasImpEsp, FILTRO_DESTAQUES_PADRAO);
+    expect(br.marcasMaisImportadas.length).toBeGreaterThan(0);
+    expect(br.marcasMaisEspalhadas.length).toBeGreaterThan(0);
+    expect(br.marcasMaisImportadas).toEqual(
+      topMarcasMaisImportadas(indiceImpEsp, detalhesImpEsp, 5),
+    );
+    expect(br.marcasMaisEspalhadas).toEqual(
+      topMarcasMaisEspalhadas(indiceImpEsp, detalhesImpEsp, 5),
+    );
+
+    const pr = montarDestaques(dados, extrasImpEsp, {
+      regiao: null,
+      uf: "PR",
+    });
+    expect(pr.marcasMaisImportadas).toEqual([]);
+    expect(pr.marcasMaisEspalhadas).toEqual([]);
+
+    const ne = montarDestaques(dados, extrasImpEsp, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.marcasMaisImportadas).toEqual([]);
+    expect(ne.marcasMaisEspalhadas).toEqual([]);
   });
 });
 

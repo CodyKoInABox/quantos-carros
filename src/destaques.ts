@@ -14,6 +14,8 @@ import type { IndiceMM } from "./mm";
 import {
   ESTADO_MM_PADRAO,
   hashRankingMM,
+  linkCompararTopMM,
+  MINIMO_AUTOMATICO,
   montarRankingMM,
   type DetalhesMM,
   type ItemRankingMM,
@@ -29,7 +31,7 @@ import { REGIOES, agregarLugar, regiaoPorSlug } from "./regiao-estado";
 import { HASH_DESTAQUES } from "./rotas";
 
 /** Reexport para testes dos atalhos MM nos cartões de destaques. */
-export { linkCompararTopMM, MINIMO_AUTOMATICO } from "./ranking-mm";
+export { linkCompararTopMM, MINIMO_AUTOMATICO };
 
 /** População mínima para recordes de densidade, crescimento e eletrificação. */
 export const POP_MINIMA_DESTAQUES = 50_000;
@@ -221,6 +223,18 @@ export interface ItemMarcaIdadeDestaque extends ItemMarcaDestaque {
   anoMedio: number;
 }
 
+/** Marca pelo % de importados (só no recorte Brasil, com detalhes MM). */
+export interface ItemMarcaImportadosDestaque extends ItemMarcaDestaque {
+  /** Fração de veículos importados (0–1), mesmo critério do ranking. */
+  pctImportados: number;
+}
+
+/** Marca pelo nº de municípios (só no recorte Brasil, com detalhes MM). */
+export interface ItemMarcaEspalhadosDestaque extends ItemMarcaDestaque {
+  /** Nº de municípios com a marca no Brasil. */
+  municipios: number;
+}
+
 export interface ItemModeloDestaque {
   nome: string;
   slug: string;
@@ -282,6 +296,16 @@ export interface DestaquesCalculados {
    * `modelosMaisNovos`.
    */
   modelosMaisAntigos: ItemModeloIdadeDestaque[];
+  /**
+   * Top marcas mais importadas (% importados). Só no Brasil, com detalhes MM
+   * e frota ≥ `MINIMO_AUTOMATICO`; vazio fora disso.
+   */
+  marcasMaisImportadas: ItemMarcaImportadosDestaque[];
+  /**
+   * Top marcas mais espalhadas (nº de municípios). Só no Brasil, com detalhes
+   * MM e frota ≥ `MINIMO_AUTOMATICO`; vazio fora disso.
+   */
+  marcasMaisEspalhadas: ItemMarcaEspalhadosDestaque[];
   corPredominante: CategoriaPredominante | null;
   combustivelPredominante: CategoriaPredominante | null;
 }
@@ -355,6 +379,29 @@ export function hashRankingModelosIdadeDestaques(
     tipo: "modelos",
     ordem,
     comModelo: true,
+  });
+}
+
+/** Ranking de marcas por % importados (`mais-importados`). */
+export function hashRankingMarcasImportadosDestaques(): string {
+  return hashRankingMM(null, {
+    ...ESTADO_MM_PADRAO,
+    tipo: "marcas",
+    ordem: "mais-importados",
+  });
+}
+
+/**
+ * Ranking de marcas por nº de municípios (`mais-espalhados`), com o mesmo
+ * piso ≥ `MINIMO_AUTOMATICO` usado no cartão de destaques (o ranking não
+ * aplica esse mínimo sozinho nessa ordem).
+ */
+export function hashRankingMarcasEspalhadosDestaques(): string {
+  return hashRankingMM(null, {
+    ...ESTADO_MM_PADRAO,
+    tipo: "marcas",
+    ordem: "mais-espalhados",
+    min: MINIMO_AUTOMATICO,
   });
 }
 
@@ -469,6 +516,74 @@ export function topMarcasFrotaMaisAntiga(
   n = 5,
 ): ItemMarcaIdadeDestaque[] {
   return topMarcasPorIdade(indice, detalhes, "mais-antigos", n);
+}
+
+/**
+ * Top N marcas do grupo "veiculo" por % de importados.
+ * Reusa `montarRankingMM` com o mínimo automático (≥ 10.000).
+ */
+export function topMarcasMaisImportadas(
+  indice: IndiceMM,
+  detalhes: DetalhesMM,
+  n = 5,
+): ItemMarcaImportadosDestaque[] {
+  const itens: ItemRankingMM[] = indice.marcas
+    .filter((m) => m.grupo === "veiculo")
+    .map((m) => ({
+      id: m.id,
+      nome: m.nome,
+      chave: m.slug,
+      qtd: m.total,
+    }));
+  const { linhas } = montarRankingMM(
+    itens,
+    { ...ESTADO_MM_PADRAO, tipo: "marcas", ordem: "mais-importados" },
+    detalhes,
+    "marcas",
+  );
+  return linhas.slice(0, n).map((l) => ({
+    nome: l.nome,
+    slug: l.chave,
+    total: l.qtd,
+    pctImportados: l.valor!,
+  }));
+}
+
+/**
+ * Top N marcas do grupo "veiculo" por nº de municípios no Brasil.
+ * Reusa `montarRankingMM` com piso explícito ≥ `MINIMO_AUTOMATICO` (nessa
+ * ordem o ranking não aplica o mínimo sozinho).
+ */
+export function topMarcasMaisEspalhadas(
+  indice: IndiceMM,
+  detalhes: DetalhesMM,
+  n = 5,
+): ItemMarcaEspalhadosDestaque[] {
+  const itens: ItemRankingMM[] = indice.marcas
+    .filter((m) => m.grupo === "veiculo")
+    .map((m) => ({
+      id: m.id,
+      nome: m.nome,
+      chave: m.slug,
+      qtd: m.total,
+    }));
+  const { linhas } = montarRankingMM(
+    itens,
+    {
+      ...ESTADO_MM_PADRAO,
+      tipo: "marcas",
+      ordem: "mais-espalhados",
+      min: MINIMO_AUTOMATICO,
+    },
+    detalhes,
+    "marcas",
+  );
+  return linhas.slice(0, n).map((l) => ({
+    nome: l.nome,
+    slug: l.chave,
+    total: l.qtd,
+    municipios: l.valor!,
+  }));
 }
 
 /**
@@ -697,21 +812,27 @@ export function montarDestaques(
     ? topMarcasExclusivas(extras.indice, 5, "motos")
     : [];
 
-  // Idade média só existe nos detalhes nacionais (arquivos de marca) — e só
-  // faz sentido no recorte Brasil (UF/região não têm esses detalhes).
-  const comIdade =
+  // Idade / importados / municípios só existem nos detalhes nacionais
+  // (arquivos de marca) — e só fazem sentido no recorte Brasil.
+  const comDetalhes =
     !temRecorteDestaques(f) && extras.indice != null && extras.detalhes != null;
-  const marcasMaisNovas = comIdade
+  const marcasMaisNovas = comDetalhes
     ? topMarcasFrotaMaisNova(extras.indice!, extras.detalhes!, 5)
     : [];
-  const marcasMaisAntigas = comIdade
+  const marcasMaisAntigas = comDetalhes
     ? topMarcasFrotaMaisAntiga(extras.indice!, extras.detalhes!, 5)
     : [];
-  const modelosMaisNovos = comIdade
+  const modelosMaisNovos = comDetalhes
     ? topModelosFrotaMaisNova(extras.indice!, extras.detalhes!, 5)
     : [];
-  const modelosMaisAntigos = comIdade
+  const modelosMaisAntigos = comDetalhes
     ? topModelosFrotaMaisAntiga(extras.indice!, extras.detalhes!, 5)
+    : [];
+  const marcasMaisImportadas = comDetalhes
+    ? topMarcasMaisImportadas(extras.indice!, extras.detalhes!, 5)
+    : [];
+  const marcasMaisEspalhadas = comDetalhes
+    ? topMarcasMaisEspalhadas(extras.indice!, extras.detalhes!, 5)
     : [];
 
   const br = extras.nacionalDim?.brasil;
@@ -743,6 +864,8 @@ export function montarDestaques(
     marcasMaisAntigas,
     modelosMaisNovos,
     modelosMaisAntigos,
+    marcasMaisImportadas,
+    marcasMaisEspalhadas,
     corPredominante,
     combustivelPredominante,
   };
