@@ -32,6 +32,11 @@ import type { PorteMunicipio } from "./ranking-municipios";
 import { linkMapa } from "./municipio";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoTerritorio,
+} from "./copiar-resumo";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
@@ -2489,7 +2494,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
           ? { tipo: "uf", uf: lugar.chave }
           : { tipo: "regiao", slug: lugar.chave },
       ),
-    )}">Ver no mapa</a>${compararLugar} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${
+    )}">Ver no mapa</a>${compararLugar} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${
       botaoAleatorio ? ` · ${botaoAleatorio}` : ""
     }${botaoOutroEstado ? ` · ${botaoOutroEstado}` : ""}${
       botaoOutraRegiao ? ` · ${botaoOutraRegiao}` : ""
@@ -2530,6 +2535,48 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       if (!hash) return;
       window.location.hash = hash;
     });
+
+  conectarCopiarResumo(container, () => {
+    const { agregado: a, brasil: br } = c;
+    const pctBrasil = br.total > 0 ? (a.total / br.total) * 100 : null;
+    const posicaoRanking =
+      lugar.tipo === "estado"
+        ? posicaoEntre(
+            new Map(
+              [...resumoPorUf(dados)].map(([u, r]) => [
+                u,
+                r.total as number | null,
+              ]),
+            ),
+            lugar.chave,
+          )
+        : posicaoEntre(
+            new Map(
+              REGIOES.map(
+                (r) =>
+                  [
+                    r.slug,
+                    agregarLugar(dados, r.ufs).total as number | null,
+                  ] as const,
+              ),
+            ),
+            lugar.chave,
+          );
+    return resumoTextoTerritorio({
+      tipo: lugar.tipo === "estado" ? "estado" : "regiao",
+      nome: lugar.nome,
+      uf: lugar.tipo === "estado" ? lugar.chave : undefined,
+      mes: dados.frota.mes,
+      total: a.total,
+      pctBrasil,
+      porMil: porMil(a.total, a.populacao),
+      posicaoRanking,
+      populacao: a.populacao,
+      municipios: a.municipios,
+      url: window.location.href,
+    });
+  });
+
   const listaEl = container.querySelector<HTMLElement>(
     "[data-lista-municipios]",
   );

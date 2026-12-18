@@ -20,6 +20,11 @@ import {
 } from "./rotas";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoBrasil,
+} from "./copiar-resumo";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
@@ -1441,7 +1446,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Brasil</h2>` +
-    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · <a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${
+    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · <a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${
       botaoAleatorio ? ` · ${botaoAleatorio}` : ""
     } · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(dados) +
@@ -1459,6 +1464,21 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
       if (!sorteado) return;
       window.location.hash = hashMunicipio(sorteado.codigo, sorteado.nome);
     });
+
+  conectarCopiarResumo(container, () => {
+    const pop = br.populacao;
+    const pm = (n: number) => (pop > 0 ? (n / pop) * 1000 : null);
+    return resumoTextoBrasil({
+      mes: dados.frota.mes,
+      total: br.total,
+      populacao: pop,
+      municipios: br.municipios,
+      porMil: pm(br.total),
+      autosPorMil: pm(coluna(dados.frota, br, "AUTOMOVEL")),
+      motosPorMil: pm(coluna(dados.frota, br, "MOTOCICLETA")),
+      url: window.location.href,
+    });
+  });
 
   container.addEventListener("click", (ev) => {
     const t = (ev.target as Element | null)?.closest?.(
