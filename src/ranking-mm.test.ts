@@ -4,6 +4,7 @@ import { lerRota } from "./rotas";
 import {
   aplicarPresetRankingMM,
   atalhoCompararTopRankingMM,
+  botaoSortearDueloRankingMm,
   csvRankingMM,
   deOrdemLegadaMM,
   direcaoPadraoColunaRankingMM,
@@ -11,6 +12,7 @@ import {
   ESTADO_MM_PADRAO,
   filtrarLinhasRankingMM,
   hashRankingMM,
+  itensElegiveisDueloRankingMm,
   lerEstadoRankingMM,
   sincronizarUrlRankingMM,
   linkCompararTop3,
@@ -33,6 +35,7 @@ import {
   slugBuscaRankingMM,
   slugMarcaDoItem,
   slugOrdemArquivoMM,
+  sortearDueloRankingMm,
   textoContagemRankingMM,
 } from "./ranking-mm";
 import type {
@@ -1548,6 +1551,170 @@ describe("atalhoCompararTopRankingMM", () => {
       href: "#/comparar/modelos?itens=bugatti/chiron,ferrari/458",
       rotulo: "Comparar top 2 modelos",
     });
+  });
+});
+
+describe("sortearDueloRankingMm / botaoSortearDueloRankingMm", () => {
+  const item = (
+    chave: string,
+    nome = chave,
+  ): Pick<ItemRankingMM, "chave" | "nome"> => ({ chave, nome });
+
+  it("null / botão oculto com 0 ou 1 elegível", () => {
+    expect(sortearDueloRankingMm([], "marcas")).toBeNull();
+    expect(botaoSortearDueloRankingMm([], "marcas")).toBe("");
+    expect(sortearDueloRankingMm([item("fiat")], "marcas")).toBeNull();
+    expect(botaoSortearDueloRankingMm([item("fiat")], "marcas")).toBe("");
+    expect(sortearDueloRankingMm([], "modelos")).toBeNull();
+    expect(botaoSortearDueloRankingMm([], "modelos")).toBe("");
+    expect(
+      sortearDueloRankingMm(
+        [item("volkswagen/gol", "Volkswagen Gol")],
+        "modelos",
+      ),
+    ).toBeNull();
+    expect(
+      botaoSortearDueloRankingMm(
+        [item("volkswagen/gol", "Volkswagen Gol")],
+        "modelos",
+      ),
+    ).toBe("");
+    // Duplicatas não contam como 2 elegíveis.
+    expect(
+      sortearDueloRankingMm(
+        [item("fiat", "Fiat"), item("fiat", "Fiat")],
+        "marcas",
+      ),
+    ).toBeNull();
+  });
+
+  it("sempre exclui Sem modelo informado em modelos (mesmo com_modelo=0)", () => {
+    const mistos = [
+      item("bugatti/sem-modelo-informado", "Bugatti Sem modelo informado"),
+      item("bugatti/chiron", "Bugatti Chiron"),
+      item("ferrari/458", "Ferrari 458"),
+    ];
+    expect(itensElegiveisDueloRankingMm(mistos, "modelos")).toEqual([
+      { chave: "bugatti/chiron", nome: "Bugatti Chiron" },
+      { chave: "ferrari/458", nome: "Ferrari 458" },
+    ]);
+    // Só Sem modelo + 1 modelo → 1 elegível → null / oculto.
+    expect(
+      sortearDueloRankingMm(
+        [
+          item("bugatti/sem-modelo-informado", "Bugatti Sem modelo informado"),
+          item("bugatti/chiron", "Bugatti Chiron"),
+        ],
+        "modelos",
+      ),
+    ).toBeNull();
+    expect(
+      botaoSortearDueloRankingMm(
+        [
+          item("bugatti/sem-modelo-informado", "Bugatti Sem modelo informado"),
+          item("bugatti/chiron", "Bugatti Chiron"),
+        ],
+        "modelos",
+      ),
+    ).toBe("");
+    // Só genéricos → null.
+    expect(
+      sortearDueloRankingMm(
+        [
+          item("bugatti/sem-modelo-informado", "Bugatti Sem modelo informado"),
+          item("fiat/sem-modelo-informado", "Fiat Sem modelo informado"),
+        ],
+        "modelos",
+      ),
+    ).toBeNull();
+  });
+
+  it("2 slugs sempre distintos para marcas e para modelos", () => {
+    const marcas = [item("honda"), item("fiat"), item("ford")];
+    const hashMarcas = sortearDueloRankingMm(marcas, "marcas", () => 0);
+    expect(hashMarcas).toBe("#/comparar/marcas?itens=honda,fiat");
+    const [a, b] = (hashMarcas!.split("itens=")[1] ?? "").split(",");
+    expect(a).toBeTruthy();
+    expect(b).toBeTruthy();
+    expect(a).not.toBe(b);
+
+    for (let n = 0; n < 20; n++) {
+      const h = sortearDueloRankingMm(marcas, "marcas");
+      expect(h).toMatch(/^#\/comparar\/marcas\?itens=[a-z]+,[a-z]+$/);
+      const partes = (h!.split("itens=")[1] ?? "").split(",");
+      expect(partes[0]).not.toBe(partes[1]);
+      expect(marcas.map((m) => m.chave)).toContain(partes[0]);
+      expect(marcas.map((m) => m.chave)).toContain(partes[1]);
+    }
+
+    const modelos = [
+      item("volkswagen/gol", "Volkswagen Gol"),
+      item("fiat/uno", "Fiat Uno"),
+      item("toyota/hilux", "Toyota Hilux"),
+    ];
+    const hashModelos = sortearDueloRankingMm(modelos, "modelos", () => 0);
+    expect(hashModelos).toBe(
+      "#/comparar/modelos?itens=volkswagen/gol,fiat/uno",
+    );
+    for (let n = 0; n < 20; n++) {
+      const h = sortearDueloRankingMm(modelos, "modelos");
+      expect(h).toMatch(
+        /^#\/comparar\/modelos\?itens=[a-z0-9/-]+,[a-z0-9/-]+$/,
+      );
+      const partes = (h!.split("itens=")[1] ?? "").split(",");
+      expect(partes[0]).not.toBe(partes[1]);
+    }
+  });
+
+  it("preserva ?com_modelo=1 no comparar/marcas quando aplicável", () => {
+    const marcas = [item("bugatti"), item("ferrari")];
+    expect(sortearDueloRankingMm(marcas, "marcas", () => 0)).toBe(
+      "#/comparar/marcas?itens=bugatti,ferrari",
+    );
+    expect(sortearDueloRankingMm(marcas, "marcas", () => 0, true)).toBe(
+      "#/comparar/marcas?itens=bugatti,ferrari&com_modelo=1",
+    );
+    expect(sortearDueloRankingMm(marcas, "marcas", () => 0, false)).toBe(
+      "#/comparar/marcas?itens=bugatti,ferrari",
+    );
+    // Em modelos, comModelo não altera o hash.
+    const modelos = [
+      item("bugatti/chiron", "Bugatti Chiron"),
+      item("ferrari/458", "Ferrari 458"),
+    ];
+    expect(sortearDueloRankingMm(modelos, "modelos", () => 0, true)).toBe(
+      "#/comparar/modelos?itens=bugatti/chiron,ferrari/458",
+    );
+  });
+
+  it("botão Sortear duelo com data-rmm-sortear-duelo e classe copiar-link", () => {
+    expect(botaoSortearDueloRankingMm([item("a"), item("b")], "marcas")).toBe(
+      `<button type="button" class="copiar-link" data-rmm-sortear-duelo ` +
+        `data-sortear-duelo title="Sortear duas marcas distintas deste recorte para comparar" ` +
+        `aria-label="Sortear duelo entre duas marcas">Sortear duelo</button>`,
+    );
+    const modelos = botaoSortearDueloRankingMm(
+      [item("volkswagen/gol", "Volkswagen Gol"), item("fiat/uno", "Fiat Uno")],
+      "modelos",
+    );
+    expect(modelos).toContain("Sortear duelo");
+    expect(modelos).toContain("data-rmm-sortear-duelo");
+    expect(modelos).toContain("data-sortear-duelo");
+    expect(modelos).toContain('class="copiar-link"');
+    expect(modelos).toContain("dois modelos");
+    expect(modelos).not.toContain("duas marcas");
+  });
+
+  it("vista liga Sortear duelo ao lado de Marca/Modelo aleatório", () => {
+    const vista = readFileSync(
+      new URL("./ranking-mm-vista.ts", import.meta.url),
+      "utf8",
+    );
+    expect(vista).toContain("botaoSortearDueloRankingMm");
+    expect(vista).toContain("sortearDueloRankingMm");
+    expect(vista).toContain("data-rmm-sortear-duelo");
+    expect(vista).toContain("botaoAleatorio");
+    expect(vista).toContain("botaoDuelo");
   });
 });
 
