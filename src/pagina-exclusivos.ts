@@ -134,6 +134,22 @@ import { tituloPagina } from "./titulos";
 
 let renderAtual = 0;
 
+/** Desabilita CSV / Copiar resumo / Cartão PNG quando o recorte zera as marcas. */
+function atualizarBotoesExportacaoExclusivos(
+  container: HTMLElement,
+  ativo: boolean,
+): void {
+  for (const sel of [
+    "[data-baixar-csv]",
+    "[data-copiar-resumo]",
+    "[data-baixar-cartao]",
+  ] as const) {
+    for (const botao of container.querySelectorAll<HTMLButtonElement>(sel)) {
+      botao.disabled = !ativo;
+    }
+  }
+}
+
 /** Cache em memória: slug → arquivo da marca (ou null se falhou). */
 const cacheMarcasExc = new Map<string, ArquivoMarca | null>();
 
@@ -1412,7 +1428,7 @@ function desenhar(
     : m.marcas.length;
   const titulo = tituloExclusivos(estado.categoria);
   const mesFmt = formatarMes(indice.mes || dados.frota.mes);
-  const cartao = prepararCartaoExclusivos(m, mesFmt, estado.pais);
+  const cartao = prepararCartaoExclusivos(m, mesFmt, estado.pais, estado.busca);
   if (cartao) atualizarCacheCartaoExclusivos({ dados: cartao });
   else limparCacheCartaoExclusivos();
 
@@ -1795,9 +1811,16 @@ function desenhar(
     modelosExpandidos = false;
     buscaModelos = "";
     buscaCidades = "";
-    const cartaoNovo = prepararCartaoExclusivos(filtrado, mesFmt, proximo.pais);
+    const cartaoNovo = prepararCartaoExclusivos(
+      filtrado,
+      mesFmt,
+      proximo.pais,
+      proximo.busca,
+    );
     if (cartaoNovo) atualizarCacheCartaoExclusivos({ dados: cartaoNovo });
     else limparCacheCartaoExclusivos();
+    // 0 marcas no recorte → desabilita CSV, resumo e PNG (como #/destaques).
+    atualizarBotoesExportacaoExclusivos(container, filtrado.marcas.length > 0);
 
     const chipsAntigos = container.querySelector(".exc-filtros");
     const chipsHtml = chipsFiltro(proximo);
@@ -2004,9 +2027,12 @@ function desenhar(
       })),
       paisNome: est.pais ? nomePaisExclusivo(est.pais) : null,
       comModelo: est.comModelo,
+      busca: est.busca.trim() || undefined,
       url: window.location.href,
     });
   });
+
+  atualizarBotoesExportacaoExclusivos(container, m.marcas.length > 0);
 
   ligarLimpar();
   ligarComposicao();

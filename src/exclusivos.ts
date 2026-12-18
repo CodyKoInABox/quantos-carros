@@ -1624,20 +1624,35 @@ export function csvExclusivos(dados: ExclusivosMontados, mes: string): string {
 }
 
 /**
- * Nome do arquivo CSV conforme categoria e país filtrados.
+ * Slug seguro/curto da busca textual para nomes de arquivo (CSV/PNG).
+ * Vazio quando a consulta está em branco. Ex.: `"Ferrari!"` → `"ferrari"`.
+ */
+export function slugBuscaExclusivos(consulta: string, maxLen = 40): string {
+  const s = slugNome(consulta.trim());
+  if (!s) return "";
+  if (s.length <= maxLen) return s;
+  return s.slice(0, maxLen).replace(/-+$/, "");
+}
+
+/**
+ * Nome do arquivo CSV conforme categoria, país, `?com_modelo=1` e busca (`?q=`).
  * Ex.: `quantos-carros-exclusivos-italia.csv`,
- * `quantos-carros-exclusivos-superesportivos-italia.csv`.
+ * `quantos-carros-exclusivos-superesportivos-italia.csv`,
+ * `quantos-carros-exclusivos-ferrari.csv`.
  */
 export function nomeArquivoCsvExclusivos(
   categoria: CategoriaExclusivos | "todas" = "todas",
   pais = "",
   comModelo = false,
+  busca = "",
 ): string {
   const partes = ["quantos-carros-exclusivos"];
   if (categoria && categoria !== "todas") partes.push(categoria);
   const p = pais.trim();
   if (p) partes.push(p);
   if (comModelo) partes.push("com-modelo");
+  const slugBusca = slugBuscaExclusivos(busca);
+  if (slugBusca) partes.push(slugBusca);
   return partes.join("-") + ".csv";
 }
 
@@ -1722,7 +1737,7 @@ export function nomeArquivoCsvModelosExclusivos(
   if (pais) partes.push(pais);
   if (estado.raras) partes.push("raras");
   if (estado.comModelo) partes.push("com-modelo");
-  const busca = slugNome((estado.busca ?? "").trim());
+  const busca = slugBuscaExclusivos(estado.busca ?? "");
   if (busca) partes.push(busca);
   const ref = mes.trim();
   if (ref) partes.push(ref);

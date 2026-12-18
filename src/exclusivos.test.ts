@@ -53,6 +53,7 @@ import {
   nomeArquivoCsvExclusivos,
   nomeArquivoCsvModelosExclusivos,
   nomePaisExclusivo,
+  slugBuscaExclusivos,
   normalizarOrdemExclusivos,
   ordenarLinhasMarcasExclusivos,
   ordenarLinhasModelosExclusivos,
@@ -1091,6 +1092,53 @@ describe("csvExclusivos", () => {
     expect(nomeArquivoCsvExclusivos("alto-luxo", "reino-unido")).toBe(
       "quantos-carros-exclusivos-alto-luxo-reino-unido.csv",
     );
+  });
+
+  it("inclui slug da busca (?q=) no nome do CSV; conteúdo já filtrado", () => {
+    expect(nomeArquivoCsvExclusivos("todas", "", false, "ferrari")).toBe(
+      "quantos-carros-exclusivos-ferrari.csv",
+    );
+    expect(nomeArquivoCsvExclusivos("todas", "italia", false, "ferrari")).toBe(
+      "quantos-carros-exclusivos-italia-ferrari.csv",
+    );
+    expect(
+      nomeArquivoCsvExclusivos("motos-exclusivas", "", false, "ducati"),
+    ).toBe("quantos-carros-exclusivos-motos-exclusivas-ducati.csv");
+    expect(nomeArquivoCsvExclusivos("todas", "", true, "ferrari")).toBe(
+      "quantos-carros-exclusivos-com-modelo-ferrari.csv",
+    );
+    expect(nomeArquivoCsvExclusivos("todas", "", false, "   ")).toBe(
+      "quantos-carros-exclusivos.csv",
+    );
+
+    const carros = filtrarOrdenarExclusivos(montarExclusivos(indice, "todas"), {
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      busca: "ferrari",
+    });
+    const csvCarros = csvExclusivos(carros, "2026-01");
+    expect(csvCarros).toContain("Ferrari;");
+    expect(csvCarros).not.toContain("Ducati;");
+
+    const motos = filtrarOrdenarExclusivos(
+      montarExclusivos(indice, "motos-exclusivas"),
+      { ...ESTADO_EXCLUSIVOS_PADRAO, busca: "ducati" },
+    );
+    const csvMotos = csvExclusivos(motos, "2026-01");
+    expect(csvMotos).toContain("Ducati;");
+    expect(csvMotos).not.toContain("Ferrari;");
+  });
+});
+
+describe("slugBuscaExclusivos", () => {
+  it("slug seguro, curto e vazio sem consulta", () => {
+    expect(slugBuscaExclusivos("")).toBe("");
+    expect(slugBuscaExclusivos("   ")).toBe("");
+    expect(slugBuscaExclusivos("ferrari")).toBe("ferrari");
+    expect(slugBuscaExclusivos("Ferrari!")).toBe("ferrari");
+    expect(slugBuscaExclusivos("alto luxo")).toBe("alto-luxo");
+    expect(slugBuscaExclusivos("São Paulo")).toBe("sao-paulo");
+    const longo = "a".repeat(80);
+    expect(slugBuscaExclusivos(longo).length).toBeLessThanOrEqual(40);
   });
 });
 
