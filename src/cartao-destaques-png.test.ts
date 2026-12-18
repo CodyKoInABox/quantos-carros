@@ -127,6 +127,8 @@ function baseDestaques(
     modelos: [],
     exclusivasCarros: [],
     exclusivasMotos: [],
+    marcasMaisNovas: [],
+    marcasMaisAntigas: [],
     corPredominante: null,
     combustivelPredominante: null,
     ...parcial,

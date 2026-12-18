@@ -26,9 +26,11 @@ import {
 } from "./rotas";
 import {
   FILTRO_DESTAQUES_PADRAO,
+  MINIMO_AUTOMATICO,
   POP_MINIMA_DESTAQUES,
   atalhosRegiaoDestaques,
   hashDestaques,
+  hashRankingMarcasIdadeDestaques,
   hashRankingModelosDestaques,
   lerFiltroDestaques,
   linkCompararTopMM,
@@ -44,9 +46,12 @@ import {
   type ExtrasDestaques,
   type FiltroDestaques,
   type ItemMarcaDestaque,
+  type ItemMarcaIdadeDestaque,
   type ItemModeloDestaque,
   type RecordeMunicipio,
 } from "./destaques";
+import { carregarDetalhesMM } from "./ranking-mm";
+import { anos } from "./municipio-mm";
 import {
   FILTROS_REGIAO_MUNICIPIOS,
   hashRankingMunicipios,
@@ -406,6 +411,51 @@ function listaMarcas(itens: ItemMarcaDestaque[]): string {
   );
 }
 
+const fmtAnoMedio = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+function listaMarcasIdade(itens: ItemMarcaIdadeDestaque[]): string {
+  if (!itens.length) return `<p class="nota">Sem dados de marcas.</p>`;
+  return (
+    `<ol class="dst-podium">` +
+    itens
+      .map(
+        (m, i) =>
+          `<li><span class="dst-pos" aria-hidden="true">${i + 1}</span>` +
+          `<span class="dst-podium-texto">` +
+          `<a href="${esc(hashMarca(m.slug))}">${esc(m.nome)}</a>` +
+          `<span class="dst-valor">${esc(fmtAnoMedio.format(m.anoMedio))} · ${esc(anos(m.idade))}</span>` +
+          `<span class="dst-meta">${esc(formatarInteiro(m.total))} veículos</span>` +
+          `</span></li>`,
+      )
+      .join("") +
+    `</ol>`
+  );
+}
+
+function cartaoMarcasIdade(
+  titulo: string,
+  itens: ItemMarcaIdadeDestaque[],
+  ordem: "mais-novos" | "mais-antigos",
+): string {
+  return cartaoSimples({
+    titulo,
+    corpo: listaMarcasIdade(itens),
+    nota: `Entre marcas com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos (mesmo critério do ranking).`,
+    acoes: [
+      compararTop3MM(
+        linkCompararTopMM(
+          "marcas",
+          itens.map((m) => m.slug),
+        ),
+      ),
+      `<a href="${esc(hashRankingMarcasIdadeDestaques(ordem))}">Ver ranking</a>`,
+    ],
+  });
+}
+
 function listaModelos(itens: ItemModeloDestaque[]): string {
   if (!itens.length) return `<p class="nota">Sem dados de modelos.</p>`;
   return (
@@ -582,15 +632,38 @@ function htmlMarcas(
   d: DestaquesCalculados,
   pronto: boolean,
   filtro: FiltroDestaques,
+  idadePronta = false,
 ): string {
   const sufixo = temRecorteDestaques(filtro) ? " no Brasil inteiro" : "";
   const notaNacional = temRecorteDestaques(filtro)
     ? "Totais nacionais do RENAVAM — não filtrados pelo recorte geográfico."
     : undefined;
+  const brasil = !temRecorteDestaques(filtro);
+  const cartoesIdade = (): string => {
+    if (!brasil) return "";
+    if (!pronto || !idadePronta)
+      return (
+        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas com frota mais nova</h4><p class="carregando-mm">Carregando idade média das marcas…</p></article>` +
+        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas com frota mais antiga</h4><p class="carregando-mm">Carregando…</p></article>`
+      );
+    return (
+      cartaoMarcasIdade(
+        "Marcas com frota mais nova",
+        d.marcasMaisNovas,
+        "mais-novos",
+      ) +
+      cartaoMarcasIdade(
+        "Marcas com frota mais antiga",
+        d.marcasMaisAntigas,
+        "mais-antigos",
+      )
+    );
+  };
   if (!pronto)
     return (
       `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas líderes${esc(sufixo)}</h4><p class="carregando-mm">Carregando marcas e modelos…</p></article>` +
       `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos líderes${esc(sufixo)}</h4><p class="carregando-mm">Carregando…</p></article>` +
+      cartoesIdade() +
       `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Carros exclusivos${esc(sufixo)}</h4><p class="carregando-mm">Carregando…</p></article>` +
       `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Motos exclusivas${esc(sufixo)}</h4><p class="carregando-mm">Carregando…</p></article>`
     );
@@ -623,6 +696,7 @@ function htmlMarcas(
         `<a href="${esc(hashRankingModelosDestaques())}">Ver ranking</a>`,
       ],
     }) +
+    cartoesIdade() +
     cartaoSimples({
       titulo: "Carros exclusivos" + sufixo,
       corpo: listaMarcas(d.exclusivasCarros),
@@ -675,13 +749,14 @@ function redesenhar(
   filtro: FiltroDestaques,
   combustivelPronto: boolean,
   dados: Dados,
+  idadePronta = false,
 ): void {
   const mun = container.querySelector<HTMLElement>("[data-dst-municipios]");
   const evo = container.querySelector<HTMLElement>("[data-dst-evolucao]");
   const mm = container.querySelector<HTMLElement>("[data-dst-marcas]");
   if (mun) mun.innerHTML = htmlMunicipios(d, filtro);
   if (evo) evo.innerHTML = htmlEvolucao(d, periodo, filtro, combustivelPronto);
-  if (mm) mm.innerHTML = htmlMarcas(d, mmPronto, filtro);
+  if (mm) mm.innerHTML = htmlMarcas(d, mmPronto, filtro, idadePronta);
   guardarCacheCartao(dados, d, filtro);
 }
 
@@ -836,7 +911,7 @@ export function renderizarDestaques(
   ligarControles(container, dados, filtro);
   guardarCacheCartao(dados, inicial, filtro);
 
-  void carregarExtras().then((extras) => {
+  void carregarExtras().then(async (extras) => {
     if (id !== renderAtual) return;
     const { periodo, ...resto } = extras;
     const completo = montarDestaques(dados, resto, filtro);
@@ -848,6 +923,23 @@ export function renderizarDestaques(
       filtro,
       resto.combustivel != null,
       dados,
+      false,
+    );
+
+    // Idade média das marcas só no Brasil (detalhes dos arquivos de marca).
+    if (!resto.indice || temRecorteDestaques(filtro)) return;
+    const detalhes = await carregarDetalhesMM(resto.indice).catch(() => null);
+    if (id !== renderAtual || !detalhes) return;
+    const comIdade = montarDestaques(dados, { ...resto, detalhes }, filtro);
+    redesenhar(
+      container,
+      comIdade,
+      periodo,
+      true,
+      filtro,
+      resto.combustivel != null,
+      dados,
+      true,
     );
   });
 }

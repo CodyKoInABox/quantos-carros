@@ -11,7 +11,14 @@ import {
   type TipoExclusivo,
 } from "./exclusivos";
 import type { IndiceMM } from "./mm";
-import { ESTADO_MM_PADRAO, hashRankingMM } from "./ranking-mm";
+import {
+  ESTADO_MM_PADRAO,
+  hashRankingMM,
+  montarRankingMM,
+  type DetalhesMM,
+  type ItemRankingMM,
+  type OrdemRankingMM,
+} from "./ranking-mm";
 import {
   montarRankingMunicipios,
   reconciliarRegiaoUf,
@@ -22,7 +29,7 @@ import { REGIOES, agregarLugar, regiaoPorSlug } from "./regiao-estado";
 import { HASH_DESTAQUES } from "./rotas";
 
 /** Reexport para testes dos atalhos MM nos cartões de destaques. */
-export { linkCompararTopMM } from "./ranking-mm";
+export { linkCompararTopMM, MINIMO_AUTOMATICO } from "./ranking-mm";
 
 /** População mínima para recordes de densidade, crescimento e eletrificação. */
 export const POP_MINIMA_DESTAQUES = 50_000;
@@ -206,6 +213,14 @@ export interface ItemMarcaDestaque {
   total: number;
 }
 
+/** Marca com idade média nacional (só no recorte Brasil, com detalhes MM). */
+export interface ItemMarcaIdadeDestaque extends ItemMarcaDestaque {
+  /** Idade média em anos (mesmo critério do ranking `#/ranking`). */
+  idade: number;
+  /** Ano médio de fabricação (= ano de referência − idade). */
+  anoMedio: number;
+}
+
 export interface ItemModeloDestaque {
   nome: string;
   slug: string;
@@ -238,6 +253,16 @@ export interface DestaquesCalculados {
   exclusivasCarros: ItemMarcaDestaque[];
   /** Top motos exclusivas (Ducati, Harley-Davidson, …). */
   exclusivasMotos: ItemMarcaDestaque[];
+  /**
+   * Top marcas com frota mais nova (menor idade média). Só no Brasil, com
+   * detalhes MM e frota ≥ `MINIMO_AUTOMATICO`; vazio fora disso.
+   */
+  marcasMaisNovas: ItemMarcaIdadeDestaque[];
+  /**
+   * Top marcas com frota mais antiga (maior idade média). Mesmo critério de
+   * `marcasMaisNovas`.
+   */
+  marcasMaisAntigas: ItemMarcaIdadeDestaque[];
   corPredominante: CategoriaPredominante | null;
   combustivelPredominante: CategoriaPredominante | null;
 }
@@ -246,6 +271,8 @@ export interface ExtrasDestaques {
   historico?: ExtrasRanking["historico"];
   combustivel?: ExtrasRanking["combustivel"];
   indice?: IndiceMM | null;
+  /** Idades/importados/municípios das marcas (só Brasil; ver `carregarDetalhesMM`). */
+  detalhes?: DetalhesMM | null;
   nacionalDim?: NacionalDim | null;
   categoriasCor?: readonly CategoriaDim[];
   categoriasCombustivel?: readonly CategoriaDim[];
@@ -284,6 +311,17 @@ export function linkMapaMotosPct(
 /** Ranking explorável de marcas/modelos já na aba `modelos`. */
 export function hashRankingModelosDestaques(): string {
   return hashRankingMM(null, { ...ESTADO_MM_PADRAO, tipo: "modelos" });
+}
+
+/** Ranking de marcas por idade média (`mais-novos` / `mais-antigos`). */
+export function hashRankingMarcasIdadeDestaques(
+  ordem: Extract<OrdemRankingMM, "mais-novos" | "mais-antigos">,
+): string {
+  return hashRankingMM(null, {
+    ...ESTADO_MM_PADRAO,
+    tipo: "marcas",
+    ordem,
+  });
 }
 
 function deLinha(l: LinhaRankingMunicipio): RecordeMunicipio {
@@ -341,6 +379,62 @@ export function topMarcas(indice: IndiceMM, n = 3): ItemMarcaDestaque[] {
     .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"))
     .slice(0, n)
     .map((m) => ({ nome: m.nome, slug: m.slug, total: m.total }));
+}
+
+/**
+ * Top N marcas do grupo "veiculo" por idade média nacional.
+ * Reusa `montarRankingMM` com o mínimo automático (≥ 10.000) das ordens por
+ * idade — evita marcas minúsculas distorcendo o pódio.
+ */
+export function topMarcasPorIdade(
+  indice: IndiceMM,
+  detalhes: DetalhesMM,
+  ordem: Extract<OrdemRankingMM, "mais-novos" | "mais-antigos">,
+  n = 5,
+): ItemMarcaIdadeDestaque[] {
+  const itens: ItemRankingMM[] = indice.marcas
+    .filter((m) => m.grupo === "veiculo")
+    .map((m) => ({
+      id: m.id,
+      nome: m.nome,
+      chave: m.slug,
+      qtd: m.total,
+    }));
+  const { linhas } = montarRankingMM(
+    itens,
+    { ...ESTADO_MM_PADRAO, tipo: "marcas", ordem },
+    detalhes,
+    "marcas",
+  );
+  const anoRef = Number(indice.mes.slice(0, 4));
+  return linhas.slice(0, n).map((l) => {
+    const idade = l.valor!;
+    return {
+      nome: l.nome,
+      slug: l.chave,
+      total: l.qtd,
+      idade,
+      anoMedio: anoRef - idade,
+    };
+  });
+}
+
+/** Top N marcas com frota mais nova (menor idade média / maior ano médio). */
+export function topMarcasFrotaMaisNova(
+  indice: IndiceMM,
+  detalhes: DetalhesMM,
+  n = 5,
+): ItemMarcaIdadeDestaque[] {
+  return topMarcasPorIdade(indice, detalhes, "mais-novos", n);
+}
+
+/** Top N marcas com frota mais antiga (maior idade média / menor ano médio). */
+export function topMarcasFrotaMaisAntiga(
+  indice: IndiceMM,
+  detalhes: DetalhesMM,
+  n = 5,
+): ItemMarcaIdadeDestaque[] {
+  return topMarcasPorIdade(indice, detalhes, "mais-antigos", n);
 }
 
 /**
@@ -506,6 +600,17 @@ export function montarDestaques(
     ? topMarcasExclusivas(extras.indice, 5, "motos")
     : [];
 
+  // Idade média só existe nos detalhes nacionais (arquivos de marca) — e só
+  // faz sentido no recorte Brasil (UF/região não têm esses detalhes).
+  const comIdade =
+    !temRecorteDestaques(f) && extras.indice != null && extras.detalhes != null;
+  const marcasMaisNovas = comIdade
+    ? topMarcasFrotaMaisNova(extras.indice!, extras.detalhes!, 5)
+    : [];
+  const marcasMaisAntigas = comIdade
+    ? topMarcasFrotaMaisAntiga(extras.indice!, extras.detalhes!, 5)
+    : [];
+
   const br = extras.nacionalDim?.brasil;
   const corPredominante = categoriaPredominante(
     extras.categoriasCor ?? [],
@@ -531,6 +636,8 @@ export function montarDestaques(
     modelos,
     exclusivasCarros,
     exclusivasMotos,
+    marcasMaisNovas,
+    marcasMaisAntigas,
     corPredominante,
     combustivelPredominante,
   };
