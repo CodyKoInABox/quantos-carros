@@ -19,17 +19,28 @@ import {
   type TemaExportacao,
 } from "./cartao-resumo-png";
 import type { Dados } from "./dados";
+import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import {
   FILTRO_DESTAQUES_PADRAO,
   POP_MINIMA_DESTAQUES,
+  ROTULOS_TEMA_DESTAQUES,
+  TEMA_DESTAQUES_PADRAO,
   ehRotaDestaques,
+  ehTemaDestaques,
+  filtrarCartoesPorTema,
   lerFiltroDestaques,
+  lerTemaDestaques,
   montarDestaques,
   rotuloRecorteDestaques,
   temRecorteDestaques,
+  type CategoriaPredominante,
   type DestaquesCalculados,
   type FiltroDestaques,
+  type IdCartaoDestaque,
+  type ItemMarcaDestaque,
+  type ItemModeloDestaque,
   type RecordeMunicipio,
+  type TemaDestaques,
 } from "./destaques";
 import {
   baixarBlob,
@@ -70,6 +81,8 @@ export interface DadosCartaoDestaques {
   ];
   fonte: string;
   filtro: FiltroDestaques;
+  /** Tema ativo (`?tema=`). `"todos"` = cartão clássico 2×2. */
+  tema: TemaDestaques;
 }
 
 /** Estado da página `#/destaques` para o cartão refletir o que já foi carregado. */
@@ -103,17 +116,23 @@ export function limparCacheCartaoDestaques(): void {
   cachePagina = null;
 }
 
-/** Título do cartão conforme o recorte ativo. */
+/** Título do cartão conforme o recorte e, se houver, o tema (`?tema=`). */
 export function tituloCartaoDestaques(
   filtro: FiltroDestaques,
   ufs: Record<string, string>,
+  tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
 ): string {
-  if (filtro.uf) return `Destaques — ${ufs[filtro.uf] ?? filtro.uf}`;
-  if (filtro.regiao) {
+  let base: string;
+  if (filtro.uf) base = `Destaques — ${ufs[filtro.uf] ?? filtro.uf}`;
+  else if (filtro.regiao) {
     const rotulo = rotuloRecorteDestaques(filtro, ufs);
-    return rotulo ? `Destaques — ${rotulo}` : "Destaques do Brasil";
+    base = rotulo ? `Destaques — ${rotulo}` : "Destaques do Brasil";
+  } else {
+    base = "Destaques do Brasil";
   }
-  return "Destaques do Brasil";
+  if (tema !== TEMA_DESTAQUES_PADRAO && ehTemaDestaques(tema))
+    return `${base} · ${ROTULOS_TEMA_DESTAQUES[tema]}`;
+  return base;
 }
 
 /**
@@ -141,15 +160,21 @@ export function textoFonteCartaoDestaques(mesReferencia: string): string {
 
 /**
  * Nome do PNG: `quantos-carros-destaques-brasil.png`,
- * `…-destaques-pr.png`, `…-destaques-regiao-nordeste.png`.
+ * `…-destaques-pr.png`, `…-destaques-regiao-nordeste.png`,
+ * `…-destaques-brasil-combustivel.png` (com `?tema=` ativo).
+ * Com `"todos"`, o slug do tema não entra no nome (comportamento anterior).
  */
 export function nomeArquivoCartaoDestaques(
   filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+  tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
 ): string {
-  if (filtro.uf) return nomeArquivoCartao("destaques", filtro.uf.toLowerCase());
-  if (filtro.regiao)
-    return nomeArquivoCartao("destaques", "regiao", filtro.regiao);
-  return nomeArquivoCartao("destaques", "brasil");
+  const partes: string[] = ["destaques"];
+  if (filtro.uf) partes.push(filtro.uf.toLowerCase());
+  else if (filtro.regiao) partes.push("regiao", filtro.regiao);
+  else partes.push("brasil");
+  if (tema !== TEMA_DESTAQUES_PADRAO && ehTemaDestaques(tema))
+    partes.push(tema);
+  return nomeArquivoCartao(...partes);
 }
 
 function nomeCidadeUf(r: RecordeMunicipio): string {
@@ -185,18 +210,277 @@ function fmtCrescimento(r: RecordeMunicipio): string {
   return `${pctVar.format(r.valor)}%`;
 }
 
+function fmtColecao(r: RecordeMunicipio): string {
+  return `${formatarPorMil(r.valor)} / 100 mil hab.`;
+}
+
+function fmtIdade(idade: number): string {
+  return `${pct1.format(idade)} anos`;
+}
+
+function fmtImportados(pct: number): string {
+  return `${pct1.format(pct * 100)}% importados`;
+}
+
+function fmtEspalhados(n: number): string {
+  return `${formatarInteiro(n)} municípios`;
+}
+
+function blocoMarca(
+  rotulo: string,
+  m: ItemMarcaDestaque | null | undefined,
+  valor: string,
+): BlocoCartaoDestaques {
+  if (!m) return blocoVazio(rotulo);
+  return { rotulo, cidade: m.nome, valor };
+}
+
+function blocoModelo(
+  rotulo: string,
+  m: ItemModeloDestaque | null | undefined,
+  valor: string,
+): BlocoCartaoDestaques {
+  if (!m) return blocoVazio(rotulo);
+  return {
+    rotulo,
+    cidade: `${m.marcaNome} ${m.nome}`,
+    valor,
+  };
+}
+
+function blocoCategoria(
+  rotulo: string,
+  cat: CategoriaPredominante | null | undefined,
+): BlocoCartaoDestaques {
+  if (!cat) return blocoVazio(rotulo);
+  return {
+    rotulo,
+    cidade: cat.rotulo,
+    valor: `${pct1.format(cat.pct)}%`,
+  };
+}
+
+function primeiroModelo(
+  itens: readonly ItemModeloDestaque[],
+  comModelo: boolean,
+): ItemModeloDestaque | undefined {
+  if (!comModelo) return itens[0];
+  return itens.find((m) => !eModeloSemInformacao(m));
+}
+
+/** Rótulo curto do cartão no PNG (grid temático e blocos vazios). */
+const ROTULOS_CARTAO_PNG: Record<IdCartaoDestaque, string> = {
+  "maior-frota": "Maior frota",
+  "menor-frota": "Menor frota",
+  "menos-veiculos-por-mil": "Menos veículos / 1.000 hab.",
+  "autos-por-mil": "Mais carros / 1.000 hab.",
+  "autos-pct": "Maior % de automóveis",
+  "motos-por-mil": "Mais motos / 1.000 hab.",
+  "motos-pct": "Maior % de motocicletas",
+  "caminhoes-por-mil": "Mais caminhões / 1.000 hab.",
+  "caminhoes-pct": "Maior % de caminhões",
+  "onibus-por-mil": "Mais ônibus / 1.000 hab.",
+  "onibus-pct": "Maior % de ônibus",
+  "caminhonetes-por-mil": "Mais caminhonetes / 1.000 hab.",
+  "caminhonetes-pct": "Maior % de caminhonetes",
+  crescimento: "Maior crescimento (2013→2026)",
+  eletricos: "Mais elétricos",
+  diesel: "Mais diesel",
+  gnv: "Mais GNV",
+  flex: "Mais flex",
+  etanol: "Mais etanol",
+  "alta-potencia": "Mais alta potência (200+ cv)",
+  colecao: "Mais de coleção / 100 mil hab.",
+  "alienacao-fiduciaria": "Mais financiados (%)",
+  "restricao-judicial": "Mais restrição judicial (%)",
+  brancos: "Mais brancos (%)",
+  pesados: "Mais pesados 3+ eixos (%)",
+  "cor-predominante": "Cor predominante",
+  "combustivel-predominante": "Combustível predominante",
+  "marcas-lideres": "Marca líder",
+  "modelos-lideres": "Modelo líder",
+  "marcas-mais-novas": "Marcas com frota mais nova",
+  "marcas-mais-antigas": "Marcas com frota mais antiga",
+  "marcas-mais-importadas": "Marcas mais importadas",
+  "marcas-mais-espalhadas": "Marcas mais espalhadas",
+  "modelos-mais-novos": "Modelos com frota mais nova",
+  "modelos-mais-antigos": "Modelos com frota mais antiga",
+  "modelos-mais-importados": "Modelos mais importados",
+  "modelos-mais-espalhados": "Modelos mais espalhados",
+  "carros-exclusivos": "Carros exclusivos",
+  "motos-exclusivas": "Motos exclusivas",
+};
+
 /**
- * Monta até 4 blocos do grid 2×2 a partir dos destaques já calculados.
- * Fallbacks: motos % → motos/mil → menor frota; crescimento → elétricos →
- * menor frota.
+ * Converte um cartão do catálogo em bloco do PNG (ou `null` se sem dados).
+ * `comModelo` aplica `?com_modelo=1` em líderes de modelo.
  */
-export function montarDadosCartaoDestaques(
-  titulo: string,
-  subtitulo: string,
+function blocoDeIdCartao(
+  id: IdCartaoDestaque,
   d: DestaquesCalculados,
-  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
-  mesReferencia = "",
-): DadosCartaoDestaques {
+  comModelo: boolean,
+): BlocoCartaoDestaques | null {
+  const rotulo = ROTULOS_CARTAO_PNG[id];
+  switch (id) {
+    case "maior-frota":
+      return d.maiorFrota ? blocoDe(rotulo, d.maiorFrota, fmtFrota) : null;
+    case "menor-frota":
+      return d.menorFrota ? blocoDe(rotulo, d.menorFrota, fmtFrota) : null;
+    case "menos-veiculos-por-mil":
+      return d.menosVeiculosPorMil[0]
+        ? blocoDe(rotulo, d.menosVeiculosPorMil[0], fmtPorMil)
+        : null;
+    case "autos-por-mil": {
+      const autos = d.autosPorMil[0] ?? d.autosPorMilGeral;
+      return autos ? blocoDe(rotulo, autos, fmtPorMil) : null;
+    }
+    case "autos-pct":
+      return d.autosPct[0] ? blocoDe(rotulo, d.autosPct[0], fmtPct) : null;
+    case "motos-por-mil":
+      return d.motosPorMil[0]
+        ? blocoDe(rotulo, d.motosPorMil[0], fmtPorMil)
+        : null;
+    case "motos-pct":
+      return d.motosPct[0] ? blocoDe(rotulo, d.motosPct[0], fmtPct) : null;
+    case "caminhoes-por-mil":
+      return d.caminhoesPorMil[0]
+        ? blocoDe(rotulo, d.caminhoesPorMil[0], fmtPorMil)
+        : null;
+    case "caminhoes-pct":
+      return d.caminhoesPct[0]
+        ? blocoDe(rotulo, d.caminhoesPct[0], fmtPct)
+        : null;
+    case "onibus-por-mil":
+      return d.onibusPorMil[0]
+        ? blocoDe(rotulo, d.onibusPorMil[0], fmtPorMil)
+        : null;
+    case "onibus-pct":
+      return d.onibusPct[0] ? blocoDe(rotulo, d.onibusPct[0], fmtPct) : null;
+    case "caminhonetes-por-mil":
+      return d.caminhonetesPorMil[0]
+        ? blocoDe(rotulo, d.caminhonetesPorMil[0], fmtPorMil)
+        : null;
+    case "caminhonetes-pct":
+      return d.caminhonetesPct[0]
+        ? blocoDe(rotulo, d.caminhonetesPct[0], fmtPct)
+        : null;
+    case "crescimento":
+      return d.crescimento[0]
+        ? blocoDe(rotulo, d.crescimento[0], fmtCrescimento)
+        : null;
+    case "eletricos":
+      return d.eletricos[0] ? blocoDe(rotulo, d.eletricos[0], fmtPct) : null;
+    case "diesel":
+      return d.diesel[0] ? blocoDe(rotulo, d.diesel[0], fmtPct) : null;
+    case "gnv":
+      return d.gnv[0] ? blocoDe(rotulo, d.gnv[0], fmtPct) : null;
+    case "flex":
+      return d.flex[0] ? blocoDe(rotulo, d.flex[0], fmtPct) : null;
+    case "etanol":
+      return d.etanol[0] ? blocoDe(rotulo, d.etanol[0], fmtPct) : null;
+    case "alta-potencia":
+      return d.altaPotencia[0]
+        ? blocoDe(rotulo, d.altaPotencia[0], fmtPct)
+        : null;
+    case "colecao":
+      return d.colecao[0] ? blocoDe(rotulo, d.colecao[0], fmtColecao) : null;
+    case "alienacao-fiduciaria":
+      return d.alienacaoFiduciaria[0]
+        ? blocoDe(rotulo, d.alienacaoFiduciaria[0], fmtPct)
+        : null;
+    case "restricao-judicial":
+      return d.restricaoJudicial[0]
+        ? blocoDe(rotulo, d.restricaoJudicial[0], fmtPct)
+        : null;
+    case "brancos":
+      return d.brancos[0] ? blocoDe(rotulo, d.brancos[0], fmtPct) : null;
+    case "pesados":
+      return d.pesados[0] ? blocoDe(rotulo, d.pesados[0], fmtPct) : null;
+    case "cor-predominante":
+      return d.corPredominante
+        ? blocoCategoria(rotulo, d.corPredominante)
+        : null;
+    case "combustivel-predominante":
+      return d.combustivelPredominante
+        ? blocoCategoria(rotulo, d.combustivelPredominante)
+        : null;
+    case "marcas-lideres":
+      return d.marcas[0]
+        ? blocoMarca(
+            rotulo,
+            d.marcas[0],
+            `${formatarInteiro(d.marcas[0].total)} veículos`,
+          )
+        : null;
+    case "modelos-lideres": {
+      const m = primeiroModelo(d.modelos, comModelo);
+      return m
+        ? blocoModelo(rotulo, m, `${formatarInteiro(m.total)} veículos`)
+        : null;
+    }
+    case "marcas-mais-novas": {
+      const m = d.marcasMaisNovas[0];
+      return m ? blocoMarca(rotulo, m, fmtIdade(m.idade)) : null;
+    }
+    case "marcas-mais-antigas": {
+      const m = d.marcasMaisAntigas[0];
+      return m ? blocoMarca(rotulo, m, fmtIdade(m.idade)) : null;
+    }
+    case "marcas-mais-importadas": {
+      const m = d.marcasMaisImportadas[0];
+      return m ? blocoMarca(rotulo, m, fmtImportados(m.pctImportados)) : null;
+    }
+    case "marcas-mais-espalhadas": {
+      const m = d.marcasMaisEspalhadas[0];
+      return m ? blocoMarca(rotulo, m, fmtEspalhados(m.municipios)) : null;
+    }
+    case "modelos-mais-novos": {
+      const m = d.modelosMaisNovos[0];
+      return m ? blocoModelo(rotulo, m, fmtIdade(m.idade)) : null;
+    }
+    case "modelos-mais-antigos": {
+      const m = d.modelosMaisAntigos[0];
+      return m ? blocoModelo(rotulo, m, fmtIdade(m.idade)) : null;
+    }
+    case "modelos-mais-importados": {
+      const m = d.modelosMaisImportados[0];
+      return m ? blocoModelo(rotulo, m, fmtImportados(m.pctImportados)) : null;
+    }
+    case "modelos-mais-espalhados": {
+      const m = d.modelosMaisEspalhados[0];
+      return m ? blocoModelo(rotulo, m, fmtEspalhados(m.municipios)) : null;
+    }
+    case "carros-exclusivos":
+      return d.exclusivasCarros[0]
+        ? blocoMarca(
+            rotulo,
+            d.exclusivasCarros[0],
+            `${formatarInteiro(d.exclusivasCarros[0].total)} veículos`,
+          )
+        : null;
+    case "motos-exclusivas":
+      return d.exclusivasMotos[0]
+        ? blocoMarca(
+            rotulo,
+            d.exclusivasMotos[0],
+            `${formatarInteiro(d.exclusivasMotos[0].total)} veículos`,
+          )
+        : null;
+  }
+}
+
+/**
+ * Grid 2×2 clássico (tema `"todos"`): maior frota, autos/mil, motos %,
+ * crescimento — com os mesmos fallbacks de antes.
+ */
+function blocosTemaTodos(
+  d: DestaquesCalculados,
+): [
+  BlocoCartaoDestaques,
+  BlocoCartaoDestaques,
+  BlocoCartaoDestaques,
+  BlocoCartaoDestaques,
+] {
   const autos = d.autosPorMil[0] ?? d.autosPorMilGeral;
 
   let bloco3: BlocoCartaoDestaques;
@@ -221,6 +505,61 @@ export function montarDadosCartaoDestaques(
     bloco4 = blocoDe("Menor frota", d.menorFrota, fmtFrota);
   }
 
+  return [
+    blocoDe("Maior frota", d.maiorFrota, fmtFrota),
+    blocoDe("Mais carros / 1.000 hab.", autos, fmtPorMil),
+    bloco3,
+    bloco4,
+  ];
+}
+
+/**
+ * Até 4 blocos do tema ativo (ordem do catálogo). Sem dados → rótulo + "–".
+ */
+function blocosDoTema(
+  d: DestaquesCalculados,
+  tema: TemaDestaques,
+  comModelo: boolean,
+): [
+  BlocoCartaoDestaques,
+  BlocoCartaoDestaques,
+  BlocoCartaoDestaques,
+  BlocoCartaoDestaques,
+] {
+  if (tema === TEMA_DESTAQUES_PADRAO) return blocosTemaTodos(d);
+
+  const escolhidos: BlocoCartaoDestaques[] = [];
+  for (const meta of filtrarCartoesPorTema(tema)) {
+    if (escolhidos.length >= 4) break;
+    escolhidos.push(
+      blocoDeIdCartao(meta.id, d, comModelo) ??
+        blocoVazio(ROTULOS_CARTAO_PNG[meta.id]),
+    );
+  }
+  while (escolhidos.length < 4) escolhidos.push(blocoVazio("–"));
+  return escolhidos as [
+    BlocoCartaoDestaques,
+    BlocoCartaoDestaques,
+    BlocoCartaoDestaques,
+    BlocoCartaoDestaques,
+  ];
+}
+
+/**
+ * Monta até 4 blocos do grid 2×2 a partir dos destaques já calculados.
+ * Com `"todos"`: fallbacks clássicos (motos % → motos/mil → menor frota;
+ * crescimento → elétricos → menor frota). Com tema específico: primeiros
+ * 4 cartões do catálogo daquele tema.
+ */
+export function montarDadosCartaoDestaques(
+  titulo: string,
+  subtitulo: string,
+  d: DestaquesCalculados,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+  mesReferencia = "",
+  tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
+  comModelo = false,
+): DadosCartaoDestaques {
   const fonteMes =
     mesReferencia ||
     (subtitulo.includes(" · ") ? (subtitulo.split(" · ")[0] ?? "") : subtitulo);
@@ -228,14 +567,10 @@ export function montarDadosCartaoDestaques(
   return {
     titulo,
     subtitulo,
-    blocos: [
-      blocoDe("Maior frota", d.maiorFrota, fmtFrota),
-      blocoDe("Mais carros / 1.000 hab.", autos, fmtPorMil),
-      bloco3,
-      bloco4,
-    ],
+    blocos: blocosDoTema(d, tema, comModelo),
     fonte: textoFonteCartaoDestaques(fonteMes),
     filtro: { regiao: filtro.regiao, uf: filtro.uf },
+    tema,
   };
 }
 
@@ -410,6 +745,8 @@ export function montarDadosCartaoDestaquesDaPagina(
 ): DadosCartaoDestaques | null {
   if (!ehRotaDestaques(hash)) return null;
   const filtro = lerFiltroDestaques(hash);
+  const temaDestaques = lerTemaDestaques(hash);
+  const comModelo = lerComModeloDoHash(hash);
   const cache = cachePagina;
   const d =
     cache && filtrosIguais(cache.filtro, filtro)
@@ -419,11 +756,13 @@ export function montarDadosCartaoDestaquesDaPagina(
   const mes = cache?.mes ?? dados.frota.mes;
   const mesFmt = formatarMes(mes);
   return montarDadosCartaoDestaques(
-    tituloCartaoDestaques(filtro, ufs),
+    tituloCartaoDestaques(filtro, ufs, temaDestaques),
     subtituloCartaoDestaques(mesFmt, filtro, ufs),
     d,
     filtro,
     mesFmt,
+    temaDestaques,
+    comModelo,
   );
 }
 
@@ -440,7 +779,7 @@ export async function tentarBaixarCartaoDestaques(
   if (!modelo) return null;
   return baixarCartaoDestaques(
     modelo,
-    nomeArquivoCartaoDestaques(modelo.filtro),
+    nomeArquivoCartaoDestaques(modelo.filtro, modelo.tema),
     tema,
     doc,
   );
@@ -460,7 +799,7 @@ export async function tentarCopiarCartaoDestaques(
   if (!modelo) return null;
   return copiarCartaoDestaques(
     modelo,
-    nomeArquivoCartaoDestaques(modelo.filtro),
+    nomeArquivoCartaoDestaques(modelo.filtro, modelo.tema),
     tema,
     doc,
   );
