@@ -92,6 +92,7 @@ describe("página sobre", () => {
     expect(html).toContain("<kbd>p</kbd>");
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>x</kbd>");
+    expect(html).toContain("<kbd>v</kbd>");
   });
 
   it("menciona cartões PNG compartilháveis e Copiar imagem", () => {
@@ -548,7 +549,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona Baixar CSV no Perfil da frota e painel Favoritas completo (resumo, PNG, CSV)", () => {
+  it("menciona Baixar CSV no Perfil da frota e painel Favoritas completo (link, resumo, PNG, CSV)", () => {
     expect(html).toContain(
       "o Perfil da frota (combustível, cor e idade) tem Baixar CSV",
     );
@@ -557,7 +558,7 @@ describe("página sobre", () => {
       "e o Perfil da frota tem Baixar CSV; a tabela Posição no ranking",
     );
     expect(html).toContain(
-      "no painel Favoritas do mapa, Copiar resumo, Cartão PNG 1200×630 e Baixar CSV",
+      "no painel Favoritas, Copiar link (#/municipio/... ou #/comparar?cidades=...), Copiar resumo, Cartão PNG 1200×630 e Baixar CSV",
     );
     expect(html).toContain(
       "no cartão do município selecionado no mapa e no painel Favoritas do mapa",
@@ -573,7 +574,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, brancos, pretos, prata e pesados em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, brancos, pretos, prata, vermelhos e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
     expect(html).toContain("Mais veículos flex (%)");
@@ -592,6 +593,7 @@ describe("página sobre", () => {
     expect(html).toContain("Mais veículos brancos (%)");
     expect(html).toContain("Mais veículos pretos (%)");
     expect(html).toContain("Mais veículos prata (%)");
+    expect(html).toContain("Mais veículos vermelhos (%)");
     expect(html).toContain("tema perfil-restricoes");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
   });
@@ -724,7 +726,7 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos <kbd>f</kbd> e <kbd>Esc</kbd>");
   });
 
-  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Brancos, Pretos e Prata no mapa (22 no total)", () => {
+  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Brancos, Pretos, Prata e Vermelhos no mapa (23 no total)", () => {
     expect(html).toContain("Diesel (% da frota)");
     expect(html).toContain("Alta potência (200+ cv)");
     expect(html).toContain("Flex (%)");
@@ -739,8 +741,10 @@ describe("página sobre", () => {
     expect(html).toContain("Brancos (%)");
     expect(html).toContain("Pretos (%)");
     expect(html).toContain("Prata (%)");
-    expect(html).toContain("22 no total");
+    expect(html).toContain("Vermelhos (%)");
+    expect(html).toContain("23 no total");
     expect(html).toContain("validados contra dim/meta.json");
+    expect(html).not.toContain("22 no total");
     expect(html).not.toContain("18 no total");
     expect(html).not.toContain("14 no total");
     expect(html).not.toContain("16 no total");
@@ -760,7 +764,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona atalhos f, Esc no filtro, i, s, m, t, l, r, c e p", () => {
+  it("menciona atalhos f, Esc no filtro, i, s, m, v, t, l, r, c e p", () => {
     expect(html).toContain("<kbd>f</kbd> filtro da tabela");
     expect(html).toContain(
       "<kbd>Esc</kbd> limpa o filtro de tabela (ou tira o foco se já estiver vazio)",
@@ -771,6 +775,9 @@ describe("página sobre", () => {
     );
     expect(html).toContain(
       "<kbd>m</kbd> Alternar Ignorar &quot;Sem modelo informado&quot; (cede a <kbd>g</kbd> <kbd>m</kbd> Mapa)",
+    );
+    expect(html).toContain(
+      "<kbd>v</kbd> favoritar ou desfavoritar a cidade atual (#/municipio/&lt;ibge&gt; ou seleção do mapa)",
     );
     expect(html).toContain("<kbd>t</kbd> tema");
     expect(html).toContain("<kbd>l</kbd> copiar link");
@@ -810,6 +817,7 @@ describe("página sobre", () => {
     expect(html).toContain(
       "estrela compacta (soIcone) em cada município da tabela de cidades, Carros e Motos separados",
     );
+    expect(html).toContain("nas sugestões de município da busca");
   });
 
   it("explica a privacidade de Minha cidade, Recentes, Favoritas e fotos", () => {
