@@ -1,5 +1,6 @@
 /** Seções de marca/modelo da página da cidade (carregadas sob demanda). */
 
+import { normalizar } from "./busca";
 import { baixarCsv, gerarCsv, numeroCsv } from "./csv";
 import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import type { Dados } from "./dados";
@@ -34,6 +35,10 @@ import {
 } from "./mm";
 import type { FrotaLugarMM, IndiceMM, ResumoAnos } from "./mm";
 import { linkCompararTopMM } from "./ranking-mm";
+
+/** Quantidade exibida nas tabelas "mais comuns" sem filtro ativo. */
+export const TOP_MARCAS_MUN = 10;
+export const TOP_MODELOS_MUN = 15;
 
 const pct1 = new Intl.NumberFormat("pt-BR", {
   style: "percent",
@@ -303,9 +308,54 @@ export function ordenarMmMun(
 }
 
 /**
- * Top marcas (10) e modelos (15) do município. Com `comModelo` (ex.:
- * `?com_modelo=1`), omite `"Sem modelo informado"` nos modelos e no total
- * de referência deles. Marcas usam sempre a frota completa.
+ * Filtro instantâneo por nome (tabelas Marcas / Modelos em `#/municipio`).
+ * Insensível a maiúsculas e acentos (NFD). Com mais de um termo, cada token
+ * precisa aparecer no nome (ex.: `"toyota"`, `"honda cg"`, `"fiat strada"`).
+ * Texto vazio = tudo (cópia rasa). Não reordena.
+ */
+export function filtrarMmMun(
+  linhas: readonly LinhaMmMun[],
+  consulta: string = "",
+): LinhaMmMun[] {
+  const q = normalizar(consulta);
+  if (!q) return [...linhas];
+  const tokens = q.split(" ").filter(Boolean);
+  return linhas.filter((l) => {
+    const alvo = normalizar(l.nome);
+    if (alvo.includes(q)) return true;
+    return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
+  });
+}
+
+/**
+ * Contagem ao vivo das tabelas Marcas / Modelos do município.
+ * Com filtro ativo: `"Mostrando X de Y marcas"` / `"… modelos"`; sem matches:
+ * mensagem clara; sem filtro: `"Y marcas"` / `"Y modelos"`.
+ */
+export function textoContagemMmMun(
+  filtrados: number,
+  total: number,
+  filtrando: boolean,
+  tipo: "marca" | "modelo",
+): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  const singular = tipo === "marca" ? "marca" : "modelo";
+  const plural = tipo === "marca" ? "marcas" : "modelos";
+  if (filtrando && filtrados === 0) {
+    const artigo = tipo === "marca" ? "Nenhuma" : "Nenhum";
+    return `${artigo} ${singular} corresponde a este filtro`;
+  }
+  if (filtrando) {
+    const rotulo = total === 1 ? singular : plural;
+    return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
+  }
+  return n(total) + (total === 1 ? ` ${singular}` : ` ${plural}`);
+}
+
+/**
+ * Top marcas (10) e modelos (15) do município, mais as listas completas.
+ * Com `comModelo` (ex.: `?com_modelo=1`), omite `"Sem modelo informado"` nos
+ * modelos e no total de referência deles. Marcas usam sempre a frota completa.
  */
 export function topsMmMunicipio(
   indice: Pick<IndiceMM, "marcas" | "modelos">,
@@ -314,6 +364,10 @@ export function topsMmMunicipio(
 ): {
   marcas: { id: number; qtd: number }[];
   modelos: { id: number; qtd: number; idade: number | null }[];
+  /** Todas as marcas do município (qtd desc); base do filtro. */
+  todasMarcas: { id: number; qtd: number }[];
+  /** Todos os modelos visíveis (respeita `comModelo`); base do filtro. */
+  todosModelos: { id: number; qtd: number; idade: number | null }[];
   /** Soma da frota local usada no % das marcas. */
   totalMarcas: number;
   /**
@@ -343,8 +397,10 @@ export function topsMmMunicipio(
     .map((m) => ({ id: m.modelo, qtd: m.qtd, idade: m.idade }))
     .sort(porQtd);
   return {
-    marcas: marcasOrdenadas.slice(0, 10),
-    modelos: modelosOrdenados.slice(0, 15),
+    marcas: marcasOrdenadas.slice(0, TOP_MARCAS_MUN),
+    modelos: modelosOrdenados.slice(0, TOP_MODELOS_MUN),
+    todasMarcas: marcasOrdenadas,
+    todosModelos: modelosOrdenados,
     totalMarcas,
     totalModelos,
     mapaPorMarca,
@@ -461,7 +517,7 @@ export function nomeArquivoCsvMmMun(
 }
 
 function botaoCsvTabela(attr: string): string {
-  return `<button type="button" class="cmp-link-cidade rm-csv" ${attr}>Baixar CSV</button>`;
+  return `<button type="button" class="cmp-link-cidade rm-csv" ${attr} title="Baixar a lista em CSV (filtro e ordem ativos)">Baixar CSV</button>`;
 }
 
 function botaoOrdemMmMun(
@@ -487,36 +543,162 @@ function botaoOrdemMmMun(
   );
 }
 
-function topoTabelaMarcas(
-  c: Ctx,
-  itens: { id: number; qtd: number }[],
-  total: number,
+/** Opções do seletor mobile (espelha as colunas clicáveis). */
+const ORDENS_MM_MUN_MARCA: { valor: ColunaOrdemMmMun; rotulo: string }[] = [
+  { valor: "qtd", rotulo: "Quantidade" },
+  { valor: "nome", rotulo: "Marca (A–Z)" },
+  { valor: "pct", rotulo: "% da frota" },
+  { valor: "porMil", rotulo: "Por 1.000 hab." },
+  { valor: "vsUf", rotulo: "vs. estado" },
+  { valor: "vsBr", rotulo: "vs. Brasil" },
+];
+
+const ORDENS_MM_MUN_MODELO: { valor: ColunaOrdemMmMun; rotulo: string }[] = [
+  { valor: "qtd", rotulo: "Quantidade" },
+  { valor: "nome", rotulo: "Modelo (A–Z)" },
+  { valor: "pct", rotulo: "% da frota" },
+  { valor: "porMil", rotulo: "Por 1.000 hab." },
+  { valor: "idade", rotulo: "Idade média" },
+  { valor: "vsUf", rotulo: "vs. estado" },
+  { valor: "vsBr", rotulo: "vs. Brasil" },
+];
+
+function seletorOrdemMmMun(
+  tipo: "marca" | "modelo",
   ordem: EstadoOrdemMmMun,
 ): string {
+  const opcoes = tipo === "marca" ? ORDENS_MM_MUN_MARCA : ORDENS_MM_MUN_MODELO;
+  const id = tipo === "marca" ? "mun-marcas-ordem" : "mun-modelos-ordem";
+  const aria = tipo === "marca" ? "Ordenar marcas por" : "Ordenar modelos por";
+  const dataSel =
+    tipo === "marca"
+      ? "data-mun-marcas-ordem-sel"
+      : "data-mun-modelos-ordem-sel";
+  return (
+    `<label class="controle br-ordem-seletor mun-mm-ordem-seletor"><span>Ordenar por</span>` +
+    `<select id="${id}" ${dataSel} aria-label="${aria}">` +
+    opcoes
+      .map(
+        (o) =>
+          `<option value="${o.valor}"${o.valor === ordem.coluna ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+      )
+      .join("") +
+    `</select></label>`
+  );
+}
+
+function controlesFiltroMmMun(
+  tipo: "marca" | "modelo",
+  ordem: EstadoOrdemMmMun,
+  consulta: string,
+  nTotal: number,
+  temCsv: boolean,
+): string {
+  if (nTotal <= 1) {
+    return temCsv
+      ? `<div class="lista-controles mun-mm-controles">${botaoCsvTabela(
+          tipo === "marca" ? "data-mun-marcas-csv" : "data-mun-modelos-csv",
+        )}</div>`
+      : "";
+  }
+  const id = tipo === "marca" ? "mun-marcas-busca" : "mun-modelos-busca";
+  const rotulo = tipo === "marca" ? "Filtrar marca" : "Filtrar modelo ou marca";
+  const placeholder =
+    tipo === "marca" ? "Filtrar marca..." : "Filtrar modelo ou marca...";
+  const attrCsv =
+    tipo === "marca" ? "data-mun-marcas-csv" : "data-mun-modelos-csv";
+  return (
+    `<div class="lista-controles mun-mm-controles">` +
+    `<label class="sr-only" for="${id}">${esc(rotulo)}</label>` +
+    `<input type="search" id="${id}" placeholder="${esc(placeholder)}" aria-label="${esc(rotulo)}" autocomplete="off" value="${esc(consulta)}" />` +
+    seletorOrdemMmMun(tipo, ordem) +
+    (temCsv ? botaoCsvTabela(attrCsv) : "") +
+    `</div>`
+  );
+}
+
+/**
+ * Recorte exibido: com filtro, todas as linhas que casam; sem filtro, o top N.
+ * Devolve também as linhas ordenadas completas (filtradas) para o CSV.
+ */
+function linhasVisiveisMmMun(
+  todas: readonly LinhaMmMun[],
+  ordem: EstadoOrdemMmMun,
+  consulta: string,
+  topN: number,
+): { visiveis: LinhaMmMun[]; ordenadas: LinhaMmMun[]; filtrando: boolean } {
+  const filtrando = Boolean(consulta.trim());
+  const filtradas = filtrarMmMun(todas, consulta);
+  const ordenadas = ordenarMmMun(filtradas, ordem);
+  const visiveis = filtrando ? ordenadas : ordenadas.slice(0, topN);
+  return { visiveis, ordenadas, filtrando };
+}
+
+function cabecalhoMmMun(
+  tipo: "marca" | "modelo",
+  cmp: { href: string; n: number } | null,
+): string {
+  const titulo =
+    tipo === "marca" ? "Marcas mais comuns" : "Modelos mais comuns";
+  return (
+    `<div class="mm-subcabecalho"><h3>${titulo}</h3>` +
+    (cmp
+      ? `<a class="cmp-link-cidade" data-mun-mm-comparar="${tipo}" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
+      : `<a class="cmp-link-cidade" data-mun-mm-comparar="${tipo}" hidden href="#"></a>`) +
+    `</div>`
+  );
+}
+
+function corpoTabelaMarcas(
+  c: Ctx,
+  todas: readonly { id: number; qtd: number }[],
+  total: number,
+  ordem: EstadoOrdemMmMun,
+  consulta: string,
+): {
+  html: string;
+  ordenadas: LinhaMmMun[];
+  filtrando: boolean;
+  contagem: string;
+} {
   const { indice } = c;
   const ufTotal = soma(c.uf.modelos);
   const porMarcaUf = somarPorMarca(c.uf.modelos, indice);
   const totalBr = indice.fonte.total_municipios;
-  const linhas = ordenarMmMun(
-    linhasMmMun(
-      indice,
-      "marca",
-      itens,
-      total,
-      totalBr,
-      c.populacao,
-      porMarcaUf,
-      ufTotal,
-    ),
-    ordem,
-  );
-  const max = Math.max(0, ...linhas.map((l) => l.qtd));
-  const cmp = linkCompararTopMM(
+  const base = linhasMmMun(
     indice,
     "marca",
-    linhas.map((l) => ({ id: l.id })),
+    todas,
+    total,
+    totalBr,
+    c.populacao,
+    porMarcaUf,
+    ufTotal,
   );
-  const corpo = linhas
+  const { visiveis, ordenadas, filtrando } = linhasVisiveisMmMun(
+    base,
+    ordem,
+    consulta,
+    TOP_MARCAS_MUN,
+  );
+  const contagem = textoContagemMmMun(
+    ordenadas.length,
+    base.length,
+    filtrando,
+    "marca",
+  );
+  if (filtrando && !visiveis.length) {
+    return {
+      html:
+        `<p class="rm-vazio">${esc(contagem)}. ` +
+        `<button type="button" class="filtro-limpar" data-mun-marcas-limpar>Limpar filtro</button></p>`,
+      ordenadas,
+      filtrando,
+      contagem,
+    };
+  }
+  const max = Math.max(0, ...visiveis.map((l) => l.qtd));
+  const corpo = visiveis
     .map(
       (l, i) =>
         `<tr><th scope="row">${i + 1}. ${linkMarca(indice, l.id)}${tagGrupo(indice, l.id)}</th>` +
@@ -529,38 +711,141 @@ function topoTabelaMarcas(
         `</tr>`,
     )
     .join("");
-  return (
-    `<div class="mm-subcabecalho"><h3>Marcas mais comuns</h3>` +
-    (cmp
-      ? `<a class="cmp-link-cidade" data-mun-mm-comparar="marca" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
-      : `<a class="cmp-link-cidade" data-mun-mm-comparar="marca" hidden href="#"></a>`) +
-    (itens.length ? botaoCsvTabela("data-mun-marcas-csv") : "") +
-    `</div>` +
-    `<div class="tabela-rolagem" data-mun-mm-tabela="marca"><table class="tabela tabela-cartoes"><thead><tr>` +
-    botaoOrdemMmMun("nome", ordem, "Marca", "data-mun-marca-ordem", false) +
-    botaoOrdemMmMun("qtd", ordem, "Quantidade", "data-mun-marca-ordem") +
-    botaoOrdemMmMun("pct", ordem, "% da frota", "data-mun-marca-ordem") +
-    botaoOrdemMmMun("porMil", ordem, "Por 1.000 hab.", "data-mun-marca-ordem") +
-    botaoOrdemMmMun("vsUf", ordem, "vs. estado", "data-mun-marca-ordem") +
-    botaoOrdemMmMun("vsBr", ordem, "vs. Brasil", "data-mun-marca-ordem") +
-    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
-    `</tr></thead><tbody>${corpo}</tbody></table></div>`
+  return {
+    html:
+      `<div class="tabela-rolagem" data-mun-mm-tabela="marca"><table class="tabela tabela-cartoes"><thead><tr>` +
+      botaoOrdemMmMun("nome", ordem, "Marca", "data-mun-marca-ordem", false) +
+      botaoOrdemMmMun("qtd", ordem, "Quantidade", "data-mun-marca-ordem") +
+      botaoOrdemMmMun("pct", ordem, "% da frota", "data-mun-marca-ordem") +
+      botaoOrdemMmMun(
+        "porMil",
+        ordem,
+        "Por 1.000 hab.",
+        "data-mun-marca-ordem",
+      ) +
+      botaoOrdemMmMun("vsUf", ordem, "vs. estado", "data-mun-marca-ordem") +
+      botaoOrdemMmMun("vsBr", ordem, "vs. Brasil", "data-mun-marca-ordem") +
+      `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+      `</tr></thead><tbody>${corpo}</tbody></table></div>`,
+    ordenadas,
+    filtrando,
+    contagem,
+  };
+}
+
+function corpoTabelaModelos(
+  c: Ctx,
+  todas: readonly { id: number; qtd: number; idade: number | null }[],
+  total: number,
+  ordem: EstadoOrdemMmMun,
+  consulta: string,
+): {
+  html: string;
+  ordenadas: LinhaMmMun[];
+  filtrando: boolean;
+  contagem: string;
+} {
+  const { indice } = c;
+  const totalBr = indice.fonte.total_municipios;
+  const ufTotal = soma(c.uf.modelos);
+  const ufMap = new Map(c.uf.modelos.map((m) => [m.modelo, m.qtd]));
+  const base = linhasMmMun(
+    indice,
+    "modelo",
+    todas,
+    total,
+    totalBr,
+    c.populacao,
+    ufMap,
+    ufTotal,
   );
+  const { visiveis, ordenadas, filtrando } = linhasVisiveisMmMun(
+    base,
+    ordem,
+    consulta,
+    TOP_MODELOS_MUN,
+  );
+  const contagem = textoContagemMmMun(
+    ordenadas.length,
+    base.length,
+    filtrando,
+    "modelo",
+  );
+  if (filtrando && !visiveis.length) {
+    return {
+      html:
+        `<p class="rm-vazio">${esc(contagem)}. ` +
+        `<button type="button" class="filtro-limpar" data-mun-modelos-limpar>Limpar filtro</button></p>`,
+      ordenadas,
+      filtrando,
+      contagem,
+    };
+  }
+  const max = Math.max(0, ...visiveis.map((l) => l.qtd));
+  const corpo = visiveis
+    .map(
+      (l, i) =>
+        `<tr><th scope="row">${i + 1}. <span data-foto-mini="${chaveModelo(indice, l.id)}"></span>${linkModelo(indice, l.id)}</th>` +
+        `<td class="num">${formatarInteiro(l.qtd)}</td>` +
+        `<td class="num" data-rotulo="% da frota">${pct(l.qtd, total)}</td>` +
+        `<td class="num" data-rotulo="Por 1.000 hab.">${porMil(l.qtd, c.populacao)}</td>` +
+        `<td class="num" data-rotulo="Idade média">${anos(l.idade)}</td>` +
+        `<td class="num" data-rotulo="vs. estado">${textoRazao(l.vsUf)}</td>` +
+        `<td class="num" data-rotulo="vs. Brasil">${textoRazao(l.vsBr)}</td>` +
+        barra(l.qtd, max) +
+        `</tr>`,
+    )
+    .join("");
+  return {
+    html:
+      `<div class="tabela-rolagem" data-mun-mm-tabela="modelo"><table class="tabela tabela-cartoes"><thead><tr>` +
+      botaoOrdemMmMun("nome", ordem, "Modelo", "data-mun-modelo-ordem", false) +
+      botaoOrdemMmMun("qtd", ordem, "Quantidade", "data-mun-modelo-ordem") +
+      botaoOrdemMmMun("pct", ordem, "% da frota", "data-mun-modelo-ordem") +
+      botaoOrdemMmMun(
+        "porMil",
+        ordem,
+        "Por 1.000 hab.",
+        "data-mun-modelo-ordem",
+      ) +
+      botaoOrdemMmMun("idade", ordem, "Idade média", "data-mun-modelo-ordem") +
+      botaoOrdemMmMun("vsUf", ordem, "vs. estado", "data-mun-modelo-ordem") +
+      botaoOrdemMmMun("vsBr", ordem, "vs. Brasil", "data-mun-modelo-ordem") +
+      `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+      `</tr></thead><tbody>${corpo}</tbody></table></div>`,
+    ordenadas,
+    filtrando,
+    contagem,
+  };
 }
 
 function secaoMarcas(
   c: Ctx,
-  itens: { id: number; qtd: number }[],
+  todas: readonly { id: number; qtd: number }[],
   total: number,
   nMarcas: number,
   ordem: EstadoOrdemMmMun = ORDEM_MM_MUN_PADRAO,
 ): string {
+  const corpo = corpoTabelaMarcas(c, todas, total, ordem, "");
+  const cmp = linkCompararTopMM(
+    c.indice,
+    "marca",
+    corpo.ordenadas.map((l) => ({ id: l.id })),
+  );
   return (
-    `<section class="secao" data-mun-mm-marcas><div data-mun-mm-marcas-topo>` +
-    topoTabelaMarcas(c, itens, total, ordem) +
-    `</div>` +
-    `<p class="nota">"vs. estado" e "vs. Brasil" comparam a participação da marca na frota daqui com a do estado e a do país. Clique no título de uma coluna para ordenar (de novo para inverter).</p>` +
-    (nMarcas > 10
+    `<section class="secao" data-mun-mm-marcas>` +
+    cabecalhoMmMun("marca", cmp) +
+    controlesFiltroMmMun(
+      "marca",
+      ordem,
+      "",
+      todas.length,
+      corpo.ordenadas.length > 0,
+    ) +
+    `<p class="nota mun-mm-contagem" data-mun-marcas-contagem aria-live="polite" hidden></p>` +
+    `<div data-mun-mm-marcas-corpo>${corpo.html}</div>` +
+    `<p class="nota">"vs. estado" e "vs. Brasil" comparam a participação da marca na frota daqui com a do estado e a do país. Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativos.</p>` +
+    (nMarcas > TOP_MARCAS_MUN
       ? `<details class="lista-completa" data-lista="marcas"><summary>Ver todas as ${formatarInteiro(nMarcas)} marcas</summary><div class="lista-corpo"></div></details>`
       : "") +
     `</section>`
@@ -578,90 +863,36 @@ function secaoExclusivosLugar(
   });
 }
 
-function topoTabelaModelos(
-  c: Ctx,
-  itens: { id: number; qtd: number; idade: number | null }[],
-  total: number,
-  ordem: EstadoOrdemMmMun,
-): string {
-  const { indice } = c;
-  const totalBr = indice.fonte.total_municipios;
-  const ufTotal = soma(c.uf.modelos);
-  const ufMap = new Map(c.uf.modelos.map((m) => [m.modelo, m.qtd]));
-  const linhas = ordenarMmMun(
-    linhasMmMun(
-      indice,
-      "modelo",
-      itens,
-      total,
-      totalBr,
-      c.populacao,
-      ufMap,
-      ufTotal,
-    ),
-    ordem,
-  );
-  const max = Math.max(0, ...linhas.map((l) => l.qtd));
-  const cmp = linkCompararTopMM(
-    indice,
-    "modelo",
-    linhas.map((l) => ({ id: l.id })),
-  );
-  const corpo = linhas
-    .map(
-      (l, i) =>
-        `<tr><th scope="row">${i + 1}. <span data-foto-mini="${chaveModelo(indice, l.id)}"></span>${linkModelo(indice, l.id)}</th>` +
-        `<td class="num">${formatarInteiro(l.qtd)}</td>` +
-        `<td class="num" data-rotulo="% da frota">${pct(l.qtd, total)}</td>` +
-        `<td class="num" data-rotulo="Por 1.000 hab.">${porMil(l.qtd, c.populacao)}</td>` +
-        `<td class="num" data-rotulo="Idade média">${anos(l.idade)}</td>` +
-        `<td class="num" data-rotulo="vs. estado">${textoRazao(l.vsUf)}</td>` +
-        `<td class="num" data-rotulo="vs. Brasil">${textoRazao(l.vsBr)}</td>` +
-        barra(l.qtd, max) +
-        `</tr>`,
-    )
-    .join("");
-  return (
-    `<div class="mm-subcabecalho"><h3>Modelos mais comuns</h3>` +
-    (cmp
-      ? `<a class="cmp-link-cidade" data-mun-mm-comparar="modelo" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
-      : `<a class="cmp-link-cidade" data-mun-mm-comparar="modelo" hidden href="#"></a>`) +
-    (itens.length ? botaoCsvTabela("data-mun-modelos-csv") : "") +
-    `</div>` +
-    `<div class="tabela-rolagem" data-mun-mm-tabela="modelo"><table class="tabela tabela-cartoes"><thead><tr>` +
-    botaoOrdemMmMun("nome", ordem, "Modelo", "data-mun-modelo-ordem", false) +
-    botaoOrdemMmMun("qtd", ordem, "Quantidade", "data-mun-modelo-ordem") +
-    botaoOrdemMmMun("pct", ordem, "% da frota", "data-mun-modelo-ordem") +
-    botaoOrdemMmMun(
-      "porMil",
-      ordem,
-      "Por 1.000 hab.",
-      "data-mun-modelo-ordem",
-    ) +
-    botaoOrdemMmMun("idade", ordem, "Idade média", "data-mun-modelo-ordem") +
-    botaoOrdemMmMun("vsUf", ordem, "vs. estado", "data-mun-modelo-ordem") +
-    botaoOrdemMmMun("vsBr", ordem, "vs. Brasil", "data-mun-modelo-ordem") +
-    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
-    `</tr></thead><tbody>${corpo}</tbody></table></div>`
-  );
-}
-
 function secaoModelos(
   c: Ctx,
-  itens: { id: number; qtd: number; idade: number | null }[],
+  todas: readonly { id: number; qtd: number; idade: number | null }[],
   total: number,
   nModelos: number,
   ordem: EstadoOrdemMmMun = ORDEM_MM_MUN_PADRAO,
   comModelo = false,
 ): string {
+  const corpo = corpoTabelaModelos(c, todas, total, ordem, "");
+  const cmp = linkCompararTopMM(
+    c.indice,
+    "modelo",
+    corpo.ordenadas.map((l) => ({ id: l.id })),
+  );
   return (
-    `<section class="secao" data-mun-mm-modelos><div data-mun-mm-modelos-topo>` +
-    topoTabelaModelos(c, itens, total, ordem) +
-    `</div>` +
+    `<section class="secao" data-mun-mm-modelos>` +
+    cabecalhoMmMun("modelo", cmp) +
+    controlesFiltroMmMun(
+      "modelo",
+      ordem,
+      "",
+      todas.length,
+      corpo.ordenadas.length > 0,
+    ) +
+    `<p class="nota mun-mm-contagem" data-mun-modelos-contagem aria-live="polite" hidden></p>` +
+    `<div data-mun-mm-modelos-corpo>${corpo.html}</div>` +
     `<p class="nota">Modelo agrupa as versões (ex.: "Gol 1.0" e "Gol CL" contam como Gol). Idade média aparece quando há pelo menos ${c.indice.idadeMinima} veículos do modelo na cidade.` +
     (comModelo ? ` Ignorando &quot;Sem modelo informado&quot;.` : "") +
-    ` Clique no título de uma coluna para ordenar (de novo para inverter).</p>` +
-    (nModelos > 15
+    ` Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativos.</p>` +
+    (nModelos > TOP_MODELOS_MUN
       ? `<details class="lista-completa" data-lista="modelos"><summary>Ver todos os ${formatarInteiro(nModelos)} modelos</summary><div class="lista-corpo"></div></details>`
       : "") +
     `</section>`
@@ -808,7 +1039,7 @@ function ligarListas(
         const linhas = linhasMarcas(c.indice, totalMarcas, porMarcaCidade);
         montarLista(corpo, linhas, {
           id: "lista-marcas",
-          rotuloBusca: "Buscar marca",
+          rotuloBusca: "Filtrar marca",
           cabecalho: `<tr><th scope="col">Marca</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th><th scope="col" class="num">vs. Brasil</th></tr>`,
           ordens: [
             { chave: "qtd", rotulo: "Quantidade" },
@@ -828,7 +1059,7 @@ function ligarListas(
         const linhas = linhasModelos(c.indice, cidadeModelos, totalModelos);
         montarLista(corpo, linhas, {
           id: "lista-modelos",
-          rotuloBusca: "Buscar modelo ou marca",
+          rotuloBusca: "Filtrar modelo ou marca",
           cabecalho: `<tr><th scope="col">Modelo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th><th scope="col" class="num">Idade média</th><th scope="col" class="num">vs. Brasil</th></tr>`,
           ordens: [
             { chave: "qtd", rotulo: "Quantidade" },
@@ -860,76 +1091,202 @@ function ligarOrdenacaoMm(
 ): void {
   let ordemMarcas: EstadoOrdemMmMun = { ...ORDEM_MM_MUN_PADRAO };
   let ordemModelos: EstadoOrdemMmMun = { ...ORDEM_MM_MUN_PADRAO };
-  const totalBr = c.indice.fonte.total_municipios;
-  const ufTotal = soma(c.uf.modelos);
-  const porMarcaUf = somarPorMarca(c.uf.modelos, c.indice);
-  const ufMap = new Map(c.uf.modelos.map((m) => [m.modelo, m.qtd]));
+  let consultaMarcas = "";
+  let consultaModelos = "";
 
   const redesenhar = (
     tipo: "marca" | "modelo",
-    manterFoco?: ColunaOrdemMmMun,
+    manterFoco?: ColunaOrdemMmMun | "busca",
   ) => {
-    if (tipo === "marca") {
-      const topo = el.querySelector<HTMLElement>("[data-mun-mm-marcas-topo]");
-      if (topo)
-        topo.innerHTML = topoTabelaMarcas(
-          c,
-          tops.marcas,
-          tops.totalMarcas,
-          ordemMarcas,
-        );
-    } else {
-      const topo = el.querySelector<HTMLElement>("[data-mun-mm-modelos-topo]");
-      if (topo)
-        topo.innerHTML = topoTabelaModelos(
-          c,
-          tops.modelos,
-          tops.totalModelos,
-          ordemModelos,
-        );
+    const secao =
+      tipo === "marca"
+        ? el.querySelector<HTMLElement>("[data-mun-mm-marcas]")
+        : el.querySelector<HTMLElement>("[data-mun-mm-modelos]");
+    if (!secao) return;
+
+    const corpo =
+      tipo === "marca"
+        ? corpoTabelaMarcas(
+            c,
+            tops.todasMarcas,
+            tops.totalMarcas,
+            ordemMarcas,
+            consultaMarcas,
+          )
+        : corpoTabelaModelos(
+            c,
+            tops.todosModelos,
+            tops.totalModelos,
+            ordemModelos,
+            consultaModelos,
+          );
+
+    const slot =
+      tipo === "marca"
+        ? secao.querySelector<HTMLElement>("[data-mun-mm-marcas-corpo]")
+        : secao.querySelector<HTMLElement>("[data-mun-mm-modelos-corpo]");
+    if (slot) slot.innerHTML = corpo.html;
+
+    const contagemEl =
+      tipo === "marca"
+        ? secao.querySelector<HTMLElement>("[data-mun-marcas-contagem]")
+        : secao.querySelector<HTMLElement>("[data-mun-modelos-contagem]");
+    if (contagemEl) {
+      contagemEl.hidden = !corpo.filtrando;
+      contagemEl.textContent = corpo.filtrando ? corpo.contagem : "";
     }
-    if (manterFoco) {
-      const attr =
-        tipo === "marca" ? "data-mun-marca-ordem" : "data-mun-modelo-ordem";
-      el.querySelector<HTMLButtonElement>(`[${attr}="${manterFoco}"]`)?.focus({
+
+    const cmp = linkCompararTopMM(
+      c.indice,
+      tipo,
+      corpo.ordenadas.map((l) => ({ id: l.id })),
+    );
+    const link = secao.querySelector<HTMLAnchorElement>(
+      `[data-mun-mm-comparar="${tipo}"]`,
+    );
+    if (link) {
+      if (cmp) {
+        link.href = cmp.href;
+        link.textContent = `Comparar top ${cmp.n}`;
+        link.hidden = false;
+      } else {
+        link.hidden = true;
+      }
+    }
+
+    const ordem = tipo === "marca" ? ordemMarcas : ordemModelos;
+    const sel =
+      tipo === "marca"
+        ? secao.querySelector<HTMLSelectElement>("[data-mun-marcas-ordem-sel]")
+        : secao.querySelector<HTMLSelectElement>(
+            "[data-mun-modelos-ordem-sel]",
+          );
+    if (sel) sel.value = ordem.coluna;
+
+    const attrCsv =
+      tipo === "marca" ? "data-mun-marcas-csv" : "data-mun-modelos-csv";
+    const csvBtn = secao.querySelector<HTMLButtonElement>(`[${attrCsv}]`);
+    if (corpo.ordenadas.length > 0) {
+      if (!csvBtn) {
+        const controles = secao.querySelector<HTMLElement>(".mun-mm-controles");
+        if (controles)
+          controles.insertAdjacentHTML("beforeend", botaoCsvTabela(attrCsv));
+      }
+    } else {
+      csvBtn?.remove();
+    }
+
+    if (manterFoco === "busca") {
+      const id = tipo === "marca" ? "mun-marcas-busca" : "mun-modelos-busca";
+      secao.querySelector<HTMLInputElement>(`#${id}`)?.focus({
         preventScroll: true,
       });
+    } else if (manterFoco) {
+      const attr =
+        tipo === "marca" ? "data-mun-marca-ordem" : "data-mun-modelo-ordem";
+      secao
+        .querySelector<HTMLButtonElement>(`[${attr}="${manterFoco}"]`)
+        ?.focus({ preventScroll: true });
     }
     void aplicarFotos(el);
   };
 
+  const linhasCsvMm = (tipo: "marca" | "modelo"): LinhaMmMun[] => {
+    const corpo =
+      tipo === "marca"
+        ? corpoTabelaMarcas(
+            c,
+            tops.todasMarcas,
+            tops.totalMarcas,
+            ordemMarcas,
+            consultaMarcas,
+          )
+        : corpoTabelaModelos(
+            c,
+            tops.todosModelos,
+            tops.totalModelos,
+            ordemModelos,
+            consultaModelos,
+          );
+    const topN = tipo === "marca" ? TOP_MARCAS_MUN : TOP_MODELOS_MUN;
+    // Sem filtro: CSV do top exibido (comportamento anterior). Com filtro: todas as linhas filtradas.
+    return corpo.filtrando ? corpo.ordenadas : corpo.ordenadas.slice(0, topN);
+  };
+
   const baixarMm = (tipo: "marca" | "modelo") => {
-    const itens = tipo === "marca" ? tops.marcas : tops.modelos;
-    if (!itens.length) return;
-    const total = tipo === "marca" ? tops.totalMarcas : tops.totalModelos;
-    const ordem = tipo === "marca" ? ordemMarcas : ordemModelos;
-    const refUf = tipo === "marca" ? porMarcaUf : ufMap;
+    const linhas = linhasCsvMm(tipo);
+    if (!linhas.length) return;
     baixarCsv(
       nomeArquivoCsvMmMun(slug, uf, tipo, { comModelo }),
-      csvMmMun(
-        tipo,
-        ordenarMmMun(
-          linhasMmMun(
-            c.indice,
-            tipo,
-            itens,
-            total,
-            totalBr,
-            c.populacao,
-            refUf,
-            ufTotal,
-          ),
-          ordem,
-        ),
-      ),
+      csvMmMun(tipo, linhas),
     );
   };
 
+  const limparFiltro = (tipo: "marca" | "modelo") => {
+    const id = tipo === "marca" ? "mun-marcas-busca" : "mun-modelos-busca";
+    const busca = el.querySelector<HTMLInputElement>(`#${id}`);
+    if (busca) busca.value = "";
+    if (tipo === "marca") consultaMarcas = "";
+    else consultaModelos = "";
+    redesenhar(tipo, "busca");
+  };
+
+  const lerBusca = (tipo: "marca" | "modelo") => {
+    const id = tipo === "marca" ? "mun-marcas-busca" : "mun-modelos-busca";
+    const busca = el.querySelector<HTMLInputElement>(`#${id}`);
+    if (tipo === "marca") consultaMarcas = busca?.value ?? "";
+    else consultaModelos = busca?.value ?? "";
+    redesenhar(tipo);
+  };
+
+  el.addEventListener("input", (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (!t || !el.contains(t)) return;
+    if (t.id === "mun-marcas-busca") lerBusca("marca");
+    else if (t.id === "mun-modelos-busca") lerBusca("modelo");
+  });
+  el.addEventListener("search", (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (!t || !el.contains(t)) return;
+    if (t.id === "mun-marcas-busca") lerBusca("marca");
+    else if (t.id === "mun-modelos-busca") lerBusca("modelo");
+  });
+  el.addEventListener("change", (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (!t || !el.contains(t)) return;
+    if (t.matches("[data-mun-marcas-ordem-sel]")) {
+      const col = (t as HTMLSelectElement).value;
+      if (!ehColunaOrdemMmMun(col)) return;
+      ordemMarcas = {
+        coluna: col,
+        direcao: direcaoPadraoColunaMmMun(col),
+      };
+      redesenhar("marca", col);
+      return;
+    }
+    if (t.matches("[data-mun-modelos-ordem-sel]")) {
+      const col = (t as HTMLSelectElement).value;
+      if (!ehColunaOrdemMmMun(col)) return;
+      ordemModelos = {
+        coluna: col,
+        direcao: direcaoPadraoColunaMmMun(col),
+      };
+      redesenhar("modelo", col);
+    }
+  });
   el.addEventListener("click", (ev) => {
     const t = (ev.target as Element | null)?.closest?.(
-      "[data-mun-marcas-csv], [data-mun-modelos-csv], [data-mun-marca-ordem], [data-mun-modelo-ordem]",
+      "[data-mun-marcas-csv], [data-mun-modelos-csv], [data-mun-marca-ordem], [data-mun-modelo-ordem], [data-mun-marcas-limpar], [data-mun-modelos-limpar]",
     );
     if (!t || !el.contains(t)) return;
+    if (t.matches("[data-mun-marcas-limpar]")) {
+      limparFiltro("marca");
+      return;
+    }
+    if (t.matches("[data-mun-modelos-limpar]")) {
+      limparFiltro("modelo");
+      return;
+    }
     if (t.matches("[data-mun-marcas-csv]")) {
       baixarMm("marca");
       return;
@@ -1000,11 +1357,11 @@ export async function preencherMarcasModelos(
       : cidade;
     el.innerHTML =
       secaoResumo(c, tops.totalMarcas, tops.mapaPorMarca, resumo, resumoBr) +
-      secaoMarcas(c, tops.marcas, tops.totalMarcas, tops.nMarcas) +
+      secaoMarcas(c, tops.todasMarcas, tops.totalMarcas, tops.nMarcas) +
       secaoExclusivosLugar(indice, tops.mapaPorMarca) +
       secaoModelos(
         c,
-        tops.modelos,
+        tops.todosModelos,
         tops.totalModelos,
         tops.nModelos,
         ORDEM_MM_MUN_PADRAO,
