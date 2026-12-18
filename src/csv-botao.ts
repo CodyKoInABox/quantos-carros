@@ -254,7 +254,12 @@ export async function baixarCsvDaPagina(
       estado,
     );
     baixarCsv(
-      nomeArquivoCsvExclusivos(estado.categoria, estado.pais, estado.comModelo),
+      nomeArquivoCsvExclusivos(
+        estado.categoria,
+        estado.pais,
+        estado.comModelo,
+        estado.busca,
+      ),
       csvExclusivos(m, indice.mes || dados.frota.mes),
     );
     return true;
