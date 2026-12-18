@@ -40,20 +40,24 @@ function docFalso(elementos: {
   mapa?: ReturnType<typeof alvoFalso> | null;
   controles?: ReturnType<typeof alvoFalso> | null;
   principal?: ReturnType<typeof alvoFalso> | null;
-  link?: (ReturnType<typeof alvoFalso> & {
-    addEventListener: ReturnType<typeof vi.fn>;
-    removeEventListener: ReturnType<typeof vi.fn>;
-  }) | null;
+  link?:
+    | (ReturnType<typeof alvoFalso> & {
+        addEventListener: ReturnType<typeof vi.fn>;
+        removeEventListener: ReturnType<typeof vi.fn>;
+      })
+    | null;
 }) {
-  const mapaSel: Record<string, ReturnType<typeof alvoFalso> | null | undefined> =
-    {
-      "#pagina-municipio": elementos.pagina,
-      "#mapa-area": elementos.mapa,
-      ".controles": elementos.controles,
-      "#conteudo-principal": elementos.principal,
-      [`a.${CLASSE_PULAR_CONTEUDO}`]: elementos.link,
-      [`.${CLASSE_PULAR_CONTEUDO}`]: elementos.link,
-    };
+  const mapaSel: Record<
+    string,
+    ReturnType<typeof alvoFalso> | null | undefined
+  > = {
+    "#pagina-municipio": elementos.pagina,
+    "#mapa-area": elementos.mapa,
+    ".controles": elementos.controles,
+    "#conteudo-principal": elementos.principal,
+    [`a.${CLASSE_PULAR_CONTEUDO}`]: elementos.link,
+    [`.${CLASSE_PULAR_CONTEUDO}`]: elementos.link,
+  };
   return {
     querySelector(sel: string) {
       return mapaSel[sel] ?? null;
@@ -195,17 +199,13 @@ describe("pular-conteudo no HTML e CSS", () => {
       ),
     );
     expect(html).toContain(ROTULO_PULAR_CONTEUDO);
-    expect(html).toMatch(
-      /<main\s+id="conteudo-principal"\s+tabindex="-1">/,
-    );
+    expect(html).toMatch(/<main\s+id="conteudo-principal"\s+tabindex="-1">/);
   });
 
   it("estilos: oculto por padrão, visível no foco, print e z-index", () => {
     const css = readFileSync(join(raiz, "src/style.css"), "utf8");
     expect(css).toMatch(/\.pular-conteudo\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
-    expect(css).not.toMatch(
-      /\.pular-conteudo\s*\{[^}]*display:\s*none/s,
-    );
+    expect(css).not.toMatch(/\.pular-conteudo\s*\{[^}]*display:\s*none/s);
     expect(css).toMatch(
       /\.pular-conteudo:(?:focus|focus-visible)\s*\{[^}]*clip-path:\s*none/s,
     );
