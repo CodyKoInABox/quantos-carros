@@ -998,7 +998,9 @@ describe("sortearCidadeExclusivos / botaoCidadeAleatoriaExclusivos", () => {
 
   it("1 cidade: botão visível e rota #/municipio/<ibge>", () => {
     const uma = [{ codigo: "3550308" }];
-    expect(sortearCidadeExclusivos(uma, () => 0)).toBe(hashMunicipio("3550308"));
+    expect(sortearCidadeExclusivos(uma, () => 0)).toBe(
+      hashMunicipio("3550308"),
+    );
     expect(sortearCidadeExclusivos(uma, () => 0)).toBe("#/municipio/3550308");
     const html = botaoCidadeAleatoriaExclusivos(uma);
     expect(html).toContain('class="copiar-link"');
@@ -1028,9 +1030,7 @@ describe("sortearCidadeExclusivos / botaoCidadeAleatoriaExclusivos", () => {
       sortearCidadeExclusivos(filtrarCidadesExclusivos(carros, "xyzzy")),
     ).toBeNull();
     expect(
-      botaoCidadeAleatoriaExclusivos(
-        filtrarCidadesExclusivos(carros, "xyzzy"),
-      ),
+      botaoCidadeAleatoriaExclusivos(filtrarCidadesExclusivos(carros, "xyzzy")),
     ).toBe("");
 
     // Aba Carros nunca sorteia cidade só de Motos e vice-versa.
@@ -1187,7 +1187,9 @@ describe("sortearDueloCidadesExclusivos / botaoSortearDueloCidadesExclusivos", (
     expect(pagina).toContain('"[data-exc-cid-aleatoria]"');
     expect(pagina).toContain('"[data-exc-cid-duelo]"');
     expect(pagina).toContain("window.location.hash = hash");
-    const idxCmp = pagina.indexOf("atalhoCompararTopCidadesExclusivos(todasCidades)");
+    const idxCmp = pagina.indexOf(
+      "atalhoCompararTopCidadesExclusivos(todasCidades)",
+    );
     const idxAleatoria = pagina.indexOf(
       "botaoCidadeAleatoriaExclusivos(todasCidades)",
     );
