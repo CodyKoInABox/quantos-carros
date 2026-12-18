@@ -32,7 +32,7 @@ import {
   type DirecaoOrdUrl,
   type EstadoOrdUrl,
 } from "./ordenacao-url";
-import { hashMunicipio, slugNome } from "./rotas";
+import { hashEstado, hashMunicipio, slugNome } from "./rotas";
 
 /**
  * População mínima para entrar no ranking "por 100 mil hab."
@@ -868,6 +868,126 @@ export function linkCompararTopEstadosExclusivos(
 ): string | null {
   if (estados.length < 2) return null;
   return hashCompararEstados(estados.slice(0, 3).map((e) => e.uf));
+}
+
+/** Mínimo de UFs distintas no recorte para o duelo fazer sentido. */
+export const MIN_ESTADOS_DUELO_EXCLUSIVOS = 2;
+
+function clamparRngEstadosExclusivos(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceEstadosExclusivos(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngEstadosExclusivos(rng) * n));
+}
+
+/**
+ * UFs distintas do recorte (trim + maiúsculas), ordem preservada.
+ * Ignora siglas vazias e duplicatas. A lista deve já estar restrita à aba
+ * ativa (Carros exclusivos ou Motos exclusivas) — nunca misturar.
+ */
+export function ufsDistintasEstadosExclusivos(
+  linhas: readonly Pick<EstadoExclusivosGeo, "uf">[],
+): string[] {
+  const ufs: string[] = [];
+  for (const l of linhas) {
+    const uf = l.uf.trim().toUpperCase();
+    if (!uf || ufs.includes(uf)) continue;
+    ufs.push(uf);
+  }
+  return ufs;
+}
+
+/**
+ * Sorteia um estado do recorte da aba ativa e devolve `#/estado/<UF>`
+ * (via {@link hashEstado}).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se o recorte estiver vazio.
+ */
+export function sortearEstadoExclusivos(
+  linhas: readonly Pick<EstadoExclusivosGeo, "uf">[],
+  rng: () => number = Math.random,
+): string | null {
+  const ufs = ufsDistintasEstadosExclusivos(linhas);
+  if (ufs.length < 1) return null;
+  const i = escolherIndiceEstadosExclusivos(ufs.length, rng);
+  const uf = ufs[i];
+  if (!uf) return null;
+  return hashEstado(uf);
+}
+
+/**
+ * Sorteia 2 estados distintos do recorte da aba ativa e devolve
+ * `#/comparar/estados?itens=<UF1>,<UF2>` (via {@link hashCompararEstados}).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se houver menos de {@link MIN_ESTADOS_DUELO_EXCLUSIVOS} UFs.
+ */
+export function sortearDueloEstadosExclusivos(
+  linhas: readonly Pick<EstadoExclusivosGeo, "uf">[],
+  rng: () => number = Math.random,
+): string | null {
+  const ufs = ufsDistintasEstadosExclusivos(linhas);
+  if (ufs.length < MIN_ESTADOS_DUELO_EXCLUSIVOS) return null;
+
+  const i = escolherIndiceEstadosExclusivos(ufs.length, rng);
+  const primeiro = ufs[i]!;
+  const resto = ufs.filter((_, j) => j !== i);
+  const j = escolherIndiceEstadosExclusivos(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+
+  return hashCompararEstados([primeiro, segundo]);
+}
+
+/** Só exibe "Estado aleatório" com pelo menos 1 UF no recorte. */
+export function temEstadosParaAleatoriaExclusivos(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= 1;
+}
+
+/** Só exibe "Sortear duelo" com pelo menos 2 UFs distintas. */
+export function temEstadosParaDueloExclusivos(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_ESTADOS_DUELO_EXCLUSIVOS;
+}
+
+/**
+ * Botão discreto "Estado aleatório" (estilo Copiar link).
+ * Devolve string vazia se o recorte tiver menos de 1 estado.
+ * Atributo: `data-exc-est-aleatoria`.
+ */
+export function botaoEstadoAleatorioExclusivos(
+  linhas: readonly Pick<EstadoExclusivosGeo, "uf">[],
+): string {
+  const qtd = ufsDistintasEstadosExclusivos(linhas).length;
+  if (!temEstadosParaAleatoriaExclusivos(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-exc-est-aleatoria ` +
+    `title="${esc("Abrir um estado aleatório deste recorte")}" ` +
+    `aria-label="${esc("Estado aleatório deste recorte")}">` +
+    `Estado aleatório</button>`
+  );
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Comparar top).
+ * Devolve string vazia se houver menos de 2 UFs distintas.
+ * Inclui `data-sortear-duelo` para o atalho de teclado <kbd>s</kbd>.
+ * Atributo: `data-exc-est-duelo`.
+ */
+export function botaoSortearDueloEstadosExclusivos(
+  linhas: readonly Pick<EstadoExclusivosGeo, "uf">[],
+): string {
+  const qtd = ufsDistintasEstadosExclusivos(linhas).length;
+  if (!temEstadosParaDueloExclusivos(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-exc-est-duelo ` +
+    `data-sortear-duelo ` +
+    `title="${esc("Sortear dois estados distintos deste recorte para comparar")}" ` +
+    `aria-label="${esc("Sortear duelo entre dois estados")}">` +
+    `Sortear duelo</button>`
+  );
 }
 
 /**
