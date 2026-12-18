@@ -62,12 +62,19 @@ export function filtrarOrdenar(
   filtros?: FiltrosLista,
 ): LinhaLista[] {
   const q = normalizar(texto);
+  const tokens = q ? q.split(" ").filter(Boolean) : [];
   const grupo = filtros?.grupo?.trim() || "";
   const soDestaque = Boolean(filtros?.soDestaque);
   const fil = linhas.filter((l) => {
     if (grupo && l.grupo !== grupo) return false;
     if (soDestaque && !l.destaque) return false;
-    if (q && !normalizar(l.busca).includes(q)) return false;
+    if (q) {
+      const alvo = normalizar(l.busca);
+      if (alvo.includes(q)) return true;
+      if (tokens.length > 1 && tokens.every((t) => alvo.includes(t)))
+        return true;
+      return false;
+    }
     return true;
   });
   fil.sort((a, b) => {
@@ -111,8 +118,8 @@ export function montarLista(
   const grupos = o.filtroGrupo ? gruposPresentes(linhas) : [];
   el.innerHTML =
     `<div class="lista-controles">` +
-    `<label class="sr-only" for="${o.id}-busca">${o.rotuloBusca}</label>` +
-    `<input id="${o.id}-busca" type="search" placeholder="${o.rotuloBusca}…" autocomplete="off" />` +
+    `<label class="sr-only" for="${o.id}-busca">${esc(o.rotuloBusca)}</label>` +
+    `<input id="${o.id}-busca" type="search" placeholder="${esc(o.rotuloBusca)}..." aria-label="${esc(o.rotuloBusca)}" autocomplete="off" />` +
     htmlFiltroGrupo(o.id, o, grupos) +
     htmlFiltroDestaque(o.id, o) +
     `<label>Ordenar por <select id="${o.id}-ordem">` +

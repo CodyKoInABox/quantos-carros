@@ -62,6 +62,21 @@ describe("filtrarOrdenar", () => {
       filtrarOrdenar(linhas, "citroen", "qtd", false).map((l) => l.ordem.nome),
     ).toEqual(["C3"]);
   });
+  it("aceita múltiplos termos (honda cg / fiat strada)", () => {
+    const mm: LinhaLista[] = [
+      { busca: "Toyota Corolla", ordem: { qtd: 5, nome: "Corolla" }, html: "" },
+      { busca: "Honda CG 160", ordem: { qtd: 4, nome: "CG" }, html: "" },
+      { busca: "Fiat Strada", ordem: { qtd: 3, nome: "Strada" }, html: "" },
+      { busca: "Honda Civic", ordem: { qtd: 2, nome: "Civic" }, html: "" },
+    ];
+    expect(
+      filtrarOrdenar(mm, "honda cg", "qtd", false).map((l) => l.ordem.nome),
+    ).toEqual(["CG"]);
+    expect(
+      filtrarOrdenar(mm, "fiat strada", "qtd", false).map((l) => l.ordem.nome),
+    ).toEqual(["Strada"]);
+    expect(filtrarOrdenar(mm, "toyota hatch", "qtd", false)).toEqual([]);
+  });
   it("não altera a lista original", () => {
     filtrarOrdenar(linhas, "", "qtd", false);
     expect(linhas[0]!.ordem.nome).toBe("Gol");

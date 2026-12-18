@@ -2,15 +2,19 @@ import { describe, expect, it } from "vitest";
 import { BOM_UTF8 } from "./csv";
 import {
   ORDEM_MM_MUN_PADRAO,
+  TOP_MARCAS_MUN,
+  TOP_MODELOS_MUN,
   csvMmMun,
   direcaoPadraoColunaMmMun,
   ehColunaOrdemMmMun,
+  filtrarMmMun,
   linhasMarcas,
   linhasMmMun,
   linhasModelos,
   nomeArquivoCsvMmMun,
   ordenarMmMun,
   proximaOrdemMmMun,
+  textoContagemMmMun,
   topsMmMunicipio,
 } from "./municipio-mm";
 import type { LinhaMmMun } from "./municipio-mm";
@@ -470,5 +474,235 @@ describe("csvMmMun / nomeArquivoCsvMmMun / topsMmMunicipio", () => {
       pagina: "municipio",
       codigo: "3550308",
     });
+  });
+
+  it("topsMmMunicipio expõe listas completas além do top N", () => {
+    const tops = topsMmMunicipio(indice, cidade.modelos);
+    expect(tops.marcas.length).toBeLessThanOrEqual(TOP_MARCAS_MUN);
+    expect(tops.modelos.length).toBeLessThanOrEqual(TOP_MODELOS_MUN);
+    expect(tops.todasMarcas.length).toBe(tops.nMarcas);
+    expect(tops.todosModelos.length).toBe(tops.nModelos);
+    expect(tops.todasMarcas.slice(0, tops.marcas.length)).toEqual(tops.marcas);
+    expect(tops.todosModelos.slice(0, tops.modelos.length)).toEqual(
+      tops.modelos,
+    );
+  });
+});
+
+describe("filtrarMmMun / textoContagemMmMun", () => {
+  const base: LinhaMmMun[] = [
+    {
+      id: 0,
+      nome: "Toyota Corolla",
+      qtd: 500,
+      pct: 25,
+      porMil: 10,
+      idade: 8,
+      vsUf: 1.1,
+      vsBr: 1.2,
+    },
+    {
+      id: 1,
+      nome: "Toyota Hilux",
+      qtd: 400,
+      pct: 20,
+      porMil: 8,
+      idade: 6,
+      vsUf: 1,
+      vsBr: 1,
+    },
+    {
+      id: 2,
+      nome: "Honda CG 160",
+      qtd: 300,
+      pct: 15,
+      porMil: 6,
+      idade: 5,
+      vsUf: 0.9,
+      vsBr: 0.9,
+    },
+    {
+      id: 3,
+      nome: "Honda Civic",
+      qtd: 200,
+      pct: 10,
+      porMil: 4,
+      idade: 7,
+      vsUf: 0.8,
+      vsBr: 0.8,
+    },
+    {
+      id: 4,
+      nome: "Fiat Strada",
+      qtd: 150,
+      pct: 7.5,
+      porMil: 3,
+      idade: 4,
+      vsUf: 1.3,
+      vsBr: 1.4,
+    },
+    {
+      id: 5,
+      nome: "Citroën C3",
+      qtd: 100,
+      pct: 5,
+      porMil: 2,
+      idade: 9,
+      vsUf: 0.7,
+      vsBr: 0.7,
+    },
+  ];
+
+  it("busca sem acento nem caixa", () => {
+    expect(filtrarMmMun(base, "citroen").map((l) => l.id)).toEqual([5]);
+    expect(filtrarMmMun(base, "CITROËN").map((l) => l.id)).toEqual([5]);
+    expect(filtrarMmMun(base, "Citroën").map((l) => l.id)).toEqual([5]);
+  });
+
+  it("aceita múltiplos termos (toyota / honda cg / fiat strada)", () => {
+    expect(filtrarMmMun(base, "toyota").map((l) => l.id)).toEqual([0, 1]);
+    expect(filtrarMmMun(base, "honda cg").map((l) => l.id)).toEqual([2]);
+    expect(filtrarMmMun(base, "fiat strada").map((l) => l.id)).toEqual([4]);
+    expect(filtrarMmMun(base, "toyota hatch")).toEqual([]);
+  });
+
+  it("consulta vazia devolve cópia; sem match devolve lista vazia", () => {
+    const todas = filtrarMmMun(base, "  ");
+    expect(todas).toEqual(base);
+    expect(todas).not.toBe(base);
+    expect(filtrarMmMun(base, "xyzzy-modelo")).toEqual([]);
+  });
+
+  it("não muta a lista original", () => {
+    const orig = base.map((l) => l.id);
+    filtrarMmMun(base, "toyota");
+    expect(base.map((l) => l.id)).toEqual(orig);
+  });
+
+  it("texto da contagem com e sem filtro", () => {
+    expect(textoContagemMmMun(0, base.length, true, "modelo")).toBe(
+      "Nenhum modelo corresponde a este filtro",
+    );
+    expect(textoContagemMmMun(0, 4, true, "marca")).toBe(
+      "Nenhuma marca corresponde a este filtro",
+    );
+    expect(textoContagemMmMun(6, 6, false, "modelo")).toBe("6 modelos");
+    expect(textoContagemMmMun(1, 1, false, "marca")).toBe("1 marca");
+    expect(textoContagemMmMun(2, 6, true, "modelo")).toBe(
+      "Mostrando 2 de 6 modelos",
+    );
+    expect(textoContagemMmMun(1, 1, true, "marca")).toBe(
+      "Mostrando 1 de 1 marca",
+    );
+  });
+
+  it("sincroniza filtro + ordenação + CSV", () => {
+    const filtradas = filtrarMmMun(base, "toyota");
+    const ordenadas = ordenarMmMun(filtradas, {
+      coluna: "nome",
+      direcao: "asc",
+    });
+    expect(ordenadas.map((l) => l.nome)).toEqual([
+      "Toyota Corolla",
+      "Toyota Hilux",
+    ]);
+    const l = linhasCsv(csvMmMun("modelo", ordenadas));
+    expect(l[1]).toContain("Toyota Corolla");
+    expect(l[2]).toContain("Toyota Hilux");
+    expect(l).toHaveLength(3);
+  });
+
+  it("respeita ?com_modelo=1 na base antes do filtro de texto", () => {
+    const ind = {
+      marcas: [
+        {
+          id: 0,
+          nome: "Fiat",
+          slug: "fiat",
+          grupo: "veiculo" as const,
+          total: 200,
+          arquivo: -1,
+        },
+        {
+          id: 1,
+          nome: "Toyota",
+          slug: "toyota",
+          grupo: "veiculo" as const,
+          total: 100,
+          arquivo: -1,
+        },
+      ],
+      modelos: [
+        {
+          id: 0,
+          marca: 0,
+          nome: "Uno",
+          slug: "uno",
+          grupo: "veiculo" as const,
+          total: 50,
+        },
+        {
+          id: 1,
+          marca: 0,
+          nome: "Sem modelo informado",
+          slug: "sem-modelo-informado",
+          grupo: "veiculo" as const,
+          total: 100,
+        },
+        {
+          id: 2,
+          marca: 1,
+          nome: "Corolla",
+          slug: "corolla",
+          grupo: "veiculo" as const,
+          total: 40,
+        },
+      ],
+    };
+    const somados = [
+      { modelo: 0, qtd: 50, idade: 10 },
+      { modelo: 1, qtd: 100, idade: null },
+      { modelo: 2, qtd: 40, idade: 8 },
+    ];
+    const comModelo = topsMmMunicipio(ind, somados, { comModelo: true });
+    const linhas = linhasMmMun(
+      ind,
+      "modelo",
+      comModelo.todosModelos,
+      comModelo.totalModelos,
+      1000,
+      1000,
+      new Map([
+        [0, 80],
+        [2, 50],
+      ]),
+      200,
+    );
+    expect(linhas.every((l) => !l.nome.includes("Sem modelo"))).toBe(true);
+    const filtradas = filtrarMmMun(linhas, "fiat");
+    expect(filtradas.map((l) => l.nome)).toEqual(["Fiat Uno"]);
+    const csv = csvMmMun(
+      "modelo",
+      ordenarMmMun(filtradas, { coluna: "qtd", direcao: "desc" }),
+    );
+    expect(csv).toContain("Fiat Uno");
+    expect(csv).not.toContain("Sem modelo informado");
+    expect(csv).not.toContain("Corolla");
+  });
+
+  it("sem filtro o CSV do top N mantém o recorte; com filtro exporta o recorte filtrado", () => {
+    const ordenadas = ordenarMmMun(base, ORDEM_MM_MUN_PADRAO);
+    const top = ordenadas.slice(0, 3);
+    expect(linhasCsv(csvMmMun("modelo", top))).toHaveLength(4);
+
+    const filtradas = filtrarMmMun(base, "honda");
+    const csvFiltro = csvMmMun(
+      "modelo",
+      ordenarMmMun(filtradas, { coluna: "nome", direcao: "asc" }),
+    );
+    const l = linhasCsv(csvFiltro);
+    expect(l).toHaveLength(3);
+    expect(l[1]).toContain("Honda CG 160");
+    expect(l[2]).toContain("Honda Civic");
   });
 });
