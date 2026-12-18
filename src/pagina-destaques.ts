@@ -76,6 +76,7 @@ import {
   SLUG_ETANOL,
   SLUG_FLEX,
   SLUG_RESTRICAO_JUDICIAL,
+  SLUG_RESTRICAO_ROUBO_FURTO,
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
   temRecorteDestaques,
@@ -1451,6 +1452,26 @@ function htmlEvolucao(
         "Mais veículos com restrição judicial (%)",
         "Carregando o perfil de restrição…",
       );
+  const rouboFurto = restricaoPronto
+    ? cartaoPodio({
+        id: "restricao-roubo-furto",
+        titulo: "Mais veículos com restrição de roubo/furto (%)",
+        linhas: d.restricaoRouboFurto,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação de veículos com restrição por roubo e furto na frota do município (denominador = frota real; um veículo pode ter mais de uma restrição).`,
+          notaPisoRecorte(d.restricaoRouboFurto, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "restricao", SLUG_RESTRICAO_ROUBO_FURTO, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "restricao-roubo-furto",
+        "Mais veículos com restrição de roubo/furto (%)",
+        "Carregando o perfil de restrição…",
+      );
   const brancos = corMapaPronto
     ? cartaoPodio({
         id: "brancos",
@@ -1515,6 +1536,7 @@ function htmlEvolucao(
     seTema(tema, "colecao", colecao) +
     seTema(tema, "alienacao-fiduciaria", alienacao) +
     seTema(tema, "restricao-judicial", judicial) +
+    seTema(tema, "restricao-roubo-furto", rouboFurto) +
     seTema(tema, "brancos", brancos) +
     seTema(tema, "pesados", pesados) +
     seTema(tema, "cor-predominante", cor) +

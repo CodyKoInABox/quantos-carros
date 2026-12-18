@@ -465,6 +465,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.restricaoRouboFurto.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "restricao-roubo-furto",
+      linhasRecorde(
+        "Mais veículos com restrição de roubo/furto (%)",
+        d.restricaoRouboFurto,
+        "%",
+        pct,
+      ),
+    );
   if (d.brancos.length)
     pushSeVisivel(
       linhas,
