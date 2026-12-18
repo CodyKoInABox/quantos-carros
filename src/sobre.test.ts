@@ -549,7 +549,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona Baixar CSV no Perfil da frota e painel Favoritas completo (link, resumo, PNG, CSV)", () => {
+  it("menciona Baixar CSV no Perfil da frota e painel Favoritas completo (link, resumo, PNG, CSV, Limpar)", () => {
     expect(html).toContain(
       "o Perfil da frota (combustível, cor e idade) tem Baixar CSV",
     );
@@ -558,7 +558,7 @@ describe("página sobre", () => {
       "e o Perfil da frota tem Baixar CSV; a tabela Posição no ranking",
     );
     expect(html).toContain(
-      "no painel Favoritas, Copiar link (#/municipio/... ou #/comparar?cidades=...), Copiar resumo, Cartão PNG 1200×630 e Baixar CSV",
+      "no painel Favoritas, Copiar link (#/municipio/... ou #/comparar?cidades=...), Copiar resumo, Cartão PNG 1200×630, Baixar CSV e Limpar (confirmação inline Limpar → Confirmar?, sem window.confirm; só com 2+ favoritas)",
     );
     expect(html).toContain(
       "no cartão do município selecionado no mapa e no painel Favoritas do mapa",
@@ -574,7 +574,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, brancos, pretos, prata, vermelhos e pesados em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, carga, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, brancos, pretos, prata, vermelhos, cinza e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
     expect(html).toContain("Mais veículos flex (%)");
@@ -584,16 +584,19 @@ describe("página sobre", () => {
     expect(html).toContain(
       "Mais veículos de coleção (por 100 mil hab. / placa preta)",
     );
+    expect(html).toContain("Mais veículos de carga (%)");
     expect(html).toContain(
       "Mais veículos financiados (alienação fiduciária, %)",
     );
     expect(html).toContain("Mais veículos com restrição judicial (%)");
     expect(html).toContain("Mais veículos com restrição de roubo/furto (%)");
     expect(html).toContain("Mais veículos sem restrição (%)");
+    expect(html).toContain("Mais benefício tributário (%)");
     expect(html).toContain("Mais veículos brancos (%)");
     expect(html).toContain("Mais veículos pretos (%)");
     expect(html).toContain("Mais veículos prata (%)");
     expect(html).toContain("Mais veículos vermelhos (%)");
+    expect(html).toContain("Mais veículos cinza (%)");
     expect(html).toContain("tema perfil-restricoes");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
   });
@@ -726,7 +729,7 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos <kbd>f</kbd> e <kbd>Esc</kbd>");
   });
 
-  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Brancos, Pretos, Prata e Vermelhos no mapa (23 no total)", () => {
+  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Benefício tributário, Brancos, Pretos, Prata, Vermelhos, Cinza e Carga no mapa (26 no total)", () => {
     expect(html).toContain("Diesel (% da frota)");
     expect(html).toContain("Alta potência (200+ cv)");
     expect(html).toContain("Flex (%)");
@@ -738,12 +741,16 @@ describe("página sobre", () => {
     expect(html).toContain("Roubo/furto (%)");
     expect(html).toContain("Sem restrição (%)");
     expect(html).toContain("Judicial (%)");
+    expect(html).toContain("Benefício tributário (%)");
     expect(html).toContain("Brancos (%)");
     expect(html).toContain("Pretos (%)");
     expect(html).toContain("Prata (%)");
     expect(html).toContain("Vermelhos (%)");
-    expect(html).toContain("23 no total");
+    expect(html).toContain("Cinza (%)");
+    expect(html).toContain("Carga (%)");
+    expect(html).toContain("26 no total");
     expect(html).toContain("validados contra dim/meta.json");
+    expect(html).not.toContain("23 no total");
     expect(html).not.toContain("22 no total");
     expect(html).not.toContain("18 no total");
     expect(html).not.toContain("14 no total");
