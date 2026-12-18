@@ -81,6 +81,8 @@ import {
 } from "./exclusivos";
 import {
   agregarExclusivosPorLocal,
+  botaoCidadeAleatoriaExclusivos,
+  botaoSortearDueloCidadesExclusivos,
   csvEstadosExclusivos,
   csvExclusivosGeoCidades,
   direcaoInicialOrdemCidadesExclusivos,
@@ -106,6 +108,8 @@ import {
   proximaOrdemEstadosExclusivos,
   somarAnosMarcas,
   somarPosicoesMarcas,
+  sortearCidadeExclusivos,
+  sortearDueloCidadesExclusivos,
   taxaPor100MilCidadeExclusivos,
   temOrdCidadesExclusivosValido,
   textoContagemCidadesExclusivos,
@@ -1279,6 +1283,8 @@ function secaoGeoResultado(
     ? todosEstados
     : todosEstados.slice(0, TOP_UI_EXCLUSIVOS_GEO);
   const cmpCid = atalhoCompararTopCidadesExclusivos(todasCidades);
+  const botaoCidAleatoria = botaoCidadeAleatoriaExclusivos(todasCidades);
+  const botaoCidDuelo = botaoSortearDueloCidadesExclusivos(todasCidades);
   const hrefEst = linkCompararTopEstadosExclusivos(todosEstados);
   const hrefReg = linkCompararRegioesExclusivos(agg.regioes);
   const nEst = Math.min(3, todosEstados.length);
@@ -1357,6 +1363,8 @@ function secaoGeoResultado(
     (cmpCid
       ? `<a class="cmp-link-cidade" data-exc-cidades-comparar href="${esc(cmpCid.href)}">${esc(cmpCid.rotulo)}</a>`
       : "") +
+    botaoCidAleatoria +
+    botaoCidDuelo +
     `</div>` +
     `<div class="rm-presets exc-geo-modos" role="group" aria-label="Ordenar cidades por">` +
     chip("total", "Total") +
@@ -1666,6 +1674,20 @@ function desenhar(
           nomeCsvEstadosExclusivos(estado, ordemEstados.coluna, mesCsv),
           csvEstadosExclusivos(estados),
         );
+      });
+    const cidadesFiltradasAgora = () =>
+      filtrarCidadesExclusivos(agg.cidadesPorTotal, buscaCidades);
+    container
+      .querySelector("[data-exc-cid-aleatoria]")
+      ?.addEventListener("click", () => {
+        const hash = sortearCidadeExclusivos(cidadesFiltradasAgora());
+        if (hash) window.location.hash = hash;
+      });
+    container
+      .querySelector("[data-exc-cid-duelo]")
+      ?.addEventListener("click", () => {
+        const hash = sortearDueloCidadesExclusivos(cidadesFiltradasAgora());
+        if (hash) window.location.hash = hash;
       });
     const inputCid = container.querySelector<HTMLInputElement>(
       "[data-exc-cidades-busca]",
