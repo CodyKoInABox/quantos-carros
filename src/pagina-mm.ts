@@ -29,7 +29,11 @@ import {
   ehColunaOrdemModelosMM,
   atalhoCompararTopCidadesMM,
   filtrarCidadesMM,
+  formatarOrdMmCidades,
+  formatarOrdMmModelos,
   lerBuscaMmCidades,
+  lerOrdMmCidades,
+  lerOrdMmModelos,
   linkCompararTopCidadesMM,
   linkCompararTopModelos,
   linhaCidadeMM,
@@ -60,6 +64,7 @@ import {
   rotuloCompararTopRegioesMM,
   sincronizarUrlMmCidades,
   somarCidades,
+  temOrdMmCidadesValido,
   textoContagemCidadesMM,
   valorBarraGeoMM,
   valorBarraGrupoMM,
@@ -1187,13 +1192,34 @@ function ligarOrdenacaoCidades(
   const cidades = cidadesParaExibicao(c, comModelo);
   const favoritos = new Set(lerFavoritos());
   const linhas = linhasCidadesUi(c, cidades, favoritos);
-  let ordem: EstadoOrdemCidadesMM = { ...ORDEM_CIDADES_MM_PADRAO };
+  const escopoUrl: EscopoUrlMmCidades = opcoes.modeloSlug
+    ? {
+        tipo: "modelo",
+        marca: opcoes.marcaSlug,
+        modelo: opcoes.modeloSlug,
+      }
+    : { tipo: "marca", marca: opcoes.marcaSlug };
+  // Em #/modelo, ?ord= ordena a lista de cidades; em #/marca a ordenação
+  // da lista de cidades não vai para a URL (lá ?ord= é dos modelos).
+  const persisteOrd = Boolean(opcoes.modeloSlug);
+  let ordem: EstadoOrdemCidadesMM = persisteOrd
+    ? lerOrdMmCidades(window.location.hash)
+    : { ...ORDEM_CIDADES_MM_PADRAO };
 
   const setOrdem = (
     prox: EstadoOrdemCidadesMM,
     foco?: ColunaOrdemCidadesMM,
   ) => {
     ordem = prox;
+    if (persisteOrd) {
+      sincronizarUrlMmCidades(
+        escopoUrl,
+        lerBuscaMmCidades(window.location.hash),
+        {
+          ord: formatarOrdMmCidades(ordem),
+        },
+      );
+    }
     if (det.dataset.montada === "1") {
       const atualizar = (
         corpo as HTMLElement & {
@@ -1217,8 +1243,9 @@ function ligarOrdenacaoCidades(
   };
 
   det.addEventListener("toggle", montarSeAberto);
-  // Link compartilhável com ?q=: abre a lista e aplica o filtro inicial.
-  if (lerBuscaMmCidades(window.location.hash)) {
+  // Link compartilhável com ?q= ou ?ord= válido: abre a lista e aplica.
+  const hash = window.location.hash;
+  if (lerBuscaMmCidades(hash) || (persisteOrd && temOrdMmCidadesValido(hash))) {
     det.open = true;
     montarSeAberto();
   }
@@ -1389,12 +1416,15 @@ function modelosOrdenadosUi(
   ).map((s) => porId.get(s.id)!);
 }
 
-function secaoModelosDaMarca(c: Ctx, comModelo: boolean): string {
+function secaoModelosDaMarca(
+  c: Ctx,
+  comModelo: boolean,
+  ordem: EstadoOrdemModelosMM = ORDEM_MODELOS_MM_PADRAO,
+): string {
   if (!c.alvo.modelos.length) return "";
   const marca =
     c.indice.marcas[c.indice.modelos[c.alvo.modelos[0]!.modelo]!.marca]!;
   const vis = modelosDaMarcaVisiveis(c, comModelo);
-  const ordem = ORDEM_MODELOS_MM_PADRAO;
   const linhas = modelosOrdenadosUi(
     linhasModelosUi(c, vis.modelos, vis.total),
     ordem,
@@ -1525,7 +1555,12 @@ function ligarOrdenacaoModelos(
     c.indice.marcas[c.indice.modelos[c.alvo.modelos[0]!.modelo]!.marca]!;
   const vis = modelosDaMarcaVisiveis(c, comModelo);
   const linhas = linhasModelosUi(c, vis.modelos, vis.total);
-  let ordem: EstadoOrdemModelosMM = { ...ORDEM_MODELOS_MM_PADRAO };
+  const escopoUrl: EscopoUrlMmCidades = {
+    tipo: "marca",
+    marca: marca.slug,
+  };
+  // Carregamento inicial: ?ord= da tabela principal de modelos (aria-sort).
+  let ordem: EstadoOrdemModelosMM = lerOrdMmModelos(window.location.hash);
   const linkComparar = secao.querySelector<HTMLAnchorElement>(
     "[data-mm-modelos-comparar]",
   );
@@ -1576,6 +1611,13 @@ function ligarOrdenacaoModelos(
     foco?: ColunaOrdemModelosMM,
   ) => {
     ordem = prox;
+    sincronizarUrlMmCidades(
+      escopoUrl,
+      lerBuscaMmCidades(window.location.hash),
+      {
+        ord: formatarOrdMmModelos(ordem),
+      },
+    );
     aplicar(foco);
   };
 
@@ -1820,7 +1862,9 @@ export async function renderizarMarca(
     };
     const c = montarCtx(dados, indice, alvo);
     const r = resumirAnos(alvo.anos, c.anoRef);
-    const comModelo = lerComModeloDoHash(window.location.hash);
+    const hashInicial = window.location.hash;
+    const comModelo = lerComModeloDoHash(hashInicial);
+    const ordemModelos = lerOrdMmModelos(hashInicial);
     const visModelos = modelosDaMarcaVisiveis(c, comModelo);
     const poolTop = visModelos.modelos.length
       ? visModelos.modelos
@@ -1872,7 +1916,7 @@ export async function renderizarMarca(
       (exclusivos
         ? faixaVizinhasExclusivas(indice, marca.slug, exclusivos, comModelo)
         : faixaMarcasVizinhas(indice, marca.slug, comModelo)) +
-      secaoModelosDaMarca(c, comModelo) +
+      secaoModelosDaMarca(c, comModelo, ordemModelos) +
       secaoGeografia(c, comModelo) +
       secaoCidades(c, comModelo) +
       secaoAnos(c) +

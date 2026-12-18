@@ -15,9 +15,15 @@ import {
   ehColunaOrdemGeoMM,
   ehColunaOrdemModelosMM,
   ehRotaMmCidades,
+  ehRotaMmMarca,
+  ehRotaMmModelo,
   filtrarCidadesMM,
+  formatarOrdMmCidades,
+  formatarOrdMmModelos,
   hashMmCidades,
   lerBuscaMmCidades,
+  lerOrdMmCidades,
+  lerOrdMmModelos,
   linkCompararTopCidadesMM,
   linkCompararTopEstadosMM,
   linkCompararTopModelos,
@@ -55,6 +61,7 @@ import {
   rotuloCompararTopRegioesMM,
   sincronizarUrlMmCidades,
   somarCidades,
+  temOrdMmCidadesValido,
   textoContagemCidadesMM,
   valorBarraGeoMM,
   valorBarraGrupoMM,
@@ -1739,6 +1746,373 @@ describe("busca textual na URL (#/marca e #/modelo ?q=)", () => {
       "#/modelo/chevrolet/onix?q=curitiba",
       "#/modelo/chevrolet/onix?com_modelo=1",
     ]);
+  });
+});
+
+describe("ordenação na URL (#/marca ?ord= modelos / #/modelo ?ord= cidades)", () => {
+  const linhasCidades: LinhaCidadeMM[] = [
+    {
+      id: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      qtd: 100,
+      porMil: 10,
+      pct: 0.2,
+    },
+    {
+      id: "4106902",
+      nome: "Curitiba",
+      uf: "PR",
+      qtd: 80,
+      porMil: 8,
+      pct: 0.16,
+    },
+    {
+      id: "4205407",
+      nome: "Florianópolis",
+      uf: "SC",
+      qtd: 50,
+      porMil: 5,
+      pct: 0.1,
+    },
+  ];
+
+  const linhasModelos: LinhaModeloMarcaMM[] = [
+    { id: "gol", nome: "Gol", qtd: 100, pct: 0.4, idade: 12, ano: 2012 },
+    { id: "fox", nome: "Fox", qtd: 80, pct: 0.32, idade: 10, ano: 2014 },
+    { id: "up", nome: "Up", qtd: 50, pct: 0.2, idade: 8, ano: 2016 },
+  ];
+
+  it("lê ?ord= válido, inválido e combinado com ?q= / ?com_modelo=1", () => {
+    expect(ehRotaMmMarca("#/marca/volkswagen?ord=nome")).toBe(true);
+    expect(ehRotaMmModelo("#/modelo/chevrolet/onix?ord=porMil")).toBe(true);
+    expect(ehRotaMmMarca("#/modelo/chevrolet/onix")).toBe(false);
+    expect(ehRotaMmModelo("#/marca/volkswagen")).toBe(false);
+
+    // Marca: tabela de modelos.
+    expect(lerOrdMmModelos("#/marca/volkswagen")).toEqual(
+      ORDEM_MODELOS_MM_PADRAO,
+    );
+    expect(lerOrdMmModelos("#/marca/volkswagen?ord=nome")).toEqual({
+      coluna: "nome",
+      direcao: "asc",
+    });
+    expect(lerOrdMmModelos("#/marca/volkswagen?ord=nome-desc")).toEqual({
+      coluna: "nome",
+      direcao: "desc",
+    });
+    expect(lerOrdMmModelos("#/marca/volkswagen?ord=idade")).toEqual({
+      coluna: "idade",
+      direcao: "desc",
+    });
+    expect(lerOrdMmModelos("#/marca/volkswagen?ord=idade-asc")).toEqual({
+      coluna: "idade",
+      direcao: "asc",
+    });
+    expect(lerOrdMmModelos("#/marca/volkswagen?ord=xyz")).toEqual(
+      ORDEM_MODELOS_MM_PADRAO,
+    );
+    expect(lerOrdMmModelos("#/marca/volkswagen?ord=")).toEqual(
+      ORDEM_MODELOS_MM_PADRAO,
+    );
+    expect(
+      lerOrdMmModelos("#/marca/bugatti?com_modelo=1&q=sp&ord=pct"),
+    ).toEqual({ coluna: "pct", direcao: "desc" });
+    // Fora de #/marca → padrão (mesmo com ord de cidades).
+    expect(lerOrdMmModelos("#/modelo/chevrolet/onix?ord=nome")).toEqual(
+      ORDEM_MODELOS_MM_PADRAO,
+    );
+    expect(lerOrdMmModelos("#/brasil?ord=nome")).toEqual(
+      ORDEM_MODELOS_MM_PADRAO,
+    );
+
+    // Modelo: lista de cidades.
+    expect(lerOrdMmCidades("#/modelo/chevrolet/onix")).toEqual(
+      ORDEM_CIDADES_MM_PADRAO,
+    );
+    expect(lerOrdMmCidades("#/modelo/chevrolet/onix?ord=porMil")).toEqual({
+      coluna: "porMil",
+      direcao: "desc",
+    });
+    expect(lerOrdMmCidades("#/modelo/chevrolet/onix?ord=porMil-asc")).toEqual({
+      coluna: "porMil",
+      direcao: "asc",
+    });
+    expect(lerOrdMmCidades("#/modelo/chevrolet/onix?ord=nome")).toEqual({
+      coluna: "nome",
+      direcao: "asc",
+    });
+    expect(lerOrdMmCidades("#/modelo/chevrolet/onix?ord=uf-desc")).toEqual({
+      coluna: "uf",
+      direcao: "desc",
+    });
+    expect(lerOrdMmCidades("#/modelo/chevrolet/onix?ord=xyz")).toEqual(
+      ORDEM_CIDADES_MM_PADRAO,
+    );
+    expect(
+      lerOrdMmCidades("#/modelo/chevrolet/onix?q=curitiba&ord=pct"),
+    ).toEqual({ coluna: "pct", direcao: "desc" });
+    // Fora de #/modelo → padrão (mesmo com ord de modelos).
+    expect(lerOrdMmCidades("#/marca/volkswagen?ord=porMil")).toEqual(
+      ORDEM_CIDADES_MM_PADRAO,
+    );
+  });
+
+  it("temOrdMmCidadesValido só em #/modelo com coluna reconhecida", () => {
+    expect(temOrdMmCidadesValido("#/modelo/chevrolet/onix?ord=porMil")).toBe(
+      true,
+    );
+    expect(temOrdMmCidadesValido("#/modelo/chevrolet/onix?ord=nome-desc")).toBe(
+      true,
+    );
+    expect(temOrdMmCidadesValido("#/modelo/chevrolet/onix?ord=qtd")).toBe(true);
+    expect(temOrdMmCidadesValido("#/modelo/chevrolet/onix")).toBe(false);
+    expect(temOrdMmCidadesValido("#/modelo/chevrolet/onix?ord=")).toBe(false);
+    expect(temOrdMmCidadesValido("#/modelo/chevrolet/onix?ord=xyz")).toBe(
+      false,
+    );
+    expect(temOrdMmCidadesValido("#/modelo/chevrolet/onix?q=sp")).toBe(false);
+    expect(temOrdMmCidadesValido("#/marca/volkswagen?ord=nome")).toBe(false);
+  });
+
+  it("hash omite ?ord= no padrão e preserva ?q= / ?com_modelo=1", () => {
+    expect(
+      hashMmCidades(
+        { tipo: "marca", marca: "volkswagen" },
+        "",
+        "#/marca/volkswagen",
+        formatarOrdMmModelos(ORDEM_MODELOS_MM_PADRAO),
+      ),
+    ).toBe("#/marca/volkswagen");
+    expect(
+      hashMmCidades(
+        { tipo: "marca", marca: "volkswagen" },
+        "",
+        "#/marca/volkswagen",
+        formatarOrdMmModelos({ coluna: "nome", direcao: "asc" }),
+      ),
+    ).toBe("#/marca/volkswagen?ord=nome");
+    expect(
+      hashMmCidades(
+        { tipo: "marca", marca: "volkswagen" },
+        "sp",
+        "#/marca/volkswagen",
+        formatarOrdMmModelos({ coluna: "idade", direcao: "asc" }),
+      ),
+    ).toBe("#/marca/volkswagen?q=sp&ord=idade-asc");
+    expect(
+      hashMmCidades(
+        { tipo: "marca", marca: "bugatti" },
+        "sp",
+        "#/marca/bugatti?com_modelo=1",
+        formatarOrdMmModelos({ coluna: "pct", direcao: "desc" }),
+      ),
+    ).toBe("#/marca/bugatti?com_modelo=1&q=sp&ord=pct");
+    // Sem ord no 4º arg: editar ?q= preserva ?ord=.
+    expect(
+      hashMmCidades(
+        { tipo: "marca", marca: "volkswagen" },
+        "sp",
+        "#/marca/volkswagen?ord=nome",
+      ),
+    ).toBe("#/marca/volkswagen?ord=nome&q=sp");
+    expect(
+      hashMmCidades(
+        { tipo: "marca", marca: "volkswagen" },
+        "sp",
+        "#/marca/volkswagen?ord=nome&q=sp",
+        formatarOrdMmModelos(ORDEM_MODELOS_MM_PADRAO),
+      ),
+    ).toBe("#/marca/volkswagen?q=sp");
+
+    expect(
+      hashMmCidades(
+        { tipo: "modelo", marca: "chevrolet", modelo: "onix" },
+        "curitiba",
+        "#/modelo/chevrolet/onix",
+        formatarOrdMmCidades({ coluna: "porMil", direcao: "desc" }),
+      ),
+    ).toBe("#/modelo/chevrolet/onix?q=curitiba&ord=porMil");
+    expect(
+      hashMmCidades(
+        { tipo: "modelo", marca: "chevrolet", modelo: "onix" },
+        "curitiba",
+        "#/modelo/chevrolet/onix?q=curitiba&ord=nome",
+        formatarOrdMmCidades(ORDEM_CIDADES_MM_PADRAO),
+      ),
+    ).toBe("#/modelo/chevrolet/onix?q=curitiba");
+    expect(
+      hashMmCidades(
+        { tipo: "modelo", marca: "chevrolet", modelo: "onix" },
+        "porto",
+        "#/modelo/chevrolet/onix?ord=uf",
+      ),
+    ).toBe("#/modelo/chevrolet/onix?ord=uf&q=porto");
+  });
+
+  it("ida e volta: lerOrd + hash com ?ord= e ?q=", () => {
+    const casosModelos: Parameters<typeof formatarOrdMmModelos>[0][] = [
+      { coluna: "nome", direcao: "asc" },
+      { coluna: "idade", direcao: "asc" },
+      { coluna: "ano", direcao: "desc" },
+      { coluna: "pct", direcao: "asc" },
+    ];
+    for (const e of casosModelos) {
+      const raw = formatarOrdMmModelos(e);
+      expect(raw).not.toBeNull();
+      const hash = hashMmCidades(
+        { tipo: "marca", marca: "volkswagen" },
+        "sp",
+        "",
+        raw,
+      );
+      expect(lerOrdMmModelos(hash)).toEqual(e);
+      expect(lerBuscaMmCidades(hash)).toBe("sp");
+      expect(lerRota(hash)).toEqual({
+        pagina: "marca",
+        marca: "volkswagen",
+      });
+    }
+    expect(formatarOrdMmModelos(ORDEM_MODELOS_MM_PADRAO)).toBeNull();
+
+    const casosCidades: Parameters<typeof formatarOrdMmCidades>[0][] = [
+      { coluna: "nome", direcao: "asc" },
+      { coluna: "uf", direcao: "desc" },
+      { coluna: "porMil", direcao: "desc" },
+      { coluna: "pct", direcao: "asc" },
+      { coluna: "qtd", direcao: "asc" },
+    ];
+    for (const e of casosCidades) {
+      const raw = formatarOrdMmCidades(e);
+      expect(raw).not.toBeNull();
+      const hash = hashMmCidades(
+        { tipo: "modelo", marca: "chevrolet", modelo: "onix" },
+        "curitiba",
+        "",
+        raw,
+      );
+      expect(lerOrdMmCidades(hash)).toEqual(e);
+      expect(lerBuscaMmCidades(hash)).toBe("curitiba");
+      expect(lerRota(hash)).toEqual({
+        pagina: "modelo",
+        marca: "chevrolet",
+        modelo: "onix",
+      });
+    }
+    expect(formatarOrdMmCidades(ORDEM_CIDADES_MM_PADRAO)).toBeNull();
+  });
+
+  it("carregamento inicial: ?ord= ordena modelos (marca) e cidades (modelo)", () => {
+    const ordModelos = lerOrdMmModelos("#/marca/volkswagen?ord=nome");
+    expect(ordModelos).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(
+      ordenarLinhasModelosMM(linhasModelos, ordModelos).map((l) => l.nome),
+    ).toEqual(["Fox", "Gol", "Up"]);
+
+    const ordIdade = lerOrdMmModelos("#/marca/volkswagen?ord=idade-asc");
+    expect(
+      ordenarLinhasModelosMM(linhasModelos, ordIdade).map((l) => l.id),
+    ).toEqual(["up", "fox", "gol"]);
+
+    expect(
+      ordenarLinhasModelosMM(
+        linhasModelos,
+        lerOrdMmModelos("#/marca/volkswagen?ord=xyz"),
+      ).map((l) => l.id)[0],
+    ).toBe("gol");
+
+    const ordCidades = lerOrdMmCidades("#/modelo/chevrolet/onix?ord=nome");
+    expect(ordCidades).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(
+      ordenarCidadesMM(linhasCidades, ordCidades).map((c) => c.nome),
+    ).toEqual(["Curitiba", "Florianópolis", "São Paulo"]);
+
+    const ordPorMil = lerOrdMmCidades("#/modelo/chevrolet/onix?ord=porMil");
+    expect(
+      ordenarCidadesMM(linhasCidades, ordPorMil).map((c) => c.nome),
+    ).toEqual(["São Paulo", "Curitiba", "Florianópolis"]);
+  });
+
+  it("sincronizarUrlMmCidades atualiza ?ord= e preserva ?q= / ?com_modelo=1", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+
+    const hashMarca = sincronizarUrlMmCidades(
+      { tipo: "marca", marca: "volkswagen" },
+      "sp",
+      {
+        hashAtual: "#/marca/volkswagen?q=sp",
+        replaceState,
+        ord: formatarOrdMmModelos({ coluna: "nome", direcao: "asc" }),
+      },
+    );
+    expect(hashMarca).toBe("#/marca/volkswagen?q=sp&ord=nome");
+    expect(calls).toEqual(["#/marca/volkswagen?q=sp&ord=nome"]);
+
+    calls.length = 0;
+    sincronizarUrlMmCidades({ tipo: "marca", marca: "volkswagen" }, "sp", {
+      hashAtual: "#/marca/volkswagen?q=sp&ord=nome",
+      replaceState,
+      ord: formatarOrdMmModelos({ coluna: "nome", direcao: "asc" }),
+    });
+    expect(calls).toEqual([]);
+
+    sincronizarUrlMmCidades({ tipo: "marca", marca: "volkswagen" }, "sp", {
+      hashAtual: "#/marca/volkswagen?q=sp&ord=nome",
+      replaceState,
+      ord: formatarOrdMmModelos(ORDEM_MODELOS_MM_PADRAO),
+    });
+    expect(calls).toEqual(["#/marca/volkswagen?q=sp"]);
+
+    calls.length = 0;
+    // Sem deps.ord: editar ?q= preserva ?ord=.
+    sincronizarUrlMmCidades({ tipo: "marca", marca: "bugatti" }, "rj", {
+      hashAtual: "#/marca/bugatti?com_modelo=1&ord=idade",
+      replaceState,
+    });
+    expect(calls).toEqual(["#/marca/bugatti?com_modelo=1&ord=idade&q=rj"]);
+
+    calls.length = 0;
+    const hashModelo = sincronizarUrlMmCidades(
+      { tipo: "modelo", marca: "chevrolet", modelo: "onix" },
+      "curitiba",
+      {
+        hashAtual: "#/modelo/chevrolet/onix?q=curitiba",
+        replaceState,
+        ord: formatarOrdMmCidades({ coluna: "porMil", direcao: "desc" }),
+      },
+    );
+    expect(hashModelo).toBe("#/modelo/chevrolet/onix?q=curitiba&ord=porMil");
+    expect(calls).toEqual(["#/modelo/chevrolet/onix?q=curitiba&ord=porMil"]);
+
+    calls.length = 0;
+    sincronizarUrlMmCidades(
+      { tipo: "modelo", marca: "chevrolet", modelo: "onix" },
+      "porto",
+      {
+        hashAtual: "#/modelo/chevrolet/onix?ord=nome",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual(["#/modelo/chevrolet/onix?ord=nome&q=porto"]);
+  });
+
+  it("página lê ?ord= no carregamento, sincroniza ao ordenar e autoabre cidades", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-mm.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("lerOrdMmModelos");
+    expect(pagina).toContain("formatarOrdMmModelos");
+    expect(pagina).toContain("lerOrdMmCidades");
+    expect(pagina).toContain("formatarOrdMmCidades");
+    expect(pagina).toContain("temOrdMmCidadesValido");
+    expect(pagina).toContain("ord: formatarOrdMmModelos(ordem)");
+    expect(pagina).toContain("ord: formatarOrdMmCidades(ordem)");
+    expect(pagina).toContain("temOrdMmCidadesValido(hash)");
+    expect(pagina).toContain("secaoModelosDaMarca(c, comModelo, ordemModelos)");
   });
 });
 
