@@ -74,6 +74,7 @@ import {
   SLUG_FLEX,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
+  SLUG_SEM_RESTRICAO,
   SLUGS_ALTA_POTENCIA,
   SLUGS_DIESEL,
   SLUGS_EIXOS_PESADOS,
@@ -511,7 +512,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
     expect(porTema.combustivel).toBe(6); // elétricos, diesel, gnv, flex, etanol, predominante
-    expect(porTema["perfil-restricoes"]).toBe(8); // potência, coleção, alienação, judicial, roubo/furto, brancos, pesados, cor
+    expect(porTema["perfil-restricoes"]).toBe(9); // potência, coleção, alienação, judicial, roubo/furto, sem restrição, brancos, pesados, cor
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
       porTema["frota-motorizacao"] +
@@ -536,6 +537,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "alienacao-fiduciaria",
       "restricao-judicial",
       "restricao-roubo-furto",
+      "sem-restricao",
       "brancos",
       "pesados",
       "marcas-lideres",
@@ -624,6 +626,13 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
     expect(
       cartaoCorrespondeABusca("restricao-roubo-furto", "seguranca", d),
     ).toBe(true);
+    expect(cartaoCorrespondeABusca("sem-restricao", "sem restricao", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("sem-restricao", "livre", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("sem-restricao", "quitado", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("sem-restricao", "regular", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("sem-restricao", "restricao", d)).toBe(true);
     expect(cartaoCorrespondeABusca("onibus-pct", "onibus", d)).toBe(true);
     expect(cartaoCorrespondeABusca("caminhoes-por-mil", "caminhoes", d)).toBe(
       true,
@@ -996,7 +1005,7 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
     ).toBe("/quantos-carros/?dim=especie&valor=colecao&uf=SP");
   });
 
-  it("abre restrição nos slugs de alienação fiduciária, judicial e roubo/furto", () => {
+  it("abre restrição nos slugs de alienação, judicial, roubo/furto e sem restrição", () => {
     expect(
       linkMapaDimensao(
         "/quantos-carros/",
@@ -1028,6 +1037,12 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
     ).toBe(
       "/quantos-carros/?dim=restricao&valor=restricao-por-roubo-e-furto&uf=RJ",
     );
+    expect(
+      linkMapaDimensao("/quantos-carros/", "restricao", SLUG_SEM_RESTRICAO, {
+        regiao: null,
+        uf: "SP",
+      }),
+    ).toBe("/quantos-carros/?dim=restricao&valor=sem-restricao&uf=SP");
   });
 
   it("abre cor branca e eixos 3+ nos slugs dos cartões novos", () => {
@@ -1155,6 +1170,7 @@ describe("montarDestaques com recorte", () => {
       ...d.alienacaoFiduciaria,
       ...d.restricaoJudicial,
       ...d.restricaoRouboFurto,
+      ...d.semRestricao,
       ...d.brancos,
       ...d.pesados,
     ]) {
@@ -1198,6 +1214,7 @@ describe("montarDestaques com recorte", () => {
       ...d.alienacaoFiduciaria,
       ...d.restricaoJudicial,
       ...d.restricaoRouboFurto,
+      ...d.semRestricao,
       ...d.brancos,
       ...d.pesados,
     ]) {
@@ -1238,6 +1255,7 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.alienacaoFiduciaria)).toBe(true);
       expect(Array.isArray(d.restricaoJudicial)).toBe(true);
       expect(Array.isArray(d.restricaoRouboFurto)).toBe(true);
+      expect(Array.isArray(d.semRestricao)).toBe(true);
       expect(Array.isArray(d.brancos)).toBe(true);
       expect(Array.isArray(d.pesados)).toBe(true);
     }
@@ -1980,14 +1998,16 @@ describe("alta potência (200+ cv) e veículos de coleção", () => {
   });
 });
 
-describe("alienação fiduciária, restrição judicial e roubo/furto", () => {
-  it("slugs batem com o meta (judical sem i no SENATRAN; roubo/furto)", () => {
+describe("alienação fiduciária, restrição judicial, roubo/furto e sem restrição", () => {
+  it("slugs batem com o meta (judical sem i no SENATRAN; roubo/furto; sem restrição)", () => {
     expect(categoriasRest).toContain(SLUG_ALIENACAO_FIDUCIARIA);
     expect(categoriasRest).toContain(SLUG_RESTRICAO_JUDICIAL);
     expect(categoriasRest).toContain(SLUG_RESTRICAO_ROUBO_FURTO);
+    expect(categoriasRest).toContain(SLUG_SEM_RESTRICAO);
     expect(SLUG_ALIENACAO_FIDUCIARIA).toBe("alienacao-fiduciaria");
     expect(SLUG_RESTRICAO_JUDICIAL).toBe("restricao-judical");
     expect(SLUG_RESTRICAO_ROUBO_FURTO).toBe("restricao-por-roubo-e-furto");
+    expect(SLUG_SEM_RESTRICAO).toBe("sem-restricao");
     const rotuloJudicial = dimMeta.dimensoes.restricao.categorias.find(
       (c) => c.slug === SLUG_RESTRICAO_JUDICIAL,
     )?.rotulo;
@@ -1996,6 +2016,10 @@ describe("alienação fiduciária, restrição judicial e roubo/furto", () => {
       (c) => c.slug === SLUG_RESTRICAO_ROUBO_FURTO,
     )?.rotulo;
     expect(rotuloRoubo).toBe("Restrição por roubo e furto");
+    const rotuloSem = dimMeta.dimensoes.restricao.categorias.find(
+      (c) => c.slug === SLUG_SEM_RESTRICAO,
+    )?.rotulo;
+    expect(rotuloSem).toBe("Sem restrição");
   });
 
   it("alienação fiduciária (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
@@ -2152,15 +2176,86 @@ describe("alienação fiduciária, restrição judicial e roubo/furto", () => {
     );
   });
 
-  it("alienação, judicial e roubo/furto respeitam recorte por UF e região", () => {
+  it("sem restrição (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.semRestricao.length).toBe(3);
+    for (const l of d.semRestricao) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.semRestricao.length; i++)
+      expect(d.semRestricao[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.semRestricao[i]!.valor,
+      );
+
+    const direto = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_SEM_RESTRICAO,
+      3,
+    );
+    expect(d.semRestricao.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    const iSp = restricaoMapa.municipios.indexOf(3550308);
+    const iSr = categoriasRest.indexOf(SLUG_SEM_RESTRICAO);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    expect(iSr).toBeGreaterThanOrEqual(0);
+    const qtd = restricaoMapa.v[iSp]![iSr]!;
+    const cTotal = dados.frota.colunas.indexOf("TOTAL");
+    const total = dados.frota.municipios["3550308"]![cTotal]!;
+    const esperado = (qtd / total) * 100;
+    const diretoSp = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_SEM_RESTRICAO,
+      5571,
+    ).find((x) => x.codigo === "3550308");
+    expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
+  });
+
+  it("cartão sem restrição entra em perfil-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("sem-restricao", "perfil-restricoes")).toBe(
+      true,
+    );
+    expect(cartaoPertenceAoTema("sem-restricao", "combustivel")).toBe(false);
+    expect(
+      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+    ).toContain("sem-restricao");
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "sem restricao",
+      "livre",
+      "quitado",
+      "regular",
+      "restricao",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain("sem-restricao");
+      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+        "sem-restricao",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["sem-restricao"].titulo).toBe(
+      "Mais veículos sem restrição (%)",
+    );
+  });
+
+  it("alienação, judicial, roubo/furto e sem restrição respeitam recorte por UF e região", () => {
     const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
     expect(pr.alienacaoFiduciaria.length).toBeGreaterThan(0);
     expect(pr.restricaoJudicial.length).toBeGreaterThan(0);
     expect(pr.restricaoRouboFurto.length).toBeGreaterThan(0);
+    expect(pr.semRestricao.length).toBeGreaterThan(0);
     for (const l of [
       ...pr.alienacaoFiduciaria,
       ...pr.restricaoJudicial,
       ...pr.restricaoRouboFurto,
+      ...pr.semRestricao,
     ]) {
       expect(l.uf).toBe("PR");
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -2174,17 +2269,19 @@ describe("alienação fiduciária, restrição judicial e roubo/furto", () => {
     expect(ne.alienacaoFiduciaria.length).toBeGreaterThan(0);
     expect(ne.restricaoJudicial.length).toBeGreaterThan(0);
     expect(ne.restricaoRouboFurto.length).toBeGreaterThan(0);
+    expect(ne.semRestricao.length).toBeGreaterThan(0);
     for (const l of [
       ...ne.alienacaoFiduciaria,
       ...ne.restricaoJudicial,
       ...ne.restricaoRouboFurto,
+      ...ne.semRestricao,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });
 
-  it("sem restrição, alienação, judicial e roubo/furto ficam vazios", () => {
+  it("sem dados de restrição, alienação/judicial/roubo/furto/sem restrição ficam vazios", () => {
     const d = montarDestaques(dados, {
       historico,
       combustivel: extras.combustivel,
@@ -2194,6 +2291,7 @@ describe("alienação fiduciária, restrição judicial e roubo/furto", () => {
     expect(d.alienacaoFiduciaria).toEqual([]);
     expect(d.restricaoJudicial).toEqual([]);
     expect(d.restricaoRouboFurto).toEqual([]);
+    expect(d.semRestricao).toEqual([]);
   });
 
   it("piso populacional: ninguém abaixo de 50 mil no top", () => {
@@ -2218,7 +2316,14 @@ describe("alienação fiduciária, restrição judicial e roubo/furto", () => {
       SLUG_RESTRICAO_ROUBO_FURTO,
       20,
     );
-    for (const l of [...af, ...rj, ...rf]) {
+    const sr = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_SEM_RESTRICAO,
+      20,
+    );
+    for (const l of [...af, ...rj, ...rf, ...sr]) {
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });
