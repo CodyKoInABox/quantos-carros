@@ -580,17 +580,32 @@ export function csvMmMun(
 }
 
 /**
+ * Slug seguro/curto da busca textual para nomes de arquivo CSV.
+ * Vazio quando a consulta está em branco. Ex.: `"São José"` → `"sao-jose"`.
+ */
+export function slugBuscaMmMun(consulta: string, maxLen = 40): string {
+  const s = slugNome(consulta.trim());
+  if (!s) return "";
+  if (s.length <= maxLen) return s;
+  return s.slice(0, maxLen).replace(/-+$/, "");
+}
+
+/**
  * Nome do arquivo CSV de marcas/modelos do município.
  * Com `comModelo`, acrescenta `-com-modelo` (ex.: filtro `?com_modelo=1`).
+ * Com busca (`?q_marcas=` / `?q_modelos=`), acrescenta o slug no final
+ * (ex.: `…-marcas-fiat.csv`). Sem busca (omitida/vazia): idêntico ao anterior.
  */
 export function nomeArquivoCsvMmMun(
   slug: string,
   uf: string,
   tipo: "marca" | "modelo",
-  opcoes: { comModelo?: boolean } = {},
+  opcoes: { comModelo?: boolean; busca?: string } = {},
 ): string {
   const mm = tipo === "marca" ? "marcas" : "modelos";
   const sufixo = opcoes.comModelo ? "-com-modelo" : "";
+  const slugBusca = slugBuscaMmMun(opcoes.busca ?? "");
+  const sufixoBusca = slugBusca ? `-${slugBusca}` : "";
   return (
     "quantos-carros-" +
     slug +
@@ -599,12 +614,17 @@ export function nomeArquivoCsvMmMun(
     "-" +
     mm +
     sufixo +
+    sufixoBusca +
     ".csv"
   );
 }
 
-function botaoCsvTabela(attr: string): string {
-  return `<button type="button" class="cmp-link-cidade rm-csv" ${attr} title="Baixar a lista em CSV (filtro e ordem ativos)">Baixar CSV</button>`;
+function botaoCsvTabela(attr: string, disabled = false): string {
+  return (
+    `<button type="button" class="cmp-link-cidade rm-csv" ${attr}` +
+    (disabled ? " disabled" : "") +
+    ` title="Baixar a lista em CSV (filtro e ordem ativos)">Baixar CSV</button>`
+  );
 }
 
 function botaoOrdemMmMun(
@@ -679,27 +699,26 @@ function controlesFiltroMmMun(
   ordem: EstadoOrdemMmMun,
   consulta: string,
   nTotal: number,
-  temCsv: boolean,
+  nFiltradas: number,
 ): string {
+  const attrCsv =
+    tipo === "marca" ? "data-mun-marcas-csv" : "data-mun-modelos-csv";
+  const csvDisabled = nFiltradas === 0;
   if (nTotal <= 1) {
-    return temCsv
-      ? `<div class="lista-controles mun-mm-controles">${botaoCsvTabela(
-          tipo === "marca" ? "data-mun-marcas-csv" : "data-mun-modelos-csv",
-        )}</div>`
+    return nFiltradas > 0
+      ? `<div class="lista-controles mun-mm-controles">${botaoCsvTabela(attrCsv)}</div>`
       : "";
   }
   const id = tipo === "marca" ? "mun-marcas-busca" : "mun-modelos-busca";
   const rotulo = tipo === "marca" ? "Filtrar marca" : "Filtrar modelo ou marca";
   const placeholder =
     tipo === "marca" ? "Filtrar marca..." : "Filtrar modelo ou marca...";
-  const attrCsv =
-    tipo === "marca" ? "data-mun-marcas-csv" : "data-mun-modelos-csv";
   return (
     `<div class="lista-controles mun-mm-controles">` +
     `<label class="sr-only" for="${id}">${esc(rotulo)}</label>` +
     `<input type="search" id="${id}" placeholder="${esc(placeholder)}" aria-label="${esc(rotulo)}" autocomplete="off" value="${esc(consulta)}" />` +
     seletorOrdemMmMun(tipo, ordem) +
-    (temCsv ? botaoCsvTabela(attrCsv) : "") +
+    botaoCsvTabela(attrCsv, csvDisabled) +
     `</div>`
   );
 }
@@ -928,7 +947,7 @@ function secaoMarcas(
       ordem,
       consulta,
       todas.length,
-      corpo.ordenadas.length > 0,
+      corpo.ordenadas.length,
     ) +
     `<p class="nota mun-mm-contagem" data-mun-marcas-contagem aria-live="polite"${corpo.filtrando ? "" : " hidden"}>${corpo.filtrando ? esc(corpo.contagem) : ""}</p>` +
     `<div data-mun-mm-marcas-corpo>${corpo.html}</div>` +
@@ -974,7 +993,7 @@ function secaoModelos(
       ordem,
       consulta,
       todas.length,
-      corpo.ordenadas.length > 0,
+      corpo.ordenadas.length,
     ) +
     `<p class="nota mun-mm-contagem" data-mun-modelos-contagem aria-live="polite"${corpo.filtrando ? "" : " hidden"}>${corpo.filtrando ? esc(corpo.contagem) : ""}</p>` +
     `<div data-mun-mm-modelos-corpo>${corpo.html}</div>` +
@@ -1262,16 +1281,18 @@ function ligarOrdenacaoMm(
 
     const attrCsv =
       tipo === "marca" ? "data-mun-marcas-csv" : "data-mun-modelos-csv";
-    const csvBtn = secao.querySelector<HTMLButtonElement>(`[${attrCsv}]`);
-    if (corpo.ordenadas.length > 0) {
-      if (!csvBtn) {
-        const controles = secao.querySelector<HTMLElement>(".mun-mm-controles");
-        if (controles)
-          controles.insertAdjacentHTML("beforeend", botaoCsvTabela(attrCsv));
+    let csvBtn = secao.querySelector<HTMLButtonElement>(`[${attrCsv}]`);
+    if (!csvBtn) {
+      const controles = secao.querySelector<HTMLElement>(".mun-mm-controles");
+      if (controles) {
+        controles.insertAdjacentHTML(
+          "beforeend",
+          botaoCsvTabela(attrCsv, corpo.ordenadas.length === 0),
+        );
+        csvBtn = secao.querySelector<HTMLButtonElement>(`[${attrCsv}]`);
       }
-    } else {
-      csvBtn?.remove();
     }
+    if (csvBtn) csvBtn.disabled = corpo.ordenadas.length === 0;
 
     if (manterFoco === "busca") {
       const id = tipo === "marca" ? "mun-marcas-busca" : "mun-modelos-busca";
@@ -1313,8 +1334,9 @@ function ligarOrdenacaoMm(
   const baixarMm = (tipo: "marca" | "modelo") => {
     const linhas = linhasCsvMm(tipo);
     if (!linhas.length) return;
+    const busca = tipo === "marca" ? consultaMarcas : consultaModelos;
     baixarCsv(
-      nomeArquivoCsvMmMun(slug, uf, tipo, { comModelo }),
+      nomeArquivoCsvMmMun(slug, uf, tipo, { comModelo, busca }),
       csvMmMun(tipo, linhas),
     );
   };
