@@ -7,15 +7,21 @@ import {
   ligarBotoesFavorito,
   rotuloAcessivelFavorito,
 } from "./favoritos";
-import { hashCompararEstados } from "./comparar-mm-rotas";
+import { hashCompararEstados, hashCompararMM } from "./comparar-mm-rotas";
+import {
+  NOME_SEM_MODELO_INFORMADO,
+  SLUG_SEM_MODELO_INFORMADO,
+} from "./dados-mm";
 import {
   agregarRegioesDeUfs,
   agrupar,
   atalhoCompararTopCidadesMM,
   botaoCidadeAleatoriaMM,
   botaoEstadoAleatorioMM,
+  botaoModeloAleatorioMM,
   botaoSortearDueloCidadesMM,
   botaoSortearDueloEstadosMM,
+  botaoSortearDueloModelosMM,
   cidadesDoRanking,
   cidadesElegiveisSorteioMM,
   csvCidadesMM,
@@ -34,6 +40,7 @@ import {
   formatarOrdMmModelos,
   hashMmCidades,
   htmlNomeMunicipioMm,
+  htmlSorteiosModelosMarcaMM,
   lerBuscaMmCidades,
   lerOrdMmCidades,
   lerOrdMmModelos,
@@ -44,6 +51,7 @@ import {
   linhaCidadeMM,
   linhaGeoDeGrupo,
   linhaGeoDeRegiao,
+  modelosElegiveisSorteioMM,
   montarGeografia,
   nomeArquivoCsvCidadesMM,
   nomeArquivoCsvRegioesMM,
@@ -77,9 +85,13 @@ import {
   sortearCidadeMM,
   sortearDueloCidadesMM,
   sortearDueloEstadosMM,
+  sortearDueloModelosMM,
   sortearEstadoMM,
+  sortearModeloMM,
   temEstadosParaAleatoriaMM,
   temEstadosParaDueloMM,
+  temModelosParaAleatoriaMM,
+  temModelosParaDueloMM,
   temOrdMmCidadesValido,
   textoContagemCidadesMM,
   ufsDistintasEstadosMM,
@@ -94,7 +106,7 @@ import type {
   LinhaModeloMarcaMM,
   RegiaoMM,
 } from "./mm-geo";
-import { hashEstado, lerRota } from "./rotas";
+import { hashEstado, hashModelo, lerRota } from "./rotas";
 
 const dados = {
   municipios: {
@@ -993,6 +1005,182 @@ describe("sortearDueloEstadosMM / botaoSortearDueloEstadosMM", () => {
     expect(idxCmp).toBeGreaterThan(-1);
     expect(idxAleatoria).toBeGreaterThan(-1);
     expect(idxDuelo).toBeGreaterThan(idxAleatoria);
+  });
+});
+
+describe("sortearModeloMM / botaoModeloAleatorioMM", () => {
+  const marca = "volkswagen";
+  const linha = (id: string, nome: string) => ({ id, nome });
+
+  it("exclui Sem modelo informado mesmo com lista no estilo ?com_modelo=0", () => {
+    const comSem = [
+      linha(SLUG_SEM_MODELO_INFORMADO, NOME_SEM_MODELO_INFORMADO),
+      linha("gol", "Gol"),
+      linha("fox", "Fox"),
+    ];
+    const elegiveis = modelosElegiveisSorteioMM(comSem);
+    expect(elegiveis).toHaveLength(2);
+    expect(elegiveis.every((m) => m.slug !== SLUG_SEM_MODELO_INFORMADO)).toBe(
+      true,
+    );
+
+    for (let n = 0; n < 25; n++) {
+      const um = sortearModeloMM(marca, comSem)!;
+      expect(um).toMatch(/^#\/modelo\/volkswagen\/(gol|fox)$/);
+      expect(um).not.toContain(SLUG_SEM_MODELO_INFORMADO);
+      expect(um).toBe(hashModelo(marca, um.slice(`#/modelo/${marca}/`.length)));
+
+      const duelo = sortearDueloModelosMM(marca, comSem)!;
+      expect(duelo).toMatch(/^#\/comparar\/modelos\?itens=/);
+      expect(duelo).not.toContain(SLUG_SEM_MODELO_INFORMADO);
+      for (const chave of duelo.split("itens=")[1]!.split(",")) {
+        expect(chave.split("/")[1]).not.toBe(SLUG_SEM_MODELO_INFORMADO);
+      }
+    }
+
+    const soGenerico = [
+      linha(SLUG_SEM_MODELO_INFORMADO, NOME_SEM_MODELO_INFORMADO),
+    ];
+    expect(sortearModeloMM(marca, soGenerico)).toBeNull();
+    expect(sortearDueloModelosMM(marca, soGenerico)).toBeNull();
+    expect(botaoModeloAleatorioMM(soGenerico)).toBe("");
+    expect(botaoSortearDueloModelosMM(soGenerico)).toBe("");
+    expect(htmlSorteiosModelosMarcaMM(soGenerico)).toBe("");
+  });
+
+  it("null / botão oculto com 0 modelos válidos; 1 modelo: só aleatório", () => {
+    expect(sortearModeloMM(marca, [])).toBeNull();
+    expect(botaoModeloAleatorioMM([])).toBe("");
+    expect(temModelosParaAleatoriaMM(0)).toBe(false);
+    expect(temModelosParaAleatoriaMM(1)).toBe(true);
+    expect(temModelosParaDueloMM(0)).toBe(false);
+    expect(temModelosParaDueloMM(1)).toBe(false);
+    expect(temModelosParaDueloMM(2)).toBe(true);
+
+    const um = [linha("gol", "Gol")];
+    expect(sortearModeloMM(marca, um, () => 0)).toBe("#/modelo/volkswagen/gol");
+    expect(sortearModeloMM(marca, um, () => 0)).toBe(hashModelo(marca, "gol"));
+    expect(sortearDueloModelosMM(marca, um)).toBeNull();
+    expect(botaoModeloAleatorioMM(um)).toContain("Modelo aleatório");
+    expect(botaoModeloAleatorioMM(um)).toContain("data-mm-mod-aleatorio");
+    expect(botaoModeloAleatorioMM(um)).toContain('class="copiar-link"');
+    expect(botaoSortearDueloModelosMM(um)).toBe("");
+    expect(htmlSorteiosModelosMarcaMM(um)).toContain("Modelo aleatório");
+    expect(htmlSorteiosModelosMarcaMM(um)).not.toContain("Sortear duelo");
+  });
+
+  it("≥2 modelos: ambos os botões e navegação via hashModelo / hashCompararMM", () => {
+    const linhas = [
+      linha("gol", "Gol"),
+      linha("fox", "Fox"),
+      linha("voyage", "Voyage"),
+    ];
+    const html = htmlSorteiosModelosMarcaMM(linhas);
+    expect(html).toContain("Modelo aleatório");
+    expect(html).toContain("Sortear duelo");
+    expect(html).toContain("data-mm-mod-aleatorio");
+    expect(html).toContain("data-mm-mod-duelo");
+    expect(html).toContain("data-sortear-duelo");
+
+    expect(sortearModeloMM(marca, linhas, () => 0)).toBe(
+      hashModelo(marca, "gol"),
+    );
+    expect(sortearModeloMM(marca, linhas, () => 0.9999)).toBe(
+      hashModelo(marca, "voyage"),
+    );
+    expect(sortearModeloMM(marca, linhas, () => 1)).toBe(
+      hashModelo(marca, "voyage"),
+    );
+    expect(sortearModeloMM(marca, linhas, () => -0.5)).toBe(
+      hashModelo(marca, "gol"),
+    );
+
+    expect(sortearDueloModelosMM(marca, linhas, () => 0)).toBe(
+      hashCompararMM("modelos", ["volkswagen/gol", "volkswagen/fox"]),
+    );
+    expect(sortearDueloModelosMM(marca, linhas, () => 0)).toBe(
+      "#/comparar/modelos?itens=volkswagen/gol,volkswagen/fox",
+    );
+
+    for (let n = 0; n < 40; n++) {
+      const h = sortearDueloModelosMM(marca, linhas)!;
+      const par = h.split("itens=")[1]!.split(",");
+      expect(par).toHaveLength(2);
+      expect(par[0]).not.toBe(par[1]);
+      expect(h).toBe(hashCompararMM("modelos", par));
+      expect(h).not.toContain("com_modelo");
+    }
+  });
+
+  it("respeita o filtro ativo: sorteia só entre o recorte filtrado", () => {
+    const todas = [
+      linha("gol", "Gol"),
+      linha("fox", "Fox"),
+      linha("polo", "Polo"),
+      linha(SLUG_SEM_MODELO_INFORMADO, NOME_SEM_MODELO_INFORMADO),
+    ];
+    // Busca por "ol" → Gol e Polo (Sem modelo / Fox ficam de fora).
+    const porOl = todas.filter((l) => /ol/i.test(l.nome));
+    expect(modelosElegiveisSorteioMM(porOl).map((m) => m.slug)).toEqual([
+      "gol",
+      "polo",
+    ]);
+
+    for (let n = 0; n < 20; n++) {
+      const um = sortearModeloMM(marca, porOl)!;
+      expect(["#/modelo/volkswagen/gol", "#/modelo/volkswagen/polo"]).toContain(
+        um,
+      );
+      expect(um).not.toBe("#/modelo/volkswagen/fox");
+    }
+
+    expect(sortearDueloModelosMM(marca, porOl, () => 0)).toBe(
+      hashCompararMM("modelos", ["volkswagen/gol", "volkswagen/polo"]),
+    );
+
+    // Filtro deixa 1 válido → duelo some, aleatório permanece.
+    const soGol = todas.filter((l) => l.id === "gol");
+    expect(botaoModeloAleatorioMM(soGol)).toContain("data-mm-mod-aleatorio");
+    expect(botaoSortearDueloModelosMM(soGol)).toBe("");
+    expect(htmlSorteiosModelosMarcaMM(soGol)).not.toContain("Sortear duelo");
+
+    // Filtro sem elegíveis → ambos ocultos.
+    const soSem = todas.filter((l) => l.id === SLUG_SEM_MODELO_INFORMADO);
+    expect(htmlSorteiosModelosMarcaMM(soSem)).toBe("");
+  });
+
+  it("botão Sortear duelo com data-mm-mod-duelo, copiar-link e aria", () => {
+    const html = botaoSortearDueloModelosMM([
+      linha("gol", "Gol"),
+      linha("fox", "Fox"),
+    ]);
+    expect(html).toBe(
+      `<button type="button" class="copiar-link" data-mm-mod-duelo ` +
+        `data-sortear-duelo title="Sortear dois modelos distintos deste recorte para comparar" ` +
+        `aria-label="Sortear duelo entre dois modelos">Sortear duelo</button>`,
+    );
+  });
+
+  it("página liga Modelo aleatório e Sortear duelo na seção Modelos da marca", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-mm.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("htmlSorteiosModelosMarcaMM");
+    expect(pagina).toContain("sortearModeloMM");
+    expect(pagina).toContain("sortearDueloModelosMM");
+    expect(pagina).toContain("data-mm-mod-aleatorio");
+    expect(pagina).toContain("data-mm-mod-duelo");
+    expect(pagina).toContain("data-mm-modelos-sorteios");
+    expect(pagina).toContain('"[data-mm-mod-aleatorio]"');
+    expect(pagina).toContain('"[data-mm-mod-duelo]"');
+    expect(pagina).toContain("data-mm-modelos-secao");
+    expect(pagina).toContain("pintarSorteios");
+    expect(pagina).toContain("linhasSorteio");
+    const idxCmp = pagina.indexOf("data-mm-modelos-comparar");
+    const idxSorteios = pagina.indexOf("data-mm-modelos-sorteios");
+    expect(idxCmp).toBeGreaterThan(-1);
+    expect(idxSorteios).toBeGreaterThan(idxCmp);
   });
 });
 
