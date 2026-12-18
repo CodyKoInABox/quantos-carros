@@ -20,6 +20,12 @@ import {
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { esc } from "./html";
 import { montarLista } from "./lista";
+import {
+  aplicarOrdEmParams,
+  formatarOrdUrl,
+  lerOrdDoHash,
+  type EstadoOrdUrl,
+} from "./ordenacao-url";
 import { hashMarca, hashModelo, slugNome } from "./rotas";
 import type { LinhaLista } from "./lista";
 import {
@@ -46,6 +52,10 @@ export const MAX_BUSCA_MM_MUN = 80;
 /** Buscas independentes das tabelas Marcas e Modelos em `#/municipio`. */
 export type BuscasMmMun = { qMarcas: string; qModelos: string };
 
+/** Query params de ordenação (duas tabelas visíveis ao mesmo tempo). */
+export const PARAM_ORD_MARCAS = "ord_marcas";
+export const PARAM_ORD_MODELOS = "ord_modelos";
+
 function partesHash(hash: string): [string, string] {
   const i = hash.indexOf("?");
   return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
@@ -53,7 +63,8 @@ function partesHash(hash: string): [string, string] {
 
 /**
  * O hash é `#/municipio/<ibge>`? Ignora query
- * (`?q_marcas=`, `?q_modelos=`, `?com_modelo=1`, …).
+ * (`?q_marcas=`, `?q_modelos=`, `?ord_marcas=`, `?ord_modelos=`,
+ * `?com_modelo=1`, …).
  */
 export function ehRotaMunicipioMm(hash: string): boolean {
   return /^#\/municipio\/\d{7}(?:-[a-z0-9-]*)?\/?$/i.test(partesHash(hash)[0]);
@@ -76,15 +87,19 @@ export function lerBuscasMmMun(hash: string): BuscasMmMun {
 
 /**
  * Hash canônico de `#/municipio/<ibge>` com buscas opcionais (`?q_marcas=` /
- * `?q_modelos=` omitidos quando vazios após trim). Preserva os demais query
- * params de `hashAtual` quando ele também for `#/municipio` (ex.:
- * `?com_modelo=1`). Usa o path de `hashAtual` (incluindo slug) quando
- * disponível; senão `fallbackPath` (ex.: `#/municipio/<ibge>-<slug>`).
+ * `?q_modelos=` omitidos quando vazios após trim) e ordenações opcionais
+ * (`?ord_marcas=` / `?ord_modelos=`). Preserva os demais query params de
+ * `hashAtual` quando ele também for `#/municipio` (ex.: `?com_modelo=1`).
+ * Usa o path de `hashAtual` (incluindo slug) quando disponível; senão
+ * `fallbackPath` (ex.: `#/municipio/<ibge>-<slug>`). Com `ord.marcas` /
+ * `ord.modelos` indefinidos, mantém o valor já presente; `string` define;
+ * `null` remove.
  */
 export function hashMmMun(
   buscas: BuscasMmMun,
   hashAtual: string = "",
   fallbackPath: string = "",
+  ord?: { marcas?: string | null; modelos?: string | null },
 ): string {
   const pathAtual = partesHash(hashAtual)[0].replace(/\/$/, "");
   const pathFallback = partesHash(fallbackPath)[0].replace(/\/$/, "");
@@ -101,6 +116,8 @@ export function hashMmMun(
   else p.delete("q_marcas");
   if (qModelos) p.set("q_modelos", qModelos);
   else p.delete("q_modelos");
+  aplicarOrdEmParams(p, ord?.marcas, PARAM_ORD_MARCAS);
+  aplicarOrdEmParams(p, ord?.modelos, PARAM_ORD_MODELOS);
   const qs = p.toString().replace(/\+/g, "%20");
   return base + (qs ? "?" + qs : "");
 }
@@ -109,21 +126,30 @@ export function hashMmMun(
  * Atualiza o hash de `#/municipio` via `history.replaceState` (não
  * `pushState`, para não poluir o histórico ao digitar letra a letra).
  * Retorna o hash canônico; só chama `replaceState` se mudou.
+ * `deps.ordMarcas` / `deps.ordModelos` atualizam os params (`string` | `null`);
+ * omitidos preservam o valor atual da URL.
  */
 export function sincronizarUrlMmMun(
   buscas: BuscasMmMun,
   deps: {
-    hashAtual: string;
-    replaceState: (data: unknown, unused: string, url: string) => void;
-  } = {
-    hashAtual: typeof location !== "undefined" ? location.hash : "",
-    replaceState: (data, unused, url) => {
-      history.replaceState(data, unused, url);
-    },
-  },
+    hashAtual?: string;
+    replaceState?: (data: unknown, unused: string, url: string) => void;
+    ordMarcas?: string | null;
+    ordModelos?: string | null;
+  } = {},
 ): string {
-  const novo = hashMmMun(buscas, deps.hashAtual);
-  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  const hashAtual =
+    deps.hashAtual ?? (typeof location !== "undefined" ? location.hash : "");
+  const replaceState =
+    deps.replaceState ??
+    ((data, unused, url) => {
+      history.replaceState(data, unused, url);
+    });
+  const novo = hashMmMun(buscas, hashAtual, "", {
+    marcas: deps.ordMarcas,
+    modelos: deps.ordModelos,
+  });
+  if (novo !== hashAtual) replaceState(null, "", novo);
   return novo;
 }
 
@@ -314,6 +340,33 @@ export const ORDEM_MM_MUN_PADRAO: EstadoOrdemMmMun = {
   direcao: "desc",
 };
 
+/** Ordenações independentes das tabelas Marcas e Modelos em `#/municipio`. */
+export type OrdensMmMun = {
+  marcas: EstadoOrdemMmMun;
+  modelos: EstadoOrdemMmMun;
+};
+
+/** Colunas válidas de `?ord_marcas=` (sem `idade`). */
+export const COLUNAS_ORD_MM_MUN_MARCAS: readonly ColunaOrdemMmMun[] = [
+  "nome",
+  "qtd",
+  "pct",
+  "porMil",
+  "vsUf",
+  "vsBr",
+];
+
+/** Colunas válidas de `?ord_modelos=` (inclui `idade`). */
+export const COLUNAS_ORD_MM_MUN_MODELOS: readonly ColunaOrdemMmMun[] = [
+  "nome",
+  "qtd",
+  "pct",
+  "porMil",
+  "idade",
+  "vsUf",
+  "vsBr",
+];
+
 export function ehColunaOrdemMmMun(v: string): v is ColunaOrdemMmMun {
   return (
     v === "nome" ||
@@ -331,6 +384,43 @@ export function direcaoPadraoColunaMmMun(
   coluna: ColunaOrdemMmMun,
 ): DirecaoOrdemMmMun {
   return coluna === "nome" ? "asc" : "desc";
+}
+
+/**
+ * Lê as ordenações das tabelas Marcas / Modelos (`?ord_marcas=` /
+ * `?ord_modelos=`). Coluna inválida → padrão (qtd desc). Fora de
+ * `#/municipio`, devolve o padrão nas duas.
+ */
+export function lerOrdensMmMun(hash: string): OrdensMmMun {
+  if (!ehRotaMunicipioMm(hash)) {
+    return {
+      marcas: { ...ORDEM_MM_MUN_PADRAO },
+      modelos: { ...ORDEM_MM_MUN_PADRAO },
+    };
+  }
+  return {
+    marcas: lerOrdDoHash(
+      hash,
+      COLUNAS_ORD_MM_MUN_MARCAS,
+      ORDEM_MM_MUN_PADRAO,
+      direcaoPadraoColunaMmMun,
+      PARAM_ORD_MARCAS,
+    ),
+    modelos: lerOrdDoHash(
+      hash,
+      COLUNAS_ORD_MM_MUN_MODELOS,
+      ORDEM_MM_MUN_PADRAO,
+      direcaoPadraoColunaMmMun,
+      PARAM_ORD_MODELOS,
+    ),
+  };
+}
+
+/** Serializa ordenação de marcas/modelos para `?ord_*=` (null = omitir). */
+export function formatarOrdMmMun(
+  estado: EstadoOrdUrl<ColunaOrdemMmMun>,
+): string | null {
+  return formatarOrdUrl(estado, ORDEM_MM_MUN_PADRAO, direcaoPadraoColunaMmMun);
 }
 
 /**
@@ -1197,17 +1287,35 @@ function ligarOrdenacaoMm(
   slug: string,
   uf: string,
   buscasIniciais: BuscasMmMun = { qMarcas: "", qModelos: "" },
+  ordensIniciais: OrdensMmMun = {
+    marcas: { ...ORDEM_MM_MUN_PADRAO },
+    modelos: { ...ORDEM_MM_MUN_PADRAO },
+  },
 ): void {
-  let ordemMarcas: EstadoOrdemMmMun = { ...ORDEM_MM_MUN_PADRAO };
-  let ordemModelos: EstadoOrdemMmMun = { ...ORDEM_MM_MUN_PADRAO };
+  let ordemMarcas: EstadoOrdemMmMun = { ...ordensIniciais.marcas };
+  let ordemModelos: EstadoOrdemMmMun = { ...ordensIniciais.modelos };
   let consultaMarcas = buscasIniciais.qMarcas;
   let consultaModelos = buscasIniciais.qModelos;
 
-  const sincronizar = () => {
-    sincronizarUrlMmMun({
-      qMarcas: consultaMarcas,
-      qModelos: consultaModelos,
-    });
+  const sincronizar = (ord?: {
+    ordMarcas?: string | null;
+    ordModelos?: string | null;
+  }) => {
+    sincronizarUrlMmMun(
+      {
+        qMarcas: consultaMarcas,
+        qModelos: consultaModelos,
+      },
+      ord,
+    );
+  };
+
+  const sincronizarOrdMarcas = () => {
+    sincronizar({ ordMarcas: formatarOrdMmMun(ordemMarcas) });
+  };
+
+  const sincronizarOrdModelos = () => {
+    sincronizar({ ordModelos: formatarOrdMmMun(ordemModelos) });
   };
 
   const redesenhar = (
@@ -1382,6 +1490,7 @@ function ligarOrdenacaoMm(
         coluna: col,
         direcao: direcaoPadraoColunaMmMun(col),
       };
+      sincronizarOrdMarcas();
       redesenhar("marca", col);
       return;
     }
@@ -1392,6 +1501,7 @@ function ligarOrdenacaoMm(
         coluna: col,
         direcao: direcaoPadraoColunaMmMun(col),
       };
+      sincronizarOrdModelos();
       redesenhar("modelo", col);
     }
   });
@@ -1419,12 +1529,14 @@ function ligarOrdenacaoMm(
     const colMarca = t.getAttribute("data-mun-marca-ordem") ?? "";
     if (ehColunaOrdemMmMun(colMarca)) {
       ordemMarcas = proximaOrdemMmMun(ordemMarcas, colMarca);
+      sincronizarOrdMarcas();
       redesenhar("marca", colMarca);
       return;
     }
     const colModelo = t.getAttribute("data-mun-modelo-ordem") ?? "";
     if (ehColunaOrdemMmMun(colModelo)) {
       ordemModelos = proximaOrdemMmMun(ordemModelos, colModelo);
+      sincronizarOrdModelos();
       redesenhar("modelo", colModelo);
     }
   });
@@ -1463,8 +1575,10 @@ export async function preencherMarcasModelos(
       populacao: m.populacao,
       anoRef,
     };
-    const comModelo = lerComModeloDoHash(window.location.hash);
-    const buscas = lerBuscasMmMun(window.location.hash);
+    const hashInicial = window.location.hash;
+    const comModelo = lerComModeloDoHash(hashInicial);
+    const buscas = lerBuscasMmMun(hashInicial);
+    const ordens = lerOrdensMmMun(hashInicial);
     const tops = topsMmMunicipio(indice, cidade.modelos, { comModelo });
     const resumo = resumirAnos(cidade.anos, anoRef);
     const resumoUf = resumirAnos(uf.anos, anoRef);
@@ -1484,7 +1598,7 @@ export async function preencherMarcasModelos(
         tops.todasMarcas,
         tops.totalMarcas,
         tops.nMarcas,
-        ORDEM_MM_MUN_PADRAO,
+        ordens.marcas,
         buscas.qMarcas,
       ) +
       secaoExclusivosLugar(indice, tops.mapaPorMarca) +
@@ -1493,7 +1607,7 @@ export async function preencherMarcasModelos(
         tops.todosModelos,
         tops.totalModelos,
         tops.nModelos,
-        ORDEM_MM_MUN_PADRAO,
+        ordens.modelos,
         comModelo,
         buscas.qModelos,
       ) +
@@ -1508,7 +1622,16 @@ export async function preencherMarcasModelos(
       tops.mapaPorMarca,
       cidadeModelosLista,
     );
-    ligarOrdenacaoMm(el, c, tops, comModelo, slugNome(m.nome), m.uf, buscas);
+    ligarOrdenacaoMm(
+      el,
+      c,
+      tops,
+      comModelo,
+      slugNome(m.nome),
+      m.uf,
+      buscas,
+      ordens,
+    );
     void aplicarFotos(el);
   } catch (erro) {
     console.error(erro);

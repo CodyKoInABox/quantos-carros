@@ -82,8 +82,8 @@ export function mesmaOrdUrl<C extends string>(
 
 /**
  * Lê um parâmetro de ordenação da query de um hash (`#/path?ord=...`).
- * Sem query ou valor inválido → `padrao`. `param` padrão: {@link PARAM_ORD};
- * páginas com várias tabelas usam nomes dedicados (`ord_cidades`, …).
+ * Sem query ou valor inválido → `padrao`. `param` default `ord`; use
+ * `ord_marcas` / `ord_modelos` quando houver mais de uma tabela na mesma rota.
  */
 export function lerOrdDoHash<C extends string>(
   hash: string,
@@ -103,10 +103,10 @@ export function lerOrdDoHash<C extends string>(
 
 /**
  * Aplica ou remove um parâmetro de ordenação em `URLSearchParams`.
- * - `string`: define o parâmetro
- * - `null`: remove (padrão / limpar)
+ * - `string`: define o param
+ * - `null`: remove o param (padrão / limpar)
  * - `undefined`: não altera o parâmetro existente
- * `param` padrão: {@link PARAM_ORD}.
+ * `param` default `ord`; use `ord_marcas` / `ord_modelos` quando necessário.
  */
 export function aplicarOrdEmParams(
   p: URLSearchParams,

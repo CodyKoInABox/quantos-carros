@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { BOM_UTF8 } from "./csv";
 import {
   ORDEM_MM_MUN_PADRAO,
+  PARAM_ORD_MARCAS,
+  PARAM_ORD_MODELOS,
   TOP_MARCAS_MUN,
   TOP_MODELOS_MUN,
   csvMmMun,
@@ -10,8 +12,10 @@ import {
   ehColunaOrdemMmMun,
   ehRotaMunicipioMm,
   filtrarMmMun,
+  formatarOrdMmMun,
   hashMmMun,
   lerBuscasMmMun,
+  lerOrdensMmMun,
   linhasMarcas,
   linhasMmMun,
   linhasModelos,
@@ -23,7 +27,7 @@ import {
   textoContagemMmMun,
   topsMmMunicipio,
 } from "./municipio-mm";
-import type { LinhaMmMun } from "./municipio-mm";
+import type { EstadoOrdemMmMun, LinhaMmMun } from "./municipio-mm";
 import type { FrotaLugarMM, IndiceMM, Marca, Modelo } from "./mm";
 import { hashMunicipio, lerRota } from "./rotas";
 
@@ -1032,5 +1036,422 @@ describe("busca textual na URL (#/municipio ?q_marcas= / ?q_modelos=)", () => {
       },
     );
     expect(calls).toEqual(["#/municipio/3550308?com_modelo=1"]);
+  });
+});
+
+describe("ordenação na URL (#/municipio ?ord_marcas= / ?ord_modelos=)", () => {
+  const marcas: LinhaMmMun[] = [
+    {
+      id: 0,
+      nome: "Volkswagen",
+      qtd: 500,
+      pct: 50,
+      porMil: 50,
+      idade: null,
+      vsUf: 1.2,
+      vsBr: 0.8,
+    },
+    {
+      id: 1,
+      nome: "Fiat",
+      qtd: 300,
+      pct: 30,
+      porMil: 30,
+      idade: null,
+      vsUf: 1,
+      vsBr: 1,
+    },
+    {
+      id: 2,
+      nome: "Toyota",
+      qtd: 100,
+      pct: 10,
+      porMil: 10,
+      idade: null,
+      vsUf: 0.5,
+      vsBr: 1.5,
+    },
+  ];
+  const modelos: LinhaMmMun[] = [
+    {
+      id: 0,
+      nome: "Volkswagen Gol",
+      qtd: 200,
+      pct: 20,
+      porMil: 20,
+      idade: 12,
+      vsUf: 1,
+      vsBr: 1,
+    },
+    {
+      id: 1,
+      nome: "Fiat Uno",
+      qtd: 150,
+      pct: 15,
+      porMil: 15,
+      idade: 15,
+      vsUf: 1.1,
+      vsBr: 0.9,
+    },
+    {
+      id: 2,
+      nome: "Toyota Corolla",
+      qtd: 80,
+      pct: 8,
+      porMil: 8,
+      idade: 5,
+      vsUf: 0.7,
+      vsBr: 1.3,
+    },
+  ];
+
+  it("lê ?ord_marcas= / ?ord_modelos= válidos, inválidos e combinados", () => {
+    expect(ehRotaMunicipioMm("#/municipio/3550308?ord_marcas=nome")).toBe(true);
+    expect(
+      ehRotaMunicipioMm("#/municipio/3550308-sao-paulo?ord_modelos=idade"),
+    ).toBe(true);
+
+    expect(lerOrdensMmMun("#/municipio/3550308")).toEqual({
+      marcas: ORDEM_MM_MUN_PADRAO,
+      modelos: ORDEM_MM_MUN_PADRAO,
+    });
+    expect(lerOrdensMmMun("#/municipio/3550308?ord_marcas=nome")).toEqual({
+      marcas: { coluna: "nome", direcao: "asc" },
+      modelos: ORDEM_MM_MUN_PADRAO,
+    });
+    expect(lerOrdensMmMun("#/municipio/3550308?ord_marcas=nome-desc")).toEqual({
+      marcas: { coluna: "nome", direcao: "desc" },
+      modelos: ORDEM_MM_MUN_PADRAO,
+    });
+    expect(lerOrdensMmMun("#/municipio/3550308?ord_modelos=idade")).toEqual({
+      marcas: ORDEM_MM_MUN_PADRAO,
+      modelos: { coluna: "idade", direcao: "desc" },
+    });
+    expect(lerOrdensMmMun("#/municipio/3550308?ord_modelos=idade-asc")).toEqual(
+      {
+        marcas: ORDEM_MM_MUN_PADRAO,
+        modelos: { coluna: "idade", direcao: "asc" },
+      },
+    );
+    expect(
+      lerOrdensMmMun(
+        "#/municipio/3550308?ord_marcas=pct&ord_modelos=porMil-asc",
+      ),
+    ).toEqual({
+      marcas: { coluna: "pct", direcao: "desc" },
+      modelos: { coluna: "porMil", direcao: "asc" },
+    });
+
+    // idade não é coluna válida de marcas → fallback.
+    expect(lerOrdensMmMun("#/municipio/3550308?ord_marcas=idade")).toEqual({
+      marcas: ORDEM_MM_MUN_PADRAO,
+      modelos: ORDEM_MM_MUN_PADRAO,
+    });
+    expect(lerOrdensMmMun("#/municipio/3550308?ord_marcas=xyz")).toEqual({
+      marcas: ORDEM_MM_MUN_PADRAO,
+      modelos: ORDEM_MM_MUN_PADRAO,
+    });
+    expect(lerOrdensMmMun("#/municipio/3550308?ord_modelos=")).toEqual({
+      marcas: ORDEM_MM_MUN_PADRAO,
+      modelos: ORDEM_MM_MUN_PADRAO,
+    });
+    expect(lerOrdensMmMun("#/municipio/3550308?ord_modelos=xyz-desc")).toEqual({
+      marcas: ORDEM_MM_MUN_PADRAO,
+      modelos: ORDEM_MM_MUN_PADRAO,
+    });
+    // ?ord= genérico não afeta as tabelas do município.
+    expect(lerOrdensMmMun("#/municipio/3550308?ord=nome")).toEqual({
+      marcas: ORDEM_MM_MUN_PADRAO,
+      modelos: ORDEM_MM_MUN_PADRAO,
+    });
+    expect(lerOrdensMmMun("#/brasil?ord_marcas=nome")).toEqual({
+      marcas: ORDEM_MM_MUN_PADRAO,
+      modelos: ORDEM_MM_MUN_PADRAO,
+    });
+    expect(
+      lerOrdensMmMun(
+        "#/municipio/3550308?com_modelo=1&q_marcas=vw&ord_marcas=nome&q_modelos=gol&ord_modelos=idade",
+      ),
+    ).toEqual({
+      marcas: { coluna: "nome", direcao: "asc" },
+      modelos: { coluna: "idade", direcao: "desc" },
+    });
+  });
+
+  it("hash omite ?ord_*= no padrão e preserva ?q_*= / ?com_modelo=1", () => {
+    expect(
+      hashMmMun(
+        { qMarcas: "", qModelos: "" },
+        "#/municipio/3550308-sao-paulo",
+        "",
+        {
+          marcas: formatarOrdMmMun(ORDEM_MM_MUN_PADRAO),
+          modelos: formatarOrdMmMun(ORDEM_MM_MUN_PADRAO),
+        },
+      ),
+    ).toBe("#/municipio/3550308-sao-paulo");
+    expect(
+      hashMmMun({ qMarcas: "", qModelos: "" }, "#/municipio/3550308", "", {
+        marcas: formatarOrdMmMun({ coluna: "nome", direcao: "asc" }),
+      }),
+    ).toBe("#/municipio/3550308?ord_marcas=nome");
+    expect(
+      hashMmMun({ qMarcas: "vw", qModelos: "" }, "#/municipio/3550308", "", {
+        marcas: formatarOrdMmMun({ coluna: "nome", direcao: "desc" }),
+      }),
+    ).toBe("#/municipio/3550308?q_marcas=vw&ord_marcas=nome-desc");
+    expect(
+      hashMmMun(
+        { qMarcas: "vw", qModelos: "gol" },
+        "#/municipio/3550308?com_modelo=1",
+        "",
+        {
+          marcas: formatarOrdMmMun({ coluna: "pct", direcao: "desc" }),
+          modelos: formatarOrdMmMun({ coluna: "idade", direcao: "asc" }),
+        },
+      ),
+    ).toBe(
+      "#/municipio/3550308?com_modelo=1&q_marcas=vw&q_modelos=gol&ord_marcas=pct&ord_modelos=idade-asc",
+    );
+    // Sem ord no 4º arg: editar ?q_*= preserva ?ord_*=.
+    expect(
+      hashMmMun(
+        { qMarcas: "fiat", qModelos: "uno" },
+        "#/municipio/3550308?ord_marcas=nome&ord_modelos=idade",
+      ),
+    ).toBe(
+      "#/municipio/3550308?ord_marcas=nome&ord_modelos=idade&q_marcas=fiat&q_modelos=uno",
+    );
+    // Voltar ao padrão remove só o param correspondente.
+    expect(
+      hashMmMun(
+        { qMarcas: "vw", qModelos: "gol" },
+        "#/municipio/3550308?q_marcas=vw&q_modelos=gol&ord_marcas=nome&ord_modelos=idade",
+        "",
+        { marcas: formatarOrdMmMun(ORDEM_MM_MUN_PADRAO) },
+      ),
+    ).toBe("#/municipio/3550308?q_marcas=vw&q_modelos=gol&ord_modelos=idade");
+    expect(
+      hashMmMun(
+        { qMarcas: "", qModelos: "" },
+        "#/municipio/3550308?com_modelo=1&ord_marcas=nome&ord_modelos=idade",
+        "",
+        {
+          marcas: formatarOrdMmMun(ORDEM_MM_MUN_PADRAO),
+          modelos: formatarOrdMmMun(ORDEM_MM_MUN_PADRAO),
+        },
+      ),
+    ).toBe("#/municipio/3550308?com_modelo=1");
+    // Atualizar um ord preserva o outro.
+    expect(
+      hashMmMun(
+        { qMarcas: "", qModelos: "" },
+        "#/municipio/3550308?ord_marcas=nome&ord_modelos=idade",
+        "",
+        { marcas: formatarOrdMmMun({ coluna: "vsBr", direcao: "desc" }) },
+      ),
+    ).toBe("#/municipio/3550308?ord_marcas=vsBr&ord_modelos=idade");
+  });
+
+  it("ida e volta: lerOrdens + hash com ?ord_*= e ?q_*=", () => {
+    const casos: EstadoOrdemMmMun[] = [
+      { coluna: "nome", direcao: "asc" },
+      { coluna: "nome", direcao: "desc" },
+      { coluna: "pct", direcao: "desc" },
+      { coluna: "porMil", direcao: "asc" },
+      { coluna: "vsUf", direcao: "desc" },
+      { coluna: "vsBr", direcao: "asc" },
+      { coluna: "idade", direcao: "desc" },
+      { coluna: "idade", direcao: "asc" },
+      { coluna: "qtd", direcao: "asc" },
+    ];
+    for (const e of casos) {
+      const raw = formatarOrdMmMun(e);
+      expect(raw).not.toBeNull();
+      const param = e.coluna === "idade" ? PARAM_ORD_MODELOS : PARAM_ORD_MARCAS;
+      const hash = hashMmMun(
+        { qMarcas: "vw", qModelos: "gol" },
+        "#/municipio/3550308-sao-paulo",
+        "",
+        e.coluna === "idade" ? { modelos: raw } : { marcas: raw },
+      );
+      expect(hash).toContain(`${param}=${raw}`);
+      expect(hash).toContain("q_marcas=vw");
+      expect(hash).toContain("q_modelos=gol");
+      const lido = lerOrdensMmMun(hash);
+      if (e.coluna === "idade") {
+        expect(lido.modelos).toEqual(e);
+        expect(lido.marcas).toEqual(ORDEM_MM_MUN_PADRAO);
+      } else {
+        expect(lido.marcas).toEqual(e);
+        expect(lido.modelos).toEqual(ORDEM_MM_MUN_PADRAO);
+      }
+      expect(lerRota(hash)).toEqual({
+        pagina: "municipio",
+        codigo: "3550308",
+      });
+    }
+    expect(formatarOrdMmMun(ORDEM_MM_MUN_PADRAO)).toBeNull();
+  });
+
+  it("carregamento inicial: ?ord_*= ordena Marcas e Modelos (aria-sort)", () => {
+    const ordMarcas = lerOrdensMmMun(
+      "#/municipio/3550308?ord_marcas=nome",
+    ).marcas;
+    expect(ordenarMmMun(marcas, ordMarcas).map((l) => l.nome)).toEqual([
+      "Fiat",
+      "Toyota",
+      "Volkswagen",
+    ]);
+
+    const ordVsBr = lerOrdensMmMun(
+      "#/municipio/3550308?ord_marcas=vsBr",
+    ).marcas;
+    expect(ordenarMmMun(marcas, ordVsBr).map((l) => l.nome)).toEqual([
+      "Toyota",
+      "Fiat",
+      "Volkswagen",
+    ]);
+
+    const ordIdade = lerOrdensMmMun(
+      "#/municipio/3550308?ord_modelos=idade-asc",
+    ).modelos;
+    expect(ordenarMmMun(modelos, ordIdade).map((l) => l.nome)).toEqual([
+      "Toyota Corolla",
+      "Volkswagen Gol",
+      "Fiat Uno",
+    ]);
+
+    // Fallback inválido → padrão (qtd desc).
+    expect(
+      ordenarMmMun(
+        marcas,
+        lerOrdensMmMun("#/municipio/3550308?ord_marcas=xyz").marcas,
+      ).map((l) => l.nome),
+    ).toEqual(["Volkswagen", "Fiat", "Toyota"]);
+  });
+
+  it("sincronizarUrlMmMun atualiza ?ord_*= e preserva ?q_*= / ?com_modelo=1", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+
+    const hashMarcas = sincronizarUrlMmMun(
+      { qMarcas: "vw", qModelos: "gol" },
+      {
+        hashAtual:
+          "#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=vw&q_modelos=gol",
+        replaceState,
+        ordMarcas: formatarOrdMmMun({ coluna: "nome", direcao: "asc" }),
+      },
+    );
+    expect(hashMarcas).toBe(
+      "#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=vw&q_modelos=gol&ord_marcas=nome",
+    );
+    expect(calls).toEqual([hashMarcas]);
+
+    calls.length = 0;
+    const hashModelos = sincronizarUrlMmMun(
+      { qMarcas: "vw", qModelos: "gol" },
+      {
+        hashAtual: hashMarcas,
+        replaceState,
+        ordModelos: formatarOrdMmMun({ coluna: "idade", direcao: "asc" }),
+      },
+    );
+    expect(hashModelos).toBe(
+      "#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=vw&q_modelos=gol&ord_marcas=nome&ord_modelos=idade-asc",
+    );
+    expect(calls).toEqual([hashModelos]);
+
+    // Editar busca preserva ambos os ord.
+    calls.length = 0;
+    const hashBusca = sincronizarUrlMmMun(
+      { qMarcas: "fiat", qModelos: "uno" },
+      { hashAtual: hashModelos, replaceState },
+    );
+    expect(hashBusca).toBe(
+      "#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=fiat&q_modelos=uno&ord_marcas=nome&ord_modelos=idade-asc",
+    );
+    expect(calls).toEqual([hashBusca]);
+
+    // Voltar marcas ao padrão remove só ord_marcas.
+    calls.length = 0;
+    sincronizarUrlMmMun(
+      { qMarcas: "fiat", qModelos: "uno" },
+      {
+        hashAtual: hashBusca,
+        replaceState,
+        ordMarcas: formatarOrdMmMun(ORDEM_MM_MUN_PADRAO),
+      },
+    );
+    expect(calls).toEqual([
+      "#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=fiat&q_modelos=uno&ord_modelos=idade-asc",
+    ]);
+  });
+
+  it("sincronizarUrlMmMun: padrão omite ord e coexistência completa", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const base =
+      "#/municipio/3550308?com_modelo=1&q_marcas=vw&q_modelos=gol&ord_marcas=nome&ord_modelos=idade";
+
+    sincronizarUrlMmMun(
+      { qMarcas: "vw", qModelos: "gol" },
+      {
+        hashAtual: base,
+        replaceState,
+        ordMarcas: formatarOrdMmMun(ORDEM_MM_MUN_PADRAO),
+      },
+    );
+    expect(calls).toEqual([
+      "#/municipio/3550308?com_modelo=1&q_marcas=vw&q_modelos=gol&ord_modelos=idade",
+    ]);
+
+    calls.length = 0;
+    sincronizarUrlMmMun(
+      { qMarcas: "vw", qModelos: "gol" },
+      {
+        hashAtual:
+          "#/municipio/3550308?com_modelo=1&q_marcas=vw&q_modelos=gol&ord_modelos=idade",
+        replaceState,
+        ordModelos: formatarOrdMmMun(ORDEM_MM_MUN_PADRAO),
+      },
+    );
+    expect(calls).toEqual([
+      "#/municipio/3550308?com_modelo=1&q_marcas=vw&q_modelos=gol",
+    ]);
+
+    // Sem mudança: não chama replaceState.
+    calls.length = 0;
+    sincronizarUrlMmMun(
+      { qMarcas: "vw", qModelos: "gol" },
+      {
+        hashAtual: "#/municipio/3550308?com_modelo=1&q_marcas=vw&q_modelos=gol",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual([]);
+
+    // Toggle mental de ?com_modelo=1: hashMmMun preserva ord ao só mexer em q.
+    expect(
+      hashMmMun(
+        { qMarcas: "vw", qModelos: "gol" },
+        "#/municipio/3550308?com_modelo=1&ord_marcas=nome&ord_modelos=idade",
+      ),
+    ).toBe(
+      "#/municipio/3550308?com_modelo=1&ord_marcas=nome&ord_modelos=idade&q_marcas=vw&q_modelos=gol",
+    );
+    expect(
+      hashMmMun(
+        { qMarcas: "vw", qModelos: "gol" },
+        "#/municipio/3550308?ord_marcas=nome&ord_modelos=idade&q_marcas=vw&q_modelos=gol",
+      ),
+    ).toBe(
+      "#/municipio/3550308?ord_marcas=nome&ord_modelos=idade&q_marcas=vw&q_modelos=gol",
+    );
   });
 });

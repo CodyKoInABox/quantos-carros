@@ -91,8 +91,8 @@ export function lerRota(
     };
   if (aba === "cidades")
     return { pagina: "comparar", cidades: [], aba: "cidades", itens: [] };
-  // Aceita query (`?q_marcas=`, `?q_modelos=`, `?com_modelo=1`); a lógica
-  // dos filtros fica em municipio-mm.ts (duas buscas independentes).
+  // Aceita query (`?q_marcas=`, `?q_modelos=`, `?ord_marcas=`, `?ord_modelos=`,
+  // `?com_modelo=1`); a lógica fica em municipio-mm.ts.
   const m = /^#\/municipio\/(\d{7})(?:-[a-z0-9-]*)?\/?$/.exec(
     hash.split("?")[0]!,
   );

@@ -158,23 +158,33 @@ describe("lerOrdDoHash", () => {
     );
   });
 
-  it("aceita nome de parâmetro customizado (ex.: ord_cidades)", () => {
+  it("aceita nome de param custom (ord_marcas / ord_modelos)", () => {
     expect(
       lerOrdDoHash(
-        "#/exclusivos?ord_cidades=nome&ord=porMil&q=ferrari",
+        "#/municipio/3550308?ord_marcas=nome&ord_modelos=idade",
         COLS,
         PADRAO,
         dirPadrao,
-        "ord_cidades",
+        "ord_marcas",
       ),
     ).toEqual({ coluna: "nome", direcao: "asc" });
     expect(
       lerOrdDoHash(
-        "#/exclusivos?ord_cidades=xyz",
+        "#/municipio/3550308?ord_marcas=nome&ord=porMil",
         COLS,
         PADRAO,
         dirPadrao,
-        "ord_cidades",
+        "ord_marcas",
+      ),
+    ).toEqual({ coluna: "nome", direcao: "asc" });
+    // Sem o param custom, cai no padrão (não lê ?ord=).
+    expect(
+      lerOrdDoHash(
+        "#/municipio/3550308?ord=porMil",
+        COLS,
+        PADRAO,
+        dirPadrao,
+        "ord_marcas",
       ),
     ).toEqual(PADRAO);
   });
@@ -198,15 +208,21 @@ describe("aplicarOrdEmParams (preserva ?q= e demais)", () => {
     expect(p.get("q")).toBe("sul");
   });
 
-  it("aceita nome de parâmetro customizado sem tocar em ?ord=", () => {
-    const p = new URLSearchParams("q=ferrari&ord=total");
-    aplicarOrdEmParams(p, "nome", "ord_cidades");
-    expect(p.get("ord_cidades")).toBe("nome");
-    expect(p.get(PARAM_ORD)).toBe("total");
-    expect(p.get("q")).toBe("ferrari");
-    aplicarOrdEmParams(p, null, "ord_cidades");
-    expect(p.has("ord_cidades")).toBe(false);
-    expect(p.get(PARAM_ORD)).toBe("total");
+  it("nome de param custom não colide com ?ord=", () => {
+    const p = new URLSearchParams("ord=qtd&q_marcas=vw");
+    aplicarOrdEmParams(p, "nome", "ord_marcas");
+    expect(p.get("ord_marcas")).toBe("nome");
+    expect(p.get(PARAM_ORD)).toBe("qtd");
+    expect(p.get("q_marcas")).toBe("vw");
+
+    aplicarOrdEmParams(p, "idade-asc", "ord_modelos");
+    expect(p.get("ord_modelos")).toBe("idade-asc");
+    expect(p.get("ord_marcas")).toBe("nome");
+
+    aplicarOrdEmParams(p, null, "ord_marcas");
+    expect(p.has("ord_marcas")).toBe(false);
+    expect(p.get("ord_modelos")).toBe("idade-asc");
+    expect(p.get(PARAM_ORD)).toBe("qtd");
   });
 
   it("fluxo típico: atualizar ord mantém q; atualizar q mantém ord", () => {
