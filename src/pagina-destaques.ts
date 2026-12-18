@@ -73,6 +73,7 @@ import {
   SLUG_BRANCA,
   SLUG_CARGA,
   SLUG_COLECAO,
+  SLUG_MISTO,
   SLUG_DIESEL,
   SLUG_EIXOS_PESADOS_MAPA,
   SLUG_ETANOL,
@@ -1480,6 +1481,26 @@ function htmlEvolucao(
         "Mais veículos de carga (%)",
         "Carregando o perfil de espécie…",
       );
+  const misto = especiePronto
+    ? cartaoPodio({
+        id: "misto",
+        titulo: "Mais veículos mistos (%)",
+        linhas: d.misto,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação da espécie Misto (slug ${SLUG_MISTO}) na frota do município, dividida pela frota total da dimensão espécie (todas as categorias, inclusive sem informação — mesmo critério de combustível).`,
+          notaPisoRecorte(d.misto, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "especie", SLUG_MISTO, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "misto",
+        "Mais veículos mistos (%)",
+        "Carregando o perfil de espécie…",
+      );
   const alienacao = restricaoPronto
     ? cartaoPodio({
         id: "alienacao-fiduciaria",
@@ -1765,6 +1786,7 @@ function htmlEvolucao(
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "colecao", colecao) +
     seTema(tema, "carga", carga) +
+    seTema(tema, "misto", misto) +
     seTema(tema, "alienacao-fiduciaria", alienacao) +
     seTema(tema, "restricao-judicial", judicial) +
     seTema(tema, "restricao-roubo-furto", rouboFurto) +
