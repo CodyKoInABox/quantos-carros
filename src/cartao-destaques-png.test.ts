@@ -158,6 +158,7 @@ function baseDestaques(
     beneficioTributario: [re("2304400", "Fortaleza", "CE", 3.8)],
     arrendamento: [re("3550308", "São Paulo", "SP", 1.4)],
     restricaoAdministrativa: [re("3304557", "Rio de Janeiro", "RJ", 0.8)],
+    reservaDeDominio: [re("3106200", "Belo Horizonte", "MG", 2.1)],
     brancos: [re("3550308", "São Paulo", "SP", 28.4)],
     pretos: [re("3304557", "Rio de Janeiro", "RJ", 12.1)],
     prata: [re("3106200", "Belo Horizonte", "MG", 18.7)],
@@ -916,6 +917,41 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "detran"),
     ).toBe("quantos-carros-destaques-brasil-detran.png");
+  });
+
+  it("busca gravame: bloco do cartão de reserva de domínio", () => {
+    const restricaoMapa = ler<MapaDim>("dim/mapa/restricao.json");
+    const metaRest = ler<{
+      dimensoes: { restricao: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comRest = montarDestaques(dados, {
+      ...extras,
+      restricao: {
+        mapa: restricaoMapa,
+        categorias: metaRest.dimensoes.restricao.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "gravame",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comRest,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "gravame",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "gravame"');
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais reserva de domínio (%)");
+    expect(cartao.blocos[0]!.cidade).toContain("(");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "gravame"),
+    ).toBe("quantos-carros-destaques-brasil-gravame.png");
   });
 
   it("busca queda: bloco do cartão Menor crescimento", () => {

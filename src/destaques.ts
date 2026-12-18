@@ -124,6 +124,7 @@ export type IdCartaoDestaque =
   | "beneficio-tributario"
   | "arrendamento"
   | "restricao-administrativa"
+  | "reserva-de-dominio"
   | "brancos"
   | "pretos"
   | "prata"
@@ -222,6 +223,11 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   },
   {
     id: "restricao-administrativa",
+    tema: "perfil-restricoes",
+    secao: "evolucao",
+  },
+  {
+    id: "reserva-de-dominio",
     tema: "perfil-restricoes",
     secao: "evolucao",
   },
@@ -644,6 +650,17 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "impedimento",
     ],
   },
+  "reserva-de-dominio": {
+    titulo: "Mais veículos com reserva de domínio (%)",
+    sinonimos: [
+      "reserva",
+      "domínio",
+      "reserva de domínio",
+      "restrição",
+      "gravame",
+      "financiamento",
+    ],
+  },
   brancos: {
     titulo: "Mais veículos brancos (%)",
     sinonimos: ["brancos", "cor branca"],
@@ -835,6 +852,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.arrendamento);
     case "restricao-administrativa":
       return textoMunicipiosBusca(d.restricaoAdministrativa);
+    case "reserva-de-dominio":
+      return textoMunicipiosBusca(d.reservaDeDominio);
     case "brancos":
       return textoMunicipiosBusca(d.brancos);
     case "pretos":
@@ -1301,6 +1320,14 @@ export interface DestaquesCalculados {
    */
   restricaoAdministrativa: RecordeMunicipio[];
   /**
+   * Mais veículos com reserva de domínio (%) — categoria
+   * `reserva-de-dominio` (≥ 50 mil hab.). Mesmo denominador de frota real
+   * que `alienacaoFiduciaria` / `restricaoJudicial` /
+   * `restricaoRouboFurto` / `semRestricao` / `beneficioTributario` /
+   * `arrendamento` / `restricaoAdministrativa`.
+   */
+  reservaDeDominio: RecordeMunicipio[];
+  /**
    * Mais veículos brancos (%) — categoria `branca` em cor (≥ 50 mil hab.).
    * Denominador = frota total da dimensão cor (todas as cores, inclusive
    * sem informação), igual ao critério de combustível/potência.
@@ -1764,6 +1791,12 @@ export const SLUG_ARRENDAMENTO = "arrendamento";
  * Slug: `restricao-administrativa`; rótulo oficial “Restrição administrativa”.
  */
 export const SLUG_RESTRICAO_ADMINISTRATIVA = "restricao-administrativa";
+
+/**
+ * Reserva de domínio em `dim/meta.json` → `restricao`.
+ * Slug: `reserva-de-dominio`; rótulo oficial “Reserva de domínio”.
+ */
+export const SLUG_RESERVA_DE_DOMINIO = "reserva-de-dominio";
 
 /** Cor Branca em `dim/meta.json` → dimensão `cor`. */
 export const SLUG_BRANCA = "branca";
@@ -2844,6 +2877,18 @@ export function montarDestaques(
         )
       : [];
 
+  const reservaDeDominio =
+    extras.restricao != null
+      ? topPorPctRestricaoSobreFrota(
+          dados,
+          extras.restricao.mapa,
+          extras.restricao.categorias,
+          SLUG_RESERVA_DE_DOMINIO,
+          3,
+          f,
+        )
+      : [];
+
   const brancos =
     extras.cor != null
       ? topPorPctCombustivel(
@@ -3026,6 +3071,7 @@ export function montarDestaques(
     beneficioTributario,
     arrendamento,
     restricaoAdministrativa,
+    reservaDeDominio,
     brancos,
     pretos,
     prata,

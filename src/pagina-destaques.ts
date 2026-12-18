@@ -89,6 +89,7 @@ import {
   SLUG_VERDE,
   SLUG_ARRENDAMENTO,
   SLUG_RESTRICAO_ADMINISTRATIVA,
+  SLUG_RESERVA_DE_DOMINIO,
   SLUG_BENEFICIO_TRIBUTARIO,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
@@ -1685,6 +1686,26 @@ function htmlEvolucao(
         "Mais veículos com restrição administrativa (%)",
         "Carregando o perfil de restrição…",
       );
+  const reservaDeDominio = restricaoPronto
+    ? cartaoPodio({
+        id: "reserva-de-dominio",
+        titulo: "Mais veículos com reserva de domínio (%)",
+        linhas: d.reservaDeDominio,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação de veículos com reserva de domínio na frota do município (denominador = frota real; um veículo pode ter mais de uma restrição).`,
+          notaPisoRecorte(d.reservaDeDominio, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "restricao", SLUG_RESERVA_DE_DOMINIO, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "reserva-de-dominio",
+        "Mais veículos com reserva de domínio (%)",
+        "Carregando o perfil de restrição…",
+      );
   const brancos = corMapaPronto
     ? cartaoPodio({
         id: "brancos",
@@ -1880,6 +1901,7 @@ function htmlEvolucao(
     seTema(tema, "beneficio-tributario", beneficioTributario) +
     seTema(tema, "arrendamento", arrendamento) +
     seTema(tema, "restricao-administrativa", restricaoAdministrativa) +
+    seTema(tema, "reserva-de-dominio", reservaDeDominio) +
     seTema(tema, "brancos", brancos) +
     seTema(tema, "pretos", pretos) +
     seTema(tema, "prata", prata) +

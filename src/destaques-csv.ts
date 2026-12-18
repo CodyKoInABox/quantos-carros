@@ -567,6 +567,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.reservaDeDominio.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "reserva-de-dominio",
+      linhasRecorde(
+        "Mais veículos com reserva de domínio (%)",
+        d.reservaDeDominio,
+        "%",
+        pct,
+      ),
+    );
   if (d.brancos.length)
     pushSeVisivel(
       linhas,
