@@ -956,6 +956,41 @@ describe("cartão PNG — busca textual", () => {
     ).toBe("quantos-carros-destaques-brasil-gravame.png");
   });
 
+  it("busca penhora: bloco do cartão de penhor", () => {
+    const restricaoMapa = ler<MapaDim>("dim/mapa/restricao.json");
+    const metaRest = ler<{
+      dimensoes: { restricao: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comRest = montarDestaques(dados, {
+      ...extras,
+      restricao: {
+        mapa: restricaoMapa,
+        categorias: metaRest.dimensoes.restricao.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "penhora",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comRest,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "penhora",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "penhora"');
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais penhor (%)");
+    expect(cartao.blocos[0]!.cidade).toContain("(");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "penhora"),
+    ).toBe("quantos-carros-destaques-brasil-penhora.png");
+  });
+
   it("busca queda: bloco do cartão Menor crescimento", () => {
     expect(d.menorCrescimento[0]).toBeTruthy();
     const lider = d.menorCrescimento[0]!;
