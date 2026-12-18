@@ -3415,9 +3415,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     const iAzul = categoriasCor.indexOf(SLUG_AZUL);
     expect(iAzul).toBeGreaterThanOrEqual(0);
     const esperado = ((linha[iAzul] ?? 0) / total) * 100;
-    const m = pctSlugsCombustivelPorCodigo(corMapa, categoriasCor, [
-      SLUG_AZUL,
-    ]);
+    const m = pctSlugsCombustivelPorCodigo(corMapa, categoriasCor, [SLUG_AZUL]);
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
