@@ -313,8 +313,9 @@ A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas 
   grupo vazio);
 - na página do estado, **Outros estados da região** (até 4, ordenados por porte populacional),
   com comparação 1×1 e atalho 1-clique para `#/comparar/estados`;
-- na página da região, **Outras regiões do Brasil** (ordenadas por porte populacional), com
-  comparação 1×1, atalho 1-clique para `#/comparar/regioes` e link para `#/brasil`;
+- na página da região, **Outras regiões do Brasil** (chips das outras 4 ordenadas por frota
+  total) e atalho **Comparar regiões** para `#/comparar/regioes` (atual + 2 mais próximas em
+  frota, no limite do comparador);
 - perfil da frota: combustível, cor e idade, comparados com o Brasil;
 - **Baixar CSV**, **Baixar cartão PNG** / **Copiar imagem**, link **Comparar** (estado →
   `#/comparar/estados`; região → `#/comparar/regioes`) e atalho para **Destaques do estado** /
