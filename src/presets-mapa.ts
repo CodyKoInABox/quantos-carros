@@ -31,6 +31,15 @@ export const MES_CRESCIMENTO_PRESET = MES_COMPARAR_CRESCIMENTO;
 /** Categoria de combustível do mapa para o preset "Elétricos e híbridos". */
 export const SLUG_ELETRICO_PRESET = "eletrico";
 
+/** Categoria de combustível do mapa para o preset "Diesel (% da frota)". */
+export const SLUG_DIESEL_PRESET = "diesel";
+
+/**
+ * Primeira faixa de alta potência (200+ cv) em `dim/meta.json` → `potencia`.
+ * Mesmo alvo do link “Ver no mapa” dos Destaques (`201-300`).
+ */
+export const SLUG_ALTA_POTENCIA_PRESET = "201-300";
+
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
@@ -117,6 +126,28 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "combustivel", valor: SLUG_ELETRICO_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "diesel",
+    rotulo: "Diesel (% da frota)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "combustivel", valor: SLUG_DIESEL_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "alta-potencia",
+    rotulo: "Alta potência (200+ cv)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "potencia", valor: SLUG_ALTA_POTENCIA_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },

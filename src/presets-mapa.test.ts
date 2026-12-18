@@ -7,6 +7,8 @@ import type { Selecao } from "./selecao";
 import {
   MES_CRESCIMENTO_PRESET,
   PRESETS_MAPA,
+  SLUG_ALTA_POTENCIA_PRESET,
+  SLUG_DIESEL_PRESET,
   SLUG_ELETRICO_PRESET,
   presetAtivo,
   presetPorId,
@@ -24,8 +26,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 8 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(8);
+  it("tem 10 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(10);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -37,6 +39,8 @@ describe("PRESETS_MAPA", () => {
       "onibus-pct",
       "crescimento",
       "eletricos",
+      "diesel",
+      "alta-potencia",
     ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
@@ -125,6 +129,44 @@ describe("PRESETS_MAPA", () => {
     expect(p.selecao.metrica).toBe("pct");
     expect(p.periodo).toEqual(PERIODO_ATUAL);
   });
+
+  it("diesel usa combustivel + slug real em dim/meta.json e dim/mapa", () => {
+    expect(DIMENSOES_MAPA).toContain("combustivel");
+    expect(metaDim.mapa).toContain("combustivel");
+    expect(SLUG_DIESEL_PRESET).toBe("diesel");
+    const cats = metaDim.dimensoes.combustivel?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_DIESEL_PRESET)).toBe(true);
+
+    const p = presetPorId("diesel")!;
+    expect(p.rotulo).toBe("Diesel (% da frota)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "combustivel", valor: SLUG_DIESEL_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+  });
+
+  it("alta potência usa potencia + slug 201-300 (faixa 200+ cv)", () => {
+    expect(DIMENSOES_MAPA).toContain("potencia");
+    expect(metaDim.mapa).toContain("potencia");
+    expect(SLUG_ALTA_POTENCIA_PRESET).toBe("201-300");
+    const cats = metaDim.dimensoes.potencia?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_ALTA_POTENCIA_PRESET)).toBe(true);
+    const faixa = cats.find((c) => c.slug === SLUG_ALTA_POTENCIA_PRESET)!;
+    expect(faixa.rotulo.toLowerCase()).toContain("201");
+
+    const p = presetPorId("alta-potencia")!;
+    expect(p.rotulo).toBe("Alta potência (200+ cv)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "potencia", valor: SLUG_ALTA_POTENCIA_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+  });
 });
 
 describe("presetAtivo", () => {
@@ -174,6 +216,35 @@ describe("presetAtivo", () => {
     expect(presetPorId("caminhoes-pct")?.id).toBe("caminhoes-pct");
     expect(presetPorId("onibus-pct")?.id).toBe("onibus-pct");
     expect(presetPorId("caminhoes-pct")).not.toBe(presetPorId("onibus-pct"));
+  });
+
+  it("reconhece diesel e alta-potencia sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "combustivel", valor: SLUG_DIESEL_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "potencia", valor: SLUG_ALTA_POTENCIA_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("alta-potencia");
+    expect(presetPorId("diesel")?.id).toBe("diesel");
+    expect(presetPorId("alta-potencia")?.id).toBe("alta-potencia");
+    expect(presetPorId("diesel")).not.toBe(presetPorId("alta-potencia"));
+    expect(presetPorId("diesel")).not.toBe(presetPorId("eletricos"));
   });
 
   it("volta null para combinações customizadas", () => {
@@ -243,7 +314,19 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "combustivel", valor: "diesel" },
+          dimensao: { dim: "combustivel", valor: "gasolina" },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "potencia", valor: "acima-500" },
         },
         periodo: PERIODO_ATUAL,
       }),
