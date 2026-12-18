@@ -38,9 +38,11 @@ import {
   ehColunaOrdemModelosExclusivos,
   filtrarModelosExclusivos,
   filtrarOrdenarExclusivos,
+  formatarOrdModelosExclusivos,
   hashExclusivos,
   hashExclusivosEstado,
   lerEstadoExclusivos,
+  lerOrdModelosExclusivos,
   linkCompararTopExclusivos,
   linkCompararTopModelosExclusivos,
   montarExclusivosEstado,
@@ -53,6 +55,7 @@ import {
   proximaOrdemModelosExclusivos,
   renderizarOrigemClicavel,
   sincronizarUrlExclusivos,
+  sincronizarUrlOrdTabelasExclusivos,
   sortearDueloExclusivos,
   sortearMarcaExclusiva,
   textoContagemMarcasExclusivos,
@@ -82,13 +85,14 @@ import {
   ehColunaOrdemEstadosExclusivos,
   atalhoCompararTopCidadesExclusivos,
   filtrarCidadesExclusivos,
+  formatarOrdCidadesExclusivos,
+  lerOrdCidadesExclusivos,
   linkCompararRegioesExclusivos,
   linkCompararTopEstadosExclusivos,
   nomeArquivoCsvExclusivosGeo,
   nomeCsvEstadosExclusivos,
   ORDENS_CIDADES_EXCLUSIVOS,
   ORDENS_ESTADOS_EXCLUSIVOS,
-  ORDEM_CIDADES_EXCLUSIVOS_PADRAO,
   ORDEM_ESTADOS_EXCLUSIVOS_PADRAO,
   ordenarLinhasCidadesExclusivos,
   ordenarLinhasEstadosExclusivos,
@@ -98,6 +102,7 @@ import {
   somarAnosMarcas,
   somarPosicoesMarcas,
   taxaPor100MilCidadeExclusivos,
+  temOrdCidadesExclusivosValido,
   textoContagemCidadesExclusivos,
   TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO,
   TOP_UI_EXCLUSIVOS_GEO,
@@ -1438,14 +1443,28 @@ function desenhar(
   let modelosExpandidos = false;
   let buscaModelos = "";
   let buscaCidades = "";
-  let ordemModelos: EstadoOrdemModelosExclusivos = {
-    ...ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
-  };
-  let ordemCidades: EstadoOrdemCidadesExclusivos = {
-    ...ORDEM_CIDADES_EXCLUSIVOS_PADRAO,
-  };
+  // Carregamento inicial: ?ord_modelos= / ?ord_cidades= (aba ativa; fallback seguro).
+  let ordemModelos: EstadoOrdemModelosExclusivos = lerOrdModelosExclusivos(
+    window.location.hash,
+  );
+  let ordemCidades: EstadoOrdemCidadesExclusivos = lerOrdCidadesExclusivos(
+    window.location.hash,
+  );
   let ordemEstados: EstadoOrdemEstadosExclusivos = {
     ...ORDEM_ESTADOS_EXCLUSIVOS_PADRAO,
+  };
+  // Deep-link com ?ord_cidades= válido abre a seção geo (como ?q= abre listas).
+  if (temOrdCidadesExclusivosValido(window.location.hash)) geoAtivado = true;
+
+  const sincronizarOrdCidadesUrl = () => {
+    sincronizarUrlOrdTabelasExclusivos({
+      ordCidades: formatarOrdCidadesExclusivos(ordemCidades),
+    });
+  };
+  const sincronizarOrdModelosUrl = () => {
+    sincronizarUrlOrdTabelasExclusivos({
+      ordModelos: formatarOrdModelosExclusivos(ordemModelos),
+    });
   };
 
   const linkOutroTipo = ehCategoriaMoto(estado.categoria)
@@ -1543,6 +1562,7 @@ function desenhar(
             v === "por100mil"
               ? { coluna: "por100mil", crescente: false }
               : { coluna: "qtd", crescente: false };
+          sincronizarOrdCidadesUrl();
           pintarGeo(agg);
         });
       });
@@ -1553,6 +1573,7 @@ function desenhar(
           const v = btn.getAttribute("data-exc-cidades-ordem") ?? "";
           if (!ehColunaOrdemCidadesExclusivos(v)) return;
           ordemCidades = proximaOrdemCidadesExclusivos(ordemCidades, v);
+          sincronizarOrdCidadesUrl();
           pintarGeo(agg, { tabela: "cidades", coluna: v });
         });
       });
@@ -1565,6 +1586,7 @@ function desenhar(
           coluna: v,
           crescente: direcaoInicialOrdemCidadesExclusivos(v),
         };
+        sincronizarOrdCidadesUrl();
         pintarGeo(agg);
       });
     container
@@ -1747,6 +1769,7 @@ function desenhar(
           const v = btn.getAttribute("data-exc-modelos-ordem") ?? "";
           if (!ehColunaOrdemModelosExclusivos(v)) return;
           ordemModelos = proximaOrdemModelosExclusivos(ordemModelos, v);
+          sincronizarOrdModelosUrl();
           const sel = container.querySelector<HTMLSelectElement>(
             "[data-exc-modelos-ordem-sel]",
           );
@@ -1763,6 +1786,7 @@ function desenhar(
           coluna: v,
           crescente: direcaoInicialOrdemModelosExclusivos(v),
         };
+        sincronizarOrdModelosUrl();
         pintarTopModelos();
       });
     const inputMod = container.querySelector<HTMLInputElement>(
