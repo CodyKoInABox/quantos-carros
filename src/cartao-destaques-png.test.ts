@@ -154,6 +154,7 @@ function baseDestaques(
     brancos: [re("3550308", "São Paulo", "SP", 28.4)],
     pretos: [re("3304557", "Rio de Janeiro", "RJ", 12.1)],
     prata: [re("3106200", "Belo Horizonte", "MG", 18.7)],
+    vermelhos: [re("2611606", "Recife", "PE", 9.4)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
     modelos: [],
