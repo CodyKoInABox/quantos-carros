@@ -308,6 +308,7 @@ const ROTULOS_CARTAO_PNG: Record<IdCartaoDestaque, string> = {
   colecao: "Mais de coleção / 100 mil hab.",
   carga: "Mais carga (%)",
   misto: "Mais mistos (%)",
+  tracao: "Mais tração (%)",
   "alienacao-fiduciaria": "Mais financiados (%)",
   "restricao-judicial": "Mais restrição judicial (%)",
   "restricao-roubo-furto": "Mais restrição roubo/furto (%)",
@@ -420,6 +421,8 @@ function blocoDeIdCartao(
       return d.carga[0] ? blocoDe(rotulo, d.carga[0], fmtPct) : null;
     case "misto":
       return d.misto[0] ? blocoDe(rotulo, d.misto[0], fmtPct) : null;
+    case "tracao":
+      return d.tracao[0] ? blocoDe(rotulo, d.tracao[0], fmtPct) : null;
     case "alienacao-fiduciaria":
       return d.alienacaoFiduciaria[0]
         ? blocoDe(rotulo, d.alienacaoFiduciaria[0], fmtPct)

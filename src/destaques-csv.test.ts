@@ -567,7 +567,7 @@ describe("csvDestaques — cartões de flex, etanol e gasolina (%)", () => {
   });
 });
 
-describe("csvDestaques — alta potência (200+ cv), coleção, carga e misto", () => {
+describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto e tração", () => {
   const potenciaMapa = ler<{
     dimensao: string;
     municipios: number[];
@@ -593,7 +593,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga e misto", 
     especie: { mapa: especieMapa, categorias: categoriasEsp },
   };
 
-  it("Brasil: inclui alta potência, coleção, carga e misto (top 3, BOM UTF-8)", () => {
+  it("Brasil: inclui alta potência, coleção, carga, misto e tração (top 3, BOM UTF-8)", () => {
     const d = montarDestaques(dados, extrasDim);
     const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
@@ -608,16 +608,25 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga e misto", 
     );
     const car = l.filter((x) => x.startsWith("Mais veículos de carga (%);"));
     const mis = l.filter((x) => x.startsWith("Mais veículos mistos (%);"));
+    const tra = l.filter((x) => x.startsWith("Mais veículos de tração (%);"));
     expect(pot.length).toBe(3);
     expect(col.length).toBe(3);
     expect(car.length).toBe(3);
     expect(mis.length).toBe(3);
+    expect(tra.length).toBe(3);
 
     expect(d.altaPotencia.length).toBe(3);
     expect(d.colecao.length).toBe(3);
     expect(d.carga.length).toBe(3);
     expect(d.misto.length).toBe(3);
-    for (const r of [...d.altaPotencia, ...d.colecao, ...d.carga, ...d.misto]) {
+    expect(d.tracao.length).toBe(3);
+    for (const r of [
+      ...d.altaPotencia,
+      ...d.colecao,
+      ...d.carga,
+      ...d.misto,
+      ...d.tracao,
+    ]) {
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
 
@@ -629,13 +638,16 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga e misto", 
     expect(celulas(car[0]!)[4]).toBe("%");
     expect(celulas(mis[0]!)[1]).toBe("1");
     expect(celulas(mis[0]!)[4]).toBe("%");
+    expect(celulas(tra[0]!)[1]).toBe("1");
+    expect(celulas(tra[0]!)[4]).toBe("%");
     expect(celulas(pot[0]!)[2]).toBe(d.altaPotencia[0]!.nome);
     expect(celulas(col[0]!)[2]).toBe(d.colecao[0]!.nome);
     expect(celulas(car[0]!)[2]).toBe(d.carga[0]!.nome);
     expect(celulas(mis[0]!)[2]).toBe(d.misto[0]!.nome);
+    expect(celulas(tra[0]!)[2]).toBe(d.tracao[0]!.nome);
   });
 
-  it("recorte UF (RJ): só municípios do estado nos cartões de potência/coleção/carga/misto", () => {
+  it("recorte UF (RJ): só municípios do estado nos cartões de potência/coleção/carga/misto/tração", () => {
     const filtro = { regiao: null, uf: "RJ" as const };
     const d = montarDestaques(dados, extrasDim, filtro);
     const l = linhasDe(csvDestaques(d, filtro));
@@ -644,13 +656,20 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga e misto", 
         x.startsWith("Mais veículos de alta potência (200+ cv, %);") ||
         x.startsWith("Mais veículos de coleção (por 100 mil hab.);") ||
         x.startsWith("Mais veículos de carga (%);") ||
-        x.startsWith("Mais veículos mistos (%);"),
+        x.startsWith("Mais veículos mistos (%);") ||
+        x.startsWith("Mais veículos de tração (%);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
     for (const x of linhas) {
       expect(celulas(x)[3]).toBe("RJ");
     }
-    for (const r of [...d.altaPotencia, ...d.colecao, ...d.carga, ...d.misto]) {
+    for (const r of [
+      ...d.altaPotencia,
+      ...d.colecao,
+      ...d.carga,
+      ...d.misto,
+      ...d.tracao,
+    ]) {
       expect(r.uf).toBe("RJ");
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
@@ -669,13 +688,20 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga e misto", 
         x.startsWith("Mais veículos de alta potência (200+ cv, %);") ||
         x.startsWith("Mais veículos de coleção (por 100 mil hab.);") ||
         x.startsWith("Mais veículos de carga (%);") ||
-        x.startsWith("Mais veículos mistos (%);"),
+        x.startsWith("Mais veículos mistos (%);") ||
+        x.startsWith("Mais veículos de tração (%);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
     for (const x of linhas) {
       expect(ufsSe.has(celulas(x)[3]!)).toBe(true);
     }
-    for (const r of [...d.altaPotencia, ...d.colecao, ...d.carga, ...d.misto]) {
+    for (const r of [
+      ...d.altaPotencia,
+      ...d.colecao,
+      ...d.carga,
+      ...d.misto,
+      ...d.tracao,
+    ]) {
       expect(ufsSe.has(r.uf)).toBe(true);
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
@@ -684,7 +710,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga e misto", 
     );
   });
 
-  it("sem potência/espécie: alta potência, coleção, carga e misto não entram no CSV", () => {
+  it("sem potência/espécie: alta potência, coleção, carga, misto e tração não entram no CSV", () => {
     const d = montarDestaques(dados);
     const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
     expect(
@@ -701,6 +727,9 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga e misto", 
       false,
     );
     expect(l.some((x) => x.startsWith("Mais veículos mistos (%);"))).toBe(
+      false,
+    );
+    expect(l.some((x) => x.startsWith("Mais veículos de tração (%);"))).toBe(
       false,
     );
   });

@@ -72,6 +72,7 @@ import {
   SLUG_CARGA,
   SLUG_COLECAO,
   SLUG_MISTO,
+  SLUG_TRACAO,
   SLUG_DIESEL,
   SLUG_EIXOS_PESADOS_MAPA,
   SLUG_ETANOL,
@@ -531,7 +532,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
     expect(porTema.combustivel).toBe(7); // elétricos, diesel, gnv, flex, etanol, gasolina, predominante
-    expect(porTema["perfil-restricoes"]).toBe(18); // potência, coleção, carga, misto, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, brancos, pretos, prata, vermelhos, cinza, pesados, cor
+    expect(porTema["perfil-restricoes"]).toBe(19); // potência, coleção, carga, misto, tração, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, brancos, pretos, prata, vermelhos, cinza, pesados, cor
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
       porTema["frota-motorizacao"] +
@@ -556,6 +557,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "colecao",
       "carga",
       "misto",
+      "tracao",
       "alienacao-fiduciaria",
       "restricao-judicial",
       "restricao-roubo-furto",
@@ -1104,6 +1106,24 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
         "pct",
       ),
     ).toBe("/quantos-carros/?dim=especie&valor=misto&metrica=pct&uf=GO");
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "especie",
+        SLUG_TRACAO,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe("/quantos-carros/?dim=especie&valor=tracao&metrica=pct");
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "especie",
+        SLUG_TRACAO,
+        { regiao: null, uf: "MT" },
+        "pct",
+      ),
+    ).toBe("/quantos-carros/?dim=especie&valor=tracao&metrica=pct&uf=MT");
   });
 
   it("abre restrição nos slugs de alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento e restrição administrativa", () => {
@@ -1375,6 +1395,7 @@ describe("montarDestaques com recorte", () => {
       ...d.colecao,
       ...d.carga,
       ...d.misto,
+      ...d.tracao,
       ...d.alienacaoFiduciaria,
       ...d.restricaoJudicial,
       ...d.restricaoRouboFurto,
@@ -1428,6 +1449,7 @@ describe("montarDestaques com recorte", () => {
       ...d.colecao,
       ...d.carga,
       ...d.misto,
+      ...d.tracao,
       ...d.alienacaoFiduciaria,
       ...d.restricaoJudicial,
       ...d.restricaoRouboFurto,
@@ -1479,6 +1501,7 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.colecao)).toBe(true);
       expect(Array.isArray(d.carga)).toBe(true);
       expect(Array.isArray(d.misto)).toBe(true);
+      expect(Array.isArray(d.tracao)).toBe(true);
       expect(Array.isArray(d.alienacaoFiduciaria)).toBe(true);
       expect(Array.isArray(d.restricaoJudicial)).toBe(true);
       expect(Array.isArray(d.restricaoRouboFurto)).toBe(true);
@@ -2152,8 +2175,8 @@ describe("crescimento e elétricos", () => {
   });
 });
 
-describe("alta potência (200+ cv), veículos de coleção, carga e misto", () => {
-  it("SLUGS_ALTA_POTENCIA e espécie (colecao / carga / misto) batem com o meta", () => {
+describe("alta potência (200+ cv), veículos de coleção, carga, misto e tração", () => {
+  it("SLUGS_ALTA_POTENCIA e espécie (colecao / carga / misto / tracao) batem com o meta", () => {
     for (const slug of SLUGS_ALTA_POTENCIA) {
       expect(categoriasPot).toContain(slug);
     }
@@ -2161,8 +2184,10 @@ describe("alta potência (200+ cv), veículos de coleção, carga e misto", () =
     expect(categoriasEsp).toContain(SLUG_COLECAO);
     expect(categoriasEsp).toContain(SLUG_CARGA);
     expect(categoriasEsp).toContain(SLUG_MISTO);
+    expect(categoriasEsp).toContain(SLUG_TRACAO);
     expect(SLUG_CARGA).toBe("carga");
     expect(SLUG_MISTO).toBe("misto");
+    expect(SLUG_TRACAO).toBe("tracao");
     expect(
       dimMeta.dimensoes.especie.categorias.find((c) => c.slug === SLUG_CARGA)
         ?.rotulo,
@@ -2171,6 +2196,10 @@ describe("alta potência (200+ cv), veículos de coleção, carga e misto", () =
       dimMeta.dimensoes.especie.categorias.find((c) => c.slug === SLUG_MISTO)
         ?.rotulo,
     ).toBe("Misto");
+    expect(
+      dimMeta.dimensoes.especie.categorias.find((c) => c.slug === SLUG_TRACAO)
+        ?.rotulo,
+    ).toBe("Tração");
     expect(SLUG_ALTA_POTENCIA_MAPA).toBe("201-300");
   });
 
@@ -2314,17 +2343,52 @@ describe("alta potência (200+ cv), veículos de coleção, carga e misto", () =
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("alta potência, coleção, carga e misto respeitam recorte por UF e região", () => {
+  it("tração (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão espécie", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.tracao.length).toBe(3);
+    for (const l of d.tracao) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.tracao.length; i++)
+      expect(d.tracao[i - 1]!.valor).toBeGreaterThanOrEqual(d.tracao[i]!.valor);
+
+    const direto = topPorPctCombustivel(
+      dados,
+      especieMapa,
+      categoriasEsp,
+      [SLUG_TRACAO],
+      3,
+    );
+    expect(d.tracao.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+
+    const iSp = especieMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = especieMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iTracao = categoriasEsp.indexOf(SLUG_TRACAO);
+    expect(iTracao).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iTracao] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(especieMapa, categoriasEsp, [
+      SLUG_TRACAO,
+    ]);
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
+  it("alta potência, coleção, carga, misto e tração respeitam recorte por UF e região", () => {
     const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
     expect(pr.altaPotencia.length).toBeGreaterThan(0);
     expect(pr.colecao.length).toBeGreaterThan(0);
     expect(pr.carga.length).toBeGreaterThan(0);
     expect(pr.misto.length).toBeGreaterThan(0);
+    expect(pr.tracao.length).toBeGreaterThan(0);
     for (const l of [
       ...pr.altaPotencia,
       ...pr.colecao,
       ...pr.carga,
       ...pr.misto,
+      ...pr.tracao,
     ]) {
       expect(l.uf).toBe("PR");
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -2339,18 +2403,20 @@ describe("alta potência (200+ cv), veículos de coleção, carga e misto", () =
     expect(ne.colecao.length).toBeGreaterThan(0);
     expect(ne.carga.length).toBeGreaterThan(0);
     expect(ne.misto.length).toBeGreaterThan(0);
+    expect(ne.tracao.length).toBeGreaterThan(0);
     for (const l of [
       ...ne.altaPotencia,
       ...ne.colecao,
       ...ne.carga,
       ...ne.misto,
+      ...ne.tracao,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });
 
-  it("sem potência/espécie, alta potência, coleção, carga e misto ficam vazios", () => {
+  it("sem potência/espécie, alta potência, coleção, carga, misto e tração ficam vazios", () => {
     const d = montarDestaques(dados, {
       historico,
       combustivel: extras.combustivel,
@@ -2359,6 +2425,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga e misto", () =
     expect(d.colecao).toEqual([]);
     expect(d.carga).toEqual([]);
     expect(d.misto).toEqual([]);
+    expect(d.tracao).toEqual([]);
   });
 
   it("piso populacional: ninguém abaixo de 50 mil no top", () => {
@@ -2384,7 +2451,14 @@ describe("alta potência (200+ cv), veículos de coleção, carga e misto", () =
       [SLUG_MISTO],
       20,
     );
-    for (const l of [...pot, ...col, ...car, ...mis]) {
+    const tra = topPorPctCombustivel(
+      dados,
+      especieMapa,
+      categoriasEsp,
+      [SLUG_TRACAO],
+      20,
+    );
+    for (const l of [...pot, ...col, ...car, ...mis, ...tra]) {
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });
@@ -2437,6 +2511,34 @@ describe("alta potência (200+ cv), veículos de coleção, carga e misto", () =
       );
     }
     expect(BUSCA_CARTAO_DESTAQUE.misto.titulo).toBe("Mais veículos mistos (%)");
+  });
+
+  it("cartão tração entra em perfil-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("tracao", "perfil-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("tracao", "combustivel")).toBe(false);
+    expect(
+      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+    ).toContain("tracao");
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "tracao",
+      "cavalo",
+      "carreta",
+      "caminhao",
+      "trator",
+      "especie",
+      "logistica",
+      "Mais veículos de tração",
+    ]) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain("tracao");
+      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+        "tracao",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE.tracao.titulo).toBe(
+      "Mais veículos de tração (%)",
+    );
   });
 });
 
