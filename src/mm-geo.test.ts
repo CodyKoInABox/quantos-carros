@@ -11,7 +11,10 @@ import {
   agregarRegioesDeUfs,
   agrupar,
   atalhoCompararTopCidadesMM,
+  botaoCidadeAleatoriaMM,
+  botaoSortearDueloCidadesMM,
   cidadesDoRanking,
+  cidadesElegiveisSorteioMM,
   csvCidadesMM,
   csvRegioesMM,
   direcaoPadraoColunaCidadesMM,
@@ -68,6 +71,8 @@ import {
   rotuloCompararTopRegioesMM,
   sincronizarUrlMmCidades,
   somarCidades,
+  sortearCidadeMM,
+  sortearDueloCidadesMM,
   temOrdMmCidadesValido,
   textoContagemCidadesMM,
   valorBarraGeoMM,
@@ -557,6 +562,253 @@ describe("atalhoCompararTopCidadesMM", () => {
         comModelo: true,
       }),
     ).toBe("quantos-carros-marca-volkswagen-cidades-com-modelo.csv");
+  });
+});
+
+describe("sortearCidadeMM / botaoCidadeAleatoriaMM", () => {
+  const linhas: LinhaCidadeMM[] = [
+    {
+      id: "4106902",
+      nome: "Curitiba",
+      uf: "PR",
+      qtd: 90,
+      porMil: 9,
+      pct: 0.18,
+    },
+    {
+      id: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      qtd: 100,
+      porMil: 10,
+      pct: 0.2,
+    },
+    {
+      id: "4205407",
+      nome: "Florianópolis",
+      uf: "SC",
+      qtd: 50,
+      porMil: 12,
+      pct: 0.1,
+    },
+    {
+      id: "4209102",
+      nome: "Joinville",
+      uf: "SC",
+      qtd: 70,
+      porMil: 8,
+      pct: 0.14,
+    },
+    {
+      id: "4314902",
+      nome: "Porto Alegre",
+      uf: "RS",
+      qtd: 60,
+      porMil: 7,
+      pct: 0.12,
+    },
+  ];
+
+  it("null / botão oculto com 0 municípios", () => {
+    expect(sortearCidadeMM([])).toBeNull();
+    expect(botaoCidadeAleatoriaMM([])).toBe("");
+  });
+
+  it("1 município: hash #/municipio/<ibge> e botão visível", () => {
+    const uma = [{ id: "3550308", nome: "São Paulo" }];
+    expect(sortearCidadeMM(uma, () => 0)).toBe("#/municipio/3550308-sao-paulo");
+    expect(sortearCidadeMM(uma)).toMatch(/^#\/municipio\/3550308/);
+    const btn = botaoCidadeAleatoriaMM(uma);
+    expect(btn).toContain("Cidade aleatória");
+    expect(btn).toContain("data-mm-cid-aleatoria");
+    expect(btn).toContain('class="copiar-link"');
+    expect(btn).toContain("deste recorte");
+  });
+
+  it("aceita codigo (CidadeNoRanking) e ignora duplicatas / código vazio", () => {
+    expect(
+      cidadesElegiveisSorteioMM([
+        { id: "3550308", nome: "São Paulo" },
+        { codigo: "3550308", nome: "São Paulo" },
+        { id: "  ", nome: "Vazio" },
+        { codigo: "", nome: "Sem código" },
+      ]),
+    ).toEqual([{ codigo: "3550308", nome: "São Paulo" }]);
+    expect(
+      sortearCidadeMM([
+        { codigo: "3550308", nome: "São Paulo" },
+        { codigo: "3550308", nome: "São Paulo" },
+      ]),
+    ).toMatch(/^#\/municipio\/3550308/);
+  });
+
+  it("respeita o recorte filtrado atual (busca / UF / ordem)", () => {
+    const filtradas = filtrarCidadesMM(linhas, "SC");
+    expect(filtradas.map((l) => l.id)).toEqual(["4205407", "4209102"]);
+    for (let n = 0; n < 20; n++) {
+      const hash = sortearCidadeMM(filtradas);
+      expect(hash).toMatch(/^#\/municipio\/(4205407|4209102)/);
+    }
+    const hashFiltro = sortearCidadeMM(filtradas, () => 0);
+    expect(hashFiltro).toBe("#/municipio/4205407-florianopolis");
+    expect(botaoCidadeAleatoriaMM(filtradas)).toContain(
+      "data-mm-cid-aleatoria",
+    );
+
+    const uma = filtrarCidadesMM(linhas, "curitiba");
+    expect(uma).toHaveLength(1);
+    expect(sortearCidadeMM(uma, () => 0)).toBe("#/municipio/4106902-curitiba");
+    expect(botaoCidadeAleatoriaMM(filtrarCidadesMM(linhas, "xyzzy"))).toBe("");
+  });
+
+  it("rng clampeado escolhe extremos de forma determinística", () => {
+    const lista = [
+      { id: "3550308", nome: "São Paulo" },
+      { id: "3304557", nome: "Rio de Janeiro" },
+      { id: "2304400", nome: "Fortaleza" },
+    ];
+    expect(sortearCidadeMM(lista, () => 0)).toBe(
+      "#/municipio/3550308-sao-paulo",
+    );
+    expect(sortearCidadeMM(lista, () => 0.9999)).toBe(
+      "#/municipio/2304400-fortaleza",
+    );
+    expect(sortearCidadeMM(lista, () => 1)).toBe(
+      "#/municipio/2304400-fortaleza",
+    );
+    expect(sortearCidadeMM(lista, () => -0.5)).toBe(
+      "#/municipio/3550308-sao-paulo",
+    );
+  });
+});
+
+describe("sortearDueloCidadesMM / botaoSortearDueloCidadesMM", () => {
+  const linhas: LinhaCidadeMM[] = [
+    {
+      id: "4106902",
+      nome: "Curitiba",
+      uf: "PR",
+      qtd: 90,
+      porMil: 9,
+      pct: 0.18,
+    },
+    {
+      id: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      qtd: 100,
+      porMil: 10,
+      pct: 0.2,
+    },
+    {
+      id: "4205407",
+      nome: "Florianópolis",
+      uf: "SC",
+      qtd: 50,
+      porMil: 12,
+      pct: 0.1,
+    },
+    {
+      id: "4209102",
+      nome: "Joinville",
+      uf: "SC",
+      qtd: 70,
+      porMil: 8,
+      pct: 0.14,
+    },
+    {
+      id: "4314902",
+      nome: "Porto Alegre",
+      uf: "RS",
+      qtd: 60,
+      porMil: 7,
+      pct: 0.12,
+    },
+  ];
+
+  it("null / botão oculto com 0 ou 1 município", () => {
+    expect(sortearDueloCidadesMM([])).toBeNull();
+    expect(botaoSortearDueloCidadesMM([])).toBe("");
+    expect(
+      sortearDueloCidadesMM([{ id: "3550308", nome: "São Paulo" }]),
+    ).toBeNull();
+    expect(
+      botaoSortearDueloCidadesMM([{ id: "3550308", nome: "São Paulo" }]),
+    ).toBe("");
+    // Duplicatas não contam como 2 elegíveis.
+    expect(
+      sortearDueloCidadesMM([{ id: "3550308" }, { codigo: "3550308" }]),
+    ).toBeNull();
+  });
+
+  it("2 códigos IBGE sempre distintos e rota #/comparar?cidades=…", () => {
+    const lista = [
+      { id: "3550308", nome: "São Paulo" },
+      { id: "3304557", nome: "Rio de Janeiro" },
+      { id: "2304400", nome: "Fortaleza" },
+    ];
+    const hash = sortearDueloCidadesMM(lista, () => 0);
+    expect(hash).toBe("#/comparar?cidades=3550308,3304557");
+    const [a, b] = (hash!.split("cidades=")[1] ?? "").split(",");
+    expect(a).toBeTruthy();
+    expect(b).toBeTruthy();
+    expect(a).not.toBe(b);
+
+    for (let n = 0; n < 30; n++) {
+      const h = sortearDueloCidadesMM(lista);
+      expect(h).toMatch(/^#\/comparar\?cidades=\d{7},\d{7}$/);
+      const partes = (h!.split("cidades=")[1] ?? "").split(",");
+      expect(partes[0]).not.toBe(partes[1]);
+      expect(lista.map((l) => l.id)).toContain(partes[0]);
+      expect(lista.map((l) => l.id)).toContain(partes[1]);
+    }
+  });
+
+  it("respeita o recorte filtrado atual (busca / UF)", () => {
+    const filtradas = filtrarCidadesMM(linhas, "SC");
+    expect(filtradas.length).toBe(2);
+    for (let n = 0; n < 20; n++) {
+      const h = sortearDueloCidadesMM(filtradas);
+      expect(h).toMatch(/^#\/comparar\?cidades=\d{7},\d{7}$/);
+      const [c1, c2] = (h!.split("cidades=")[1] ?? "").split(",");
+      expect(c1).not.toBe(c2);
+      for (const c of [c1!, c2!]) {
+        expect(["4205407", "4209102"]).toContain(c);
+      }
+    }
+
+    // Filtro estreito: 1 cidade → duelo oculto; Cidade aleatória continua.
+    const uma = filtrarCidadesMM(linhas, "florian");
+    expect(uma).toHaveLength(1);
+    expect(sortearDueloCidadesMM(uma)).toBeNull();
+    expect(botaoSortearDueloCidadesMM(uma)).toBe("");
+    expect(botaoCidadeAleatoriaMM(uma)).toContain("data-mm-cid-aleatoria");
+  });
+
+  it("botão Sortear duelo com data-mm-cid-duelo e classe copiar-link", () => {
+    const btn = botaoSortearDueloCidadesMM([
+      { id: "3550308" },
+      { id: "3304557" },
+    ]);
+    expect(btn).toBe(
+      `<button type="button" class="copiar-link" data-mm-cid-duelo ` +
+        `data-sortear-duelo title="Sortear dois municípios distintos deste recorte para comparar" ` +
+        `aria-label="Sortear duelo entre duas cidades">Sortear duelo</button>`,
+    );
+  });
+
+  it("página liga Cidade aleatória e Sortear duelo ao lado de Comparar top", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-mm.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("botaoCidadeAleatoriaMM");
+    expect(pagina).toContain("botaoSortearDueloCidadesMM");
+    expect(pagina).toContain("sortearCidadeMM");
+    expect(pagina).toContain("sortearDueloCidadesMM");
+    expect(pagina).toContain("data-mm-cid-aleatoria");
+    expect(pagina).toContain("data-mm-cid-duelo");
+    expect(pagina).toContain("atalhoCompararTopCidadesMM");
   });
 });
 
