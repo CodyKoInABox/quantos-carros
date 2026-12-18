@@ -186,7 +186,10 @@ describe("página sobre", () => {
     expect(html).toContain("Porsche 911 × Ferrari 458");
     expect(html).toContain("botão Sortear comparação");
     expect(html).toContain(
-      "em #/comparar e #/comparar/estados, botão Sortear comparação",
+      "em #/comparar, #/comparar/estados e #/comparar/regioes, botão Sortear comparação",
+    );
+    expect(html).toContain(
+      "em #/comparar/regioes, até 5 regiões simultâneas e atalho Todas as 5 regiões",
     );
     expect(html).toContain(
       "em modelos exclui &quot;Sem modelo informado&quot;",
@@ -239,18 +242,42 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona Distribuição por tipo ordenável em #/regiao e #/estado com CSV na ordem ativa", () => {
+  it("menciona Distribuição por tipo e Marcas/modelos ordenáveis em #/regiao e #/estado com CSV na ordem ativa", () => {
     expect(html).toContain(
-      "em #/regiao e #/estado, a Distribuição por tipo de veículo também é ordenável pelos cabeçalhos (com Baixar CSV na ordem ativa)",
+      "em #/regiao e #/estado, a Distribuição por tipo de veículo e as tabelas Marcas e modelos mais comuns também são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa)",
     );
   });
 
-  it("menciona Sortear comparação nos comparadores de cidades, estados, marcas e modelos", () => {
+  it("menciona tabelas ordenáveis em #/brasil (Regiões, Tipos, Top marcas e Top modelos) com CSV na ordem ativa", () => {
     expect(html).toContain(
-      "em #/comparar e #/comparar/estados, botão Sortear comparação",
+      "em #/brasil, as tabelas Regiões, Tipos, Top marcas e Top modelos são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; Estados já era)",
+    );
+  });
+
+  it("menciona Por estado/Por região e modelos da marca ordenáveis com CSV na ordem ativa", () => {
+    expect(html).toContain(
+      "as tabelas Por estado e Por região são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; o seletor Ordenar por continua para métricas avançadas)",
+    );
+    expect(html).toContain(
+      "a tabela de modelos é ordenável pelos cabeçalhos (com Baixar CSV na ordem ativa)",
+    );
+  });
+
+  it("menciona Sortear comparação nos comparadores de cidades, estados, regiões, marcas e modelos", () => {
+    expect(html).toContain(
+      "em #/comparar, #/comparar/estados e #/comparar/regioes, botão Sortear comparação",
+    );
+    expect(html).toContain(
+      "em #/comparar/regioes, até 5 regiões simultâneas e atalho Todas as 5 regiões",
     );
     expect(html).toContain(
       "botão Sortear comparação (2 marcas ou 2 modelos distintos do dataset, preferindo frota relevante; em marcas preserva ?com_modelo=1; em modelos exclui &quot;Sem modelo informado&quot;)",
+    );
+  });
+
+  it("menciona Baixar CSV completo em Destaques com Carros e Motos exclusivos separados", () => {
+    expect(html).toContain(
+      "Baixar CSV completo do recorte (todas as seções não vazias, mantendo Carros exclusivos e Motos exclusivas separados)",
     );
   });
 
@@ -287,9 +314,12 @@ describe("página sobre", () => {
     expect(html).toContain("também no painel do mapa");
   });
 
-  it("menciona Por região nas páginas de marca e modelo com Comparar top 3 regiões e Baixar CSV", () => {
+  it("menciona Por região nas páginas de marca e modelo com ordenação e ?com_modelo=1", () => {
     expect(html).toContain(
-      "Por região lista as 5 macrorregiões (total, %, por 100 mil hab., Comparar top 3 regiões e Baixar CSV, respeitando ?com_modelo=1)",
+      "Por região lista as 5 macrorregiões (total, %, por 100 mil hab., respeitando ?com_modelo=1)",
+    );
+    expect(html).toContain(
+      "Comparar top 3 estados / Comparar top 3 regiões acompanham a ordenação",
     );
   });
 
@@ -382,7 +412,7 @@ describe("página sobre", () => {
     expect(html).toContain("Ver ranking");
     expect(html).toContain("resumo agregado do recorte");
     expect(html).toContain("% da frota do Brasil");
-    expect(html).toContain("Baixar CSV do recorte");
+    expect(html).toContain("Baixar CSV completo do recorte");
     expect(html).toContain("atalhos a partir das páginas de estado e região");
   });
 
