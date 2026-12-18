@@ -3,6 +3,8 @@
  * Módulo pequeno e sem dependências, usado pelos rankings e pelas páginas.
  */
 
+import { elementoVisivel } from "./copiar-link";
+
 export const BOM_UTF8 = "\uFEFF";
 
 export type CelulaCsv = string | number | null | undefined;
@@ -50,4 +52,27 @@ export function botaoBaixarCsv(): string {
     '<button type="button" class="copiar-link baixar-csv" data-baixar-csv ' +
     'title="Baixar os dados desta página em CSV (para Excel)">Baixar CSV</button>'
   );
+}
+
+/** Primeiro botão `[data-baixar-csv]` visível e habilitado, ou null. */
+export function botaoBaixarCsvVisivel(
+  doc: Document = document,
+): HTMLElement | null {
+  for (const botao of doc.querySelectorAll<HTMLElement>("[data-baixar-csv]")) {
+    if (!elementoVisivel(botao)) continue;
+    const desabilitado = (botao as HTMLButtonElement).disabled;
+    if (desabilitado) continue;
+    return botao;
+  }
+  return null;
+}
+
+/**
+ * Aciona o botão "Baixar CSV" visível da visão atual. Se não houver botão
+ * visível e habilitado, não faz nada.
+ */
+export function acionarBaixarCsv(doc: Document = document): void {
+  const botao = botaoBaixarCsvVisivel(doc);
+  if (!botao) return;
+  botao.click();
 }

@@ -49,6 +49,8 @@ import {
   resumoTextoSelecaoMapa,
   type DestaqueCamadaMapa,
 } from "./copiar-resumo";
+import { acionarBaixarCsv } from "./csv";
+import { acionarBaixarCartao } from "./cartao-resumo-botao";
 import { acoesInfoMapa, ligarBotoesFavorito } from "./favoritos";
 import { atalhoCompararComCapital } from "./comparar-capital";
 import { hashComparar } from "./comparar";
@@ -1539,6 +1541,8 @@ async function iniciar(): Promise<void> {
       aoAlternarTema: alternarTema,
       aoCopiarLink: acionarCopiarLink,
       aoCopiarResumo: acionarCopiarResumo,
+      aoBaixarCsv: acionarBaixarCsv,
+      aoBaixarCartaoPng: acionarBaixarCartao,
     });
     const pagina = el("pagina-municipio");
     const partesMapa = [

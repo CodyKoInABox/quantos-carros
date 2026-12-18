@@ -8,6 +8,8 @@ import {
   codigoDaRota,
   deveAlternarAjuda,
   deveAlternarTema,
+  deveBaixarCartaoPng,
+  deveBaixarCsv,
   deveCopiarLink,
   deveCopiarResumo,
   deveFocarBusca,
@@ -20,6 +22,11 @@ import {
   rotaDoAcordeG,
 } from "./atalhos";
 import { acionarCopiarResumo, botaoCopiarResumoVisivel } from "./copiar-resumo";
+import { acionarBaixarCsv, botaoBaixarCsvVisivel } from "./csv";
+import {
+  acionarBaixarCartao,
+  botaoBaixarCartaoVisivel,
+} from "./cartao-resumo-botao";
 import {
   HASH_BRASIL,
   HASH_DESTAQUES,
@@ -366,6 +373,73 @@ describe("atalho r (copiar resumo)", () => {
   });
 });
 
+describe("atalho c (baixar CSV)", () => {
+  it("ativa com c/C fora de campos e sem modificadores", () => {
+    expect(deveBaixarCsv({ key: "c" }, { tagName: "BODY" })).toBe(true);
+    expect(deveBaixarCsv({ key: "C" }, null)).toBe(true);
+  });
+
+  it("ignora campos de texto, modificadores, Shift e composição", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(deveBaixarCsv({ key: "c" }, { tagName: tag })).toBe(false);
+    }
+    expect(
+      deveBaixarCsv({ key: "c" }, { tagName: "DIV", isContentEditable: true }),
+    ).toBe(false);
+    expect(deveBaixarCsv({ key: "c", ctrlKey: true }, null)).toBe(false);
+    expect(deveBaixarCsv({ key: "c", metaKey: true }, null)).toBe(false);
+    expect(deveBaixarCsv({ key: "c", altKey: true }, null)).toBe(false);
+    expect(deveBaixarCsv({ key: "c", shiftKey: true }, null)).toBe(false);
+    expect(deveBaixarCsv({ key: "c", defaultPrevented: true }, null)).toBe(
+      false,
+    );
+    expect(deveBaixarCsv({ key: "c", isComposing: true }, null)).toBe(false);
+    expect(deveBaixarCsv({ key: "p" }, null)).toBe(false);
+  });
+
+  it("cede para g+c (comparador) quando o acorde g está pendente", () => {
+    expect(Object.keys(ROTAS_ACORDE_G)).toContain("c");
+    expect(deveBaixarCsv({ key: "c" }, null, true)).toBe(false);
+    expect(deveBaixarCsv({ key: "c" }, null, false)).toBe(true);
+  });
+});
+
+describe("atalho p (baixar cartão PNG)", () => {
+  it("ativa com p/P fora de campos e sem modificadores", () => {
+    expect(deveBaixarCartaoPng({ key: "p" }, { tagName: "BODY" })).toBe(true);
+    expect(deveBaixarCartaoPng({ key: "P" }, null)).toBe(true);
+  });
+
+  it("ignora campos de texto, modificadores, Shift e composição", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(deveBaixarCartaoPng({ key: "p" }, { tagName: tag })).toBe(false);
+    }
+    expect(
+      deveBaixarCartaoPng(
+        { key: "p" },
+        { tagName: "DIV", isContentEditable: true },
+      ),
+    ).toBe(false);
+    expect(deveBaixarCartaoPng({ key: "p", ctrlKey: true }, null)).toBe(false);
+    expect(deveBaixarCartaoPng({ key: "p", metaKey: true }, null)).toBe(false);
+    expect(deveBaixarCartaoPng({ key: "p", altKey: true }, null)).toBe(false);
+    expect(deveBaixarCartaoPng({ key: "p", shiftKey: true }, null)).toBe(false);
+    expect(
+      deveBaixarCartaoPng({ key: "p", defaultPrevented: true }, null),
+    ).toBe(false);
+    expect(deveBaixarCartaoPng({ key: "p", isComposing: true }, null)).toBe(
+      false,
+    );
+    expect(deveBaixarCartaoPng({ key: "c" }, null)).toBe(false);
+  });
+
+  it("ignora quando o acorde g está pendente e não conflita com g", () => {
+    expect(Object.keys(ROTAS_ACORDE_G)).not.toContain("p");
+    expect(deveBaixarCartaoPng({ key: "p" }, null, true)).toBe(false);
+    expect(deveBaixarCartaoPng({ key: "p" }, null, false)).toBe(true);
+  });
+});
+
 describe("markup da ajuda", () => {
   it("expõe dialog acessível com as teclas pedidas", () => {
     const html = markupAjudaAtalhos();
@@ -384,6 +458,10 @@ describe("markup da ajuda", () => {
     expect(html).toContain("Copiar link da página");
     expect(html).toContain("<kbd>r</kbd>");
     expect(html).toContain("Copiar resumo da página ou cidade selecionada");
+    expect(html).toContain("<kbd>c</kbd>");
+    expect(html).toContain("Baixar CSV da visão atual");
+    expect(html).toContain("<kbd>p</kbd>");
+    expect(html).toContain("Baixar cartão PNG da visão atual");
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>m</kbd>");
     expect(html).toContain("<kbd>b</kbd>");
@@ -642,11 +720,13 @@ describe("ligarAtalhos (integração)", () => {
     ctx2.dispararKey({ key: "a" }); // sem callback: não explode
   });
 
-  it("dispara aoAlternarTema com t, aoCopiarLink com l e aoCopiarResumo com r", () => {
+  it("dispara aoAlternarTema com t, aoCopiarLink com l, aoCopiarResumo com r, CSV com c e PNG com p", () => {
     const ctx = docAtalhos();
     const aoTema = vi.fn();
     const aoLink = vi.fn();
     const aoResumo = vi.fn();
+    const aoCsv = vi.fn();
+    const aoPng = vi.fn();
     const rotas: string[] = [];
     ligarAtalhos(
       {
@@ -655,6 +735,8 @@ describe("ligarAtalhos (integração)", () => {
         aoAlternarTema: aoTema,
         aoCopiarLink: aoLink,
         aoCopiarResumo: aoResumo,
+        aoBaixarCsv: aoCsv,
+        aoBaixarCartaoPng: aoPng,
         irPara: (h) => rotas.push(h),
       },
       ctx.doc,
@@ -672,16 +754,26 @@ describe("ligarAtalhos (integração)", () => {
     expect(aoResumo).toHaveBeenCalledTimes(1);
     expect(evR.preventDefault).toHaveBeenCalled();
 
+    const evC = ctx.dispararKey({ key: "c" });
+    expect(aoCsv).toHaveBeenCalledTimes(1);
+    expect(evC.preventDefault).toHaveBeenCalled();
+
+    const evP = ctx.dispararKey({ key: "p" });
+    expect(aoPng).toHaveBeenCalledTimes(1);
+    expect(evP.preventDefault).toHaveBeenCalled();
+
     // Ctrl+L / Cmd+L não disparam o atalho.
     aoLink.mockClear();
     ctx.dispararKey({ key: "l", ctrlKey: true });
     ctx.dispararKey({ key: "l", metaKey: true });
     expect(aoLink).not.toHaveBeenCalled();
 
-    // Acorde g pendente: t e l cancelam o acorde sem disparar; g+r navega.
+    // Acorde g pendente: t/l/p cancelam sem disparar; g+r e g+c navegam.
     aoTema.mockClear();
     aoLink.mockClear();
     aoResumo.mockClear();
+    aoCsv.mockClear();
+    aoPng.mockClear();
     ctx.dispararKey({ key: "g" });
     ctx.dispararKey({ key: "t" });
     expect(aoTema).not.toHaveBeenCalled();
@@ -689,9 +781,16 @@ describe("ligarAtalhos (integração)", () => {
     ctx.dispararKey({ key: "l" });
     expect(aoLink).not.toHaveBeenCalled();
     ctx.dispararKey({ key: "g" });
+    ctx.dispararKey({ key: "p" });
+    expect(aoPng).not.toHaveBeenCalled();
+    ctx.dispararKey({ key: "g" });
     ctx.dispararKey({ key: "r" });
     expect(aoResumo).not.toHaveBeenCalled();
     expect(rotas.at(-1)).toBe("#/ranking");
+    ctx.dispararKey({ key: "g" });
+    ctx.dispararKey({ key: "c" });
+    expect(aoCsv).not.toHaveBeenCalled();
+    expect(rotas.at(-1)).toBe("#/comparar");
 
     // Com ajuda aberta, não dispara.
     ctx.dispararKey({ key: "?" });
@@ -699,12 +798,18 @@ describe("ligarAtalhos (integração)", () => {
     aoTema.mockClear();
     aoLink.mockClear();
     aoResumo.mockClear();
+    aoCsv.mockClear();
+    aoPng.mockClear();
     ctx.dispararKey({ key: "t" });
     ctx.dispararKey({ key: "l" });
     ctx.dispararKey({ key: "r" });
+    ctx.dispararKey({ key: "c" });
+    ctx.dispararKey({ key: "p" });
     expect(aoTema).not.toHaveBeenCalled();
     expect(aoLink).not.toHaveBeenCalled();
     expect(aoResumo).not.toHaveBeenCalled();
+    expect(aoCsv).not.toHaveBeenCalled();
+    expect(aoPng).not.toHaveBeenCalled();
   });
 
   it("aciona Copiar resumo só quando o botão está visível e habilitado", () => {
@@ -774,6 +879,107 @@ describe("ligarAtalhos (integração)", () => {
     } as unknown as Document;
     expect(botaoCopiarResumoVisivel(docVazio)).toBe(null);
     expect(() => acionarCopiarResumo(docVazio)).not.toThrow();
+  });
+
+  it("aciona Baixar CSV e cartão PNG só quando o botão está visível e habilitado", () => {
+    function botoesMock() {
+      const click = vi.fn();
+      const botaoVisivel = {
+        tagName: "BUTTON",
+        hidden: false,
+        disabled: false,
+        click,
+        closest() {
+          return null;
+        },
+        getClientRects() {
+          return [{ width: 1, height: 1 }];
+        },
+      };
+      const botaoOculto = {
+        tagName: "BUTTON",
+        hidden: true,
+        disabled: false,
+        click: vi.fn(),
+        closest(sel: string) {
+          return sel === "[hidden]" ? botaoOculto : null;
+        },
+        getClientRects() {
+          return [];
+        },
+      };
+      const botaoDesabilitado = {
+        tagName: "BUTTON",
+        hidden: false,
+        disabled: true,
+        click: vi.fn(),
+        closest() {
+          return null;
+        },
+        getClientRects() {
+          return [{ width: 1, height: 1 }];
+        },
+      };
+      return { click, botaoVisivel, botaoOculto, botaoDesabilitado };
+    }
+
+    const csv = botoesMock();
+    const docCsv = {
+      querySelectorAll(sel: string) {
+        return sel === "[data-baixar-csv]" ? [csv.botaoVisivel] : [];
+      },
+    } as unknown as Document;
+    expect(botaoBaixarCsvVisivel(docCsv)).toBe(csv.botaoVisivel);
+    acionarBaixarCsv(docCsv);
+    expect(csv.click).toHaveBeenCalledTimes(1);
+
+    const docCsvAusente = {
+      querySelectorAll(sel: string) {
+        return sel === "[data-baixar-csv]"
+          ? [csv.botaoOculto, csv.botaoDesabilitado]
+          : [];
+      },
+    } as unknown as Document;
+    expect(botaoBaixarCsvVisivel(docCsvAusente)).toBe(null);
+    acionarBaixarCsv(docCsvAusente);
+    expect(csv.botaoOculto.click).not.toHaveBeenCalled();
+    expect(csv.botaoDesabilitado.click).not.toHaveBeenCalled();
+    expect(() =>
+      acionarBaixarCsv({
+        querySelectorAll() {
+          return [];
+        },
+      } as unknown as Document),
+    ).not.toThrow();
+
+    const png = botoesMock();
+    const docPng = {
+      querySelectorAll(sel: string) {
+        return sel === "[data-baixar-cartao]" ? [png.botaoVisivel] : [];
+      },
+    } as unknown as Document;
+    expect(botaoBaixarCartaoVisivel(docPng)).toBe(png.botaoVisivel);
+    acionarBaixarCartao(docPng);
+    expect(png.click).toHaveBeenCalledTimes(1);
+
+    const docPngAusente = {
+      querySelectorAll(sel: string) {
+        return sel === "[data-baixar-cartao]"
+          ? [png.botaoOculto, png.botaoDesabilitado]
+          : [];
+      },
+    } as unknown as Document;
+    expect(botaoBaixarCartaoVisivel(docPngAusente)).toBe(null);
+    acionarBaixarCartao(docPngAusente);
+    expect(png.botaoOculto.click).not.toHaveBeenCalled();
+    expect(png.botaoDesabilitado.click).not.toHaveBeenCalled();
+    expect(() =>
+      acionarBaixarCartao({
+        querySelectorAll() {
+          return [];
+        },
+      } as unknown as Document),
+    ).not.toThrow();
   });
 
   it("navega com g + m/b/r/u/e/c/d/s e cancela timeout ou tecla inválida", () => {

@@ -4,7 +4,8 @@
  * "?" abre a ajuda, "g" + tecla navega entre páginas,
  * "a" sorteia uma cidade no mapa (quando ligado),
  * "t" alterna o tema claro/escuro, "l" copia o link da página,
- * "r" copia o resumo da página ou cidade selecionada.
+ * "r" copia o resumo da página ou cidade selecionada,
+ * "c" baixa o CSV e "p" o cartão PNG da visão atual (quando visíveis).
  * Também o botão "Cidade aleatória", que leva a um município sorteado.
  */
 
@@ -148,6 +149,38 @@ export function deveCopiarResumo(
   return !ehCampoDeTexto(alvo);
 }
 
+/**
+ * "c" / "C" baixa o CSV da visão atual. Com o acorde "g" pendente, cede para
+ * "g c" (comparador); também ignora modificadores e campos.
+ */
+export function deveBaixarCsv(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+  acordeGPendente = false,
+): boolean {
+  if (acordeGPendente) return false;
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "c" && ev.key !== "C") return false;
+  if (temModificadorAtalho(ev) || ev.shiftKey) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
+/**
+ * "p" / "P" baixa o cartão PNG da visão atual. Livre: não conflita com o
+ * acorde "g"; ignora modificadores e campos editáveis.
+ */
+export function deveBaixarCartaoPng(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+  acordeGPendente = false,
+): boolean {
+  if (acordeGPendente) return false;
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "p" && ev.key !== "P") return false;
+  if (temModificadorAtalho(ev) || ev.shiftKey) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
 /** Rota do acorde "g" + tecla, ou null se a segunda tecla não for válida. */
 export function rotaDoAcordeG(tecla: string): string | null {
   const k = tecla.length === 1 ? tecla.toLowerCase() : tecla;
@@ -233,6 +266,8 @@ const LINHAS_AJUDA: ReadonlyArray<{
   { teclas: ["t"], texto: "Alternar tema claro/escuro" },
   { teclas: ["l"], texto: "Copiar link da página" },
   { teclas: ["r"], texto: "Copiar resumo da página ou cidade selecionada" },
+  { teclas: ["c"], texto: "Baixar CSV da visão atual" },
+  { teclas: ["p"], texto: "Baixar cartão PNG da visão atual" },
   { teclas: ["g", "m"], texto: "Ir para o Mapa" },
   { teclas: ["g", "b"], texto: "Ir para o Brasil" },
   { teclas: ["g", "r"], texto: "Ir para Ranking de marcas e modelos" },
@@ -282,6 +317,10 @@ export interface OpcoesAtalhos {
   aoCopiarLink?: () => void;
   /** Copia o resumo da página ou cidade (tecla R). Só chamado se definido. */
   aoCopiarResumo?: () => void;
+  /** Baixa o CSV da visão atual (tecla C). Só chamado se definido. */
+  aoBaixarCsv?: () => void;
+  /** Baixa o cartão PNG da visão atual (tecla P). Só chamado se definido. */
+  aoBaixarCartaoPng?: () => void;
   /** Navega para um hash (testes podem injetar). */
   irPara?: (hash: string) => void;
   /** Relógio injetável (testes do acorde g). */
@@ -298,7 +337,7 @@ interface DialogoAjuda extends HTMLElement {
   close(): void;
 }
 
-/** Liga os atalhos "/", "Esc", "?", "a", "t", "l", "r", "g …" e a janela de ajuda. */
+/** Liga os atalhos "/", "Esc", "?", "a", "t", "l", "r", "c", "p", "g …" e a janela de ajuda. */
 export function ligarAtalhos(
   opcoes: OpcoesAtalhos,
   doc: Document = document,
@@ -487,6 +526,28 @@ export function ligarAtalhos(
       ev.preventDefault();
       limparAcorde();
       opcoes.aoCopiarResumo();
+      return;
+    }
+
+    if (
+      opcoes.aoBaixarCsv &&
+      deveBaixarCsv(ev, alvo, acordeGPendente) &&
+      !ajudaAberta()
+    ) {
+      ev.preventDefault();
+      limparAcorde();
+      opcoes.aoBaixarCsv();
+      return;
+    }
+
+    if (
+      opcoes.aoBaixarCartaoPng &&
+      deveBaixarCartaoPng(ev, alvo, acordeGPendente) &&
+      !ajudaAberta()
+    ) {
+      ev.preventDefault();
+      limparAcorde();
+      opcoes.aoBaixarCartaoPng();
       return;
     }
 
