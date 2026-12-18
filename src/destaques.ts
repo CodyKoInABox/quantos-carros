@@ -479,7 +479,15 @@ export function topDoRanking(
   const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
   const r = montarRankingMunicipios(
     dados,
-    { indicador, tipo: "TOTAL", regiao, uf, pop, porte: "", ordem },
+    {
+      indicador,
+      tipo: "TOTAL",
+      regiao,
+      uf,
+      pop,
+      porte: "",
+      ordem: { coluna: "valor", crescente: ordem === "asc" },
+    },
     extras,
   );
   return r.linhas.slice(0, n).map(deLinha);

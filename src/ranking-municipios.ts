@@ -21,7 +21,131 @@ export type IndicadorMunicipios =
   | "eletricos"
   | "tipo-pct";
 
-export type OrdemMunicipios = "desc" | "asc";
+/**
+ * Direção legada de `?ordem=asc|desc` (ainda lida/escrita quando a coluna é o
+ * indicador). Preferir {@link EstadoOrdemMunicipios} / colunas clicáveis.
+ */
+export type DirecaoOrdemMunicipios = "desc" | "asc";
+
+/** @deprecated Use {@link DirecaoOrdemMunicipios} ou {@link EstadoOrdemMunicipios}. */
+export type OrdemMunicipios = DirecaoOrdemMunicipios;
+
+/** Colunas ordenáveis da tabela de `#/ranking/municipios`. */
+export type ColunaOrdemMunicipios =
+  "municipio" | "uf" | "valor" | "total" | "populacao";
+
+export type EstadoOrdemMunicipios = {
+  coluna: ColunaOrdemMunicipios;
+  crescente: boolean;
+};
+
+/** Opções do seletor (mobile) e direção padrão no 1º clique. */
+export const ORDENS_RANKING_MUNICIPIOS: {
+  valor: ColunaOrdemMunicipios;
+  rotulo: string;
+  /** true = A–Z / menor → maior; false = maior → menor. */
+  crescente: boolean;
+}[] = [
+  { valor: "valor", rotulo: "Indicador", crescente: false },
+  { valor: "total", rotulo: "Veículos", crescente: false },
+  { valor: "populacao", rotulo: "População", crescente: false },
+  { valor: "municipio", rotulo: "Município (A–Z)", crescente: true },
+  { valor: "uf", rotulo: "UF (A–Z)", crescente: true },
+];
+
+/** Padrão da tabela: indicador decrescente (maiores primeiro). */
+export const ORDEM_MUNICIPIOS_PADRAO: EstadoOrdemMunicipios = {
+  coluna: "valor",
+  crescente: false,
+};
+
+export function ehColunaOrdemMunicipios(v: string): v is ColunaOrdemMunicipios {
+  return ORDENS_RANKING_MUNICIPIOS.some((o) => o.valor === v);
+}
+
+/** Direção do primeiro clique (numérico: desc; texto: A–Z). */
+export function direcaoInicialOrdemMunicipios(
+  coluna: ColunaOrdemMunicipios,
+): boolean {
+  return (
+    ORDENS_RANKING_MUNICIPIOS.find((o) => o.valor === coluna)?.crescente ??
+    false
+  );
+}
+
+/**
+ * Próximo estado ao clicar num cabeçalho: 1º clique usa a direção padrão da
+ * coluna; novo clique na mesma coluna inverte.
+ */
+export function proximaOrdemMunicipios(
+  atual: EstadoOrdemMunicipios,
+  clicada: ColunaOrdemMunicipios,
+): EstadoOrdemMunicipios {
+  if (atual.coluna === clicada) {
+    return { coluna: clicada, crescente: !atual.crescente };
+  }
+  return {
+    coluna: clicada,
+    crescente: direcaoInicialOrdemMunicipios(clicada),
+  };
+}
+
+/** Converte o legado `asc` / `desc` para o estado de colunas (indicador). */
+export function estadoOrdemDeDirecaoMunicipios(
+  dir: DirecaoOrdemMunicipios,
+): EstadoOrdemMunicipios {
+  return { coluna: "valor", crescente: dir === "asc" };
+}
+
+/**
+ * Aceita estado de colunas, direção legada (`asc`/`desc`) ou nome de coluna
+ * (com direção padrão). Valores inválidos caem no padrão.
+ */
+export function normalizarOrdemMunicipios(
+  ordem: EstadoOrdemMunicipios | DirecaoOrdemMunicipios | string,
+): EstadoOrdemMunicipios {
+  if (typeof ordem === "object" && ordem && "coluna" in ordem) {
+    return ehColunaOrdemMunicipios(ordem.coluna)
+      ? { coluna: ordem.coluna, crescente: !!ordem.crescente }
+      : { ...ORDEM_MUNICIPIOS_PADRAO };
+  }
+  if (ordem === "asc" || ordem === "desc") {
+    return estadoOrdemDeDirecaoMunicipios(ordem);
+  }
+  if (ehColunaOrdemMunicipios(ordem)) {
+    return {
+      coluna: ordem,
+      crescente: direcaoInicialOrdemMunicipios(ordem),
+    };
+  }
+  return { ...ORDEM_MUNICIPIOS_PADRAO };
+}
+
+/** Duas ordenações descrevem o mesmo critério? */
+export function ordensMunicipiosIguais(
+  a: EstadoOrdemMunicipios,
+  b: EstadoOrdemMunicipios,
+): boolean {
+  return a.coluna === b.coluna && a.crescente === b.crescente;
+}
+
+/**
+ * Serializa a ordenação ativa: omite o padrão (indicador desc); usa `asc` /
+ * `desc` legados quando a coluna é o indicador; senão `ordem=<coluna>` e
+ * `dir=` só quando a direção difere do 1º clique da coluna.
+ */
+export function serializarOrdemMunicipios(ordem: EstadoOrdemMunicipios): {
+  ordem?: string;
+  dir?: string;
+} {
+  const o = normalizarOrdemMunicipios(ordem);
+  if (o.coluna === "valor" && !o.crescente) return {};
+  if (o.coluna === "valor" && o.crescente) return { ordem: "asc" };
+  const padrao = direcaoInicialOrdemMunicipios(o.coluna);
+  const out: { ordem: string; dir?: string } = { ordem: o.coluna };
+  if (o.crescente !== padrao) out.dir = o.crescente ? "asc" : "desc";
+  return out;
+}
 
 /**
  * Faixa populacional (porte) do município. `""` = todos os portes.
@@ -45,7 +169,7 @@ export interface EstadoRankingMunicipios {
   pop: number;
   /** Porte (faixa populacional); `""` = todos. */
   porte: PorteMunicipio;
-  ordem: OrdemMunicipios;
+  ordem: EstadoOrdemMunicipios;
 }
 
 /**
@@ -206,7 +330,7 @@ export const ESTADO_PADRAO: EstadoRankingMunicipios = {
   uf: null,
   pop: 0,
   porte: "",
-  ordem: "desc",
+  ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
 };
 
 /**
@@ -222,7 +346,7 @@ export interface PresetRankingMunicipios {
   rotulo: string;
   indicador: IndicadorMunicipios;
   tipo: string;
-  ordem: OrdemMunicipios;
+  ordem: EstadoOrdemMunicipios;
   /** População mínima aplicada ao ativar o preset (quando `estado.porte === ""`). */
   pop: number;
 }
@@ -239,7 +363,7 @@ export const PRESETS_RANKING_MUNICIPIOS: readonly PresetRankingMunicipios[] = [
     rotulo: "Maior frota",
     indicador: "total",
     tipo: "TOTAL",
-    ordem: "desc",
+    ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
     pop: 0,
   },
   {
@@ -247,7 +371,7 @@ export const PRESETS_RANKING_MUNICIPIOS: readonly PresetRankingMunicipios[] = [
     rotulo: "Carros / 1.000 hab.",
     indicador: "automoveis-por-mil",
     tipo: "TOTAL",
-    ordem: "desc",
+    ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
     pop: POP_PRESET_RANKING,
   },
   {
@@ -255,7 +379,7 @@ export const PRESETS_RANKING_MUNICIPIOS: readonly PresetRankingMunicipios[] = [
     rotulo: "Motos (% da frota)",
     indicador: "motos-pct",
     tipo: "TOTAL",
-    ordem: "desc",
+    ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
     pop: POP_PRESET_RANKING,
   },
   {
@@ -263,7 +387,7 @@ export const PRESETS_RANKING_MUNICIPIOS: readonly PresetRankingMunicipios[] = [
     rotulo: "Caminhões (% da frota)",
     indicador: "tipo-pct",
     tipo: "CAMINHAO",
-    ordem: "desc",
+    ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
     pop: POP_PRESET_RANKING,
   },
   {
@@ -271,7 +395,7 @@ export const PRESETS_RANKING_MUNICIPIOS: readonly PresetRankingMunicipios[] = [
     rotulo: "Crescimento 2013–2026",
     indicador: "crescimento",
     tipo: "TOTAL",
-    ordem: "desc",
+    ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
     pop: POP_PRESET_RANKING,
   },
   {
@@ -279,7 +403,7 @@ export const PRESETS_RANKING_MUNICIPIOS: readonly PresetRankingMunicipios[] = [
     rotulo: "Elétricos e híbridos",
     indicador: "eletricos",
     tipo: "TOTAL",
-    ordem: "desc",
+    ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
     pop: POP_PRESET_RANKING,
   },
 ];
@@ -296,11 +420,12 @@ export function presetRankingMunicipiosAtivo(
     estado.tipo,
     estado.indicador,
   );
+  const ordem = normalizarOrdemMunicipios(estado.ordem);
   for (const p of PRESETS_RANKING_MUNICIPIOS) {
     if (
       p.indicador === indicador &&
       p.tipo === tipo &&
-      p.ordem === estado.ordem
+      ordensMunicipiosIguais(p.ordem, ordem)
     ) {
       return p.id;
     }
@@ -324,7 +449,7 @@ export function aplicarPresetRankingMunicipios(
     ...estado,
     indicador,
     tipo,
-    ordem: preset.ordem,
+    ordem: { ...preset.ordem },
     pop: estado.porte ? 0 : preset.pop,
   };
 }
@@ -543,7 +668,24 @@ export function lerEstadoRankingMunicipios(
   const pop = Number(p.get("pop"));
   if (FAIXAS_POPULACAO.some((f) => f.minimo === pop && pop > 0)) e.pop = pop;
   e.porte = porteValido(p.get("porte"));
-  if (p.get("ordem") === "asc") e.ordem = "asc";
+  const ordemRaw = p.get("ordem") ?? "";
+  const dir = p.get("dir");
+  if (ordemRaw === "asc" || ordemRaw === "desc") {
+    e.ordem = estadoOrdemDeDirecaoMunicipios(ordemRaw);
+    if (dir === "asc" || dir === "desc") {
+      e.ordem = { ...e.ordem, crescente: dir === "asc" };
+    }
+  } else if (ehColunaOrdemMunicipios(ordemRaw)) {
+    e.ordem = {
+      coluna: ordemRaw,
+      crescente:
+        dir === "asc"
+          ? true
+          : dir === "desc"
+            ? false
+            : direcaoInicialOrdemMunicipios(ordemRaw),
+    };
+  }
   return e;
 }
 
@@ -558,7 +700,9 @@ export function hashRankingMunicipios(e: EstadoRankingMunicipios): string {
   else if (regiao) p.set("regiao", regiao);
   if (e.pop > 0) p.set("pop", String(e.pop));
   if (e.porte) p.set("porte", e.porte);
-  if (e.ordem !== ESTADO_PADRAO.ordem) p.set("ordem", e.ordem);
+  const ser = serializarOrdemMunicipios(e.ordem);
+  if (ser.ordem) p.set("ordem", ser.ordem);
+  if (ser.dir) p.set("dir", ser.dir);
   const q = p.toString();
   return "#/ranking/municipios" + (q ? "?" + q : "");
 }
@@ -579,7 +723,7 @@ export function hrefRankingTipoVeiculo(
     uf,
     pop: 0,
     porte: "",
-    ordem: "desc",
+    ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
   });
 }
 
@@ -904,16 +1048,60 @@ export function montarRankingMunicipios(
     };
     (l.valor === null ? semValor : linhas).push(l);
   }
-  const sinal = estado.ordem === "asc" ? 1 : -1;
-  linhas.sort(
-    (a, b) =>
-      sinal * (a.valor! - b.valor!) || a.nome.localeCompare(b.nome, "pt-BR"),
-  );
-  linhas.forEach((l, i) => {
+  const ordenadas = ordenarLinhasRankingMunicipios(linhas, estado.ordem);
+  ordenadas.forEach((l, i) => {
     l.posicao = i + 1;
   });
   semValor.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  return { linhas, semValor };
+  return { linhas: ordenadas, semValor };
+}
+
+/**
+ * Ordena linhas do ranking por qualquer coluna. Nulls ficam no fim.
+ * Desempate: valor desc, depois nome A–Z, depois código IBGE.
+ * Não muta a lista original.
+ */
+export function ordenarLinhasRankingMunicipios(
+  linhas: readonly LinhaRankingMunicipio[],
+  ordem: EstadoOrdemMunicipios | DirecaoOrdemMunicipios | string,
+): LinhaRankingMunicipio[] {
+  const { coluna, crescente } = normalizarOrdemMunicipios(ordem);
+  const desempate = (a: LinhaRankingMunicipio, b: LinhaRankingMunicipio) => {
+    const va = a.valor;
+    const vb = b.valor;
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va !== null && vb !== null && va !== vb) return vb - va;
+    return (
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo, "pt-BR")
+    );
+  };
+  const valorTexto = (l: LinhaRankingMunicipio): string => {
+    if (coluna === "municipio") return l.nome;
+    return l.uf;
+  };
+  const valorNum = (l: LinhaRankingMunicipio): number | null => {
+    if (coluna === "valor") return l.valor;
+    if (coluna === "total") return l.total;
+    if (coluna === "populacao") return l.populacao;
+    return null;
+  };
+  return [...linhas].sort((a, b) => {
+    if (coluna === "municipio" || coluna === "uf") {
+      const c = valorTexto(a).localeCompare(valorTexto(b), "pt-BR");
+      return (crescente ? c : -c) || desempate(a, b);
+    }
+    const va = valorNum(a);
+    const vb = valorNum(b);
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    const primario = crescente
+      ? (va as number) - (vb as number)
+      : (vb as number) - (va as number);
+    return primario || desempate(a, b);
+  });
 }
 
 function numeroCsv(v: number, casas: number): string {
@@ -972,6 +1160,12 @@ export function nomeArquivoCsv(estado: EstadoRankingMunicipios): string {
     estado.tipo,
     estado.indicador,
   );
+  const ordem = normalizarOrdemMunicipios(estado.ordem);
+  const sufixoOrdem = (() => {
+    if (ordem.coluna === "valor") return ordem.crescente ? "menores" : null;
+    const dir = ordem.crescente ? "asc" : "desc";
+    return ordem.coluna + "-" + dir;
+  })();
   return (
     [
       "ranking-municipios",
@@ -980,7 +1174,7 @@ export function nomeArquivoCsv(estado: EstadoRankingMunicipios): string {
       uf ? uf.toLowerCase() : regiao ? regiao : "brasil",
       estado.pop > 0 ? "pop-" + estado.pop : null,
       estado.porte ? "porte-" + estado.porte : null,
-      estado.ordem === "asc" ? "menores" : null,
+      sufixoOrdem,
     ]
       .filter(Boolean)
       .join("-") + ".csv"
@@ -1038,7 +1232,7 @@ export function abasRanking(
         uf,
         pop: 0,
         porte: "",
-        ordem: "desc",
+        ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
       }),
       "Municípios",
     ) +

@@ -197,7 +197,10 @@ export function subtituloCartaoRankingMunicipios(
   if (busca) partes.push(`busca “${busca}”`);
   if (opcoes.soFavoritas) partes.push("só favoritas");
 
-  partes.push(estado.ordem === "asc" ? "menores" : "maiores");
+  const ordem = estado.ordem;
+  const crescente =
+    typeof ordem === "object" ? !!ordem.crescente : ordem === "asc";
+  partes.push(crescente ? "menores" : "maiores");
   return partes.join(" · ");
 }
 
@@ -261,7 +264,12 @@ export function partesArquivoCartaoRankingMunicipios(
         : "brasil",
     estado.pop > 0 ? "pop-" + estado.pop : "",
     estado.porte ? "porte-" + estado.porte : "",
-    estado.ordem === "asc" ? "menores" : "",
+    (() => {
+      const ordem = estado.ordem;
+      const crescente =
+        typeof ordem === "object" ? !!ordem.crescente : ordem === "asc";
+      return crescente ? "menores" : "";
+    })(),
   ].filter((p) => p.length > 0);
 }
 

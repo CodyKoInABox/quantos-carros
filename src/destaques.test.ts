@@ -391,7 +391,7 @@ describe("montarDestaques com recorte", () => {
         uf: filtro.uf,
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
-        ordem: "desc",
+        ordem: { coluna: "valor", crescente: false },
       }),
     ).toContain("uf=pr");
     expect(
@@ -402,7 +402,7 @@ describe("montarDestaques com recorte", () => {
         uf: null,
         pop: POP_MINIMA_DESTAQUES,
         porte: "",
-        ordem: "desc",
+        ordem: { coluna: "valor", crescente: false },
       }),
     ).toContain("regiao=nordeste");
   });

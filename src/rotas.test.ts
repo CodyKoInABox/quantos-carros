@@ -138,6 +138,7 @@ describe("rotas de ranking", () => {
     expect(lerRota("#/ranking/estadosx")).toEqual({ pagina: "mapa" });
   });
   it("lê a aba Municípios com filtro de região", () => {
+    const ordemPadrao = { coluna: "valor", crescente: false };
     expect(lerRota("#/ranking/municipios")).toEqual({
       pagina: "ranking-municipios",
       estado: {
@@ -147,7 +148,7 @@ describe("rotas de ranking", () => {
         uf: null,
         pop: 0,
         porte: "",
-        ordem: "desc",
+        ordem: ordemPadrao,
       },
     });
     expect(
@@ -161,7 +162,7 @@ describe("rotas de ranking", () => {
         uf: null,
         pop: 0,
         porte: "",
-        ordem: "desc",
+        ordem: ordemPadrao,
       },
     });
     expect(lerRota("#/ranking/municipios?regiao=nordeste&uf=ba")).toEqual({
@@ -173,7 +174,7 @@ describe("rotas de ranking", () => {
         uf: "BA",
         pop: 0,
         porte: "",
-        ordem: "desc",
+        ordem: ordemPadrao,
       },
     });
   });

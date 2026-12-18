@@ -168,10 +168,14 @@ export function presetRankingEstadosAtivo(
     estado.indicador,
   );
   for (const p of PRESETS_RANKING_ESTADOS) {
+    // Presets de municípios usam {coluna, crescente}; estados só têm direção
+    // do indicador — casa quando a coluna é o valor e a direção coincide.
+    const dirPreset: OrdemEstados = p.ordem.crescente ? "asc" : "desc";
     if (
       p.indicador === indicador &&
       p.tipo === tipo &&
-      p.ordem === estado.ordem
+      p.ordem.coluna === "valor" &&
+      dirPreset === estado.ordem
     ) {
       return p.id;
     }
@@ -196,7 +200,8 @@ export function aplicarPresetRankingEstados(
     ...estado,
     indicador,
     tipo,
-    ordem: preset.ordem,
+    // Presets de municípios usam {coluna, crescente}; estados guardam só a direção.
+    ordem: preset.ordem.crescente ? "asc" : "desc",
     ordenarPor: "valor",
   };
 }
