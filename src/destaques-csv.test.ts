@@ -732,9 +732,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     const sr = l.filter((x) =>
       x.startsWith("Mais veículos sem restrição (%);"),
     );
-    const bt = l.filter((x) =>
-      x.startsWith("Mais benefício tributário (%);"),
-    );
+    const bt = l.filter((x) => x.startsWith("Mais benefício tributário (%);"));
     expect(af.length).toBe(3);
     expect(rj.length).toBe(3);
     expect(rf.length).toBe(3);
@@ -849,9 +847,9 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     expect(
       l.some((x) => x.startsWith("Mais veículos sem restrição (%);")),
     ).toBe(true);
-    expect(
-      l.some((x) => x.startsWith("Mais benefício tributário (%);")),
-    ).toBe(true);
+    expect(l.some((x) => x.startsWith("Mais benefício tributário (%);"))).toBe(
+      true,
+    );
     expect(
       l.some((x) => x.startsWith("Mais veículos com restrição judicial (%);")),
     ).toBe(true);
@@ -880,9 +878,9 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     expect(
       l.some((x) => x.startsWith("Mais veículos sem restrição (%);")),
     ).toBe(false);
-    expect(
-      l.some((x) => x.startsWith("Mais benefício tributário (%);")),
-    ).toBe(false);
+    expect(l.some((x) => x.startsWith("Mais benefício tributário (%);"))).toBe(
+      false,
+    );
   });
 });
 
