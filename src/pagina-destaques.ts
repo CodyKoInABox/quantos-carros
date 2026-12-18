@@ -51,10 +51,12 @@ import {
   linkMapaAutomoveisPct,
   linkMapaCaminhoesPct,
   linkMapaCaminhonetesPct,
+  linkMapaCombustivel,
   linkMapaCrescimento,
   linkMapaMotosPct,
   linkMapaOnibusPct,
   montarDestaques,
+  SLUG_DIESEL,
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
   temRecorteDestaques,
@@ -396,7 +398,11 @@ function cartaoPodio(opcoes: {
   titulo: string;
   linhas: RecordeMunicipio[];
   formato: "por-mil" | "pct" | "pct-variacao";
-  indicadorRanking:
+  /**
+   * Indicador do “Ver ranking”. Omitir quando o cartão só tem mapa
+   * (ex.: diesel / GNV — sem indicador dedicado no ranking de municípios).
+   */
+  indicadorRanking?:
     | "automoveis-por-mil"
     | "motocicletas-por-mil"
     | "motos-pct"
@@ -422,13 +428,17 @@ function cartaoPodio(opcoes: {
     acoes: [
       compararTop3(opcoes.linhas),
       ...(opcoes.acoesExtra ?? []),
-      verRanking(
-        opcoes.indicadorRanking,
-        opcoes.filtro,
-        POP_MINIMA_DESTAQUES,
-        opcoes.ordemRanking ?? "desc",
-        opcoes.tipoRanking ?? "TOTAL",
-      ),
+      ...(opcoes.indicadorRanking
+        ? [
+            verRanking(
+              opcoes.indicadorRanking,
+              opcoes.filtro,
+              POP_MINIMA_DESTAQUES,
+              opcoes.ordemRanking ?? "desc",
+              opcoes.tipoRanking ?? "TOTAL",
+            ),
+          ]
+        : []),
     ],
   });
 }
@@ -944,6 +954,36 @@ function htmlEvolucao(
         ),
       })
     : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais elétricos e híbridos (%)</h4><p class="carregando-mm">Carregando o perfil de combustível…</p></article>`;
+  const diesel = combustivelPronto
+    ? cartaoPodio({
+        titulo: "Mais veículos a diesel (%)",
+        linhas: d.diesel,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria Diesel (slug ${SLUG_DIESEL}) — sem diesel/elétrico nem misturas com GNV.`,
+          notaPisoRecorte(d.diesel, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaCombustivel(window.location.pathname, SLUG_DIESEL, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos a diesel (%)</h4><p class="carregando-mm">Carregando o perfil de combustível…</p></article>`;
+  const gnv = combustivelPronto
+    ? cartaoPodio({
+        titulo: "Mais veículos a GNV (%)",
+        linhas: d.gnv,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Soma de todas as categorias com gás natural veicular (GNV), inclusive misturas.`,
+          notaPisoRecorte(d.gnv, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaCombustivel(window.location.pathname, "gas-natural-veicular", filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos a GNV (%)</h4><p class="carregando-mm">Carregando o perfil de combustível…</p></article>`;
   const tituloCor = "Cor predominante" + sufixoNacional(filtro);
   const tituloComb = "Combustível predominante" + sufixoNacional(filtro);
   const cor = d.corPredominante
@@ -952,7 +992,7 @@ function htmlEvolucao(
   const comb = d.combustivelPredominante
     ? cartaoCategoria(tituloComb, d.combustivelPredominante, "combustivel")
     : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">${esc(tituloComb)}</h4><p class="carregando-mm">Carregando…</p></article>`;
-  return carregando + elet + cor + comb;
+  return carregando + elet + diesel + gnv + cor + comb;
 }
 
 function htmlMarcas(

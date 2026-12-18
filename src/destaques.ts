@@ -5,6 +5,7 @@
 
 import type { Dados } from "./dados";
 import type { CategoriaDim, NacionalDim } from "./dim";
+import type { MapaDim } from "./dim-mapa";
 import {
   exclusivosDoBrasil,
   filtrarExclusivosPorGrupo,
@@ -303,6 +304,16 @@ export interface DestaquesCalculados {
   menosVeiculosPorMil: RecordeMunicipio[];
   crescimento: RecordeMunicipio[];
   eletricos: RecordeMunicipio[];
+  /**
+   * Mais veículos a diesel (%) — só a categoria `diesel` (≥ 50 mil hab.).
+   * Reusa o mesmo `combustivel.json` dos elétricos (sem download extra).
+   */
+  diesel: RecordeMunicipio[];
+  /**
+   * Mais veículos a GNV (%) — soma das categorias com gás natural (≥ 50 mil
+   * hab.). Reusa o mesmo `combustivel.json` dos elétricos.
+   */
+  gnv: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
   modelos: ItemModeloDestaque[];
   /** Top carros exclusivos (superesportivos / alto luxo / etc.). */
@@ -442,6 +453,129 @@ export function linkMapaCaminhonetesPct(
   p.set("metrica", "pct");
   anexarFocoMapa(p, filtro);
   return `${pathname}?${p.toString()}`;
+}
+
+/**
+ * Link do mapa na dimensão combustível (ex.: `?dim=combustivel&valor=diesel`).
+ * Usado pelos cartões de diesel / GNV — não há indicador de ranking dedicado.
+ */
+export function linkMapaCombustivel(
+  pathname: string,
+  valor: string,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+): string {
+  const p = new URLSearchParams();
+  p.set("dim", "combustivel");
+  p.set("valor", valor);
+  anexarFocoMapa(p, filtro);
+  return `${pathname}?${p.toString()}`;
+}
+
+/**
+ * Categoria Diesel pura (`slug === "diesel"`). Misturas (diesel/elétrico,
+ * diesel/GNV) ficam de fora — o cartão deixa isso explícito na nota.
+ */
+export const SLUG_DIESEL = "diesel";
+
+export const SLUGS_DIESEL: readonly string[] = [SLUG_DIESEL];
+
+/**
+ * Categorias com gás natural veicular (GNV) / gás natural / metano / GNL,
+ * conforme `public/data/dim/meta.json`. Inclui misturas (gasolina+GNV,
+ * diesel+GNV, híbrido+GNV, flex+GNV etc.).
+ */
+export const SLUGS_GNV: readonly string[] = [
+  "gas-natural-veicular",
+  "gasolina-alcool-gas-natural",
+  "gasolina-gas-natural-veicular",
+  "alcool-gas-natural-veicular",
+  "diesel-gas-natural-veicular",
+  "hibrido-gas-natural-veicular",
+  "gasol-gas-natural-combustivel",
+  "alcool-gas-natural-combustivel",
+  "diesel-gas-natural-combustivel",
+  "gas-metano",
+  "gas-natural-liquefeito",
+];
+
+const SET_DIESEL = new Set<string>(SLUGS_DIESEL);
+const SET_GNV = new Set<string>(SLUGS_GNV);
+
+/** `true` só para a categoria Diesel pura (`diesel`). */
+export function ehCategoriaDiesel(slug: string): boolean {
+  return SET_DIESEL.has(slug);
+}
+
+/** `true` para qualquer categoria de GNV / gás natural do meta. */
+export function ehCategoriaGnv(slug: string): boolean {
+  return SET_GNV.has(slug);
+}
+
+/**
+ * Participação (%) dos slugs pedidos na frota de combustível do município.
+ * Mesmo critério de `eletricosPorCodigo`: denominador = soma de todas as
+ * categorias da linha (inclui `sem-informacao` / `nao-identificado` se
+ * presentes no mapa).
+ */
+export function pctSlugsCombustivelPorCodigo(
+  mapa: MapaDim,
+  categorias: readonly string[],
+  slugs: readonly string[],
+): Map<string, number | null> {
+  const indices = slugs.map((s) => categorias.indexOf(s)).filter((i) => i >= 0);
+  if (indices.length === 0)
+    throw new Error("Nenhuma categoria de combustível encontrada nos slugs");
+  const out = new Map<string, number | null>();
+  mapa.municipios.forEach((codigo, i) => {
+    const linha = mapa.v[i] ?? [];
+    const total = linha.reduce((a, b) => a + b, 0);
+    const parte = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    out.set(String(codigo), total > 0 ? (parte / total) * 100 : null);
+  });
+  return out;
+}
+
+/**
+ * Top N municípios por % de combustível (slugs), com piso populacional e
+ * recorte Brasil / região / UF — espelha `topDoRanking` + `eletricos`.
+ */
+export function topPorPctCombustivel(
+  dados: Dados,
+  mapa: MapaDim,
+  categorias: readonly string[],
+  slugs: readonly string[],
+  n = 3,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+  pop = POP_MINIMA_DESTAQUES,
+): RecordeMunicipio[] {
+  const pctMap = pctSlugsCombustivelPorCodigo(mapa, categorias, slugs);
+  const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
+  const ufsRegiao =
+    !uf && regiao ? new Set(regiaoPorSlug(regiao)?.ufs ?? []) : null;
+  const cTotal = dados.frota.colunas.indexOf("TOTAL");
+  const linhas: RecordeMunicipio[] = [];
+  for (const [codigo, m] of Object.entries(dados.municipios)) {
+    if (uf && m.uf !== uf) continue;
+    if (ufsRegiao && !ufsRegiao.has(m.uf)) continue;
+    if (pop > 0 && m.populacao < pop) continue;
+    const valor = pctMap.get(codigo);
+    if (valor === null || valor === undefined) continue;
+    linhas.push({
+      codigo,
+      nome: m.nome,
+      uf: m.uf,
+      populacao: m.populacao,
+      total: dados.frota.municipios[codigo]?.[cTotal] ?? 0,
+      valor,
+    });
+  }
+  linhas.sort(
+    (a, b) =>
+      b.valor - a.valor ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo, "pt-BR"),
+  );
+  return linhas.slice(0, n);
 }
 
 /** Ranking explorável de marcas/modelos já na aba `modelos`. */
@@ -1160,6 +1294,30 @@ export function montarDestaques(
         )
       : [];
 
+  const diesel =
+    extras.combustivel != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.combustivel.mapa,
+          extras.combustivel.categorias,
+          SLUGS_DIESEL,
+          3,
+          f,
+        )
+      : [];
+
+  const gnv =
+    extras.combustivel != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.combustivel.mapa,
+          extras.combustivel.categorias,
+          SLUGS_GNV,
+          3,
+          f,
+        )
+      : [];
+
   const marcas = extras.indice ? topMarcas(extras.indice, 3) : [];
   const modelos = extras.indice ? topModelos(extras.indice, 3) : [];
   const exclusivasCarros = extras.indice
@@ -1227,6 +1385,8 @@ export function montarDestaques(
     menosVeiculosPorMil,
     crescimento,
     eletricos,
+    diesel,
+    gnv,
     marcas,
     modelos,
     exclusivasCarros,
