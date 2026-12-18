@@ -6,33 +6,43 @@ import {
   lerComModeloDoHash,
   somarModelosDefinidos,
 } from "./dados-mm";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarDecimal,
+  formatarInteiro,
+  formatarMes,
+  formatarPorMil,
+} from "./format";
 import { esc } from "./html";
 import { lerFavoritos } from "./favoritos";
 import { montarLista } from "./lista";
 import type { LinhaLista } from "./lista";
 import {
+  agregarRegioesDeUfs,
   agrupar,
   cidadesDoRanking,
   linkCompararTopCidadesMM,
   linkCompararTopEstadosMM,
   linkCompararTopModelos,
+  linkCompararTopRegioesMM,
   montarGeografia,
   ORDENS_GRUPOS_MM,
   ordenarGruposMM,
-  porRegiao,
+  ordenarRegioesMM,
   porUf,
   rotuloCompararTopCidadesMM,
   rotuloCompararTopEstadosMM,
   rotuloCompararTopModelos,
+  rotuloCompararTopRegioesMM,
   somarCidades,
   valorBarraGrupoMM,
+  valorBarraRegiaoMM,
 } from "./mm-geo";
 import type {
   CidadeNoRanking,
   Geografia,
   Grupo,
   OrdemGruposMM,
+  RegiaoMM,
 } from "./mm-geo";
 import {
   agruparAnos,
@@ -72,7 +82,6 @@ import {
   hashMunicipio,
   hashRanking,
   hashRegiao,
-  slugNome,
 } from "./rotas";
 
 /** População mínima para entrar no ranking "por 1.000 hab." (evita distorção de cidades minúsculas). */
@@ -127,22 +136,29 @@ interface Ctx {
   geo: Geografia;
   alvo: Alvo;
   ufs: Grupo[];
-  regioes: Grupo[];
+  regioes: RegiaoMM[];
   cidades: CidadeNoRanking[];
   populacaoBr: number;
   frotaBr: number;
   anoRef: number;
 }
 
+const pctRegiao = new Intl.NumberFormat("pt-BR", {
+  style: "percent",
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
 function montarCtx(dados: Dados, indice: IndiceMM, alvo: Alvo): Ctx {
   const geo = geografia(dados);
+  const ufs = agrupar(geo, alvo.porPosicao, porUf(geo));
   return {
     dados,
     indice,
     geo,
     alvo,
-    ufs: agrupar(geo, alvo.porPosicao, porUf(geo)),
-    regioes: agrupar(geo, alvo.porPosicao, porRegiao(geo)),
+    ufs,
+    regioes: agregarRegioesDeUfs(ufs, alvo.total),
     cidades: cidadesDoRanking(geo, alvo.porPosicao),
     populacaoBr: geo.populacao.reduce((a, b) => a + b, 0),
     frotaBr: geo.frota.reduce((a, b) => a + b, 0),
@@ -189,10 +205,10 @@ function secaoDestaques(c: Ctx): string {
         ").",
     );
   }
-  const r = c.regioes[0];
+  const r = c.regioes.find((x) => x.total > 0);
   if (r && alvo.total > 0)
     frases.push(
-      `A região <strong>${esc(r.chave)}</strong> concentra ${pct(r.qtd, alvo.total)} dos veículos d${alvo.artigo}.`,
+      `A região <strong>${esc(r.nome)}</strong> concentra ${pct(r.total, alvo.total)} dos veículos d${alvo.artigo}.`,
     );
   const topAbs = c.cidades.slice().sort((a, b) => b.qtd - a.qtd)[0];
   if (topAbs)
@@ -328,16 +344,70 @@ function nomeEstado(c: Ctx): (k: string) => string {
   return (k) => `${c.dados.meta.ufs[k] ?? k} (${k})`;
 }
 
+function barraRegiaoGeo(pctBarra: number): string {
+  const w = Math.max(0, Math.min(100, pctBarra));
+  return (
+    `<span class="exc-barra exc-geo-barra" aria-hidden="true">` +
+    `<span class="exc-barra-preenchida" style="width:${w.toFixed(1)}%"></span>` +
+    `</span>`
+  );
+}
+
+function listaRegioesMM(
+  regioes: readonly RegiaoMM[],
+  ordem: OrdemGruposMM,
+  shareBr: number,
+): string {
+  const ordenadas = ordenarRegioesMM(regioes, ordem, shareBr);
+  const valores = ordenadas.map((r) => valorBarraRegiaoMM(r, ordem, shareBr));
+  const max = Math.max(0, ...valores);
+  return (
+    `<ol class="exc-geo-lista" data-mm-reg-lista>` +
+    ordenadas
+      .map((r, i) => {
+        const pctBarra = max > 0 ? (valores[i]! / max) * 100 : 0;
+        return (
+          `<li class="exc-geo-item">` +
+          `<span class="exc-geo-pos">${esc(formatarInteiro(i + 1))}.</span>` +
+          `<a class="exc-geo-nome" href="${esc(hashRegiao(r.slug))}">${esc(r.nome)}</a>` +
+          barraRegiaoGeo(pctBarra) +
+          `<span class="exc-geo-nums">` +
+          `${esc(formatarInteiro(r.total))}` +
+          ` · ${esc(formatarDecimal(r.por100Mil))}/100&nbsp;mil` +
+          ` · ${esc(pctRegiao.format(r.pct))}` +
+          `</span></li>`
+        );
+      })
+      .join("") +
+    `</ol>`
+  );
+}
+
+function cabecalhoRegioesMM(c: Ctx, ordem: OrdemGruposMM = "qtd"): string {
+  const comparar = linkCompararTopRegioesMM(
+    c.regioes,
+    ordem,
+    c.alvo.total,
+    c.frotaBr,
+  );
+  return (
+    `<div class="exc-geo-subcab mm-subcabecalho">` +
+    `<h3>Por região</h3>` +
+    (comparar
+      ? `<a class="cmp-link-cidade" data-mm-reg-comparar href="${esc(comparar.href)}">${esc(rotuloCompararTopRegioesMM(comparar.n))}</a>`
+      : `<a class="cmp-link-cidade" data-mm-reg-comparar hidden href="#"></a>`) +
+    `</div>`
+  );
+}
+
 function secaoGeografia(c: Ctx): string {
   const nomeUf = nomeEstado(c);
+  const shareBr = c.frotaBr > 0 ? c.alvo.total / c.frotaBr : 0;
   return (
-    `<section class="secao"><h3>Por região</h3>${tabelaGrupos(
-      c,
-      c.regioes,
-      "Região",
-      (k) => k,
-      (k) => hashRegiao(slugNome(k)),
-    )}</section>` +
+    `<section class="secao exc-geo-bloco">` +
+    cabecalhoRegioesMM(c) +
+    listaRegioesMM(c.regioes, "qtd", shareBr) +
+    `</section>` +
     `<section class="secao"><h3>Por estado</h3>${seletorOrdemEstados(c)}` +
     tabelaGrupos(c, c.ufs, "Estado", nomeUf, hashEstado, "qtd", true) +
     `<p class="nota">"% da frota local" e "vs. Brasil" usam a frota total do lugar (arquivo por tipo do SENATRAN) como base.</p></section>`
@@ -468,6 +538,8 @@ function ligarOrdenacaoEstados(el: HTMLElement, c: Ctx): void {
   const linkComparar = el.querySelector<HTMLAnchorElement>(
     "[data-mm-uf-comparar]",
   );
+  const linkReg = el.querySelector<HTMLAnchorElement>("[data-mm-reg-comparar]");
+  const shareBr = c.frotaBr > 0 ? c.alvo.total / c.frotaBr : 0;
   const aplicar = () => {
     const ordem = (sel.value as OrdemGruposMM) || "qtd";
     thead.innerHTML = cabecalhoGrupos("Estado", ordem);
@@ -486,6 +558,28 @@ function ligarOrdenacaoEstados(el: HTMLElement, c: Ctx): void {
         linkComparar.hidden = false;
       } else {
         linkComparar.hidden = true;
+      }
+    }
+    const listaReg = el.querySelector<HTMLOListElement>("[data-mm-reg-lista]");
+    if (listaReg) {
+      const nova = document.createElement("div");
+      nova.innerHTML = listaRegioesMM(c.regioes, ordem, shareBr);
+      const ol = nova.firstElementChild;
+      if (ol) listaReg.replaceWith(ol);
+    }
+    if (linkReg) {
+      const compararReg = linkCompararTopRegioesMM(
+        c.regioes,
+        ordem,
+        c.alvo.total,
+        c.frotaBr,
+      );
+      if (compararReg) {
+        linkReg.href = compararReg.href;
+        linkReg.textContent = rotuloCompararTopRegioesMM(compararReg.n);
+        linkReg.hidden = false;
+      } else {
+        linkReg.hidden = true;
       }
     }
   };
