@@ -133,6 +133,8 @@ function baseDestaques(
     modelosMaisAntigos: [],
     marcasMaisImportadas: [],
     marcasMaisEspalhadas: [],
+    modelosMaisImportados: [],
+    modelosMaisEspalhados: [],
     corPredominante: null,
     combustivelPredominante: null,
     ...parcial,
