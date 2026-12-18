@@ -3,6 +3,13 @@
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import { gerarCsv, numeroCsv } from "./csv";
+import {
+  aplicarOrdEmParams,
+  formatarOrdUrl,
+  lerOrdDoHash,
+  type DirecaoOrdUrl,
+  type EstadoOrdUrl,
+} from "./ordenacao-url";
 import { municipioNoPorte } from "./ranking-municipios";
 import type { PorteMunicipio } from "./ranking-municipios";
 import type { MunicipioLugar } from "./regiao-estado";
@@ -55,15 +62,54 @@ export function lerBuscaMunicipiosLugar(hash: string): string {
     .slice(0, MAX_BUSCA_MUNICIPIOS_LUGAR);
 }
 
+/** Ordenação padrão da tabela de municípios (mais veículos). */
+export const ORD_MUNICIPIOS_LUGAR_PADRAO: EstadoOrdUrl<OrdemMunicipiosEstado> =
+  {
+    coluna: "total",
+    direcao: "desc",
+  };
+
+/** Colunas clicáveis da tabela principal (sem `crescimento`, só com série). */
+const COLUNAS_ORD_MUNICIPIOS_LUGAR: readonly OrdemMunicipiosEstado[] = [
+  "total",
+  "porMil",
+  "populacao",
+  "nome",
+];
+
+/** Direção inicial por coluna (nome A–Z; métricas maior → menor). */
+export function direcaoPadraoOrdMunicipiosLugar(
+  coluna: OrdemMunicipiosEstado,
+): DirecaoOrdUrl {
+  return coluna === "nome" ? "asc" : "desc";
+}
+
+/**
+ * Lê a ordenação da tabela de municípios (`?ord=`). Coluna inválida → padrão
+ * (`total` desc). Fora de `#/estado` / `#/regiao`, devolve o padrão.
+ */
+export function lerOrdMunicipiosLugar(hash: string): OrdemMunicipiosEstado {
+  if (!ehRotaMunicipiosLugar(hash)) return ORD_MUNICIPIOS_LUGAR_PADRAO.coluna;
+  return lerOrdDoHash(
+    hash,
+    COLUNAS_ORD_MUNICIPIOS_LUGAR,
+    ORD_MUNICIPIOS_LUGAR_PADRAO,
+    direcaoPadraoOrdMunicipiosLugar,
+  ).coluna;
+}
+
 /**
  * Hash canônico de `#/estado/<uf>` ou `#/regiao/<slug>` com busca textual
- * opcional (`?q=` omitido quando vazio após trim). Preserva os demais query
- * params de `hashAtual` quando o path for o mesmo (ex.: `?com_modelo=1`).
+ * opcional (`?q=` omitido quando vazio após trim) e ordenação opcional
+ * (`?ord=` omitido no padrão). Preserva os demais query params de
+ * `hashAtual` quando o path for o mesmo (ex.: `?com_modelo=1`). Com `ord`
+ * indefinido, mantém `?ord=` já presente em `hashAtual`.
  */
 export function hashMunicipiosLugar(
   escopo: EscopoUrlMunicipiosLugar,
   q: string = "",
   hashAtual: string = "",
+  ord?: OrdemMunicipiosEstado,
 ): string {
   const base = pathMunicipiosLugar(escopo);
   const pathAtual = partesHash(hashAtual)[0].replace(/\/$/, "");
@@ -72,6 +118,20 @@ export function hashMunicipiosLugar(
   const busca = q.trim().slice(0, MAX_BUSCA_MUNICIPIOS_LUGAR);
   if (busca) p.set("q", busca);
   else p.delete("q");
+  if (ord !== undefined) {
+    const coluna = ehOrdemMunicipiosEstado(ord)
+      ? ord
+      : ORD_MUNICIPIOS_LUGAR_PADRAO.coluna;
+    const direcao = direcaoPadraoOrdMunicipiosLugar(coluna);
+    aplicarOrdEmParams(
+      p,
+      formatarOrdUrl(
+        { coluna, direcao },
+        ORD_MUNICIPIOS_LUGAR_PADRAO,
+        direcaoPadraoOrdMunicipiosLugar,
+      ),
+    );
+  }
   const qs = p.toString().replace(/\+/g, "%20");
   return base + (qs ? "?" + qs : "");
 }
@@ -80,22 +140,26 @@ export function hashMunicipiosLugar(
  * Atualiza o hash de `#/estado` / `#/regiao` via `history.replaceState` (não
  * `pushState`, para não poluir o histórico ao digitar letra a letra).
  * Retorna o hash canônico; só chama `replaceState` se mudou.
+ * `deps.ord` atualiza `?ord=`; omitido preserva o valor atual da URL.
  */
 export function sincronizarUrlMunicipiosLugar(
   escopo: EscopoUrlMunicipiosLugar,
   q: string,
   deps: {
-    hashAtual: string;
-    replaceState: (data: unknown, unused: string, url: string) => void;
-  } = {
-    hashAtual: typeof location !== "undefined" ? location.hash : "",
-    replaceState: (data, unused, url) => {
-      history.replaceState(data, unused, url);
-    },
-  },
+    hashAtual?: string;
+    replaceState?: (data: unknown, unused: string, url: string) => void;
+    ord?: OrdemMunicipiosEstado;
+  } = {},
 ): string {
-  const novo = hashMunicipiosLugar(escopo, q, deps.hashAtual);
-  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  const hashAtual =
+    deps.hashAtual ?? (typeof location !== "undefined" ? location.hash : "");
+  const replaceState =
+    deps.replaceState ??
+    ((data, unused, url) => {
+      history.replaceState(data, unused, url);
+    });
+  const novo = hashMunicipiosLugar(escopo, q, hashAtual, deps.ord);
+  if (novo !== hashAtual) replaceState(null, "", novo);
   return novo;
 }
 
