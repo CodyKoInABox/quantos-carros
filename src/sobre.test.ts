@@ -187,7 +187,7 @@ describe("página sobre", () => {
     expect(html).toContain("Só carros exclusivos / Só motos exclusivas");
     expect(html).toContain("?exclusivas=1 para carros");
     expect(html).toContain(
-      "refletido em resumo, CSV, cartão PNG e Comparar top 3, sem misturar os dois",
+      "refletido em resumo, CSV, cartão PNG e Comparar top 2/3, sem misturar os dois",
     );
     expect(html).toContain("#/comparar/marcas e #/comparar/modelos");
     expect(html).toContain("país de origem");
@@ -291,7 +291,7 @@ describe("página sobre", () => {
 
   it("menciona Baixar CSV completo em Destaques com Carros e Motos exclusivos separados", () => {
     expect(html).toContain(
-      "Baixar CSV completo do recorte (todas as seções não vazias, mantendo Carros exclusivos e Motos exclusivas separados; respeita ?tema=)",
+      "Baixar CSV completo do recorte (todas as seções não vazias, mantendo Carros exclusivos e Motos exclusivas separados; respeita ?tema= e a busca)",
     );
   });
 
@@ -397,6 +397,9 @@ describe("página sobre", () => {
     );
     expect(html).toContain("só quando a marca tem entradas genéricas");
     expect(html).toContain("na aba Modelos Ignorar");
+    expect(html).toContain(
+      "refletido em lista, resumo, CSV, cartão PNG e Comparar top 2/3",
+    );
     expect(html).toContain(
       "em #/comparar/marcas, Ignorar &quot;Sem modelo informado&quot; (?com_modelo=1, refletido em totais, CSV e cartão PNG)",
     );
@@ -506,10 +509,10 @@ describe("página sobre", () => {
 
   it("menciona ordenação clicável (aria-sort) nas 3 páginas de ranking", () => {
     expect(html).toContain(
-      "com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa), Copiar resumo, Ver no mapa",
+      "com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa), Comparar top 2/3 (acompanhando filtro e ordenação aria-sort), Copiar resumo, Ver no mapa",
     );
     expect(html).toContain(
-      "ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa), Copiar resumo, filtro Só carros exclusivos",
+      "ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa), Comparar top 2/3 (acompanhando filtro e ordenação; em modelos nunca inclui &quot;Sem modelo informado&quot;), Copiar resumo, filtro Só carros exclusivos",
     );
   });
 
@@ -557,7 +560,51 @@ describe("página sobre", () => {
     expect(html).toContain(
       "sincronizados com Baixar CSV, Copiar resumo e Cartão PNG",
     );
-    expect(html).toContain("respeita ?tema=");
+    expect(html).toContain("respeita ?tema= e a busca");
+  });
+
+  it("menciona busca de #/destaques sincronizada com CSV/resumo/PNG (?q=, slug, filtro no título, botões desabilitados)", () => {
+    expect(html).toContain("?q= via replaceState");
+    expect(html).toContain("slug no arquivo");
+    expect(html).toContain("filtro no título");
+    expect(html).toContain("botões desabilitados com 0 resultados");
+    expect(html).toContain(
+      "também sincronizada com Baixar CSV, Copiar resumo e Cartão PNG",
+    );
+  });
+
+  it("menciona ?q= via replaceState nos rankings e nas páginas territoriais", () => {
+    expect(html).toContain(
+      "filtro instantâneo por estado/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; preserva a posição real no ranking)",
+    );
+    expect(html).toContain(
+      "filtro instantâneo por nome (type=&quot;search&quot;, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; posição mantida no ranking completo)",
+    );
+    expect(html).toContain(
+      "filtro instantâneo por município/UF (?q= via replaceState; preserva a posição real)",
+    );
+    expect(html).toContain(
+      "a tabela de estados tem filtro instantâneo (type=&quot;search&quot; por nome/UF/região, contagem ao vivo, Limpar filtro e CSV sincronizado; ?q= via replaceState)",
+    );
+    expect(html).toContain(
+      "a tabela de municípios tem filtro instantâneo (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState)",
+    );
+  });
+
+  it("menciona Comparar top 2/3 dinâmico nas 3 páginas de ranking", () => {
+    expect(html).toContain(
+      "Comparar top 2/3 (acompanhando filtro e ordenação aria-sort)",
+    );
+    expect(html).toContain(
+      "Comparar top 2/3 (acompanhando filtro e ordenação; em modelos nunca inclui &quot;Sem modelo informado&quot;)",
+    );
+  });
+
+  it("menciona contagem ao vivo e CSV do catálogo de marcas em #/exclusivos", () => {
+    expect(html).toContain("Mostrando X de Y marcas");
+    expect(html).toContain(
+      "busca por marca/modelo/origem (contagem ao vivo Mostrando X de Y marcas, Limpar filtro e CSV do recorte; mantendo Carros e Motos separados)",
+    );
   });
 
   it("menciona filtro instantâneo padronizado nas tabelas (type=search, Limpar filtro, atalho f)", () => {
