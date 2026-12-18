@@ -184,6 +184,7 @@ describe("página sobre", () => {
     expect(html).toContain("país de origem");
     expect(html).toContain("Ferrari × Lamborghini × Porsche");
     expect(html).toContain("Porsche 911 × Ferrari 458");
+    expect(html).toContain("botão Sortear comparação");
   });
 
   it("menciona filtros UF/favoritas em marca/modelo, Só exclusivas no município, país e top 25/CSV em exclusivos", () => {

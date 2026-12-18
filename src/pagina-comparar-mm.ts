@@ -45,6 +45,11 @@ import {
 } from "./comparar-mm";
 import type { AbaMM, DadosItem, ItemMM, TopLugar } from "./comparar-mm";
 import {
+  botaoSortearComparacao,
+  listarElegiveisCompararMM,
+  sortearComparacaoMM,
+} from "./comparar-mm-aleatorio";
+import {
   buscarCatalogoExclusivoDeChave,
   renderizarOrigemClicavel,
   type ItemCatalogoExclusivo,
@@ -817,7 +822,7 @@ export async function renderizarComparadorMM(
 ): Promise<void> {
   const id = ++renderAtual;
   const comModelo = comModeloAtual(aba);
-  const barraVoltar = (comAcoes: boolean) =>
+  const barraVoltar = (comAcoes: boolean, botaoSortear = "") =>
     '<p class="cmp-voltar"><a href="' +
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +
@@ -825,6 +830,7 @@ export async function renderizarComparadorMM(
     (comAcoes ? " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : "") +
     " · " +
     botaoImprimir() +
+    (botaoSortear ? " · " + botaoSortear : "") +
     "</p>";
   const voltar = barraVoltar(false);
   container.innerHTML =
@@ -842,6 +848,12 @@ export async function renderizarComparadorMM(
       item,
       cor: CORES[i % CORES.length]!,
     }));
+    const elegiveis = listarElegiveisCompararMM(indice, aba);
+    const botaoSortear = botaoSortearComparacao(
+      aba,
+      elegiveis.length,
+      "data-mm-sortear-comparacao",
+    );
     const qtdIgnoradosTotal =
       aba === "marcas"
         ? cols.reduce(
@@ -856,7 +868,7 @@ export async function renderizarComparadorMM(
         ? cols.map((c) => c.item.nome).join(" × ")
         : "Comparar " + plural;
     const html =
-      barraVoltar(cols.length >= 2) +
+      barraVoltar(cols.length >= 2, botaoSortear) +
       abasComparar(aba) +
       '<header class="municipio-cabecalho"><h2 class="municipio-titulo">' +
       (cols.length >= 2 ? "Comparando: " : "") +
@@ -938,6 +950,15 @@ export async function renderizarComparadorMM(
       criarIndiceVeiculos(indice),
       comModelo,
     );
+    container
+      .querySelector<HTMLButtonElement>("[data-mm-sortear-comparacao]")
+      ?.addEventListener("click", () => {
+        const sorteio = sortearComparacaoMM(indice, aba, {
+          excluirConjunto: chaves,
+          comModelo,
+        });
+        if (sorteio) window.location.hash = sorteio.hash;
+      });
     const chk = container.querySelector<HTMLInputElement>("#cmp-mm-com-modelo");
     if (chk) {
       chk.addEventListener("change", (ev) => {
