@@ -12,6 +12,7 @@ import { crescimentoSerie as crescimentoSerieRegiao } from "./regiao-estado";
 
 export {
   MAX_ITENS,
+  MAX_REGIOES,
   adicionarItem,
   hashCompararRegioes,
   lerRegioesComparar,

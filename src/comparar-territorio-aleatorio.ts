@@ -1,10 +1,10 @@
 /**
  * Sorteio puro de duplas para os comparadores territoriais
- * (#/comparar e #/comparar/estados). Sem DOM.
+ * (#/comparar, #/comparar/estados e #/comparar/regioes). Sem DOM.
  */
 
 import { hashComparar } from "./comparar";
-import { hashCompararEstados } from "./comparar-mm-rotas";
+import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import { esc } from "./html";
 
 /** Mínimo de itens no recorte para o atalho de sorteio fazer sentido. */
@@ -40,6 +40,10 @@ function normalizarCodigo(codigo: string): string {
 
 function normalizarUf(uf: string): string {
   return uf.trim().toUpperCase();
+}
+
+function normalizarSlugRegiao(slug: string): string {
+  return slug.trim().toLowerCase();
 }
 
 /** Duas listas de tamanho 2 representam a mesma dupla (ordem irrelevante)? */
@@ -149,6 +153,84 @@ export function sortearComparacaoEstados(
   const par = sortearParDistinto(unicos, (u) => u, atual, normalizarUf, rng);
   if (!par) return null;
   return hashCompararEstados(par);
+}
+
+/**
+ * Sorteia 2 regiões distintas e devolve o hash `#/comparar/regioes?itens=…`.
+ * `rng` deve devolver um número em `[0, 1)`.
+ */
+export function sortearComparacaoRegioes(
+  regioes: readonly string[] | readonly { slug: string }[],
+  atual?: readonly string[],
+  rng: () => number = Math.random,
+): string | null {
+  const lista = regioes.map((r) =>
+    typeof r === "string"
+      ? normalizarSlugRegiao(r)
+      : normalizarSlugRegiao(r.slug),
+  );
+  const unicos: string[] = [];
+  for (const slug of lista) {
+    if (slug && !unicos.includes(slug)) unicos.push(slug);
+  }
+  const par = sortearParDistinto(
+    unicos,
+    (s) => s,
+    atual,
+    normalizarSlugRegiao,
+    rng,
+  );
+  if (!par) return null;
+  return hashCompararRegioes(par);
+}
+
+/**
+ * Hash pronto com todas as regiões dadas (únicas, ordem preservada) para
+ * `#/comparar/regioes`. Devolve `null` se houver menos de 2 slugs válidos.
+ */
+export function hashCompararTodasRegioes(
+  regioes: readonly string[] | readonly { slug: string }[],
+): string | null {
+  const unicos: string[] = [];
+  for (const r of regioes) {
+    const slug =
+      typeof r === "string"
+        ? normalizarSlugRegiao(r)
+        : normalizarSlugRegiao(r.slug);
+    if (slug && !unicos.includes(slug)) unicos.push(slug);
+  }
+  if (unicos.length < MIN_ITENS_COMPARAR_ALEATORIO) return null;
+  return hashCompararRegioes(unicos);
+}
+
+/**
+ * Botão discreto "Todas as N regiões" (mesmo estilo de Copiar link).
+ * Omite quando já há `qtdTotal` selecionadas (ou totais inválidos / &lt; 2).
+ */
+export function botaoTodasRegioesComparar(
+  qtdSelecionadas: number,
+  qtdTotal: number,
+  dataAttr: string,
+  rotulo?: string,
+  titulo?: string,
+): string {
+  if (
+    !Number.isFinite(qtdSelecionadas) ||
+    !Number.isFinite(qtdTotal) ||
+    qtdTotal < MIN_ITENS_COMPARAR_ALEATORIO ||
+    qtdSelecionadas >= qtdTotal
+  ) {
+    return "";
+  }
+  const attr = dataAttr.trim();
+  if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
+  const n = Math.trunc(qtdTotal);
+  const texto = rotulo ?? `Todas as ${n} regiões`;
+  const tip = titulo ?? `Selecionar as ${n} regiões do Brasil para comparar`;
+  return (
+    `<button type="button" class="copiar-link" ${attr} title="${esc(tip)}">` +
+    `${esc(texto)}</button>`
+  );
 }
 
 /** Só exibe o atalho quando há pelo menos 2 itens no recorte. */
