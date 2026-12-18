@@ -1,6 +1,7 @@
 /** Página de um município, montada em seções independentes. */
 
 import {
+  formatarCompacto,
   formatarData,
   formatarDecimal,
   formatarInteiro,
@@ -52,6 +53,10 @@ import {
   type CidadeParecida,
   type CidadesParecidas,
 } from "./cidades-parecidas";
+import {
+  municipiosParecidosNoEstado,
+  type MunicipioFrotaEstado,
+} from "./municipios-parecidos-estado";
 import { sortearMunicipioAleatorio } from "./municipio-aleatorio";
 import {
   HASH_BRASIL,
@@ -116,6 +121,7 @@ const SECOES: ((ctx: Contexto) => string)[] = [
   ({ codigo }) => secaoDimensoesPlaceholder(codigo),
   secaoComparacoes,
   secaoRankingsELocalizacao,
+  secaoFrotaParecidaEstado,
   secaoCidadesParecidas,
   secaoFontes,
 ];
@@ -341,6 +347,54 @@ function cartaoParecida(
     `<div><dt>Veículos/1.000 hab.</dt><dd>${porMil}${deltaPorMil(p.porMil, porMilAtual)}</dd></div>` +
     `</dl>` +
     `</li>`
+  );
+}
+
+/** Entradas com frota TOTAL da mesma UF (e demais) para o helper puro. */
+function entradasFrotaEstado(dados: Dados): MunicipioFrotaEstado[] {
+  const totais = valoresPorCodigo(dados.frota, "TOTAL");
+  const out: MunicipioFrotaEstado[] = [];
+  for (const [codigo, m] of Object.entries(dados.municipios)) {
+    const total = totais.get(codigo);
+    if (total === undefined || !Number.isFinite(total)) continue;
+    out.push({ codigo, nome: m.nome, uf: m.uf, total });
+  }
+  return out;
+}
+
+/** Chips de municípios vizinhos no ranking estadual por frota. */
+function secaoFrotaParecidaEstado({ dados, codigo }: Contexto): string {
+  const m = dados.municipios[codigo];
+  if (!m) return "";
+  const totais = valoresPorCodigo(dados.frota, "TOTAL");
+  const totalAtual = totais.get(codigo);
+  if (totalAtual === undefined || !Number.isFinite(totalAtual)) return "";
+
+  const atual: MunicipioFrotaEstado = {
+    codigo,
+    nome: m.nome,
+    uf: m.uf,
+    total: totalAtual,
+  };
+  const r = municipiosParecidosNoEstado(atual, entradasFrotaEstado(dados));
+  if (!r.vizinhas.length) return "";
+
+  const nomeEstado = dados.meta.ufs[m.uf] ?? m.uf;
+  const chips = r.vizinhas
+    .map(
+      (v) =>
+        `<a class="exc-vizinha-chip" href="${esc(hashMunicipio(v.codigo, v.nome))}">${esc(v.nome)} (${formatarCompacto(v.total)})</a>`,
+    )
+    .join("");
+  const comparar = r.compararSemelhantes
+    ? `<a class="cmp-link-cidade" href="${esc(r.compararSemelhantes)}">Comparar com semelhantes</a>`
+    : "";
+  return (
+    `<section class="secao exc-vizinhas">` +
+    `<h3>Frota parecida em ${esc(nomeEstado)}</h3>` +
+    `<div class="exc-vizinhas-chips">${chips}</div>` +
+    (comparar ? `<p class="exc-vizinhas-acoes">${comparar}</p>` : "") +
+    `</section>`
   );
 }
 
