@@ -7,6 +7,8 @@
 
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { buscarJson } from "./dados";
+import { eModeloSemInformacao } from "./dados-mm";
+import { selecionarVizinhosRanking } from "./municipios-parecidos-estado";
 
 export type Grupo = "veiculo" | "reboque" | "maquina" | "sem_informacao";
 
@@ -482,6 +484,91 @@ export function outrosModelosDaMarca(
     totalNaMarca: daMarca.length,
     compararOutros,
   };
+}
+
+export interface ModeloPorteParecido {
+  marcaSlug: string;
+  marcaNome: string;
+  slug: string;
+  nome: string;
+  total: number;
+}
+
+export interface ModelosPorteParecido {
+  modelos: ModeloPorteParecido[];
+  /** Hash para comparar o modelo atual com até 2 mais próximos em frota. */
+  compararSemelhantes: string | null;
+}
+
+/**
+ * Modelos de outras marcas com frota de porte parecido (mesmo grupo).
+ * Exclui a própria marca (já coberta por {@link outrosModelosDaMarca}) e
+ * entradas {@link eModeloSemInformacao}. Ordena por frota nacional e escolhe
+ * até `limite` vizinhos no ranking (balanceando acima/abaixo, como
+ * {@link selecionarVizinhosRanking}). Os 2 mais próximos por |Δ frota|
+ * alimentam `compararSemelhantes`.
+ * Sem rede — só `indice.modelos` / `indice.marcas`.
+ * `null` se o modelo atual for genérico ou a marca não existir no índice.
+ */
+export function modelosPorteParecido(
+  atual: Modelo,
+  indice: IndiceMM,
+  limite = 6,
+): ModelosPorteParecido | null {
+  if (eModeloSemInformacao(atual)) return null;
+
+  const marcaAtual = indice.marcas.find((m) => m.id === atual.marca);
+  if (!marcaAtual) return null;
+
+  const candidatos = indice.modelos.filter(
+    (m) =>
+      m.id !== atual.id &&
+      m.marca !== atual.marca &&
+      m.grupo === atual.grupo &&
+      !eModeloSemInformacao(m),
+  );
+  if (!candidatos.length) {
+    return { modelos: [], compararSemelhantes: null };
+  }
+
+  const porTotal = (a: Modelo, b: Modelo) =>
+    b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR") || a.id - b.id;
+
+  const ranking = [...candidatos, atual].sort(porTotal);
+  const idx = ranking.findIndex((m) => m.id === atual.id);
+  const escolhidos = selecionarVizinhosRanking(
+    ranking,
+    idx,
+    Math.max(0, limite),
+  );
+
+  const marcaDe = (m: Modelo) => indice.marcas.find((x) => x.id === m.marca)!;
+  const modelos = escolhidos.map((m) => {
+    const marca = marcaDe(m);
+    return {
+      marcaSlug: marca.slug,
+      marcaNome: marca.nome,
+      slug: m.slug,
+      nome: m.nome,
+      total: m.total,
+    };
+  });
+
+  const porProximidade = [...candidatos].sort(
+    (a, b) =>
+      Math.abs(a.total - atual.total) - Math.abs(b.total - atual.total) ||
+      b.total - a.total ||
+      a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  const chaveAtual = marcaAtual.slug + "/" + atual.slug;
+  const ate2 = porProximidade.slice(0, 2).map((m) => {
+    const marca = marcaDe(m);
+    return marca.slug + "/" + m.slug;
+  });
+  const compararSemelhantes =
+    ate2.length >= 1 ? hashCompararMM("modelos", [chaveAtual, ...ate2]) : null;
+
+  return { modelos, compararSemelhantes };
 }
 
 // ---------- carregamento (com cache) ----------

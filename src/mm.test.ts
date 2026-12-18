@@ -6,6 +6,7 @@ import {
   desfazerDelta,
   destaquesLocais,
   marcasVizinhas,
+  modelosPorteParecido,
   outrosModelosDaMarca,
   pedacoDoMunicipio,
   razaoParticipacao,
@@ -15,6 +16,10 @@ import {
   textoRazao,
 } from "./mm";
 import type { IndiceMM, Marca, Modelo } from "./mm";
+import {
+  NOME_SEM_MODELO_INFORMADO,
+  SLUG_SEM_MODELO_INFORMADO,
+} from "./dados-mm";
 
 function marca(
   parcial: Pick<Marca, "id" | "nome" | "slug" | "grupo" | "total">,
@@ -455,5 +460,227 @@ describe("outrosModelosDaMarca", () => {
     expect(outrosModelosDaMarca(indice, "nao-existe", "argo")).toBeNull();
     expect(outrosModelosDaMarca(indice, "fiat", "nao-existe")).toBeNull();
     expect(outrosModelosDaMarca(indice, "volkswagen", "uno")).toBeNull();
+  });
+});
+
+describe("modelosPorteParecido", () => {
+  const fiat = marca({
+    id: 0,
+    nome: "Fiat",
+    slug: "fiat",
+    grupo: "veiculo",
+    total: 5000,
+  });
+  const vw = marca({
+    id: 1,
+    nome: "Volkswagen",
+    slug: "volkswagen",
+    grupo: "veiculo",
+    total: 4500,
+  });
+  const gm = marca({
+    id: 2,
+    nome: "Chevrolet",
+    slug: "chevrolet",
+    grupo: "veiculo",
+    total: 4000,
+  });
+  const ford = marca({
+    id: 3,
+    nome: "Ford",
+    slug: "ford",
+    grupo: "veiculo",
+    total: 3000,
+  });
+  const reboque = marca({
+    id: 4,
+    nome: "Reboque Co",
+    slug: "reboque-co",
+    grupo: "reboque",
+    total: 500,
+  });
+
+  const argo = modelo({
+    id: 0,
+    marca: 0,
+    nome: "Argo",
+    slug: "argo",
+    grupo: "veiculo",
+    total: 500,
+  });
+  const uno = modelo({
+    id: 1,
+    marca: 0,
+    nome: "Uno",
+    slug: "uno",
+    grupo: "veiculo",
+    total: 900,
+  });
+  const gol = modelo({
+    id: 2,
+    marca: 1,
+    nome: "Gol",
+    slug: "gol",
+    grupo: "veiculo",
+    total: 520,
+  });
+  const fox = modelo({
+    id: 3,
+    marca: 1,
+    nome: "Fox",
+    slug: "fox",
+    grupo: "veiculo",
+    total: 480,
+  });
+  const onix = modelo({
+    id: 4,
+    marca: 2,
+    nome: "Onix",
+    slug: "onix",
+    grupo: "veiculo",
+    total: 1000,
+  });
+  const prisma = modelo({
+    id: 5,
+    marca: 2,
+    nome: "Prisma",
+    slug: "prisma",
+    grupo: "veiculo",
+    total: 50,
+  });
+  const ka = modelo({
+    id: 6,
+    marca: 3,
+    nome: "Ka",
+    slug: "ka",
+    grupo: "veiculo",
+    total: 510,
+  });
+  const fiesta = modelo({
+    id: 7,
+    marca: 3,
+    nome: "Fiesta",
+    slug: "fiesta",
+    grupo: "veiculo",
+    total: 200,
+  });
+  const semModelo = modelo({
+    id: 8,
+    marca: 1,
+    nome: NOME_SEM_MODELO_INFORMADO,
+    slug: SLUG_SEM_MODELO_INFORMADO,
+    grupo: "veiculo",
+    total: 501,
+  });
+  const carreta = modelo({
+    id: 9,
+    marca: 4,
+    nome: "Carreta",
+    slug: "carreta",
+    grupo: "reboque",
+    total: 499,
+  });
+
+  const indice = indiceCom(
+    [fiat, vw, gm, ford, reboque],
+    [argo, uno, gol, fox, onix, prisma, ka, fiesta, semModelo, carreta],
+  );
+
+  it("exclui a mesma marca e entradas Sem modelo informado", () => {
+    const res = modelosPorteParecido(argo, indice);
+    expect(res).not.toBeNull();
+    expect(res!.modelos.every((m) => m.marcaSlug !== "fiat")).toBe(true);
+    expect(res!.modelos.map((m) => m.slug)).not.toContain("uno");
+    expect(res!.modelos.map((m) => m.slug)).not.toContain(
+      SLUG_SEM_MODELO_INFORMADO,
+    );
+    expect(res!.modelos.every((m) => m.slug !== "argo")).toBe(true);
+    // Só o mesmo grupo (veículo), não reboque
+    expect(res!.modelos.map((m) => m.slug)).not.toContain("carreta");
+  });
+
+  it("balanceia acima e abaixo no ranking e ordena por total desc", () => {
+    // Ranking (candidatos + argo): onix 1000, gol 520, ka 510, argo 500, fox 480, fiesta 200, prisma 50
+    // Acima: ka, gol, onix; abaixo: fox, fiesta, prisma → limite 4: ka, fox, gol, fiesta
+    const res = modelosPorteParecido(argo, indice, 4);
+    expect(res!.modelos).toHaveLength(4);
+    expect(res!.modelos.map((m) => `${m.marcaSlug}/${m.slug}`)).toEqual([
+      "volkswagen/gol",
+      "ford/ka",
+      "volkswagen/fox",
+      "ford/fiesta",
+    ]);
+    for (let i = 1; i < res!.modelos.length; i++) {
+      expect(res!.modelos[i - 1]!.total).toBeGreaterThanOrEqual(
+        res!.modelos[i]!.total,
+      );
+    }
+  });
+
+  it("no topo do ranking só pega vizinhos abaixo", () => {
+    // Sem Onix/Prisma (mesma marca): onix → uno → gol → ka → …
+    const res = modelosPorteParecido(onix, indice, 3);
+    expect(res!.modelos.map((m) => `${m.marcaSlug}/${m.slug}`)).toEqual([
+      "fiat/uno",
+      "volkswagen/gol",
+      "ford/ka",
+    ]);
+  });
+
+  it("na base do ranking só pega vizinhos acima", () => {
+    // … → argo → fox → fiesta → prisma; só acima: fiesta, fox, argo
+    const res = modelosPorteParecido(prisma, indice, 3);
+    expect(res!.modelos.map((m) => `${m.marcaSlug}/${m.slug}`)).toEqual([
+      "fiat/argo",
+      "volkswagen/fox",
+      "ford/fiesta",
+    ]);
+  });
+
+  it("seleciona os 2 mais próximos por diferença absoluta para comparação", () => {
+    // |gol-500|=20, |ka-500|=10, |fox-500|=20 → ka, depois gol (total maior que fox no empate)
+    const res = modelosPorteParecido(argo, indice);
+    expect(res!.compararSemelhantes).toBe(
+      hashCompararMM("modelos", ["fiat/argo", "ford/ka", "volkswagen/gol"]),
+    );
+    expect(
+      res!.compararSemelhantes!.startsWith("#/comparar/modelos?itens="),
+    ).toBe(true);
+  });
+
+  it("retorna null para Sem modelo informado", () => {
+    expect(modelosPorteParecido(semModelo, indice)).toBeNull();
+  });
+
+  it("retorna lista vazia quando não há candidatos de outras marcas", () => {
+    const sozinha = indiceCom(
+      [fiat, vw],
+      [
+        argo,
+        uno,
+        modelo({
+          id: 10,
+          marca: 1,
+          nome: "Só Reboque",
+          slug: "so-reboque",
+          grupo: "reboque",
+          total: 10,
+        }),
+      ],
+    );
+    const res = modelosPorteParecido(argo, sozinha);
+    expect(res).toEqual({ modelos: [], compararSemelhantes: null });
+  });
+
+  it("retorna null se a marca do modelo não existir no índice", () => {
+    const orfao = modelo({
+      id: 99,
+      marca: 99,
+      nome: "Órfão",
+      slug: "orfao",
+      grupo: "veiculo",
+      total: 1,
+    });
+    expect(modelosPorteParecido(orfao, indice)).toBeNull();
   });
 });
