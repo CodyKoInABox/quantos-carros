@@ -13,9 +13,12 @@ import {
   deveCopiarLink,
   deveCopiarResumo,
   deveFocarBusca,
+  deveFocarFiltroTabela,
   deveSortearCidadeAleatoria,
   ehCampoDeTexto,
   escolherAleatorio,
+  filtroTabelaVisivel,
+  focarFiltroTabela,
   ligarAtalhos,
   markupAjudaAtalhos,
   processarAcordeG,
@@ -440,6 +443,145 @@ describe("atalho p (baixar cartão PNG)", () => {
   });
 });
 
+describe("atalho f (focar filtro da tabela)", () => {
+  it("ativa com f/F fora de campos e sem modificadores", () => {
+    expect(deveFocarFiltroTabela({ key: "f" }, { tagName: "BODY" })).toBe(true);
+    expect(deveFocarFiltroTabela({ key: "F" }, null)).toBe(true);
+  });
+
+  it("ignora campos de texto, modificadores, Shift e composição", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(deveFocarFiltroTabela({ key: "f" }, { tagName: tag })).toBe(false);
+    }
+    expect(
+      deveFocarFiltroTabela(
+        { key: "f" },
+        { tagName: "DIV", isContentEditable: true },
+      ),
+    ).toBe(false);
+    expect(deveFocarFiltroTabela({ key: "f", ctrlKey: true }, null)).toBe(
+      false,
+    );
+    expect(deveFocarFiltroTabela({ key: "f", metaKey: true }, null)).toBe(
+      false,
+    );
+    expect(deveFocarFiltroTabela({ key: "f", altKey: true }, null)).toBe(false);
+    expect(deveFocarFiltroTabela({ key: "f", shiftKey: true }, null)).toBe(
+      false,
+    );
+    expect(
+      deveFocarFiltroTabela({ key: "f", defaultPrevented: true }, null),
+    ).toBe(false);
+    expect(deveFocarFiltroTabela({ key: "f", isComposing: true }, null)).toBe(
+      false,
+    );
+    expect(deveFocarFiltroTabela({ key: "/" }, null)).toBe(false);
+    expect(deveFocarFiltroTabela({ key: "a" }, null)).toBe(false);
+  });
+
+  it("ignora quando o acorde g está pendente e não conflita com g", () => {
+    expect(Object.keys(ROTAS_ACORDE_G)).not.toContain("f");
+    expect(deveFocarFiltroTabela({ key: "f" }, null, true)).toBe(false);
+    expect(deveFocarFiltroTabela({ key: "f" }, null, false)).toBe(true);
+  });
+
+  function inputFiltro(opcoes: {
+    id?: string;
+    disabled?: boolean;
+    hidden?: boolean;
+    role?: string | null;
+    dentroHidden?: boolean;
+  }) {
+    const self = {
+      tagName: "INPUT",
+      type: "search",
+      id: opcoes.id ?? "filtro",
+      disabled: !!opcoes.disabled,
+      hidden: !!opcoes.hidden,
+      focus: vi.fn(),
+      select: vi.fn(),
+      scrollIntoView: vi.fn(),
+      getAttribute(nome: string) {
+        if (nome === "role") return opcoes.role ?? null;
+        return null;
+      },
+      closest(sel: string) {
+        if (sel === "[hidden]" && (opcoes.hidden || opcoes.dentroHidden))
+          return self;
+        return null;
+      },
+      getClientRects() {
+        return opcoes.hidden || opcoes.dentroHidden || opcoes.disabled
+          ? []
+          : [{ width: 1, height: 1 }];
+      },
+    };
+    return self;
+  }
+
+  it("escolhe o primeiro filtro de tabela visível e habilitado", () => {
+    const global = inputFiltro({ id: "busca-cidades", role: "combobox" });
+    const oculto = inputFiltro({ id: "oculto", hidden: true });
+    const desabilitado = inputFiltro({ id: "off", disabled: true });
+    const combobox = inputFiltro({ id: "cmp-busca", role: "combobox" });
+    const filtro = inputFiltro({ id: "rm-busca" });
+    const outro = inputFiltro({ id: "re-busca" });
+
+    const buscaGlobal = {
+      contains(el: unknown) {
+        return el === global;
+      },
+    } as unknown as HTMLElement;
+
+    const doc = {
+      querySelectorAll(sel: string) {
+        return sel === 'input[type="search"]'
+          ? [global, oculto, desabilitado, combobox, filtro, outro]
+          : [];
+      },
+    } as unknown as Document;
+
+    expect(filtroTabelaVisivel(doc, buscaGlobal)).toBe(filtro);
+    expect(focarFiltroTabela(doc, buscaGlobal)).toBe(true);
+    expect(filtro.focus).toHaveBeenCalled();
+    expect(filtro.select).toHaveBeenCalled();
+    expect(filtro.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    expect(outro.focus).not.toHaveBeenCalled();
+    expect(global.focus).not.toHaveBeenCalled();
+    expect(combobox.focus).not.toHaveBeenCalled();
+  });
+
+  it("ignora a busca global e comboboxes; não faz nada sem filtro", () => {
+    const global = inputFiltro({ id: "busca-cidades", role: "combobox" });
+    const veiculo = inputFiltro({ id: "filtro-veiculo", role: "combobox" });
+    const oculto = inputFiltro({ id: "rm-busca", dentroHidden: true });
+
+    const buscaGlobal = {
+      contains(el: unknown) {
+        return el === global;
+      },
+    } as unknown as HTMLElement;
+
+    const docSoGlobal = {
+      querySelectorAll(sel: string) {
+        return sel === 'input[type="search"]' ? [global, veiculo, oculto] : [];
+      },
+    } as unknown as Document;
+    expect(filtroTabelaVisivel(docSoGlobal, buscaGlobal)).toBe(null);
+    expect(focarFiltroTabela(docSoGlobal, buscaGlobal)).toBe(false);
+    expect(global.focus).not.toHaveBeenCalled();
+    expect(veiculo.focus).not.toHaveBeenCalled();
+
+    const docVazio = {
+      querySelectorAll() {
+        return [];
+      },
+    } as unknown as Document;
+    expect(filtroTabelaVisivel(docVazio, buscaGlobal)).toBe(null);
+    expect(() => focarFiltroTabela(docVazio, buscaGlobal)).not.toThrow();
+  });
+});
+
 describe("markup da ajuda", () => {
   it("expõe dialog acessível com as teclas pedidas", () => {
     const html = markupAjudaAtalhos();
@@ -448,6 +590,8 @@ describe("markup da ajuda", () => {
     expect(html).toContain('aria-labelledby="atalhos-ajuda-titulo"');
     expect(html).toContain('id="atalhos-ajuda-titulo"');
     expect(html).toContain("<kbd>/</kbd>");
+    expect(html).toContain("<kbd>f</kbd>");
+    expect(html).toContain("Focar filtro da tabela atual");
     expect(html).toContain("<kbd>Esc</kbd>");
     expect(html).toContain("<kbd>?</kbd>");
     expect(html).toContain("<kbd>a</kbd>");
@@ -548,7 +692,12 @@ function docAtalhos() {
       if (sel === ".busca-lista") return lista;
       return null;
     },
+    contains(el: unknown) {
+      return el === input;
+    },
   };
+
+  let filtrosTabela: unknown[] = [];
 
   const bodyKids: unknown[] = [];
   const body = {
@@ -588,6 +737,10 @@ function docAtalhos() {
     querySelector() {
       return null;
     },
+    querySelectorAll(sel: string) {
+      if (sel === 'input[type="search"]') return filtrosTabela;
+      return [];
+    },
   };
 
   return {
@@ -597,6 +750,9 @@ function docAtalhos() {
     lista,
     dialog,
     fecharBtn,
+    setFiltrosTabela(els: unknown[]) {
+      filtrosTabela = els;
+    },
     setAtivo(el: HTMLElement | null) {
       ativo = el;
     },
@@ -1053,6 +1209,101 @@ describe("ligarAtalhos (integração)", () => {
     ctx.dispararKey({ key: "Escape" });
     expect(ctx.lista.hidden).toBe(true);
     expect(ctx.input.blur).toHaveBeenCalled();
+  });
+
+  it("foca o filtro de tabela com f e ignora busca global, ocultos e campos", () => {
+    const ctx = docAtalhos();
+    const comboboxMapa = {
+      tagName: "INPUT",
+      type: "search",
+      disabled: false,
+      hidden: false,
+      focus: vi.fn(),
+      select: vi.fn(),
+      scrollIntoView: vi.fn(),
+      getAttribute(nome: string) {
+        return nome === "role" ? "combobox" : null;
+      },
+      closest() {
+        return null;
+      },
+      getClientRects() {
+        return [{ width: 1, height: 1 }];
+      },
+    };
+    const filtroOculto = {
+      tagName: "INPUT",
+      type: "search",
+      disabled: false,
+      hidden: true,
+      focus: vi.fn(),
+      select: vi.fn(),
+      scrollIntoView: vi.fn(),
+      getAttribute() {
+        return null;
+      },
+      closest(sel: string) {
+        return sel === "[hidden]" ? filtroOculto : null;
+      },
+      getClientRects() {
+        return [];
+      },
+    };
+    const filtro = {
+      tagName: "INPUT",
+      type: "search",
+      disabled: false,
+      hidden: false,
+      focus: vi.fn(),
+      select: vi.fn(),
+      scrollIntoView: vi.fn(),
+      getAttribute() {
+        return null;
+      },
+      closest() {
+        return null;
+      },
+      getClientRects() {
+        return [{ width: 1, height: 1 }];
+      },
+    };
+
+    // Busca global (dentro de #busca) + combobox do mapa + filtro oculto + filtro ok.
+    ctx.setFiltrosTabela([ctx.input, comboboxMapa, filtroOculto, filtro]);
+    ligarAtalhos({ busca: ctx.busca, raizAjuda: ctx.doc.body }, ctx.doc);
+
+    const ev = ctx.dispararKey({ key: "f" });
+    expect(ev.preventDefault).toHaveBeenCalled();
+    expect(filtro.focus).toHaveBeenCalled();
+    expect(filtro.select).toHaveBeenCalled();
+    expect(filtro.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    expect(ctx.input.focus).not.toHaveBeenCalled();
+    expect(comboboxMapa.focus).not.toHaveBeenCalled();
+    expect(filtroOculto.focus).not.toHaveBeenCalled();
+
+    // Dentro de input / com modificadores: não refoca.
+    filtro.focus.mockClear();
+    filtro.select.mockClear();
+    ctx.dispararKey({ key: "f" }, { tagName: "INPUT" });
+    ctx.dispararKey({ key: "f", ctrlKey: true });
+    ctx.dispararKey({ key: "f", metaKey: true });
+    ctx.dispararKey({ key: "f", altKey: true });
+    ctx.dispararKey({ key: "f", shiftKey: true });
+    expect(filtro.focus).not.toHaveBeenCalled();
+
+    // Com ajuda aberta: não foca.
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(true);
+    ctx.dispararKey({ key: "f" });
+    expect(filtro.focus).not.toHaveBeenCalled();
+
+    // Sem filtro visível: não preventDefault e não explode.
+    const ctx2 = docAtalhos();
+    ctx2.setFiltrosTabela([comboboxMapa, filtroOculto]);
+    ligarAtalhos({ busca: ctx2.busca, raizAjuda: ctx2.doc.body }, ctx2.doc);
+    const ev2 = ctx2.dispararKey({ key: "f" });
+    expect(ev2.preventDefault).not.toHaveBeenCalled();
+    expect(comboboxMapa.focus).not.toHaveBeenCalled();
   });
 
   it("abre a ajuda pelo gatilho data-atalhos-ajuda do rodapé", () => {

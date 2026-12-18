@@ -19,7 +19,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - **Minha cidade**: geolocalização 100% no navegador (point-in-polygon na malha; sem API externa)
 - Foto de modelo sob demanda via Wikidata/Wikimedia Commons quando não está no catálogo
 - MapLibre GL JS carregado só quando o mapa aparece (`src/mapa-preguicoso.ts`)
-- Modo escuro, atalhos `/`, `Esc`, `?` (ajuda), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG) e `g` + tecla (navegação, inclusive `g x` para Exclusivos), manifesto PWA (`public/manifest.webmanifest`)
+- Modo escuro, atalhos `/`, `f` (filtro da tabela), `Esc`, `?` (ajuda), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG) e `g` + tecla (navegação, inclusive `g x` para Exclusivos), manifesto PWA (`public/manifest.webmanifest`)
 
 ## Rotas
 
@@ -102,14 +102,15 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   mudanças dela ao vivo. A escolha fica salva no navegador (`localStorage`, chave `qc-tema`), e um
   script no `<head>` aplica o tema e a `theme-color` antes da primeira pintura, sem piscar. O mapa,
   os gráficos e todas as páginas usam o mesmo tema.
-- **Atalhos**: `/` foca a busca do topo; `Esc` fecha a janela de ajuda, a lista da busca, os painéis
-  do mapa (Mais filtros / Período) e o cartão da cidade, nessa ordem; `?` abre ou fecha a ajuda de
-  atalhos (também pelo link **Atalhos (?)** no rodapé); `a` sorteia uma **Cidade aleatória** no
-  mapa; `t` alterna o tema claro/escuro; `l` copia o link da página; `r` copia o resumo da página
-  ou da cidade selecionada no mapa; `c` baixa o CSV da visão atual; `p` baixa o cartão PNG da visão
-  atual; `g` + tecla navega em ~1 s — `g m` mapa, `g b` Brasil, `g r` ranking de marcas e modelos,
-  `g u` ranking de municípios, `g e` ranking de estados, `g c` comparador, `g d` destaques,
-  `g x` exclusivos, `g s` sobre.
+- **Atalhos**: `/` foca a busca do topo; `f` foca o filtro da tabela da página atual (rankings,
+  estado, região, exclusivos, marca, modelo); `Esc` fecha a janela de ajuda, a lista da busca, os
+  painéis do mapa (Mais filtros / Período) e o cartão da cidade, nessa ordem; `?` abre ou fecha a
+  ajuda de atalhos (também pelo link **Atalhos (?)** no rodapé); `a` sorteia uma **Cidade
+  aleatória** no mapa; `t` alterna o tema claro/escuro; `l` copia o link da página; `r` copia o
+  resumo da página ou da cidade selecionada no mapa; `c` baixa o CSV da visão atual; `p` baixa o
+  cartão PNG da visão atual; `g` + tecla navega em ~1 s — `g m` mapa, `g b` Brasil, `g r` ranking
+  de marcas e modelos, `g u` ranking de municípios, `g e` ranking de estados, `g c` comparador,
+  `g d` destaques, `g x` exclusivos, `g s` sobre.
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo
