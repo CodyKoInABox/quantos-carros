@@ -19,6 +19,12 @@ import {
   topItens,
 } from "./comparar";
 import { inverterOrdem } from "./comparar-mm-rotas";
+import {
+  CHAVE_FAVORITOS,
+  ehFavorito,
+  ligarBotoesFavorito,
+  rotuloAcessivelFavorito,
+} from "./favoritos";
 import { renderizarComparador } from "./pagina-comparar";
 import { lerRota } from "./rotas";
 import type { Dados } from "./dados";
@@ -350,6 +356,141 @@ describe("métricas com os dados reais", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("renderiza estrela de favoritar em cada ficha (favorita vs. não)", () => {
+    const mem: Record<string, string> = {
+      [CHAVE_FAVORITOS]: JSON.stringify(["3550308"]),
+    };
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => (k in mem ? mem[k]! : null),
+      setItem: (k: string, v: string) => {
+        mem[k] = v;
+      },
+      removeItem: (k: string) => {
+        delete mem[k];
+      },
+    });
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparador(raiz, dados, ["3550308", "3304557"]);
+      const h = html();
+      expect(h).toContain('data-favorito="3550308"');
+      expect(h).toContain('data-favorito="3304557"');
+      expect(h).toContain('data-favorito-nome="São Paulo"');
+      expect(h).toContain('data-favorito-uf="SP"');
+      expect(h).toContain('data-favorito-nome="Rio de Janeiro"');
+      expect(h).toContain('data-favorito-uf="RJ"');
+      expect(h).toContain('aria-label="Remover São Paulo (SP) das favoritas"');
+      expect(h).toContain('aria-label="Favoritar Rio de Janeiro (RJ)"');
+      expect(h).toContain('title="Remover São Paulo (SP) das favoritas"');
+      expect(h).toContain('title="Favoritar Rio de Janeiro (RJ)"');
+      // SP favorita → pressed; RJ não.
+      expect(h).toMatch(
+        /data-favorito="3550308"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-favorito="3550308"/,
+      );
+      expect(h).toMatch(
+        /data-favorito="3304557"[^>]*aria-pressed="false"|aria-pressed="false"[^>]*data-favorito="3304557"/,
+      );
+      expect(h).toContain("btn-favorito");
+      expect(h).toContain('class="sr-only"');
+      expect(h).toContain("favorito-icone-cheia");
+      expect(h).toContain("favorito-icone");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("alterna favorito no clique da ficha e atualiza aria-pressed/label", () => {
+    const store: Record<string, string> = {};
+    const armazem = {
+      getItem: (k: string) => (k in store ? store[k]! : null),
+      setItem: (k: string, v: string) => {
+        store[k] = v;
+      },
+      removeItem: (k: string) => {
+        delete store[k];
+      },
+    };
+    const attrs = new Map<string, string>([
+      ["data-favorito", "3550308"],
+      ["data-favorito-nome", "São Paulo"],
+      ["data-favorito-uf", "SP"],
+      ["aria-pressed", "false"],
+      ["aria-label", rotuloAcessivelFavorito(false, "São Paulo", "SP")],
+      ["title", rotuloAcessivelFavorito(false, "São Paulo", "SP")],
+    ]);
+    const span = { textContent: "Favoritar" };
+    let iconeHtml = "vazia";
+    const botao = {
+      getAttribute: (n: string) => attrs.get(n) ?? null,
+      setAttribute: (n: string, v: string) => {
+        attrs.set(n, v);
+      },
+      querySelector: (sel: string) => {
+        if (sel === "span") return span;
+        if (sel === ".favorito-icone") {
+          return {
+            get className() {
+              return iconeHtml === "cheia"
+                ? "favorito-icone favorito-icone-cheia"
+                : "favorito-icone";
+            },
+            set outerHTML(html: string) {
+              iconeHtml = html.includes("favorito-icone-cheia")
+                ? "cheia"
+                : "vazia";
+            },
+          };
+        }
+        return null;
+      },
+      insertAdjacentHTML() {
+        /* no-op */
+      },
+      closest(sel: string) {
+        return sel === "[data-favorito]" ? botao : null;
+      },
+    };
+    const ouvintes = new Set<EventListener>();
+    const raiz = {
+      addEventListener(_t: string, fn: EventListener) {
+        ouvintes.add(fn);
+      },
+      removeEventListener(_t: string, fn: EventListener) {
+        ouvintes.delete(fn);
+      },
+      querySelectorAll(sel: string) {
+        return sel === "[data-favorito]" ? [botao] : [];
+      },
+    } as unknown as ParentNode;
+    const aoMudar = vi.fn();
+    const limpar = ligarBotoesFavorito(raiz, aoMudar, armazem);
+
+    for (const fn of ouvintes) fn({ target: botao } as unknown as Event);
+    expect(ehFavorito("3550308", armazem)).toBe(true);
+    expect(botao.getAttribute("aria-pressed")).toBe("true");
+    expect(botao.getAttribute("aria-label")).toBe(
+      "Remover São Paulo (SP) das favoritas",
+    );
+    expect(botao.getAttribute("title")).toBe(
+      "Remover São Paulo (SP) das favoritas",
+    );
+    expect(span.textContent).toBe("Favorita");
+    expect(iconeHtml).toBe("cheia");
+    expect(aoMudar).toHaveBeenCalledTimes(1);
+
+    for (const fn of ouvintes) fn({ target: botao } as unknown as Event);
+    expect(ehFavorito("3550308", armazem)).toBe(false);
+    expect(botao.getAttribute("aria-pressed")).toBe("false");
+    expect(botao.getAttribute("aria-label")).toBe("Favoritar São Paulo (SP)");
+    expect(aoMudar).toHaveBeenCalledTimes(2);
+
+    limpar();
   });
 });
 
