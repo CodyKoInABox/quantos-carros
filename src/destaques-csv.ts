@@ -25,8 +25,9 @@ import type {
 import {
   FILTRO_DESTAQUES_PADRAO,
   TEMA_DESTAQUES_PADRAO,
-  cartaoPertenceAoTema,
   ehTemaDestaques,
+  filtrarCartoesPorBusca,
+  slugBuscaDestaques,
 } from "./destaques";
 import { reconciliarRegiaoUf } from "./ranking-municipios";
 
@@ -199,14 +200,17 @@ function linhaCategoria(categoria: string, cat: CategoriaPredominante): Linha {
   );
 }
 
-/** Acrescenta linhas só se o cartão pertencer ao tema ativo (`"todos"` aceita tudo). */
-function pushSeTema(
+/**
+ * Acrescenta linhas só se o cartão estiver no conjunto filtrado
+ * (`?tema=` + busca textual; consulta vazia = todos do tema).
+ */
+function pushSeVisivel(
   destino: Linha[],
-  tema: TemaDestaques,
+  ids: ReadonlySet<IdCartaoDestaque>,
   id: IdCartaoDestaque,
   novas: readonly Linha[],
 ): void {
-  if (novas.length && cartaoPertenceAoTema(id, tema)) destino.push(...novas);
+  if (novas.length && ids.has(id)) destino.push(...novas);
 }
 
 /**
@@ -214,38 +218,41 @@ function pushSeTema(
  * Carros exclusivos e motos exclusivas ficam sempre em categorias separadas.
  * `escopo` identifica o recorte (os dados em `d` já vêm filtrados).
  * `tema` (`?tema=`) restringe às categorias do chip ativo; `"todos"` = todas.
+ * `consulta` (busca textual) restringe aos cartões que batem; vazia = só o tema.
  */
 export function csvDestaques(
   d: DestaquesCalculados,
   escopo: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
   tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
+  consulta = "",
 ): string {
   // Garante que o caller passou um filtro reconciliado (API estável com escopo).
   void reconciliarRegiaoUf(escopo.regiao, escopo.uf);
 
+  const ids = new Set(filtrarCartoesPorBusca(tema, consulta, d));
   const linhas: Linha[] = [];
   const porMil = (v: number) => numeroCsv(v, 1);
   const pct = (v: number) => numeroCsv(v, 1);
 
   if (d.maiorFrota)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "maior-frota",
       linhasRecorde("Maior frota", [d.maiorFrota], "veículos", (v) => v),
     );
   if (d.menorFrota)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "menor-frota",
       linhasRecorde("Menor frota", [d.menorFrota], "veículos", (v) => v),
     );
 
   if (d.menosVeiculosPorMil.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "menos-veiculos-por-mil",
       linhasRecorde(
         "Menos veículos por 1.000 hab.",
@@ -256,9 +263,9 @@ export function csvDestaques(
     );
 
   if (d.autosPorMil.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "autos-por-mil",
       linhasRecorde(
         "Mais automóveis por 1.000 hab.",
@@ -268,9 +275,9 @@ export function csvDestaques(
       ),
     );
   if (d.autosPorMilGeral)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "autos-por-mil",
       linhasRecorde(
         "Mais automóveis por 1.000 hab. (líder geral)",
@@ -281,17 +288,17 @@ export function csvDestaques(
       ),
     );
   if (d.autosPct.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "autos-pct",
       linhasRecorde("Maior fatia de automóveis", d.autosPct, "%", pct),
     );
 
   if (d.motosPorMil.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "motos-por-mil",
       linhasRecorde(
         "Mais motocicletas por 1.000 hab.",
@@ -301,17 +308,17 @@ export function csvDestaques(
       ),
     );
   if (d.motosPct.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "motos-pct",
       linhasRecorde("Maior fatia de motocicletas", d.motosPct, "%", pct),
     );
 
   if (d.caminhoesPorMil.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "caminhoes-por-mil",
       linhasRecorde(
         "Mais caminhões por 1.000 hab.",
@@ -321,17 +328,17 @@ export function csvDestaques(
       ),
     );
   if (d.caminhoesPct.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "caminhoes-pct",
       linhasRecorde("Maior fatia de caminhões", d.caminhoesPct, "%", pct),
     );
 
   if (d.onibusPorMil.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "onibus-por-mil",
       linhasRecorde(
         "Mais ônibus por 1.000 hab.",
@@ -341,17 +348,17 @@ export function csvDestaques(
       ),
     );
   if (d.onibusPct.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "onibus-pct",
       linhasRecorde("Maior fatia de ônibus", d.onibusPct, "%", pct),
     );
 
   if (d.caminhonetesPorMil.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "caminhonetes-por-mil",
       linhasRecorde(
         "Mais caminhonetes por 1.000 hab.",
@@ -361,59 +368,59 @@ export function csvDestaques(
       ),
     );
   if (d.caminhonetesPct.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "caminhonetes-pct",
       linhasRecorde("Maior fatia de caminhonetes", d.caminhonetesPct, "%", pct),
     );
 
   if (d.crescimento.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "crescimento",
       linhasRecorde("Maior crescimento 2013 → 2026", d.crescimento, "%", pct),
     );
   if (d.eletricos.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "eletricos",
       linhasRecorde("Mais elétricos e híbridos (%)", d.eletricos, "%", pct),
     );
   if (d.diesel.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "diesel",
       linhasRecorde("Mais veículos a diesel (%)", d.diesel, "%", pct),
     );
   if (d.gnv.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "gnv",
       linhasRecorde("Mais veículos a GNV (%)", d.gnv, "%", pct),
     );
   if (d.flex.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "flex",
       linhasRecorde("Mais veículos flex (%)", d.flex, "%", pct),
     );
   if (d.etanol.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "etanol",
       linhasRecorde("Mais veículos a etanol (%)", d.etanol, "%", pct),
     );
   if (d.altaPotencia.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "alta-potencia",
       linhasRecorde(
         "Mais veículos de alta potência (200+ cv, %)",
@@ -423,9 +430,9 @@ export function csvDestaques(
       ),
     );
   if (d.colecao.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "colecao",
       linhasRecorde(
         "Mais veículos de coleção (por 100 mil hab.)",
@@ -435,9 +442,9 @@ export function csvDestaques(
       ),
     );
   if (d.alienacaoFiduciaria.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "alienacao-fiduciaria",
       linhasRecorde(
         "Mais veículos financiados (alienação fiduciária, %)",
@@ -447,9 +454,9 @@ export function csvDestaques(
       ),
     );
   if (d.restricaoJudicial.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "restricao-judicial",
       linhasRecorde(
         "Mais veículos com restrição judicial (%)",
@@ -459,84 +466,84 @@ export function csvDestaques(
       ),
     );
   if (d.brancos.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "brancos",
       linhasRecorde("Mais veículos brancos (%)", d.brancos, "%", pct),
     );
   if (d.pesados.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "pesados",
       linhasRecorde("Mais veículos pesados (3+ eixos, %)", d.pesados, "%", pct),
     );
 
   if (d.corPredominante)
-    pushSeTema(linhas, tema, "cor-predominante", [
+    pushSeVisivel(linhas, ids, "cor-predominante", [
       linhaCategoria("Cor predominante", d.corPredominante),
     ]);
   if (d.combustivelPredominante)
-    pushSeTema(linhas, tema, "combustivel-predominante", [
+    pushSeVisivel(linhas, ids, "combustivel-predominante", [
       linhaCategoria("Combustível predominante", d.combustivelPredominante),
     ]);
 
   if (d.marcas.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "marcas-lideres",
       linhasMarcas("Marcas líderes", d.marcas),
     );
   if (d.modelos.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "modelos-lideres",
       linhasModelos("Modelos líderes", d.modelos),
     );
 
   if (d.marcasMaisNovas.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "marcas-mais-novas",
       linhasMarcasIdade("Marcas com frota mais nova", d.marcasMaisNovas),
     );
   if (d.marcasMaisAntigas.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "marcas-mais-antigas",
       linhasMarcasIdade("Marcas com frota mais antiga", d.marcasMaisAntigas),
     );
   if (d.modelosMaisNovos.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "modelos-mais-novos",
       linhasModelosIdade("Modelos com frota mais nova", d.modelosMaisNovos),
     );
   if (d.modelosMaisAntigos.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "modelos-mais-antigos",
       linhasModelosIdade("Modelos com frota mais antiga", d.modelosMaisAntigos),
     );
 
   if (d.marcasMaisImportadas.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "marcas-mais-importadas",
       linhasMarcasImportados("Marcas mais importadas", d.marcasMaisImportadas),
     );
   if (d.marcasMaisEspalhadas.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "marcas-mais-espalhadas",
       linhasMarcasEspalhados(
         "Marcas mais espalhadas no Brasil",
@@ -544,9 +551,9 @@ export function csvDestaques(
       ),
     );
   if (d.modelosMaisImportados.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "modelos-mais-importados",
       linhasModelosImportados(
         "Modelos mais importados",
@@ -554,9 +561,9 @@ export function csvDestaques(
       ),
     );
   if (d.modelosMaisEspalhados.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "modelos-mais-espalhados",
       linhasModelosEspalhados(
         "Modelos mais espalhados no Brasil",
@@ -566,16 +573,16 @@ export function csvDestaques(
 
   // Nunca misturar carros e motos exclusivos — categorias sempre separadas.
   if (d.exclusivasCarros.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "carros-exclusivos",
       linhasMarcas("Carros exclusivos", d.exclusivasCarros),
     );
   if (d.exclusivasMotos.length)
-    pushSeTema(
+    pushSeVisivel(
       linhas,
-      tema,
+      ids,
       "motos-exclusivas",
       linhasMarcas("Motos exclusivas", d.exclusivasMotos),
     );
@@ -584,23 +591,28 @@ export function csvDestaques(
 }
 
 /**
- * Nome do arquivo CSV conforme o recorte e, se houver, o tema (`?tema=`).
+ * Nome do arquivo CSV conforme o recorte, o tema (`?tema=`) e a busca textual.
  * Ex.: `quantos-carros-destaques-brasil.csv`,
  * `quantos-carros-destaques-sul.csv`, `quantos-carros-destaques-sc.csv`,
- * `quantos-carros-destaques-brasil-combustivel.csv`.
- * Com `"todos"`, o slug do tema não entra no nome (comportamento anterior).
+ * `quantos-carros-destaques-brasil-combustivel.csv`,
+ * `quantos-carros-destaques-brasil-diesel.csv` (busca),
+ * `quantos-carros-destaques-brasil-combustivel-diesel.csv` (tema + busca).
+ * Com `"todos"` e busca vazia, o slug do tema/busca não entra no nome.
  */
 export function nomeArquivoCsvDestaques(
   escopo: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
   tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
+  consulta = "",
 ): string {
   const { regiao, uf } = reconciliarRegiaoUf(escopo.regiao, escopo.uf);
-  const base = uf
+  let base = uf
     ? "quantos-carros-destaques-" + uf.toLowerCase()
     : regiao
       ? "quantos-carros-destaques-" + regiao
       : "quantos-carros-destaques-brasil";
   if (tema !== TEMA_DESTAQUES_PADRAO && ehTemaDestaques(tema))
-    return base + "-" + tema + ".csv";
+    base += "-" + tema;
+  const slugBusca = slugBuscaDestaques(consulta);
+  if (slugBusca) base += "-" + slugBusca;
   return base + ".csv";
 }

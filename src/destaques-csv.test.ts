@@ -1018,3 +1018,91 @@ describe("csvDestaques — filtro por tema (?tema=)", () => {
     );
   });
 });
+
+describe("csvDestaques — busca textual", () => {
+  const categoriasDe = (linhas: string[]) =>
+    new Set(
+      linhas
+        .slice(1)
+        .map((x) => x.split(";")[0]!)
+        .filter(Boolean),
+    );
+
+  it("consulta vazia: idêntico ao CSV só com tema (sem regressão)", () => {
+    const d = montarDestaques(dados);
+    expect(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "todos", "")).toBe(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "todos"),
+    );
+    expect(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "tipos-veiculo", "  "),
+    ).toBe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "tipos-veiculo"));
+    expect(nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "todos", "")).toBe(
+      "quantos-carros-destaques-brasil.csv",
+    );
+    expect(
+      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "combustivel", "   "),
+    ).toBe("quantos-carros-destaques-brasil-combustivel.csv");
+  });
+
+  it("busca isolada: só cartões que batem; slug no nome", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "todos", "diesel"),
+    );
+    const cats = categoriasDe(l);
+    // Sem extras de combustível, o cartão diesel não gera linhas — cabeçalho só.
+    expect(cats.has("Maior frota")).toBe(false);
+    expect(cats.has("Mais automóveis por 1.000 hab.")).toBe(false);
+    expect(
+      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "todos", "diesel"),
+    ).toBe("quantos-carros-destaques-brasil-diesel.csv");
+    expect(
+      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "todos", "placa preta"),
+    ).toBe("quantos-carros-destaques-brasil-placa-preta.csv");
+  });
+
+  it("busca + ?tema=: combina filtros e slugs no nome", () => {
+    const d = montarDestaques(dados);
+    const soTipos = csvDestaques(
+      d,
+      FILTRO_DESTAQUES_PADRAO,
+      "tipos-veiculo",
+      "motos",
+    );
+    const cats = categoriasDe(linhasDe(soTipos));
+    expect(cats.has("Mais motocicletas por 1.000 hab.")).toBe(true);
+    expect(cats.has("Maior fatia de motocicletas")).toBe(true);
+    expect(cats.has("Mais automóveis por 1.000 hab.")).toBe(false);
+    expect(cats.has("Maior frota")).toBe(false);
+    expect(
+      nomeArquivoCsvDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        "tipos-veiculo",
+        "motos",
+      ),
+    ).toBe("quantos-carros-destaques-brasil-tipos-veiculo-motos.csv");
+    expect(
+      nomeArquivoCsvDestaques(
+        { regiao: null, uf: "SC" },
+        "combustivel",
+        "Diesel",
+      ),
+    ).toBe("quantos-carros-destaques-sc-combustivel-diesel.csv");
+  });
+
+  it("0 cartões: CSV só com cabeçalho; slug ainda no nome", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "todos", "xyzzy-inexistente-42"),
+    );
+    expect(l).toHaveLength(1);
+    expect(l[0]).toContain("Categoria");
+    expect(
+      nomeArquivoCsvDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        "todos",
+        "xyzzy-inexistente-42",
+      ),
+    ).toBe("quantos-carros-destaques-brasil-xyzzy-inexistente-42.csv");
+  });
+});

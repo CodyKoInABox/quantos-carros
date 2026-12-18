@@ -27,11 +27,12 @@ import {
   TEMA_DESTAQUES_PADRAO,
   ehRotaDestaques,
   ehTemaDestaques,
-  filtrarCartoesPorTema,
+  filtrarCartoesPorBusca,
   lerFiltroDestaques,
   lerTemaDestaques,
   montarDestaques,
   rotuloRecorteDestaques,
+  slugBuscaDestaques,
   temRecorteDestaques,
   type CategoriaPredominante,
   type DestaquesCalculados,
@@ -83,6 +84,8 @@ export interface DadosCartaoDestaques {
   filtro: FiltroDestaques;
   /** Tema ativo (`?tema=`). `"todos"` = cartão clássico 2×2. */
   tema: TemaDestaques;
+  /** Busca textual ativa (vazia = sem filtro de busca). */
+  consulta: string;
 }
 
 /** Estado da página `#/destaques` para o cartão refletir o que já foi carregado. */
@@ -91,6 +94,8 @@ export interface CacheCartaoDestaques {
   destaques: DestaquesCalculados;
   mes: string;
   ufs: Record<string, string>;
+  /** Busca textual da página (vazia = sem filtro). */
+  consulta: string;
 }
 
 let cachePagina: CacheCartaoDestaques | null = null;
@@ -116,11 +121,12 @@ export function limparCacheCartaoDestaques(): void {
   cachePagina = null;
 }
 
-/** Título do cartão conforme o recorte e, se houver, o tema (`?tema=`). */
+/** Título do cartão conforme o recorte, o tema (`?tema=`) e a busca textual. */
 export function tituloCartaoDestaques(
   filtro: FiltroDestaques,
   ufs: Record<string, string>,
   tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
+  consulta = "",
 ): string {
   let base: string;
   if (filtro.uf) base = `Destaques — ${ufs[filtro.uf] ?? filtro.uf}`;
@@ -131,7 +137,9 @@ export function tituloCartaoDestaques(
     base = "Destaques do Brasil";
   }
   if (tema !== TEMA_DESTAQUES_PADRAO && ehTemaDestaques(tema))
-    return `${base} · ${ROTULOS_TEMA_DESTAQUES[tema]}`;
+    base = `${base} · ${ROTULOS_TEMA_DESTAQUES[tema]}`;
+  const busca = consulta.trim();
+  if (busca) base = `${base} — filtro: "${busca}"`;
   return base;
 }
 
@@ -161,12 +169,15 @@ export function textoFonteCartaoDestaques(mesReferencia: string): string {
 /**
  * Nome do PNG: `quantos-carros-destaques-brasil.png`,
  * `…-destaques-pr.png`, `…-destaques-regiao-nordeste.png`,
- * `…-destaques-brasil-combustivel.png` (com `?tema=` ativo).
- * Com `"todos"`, o slug do tema não entra no nome (comportamento anterior).
+ * `…-destaques-brasil-combustivel.png` (com `?tema=` ativo),
+ * `…-destaques-brasil-diesel.png` (busca),
+ * `…-destaques-brasil-combustivel-diesel.png` (tema + busca).
+ * Com `"todos"` e busca vazia, slugs extras não entram no nome.
  */
 export function nomeArquivoCartaoDestaques(
   filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
   tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
+  consulta = "",
 ): string {
   const partes: string[] = ["destaques"];
   if (filtro.uf) partes.push(filtro.uf.toLowerCase());
@@ -174,6 +185,8 @@ export function nomeArquivoCartaoDestaques(
   else partes.push("brasil");
   if (tema !== TEMA_DESTAQUES_PADRAO && ehTemaDestaques(tema))
     partes.push(tema);
+  const slugBusca = slugBuscaDestaques(consulta);
+  if (slugBusca) partes.push(slugBusca);
   return nomeArquivoCartao(...partes);
 }
 
@@ -514,26 +527,29 @@ function blocosTemaTodos(
 }
 
 /**
- * Até 4 blocos do tema ativo (ordem do catálogo). Sem dados → rótulo + "–".
+ * Até 4 blocos do tema/busca (ordem do catálogo). Sem dados → rótulo + "–".
+ * Com `"todos"` e busca vazia: grid clássico. Com tema ou busca: primeiros
+ * 4 cartões de `filtrarCartoesPorBusca`.
  */
 function blocosDoTema(
   d: DestaquesCalculados,
   tema: TemaDestaques,
   comModelo: boolean,
+  consulta = "",
 ): [
   BlocoCartaoDestaques,
   BlocoCartaoDestaques,
   BlocoCartaoDestaques,
   BlocoCartaoDestaques,
 ] {
-  if (tema === TEMA_DESTAQUES_PADRAO) return blocosTemaTodos(d);
+  if (tema === TEMA_DESTAQUES_PADRAO && !consulta.trim())
+    return blocosTemaTodos(d);
 
   const escolhidos: BlocoCartaoDestaques[] = [];
-  for (const meta of filtrarCartoesPorTema(tema)) {
+  for (const id of filtrarCartoesPorBusca(tema, consulta, d)) {
     if (escolhidos.length >= 4) break;
     escolhidos.push(
-      blocoDeIdCartao(meta.id, d, comModelo) ??
-        blocoVazio(ROTULOS_CARTAO_PNG[meta.id]),
+      blocoDeIdCartao(id, d, comModelo) ?? blocoVazio(ROTULOS_CARTAO_PNG[id]),
     );
   }
   while (escolhidos.length < 4) escolhidos.push(blocoVazio("–"));
@@ -547,9 +563,9 @@ function blocosDoTema(
 
 /**
  * Monta até 4 blocos do grid 2×2 a partir dos destaques já calculados.
- * Com `"todos"`: fallbacks clássicos (motos % → motos/mil → menor frota;
- * crescimento → elétricos → menor frota). Com tema específico: primeiros
- * 4 cartões do catálogo daquele tema.
+ * Com `"todos"` e busca vazia: fallbacks clássicos (motos % → motos/mil →
+ * menor frota; crescimento → elétricos → menor frota). Com tema e/ou busca:
+ * primeiros 4 cartões filtrados do catálogo.
  */
 export function montarDadosCartaoDestaques(
   titulo: string,
@@ -559,6 +575,7 @@ export function montarDadosCartaoDestaques(
   mesReferencia = "",
   tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
   comModelo = false,
+  consulta = "",
 ): DadosCartaoDestaques {
   const fonteMes =
     mesReferencia ||
@@ -567,10 +584,11 @@ export function montarDadosCartaoDestaques(
   return {
     titulo,
     subtitulo,
-    blocos: blocosDoTema(d, tema, comModelo),
+    blocos: blocosDoTema(d, tema, comModelo, consulta),
     fonte: textoFonteCartaoDestaques(fonteMes),
     filtro: { regiao: filtro.regiao, uf: filtro.uf },
     tema,
+    consulta,
   };
 }
 
@@ -754,15 +772,17 @@ export function montarDadosCartaoDestaquesDaPagina(
       : montarDestaques(dados, {}, filtro);
   const ufs = cache?.ufs ?? dados.meta.ufs;
   const mes = cache?.mes ?? dados.frota.mes;
+  const consulta = cache?.consulta ?? "";
   const mesFmt = formatarMes(mes);
   return montarDadosCartaoDestaques(
-    tituloCartaoDestaques(filtro, ufs, temaDestaques),
+    tituloCartaoDestaques(filtro, ufs, temaDestaques, consulta),
     subtituloCartaoDestaques(mesFmt, filtro, ufs),
     d,
     filtro,
     mesFmt,
     temaDestaques,
     comModelo,
+    consulta,
   );
 }
 
@@ -779,7 +799,7 @@ export async function tentarBaixarCartaoDestaques(
   if (!modelo) return null;
   return baixarCartaoDestaques(
     modelo,
-    nomeArquivoCartaoDestaques(modelo.filtro, modelo.tema),
+    nomeArquivoCartaoDestaques(modelo.filtro, modelo.tema, modelo.consulta),
     tema,
     doc,
   );
@@ -799,7 +819,7 @@ export async function tentarCopiarCartaoDestaques(
   if (!modelo) return null;
   return copiarCartaoDestaques(
     modelo,
-    nomeArquivoCartaoDestaques(modelo.filtro, modelo.tema),
+    nomeArquivoCartaoDestaques(modelo.filtro, modelo.tema, modelo.consulta),
     tema,
     doc,
   );

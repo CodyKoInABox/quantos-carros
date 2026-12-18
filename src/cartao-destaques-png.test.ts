@@ -660,6 +660,7 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
       destaques: d,
       mes: dados.frota.mes,
       ufs: meta.ufs,
+      consulta: "",
     });
     const modelo = montarDadosCartaoDestaquesDaPagina(
       dados,
@@ -676,6 +677,132 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
   });
 });
 
+describe("cartão PNG — busca textual", () => {
+  const d = montarDestaques(dados, extras);
+
+  it("consulta vazia: grid clássico e nome sem slug de busca", () => {
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, meta.ufs, "todos", ""),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      d,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "",
+    );
+    expect(cartao.titulo).toBe("Destaques do Brasil");
+    expect(cartao.titulo).not.toContain("filtro:");
+    expect(cartao.blocos[0]!.rotulo).toBe("Maior frota");
+    expect(cartao.consulta).toBe("");
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "")).toBe(
+      "quantos-carros-destaques-brasil.png",
+    );
+  });
+
+  it("busca isolada: título com filtro; blocos dos cartões; slug no arquivo", () => {
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "diesel",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      d,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "diesel",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "diesel"');
+    expect(cartao.consulta).toBe("diesel");
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais diesel");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "diesel"),
+    ).toBe("quantos-carros-destaques-brasil-diesel.png");
+  });
+
+  it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "tipos-veiculo",
+        "motos",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      d,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "tipos-veiculo",
+      false,
+      "motos",
+    );
+    expect(cartao.titulo).toBe(
+      'Destaques do Brasil · Tipos de veículo — filtro: "motos"',
+    );
+    expect(cartao.blocos[0]!.rotulo).toMatch(/motos/i);
+    expect(cartao.blocos[0]!.rotulo).not.toMatch(/automóveis|carros/i);
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "motos"),
+    ).toBe("quantos-carros-destaques-brasil-tipos-veiculo-motos.png");
+  });
+
+  it("0 cartões: grid com –; título e slug com a busca", () => {
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "xyzzy-inexistente-42",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      d,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "xyzzy-inexistente-42",
+    );
+    expect(cartao.titulo).toContain('filtro: "xyzzy-inexistente-42"');
+    expect(
+      cartao.blocos.every((b) => b.cidade === "–" && b.valor === "–"),
+    ).toBe(true);
+    expect(
+      nomeArquivoCartaoDestaques(
+        cartao.filtro,
+        cartao.tema,
+        "xyzzy-inexistente-42",
+      ),
+    ).toBe("quantos-carros-destaques-brasil-xyzzy-inexistente-42.png");
+  });
+
+  it("cache da página propaga a consulta para o PNG", () => {
+    limparCacheCartaoDestaques();
+    atualizarCacheCartaoDestaques({
+      filtro: FILTRO_DESTAQUES_PADRAO,
+      destaques: d,
+      mes: dados.frota.mes,
+      ufs: meta.ufs,
+      consulta: "eletrico",
+    });
+    const modelo = montarDadosCartaoDestaquesDaPagina(dados, "#/destaques");
+    expect(modelo).not.toBeNull();
+    expect(modelo!.consulta).toBe("eletrico");
+    expect(modelo!.titulo).toContain('filtro: "eletrico"');
+    expect(
+      nomeArquivoCartaoDestaques(
+        modelo!.filtro,
+        modelo!.tema,
+        modelo!.consulta,
+      ),
+    ).toBe("quantos-carros-destaques-brasil-eletrico.png");
+    limparCacheCartaoDestaques();
+  });
+});
+
 describe("cache da página e botões", () => {
   it("usa o cache da página no download", () => {
     limparCacheCartaoDestaques();
@@ -686,6 +813,7 @@ describe("cache da página e botões", () => {
       destaques: d,
       mes: dados.frota.mes,
       ufs: meta.ufs,
+      consulta: "",
     });
     const modelo = montarDadosCartaoDestaquesDaPagina(
       dados,
@@ -736,6 +864,7 @@ describe("desenharCartaoDestaques", () => {
     fonte: "SENATRAN • IBGE • Quantos Carros · out/2026",
     filtro: FILTRO_DESTAQUES_PADRAO,
     tema: "todos",
+    consulta: "",
   };
 
   it("preenche o canvas em 2× 1200×630 nos temas claro e escuro", () => {

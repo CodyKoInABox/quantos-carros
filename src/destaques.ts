@@ -31,7 +31,7 @@ import {
   type LinhaRankingMunicipio,
 } from "./ranking-municipios";
 import { REGIOES, agregarLugar, regiaoPorSlug } from "./regiao-estado";
-import { HASH_DESTAQUES } from "./rotas";
+import { HASH_DESTAQUES, slugNome } from "./rotas";
 
 /** Reexport para testes dos atalhos MM nos cartões de destaques. */
 export { linkCompararTopMM, MINIMO_AUTOMATICO };
@@ -692,6 +692,17 @@ export function filtrarCartoesPorBusca(
   return filtrarCartoesPorTema(tema)
     .filter((c) => cartaoCorrespondeABusca(c.id, consulta, d))
     .map((c) => c.id);
+}
+
+/**
+ * Slug seguro/curto da busca textual para nomes de arquivo (CSV/PNG).
+ * Vazio quando a consulta está em branco. Ex.: `"Diesel!"` → `"diesel"`.
+ */
+export function slugBuscaDestaques(consulta: string, maxLen = 40): string {
+  const s = slugNome(consulta.trim());
+  if (!s) return "";
+  if (s.length <= maxLen) return s;
+  return s.slice(0, maxLen).replace(/-+$/, "");
 }
 
 /**
