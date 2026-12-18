@@ -314,6 +314,92 @@ describe("montagem dos dados comparativos MM", () => {
       montarDadosCartaoComparacaoMM(dados, indice, "modelos", [], { geo }),
     ).toBeNull();
   });
+
+  it("com_modelo reduz frota e acrescenta com-modelo no arquivo", () => {
+    expect(partesArquivoComparacaoMM("marcas", ["bugatti", "ferrari"])).toEqual(
+      ["comparacao", "marcas", "bugatti", "vs", "ferrari"],
+    );
+    expect(
+      partesArquivoComparacaoMM("marcas", ["bugatti", "ferrari"], {
+        comModelo: true,
+      }),
+    ).toEqual([
+      "comparacao",
+      "marcas",
+      "bugatti",
+      "vs",
+      "ferrari",
+      "com-modelo",
+    ]);
+
+    const marcaBugatti: Marca = {
+      id: 3,
+      nome: "Bugatti",
+      slug: "bugatti",
+      grupo: "veiculo",
+      total: 51,
+      arquivo: -1,
+    };
+    const marcaFerrari: Marca = {
+      id: 4,
+      nome: "Ferrari",
+      slug: "ferrari",
+      grupo: "veiculo",
+      total: 100,
+      arquivo: -1,
+    };
+    const indiceComSemModelo: IndiceMM = {
+      ...indice,
+      marcas: [...indice.marcas, marcaBugatti, marcaFerrari],
+      modelos: [
+        ...indice.modelos,
+        {
+          id: 100,
+          marca: 3,
+          nome: "Sem modelo informado",
+          slug: "sem-modelo-informado",
+          grupo: "sem_informacao",
+          total: 50,
+        },
+        {
+          id: 101,
+          marca: 3,
+          nome: "Chiron",
+          slug: "chiron",
+          grupo: "veiculo",
+          total: 1,
+        },
+        {
+          id: 102,
+          marca: 4,
+          nome: "458",
+          slug: "458",
+          grupo: "veiculo",
+          total: 100,
+        },
+      ],
+    };
+    const oficial = montarDadosCartaoComparacaoMM(
+      dados,
+      indiceComSemModelo,
+      "marcas",
+      ["bugatti", "ferrari"],
+      { geo },
+    )!;
+    expect(oficial.itens[0]!.frotaTotal).toBe(51);
+    expect(oficial.partesArquivo).not.toContain("com-modelo");
+
+    const filtrado = montarDadosCartaoComparacaoMM(
+      dados,
+      indiceComSemModelo,
+      "marcas",
+      ["bugatti", "ferrari"],
+      { geo, comModelo: true },
+    )!;
+    expect(filtrado.itens[0]!.frotaTotal).toBe(1);
+    expect(filtrado.itens[1]!.frotaTotal).toBe(100);
+    expect(filtrado.partesArquivo).toContain("com-modelo");
+  });
 });
 
 describe("posição, proporção e truncamento", () => {

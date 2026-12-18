@@ -284,6 +284,9 @@ describe("CSV do comparador", () => {
     expect(nomeCsvComparacao("modelos")).toBe(
       "quantos-carros-comparacao-modelos.csv",
     );
+    expect(nomeCsvComparacao("marcas", { comModelo: true })).toBe(
+      "quantos-carros-comparacao-marcas-com-modelo.csv",
+    );
   });
 });
 

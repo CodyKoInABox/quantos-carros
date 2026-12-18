@@ -17,8 +17,11 @@ import {
   resolverItens,
   resumoMM,
   topEstados,
+  topModelosDaMarcaComparar,
   topMunicipios,
+  totaisMarcaComModelo,
 } from "./comparar-mm";
+import { lerComModeloDoHash } from "./dados-mm";
 import { buscarCatalogoExclusivoDeChave } from "./exclusivos";
 import { decodificarBlocoMarca, decodificarIndice } from "./mm";
 import type { Dados } from "./dados";
@@ -120,6 +123,47 @@ describe("rotas do comparador de marcas e modelos", () => {
     expect(removerItem(["a", "b"], "a")).toEqual(["b"]);
     expect(moverItem(["a", "b", "c"], 2, -1)).toEqual(["a", "c", "b"]);
     expect(moverItem(["a", "b"], 0, -1)).toEqual(["a", "b"]);
+  });
+
+  it("escreve e lê ?com_modelo=1 só na aba marcas", () => {
+    expect(
+      hashCompararMM("marcas", ["bugatti", "ferrari"], { comModelo: true }),
+    ).toBe("#/comparar/marcas?itens=bugatti,ferrari&com_modelo=1");
+    expect(hashCompararMM("marcas", ["bugatti"], { comModelo: true })).toBe(
+      "#/comparar/marcas?itens=bugatti&com_modelo=1",
+    );
+    expect(hashCompararMM("marcas", [], { comModelo: true })).toBe(
+      "#/comparar/marcas?com_modelo=1",
+    );
+    // Na aba modelos o flag é ignorado (filtro só faz sentido em marcas).
+    expect(
+      hashCompararMM("modelos", ["porsche/911", "ferrari/458"], {
+        comModelo: true,
+      }),
+    ).toBe("#/comparar/modelos?itens=porsche/911,ferrari/458");
+    expect(
+      lerComModeloDoHash(
+        "#/comparar/marcas?itens=bugatti,ferrari&com_modelo=1",
+      ),
+    ).toBe(true);
+    expect(lerComModeloDoHash("#/comparar/marcas?itens=bugatti,ferrari")).toBe(
+      false,
+    );
+    // lerItensComparar ignora com_modelo e mantém os slugs.
+    expect(
+      lerItensComparar(
+        "#/comparar/marcas?itens=bugatti,ferrari&com_modelo=1",
+        "marcas",
+      ),
+    ).toEqual(["bugatti", "ferrari"]);
+    expect(
+      lerRota("#/comparar/marcas?itens=bugatti,ferrari&com_modelo=1"),
+    ).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "marcas",
+      itens: ["bugatti", "ferrari"],
+    });
   });
 });
 
@@ -244,5 +288,56 @@ describe("comparação de marcas e modelos", () => {
     expect(cidades).toHaveLength(5);
     expect(cidades[0]!.nome).toBe("São Paulo");
     expect(cidades[0]!.uf).toBe("SP");
+  });
+
+  it("com_modelo: Bugatti 51→1 (Chiron) e recalcula resumo/geo", () => {
+    const bugatti = indice.marcas.find((m) => m.slug === "bugatti")!;
+    const totais = totaisMarcaComModelo(indice, bugatti.id);
+    expect(totais.senatran).toBe(51);
+    expect(totais.ignorados).toBe(50);
+    expect(totais.total).toBe(1);
+    expect(totais.qtdIgnorados).toBe(1);
+
+    const topOficial = topModelosDaMarcaComparar(indice, bugatti.id, 5, false);
+    expect(topOficial[0]!.nome).toBe("Sem modelo informado");
+    expect(topOficial[0]!.total).toBe(50);
+    const topFiltrado = topModelosDaMarcaComparar(indice, bugatti.id, 5, true);
+    expect(topFiltrado).toEqual([{ nome: "Chiron", slug: "chiron", total: 1 }]);
+
+    const [item] = resolverItens(indice, "marcas", ["bugatti"]);
+    const arq = arquivo(item!.marca);
+    const oficial = dadosDoItem(item!, arq, 2026);
+    expect(oficial.item.total).toBe(51);
+    expect(oficial.somaCidades).toBe(51);
+    expect(oficial.semModeloIgnorados).toBeUndefined();
+
+    const filtrado = dadosDoItem(item!, arq, 2026, {
+      comModelo: true,
+      indice,
+    });
+    expect(filtrado.item.total).toBe(1);
+    expect(filtrado.somaCidades).toBe(1);
+    expect(filtrado.semModeloIgnorados).toEqual({ total: 50, qtd: 1 });
+
+    const pop = montarGeo(dados).populacao.reduce((a, b) => a + b, 0);
+    const r = resumoMM(filtrado, indice.fonte.total_municipios, pop);
+    expect(r.total).toBe(1);
+    expect(r.pctFrota).toBeCloseTo(1 / indice.fonte.total_municipios, 12);
+    expect(r.porMil).toBeCloseTo((1 / pop) * 1000, 12);
+  });
+
+  it("com_modelo: marca sem entradas genéricas não muda o total", () => {
+    const [byd] = resolverItens(indice, "marcas", ["byd"]);
+    const t = totaisMarcaComModelo(indice, byd!.marca);
+    expect(t.qtdIgnorados).toBe(0);
+    expect(t.total).toBe(t.senatran);
+    const arq = arquivo(byd!.marca);
+    const filtrado = dadosDoItem(byd!, arq, 2026, {
+      comModelo: true,
+      indice,
+    });
+    expect(filtrado.item.total).toBe(byd!.total);
+    expect(filtrado.somaCidades).toBe(byd!.total);
+    expect(filtrado.semModeloIgnorados).toBeUndefined();
   });
 });

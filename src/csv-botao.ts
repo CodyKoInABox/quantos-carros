@@ -286,8 +286,15 @@ export async function baixarCsvDaPagina(
       itens.map((i) => carregarMarca(indice, i.marca)),
     );
     const anoRef = Number(indice.mes.slice(0, 4));
-    const ds = itens.map((it, i) => mm.dadosDoItem(it, arquivos[i]!, anoRef));
-    baixarCsv(nomeCsvComparacao(aba), csvCompararMM(dados, indice, ds));
+    const comModelo = aba === "marcas" && lerComModeloDoHash(hash);
+    const opcoes = comModelo ? { comModelo: true as const, indice } : {};
+    const ds = itens.map((it, i) =>
+      mm.dadosDoItem(it, arquivos[i]!, anoRef, opcoes),
+    );
+    baixarCsv(
+      nomeCsvComparacao(aba, { comModelo }),
+      csvCompararMM(dados, indice, ds),
+    );
     return true;
   }
   const marcaRota = /^#\/marca\/([a-z0-9-]+)\/?$/.exec(hash.split("?")[0]!);

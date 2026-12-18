@@ -4,6 +4,7 @@
  */
 
 import { lideres } from "./comparar";
+import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
 import {
   agrupar,
   cidadesDoRanking,
@@ -15,7 +16,7 @@ import {
 } from "./mm-geo";
 import type { Geografia } from "./mm-geo";
 import { resumirAnos, somarHistogramas } from "./mm";
-import type { ArquivoMarca, IndiceMM } from "./mm";
+import type { ArquivoMarca, IndiceMM, Modelo } from "./mm";
 import type { Dados } from "./dados";
 
 export {
@@ -138,6 +139,71 @@ export interface DadosItem {
   /** Soma das quantidades por município. */
   somaCidades: number;
   municipios: number;
+  /**
+   * Quando `comModelo` na aba marcas: quantos veículos / entradas
+   * `"Sem modelo informado"` foram excluídos do total.
+   */
+  semModeloIgnorados?: { total: number; qtd: number };
+}
+
+export interface OpcoesDadosItem {
+  /**
+   * Na aba marcas, exclui `"Sem modelo informado"` dos totais e da geografia
+   * (`?com_modelo=1`). Exige `indice` para resolver nome/slug de cada modelo.
+   */
+  comModelo?: boolean;
+  indice?: Pick<IndiceMM, "modelos">;
+}
+
+/**
+ * Totais da marca no índice com e sem entradas `"Sem modelo informado"`.
+ * Útil para o checkbox e a nota do comparador de marcas.
+ */
+export function totaisMarcaComModelo(
+  indice: Pick<IndiceMM, "modelos">,
+  marcaId: number,
+): {
+  total: number;
+  ignorados: number;
+  qtdIgnorados: number;
+  senatran: number;
+} {
+  const modelos = indice.modelos.filter((m) => m.marca === marcaId);
+  const soma = somarModelosDefinidos(modelos);
+  return {
+    total: soma.total,
+    ignorados: soma.ignorados,
+    qtdIgnorados: soma.qtdIgnorados,
+    senatran: modelos.reduce((a, m) => a + m.total, 0),
+  };
+}
+
+/** Modelo principal da marca (nome + total), já filtrado se `comModelo`. */
+export interface ModeloPrincipalMM {
+  nome: string;
+  slug: string;
+  total: number;
+}
+
+/**
+ * Até `n` modelos mais comuns da marca (só índice — sem rede).
+ * Com `comModelo`, omite `"Sem modelo informado"`.
+ */
+export function topModelosDaMarcaComparar(
+  indice: Pick<IndiceMM, "modelos">,
+  marcaId: number,
+  n = 5,
+  comModelo = false,
+): ModeloPrincipalMM[] {
+  let modelos: Modelo[] = indice.modelos.filter(
+    (m) => m.marca === marcaId && m.total > 0,
+  );
+  if (comModelo) modelos = modelos.filter((m) => !eModeloSemInformacao(m));
+  return modelos
+    .slice()
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"))
+    .slice(0, Math.max(0, n))
+    .map((m) => ({ nome: m.nome, slug: m.slug, total: m.total }));
 }
 
 /** Junta os dados do arquivo da marca para um item (a marca inteira ou um modelo). */
@@ -145,11 +211,41 @@ export function dadosDoItem(
   item: ItemMM,
   arq: ArquivoMarca,
   anoRef: number,
+  opcoes: OpcoesDadosItem = {},
 ): DadosItem {
-  const modelos =
+  let modelos =
     item.modelo === null
       ? arq.modelos
       : arq.modelos.filter((m) => m.modelo === item.modelo);
+
+  let itemOut = item;
+  let semModeloIgnorados: DadosItem["semModeloIgnorados"];
+
+  if (
+    opcoes.comModelo &&
+    item.modelo === null &&
+    opcoes.indice &&
+    modelos.length
+  ) {
+    const comMeta = modelos.map((m) => {
+      const meta = opcoes.indice!.modelos[m.modelo]!;
+      return {
+        bloco: m,
+        nome: meta.nome,
+        slug: meta.slug,
+        total: meta.total,
+      };
+    });
+    const soma = somarModelosDefinidos(comMeta);
+    modelos = comMeta
+      .filter((m) => !eModeloSemInformacao(m))
+      .map((m) => m.bloco);
+    itemOut = { ...item, total: soma.total };
+    if (soma.qtdIgnorados > 0) {
+      semModeloIgnorados = { total: soma.ignorados, qtd: soma.qtdIgnorados };
+    }
+  }
+
   const porPosicao = somarCidades(modelos.map((m) => m.cidades));
   const anos = somarHistogramas(modelos.map((m) => m.anos));
   let soma = 0;
@@ -159,12 +255,13 @@ export function dadosDoItem(
     if (q > 0) municipios++;
   }
   return {
-    item,
+    item: itemOut,
     porPosicao,
     importados: modelos.reduce((a, m) => a + m.importados, 0),
     idadeMedia: resumirAnos(anos, anoRef).idadeMedia,
     somaCidades: soma,
     municipios,
+    ...(semModeloIgnorados ? { semModeloIgnorados } : {}),
   };
 }
 

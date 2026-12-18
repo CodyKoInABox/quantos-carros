@@ -505,8 +505,14 @@ export function csvCompararRegioes(
 
 export function nomeCsvComparacao(
   tipo: "cidades" | "estados" | "regioes" | AbaMM,
+  opcoes: { comModelo?: boolean } = {},
 ): string {
-  return "quantos-carros-comparacao-" + tipo + ".csv";
+  return (
+    "quantos-carros-comparacao-" +
+    tipo +
+    (opcoes.comModelo ? "-com-modelo" : "") +
+    ".csv"
+  );
 }
 
 // ---------- marca e modelo ----------
