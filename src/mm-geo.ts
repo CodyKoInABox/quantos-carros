@@ -6,12 +6,14 @@ import {
   hashCompararMM,
   hashCompararRegioes,
 } from "./comparar-mm-rotas";
+import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
 import {
   REGIOES as REGIOES_UF,
   regiaoDaUf,
   type Regiao,
 } from "./regiao-estado";
+import { slugNome } from "./rotas";
 
 export const REGIOES: Record<string, string> = {
   "1": "Norte",
@@ -248,6 +250,8 @@ export interface RegiaoMM {
   por100Mil: number;
   /** Fração do total da marca/modelo no Brasil (0–1). */
   pct: number;
+  /** Quantidade de UFs da região com pelo menos 1 veículo do alvo. */
+  ufsComRegistro: number;
 }
 
 function regioesBase(): Map<string, { meta: Regiao; g: Grupo }> {
@@ -279,7 +283,7 @@ export function agregarRegioesDeUfs(
     slot.g.qtd += u.qtd;
     slot.g.frota += u.frota;
     slot.g.populacao += u.populacao;
-    if (u.qtd > 0) slot.g.comVeiculo += u.comVeiculo;
+    if (u.qtd > 0) slot.g.comVeiculo += 1;
   }
   return [...porSlug.values()]
     .map(({ meta, g }) => {
@@ -292,9 +296,51 @@ export function agregarRegioesDeUfs(
         frota: g.frota,
         por100Mil: populacao > 0 ? (g.qtd / populacao) * 100_000 : 0,
         pct: totalAlvo > 0 ? g.qtd / totalAlvo : 0,
+        ufsComRegistro: g.comVeiculo,
       };
     })
     .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+const COLUNAS_CSV_REGIOES_MM = [
+  "Região",
+  "Veículos",
+  "% do total",
+  "Por 100 mil hab.",
+  "UFs com registro",
+] as const;
+
+/**
+ * CSV da distribuição por região (UTF-8 com BOM, separador `;`).
+ * Uma linha por região, na ordem já recebida (ex.: ordenação ativa da UI).
+ */
+export function csvRegioesMM(regioes: readonly RegiaoMM[]): string {
+  const linhas = regioes.map((r) => [
+    r.nome,
+    r.total,
+    numeroCsv(r.pct * 100, 1),
+    numeroCsv(r.por100Mil, 2),
+    r.ufsComRegistro,
+  ]);
+  return gerarCsv(COLUNAS_CSV_REGIOES_MM, linhas);
+}
+
+/** Nome do arquivo CSV da seção Por região (marca ou modelo). */
+export function nomeArquivoCsvRegioesMM(opcoes: {
+  tipo: "marca" | "modelo";
+  marcaSlug: string;
+  modeloSlug?: string;
+  comModelo?: boolean;
+}): string {
+  const marca = slugNome(opcoes.marcaSlug);
+  const sufixo = opcoes.comModelo ? "-com-modelo" : "";
+  if (opcoes.tipo === "marca")
+    return `quantos-carros-marca-${marca}-regioes${sufixo}.csv`;
+  return (
+    `quantos-carros-modelo-${marca}-` +
+    slugNome(opcoes.modeloSlug ?? "") +
+    `-regioes${sufixo}.csv`
+  );
 }
 
 /** Converte região agregada em `Grupo` para reutilizar ordenação/barra. */
