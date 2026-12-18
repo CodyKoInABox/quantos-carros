@@ -227,10 +227,11 @@ describe("página sobre", () => {
     expect(html).toContain("Outra região");
   });
 
-  it("menciona Baixar CSV nas tabelas Veículos por tipo e Evolução da frota do município", () => {
+  it("menciona Veículos por tipo ordenável com CSV na ordem ativa e Baixar CSV na Evolução", () => {
     expect(html).toContain(
-      "Baixar CSV nas tabelas Veículos por tipo e Evolução da frota",
+      "a tabela Veículos por tipo é ordenável pelos cabeçalhos (com Baixar CSV na ordem ativa)",
     );
+    expect(html).toContain("Baixar CSV também na Evolução da frota");
   });
 
   it("menciona Sortear comparação nos comparadores de cidades, estados, marcas e modelos", () => {
