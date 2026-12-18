@@ -56,6 +56,10 @@ import {
   sortearComparacaoMunicipios,
   type MunicipioParaCompararAleatorio,
 } from "./comparar-territorio-aleatorio";
+import {
+  htmlAtalhoEscalonamento,
+  linkCompararEstadosDosMunicipios,
+} from "./comparar-escalonamento";
 import { hrefRankingTipoVeiculo } from "./ranking-municipios";
 import { regiaoPorSlug } from "./regiao-estado";
 import {
@@ -1059,10 +1063,14 @@ export function renderizarComparador(
     "data-cmp-inverter-ordem-mun",
     "cidades",
   );
+  const atalhoEstados = htmlAtalhoEscalonamento(
+    linkCompararEstadosDosMunicipios(cs),
+  );
   const voltar =
     `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cs.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
     (botaoInverter ? ` · ${botaoInverter}` : "") +
+    (atalhoEstados ? ` · ${atalhoEstados}` : "") +
     `</p>`;
   const titulo =
     cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar cidades";

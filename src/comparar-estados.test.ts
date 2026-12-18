@@ -252,6 +252,26 @@ describe("destaque do líder no HTML", () => {
         /Total de veículos<\/th><td class="num cmp-lider" title="Maior valor"/,
       );
       expect(h).toContain('<span class="sr-only"> (destaque)</span>');
+      // SP e RJ são da mesma região — sem atalho de regiões.
+      expect(h).not.toContain("cmp-escalonar");
+      expect(h).not.toContain("Comparar as regiões");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("exibe atalho para regiões quando os estados são de regiões distintas", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorEstados(raiz, dados, ["SP", "PR"]);
+      const h = html();
+      expect(h).toContain('class="cmp-escalonar"');
+      expect(h).toContain("Comparar as regiões (Sudeste × Sul)");
+      expect(h).toContain('href="#/comparar/regioes?itens=sudeste,sul"');
     } finally {
       vi.unstubAllGlobals();
     }
