@@ -1144,6 +1144,42 @@ export function ordenarLinhasModelosExclusivos(
 }
 
 /**
+ * Filtro instantâneo por nome de modelo e/ou marca (tabela Modelos em
+ * `#/exclusivos`). Insensível a maiúsculas e acentos (NFD). Texto vazio =
+ * tudo (cópia rasa). Opera só sobre a lista recebida (já restrita ao modo
+ * Carros/Motos e a `?com_modelo=1`).
+ */
+export function filtrarModelosExclusivos<
+  T extends { modeloNome: string; marcaNome: string },
+>(linhas: readonly T[], texto: string): T[] {
+  const q = normalizar(texto);
+  if (!q) return [...linhas];
+  return linhas.filter((l) =>
+    normalizar(`${l.modeloNome} ${l.marcaNome}`).includes(q),
+  );
+}
+
+/**
+ * Contagem ao vivo da tabela Modelos mais comuns.
+ * Com filtro ativo: `"Mostrando X de Y modelos"`; sem matches: mensagem clara;
+ * sem filtro: `"Y no total"`.
+ */
+export function textoContagemModelosExclusivos(
+  filtrados: number,
+  total: number,
+  filtrando: boolean,
+): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  if (filtrando && filtrados === 0)
+    return "Nenhum modelo corresponde a este filtro";
+  if (filtrando) {
+    const rotulo = total === 1 ? "modelo" : "modelos";
+    return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
+  }
+  return `${n(total)} no total`;
+}
+
+/**
  * Link do comparador com até 3 modelos na ordem já recebida.
  * Precisa de pelo menos 2 itens.
  */
@@ -1570,20 +1606,16 @@ const COLUNAS_CSV_MODELOS_EXCLUSIVOS = [
 ] as const;
 
 /**
- * CSV de todos os modelos do recorte de `#/exclusivos` (UTF-8 com BOM, `;`).
- * Uma linha por modelo na ordem ativa — sem truncar em 10/25.
+ * CSV a partir de uma lista já filtrada/ordenada de modelos (UTF-8 com BOM, `;`).
+ * Uma linha por item na ordem recebida — sem truncar em 10/25.
  */
-export function csvModelosExclusivos(
-  indice: IndiceMM,
+export function csvLinhasModelosExclusivos(
+  itens: readonly ItemModeloExclusivo[],
   marcas: readonly MarcaExclusiva[],
-  comModelo = false,
-  ordem: EstadoOrdemModelosExclusivos = ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
+  mes: string,
 ): string {
   const porSlug = new Map(marcas.map((m) => [m.slug, m]));
-  const { itens } = topModelosExclusivos(indice, marcas, Infinity, comModelo);
-  const ordenados = ordenarLinhasModelosExclusivos(itens, ordem);
-  const mes = indice.mes || "";
-  const linhas = ordenados.map((item, i) => {
+  const linhas = itens.map((item, i) => {
     const marca = porSlug.get(item.marcaSlug);
     return [
       i + 1,
@@ -1596,6 +1628,24 @@ export function csvModelosExclusivos(
     ];
   });
   return gerarCsv(COLUNAS_CSV_MODELOS_EXCLUSIVOS, linhas);
+}
+
+/**
+ * CSV de todos os modelos do recorte de `#/exclusivos` (UTF-8 com BOM, `;`).
+ * Uma linha por modelo na ordem ativa — sem truncar em 10/25.
+ * Com `filtro`, exporta só as linhas que passam no filtro de modelo/marca.
+ */
+export function csvModelosExclusivos(
+  indice: IndiceMM,
+  marcas: readonly MarcaExclusiva[],
+  comModelo = false,
+  ordem: EstadoOrdemModelosExclusivos = ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
+  filtro = "",
+): string {
+  const { itens } = topModelosExclusivos(indice, marcas, Infinity, comModelo);
+  const filtrados = filtrarModelosExclusivos(itens, filtro);
+  const ordenados = ordenarLinhasModelosExclusivos(filtrados, ordem);
+  return csvLinhasModelosExclusivos(ordenados, marcas, indice.mes || "");
 }
 
 /**

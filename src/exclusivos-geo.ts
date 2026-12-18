@@ -3,6 +3,7 @@
  * (cidades, estados e regiões). Contas puras — sem DOM e sem rede.
  */
 
+import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
@@ -163,6 +164,40 @@ export function valorBarraCidadesExclusivos(
     return taxaPor100MilCidadeExclusivos(cidade) ?? 0;
   }
   return cidade.total;
+}
+
+/**
+ * Filtro instantâneo por município e/ou UF (Cidades líderes em `#/exclusivos`).
+ * Insensível a maiúsculas e acentos (NFD). Casa nome, sigla ou combinações
+ * como `"Curitiba PR"` / `"SC"`. Texto vazio = tudo (cópia rasa).
+ * Opera só sobre a lista recebida (já restrita ao modo Carros/Motos ativo).
+ */
+export function filtrarCidadesExclusivos<
+  T extends { nome: string; uf: string },
+>(linhas: readonly T[], texto: string): T[] {
+  const q = normalizar(texto);
+  if (!q) return [...linhas];
+  return linhas.filter((l) => normalizar(`${l.nome} ${l.uf}`).includes(q));
+}
+
+/**
+ * Contagem ao vivo da tabela Cidades líderes.
+ * Com filtro ativo: `"Mostrando X de Y cidades"`; sem matches: mensagem clara;
+ * sem filtro: `"Y no total"`.
+ */
+export function textoContagemCidadesExclusivos(
+  filtrados: number,
+  total: number,
+  filtrando: boolean,
+): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  if (filtrando && filtrados === 0)
+    return "Nenhuma cidade corresponde a este filtro";
+  if (filtrando) {
+    const rotulo = total === 1 ? "cidade" : "cidades";
+    return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
+  }
+  return `${n(total)} no total`;
 }
 
 export interface EstadoExclusivosGeo {

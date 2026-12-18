@@ -20,6 +20,7 @@ import {
   ORDEM_EXCLUSIVOS_PADRAO,
   ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
   csvExclusivos,
+  csvLinhasModelosExclusivos,
   csvModelosExclusivos,
   direcaoInicialOrdemExclusivos,
   direcaoInicialOrdemModelosExclusivos,
@@ -31,6 +32,7 @@ import {
   exclusivosDoBrasil,
   exclusivosDoLugar,
   filtrarExclusivosPorGrupo,
+  filtrarModelosExclusivos,
   filtrarOrdenarExclusivos,
   hashExclusivos,
   hashExclusivosDoGrupo,
@@ -71,6 +73,7 @@ import {
   sortearDueloExclusivos,
   sortearMarcaExclusiva,
   temMarcasParaDueloExclusivos,
+  textoContagemModelosExclusivos,
   tipoExclusivoDaCategoria,
   tituloExclusivosLugar,
   topModelosExclusivos,
@@ -3028,6 +3031,174 @@ describe("ordenarLinhasModelosExclusivos / proximaOrdemModelosExclusivos", () =>
     const cmp = linkCompararTopModelosExclusivos(porModelo);
     expect(cmp).toMatch(/^#\/comparar\/modelos\?/);
     expect(cmp).toContain(porModelo[0]!.marcaSlug);
+  });
+});
+
+describe("filtrarModelosExclusivos / textoContagemModelosExclusivos", () => {
+  const item = (
+    parcial: Partial<ItemModeloExclusivo> &
+      Pick<
+        ItemModeloExclusivo,
+        "modeloId" | "modeloNome" | "marcaNome" | "total"
+      >,
+  ): ItemModeloExclusivo => ({
+    marcaSlug: parcial.marcaSlug ?? parcial.marcaNome.toLowerCase(),
+    modeloSlug: parcial.modeloSlug ?? parcial.modeloNome.toLowerCase(),
+    href: parcial.href ?? "#",
+    hrefMarca: parcial.hrefMarca ?? "#",
+    ...parcial,
+  });
+
+  const carros: ItemModeloExclusivo[] = [
+    item({
+      modeloId: 1,
+      modeloNome: "488 GTB",
+      marcaNome: "Ferrari",
+      total: 100,
+    }),
+    item({
+      modeloId: 2,
+      modeloNome: "Huracán",
+      marcaNome: "Lamborghini",
+      total: 80,
+    }),
+    item({
+      modeloId: 3,
+      modeloNome: "Roma",
+      marcaNome: "Ferrari",
+      total: 40,
+    }),
+    item({
+      modeloId: 4,
+      modeloNome: "Chiron",
+      marcaNome: "Bugatti",
+      total: 5,
+    }),
+  ];
+
+  const motos: ItemModeloExclusivo[] = [
+    item({
+      modeloId: 10,
+      modeloNome: "Panigale V4",
+      marcaNome: "Ducati",
+      total: 200,
+    }),
+    item({
+      modeloId: 11,
+      modeloNome: "S 1000 RR",
+      marcaNome: "BMW",
+      total: 150,
+    }),
+  ];
+
+  const nomes = (lista: readonly ItemModeloExclusivo[]) =>
+    lista.map((l) => l.modeloNome);
+
+  it("texto vazio devolve cópia rasa de todos os modelos", () => {
+    const out = filtrarModelosExclusivos(carros, "  ");
+    expect(nomes(out)).toEqual(nomes(carros));
+    expect(out).not.toBe(carros);
+  });
+
+  it("filtra por modelo sem acento e sem maiúsculas", () => {
+    expect(nomes(filtrarModelosExclusivos(carros, "HURACAN"))).toEqual([
+      "Huracán",
+    ]);
+    expect(nomes(filtrarModelosExclusivos(carros, "488"))).toEqual(["488 GTB"]);
+  });
+
+  it("filtra por marca", () => {
+    expect(nomes(filtrarModelosExclusivos(carros, "ferrari"))).toEqual([
+      "488 GTB",
+      "Roma",
+    ]);
+    expect(nomes(filtrarModelosExclusivos(carros, "BUGATTI"))).toEqual([
+      "Chiron",
+    ]);
+  });
+
+  it("aceita combinação modelo + marca", () => {
+    expect(nomes(filtrarModelosExclusivos(carros, "Roma Ferrari"))).toEqual([
+      "Roma",
+    ]);
+    expect(filtrarModelosExclusivos(carros, "Roma Lamborghini")).toEqual([]);
+  });
+
+  it("resultado vazio quando nada casa", () => {
+    expect(filtrarModelosExclusivos(carros, "xyzzy")).toEqual([]);
+    expect(textoContagemModelosExclusivos(0, carros.length, true)).toBe(
+      "Nenhum modelo corresponde a este filtro",
+    );
+  });
+
+  it("texto da contagem com e sem filtro", () => {
+    expect(textoContagemModelosExclusivos(4, 4, false)).toBe("4 no total");
+    expect(textoContagemModelosExclusivos(2, 4, true)).toBe(
+      "Mostrando 2 de 4 modelos",
+    );
+    expect(textoContagemModelosExclusivos(1, 1, true)).toBe(
+      "Mostrando 1 de 1 modelo",
+    );
+  });
+
+  it("sincroniza filtro + ordenação + CSV na ordem ativa", () => {
+    const filtrados = filtrarModelosExclusivos(carros, "Ferrari");
+    const ordenados = ordenarLinhasModelosExclusivos(filtrados, {
+      coluna: "veiculos",
+      crescente: false,
+    });
+    expect(nomes(ordenados)).toEqual(["488 GTB", "Roma"]);
+    const csv = csvLinhasModelosExclusivos(ordenados, [], "2026-01");
+    const rows = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n");
+    expect(rows[0]).toBe(
+      "posicao;marca;modelo;categoria;origem;veiculos;mes_referencia",
+    );
+    expect(rows[1]).toBe("1;Ferrari;488 GTB;;;100;2026-01");
+    expect(rows[2]).toBe("2;Ferrari;Roma;;;40;2026-01");
+    expect(rows).toHaveLength(3);
+
+    const porModelo = ordenarLinhasModelosExclusivos(filtrados, {
+      coluna: "modelo",
+      crescente: true,
+    });
+    expect(nomes(porModelo)).toEqual(["488 GTB", "Roma"]);
+  });
+
+  it("csvModelosExclusivos aplica o filtro opcional", () => {
+    const carrosM = montarExclusivos(indice, "todas");
+    const todos = csvModelosExclusivos(indice, carrosM.marcas);
+    const filtrado = csvModelosExclusivos(
+      indice,
+      carrosM.marcas,
+      false,
+      ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
+      "zzzz-inexistente",
+    );
+    expect(
+      todos.slice(BOM_UTF8.length).trimEnd().split("\r\n").length,
+    ).toBeGreaterThan(1);
+    expect(filtrado.slice(BOM_UTF8.length).trimEnd().split("\r\n")).toEqual([
+      "posicao;marca;modelo;categoria;origem;veiculos;mes_referencia",
+    ]);
+  });
+
+  it("não muta a lista original", () => {
+    const orig = nomes(carros);
+    filtrarModelosExclusivos(carros, "Ferrari");
+    expect(nomes(carros)).toEqual(orig);
+  });
+
+  it("não mistura Carros exclusivos com Motos exclusivas", () => {
+    expect(filtrarModelosExclusivos(carros, "Ducati")).toEqual([]);
+    expect(filtrarModelosExclusivos(motos, "Ferrari")).toEqual([]);
+    expect(nomes(filtrarModelosExclusivos(motos, "panigale"))).toEqual([
+      "Panigale V4",
+    ]);
+    expect(nomes(filtrarModelosExclusivos(carros, "huracan"))).toEqual([
+      "Huracán",
+    ]);
+    expect(nomes(carros)).not.toContain("Panigale V4");
+    expect(nomes(motos)).not.toContain("Huracán");
   });
 });
 
