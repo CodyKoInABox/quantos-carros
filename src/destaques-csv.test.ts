@@ -389,6 +389,103 @@ describe("csvDestaques — cartões de diesel e GNV (%)", () => {
   });
 });
 
+describe("csvDestaques — cartões de flex e etanol (%)", () => {
+  const combustivelMapa = ler<{
+    dimensao: string;
+    municipios: number[];
+    v: number[][];
+  }>("dim/mapa/combustivel.json");
+  const dimMeta = ler<{
+    dimensoes: { combustivel: { categorias: { slug: string }[] } };
+  }>("dim/meta.json");
+  const categoriasComb = dimMeta.dimensoes.combustivel.categorias.map(
+    (c) => c.slug,
+  );
+  const extrasComb = {
+    combustivel: { mapa: combustivelMapa, categorias: categoriasComb },
+  };
+
+  it("Brasil: inclui flex e etanol (top 3, BOM UTF-8) com combustível carregado", () => {
+    const d = montarDestaques(dados, extrasComb);
+    const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const l = linhasDe(csv);
+    expect(l[0]).toBe(COLUNAS_DESTAQUES.join(";"));
+
+    const flex = l.filter((x) => x.startsWith("Mais veículos flex (%);"));
+    const etanol = l.filter((x) => x.startsWith("Mais veículos a etanol (%);"));
+    expect(flex.length).toBe(3);
+    expect(etanol.length).toBe(3);
+
+    expect(d.flex.length).toBe(3);
+    expect(d.etanol.length).toBe(3);
+    for (const r of [...d.flex, ...d.etanol]) {
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    expect(celulas(flex[0]!)[1]).toBe("1");
+    expect(celulas(flex[0]!)[4]).toBe("%");
+    expect(celulas(etanol[0]!)[1]).toBe("1");
+    expect(celulas(etanol[0]!)[4]).toBe("%");
+    expect(celulas(flex[0]!)[2]).toBe(d.flex[0]!.nome);
+    expect(celulas(etanol[0]!)[2]).toBe(d.etanol[0]!.nome);
+  });
+
+  it("recorte UF (RJ): só municípios do estado nos cartões de flex/etanol", () => {
+    const filtro = { regiao: null, uf: "RJ" as const };
+    const d = montarDestaques(dados, extrasComb, filtro);
+    const l = linhasDe(csvDestaques(d, filtro));
+    const linhas = l.filter(
+      (x) =>
+        x.startsWith("Mais veículos flex (%);") ||
+        x.startsWith("Mais veículos a etanol (%);"),
+    );
+    expect(linhas.length).toBeGreaterThan(0);
+    for (const x of linhas) {
+      expect(celulas(x)[3]).toBe("RJ");
+    }
+    for (const r of [...d.flex, ...d.etanol]) {
+      expect(r.uf).toBe("RJ");
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+    expect(nomeArquivoCsvDestaques(filtro)).toBe(
+      "quantos-carros-destaques-rj.csv",
+    );
+  });
+
+  it("recorte Região Sudeste: UFs da região e piso de 50 mil", () => {
+    const filtro = { regiao: "sudeste" as const, uf: null };
+    const d = montarDestaques(dados, extrasComb, filtro);
+    const l = linhasDe(csvDestaques(d, filtro));
+    const ufsSe = new Set(REGIOES.find((r) => r.slug === "sudeste")!.ufs);
+    const linhas = l.filter(
+      (x) =>
+        x.startsWith("Mais veículos flex (%);") ||
+        x.startsWith("Mais veículos a etanol (%);"),
+    );
+    expect(linhas.length).toBeGreaterThan(0);
+    for (const x of linhas) {
+      expect(ufsSe.has(celulas(x)[3]!)).toBe(true);
+    }
+    for (const r of [...d.flex, ...d.etanol]) {
+      expect(ufsSe.has(r.uf)).toBe(true);
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+    expect(nomeArquivoCsvDestaques(filtro)).toBe(
+      "quantos-carros-destaques-sudeste.csv",
+    );
+  });
+
+  it("sem combustível: flex e etanol não entram no CSV", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
+    expect(l.some((x) => x.startsWith("Mais veículos flex (%);"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Mais veículos a etanol (%);"))).toBe(
+      false,
+    );
+  });
+});
+
 describe("csvDestaques — alta potência (200+ cv) e veículos de coleção", () => {
   const potenciaMapa = ler<{
     dimensao: string;

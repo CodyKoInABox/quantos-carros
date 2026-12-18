@@ -331,6 +331,12 @@ export function csvDestaques(
     );
   if (d.gnv.length)
     linhas.push(...linhasRecorde("Mais veículos a GNV (%)", d.gnv, "%", pct));
+  if (d.flex.length)
+    linhas.push(...linhasRecorde("Mais veículos flex (%)", d.flex, "%", pct));
+  if (d.etanol.length)
+    linhas.push(
+      ...linhasRecorde("Mais veículos a etanol (%)", d.etanol, "%", pct),
+    );
   if (d.altaPotencia.length)
     linhas.push(
       ...linhasRecorde(
