@@ -1379,7 +1379,7 @@ function redesenharEstados(
   const sel = raiz.querySelector<HTMLSelectElement>(".br-ordem");
   if (sel) sel.value = estado.ordem;
   const csv = raiz.querySelector<HTMLButtonElement>("[data-br-estados-csv]");
-  if (csv) csv.hidden = filtrando && filtradas.length === 0;
+  if (csv) csv.disabled = filtradas.length === 0;
   const link = raiz.querySelector<HTMLAnchorElement>(
     "[data-br-comparar-estados]",
   );
@@ -1600,9 +1600,11 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
       return;
     }
     if (t.matches("[data-br-estados-csv]")) {
+      const linhas = linhasEstadosVisiveis(dados, estado);
+      if (!linhas.length) return;
       baixarCsv(
-        nomeArquivoCsvEstadosBrasil(),
-        csvEstadosBrasil(linhasEstadosVisiveis(dados, estado)),
+        nomeArquivoCsvEstadosBrasil(estado.consulta),
+        csvEstadosBrasil(linhas),
       );
       return;
     }

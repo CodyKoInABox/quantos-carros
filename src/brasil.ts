@@ -13,7 +13,7 @@ import {
   resumoPorUf,
 } from "./regiao-estado";
 import type { LinhaTipo } from "./regiao-estado";
-import { HASH_BRASIL } from "./rotas";
+import { HASH_BRASIL, slugNome } from "./rotas";
 
 /** Limite da busca textual na URL (mesmo teto de destaques / rankings). */
 export const MAX_BUSCA_BRASIL = 80;
@@ -654,8 +654,27 @@ export function nomeArquivoCsvRegioesBrasil(): string {
   return "quantos-carros-brasil-regioes.csv";
 }
 
-export function nomeArquivoCsvEstadosBrasil(): string {
-  return "quantos-carros-brasil-estados.csv";
+/**
+ * Slug seguro/curto da busca textual para nomes de arquivo CSV.
+ * Vazio quando a consulta está em branco. Ex.: `"São Paulo"` → `"sao-paulo"`.
+ */
+export function slugBuscaBrasil(consulta: string, maxLen = 40): string {
+  const s = slugNome(consulta.trim());
+  if (!s) return "";
+  if (s.length <= maxLen) return s;
+  return s.slice(0, maxLen).replace(/-+$/, "");
+}
+
+/**
+ * Nome do arquivo CSV da tabela de estados em `#/brasil`.
+ * Com busca (`?q=`), acrescenta o slug (ex.: `…-estados-sul.csv`).
+ * Sem busca (omitida/vazia): `quantos-carros-brasil-estados.csv`.
+ */
+export function nomeArquivoCsvEstadosBrasil(busca = ""): string {
+  const partes = ["quantos-carros-brasil-estados"];
+  const slug = slugBuscaBrasil(busca);
+  if (slug) partes.push(slug);
+  return partes.join("-") + ".csv";
 }
 
 export function nomeArquivoCsvTiposBrasil(): string {
