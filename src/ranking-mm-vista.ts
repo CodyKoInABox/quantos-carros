@@ -602,11 +602,17 @@ export function ligarVistaMM(
         const col = btn.getAttribute("data-rmm-ordem") ?? "";
         if (!ehColunaOrdemRankingMM(col)) return;
         if (o.uf && colunaPrecisaDetalhesMM(col)) return;
-        ir({
+        // Ordenação: replaceState + redesenho (sem hashchange).
+        sincronizarUrlRankingMM(o.uf, {
           ...e,
           tipo: e.tipo ?? "modelos",
           ...proximaOrdemRankingMM(e, col),
         });
+        void desenhar().then(() =>
+          corpo
+            .querySelector<HTMLButtonElement>(`[data-rmm-ordem="${col}"]`)
+            ?.focus({ preventScroll: true }),
+        );
       });
     }
     o.aoMudarTabela();
@@ -626,12 +632,13 @@ export function ligarVistaMM(
       const e = estado();
       if (!ehColunaOrdemRankingMM(v)) return;
       if (o.uf && colunaPrecisaDetalhesMM(v)) return;
-      ir({
+      sincronizarUrlRankingMM(o.uf, {
         ...e,
         tipo: e.tipo ?? "modelos",
         ordenarPor: v,
         ordem: direcaoPadraoColunaRankingMM(v),
       });
+      void desenhar();
     });
   container
     .querySelector<HTMLSelectElement>("#rmm-min")
