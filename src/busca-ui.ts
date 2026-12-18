@@ -12,13 +12,15 @@ import {
   baixarCsvFavoritos,
   botaoBaixarCsvFavoritos,
   botaoCartaoPngFavoritos,
+  botaoCopiarLinkFavoritos,
   botaoCopiarResumoFavoritos,
   cidadesFavoritasParaResumo,
+  copiarLinkFavoritos,
   lerFavoritos,
   limparFavoritos,
+  urlFavoritas,
 } from "./favoritos";
 import { esc } from "./html";
-import { hashMunicipio } from "./rotas";
 import { temaAtual } from "./tema";
 import type { ItemBusca } from "./busca";
 import type { Frota, Municipios } from "./dados";
@@ -188,6 +190,7 @@ export function criarBusca(
       );
     }
     if (codigos.length >= 1 && frota && municipios) {
+      acoes.push(botaoCopiarLinkFavoritos());
       acoes.push(botaoCopiarResumoFavoritos());
       acoes.push(botaoCartaoPngFavoritos());
       acoes.push(botaoBaixarCsvFavoritos());
@@ -201,19 +204,6 @@ export function criarBusca(
       `<span class="busca-cabecalho-acoes">${acoes.join("")}</span>` +
       `</li>`
     );
-  };
-
-  const urlResumoFavoritas = (codigos: string[]): string | undefined => {
-    if (!municipios) return undefined;
-    const base = window.location.href.replace(/#.*$/, "");
-    if (codigos.length === 1) {
-      const m = municipios[codigos[0]!];
-      if (!m) return undefined;
-      return base + hashMunicipio(codigos[0]!, m.nome);
-    }
-    if (codigos.length === 2 || codigos.length === 3)
-      return base + hashComparar(codigos);
-    return undefined;
   };
 
   const favoritasValidas = (): string[] => {
@@ -416,6 +406,15 @@ export function criarBusca(
       void baixarCartaoFavoritasPng(modelo, temaAtual());
       return;
     }
+    const copiarLink = alvo.closest<HTMLElement>("[data-busca-copiar-link-fav]");
+    if (copiarLink) {
+      e.preventDefault();
+      if (!municipios) return;
+      const favs = favoritasValidas();
+      if (favs.length < 1) return;
+      void copiarLinkFavoritos(copiarLink, favs, municipios);
+      return;
+    }
     const copiarResumo = alvo.closest<HTMLElement>(
       "[data-busca-copiar-resumo-fav]",
     );
@@ -427,7 +426,7 @@ export function criarBusca(
       const texto = gerarResumoFavoritas({
         mes: frota.mes,
         cidades: cidadesFavoritasParaResumo(favs, { municipios, frota }),
-        url: urlResumoFavoritas(favs),
+        url: urlFavoritas(favs, municipios),
       });
       if (!texto) return;
       void copiarTexto(texto).then((ok) =>
