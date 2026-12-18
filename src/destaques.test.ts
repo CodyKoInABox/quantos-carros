@@ -10,11 +10,13 @@ import {
   FILTRO_DESTAQUES_PADRAO,
   HASH_DESTAQUES,
   MES_COMPARAR_CRESCIMENTO,
+  MINIMO_AUTOMATICO,
   POP_MINIMA_DESTAQUES,
   atalhosRegiaoDestaques,
   categoriaPredominante,
   ehRotaDestaques,
   hashDestaques,
+  hashRankingMarcasIdadeDestaques,
   hashRankingModelosDestaques,
   lerFiltroDestaques,
   liderGeralMenorQuePiso,
@@ -29,8 +31,11 @@ import {
   topDoRanking,
   topMarcas,
   topMarcasExclusivas,
+  topMarcasFrotaMaisAntiga,
+  topMarcasFrotaMaisNova,
   topModelos,
 } from "./destaques";
+import type { DetalhesMM } from "./ranking-mm";
 import { REGIOES, agregarLugar } from "./regiao-estado";
 import { BOM_UTF8 } from "./csv";
 import {
@@ -540,6 +545,134 @@ describe("atalhos Comparar top 3 e ranking MM nos destaques", () => {
 
   it("Ver ranking de modelos abre a aba modelos", () => {
     expect(hashRankingModelosDestaques()).toBe("#/ranking?tipo=modelos");
+  });
+
+  it("Ver ranking de marcas por idade aponta a ordem correta", () => {
+    expect(hashRankingMarcasIdadeDestaques("mais-novos")).toBe(
+      "#/ranking?tipo=marcas&ordem=mais-novos",
+    );
+    expect(hashRankingMarcasIdadeDestaques("mais-antigos")).toBe(
+      "#/ranking?tipo=marcas&ordem=mais-antigos",
+    );
+  });
+});
+
+describe("marcas com frota mais nova e mais antiga", () => {
+  const marca = (
+    id: number,
+    nome: string,
+    slug: string,
+    total: number,
+    grupo: IndiceMM["marcas"][number]["grupo"] = "veiculo",
+  ): IndiceMM["marcas"][number] => ({
+    id,
+    nome,
+    slug,
+    grupo,
+    total,
+    arquivo: -1,
+  });
+
+  const indiceIdade: IndiceMM = {
+    ...indice,
+    mes: "2026-10",
+    marcas: [
+      marca(0, "NovaGrande", "nova-grande", 50_000),
+      marca(1, "AntigaGrande", "antiga-grande", 40_000),
+      marca(2, "MeioTermo", "meio-termo", 30_000),
+      marca(3, "MinimaExata", "minima-exata", MINIMO_AUTOMATICO),
+      marca(4, "PequenaNova", "pequena-nova", MINIMO_AUTOMATICO - 1),
+      marca(5, "ReboqueVelho", "reboque-velho", 80_000, "reboque"),
+      marca(6, "SemIdade", "sem-idade", 20_000),
+    ],
+    modelos: [],
+  };
+
+  const detalhesIdade: DetalhesMM = {
+    marcas: [
+      { idade: 3.0, importados: 0, municipios: 100 },
+      { idade: 25.0, importados: 0, municipios: 100 },
+      { idade: 12.0, importados: 0, municipios: 100 },
+      { idade: 2.5, importados: 0, municipios: 50 },
+      { idade: 1.0, importados: 0, municipios: 10 },
+      { idade: 40.0, importados: 0, municipios: 200 },
+      { idade: null, importados: 0, municipios: 20 },
+    ],
+    modelos: [],
+  };
+
+  it("filtra frota mínima automática (≥ 10.000) e ignora sem idade / não-veículo", () => {
+    const novas = topMarcasFrotaMaisNova(indiceIdade, detalhesIdade, 10);
+    const slugs = novas.map((m) => m.slug);
+    expect(slugs).not.toContain("pequena-nova");
+    expect(slugs).not.toContain("reboque-velho");
+    expect(slugs).not.toContain("sem-idade");
+    expect(slugs).toContain("minima-exata");
+    expect(novas.every((m) => m.total >= MINIMO_AUTOMATICO)).toBe(true);
+  });
+
+  it("ordena mais novas (menor idade) e preenche ano médio", () => {
+    const novas = topMarcasFrotaMaisNova(indiceIdade, detalhesIdade, 5);
+    expect(novas.map((m) => m.slug)).toEqual([
+      "minima-exata",
+      "nova-grande",
+      "meio-termo",
+      "antiga-grande",
+    ]);
+    expect(novas[0]!.idade).toBe(2.5);
+    expect(novas[0]!.anoMedio).toBeCloseTo(2026 - 2.5, 9);
+    expect(novas[1]!.idade).toBeLessThan(novas[2]!.idade);
+  });
+
+  it("ordena mais antigas (maior idade)", () => {
+    const antigas = topMarcasFrotaMaisAntiga(indiceIdade, detalhesIdade, 5);
+    expect(antigas.map((m) => m.slug)).toEqual([
+      "antiga-grande",
+      "meio-termo",
+      "nova-grande",
+      "minima-exata",
+    ]);
+    expect(antigas[0]!.idade).toBe(25);
+    expect(antigas[0]!.anoMedio).toBeCloseTo(2026 - 25, 9);
+    for (let i = 1; i < antigas.length; i++)
+      expect(antigas[i - 1]!.idade).toBeGreaterThanOrEqual(antigas[i]!.idade);
+  });
+
+  it("ausência fora do recorte Brasil (UF/região) mesmo com detalhes", () => {
+    const extrasIdade = {
+      ...extras,
+      detalhes: detalhesIdade,
+      indice: indiceIdade,
+    };
+    const br = montarDestaques(dados, extrasIdade, FILTRO_DESTAQUES_PADRAO);
+    expect(br.marcasMaisNovas.length).toBeGreaterThan(0);
+    expect(br.marcasMaisAntigas.length).toBeGreaterThan(0);
+    expect(br.marcasMaisNovas).toEqual(
+      topMarcasFrotaMaisNova(indiceIdade, detalhesIdade, 5),
+    );
+    expect(br.marcasMaisAntigas).toEqual(
+      topMarcasFrotaMaisAntiga(indiceIdade, detalhesIdade, 5),
+    );
+
+    const pr = montarDestaques(dados, extrasIdade, {
+      regiao: null,
+      uf: "PR",
+    });
+    expect(pr.marcasMaisNovas).toEqual([]);
+    expect(pr.marcasMaisAntigas).toEqual([]);
+
+    const ne = montarDestaques(dados, extrasIdade, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.marcasMaisNovas).toEqual([]);
+    expect(ne.marcasMaisAntigas).toEqual([]);
+  });
+
+  it("sem detalhes MM, listas de idade ficam vazias no Brasil", () => {
+    const d = montarDestaques(dados, extras, FILTRO_DESTAQUES_PADRAO);
+    expect(d.marcasMaisNovas).toEqual([]);
+    expect(d.marcasMaisAntigas).toEqual([]);
   });
 });
 
