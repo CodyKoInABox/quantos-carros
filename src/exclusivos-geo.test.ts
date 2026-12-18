@@ -8,6 +8,7 @@ import {
   csvExclusivosGeoCidades,
   direcaoInicialOrdemCidadesExclusivos,
   ehColunaOrdemCidadesExclusivos,
+  filtrarCidadesExclusivos,
   linkCompararRegioesExclusivos,
   linkCompararTopCidadesExclusivos,
   linkCompararTopEstadosExclusivos,
@@ -19,6 +20,7 @@ import {
   proximaOrdemCidadesExclusivos,
   somarAnosMarcas,
   somarPosicoesMarcas,
+  textoContagemCidadesExclusivos,
   type CidadeExclusivosGeo,
   type EstadoExclusivosGeo,
   type RegiaoExclusivosGeo,
@@ -701,6 +703,189 @@ describe("nomeCsvEstadosExclusivos", () => {
     ).toBe(
       "quantos-carros-exclusivos-geo-estados-por100mil-alto-luxo-reino-unido-raras-2026-03.csv",
     );
+  });
+});
+
+describe("filtrarCidadesExclusivos / textoContagemCidadesExclusivos", () => {
+  const cidade = (
+    parcial: Pick<CidadeExclusivosGeo, "nome" | "uf"> &
+      Partial<CidadeExclusivosGeo>,
+  ): CidadeExclusivosGeo => ({
+    codigo: parcial.codigo ?? "0000000",
+    nome: parcial.nome,
+    uf: parcial.uf,
+    populacao: parcial.populacao ?? 100_000,
+    total: parcial.total ?? 10,
+    por100Mil: parcial.por100Mil ?? 10,
+    pct: parcial.pct ?? 0.1,
+  });
+
+  const carros: CidadeExclusivosGeo[] = [
+    cidade({
+      codigo: "4106902",
+      nome: "Curitiba",
+      uf: "PR",
+      total: 90,
+      por100Mil: 9,
+      pct: 0.18,
+    }),
+    cidade({
+      codigo: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      total: 100,
+      por100Mil: 10,
+      pct: 0.2,
+    }),
+    cidade({
+      codigo: "4205407",
+      nome: "Florianópolis",
+      uf: "SC",
+      total: 50,
+      por100Mil: 12,
+      pct: 0.1,
+    }),
+    cidade({
+      codigo: "4209102",
+      nome: "Joinville",
+      uf: "SC",
+      total: 70,
+      por100Mil: 8,
+      pct: 0.14,
+    }),
+    cidade({
+      codigo: "4314902",
+      nome: "Porto Alegre",
+      uf: "RS",
+      total: 60,
+      por100Mil: 7,
+      pct: 0.12,
+    }),
+  ];
+
+  /** Lista separada de motos — nunca deve vazar no filtro de carros. */
+  const motos: CidadeExclusivosGeo[] = [
+    cidade({
+      codigo: "2304400",
+      nome: "Fortaleza",
+      uf: "CE",
+      total: 200,
+      por100Mil: 20,
+      pct: 0.4,
+    }),
+    cidade({
+      codigo: "2611606",
+      nome: "Recife",
+      uf: "PE",
+      total: 80,
+      por100Mil: 15,
+      pct: 0.16,
+    }),
+  ];
+
+  const nomes = (lista: readonly CidadeExclusivosGeo[]) =>
+    lista.map((l) => l.nome);
+
+  it("texto vazio devolve cópia rasa de todas as cidades", () => {
+    const out = filtrarCidadesExclusivos(carros, "  ");
+    expect(nomes(out)).toEqual(nomes(carros));
+    expect(out).not.toBe(carros);
+  });
+
+  it("filtra por nome sem acento e sem maiúsculas", () => {
+    expect(nomes(filtrarCidadesExclusivos(carros, "SAO PAULO"))).toEqual([
+      "São Paulo",
+    ]);
+    expect(nomes(filtrarCidadesExclusivos(carros, "florianopolis"))).toEqual([
+      "Florianópolis",
+    ]);
+    expect(nomes(filtrarCidadesExclusivos(carros, "Curítiba"))).toEqual([
+      "Curitiba",
+    ]);
+  });
+
+  it("filtra só pela UF", () => {
+    expect(nomes(filtrarCidadesExclusivos(carros, "SC"))).toEqual([
+      "Florianópolis",
+      "Joinville",
+    ]);
+    expect(nomes(filtrarCidadesExclusivos(carros, "pr"))).toEqual(["Curitiba"]);
+  });
+
+  it("aceita combinação cidade + UF e termos múltiplos", () => {
+    expect(nomes(filtrarCidadesExclusivos(carros, "Curitiba PR"))).toEqual([
+      "Curitiba",
+    ]);
+    expect(nomes(filtrarCidadesExclusivos(carros, "joinville sc"))).toEqual([
+      "Joinville",
+    ]);
+    expect(filtrarCidadesExclusivos(carros, "Curitiba SC")).toEqual([]);
+  });
+
+  it("resultado vazio quando nada casa", () => {
+    expect(filtrarCidadesExclusivos(carros, "xyzzy")).toEqual([]);
+    expect(textoContagemCidadesExclusivos(0, carros.length, true)).toBe(
+      "Nenhuma cidade corresponde a este filtro",
+    );
+  });
+
+  it("texto da contagem com e sem filtro", () => {
+    expect(textoContagemCidadesExclusivos(5, 5, false)).toBe("5 no total");
+    expect(textoContagemCidadesExclusivos(2, 5, true)).toBe(
+      "Mostrando 2 de 5 cidades",
+    );
+    expect(textoContagemCidadesExclusivos(1, 1, true)).toBe(
+      "Mostrando 1 de 1 cidade",
+    );
+  });
+
+  it("sincroniza filtro + ordenação + CSV na ordem ativa", () => {
+    const filtradas = filtrarCidadesExclusivos(carros, "SC");
+    const ordenadas = ordenarLinhasCidadesExclusivos(filtradas, {
+      coluna: "qtd",
+      crescente: false,
+    });
+    expect(nomes(ordenadas)).toEqual(["Joinville", "Florianópolis"]);
+    const csv = csvExclusivosGeoCidades(ordenadas, "2026-01");
+    const rows = csv.slice(1).trimEnd().split("\r\n");
+    expect(rows[0]).toBe(
+      "codigo_ibge;municipio;uf;populacao;veiculos;por_100mil_hab;mes",
+    );
+    expect(rows[1]).toBe("4209102;Joinville;SC;100000;70;8,00;2026-01");
+    expect(rows[2]).toBe("4205407;Florianópolis;SC;100000;50;12,00;2026-01");
+    expect(rows).toHaveLength(3);
+
+    const porNome = ordenarLinhasCidadesExclusivos(filtradas, {
+      coluna: "nome",
+      crescente: true,
+    });
+    expect(nomes(porNome)).toEqual(["Florianópolis", "Joinville"]);
+    const csvNome = csvExclusivosGeoCidades(porNome, "2026-01");
+    expect(csvNome.slice(1).trimEnd().split("\r\n")[1]).toBe(
+      "4205407;Florianópolis;SC;100000;50;12,00;2026-01",
+    );
+  });
+
+  it("não muta a lista original", () => {
+    const orig = nomes(carros);
+    filtrarCidadesExclusivos(carros, "SC");
+    expect(nomes(carros)).toEqual(orig);
+  });
+
+  it("não mistura Carros exclusivos com Motos exclusivas", () => {
+    const soCarros = filtrarCidadesExclusivos(carros, "Fortaleza");
+    expect(soCarros).toEqual([]);
+    const soMotos = filtrarCidadesExclusivos(motos, "São Paulo");
+    expect(soMotos).toEqual([]);
+    expect(nomes(filtrarCidadesExclusivos(motos, "fortaleza"))).toEqual([
+      "Fortaleza",
+    ]);
+    expect(nomes(filtrarCidadesExclusivos(carros, "sao paulo"))).toEqual([
+      "São Paulo",
+    ]);
+    // Listas independentes: filtrar uma não altera a outra.
+    expect(nomes(carros)).not.toContain("Fortaleza");
+    expect(nomes(motos)).not.toContain("São Paulo");
   });
 });
 
