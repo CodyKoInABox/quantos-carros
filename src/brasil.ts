@@ -127,6 +127,160 @@ export function ordenarEstados(
   });
 }
 
+// ---------- Ordenação clicável: Regiões e Tipos ----------
+
+export type DirecaoOrdemBr = "asc" | "desc";
+
+/**
+ * Colunas clicáveis da tabela de regiões em #/brasil.
+ * `nome` = Região; demais batem com os campos de `LinhaRegiao`.
+ */
+export type ColunaOrdemRegioesBr =
+  "nome" | "total" | "pct" | "porMil" | "populacao" | "estados" | "crescimento";
+
+export interface EstadoOrdemRegioesBr {
+  coluna: ColunaOrdemRegioesBr;
+  direcao: DirecaoOrdemBr;
+}
+
+/** Padrão: mais veículos primeiro (Sudeste costuma liderar). */
+export const ORDEM_REGIOES_BR_PADRAO: EstadoOrdemRegioesBr = {
+  coluna: "total",
+  direcao: "desc",
+};
+
+export function ehColunaOrdemRegioesBr(v: string): v is ColunaOrdemRegioesBr {
+  return (
+    v === "nome" ||
+    v === "total" ||
+    v === "pct" ||
+    v === "porMil" ||
+    v === "populacao" ||
+    v === "estados" ||
+    v === "crescimento"
+  );
+}
+
+/** Texto → A–Z; numérico → maior → menor. */
+export function direcaoPadraoColunaRegioesBr(
+  coluna: ColunaOrdemRegioesBr,
+): DirecaoOrdemBr {
+  return coluna === "nome" ? "asc" : "desc";
+}
+
+/**
+ * Primeiro clique numa coluna usa a direção padrão; novo clique na mesma
+ * inverte. Trocar de coluna reinicia na direção padrão.
+ */
+export function proximaOrdemRegioesBr(
+  atual: EstadoOrdemRegioesBr,
+  coluna: ColunaOrdemRegioesBr,
+): EstadoOrdemRegioesBr {
+  if (atual.coluna === coluna) {
+    return {
+      coluna,
+      direcao: atual.direcao === "asc" ? "desc" : "asc",
+    };
+  }
+  return { coluna, direcao: direcaoPadraoColunaRegioesBr(coluna) };
+}
+
+/**
+ * Ordenação estável por coluna. Nulls no fim. Empate: total desc, depois slug.
+ * Não muta a lista original.
+ */
+export function ordenarRegioesBrasil(
+  linhas: readonly LinhaRegiao[],
+  ordem: EstadoOrdemRegioesBr,
+): LinhaRegiao[] {
+  const fator = ordem.direcao === "asc" ? 1 : -1;
+  return [...linhas].sort((a, b) => {
+    if (ordem.coluna === "nome") {
+      const c = a.nome.localeCompare(b.nome, "pt-BR");
+      return (
+        fator * c || b.total - a.total || a.slug.localeCompare(b.slug, "pt-BR")
+      );
+    }
+    const va = a[ordem.coluna];
+    const vb = b[ordem.coluna];
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null)
+      return b.total - a.total || a.slug.localeCompare(b.slug, "pt-BR");
+    if (va !== vb) return fator * ((va as number) - (vb as number));
+    return b.total - a.total || a.slug.localeCompare(b.slug, "pt-BR");
+  });
+}
+
+/** Colunas clicáveis da tabela de tipos de veículo em #/brasil. */
+export type ColunaOrdemTiposBr = "nome" | "qtd" | "pct";
+
+export interface EstadoOrdemTiposBr {
+  coluna: ColunaOrdemTiposBr;
+  direcao: DirecaoOrdemBr;
+}
+
+/** Padrão: mais veículos primeiro (Automóvel costuma liderar). */
+export const ORDEM_TIPOS_BR_PADRAO: EstadoOrdemTiposBr = {
+  coluna: "qtd",
+  direcao: "desc",
+};
+
+export function ehColunaOrdemTiposBr(v: string): v is ColunaOrdemTiposBr {
+  return v === "nome" || v === "qtd" || v === "pct";
+}
+
+/** Texto → A–Z; numérico → maior → menor. */
+export function direcaoPadraoColunaTiposBr(
+  coluna: ColunaOrdemTiposBr,
+): DirecaoOrdemBr {
+  return coluna === "nome" ? "asc" : "desc";
+}
+
+/**
+ * Primeiro clique numa coluna usa a direção padrão; novo clique na mesma
+ * inverte. Trocar de coluna reinicia na direção padrão.
+ */
+export function proximaOrdemTiposBr(
+  atual: EstadoOrdemTiposBr,
+  coluna: ColunaOrdemTiposBr,
+): EstadoOrdemTiposBr {
+  if (atual.coluna === coluna) {
+    return {
+      coluna,
+      direcao: atual.direcao === "asc" ? "desc" : "asc",
+    };
+  }
+  return { coluna, direcao: direcaoPadraoColunaTiposBr(coluna) };
+}
+
+/**
+ * Ordenação estável por coluna. Nulls no fim. Empate: qtd desc, depois coluna.
+ * `nome` ordena por `rotulo`. Não muta a lista original.
+ */
+export function ordenarTiposBrasil(
+  linhas: readonly LinhaTipo[],
+  ordem: EstadoOrdemTiposBr,
+): LinhaTipo[] {
+  const fator = ordem.direcao === "asc" ? 1 : -1;
+  return [...linhas].sort((a, b) => {
+    if (ordem.coluna === "nome") {
+      const c = a.rotulo.localeCompare(b.rotulo, "pt-BR");
+      return (
+        fator * c || b.qtd - a.qtd || a.coluna.localeCompare(b.coluna, "pt-BR")
+      );
+    }
+    const va = a[ordem.coluna];
+    const vb = b[ordem.coluna];
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null)
+      return b.qtd - a.qtd || a.coluna.localeCompare(b.coluna, "pt-BR");
+    if (va !== vb) return fator * ((va as number) - (vb as number));
+    return b.qtd - a.qtd || a.coluna.localeCompare(b.coluna, "pt-BR");
+  });
+}
+
 /**
  * Link do comparador de regiões com os até 3 primeiros slugs (ordem já recebida).
  * Precisa de pelo menos 2 slugs não vazios.
