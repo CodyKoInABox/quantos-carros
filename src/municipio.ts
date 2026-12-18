@@ -27,7 +27,6 @@ import { botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoFavorito } from "./favoritos";
 import { botaoImprimir } from "./imprimir";
-import { botaoCidadeAleatoria } from "./atalhos";
 import { tituloMunicipio, tituloPagina } from "./titulos";
 import { valoresPorCodigo } from "./dados";
 import {
@@ -53,7 +52,14 @@ import {
   type CidadeParecida,
   type CidadesParecidas,
 } from "./cidades-parecidas";
-import { HASH_BRASIL, hashEstado, hashRegiao, slugNome } from "./rotas";
+import { sortearMunicipioAleatorio } from "./municipio-aleatorio";
+import {
+  HASH_BRASIL,
+  hashEstado,
+  hashMunicipio,
+  hashRegiao,
+  slugNome,
+} from "./rotas";
 import type { Dados, MunicipioFeature } from "./dados";
 import type { Tipo } from "./selecao";
 
@@ -387,7 +393,11 @@ export function renderizarMunicipio(
   geo: MunicipioFeature,
 ): void {
   const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>`;
-  const voltarComMapa = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a> · ${botaoFavorito(codigo)} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ${botaoCidadeAleatoria(codigo, "Outra cidade aleatória")}</p>`;
+  const voltarComMapa =
+    `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ` +
+    `<a href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a> · ` +
+    `${botaoFavorito(codigo)} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
+    `<button type="button" class="copiar-link" data-mun-aleatorio title="Abrir outro município aleatório do Brasil">Outro município</button></p>`;
   const m = dados.municipios[codigo];
   if (!m) {
     container.innerHTML = `${voltar}<h2>Município não encontrado</h2><p>Não há dados para o código ${esc(codigo)}.</p>`;
@@ -402,6 +412,17 @@ export function renderizarMunicipio(
   };
   container.innerHTML = voltarComMapa + SECOES.map((s) => s(ctx)).join("");
   document.title = tituloMunicipio(m.nome, m.uf);
+  container
+    .querySelector("[data-mun-aleatorio]")
+    ?.addEventListener("click", () => {
+      const pool = Object.entries(dados.municipios).map(([c, mun]) => ({
+        codigo: c,
+        nome: mun.nome,
+      }));
+      const sorteado = sortearMunicipioAleatorio(pool, codigo);
+      if (!sorteado) return;
+      window.location.hash = hashMunicipio(sorteado.codigo, sorteado.nome);
+    });
   void preencherMarcasModelos(container, dados, codigo);
   void preencherDimensoes(container, dados, codigo);
   void preencherEvolucao(container, dados, codigo);
