@@ -82,6 +82,12 @@ import { sortearModeloAleatorio } from "./modelo-aleatorio";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoMarca,
+  resumoTextoModelo,
+} from "./copiar-resumo";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
@@ -1424,7 +1430,7 @@ function voltar(
   const outroModelo = veiculo.modelo
     ? ` · <button type="button" class="copiar-link" data-mm-modelo-aleatorio title="Abrir outro modelo aleatório do Brasil">Outro modelo</button>`
     : "";
-  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${outra}${outraMarca}${outroModelo}</p>`;
+  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${outra}${outraMarca}${outroModelo}</p>`;
 }
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
@@ -1564,6 +1570,28 @@ export async function renderizarMarca(
           comModelo: (ev.target as HTMLInputElement).checked,
         });
       });
+    conectarCopiarResumo(container, () => {
+      const frotaBase = comModelo ? totalCartao : marca.total;
+      const pctBrasil = c.frotaBr > 0 ? (frotaBase / c.frotaBr) * 100 : null;
+      const pctImportados =
+        marca.total > 0 ? (alvo.importados / marca.total) * 100 : null;
+      return resumoTextoMarca({
+        nome: marca.nome,
+        mes: indice.mes,
+        total: frotaBase,
+        pctBrasil,
+        posicaoRanking: {
+          posicao: marca.id + 1,
+          de: indice.marcas.length,
+        },
+        modelos: visModelos.modelos.length,
+        municipios: c.cidades.length,
+        idadeMedia: r.idadeMedia,
+        pctImportados,
+        comModelo,
+        url: window.location.href,
+      });
+    });
     ligarListas(container, c, { marcaSlug: marca.slug, comModelo });
     void aplicarFotos(container, () => id === renderAtual);
     window.scrollTo(0, 0);
@@ -1669,6 +1697,28 @@ export async function renderizarModelo(
           sorteado.modeloSlug,
         );
       });
+    conectarCopiarResumo(container, () => {
+      const pctBrasil = c.frotaBr > 0 ? (modelo.total / c.frotaBr) * 100 : null;
+      const pctMarca =
+        marca.total > 0 ? (modelo.total / marca.total) * 100 : null;
+      const pctImportados =
+        modelo.total > 0 ? (m.importados / modelo.total) * 100 : null;
+      return resumoTextoModelo({
+        nome: alvo.nome,
+        mes: indice.mes,
+        total: modelo.total,
+        pctBrasil,
+        pctMarca,
+        posicaoRanking: {
+          posicao: modelo.id + 1,
+          de: indice.modelos.length,
+        },
+        municipios: c.cidades.length,
+        idadeMedia: r.idadeMedia,
+        pctImportados,
+        url: window.location.href,
+      });
+    });
     ligarListas(container, c, {
       marcaSlug: marca.slug,
       modeloSlug: modelo.slug,
