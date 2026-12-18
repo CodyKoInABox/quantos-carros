@@ -713,7 +713,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     restricao: { mapa: restricaoMapa, categorias: categoriasRest },
   };
 
-  it("Brasil: inclui alienação, judicial, roubo/furto, sem restrição e benefício tributário (top 3, BOM UTF-8)", () => {
+  it("Brasil: inclui alienação, judicial, roubo/furto, sem restrição, benefício tributário e arrendamento (top 3, BOM UTF-8)", () => {
     const d = montarDestaques(dados, extrasDim);
     const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
@@ -733,23 +733,27 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
       x.startsWith("Mais veículos sem restrição (%);"),
     );
     const bt = l.filter((x) => x.startsWith("Mais benefício tributário (%);"));
+    const ar = l.filter((x) => x.startsWith("Mais veículos em leasing (%);"));
     expect(af.length).toBe(3);
     expect(rj.length).toBe(3);
     expect(rf.length).toBe(3);
     expect(sr.length).toBe(3);
     expect(bt.length).toBe(3);
+    expect(ar.length).toBe(3);
 
     expect(d.alienacaoFiduciaria.length).toBe(3);
     expect(d.restricaoJudicial.length).toBe(3);
     expect(d.restricaoRouboFurto.length).toBe(3);
     expect(d.semRestricao.length).toBe(3);
     expect(d.beneficioTributario.length).toBe(3);
+    expect(d.arrendamento.length).toBe(3);
     for (const r of [
       ...d.alienacaoFiduciaria,
       ...d.restricaoJudicial,
       ...d.restricaoRouboFurto,
       ...d.semRestricao,
       ...d.beneficioTributario,
+      ...d.arrendamento,
     ]) {
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
@@ -764,11 +768,14 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     expect(celulas(sr[0]!)[4]).toBe("%");
     expect(celulas(bt[0]!)[1]).toBe("1");
     expect(celulas(bt[0]!)[4]).toBe("%");
+    expect(celulas(ar[0]!)[1]).toBe("1");
+    expect(celulas(ar[0]!)[4]).toBe("%");
     expect(celulas(af[0]!)[2]).toBe(d.alienacaoFiduciaria[0]!.nome);
     expect(celulas(rj[0]!)[2]).toBe(d.restricaoJudicial[0]!.nome);
     expect(celulas(rf[0]!)[2]).toBe(d.restricaoRouboFurto[0]!.nome);
     expect(celulas(sr[0]!)[2]).toBe(d.semRestricao[0]!.nome);
     expect(celulas(bt[0]!)[2]).toBe(d.beneficioTributario[0]!.nome);
+    expect(celulas(ar[0]!)[2]).toBe(d.arrendamento[0]!.nome);
   });
 
   it("recorte UF (RJ): só municípios do estado nos cartões de restrição", () => {
@@ -781,7 +788,8 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
         x.startsWith("Mais veículos com restrição judicial (%);") ||
         x.startsWith("Mais veículos com restrição de roubo/furto (%);") ||
         x.startsWith("Mais veículos sem restrição (%);") ||
-        x.startsWith("Mais benefício tributário (%);"),
+        x.startsWith("Mais benefício tributário (%);") ||
+        x.startsWith("Mais veículos em leasing (%);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
     for (const x of linhas) {
@@ -793,6 +801,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
       ...d.restricaoRouboFurto,
       ...d.semRestricao,
       ...d.beneficioTributario,
+      ...d.arrendamento,
     ]) {
       expect(r.uf).toBe("RJ");
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -813,7 +822,8 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
         x.startsWith("Mais veículos com restrição judicial (%);") ||
         x.startsWith("Mais veículos com restrição de roubo/furto (%);") ||
         x.startsWith("Mais veículos sem restrição (%);") ||
-        x.startsWith("Mais benefício tributário (%);"),
+        x.startsWith("Mais benefício tributário (%);") ||
+        x.startsWith("Mais veículos em leasing (%);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
     for (const x of linhas) {
@@ -825,6 +835,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
       ...d.restricaoRouboFurto,
       ...d.semRestricao,
       ...d.beneficioTributario,
+      ...d.arrendamento,
     ]) {
       expect(ufsSe.has(r.uf)).toBe(true);
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -834,7 +845,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     );
   });
 
-  it("tema perfil-restricoes: inclui benefício tributário e exclui frota/combustível", () => {
+  it("tema perfil-restricoes: inclui benefício tributário e arrendamento e exclui frota/combustível", () => {
     const d = montarDestaques(dados, extrasDim);
     const l = linhasDe(
       csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "perfil-restricoes"),
@@ -850,6 +861,9 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     expect(l.some((x) => x.startsWith("Mais benefício tributário (%);"))).toBe(
       true,
     );
+    expect(l.some((x) => x.startsWith("Mais veículos em leasing (%);"))).toBe(
+      true,
+    );
     expect(
       l.some((x) => x.startsWith("Mais veículos com restrição judicial (%);")),
     ).toBe(true);
@@ -859,7 +873,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     );
   });
 
-  it("sem dados de restrição: alienação, judicial, roubo/furto, sem restrição e benefício tributário não entram no CSV", () => {
+  it("sem dados de restrição: alienação, judicial, roubo/furto, sem restrição, benefício tributário e arrendamento não entram no CSV", () => {
     const d = montarDestaques(dados);
     const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
     expect(
@@ -879,6 +893,9 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
       l.some((x) => x.startsWith("Mais veículos sem restrição (%);")),
     ).toBe(false);
     expect(l.some((x) => x.startsWith("Mais benefício tributário (%);"))).toBe(
+      false,
+    );
+    expect(l.some((x) => x.startsWith("Mais veículos em leasing (%);"))).toBe(
       false,
     );
   });
