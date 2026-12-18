@@ -97,6 +97,11 @@ export const SLUG_TRACAO_PRESET = "tracao";
 export const SLUG_ESPECIAIS_PRESET = "especial";
 
 /**
+ * Espécie corrida em `dim/meta.json` → `especie` (`corrida`).
+ */
+export const SLUG_CORRIDA_PRESET = "corrida";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -583,6 +588,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "especie", valor: SLUG_ESPECIAIS_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "corrida",
+    rotulo: "Corrida (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "especie", valor: SLUG_CORRIDA_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
