@@ -13,6 +13,7 @@ import type { ArquivoMarca, Histograma } from "./mm";
 import { somarHistogramas } from "./mm";
 import {
   agrupar,
+  atalhoCompararTopCidadesMM,
   montarGeografia,
   porRegiao,
   porUf,
@@ -612,6 +613,17 @@ export function linkCompararTopCidadesExclusivos(
 ): string | null {
   if (cidades.length < 2) return null;
   return hashComparar(cidades.slice(0, 3).map((c) => c.codigo));
+}
+
+/**
+ * Atalho Comparar top 2/3 cidades na ordem já recebida (filtro + ordenação).
+ * Precisa de pelo menos 2 linhas; com 0 ou 1 devolve `null` (ocultar o link).
+ * A lista deve já estar restrita à aba ativa (Carros exclusivos ou Motos exclusivas).
+ */
+export function atalhoCompararTopCidadesExclusivos(
+  cidades: readonly Pick<CidadeExclusivosGeo, "codigo">[],
+): { href: string; rotulo: string } | null {
+  return atalhoCompararTopCidadesMM(cidades);
 }
 
 /**

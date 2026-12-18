@@ -8,6 +8,7 @@ import {
   csvExclusivosGeoCidades,
   direcaoInicialOrdemCidadesExclusivos,
   ehColunaOrdemCidadesExclusivos,
+  atalhoCompararTopCidadesExclusivos,
   filtrarCidadesExclusivos,
   linkCompararRegioesExclusivos,
   linkCompararTopCidadesExclusivos,
@@ -912,6 +913,27 @@ describe("linkCompararTopCidadesExclusivos", () => {
         c("1100015"),
       ]),
     ).toBe("#/comparar?cidades=3550308,3304557,3500105");
+  });
+
+  it("atalhoCompararTopCidadesExclusivos devolve href + rótulo com 'cidades'", () => {
+    expect(atalhoCompararTopCidadesExclusivos([])).toBeNull();
+    expect(
+      atalhoCompararTopCidadesExclusivos([c("3550308"), c("3304557")]),
+    ).toEqual({
+      href: "#/comparar?cidades=3550308,3304557",
+      rotulo: "Comparar top 2 cidades",
+    });
+    expect(
+      atalhoCompararTopCidadesExclusivos([
+        c("3550308"),
+        c("3304557"),
+        c("3500105"),
+        c("1100015"),
+      ]),
+    ).toEqual({
+      href: "#/comparar?cidades=3550308,3304557,3500105",
+      rotulo: "Comparar top 3 cidades",
+    });
   });
 });
 
