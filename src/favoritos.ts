@@ -202,9 +202,7 @@ export function botaoFavorito(
   const contextual = Boolean(nome && uf);
   const dataNome = contextual ? ` data-favorito-nome="${esc(nome)}"` : "";
   const dataUf = contextual ? ` data-favorito-uf="${esc(uf)}"` : "";
-  const ariaLabel = contextual
-    ? ` aria-label="${esc(acessivel)}"`
-    : "";
+  const ariaLabel = contextual ? ` aria-label="${esc(acessivel)}"` : "";
   const spanClass = opcoes.soIcone ? ' class="sr-only"' : "";
   return (
     `<button type="button" class="copiar-link btn-favorito" data-favorito="${esc(codigo)}"${dataNome}${dataUf} ` +
