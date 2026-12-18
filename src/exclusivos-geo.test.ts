@@ -1,10 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { hashComparar } from "./comparar";
 import { BOM_UTF8 } from "./csv";
 import type { Dados } from "./dados";
 import { ESTADO_EXCLUSIVOS_PADRAO, type EstadoExclusivos } from "./exclusivos";
 import {
   agregarExclusivosPorLocal,
+  botaoCidadeAleatoriaExclusivos,
+  botaoSortearDueloCidadesExclusivos,
+  codigosDistintosCidadesExclusivos,
   csvEstadosExclusivos,
   csvExclusivosGeoCidades,
   direcaoInicialOrdemCidadesExclusivos,
@@ -23,6 +27,10 @@ import {
   proximaOrdemCidadesExclusivos,
   somarAnosMarcas,
   somarPosicoesMarcas,
+  sortearCidadeExclusivos,
+  sortearDueloCidadesExclusivos,
+  temCidadesParaAleatoriaExclusivos,
+  temCidadesParaDueloExclusivos,
   textoContagemCidadesExclusivos,
   type CidadeExclusivosGeo,
   type EstadoExclusivosGeo,
@@ -35,6 +43,7 @@ import {
   rotuloAcessivelFavorito,
 } from "./favoritos";
 import type { ArquivoMarca, Histograma, ModeloDaMarca } from "./mm";
+import { hashMunicipio } from "./rotas";
 
 const dados = {
   meta: {
@@ -964,6 +973,232 @@ describe("linkCompararTopCidadesExclusivos", () => {
       href: "#/comparar?cidades=3550308,3304557,3500105",
       rotulo: "Comparar top 3 cidades",
     });
+  });
+});
+
+describe("sortearCidadeExclusivos / botaoCidadeAleatoriaExclusivos", () => {
+  const carros = [
+    { codigo: "3550308", nome: "São Paulo", uf: "SP" },
+    { codigo: "3304557", nome: "Rio de Janeiro", uf: "RJ" },
+    { codigo: "4106902", nome: "Curitiba", uf: "PR" },
+    { codigo: "4205407", nome: "Florianópolis", uf: "SC" },
+    { codigo: "4209102", nome: "Joinville", uf: "SC" },
+  ];
+  const motos = [
+    { codigo: "2304400", nome: "Fortaleza", uf: "CE" },
+    { codigo: "2611606", nome: "Recife", uf: "PE" },
+  ];
+
+  it("null / botão oculto com 0 cidades", () => {
+    expect(sortearCidadeExclusivos([])).toBeNull();
+    expect(botaoCidadeAleatoriaExclusivos([])).toBe("");
+    expect(temCidadesParaAleatoriaExclusivos(0)).toBe(false);
+    expect(temCidadesParaAleatoriaExclusivos(1)).toBe(true);
+  });
+
+  it("1 cidade: botão visível e rota #/municipio/<ibge>", () => {
+    const uma = [{ codigo: "3550308" }];
+    expect(sortearCidadeExclusivos(uma, () => 0)).toBe(
+      hashMunicipio("3550308"),
+    );
+    expect(sortearCidadeExclusivos(uma, () => 0)).toBe("#/municipio/3550308");
+    const html = botaoCidadeAleatoriaExclusivos(uma);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-exc-cid-aleatoria");
+    expect(html).toContain("Cidade aleatória");
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Cidade aleatória deste recorte"');
+  });
+
+  it("respeita o recorte filtrado atual e separa Carros vs. Motos", () => {
+    const filtradas = filtrarCidadesExclusivos(carros, "SC");
+    expect(filtradas.map((x) => x.codigo).sort()).toEqual([
+      "4205407",
+      "4209102",
+    ]);
+    for (let n = 0; n < 30; n++) {
+      const hash = sortearCidadeExclusivos(filtradas)!;
+      expect(hash.startsWith("#/municipio/")).toBe(true);
+      const codigo = hash.slice("#/municipio/".length);
+      expect(["4205407", "4209102"]).toContain(codigo);
+      expect(hash).toBe(hashMunicipio(codigo));
+    }
+    expect(sortearCidadeExclusivos(filtradas, () => 0)).toBe(
+      hashMunicipio(filtradas[0]!.codigo),
+    );
+    expect(
+      sortearCidadeExclusivos(filtrarCidadesExclusivos(carros, "xyzzy")),
+    ).toBeNull();
+    expect(
+      botaoCidadeAleatoriaExclusivos(filtrarCidadesExclusivos(carros, "xyzzy")),
+    ).toBe("");
+
+    // Aba Carros nunca sorteia cidade só de Motos e vice-versa.
+    for (let n = 0; n < 20; n++) {
+      const hCarro = sortearCidadeExclusivos(carros)!;
+      expect(hCarro).not.toBe("#/municipio/2304400");
+      expect(hCarro).not.toBe("#/municipio/2611606");
+      const hMoto = sortearCidadeExclusivos(motos)!;
+      expect(["#/municipio/2304400", "#/municipio/2611606"]).toContain(hMoto);
+      expect(hMoto).not.toBe("#/municipio/3550308");
+    }
+  });
+
+  it("deduplica códigos e ignora vazios", () => {
+    expect(
+      codigosDistintosCidadesExclusivos([
+        { codigo: " 3550308 " },
+        { codigo: "3550308" },
+        { codigo: "" },
+        { codigo: "4106902" },
+      ]),
+    ).toEqual(["3550308", "4106902"]);
+  });
+});
+
+describe("sortearDueloCidadesExclusivos / botaoSortearDueloCidadesExclusivos", () => {
+  const carros = [
+    { codigo: "3550308", nome: "São Paulo", uf: "SP" },
+    { codigo: "3304557", nome: "Rio de Janeiro", uf: "RJ" },
+    { codigo: "4106902", nome: "Curitiba", uf: "PR" },
+    { codigo: "4205407", nome: "Florianópolis", uf: "SC" },
+    { codigo: "4209102", nome: "Joinville", uf: "SC" },
+  ];
+  const motos = [
+    { codigo: "2304400", nome: "Fortaleza", uf: "CE" },
+    { codigo: "2611606", nome: "Recife", uf: "PE" },
+  ];
+
+  it("null / botão oculto com 0 ou 1 cidade", () => {
+    expect(sortearDueloCidadesExclusivos([])).toBeNull();
+    expect(sortearDueloCidadesExclusivos([{ codigo: "3550308" }])).toBeNull();
+    expect(botaoSortearDueloCidadesExclusivos([])).toBe("");
+    expect(botaoSortearDueloCidadesExclusivos([{ codigo: "3550308" }])).toBe(
+      "",
+    );
+    expect(temCidadesParaDueloExclusivos(0)).toBe(false);
+    expect(temCidadesParaDueloExclusivos(1)).toBe(false);
+    expect(temCidadesParaDueloExclusivos(2)).toBe(true);
+    // Duplicatas não contam como 2 elegíveis.
+    expect(
+      sortearDueloCidadesExclusivos([
+        { codigo: "3550308" },
+        { codigo: "3550308" },
+      ]),
+    ).toBeNull();
+  });
+
+  it("2 códigos IBGE sempre distintos e rota válida de #/comparar", () => {
+    const linhas = [
+      { codigo: "3550308" },
+      { codigo: "3304557" },
+      { codigo: "4106902" },
+    ];
+    const hash = sortearDueloCidadesExclusivos(linhas, () => 0);
+    expect(hash).toBe(hashComparar(["3550308", "3304557"]));
+    expect(hash).toMatch(/^#\/comparar\?cidades=\d+,\d+$/);
+
+    for (let n = 0; n < 40; n++) {
+      const h = sortearDueloCidadesExclusivos(linhas)!;
+      expect(h.startsWith("#/comparar?cidades=")).toBe(true);
+      const codigos = h.split("cidades=")[1]!.split(",");
+      expect(codigos).toHaveLength(2);
+      expect(codigos[0]).not.toBe(codigos[1]);
+      expect(["3550308", "3304557", "4106902"]).toContain(codigos[0]!);
+      expect(["3550308", "3304557", "4106902"]).toContain(codigos[1]!);
+      expect(h).toBe(hashComparar(codigos));
+    }
+
+    expect(sortearDueloCidadesExclusivos(linhas, () => 0.9999)).toBe(
+      hashComparar(["4106902", "3304557"]),
+    );
+    expect(sortearDueloCidadesExclusivos(linhas, () => 1)).toBe(
+      hashComparar(["4106902", "3304557"]),
+    );
+    expect(sortearDueloCidadesExclusivos(linhas, () => -0.5)).toBe(
+      hashComparar(["3550308", "3304557"]),
+    );
+    const seq = [2 / 3, 0];
+    let k = 0;
+    expect(sortearDueloCidadesExclusivos(linhas, () => seq[k++] ?? 0)).toBe(
+      hashComparar(["4106902", "3550308"]),
+    );
+  });
+
+  it("respeita o recorte filtrado atual e separa Carros vs. Motos", () => {
+    const filtradas = filtrarCidadesExclusivos(carros, "SC");
+    expect(filtradas).toHaveLength(2);
+    const set = new Set(filtradas.map((x) => x.codigo));
+
+    for (let n = 0; n < 30; n++) {
+      const h = sortearDueloCidadesExclusivos(filtradas)!;
+      const codigos = h.split("cidades=")[1]!.split(",");
+      expect(codigos).toHaveLength(2);
+      expect(codigos[0]).not.toBe(codigos[1]);
+      expect(set.has(codigos[0]!)).toBe(true);
+      expect(set.has(codigos[1]!)).toBe(true);
+      expect(set.has("4106902")).toBe(false);
+    }
+
+    const uma = filtrarCidadesExclusivos(carros, "curitiba");
+    expect(uma).toHaveLength(1);
+    expect(sortearDueloCidadesExclusivos(uma)).toBeNull();
+    expect(botaoSortearDueloCidadesExclusivos(uma)).toBe("");
+
+    // Duelo de carros nunca inclui códigos só de motos.
+    const setCarros = new Set(carros.map((c) => c.codigo));
+    const setMotos = new Set(motos.map((c) => c.codigo));
+    for (let n = 0; n < 25; n++) {
+      const hCarro = sortearDueloCidadesExclusivos(carros)!;
+      for (const cod of hCarro.split("cidades=")[1]!.split(",")) {
+        expect(setCarros.has(cod)).toBe(true);
+        expect(setMotos.has(cod)).toBe(false);
+      }
+      const hMoto = sortearDueloCidadesExclusivos(motos)!;
+      for (const cod of hMoto.split("cidades=")[1]!.split(",")) {
+        expect(setMotos.has(cod)).toBe(true);
+        expect(setCarros.has(cod)).toBe(false);
+      }
+    }
+  });
+
+  it("botão HTML com classe, data-exc-cid-duelo e data-sortear-duelo", () => {
+    const html = botaoSortearDueloCidadesExclusivos([
+      { codigo: "3550308" },
+      { codigo: "3304557" },
+    ]);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-exc-cid-duelo");
+    expect(html).toContain("data-sortear-duelo");
+    expect(html).toContain("Sortear duelo");
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Sortear duelo entre dois municípios"');
+  });
+
+  it("página liga o clique e coloca os botões ao lado de Comparar top", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-exclusivos.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("botaoCidadeAleatoriaExclusivos");
+    expect(pagina).toContain("botaoSortearDueloCidadesExclusivos");
+    expect(pagina).toContain("sortearCidadeExclusivos");
+    expect(pagina).toContain("sortearDueloCidadesExclusivos");
+    expect(pagina).toContain('"[data-exc-cid-aleatoria]"');
+    expect(pagina).toContain('"[data-exc-cid-duelo]"');
+    expect(pagina).toContain("window.location.hash = hash");
+    const idxCmp = pagina.indexOf(
+      "atalhoCompararTopCidadesExclusivos(todasCidades)",
+    );
+    const idxAleatoria = pagina.indexOf(
+      "botaoCidadeAleatoriaExclusivos(todasCidades)",
+    );
+    const idxDuelo = pagina.indexOf(
+      "botaoSortearDueloCidadesExclusivos(todasCidades)",
+    );
+    expect(idxCmp).toBeGreaterThan(-1);
+    expect(idxAleatoria).toBeGreaterThan(idxCmp);
+    expect(idxDuelo).toBeGreaterThan(idxAleatoria);
   });
 });
 

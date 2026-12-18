@@ -739,6 +739,126 @@ export function atalhoCompararTopCidadesExclusivos(
   return atalhoCompararTopCidadesMM(cidades);
 }
 
+/** Mínimo de cidades distintas no recorte para o duelo fazer sentido. */
+export const MIN_CIDADES_DUELO_EXCLUSIVOS = 2;
+
+function clamparRngCidadesExclusivos(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceCidadesExclusivos(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngCidadesExclusivos(rng) * n));
+}
+
+/**
+ * Códigos IBGE distintos do recorte (trim), ordem preservada.
+ * Ignora códigos vazios e duplicatas. A lista deve já estar restrita à aba
+ * ativa (Carros exclusivos ou Motos exclusivas) — nunca misturar.
+ */
+export function codigosDistintosCidadesExclusivos(
+  linhas: readonly { codigo: string }[],
+): string[] {
+  const codigos: string[] = [];
+  for (const l of linhas) {
+    const c = l.codigo.trim();
+    if (!c || codigos.includes(c)) continue;
+    codigos.push(c);
+  }
+  return codigos;
+}
+
+/**
+ * Sorteia uma cidade do recorte filtrado atual da aba ativa e devolve
+ * `#/municipio/<ibge>` (via {@link hashMunicipio}, sem slug de nome).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se o recorte estiver vazio.
+ */
+export function sortearCidadeExclusivos(
+  linhas: readonly { codigo: string }[],
+  rng: () => number = Math.random,
+): string | null {
+  const codigos = codigosDistintosCidadesExclusivos(linhas);
+  if (codigos.length < 1) return null;
+  const i = escolherIndiceCidadesExclusivos(codigos.length, rng);
+  const codigo = codigos[i];
+  if (!codigo) return null;
+  return hashMunicipio(codigo);
+}
+
+/**
+ * Sorteia 2 cidades distintas do recorte filtrado atual da aba ativa e
+ * devolve `#/comparar?cidades=<ibge1>,<ibge2>` (via {@link hashComparar}).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se houver menos de {@link MIN_CIDADES_DUELO_EXCLUSIVOS} códigos.
+ */
+export function sortearDueloCidadesExclusivos(
+  linhas: readonly { codigo: string }[],
+  rng: () => number = Math.random,
+): string | null {
+  const codigos = codigosDistintosCidadesExclusivos(linhas);
+  if (codigos.length < MIN_CIDADES_DUELO_EXCLUSIVOS) return null;
+
+  const i = escolherIndiceCidadesExclusivos(codigos.length, rng);
+  const primeiro = codigos[i]!;
+  const resto = codigos.filter((_, j) => j !== i);
+  const j = escolherIndiceCidadesExclusivos(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+
+  return hashComparar([primeiro, segundo]);
+}
+
+/** Só exibe "Cidade aleatória" com pelo menos 1 município no recorte. */
+export function temCidadesParaAleatoriaExclusivos(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= 1;
+}
+
+/** Só exibe "Sortear duelo" com pelo menos 2 municípios distintos. */
+export function temCidadesParaDueloExclusivos(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_CIDADES_DUELO_EXCLUSIVOS;
+}
+
+/**
+ * Botão discreto "Cidade aleatória" (estilo Copiar link).
+ * Devolve string vazia se o recorte tiver menos de 1 município.
+ * Atributo: `data-exc-cid-aleatoria`.
+ */
+export function botaoCidadeAleatoriaExclusivos(
+  linhas: readonly { codigo: string }[],
+): string {
+  const qtd = codigosDistintosCidadesExclusivos(linhas).length;
+  if (!temCidadesParaAleatoriaExclusivos(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-exc-cid-aleatoria ` +
+    `title="${esc("Abrir um município aleatório deste recorte")}" ` +
+    `aria-label="${esc("Cidade aleatória deste recorte")}">` +
+    `Cidade aleatória</button>`
+  );
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Comparar top).
+ * Devolve string vazia se houver menos de 2 municípios distintos.
+ * Inclui `data-sortear-duelo` para o atalho de teclado <kbd>s</kbd>.
+ * Atributo: `data-exc-cid-duelo`.
+ */
+export function botaoSortearDueloCidadesExclusivos(
+  linhas: readonly { codigo: string }[],
+): string {
+  const qtd = codigosDistintosCidadesExclusivos(linhas).length;
+  if (!temCidadesParaDueloExclusivos(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-exc-cid-duelo ` +
+    `data-sortear-duelo ` +
+    `title="${esc("Sortear dois municípios distintos deste recorte para comparar")}" ` +
+    `aria-label="${esc("Sortear duelo entre dois municípios")}">` +
+    `Sortear duelo</button>`
+  );
+}
+
 /**
  * Link do comparador de estados com os 2 ou 3 primeiros.
  * Precisa de pelo menos 2 estados.
