@@ -3,6 +3,8 @@
  * O PNG em si é montado sob demanda em `cartao-resumo-png.ts` (e geradores).
  */
 
+import { elementoVisivel } from "./copiar-link";
+
 export const TEXTO_BOTAO_CARTAO = "Baixar cartão PNG";
 export const TEXTO_BOTAO_COPIAR_CARTAO = "Copiar imagem";
 export const TEXTO_CARTAO_BAIXADO = "Cartão baixado";
@@ -31,4 +33,29 @@ export function botaoCopiarCartao(): string {
  */
 export function botaoBaixarCartao(): string {
   return `${botaoSoBaixarCartao()} · ${botaoCopiarCartao()}`;
+}
+
+/** Primeiro botão `[data-baixar-cartao]` visível e habilitado, ou null. */
+export function botaoBaixarCartaoVisivel(
+  doc: Document = document,
+): HTMLElement | null {
+  for (const botao of doc.querySelectorAll<HTMLElement>(
+    "[data-baixar-cartao]",
+  )) {
+    if (!elementoVisivel(botao)) continue;
+    const desabilitado = (botao as HTMLButtonElement).disabled;
+    if (desabilitado) continue;
+    return botao;
+  }
+  return null;
+}
+
+/**
+ * Aciona o botão "Baixar cartão PNG" visível da visão atual. Se não houver
+ * botão visível e habilitado, não faz nada.
+ */
+export function acionarBaixarCartao(doc: Document = document): void {
+  const botao = botaoBaixarCartaoVisivel(doc);
+  if (!botao) return;
+  botao.click();
 }
