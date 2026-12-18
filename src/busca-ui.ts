@@ -2,9 +2,13 @@
 
 import { buscar, limitarPorTipo, moverAtivo } from "./busca";
 import { hashComparar } from "./comparar";
+import { TEXTO_RESUMO_COPIADO, gerarResumoFavoritas } from "./copiar-resumo";
+import { TEXTO_FALHOU, copiarTexto, mostrarAviso } from "./copiar-link";
 import {
   baixarCsvFavoritos,
   botaoBaixarCsvFavoritos,
+  botaoCopiarResumoFavoritos,
+  cidadesFavoritasParaResumo,
   lerFavoritos,
   limparFavoritos,
 } from "./favoritos";
@@ -178,6 +182,7 @@ export function criarBusca(
       );
     }
     if (codigos.length >= 1 && frota && municipios) {
+      acoes.push(botaoCopiarResumoFavoritos());
       acoes.push(botaoBaixarCsvFavoritos());
     }
     acoes.push(
@@ -189,6 +194,19 @@ export function criarBusca(
       `<span class="busca-cabecalho-acoes">${acoes.join("")}</span>` +
       `</li>`
     );
+  };
+
+  const urlResumoFavoritas = (codigos: string[]): string | undefined => {
+    if (!municipios) return undefined;
+    const base = window.location.href.replace(/#.*$/, "");
+    if (codigos.length === 1) {
+      const m = municipios[codigos[0]!];
+      if (!m) return undefined;
+      return base + hashMunicipio(codigos[0]!, m.nome);
+    }
+    if (codigos.length === 2 || codigos.length === 3)
+      return base + hashComparar(codigos);
+    return undefined;
   };
 
   const favoritasValidas = (): string[] => {
@@ -376,6 +394,25 @@ export function criarBusca(
         const favs = favoritasValidas();
         if (favs.length >= 1) baixarCsvFavoritos(favs, { municipios, frota });
       }
+      return;
+    }
+    const copiarResumo = alvo.closest<HTMLElement>(
+      "[data-busca-copiar-resumo-fav]",
+    );
+    if (copiarResumo) {
+      e.preventDefault();
+      if (!frota || !municipios) return;
+      const favs = favoritasValidas();
+      if (favs.length < 1) return;
+      const texto = gerarResumoFavoritas({
+        mes: frota.mes,
+        cidades: cidadesFavoritasParaResumo(favs, { municipios, frota }),
+        url: urlResumoFavoritas(favs),
+      });
+      if (!texto) return;
+      void copiarTexto(texto).then((ok) =>
+        mostrarAviso(copiarResumo, ok ? TEXTO_RESUMO_COPIADO : TEXTO_FALHOU),
+      );
       return;
     }
     const comparar = alvo.closest<HTMLElement>("[data-busca-comparar-fav]");

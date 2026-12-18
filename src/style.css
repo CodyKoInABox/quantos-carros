@@ -1094,7 +1094,8 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 
 .busca-limpar,
 .busca-comparar-fav,
-.busca-baixar-csv-fav {
+.busca-baixar-csv-fav,
+.busca-copiar-resumo-fav {
   border: 0;
   margin: 0;
   padding: 0;
@@ -1114,15 +1115,42 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 .busca-comparar-fav:hover,
 .busca-comparar-fav:focus-visible,
 .busca-baixar-csv-fav:hover,
-.busca-baixar-csv-fav:focus-visible {
+.busca-baixar-csv-fav:focus-visible,
+.busca-copiar-resumo-fav:hover,
+.busca-copiar-resumo-fav:focus-visible {
   color: var(--cor-texto);
 }
 
 .busca-limpar:focus-visible,
 .busca-comparar-fav:focus-visible,
-.busca-baixar-csv-fav:focus-visible {
+.busca-baixar-csv-fav:focus-visible,
+.busca-copiar-resumo-fav:focus-visible {
   outline: 2px solid var(--cor-foco);
   outline-offset: 2px;
+}
+
+.busca-copiar-resumo-fav-area {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.busca-cabecalho-acoes
+  .busca-copiar-resumo-fav-area
+  .copiar-link-status:not(:empty) {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 2px);
+  right: 0;
+  margin: 0;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 4px;
+  background: var(--cor-fundo);
+  color: var(--cor-positivo);
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .busca-estrela {
