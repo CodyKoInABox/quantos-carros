@@ -501,3 +501,71 @@ export function resumoTextoComparacaoFrota(
   linhas.push(d.url);
   return linhas.join("\n");
 }
+
+export type EscopoResumoRanking =
+  "municipios" | "estados" | "marcas" | "modelos";
+
+export interface ItemResumoRanking {
+  /** Nome exibido (ex.: `"Campinas (SP)"`, `"Fiat"`, `"São Paulo (SP)"`). */
+  nome: string;
+  /** Valor principal da coluna de ordenação, já formatado em pt-BR. */
+  valor: string;
+  /** Métrica complementar relevante (já formatada); omitir se vazia. */
+  extra?: string | null;
+}
+
+export interface DadosResumoRanking {
+  escopo: EscopoResumoRanking;
+  /**
+   * Critério de ordenação ativo (ex.: `"Total de veículos · maiores"`,
+   * `"Mais comuns (total de veículos)"`).
+   */
+  criterio: string;
+  /**
+   * Filtros ativos já rotulados (região, UF, tipo, busca, exclusivas,
+   * `sem "Sem modelo informado"`, frota mínima, etc.).
+   */
+  filtros?: readonly string[];
+  mes: string;
+  /** Itens na ordem ativa; o formatador usa no máximo 5. */
+  itens: readonly ItemResumoRanking[];
+  url: string;
+}
+
+const ROTULO_ESCOPO_RANKING: Record<EscopoResumoRanking, string> = {
+  municipios: "municípios",
+  estados: "estados",
+  marcas: "marcas",
+  modelos: "modelos",
+};
+
+/**
+ * Texto plano do resumo de uma página de ranking (municípios, estados ou
+ * marcas/modelos) para colar em apps. Título com critério/filtros/mês + top 5
+ * + URL.
+ */
+export function resumoTextoRanking(d: DadosResumoRanking): string {
+  const filtros = (d.filtros ?? [])
+    .map((f) => f.trim())
+    .filter((f) => f.length > 0);
+  const detalhes = [d.criterio.trim(), ...filtros]
+    .filter((p) => p.length > 0)
+    .join(" · ");
+  const cabeca = detalhes
+    ? `Ranking de ${ROTULO_ESCOPO_RANKING[d.escopo]} — ${detalhes}`
+    : `Ranking de ${ROTULO_ESCOPO_RANKING[d.escopo]}`;
+  const linhas: string[] = [`${cabeca} (${formatarMes(d.mes)})`];
+
+  const top = d.itens.slice(0, 5);
+  for (let i = 0; i < top.length; i++) {
+    const item = top[i]!;
+    const partes: string[] = [item.valor];
+    const extra = item.extra?.trim();
+    if (extra) partes.push(extra);
+    linhas.push(`${i + 1}. ${item.nome}: ${partes.join(" · ")}`);
+  }
+
+  linhas.push("");
+  linhas.push(d.url);
+  return linhas.join("\n");
+}

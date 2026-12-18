@@ -9,6 +9,7 @@ import {
   resumoTextoMarca,
   resumoTextoModelo,
   resumoTextoMunicipio,
+  resumoTextoRanking,
   resumoTextoTerritorio,
   TEXTO_RESUMO_COPIADO,
 } from "./copiar-resumo";
@@ -763,6 +764,137 @@ describe("resumoTextoComparacaoFrota", () => {
       "Comparação de modelos (outubro de 2026): Porsche 911 × Ferrari 458",
     );
     expect(texto).not.toContain("Sem modelo informado");
+  });
+});
+
+describe("resumoTextoRanking", () => {
+  it("monta resumo de municípios com filtros, top 5 e URL", () => {
+    const texto = resumoTextoRanking({
+      escopo: "municipios",
+      criterio: "Total de veículos · maiores",
+      filtros: ["São Paulo", "≥ 100 mil hab.", "busca “camp”"],
+      mes: "2026-10",
+      itens: [
+        {
+          nome: "Campinas (SP)",
+          valor: "890.123",
+          extra: "1.213.792 hab.",
+        },
+        {
+          nome: "Guarulhos (SP)",
+          valor: "780.000",
+          extra: "1.300.000 hab.",
+        },
+        { nome: "São Bernardo (SP)", valor: "650.000", extra: "800.000 hab." },
+        { nome: "Santo André (SP)", valor: "500.000", extra: "700.000 hab." },
+        { nome: "Osasco (SP)", valor: "400.000", extra: "600.000 hab." },
+        { nome: "Extra (SP)", valor: "100.000", extra: "200.000 hab." },
+      ],
+      url: "https://exemplo.test/#/ranking/municipios?uf=SP&pop=100000",
+    });
+    expect(texto).toContain(
+      "Ranking de municípios — Total de veículos · maiores · São Paulo · ≥ 100 mil hab. · busca “camp” (outubro de 2026)",
+    );
+    expect(texto).toContain("1. Campinas (SP): 890.123 · 1.213.792 hab.");
+    expect(texto).toContain("5. Osasco (SP): 400.000 · 600.000 hab.");
+    expect(texto).not.toContain("Extra (SP)");
+    expect(
+      texto.endsWith(
+        "https://exemplo.test/#/ranking/municipios?uf=SP&pop=100000",
+      ),
+    ).toBe(true);
+  });
+
+  it("monta resumo de estados com região e critério ativos", () => {
+    const texto = resumoTextoRanking({
+      escopo: "estados",
+      criterio: "Veículos por 1.000 hab. · maiores",
+      filtros: ["Sudeste"],
+      mes: "2026-10",
+      itens: [
+        {
+          nome: "São Paulo (SP)",
+          valor: "812",
+          extra: "27,1% do Brasil",
+        },
+        {
+          nome: "Rio de Janeiro (RJ)",
+          valor: "701",
+          extra: "8,2% do Brasil",
+        },
+        { nome: "Minas Gerais (MG)", valor: "650", extra: "10,0% do Brasil" },
+      ],
+      url: "https://exemplo.test/#/ranking/estados?indicador=por-mil&regiao=sudeste",
+    });
+    expect(texto).toContain(
+      "Ranking de estados — Veículos por 1.000 hab. · maiores · Sudeste (outubro de 2026)",
+    );
+    expect(texto).toContain("1. São Paulo (SP): 812 · 27,1% do Brasil");
+    expect(texto).toContain(
+      "https://exemplo.test/#/ranking/estados?indicador=por-mil&regiao=sudeste",
+    );
+  });
+
+  it("monta resumo de marcas/modelos com exclusivas e busca", () => {
+    const texto = resumoTextoRanking({
+      escopo: "marcas",
+      criterio: "Mais comuns (total de veículos)",
+      filtros: ["só carros exclusivos", "busca “ferr”"],
+      mes: "2026-10",
+      itens: [
+        { nome: "Ferrari", valor: "5.000 veículos", extra: "12,3 anos" },
+        { nome: "Lamborghini", valor: "3.000 veículos" },
+      ],
+      url: "https://exemplo.test/#/ranking?tipo=marcas&exclusivas=1&q=ferr",
+    });
+    expect(texto).toContain(
+      "Ranking de marcas — Mais comuns (total de veículos) · só carros exclusivos · busca “ferr” (outubro de 2026)",
+    );
+    expect(texto).toContain("1. Ferrari: 5.000 veículos · 12,3 anos");
+    expect(texto).toContain("2. Lamborghini: 3.000 veículos");
+    expect(texto).toContain(
+      "https://exemplo.test/#/ranking?tipo=marcas&exclusivas=1&q=ferr",
+    );
+  });
+
+  it('respeita ?com_modelo=1 com sem "Sem modelo informado"', () => {
+    const texto = resumoTextoRanking({
+      escopo: "modelos",
+      criterio: "Mais comuns (total de veículos)",
+      filtros: ['sem "Sem modelo informado"'],
+      mes: "2026-05",
+      itens: [
+        { nome: "Volkswagen Gol", valor: "2.345.678 veículos" },
+        { nome: "Fiat Uno", valor: "1.200.000 veículos" },
+      ],
+      url: "https://exemplo.test/#/ranking?tipo=modelos&com_modelo=1",
+    });
+    expect(texto).toContain(
+      'Ranking de modelos — Mais comuns (total de veículos) · sem "Sem modelo informado" (maio de 2026)',
+    );
+    expect(texto).toContain("1. Volkswagen Gol: 2.345.678 veículos");
+    expect(
+      texto.endsWith(
+        "https://exemplo.test/#/ranking?tipo=modelos&com_modelo=1",
+      ),
+    ).toBe(true);
+  });
+
+  it("aceita menos de 5 itens e omite filtros vazios", () => {
+    const texto = resumoTextoRanking({
+      escopo: "estados",
+      criterio: "Total de veículos · maiores",
+      filtros: ["", "  "],
+      mes: "2026-01",
+      itens: [{ nome: "Roraima (RR)", valor: "100.000" }],
+      url: "https://exemplo.test/#/ranking/estados",
+    });
+    expect(texto).toContain(
+      "Ranking de estados — Total de veículos · maiores (janeiro de 2026)",
+    );
+    expect(texto).toContain("1. Roraima (RR): 100.000");
+    expect(texto.split("\n").filter((l) => /^\d+\./.test(l))).toHaveLength(1);
+    expect(texto.endsWith("https://exemplo.test/#/ranking/estados")).toBe(true);
   });
 });
 

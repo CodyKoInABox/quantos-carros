@@ -10,6 +10,12 @@ import { carregarTipoHistorico, mesCurto } from "./historico";
 import { esc } from "./html";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoRanking,
+} from "./copiar-resumo";
+import type { ItemResumoRanking } from "./copiar-resumo";
 import { botaoImprimir } from "./imprimir";
 import { botaoCidadeAleatoria } from "./atalhos";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
@@ -359,6 +365,91 @@ function rotuloDirecaoOrdem(ordem: EstadoOrdemMunicipios): string {
   return o.crescente ? "menores primeiro" : "maiores primeiro";
 }
 
+/** Critério curto: indicador + direção da ordenação. */
+function criterioResumoMunicipios(
+  e: EstadoRankingMunicipios,
+  tipos: readonly Tipo[],
+): string {
+  const info = infoIndicadorEstado(e, tipos);
+  const ordem = normalizarOrdemMunicipios(e.ordem);
+  if (ordem.coluna === "municipio" || ordem.coluna === "uf") {
+    const col = ORDENS_RANKING_MUNICIPIOS.find((o) => o.valor === ordem.coluna);
+    return (
+      info.rotulo +
+      " · " +
+      (col?.rotulo ?? ordem.coluna) +
+      (ordem.crescente ? "" : " · Z–A")
+    );
+  }
+  if (ordem.coluna === "valor") {
+    return info.rotulo + (ordem.crescente ? " · menores" : " · maiores");
+  }
+  const col = ORDENS_RANKING_MUNICIPIOS.find((o) => o.valor === ordem.coluna);
+  return (
+    info.rotulo +
+    " · " +
+    (col?.rotulo ?? ordem.coluna) +
+    (ordem.crescente ? " · menores" : " · maiores")
+  );
+}
+
+/** Filtros ativos (escopo, tipo, porte, pop, busca, favoritas). */
+function filtrosResumoMunicipios(
+  e: EstadoRankingMunicipios,
+  tipos: readonly Tipo[],
+  termoBusca: string,
+  soFavoritas: boolean,
+  ufs: Record<string, string>,
+): string[] {
+  const out: string[] = [];
+  const escopo = rotuloEscopo(e, ufs);
+  if (escopo !== "Brasil") out.push(escopo);
+  if (e.tipo !== "TOTAL") out.push(rotuloTipo(e.tipo, tipos));
+  if (e.porte) {
+    const faixa = FAIXAS_PORTE.find((f) => f.slug === e.porte);
+    if (faixa?.rotulo) out.push(faixa.rotulo);
+  }
+  if (e.pop > 0) {
+    const faixa = FAIXAS_POPULACAO.find((f) => f.minimo === e.pop);
+    out.push(faixa?.rotulo ?? `≥ ${formatarInteiro(e.pop)} hab.`);
+  }
+  const busca = termoBusca.trim();
+  if (busca) out.push(`busca “${busca}”`);
+  if (soFavoritas) out.push("só favoritas");
+  return out;
+}
+
+function itensResumoMunicipios(
+  linhas: readonly LinhaRankingMunicipio[],
+  e: EstadoRankingMunicipios,
+  tipos: readonly Tipo[],
+): ItemResumoRanking[] {
+  const ordem = normalizarOrdemMunicipios(e.ordem);
+  return linhas.slice(0, 5).map((l) => {
+    const valorIndicador = formatarValor(l, e, tipos);
+    let valor = valorIndicador;
+    let extra: string | null =
+      e.indicador === "total"
+        ? formatarInteiro(l.populacao) + " hab."
+        : formatarInteiro(l.total) + " veículos";
+    switch (ordem.coluna) {
+      case "total":
+        valor = formatarInteiro(l.total) + " veículos";
+        extra = e.indicador === "total" ? null : valorIndicador;
+        break;
+      case "populacao":
+        valor = formatarInteiro(l.populacao) + " hab.";
+        extra = valorIndicador;
+        break;
+    }
+    return {
+      nome: `${l.nome} (${l.uf})`,
+      valor,
+      extra,
+    };
+  });
+}
+
 function linhaHtml(
   l: LinhaRankingMunicipio,
   pos: number,
@@ -662,6 +753,8 @@ export async function renderizarRankingMunicipios(
     '" data-voltar>← Voltar ao mapa</a> · ' +
     botaoCopiarLink() +
     " · " +
+    botaoCopiarResumo() +
+    " · " +
     botaoBaixarCartao() +
     " · " +
     botaoImprimir() +
@@ -806,6 +899,25 @@ export async function renderizarRankingMunicipios(
       "<div data-rm-resultado></div>" +
       notas(r, e, dados, extras.periodo);
     desenharTabela();
+    conectarCopiarResumo(container, () => {
+      const filtradas = linhasFiltradas();
+      const favs = lerFavoritos();
+      const soFav = somenteFavoritasLocal && favs.length > 0;
+      return resumoTextoRanking({
+        escopo: "municipios",
+        criterio: criterioResumoMunicipios(e, tipos),
+        filtros: filtrosResumoMunicipios(
+          e,
+          tipos,
+          consultaLocal,
+          soFav,
+          dados.meta.ufs,
+        ),
+        mes: dados.frota.mes,
+        itens: itensResumoMunicipios(filtradas, e, tipos),
+        url: window.location.href,
+      });
+    });
 
     const ligarSelect = (
       sel: string,
