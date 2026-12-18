@@ -1,7 +1,8 @@
 /**
  * Atalhos de teclado:
- * "/" foca a busca do topo, "Esc" fecha listas/painéis/ajuda,
- * "?" abre a ajuda, "g" + tecla navega entre páginas,
+ * "/" foca a busca do topo, "f" foca o filtro de tabela da página,
+ * "Esc" fecha listas/painéis/ajuda, "?" abre a ajuda,
+ * "g" + tecla navega entre páginas,
  * "a" sorteia uma cidade no mapa (quando ligado),
  * "t" alterna o tema claro/escuro, "l" copia o link da página,
  * "r" copia o resumo da página ou cidade selecionada,
@@ -10,6 +11,7 @@
  */
 
 import type { Municipios } from "./dados";
+import { elementoVisivel } from "./copiar-link";
 import {
   HASH_BRASIL,
   HASH_DESTAQUES,
@@ -181,6 +183,63 @@ export function deveBaixarCartaoPng(
   return !ehCampoDeTexto(alvo);
 }
 
+/**
+ * "f" / "F" foca o filtro de tabela da página atual. Livre: não conflita com
+ * "/", "?", Esc, "a"/"t"/"l"/"r"/"c"/"p" nem com o acorde "g" (segundas teclas
+ * m/b/r/u/e/c/d/x/s). Com o acorde "g" pendente, cede e não dispara.
+ */
+export function deveFocarFiltroTabela(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+  acordeGPendente = false,
+): boolean {
+  if (acordeGPendente) return false;
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "f" && ev.key !== "F") return false;
+  if (temModificadorAtalho(ev) || ev.shiftKey) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
+/**
+ * Primeiro `input[type="search"]` de filtro de tabela visível e habilitado.
+ * Ignora a busca global do cabeçalho (`buscaGlobal`) e comboboxes de seleção
+ * (mapa / comparar), que já usam "/" ou são pickers — não filtros de tabela.
+ */
+export function filtroTabelaVisivel(
+  doc: Document,
+  buscaGlobal: HTMLElement,
+): HTMLInputElement | null {
+  for (const el of doc.querySelectorAll<HTMLInputElement>(
+    'input[type="search"]',
+  )) {
+    if (buscaGlobal.contains(el)) continue;
+    if (el.disabled) continue;
+    if (el.getAttribute("role") === "combobox") continue;
+    if (!elementoVisivel(el)) continue;
+    return el;
+  }
+  return null;
+}
+
+/**
+ * Foca, seleciona o texto e rola até o filtro de tabela visível.
+ * Devolve `true` se encontrou um alvo; `false` se a página não tem filtro
+ * (ex.: mapa `#/` ou `#/sobre`) — sem erro.
+ */
+export function focarFiltroTabela(
+  doc: Document,
+  buscaGlobal: HTMLElement,
+): boolean {
+  const filtro = filtroTabelaVisivel(doc, buscaGlobal);
+  if (!filtro) return false;
+  filtro.focus();
+  filtro.select();
+  if (typeof filtro.scrollIntoView === "function") {
+    filtro.scrollIntoView({ block: "nearest" });
+  }
+  return true;
+}
+
 /** Rota do acorde "g" + tecla, ou null se a segunda tecla não for válida. */
 export function rotaDoAcordeG(tecla: string): string | null {
   const k = tecla.length === 1 ? tecla.toLowerCase() : tecla;
@@ -260,6 +319,7 @@ const LINHAS_AJUDA: ReadonlyArray<{
   texto: string;
 }> = [
   { teclas: ["/"], texto: "Focar a busca" },
+  { teclas: ["f"], texto: "Focar filtro da tabela atual" },
   { teclas: ["Esc"], texto: "Fechar busca, painel ou janela" },
   { teclas: ["?"], texto: "Mostrar ou ocultar esta ajuda" },
   { teclas: ["a"], texto: "Cidade aleatória no mapa" },
@@ -337,7 +397,7 @@ interface DialogoAjuda extends HTMLElement {
   close(): void;
 }
 
-/** Liga os atalhos "/", "Esc", "?", "a", "t", "l", "r", "c", "p", "g …" e a janela de ajuda. */
+/** Liga os atalhos "/", "f", "Esc", "?", "a", "t", "l", "r", "c", "p", "g …" e a janela de ajuda. */
 export function ligarAtalhos(
   opcoes: OpcoesAtalhos,
   doc: Document = document,
@@ -548,6 +608,16 @@ export function ligarAtalhos(
       ev.preventDefault();
       limparAcorde();
       opcoes.aoBaixarCartaoPng();
+      return;
+    }
+
+    if (
+      deveFocarFiltroTabela(ev, alvo, acordeGPendente) &&
+      !ajudaAberta() &&
+      focarFiltroTabela(doc, opcoes.busca)
+    ) {
+      ev.preventDefault();
+      limparAcorde();
       return;
     }
 

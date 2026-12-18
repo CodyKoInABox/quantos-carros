@@ -542,7 +542,8 @@ describe("página sobre", () => {
     expect(html).toContain("10 no total");
   });
 
-  it("menciona atalhos t, l, r, c e p", () => {
+  it("menciona atalhos f, t, l, r, c e p", () => {
+    expect(html).toContain("<kbd>f</kbd> filtro da tabela");
     expect(html).toContain("<kbd>t</kbd> tema");
     expect(html).toContain("<kbd>l</kbd> copiar link");
     expect(html).toContain("<kbd>r</kbd> copiar resumo");
