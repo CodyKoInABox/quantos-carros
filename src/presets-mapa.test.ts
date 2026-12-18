@@ -11,8 +11,10 @@ import {
   SLUG_COLECAO_PRESET,
   SLUG_DIESEL_PRESET,
   SLUG_ELETRICO_PRESET,
+  SLUG_ETANOL_PRESET,
   SLUG_FINANCIADOS_PRESET,
   SLUG_FLEX_PRESET,
+  SLUG_GASOLINA_PRESET,
   SLUG_JUDICIAL_PRESET,
   SLUG_ROUBO_FURTO_PRESET,
   SLUG_SEM_RESTRICAO_PRESET,
@@ -32,8 +34,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 16 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(16);
+  it("tem 18 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(18);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -48,6 +50,8 @@ describe("PRESETS_MAPA", () => {
       "diesel",
       "alta-potencia",
       "flex",
+      "gasolina",
+      "etanol",
       "financiados",
       "colecao",
       "roubo-furto",
@@ -64,6 +68,20 @@ describe("PRESETS_MAPA", () => {
     for (const p of PRESETS_MAPA) {
       if (p.selecao.dimensao) continue;
       expect(colunas.has(p.selecao.tipo), p.id).toBe(true);
+    }
+  });
+
+  it("valida todos os slugs de dimensão contra dim/meta.json", () => {
+    for (const p of PRESETS_MAPA) {
+      const d = p.selecao.dimensao;
+      if (!d) continue;
+      expect(metaDim.mapa, p.id).toContain(d.dim);
+      expect(DIMENSOES_MAPA, p.id).toContain(d.dim);
+      const cats = metaDim.dimensoes[d.dim]?.categorias ?? [];
+      expect(
+        cats.some((c) => c.slug === d.valor),
+        `${p.id}: ${d.dim}/${d.valor}`,
+      ).toBe(true);
     }
   });
 
@@ -210,6 +228,74 @@ describe("PRESETS_MAPA", () => {
     });
     expect(lida.metrica).toBe("pct");
     expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe("flex");
+  });
+
+  it("gasolina usa combustivel + slug gasolina (puro)", () => {
+    expect(DIMENSOES_MAPA).toContain("combustivel");
+    expect(metaDim.mapa).toContain("combustivel");
+    expect(SLUG_GASOLINA_PRESET).toBe("gasolina");
+    const cats = metaDim.dimensoes.combustivel?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_GASOLINA_PRESET)).toBe(true);
+    const gasolina = cats.find((c) => c.slug === SLUG_GASOLINA_PRESET)!;
+    expect(gasolina.rotulo.toLowerCase()).toBe("gasolina");
+
+    const p = presetPorId("gasolina")!;
+    expect(p.rotulo).toBe("Gasolina (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "combustivel", valor: SLUG_GASOLINA_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=combustivel");
+    expect(qs).toContain(`valor=${SLUG_GASOLINA_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "combustivel",
+      valor: SLUG_GASOLINA_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "gasolina",
+    );
+  });
+
+  it("etanol usa combustivel + slug alcool (puro)", () => {
+    expect(DIMENSOES_MAPA).toContain("combustivel");
+    expect(metaDim.mapa).toContain("combustivel");
+    expect(SLUG_ETANOL_PRESET).toBe("alcool");
+    const cats = metaDim.dimensoes.combustivel?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_ETANOL_PRESET)).toBe(true);
+    const etanol = cats.find((c) => c.slug === SLUG_ETANOL_PRESET)!;
+    expect(etanol.rotulo.toLowerCase()).toMatch(/álcool|alcool/);
+
+    const p = presetPorId("etanol")!;
+    expect(p.rotulo).toBe("Etanol (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "combustivel", valor: SLUG_ETANOL_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=combustivel");
+    expect(qs).toContain(`valor=${SLUG_ETANOL_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "combustivel",
+      valor: SLUG_ETANOL_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "etanol",
+    );
   });
 
   it("financiados usa restricao + slug alienacao-fiduciaria", () => {
@@ -493,6 +579,38 @@ describe("presetAtivo", () => {
     expect(presetPorId("flex")).not.toBe(presetPorId("eletricos"));
   });
 
+  it("reconhece gasolina e etanol sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "combustivel", valor: SLUG_GASOLINA_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("gasolina");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "combustivel", valor: SLUG_ETANOL_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("etanol");
+    expect(presetPorId("gasolina")?.id).toBe("gasolina");
+    expect(presetPorId("etanol")?.id).toBe("etanol");
+    expect(presetPorId("gasolina")).not.toBe(presetPorId("etanol"));
+    expect(presetPorId("gasolina")).not.toBe(presetPorId("flex"));
+    expect(presetPorId("gasolina")).not.toBe(presetPorId("diesel"));
+    expect(presetPorId("etanol")).not.toBe(presetPorId("flex"));
+    expect(presetPorId("etanol")).not.toBe(presetPorId("eletricos"));
+  });
+
   it("reconhece colecao e roubo-furto sem ambiguidade", () => {
     expect(
       presetAtivo({
@@ -621,7 +739,7 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "combustivel", valor: "gasolina" },
+          dimensao: { dim: "combustivel", valor: "hibrido" },
         },
         periodo: PERIODO_ATUAL,
       }),
