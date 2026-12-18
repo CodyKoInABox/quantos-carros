@@ -158,7 +158,11 @@ import { linkCompararTopMM } from "./ranking-mm";
 import {
   carregarMetaDim,
   carregarNacionalDim,
+  csvPerfilFrota,
   decodificarDimensoes,
+  idadeMediaAnos,
+  linhasPerfilFrotaCsv,
+  nomeArquivoCsvPerfilFrota,
   resumirAnosDim,
   soma,
 } from "./dim";
@@ -2155,21 +2159,7 @@ function categoriasPerfil(
   }));
 }
 
-/** Idade média pelo ano de fabricação (ano 0 = não informado). */
-export function idadeMediaAnos(
-  anos: Map<number, number> | undefined,
-  anoRef: number,
-): number | null {
-  if (!anos) return null;
-  let s = 0;
-  let n = 0;
-  for (const [ano, q] of anos) {
-    if (ano <= 0) continue;
-    s += ano * q;
-    n += q;
-  }
-  return n > 0 ? anoRef - s / n : null;
-}
+export { idadeMediaAnos };
 
 function secaoPerfil(
   lugar: Lugar,
@@ -2225,7 +2215,7 @@ function secaoPerfil(
   const anos = (v: number | null) =>
     v === null ? "–" : `${formatarDecimal(v)} anos`;
   return (
-    `<section class="secao"><h3>Perfil da frota: combustível, cor e idade</h3>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h3>Perfil da frota: combustível, cor e idade</h3>${botaoCsvTabela("data-lug-perfil-csv")}</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Combustível", linhasComb, lugar) +
     tabelaPerfil("Cor", cores, lugar) +
@@ -2273,13 +2263,24 @@ async function preencherPerfil(
       lugar.tipo === "estado"
         ? nac.ufs[lugar.chave]
         : nac.regioes[regiaoPorSlug(lugar.chave)?.nomeDim ?? ""];
+    const local = decodificarDimensoes(meta, bruto);
     el.innerHTML = secaoPerfil(
       lugar,
       meta,
-      decodificarDimensoes(meta, bruto),
+      local,
       decodificarDimensoes(meta, nac.brasil),
     );
     el.removeAttribute("aria-busy");
+    el.querySelector("[data-lug-perfil-csv]")?.addEventListener("click", () => {
+      const escopo =
+        lugar.tipo === "regiao"
+          ? { tipo: "regiao" as const, slug: lugar.chave }
+          : { tipo: "estado" as const, uf: lugar.chave };
+      baixarCsv(
+        nomeArquivoCsvPerfilFrota(escopo),
+        csvPerfilFrota(linhasPerfilFrotaCsv(meta, local)),
+      );
+    });
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {

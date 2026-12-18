@@ -111,27 +111,15 @@ import {
 import {
   carregarMetaDim,
   carregarNacionalDim,
+  csvPerfilFrota,
   decodificarDimensoes,
+  idadeMediaAnos,
+  linhasPerfilFrotaCsv,
+  nomeArquivoCsvPerfilFrota,
   resumirAnosDim,
   soma,
 } from "./dim";
 import type { DimensoesMunicipio, MetaDim } from "./dim";
-
-/** Idade média pelo ano de fabricação (ano 0 = não informado). */
-function idadeMediaAnos(
-  anos: Map<number, number> | undefined,
-  anoRef: number,
-): number | null {
-  if (!anos) return null;
-  let s = 0;
-  let n = 0;
-  for (const [ano, q] of anos) {
-    if (ano <= 0) continue;
-    s += ano * q;
-    n += q;
-  }
-  return n > 0 ? anoRef - s / n : null;
-}
 
 let renderAtual = 0;
 
@@ -1210,7 +1198,7 @@ function secaoPerfil(
   const linhaIdade = (rotulo: string, v: string) =>
     `<tr><th scope="row">${rotulo}</th><td class="num">${v}</td></tr>`;
   return (
-    `<section class="secao"><h3>Perfil da frota brasileira</h3>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h3>Perfil da frota brasileira</h3>${botaoCsvTabela("data-br-perfil-csv")}</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil(
       "Combustível",
@@ -1400,6 +1388,12 @@ async function preencherPerfil(
     const br = decodificarDimensoes(meta, nac.brasil);
     el.innerHTML = secaoPerfil(meta, br, agregarLugar(dados, null).total);
     el.removeAttribute("aria-busy");
+    el.querySelector("[data-br-perfil-csv]")?.addEventListener("click", () => {
+      baixarCsv(
+        nomeArquivoCsvPerfilFrota({ tipo: "brasil" }),
+        csvPerfilFrota(linhasPerfilFrotaCsv(meta, br)),
+      );
+    });
     if (br) {
       estado.perfil = perfilResumo(meta, br);
       atualizarResumo(raiz, dados, estado);
