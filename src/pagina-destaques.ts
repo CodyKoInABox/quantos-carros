@@ -7,13 +7,13 @@ import { linkMapa } from "./municipio";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoImprimir } from "./imprimir";
-import { botaoCidadeAleatoria } from "./atalhos";
 import { botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { atualizarCacheCartaoDestaques } from "./cartao-destaques-png";
 import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
 import { hashExclusivos } from "./exclusivos";
+import { sortearMunicipioAleatorio } from "./municipio-aleatorio";
 import {
   HASH_BRASIL,
   HASH_EXCLUSIVOS,
@@ -723,7 +723,28 @@ async function carregarExtras(): Promise<
   };
 }
 
-function ligarControles(filtro: FiltroDestaques): void {
+/** Municípios do recorte ativo (Brasil, região ou UF) para o sorteio. */
+function municipiosDoRecorte(
+  dados: Dados,
+  filtro: FiltroDestaques,
+): { codigo: string; nome: string }[] {
+  const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
+  const ufsRegiao =
+    !uf && regiao ? new Set(regiaoPorSlug(regiao)?.ufs ?? []) : null;
+  const lista: { codigo: string; nome: string }[] = [];
+  for (const [codigo, m] of Object.entries(dados.municipios)) {
+    if (uf && m.uf !== uf) continue;
+    if (ufsRegiao && !ufsRegiao.has(m.uf)) continue;
+    lista.push({ codigo, nome: m.nome });
+  }
+  return lista;
+}
+
+function ligarControles(
+  container: HTMLElement,
+  dados: Dados,
+  filtro: FiltroDestaques,
+): void {
   const regiaoSel = document.querySelector<HTMLSelectElement>("#dst-regiao");
   const ufSel = document.querySelector<HTMLSelectElement>("#dst-uf");
   if (regiaoSel) {
@@ -756,6 +777,15 @@ function ligarControles(filtro: FiltroDestaques): void {
       window.location.hash = hashDestaques({ uf: null, regiao });
     });
   }
+  container
+    .querySelector("[data-dst-municipio-aleatorio]")
+    ?.addEventListener("click", () => {
+      const sorteado = sortearMunicipioAleatorio(
+        municipiosDoRecorte(dados, filtro),
+      );
+      if (!sorteado) return;
+      window.location.hash = hashMunicipio(sorteado.codigo, sorteado.nome);
+    });
 }
 
 export function renderizarDestaques(
@@ -776,7 +806,8 @@ export function renderizarDestaques(
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Recordes calculados a partir da frota registrada · ` +
-    `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ${botaoCidadeAleatoria()} · ` +
+    `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
+    `<button type="button" class="copiar-link" data-dst-municipio-aleatorio title="Abrir um município aleatório deste recorte">Município aleatório</button> · ` +
     `Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     controles(dados, filtro) +
     faixaResumoRecorte(dados, filtro) +
@@ -802,7 +833,7 @@ export function renderizarDestaques(
     `<a href="${HASH_EXCLUSIVOS}">Exclusivos</a>.</p>`;
 
   document.title = tituloPagina(titulo);
-  ligarControles(filtro);
+  ligarControles(container, dados, filtro);
   guardarCacheCartao(dados, inicial, filtro);
 
   void carregarExtras().then((extras) => {
