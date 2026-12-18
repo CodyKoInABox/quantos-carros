@@ -1,6 +1,7 @@
 /** Página "#/comparar": comparador de até 3 cidades lado a lado (carregada sob demanda). */
 
 import type { Dados } from "./dados";
+import { valoresPorCodigo } from "./dados";
 import {
   formatarDecimal,
   formatarInteiro,
@@ -40,6 +41,11 @@ import {
   topItens,
 } from "./comparar";
 import type { ResumoCidade } from "./comparar";
+import {
+  botaoSortearComparacao,
+  sortearComparacaoMunicipios,
+  type MunicipioParaCompararAleatorio,
+} from "./comparar-territorio-aleatorio";
 import { hrefRankingTipoVeiculo } from "./ranking-municipios";
 import { regiaoPorSlug } from "./regiao-estado";
 import {
@@ -1006,6 +1012,15 @@ const GRUPOS_ROTULOS = [
 
 let indiceCidades: ItemBusca[] | null = null;
 
+function municipiosParaSorteio(dados: Dados): MunicipioParaCompararAleatorio[] {
+  const totais = valoresPorCodigo(dados.frota, "TOTAL");
+  return Object.entries(dados.municipios).map(([codigo, m]) => ({
+    codigo,
+    populacao: m.populacao,
+    frota: totais.get(codigo) ?? 0,
+  }));
+}
+
 export function renderizarComparador(
   container: HTMLElement,
   dados: Dados,
@@ -1013,7 +1028,16 @@ export function renderizarComparador(
 ): void {
   const codigos = codigosPedidos.filter((c) => dados.municipios[c]);
   const cs = cidades(dados, codigos);
-  const voltar = `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cs.length >= 2 ? " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}</p>`;
+  const botaoSortear = botaoSortearComparacao(
+    Object.keys(dados.municipios).length,
+    "data-cmp-sortear-mun",
+    "Sortear municípios",
+    "Sortear duas cidades distintas para comparar",
+  );
+  const voltar =
+    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cs.length >= 2 ? " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
+    (botaoSortear ? ` · ${botaoSortear}` : "") +
+    `</p>`;
   const titulo =
     cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar cidades";
   let html =
@@ -1043,6 +1067,16 @@ export function renderizarComparador(
       : tituloPagina("Comparar cidades");
   indiceCidades ??= criarIndice(dados.municipios);
   ligarSeletor(container, codigos, indiceCidades);
+  container
+    .querySelector("[data-cmp-sortear-mun]")
+    ?.addEventListener("click", () => {
+      const hash = sortearComparacaoMunicipios(
+        municipiosParaSorteio(dados),
+        codigos,
+      );
+      if (!hash) return;
+      window.location.hash = hash;
+    });
   if (cs.length >= 2) {
     void preencherEvolucao(container, cs);
     void preencherMarcas(container, cs);

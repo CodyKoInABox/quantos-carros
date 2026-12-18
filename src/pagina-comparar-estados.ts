@@ -28,6 +28,10 @@ import {
 } from "./comparar-estados";
 import type { ResumoEstadoCmp } from "./comparar-estados";
 import {
+  botaoSortearComparacao,
+  sortearComparacaoEstados,
+} from "./comparar-territorio-aleatorio";
+import {
   renderizarComposicaoComparativa,
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
@@ -801,7 +805,17 @@ export function renderizarComparadorEstados(
 ): void {
   const ufs = ufsPedidas.filter((u) => dados.meta.ufs[u]);
   const cols = colunas(dados, ufs);
-  const voltar = `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}</p>`;
+  const ufsDisponiveis = Object.keys(dados.meta.ufs);
+  const botaoSortear = botaoSortearComparacao(
+    ufsDisponiveis.length,
+    "data-cmp-sortear-est",
+    "Sortear estados",
+    "Sortear dois estados distintos para comparar",
+  );
+  const voltar =
+    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
+    (botaoSortear ? ` · ${botaoSortear}` : "") +
+    `</p>`;
   const titulo =
     cols.length >= 2 ? cols.map((c) => c.nome).join(" × ") : "Comparar estados";
   // Resumo sem crescimento; preenche depois com a série histórica.
@@ -830,6 +844,13 @@ export function renderizarComparadorEstados(
       ? tituloPagina(titulo, "Comparar estados")
       : tituloPagina("Comparar estados");
   ligarSeletor(container, ufs, dados);
+  container
+    .querySelector("[data-cmp-sortear-est]")
+    ?.addEventListener("click", () => {
+      const hash = sortearComparacaoEstados(ufsDisponiveis, ufs);
+      if (!hash) return;
+      window.location.hash = hash;
+    });
   if (cols.length >= 2) {
     void preencherEvolucao(container, cols).then((series) => {
       if (!series || !container.isConnected) return;
