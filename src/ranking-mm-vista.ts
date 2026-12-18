@@ -33,6 +33,7 @@ import {
   filtrarLinhasRankingMM,
   hashRankingMM,
   lerEstadoRankingMM,
+  sincronizarUrlRankingMM,
   lerFiltroExclusivasMM,
   linkCompararTop3,
   MINIMOS_MM,
@@ -568,11 +569,7 @@ export function ligarVistaMM(
         if (eAtual.tipo === null) return;
         const campo = container.querySelector<HTMLInputElement>("#rmm-q");
         if (campo) campo.value = "";
-        history.replaceState(
-          null,
-          "",
-          hashRankingMM(o.uf, { ...eAtual, q: "" }),
-        );
+        sincronizarUrlRankingMM(o.uf, { ...eAtual, q: "" });
         void desenhar().then(() => campo?.focus({ preventScroll: true }));
       });
     corpo
@@ -644,7 +641,7 @@ export function ligarVistaMM(
       const e = estado();
       if (e.tipo === null) return;
       // Troca só a URL, sem recarregar a página, para não perder o foco do campo.
-      history.replaceState(null, "", hashRankingMM(o.uf, { ...e, q }));
+      sincronizarUrlRankingMM(o.uf, { ...e, q });
       void desenhar();
     });
   container

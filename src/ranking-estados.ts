@@ -65,7 +65,15 @@ export interface EstadoRankingEstados {
    * Na URL: `&ordenar=<coluna>` (omitido quando `valor`).
    */
   ordenarPor: ColunaOrdemRankingEstados;
+  /**
+   * Busca textual instantânea da tabela (`?q=`). Omitida na URL quando vazia
+   * após trim.
+   */
+  q: string;
 }
+
+/** Limite da busca textual na URL (mesmo teto de destaques / ranking MM). */
+export const MAX_BUSCA_RANKING_ESTADOS = 80;
 
 /** Opções do seletor e direção padrão no 1º clique. */
 export const ORDENS_RANKING_ESTADOS: {
@@ -153,6 +161,7 @@ export const ESTADO_PADRAO: EstadoRankingEstados = {
   regiao: null,
   ordem: "desc",
   ordenarPor: "valor",
+  q: "",
 };
 
 /**
@@ -185,9 +194,9 @@ export function presetRankingEstadosAtivo(
 }
 
 /**
- * Aplica o preset mantendo a região. Só altera `indicador`, `tipo`, `ordem`
- * e volta `ordenarPor` ao valor do indicador (`pop` do preset de municípios
- * não se aplica aos estados).
+ * Aplica o preset mantendo a região e a busca (`q`). Só altera `indicador`,
+ * `tipo`, `ordem` e volta `ordenarPor` ao valor do indicador (`pop` do
+ * preset de municípios não se aplica aos estados).
  */
 export function aplicarPresetRankingEstados(
   estado: EstadoRankingEstados,
@@ -219,7 +228,10 @@ function partesHash(hash: string): [string, string] {
   return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
 }
 
-/** O hash é a aba Estados do ranking? Aceita "#/ranking/estados" e "#/rankings/estados". */
+/**
+ * O hash é a aba Estados do ranking? Aceita "#/ranking/estados" e
+ * "#/rankings/estados". Ignora query (`?regiao=`, `?q=`, …).
+ */
 export function ehRotaRankingEstados(hash: string): boolean {
   return /^#\/rankings?\/estados\/?$/i.test(partesHash(hash)[0]);
 }
@@ -250,6 +262,7 @@ export function lerEstadoRankingEstados(
     // Sem `&ordem=`, usa a direção padrão da coluna ativa.
     e.ordem = direcaoPadraoColunaRankingEstados(e.ordenarPor);
   }
+  e.q = (p.get("q") ?? "").trim().slice(0, MAX_BUSCA_RANKING_ESTADOS);
   return e;
 }
 
@@ -266,8 +279,32 @@ export function hashRankingEstados(e: EstadoRankingEstados): string {
   if (e.regiao) p.set("regiao", e.regiao);
   if (ordenarPor !== ESTADO_PADRAO.ordenarPor) p.set("ordenar", ordenarPor);
   if (e.ordem !== padraoDir) p.set("ordem", e.ordem);
-  const q = p.toString();
-  return "#/ranking/estados" + (q ? "?" + q : "");
+  const busca = e.q.trim().slice(0, MAX_BUSCA_RANKING_ESTADOS);
+  if (busca) p.set("q", busca);
+  const qs = p.toString().replace(/\+/g, "%20");
+  return "#/ranking/estados" + (qs ? "?" + qs : "");
+}
+
+/**
+ * Atualiza o hash de `#/ranking/estados` via `history.replaceState` (não
+ * `pushState`, para não poluir o histórico ao digitar letra a letra).
+ * Retorna o hash canônico; só chama `replaceState` se mudou.
+ */
+export function sincronizarUrlRankingEstados(
+  e: EstadoRankingEstados,
+  deps: {
+    hashAtual: string;
+    replaceState: (data: unknown, unused: string, url: string) => void;
+  } = {
+    hashAtual: typeof location !== "undefined" ? location.hash : "",
+    replaceState: (data, unused, url) => {
+      history.replaceState(data, unused, url);
+    },
+  },
+): string {
+  const novo = hashRankingEstados(e);
+  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  return novo;
 }
 
 /**
@@ -279,11 +316,9 @@ export function hrefRankingEstadosTipoVeiculo(
   regiao?: string,
 ): string {
   return hashRankingEstados({
-    indicador: ESTADO_PADRAO.indicador,
+    ...ESTADO_PADRAO,
     tipo: coluna,
     regiao: regiao ?? null,
-    ordem: ESTADO_PADRAO.ordem,
-    ordenarPor: ESTADO_PADRAO.ordenarPor,
   });
 }
 

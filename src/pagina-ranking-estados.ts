@@ -40,6 +40,7 @@ import {
   ehColunaOrdemRankingEstados,
   filtrarLinhasRankingEstados,
   hashRankingEstados,
+  sincronizarUrlRankingEstados,
   indicadoresParaTipo,
   infoIndicador,
   infoIndicadorEstados,
@@ -68,7 +69,7 @@ import {
 import { ordenarTipos } from "./selecao";
 import type { Tipo } from "./selecao";
 
-/** Busca local (não vai na URL) e sobrevive à troca de indicador na mesma aba. */
+/** Busca espelha `?q=` da URL e sobrevive à troca de indicador na mesma aba. */
 let consultaLocal = "";
 let renderAtual = 0;
 
@@ -608,6 +609,8 @@ export async function renderizarRankingEstados(
     regiao: regiaoOk,
     ...reconciliarTipoIndicador(tipoOk, estadoLido.indicador),
   };
+  // Carregamento inicial / troca de filtro: preenche o campo a partir de ?q=.
+  consultaLocal = e.q;
   const voltar =
     '<p><a href="' +
     esc(linkMapa()) +
@@ -662,7 +665,8 @@ export async function renderizarRankingEstados(
       atualizarBotoesCartao(!!cartao);
     };
     const mudar = (parcial: Partial<EstadoRankingEstados>) => {
-      const proximo = { ...e, ...parcial };
+      // Preserva a busca digitada (pode estar à frente do `e` do render).
+      const proximo = { ...e, ...parcial, q: consultaLocal };
       window.location.hash = hashRankingEstados({
         ...proximo,
         ...reconciliarTipoIndicador(proximo.tipo, proximo.indicador),
@@ -704,6 +708,7 @@ export async function renderizarRankingEstados(
         consultaLocal = "";
         const busca = container.querySelector<HTMLInputElement>("#re-busca");
         if (busca) busca.value = "";
+        sincronizarUrlRankingEstados({ ...e, q: "" });
         desenharTabela();
         busca?.focus({ preventScroll: true });
       });
@@ -771,6 +776,7 @@ export async function renderizarRankingEstados(
     const aoBuscar = () => {
       const busca = container.querySelector<HTMLInputElement>("#re-busca");
       consultaLocal = busca?.value ?? "";
+      sincronizarUrlRankingEstados({ ...e, q: consultaLocal });
       desenharTabela();
     };
     const campoBusca = container.querySelector<HTMLInputElement>("#re-busca");

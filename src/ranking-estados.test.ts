@@ -20,6 +20,7 @@ import {
   eletricosPorUf,
   filtrarLinhasRankingEstados,
   hashRankingEstados,
+  sincronizarUrlRankingEstados,
   hrefRankingEstadosTipoVeiculo,
   indicadoresParaTipo,
   infoIndicadorEstados,
@@ -1235,5 +1236,116 @@ describe("filtrarLinhasRankingEstados / textoContagemRankingEstados", () => {
     const orig = ranking.linhas.map((l) => l.uf);
     filtrarLinhasRankingEstados(ranking.linhas, "SC");
     expect(ranking.linhas.map((l) => l.uf)).toEqual(orig);
+  });
+});
+
+describe("busca textual na URL (#/ranking/estados ?q=)", () => {
+  it("lê ?q= isolado, com trim e combinado com outros params", () => {
+    expect(lerEstadoRankingEstados("#/ranking/estados").q).toBe("");
+    expect(lerEstadoRankingEstados("#/ranking/estados?q=sul").q).toBe("sul");
+    expect(lerEstadoRankingEstados("#/ranking/estados?q=%20parana%20").q).toBe(
+      "parana",
+    );
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?regiao=sul&indicador=por-mil&q=parana",
+      ).q,
+    ).toBe("parana");
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?q=parana&tipo=caminhao").q,
+    ).toBe("parana");
+    expect(lerEstadoRankingEstados("#/ranking/municipios?q=sul").q).toBe("");
+    expect(lerEstadoRankingEstados("#/ranking/estados?q=").q).toBe("");
+    expect(lerEstadoRankingEstados("#/ranking/estados?q=+++").q).toBe("");
+  });
+
+  it("hash omite ?q= vazio e preserva demais params", () => {
+    expect(hashRankingEstados(estado())).toBe("#/ranking/estados");
+    expect(hashRankingEstados(estado({ q: "   " }))).toBe("#/ranking/estados");
+    expect(hashRankingEstados(estado({ q: "sul" }))).toBe(
+      "#/ranking/estados?q=sul",
+    );
+    expect(
+      hashRankingEstados(
+        estado({ regiao: "sul", indicador: "por-mil", q: "parana" }),
+      ),
+    ).toBe("#/ranking/estados?indicador=por-mil&regiao=sul&q=parana");
+    expect(hashRankingEstados(estado({ q: "rio grande" }))).toBe(
+      "#/ranking/estados?q=rio%20grande",
+    );
+  });
+
+  it("ida e volta: lerEstado + hash com ?q=", () => {
+    for (const q of ["", "sul", "rio grande"] as const) {
+      for (const parcial of [
+        {},
+        { regiao: "sul" as const },
+        { indicador: "por-mil" as const, tipo: "CAMINHAO" as const },
+      ]) {
+        const e = estado({ ...parcial, q });
+        const hash = hashRankingEstados(e);
+        expect(lerEstadoRankingEstados(hash)).toEqual(e);
+        expect(lerRota(hash)).toEqual({
+          pagina: "ranking-estados",
+          estado: e,
+        });
+      }
+    }
+  });
+
+  it("presets preservam ?q=", () => {
+    const base = estado({ regiao: "sul", q: "parana" });
+    const aplicado = aplicarPresetRankingEstados(
+      base,
+      PRESETS_RANKING_ESTADOS[0]!,
+    );
+    expect(aplicado.q).toBe("parana");
+    expect(hashRankingEstados(aplicado)).toContain("q=parana");
+    expect(hashRankingEstados(aplicado)).toContain("regiao=sul");
+  });
+
+  it("carregamento inicial: ?q= filtra e preserva posição real", () => {
+    const ranking = montarRankingEstados(dados, estado(), {});
+    const q = lerEstadoRankingEstados("#/ranking/estados?q=santa").q;
+    expect(q).toBe("santa");
+    const filtradas = filtrarLinhasRankingEstados(ranking.linhas, q);
+    expect(filtradas.length).toBeGreaterThan(0);
+    for (const l of filtradas) {
+      expect(l.posicao).toBe(
+        ranking.linhas.find((x) => x.uf === l.uf)!.posicao,
+      );
+    }
+    expect(
+      filtrarLinhasRankingEstados(
+        ranking.linhas,
+        lerEstadoRankingEstados("#/ranking/estados").q,
+      ),
+    ).toHaveLength(ranking.linhas.length);
+  });
+
+  it("sincronizarUrlRankingEstados usa replaceState e não reescreve se igual", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const hash = sincronizarUrlRankingEstados(
+      estado({ regiao: "sul", q: "parana" }),
+      { hashAtual: "#/ranking/estados", replaceState },
+    );
+    expect(hash).toBe("#/ranking/estados?regiao=sul&q=parana");
+    expect(calls).toEqual(["#/ranking/estados?regiao=sul&q=parana"]);
+
+    calls.length = 0;
+    sincronizarUrlRankingEstados(estado({ regiao: "sul", q: "parana" }), {
+      hashAtual: "#/ranking/estados?regiao=sul&q=parana",
+      replaceState,
+    });
+    expect(calls).toEqual([]);
+
+    sincronizarUrlRankingEstados(estado({ regiao: "sul", q: "" }), {
+      hashAtual: "#/ranking/estados?regiao=sul&q=parana",
+      replaceState,
+    });
+    expect(calls).toEqual(["#/ranking/estados?regiao=sul"]);
   });
 });

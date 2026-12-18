@@ -10,6 +10,7 @@ import {
   filtrarLinhasRankingMM,
   hashRankingMM,
   lerEstadoRankingMM,
+  sincronizarUrlRankingMM,
   linkCompararTop3,
   linkCompararTopMM,
   MINIMO_AUTOMATICO,
@@ -1361,5 +1362,54 @@ describe("ordenar por coluna (todas as colunas, asc/desc, desempate, CSV, com_mo
       "marcas",
     );
     expect(nomes(qtd)).toEqual(["Volkswagen", "Fiat", "BYD"]);
+  });
+});
+
+describe("busca textual na URL (#/ranking ?q=) — sincronizarUrl", () => {
+  it("sincronizarUrlRankingMM usa replaceState e não reescreve se igual", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const estado = e({ tipo: "modelos", q: "porsche", comModelo: true });
+    const hash = sincronizarUrlRankingMM(null, estado, {
+      hashAtual: "#/ranking",
+      replaceState,
+    });
+    expect(hash).toBe("#/ranking?tipo=modelos&com_modelo=1&q=porsche");
+    expect(calls).toEqual(["#/ranking?tipo=modelos&com_modelo=1&q=porsche"]);
+
+    calls.length = 0;
+    sincronizarUrlRankingMM(null, estado, {
+      hashAtual: "#/ranking?tipo=modelos&com_modelo=1&q=porsche",
+      replaceState,
+    });
+    expect(calls).toEqual([]);
+
+    sincronizarUrlRankingMM(
+      null,
+      e({ tipo: "modelos", q: "", comModelo: true }),
+      {
+        hashAtual: "#/ranking?tipo=modelos&com_modelo=1&q=porsche",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual(["#/ranking?tipo=modelos&com_modelo=1"]);
+  });
+
+  it("preserva ?com_modelo=1 e demais params ao combinar com ?q=", () => {
+    const comQ = e({
+      tipo: "modelos",
+      q: "porsche",
+      comModelo: true,
+      exclusivas: "carros",
+    });
+    expect(hashRankingMM(null, comQ)).toBe(
+      "#/ranking?tipo=modelos&exclusivas=1&com_modelo=1&q=porsche",
+    );
+    expect(lerEstadoRankingMM(hashRankingMM(null, comQ))).toEqual(comQ);
+    expect(hashRankingMM("SP", e({ tipo: "marcas", q: "vw" }))).toBe(
+      "#/ranking/sp?tipo=marcas&q=vw",
+    );
   });
 });

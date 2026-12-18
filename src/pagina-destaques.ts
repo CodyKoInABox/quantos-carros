@@ -268,6 +268,7 @@ function verRanking(
       pop,
       porte: "",
       ordem: { coluna: "valor", crescente: ordem === "asc" },
+      q: "",
     }),
   )}">Ver ranking</a>`;
 }

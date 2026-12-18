@@ -261,6 +261,7 @@ describe("hrefRankingPosicaoEstado", () => {
           regiao,
           ordem: "desc",
           ordenarPor: "valor",
+          q: "",
         });
       }
     }
@@ -275,6 +276,7 @@ describe("hrefRankingPosicaoEstado", () => {
             regiao,
             ordem: "desc",
             ordenarPor: "valor",
+            q: "",
           }),
         );
       }

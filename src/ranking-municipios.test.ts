@@ -27,6 +27,7 @@ import {
   textoContagemRankingMunicipios,
   hashRankingMunicipios,
   hashTipoRankingMunicipios,
+  sincronizarUrlRankingMunicipios,
   hrefRankingTipoVeiculo,
   indicadoresParaTipo,
   infoIndicadorEstado,
@@ -972,6 +973,122 @@ describe("filtrarLinhasRanking", () => {
     expect(textoContagemRankingMunicipios(0, 0, 5570, true)).toBe(
       "Nenhum município corresponde a este filtro",
     );
+  });
+});
+
+describe("busca textual na URL (#/ranking/municipios ?q=)", () => {
+  it("lê ?q= isolado, com trim e combinado com outros params", () => {
+    expect(lerEstadoRankingMunicipios("#/ranking/municipios").q).toBe("");
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?q=curitiba").q,
+    ).toBe("curitiba");
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?q=%20sao%20paulo%20").q,
+    ).toBe("sao paulo");
+    expect(
+      lerEstadoRankingMunicipios(
+        "#/ranking/municipios?uf=pr&indicador=por-mil&q=curitiba",
+      ).q,
+    ).toBe("curitiba");
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?q=curitiba&regiao=sul")
+        .q,
+    ).toBe("curitiba");
+    expect(lerEstadoRankingMunicipios("#/ranking/estados?q=sul").q).toBe("");
+    expect(lerEstadoRankingMunicipios("#/ranking/municipios?q=").q).toBe("");
+    expect(lerEstadoRankingMunicipios("#/ranking/municipios?q=+++").q).toBe("");
+  });
+
+  it("hash omite ?q= vazio e preserva demais params", () => {
+    expect(hashRankingMunicipios(estado())).toBe("#/ranking/municipios");
+    expect(hashRankingMunicipios(estado({ q: "   " }))).toBe(
+      "#/ranking/municipios",
+    );
+    expect(hashRankingMunicipios(estado({ q: "curitiba" }))).toBe(
+      "#/ranking/municipios?q=curitiba",
+    );
+    expect(
+      hashRankingMunicipios(
+        estado({ uf: "PR", indicador: "por-mil", q: "curitiba" }),
+      ),
+    ).toBe("#/ranking/municipios?indicador=por-mil&uf=pr&q=curitiba");
+    expect(
+      hashRankingMunicipios(estado({ regiao: "sul", q: "porto alegre" })),
+    ).toBe("#/ranking/municipios?regiao=sul&q=porto%20alegre");
+  });
+
+  it("ida e volta: lerEstado + hash com ?q=", () => {
+    for (const q of ["", "curitiba", "sao paulo"] as const) {
+      for (const parcial of [
+        {},
+        { uf: "PR" as const },
+        { regiao: "sul" as const, indicador: "por-mil" as const },
+      ]) {
+        const e = estado({ ...parcial, q });
+        const hash = hashRankingMunicipios(e);
+        expect(lerEstadoRankingMunicipios(hash)).toEqual(e);
+        expect(lerRota(hash)).toEqual({
+          pagina: "ranking-municipios",
+          estado: e,
+        });
+      }
+    }
+  });
+
+  it("presets preservam ?q=", () => {
+    const base = estado({ uf: "PR", q: "curitiba" });
+    const aplicado = aplicarPresetRankingMunicipios(
+      base,
+      PRESETS_RANKING_MUNICIPIOS[0]!,
+    );
+    expect(aplicado.q).toBe("curitiba");
+    expect(hashRankingMunicipios(aplicado)).toContain("q=curitiba");
+    expect(hashRankingMunicipios(aplicado)).toContain("uf=pr");
+  });
+
+  it("carregamento inicial: ?q= filtra e preserva posição real", () => {
+    const ranking = montarRankingMunicipios(dados, estado(), {});
+    const q = lerEstadoRankingMunicipios("#/ranking/municipios?q=curitiba").q;
+    expect(q).toBe("curitiba");
+    const filtradas = filtrarLinhasRanking(ranking.linhas, { consulta: q });
+    expect(filtradas.length).toBeGreaterThan(0);
+    expect(filtradas.every((l) => /curitiba/i.test(l.nome))).toBe(true);
+    for (const l of filtradas) {
+      expect(l.posicao).toBe(
+        ranking.linhas.find((x) => x.codigo === l.codigo)!.posicao,
+      );
+    }
+    expect(
+      filtrarLinhasRanking(ranking.linhas, {
+        consulta: lerEstadoRankingMunicipios("#/ranking/municipios").q,
+      }),
+    ).toHaveLength(ranking.linhas.length);
+  });
+
+  it("sincronizarUrlRankingMunicipios usa replaceState e não reescreve se igual", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const hash = sincronizarUrlRankingMunicipios(
+      estado({ uf: "PR", q: "curitiba" }),
+      { hashAtual: "#/ranking/municipios", replaceState },
+    );
+    expect(hash).toBe("#/ranking/municipios?uf=pr&q=curitiba");
+    expect(calls).toEqual(["#/ranking/municipios?uf=pr&q=curitiba"]);
+
+    calls.length = 0;
+    sincronizarUrlRankingMunicipios(estado({ uf: "PR", q: "curitiba" }), {
+      hashAtual: "#/ranking/municipios?uf=pr&q=curitiba",
+      replaceState,
+    });
+    expect(calls).toEqual([]);
+
+    sincronizarUrlRankingMunicipios(estado({ uf: "PR", q: "" }), {
+      hashAtual: "#/ranking/municipios?uf=pr&q=curitiba",
+      replaceState,
+    });
+    expect(calls).toEqual(["#/ranking/municipios?uf=pr"]);
   });
 });
 
