@@ -34,6 +34,10 @@ import {
 import { carregarIndice } from "./mm";
 import { criarBusca } from "./busca-ui";
 import { ligarAtalhos, ligarCidadeAleatoria } from "./atalhos";
+import {
+  codigoExcluirSorteioMapa,
+  sortearMunicipioAleatorio,
+} from "./municipio-aleatorio";
 import { renderizarMunicipio } from "./municipio";
 import { renderizarMarca, renderizarModelo } from "./pagina-mm";
 import { renderizarRanking } from "./pagina-ranking";
@@ -980,6 +984,29 @@ async function iniciar(): Promise<void> {
       mapa.destacar(codigo);
     };
 
+    /** Sorteia um município, foca no mapa e abre o painel (igual à busca / Minha cidade). */
+    const irParaCidadeAleatoria = () => {
+      if (!rotaEhMapa()) return;
+      const lista = Object.entries(dados.municipios).map(([codigo, m]) => ({
+        codigo,
+        nome: m.nome,
+      }));
+      const excluir = codigoExcluirSorteioMapa({
+        codigoInfo,
+        infoVisivel: !info.hidden,
+        focoMunicipio: foco?.tipo === "municipio" ? foco.codigo : null,
+      });
+      const sorteado = sortearMunicipioAleatorio(lista, excluir);
+      if (!sorteado) return;
+      definirFoco({ tipo: "municipio", codigo: sorteado.codigo }, true);
+      abrirPainelMunicipio(sorteado.codigo);
+    };
+
+    el<HTMLButtonElement>("cidade-aleatoria-mapa").addEventListener(
+      "click",
+      irParaCidadeAleatoria,
+    );
+
     if ("geolocation" in navigator) {
       areaMinhaCidade.hidden = false;
       botaoMinhaCidade.addEventListener("click", () => {
@@ -1421,6 +1448,7 @@ async function iniciar(): Promise<void> {
       paineis: [maisFiltros, ltCaixa],
       info,
       fecharInfo,
+      aoCidadeAleatoria: irParaCidadeAleatoria,
     });
     const pagina = el("pagina-municipio");
     const partesMapa = [

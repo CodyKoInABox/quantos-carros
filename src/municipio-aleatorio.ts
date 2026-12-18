@@ -1,12 +1,26 @@
 /**
- * Sorteio puro de município para descoberta (destaques, Brasil, região, estado
- * e página do município).
+ * Sorteio puro de município para descoberta (destaques, Brasil, região, estado,
+ * página do município e mapa interativo).
  */
 
 import { esc } from "./html";
 
 /** Mínimo de municípios no recorte para o atalho de sorteio fazer sentido. */
 export const MIN_MUNICIPIOS_SORTEIO = 2;
+
+/**
+ * Código a excluir no sorteio do mapa: o município do painel aberto, senão o
+ * município em foco. Estado/região em foco não excluem ninguém.
+ */
+export function codigoExcluirSorteioMapa(opcoes: {
+  codigoInfo: string | null;
+  infoVisivel: boolean;
+  focoMunicipio: string | null;
+}): string | undefined {
+  if (opcoes.infoVisivel && opcoes.codigoInfo) return opcoes.codigoInfo;
+  if (opcoes.focoMunicipio) return opcoes.focoMunicipio;
+  return undefined;
+}
 
 /**
  * Sorteia um município da lista. `aleatorio` deve devolver um número em
