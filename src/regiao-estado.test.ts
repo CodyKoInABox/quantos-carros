@@ -151,6 +151,24 @@ describe("rotas de estado e região", () => {
       slug: "sudeste",
     });
   });
+  it("aceita ?q= isolado e combinado com ?com_modelo=1", () => {
+    expect(lerRota("#/estado/SP?q=campinas")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/estado/SP?com_modelo=1&q=campinas")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/regiao/sul?q=porto")).toEqual({
+      pagina: "regiao",
+      slug: "sul",
+    });
+    expect(lerRota("#/regiao/sul?com_modelo=1&q=porto")).toEqual({
+      pagina: "regiao",
+      slug: "sul",
+    });
+  });
   it("monta hashes canônicos", () => {
     expect(hashEstado("sp")).toBe("#/estado/SP");
     expect(hashRegiao("Sul")).toBe("#/regiao/sul");

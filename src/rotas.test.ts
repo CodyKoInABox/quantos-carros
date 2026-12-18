@@ -248,6 +248,31 @@ describe("rota #/destaques", () => {
   });
 });
 
+describe("rotas territoriais com ?q=", () => {
+  it("aceita ?q= em #/brasil, #/estado e #/regiao", () => {
+    expect(lerRota("#/brasil?q=nordeste")).toEqual({ pagina: "brasil" });
+    expect(lerRota("#/brasil?com_modelo=1&q=nordeste")).toEqual({
+      pagina: "brasil",
+    });
+    expect(lerRota("#/estado/SP?q=campinas")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/estado/sp?com_modelo=1&q=campinas")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/regiao/sul?q=porto")).toEqual({
+      pagina: "regiao",
+      slug: "sul",
+    });
+    expect(lerRota("#/regiao/sul?com_modelo=1&q=porto")).toEqual({
+      pagina: "regiao",
+      slug: "sul",
+    });
+  });
+});
+
 describe("rota #/exclusivos", () => {
   it("lê a página de exclusivos", () => {
     expect(lerRota("#/exclusivos")).toEqual({ pagina: "exclusivos" });

@@ -13,6 +13,69 @@ import {
   resumoPorUf,
 } from "./regiao-estado";
 import type { LinhaTipo } from "./regiao-estado";
+import { HASH_BRASIL } from "./rotas";
+
+/** Limite da busca textual na URL (mesmo teto de destaques / rankings). */
+export const MAX_BUSCA_BRASIL = 80;
+
+function partesHash(hash: string): [string, string] {
+  const i = hash.indexOf("?");
+  return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
+}
+
+/** O hash é a página `#/brasil`? Ignora query (`?q=`, `?com_modelo=1`, …). */
+export function ehRotaBrasil(hash: string): boolean {
+  return /^#\/brasil\/?$/i.test(partesHash(hash)[0]);
+}
+
+/**
+ * Lê a busca textual do hash (`?q=`). Trim de espaços; vazia quando ausente
+ * ou só whitespace. Fora de `#/brasil`, devolve `""`.
+ */
+export function lerBuscaBrasil(hash: string): string {
+  if (!ehRotaBrasil(hash)) return "";
+  return (new URLSearchParams(partesHash(hash)[1]).get("q") ?? "")
+    .trim()
+    .slice(0, MAX_BUSCA_BRASIL);
+}
+
+/**
+ * Hash canônico de `#/brasil` com busca textual opcional (`?q=` omitido
+ * quando vazio após trim). Preserva os demais query params de `hashAtual`
+ * quando ele também for `#/brasil` (ex.: `?com_modelo=1`).
+ */
+export function hashBrasil(q: string = "", hashAtual: string = ""): string {
+  const p = new URLSearchParams(
+    ehRotaBrasil(hashAtual) ? partesHash(hashAtual)[1] : "",
+  );
+  const busca = q.trim().slice(0, MAX_BUSCA_BRASIL);
+  if (busca) p.set("q", busca);
+  else p.delete("q");
+  const qs = p.toString().replace(/\+/g, "%20");
+  return HASH_BRASIL + (qs ? "?" + qs : "");
+}
+
+/**
+ * Atualiza o hash de `#/brasil` via `history.replaceState` (não
+ * `pushState`, para não poluir o histórico ao digitar letra a letra).
+ * Retorna o hash canônico; só chama `replaceState` se mudou.
+ */
+export function sincronizarUrlBrasil(
+  q: string,
+  deps: {
+    hashAtual: string;
+    replaceState: (data: unknown, unused: string, url: string) => void;
+  } = {
+    hashAtual: typeof location !== "undefined" ? location.hash : "",
+    replaceState: (data, unused, url) => {
+      history.replaceState(data, unused, url);
+    },
+  },
+): string {
+  const novo = hashBrasil(q, deps.hashAtual);
+  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  return novo;
+}
 
 export interface LinhaRegiao {
   slug: string;
