@@ -1833,9 +1833,7 @@ describe("csvCidadesMM / nomeArquivoCsvCidadesMM", () => {
         comModelo: true,
         busca: "Campinas!",
       }),
-    ).toBe(
-      "quantos-carros-marca-volkswagen-cidades-com-modelo-campinas.csv",
-    );
+    ).toBe("quantos-carros-marca-volkswagen-cidades-com-modelo-campinas.csv");
     expect(
       nomeArquivoCsvCidadesMM({
         tipo: "modelo",

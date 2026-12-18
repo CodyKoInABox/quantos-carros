@@ -353,9 +353,9 @@ describe("csvMmMun / nomeArquivoCsvMmMun / topsMmMunicipio", () => {
   });
 
   it("inclui slug da busca ?q_marcas=/?q_modelos= e combina com com_modelo", () => {
-    expect(
-      nomeArquivoCsvMmMun("sao-paulo", "SP", "marca", { busca: "" }),
-    ).toBe("quantos-carros-sao-paulo-sp-marcas.csv");
+    expect(nomeArquivoCsvMmMun("sao-paulo", "SP", "marca", { busca: "" })).toBe(
+      "quantos-carros-sao-paulo-sp-marcas.csv",
+    );
     expect(
       nomeArquivoCsvMmMun("sao-paulo", "SP", "marca", { busca: "   " }),
     ).toBe("quantos-carros-sao-paulo-sp-marcas.csv");
@@ -629,7 +629,9 @@ describe("filtrarMmMun / textoContagemMmMun", () => {
     expect(src).toContain("data-mun-modelos-csv");
     expect(src).toContain("csvBtn.disabled = corpo.ordenadas.length === 0");
     expect(src).toContain("busca");
-    expect(src).toContain("nomeArquivoCsvMmMun(slug, uf, tipo, { comModelo, busca })");
+    expect(src).toContain(
+      "nomeArquivoCsvMmMun(slug, uf, tipo, { comModelo, busca })",
+    );
     expect(src).toContain("botaoCsvTabela(attrCsv, csvDisabled)");
   });
 
