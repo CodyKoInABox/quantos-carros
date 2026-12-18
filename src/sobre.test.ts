@@ -218,6 +218,9 @@ describe("página sobre", () => {
       "refletido em resumo, CSV, cartão PNG, Comparar top 3 e Onde estão no Brasil?",
     );
     expect(html).toContain("expansão para top 25 cidades / todos os estados");
+    expect(html).toContain(
+      "Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV (cidades) na ordem ativa",
+    );
     expect(html).toContain("Baixar CSV (cidades)");
   });
 
