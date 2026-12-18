@@ -77,6 +77,28 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
     periodo: PERIODO_ATUAL,
   },
   {
+    id: "caminhoes-pct",
+    rotulo: "Caminhões (% da frota)",
+    selecao: {
+      tipo: "CAMINHAO",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: null,
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "onibus-pct",
+    rotulo: "Ônibus (% da frota)",
+    selecao: {
+      tipo: "ONIBUS",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: null,
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
     id: "crescimento",
     rotulo: "Crescimento 2013→2026",
     selecao: {

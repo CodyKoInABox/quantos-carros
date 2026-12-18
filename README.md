@@ -49,8 +49,9 @@ O mapa mostra a frota registrada em cada município no mês mais recente (indica
 MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
 
 - **Presets rápidos**: faixa de um clique no topo do mapa — **Frota total**, **Carros / 1.000 hab.**,
-  **Motos (% da frota)**, **Caminhonetes (% da frota)**, **Crescimento 2013→2026** e **Elétricos e
-  híbridos**. O foco geográfico (`?uf=`, `?regiao=` ou `?municipio=`) é preservado.
+  **Motos (% da frota)**, **Caminhonetes (% da frota)**, **Caminhões (% da frota)**, **Ônibus (% da
+  frota)**, **Crescimento 2013→2026** e **Elétricos e híbridos**. O foco geográfico (`?uf=`,
+  `?regiao=` ou `?municipio=`) é preservado.
 - **Tipo de veículo**: escolha Total, Automóvel, Motocicleta, Caminhão etc. na lista acima do mapa.
 - **Marca ou modelo**: digite uma marca (ex.: Fiat) ou um modelo (ex.: Volkswagen Gol) no campo
   **Marca ou modelo** para colorir o mapa por esse veículo. Com o filtro ativo aparece também a métrica

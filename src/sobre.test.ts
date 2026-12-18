@@ -105,6 +105,8 @@ describe("página sobre", () => {
     expect(html).toContain("presets rápidos");
     expect(html).toContain("Motos (% da frota)");
     expect(html).toContain("Caminhonetes (% da frota)");
+    expect(html).toContain("Caminhões (% da frota)");
+    expect(html).toContain("Ônibus (% da frota)");
     expect(html).toContain("% da frota por tipo");
     expect(html).toContain("resumo da frota");
     expect(html).toContain("% de motocicletas na frota");
