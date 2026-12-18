@@ -636,13 +636,18 @@ function acoes(
         "</a>",
     );
   links.push(linkVerNoMapaMunicipios(e));
-  if (total > 0)
-    links.push(
-      '<button type="button" class="cmp-link-cidade rm-csv" data-rm-csv title="Baixar a lista de municípios em CSV (filtro e ordem ativos)">Baixar CSV (' +
-        formatarInteiro(total) +
-        (total === 1 ? " município" : " municípios") +
-        ")</button>",
-    );
+  links.push(
+    '<button type="button" class="cmp-link-cidade rm-csv" data-rm-csv' +
+      (total === 0 ? " disabled" : "") +
+      ' title="Baixar a lista de municípios em CSV (filtro e ordem ativos)">Baixar CSV' +
+      (total > 0
+        ? " (" +
+          formatarInteiro(total) +
+          (total === 1 ? " município" : " municípios") +
+          ")"
+        : "") +
+      "</button>",
+  );
   links.push(botaoCidadeAleatoria());
   return (
     (partes.length
@@ -858,15 +863,16 @@ export async function renderizarRankingMunicipios(
       alvo
         .querySelector("[data-rm-todos]")
         ?.addEventListener("click", () => ampliar(r.linhas.length));
-      alvo
-        .querySelector("[data-rm-csv]")
-        ?.addEventListener("click", () =>
-          baixarCsvRanking(
-            { linhas: filtradas, semValor: r.semValor },
-            e,
-            tipos,
-          ),
+      const csvBtn = alvo.querySelector<HTMLButtonElement>("[data-rm-csv]");
+      if (csvBtn) csvBtn.disabled = filtradas.length === 0;
+      csvBtn?.addEventListener("click", () => {
+        if (!filtradas.length) return;
+        baixarCsvRanking(
+          { linhas: filtradas, semValor: r.semValor },
+          { ...e, q: consultaLocal },
+          tipos,
         );
+      });
       alvo.querySelector("[data-rm-limpar]")?.addEventListener("click", () => {
         consultaLocal = "";
         somenteFavoritasLocal = false;
