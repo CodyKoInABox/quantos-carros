@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   botaoSortearComparacao,
+  botaoTodasRegioesComparar,
   candidatosMunicipiosComparar,
+  hashCompararTodasRegioes,
   mesmaDupla,
   sortearComparacaoEstados,
   sortearComparacaoMunicipios,
+  sortearComparacaoRegioes,
   temItensParaSortearComparacao,
   type MunicipioParaCompararAleatorio,
 } from "./comparar-territorio-aleatorio";
 import { hashComparar } from "./comparar";
-import { hashCompararEstados } from "./comparar-mm-rotas";
+import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 
 function mun(
   codigo: string,
@@ -178,6 +181,110 @@ describe("sortearComparacaoEstados", () => {
     expect(
       sortearComparacaoEstados(["sp", "SP", "rj"], undefined, () => 0),
     ).toBe(hashCompararEstados(["SP", "RJ"]));
+  });
+});
+
+describe("sortearComparacaoRegioes", () => {
+  const regioes = ["norte", "nordeste", "sudeste", "sul", "centro-oeste"];
+
+  it("retorna null com menos de 2 regiões", () => {
+    expect(sortearComparacaoRegioes([])).toBeNull();
+    expect(sortearComparacaoRegioes(["sudeste"])).toBeNull();
+  });
+
+  it("sorteia 2 regiões distintas e devolve o hash pronto", () => {
+    const hash = sortearComparacaoRegioes(regioes, undefined, () => 0);
+    expect(hash).toBe(hashCompararRegioes(["norte", "nordeste"]));
+  });
+
+  it("aceita objetos { slug } e normaliza", () => {
+    const hash = sortearComparacaoRegioes(
+      [{ slug: "Sul" }, { slug: "sudeste" }, { slug: "NORDESTE" }],
+      undefined,
+      rngDe([0, 0]),
+    );
+    expect(hash).toBe(hashCompararRegioes(["sul", "sudeste"]));
+  });
+
+  it("evita a dupla atual quando há alternativas", () => {
+    const atual = ["sudeste", "sul"];
+    for (let i = 0; i < 40; i++) {
+      const hash = sortearComparacaoRegioes(regioes, atual);
+      expect(hash).not.toBe(hashCompararRegioes(atual));
+      expect(hash).not.toBe(hashCompararRegioes(["sul", "sudeste"]));
+    }
+  });
+
+  it("repete a única dupla possível com só 2 regiões", () => {
+    expect(
+      sortearComparacaoRegioes(["norte", "sul"], ["sul", "norte"], () => 0),
+    ).toBe(hashCompararRegioes(["norte", "sul"]));
+  });
+
+  it("remove slugs duplicados antes do sorteio", () => {
+    expect(
+      sortearComparacaoRegioes(
+        ["sudeste", "Sudeste", "nordeste"],
+        undefined,
+        () => 0,
+      ),
+    ).toBe(hashCompararRegioes(["sudeste", "nordeste"]));
+  });
+});
+
+describe("hashCompararTodasRegioes / botaoTodasRegioesComparar", () => {
+  it("monta o hash com todas as regiões únicas na ordem", () => {
+    expect(
+      hashCompararTodasRegioes([
+        "norte",
+        "nordeste",
+        "sudeste",
+        "sul",
+        "centro-oeste",
+      ]),
+    ).toBe(
+      hashCompararRegioes([
+        "norte",
+        "nordeste",
+        "sudeste",
+        "sul",
+        "centro-oeste",
+      ]),
+    );
+    expect(
+      hashCompararTodasRegioes([
+        { slug: "Sul" },
+        { slug: "sul" },
+        { slug: "norte" },
+      ]),
+    ).toBe(hashCompararRegioes(["sul", "norte"]));
+    expect(hashCompararTodasRegioes(["sudeste"])).toBeNull();
+    expect(hashCompararTodasRegioes([])).toBeNull();
+  });
+
+  it("omite o botão quando já estão todas selecionadas", () => {
+    expect(botaoTodasRegioesComparar(5, 5, "data-cmp-todas-reg")).toBe("");
+    expect(botaoTodasRegioesComparar(3, 1, "data-cmp-todas-reg")).toBe("");
+    expect(botaoTodasRegioesComparar(0, 0, "data-cmp-todas-reg")).toBe("");
+  });
+
+  it("monta HTML discreto quando faltam regiões", () => {
+    const html = botaoTodasRegioesComparar(2, 5, "data-cmp-todas-reg");
+    expect(html).toContain('type="button"');
+    expect(html).toContain("copiar-link");
+    expect(html).toContain("data-cmp-todas-reg");
+    expect(html).toContain("Todas as 5 regiões");
+    expect(html).toContain(
+      'title="Selecionar as 5 regiões do Brasil para comparar"',
+    );
+    expect(
+      botaoTodasRegioesComparar(0, 5, "data-cmp-todas-reg", 'A <&">'),
+    ).toContain("A &lt;&amp;&quot;&gt;");
+  });
+
+  it("ignora dataAttr inválido", () => {
+    expect(botaoTodasRegioesComparar(0, 5, "onclick=alert(1)")).toBe("");
+    expect(botaoTodasRegioesComparar(0, 5, "")).toBe("");
   });
 });
 

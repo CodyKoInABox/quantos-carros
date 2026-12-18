@@ -56,12 +56,12 @@ describe("rotas do comparador de regiões", () => {
     });
   });
 
-  it("normaliza slugs, remove repetidos/inválidos e limita a 3", () => {
+  it("normaliza slugs, remove repetidos/inválidos e limita a 5", () => {
     expect(
       lerRegioesComparar(
-        "#/comparar/regioes?itens=Sudeste,sudeste,nordeste,sul,norte,xx,,<x>,1",
+        "#/comparar/regioes?itens=Sudeste,sudeste,nordeste,sul,norte,xx,,<x>,1,centro-oeste",
       ),
-    ).toEqual(["sudeste", "nordeste", "sul"]);
+    ).toEqual(["sudeste", "nordeste", "sul", "norte", "centro-oeste"]);
     expect(
       lerRegioesComparar("#/comparar/regioes?itens=centro-oeste%2Cnorte%2Csul"),
     ).toEqual(["centro-oeste", "norte", "sul"]);
@@ -79,9 +79,15 @@ describe("rotas do comparador de regiões", () => {
     expect(hashCompararRegioes(["Sudeste", "sudeste", "nordeste"])).toBe(
       "#/comparar/regioes?itens=sudeste,nordeste",
     );
-    expect(hashCompararRegioes(["sudeste", "nordeste", "sul", "norte"])).toBe(
-      "#/comparar/regioes?itens=sudeste,nordeste,sul",
-    );
+    expect(
+      hashCompararRegioes([
+        "sudeste",
+        "nordeste",
+        "sul",
+        "norte",
+        "centro-oeste",
+      ]),
+    ).toBe("#/comparar/regioes?itens=sudeste,nordeste,sul,norte,centro-oeste");
     expect(adicionarItem(["sudeste", "nordeste"], "sul")).toEqual([
       "sudeste",
       "nordeste",
@@ -92,6 +98,19 @@ describe("rotas do comparador de regiões", () => {
       "nordeste",
       "sul",
     ]);
+    expect(adicionarItem(["sudeste", "nordeste", "sul"], "norte", 5)).toEqual([
+      "sudeste",
+      "nordeste",
+      "sul",
+      "norte",
+    ]);
+    expect(
+      adicionarItem(
+        ["sudeste", "nordeste", "sul", "norte", "centro-oeste"],
+        "xx",
+        5,
+      ),
+    ).toEqual(["sudeste", "nordeste", "sul", "norte", "centro-oeste"]);
     expect(removerItem(["sudeste", "nordeste"], "sudeste")).toEqual([
       "nordeste",
     ]);

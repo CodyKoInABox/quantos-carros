@@ -11,6 +11,12 @@ export type AbaMM = "marcas" | "modelos";
 
 export const MAX_ITENS = 3;
 
+/**
+ * Máximo de regiões no comparador `#/comparar/regioes` (as 5 macrorregiões
+ * do IBGE). Demais abas do comparador continuam com {@link MAX_ITENS}.
+ */
+export const MAX_REGIOES = 5;
+
 /** Slugs das 5 regiões do IBGE (espelho de REGIOES em regiao-estado.ts). */
 const SLUGS_REGIAO = new Set([
   "norte",
@@ -89,8 +95,9 @@ export function hashCompararMM(
 export function adicionarItem(
   itens: readonly string[],
   chave: string,
+  max: number = MAX_ITENS,
 ): string[] {
-  if (itens.includes(chave) || itens.length >= MAX_ITENS) return [...itens];
+  if (itens.includes(chave) || itens.length >= max) return [...itens];
   return [...itens, chave];
 }
 
@@ -147,7 +154,7 @@ export function hashCompararEstados(ufs: readonly string[]): string {
 /**
  * Regiões em "#/comparar/regioes?itens=sudeste,nordeste,sul".
  * Normaliza para minúsculas, ignora slugs inválidos, remove repetidos e mantém
- * no máximo 3, na ordem da URL.
+ * no máximo {@link MAX_REGIOES}, na ordem da URL.
  */
 export function lerRegioesComparar(
   hash: string,
@@ -161,7 +168,7 @@ export function lerRegioesComparar(
     if (!SLUGS_REGIAO.has(s) || out.includes(s)) continue;
     if (existe && !existe(s)) continue;
     out.push(s);
-    if (out.length >= MAX_ITENS) break;
+    if (out.length >= MAX_REGIOES) break;
   }
   return out;
 }

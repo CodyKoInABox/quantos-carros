@@ -14,7 +14,7 @@ import { tituloPagina } from "./titulos";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { topItens } from "./comparar";
 import {
-  MAX_ITENS,
+  MAX_REGIOES,
   adicionarItem,
   crescimentoSerie,
   distribuicaoTiposRegioes,
@@ -26,6 +26,12 @@ import {
   resumoRegiao,
 } from "./comparar-regioes";
 import type { ResumoRegiaoCmp } from "./comparar-regioes";
+import {
+  botaoSortearComparacao,
+  botaoTodasRegioesComparar,
+  hashCompararTodasRegioes,
+  sortearComparacaoRegioes,
+} from "./comparar-territorio-aleatorio";
 import {
   renderizarComposicaoComparativa,
   valoresPorTipoDeLinha,
@@ -45,9 +51,9 @@ import { carregarIndice, carregarUfMM, somarPorMarca } from "./mm";
 import type { FrotaLugarMM, IndiceMM } from "./mm";
 import { abasComparar } from "./pagina-comparar-mm";
 
-/** Cores das regiões (azul, laranja, roxo), com traços diferentes. */
-const CORES = ["#1f6feb", "#d9480f", "#8250df"];
-const TRACOS = ["", "7 4", "2 3"];
+/** Cores das regiões (até 5), com traços diferentes. */
+const CORES = ["#1f6feb", "#d9480f", "#8250df", "#1a7f37", "#9a6700"];
+const TRACOS = ["", "7 4", "2 3", "5 3 2 3", "1 2"];
 
 const EXEMPLOS: string[][] = [
   ["sudeste", "nordeste", "sul"],
@@ -112,8 +118,8 @@ function seletor(cols: RegiaoCol[], slugs: string[]): string {
     .join("");
   const disponiveis = REGIOES.filter((r) => !slugs.includes(r.slug));
   let campo = "";
-  if (slugs.length >= MAX_ITENS) {
-    campo = `<p class="nota cmp-limite">Limite de ${MAX_ITENS} regiões. Remova uma para trocar.</p>`;
+  if (slugs.length >= MAX_REGIOES) {
+    campo = `<p class="nota cmp-limite">Limite de ${MAX_REGIOES} regiões. Remova uma para trocar.</p>`;
   } else if (disponiveis.length) {
     const chips = disponiveis
       .map(
@@ -189,7 +195,7 @@ function ligarSeletor(raiz: HTMLElement, slugs: string[]): void {
     .querySelectorAll<HTMLButtonElement>("[data-reg-add]")
     .forEach((b) =>
       b.addEventListener("click", () =>
-        irPara(adicionarItem(slugs, b.dataset.regAdd!)),
+        irPara(adicionarItem(slugs, b.dataset.regAdd!, MAX_REGIOES)),
       ),
     );
 }
@@ -756,7 +762,23 @@ export function renderizarComparadorRegioes(
 ): void {
   const slugs = slugsPedidos.filter((s) => regiaoPorSlug(s));
   const cols = colunas(slugs);
-  const voltar = `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}</p>`;
+  const slugsOficiais = REGIOES.map((r) => r.slug);
+  const botaoSortear = botaoSortearComparacao(
+    slugsOficiais.length,
+    "data-cmp-sortear-reg",
+    "Sortear regiões",
+    "Sortear duas regiões distintas para comparar",
+  );
+  const botaoTodas = botaoTodasRegioesComparar(
+    slugs.length,
+    slugsOficiais.length,
+    "data-cmp-todas-reg",
+  );
+  const voltar =
+    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
+    (botaoSortear ? ` · ${botaoSortear}` : "") +
+    (botaoTodas ? ` · ${botaoTodas}` : "") +
+    `</p>`;
   const titulo =
     cols.length >= 2 ? cols.map((c) => c.nome).join(" × ") : "Comparar regiões";
   const totalBr = agregarLugar(dados, null).total;
@@ -767,7 +789,7 @@ export function renderizarComparadorRegioes(
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${
       cols.length >= 2 ? "Comparando: " : ""
     }${esc(titulo)}</h2>` +
-    `<p class="municipio-sub">Compare até ${MAX_ITENS} regiões lado a lado. Dados de ${esc(formatarMes(dados.frota.mes))}.</p></header>` +
+    `<p class="municipio-sub">Compare até ${MAX_REGIOES} regiões lado a lado. Dados de ${esc(formatarMes(dados.frota.mes))}.</p></header>` +
     seletor(cols, slugs) +
     exemplos(cols);
   if (cols.length >= 2) {
@@ -785,6 +807,20 @@ export function renderizarComparadorRegioes(
       ? tituloPagina(titulo, "Comparar regiões")
       : tituloPagina("Comparar regiões");
   ligarSeletor(container, slugs);
+  container
+    .querySelector("[data-cmp-sortear-reg]")
+    ?.addEventListener("click", () => {
+      const hash = sortearComparacaoRegioes(slugsOficiais, slugs);
+      if (!hash) return;
+      window.location.hash = hash;
+    });
+  container
+    .querySelector("[data-cmp-todas-reg]")
+    ?.addEventListener("click", () => {
+      const hash = hashCompararTodasRegioes(slugsOficiais);
+      if (!hash) return;
+      window.location.hash = hash;
+    });
   if (cols.length >= 2) {
     void preencherEvolucao(container, cols).then((series) => {
       if (!series || !container.isConnected) return;
