@@ -534,6 +534,18 @@ export function csvDestaques(
       "arrendamento",
       linhasRecorde("Mais veículos em leasing (%)", d.arrendamento, "%", pct),
     );
+  if (d.restricaoAdministrativa.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "restricao-administrativa",
+      linhasRecorde(
+        "Mais veículos com restrição administrativa (%)",
+        d.restricaoAdministrativa,
+        "%",
+        pct,
+      ),
+    );
   if (d.brancos.length)
     pushSeVisivel(
       linhas,

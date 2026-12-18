@@ -83,6 +83,7 @@ import {
   SLUG_VERMELHA,
   SLUG_CINZA,
   SLUG_ARRENDAMENTO,
+  SLUG_RESTRICAO_ADMINISTRATIVA,
   SLUG_BENEFICIO_TRIBUTARIO,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
@@ -1599,6 +1600,26 @@ function htmlEvolucao(
         "Mais veículos em leasing (%)",
         "Carregando o perfil de restrição…",
       );
+  const restricaoAdministrativa = restricaoPronto
+    ? cartaoPodio({
+        id: "restricao-administrativa",
+        titulo: "Mais veículos com restrição administrativa (%)",
+        linhas: d.restricaoAdministrativa,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação de veículos com restrição administrativa na frota do município (denominador = frota real; um veículo pode ter mais de uma restrição).`,
+          notaPisoRecorte(d.restricaoAdministrativa, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "restricao", SLUG_RESTRICAO_ADMINISTRATIVA, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "restricao-administrativa",
+        "Mais veículos com restrição administrativa (%)",
+        "Carregando o perfil de restrição…",
+      );
   const brancos = corMapaPronto
     ? cartaoPodio({
         id: "brancos",
@@ -1750,6 +1771,7 @@ function htmlEvolucao(
     seTema(tema, "sem-restricao", semRestricao) +
     seTema(tema, "beneficio-tributario", beneficioTributario) +
     seTema(tema, "arrendamento", arrendamento) +
+    seTema(tema, "restricao-administrativa", restricaoAdministrativa) +
     seTema(tema, "brancos", brancos) +
     seTema(tema, "pretos", pretos) +
     seTema(tema, "prata", prata) +
