@@ -21,6 +21,13 @@ describe("lerRota", () => {
     });
   });
 
+  it("aceita ?com_modelo=1 no município", () => {
+    expect(lerRota("#/municipio/3550308-sao-paulo?com_modelo=1")).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
+    });
+  });
+
   it("volta ao mapa para hash vazio ou inválido", () => {
     expect(lerRota("")).toEqual({ pagina: "mapa" });
     expect(lerRota("#/outra")).toEqual({ pagina: "mapa" });

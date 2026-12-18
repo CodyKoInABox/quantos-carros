@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { linhasMarcas, linhasModelos } from "./municipio-mm";
+import { BOM_UTF8 } from "./csv";
+import {
+  ORDEM_MM_MUN_PADRAO,
+  csvMmMun,
+  direcaoPadraoColunaMmMun,
+  ehColunaOrdemMmMun,
+  linhasMarcas,
+  linhasMmMun,
+  linhasModelos,
+  nomeArquivoCsvMmMun,
+  ordenarMmMun,
+  proximaOrdemMmMun,
+  topsMmMunicipio,
+} from "./municipio-mm";
+import type { LinhaMmMun } from "./municipio-mm";
 import type { FrotaLugarMM, IndiceMM, Marca, Modelo } from "./mm";
+import { lerRota } from "./rotas";
 
 const marca = (id: number, slug: string, total = 1000): Marca =>
   ({
@@ -17,11 +32,12 @@ const modelo = (
   marcaId: number,
   slug: string,
   total = 100,
+  nome = slug,
 ): Modelo =>
   ({
     id,
     marca: marcaId,
-    nome: slug,
+    nome,
     slug,
     grupo: "veiculo",
     total,
@@ -73,6 +89,13 @@ const cidade: FrotaLugarMM = {
   semAno: 0,
 };
 
+function linhasCsv(csv: string): string[] {
+  return csv
+    .replace(/^\uFEFF/, "")
+    .trimEnd()
+    .split("\r\n");
+}
+
 describe("linhasMarcas", () => {
   it("marca exclusivas com destaque/grupo e comuns sem (sem misturar carros e motos)", () => {
     const porMarca = new Map([
@@ -112,6 +135,340 @@ describe("linhasModelos", () => {
       "porsche 911": { destaque: true, grupo: "Carros exclusivos" },
       "fiat uno": { destaque: false, grupo: undefined },
       "ferrari roma": { destaque: true, grupo: "Carros exclusivos" },
+    });
+  });
+});
+
+describe("ordenarMmMun / proximaOrdemMmMun", () => {
+  const linhas: LinhaMmMun[] = [
+    {
+      id: 2,
+      nome: "Volkswagen",
+      qtd: 100,
+      pct: 50,
+      porMil: 20,
+      idade: 10,
+      vsUf: 1.2,
+      vsBr: 1.2,
+    },
+    {
+      id: 1,
+      nome: "Fiat",
+      qtd: 80,
+      pct: 40,
+      porMil: 16,
+      idade: 12,
+      vsUf: 0.8,
+      vsBr: 0.8,
+    },
+    {
+      id: 0,
+      nome: "Chevrolet",
+      qtd: 100,
+      pct: 50,
+      porMil: 20,
+      idade: 8,
+      vsUf: 1.2,
+      vsBr: 1.2,
+    },
+    {
+      id: 3,
+      nome: "Sem pct",
+      qtd: 10,
+      pct: null,
+      porMil: null,
+      idade: null,
+      vsUf: null,
+      vsBr: null,
+    },
+  ];
+  const ids = (ordem: Parameters<typeof ordenarMmMun>[1]) =>
+    ordenarMmMun(linhas, ordem).map((l) => l.id);
+
+  it("reconhece colunas e direção padrão", () => {
+    expect(ehColunaOrdemMmMun("qtd")).toBe(true);
+    expect(ehColunaOrdemMmMun("pct")).toBe(true);
+    expect(ehColunaOrdemMmMun("porMil")).toBe(true);
+    expect(ehColunaOrdemMmMun("idade")).toBe(true);
+    expect(ehColunaOrdemMmMun("vsUf")).toBe(true);
+    expect(ehColunaOrdemMmMun("vsBr")).toBe(true);
+    expect(ehColunaOrdemMmMun("nome")).toBe(true);
+    expect(ehColunaOrdemMmMun("total")).toBe(false);
+    expect(direcaoPadraoColunaMmMun("nome")).toBe("asc");
+    expect(direcaoPadraoColunaMmMun("qtd")).toBe("desc");
+    expect(direcaoPadraoColunaMmMun("pct")).toBe("desc");
+    expect(direcaoPadraoColunaMmMun("porMil")).toBe("desc");
+    expect(direcaoPadraoColunaMmMun("idade")).toBe("desc");
+    expect(direcaoPadraoColunaMmMun("vsUf")).toBe("desc");
+    expect(direcaoPadraoColunaMmMun("vsBr")).toBe("desc");
+    expect(ORDEM_MM_MUN_PADRAO).toEqual({ coluna: "qtd", direcao: "desc" });
+  });
+
+  it("primeiro clique usa padrão; segundo inverte; trocar coluna reinicia", () => {
+    const a = proximaOrdemMmMun(ORDEM_MM_MUN_PADRAO, "pct");
+    expect(a).toEqual({ coluna: "pct", direcao: "desc" });
+    expect(proximaOrdemMmMun(a, "pct")).toEqual({
+      coluna: "pct",
+      direcao: "asc",
+    });
+    expect(proximaOrdemMmMun(a, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "asc",
+    });
+    const n = proximaOrdemMmMun(ORDEM_MM_MUN_PADRAO, "nome");
+    expect(n).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(proximaOrdemMmMun(n, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "desc",
+    });
+    const v = proximaOrdemMmMun(ORDEM_MM_MUN_PADRAO, "vsBr");
+    expect(v).toEqual({ coluna: "vsBr", direcao: "desc" });
+    expect(proximaOrdemMmMun(v, "vsBr")).toEqual({
+      coluna: "vsBr",
+      direcao: "asc",
+    });
+    const i = proximaOrdemMmMun(ORDEM_MM_MUN_PADRAO, "idade");
+    expect(i).toEqual({ coluna: "idade", direcao: "desc" });
+    expect(proximaOrdemMmMun(i, "idade")).toEqual({
+      coluna: "idade",
+      direcao: "asc",
+    });
+    const p = proximaOrdemMmMun(ORDEM_MM_MUN_PADRAO, "porMil");
+    expect(p).toEqual({ coluna: "porMil", direcao: "desc" });
+    expect(proximaOrdemMmMun(p, "vsUf")).toEqual({
+      coluna: "vsUf",
+      direcao: "desc",
+    });
+  });
+
+  it("qtd desc/asc com desempate por id", () => {
+    expect(ids({ coluna: "qtd", direcao: "desc" })).toEqual([0, 2, 1, 3]);
+    expect(ids({ coluna: "qtd", direcao: "asc" })).toEqual([3, 1, 0, 2]);
+  });
+
+  it("pct desc/asc; nulls no fim", () => {
+    expect(ids({ coluna: "pct", direcao: "desc" })).toEqual([0, 2, 1, 3]);
+    expect(ids({ coluna: "pct", direcao: "asc" })).toEqual([1, 0, 2, 3]);
+  });
+
+  it("porMil, idade, vsUf e vsBr desc/asc; nulls no fim", () => {
+    expect(ids({ coluna: "porMil", direcao: "desc" })).toEqual([0, 2, 1, 3]);
+    expect(ids({ coluna: "porMil", direcao: "asc" })).toEqual([1, 0, 2, 3]);
+    expect(ids({ coluna: "idade", direcao: "desc" })).toEqual([1, 2, 0, 3]);
+    expect(ids({ coluna: "idade", direcao: "asc" })).toEqual([0, 2, 1, 3]);
+    expect(ids({ coluna: "vsUf", direcao: "desc" })).toEqual([0, 2, 1, 3]);
+    expect(ids({ coluna: "vsUf", direcao: "asc" })).toEqual([1, 0, 2, 3]);
+    expect(ids({ coluna: "vsBr", direcao: "desc" })).toEqual([0, 2, 1, 3]);
+    expect(ids({ coluna: "vsBr", direcao: "asc" })).toEqual([1, 0, 2, 3]);
+  });
+
+  it("nome A–Z / Z–A; empate por qtd desc e id", () => {
+    expect(ids({ coluna: "nome", direcao: "asc" })).toEqual([0, 1, 3, 2]);
+    expect(ids({ coluna: "nome", direcao: "desc" })).toEqual([2, 3, 1, 0]);
+    const empate: LinhaMmMun[] = [
+      {
+        id: 2,
+        nome: "X",
+        qtd: 1,
+        pct: 0,
+        porMil: 0,
+        idade: 0,
+        vsUf: 0,
+        vsBr: 0,
+      },
+      {
+        id: 1,
+        nome: "X",
+        qtd: 9,
+        pct: 0,
+        porMil: 0,
+        idade: 0,
+        vsUf: 0,
+        vsBr: 0,
+      },
+    ];
+    expect(
+      ordenarMmMun(empate, { coluna: "nome", direcao: "asc" }).map((l) => l.id),
+    ).toEqual([1, 2]);
+  });
+
+  it("não muta a lista original", () => {
+    const orig = linhas.map((l) => l.id);
+    ordenarMmMun(linhas, { coluna: "nome", direcao: "asc" });
+    expect(linhas.map((l) => l.id)).toEqual(orig);
+  });
+});
+
+describe("csvMmMun / nomeArquivoCsvMmMun / topsMmMunicipio", () => {
+  it("CSV de marcas e modelos; nomes de arquivo com slug, UF e com-modelo", () => {
+    const csvM = csvMmMun("marca", [
+      {
+        id: 0,
+        nome: "Fiat",
+        qtd: 80,
+        pct: 40,
+        porMil: 12.5,
+        idade: null,
+        vsUf: 1.1,
+        vsBr: 1.25,
+      },
+    ]);
+    expect(csvM.startsWith(BOM_UTF8)).toBe(true);
+    expect(linhasCsv(csvM)[0]).toBe(
+      "Marca;Quantidade;% da frota;Por 1.000 hab.;vs. estado;vs. Brasil",
+    );
+    expect(linhasCsv(csvM)[1]).toBe("Fiat;80;40,0;12,5;1,10;1,25");
+    const csvMo = csvMmMun("modelo", [
+      {
+        id: 0,
+        nome: "Fiat Uno",
+        qtd: 8,
+        pct: 61.5,
+        porMil: 2.5,
+        idade: 11.5,
+        vsUf: 1.5,
+        vsBr: 2,
+      },
+    ]);
+    expect(linhasCsv(csvMo)[0]).toBe(
+      "Modelo;Quantidade;% da frota;Por 1.000 hab.;Idade média;vs. estado;vs. Brasil",
+    );
+    expect(linhasCsv(csvMo)[1]).toBe("Fiat Uno;8;61,5;2,5;11,5;1,50;2,00");
+    expect(nomeArquivoCsvMmMun("sao-paulo", "SP", "marca")).toBe(
+      "quantos-carros-sao-paulo-sp-marcas.csv",
+    );
+    expect(
+      nomeArquivoCsvMmMun("sao-paulo", "SP", "modelo", { comModelo: true }),
+    ).toBe("quantos-carros-sao-paulo-sp-modelos-com-modelo.csv");
+  });
+
+  it("marcas e modelos: CSV acompanha a ordem ativa (nome A–Z)", () => {
+    const linhas: LinhaMmMun[] = [
+      {
+        id: 2,
+        nome: "Volkswagen",
+        qtd: 100,
+        pct: 50,
+        porMil: 10,
+        idade: null,
+        vsUf: 1,
+        vsBr: 1,
+      },
+      {
+        id: 1,
+        nome: "Fiat",
+        qtd: 80,
+        pct: 40,
+        porMil: 8,
+        idade: null,
+        vsUf: 0.8,
+        vsBr: 0.8,
+      },
+      {
+        id: 0,
+        nome: "Chevrolet",
+        qtd: 20,
+        pct: 10,
+        porMil: 2,
+        idade: null,
+        vsUf: 0.5,
+        vsBr: 0.5,
+      },
+    ];
+    const ordenadas = ordenarMmMun(linhas, {
+      coluna: "nome",
+      direcao: "asc",
+    });
+    const l = linhasCsv(csvMmMun("marca", ordenadas));
+    expect(l[1]).toBe("Chevrolet;20;10,0;2,0;0,50;0,50");
+    expect(l[2]).toBe("Fiat;80;40,0;8,0;0,80;0,80");
+    expect(l[3]).toBe("Volkswagen;100;50,0;10,0;1,00;1,00");
+  });
+
+  it("topsMmMunicipio + comModelo: CSV na ordem ativa sem Sem modelo informado", () => {
+    const ind = {
+      marcas: [
+        {
+          id: 0,
+          nome: "Fiat",
+          slug: "fiat",
+          grupo: "veiculo" as const,
+          total: 20,
+          arquivo: -1,
+        },
+      ],
+      modelos: [
+        {
+          id: 0,
+          marca: 0,
+          nome: "Uno",
+          slug: "uno",
+          grupo: "veiculo" as const,
+          total: 8,
+        },
+        {
+          id: 1,
+          marca: 0,
+          nome: "Sem modelo informado",
+          slug: "sem-modelo-informado",
+          grupo: "veiculo" as const,
+          total: 100,
+        },
+        {
+          id: 2,
+          marca: 0,
+          nome: "Palio",
+          slug: "palio",
+          grupo: "veiculo" as const,
+          total: 5,
+        },
+      ],
+    };
+    const somados = [
+      { modelo: 0, qtd: 8, idade: 10 },
+      { modelo: 1, qtd: 100, idade: null },
+      { modelo: 2, qtd: 5, idade: 8 },
+    ];
+    const semFiltro = topsMmMunicipio(ind, somados);
+    expect(semFiltro.modelos.map((m) => m.id)).toEqual([1, 0, 2]);
+    expect(semFiltro.totalModelos).toBe(113);
+    expect(semFiltro.marcas.map((m) => m.id)).toEqual([0]);
+    expect(semFiltro.totalMarcas).toBe(113);
+
+    const comModelo = topsMmMunicipio(ind, somados, { comModelo: true });
+    expect(comModelo.modelos.map((m) => m.id)).toEqual([0, 2]);
+    expect(comModelo.totalModelos).toBe(13);
+    expect(comModelo.marcas.map((m) => m.id)).toEqual([0]);
+    expect(comModelo.totalMarcas).toBe(113);
+
+    const totalBr = 1000;
+    const base = linhasMmMun(
+      ind,
+      "modelo",
+      comModelo.modelos,
+      comModelo.totalModelos,
+      totalBr,
+      1000,
+      new Map([
+        [0, 80],
+        [2, 50],
+      ]),
+      200,
+    );
+    const ordenadas = ordenarMmMun(base, {
+      coluna: "nome",
+      direcao: "asc",
+    });
+    expect(ordenadas.map((l) => l.nome)).toEqual(["Fiat Palio", "Fiat Uno"]);
+    const l = linhasCsv(csvMmMun("modelo", ordenadas));
+    expect(l[1]).toBe("Fiat Palio;5;38,5;5,0;8,0;1,54;76,92");
+    expect(l[2]).toBe("Fiat Uno;8;61,5;8,0;10,0;1,54;76,92");
+  });
+
+  it("rota do município aceita ?com_modelo=1", () => {
+    expect(lerRota("#/municipio/3550308-sao-paulo?com_modelo=1")).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
     });
   });
 });
