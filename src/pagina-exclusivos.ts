@@ -154,7 +154,7 @@ function abasExclusivos(categoria: CategoriaExclusivos | "todas"): string {
   );
 }
 
-function faixaResumo(m: ExclusivosMontados): string {
+function faixaResumo(m: ExclusivosMontados, comModelo = false): string {
   const r = m.resumo;
   const raros = r.raridades;
   const exemplos = raros
@@ -171,7 +171,7 @@ function faixaResumo(m: ExclusivosMontados): string {
       ? "marca com poucas unidades"
       : "marcas com poucas unidades";
   const liderHtml = r.lider
-    ? `<a href="${esc(hashMarca(r.lider.slug))}">${esc(r.lider.nome)}</a>`
+    ? `<a href="${esc(hashMarca(r.lider.slug, { comModelo }))}">${esc(r.lider.nome)}</a>`
     : esc("–");
   const liderSub = r.lider
     ? formatarInteiro(r.lider.total) +
@@ -201,8 +201,8 @@ function faixaResumo(m: ExclusivosMontados): string {
   );
 }
 
-function atalhoComparar(m: ExclusivosMontados): string {
-  const href = linkCompararTopExclusivos(m.marcas);
+function atalhoComparar(m: ExclusivosMontados, comModelo = false): string {
+  const href = linkCompararTopExclusivos(m.marcas, comModelo);
   if (!href) return "";
   const n = Math.min(3, m.marcas.length);
   const rotulo = n === 2 ? "Comparar top 2" : "Comparar top 3";
@@ -479,21 +479,26 @@ function listaTopModelos(marca: MarcaExclusiva): string {
   );
 }
 
-function cartaoMarca(marca: MarcaExclusiva, maxTotal: number): string {
+function cartaoMarca(
+  marca: MarcaExclusiva,
+  maxTotal: number,
+  comModelo = false,
+): string {
   const pct = maxTotal > 0 ? (marca.total / maxTotal) * 100 : 0;
   const mapa = linkMapaVeiculo(window.location.pathname, marca.slug);
   const selo = marca.raridade ? `<span class="exc-selo">Raridade</span>` : "";
+  const hrefMarca = hashMarca(marca.slug, { comModelo });
   return (
     `<article class="exc-cartao">` +
     `<div class="exc-cartao-topo">` +
-    `<h4 class="exc-nome"><a href="${esc(hashMarca(marca.slug))}">${esc(marca.nome)}</a>${selo}</h4>` +
+    `<h4 class="exc-nome"><a href="${esc(hrefMarca)}">${esc(marca.nome)}</a>${selo}</h4>` +
     `<p class="exc-origem">${renderizarOrigemClicavel(marca.origem)}</p>` +
     `</div>` +
     `<p class="exc-total">${esc(formatarInteiro(marca.total))} <span class="exc-total-rotulo">${marca.total === 1 ? "veículo" : "veículos"}</span></p>` +
     barra(pct) +
     listaTopModelos(marca) +
     `<p class="exc-acoes">` +
-    `<a href="${esc(hashMarca(marca.slug))}">Ver página da marca</a>` +
+    `<a href="${esc(hrefMarca)}">Ver página da marca</a>` +
     ` · ` +
     `<a href="${esc(mapa)}">Ver no mapa</a>` +
     `</p>` +
@@ -501,12 +506,12 @@ function cartaoMarca(marca: MarcaExclusiva, maxTotal: number): string {
   );
 }
 
-function gradeGrupo(g: GrupoExclusivos): string {
+function gradeGrupo(g: GrupoExclusivos, comModelo = false): string {
   return (
     `<section class="secao exc-secao" data-exc-cat="${esc(g.id)}">` +
     `<h3>${esc(g.rotulo)}</h3>` +
     `<div class="exc-grade">` +
-    g.marcas.map((m) => cartaoMarca(m, g.maxTotal)).join("") +
+    g.marcas.map((m) => cartaoMarca(m, g.maxTotal, comModelo)).join("") +
     `</div></section>`
   );
 }
@@ -527,7 +532,7 @@ function vazioFiltrado(): string {
   );
 }
 
-function gradeFiltrada(m: ExclusivosMontados): string {
+function gradeFiltrada(m: ExclusivosMontados, comModelo = false): string {
   if (!m.marcas.length) return "";
   const max = Math.max(...m.marcas.map((x) => x.total));
   const rotulo =
@@ -537,7 +542,7 @@ function gradeFiltrada(m: ExclusivosMontados): string {
     `<section class="secao exc-secao">` +
     `<h3>${esc(rotulo)}</h3>` +
     `<div class="exc-grade">` +
-    m.marcas.map((x) => cartaoMarca(x, max)).join("") +
+    m.marcas.map((x) => cartaoMarca(x, max, comModelo)).join("") +
     `</div></section>`
   );
 }
@@ -549,8 +554,9 @@ function corpo(m: ExclusivosMontados, estado: EstadoExclusivos): string {
       ? `<p class="nota">Nenhuma marca exclusiva encontrada no índice.</p>`
       : `<p class="nota">Nenhuma marca desta categoria no índice atual.</p>`;
   }
-  if (m.categoria === "todas") return m.grupos.map(gradeGrupo).join("");
-  return gradeFiltrada(m);
+  if (m.categoria === "todas")
+    return m.grupos.map((g) => gradeGrupo(g, estado.comModelo)).join("");
+  return gradeFiltrada(m, estado.comModelo);
 }
 
 function secaoTopModelos(
@@ -635,9 +641,9 @@ function blocoDinamico(
   modelosExpandidos: boolean,
 ): string {
   return (
-    faixaResumo(m) +
+    faixaResumo(m, estado.comModelo) +
     secaoComposicao(m) +
-    atalhoComparar(m) +
+    atalhoComparar(m, estado.comModelo) +
     chipsComparativos(m) +
     `<div data-exc-corpo>${corpo(m, estado)}</div>` +
     secaoTopModelos(indice, m, modelosExpandidos, estado.comModelo)
@@ -1349,7 +1355,9 @@ function desenhar(
         recorteAtual.marcas.length >= 1 ? recorteAtual.marcas : base.marcas;
       const slug = sortearMarcaExclusiva(lista);
       if (!slug) return;
-      window.location.hash = hashMarca(slug);
+      window.location.hash = hashMarca(slug, {
+        comModelo: estadoAtual().comModelo,
+      });
     });
 
   ligarLimpar();

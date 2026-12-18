@@ -684,12 +684,20 @@ function secaoModelosDaMarca(c: Ctx, comModelo: boolean): string {
 }
 
 /** Botão "Comparar com outra marca/outro modelo", logo abaixo do cabeçalho. */
-function botaoComparar(aba: "marcas" | "modelos", chave: string): string {
+function botaoComparar(
+  aba: "marcas" | "modelos",
+  chave: string,
+  comModelo = false,
+): string {
   const texto =
     aba === "marcas" ? "Comparar com outra marca" : "Comparar com outro modelo";
   return (
     '<p class="municipio-comparar"><a class="cmp-link-cidade" href="' +
-    esc(hashCompararMM(aba, [chave])) +
+    esc(
+      hashCompararMM(aba, [chave], {
+        comModelo: comModelo && aba === "marcas",
+      }),
+    ) +
     '">' +
     texto +
     "</a></p>"
@@ -720,13 +728,14 @@ function faixaVizinhasExclusivas(
   indice: IndiceMM,
   marcaSlug: string,
   info: ItemCatalogoExclusivo,
+  comModelo = false,
 ): string {
-  const viz = vizinhasExclusivas(indice, marcaSlug);
+  const viz = vizinhasExclusivas(indice, marcaSlug, 6, comModelo);
   if (!viz || !viz.vizinhas.length) return "";
   const chips = viz.vizinhas
     .map(
       (v) =>
-        `<a class="exc-vizinha-chip" href="${hashMarca(v.slug)}">${esc(v.nome)} (${formatarInteiro(v.total)})</a>`,
+        `<a class="exc-vizinha-chip" href="${hashMarca(v.slug, { comModelo })}">${esc(v.nome)} (${formatarInteiro(v.total)})</a>`,
     )
     .join("");
   const comparar = viz.compararConcorrentes
@@ -744,13 +753,17 @@ function faixaVizinhasExclusivas(
 }
 
 /** Faixa compacta com marcas do mesmo grupo e frota parecida (marcas fora de Exclusivos). */
-function faixaMarcasVizinhas(indice: IndiceMM, marcaSlug: string): string {
-  const viz = marcasVizinhas(indice, marcaSlug);
+function faixaMarcasVizinhas(
+  indice: IndiceMM,
+  marcaSlug: string,
+  comModelo = false,
+): string {
+  const viz = marcasVizinhas(indice, marcaSlug, 6, comModelo);
   if (!viz || !viz.vizinhas.length) return "";
   const chips = viz.vizinhas
     .map(
       (v) =>
-        `<a class="exc-vizinha-chip" href="${hashMarca(v.slug)}">${esc(v.nome)} (${formatarInteiro(v.total)})</a>`,
+        `<a class="exc-vizinha-chip" href="${hashMarca(v.slug, { comModelo })}">${esc(v.nome)} (${formatarInteiro(v.total)})</a>`,
     )
     .join("");
   const comparar = viz.compararVizinhas
@@ -885,7 +898,7 @@ export async function renderizarMarca(
       `<p class="municipio-sub">Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}</p>` +
       seloExclusivo(exclusivos, marca.total) +
       `</header>` +
-      botaoComparar("marcas", marca.slug) +
+      botaoComparar("marcas", marca.slug, comModelo) +
       cartoes([
         [
           "Veículos no Brasil",
@@ -912,8 +925,8 @@ export async function renderizarMarca(
       ]) +
       `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>` +
       (exclusivos
-        ? faixaVizinhasExclusivas(indice, marca.slug, exclusivos)
-        : faixaMarcasVizinhas(indice, marca.slug)) +
+        ? faixaVizinhasExclusivas(indice, marca.slug, exclusivos, comModelo)
+        : faixaMarcasVizinhas(indice, marca.slug, comModelo)) +
       secaoModelosDaMarca(c, comModelo) +
       secaoGeografia(c) +
       secaoCidades(c) +
@@ -933,7 +946,7 @@ export async function renderizarMarca(
             marca.slug,
           );
           if (!slugSorteado) return;
-          window.location.hash = hashMarca(slugSorteado);
+          window.location.hash = hashMarca(slugSorteado, { comModelo });
         });
     }
     container

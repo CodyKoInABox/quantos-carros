@@ -82,6 +82,7 @@ describe("rotas de marca e modelo", () => {
   });
   it("monta os hashes", () => {
     expect(hashMarca("mercedes-benz")).toBe("#/marca/mercedes-benz");
+    expect(hashMarca("bugatti", { comModelo: false })).toBe("#/marca/bugatti");
     expect(hashMarca("bugatti", { comModelo: true })).toBe(
       "#/marca/bugatti?com_modelo=1",
     );

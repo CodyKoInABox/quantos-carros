@@ -250,6 +250,20 @@ describe("marcasVizinhas", () => {
     );
   });
 
+  it("propaga ?com_modelo=1 em compararVizinhas e não polui quando desligado", () => {
+    const sem = marcasVizinhas(indice, "alvo");
+    const com = marcasVizinhas(indice, "alvo", 6, true);
+    expect(sem!.compararVizinhas).toBe(
+      hashCompararMM("marcas", ["alvo", "media-a", "media-b"]),
+    );
+    expect(sem!.compararVizinhas).not.toContain("com_modelo");
+    expect(com!.compararVizinhas).toBe(
+      hashCompararMM("marcas", ["alvo", "media-a", "media-b"], {
+        comModelo: true,
+      }),
+    );
+  });
+
   it("retorna null para slug desconhecido", () => {
     expect(marcasVizinhas(indice, "nao-existe")).toBeNull();
   });
