@@ -82,7 +82,7 @@ describe("PRESETS_RANKING_ESTADOS", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const p of PRESETS_RANKING_ESTADOS) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
-      expect(p.ordem).toBe("desc");
+      expect(p.ordem).toEqual({ coluna: "valor", crescente: false });
       expect(p).toHaveProperty("indicador");
       expect(p).toHaveProperty("tipo");
     }
@@ -97,7 +97,7 @@ describe("presetRankingEstadosAtivo", () => {
           estado({
             indicador: p.indicador,
             tipo: p.tipo,
-            ordem: p.ordem,
+            ordem: p.ordem.crescente ? "asc" : "desc",
           }),
         ),
         p.id,

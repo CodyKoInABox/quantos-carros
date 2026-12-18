@@ -27,11 +27,14 @@ import {
   FAIXAS_POPULACAO,
   FAIXAS_PORTE,
   FILTROS_REGIAO_MUNICIPIOS,
+  ORDENS_RANKING_MUNICIPIOS,
   PRESETS_RANKING_MUNICIPIOS,
   aoMudarIndicador,
   aoMudarTipo,
   aplicarPresetRankingMunicipios,
   csvRankingMunicipios,
+  direcaoInicialOrdemMunicipios,
+  ehColunaOrdemMunicipios,
   filtrarLinhasRanking,
   hashRankingMunicipios,
   indicadoresParaTipo,
@@ -39,7 +42,9 @@ import {
   infoIndicadorEstado,
   montarRankingMunicipios,
   nomeArquivoCsv,
+  normalizarOrdemMunicipios,
   presetRankingMunicipiosAtivo,
+  proximaOrdemMunicipios,
   reconciliarRegiaoUf,
   reconciliarTipoIndicador,
   regiaoEfetiva,
@@ -48,6 +53,8 @@ import {
   rotuloTipo,
 } from "./ranking-municipios";
 import type {
+  ColunaOrdemMunicipios,
+  EstadoOrdemMunicipios,
   EstadoRankingMunicipios,
   ExtrasRanking,
   IndicadorMunicipios,
@@ -263,13 +270,9 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
         "</option>",
     ).join("") +
     "</select></label>" +
-    '<label>Ordem <select id="rm-ordem">' +
-    '<option value="desc"' +
-    sel(e.ordem === "desc") +
-    ">Maiores primeiro</option>" +
-    '<option value="asc"' +
-    sel(e.ordem === "asc") +
-    ">Menores primeiro</option>" +
+    '<label class="controle br-ordem-seletor rm-ordem-seletor"><span>Ordenar por</span>' +
+    '<select id="rm-ordem" aria-label="Ordenar municípios">' +
+    opcoesOrdemMunicipios(e, tipos) +
     "</select></label>" +
     '<input type="search" id="rm-busca" placeholder="Encontrar município…" aria-label="Filtrar municípios no ranking" autocomplete="off" value="' +
     esc(consultaLocal) +
@@ -283,6 +286,77 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
       : "") +
     "</div>"
   );
+}
+
+/** Colunas disponíveis no seletor (oculta "Veículos" quando já é o indicador). */
+function colunasOrdemDisponiveis(
+  e: EstadoRankingMunicipios,
+): readonly ColunaOrdemMunicipios[] {
+  if (e.indicador === "total") {
+    return ORDENS_RANKING_MUNICIPIOS.map((o) => o.valor).filter(
+      (c) => c !== "total",
+    );
+  }
+  return ORDENS_RANKING_MUNICIPIOS.map((o) => o.valor);
+}
+
+function opcoesOrdemMunicipios(
+  e: EstadoRankingMunicipios,
+  tipos: readonly Tipo[],
+): string {
+  const ordem = normalizarOrdemMunicipios(e.ordem);
+  return colunasOrdemDisponiveis(e)
+    .map((c) => {
+      const base = ORDENS_RANKING_MUNICIPIOS.find((o) => o.valor === c)!;
+      const rotulo =
+        c === "valor" ? infoIndicadorEstado(e, tipos).coluna : base.rotulo;
+      return (
+        '<option value="' +
+        c +
+        '"' +
+        (c === ordem.coluna ? " selected" : "") +
+        ">" +
+        esc(rotulo) +
+        "</option>"
+      );
+    })
+    .join("");
+}
+
+function botaoOrdemMunicipios(
+  coluna: ColunaOrdemMunicipios,
+  atual: EstadoOrdemMunicipios,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = coluna === atual.coluna;
+  const aria = ativo ? (atual.crescente ? "ascending" : "descending") : "none";
+  return (
+    '<th scope="col"' +
+    (numerico ? ' class="num"' : "") +
+    ' aria-sort="' +
+    aria +
+    '">' +
+    '<button type="button" class="br-ordenar rm-ordenar' +
+    (numerico ? "" : " lug-mun-ordenar-nome") +
+    (ativo ? " ativo" : "") +
+    '" data-ordem="' +
+    coluna +
+    '" aria-description="Ordenável">' +
+    esc(rotulo) +
+    (ativo
+      ? ' <span aria-hidden="true">' + (atual.crescente ? "▲" : "▼") + "</span>"
+      : "") +
+    "</button></th>"
+  );
+}
+
+function rotuloDirecaoOrdem(ordem: EstadoOrdemMunicipios): string {
+  const o = normalizarOrdemMunicipios(ordem);
+  if (o.coluna === "municipio" || o.coluna === "uf") {
+    return o.crescente ? "A–Z" : "Z–A";
+  }
+  return o.crescente ? "menores primeiro" : "maiores primeiro";
 }
 
 function linhaHtml(
@@ -332,16 +406,18 @@ function tabela(
   tipos: readonly Tipo[],
 ): string {
   const info = infoIndicadorEstado(e, tipos);
+  const ordem = normalizarOrdemMunicipios(e.ordem);
   const mostradas = linhas.slice(0, n);
   const cab =
-    '<tr><th scope="col">Município</th><th scope="col">UF</th>' +
-    '<th scope="col" class="num">' +
-    esc(info.coluna) +
-    "</th>" +
+    "<tr>" +
+    botaoOrdemMunicipios("municipio", ordem, "Município", false) +
+    botaoOrdemMunicipios("uf", ordem, "UF", false) +
+    botaoOrdemMunicipios("valor", ordem, info.coluna) +
     (e.indicador === "total"
       ? ""
-      : '<th scope="col" class="num">Veículos</th>') +
-    '<th scope="col" class="num">População</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr>';
+      : botaoOrdemMunicipios("total", ordem, "Veículos")) +
+    botaoOrdemMunicipios("populacao", ordem, "População") +
+    '<th scope="col"><span class="sr-only">Gráfico</span></th></tr>';
   if (linhas.length === 0) {
     if (filtrado)
       return (
@@ -534,7 +610,12 @@ function notas(
     itens.push(
       "Elétricos e híbridos: veículos com combustível elétrico ou híbrido (inclusive híbrido plug-in e flex híbrido), como % da frota do município no arquivo de combustível da SENATRAN.",
     );
-  if (e.pop === 0 && !e.porte && (e.indicador !== "total" || e.ordem === "asc"))
+  const ordem = normalizarOrdemMunicipios(e.ordem);
+  if (
+    e.pop === 0 &&
+    !e.porte &&
+    (e.indicador !== "total" || (ordem.coluna === "valor" && ordem.crescente))
+  )
     itens.push(
       "Municípios muito pequenos podem ter valores extremos; use o porte (faixa populacional) para comparar cidades de porte parecido.",
     );
@@ -605,8 +686,9 @@ export async function renderizarRankingMunicipios(
     let n = visiveis.get(chave) ?? PASSO;
     const lugar = rotuloEscopo(e, dados.meta.ufs);
     const info = infoIndicadorEstado(e, tipos);
+    const ordemAtiva = normalizarOrdemMunicipios(e.ordem);
     const maxBarra =
-      e.ordem === "desc"
+      ordemAtiva.coluna === "valor" && !ordemAtiva.crescente
         ? (r.linhas[0]?.valor ?? 0)
         : Math.max(0, ...r.linhas.map((l) => l.valor!));
     const linhasFiltradas = () => {
@@ -642,6 +724,14 @@ export async function renderizarRankingMunicipios(
       if (cartao) atualizarCacheCartaoRanking({ dados: cartao });
       else limparCacheCartaoRanking();
       atualizarBotoesCartao(!!cartao);
+    };
+    const mudar = (parcial: Partial<EstadoRankingMunicipios>) => {
+      const proximo = { ...e, ...parcial };
+      window.location.hash = hashRankingMunicipios({
+        ...proximo,
+        ...reconciliarRegiaoUf(proximo.regiao, proximo.uf),
+        ...reconciliarTipoIndicador(proximo.tipo, proximo.indicador),
+      });
     };
     const desenharTabela = () => {
       const filtradas = linhasFiltradas();
@@ -687,6 +777,13 @@ export async function renderizarRankingMunicipios(
         desenharTabela();
         busca?.focus();
       });
+      alvo.querySelectorAll<HTMLButtonElement>(".rm-ordenar").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = btn.getAttribute("data-ordem") ?? "";
+          if (!ehColunaOrdemMunicipios(v)) return;
+          mudar({ ordem: proximaOrdemMunicipios(ordemAtiva, v) });
+        });
+      });
     };
     const ampliar = (novo: number) => {
       n = novo;
@@ -702,21 +799,14 @@ export async function renderizarRankingMunicipios(
       '<p class="municipio-sub">' +
       esc(info.rotulo) +
       " · " +
-      (e.ordem === "asc" ? "menores primeiro" : "maiores primeiro") +
+      rotuloDirecaoOrdem(ordemAtiva) +
       "</p></header>" +
       controles(dados, e) +
+      '<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha a ordem ativa.</p>' +
       "<div data-rm-resultado></div>" +
       notas(r, e, dados, extras.periodo);
     desenharTabela();
 
-    const mudar = (parcial: Partial<EstadoRankingMunicipios>) => {
-      const proximo = { ...e, ...parcial };
-      window.location.hash = hashRankingMunicipios({
-        ...proximo,
-        ...reconciliarRegiaoUf(proximo.regiao, proximo.uf),
-        ...reconciliarTipoIndicador(proximo.tipo, proximo.indicador),
-      });
-    };
     const ligarSelect = (
       sel: string,
       ler: (v: string) => Partial<EstadoRankingMunicipios>,
@@ -755,7 +845,15 @@ export async function renderizarRankingMunicipios(
     });
     ligarSelect("#rm-porte", (v) => ({ porte: v as PorteMunicipio }));
     ligarSelect("#rm-pop", (v) => ({ pop: Number(v) || 0 }));
-    ligarSelect("#rm-ordem", (v) => ({ ordem: v === "asc" ? "asc" : "desc" }));
+    ligarSelect("#rm-ordem", (v) => {
+      if (!ehColunaOrdemMunicipios(v)) return {};
+      return {
+        ordem: {
+          coluna: v,
+          crescente: direcaoInicialOrdemMunicipios(v),
+        },
+      };
+    });
 
     // Busca e favoritas: só redesenham a tabela (foco em #rm-busca permanece).
     container

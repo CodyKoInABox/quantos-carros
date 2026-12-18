@@ -2452,7 +2452,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
             uf: null,
             pop: 0,
             porte: "",
-            ordem: "desc",
+            ordem: { coluna: "valor", crescente: false },
           }),
         )}">Ranking de municípios</a> · ${linkDestaques}`;
   const compararLugar =

@@ -214,7 +214,7 @@ function verRanking(
       uf,
       pop,
       porte: "",
-      ordem,
+      ordem: { coluna: "valor", crescente: ordem === "asc" },
     }),
   )}">Ver ranking</a>`;
 }

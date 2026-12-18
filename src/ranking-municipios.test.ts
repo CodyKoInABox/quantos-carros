@@ -8,6 +8,8 @@ import {
   ESTADO_PADRAO,
   FAIXAS_POPULACAO,
   FAIXAS_PORTE,
+  ORDEM_MUNICIPIOS_PADRAO,
+  ORDENS_RANKING_MUNICIPIOS,
   POP_PRESET_RANKING,
   PRESETS_RANKING_MUNICIPIOS,
   SLUGS_ELETRICOS,
@@ -17,6 +19,8 @@ import {
   campoCsv,
   crescimentoPorCodigo,
   csvRankingMunicipios,
+  direcaoInicialOrdemMunicipios,
+  ehColunaOrdemMunicipios,
   ehRotaRankingMunicipios,
   eletricosPorCodigo,
   filtrarLinhasRanking,
@@ -29,18 +33,23 @@ import {
   montarRankingMunicipios,
   municipioNoPorte,
   nomeArquivoCsv,
+  normalizarOrdemMunicipios,
+  ordenarLinhasRankingMunicipios,
   porteDaPopulacao,
   presetRankingMunicipiosAtivo,
+  proximaOrdemMunicipios,
   reconciliarRegiaoUf,
   reconciliarTipoIndicador,
   regiaoEfetiva,
   resolverTipoColuna,
   resumirLinhasRanking,
   rotuloEscopo,
+  serializarOrdemMunicipios,
   thTipoRankingMunicipios,
   tituloLinkTipoRanking,
 } from "./ranking-municipios";
 import type {
+  EstadoOrdemMunicipios,
   EstadoRankingMunicipios,
   LinhaRankingMunicipio,
   PorteMunicipio,
@@ -70,9 +79,22 @@ const extras = {
   combustivel: { mapa: combustivelMapa, categorias },
 };
 const estado = (
-  p: Partial<EstadoRankingMunicipios> = {},
-): EstadoRankingMunicipios => ({ ...ESTADO_PADRAO, ...p });
+  p: Partial<Omit<EstadoRankingMunicipios, "ordem">> & {
+    ordem?: EstadoOrdemMunicipios | "asc" | "desc";
+  } = {},
+): EstadoRankingMunicipios => {
+  const { ordem, ...rest } = p;
+  return {
+    ...ESTADO_PADRAO,
+    ...rest,
+    ...(ordem !== undefined ? { ordem: normalizarOrdemMunicipios(ordem) } : {}),
+  };
+};
 const col = (nome: string) => frota.colunas.indexOf(nome);
+const ordemAsc: EstadoOrdemMunicipios = {
+  coluna: "valor",
+  crescente: true,
+};
 
 describe("PRESETS_RANKING_MUNICIPIOS", () => {
   it("tem 6 presets com ids únicos, rótulos e pop canônico", () => {
@@ -93,7 +115,7 @@ describe("PRESETS_RANKING_MUNICIPIOS", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const p of PRESETS_RANKING_MUNICIPIOS) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
-      expect(p.ordem).toBe("desc");
+      expect(p.ordem).toEqual(ORDEM_MUNICIPIOS_PADRAO);
     }
     expect(PRESETS_RANKING_MUNICIPIOS[0]).toMatchObject({
       id: "frota-total",
@@ -231,7 +253,7 @@ describe("aplicarPresetRankingMunicipios", () => {
       ...base,
       indicador: "automoveis-por-mil",
       tipo: "TOTAL",
-      ordem: "desc",
+      ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
       pop: POP_PRESET_RANKING,
     });
     expect(lerEstadoRankingMunicipios(hashRankingMunicipios(aplicado))).toEqual(
@@ -253,7 +275,7 @@ describe("aplicarPresetRankingMunicipios", () => {
       ...comUf,
       indicador: "tipo-pct",
       tipo: "CAMINHAO",
-      ordem: "desc",
+      ordem: { ...ORDEM_MUNICIPIOS_PADRAO },
       pop: 0,
     });
     expect(lerEstadoRankingMunicipios(hashRankingMunicipios(comPorte))).toEqual(
@@ -727,6 +749,19 @@ describe("estado na URL", () => {
     ).toBe(
       "#/ranking/municipios?indicador=motos-pct&uf=rj&porte=100k-500k&ordem=asc",
     );
+    expect(
+      hashRankingMunicipios(
+        estado({ ordem: { coluna: "municipio", crescente: true } }),
+      ),
+    ).toBe("#/ranking/municipios?ordem=municipio");
+    expect(
+      hashRankingMunicipios(
+        estado({ ordem: { coluna: "populacao", crescente: true } }),
+      ),
+    ).toBe("#/ranking/municipios?ordem=populacao&dir=asc");
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?ordem=uf&dir=desc"),
+    ).toEqual(estado({ ordem: { coluna: "uf", crescente: false } }));
   });
 
   it("UF prevalece e omite região redundante na URL", () => {
@@ -789,7 +824,9 @@ describe("estado na URL", () => {
       lerEstadoRankingMunicipios(
         "#/ranking/municipios?porte=100k-500k&regiao=sudeste&ordem=asc",
       ),
-    ).toEqual(estado({ porte: "100k-500k", regiao: "sudeste", ordem: "asc" }));
+    ).toEqual(
+      estado({ porte: "100k-500k", regiao: "sudeste", ordem: ordemAsc }),
+    );
   });
 
   it("mantém as rotas antigas de marcas e modelos", () => {
@@ -1222,7 +1259,7 @@ describe("tipo de veículo (SENATRAN)", () => {
       uf: null,
       pop: 0,
       porte: "",
-      ordem: "desc",
+      ordem: ORDEM_MUNICIPIOS_PADRAO,
     });
     const reg = lerEstadoRankingMunicipios(
       hrefRankingTipoVeiculo("CAMINHAO", { regiao: "nordeste" }),
@@ -1448,5 +1485,273 @@ describe("resumirLinhasRanking", () => {
     const mediaSimples = (100 + 500) / 2; // taxas individuais 100 e 500
     expect(r.porMil).toBeCloseTo(agregada, 9);
     expect(r.porMil).not.toBeCloseTo(mediaSimples, 1);
+  });
+});
+
+describe("ordenarLinhasRankingMunicipios / proximaOrdemMunicipios", () => {
+  const base = (): LinhaRankingMunicipio[] => [
+    {
+      codigo: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      populacao: 11_000_000,
+      total: 9000,
+      valor: 90,
+      posicao: 0,
+    },
+    {
+      codigo: "3304557",
+      nome: "Rio de Janeiro",
+      uf: "RJ",
+      populacao: 6_000_000,
+      total: 5000,
+      valor: 50,
+      posicao: 0,
+    },
+    {
+      codigo: "2304400",
+      nome: "Fortaleza",
+      uf: "CE",
+      populacao: 2_500_000,
+      total: 3000,
+      valor: 80,
+      posicao: 0,
+    },
+    {
+      codigo: "4106902",
+      nome: "Curitiba",
+      uf: "PR",
+      populacao: 1_800_000,
+      total: 4000,
+      valor: null,
+      posicao: 0,
+    },
+  ];
+
+  const codigos = (ordem: EstadoOrdemMunicipios | "asc" | "desc") =>
+    ordenarLinhasRankingMunicipios(base(), ordem).map((l) => l.codigo);
+
+  it("lista todas as colunas ordenáveis com direção padrão", () => {
+    expect(ORDENS_RANKING_MUNICIPIOS.map((o) => o.valor)).toEqual([
+      "valor",
+      "total",
+      "populacao",
+      "municipio",
+      "uf",
+    ]);
+    expect(ehColunaOrdemMunicipios("valor")).toBe(true);
+    expect(ehColunaOrdemMunicipios("xyz")).toBe(false);
+    expect(direcaoInicialOrdemMunicipios("municipio")).toBe(true);
+    expect(direcaoInicialOrdemMunicipios("valor")).toBe(false);
+    expect(ORDEM_MUNICIPIOS_PADRAO).toEqual({
+      coluna: "valor",
+      crescente: false,
+    });
+  });
+
+  it("ordena cada coluna em asc e desc", () => {
+    expect(codigos(ORDEM_MUNICIPIOS_PADRAO)).toEqual([
+      "3550308",
+      "2304400",
+      "3304557",
+      "4106902",
+    ]);
+    expect(codigos({ coluna: "valor", crescente: true })).toEqual([
+      "3304557",
+      "2304400",
+      "3550308",
+      "4106902",
+    ]);
+    // totais: SP 9000, Rio 5000, Curitiba 4000, Fortaleza 3000
+    expect(codigos({ coluna: "total", crescente: false })).toEqual([
+      "3550308",
+      "3304557",
+      "4106902",
+      "2304400",
+    ]);
+    expect(codigos({ coluna: "total", crescente: true })).toEqual([
+      "2304400",
+      "4106902",
+      "3304557",
+      "3550308",
+    ]);
+    expect(codigos({ coluna: "populacao", crescente: false })).toEqual([
+      "3550308",
+      "3304557",
+      "2304400",
+      "4106902",
+    ]);
+    expect(codigos({ coluna: "municipio", crescente: true })).toEqual([
+      "4106902",
+      "2304400",
+      "3304557",
+      "3550308",
+    ]);
+    expect(codigos({ coluna: "municipio", crescente: false })).toEqual([
+      "3550308",
+      "3304557",
+      "2304400",
+      "4106902",
+    ]);
+    expect(codigos({ coluna: "uf", crescente: true })).toEqual([
+      "2304400",
+      "4106902",
+      "3304557",
+      "3550308",
+    ]);
+    expect(codigos({ coluna: "uf", crescente: false })).toEqual([
+      "3550308",
+      "3304557",
+      "4106902",
+      "2304400",
+    ]);
+  });
+
+  it("nulos do indicador ficam no fim em qualquer direção", () => {
+    const desc = ordenarLinhasRankingMunicipios(base(), {
+      coluna: "valor",
+      crescente: false,
+    });
+    const asc = ordenarLinhasRankingMunicipios(base(), {
+      coluna: "valor",
+      crescente: true,
+    });
+    expect(desc[desc.length - 1]!.codigo).toBe("4106902");
+    expect(asc[asc.length - 1]!.codigo).toBe("4106902");
+    expect(desc[desc.length - 1]!.valor).toBeNull();
+  });
+
+  it("desempate determinístico: valor desc, nome A–Z, código", () => {
+    const empate: LinhaRankingMunicipio[] = [
+      {
+        codigo: "2",
+        nome: "Beta",
+        uf: "SP",
+        populacao: 100,
+        total: 50,
+        valor: 10,
+        posicao: 0,
+      },
+      {
+        codigo: "1",
+        nome: "Alfa",
+        uf: "SP",
+        populacao: 100,
+        total: 50,
+        valor: 10,
+        posicao: 0,
+      },
+      {
+        codigo: "3",
+        nome: "Alfa",
+        uf: "RJ",
+        populacao: 200,
+        total: 50,
+        valor: 20,
+        posicao: 0,
+      },
+    ];
+    expect(
+      ordenarLinhasRankingMunicipios(empate, {
+        coluna: "total",
+        crescente: false,
+      }).map((l) => l.codigo),
+    ).toEqual(["3", "1", "2"]);
+  });
+
+  it("não muta a lista original", () => {
+    const lista = base();
+    const copia = lista.map((l) => ({ ...l }));
+    ordenarLinhasRankingMunicipios(lista, {
+      coluna: "municipio",
+      crescente: true,
+    });
+    expect(lista).toEqual(copia);
+  });
+
+  it("proximaOrdem: 1º clique padrão; novo clique inverte; troca reinicia", () => {
+    const a = proximaOrdemMunicipios(ORDEM_MUNICIPIOS_PADRAO, "populacao");
+    expect(a).toEqual({ coluna: "populacao", crescente: false });
+    expect(proximaOrdemMunicipios(a, "populacao")).toEqual({
+      coluna: "populacao",
+      crescente: true,
+    });
+    const m = proximaOrdemMunicipios(ORDEM_MUNICIPIOS_PADRAO, "municipio");
+    expect(m).toEqual({ coluna: "municipio", crescente: true });
+    expect(proximaOrdemMunicipios(m, "municipio")).toEqual({
+      coluna: "municipio",
+      crescente: false,
+    });
+    expect(proximaOrdemMunicipios(m, "uf")).toEqual({
+      coluna: "uf",
+      crescente: true,
+    });
+  });
+
+  it("normalizar / serializar: legado asc|desc e colunas com dir", () => {
+    expect(normalizarOrdemMunicipios("asc")).toEqual(ordemAsc);
+    expect(normalizarOrdemMunicipios("desc")).toEqual(ORDEM_MUNICIPIOS_PADRAO);
+    expect(normalizarOrdemMunicipios("municipio")).toEqual({
+      coluna: "municipio",
+      crescente: true,
+    });
+    expect(serializarOrdemMunicipios(ORDEM_MUNICIPIOS_PADRAO)).toEqual({});
+    expect(serializarOrdemMunicipios(ordemAsc)).toEqual({ ordem: "asc" });
+    expect(
+      serializarOrdemMunicipios({ coluna: "municipio", crescente: true }),
+    ).toEqual({ ordem: "municipio" });
+    expect(
+      serializarOrdemMunicipios({ coluna: "populacao", crescente: true }),
+    ).toEqual({ ordem: "populacao", dir: "asc" });
+  });
+
+  it("CSV acompanha a ordem ativa da coluna", () => {
+    const e = estado({
+      uf: "RR",
+      ordem: { coluna: "municipio", crescente: true },
+    });
+    const r = montarRankingMunicipios(dados, e);
+    const csv = csvRankingMunicipios(r, e);
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(linhas.length).toBe(r.linhas.length + 1);
+    for (let i = 1; i < r.linhas.length; i++) {
+      expect(
+        r.linhas[i - 1]!.nome.localeCompare(r.linhas[i]!.nome, "pt-BR"),
+      ).toBeLessThanOrEqual(0);
+    }
+    expect(linhas[1]!).toContain(r.linhas[0]!.nome);
+    expect(nomeArquivoCsv(e)).toBe(
+      "ranking-municipios-total-rr-municipio-asc.csv",
+    );
+    expect(
+      nomeArquivoCsv(
+        estado({ ordem: { coluna: "populacao", crescente: false } }),
+      ),
+    ).toBe("ranking-municipios-total-brasil-populacao-desc.csv");
+  });
+
+  it("montarRankingMunicipios aplica a coluna escolhida", () => {
+    const porNome = montarRankingMunicipios(
+      dados,
+      estado({ uf: "AC", ordem: { coluna: "municipio", crescente: true } }),
+    );
+    for (let i = 1; i < porNome.linhas.length; i++) {
+      expect(
+        porNome.linhas[i - 1]!.nome.localeCompare(
+          porNome.linhas[i]!.nome,
+          "pt-BR",
+        ),
+      ).toBeLessThanOrEqual(0);
+    }
+    expect(porNome.linhas[0]!.posicao).toBe(1);
+    const porPop = montarRankingMunicipios(
+      dados,
+      estado({ uf: "AC", ordem: { coluna: "populacao", crescente: false } }),
+    );
+    for (let i = 1; i < porPop.linhas.length; i++) {
+      expect(porPop.linhas[i - 1]!.populacao).toBeGreaterThanOrEqual(
+        porPop.linhas[i]!.populacao,
+      );
+    }
   });
 });

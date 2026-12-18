@@ -48,6 +48,8 @@ import {
   ESTADO_PADRAO,
   filtrarLinhasRanking,
   montarRankingMunicipios,
+  normalizarOrdemMunicipios,
+  type EstadoOrdemMunicipios,
   type EstadoRankingMunicipios,
 } from "./ranking-municipios";
 import { formatarMes } from "./format";
@@ -66,8 +68,17 @@ const tipos = ordenarTipos(meta.tipos);
 const mesFmt = formatarMes(frota.mes);
 
 const estado = (
-  p: Partial<EstadoRankingMunicipios> = {},
-): EstadoRankingMunicipios => ({ ...ESTADO_PADRAO, ...p });
+  p: Partial<Omit<EstadoRankingMunicipios, "ordem">> & {
+    ordem?: EstadoOrdemMunicipios | "asc" | "desc";
+  } = {},
+): EstadoRankingMunicipios => {
+  const { ordem, ...rest } = p;
+  return {
+    ...ESTADO_PADRAO,
+    ...rest,
+    ...(ordem !== undefined ? { ordem: normalizarOrdemMunicipios(ordem) } : {}),
+  };
+};
 
 function mockCtx() {
   return {

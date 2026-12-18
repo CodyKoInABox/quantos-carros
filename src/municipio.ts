@@ -451,7 +451,7 @@ export function hrefPosicaoRankingMunicipio(
     uf: uf ? uf.toUpperCase() : null,
     pop: 0,
     porte: "",
-    ordem: "desc",
+    ordem: { coluna: "valor", crescente: false },
   });
 }
 
