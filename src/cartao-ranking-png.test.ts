@@ -36,6 +36,7 @@ import {
   type EstadoRankingEstados,
 } from "./ranking-estados";
 import {
+  deOrdemLegadaMM,
   ESTADO_MM_PADRAO,
   montarRankingMM,
   resumirRankingMM,
@@ -43,6 +44,7 @@ import {
   type EstadoRankingMM,
   type ItemRankingMM,
   type LinhaRankingMM,
+  type OrdemRankingMM,
 } from "./ranking-mm";
 import {
   ESTADO_PADRAO,
@@ -460,11 +462,29 @@ const marcasMM: ItemRankingMM[] = [
   { id: 5, nome: "Raro", chave: "raro", qtd: 12000 },
 ];
 
-const estadoMM = (p: Partial<EstadoRankingMM> = {}): EstadoRankingMM => ({
-  ...ESTADO_MM_PADRAO,
-  tipo: "modelos",
-  ...p,
-});
+const estadoMM = (
+  p: Omit<Partial<EstadoRankingMM>, "ordem"> & {
+    ordem?: EstadoRankingMM["ordem"] | OrdemRankingMM;
+  } = {},
+): EstadoRankingMM => {
+  const { ordem, ...rest } = p;
+  const base: EstadoRankingMM = {
+    ...ESTADO_MM_PADRAO,
+    tipo: "modelos",
+    ...rest,
+  };
+  if (ordem == null) return base;
+  if (
+    ordem === "mais-comuns" ||
+    ordem === "mais-novos" ||
+    ordem === "mais-antigos" ||
+    ordem === "mais-importados" ||
+    ordem === "mais-espalhados"
+  ) {
+    return { ...base, ...deOrdemLegadaMM(ordem) };
+  }
+  return { ...base, ordem };
+};
 
 describe("montarDadosCartaoRankingMM", () => {
   it("devolve null quando não há linhas ou visão geral", () => {
@@ -543,7 +563,7 @@ describe("montarDadosCartaoRankingMM", () => {
   it("formata valor conforme a ordem (novos, importados, espalhados)", () => {
     const base = { min: 0 as number | null };
     const casos: {
-      ordem: EstadoRankingMM["ordem"];
+      ordem: OrdemRankingMM;
       trechoValor: RegExp;
       trechoTitulo: string;
     }[] = [

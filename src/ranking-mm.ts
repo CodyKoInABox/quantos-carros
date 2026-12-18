@@ -25,12 +25,23 @@ import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
 import type { Histograma, IndiceMM } from "./mm";
 
 export type TipoRankingMM = "marcas" | "modelos";
+/** Critérios legados da URL (`?ordem=mais-novos`) e dos presets. */
 export type OrdemRankingMM =
   | "mais-comuns"
   | "mais-novos"
   | "mais-antigos"
   | "mais-importados"
   | "mais-espalhados";
+
+/** Direção da coluna ativa (`asc` | `desc`). */
+export type DirecaoOrdemMM = "asc" | "desc";
+
+/**
+ * Colunas clicáveis da tabela em `#/ranking` (abas Marcas / Modelos).
+ * `nome` = Marca ou Modelo; `qtd` = Quantidade.
+ */
+export type ColunaOrdemRankingMM =
+  "nome" | "qtd" | "idade" | "importados" | "municipios";
 
 export interface InfoOrdemMM {
   chave: OrdemRankingMM;
@@ -67,6 +78,97 @@ export const ORDENS_MM: readonly InfoOrdemMM[] = [
   },
 ];
 
+/** Opções do seletor e direção padrão no 1º clique (como em `#/ranking/estados`). */
+export const ORDENS_COLUNAS_MM: {
+  valor: ColunaOrdemRankingMM;
+  rotulo: string;
+  /** Direção do primeiro clique (texto: A–Z; numérico: maior → menor). */
+  ordem: DirecaoOrdemMM;
+  /** Precisa dos detalhes nacionais (indisponível em UF). */
+  detalhes: boolean;
+}[] = [
+  { valor: "qtd", rotulo: "Quantidade", ordem: "desc", detalhes: false },
+  { valor: "idade", rotulo: "Idade média", ordem: "desc", detalhes: true },
+  {
+    valor: "importados",
+    rotulo: "% importados",
+    ordem: "desc",
+    detalhes: true,
+  },
+  { valor: "municipios", rotulo: "Municípios", ordem: "desc", detalhes: true },
+  { valor: "nome", rotulo: "Nome (A–Z)", ordem: "asc", detalhes: false },
+];
+
+export function ehColunaOrdemRankingMM(v: string): v is ColunaOrdemRankingMM {
+  return ORDENS_COLUNAS_MM.some((o) => o.valor === v);
+}
+
+/** Direção do primeiro clique (numérico: desc; Nome: A–Z). */
+export function direcaoPadraoColunaRankingMM(
+  coluna: ColunaOrdemRankingMM,
+): DirecaoOrdemMM {
+  return ORDENS_COLUNAS_MM.find((o) => o.valor === coluna)?.ordem ?? "desc";
+}
+
+/**
+ * Próximo estado ao clicar num cabeçalho: 1º clique usa a direção padrão da
+ * coluna; novo clique na mesma coluna inverte. Trocar de coluna reinicia.
+ */
+export function proximaOrdemRankingMM(
+  atual: Pick<EstadoRankingMM, "ordenarPor" | "ordem">,
+  clicada: ColunaOrdemRankingMM,
+): Pick<EstadoRankingMM, "ordenarPor" | "ordem"> {
+  if (atual.ordenarPor === clicada) {
+    return {
+      ordenarPor: clicada,
+      ordem: atual.ordem === "asc" ? "desc" : "asc",
+    };
+  }
+  return {
+    ordenarPor: clicada,
+    ordem: direcaoPadraoColunaRankingMM(clicada),
+  };
+}
+
+/** Converte critério legado (`mais-novos`, …) em coluna + direção. */
+export function deOrdemLegadaMM(
+  legado: OrdemRankingMM,
+): Pick<EstadoRankingMM, "ordenarPor" | "ordem"> {
+  switch (legado) {
+    case "mais-comuns":
+      return { ordenarPor: "qtd", ordem: "desc" };
+    case "mais-novos":
+      return { ordenarPor: "idade", ordem: "asc" };
+    case "mais-antigos":
+      return { ordenarPor: "idade", ordem: "desc" };
+    case "mais-importados":
+      return { ordenarPor: "importados", ordem: "desc" };
+    case "mais-espalhados":
+      return { ordenarPor: "municipios", ordem: "desc" };
+  }
+}
+
+/**
+ * Se coluna+direção casam com um critério legado, devolve-o; senão `null`
+ * (ex.: Quantidade asc, Nome A–Z).
+ */
+export function paraOrdemLegadaMM(
+  e: Pick<EstadoRankingMM, "ordenarPor" | "ordem">,
+): OrdemRankingMM | null {
+  if (e.ordenarPor === "qtd" && e.ordem === "desc") return "mais-comuns";
+  if (e.ordenarPor === "idade" && e.ordem === "asc") return "mais-novos";
+  if (e.ordenarPor === "idade" && e.ordem === "desc") return "mais-antigos";
+  if (e.ordenarPor === "importados" && e.ordem === "desc")
+    return "mais-importados";
+  if (e.ordenarPor === "municipios" && e.ordem === "desc")
+    return "mais-espalhados";
+  return null;
+}
+
+export function colunaPrecisaDetalhesMM(coluna: ColunaOrdemRankingMM): boolean {
+  return ORDENS_COLUNAS_MM.find((o) => o.valor === coluna)?.detalhes ?? false;
+}
+
 export const MINIMOS_MM: readonly { valor: number; rotulo: string }[] = [
   { valor: 0, rotulo: "Todos" },
   { valor: 1000, rotulo: "≥ 1.000 veículos" },
@@ -82,7 +184,18 @@ export const PASSOS_MM: readonly number[] = [50, 100, 200];
 export interface EstadoRankingMM {
   /** null: visão padrão (as duas tabelas de sempre). */
   tipo: TipoRankingMM | null;
-  ordem: OrdemRankingMM;
+  /**
+   * Coluna pela qual ordenar. Padrão: quantidade.
+   * Na URL: `&ordenar=<coluna>` (omitido quando `qtd`); critérios legados
+   * (`?ordem=mais-novos`) ainda são lidos e gravados quando casam.
+   */
+  ordenarPor: ColunaOrdemRankingMM;
+  /**
+   * Direção da ordenação ativa.
+   * Na URL: `&ordem=asc|desc` (omitido no padrão da coluna), ou legado
+   * `?ordem=mais-novos` etc. sem `&ordenar=`.
+   */
+  ordem: DirecaoOrdemMM;
   /** Frota mínima; null = não escolhida (pode virar o mínimo automático). */
   min: number | null;
   q: string;
@@ -100,7 +213,8 @@ export interface EstadoRankingMM {
 
 export const ESTADO_MM_PADRAO: EstadoRankingMM = {
   tipo: null,
-  ordem: "mais-comuns",
+  ordenarPor: "qtd",
+  ordem: "desc",
   min: null,
   q: "",
   exclusivas: false,
@@ -220,9 +334,16 @@ export function infoOrdemMM(chave: OrdemRankingMM): InfoOrdemMM {
   return ORDENS_MM.find((o) => o.chave === chave)!;
 }
 
-/** Ordens disponíveis: no estado, só "mais comuns". */
+/** Ordens legadas disponíveis: no estado, só "mais comuns". */
 export function ordensDisponiveis(uf: string | null): readonly InfoOrdemMM[] {
   return uf ? ORDENS_MM.filter((o) => !o.detalhes) : ORDENS_MM;
+}
+
+/** Colunas disponíveis no seletor/cabeçalhos: no estado, só nome e quantidade. */
+export function colunasDisponiveisMM(
+  uf: string | null,
+): typeof ORDENS_COLUNAS_MM {
+  return uf ? ORDENS_COLUNAS_MM.filter((o) => !o.detalhes) : ORDENS_COLUNAS_MM;
 }
 
 /** Presets disponíveis: no estado, só os que não precisam de detalhes. */
@@ -234,21 +355,23 @@ export function presetsRankingMMDisponiveis(
 }
 
 /**
- * Id do preset disponível para `uf` cujo `tipo` e `ordem` casam com o estado,
+ * Id do preset disponível para `uf` cujo `tipo` e ordenação casam com o estado,
  * ou `null` se a combinação for customizada. Ignora `min` e `q`.
  */
 export function presetRankingMMAtivo(
   estado: EstadoRankingMM,
   uf: string | null,
 ): string | null {
+  const legado = paraOrdemLegadaMM(estado);
+  if (!legado) return null;
   for (const p of presetsRankingMMDisponiveis(uf)) {
-    if (p.tipo === estado.tipo && p.ordem === estado.ordem) return p.id;
+    if (p.tipo === estado.tipo && p.ordem === legado) return p.id;
   }
   return null;
 }
 
 /**
- * Aplica o preset mantendo a busca (`q`). Define `tipo`, `ordem` e `min`
+ * Aplica o preset mantendo a busca (`q`). Define `tipo`, coluna/direção e `min`
  * (`minimo` do preset). A restrição de UF fica em `presetsRankingMMDisponiveis`
  * (a UI só oferece os disponíveis).
  */
@@ -259,7 +382,7 @@ export function aplicarPresetRankingMM(
   return {
     ...estado,
     tipo: preset.tipo,
-    ordem: preset.ordem,
+    ...deOrdemLegadaMM(preset.ordem),
     min: preset.minimo,
   };
 }
@@ -272,16 +395,35 @@ export function lerEstadoRankingMM(hash: string): EstadoRankingMM {
   const p = new URLSearchParams(partesHash(hash)[1]);
   const tipo = p.get("tipo");
   if (tipo === "marcas" || tipo === "modelos") e.tipo = tipo;
-  const ordem = p.get("ordem");
-  if (ordem && ordensDisponiveis(uf).some((o) => o.chave === ordem))
-    e.ordem = ordem as OrdemRankingMM;
+  const ordenar = p.get("ordenar") ?? "";
+  const ordemParam = p.get("ordem");
+  if (ehColunaOrdemRankingMM(ordenar)) {
+    e.ordenarPor = ordenar;
+    if (ordemParam === "asc" || ordemParam === "desc") e.ordem = ordemParam;
+    else e.ordem = direcaoPadraoColunaRankingMM(ordenar);
+  } else if (
+    ordemParam &&
+    ordensDisponiveis(uf).some((o) => o.chave === ordemParam)
+  ) {
+    // Legado: `?ordem=mais-novos` etc.
+    Object.assign(e, deOrdemLegadaMM(ordemParam as OrdemRankingMM));
+  } else if (ordemParam === "asc" || ordemParam === "desc") {
+    // Sem `&ordenar=`: direção na coluna padrão (quantidade).
+    e.ordem = ordemParam;
+  }
+  // Em UF, colunas de detalhe não existem — volta para quantidade.
+  if (uf && colunaPrecisaDetalhesMM(e.ordenarPor)) {
+    e.ordenarPor = ESTADO_MM_PADRAO.ordenarPor;
+    e.ordem = ESTADO_MM_PADRAO.ordem;
+  }
   const min = p.get("min");
   if (min !== null && MINIMOS_MM.some((m) => m.valor === Number(min)))
     e.min = Number(min);
   e.exclusivas = lerFiltroExclusivasMM(p.get("exclusivas"));
   e.comModelo = p.get("com_modelo") === "1";
   const outros =
-    e.ordem !== "mais-comuns" ||
+    e.ordenarPor !== ESTADO_MM_PADRAO.ordenarPor ||
+    e.ordem !== ESTADO_MM_PADRAO.ordem ||
     e.min !== null ||
     e.exclusivas !== false ||
     e.comModelo ||
@@ -297,11 +439,7 @@ export function minimoEfetivo(e: EstadoRankingMM): number {
   if (e.min !== null) return e.min;
   // Exclusivas raramente passam de 10 mil — não aplicar o piso automático.
   if (e.exclusivas) return 0;
-  if (
-    e.ordem === "mais-novos" ||
-    e.ordem === "mais-antigos" ||
-    e.ordem === "mais-importados"
-  )
+  if (e.ordenarPor === "idade" || e.ordenarPor === "importados")
     return MINIMO_AUTOMATICO;
   return 0;
 }
@@ -310,17 +448,32 @@ export function minimoAutomaticoAplicado(e: EstadoRankingMM): boolean {
   return e.min === null && minimoEfetivo(e) > 0;
 }
 
-/** Hash do ranking; só escreve o que difere do padrão. */
+/** Hash do ranking; só escreve o que difere do padrão da coluna. */
 export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
   const base = uf ? "#/ranking/" + uf.toLowerCase() : "#/ranking";
   if (e.tipo === null) return base;
   const p = new URLSearchParams();
   p.set("tipo", e.tipo);
-  if (
-    e.ordem !== "mais-comuns" &&
-    ordensDisponiveis(uf).some((o) => o.chave === e.ordem)
-  )
-    p.set("ordem", e.ordem);
+  const ordenarPor =
+    uf && colunaPrecisaDetalhesMM(e.ordenarPor)
+      ? ESTADO_MM_PADRAO.ordenarPor
+      : ehColunaOrdemRankingMM(e.ordenarPor)
+        ? e.ordenarPor
+        : ESTADO_MM_PADRAO.ordenarPor;
+  const ordem =
+    uf && colunaPrecisaDetalhesMM(e.ordenarPor)
+      ? ESTADO_MM_PADRAO.ordem
+      : e.ordem;
+  const legado = paraOrdemLegadaMM({ ordenarPor, ordem });
+  if (legado && legado !== "mais-comuns") {
+    // Mantém URLs legadas (`?ordem=mais-novos`) quando a combinação casa.
+    p.set("ordem", legado);
+  } else if (ordenarPor !== ESTADO_MM_PADRAO.ordenarPor || ordem !== "desc") {
+    const padraoDir = direcaoPadraoColunaRankingMM(ordenarPor);
+    if (ordenarPor !== ESTADO_MM_PADRAO.ordenarPor)
+      p.set("ordenar", ordenarPor);
+    if (ordem !== padraoDir) p.set("ordem", ordem);
+  }
   if (e.min !== null) p.set("min", String(e.min));
   const exc = valorQueryExclusivasMM(e.exclusivas);
   if (exc) p.set("exclusivas", exc);
@@ -386,27 +539,70 @@ export interface LinhaRankingMM extends ItemRankingMM {
   valor: number | null;
 }
 
+/** Valor numérico da coluna ativa (null = indisponível). */
+export function valorDaColunaMM(
+  coluna: ColunaOrdemRankingMM,
+  l: ItemRankingMM,
+  d: DetalheMM | null,
+): number | null {
+  switch (coluna) {
+    case "nome":
+      return null;
+    case "qtd":
+      return l.qtd;
+    case "idade":
+      return d?.idade ?? null;
+    case "importados":
+      return d && l.qtd > 0 ? d.importados / l.qtd : null;
+    case "municipios":
+      return d?.municipios ?? null;
+  }
+}
+
+/** @deprecated Use `valorDaColunaMM` + `deOrdemLegadaMM`. */
 export function valorDaOrdem(
   ordem: OrdemRankingMM,
   l: ItemRankingMM,
   d: DetalheMM | null,
 ): number | null {
-  switch (ordem) {
-    case "mais-comuns":
-      return l.qtd;
-    case "mais-novos":
-    case "mais-antigos":
-      return d?.idade ?? null;
-    case "mais-importados":
-      return d && l.qtd > 0 ? d.importados / l.qtd : null;
-    case "mais-espalhados":
-      return d?.municipios ?? null;
-  }
+  return valorDaColunaMM(deOrdemLegadaMM(ordem).ordenarPor, l, d);
 }
 
 /**
- * Filtra (frota mínima e texto sem acentos) e ordena. Itens sem valor para a ordem
- * (ex.: idade não informada) ficam de fora e são contados em `semValor`.
+ * Comparador estável por coluna. Nulls no fim.
+ * Desempate: quantidade desc, depois nome A–Z, depois chave.
+ */
+export function compararLinhasRankingMM(
+  estado: Pick<EstadoRankingMM, "ordenarPor" | "ordem">,
+): (a: LinhaRankingMM, b: LinhaRankingMM) => number {
+  const coluna = ehColunaOrdemRankingMM(estado.ordenarPor)
+    ? estado.ordenarPor
+    : "qtd";
+  const crescente = estado.ordem === "asc";
+  const fator = crescente ? 1 : -1;
+  const desempate = (a: LinhaRankingMM, b: LinhaRankingMM) =>
+    b.qtd - a.qtd ||
+    a.nome.localeCompare(b.nome, "pt-BR") ||
+    a.chave.localeCompare(b.chave, "pt-BR");
+  return (a, b) => {
+    if (coluna === "nome") {
+      const c = a.nome.localeCompare(b.nome, "pt-BR");
+      return fator * c || a.chave.localeCompare(b.chave, "pt-BR");
+    }
+    const va = a.valor;
+    const vb = b.valor;
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    if (va !== vb) return fator * ((va as number) - (vb as number));
+    return desempate(a, b);
+  };
+}
+
+/**
+ * Filtra (frota mínima e texto sem acentos) e ordena. Itens sem valor para a
+ * coluna ativa (ex.: idade não informada) ficam de fora e são contados em
+ * `semValor`. Nulls no comparador vão ao fim; desempate determinístico.
  */
 export function montarRankingMM(
   itens: readonly ItemRankingMM[],
@@ -417,6 +613,7 @@ export function montarRankingMM(
   const min = minimoEfetivo(e);
   const q = normalizar(e.q);
   const lista = tipo === "marcas" ? detalhes?.marcas : detalhes?.modelos;
+  const coluna = ehColunaOrdemRankingMM(e.ordenarPor) ? e.ordenarPor : "qtd";
   const linhas: LinhaRankingMM[] = [];
   let semValor = 0;
   for (const it of itens) {
@@ -429,20 +626,14 @@ export function montarRankingMM(
     }
     if (q && !normalizar(it.nome).includes(q)) continue;
     const d = lista?.[it.id] ?? null;
-    const valor = valorDaOrdem(e.ordem, it, d);
-    if (valor === null) {
+    const valor = coluna === "nome" ? it.qtd : valorDaColunaMM(coluna, it, d);
+    if (coluna !== "nome" && valor === null) {
       semValor++;
       continue;
     }
     linhas.push({ ...it, pos: 0, detalhe: d, valor });
   }
-  const crescente = e.ordem === "mais-novos";
-  linhas.sort(
-    (a, b) =>
-      (crescente ? a.valor! - b.valor! : b.valor! - a.valor!) ||
-      b.qtd - a.qtd ||
-      a.nome.localeCompare(b.nome, "pt-BR"),
-  );
+  linhas.sort(compararLinhasRankingMM(e));
   linhas.forEach((l, i) => (l.pos = i + 1));
   return { linhas, semValor };
 }
@@ -614,6 +805,16 @@ export function csvRankingMM(
   return BOM_UTF8 + out.join("\r\n") + "\r\n";
 }
 
+/** Slug da ordenação ativa para nomes de arquivo (CSV/PNG). */
+export function slugOrdemArquivoMM(
+  e: Pick<EstadoRankingMM, "ordenarPor" | "ordem">,
+): string {
+  const legado = paraOrdemLegadaMM(e);
+  if (legado) return legado;
+  const padraoDir = direcaoPadraoColunaRankingMM(e.ordenarPor);
+  return e.ordenarPor + (e.ordem !== padraoDir ? "-" + e.ordem : "");
+}
+
 export function nomeArquivoCsvMM(
   uf: string | null,
   tipo: TipoRankingMM,
@@ -625,7 +826,7 @@ export function nomeArquivoCsvMM(
       "ranking",
       tipo,
       uf ? uf.toLowerCase() : "brasil",
-      e.ordem,
+      slugOrdemArquivoMM(e),
       min > 0 ? "min-" + min : null,
       sufixoArquivoExclusivasMM(e.exclusivas),
       e.comModelo ? "com-modelo" : null,
@@ -633,6 +834,21 @@ export function nomeArquivoCsvMM(
       .filter(Boolean)
       .join("-") + ".csv"
   );
+}
+
+/** Texto curto da ordenação ativa (resumo / cartão / subtítulo). */
+export function rotuloOrdemAtivaMM(
+  e: Pick<EstadoRankingMM, "ordenarPor" | "ordem" | "tipo">,
+): string {
+  const legado = paraOrdemLegadaMM(e);
+  if (legado) return infoOrdemMM(legado).rotulo;
+  if (e.ordenarPor === "nome") {
+    const quem = e.tipo === "marcas" ? "Marca" : "Modelo";
+    return e.ordem === "asc" ? `${quem} A–Z` : `${quem} Z–A`;
+  }
+  const col = ORDENS_COLUNAS_MM.find((o) => o.valor === e.ordenarPor);
+  const nome = col?.rotulo ?? e.ordenarPor;
+  return nome + (e.ordem === "asc" ? " · menor → maior" : " · maior → menor");
 }
 
 // ---------- detalhes nacionais (arquivos de marca) ----------

@@ -2940,7 +2940,8 @@ button.rm-csv {
 .br-ordenar.mm-modelos-ordenar-nome,
 .br-ordenar.exc-ordenar-nome,
 .br-ordenar.mun-hist-ordenar-nome,
-.br-ordenar.re-ordenar-nome {
+.br-ordenar.re-ordenar-nome,
+.br-ordenar.rmm-ordenar-nome {
   text-align: left;
 }
 
