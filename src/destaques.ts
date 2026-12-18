@@ -112,6 +112,7 @@ export type IdCartaoDestaque =
   | "alienacao-fiduciaria"
   | "restricao-judicial"
   | "restricao-roubo-furto"
+  | "sem-restricao"
   | "brancos"
   | "pesados"
   | "cor-predominante"
@@ -179,6 +180,11 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   },
   {
     id: "restricao-roubo-furto",
+    tema: "perfil-restricoes",
+    secao: "evolucao",
+  },
+  {
+    id: "sem-restricao",
     tema: "perfil-restricoes",
     secao: "evolucao",
   },
@@ -530,6 +536,10 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
     titulo: "Mais veículos com restrição de roubo/furto (%)",
     sinonimos: ["roubo", "furto", "restrição", "segurança"],
   },
+  "sem-restricao": {
+    titulo: "Mais veículos sem restrição (%)",
+    sinonimos: ["sem restrição", "livre", "quitado", "regular", "restrição"],
+  },
   brancos: {
     titulo: "Mais veículos brancos (%)",
     sinonimos: ["brancos", "cor branca"],
@@ -679,6 +689,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.restricaoJudicial);
     case "restricao-roubo-furto":
       return textoMunicipiosBusca(d.restricaoRouboFurto);
+    case "sem-restricao":
+      return textoMunicipiosBusca(d.semRestricao);
     case "brancos":
       return textoMunicipiosBusca(d.brancos);
     case "pesados":
@@ -1045,6 +1057,12 @@ export interface DestaquesCalculados {
    * real que `alienacaoFiduciaria` / `restricaoJudicial`.
    */
   restricaoRouboFurto: RecordeMunicipio[];
+  /**
+   * Mais veículos sem restrição (%) — categoria `sem-restricao` (≥ 50 mil
+   * hab.). Mesmo denominador de frota real que `alienacaoFiduciaria` /
+   * `restricaoJudicial` / `restricaoRouboFurto`.
+   */
+  semRestricao: RecordeMunicipio[];
   /**
    * Mais veículos brancos (%) — categoria `branca` em cor (≥ 50 mil hab.).
    * Denominador = frota total da dimensão cor (todas as cores, inclusive
@@ -1414,6 +1432,12 @@ export const SLUG_RESTRICAO_JUDICIAL = "restricao-judical";
  * furto”.
  */
 export const SLUG_RESTRICAO_ROUBO_FURTO = "restricao-por-roubo-e-furto";
+
+/**
+ * Sem restrição em `dim/meta.json` → `restricao`.
+ * Slug: `sem-restricao`; rótulo oficial “Sem restrição”.
+ */
+export const SLUG_SEM_RESTRICAO = "sem-restricao";
 
 /** Cor Branca em `dim/meta.json` → dimensão `cor`. */
 export const SLUG_BRANCA = "branca";
@@ -2368,6 +2392,18 @@ export function montarDestaques(
         )
       : [];
 
+  const semRestricao =
+    extras.restricao != null
+      ? topPorPctRestricaoSobreFrota(
+          dados,
+          extras.restricao.mapa,
+          extras.restricao.categorias,
+          SLUG_SEM_RESTRICAO,
+          3,
+          f,
+        )
+      : [];
+
   const brancos =
     extras.cor != null
       ? topPorPctCombustivel(
@@ -2469,6 +2505,7 @@ export function montarDestaques(
     alienacaoFiduciaria,
     restricaoJudicial,
     restricaoRouboFurto,
+    semRestricao,
     brancos,
     pesados,
     marcas,
