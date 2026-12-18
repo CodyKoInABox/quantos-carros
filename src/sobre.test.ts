@@ -198,7 +198,7 @@ describe("página sobre", () => {
       "em #/comparar, #/comparar/estados e #/comparar/regioes, botões Sortear comparação e Inverter ordem",
     );
     expect(html).toContain(
-      "em #/comparar/regioes, até 5 regiões simultâneas e atalho Todas as 5 regiões",
+      "em #/comparar/regioes, até 5 regiões simultâneas, atalho Todas as 5 regiões e atalho Comparar estados líderes (com ≥ 2 UFs líderes distintas)",
     );
     expect(html).toContain(
       "em modelos nunca sorteia &quot;Sem modelo informado&quot;",
@@ -207,7 +207,7 @@ describe("página sobre", () => {
 
   it("menciona filtros UF/favoritas em marca/modelo, Só exclusivas no município, país e top 25/CSV em exclusivos", () => {
     expect(html).toContain(
-      "na lista completa de cidades (Ver todas as N cidades), filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas —, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
+      "na lista completa de cidades (Ver todas as N cidades), filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas —, respeitando ?com_modelo=1; ?ord= na URL), filtros Estado (UF) e Só favoritas",
     );
     expect(html).toContain("Ver todas as marcas e Ver todos os modelos");
     expect(html).toContain(
@@ -244,7 +244,7 @@ describe("página sobre", () => {
 
   it("menciona Veículos por tipo, Marcas e modelos e Evolução da frota ordenáveis com CSV na ordem ativa", () => {
     expect(html).toContain(
-      "as tabelas Veículos por tipo, Marcas e modelos mais comuns e Evolução da frota (números em tabela) são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; o gráfico da evolução permanece cronológico)",
+      "as tabelas Veículos por tipo, Marcas e modelos mais comuns e Evolução da frota (números em tabela) são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; ?ord_marcas= / ?ord_modelos= nas tabelas de marcas/modelos; o gráfico da evolução permanece cronológico)",
     );
   });
 
@@ -256,22 +256,22 @@ describe("página sobre", () => {
 
   it("menciona Distribuição por tipo e Marcas/modelos ordenáveis em #/regiao e #/estado com CSV na ordem ativa", () => {
     expect(html).toContain(
-      "em #/regiao e #/estado, a Distribuição por tipo de veículo e as tabelas Marcas e modelos mais comuns também são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa)",
+      "em #/regiao e #/estado, a Distribuição por tipo de veículo e as tabelas Marcas e modelos mais comuns também são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; ?ord= na URL, preservando ?q=)",
     );
   });
 
   it("menciona tabelas ordenáveis em #/brasil (Regiões, Tipos, Top marcas e Top modelos) com CSV na ordem ativa", () => {
     expect(html).toContain(
-      "em #/brasil, as tabelas Regiões, Tipos, Top marcas e Top modelos são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; Estados já era)",
+      "em #/brasil, as tabelas Regiões, Tipos, Top marcas e Top modelos são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; Estados já era; ?ord= na URL, preservando ?q=)",
     );
   });
 
   it("menciona Por estado/Por região e modelos da marca ordenáveis com CSV na ordem ativa", () => {
     expect(html).toContain(
-      "as tabelas Por estado e Por região são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; o seletor Ordenar por continua para métricas avançadas)",
+      "as tabelas Por estado e Por região são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; ?ord= na URL, preservando ?q= e ?com_modelo=1; o seletor Ordenar por continua para métricas avançadas)",
     );
     expect(html).toContain(
-      "a tabela de modelos é ordenável pelos cabeçalhos (com Baixar CSV na ordem ativa)",
+      "a tabela de modelos é ordenável pelos cabeçalhos (com Baixar CSV na ordem ativa; ?ord=)",
     );
   });
 
@@ -280,7 +280,7 @@ describe("página sobre", () => {
       "em #/comparar, #/comparar/estados e #/comparar/regioes, botões Sortear comparação e Inverter ordem (preservando parâmetros de URL)",
     );
     expect(html).toContain(
-      "em #/comparar/regioes, até 5 regiões simultâneas e atalho Todas as 5 regiões",
+      "em #/comparar/regioes, até 5 regiões simultâneas, atalho Todas as 5 regiões e atalho Comparar estados líderes (com ≥ 2 UFs líderes distintas)",
     );
     expect(html).toContain(
       "botões Sortear duelo e Inverter ordem (2 marcas ou 2 modelos distintos do dataset, preferindo frota relevante; em marcas preserva ?com_modelo=1 e os demais parâmetros da URL; em modelos nunca sorteia &quot;Sem modelo informado&quot;)",
@@ -294,10 +294,23 @@ describe("página sobre", () => {
       "em #/comparar, atalho contextual Comparar os estados (com ≥ 2 UFs distintas)",
     );
     expect(html).toContain(
-      "em #/comparar/estados, atalho Comparar as regiões (com ≥ 2 regiões distintas)",
+      "em #/comparar/estados, atalho Comparar as regiões (com ≥ 2 regiões distintas) e atalho Comparar as capitais (com ≥ 2 capitais resolvidas)",
+    );
+    expect(html).toContain(
+      "em #/comparar/regioes, até 5 regiões simultâneas, atalho Todas as 5 regiões e atalho Comparar estados líderes (com ≥ 2 UFs líderes distintas)",
     );
     expect(html).toContain(
       "em #/comparar/modelos, atalho Comparar as marcas (preservando ?com_modelo=1)",
+    );
+    expect(html).toContain(
+      "em #/comparar/marcas, atalho Comparar modelos líderes (sempre sem &quot;Sem modelo informado&quot;, preservando ?com_modelo=1)",
+    );
+  });
+
+  it("menciona skip link Pular para o conteúdo sem alterar o hash SPA", () => {
+    expect(html).toContain("Pular para o conteúdo");
+    expect(html).toContain(
+      "foca a subpágina ou a área do mapa sem alterar o hash SPA",
     );
   });
 
@@ -420,7 +433,7 @@ describe("página sobre", () => {
       "refletido em lista, resumo, CSV, cartão PNG e Comparar top 2/3",
     );
     expect(html).toContain(
-      "em #/comparar/marcas, Ignorar &quot;Sem modelo informado&quot; (?com_modelo=1, refletido em totais, CSV e cartão PNG)",
+      "em #/comparar/marcas, atalho Comparar modelos líderes (sempre sem &quot;Sem modelo informado&quot;, preservando ?com_modelo=1) e Ignorar &quot;Sem modelo informado&quot; (?com_modelo=1, refletido em totais, CSV e cartão PNG)",
     );
     expect(html).toContain(
       "propaga nos links para #/marca e #/comparar/marcas",
@@ -511,7 +524,7 @@ describe("página sobre", () => {
   it("menciona Copiar resumo nas páginas de dados, rankings, comparadores e destaques", () => {
     expect(html).toContain("Copiar resumo");
     expect(html).toContain(
-      "Copiar resumo (texto curto + link direto) nas páginas de Brasil, região, estado, município, marca, modelo, exclusivos, nas 5 abas do Comparador, nas 3 páginas de ranking e em #/destaques, e também no cartão do município selecionado no mapa",
+      "Copiar resumo (texto curto + link direto) nas páginas de Brasil, região, estado, município, marca, modelo, exclusivos, nas 5 abas do Comparador, nas 3 páginas de ranking e em #/destaques, e também no cartão do município selecionado no mapa e no painel Favoritas do mapa",
     );
     expect(html).toContain(
       "em #/comparar, #/comparar/estados e #/comparar/regioes, botões Sortear comparação e Inverter ordem (preservando parâmetros de URL) e Copiar resumo",
@@ -528,14 +541,14 @@ describe("página sobre", () => {
 
   it("menciona ordenação clicável (aria-sort) nas 3 páginas de ranking", () => {
     expect(html).toContain(
-      "com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas), Comparar top 2/3 (acompanhando filtro e ordenação aria-sort), Copiar resumo, Ver no mapa",
+      "com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas; ?ord= na URL, preservando ?q=), Comparar top 2/3 (acompanhando filtro e ordenação aria-sort), Copiar resumo, Ver no mapa",
     );
     expect(html).toContain(
-      "ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas), Comparar top 2/3 (acompanhando filtro e ordenação; em modelos nunca inclui &quot;Sem modelo informado&quot;), Copiar resumo, filtro Só carros exclusivos",
+      "ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas; ?ord= na URL, preservando ?q= e ?com_modelo=1), Comparar top 2/3 (acompanhando filtro e ordenação; em modelos nunca inclui &quot;Sem modelo informado&quot;), Copiar resumo, filtro Só carros exclusivos",
     );
   });
 
-  it("menciona Baixar CSV no Perfil da frota e no painel Favoritas do mapa", () => {
+  it("menciona Baixar CSV no Perfil da frota e painel Favoritas completo (resumo, PNG, CSV)", () => {
     expect(html).toContain(
       "o Perfil da frota (combustível, cor e idade) tem Baixar CSV",
     );
@@ -543,7 +556,15 @@ describe("página sobre", () => {
     expect(html).toContain(
       "e o Perfil da frota tem Baixar CSV; a tabela Posição no ranking",
     );
-    expect(html).toContain("no painel Favoritas do mapa, Baixar CSV");
+    expect(html).toContain(
+      "no painel Favoritas do mapa, Copiar resumo, Cartão PNG 1200×630 e Baixar CSV",
+    );
+    expect(html).toContain(
+      "no cartão do município selecionado no mapa e no painel Favoritas do mapa",
+    );
+    expect(html).toContain(
+      "nas 5 abas do Comparador e no painel Favoritas do mapa",
+    );
   });
 
   it("menciona cartões de caminhões, ônibus, caminhonetes, fatia de automóveis e menor motorização em Destaques", () => {
@@ -552,11 +573,12 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, flex, etanol, alta potência, coleção, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, brancos e pesados em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, brancos e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
     expect(html).toContain("Mais veículos flex (%)");
     expect(html).toContain("Mais veículos a etanol (%)");
+    expect(html).toContain("Mais veículos a gasolina (%)");
     expect(html).toContain("Mais veículos de alta potência (200+ cv, %)");
     expect(html).toContain(
       "Mais veículos de coleção (por 100 mil hab. / placa preta)",
@@ -699,16 +721,34 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos <kbd>f</kbd> e <kbd>Esc</kbd>");
   });
 
-  it("menciona presets Flex, Financiados, Coleção e Roubo/furto no mapa (14 no total)", () => {
+  it("menciona presets Flex, Gasolina, Etanol, Financiados, Coleção, Roubo/furto, Sem restrição e Judicial no mapa (18 no total)", () => {
     expect(html).toContain("Diesel (% da frota)");
     expect(html).toContain("Alta potência (200+ cv)");
     expect(html).toContain("Flex (%)");
+    expect(html).toContain("Gasolina (%)");
+    expect(html).toContain("Etanol (%)");
     expect(html).toContain("Financiados (%)");
     expect(html).toContain("Coleção (%)");
     expect(html).toContain("Roubo/furto (%)");
-    expect(html).toContain("14 no total");
+    expect(html).toContain("Sem restrição (%)");
+    expect(html).toContain("Judicial (%)");
+    expect(html).toContain("18 no total");
+    expect(html).not.toContain("14 no total");
+    expect(html).not.toContain("16 no total");
     expect(html).not.toContain("12 no total");
     expect(html).not.toContain("10 no total");
+  });
+
+  it("menciona persistência de ordenação em ?ord= / ?ord_*= nas tabelas clicáveis", () => {
+    expect(html).toContain("?ord= na URL, preservando ?q=");
+    expect(html).toContain("?ord= na URL, preservando ?q= e ?com_modelo=1");
+    expect(html).toContain("?ord_marcas= / ?ord_modelos=");
+    expect(html).toContain(
+      "?ord_modelos= na aba ativa, Carros e Motos separados",
+    );
+    expect(html).toContain(
+      "?ord_cidades= na aba ativa, Carros e Motos separados",
+    );
   });
 
   it("menciona atalhos f, Esc no filtro, i, s, m, t, l, r, c e p", () => {
@@ -733,7 +773,7 @@ describe("página sobre", () => {
   it("menciona ordenação clicável e CSV na lista completa de cidades em marca/modelo", () => {
     expect(html).toContain("Ver todas as N cidades");
     expect(html).toContain(
-      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas —, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
+      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas —, respeitando ?com_modelo=1; ?ord= na URL), filtros Estado (UF) e Só favoritas",
     );
   });
 
