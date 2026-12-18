@@ -1250,6 +1250,14 @@ function htmlEvolucao(
   eixosPronto = false,
   tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
 ): string {
+  const notaCrescimento = (linhas: RecordeMunicipio[]) =>
+    juntarNotas(
+      periodo
+        ? `Variação do total de veículos (${esc(periodo)}). ${notaPiso()}`
+        : notaPiso(),
+      notaPisoRecorte(linhas, filtro),
+    );
+  const linkMapaCresc = `<a href="${esc(linkMapaCrescimento(window.location.pathname, filtro))}">Ver no mapa</a>`;
   const carregando =
     periodo === null
       ? cartaoCarregando(
@@ -1264,15 +1272,26 @@ function htmlEvolucao(
           formato: "pct-variacao",
           indicadorRanking: "crescimento",
           filtro,
-          nota: juntarNotas(
-            periodo
-              ? `Variação do total de veículos (${esc(periodo)}). ${notaPiso()}`
-              : notaPiso(),
-            notaPisoRecorte(d.crescimento, filtro),
-          ),
-          acoesExtra: [
-            `<a href="${esc(linkMapaCrescimento(window.location.pathname, filtro))}">Ver no mapa</a>`,
-          ],
+          nota: notaCrescimento(d.crescimento),
+          acoesExtra: [linkMapaCresc],
+        });
+  const carregandoMenor =
+    periodo === null
+      ? cartaoCarregando(
+          "menor-crescimento",
+          "Menor crescimento 2013 → 2026",
+          "Carregando a série histórica…",
+        )
+      : cartaoPodio({
+          id: "menor-crescimento",
+          titulo: "Menor crescimento 2013 → 2026",
+          linhas: d.menorCrescimento,
+          formato: "pct-variacao",
+          indicadorRanking: "crescimento",
+          filtro,
+          ordemRanking: "asc",
+          nota: notaCrescimento(d.menorCrescimento),
+          acoesExtra: [linkMapaCresc],
         });
   const elet = combustivelPronto
     ? cartaoPodio({
@@ -1527,6 +1546,7 @@ function htmlEvolucao(
     : cartaoCarregando("combustivel-predominante", tituloComb, "Carregando…");
   return (
     seTema(tema, "crescimento", carregando) +
+    seTema(tema, "menor-crescimento", carregandoMenor) +
     seTema(tema, "eletricos", elet) +
     seTema(tema, "diesel", diesel) +
     seTema(tema, "gnv", gnv) +

@@ -101,6 +101,7 @@ export type IdCartaoDestaque =
   | "caminhonetes-por-mil"
   | "caminhonetes-pct"
   | "crescimento"
+  | "menor-crescimento"
   | "eletricos"
   | "diesel"
   | "gnv"
@@ -158,6 +159,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   { id: "caminhonetes-por-mil", tema: "tipos-veiculo", secao: "municipios" },
   { id: "caminhonetes-pct", tema: "tipos-veiculo", secao: "municipios" },
   { id: "crescimento", tema: "frota-motorizacao", secao: "evolucao" },
+  { id: "menor-crescimento", tema: "frota-motorizacao", secao: "evolucao" },
   { id: "eletricos", tema: "combustivel", secao: "evolucao" },
   { id: "diesel", tema: "combustivel", secao: "evolucao" },
   { id: "gnv", tema: "combustivel", secao: "evolucao" },
@@ -471,6 +473,18 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
     titulo: "Maior crescimento 2013 → 2026",
     sinonimos: ["crescimento", "variação"],
   },
+  "menor-crescimento": {
+    titulo: "Menor crescimento 2013 → 2026",
+    sinonimos: [
+      "crescimento",
+      "menor",
+      "lento",
+      "estagnação",
+      "queda",
+      "evolução",
+      "histórico",
+    ],
+  },
   eletricos: {
     titulo: "Mais elétricos e híbridos (%)",
     sinonimos: ["elétricos", "híbridos", "eletrificação"],
@@ -643,6 +657,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.caminhonetesPct);
     case "crescimento":
       return textoMunicipiosBusca(d.crescimento);
+    case "menor-crescimento":
+      return textoMunicipiosBusca(d.menorCrescimento);
     case "eletricos":
       return textoMunicipiosBusca(d.eletricos);
     case "diesel":
@@ -972,6 +988,11 @@ export interface DestaquesCalculados {
    */
   menosVeiculosPorMil: RecordeMunicipio[];
   crescimento: RecordeMunicipio[];
+  /**
+   * Menor crescimento 2013 → 2026 (%) — mesmos critérios de `crescimento`
+   * (≥ 50 mil hab., frota inicial > 0), ordenação ascendente (inclui queda).
+   */
+  menorCrescimento: RecordeMunicipio[];
   eletricos: RecordeMunicipio[];
   /**
    * Mais veículos a diesel (%) — só a categoria `diesel` (≥ 50 mil hab.).
@@ -2214,6 +2235,19 @@ export function montarDestaques(
         )
       : [];
 
+  const menorCrescimento =
+    extras.historico != null
+      ? topDoRanking(
+          dados,
+          "crescimento",
+          POP_MINIMA_DESTAQUES,
+          3,
+          rankingExtras,
+          "asc",
+          f,
+        )
+      : [];
+
   const eletricos =
     extras.combustivel != null
       ? topDoRanking(
@@ -2424,6 +2458,7 @@ export function montarDestaques(
     caminhonetesPct,
     menosVeiculosPorMil,
     crescimento,
+    menorCrescimento,
     eletricos,
     diesel,
     gnv,

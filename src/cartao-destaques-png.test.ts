@@ -133,6 +133,7 @@ function baseDestaques(
     caminhonetesPct: [re("5100250", "Alta Floresta", "MT", 22.4)],
     menosVeiculosPorMil: [re("2111300", "São Luís", "MA", 210.5)],
     crescimento: [re("5218805", "Rio Verde", "GO", 118.4)],
+    menorCrescimento: [re("3550308", "São Paulo", "SP", 12.4)],
     eletricos: [re("3550308", "São Paulo", "SP", 3.2)],
     diesel: [re("5103403", "Cuiabá", "MT", 28.4)],
     gnv: [re("3304557", "Rio de Janeiro", "RJ", 4.1)],
@@ -758,6 +759,33 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "roubo"),
     ).toBe("quantos-carros-destaques-brasil-roubo.png");
+  });
+
+  it("busca queda: bloco do cartão Menor crescimento", () => {
+    expect(d.menorCrescimento[0]).toBeTruthy();
+    const lider = d.menorCrescimento[0]!;
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "queda",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      d,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "queda",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "queda"');
+    expect(cartao.blocos[0]!.rotulo).toBe("Menor crescimento (2013→2026)");
+    expect(cartao.blocos[0]!.cidade).toBe(`${lider.nome} (${lider.uf})`);
+    expect(cartao.blocos[0]!.valor).toMatch(/%$/);
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "queda"),
+    ).toBe("quantos-carros-destaques-brasil-queda.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {

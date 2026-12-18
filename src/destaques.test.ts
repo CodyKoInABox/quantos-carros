@@ -508,7 +508,7 @@ describe("catálogo de cartões e filtros por tema", () => {
 
   it("cobre frota, tipos, combustível, perfil e marcas sem lacunas", () => {
     const porTema = contagemCartoesPorTema();
-    expect(porTema["frota-motorizacao"]).toBe(4); // maior/menor frota, menos/mil, crescimento
+    expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
     expect(porTema.combustivel).toBe(6); // elétricos, diesel, gnv, flex, etanol, predominante
     expect(porTema["perfil-restricoes"]).toBe(8); // potência, coleção, alienação, judicial, roubo/furto, brancos, pesados, cor
@@ -525,6 +525,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     for (const id of [
       "maior-frota",
       "crescimento",
+      "menor-crescimento",
       "autos-por-mil",
       "motos-pct",
       "eletricos",
@@ -625,6 +626,21 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
     ).toBe(true);
     expect(cartaoCorrespondeABusca("onibus-pct", "onibus", d)).toBe(true);
     expect(cartaoCorrespondeABusca("caminhoes-por-mil", "caminhoes", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("menor-crescimento", "crescimento", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("menor-crescimento", "menor", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("menor-crescimento", "lento", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("menor-crescimento", "estagnacao", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("menor-crescimento", "queda", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("menor-crescimento", "evolucao", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("menor-crescimento", "historico", d)).toBe(
       true,
     );
   });
@@ -1128,6 +1144,7 @@ describe("montarDestaques com recorte", () => {
       ...d.caminhonetesPct,
       ...d.menosVeiculosPorMil,
       ...d.crescimento,
+      ...d.menorCrescimento,
       ...d.eletricos,
       ...d.diesel,
       ...d.gnv,
@@ -1210,6 +1227,7 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.caminhonetesPct)).toBe(true);
       expect(Array.isArray(d.menosVeiculosPorMil)).toBe(true);
       expect(Array.isArray(d.crescimento)).toBe(true);
+      expect(Array.isArray(d.menorCrescimento)).toBe(true);
       expect(Array.isArray(d.eletricos)).toBe(true);
       expect(Array.isArray(d.diesel)).toBe(true);
       expect(Array.isArray(d.gnv)).toBe(true);
@@ -1251,6 +1269,20 @@ describe("montarDestaques com recorte", () => {
         q: "",
       }),
     ).toContain("regiao=nordeste");
+    expect(
+      hashRankingMunicipios({
+        indicador: "crescimento",
+        tipo: "TOTAL",
+        regiao: filtro.regiao,
+        uf: filtro.uf,
+        pop: POP_MINIMA_DESTAQUES,
+        porte: "",
+        ordem: { coluna: "valor", crescente: true },
+        q: "",
+      }),
+    ).toBe(
+      "#/ranking/municipios?indicador=crescimento&uf=pr&pop=50000&ordem=asc",
+    );
     expect(
       hashRankingMunicipios({
         indicador: "por-mil",
@@ -1582,8 +1614,40 @@ describe("crescimento e elétricos", () => {
       );
   });
 
-  it("sem histórico, crescimento fica vazio", () => {
-    expect(montarDestaques(dados, {}).crescimento).toEqual([]);
+  it("menor crescimento 2013→2026: ascendente, ≥ 50 mil, frota inicial > 0", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.menorCrescimento.length).toBe(3);
+    expect(new Set(d.menorCrescimento.map((m) => m.codigo)).size).toBe(3);
+    for (const l of d.menorCrescimento) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).not.toBeNull();
+    }
+    for (let i = 1; i < d.menorCrescimento.length; i++)
+      expect(d.menorCrescimento[i - 1]!.valor).toBeLessThanOrEqual(
+        d.menorCrescimento[i]!.valor,
+      );
+    // O 1º do menor ≤ o último do maior (extremos opostos do ranking).
+    expect(d.menorCrescimento[0]!.valor).toBeLessThanOrEqual(
+      d.crescimento[d.crescimento.length - 1]!.valor,
+    );
+  });
+
+  it("sem histórico, crescimento e menor crescimento ficam vazios", () => {
+    const d = montarDestaques(dados, {});
+    expect(d.crescimento).toEqual([]);
+    expect(d.menorCrescimento).toEqual([]);
+  });
+
+  it("menor-crescimento pertence a frota-motorizacao e responde a ?tema=", () => {
+    expect(cartaoPertenceAoTema("menor-crescimento", "frota-motorizacao")).toBe(
+      true,
+    );
+    expect(cartaoPertenceAoTema("menor-crescimento", "combustivel")).toBe(
+      false,
+    );
+    const ids = filtrarCartoesPorTema("frota-motorizacao").map((c) => c.id);
+    expect(ids).toContain("crescimento");
+    expect(ids).toContain("menor-crescimento");
   });
 
   it("elétricos e híbridos entre cidades ≥ 50 mil", () => {
@@ -3374,6 +3438,76 @@ describe("resiliência a dados faltando", () => {
         d.menosVeiculosPorMil[i]!.valor,
       );
   });
+
+  it("menor crescimento: queda, empate por nome, exclui frota inicial 0 e pop < 50 mil", () => {
+    const muns: Municipios = {
+      "3500001": { nome: "AlphaQueda", uf: "SP", populacao: 80_000 },
+      "3500002": { nome: "BetaQueda", uf: "SP", populacao: 90_000 },
+      "3500003": { nome: "CrescimentoMedio", uf: "SP", populacao: 70_000 },
+      "3500004": { nome: "FrotaZero", uf: "SP", populacao: 100_000 },
+      "3500005": { nome: "MicroQueda", uf: "SP", populacao: 5_000 },
+      "3500006": { nome: "NovoMunicipio", uf: "SP", populacao: 60_000 },
+    };
+    const f: Frota = {
+      mes: "2026-10",
+      colunas: [
+        "TOTAL",
+        "AUTOMOVEL",
+        "MOTOCICLETA",
+        "CAMINHAO",
+        "ONIBUS",
+        "CAMINHONETE",
+      ],
+      municipios: {
+        "3500001": [800, 400, 100, 50, 20, 30],
+        "3500002": [800, 400, 100, 50, 20, 30],
+        "3500003": [1500, 700, 200, 100, 40, 60],
+        "3500004": [100, 50, 20, 10, 5, 5],
+        "3500005": [40, 20, 5, 5, 1, 4],
+        "3500006": [198, 100, 40, 20, 10, 10],
+      },
+    };
+    // Diferenças: 1º valor = frota em 2013; 2º = delta até o fim.
+    // Alpha/Beta: 1000 → 800 = −20% (empate → nome A–Z).
+    // Medio: 1000 → 1500 = +50%.
+    // FrotaZero: 0 → 100 = null. Novo: null → 198 = null. Micro: pop < piso.
+    const histMini: TipoHistorico = {
+      meses: ["2013-12", "2026-10"],
+      municipios: [3500001, 3500002, 3500003, 3500004, 3500005, 3500006],
+      codificacao: "diferencas",
+      v: [
+        [1000, -200],
+        [1000, -200],
+        [1000, 500],
+        [0, 100],
+        [50, -10],
+        [null, 198],
+      ],
+    };
+    const mini = {
+      meta,
+      municipios: muns,
+      frota: f,
+    } as unknown as Dados;
+    const d = montarDestaques(mini, { historico: histMini });
+    expect(d.menorCrescimento.map((t) => t.codigo)).toEqual([
+      "3500001",
+      "3500002",
+      "3500003",
+    ]);
+    expect(d.menorCrescimento[0]!.nome).toBe("AlphaQueda");
+    expect(d.menorCrescimento[1]!.nome).toBe("BetaQueda");
+    expect(d.menorCrescimento[0]!.valor).toBeCloseTo(-20, 9);
+    expect(d.menorCrescimento[1]!.valor).toBeCloseTo(-20, 9);
+    expect(d.menorCrescimento[2]!.valor).toBeCloseTo(50, 9);
+    expect(d.menorCrescimento.every((t) => t.codigo !== "3500004")).toBe(true);
+    expect(d.menorCrescimento.every((t) => t.codigo !== "3500005")).toBe(true);
+    expect(d.menorCrescimento.every((t) => t.codigo !== "3500006")).toBe(true);
+    for (let i = 1; i < d.menorCrescimento.length; i++)
+      expect(d.menorCrescimento[i - 1]!.valor).toBeLessThanOrEqual(
+        d.menorCrescimento[i]!.valor,
+      );
+  });
 });
 
 describe("csvDestaques e nomeArquivoCsvDestaques", () => {
@@ -3450,6 +3584,7 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     );
     // Sem extras: marcas/modelos/crescimento/elétricos/diesel/GNV/flex/etanol/potência/coleção ficam de fora.
     expect(l.some((x) => x.startsWith("Maior crescimento"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Menor crescimento"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais elétricos"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais veículos a diesel"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais veículos a GNV"))).toBe(false);
@@ -3469,6 +3604,9 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
     expect(
       l.some((x) => x.startsWith("Maior crescimento 2013 → 2026;1;")),
+    ).toBe(true);
+    expect(
+      l.some((x) => x.startsWith("Menor crescimento 2013 → 2026;1;")),
     ).toBe(true);
     expect(
       l.some((x) => x.startsWith("Mais elétricos e híbridos (%);1;")),
@@ -3496,6 +3634,12 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     expect(
       l.filter((x) => x.startsWith("Maior crescimento 2013 → 2026;")).length,
     ).toBe(3);
+    expect(
+      l.filter((x) => x.startsWith("Menor crescimento 2013 → 2026;")).length,
+    ).toBe(3);
+    expect(celulas(l.find((x) => x.startsWith("Menor crescimento"))!)[2]).toBe(
+      d.menorCrescimento[0]!.nome,
+    );
     expect(
       l.filter((x) => x.startsWith("Mais elétricos e híbridos (%);")).length,
     ).toBe(3);
