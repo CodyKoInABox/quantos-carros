@@ -47,6 +47,18 @@ export const SLUG_ALTA_POTENCIA_PRESET = "201-300";
 export const SLUG_FLEX_PRESET = "alcool-gasolina";
 
 /**
+ * Categoria gasolina pura em `dim/meta.json` → `combustivel` (`gasolina`).
+ * Mesmo alvo do cartão “Mais veículos a gasolina (%)” dos Destaques.
+ */
+export const SLUG_GASOLINA_PRESET = "gasolina";
+
+/**
+ * Categoria álcool/etanol pura em `dim/meta.json` → `combustivel` (`alcool`).
+ * Mesmo alvo do cartão “Mais veículos a etanol (%)” dos Destaques.
+ */
+export const SLUG_ETANOL_PRESET = "alcool";
+
+/**
  * Alienação fiduciária em `dim/meta.json` → `restricao`.
  * Mesmo alvo do cartão “Mais veículos financiados …” dos Destaques.
  */
@@ -195,6 +207,28 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "combustivel", valor: SLUG_FLEX_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "gasolina",
+    rotulo: "Gasolina (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "combustivel", valor: SLUG_GASOLINA_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "etanol",
+    rotulo: "Etanol (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "combustivel", valor: SLUG_ETANOL_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
