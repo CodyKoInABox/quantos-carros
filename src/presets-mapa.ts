@@ -164,6 +164,11 @@ export const SLUG_CINZA_PRESET = "cinza";
  */
 export const SLUG_AZUIS_PRESET = "azul";
 
+/**
+ * Cor verde em `dim/meta.json` → `cor` (`verde`).
+ */
+export const SLUG_VERDES_PRESET = "verde";
+
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
@@ -473,6 +478,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "cor", valor: SLUG_AZUIS_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "verdes",
+    rotulo: "Verdes (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_VERDES_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
