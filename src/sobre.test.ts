@@ -207,7 +207,7 @@ describe("página sobre", () => {
 
   it("menciona filtros UF/favoritas em marca/modelo, Só exclusivas no município, país e top 25/CSV em exclusivos", () => {
     expect(html).toContain(
-      "na lista completa de cidades (Ver todas as N cidades), filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
+      "na lista completa de cidades (Ver todas as N cidades), filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
     );
     expect(html).toContain("Ver todas as marcas e Ver todos os modelos");
     expect(html).toContain(
@@ -533,7 +533,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, flex, etanol, alta potência, coleção, alienação fiduciária, restrição judicial, brancos e pesados em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, alta potência, coleção, alienação fiduciária, restrição judicial, roubo/furto, brancos e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
     expect(html).toContain("Mais veículos flex (%)");
@@ -546,6 +546,9 @@ describe("página sobre", () => {
       "Mais veículos financiados (alienação fiduciária, %)",
     );
     expect(html).toContain("Mais veículos com restrição judicial (%)");
+    expect(html).toContain(
+      "Mais veículos com restrição de roubo/furto (%)",
+    );
     expect(html).toContain("Mais veículos brancos (%)");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
   });
@@ -591,6 +594,20 @@ describe("página sobre", () => {
     );
   });
 
+  it("menciona ?q= via replaceState em marca/modelo e exclusivos, e ?q_marcas=/?q_modelos= no município", () => {
+    expect(html).toContain(
+      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1)",
+    );
+    expect(html).toContain("?q= via replaceState na aba ativa");
+    expect(html).toContain("?q_marcas= / ?q_modelos= via replaceState");
+  });
+
+  it("menciona CSV/resumo/PNG de #/exclusivos sincronizados com ?q= (slug, filtro no título, 0 marcas)", () => {
+    expect(html).toContain(
+      "Baixar CSV, Copiar resumo e Cartão PNG sincronizados com a busca — slug no arquivo, filtro no título; botões desabilitados com 0 marcas",
+    );
+  });
+
   it("menciona Comparar top 2/3 dinâmico nas 3 páginas de ranking", () => {
     expect(html).toContain(
       "Comparar top 2/3 (acompanhando filtro e ordenação aria-sort)",
@@ -603,7 +620,7 @@ describe("página sobre", () => {
   it("menciona contagem ao vivo e CSV do catálogo de marcas em #/exclusivos", () => {
     expect(html).toContain("Mostrando X de Y marcas");
     expect(html).toContain(
-      "busca por marca/modelo/origem (contagem ao vivo Mostrando X de Y marcas, Limpar filtro e CSV do recorte; mantendo Carros e Motos separados)",
+      "busca por marca/modelo/origem (?q= via replaceState na aba ativa; contagem ao vivo Mostrando X de Y marcas, Limpar filtro; Baixar CSV, Copiar resumo e Cartão PNG sincronizados com a busca — slug no arquivo, filtro no título; botões desabilitados com 0 marcas; mantendo Carros e Motos separados)",
     );
   });
 
@@ -621,7 +638,7 @@ describe("página sobre", () => {
       "a tabela de estados tem filtro instantâneo (type=&quot;search&quot; por nome/UF/região",
     );
     expect(html).toContain(
-      "as tabelas Marcas e modelos mais comuns têm filtro instantâneo (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV do recorte e atalho <kbd>f</kbd>)",
+      "as tabelas Marcas e modelos mais comuns têm filtro instantâneo (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV do recorte e atalho <kbd>f</kbd>; ?q_marcas= / ?q_modelos= via replaceState)",
     );
     expect(html).toContain("<kbd>f</kbd> filtro da tabela");
   });
@@ -634,16 +651,19 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos <kbd>f</kbd> e <kbd>Esc</kbd>");
   });
 
-  it("menciona presets Flex e Financiados no mapa (12 no total)", () => {
+  it("menciona presets Flex, Financiados, Coleção e Roubo/furto no mapa (14 no total)", () => {
     expect(html).toContain("Diesel (% da frota)");
     expect(html).toContain("Alta potência (200+ cv)");
     expect(html).toContain("Flex (%)");
     expect(html).toContain("Financiados (%)");
-    expect(html).toContain("12 no total");
+    expect(html).toContain("Coleção (%)");
+    expect(html).toContain("Roubo/furto (%)");
+    expect(html).toContain("14 no total");
+    expect(html).not.toContain("12 no total");
     expect(html).not.toContain("10 no total");
   });
 
-  it("menciona atalhos f, Esc no filtro, i, s, t, l, r, c e p", () => {
+  it("menciona atalhos f, Esc no filtro, i, s, m, t, l, r, c e p", () => {
     expect(html).toContain("<kbd>f</kbd> filtro da tabela");
     expect(html).toContain(
       "<kbd>Esc</kbd> limpa o filtro de tabela (ou tira o foco se já estiver vazio)",
@@ -651,6 +671,9 @@ describe("página sobre", () => {
     expect(html).toContain("<kbd>i</kbd> Inverter ordem");
     expect(html).toContain(
       "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em #/exclusivos)",
+    );
+    expect(html).toContain(
+      '<kbd>m</kbd> Alternar Ignorar &quot;Sem modelo informado&quot; (cede a <kbd>g</kbd> <kbd>m</kbd> Mapa)',
     );
     expect(html).toContain("<kbd>t</kbd> tema");
     expect(html).toContain("<kbd>l</kbd> copiar link");
@@ -662,7 +685,7 @@ describe("página sobre", () => {
   it("menciona ordenação clicável e CSV na lista completa de cidades em marca/modelo", () => {
     expect(html).toContain("Ver todas as N cidades");
     expect(html).toContain(
-      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
+      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
     );
   });
 
