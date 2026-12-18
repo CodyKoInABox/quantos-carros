@@ -86,6 +86,7 @@ import {
   atalhoCompararTopCidadesExclusivos,
   filtrarCidadesExclusivos,
   formatarOrdCidadesExclusivos,
+  htmlNomeMunicipioExclusivos,
   lerOrdCidadesExclusivos,
   linkCompararRegioesExclusivos,
   linkCompararTopEstadosExclusivos,
@@ -129,7 +130,6 @@ import {
   hashEstado,
   hashMarca,
   hashModelo,
-  hashMunicipio,
   hashRegiao,
   hashRanking,
   HASH_EXCLUSIVOS,
@@ -1001,9 +1001,7 @@ function linhasTbodyCidadesGeo(
       const taxa = taxaPor100MilCidadeExclusivos(c);
       return (
         `<tr>` +
-        `<th scope="row">` +
-        `<a href="${esc(hashMunicipio(c.codigo, c.nome))}">${esc(c.nome)}</a>` +
-        `</th>` +
+        `<th scope="row">${htmlNomeMunicipioExclusivos(c)}</th>` +
         `<td data-rotulo="UF">${esc(c.uf)}</td>` +
         `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(c.total))}</td>` +
         `<td class="num" data-rotulo="Por 100 mil hab.">${
