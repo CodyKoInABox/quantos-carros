@@ -515,9 +515,11 @@ export function ligarVistaMM(
       (comparar
         ? `<a class="cmp-link-cidade" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
         : "") +
-      (linhas.length
-        ? `<button type="button" class="cmp-link-cidade rm-csv" data-rmm-csv title="Baixar a lista em CSV (filtro e ordem ativos)">Baixar CSV (${formatarInteiro(linhas.length)})</button>`
-        : "") +
+      `<button type="button" class="cmp-link-cidade rm-csv" data-rmm-csv` +
+      (linhas.length === 0 ? " disabled" : "") +
+      ` title="Baixar a lista em CSV (filtro e ordem ativos)">Baixar CSV` +
+      (linhas.length ? ` (${formatarInteiro(linhas.length)})` : "") +
+      `</button>` +
       botaoAleatorio +
       `</div>`;
     const tabela = linhas.length
@@ -556,14 +558,15 @@ export function ligarVistaMM(
           corpo.querySelector<HTMLButtonElement>("[data-rmm-mais]")?.focus(),
         );
       });
-    corpo
-      .querySelector<HTMLButtonElement>("[data-rmm-csv]")
-      ?.addEventListener("click", () =>
-        baixarCsv(
-          nomeArquivoCsvMM(o.uf, tipo, e),
-          csvRankingMM(linhas, tipo, comDetalhes),
-        ),
+    const csvBtn = corpo.querySelector<HTMLButtonElement>("[data-rmm-csv]");
+    if (csvBtn) csvBtn.disabled = linhas.length === 0;
+    csvBtn?.addEventListener("click", () => {
+      if (!linhas.length) return;
+      baixarCsv(
+        nomeArquivoCsvMM(o.uf, tipo, e),
+        csvRankingMM(linhas, tipo, comDetalhes),
       );
+    });
     corpo
       .querySelector<HTMLButtonElement>("[data-rmm-limpar]")
       ?.addEventListener("click", () => {

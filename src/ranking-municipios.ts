@@ -9,6 +9,7 @@ import type { MapaDim } from "./dim-mapa";
 import { decodificarDiferencas } from "./historico";
 import type { TipoHistorico } from "./historico";
 import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
+import { slugNome } from "./rotas";
 import { slugTipo } from "./selecao";
 import type { Tipo } from "./selecao";
 
@@ -1239,7 +1240,25 @@ export function csvRankingMunicipios(
   return BOM_UTF8 + linhas.join("\r\n") + "\r\n";
 }
 
-/** Nome do arquivo CSV baixado. */
+/**
+ * Slug seguro/curto da busca textual para nomes de arquivo CSV.
+ * Vazio quando a consulta está em branco. Ex.: `"São José"` → `"sao-jose"`.
+ */
+export function slugBuscaRankingMunicipios(
+  consulta: string,
+  maxLen = 40,
+): string {
+  const s = slugNome(consulta.trim());
+  if (!s) return "";
+  if (s.length <= maxLen) return s;
+  return s.slice(0, maxLen).replace(/-+$/, "");
+}
+
+/**
+ * Nome do arquivo CSV baixado.
+ * Com busca (`?q=`), acrescenta o slug no final (ex.: `…-ac-rio-branco.csv`).
+ * Sem busca (omitida/vazia): comportamento idêntico ao anterior.
+ */
 export function nomeArquivoCsv(estado: EstadoRankingMunicipios): string {
   const { regiao, uf } = reconciliarRegiaoUf(estado.regiao, estado.uf);
   const { tipo, indicador } = reconciliarTipoIndicador(
@@ -1252,6 +1271,7 @@ export function nomeArquivoCsv(estado: EstadoRankingMunicipios): string {
     const dir = ordem.crescente ? "asc" : "desc";
     return ordem.coluna + "-" + dir;
   })();
+  const slugBusca = slugBuscaRankingMunicipios(estado.q);
   return (
     [
       "ranking-municipios",
@@ -1261,6 +1281,7 @@ export function nomeArquivoCsv(estado: EstadoRankingMunicipios): string {
       estado.pop > 0 ? "pop-" + estado.pop : null,
       estado.porte ? "porte-" + estado.porte : null,
       sufixoOrdem,
+      slugBusca || null,
     ]
       .filter(Boolean)
       .join("-") + ".csv"

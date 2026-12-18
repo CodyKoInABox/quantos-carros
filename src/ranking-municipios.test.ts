@@ -49,6 +49,7 @@ import {
   rotuloCompararTopMunicipiosRanking,
   rotuloEscopo,
   serializarOrdemMunicipios,
+  slugBuscaRankingMunicipios,
   thTipoRankingMunicipios,
   tituloLinkTipoRanking,
 } from "./ranking-municipios";
@@ -1995,5 +1996,81 @@ describe("atalhoCompararTopMunicipiosRanking", () => {
       href: `#/comparar?cidades=${duas[0]!.codigo},${duas[1]!.codigo}`,
       rotulo: "Comparar top 2 cidades",
     });
+  });
+});
+
+describe("slugBuscaRankingMunicipios", () => {
+  it("slug seguro, curto e vazio sem consulta", () => {
+    expect(slugBuscaRankingMunicipios("")).toBe("");
+    expect(slugBuscaRankingMunicipios("   ")).toBe("");
+    expect(slugBuscaRankingMunicipios("campinas")).toBe("campinas");
+    expect(slugBuscaRankingMunicipios("São José!")).toBe("sao-jose");
+    expect(slugBuscaRankingMunicipios("  Porto Alegre  ")).toBe("porto-alegre");
+    const longo = "a".repeat(80);
+    expect(slugBuscaRankingMunicipios(longo).length).toBeLessThanOrEqual(40);
+  });
+});
+
+describe("nomeArquivoCsv com busca ?q=", () => {
+  it("inclui slug da busca e combina com UF/região/porte; vazio não altera", () => {
+    expect(nomeArquivoCsv(estado())).toBe(
+      "ranking-municipios-total-brasil.csv",
+    );
+    expect(nomeArquivoCsv(estado({ q: "" }))).toBe(
+      "ranking-municipios-total-brasil.csv",
+    );
+    expect(nomeArquivoCsv(estado({ q: "   " }))).toBe(
+      "ranking-municipios-total-brasil.csv",
+    );
+    expect(nomeArquivoCsv(estado({ uf: "AC", q: "Rio Branco" }))).toBe(
+      "ranking-municipios-total-ac-rio-branco.csv",
+    );
+    expect(nomeArquivoCsv(estado({ q: "  São José  ", regiao: "sul" }))).toBe(
+      "ranking-municipios-total-sul-sao-jose.csv",
+    );
+    expect(
+      nomeArquivoCsv(
+        estado({
+          indicador: "por-mil",
+          uf: "SP",
+          porte: "acima-500k",
+          q: "Campinas!",
+        }),
+      ),
+    ).toBe("ranking-municipios-por-mil-sp-porte-acima-500k-campinas.csv");
+    expect(
+      nomeArquivoCsv(
+        estado({
+          indicador: "motos-pct",
+          regiao: "nordeste",
+          uf: "BA",
+          porte: "100k-500k",
+          ordem: "asc",
+          q: "Salvador",
+        }),
+      ),
+    ).toBe(
+      "ranking-municipios-motos-pct-ba-porte-100k-500k-menores-salvador.csv",
+    );
+  });
+});
+
+describe("Baixar CSV com filtro zerado (#/ranking/municipios)", () => {
+  it("0 municípios: desabilita [data-rm-csv] e passa consultaLocal ao nome", () => {
+    const ranking = montarRankingMunicipios(dados, estado({ uf: "AC" }));
+    expect(
+      filtrarLinhasRanking(ranking.linhas, {
+        consulta: "xyzzy-cidade-inexistente",
+      }),
+    ).toEqual([]);
+    const pagina = readFileSync(
+      new URL("./pagina-ranking-municipios.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('"[data-rm-csv]"');
+    expect(pagina).toContain("csvBtn.disabled = filtradas.length === 0");
+    expect(pagina).toContain("q: consultaLocal");
+    expect(pagina).toContain('(total === 0 ? " disabled"');
+    expect(pagina).toContain("nomeArquivoCsv(e)");
   });
 });
