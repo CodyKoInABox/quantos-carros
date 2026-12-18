@@ -157,6 +157,37 @@ describe("lerOrdDoHash", () => {
       PADRAO,
     );
   });
+
+  it("aceita nome de param custom (ord_marcas / ord_modelos)", () => {
+    expect(
+      lerOrdDoHash(
+        "#/municipio/3550308?ord_marcas=nome&ord_modelos=idade",
+        COLS,
+        PADRAO,
+        dirPadrao,
+        "ord_marcas",
+      ),
+    ).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(
+      lerOrdDoHash(
+        "#/municipio/3550308?ord_marcas=nome&ord=porMil",
+        COLS,
+        PADRAO,
+        dirPadrao,
+        "ord_marcas",
+      ),
+    ).toEqual({ coluna: "nome", direcao: "asc" });
+    // Sem o param custom, cai no padrão (não lê ?ord=).
+    expect(
+      lerOrdDoHash(
+        "#/municipio/3550308?ord=porMil",
+        COLS,
+        PADRAO,
+        dirPadrao,
+        "ord_marcas",
+      ),
+    ).toEqual(PADRAO);
+  });
 });
 
 describe("aplicarOrdEmParams (preserva ?q= e demais)", () => {
@@ -175,6 +206,23 @@ describe("aplicarOrdEmParams (preserva ?q= e demais)", () => {
     aplicarOrdEmParams(p, undefined);
     expect(p.get(PARAM_ORD)).toBe("nome");
     expect(p.get("q")).toBe("sul");
+  });
+
+  it("nome de param custom não colide com ?ord=", () => {
+    const p = new URLSearchParams("ord=qtd&q_marcas=vw");
+    aplicarOrdEmParams(p, "nome", "ord_marcas");
+    expect(p.get("ord_marcas")).toBe("nome");
+    expect(p.get(PARAM_ORD)).toBe("qtd");
+    expect(p.get("q_marcas")).toBe("vw");
+
+    aplicarOrdEmParams(p, "idade-asc", "ord_modelos");
+    expect(p.get("ord_modelos")).toBe("idade-asc");
+    expect(p.get("ord_marcas")).toBe("nome");
+
+    aplicarOrdEmParams(p, null, "ord_marcas");
+    expect(p.has("ord_marcas")).toBe(false);
+    expect(p.get("ord_modelos")).toBe("idade-asc");
+    expect(p.get(PARAM_ORD)).toBe("qtd");
   });
 
   it("fluxo típico: atualizar ord mantém q; atualizar q mantém ord", () => {
