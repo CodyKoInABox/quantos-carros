@@ -107,6 +107,11 @@ export const SLUG_BENEFICIO_TRIBUTARIO_PRESET =
   "restricao-beneficiario-tributario";
 
 /**
+ * Arrendamento (leasing) em `dim/meta.json` → `restricao` (`arrendamento`).
+ */
+export const SLUG_ARRENDAMENTO_PRESET = "arrendamento";
+
+/**
  * Cor branca em `dim/meta.json` → `cor` (`branca`).
  * Mesmo alvo do cartão “Mais veículos brancos (%)” dos Destaques.
  */
@@ -354,6 +359,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
         dim: "restricao",
         valor: SLUG_BENEFICIO_TRIBUTARIO_PRESET,
       },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "leasing",
+    rotulo: "Leasing (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_ARRENDAMENTO_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
