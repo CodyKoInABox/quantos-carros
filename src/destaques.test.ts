@@ -40,8 +40,10 @@ import {
   hashRankingModelosEspalhadosDestaques,
   hashRankingModelosIdadeDestaques,
   hashRankingModelosImportadosDestaques,
+  lerBuscaDestaques,
   lerFiltroDestaques,
   lerTemaDestaques,
+  sincronizarUrlDestaques,
   liderGeralMenorQuePiso,
   ehCategoriaDiesel,
   ehCategoriaEtanol,
@@ -325,6 +327,144 @@ describe("tema na URL (#/destaques)", () => {
     expect(
       lerFiltroDestaques("#/destaques?tema=frota-motorizacao&regiao=norte"),
     ).toEqual({ regiao: "norte", uf: null });
+  });
+});
+
+describe("busca textual na URL (#/destaques ?q=)", () => {
+  it("lê ?q= isolado, com trim e combinado com ?tema=", () => {
+    expect(lerBuscaDestaques("#/destaques")).toBe("");
+    expect(lerBuscaDestaques("#/destaques?q=diesel")).toBe("diesel");
+    expect(lerBuscaDestaques("#/destaques?q=%20diesel%20")).toBe("diesel");
+    expect(lerBuscaDestaques("#/destaques?q=  flex  ")).toBe("flex");
+    expect(lerBuscaDestaques("#/destaques?tema=combustivel&q=diesel")).toBe(
+      "diesel",
+    );
+    expect(lerBuscaDestaques("#/destaques?q=diesel&tema=combustivel")).toBe(
+      "diesel",
+    );
+    expect(lerBuscaDestaques("#/destaques?uf=pr&tema=combustivel&q=gnv")).toBe(
+      "gnv",
+    );
+    expect(lerBuscaDestaques("#/brasil?q=diesel")).toBe("");
+    expect(lerBuscaDestaques("#/destaques?q=")).toBe("");
+    expect(lerBuscaDestaques("#/destaques?q=+++")).toBe("");
+  });
+
+  it("hash omite ?q= vazio e preserva ao combinar com tema/recorte", () => {
+    expect(hashDestaques(FILTRO_DESTAQUES_PADRAO, "todos", "")).toBe(
+      "#/destaques",
+    );
+    expect(hashDestaques(FILTRO_DESTAQUES_PADRAO, "todos", "   ")).toBe(
+      "#/destaques",
+    );
+    expect(hashDestaques(FILTRO_DESTAQUES_PADRAO, "todos", "diesel")).toBe(
+      "#/destaques?q=diesel",
+    );
+    expect(
+      hashDestaques(FILTRO_DESTAQUES_PADRAO, "combustivel", "diesel"),
+    ).toBe("#/destaques?tema=combustivel&q=diesel");
+    expect(hashDestaques({ regiao: null, uf: "PR" }, "todos", "flex")).toBe(
+      "#/destaques?uf=pr&q=flex",
+    );
+    expect(
+      hashDestaques({ regiao: "sul", uf: null }, "tipos-veiculo", "moto"),
+    ).toBe("#/destaques?regiao=sul&tema=tipos-veiculo&q=moto");
+    expect(hashDestaques(FILTRO_DESTAQUES_PADRAO, "todos", "a b")).toBe(
+      "#/destaques?q=a%20b",
+    );
+  });
+
+  it("ida e volta: lerBusca + lerTema + lerFiltro com hashDestaques", () => {
+    for (const q of ["", "diesel", "frota alta"] as const) {
+      for (const tema of ["todos", "combustivel"] as const) {
+        for (const f of [
+          FILTRO_DESTAQUES_PADRAO,
+          { regiao: "nordeste", uf: null },
+          { regiao: null, uf: "SP" },
+        ] as const) {
+          const hash = hashDestaques(f, tema, q);
+          expect(lerFiltroDestaques(hash)).toEqual(f);
+          expect(lerTemaDestaques(hash)).toBe(tema);
+          expect(lerBuscaDestaques(hash)).toBe(q.trim());
+        }
+      }
+    }
+  });
+
+  it("chips de tema e região preservam ?q=", () => {
+    const temas = atalhosTemaDestaques(
+      { regiao: null, uf: "PR" },
+      "combustivel",
+      "diesel",
+    );
+    expect(temas.find((c) => c.id === "combustivel")!.href).toBe(
+      "#/destaques?uf=pr&tema=combustivel&q=diesel",
+    );
+    expect(temas.find((c) => c.id === "todos")!.href).toBe(
+      "#/destaques?uf=pr&q=diesel",
+    );
+    expect(temas.find((c) => c.id === "marcas-modelos")!.href).toBe(
+      "#/destaques?uf=pr&tema=marcas-modelos&q=diesel",
+    );
+    const regioes = atalhosRegiaoDestaques(
+      FILTRO_DESTAQUES_PADRAO,
+      "combustivel",
+      "diesel",
+    );
+    expect(regioes[0]!.href).toBe("#/destaques?tema=combustivel&q=diesel");
+    expect(regioes.find((c) => c.id === "sul")!.href).toBe(
+      "#/destaques?regiao=sul&tema=combustivel&q=diesel",
+    );
+  });
+
+  it("carregamento inicial: ?q= filtra os cartões do tema", () => {
+    const d = montarDestaques(dados, extras);
+    const q = lerBuscaDestaques("#/destaques?tema=combustivel&q=diesel");
+    const tema = lerTemaDestaques("#/destaques?tema=combustivel&q=diesel");
+    expect(q).toBe("diesel");
+    expect(tema).toBe("combustivel");
+    const ids = filtrarCartoesPorBusca(tema, q, d);
+    expect(ids).toContain("diesel");
+    expect(ids.every((id) => cartaoPertenceAoTema(id, "combustivel"))).toBe(
+      true,
+    );
+    // Sem ?q=, o tema inteiro aparece.
+    expect(
+      filtrarCartoesPorBusca(
+        tema,
+        lerBuscaDestaques("#/destaques?tema=combustivel"),
+        d,
+      ),
+    ).toEqual(filtrarCartoesPorTema("combustivel").map((c) => c.id));
+  });
+
+  it("sincronizarUrlDestaques usa replaceState e não reescreve se igual", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const hash = sincronizarUrlDestaques(
+      FILTRO_DESTAQUES_PADRAO,
+      "combustivel",
+      "diesel",
+      { hashAtual: "#/destaques", replaceState },
+    );
+    expect(hash).toBe("#/destaques?tema=combustivel&q=diesel");
+    expect(calls).toEqual(["#/destaques?tema=combustivel&q=diesel"]);
+
+    calls.length = 0;
+    sincronizarUrlDestaques(FILTRO_DESTAQUES_PADRAO, "combustivel", "diesel", {
+      hashAtual: "#/destaques?tema=combustivel&q=diesel",
+      replaceState,
+    });
+    expect(calls).toEqual([]);
+
+    // Limpar busca remove ?q= via replaceState (sem pushState).
+    sincronizarUrlDestaques(FILTRO_DESTAQUES_PADRAO, "combustivel", "", {
+      hashAtual: "#/destaques?tema=combustivel&q=diesel",
+      replaceState,
+    });
+    expect(calls).toEqual(["#/destaques?tema=combustivel"]);
   });
 });
 

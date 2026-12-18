@@ -278,13 +278,29 @@ export function lerTemaDestaques(hash: string): TemaDestaques {
   return ehTemaDestaques(raw) ? raw : TEMA_DESTAQUES_PADRAO;
 }
 
+/** Limite da busca textual na URL (mesmo teto de exclusivos / ranking MM). */
+export const MAX_BUSCA_DESTAQUES = 80;
+
+/**
+ * Lê a busca textual do hash (`?q=`). Trim de espaços; vazia quando ausente
+ * ou só whitespace. Fora de `#/destaques`, devolve `""`.
+ */
+export function lerBuscaDestaques(hash: string): string {
+  if (!ehRotaDestaques(hash)) return "";
+  return (new URLSearchParams(partesHash(hash)[1]).get("q") ?? "")
+    .trim()
+    .slice(0, MAX_BUSCA_DESTAQUES);
+}
+
 /**
  * Hash canônico de `#/destaques` com recorte (UF ou região, mutuamente
- * exclusivos) e tema opcional (`?tema=` omitido quando `"todos"`).
+ * exclusivos), tema opcional (`?tema=` omitido quando `"todos"`) e busca
+ * textual opcional (`?q=` omitido quando vazio após trim).
  */
 export function hashDestaques(
   filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
   tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
+  q: string = "",
 ): string {
   const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
   const p = new URLSearchParams();
@@ -292,8 +308,34 @@ export function hashDestaques(
   else if (regiao) p.set("regiao", regiao);
   if (tema !== TEMA_DESTAQUES_PADRAO && ehTemaDestaques(tema))
     p.set("tema", tema);
-  const qs = p.toString();
+  const busca = q.trim().slice(0, MAX_BUSCA_DESTAQUES);
+  if (busca) p.set("q", busca);
+  const qs = p.toString().replace(/\+/g, "%20");
   return qs ? HASH_DESTAQUES + "?" + qs : HASH_DESTAQUES;
+}
+
+/**
+ * Atualiza o hash de `#/destaques` via `history.replaceState` (não
+ * `pushState`, para não poluir o histórico ao digitar letra a letra).
+ * Retorna o hash canônico; só chama `replaceState` se mudou.
+ */
+export function sincronizarUrlDestaques(
+  filtro: FiltroDestaques,
+  tema: TemaDestaques,
+  q: string,
+  deps: {
+    hashAtual: string;
+    replaceState: (data: unknown, unused: string, url: string) => void;
+  } = {
+    hashAtual: typeof location !== "undefined" ? location.hash : "",
+    replaceState: (data, unused, url) => {
+      history.replaceState(data, unused, url);
+    },
+  },
+): string {
+  const novo = hashDestaques(filtro, tema, q);
+  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  return novo;
 }
 
 /** Há recorte estadual ou regional ativo? */
@@ -311,17 +353,19 @@ export interface AtalhoRegiaoDestaque {
 
 /**
  * Seis chips rápidos: Brasil + as 5 regiões (mesma ordem de `REGIOES`).
- * Com UF selecionada, nenhum chip fica ativo. Preserva o tema ativo na URL.
+ * Com UF selecionada, nenhum chip fica ativo. Preserva tema e busca (`q`)
+ * ativos na URL.
  */
 export function atalhosRegiaoDestaques(
   filtro: FiltroDestaques,
   tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
+  q: string = "",
 ): AtalhoRegiaoDestaque[] {
   const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
   const brasil: AtalhoRegiaoDestaque = {
     id: "brasil",
     rotulo: "Brasil",
-    href: hashDestaques(FILTRO_DESTAQUES_PADRAO, tema),
+    href: hashDestaques(FILTRO_DESTAQUES_PADRAO, tema, q),
     ativo: !uf && !regiao,
   };
   return [
@@ -329,7 +373,7 @@ export function atalhosRegiaoDestaques(
     ...REGIOES.map((r) => ({
       id: r.slug,
       rotulo: r.nome,
-      href: hashDestaques({ regiao: r.slug, uf: null }, tema),
+      href: hashDestaques({ regiao: r.slug, uf: null }, tema, q),
       ativo: !uf && regiao === r.slug,
     })),
   ];
@@ -345,18 +389,19 @@ export interface AtalhoTemaDestaque {
 }
 
 /**
- * Chips de tema (Todos + categorias), preservando o recorte geográfico e
- * com a contagem de cartões de cada categoria.
+ * Chips de tema (Todos + categorias), preservando o recorte geográfico e a
+ * busca textual (`q`), com a contagem de cartões de cada categoria.
  */
 export function atalhosTemaDestaques(
   filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
   tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
+  q: string = "",
 ): AtalhoTemaDestaque[] {
   const contagens = contagemCartoesPorTema();
   return TEMAS_DESTAQUES.map((id) => ({
     id,
     rotulo: ROTULOS_TEMA_DESTAQUES[id],
-    href: hashDestaques(filtro, id),
+    href: hashDestaques(filtro, id, q),
     ativo: tema === id,
     contagem: contagens[id],
   }));
@@ -1054,7 +1099,7 @@ export interface ExtrasDestaques {
 
 /**
  * A página `#/destaques`? Aceita barra final e ignora query
- * (`?uf=`, `?regiao=`, `?tema=`).
+ * (`?uf=`, `?regiao=`, `?tema=`, `?q=`).
  */
 export function ehRotaDestaques(hash: string): boolean {
   const caminho =
