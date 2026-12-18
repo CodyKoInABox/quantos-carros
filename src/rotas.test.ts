@@ -196,6 +196,16 @@ describe("rota #/destaques", () => {
       pagina: "destaques",
     });
   });
+
+  it("aceita ?q= isolado e combinado com ?tema=", () => {
+    expect(lerRota("#/destaques?q=diesel")).toEqual({ pagina: "destaques" });
+    expect(lerRota("#/destaques?tema=combustivel&q=diesel")).toEqual({
+      pagina: "destaques",
+    });
+    expect(lerRota("#/destaques?uf=pr&tema=combustivel&q=flex")).toEqual({
+      pagina: "destaques",
+    });
+  });
 });
 
 describe("rota #/exclusivos", () => {

@@ -51,8 +51,10 @@ import {
   hashRankingModelosEspalhadosDestaques,
   hashRankingModelosIdadeDestaques,
   hashRankingModelosImportadosDestaques,
+  lerBuscaDestaques,
   lerFiltroDestaques,
   lerTemaDestaques,
+  sincronizarUrlDestaques,
   linkCompararTopMM,
   linkMapaAutomoveisPct,
   linkMapaCaminhoesPct,
@@ -279,10 +281,14 @@ function linkMapaRecorte(filtro: FiltroDestaques): string {
 }
 
 /** Chips rápidos Brasil / regiões acima da barra de filtros. */
-function faixaPresets(filtro: FiltroDestaques, tema: TemaDestaques): string {
+function faixaPresets(
+  filtro: FiltroDestaques,
+  tema: TemaDestaques,
+  q: string,
+): string {
   return (
     '<div class="rm-presets" role="group" aria-label="Atalhos de região">' +
-    atalhosRegiaoDestaques(filtro, tema)
+    atalhosRegiaoDestaques(filtro, tema, q)
       .map((p) => {
         return (
           '<a class="preset-chip' +
@@ -302,10 +308,14 @@ function faixaPresets(filtro: FiltroDestaques, tema: TemaDestaques): string {
 }
 
 /** Chips de filtro por tema temático (Todos, Frota, Tipos…). */
-function faixaTemas(filtro: FiltroDestaques, tema: TemaDestaques): string {
+function faixaTemas(
+  filtro: FiltroDestaques,
+  tema: TemaDestaques,
+  q: string,
+): string {
   return (
     '<div class="rm-presets dst-temas" role="group" aria-label="Filtrar por tema">' +
-    atalhosTemaDestaques(filtro, tema)
+    atalhosTemaDestaques(filtro, tema, q)
       .map((p) => {
         return (
           '<a class="preset-chip' +
@@ -364,6 +374,7 @@ function controles(
   dados: Dados,
   filtro: FiltroDestaques,
   tema: TemaDestaques,
+  q: string,
 ): string {
   const regiaoUi =
     filtro.regiao ?? (filtro.uf ? (regiaoDaUf(filtro.uf)?.slug ?? null) : null);
@@ -376,7 +387,7 @@ function controles(
   const rotuloTodos = regiaoUi ? "Todos da região" : "Todo o Brasil";
   const sel = (v: boolean) => (v ? " selected" : "");
   return (
-    faixaPresets(filtro, tema) +
+    faixaPresets(filtro, tema, q) +
     '<div class="lista-controles dst-controles" role="search" aria-label="Recorte geográfico e busca">' +
     '<label>Região <select id="dst-regiao">' +
     FILTROS_REGIAO_MUNICIPIOS.map((f) => {
@@ -411,7 +422,9 @@ function controles(
       .join("") +
     "</select></label>" +
     '<label class="sr-only" for="dst-busca">Filtrar destaques, cidades ou temas</label>' +
-    '<input type="search" id="dst-busca" placeholder="Filtrar destaques, cidades ou temas…" aria-label="Filtrar destaques, cidades ou temas" autocomplete="off" />' +
+    '<input type="search" id="dst-busca" placeholder="Filtrar destaques, cidades ou temas…" aria-label="Filtrar destaques, cidades ou temas" autocomplete="off" value="' +
+    esc(q) +
+    '" />' +
     "</div>"
   );
 }
@@ -420,10 +433,11 @@ function controles(
 function faixaBuscaStatus(
   filtro: FiltroDestaques,
   tema: TemaDestaques,
+  q: string,
 ): string {
   const limparTema =
     tema !== TEMA_DESTAQUES_PADRAO
-      ? ` · <a href="${esc(hashDestaques(filtro, TEMA_DESTAQUES_PADRAO))}">Limpar tema</a>`
+      ? ` · <a href="${esc(hashDestaques(filtro, TEMA_DESTAQUES_PADRAO, q))}">Limpar tema</a>`
       : "";
   return (
     '<p class="nota dst-busca-contagem" aria-live="polite" hidden></p>' +
@@ -433,6 +447,42 @@ function faixaBuscaStatus(
     limparTema +
     "</p></div>"
   );
+}
+
+/**
+ * Atualiza os `href` dos chips de região/tema (e “Limpar tema”) para
+ * preservar o `?q=` ao trocar de recorte ou categoria.
+ */
+function atualizarHrefsChipsDestaques(
+  container: HTMLElement,
+  filtro: FiltroDestaques,
+  tema: TemaDestaques,
+  q: string,
+): void {
+  const regioes = container.querySelectorAll<HTMLAnchorElement>(
+    ".rm-presets:not(.dst-temas) a.preset-chip",
+  );
+  const atalhosR = atalhosRegiaoDestaques(filtro, tema, q);
+  regioes.forEach((a, i) => {
+    const href = atalhosR[i]?.href;
+    if (href) a.setAttribute("href", href);
+  });
+  const temas = container.querySelectorAll<HTMLAnchorElement>(
+    ".dst-temas a.preset-chip",
+  );
+  const atalhosT = atalhosTemaDestaques(filtro, tema, q);
+  temas.forEach((a, i) => {
+    const href = atalhosT[i]?.href;
+    if (href) a.setAttribute("href", href);
+  });
+  const limparTema =
+    container.querySelector<HTMLAnchorElement>(".dst-busca-vazio a");
+  if (limparTema) {
+    limparTema.setAttribute(
+      "href",
+      hashDestaques(filtro, TEMA_DESTAQUES_PADRAO, q),
+    );
+  }
 }
 
 /** Desabilita CSV / Copiar resumo / Cartão PNG quando a busca zera os cartões. */
@@ -1914,30 +1964,34 @@ function ligarControles(
         const r = regiaoPorSlug(regiao);
         if (r && !r.ufs.includes(uf)) uf = null;
       }
+      const q = obterConsulta();
       if (!regiao) {
         window.location.hash = hashDestaques(
           uf ? { regiao: null, uf } : FILTRO_DESTAQUES_PADRAO,
           tema,
+          q,
         );
         return;
       }
       window.location.hash = hashDestaques(
         reconciliarRegiaoUf(regiao, uf),
         tema,
+        q,
       );
     });
   }
   if (ufSel) {
     ufSel.addEventListener("change", () => {
       const uf = ufSel.value || null;
+      const q = obterConsulta();
       if (uf) {
-        window.location.hash = hashDestaques({ regiao: null, uf }, tema);
+        window.location.hash = hashDestaques({ regiao: null, uf }, tema, q);
         return;
       }
       const regiao =
         filtro.regiao ??
         (filtro.uf ? (regiaoDaUf(filtro.uf)?.slug ?? null) : null);
-      window.location.hash = hashDestaques({ uf: null, regiao }, tema);
+      window.location.hash = hashDestaques({ uf: null, regiao }, tema, q);
     });
   }
   container
@@ -1954,12 +2008,16 @@ function ligarControles(
     const busca = container.querySelector<HTMLInputElement>("#dst-busca");
     const q = busca?.value ?? "";
     setConsulta(q);
+    sincronizarUrlDestaques(filtro, tema, q);
+    atualizarHrefsChipsDestaques(container, filtro, tema, q);
     aplicarBuscaDestaques(container, tema, obterDestaques(), q);
   };
   const limparBusca = () => {
     const busca = container.querySelector<HTMLInputElement>("#dst-busca");
     if (busca) busca.value = "";
     setConsulta("");
+    sincronizarUrlDestaques(filtro, tema, "");
+    atualizarHrefsChipsDestaques(container, filtro, tema, "");
     aplicarBuscaDestaques(container, tema, obterDestaques(), "");
     busca?.focus({ preventScroll: true });
   };
@@ -1977,10 +2035,10 @@ function ligarControles(
     );
     if (t) limparBusca();
   });
-  // Reaplica se o browser restaurou texto no campo (bfcache / autocomplete).
+  // Reaplica se o browser restaurou texto no campo (bfcache / autocomplete)
+  // ou se a URL já vinha com ?q=.
   const buscaEl = container.querySelector<HTMLInputElement>("#dst-busca");
-  if (buscaEl?.value.trim()) aoBuscar();
-  else if (obterConsulta().trim()) aoBuscar();
+  if (buscaEl?.value.trim() || obterConsulta().trim()) aoBuscar();
 }
 
 export function renderizarDestaques(
@@ -1990,9 +2048,9 @@ export function renderizarDestaques(
   const id = ++renderAtual;
   const filtro = lerFiltroDestaques(window.location.hash);
   const tema = lerTemaDestaques(window.location.hash);
+  let consultaBusca = lerBuscaDestaques(window.location.hash);
   const inicial = montarDestaques(dados, {}, filtro);
   let atuais = inicial;
-  let consultaBusca = "";
   const titulo = tituloDestaques(filtro, dados.meta.ufs);
   const rotulo = rotuloRecorteDestaques(filtro, dados.meta.ufs);
   const introRecorte = rotulo
@@ -2037,11 +2095,11 @@ export function renderizarDestaques(
     `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `<button type="button" class="copiar-link" data-dst-municipio-aleatorio title="Abrir um município aleatório deste recorte">Município aleatório</button> · ` +
     `Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
-    controles(dados, filtro, tema) +
+    controles(dados, filtro, tema, consultaBusca) +
     faixaResumoRecorte(dados, filtro) +
     `<p class="dst-intro-pagina">${esc(introRecorte)}</p>` +
-    faixaTemas(filtro, tema) +
-    faixaBuscaStatus(filtro, tema) +
+    faixaTemas(filtro, tema, consultaBusca) +
+    faixaBuscaStatus(filtro, tema, consultaBusca) +
     secoes.join("") +
     `<p class="nota dst-rodape-nota">Fonte: SENATRAN (frota por município e tipo, combustível, cor, marcas/modelos) e IBGE (população). ` +
     `<a href="${HASH_BRASIL}">Visão geral do Brasil</a> · <a href="${esc(hashRanking(null))}">Rankings</a> · ` +
