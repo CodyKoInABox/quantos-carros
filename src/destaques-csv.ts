@@ -579,6 +579,13 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.penhor.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "penhor",
+      linhasRecorde("Mais veículos com penhor (%)", d.penhor, "%", pct),
+    );
   if (d.brancos.length)
     pushSeVisivel(
       linhas,

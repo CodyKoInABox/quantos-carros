@@ -159,6 +159,7 @@ function baseDestaques(
     arrendamento: [re("3550308", "São Paulo", "SP", 1.4)],
     restricaoAdministrativa: [re("3304557", "Rio de Janeiro", "RJ", 0.8)],
     reservaDeDominio: [re("3106200", "Belo Horizonte", "MG", 2.1)],
+    penhor: [re("4106902", "Curitiba", "PR", 0.3)],
     brancos: [re("3550308", "São Paulo", "SP", 28.4)],
     pretos: [re("3304557", "Rio de Janeiro", "RJ", 12.1)],
     prata: [re("3106200", "Belo Horizonte", "MG", 18.7)],

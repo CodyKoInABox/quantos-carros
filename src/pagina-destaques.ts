@@ -91,6 +91,7 @@ import {
   SLUG_ARRENDAMENTO,
   SLUG_RESTRICAO_ADMINISTRATIVA,
   SLUG_RESERVA_DE_DOMINIO,
+  SLUG_PENHOR,
   SLUG_BENEFICIO_TRIBUTARIO,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
@@ -1707,6 +1708,26 @@ function htmlEvolucao(
         "Mais veículos com reserva de domínio (%)",
         "Carregando o perfil de restrição…",
       );
+  const penhor = restricaoPronto
+    ? cartaoPodio({
+        id: "penhor",
+        titulo: "Mais veículos com penhor (%)",
+        linhas: d.penhor,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação de veículos com penhor na frota do município (denominador = frota real; um veículo pode ter mais de uma restrição).`,
+          notaPisoRecorte(d.penhor, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "restricao", SLUG_PENHOR, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "penhor",
+        "Mais veículos com penhor (%)",
+        "Carregando o perfil de restrição…",
+      );
   const brancos = corMapaPronto
     ? cartaoPodio({
         id: "brancos",
@@ -1923,6 +1944,7 @@ function htmlEvolucao(
     seTema(tema, "arrendamento", arrendamento) +
     seTema(tema, "restricao-administrativa", restricaoAdministrativa) +
     seTema(tema, "reserva-de-dominio", reservaDeDominio) +
+    seTema(tema, "penhor", penhor) +
     seTema(tema, "brancos", brancos) +
     seTema(tema, "pretos", pretos) +
     seTema(tema, "prata", prata) +

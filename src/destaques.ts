@@ -125,6 +125,7 @@ export type IdCartaoDestaque =
   | "arrendamento"
   | "restricao-administrativa"
   | "reserva-de-dominio"
+  | "penhor"
   | "brancos"
   | "pretos"
   | "prata"
@@ -232,6 +233,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
     tema: "perfil-restricoes",
     secao: "evolucao",
   },
+  { id: "penhor", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "brancos", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "pretos", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "prata", tema: "perfil-restricoes", secao: "evolucao" },
@@ -663,6 +665,17 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "financiamento",
     ],
   },
+  penhor: {
+    titulo: "Mais veículos com penhor (%)",
+    sinonimos: [
+      "penhor",
+      "penhora",
+      "garantia",
+      "restrição",
+      "gravame",
+      "crédito",
+    ],
+  },
   brancos: {
     titulo: "Mais veículos brancos (%)",
     sinonimos: ["brancos", "cor branca"],
@@ -868,6 +881,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.restricaoAdministrativa);
     case "reserva-de-dominio":
       return textoMunicipiosBusca(d.reservaDeDominio);
+    case "penhor":
+      return textoMunicipiosBusca(d.penhor);
     case "brancos":
       return textoMunicipiosBusca(d.brancos);
     case "pretos":
@@ -1343,6 +1358,14 @@ export interface DestaquesCalculados {
    * `arrendamento` / `restricaoAdministrativa`.
    */
   reservaDeDominio: RecordeMunicipio[];
+  /**
+   * Mais veículos com penhor (%) — categoria `penhor` (≥ 50 mil hab.).
+   * Mesmo denominador de frota real que `alienacaoFiduciaria` /
+   * `restricaoJudicial` / `restricaoRouboFurto` / `semRestricao` /
+   * `beneficioTributario` / `arrendamento` /
+   * `restricaoAdministrativa` / `reservaDeDominio`.
+   */
+  penhor: RecordeMunicipio[];
   /**
    * Mais veículos brancos (%) — categoria `branca` em cor (≥ 50 mil hab.).
    * Denominador = frota total da dimensão cor (todas as cores, inclusive
@@ -1820,6 +1843,12 @@ export const SLUG_RESTRICAO_ADMINISTRATIVA = "restricao-administrativa";
  * Slug: `reserva-de-dominio`; rótulo oficial “Reserva de domínio”.
  */
 export const SLUG_RESERVA_DE_DOMINIO = "reserva-de-dominio";
+
+/**
+ * Penhor em `dim/meta.json` → `restricao`.
+ * Slug: `penhor`; rótulo oficial “Penhor”.
+ */
+export const SLUG_PENHOR = "penhor";
 
 /** Cor Branca em `dim/meta.json` → dimensão `cor`. */
 export const SLUG_BRANCA = "branca";
@@ -2915,6 +2944,18 @@ export function montarDestaques(
         )
       : [];
 
+  const penhor =
+    extras.restricao != null
+      ? topPorPctRestricaoSobreFrota(
+          dados,
+          extras.restricao.mapa,
+          extras.restricao.categorias,
+          SLUG_PENHOR,
+          3,
+          f,
+        )
+      : [];
+
   const brancos =
     extras.cor != null
       ? topPorPctCombustivel(
@@ -3110,6 +3151,7 @@ export function montarDestaques(
     arrendamento,
     restricaoAdministrativa,
     reservaDeDominio,
+    penhor,
     brancos,
     pretos,
     prata,

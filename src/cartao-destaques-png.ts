@@ -318,6 +318,7 @@ const ROTULOS_CARTAO_PNG: Record<IdCartaoDestaque, string> = {
   arrendamento: "Mais leasing (%)",
   "restricao-administrativa": "Mais restrição administrativa (%)",
   "reserva-de-dominio": "Mais reserva de domínio (%)",
+  penhor: "Mais penhor (%)",
   brancos: "Mais brancos (%)",
   pretos: "Mais pretos (%)",
   prata: "Mais prata (%)",
@@ -462,6 +463,8 @@ function blocoDeIdCartao(
       return d.reservaDeDominio[0]
         ? blocoDe(rotulo, d.reservaDeDominio[0], fmtPct)
         : null;
+    case "penhor":
+      return d.penhor[0] ? blocoDe(rotulo, d.penhor[0], fmtPct) : null;
     case "brancos":
       return d.brancos[0] ? blocoDe(rotulo, d.brancos[0], fmtPct) : null;
     case "pretos":
