@@ -116,6 +116,7 @@ import {
   csvMunicipiosEstado,
   ehOrdemMunicipiosEstado,
   fatiarMunicipiosEstado,
+  htmlNomeMunicipioLugar,
   infoOrdemMunicipiosEstado,
   lerBuscaMunicipiosLugar,
   atalhoCompararTopMunicipios,
@@ -776,7 +777,8 @@ function tabelaMunicipios(
   const corpo = lista
     .map(
       (m, i) =>
-        `<tr><th scope="row">${i + 1}. ${linkCidade(m)}${mostrarUf ? ` <span class="busca-uf">${esc(m.uf)}</span>` : ""}</th>` +
+        // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
+        `<tr><th scope="row">${htmlNomeMunicipioLugar(m, i + 1, { mostrarUf })}</th>` +
         (criterio === "total"
           ? `<td class="num">${formatarInteiro(m.total)}</td><td class="num" data-rotulo="Por 1.000 hab.">${taxa(m.porMil)}</td>`
           : `<td class="num">${taxa(m.porMil)}</td><td class="num" data-rotulo="Veículos">${formatarInteiro(m.total)}</td>`) +
@@ -784,7 +786,7 @@ function tabelaMunicipios(
     )
     .join("");
   return (
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes lug-tabela-municipios">` +
     `<thead><tr><th scope="col">Município</th>` +
     (criterio === "total"
       ? `<th scope="col" class="num">Veículos</th><th scope="col" class="num">Por 1.000 hab.</th>`
@@ -831,9 +833,8 @@ function linhasTabelaMunicipiosEstado(
   return linhas
     .map(
       (m, i) =>
-        `<tr><th scope="row">${inicioRank + i}. ${linkCidade(m)}${
-          mostrarUf ? ` <span class="busca-uf">${esc(m.uf)}</span>` : ""
-        }</th>` +
+        // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
+        `<tr><th scope="row">${htmlNomeMunicipioLugar(m, inicioRank + i, { mostrarUf })}</th>` +
         `<td class="num">${formatarInteiro(m.total)}</td>` +
         `<td class="num" data-rotulo="Por 1.000 hab.">${taxa(m.porMil)}</td>` +
         `<td class="num" data-rotulo="População">${formatarInteiro(m.populacao)}</td></tr>`,
