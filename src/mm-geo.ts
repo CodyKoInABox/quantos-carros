@@ -120,6 +120,191 @@ export function cidadesDoRanking(
   }));
 }
 
+// ---------- Ordenação clicável: lista completa de cidades ----------
+
+/**
+ * Colunas clicáveis da lista "Ver todas as N cidades" em `#/marca` e `#/modelo`.
+ * `porMil` pode ser null (sem população) — vai sempre para o fim.
+ */
+export type ColunaOrdemCidadesMM = "nome" | "uf" | "qtd" | "porMil" | "pct";
+
+export type DirecaoOrdemCidadesMM = "asc" | "desc";
+
+export interface EstadoOrdemCidadesMM {
+  coluna: ColunaOrdemCidadesMM;
+  direcao: DirecaoOrdemCidadesMM;
+}
+
+/** Opções do seletor mobile "Ordenar por". */
+export const ORDENS_CIDADES_MM: readonly {
+  valor: ColunaOrdemCidadesMM;
+  rotulo: string;
+}[] = [
+  { valor: "qtd", rotulo: "Veículos" },
+  { valor: "porMil", rotulo: "Por 1.000 hab." },
+  { valor: "pct", rotulo: "% da frota" },
+  { valor: "nome", rotulo: "Município (A–Z)" },
+  { valor: "uf", rotulo: "UF (A–Z)" },
+];
+
+/** Padrão: mais veículos primeiro. */
+export const ORDEM_CIDADES_MM_PADRAO: EstadoOrdemCidadesMM = {
+  coluna: "qtd",
+  direcao: "desc",
+};
+
+export function ehColunaOrdemCidadesMM(v: string): v is ColunaOrdemCidadesMM {
+  return (
+    v === "nome" || v === "uf" || v === "qtd" || v === "porMil" || v === "pct"
+  );
+}
+
+/** Texto → A–Z; numérico → maior → menor. */
+export function direcaoPadraoColunaCidadesMM(
+  coluna: ColunaOrdemCidadesMM,
+): DirecaoOrdemCidadesMM {
+  return coluna === "nome" || coluna === "uf" ? "asc" : "desc";
+}
+
+/**
+ * Primeiro clique numa coluna usa a direção padrão; novo clique na mesma
+ * inverte. Trocar de coluna reinicia na direção padrão.
+ */
+export function proximaOrdemCidadesMM(
+  atual: EstadoOrdemCidadesMM,
+  coluna: ColunaOrdemCidadesMM,
+): EstadoOrdemCidadesMM {
+  if (atual.coluna === coluna) {
+    return {
+      coluna,
+      direcao: atual.direcao === "asc" ? "desc" : "asc",
+    };
+  }
+  return { coluna, direcao: direcaoPadraoColunaCidadesMM(coluna) };
+}
+
+/**
+ * Linha normalizada para ordenar a lista completa de cidades.
+ * `porMil` null = sem população (fica no fim em qualquer direção).
+ */
+export interface LinhaCidadeMM {
+  /** Código IBGE estável para desempate. */
+  id: string;
+  nome: string;
+  uf: string;
+  qtd: number;
+  porMil: number | null;
+  /** Fração da frota do município (0–1). */
+  pct: number;
+}
+
+/**
+ * Converte cidade do ranking + população do geo em linha ordenável.
+ * Sem população → `porMil` null.
+ */
+export function linhaCidadeMM(
+  c: Pick<
+    CidadeNoRanking,
+    "codigo" | "nome" | "uf" | "qtd" | "porMil" | "participacao"
+  >,
+  populacao: number,
+): LinhaCidadeMM {
+  return {
+    id: c.codigo,
+    nome: c.nome,
+    uf: c.uf,
+    qtd: c.qtd,
+    porMil: populacao > 0 ? c.porMil : null,
+    pct: c.participacao,
+  };
+}
+
+/**
+ * Ordenação estável por coluna. Nulls (`porMil`) no fim em qualquer direção.
+ * Empate: qtd desc, nome A–Z, uf A–Z, id A–Z. Não muta a lista original.
+ */
+export function ordenarCidadesMM(
+  linhas: readonly LinhaCidadeMM[],
+  ordem: EstadoOrdemCidadesMM,
+): LinhaCidadeMM[] {
+  const fator = ordem.direcao === "asc" ? 1 : -1;
+  const desempate = (a: LinhaCidadeMM, b: LinhaCidadeMM) =>
+    b.qtd - a.qtd ||
+    a.nome.localeCompare(b.nome, "pt-BR") ||
+    a.uf.localeCompare(b.uf, "pt-BR") ||
+    a.id.localeCompare(b.id, "pt-BR");
+  return [...linhas].sort((a, b) => {
+    if (ordem.coluna === "nome" || ordem.coluna === "uf") {
+      const va = ordem.coluna === "uf" ? a.uf : a.nome;
+      const vb = ordem.coluna === "uf" ? b.uf : b.nome;
+      const c = va.localeCompare(vb, "pt-BR");
+      return fator * c || desempate(a, b);
+    }
+    const va = a[ordem.coluna];
+    const vb = b[ordem.coluna];
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    if (va !== vb) return fator * ((va as number) < (vb as number) ? -1 : 1);
+    return desempate(a, b);
+  });
+}
+
+/**
+ * Interpreta `aria-sort` + coluna do DOM como estado de ordem.
+ * Inválido / ausente → padrão (qtd desc).
+ */
+export function ordemCidadesMMDeAria(
+  coluna: string,
+  ariaSort: string | null | undefined,
+): EstadoOrdemCidadesMM {
+  if (!ehColunaOrdemCidadesMM(coluna)) return ORDEM_CIDADES_MM_PADRAO;
+  if (ariaSort === "ascending") return { coluna, direcao: "asc" };
+  if (ariaSort === "descending") return { coluna, direcao: "desc" };
+  return { coluna, direcao: direcaoPadraoColunaCidadesMM(coluna) };
+}
+
+const COLUNAS_CSV_CIDADES_MM = [
+  "Município",
+  "UF",
+  "Veículos",
+  "Por 1.000 hab.",
+  "% da frota",
+] as const;
+
+/**
+ * CSV da lista completa de cidades (UTF-8 com BOM, separador `;`).
+ * Uma linha por município, na ordem já recebida (filtro + ordenação ativos).
+ */
+export function csvCidadesMM(linhas: readonly LinhaCidadeMM[]): string {
+  const rows = linhas.map((c) => [
+    c.nome,
+    c.uf,
+    c.qtd,
+    numeroCsv(c.porMil, 1),
+    numeroCsv(c.pct * 100, 1),
+  ]);
+  return gerarCsv(COLUNAS_CSV_CIDADES_MM, rows);
+}
+
+/** Nome do arquivo CSV da lista de cidades (marca ou modelo). */
+export function nomeArquivoCsvCidadesMM(opcoes: {
+  tipo: "marca" | "modelo";
+  marcaSlug: string;
+  modeloSlug?: string;
+  comModelo?: boolean;
+}): string {
+  const marca = slugNome(opcoes.marcaSlug);
+  const sufixo = opcoes.comModelo ? "-com-modelo" : "";
+  if (opcoes.tipo === "marca")
+    return `quantos-carros-marca-${marca}-cidades${sufixo}.csv`;
+  return (
+    `quantos-carros-modelo-${marca}-` +
+    slugNome(opcoes.modeloSlug ?? "") +
+    `-cidades${sufixo}.csv`
+  );
+}
+
 /** Ordenação interativa da tabela "Por estado" (marca/modelo). */
 export type OrdemGruposMM =
   "qtd" | "pct-frota" | "por-mil" | "vs-brasil" | "nome";

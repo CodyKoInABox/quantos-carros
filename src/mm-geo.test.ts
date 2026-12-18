@@ -4,24 +4,32 @@ import {
   agregarRegioesDeUfs,
   agrupar,
   cidadesDoRanking,
+  csvCidadesMM,
   csvRegioesMM,
+  direcaoPadraoColunaCidadesMM,
   direcaoPadraoColunaGeoMM,
   direcaoPadraoColunaModelosMM,
+  ehColunaOrdemCidadesMM,
   ehColunaOrdemGeoMM,
   ehColunaOrdemModelosMM,
   linkCompararTopCidadesMM,
   linkCompararTopEstadosMM,
   linkCompararTopModelos,
   linkCompararTopRegioesMM,
+  linhaCidadeMM,
   linhaGeoDeGrupo,
   linhaGeoDeRegiao,
   montarGeografia,
+  nomeArquivoCsvCidadesMM,
   nomeArquivoCsvRegioesMM,
+  ORDEM_CIDADES_MM_PADRAO,
   ORDEM_GEO_MM_PADRAO,
   ORDEM_MODELOS_MM_PADRAO,
   ORDENS_GRUPOS_MM,
+  ordemCidadesMMDeAria,
   ordemGruposDeGeoMM,
   ordemModelosMMDeAria,
+  ordenarCidadesMM,
   ordenarGruposMM,
   ordenarGruposPorGeoMM,
   ordenarLinhasGeoMM,
@@ -30,6 +38,7 @@ import {
   ordenarRegioesPorGeoMM,
   porRegiao,
   porUf,
+  proximaOrdemCidadesMM,
   proximaOrdemGeoMM,
   proximaOrdemModelosMM,
   rotuloCompararTopCidadesMM,
@@ -41,7 +50,13 @@ import {
   valorBarraGrupoMM,
   valorBarraRegiaoMM,
 } from "./mm-geo";
-import type { Grupo, LinhaGeoMM, LinhaModeloMarcaMM, RegiaoMM } from "./mm-geo";
+import type {
+  Grupo,
+  LinhaCidadeMM,
+  LinhaGeoMM,
+  LinhaModeloMarcaMM,
+  RegiaoMM,
+} from "./mm-geo";
 
 const dados = {
   municipios: {
@@ -964,6 +979,320 @@ describe("ordenarLinhasModelosMM / proximaOrdemModelosMM", () => {
     );
     expect(csvLinhas[0]).toBe("Principais modelos;Fox;80");
     expect(csvLinhas[3]).toBe("Principais modelos;Up;20");
+  });
+});
+
+describe("ordenarCidadesMM / proximaOrdemCidadesMM", () => {
+  const linhas: LinhaCidadeMM[] = [
+    {
+      id: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      qtd: 100,
+      porMil: 10,
+      pct: 0.2,
+    },
+    {
+      id: "3304557",
+      nome: "Rio de Janeiro",
+      uf: "RJ",
+      qtd: 80,
+      porMil: 8,
+      pct: 0.16,
+    },
+    {
+      id: "2304400",
+      nome: "Fortaleza",
+      uf: "CE",
+      qtd: 100,
+      porMil: 20,
+      pct: 0.25,
+    },
+    {
+      id: "1100015",
+      nome: "Alta Floresta D'Oeste",
+      uf: "RO",
+      qtd: 40,
+      porMil: null,
+      pct: 0.5,
+    },
+  ];
+
+  const ids = (ordem: Parameters<typeof ordenarCidadesMM>[1]) =>
+    ordenarCidadesMM(linhas, ordem).map((l) => l.id);
+
+  it("reconhece colunas e direção padrão", () => {
+    expect(ehColunaOrdemCidadesMM("qtd")).toBe(true);
+    expect(ehColunaOrdemCidadesMM("porMil")).toBe(true);
+    expect(ehColunaOrdemCidadesMM("pct")).toBe(true);
+    expect(ehColunaOrdemCidadesMM("uf")).toBe(true);
+    expect(ehColunaOrdemCidadesMM("total")).toBe(false);
+    expect(direcaoPadraoColunaCidadesMM("nome")).toBe("asc");
+    expect(direcaoPadraoColunaCidadesMM("uf")).toBe("asc");
+    expect(direcaoPadraoColunaCidadesMM("qtd")).toBe("desc");
+    expect(direcaoPadraoColunaCidadesMM("porMil")).toBe("desc");
+    expect(direcaoPadraoColunaCidadesMM("pct")).toBe("desc");
+    expect(ORDEM_CIDADES_MM_PADRAO).toEqual({ coluna: "qtd", direcao: "desc" });
+  });
+
+  it("primeiro clique usa padrão; segundo inverte; trocar coluna reinicia", () => {
+    const a = proximaOrdemCidadesMM(ORDEM_CIDADES_MM_PADRAO, "porMil");
+    expect(a).toEqual({ coluna: "porMil", direcao: "desc" });
+    expect(proximaOrdemCidadesMM(a, "porMil")).toEqual({
+      coluna: "porMil",
+      direcao: "asc",
+    });
+    expect(proximaOrdemCidadesMM(a, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "asc",
+    });
+    const n = proximaOrdemCidadesMM(ORDEM_CIDADES_MM_PADRAO, "uf");
+    expect(n).toEqual({ coluna: "uf", direcao: "asc" });
+    expect(proximaOrdemCidadesMM(n, "uf")).toEqual({
+      coluna: "uf",
+      direcao: "desc",
+    });
+  });
+
+  it("qtd desc/asc com desempate por nome", () => {
+    // SP e Fortaleza empatam em 100 → desempate nome A–Z: Fortaleza, São Paulo
+    expect(ids({ coluna: "qtd", direcao: "desc" })).toEqual([
+      "2304400",
+      "3550308",
+      "3304557",
+      "1100015",
+    ]);
+    expect(ids({ coluna: "qtd", direcao: "asc" })).toEqual([
+      "1100015",
+      "3304557",
+      "2304400",
+      "3550308",
+    ]);
+  });
+
+  it("pct desc/asc", () => {
+    expect(ids({ coluna: "pct", direcao: "desc" })).toEqual([
+      "1100015",
+      "2304400",
+      "3550308",
+      "3304557",
+    ]);
+    expect(ids({ coluna: "pct", direcao: "asc" })).toEqual([
+      "3304557",
+      "3550308",
+      "2304400",
+      "1100015",
+    ]);
+  });
+
+  it("porMil desc/asc; sem população (null) no fim em ambas as direções", () => {
+    expect(ids({ coluna: "porMil", direcao: "desc" })).toEqual([
+      "2304400",
+      "3550308",
+      "3304557",
+      "1100015",
+    ]);
+    expect(ids({ coluna: "porMil", direcao: "asc" })).toEqual([
+      "3304557",
+      "3550308",
+      "2304400",
+      "1100015",
+    ]);
+  });
+
+  it("nome A–Z / Z–A; empate por qtd desc", () => {
+    expect(ids({ coluna: "nome", direcao: "asc" })).toEqual([
+      "1100015",
+      "2304400",
+      "3304557",
+      "3550308",
+    ]);
+    expect(ids({ coluna: "nome", direcao: "desc" })).toEqual([
+      "3550308",
+      "3304557",
+      "2304400",
+      "1100015",
+    ]);
+    const empate: LinhaCidadeMM[] = [
+      { id: "b", nome: "X", uf: "SP", qtd: 1, porMil: 1, pct: 0 },
+      { id: "a", nome: "X", uf: "RJ", qtd: 9, porMil: 1, pct: 0 },
+    ];
+    expect(
+      ordenarCidadesMM(empate, { coluna: "nome", direcao: "asc" }).map(
+        (l) => l.id,
+      ),
+    ).toEqual(["a", "b"]);
+  });
+
+  it("uf A–Z / Z–A com desempate determinístico", () => {
+    expect(ids({ coluna: "uf", direcao: "asc" })).toEqual([
+      "2304400",
+      "3304557",
+      "1100015",
+      "3550308",
+    ]);
+    expect(ids({ coluna: "uf", direcao: "desc" })).toEqual([
+      "3550308",
+      "1100015",
+      "3304557",
+      "2304400",
+    ]);
+  });
+
+  it("dois nulls empatam por qtd desc / nome", () => {
+    const comNull: LinhaCidadeMM[] = [
+      { id: "z", nome: "Z", uf: "ZZ", qtd: 5, porMil: null, pct: 0.2 },
+      { id: "a", nome: "A", uf: "AA", qtd: 9, porMil: null, pct: 0.3 },
+      { id: "m", nome: "M", uf: "MM", qtd: 3, porMil: 10, pct: 0.1 },
+    ];
+    expect(
+      ordenarCidadesMM(comNull, {
+        coluna: "porMil",
+        direcao: "desc",
+      }).map((l) => l.id),
+    ).toEqual(["m", "a", "z"]);
+    expect(
+      ordenarCidadesMM(comNull, {
+        coluna: "porMil",
+        direcao: "asc",
+      }).map((l) => l.id),
+    ).toEqual(["m", "a", "z"]);
+  });
+
+  it("não muta a lista original", () => {
+    const orig = linhas.map((l) => l.id);
+    ordenarCidadesMM(linhas, { coluna: "porMil", direcao: "asc" });
+    expect(linhas.map((l) => l.id)).toEqual(orig);
+  });
+
+  it("linhaCidadeMM marca porMil null sem população", () => {
+    expect(
+      linhaCidadeMM(
+        {
+          codigo: "1",
+          nome: "X",
+          uf: "SP",
+          qtd: 10,
+          porMil: 0,
+          participacao: 0.1,
+        },
+        0,
+      ).porMil,
+    ).toBeNull();
+    expect(
+      linhaCidadeMM(
+        {
+          codigo: "1",
+          nome: "X",
+          uf: "SP",
+          qtd: 10,
+          porMil: 5,
+          participacao: 0.1,
+        },
+        2000,
+      ).porMil,
+    ).toBe(5);
+  });
+
+  it("ordemCidadesMMDeAria interpreta DOM / CSV", () => {
+    expect(ordemCidadesMMDeAria("porMil", "ascending")).toEqual({
+      coluna: "porMil",
+      direcao: "asc",
+    });
+    expect(ordemCidadesMMDeAria("uf", "descending")).toEqual({
+      coluna: "uf",
+      direcao: "desc",
+    });
+    expect(ordemCidadesMMDeAria("nome", "none")).toEqual({
+      coluna: "nome",
+      direcao: "asc",
+    });
+    expect(ordemCidadesMMDeAria("xyz", "descending")).toEqual(
+      ORDEM_CIDADES_MM_PADRAO,
+    );
+  });
+
+  it("CSV na ordem ativa (municípios na sequência ordenada)", () => {
+    const ordenadas = ordenarCidadesMM(linhas, {
+      coluna: "porMil",
+      direcao: "desc",
+    });
+    expect(ordenadas.map((l) => l.nome)).toEqual([
+      "Fortaleza",
+      "São Paulo",
+      "Rio de Janeiro",
+      "Alta Floresta D'Oeste",
+    ]);
+    const csv = csvCidadesMM(ordenadas);
+    const csvLinhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(csvLinhas[0]).toBe(
+      "Município;UF;Veículos;Por 1.000 hab.;% da frota",
+    );
+    expect(csvLinhas[1]).toBe("Fortaleza;CE;100;20,0;25,0");
+    expect(csvLinhas[4]).toBe("Alta Floresta D'Oeste;RO;40;;50,0");
+  });
+});
+
+describe("csvCidadesMM / nomeArquivoCsvCidadesMM", () => {
+  const linhas: LinhaCidadeMM[] = [
+    {
+      id: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      qtd: 100,
+      porMil: 10.5,
+      pct: 0.2,
+    },
+    {
+      id: "3304557",
+      nome: 'Rio; "Cidade"',
+      uf: "RJ",
+      qtd: 80,
+      porMil: null,
+      pct: 0.16,
+    },
+  ];
+
+  const linhasDe = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
+
+  it("gera CSV com BOM, cabeçalhos e formatação numérica pt-BR", () => {
+    const csv = csvCidadesMM(linhas);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const rows = linhasDe(csv);
+    expect(rows[0]).toBe("Município;UF;Veículos;Por 1.000 hab.;% da frota");
+    expect(rows[1]).toBe("São Paulo;SP;100;10,5;20,0");
+    expect(rows[2]).toBe('"Rio; ""Cidade""";RJ;80;;16,0');
+    expect(rows).toHaveLength(3);
+  });
+
+  it("nomeia arquivos de marca e modelo de forma limpa", () => {
+    expect(
+      nomeArquivoCsvCidadesMM({ tipo: "marca", marcaSlug: "volkswagen" }),
+    ).toBe("quantos-carros-marca-volkswagen-cidades.csv");
+    expect(
+      nomeArquivoCsvCidadesMM({
+        tipo: "marca",
+        marcaSlug: "Volkswagen!",
+        comModelo: true,
+      }),
+    ).toBe("quantos-carros-marca-volkswagen-cidades-com-modelo.csv");
+    expect(
+      nomeArquivoCsvCidadesMM({
+        tipo: "modelo",
+        marcaSlug: "fiat",
+        modeloSlug: "uno",
+      }),
+    ).toBe("quantos-carros-modelo-fiat-uno-cidades.csv");
+    expect(
+      nomeArquivoCsvCidadesMM({
+        tipo: "modelo",
+        marcaSlug: "Mercedes-Benz",
+        modeloSlug: "Classe A",
+        comModelo: true,
+      }),
+    ).toBe(
+      "quantos-carros-modelo-mercedes-benz-classe-a-cidades-com-modelo.csv",
+    );
   });
 });
 
