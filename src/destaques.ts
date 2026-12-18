@@ -119,6 +119,7 @@ export type IdCartaoDestaque =
   | "restricao-roubo-furto"
   | "sem-restricao"
   | "beneficio-tributario"
+  | "arrendamento"
   | "brancos"
   | "pretos"
   | "prata"
@@ -202,6 +203,11 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   },
   {
     id: "beneficio-tributario",
+    tema: "perfil-restricoes",
+    secao: "evolucao",
+  },
+  {
+    id: "arrendamento",
     tema: "perfil-restricoes",
     secao: "evolucao",
   },
@@ -580,6 +586,10 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "táxi",
     ],
   },
+  arrendamento: {
+    titulo: "Mais veículos em leasing (%)",
+    sinonimos: ["arrendamento", "leasing", "locação", "restrição"],
+  },
   brancos: {
     titulo: "Mais veículos brancos (%)",
     sinonimos: ["brancos", "cor branca"],
@@ -753,6 +763,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.semRestricao);
     case "beneficio-tributario":
       return textoMunicipiosBusca(d.beneficioTributario);
+    case "arrendamento":
+      return textoMunicipiosBusca(d.arrendamento);
     case "brancos":
       return textoMunicipiosBusca(d.brancos);
     case "pretos":
@@ -1178,6 +1190,13 @@ export interface DestaquesCalculados {
    * `semRestricao`.
    */
   beneficioTributario: RecordeMunicipio[];
+  /**
+   * Mais veículos em leasing (%) — categoria `arrendamento` (arrendamento /
+   * leasing) (≥ 50 mil hab.). Mesmo denominador de frota real que
+   * `alienacaoFiduciaria` / `restricaoJudicial` / `restricaoRouboFurto` /
+   * `semRestricao` / `beneficioTributario`.
+   */
+  arrendamento: RecordeMunicipio[];
   /**
    * Mais veículos brancos (%) — categoria `branca` em cor (≥ 50 mil hab.).
    * Denominador = frota total da dimensão cor (todas as cores, inclusive
@@ -1607,6 +1626,12 @@ export const SLUG_SEM_RESTRICAO = "sem-restricao";
  * “Restrição de beneficiário tributário”.
  */
 export const SLUG_BENEFICIO_TRIBUTARIO = "restricao-beneficiario-tributario";
+
+/**
+ * Arrendamento (leasing) em `dim/meta.json` → `restricao`.
+ * Slug: `arrendamento`; rótulo oficial “Arrendamento”.
+ */
+export const SLUG_ARRENDAMENTO = "arrendamento";
 
 /** Cor Branca em `dim/meta.json` → dimensão `cor`. */
 export const SLUG_BRANCA = "branca";
@@ -2621,6 +2646,18 @@ export function montarDestaques(
         )
       : [];
 
+  const arrendamento =
+    extras.restricao != null
+      ? topPorPctRestricaoSobreFrota(
+          dados,
+          extras.restricao.mapa,
+          extras.restricao.categorias,
+          SLUG_ARRENDAMENTO,
+          3,
+          f,
+        )
+      : [];
+
   const brancos =
     extras.cor != null
       ? topPorPctCombustivel(
@@ -2774,6 +2811,7 @@ export function montarDestaques(
     restricaoRouboFurto,
     semRestricao,
     beneficioTributario,
+    arrendamento,
     brancos,
     pretos,
     prata,
