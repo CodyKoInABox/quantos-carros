@@ -1047,7 +1047,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 .busca-lista li {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 0.75rem;
   padding: 0.35rem 0.7rem;
   cursor: pointer;
@@ -1084,12 +1084,39 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   overflow-wrap: anywhere;
 }
 
+.busca-direita {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+  min-width: 0;
+}
+
 .busca-uf {
   flex: none;
   color: var(--cor-texto-suave);
   font-weight: 600;
   font-size: 0.78rem;
   white-space: nowrap;
+}
+
+/* Estrela compacta à direita da sugestão de município (busca global). */
+.busca-lista .btn-favorito {
+  text-decoration: none;
+  padding: 0.05rem;
+  border-radius: 4px;
+  flex: none;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.busca-lista .btn-favorito:hover {
+  background: var(--cor-superficie-2);
+}
+
+.busca-lista .btn-favorito .favorito-icone {
+  width: 13px;
+  height: 13px;
 }
 
 .busca-cabecalho-acoes {
