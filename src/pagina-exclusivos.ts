@@ -26,7 +26,9 @@ import {
   ORDENS_MODELOS_EXCLUSIVOS,
   ORDEM_EXCLUSIVOS_PADRAO,
   ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
+  botaoModeloAleatorioExclusivos,
   botaoSortearDueloExclusivos,
+  botaoSortearDueloModelosExclusivos,
   chipsCategoriaExclusivos,
   composicaoCategoriasExclusivas,
   composicaoPaisesExclusivos,
@@ -57,7 +59,9 @@ import {
   sincronizarUrlExclusivos,
   sincronizarUrlOrdTabelasExclusivos,
   sortearDueloExclusivos,
+  sortearDueloModelosExclusivos,
   sortearMarcaExclusiva,
+  sortearModeloExclusivo,
   textoContagemMarcasExclusivos,
   textoContagemModelosExclusivos,
   tipoExclusivoDaCategoria,
@@ -825,6 +829,17 @@ function secaoTopModelos(
         nCmp === 2 ? "Comparar top 2 modelos" : "Comparar top 3 modelos",
       )}</a>`
     : "";
+  const modeloAleatorio = botaoModeloAleatorioExclusivos(ordenados);
+  const dueloModelos = botaoSortearDueloModelosExclusivos(ordenados);
+  const atalhosSorteioModelos =
+    modeloAleatorio || dueloModelos
+      ? `<span class="exc-modelos-sorteios" data-exc-modelos-sorteios>` +
+        modeloAleatorio +
+        (modeloAleatorio && dueloModelos ? " · " : "") +
+        dueloModelos +
+        `</span>`
+      : "";
+  const atalhosAcoes = comparar + atalhosSorteioModelos;
   const max = Math.max(0, ...itens.map((x) => x.total));
 
   const baseParaMais = filtrando ? filtrados.length : totalModelos;
@@ -879,7 +894,7 @@ function secaoTopModelos(
     `<section class="secao exc-secao exc-modelos-top" data-exc-modelos-top aria-label="Modelos mais comuns neste recorte">` +
     `<div class="mm-subcabecalho">` +
     `<h3>Modelos mais comuns neste recorte</h3>` +
-    comparar +
+    atalhosAcoes +
     `</div>` +
     `<p class="exc-intro">${meta}</p>` +
     controles +
@@ -1730,6 +1745,20 @@ function desenhar(
     }
   };
 
+  const linhasModelosAtuais = (): ItemModeloExclusivo[] => {
+    const est = estadoAtual();
+    const { itens } = topModelosExclusivos(
+      indice,
+      recorteAtual.marcas,
+      Infinity,
+      est.comModelo,
+    );
+    return ordenarLinhasModelosExclusivos(
+      filtrarModelosExclusivos(itens, buscaModelos),
+      ordemModelos,
+    );
+  };
+
   const ligarTopModelos = () => {
     container
       .querySelector("[data-exc-modelos-mais]")
@@ -1741,16 +1770,7 @@ function desenhar(
       .querySelector("[data-exc-modelos-csv]")
       ?.addEventListener("click", () => {
         const est = estadoAtual();
-        const { itens } = topModelosExclusivos(
-          indice,
-          recorteAtual.marcas,
-          Infinity,
-          est.comModelo,
-        );
-        const ordenados = ordenarLinhasModelosExclusivos(
-          filtrarModelosExclusivos(itens, buscaModelos),
-          ordemModelos,
-        );
+        const ordenados = linhasModelosAtuais();
         if (!ordenados.length) return;
         baixarCsv(
           nomeArquivoCsvModelosExclusivos(
@@ -1759,6 +1779,18 @@ function desenhar(
           ),
           csvLinhasModelosExclusivos(ordenados, recorteAtual.marcas, mesCsv),
         );
+      });
+    container
+      .querySelector("[data-exc-modelo-aleatorio]")
+      ?.addEventListener("click", () => {
+        const hash = sortearModeloExclusivo(linhasModelosAtuais());
+        if (hash) window.location.hash = hash;
+      });
+    container
+      .querySelector("[data-exc-modelos-duelo]")
+      ?.addEventListener("click", () => {
+        const hash = sortearDueloModelosExclusivos(linhasModelosAtuais());
+        if (hash) window.location.hash = hash;
       });
     container
       .querySelectorAll<HTMLButtonElement>("[data-exc-modelos-ordem]")
