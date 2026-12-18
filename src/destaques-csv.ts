@@ -382,6 +382,18 @@ export function csvDestaques(
       "crescimento",
       linhasRecorde("Maior crescimento 2013 → 2026", d.crescimento, "%", pct),
     );
+  if (d.menorCrescimento.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "menor-crescimento",
+      linhasRecorde(
+        "Menor crescimento 2013 → 2026",
+        d.menorCrescimento,
+        "%",
+        pct,
+      ),
+    );
   if (d.eletricos.length)
     pushSeVisivel(
       linhas,

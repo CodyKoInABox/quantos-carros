@@ -297,6 +297,7 @@ const ROTULOS_CARTAO_PNG: Record<IdCartaoDestaque, string> = {
   "caminhonetes-por-mil": "Mais caminhonetes / 1.000 hab.",
   "caminhonetes-pct": "Maior % de caminhonetes",
   crescimento: "Maior crescimento (2013→2026)",
+  "menor-crescimento": "Menor crescimento (2013→2026)",
   eletricos: "Mais elétricos",
   diesel: "Mais diesel",
   gnv: "Mais GNV",
@@ -381,6 +382,10 @@ function blocoDeIdCartao(
     case "crescimento":
       return d.crescimento[0]
         ? blocoDe(rotulo, d.crescimento[0], fmtCrescimento)
+        : null;
+    case "menor-crescimento":
+      return d.menorCrescimento[0]
+        ? blocoDe(rotulo, d.menorCrescimento[0], fmtCrescimento)
         : null;
     case "eletricos":
       return d.eletricos[0] ? blocoDe(rotulo, d.eletricos[0], fmtPct) : null;
