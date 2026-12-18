@@ -44,6 +44,7 @@ import { renderizarRanking } from "./pagina-ranking";
 import { HASH_DESTAQUES, HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
 import { ligarCopiarLink } from "./copiar-link";
 import { acoesInfoMapa, ligarBotoesFavorito } from "./favoritos";
+import { atalhoCompararComCapital } from "./comparar-capital";
 import { hashComparar } from "./comparar";
 import { ligarBotoesImprimir } from "./imprimir";
 import {
@@ -427,6 +428,17 @@ async function iniciar(): Promise<void> {
         selecao.metrica === "pct" || metricaPctAplicavel(selecao),
       );
 
+    /** Favoritar / página / Comparar (+ atalho com a capital, se não for a capital). */
+    const acoesPainelMunicipio = (codigo: string) =>
+      acoesInfoMapa(
+        codigo,
+        hashMunicipio(codigo, dados.municipios[codigo]?.nome),
+        {
+          comparar: hashComparar([codigo]),
+          compararCapital: atalhoCompararComCapital(codigo, dados.municipios),
+        },
+      );
+
     const periodoEhAtual = () => periodo.modo === "atual";
 
     /** Garante que "% da frota" só fique ativa quando faz sentido. */
@@ -495,12 +507,7 @@ async function iniciar(): Promise<void> {
           return;
         }
         info.querySelector(".info-conteudo")!.innerHTML =
-          conteudoAtual(codigo) +
-          acoesInfoMapa(
-            codigo,
-            hashMunicipio(codigo, dados.municipios[codigo]?.nome),
-            hashComparar([codigo]),
-          );
+          conteudoAtual(codigo) + acoesPainelMunicipio(codigo);
         info.hidden = false;
       },
     }));
@@ -826,12 +833,7 @@ async function iniciar(): Promise<void> {
       }
       if (codigoInfo !== null && !info.hidden) {
         info.querySelector(".info-conteudo")!.innerHTML =
-          conteudoAtual(codigoInfo) +
-          acoesInfoMapa(
-            codigoInfo,
-            hashMunicipio(codigoInfo, dados.municipios[codigoInfo]?.nome),
-            hashComparar([codigoInfo]),
-          );
+          conteudoAtual(codigoInfo) + acoesPainelMunicipio(codigoInfo);
       }
       dica.hidden = true;
       mostrarFiltro();
@@ -974,12 +976,7 @@ async function iniciar(): Promise<void> {
       if (!dados.municipios[codigo]) return;
       codigoInfo = codigo;
       info.querySelector(".info-conteudo")!.innerHTML =
-        conteudoAtual(codigo) +
-        acoesInfoMapa(
-          codigo,
-          hashMunicipio(codigo, dados.municipios[codigo]?.nome),
-          hashComparar([codigo]),
-        );
+        conteudoAtual(codigo) + acoesPainelMunicipio(codigo);
       info.hidden = false;
       mapa.destacar(codigo);
     };

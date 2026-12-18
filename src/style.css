@@ -760,7 +760,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   font-weight: 600;
 }
 
-/* Ações do painel de município no mapa (favoritar / página / comparar). */
+/* Ações do painel de município no mapa (favoritar / página / comparar / capital). */
 .info-acoes {
   display: flex;
   flex-wrap: wrap;
