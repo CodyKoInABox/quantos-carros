@@ -2493,9 +2493,7 @@ describe("veículos brancos (%), pretos (%) e pesados (3+ eixos, %)", () => {
       expect(l.valor).toBeLessThanOrEqual(100);
     }
     for (let i = 1; i < d.pretos.length; i++)
-      expect(d.pretos[i - 1]!.valor).toBeGreaterThanOrEqual(
-        d.pretos[i]!.valor,
-      );
+      expect(d.pretos[i - 1]!.valor).toBeGreaterThanOrEqual(d.pretos[i]!.valor);
 
     const direto = topPorPctCombustivel(
       dados,
