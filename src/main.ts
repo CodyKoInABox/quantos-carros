@@ -33,7 +33,11 @@ import {
 } from "./busca";
 import { carregarIndice } from "./mm";
 import { criarBusca } from "./busca-ui";
-import { ligarAtalhos, ligarCidadeAleatoria } from "./atalhos";
+import {
+  acionarAtalhoFavoritar,
+  ligarAtalhos,
+  ligarCidadeAleatoria,
+} from "./atalhos";
 import {
   codigoExcluirSorteioMapa,
   sortearMunicipioAleatorio,
@@ -1547,6 +1551,7 @@ async function iniciar(): Promise<void> {
       aoCopiarResumo: acionarCopiarResumo,
       aoBaixarCsv: acionarBaixarCsv,
       aoBaixarCartaoPng: acionarBaixarCartao,
+      aoFavoritar: acionarAtalhoFavoritar,
     });
     const pagina = el("pagina-municipio");
     const partesMapa = [
