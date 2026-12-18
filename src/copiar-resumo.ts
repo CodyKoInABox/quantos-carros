@@ -11,6 +11,12 @@ import {
   mostrarAviso,
   TEXTO_FALHOU,
 } from "./copiar-link";
+import type { IdCartaoDestaque, TemaDestaques } from "./destaques";
+import {
+  ROTULOS_TEMA_DESTAQUES,
+  TEMA_DESTAQUES_PADRAO,
+  cartaoPertenceAoTema,
+} from "./destaques";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 
 export { TEXTO_FALHOU };
@@ -671,6 +677,18 @@ export interface ItemResumoDestaqueModelo {
   total: number;
 }
 
+/** Campo do resumo → cartão de `#/destaques` (para filtrar por `?tema=`). */
+const CARTAO_CAMPO_RESUMO_DESTAQUES = {
+  autosPorMil: "autos-por-mil",
+  motosPorMil: "motos-por-mil",
+  caminhoesPorMil: "caminhoes-por-mil",
+  crescimento: "crescimento",
+  marcaLider: "marcas-lideres",
+  modeloLider: "modelos-lideres",
+  carroExclusivo: "carros-exclusivos",
+  motoExclusiva: "motos-exclusivas",
+} as const satisfies Record<string, IdCartaoDestaque>;
+
 export interface DadosResumoDestaques {
   /**
    * Recorte geográfico já rotulado
@@ -678,6 +696,11 @@ export interface DadosResumoDestaques {
    */
   recorte: string;
   mes: string;
+  /**
+   * Tema ativo (`?tema=`). Omitido/`"todos"` = comportamento anterior
+   * (todas as linhas disponíveis, sem rótulo de tema no título).
+   */
+  tema?: TemaDestaques;
   /** Líder em automóveis por 1.000 hab.; null/omitido = omitir. */
   autosPorMil?: ItemResumoDestaqueMunicipio | null;
   /** Líder em motos por 1.000 hab.; null/omitido = omitir. */
@@ -705,46 +728,58 @@ function cidadeUfResumo(m: ItemResumoDestaqueMunicipio): string {
   return `${m.nome} (${m.uf})`;
 }
 
+function campoResumoNoTema(
+  campo: keyof typeof CARTAO_CAMPO_RESUMO_DESTAQUES,
+  tema: TemaDestaques,
+): boolean {
+  return cartaoPertenceAoTema(CARTAO_CAMPO_RESUMO_DESTAQUES[campo], tema);
+}
+
 /**
  * Texto plano do resumo de `#/destaques` (6–8 linhas) para colar em apps.
- * Reflete o recorte geográfico e, se houver, líderes de carros e motos
- * exclusivos em rótulos separados (nunca somados).
+ * Reflete o recorte geográfico, o tema (`?tema=`) quando ativo e, se houver,
+ * líderes de carros e motos exclusivos em rótulos separados (nunca somados).
  */
 export function resumoTextoDestaques(d: DadosResumoDestaques): string {
+  const tema = d.tema ?? TEMA_DESTAQUES_PADRAO;
   const mesFmt = formatarMes(d.mes);
+  const comTema = tema !== TEMA_DESTAQUES_PADRAO;
+  const nucleo = comTema
+    ? `${d.recorte} · ${ROTULOS_TEMA_DESTAQUES[tema]}`
+    : d.recorte;
   const titulo = d.comModelo
-    ? `Destaques da frota — ${d.recorte} (${mesFmt}, sem "Sem modelo informado")`
-    : `Destaques da frota — ${d.recorte} (${mesFmt})`;
+    ? `Destaques da frota — ${nucleo} (${mesFmt}, sem "Sem modelo informado")`
+    : `Destaques da frota — ${nucleo} (${mesFmt})`;
   const linhas: string[] = [titulo];
 
-  if (d.autosPorMil) {
+  if (d.autosPorMil && campoResumoNoTema("autosPorMil", tema)) {
     linhas.push(
       `Automóveis/1.000 hab.: ${cidadeUfResumo(d.autosPorMil)} — ${formatarPorMil(d.autosPorMil.valor)}`,
     );
   }
-  if (d.motosPorMil) {
+  if (d.motosPorMil && campoResumoNoTema("motosPorMil", tema)) {
     linhas.push(
       `Motos/1.000 hab.: ${cidadeUfResumo(d.motosPorMil)} — ${formatarPorMil(d.motosPorMil.valor)}`,
     );
   }
-  if (d.caminhoesPorMil) {
+  if (d.caminhoesPorMil && campoResumoNoTema("caminhoesPorMil", tema)) {
     linhas.push(
       `Caminhões/1.000 hab.: ${cidadeUfResumo(d.caminhoesPorMil)} — ${formatarPorMil(d.caminhoesPorMil.valor)}`,
     );
   }
-  if (d.crescimento) {
+  if (d.crescimento && campoResumoNoTema("crescimento", tema)) {
     linhas.push(
       `Crescimento 2013 → 2026: ${cidadeUfResumo(d.crescimento)} — ${pctVar.format(d.crescimento.valor)}%`,
     );
   }
 
   const frota: string[] = [];
-  if (d.marcaLider) {
+  if (d.marcaLider && campoResumoNoTema("marcaLider", tema)) {
     frota.push(
       `Marca líder: ${d.marcaLider.nome} (${formatarInteiro(d.marcaLider.total)})`,
     );
   }
-  if (d.modeloLider) {
+  if (d.modeloLider && campoResumoNoTema("modeloLider", tema)) {
     frota.push(
       `Modelo líder: ${d.modeloLider.nome} (${formatarInteiro(d.modeloLider.total)})`,
     );
@@ -753,12 +788,12 @@ export function resumoTextoDestaques(d: DadosResumoDestaques): string {
 
   // Carros e motos exclusivos: rótulos distintos, nunca somados num só total.
   const exclusivos: string[] = [];
-  if (d.carroExclusivo) {
+  if (d.carroExclusivo && campoResumoNoTema("carroExclusivo", tema)) {
     exclusivos.push(
       `Carros exclusivos: ${d.carroExclusivo.nome} (${formatarInteiro(d.carroExclusivo.total)})`,
     );
   }
-  if (d.motoExclusiva) {
+  if (d.motoExclusiva && campoResumoNoTema("motoExclusiva", tema)) {
     exclusivos.push(
       `Motos exclusivas: ${d.motoExclusiva.nome} (${formatarInteiro(d.motoExclusiva.total)})`,
     );
