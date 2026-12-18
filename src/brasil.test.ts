@@ -4,6 +4,9 @@ import {
   ORDEM_MM_BR_PADRAO,
   ORDEM_REGIOES_BR_PADRAO,
   ORDEM_TIPOS_BR_PADRAO,
+  atalhoCompararTopEstadosBrasil,
+  botaoEstadoAleatorioBrasil,
+  botaoSortearDueloEstadosBrasil,
   crescimentoDesdeInicio,
   crescimentoUltimos12,
   crescimentosDoHistorico,
@@ -18,7 +21,6 @@ import {
   ehColunaOrdemRegioesBr,
   ehColunaOrdemTiposBr,
   ehOrdemEstados,
-  atalhoCompararTopEstadosBrasil,
   ehRotaBrasil,
   filtrarEstadosBrasil,
   hashBrasil,
@@ -26,7 +28,6 @@ import {
   lerOrdBrasil,
   linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
-  rotuloCompararTopEstadosBrasil,
   linhasEstados,
   linhasRegioes,
   nomeArquivoCsvEstadosBrasil,
@@ -40,13 +41,20 @@ import {
   proximaOrdemMmBr,
   proximaOrdemRegioesBr,
   proximaOrdemTiposBr,
+  rotuloCompararTopEstadosBrasil,
   sincronizarUrlBrasil,
   slugBuscaBrasil,
+  sortearDueloEstadosBrasil,
+  sortearEstadoBrasil,
+  temEstadosParaAleatoriaBrasil,
+  temEstadosParaDueloBrasil,
   textoContagemEstadosBrasil,
+  ufsDistintasEstadosBrasil,
 } from "./brasil";
 import type { LinhaMmBrasil, LinhaRegiao } from "./brasil";
+import { hashCompararEstados } from "./comparar-mm-rotas";
 import { BOM_UTF8 } from "./csv";
-import { lerRota } from "./rotas";
+import { hashEstado, lerRota } from "./rotas";
 import { buscar, criarIndice, criarIndiceLugares } from "./busca";
 import {
   frasesBrasil,
@@ -679,6 +687,235 @@ describe("atalhoCompararTopEstadosBrasil", () => {
     expect(hashBrasil("", "#/brasil?com_modelo=1&q=sul")).toBe(
       "#/brasil?com_modelo=1",
     );
+  });
+});
+
+describe("sortearEstadoBrasil / botaoEstadoAleatorioBrasil", () => {
+  const es = linhasEstados(dados, cresc);
+
+  it("null / botão oculto com 0 estados", () => {
+    expect(sortearEstadoBrasil([])).toBeNull();
+    expect(botaoEstadoAleatorioBrasil([])).toBe("");
+    expect(temEstadosParaAleatoriaBrasil(0)).toBe(false);
+    expect(temEstadosParaAleatoriaBrasil(1)).toBe(true);
+    expect(temEstadosParaAleatoriaBrasil(Number.NaN)).toBe(false);
+  });
+
+  it("1 estado: botão visível e rota #/estado/<UF>", () => {
+    const uma = ["sp"];
+    expect(sortearEstadoBrasil(uma, () => 0)).toBe(hashEstado("SP"));
+    expect(sortearEstadoBrasil(uma, () => 0)).toBe("#/estado/SP");
+    const html = botaoEstadoAleatorioBrasil(uma);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-br-est-aleatorio");
+    expect(html).toContain("Estado aleatório");
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Estado aleatório deste recorte"');
+    expect(html).toContain('title="Abrir um estado aleatório deste recorte"');
+  });
+
+  it("≥2 estados: sorteia só UFs do recorte e usa hashEstado", () => {
+    const ufs = es.map((l) => l.uf);
+    for (let n = 0; n < 40; n++) {
+      const hash = sortearEstadoBrasil(ufs)!;
+      expect(hash.startsWith("#/estado/")).toBe(true);
+      const uf = hash.slice("#/estado/".length);
+      expect(ufs).toContain(uf);
+      expect(hash).toBe(hashEstado(uf));
+      expect(lerRota(hash)).toEqual({ pagina: "estado", uf });
+    }
+    expect(sortearEstadoBrasil(ufs, () => 0)).toBe(hashEstado(ufs[0]!));
+    expect(sortearEstadoBrasil(ufs, () => 0.9999)).toBe(
+      hashEstado(ufs[ufs.length - 1]!),
+    );
+    expect(sortearEstadoBrasil(ufs, () => 1)).toBe(
+      hashEstado(ufs[ufs.length - 1]!),
+    );
+    expect(sortearEstadoBrasil(ufs, () => -0.5)).toBe(hashEstado(ufs[0]!));
+  });
+
+  it("deduplica UFs e ignora vazias; aceita { uf }", () => {
+    expect(ufsDistintasEstadosBrasil([" sp ", "SP", "", "rj"])).toEqual([
+      "SP",
+      "RJ",
+    ]);
+    expect(
+      ufsDistintasEstadosBrasil([{ uf: " sp " }, { uf: "SP" }, { uf: "mg" }]),
+    ).toEqual(["SP", "MG"]);
+    expect(sortearEstadoBrasil(["SP", "sp", ""], () => 0)).toBe(
+      hashEstado("SP"),
+    );
+  });
+
+  it("visibilidade acompanha o filtro (0, 1 e ≥2 resultados)", () => {
+    expect(botaoEstadoAleatorioBrasil(filtrarEstadosBrasil(es, "xyzzy"))).toBe(
+      "",
+    );
+    const uma = filtrarEstadosBrasil(es, "santa catarina");
+    expect(uma).toHaveLength(1);
+    expect(botaoEstadoAleatorioBrasil(uma)).toContain("data-br-est-aleatorio");
+    const sul = filtrarEstadosBrasil(es, "sul");
+    expect(sul.length).toBeGreaterThanOrEqual(2);
+    expect(botaoEstadoAleatorioBrasil(sul)).toContain("data-br-est-aleatorio");
+    expect(temEstadosParaAleatoriaBrasil(0)).toBe(false);
+    expect(temEstadosParaAleatoriaBrasil(1)).toBe(true);
+    expect(temEstadosParaAleatoriaBrasil(2)).toBe(true);
+  });
+});
+
+describe("sortearDueloEstadosBrasil / botaoSortearDueloEstadosBrasil", () => {
+  const es = linhasEstados(dados, cresc);
+
+  it("null / botão oculto com 0 ou 1 estado", () => {
+    expect(sortearDueloEstadosBrasil([])).toBeNull();
+    expect(sortearDueloEstadosBrasil(["SP"])).toBeNull();
+    expect(botaoSortearDueloEstadosBrasil([])).toBe("");
+    expect(botaoSortearDueloEstadosBrasil(["SP"])).toBe("");
+    expect(temEstadosParaDueloBrasil(0)).toBe(false);
+    expect(temEstadosParaDueloBrasil(1)).toBe(false);
+    expect(temEstadosParaDueloBrasil(2)).toBe(true);
+    // Duplicatas não contam como 2 elegíveis.
+    expect(sortearDueloEstadosBrasil(["SP", "sp"])).toBeNull();
+    expect(botaoSortearDueloEstadosBrasil(["SP", "sp"])).toBe("");
+  });
+
+  it("2 UFs sempre distintas e rota válida de #/comparar/estados", () => {
+    const ufs = ["SP", "RJ", "MG"];
+    const hash = sortearDueloEstadosBrasil(ufs, () => 0);
+    expect(hash).toBe(hashCompararEstados(["SP", "RJ"]));
+    expect(hash).toMatch(/^#\/comparar\/estados\?itens=[A-Z]{2},[A-Z]{2}$/);
+    expect(lerRota(hash!)).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "estados",
+      itens: ["SP", "RJ"],
+    });
+
+    for (let n = 0; n < 40; n++) {
+      const h = sortearDueloEstadosBrasil(ufs)!;
+      expect(h.startsWith("#/comparar/estados?itens=")).toBe(true);
+      const par = h.split("itens=")[1]!.split(",");
+      expect(par).toHaveLength(2);
+      expect(par[0]).not.toBe(par[1]);
+      expect(ufs).toContain(par[0]!);
+      expect(ufs).toContain(par[1]!);
+      expect(h).toBe(hashCompararEstados(par));
+    }
+
+    expect(sortearDueloEstadosBrasil(ufs, () => 0.9999)).toBe(
+      hashCompararEstados(["MG", "RJ"]),
+    );
+    expect(sortearDueloEstadosBrasil(ufs, () => 1)).toBe(
+      hashCompararEstados(["MG", "RJ"]),
+    );
+    expect(sortearDueloEstadosBrasil(ufs, () => -0.5)).toBe(
+      hashCompararEstados(["SP", "RJ"]),
+    );
+    const seq = [2 / 3, 0];
+    let k = 0;
+    expect(sortearDueloEstadosBrasil(ufs, () => seq[k++] ?? 0)).toBe(
+      hashCompararEstados(["MG", "SP"]),
+    );
+  });
+
+  it("respeita o filtro ativo (ex.: Sul)", () => {
+    const sul = filtrarEstadosBrasil(es, "sul").map((l) => l.uf);
+    const set = new Set(sul);
+    for (let n = 0; n < 30; n++) {
+      const h = sortearDueloEstadosBrasil(sul)!;
+      const par = h.split("itens=")[1]!.split(",");
+      expect(par).toHaveLength(2);
+      expect(par[0]).not.toBe(par[1]);
+      expect(set.has(par[0]!)).toBe(true);
+      expect(set.has(par[1]!)).toBe(true);
+      expect(set.has("SP")).toBe(false);
+    }
+  });
+
+  it("visibilidade acompanha o filtro (0, 1 e ≥2 resultados)", () => {
+    expect(
+      botaoSortearDueloEstadosBrasil(filtrarEstadosBrasil(es, "xyzzy")),
+    ).toBe("");
+    const uma = filtrarEstadosBrasil(es, "santa catarina");
+    expect(uma).toHaveLength(1);
+    expect(botaoSortearDueloEstadosBrasil(uma)).toBe("");
+    const sul = filtrarEstadosBrasil(es, "sul");
+    expect(sul.length).toBeGreaterThanOrEqual(2);
+    expect(botaoSortearDueloEstadosBrasil(sul)).toContain("data-br-est-duelo");
+    expect(temEstadosParaDueloBrasil(0)).toBe(false);
+    expect(temEstadosParaDueloBrasil(1)).toBe(false);
+    expect(temEstadosParaDueloBrasil(2)).toBe(true);
+  });
+
+  it("botão HTML com classe, data-br-est-duelo e data-sortear-duelo", () => {
+    const html = botaoSortearDueloEstadosBrasil(["SP", "RJ"]);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-br-est-duelo");
+    expect(html).toContain("data-sortear-duelo");
+    expect(html).toContain("Sortear duelo");
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Sortear duelo entre dois estados"');
+    expect(html).toContain(
+      'title="Sortear dois estados distintos deste recorte para comparar"',
+    );
+  });
+
+  it("página liga clique, atualiza hidden no filtro e usa lista filtrada", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-brasil.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("botaoEstadoAleatorioBrasil");
+    expect(pagina).toContain("botaoSortearDueloEstadosBrasil");
+    expect(pagina).toContain("sortearEstadoBrasil");
+    expect(pagina).toContain("sortearDueloEstadosBrasil");
+    expect(pagina).toContain('"[data-br-est-aleatorio]"');
+    expect(pagina).toContain('"[data-br-est-duelo]"');
+    expect(pagina).toContain(
+      "sortearEstadoBrasil(linhasEstadosVisiveis(dados, estado))",
+    );
+    expect(pagina).toContain("sortearDueloEstadosBrasil(");
+    expect(pagina).toContain("linhasEstadosVisiveis(dados, estado)");
+    expect(pagina).toContain("window.location.hash = hash");
+    expect(pagina).toContain(
+      "btnAleatorio.hidden = !temEstadosParaAleatoriaBrasil(qtdUfs)",
+    );
+    expect(pagina).toContain(
+      "btnDuelo.hidden = !temEstadosParaDueloBrasil(qtdUfs)",
+    );
+
+    const idxSecao = pagina.indexOf("function secaoLugares");
+    const idxAleatorio = pagina.indexOf(
+      "botaoEstadoAleatorioBrasil(estadosIniciais)",
+      idxSecao,
+    );
+    const idxDuelo = pagina.indexOf(
+      "botaoSortearDueloEstadosBrasil(estadosIniciais)",
+      idxSecao,
+    );
+    expect(idxSecao).toBeGreaterThan(-1);
+    expect(idxAleatorio).toBeGreaterThan(idxSecao);
+    expect(idxDuelo).toBeGreaterThan(idxAleatorio);
+
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toContain(".br-estados-controles .copiar-link");
+    // .copiar-link já some em @media print (mesmo padrão dos PRs #343/#345).
+    expect(css).toMatch(/@media print[\s\S]*\.copiar-link/);
+  });
+
+  it("markup dos controles inclui os botões com ≥2 UFs; oculta com 0", () => {
+    const controles =
+      botaoEstadoAleatorioBrasil(es) + botaoSortearDueloEstadosBrasil(es);
+    expect(controles).toContain("data-br-est-aleatorio");
+    expect(controles).toContain("data-br-est-duelo");
+    expect(controles).toContain("Estado aleatório");
+    expect(controles).toContain("Sortear duelo");
+
+    const vazios =
+      botaoEstadoAleatorioBrasil([]) + botaoSortearDueloEstadosBrasil([]);
+    expect(vazios).toBe("");
+    expect(vazios).not.toContain("data-br-est-aleatorio");
+    expect(vazios).not.toContain("data-br-est-duelo");
   });
 });
 
