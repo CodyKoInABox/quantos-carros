@@ -75,6 +75,7 @@ import {
   SLUG_EIXOS_PESADOS_MAPA,
   SLUG_ETANOL,
   SLUG_FLEX,
+  SLUG_GASOLINA,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
   SLUG_SEM_RESTRICAO,
@@ -632,8 +633,8 @@ function cartaoPodio(opcoes: {
   formato: "por-mil" | "pct" | "pct-variacao";
   /**
    * Indicador do “Ver ranking”. Omitir quando o cartão só tem mapa
-   * (ex.: diesel / GNV / flex / etanol — sem indicador dedicado no ranking
-   * de municípios).
+   * (ex.: diesel / GNV / flex / etanol / gasolina — sem indicador dedicado
+   * no ranking de municípios).
    */
   indicadorRanking?:
     | "automoveis-por-mil"
@@ -1392,6 +1393,26 @@ function htmlEvolucao(
         "Mais veículos a etanol (%)",
         "Carregando o perfil de combustível…",
       );
+  const gasolina = combustivelPronto
+    ? cartaoPodio({
+        id: "gasolina",
+        titulo: "Mais veículos a gasolina (%)",
+        linhas: d.gasolina,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria Gasolina (slug ${SLUG_GASOLINA}) — sem flex, gasolina+GNV nem gasolina/elétrico.`,
+          notaPisoRecorte(d.gasolina, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaCombustivel(window.location.pathname, SLUG_GASOLINA, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "gasolina",
+        "Mais veículos a gasolina (%)",
+        "Carregando o perfil de combustível…",
+      );
   const altaPot = potenciaPronto
     ? cartaoPodio({
         id: "alta-potencia",
@@ -1573,6 +1594,7 @@ function htmlEvolucao(
     seTema(tema, "gnv", gnv) +
     seTema(tema, "flex", flex) +
     seTema(tema, "etanol", etanol) +
+    seTema(tema, "gasolina", gasolina) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "colecao", colecao) +
     seTema(tema, "alienacao-fiduciaria", alienacao) +
