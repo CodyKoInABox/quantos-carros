@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   botaoCopiarResumo,
   conectarCopiarResumo,
+  gerarResumoFavoritas,
   resumoTextoBrasil,
   resumoTextoComparacaoFrota,
   resumoTextoComparacaoTerritorial,
@@ -14,6 +15,7 @@ import {
   resumoTextoSelecaoMapa,
   resumoTextoTerritorio,
   TEXTO_RESUMO_COPIADO,
+  type ItemResumoFavorita,
 } from "./copiar-resumo";
 import { TEXTO_FALHOU } from "./copiar-link";
 
@@ -1485,5 +1487,151 @@ describe("conectarCopiarResumo", () => {
       querySelector: () => null,
     } as unknown as ParentNode;
     expect(() => conectarCopiarResumo(vazio, () => "x")).not.toThrow();
+  });
+});
+
+const SP: ItemResumoFavorita = {
+  codigo: "3550308",
+  nome: "São Paulo",
+  uf: "SP",
+  total: 10_000_000,
+  populacao: 12_000_000,
+  porMil: (10_000_000 / 12_000_000) * 1000,
+};
+const RJ: ItemResumoFavorita = {
+  codigo: "3304557",
+  nome: "Rio de Janeiro",
+  uf: "RJ",
+  total: 4_000_000,
+  populacao: 6_000_000,
+  porMil: (4_000_000 / 6_000_000) * 1000,
+};
+const BH: ItemResumoFavorita = {
+  codigo: "3106200",
+  nome: "Belo Horizonte",
+  uf: "MG",
+  total: 1_500_000,
+  populacao: 2_500_000,
+  porMil: (1_500_000 / 2_500_000) * 1000,
+};
+const BLU_SEM_POP: ItemResumoFavorita = {
+  codigo: "4202404",
+  nome: "Blumenau",
+  uf: "SC",
+  total: 100_000,
+  populacao: 0,
+  porMil: null,
+};
+const SSA: ItemResumoFavorita = {
+  codigo: "2927408",
+  nome: "Salvador",
+  uf: "BA",
+  total: 900_000,
+  populacao: 2_400_000,
+  porMil: (900_000 / 2_400_000) * 1000,
+};
+
+describe("gerarResumoFavoritas", () => {
+  it("lista vazia devolve string vazia", () => {
+    expect(gerarResumoFavoritas({ mes: "2026-10", cidades: [] })).toBe("");
+  });
+
+  it("1 favorita: totais, linha, fonte e link do município", () => {
+    const texto = gerarResumoFavoritas({ mes: "2026-10", cidades: [SP] });
+    expect(texto).toContain("Cidades favoritas — Quantos Carros (1 cidade)");
+    expect(texto).toContain("10.000.000 veículos · 833 por 1.000 hab.");
+    expect(texto).toContain("População IBGE: 12.000.000");
+    expect(texto).toContain(
+      "1. São Paulo (SP): 10.000.000 veículos · 833/1.000 hab.",
+    );
+    expect(texto).toContain("Fonte: SENATRAN + IBGE · outubro de 2026");
+    expect(texto).toContain("#/municipio/3550308-sao-paulo");
+    expect(texto).not.toContain("#/comparar");
+  });
+
+  it("2 favoritas: soma frota/população, taxa combinada e link do comparador", () => {
+    const texto = gerarResumoFavoritas({ mes: "2026-10", cidades: [SP, RJ] });
+    expect(texto).toContain("Cidades favoritas — Quantos Carros (2 cidades)");
+    expect(texto).toContain("14.000.000 veículos · 778 por 1.000 hab.");
+    expect(texto).toContain("População IBGE: 18.000.000");
+    expect(texto).toContain(
+      "1. São Paulo (SP): 10.000.000 veículos · 833/1.000 hab.",
+    );
+    expect(texto).toContain(
+      "2. Rio de Janeiro (RJ): 4.000.000 veículos · 667/1.000 hab.",
+    );
+    expect(texto).toContain("#/comparar?cidades=3550308,3304557");
+    expect(texto).not.toContain("#/municipio/");
+  });
+
+  it("3 favoritas: lista numerada e link do comparador com as 3", () => {
+    const texto = gerarResumoFavoritas({
+      mes: "2026-01",
+      cidades: [SP, RJ, BH],
+    });
+    expect(texto).toContain("(3 cidades)");
+    expect(texto).toContain("15.500.000 veículos");
+    expect(texto).toContain("População IBGE: 20.500.000");
+    expect(texto).toContain("3. Belo Horizonte (MG):");
+    expect(texto).toContain("Fonte: SENATRAN + IBGE · janeiro de 2026");
+    expect(texto).toContain("#/comparar?cidades=3550308,3304557,3106200");
+  });
+
+  it(">3 favoritas: lista completa sem link automático", () => {
+    const texto = gerarResumoFavoritas({
+      mes: "2026-10",
+      cidades: [SP, RJ, BH, SSA],
+    });
+    expect(texto).toContain("(4 cidades)");
+    expect(texto).toContain("4. Salvador (BA):");
+    expect(texto).toContain("Fonte: SENATRAN + IBGE · outubro de 2026");
+    expect(texto).not.toContain("#/comparar");
+    expect(texto).not.toContain("#/municipio/");
+  });
+
+  it("respeita URL absoluta fornecida e formatação pt-BR", () => {
+    const texto = gerarResumoFavoritas({
+      mes: "2026-10",
+      cidades: [SP, RJ],
+      url: "https://exemplo.test/#/comparar?cidades=3550308,3304557",
+    });
+    expect(texto).toContain("14.000.000");
+    expect(texto).toContain("18.000.000");
+    expect(
+      texto.endsWith("https://exemplo.test/#/comparar?cidades=3550308,3304557"),
+    ).toBe(true);
+  });
+
+  it("cidade sem população: omite taxa na linha e no agregado se só ela", () => {
+    const soSemPop = gerarResumoFavoritas({
+      mes: "2026-10",
+      cidades: [BLU_SEM_POP],
+    });
+    expect(soSemPop).toContain("Cidades favoritas — Quantos Carros (1 cidade)");
+    expect(soSemPop).toContain("100.000 veículos");
+    expect(soSemPop).not.toContain("por 1.000");
+    expect(soSemPop).not.toContain("/1.000 hab.");
+    expect(soSemPop).not.toContain("População IBGE");
+    expect(soSemPop).toContain("1. Blumenau (SC): 100.000 veículos");
+    expect(soSemPop).toContain("#/municipio/4202404-blumenau");
+
+    const misto = gerarResumoFavoritas({
+      mes: "2026-10",
+      cidades: [SP, BLU_SEM_POP],
+    });
+    // Frota soma as duas; população e taxa só com quem tem hab.
+    expect(misto).toContain("10.100.000 veículos · 842 por 1.000 hab.");
+    expect(misto).toContain("População IBGE: 12.000.000");
+    expect(misto).toContain("2. Blumenau (SC): 100.000 veículos");
+    expect(misto).not.toMatch(/Blumenau \(SC\): .*\/1\.000/);
+  });
+
+  it("com >3 cidades, URL explícita ainda entra no rodapé", () => {
+    const texto = gerarResumoFavoritas({
+      mes: "2026-10",
+      cidades: [SP, RJ, BH, SSA],
+      url: "https://exemplo.test/#/",
+    });
+    expect(texto.endsWith("https://exemplo.test/#/")).toBe(true);
   });
 });
