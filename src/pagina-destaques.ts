@@ -63,6 +63,8 @@ import {
   SLUG_COLECAO,
   SLUG_DIESEL,
   SLUG_EIXOS_PESADOS_MAPA,
+  SLUG_ETANOL,
+  SLUG_FLEX,
   SLUG_RESTRICAO_JUDICIAL,
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
@@ -407,7 +409,8 @@ function cartaoPodio(opcoes: {
   formato: "por-mil" | "pct" | "pct-variacao";
   /**
    * Indicador do “Ver ranking”. Omitir quando o cartão só tem mapa
-   * (ex.: diesel / GNV — sem indicador dedicado no ranking de municípios).
+   * (ex.: diesel / GNV / flex / etanol — sem indicador dedicado no ranking
+   * de municípios).
    */
   indicadorRanking?:
     | "automoveis-por-mil"
@@ -996,6 +999,36 @@ function htmlEvolucao(
         ],
       })
     : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos a GNV (%)</h4><p class="carregando-mm">Carregando o perfil de combustível…</p></article>`;
+  const flex = combustivelPronto
+    ? cartaoPodio({
+        titulo: "Mais veículos flex (%)",
+        linhas: d.flex,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria Álcool / Gasolina (flex) (slug ${SLUG_FLEX}) — sem flex+GNV nem híbrido flex.`,
+          notaPisoRecorte(d.flex, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaCombustivel(window.location.pathname, SLUG_FLEX, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos flex (%)</h4><p class="carregando-mm">Carregando o perfil de combustível…</p></article>`;
+  const etanol = combustivelPronto
+    ? cartaoPodio({
+        titulo: "Mais veículos a etanol (%)",
+        linhas: d.etanol,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria Álcool (slug ${SLUG_ETANOL}) — sem álcool+GNV nem etanol/elétrico.`,
+          notaPisoRecorte(d.etanol, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaCombustivel(window.location.pathname, SLUG_ETANOL, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos a etanol (%)</h4><p class="carregando-mm">Carregando o perfil de combustível…</p></article>`;
   const altaPot = potenciaPronto
     ? cartaoPodio({
         titulo: "Mais veículos de alta potência (200+ cv, %)",
@@ -1099,6 +1132,8 @@ function htmlEvolucao(
     elet +
     diesel +
     gnv +
+    flex +
+    etanol +
     altaPot +
     colecao +
     alienacao +

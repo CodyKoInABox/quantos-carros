@@ -31,6 +31,8 @@ import {
   lerFiltroDestaques,
   liderGeralMenorQuePiso,
   ehCategoriaDiesel,
+  ehCategoriaEtanol,
+  ehCategoriaFlex,
   ehCategoriaGnv,
   linkCompararTopMM,
   linkMapaAutomoveisPct,
@@ -51,10 +53,14 @@ import {
   SLUG_COLECAO,
   SLUG_DIESEL,
   SLUG_EIXOS_PESADOS_MAPA,
+  SLUG_ETANOL,
+  SLUG_FLEX,
   SLUG_RESTRICAO_JUDICIAL,
   SLUGS_ALTA_POTENCIA,
   SLUGS_DIESEL,
   SLUGS_EIXOS_PESADOS,
+  SLUGS_ETANOL,
+  SLUGS_FLEX,
   SLUGS_GNV,
   temRecorteDestaques,
   tituloDestaques,
@@ -510,6 +516,18 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
       }),
     ).toBe("/quantos-carros/?dim=eixos&valor=3&uf=MT");
   });
+
+  it("abre flex e etanol nos slugs de combustível", () => {
+    expect(linkMapaCombustivel("/quantos-carros/", SLUG_FLEX)).toBe(
+      "/quantos-carros/?dim=combustivel&valor=alcool-gasolina",
+    );
+    expect(
+      linkMapaCombustivel("/quantos-carros/", SLUG_ETANOL, {
+        regiao: null,
+        uf: "GO",
+      }),
+    ).toBe("/quantos-carros/?dim=combustivel&valor=alcool&uf=GO");
+  });
 });
 
 describe("helpers diesel e GNV", () => {
@@ -552,6 +570,37 @@ describe("helpers diesel e GNV", () => {
   });
 });
 
+describe("helpers flex e etanol", () => {
+  it("ehCategoriaFlex só aceita slug alcool-gasolina", () => {
+    expect(categoriasComb).toContain(SLUG_FLEX);
+    expect(SLUG_FLEX).toBe("alcool-gasolina");
+    expect(SLUGS_FLEX).toEqual([SLUG_FLEX]);
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find((c) => c.slug === SLUG_FLEX)
+        ?.rotulo,
+    ).toBe("Álcool / Gasolina (flex)");
+    expect(ehCategoriaFlex("alcool-gasolina")).toBe(true);
+    expect(ehCategoriaFlex("gasolina-alcool-gas-natural")).toBe(false);
+    expect(ehCategoriaFlex("gasolina-alcool-eletrico")).toBe(false);
+    expect(ehCategoriaFlex("alcool")).toBe(false);
+  });
+
+  it("ehCategoriaEtanol só aceita slug alcool", () => {
+    expect(categoriasComb).toContain(SLUG_ETANOL);
+    expect(SLUG_ETANOL).toBe("alcool");
+    expect(SLUGS_ETANOL).toEqual([SLUG_ETANOL]);
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find(
+        (c) => c.slug === SLUG_ETANOL,
+      )?.rotulo,
+    ).toBe("Álcool");
+    expect(ehCategoriaEtanol("alcool")).toBe(true);
+    expect(ehCategoriaEtanol("alcool-gasolina")).toBe(false);
+    expect(ehCategoriaEtanol("alcool-gas-natural-veicular")).toBe(false);
+    expect(ehCategoriaEtanol("etanol-eletrico")).toBe(false);
+  });
+});
+
 describe("montarDestaques com recorte", () => {
   it("filtra por UF (Paraná)", () => {
     const d = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
@@ -573,6 +622,8 @@ describe("montarDestaques com recorte", () => {
       ...d.eletricos,
       ...d.diesel,
       ...d.gnv,
+      ...d.flex,
+      ...d.etanol,
       ...d.altaPotencia,
       ...d.colecao,
       ...d.alienacaoFiduciaria,
@@ -651,6 +702,8 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.eletricos)).toBe(true);
       expect(Array.isArray(d.diesel)).toBe(true);
       expect(Array.isArray(d.gnv)).toBe(true);
+      expect(Array.isArray(d.flex)).toBe(true);
+      expect(Array.isArray(d.etanol)).toBe(true);
       expect(Array.isArray(d.altaPotencia)).toBe(true);
       expect(Array.isArray(d.colecao)).toBe(true);
       expect(Array.isArray(d.alienacaoFiduciaria)).toBe(true);
@@ -1092,6 +1145,122 @@ describe("crescimento e elétricos", () => {
     const d = montarDestaques(dados, { historico });
     expect(d.diesel).toEqual([]);
     expect(d.gnv).toEqual([]);
+  });
+
+  it("flex (%) entre cidades ≥ 50 mil, só slug alcool-gasolina", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.flex.length).toBe(3);
+    for (const l of d.flex) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.flex.length; i++)
+      expect(d.flex[i - 1]!.valor).toBeGreaterThanOrEqual(d.flex[i]!.valor);
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_FLEX,
+      3,
+    );
+    expect(d.flex.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+
+    const iSp = combustivelMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iFlex = categoriasComb.indexOf(SLUG_FLEX);
+    expect(iFlex).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iFlex] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_FLEX,
+    );
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
+  it("etanol (%) entre cidades ≥ 50 mil, só slug alcool", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.etanol.length).toBe(3);
+    for (const l of d.etanol) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.etanol.length; i++)
+      expect(d.etanol[i - 1]!.valor).toBeGreaterThanOrEqual(d.etanol[i]!.valor);
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ETANOL,
+      3,
+    );
+    expect(d.etanol.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+
+    const iSp = combustivelMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iEtanol = categoriasComb.indexOf(SLUG_ETANOL);
+    expect(iEtanol).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iEtanol] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ETANOL,
+    );
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
+  it("flex e etanol respeitam recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
+    expect(pr.flex.length).toBeGreaterThan(0);
+    expect(pr.etanol.length).toBeGreaterThan(0);
+    for (const l of [...pr.flex, ...pr.etanol]) {
+      expect(l.uf).toBe("PR");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.flex.length).toBeGreaterThan(0);
+    expect(ne.etanol.length).toBeGreaterThan(0);
+    for (const l of [...ne.flex, ...ne.etanol]) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível, flex e etanol ficam vazios", () => {
+    const d = montarDestaques(dados, { historico });
+    expect(d.flex).toEqual([]);
+    expect(d.etanol).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top flex/etanol", () => {
+    const fl = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_FLEX,
+      20,
+    );
+    const et = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ETANOL,
+      20,
+    );
+    for (const l of [...fl, ...et]) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
   });
 });
 
@@ -2666,11 +2835,13 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     expect(l.some((x) => x.startsWith("Maior fatia de caminhonetes;1;"))).toBe(
       true,
     );
-    // Sem extras: marcas/modelos/crescimento/elétricos/diesel/GNV/potência/coleção ficam de fora.
+    // Sem extras: marcas/modelos/crescimento/elétricos/diesel/GNV/flex/etanol/potência/coleção ficam de fora.
     expect(l.some((x) => x.startsWith("Maior crescimento"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais elétricos"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais veículos a diesel"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais veículos a GNV"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Mais veículos flex"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Mais veículos a etanol"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais veículos de alta potência"))).toBe(
       false,
     );
@@ -2680,7 +2851,7 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     expect(l.some((x) => x.startsWith("Motos exclusivas;"))).toBe(false);
   });
 
-  it("com extras: inclui crescimento, elétricos, diesel, GNV, alta potência, coleção, marcas, modelos e exclusivos", () => {
+  it("com extras: inclui crescimento, elétricos, diesel, GNV, flex, etanol, alta potência, coleção, marcas, modelos e exclusivos", () => {
     const d = montarDestaques(dados, extras);
     const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
     expect(
@@ -2693,6 +2864,10 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
       true,
     );
     expect(l.some((x) => x.startsWith("Mais veículos a GNV (%);1;"))).toBe(
+      true,
+    );
+    expect(l.some((x) => x.startsWith("Mais veículos flex (%);1;"))).toBe(true);
+    expect(l.some((x) => x.startsWith("Mais veículos a etanol (%);1;"))).toBe(
       true,
     );
     expect(
@@ -2716,6 +2891,12 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     ).toBe(3);
     expect(
       l.filter((x) => x.startsWith("Mais veículos a GNV (%);")).length,
+    ).toBe(3);
+    expect(
+      l.filter((x) => x.startsWith("Mais veículos flex (%);")).length,
+    ).toBe(3);
+    expect(
+      l.filter((x) => x.startsWith("Mais veículos a etanol (%);")).length,
     ).toBe(3);
     expect(
       l.filter((x) =>

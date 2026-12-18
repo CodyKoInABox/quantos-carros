@@ -315,6 +315,16 @@ export interface DestaquesCalculados {
    */
   gnv: RecordeMunicipio[];
   /**
+   * Mais veículos flex (%) — só a categoria `alcool-gasolina` (≥ 50 mil hab.).
+   * Reusa o mesmo `combustivel.json` dos elétricos (sem download extra).
+   */
+  flex: RecordeMunicipio[];
+  /**
+   * Mais veículos a etanol (%) — só a categoria `alcool` (≥ 50 mil hab.).
+   * Reusa o mesmo `combustivel.json` dos elétricos (sem download extra).
+   */
+  etanol: RecordeMunicipio[];
+  /**
    * Mais veículos de alta potência (200+ cv, %) — soma de `201-300`,
    * `301-500` e `acima-500` (≥ 50 mil hab.). Denominador = frota total da
    * dimensão potência (todas as faixas, inclusive `nao-informada`), igual ao
@@ -527,7 +537,8 @@ export function linkMapaDimensao(
 
 /**
  * Link do mapa na dimensão combustível (ex.: `?dim=combustivel&valor=diesel`).
- * Usado pelos cartões de diesel / GNV — não há indicador de ranking dedicado.
+ * Usado pelos cartões de diesel / GNV / flex / etanol — não há indicador de
+ * ranking dedicado.
  */
 export function linkMapaCombustivel(
   pathname: string,
@@ -564,8 +575,26 @@ export const SLUGS_GNV: readonly string[] = [
   "gas-natural-liquefeito",
 ];
 
+/**
+ * Categoria flex pura (`slug === "alcool-gasolina"`, rótulo “Álcool /
+ * Gasolina (flex)”). Misturas (flex+GNV, híbrido flex) ficam de fora.
+ */
+export const SLUG_FLEX = "alcool-gasolina";
+
+export const SLUGS_FLEX: readonly string[] = [SLUG_FLEX];
+
+/**
+ * Categoria álcool/etanol pura (`slug === "alcool"`, rótulo “Álcool”).
+ * Misturas (álcool+GNV, etanol/elétrico) ficam de fora.
+ */
+export const SLUG_ETANOL = "alcool";
+
+export const SLUGS_ETANOL: readonly string[] = [SLUG_ETANOL];
+
 const SET_DIESEL = new Set<string>(SLUGS_DIESEL);
 const SET_GNV = new Set<string>(SLUGS_GNV);
+const SET_FLEX = new Set<string>(SLUGS_FLEX);
+const SET_ETANOL = new Set<string>(SLUGS_ETANOL);
 
 /** `true` só para a categoria Diesel pura (`diesel`). */
 export function ehCategoriaDiesel(slug: string): boolean {
@@ -575,6 +604,16 @@ export function ehCategoriaDiesel(slug: string): boolean {
 /** `true` para qualquer categoria de GNV / gás natural do meta. */
 export function ehCategoriaGnv(slug: string): boolean {
   return SET_GNV.has(slug);
+}
+
+/** `true` só para a categoria flex pura (`alcool-gasolina`). */
+export function ehCategoriaFlex(slug: string): boolean {
+  return SET_FLEX.has(slug);
+}
+
+/** `true` só para a categoria álcool/etanol pura (`alcool`). */
+export function ehCategoriaEtanol(slug: string): boolean {
+  return SET_ETANOL.has(slug);
 }
 
 /**
@@ -1525,6 +1564,30 @@ export function montarDestaques(
         )
       : [];
 
+  const flex =
+    extras.combustivel != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.combustivel.mapa,
+          extras.combustivel.categorias,
+          SLUGS_FLEX,
+          3,
+          f,
+        )
+      : [];
+
+  const etanol =
+    extras.combustivel != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.combustivel.mapa,
+          extras.combustivel.categorias,
+          SLUGS_ETANOL,
+          3,
+          f,
+        )
+      : [];
+
   const altaPotencia =
     extras.potencia != null
       ? topPorPctCombustivel(
@@ -1665,6 +1728,8 @@ export function montarDestaques(
     eletricos,
     diesel,
     gnv,
+    flex,
+    etanol,
     altaPotencia,
     colecao,
     alienacaoFiduciaria,
