@@ -2140,6 +2140,9 @@ html[data-tema="escuro"] .busca-estrela {
 
 /* Comparador de cidades */
 .municipio-comparar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.55rem;
   margin: -0.5rem 0 1rem;
 }
 
