@@ -82,6 +82,7 @@ import {
   SLUG_PRATA,
   SLUG_VERMELHA,
   SLUG_CINZA,
+  SLUG_BENEFICIO_TRIBUTARIO,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
   SLUG_SEM_RESTRICAO,
@@ -1557,6 +1558,26 @@ function htmlEvolucao(
         "Mais veículos sem restrição (%)",
         "Carregando o perfil de restrição…",
       );
+  const beneficioTributario = restricaoPronto
+    ? cartaoPodio({
+        id: "beneficio-tributario",
+        titulo: "Mais benefício tributário (%)",
+        linhas: d.beneficioTributario,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação de veículos com benefício tributário (isenção fiscal: PCD, táxis etc.) na frota do município (denominador = frota real; um veículo pode ter mais de uma restrição).`,
+          notaPisoRecorte(d.beneficioTributario, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "restricao", SLUG_BENEFICIO_TRIBUTARIO, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "beneficio-tributario",
+        "Mais benefício tributário (%)",
+        "Carregando o perfil de restrição…",
+      );
   const brancos = corMapaPronto
     ? cartaoPodio({
         id: "brancos",
@@ -1706,6 +1727,7 @@ function htmlEvolucao(
     seTema(tema, "restricao-judicial", judicial) +
     seTema(tema, "restricao-roubo-furto", rouboFurto) +
     seTema(tema, "sem-restricao", semRestricao) +
+    seTema(tema, "beneficio-tributario", beneficioTributario) +
     seTema(tema, "brancos", brancos) +
     seTema(tema, "pretos", pretos) +
     seTema(tema, "prata", prata) +

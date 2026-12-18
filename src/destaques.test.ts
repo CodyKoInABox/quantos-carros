@@ -80,6 +80,7 @@ import {
   SLUG_PRATA,
   SLUG_VERMELHA,
   SLUG_CINZA,
+  SLUG_BENEFICIO_TRIBUTARIO,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
   SLUG_SEM_RESTRICAO,
@@ -527,7 +528,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
     expect(porTema.combustivel).toBe(7); // elétricos, diesel, gnv, flex, etanol, gasolina, predominante
-    expect(porTema["perfil-restricoes"]).toBe(14); // potência, coleção, carga, alienação, judicial, roubo/furto, sem restrição, brancos, pretos, prata, vermelhos, cinza, pesados, cor
+    expect(porTema["perfil-restricoes"]).toBe(15); // potência, coleção, carga, alienação, judicial, roubo/furto, sem restrição, benefício tributário, brancos, pretos, prata, vermelhos, cinza, pesados, cor
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
       porTema["frota-motorizacao"] +
@@ -555,6 +556,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "restricao-judicial",
       "restricao-roubo-furto",
       "sem-restricao",
+      "beneficio-tributario",
       "brancos",
       "pretos",
       "prata",
@@ -654,6 +656,21 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
     expect(cartaoCorrespondeABusca("sem-restricao", "quitado", d)).toBe(true);
     expect(cartaoCorrespondeABusca("sem-restricao", "regular", d)).toBe(true);
     expect(cartaoCorrespondeABusca("sem-restricao", "restricao", d)).toBe(true);
+    expect(
+      cartaoCorrespondeABusca("beneficio-tributario", "beneficio", d),
+    ).toBe(true);
+    expect(
+      cartaoCorrespondeABusca("beneficio-tributario", "tributario", d),
+    ).toBe(true);
+    expect(cartaoCorrespondeABusca("beneficio-tributario", "pcd", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("beneficio-tributario", "isencao", d)).toBe(
+      true,
+    );
+    expect(
+      cartaoCorrespondeABusca("beneficio-tributario", "restricao", d),
+    ).toBe(true);
     expect(cartaoCorrespondeABusca("onibus-pct", "onibus", d)).toBe(true);
     expect(cartaoCorrespondeABusca("caminhoes-por-mil", "caminhoes", d)).toBe(
       true,
@@ -1044,7 +1061,7 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
     ).toBe("/quantos-carros/?dim=especie&valor=carga&metrica=pct&uf=MT");
   });
 
-  it("abre restrição nos slugs de alienação, judicial, roubo/furto e sem restrição", () => {
+  it("abre restrição nos slugs de alienação, judicial, roubo/furto, sem restrição e benefício tributário", () => {
     expect(
       linkMapaDimensao(
         "/quantos-carros/",
@@ -1082,6 +1099,28 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
         uf: "SP",
       }),
     ).toBe("/quantos-carros/?dim=restricao&valor=sem-restricao&uf=SP");
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "restricao",
+        SLUG_BENEFICIO_TRIBUTARIO,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=restricao&valor=restricao-beneficiario-tributario&metrica=pct",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "restricao",
+        SLUG_BENEFICIO_TRIBUTARIO,
+        { regiao: null, uf: "PR" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=restricao&valor=restricao-beneficiario-tributario&metrica=pct&uf=PR",
+    );
   });
 
   it("abre cor branca, preta, prata, vermelha, cinza e eixos 3+ nos slugs dos cartões novos", () => {
@@ -1252,6 +1291,7 @@ describe("montarDestaques com recorte", () => {
       ...d.restricaoJudicial,
       ...d.restricaoRouboFurto,
       ...d.semRestricao,
+      ...d.beneficioTributario,
       ...d.brancos,
       ...d.pretos,
       ...d.prata,
@@ -1301,6 +1341,7 @@ describe("montarDestaques com recorte", () => {
       ...d.restricaoJudicial,
       ...d.restricaoRouboFurto,
       ...d.semRestricao,
+      ...d.beneficioTributario,
       ...d.brancos,
       ...d.pretos,
       ...d.prata,
@@ -1348,6 +1389,7 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.restricaoJudicial)).toBe(true);
       expect(Array.isArray(d.restricaoRouboFurto)).toBe(true);
       expect(Array.isArray(d.semRestricao)).toBe(true);
+      expect(Array.isArray(d.beneficioTributario)).toBe(true);
       expect(Array.isArray(d.brancos)).toBe(true);
       expect(Array.isArray(d.pretos)).toBe(true);
       expect(Array.isArray(d.prata)).toBe(true);
@@ -2218,16 +2260,18 @@ describe("alta potência (200+ cv), veículos de coleção e de carga", () => {
   });
 });
 
-describe("alienação fiduciária, restrição judicial, roubo/furto e sem restrição", () => {
-  it("slugs batem com o meta (judical sem i no SENATRAN; roubo/furto; sem restrição)", () => {
+describe("alienação fiduciária, restrição judicial, roubo/furto, sem restrição e benefício tributário", () => {
+  it("slugs batem com o meta (judical sem i no SENATRAN; roubo/furto; sem restrição; benefício tributário)", () => {
     expect(categoriasRest).toContain(SLUG_ALIENACAO_FIDUCIARIA);
     expect(categoriasRest).toContain(SLUG_RESTRICAO_JUDICIAL);
     expect(categoriasRest).toContain(SLUG_RESTRICAO_ROUBO_FURTO);
     expect(categoriasRest).toContain(SLUG_SEM_RESTRICAO);
+    expect(categoriasRest).toContain(SLUG_BENEFICIO_TRIBUTARIO);
     expect(SLUG_ALIENACAO_FIDUCIARIA).toBe("alienacao-fiduciaria");
     expect(SLUG_RESTRICAO_JUDICIAL).toBe("restricao-judical");
     expect(SLUG_RESTRICAO_ROUBO_FURTO).toBe("restricao-por-roubo-e-furto");
     expect(SLUG_SEM_RESTRICAO).toBe("sem-restricao");
+    expect(SLUG_BENEFICIO_TRIBUTARIO).toBe("restricao-beneficiario-tributario");
     const rotuloJudicial = dimMeta.dimensoes.restricao.categorias.find(
       (c) => c.slug === SLUG_RESTRICAO_JUDICIAL,
     )?.rotulo;
@@ -2240,6 +2284,10 @@ describe("alienação fiduciária, restrição judicial, roubo/furto e sem restr
       (c) => c.slug === SLUG_SEM_RESTRICAO,
     )?.rotulo;
     expect(rotuloSem).toBe("Sem restrição");
+    const rotuloBenef = dimMeta.dimensoes.restricao.categorias.find(
+      (c) => c.slug === SLUG_BENEFICIO_TRIBUTARIO,
+    )?.rotulo;
+    expect(rotuloBenef).toBe("Restrição de beneficiário tributário");
   });
 
   it("alienação fiduciária (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
@@ -2465,17 +2513,92 @@ describe("alienação fiduciária, restrição judicial, roubo/furto e sem restr
     );
   });
 
-  it("alienação, judicial, roubo/furto e sem restrição respeitam recorte por UF e região", () => {
+  it("benefício tributário (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.beneficioTributario.length).toBe(3);
+    for (const l of d.beneficioTributario) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.beneficioTributario.length; i++)
+      expect(d.beneficioTributario[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.beneficioTributario[i]!.valor,
+      );
+
+    const direto = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_BENEFICIO_TRIBUTARIO,
+      3,
+    );
+    expect(d.beneficioTributario.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    const iSp = restricaoMapa.municipios.indexOf(3550308);
+    const iBt = categoriasRest.indexOf(SLUG_BENEFICIO_TRIBUTARIO);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    expect(iBt).toBeGreaterThanOrEqual(0);
+    const qtd = restricaoMapa.v[iSp]![iBt]!;
+    const cTotal = dados.frota.colunas.indexOf("TOTAL");
+    const total = dados.frota.municipios["3550308"]![cTotal]!;
+    const esperado = (qtd / total) * 100;
+    const diretoSp = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_BENEFICIO_TRIBUTARIO,
+      5571,
+    ).find((x) => x.codigo === "3550308");
+    expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
+  });
+
+  it("cartão benefício tributário entra em perfil-restricoes e busca por sinônimos", () => {
+    expect(
+      cartaoPertenceAoTema("beneficio-tributario", "perfil-restricoes"),
+    ).toBe(true);
+    expect(cartaoPertenceAoTema("beneficio-tributario", "combustivel")).toBe(
+      false,
+    );
+    expect(
+      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+    ).toContain("beneficio-tributario");
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "beneficio",
+      "tributario",
+      "pcd",
+      "isencao",
+      "restricao",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "beneficio-tributario",
+      );
+      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+        "beneficio-tributario",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["beneficio-tributario"].titulo).toBe(
+      "Mais benefício tributário (%)",
+    );
+  });
+
+  it("alienação, judicial, roubo/furto, sem restrição e benefício tributário respeitam recorte por UF e região", () => {
     const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
     expect(pr.alienacaoFiduciaria.length).toBeGreaterThan(0);
     expect(pr.restricaoJudicial.length).toBeGreaterThan(0);
     expect(pr.restricaoRouboFurto.length).toBeGreaterThan(0);
     expect(pr.semRestricao.length).toBeGreaterThan(0);
+    expect(pr.beneficioTributario.length).toBeGreaterThan(0);
     for (const l of [
       ...pr.alienacaoFiduciaria,
       ...pr.restricaoJudicial,
       ...pr.restricaoRouboFurto,
       ...pr.semRestricao,
+      ...pr.beneficioTributario,
     ]) {
       expect(l.uf).toBe("PR");
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -2490,18 +2613,20 @@ describe("alienação fiduciária, restrição judicial, roubo/furto e sem restr
     expect(ne.restricaoJudicial.length).toBeGreaterThan(0);
     expect(ne.restricaoRouboFurto.length).toBeGreaterThan(0);
     expect(ne.semRestricao.length).toBeGreaterThan(0);
+    expect(ne.beneficioTributario.length).toBeGreaterThan(0);
     for (const l of [
       ...ne.alienacaoFiduciaria,
       ...ne.restricaoJudicial,
       ...ne.restricaoRouboFurto,
       ...ne.semRestricao,
+      ...ne.beneficioTributario,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });
 
-  it("sem dados de restrição, alienação/judicial/roubo/furto/sem restrição ficam vazios", () => {
+  it("sem dados de restrição, alienação/judicial/roubo/furto/sem restrição/benefício tributário ficam vazios", () => {
     const d = montarDestaques(dados, {
       historico,
       combustivel: extras.combustivel,
@@ -2512,6 +2637,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto e sem restr
     expect(d.restricaoJudicial).toEqual([]);
     expect(d.restricaoRouboFurto).toEqual([]);
     expect(d.semRestricao).toEqual([]);
+    expect(d.beneficioTributario).toEqual([]);
   });
 
   it("piso populacional: ninguém abaixo de 50 mil no top", () => {
@@ -2543,7 +2669,14 @@ describe("alienação fiduciária, restrição judicial, roubo/furto e sem restr
       SLUG_SEM_RESTRICAO,
       20,
     );
-    for (const l of [...af, ...rj, ...rf, ...sr]) {
+    const bt = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_BENEFICIO_TRIBUTARIO,
+      20,
+    );
+    for (const l of [...af, ...rj, ...rf, ...sr, ...bt]) {
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });

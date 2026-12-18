@@ -118,6 +118,7 @@ export type IdCartaoDestaque =
   | "restricao-judicial"
   | "restricao-roubo-furto"
   | "sem-restricao"
+  | "beneficio-tributario"
   | "brancos"
   | "pretos"
   | "prata"
@@ -196,6 +197,11 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   },
   {
     id: "sem-restricao",
+    tema: "perfil-restricoes",
+    secao: "evolucao",
+  },
+  {
+    id: "beneficio-tributario",
     tema: "perfil-restricoes",
     secao: "evolucao",
   },
@@ -563,6 +569,17 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
     titulo: "Mais veículos sem restrição (%)",
     sinonimos: ["sem restrição", "livre", "quitado", "regular", "restrição"],
   },
+  "beneficio-tributario": {
+    titulo: "Mais benefício tributário (%)",
+    sinonimos: [
+      "benefício",
+      "tributário",
+      "pcd",
+      "isenção",
+      "restrição",
+      "táxi",
+    ],
+  },
   brancos: {
     titulo: "Mais veículos brancos (%)",
     sinonimos: ["brancos", "cor branca"],
@@ -734,6 +751,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.restricaoRouboFurto);
     case "sem-restricao":
       return textoMunicipiosBusca(d.semRestricao);
+    case "beneficio-tributario":
+      return textoMunicipiosBusca(d.beneficioTributario);
     case "brancos":
       return textoMunicipiosBusca(d.brancos);
     case "pretos":
@@ -1151,6 +1170,14 @@ export interface DestaquesCalculados {
    * `restricaoJudicial` / `restricaoRouboFurto`.
    */
   semRestricao: RecordeMunicipio[];
+  /**
+   * Mais benefício tributário (%) — categoria
+   * `restricao-beneficiario-tributario` (isenção fiscal: PCD, táxis etc.)
+   * (≥ 50 mil hab.). Mesmo denominador de frota real que
+   * `alienacaoFiduciaria` / `restricaoJudicial` / `restricaoRouboFurto` /
+   * `semRestricao`.
+   */
+  beneficioTributario: RecordeMunicipio[];
   /**
    * Mais veículos brancos (%) — categoria `branca` em cor (≥ 50 mil hab.).
    * Denominador = frota total da dimensão cor (todas as cores, inclusive
@@ -1573,6 +1600,13 @@ export const SLUG_RESTRICAO_ROUBO_FURTO = "restricao-por-roubo-e-furto";
  * Slug: `sem-restricao`; rótulo oficial “Sem restrição”.
  */
 export const SLUG_SEM_RESTRICAO = "sem-restricao";
+
+/**
+ * Benefício tributário (isenção fiscal: PCD, táxis etc.) em `dim/meta.json`
+ * → `restricao`. Slug: `restricao-beneficiario-tributario`; rótulo oficial
+ * “Restrição de beneficiário tributário”.
+ */
+export const SLUG_BENEFICIO_TRIBUTARIO = "restricao-beneficiario-tributario";
 
 /** Cor Branca em `dim/meta.json` → dimensão `cor`. */
 export const SLUG_BRANCA = "branca";
@@ -2575,6 +2609,18 @@ export function montarDestaques(
         )
       : [];
 
+  const beneficioTributario =
+    extras.restricao != null
+      ? topPorPctRestricaoSobreFrota(
+          dados,
+          extras.restricao.mapa,
+          extras.restricao.categorias,
+          SLUG_BENEFICIO_TRIBUTARIO,
+          3,
+          f,
+        )
+      : [];
+
   const brancos =
     extras.cor != null
       ? topPorPctCombustivel(
@@ -2727,6 +2773,7 @@ export function montarDestaques(
     restricaoJudicial,
     restricaoRouboFurto,
     semRestricao,
+    beneficioTributario,
     brancos,
     pretos,
     prata,

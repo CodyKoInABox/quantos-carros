@@ -515,6 +515,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.beneficioTributario.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "beneficio-tributario",
+      linhasRecorde(
+        "Mais benefício tributário (%)",
+        d.beneficioTributario,
+        "%",
+        pct,
+      ),
+    );
   if (d.brancos.length)
     pushSeVisivel(
       linhas,
