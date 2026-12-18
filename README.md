@@ -242,10 +242,10 @@ O link **Rankings** no topo leva a `#/ranking`, com três abas:
   tabela é ordenável pelos cabeçalhos (`aria-sort`; **Baixar CSV** na ordem ativa — slug da busca
   `?q=` no nome do arquivo; botão desabilitado com 0 linhas; ordenação em `?ord=`). **Comparar top
   2/3** (rótulo dinâmico; acompanha filtro e ordenação; em modelos nunca inclui `"Sem modelo
-  informado"`) abre o comparador com os primeiros do ranking filtrado, **Copiar resumo** monta um
+informado"`) abre o comparador com os primeiros do ranking filtrado, **Copiar resumo** monta um
   texto curto com o top do recorte, **Baixar CSV** salva o ranking filtrado inteiro, **Marca
   aleatória** (aba marcas) / **Modelo aleatório** (aba modelos; sempre exclui `"Sem modelo
-  informado"`) sorteiam um item do recorte filtrado, e **Baixar cartão PNG** / **Copiar imagem**
+informado"`) sorteiam um item do recorte filtrado, e **Baixar cartão PNG** / **Copiar imagem**
   (1200×630) mostra o top 5 do recorte com barras proporcionais, filtros e resumo — resumo, CSV,
   cartão e Comparar top 2/3 refletem o filtro de exclusivas e o `?com_modelo=1` quando ativos (sem
   misturar carros e motos). Os filtros ficam na URL, por exemplo
