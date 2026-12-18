@@ -35,13 +35,17 @@ import {
   filtrarMarcasExclusivos,
   filtrarModelosExclusivos,
   filtrarOrdenarExclusivos,
+  formatarOrdModelosExclusivos,
   hashExclusivos,
   hashExclusivosDoGrupo,
   aplicarComModeloExclusivos,
   hashExclusivosEstado,
   lerCategoriaExclusivos,
   lerEstadoExclusivos,
+  lerOrdModelosExclusivos,
   sincronizarUrlExclusivos,
+  sincronizarUrlOrdTabelasExclusivos,
+  temOrdModelosExclusivosValido,
   botaoSortearDueloExclusivos,
   linkCompararTopExclusivos,
   linkCompararTopModelosExclusivos,
@@ -93,12 +97,16 @@ import {
   ehColunaOrdemEstadosExclusivos,
   direcaoInicialOrdemEstadosExclusivos,
   filtrarCidadesExclusivos,
+  formatarOrdCidadesExclusivos,
+  lerOrdCidadesExclusivos,
   nomeArquivoCsvExclusivosGeo,
+  ORDEM_CIDADES_EXCLUSIVOS_PADRAO,
   ORDEM_ESTADOS_EXCLUSIVOS_PADRAO,
   ordenarLinhasCidadesExclusivos,
   ordenarLinhasEstadosExclusivos,
   proximaOrdemEstadosExclusivos,
   csvEstadosExclusivos,
+  temOrdCidadesExclusivosValido,
   type CidadeExclusivosGeo,
   type EstadoExclusivosGeo,
 } from "./exclusivos-geo";
@@ -564,6 +572,339 @@ describe("busca textual na URL (#/exclusivos ?q=)", () => {
       "#/exclusivos?cat=motos-exclusivas",
     );
     expect(hashExclusivos("todas")).toBe("#/exclusivos");
+  });
+});
+
+describe("ordenação na URL (#/exclusivos ?ord_cidades= / ?ord_modelos=)", () => {
+  it("leitura inicial: ?ord_modelos= e ?ord_cidades= (aria-sort / coluna ativa)", () => {
+    expect(lerOrdModelosExclusivos("#/exclusivos")).toEqual(
+      ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
+    );
+    expect(lerOrdCidadesExclusivos("#/exclusivos")).toEqual(
+      ORDEM_CIDADES_EXCLUSIVOS_PADRAO,
+    );
+
+    expect(lerOrdModelosExclusivos("#/exclusivos?ord_modelos=marca")).toEqual({
+      coluna: "marca",
+      crescente: true,
+    });
+    expect(
+      lerOrdModelosExclusivos("#/exclusivos?ord_modelos=veiculos-asc"),
+    ).toEqual({ coluna: "veiculos", crescente: true });
+    expect(
+      lerOrdModelosExclusivos(
+        "#/exclusivos?cat=motos-exclusivas&q=ducati&ord_modelos=modelo-desc",
+      ),
+    ).toEqual({ coluna: "modelo", crescente: false });
+
+    expect(lerOrdCidadesExclusivos("#/exclusivos?ord_cidades=nome")).toEqual({
+      coluna: "nome",
+      crescente: true,
+    });
+    expect(
+      lerOrdCidadesExclusivos("#/exclusivos?ord_cidades=por100mil"),
+    ).toEqual({ coluna: "por100mil", crescente: false });
+    expect(
+      lerOrdCidadesExclusivos("#/exclusivos?ord_cidades=qtd-asc"),
+    ).toEqual({ coluna: "qtd", crescente: true });
+
+    // Ambos na mesma URL da aba ativa.
+    const ambos =
+      "#/exclusivos?q=ferrari&ord_cidades=uf&ord_modelos=marca-desc";
+    expect(lerOrdCidadesExclusivos(ambos)).toEqual({
+      coluna: "uf",
+      crescente: true,
+    });
+    expect(lerOrdModelosExclusivos(ambos)).toEqual({
+      coluna: "marca",
+      crescente: false,
+    });
+    expect(lerEstadoExclusivos(ambos).busca).toBe("ferrari");
+  });
+
+  it("fallback seguro para valores inválidos", () => {
+    expect(lerOrdModelosExclusivos("#/exclusivos?ord_modelos=xyz")).toEqual(
+      ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
+    );
+    expect(
+      lerOrdModelosExclusivos("#/exclusivos?ord_modelos=veiculos-up"),
+    ).toEqual(ORDEM_MODELOS_EXCLUSIVOS_PADRAO);
+    expect(lerOrdCidadesExclusivos("#/exclusivos?ord_cidades=")).toEqual(
+      ORDEM_CIDADES_EXCLUSIVOS_PADRAO,
+    );
+    expect(
+      lerOrdCidadesExclusivos("#/exclusivos?ord_cidades=municipio"),
+    ).toEqual(ORDEM_CIDADES_EXCLUSIVOS_PADRAO);
+    expect(lerOrdModelosExclusivos("#/marca/volkswagen?ord_modelos=marca")).toEqual(
+      ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
+    );
+    expect(lerOrdCidadesExclusivos("#/brasil?ord_cidades=nome")).toEqual(
+      ORDEM_CIDADES_EXCLUSIVOS_PADRAO,
+    );
+    expect(temOrdModelosExclusivosValido("#/exclusivos?ord_modelos=xyz")).toBe(
+      false,
+    );
+    expect(temOrdCidadesExclusivosValido("#/exclusivos?ord_cidades=nome")).toBe(
+      true,
+    );
+    expect(temOrdCidadesExclusivosValido("#/exclusivos?ord_cidades=xyz")).toBe(
+      false,
+    );
+  });
+
+  it("formatar omite o padrão e serializa coluna / coluna-direção", () => {
+    expect(formatarOrdModelosExclusivos(ORDEM_MODELOS_EXCLUSIVOS_PADRAO)).toBeNull();
+    expect(formatarOrdCidadesExclusivos(ORDEM_CIDADES_EXCLUSIVOS_PADRAO)).toBeNull();
+    expect(
+      formatarOrdModelosExclusivos({ coluna: "marca", crescente: true }),
+    ).toBe("marca");
+    expect(
+      formatarOrdModelosExclusivos({ coluna: "veiculos", crescente: true }),
+    ).toBe("veiculos-asc");
+    expect(
+      formatarOrdCidadesExclusivos({ coluna: "nome", crescente: true }),
+    ).toBe("nome");
+    expect(
+      formatarOrdCidadesExclusivos({ coluna: "qtd", crescente: true }),
+    ).toBe("qtd-asc");
+    expect(
+      formatarOrdCidadesExclusivos({ coluna: "por100mil", crescente: false }),
+    ).toBe("por100mil");
+  });
+
+  it("hash omite no padrão, escreve quando difere e preserva ?q=", () => {
+    expect(
+      hashExclusivosEstado(ESTADO_EXCLUSIVOS_PADRAO, {
+        ordModelos: formatarOrdModelosExclusivos(ORDEM_MODELOS_EXCLUSIVOS_PADRAO),
+        ordCidades: formatarOrdCidadesExclusivos(ORDEM_CIDADES_EXCLUSIVOS_PADRAO),
+      }),
+    ).toBe("#/exclusivos");
+
+    expect(
+      hashExclusivosEstado(
+        { ...ESTADO_EXCLUSIVOS_PADRAO, busca: "ferrari" },
+        {
+          ordModelos: formatarOrdModelosExclusivos({
+            coluna: "marca",
+            crescente: true,
+          }),
+          ordCidades: formatarOrdCidadesExclusivos({
+            coluna: "nome",
+            crescente: true,
+          }),
+        },
+      ),
+    ).toBe("#/exclusivos?q=ferrari&ord_cidades=nome&ord_modelos=marca");
+
+    expect(
+      hashExclusivosEstado(
+        {
+          ...ESTADO_EXCLUSIVOS_PADRAO,
+          categoria: "motos-exclusivas",
+          busca: "ducati",
+        },
+        {
+          ordModelos: formatarOrdModelosExclusivos({
+            coluna: "modelo",
+            crescente: false,
+          }),
+        },
+      ),
+    ).toBe(
+      "#/exclusivos?cat=motos-exclusivas&q=ducati&ord_modelos=modelo-desc",
+    );
+  });
+
+  it("sincronizarUrlOrdTabelasExclusivos usa replaceState e omite no padrão", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+
+    const h1 = sincronizarUrlOrdTabelasExclusivos(
+      {
+        ordModelos: formatarOrdModelosExclusivos({
+          coluna: "marca",
+          crescente: true,
+        }),
+      },
+      { hashAtual: "#/exclusivos?q=ferrari", replaceState },
+    );
+    expect(h1).toBe("#/exclusivos?q=ferrari&ord_modelos=marca");
+    expect(calls).toEqual(["#/exclusivos?q=ferrari&ord_modelos=marca"]);
+
+    calls.length = 0;
+    const h2 = sincronizarUrlOrdTabelasExclusivos(
+      {
+        ordCidades: formatarOrdCidadesExclusivos({
+          coluna: "uf",
+          crescente: true,
+        }),
+      },
+      {
+        hashAtual: "#/exclusivos?q=ferrari&ord_modelos=marca",
+        replaceState,
+      },
+    );
+    expect(h2).toBe(
+      "#/exclusivos?q=ferrari&ord_cidades=uf&ord_modelos=marca",
+    );
+    expect(calls).toEqual([
+      "#/exclusivos?q=ferrari&ord_cidades=uf&ord_modelos=marca",
+    ]);
+
+    // Voltar ao padrão omite o param e preserva o outro + ?q=.
+    calls.length = 0;
+    const h3 = sincronizarUrlOrdTabelasExclusivos(
+      {
+        ordModelos: formatarOrdModelosExclusivos(ORDEM_MODELOS_EXCLUSIVOS_PADRAO),
+      },
+      {
+        hashAtual: "#/exclusivos?q=ferrari&ord_cidades=uf&ord_modelos=marca",
+        replaceState,
+      },
+    );
+    expect(h3).toBe("#/exclusivos?q=ferrari&ord_cidades=uf");
+    expect(calls).toEqual(["#/exclusivos?q=ferrari&ord_cidades=uf"]);
+
+    // Idempotente: não reescreve se igual.
+    calls.length = 0;
+    sincronizarUrlOrdTabelasExclusivos(
+      {
+        ordCidades: formatarOrdCidadesExclusivos({
+          coluna: "uf",
+          crescente: true,
+        }),
+      },
+      { hashAtual: "#/exclusivos?q=ferrari&ord_cidades=uf", replaceState },
+    );
+    expect(calls).toEqual([]);
+  });
+
+  it("atualizar ?q= via sincronizarUrlExclusivos preserva ord_* da aba", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    sincronizarUrlExclusivos(
+      { ...ESTADO_EXCLUSIVOS_PADRAO, busca: "porsche" },
+      {
+        hashAtual:
+          "#/exclusivos?q=ferrari&ord_cidades=nome&ord_modelos=marca",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual([
+      "#/exclusivos?q=porsche&ord_cidades=nome&ord_modelos=marca",
+    ]);
+
+    calls.length = 0;
+    sincronizarUrlExclusivos(
+      { ...ESTADO_EXCLUSIVOS_PADRAO, busca: "" },
+      {
+        hashAtual:
+          "#/exclusivos?q=porsche&ord_cidades=nome&ord_modelos=marca",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual(["#/exclusivos?ord_cidades=nome&ord_modelos=marca"]);
+  });
+
+  it("separação estrita Carros ↔ Motos: troca de aba limpa ord_*", () => {
+    const carrosComOrd = hashExclusivosEstado(
+      { ...ESTADO_EXCLUSIVOS_PADRAO, busca: "ferrari" },
+      {
+        ordModelos: formatarOrdModelosExclusivos({
+          coluna: "marca",
+          crescente: true,
+        }),
+        ordCidades: formatarOrdCidadesExclusivos({
+          coluna: "nome",
+          crescente: true,
+        }),
+      },
+    );
+    expect(carrosComOrd).toBe(
+      "#/exclusivos?q=ferrari&ord_cidades=nome&ord_modelos=marca",
+    );
+    expect(ehCategoriaMoto(lerEstadoExclusivos(carrosComOrd).categoria)).toBe(
+      false,
+    );
+
+    const motosComOrd = hashExclusivosEstado(
+      {
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria: "motos-exclusivas",
+        busca: "ducati",
+      },
+      {
+        ordModelos: formatarOrdModelosExclusivos({
+          coluna: "modelo",
+          crescente: true,
+        }),
+      },
+    );
+    expect(motosComOrd).toBe(
+      "#/exclusivos?cat=motos-exclusivas&q=ducati&ord_modelos=modelo",
+    );
+    expect(ehCategoriaMoto(lerEstadoExclusivos(motosComOrd).categoria)).toBe(
+      true,
+    );
+
+    // Links de troca de aba (hashExclusivos) não carregam ord da outra aba.
+    expect(hashExclusivos("motos-exclusivas")).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
+    expect(hashExclusivos("todas")).toBe("#/exclusivos");
+    expect(
+      lerOrdModelosExclusivos(hashExclusivos("motos-exclusivas")),
+    ).toEqual(ORDEM_MODELOS_EXCLUSIVOS_PADRAO);
+    expect(lerOrdCidadesExclusivos(hashExclusivos("todas"))).toEqual(
+      ORDEM_CIDADES_EXCLUSIVOS_PADRAO,
+    );
+
+    // ?ord_modelos=marca na aba motos não “vaza” estado de carros: a leitura
+    // respeita só a URL da aba ativa (cat=motos-exclusivas).
+    const motosOrdMarca = lerOrdModelosExclusivos(
+      "#/exclusivos?cat=motos-exclusivas&ord_modelos=marca",
+    );
+    expect(motosOrdMarca).toEqual({ coluna: "marca", crescente: true });
+    expect(
+      lerEstadoExclusivos(
+        "#/exclusivos?cat=motos-exclusivas&ord_modelos=marca",
+      ).categoria,
+    ).toBe("motos-exclusivas");
+  });
+
+  it("ida e volta: formatar → hash → ler preserva ordenação (exceto padrão)", () => {
+    const casosModelos = [
+      { coluna: "marca" as const, crescente: true },
+      { coluna: "modelo" as const, crescente: false },
+      { coluna: "veiculos" as const, crescente: true },
+    ];
+    for (const e of casosModelos) {
+      const raw = formatarOrdModelosExclusivos(e);
+      expect(raw).not.toBeNull();
+      const hash = hashExclusivosEstado(ESTADO_EXCLUSIVOS_PADRAO, {
+        ordModelos: raw,
+      });
+      expect(lerOrdModelosExclusivos(hash)).toEqual(e);
+    }
+
+    const casosCidades = [
+      { coluna: "nome" as const, crescente: true },
+      { coluna: "uf" as const, crescente: false },
+      { coluna: "pct" as const, crescente: true },
+      { coluna: "por100mil" as const, crescente: false },
+    ];
+    for (const e of casosCidades) {
+      const raw = formatarOrdCidadesExclusivos(e);
+      expect(raw).not.toBeNull();
+      const hash = hashExclusivosEstado(ESTADO_EXCLUSIVOS_PADRAO, {
+        ordCidades: raw,
+      });
+      expect(lerOrdCidadesExclusivos(hash)).toEqual(e);
+    }
   });
 });
 
