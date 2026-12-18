@@ -18,11 +18,14 @@ import {
   LIMITE_MODELOS_EXPANDIDO,
   LIMITE_MODELOS_PADRAO,
   ORDEM_EXCLUSIVOS_PADRAO,
+  ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
   csvExclusivos,
   csvModelosExclusivos,
   direcaoInicialOrdemExclusivos,
+  direcaoInicialOrdemModelosExclusivos,
   ehCategoriaMoto,
   ehColunaOrdemExclusivos,
+  ehColunaOrdemModelosExclusivos,
   ehRotaExclusivos,
   estadoOrdemDeLegadoExclusivos,
   exclusivosDoBrasil,
@@ -37,6 +40,7 @@ import {
   lerEstadoExclusivos,
   botaoSortearDueloExclusivos,
   linkCompararTopExclusivos,
+  linkCompararTopModelosExclusivos,
   marcasElegiveisDueloExclusivos,
   modeloGenerico,
   montarComparativosExclusivos,
@@ -47,11 +51,13 @@ import {
   nomePaisExclusivo,
   normalizarOrdemExclusivos,
   ordenarLinhasMarcasExclusivos,
+  ordenarLinhasModelosExclusivos,
   paisDaOrigem,
   paisesExclusivos,
   partesOrigem,
   pctSegmentoExclusivo,
   proximaOrdemExclusivos,
+  proximaOrdemModelosExclusivos,
   renderizarOrigemClicavel,
   renderizarSecaoExclusivosComparacao,
   renderizarSecaoExclusivosLugar,
@@ -72,8 +78,18 @@ import {
   type CategoriaExclusivos,
   type ComparacaoExclusivosCidades,
   type EstadoExclusivos,
+  type ItemModeloExclusivo,
   type MarcaExclusiva,
 } from "./exclusivos";
+import {
+  ehColunaOrdemEstadosExclusivos,
+  direcaoInicialOrdemEstadosExclusivos,
+  ORDEM_ESTADOS_EXCLUSIVOS_PADRAO,
+  ordenarLinhasEstadosExclusivos,
+  proximaOrdemEstadosExclusivos,
+  csvEstadosExclusivos,
+  type EstadoExclusivosGeo,
+} from "./exclusivos-geo";
 import { HASH_EXCLUSIVOS, lerRota } from "./rotas";
 
 const ler = <T>(p: string): T =>
@@ -2830,5 +2846,323 @@ describe("ordenarLinhasMarcasExclusivos / proximaOrdemExclusivos", () => {
         comModelo.marcas[i]!.total,
       );
     }
+  });
+});
+
+describe("ordenarLinhasModelosExclusivos / proximaOrdemModelosExclusivos", () => {
+  const item = (
+    parcial: Partial<ItemModeloExclusivo> &
+      Pick<
+        ItemModeloExclusivo,
+        "modeloId" | "modeloNome" | "marcaNome" | "total"
+      >,
+  ): ItemModeloExclusivo => ({
+    marcaSlug: parcial.marcaSlug ?? parcial.marcaNome.toLowerCase(),
+    modeloSlug: parcial.modeloSlug ?? parcial.modeloNome.toLowerCase(),
+    href: parcial.href ?? "#",
+    hrefMarca: parcial.hrefMarca ?? "#",
+    ...parcial,
+  });
+
+  const base = (): ItemModeloExclusivo[] => [
+    item({
+      modeloId: 1,
+      modeloNome: "Zeta",
+      marcaNome: "Ferrari",
+      total: 100,
+    }),
+    item({
+      modeloId: 2,
+      modeloNome: "Alfa",
+      marcaNome: "Lamborghini",
+      total: 50,
+    }),
+    item({
+      modeloId: 3,
+      modeloNome: "Beta",
+      marcaNome: "Ferrari",
+      total: 50,
+    }),
+    item({
+      modeloId: 4,
+      modeloNome: "Gama",
+      marcaNome: "Bugatti",
+      total: 10,
+    }),
+  ];
+
+  const ids = (lista: readonly ItemModeloExclusivo[]) =>
+    lista.map((m) => m.modeloId);
+
+  it("veículos desc (padrão) e asc", () => {
+    // Empate em 50: desempate por marca A–Z (Ferrari/Beta antes de Lamborghini/Alfa)
+    expect(
+      ids(
+        ordenarLinhasModelosExclusivos(base(), ORDEM_MODELOS_EXCLUSIVOS_PADRAO),
+      ),
+    ).toEqual([1, 3, 2, 4]);
+    expect(
+      ids(
+        ordenarLinhasModelosExclusivos(base(), {
+          coluna: "veiculos",
+          crescente: true,
+        }),
+      ),
+    ).toEqual([4, 3, 2, 1]);
+  });
+
+  it("modelo e marca A–Z / Z–A", () => {
+    expect(
+      ids(
+        ordenarLinhasModelosExclusivos(base(), {
+          coluna: "modelo",
+          crescente: true,
+        }),
+      ),
+    ).toEqual([2, 3, 4, 1]);
+    expect(
+      ids(
+        ordenarLinhasModelosExclusivos(base(), {
+          coluna: "modelo",
+          crescente: false,
+        }),
+      ),
+    ).toEqual([1, 4, 3, 2]);
+    expect(
+      ids(
+        ordenarLinhasModelosExclusivos(base(), {
+          coluna: "marca",
+          crescente: true,
+        }),
+      ),
+    ).toEqual([4, 1, 3, 2]);
+  });
+
+  it("não muta a lista e desempata por marca/modelo/id", () => {
+    const lista = base();
+    const copia = ids(lista);
+    ordenarLinhasModelosExclusivos(lista, {
+      coluna: "veiculos",
+      crescente: false,
+    });
+    expect(ids(lista)).toEqual(copia);
+    // Alfa (Lamborghini) e Beta (Ferrari) empatam em 50: marca A–Z → Ferrari antes
+    expect(
+      ids(
+        ordenarLinhasModelosExclusivos(
+          [
+            item({
+              modeloId: 10,
+              modeloNome: "X",
+              marcaNome: "Zeta",
+              total: 5,
+            }),
+            item({
+              modeloId: 11,
+              modeloNome: "Y",
+              marcaNome: "Alfa",
+              total: 5,
+            }),
+          ],
+          { coluna: "veiculos", crescente: false },
+        ),
+      ),
+    ).toEqual([11, 10]);
+  });
+
+  it("proximaOrdem: 1º clique padrão; novo clique inverte; troca reinicia", () => {
+    const a = proximaOrdemModelosExclusivos(
+      ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
+      "marca",
+    );
+    expect(a).toEqual({ coluna: "marca", crescente: true });
+    expect(proximaOrdemModelosExclusivos(a, "marca")).toEqual({
+      coluna: "marca",
+      crescente: false,
+    });
+    expect(proximaOrdemModelosExclusivos(a, "veiculos")).toEqual({
+      coluna: "veiculos",
+      crescente: false,
+    });
+    expect(ehColunaOrdemModelosExclusivos("modelo")).toBe(true);
+    expect(ehColunaOrdemModelosExclusivos("xyz")).toBe(false);
+    expect(direcaoInicialOrdemModelosExclusivos("modelo")).toBe(true);
+    expect(direcaoInicialOrdemModelosExclusivos("veiculos")).toBe(false);
+  });
+
+  it("CSV e ?com_modelo=1 respeitam a ordem ativa; carros ≠ motos", () => {
+    const carros = montarExclusivos(indice, "todas");
+    const motos = montarExclusivos(indice, "motos-exclusivas");
+    const topCarros = topModelosExclusivos(indice, carros.marcas, Infinity);
+    const topMotos = topModelosExclusivos(indice, motos.marcas, Infinity);
+    const slugsCarro = new Set(carros.marcas.map((m) => m.slug));
+    const slugsMoto = new Set(motos.marcas.map((m) => m.slug));
+    expect(topCarros.itens.every((i) => slugsCarro.has(i.marcaSlug))).toBe(
+      true,
+    );
+    expect(topMotos.itens.every((i) => slugsMoto.has(i.marcaSlug))).toBe(true);
+    expect(topCarros.itens.some((i) => slugsMoto.has(i.marcaSlug))).toBe(false);
+
+    const porModelo = ordenarLinhasModelosExclusivos(topCarros.itens, {
+      coluna: "modelo",
+      crescente: true,
+    });
+    const csv = csvModelosExclusivos(indice, carros.marcas, false, {
+      coluna: "modelo",
+      crescente: true,
+    });
+    const linhas = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n").slice(1);
+    expect(linhas.map((l) => l.split(";")[2])).toEqual(
+      porModelo.map((i) => i.modeloNome),
+    );
+
+    const sem = topModelosExclusivos(indice, carros.marcas, Infinity, false);
+    const com = topModelosExclusivos(indice, carros.marcas, Infinity, true);
+    expect(
+      com.itens.every(
+        (i) => !modeloGenerico({ nome: i.modeloNome, slug: i.modeloSlug }),
+      ),
+    ).toBe(true);
+    expect(com.totalModelos).toBeLessThanOrEqual(sem.totalModelos);
+
+    const cmp = linkCompararTopModelosExclusivos(porModelo);
+    expect(cmp).toMatch(/^#\/comparar\/modelos\?/);
+    expect(cmp).toContain(porModelo[0]!.marcaSlug);
+  });
+});
+
+describe("ordenarLinhasEstadosExclusivos / proximaOrdemEstadosExclusivos", () => {
+  const estado = (
+    parcial: Partial<EstadoExclusivosGeo> & Pick<EstadoExclusivosGeo, "uf">,
+  ): EstadoExclusivosGeo => ({
+    nome: parcial.nome ?? parcial.uf,
+    populacao: 100_000,
+    total: 40,
+    por100Mil: 40,
+    pct: 0.4,
+    ...parcial,
+  });
+
+  const base = (): EstadoExclusivosGeo[] => [
+    estado({
+      uf: "SP",
+      nome: "São Paulo",
+      total: 100,
+      por100Mil: 50,
+      pct: 0.5,
+      populacao: 200_000,
+    }),
+    estado({
+      uf: "RJ",
+      nome: "Rio de Janeiro",
+      total: 50,
+      por100Mil: 80,
+      pct: 0.25,
+      populacao: 62_500,
+    }),
+    estado({
+      uf: "MG",
+      nome: "Minas Gerais",
+      total: 50,
+      por100Mil: 20,
+      pct: 0.25,
+      populacao: 250_000,
+    }),
+  ];
+
+  const ufs = (lista: readonly EstadoExclusivosGeo[]) => lista.map((e) => e.uf);
+
+  it("total desc (padrão) e asc; todas as colunas", () => {
+    expect(
+      ufs(
+        ordenarLinhasEstadosExclusivos(base(), ORDEM_ESTADOS_EXCLUSIVOS_PADRAO),
+      ),
+    ).toEqual(["SP", "MG", "RJ"]);
+    expect(
+      ufs(
+        ordenarLinhasEstadosExclusivos(base(), {
+          coluna: "total",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["MG", "RJ", "SP"]);
+    expect(
+      ufs(
+        ordenarLinhasEstadosExclusivos(base(), {
+          coluna: "por100mil",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["RJ", "SP", "MG"]);
+    expect(
+      ufs(
+        ordenarLinhasEstadosExclusivos(base(), {
+          coluna: "pct",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["SP", "MG", "RJ"]);
+    expect(
+      ufs(
+        ordenarLinhasEstadosExclusivos(base(), {
+          coluna: "populacao",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["MG", "SP", "RJ"]);
+    expect(
+      ufs(
+        ordenarLinhasEstadosExclusivos(base(), {
+          coluna: "nome",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["MG", "RJ", "SP"]);
+  });
+
+  it("não muta a lista e desempata por nome/UF", () => {
+    const lista = base();
+    const copia = ufs(lista);
+    ordenarLinhasEstadosExclusivos(lista, {
+      coluna: "total",
+      crescente: false,
+    });
+    expect(ufs(lista)).toEqual(copia);
+    // MG e RJ empatam em 50: nome A–Z → Minas antes de Rio
+    expect(
+      ufs(
+        ordenarLinhasEstadosExclusivos(base(), {
+          coluna: "total",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["SP", "MG", "RJ"]);
+  });
+
+  it("proximaOrdem e CSV na ordem ativa", () => {
+    const a = proximaOrdemEstadosExclusivos(
+      ORDEM_ESTADOS_EXCLUSIVOS_PADRAO,
+      "nome",
+    );
+    expect(a).toEqual({ coluna: "nome", crescente: true });
+    expect(proximaOrdemEstadosExclusivos(a, "nome")).toEqual({
+      coluna: "nome",
+      crescente: false,
+    });
+    expect(proximaOrdemEstadosExclusivos(a, "por100mil")).toEqual({
+      coluna: "por100mil",
+      crescente: false,
+    });
+    expect(ehColunaOrdemEstadosExclusivos("populacao")).toBe(true);
+    expect(ehColunaOrdemEstadosExclusivos("xyz")).toBe(false);
+    expect(direcaoInicialOrdemEstadosExclusivos("nome")).toBe(true);
+
+    const ordenados = ordenarLinhasEstadosExclusivos(base(), {
+      coluna: "nome",
+      crescente: true,
+    });
+    const csv = csvEstadosExclusivos(ordenados);
+    const linhas = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n").slice(1);
+    expect(linhas.map((l) => l.split(";")[1])).toEqual(["MG", "RJ", "SP"]);
   });
 });

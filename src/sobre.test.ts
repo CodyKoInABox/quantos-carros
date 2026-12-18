@@ -150,7 +150,7 @@ describe("página sobre", () => {
   it("menciona Onde estão no Brasil?, selo em marca/modelo e Marcas exclusivas na hierarquia e nos comparadores", () => {
     expect(html).toContain("Onde estão no Brasil?");
     expect(html).toContain("por 100 mil hab.");
-    expect(html).toContain("top 10 estados");
+    expect(html).toContain("tabela de estados ordenável");
     expect(html).toContain("selo clicável de categoria");
     expect(html).toContain("Raridade no Brasil");
     expect(html).toContain("Outras marcas da categoria");
@@ -351,11 +351,11 @@ describe("página sobre", () => {
       "aliases como italianos, britânicos, alemães, americanos, chineses, franceses, holanda, brasileiros, japoneses e coreanos",
     );
     expect(html).toContain("Modelos mais comuns neste recorte");
-    expect(html).toContain("top 10 modelos das marcas filtradas");
+    expect(html).toContain("top 10 das marcas filtradas");
     expect(html).toContain("miniaturas alinhadas");
     expect(html).toContain("Comparar top 3 modelos");
-    expect(html).toContain("expansão para top 25 modelos");
-    expect(html).toContain("Baixar CSV (modelos)");
+    expect(html).toContain("expansão para top 25");
+    expect(html).toContain("Baixar CSV (modelos) na ordem ativa");
   });
 
   it("menciona Marca aleatória, Sortear duelo, Outra marca exclusiva e curadoria ampliada (50 marcas · abas carros/motos)", () => {
@@ -394,9 +394,15 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona Estados líderes por 100 mil, CSV de estados, Por região e Anos de fabricação em exclusivos", () => {
-    expect(html).toContain("Total ↔ Por 100 mil hab.");
-    expect(html).toContain("Baixar CSV (estados) no modo ativo");
+  it("menciona estados/modelos ordenáveis, CSV na ordem ativa, Por região e Anos de fabricação em exclusivos", () => {
+    expect(html).toContain(
+      "tabela de estados ordenável pelos cabeçalhos Estado, Veículos, Por 100 mil hab., % do recorte e População",
+    );
+    expect(html).toContain("Baixar CSV (estados) na ordem ativa");
+    expect(html).toContain(
+      "tabela ordenável pelos cabeçalhos Modelo, Marca e Veículos",
+    );
+    expect(html).toContain("Baixar CSV (modelos) na ordem ativa");
     expect(html).toContain("Por região");
     expect(html).toContain(
       "taxa por 100 mil hab., % do recorte e Comparar top 3",
