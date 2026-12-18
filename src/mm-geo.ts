@@ -1151,3 +1151,135 @@ export function atalhoCompararTopCidadesMM(
     rotulo: rotuloCompararTopCidadesMM(codigos.length),
   };
 }
+
+/** Mínimo de municípios para "Cidade aleatória" em marca/modelo. */
+export const MIN_CIDADE_ALEATORIA_MM = 1;
+
+/** Mínimo de municípios distintos para "Sortear duelo" em marca/modelo. */
+export const MIN_DUELO_CIDADES_MM = 2;
+
+/** Linha mínima para sorteio (aceita `id` de {@link LinhaCidadeMM} ou `codigo`). */
+export type LinhaSorteioCidadeMM = {
+  id?: string;
+  codigo?: string;
+  nome?: string;
+};
+
+function codigoLinhaSorteioCidadeMM(l: LinhaSorteioCidadeMM): string {
+  return (l.id ?? l.codigo ?? "").trim();
+}
+
+function clamparRngCidadesMM(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceCidadesMM(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngCidadesMM(rng) * n));
+}
+
+/**
+ * Municípios elegíveis ao sorteio: código IBGE não vazio, sem duplicatas
+ * (preserva a primeira ocorrência / ordem do recorte filtrado).
+ */
+export function cidadesElegiveisSorteioMM(
+  linhas: readonly LinhaSorteioCidadeMM[],
+): { codigo: string; nome: string }[] {
+  const out: { codigo: string; nome: string }[] = [];
+  const vistos = new Set<string>();
+  for (const l of linhas) {
+    const codigo = codigoLinhaSorteioCidadeMM(l);
+    if (!codigo || vistos.has(codigo)) continue;
+    vistos.add(codigo);
+    out.push({ codigo, nome: l.nome ?? "" });
+  }
+  return out;
+}
+
+/**
+ * Sorteia uma cidade do recorte filtrado atual de `#/marca` / `#/modelo` e
+ * devolve `#/municipio/<ibge>` (com slug quando o nome é conhecido).
+ * `null` se o recorte estiver vazio.
+ * `rng` deve devolver um número em `[0, 1)` (padrão `Math.random`).
+ */
+export function sortearCidadeMM(
+  linhas: readonly LinhaSorteioCidadeMM[],
+  rng: () => number = Math.random,
+): string | null {
+  const elegiveis = cidadesElegiveisSorteioMM(linhas);
+  if (elegiveis.length < MIN_CIDADE_ALEATORIA_MM) return null;
+  const i = escolherIndiceCidadesMM(elegiveis.length, rng);
+  const escolhido = elegiveis[i];
+  if (!escolhido) return null;
+  return hashMunicipio(escolhido.codigo, escolhido.nome || undefined);
+}
+
+/**
+ * Sorteia 2 cidades distintas do recorte filtrado atual e devolve
+ * `#/comparar?cidades=<ibge1>,<ibge2>` (via {@link hashComparar}).
+ * `null` se houver menos de {@link MIN_DUELO_CIDADES_MM} elegíveis.
+ * `rng` deve devolver um número em `[0, 1)` (padrão `Math.random`).
+ */
+export function sortearDueloCidadesMM(
+  linhas: readonly LinhaSorteioCidadeMM[],
+  rng: () => number = Math.random,
+): string | null {
+  const elegiveis = cidadesElegiveisSorteioMM(linhas);
+  if (elegiveis.length < MIN_DUELO_CIDADES_MM) return null;
+
+  const i = escolherIndiceCidadesMM(elegiveis.length, rng);
+  const primeiro = elegiveis[i]!;
+  const resto = elegiveis.filter((_, j) => j !== i);
+  const j = escolherIndiceCidadesMM(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+
+  return hashComparar([primeiro.codigo, segundo.codigo]);
+}
+
+/** Só exibe "Cidade aleatória" com pelo menos 1 município no recorte. */
+export function temCidadesParaAleatoriaMM(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_CIDADE_ALEATORIA_MM;
+}
+
+/** Só exibe "Sortear duelo" com pelo menos 2 municípios distintos. */
+export function temCidadesParaDueloMM(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_DUELO_CIDADES_MM;
+}
+
+/**
+ * Botão discreto "Cidade aleatória" (estilo Copiar link).
+ * Devolve string vazia se o recorte filtrado tiver menos de 1 município.
+ */
+export function botaoCidadeAleatoriaMM(
+  linhas: readonly LinhaSorteioCidadeMM[],
+): string {
+  const qtd = cidadesElegiveisSorteioMM(linhas).length;
+  if (!temCidadesParaAleatoriaMM(qtd)) return "";
+  const tip = "Abrir um município aleatório deste recorte";
+  return (
+    `<button type="button" class="copiar-link" data-mm-cid-aleatoria ` +
+    `title="${esc(tip)}" aria-label="Cidade aleatória">Cidade aleatória</button>`
+  );
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Comparar top).
+ * Devolve string vazia se houver menos de 2 municípios distintos no recorte.
+ * Inclui `data-sortear-duelo` para o atalho de teclado `s`.
+ */
+export function botaoSortearDueloCidadesMM(
+  linhas: readonly LinhaSorteioCidadeMM[],
+): string {
+  const qtd = cidadesElegiveisSorteioMM(linhas).length;
+  if (!temCidadesParaDueloMM(qtd)) return "";
+  const tip = "Sortear dois municípios distintos deste recorte para comparar";
+  const aria = "Sortear duelo entre duas cidades";
+  return (
+    `<button type="button" class="copiar-link" data-mm-cid-duelo ` +
+    `data-sortear-duelo title="${esc(tip)}" aria-label="${esc(aria)}">` +
+    `Sortear duelo</button>`
+  );
+}
