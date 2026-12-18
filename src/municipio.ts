@@ -24,7 +24,7 @@ import { svgLocalizador } from "./localizador";
 import { buscaMapaParaLinks } from "./memoria-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
-import { botaoBaixarCsv } from "./csv";
+import { baixarCsv, botaoBaixarCsv, gerarCsv, numeroCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoFavorito } from "./favoritos";
 import { botaoImprimir } from "./imprimir";
@@ -162,6 +162,61 @@ function secaoResumo({ dados, codigo }: Contexto): string {
   );
 }
 
+function botaoCsvTabela(attr: string): string {
+  return `<button type="button" class="cmp-link-cidade rm-csv" ${attr}>Baixar CSV</button>`;
+}
+
+/** Linha da tabela "Veículos por tipo" (e do CSV correspondente). */
+export interface LinhaTipoMunCsv {
+  rotulo: string;
+  qtd: number;
+  /** Percentual 0–100 da frota total; null se o total for 0. */
+  pct: number | null;
+  porMil: number | null;
+}
+
+/** Tipos do município na ordem da tabela (quantidade desc, sem TOTAL). */
+export function linhasTiposMunicipio(
+  dados: Dados,
+  codigo: string,
+  tipos: readonly Tipo[],
+): LinhaTipoMunCsv[] {
+  const m = dados.municipios[codigo];
+  if (!m) return [];
+  const linha = dados.frota.municipios[codigo] ?? [];
+  const idx = (c: string) => dados.frota.colunas.indexOf(c);
+  const total = linha[idx("TOTAL")] ?? 0;
+  return tipos
+    .filter((t) => t.coluna !== "TOTAL" && idx(t.coluna) >= 0)
+    .map((t) => {
+      const qtd = linha[idx(t.coluna)] ?? 0;
+      return {
+        rotulo: t.rotulo,
+        qtd,
+        pct: total > 0 ? (qtd / total) * 100 : null,
+        porMil: porMilHabitantes(qtd, m.populacao),
+      };
+    })
+    .sort((a, b) => b.qtd - a.qtd || a.rotulo.localeCompare(b.rotulo, "pt-BR"));
+}
+
+/** CSV da composição por tipo de veículo (ordem da tabela). */
+export function csvTiposMunicipio(linhas: readonly LinhaTipoMunCsv[]): string {
+  return gerarCsv(
+    ["Tipo", "Quantidade", "% do total", "Por 1.000 hab."],
+    linhas.map((l) => [
+      l.rotulo,
+      l.qtd,
+      numeroCsv(l.pct, 1),
+      numeroCsv(l.porMil, 1),
+    ]),
+  );
+}
+
+export function nomeArquivoCsvTiposMunicipio(slug: string, uf: string): string {
+  return "quantos-carros-" + slug + "-" + uf.toLowerCase() + "-tipos.csv";
+}
+
 function secaoTipos({ dados, codigo, tipos }: Contexto): string {
   const m = dados.municipios[codigo]!;
   const linha = dados.frota.municipios[codigo] ?? [];
@@ -192,7 +247,7 @@ function secaoTipos({ dados, codigo, tipos }: Contexto): string {
     .join("");
   const valores = valoresPorTipoDeLinha(dados.frota.colunas, linha);
   return (
-    `<section class="secao"><h3>Veículos por tipo</h3>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h3>Veículos por tipo</h3>${botaoCsvTabela("data-mun-tipos-csv")}</div>` +
     renderizarComposicaoFrota(valores, total) +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% do total</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
@@ -481,6 +536,14 @@ export function renderizarMunicipio(
       const sorteado = sortearMunicipioAleatorio(pool, codigo);
       if (!sorteado) return;
       window.location.hash = hashMunicipio(sorteado.codigo, sorteado.nome);
+    });
+  container
+    .querySelector("[data-mun-tipos-csv]")
+    ?.addEventListener("click", () => {
+      baixarCsv(
+        nomeArquivoCsvTiposMunicipio(slugNome(m.nome), m.uf),
+        csvTiposMunicipio(linhasTiposMunicipio(dados, codigo, ctx.tipos)),
+      );
     });
   void preencherMarcasModelos(container, dados, codigo);
   void preencherDimensoes(container, dados, codigo);

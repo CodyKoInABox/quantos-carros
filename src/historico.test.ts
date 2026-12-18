@@ -8,7 +8,14 @@ import {
   variacao,
 } from "./historico";
 import type { UfHistorico } from "./historico";
-import { marcasEixo, formatarVariacaoPct } from "./municipio-historico";
+import {
+  csvHistoricoMunicipio,
+  formatarVariacaoPct,
+  linhasHistoricoMunicipioCsv,
+  marcasEixo,
+  nomeArquivoCsvHistoricoMunicipio,
+} from "./municipio-historico";
+import { BOM_UTF8 } from "./csv";
 
 const MESES = [
   "2013-12",
@@ -182,5 +189,42 @@ describe("auxiliares", () => {
     expect(marcasEixo(0)).toEqual([0, 1]);
     const m = marcasEixo(37);
     expect(m[m.length - 1]).toBeGreaterThanOrEqual(37);
+  });
+});
+
+const linhasCsv = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
+
+describe("CSV da evolução de #/municipio", () => {
+  it("cabeçalho, variação e nome do arquivo", () => {
+    const linhas = linhasHistoricoMunicipioCsv(
+      [
+        { mes: "2013-12", valor: 100 },
+        { mes: "2014-12", valor: 120 },
+        { mes: "2015-12", valor: null },
+      ],
+      (mes) => mes,
+    );
+    const csv = csvHistoricoMunicipio(linhas);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const l = linhasCsv(csv);
+    expect(l[0]).toBe("Período;Veículos;Variação absoluta;Variação (%)");
+    expect(l[1]).toBe("2013-12;100;;");
+    expect(l[2]).toBe("2014-12;120;20;20,0");
+    expect(l[3]).toBe("2015-12;;;");
+    expect(nomeArquivoCsvHistoricoMunicipio("campinas", "SP")).toBe(
+      "quantos-carros-campinas-sp-historico.csv",
+    );
+  });
+
+  it("escapa período com separador", () => {
+    const csv = csvHistoricoMunicipio([
+      {
+        periodo: 'dez;2013 "a"',
+        veiculos: 1,
+        variacaoAbsoluta: null,
+        variacaoPercentual: null,
+      },
+    ]);
+    expect(linhasCsv(csv)[1]).toBe('"dez;2013 ""a""";1;;');
   });
 });

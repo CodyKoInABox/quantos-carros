@@ -1,6 +1,7 @@
 /** Seção "Evolução da frota" da página da cidade (carregada sob demanda). */
 
 import type { Dados } from "./dados";
+import { baixarCsv, gerarCsv, numeroCsv } from "./csv";
 import { formatarDecimal, formatarInteiro } from "./format";
 import { esc } from "./html";
 import {
@@ -21,7 +22,8 @@ import type {
   Variacao,
   VisaoEvolucao,
 } from "./historico";
-import { cabecalhoEvolucao } from "./salvar-grafico";
+import { slugNome } from "./rotas";
+import { botaoSalvarGrafico } from "./salvar-grafico";
 
 const TITULO = "Evolução da frota (2013–2026)";
 
@@ -40,6 +42,69 @@ export function secaoEvolucaoPlaceholder(codigo: string): string {
     `<section class="secao"><h3>${TITULO}</h3>` +
     `<p class="carregando-mm">Carregando a série histórica…</p></section></div>`
   );
+}
+
+function botaoCsvTabela(attr: string): string {
+  return `<button type="button" class="cmp-link-cidade rm-csv" ${attr}>Baixar CSV</button>`;
+}
+
+/** Cabeçalho da evolução com salvar/copiar gráfico e Baixar CSV da tabela. */
+function cabecalhoEvolucaoMunicipio(titulo: string): string {
+  return (
+    `<div class="ev-cabecalho"><h3>${titulo}</h3>` +
+    `<div class="ev-cabecalho-acoes">${botaoSalvarGrafico()} · ${botaoCsvTabela("data-mun-historico-csv")}</div></div>`
+  );
+}
+
+/** Linha do CSV da tabela "Ver os números em tabela" (visão atual). */
+export interface LinhaHistoricoMunCsv {
+  periodo: string;
+  veiculos: number | null;
+  variacaoAbsoluta: number | null;
+  /** Percentual da variação período a período; null se não calculável. */
+  variacaoPercentual: number | null;
+}
+
+/** CSV da evolução exibida (ordem e períodos da tabela atual). */
+export function csvHistoricoMunicipio(
+  linhas: readonly LinhaHistoricoMunCsv[],
+): string {
+  return gerarCsv(
+    ["Período", "Veículos", "Variação absoluta", "Variação (%)"],
+    linhas.map((l) => [
+      l.periodo,
+      l.veiculos === null ? "" : l.veiculos,
+      l.variacaoAbsoluta === null ? "" : l.variacaoAbsoluta,
+      numeroCsv(l.variacaoPercentual, 1),
+    ]),
+  );
+}
+
+export function nomeArquivoCsvHistoricoMunicipio(
+  slug: string,
+  uf: string,
+): string {
+  return "quantos-carros-" + slug + "-" + uf.toLowerCase() + "-historico.csv";
+}
+
+/** Monta as linhas do CSV a partir dos pontos da tabela (com variação vs. anterior). */
+export function linhasHistoricoMunicipioCsv(
+  pts: readonly { mes: string; valor: ValorSerie }[],
+  rotuloPeriodo: (mes: string) => string = mesCurto,
+): LinhaHistoricoMunCsv[] {
+  return pts.map((p, k) => {
+    const ant = k > 0 ? pts[k - 1] : undefined;
+    const v =
+      ant && ant.valor !== null && p.valor !== null
+        ? variacao(ant.valor, p.valor)
+        : null;
+    return {
+      periodo: rotuloPeriodo(p.mes),
+      veiculos: p.valor,
+      variacaoAbsoluta: v ? v.absoluta : null,
+      variacaoPercentual: v ? v.percentual : null,
+    };
+  });
 }
 
 /** "+12,3%" / "−4,0%"; "–" quando não dá para calcular. */
@@ -312,7 +377,7 @@ function controles(e: Estado): string {
 function montar(el: HTMLElement, c: Ctx): void {
   const estado: Estado = { visao: "anual", coluna: "TOTAL" };
   el.innerHTML =
-    `<section class="secao evolucao">${cabecalhoEvolucao(TITULO)}` +
+    `<section class="secao evolucao">${cabecalhoEvolucaoMunicipio(TITULO)}` +
     controles(estado) +
     `<div class="ev-grafico"><div class="ev-dica" role="status" hidden></div></div>` +
     `<div class="ev-stats"></div>` +
@@ -325,6 +390,17 @@ function montar(el: HTMLElement, c: Ctx): void {
   const dica = el.querySelector<HTMLElement>(".ev-dica")!;
   let pts: Ponto[] = [];
   let ativo = -1;
+  const m = c.dados.municipios[c.codigo];
+  el.querySelector("[data-mun-historico-csv]")?.addEventListener(
+    "click",
+    () => {
+      if (!m || !pts.length) return;
+      baixarCsv(
+        nomeArquivoCsvHistoricoMunicipio(slugNome(m.nome), m.uf),
+        csvHistoricoMunicipio(linhasHistoricoMunicipioCsv(pts)),
+      );
+    },
+  );
 
   const esconder = () => {
     dica.hidden = true;
