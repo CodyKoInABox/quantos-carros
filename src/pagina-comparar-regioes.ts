@@ -42,6 +42,10 @@ import {
   sortearComparacaoRegioes,
 } from "./comparar-territorio-aleatorio";
 import {
+  htmlAtalhoEscalonamento,
+  linkCompararEstadosLideresDasRegioes,
+} from "./comparar-escalonamento";
+import {
   renderizarComposicaoComparativa,
   tipoDominanteFrota,
   valoresPorTipoDeLinha,
@@ -798,11 +802,25 @@ export function renderizarComparadorRegioes(
     slugsOficiais.length,
     "data-cmp-todas-reg",
   );
+  const estadosTotais =
+    cols.length >= 2
+      ? cols.flatMap((c) => {
+          const r = regiaoPorSlug(c.slug);
+          return (r?.ufs ?? []).map((uf) => ({
+            uf,
+            total: agregarLugar(dados, [uf]).total,
+          }));
+        })
+      : [];
+  const atalhoEstadosLideres = htmlAtalhoEscalonamento(
+    linkCompararEstadosLideresDasRegioes(cols, estadosTotais),
+  );
   const voltar =
     `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
     (botaoInverter ? ` · ${botaoInverter}` : "") +
     (botaoTodas ? ` · ${botaoTodas}` : "") +
+    (atalhoEstadosLideres ? ` · ${atalhoEstadosLideres}` : "") +
     `</p>`;
   const titulo =
     cols.length >= 2 ? cols.map((c) => c.nome).join(" × ") : "Comparar regiões";

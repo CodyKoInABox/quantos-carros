@@ -294,4 +294,53 @@ describe("destaque do líder no HTML", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("exibe atalho Comparar estados líderes com 2 regiões", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorRegioes(raiz, dados, ["sudeste", "sul"]);
+      const h = html();
+      expect(h).toContain('class="cmp-escalonar"');
+      expect(h).toContain("Comparar estados líderes (SP × PR)");
+      expect(h).toContain('href="#/comparar/estados?itens=SP,PR"');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("exibe atalho Comparar estados líderes com 3 regiões", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorRegioes(raiz, dados, ["sudeste", "nordeste", "sul"]);
+      const h = html();
+      expect(h).toContain("Comparar estados líderes (SP × BA × PR)");
+      expect(h).toContain('href="#/comparar/estados?itens=SP,BA,PR"');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("omite o atalho de estados líderes com menos de 2 regiões", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorRegioes(raiz, dados, ["sudeste"]);
+      const h = html();
+      expect(h).not.toContain("cmp-escalonar");
+      expect(h).not.toContain("Comparar estados líderes");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
