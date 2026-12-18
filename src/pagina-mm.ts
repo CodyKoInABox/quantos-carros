@@ -21,26 +21,36 @@ import {
   agrupar,
   cidadesDoRanking,
   csvRegioesMM,
+  direcaoPadraoColunaGeoMM,
+  ehColunaOrdemGeoMM,
   linkCompararTopCidadesMM,
-  linkCompararTopEstadosMM,
   linkCompararTopModelos,
-  linkCompararTopRegioesMM,
+  linhaGeoDeGrupo,
+  linhaGeoDeRegiao,
   montarGeografia,
   nomeArquivoCsvRegioesMM,
+  ORDEM_GEO_MM_PADRAO,
   ORDENS_GRUPOS_MM,
+  ordemGruposDeGeoMM,
   ordenarGruposMM,
+  ordenarGruposPorGeoMM,
   ordenarRegioesMM,
+  ordenarRegioesPorGeoMM,
   porUf,
+  proximaOrdemGeoMM,
   rotuloCompararTopCidadesMM,
   rotuloCompararTopEstadosMM,
   rotuloCompararTopModelos,
   rotuloCompararTopRegioesMM,
   somarCidades,
+  valorBarraGeoMM,
   valorBarraGrupoMM,
   valorBarraRegiaoMM,
 } from "./mm-geo";
 import type {
   CidadeNoRanking,
+  ColunaOrdemGeoMM,
+  EstadoOrdemGeoMM,
   Geografia,
   Grupo,
   OrdemGruposMM,
@@ -69,7 +79,11 @@ import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
 import { linkMapaVeiculo } from "./selecao";
-import { hashCompararMM } from "./comparar-mm-rotas";
+import {
+  hashCompararEstados,
+  hashCompararMM,
+  hashCompararRegioes,
+} from "./comparar-mm-rotas";
 import {
   LIMIAR_RARIDADE,
   buscarCatalogoExclusivo,
@@ -234,7 +248,7 @@ function secaoDestaques(c: Ctx): string {
   return `<ul class="destaques">${frases.map((f) => `<li>${f}</li>`).join("")}</ul>`;
 }
 
-/** Índice da coluna destacada conforme a ordem (0 = Estado; 1 = Quantidade…). */
+/** Índice da coluna destacada no modo avançado do seletor (0 = Estado…). */
 const COLUNA_ORDEM_UF: Record<OrdemGruposMM, number> = {
   nome: 0,
   qtd: 1,
@@ -243,29 +257,63 @@ const COLUNA_ORDEM_UF: Record<OrdemGruposMM, number> = {
   "vs-brasil": 5,
 };
 
-function cabecalhoGrupos(rotulo: string, ordem?: OrdemGruposMM): string {
-  const cols = [
-    rotulo,
-    "Quantidade",
-    "% do total",
-    "% da frota local",
-    "Por 1.000 hab.",
-    "vs. Brasil",
-  ];
-  const ativo = ordem ? COLUNA_ORDEM_UF[ordem] : -1;
+/** Modo de ordenação da geografia: colunas clicáveis ou seletor avançado. */
+type ModoOrdemGeo =
+  | { tipo: "geo"; ordem: EstadoOrdemGeoMM }
+  | { tipo: "grupos"; ordem: OrdemGruposMM };
+
+const MODO_ORDEM_GEO_PADRAO: ModoOrdemGeo = {
+  tipo: "geo",
+  ordem: ORDEM_GEO_MM_PADRAO,
+};
+
+function botaoOrdemGeo(
+  coluna: ColunaOrdemGeoMM,
+  atual: EstadoOrdemGeoMM | null,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = atual !== null && atual.coluna === coluna;
+  const aria = ativo
+    ? atual!.direcao === "asc"
+      ? "ascending"
+      : "descending"
+    : "none";
+  const classes = [numerico ? "num" : "", ativo ? "mm-col-ordenada" : ""]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    `<th scope="col"${classes ? ` class="${classes}"` : ""} aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar mm-geo-ordenar${numerico ? "" : " lug-mun-ordenar-nome"}${ativo ? " ativo" : ""}" data-mm-geo-ordem="${coluna}" aria-description="Ordenável">${esc(rotulo)}${
+      ativo
+        ? ` <span aria-hidden="true">${atual!.direcao === "asc" ? "▲" : "▼"}</span>`
+        : ""
+    }</button></th>`
+  );
+}
+
+function thAvancado(rotulo: string, destaque: boolean): string {
+  const classes = ["num", destaque ? "mm-col-ordenada" : ""]
+    .filter(Boolean)
+    .join(" ");
+  return `<th scope="col" class="${classes}">${esc(rotulo)}</th>`;
+}
+
+function cabecalhoGrupos(
+  rotulo: string,
+  modo: ModoOrdemGeo = MODO_ORDEM_GEO_PADRAO,
+): string {
+  const geo = modo.tipo === "geo" ? modo.ordem : null;
+  const avancado = modo.tipo === "grupos" ? modo.ordem : null;
+  const iAvancado = avancado ? COLUNA_ORDEM_UF[avancado] : -1;
   return (
     `<tr>` +
-    cols
-      .map((t, i) => {
-        const classes = [
-          i > 0 ? "num" : "",
-          i === ativo ? "mm-col-ordenada" : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        return `<th scope="col"${classes ? ` class="${classes}"` : ""}>${t}</th>`;
-      })
-      .join("") +
+    botaoOrdemGeo("nome", geo, rotulo, false) +
+    botaoOrdemGeo("total", geo, "Veículos") +
+    botaoOrdemGeo("pct", geo, "% do total") +
+    thAvancado("% da frota local", iAvancado === 3) +
+    botaoOrdemGeo("por100k", geo, "Por 100 mil hab.") +
+    thAvancado("vs. Brasil", iAvancado === 5) +
     COL_GRAF +
     `</tr>`
   );
@@ -276,16 +324,28 @@ function linhasGrupos(
   grupos: readonly Grupo[],
   nome: (k: string) => string,
   link: ((k: string) => string) | undefined,
-  ordem: OrdemGruposMM,
+  modo: ModoOrdemGeo,
 ): string {
   const { alvo } = c;
   const shareBr = alvo.total / c.frotaBr;
-  const ordenados = ordenarGruposMM(grupos, ordem, { shareBr, nome });
-  const valores = ordenados.map((g) => valorBarraGrupoMM(g, ordem, shareBr));
+  const ordenados =
+    modo.tipo === "geo"
+      ? ordenarGruposPorGeoMM(grupos, modo.ordem, alvo.total, nome)
+      : ordenarGruposMM(grupos, modo.ordem, { shareBr, nome });
+  const valores =
+    modo.tipo === "geo"
+      ? ordenados.map((g) =>
+          valorBarraGeoMM(
+            linhaGeoDeGrupo(g, nome(g.chave), alvo.total),
+            modo.ordem.coluna,
+          ),
+        )
+      : ordenados.map((g) => valorBarraGrupoMM(g, modo.ordem, shareBr));
   const max = Math.max(0, ...valores);
   return ordenados
     .map((g, i) => {
       const v = valores[i]!;
+      const por100k = g.populacao > 0 ? (g.qtd / g.populacao) * 100_000 : 0;
       return (
         `<tr><th scope="row">${
           link
@@ -295,7 +355,7 @@ function linhasGrupos(
         `<td class="num">${formatarInteiro(g.qtd)}</td>` +
         `<td class="num" data-rotulo="% do total d${alvo.artigo}">${pct(g.qtd, alvo.total)}</td>` +
         `<td class="num" data-rotulo="% da frota local">${pct(g.qtd, g.frota)}</td>` +
-        `<td class="num" data-rotulo="Por 1.000 hab.">${porMil(g.qtd, g.populacao)}</td>` +
+        `<td class="num" data-rotulo="Por 100 mil hab.">${formatarDecimal(por100k)}</td>` +
         `<td class="num" data-rotulo="vs. Brasil">${textoRazao(g.frota > 0 && shareBr > 0 ? g.qtd / g.frota / shareBr : null)}</td>` +
         barra(v, max) +
         `</tr>`
@@ -310,32 +370,63 @@ function tabelaGrupos(
   rotulo: string,
   nome: (k: string) => string,
   link?: (k: string) => string,
-  ordem: OrdemGruposMM = "qtd",
+  modo: ModoOrdemGeo = MODO_ORDEM_GEO_PADRAO,
   comOrdem = false,
 ): string {
   const { alvo } = c;
   return (
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"${comOrdem ? ' data-mm-uf-tabela="1"' : ""}><thead>${cabecalhoGrupos(rotulo, comOrdem ? ordem : undefined)}</thead>` +
-    `<tbody>${linhasGrupos(c, grupos, nome, link, ordem)}</tbody>` +
-    `<tfoot><tr><th scope="row">Brasil</th><td class="num">${formatarInteiro(alvo.total)}</td><td class="num">100%</td><td class="num">${pct(alvo.total, c.frotaBr)}</td><td class="num">${porMil(alvo.total, c.populacaoBr)}</td><td></td><td></td></tr></tfoot>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"${comOrdem ? ' data-mm-uf-tabela="1"' : ""}><thead>${cabecalhoGrupos(rotulo, comOrdem ? modo : MODO_ORDEM_GEO_PADRAO)}</thead>` +
+    `<tbody>${linhasGrupos(c, grupos, nome, link, modo)}</tbody>` +
+    `<tfoot><tr><th scope="row">Brasil</th><td class="num">${formatarInteiro(alvo.total)}</td><td class="num">100%</td><td class="num">${pct(alvo.total, c.frotaBr)}</td><td class="num">${formatarDecimal(c.populacaoBr > 0 ? (alvo.total / c.populacaoBr) * 100_000 : 0)}</td><td></td><td></td></tr></tfoot>` +
     `</table></div>`
   );
 }
+function ordemGruposDoModo(modo: ModoOrdemGeo): OrdemGruposMM {
+  return modo.tipo === "geo" ? ordemGruposDeGeoMM(modo.ordem) : modo.ordem;
+}
 
-function seletorOrdemEstados(c: Ctx, ordem: OrdemGruposMM = "qtd"): string {
-  const comparar = linkCompararTopEstadosMM(
-    c.ufs,
-    ordem,
-    c.alvo.total,
-    c.frotaBr,
-    nomeEstado(c),
-  );
+function ufsOrdenadosDoModo(c: Ctx, modo: ModoOrdemGeo): Grupo[] {
+  const nome = nomeEstado(c);
+  if (modo.tipo === "geo")
+    return ordenarGruposPorGeoMM(c.ufs, modo.ordem, c.alvo.total, nome);
+  return ordenarGruposMM(c.ufs, modo.ordem, {
+    shareBr: c.frotaBr > 0 ? c.alvo.total / c.frotaBr : 0,
+    nome,
+  });
+}
+
+/** Comparar top 2/3 na ordem já aplicada (respeita asc/desc das colunas). */
+function compararTopEstadosOrdenados(
+  ufsOrdenados: readonly Grupo[],
+): { href: string; n: number } | null {
+  const top = ufsOrdenados.slice(0, 3).map((g) => g.chave);
+  if (top.length < 2) return null;
+  return { href: hashCompararEstados(top), n: top.length };
+}
+
+function compararTopRegioesOrdenadas(
+  regioesOrdenadas: readonly RegiaoMM[],
+): { href: string; n: number } | null {
+  const top = regioesOrdenadas
+    .filter((r) => r.total > 0)
+    .slice(0, 3)
+    .map((r) => r.slug);
+  if (top.length < 2) return null;
+  return { href: hashCompararRegioes(top), n: top.length };
+}
+
+function seletorOrdemEstados(
+  c: Ctx,
+  modo: ModoOrdemGeo = MODO_ORDEM_GEO_PADRAO,
+): string {
+  const ordemSel = ordemGruposDoModo(modo);
+  const comparar = compararTopEstadosOrdenados(ufsOrdenadosDoModo(c, modo));
   return (
     `<div class="lista-controles mm-uf-ordem">` +
-    `<label>Ordenar por <select data-mm-uf-ordem aria-label="Ordenar estados por">` +
+    `<label class="controle br-ordem-seletor mm-uf-ordem-seletor"><span>Ordenar por</span> <select data-mm-uf-ordem aria-label="Ordenar estados por">` +
     ORDENS_GRUPOS_MM.map(
       (o) =>
-        `<option value="${o.valor}"${o.valor === ordem ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+        `<option value="${o.valor}"${o.valor === ordemSel ? " selected" : ""}>${esc(o.rotulo)}</option>`,
     ).join("") +
     `</select></label>` +
     (comparar
@@ -349,42 +440,66 @@ function nomeEstado(c: Ctx): (k: string) => string {
   return (k) => `${c.dados.meta.ufs[k] ?? k} (${k})`;
 }
 
-function barraRegiaoGeo(pctBarra: number): string {
-  const w = Math.max(0, Math.min(100, pctBarra));
+function cabecalhoRegioesTabela(modo: ModoOrdemGeo): string {
+  const geo = modo.tipo === "geo" ? modo.ordem : null;
   return (
-    `<span class="exc-barra exc-geo-barra" aria-hidden="true">` +
-    `<span class="exc-barra-preenchida" style="width:${w.toFixed(1)}%"></span>` +
-    `</span>`
+    `<tr>` +
+    botaoOrdemGeo("nome", geo, "Região", false) +
+    botaoOrdemGeo("total", geo, "Veículos") +
+    botaoOrdemGeo("pct", geo, "% do total") +
+    botaoOrdemGeo("por100k", geo, "Por 100 mil hab.") +
+    COL_GRAF +
+    `</tr>`
   );
 }
 
-function listaRegioesMM(
+function regioesOrdenadasDoModo(
   regioes: readonly RegiaoMM[],
-  ordem: OrdemGruposMM,
+  modo: ModoOrdemGeo,
+  shareBr: number,
+): RegiaoMM[] {
+  if (modo.tipo === "geo") return ordenarRegioesPorGeoMM(regioes, modo.ordem);
+  return ordenarRegioesMM(regioes, modo.ordem, shareBr);
+}
+
+function linhasRegioesMM(
+  regioes: readonly RegiaoMM[],
+  modo: ModoOrdemGeo,
   shareBr: number,
 ): string {
-  const ordenadas = ordenarRegioesMM(regioes, ordem, shareBr);
-  const valores = ordenadas.map((r) => valorBarraRegiaoMM(r, ordem, shareBr));
+  const ordenadas = regioesOrdenadasDoModo(regioes, modo, shareBr);
+  const valores =
+    modo.tipo === "geo"
+      ? ordenadas.map((r) =>
+          valorBarraGeoMM(linhaGeoDeRegiao(r), modo.ordem.coluna),
+        )
+      : ordenadas.map((r) => valorBarraRegiaoMM(r, modo.ordem, shareBr));
   const max = Math.max(0, ...valores);
+  return ordenadas
+    .map((r, i) => {
+      const v = valores[i]!;
+      return (
+        `<tr><th scope="row"><a href="${esc(hashRegiao(r.slug))}">${esc(r.nome)}</a></th>` +
+        `<td class="num">${formatarInteiro(r.total)}</td>` +
+        `<td class="num" data-rotulo="% do total">${esc(pctRegiao.format(r.pct))}</td>` +
+        `<td class="num" data-rotulo="Por 100 mil hab.">${esc(formatarDecimal(r.por100Mil))}</td>` +
+        barra(v, max) +
+        `</tr>`
+      );
+    })
+    .join("");
+}
+
+function tabelaRegioesMM(
+  regioes: readonly RegiaoMM[],
+  modo: ModoOrdemGeo,
+  shareBr: number,
+): string {
   return (
-    `<ol class="exc-geo-lista" data-mm-reg-lista>` +
-    ordenadas
-      .map((r, i) => {
-        const pctBarra = max > 0 ? (valores[i]! / max) * 100 : 0;
-        return (
-          `<li class="exc-geo-item">` +
-          `<span class="exc-geo-pos">${esc(formatarInteiro(i + 1))}.</span>` +
-          `<a class="exc-geo-nome" href="${esc(hashRegiao(r.slug))}">${esc(r.nome)}</a>` +
-          barraRegiaoGeo(pctBarra) +
-          `<span class="exc-geo-nums">` +
-          `${esc(formatarInteiro(r.total))}` +
-          ` · ${esc(formatarDecimal(r.por100Mil))}/100&nbsp;mil` +
-          ` · ${esc(pctRegiao.format(r.pct))}` +
-          `</span></li>`
-        );
-      })
-      .join("") +
-    `</ol>`
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes" data-mm-reg-tabela>` +
+    `<thead>${cabecalhoRegioesTabela(modo)}</thead>` +
+    `<tbody>${linhasRegioesMM(regioes, modo, shareBr)}</tbody>` +
+    `</table></div>`
   );
 }
 
@@ -416,11 +531,12 @@ function botaoCsvRegioesMM(): string {
 
 function cabecalhoRegioesMM(
   regioes: readonly RegiaoMM[],
-  total: number,
-  frotaBr: number,
-  ordem: OrdemGruposMM = "qtd",
+  modo: ModoOrdemGeo,
+  shareBr: number,
 ): string {
-  const comparar = linkCompararTopRegioesMM(regioes, ordem, total, frotaBr);
+  const comparar = compararTopRegioesOrdenadas(
+    regioesOrdenadasDoModo(regioes, modo, shareBr),
+  );
   const linkCmp = comparar
     ? `<a class="cmp-link-cidade" data-mm-reg-comparar href="${esc(comparar.href)}">${esc(rotuloCompararTopRegioesMM(comparar.n))}</a>`
     : `<a class="cmp-link-cidade" data-mm-reg-comparar hidden href="#"></a>`;
@@ -437,14 +553,15 @@ function secaoGeografia(c: Ctx, comModelo = false): string {
   const nomeUf = nomeEstado(c);
   const { regioes, total } = regioesParaExibicao(c, comModelo);
   const shareBr = c.frotaBr > 0 ? total / c.frotaBr : 0;
+  const modo = MODO_ORDEM_GEO_PADRAO;
   return (
     `<section class="secao" data-mm-reg-secao>` +
-    cabecalhoRegioesMM(regioes, total, c.frotaBr) +
-    listaRegioesMM(regioes, "qtd", shareBr) +
+    cabecalhoRegioesMM(regioes, modo, shareBr) +
+    tabelaRegioesMM(regioes, modo, shareBr) +
     `</section>` +
-    `<section class="secao"><h3>Por estado</h3>${seletorOrdemEstados(c)}` +
-    tabelaGrupos(c, c.ufs, "Estado", nomeUf, hashEstado, "qtd", true) +
-    `<p class="nota">"% da frota local" e "vs. Brasil" usam a frota total do lugar (arquivo por tipo do SENATRAN) como base.</p></section>`
+    `<section class="secao" data-mm-uf-secao><h3>Por estado</h3>${seletorOrdemEstados(c, modo)}` +
+    tabelaGrupos(c, c.ufs, "Estado", nomeUf, hashEstado, modo, true) +
+    `<p class="nota">Clique no título de uma coluna para ordenar (de novo para inverter). "% da frota local" e "vs. Brasil" usam a frota total do lugar (arquivo por tipo do SENATRAN) — escolha-os no seletor Ordenar por.</p></section>`
   );
 }
 
@@ -561,17 +678,37 @@ function notaFonte(c: Ctx): string {
   );
 }
 
+function modoDeSelect(valor: string): ModoOrdemGeo {
+  const ordem = (valor as OrdemGruposMM) || "qtd";
+  if (ordem === "pct-frota" || ordem === "vs-brasil")
+    return { tipo: "grupos", ordem };
+  if (ordem === "nome")
+    return { tipo: "geo", ordem: { coluna: "nome", direcao: "asc" } };
+  if (ordem === "por-mil")
+    return { tipo: "geo", ordem: { coluna: "por100k", direcao: "desc" } };
+  return { tipo: "geo", ordem: { coluna: "total", direcao: "desc" } };
+}
+
+function sincronizarSelect(
+  sel: HTMLSelectElement | null,
+  modo: ModoOrdemGeo,
+): void {
+  if (!sel) return;
+  sel.value = ordemGruposDoModo(modo);
+}
+
 function ligarOrdenacaoEstados(
   el: HTMLElement,
   c: Ctx,
   comModelo = false,
 ): void {
   const sel = el.querySelector<HTMLSelectElement>("[data-mm-uf-ordem]");
-  const tabela = el.querySelector<HTMLTableElement>("[data-mm-uf-tabela]");
-  if (!sel || !tabela) return;
-  const tbody = tabela.tBodies[0];
-  const thead = tabela.tHead;
-  if (!tbody || !thead) return;
+  const tabelaUf = el.querySelector<HTMLTableElement>("[data-mm-uf-tabela]");
+  const tabelaReg = el.querySelector<HTMLTableElement>("[data-mm-reg-tabela]");
+  if (!tabelaUf) return;
+  const tbodyUf = tabelaUf.tBodies[0];
+  const theadUf = tabelaUf.tHead;
+  if (!tbodyUf || !theadUf) return;
   const nomeUf = nomeEstado(c);
   const linkComparar = el.querySelector<HTMLAnchorElement>(
     "[data-mm-uf-comparar]",
@@ -579,50 +716,77 @@ function ligarOrdenacaoEstados(
   const linkReg = el.querySelector<HTMLAnchorElement>("[data-mm-reg-comparar]");
   const { regioes, total } = regioesParaExibicao(c, comModelo);
   const shareBrReg = c.frotaBr > 0 ? total / c.frotaBr : 0;
-  const aplicar = () => {
-    const ordem = (sel.value as OrdemGruposMM) || "qtd";
-    thead.innerHTML = cabecalhoGrupos("Estado", ordem);
-    tbody.innerHTML = linhasGrupos(c, c.ufs, nomeUf, hashEstado, ordem);
-    if (linkComparar) {
-      const comparar = linkCompararTopEstadosMM(
-        c.ufs,
-        ordem,
-        c.alvo.total,
-        c.frotaBr,
-        nomeUf,
-      );
-      if (comparar) {
-        linkComparar.href = comparar.href;
-        linkComparar.textContent = rotuloCompararTopEstadosMM(comparar.n);
-        linkComparar.hidden = false;
-      } else {
-        linkComparar.hidden = true;
-      }
-    }
-    const listaReg = el.querySelector<HTMLOListElement>("[data-mm-reg-lista]");
-    if (listaReg) {
-      const nova = document.createElement("div");
-      nova.innerHTML = listaRegioesMM(regioes, ordem, shareBrReg);
-      const ol = nova.firstElementChild;
-      if (ol) listaReg.replaceWith(ol);
-    }
-    if (linkReg) {
-      const compararReg = linkCompararTopRegioesMM(
-        regioes,
-        ordem,
-        total,
-        c.frotaBr,
-      );
-      if (compararReg) {
-        linkReg.href = compararReg.href;
-        linkReg.textContent = rotuloCompararTopRegioesMM(compararReg.n);
-        linkReg.hidden = false;
-      } else {
-        linkReg.hidden = true;
-      }
+  let modo: ModoOrdemGeo = MODO_ORDEM_GEO_PADRAO;
+
+  const atualizarComparar = (
+    link: HTMLAnchorElement | null,
+    cmp: { href: string; n: number } | null,
+    rotulo: (n: number) => string,
+  ) => {
+    if (!link) return;
+    if (cmp) {
+      link.href = cmp.href;
+      link.textContent = rotulo(cmp.n);
+      link.hidden = false;
+    } else {
+      link.hidden = true;
     }
   };
-  sel.addEventListener("change", aplicar);
+
+  const aplicar = (manterFoco?: ColunaOrdemGeoMM) => {
+    theadUf.innerHTML = cabecalhoGrupos("Estado", modo);
+    tbodyUf.innerHTML = linhasGrupos(c, c.ufs, nomeUf, hashEstado, modo);
+    sincronizarSelect(sel, modo);
+    atualizarComparar(
+      linkComparar,
+      compararTopEstadosOrdenados(ufsOrdenadosDoModo(c, modo)),
+      rotuloCompararTopEstadosMM,
+    );
+
+    if (tabelaReg) {
+      const theadReg = tabelaReg.tHead;
+      const tbodyReg = tabelaReg.tBodies[0];
+      if (theadReg && tbodyReg) {
+        theadReg.innerHTML = cabecalhoRegioesTabela(modo);
+        tbodyReg.innerHTML = linhasRegioesMM(regioes, modo, shareBrReg);
+      }
+    }
+    atualizarComparar(
+      linkReg,
+      compararTopRegioesOrdenadas(
+        regioesOrdenadasDoModo(regioes, modo, shareBrReg),
+      ),
+      rotuloCompararTopRegioesMM,
+    );
+
+    if (manterFoco)
+      el.querySelector<HTMLButtonElement>(
+        `.mm-geo-ordenar[data-mm-geo-ordem="${manterFoco}"]`,
+      )?.focus({ preventScroll: true });
+  };
+
+  sel?.addEventListener("change", () => {
+    modo = modoDeSelect(sel.value);
+    aplicar();
+  });
+
+  el.addEventListener("click", (ev) => {
+    const b = (ev.target as Element | null)?.closest?.(".mm-geo-ordenar");
+    if (!b) return;
+    const col = b.getAttribute("data-mm-geo-ordem") ?? "";
+    if (!ehColunaOrdemGeoMM(col)) return;
+    modo =
+      modo.tipo === "geo"
+        ? { tipo: "geo", ordem: proximaOrdemGeoMM(modo.ordem, col) }
+        : {
+            tipo: "geo",
+            ordem: {
+              coluna: col,
+              direcao: direcaoPadraoColunaGeoMM(col),
+            },
+          };
+    aplicar(col);
+  });
 }
 
 function ligarCsvRegioes(
@@ -637,11 +801,30 @@ function ligarCsvRegioes(
   el.querySelector("[data-mm-reg-csv]")?.addEventListener("click", () => {
     const comModelo = !!opcoes.comModelo;
     const { regioes, total } = regioesParaExibicao(c, comModelo);
-    const ordem =
-      (el.querySelector<HTMLSelectElement>("[data-mm-uf-ordem]")
-        ?.value as OrdemGruposMM) || "qtd";
     const shareBr = c.frotaBr > 0 ? total / c.frotaBr : 0;
-    const ordenadas = ordenarRegioesMM(regioes, ordem, shareBr);
+    const thAtivo = el.querySelector<HTMLTableCellElement>(
+      "[data-mm-reg-tabela] thead th[aria-sort]:not([aria-sort='none'])",
+    );
+    const btn = thAtivo?.querySelector<HTMLButtonElement>(
+      "[data-mm-geo-ordem]",
+    );
+    const col = btn?.getAttribute("data-mm-geo-ordem") ?? "";
+    const aria = thAtivo?.getAttribute("aria-sort");
+    let ordenadas: RegiaoMM[];
+    if (
+      ehColunaOrdemGeoMM(col) &&
+      (aria === "ascending" || aria === "descending")
+    ) {
+      ordenadas = ordenarRegioesPorGeoMM(regioes, {
+        coluna: col,
+        direcao: aria === "ascending" ? "asc" : "desc",
+      });
+    } else {
+      const ordem =
+        (el.querySelector<HTMLSelectElement>("[data-mm-uf-ordem]")
+          ?.value as OrdemGruposMM) || "qtd";
+      ordenadas = ordenarRegioesMM(regioes, ordem, shareBr);
+    }
     baixarCsv(
       nomeArquivoCsvRegioesMM({
         tipo: opcoes.modeloSlug ? "modelo" : "marca",
