@@ -8,6 +8,7 @@ import {
   atualizarBotoesFavorito,
   alternarFavorito,
   botaoBaixarCsvFavoritos,
+  botaoCartaoPngFavoritos,
   botaoCopiarResumoFavoritos,
   botaoFavorito,
   cidadesFavoritasParaResumo,
@@ -559,6 +560,14 @@ describe("csvFavoritos / nomeArquivoCsvFavoritos", () => {
     expect(h).toContain("busca-baixar-csv-fav");
     expect(h).toContain("data-busca-baixar-csv-fav");
     expect(h).toContain("Baixar CSV");
+  });
+
+  it("botão Cartão PNG usa a classe discreta do painel de favoritas", () => {
+    const h = botaoCartaoPngFavoritos();
+    expect(h).toContain('type="button"');
+    expect(h).toContain("busca-cartao-png-fav");
+    expect(h).toContain("data-busca-cartao-png-fav");
+    expect(h).toContain("Cartão PNG");
   });
 
   it("botão Copiar resumo usa estilo discreto com aria-live", () => {

@@ -5,8 +5,13 @@ import { hashComparar } from "./comparar";
 import { TEXTO_RESUMO_COPIADO, gerarResumoFavoritas } from "./copiar-resumo";
 import { TEXTO_FALHOU, copiarTexto, mostrarAviso } from "./copiar-link";
 import {
+  baixarCartaoFavoritasPng,
+  prepararCartaoFavoritasPng,
+} from "./cartao-favoritas-png";
+import {
   baixarCsvFavoritos,
   botaoBaixarCsvFavoritos,
+  botaoCartaoPngFavoritos,
   botaoCopiarResumoFavoritos,
   cidadesFavoritasParaResumo,
   lerFavoritos,
@@ -14,6 +19,7 @@ import {
 } from "./favoritos";
 import { esc } from "./html";
 import { hashMunicipio } from "./rotas";
+import { temaAtual } from "./tema";
 import type { ItemBusca } from "./busca";
 import type { Frota, Municipios } from "./dados";
 import {
@@ -183,6 +189,7 @@ export function criarBusca(
     }
     if (codigos.length >= 1 && frota && municipios) {
       acoes.push(botaoCopiarResumoFavoritos());
+      acoes.push(botaoCartaoPngFavoritos());
       acoes.push(botaoBaixarCsvFavoritos());
     }
     acoes.push(
@@ -394,6 +401,19 @@ export function criarBusca(
         const favs = favoritasValidas();
         if (favs.length >= 1) baixarCsvFavoritos(favs, { municipios, frota });
       }
+      return;
+    }
+    if (alvo.closest("[data-busca-cartao-png-fav]")) {
+      e.preventDefault();
+      if (!frota || !municipios) return;
+      const favs = favoritasValidas();
+      if (favs.length < 1) return;
+      const modelo = prepararCartaoFavoritasPng(
+        cidadesFavoritasParaResumo(favs, { municipios, frota }),
+        frota.mes,
+      );
+      if (!modelo) return;
+      void baixarCartaoFavoritasPng(modelo, temaAtual());
       return;
     }
     const copiarResumo = alvo.closest<HTMLElement>(
