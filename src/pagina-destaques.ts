@@ -40,6 +40,7 @@ import {
   lerFiltroDestaques,
   linkCompararTopMM,
   linkMapaCaminhoesPct,
+  linkMapaCaminhonetesPct,
   linkMapaCrescimento,
   linkMapaMotosPct,
   linkMapaOnibusPct,
@@ -833,6 +834,30 @@ function htmlMunicipios(
       ),
       acoesExtra: [
         `<a href="${esc(linkMapaOnibusPct(window.location.pathname, filtro))}">Ver no mapa</a>`,
+      ],
+    }) +
+    cartaoPodio({
+      titulo: "Mais caminhonetes por 1.000 hab.",
+      linhas: d.caminhonetesPorMil,
+      formato: "por-mil",
+      indicadorRanking: "por-mil",
+      filtro,
+      tipoRanking: "CAMINHONETE",
+      nota: notaPisoRecorte(d.caminhonetesPorMil, filtro),
+    }) +
+    cartaoPodio({
+      titulo: "Maior fatia de caminhonetes",
+      linhas: d.caminhonetesPct,
+      formato: "pct",
+      indicadorRanking: "tipo-pct",
+      filtro,
+      tipoRanking: "CAMINHONETE",
+      nota: juntarNotas(
+        `${notaPiso()} Participação de caminhonetes no total da frota.`,
+        notaPisoRecorte(d.caminhonetesPct, filtro),
+      ),
+      acoesExtra: [
+        `<a href="${esc(linkMapaCaminhonetesPct(window.location.pathname, filtro))}">Ver no mapa</a>`,
       ],
     })
   );

@@ -32,6 +32,7 @@ import {
   liderGeralMenorQuePiso,
   linkCompararTopMM,
   linkMapaCaminhoesPct,
+  linkMapaCaminhonetesPct,
   linkMapaCrescimento,
   linkMapaMotosPct,
   linkMapaOnibusPct,
@@ -360,6 +361,26 @@ describe("linkMapaOnibusPct", () => {
   });
 });
 
+describe("linkMapaCaminhonetesPct", () => {
+  it("abre o mapa em caminhonetes com % da frota", () => {
+    expect(linkMapaCaminhonetesPct("/quantos-carros/")).toBe(
+      "/quantos-carros/?tipo=caminhonete&metrica=pct",
+    );
+  });
+
+  it("preserva uf e regiao no foco do mapa", () => {
+    expect(
+      linkMapaCaminhonetesPct("/quantos-carros/", { regiao: null, uf: "MT" }),
+    ).toBe("/quantos-carros/?tipo=caminhonete&metrica=pct&uf=MT");
+    expect(
+      linkMapaCaminhonetesPct("/quantos-carros/", {
+        regiao: "centro-oeste",
+        uf: null,
+      }),
+    ).toBe("/quantos-carros/?tipo=caminhonete&metrica=pct&regiao=centro-oeste");
+  });
+});
+
 describe("montarDestaques com recorte", () => {
   it("filtra por UF (Paraná)", () => {
     const d = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
@@ -373,6 +394,8 @@ describe("montarDestaques com recorte", () => {
       ...d.caminhoesPct,
       ...d.onibusPorMil,
       ...d.onibusPct,
+      ...d.caminhonetesPorMil,
+      ...d.caminhonetesPct,
       ...d.crescimento,
       ...d.eletricos,
     ]) {
@@ -407,6 +430,8 @@ describe("montarDestaques com recorte", () => {
       ...d.caminhoesPct,
       ...d.onibusPorMil,
       ...d.onibusPct,
+      ...d.caminhonetesPorMil,
+      ...d.caminhonetesPct,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -429,6 +454,8 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.caminhoesPct)).toBe(true);
       expect(Array.isArray(d.onibusPorMil)).toBe(true);
       expect(Array.isArray(d.onibusPct)).toBe(true);
+      expect(Array.isArray(d.caminhonetesPorMil)).toBe(true);
+      expect(Array.isArray(d.caminhonetesPct)).toBe(true);
       expect(Array.isArray(d.crescimento)).toBe(true);
       expect(Array.isArray(d.eletricos)).toBe(true);
     }
@@ -509,6 +536,32 @@ describe("montarDestaques com recorte", () => {
       }),
     ).toBe(
       "#/ranking/municipios?tipo=onibus&indicador=tipo-pct&regiao=sudeste&pop=50000",
+    );
+    expect(
+      hashRankingMunicipios({
+        indicador: "por-mil",
+        tipo: "CAMINHONETE",
+        regiao: filtro.regiao,
+        uf: filtro.uf,
+        pop: POP_MINIMA_DESTAQUES,
+        porte: "",
+        ordem: { coluna: "valor", crescente: false },
+      }),
+    ).toBe(
+      "#/ranking/municipios?tipo=caminhonete&indicador=por-mil&uf=pr&pop=50000",
+    );
+    expect(
+      hashRankingMunicipios({
+        indicador: "tipo-pct",
+        tipo: "CAMINHONETE",
+        regiao: "centro-oeste",
+        uf: null,
+        pop: POP_MINIMA_DESTAQUES,
+        porte: "",
+        ordem: { coluna: "valor", crescente: false },
+      }),
+    ).toBe(
+      "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct&regiao=centro-oeste&pop=50000",
     );
   });
 });
@@ -644,6 +697,39 @@ describe("densidade com piso de 50 mil habitantes", () => {
     for (let i = 1; i < d.onibusPct.length; i++)
       expect(d.onibusPct[i - 1]!.valor).toBeGreaterThanOrEqual(
         d.onibusPct[i]!.valor,
+      );
+  });
+
+  it("caminhonetes por mil: top 3 estáveis e filtrados (≥ 50 mil)", () => {
+    const d = montarDestaques(dados);
+    expect(d.caminhonetesPorMil.length).toBe(3);
+    expect(new Set(d.caminhonetesPorMil.map((m) => m.codigo)).size).toBe(3);
+    for (const l of d.caminhonetesPorMil) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+    }
+    for (let i = 1; i < d.caminhonetesPorMil.length; i++)
+      expect(d.caminhonetesPorMil[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.caminhonetesPorMil[i]!.valor,
+      );
+  });
+
+  it("maior fatia de caminhonetes: top 3 com ≥ 50 mil e contagem absoluta", () => {
+    const d = montarDestaques(dados);
+    expect(d.caminhonetesPct.length).toBe(3);
+    expect(new Set(d.caminhonetesPct.map((m) => m.codigo)).size).toBe(3);
+    for (const l of d.caminhonetesPct) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+      expect(l.absoluto).toBeGreaterThan(0);
+      expect(l.absoluto!).toBeLessThanOrEqual(l.total);
+      expect(l.absolutoRotulo).toBe("caminhonetes");
+      expect(l.valor).toBeCloseTo((l.absoluto! / l.total) * 100, 6);
+    }
+    for (let i = 1; i < d.caminhonetesPct.length; i++)
+      expect(d.caminhonetesPct[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.caminhonetesPct[i]!.valor,
       );
   });
 });
@@ -1449,10 +1535,17 @@ describe("resiliência a dados faltando", () => {
     };
     const f: Frota = {
       mes: "2026-10",
-      colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA", "CAMINHAO", "ONIBUS"],
+      colunas: [
+        "TOTAL",
+        "AUTOMOVEL",
+        "MOTOCICLETA",
+        "CAMINHAO",
+        "ONIBUS",
+        "CAMINHONETE",
+      ],
       municipios: {
-        "3500001": [1000, 600, 200, 40, 10],
-        "3500002": [500, 400, 50, 20, 5],
+        "3500001": [1000, 600, 200, 40, 10, 30],
+        "3500002": [500, 400, 50, 20, 5, 15],
         // 3500003 sem linha de frota
       },
     };
@@ -1497,10 +1590,17 @@ describe("resiliência a dados faltando", () => {
     };
     const f: Frota = {
       mes: "2026-10",
-      colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA", "CAMINHAO", "ONIBUS"],
+      colunas: [
+        "TOTAL",
+        "AUTOMOVEL",
+        "MOTOCICLETA",
+        "CAMINHAO",
+        "ONIBUS",
+        "CAMINHONETE",
+      ],
       municipios: {
-        "3500001": [0, 0, 0, 0, 0],
-        "3500002": [800, 200, 400, 80, 40],
+        "3500001": [0, 0, 0, 0, 0, 0],
+        "3500002": [800, 200, 400, 80, 40, 20],
       },
     };
     const mini = {
@@ -1522,11 +1622,18 @@ describe("resiliência a dados faltando", () => {
     };
     const f: Frota = {
       mes: "2026-10",
-      colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA", "CAMINHAO", "ONIBUS"],
+      colunas: [
+        "TOTAL",
+        "AUTOMOVEL",
+        "MOTOCICLETA",
+        "CAMINHAO",
+        "ONIBUS",
+        "CAMINHONETE",
+      ],
       municipios: {
-        "3500001": [0, 0, 0, 0, 0],
-        "3500002": [1000, 400, 100, 200, 50],
-        "3500003": [100, 10, 5, 80, 40],
+        "3500001": [0, 0, 0, 0, 0, 0],
+        "3500002": [1000, 400, 100, 200, 50, 30],
+        "3500003": [100, 10, 5, 80, 40, 10],
       },
     };
     const mini = {
@@ -1554,11 +1661,18 @@ describe("resiliência a dados faltando", () => {
     };
     const f: Frota = {
       mes: "2026-10",
-      colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA", "CAMINHAO", "ONIBUS"],
+      colunas: [
+        "TOTAL",
+        "AUTOMOVEL",
+        "MOTOCICLETA",
+        "CAMINHAO",
+        "ONIBUS",
+        "CAMINHONETE",
+      ],
       municipios: {
-        "3500001": [0, 0, 0, 0, 0],
-        "3500002": [1000, 400, 100, 50, 200],
-        "3500003": [100, 10, 5, 5, 80],
+        "3500001": [0, 0, 0, 0, 0, 0],
+        "3500002": [1000, 400, 100, 50, 200, 30],
+        "3500003": [100, 10, 5, 5, 80, 10],
       },
     };
     const mini = {
@@ -1576,6 +1690,50 @@ describe("resiliência a dados faltando", () => {
     expect(d.onibusPorMil.every((t) => t.codigo !== "3500003")).toBe(true);
     expect(d.onibusPorMil[0]!.codigo).toBe("3500002");
     expect(d.onibusPorMil[0]!.valor).toBeCloseTo((200 / 60_000) * 1000, 9);
+  });
+
+  it("TOTAL zero não entra em caminhonetes-pct; micro-município fora do piso", () => {
+    const muns: Municipios = {
+      "3500001": { nome: "A", uf: "SP", populacao: 80_000 },
+      "3500002": { nome: "B", uf: "SP", populacao: 60_000 },
+      "3500003": { nome: "C", uf: "SP", populacao: 5_000 },
+    };
+    const f: Frota = {
+      mes: "2026-10",
+      colunas: [
+        "TOTAL",
+        "AUTOMOVEL",
+        "MOTOCICLETA",
+        "CAMINHAO",
+        "ONIBUS",
+        "CAMINHONETE",
+      ],
+      municipios: {
+        "3500001": [0, 0, 0, 0, 0, 0],
+        "3500002": [1000, 400, 100, 50, 20, 200],
+        "3500003": [100, 10, 5, 5, 5, 80],
+      },
+    };
+    const mini = {
+      meta,
+      municipios: muns,
+      frota: f,
+    } as unknown as Dados;
+    const d = montarDestaques(mini);
+    expect(d.caminhonetesPct.map((t) => t.codigo)).toEqual(["3500002"]);
+    expect(d.caminhonetesPct[0]!.valor).toBeCloseTo(20, 9);
+    expect(d.caminhonetesPct[0]!.absoluto).toBe(200);
+    expect(d.caminhonetesPct[0]!.absolutoRotulo).toBe("caminhonetes");
+    // Micro-município com fatia alta fica fora do piso de 50 mil.
+    expect(d.caminhonetesPct.every((t) => t.codigo !== "3500003")).toBe(true);
+    expect(d.caminhonetesPorMil.every((t) => t.codigo !== "3500003")).toBe(
+      true,
+    );
+    expect(d.caminhonetesPorMil[0]!.codigo).toBe("3500002");
+    expect(d.caminhonetesPorMil[0]!.valor).toBeCloseTo(
+      (200 / 60_000) * 1000,
+      9,
+    );
   });
 });
 
@@ -1639,6 +1797,12 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
       true,
     );
     expect(l.some((x) => x.startsWith("Maior fatia de ônibus;1;"))).toBe(true);
+    expect(
+      l.some((x) => x.startsWith("Mais caminhonetes por 1.000 hab.;1;")),
+    ).toBe(true);
+    expect(l.some((x) => x.startsWith("Maior fatia de caminhonetes;1;"))).toBe(
+      true,
+    );
     // Sem extras: marcas/modelos/crescimento/elétricos ficam de fora.
     expect(l.some((x) => x.startsWith("Maior crescimento"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais elétricos"))).toBe(false);
@@ -1697,7 +1861,9 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
         x.startsWith("Mais caminhões por 1.000 hab.;") ||
         x.startsWith("Maior fatia de caminhões;") ||
         x.startsWith("Mais ônibus por 1.000 hab.;") ||
-        x.startsWith("Maior fatia de ônibus;"),
+        x.startsWith("Maior fatia de ônibus;") ||
+        x.startsWith("Mais caminhonetes por 1.000 hab.;") ||
+        x.startsWith("Maior fatia de caminhonetes;"),
     );
     expect(munPr.length).toBeGreaterThan(0);
     for (const x of munPr) {

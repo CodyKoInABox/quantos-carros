@@ -125,6 +125,8 @@ function baseDestaques(
     caminhoesPct: [re("5100250", "Alta Floresta", "MT", 12.8)],
     onibusPorMil: [re("3304557", "Rio de Janeiro", "RJ", 12.4)],
     onibusPct: [re("3550308", "São Paulo", "SP", 1.8)],
+    caminhonetesPorMil: [re("5103403", "Cuiabá", "MT", 180.2)],
+    caminhonetesPct: [re("5100250", "Alta Floresta", "MT", 22.4)],
     crescimento: [re("5218805", "Rio Verde", "GO", 118.4)],
     eletricos: [re("3550308", "São Paulo", "SP", 3.2)],
     marcas: [],
