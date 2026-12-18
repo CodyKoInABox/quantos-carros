@@ -7,6 +7,7 @@ import type { Selecao } from "./selecao";
 import {
   MES_CRESCIMENTO_PRESET,
   PRESETS_MAPA,
+  SLUG_ACIMA_500_PRESET,
   SLUG_ADMINISTRATIVA_PRESET,
   SLUG_ALTA_POTENCIA_PRESET,
   SLUG_AMARELOS_PRESET,
@@ -53,8 +54,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 37 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(37);
+  it("tem 38 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(38);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -68,6 +69,7 @@ describe("PRESETS_MAPA", () => {
       "eletricos",
       "diesel",
       "alta-potencia",
+      "acima-500",
       "flex",
       "gasolina",
       "etanol",
@@ -234,6 +236,47 @@ describe("PRESETS_MAPA", () => {
       dimensao: { dim: "potencia", valor: SLUG_ALTA_POTENCIA_PRESET },
     });
     expect(p.periodo).toEqual(PERIODO_ATUAL);
+  });
+
+  it("acima-500 usa potencia + slug acima-500", () => {
+    expect(DIMENSOES_MAPA).toContain("potencia");
+    expect(metaDim.mapa).toContain("potencia");
+    expect(SLUG_ACIMA_500_PRESET).toBe("acima-500");
+    const cats = metaDim.dimensoes.potencia?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_ACIMA_500_PRESET)).toBe(true);
+    const faixa = cats.find((c) => c.slug === SLUG_ACIMA_500_PRESET)!;
+    expect(faixa.rotulo).toBe("Acima de 500 cv");
+
+    const p = presetPorId("acima-500")!;
+    expect(p.id).toBe("acima-500");
+    expect(p.rotulo).toBe("> 500 cv (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "potencia", valor: SLUG_ACIMA_500_PRESET },
+    });
+    expect(p.selecao.dimensao?.dim).toBe("potencia");
+    expect(p.selecao.dimensao?.valor).toBe("acima-500");
+    expect(p.selecao.metrica).toBe("pct");
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const ids = PRESETS_MAPA.map((x) => x.id);
+    expect(ids.indexOf("acima-500")).toBe(ids.indexOf("alta-potencia") + 1);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=potencia");
+    expect(qs).toContain(`valor=${SLUG_ACIMA_500_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "potencia",
+      valor: SLUG_ACIMA_500_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "acima-500",
+    );
   });
 
   it("flex usa combustivel + slug alcool-gasolina (flex puro)", () => {
@@ -1775,6 +1818,48 @@ describe("presetAtivo", () => {
     expect(presetPorId("especiais")).not.toBe(presetPorId("corrida"));
   });
 
+  it("reconhece acima-500 sem ambiguidade com outros presets de potência", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "potencia", valor: SLUG_ACIMA_500_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("acima-500");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "potencia", valor: SLUG_ALTA_POTENCIA_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("alta-potencia");
+    expect(presetPorId("acima-500")?.id).toBe("acima-500");
+    expect(presetPorId("alta-potencia")?.id).toBe("alta-potencia");
+    expect(presetPorId("acima-500")).not.toBe(presetPorId("alta-potencia"));
+    expect(presetPorId("acima-500")?.selecao.dimensao?.valor).not.toBe(
+      presetPorId("alta-potencia")?.selecao.dimensao?.valor,
+    );
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "total",
+          veiculo: null,
+          dimensao: { dim: "potencia", valor: SLUG_ACIMA_500_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+  });
+
   it("volta null para combinações customizadas", () => {
     expect(
       presetAtivo({
@@ -1854,7 +1939,7 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "potencia", valor: "acima-500" },
+          dimensao: { dim: "potencia", valor: "301-500" },
         },
         periodo: PERIODO_ATUAL,
       }),
