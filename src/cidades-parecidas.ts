@@ -1,12 +1,15 @@
 /**
  * Cidades de porte parecido: escolhe até 4 municípios próximos em população
  * (ou frota, se a cidade atual não tiver população) a partir dos dados já
- * carregados. Sem DOM e sem arquivos novos.
+ * carregados. Inclui o HTML do nome + estrela compacta nos cartões da
+ * página `#/municipio/<ibge>`.
  */
 
 import { hashComparar } from "./comparar";
 import type { Dados, Municipio, Municipios } from "./dados";
 import { valoresPorCodigo } from "./dados";
+import { botaoFavorito } from "./favoritos";
+import { esc } from "./html";
 import { hashMunicipio } from "./rotas";
 import { porMilHabitantes } from "./selecao";
 
@@ -196,4 +199,28 @@ export function calcularCidadesParecidas(
     escopo === "uf" ? `Mesmo porte em ${atual.uf}` : "Mesmo porte no Brasil";
 
   return { peers, escopo, subtitulo, hashCompararTop2 };
+}
+
+/**
+ * Nome + UF + estrela compacta no cartão de "Cidades de porte parecido"
+ * em `#/municipio/<ibge>`. Reutiliza `botaoFavorito` (`soIcone`); o listener
+ * global `ligarBotoesFavorito` sincroniza cliques sem recarregar a página.
+ */
+export function htmlNomeCidadeParecida(
+  p: Pick<CidadeParecida, "codigo" | "nome" | "uf" | "hash">,
+  opcoes: {
+    armazem?: Parameters<typeof botaoFavorito>[1];
+  } = {},
+): string {
+  return (
+    `<span class="pp-nome-fav">` +
+    `<a class="pp-nome" href="${esc(p.hash)}">${esc(p.nome)} ` +
+    `<span class="pp-uf">${esc(p.uf)}</span></a> ` +
+    botaoFavorito(p.codigo, opcoes.armazem, {
+      nome: p.nome,
+      uf: p.uf,
+      soIcone: true,
+    }) +
+    `</span>`
+  );
 }
