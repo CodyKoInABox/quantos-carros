@@ -59,6 +59,8 @@ import {
   ORDEM_PADRAO_TIPOS_LUGAR,
   REGIOES,
   agregarLugar,
+  botaoEstadoAleatorioRegiao,
+  botaoSortearDueloEstadosRegiao,
   coluna,
   crescimentoSerie,
   csvMmLugar,
@@ -90,6 +92,8 @@ import {
   regiaoPorSlug,
   resumoPorUf,
   rotuloCompararOutrosEstados,
+  sortearDueloEstadosRegiao,
+  sortearEstadoRegiao,
   topMunicipios,
 } from "./regiao-estado";
 import type {
@@ -1491,11 +1495,15 @@ function secaoEstadosRegiao(
   ordem: OrdemEstadosRegiao,
 ): string {
   const linhas = linhasEstadosDoLugar(c);
+  const botaoAleatorio = botaoEstadoAleatorioRegiao(c.lugar.ufs);
+  const botaoDuelo = botaoSortearDueloEstadosRegiao(c.lugar.ufs);
   return (
     `<div class="lug-estados"><section class="secao"><h3>Estados da região</h3>` +
     `<div class="lista-controles lug-estados-controles">` +
     seletorOrdemEstadosRegiao(ordem) +
     linkAtalhoCompararEstados(linhas, ordem, cresc) +
+    botaoAleatorio +
+    botaoDuelo +
     `</div>` +
     `<div data-estados>${tabelaEstados(c, cresc, ordem)}</div>` +
     `<p class="nota">Clique no estado para abrir a página dele. Para ordenar, clique no título de uma coluna ou use o seletor. Crescimento da frota total desde dezembro de 2013.</p></section></div>`
@@ -2664,7 +2672,18 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
   ligarOrdenacaoTipos(container, c);
   if (lugar.tipo === "regiao") {
     container.addEventListener("click", (ev) => {
-      const b = (ev.target as Element | null)?.closest?.(".lug-est-ordenar");
+      const t = ev.target as Element | null;
+      if (t?.closest?.("[data-lug-est-aleatorio]")) {
+        const hash = sortearEstadoRegiao(lugar.ufs);
+        if (hash) window.location.hash = hash;
+        return;
+      }
+      if (t?.closest?.("[data-lug-est-duelo]")) {
+        const hash = sortearDueloEstadosRegiao(lugar.ufs);
+        if (hash) window.location.hash = hash;
+        return;
+      }
+      const b = t?.closest?.(".lug-est-ordenar");
       if (!b) return;
       const v = b.getAttribute("data-ordem") ?? "";
       if (!ehOrdemEstadosRegiao(v)) return;
