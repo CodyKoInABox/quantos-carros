@@ -112,6 +112,12 @@ export const SLUG_BENEFICIO_TRIBUTARIO_PRESET =
 export const SLUG_ARRENDAMENTO_PRESET = "arrendamento";
 
 /**
+ * Restrição administrativa em `dim/meta.json` → `restricao`
+ * (`restricao-administrativa`).
+ */
+export const SLUG_ADMINISTRATIVA_PRESET = "restricao-administrativa";
+
+/**
  * Cor branca em `dim/meta.json` → `cor` (`branca`).
  * Mesmo alvo do cartão “Mais veículos brancos (%)” dos Destaques.
  */
@@ -370,6 +376,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "restricao", valor: SLUG_ARRENDAMENTO_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "administrativa",
+    rotulo: "Administrativa (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_ADMINISTRATIVA_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
