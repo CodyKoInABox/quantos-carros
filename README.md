@@ -8,8 +8,8 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 
 - Mapa coroplético por município (frota, por 1.000 hab., % da frota, crescimento 2013 → 2026), com **presets rápidos** de um clique
 - Páginas de Brasil, região, estado, município, marca e modelo, com barra de **Composição da frota** e seções **Carros exclusivos** / **Motos exclusivas** na hierarquia geográfica
-- Rankings (marcas/modelos, municípios e estados) com **presets rápidos**, ordenação clicável nos cabeçalhos (`aria-sort`), filtro por **Tipo de veículo** (SENATRAN), **Só carros exclusivos** / **Só motos exclusivas** (`?exclusivas=1` / `?exclusivas=motos`) e **Ignorar "Sem modelo informado"** (`?com_modelo=1`) no ranking de marcas/modelos e no comparador de marcas, **Marca aleatória** / **Modelo aleatório**, **Estado aleatório** (respeitando o filtro ativo), resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) com **Sortear comparação** (em `#/comparar/regioes`, até 5 regiões e atalho **Todas as 5 regiões**), e destaques com **chips de região**, **chips de tema** (`?tema=`, com contagem e `aria-pressed`; sincronizados com **Baixar CSV**, **Copiar resumo** e **Cartão PNG**), filtro por região/UF, cartões **Carros exclusivos** / **Motos exclusivas**, cartões de **caminhões**, **ônibus** e **caminhonetes** (por 1.000 hab. e fatia), **Maior fatia de automóveis**, **Menos veículos por 1.000 hab.**, **Diesel (%)**, **GNV (%)**, **Flex (%)**, **Etanol (%)**, **Alta potência 200+ cv (%)**, **Veículos de coleção / placa preta**, **Alienação fiduciária (financiados, %)**, **Restrição judicial (%)**, **Cor branca (%)** e **Pesados 3+ eixos (%)**, cartões nacionais de marcas/modelos (frota **mais nova**, **mais antiga**, **mais importados** e **mais espalhados**), **Município aleatório** e **Baixar CSV** completo
-- **Filtro instantâneo** (`type="search"`, insensível a acentos, contagem ao vivo, estado vazio com **Limpar filtro**, CSV/ordenação sincronizados; atalho `f`) nas tabelas de `#/brasil`, `#/regiao`, `#/estado`, `#/ranking`, `#/ranking/estados`, `#/ranking/municipios` (preserva a posição real no ranking), `#/exclusivos` (mantém Carros e Motos separados), `#/marca` e `#/modelo`
+- Rankings (marcas/modelos, municípios e estados) com **presets rápidos**, ordenação clicável nos cabeçalhos (`aria-sort`), filtro por **Tipo de veículo** (SENATRAN), **Só carros exclusivos** / **Só motos exclusivas** (`?exclusivas=1` / `?exclusivas=motos`) e **Ignorar "Sem modelo informado"** (`?com_modelo=1`) no ranking de marcas/modelos e no comparador de marcas, **Marca aleatória** / **Modelo aleatório**, **Estado aleatório** (respeitando o filtro ativo), resumo agregado do recorte e ponte bidirecional com o Mapa (**Ver no mapa** / **Ver ranking**); comparador (cidades, estados, regiões, marcas, modelos) com **Sortear comparação** / **Sortear duelo** e **Inverter ordem** (preservando parâmetros de URL; em modelos nunca sorteia `"Sem modelo informado"`), destaque visual do líder por linha (em `#/comparar/regioes`, até 5 regiões e atalho **Todas as 5 regiões**), e destaques com **chips de região**, **chips de tema** (`?tema=`, com contagem e `aria-pressed`; sincronizados com **Baixar CSV**, **Copiar resumo** e **Cartão PNG**), **busca instantânea** nos cartões (NFD, combinada com `?tema=`), filtro por região/UF, cartões **Carros exclusivos** / **Motos exclusivas**, cartões de **caminhões**, **ônibus** e **caminhonetes** (por 1.000 hab. e fatia), **Maior fatia de automóveis**, **Menos veículos por 1.000 hab.**, **Diesel (%)**, **GNV (%)**, **Flex (%)**, **Etanol (%)**, **Alta potência 200+ cv (%)**, **Veículos de coleção / placa preta**, **Alienação fiduciária (financiados, %)**, **Restrição judicial (%)**, **Cor branca (%)** e **Pesados 3+ eixos (%)**, cartões nacionais de marcas/modelos (frota **mais nova**, **mais antiga**, **mais importados** e **mais espalhados**), **Município aleatório** e **Baixar CSV** completo
+- **Filtro instantâneo** (`type="search"`, insensível a acentos, contagem ao vivo, estado vazio com **Limpar filtro**, CSV/ordenação sincronizados; atalho `f`; `Esc` limpa o campo ou tira o foco) nas tabelas de `#/brasil`, `#/regiao`, `#/estado`, `#/municipio` (marcas/modelos), `#/ranking`, `#/ranking/estados`, `#/ranking/municipios` (preserva a posição real no ranking), `#/exclusivos` (mantém Carros e Motos separados), `#/marca`, `#/modelo` e nos cartões de `#/destaques`
 - **Exclusivos** (`#/exclusivos`): abas **Carros exclusivos** e **Motos exclusivas** (50 marcas · 11 países; totais, gráficos, rankings, CSV, cartão PNG, **Marca aleatória**, **Sortear duelo** e **Copiar resumo** nunca misturam os dois), filtros `?cat=` / `?pais=` / `?com_modelo=1` (propagado nos links para `#/marca/<slug>` e `#/comparar/marcas`), busca, filtro instantâneo nas tabelas de modelos e de cidades, ordenação clicável nos cabeçalhos das tabelas de marcas, modelos e estados, Só raridades, Comparar top 3, seção **Modelos mais comuns neste recorte** com top 10/25 e **Baixar CSV (modelos)** na ordem ativa, e **Onde estão no Brasil?** com **Cidades líderes** e estados ordenáveis pelos cabeçalhos, **Total** ↔ **Por 100 mil hab.**, **Baixar CSV (cidades)** / **(estados)** na ordem ativa, **Por região** e **Anos de fabricação neste recorte**
 - Navegação aleatória: **Cidade aleatória** no mapa (`#/`, atalho `a`), **Município aleatório** em `#/destaques`, `#/brasil`, `#/regiao/<regiao>` e `#/estado/<uf>` (omitido em UFs com 1 município, como o DF), **Outro município** em `#/municipio/<codigo>-<slug>`, **Estado aleatório** em `#/ranking/estados` (respeitando o filtro ativo), **Outro estado** em `#/estado/<uf>`, **Outra região** em `#/regiao/<regiao>`, **Marca aleatória** / **Modelo aleatório** em `#/ranking` (abas marcas/modelos; modelos sempre sem `"Sem modelo informado"`) e **Outra marca** / **Outro modelo** em `#/marca/<slug>` e `#/modelo/<marca>/<modelo>`
 - Busca do topo (inclui `#/exclusivos`, categorias e países de origem) com **Recentes** (`qc-busca-recentes`) e até 12 **Favoritas** (`qc-favoritos`), só no `localStorage`
@@ -20,7 +20,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - **Minha cidade**: geolocalização 100% no navegador (point-in-polygon na malha; sem API externa)
 - Foto de modelo sob demanda via Wikidata/Wikimedia Commons quando não está no catálogo
 - MapLibre GL JS carregado só quando o mapa aparece (`src/mapa-preguicoso.ts`)
-- Modo escuro, atalhos `/`, `f` (filtro da tabela), `Esc`, `?` (ajuda), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG) e `g` + tecla (navegação, inclusive `g x` para Exclusivos), manifesto PWA (`public/manifest.webmanifest`)
+- Modo escuro, atalhos `/`, `f` (filtro da tabela), `Esc` (limpa filtro / fecha), `?` (ajuda), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG), `i` (**Inverter ordem**), `s` (**Sortear duelo**) e `g` + tecla (navegação, inclusive `g x` para Exclusivos), manifesto PWA (`public/manifest.webmanifest`)
 
 ## Rotas
 
@@ -52,9 +52,9 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
 
 - **Presets rápidos**: faixa de um clique no topo do mapa — **Frota total**, **Carros / 1.000 hab.**,
   **Motos (% da frota)**, **Caminhonetes (% da frota)**, **Caminhões (% da frota)**, **Ônibus (% da
-  frota)**, **Crescimento 2013→2026**, **Elétricos e híbridos**, **Diesel (% da frota)** e **Alta
-  potência (200+ cv)** (10 presets). O foco geográfico (`?uf=`, `?regiao=` ou `?municipio=`) é
-  preservado.
+  frota)**, **Crescimento 2013→2026**, **Elétricos e híbridos**, **Diesel (% da frota)**, **Alta
+  potência (200+ cv)**, **Flex (%)** e **Financiados (%)** (12 presets). O foco geográfico
+  (`?uf=`, `?regiao=` ou `?municipio=`) é preservado.
 - **Tipo de veículo**: escolha Total, Automóvel, Motocicleta, Caminhão etc. na lista acima do mapa.
 - **Marca ou modelo**: digite uma marca (ex.: Fiat) ou um modelo (ex.: Volkswagen Gol) no campo
   **Marca ou modelo** para colorir o mapa por esse veículo. Com o filtro ativo aparece também a métrica
@@ -104,14 +104,17 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   script no `<head>` aplica o tema e a `theme-color` antes da primeira pintura, sem piscar. O mapa,
   os gráficos e todas as páginas usam o mesmo tema.
 - **Atalhos**: `/` foca a busca do topo; `f` foca o filtro da tabela da página atual (`#/brasil`,
-  rankings, estado, região, exclusivos, marca, modelo); `Esc` fecha a janela de ajuda, a lista da
-  busca, os painéis do mapa (Mais filtros / Período) e o cartão da cidade, nessa ordem; `?` abre
-  ou fecha a ajuda de atalhos (também pelo link **Atalhos (?)** no rodapé); `a` sorteia uma
-  **Cidade aleatória** no mapa; `t` alterna o tema claro/escuro; `l` copia o link da página; `r`
-  copia o resumo da página ou da cidade selecionada no mapa; `c` baixa o CSV da visão atual; `p`
-  baixa o cartão PNG da visão atual; `g` + tecla navega em ~1 s — `g m` mapa, `g b` Brasil,
-  `g r` ranking de marcas e modelos, `g u` ranking de municípios, `g e` ranking de estados,
-  `g c` comparador, `g d` destaques, `g x` exclusivos, `g s` sobre.
+  `#/municipio`, rankings, estado, região, exclusivos, marca, modelo, `#/destaques`); `Esc` limpa
+  o filtro de tabela com texto (ou tira o foco se já estiver vazio) e, fora dele, fecha a janela
+  de ajuda, a lista da busca, os painéis do mapa (Mais filtros / Período) e o cartão da cidade,
+  nessa ordem; `?` abre ou fecha a ajuda de atalhos (também pelo link **Atalhos (?)** no rodapé);
+  `a` sorteia uma **Cidade aleatória** no mapa; `t` alterna o tema claro/escuro; `l` copia o link
+  da página; `r` copia o resumo da página ou da cidade selecionada no mapa; `c` baixa o CSV da
+  visão atual; `p` baixa o cartão PNG da visão atual; `i` aciona **Inverter ordem** e `s` aciona
+  **Sortear duelo** (nos 5 comparadores e em `#/exclusivos`, quando o botão está visível); `g` +
+  tecla navega em ~1 s — `g m` mapa, `g b` Brasil, `g r` ranking de marcas e modelos,
+  `g u` ranking de municípios, `g e` ranking de estados, `g c` comparador, `g d` destaques,
+  `g x` exclusivos, `g s` sobre.
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo
@@ -122,12 +125,14 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   levam a ele. O slug antigo `metrica=percentual-da-frota` continua sendo aceito.
 
 Ao clicar em um município abre a página da cidade, com veículos por tipo (cada tipo liga ao Ranking
-de municípios filtrado por `&uf=` e `&tipo=`), **Marcas e modelos mais comuns** (ordenáveis pelos
-cabeçalhos, com **Baixar CSV** na ordem ativa e **Comparar top 3** em cada lista; nas listas
-completas **Ver todas as marcas** e **Ver todos os modelos**, filtro **Exclusivas** — **Carros
-exclusivos** / **Motos exclusivas** — quando há alguma no catálogo), seções **Carros exclusivos**
-e **Motos exclusivas** na cidade (chips com quantidade, **Comparar top 3** / **Comparar as 2**
-quando há ≥ 2 e link para `#/exclusivos`; some o grupo vazio), idade da frota, ano de fabricação e
+de municípios filtrado por `&uf=` e `&tipo=`), **Marcas e modelos mais comuns** (filtro
+instantâneo `type="search"` por marca/modelo, insensível a acentos, contagem ao vivo, **Limpar
+filtro**, CSV do recorte e atalho `f`; ordenáveis pelos cabeçalhos, com **Baixar CSV** na ordem
+ativa e **Comparar top 3** em cada lista; nas listas completas **Ver todas as marcas** e **Ver
+todos os modelos**, filtro **Exclusivas** — **Carros exclusivos** / **Motos exclusivas** — quando
+há alguma no catálogo), seções **Carros exclusivos** e **Motos exclusivas** na cidade (chips com
+quantidade, **Comparar top 3** / **Comparar as 2** quando há ≥ 2 e link para `#/exclusivos`; some
+o grupo vazio), idade da frota, ano de fabricação e
 ano do modelo, combustível, cor, potência, espécie, eixos e restrições. As seções de combustível,
 cor e demais características comparam a cidade com o estado e o Brasil; o **Perfil da frota
 (combustível, cor e idade)** tem **Baixar CSV**. Há também a barra empilhada de **Composição da
@@ -289,39 +294,43 @@ de municípios filtrado, com o recorte geográfico da comparação quando há), 
 cidade e **Salvar gráfico** / **Copiar imagem**), marcas, modelos e idade da frota, tabelas lado a
 lado de **Carros exclusivos** e **Motos exclusivas** (total, marcas distintas e até 12 marcas de
 cada grupo, com destaque do líder e link para `#/exclusivos`; some o grupo vazio) e combustível e
-cor. As cidades ficam na URL, por exemplo `#/comparar?cidades=3550308,3304557`. Com favoritas
-salvas, chips **Suas favoritas** adicionam cidades à comparação (e **Comparar favoritas** quando
-nenhuma está escolhida). **Sortear comparação** escolhe 2 municípios distintos. A página de cada
-cidade tem o botão **Comparar com outra cidade** e, quando não é a própria capital do estado,
-**Comparar com \<Capital\>** (também no painel do mapa).
+cor. As tabelas numéricas destacam o **líder por linha** (`cmp-lider`). As cidades ficam na URL,
+por exemplo `#/comparar?cidades=3550308,3304557`. Com favoritas salvas, chips **Suas favoritas**
+adicionam cidades à comparação (e **Comparar favoritas** quando nenhuma está escolhida).
+**Sortear municípios** escolhe 2 distintas; **Inverter ordem** (com ≥ 2) reverte a lista na URL
+preservando os demais parâmetros. A página de cada cidade tem o botão **Comparar com outra
+cidade** e, quando não é a própria capital do estado, **Comparar com \<Capital\>** (também no
+painel do mapa).
 
 **Estados** compara até 3 UFs: resumo (região, municípios, população, total, por 1.000 hab.,
 crescimento 2013 → 2026), **Composição da frota** comparativa, evolução multi-linha, frota por tipo
 (cada tipo abre o Ranking de estados filtrado), top 5 marcas/modelos e as mesmas tabelas de
-**Carros exclusivos** / **Motos exclusivas** lado a lado. **Sortear comparação** escolhe 2 UFs
-distintas. Exemplo: `#/comparar/estados?itens=SP,RJ,MG`. A página do estado tem o link **Comparar**.
+**Carros exclusivos** / **Motos exclusivas** lado a lado, com o mesmo destaque do líder por linha.
+**Sortear estados** escolhe 2 UFs distintas; **Inverter ordem** (com ≥ 2) reverte a lista na URL.
+Exemplo: `#/comparar/estados?itens=SP,RJ,MG`. A página do estado tem o link **Comparar**.
 
 **Regiões** compara até 5 macrorregiões: resumo (UFs, municípios, população, total, por 1.000 hab.,
 participação no Brasil, crescimento), **Composição da frota** comparativa, evolução multi-linha,
 frota por tipo (cada tipo abre o Ranking de estados filtrado), top marcas/modelos e as mesmas
-tabelas de **Carros exclusivos** / **Motos exclusivas** lado a lado. **Sortear comparação**
-escolhe 2 regiões distintas; o atalho **Todas as 5 regiões** preenche a comparação com as cinco
-macrorregiões. Exemplo: `#/comparar/regioes?itens=sudeste,nordeste`. A página da região tem o
-link **Comparar**.
+tabelas de **Carros exclusivos** / **Motos exclusivas** lado a lado, com destaque do líder por
+linha. **Sortear regiões** escolhe 2 distintas; **Inverter ordem** (com ≥ 2) reverte a lista na
+URL; o atalho **Todas as 5 regiões** preenche a comparação com as cinco macrorregiões. Exemplo:
+`#/comparar/regioes?itens=sudeste,nordeste`. A página da região tem o link **Comparar**.
 
 **Marcas** e **Modelos** comparam até 3 itens lado a lado: fotos dos modelos (quando há no
 catálogo), resumo geral (total, % da frota brasileira, por 1.000 habitantes, posição no ranking
 nacional, idade média, % importados e municípios onde aparece), distribuição por região e os 5
-estados e 5 municípios com mais veículos de cada um. Marcas do catálogo de exclusivos ganham selo
-clicável de categoria e país de origem (o país leva a `#/exclusivos?pais=<slug>`); há exemplos
-prontos (Ferrari × Lamborghini × Porsche; Porsche 911 × Ferrari 458), **Sortear comparação**
-(2 marcas ou 2 modelos distintos, preferindo frota relevante; em marcas preserva `?com_modelo=1`;
-em modelos exclui `"Sem modelo informado"`) e link para `#/exclusivos` quando a comparação inclui
-algum exclusivo. Em **Marcas**, com ≥ 2 itens e alguma entrada genérica, **Ignorar "Sem modelo
-informado"** (`?com_modelo=1`, desligado por padrão) recalcula totais, participação, geografia e
-tops e fica refletido no **Baixar CSV** e no **Baixar cartão PNG**; o filtro propaga
-automaticamente nos links entre `#/exclusivos`, `#/marca/<slug>` e `#/comparar/marcas`.
-Exemplo: `#/comparar/marcas?itens=volkswagen,fiat,chevrolet`,
+estados e 5 municípios com mais veículos de cada um, com destaque do líder por linha. Marcas do
+catálogo de exclusivos ganham selo clicável de categoria e país de origem (o país leva a
+`#/exclusivos?pais=<slug>`); há exemplos prontos (Ferrari × Lamborghini × Porsche; Porsche 911 ×
+Ferrari 458), **Sortear duelo** (2 marcas ou 2 modelos distintos, preferindo frota relevante; em
+marcas preserva `?com_modelo=1` e os demais parâmetros da URL; em modelos nunca sorteia `"Sem
+modelo informado"`), **Inverter ordem** (com ≥ 2, preservando os query params) e link para
+`#/exclusivos` quando a comparação inclui algum exclusivo. Em **Marcas**, com ≥ 2 itens e alguma
+entrada genérica, **Ignorar "Sem modelo informado"** (`?com_modelo=1`, desligado por padrão)
+recalcula totais, participação, geografia e tops e fica refletido no **Baixar CSV** e no
+**Baixar cartão PNG**; o filtro propaga automaticamente nos links entre `#/exclusivos`,
+`#/marca/<slug>` e `#/comparar/marcas`. Exemplo: `#/comparar/marcas?itens=volkswagen,fiat,chevrolet`,
 `#/comparar/marcas?itens=bugatti,ferrari&com_modelo=1` e
 `#/comparar/modelos?itens=volkswagen/gol,fiat/uno,chevrolet/onix`. As páginas de marca e de modelo
 têm **Comparar com outra marca** / **Comparar com outro modelo**; nas tabelas **Por estado** e
@@ -333,9 +342,11 @@ a tabela de modelos é ordenável pelos cabeçalhos e **Comparar top 3 modelos**
 Modelos da marca.
 
 Com 2 ou mais itens, **Copiar resumo**, **Baixar CSV** e **Baixar cartão PNG** / **Copiar imagem**
-(1200×630) exportam a comparação (incluindo o filtro `com_modelo` quando ativo na aba Marcas). Não
-há arquivos de dados novos: o comparador reusa os arquivos das outras páginas, baixados só quando
-aberto, e o código fica em chunks separados que a página inicial não baixa.
+(1200×630) exportam a comparação (incluindo o filtro `com_modelo` quando ativo na aba Marcas). Os
+atalhos `i` (**Inverter ordem**) e `s` (**Sortear duelo** / sorteio equivalente) funcionam nas 5
+abas quando o botão correspondente está visível. Não há arquivos de dados novos: o comparador
+reusa os arquivos das outras páginas, baixados só quando aberto, e o código fica em chunks
+separados que a página inicial não baixa.
 
 ## Páginas de estado e de região
 
@@ -448,17 +459,20 @@ região (**Brasil**, **Norte**, **Nordeste**, **Centro-Oeste**, **Sudeste**, **S
 filtro por tema (`?tema=`: Todos, Frota e motorização, Tipos de veículo, Combustível, Perfil e
 restrições, Marcas e modelos), com contagem de cartões e `aria-pressed`, ficam acima dos filtros;
 dá para filtrar por **Região** (`#/destaques?regiao=nordeste`) ou **Estado (UF)**
-(`#/destaques?uf=PR`; a UF tem precedência). Com o recorte ativo, os recordes municipais, o título
-e os links para Ranking e Mapa acompanham o foco, e a faixa de **resumo do recorte**
-(`.rm-resumo-recorte`) mostra municípios, veículos, por 1.000 hab. e `%` da frota do Brasil, com
-link direto para a página do estado ou da região. Há **Município aleatório** (respeita o recorte
-região/UF), **Copiar resumo**, **Baixar CSV** completo (todas as seções não vazias do escopo
-ativo — municípios, marcas, modelos e exclusivos —, mantendo **Carros exclusivos** e **Motos
-exclusivas** em categorias separadas; com `?tema=` ativo, CSV, resumo e cartão PNG ficam
-restritos ao tema) e **Baixar cartão PNG** / **Copiar imagem** (1200×630) com os 4 principais
-recordes do recorte (ou do tema filtrado). As páginas de estado e região têm atalho para os
-destaques do lugar. Usa os mesmos arquivos de frota, histórico, dimensões e marca/modelo,
-baixados só quando a página é aberta.
+(`#/destaques?uf=PR`; a UF tem precedência). Há também **busca instantânea** nos cartões
+(`type="search"`, NFD / case-insensitive, por título, sinônimos, tema, município/UF ou
+marca/modelo; combinada com `?tema=`), com contagem ao vivo (**Mostrando X de Y destaques**),
+estado vazio com **Limpar filtro** (e **Limpar tema** quando há `?tema=` ativo) e atalhos `f` /
+`Esc`. Com o recorte ativo, os recordes municipais, o título e os links para Ranking e Mapa
+acompanham o foco, e a faixa de **resumo do recorte** (`.rm-resumo-recorte`) mostra municípios,
+veículos, por 1.000 hab. e `%` da frota do Brasil, com link direto para a página do estado ou da
+região. Há **Município aleatório** (respeita o recorte região/UF), **Copiar resumo**, **Baixar
+CSV** completo (todas as seções não vazias do escopo ativo — municípios, marcas, modelos e
+exclusivos —, mantendo **Carros exclusivos** e **Motos exclusivas** em categorias separadas; com
+`?tema=` ativo, CSV, resumo e cartão PNG ficam restritos ao tema) e **Baixar cartão PNG** /
+**Copiar imagem** (1200×630) com os 4 principais recordes do recorte (ou do tema filtrado). As
+páginas de estado e região têm atalho para os destaques do lugar. Usa os mesmos arquivos de frota,
+histórico, dimensões e marca/modelo, baixados só quando a página é aberta.
 
 ## Exclusivos
 

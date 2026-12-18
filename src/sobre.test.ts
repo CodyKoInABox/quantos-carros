@@ -193,15 +193,15 @@ describe("página sobre", () => {
     expect(html).toContain("país de origem");
     expect(html).toContain("Ferrari × Lamborghini × Porsche");
     expect(html).toContain("Porsche 911 × Ferrari 458");
-    expect(html).toContain("botão Sortear comparação");
+    expect(html).toContain("botões Sortear duelo e Inverter ordem");
     expect(html).toContain(
-      "em #/comparar, #/comparar/estados e #/comparar/regioes, botão Sortear comparação",
+      "em #/comparar, #/comparar/estados e #/comparar/regioes, botões Sortear comparação e Inverter ordem",
     );
     expect(html).toContain(
       "em #/comparar/regioes, até 5 regiões simultâneas e atalho Todas as 5 regiões",
     );
     expect(html).toContain(
-      "em modelos exclui &quot;Sem modelo informado&quot;",
+      "em modelos nunca sorteia &quot;Sem modelo informado&quot;",
     );
   });
 
@@ -272,16 +272,18 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona Sortear comparação nos comparadores de cidades, estados, regiões, marcas e modelos", () => {
+  it("menciona Sortear duelo / Sortear comparação e Inverter ordem nos 5 comparadores", () => {
     expect(html).toContain(
-      "em #/comparar, #/comparar/estados e #/comparar/regioes, botão Sortear comparação",
+      "em #/comparar, #/comparar/estados e #/comparar/regioes, botões Sortear comparação e Inverter ordem (preservando parâmetros de URL)",
     );
     expect(html).toContain(
       "em #/comparar/regioes, até 5 regiões simultâneas e atalho Todas as 5 regiões",
     );
     expect(html).toContain(
-      "botão Sortear comparação (2 marcas ou 2 modelos distintos do dataset, preferindo frota relevante; em marcas preserva ?com_modelo=1; em modelos exclui &quot;Sem modelo informado&quot;)",
+      "botões Sortear duelo e Inverter ordem (2 marcas ou 2 modelos distintos do dataset, preferindo frota relevante; em marcas preserva ?com_modelo=1 e os demais parâmetros da URL; em modelos nunca sorteia &quot;Sem modelo informado&quot;)",
     );
+    expect(html).toContain("destaque visual do líder por linha");
+    expect(html).toContain("destaque do líder por linha");
   });
 
   it("menciona Baixar CSV completo em Destaques com Carros e Motos exclusivos separados", () => {
@@ -486,7 +488,7 @@ describe("página sobre", () => {
       "Copiar resumo (texto curto + link direto) nas páginas de Brasil, região, estado, município, marca, modelo, exclusivos, nas 5 abas do Comparador, nas 3 páginas de ranking e em #/destaques, e também no cartão do município selecionado no mapa",
     );
     expect(html).toContain(
-      "em #/comparar, #/comparar/estados e #/comparar/regioes, botão Sortear comparação e Copiar resumo",
+      "em #/comparar, #/comparar/estados e #/comparar/regioes, botões Sortear comparação e Inverter ordem (preservando parâmetros de URL) e Copiar resumo",
     );
     expect(html).toContain("Copiar resumo e link para #/exclusivos");
     expect(html).toContain(
@@ -567,17 +569,38 @@ describe("página sobre", () => {
     expect(html).toContain(
       "a tabela de estados tem filtro instantâneo (type=&quot;search&quot; por nome/UF/região",
     );
+    expect(html).toContain(
+      "as tabelas Marcas e modelos mais comuns têm filtro instantâneo (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV do recorte e atalho <kbd>f</kbd>)",
+    );
     expect(html).toContain("<kbd>f</kbd> filtro da tabela");
   });
 
-  it("menciona presets Diesel e Alta potência no mapa (10 no total)", () => {
+  it("menciona busca instantânea nos cartões de #/destaques (NFD, combinada com ?tema=)", () => {
+    expect(html).toContain("busca instantânea nos cartões");
+    expect(html).toContain("NFD / case-insensitive");
+    expect(html).toContain("combinada com ?tema=");
+    expect(html).toContain("contagem ao vivo e Limpar filtro");
+    expect(html).toContain("atalhos <kbd>f</kbd> e <kbd>Esc</kbd>");
+  });
+
+  it("menciona presets Flex e Financiados no mapa (12 no total)", () => {
     expect(html).toContain("Diesel (% da frota)");
     expect(html).toContain("Alta potência (200+ cv)");
-    expect(html).toContain("10 no total");
+    expect(html).toContain("Flex (%)");
+    expect(html).toContain("Financiados (%)");
+    expect(html).toContain("12 no total");
+    expect(html).not.toContain("10 no total");
   });
 
-  it("menciona atalhos f, t, l, r, c e p", () => {
+  it("menciona atalhos f, Esc no filtro, i, s, t, l, r, c e p", () => {
     expect(html).toContain("<kbd>f</kbd> filtro da tabela");
+    expect(html).toContain(
+      "<kbd>Esc</kbd> limpa o filtro de tabela (ou tira o foco se já estiver vazio)",
+    );
+    expect(html).toContain("<kbd>i</kbd> Inverter ordem");
+    expect(html).toContain(
+      "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em #/exclusivos)",
+    );
     expect(html).toContain("<kbd>t</kbd> tema");
     expect(html).toContain("<kbd>l</kbd> copiar link");
     expect(html).toContain("<kbd>r</kbd> copiar resumo");
