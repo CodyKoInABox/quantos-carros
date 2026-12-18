@@ -59,8 +59,10 @@ import {
   montarDestaques,
   SLUG_ALTA_POTENCIA_MAPA,
   SLUG_ALIENACAO_FIDUCIARIA,
+  SLUG_BRANCA,
   SLUG_COLECAO,
   SLUG_DIESEL,
+  SLUG_EIXOS_PESADOS_MAPA,
   SLUG_RESTRICAO_JUDICIAL,
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
@@ -929,6 +931,8 @@ function htmlEvolucao(
   potenciaPronto = false,
   especiePronto = false,
   restricaoPronto = false,
+  corMapaPronto = false,
+  eixosPronto = false,
 ): string {
   const carregando =
     periodo === null
@@ -1052,6 +1056,36 @@ function htmlEvolucao(
         ],
       })
     : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos com restrição judicial (%)</h4><p class="carregando-mm">Carregando o perfil de restrição…</p></article>`;
+  const brancos = corMapaPronto
+    ? cartaoPodio({
+        titulo: "Mais veículos brancos (%)",
+        linhas: d.brancos,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação da cor Branca (slug ${SLUG_BRANCA}) na frota do município, dividida pela frota total da dimensão cor (todas as cores, inclusive sem informação — mesmo critério de combustível).`,
+          notaPisoRecorte(d.brancos, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "cor", SLUG_BRANCA, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos brancos (%)</h4><p class="carregando-mm">Carregando o perfil de cor…</p></article>`;
+  const pesados = eixosPronto
+    ? cartaoPodio({
+        titulo: "Mais veículos pesados (3+ eixos, %)",
+        linhas: d.pesados,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Soma das faixas 3 eixos, 4 eixos e 5 ou mais eixos, dividida pela frota total da dimensão eixos (todas as faixas, inclusive não informado — mesmo critério de combustível).`,
+          notaPisoRecorte(d.pesados, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "eixos", SLUG_EIXOS_PESADOS_MAPA, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos pesados (3+ eixos, %)</h4><p class="carregando-mm">Carregando o perfil de eixos…</p></article>`;
   const tituloCor = "Cor predominante" + sufixoNacional(filtro);
   const tituloComb = "Combustível predominante" + sufixoNacional(filtro);
   const cor = d.corPredominante
@@ -1069,6 +1103,8 @@ function htmlEvolucao(
     colecao +
     alienacao +
     judicial +
+    brancos +
+    pesados +
     cor +
     comb
   );
@@ -1276,6 +1312,8 @@ function redesenhar(
   potenciaPronto = false,
   especiePronto = false,
   restricaoPronto = false,
+  corMapaPronto = false,
+  eixosPronto = false,
 ): void {
   const mun = container.querySelector<HTMLElement>("[data-dst-municipios]");
   const evo = container.querySelector<HTMLElement>("[data-dst-evolucao]");
@@ -1290,6 +1328,8 @@ function redesenhar(
       potenciaPronto,
       especiePronto,
       restricaoPronto,
+      corMapaPronto,
+      eixosPronto,
     );
   if (mm) mm.innerHTML = htmlMarcas(d, mmPronto, filtro, idadePronta);
   guardarCacheCartao(dados, d, filtro);
@@ -1305,6 +1345,8 @@ async function carregarExtras(): Promise<
     mapaPot,
     mapaEsp,
     mapaRest,
+    mapaCor,
+    mapaEixos,
     nacional,
     indice,
   ] = await Promise.all([
@@ -1314,6 +1356,8 @@ async function carregarExtras(): Promise<
     carregarMapaDim("potencia").catch(() => null),
     carregarMapaDim("especie").catch(() => null),
     carregarMapaDim("restricao").catch(() => null),
+    carregarMapaDim("cor").catch(() => null),
+    carregarMapaDim("eixos").catch(() => null),
     carregarNacionalDim().catch(() => null),
     carregarIndice().catch(() => null),
   ]);
@@ -1358,6 +1402,26 @@ async function carregarExtras(): Promise<
         }
       : null;
 
+  const cor =
+    metaDim && mapaCor
+      ? {
+          mapa: mapaCor,
+          categorias: (metaDim.dimensoes.cor?.categorias ?? []).map(
+            (c) => c.slug,
+          ),
+        }
+      : null;
+
+  const eixos =
+    metaDim && mapaEixos
+      ? {
+          mapa: mapaEixos,
+          categorias: (metaDim.dimensoes.eixos?.categorias ?? []).map(
+            (c) => c.slug,
+          ),
+        }
+      : null;
+
   const meses = historico?.meses ?? [];
   const periodo =
     meses.length >= 2
@@ -1370,6 +1434,8 @@ async function carregarExtras(): Promise<
     potencia,
     especie,
     restricao,
+    cor,
+    eixos,
     indice,
     nacionalDim: nacional,
     categoriasCor: metaDim?.dimensoes.cor?.categorias ?? [],
@@ -1513,6 +1579,8 @@ export function renderizarDestaques(
       resto.potencia != null,
       resto.especie != null,
       resto.restricao != null,
+      resto.cor != null,
+      resto.eixos != null,
     );
 
     // Idade média das marcas só no Brasil (detalhes dos arquivos de marca).
@@ -1532,6 +1600,8 @@ export function renderizarDestaques(
       resto.potencia != null,
       resto.especie != null,
       resto.restricao != null,
+      resto.cor != null,
+      resto.eixos != null,
     );
   });
 }
