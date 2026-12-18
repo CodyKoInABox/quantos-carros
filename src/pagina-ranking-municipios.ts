@@ -17,7 +17,6 @@ import {
 } from "./copiar-resumo";
 import type { ItemResumoRanking } from "./copiar-resumo";
 import { botaoImprimir } from "./imprimir";
-import { botaoCidadeAleatoria } from "./atalhos";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import {
   atualizarCacheCartaoRanking,
@@ -38,6 +37,8 @@ import {
   aoMudarTipo,
   aplicarPresetRankingMunicipios,
   atalhoCompararTopMunicipiosRanking,
+  botaoCidadeAleatoriaRanking,
+  botaoSortearDueloMunicipiosRanking,
   csvRankingMunicipios,
   direcaoInicialOrdemMunicipios,
   ehColunaOrdemMunicipios,
@@ -59,6 +60,8 @@ import {
   resumirLinhasRanking,
   rotuloEscopo,
   rotuloTipo,
+  sortearDueloMunicipiosRanking,
+  sortearMunicipioRanking,
   textoContagemRankingMunicipios,
 } from "./ranking-municipios";
 import type {
@@ -633,6 +636,10 @@ function acoes(
         esc(cmp.rotulo) +
         "</a>",
     );
+  const cidadeAleatoria = botaoCidadeAleatoriaRanking(linhas);
+  if (cidadeAleatoria) links.push(cidadeAleatoria);
+  const duelo = botaoSortearDueloMunicipiosRanking(linhas);
+  if (duelo) links.push(duelo);
   links.push(linkVerNoMapaMunicipios(e));
   links.push(
     '<button type="button" class="cmp-link-cidade rm-csv" data-rm-csv' +
@@ -646,7 +653,6 @@ function acoes(
         : "") +
       "</button>",
   );
-  links.push(botaoCidadeAleatoria());
   return (
     (partes.length
       ? '<div class="rm-acoes">' + partes.join("") + "</div>"
@@ -899,6 +905,18 @@ export async function renderizarRankingMunicipios(
           tipos,
         );
       });
+      alvo
+        .querySelector<HTMLButtonElement>("[data-rm-cidade-aleatoria]")
+        ?.addEventListener("click", () => {
+          const hash = sortearMunicipioRanking(filtradas);
+          if (hash) window.location.hash = hash;
+        });
+      alvo
+        .querySelector<HTMLButtonElement>("[data-rm-sortear-duelo]")
+        ?.addEventListener("click", () => {
+          const hash = sortearDueloMunicipiosRanking(filtradas);
+          if (hash) window.location.hash = hash;
+        });
       alvo.querySelector("[data-rm-limpar]")?.addEventListener("click", () => {
         consultaLocal = "";
         somenteFavoritasLocal = false;
