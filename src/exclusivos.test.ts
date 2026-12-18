@@ -46,10 +46,13 @@ import {
   sincronizarUrlExclusivos,
   sincronizarUrlOrdTabelasExclusivos,
   temOrdModelosExclusivosValido,
+  botaoModeloAleatorioExclusivos,
   botaoSortearDueloExclusivos,
+  botaoSortearDueloModelosExclusivos,
   linkCompararTopExclusivos,
   linkCompararTopModelosExclusivos,
   marcasElegiveisDueloExclusivos,
+  modelosElegiveisSorteioExclusivos,
   modeloGenerico,
   montarComparativosExclusivos,
   montarExclusivos,
@@ -78,8 +81,11 @@ import {
   serializarOrdemExclusivos,
   slugPaisOrigem,
   sortearDueloExclusivos,
+  sortearDueloModelosExclusivos,
   sortearMarcaExclusiva,
+  sortearModeloExclusivo,
   temMarcasParaDueloExclusivos,
+  temModelosParaDueloExclusivos,
   textoContagemMarcasExclusivos,
   textoContagemModelosExclusivos,
   tipoExclusivoDaCategoria,
@@ -1141,6 +1147,250 @@ describe("sortearDueloExclusivos", () => {
       'aria-label="Sortear duelo entre duas motos exclusivas"',
     );
     expect(motos).not.toContain("carros exclusivos");
+  });
+});
+
+describe("sortearModeloExclusivo / sortearDueloModelosExclusivos", () => {
+  const modelo = (
+    parcial: Partial<ItemModeloExclusivo> &
+      Pick<
+        ItemModeloExclusivo,
+        "marcaSlug" | "modeloSlug" | "modeloNome" | "total"
+      >,
+  ): ItemModeloExclusivo => ({
+    modeloId: parcial.modeloId ?? 1,
+    marcaNome: parcial.marcaNome ?? parcial.marcaSlug,
+    href: parcial.href ?? `#/modelo/${parcial.marcaSlug}/${parcial.modeloSlug}`,
+    hrefMarca: parcial.hrefMarca ?? `#/marca/${parcial.marcaSlug}`,
+    ...parcial,
+  });
+
+  const chavesDoHashModelos = (hash: string): string[] => {
+    const qs = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
+    const itens = new URLSearchParams(qs).get("itens") ?? "";
+    return itens ? itens.split(",") : [];
+  };
+
+  const slugsMotos = new Set(
+    CATALOGO_EXCLUSIVOS.find((c) => c.id === "motos-exclusivas")!.marcas.map(
+      (m) => m.slug,
+    ),
+  );
+
+  it("exclui Sem modelo informado mesmo com comModelo=false (como ?com_modelo=0)", () => {
+    const linhas = [
+      modelo({
+        marcaSlug: "ferrari",
+        modeloSlug: "sem-modelo-informado",
+        modeloNome: "Sem modelo informado",
+        total: 900,
+      }),
+      modelo({
+        marcaSlug: "ferrari",
+        modeloSlug: "488-gtb",
+        modeloNome: "488 GTB",
+        total: 100,
+      }),
+      modelo({
+        marcaSlug: "lamborghini",
+        modeloSlug: "sem-modelo-informado",
+        modeloNome: "Sem modelo informado",
+        total: 800,
+      }),
+      modelo({
+        marcaSlug: "lamborghini",
+        modeloSlug: "huracan",
+        modeloNome: "Huracán",
+        total: 80,
+      }),
+    ];
+
+    const elegiveis = modelosElegiveisSorteioExclusivos(linhas);
+    expect(elegiveis).toHaveLength(2);
+    expect(
+      elegiveis.every(
+        (m) => !modeloGenerico({ nome: m.modeloNome, slug: m.modeloSlug }),
+      ),
+    ).toBe(true);
+
+    // Pipeline real: topModelos com comModelo=false ainda traz Sem modelo.
+    const carros = montarExclusivos(indice, "todas");
+    const comSem = topModelosExclusivos(indice, carros.marcas, Infinity, false);
+    expect(
+      comSem.itens.some((i) =>
+        modeloGenerico({ nome: i.modeloNome, slug: i.modeloSlug }),
+      ),
+    ).toBe(true);
+    const elegiveisReais = modelosElegiveisSorteioExclusivos(comSem.itens);
+    expect(
+      elegiveisReais.every(
+        (m) => !modeloGenerico({ nome: m.modeloNome, slug: m.modeloSlug }),
+      ),
+    ).toBe(true);
+    expect(elegiveisReais.length).toBeGreaterThan(0);
+
+    for (let i = 0; i < 20; i++) {
+      const um = sortearModeloExclusivo(comSem.itens);
+      expect(um).toMatch(/^#\/modelo\/[^/]+\/[^/]+$/);
+      expect(um).not.toContain("sem-modelo-informado");
+
+      const duelo = sortearDueloModelosExclusivos(comSem.itens);
+      expect(duelo).toMatch(/^#\/comparar\/modelos\?itens=/);
+      for (const chave of chavesDoHashModelos(duelo!)) {
+        expect(chave.split("/")[1]).not.toBe("sem-modelo-informado");
+      }
+    }
+
+    // Só genéricos → null / botões ocultos.
+    const soGenericos = [
+      modelo({
+        marcaSlug: "ferrari",
+        modeloSlug: "sem-modelo-informado",
+        modeloNome: "Sem modelo informado",
+        total: 50,
+      }),
+    ];
+    expect(sortearModeloExclusivo(soGenericos)).toBeNull();
+    expect(sortearDueloModelosExclusivos(soGenericos)).toBeNull();
+    expect(botaoModeloAleatorioExclusivos(soGenericos)).toBe("");
+    expect(botaoSortearDueloModelosExclusivos(soGenericos)).toBe("");
+  });
+
+  it("retorna null / oculta botões com 0 ou 1 modelo válido", () => {
+    expect(sortearModeloExclusivo([])).toBeNull();
+    expect(sortearDueloModelosExclusivos([])).toBeNull();
+    expect(botaoModeloAleatorioExclusivos([])).toBe("");
+    expect(botaoSortearDueloModelosExclusivos([])).toBe("");
+    expect(temModelosParaDueloExclusivos(0)).toBe(false);
+    expect(temModelosParaDueloExclusivos(1)).toBe(false);
+    expect(temModelosParaDueloExclusivos(2)).toBe(true);
+
+    const um = [
+      modelo({
+        marcaSlug: "ferrari",
+        modeloSlug: "488-gtb",
+        modeloNome: "488 GTB",
+        total: 100,
+      }),
+    ];
+    expect(sortearModeloExclusivo(um, () => 0)).toBe(
+      "#/modelo/ferrari/488-gtb",
+    );
+    expect(sortearDueloModelosExclusivos(um)).toBeNull();
+    expect(botaoModeloAleatorioExclusivos(um)).toContain("Modelo aleatório");
+    expect(botaoModeloAleatorioExclusivos(um)).toContain(
+      "data-exc-modelo-aleatorio",
+    );
+    expect(botaoSortearDueloModelosExclusivos(um)).toBe("");
+  });
+
+  it("duelo devolve 2 slugs sempre distintos", () => {
+    const linhas = [
+      modelo({
+        marcaSlug: "ferrari",
+        modeloSlug: "488-gtb",
+        modeloNome: "488 GTB",
+        total: 100,
+      }),
+      modelo({
+        marcaSlug: "lamborghini",
+        modeloSlug: "huracan",
+        modeloNome: "Huracán",
+        total: 80,
+      }),
+      modelo({
+        marcaSlug: "porsche",
+        modeloSlug: "911",
+        modeloNome: "911",
+        total: 200,
+      }),
+    ];
+    expect(sortearDueloModelosExclusivos(linhas, () => 0)).toBe(
+      "#/comparar/modelos?itens=ferrari/488-gtb,lamborghini/huracan",
+    );
+    for (let i = 0; i < 40; i++) {
+      const hash = sortearDueloModelosExclusivos(linhas);
+      const par = chavesDoHashModelos(hash!);
+      expect(par).toHaveLength(2);
+      expect(par[0]).not.toBe(par[1]);
+    }
+
+    const btn = botaoSortearDueloModelosExclusivos(linhas);
+    expect(btn).toContain("Sortear duelo");
+    expect(btn).toContain("data-exc-modelos-duelo");
+    expect(btn).toContain("data-sortear-duelo");
+    expect(btn).toContain('aria-label="Sortear duelo entre dois modelos"');
+  });
+
+  it("respeita a aba ativa: carros nunca misturam motos e vice-versa", () => {
+    const carros = montarExclusivos(indice, "todas");
+    const motos = montarExclusivos(indice, "motos-exclusivas");
+    const topCarros = topModelosExclusivos(indice, carros.marcas, Infinity);
+    const topMotos = topModelosExclusivos(indice, motos.marcas, Infinity);
+    expect(topCarros.itens.length).toBeGreaterThanOrEqual(2);
+    expect(topMotos.itens.length).toBeGreaterThanOrEqual(2);
+    expect(
+      topCarros.itens.every((i) => !slugsMotos.has(i.marcaSlug)),
+    ).toBe(true);
+    expect(topMotos.itens.every((i) => slugsMotos.has(i.marcaSlug))).toBe(
+      true,
+    );
+
+    for (let i = 0; i < 25; i++) {
+      const umCarro = sortearModeloExclusivo(topCarros.itens);
+      expect(umCarro).toMatch(/^#\/modelo\//);
+      const marcaCarro = umCarro!.slice("#/modelo/".length).split("/")[0]!;
+      expect(slugsMotos.has(marcaCarro)).toBe(false);
+
+      const dueloCarro = sortearDueloModelosExclusivos(topCarros.itens);
+      for (const chave of chavesDoHashModelos(dueloCarro!)) {
+        expect(slugsMotos.has(chave.split("/")[0]!)).toBe(false);
+      }
+
+      const umMoto = sortearModeloExclusivo(topMotos.itens);
+      const marcaMoto = umMoto!.slice("#/modelo/".length).split("/")[0]!;
+      expect(slugsMotos.has(marcaMoto)).toBe(true);
+
+      const dueloMoto = sortearDueloModelosExclusivos(topMotos.itens);
+      for (const chave of chavesDoHashModelos(dueloMoto!)) {
+        expect(slugsMotos.has(chave.split("/")[0]!)).toBe(true);
+      }
+    }
+  });
+
+  it("é determinístico com rng customizado e clampeia fora de [0, 1)", () => {
+    const linhas = [
+      modelo({
+        marcaSlug: "a",
+        modeloSlug: "x",
+        modeloNome: "X",
+        total: 10,
+      }),
+      modelo({
+        marcaSlug: "b",
+        modeloSlug: "y",
+        modeloNome: "Y",
+        total: 20,
+      }),
+      modelo({
+        marcaSlug: "c",
+        modeloSlug: "z",
+        modeloNome: "Z",
+        total: 30,
+      }),
+    ];
+    expect(sortearModeloExclusivo(linhas, () => 0)).toBe("#/modelo/a/x");
+    expect(sortearModeloExclusivo(linhas, () => 0.5)).toBe("#/modelo/b/y");
+    expect(sortearModeloExclusivo(linhas, () => 0.9999)).toBe("#/modelo/c/z");
+    expect(sortearModeloExclusivo(linhas, () => 1)).toBe("#/modelo/c/z");
+    expect(sortearModeloExclusivo(linhas, () => -0.5)).toBe("#/modelo/a/x");
+
+    expect(sortearDueloModelosExclusivos(linhas, () => 0)).toBe(
+      "#/comparar/modelos?itens=a/x,b/y",
+    );
+    expect(sortearDueloModelosExclusivos(linhas, () => 0.5)).toBe(
+      "#/comparar/modelos?itens=b/y,c/z",
+    );
   });
 });
 
@@ -2466,6 +2716,19 @@ describe("CSV das sub-tabelas filtráveis em pagina-exclusivos", () => {
     );
     expect(src).toMatch(
       /nomeArquivoCsvModelosExclusivos\(\s*\{\s*\.\.\.est,\s*busca:\s*buscaModelos\s*\},\s*mesCsv,/,
+    );
+  });
+
+  it("liga Modelo aleatório e Sortear duelo na seção de modelos", () => {
+    expect(src).toContain("botaoModeloAleatorioExclusivos");
+    expect(src).toContain("botaoSortearDueloModelosExclusivos");
+    expect(src).toContain("sortearModeloExclusivo");
+    expect(src).toContain("sortearDueloModelosExclusivos");
+    expect(src).toContain("data-exc-modelo-aleatorio");
+    expect(src).toContain("data-exc-modelos-duelo");
+    expect(src).toContain("data-exc-modelos-sorteios");
+    expect(src).toMatch(
+      /window\.location\.hash\s*=\s*hash/,
     );
   });
 
