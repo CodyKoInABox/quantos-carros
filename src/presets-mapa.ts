@@ -139,6 +139,12 @@ export const SLUG_ADMINISTRATIVA_PRESET = "restricao-administrativa";
 export const SLUG_RESERVA_DE_DOMINIO_PRESET = "reserva-de-dominio";
 
 /**
+ * Penhor em `dim/meta.json` → `restricao`
+ * (`penhor`).
+ */
+export const SLUG_PENHOR_PRESET = "penhor";
+
+/**
  * Cor branca em `dim/meta.json` → `cor` (`branca`).
  * Mesmo alvo do cartão “Mais veículos brancos (%)” dos Destaques.
  */
@@ -434,6 +440,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "restricao", valor: SLUG_RESERVA_DE_DOMINIO_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "penhor",
+    rotulo: "Penhor (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_PENHOR_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
