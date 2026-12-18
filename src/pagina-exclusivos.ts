@@ -79,9 +79,9 @@ import {
   direcaoInicialOrdemEstadosExclusivos,
   ehColunaOrdemCidadesExclusivos,
   ehColunaOrdemEstadosExclusivos,
+  atalhoCompararTopCidadesExclusivos,
   filtrarCidadesExclusivos,
   linkCompararRegioesExclusivos,
-  linkCompararTopCidadesExclusivos,
   linkCompararTopEstadosExclusivos,
   nomeArquivoCsvExclusivosGeo,
   nomeCsvEstadosExclusivos,
@@ -1038,7 +1038,7 @@ function listaCidadesGeo(
           `<button type="button" class="filtro-limpar" data-exc-cidades-limpar>Limpar filtro</button></p>`
         : `<p class="nota">Nenhuma cidade com veículos neste recorte.</p>`) +
       `</div>` +
-      `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa. Os chips Total / Por 100 mil hab. acompanham a coluna correspondente.</p>`
+      `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). Comparar top e o CSV acompanham o filtro e a ordem ativa. Os chips Total / Por 100 mil hab. acompanham a coluna correspondente.</p>`
     );
   }
 
@@ -1057,7 +1057,7 @@ function listaCidadesGeo(
     `<tbody>` +
     linhasTbodyCidadesGeo(cidades, ordem) +
     `</tbody></table></div>` +
-    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa. Os chips Total / Por 100 mil hab. acompanham a coluna correspondente.</p>`
+    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). Comparar top e o CSV acompanham o filtro e a ordem ativa. Os chips Total / Por 100 mil hab. acompanham a coluna correspondente.</p>`
   );
 }
 
@@ -1242,10 +1242,9 @@ function secaoGeoResultado(
   const estados = estadosExpandidos
     ? todosEstados
     : todosEstados.slice(0, TOP_UI_EXCLUSIVOS_GEO);
-  const hrefCid = linkCompararTopCidadesExclusivos(todasCidades);
+  const cmpCid = atalhoCompararTopCidadesExclusivos(todasCidades);
   const hrefEst = linkCompararTopEstadosExclusivos(todosEstados);
   const hrefReg = linkCompararRegioesExclusivos(agg.regioes);
-  const nCid = Math.min(3, todasCidades.length);
   const nEst = Math.min(3, todosEstados.length);
   const nReg = Math.min(3, agg.regioes.length);
   const tituloCid = cidadesExpandidas
@@ -1317,10 +1316,8 @@ function secaoGeoResultado(
     `<div class="exc-geo-bloco">` +
     `<div class="exc-geo-subcab">` +
     `<h4>${esc(tituloCid)}</h4>` +
-    (hrefCid
-      ? `<a class="cmp-link-cidade" href="${esc(hrefCid)}">${esc(
-          nCid >= 3 ? "Comparar top 3" : "Comparar top 2",
-        )}</a>`
+    (cmpCid
+      ? `<a class="cmp-link-cidade" data-exc-cidades-comparar href="${esc(cmpCid.href)}">${esc(cmpCid.rotulo)}</a>`
       : "") +
     `</div>` +
     `<div class="rm-presets exc-geo-modos" role="group" aria-label="Ordenar cidades por">` +

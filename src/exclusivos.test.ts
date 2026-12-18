@@ -87,12 +87,16 @@ import {
   type MarcaExclusiva,
 } from "./exclusivos";
 import {
+  atalhoCompararTopCidadesExclusivos,
   ehColunaOrdemEstadosExclusivos,
   direcaoInicialOrdemEstadosExclusivos,
+  filtrarCidadesExclusivos,
   ORDEM_ESTADOS_EXCLUSIVOS_PADRAO,
+  ordenarLinhasCidadesExclusivos,
   ordenarLinhasEstadosExclusivos,
   proximaOrdemEstadosExclusivos,
   csvEstadosExclusivos,
+  type CidadeExclusivosGeo,
   type EstadoExclusivosGeo,
 } from "./exclusivos-geo";
 import { HASH_EXCLUSIVOS, lerRota } from "./rotas";
@@ -3550,5 +3554,183 @@ describe("ordenarLinhasEstadosExclusivos / proximaOrdemEstadosExclusivos", () =>
     const csv = csvEstadosExclusivos(ordenados);
     const linhas = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n").slice(1);
     expect(linhas.map((l) => l.split(";")[1])).toEqual(["MG", "RJ", "SP"]);
+  });
+});
+
+describe("atalhoCompararTopCidadesExclusivos (Cidades líderes)", () => {
+  const cidade = (
+    parcial: Partial<CidadeExclusivosGeo> & Pick<CidadeExclusivosGeo, "codigo">,
+  ): CidadeExclusivosGeo => ({
+    nome: parcial.nome ?? "Cidade",
+    uf: parcial.uf ?? "SP",
+    populacao: parcial.populacao ?? 100_000,
+    total: parcial.total ?? 10,
+    por100Mil: parcial.por100Mil ?? 10,
+    pct: parcial.pct ?? 0.1,
+    ...parcial,
+  });
+
+  /** Recorte típico da aba Carros exclusivos (nunca misturar com motos). */
+  const carros: CidadeExclusivosGeo[] = [
+    cidade({
+      codigo: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      total: 100,
+      por100Mil: 10,
+      pct: 0.4,
+    }),
+    cidade({
+      codigo: "4106902",
+      nome: "Curitiba",
+      uf: "PR",
+      total: 90,
+      por100Mil: 9,
+      pct: 0.36,
+    }),
+    cidade({
+      codigo: "4209102",
+      nome: "Joinville",
+      uf: "SC",
+      total: 70,
+      por100Mil: 8,
+      pct: 0.28,
+    }),
+    cidade({
+      codigo: "4205407",
+      nome: "Florianópolis",
+      uf: "SC",
+      total: 50,
+      por100Mil: 12,
+      pct: 0.2,
+    }),
+    cidade({
+      codigo: "4314902",
+      nome: "Porto Alegre",
+      uf: "RS",
+      total: 60,
+      por100Mil: 7,
+      pct: 0.24,
+    }),
+  ];
+
+  /** Recorte típico da aba Motos exclusivas — códigos distintos dos carros. */
+  const motos: CidadeExclusivosGeo[] = [
+    cidade({
+      codigo: "2304400",
+      nome: "Fortaleza",
+      uf: "CE",
+      total: 200,
+      por100Mil: 20,
+      pct: 0.5,
+    }),
+    cidade({
+      codigo: "2611606",
+      nome: "Recife",
+      uf: "PE",
+      total: 150,
+      por100Mil: 15,
+      pct: 0.375,
+    }),
+    cidade({
+      codigo: "2927408",
+      nome: "Salvador",
+      uf: "BA",
+      total: 80,
+      por100Mil: 8,
+      pct: 0.2,
+    }),
+  ];
+
+  it("null / oculto com menos de 2 cidades", () => {
+    expect(atalhoCompararTopCidadesExclusivos([])).toBeNull();
+    expect(
+      atalhoCompararTopCidadesExclusivos([cidade({ codigo: "3550308" })]),
+    ).toBeNull();
+  });
+
+  it("exatamente 2 cidades: Comparar top 2 cidades", () => {
+    expect(
+      atalhoCompararTopCidadesExclusivos([
+        cidade({ codigo: "3550308" }),
+        cidade({ codigo: "3304557" }),
+      ]),
+    ).toEqual({
+      href: "#/comparar?cidades=3550308,3304557",
+      rotulo: "Comparar top 2 cidades",
+    });
+  });
+
+  it("3+ cidades: Comparar top 3 cidades e só os 3 primeiros", () => {
+    const ordenadas = ordenarLinhasCidadesExclusivos(carros, {
+      coluna: "qtd",
+      crescente: false,
+    });
+    expect(atalhoCompararTopCidadesExclusivos(ordenadas)).toEqual({
+      href: "#/comparar?cidades=3550308,4106902,4209102",
+      rotulo: "Comparar top 3 cidades",
+    });
+  });
+
+  it("atualiza dinamicamente com filtro e ordenação (aria-sort)", () => {
+    const filtradas = filtrarCidadesExclusivos(carros, "SC");
+    const porQtd = ordenarLinhasCidadesExclusivos(filtradas, {
+      coluna: "qtd",
+      crescente: false,
+    });
+    expect(atalhoCompararTopCidadesExclusivos(porQtd)).toEqual({
+      href: "#/comparar?cidades=4209102,4205407",
+      rotulo: "Comparar top 2 cidades",
+    });
+
+    const porNome = ordenarLinhasCidadesExclusivos(filtradas, {
+      coluna: "nome",
+      crescente: true,
+    });
+    expect(atalhoCompararTopCidadesExclusivos(porNome)).toEqual({
+      href: "#/comparar?cidades=4205407,4209102",
+      rotulo: "Comparar top 2 cidades",
+    });
+
+    expect(
+      atalhoCompararTopCidadesExclusivos(
+        filtrarCidadesExclusivos(carros, "xyzzy"),
+      ),
+    ).toBeNull();
+  });
+
+  it("nunca mistura Carros exclusivos com Motos exclusivas", () => {
+    const topCarros = ordenarLinhasCidadesExclusivos(carros, {
+      coluna: "qtd",
+      crescente: false,
+    });
+    const topMotos = ordenarLinhasCidadesExclusivos(motos, {
+      coluna: "qtd",
+      crescente: false,
+    });
+    const cmpCarros = atalhoCompararTopCidadesExclusivos(topCarros);
+    const cmpMotos = atalhoCompararTopCidadesExclusivos(topMotos);
+    expect(cmpCarros).toEqual({
+      href: "#/comparar?cidades=3550308,4106902,4209102",
+      rotulo: "Comparar top 3 cidades",
+    });
+    expect(cmpMotos).toEqual({
+      href: "#/comparar?cidades=2304400,2611606,2927408",
+      rotulo: "Comparar top 3 cidades",
+    });
+    expect(cmpCarros!.href).not.toContain("2304400");
+    expect(cmpMotos!.href).not.toContain("3550308");
+
+    // Filtro em uma aba não altera a outra.
+    const soScCarros = filtrarCidadesExclusivos(carros, "SC");
+    expect(atalhoCompararTopCidadesExclusivos(soScCarros)?.href).toBe(
+      "#/comparar?cidades=4209102,4205407",
+    );
+    expect(filtrarCidadesExclusivos(motos, "SC").map((c) => c.codigo)).toEqual(
+      [],
+    );
+    expect(atalhoCompararTopCidadesExclusivos(motos)?.href).toContain(
+      "2304400",
+    );
   });
 });
