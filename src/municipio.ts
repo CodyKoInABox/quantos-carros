@@ -56,6 +56,7 @@ import { hashComparar } from "./comparar";
 import { atalhoCompararComCapital } from "./comparar-capital";
 import {
   calcularCidadesParecidas,
+  htmlNomeCidadeParecida,
   type CidadeParecida,
   type CidadesParecidas,
 } from "./cidades-parecidas";
@@ -546,7 +547,8 @@ function cartaoParecida(
   return (
     `<li class="pp-item">` +
     `<div class="pp-principal">` +
-    `<a class="pp-nome" href="${esc(p.hash)}">${esc(p.nome)} <span class="pp-uf">${esc(p.uf)}</span></a>` +
+    // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
+    htmlNomeCidadeParecida(p) +
     `<a class="pp-comparar" href="${esc(p.hashComparar)}">Comparar</a>` +
     `</div>` +
     `<dl class="pp-metas">` +
