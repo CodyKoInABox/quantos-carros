@@ -2304,6 +2304,19 @@ html[data-tema="escuro"] .busca-estrela {
   overflow-wrap: anywhere;
 }
 
+/* Estrela de favoritar no chip: ícone só, sem sublinhado de link. */
+.cmp-ficha > .btn-favorito {
+  text-decoration: none;
+  padding: 0.1rem;
+  border-radius: 4px;
+  flex: none;
+  line-height: 1;
+}
+
+.cmp-ficha > .btn-favorito:hover {
+  background: var(--cor-superficie-2);
+}
+
 .cmp-ficha-acoes {
   display: inline-flex;
   gap: 0.1rem;
