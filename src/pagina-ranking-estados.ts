@@ -525,13 +525,18 @@ function acoes(
     );
   links.push(linkVerNoMapaEstados(e));
   links.push(botaoCopiarLink());
-  if (total > 0)
-    links.push(
-      '<button type="button" class="cmp-link-cidade rm-csv" data-re-csv title="Baixar a lista de estados em CSV (filtro e ordem ativos)">Baixar CSV (' +
-        formatarInteiro(total) +
-        (total === 1 ? " estado" : " estados") +
-        ")</button>",
-    );
+  links.push(
+    '<button type="button" class="cmp-link-cidade rm-csv" data-re-csv' +
+      (total === 0 ? " disabled" : "") +
+      ' title="Baixar a lista de estados em CSV (filtro e ordem ativos)">Baixar CSV' +
+      (total > 0
+        ? " (" +
+          formatarInteiro(total) +
+          (total === 1 ? " estado" : " estados") +
+          ")"
+        : "") +
+      "</button>",
+  );
   const botaoAleatorio = botaoEstadoAleatorio(
     total,
     "data-re-estado-aleatorio",
@@ -690,15 +695,16 @@ export async function renderizarRankingEstados(
         acoes(filtradas, e) +
         tabela(filtradas, e, maxBarra, filtrado, tipos);
       sincronizarCacheCartao(filtradas);
-      alvo
-        .querySelector("[data-re-csv]")
-        ?.addEventListener("click", () =>
-          baixarCsvRanking(
-            { linhas: filtradas, semValor: r.semValor },
-            e,
-            tipos,
-          ),
+      const csvBtn = alvo.querySelector<HTMLButtonElement>("[data-re-csv]");
+      if (csvBtn) csvBtn.disabled = filtradas.length === 0;
+      csvBtn?.addEventListener("click", () => {
+        if (!filtradas.length) return;
+        baixarCsvRanking(
+          { linhas: filtradas, semValor: r.semValor },
+          { ...e, q: consultaLocal },
+          tipos,
         );
+      });
       alvo
         .querySelector("[data-re-estado-aleatorio]")
         ?.addEventListener("click", () => {

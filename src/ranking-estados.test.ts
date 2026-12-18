@@ -34,6 +34,7 @@ import {
   resolverTipoColuna,
   resumirLinhasEstados,
   rotuloCompararTopEstadosRanking,
+  slugBuscaRankingEstados,
   textoContagemRankingEstados,
 } from "./ranking-estados";
 import type {
@@ -1428,5 +1429,68 @@ describe("atalhoCompararTopEstadosRanking", () => {
       href: `#/comparar/estados?itens=${sul.linhas[0]!.uf},${sul.linhas[1]!.uf}`,
       rotulo: "Comparar top 2 estados",
     });
+  });
+});
+
+describe("slugBuscaRankingEstados", () => {
+  it("slug seguro, curto e vazio sem consulta", () => {
+    expect(slugBuscaRankingEstados("")).toBe("");
+    expect(slugBuscaRankingEstados("   ")).toBe("");
+    expect(slugBuscaRankingEstados("sul")).toBe("sul");
+    expect(slugBuscaRankingEstados("São Paulo")).toBe("sao-paulo");
+    expect(slugBuscaRankingEstados("Santa Catarina!")).toBe("santa-catarina");
+    const longo = "a".repeat(80);
+    expect(slugBuscaRankingEstados(longo).length).toBeLessThanOrEqual(40);
+  });
+});
+
+describe("nomeArquivoCsvEstados com busca ?q=", () => {
+  it("inclui slug da busca e combina com região/tipo; vazio não altera", () => {
+    expect(nomeArquivoCsvEstados(estado())).toBe("ranking-estados-total.csv");
+    expect(nomeArquivoCsvEstados(estado({ q: "" }))).toBe(
+      "ranking-estados-total.csv",
+    );
+    expect(nomeArquivoCsvEstados(estado({ q: "   " }))).toBe(
+      "ranking-estados-total.csv",
+    );
+    expect(nomeArquivoCsvEstados(estado({ q: "sul" }))).toBe(
+      "ranking-estados-total-sul.csv",
+    );
+    expect(nomeArquivoCsvEstados(estado({ q: "  São Paulo  " }))).toBe(
+      "ranking-estados-total-sao-paulo.csv",
+    );
+    expect(
+      nomeArquivoCsvEstados(
+        estado({ regiao: "sul", indicador: "por-mil", q: "paraná" }),
+      ),
+    ).toBe("ranking-estados-por-mil-sul-parana.csv");
+    expect(
+      nomeArquivoCsvEstados(
+        estado({
+          tipo: "AUTOMOVEL",
+          indicador: "tipo-pct",
+          regiao: "sudeste",
+          q: "São Paulo!",
+        }),
+      ),
+    ).toBe("ranking-estados-tipo-pct-automovel-sudeste-sao-paulo.csv");
+  });
+});
+
+describe("Baixar CSV com filtro zerado (#/ranking/estados)", () => {
+  it("0 estados: desabilita [data-re-csv] e passa consultaLocal ao nome", () => {
+    const ranking = montarRankingEstados(dados, estado());
+    expect(filtrarLinhasRankingEstados(ranking.linhas, "xyzzy-estado")).toEqual(
+      [],
+    );
+    const pagina = readFileSync(
+      new URL("./pagina-ranking-estados.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('"[data-re-csv]"');
+    expect(pagina).toContain("csvBtn.disabled = filtradas.length === 0");
+    expect(pagina).toContain("q: consultaLocal");
+    expect(pagina).toContain('(total === 0 ? " disabled"');
+    expect(pagina).toContain("nomeArquivoCsvEstados(e)");
   });
 });
