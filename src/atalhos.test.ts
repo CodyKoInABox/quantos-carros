@@ -9,6 +9,7 @@ import {
   deveAlternarAjuda,
   deveAlternarTema,
   deveCopiarLink,
+  deveCopiarResumo,
   deveFocarBusca,
   deveSortearCidadeAleatoria,
   ehCampoDeTexto,
@@ -18,6 +19,7 @@ import {
   processarAcordeG,
   rotaDoAcordeG,
 } from "./atalhos";
+import { acionarCopiarResumo, botaoCopiarResumoVisivel } from "./copiar-resumo";
 import {
   HASH_BRASIL,
   HASH_DESTAQUES,
@@ -330,6 +332,40 @@ describe("atalho l (copiar link)", () => {
   });
 });
 
+describe("atalho r (copiar resumo)", () => {
+  it("ativa com r/R fora de campos e sem modificadores", () => {
+    expect(deveCopiarResumo({ key: "r" }, { tagName: "BODY" })).toBe(true);
+    expect(deveCopiarResumo({ key: "R" }, null)).toBe(true);
+  });
+
+  it("ignora campos de texto, modificadores, Shift e composição", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(deveCopiarResumo({ key: "r" }, { tagName: tag })).toBe(false);
+    }
+    expect(
+      deveCopiarResumo(
+        { key: "r" },
+        { tagName: "DIV", isContentEditable: true },
+      ),
+    ).toBe(false);
+    expect(deveCopiarResumo({ key: "r", ctrlKey: true }, null)).toBe(false);
+    expect(deveCopiarResumo({ key: "r", metaKey: true }, null)).toBe(false);
+    expect(deveCopiarResumo({ key: "r", altKey: true }, null)).toBe(false);
+    expect(deveCopiarResumo({ key: "r", shiftKey: true }, null)).toBe(false);
+    expect(deveCopiarResumo({ key: "r", defaultPrevented: true }, null)).toBe(
+      false,
+    );
+    expect(deveCopiarResumo({ key: "r", isComposing: true }, null)).toBe(false);
+    expect(deveCopiarResumo({ key: "l" }, null)).toBe(false);
+  });
+
+  it("cede para g+r (ranking) quando o acorde g está pendente", () => {
+    expect(Object.keys(ROTAS_ACORDE_G)).toContain("r");
+    expect(deveCopiarResumo({ key: "r" }, null, true)).toBe(false);
+    expect(deveCopiarResumo({ key: "r" }, null, false)).toBe(true);
+  });
+});
+
 describe("markup da ajuda", () => {
   it("expõe dialog acessível com as teclas pedidas", () => {
     const html = markupAjudaAtalhos();
@@ -346,6 +382,8 @@ describe("markup da ajuda", () => {
     expect(html).toContain("Alternar tema claro/escuro");
     expect(html).toContain("<kbd>l</kbd>");
     expect(html).toContain("Copiar link da página");
+    expect(html).toContain("<kbd>r</kbd>");
+    expect(html).toContain("Copiar resumo da página ou cidade selecionada");
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>m</kbd>");
     expect(html).toContain("<kbd>b</kbd>");
@@ -604,16 +642,20 @@ describe("ligarAtalhos (integração)", () => {
     ctx2.dispararKey({ key: "a" }); // sem callback: não explode
   });
 
-  it("dispara aoAlternarTema com t e aoCopiarLink com l", () => {
+  it("dispara aoAlternarTema com t, aoCopiarLink com l e aoCopiarResumo com r", () => {
     const ctx = docAtalhos();
     const aoTema = vi.fn();
     const aoLink = vi.fn();
+    const aoResumo = vi.fn();
+    const rotas: string[] = [];
     ligarAtalhos(
       {
         busca: ctx.busca,
         raizAjuda: ctx.doc.body,
         aoAlternarTema: aoTema,
         aoCopiarLink: aoLink,
+        aoCopiarResumo: aoResumo,
+        irPara: (h) => rotas.push(h),
       },
       ctx.doc,
     );
@@ -626,31 +668,112 @@ describe("ligarAtalhos (integração)", () => {
     expect(aoLink).toHaveBeenCalledTimes(1);
     expect(evL.preventDefault).toHaveBeenCalled();
 
+    const evR = ctx.dispararKey({ key: "r" });
+    expect(aoResumo).toHaveBeenCalledTimes(1);
+    expect(evR.preventDefault).toHaveBeenCalled();
+
     // Ctrl+L / Cmd+L não disparam o atalho.
     aoLink.mockClear();
     ctx.dispararKey({ key: "l", ctrlKey: true });
     ctx.dispararKey({ key: "l", metaKey: true });
     expect(aoLink).not.toHaveBeenCalled();
 
-    // Acorde g pendente: t e l cancelam o acorde sem disparar.
+    // Acorde g pendente: t e l cancelam o acorde sem disparar; g+r navega.
     aoTema.mockClear();
     aoLink.mockClear();
+    aoResumo.mockClear();
     ctx.dispararKey({ key: "g" });
     ctx.dispararKey({ key: "t" });
     expect(aoTema).not.toHaveBeenCalled();
     ctx.dispararKey({ key: "g" });
     ctx.dispararKey({ key: "l" });
     expect(aoLink).not.toHaveBeenCalled();
+    ctx.dispararKey({ key: "g" });
+    ctx.dispararKey({ key: "r" });
+    expect(aoResumo).not.toHaveBeenCalled();
+    expect(rotas.at(-1)).toBe("#/ranking");
 
     // Com ajuda aberta, não dispara.
     ctx.dispararKey({ key: "?" });
     expect(ctx.dialog.open).toBe(true);
     aoTema.mockClear();
     aoLink.mockClear();
+    aoResumo.mockClear();
     ctx.dispararKey({ key: "t" });
     ctx.dispararKey({ key: "l" });
+    ctx.dispararKey({ key: "r" });
     expect(aoTema).not.toHaveBeenCalled();
     expect(aoLink).not.toHaveBeenCalled();
+    expect(aoResumo).not.toHaveBeenCalled();
+  });
+
+  it("aciona Copiar resumo só quando o botão está visível e habilitado", () => {
+    const click = vi.fn();
+    const botaoVisivel = {
+      tagName: "BUTTON",
+      hidden: false,
+      disabled: false,
+      click,
+      closest() {
+        return null;
+      },
+      getClientRects() {
+        return [{ width: 1, height: 1 }];
+      },
+    };
+    const botaoOculto = {
+      tagName: "BUTTON",
+      hidden: true,
+      disabled: false,
+      click: vi.fn(),
+      closest(sel: string) {
+        return sel === "[hidden]" ? botaoOculto : null;
+      },
+      getClientRects() {
+        return [];
+      },
+    };
+    const botaoDesabilitado = {
+      tagName: "BUTTON",
+      hidden: false,
+      disabled: true,
+      click: vi.fn(),
+      closest() {
+        return null;
+      },
+      getClientRects() {
+        return [{ width: 1, height: 1 }];
+      },
+    };
+
+    const docComBotao = {
+      querySelectorAll(sel: string) {
+        return sel === "[data-copiar-resumo]" ? [botaoVisivel] : [];
+      },
+    } as unknown as Document;
+    expect(botaoCopiarResumoVisivel(docComBotao)).toBe(botaoVisivel);
+    acionarCopiarResumo(docComBotao);
+    expect(click).toHaveBeenCalledTimes(1);
+
+    const docSemVisivel = {
+      querySelectorAll(sel: string) {
+        return sel === "[data-copiar-resumo]"
+          ? [botaoOculto, botaoDesabilitado]
+          : [];
+      },
+    } as unknown as Document;
+    expect(botaoCopiarResumoVisivel(docSemVisivel)).toBe(null);
+    acionarCopiarResumo(docSemVisivel);
+    expect(botaoOculto.click).not.toHaveBeenCalled();
+    expect(botaoDesabilitado.click).not.toHaveBeenCalled();
+
+    const docVazio = {
+      querySelectorAll() {
+        return [];
+      },
+    } as unknown as Document;
+    expect(botaoCopiarResumoVisivel(docVazio)).toBe(null);
+    expect(() => acionarCopiarResumo(docVazio)).not.toThrow();
   });
 
   it("navega com g + m/b/r/u/e/c/d/s e cancela timeout ou tecla inválida", () => {

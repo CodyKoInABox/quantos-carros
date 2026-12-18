@@ -3,7 +3,8 @@
  * "/" foca a busca do topo, "Esc" fecha listas/painéis/ajuda,
  * "?" abre a ajuda, "g" + tecla navega entre páginas,
  * "a" sorteia uma cidade no mapa (quando ligado),
- * "t" alterna o tema claro/escuro, "l" copia o link da página.
+ * "t" alterna o tema claro/escuro, "l" copia o link da página,
+ * "r" copia o resumo da página ou cidade selecionada.
  * Também o botão "Cidade aleatória", que leva a um município sorteado.
  */
 
@@ -131,6 +132,22 @@ export function deveCopiarLink(
   return !ehCampoDeTexto(alvo);
 }
 
+/**
+ * "r" / "R" copia o resumo da página ou cidade selecionada. Com o acorde "g"
+ * pendente, cede para "g r" (ranking); também ignora modificadores e campos.
+ */
+export function deveCopiarResumo(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+  acordeGPendente = false,
+): boolean {
+  if (acordeGPendente) return false;
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "r" && ev.key !== "R") return false;
+  if (temModificadorAtalho(ev) || ev.shiftKey) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
 /** Rota do acorde "g" + tecla, ou null se a segunda tecla não for válida. */
 export function rotaDoAcordeG(tecla: string): string | null {
   const k = tecla.length === 1 ? tecla.toLowerCase() : tecla;
@@ -215,6 +232,7 @@ const LINHAS_AJUDA: ReadonlyArray<{
   { teclas: ["a"], texto: "Cidade aleatória no mapa" },
   { teclas: ["t"], texto: "Alternar tema claro/escuro" },
   { teclas: ["l"], texto: "Copiar link da página" },
+  { teclas: ["r"], texto: "Copiar resumo da página ou cidade selecionada" },
   { teclas: ["g", "m"], texto: "Ir para o Mapa" },
   { teclas: ["g", "b"], texto: "Ir para o Brasil" },
   { teclas: ["g", "r"], texto: "Ir para Ranking de marcas e modelos" },
@@ -262,6 +280,8 @@ export interface OpcoesAtalhos {
   aoAlternarTema?: () => void;
   /** Copia o link da página (tecla L). Só chamado se definido. */
   aoCopiarLink?: () => void;
+  /** Copia o resumo da página ou cidade (tecla R). Só chamado se definido. */
+  aoCopiarResumo?: () => void;
   /** Navega para um hash (testes podem injetar). */
   irPara?: (hash: string) => void;
   /** Relógio injetável (testes do acorde g). */
@@ -278,7 +298,7 @@ interface DialogoAjuda extends HTMLElement {
   close(): void;
 }
 
-/** Liga os atalhos "/", "Esc", "?", "a", "t", "l", "g …" e a janela de ajuda. */
+/** Liga os atalhos "/", "Esc", "?", "a", "t", "l", "r", "g …" e a janela de ajuda. */
 export function ligarAtalhos(
   opcoes: OpcoesAtalhos,
   doc: Document = document,
@@ -456,6 +476,17 @@ export function ligarAtalhos(
       ev.preventDefault();
       limparAcorde();
       opcoes.aoCopiarLink();
+      return;
+    }
+
+    if (
+      opcoes.aoCopiarResumo &&
+      deveCopiarResumo(ev, alvo, acordeGPendente) &&
+      !ajudaAberta()
+    ) {
+      ev.preventDefault();
+      limparAcorde();
+      opcoes.aoCopiarResumo();
       return;
     }
 

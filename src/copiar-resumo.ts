@@ -5,7 +5,12 @@
  * Reutiliza o estilo, a acessibilidade e o fallback de cópia de `copiar-link.ts`.
  */
 
-import { copiarTexto, mostrarAviso, TEXTO_FALHOU } from "./copiar-link";
+import {
+  copiarTexto,
+  elementoVisivel,
+  mostrarAviso,
+  TEXTO_FALHOU,
+} from "./copiar-link";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 
 export { TEXTO_FALHOU };
@@ -49,6 +54,31 @@ export function conectarCopiarResumo(
       mostrarAviso(botao, ok ? TEXTO_RESUMO_COPIADO : TEXTO_FALHOU),
     );
   });
+}
+
+/** Primeiro botão `[data-copiar-resumo]` visível e habilitado, ou null. */
+export function botaoCopiarResumoVisivel(
+  doc: Document = document,
+): HTMLElement | null {
+  for (const botao of doc.querySelectorAll<HTMLElement>(
+    "[data-copiar-resumo]",
+  )) {
+    if (!elementoVisivel(botao)) continue;
+    const desabilitado = (botao as HTMLButtonElement).disabled;
+    if (desabilitado) continue;
+    return botao;
+  }
+  return null;
+}
+
+/**
+ * Aciona o botão "Copiar resumo" visível (feedback no próprio botão / live
+ * region). Se não houver botão visível e habilitado, não faz nada.
+ */
+export function acionarCopiarResumo(doc: Document = document): void {
+  const botao = botaoCopiarResumoVisivel(doc);
+  if (!botao) return;
+  botao.click();
 }
 
 export interface DadosResumoBrasil {

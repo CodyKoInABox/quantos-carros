@@ -44,6 +44,7 @@ import { renderizarRanking } from "./pagina-ranking";
 import { HASH_DESTAQUES, HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
 import { acionarCopiarLink, ligarCopiarLink } from "./copiar-link";
 import {
+  acionarCopiarResumo,
   conectarCopiarResumo,
   resumoTextoSelecaoMapa,
   type DestaqueCamadaMapa,
@@ -1537,6 +1538,7 @@ async function iniciar(): Promise<void> {
       aoCidadeAleatoria: irParaCidadeAleatoria,
       aoAlternarTema: alternarTema,
       aoCopiarLink: acionarCopiarLink,
+      aoCopiarResumo: acionarCopiarResumo,
     });
     const pagina = el("pagina-municipio");
     const partesMapa = [
