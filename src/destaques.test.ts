@@ -84,6 +84,7 @@ import {
   SLUG_VERMELHA,
   SLUG_CINZA,
   SLUG_AZUL,
+  SLUG_VERDE,
   SLUG_ARRENDAMENTO,
   SLUG_RESTRICAO_ADMINISTRATIVA,
   SLUG_BENEFICIO_TRIBUTARIO,
@@ -534,7 +535,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
     expect(porTema.combustivel).toBe(7); // elétricos, diesel, gnv, flex, etanol, gasolina, predominante
-    expect(porTema["perfil-restricoes"]).toBe(21); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, brancos, pretos, prata, vermelhos, cinza, azul, pesados, cor
+    expect(porTema["perfil-restricoes"]).toBe(22); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, brancos, pretos, prata, vermelhos, cinza, azul, verde, pesados, cor
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
       porTema["frota-motorizacao"] +
@@ -574,6 +575,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "vermelhos",
       "cinza",
       "azul",
+      "verde",
       "pesados",
       "marcas-lideres",
       "motos-exclusivas",
@@ -1252,7 +1254,7 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
     );
   });
 
-  it("abre cor branca, preta, prata, vermelha, cinza, azul e eixos 3+ nos slugs dos cartões novos", () => {
+  it("abre cor branca, preta, prata, vermelha, cinza, azul, verde e eixos 3+ nos slugs dos cartões novos", () => {
     expect(linkMapaDimensao("/quantos-carros/", "cor", SLUG_BRANCA)).toBe(
       "/quantos-carros/?dim=cor&valor=branca",
     );
@@ -1283,6 +1285,15 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
         "pct",
       ),
     ).toBe("/quantos-carros/?dim=cor&valor=azul&metrica=pct");
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "cor",
+        SLUG_VERDE,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe("/quantos-carros/?dim=cor&valor=verde&metrica=pct");
     expect(
       linkMapaDimensao("/quantos-carros/", "eixos", SLUG_EIXOS_PESADOS_MAPA, {
         regiao: null,
@@ -1441,6 +1452,7 @@ describe("montarDestaques com recorte", () => {
       ...d.vermelhos,
       ...d.cinza,
       ...d.azul,
+      ...d.verde,
       ...d.pesados,
     ]) {
       expect(l.uf).toBe("PR");
@@ -1497,6 +1509,7 @@ describe("montarDestaques com recorte", () => {
       ...d.vermelhos,
       ...d.cinza,
       ...d.azul,
+      ...d.verde,
       ...d.pesados,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
@@ -1551,6 +1564,7 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.vermelhos)).toBe(true);
       expect(Array.isArray(d.cinza)).toBe(true);
       expect(Array.isArray(d.azul)).toBe(true);
+      expect(Array.isArray(d.verde)).toBe(true);
       expect(Array.isArray(d.pesados)).toBe(true);
     }
   });
@@ -3261,8 +3275,8 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
   });
 });
 
-describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%), azuis (%) e pesados (3+ eixos, %)", () => {
-  it("slugs batem com o meta (branca / preta / prata / vermelha / cinza / azul; 3 / 4 / 5-ou-mais)", () => {
+describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%), azuis (%), verdes (%) e pesados (3+ eixos, %)", () => {
+  it("slugs batem com o meta (branca / preta / prata / vermelha / cinza / azul / verde; 3 / 4 / 5-ou-mais)", () => {
     expect(categoriasCor).toContain(SLUG_BRANCA);
     expect(SLUG_BRANCA).toBe("branca");
     const rotuloBranca = dimMeta.dimensoes.cor.categorias.find(
@@ -3304,6 +3318,13 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       (c) => c.slug === SLUG_AZUL,
     )?.rotulo;
     expect(rotuloAzul).toBe("Azul");
+
+    expect(categoriasCor).toContain(SLUG_VERDE);
+    expect(SLUG_VERDE).toBe("verde");
+    const rotuloVerde = dimMeta.dimensoes.cor.categorias.find(
+      (c) => c.slug === SLUG_VERDE,
+    )?.rotulo;
+    expect(rotuloVerde).toBe("Verde");
 
     for (const slug of SLUGS_EIXOS_PESADOS) {
       expect(categoriasEixos).toContain(slug);
@@ -3525,6 +3546,39 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
+  it("verde (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão cor", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.verde.length).toBe(3);
+    for (const l of d.verde) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.verde.length; i++)
+      expect(d.verde[i - 1]!.valor).toBeGreaterThanOrEqual(d.verde[i]!.valor);
+
+    const direto = topPorPctCombustivel(
+      dados,
+      corMapa,
+      categoriasCor,
+      [SLUG_VERDE],
+      3,
+    );
+    expect(d.verde.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+
+    const iSp = corMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = corMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iVerde = categoriasCor.indexOf(SLUG_VERDE);
+    expect(iVerde).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iVerde] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(corMapa, categoriasCor, [
+      SLUG_VERDE,
+    ]);
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
   it("pesados 3+ eixos (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão", () => {
     const d = montarDestaques(dados, extras);
     expect(d.pesados.length).toBe(3);
@@ -3562,7 +3616,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("brancos, pretos, prata, vermelhos, cinza, azul e pesados respeitam recorte por UF e região", () => {
+  it("brancos, pretos, prata, vermelhos, cinza, azul, verde e pesados respeitam recorte por UF e região", () => {
     const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
     expect(pr.brancos.length).toBeGreaterThan(0);
     expect(pr.pretos.length).toBeGreaterThan(0);
@@ -3570,6 +3624,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(pr.vermelhos.length).toBeGreaterThan(0);
     expect(pr.cinza.length).toBeGreaterThan(0);
     expect(pr.azul.length).toBeGreaterThan(0);
+    expect(pr.verde.length).toBeGreaterThan(0);
     expect(pr.pesados.length).toBeGreaterThan(0);
     for (const l of [
       ...pr.brancos,
@@ -3578,6 +3633,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       ...pr.vermelhos,
       ...pr.cinza,
       ...pr.azul,
+      ...pr.verde,
       ...pr.pesados,
     ]) {
       expect(l.uf).toBe("PR");
@@ -3595,6 +3651,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(ne.vermelhos.length).toBeGreaterThan(0);
     expect(ne.cinza.length).toBeGreaterThan(0);
     expect(ne.azul.length).toBeGreaterThan(0);
+    expect(ne.verde.length).toBeGreaterThan(0);
     expect(ne.pesados.length).toBeGreaterThan(0);
     for (const l of [
       ...ne.brancos,
@@ -3603,6 +3660,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       ...ne.vermelhos,
       ...ne.cinza,
       ...ne.azul,
+      ...ne.verde,
       ...ne.pesados,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
@@ -3610,7 +3668,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     }
   });
 
-  it("sem cor/eixos, brancos, pretos, prata, vermelhos, cinza, azul e pesados ficam vazios", () => {
+  it("sem cor/eixos, brancos, pretos, prata, vermelhos, cinza, azul, verde e pesados ficam vazios", () => {
     const d = montarDestaques(dados, {
       historico,
       combustivel: extras.combustivel,
@@ -3624,6 +3682,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(d.vermelhos).toEqual([]);
     expect(d.cinza).toEqual([]);
     expect(d.azul).toEqual([]);
+    expect(d.verde).toEqual([]);
     expect(d.pesados).toEqual([]);
   });
 
@@ -3670,6 +3729,13 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       [SLUG_AZUL],
       20,
     );
+    const vd = topPorPctCombustivel(
+      dados,
+      corMapa,
+      categoriasCor,
+      [SLUG_VERDE],
+      20,
+    );
     const pe = topPorPctCombustivel(
       dados,
       eixosMapa,
@@ -3677,7 +3743,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       SLUGS_EIXOS_PESADOS,
       20,
     );
-    for (const l of [...br, ...pt, ...pa, ...vr, ...cz, ...az, ...pe]) {
+    for (const l of [...br, ...pt, ...pa, ...vr, ...cz, ...az, ...vd, ...pe]) {
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });
@@ -3787,6 +3853,33 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       );
     }
     expect(BUSCA_CARTAO_DESTAQUE.azul.titulo).toBe("Mais veículos azuis (%)");
+  });
+
+  it("cartão verde entra em perfil-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("verde", "perfil-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("verde", "combustivel")).toBe(false);
+    expect(
+      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+    ).toContain("verde");
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "verde",
+      "verdes",
+      "cor",
+      "cores",
+      "esmeralda",
+      "musgo",
+      "Mais veículos verdes",
+    ]) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain("verde");
+      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+        "verde",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE.verde.titulo).toBe(
+      "Mais veículos verdes (%)",
+    );
   });
 });
 
