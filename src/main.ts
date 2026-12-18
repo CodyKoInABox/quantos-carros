@@ -363,6 +363,7 @@ async function iniciar(): Promise<void> {
         dicaAtalho: true,
         painelQuandoVazio: true,
         municipios: dados.municipios,
+        frota: dados.frota,
       },
     );
     ligarCidadeAleatoria(dados.municipios);
