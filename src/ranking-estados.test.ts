@@ -438,7 +438,9 @@ describe("estado na URL", () => {
           ordem: "asc",
         }),
       ),
-    ).toBe("#/ranking/estados?indicador=crescimento&regiao=nordeste&ordem=asc");
+    ).toBe(
+      "#/ranking/estados?indicador=crescimento&regiao=nordeste&ord=valor-asc",
+    );
   });
 
   it("aceita o plural e ignora valores inválidos", () => {
@@ -454,7 +456,8 @@ describe("estado na URL", () => {
     ).toEqual(estado());
   });
 
-  it("ordenar=<coluna> + ordem na URL (legado ordem=asc = valor asc)", () => {
+  it("ord= canônico; legado ordenar=/ordem= ainda é lido", () => {
+    // Legado: ainda lê `?ordem=` / `?ordenar=`.
     expect(lerEstadoRankingEstados("#/ranking/estados?ordem=asc")).toEqual(
       estado({ ordem: "asc", ordenarPor: "valor" }),
     );
@@ -467,17 +470,18 @@ describe("estado na URL", () => {
     expect(
       lerEstadoRankingEstados("#/ranking/estados?ordenar=pctBrasil&ordem=asc"),
     ).toEqual(estado({ ordenarPor: "pctBrasil", ordem: "asc" }));
+    // Escrita canônica: `?ord=`.
     expect(
       hashRankingEstados(estado({ ordenarPor: "populacao", ordem: "desc" })),
-    ).toBe("#/ranking/estados?ordenar=populacao");
+    ).toBe("#/ranking/estados?ord=populacao");
     expect(
       hashRankingEstados(estado({ ordenarPor: "estado", ordem: "asc" })),
-    ).toBe("#/ranking/estados?ordenar=estado");
+    ).toBe("#/ranking/estados?ord=estado");
     expect(
       hashRankingEstados(estado({ ordenarPor: "estado", ordem: "desc" })),
-    ).toBe("#/ranking/estados?ordenar=estado&ordem=desc");
+    ).toBe("#/ranking/estados?ord=estado-desc");
     expect(hashRankingEstados(estado({ ordem: "asc" }))).toBe(
-      "#/ranking/estados?ordem=asc",
+      "#/ranking/estados?ord=valor-asc",
     );
     for (const c of [
       estado({ ordenarPor: "municipios", ordem: "asc" }),
@@ -572,7 +576,7 @@ describe("tipo de veículo (SENATRAN)", () => {
       hashRankingEstados(
         estado({ tipo: "ONIBUS", indicador: "tipo-pct", ordem: "asc" }),
       ),
-    ).toBe("#/ranking/estados?tipo=onibus&indicador=tipo-pct&ordem=asc");
+    ).toBe("#/ranking/estados?tipo=onibus&indicador=tipo-pct&ord=valor-asc");
     // TOTAL omitido na URL.
     expect(hashRankingEstados(estado({ tipo: "TOTAL" }))).toBe(
       "#/ranking/estados",
@@ -800,7 +804,9 @@ describe("tipo de veículo (SENATRAN)", () => {
           ordem: "asc",
         }),
       ),
-    ).toBe("#/ranking/estados?indicador=crescimento&regiao=nordeste&ordem=asc");
+    ).toBe(
+      "#/ranking/estados?indicador=crescimento&regiao=nordeste&ord=valor-asc",
+    );
     const r = montarRankingEstados(dados, estado());
     expect(r.linhas[0]!.uf).toBe("SP");
     expect(r.linhas.length).toBe(27);
@@ -1492,5 +1498,151 @@ describe("Baixar CSV com filtro zerado (#/ranking/estados)", () => {
     expect(pagina).toContain("q: consultaLocal");
     expect(pagina).toContain('(total === 0 ? " disabled"');
     expect(pagina).toContain("nomeArquivoCsvEstados(e)");
+  });
+});
+
+describe("ordenação na URL (#/ranking/estados ?ord=)", () => {
+  it("lê ?ord= válido, inválido e combinado com ?q=", () => {
+    expect(lerEstadoRankingEstados("#/ranking/estados").ordenarPor).toBe(
+      "valor",
+    );
+    expect(lerEstadoRankingEstados("#/ranking/estados").ordem).toBe("desc");
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?ord=populacao"),
+    ).toMatchObject({ ordenarPor: "populacao", ordem: "desc" });
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?ord=populacao-asc"),
+    ).toMatchObject({ ordenarPor: "populacao", ordem: "asc" });
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?ord=estado"),
+    ).toMatchObject({ ordenarPor: "estado", ordem: "asc" });
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?ord=estado-desc"),
+    ).toMatchObject({ ordenarPor: "estado", ordem: "desc" });
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?ord=pctBrasil"),
+    ).toMatchObject({ ordenarPor: "pctBrasil", ordem: "desc" });
+    expect(lerEstadoRankingEstados("#/ranking/estados?ord=xyz")).toEqual(
+      estado(),
+    );
+    expect(lerEstadoRankingEstados("#/ranking/estados?ord=")).toEqual(estado());
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?q=sul&ord=populacao"),
+    ).toMatchObject({ ordenarPor: "populacao", ordem: "desc", q: "sul" });
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?ord=populacao&q=sul"),
+    ).toMatchObject({ ordenarPor: "populacao", q: "sul" });
+    // ?ord= tem prioridade sobre legado ordenar=/ordem=.
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?ord=municipios&ordenar=estado&ordem=asc",
+      ),
+    ).toMatchObject({ ordenarPor: "municipios", ordem: "desc" });
+  });
+
+  it("hash omite ?ord= no padrão e preserva ?q=", () => {
+    expect(hashRankingEstados(estado())).toBe("#/ranking/estados");
+    expect(
+      hashRankingEstados(estado({ ordenarPor: "populacao", ordem: "desc" })),
+    ).toBe("#/ranking/estados?ord=populacao");
+    expect(
+      hashRankingEstados(
+        estado({ ordenarPor: "populacao", ordem: "desc", q: "sul" }),
+      ),
+    ).toBe("#/ranking/estados?ord=populacao&q=sul");
+    expect(
+      hashRankingEstados(
+        estado({
+          ordenarPor: "estado",
+          ordem: "desc",
+          regiao: "sul",
+          q: "parana",
+        }),
+      ),
+    ).toBe("#/ranking/estados?regiao=sul&ord=estado-desc&q=parana");
+    expect(hashRankingEstados(estado({ ordem: "asc", q: "sul" }))).toBe(
+      "#/ranking/estados?ord=valor-asc&q=sul",
+    );
+  });
+
+  it("ida e volta: lerEstado + hash com ?ord= e ?q=", () => {
+    for (const c of [
+      estado({ ordenarPor: "valor", ordem: "desc" }),
+      estado({ ordenarPor: "valor", ordem: "asc" }),
+      estado({ ordenarPor: "populacao", ordem: "desc" }),
+      estado({ ordenarPor: "estado", ordem: "asc" }),
+      estado({ ordenarPor: "estado", ordem: "desc", q: "sul" }),
+      estado({ ordenarPor: "pctBrasil", ordem: "asc", regiao: "sul" }),
+      estado({ ordenarPor: "municipios", ordem: "asc", q: "rio" }),
+    ]) {
+      const hash = hashRankingEstados(c);
+      expect(lerEstadoRankingEstados(hash)).toEqual(c);
+      expect(hash).not.toContain("ordenar=");
+      if (c.ordenarPor === "valor" && c.ordem === "desc") {
+        expect(hash).not.toContain("ord=");
+      } else {
+        expect(hash).toContain("ord=");
+      }
+    }
+  });
+
+  it("carregamento inicial: ?ord= aplica ordenação na tabela", () => {
+    const ord = lerEstadoRankingEstados("#/ranking/estados?ord=estado");
+    expect(ord).toMatchObject({ ordenarPor: "estado", ordem: "asc" });
+    const r = montarRankingEstados(dados, ord);
+    expect(r.linhas.map((l) => l.nome)).toEqual(
+      [...r.linhas]
+        .map((l) => l.nome)
+        .sort((a, b) => a.localeCompare(b, "pt-BR")),
+    );
+    const invalido = montarRankingEstados(
+      dados,
+      lerEstadoRankingEstados("#/ranking/estados?ord=xyz"),
+    );
+    expect(invalido.linhas[0]!.uf).toBe("SP");
+  });
+
+  it("sincronizarUrlRankingEstados atualiza ?ord= e preserva ?q=", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const hash = sincronizarUrlRankingEstados(
+      estado({ q: "sul", ordenarPor: "populacao", ordem: "desc" }),
+      { hashAtual: "#/ranking/estados?q=sul", replaceState },
+    );
+    expect(hash).toBe("#/ranking/estados?ord=populacao&q=sul");
+    expect(calls).toEqual(["#/ranking/estados?ord=populacao&q=sul"]);
+
+    calls.length = 0;
+    sincronizarUrlRankingEstados(
+      estado({ q: "sul", ordenarPor: "populacao", ordem: "desc" }),
+      { hashAtual: "#/ranking/estados?ord=populacao&q=sul", replaceState },
+    );
+    expect(calls).toEqual([]);
+
+    sincronizarUrlRankingEstados(estado({ q: "sul" }), {
+      hashAtual: "#/ranking/estados?ord=populacao&q=sul",
+      replaceState,
+    });
+    expect(calls).toEqual(["#/ranking/estados?q=sul"]);
+
+    calls.length = 0;
+    sincronizarUrlRankingEstados(
+      estado({ q: "parana", ordenarPor: "populacao", ordem: "desc" }),
+      { hashAtual: "#/ranking/estados?ord=populacao&q=sul", replaceState },
+    );
+    expect(calls).toEqual(["#/ranking/estados?ord=populacao&q=parana"]);
+  });
+
+  it("página sincroniza ordenação via replaceState (aria-sort)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-ranking-estados.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("aplicarOrdem");
+    expect(pagina).toContain("sincronizarUrlRankingEstados");
+    expect(pagina).toContain("proximaOrdemRankingEstados");
+    expect(pagina).toContain("data-re-ordem");
   });
 });
