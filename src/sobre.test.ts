@@ -139,6 +139,7 @@ describe("página sobre", () => {
     expect(html).toContain(
       "Brasil, Norte, Nordeste, Centro-Oeste, Sudeste, Sul",
     );
+    expect(html).toContain("chips de filtro por tema");
     expect(html).toContain("faixa de resumo do recorte");
     expect(html).toContain(
       "link para a página do estado ou da região quando filtrado",
@@ -206,7 +207,7 @@ describe("página sobre", () => {
 
   it("menciona filtros UF/favoritas em marca/modelo, Só exclusivas no município, país e top 25/CSV em exclusivos", () => {
     expect(html).toContain(
-      "na lista completa de cidades (Ver todas as N cidades), ordenação clicável nos cabeçalhos (com Baixar CSV na ordem ativa), filtros Estado (UF) e Só favoritas",
+      "na lista completa de cidades (Ver todas as N cidades), filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro), ordenação clicável nos cabeçalhos (com Baixar CSV na ordem ativa), filtros Estado (UF) e Só favoritas",
     );
     expect(html).toContain("Ver todas as marcas e Ver todos os modelos");
     expect(html).toContain(
@@ -285,7 +286,7 @@ describe("página sobre", () => {
 
   it("menciona Baixar CSV completo em Destaques com Carros e Motos exclusivos separados", () => {
     expect(html).toContain(
-      "Baixar CSV completo do recorte (todas as seções não vazias, mantendo Carros exclusivos e Motos exclusivas separados)",
+      "Baixar CSV completo do recorte (todas as seções não vazias, mantendo Carros exclusivos e Motos exclusivas separados; respeita ?tema=)",
     );
   });
 
@@ -523,9 +524,11 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, alta potência, coleção, alienação fiduciária e restrição judicial em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, alta potência, coleção, alienação fiduciária, restrição judicial, brancos e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
+    expect(html).toContain("Mais veículos flex (%)");
+    expect(html).toContain("Mais veículos a etanol (%)");
     expect(html).toContain("Mais veículos de alta potência (200+ cv, %)");
     expect(html).toContain(
       "Mais veículos de coleção (por 100 mil hab. / placa preta)",
@@ -534,6 +537,37 @@ describe("página sobre", () => {
       "Mais veículos financiados (alienação fiduciária, %)",
     );
     expect(html).toContain("Mais veículos com restrição judicial (%)");
+    expect(html).toContain("Mais veículos brancos (%)");
+    expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
+  });
+
+  it("menciona chips de tema (?tema=) em Destaques com contagem, aria-pressed e sync CSV/resumo/PNG", () => {
+    expect(html).toContain("chips de filtro por tema (?tema=");
+    expect(html).toContain("Frota e motorização");
+    expect(html).toContain("Tipos de veículo");
+    expect(html).toContain("Perfil e restrições");
+    expect(html).toContain("Marcas e modelos");
+    expect(html).toContain("com contagem e aria-pressed");
+    expect(html).toContain(
+      "sincronizados com Baixar CSV, Copiar resumo e Cartão PNG",
+    );
+    expect(html).toContain("respeita ?tema=");
+  });
+
+  it("menciona filtro instantâneo padronizado nas tabelas (type=search, Limpar filtro, atalho f)", () => {
+    expect(html).toContain("type=&quot;search&quot;");
+    expect(html).toContain("Limpar filtro");
+    expect(html).toContain("insensível a acentos");
+    expect(html).toContain("contagem ao vivo");
+    expect(html).toContain("preserva a posição real");
+    expect(html).toContain("posição mantida no ranking completo");
+    expect(html).toContain("filtro instantâneo por cidade/UF");
+    expect(html).toContain("filtro instantâneo por modelo/marca");
+    expect(html).toContain("mantendo Carros e Motos separados");
+    expect(html).toContain(
+      "a tabela de estados tem filtro instantâneo (type=&quot;search&quot; por nome/UF/região",
+    );
+    expect(html).toContain("<kbd>f</kbd> filtro da tabela");
   });
 
   it("menciona presets Diesel e Alta potência no mapa (10 no total)", () => {
@@ -554,7 +588,7 @@ describe("página sobre", () => {
   it("menciona ordenação clicável e CSV na lista completa de cidades em marca/modelo", () => {
     expect(html).toContain("Ver todas as N cidades");
     expect(html).toContain(
-      "ordenação clicável nos cabeçalhos (com Baixar CSV na ordem ativa), filtros Estado (UF) e Só favoritas",
+      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro), ordenação clicável nos cabeçalhos (com Baixar CSV na ordem ativa), filtros Estado (UF) e Só favoritas",
     );
   });
 
