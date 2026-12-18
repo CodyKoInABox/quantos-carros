@@ -3558,8 +3558,11 @@ input:disabled {
   max-width: 100%;
 }
 
-.rmm-busca {
+.rmm-busca,
+.rmm-controles #rmm-q {
   flex: 1 1 12rem;
+  min-width: 8rem;
+  max-width: 18rem;
 }
 
 .rmm-nota {

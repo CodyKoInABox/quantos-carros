@@ -30,6 +30,7 @@ import {
   csvRankingMM,
   direcaoPadraoColunaRankingMM,
   ehColunaOrdemRankingMM,
+  filtrarLinhasRankingMM,
   hashRankingMM,
   lerEstadoRankingMM,
   lerFiltroExclusivasMM,
@@ -48,6 +49,7 @@ import {
   resumirRankingMM,
   rotuloFiltroExclusivasMM,
   rotuloOrdemAtivaMM,
+  textoContagemRankingMM,
 } from "./ranking-mm";
 import type {
   ColunaOrdemRankingMM,
@@ -267,6 +269,10 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
       (m) =>
         `<option value="${m.valor}"${min === m.valor ? " selected" : ""}>${esc(m.rotulo)}</option>`,
     ).join("");
+  const rotuloBusca =
+    tipoDe(e) === "marcas" ? "Filtrar marca" : "Filtrar modelo ou marca";
+  const placeholderBusca =
+    tipoDe(e) === "marcas" ? "Filtrar marca..." : "Filtrar modelo ou marca...";
   return (
     `<section class="secao rmm" id="rmm"><h3>Explorar o ranking</h3>` +
     faixaPresets(e, uf) +
@@ -275,7 +281,8 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     `<label>Mostrar <select id="rmm-tipo"><option value=""${tipo === "" ? " selected" : ""}>Visão geral</option><option value="marcas"${tipo === "marcas" ? " selected" : ""}>Marcas</option><option value="modelos"${tipo === "modelos" ? " selected" : ""}>Modelos</option></select></label>` +
     `<label>Ordenar por <select id="rmm-ordem" aria-label="Ordenar por"${e.tipo === null ? " disabled" : ""}>${ordens}</select></label>` +
     `<label>Frota mínima <select id="rmm-min"${e.tipo === null ? " disabled" : ""}>${minOpcoes}</select></label>` +
-    `<label class="rmm-busca">Buscar <input type="search" id="rmm-q" value="${esc(e.q)}" placeholder="${tipoDe(e) === "marcas" ? "marca" : "modelo ou marca"}" autocomplete="off"${e.tipo === null ? " disabled" : ""} /></label>` +
+    `<label class="sr-only" for="rmm-q">${esc(rotuloBusca)}</label>` +
+    `<input type="search" id="rmm-q" class="rmm-busca" value="${esc(e.q)}" placeholder="${esc(placeholderBusca)}" aria-label="${esc(rotuloBusca)}" autocomplete="off"${e.tipo === null ? " disabled" : ""} />` +
     `<label>Exclusivas <select id="rmm-exclusivas"${e.tipo === null ? " disabled" : ""}>` +
     `<option value=""${e.exclusivas === false ? " selected" : ""}>Todas</option>` +
     `<option value="carros"${e.exclusivas === "carros" ? " selected" : ""}>Só carros exclusivos</option>` +
@@ -441,19 +448,34 @@ export function ligarVistaMM(
       limite = PASSOS_MM[0]!;
     }
     const itens = tipo === "marcas" ? o.marcas : o.modelos;
-    const { linhas, semValor } = montarRankingMM(itens, e, detalhesCache, tipo);
+    const { linhas: ranking, semValor } = montarRankingMM(
+      itens,
+      e,
+      detalhesCache,
+      tipo,
+    );
+    const filtrando = !!e.q.trim();
+    const linhas = filtrarLinhasRankingMM(ranking, e.q);
     const comDetalhes = detalhesCache !== null && !o.uf;
     const mostradas = linhas.slice(0, limite);
-    const nome = tipo === "marcas" ? "marcas" : "modelos";
     const comparar = linkCompararTop3(tipo, linhas);
     const min = minimoEfetivo(e);
     const rotExc = rotuloFiltroExclusivasMM(e.exclusivas);
+    const contagemBase = textoContagemRankingMM(
+      linhas.length,
+      ranking.length,
+      filtrando,
+      tipo,
+    );
+    const contagem =
+      filtrando && linhas.length > 0
+        ? contagemBase + " (posição mantida no ranking completo)"
+        : contagemBase;
     const resumo =
-      `<p class="rmm-resumo">${formatarInteiro(linhas.length)} ${linhas.length === 1 ? nome.replace(/s$/, "") : nome}` +
-      (min > 0 ? ` com ${formatarInteiro(min)} veículos ou mais` : "") +
+      `<p class="rmm-resumo">${esc(contagem)}` +
+      (min > 0 ? ` · ≥ ${formatarInteiro(min)} veículos` : "") +
       (rotExc ? ` · ${rotExc}` : "") +
       (e.comModelo && tipo === "modelos" ? ` · só com modelo informado` : "") +
-      (e.q ? ` para “${esc(e.q)}”` : "") +
       ` · ${esc(rotuloOrdemAtivaMM(e))}` +
       (semValor
         ? ` · ${formatarInteiro(semValor)} sem idade informada fora da lista`
@@ -491,7 +513,7 @@ export function ligarVistaMM(
         ? `<a class="cmp-link-cidade" href="${esc(comparar)}" data-rmm-comparar>Comparar top 3</a>`
         : "") +
       (linhas.length
-        ? `<button type="button" class="cmp-link-cidade rm-csv" data-rmm-csv>Baixar CSV (${formatarInteiro(linhas.length)})</button>`
+        ? `<button type="button" class="cmp-link-cidade rm-csv" data-rmm-csv title="Baixar a lista em CSV (filtro e ordem ativos)">Baixar CSV (${formatarInteiro(linhas.length)})</button>`
         : "") +
       botaoAleatorio +
       `</div>`;
@@ -501,12 +523,17 @@ export function ligarVistaMM(
         `</thead><tbody>` +
         mostradas.map((l) => linhaHtml(o, tipo, l, e, comDetalhes)).join("") +
         `</tbody></table></div>` +
-        `<p class="rmm-contagem">Mostrando ${formatarInteiro(mostradas.length)} de ${formatarInteiro(linhas.length)}</p>` +
+        (filtrando
+          ? ""
+          : `<p class="rmm-contagem">Mostrando ${formatarInteiro(mostradas.length)} de ${formatarInteiro(linhas.length)}</p>`) +
         (mostradas.length < linhas.length
           ? `<button type="button" class="botao-mais" data-rmm-mais>Mostrar mais</button>`
           : "") +
-        `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha a ordem ativa.</p>`
-      : `<p>Nenhum resultado com esses filtros.</p>`;
+        `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>`
+      : filtrando
+        ? `<p class="rm-vazio">${esc(contagemBase)}. ` +
+          `<button type="button" class="filtro-limpar" data-rmm-limpar>Limpar filtro</button></p>`
+        : `<p>Nenhum resultado com esses filtros.</p>`;
     corpo.innerHTML = resumo + faixaResumo + acoes + tabela;
     sincronizarCacheCartao(e, linhas, comDetalhes);
     montarTextoResumoMM = () =>
@@ -534,6 +561,20 @@ export function ligarVistaMM(
           csvRankingMM(linhas, tipo, comDetalhes),
         ),
       );
+    corpo
+      .querySelector<HTMLButtonElement>("[data-rmm-limpar]")
+      ?.addEventListener("click", () => {
+        const eAtual = estado();
+        if (eAtual.tipo === null) return;
+        const campo = container.querySelector<HTMLInputElement>("#rmm-q");
+        if (campo) campo.value = "";
+        history.replaceState(
+          null,
+          "",
+          hashRankingMM(o.uf, { ...eAtual, q: "" }),
+        );
+        void desenhar().then(() => campo?.focus({ preventScroll: true }));
+      });
     corpo
       .querySelector<HTMLButtonElement>("[data-rmm-modelo-aleatorio]")
       ?.addEventListener("click", () => {
