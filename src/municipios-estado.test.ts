@@ -75,13 +75,24 @@ const nordeste: MunicipioLugar[] = [
   m("2704302", "Maceió", 300, 800_000, "AL"),
 ];
 
-describe("filtrarMunicipiosEstado", () => {
+describe("filtrarMunicipiosEstado / textoContagemMunicipios", () => {
   it("busca sem acento nem caixa", () => {
     const r = filtrarMunicipiosEstado(lista, "sao jose");
     expect(r.map((x) => x.nome)).toEqual(["São José dos Campos"]);
   });
-  it("aceita acentos na consulta", () => {
+  it("aceita acentos e maiúsculas na consulta", () => {
     expect(filtrarMunicipiosEstado(lista, "São Paulo")).toHaveLength(1);
+    expect(
+      filtrarMunicipiosEstado(lista, "SAO PAULO").map((x) => x.nome),
+    ).toEqual(["São Paulo"]);
+    expect(
+      filtrarMunicipiosEstado(lista, "guarulhos").map((x) => x.nome),
+    ).toEqual(["Guarulhos"]);
+  });
+  it("múltiplos termos (ex.: sao jose)", () => {
+    expect(
+      filtrarMunicipiosEstado(lista, "sao jose").map((x) => x.nome),
+    ).toEqual(["São José dos Campos"]);
   });
   it("texto vazio devolve todos (cópia)", () => {
     const r = filtrarMunicipiosEstado(lista, "  ");
@@ -93,6 +104,55 @@ describe("filtrarMunicipiosEstado", () => {
       "São Paulo",
       "São José dos Campos",
     ]);
+  });
+  it("resultado vazio quando nada casa", () => {
+    expect(filtrarMunicipiosEstado(lista, "xyzzy")).toEqual([]);
+    expect(textoContagemMunicipios(0, 0, lista.length, true)).toBe(
+      "Nenhum município corresponde a estes filtros",
+    );
+  });
+  it("texto da contagem com e sem filtro", () => {
+    expect(textoContagemMunicipios(25, 645)).toBe(
+      "Mostrando 25 de 645 municípios",
+    );
+    expect(textoContagemMunicipios(1, 1)).toBe("Mostrando 1 de 1 município");
+    expect(textoContagemMunicipios(2, 2, 645, true)).toBe(
+      "Mostrando 2 de 645 municípios",
+    );
+    expect(textoContagemMunicipios(1, 1, 1, true)).toBe(
+      "Mostrando 1 de 1 município",
+    );
+  });
+  it("sincroniza filtro + ordenação + CSV na ordem ativa", () => {
+    const filtrados = filtrarMunicipiosEstado(lista, "sao");
+    const porTotal = ordenarMunicipiosEstado(filtrados, "total");
+    expect(porTotal.map((x) => x.nome)).toEqual([
+      "São Paulo",
+      "São José dos Campos",
+    ]);
+    const csv = csvMunicipiosEstado(porTotal);
+    const rows = csv.slice(1).trimEnd().split("\r\n");
+    expect(rows[0]).toBe(
+      "posicao;codigo_ibge;municipio;uf;frota_total;populacao;por_mil_hab",
+    );
+    expect(rows[1]).toBe("1;3550308;São Paulo;SP;800;1000;800,0");
+    expect(rows[2]).toBe("2;3549904;São José dos Campos;SP;250;400;625,0");
+    expect(rows).toHaveLength(3);
+
+    const porNome = ordenarMunicipiosEstado(filtrados, "nome");
+    expect(porNome.map((x) => x.nome)).toEqual([
+      "São José dos Campos",
+      "São Paulo",
+    ]);
+    const csvNome = csvMunicipiosEstado(porNome);
+    expect(csvNome.slice(1).trimEnd().split("\r\n")[1]).toBe(
+      "1;3549904;São José dos Campos;SP;250;400;625,0",
+    );
+  });
+  it("não muta a lista original", () => {
+    const orig = lista.map((x) => x.nome);
+    filtrarMunicipiosEstado(lista, "sao");
+    expect(lista.map((x) => x.nome)).toEqual(orig);
   });
 });
 
@@ -390,7 +450,7 @@ describe("paginação", () => {
     expect(limiteInicialMunicipios(10)).toBe(10);
     expect(fatiarMunicipiosEstado(lista, 2)).toHaveLength(2);
   });
-  it("texto da contagem", () => {
+  it("texto da contagem (paginação sem filtro ativo)", () => {
     expect(textoContagemMunicipios(25, 645)).toBe(
       "Mostrando 25 de 645 municípios",
     );
