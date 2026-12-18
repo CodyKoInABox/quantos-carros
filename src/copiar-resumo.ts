@@ -507,6 +507,53 @@ export function resumoTextoComparacaoFrota(
   return linhas.join("\n");
 }
 
+/** Destaque da camada/métrica ativa no mapa (quando ≠ frota total). */
+export interface DestaqueCamadaMapa {
+  /** Ex.: `"Caminhões (%)"`, `"Elétricos e híbridos"`. */
+  rotulo: string;
+  /** Valor já formatado (ex.: `"4,2%"`, `"1,8%"`, `"+45,2%"`). */
+  valor: string;
+}
+
+export interface DadosResumoSelecaoMapa {
+  nome: string;
+  uf: string;
+  /** Mês de referência SENATRAN (`YYYY-MM`). */
+  mes: string;
+  /** Frota total do município (coluna TOTAL). */
+  total: number;
+  /** Veículos por 1.000 hab.; null = omitir. */
+  porMil?: number | null;
+  /**
+   * Camada/métrica ativa quando diferente da frota total.
+   * null/omitido = só frota (preset padrão).
+   */
+  camadaAtiva?: DestaqueCamadaMapa | null;
+  /** URL completa da vista atual do mapa (com hash e query). */
+  url: string;
+}
+
+/**
+ * Texto plano do resumo do município selecionado no mapa (4–5 linhas)
+ * para colar em apps. Inclui a camada ativa quando ela não é a frota total.
+ */
+export function resumoTextoSelecaoMapa(d: DadosResumoSelecaoMapa): string {
+  const linhas: string[] = [];
+  linhas.push(`${d.nome} (${d.uf}) — ${formatarMes(d.mes)}`);
+
+  const partes: string[] = [`${formatarInteiro(d.total)} veículos`];
+  if (d.porMil != null)
+    partes.push(`${formatarPorMil(d.porMil)} por 1.000 hab.`);
+  linhas.push(partes.join(" · "));
+
+  if (d.camadaAtiva)
+    linhas.push(`${d.camadaAtiva.rotulo}: ${d.camadaAtiva.valor}`);
+
+  linhas.push("");
+  linhas.push(d.url);
+  return linhas.join("\n");
+}
+
 export type EscopoResumoRanking =
   "municipios" | "estados" | "marcas" | "modelos";
 
