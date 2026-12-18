@@ -1568,6 +1568,7 @@ function montarTextoResumoDestaques(
   dados: Dados,
   filtro: FiltroDestaques,
   d: DestaquesCalculados,
+  tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
 ): string {
   const comModelo = lerComModeloDoHash(window.location.hash);
   const autos = d.autosPorMil[0] ?? d.autosPorMilGeral;
@@ -1580,6 +1581,7 @@ function montarTextoResumoDestaques(
   return resumoTextoDestaques({
     recorte: rotuloResumoDestaques(filtro, dados.meta.ufs),
     mes: dados.frota.mes,
+    tema,
     autosPorMil: municipioResumo(autos),
     motosPorMil: municipioResumo(d.motosPorMil[0]),
     caminhoesPorMil: municipioResumo(d.caminhoesPorMil[0]),
@@ -1884,7 +1886,8 @@ export function renderizarDestaques(
     const cache = lerCacheCartaoDestaques();
     const d = cache?.destaques ?? inicial;
     const filtroAtual = cache?.filtro ?? filtro;
-    return montarTextoResumoDestaques(dados, filtroAtual, d);
+    const temaAtual = lerTemaDestaques(window.location.hash);
+    return montarTextoResumoDestaques(dados, filtroAtual, d, temaAtual);
   });
 
   void carregarExtras().then(async (extras) => {

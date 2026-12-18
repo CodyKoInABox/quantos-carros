@@ -64,6 +64,7 @@ import {
 import {
   ehRotaDestaques,
   lerFiltroDestaques,
+  lerTemaDestaques,
   montarDestaques,
   temRecorteDestaques,
   type ExtrasDestaques,
@@ -234,9 +235,13 @@ export async function baixarCsvDaPagina(
 ): Promise<boolean> {
   if (ehRotaDestaques(hash)) {
     const filtro = lerFiltroDestaques(hash);
+    const tema = lerTemaDestaques(hash);
     const extras = await extrasDestaquesCsv(filtro);
     const d = montarDestaques(dados, extras, filtro);
-    baixarCsv(nomeArquivoCsvDestaques(filtro), csvDestaques(d, filtro));
+    baixarCsv(
+      nomeArquivoCsvDestaques(filtro, tema),
+      csvDestaques(d, filtro, tema),
+    );
     return true;
   }
   if (ehRotaExclusivos(hash)) {

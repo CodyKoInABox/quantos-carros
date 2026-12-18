@@ -911,3 +911,110 @@ describe("csvDestaques — fatia de automóveis e menor motorização", () => {
     expect(l.some((x) => x.startsWith("Motos exclusivas;"))).toBe(false);
   });
 });
+
+describe("csvDestaques — filtro por tema (?tema=)", () => {
+  const categoriasDe = (linhas: string[]) =>
+    new Set(
+      linhas
+        .slice(1)
+        .map((x) => x.split(";")[0]!)
+        .filter(Boolean),
+    );
+
+  it('"todos" (padrão): igual ao CSV sem tema e nome sem slug', () => {
+    const d = montarDestaques(dados);
+    const completo = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
+    const comTodos = csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "todos");
+    expect(comTodos).toBe(completo);
+    expect(nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "todos")).toBe(
+      "quantos-carros-destaques-brasil.csv",
+    );
+    expect(nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO)).toBe(
+      "quantos-carros-destaques-brasil.csv",
+    );
+  });
+
+  it("tipos-veiculo: só cartões de tipos; nome com slug do tema", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "tipos-veiculo"),
+    );
+    const cats = categoriasDe(l);
+    expect(cats.has("Mais automóveis por 1.000 hab.")).toBe(true);
+    expect(cats.has("Maior fatia de automóveis")).toBe(true);
+    expect(cats.has("Mais motocicletas por 1.000 hab.")).toBe(true);
+    expect(cats.has("Maior fatia de motocicletas")).toBe(true);
+    expect(cats.has("Mais caminhões por 1.000 hab.")).toBe(true);
+    expect(cats.has("Maior fatia de caminhões")).toBe(true);
+    expect(cats.has("Mais ônibus por 1.000 hab.")).toBe(true);
+    expect(cats.has("Maior fatia de ônibus")).toBe(true);
+    expect(cats.has("Mais caminhonetes por 1.000 hab.")).toBe(true);
+    expect(cats.has("Maior fatia de caminhonetes")).toBe(true);
+    // Fora do tema.
+    expect(cats.has("Maior frota")).toBe(false);
+    expect(cats.has("Menor frota")).toBe(false);
+    expect(cats.has("Menos veículos por 1.000 hab.")).toBe(false);
+    expect(
+      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "tipos-veiculo"),
+    ).toBe("quantos-carros-destaques-brasil-tipos-veiculo.csv");
+  });
+
+  it("frota-motorizacao: frota/motorização sem misturar tipos", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "frota-motorizacao"),
+    );
+    const cats = categoriasDe(l);
+    expect(cats.has("Maior frota")).toBe(true);
+    expect(cats.has("Menor frota")).toBe(true);
+    expect(cats.has("Menos veículos por 1.000 hab.")).toBe(true);
+    expect(cats.has("Mais automóveis por 1.000 hab.")).toBe(false);
+    expect(cats.has("Mais motocicletas por 1.000 hab.")).toBe(false);
+    expect(cats.has("Maior fatia de caminhões")).toBe(false);
+    expect(
+      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "frota-motorizacao"),
+    ).toBe("quantos-carros-destaques-brasil-frota-motorizacao.csv");
+  });
+
+  it("combustivel: exclui frota/tipos/marcas; slug no nome com UF/região", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "combustivel"));
+    const cats = categoriasDe(l);
+    // Sem extras de combustível não há linhas desse tema; outros temas ficam fora.
+    expect(cats.has("Maior frota")).toBe(false);
+    expect(cats.has("Mais automóveis por 1.000 hab.")).toBe(false);
+    expect(cats.has("Marcas líderes")).toBe(false);
+    expect(cats.size).toBe(0);
+    expect(
+      nomeArquivoCsvDestaques({ regiao: null, uf: "SC" }, "combustivel"),
+    ).toBe("quantos-carros-destaques-sc-combustivel.csv");
+    expect(
+      nomeArquivoCsvDestaques({ regiao: "sul", uf: null }, "combustivel"),
+    ).toBe("quantos-carros-destaques-sul-combustivel.csv");
+  });
+
+  it("marcas-modelos: sem cartões de município; nome com slug", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "marcas-modelos"),
+    );
+    const cats = categoriasDe(l);
+    // Sem índice MM, marcas/modelos/exclusivos ficam vazios — só cabeçalho.
+    expect(cats.has("Maior frota")).toBe(false);
+    expect(cats.has("Mais automóveis por 1.000 hab.")).toBe(false);
+    expect(cats.size).toBe(0);
+    expect(
+      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "marcas-modelos"),
+    ).toBe("quantos-carros-destaques-brasil-marcas-modelos.csv");
+  });
+
+  it("perfil-restricoes + recorte UF: nome combina uf e tema", () => {
+    const filtro = { regiao: null, uf: "PR" as const };
+    expect(nomeArquivoCsvDestaques(filtro, "perfil-restricoes")).toBe(
+      "quantos-carros-destaques-pr-perfil-restricoes.csv",
+    );
+    expect(nomeArquivoCsvDestaques(filtro, "todos")).toBe(
+      "quantos-carros-destaques-pr.csv",
+    );
+  });
+});
