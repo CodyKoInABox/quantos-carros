@@ -2,12 +2,14 @@
 
 import type { Dados } from "./dados";
 import {
+  formatarCompacto,
   formatarData,
   formatarDecimal,
   formatarInteiro,
   formatarMes,
   formatarPorMil,
 } from "./format";
+import { estadosFrotaParecida, type EstadoFrota } from "./estados-parecidos";
 import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
 import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
@@ -1006,6 +1008,47 @@ function cartaoOutroEstado(e: OutroEstadoRegiao): string {
 }
 
 /**
+ * Chips de estados vizinhos no ranking nacional por frota.
+ * Só em `#/estado/<uf>` (não na página de região).
+ */
+function secaoEstadosFrotaParecida(c: Contexto): string {
+  if (c.lugar.tipo !== "estado") return "";
+  const porUf = resumoPorUf(c.dados);
+  const atualResumo = porUf.get(c.lugar.chave);
+  if (!atualResumo) return "";
+
+  const atual: EstadoFrota = {
+    uf: atualResumo.uf,
+    nome: atualResumo.nome,
+    total: atualResumo.total,
+  };
+  const todos: EstadoFrota[] = [...porUf.values()].map((r) => ({
+    uf: r.uf,
+    nome: r.nome,
+    total: r.total,
+  }));
+  const r = estadosFrotaParecida(atual, todos);
+  if (!r.vizinhas.length) return "";
+
+  const chips = r.vizinhas
+    .map(
+      (v) =>
+        `<a class="exc-vizinha-chip" href="${esc(hashEstado(v.uf))}">${esc(v.nome)} (${esc(v.uf)}, ${esc(formatarCompacto(v.total))})</a>`,
+    )
+    .join("");
+  const comparar = r.compararSemelhantes
+    ? `<a class="cmp-link-cidade" href="${esc(r.compararSemelhantes)}">Comparar com semelhantes</a>`
+    : "";
+  return (
+    `<section class="secao exc-vizinhas">` +
+    `<h3>Estados de frota parecida</h3>` +
+    `<div class="exc-vizinhas-chips">${chips}</div>` +
+    (comparar ? `<p class="exc-vizinhas-acoes">${comparar}</p>` : "") +
+    `</section>`
+  );
+}
+
+/**
  * Seção "Outros estados do/da <Região>" só em `#/estado/<uf>`.
  * Reaproveita as classes `pp-*` (claro, escuro e impressão).
  */
@@ -1114,6 +1157,7 @@ function secaoMunicipios(c: Contexto): string {
   if (lugar.tipo === "estado" && lugar.chave === "DF") {
     return (
       secaoOutrosEstadosDaRegiao(c) +
+      secaoEstadosFrotaParecida(c) +
       `<div class="lug-lista-municipios" data-lista-municipios></div>`
     );
   }
@@ -1127,7 +1171,9 @@ function secaoMunicipios(c: Contexto): string {
   const onde = lugar.tipo === "regiao" ? "da região" : "do estado";
   const listaCompleta = `<div class="lug-lista-municipios" data-lista-municipios></div>`;
   return (
-    (lugar.tipo === "estado" ? secaoOutrosEstadosDaRegiao(c) : "") +
+    (lugar.tipo === "estado"
+      ? secaoOutrosEstadosDaRegiao(c) + secaoEstadosFrotaParecida(c)
+      : "") +
     estados +
     outrasRegioes +
     `<section class="secao"><h3>Municípios ${onde} com mais veículos</h3>` +
