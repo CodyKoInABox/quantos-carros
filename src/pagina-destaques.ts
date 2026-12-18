@@ -6,10 +6,19 @@ import { esc } from "./html";
 import { linkMapa } from "./municipio";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoDestaques,
+} from "./copiar-resumo";
 import { botaoImprimir } from "./imprimir";
 import { botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
-import { atualizarCacheCartaoDestaques } from "./cartao-destaques-png";
+import {
+  atualizarCacheCartaoDestaques,
+  lerCacheCartaoDestaques,
+} from "./cartao-destaques-png";
+import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
 import { hashExclusivos } from "./exclusivos";
@@ -1079,6 +1088,63 @@ function guardarCacheCartao(
   });
 }
 
+/** Rótulo do recorte no título do Copiar resumo. */
+function rotuloResumoDestaques(
+  filtro: FiltroDestaques,
+  ufs: Record<string, string>,
+): string {
+  if (filtro.uf) {
+    const nome = ufs[filtro.uf] ?? filtro.uf;
+    return `${nome} (${filtro.uf})`;
+  }
+  const rotulo = rotuloRecorteDestaques(filtro, ufs);
+  return rotulo ?? "Brasil";
+}
+
+function municipioResumo(
+  r: RecordeMunicipio | null | undefined,
+): { nome: string; uf: string; valor: number } | null {
+  if (!r) return null;
+  return { nome: r.nome, uf: r.uf, valor: r.valor };
+}
+
+/** Monta o texto do Copiar resumo a partir do cache/atual da página. */
+function montarTextoResumoDestaques(
+  dados: Dados,
+  filtro: FiltroDestaques,
+  d: DestaquesCalculados,
+): string {
+  const comModelo = lerComModeloDoHash(window.location.hash);
+  const autos = d.autosPorMil[0] ?? d.autosPorMilGeral;
+  const modelo =
+    (comModelo
+      ? d.modelos.find((m) => !eModeloSemInformacao(m))
+      : d.modelos[0]) ?? null;
+  const carro = d.exclusivasCarros[0] ?? null;
+  const moto = d.exclusivasMotos[0] ?? null;
+  return resumoTextoDestaques({
+    recorte: rotuloResumoDestaques(filtro, dados.meta.ufs),
+    mes: dados.frota.mes,
+    autosPorMil: municipioResumo(autos),
+    motosPorMil: municipioResumo(d.motosPorMil[0]),
+    caminhoesPorMil: municipioResumo(d.caminhoesPorMil[0]),
+    crescimento: municipioResumo(d.crescimento[0]),
+    marcaLider: d.marcas[0]
+      ? { nome: d.marcas[0].nome, total: d.marcas[0].total }
+      : null,
+    modeloLider: modelo
+      ? {
+          nome: `${modelo.marcaNome} ${modelo.nome}`,
+          total: modelo.total,
+        }
+      : null,
+    carroExclusivo: carro ? { nome: carro.nome, total: carro.total } : null,
+    motoExclusiva: moto ? { nome: moto.nome, total: moto.total } : null,
+    comModelo,
+    url: window.location.href,
+  });
+}
+
 function redesenhar(
   container: HTMLElement,
   d: DestaquesCalculados,
@@ -1219,7 +1285,7 @@ export function renderizarDestaques(
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Recordes calculados a partir da frota registrada · ` +
-    `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
+    `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `<button type="button" class="copiar-link" data-dst-municipio-aleatorio title="Abrir um município aleatório deste recorte">Município aleatório</button> · ` +
     `Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     controles(dados, filtro) +
@@ -1248,6 +1314,12 @@ export function renderizarDestaques(
   document.title = tituloPagina(titulo);
   ligarControles(container, dados, filtro);
   guardarCacheCartao(dados, inicial, filtro);
+  conectarCopiarResumo(container, () => {
+    const cache = lerCacheCartaoDestaques();
+    const d = cache?.destaques ?? inicial;
+    const filtroAtual = cache?.filtro ?? filtro;
+    return montarTextoResumoDestaques(dados, filtroAtual, d);
+  });
 
   void carregarExtras().then(async (extras) => {
     if (id !== renderAtual) return;
