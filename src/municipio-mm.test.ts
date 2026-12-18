@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BOM_UTF8 } from "./csv";
 import {
@@ -18,6 +19,7 @@ import {
   ordenarMmMun,
   proximaOrdemMmMun,
   sincronizarUrlMmMun,
+  slugBuscaMmMun,
   textoContagemMmMun,
   topsMmMunicipio,
 } from "./municipio-mm";
@@ -350,6 +352,36 @@ describe("csvMmMun / nomeArquivoCsvMmMun / topsMmMunicipio", () => {
     ).toBe("quantos-carros-sao-paulo-sp-modelos-com-modelo.csv");
   });
 
+  it("inclui slug da busca ?q_marcas=/?q_modelos= e combina com com_modelo", () => {
+    expect(nomeArquivoCsvMmMun("sao-paulo", "SP", "marca", { busca: "" })).toBe(
+      "quantos-carros-sao-paulo-sp-marcas.csv",
+    );
+    expect(
+      nomeArquivoCsvMmMun("sao-paulo", "SP", "marca", { busca: "   " }),
+    ).toBe("quantos-carros-sao-paulo-sp-marcas.csv");
+    expect(
+      nomeArquivoCsvMmMun("sao-paulo", "SP", "marca", {
+        busca: "  São José  ",
+      }),
+    ).toBe("quantos-carros-sao-paulo-sp-marcas-sao-jose.csv");
+    expect(
+      nomeArquivoCsvMmMun("sao-paulo", "SP", "marca", {
+        busca: "Fiat!",
+      }),
+    ).toBe("quantos-carros-sao-paulo-sp-marcas-fiat.csv");
+    expect(
+      nomeArquivoCsvMmMun("sao-paulo", "SP", "modelo", {
+        comModelo: true,
+        busca: "Uno",
+      }),
+    ).toBe("quantos-carros-sao-paulo-sp-modelos-com-modelo-uno.csv");
+    expect(
+      nomeArquivoCsvMmMun("curitiba", "PR", "modelo", {
+        busca: "  Honda CG  ",
+      }),
+    ).toBe("quantos-carros-curitiba-pr-modelos-honda-cg.csv");
+  });
+
   it("marcas e modelos: CSV acompanha a ordem ativa (nome A–Z)", () => {
     const linhas: LinhaMmMun[] = [
       {
@@ -575,6 +607,32 @@ describe("filtrarMmMun / textoContagemMmMun", () => {
     expect(todas).toEqual(base);
     expect(todas).not.toBe(base);
     expect(filtrarMmMun(base, "xyzzy-modelo")).toEqual([]);
+  });
+
+  it("slugBuscaMmMun: seguro, curto e vazio sem consulta", () => {
+    expect(slugBuscaMmMun("")).toBe("");
+    expect(slugBuscaMmMun("   ")).toBe("");
+    expect(slugBuscaMmMun("fiat")).toBe("fiat");
+    expect(slugBuscaMmMun("São José!")).toBe("sao-jose");
+    expect(slugBuscaMmMun("  Honda CG  ")).toBe("honda-cg");
+    const longo = "a".repeat(80);
+    expect(slugBuscaMmMun(longo).length).toBeLessThanOrEqual(40);
+  });
+
+  it("0 linhas: desabilita [data-mun-*-csv] e passa busca ao nome", () => {
+    expect(filtrarMmMun(base, "xyzzy-modelo")).toEqual([]);
+    const src = readFileSync(
+      new URL("./municipio-mm.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain("data-mun-marcas-csv");
+    expect(src).toContain("data-mun-modelos-csv");
+    expect(src).toContain("csvBtn.disabled = corpo.ordenadas.length === 0");
+    expect(src).toContain("busca");
+    expect(src).toContain(
+      "nomeArquivoCsvMmMun(slug, uf, tipo, { comModelo, busca })",
+    );
+    expect(src).toContain("botaoCsvTabela(attrCsv, csvDisabled)");
   });
 
   it("não muta a lista original", () => {

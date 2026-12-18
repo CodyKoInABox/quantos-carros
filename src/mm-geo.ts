@@ -409,21 +409,39 @@ export function csvCidadesMM(linhas: readonly LinhaCidadeMM[]): string {
   return gerarCsv(COLUNAS_CSV_CIDADES_MM, rows);
 }
 
-/** Nome do arquivo CSV da lista de cidades (marca ou modelo). */
+/**
+ * Slug seguro/curto da busca textual para nomes de arquivo CSV.
+ * Vazio quando a consulta está em branco. Ex.: `"São José"` → `"sao-jose"`.
+ */
+export function slugBuscaMmCidades(consulta: string, maxLen = 40): string {
+  const s = slugNome(consulta.trim());
+  if (!s) return "";
+  if (s.length <= maxLen) return s;
+  return s.slice(0, maxLen).replace(/-+$/, "");
+}
+
+/**
+ * Nome do arquivo CSV da lista de cidades (marca ou modelo).
+ * Com busca (`?q=`), acrescenta o slug no final (ex.: `…-cidades-campinas.csv`).
+ * Sem busca (omitida/vazia): comportamento idêntico ao anterior.
+ */
 export function nomeArquivoCsvCidadesMM(opcoes: {
   tipo: "marca" | "modelo";
   marcaSlug: string;
   modeloSlug?: string;
   comModelo?: boolean;
+  busca?: string;
 }): string {
   const marca = slugNome(opcoes.marcaSlug);
   const sufixo = opcoes.comModelo ? "-com-modelo" : "";
+  const slugBusca = slugBuscaMmCidades(opcoes.busca ?? "");
+  const sufixoBusca = slugBusca ? `-${slugBusca}` : "";
   if (opcoes.tipo === "marca")
-    return `quantos-carros-marca-${marca}-cidades${sufixo}.csv`;
+    return `quantos-carros-marca-${marca}-cidades${sufixo}${sufixoBusca}.csv`;
   return (
     `quantos-carros-modelo-${marca}-` +
     slugNome(opcoes.modeloSlug ?? "") +
-    `-cidades${sufixo}.csv`
+    `-cidades${sufixo}${sufixoBusca}.csv`
   );
 }
 
