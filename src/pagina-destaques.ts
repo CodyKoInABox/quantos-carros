@@ -76,6 +76,7 @@ import {
   SLUG_ETANOL,
   SLUG_FLEX,
   SLUG_GASOLINA,
+  SLUG_PRETA,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
   SLUG_SEM_RESTRICAO,
@@ -1553,6 +1554,26 @@ function htmlEvolucao(
         "Mais veículos brancos (%)",
         "Carregando o perfil de cor…",
       );
+  const pretos = corMapaPronto
+    ? cartaoPodio({
+        id: "pretos",
+        titulo: "Mais veículos pretos (%)",
+        linhas: d.pretos,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação da cor Preta (slug ${SLUG_PRETA}) na frota do município, dividida pela frota total da dimensão cor (todas as cores, inclusive sem informação — mesmo critério de combustível).`,
+          notaPisoRecorte(d.pretos, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "cor", SLUG_PRETA, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "pretos",
+        "Mais veículos pretos (%)",
+        "Carregando o perfil de cor…",
+      );
   const pesados = eixosPronto
     ? cartaoPodio({
         id: "pesados",
@@ -1602,6 +1623,7 @@ function htmlEvolucao(
     seTema(tema, "restricao-roubo-furto", rouboFurto) +
     seTema(tema, "sem-restricao", semRestricao) +
     seTema(tema, "brancos", brancos) +
+    seTema(tema, "pretos", pretos) +
     seTema(tema, "pesados", pesados) +
     seTema(tema, "cor-predominante", cor) +
     seTema(tema, "combustivel-predominante", comb)

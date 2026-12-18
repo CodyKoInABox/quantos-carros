@@ -115,6 +115,7 @@ export type IdCartaoDestaque =
   | "restricao-roubo-furto"
   | "sem-restricao"
   | "brancos"
+  | "pretos"
   | "pesados"
   | "cor-predominante"
   | "combustivel-predominante"
@@ -191,6 +192,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
     secao: "evolucao",
   },
   { id: "brancos", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "pretos", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "pesados", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "cor-predominante", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "combustivel-predominante", tema: "combustivel", secao: "evolucao" },
@@ -550,6 +552,10 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
     titulo: "Mais veículos brancos (%)",
     sinonimos: ["brancos", "cor branca"],
   },
+  pretos: {
+    titulo: "Mais veículos pretos (%)",
+    sinonimos: ["pretos", "cor preta"],
+  },
   pesados: {
     titulo: "Mais veículos pesados (3+ eixos, %)",
     sinonimos: ["pesados", "eixos"],
@@ -701,6 +707,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.semRestricao);
     case "brancos":
       return textoMunicipiosBusca(d.brancos);
+    case "pretos":
+      return textoMunicipiosBusca(d.pretos);
     case "pesados":
       return textoMunicipiosBusca(d.pesados);
     case "cor-predominante":
@@ -1082,6 +1090,12 @@ export interface DestaquesCalculados {
    * sem informação), igual ao critério de combustível/potência.
    */
   brancos: RecordeMunicipio[];
+  /**
+   * Mais veículos pretos (%) — categoria `preta` em cor (≥ 50 mil hab.).
+   * Denominador = frota total da dimensão cor (todas as cores, inclusive
+   * sem informação), igual ao critério de combustível/potência / brancos.
+   */
+  pretos: RecordeMunicipio[];
   /**
    * Mais veículos pesados (3+ eixos, %) — soma de `3`, `4` e `5-ou-mais`
    * (≥ 50 mil hab.). Denominador = frota total da dimensão eixos (todas as
@@ -1468,6 +1482,9 @@ export const SLUG_SEM_RESTRICAO = "sem-restricao";
 
 /** Cor Branca em `dim/meta.json` → dimensão `cor`. */
 export const SLUG_BRANCA = "branca";
+
+/** Cor Preta em `dim/meta.json` → dimensão `cor`. */
+export const SLUG_PRETA = "preta";
 
 /**
  * Faixas de veículos pesados (3+ eixos) em `dim/meta.json` → `eixos`.
@@ -2455,6 +2472,18 @@ export function montarDestaques(
         )
       : [];
 
+  const pretos =
+    extras.cor != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.cor.mapa,
+          extras.cor.categorias,
+          [SLUG_PRETA],
+          3,
+          f,
+        )
+      : [];
+
   const pesados =
     extras.eixos != null
       ? topPorPctCombustivel(
@@ -2547,6 +2576,7 @@ export function montarDestaques(
     restricaoRouboFurto,
     semRestricao,
     brancos,
+    pretos,
     pesados,
     marcas,
     modelos,
