@@ -8,7 +8,8 @@
  * "t" alterna o tema claro/escuro, "l" copia o link da página,
  * "r" copia o resumo da página ou cidade selecionada,
  * "c" baixa o CSV e "p" o cartão PNG da visão atual (quando visíveis),
- * "i" inverte a ordem do comparador e "s" sorteia um duelo (quando visíveis).
+ * "i" inverte a ordem do comparador, "s" sorteia um duelo e "m" alterna
+ * Ignorar "Sem modelo informado" (quando visíveis).
  * Também o botão "Cidade aleatória", que leva a um município sorteado.
  */
 
@@ -187,8 +188,9 @@ export function deveBaixarCartaoPng(
 
 /**
  * "f" / "F" foca o filtro de tabela da página atual. Livre: não conflita com
- * "/", "?", Esc, "a"/"t"/"l"/"r"/"c"/"p"/"i"/"s" nem com o acorde "g" (segundas
- * teclas m/b/r/u/e/c/d/x/s). Com o acorde "g" pendente, cede e não dispara.
+ * "/", "?", Esc, "a"/"t"/"l"/"r"/"c"/"p"/"i"/"s"/"m" nem com o acorde "g"
+ * (segundas teclas m/b/r/u/e/c/d/x/s). Com o acorde "g" pendente, cede e não
+ * dispara.
  */
 export function deveFocarFiltroTabela(
   ev: TeclaAtalho,
@@ -233,6 +235,55 @@ export function deveSortearDuelo(
   if (ev.key !== "s" && ev.key !== "S") return false;
   if (temModificadorAtalho(ev) || ev.shiftKey) return false;
   return !ehCampoDeTexto(alvo);
+}
+
+/**
+ * "m" / "M" alterna Ignorar "Sem modelo informado" (`?com_modelo=1`).
+ * Com o acorde "g" pendente, cede para "g m" (Mapa); também ignora
+ * modificadores e campos editáveis.
+ */
+export function deveAlternarComModelo(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+  acordeGPendente = false,
+): boolean {
+  if (acordeGPendente) return false;
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "m" && ev.key !== "M") return false;
+  if (temModificadorAtalho(ev) || ev.shiftKey) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
+/**
+ * Controles do filtro `?com_modelo=1` nas páginas que o exibem:
+ * ranking (`#rmm-com-modelo`), marca (`#mm-com-modelo`), exclusivos
+ * (`#exc-com-modelo`), comparar/marcas (`#cmp-mm-com-modelo`), além de
+ * `[data-com-modelo]` (checkbox, botão ou link).
+ */
+export const SELETOR_COM_MODELO =
+  "#rmm-com-modelo, #mm-com-modelo, #exc-com-modelo, #cmp-mm-com-modelo, [data-com-modelo]";
+
+/**
+ * Primeiro controle de Ignorar "Sem modelo informado" visível e habilitado
+ * (checkbox, botão ou link), ou null.
+ */
+export function controleComModeloVisivel(
+  doc: Document = document,
+): HTMLElement | null {
+  for (const el of doc.querySelectorAll<HTMLElement>(SELETOR_COM_MODELO)) {
+    if (!elementoVisivel(el)) continue;
+    if ((el as HTMLInputElement | HTMLButtonElement).disabled) continue;
+    return el;
+  }
+  return null;
+}
+
+/**
+ * Aciona o controle de Ignorar "Sem modelo informado" visível. Se não houver
+ * controle visível e habilitado, não faz nada.
+ */
+export function acionarComModelo(doc: Document = document): void {
+  controleComModeloVisivel(doc)?.click();
 }
 
 /** Primeiro botão `[data-inverter-ordem]` visível e habilitado, ou null. */
@@ -452,6 +503,10 @@ const LINHAS_AJUDA: ReadonlyArray<{
   { teclas: ["p"], texto: "Baixar cartão PNG da visão atual" },
   { teclas: ["i"], texto: "Inverter ordem no comparador" },
   { teclas: ["s"], texto: "Sortear duelo no comparador" },
+  {
+    teclas: ["m"],
+    texto: 'Alternar Ignorar "Sem modelo informado"',
+  },
   { teclas: ["g", "m"], texto: "Ir para o Mapa" },
   { teclas: ["g", "b"], texto: "Ir para o Brasil" },
   { teclas: ["g", "r"], texto: "Ir para Ranking de marcas e modelos" },
@@ -521,7 +576,7 @@ interface DialogoAjuda extends HTMLElement {
   close(): void;
 }
 
-/** Liga os atalhos "/", "f", "Esc", "?", "a", "t", "l", "r", "c", "p", "i", "s", "g …" e a janela de ajuda. */
+/** Liga os atalhos "/", "f", "Esc", "?", "a", "t", "l", "r", "c", "p", "i", "s", "m", "g …" e a janela de ajuda. */
 export function ligarAtalhos(
   opcoes: OpcoesAtalhos,
   doc: Document = document,
@@ -754,6 +809,17 @@ export function ligarAtalhos(
       ev.preventDefault();
       limparAcorde();
       acionarSortearDuelo(doc);
+      return;
+    }
+
+    if (
+      deveAlternarComModelo(ev, alvo, acordeGPendente) &&
+      !ajudaAberta() &&
+      controleComModeloVisivel(doc)
+    ) {
+      ev.preventDefault();
+      limparAcorde();
+      acionarComModelo(doc);
       return;
     }
 
