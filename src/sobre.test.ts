@@ -207,6 +207,7 @@ describe("página sobre", () => {
     expect(html).toContain(
       "por porte populacional, com comparação 1×1 e atalho para #/comparar/estados",
     );
+    expect(html).toContain("Estados de frota parecida");
     expect(html).toContain("Outras regiões do Brasil");
     expect(html).toContain(
       "chips por frota total e atalho Comparar regiões para #/comparar/regioes",
@@ -220,9 +221,30 @@ describe("página sobre", () => {
     expect(html).toContain("Outros modelos da marca");
     expect(html).toContain("Comparar modelos da marca");
     expect(html).toContain("link para #/marca/");
+    expect(html).toContain("Modelos de porte parecido");
+    expect(html).toContain(
+      "outras marcas, ignorando &quot;Sem modelo informado&quot;",
+    );
     expect(html).toContain("origem clicável para #/exclusivos?pais=");
     expect(html).toContain("país de origem (clicável para #/exclusivos?pais=");
     expect(html).toContain("também nos cartões de #/exclusivos");
+  });
+
+  it("menciona Município aleatório, Outro município, Cidade aleatória e Frota parecida no estado", () => {
+    expect(html).toContain("Município aleatório no recorte ativo");
+    expect(html).toContain(
+      "Município aleatório (omitido em UFs com 1 município",
+    );
+    expect(html).toContain("Outro município");
+    expect(html).toContain("botão Cidade aleatória");
+    expect(html).toContain("Frota parecida no estado");
+    expect(html).toContain("Comparar com semelhantes");
+  });
+
+  it("menciona Por região nas páginas de marca e modelo com Comparar top 3 regiões", () => {
+    expect(html).toContain(
+      "Por região lista as 5 macrorregiões (total, %, por 100 mil hab. e Comparar top 3 regiões)",
+    );
   });
 
   it("menciona países na busca do topo e Modelos mais comuns neste recorte em exclusivos", () => {
@@ -248,7 +270,7 @@ describe("página sobre", () => {
     expect(html).not.toContain("8 países");
   });
 
-  it('menciona Ignorar "Sem modelo informado" (?com_modelo=1) em exclusivos, marca e ranking', () => {
+  it('menciona Ignorar "Sem modelo informado" (?com_modelo=1) em exclusivos, marca, ranking e comparar/marcas', () => {
     expect(html).toContain("Ignorar &quot;Sem modelo informado&quot;");
     expect(html).toContain("?com_modelo=1");
     expect(html).toContain(
@@ -259,6 +281,15 @@ describe("página sobre", () => {
     );
     expect(html).toContain("só quando a marca tem entradas genéricas");
     expect(html).toContain("na aba Modelos Ignorar");
+    expect(html).toContain(
+      "em #/comparar/marcas, Ignorar &quot;Sem modelo informado&quot; (?com_modelo=1, refletido em totais, CSV e cartão PNG)",
+    );
+    expect(html).toContain(
+      "propaga nos links para #/marca e #/comparar/marcas",
+    );
+    expect(html).toContain(
+      "propaga nos links para #/comparar/marcas e #/exclusivos",
+    );
   });
 
   it("menciona Estados líderes por 100 mil, CSV de estados, Por região e Anos de fabricação em exclusivos", () => {
