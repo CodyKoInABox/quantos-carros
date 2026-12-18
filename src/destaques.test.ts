@@ -5,7 +5,7 @@ import {
   COLUNAS_DESTAQUES,
   csvDestaques,
   nomeArquivoCsvDestaques,
-} from "./csv-paginas";
+} from "./destaques-csv";
 import type { Dados, Frota, Meta, Municipios } from "./dados";
 import {
   NOME_SEM_MODELO_INFORMADO,
@@ -1345,7 +1345,10 @@ describe("resiliência a dados faltando", () => {
 
 describe("csvDestaques e nomeArquivoCsvDestaques", () => {
   const linhasDe = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
-  const metaUfs = { ufs: meta.ufs };
+  const celulas = (linha: string) => {
+    // Separação simples suficiente para as asserções (sem ; dentro de aspas).
+    return linha.split(";");
+  };
 
   it("nome do arquivo conforme Brasil, UF e região", () => {
     expect(nomeArquivoCsvDestaques()).toBe(
@@ -1354,11 +1357,17 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     expect(nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO)).toBe(
       "quantos-carros-destaques-brasil.csv",
     );
+    expect(nomeArquivoCsvDestaques({ regiao: null, uf: "SC" })).toBe(
+      "quantos-carros-destaques-sc.csv",
+    );
     expect(nomeArquivoCsvDestaques({ regiao: null, uf: "PR" })).toBe(
       "quantos-carros-destaques-pr.csv",
     );
+    expect(nomeArquivoCsvDestaques({ regiao: "sul", uf: null })).toBe(
+      "quantos-carros-destaques-sul.csv",
+    );
     expect(nomeArquivoCsvDestaques({ regiao: "nordeste", uf: null })).toBe(
-      "quantos-carros-destaques-regiao-nordeste.csv",
+      "quantos-carros-destaques-nordeste.csv",
     );
     // UF tem precedência sobre região.
     expect(nomeArquivoCsvDestaques({ regiao: "sul", uf: "PR" })).toBe(
@@ -1368,53 +1377,109 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
 
   it("Brasil: BOM UTF-8, colunas e categorias base (sem extras)", () => {
     const d = montarDestaques(dados);
-    const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO, metaUfs);
+    const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     const l = linhasDe(csv);
     expect(l[0]).toBe(COLUNAS_DESTAQUES.join(";"));
     expect(l.some((x) => x.startsWith("Maior frota;1;"))).toBe(true);
     expect(l.some((x) => x.startsWith("Menor frota;1;"))).toBe(true);
-    expect(l.some((x) => x.startsWith("Automóveis por 1.000 hab.;1;"))).toBe(
+    expect(
+      l.some((x) => x.startsWith("Mais automóveis por 1.000 hab.;1;")),
+    ).toBe(true);
+    expect(
+      l.some((x) => x.startsWith("Mais motocicletas por 1.000 hab.;1;")),
+    ).toBe(true);
+    expect(l.some((x) => x.startsWith("Maior fatia de motocicletas;1;"))).toBe(
       true,
     );
-    expect(l.some((x) => x.startsWith("Motocicletas por 1.000 hab.;1;"))).toBe(
-      true,
-    );
-    expect(l.some((x) => x.startsWith("% de motocicletas na frota;1;"))).toBe(
-      true,
-    );
-    expect(l.some((x) => x.includes(";Brasil"))).toBe(true);
+    // Sem extras: marcas/modelos/crescimento/elétricos ficam de fora.
     expect(l.some((x) => x.startsWith("Maior crescimento"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais elétricos"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Marcas líderes;"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Carros exclusivos;"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Motos exclusivas;"))).toBe(false);
   });
 
-  it("com extras: inclui crescimento e elétricos", () => {
+  it("com extras: inclui crescimento, elétricos, marcas, modelos e exclusivos", () => {
     const d = montarDestaques(dados, extras);
-    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, metaUfs));
-    expect(l.some((x) => x.startsWith("Maior crescimento 2013→2026;1;"))).toBe(
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
+    expect(
+      l.some((x) => x.startsWith("Maior crescimento 2013 → 2026;1;")),
+    ).toBe(true);
+    expect(
+      l.some((x) => x.startsWith("Mais elétricos e híbridos (%);1;")),
+    ).toBe(true);
+    expect(
+      l.filter((x) => x.startsWith("Maior crescimento 2013 → 2026;")).length,
+    ).toBe(3);
+    expect(
+      l.filter((x) => x.startsWith("Mais elétricos e híbridos (%);")).length,
+    ).toBe(3);
+
+    expect(l.some((x) => x.startsWith("Marcas líderes;1;"))).toBe(true);
+    expect(l.some((x) => x.startsWith("Modelos líderes;1;"))).toBe(true);
+    expect(l.some((x) => x.startsWith("Cor predominante;1;"))).toBe(true);
+    expect(l.some((x) => x.startsWith("Combustível predominante;1;"))).toBe(
       true,
     );
-    expect(l.some((x) => x.startsWith("Mais elétricos;1;"))).toBe(true);
-    expect(
-      l.filter((x) => x.startsWith("Maior crescimento 2013→2026;")).length,
-    ).toBe(3);
-    expect(l.filter((x) => x.startsWith("Mais elétricos;")).length).toBe(3);
+
+    // Carros e motos exclusivos: categorias sempre separadas.
+    expect(l.some((x) => x.startsWith("Carros exclusivos;"))).toBe(true);
+    expect(l.some((x) => x.startsWith("Motos exclusivas;"))).toBe(true);
+    expect(l.some((x) => x.startsWith("Marcas exclusivas;"))).toBe(false);
+    const carros = l.filter((x) => x.startsWith("Carros exclusivos;"));
+    const motos = l.filter((x) => x.startsWith("Motos exclusivas;"));
+    expect(carros.length).toBeGreaterThan(0);
+    expect(motos.length).toBeGreaterThan(0);
+    expect(carros.length).toBe(d.exclusivasCarros.length);
+    expect(motos.length).toBe(d.exclusivasMotos.length);
   });
 
-  it("recorte por UF e região no escopo e no arquivo", () => {
+  it("recorte por UF e região: só municípios do escopo + cartões nacionais", () => {
     const filtroPr = { regiao: null, uf: "PR" as const };
     const dPr = montarDestaques(dados, extras, filtroPr);
-    const lPr = linhasDe(csvDestaques(dPr, filtroPr, metaUfs));
-    expect(lPr.every((x, i) => i === 0 || x.endsWith(";Paraná"))).toBe(true);
-    expect(lPr.some((x) => x.includes(";PR;"))).toBe(true);
+    const lPr = linhasDe(csvDestaques(dPr, filtroPr));
+    // Municípios do podio carregam UF no Detalhe.
+    const munPr = lPr.filter(
+      (x) =>
+        x.startsWith("Maior frota;") ||
+        x.startsWith("Menor frota;") ||
+        x.startsWith("Mais automóveis por 1.000 hab.;") ||
+        x.startsWith("Mais motocicletas por 1.000 hab.;") ||
+        x.startsWith("Maior fatia de motocicletas;"),
+    );
+    expect(munPr.length).toBeGreaterThan(0);
+    for (const x of munPr) {
+      const c = celulas(x);
+      expect(c[3]).toBe("PR");
+    }
+    // Marcas nacionais continuam presentes mesmo com recorte UF.
+    expect(lPr.some((x) => x.startsWith("Marcas líderes;"))).toBe(true);
+    expect(lPr.some((x) => x.startsWith("Carros exclusivos;"))).toBe(true);
+    expect(lPr.some((x) => x.startsWith("Motos exclusivas;"))).toBe(true);
 
     const filtroNe = { regiao: "nordeste" as const, uf: null };
     const dNe = montarDestaques(dados, extras, filtroNe);
-    const lNe = linhasDe(csvDestaques(dNe, filtroNe, metaUfs));
-    expect(lNe.every((x, i) => i === 0 || x.endsWith(";Região Nordeste"))).toBe(
-      true,
+    const lNe = linhasDe(csvDestaques(dNe, filtroNe));
+    const munNe = lNe.filter((x) => x.startsWith("Maior frota;"));
+    expect(munNe.length).toBe(1);
+    const ufsNordeste = new Set(
+      REGIOES.find((r) => r.slug === "nordeste")!.ufs,
     );
+    expect(ufsNordeste.has(celulas(munNe[0]!)[3]!)).toBe(true);
+  });
+
+  it("modelo leva a marca no Detalhe; marca deixa Detalhe vazio", () => {
+    const d = montarDestaques(dados, extras);
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
+    const marca = l.find((x) => x.startsWith("Marcas líderes;1;"));
+    const modelo = l.find((x) => x.startsWith("Modelos líderes;1;"));
+    expect(marca).toBeDefined();
+    expect(modelo).toBeDefined();
+    expect(celulas(marca!)[3]).toBe("");
+    expect(celulas(modelo!)[2]).toBe(d.modelos[0]!.nome);
+    expect(celulas(modelo!)[3]).toBe(d.modelos[0]!.marcaNome);
   });
 
   it("escapa ; aspas e quebras no nome do município", () => {
@@ -1428,18 +1493,19 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
           }
         : null,
     };
-    const csv = csvDestaques(fake, FILTRO_DESTAQUES_PADRAO, metaUfs);
+    const csv = csvDestaques(fake, FILTRO_DESTAQUES_PADRAO);
     expect(csv).toContain('"Foo; ""Bar""\nBaz"');
   });
 
   it("líder geral de autos entra sem posição quando existir", () => {
     const d = montarDestaques(dados);
     if (!d.autosPorMilGeral) return;
-    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, metaUfs));
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
     const geral = l.find((x) =>
-      x.startsWith("Automóveis por 1.000 hab. (líder geral);;"),
+      x.startsWith("Mais automóveis por 1.000 hab. (líder geral);;"),
     );
     expect(geral).toBeDefined();
-    expect(geral).toContain(d.autosPorMilGeral.codigo);
+    expect(geral).toContain(d.autosPorMilGeral.nome);
+    expect(celulas(geral!)[3]).toBe(d.autosPorMilGeral.uf);
   });
 });
