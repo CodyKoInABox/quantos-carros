@@ -152,6 +152,7 @@ describe("página sobre", () => {
   it("menciona Onde estão no Brasil?, selo em marca/modelo e Marcas exclusivas na hierarquia e nos comparadores", () => {
     expect(html).toContain("Onde estão no Brasil?");
     expect(html).toContain("por 100 mil hab.");
+    expect(html).toContain("tabela de cidades ordenável");
     expect(html).toContain("tabela de estados ordenável");
     expect(html).toContain("selo clicável de categoria");
     expect(html).toContain("Raridade no Brasil");
@@ -396,7 +397,11 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona estados/modelos ordenáveis, CSV na ordem ativa, Por região e Anos de fabricação em exclusivos", () => {
+  it("menciona cidades/estados/modelos ordenáveis, CSV na ordem ativa, Por região e Anos de fabricação em exclusivos", () => {
+    expect(html).toContain(
+      "tabela de cidades ordenável pelos cabeçalhos Município, UF, Veículos, Por 100 mil hab. e % do recorte",
+    );
+    expect(html).toContain("Baixar CSV (cidades) na ordem ativa");
     expect(html).toContain(
       "tabela de estados ordenável pelos cabeçalhos Estado, Veículos, Por 100 mil hab., % do recorte e População",
     );
