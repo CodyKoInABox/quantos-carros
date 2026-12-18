@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { atalhoCompararComCapital } from "./comparar-capital";
 import type { Municipios } from "./dados";
+import { acoesInfoMapa } from "./favoritos";
 import { CAPITAIS, REGIOES } from "./regiao-estado";
 
 const municipios = JSON.parse(
@@ -86,5 +87,47 @@ describe("atalhoCompararComCapital", () => {
         "4202404": { nome: "Blumenau", uf: "SC", populacao: 1 },
       }),
     ).toBeNull();
+  });
+});
+
+describe("atalhoCompararComCapital no painel do mapa (acoesInfoMapa)", () => {
+  it("Blumenau (interior): exibe Comparar com Florianópolis", () => {
+    const codigo = "4202404";
+    const capital = atalhoCompararComCapital(codigo, municipios);
+    expect(capital).not.toBeNull();
+    const h = acoesInfoMapa(codigo, "#/municipio/4202404-blumenau", {
+      comparar: "#/comparar?cidades=4202404",
+      compararCapital: capital,
+    });
+    expect(h).toContain(`href="${capital!.hash}"`);
+    expect(h).toContain(">Comparar com Florianópolis</a>");
+  });
+
+  it("Campinas (interior): exibe Comparar com São Paulo", () => {
+    const codigo = "3509502";
+    const capital = atalhoCompararComCapital(codigo, municipios);
+    const h = acoesInfoMapa(codigo, "#/municipio/3509502-campinas", {
+      compararCapital: capital,
+    });
+    expect(h).toContain('href="#/comparar?cidades=3509502,3550308"');
+    expect(h).toContain(">Comparar com São Paulo</a>");
+  });
+
+  it("capitais (SP, Florianópolis, Brasília): não exibe o atalho", () => {
+    const casos = [
+      ["3550308", "sao-paulo"],
+      ["4205407", "florianopolis"],
+      ["5300108", "brasilia"],
+    ] as const;
+    for (const [codigo, slug] of casos) {
+      const capital = atalhoCompararComCapital(codigo, municipios);
+      expect(capital, codigo).toBeNull();
+      const h = acoesInfoMapa(codigo, `#/municipio/${codigo}-${slug}`, {
+        comparar: `#/comparar?cidades=${codigo}`,
+        compararCapital: capital,
+      });
+      expect(h).toContain(">Comparar</a>");
+      expect(h).not.toContain("Comparar com");
+    }
   });
 });

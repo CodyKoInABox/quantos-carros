@@ -141,23 +141,41 @@ export function botaoFavorito(
   );
 }
 
+/** Opções do cartão de ações do painel de município no mapa. */
+export type OpcoesAcoesInfoMapa = {
+  comparar?: string;
+  /**
+   * Atalho "Comparar com \<Capital\>" (via `atalhoCompararComCapital`).
+   * Omitido ou null na própria capital — o link não aparece.
+   */
+  compararCapital?: { hash: string; nome: string } | null;
+  armazem?: Armazem | null;
+};
+
 /**
- * Ações do painel de info do mapa: favoritar + link da cidade (+ opcional Comparar).
- * Compacto o bastante para o cartão inferior em 390px/320px.
+ * Ações do painel de info do mapa: favoritar + link da cidade (+ opcional
+ * Comparar e Comparar com a capital). Compacto o bastante para o cartão
+ * inferior em 390px/320px.
  */
 export function acoesInfoMapa(
   codigo: string,
   pagina: string,
-  comparar?: string,
-  armazem: Armazem | null = armazemPadrao(),
+  opcoes: OpcoesAcoesInfoMapa = {},
 ): string {
+  const armazem =
+    opcoes.armazem === undefined ? armazemPadrao() : opcoes.armazem;
+  const capital = opcoes.compararCapital;
+  const linkCapital = capital
+    ? `<a class="info-link" href="${esc(capital.hash)}">Comparar com ${esc(capital.nome)}</a>`
+    : "";
   return (
     `<div class="info-acoes">` +
     botaoFavorito(codigo, armazem) +
     `<a class="info-link" href="${esc(pagina)}">Ver página da cidade →</a>` +
-    (comparar
-      ? `<a class="info-link" href="${esc(comparar)}">Comparar</a>`
+    (opcoes.comparar
+      ? `<a class="info-link" href="${esc(opcoes.comparar)}">Comparar</a>`
       : "") +
+    linkCapital +
     `</div>`
   );
 }

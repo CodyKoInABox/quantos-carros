@@ -209,28 +209,61 @@ describe("botaoFavorito", () => {
 
 describe("acoesInfoMapa", () => {
   it("inclui favoritar e o link da cidade", () => {
-    const h = acoesInfoMapa(
-      SP,
-      "#/municipio/3550308-sao-paulo",
-      undefined,
-      armazem(),
-    );
+    const h = acoesInfoMapa(SP, "#/municipio/3550308-sao-paulo", {
+      armazem: armazem(),
+    });
     expect(h).toContain('class="info-acoes"');
     expect(h).toContain(`data-favorito="${SP}"`);
     expect(h).toContain('href="#/municipio/3550308-sao-paulo"');
     expect(h).toContain("Ver página da cidade →");
     expect(h).not.toContain(">Comparar</a>");
+    expect(h).not.toContain("Comparar com");
   });
 
   it("opcionalmente inclui Comparar", () => {
-    const h = acoesInfoMapa(
-      SP,
-      "#/municipio/3550308-sao-paulo",
-      "#/comparar?cidades=3550308",
-      armazem(),
-    );
+    const h = acoesInfoMapa(SP, "#/municipio/3550308-sao-paulo", {
+      comparar: "#/comparar?cidades=3550308",
+      armazem: armazem(),
+    });
     expect(h).toContain('href="#/comparar?cidades=3550308"');
     expect(h).toContain(">Comparar</a>");
+  });
+
+  it("exibe Comparar com a capital no painel (município do interior)", () => {
+    const h = acoesInfoMapa("4202404", "#/municipio/4202404-blumenau", {
+      comparar: "#/comparar?cidades=4202404",
+      compararCapital: {
+        hash: "#/comparar?cidades=4202404,4205407",
+        nome: "Florianópolis",
+      },
+      armazem: armazem(),
+    });
+    expect(h).toContain('href="#/comparar?cidades=4202404,4205407"');
+    expect(h).toContain(">Comparar com Florianópolis</a>");
+    expect(h).toContain(">Comparar</a>");
+  });
+
+  it("omite Comparar com a capital quando compararCapital é null (própria capital)", () => {
+    const h = acoesInfoMapa(SP, "#/municipio/3550308-sao-paulo", {
+      comparar: "#/comparar?cidades=3550308",
+      compararCapital: null,
+      armazem: armazem(),
+    });
+    expect(h).toContain(">Comparar</a>");
+    expect(h).not.toContain("Comparar com");
+  });
+
+  it("escapa nome e hash do atalho da capital", () => {
+    const h = acoesInfoMapa("4202404", "#/municipio/4202404-blumenau", {
+      compararCapital: {
+        hash: '#/comparar?cidades=1"><img',
+        nome: "Flor<script>ópolis",
+      },
+      armazem: armazem(),
+    });
+    expect(h).toContain("Comparar com Flor&lt;script&gt;ópolis");
+    expect(h).not.toContain("<script>");
+    expect(h).toContain("&quot;");
   });
 });
 
