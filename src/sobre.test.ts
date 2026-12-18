@@ -241,9 +241,37 @@ describe("página sobre", () => {
     expect(html).toContain("Comparar com semelhantes");
   });
 
-  it("menciona Por região nas páginas de marca e modelo com Comparar top 3 regiões", () => {
+  it("menciona Comparar com a capital na página do município e no painel do mapa", () => {
+    expect(html).toContain("Comparar com &lt;Capital&gt;");
+    expect(html).toContain("omitido na própria capital");
+    expect(html).toContain("também no painel do mapa");
+  });
+
+  it("menciona Por região nas páginas de marca e modelo com Comparar top 3 regiões e Baixar CSV", () => {
     expect(html).toContain(
-      "Por região lista as 5 macrorregiões (total, %, por 100 mil hab. e Comparar top 3 regiões)",
+      "Por região lista as 5 macrorregiões (total, %, por 100 mil hab., Comparar top 3 regiões e Baixar CSV, respeitando ?com_modelo=1)",
+    );
+  });
+
+  it("menciona Modelo aleatório / Marca aleatória no ranking e Outra marca / Outro modelo nas páginas", () => {
+    expect(html).toContain(
+      "Marca aleatória (aba marcas) / Modelo aleatório (aba modelos; sempre exclui &quot;Sem modelo informado&quot;)",
+    );
+    expect(html).toContain("Outra marca");
+    expect(html).toContain(
+      "Outro modelo (sempre sem &quot;Sem modelo informado&quot;)",
+    );
+  });
+
+  it("menciona cartões nacionais de marcas/modelos em destaques (mais nova, antiga, importados, espalhados)", () => {
+    expect(html).toContain(
+      "cartões de Marcas e Modelos com frota mais nova, mais antiga, mais importados e mais espalhados no Brasil",
+    );
+  });
+
+  it("menciona Baixar CSV nas tabelas principais de #/brasil", () => {
+    expect(html).toContain(
+      "Baixar CSV nas tabelas principais (regiões, estados, tipos, marcas e modelos)",
     );
   });
 
