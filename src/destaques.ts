@@ -569,14 +569,7 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
   },
   misto: {
     titulo: "Mais veículos mistos (%)",
-    sinonimos: [
-      "misto",
-      "mistos",
-      "especie",
-      "utilitario",
-      "camioneta",
-      "suv",
-    ],
+    sinonimos: ["misto", "mistos", "especie", "utilitario", "camioneta", "suv"],
   },
   "alienacao-fiduciaria": {
     titulo: "Mais veículos financiados (alienação fiduciária, %)",

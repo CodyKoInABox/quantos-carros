@@ -2436,9 +2436,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga e misto", () =
         "misto",
       );
     }
-    expect(BUSCA_CARTAO_DESTAQUE.misto.titulo).toBe(
-      "Mais veículos mistos (%)",
-    );
+    expect(BUSCA_CARTAO_DESTAQUE.misto.titulo).toBe("Mais veículos mistos (%)");
   });
 });
 

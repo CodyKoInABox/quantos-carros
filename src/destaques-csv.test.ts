@@ -617,12 +617,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga e misto", 
     expect(d.colecao.length).toBe(3);
     expect(d.carga.length).toBe(3);
     expect(d.misto.length).toBe(3);
-    for (const r of [
-      ...d.altaPotencia,
-      ...d.colecao,
-      ...d.carga,
-      ...d.misto,
-    ]) {
+    for (const r of [...d.altaPotencia, ...d.colecao, ...d.carga, ...d.misto]) {
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
 
@@ -655,12 +650,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga e misto", 
     for (const x of linhas) {
       expect(celulas(x)[3]).toBe("RJ");
     }
-    for (const r of [
-      ...d.altaPotencia,
-      ...d.colecao,
-      ...d.carga,
-      ...d.misto,
-    ]) {
+    for (const r of [...d.altaPotencia, ...d.colecao, ...d.carga, ...d.misto]) {
       expect(r.uf).toBe("RJ");
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
@@ -685,12 +675,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga e misto", 
     for (const x of linhas) {
       expect(ufsSe.has(celulas(x)[3]!)).toBe(true);
     }
-    for (const r of [
-      ...d.altaPotencia,
-      ...d.colecao,
-      ...d.carga,
-      ...d.misto,
-    ]) {
+    for (const r of [...d.altaPotencia, ...d.colecao, ...d.carga, ...d.misto]) {
       expect(ufsSe.has(r.uf)).toBe(true);
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
