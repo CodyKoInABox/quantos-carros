@@ -489,6 +489,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.semRestricao.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "sem-restricao",
+      linhasRecorde(
+        "Mais veículos sem restrição (%)",
+        d.semRestricao,
+        "%",
+        pct,
+      ),
+    );
   if (d.brancos.length)
     pushSeVisivel(
       linhas,
