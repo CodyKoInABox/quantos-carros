@@ -246,6 +246,19 @@ describe("página sobre", () => {
     expect(html).not.toContain("8 países");
   });
 
+  it('menciona Ignorar "Sem modelo informado" (?com_modelo=1) em exclusivos, marca e ranking', () => {
+    expect(html).toContain("Ignorar &quot;Sem modelo informado&quot;");
+    expect(html).toContain("?com_modelo=1");
+    expect(html).toContain(
+      "desligado por padrão para preservar o total oficial da SENATRAN",
+    );
+    expect(html).toContain(
+      "refletido em totais, rankings, CSV, cartão PNG e Comparar top 3",
+    );
+    expect(html).toContain("só quando a marca tem entradas genéricas");
+    expect(html).toContain("na aba Modelos Ignorar");
+  });
+
   it("menciona Estados líderes por 100 mil, CSV de estados, Por região e Anos de fabricação em exclusivos", () => {
     expect(html).toContain("Total ↔ Por 100 mil hab.");
     expect(html).toContain("Baixar CSV (estados) no modo ativo");
