@@ -1,13 +1,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { hashComparar } from "./comparar";
+import { hashCompararEstados } from "./comparar-mm-rotas";
 import { BOM_UTF8 } from "./csv";
 import type { Dados } from "./dados";
 import { ESTADO_EXCLUSIVOS_PADRAO, type EstadoExclusivos } from "./exclusivos";
 import {
   agregarExclusivosPorLocal,
   botaoCidadeAleatoriaExclusivos,
+  botaoEstadoAleatorioExclusivos,
   botaoSortearDueloCidadesExclusivos,
+  botaoSortearDueloEstadosExclusivos,
   codigosDistintosCidadesExclusivos,
   csvEstadosExclusivos,
   csvExclusivosGeoCidades,
@@ -29,9 +32,14 @@ import {
   somarPosicoesMarcas,
   sortearCidadeExclusivos,
   sortearDueloCidadesExclusivos,
+  sortearDueloEstadosExclusivos,
+  sortearEstadoExclusivos,
   temCidadesParaAleatoriaExclusivos,
   temCidadesParaDueloExclusivos,
+  temEstadosParaAleatoriaExclusivos,
+  temEstadosParaDueloExclusivos,
   textoContagemCidadesExclusivos,
+  ufsDistintasEstadosExclusivos,
   type CidadeExclusivosGeo,
   type EstadoExclusivosGeo,
   type RegiaoExclusivosGeo,
@@ -43,7 +51,7 @@ import {
   rotuloAcessivelFavorito,
 } from "./favoritos";
 import type { ArquivoMarca, Histograma, ModeloDaMarca } from "./mm";
-import { hashMunicipio } from "./rotas";
+import { hashEstado, hashMunicipio } from "./rotas";
 
 const dados = {
   meta: {
@@ -1220,6 +1228,175 @@ describe("linkCompararTopEstadosExclusivos", () => {
     expect(
       linkCompararTopEstadosExclusivos([e("SP"), e("RJ"), e("MG"), e("PR")]),
     ).toBe("#/comparar/estados?itens=SP,RJ,MG");
+  });
+});
+
+describe("sortearEstadoExclusivos / botaoEstadoAleatorioExclusivos", () => {
+  const carros = [{ uf: "SP" }, { uf: "RJ" }, { uf: "MG" }, { uf: "PR" }];
+  const motos = [{ uf: "CE" }, { uf: "PE" }];
+
+  it("null / botão oculto com 0 estados", () => {
+    expect(sortearEstadoExclusivos([])).toBeNull();
+    expect(botaoEstadoAleatorioExclusivos([])).toBe("");
+    expect(temEstadosParaAleatoriaExclusivos(0)).toBe(false);
+    expect(temEstadosParaAleatoriaExclusivos(1)).toBe(true);
+  });
+
+  it("1 estado: botão visível e rota #/estado/<UF>", () => {
+    const uma = [{ uf: "sp" }];
+    expect(sortearEstadoExclusivos(uma, () => 0)).toBe(hashEstado("SP"));
+    expect(sortearEstadoExclusivos(uma, () => 0)).toBe("#/estado/SP");
+    const html = botaoEstadoAleatorioExclusivos(uma);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-exc-est-aleatoria");
+    expect(html).toContain("Estado aleatório");
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Estado aleatório deste recorte"');
+  });
+
+  it("respeita agg.estados da aba ativa e separa Carros vs. Motos", () => {
+    for (let n = 0; n < 30; n++) {
+      const hash = sortearEstadoExclusivos(carros)!;
+      expect(hash.startsWith("#/estado/")).toBe(true);
+      const uf = hash.slice("#/estado/".length);
+      expect(["SP", "RJ", "MG", "PR"]).toContain(uf);
+      expect(hash).toBe(hashEstado(uf));
+    }
+    expect(sortearEstadoExclusivos(carros, () => 0)).toBe(hashEstado("SP"));
+
+    // Aba Carros nunca sorteia UF só de Motos e vice-versa.
+    for (let n = 0; n < 20; n++) {
+      const hCarro = sortearEstadoExclusivos(carros)!;
+      expect(hCarro).not.toBe("#/estado/CE");
+      expect(hCarro).not.toBe("#/estado/PE");
+      const hMoto = sortearEstadoExclusivos(motos)!;
+      expect(["#/estado/CE", "#/estado/PE"]).toContain(hMoto);
+      expect(hMoto).not.toBe("#/estado/SP");
+    }
+  });
+
+  it("deduplica UFs e ignora vazias", () => {
+    expect(
+      ufsDistintasEstadosExclusivos([
+        { uf: " sp " },
+        { uf: "SP" },
+        { uf: "" },
+        { uf: "rj" },
+      ]),
+    ).toEqual(["SP", "RJ"]);
+  });
+});
+
+describe("sortearDueloEstadosExclusivos / botaoSortearDueloEstadosExclusivos", () => {
+  const carros = [{ uf: "SP" }, { uf: "RJ" }, { uf: "MG" }, { uf: "PR" }];
+  const motos = [{ uf: "CE" }, { uf: "PE" }];
+
+  it("null / botão oculto com 0 ou 1 estado", () => {
+    expect(sortearDueloEstadosExclusivos([])).toBeNull();
+    expect(sortearDueloEstadosExclusivos([{ uf: "SP" }])).toBeNull();
+    expect(botaoSortearDueloEstadosExclusivos([])).toBe("");
+    expect(botaoSortearDueloEstadosExclusivos([{ uf: "SP" }])).toBe("");
+    expect(temEstadosParaDueloExclusivos(0)).toBe(false);
+    expect(temEstadosParaDueloExclusivos(1)).toBe(false);
+    expect(temEstadosParaDueloExclusivos(2)).toBe(true);
+    // Duplicatas não contam como 2 elegíveis.
+    expect(
+      sortearDueloEstadosExclusivos([{ uf: "SP" }, { uf: "sp" }]),
+    ).toBeNull();
+  });
+
+  it("2 UFs sempre distintas e rota válida de #/comparar/estados", () => {
+    const linhas = [{ uf: "SP" }, { uf: "RJ" }, { uf: "MG" }];
+    const hash = sortearDueloEstadosExclusivos(linhas, () => 0);
+    expect(hash).toBe(hashCompararEstados(["SP", "RJ"]));
+    expect(hash).toMatch(/^#\/comparar\/estados\?itens=[A-Z]{2},[A-Z]{2}$/);
+
+    for (let n = 0; n < 40; n++) {
+      const h = sortearDueloEstadosExclusivos(linhas)!;
+      expect(h.startsWith("#/comparar/estados?itens=")).toBe(true);
+      const ufs = h.split("itens=")[1]!.split(",");
+      expect(ufs).toHaveLength(2);
+      expect(ufs[0]).not.toBe(ufs[1]);
+      expect(["SP", "RJ", "MG"]).toContain(ufs[0]!);
+      expect(["SP", "RJ", "MG"]).toContain(ufs[1]!);
+      expect(h).toBe(hashCompararEstados(ufs));
+    }
+
+    expect(sortearDueloEstadosExclusivos(linhas, () => 0.9999)).toBe(
+      hashCompararEstados(["MG", "RJ"]),
+    );
+    expect(sortearDueloEstadosExclusivos(linhas, () => 1)).toBe(
+      hashCompararEstados(["MG", "RJ"]),
+    );
+    expect(sortearDueloEstadosExclusivos(linhas, () => -0.5)).toBe(
+      hashCompararEstados(["SP", "RJ"]),
+    );
+    const seq = [2 / 3, 0];
+    let k = 0;
+    expect(sortearDueloEstadosExclusivos(linhas, () => seq[k++] ?? 0)).toBe(
+      hashCompararEstados(["MG", "SP"]),
+    );
+  });
+
+  it("respeita agg.estados da aba ativa e separa Carros vs. Motos", () => {
+    const setCarros = new Set(carros.map((c) => c.uf));
+    const setMotos = new Set(motos.map((c) => c.uf));
+
+    for (let n = 0; n < 25; n++) {
+      const hCarro = sortearDueloEstadosExclusivos(carros)!;
+      for (const uf of hCarro.split("itens=")[1]!.split(",")) {
+        expect(setCarros.has(uf)).toBe(true);
+        expect(setMotos.has(uf)).toBe(false);
+      }
+      const hMoto = sortearDueloEstadosExclusivos(motos)!;
+      for (const uf of hMoto.split("itens=")[1]!.split(",")) {
+        expect(setMotos.has(uf)).toBe(true);
+        expect(setCarros.has(uf)).toBe(false);
+      }
+    }
+
+    expect(sortearDueloEstadosExclusivos([{ uf: "SP" }])).toBeNull();
+    expect(botaoSortearDueloEstadosExclusivos([{ uf: "SP" }])).toBe("");
+  });
+
+  it("botão HTML com classe, data-exc-est-duelo e data-sortear-duelo", () => {
+    const html = botaoSortearDueloEstadosExclusivos([
+      { uf: "SP" },
+      { uf: "RJ" },
+    ]);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-exc-est-duelo");
+    expect(html).toContain("data-sortear-duelo");
+    expect(html).toContain("Sortear duelo");
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Sortear duelo entre dois estados"');
+  });
+
+  it("página liga o clique e coloca os botões ao lado de Comparar top", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-exclusivos.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("botaoEstadoAleatorioExclusivos");
+    expect(pagina).toContain("botaoSortearDueloEstadosExclusivos");
+    expect(pagina).toContain("sortearEstadoExclusivos");
+    expect(pagina).toContain("sortearDueloEstadosExclusivos");
+    expect(pagina).toContain('"[data-exc-est-aleatoria]"');
+    expect(pagina).toContain('"[data-exc-est-duelo]"');
+    expect(pagina).toContain("sortearEstadoExclusivos(agg.estados)");
+    expect(pagina).toContain("sortearDueloEstadosExclusivos(agg.estados)");
+    const idxCmp = pagina.indexOf(
+      "linkCompararTopEstadosExclusivos(todosEstados)",
+    );
+    const idxAleatoria = pagina.indexOf(
+      "botaoEstadoAleatorioExclusivos(todosEstados)",
+    );
+    const idxDuelo = pagina.indexOf(
+      "botaoSortearDueloEstadosExclusivos(todosEstados)",
+    );
+    expect(idxCmp).toBeGreaterThan(-1);
+    expect(idxAleatoria).toBeGreaterThan(idxCmp);
+    expect(idxDuelo).toBeGreaterThan(idxAleatoria);
   });
 });
 

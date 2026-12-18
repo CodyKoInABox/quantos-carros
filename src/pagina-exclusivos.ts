@@ -82,7 +82,9 @@ import {
 import {
   agregarExclusivosPorLocal,
   botaoCidadeAleatoriaExclusivos,
+  botaoEstadoAleatorioExclusivos,
   botaoSortearDueloCidadesExclusivos,
+  botaoSortearDueloEstadosExclusivos,
   csvEstadosExclusivos,
   csvExclusivosGeoCidades,
   direcaoInicialOrdemCidadesExclusivos,
@@ -110,6 +112,8 @@ import {
   somarPosicoesMarcas,
   sortearCidadeExclusivos,
   sortearDueloCidadesExclusivos,
+  sortearDueloEstadosExclusivos,
+  sortearEstadoExclusivos,
   taxaPor100MilCidadeExclusivos,
   temOrdCidadesExclusivosValido,
   textoContagemCidadesExclusivos,
@@ -1286,6 +1290,8 @@ function secaoGeoResultado(
   const botaoCidAleatoria = botaoCidadeAleatoriaExclusivos(todasCidades);
   const botaoCidDuelo = botaoSortearDueloCidadesExclusivos(todasCidades);
   const hrefEst = linkCompararTopEstadosExclusivos(todosEstados);
+  const botaoEstAleatoria = botaoEstadoAleatorioExclusivos(todosEstados);
+  const botaoEstDuelo = botaoSortearDueloEstadosExclusivos(todosEstados);
   const hrefReg = linkCompararRegioesExclusivos(agg.regioes);
   const nEst = Math.min(3, todosEstados.length);
   const nReg = Math.min(3, agg.regioes.length);
@@ -1388,6 +1394,8 @@ function secaoGeoResultado(
           nEst >= 3 ? "Comparar top 3" : "Comparar top 2",
         )}</a>`
       : "") +
+    botaoEstAleatoria +
+    botaoEstDuelo +
     `</div>` +
     listaEstadosGeo(estados, ordemEstados) +
     acoesEst +
@@ -1687,6 +1695,18 @@ function desenhar(
       .querySelector("[data-exc-cid-duelo]")
       ?.addEventListener("click", () => {
         const hash = sortearDueloCidadesExclusivos(cidadesFiltradasAgora());
+        if (hash) window.location.hash = hash;
+      });
+    container
+      .querySelector("[data-exc-est-aleatoria]")
+      ?.addEventListener("click", () => {
+        const hash = sortearEstadoExclusivos(agg.estados);
+        if (hash) window.location.hash = hash;
+      });
+    container
+      .querySelector("[data-exc-est-duelo]")
+      ?.addEventListener("click", () => {
+        const hash = sortearDueloEstadosExclusivos(agg.estados);
         if (hash) window.location.hash = hash;
       });
     const inputCid = container.querySelector<HTMLInputElement>(
