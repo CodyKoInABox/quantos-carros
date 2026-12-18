@@ -436,6 +436,125 @@ export function atalhoCompararTopMunicipios(
   };
 }
 
+/** Mínimo de municípios distintos no recorte para o duelo fazer sentido. */
+export const MIN_MUNICIPIOS_DUELO_TABELA = 2;
+
+function clamparRngMunicipiosTabela(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceMunicipiosTabela(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngMunicipiosTabela(rng) * n));
+}
+
+/**
+ * Códigos IBGE distintos do recorte (trim), ordem preservada.
+ * Ignora códigos vazios e duplicatas.
+ */
+export function codigosDistintosMunicipiosTabela(
+  linhas: readonly { codigo: string }[],
+): string[] {
+  const codigos: string[] = [];
+  for (const l of linhas) {
+    const c = l.codigo.trim();
+    if (!c || codigos.includes(c)) continue;
+    codigos.push(c);
+  }
+  return codigos;
+}
+
+/**
+ * Sorteia um município das linhas filtradas atuais e devolve
+ * `#/municipio/<ibge>` (via {@link hashMunicipio}, sem slug de nome).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se o recorte estiver vazio.
+ */
+export function sortearMunicipioTabela(
+  linhas: readonly { codigo: string }[],
+  rng: () => number = Math.random,
+): string | null {
+  const codigos = codigosDistintosMunicipiosTabela(linhas);
+  if (codigos.length < 1) return null;
+  const i = escolherIndiceMunicipiosTabela(codigos.length, rng);
+  const codigo = codigos[i];
+  if (!codigo) return null;
+  return hashMunicipio(codigo);
+}
+
+/**
+ * Sorteia 2 municípios distintos do recorte filtrado e devolve
+ * `#/comparar?cidades=<ibge1>,<ibge2>` (via {@link hashComparar}).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se houver menos de {@link MIN_MUNICIPIOS_DUELO_TABELA} códigos.
+ */
+export function sortearDueloMunicipiosTabela(
+  linhas: readonly { codigo: string }[],
+  rng: () => number = Math.random,
+): string | null {
+  const codigos = codigosDistintosMunicipiosTabela(linhas);
+  if (codigos.length < MIN_MUNICIPIOS_DUELO_TABELA) return null;
+
+  const i = escolherIndiceMunicipiosTabela(codigos.length, rng);
+  const primeiro = codigos[i]!;
+  const resto = codigos.filter((_, j) => j !== i);
+  const j = escolherIndiceMunicipiosTabela(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+
+  return hashComparar([primeiro, segundo]);
+}
+
+/** Só exibe "Cidade aleatória" com pelo menos 1 município no recorte. */
+export function temMunicipiosParaCidadeAleatoriaTabela(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= 1;
+}
+
+/** Só exibe "Sortear duelo" com pelo menos 2 municípios distintos. */
+export function temMunicipiosParaDueloTabela(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_MUNICIPIOS_DUELO_TABELA;
+}
+
+/**
+ * Botão discreto "Cidade aleatória" (estilo Copiar link).
+ * Devolve string vazia se o recorte tiver menos de 1 município.
+ * Atributo: `data-est-mun-aleatoria`.
+ */
+export function botaoCidadeAleatoriaTabela(
+  linhas: readonly { codigo: string }[],
+): string {
+  const qtd = codigosDistintosMunicipiosTabela(linhas).length;
+  if (!temMunicipiosParaCidadeAleatoriaTabela(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-est-mun-aleatoria ` +
+    `title="${esc("Abrir um município aleatório deste recorte")}" ` +
+    `aria-label="${esc("Cidade aleatória deste recorte")}">` +
+    `Cidade aleatória</button>`
+  );
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Comparar top).
+ * Devolve string vazia se houver menos de 2 municípios distintos.
+ * Inclui `data-sortear-duelo` para o atalho de teclado <kbd>s</kbd>.
+ * Atributo: `data-est-mun-duelo`.
+ */
+export function botaoSortearDueloMunicipiosTabela(
+  linhas: readonly { codigo: string }[],
+): string {
+  const qtd = codigosDistintosMunicipiosTabela(linhas).length;
+  if (!temMunicipiosParaDueloTabela(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-est-mun-duelo ` +
+    `data-sortear-duelo ` +
+    `title="${esc("Sortear dois municípios distintos deste recorte para comparar")}" ` +
+    `aria-label="${esc("Sortear duelo entre dois municípios")}">` +
+    `Sortear duelo</button>`
+  );
+}
+
 /**
  * CSV (UTF-8 com BOM, separador ";") de todos os municípios da lista
  * filtrada/ordenada, na ordem mostrada.

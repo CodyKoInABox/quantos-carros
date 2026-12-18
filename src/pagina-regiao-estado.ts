@@ -120,6 +120,8 @@ import {
   infoOrdemMunicipiosEstado,
   lerBuscaMunicipiosLugar,
   atalhoCompararTopMunicipios,
+  botaoCidadeAleatoriaTabela,
+  botaoSortearDueloMunicipiosTabela,
   limiteInicialMunicipios,
   nomeArquivoCsvMunicipiosEstado,
   prepararMunicipiosEstado,
@@ -128,6 +130,8 @@ import {
   rotuloTodasUfs,
   lerOrdMunicipiosLugar,
   sincronizarUrlMunicipiosLugar,
+  sortearDueloMunicipiosTabela,
+  sortearMunicipioTabela,
   textoContagemMunicipios,
   ufsOrdenadas,
 } from "./municipios-estado";
@@ -1046,6 +1050,10 @@ export function montarTabelaMunicipiosEstado(
         links.push(
           `<a class="cmp-link-cidade" href="${esc(cmp.href)}" data-lug-mun-comparar>${esc(cmp.rotulo)}</a>`,
         );
+      const botaoAleatoria = botaoCidadeAleatoriaTabela(filtrados);
+      if (botaoAleatoria) links.push(botaoAleatoria);
+      const botaoDuelo = botaoSortearDueloMunicipiosTabela(filtrados);
+      if (botaoDuelo) links.push(botaoDuelo);
       links.push(
         `<button type="button" class="cmp-link-cidade rm-csv" data-lug-mun-csv title="Baixar a lista de municípios em CSV (filtro e ordem ativos)">Baixar CSV</button>`,
       );
@@ -1147,6 +1155,16 @@ export function montarTabelaMunicipiosEstado(
     const t = ev.target as Element | null;
     if (t?.closest?.("[data-lug-mun-limpar]")) {
       limparFiltros();
+      return;
+    }
+    if (t?.closest?.("[data-est-mun-aleatoria]")) {
+      const hash = sortearMunicipioTabela(filtradosAgora());
+      if (hash) window.location.hash = hash;
+      return;
+    }
+    if (t?.closest?.("[data-est-mun-duelo]")) {
+      const hash = sortearDueloMunicipiosTabela(filtradosAgora());
+      if (hash) window.location.hash = hash;
       return;
     }
     if (t?.closest?.("[data-lug-mun-csv]")) {
