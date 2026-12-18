@@ -23,6 +23,7 @@ import {
 } from "./exclusivos";
 import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
 import type { Histograma, IndiceMM } from "./mm";
+import { slugNome } from "./rotas";
 
 export type TipoRankingMM = "marcas" | "modelos";
 /** Critérios legados da URL (`?ordem=mais-novos`) e dos presets. */
@@ -939,12 +940,29 @@ export function slugOrdemArquivoMM(
   return e.ordenarPor + (e.ordem !== padraoDir ? "-" + e.ordem : "");
 }
 
+/**
+ * Slug seguro/curto da busca textual para nomes de arquivo CSV.
+ * Vazio quando a consulta está em branco. Ex.: `"Citroën!"` → `"citroen"`.
+ */
+export function slugBuscaRankingMM(consulta: string, maxLen = 40): string {
+  const s = slugNome(consulta.trim());
+  if (!s) return "";
+  if (s.length <= maxLen) return s;
+  return s.slice(0, maxLen).replace(/-+$/, "");
+}
+
+/**
+ * Nome do arquivo CSV do ranking de marcas/modelos.
+ * Com busca (`?q=`), acrescenta o slug no final (ex.: `…-com-modelo-toyota.csv`).
+ * Sem busca (omitida/vazia): comportamento idêntico ao anterior.
+ */
 export function nomeArquivoCsvMM(
   uf: string | null,
   tipo: TipoRankingMM,
   e: EstadoRankingMM,
 ): string {
   const min = minimoEfetivo(e);
+  const slugBusca = slugBuscaRankingMM(e.q);
   return (
     [
       "ranking",
@@ -954,6 +972,7 @@ export function nomeArquivoCsvMM(
       min > 0 ? "min-" + min : null,
       sufixoArquivoExclusivasMM(e.exclusivas),
       e.comModelo ? "com-modelo" : null,
+      slugBusca || null,
     ]
       .filter(Boolean)
       .join("-") + ".csv"
