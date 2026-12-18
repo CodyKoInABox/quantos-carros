@@ -11,6 +11,13 @@ import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import type { IndiceMM, Marca, Modelo } from "./mm";
+import {
+  aplicarOrdEmParams,
+  formatarOrdUrl,
+  lerOrdDoHash,
+  type DirecaoOrdUrl,
+  type EstadoOrdUrl,
+} from "./ordenacao-url";
 import { HASH_EXCLUSIVOS, hashMarca, hashModelo, slugNome } from "./rotas";
 
 export { eSemModeloInformado } from "./dados-mm";
@@ -670,10 +677,47 @@ export function serializarOrdemExclusivos(ordem: EstadoOrdemExclusivos): {
 }
 
 /**
- * Hash canônico de `#/exclusivos` com query só quando difere do padrão
- * (`cat`, `ordem`, `dir`, `raras=1`, `q`, `pais`, `com_modelo=1`).
+ * Query params da ordenação das tabelas Cidades líderes / Modelos
+ * (aba ativa; nunca misturam Carros ↔ Motos — a troca de aba limpa a query).
  */
-export function hashExclusivosEstado(estado: EstadoExclusivos): string {
+export const PARAM_ORD_CIDADES_EXCLUSIVOS = "ord_cidades";
+export const PARAM_ORD_MODELOS_EXCLUSIVOS = "ord_modelos";
+
+/** Opções extras de `hashExclusivosEstado` para `?ord_cidades=` / `?ord_modelos=`. */
+export type HashExclusivosOrdOpts = {
+  /**
+   * Hash atual da aba: quando informado, preserva `ord_cidades` / `ord_modelos`
+   * que não forem sobrescritos. Sem `hashAtual`, omite os dois (links limpos).
+   */
+  hashAtual?: string;
+  /** `string` define; `null` remove; omitido preserva (se houver `hashAtual`). */
+  ordCidades?: string | null;
+  /** `string` define; `null` remove; omitido preserva (se houver `hashAtual`). */
+  ordModelos?: string | null;
+};
+
+function resolverOrdTabelaUrl(
+  override: string | null | undefined,
+  hashAtual: string | undefined,
+  param: string,
+): string | null | undefined {
+  if (override !== undefined) return override;
+  if (!hashAtual || !ehRotaExclusivos(hashAtual)) return null;
+  const v = (
+    new URLSearchParams(partesHash(hashAtual)[1]).get(param) ?? ""
+  ).trim();
+  return v || null;
+}
+
+/**
+ * Hash canônico de `#/exclusivos` com query só quando difere do padrão
+ * (`cat`, `ordem`, `dir`, `raras=1`, `q`, `pais`, `com_modelo=1`,
+ * `ord_cidades`, `ord_modelos`).
+ */
+export function hashExclusivosEstado(
+  estado: EstadoExclusivos,
+  opts?: HashExclusivosOrdOpts,
+): string {
   const p = new URLSearchParams();
   if (estado.categoria && estado.categoria !== "todas")
     p.set("cat", estado.categoria);
@@ -686,6 +730,26 @@ export function hashExclusivosEstado(estado: EstadoExclusivos): string {
   const pais = (estado.pais ?? "").trim();
   if (pais && SLUGS_PAIS_CATALOGO.has(pais)) p.set("pais", pais);
   if (estado.comModelo) p.set("com_modelo", "1");
+  if (opts) {
+    aplicarOrdEmParams(
+      p,
+      resolverOrdTabelaUrl(
+        opts.ordCidades,
+        opts.hashAtual,
+        PARAM_ORD_CIDADES_EXCLUSIVOS,
+      ),
+      PARAM_ORD_CIDADES_EXCLUSIVOS,
+    );
+    aplicarOrdEmParams(
+      p,
+      resolverOrdTabelaUrl(
+        opts.ordModelos,
+        opts.hashAtual,
+        PARAM_ORD_MODELOS_EXCLUSIVOS,
+      ),
+      PARAM_ORD_MODELOS_EXCLUSIVOS,
+    );
+  }
   const qs = p.toString().replace(/\+/g, "%20");
   return qs ? HASH_EXCLUSIVOS + "?" + qs : HASH_EXCLUSIVOS;
 }
@@ -702,6 +766,7 @@ export function hashExclusivos(
  * `pushState`, para não poluir o histórico ao digitar letra a letra).
  * Retorna o hash canônico; só chama `replaceState` se mudou.
  * `?q=` atua só na aba ativa (carros ou motos) — o estado já carrega `cat`.
+ * Preserva `?ord_cidades=` / `?ord_modelos=` da URL atual.
  */
 export function sincronizarUrlExclusivos(
   estado: EstadoExclusivos,
@@ -715,7 +780,34 @@ export function sincronizarUrlExclusivos(
     },
   },
 ): string {
-  const novo = hashExclusivosEstado(estado);
+  const novo = hashExclusivosEstado(estado, { hashAtual: deps.hashAtual });
+  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  return novo;
+}
+
+/**
+ * Atualiza só `?ord_cidades=` / `?ord_modelos=` via `replaceState`, preservando
+ * `?q=` e demais filtros da aba ativa. `string` define; `null` remove (padrão);
+ * omitido preserva o valor atual.
+ */
+export function sincronizarUrlOrdTabelasExclusivos(
+  ord: { ordCidades?: string | null; ordModelos?: string | null },
+  deps: {
+    hashAtual: string;
+    replaceState: (data: unknown, unused: string, url: string) => void;
+  } = {
+    hashAtual: typeof location !== "undefined" ? location.hash : "",
+    replaceState: (data, unused, url) => {
+      history.replaceState(data, unused, url);
+    },
+  },
+): string {
+  const estado = lerEstadoExclusivos(deps.hashAtual);
+  const novo = hashExclusivosEstado(estado, {
+    hashAtual: deps.hashAtual,
+    ordCidades: ord.ordCidades,
+    ordModelos: ord.ordModelos,
+  });
   if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
   return novo;
 }
@@ -1142,6 +1234,17 @@ export const ORDEM_MODELOS_EXCLUSIVOS_PADRAO: EstadoOrdemModelosExclusivos = {
   crescente: false,
 };
 
+/** Colunas válidas de `?ord_modelos=` na tabela de modelos. */
+export const COLUNAS_ORD_MODELOS_EXCLUSIVOS: readonly ColunaOrdemModelosExclusivos[] =
+  ["modelo", "marca", "veiculos"];
+
+/** Forma URL do padrão (veículos desc). */
+export const ORD_MODELOS_EXCLUSIVOS_URL_PADRAO: EstadoOrdUrl<ColunaOrdemModelosExclusivos> =
+  {
+    coluna: "veiculos",
+    direcao: "desc",
+  };
+
 export function ehColunaOrdemModelosExclusivos(
   v: string,
 ): v is ColunaOrdemModelosExclusivos {
@@ -1155,6 +1258,62 @@ export function direcaoInicialOrdemModelosExclusivos(
   return (
     ORDENS_MODELOS_EXCLUSIVOS.find((o) => o.valor === coluna)?.crescente ??
     false
+  );
+}
+
+/** Direção padrão da coluna no formato `asc`/`desc` (para `?ord_modelos=`). */
+export function direcaoPadraoOrdModelosExclusivos(
+  coluna: ColunaOrdemModelosExclusivos,
+): DirecaoOrdUrl {
+  return direcaoInicialOrdemModelosExclusivos(coluna) ? "asc" : "desc";
+}
+
+/**
+ * Lê a ordenação da tabela de modelos (`?ord_modelos=`). Coluna inválida →
+ * padrão (veículos desc). Fora de `#/exclusivos`, devolve o padrão.
+ */
+export function lerOrdModelosExclusivos(
+  hash: string,
+): EstadoOrdemModelosExclusivos {
+  if (!ehRotaExclusivos(hash)) return { ...ORDEM_MODELOS_EXCLUSIVOS_PADRAO };
+  const u = lerOrdDoHash(
+    hash,
+    COLUNAS_ORD_MODELOS_EXCLUSIVOS,
+    ORD_MODELOS_EXCLUSIVOS_URL_PADRAO,
+    direcaoPadraoOrdModelosExclusivos,
+    PARAM_ORD_MODELOS_EXCLUSIVOS,
+  );
+  return { coluna: u.coluna, crescente: u.direcao === "asc" };
+}
+
+/**
+ * Há `?ord_modelos=` com coluna válida? Usado em testes / deep-link.
+ * Inválido / ausente → false.
+ */
+export function temOrdModelosExclusivosValido(hash: string): boolean {
+  if (!ehRotaExclusivos(hash)) return false;
+  const raw = (
+    new URLSearchParams(partesHash(hash)[1]).get(
+      PARAM_ORD_MODELOS_EXCLUSIVOS,
+    ) ?? ""
+  ).trim();
+  if (!raw) return false;
+  const m = /^(.*)-(asc|desc)$/i.exec(raw);
+  if (m) return ehColunaOrdemModelosExclusivos(m[1]!);
+  return ehColunaOrdemModelosExclusivos(raw);
+}
+
+/** Serializa ordenação de modelos para `?ord_modelos=` (null = omitir / padrão). */
+export function formatarOrdModelosExclusivos(
+  estado: EstadoOrdemModelosExclusivos,
+): string | null {
+  return formatarOrdUrl(
+    {
+      coluna: estado.coluna,
+      direcao: estado.crescente ? "asc" : "desc",
+    },
+    ORD_MODELOS_EXCLUSIVOS_URL_PADRAO,
+    direcaoPadraoOrdModelosExclusivos,
   );
 }
 

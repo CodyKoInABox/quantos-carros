@@ -8,7 +8,12 @@ import { hashComparar } from "./comparar";
 import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
-import { slugBuscaExclusivos, type EstadoExclusivos } from "./exclusivos";
+import {
+  PARAM_ORD_CIDADES_EXCLUSIVOS,
+  ehRotaExclusivos,
+  slugBuscaExclusivos,
+  type EstadoExclusivos,
+} from "./exclusivos";
 import type { ArquivoMarca, Histograma } from "./mm";
 import { somarHistogramas } from "./mm";
 import {
@@ -19,6 +24,12 @@ import {
   porUf,
   somarCidades,
 } from "./mm-geo";
+import {
+  formatarOrdUrl,
+  lerOrdDoHash,
+  type DirecaoOrdUrl,
+  type EstadoOrdUrl,
+} from "./ordenacao-url";
 import { slugNome } from "./rotas";
 
 /**
@@ -74,6 +85,17 @@ export const ORDEM_CIDADES_EXCLUSIVOS_PADRAO: EstadoOrdemCidadesExclusivos = {
   crescente: false,
 };
 
+/** Colunas válidas de `?ord_cidades=` na tabela Cidades líderes. */
+export const COLUNAS_ORD_CIDADES_EXCLUSIVOS: readonly ColunaOrdemCidadesExclusivos[] =
+  ["nome", "uf", "qtd", "por100mil", "pct"];
+
+/** Forma URL do padrão (qtd desc). */
+export const ORD_CIDADES_EXCLUSIVOS_URL_PADRAO: EstadoOrdUrl<ColunaOrdemCidadesExclusivos> =
+  {
+    coluna: "qtd",
+    direcao: "desc",
+  };
+
 export function ehColunaOrdemCidadesExclusivos(
   v: string,
 ): v is ColunaOrdemCidadesExclusivos {
@@ -87,6 +109,67 @@ export function direcaoInicialOrdemCidadesExclusivos(
   return (
     ORDENS_CIDADES_EXCLUSIVOS.find((o) => o.valor === coluna)?.crescente ??
     false
+  );
+}
+
+/** Direção padrão da coluna no formato `asc`/`desc` (para `?ord_cidades=`). */
+export function direcaoPadraoOrdCidadesExclusivos(
+  coluna: ColunaOrdemCidadesExclusivos,
+): DirecaoOrdUrl {
+  return direcaoInicialOrdemCidadesExclusivos(coluna) ? "asc" : "desc";
+}
+
+function partesHashExcGeo(hash: string): [string, string] {
+  const i = hash.indexOf("?");
+  return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
+}
+
+/**
+ * Lê a ordenação da tabela Cidades líderes (`?ord_cidades=`). Coluna inválida →
+ * padrão (qtd desc). Fora de `#/exclusivos`, devolve o padrão.
+ */
+export function lerOrdCidadesExclusivos(
+  hash: string,
+): EstadoOrdemCidadesExclusivos {
+  if (!ehRotaExclusivos(hash)) return { ...ORDEM_CIDADES_EXCLUSIVOS_PADRAO };
+  const u = lerOrdDoHash(
+    hash,
+    COLUNAS_ORD_CIDADES_EXCLUSIVOS,
+    ORD_CIDADES_EXCLUSIVOS_URL_PADRAO,
+    direcaoPadraoOrdCidadesExclusivos,
+    PARAM_ORD_CIDADES_EXCLUSIVOS,
+  );
+  return { coluna: u.coluna, crescente: u.direcao === "asc" };
+}
+
+/**
+ * Há `?ord_cidades=` com coluna válida? Deep-link pode abrir a seção geo.
+ * Inválido / ausente → false.
+ */
+export function temOrdCidadesExclusivosValido(hash: string): boolean {
+  if (!ehRotaExclusivos(hash)) return false;
+  const raw = (
+    new URLSearchParams(partesHashExcGeo(hash)[1]).get(
+      PARAM_ORD_CIDADES_EXCLUSIVOS,
+    ) ?? ""
+  ).trim();
+  if (!raw) return false;
+  const m = /^(.*)-(asc|desc)$/i.exec(raw);
+  if (m) return ehColunaOrdemCidadesExclusivos(m[1]!);
+  return ehColunaOrdemCidadesExclusivos(raw);
+}
+
+/** Serializa ordenação de cidades para `?ord_cidades=` (null = omitir / padrão). */
+export function formatarOrdCidadesExclusivos(
+  estado: EstadoOrdemCidadesExclusivos,
+): string | null {
+  return formatarOrdUrl(
+    {
+      coluna: estado.coluna,
+      direcao: estado.crescente ? "asc" : "desc",
+    },
+    ORD_CIDADES_EXCLUSIVOS_URL_PADRAO,
+    direcaoPadraoOrdCidadesExclusivos,
   );
 }
 
