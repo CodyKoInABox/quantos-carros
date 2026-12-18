@@ -7,8 +7,12 @@ import {
   ligarBotoesFavorito,
   rotuloAcessivelFavorito,
 } from "./favoritos";
+import { hashComparar } from "./comparar";
 import {
   PASSOS_MUNICIPIOS_ESTADO,
+  botaoCidadeAleatoriaTabela,
+  botaoSortearDueloMunicipiosTabela,
+  codigosDistintosMunicipiosTabela,
   contarFavoritasNoLugar,
   controlesListaMunicipiosVisiveis,
   csvMunicipiosEstado,
@@ -36,12 +40,16 @@ import {
   rotuloTodasUfs,
   sincronizarUrlMunicipiosLugar,
   slugBuscaMunicipiosEstado,
+  sortearDueloMunicipiosTabela,
+  sortearMunicipioTabela,
+  temMunicipiosParaCidadeAleatoriaTabela,
+  temMunicipiosParaDueloTabela,
   textoContagemMunicipios,
   ufsOrdenadas,
 } from "./municipios-estado";
 import type { MunicipioLugar } from "./regiao-estado";
 import type { PorteMunicipio } from "./ranking-municipios";
-import { lerRota } from "./rotas";
+import { hashMunicipio, lerRota } from "./rotas";
 
 const m = (
   codigo: string,
@@ -608,6 +616,168 @@ describe("atalhoCompararTopMunicipios", () => {
         "#/regiao/sul?com_modelo=1",
       ),
     ).toBe("#/regiao/sul?com_modelo=1&q=porto");
+  });
+});
+
+describe("sortearMunicipioTabela / botaoCidadeAleatoriaTabela", () => {
+  it("null / botão oculto com 0 municípios", () => {
+    expect(sortearMunicipioTabela([])).toBeNull();
+    expect(botaoCidadeAleatoriaTabela([])).toBe("");
+    expect(temMunicipiosParaCidadeAleatoriaTabela(0)).toBe(false);
+    expect(temMunicipiosParaCidadeAleatoriaTabela(1)).toBe(true);
+  });
+
+  it("1 município: botão visível e rota #/municipio/<ibge>", () => {
+    const uma = [{ codigo: "3550308" }];
+    expect(sortearMunicipioTabela(uma, () => 0)).toBe(hashMunicipio("3550308"));
+    expect(sortearMunicipioTabela(uma, () => 0)).toBe("#/municipio/3550308");
+    const html = botaoCidadeAleatoriaTabela(uma);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-est-mun-aleatoria");
+    expect(html).toContain("Cidade aleatória");
+    expect(html).toContain('type="button"');
+  });
+
+  it("respeita o recorte filtrado atual", () => {
+    const filtradas = filtrarMunicipiosEstado(lista, "sao");
+    expect(filtradas.map((x) => x.codigo).sort()).toEqual([
+      "3549904",
+      "3550308",
+    ]);
+    for (let n = 0; n < 30; n++) {
+      const hash = sortearMunicipioTabela(filtradas)!;
+      expect(hash.startsWith("#/municipio/")).toBe(true);
+      const codigo = hash.slice("#/municipio/".length);
+      expect(["3549904", "3550308"]).toContain(codigo);
+      expect(hash).toBe(hashMunicipio(codigo));
+    }
+    expect(sortearMunicipioTabela(filtradas, () => 0)).toBe(
+      hashMunicipio(filtradas[0]!.codigo),
+    );
+    expect(
+      sortearMunicipioTabela(filtrarMunicipiosEstado(lista, "xyzzy")),
+    ).toBeNull();
+    expect(
+      botaoCidadeAleatoriaTabela(filtrarMunicipiosEstado(lista, "xyzzy")),
+    ).toBe("");
+  });
+
+  it("deduplica códigos e ignora vazios", () => {
+    expect(
+      codigosDistintosMunicipiosTabela([
+        { codigo: " 3550308 " },
+        { codigo: "3550308" },
+        { codigo: "" },
+        { codigo: "3509502" },
+      ]),
+    ).toEqual(["3550308", "3509502"]);
+  });
+});
+
+describe("sortearDueloMunicipiosTabela / botaoSortearDueloMunicipiosTabela", () => {
+  it("null / botão oculto com 0 ou 1 município", () => {
+    expect(sortearDueloMunicipiosTabela([])).toBeNull();
+    expect(sortearDueloMunicipiosTabela([{ codigo: "3550308" }])).toBeNull();
+    expect(botaoSortearDueloMunicipiosTabela([])).toBe("");
+    expect(botaoSortearDueloMunicipiosTabela([{ codigo: "3550308" }])).toBe("");
+    expect(temMunicipiosParaDueloTabela(0)).toBe(false);
+    expect(temMunicipiosParaDueloTabela(1)).toBe(false);
+    expect(temMunicipiosParaDueloTabela(2)).toBe(true);
+  });
+
+  it("2 códigos IBGE sempre distintos e rota válida de #/comparar", () => {
+    const linhas = [
+      { codigo: "3550308" },
+      { codigo: "3509502" },
+      { codigo: "3518800" },
+    ];
+    const hash = sortearDueloMunicipiosTabela(linhas, () => 0);
+    expect(hash).toBe(hashComparar(["3550308", "3509502"]));
+    expect(hash).toMatch(/^#\/comparar\?cidades=\d+,\d+$/);
+
+    for (let n = 0; n < 40; n++) {
+      const h = sortearDueloMunicipiosTabela(linhas)!;
+      expect(h.startsWith("#/comparar?cidades=")).toBe(true);
+      const codigos = h.split("cidades=")[1]!.split(",");
+      expect(codigos).toHaveLength(2);
+      expect(codigos[0]).not.toBe(codigos[1]);
+      expect(["3550308", "3509502", "3518800"]).toContain(codigos[0]!);
+      expect(["3550308", "3509502", "3518800"]).toContain(codigos[1]!);
+      expect(h).toBe(hashComparar(codigos));
+    }
+
+    expect(sortearDueloMunicipiosTabela(linhas, () => 0.9999)).toBe(
+      hashComparar(["3518800", "3509502"]),
+    );
+    expect(sortearDueloMunicipiosTabela(linhas, () => 1)).toBe(
+      hashComparar(["3518800", "3509502"]),
+    );
+    expect(sortearDueloMunicipiosTabela(linhas, () => -0.5)).toBe(
+      hashComparar(["3550308", "3509502"]),
+    );
+    const seq = [2 / 3, 0];
+    let k = 0;
+    expect(sortearDueloMunicipiosTabela(linhas, () => seq[k++] ?? 0)).toBe(
+      hashComparar(["3518800", "3550308"]),
+    );
+  });
+
+  it("respeita o recorte filtrado atual", () => {
+    const filtradas = filtrarMunicipiosEstado(lista, "sao");
+    expect(filtradas).toHaveLength(2);
+    const set = new Set(filtradas.map((x) => x.codigo));
+
+    for (let n = 0; n < 30; n++) {
+      const h = sortearDueloMunicipiosTabela(filtradas)!;
+      const codigos = h.split("cidades=")[1]!.split(",");
+      expect(codigos).toHaveLength(2);
+      expect(codigos[0]).not.toBe(codigos[1]);
+      expect(set.has(codigos[0]!)).toBe(true);
+      expect(set.has(codigos[1]!)).toBe(true);
+      expect(set.has("3518800")).toBe(false);
+    }
+
+    const uma = filtrarMunicipiosEstado(lista, "campinas");
+    expect(uma).toHaveLength(1);
+    expect(sortearDueloMunicipiosTabela(uma)).toBeNull();
+    expect(botaoSortearDueloMunicipiosTabela(uma)).toBe("");
+  });
+
+  it("botão HTML com classe, data-est-mun-duelo e data-sortear-duelo", () => {
+    const html = botaoSortearDueloMunicipiosTabela([
+      { codigo: "3550308" },
+      { codigo: "3509502" },
+    ]);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-est-mun-duelo");
+    expect(html).toContain("data-sortear-duelo");
+    expect(html).toContain("Sortear duelo");
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Sortear duelo entre dois municípios"');
+  });
+
+  it("página liga o clique e coloca os botões ao lado de Comparar top", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-regiao-estado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("botaoCidadeAleatoriaTabela");
+    expect(pagina).toContain("botaoSortearDueloMunicipiosTabela");
+    expect(pagina).toContain("sortearMunicipioTabela");
+    expect(pagina).toContain("sortearDueloMunicipiosTabela");
+    expect(pagina).toContain('"[data-est-mun-aleatoria]"');
+    expect(pagina).toContain('"[data-est-mun-duelo]"');
+    expect(pagina).toContain("window.location.hash = hash");
+    const idxCmp = pagina.indexOf("atalhoCompararTopMunicipios(filtrados)");
+    const idxAleatoria = pagina.indexOf(
+      "botaoCidadeAleatoriaTabela(filtrados)",
+    );
+    const idxDuelo = pagina.indexOf(
+      "botaoSortearDueloMunicipiosTabela(filtrados)",
+    );
+    expect(idxCmp).toBeGreaterThan(-1);
+    expect(idxAleatoria).toBeGreaterThan(idxCmp);
+    expect(idxDuelo).toBeGreaterThan(idxAleatoria);
   });
 });
 
