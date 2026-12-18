@@ -546,9 +546,7 @@ describe("página sobre", () => {
       "Mais veículos financiados (alienação fiduciária, %)",
     );
     expect(html).toContain("Mais veículos com restrição judicial (%)");
-    expect(html).toContain(
-      "Mais veículos com restrição de roubo/furto (%)",
-    );
+    expect(html).toContain("Mais veículos com restrição de roubo/furto (%)");
     expect(html).toContain("Mais veículos brancos (%)");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
   });
@@ -673,7 +671,7 @@ describe("página sobre", () => {
       "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em #/exclusivos)",
     );
     expect(html).toContain(
-      '<kbd>m</kbd> Alternar Ignorar &quot;Sem modelo informado&quot; (cede a <kbd>g</kbd> <kbd>m</kbd> Mapa)',
+      "<kbd>m</kbd> Alternar Ignorar &quot;Sem modelo informado&quot; (cede a <kbd>g</kbd> <kbd>m</kbd> Mapa)",
     );
     expect(html).toContain("<kbd>t</kbd> tema");
     expect(html).toContain("<kbd>l</kbd> copiar link");
