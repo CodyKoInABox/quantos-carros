@@ -18,26 +18,33 @@ import {
   LIMITE_MODELOS_EXPANDIDO,
   LIMITE_MODELOS_PADRAO,
   ORDENS_EXCLUSIVOS,
+  ORDENS_MODELOS_EXCLUSIVOS,
   ORDEM_EXCLUSIVOS_PADRAO,
+  ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
   botaoSortearDueloExclusivos,
   chipsCategoriaExclusivos,
   composicaoCategoriasExclusivas,
   composicaoPaisesExclusivos,
   csvModelosExclusivos,
   direcaoInicialOrdemExclusivos,
+  direcaoInicialOrdemModelosExclusivos,
   ehCategoriaMoto,
   ehColunaOrdemExclusivos,
+  ehColunaOrdemModelosExclusivos,
   filtrarOrdenarExclusivos,
   hashExclusivos,
   hashExclusivosEstado,
   lerEstadoExclusivos,
   linkCompararTopExclusivos,
+  linkCompararTopModelosExclusivos,
   montarExclusivosEstado,
   nomeArquivoCsvModelosExclusivos,
   nomePaisExclusivo,
+  ordenarLinhasModelosExclusivos,
   paisesExclusivos,
   pctSegmentoExclusivo,
   proximaOrdemExclusivos,
+  proximaOrdemModelosExclusivos,
   renderizarOrigemClicavel,
   sortearDueloExclusivos,
   sortearMarcaExclusiva,
@@ -45,11 +52,14 @@ import {
   topModelosExclusivos,
   type CategoriaExclusivos,
   type ColunaOrdemExclusivos,
+  type ColunaOrdemModelosExclusivos,
   type EstadoExclusivos,
   type EstadoOrdemExclusivos,
+  type EstadoOrdemModelosExclusivos,
   type ExclusivosMontados,
   type FatiaComposicaoExclusivos,
   type FatiaComposicaoPaisExclusivos,
+  type ItemModeloExclusivo,
   type MarcaExclusiva,
   type PaisExclusivo,
 } from "./exclusivos";
@@ -57,19 +67,28 @@ import {
   agregarExclusivosPorLocal,
   csvEstadosExclusivos,
   csvExclusivosGeoCidades,
+  direcaoInicialOrdemEstadosExclusivos,
+  ehColunaOrdemEstadosExclusivos,
   linkCompararRegioesExclusivos,
   linkCompararTopCidadesExclusivos,
   linkCompararTopEstadosExclusivos,
   nomeArquivoCsvExclusivosGeo,
   nomeCsvEstadosExclusivos,
+  ORDENS_ESTADOS_EXCLUSIVOS,
+  ORDEM_ESTADOS_EXCLUSIVOS_PADRAO,
+  ordenarLinhasEstadosExclusivos,
   POP_MINIMA_EXCLUSIVOS_PER_CAPITA,
+  proximaOrdemEstadosExclusivos,
   somarAnosMarcas,
   somarPosicoesMarcas,
   TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO,
   TOP_UI_EXCLUSIVOS_GEO,
+  valorBarraEstadosExclusivos,
   type AgregacaoExclusivosGeo,
   type CidadeExclusivosGeo,
+  type ColunaOrdemEstadosExclusivos,
   type EstadoExclusivosGeo,
+  type EstadoOrdemEstadosExclusivos,
   type RegiaoExclusivosGeo,
 } from "./exclusivos-geo";
 import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
@@ -103,7 +122,6 @@ let geoAtivado = false;
 type ModoGeo = "total" | "por100mil";
 type ModoCidadesGeo = ModoGeo;
 let geoModoCidades: ModoCidadesGeo = "total";
-let geoModoEstados: ModoGeo = "total";
 
 /** Preferência da barra de composição quando categoria e país têm ≥ 2 grupos. */
 type ModoComposicaoExc = "categoria" | "pais";
@@ -485,15 +503,6 @@ function chipsComparativos(m: ExclusivosMontados): string {
   );
 }
 
-function barra(pct: number): string {
-  const w = Math.max(0, Math.min(100, pct));
-  return (
-    `<span class="exc-barra" aria-hidden="true">` +
-    `<span class="exc-barra-preenchida" style="width:${w.toFixed(1)}%"></span>` +
-    `</span>`
-  );
-}
-
 function listaTopModelos(marca: MarcaExclusiva): string {
   if (!marca.topModelos.length) return "";
   return (
@@ -652,33 +661,86 @@ function corpo(m: ExclusivosMontados, estado: EstadoExclusivos): string {
   return secaoTabelaMarcas(rotulo, m.marcas, estado, totalSeg);
 }
 
+function botaoOrdemModelosExclusivos(
+  coluna: ColunaOrdemModelosExclusivos,
+  atual: EstadoOrdemModelosExclusivos,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = coluna === atual.coluna;
+  const aria = ativo ? (atual.crescente ? "ascending" : "descending") : "none";
+  return (
+    `<th scope="col"${numerico ? ' class="num"' : ""} aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar${numerico ? "" : " exc-ordenar-nome"}${ativo ? " ativo" : ""}" data-exc-modelos-ordem="${coluna}" aria-description="Ordenável">${esc(rotulo)}${
+      ativo
+        ? ` <span aria-hidden="true">${atual.crescente ? "▲" : "▼"}</span>`
+        : ""
+    }</button></th>`
+  );
+}
+
+function opcoesOrdemModelosExclusivos(
+  ordem: EstadoOrdemModelosExclusivos,
+): string {
+  return ORDENS_MODELOS_EXCLUSIVOS.map(
+    (o) =>
+      `<option value="${o.valor}"${o.valor === ordem.coluna ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+  ).join("");
+}
+
+function linhaModeloExclusivo(
+  item: ItemModeloExclusivo,
+  i: number,
+  maxTotal: number,
+  indice: IndiceMM,
+): string {
+  const pctBarra = maxTotal > 0 ? (item.total / maxTotal) * 100 : 0;
+  return (
+    `<tr>` +
+    `<th scope="row">` +
+    `<span class="exc-modelos-ranking-pos">${esc(formatarInteiro(i + 1))}.</span> ` +
+    `<span class="exc-modelos-ranking-foto" data-foto-mini="${esc(chaveModelo(indice, item.modeloId))}"></span> ` +
+    `<a href="${esc(item.href)}">${esc(item.modeloNome)}</a>` +
+    `</th>` +
+    `<td data-rotulo="Marca"><a href="${esc(item.hrefMarca)}">${esc(item.marcaNome)}</a></td>` +
+    `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(item.total))}</td>` +
+    `<td class="barra-celula"><span class="barra" style="width:${pctBarra.toFixed(1)}%"></span></td>` +
+    `</tr>`
+  );
+}
+
 function secaoTopModelos(
   indice: IndiceMM,
   m: ExclusivosMontados,
   expandido: boolean,
   comModelo = false,
+  ordem: EstadoOrdemModelosExclusivos = ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
 ): string {
   const limite = expandido ? LIMITE_MODELOS_EXPANDIDO : LIMITE_MODELOS_PADRAO;
-  const { itens, totalModelos, compararTop3 } = topModelosExclusivos(
+  const { itens: todos, totalModelos } = topModelosExclusivos(
     indice,
     m.marcas,
-    limite,
+    Infinity,
     comModelo,
   );
-  if (!itens.length) return "";
+  if (!todos.length) return "";
+
+  const ordenados = ordenarLinhasModelosExclusivos(todos, ordem);
+  const itens = ordenados.slice(0, limite);
+  const compararTop3 = linkCompararTopModelosExclusivos(ordenados);
 
   const nTop = itens.length;
   const meta =
     `Top ${esc(formatarInteiro(nTop))} de ` +
     `${esc(formatarInteiro(totalModelos))} ` +
     (totalModelos === 1 ? "modelo registrado" : "modelos registrados");
-  const nCmp = Math.min(3, nTop);
+  const nCmp = Math.min(3, ordenados.length);
   const comparar = compararTop3
     ? `<a class="cmp-link-cidade" href="${esc(compararTop3)}">${esc(
         nCmp === 2 ? "Comparar top 2 modelos" : "Comparar top 3 modelos",
       )}</a>`
     : "";
-  const max = itens[0]!.total;
+  const max = Math.max(0, ...itens.map((x) => x.total));
 
   const btnMais =
     totalModelos > LIMITE_MODELOS_PADRAO
@@ -695,6 +757,11 @@ function secaoTopModelos(
     `title="Baixar todos os modelos deste recorte em CSV (para Excel)">` +
     `Baixar CSV (modelos)</button>`;
   const acoes = `<p class="exc-modelos-acoes">${btnMais}${btnMais ? " · " : ""}${btnCsv}</p>`;
+  const seletor =
+    `<label class="controle br-ordem-seletor exc-modelos-ordem-seletor"><span>Ordenar por</span>` +
+    `<select data-exc-modelos-ordem-sel aria-label="Ordenar modelos">` +
+    opcoesOrdemModelosExclusivos(ordem) +
+    `</select></label>`;
 
   return (
     `<section class="secao exc-secao exc-modelos-top" data-exc-modelos-top aria-label="Modelos mais comuns neste recorte">` +
@@ -703,26 +770,22 @@ function secaoTopModelos(
     comparar +
     `</div>` +
     `<p class="exc-intro">${meta}</p>` +
-    `<ol class="exc-modelos-ranking">` +
+    seletor +
+    `<div class="tabela-rolagem">` +
+    `<table class="tabela tabela-cartoes exc-tabela-modelos">` +
+    `<thead><tr>` +
+    botaoOrdemModelosExclusivos("modelo", ordem, "Modelo", false) +
+    botaoOrdemModelosExclusivos("marca", ordem, "Marca", false) +
+    botaoOrdemModelosExclusivos("veiculos", ordem, "Veículos") +
+    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+    `</tr></thead>` +
+    `<tbody>` +
     itens
-      .map((item, i) => {
-        const pct = max > 0 ? (item.total / max) * 100 : 0;
-        return (
-          `<li class="exc-modelos-ranking-item">` +
-          `<span class="exc-modelos-ranking-pos">${esc(formatarInteiro(i + 1))}.</span>` +
-          `<span class="exc-modelos-ranking-foto" data-foto-mini="${esc(chaveModelo(indice, item.modeloId))}"></span>` +
-          `<span class="exc-modelos-ranking-texto">` +
-          `<a class="exc-modelos-ranking-modelo" href="${esc(item.href)}">${esc(item.modeloNome)}</a>` +
-          `<a class="exc-modelos-ranking-marca" href="${esc(item.hrefMarca)}">${esc(item.marcaNome)}</a>` +
-          `</span>` +
-          barra(pct) +
-          `<span class="exc-modelos-ranking-total">${esc(formatarInteiro(item.total))}</span>` +
-          `</li>`
-        );
-      })
+      .map((item, i) => linhaModeloExclusivo(item, i, max, indice))
       .join("") +
-    `</ol>` +
+    `</tbody></table></div>` +
     acoes +
+    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha a ordem ativa.</p>` +
     `</section>`
   );
 }
@@ -732,6 +795,7 @@ function blocoDinamico(
   m: ExclusivosMontados,
   estado: EstadoExclusivos,
   modelosExpandidos: boolean,
+  ordemModelos: EstadoOrdemModelosExclusivos = ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
 ): string {
   return (
     faixaResumo(m, estado.comModelo) +
@@ -739,7 +803,13 @@ function blocoDinamico(
     atalhoComparar(m, estado.comModelo) +
     chipsComparativos(m) +
     `<div data-exc-corpo>${corpo(m, estado)}</div>` +
-    secaoTopModelos(indice, m, modelosExpandidos, estado.comModelo)
+    secaoTopModelos(
+      indice,
+      m,
+      modelosExpandidos,
+      estado.comModelo,
+      ordemModelos,
+    )
   );
 }
 
@@ -806,41 +876,82 @@ function listaCidadesGeo(
   );
 }
 
+function botaoOrdemEstadosExclusivos(
+  coluna: ColunaOrdemEstadosExclusivos,
+  atual: EstadoOrdemEstadosExclusivos,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = coluna === atual.coluna;
+  const aria = ativo ? (atual.crescente ? "ascending" : "descending") : "none";
+  return (
+    `<th scope="col"${numerico ? ' class="num"' : ""} aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar${numerico ? "" : " exc-ordenar-nome"}${ativo ? " ativo" : ""}" data-exc-estados-ordem="${coluna}" aria-description="Ordenável">${esc(rotulo)}${
+      ativo
+        ? ` <span aria-hidden="true">${atual.crescente ? "▲" : "▼"}</span>`
+        : ""
+    }</button></th>`
+  );
+}
+
+function opcoesOrdemEstadosExclusivos(
+  ordem: EstadoOrdemEstadosExclusivos,
+): string {
+  return ORDENS_ESTADOS_EXCLUSIVOS.map(
+    (o) =>
+      `<option value="${o.valor}"${o.valor === ordem.coluna ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+  ).join("");
+}
+
 function listaEstadosGeo(
   estados: readonly EstadoExclusivosGeo[],
-  modo: ModoGeo,
+  ordem: EstadoOrdemEstadosExclusivos,
 ): string {
   if (!estados.length) {
     return `<p class="nota">Nenhum estado com veículos neste recorte.</p>`;
   }
-  const max =
-    modo === "total"
-      ? Math.max(...estados.map((e) => e.total))
-      : Math.max(...estados.map((e) => e.por100Mil));
+  const valores = estados.map((e) =>
+    valorBarraEstadosExclusivos(e, ordem.coluna),
+  );
+  const max = Math.max(0, ...valores);
+  const seletor =
+    `<label class="controle br-ordem-seletor exc-estados-ordem-seletor"><span>Ordenar por</span>` +
+    `<select data-exc-estados-ordem-sel aria-label="Ordenar estados">` +
+    opcoesOrdemEstadosExclusivos(ordem) +
+    `</select></label>`;
   return (
-    `<ol class="exc-geo-lista">` +
+    seletor +
+    `<div class="tabela-rolagem">` +
+    `<table class="tabela tabela-cartoes exc-tabela-estados">` +
+    `<thead><tr>` +
+    botaoOrdemEstadosExclusivos("nome", ordem, "Estado", false) +
+    botaoOrdemEstadosExclusivos("total", ordem, "Veículos") +
+    botaoOrdemEstadosExclusivos("por100mil", ordem, "Por 100 mil hab.") +
+    botaoOrdemEstadosExclusivos("pct", ordem, "% do recorte") +
+    botaoOrdemEstadosExclusivos("populacao", ordem, "População") +
+    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+    `</tr></thead>` +
+    `<tbody>` +
     estados
       .map((e, i) => {
-        const metrica = modo === "total" ? e.total : e.por100Mil;
-        const pct = max > 0 ? (metrica / max) * 100 : 0;
-        const nums =
-          modo === "por100mil"
-            ? `${esc(formatarDecimal(e.por100Mil))}/100&nbsp;mil` +
-              ` · ${esc(formatarInteiro(e.total))}` +
-              ` · ${esc(pct1.format(e.pct))}`
-            : `${esc(formatarInteiro(e.total))}` +
-              ` · ${esc(formatarDecimal(e.por100Mil))}/100&nbsp;mil` +
-              ` · ${esc(pct1.format(e.pct))}`;
+        const v = valores[i]!;
+        const pctBarra = max > 0 ? (v / max) * 100 : 0;
         return (
-          `<li class="exc-geo-item">` +
-          `<span class="exc-geo-pos">${esc(formatarInteiro(i + 1))}.</span>` +
-          `<a class="exc-geo-nome" href="${esc(hashEstado(e.uf))}">${esc(e.nome)} (${esc(e.uf)})</a>` +
-          barraGeo(pct) +
-          `<span class="exc-geo-nums">${nums}</span></li>`
+          `<tr>` +
+          `<th scope="row">` +
+          `<a href="${esc(hashEstado(e.uf))}">${esc(e.nome)} (${esc(e.uf)})</a>` +
+          `</th>` +
+          `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(e.total))}</td>` +
+          `<td class="num" data-rotulo="Por 100 mil hab.">${esc(formatarDecimal(e.por100Mil))}</td>` +
+          `<td class="num" data-rotulo="% do recorte">${esc(pct1.format(e.pct))}</td>` +
+          `<td class="num" data-rotulo="População">${esc(formatarInteiro(e.populacao))}</td>` +
+          `<td class="barra-celula"><span class="barra" style="width:${pctBarra.toFixed(1)}%"></span></td>` +
+          `</tr>`
         );
       })
       .join("") +
-    `</ol>`
+    `</tbody></table></div>` +
+    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha a ordem ativa.</p>`
   );
 }
 
@@ -918,7 +1029,7 @@ function blocoAnosGeo(
 function secaoGeoResultado(
   agg: AgregacaoExclusivosGeo,
   modo: ModoCidadesGeo,
-  modoEstados: ModoGeo,
+  ordemEstados: EstadoOrdemEstadosExclusivos,
   cidadesExpandidas: boolean,
   estadosExpandidos: boolean,
   anosHist: Histograma | null,
@@ -928,8 +1039,10 @@ function secaoGeoResultado(
 ): string {
   const todasCidades =
     modo === "total" ? agg.cidadesPorTotal : agg.cidadesPor100Mil;
-  const todosEstados =
-    modoEstados === "total" ? agg.estados : agg.estadosPor100Mil;
+  const todosEstados = ordenarLinhasEstadosExclusivos(
+    agg.estados,
+    ordemEstados,
+  );
   const limCid = cidadesExpandidas
     ? TOP_EXPANDIDO_CIDADES_EXCLUSIVOS_GEO
     : TOP_UI_EXCLUSIVOS_GEO;
@@ -953,11 +1066,6 @@ function secaoGeoResultado(
     `<button type="button" class="preset-chip${modo === valor ? " ativo" : ""}" ` +
     `data-exc-geo-modo="${valor}"` +
     (modo === valor ? ' aria-pressed="true"' : ' aria-pressed="false"') +
-    `>${esc(rotulo)}</button>`;
-  const chipEst = (valor: ModoGeo, rotulo: string) =>
-    `<button type="button" class="preset-chip${modoEstados === valor ? " ativo" : ""}" ` +
-    `data-exc-geo-modo-estados="${valor}"` +
-    (modoEstados === valor ? ' aria-pressed="true"' : ' aria-pressed="false"') +
     `>${esc(rotulo)}</button>`;
 
   const btnMaisCid =
@@ -1036,11 +1144,7 @@ function secaoGeoResultado(
         )}</a>`
       : "") +
     `</div>` +
-    `<div class="rm-presets exc-geo-modos" role="group" aria-label="Ordenar estados por">` +
-    chipEst("total", "Total") +
-    chipEst("por100mil", "Por 100 mil hab.") +
-    `</div>` +
-    listaEstadosGeo(estados, modoEstados) +
+    listaEstadosGeo(estados, ordemEstados) +
     acoesEst +
     `</div>` +
     `<div class="exc-geo-bloco">` +
@@ -1116,6 +1220,12 @@ function desenhar(
   else limparCacheCartaoExclusivos();
 
   let modelosExpandidos = false;
+  let ordemModelos: EstadoOrdemModelosExclusivos = {
+    ...ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
+  };
+  let ordemEstados: EstadoOrdemEstadosExclusivos = {
+    ...ORDEM_ESTADOS_EXCLUSIVOS_PADRAO,
+  };
 
   const linkOutroTipo = ehCategoriaMoto(estado.categoria)
     ? `<a href="${HASH_EXCLUSIVOS}">Ver carros exclusivos</a>`
@@ -1132,7 +1242,7 @@ function desenhar(
     `Dados de ${esc(mesFmt)}</p></header>` +
     chipsFiltro(estado) +
     controles(estado, base.resumo.raridades.length, listaPaises) +
-    `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos)}</div>` +
+    `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos)}</div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. ` +
     `${linkOutroTipo} · ` +
@@ -1155,13 +1265,16 @@ function desenhar(
   const anoRef = Number((indice.mes || dados.frota.mes).slice(0, 4));
   const mesCsv = indice.mes || dados.frota.mes;
 
-  const pintarGeo = (agg: AgregacaoExclusivosGeo) => {
+  const pintarGeo = (
+    agg: AgregacaoExclusivosGeo,
+    manterFoco?: ColunaOrdemEstadosExclusivos,
+  ) => {
     const el = container.querySelector<HTMLElement>("[data-exc-geo]");
     if (!el) return;
     el.outerHTML = secaoGeoResultado(
       agg,
       geoModoCidades,
-      geoModoEstados,
+      ordemEstados,
       geoCidadesExpandidas,
       geoEstadosExpandidos,
       geoAnos,
@@ -1170,6 +1283,13 @@ function desenhar(
       indice.anos,
     );
     ligarGeoInteracoes(agg);
+    if (manterFoco) {
+      container
+        .querySelector<HTMLButtonElement>(
+          `[data-exc-estados-ordem="${manterFoco}"]`,
+        )
+        ?.focus({ preventScroll: true });
+    }
   };
 
   const ligarGeoInteracoes = (agg: AgregacaoExclusivosGeo) => {
@@ -1183,13 +1303,25 @@ function desenhar(
         });
       });
     container
-      .querySelectorAll<HTMLButtonElement>("[data-exc-geo-modo-estados]")
+      .querySelectorAll<HTMLButtonElement>("[data-exc-estados-ordem]")
       .forEach((btn) => {
         btn.addEventListener("click", () => {
-          const v = btn.dataset.excGeoModoEstados;
-          geoModoEstados = v === "por100mil" ? "por100mil" : "total";
-          pintarGeo(agg);
+          const v = btn.getAttribute("data-exc-estados-ordem") ?? "";
+          if (!ehColunaOrdemEstadosExclusivos(v)) return;
+          ordemEstados = proximaOrdemEstadosExclusivos(ordemEstados, v);
+          pintarGeo(agg, v);
         });
+      });
+    container
+      .querySelector<HTMLSelectElement>("[data-exc-estados-ordem-sel]")
+      ?.addEventListener("change", (ev) => {
+        const v = (ev.target as HTMLSelectElement).value;
+        if (!ehColunaOrdemEstadosExclusivos(v)) return;
+        ordemEstados = {
+          coluna: v,
+          crescente: direcaoInicialOrdemEstadosExclusivos(v),
+        };
+        pintarGeo(agg);
       });
     container
       .querySelector("[data-exc-geo-mais-cidades]")
@@ -1219,11 +1351,13 @@ function desenhar(
     container
       .querySelector("[data-exc-geo-csv-estados]")
       ?.addEventListener("click", () => {
-        const estados =
-          geoModoEstados === "total" ? agg.estados : agg.estadosPor100Mil;
+        const estados = ordenarLinhasEstadosExclusivos(
+          agg.estados,
+          ordemEstados,
+        );
         const estado = estadoAtual();
         baixarCsv(
-          nomeCsvEstadosExclusivos(estado, geoModoEstados, mesCsv),
+          nomeCsvEstadosExclusivos(estado, ordemEstados.coluna, mesCsv),
           csvEstadosExclusivos(estados),
         );
       });
@@ -1252,7 +1386,7 @@ function desenhar(
       });
   };
 
-  const pintarTopModelos = () => {
+  const pintarTopModelos = (manterFoco?: ColunaOrdemModelosExclusivos) => {
     const el = container.querySelector<HTMLElement>("[data-exc-modelos-top]");
     if (!el) return;
     el.outerHTML = secaoTopModelos(
@@ -1260,10 +1394,18 @@ function desenhar(
       recorteAtual,
       modelosExpandidos,
       estadoAtual().comModelo,
+      ordemModelos,
     );
     ligarTopModelos();
     const novo = container.querySelector<HTMLElement>("[data-exc-modelos-top]");
     if (novo) void aplicarFotos(novo, () => idDesenho === renderAtual);
+    if (manterFoco) {
+      container
+        .querySelector<HTMLButtonElement>(
+          `[data-exc-modelos-ordem="${manterFoco}"]`,
+        )
+        ?.focus({ preventScroll: true });
+    }
   };
 
   const ligarTopModelos = () => {
@@ -1279,8 +1421,38 @@ function desenhar(
         const est = estadoAtual();
         baixarCsv(
           nomeArquivoCsvModelosExclusivos(est, mesCsv),
-          csvModelosExclusivos(indice, recorteAtual.marcas, est.comModelo),
+          csvModelosExclusivos(
+            indice,
+            recorteAtual.marcas,
+            est.comModelo,
+            ordemModelos,
+          ),
         );
+      });
+    container
+      .querySelectorAll<HTMLButtonElement>("[data-exc-modelos-ordem]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const v = btn.getAttribute("data-exc-modelos-ordem") ?? "";
+          if (!ehColunaOrdemModelosExclusivos(v)) return;
+          ordemModelos = proximaOrdemModelosExclusivos(ordemModelos, v);
+          const sel = container.querySelector<HTMLSelectElement>(
+            "[data-exc-modelos-ordem-sel]",
+          );
+          if (sel) sel.value = ordemModelos.coluna;
+          pintarTopModelos(v);
+        });
+      });
+    container
+      .querySelector<HTMLSelectElement>("[data-exc-modelos-ordem-sel]")
+      ?.addEventListener("change", (ev) => {
+        const v = (ev.target as HTMLSelectElement).value;
+        if (!ehColunaOrdemModelosExclusivos(v)) return;
+        ordemModelos = {
+          coluna: v,
+          crescente: direcaoInicialOrdemModelosExclusivos(v),
+        };
+        pintarTopModelos();
       });
   };
 
@@ -1341,6 +1513,7 @@ function desenhar(
         filtrado,
         proximo,
         modelosExpandidos,
+        ordemModelos,
       );
       void aplicarFotos(din, () => idDesenho === renderAtual);
     }
@@ -1430,6 +1603,7 @@ function desenhar(
               recorteAtual,
               estadoAtual(),
               modelosExpandidos,
+              ordemModelos,
             );
             void aplicarFotos(din, () => idDesenho === renderAtual);
           }

@@ -52,6 +52,111 @@ export interface EstadoExclusivosGeo {
   pct: number;
 }
 
+/** Colunas ordenáveis da tabela de estados em "Onde estão no Brasil?". */
+export type ColunaOrdemEstadosExclusivos =
+  "nome" | "total" | "pct" | "por100mil" | "populacao";
+
+export type EstadoOrdemEstadosExclusivos = {
+  coluna: ColunaOrdemEstadosExclusivos;
+  crescente: boolean;
+};
+
+/** Opções do seletor (mobile) e direção padrão no 1º clique. */
+export const ORDENS_ESTADOS_EXCLUSIVOS: {
+  valor: ColunaOrdemEstadosExclusivos;
+  rotulo: string;
+  /** true = A–Z / menor → maior; false = maior → menor. */
+  crescente: boolean;
+}[] = [
+  { valor: "total", rotulo: "Veículos", crescente: false },
+  { valor: "por100mil", rotulo: "Por 100 mil hab.", crescente: false },
+  { valor: "pct", rotulo: "% do recorte", crescente: false },
+  { valor: "populacao", rotulo: "População", crescente: false },
+  { valor: "nome", rotulo: "Estado (A–Z)", crescente: true },
+];
+
+/** Padrão: mais veículos primeiro. */
+export const ORDEM_ESTADOS_EXCLUSIVOS_PADRAO: EstadoOrdemEstadosExclusivos = {
+  coluna: "total",
+  crescente: false,
+};
+
+export function ehColunaOrdemEstadosExclusivos(
+  v: string,
+): v is ColunaOrdemEstadosExclusivos {
+  return ORDENS_ESTADOS_EXCLUSIVOS.some((o) => o.valor === v);
+}
+
+/** Direção do primeiro clique (numérico: desc; texto: A–Z). */
+export function direcaoInicialOrdemEstadosExclusivos(
+  coluna: ColunaOrdemEstadosExclusivos,
+): boolean {
+  return (
+    ORDENS_ESTADOS_EXCLUSIVOS.find((o) => o.valor === coluna)?.crescente ??
+    false
+  );
+}
+
+/**
+ * Próximo estado ao clicar num cabeçalho: 1º clique usa a direção padrão da
+ * coluna; novo clique na mesma coluna inverte.
+ */
+export function proximaOrdemEstadosExclusivos(
+  atual: EstadoOrdemEstadosExclusivos,
+  clicada: ColunaOrdemEstadosExclusivos,
+): EstadoOrdemEstadosExclusivos {
+  if (atual.coluna === clicada) {
+    return { coluna: clicada, crescente: !atual.crescente };
+  }
+  return {
+    coluna: clicada,
+    crescente: direcaoInicialOrdemEstadosExclusivos(clicada),
+  };
+}
+
+/**
+ * Ordena estados por qualquer coluna. Desempate: total desc, nome A–Z, UF.
+ * Não muta a lista original.
+ */
+export function ordenarLinhasEstadosExclusivos(
+  estados: readonly EstadoExclusivosGeo[],
+  ordem: EstadoOrdemEstadosExclusivos,
+): EstadoExclusivosGeo[] {
+  const { coluna, crescente } = ordem;
+  const desempate = (a: EstadoExclusivosGeo, b: EstadoExclusivosGeo) =>
+    b.total - a.total ||
+    a.nome.localeCompare(b.nome, "pt-BR") ||
+    a.uf.localeCompare(b.uf, "pt-BR");
+  const valorNum = (e: EstadoExclusivosGeo): number => {
+    if (coluna === "total") return e.total;
+    if (coluna === "pct") return e.pct;
+    if (coluna === "por100mil") return e.por100Mil;
+    return e.populacao;
+  };
+  return [...estados].sort((a, b) => {
+    if (coluna === "nome") {
+      const c = a.nome.localeCompare(b.nome, "pt-BR");
+      return (crescente ? c : -c) || desempate(a, b);
+    }
+    const primario = crescente
+      ? valorNum(a) - valorNum(b)
+      : valorNum(b) - valorNum(a);
+    return primario || desempate(a, b);
+  });
+}
+
+/** Valor da barra proporcional conforme a coluna de estados ativa. */
+export function valorBarraEstadosExclusivos(
+  estado: EstadoExclusivosGeo,
+  coluna: ColunaOrdemEstadosExclusivos,
+): number {
+  if (coluna === "nome") return estado.total;
+  if (coluna === "pct") return estado.pct;
+  if (coluna === "por100mil") return estado.por100Mil;
+  if (coluna === "populacao") return estado.populacao;
+  return estado.total;
+}
+
 export interface RegiaoExclusivosGeo {
   nome: string;
   /** Slug de rota (`slugNome(nome)`), alinhado a `hashRegiao`. */
@@ -312,16 +417,16 @@ export function csvEstadosExclusivos(
 }
 
 /**
- * Nome do arquivo CSV de estados conforme modo, categoria, país e raridades.
- * Ex.: `quantos-carros-exclusivos-geo-estados-total-2026-01.csv`,
+ * Nome do arquivo CSV de estados conforme coluna ativa, categoria, país e
+ * raridades. Ex.: `quantos-carros-exclusivos-geo-estados-total-2026-01.csv`,
  * `quantos-carros-exclusivos-geo-estados-por100mil-superesportivos-italia-raras-2026-01.csv`.
  */
 export function nomeCsvEstadosExclusivos(
   estado: EstadoExclusivos,
-  modo: "total" | "por100mil",
+  coluna: ColunaOrdemEstadosExclusivos | "total" | "por100mil",
   mes: string,
 ): string {
-  const partes = ["quantos-carros-exclusivos-geo-estados", modo];
+  const partes = ["quantos-carros-exclusivos-geo-estados", coluna];
   if (estado.categoria && estado.categoria !== "todas")
     partes.push(estado.categoria);
   const pais = (estado.pais ?? "").trim();

@@ -1058,6 +1058,105 @@ export interface ItemModeloExclusivo {
   hrefMarca: string;
 }
 
+/** Colunas ordenáveis da tabela "Modelos mais comuns neste recorte". */
+export type ColunaOrdemModelosExclusivos = "modelo" | "marca" | "veiculos";
+
+export type EstadoOrdemModelosExclusivos = {
+  coluna: ColunaOrdemModelosExclusivos;
+  crescente: boolean;
+};
+
+/** Opções do seletor (mobile) e direção padrão no 1º clique. */
+export const ORDENS_MODELOS_EXCLUSIVOS: {
+  valor: ColunaOrdemModelosExclusivos;
+  rotulo: string;
+  /** true = A–Z / menor → maior; false = maior → menor. */
+  crescente: boolean;
+}[] = [
+  { valor: "veiculos", rotulo: "Veículos", crescente: false },
+  { valor: "modelo", rotulo: "Modelo (A–Z)", crescente: true },
+  { valor: "marca", rotulo: "Marca (A–Z)", crescente: true },
+];
+
+/** Padrão: mais veículos primeiro. */
+export const ORDEM_MODELOS_EXCLUSIVOS_PADRAO: EstadoOrdemModelosExclusivos = {
+  coluna: "veiculos",
+  crescente: false,
+};
+
+export function ehColunaOrdemModelosExclusivos(
+  v: string,
+): v is ColunaOrdemModelosExclusivos {
+  return ORDENS_MODELOS_EXCLUSIVOS.some((o) => o.valor === v);
+}
+
+/** Direção do primeiro clique (numérico: desc; texto: A–Z). */
+export function direcaoInicialOrdemModelosExclusivos(
+  coluna: ColunaOrdemModelosExclusivos,
+): boolean {
+  return (
+    ORDENS_MODELOS_EXCLUSIVOS.find((o) => o.valor === coluna)?.crescente ??
+    false
+  );
+}
+
+/**
+ * Próximo estado ao clicar num cabeçalho: 1º clique usa a direção padrão da
+ * coluna; novo clique na mesma coluna inverte.
+ */
+export function proximaOrdemModelosExclusivos(
+  atual: EstadoOrdemModelosExclusivos,
+  clicada: ColunaOrdemModelosExclusivos,
+): EstadoOrdemModelosExclusivos {
+  if (atual.coluna === clicada) {
+    return { coluna: clicada, crescente: !atual.crescente };
+  }
+  return {
+    coluna: clicada,
+    crescente: direcaoInicialOrdemModelosExclusivos(clicada),
+  };
+}
+
+/**
+ * Ordena linhas de modelos por qualquer coluna. Desempate: veículos desc,
+ * marca A–Z, modelo A–Z, id. Não muta a lista original.
+ */
+export function ordenarLinhasModelosExclusivos(
+  itens: readonly ItemModeloExclusivo[],
+  ordem: EstadoOrdemModelosExclusivos,
+): ItemModeloExclusivo[] {
+  const { coluna, crescente } = ordem;
+  const desempate = (a: ItemModeloExclusivo, b: ItemModeloExclusivo) =>
+    b.total - a.total ||
+    a.marcaNome.localeCompare(b.marcaNome, "pt-BR") ||
+    a.modeloNome.localeCompare(b.modeloNome, "pt-BR") ||
+    a.modeloId - b.modeloId;
+  return [...itens].sort((a, b) => {
+    if (coluna === "modelo" || coluna === "marca") {
+      const ta = coluna === "modelo" ? a.modeloNome : a.marcaNome;
+      const tb = coluna === "modelo" ? b.modeloNome : b.marcaNome;
+      const c = ta.localeCompare(tb, "pt-BR");
+      return (crescente ? c : -c) || desempate(a, b);
+    }
+    const primario = crescente ? a.total - b.total : b.total - a.total;
+    return primario || desempate(a, b);
+  });
+}
+
+/**
+ * Link do comparador com até 3 modelos na ordem já recebida.
+ * Precisa de pelo menos 2 itens.
+ */
+export function linkCompararTopModelosExclusivos(
+  itens: readonly Pick<ItemModeloExclusivo, "marcaSlug" | "modeloSlug">[],
+): string | null {
+  if (itens.length < 2) return null;
+  return hashCompararMM(
+    "modelos",
+    itens.slice(0, 3).map((x) => `${x.marcaSlug}/${x.modeloSlug}`),
+  );
+}
+
 export interface TopModelosExclusivos {
   itens: ItemModeloExclusivo[];
   /** Quantidade de modelos distintos no recorte (antes do limite). */
@@ -1123,18 +1222,10 @@ export function topModelosExclusivos(
     };
   });
 
-  const compararTop3 =
-    itens.length >= 2
-      ? hashCompararMM(
-          "modelos",
-          itens.slice(0, 3).map((x) => `${x.marcaSlug}/${x.modeloSlug}`),
-        )
-      : null;
-
   return {
     itens,
     totalModelos: candidatos.length,
-    compararTop3,
+    compararTop3: linkCompararTopModelosExclusivos(itens),
   };
 }
 
@@ -1480,17 +1571,19 @@ const COLUNAS_CSV_MODELOS_EXCLUSIVOS = [
 
 /**
  * CSV de todos os modelos do recorte de `#/exclusivos` (UTF-8 com BOM, `;`).
- * Uma linha por modelo, ordenado por veículos desc — sem truncar em 10/25.
+ * Uma linha por modelo na ordem ativa — sem truncar em 10/25.
  */
 export function csvModelosExclusivos(
   indice: IndiceMM,
   marcas: readonly MarcaExclusiva[],
   comModelo = false,
+  ordem: EstadoOrdemModelosExclusivos = ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
 ): string {
   const porSlug = new Map(marcas.map((m) => [m.slug, m]));
   const { itens } = topModelosExclusivos(indice, marcas, Infinity, comModelo);
+  const ordenados = ordenarLinhasModelosExclusivos(itens, ordem);
   const mes = indice.mes || "";
-  const linhas = itens.map((item, i) => {
+  const linhas = ordenados.map((item, i) => {
     const marca = porSlug.get(item.marcaSlug);
     return [
       i + 1,
