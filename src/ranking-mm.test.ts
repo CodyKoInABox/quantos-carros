@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { lerRota } from "./rotas";
 import {
   aplicarPresetRankingMM,
+  atalhoCompararTopRankingMM,
   csvRankingMM,
   deOrdemLegadaMM,
   direcaoPadraoColunaRankingMM,
@@ -27,6 +28,7 @@ import {
   proximaOrdemRankingMM,
   proximoLimite,
   resumirRankingMM,
+  rotuloCompararTopRankingMM,
   slugMarcaDoItem,
   slugOrdemArquivoMM,
   textoContagemRankingMM,
@@ -1411,5 +1413,135 @@ describe("busca textual na URL (#/ranking ?q=) — sincronizarUrl", () => {
     expect(hashRankingMM("SP", e({ tipo: "marcas", q: "vw" }))).toBe(
       "#/ranking/sp?tipo=marcas&q=vw",
     );
+  });
+});
+
+describe("atalhoCompararTopRankingMM", () => {
+  const linha = (
+    parcial: Partial<LinhaRankingMM> & { chave: string; nome: string },
+  ): LinhaRankingMM => ({
+    id: parcial.id ?? 0,
+    qtd: parcial.qtd ?? 100,
+    pos: parcial.pos ?? 1,
+    detalhe: parcial.detalhe ?? null,
+    valor: parcial.valor ?? parcial.qtd ?? 100,
+    ...parcial,
+  });
+
+  it("null / oculto com menos de 2 elegíveis", () => {
+    expect(atalhoCompararTopRankingMM("marcas", [])).toBeNull();
+    expect(
+      atalhoCompararTopRankingMM("marcas", [
+        linha({ chave: "fiat", nome: "Fiat" }),
+      ]),
+    ).toBeNull();
+    expect(rotuloCompararTopRankingMM("marcas", 2)).toBe(
+      "Comparar top 2 marcas",
+    );
+    expect(rotuloCompararTopRankingMM("modelos", 3)).toBe(
+      "Comparar top 3 modelos",
+    );
+  });
+
+  it("3+ marcas / 2 marcas com rótulos corretos", () => {
+    expect(
+      atalhoCompararTopRankingMM("marcas", [
+        linha({ chave: "honda", nome: "Honda" }),
+        linha({ chave: "fiat", nome: "Fiat" }),
+        linha({ chave: "ford", nome: "Ford" }),
+        linha({ chave: "vw", nome: "VW" }),
+      ]),
+    ).toEqual({
+      href: "#/comparar/marcas?itens=honda,fiat,ford",
+      rotulo: "Comparar top 3 marcas",
+    });
+    expect(
+      atalhoCompararTopRankingMM("marcas", [
+        linha({ chave: "honda", nome: "Honda" }),
+        linha({ chave: "fiat", nome: "Fiat" }),
+      ]),
+    ).toEqual({
+      href: "#/comparar/marcas?itens=honda,fiat",
+      rotulo: "Comparar top 2 marcas",
+    });
+  });
+
+  it("acompanha filtro ?q= e ordenação", () => {
+    const top = montarRankingMM(itens, e({}), null, "modelos").linhas;
+    const vw = filtrarLinhasRankingMM(top, "volkswagen");
+    expect(atalhoCompararTopRankingMM("modelos", vw)).toEqual({
+      href: "#/comparar/modelos?itens=volkswagen/gol,volkswagen/fusca",
+      rotulo: "Comparar top 2 modelos",
+    });
+    expect(atalhoCompararTopRankingMM("modelos", top)).toEqual({
+      href: "#/comparar/modelos?itens=raro/x,volkswagen/gol,toyota/hilux",
+      rotulo: "Comparar top 3 modelos",
+    });
+    const uma = filtrarLinhasRankingMM(top, "citroen");
+    expect(uma).toHaveLength(1);
+    expect(atalhoCompararTopRankingMM("modelos", uma)).toBeNull();
+  });
+
+  it("nunca inclui Sem modelo informado no comparar/modelos", () => {
+    const mistos = montarRankingMM(
+      [
+        ...itensBugatti,
+        { id: 2, nome: "Bugatti Veyron", chave: "bugatti/veyron", qtd: 3 },
+        { id: 3, nome: "Fiat Uno", chave: "fiat/uno", qtd: 100 },
+      ],
+      e({}),
+      null,
+      "modelos",
+    ).linhas;
+    // Ordem por qtd: fiat/uno (100), sem-modelo (50), veyron (3), chiron (1).
+    expect(mistos.map((l) => l.chave)).toEqual([
+      "fiat/uno",
+      "bugatti/sem-modelo-informado",
+      "bugatti/veyron",
+      "bugatti/chiron",
+    ]);
+    expect(atalhoCompararTopRankingMM("modelos", mistos)).toEqual({
+      href: "#/comparar/modelos?itens=fiat/uno,bugatti/veyron,bugatti/chiron",
+      rotulo: "Comparar top 3 modelos",
+    });
+    expect(linkCompararTop3("modelos", mistos)).toBe(
+      "#/comparar/modelos?itens=fiat/uno,bugatti/veyron,bugatti/chiron",
+    );
+    // Só Sem modelo + 1 modelo → oculto (1 elegível).
+    expect(
+      atalhoCompararTopRankingMM(
+        "modelos",
+        montarRankingMM(itensBugatti, e({}), null, "modelos").linhas,
+      ),
+    ).toBeNull();
+  });
+
+  it("preserva ?com_modelo=1 no comparar/marcas quando ativo", () => {
+    expect(
+      atalhoCompararTopRankingMM(
+        "marcas",
+        [
+          linha({ chave: "bugatti", nome: "Bugatti" }),
+          linha({ chave: "ferrari", nome: "Ferrari" }),
+        ],
+        { comModelo: true },
+      ),
+    ).toEqual({
+      href: "#/comparar/marcas?itens=bugatti,ferrari&com_modelo=1",
+      rotulo: "Comparar top 2 marcas",
+    });
+    expect(
+      atalhoCompararTopRankingMM(
+        "modelos",
+        [
+          linha({ chave: "bugatti/chiron", nome: "Bugatti Chiron" }),
+          linha({ chave: "ferrari/458", nome: "Ferrari 458" }),
+        ],
+        { comModelo: true },
+      ),
+    ).toEqual({
+      href: "#/comparar/modelos?itens=bugatti/chiron,ferrari/458",
+      rotulo: "Comparar top 2 modelos",
+    });
   });
 });

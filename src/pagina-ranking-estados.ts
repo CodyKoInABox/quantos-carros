@@ -23,7 +23,6 @@ import {
   montarDadosCartaoRankingEstados,
 } from "./cartao-ranking-png";
 import { tituloPagina } from "./titulos";
-import { hashCompararEstados } from "./comparar-mm-rotas";
 import { hashEstado, hashRegiao } from "./rotas";
 import { linkMapaFoco } from "./foco-mapa";
 import { abasRanking } from "./ranking-municipios";
@@ -35,6 +34,7 @@ import {
   aoMudarIndicador,
   aoMudarTipo,
   aplicarPresetRankingEstados,
+  atalhoCompararTopEstadosRanking,
   csvRankingEstados,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
@@ -513,13 +513,15 @@ function acoes(
   e: EstadoRankingEstados,
 ): string {
   const total = linhas.length;
-  const top3 = linhas.slice(0, 3).map((l) => l.uf);
+  const cmp = atalhoCompararTopEstadosRanking(linhas);
   const links: string[] = [];
-  if (top3.length >= 2)
+  if (cmp)
     links.push(
-      '<a class="cmp-link-cidade" href="' +
-        esc(hashCompararEstados(top3)) +
-        '">Comparar top 3</a>',
+      '<a class="cmp-link-cidade" data-re-comparar href="' +
+        esc(cmp.href) +
+        '">' +
+        esc(cmp.rotulo) +
+        "</a>",
     );
   links.push(linkVerNoMapaEstados(e));
   links.push(botaoCopiarLink());

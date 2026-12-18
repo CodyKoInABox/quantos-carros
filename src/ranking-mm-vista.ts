@@ -1,7 +1,7 @@
 import { baixarCsv } from "./csv";
 /**
  * Parte interativa do ranking explorável de marcas e modelos (controles, tabela,
- * "Mostrar mais", "Comparar top 3", "Baixar CSV", "Marca aleatória" e
+ * "Mostrar mais", "Comparar top 2/3", "Baixar CSV", "Marca aleatória" e
  * "Modelo aleatório"). Carregada sob demanda.
  */
 
@@ -35,7 +35,7 @@ import {
   lerEstadoRankingMM,
   sincronizarUrlRankingMM,
   lerFiltroExclusivasMM,
-  linkCompararTop3,
+  atalhoCompararTopRankingMM,
   MINIMOS_MM,
   minimoAutomaticoAplicado,
   minimoEfetivo,
@@ -459,7 +459,9 @@ export function ligarVistaMM(
     const linhas = filtrarLinhasRankingMM(ranking, e.q);
     const comDetalhes = detalhesCache !== null && !o.uf;
     const mostradas = linhas.slice(0, limite);
-    const comparar = linkCompararTop3(tipo, linhas);
+    const comparar = atalhoCompararTopRankingMM(tipo, linhas, {
+      comModelo: e.comModelo,
+    });
     const min = minimoEfetivo(e);
     const rotExc = rotuloFiltroExclusivasMM(e.exclusivas);
     const contagemBase = textoContagemRankingMM(
@@ -511,7 +513,7 @@ export function ligarVistaMM(
     const acoes =
       `<div class="rm-acoes">` +
       (comparar
-        ? `<a class="cmp-link-cidade" href="${esc(comparar)}" data-rmm-comparar>Comparar top 3</a>`
+        ? `<a class="cmp-link-cidade" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
         : "") +
       (linhas.length
         ? `<button type="button" class="cmp-link-cidade rm-csv" data-rmm-csv title="Baixar a lista em CSV (filtro e ordem ativos)">Baixar CSV (${formatarInteiro(linhas.length)})</button>`

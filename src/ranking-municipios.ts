@@ -1,6 +1,7 @@
 /** Ranking de municípios: indicadores, filtros, ordenação, CSV e estado na URL. Contas puras, sem DOM. */
 
 import { normalizar } from "./busca";
+import { hashComparar } from "./comparar";
 import type { Dados, Municipios } from "./dados";
 import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 import { esc } from "./html";
@@ -858,6 +859,33 @@ export function filtrarLinhasRanking(
     // "campina pb" não é substring de "campina grande pb", mas cada token está lá.
     return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
   });
+}
+
+/**
+ * Atalho Comparar top 2/3 cidades na ordem já recebida (filtro `?q=` +
+ * ordenação `aria-sort`). Precisa de pelo menos 2 linhas; com 0 ou 1 devolve
+ * `null` (ocultar o link).
+ */
+export function atalhoCompararTopMunicipiosRanking(
+  linhas: readonly Pick<LinhaRankingMunicipio, "codigo">[],
+): { href: string; rotulo: string } | null {
+  const codigos: string[] = [];
+  for (const l of linhas) {
+    const c = l.codigo.trim();
+    if (!c || codigos.includes(c)) continue;
+    codigos.push(c);
+    if (codigos.length >= 3) break;
+  }
+  if (codigos.length < 2) return null;
+  return {
+    href: hashComparar(codigos),
+    rotulo: rotuloCompararTopMunicipiosRanking(codigos.length),
+  };
+}
+
+/** Rótulo: "Comparar top 3 cidades" ou "Comparar top 2 cidades". */
+export function rotuloCompararTopMunicipiosRanking(n: number): string {
+  return n >= 3 ? "Comparar top 3 cidades" : "Comparar top 2 cidades";
 }
 
 /**

@@ -774,16 +774,52 @@ export function proximoLimite(atual: number, total: number): number {
   return total;
 }
 
-/** Link do comparador com os 3 primeiros do ranking filtrado. */
+/**
+ * Atalho Comparar top 2/3 na ordem já recebida (filtro `?q=` + ordenação
+ * `aria-sort`). Em modelos, **nunca** inclui `"Sem modelo informado"` — pula
+ * esses registros ao escolher os 2 ou 3 primeiros, independentemente de
+ * `?com_modelo=1`. Em marcas, `opcoes.comModelo` preserva `?com_modelo=1` no
+ * hash do comparador. Precisa de pelo menos 2 chaves elegíveis; com menos
+ * devolve `null` (ocultar o link).
+ */
+export function atalhoCompararTopRankingMM(
+  tipo: TipoRankingMM,
+  linhas: readonly Pick<LinhaRankingMM, "chave" | "nome">[],
+  opcoes: { comModelo?: boolean } = {},
+): { href: string; rotulo: string } | null {
+  const chaves: string[] = [];
+  for (const l of linhas) {
+    if (itemRankingSemModeloInformado(tipo, l)) continue;
+    const chave = l.chave.trim();
+    if (!chave || chaves.includes(chave)) continue;
+    chaves.push(chave);
+    if (chaves.length >= 3) break;
+  }
+  if (chaves.length < 2) return null;
+  return {
+    href: hashCompararMM(tipo, chaves, {
+      comModelo: tipo === "marcas" && !!opcoes.comModelo,
+    }),
+    rotulo: rotuloCompararTopRankingMM(tipo, chaves.length),
+  };
+}
+
+/** Rótulo: "Comparar top 3 marcas/modelos" ou "Comparar top 2 …". */
+export function rotuloCompararTopRankingMM(
+  tipo: TipoRankingMM,
+  n: number,
+): string {
+  const entidade = tipo === "marcas" ? "marcas" : "modelos";
+  return n >= 3 ? `Comparar top 3 ${entidade}` : `Comparar top 2 ${entidade}`;
+}
+
+/** Link do comparador com os 2 ou 3 primeiros do ranking filtrado. */
 export function linkCompararTop3(
   tipo: TipoRankingMM,
   linhas: readonly LinhaRankingMM[],
+  opcoes: { comModelo?: boolean } = {},
 ): string | null {
-  if (linhas.length < 2) return null;
-  return hashCompararMM(
-    tipo,
-    linhas.slice(0, 3).map((l) => l.chave),
-  );
+  return atalhoCompararTopRankingMM(tipo, linhas, opcoes)?.href ?? null;
 }
 
 /**
@@ -811,15 +847,21 @@ export function linkCompararTopMM(
   c?: readonly { id: number }[],
 ): string | null | { href: string; n: number } {
   if (typeof a === "string") {
+    const tipo = a;
     const chavesIn = b as readonly string[];
     const unicas: string[] = [];
     for (const chave of chavesIn) {
-      if (!chave || unicas.includes(chave)) continue;
+      if (
+        !chave ||
+        unicas.includes(chave) ||
+        itemRankingSemModeloInformado(tipo, { chave, nome: chave })
+      )
+        continue;
       unicas.push(chave);
       if (unicas.length >= 3) break;
     }
     if (unicas.length < 2) return null;
-    return hashCompararMM(a, unicas);
+    return hashCompararMM(tipo, unicas);
   }
 
   const indice = a;
@@ -828,15 +870,25 @@ export function linkCompararTopMM(
   const chaves: string[] = [];
   for (const item of itens) {
     let chave: string | undefined;
+    let nome = "";
     if (tipo === "marca") {
       const slug = indice.marcas[item.id]?.slug;
       if (slug) chave = slug;
     } else {
       const modelo = indice.modelos[item.id];
       const marca = modelo ? indice.marcas[modelo.marca] : undefined;
-      if (modelo?.slug && marca?.slug) chave = `${marca.slug}/${modelo.slug}`;
+      if (modelo?.slug && marca?.slug) {
+        chave = `${marca.slug}/${modelo.slug}`;
+        nome = `${marca.nome} ${modelo.nome}`;
+      }
     }
-    if (!chave || chaves.includes(chave)) continue;
+    if (
+      !chave ||
+      chaves.includes(chave) ||
+      (tipo === "modelo" &&
+        itemRankingSemModeloInformado("modelos", { chave, nome }))
+    )
+      continue;
     chaves.push(chave);
     if (chaves.length >= 3) break;
   }

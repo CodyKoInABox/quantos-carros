@@ -25,7 +25,6 @@ import {
   montarDadosCartaoRankingMunicipios,
 } from "./cartao-ranking-png";
 import { tituloPagina } from "./titulos";
-import { hashComparar } from "./comparar";
 import { hashEstado, hashMunicipio } from "./rotas";
 import { regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
 import { abasRanking } from "./ranking-municipios";
@@ -38,6 +37,7 @@ import {
   aoMudarIndicador,
   aoMudarTipo,
   aplicarPresetRankingMunicipios,
+  atalhoCompararTopMunicipiosRanking,
   csvRankingMunicipios,
   direcaoInicialOrdemMunicipios,
   ehColunaOrdemMunicipios,
@@ -610,7 +610,7 @@ function acoes(
   e: EstadoRankingMunicipios,
 ): string {
   const total = linhas.length;
-  const top3 = linhas.slice(0, 3).map((l) => l.codigo);
+  const cmp = atalhoCompararTopMunicipiosRanking(linhas);
   const partes: string[] = [];
   if (n < total) {
     const proximo = Math.min(PASSO, total - n);
@@ -627,11 +627,13 @@ function acoes(
       );
   }
   const links: string[] = [];
-  if (top3.length >= 2)
+  if (cmp)
     links.push(
-      '<a class="cmp-link-cidade" href="' +
-        esc(hashComparar(top3)) +
-        '">Comparar top 3</a>',
+      '<a class="cmp-link-cidade" data-rm-comparar href="' +
+        esc(cmp.href) +
+        '">' +
+        esc(cmp.rotulo) +
+        "</a>",
     );
   links.push(linkVerNoMapaMunicipios(e));
   if (total > 0)

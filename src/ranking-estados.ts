@@ -1,6 +1,7 @@
 /** Ranking de estados: indicadores, filtro por região, ordenação, CSV e estado na URL. Contas puras, sem DOM. */
 
 import { normalizar } from "./busca";
+import { hashCompararEstados } from "./comparar-mm-rotas";
 import type { Dados } from "./dados";
 import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 import type { MapaDim } from "./dim-mapa";
@@ -522,6 +523,33 @@ export function filtrarLinhasRankingEstados(
     if (alvo.includes(q)) return true;
     return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
   });
+}
+
+/**
+ * Atalho Comparar top 2/3 estados na ordem já recebida (filtro `?q=` +
+ * ordenação `aria-sort`). Precisa de pelo menos 2 UFs; com 0 ou 1 devolve
+ * `null` (ocultar o link).
+ */
+export function atalhoCompararTopEstadosRanking(
+  linhas: readonly Pick<LinhaRankingEstado, "uf">[],
+): { href: string; rotulo: string } | null {
+  const ufs: string[] = [];
+  for (const l of linhas) {
+    const uf = l.uf.trim().toUpperCase();
+    if (!uf || ufs.includes(uf)) continue;
+    ufs.push(uf);
+    if (ufs.length >= 3) break;
+  }
+  if (ufs.length < 2) return null;
+  return {
+    href: hashCompararEstados(ufs),
+    rotulo: rotuloCompararTopEstadosRanking(ufs.length),
+  };
+}
+
+/** Rótulo: "Comparar top 3 estados" ou "Comparar top 2 estados". */
+export function rotuloCompararTopEstadosRanking(n: number): string {
+  return n >= 3 ? "Comparar top 3 estados" : "Comparar top 2 estados";
 }
 
 /**

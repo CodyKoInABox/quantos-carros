@@ -12,6 +12,7 @@ import {
   aoMudarIndicador,
   aoMudarTipo,
   aplicarPresetRankingEstados,
+  atalhoCompararTopEstadosRanking,
   campoCsv,
   csvRankingEstados,
   direcaoPadraoColunaRankingEstados,
@@ -32,6 +33,7 @@ import {
   reconciliarTipoIndicador,
   resolverTipoColuna,
   resumirLinhasEstados,
+  rotuloCompararTopEstadosRanking,
   textoContagemRankingEstados,
 } from "./ranking-estados";
 import type {
@@ -1347,5 +1349,84 @@ describe("busca textual na URL (#/ranking/estados ?q=)", () => {
       replaceState,
     });
     expect(calls).toEqual(["#/ranking/estados?regiao=sul"]);
+  });
+});
+
+describe("atalhoCompararTopEstadosRanking", () => {
+  const base = (
+    parcial: Partial<LinhaRankingEstado> & { uf: string },
+  ): LinhaRankingEstado => ({
+    nome: parcial.nome ?? parcial.uf,
+    regiaoSlug: parcial.regiaoSlug ?? "sul",
+    regiao: parcial.regiao ?? "Sul",
+    populacao: parcial.populacao ?? 1000,
+    municipios: parcial.municipios ?? 10,
+    total: parcial.total ?? 100,
+    pctBrasil: parcial.pctBrasil ?? 1,
+    valor: parcial.valor ?? 100,
+    posicao: parcial.posicao ?? 1,
+    ...parcial,
+  });
+
+  it("null / oculto com menos de 2 estados", () => {
+    expect(atalhoCompararTopEstadosRanking([])).toBeNull();
+    expect(atalhoCompararTopEstadosRanking([base({ uf: "SP" })])).toBeNull();
+    expect(rotuloCompararTopEstadosRanking(2)).toBe("Comparar top 2 estados");
+    expect(rotuloCompararTopEstadosRanking(3)).toBe("Comparar top 3 estados");
+  });
+
+  it("2 estados: Comparar top 2 estados", () => {
+    expect(
+      atalhoCompararTopEstadosRanking([base({ uf: "SP" }), base({ uf: "RJ" })]),
+    ).toEqual({
+      href: "#/comparar/estados?itens=SP,RJ",
+      rotulo: "Comparar top 2 estados",
+    });
+  });
+
+  it("3+: Comparar top 3 estados e só os 3 primeiros", () => {
+    expect(
+      atalhoCompararTopEstadosRanking([
+        base({ uf: "SP" }),
+        base({ uf: "RJ" }),
+        base({ uf: "MG" }),
+        base({ uf: "BA" }),
+      ]),
+    ).toEqual({
+      href: "#/comparar/estados?itens=SP,RJ,MG",
+      rotulo: "Comparar top 3 estados",
+    });
+  });
+
+  it("acompanha filtro ?q= e ordenação aria-sort", () => {
+    const ranking = montarRankingEstados(dados, estado());
+    const uma = filtrarLinhasRankingEstados(ranking.linhas, "santa catarina");
+    expect(uma.length).toBe(1);
+    expect(atalhoCompararTopEstadosRanking(uma)).toBeNull();
+
+    const sul = montarRankingEstados(dados, estado({ regiao: "sul" }));
+    expect(sul.linhas.length).toBe(3);
+    expect(atalhoCompararTopEstadosRanking(sul.linhas)).toEqual({
+      href: `#/comparar/estados?itens=${sul.linhas[0]!.uf},${sul.linhas[1]!.uf},${sul.linhas[2]!.uf}`,
+      rotulo: "Comparar top 3 estados",
+    });
+
+    const porNome = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "estado", ordem: "asc" }),
+    );
+    const cmpNome = atalhoCompararTopEstadosRanking(porNome.linhas);
+    const porValor = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "valor", ordem: "desc" }),
+    );
+    const cmpValor = atalhoCompararTopEstadosRanking(porValor.linhas);
+    expect(cmpNome!.href).not.toBe(cmpValor!.href);
+    expect(cmpNome!.rotulo).toBe("Comparar top 3 estados");
+
+    expect(atalhoCompararTopEstadosRanking(sul.linhas.slice(0, 2))).toEqual({
+      href: `#/comparar/estados?itens=${sul.linhas[0]!.uf},${sul.linhas[1]!.uf}`,
+      rotulo: "Comparar top 2 estados",
+    });
   });
 });
