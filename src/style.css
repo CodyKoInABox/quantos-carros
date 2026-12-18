@@ -4206,6 +4206,27 @@ input:disabled {
   margin-top: 1.1rem;
 }
 
+.exc-tabela-modelos .exc-modelos-ranking-pos {
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+}
+
+.exc-tabela-modelos .exc-modelos-ranking-foto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  min-height: 1.75rem;
+  vertical-align: middle;
+  margin-right: 0.25rem;
+}
+
+.exc-tabela-modelos .exc-modelos-ranking-foto .foto-mini {
+  max-width: 2.75rem;
+  max-height: 1.75rem;
+}
+
 .exc-modelos-ranking {
   list-style: none;
   margin: 0;
