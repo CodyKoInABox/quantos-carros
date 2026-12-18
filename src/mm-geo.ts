@@ -889,7 +889,27 @@ export function linkCompararTopCidadesMM(
   return { href: hashComparar(top), n: top.length };
 }
 
-/** Rótulo: "Comparar top 3" ou "Comparar top 2". */
+/** Rótulo: "Comparar top 3 cidades" ou "Comparar top 2 cidades". */
 export function rotuloCompararTopCidadesMM(n: number): string {
-  return `Comparar top ${n >= 3 ? 3 : 2}`;
+  return n >= 3 ? "Comparar top 3 cidades" : "Comparar top 2 cidades";
+}
+
+/**
+ * Atalho Comparar top 2/3 cidades na ordem já recebida (filtro + ordenação).
+ * Aceita `id` ({@link LinhaCidadeMM}) ou `codigo` ({@link CidadeNoRanking}).
+ * Precisa de pelo menos 2 linhas; com 0 ou 1 devolve `null` (ocultar o link).
+ * A lista deve já refletir `?com_modelo=1` quando ativo na página de marca.
+ */
+export function atalhoCompararTopCidadesMM(
+  linhas: readonly { id?: string; codigo?: string }[],
+): { href: string; rotulo: string } | null {
+  const codigos = linhas
+    .slice(0, 3)
+    .map((l) => l.id ?? l.codigo ?? "")
+    .filter((c) => c.length > 0);
+  if (codigos.length < 2) return null;
+  return {
+    href: hashComparar(codigos),
+    rotulo: rotuloCompararTopCidadesMM(codigos.length),
+  };
 }

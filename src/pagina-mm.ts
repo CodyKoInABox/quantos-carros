@@ -27,6 +27,7 @@ import {
   ehColunaOrdemCidadesMM,
   ehColunaOrdemGeoMM,
   ehColunaOrdemModelosMM,
+  atalhoCompararTopCidadesMM,
   filtrarCidadesMM,
   linkCompararTopCidadesMM,
   linkCompararTopModelos,
@@ -964,7 +965,7 @@ function cidadesOrdenadasUi(
 
 /**
  * Lista completa de cidades com busca, filtros, ordenação clicável (aria-sort),
- * seletor mobile e Baixar CSV na ordem/filtro ativos.
+ * seletor mobile, Comparar top 2/3 cidades e Baixar CSV na ordem/filtro ativos.
  */
 function montarListaCidadesMM(
   el: HTMLElement,
@@ -1007,7 +1008,7 @@ function montarListaCidadesMM(
     `<div class="rm-acoes mm-cidades-acoes"></div>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes" data-mm-cidades-lista><thead></thead><tbody></tbody></table></div>` +
     `<button type="button" class="botao-mais" hidden>Mostrar mais</button>` +
-    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro, os demais controles e a ordem ativa.</p>`;
+    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.</p>`;
 
   const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`)!;
   const selGrupo = el.querySelector<HTMLSelectElement>(`#${id}-grupo`);
@@ -1064,7 +1065,16 @@ function montarListaCidadesMM(
       filtrando,
     );
     if (atuais.length) {
-      acoes.innerHTML = `<button type="button" class="cmp-link-cidade rm-csv" data-mm-cidades-csv title="Baixar a lista de cidades em CSV (filtro e ordem ativos)">Baixar CSV</button>`;
+      const cmp = atalhoCompararTopCidadesMM(atuais.map((l) => l.sort));
+      const links: string[] = [];
+      if (cmp)
+        links.push(
+          `<a class="cmp-link-cidade" data-mm-cidades-comparar href="${esc(cmp.href)}">${esc(cmp.rotulo)}</a>`,
+        );
+      links.push(
+        `<button type="button" class="cmp-link-cidade rm-csv" data-mm-cidades-csv title="Baixar a lista de cidades em CSV (filtro e ordem ativos)">Baixar CSV</button>`,
+      );
+      acoes.innerHTML = links.join("");
       acoes.hidden = false;
       mostrarMais();
     } else {
