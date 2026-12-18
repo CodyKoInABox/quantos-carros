@@ -154,7 +154,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   min-height: auto;
 }
 
-/* Skip link: oculto até receber foco pelo teclado. */
+/* Skip link: oculto até receber foco pelo teclado (sem display:none). */
 .pular-conteudo {
   position: absolute;
   left: 0.75rem;
@@ -164,10 +164,11 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   border: 2px solid var(--cor-foco);
   border-radius: 6px;
   background: var(--cor-fundo);
-  color: var(--cor-link);
+  color: var(--cor-texto);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
+  box-shadow: 0 0 0 1px var(--cor-borda-forte);
   clip-path: inset(50%);
   width: 1px;
   height: 1px;
@@ -175,7 +176,9 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   white-space: nowrap;
 }
 
+.pular-conteudo:focus,
 .pular-conteudo:focus-visible {
+  position: fixed;
   clip-path: none;
   width: auto;
   height: auto;
@@ -192,11 +195,15 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   min-width: 0;
 }
 
-#conteudo-principal:focus {
+#conteudo-principal:focus,
+#mapa-area:focus,
+#pagina-municipio:focus {
   outline: none;
 }
 
-#conteudo-principal:focus-visible {
+#conteudo-principal:focus-visible,
+#mapa-area:focus-visible,
+#pagina-municipio:focus-visible {
   outline: 2px solid var(--cor-foco);
   outline-offset: -2px;
 }
