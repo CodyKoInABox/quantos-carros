@@ -82,6 +82,11 @@ export const SLUG_COLECAO_PRESET = "colecao";
 export const SLUG_CARGA_PRESET = "carga";
 
 /**
+ * Espécie misto em `dim/meta.json` → `especie` (`misto`).
+ */
+export const SLUG_MISTOS_PRESET = "misto";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -453,6 +458,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "especie", valor: SLUG_CARGA_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "mistos",
+    rotulo: "Mistos (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "especie", valor: SLUG_MISTOS_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
