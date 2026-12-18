@@ -9,6 +9,7 @@ import {
   PRESETS_MAPA,
   SLUG_ADMINISTRATIVA_PRESET,
   SLUG_ALTA_POTENCIA_PRESET,
+  SLUG_AMARELOS_PRESET,
   SLUG_ARRENDAMENTO_PRESET,
   SLUG_AZUIS_PRESET,
   SLUG_BENEFICIO_TRIBUTARIO_PRESET,
@@ -50,8 +51,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 34 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(34);
+  it("tem 35 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(35);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -85,6 +86,7 @@ describe("PRESETS_MAPA", () => {
       "cinza",
       "azuis",
       "verdes",
+      "amarelos",
       "carga",
       "mistos",
       "tracao",
@@ -918,6 +920,40 @@ describe("PRESETS_MAPA", () => {
     );
   });
 
+  it("amarelos usa cor + slug amarela", () => {
+    expect(DIMENSOES_MAPA).toContain("cor");
+    expect(metaDim.mapa).toContain("cor");
+    expect(SLUG_AMARELOS_PRESET).toBe("amarela");
+    const cats = metaDim.dimensoes.cor?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_AMARELOS_PRESET)).toBe(true);
+    const amarela = cats.find((c) => c.slug === SLUG_AMARELOS_PRESET)!;
+    expect(amarela.rotulo).toBe("Amarela");
+
+    const p = presetPorId("amarelos")!;
+    expect(p.rotulo).toBe("Amarelos (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_AMARELOS_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=cor");
+    expect(qs).toContain(`valor=${SLUG_AMARELOS_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "cor",
+      valor: SLUG_AMARELOS_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "amarelos",
+    );
+  });
+
   it("carga usa especie + slug carga", () => {
     expect(DIMENSOES_MAPA).toContain("especie");
     expect(metaDim.mapa).toContain("especie");
@@ -1509,6 +1545,29 @@ describe("presetAtivo", () => {
     expect(presetPorId("verdes")).not.toBe(presetPorId("vermelhos"));
     expect(presetPorId("verdes")).not.toBe(presetPorId("cinza"));
     expect(presetPorId("verdes")).not.toBe(presetPorId("azuis"));
+    expect(presetPorId("verdes")).not.toBe(presetPorId("amarelos"));
+  });
+
+  it("reconhece amarelos sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_AMARELOS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("amarelos");
+    expect(presetPorId("amarelos")?.id).toBe("amarelos");
+    expect(presetPorId("amarelos")).not.toBe(presetPorId("brancos"));
+    expect(presetPorId("amarelos")).not.toBe(presetPorId("pretos"));
+    expect(presetPorId("amarelos")).not.toBe(presetPorId("prata"));
+    expect(presetPorId("amarelos")).not.toBe(presetPorId("vermelhos"));
+    expect(presetPorId("amarelos")).not.toBe(presetPorId("cinza"));
+    expect(presetPorId("amarelos")).not.toBe(presetPorId("azuis"));
+    expect(presetPorId("amarelos")).not.toBe(presetPorId("verdes"));
   });
 
   it("reconhece carga sem ambiguidade", () => {
@@ -1529,6 +1588,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("carga")).not.toBe(presetPorId("cinza"));
     expect(presetPorId("carga")).not.toBe(presetPorId("azuis"));
     expect(presetPorId("carga")).not.toBe(presetPorId("verdes"));
+    expect(presetPorId("carga")).not.toBe(presetPorId("amarelos"));
     expect(presetPorId("carga")).not.toBe(presetPorId("financiados"));
   });
 
