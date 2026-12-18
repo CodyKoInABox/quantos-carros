@@ -207,7 +207,7 @@ describe("página sobre", () => {
 
   it("menciona filtros UF/favoritas em marca/modelo, Só exclusivas no município, país e top 25/CSV em exclusivos", () => {
     expect(html).toContain(
-      "na lista completa de cidades (Ver todas as N cidades), filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
+      "na lista completa de cidades (Ver todas as N cidades), filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas —, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
     );
     expect(html).toContain("Ver todas as marcas e Ver todos os modelos");
     expect(html).toContain(
@@ -289,6 +289,25 @@ describe("página sobre", () => {
     expect(html).toContain("destaque do líder por linha");
   });
 
+  it("menciona links contextuais de escalonamento entre abas do Comparador", () => {
+    expect(html).toContain(
+      "em #/comparar, atalho contextual Comparar os estados (com ≥ 2 UFs distintas)",
+    );
+    expect(html).toContain(
+      "em #/comparar/estados, atalho Comparar as regiões (com ≥ 2 regiões distintas)",
+    );
+    expect(html).toContain(
+      "em #/comparar/modelos, atalho Comparar as marcas (preservando ?com_modelo=1)",
+    );
+  });
+
+  it("menciona botão flutuante Voltar ao topo (scrollY > 400px, prefers-reduced-motion, print)", () => {
+    expect(html).toContain("Voltar ao topo");
+    expect(html).toContain("scrollY &gt; 400px");
+    expect(html).toContain("prefers-reduced-motion");
+    expect(html).toContain("oculto na impressão");
+  });
+
   it("menciona Baixar CSV completo em Destaques com Carros e Motos exclusivos separados", () => {
     expect(html).toContain(
       "Baixar CSV completo do recorte (todas as seções não vazias, mantendo Carros exclusivos e Motos exclusivas separados; respeita ?tema= e a busca)",
@@ -355,7 +374,7 @@ describe("página sobre", () => {
 
   it("menciona Baixar CSV nas tabelas principais de #/brasil", () => {
     expect(html).toContain(
-      "Baixar CSV nas tabelas principais (regiões, estados, tipos, marcas e modelos)",
+      "Baixar CSV nas tabelas principais (regiões, estados, tipos, marcas e modelos; na tabela de estados, slug da busca ?q= no arquivo e botão desabilitado com 0 linhas)",
     );
   });
 
@@ -509,10 +528,10 @@ describe("página sobre", () => {
 
   it("menciona ordenação clicável (aria-sort) nas 3 páginas de ranking", () => {
     expect(html).toContain(
-      "com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa), Comparar top 2/3 (acompanhando filtro e ordenação aria-sort), Copiar resumo, Ver no mapa",
+      "com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas), Comparar top 2/3 (acompanhando filtro e ordenação aria-sort), Copiar resumo, Ver no mapa",
     );
     expect(html).toContain(
-      "ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa), Comparar top 2/3 (acompanhando filtro e ordenação; em modelos nunca inclui &quot;Sem modelo informado&quot;), Copiar resumo, filtro Só carros exclusivos",
+      "ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas), Comparar top 2/3 (acompanhando filtro e ordenação; em modelos nunca inclui &quot;Sem modelo informado&quot;), Copiar resumo, filtro Só carros exclusivos",
     );
   });
 
@@ -533,7 +552,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, flex, etanol, alta potência, coleção, alienação fiduciária, restrição judicial, roubo/furto, brancos e pesados em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, alta potência, coleção, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, brancos e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
     expect(html).toContain("Mais veículos flex (%)");
@@ -547,8 +566,15 @@ describe("página sobre", () => {
     );
     expect(html).toContain("Mais veículos com restrição judicial (%)");
     expect(html).toContain("Mais veículos com restrição de roubo/furto (%)");
+    expect(html).toContain("Mais veículos sem restrição (%)");
     expect(html).toContain("Mais veículos brancos (%)");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
+  });
+
+  it("menciona cartões Maior e Menor crescimento 2013 → 2026 (≥ 50 mil hab.) em Destaques", () => {
+    expect(html).toContain("Maior crescimento 2013 → 2026");
+    expect(html).toContain("Menor crescimento 2013 → 2026");
+    expect(html).toContain("municípios ≥ 50 mil hab.");
   });
 
   it("menciona chips de tema (?tema=) em Destaques com contagem, aria-pressed e sync CSV/resumo/PNG", () => {
@@ -576,16 +602,16 @@ describe("página sobre", () => {
 
   it("menciona ?q= via replaceState nos rankings e nas páginas territoriais", () => {
     expect(html).toContain(
-      "filtro instantâneo por estado/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; preserva a posição real no ranking)",
+      "filtro instantâneo por estado/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; slug da busca no arquivo; botão desabilitado com 0 linhas; preserva a posição real no ranking)",
     );
     expect(html).toContain(
-      "filtro instantâneo por nome (type=&quot;search&quot;, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; posição mantida no ranking completo)",
+      "filtro instantâneo por nome (type=&quot;search&quot;, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; slug da busca no arquivo; botão desabilitado com 0 linhas; posição mantida no ranking completo)",
     );
     expect(html).toContain(
       "filtro instantâneo por município/UF (?q= via replaceState; preserva a posição real)",
     );
     expect(html).toContain(
-      "a tabela de estados tem filtro instantâneo (type=&quot;search&quot; por nome/UF/região, contagem ao vivo, Limpar filtro e CSV sincronizado; ?q= via replaceState)",
+      "a tabela de estados tem filtro instantâneo (type=&quot;search&quot; por nome/UF/região, contagem ao vivo, Limpar filtro e CSV sincronizado; ?q= via replaceState; slug da busca no arquivo; botão desabilitado com 0 linhas)",
     );
     expect(html).toContain(
       "a tabela de municípios tem filtro instantâneo (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState)",
@@ -596,8 +622,32 @@ describe("página sobre", () => {
     expect(html).toContain(
       "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1)",
     );
+    expect(html).toContain(
+      "Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas —, respeitando ?com_modelo=1",
+    );
     expect(html).toContain("?q= via replaceState na aba ativa");
     expect(html).toContain("?q_marcas= / ?q_modelos= via replaceState");
+  });
+
+  it("menciona slug da busca no CSV e botão desabilitado com 0 linhas nas páginas filtráveis", () => {
+    expect(html).toContain(
+      "Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas",
+    );
+    expect(html).toContain(
+      "CSV do recorte — slug da busca no arquivo; botão desabilitado com 0 linhas",
+    );
+    expect(html).toContain(
+      "Baixar CSV ao vivo conforme busca, UF, porte, favoritas e ordenação (respeitando ?com_modelo=1 na URL; slug da busca no arquivo; botão desabilitado com 0 linhas)",
+    );
+    expect(html).toContain(
+      "nas páginas filtráveis, slug da busca no nome do arquivo e botão desabilitado com 0 linhas",
+    );
+    expect(html).toContain(
+      "Baixar CSV (modelos) na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas",
+    );
+    expect(html).toContain(
+      "Baixar CSV (cidades) na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas",
+    );
   });
 
   it("menciona CSV/resumo/PNG de #/exclusivos sincronizados com ?q= (slug, filtro no título, 0 marcas)", () => {
@@ -636,7 +686,7 @@ describe("página sobre", () => {
       "a tabela de estados tem filtro instantâneo (type=&quot;search&quot; por nome/UF/região",
     );
     expect(html).toContain(
-      "as tabelas Marcas e modelos mais comuns têm filtro instantâneo (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV do recorte e atalho <kbd>f</kbd>; ?q_marcas= / ?q_modelos= via replaceState)",
+      "as tabelas Marcas e modelos mais comuns têm filtro instantâneo (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV do recorte — slug da busca no arquivo; botão desabilitado com 0 linhas — e atalho <kbd>f</kbd>; ?q_marcas= / ?q_modelos= via replaceState)",
     );
     expect(html).toContain("<kbd>f</kbd> filtro da tabela");
   });
@@ -683,7 +733,7 @@ describe("página sobre", () => {
   it("menciona ordenação clicável e CSV na lista completa de cidades em marca/modelo", () => {
     expect(html).toContain("Ver todas as N cidades");
     expect(html).toContain(
-      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
+      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas —, respeitando ?com_modelo=1), filtros Estado (UF) e Só favoritas",
     );
   });
 
