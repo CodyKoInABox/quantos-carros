@@ -4433,6 +4433,14 @@ input:disabled {
   margin-top: 1.1rem;
 }
 
+.exc-modelos-sorteios {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.35rem;
+  align-items: baseline;
+  font-size: 0.9rem;
+}
+
 .exc-tabela-modelos .exc-modelos-ranking-pos {
   color: var(--cor-texto-suave);
   font-variant-numeric: tabular-nums;
@@ -5205,6 +5213,7 @@ input:disabled {
   .exc-comp-modos,
   .exc-modelos-ranking-foto,
   .exc-modelos-acoes,
+  .exc-modelos-sorteios,
   .exc-geo-carregar,
   .exc-geo-modos,
   .exc-geo-acoes,
