@@ -233,9 +233,9 @@ describe("página sobre", () => {
     expect(html).toContain("Outra região");
   });
 
-  it("menciona Veículos por tipo e Evolução da frota ordenáveis com CSV na ordem ativa", () => {
+  it("menciona Veículos por tipo, Marcas e modelos e Evolução da frota ordenáveis com CSV na ordem ativa", () => {
     expect(html).toContain(
-      "as tabelas Veículos por tipo e Evolução da frota (números em tabela) são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; o gráfico da evolução permanece cronológico)",
+      "as tabelas Veículos por tipo, Marcas e modelos mais comuns e Evolução da frota (números em tabela) são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; o gráfico da evolução permanece cronológico)",
     );
   });
 
@@ -472,6 +472,53 @@ describe("página sobre", () => {
     expect(html).toContain("Marcas mais comuns");
     expect(html).toContain("mais espalhados");
     expect(html).toContain("em UF só os 2 por quantidade");
+  });
+
+  it("menciona Copiar resumo nas páginas de dados, rankings, comparadores e destaques", () => {
+    expect(html).toContain("Copiar resumo");
+    expect(html).toContain(
+      "Copiar resumo (texto curto + link direto) nas páginas de Brasil, região, estado, município, marca, modelo, exclusivos, nas 5 abas do Comparador, nas 3 páginas de ranking e em #/destaques",
+    );
+    expect(html).toContain(
+      "em #/comparar, #/comparar/estados e #/comparar/regioes, botão Sortear comparação e Copiar resumo",
+    );
+    expect(html).toContain("Copiar resumo e link para #/exclusivos");
+    expect(html).toContain(
+      "Nas páginas de marca e de modelo, Copiar resumo (respeitando ?com_modelo=1 na marca)",
+    );
+    expect(html).toContain("na página do município, Copiar resumo");
+  });
+
+  it("menciona ordenação clicável (aria-sort) nas 3 páginas de ranking", () => {
+    expect(html).toContain(
+      "com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa), Copiar resumo, Ver no mapa",
+    );
+    expect(html).toContain(
+      "ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa), Copiar resumo, filtro Só carros exclusivos",
+    );
+  });
+
+  it("menciona Baixar CSV no Perfil da frota e no painel Favoritas do mapa", () => {
+    expect(html).toContain(
+      "o Perfil da frota (combustível, cor e idade) tem Baixar CSV",
+    );
+    expect(html).toContain("e o Perfil da frota tem Baixar CSV; em #/brasil");
+    expect(html).toContain(
+      "e o Perfil da frota tem Baixar CSV; a tabela Posição no ranking",
+    );
+    expect(html).toContain("no painel Favoritas do mapa, Baixar CSV");
+  });
+
+  it("menciona cartões de caminhões, ônibus, caminhonetes, fatia de automóveis e menor motorização em Destaques", () => {
+    expect(html).toContain(
+      "cartões de caminhões, ônibus e caminhonetes (por 1.000 hab. e fatia), Maior fatia de automóveis e Menos veículos por 1.000 hab. (todos com Baixar CSV e Comparar top 3)",
+    );
+  });
+
+  it("menciona Copiar resumo em Exclusivos respeitando abas e ?com_modelo=1", () => {
+    expect(html).toContain(
+      "Copiar resumo e Marca aleatória nunca misturam os dois; o Copiar resumo respeita ?com_modelo=1",
+    );
   });
 
   it("explica a privacidade de Minha cidade, Recentes, Favoritas e fotos", () => {
