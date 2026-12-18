@@ -40,6 +40,18 @@ export const SLUG_DIESEL_PRESET = "diesel";
  */
 export const SLUG_ALTA_POTENCIA_PRESET = "201-300";
 
+/**
+ * Categoria flex pura em `dim/meta.json` → `combustivel` (`alcool-gasolina`).
+ * Mesmo alvo do cartão “Mais veículos flex (%)” dos Destaques.
+ */
+export const SLUG_FLEX_PRESET = "alcool-gasolina";
+
+/**
+ * Alienação fiduciária em `dim/meta.json` → `restricao`.
+ * Mesmo alvo do cartão “Mais veículos financiados …” dos Destaques.
+ */
+export const SLUG_FINANCIADOS_PRESET = "alienacao-fiduciaria";
+
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
@@ -148,6 +160,28 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "potencia", valor: SLUG_ALTA_POTENCIA_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "flex",
+    rotulo: "Flex (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "combustivel", valor: SLUG_FLEX_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "financiados",
+    rotulo: "Financiados (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_FINANCIADOS_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },

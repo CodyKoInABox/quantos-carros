@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { MetaDim } from "./dim";
 import { PERIODO_ATUAL } from "./linha-tempo";
-import { DIMENSOES_MAPA } from "./selecao";
+import { DIMENSOES_MAPA, escreverSelecao, lerSelecao } from "./selecao";
 import type { Selecao } from "./selecao";
 import {
   MES_CRESCIMENTO_PRESET,
@@ -10,6 +10,8 @@ import {
   SLUG_ALTA_POTENCIA_PRESET,
   SLUG_DIESEL_PRESET,
   SLUG_ELETRICO_PRESET,
+  SLUG_FINANCIADOS_PRESET,
+  SLUG_FLEX_PRESET,
   presetAtivo,
   presetPorId,
 } from "./presets-mapa";
@@ -17,7 +19,7 @@ import {
 const ler = <T>(p: string) =>
   JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8")) as T;
 
-const metaFrota = ler<{ tipos: { coluna: string }[] }>(
+const metaFrota = ler<{ tipos: { coluna: string; rotulo: string }[] }>(
   "../public/data/meta.json",
 );
 const metaDim = ler<MetaDim>("../public/data/dim/meta.json");
@@ -26,8 +28,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 10 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(10);
+  it("tem 12 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(12);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -41,6 +43,8 @@ describe("PRESETS_MAPA", () => {
       "eletricos",
       "diesel",
       "alta-potencia",
+      "flex",
+      "financiados",
     ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
@@ -167,6 +171,72 @@ describe("PRESETS_MAPA", () => {
     });
     expect(p.periodo).toEqual(PERIODO_ATUAL);
   });
+
+  it("flex usa combustivel + slug alcool-gasolina (flex puro)", () => {
+    expect(DIMENSOES_MAPA).toContain("combustivel");
+    expect(metaDim.mapa).toContain("combustivel");
+    expect(SLUG_FLEX_PRESET).toBe("alcool-gasolina");
+    const cats = metaDim.dimensoes.combustivel?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_FLEX_PRESET)).toBe(true);
+    const flex = cats.find((c) => c.slug === SLUG_FLEX_PRESET)!;
+    expect(flex.rotulo.toLowerCase()).toContain("flex");
+
+    const p = presetPorId("flex")!;
+    expect(p.rotulo).toBe("Flex (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "combustivel", valor: SLUG_FLEX_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=combustivel");
+    expect(qs).toContain(`valor=${SLUG_FLEX_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "combustivel",
+      valor: SLUG_FLEX_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe("flex");
+  });
+
+  it("financiados usa restricao + slug alienacao-fiduciaria", () => {
+    expect(DIMENSOES_MAPA).toContain("restricao");
+    expect(metaDim.mapa).toContain("restricao");
+    expect(SLUG_FINANCIADOS_PRESET).toBe("alienacao-fiduciaria");
+    const cats = metaDim.dimensoes.restricao?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_FINANCIADOS_PRESET)).toBe(true);
+    const af = cats.find((c) => c.slug === SLUG_FINANCIADOS_PRESET)!;
+    expect(af.rotulo.toLowerCase()).toContain("alienação");
+
+    const p = presetPorId("financiados")!;
+    expect(p.rotulo).toBe("Financiados (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_FINANCIADOS_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=restricao");
+    expect(qs).toContain(`valor=${SLUG_FINANCIADOS_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "restricao",
+      valor: SLUG_FINANCIADOS_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "financiados",
+    );
+  });
 });
 
 describe("presetAtivo", () => {
@@ -245,6 +315,36 @@ describe("presetAtivo", () => {
     expect(presetPorId("alta-potencia")?.id).toBe("alta-potencia");
     expect(presetPorId("diesel")).not.toBe(presetPorId("alta-potencia"));
     expect(presetPorId("diesel")).not.toBe(presetPorId("eletricos"));
+  });
+
+  it("reconhece flex e financiados sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "combustivel", valor: SLUG_FLEX_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("flex");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "restricao", valor: SLUG_FINANCIADOS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("financiados");
+    expect(presetPorId("flex")?.id).toBe("flex");
+    expect(presetPorId("financiados")?.id).toBe("financiados");
+    expect(presetPorId("flex")).not.toBe(presetPorId("financiados"));
+    expect(presetPorId("flex")).not.toBe(presetPorId("diesel"));
+    expect(presetPorId("flex")).not.toBe(presetPorId("eletricos"));
   });
 
   it("volta null para combinações customizadas", () => {
@@ -327,6 +427,33 @@ describe("presetAtivo", () => {
           metrica: "pct",
           veiculo: null,
           dimensao: { dim: "potencia", valor: "acima-500" },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "gasolina-alcool-gas-natural",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "restricao", valor: "restricao-judical" },
         },
         periodo: PERIODO_ATUAL,
       }),
