@@ -1,14 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
 import {
   calcularCidadesParecidas,
   distanciaPorte,
   elegivel,
+  htmlNomeCidadeParecida,
   selecionarParecidas,
   temFrotaValida,
   temPopulacaoValida,
   type EntradaParecida,
 } from "./cidades-parecidas";
 import type { Dados, Frota, Meta, Municipios } from "./dados";
+import {
+  CHAVE_FAVORITOS,
+  ehFavorito,
+  ligarBotoesFavorito,
+  rotuloAcessivelFavorito,
+} from "./favoritos";
 
 function entrada(
   codigo: string,
@@ -241,5 +249,165 @@ describe("calcularCidadesParecidas", () => {
 
   it("retorna null para código inexistente", () => {
     expect(calcularCidadesParecidas(dadosFake({}, {}), "9999999")).toBeNull();
+  });
+});
+
+describe("estrela de favoritar em Cidades de porte parecido (#/municipio)", () => {
+  const SP = {
+    codigo: "3550308",
+    nome: "São Paulo",
+    uf: "SP",
+    hash: "#/municipio/3550308-sao-paulo",
+  };
+  const RJ = {
+    codigo: "3304557",
+    nome: "Rio de Janeiro",
+    uf: "RJ",
+    hash: "#/municipio/3304557-rio-de-janeiro",
+  };
+
+  function armazem(inicial: Record<string, string> = {}) {
+    const store = { ...inicial };
+    return {
+      getItem: (k: string) => (k in store ? store[k]! : null),
+      setItem: (k: string, v: string) => {
+        store[k] = v;
+      },
+      removeItem: (k: string) => {
+        delete store[k];
+      },
+    };
+  }
+
+  it("renderiza estrela favorita vs. não (aria-pressed e label contextual)", () => {
+    const store = armazem({
+      [CHAVE_FAVORITOS]: JSON.stringify([SP.codigo]),
+    });
+    const hSp = htmlNomeCidadeParecida(SP, { armazem: store });
+    const hRj = htmlNomeCidadeParecida(RJ, { armazem: store });
+
+    expect(hSp).toContain('data-favorito="3550308"');
+    expect(hSp).toContain('data-favorito-nome="São Paulo"');
+    expect(hSp).toContain('data-favorito-uf="SP"');
+    expect(hSp).toContain('aria-label="Remover São Paulo (SP) das favoritas"');
+    expect(hSp).toContain('title="Remover São Paulo (SP) das favoritas"');
+    expect(hSp).toMatch(
+      /data-favorito="3550308"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-favorito="3550308"/,
+    );
+    expect(hSp).toContain("favorito-icone-cheia");
+    expect(hSp).toContain('class="sr-only"');
+    expect(hSp).toContain("btn-favorito");
+    expect(hSp).toContain("pp-nome-fav");
+    expect(hSp).toContain("São Paulo");
+    expect(hSp).toContain(`href="#/municipio/3550308-sao-paulo"`);
+    expect(hSp).toContain('class="pp-uf"');
+
+    expect(hRj).toContain('data-favorito="3304557"');
+    expect(hRj).toContain('data-favorito-nome="Rio de Janeiro"');
+    expect(hRj).toContain('data-favorito-uf="RJ"');
+    expect(hRj).toContain('aria-label="Favoritar Rio de Janeiro (RJ)"');
+    expect(hRj).toContain('title="Favoritar Rio de Janeiro (RJ)"');
+    expect(hRj).toMatch(
+      /data-favorito="3304557"[^>]*aria-pressed="false"|aria-pressed="false"[^>]*data-favorito="3304557"/,
+    );
+    expect(hRj).toContain("favorito-icone");
+    expect(hRj).not.toContain("favorito-icone-cheia");
+  });
+
+  it("página do município usa htmlNomeCidadeParecida nos cartões", () => {
+    const pagina = readFileSync(
+      new URL("./municipio.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("htmlNomeCidadeParecida");
+    expect(pagina).toContain("pp-item");
+    expect(pagina).toContain("Cidades de porte parecido");
+    const modulo = readFileSync(
+      new URL("./cidades-parecidas.ts", import.meta.url),
+      "utf8",
+    );
+    expect(modulo).toContain("soIcone: true");
+    expect(modulo).toContain("botaoFavorito");
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toContain(".pp-item .btn-favorito");
+  });
+
+  it("alterna favorito no clique e atualiza aria-pressed/label", () => {
+    const store = armazem();
+    const attrs = new Map<string, string>([
+      ["data-favorito", SP.codigo],
+      ["data-favorito-nome", SP.nome],
+      ["data-favorito-uf", SP.uf],
+      ["aria-pressed", "false"],
+      ["aria-label", rotuloAcessivelFavorito(false, SP.nome, SP.uf)],
+      ["title", rotuloAcessivelFavorito(false, SP.nome, SP.uf)],
+    ]);
+    const span = { textContent: "Favoritar" };
+    let iconeHtml = "vazia";
+    const botao = {
+      getAttribute: (n: string) => attrs.get(n) ?? null,
+      setAttribute: (n: string, v: string) => {
+        attrs.set(n, v);
+      },
+      querySelector: (sel: string) => {
+        if (sel === "span") return span;
+        if (sel === ".favorito-icone") {
+          return {
+            get className() {
+              return iconeHtml === "cheia"
+                ? "favorito-icone favorito-icone-cheia"
+                : "favorito-icone";
+            },
+            set outerHTML(html: string) {
+              iconeHtml = html.includes("favorito-icone-cheia")
+                ? "cheia"
+                : "vazia";
+            },
+          };
+        }
+        return null;
+      },
+      insertAdjacentHTML() {
+        /* no-op */
+      },
+      closest(sel: string) {
+        return sel === "[data-favorito]" ? botao : null;
+      },
+    };
+    const ouvintes = new Set<EventListener>();
+    const raiz = {
+      addEventListener(_t: string, fn: EventListener) {
+        ouvintes.add(fn);
+      },
+      removeEventListener(_t: string, fn: EventListener) {
+        ouvintes.delete(fn);
+      },
+      querySelectorAll(sel: string) {
+        return sel === "[data-favorito]" ? [botao] : [];
+      },
+    } as unknown as ParentNode;
+    const aoMudar = vi.fn();
+    const limpar = ligarBotoesFavorito(raiz, aoMudar, store);
+
+    for (const fn of ouvintes) fn({ target: botao } as unknown as Event);
+    expect(ehFavorito(SP.codigo, store)).toBe(true);
+    expect(botao.getAttribute("aria-pressed")).toBe("true");
+    expect(botao.getAttribute("aria-label")).toBe(
+      "Remover São Paulo (SP) das favoritas",
+    );
+    expect(botao.getAttribute("title")).toBe(
+      "Remover São Paulo (SP) das favoritas",
+    );
+    expect(span.textContent).toBe("Favorita");
+    expect(iconeHtml).toBe("cheia");
+    expect(aoMudar).toHaveBeenCalledTimes(1);
+
+    for (const fn of ouvintes) fn({ target: botao } as unknown as Event);
+    expect(ehFavorito(SP.codigo, store)).toBe(false);
+    expect(botao.getAttribute("aria-pressed")).toBe("false");
+    expect(botao.getAttribute("aria-label")).toBe("Favoritar São Paulo (SP)");
+    expect(aoMudar).toHaveBeenCalledTimes(2);
+
+    limpar();
   });
 });
