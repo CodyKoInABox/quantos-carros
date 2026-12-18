@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { TEXTO_COPIADO, TEXTO_FALHOU } from "./copiar-link";
 import { BOM_UTF8 } from "./csv";
 import {
   CHAVE_FAVORITOS,
@@ -9,9 +10,11 @@ import {
   alternarFavorito,
   botaoBaixarCsvFavoritos,
   botaoCartaoPngFavoritos,
+  botaoCopiarLinkFavoritos,
   botaoCopiarResumoFavoritos,
   botaoFavorito,
   cidadesFavoritasParaResumo,
+  copiarLinkFavoritos,
   csvFavoritos,
   ehFavorito,
   favoritasParaComparar,
@@ -21,6 +24,7 @@ import {
   nomeArquivoCsvFavoritos,
   removerFavorito,
   rotuloAcessivelFavorito,
+  urlFavoritas,
 } from "./favoritos";
 import { htmlFavoritasComparar } from "./pagina-comparar";
 import type { Dados, Frota, Municipios } from "./dados";
@@ -636,6 +640,129 @@ describe("csvFavoritos / nomeArquivoCsvFavoritos", () => {
     expect(h).toContain("Copiar resumo");
     expect(h).toContain('aria-live="polite"');
     expect(h).toContain("data-copiar-status");
+  });
+
+  it("botão Copiar link usa estilo discreto com aria-live", () => {
+    const h = botaoCopiarLinkFavoritos();
+    expect(h).toContain('type="button"');
+    expect(h).toContain("busca-copiar-link-fav");
+    expect(h).toContain("data-busca-copiar-link-fav");
+    expect(h).toContain("busca-copiar-link-fav-area");
+    expect(h).toContain("Copiar link");
+    expect(h).toContain('aria-live="polite"');
+    expect(h).toContain("data-copiar-status");
+    expect(h).toContain("copiar-link-area");
+  });
+});
+
+describe("urlFavoritas", () => {
+  const base = "https://exemplo.test/quantos-carros/";
+
+  it("1 favorita → link #/municipio/<ibge>-<slug>", () => {
+    expect(urlFavoritas([SP], municipiosCsv, base)).toBe(
+      `${base}#/municipio/${SP}-sao-paulo`,
+    );
+  });
+
+  it("2 favoritas → link #/comparar?cidades=…", () => {
+    expect(urlFavoritas([SP, RJ], municipiosCsv, base)).toBe(
+      `${base}#/comparar?cidades=${SP},${RJ}`,
+    );
+  });
+
+  it("3 favoritas → link #/comparar com as 3", () => {
+    expect(urlFavoritas([SP, RJ, BH], municipiosCsv, base)).toBe(
+      `${base}#/comparar?cidades=${SP},${RJ},${BH}`,
+    );
+  });
+
+  it("0 ou >3 favoritas → sem link automático", () => {
+    expect(urlFavoritas([], municipiosCsv, base)).toBeUndefined();
+    expect(
+      urlFavoritas([SP, RJ, BH, "4202404"], municipiosCsv, base),
+    ).toBeUndefined();
+  });
+
+  it("1 código ausente nos municípios → undefined", () => {
+    expect(urlFavoritas(["9999999"], municipiosCsv, base)).toBeUndefined();
+  });
+});
+
+/** Botão + status mínimos para exercitar copiarLinkFavoritos sem jsdom. */
+function areaCopiarLinkFavFake(): {
+  botao: Element;
+  status: { textContent: string };
+} {
+  const status = { textContent: "" };
+  const botao = {
+    parentElement: {
+      querySelector(sel: string) {
+        return sel === "[data-copiar-status]" ? status : null;
+      },
+    },
+  } as unknown as Element;
+  return { botao, status };
+}
+
+describe("copiarLinkFavoritos", () => {
+  const base = "https://exemplo.test/quantos-carros/";
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("1 favorita: copia o link do município e mostra Link copiado!", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const { botao, status } = areaCopiarLinkFavFake();
+
+    const ok = await copiarLinkFavoritos(botao, [SP], municipiosCsv, base);
+
+    expect(ok).toBe(true);
+    expect(writeText).toHaveBeenCalledWith(
+      `${base}#/municipio/${SP}-sao-paulo`,
+    );
+    expect(status.textContent).toBe(TEXTO_COPIADO);
+  });
+
+  it("2–3 favoritas: copia o link do comparador", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const { botao, status } = areaCopiarLinkFavFake();
+
+    await copiarLinkFavoritos(botao, [RJ, SP, BH], municipiosCsv, base);
+
+    expect(writeText).toHaveBeenCalledWith(
+      `${base}#/comparar?cidades=${RJ},${SP},${BH}`,
+    );
+    expect(status.textContent).toBe(TEXTO_COPIADO);
+  });
+
+  it(">3 favoritas: usa as primeiras 3 no link do comparador", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const { botao } = areaCopiarLinkFavFake();
+
+    await copiarLinkFavoritos(
+      botao,
+      [SP, RJ, BH, "4202404"],
+      municipiosCsv,
+      base,
+    );
+
+    expect(writeText).toHaveBeenCalledWith(
+      `${base}#/comparar?cidades=${SP},${RJ},${BH}`,
+    );
+  });
+
+  it("mostra falha quando não há como copiar", async () => {
+    vi.stubGlobal("navigator", { clipboard: undefined });
+    const { botao, status } = areaCopiarLinkFavFake();
+
+    const ok = await copiarLinkFavoritos(botao, [SP], municipiosCsv, base);
+
+    expect(ok).toBe(false);
+    expect(status.textContent).toBe(TEXTO_FALHOU);
   });
 });
 
