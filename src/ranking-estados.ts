@@ -37,6 +37,13 @@ import type { Tipo } from "./selecao";
 export type IndicadorEstados = IndicadorMunicipios;
 export type OrdemEstados = "desc" | "asc";
 
+/**
+ * Colunas clicáveis da tabela em `#/ranking/estados`.
+ * `valor` = coluna do indicador ativo (Veículos, Por 1.000 hab., …).
+ */
+export type ColunaOrdemRankingEstados =
+  "estado" | "valor" | "pctBrasil" | "populacao" | "municipios";
+
 export interface EstadoRankingEstados {
   indicador: IndicadorEstados;
   /**
@@ -46,7 +53,67 @@ export interface EstadoRankingEstados {
   tipo: string;
   /** Slug da região ou null para todas. */
   regiao: string | null;
+  /**
+   * Direção da ordenação ativa.
+   * Na URL: `&ordem=asc|desc` (omitido no padrão da coluna).
+   * Legado sem `&ordenar=`: `ordem=asc` = indicador ascendente.
+   */
   ordem: OrdemEstados;
+  /**
+   * Coluna pela qual ordenar. Padrão: valor do indicador.
+   * Na URL: `&ordenar=<coluna>` (omitido quando `valor`).
+   */
+  ordenarPor: ColunaOrdemRankingEstados;
+}
+
+/** Opções do seletor e direção padrão no 1º clique. */
+export const ORDENS_RANKING_ESTADOS: {
+  valor: ColunaOrdemRankingEstados;
+  /** Rótulo fixo; a UI troca `valor` pelo rótulo dinâmico do indicador. */
+  rotulo: string;
+  /** Direção do primeiro clique (texto: A–Z; numérico: maior → menor). */
+  ordem: OrdemEstados;
+}[] = [
+  { valor: "valor", rotulo: "Indicador", ordem: "desc" },
+  { valor: "pctBrasil", rotulo: "% do Brasil", ordem: "desc" },
+  { valor: "populacao", rotulo: "População", ordem: "desc" },
+  { valor: "municipios", rotulo: "Municípios", ordem: "desc" },
+  { valor: "estado", rotulo: "Estado (A–Z)", ordem: "asc" },
+];
+
+export function ehColunaOrdemRankingEstados(
+  v: string,
+): v is ColunaOrdemRankingEstados {
+  return ORDENS_RANKING_ESTADOS.some((o) => o.valor === v);
+}
+
+/** Direção do primeiro clique (numérico: desc; Estado: A–Z). */
+export function direcaoPadraoColunaRankingEstados(
+  coluna: ColunaOrdemRankingEstados,
+): OrdemEstados {
+  return (
+    ORDENS_RANKING_ESTADOS.find((o) => o.valor === coluna)?.ordem ?? "desc"
+  );
+}
+
+/**
+ * Próximo estado ao clicar num cabeçalho: 1º clique usa a direção padrão da
+ * coluna; novo clique na mesma coluna inverte. Trocar de coluna reinicia.
+ */
+export function proximaOrdemRankingEstados(
+  atual: Pick<EstadoRankingEstados, "ordenarPor" | "ordem">,
+  clicada: ColunaOrdemRankingEstados,
+): Pick<EstadoRankingEstados, "ordenarPor" | "ordem"> {
+  if (atual.ordenarPor === clicada) {
+    return {
+      ordenarPor: clicada,
+      ordem: atual.ordem === "asc" ? "desc" : "asc",
+    };
+  }
+  return {
+    ordenarPor: clicada,
+    ordem: direcaoPadraoColunaRankingEstados(clicada),
+  };
 }
 
 export {
@@ -84,15 +151,18 @@ export const ESTADO_PADRAO: EstadoRankingEstados = {
   tipo: "TOTAL",
   regiao: null,
   ordem: "desc",
+  ordenarPor: "valor",
 };
 
 /**
- * Id do preset que casa com `indicador`, `tipo` e `ordem` do estado, ou
- * `null` se a combinação for customizada. Ignora `regiao`.
+ * Id do preset que casa com `indicador`, `tipo` e `ordem` do estado (na
+ * coluna do indicador), ou `null` se a combinação for customizada.
+ * Ignora `regiao`. Exige `ordenarPor === "valor"`.
  */
 export function presetRankingEstadosAtivo(
   estado: EstadoRankingEstados,
 ): string | null {
+  if (estado.ordenarPor !== "valor") return null;
   const { tipo, indicador } = reconciliarTipoIndicador(
     estado.tipo,
     estado.indicador,
@@ -110,8 +180,9 @@ export function presetRankingEstadosAtivo(
 }
 
 /**
- * Aplica o preset mantendo a região. Só altera `indicador`, `tipo` e `ordem`
- * (`pop` do preset de municípios não se aplica aos estados).
+ * Aplica o preset mantendo a região. Só altera `indicador`, `tipo`, `ordem`
+ * e volta `ordenarPor` ao valor do indicador (`pop` do preset de municípios
+ * não se aplica aos estados).
  */
 export function aplicarPresetRankingEstados(
   estado: EstadoRankingEstados,
@@ -126,6 +197,7 @@ export function aplicarPresetRankingEstados(
     indicador,
     tipo,
     ordem: preset.ordem,
+    ordenarPor: "valor",
   };
 }
 
@@ -163,25 +235,38 @@ export function lerEstadoRankingEstados(
   const reg = p.get("regiao")?.toLowerCase() ?? "";
   const r = reg ? regiaoPorSlug(reg) : null;
   if (r) e.regiao = r.slug;
-  if (p.get("ordem") === "asc") e.ordem = "asc";
+  const ordenar = p.get("ordenar") ?? "";
+  if (ehColunaOrdemRankingEstados(ordenar)) e.ordenarPor = ordenar;
+  const ordem = p.get("ordem");
+  if (ordem === "asc" || ordem === "desc") {
+    e.ordem = ordem;
+  } else if (e.ordenarPor !== ESTADO_PADRAO.ordenarPor) {
+    // Sem `&ordem=`, usa a direção padrão da coluna ativa.
+    e.ordem = direcaoPadraoColunaRankingEstados(e.ordenarPor);
+  }
   return e;
 }
 
-/** Hash da aba Estados; só escreve o que difere do padrão. */
+/** Hash da aba Estados; só escreve o que difere do padrão da coluna. */
 export function hashRankingEstados(e: EstadoRankingEstados): string {
   const { tipo, indicador } = reconciliarTipoIndicador(e.tipo, e.indicador);
+  const ordenarPor = ehColunaOrdemRankingEstados(e.ordenarPor)
+    ? e.ordenarPor
+    : ESTADO_PADRAO.ordenarPor;
+  const padraoDir = direcaoPadraoColunaRankingEstados(ordenarPor);
   const p = new URLSearchParams();
   if (tipo !== ESTADO_PADRAO.tipo) p.set("tipo", slugTipo(tipo));
   if (indicador !== ESTADO_PADRAO.indicador) p.set("indicador", indicador);
   if (e.regiao) p.set("regiao", e.regiao);
-  if (e.ordem !== ESTADO_PADRAO.ordem) p.set("ordem", e.ordem);
+  if (ordenarPor !== ESTADO_PADRAO.ordenarPor) p.set("ordenar", ordenarPor);
+  if (e.ordem !== padraoDir) p.set("ordem", e.ordem);
   const q = p.toString();
   return "#/ranking/estados" + (q ? "?" + q : "");
 }
 
 /**
  * Hash do ranking de estados filtrado por tipo SENATRAN e, opcionalmente, região.
- * Usa o critério padrão (`indicador: "total"`, `ordem: "desc"`).
+ * Usa o critério padrão (`indicador: "total"`, valor desc).
  */
 export function hrefRankingEstadosTipoVeiculo(
   coluna: string,
@@ -192,6 +277,7 @@ export function hrefRankingEstadosTipoVeiculo(
     tipo: coluna,
     regiao: regiao ?? null,
     ordem: ESTADO_PADRAO.ordem,
+    ordenarPor: ESTADO_PADRAO.ordenarPor,
   });
 }
 
@@ -406,13 +492,51 @@ export function montarRankingEstados(
     };
     (l.valor === null ? semValor : linhas).push(l);
   }
-  const sinal = estado.ordem === "asc" ? 1 : -1;
-  linhas.sort(
-    (a, b) =>
-      sinal * (a.valor! - b.valor!) || a.nome.localeCompare(b.nome, "pt-BR"),
-  );
+  linhas.sort(compararLinhasRankingEstados(estado));
   semValor.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   return { linhas, semValor };
+}
+
+/**
+ * Comparador estável por coluna. Nulls (`pctBrasil`) no fim.
+ * Desempate: nome A–Z, depois UF.
+ */
+export function compararLinhasRankingEstados(
+  estado: Pick<EstadoRankingEstados, "ordenarPor" | "ordem">,
+): (a: LinhaRankingEstado, b: LinhaRankingEstado) => number {
+  const coluna = ehColunaOrdemRankingEstados(estado.ordenarPor)
+    ? estado.ordenarPor
+    : "valor";
+  const crescente = estado.ordem === "asc";
+  const fator = crescente ? 1 : -1;
+  const desempate = (a: LinhaRankingEstado, b: LinhaRankingEstado) =>
+    a.nome.localeCompare(b.nome, "pt-BR") || a.uf.localeCompare(b.uf, "pt-BR");
+  return (a, b) => {
+    if (coluna === "estado") {
+      const c = a.nome.localeCompare(b.nome, "pt-BR");
+      return fator * c || a.uf.localeCompare(b.uf, "pt-BR");
+    }
+    let va: number | null;
+    let vb: number | null;
+    if (coluna === "pctBrasil") {
+      va = a.pctBrasil;
+      vb = b.pctBrasil;
+    } else if (coluna === "populacao") {
+      va = a.populacao;
+      vb = b.populacao;
+    } else if (coluna === "municipios") {
+      va = a.municipios;
+      vb = b.municipios;
+    } else {
+      va = a.valor;
+      vb = b.valor;
+    }
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    if (va !== vb) return fator * ((va as number) - (vb as number));
+    return desempate(a, b);
+  };
 }
 
 function numeroCsv(v: number, casas: number): string {
@@ -484,13 +608,22 @@ export function nomeArquivoCsvEstados(estado: EstadoRankingEstados): string {
     estado.tipo,
     estado.indicador,
   );
+  const ordenarPor = ehColunaOrdemRankingEstados(estado.ordenarPor)
+    ? estado.ordenarPor
+    : "valor";
+  const padraoDir = direcaoPadraoColunaRankingEstados(ordenarPor);
   return (
     [
       "ranking-estados",
       indicador,
       tipo !== "TOTAL" ? slugTipo(tipo) : null,
       estado.regiao ? estado.regiao : null,
-      estado.ordem === "asc" ? "menores" : null,
+      ordenarPor !== "valor" ? ordenarPor.toLowerCase() : null,
+      estado.ordem !== padraoDir
+        ? estado.ordem === "asc"
+          ? "menores"
+          : "maiores"
+        : null,
     ]
       .filter(Boolean)
       .join("-") + ".csv"

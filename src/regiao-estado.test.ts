@@ -260,6 +260,7 @@ describe("hrefRankingPosicaoEstado", () => {
           tipo: "TOTAL",
           regiao,
           ordem: "desc",
+          ordenarPor: "valor",
         });
       }
     }
@@ -273,6 +274,7 @@ describe("hrefRankingPosicaoEstado", () => {
             tipo: "TOTAL",
             regiao,
             ordem: "desc",
+            ordenarPor: "valor",
           }),
         );
       }
