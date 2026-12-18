@@ -1260,6 +1260,19 @@ html[data-tema="escuro"] .busca-estrela {
   margin: 0;
 }
 
+.mm-uf-ordem-seletor {
+  display: none;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .mm-uf-ordem-seletor {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+  }
+}
+
 .mm-subcabecalho {
   display: flex;
   flex-wrap: wrap;

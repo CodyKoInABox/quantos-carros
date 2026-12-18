@@ -130,10 +130,160 @@ export const ORDENS_GRUPOS_MM: readonly {
 }[] = [
   { valor: "qtd", rotulo: "Quantidade" },
   { valor: "pct-frota", rotulo: "% da frota local" },
-  { valor: "por-mil", rotulo: "Por 1.000 hab." },
+  { valor: "por-mil", rotulo: "Por 100 mil hab." },
   { valor: "vs-brasil", rotulo: "vs. Brasil" },
   { valor: "nome", rotulo: "Estado (A–Z)" },
 ];
+
+/**
+ * Colunas clicáveis das tabelas geográficas (Por estado / Por região).
+ * `por100k` ordena por veículos por 100 mil hab. (mesma ordem que por 1.000).
+ */
+export type ColunaOrdemGeoMM = "nome" | "total" | "pct" | "por100k";
+
+export type DirecaoOrdemGeoMM = "asc" | "desc";
+
+export interface EstadoOrdemGeoMM {
+  coluna: ColunaOrdemGeoMM;
+  direcao: DirecaoOrdemGeoMM;
+}
+
+/** Padrão: mais veículos primeiro (SP costuma liderar). */
+export const ORDEM_GEO_MM_PADRAO: EstadoOrdemGeoMM = {
+  coluna: "total",
+  direcao: "desc",
+};
+
+export function ehColunaOrdemGeoMM(v: string): v is ColunaOrdemGeoMM {
+  return v === "nome" || v === "total" || v === "pct" || v === "por100k";
+}
+
+/** Texto → A–Z; numérico → maior → menor. */
+export function direcaoPadraoColunaGeoMM(
+  coluna: ColunaOrdemGeoMM,
+): DirecaoOrdemGeoMM {
+  return coluna === "nome" ? "asc" : "desc";
+}
+
+/**
+ * Primeiro clique numa coluna usa a direção padrão; novo clique na mesma
+ * inverte. Trocar de coluna reinicia na direção padrão.
+ */
+export function proximaOrdemGeoMM(
+  atual: EstadoOrdemGeoMM,
+  coluna: ColunaOrdemGeoMM,
+): EstadoOrdemGeoMM {
+  if (atual.coluna === coluna) {
+    return {
+      coluna,
+      direcao: atual.direcao === "asc" ? "desc" : "asc",
+    };
+  }
+  return { coluna, direcao: direcaoPadraoColunaGeoMM(coluna) };
+}
+
+/** Linha normalizada para ordenar estados ou regiões pelas mesmas colunas. */
+export interface LinhaGeoMM {
+  /** Identificador estável (UF ou slug da região) para desempate. */
+  id: string;
+  nome: string;
+  total: number;
+  /** Fração do total da marca/modelo (0–1). */
+  pct: number;
+  /** Veículos por 100 mil habitantes. */
+  por100k: number;
+}
+
+export function linhaGeoDeGrupo(
+  g: Grupo,
+  nome: string,
+  totalAlvo: number,
+): LinhaGeoMM {
+  return {
+    id: g.chave,
+    nome,
+    total: g.qtd,
+    pct: totalAlvo > 0 ? g.qtd / totalAlvo : 0,
+    por100k: g.populacao > 0 ? (g.qtd / g.populacao) * 100_000 : 0,
+  };
+}
+
+export function linhaGeoDeRegiao(r: RegiaoMM): LinhaGeoMM {
+  return {
+    id: r.slug,
+    nome: r.nome,
+    total: r.total,
+    pct: r.pct,
+    por100k: r.por100Mil,
+  };
+}
+
+/**
+ * Ordenação estável por coluna. Empate: total desc, depois `id` A–Z.
+ * Não muta a lista original.
+ */
+export function ordenarLinhasGeoMM(
+  linhas: readonly LinhaGeoMM[],
+  ordem: EstadoOrdemGeoMM,
+): LinhaGeoMM[] {
+  const fator = ordem.direcao === "asc" ? 1 : -1;
+  return [...linhas].sort((a, b) => {
+    if (ordem.coluna === "nome") {
+      const c = a.nome.localeCompare(b.nome, "pt-BR");
+      return (
+        fator * c || b.total - a.total || a.id.localeCompare(b.id, "pt-BR")
+      );
+    }
+    const va = a[ordem.coluna];
+    const vb = b[ordem.coluna];
+    if (va !== vb) return fator * (va < vb ? -1 : va > vb ? 1 : 0);
+    return b.total - a.total || a.id.localeCompare(b.id, "pt-BR");
+  });
+}
+
+/** Ordena grupos (UFs) pelas colunas geográficas clicáveis. */
+export function ordenarGruposPorGeoMM(
+  grupos: readonly Grupo[],
+  ordem: EstadoOrdemGeoMM,
+  totalAlvo: number,
+  nome: (chave: string) => string,
+): Grupo[] {
+  const porId = new Map(grupos.map((g) => [g.chave, g]));
+  return ordenarLinhasGeoMM(
+    grupos.map((g) => linhaGeoDeGrupo(g, nome(g.chave), totalAlvo)),
+    ordem,
+  ).map((l) => porId.get(l.id)!);
+}
+
+/** Ordena regiões pelas colunas geográficas clicáveis. */
+export function ordenarRegioesPorGeoMM(
+  regioes: readonly RegiaoMM[],
+  ordem: EstadoOrdemGeoMM,
+): RegiaoMM[] {
+  const porId = new Map(regioes.map((r) => [r.slug, r]));
+  return ordenarLinhasGeoMM(regioes.map(linhaGeoDeRegiao), ordem).map((l) =>
+    porId.get(l.id)!,
+  );
+}
+
+/** Valor da barra proporcional conforme a coluna geográfica ativa. */
+export function valorBarraGeoMM(
+  linha: LinhaGeoMM,
+  coluna: ColunaOrdemGeoMM,
+): number {
+  if (coluna === "nome") return linha.total;
+  return linha[coluna];
+}
+
+/**
+ * Mapeia a ordem geográfica para a ordem do seletor legado (Comparar top 3 /
+ * barras no modo avançado). `pct` e `total` equivalem a quantidade.
+ */
+export function ordemGruposDeGeoMM(ordem: EstadoOrdemGeoMM): OrdemGruposMM {
+  if (ordem.coluna === "nome") return "nome";
+  if (ordem.coluna === "por100k") return "por-mil";
+  return "qtd";
+}
 
 export interface ContextoOrdenarGruposMM {
   /** Participação do alvo na frota do Brasil (qtd / frotaBr). */

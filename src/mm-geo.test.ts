@@ -5,26 +5,37 @@ import {
   agrupar,
   cidadesDoRanking,
   csvRegioesMM,
+  direcaoPadraoColunaGeoMM,
+  ehColunaOrdemGeoMM,
   linkCompararTopCidadesMM,
   linkCompararTopEstadosMM,
   linkCompararTopModelos,
   linkCompararTopRegioesMM,
+  linhaGeoDeGrupo,
+  linhaGeoDeRegiao,
   montarGeografia,
   nomeArquivoCsvRegioesMM,
+  ORDEM_GEO_MM_PADRAO,
   ORDENS_GRUPOS_MM,
+  ordemGruposDeGeoMM,
   ordenarGruposMM,
+  ordenarGruposPorGeoMM,
+  ordenarLinhasGeoMM,
   ordenarRegioesMM,
+  ordenarRegioesPorGeoMM,
   porRegiao,
   porUf,
+  proximaOrdemGeoMM,
   rotuloCompararTopCidadesMM,
   rotuloCompararTopEstadosMM,
   rotuloCompararTopModelos,
   rotuloCompararTopRegioesMM,
   somarCidades,
+  valorBarraGeoMM,
   valorBarraGrupoMM,
   valorBarraRegiaoMM,
 } from "./mm-geo";
-import type { Grupo, RegiaoMM } from "./mm-geo";
+import type { Grupo, LinhaGeoMM, RegiaoMM } from "./mm-geo";
 
 const dados = {
   municipios: {
@@ -584,6 +595,183 @@ describe("linkCompararTopRegioesMM", () => {
     });
     expect(rotuloCompararTopRegioesMM(2)).toBe("Comparar top 2 regiões");
     expect(rotuloCompararTopRegioesMM(3)).toBe("Comparar top 3 regiões");
+  });
+});
+
+describe("ordenarLinhasGeoMM / proximaOrdemGeoMM", () => {
+  const linhas: LinhaGeoMM[] = [
+    { id: "SP", nome: "São Paulo", total: 100, pct: 0.5, por100k: 800 },
+    { id: "RJ", nome: "Rio de Janeiro", total: 80, pct: 0.4, por100k: 1200 },
+    { id: "MG", nome: "Minas Gerais", total: 100, pct: 0.5, por100k: 400 },
+    { id: "AC", nome: "Acre", total: 20, pct: 0.1, por100k: 2000 },
+  ];
+
+  const ids = (ordem: Parameters<typeof ordenarLinhasGeoMM>[1]) =>
+    ordenarLinhasGeoMM(linhas, ordem).map((l) => l.id);
+
+  it("reconhece colunas e direção padrão", () => {
+    expect(ehColunaOrdemGeoMM("total")).toBe(true);
+    expect(ehColunaOrdemGeoMM("qtd")).toBe(false);
+    expect(direcaoPadraoColunaGeoMM("nome")).toBe("asc");
+    expect(direcaoPadraoColunaGeoMM("total")).toBe("desc");
+    expect(direcaoPadraoColunaGeoMM("pct")).toBe("desc");
+    expect(direcaoPadraoColunaGeoMM("por100k")).toBe("desc");
+    expect(ORDEM_GEO_MM_PADRAO).toEqual({ coluna: "total", direcao: "desc" });
+  });
+
+  it("primeiro clique usa padrão; segundo inverte; trocar coluna reinicia", () => {
+    const a = proximaOrdemGeoMM(ORDEM_GEO_MM_PADRAO, "por100k");
+    expect(a).toEqual({ coluna: "por100k", direcao: "desc" });
+    expect(proximaOrdemGeoMM(a, "por100k")).toEqual({
+      coluna: "por100k",
+      direcao: "asc",
+    });
+    expect(proximaOrdemGeoMM(a, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "asc",
+    });
+    const n = proximaOrdemGeoMM(ORDEM_GEO_MM_PADRAO, "nome");
+    expect(n).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(proximaOrdemGeoMM(n, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "desc",
+    });
+  });
+
+  it("total desc/asc com desempate por id", () => {
+    // SP e MG empatam em 100 → desempate id A–Z: MG, SP
+    expect(ids({ coluna: "total", direcao: "desc" })).toEqual([
+      "MG",
+      "SP",
+      "RJ",
+      "AC",
+    ]);
+    expect(ids({ coluna: "total", direcao: "asc" })).toEqual([
+      "AC",
+      "RJ",
+      "MG",
+      "SP",
+    ]);
+  });
+
+  it("pct desc/asc (mesmo empate total→id)", () => {
+    expect(ids({ coluna: "pct", direcao: "desc" })).toEqual([
+      "MG",
+      "SP",
+      "RJ",
+      "AC",
+    ]);
+    expect(ids({ coluna: "pct", direcao: "asc" })).toEqual([
+      "AC",
+      "RJ",
+      "MG",
+      "SP",
+    ]);
+  });
+
+  it("por100k desc/asc", () => {
+    expect(ids({ coluna: "por100k", direcao: "desc" })).toEqual([
+      "AC",
+      "RJ",
+      "SP",
+      "MG",
+    ]);
+    expect(ids({ coluna: "por100k", direcao: "asc" })).toEqual([
+      "MG",
+      "SP",
+      "RJ",
+      "AC",
+    ]);
+  });
+
+  it("nome A–Z / Z–A; empate por total desc", () => {
+    expect(ids({ coluna: "nome", direcao: "asc" })).toEqual([
+      "AC",
+      "MG",
+      "RJ",
+      "SP",
+    ]);
+    expect(ids({ coluna: "nome", direcao: "desc" })).toEqual([
+      "SP",
+      "RJ",
+      "MG",
+      "AC",
+    ]);
+    const empate: LinhaGeoMM[] = [
+      { id: "b", nome: "X", total: 1, pct: 0, por100k: 0 },
+      { id: "a", nome: "X", total: 9, pct: 0, por100k: 0 },
+    ];
+    expect(
+      ordenarLinhasGeoMM(empate, { coluna: "nome", direcao: "asc" }).map(
+        (l) => l.id,
+      ),
+    ).toEqual(["a", "b"]);
+  });
+
+  it("não muta a lista original", () => {
+    const orig = linhas.map((l) => l.id);
+    ordenarLinhasGeoMM(linhas, { coluna: "por100k", direcao: "asc" });
+    expect(linhas.map((l) => l.id)).toEqual(orig);
+  });
+
+  it("adapters de Grupo e RegiaoMM + barras + mapa do seletor", () => {
+    const grupo = g("SP", 50, 1000, 10_000);
+    expect(linhaGeoDeGrupo(grupo, "São Paulo (SP)", 200)).toEqual({
+      id: "SP",
+      nome: "São Paulo (SP)",
+      total: 50,
+      pct: 0.25,
+      por100k: 500,
+    });
+    const reg: RegiaoMM = {
+      nome: "Sul",
+      slug: "sul",
+      total: 20,
+      populacao: 4_000,
+      frota: 200,
+      por100Mil: 500,
+      pct: 0.2,
+      ufsComRegistro: 1,
+    };
+    expect(linhaGeoDeRegiao(reg)).toEqual({
+      id: "sul",
+      nome: "Sul",
+      total: 20,
+      pct: 0.2,
+      por100k: 500,
+    });
+    const linha = linhaGeoDeGrupo(grupo, "SP", 50);
+    expect(valorBarraGeoMM(linha, "nome")).toBe(50);
+    expect(valorBarraGeoMM(linha, "total")).toBe(50);
+    expect(valorBarraGeoMM(linha, "pct")).toBe(1);
+    expect(valorBarraGeoMM(linha, "por100k")).toBe(500);
+    expect(ordemGruposDeGeoMM({ coluna: "nome", direcao: "asc" })).toBe("nome");
+    expect(ordemGruposDeGeoMM({ coluna: "por100k", direcao: "desc" })).toBe(
+      "por-mil",
+    );
+    expect(ordemGruposDeGeoMM({ coluna: "pct", direcao: "desc" })).toBe("qtd");
+  });
+
+  it("ordenarGruposPorGeoMM e ordenarRegioesPorGeoMM", () => {
+    const ufs = [
+      g("SP", 100, 1000, 10_000),
+      g("RJ", 80, 500, 4_000),
+      g("AC", 50, 100, 1_000),
+    ];
+    expect(
+      ordenarGruposPorGeoMM(
+        ufs,
+        { coluna: "por100k", direcao: "desc" },
+        230,
+        (k) => nomes[k] ?? k,
+      ).map((x) => x.chave),
+    ).toEqual(["AC", "RJ", "SP"]);
+    const regs = agregarRegioesDeUfs(ufs, 230);
+    expect(
+      ordenarRegioesPorGeoMM(regs, { coluna: "nome", direcao: "asc" }).map(
+        (r) => r.slug,
+      ),
+    ).toEqual(["centro-oeste", "nordeste", "norte", "sudeste", "sul"]);
   });
 });
 
