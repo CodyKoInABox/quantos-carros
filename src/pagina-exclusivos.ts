@@ -17,6 +17,7 @@ import {
   LIMIAR_RARIDADE,
   LIMITE_MODELOS_EXPANDIDO,
   LIMITE_MODELOS_PADRAO,
+  botaoSortearDueloExclusivos,
   chipsCategoriaExclusivos,
   composicaoCategoriasExclusivas,
   composicaoPaisesExclusivos,
@@ -32,6 +33,7 @@ import {
   nomePaisExclusivo,
   paisesExclusivos,
   renderizarOrigemClicavel,
+  sortearDueloExclusivos,
   sortearMarcaExclusiva,
   tipoExclusivoDaCategoria,
   topModelosExclusivos,
@@ -210,6 +212,24 @@ function atalhoComparar(m: ExclusivosMontados, comModelo = false): string {
     `<p class="exc-atalhos rm-acoes">` +
     `<a class="preset-chip" href="${esc(href)}">${esc(rotulo)}</a>` +
     `</p>`
+  );
+}
+
+/** Marca aleatória + Sortear duelo (oculta o duelo com &lt; 2 marcas). */
+function acoesSorteioExclusivos(
+  marcas: readonly MarcaExclusiva[],
+  categoria: CategoriaExclusivos | "todas",
+): string {
+  const duelo = botaoSortearDueloExclusivos(
+    marcas.length,
+    tipoExclusivoDaCategoria(categoria),
+  );
+  return (
+    `<span data-exc-sorteios>` +
+    `<button type="button" class="copiar-link" data-exc-aleatoria ` +
+    `title="Abrir uma marca exclusiva aleatória deste recorte">Marca aleatória</button>` +
+    (duelo ? ` · ${duelo}` : "") +
+    `</span>`
   );
 }
 
@@ -1035,7 +1055,7 @@ function desenhar(
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub">${esc(subtituloExclusivos(estado.categoria))} · ` +
     `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
-    `<button type="button" class="copiar-link" data-exc-aleatoria title="Abrir uma marca exclusiva aleatória deste recorte">Marca aleatória</button> · ` +
+    `${acoesSorteioExclusivos(m.marcas, estado.categoria)} · ` +
     `Dados de ${esc(mesFmt)}</p></header>` +
     chipsFiltro(estado) +
     controles(estado, base.resumo.raridades.length, listaPaises) +
@@ -1191,6 +1211,33 @@ function desenhar(
       });
   };
 
+  const estadoAtual = (): EstadoExclusivos =>
+    lerEstadoExclusivos(window.location.hash);
+
+  const ligarSorteios = () => {
+    container
+      .querySelector("[data-exc-aleatoria]")
+      ?.addEventListener("click", () => {
+        const lista =
+          recorteAtual.marcas.length >= 1 ? recorteAtual.marcas : base.marcas;
+        const slug = sortearMarcaExclusiva(lista);
+        if (!slug) return;
+        window.location.hash = hashMarca(slug, {
+          comModelo: estadoAtual().comModelo,
+        });
+      });
+    container
+      .querySelector("[data-exc-duelo]")
+      ?.addEventListener("click", () => {
+        const lista =
+          recorteAtual.marcas.length >= 2 ? recorteAtual.marcas : base.marcas;
+        const hash = sortearDueloExclusivos(lista, {
+          comModelo: estadoAtual().comModelo,
+        });
+        if (hash) window.location.hash = hash;
+      });
+  };
+
   const atualizar = (proximo: EstadoExclusivos, focarBusca = false) => {
     sincronizarUrl(proximo);
     base = montarExclusivosEstado(indice, proximo);
@@ -1225,6 +1272,17 @@ function desenhar(
       void aplicarFotos(din, () => idDesenho === renderAtual);
     }
 
+    const sorteios = container.querySelector<HTMLElement>(
+      "[data-exc-sorteios]",
+    );
+    if (sorteios) {
+      sorteios.outerHTML = acoesSorteioExclusivos(
+        filtrado.marcas,
+        proximo.categoria,
+      );
+      ligarSorteios();
+    }
+
     ligarLimpar();
     ligarComposicao();
     ligarTopModelos();
@@ -1232,9 +1290,6 @@ function desenhar(
     if (focarBusca)
       container.querySelector<HTMLInputElement>("#exc-busca")?.focus();
   };
-
-  const estadoAtual = (): EstadoExclusivos =>
-    lerEstadoExclusivos(window.location.hash);
 
   const ligarLimpar = () => {
     container
@@ -1348,21 +1403,10 @@ function desenhar(
         comModelo: (ev.target as HTMLInputElement).checked,
       });
     });
-  container
-    .querySelector("[data-exc-aleatoria]")
-    ?.addEventListener("click", () => {
-      const lista =
-        recorteAtual.marcas.length >= 1 ? recorteAtual.marcas : base.marcas;
-      const slug = sortearMarcaExclusiva(lista);
-      if (!slug) return;
-      window.location.hash = hashMarca(slug, {
-        comModelo: estadoAtual().comModelo,
-      });
-    });
-
   ligarLimpar();
   ligarComposicao();
   ligarTopModelos();
+  ligarSorteios();
   ligarGeoCarregar();
   if (geoAtivado) void carregarGeo(m);
 }

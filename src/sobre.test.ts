@@ -316,8 +316,12 @@ describe("página sobre", () => {
     expect(html).toContain("Baixar CSV (modelos)");
   });
 
-  it("menciona Marca aleatória, Outra marca exclusiva e curadoria ampliada (50 marcas · abas carros/motos)", () => {
+  it("menciona Marca aleatória, Sortear duelo, Outra marca exclusiva e curadoria ampliada (50 marcas · abas carros/motos)", () => {
     expect(html).toContain("Marca aleatória (respeitando o tipo ativo)");
+    expect(html).toContain("Sortear duelo");
+    expect(html).toContain(
+      "2 marcas distintas da aba ativa — carros ou motos — para #/comparar/marcas",
+    );
     expect(html).toContain("Outra marca exclusiva");
     expect(html).toContain("50 marcas exclusivas");
     expect(html).toContain("11 países de origem");

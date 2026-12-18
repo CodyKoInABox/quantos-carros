@@ -31,7 +31,9 @@ import {
   hashExclusivosEstado,
   lerCategoriaExclusivos,
   lerEstadoExclusivos,
+  botaoSortearDueloExclusivos,
   linkCompararTopExclusivos,
+  marcasElegiveisDueloExclusivos,
   modeloGenerico,
   montarComparativosExclusivos,
   montarExclusivos,
@@ -51,7 +53,9 @@ import {
   ROTULO_GRUPO_EXCLUSIVOS,
   rotuloCategoriaExclusiva,
   slugPaisOrigem,
+  sortearDueloExclusivos,
   sortearMarcaExclusiva,
+  temMarcasParaDueloExclusivos,
   tipoExclusivoDaCategoria,
   tituloExclusivosLugar,
   topModelosExclusivos,
@@ -353,6 +357,195 @@ describe("sortearMarcaExclusiva", () => {
     expect(sortearMarcaExclusiva(lista, undefined, () => 1)).toBe("c");
     expect(sortearMarcaExclusiva(lista, undefined, () => 2)).toBe("c");
     expect(sortearMarcaExclusiva(lista, undefined, () => -0.5)).toBe("a");
+  });
+});
+
+describe("sortearDueloExclusivos", () => {
+  const marca = (
+    slug: string,
+    total: number,
+  ): Pick<MarcaExclusiva, "slug" | "total"> => ({ slug, total });
+
+  const slugsDoHash = (hash: string): string[] => {
+    const qs = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
+    const itens = new URLSearchParams(qs).get("itens") ?? "";
+    return itens ? itens.split(",") : [];
+  };
+
+  const slugsMotos = new Set(
+    CATALOGO_EXCLUSIVOS.find((c) => c.id === "motos-exclusivas")!.marcas.map(
+      (m) => m.slug,
+    ),
+  );
+
+  it("retorna null com menos de 2 marcas elegíveis", () => {
+    expect(sortearDueloExclusivos([])).toBeNull();
+    expect(sortearDueloExclusivos([marca("ferrari", 100)])).toBeNull();
+    expect(
+      sortearDueloExclusivos([marca("ferrari", 0), marca("lamborghini", 0)]),
+    ).toBeNull();
+    expect(
+      sortearDueloExclusivos([marca("ferrari", 100), marca("ferrari", 80)]),
+    ).toBeNull();
+    expect(temMarcasParaDueloExclusivos(0)).toBe(false);
+    expect(temMarcasParaDueloExclusivos(1)).toBe(false);
+    expect(temMarcasParaDueloExclusivos(2)).toBe(true);
+  });
+
+  it("exclui marcas sem veículos (total ≤ 0)", () => {
+    expect(
+      marcasElegiveisDueloExclusivos([
+        marca("ferrari", 100),
+        marca("bugatti", 0),
+        marca("", 50),
+        marca("lamborghini", 80),
+      ]).map((m) => m.slug),
+    ).toEqual(["ferrari", "lamborghini"]);
+
+    expect(
+      sortearDueloExclusivos([marca("ferrari", 100), marca("bugatti", 0)], {
+        rng: () => 0,
+      }),
+    ).toBeNull();
+  });
+
+  it("sorteia 2 carros distintos e nunca inclui motos", () => {
+    const carros = montarExclusivos(indice, "todas").marcas;
+    expect(carros.length).toBeGreaterThanOrEqual(2);
+    expect(carros.every((m) => !slugsMotos.has(m.slug))).toBe(true);
+
+    const hash = sortearDueloExclusivos(carros, { rng: () => 0 });
+    expect(hash).toMatch(/^#\/comparar\/marcas\?itens=/);
+    const par = slugsDoHash(hash!);
+    expect(par).toHaveLength(2);
+    expect(par[0]).not.toBe(par[1]);
+    for (const slug of par) {
+      expect(slugsMotos.has(slug), slug).toBe(false);
+      expect(
+        carros.some((m) => m.slug === slug),
+        slug,
+      ).toBe(true);
+    }
+
+    for (let i = 0; i < 30; i++) {
+      const h = sortearDueloExclusivos(carros);
+      const s = slugsDoHash(h!);
+      expect(s).toHaveLength(2);
+      expect(s[0]).not.toBe(s[1]);
+      expect(slugsMotos.has(s[0]!)).toBe(false);
+      expect(slugsMotos.has(s[1]!)).toBe(false);
+    }
+  });
+
+  it("sorteia 2 motos distintas e nunca inclui carros", () => {
+    const motos = montarExclusivos(indice, "motos-exclusivas").marcas;
+    expect(motos.length).toBeGreaterThanOrEqual(2);
+    expect(motos.every((m) => slugsMotos.has(m.slug))).toBe(true);
+
+    const hash = sortearDueloExclusivos(motos, { rng: () => 0 });
+    expect(hash).toMatch(/^#\/comparar\/marcas\?itens=/);
+    const par = slugsDoHash(hash!);
+    expect(par).toHaveLength(2);
+    expect(par[0]).not.toBe(par[1]);
+    for (const slug of par) {
+      expect(slugsMotos.has(slug), slug).toBe(true);
+    }
+
+    for (let i = 0; i < 30; i++) {
+      const h = sortearDueloExclusivos(motos);
+      const s = slugsDoHash(h!);
+      expect(s).toHaveLength(2);
+      expect(s[0]).not.toBe(s[1]);
+      expect(slugsMotos.has(s[0]!)).toBe(true);
+      expect(slugsMotos.has(s[1]!)).toBe(true);
+    }
+  });
+
+  it("preserva ?com_modelo=1 no hash quando comModelo=true", () => {
+    const lista = [marca("ferrari", 100), marca("lamborghini", 80)];
+    expect(sortearDueloExclusivos(lista, { rng: () => 0 })).toBe(
+      "#/comparar/marcas?itens=ferrari,lamborghini",
+    );
+    expect(
+      sortearDueloExclusivos(lista, { comModelo: true, rng: () => 0 }),
+    ).toBe("#/comparar/marcas?itens=ferrari,lamborghini&com_modelo=1");
+    expect(
+      sortearDueloExclusivos(lista, { comModelo: false, rng: () => 0 }),
+    ).toBe("#/comparar/marcas?itens=ferrari,lamborghini");
+  });
+
+  it("com comModelo=true no pipeline, exclui marcas que ficam sem veículos", () => {
+    const base = montarExclusivosEstado(indice, {
+      categoria: "todas",
+      comModelo: true,
+    });
+    expect(base.marcas.every((m) => m.total > 0)).toBe(true);
+    const comZero = [
+      ...base.marcas.slice(0, 1),
+      { ...base.marcas[0]!, slug: "fantasma-sem-frota", total: 0 },
+    ];
+    const elegiveis = marcasElegiveisDueloExclusivos(comZero);
+    expect(elegiveis.every((m) => m.total > 0)).toBe(true);
+    expect(elegiveis.some((m) => m.slug === "fantasma-sem-frota")).toBe(false);
+
+    if (base.marcas.length < 2) {
+      expect(
+        sortearDueloExclusivos(base.marcas, { comModelo: true }),
+      ).toBeNull();
+      return;
+    }
+    const hash = sortearDueloExclusivos(base.marcas, {
+      comModelo: true,
+      rng: () => 0,
+    });
+    expect(hash).toContain("com_modelo=1");
+    for (const slug of slugsDoHash(hash!)) {
+      expect(base.marcas.some((m) => m.slug === slug && m.total > 0)).toBe(
+        true,
+      );
+    }
+  });
+
+  it("é determinístico com rng customizado e clampeia fora de [0, 1)", () => {
+    const lista = [marca("a", 10), marca("b", 20), marca("c", 30)];
+    // rng=0 → 1º índice 0 (a); resto [b,c] → 2º índice 0 (b)
+    expect(sortearDueloExclusivos(lista, { rng: () => 0 })).toBe(
+      "#/comparar/marcas?itens=a,b",
+    );
+    // rng=0.5 → 1º índice 1 (b); resto [a,c] → 2º índice 1 (c)
+    expect(sortearDueloExclusivos(lista, { rng: () => 0.5 })).toBe(
+      "#/comparar/marcas?itens=b,c",
+    );
+    // rng≈1 → 1º índice 2 (c); resto [a,b] → 2º índice 1 (b) após clamp
+    expect(sortearDueloExclusivos(lista, { rng: () => 0.9999 })).toBe(
+      "#/comparar/marcas?itens=c,b",
+    );
+    expect(sortearDueloExclusivos(lista, { rng: () => 1 })).toBe(
+      "#/comparar/marcas?itens=c,b",
+    );
+    expect(sortearDueloExclusivos(lista, { rng: () => -0.5 })).toBe(
+      "#/comparar/marcas?itens=a,b",
+    );
+  });
+
+  it("botão Sortear duelo some com < 2 marcas e reflete carros/motos", () => {
+    expect(botaoSortearDueloExclusivos(0, "carros")).toBe("");
+    expect(botaoSortearDueloExclusivos(1, "motos")).toBe("");
+
+    const carros = botaoSortearDueloExclusivos(5, "carros");
+    expect(carros).toContain("Sortear duelo");
+    expect(carros).toContain("data-exc-duelo");
+    expect(carros).toContain("carros exclusivos");
+    expect(carros).toContain(
+      'aria-label="Sortear duelo entre dois carros exclusivos"',
+    );
+
+    const motos = botaoSortearDueloExclusivos(3, "motos");
+    expect(motos).toContain("motos exclusivas");
+    expect(motos).toContain(
+      'aria-label="Sortear duelo entre duas motos exclusivas"',
+    );
+    expect(motos).not.toContain("carros exclusivos");
   });
 });
 

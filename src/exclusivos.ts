@@ -1062,6 +1062,109 @@ export function sortearMarcaExclusiva(
   return candidatos[i]?.slug ?? null;
 }
 
+/** Mínimo de marcas com frota > 0 para o duelo fazer sentido. */
+export const MIN_MARCAS_DUELO_EXCLUSIVOS = 2;
+
+/** Opções do sorteio de duelo em `#/exclusivos`. */
+export interface OpcoesSortearDueloExclusivos {
+  /**
+   * Preserva `?com_modelo=1` no hash de `#/comparar/marcas` quando o filtro
+   * Ignorar "Sem modelo informado" estiver ativo.
+   */
+  comModelo?: boolean;
+  /** `() => [0, 1)` para testes determinísticos (padrão `Math.random`). */
+  rng?: () => number;
+}
+
+function clamparRngExclusivos(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceExclusivos(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngExclusivos(rng) * n));
+}
+
+/**
+ * Marcas elegíveis ao duelo: slug não vazio e frota > 0 (já refletindo
+ * `?com_modelo=1` quando o chamador montou o recorte com esse filtro).
+ * Deduplica por slug, preservando a primeira ocorrência.
+ */
+export function marcasElegiveisDueloExclusivos(
+  marcas: readonly Pick<MarcaExclusiva, "slug" | "total">[],
+): Pick<MarcaExclusiva, "slug" | "total">[] {
+  const out: Pick<MarcaExclusiva, "slug" | "total">[] = [];
+  const vistos = new Set<string>();
+  for (const m of marcas) {
+    const slug = (m.slug ?? "").trim();
+    if (!slug || !(m.total > 0) || vistos.has(slug)) continue;
+    vistos.add(slug);
+    out.push({ slug, total: m.total });
+  }
+  return out;
+}
+
+/**
+ * Sorteia 2 marcas distintas com frota > 0 e devolve o hash
+ * `#/comparar/marcas?itens=a,b` (+ `&com_modelo=1` se pedido).
+ * `null` se houver menos de {@link MIN_MARCAS_DUELO_EXCLUSIVOS} elegíveis.
+ *
+ * O chamador deve passar só o recorte da aba ativa (carros **ou** motos) —
+ * esta função não mistura tipos; só escolhe entre as marcas fornecidas.
+ */
+export function sortearDueloExclusivos(
+  marcas: readonly Pick<MarcaExclusiva, "slug" | "total">[],
+  opcoes: OpcoesSortearDueloExclusivos = {},
+): string | null {
+  const elegiveis = marcasElegiveisDueloExclusivos(marcas);
+  if (elegiveis.length < MIN_MARCAS_DUELO_EXCLUSIVOS) return null;
+
+  const rng = opcoes.rng ?? Math.random;
+  const i = escolherIndiceExclusivos(elegiveis.length, rng);
+  const primeira = elegiveis[i]!;
+  const resto = elegiveis.filter((_, j) => j !== i);
+  const j = escolherIndiceExclusivos(resto.length, rng);
+  const segunda = resto[j];
+  if (!segunda) return null;
+
+  return hashCompararMM("marcas", [primeira.slug, segunda.slug], {
+    comModelo: opcoes.comModelo === true,
+  });
+}
+
+/** Só exibe o atalho quando há pelo menos 2 marcas elegíveis. */
+export function temMarcasParaDueloExclusivos(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_MARCAS_DUELO_EXCLUSIVOS;
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Marca aleatória).
+ * Devolve string vazia se `qtdMarcas` for menor que 2.
+ * Texto/aria refletem a aba ativa (carros ou motos).
+ */
+export function botaoSortearDueloExclusivos(
+  qtdMarcas: number,
+  tipo: TipoExclusivo,
+  dataAttr = "data-exc-duelo",
+): string {
+  if (!temMarcasParaDueloExclusivos(qtdMarcas)) return "";
+  const attr = dataAttr.trim();
+  if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
+  const deMotos = tipo === "motos";
+  const tip = deMotos
+    ? "Sortear duas marcas de motos exclusivas distintas para comparar"
+    : "Sortear duas marcas de carros exclusivos distintas para comparar";
+  const aria = deMotos
+    ? "Sortear duelo entre duas motos exclusivas"
+    : "Sortear duelo entre dois carros exclusivos";
+  return (
+    `<button type="button" class="copiar-link" ${attr} ` +
+    `title="${esc(tip)}" aria-label="${esc(aria)}">Sortear duelo</button>`
+  );
+}
+
 /** Chip de filtro por categoria na página. */
 export interface ChipCategoriaExclusivos {
   id: CategoriaExclusivos | "todas";
