@@ -26,6 +26,7 @@ import {
   ehRotaExclusivos,
   lerEstadoExclusivos,
   nomePaisExclusivo,
+  slugBuscaExclusivos,
   type CategoriaExclusivos,
   type ExclusivosMontados,
 } from "./exclusivos";
@@ -63,6 +64,8 @@ export interface DadosCartaoExclusivos {
   categoria: CategoriaExclusivos | "todas";
   /** Slug do país filtrado (`""` = todos). */
   pais: string;
+  /** Busca textual ativa (`?q=`; vazia = sem filtro de busca). */
+  busca: string;
 }
 
 /** Cache da página `#/exclusivos` para download/cópia. */
@@ -91,36 +94,46 @@ export function limparCacheCartaoExclusivos(): void {
 
 /**
  * Nome do PNG: `quantos-carros-exclusivos.png`,
- * `quantos-carros-exclusivos-<cat>.png` ou com sufixo de país.
+ * `quantos-carros-exclusivos-<cat>.png`, com sufixo de país e/ou busca.
+ * Ex.: `…-exclusivos-ferrari.png`, `…-exclusivos-italia-ferrari.png`.
  */
 export function nomeArquivoCartaoExclusivos(
   categoria: CategoriaExclusivos | "todas" = "todas",
   pais = "",
+  busca = "",
 ): string {
   const extras: string[] = [];
   if (categoria && categoria !== "todas") extras.push(categoria);
   const p = pais.trim();
   if (p) extras.push(p);
+  const slugBusca = slugBuscaExclusivos(busca);
+  if (slugBusca) extras.push(slugBusca);
   return extras.length
     ? nomeArquivoCartao("exclusivos", ...extras)
     : nomeArquivoCartao("exclusivos");
 }
 
-/** Título conforme a categoria ativa. */
+/** Título conforme a categoria ativa e, se houver, a busca textual. */
 export function tituloCartaoExclusivos(
   categoria: CategoriaExclusivos | "todas",
+  busca = "",
 ): string {
-  if (categoria === "todas") return "Carros exclusivos";
-  if (categoria === "motos-exclusivas") return "Motos exclusivas";
-  return (
-    CATALOGO_EXCLUSIVOS.find((c) => c.id === categoria)?.rotulo ?? categoria
-  );
+  let base: string;
+  if (categoria === "todas") base = "Carros exclusivos";
+  else if (categoria === "motos-exclusivas") base = "Motos exclusivas";
+  else
+    base =
+      CATALOGO_EXCLUSIVOS.find((c) => c.id === categoria)?.rotulo ?? categoria;
+  const q = busca.trim();
+  if (q) return `${base} — filtro: "${q}"`;
+  return base;
 }
 
-/** Subtítulo com totais do recorte (país e raridades quando houver). */
+/** Subtítulo com totais do recorte (país, busca e raridades quando houver). */
 export function subtituloCartaoExclusivos(
   dados: ExclusivosMontados,
   pais = "",
+  busca = "",
 ): string {
   const r = dados.resumo;
   const veiculos =
@@ -132,6 +145,8 @@ export function subtituloCartaoExclusivos(
   const partes: string[] = [];
   const nomePais = pais ? nomePaisExclusivo(pais) : null;
   if (nomePais) partes.push(nomePais);
+  const q = busca.trim();
+  if (q) partes.push(`filtro: "${q}"`);
   partes.push(veiculos, marcas);
   if (r.raridades.length > 0) {
     const n = formatarInteiro(r.raridades.length);
@@ -152,6 +167,7 @@ export function prepararCartaoExclusivos(
   dados: ExclusivosMontados,
   mes: string,
   pais = "",
+  busca = "",
 ): DadosCartaoExclusivos | null {
   if (dados.marcas.length === 0) return null;
   const top = dados.marcas.slice(0, TOP_N);
@@ -169,16 +185,18 @@ export function prepararCartaoExclusivos(
   });
 
   const paisSlug = pais.trim();
+  const buscaTxt = busca.trim();
   const mesFmt = mes.trim() || "";
   return {
-    titulo: tituloCartaoExclusivos(dados.categoria),
-    subtitulo: subtituloCartaoExclusivos(dados, paisSlug),
+    titulo: tituloCartaoExclusivos(dados.categoria, buscaTxt),
+    subtitulo: subtituloCartaoExclusivos(dados, paisSlug, buscaTxt),
     itens,
     mes: mesFmt,
     fonte: textoFonteCartaoMM(mesFmt),
-    arquivo: nomeArquivoCartaoExclusivos(dados.categoria, paisSlug),
+    arquivo: nomeArquivoCartaoExclusivos(dados.categoria, paisSlug, buscaTxt),
     categoria: dados.categoria,
     pais: paisSlug,
+    busca: buscaTxt,
   };
 }
 
@@ -362,6 +380,7 @@ export function montarDadosCartaoExclusivosDaPagina(
   const estado = lerEstadoExclusivos(hash);
   if (cache.categoria !== estado.categoria) return null;
   if ((cache.pais || "") !== (estado.pais || "")) return null;
+  if ((cache.busca || "") !== (estado.busca || "").trim()) return null;
   return cache;
 }
 
