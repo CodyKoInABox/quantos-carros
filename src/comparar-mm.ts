@@ -23,6 +23,8 @@ export {
   MAX_ITENS,
   adicionarItem,
   hashCompararMM,
+  hashCompararMMAtualizarItens,
+  inverterOrdem,
   moverItem,
   removerItem,
 } from "./comparar-mm-rotas";

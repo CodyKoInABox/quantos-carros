@@ -37,6 +37,8 @@ import {
   dadosDoItem,
   distribuicaoRegioes,
   hashCompararMM,
+  hashCompararMMAtualizarItens,
+  inverterOrdem,
   lideres,
   montarGeo,
   moverItem,
@@ -50,6 +52,7 @@ import {
 } from "./comparar-mm";
 import type { AbaMM, DadosItem, ItemMM, TopLugar } from "./comparar-mm";
 import {
+  botaoInverterOrdem,
   botaoSortearComparacao,
   listarElegiveisCompararMM,
   sortearComparacaoMM,
@@ -827,7 +830,7 @@ export async function renderizarComparadorMM(
 ): Promise<void> {
   const id = ++renderAtual;
   const comModelo = comModeloAtual(aba);
-  const barraVoltar = (comAcoes: boolean, botaoSortear = "") =>
+  const barraVoltar = (comAcoes: boolean, atalhos = "") =>
     '<p class="cmp-voltar"><a href="' +
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +
@@ -842,7 +845,7 @@ export async function renderizarComparadorMM(
       : "") +
     " · " +
     botaoImprimir() +
-    (botaoSortear ? " · " + botaoSortear : "") +
+    (atalhos ? " · " + atalhos : "") +
     "</p>";
   const voltar = barraVoltar(false);
   container.innerHTML =
@@ -864,8 +867,16 @@ export async function renderizarComparadorMM(
     const botaoSortear = botaoSortearComparacao(
       aba,
       elegiveis.length,
-      "data-mm-sortear-comparacao",
+      "data-mm-sortear-duelo",
     );
+    const botaoInverter = botaoInverterOrdem(
+      cols.length,
+      "data-mm-inverter-ordem",
+      aba,
+    );
+    const atalhosCmp = [botaoSortear, botaoInverter]
+      .filter(Boolean)
+      .join(" · ");
     const qtdIgnoradosTotal =
       aba === "marcas"
         ? cols.reduce(
@@ -880,7 +891,7 @@ export async function renderizarComparadorMM(
         ? cols.map((c) => c.item.nome).join(" × ")
         : "Comparar " + plural;
     const html =
-      barraVoltar(cols.length >= 2, botaoSortear) +
+      barraVoltar(cols.length >= 2, atalhosCmp) +
       abasComparar(aba) +
       '<header class="municipio-cabecalho"><h2 class="municipio-titulo">' +
       (cols.length >= 2 ? "Comparando: " : "") +
@@ -969,13 +980,27 @@ export async function renderizarComparadorMM(
       comModelo,
     );
     container
-      .querySelector<HTMLButtonElement>("[data-mm-sortear-comparacao]")
+      .querySelector<HTMLButtonElement>("[data-mm-sortear-duelo]")
       ?.addEventListener("click", () => {
         const sorteio = sortearComparacaoMM(indice, aba, {
           excluirConjunto: chaves,
           comModelo,
         });
-        if (sorteio) window.location.hash = sorteio.hash;
+        if (!sorteio) return;
+        window.location.hash = hashCompararMMAtualizarItens(
+          window.location.hash,
+          aba,
+          sorteio.itens.map((i) => i.chave),
+        );
+      });
+    container
+      .querySelector<HTMLButtonElement>("[data-mm-inverter-ordem]")
+      ?.addEventListener("click", () => {
+        window.location.hash = hashCompararMMAtualizarItens(
+          window.location.hash,
+          aba,
+          inverterOrdem(chaves),
+        );
       });
     const chk = container.querySelector<HTMLInputElement>("#cmp-mm-com-modelo");
     if (chk) {

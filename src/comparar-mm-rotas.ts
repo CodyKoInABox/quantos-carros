@@ -117,6 +117,42 @@ export function moverItem(
   return out;
 }
 
+/** Inverte a ordem dos itens comparados (`[A, B]` → `[B, A]`). */
+export function inverterOrdem(itens: readonly string[]): string[] {
+  return [...itens].reverse();
+}
+
+/**
+ * Reescreve só `itens` no hash do comparador MM, preservando os demais
+ * parâmetros de query (ex.: `com_modelo=1`, `uf=`, `regiao=`).
+ * Em `#/comparar/modelos`, remove `com_modelo` (só faz sentido em marcas).
+ */
+export function hashCompararMMAtualizarItens(
+  hashAtual: string,
+  aba: AbaMM,
+  itens: readonly string[],
+): string {
+  const lista = lerItensComparar(
+    "#/comparar/" + aba + "?itens=" + itens.map(encodeURIComponent).join(","),
+    aba,
+  );
+  const params = new URLSearchParams(partesHash(hashAtual)[1]);
+  const restos: string[] = [];
+  for (const [chave, valor] of params) {
+    if (chave === "itens") continue;
+    if (aba !== "marcas" && chave === "com_modelo") continue;
+    if (chave === "com_modelo" && valor === "1") {
+      restos.push("com_modelo=1");
+      continue;
+    }
+    restos.push(encodeURIComponent(chave) + "=" + encodeURIComponent(valor));
+  }
+  const partes: string[] = [];
+  if (lista.length) partes.push("itens=" + lista.join(","));
+  partes.push(...restos);
+  return "#/comparar/" + aba + (partes.length ? "?" + partes.join("&") : "");
+}
+
 const UF = /^[a-z]{2}$/i;
 
 /**
