@@ -46,6 +46,11 @@ export const SLUG_ALTA_POTENCIA_PRESET = "201-300";
 export const SLUG_ACIMA_500_PRESET = "acima-500";
 
 /**
+ * Faixa "301 a 500 cv" em `dim/meta.json` → `potencia` (`301-500`).
+ */
+export const SLUG_301_500_PRESET = "301-500";
+
+/**
  * Categoria flex pura em `dim/meta.json` → `combustivel` (`alcool-gasolina`).
  * Mesmo alvo do cartão “Mais veículos flex (%)” dos Destaques.
  */
@@ -315,6 +320,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "potencia", valor: SLUG_ACIMA_500_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "301-500",
+    rotulo: "301–500 cv (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "potencia", valor: SLUG_301_500_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
