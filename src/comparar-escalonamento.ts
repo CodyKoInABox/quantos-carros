@@ -1,7 +1,7 @@
 /**
  * Links contextuais de escalonamento entre abas do comparador:
  * municípios → estados, estados → regiões / capitais, modelos → marcas,
- * marcas → modelos líderes.
+ * marcas → modelos líderes, regiões → estados líderes.
  * Contas puras (sem DOM).
  */
 
@@ -15,7 +15,7 @@ import {
 import type { Municipios } from "./dados";
 import { esc } from "./html";
 import type { IndiceMM } from "./mm";
-import { CAPITAIS, regiaoDaUf } from "./regiao-estado";
+import { CAPITAIS, regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
 
 export interface LinkEscalonamento {
   href: string;
@@ -184,6 +184,58 @@ export function linkCompararModelosLideresDasMarcas(
   return {
     href,
     rotulo: `Comparar modelos líderes (${lideres.map((l) => l.nome).join(" × ")})`,
+  };
+}
+
+/**
+ * Regiões → estados líderes: UF de maior frota total de cada região (2 ou 3),
+ * ordem da seleção. `estados` é a lista/agregado por UF (`total` = frota);
+ * totais do mesmo UF são somados. Omite região sem UF no agregado. Deduplica
+ * UFs. Retorna `null` com menos de 2 regiões ou menos de 2 UFs distintas.
+ */
+export function linkCompararEstadosLideresDasRegioes(
+  regioes: readonly { slug: string }[],
+  estados: readonly { uf: string; total: number }[],
+): LinkEscalonamento | null {
+  if (regioes.length < 2) return null;
+
+  const totais = new Map<string, number>();
+  for (const e of estados) {
+    const uf = e.uf.trim().toUpperCase();
+    if (!uf || !Number.isFinite(e.total)) continue;
+    totais.set(uf, (totais.get(uf) ?? 0) + e.total);
+  }
+  if (totais.size === 0) return null;
+
+  const regioesUnicas = unicosOrdem(
+    regioes.map((r) => r.slug.trim().toLowerCase()).filter(Boolean),
+    (s) => s,
+  );
+  if (regioesUnicas.length < 2) return null;
+
+  const lideres: string[] = [];
+  for (const slug of regioesUnicas.slice(0, 3)) {
+    const info = regiaoPorSlug(slug);
+    if (!info) continue;
+    let melhor: string | null = null;
+    let melhorTotal = -Infinity;
+    for (const uf of info.ufs) {
+      if (!totais.has(uf)) continue;
+      const t = totais.get(uf)!;
+      if (t > melhorTotal) {
+        melhorTotal = t;
+        melhor = uf;
+      }
+    }
+    if (!melhor) continue;
+    if (lideres.includes(melhor)) continue;
+    lideres.push(melhor);
+  }
+  if (lideres.length < 2) return null;
+
+  return {
+    href: hashCompararEstados(lideres),
+    rotulo: `Comparar estados líderes (${lideres.join(" × ")})`,
   };
 }
 

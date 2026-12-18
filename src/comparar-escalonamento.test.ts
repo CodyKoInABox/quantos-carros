@@ -5,6 +5,7 @@ import {
   htmlAtalhoEscalonamento,
   linkCompararCapitaisDosEstados,
   linkCompararEstadosDosMunicipios,
+  linkCompararEstadosLideresDasRegioes,
   linkCompararMarcasDosModelos,
   linkCompararModelosLideresDasMarcas,
   linkCompararRegioesDosEstados,
@@ -494,6 +495,127 @@ describe("linkCompararModelosLideresDasMarcas", () => {
   });
 });
 
+describe("linkCompararEstadosLideresDasRegioes", () => {
+  it("retorna null com menos de 2 regiões", () => {
+    expect(linkCompararEstadosLideresDasRegioes([], [])).toBeNull();
+    expect(
+      linkCompararEstadosLideresDasRegioes(
+        [{ slug: "sudeste" }],
+        [
+          { uf: "SP", total: 100 },
+          { uf: "MG", total: 50 },
+        ],
+      ),
+    ).toBeNull();
+  });
+
+  it("retorna null quando o agregado de estados está vazio", () => {
+    expect(
+      linkCompararEstadosLideresDasRegioes(
+        [{ slug: "sudeste" }, { slug: "sul" }],
+        [],
+      ),
+    ).toBeNull();
+  });
+
+  it("retorna null quando só resta 1 UF líder resolvida", () => {
+    // Só UFs do Sudeste no agregado → Sul sem líder → 1 UF.
+    expect(
+      linkCompararEstadosLideresDasRegioes(
+        [{ slug: "sudeste" }, { slug: "sul" }],
+        [
+          { uf: "SP", total: 100 },
+          { uf: "MG", total: 40 },
+        ],
+      ),
+    ).toBeNull();
+  });
+
+  it("escolhe a UF de maior frota em cada região (2 regiões)", () => {
+    const r = linkCompararEstadosLideresDasRegioes(
+      [{ slug: "sudeste" }, { slug: "sul" }],
+      [
+        { uf: "SP", total: 100 },
+        { uf: "MG", total: 200 }, // líder do Sudeste
+        { uf: "RJ", total: 80 },
+        { uf: "PR", total: 50 },
+        { uf: "RS", total: 90 }, // líder do Sul
+        { uf: "SC", total: 70 },
+      ],
+    );
+    expect(r).toEqual({
+      href: hashCompararEstados(["MG", "RS"]),
+      rotulo: "Comparar estados líderes (MG × RS)",
+    });
+    expect(r!.href).toBe("#/comparar/estados?itens=MG,RS");
+  });
+
+  it("com 3 regiões preserva a ordem e o líder de cada uma", () => {
+    const r = linkCompararEstadosLideresDasRegioes(
+      [{ slug: "nordeste" }, { slug: "sudeste" }, { slug: "sul" }],
+      [
+        { uf: "BA", total: 60 },
+        { uf: "CE", total: 90 }, // líder Nordeste
+        { uf: "PE", total: 40 },
+        { uf: "SP", total: 300 }, // líder Sudeste
+        { uf: "MG", total: 100 },
+        { uf: "PR", total: 120 }, // líder Sul
+        { uf: "RS", total: 110 },
+      ],
+    );
+    expect(r).toEqual({
+      href: hashCompararEstados(["CE", "SP", "PR"]),
+      rotulo: "Comparar estados líderes (CE × SP × PR)",
+    });
+  });
+
+  it("deduplica slugs de região e aceita maiúsculas/minúsculas na UF", () => {
+    const r = linkCompararEstadosLideresDasRegioes(
+      [{ slug: "Sudeste" }, { slug: "sudeste" }, { slug: "sul" }],
+      [
+        { uf: "sp", total: 10 },
+        { uf: "pr", total: 5 },
+        { uf: "rs", total: 8 },
+      ],
+    );
+    expect(r).toEqual({
+      href: hashCompararEstados(["SP", "RS"]),
+      rotulo: "Comparar estados líderes (SP × RS)",
+    });
+  });
+
+  it("soma totais do mesmo UF quando o agregado vem de municípios", () => {
+    const r = linkCompararEstadosLideresDasRegioes(
+      [{ slug: "sudeste" }, { slug: "sul" }],
+      [
+        { uf: "SP", total: 40 },
+        { uf: "SP", total: 60 }, // 100
+        { uf: "MG", total: 90 },
+        { uf: "PR", total: 30 },
+        { uf: "PR", total: 25 }, // 55 — líder Sul
+        { uf: "RS", total: 50 },
+      ],
+    );
+    expect(r!.rotulo).toBe("Comparar estados líderes (SP × PR)");
+    expect(r!.href).toBe(hashCompararEstados(["SP", "PR"]));
+  });
+
+  it("omite região sem UF no agregado e só linka com ≥ 2 líderes", () => {
+    const r = linkCompararEstadosLideresDasRegioes(
+      [{ slug: "norte" }, { slug: "sudeste" }, { slug: "sul" }],
+      [
+        // Norte ausente
+        { uf: "SP", total: 100 },
+        { uf: "PR", total: 50 },
+      ],
+    );
+    expect(r).toEqual({
+      href: hashCompararEstados(["SP", "PR"]),
+      rotulo: "Comparar estados líderes (SP × PR)",
+    });
+  });
+});
+
 describe("htmlAtalhoEscalonamento", () => {
   it("retorna string vazia quando não há link", () => {
     expect(htmlAtalhoEscalonamento(null)).toBe("");
@@ -531,5 +653,19 @@ describe("htmlAtalhoEscalonamento", () => {
     expect(html).toContain("Comparar modelos líderes");
     expect(html).toContain("com_modelo=1");
     expect(html).toContain("#/comparar/modelos?itens=");
+  });
+
+  it("renderiza o HTML do atalho de estados líderes das regiões", () => {
+    const link = linkCompararEstadosLideresDasRegioes(
+      [{ slug: "sudeste" }, { slug: "sul" }],
+      [
+        { uf: "SP", total: 100 },
+        { uf: "PR", total: 50 },
+      ],
+    );
+    const html = htmlAtalhoEscalonamento(link);
+    expect(html).toContain('class="cmp-escalonar"');
+    expect(html).toContain("Comparar estados líderes (SP × PR)");
+    expect(html).toContain('href="#/comparar/estados?itens=SP,PR"');
   });
 });
