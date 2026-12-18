@@ -38,17 +38,22 @@ import {
   linkMapaCaminhonetesPct,
   linkMapaCombustivel,
   linkMapaCrescimento,
+  linkMapaDimensao,
   linkMapaMotosPct,
   linkMapaOnibusPct,
   montarDestaques,
   pctSlugsCombustivelPorCodigo,
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
+  SLUG_ALTA_POTENCIA_MAPA,
+  SLUG_COLECAO,
   SLUG_DIESEL,
+  SLUGS_ALTA_POTENCIA,
   SLUGS_DIESEL,
   SLUGS_GNV,
   temRecorteDestaques,
   tituloDestaques,
+  topColecaoPor100Mil,
   topDoRanking,
   topMarcas,
   topMarcasExclusivas,
@@ -83,11 +88,15 @@ const municipios = ler<Municipios>("municipios.json");
 const frota = ler<Frota>("frota/2026-10.json");
 const historico = ler<TipoHistorico>("historico/tipo/total.json");
 const combustivelMapa = ler<MapaDim>("dim/mapa/combustivel.json");
+const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
+const especieMapa = ler<MapaDim>("dim/mapa/especie.json");
 const nacionalDim = ler<NacionalDim>("dim/nacional.json");
 const dimMeta = ler<{
   dimensoes: {
     cor: { categorias: CategoriaDim[] };
     combustivel: { categorias: CategoriaDim[] };
+    potencia: { categorias: CategoriaDim[] };
+    especie: { categorias: CategoriaDim[] };
   };
 }>("dim/meta.json");
 const indice: IndiceMM = decodificarIndice(
@@ -98,9 +107,13 @@ const dados = { meta, municipios, frota } as unknown as Dados;
 const categoriasComb = dimMeta.dimensoes.combustivel.categorias.map(
   (c) => c.slug,
 );
+const categoriasPot = dimMeta.dimensoes.potencia.categorias.map((c) => c.slug);
+const categoriasEsp = dimMeta.dimensoes.especie.categorias.map((c) => c.slug);
 const extras = {
   historico,
   combustivel: { mapa: combustivelMapa, categorias: categoriasComb },
+  potencia: { mapa: potenciaMapa, categorias: categoriasPot },
+  especie: { mapa: especieMapa, categorias: categoriasEsp },
   indice,
   nacionalDim,
   categoriasCor: dimMeta.dimensoes.cor.categorias,
@@ -407,7 +420,7 @@ describe("linkMapaCaminhonetesPct", () => {
   });
 });
 
-describe("linkMapaCombustivel", () => {
+describe("linkMapaCombustivel e linkMapaDimensao", () => {
   it("abre o mapa em combustível com o slug pedido", () => {
     expect(linkMapaCombustivel("/quantos-carros/", SLUG_DIESEL)).toBe(
       "/quantos-carros/?dim=combustivel&valor=diesel",
@@ -432,6 +445,18 @@ describe("linkMapaCombustivel", () => {
     ).toBe(
       "/quantos-carros/?dim=combustivel&valor=gas-natural-veicular&regiao=sudeste",
     );
+  });
+
+  it("abre potência e espécie nos slugs dos cartões novos", () => {
+    expect(
+      linkMapaDimensao("/quantos-carros/", "potencia", SLUG_ALTA_POTENCIA_MAPA),
+    ).toBe("/quantos-carros/?dim=potencia&valor=201-300");
+    expect(
+      linkMapaDimensao("/quantos-carros/", "especie", SLUG_COLECAO, {
+        regiao: null,
+        uf: "SP",
+      }),
+    ).toBe("/quantos-carros/?dim=especie&valor=colecao&uf=SP");
   });
 });
 
@@ -496,6 +521,8 @@ describe("montarDestaques com recorte", () => {
       ...d.eletricos,
       ...d.diesel,
       ...d.gnv,
+      ...d.altaPotencia,
+      ...d.colecao,
     ]) {
       expect(l.uf).toBe("PR");
     }
@@ -532,6 +559,8 @@ describe("montarDestaques com recorte", () => {
       ...d.caminhonetesPorMil,
       ...d.caminhonetesPct,
       ...d.menosVeiculosPorMil,
+      ...d.altaPotencia,
+      ...d.colecao,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -562,6 +591,8 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.eletricos)).toBe(true);
       expect(Array.isArray(d.diesel)).toBe(true);
       expect(Array.isArray(d.gnv)).toBe(true);
+      expect(Array.isArray(d.altaPotencia)).toBe(true);
+      expect(Array.isArray(d.colecao)).toBe(true);
     }
   });
 
@@ -997,6 +1028,136 @@ describe("crescimento e elétricos", () => {
     const d = montarDestaques(dados, { historico });
     expect(d.diesel).toEqual([]);
     expect(d.gnv).toEqual([]);
+  });
+});
+
+describe("alta potência (200+ cv) e veículos de coleção", () => {
+  it("SLUGS_ALTA_POTENCIA bate com as faixas do meta", () => {
+    for (const slug of SLUGS_ALTA_POTENCIA) {
+      expect(categoriasPot).toContain(slug);
+    }
+    expect(categoriasPot).toContain("nao-informada");
+    expect(categoriasEsp).toContain(SLUG_COLECAO);
+    expect(SLUG_ALTA_POTENCIA_MAPA).toBe("201-300");
+  });
+
+  it("alta potência (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.altaPotencia.length).toBe(3);
+    for (const l of d.altaPotencia) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.altaPotencia.length; i++)
+      expect(d.altaPotencia[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.altaPotencia[i]!.valor,
+      );
+
+    // Confere com o helper puro (mesmo critério de combustível: soma de todas as faixas).
+    const direto = topPorPctCombustivel(
+      dados,
+      potenciaMapa,
+      categoriasPot,
+      SLUGS_ALTA_POTENCIA,
+      3,
+    );
+    expect(d.altaPotencia.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    // São Paulo: % = soma 201-300+301-500+acima-500 / total da linha.
+    const iSp = potenciaMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = potenciaMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const indices = SLUGS_ALTA_POTENCIA.map((s) => categoriasPot.indexOf(s));
+    const parte = indices.reduce((a, j) => a + (linha[j] ?? 0), 0);
+    const esperado = (parte / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      potenciaMapa,
+      categoriasPot,
+      SLUGS_ALTA_POTENCIA,
+    );
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
+  it("coleção por 100 mil hab. entre cidades ≥ 50 mil, ignora colecao === 0", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.colecao.length).toBe(3);
+    for (const l of d.colecao) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.absoluto).toBeGreaterThan(0);
+      expect(l.absolutoRotulo).toBe("de coleção");
+    }
+    for (let i = 1; i < d.colecao.length; i++)
+      expect(d.colecao[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.colecao[i]!.valor,
+      );
+
+    const direto = topColecaoPor100Mil(dados, especieMapa, categoriasEsp, 3);
+    expect(d.colecao.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+
+    // Confere taxa de São Paulo se estiver no pódio ou via helper.
+    const iSp = especieMapa.municipios.indexOf(3550308);
+    const iCol = categoriasEsp.indexOf(SLUG_COLECAO);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    expect(iCol).toBeGreaterThanOrEqual(0);
+    const qtd = especieMapa.v[iSp]![iCol]!;
+    expect(qtd).toBeGreaterThan(0);
+    const popSp = dados.municipios["3550308"]!.populacao;
+    const taxaSp = (qtd / popSp) * 100_000;
+    const noPodio = d.colecao.find((x) => x.codigo === "3550308");
+    if (noPodio) {
+      expect(noPodio.valor).toBeCloseTo(taxaSp, 9);
+      expect(noPodio.absoluto).toBe(qtd);
+    }
+  });
+
+  it("alta potência e coleção respeitam recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
+    expect(pr.altaPotencia.length).toBeGreaterThan(0);
+    expect(pr.colecao.length).toBeGreaterThan(0);
+    for (const l of [...pr.altaPotencia, ...pr.colecao]) {
+      expect(l.uf).toBe("PR");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.altaPotencia.length).toBeGreaterThan(0);
+    expect(ne.colecao.length).toBeGreaterThan(0);
+    for (const l of [...ne.altaPotencia, ...ne.colecao]) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem potência/espécie, alta potência e coleção ficam vazios", () => {
+    const d = montarDestaques(dados, {
+      historico,
+      combustivel: extras.combustivel,
+    });
+    expect(d.altaPotencia).toEqual([]);
+    expect(d.colecao).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top", () => {
+    const pot = topPorPctCombustivel(
+      dados,
+      potenciaMapa,
+      categoriasPot,
+      SLUGS_ALTA_POTENCIA,
+      20,
+    );
+    const col = topColecaoPor100Mil(dados, especieMapa, categoriasEsp, 20);
+    for (const l of [...pot, ...col]) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
   });
 });
 
@@ -2134,17 +2295,21 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     expect(l.some((x) => x.startsWith("Maior fatia de caminhonetes;1;"))).toBe(
       true,
     );
-    // Sem extras: marcas/modelos/crescimento/elétricos/diesel/GNV ficam de fora.
+    // Sem extras: marcas/modelos/crescimento/elétricos/diesel/GNV/potência/coleção ficam de fora.
     expect(l.some((x) => x.startsWith("Maior crescimento"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais elétricos"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais veículos a diesel"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais veículos a GNV"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Mais veículos de alta potência"))).toBe(
+      false,
+    );
+    expect(l.some((x) => x.startsWith("Mais veículos de coleção"))).toBe(false);
     expect(l.some((x) => x.startsWith("Marcas líderes;"))).toBe(false);
     expect(l.some((x) => x.startsWith("Carros exclusivos;"))).toBe(false);
     expect(l.some((x) => x.startsWith("Motos exclusivas;"))).toBe(false);
   });
 
-  it("com extras: inclui crescimento, elétricos, diesel, GNV, marcas, modelos e exclusivos", () => {
+  it("com extras: inclui crescimento, elétricos, diesel, GNV, alta potência, coleção, marcas, modelos e exclusivos", () => {
     const d = montarDestaques(dados, extras);
     const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
     expect(
@@ -2160,6 +2325,16 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
       true,
     );
     expect(
+      l.some((x) =>
+        x.startsWith("Mais veículos de alta potência (200+ cv, %);1;"),
+      ),
+    ).toBe(true);
+    expect(
+      l.some((x) =>
+        x.startsWith("Mais veículos de coleção (por 100 mil hab.);1;"),
+      ),
+    ).toBe(true);
+    expect(
       l.filter((x) => x.startsWith("Maior crescimento 2013 → 2026;")).length,
     ).toBe(3);
     expect(
@@ -2170,6 +2345,16 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     ).toBe(3);
     expect(
       l.filter((x) => x.startsWith("Mais veículos a GNV (%);")).length,
+    ).toBe(3);
+    expect(
+      l.filter((x) =>
+        x.startsWith("Mais veículos de alta potência (200+ cv, %);"),
+      ).length,
+    ).toBe(3);
+    expect(
+      l.filter((x) =>
+        x.startsWith("Mais veículos de coleção (por 100 mil hab.);"),
+      ).length,
     ).toBe(3);
 
     expect(l.some((x) => x.startsWith("Marcas líderes;1;"))).toBe(true);

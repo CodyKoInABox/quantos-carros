@@ -331,6 +331,24 @@ export function csvDestaques(
     );
   if (d.gnv.length)
     linhas.push(...linhasRecorde("Mais veículos a GNV (%)", d.gnv, "%", pct));
+  if (d.altaPotencia.length)
+    linhas.push(
+      ...linhasRecorde(
+        "Mais veículos de alta potência (200+ cv, %)",
+        d.altaPotencia,
+        "%",
+        pct,
+      ),
+    );
+  if (d.colecao.length)
+    linhas.push(
+      ...linhasRecorde(
+        "Mais veículos de coleção (por 100 mil hab.)",
+        d.colecao,
+        "por 100 mil hab.",
+        porMil,
+      ),
+    );
 
   if (d.corPredominante)
     linhas.push(linhaCategoria("Cor predominante", d.corPredominante));

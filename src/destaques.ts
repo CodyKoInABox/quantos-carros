@@ -314,6 +314,18 @@ export interface DestaquesCalculados {
    * hab.). Reusa o mesmo `combustivel.json` dos elétricos.
    */
   gnv: RecordeMunicipio[];
+  /**
+   * Mais veículos de alta potência (200+ cv, %) — soma de `201-300`,
+   * `301-500` e `acima-500` (≥ 50 mil hab.). Denominador = frota total da
+   * dimensão potência (todas as faixas, inclusive `nao-informada`), igual ao
+   * critério de combustível.
+   */
+  altaPotencia: RecordeMunicipio[];
+  /**
+   * Mais veículos de coleção (por 100 mil hab.) — categoria `colecao` em
+   * espécie (≥ 50 mil hab., ignora `colecao === 0`).
+   */
+  colecao: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
   modelos: ItemModeloDestaque[];
   /** Top carros exclusivos (superesportivos / alto luxo / etc.). */
@@ -366,9 +378,19 @@ export interface DestaquesCalculados {
   combustivelPredominante: CategoriaPredominante | null;
 }
 
+/** Mapa denso de uma dimensão (potência, espécie, …) + slugs das categorias. */
+export type ExtraMapaDim = {
+  mapa: MapaDim;
+  categorias: readonly string[];
+} | null;
+
 export interface ExtrasDestaques {
   historico?: ExtrasRanking["historico"];
   combustivel?: ExtrasRanking["combustivel"];
+  /** Potência por município (`dim/mapa/potencia.json`). */
+  potencia?: ExtraMapaDim;
+  /** Espécie por município (`dim/mapa/especie.json`). */
+  especie?: ExtraMapaDim;
   indice?: IndiceMM | null;
   /** Idades/importados/municípios das marcas (só Brasil; ver `carregarDetalhesMM`). */
   detalhes?: DetalhesMM | null;
@@ -456,6 +478,23 @@ export function linkMapaCaminhonetesPct(
 }
 
 /**
+ * Link do mapa numa dimensão densa (ex.: `?dim=potencia&valor=201-300`).
+ * Usado pelos cartões sem indicador dedicado no ranking de municípios.
+ */
+export function linkMapaDimensao(
+  pathname: string,
+  dim: string,
+  valor: string,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+): string {
+  const p = new URLSearchParams();
+  p.set("dim", dim);
+  p.set("valor", valor);
+  anexarFocoMapa(p, filtro);
+  return `${pathname}?${p.toString()}`;
+}
+
+/**
  * Link do mapa na dimensão combustível (ex.: `?dim=combustivel&valor=diesel`).
  * Usado pelos cartões de diesel / GNV — não há indicador de ranking dedicado.
  */
@@ -464,11 +503,7 @@ export function linkMapaCombustivel(
   valor: string,
   filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
 ): string {
-  const p = new URLSearchParams();
-  p.set("dim", "combustivel");
-  p.set("valor", valor);
-  anexarFocoMapa(p, filtro);
-  return `${pathname}?${p.toString()}`;
+  return linkMapaDimensao(pathname, "combustivel", valor, filtro);
 }
 
 /**
@@ -567,6 +602,73 @@ export function topPorPctCombustivel(
       populacao: m.populacao,
       total: dados.frota.municipios[codigo]?.[cTotal] ?? 0,
       valor,
+    });
+  }
+  linhas.sort(
+    (a, b) =>
+      b.valor - a.valor ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo, "pt-BR"),
+  );
+  return linhas.slice(0, n);
+}
+
+/**
+ * Faixas de alta potência (200+ cv) em `dim/meta.json` → dimensão `potencia`.
+ * Soma de `201-300`, `301-500` e `acima-500`.
+ */
+export const SLUGS_ALTA_POTENCIA: readonly string[] = [
+  "201-300",
+  "301-500",
+  "acima-500",
+];
+
+/** Primeira faixa do grupo 200+ cv — alvo do link “Ver no mapa”. */
+export const SLUG_ALTA_POTENCIA_MAPA = "201-300";
+
+/** Espécie Coleção (placa preta / antigomobilismo) em `dim/meta.json`. */
+export const SLUG_COLECAO = "colecao";
+
+/**
+ * Top N municípios por veículos de coleção por 100 mil hab. (≥ piso pop.,
+ * ignora `colecao === 0`). `absoluto` = quantidade na categoria.
+ */
+export function topColecaoPor100Mil(
+  dados: Dados,
+  mapa: MapaDim,
+  categorias: readonly string[],
+  n = 3,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+  pop = POP_MINIMA_DESTAQUES,
+): RecordeMunicipio[] {
+  const iColecao = categorias.indexOf(SLUG_COLECAO);
+  if (iColecao < 0)
+    throw new Error("Categoria de espécie 'colecao' não encontrada");
+  const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
+  const ufsRegiao =
+    !uf && regiao ? new Set(regiaoPorSlug(regiao)?.ufs ?? []) : null;
+  const cTotal = dados.frota.colunas.indexOf("TOTAL");
+  const qtdPorCodigo = new Map<string, number>();
+  mapa.municipios.forEach((codigo, i) => {
+    qtdPorCodigo.set(String(codigo), mapa.v[i]?.[iColecao] ?? 0);
+  });
+  const linhas: RecordeMunicipio[] = [];
+  for (const [codigo, m] of Object.entries(dados.municipios)) {
+    if (uf && m.uf !== uf) continue;
+    if (ufsRegiao && !ufsRegiao.has(m.uf)) continue;
+    if (pop > 0 && m.populacao < pop) continue;
+    if (m.populacao <= 0) continue;
+    const qtd = qtdPorCodigo.get(codigo) ?? 0;
+    if (qtd <= 0) continue;
+    linhas.push({
+      codigo,
+      nome: m.nome,
+      uf: m.uf,
+      populacao: m.populacao,
+      total: dados.frota.municipios[codigo]?.[cTotal] ?? 0,
+      valor: (qtd / m.populacao) * 100_000,
+      absoluto: qtd,
+      absolutoRotulo: "de coleção",
     });
   }
   linhas.sort(
@@ -1318,6 +1420,29 @@ export function montarDestaques(
         )
       : [];
 
+  const altaPotencia =
+    extras.potencia != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.potencia.mapa,
+          extras.potencia.categorias,
+          SLUGS_ALTA_POTENCIA,
+          3,
+          f,
+        )
+      : [];
+
+  const colecao =
+    extras.especie != null
+      ? topColecaoPor100Mil(
+          dados,
+          extras.especie.mapa,
+          extras.especie.categorias,
+          3,
+          f,
+        )
+      : [];
+
   const marcas = extras.indice ? topMarcas(extras.indice, 3) : [];
   const modelos = extras.indice ? topModelos(extras.indice, 3) : [];
   const exclusivasCarros = extras.indice
@@ -1387,6 +1512,8 @@ export function montarDestaques(
     eletricos,
     diesel,
     gnv,
+    altaPotencia,
+    colecao,
     marcas,
     modelos,
     exclusivasCarros,
