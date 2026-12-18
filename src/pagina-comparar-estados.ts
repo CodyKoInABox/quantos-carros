@@ -42,6 +42,7 @@ import {
 } from "./comparar-territorio-aleatorio";
 import {
   htmlAtalhoEscalonamento,
+  linkCompararCapitaisDosEstados,
   linkCompararRegioesDosEstados,
 } from "./comparar-escalonamento";
 import {
@@ -843,11 +844,15 @@ export function renderizarComparadorEstados(
   const atalhoRegioes = htmlAtalhoEscalonamento(
     linkCompararRegioesDosEstados(cols),
   );
+  const atalhoCapitais = htmlAtalhoEscalonamento(
+    linkCompararCapitaisDosEstados(cols, dados.municipios),
+  );
   const voltar =
     `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
     (botaoInverter ? ` · ${botaoInverter}` : "") +
     (atalhoRegioes ? ` · ${atalhoRegioes}` : "") +
+    (atalhoCapitais ? ` · ${atalhoCapitais}` : "") +
     `</p>`;
   const titulo =
     cols.length >= 2 ? cols.map((c) => c.nome).join(" × ") : "Comparar estados";
