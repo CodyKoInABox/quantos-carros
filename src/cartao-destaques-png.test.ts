@@ -153,6 +153,7 @@ function baseDestaques(
     semRestricao: [re("4106902", "Curitiba", "PR", 68.4)],
     brancos: [re("3550308", "São Paulo", "SP", 28.4)],
     pretos: [re("3304557", "Rio de Janeiro", "RJ", 12.1)],
+    prata: [re("3106200", "Belo Horizonte", "MG", 18.7)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
     modelos: [],
