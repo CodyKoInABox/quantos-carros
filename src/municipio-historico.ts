@@ -56,8 +56,10 @@ function cabecalhoEvolucaoMunicipio(titulo: string): string {
   );
 }
 
-/** Linha do CSV da tabela "Ver os números em tabela" (visão atual). */
+/** Linha da tabela/CSV "Ver os números em tabela" (visão atual). */
 export interface LinhaHistoricoMunCsv {
+  /** Chave ISO `YYYY-MM` (ordem cronológica e desempate). */
+  mes: string;
   periodo: string;
   veiculos: number | null;
   variacaoAbsoluta: number | null;
@@ -65,7 +67,102 @@ export interface LinhaHistoricoMunCsv {
   variacaoPercentual: number | null;
 }
 
-/** CSV da evolução exibida (ordem e períodos da tabela atual). */
+/** Colunas ordenáveis da tabela de evolução histórica. */
+export type ColunaOrdemHistoricoMun =
+  "periodo" | "veiculos" | "variacaoAbsoluta" | "variacaoPercentual";
+
+export type EstadoOrdemHistoricoMun = {
+  coluna: ColunaOrdemHistoricoMun;
+  crescente: boolean;
+};
+
+/** Opções do seletor (mobile) e direção padrão no 1º clique. */
+export const ORDENS_HISTORICO_MUNICIPIO: {
+  valor: ColunaOrdemHistoricoMun;
+  rotulo: string;
+  /** true = cronológico / menor → maior; false = maior → menor. */
+  crescente: boolean;
+}[] = [
+  { valor: "periodo", rotulo: "Período (cronológico)", crescente: true },
+  { valor: "veiculos", rotulo: "Veículos", crescente: false },
+  { valor: "variacaoAbsoluta", rotulo: "Variação absoluta", crescente: false },
+  { valor: "variacaoPercentual", rotulo: "Variação (%)", crescente: false },
+];
+
+/** Padrão da tabela: ordem cronológica (igual ao gráfico). */
+export const ORDEM_PADRAO_HISTORICO_MUNICIPIO: EstadoOrdemHistoricoMun = {
+  coluna: "periodo",
+  crescente: true,
+};
+
+export function ehColunaOrdemHistoricoMun(
+  v: string,
+): v is ColunaOrdemHistoricoMun {
+  return ORDENS_HISTORICO_MUNICIPIO.some((o) => o.valor === v);
+}
+
+/** Direção do primeiro clique (período: cronológico; numérico: desc). */
+export function direcaoInicialOrdemHistoricoMun(
+  coluna: ColunaOrdemHistoricoMun,
+): boolean {
+  return (
+    ORDENS_HISTORICO_MUNICIPIO.find((o) => o.valor === coluna)?.crescente ??
+    false
+  );
+}
+
+/**
+ * Próximo estado ao clicar num cabeçalho: 1º clique usa a direção padrão da
+ * coluna; novo clique na mesma coluna inverte.
+ */
+export function proximaOrdemHistoricoMunicipio(
+  atual: EstadoOrdemHistoricoMun,
+  clicada: ColunaOrdemHistoricoMun,
+): EstadoOrdemHistoricoMun {
+  if (atual.coluna === clicada) {
+    return { coluna: clicada, crescente: !atual.crescente };
+  }
+  return {
+    coluna: clicada,
+    crescente: direcaoInicialOrdemHistoricoMun(clicada),
+  };
+}
+
+/**
+ * Ordena as linhas por qualquer coluna. Nulls (veículos / variações sem
+ * período anterior) ficam sempre no fim. Desempate determinístico por `mes`.
+ */
+export function ordenarLinhasHistoricoMunicipio(
+  linhas: readonly LinhaHistoricoMunCsv[],
+  estado: EstadoOrdemHistoricoMun,
+): LinhaHistoricoMunCsv[] {
+  const { coluna, crescente } = estado;
+  const valor = (l: LinhaHistoricoMunCsv): number | string | null => {
+    if (coluna === "periodo") return l.mes;
+    if (coluna === "veiculos") return l.veiculos;
+    if (coluna === "variacaoAbsoluta") return l.variacaoAbsoluta;
+    return l.variacaoPercentual;
+  };
+  const desempate = (a: LinhaHistoricoMunCsv, b: LinhaHistoricoMunCsv) =>
+    a.mes.localeCompare(b.mes);
+  return [...linhas].sort((a, b) => {
+    const va = valor(a);
+    const vb = valor(b);
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    if (typeof va === "string" && typeof vb === "string") {
+      const c = va.localeCompare(vb);
+      return (crescente ? c : -c) || desempate(a, b);
+    }
+    const primario = crescente
+      ? (va as number) - (vb as number)
+      : (vb as number) - (va as number);
+    return primario || desempate(a, b);
+  });
+}
+
+/** CSV da evolução exibida (respeita a ordem recebida). */
 export function csvHistoricoMunicipio(
   linhas: readonly LinhaHistoricoMunCsv[],
 ): string {
@@ -87,7 +184,10 @@ export function nomeArquivoCsvHistoricoMunicipio(
   return "quantos-carros-" + slug + "-" + uf.toLowerCase() + "-historico.csv";
 }
 
-/** Monta as linhas do CSV a partir dos pontos da tabela (com variação vs. anterior). */
+/**
+ * Monta as linhas a partir dos pontos cronológicos (variação vs. período
+ * anterior na série — independente da ordenação da tabela).
+ */
 export function linhasHistoricoMunicipioCsv(
   pts: readonly { mes: string; valor: ValorSerie }[],
   rotuloPeriodo: (mes: string) => string = mesCurto,
@@ -99,6 +199,7 @@ export function linhasHistoricoMunicipioCsv(
         ? variacao(ant.valor, p.valor)
         : null;
     return {
+      mes: p.mes,
       periodo: rotuloPeriodo(p.mes),
       veiculos: p.valor,
       variacaoAbsoluta: v ? v.absoluta : null,
@@ -334,25 +435,78 @@ function estatisticas(c: Ctx, e: Estado): string {
   );
 }
 
-function tabela(pts: Ponto[]): string {
-  const linhas = pts
-    .map((p, k) => {
-      const ant = k > 0 ? pts[k - 1] : undefined;
-      const v =
-        ant && ant.valor !== null && p.valor !== null
-          ? variacao(ant.valor, p.valor)
-          : null;
+function botaoOrdemHistorico(
+  coluna: ColunaOrdemHistoricoMun,
+  atual: EstadoOrdemHistoricoMun,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = coluna === atual.coluna;
+  const aria = ativo ? (atual.crescente ? "ascending" : "descending") : "none";
+  return (
+    `<th scope="col"${numerico ? ' class="num"' : ""} aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar mun-hist-ordenar${numerico ? "" : " mun-hist-ordenar-nome"}${ativo ? " ativo" : ""}" data-ordem="${coluna}" aria-description="Ordenável">${esc(rotulo)}${
+      ativo
+        ? ` <span aria-hidden="true">${atual.crescente ? "▲" : "▼"}</span>`
+        : ""
+    }</button></th>`
+  );
+}
+
+function seletorOrdemHistorico(ordem: EstadoOrdemHistoricoMun): string {
+  return (
+    `<label class="controle br-ordem-seletor mun-hist-ordem-seletor"><span>Ordenar por</span><select class="mun-hist-ordem" aria-label="Ordenar evolução histórica">` +
+    ORDENS_HISTORICO_MUNICIPIO.map(
+      (o) =>
+        `<option value="${o.valor}"${o.valor === ordem.coluna ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+    ).join("") +
+    `</select></label>`
+  );
+}
+
+function corpoTabelaHistorico(linhas: readonly LinhaHistoricoMunCsv[]): string {
+  return linhas
+    .map((l) => {
+      const abs = l.variacaoAbsoluta;
+      const cls = abs === null || abs === 0 ? "" : abs > 0 ? " sobe" : " desce";
       return (
-        `<tr><th scope="row">${esc(mesCurto(p.mes))}</th>` +
-        `<td class="num">${p.valor === null ? "sem dados" : formatarInteiro(p.valor)}</td>` +
-        `<td class="num">${v ? `<span class="ev-var${classeVariacao(v)}">${formatarVariacaoAbs(v.absoluta)} (${formatarVariacaoPct(v.percentual)})</span>` : "–"}</td></tr>`
+        `<tr><th scope="row">${esc(l.periodo)}</th>` +
+        `<td class="num" data-rotulo="Veículos">${l.veiculos === null ? "sem dados" : formatarInteiro(l.veiculos)}</td>` +
+        `<td class="num" data-rotulo="Variação absoluta">${abs === null ? "–" : `<span class="ev-var${cls}">${formatarVariacaoAbs(abs)}</span>`}</td>` +
+        `<td class="num" data-rotulo="Variação (%)">${l.variacaoPercentual === null ? "–" : `<span class="ev-var${cls}">${formatarVariacaoPct(l.variacaoPercentual)}</span>`}</td></tr>`
       );
     })
     .join("");
+}
+
+/** Tabela ordenável (variações já calculadas na ordem cronológica da série). */
+export function tabelaHistoricoMunicipioHtml(
+  linhas: readonly LinhaHistoricoMunCsv[],
+  ordem: EstadoOrdemHistoricoMun,
+): string {
+  const ordenadas = ordenarLinhasHistoricoMunicipio(linhas, ordem);
+  return (
+    `<div class="lista-controles mun-hist-controles">${seletorOrdemHistorico(ordem)}</div>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes mun-tabela-historico">` +
+    `<thead><tr>` +
+    botaoOrdemHistorico("periodo", ordem, "Período", false) +
+    botaoOrdemHistorico("veiculos", ordem, "Veículos") +
+    botaoOrdemHistorico("variacaoAbsoluta", ordem, "Variação absoluta") +
+    botaoOrdemHistorico("variacaoPercentual", ordem, "Variação (%)") +
+    `</tr></thead>` +
+    `<tbody>${corpoTabelaHistorico(ordenadas)}</tbody></table></div>` +
+    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use o seletor). O CSV acompanha a ordem ativa; o gráfico permanece cronológico.</p>`
+  );
+}
+
+function envoltorioTabelaHistorico(
+  linhas: readonly LinhaHistoricoMunCsv[],
+  ordem: EstadoOrdemHistoricoMun,
+): string {
   return (
     `<details class="ev-tabela"><summary>Ver os números em tabela</summary>` +
-    `<div class="tabela-rolagem"><table class="tabela"><thead><tr><th scope="col">Período</th><th scope="col" class="num">Veículos</th><th scope="col" class="num">Variação</th></tr></thead>` +
-    `<tbody>${linhas}</tbody></table></div></details>`
+    `<div data-mun-hist>${tabelaHistoricoMunicipioHtml(linhas, ordem)}</div>` +
+    `</details>`
   );
 }
 
@@ -377,7 +531,7 @@ function controles(e: Estado): string {
 function montar(el: HTMLElement, c: Ctx): void {
   const estado: Estado = { visao: "anual", coluna: "TOTAL" };
   el.innerHTML =
-    `<section class="secao evolucao">${cabecalhoEvolucaoMunicipio(TITULO)}` +
+    `<section class="secao evolucao" data-mun-hist-secao>${cabecalhoEvolucaoMunicipio(TITULO)}` +
     controles(estado) +
     `<div class="ev-grafico"><div class="ev-dica" role="status" hidden></div></div>` +
     `<div class="ev-stats"></div>` +
@@ -389,18 +543,63 @@ function montar(el: HTMLElement, c: Ctx): void {
   const area = el.querySelector<HTMLElement>(".ev-grafico")!;
   const dica = el.querySelector<HTMLElement>(".ev-dica")!;
   let pts: Ponto[] = [];
+  /** Linhas com variação vs. período anterior na série cronológica. */
+  let linhasBase: LinhaHistoricoMunCsv[] = [];
+  let ordem: EstadoOrdemHistoricoMun = { ...ORDEM_PADRAO_HISTORICO_MUNICIPIO };
   let ativo = -1;
   const m = c.dados.municipios[c.codigo];
+
+  const redesenharTabela = (manterFoco?: string) => {
+    const areaTab = el.querySelector<HTMLElement>("[data-mun-hist]");
+    if (areaTab) {
+      areaTab.innerHTML = tabelaHistoricoMunicipioHtml(linhasBase, ordem);
+    } else {
+      el.querySelector(".ev-tabela-area")!.innerHTML =
+        envoltorioTabelaHistorico(linhasBase, ordem);
+    }
+    const sel = el.querySelector<HTMLSelectElement>(".mun-hist-ordem");
+    if (sel) sel.value = ordem.coluna;
+    if (manterFoco) {
+      el.querySelector<HTMLButtonElement>(
+        `.mun-hist-ordenar[data-ordem="${manterFoco}"]`,
+      )?.focus({ preventScroll: true });
+    }
+  };
+
   el.querySelector("[data-mun-historico-csv]")?.addEventListener(
     "click",
     () => {
-      if (!m || !pts.length) return;
+      if (!m || !linhasBase.length) return;
       baixarCsv(
         nomeArquivoCsvHistoricoMunicipio(slugNome(m.nome), m.uf),
-        csvHistoricoMunicipio(linhasHistoricoMunicipioCsv(pts)),
+        csvHistoricoMunicipio(
+          ordenarLinhasHistoricoMunicipio(linhasBase, ordem),
+        ),
       );
     },
   );
+
+  el.addEventListener("click", (ev) => {
+    const t = ev.target as Element | null;
+    const b = t?.closest?.(".mun-hist-ordenar");
+    if (!b) return;
+    const v = b.getAttribute("data-ordem") ?? "";
+    if (!ehColunaOrdemHistoricoMun(v)) return;
+    ordem = proximaOrdemHistoricoMunicipio(ordem, v);
+    redesenharTabela(v);
+  });
+
+  el.addEventListener("change", (ev) => {
+    const t = ev.target as Element | null;
+    if (!t?.classList?.contains("mun-hist-ordem")) return;
+    const v = (t as HTMLSelectElement).value;
+    if (!ehColunaOrdemHistoricoMun(v)) return;
+    ordem = {
+      coluna: v,
+      crescente: direcaoInicialOrdemHistoricoMun(v),
+    };
+    redesenharTabela();
+  });
 
   const esconder = () => {
     dica.hidden = true;
@@ -442,7 +641,9 @@ function montar(el: HTMLElement, c: Ctx): void {
   };
 
   const desenhar = () => {
+    // Gráfico sempre em ordem cronológica; a tabela/CSV usam `ordem` à parte.
     pts = pontos(c, estado);
+    linhasBase = linhasHistoricoMunicipioCsv(pts);
     const rotulo =
       TIPOS_EVOLUCAO.find((t) => t.coluna === estado.coluna)?.rotulo ?? "";
     const largura = area.clientWidth || 600;
@@ -457,7 +658,11 @@ function montar(el: HTMLElement, c: Ctx): void {
         `Gráfico da evolução de ${rotulo === "Total" ? "todos os veículos" : rotulo.toLowerCase()} em ${c.dados.municipios[c.codigo]?.nome ?? ""}`,
       ),
     );
-    el.querySelector(".ev-tabela-area")!.innerHTML = tabela(pts);
+    const detailsAberto =
+      el.querySelector<HTMLDetailsElement>(".ev-tabela")?.open ?? false;
+    redesenharTabela();
+    const details = el.querySelector<HTMLDetailsElement>(".ev-tabela");
+    if (details) details.open = detailsAberto;
     ativo = -1;
   };
 
