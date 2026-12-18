@@ -31,6 +31,7 @@ import {
   lerFiltroDestaques,
   liderGeralMenorQuePiso,
   linkCompararTopMM,
+  linkMapaAutomoveisPct,
   linkMapaCaminhoesPct,
   linkMapaCaminhonetesPct,
   linkMapaCrescimento,
@@ -327,6 +328,23 @@ describe("linkMapaMotosPct", () => {
   });
 });
 
+describe("linkMapaAutomoveisPct", () => {
+  it("abre o mapa em automóveis com % da frota", () => {
+    expect(linkMapaAutomoveisPct("/quantos-carros/")).toBe(
+      "/quantos-carros/?tipo=automovel&metrica=pct",
+    );
+  });
+
+  it("preserva uf e regiao no foco do mapa", () => {
+    expect(
+      linkMapaAutomoveisPct("/quantos-carros/", { regiao: null, uf: "RS" }),
+    ).toBe("/quantos-carros/?tipo=automovel&metrica=pct&uf=RS");
+    expect(
+      linkMapaAutomoveisPct("/quantos-carros/", { regiao: "sul", uf: null }),
+    ).toBe("/quantos-carros/?tipo=automovel&metrica=pct&regiao=sul");
+  });
+});
+
 describe("linkMapaCaminhoesPct", () => {
   it("abre o mapa em caminhões com % da frota", () => {
     expect(linkMapaCaminhoesPct("/quantos-carros/")).toBe(
@@ -388,6 +406,7 @@ describe("montarDestaques com recorte", () => {
     expect(d.menorFrota?.uf).toBe("PR");
     for (const l of [
       ...d.autosPorMil,
+      ...d.autosPct,
       ...d.motosPorMil,
       ...d.motosPct,
       ...d.caminhoesPorMil,
@@ -396,6 +415,7 @@ describe("montarDestaques com recorte", () => {
       ...d.onibusPct,
       ...d.caminhonetesPorMil,
       ...d.caminhonetesPct,
+      ...d.menosVeiculosPorMil,
       ...d.crescimento,
       ...d.eletricos,
     ]) {
@@ -426,12 +446,14 @@ describe("montarDestaques com recorte", () => {
     for (const l of d.autosPorMil) expect(ufsNe.has(l.uf)).toBe(true);
     expect(d.autosPorMil.length).toBeGreaterThan(0);
     for (const l of [
+      ...d.autosPct,
       ...d.caminhoesPorMil,
       ...d.caminhoesPct,
       ...d.onibusPorMil,
       ...d.onibusPct,
       ...d.caminhonetesPorMil,
       ...d.caminhonetesPct,
+      ...d.menosVeiculosPorMil,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -449,6 +471,7 @@ describe("montarDestaques com recorte", () => {
         expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
       }
       // Sem throw; listas curtas ou vazias são válidas.
+      expect(Array.isArray(d.autosPct)).toBe(true);
       expect(Array.isArray(d.motosPorMil)).toBe(true);
       expect(Array.isArray(d.caminhoesPorMil)).toBe(true);
       expect(Array.isArray(d.caminhoesPct)).toBe(true);
@@ -456,6 +479,7 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.onibusPct)).toBe(true);
       expect(Array.isArray(d.caminhonetesPorMil)).toBe(true);
       expect(Array.isArray(d.caminhonetesPct)).toBe(true);
+      expect(Array.isArray(d.menosVeiculosPorMil)).toBe(true);
       expect(Array.isArray(d.crescimento)).toBe(true);
       expect(Array.isArray(d.eletricos)).toBe(true);
     }
@@ -563,6 +587,30 @@ describe("montarDestaques com recorte", () => {
     ).toBe(
       "#/ranking/municipios?tipo=caminhonete&indicador=tipo-pct&regiao=centro-oeste&pop=50000",
     );
+    expect(
+      hashRankingMunicipios({
+        indicador: "tipo-pct",
+        tipo: "AUTOMOVEL",
+        regiao: filtro.regiao,
+        uf: filtro.uf,
+        pop: POP_MINIMA_DESTAQUES,
+        porte: "",
+        ordem: { coluna: "valor", crescente: false },
+      }),
+    ).toBe(
+      "#/ranking/municipios?tipo=automovel&indicador=tipo-pct&uf=pr&pop=50000",
+    );
+    expect(
+      hashRankingMunicipios({
+        indicador: "por-mil",
+        tipo: "TOTAL",
+        regiao: filtro.regiao,
+        uf: filtro.uf,
+        pop: POP_MINIMA_DESTAQUES,
+        porte: "",
+        ordem: { coluna: "valor", crescente: true },
+      }),
+    ).toBe("#/ranking/municipios?indicador=por-mil&uf=pr&pop=50000&ordem=asc");
   });
 });
 
@@ -607,6 +655,42 @@ describe("densidade com piso de 50 mil habitantes", () => {
       expect(geral.valor).toBeGreaterThanOrEqual(d.autosPorMil[0]!.valor);
       expect(geral.codigo).not.toBe(d.autosPorMil[0]!.codigo);
     }
+  });
+
+  it("maior fatia de automóveis: top 3 com ≥ 50 mil e contagem absoluta", () => {
+    const d = montarDestaques(dados);
+    expect(d.autosPct.length).toBe(3);
+    expect(new Set(d.autosPct.map((m) => m.codigo)).size).toBe(3);
+    for (const l of d.autosPct) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+      expect(l.absoluto).toBeGreaterThan(0);
+      expect(l.absoluto!).toBeLessThanOrEqual(l.total);
+      expect(l.absolutoRotulo).toBe("automóveis");
+      expect(l.valor).toBeCloseTo((l.absoluto! / l.total) * 100, 6);
+    }
+    for (let i = 1; i < d.autosPct.length; i++)
+      expect(d.autosPct[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.autosPct[i]!.valor,
+      );
+  });
+
+  it("menos veículos por 1.000 hab.: top 3 ascendente, ≥ 50 mil, frota e pop. > 0", () => {
+    const d = montarDestaques(dados);
+    expect(d.menosVeiculosPorMil.length).toBe(3);
+    expect(new Set(d.menosVeiculosPorMil.map((m) => m.codigo)).size).toBe(3);
+    for (const l of d.menosVeiculosPorMil) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.populacao).toBeGreaterThan(0);
+      expect(l.total).toBeGreaterThan(0);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeCloseTo((l.total / l.populacao) * 1000, 6);
+    }
+    for (let i = 1; i < d.menosVeiculosPorMil.length; i++)
+      expect(d.menosVeiculosPorMil[i - 1]!.valor).toBeLessThanOrEqual(
+        d.menosVeiculosPorMil[i]!.valor,
+      );
   });
 
   it("motos por mil: top 3 estáveis e filtrados", () => {
@@ -1735,6 +1819,98 @@ describe("resiliência a dados faltando", () => {
       9,
     );
   });
+
+  it("TOTAL zero não entra em autos-pct; micro-município fora do piso", () => {
+    const muns: Municipios = {
+      "3500001": { nome: "A", uf: "SP", populacao: 80_000 },
+      "3500002": { nome: "B", uf: "SP", populacao: 60_000 },
+      "3500003": { nome: "C", uf: "SP", populacao: 5_000 },
+    };
+    const f: Frota = {
+      mes: "2026-10",
+      colunas: [
+        "TOTAL",
+        "AUTOMOVEL",
+        "MOTOCICLETA",
+        "CAMINHAO",
+        "ONIBUS",
+        "CAMINHONETE",
+      ],
+      municipios: {
+        "3500001": [0, 0, 0, 0, 0, 0],
+        "3500002": [1000, 700, 100, 50, 20, 30],
+        "3500003": [100, 90, 5, 5, 5, 5],
+      },
+    };
+    const mini = {
+      meta,
+      municipios: muns,
+      frota: f,
+    } as unknown as Dados;
+    const d = montarDestaques(mini);
+    expect(d.autosPct.map((t) => t.codigo)).toEqual(["3500002"]);
+    expect(d.autosPct[0]!.valor).toBeCloseTo(70, 9);
+    expect(d.autosPct[0]!.absoluto).toBe(700);
+    expect(d.autosPct[0]!.absolutoRotulo).toBe("automóveis");
+    expect(d.autosPct.every((t) => t.codigo !== "3500003")).toBe(true);
+  });
+
+  it("menos veículos por mil: ascendente; descarta frota zero, pop zero e abaixo do piso", () => {
+    const muns: Municipios = {
+      "3500001": { nome: "ZeroFrota", uf: "SP", populacao: 80_000 },
+      "3500002": { nome: "BaixaMotor", uf: "SP", populacao: 100_000 },
+      "3500003": { nome: "MediaMotor", uf: "SP", populacao: 80_000 },
+      "3500004": { nome: "AltaMotor", uf: "SP", populacao: 60_000 },
+      "3500005": { nome: "Micro", uf: "SP", populacao: 5_000 },
+      "3500006": { nome: "SemPop", uf: "SP", populacao: 0 },
+    };
+    const f: Frota = {
+      mes: "2026-10",
+      colunas: [
+        "TOTAL",
+        "AUTOMOVEL",
+        "MOTOCICLETA",
+        "CAMINHAO",
+        "ONIBUS",
+        "CAMINHONETE",
+      ],
+      municipios: {
+        "3500001": [0, 0, 0, 0, 0, 0],
+        "3500002": [10_000, 5000, 2000, 500, 100, 400],
+        "3500003": [20_000, 10000, 4000, 1000, 200, 800],
+        "3500004": [30_000, 15000, 6000, 1500, 300, 1200],
+        "3500005": [50, 20, 10, 5, 1, 4],
+        "3500006": [1000, 500, 200, 50, 10, 40],
+      },
+    };
+    const mini = {
+      meta,
+      municipios: muns,
+      frota: f,
+    } as unknown as Dados;
+    const d = montarDestaques(mini);
+    expect(d.menosVeiculosPorMil.map((t) => t.codigo)).toEqual([
+      "3500002",
+      "3500003",
+      "3500004",
+    ]);
+    expect(d.menosVeiculosPorMil.every((t) => t.codigo !== "3500001")).toBe(
+      true,
+    );
+    expect(d.menosVeiculosPorMil.every((t) => t.codigo !== "3500005")).toBe(
+      true,
+    );
+    expect(d.menosVeiculosPorMil.every((t) => t.codigo !== "3500006")).toBe(
+      true,
+    );
+    expect(d.menosVeiculosPorMil[0]!.valor).toBeCloseTo(100, 9);
+    expect(d.menosVeiculosPorMil[1]!.valor).toBeCloseTo(250, 9);
+    expect(d.menosVeiculosPorMil[2]!.valor).toBeCloseTo(500, 9);
+    for (let i = 1; i < d.menosVeiculosPorMil.length; i++)
+      expect(d.menosVeiculosPorMil[i - 1]!.valor).toBeLessThanOrEqual(
+        d.menosVeiculosPorMil[i]!.valor,
+      );
+  });
 });
 
 describe("csvDestaques e nomeArquivoCsvDestaques", () => {
@@ -1779,8 +1955,14 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
     expect(l.some((x) => x.startsWith("Maior frota;1;"))).toBe(true);
     expect(l.some((x) => x.startsWith("Menor frota;1;"))).toBe(true);
     expect(
+      l.some((x) => x.startsWith("Menos veículos por 1.000 hab.;1;")),
+    ).toBe(true);
+    expect(
       l.some((x) => x.startsWith("Mais automóveis por 1.000 hab.;1;")),
     ).toBe(true);
+    expect(l.some((x) => x.startsWith("Maior fatia de automóveis;1;"))).toBe(
+      true,
+    );
     expect(
       l.some((x) => x.startsWith("Mais motocicletas por 1.000 hab.;1;")),
     ).toBe(true);
@@ -1855,7 +2037,9 @@ describe("csvDestaques e nomeArquivoCsvDestaques", () => {
       (x) =>
         x.startsWith("Maior frota;") ||
         x.startsWith("Menor frota;") ||
+        x.startsWith("Menos veículos por 1.000 hab.;") ||
         x.startsWith("Mais automóveis por 1.000 hab.;") ||
+        x.startsWith("Maior fatia de automóveis;") ||
         x.startsWith("Mais motocicletas por 1.000 hab.;") ||
         x.startsWith("Maior fatia de motocicletas;") ||
         x.startsWith("Mais caminhões por 1.000 hab.;") ||

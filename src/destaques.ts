@@ -279,6 +279,8 @@ export interface DestaquesCalculados {
   autosPorMil: RecordeMunicipio[];
   /** Líder geral (qualquer população) quando diferente do 1º com ≥ 50 mil hab. */
   autosPorMilGeral: RecordeMunicipio | null;
+  /** Maior % de automóveis na frota (≥ 50 mil hab.). */
+  autosPct: RecordeMunicipio[];
   motosPorMil: RecordeMunicipio[];
   /** Maior % de motocicletas na frota (≥ 50 mil hab.). */
   motosPct: RecordeMunicipio[];
@@ -294,6 +296,11 @@ export interface DestaquesCalculados {
   caminhonetesPorMil: RecordeMunicipio[];
   /** Maior % de caminhonetes na frota (≥ 50 mil hab.). */
   caminhonetesPct: RecordeMunicipio[];
+  /**
+   * Menos veículos por 1.000 hab. (≥ 50 mil hab., frota e pop. > 0).
+   * Ordenação ascendente — municípios menos motorizados.
+   */
+  menosVeiculosPorMil: RecordeMunicipio[];
   crescimento: RecordeMunicipio[];
   eletricos: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
@@ -373,6 +380,18 @@ export function linkMapaCrescimento(
 ): string {
   const p = new URLSearchParams();
   p.set("comparar", MES_COMPARAR_CRESCIMENTO);
+  anexarFocoMapa(p, filtro);
+  return `${pathname}?${p.toString()}`;
+}
+
+/** Link do mapa na métrica "% da frota" para automóveis. */
+export function linkMapaAutomoveisPct(
+  pathname: string,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+): string {
+  const p = new URLSearchParams();
+  p.set("tipo", "automovel");
+  p.set("metrica", "pct");
   anexarFocoMapa(p, filtro);
   return `${pathname}?${p.toString()}`;
 }
@@ -964,6 +983,23 @@ export function montarDestaques(
     f,
   );
 
+  const iAutos = dados.frota.colunas.indexOf("AUTOMOVEL");
+  const autosPct = topDoRanking(
+    dados,
+    "tipo-pct",
+    POP_MINIMA_DESTAQUES,
+    3,
+    {},
+    "desc",
+    f,
+    "AUTOMOVEL",
+  ).map((r) => ({
+    ...r,
+    absoluto:
+      iAutos >= 0 ? (dados.frota.municipios[r.codigo]?.[iAutos] ?? 0) : 0,
+    absolutoRotulo: "automóveis",
+  }));
+
   const motosPorMil = topDoRanking(
     dados,
     "motocicletas-por-mil",
@@ -1078,6 +1114,26 @@ export function montarDestaques(
     absolutoRotulo: "caminhonetes",
   }));
 
+  // Ascendente: menor motorização. Descarta frota/pop. zeradas antes do top 3
+  // (por-mil com total 0 daria valor 0 e “venceria” o ranking indevidamente).
+  const { regiao: regMenos, uf: ufMenos } = f;
+  const menosVeiculosPorMil = montarRankingMunicipios(
+    dados,
+    {
+      indicador: "por-mil",
+      tipo: "TOTAL",
+      regiao: regMenos,
+      uf: ufMenos,
+      pop: POP_MINIMA_DESTAQUES,
+      porte: "",
+      ordem: { coluna: "valor", crescente: true },
+    },
+    {},
+  )
+    .linhas.filter((l) => l.total > 0 && l.populacao > 0 && l.valor !== null)
+    .slice(0, 3)
+    .map(deLinha);
+
   const crescimento =
     extras.historico != null
       ? topDoRanking(
@@ -1159,6 +1215,7 @@ export function montarDestaques(
     menorFrota,
     autosPorMil,
     autosPorMilGeral,
+    autosPct,
     motosPorMil,
     motosPct,
     caminhoesPorMil,
@@ -1167,6 +1224,7 @@ export function montarDestaques(
     onibusPct,
     caminhonetesPorMil,
     caminhonetesPct,
+    menosVeiculosPorMil,
     crescimento,
     eletricos,
     marcas,

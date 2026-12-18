@@ -39,6 +39,7 @@ import {
   hashRankingModelosImportadosDestaques,
   lerFiltroDestaques,
   linkCompararTopMM,
+  linkMapaAutomoveisPct,
   linkMapaCaminhoesPct,
   linkMapaCaminhonetesPct,
   linkMapaCrescimento,
@@ -399,6 +400,8 @@ function cartaoPodio(opcoes: {
   acoesExtra?: string[];
   /** Coluna SENATRAN no ranking (padrão TOTAL; ex.: CAMINHAO). */
   tipoRanking?: string;
+  /** Direção do “Ver ranking” (padrão desc; use asc em “Menos …”). */
+  ordemRanking?: "desc" | "asc";
 }): string {
   const vazio = temRecorteDestaques(opcoes.filtro)
     ? `Nenhum município com pelo menos ${formatarInteiro(POP_MINIMA_DESTAQUES)} habitantes neste recorte.`
@@ -414,7 +417,7 @@ function cartaoPodio(opcoes: {
         opcoes.indicadorRanking,
         opcoes.filtro,
         POP_MINIMA_DESTAQUES,
-        "desc",
+        opcoes.ordemRanking ?? "desc",
         opcoes.tipoRanking ?? "TOTAL",
       ),
     ],
@@ -759,12 +762,39 @@ function htmlMunicipios(
       filtro,
     ) +
     cartaoPodio({
+      titulo: "Menos veículos por 1.000 hab.",
+      linhas: d.menosVeiculosPorMil,
+      formato: "por-mil",
+      indicadorRanking: "por-mil",
+      filtro,
+      ordemRanking: "asc",
+      nota: juntarNotas(
+        `${notaPiso()} Menor motorização (frota total / população).`,
+        notaPisoRecorte(d.menosVeiculosPorMil, filtro),
+      ),
+    }) +
+    cartaoPodio({
       titulo: "Mais automóveis por 1.000 hab.",
       linhas: d.autosPorMil,
       formato: "por-mil",
       indicadorRanking: "automoveis-por-mil",
       filtro,
       nota: juntarNotas(notaGeral, notaPisoRecorte(d.autosPorMil, filtro)),
+    }) +
+    cartaoPodio({
+      titulo: "Maior fatia de automóveis",
+      linhas: d.autosPct,
+      formato: "pct",
+      indicadorRanking: "tipo-pct",
+      filtro,
+      tipoRanking: "AUTOMOVEL",
+      nota: juntarNotas(
+        `${notaPiso()} Participação de automóveis no total da frota.`,
+        notaPisoRecorte(d.autosPct, filtro),
+      ),
+      acoesExtra: [
+        `<a href="${esc(linkMapaAutomoveisPct(window.location.pathname, filtro))}">Ver no mapa</a>`,
+      ],
     }) +
     cartaoPodio({
       titulo: "Mais motocicletas por 1.000 hab.",
