@@ -156,6 +156,7 @@ function baseDestaques(
     pretos: [re("3304557", "Rio de Janeiro", "RJ", 12.1)],
     prata: [re("3106200", "Belo Horizonte", "MG", 18.7)],
     vermelhos: [re("2611606", "Recife", "PE", 9.4)],
+    cinza: [re("2927408", "Salvador", "BA", 14.2)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
     modelos: [],
