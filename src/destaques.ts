@@ -3,6 +3,7 @@
  * (frota, histórico, dimensões, marcas/modelos). Sem DOM e sem arquivos novos.
  */
 
+import { normalizar } from "./busca";
 import type { Dados } from "./dados";
 import type { CategoriaDim, NacionalDim } from "./dim";
 import type { MapaDim } from "./dim-mapa";
@@ -359,6 +360,368 @@ export function atalhosTemaDestaques(
     ativo: tema === id,
     contagem: contagens[id],
   }));
+}
+
+/**
+ * Título canônico + sinônimos de busca por cartão (a normalização NFD cuida
+ * de acentos). Inclui termos da nota/subtítulo quando ajudam a achar o cartão
+ * (ex.: "placa preta" → coleção).
+ */
+export const BUSCA_CARTAO_DESTAQUE: Readonly<
+  Record<IdCartaoDestaque, { titulo: string; sinonimos?: readonly string[] }>
+> = {
+  "maior-frota": { titulo: "Maior frota", sinonimos: ["frota"] },
+  "menor-frota": { titulo: "Menor frota", sinonimos: ["frota"] },
+  "menos-veiculos-por-mil": {
+    titulo: "Menos veículos por 1.000 hab.",
+    sinonimos: ["motorização", "menos veículos"],
+  },
+  "autos-por-mil": {
+    titulo: "Mais automóveis por 1.000 hab.",
+    sinonimos: ["automóveis", "carros"],
+  },
+  "autos-pct": {
+    titulo: "Maior fatia de automóveis",
+    sinonimos: ["automóveis", "carros"],
+  },
+  "motos-por-mil": {
+    titulo: "Mais motocicletas por 1.000 hab.",
+    sinonimos: ["motos", "motocicletas"],
+  },
+  "motos-pct": {
+    titulo: "Maior fatia de motocicletas",
+    sinonimos: ["motos", "motocicletas"],
+  },
+  "caminhoes-por-mil": {
+    titulo: "Mais caminhões por 1.000 hab.",
+    sinonimos: ["caminhões"],
+  },
+  "caminhoes-pct": {
+    titulo: "Maior fatia de caminhões",
+    sinonimos: ["caminhões"],
+  },
+  "onibus-por-mil": {
+    titulo: "Mais ônibus por 1.000 hab.",
+    sinonimos: ["ônibus"],
+  },
+  "onibus-pct": {
+    titulo: "Maior fatia de ônibus",
+    sinonimos: ["ônibus"],
+  },
+  "caminhonetes-por-mil": {
+    titulo: "Mais caminhonetes por 1.000 hab.",
+    sinonimos: ["caminhonetes", "picapes"],
+  },
+  "caminhonetes-pct": {
+    titulo: "Maior fatia de caminhonetes",
+    sinonimos: ["caminhonetes", "picapes"],
+  },
+  crescimento: {
+    titulo: "Maior crescimento 2013 → 2026",
+    sinonimos: ["crescimento", "variação"],
+  },
+  eletricos: {
+    titulo: "Mais elétricos e híbridos (%)",
+    sinonimos: ["elétricos", "híbridos", "eletrificação"],
+  },
+  diesel: {
+    titulo: "Mais veículos a diesel (%)",
+    sinonimos: ["diesel"],
+  },
+  gnv: {
+    titulo: "Mais veículos a GNV (%)",
+    sinonimos: ["gnv", "gás natural"],
+  },
+  flex: {
+    titulo: "Mais veículos flex (%)",
+    sinonimos: ["flex", "álcool gasolina"],
+  },
+  etanol: {
+    titulo: "Mais veículos a etanol (%)",
+    sinonimos: ["etanol", "álcool"],
+  },
+  "alta-potencia": {
+    titulo: "Mais veículos de alta potência (200+ cv, %)",
+    sinonimos: ["alta potência", "cv", "potência"],
+  },
+  colecao: {
+    titulo: "Mais veículos de coleção (por 100 mil hab.)",
+    sinonimos: [
+      "coleção",
+      "placa preta",
+      "antigomobilismo",
+      "veículos de coleção",
+    ],
+  },
+  "alienacao-fiduciaria": {
+    titulo: "Mais veículos financiados (alienação fiduciária, %)",
+    sinonimos: ["financiados", "alienação fiduciária", "financiamento"],
+  },
+  "restricao-judicial": {
+    titulo: "Mais veículos com restrição judicial (%)",
+    sinonimos: ["restrição judicial", "judicial"],
+  },
+  brancos: {
+    titulo: "Mais veículos brancos (%)",
+    sinonimos: ["brancos", "cor branca"],
+  },
+  pesados: {
+    titulo: "Mais veículos pesados (3+ eixos, %)",
+    sinonimos: ["pesados", "eixos"],
+  },
+  "cor-predominante": {
+    titulo: "Cor predominante",
+    sinonimos: ["cor"],
+  },
+  "combustivel-predominante": {
+    titulo: "Combustível predominante",
+    sinonimos: ["combustível"],
+  },
+  "marcas-lideres": {
+    titulo: "Marcas líderes",
+    sinonimos: ["marcas"],
+  },
+  "modelos-lideres": {
+    titulo: "Modelos líderes",
+    sinonimos: ["modelos"],
+  },
+  "marcas-mais-novas": {
+    titulo: "Marcas com frota mais nova",
+    sinonimos: ["marcas", "idade", "mais novas"],
+  },
+  "marcas-mais-antigas": {
+    titulo: "Marcas com frota mais antiga",
+    sinonimos: ["marcas", "idade", "mais antigas"],
+  },
+  "marcas-mais-importadas": {
+    titulo: "Marcas mais importadas",
+    sinonimos: ["marcas", "importadas", "importados"],
+  },
+  "marcas-mais-espalhadas": {
+    titulo: "Marcas mais espalhadas no Brasil",
+    sinonimos: ["marcas", "espalhadas"],
+  },
+  "modelos-mais-novos": {
+    titulo: "Modelos com frota mais nova",
+    sinonimos: ["modelos", "idade", "mais novos"],
+  },
+  "modelos-mais-antigos": {
+    titulo: "Modelos com frota mais antiga",
+    sinonimos: ["modelos", "idade", "mais antigos"],
+  },
+  "modelos-mais-importados": {
+    titulo: "Modelos mais importados",
+    sinonimos: ["modelos", "importados"],
+  },
+  "modelos-mais-espalhados": {
+    titulo: "Modelos mais espalhados no Brasil",
+    sinonimos: ["modelos", "espalhados"],
+  },
+  "carros-exclusivos": {
+    titulo: "Carros exclusivos",
+    sinonimos: ["exclusivos", "superesportivos"],
+  },
+  "motos-exclusivas": {
+    titulo: "Motos exclusivas",
+    sinonimos: ["exclusivas", "motos exclusivas"],
+  },
+};
+
+function textoMunicipiosBusca(
+  linhas: readonly RecordeMunicipio[],
+  extra: RecordeMunicipio | null = null,
+): string {
+  const partes: string[] = [];
+  for (const l of linhas) partes.push(l.nome, l.uf);
+  if (extra) partes.push(extra.nome, extra.uf);
+  return partes.join(" ");
+}
+
+function textoMarcasBusca(itens: readonly { nome: string }[]): string {
+  return itens.map((m) => m.nome).join(" ");
+}
+
+function textoModelosBusca(
+  itens: readonly { nome: string; marcaNome: string }[],
+): string {
+  return itens.map((m) => `${m.marcaNome} ${m.nome}`).join(" ");
+}
+
+function textoCategoriaBusca(cat: CategoriaPredominante | null): string {
+  return cat ? `${cat.rotulo} ${cat.slug}` : "";
+}
+
+/**
+ * Conteúdo dinâmico do cartão (municípios/UF no pódio, marcas, modelos,
+ * categoria predominante) para a busca instantânea.
+ */
+export function textoDinamicoCartaoDestaque(
+  id: IdCartaoDestaque,
+  d: DestaquesCalculados,
+): string {
+  switch (id) {
+    case "maior-frota":
+      return textoMunicipiosBusca([], d.maiorFrota);
+    case "menor-frota":
+      return textoMunicipiosBusca([], d.menorFrota);
+    case "menos-veiculos-por-mil":
+      return textoMunicipiosBusca(d.menosVeiculosPorMil);
+    case "autos-por-mil":
+      return textoMunicipiosBusca(d.autosPorMil, d.autosPorMilGeral);
+    case "autos-pct":
+      return textoMunicipiosBusca(d.autosPct);
+    case "motos-por-mil":
+      return textoMunicipiosBusca(d.motosPorMil);
+    case "motos-pct":
+      return textoMunicipiosBusca(d.motosPct);
+    case "caminhoes-por-mil":
+      return textoMunicipiosBusca(d.caminhoesPorMil);
+    case "caminhoes-pct":
+      return textoMunicipiosBusca(d.caminhoesPct);
+    case "onibus-por-mil":
+      return textoMunicipiosBusca(d.onibusPorMil);
+    case "onibus-pct":
+      return textoMunicipiosBusca(d.onibusPct);
+    case "caminhonetes-por-mil":
+      return textoMunicipiosBusca(d.caminhonetesPorMil);
+    case "caminhonetes-pct":
+      return textoMunicipiosBusca(d.caminhonetesPct);
+    case "crescimento":
+      return textoMunicipiosBusca(d.crescimento);
+    case "eletricos":
+      return textoMunicipiosBusca(d.eletricos);
+    case "diesel":
+      return textoMunicipiosBusca(d.diesel);
+    case "gnv":
+      return textoMunicipiosBusca(d.gnv);
+    case "flex":
+      return textoMunicipiosBusca(d.flex);
+    case "etanol":
+      return textoMunicipiosBusca(d.etanol);
+    case "alta-potencia":
+      return textoMunicipiosBusca(d.altaPotencia);
+    case "colecao":
+      return textoMunicipiosBusca(d.colecao);
+    case "alienacao-fiduciaria":
+      return textoMunicipiosBusca(d.alienacaoFiduciaria);
+    case "restricao-judicial":
+      return textoMunicipiosBusca(d.restricaoJudicial);
+    case "brancos":
+      return textoMunicipiosBusca(d.brancos);
+    case "pesados":
+      return textoMunicipiosBusca(d.pesados);
+    case "cor-predominante":
+      return textoCategoriaBusca(d.corPredominante);
+    case "combustivel-predominante":
+      return textoCategoriaBusca(d.combustivelPredominante);
+    case "marcas-lideres":
+      return textoMarcasBusca(d.marcas);
+    case "modelos-lideres":
+      return textoModelosBusca(d.modelos);
+    case "marcas-mais-novas":
+      return textoMarcasBusca(d.marcasMaisNovas);
+    case "marcas-mais-antigas":
+      return textoMarcasBusca(d.marcasMaisAntigas);
+    case "marcas-mais-importadas":
+      return textoMarcasBusca(d.marcasMaisImportadas);
+    case "marcas-mais-espalhadas":
+      return textoMarcasBusca(d.marcasMaisEspalhadas);
+    case "modelos-mais-novos":
+      return textoModelosBusca(d.modelosMaisNovos);
+    case "modelos-mais-antigos":
+      return textoModelosBusca(d.modelosMaisAntigos);
+    case "modelos-mais-importados":
+      return textoModelosBusca(d.modelosMaisImportados);
+    case "modelos-mais-espalhados":
+      return textoModelosBusca(d.modelosMaisEspalhados);
+    case "carros-exclusivos":
+      return textoMarcasBusca(d.exclusivasCarros);
+    case "motos-exclusivas":
+      return textoMarcasBusca(d.exclusivasMotos);
+  }
+}
+
+/**
+ * Texto completo de busca do cartão: título, sinônimos, rótulo do tema e
+ * conteúdo dinâmico (cidades/UF, marcas/modelos).
+ */
+export function textoBuscaCartaoDestaque(
+  id: IdCartaoDestaque,
+  d: DestaquesCalculados,
+): string {
+  const meta = BUSCA_CARTAO_DESTAQUE[id];
+  const cartao = MAPA_CARTAO_DESTAQUE.get(id);
+  const temaRotulo = cartao ? ROTULOS_TEMA_DESTAQUES[cartao.tema] : "";
+  return [
+    meta.titulo,
+    ...(meta.sinonimos ?? []),
+    temaRotulo,
+    textoDinamicoCartaoDestaque(id, d),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * O cartão corresponde à consulta? Insensível a maiúsculas e acentos (NFD).
+ * Com mais de um termo, cada token precisa aparecer no texto de busca
+ * (ex.: `"sao paulo"`, `"eletrico"`, `"placa preta"`).
+ */
+export function cartaoCorrespondeABusca(
+  id: IdCartaoDestaque,
+  consulta: string,
+  d: DestaquesCalculados,
+): boolean {
+  const q = normalizar(consulta);
+  if (!q) return true;
+  const alvo = normalizar(textoBuscaCartaoDestaque(id, d));
+  if (alvo.includes(q)) return true;
+  const tokens = q.split(" ").filter(Boolean);
+  return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
+}
+
+/**
+ * Cartões do tema ativo que passam na busca instantânea (ordem do catálogo).
+ * Consulta vazia = todos os cartões do tema.
+ */
+export function filtrarCartoesPorBusca(
+  tema: TemaDestaques,
+  consulta: string,
+  d: DestaquesCalculados,
+): IdCartaoDestaque[] {
+  return filtrarCartoesPorTema(tema)
+    .filter((c) => cartaoCorrespondeABusca(c.id, consulta, d))
+    .map((c) => c.id);
+}
+
+/**
+ * Contagem ao vivo dos cartões em `#/destaques`.
+ * Com filtro ativo: `"Mostrando X de Y destaques"`; sem matches: mensagem
+ * clara; sem filtro: `"Y destaques"` / `"1 destaque"`.
+ */
+export function textoContagemDestaques(
+  filtrados: number,
+  total: number,
+  filtrando: boolean,
+): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  if (filtrando && filtrados === 0)
+    return "Nenhum destaque corresponde a este filtro";
+  if (filtrando) {
+    const rotulo = total === 1 ? "destaque" : "destaques";
+    return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
+  }
+  return n(total) + (total === 1 ? " destaque" : " destaques");
+}
+
+/** Há cartão da seção entre os IDs visíveis? Usado para omitir seções vazias. */
+export function secaoTemCartoesVisiveis(
+  secao: SecaoDestaques,
+  idsVisiveis: ReadonlySet<IdCartaoDestaque>,
+): boolean {
+  return CARTOES_DESTAQUES.some(
+    (c) => c.secao === secao && idsVisiveis.has(c.id),
+  );
 }
 
 /** Totais agregados do recorte geográfico em `#/destaques`. */
