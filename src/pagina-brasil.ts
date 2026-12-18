@@ -42,6 +42,8 @@ import {
   sortearMunicipioAleatorio,
 } from "./municipio-aleatorio";
 import {
+  ORDEM_REGIOES_BR_PADRAO,
+  ORDEM_TIPOS_BR_PADRAO,
   ORDENS_ESTADOS,
   crescimentoDesdeInicio,
   crescimentoUltimos12,
@@ -50,6 +52,8 @@ import {
   csvMmBrasil,
   csvRegioesBrasil,
   csvTiposBrasil,
+  ehColunaOrdemRegioesBr,
+  ehColunaOrdemTiposBr,
   ehOrdemEstados,
   linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
@@ -60,8 +64,20 @@ import {
   nomeArquivoCsvRegioesBrasil,
   nomeArquivoCsvTiposBrasil,
   ordenarEstados,
+  ordenarRegioesBrasil,
+  ordenarTiposBrasil,
+  proximaOrdemRegioesBr,
+  proximaOrdemTiposBr,
 } from "./brasil";
-import type { Crescimentos, LinhaEstadoBr, OrdemEstados } from "./brasil";
+import type {
+  ColunaOrdemRegioesBr,
+  ColunaOrdemTiposBr,
+  Crescimentos,
+  EstadoOrdemRegioesBr,
+  EstadoOrdemTiposBr,
+  LinhaEstadoBr,
+  OrdemEstados,
+} from "./brasil";
 import {
   carregarMetaHistorico,
   carregarNacionalHistorico,
@@ -309,8 +325,53 @@ export function frasesBrasil(
 
 // ---------- regiões e estados ----------
 
-function tabelaRegioes(dados: Dados, cresc: Crescimentos | null): string {
-  const corpo = linhasRegioes(dados, cresc)
+function botaoOrdemColuna(
+  coluna: string,
+  ativo: boolean,
+  direcao: "asc" | "desc" | null,
+  rotulo: string,
+  dataAttr: string,
+  numerico = true,
+): string {
+  const aria = ativo
+    ? direcao === "asc"
+      ? "ascending"
+      : "descending"
+    : "none";
+  return (
+    `<th scope="col"${numerico ? ' class="num"' : ""} aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar${numerico ? "" : " lug-mun-ordenar-nome"}${ativo ? " ativo" : ""}" ${dataAttr}="${esc(coluna)}" aria-description="Ordenável">${esc(rotulo)}${
+      ativo
+        ? ` <span aria-hidden="true">${direcao === "asc" ? "▲" : "▼"}</span>`
+        : ""
+    }</button></th>`
+  );
+}
+
+function botaoOrdemRegiao(
+  coluna: ColunaOrdemRegioesBr,
+  atual: EstadoOrdemRegioesBr,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = atual.coluna === coluna;
+  return botaoOrdemColuna(
+    coluna,
+    ativo,
+    ativo ? atual.direcao : null,
+    rotulo,
+    "data-br-reg-ordem",
+    numerico,
+  );
+}
+
+function tabelaRegioes(
+  dados: Dados,
+  cresc: Crescimentos | null,
+  ordem: EstadoOrdemRegioesBr = ORDEM_REGIOES_BR_PADRAO,
+): string {
+  const linhas = ordenarRegioesBrasil(linhasRegioes(dados, cresc), ordem);
+  const corpo = linhas
     .map(
       (r) =>
         `<tr><th scope="row">${linkRegiao(r.slug, r.nome)}</th>` +
@@ -324,9 +385,15 @@ function tabelaRegioes(dados: Dados, cresc: Crescimentos | null): string {
     .join("");
   return (
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tabela-regioes">` +
-    `<thead><tr><th scope="col">Região</th><th scope="col" class="num">Veículos</th><th scope="col" class="num">% do Brasil</th>` +
-    `<th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">População</th><th scope="col" class="num">Estados</th>` +
-    `<th scope="col" class="num">Crescimento 2013–2026</th></tr></thead><tbody>${corpo}</tbody></table></div>`
+    `<thead><tr>` +
+    botaoOrdemRegiao("nome", ordem, "Região", false) +
+    botaoOrdemRegiao("total", ordem, "Veículos") +
+    botaoOrdemRegiao("pct", ordem, "% do Brasil") +
+    botaoOrdemRegiao("porMil", ordem, "Por 1.000 hab.") +
+    botaoOrdemRegiao("populacao", ordem, "População") +
+    botaoOrdemRegiao("estados", ordem, "Estados") +
+    botaoOrdemRegiao("crescimento", ordem, "Crescimento 2013–2026") +
+    `</tr></thead><tbody>${corpo}</tbody></table></div>`
   );
 }
 
@@ -394,8 +461,9 @@ function botaoCsvTabela(attr: string): string {
 }
 
 function secaoLugares(dados: Dados): string {
+  const ordemReg = ORDEM_REGIOES_BR_PADRAO;
   const cmpRegioes = linkCompararTopRegioesBrasil(
-    [...linhasRegioes(dados, null)].sort((a, b) => b.total - a.total),
+    ordenarRegioesBrasil(linhasRegioes(dados, null), ordemReg),
   );
   const cmpEstados = linkCompararTopEstadosBrasil(
     ordenarEstados(linhasEstados(dados, null), "total"),
@@ -413,10 +481,10 @@ function secaoLugares(dados: Dados): string {
     `<div class="rm-acoes lug-comparar br-comparar-regioes">` +
     (cmpRegioes
       ? `<a class="cmp-link-cidade" data-br-comparar-regioes href="${esc(cmpRegioes.href)}">Comparar top 3 regiões</a>`
-      : "") +
+      : `<a class="cmp-link-cidade" data-br-comparar-regioes hidden href="#"></a>`) +
     botaoCsvTabela("data-br-regioes-csv") +
     `</div>` +
-    `<div data-regioes>${tabelaRegioes(dados, null)}</div>` +
+    `<div data-regioes>${tabelaRegioes(dados, null, ordemReg)}</div>` +
     `<h4 class="br-estados-titulo">Os 27 estados</h4>` +
     `<div class="lista-controles br-estados-controles">` +
     seletorOrdem("total") +
@@ -426,20 +494,38 @@ function secaoLugares(dados: Dados): string {
     botaoCsvTabela("data-br-estados-csv") +
     `</div>` +
     `<div data-estados>${tabelaEstadosBrasil(dados, null, "total")}</div>` +
-    `<p class="nota">Clique na região ou no estado para abrir a página dele. Para ordenar os estados, clique no título de uma coluna ou use o seletor. Crescimento da frota total desde dezembro de 2013.</p>` +
+    `<p class="nota">Clique na região ou no estado para abrir a página dele. Clique no título de uma coluna para ordenar (de novo para inverter). Nos estados, o seletor também funciona. Crescimento da frota total desde dezembro de 2013.</p>` +
     `</section>`
   );
 }
 
 // ---------- tipos ----------
 
-function secaoTipos(dados: Dados): string {
+function botaoOrdemTipo(
+  coluna: ColunaOrdemTiposBr,
+  atual: EstadoOrdemTiposBr,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = atual.coluna === coluna;
+  return botaoOrdemColuna(
+    coluna,
+    ativo,
+    ativo ? atual.direcao : null,
+    rotulo,
+    "data-br-tipo-ordem",
+    numerico,
+  );
+}
+
+function tabelaTiposBrasil(
+  dados: Dados,
+  ordem: EstadoOrdemTiposBr = ORDEM_TIPOS_BR_PADRAO,
+): string {
   const br = agregarLugar(dados, null);
-  const linhas = distribuicaoTipos(
-    dados.frota,
-    ordenarTipos(dados.meta.tipos),
-    br,
-    br,
+  const linhas = ordenarTiposBrasil(
+    distribuicaoTipos(dados.frota, ordenarTipos(dados.meta.tipos), br, br),
+    ordem,
   );
   const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
   const corpo = linhas
@@ -454,15 +540,34 @@ function secaoTipos(dados: Dados): string {
       );
     })
     .join("");
+  return (
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tipos">` +
+    `<thead><tr>` +
+    botaoOrdemTipo("nome", ordem, "Tipo", false) +
+    botaoOrdemTipo("qtd", ordem, "Quantidade") +
+    botaoOrdemTipo("pct", ordem, "% da frota") +
+    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+    `</tr></thead>` +
+    `<tbody>${corpo}</tbody>` +
+    `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(br.total)}</td><td class="num">100%</td><td></td></tr></tfoot>` +
+    `</table></div>`
+  );
+}
+
+function secaoTipos(dados: Dados): string {
+  const br = agregarLugar(dados, null);
+  const nTipos = distribuicaoTipos(
+    dados.frota,
+    ordenarTipos(dados.meta.tipos),
+    br,
+    br,
+  ).length;
   const valores = valoresPorTipoDeLinha(dados.frota.colunas, br.colunas);
   return (
     `<section class="secao"><div class="mm-subcabecalho"><h3>Distribuição por tipo de veículo</h3>${botaoCsvTabela("data-br-tipos-csv")}</div>` +
     renderizarComposicaoFrota(valores, br.total) +
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes br-tipos">` +
-    `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da frota</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
-    `<tbody>${corpo}</tbody>` +
-    `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(br.total)}</td><td class="num">100%</td><td></td></tr></tfoot>` +
-    `</table></div><p class="nota">Os ${linhas.length} tipos de veículo da SENATRAN, ordenados pela quantidade.</p></section>`
+    `<div data-tipos>${tabelaTiposBrasil(dados)}</div>` +
+    `<p class="nota">Os ${nTipos} tipos de veículo da SENATRAN. Clique no título de uma coluna para ordenar (de novo para inverter).</p></section>`
   );
 }
 
@@ -1038,6 +1143,8 @@ function secaoPerfil(
 
 interface EstadoPagina {
   ordem: OrdemEstados;
+  ordemRegioes: EstadoOrdemRegioesBr;
+  ordemTipos: EstadoOrdemTiposBr;
   cresc: Crescimentos | null;
   hist: HistoricoResumo | null;
   perfil: PerfilResumo | null;
@@ -1051,6 +1158,52 @@ function atualizarResumo(
   const r = raiz.querySelector<HTMLElement>("[data-resumo]");
   if (r)
     r.innerHTML = `<h3 class="lug-resumo-titulo">Em resumo</h3><ul class="destaques">${frasesBrasil(dados, estado.hist, estado.perfil).join("")}</ul>`;
+}
+
+function redesenharRegioes(
+  raiz: HTMLElement,
+  dados: Dados,
+  estado: EstadoPagina,
+  manterFoco?: ColunaOrdemRegioesBr,
+): void {
+  const el = raiz.querySelector<HTMLElement>("[data-regioes]");
+  if (el)
+    el.innerHTML = tabelaRegioes(dados, estado.cresc, estado.ordemRegioes);
+  const link = raiz.querySelector<HTMLAnchorElement>(
+    "[data-br-comparar-regioes]",
+  );
+  if (link) {
+    const cmp = linkCompararTopRegioesBrasil(
+      ordenarRegioesBrasil(
+        linhasRegioes(dados, estado.cresc),
+        estado.ordemRegioes,
+      ),
+    );
+    if (cmp) {
+      link.href = cmp.href;
+      link.hidden = false;
+    } else {
+      link.hidden = true;
+    }
+  }
+  if (manterFoco)
+    raiz
+      .querySelector<HTMLButtonElement>(`[data-br-reg-ordem="${manterFoco}"]`)
+      ?.focus({ preventScroll: true });
+}
+
+function redesenharTipos(
+  raiz: HTMLElement,
+  dados: Dados,
+  estado: EstadoPagina,
+  manterFoco?: ColunaOrdemTiposBr,
+): void {
+  const el = raiz.querySelector<HTMLElement>("[data-tipos]");
+  if (el) el.innerHTML = tabelaTiposBrasil(dados, estado.ordemTipos);
+  if (manterFoco)
+    raiz
+      .querySelector<HTMLButtonElement>(`[data-br-tipo-ordem="${manterFoco}"]`)
+      ?.focus({ preventScroll: true });
 }
 
 function redesenharEstados(
@@ -1093,8 +1246,7 @@ async function preencherHistorico(
     if (el) montarEvolucao(el, meta, nac, ordenarTipos(dados.meta.tipos));
     const cresc = crescimentosDoHistorico(nac.series);
     estado.cresc = cresc;
-    const regioes = raiz.querySelector<HTMLElement>("[data-regioes]");
-    if (regioes) regioes.innerHTML = tabelaRegioes(dados, cresc);
+    redesenharRegioes(raiz, dados, estado);
     redesenharEstados(raiz, dados, estado);
     const c = crescimentoDesdeInicio(meta.meses, nac.series.BR?.TOTAL);
     estado.hist = c
@@ -1167,6 +1319,8 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   const id = ++renderAtual;
   const estado: EstadoPagina = {
     ordem: "total",
+    ordemRegioes: ORDEM_REGIOES_BR_PADRAO,
+    ordemTipos: ORDEM_TIPOS_BR_PADRAO,
     cresc: null,
     hist: null,
     perfil: null,
@@ -1201,13 +1355,18 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
 
   container.addEventListener("click", (ev) => {
     const t = (ev.target as Element | null)?.closest?.(
-      "[data-br-regioes-csv], [data-br-estados-csv], [data-br-tipos-csv], .br-ordenar",
+      "[data-br-regioes-csv], [data-br-estados-csv], [data-br-tipos-csv], [data-br-reg-ordem], [data-br-tipo-ordem], .br-ordenar[data-ordem]",
     );
     if (!t) return;
     if (t.matches("[data-br-regioes-csv]")) {
       baixarCsv(
         nomeArquivoCsvRegioesBrasil(),
-        csvRegioesBrasil(linhasRegioes(dados, estado.cresc)),
+        csvRegioesBrasil(
+          ordenarRegioesBrasil(
+            linhasRegioes(dados, estado.cresc),
+            estado.ordemRegioes,
+          ),
+        ),
       );
       return;
     }
@@ -1221,18 +1380,33 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
       return;
     }
     if (t.matches("[data-br-tipos-csv]")) {
-      const br = agregarLugar(dados, null);
+      const lugar = agregarLugar(dados, null);
       baixarCsv(
         nomeArquivoCsvTiposBrasil(),
         csvTiposBrasil(
-          distribuicaoTipos(
-            dados.frota,
-            ordenarTipos(dados.meta.tipos),
-            br,
-            br,
+          ordenarTiposBrasil(
+            distribuicaoTipos(
+              dados.frota,
+              ordenarTipos(dados.meta.tipos),
+              lugar,
+              lugar,
+            ),
+            estado.ordemTipos,
           ),
         ),
       );
+      return;
+    }
+    const colReg = t.getAttribute("data-br-reg-ordem") ?? "";
+    if (ehColunaOrdemRegioesBr(colReg)) {
+      estado.ordemRegioes = proximaOrdemRegioesBr(estado.ordemRegioes, colReg);
+      redesenharRegioes(container, dados, estado, colReg);
+      return;
+    }
+    const colTipo = t.getAttribute("data-br-tipo-ordem") ?? "";
+    if (ehColunaOrdemTiposBr(colTipo)) {
+      estado.ordemTipos = proximaOrdemTiposBr(estado.ordemTipos, colTipo);
+      redesenharTipos(container, dados, estado, colTipo);
       return;
     }
     const v = t.getAttribute("data-ordem") ?? "";

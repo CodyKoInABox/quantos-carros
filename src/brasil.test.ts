@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ORDEM_REGIOES_BR_PADRAO,
+  ORDEM_TIPOS_BR_PADRAO,
   crescimentoDesdeInicio,
   crescimentoUltimos12,
   crescimentosDoHistorico,
@@ -7,6 +9,10 @@ import {
   csvMmBrasil,
   csvRegioesBrasil,
   csvTiposBrasil,
+  direcaoPadraoColunaRegioesBr,
+  direcaoPadraoColunaTiposBr,
+  ehColunaOrdemRegioesBr,
+  ehColunaOrdemTiposBr,
   ehOrdemEstados,
   linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
@@ -17,7 +23,12 @@ import {
   nomeArquivoCsvRegioesBrasil,
   nomeArquivoCsvTiposBrasil,
   ordenarEstados,
+  ordenarRegioesBrasil,
+  ordenarTiposBrasil,
+  proximaOrdemRegioesBr,
+  proximaOrdemTiposBr,
 } from "./brasil";
+import type { LinhaRegiao } from "./brasil";
 import { BOM_UTF8 } from "./csv";
 import { lerRota } from "./rotas";
 import { buscar, criarIndice, criarIndiceLugares } from "./busca";
@@ -28,6 +39,7 @@ import {
 } from "./pagina-brasil";
 import type { Dados } from "./dados";
 import { agregarLugar, distribuicaoTipos } from "./regiao-estado";
+import type { LinhaTipo } from "./regiao-estado";
 import { ordenarTipos } from "./selecao";
 
 const dados = {
@@ -310,10 +322,194 @@ describe("textos e marcas", () => {
 
 const linhasCsv = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
 
+describe("ordenarRegioesBrasil / proximaOrdemRegioesBr", () => {
+  const regs = linhasRegioes(dados, cresc);
+  const slugs = (ordem: Parameters<typeof ordenarRegioesBrasil>[1]) =>
+    ordenarRegioesBrasil(regs, ordem).map((r) => r.slug);
+
+  it("reconhece colunas e direção padrão", () => {
+    expect(ehColunaOrdemRegioesBr("total")).toBe(true);
+    expect(ehColunaOrdemRegioesBr("porMil")).toBe(true);
+    expect(ehColunaOrdemRegioesBr("qtd")).toBe(false);
+    expect(direcaoPadraoColunaRegioesBr("nome")).toBe("asc");
+    expect(direcaoPadraoColunaRegioesBr("total")).toBe("desc");
+    expect(direcaoPadraoColunaRegioesBr("crescimento")).toBe("desc");
+    expect(ORDEM_REGIOES_BR_PADRAO).toEqual({
+      coluna: "total",
+      direcao: "desc",
+    });
+  });
+
+  it("primeiro clique usa padrão; segundo inverte; trocar coluna reinicia", () => {
+    const a = proximaOrdemRegioesBr(ORDEM_REGIOES_BR_PADRAO, "porMil");
+    expect(a).toEqual({ coluna: "porMil", direcao: "desc" });
+    expect(proximaOrdemRegioesBr(a, "porMil")).toEqual({
+      coluna: "porMil",
+      direcao: "asc",
+    });
+    expect(proximaOrdemRegioesBr(a, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "asc",
+    });
+    const n = proximaOrdemRegioesBr(ORDEM_REGIOES_BR_PADRAO, "nome");
+    expect(n).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(proximaOrdemRegioesBr(n, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "desc",
+    });
+  });
+
+  it("total desc/asc", () => {
+    expect(slugs({ coluna: "total", direcao: "desc" })[0]).toBe("sudeste");
+    expect(slugs({ coluna: "total", direcao: "asc" })[0]).toBe("centro-oeste");
+  });
+
+  it("pct, porMil, populacao e estados", () => {
+    expect(slugs({ coluna: "pct", direcao: "desc" })[0]).toBe("sudeste");
+    expect(slugs({ coluna: "porMil", direcao: "desc" })[0]).toBe("sul");
+    expect(slugs({ coluna: "populacao", direcao: "desc" })[0]).toBe("sudeste");
+    expect(slugs({ coluna: "estados", direcao: "desc" })[0]).toBe("nordeste");
+  });
+
+  it("crescimento desc com nulls no fim; nome A–Z", () => {
+    const porCresc = slugs({ coluna: "crescimento", direcao: "desc" });
+    expect(porCresc[0]).toBe("sudeste");
+    expect(porCresc.slice(1).sort()).toEqual([
+      "centro-oeste",
+      "nordeste",
+      "norte",
+      "sul",
+    ]);
+    expect(slugs({ coluna: "nome", direcao: "asc" })).toEqual([
+      "centro-oeste",
+      "nordeste",
+      "norte",
+      "sudeste",
+      "sul",
+    ]);
+    expect(slugs({ coluna: "nome", direcao: "desc" })).toEqual([
+      "sul",
+      "sudeste",
+      "norte",
+      "nordeste",
+      "centro-oeste",
+    ]);
+  });
+
+  it("desempate por total desc e slug; não muta a lista", () => {
+    const empate: LinhaRegiao[] = [
+      {
+        slug: "b",
+        nome: "Beta",
+        estados: 1,
+        municipios: 1,
+        total: 10,
+        pct: 50,
+        populacao: 100,
+        porMil: 100,
+        crescimento: null,
+      },
+      {
+        slug: "a",
+        nome: "Alfa",
+        estados: 1,
+        municipios: 1,
+        total: 10,
+        pct: 50,
+        populacao: 100,
+        porMil: 100,
+        crescimento: null,
+      },
+    ];
+    expect(
+      ordenarRegioesBrasil(empate, { coluna: "total", direcao: "desc" }).map(
+        (r) => r.slug,
+      ),
+    ).toEqual(["a", "b"]);
+    const orig = regs.map((r) => r.slug);
+    ordenarRegioesBrasil(regs, { coluna: "nome", direcao: "asc" });
+    expect(regs.map((r) => r.slug)).toEqual(orig);
+  });
+});
+
+describe("ordenarTiposBrasil / proximaOrdemTiposBr", () => {
+  const br = agregarLugar(dados, null);
+  const tipos = distribuicaoTipos(
+    dados.frota,
+    ordenarTipos(dados.meta.tipos),
+    br,
+    br,
+  );
+  const cols = (ordem: Parameters<typeof ordenarTiposBrasil>[1]) =>
+    ordenarTiposBrasil(tipos, ordem).map((t) => t.coluna);
+
+  it("reconhece colunas e direção padrão", () => {
+    expect(ehColunaOrdemTiposBr("qtd")).toBe(true);
+    expect(ehColunaOrdemTiposBr("nome")).toBe(true);
+    expect(ehColunaOrdemTiposBr("total")).toBe(false);
+    expect(direcaoPadraoColunaTiposBr("nome")).toBe("asc");
+    expect(direcaoPadraoColunaTiposBr("qtd")).toBe("desc");
+    expect(direcaoPadraoColunaTiposBr("pct")).toBe("desc");
+    expect(ORDEM_TIPOS_BR_PADRAO).toEqual({ coluna: "qtd", direcao: "desc" });
+  });
+
+  it("primeiro clique usa padrão; segundo inverte; trocar coluna reinicia", () => {
+    const a = proximaOrdemTiposBr(ORDEM_TIPOS_BR_PADRAO, "pct");
+    expect(a).toEqual({ coluna: "pct", direcao: "desc" });
+    expect(proximaOrdemTiposBr(a, "pct")).toEqual({
+      coluna: "pct",
+      direcao: "asc",
+    });
+    const n = proximaOrdemTiposBr(ORDEM_TIPOS_BR_PADRAO, "nome");
+    expect(n).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(proximaOrdemTiposBr(n, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "desc",
+    });
+  });
+
+  it("qtd e pct desc/asc; nome A–Z", () => {
+    expect(cols({ coluna: "qtd", direcao: "desc" })).toEqual([
+      "AUTOMOVEL",
+      "MOTOCICLETA",
+    ]);
+    expect(cols({ coluna: "qtd", direcao: "asc" })).toEqual([
+      "MOTOCICLETA",
+      "AUTOMOVEL",
+    ]);
+    expect(cols({ coluna: "pct", direcao: "desc" })[0]).toBe("AUTOMOVEL");
+    expect(cols({ coluna: "nome", direcao: "asc" })).toEqual([
+      "AUTOMOVEL",
+      "MOTOCICLETA",
+    ]);
+    expect(cols({ coluna: "nome", direcao: "desc" })).toEqual([
+      "MOTOCICLETA",
+      "AUTOMOVEL",
+    ]);
+  });
+
+  it("desempate por qtd desc e coluna; nulls no fim; não muta", () => {
+    const empate: LinhaTipo[] = [
+      { coluna: "B", rotulo: "Beta", qtd: 5, pct: null, pctBr: null },
+      { coluna: "A", rotulo: "Alfa", qtd: 5, pct: null, pctBr: null },
+      { coluna: "C", rotulo: "Gama", qtd: 9, pct: 10, pctBr: null },
+    ];
+    expect(
+      ordenarTiposBrasil(empate, { coluna: "pct", direcao: "desc" }).map(
+        (t) => t.coluna,
+      ),
+    ).toEqual(["C", "A", "B"]);
+    const orig = tipos.map((t) => t.coluna);
+    ordenarTiposBrasil(tipos, { coluna: "nome", direcao: "asc" });
+    expect(tipos.map((t) => t.coluna)).toEqual(orig);
+  });
+});
+
 describe("CSV das tabelas de #/brasil", () => {
   it("regiões: cabeçalho, valores formatados e nome do arquivo", () => {
-    const regs = [...linhasRegioes(dados, cresc)].sort(
-      (a, b) => b.total - a.total,
+    const regs = ordenarRegioesBrasil(
+      linhasRegioes(dados, cresc),
+      ORDEM_REGIOES_BR_PADRAO,
     );
     const csv = csvRegioesBrasil(regs);
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
@@ -327,6 +523,17 @@ describe("CSV das tabelas de #/brasil", () => {
     expect(nomeArquivoCsvRegioesBrasil()).toBe(
       "quantos-carros-brasil-regioes.csv",
     );
+  });
+
+  it("regiões: CSV acompanha a ordem ativa (nome A–Z)", () => {
+    const regs = ordenarRegioesBrasil(linhasRegioes(dados, cresc), {
+      coluna: "nome",
+      direcao: "asc",
+    });
+    const l = linhasCsv(csvRegioesBrasil(regs));
+    expect(l[1]!.startsWith("Centro-Oeste;")).toBe(true);
+    expect(l[2]!.startsWith("Nordeste;")).toBe(true);
+    expect(l[5]!.startsWith("Sul;")).toBe(true);
   });
 
   it("estados: acompanha a ordenação e escapa células", () => {
@@ -356,11 +563,9 @@ describe("CSV das tabelas de #/brasil", () => {
 
   it("tipos: ordem por quantidade e porcentagens com vírgula", () => {
     const br = agregarLugar(dados, null);
-    const tipos = distribuicaoTipos(
-      dados.frota,
-      ordenarTipos(dados.meta.tipos),
-      br,
-      br,
+    const tipos = ordenarTiposBrasil(
+      distribuicaoTipos(dados.frota, ordenarTipos(dados.meta.tipos), br, br),
+      ORDEM_TIPOS_BR_PADRAO,
     );
     const csv = csvTiposBrasil(tipos);
     const l = linhasCsv(csv);
@@ -368,6 +573,17 @@ describe("CSV das tabelas de #/brasil", () => {
     expect(l[1]).toBe("Automóvel;1490;56,2");
     expect(l[2]).toBe("Motocicleta;720;27,2");
     expect(nomeArquivoCsvTiposBrasil()).toBe("quantos-carros-brasil-tipos.csv");
+  });
+
+  it("tipos: CSV acompanha a ordem ativa (nome Z–A)", () => {
+    const br = agregarLugar(dados, null);
+    const tipos = ordenarTiposBrasil(
+      distribuicaoTipos(dados.frota, ordenarTipos(dados.meta.tipos), br, br),
+      { coluna: "nome", direcao: "desc" },
+    );
+    const l = linhasCsv(csvTiposBrasil(tipos));
+    expect(l[1]).toBe("Motocicleta;720;27,2");
+    expect(l[2]).toBe("Automóvel;1490;56,2");
   });
 
   it("marcas e modelos: colunas e nomes de arquivo", () => {
