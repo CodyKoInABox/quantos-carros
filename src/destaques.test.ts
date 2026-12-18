@@ -89,6 +89,7 @@ import {
   SLUG_ARRENDAMENTO,
   SLUG_RESTRICAO_ADMINISTRATIVA,
   SLUG_RESERVA_DE_DOMINIO,
+  SLUG_PENHOR,
   SLUG_BENEFICIO_TRIBUTARIO,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
@@ -537,7 +538,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
     expect(porTema.combustivel).toBe(7); // elétricos, diesel, gnv, flex, etanol, gasolina, predominante
-    expect(porTema["perfil-restricoes"]).toBe(24); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, pesados, cor
+    expect(porTema["perfil-restricoes"]).toBe(25); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, pesados, cor, penhor
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
       porTema["frota-motorizacao"] +
@@ -572,6 +573,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "arrendamento",
       "restricao-administrativa",
       "reserva-de-dominio",
+      "penhor",
       "brancos",
       "pretos",
       "prata",
@@ -728,6 +730,12 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
     expect(
       cartaoCorrespondeABusca("reserva-de-dominio", "financiamento", d),
     ).toBe(true);
+    expect(cartaoCorrespondeABusca("penhor", "penhor", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("penhor", "penhora", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("penhor", "garantia", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("penhor", "restricao", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("penhor", "gravame", d)).toBe(true);
+    expect(cartaoCorrespondeABusca("penhor", "credito", d)).toBe(true);
     expect(cartaoCorrespondeABusca("onibus-pct", "onibus", d)).toBe(true);
     expect(cartaoCorrespondeABusca("caminhoes-por-mil", "caminhoes", d)).toBe(
       true,
@@ -1296,6 +1304,24 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
     ).toBe(
       "/quantos-carros/?dim=restricao&valor=reserva-de-dominio&metrica=pct&uf=SP",
     );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "restricao",
+        SLUG_PENHOR,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe("/quantos-carros/?dim=restricao&valor=penhor&metrica=pct");
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "restricao",
+        SLUG_PENHOR,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe("/quantos-carros/?dim=restricao&valor=penhor&metrica=pct&uf=SP");
   });
 
   it("abre cor branca, preta, prata, vermelha, cinza, azul, verde, amarela e eixos 3+ nos slugs dos cartões novos", () => {
@@ -1500,6 +1526,7 @@ describe("montarDestaques com recorte", () => {
       ...d.arrendamento,
       ...d.restricaoAdministrativa,
       ...d.reservaDeDominio,
+      ...d.penhor,
       ...d.brancos,
       ...d.pretos,
       ...d.prata,
@@ -1559,6 +1586,7 @@ describe("montarDestaques com recorte", () => {
       ...d.arrendamento,
       ...d.restricaoAdministrativa,
       ...d.reservaDeDominio,
+      ...d.penhor,
       ...d.brancos,
       ...d.pretos,
       ...d.prata,
@@ -1616,6 +1644,7 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.arrendamento)).toBe(true);
       expect(Array.isArray(d.restricaoAdministrativa)).toBe(true);
       expect(Array.isArray(d.reservaDeDominio)).toBe(true);
+      expect(Array.isArray(d.penhor)).toBe(true);
       expect(Array.isArray(d.brancos)).toBe(true);
       expect(Array.isArray(d.pretos)).toBe(true);
       expect(Array.isArray(d.prata)).toBe(true);
@@ -2745,6 +2774,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(categoriasRest).toContain(SLUG_ARRENDAMENTO);
     expect(categoriasRest).toContain(SLUG_RESTRICAO_ADMINISTRATIVA);
     expect(categoriasRest).toContain(SLUG_RESERVA_DE_DOMINIO);
+    expect(categoriasRest).toContain(SLUG_PENHOR);
     expect(SLUG_ALIENACAO_FIDUCIARIA).toBe("alienacao-fiduciaria");
     expect(SLUG_RESTRICAO_JUDICIAL).toBe("restricao-judical");
     expect(SLUG_RESTRICAO_ROUBO_FURTO).toBe("restricao-por-roubo-e-furto");
@@ -2753,6 +2783,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(SLUG_ARRENDAMENTO).toBe("arrendamento");
     expect(SLUG_RESTRICAO_ADMINISTRATIVA).toBe("restricao-administrativa");
     expect(SLUG_RESERVA_DE_DOMINIO).toBe("reserva-de-dominio");
+    expect(SLUG_PENHOR).toBe("penhor");
     const rotuloJudicial = dimMeta.dimensoes.restricao.categorias.find(
       (c) => c.slug === SLUG_RESTRICAO_JUDICIAL,
     )?.rotulo;
@@ -2781,6 +2812,10 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       (c) => c.slug === SLUG_RESERVA_DE_DOMINIO,
     )?.rotulo;
     expect(rotuloReserva).toBe("Reserva de domínio");
+    const rotuloPenhor = dimMeta.dimensoes.restricao.categorias.find(
+      (c) => c.slug === SLUG_PENHOR,
+    )?.rotulo;
+    expect(rotuloPenhor).toBe("Penhor");
   });
 
   it("alienação fiduciária (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
@@ -3294,6 +3329,70 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     );
   });
 
+  it("penhor (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.penhor.length).toBe(3);
+    for (const l of d.penhor) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.penhor.length; i++)
+      expect(d.penhor[i - 1]!.valor).toBeGreaterThanOrEqual(d.penhor[i]!.valor);
+
+    const direto = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_PENHOR,
+      3,
+    );
+    expect(d.penhor.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+
+    const iSp = restricaoMapa.municipios.indexOf(3550308);
+    const iPen = categoriasRest.indexOf(SLUG_PENHOR);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    expect(iPen).toBeGreaterThanOrEqual(0);
+    const qtd = restricaoMapa.v[iSp]![iPen]!;
+    const cTotal = dados.frota.colunas.indexOf("TOTAL");
+    const total = dados.frota.municipios["3550308"]![cTotal]!;
+    const esperado = (qtd / total) * 100;
+    const diretoSp = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_PENHOR,
+      5571,
+    ).find((x) => x.codigo === "3550308");
+    expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
+  });
+
+  it("cartão penhor entra em perfil-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("penhor", "perfil-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("penhor", "combustivel")).toBe(false);
+    expect(
+      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+    ).toContain("penhor");
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "penhor",
+      "penhora",
+      "garantia",
+      "restricao",
+      "gravame",
+      "credito",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain("penhor");
+      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+        "penhor",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["penhor"].titulo).toBe(
+      "Mais veículos com penhor (%)",
+    );
+  });
+
   it("alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa e reserva de domínio respeitam recorte por UF e região", () => {
     const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
     expect(pr.alienacaoFiduciaria.length).toBeGreaterThan(0);
@@ -3304,6 +3403,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(pr.arrendamento.length).toBeGreaterThan(0);
     expect(pr.restricaoAdministrativa.length).toBeGreaterThan(0);
     expect(pr.reservaDeDominio.length).toBeGreaterThan(0);
+    expect(pr.penhor.length).toBeGreaterThan(0);
     for (const l of [
       ...pr.alienacaoFiduciaria,
       ...pr.restricaoJudicial,
@@ -3313,6 +3413,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       ...pr.arrendamento,
       ...pr.restricaoAdministrativa,
       ...pr.reservaDeDominio,
+      ...pr.penhor,
     ]) {
       expect(l.uf).toBe("PR");
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -3331,6 +3432,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(ne.arrendamento.length).toBeGreaterThan(0);
     expect(ne.restricaoAdministrativa.length).toBeGreaterThan(0);
     expect(ne.reservaDeDominio.length).toBeGreaterThan(0);
+    expect(ne.penhor.length).toBeGreaterThan(0);
     for (const l of [
       ...ne.alienacaoFiduciaria,
       ...ne.restricaoJudicial,
@@ -3340,6 +3442,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       ...ne.arrendamento,
       ...ne.restricaoAdministrativa,
       ...ne.reservaDeDominio,
+      ...ne.penhor,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -3361,6 +3464,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(d.arrendamento).toEqual([]);
     expect(d.restricaoAdministrativa).toEqual([]);
     expect(d.reservaDeDominio).toEqual([]);
+    expect(d.penhor).toEqual([]);
   });
 
   it("piso populacional: ninguém abaixo de 50 mil no top", () => {
@@ -3420,7 +3524,24 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       SLUG_RESERVA_DE_DOMINIO,
       20,
     );
-    for (const l of [...af, ...rj, ...rf, ...sr, ...bt, ...ar, ...ra, ...rd]) {
+    const pen = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_PENHOR,
+      20,
+    );
+    for (const l of [
+      ...af,
+      ...rj,
+      ...rf,
+      ...sr,
+      ...bt,
+      ...ar,
+      ...ra,
+      ...rd,
+      ...pen,
+    ]) {
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });
