@@ -252,9 +252,11 @@ describe("destaque do líder no HTML", () => {
         /Total de veículos<\/th><td class="num cmp-lider" title="Maior valor"/,
       );
       expect(h).toContain('<span class="sr-only"> (destaque)</span>');
-      // SP e RJ são da mesma região — sem atalho de regiões.
-      expect(h).not.toContain("cmp-escalonar");
+      // SP e RJ são da mesma região — sem atalho de regiões, mas com capitais.
       expect(h).not.toContain("Comparar as regiões");
+      expect(h).toContain('class="cmp-escalonar"');
+      expect(h).toContain("Comparar as capitais (São Paulo × Rio de Janeiro)");
+      expect(h).toContain('href="#/comparar?cidades=3550308,3304557"');
     } finally {
       vi.unstubAllGlobals();
     }
@@ -272,6 +274,28 @@ describe("destaque do líder no HTML", () => {
       expect(h).toContain('class="cmp-escalonar"');
       expect(h).toContain("Comparar as regiões (Sudeste × Sul)");
       expect(h).toContain('href="#/comparar/regioes?itens=sudeste,sul"');
+      expect(h).toContain("Comparar as capitais (São Paulo × Curitiba)");
+      expect(h).toContain('href="#/comparar?cidades=3550308,4106902"');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("exibe atalho de capitais com 3 estados", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorEstados(raiz, dados, ["SP", "RJ", "MG"]);
+      const h = html();
+      expect(h).toContain(
+        "Comparar as capitais (São Paulo × Rio de Janeiro × Belo Horizonte)",
+      );
+      expect(h).toContain(
+        'href="#/comparar?cidades=3550308,3304557,3106200"',
+      );
     } finally {
       vi.unstubAllGlobals();
     }
