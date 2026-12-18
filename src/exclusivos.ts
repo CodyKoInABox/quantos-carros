@@ -1715,6 +1715,136 @@ export function botaoSortearDueloExclusivos(
   );
 }
 
+/** Mínimo de modelos válidos para o duelo de modelos em `#/exclusivos`. */
+export const MIN_MODELOS_DUELO_EXCLUSIVOS = 2;
+
+/** Entrada mínima para sorteio de modelos na seção Modelos de `#/exclusivos`. */
+export type ModeloParaSorteioExclusivos = Pick<
+  ItemModeloExclusivo,
+  "marcaSlug" | "modeloSlug" | "modeloNome"
+> & { total?: number };
+
+/**
+ * Modelos elegíveis ao sorteio: sempre exclui `"Sem modelo informado"`
+ * (mesmo com `?com_modelo=0`), exige slugs não vazios e frota &gt; 0 quando
+ * `total` é informado. Deduplica por `marcaSlug/modeloSlug`.
+ *
+ * O chamador deve passar só o recorte da aba ativa (carros **ou** motos) —
+ * esta função não mistura tipos; só filtra as linhas fornecidas.
+ */
+export function modelosElegiveisSorteioExclusivos(
+  linhas: readonly ModeloParaSorteioExclusivos[],
+): ModeloParaSorteioExclusivos[] {
+  const out: ModeloParaSorteioExclusivos[] = [];
+  const vistos = new Set<string>();
+  for (const m of linhas) {
+    const marcaSlug = (m.marcaSlug ?? "").trim();
+    const modeloSlug = (m.modeloSlug ?? "").trim();
+    if (!marcaSlug || !modeloSlug) continue;
+    if (modeloGenerico({ nome: m.modeloNome, slug: modeloSlug })) continue;
+    if (m.total !== undefined && !(m.total > 0)) continue;
+    const chave = `${marcaSlug}/${modeloSlug}`;
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    out.push({
+      marcaSlug,
+      modeloSlug,
+      modeloNome: m.modeloNome,
+      ...(m.total !== undefined ? { total: m.total } : {}),
+    });
+  }
+  return out;
+}
+
+/** Só exibe o atalho de duelo quando há pelo menos 2 modelos válidos. */
+export function temModelosParaDueloExclusivos(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_MODELOS_DUELO_EXCLUSIVOS;
+}
+
+/**
+ * Sorteia um modelo válido do recorte e devolve `#/modelo/<marca>/<modelo>`.
+ * Sempre exclui `"Sem modelo informado"`. `null` se não houver elegível.
+ * `rng` deve devolver um número em `[0, 1)` (padrão `Math.random`).
+ */
+export function sortearModeloExclusivo(
+  linhas: readonly ModeloParaSorteioExclusivos[],
+  rng: () => number = Math.random,
+): string | null {
+  const elegiveis = modelosElegiveisSorteioExclusivos(linhas);
+  if (!elegiveis.length) return null;
+  const i = escolherIndiceExclusivos(elegiveis.length, rng);
+  const escolhido = elegiveis[i];
+  if (!escolhido) return null;
+  return hashModelo(escolhido.marcaSlug, escolhido.modeloSlug);
+}
+
+/**
+ * Sorteia 2 modelos distintos e válidos e devolve
+ * `#/comparar/modelos?itens=<marca/modelo>,…`. Sempre exclui
+ * `"Sem modelo informado"`. `null` se houver menos de
+ * {@link MIN_MODELOS_DUELO_EXCLUSIVOS} elegíveis.
+ */
+export function sortearDueloModelosExclusivos(
+  linhas: readonly ModeloParaSorteioExclusivos[],
+  rng: () => number = Math.random,
+): string | null {
+  const elegiveis = modelosElegiveisSorteioExclusivos(linhas);
+  if (elegiveis.length < MIN_MODELOS_DUELO_EXCLUSIVOS) return null;
+
+  const i = escolherIndiceExclusivos(elegiveis.length, rng);
+  const primeiro = elegiveis[i]!;
+  const resto = elegiveis.filter((_, j) => j !== i);
+  const j = escolherIndiceExclusivos(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+
+  return hashCompararMM("modelos", [
+    `${primeiro.marcaSlug}/${primeiro.modeloSlug}`,
+    `${segundo.marcaSlug}/${segundo.modeloSlug}`,
+  ]);
+}
+
+/**
+ * Botão discreto "Sortear duelo" para a seção de modelos (estilo Copiar link /
+ * Marca aleatória / {@link botaoSortearDueloExclusivos}).
+ * Devolve string vazia se houver menos de 2 modelos válidos no recorte
+ * (sempre excluindo `"Sem modelo informado"`).
+ */
+export function botaoSortearDueloModelosExclusivos(
+  linhas: readonly ModeloParaSorteioExclusivos[],
+  dataAttr = "data-exc-modelos-duelo",
+): string {
+  const qtd = modelosElegiveisSorteioExclusivos(linhas).length;
+  if (!temModelosParaDueloExclusivos(qtd)) return "";
+  const attr = dataAttr.trim();
+  if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
+  return (
+    `<button type="button" class="copiar-link" ${attr} data-sortear-duelo ` +
+    `title="Sortear dois modelos distintos deste recorte para comparar" ` +
+    `aria-label="Sortear duelo entre dois modelos">Sortear duelo</button>`
+  );
+}
+
+/**
+ * Botão discreto "Modelo aleatório" na seção de modelos de `#/exclusivos`.
+ * Devolve string vazia se não houver modelo válido (sempre excluindo
+ * `"Sem modelo informado"`).
+ */
+export function botaoModeloAleatorioExclusivos(
+  linhas: readonly ModeloParaSorteioExclusivos[],
+  dataAttr = "data-exc-modelo-aleatorio",
+): string {
+  const qtd = modelosElegiveisSorteioExclusivos(linhas).length;
+  if (!(Number.isFinite(qtd) && qtd >= 1)) return "";
+  const attr = dataAttr.trim();
+  if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
+  return (
+    `<button type="button" class="copiar-link" ${attr} ` +
+    `title="${esc("Abrir um modelo aleatório deste recorte")}">` +
+    `Modelo aleatório</button>`
+  );
+}
+
 /** Chip de filtro por categoria na página. */
 export interface ChipCategoriaExclusivos {
   id: CategoriaExclusivos | "todas";
