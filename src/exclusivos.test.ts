@@ -584,6 +584,7 @@ describe("sortearDueloExclusivos", () => {
     const carros = botaoSortearDueloExclusivos(5, "carros");
     expect(carros).toContain("Sortear duelo");
     expect(carros).toContain("data-exc-duelo");
+    expect(carros).toContain("data-sortear-duelo");
     expect(carros).toContain("carros exclusivos");
     expect(carros).toContain(
       'aria-label="Sortear duelo entre dois carros exclusivos"',

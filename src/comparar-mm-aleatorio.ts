@@ -264,8 +264,8 @@ export function botaoSortearComparacao(
       ? `Sortear duelo entre 2 ${oQue}`
       : `Sortear duelo entre ${qtd} ${oQue}`;
   return (
-    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}" ` +
-    `aria-label="${esc(aria)}">Sortear duelo</button>`
+    `<button type="button" class="copiar-link" ${attr} data-sortear-duelo ` +
+    `title="${esc(titulo)}" aria-label="${esc(aria)}">Sortear duelo</button>`
   );
 }
 
@@ -292,7 +292,7 @@ export function botaoInverterOrdem(
       ? "Inverter a ordem das marcas comparadas"
       : "Inverter a ordem dos modelos comparados";
   return (
-    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}" ` +
-    `aria-label="Inverter ordem">Inverter ordem</button>`
+    `<button type="button" class="copiar-link" ${attr} data-inverter-ordem ` +
+    `title="${esc(titulo)}" aria-label="Inverter ordem">Inverter ordem</button>`
   );
 }

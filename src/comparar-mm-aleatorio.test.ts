@@ -330,6 +330,7 @@ describe("temItensParaSortearComparacao / botaoSortearComparacao", () => {
     expect(html).toContain('type="button"');
     expect(html).toContain("copiar-link");
     expect(html).toContain("data-mm-sortear-duelo");
+    expect(html).toContain("data-sortear-duelo");
     expect(html).toContain("Sortear duelo");
     expect(html).toContain("Sortear 2 marcas");
     expect(html).toContain('aria-label="Sortear duelo entre 2 marcas"');
@@ -462,6 +463,7 @@ describe("inverterOrdem / hashCompararMMAtualizarItens / botaoInverterOrdem", ()
     const html = botaoInverterOrdem(2, "data-mm-inverter-ordem", "marcas");
     expect(html).toContain("copiar-link");
     expect(html).toContain("data-mm-inverter-ordem");
+    expect(html).toContain("data-inverter-ordem");
     expect(html).toContain("Inverter ordem");
     expect(html).toContain("Inverter a ordem das marcas comparadas");
     expect(
