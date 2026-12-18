@@ -16,31 +16,39 @@ import { esc } from "./html";
 import { lerFavoritos } from "./favoritos";
 import { normalizar } from "./busca";
 import { montarLista } from "./lista";
-import type { LinhaLista } from "./lista";
 import {
   agregarRegioesDeUfs,
   agrupar,
   cidadesDoRanking,
+  csvCidadesMM,
   csvRegioesMM,
+  direcaoPadraoColunaCidadesMM,
   direcaoPadraoColunaGeoMM,
+  ehColunaOrdemCidadesMM,
   ehColunaOrdemGeoMM,
   ehColunaOrdemModelosMM,
   linkCompararTopCidadesMM,
   linkCompararTopModelos,
+  linhaCidadeMM,
   linhaGeoDeGrupo,
   linhaGeoDeRegiao,
   montarGeografia,
+  nomeArquivoCsvCidadesMM,
   nomeArquivoCsvRegioesMM,
+  ORDEM_CIDADES_MM_PADRAO,
   ORDEM_GEO_MM_PADRAO,
   ORDEM_MODELOS_MM_PADRAO,
+  ORDENS_CIDADES_MM,
   ORDENS_GRUPOS_MM,
   ordemGruposDeGeoMM,
+  ordenarCidadesMM,
   ordenarGruposMM,
   ordenarGruposPorGeoMM,
   ordenarLinhasModelosMM,
   ordenarRegioesMM,
   ordenarRegioesPorGeoMM,
   porUf,
+  proximaOrdemCidadesMM,
   proximaOrdemGeoMM,
   proximaOrdemModelosMM,
   rotuloCompararTopCidadesMM,
@@ -54,12 +62,15 @@ import {
 } from "./mm-geo";
 import type {
   CidadeNoRanking,
+  ColunaOrdemCidadesMM,
   ColunaOrdemGeoMM,
   ColunaOrdemModelosMM,
+  EstadoOrdemCidadesMM,
   EstadoOrdemGeoMM,
   EstadoOrdemModelosMM,
   Geografia,
   Grupo,
+  LinhaCidadeMM,
   LinhaModeloMarcaMM,
   OrdemGruposMM,
   RegiaoMM,
@@ -610,21 +621,30 @@ function cabecalhoCidades(
   );
 }
 
-function secaoCidades(c: Ctx): string {
-  const abs = c.cidades
+/** Cidades da seção; com ?com_modelo=1 na marca, ignora "Sem modelo informado". */
+function cidadesParaExibicao(c: Ctx, comModelo: boolean): CidadeNoRanking[] {
+  if (!comModelo || c.alvo.tipo !== "marca") return c.cidades;
+  const vis = modelosDaMarcaVisiveis(c, true);
+  const porPosicao = somarCidades(vis.modelos.map((m) => m.cidades));
+  return cidadesDoRanking(c.geo, porPosicao);
+}
+
+function secaoCidades(c: Ctx, comModelo = false): string {
+  const cidades = cidadesParaExibicao(c, comModelo);
+  const abs = cidades
     .slice()
     .sort((a, b) => b.qtd - a.qtd)
     .slice(0, 15);
-  const mil = c.cidades
+  const mil = cidades
     .filter((x) => c.geo.populacao[x.posicao]! >= POP_MINIMA_POR_MIL)
     .sort((a, b) => b.porMil - a.porMil)
     .slice(0, 15);
   return (
-    `<section class="secao"><h3>Cidades com mais</h3>` +
+    `<section class="secao" data-mm-cidades-secao><h3>Cidades com mais</h3>` +
     `<div class="pagina-colunas"><div>${cabecalhoCidades("Em quantidade", linkCompararTopCidadesMM(abs))}${tabelaCidades(abs)}</div>` +
     `<div>${cabecalhoCidades("Por 1.000 habitantes", linkCompararTopCidadesMM(mil))}${tabelaCidades(mil)}` +
     `<p class="nota">Só cidades com pelo menos ${formatarInteiro(POP_MINIMA_POR_MIL)} habitantes. Frotas de locadoras e empresas costumam ser registradas em poucas cidades, o que pode puxar alguns números para cima.</p></div></div>` +
-    `<details class="lista-completa" data-lista="cidades"><summary>Ver todas as ${formatarInteiro(c.cidades.length)} cidades</summary><div class="lista-corpo"></div></details>` +
+    `<details class="lista-completa" data-lista="cidades"><summary>Ver todas as ${formatarInteiro(cidades.length)} cidades</summary><div class="lista-corpo"></div></details>` +
     `</section>`
   );
 }
@@ -851,6 +871,291 @@ function ligarCsvRegioes(
   });
 }
 
+function botaoOrdemCidades(
+  coluna: ColunaOrdemCidadesMM,
+  atual: EstadoOrdemCidadesMM,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = atual.coluna === coluna;
+  const aria = ativo
+    ? atual.direcao === "asc"
+      ? "ascending"
+      : "descending"
+    : "none";
+  const classes = [numerico ? "num" : "", ativo ? "mm-col-ordenada" : ""]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    `<th scope="col"${classes ? ` class="${classes}"` : ""} aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar mm-cidades-ordenar${numerico ? "" : " mm-cidades-ordenar-nome"}${ativo ? " ativo" : ""}" data-mm-cidades-ordem="${coluna}" aria-description="Ordenável">${esc(rotulo)}${
+      ativo
+        ? ` <span aria-hidden="true">${atual.direcao === "asc" ? "▲" : "▼"}</span>`
+        : ""
+    }</button></th>`
+  );
+}
+
+function cabecalhoCidadesLista(
+  ordem: EstadoOrdemCidadesMM = ORDEM_CIDADES_MM_PADRAO,
+): string {
+  return (
+    `<tr>` +
+    botaoOrdemCidades("nome", ordem, "Município", false) +
+    botaoOrdemCidades("uf", ordem, "UF", false) +
+    botaoOrdemCidades("qtd", ordem, "Veículos") +
+    botaoOrdemCidades("porMil", ordem, "Por 1.000 hab.") +
+    botaoOrdemCidades("pct", ordem, "% da frota") +
+    `</tr>`
+  );
+}
+
+function opcoesOrdemCidades(ordem: EstadoOrdemCidadesMM): string {
+  return ORDENS_CIDADES_MM.map(
+    (o) =>
+      `<option value="${o.valor}"${o.valor === ordem.coluna ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+  ).join("");
+}
+
+/** Linha de UI + dados normalizados para ordenar a lista completa de cidades. */
+interface LinhaCidadeUi {
+  sort: LinhaCidadeMM;
+  html: string;
+  busca: string;
+  grupo: string;
+  destaque: boolean;
+}
+
+function linhasCidadesUi(
+  c: Ctx,
+  cidades: readonly CidadeNoRanking[],
+  favoritos: ReadonlySet<string>,
+): LinhaCidadeUi[] {
+  return cidades.map((x) => {
+    const pop = c.geo.populacao[x.posicao]!;
+    const sort = linhaCidadeMM(x, pop);
+    return {
+      sort,
+      busca: `${x.nome} ${x.uf}`,
+      grupo: x.uf,
+      destaque: favoritos.has(x.codigo),
+      html:
+        `<tr><th scope="row"><a href="${hashMunicipio(x.codigo, x.nome)}">${esc(x.nome)}</a></th>` +
+        `<td data-rotulo="UF">${esc(x.uf)}</td>` +
+        `<td class="num">${formatarInteiro(x.qtd)}</td>` +
+        `<td class="num" data-rotulo="Por 1.000 hab.">${
+          sort.porMil === null ? "–" : formatarPorMil(sort.porMil)
+        }</td>` +
+        `<td class="num" data-rotulo="% da frota">${pct(x.participacao, 1)}</td></tr>`,
+    };
+  });
+}
+
+function cidadesOrdenadasUi(
+  linhas: readonly LinhaCidadeUi[],
+  ordem: EstadoOrdemCidadesMM,
+): LinhaCidadeUi[] {
+  const porId = new Map(linhas.map((l) => [l.sort.id, l]));
+  return ordenarCidadesMM(
+    linhas.map((l) => l.sort),
+    ordem,
+  ).map((s) => porId.get(s.id)!);
+}
+
+/**
+ * Lista completa de cidades com busca, filtros, ordenação clicável (aria-sort),
+ * seletor mobile e Baixar CSV na ordem/filtro ativos.
+ */
+function montarListaCidadesMM(
+  el: HTMLElement,
+  linhas: readonly LinhaCidadeUi[],
+  getOrdem: () => EstadoOrdemCidadesMM,
+  onOrdem: (ordem: EstadoOrdemCidadesMM, foco?: ColunaOrdemCidadesMM) => void,
+  opcoes: {
+    marcaSlug: string;
+    modeloSlug?: string;
+    comModelo?: boolean;
+  },
+): void {
+  const id = "lista-cidades";
+  const passo = 100;
+  const ufs = [...new Set(linhas.map((l) => l.grupo))]
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const temFavoritas = linhas.some((l) => l.destaque);
+  el.innerHTML =
+    `<div class="lista-controles">` +
+    `<label class="sr-only" for="${id}-busca">Buscar cidade ou UF</label>` +
+    `<input id="${id}-busca" type="search" placeholder="Buscar cidade ou UF…" autocomplete="off" />` +
+    (ufs.length
+      ? `<label>Estado <select id="${id}-grupo" aria-label="Filtrar por estado">` +
+        `<option value="">Todos os estados</option>` +
+        ufs
+          .map((u) => `<option value="${esc(u)}">${esc(u)}</option>`)
+          .join("") +
+        `</select></label>`
+      : "") +
+    (temFavoritas
+      ? `<label class="rm-favoritas"><input type="checkbox" id="${id}-destaque" /> Só favoritas</label>`
+      : "") +
+    `<label class="controle br-ordem-seletor mm-cidades-ordem-seletor"><span>Ordenar por</span>` +
+    `<select id="${id}-ordem" data-mm-cidades-ordem-sel aria-label="Ordenar cidades por">` +
+    opcoesOrdemCidades(getOrdem()) +
+    `</select></label>` +
+    `</div>` +
+    `<p class="nota" id="${id}-contagem" aria-live="polite"></p>` +
+    `<div class="rm-acoes mm-cidades-acoes"></div>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes" data-mm-cidades-lista><thead></thead><tbody></tbody></table></div>` +
+    `<button type="button" class="botao-mais" hidden>Mostrar mais</button>` +
+    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha a busca, os filtros e a ordem ativa.</p>`;
+
+  const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`)!;
+  const selGrupo = el.querySelector<HTMLSelectElement>(`#${id}-grupo`);
+  const chkDestaque = el.querySelector<HTMLInputElement>(`#${id}-destaque`);
+  const selOrdem = el.querySelector<HTMLSelectElement>(
+    "[data-mm-cidades-ordem-sel]",
+  )!;
+  const thead = el.querySelector("thead")!;
+  const tbody = el.querySelector("tbody")!;
+  const contagem = el.querySelector<HTMLElement>(`#${id}-contagem`)!;
+  const acoes = el.querySelector<HTMLElement>(".mm-cidades-acoes")!;
+  const mais = el.querySelector<HTMLButtonElement>(".botao-mais")!;
+  let atuais: LinhaCidadeUi[] = [];
+  let mostradas = 0;
+
+  const filtrar = (): LinhaCidadeUi[] => {
+    const q = normalizar(busca.value);
+    const grupo = selGrupo?.value || "";
+    const soDestaque = Boolean(chkDestaque?.checked);
+    return linhas.filter((l) => {
+      if (grupo && l.grupo !== grupo) return false;
+      if (soDestaque && !l.destaque) return false;
+      if (q && !normalizar(l.busca).includes(q)) return false;
+      return true;
+    });
+  };
+
+  const mostrarMais = () => {
+    const prox = atuais.slice(mostradas, mostradas + passo);
+    tbody.insertAdjacentHTML("beforeend", prox.map((l) => l.html).join(""));
+    mostradas += prox.length;
+    mais.hidden = mostradas >= atuais.length;
+    mais.textContent = `Mostrar mais (${(atuais.length - mostradas).toLocaleString("pt-BR")} restantes)`;
+  };
+
+  const atualizar = (manterFoco?: ColunaOrdemCidadesMM) => {
+    const ordem = getOrdem();
+    const filtradas = filtrar();
+    atuais = cidadesOrdenadasUi(filtradas, ordem);
+    thead.innerHTML = cabecalhoCidadesLista(ordem);
+    selOrdem.innerHTML = opcoesOrdemCidades(ordem);
+    tbody.innerHTML = "";
+    mostradas = 0;
+    const filtrando =
+      Boolean(busca.value.trim()) ||
+      Boolean(selGrupo?.value) ||
+      Boolean(chkDestaque?.checked);
+    contagem.textContent = filtrando
+      ? `${atuais.length.toLocaleString("pt-BR")} de ${linhas.length.toLocaleString("pt-BR")} encontrados`
+      : `${linhas.length.toLocaleString("pt-BR")} no total`;
+    acoes.innerHTML = atuais.length
+      ? `<button type="button" class="cmp-link-cidade rm-csv" data-mm-cidades-csv title="Baixar a lista de cidades em CSV (filtro e ordem ativos)">Baixar CSV</button>`
+      : "";
+    acoes.hidden = !atuais.length;
+    mostrarMais();
+    if (manterFoco)
+      el.querySelector<HTMLButtonElement>(
+        `.mm-cidades-ordenar[data-mm-cidades-ordem="${manterFoco}"]`,
+      )?.focus({ preventScroll: true });
+  };
+
+  busca.addEventListener("input", () => atualizar());
+  selGrupo?.addEventListener("change", () => atualizar());
+  chkDestaque?.addEventListener("change", () => atualizar());
+  selOrdem.addEventListener("change", () => {
+    const col = selOrdem.value;
+    if (!ehColunaOrdemCidadesMM(col)) return;
+    onOrdem({ coluna: col, direcao: direcaoPadraoColunaCidadesMM(col) }, col);
+  });
+  mais.addEventListener("click", mostrarMais);
+  el.addEventListener("click", (ev) => {
+    const t = ev.target as Element | null;
+    if (t?.closest?.("[data-mm-cidades-csv]")) {
+      if (!atuais.length) return;
+      baixarCsv(
+        nomeArquivoCsvCidadesMM({
+          tipo: opcoes.modeloSlug ? "modelo" : "marca",
+          marcaSlug: opcoes.marcaSlug,
+          modeloSlug: opcoes.modeloSlug,
+          comModelo: opcoes.comModelo,
+        }),
+        csvCidadesMM(atuais.map((l) => l.sort)),
+      );
+      return;
+    }
+    const b = t?.closest?.(".mm-cidades-ordenar");
+    if (!b || !el.contains(b)) return;
+    const col = b.getAttribute("data-mm-cidades-ordem") ?? "";
+    if (!ehColunaOrdemCidadesMM(col)) return;
+    onOrdem(proximaOrdemCidadesMM(getOrdem(), col), col);
+  });
+  (
+    el as HTMLElement & { _mmCidadesAtualizar?: typeof atualizar }
+  )._mmCidadesAtualizar = atualizar;
+  atualizar();
+}
+
+function ligarOrdenacaoCidades(
+  el: HTMLElement,
+  c: Ctx,
+  opcoes: {
+    marcaSlug: string;
+    modeloSlug?: string;
+    comModelo?: boolean;
+  },
+): void {
+  const secao = el.querySelector<HTMLElement>("[data-mm-cidades-secao]");
+  if (!secao) return;
+  const det = secao.querySelector<HTMLDetailsElement>(
+    'details.lista-completa[data-lista="cidades"]',
+  );
+  const corpo = det?.querySelector<HTMLElement>(".lista-corpo") ?? null;
+  if (!det || !corpo) return;
+
+  const comModelo = !!opcoes.comModelo;
+  const cidades = cidadesParaExibicao(c, comModelo);
+  const favoritos = new Set(lerFavoritos());
+  const linhas = linhasCidadesUi(c, cidades, favoritos);
+  let ordem: EstadoOrdemCidadesMM = { ...ORDEM_CIDADES_MM_PADRAO };
+
+  const setOrdem = (
+    prox: EstadoOrdemCidadesMM,
+    foco?: ColunaOrdemCidadesMM,
+  ) => {
+    ordem = prox;
+    if (det.dataset.montada === "1") {
+      const atualizar = (
+        corpo as HTMLElement & {
+          _mmCidadesAtualizar?: (foco?: ColunaOrdemCidadesMM) => void;
+        }
+      )._mmCidadesAtualizar;
+      atualizar?.(foco);
+    }
+  };
+
+  det.addEventListener("toggle", () => {
+    if (!det.open || det.dataset.montada) return;
+    det.dataset.montada = "1";
+    montarListaCidadesMM(
+      corpo,
+      linhas,
+      () => ordem,
+      (prox, foco) => setOrdem(prox, foco),
+      opcoes,
+    );
+  });
+}
+
 function ligarListas(
   el: HTMLElement,
   c: Ctx,
@@ -862,6 +1167,7 @@ function ligarListas(
 ): void {
   ligarOrdenacaoEstados(el, c, !!opcoes.comModelo);
   ligarOrdenacaoModelos(el, c, !!opcoes.comModelo);
+  ligarOrdenacaoCidades(el, c, opcoes);
   ligarCsvRegioes(el, c, opcoes);
   for (const det of el.querySelectorAll<HTMLDetailsElement>(
     "details.lista-completa",
@@ -869,46 +1175,11 @@ function ligarListas(
     det.addEventListener("toggle", () => {
       if (!det.open || det.dataset.montada) return;
       const tipo = det.dataset.lista;
-      // Modelos: montagem e ordem ficam em ligarOrdenacaoModelos.
-      if (tipo === "modelos") return;
+      // Modelos e cidades: montagem e ordem ficam em ligarOrdenacao*.
+      if (tipo === "modelos" || tipo === "cidades") return;
       det.dataset.montada = "1";
       const corpo = det.querySelector<HTMLElement>(".lista-corpo")!;
-      if (tipo === "cidades") {
-        const favoritos = new Set(lerFavoritos());
-        const linhas: LinhaLista[] = c.cidades.map((x) => ({
-          busca: `${x.nome} ${x.uf}`,
-          grupo: x.uf,
-          destaque: favoritos.has(x.codigo),
-          ordem: {
-            qtd: x.qtd,
-            porMil: x.porMil,
-            part: x.participacao,
-            nome: x.nome,
-          },
-          html:
-            `<tr><th scope="row">${linkCidade(x)}</th><td class="num">${formatarInteiro(x.qtd)}</td>` +
-            `<td class="num" data-rotulo="Por 1.000 hab.">${formatarPorMil(x.porMil)}</td>` +
-            `<td class="num" data-rotulo="% da frota">${pct(x.participacao, 1)}</td></tr>`,
-        }));
-        montarLista(corpo, linhas, {
-          id: "lista-cidades",
-          rotuloBusca: "Buscar cidade ou UF",
-          cabecalho: `<tr><th scope="col">Cidade</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">% da frota</th></tr>`,
-          ordens: [
-            { chave: "qtd", rotulo: "Quantidade" },
-            { chave: "porMil", rotulo: "Por 1.000 hab." },
-            { chave: "part", rotulo: "% da frota" },
-            { chave: "nome", rotulo: "Nome (A–Z)", crescente: true },
-          ],
-          filtroGrupo: {
-            rotulo: "Estado",
-            todos: "Todos os estados",
-          },
-          ...(favoritos.size > 0
-            ? { filtroDestaque: { rotulo: "Só favoritas" } }
-            : {}),
-        });
-      } else if (tipo === "versoes") {
+      if (tipo === "versoes") {
         montarLista(
           corpo,
           c.alvo.versoes.map(([t, q]) => ({
@@ -1535,7 +1806,7 @@ export async function renderizarMarca(
         : faixaMarcasVizinhas(indice, marca.slug, comModelo)) +
       secaoModelosDaMarca(c, comModelo) +
       secaoGeografia(c, comModelo) +
-      secaoCidades(c) +
+      secaoCidades(c, comModelo) +
       secaoAnos(c) +
       secaoVersoes(c) +
       notaFonte(c);
