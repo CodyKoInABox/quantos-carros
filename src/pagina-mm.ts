@@ -20,11 +20,13 @@ import {
   agregarRegioesDeUfs,
   agrupar,
   cidadesDoRanking,
+  csvRegioesMM,
   linkCompararTopCidadesMM,
   linkCompararTopEstadosMM,
   linkCompararTopModelos,
   linkCompararTopRegioesMM,
   montarGeografia,
+  nomeArquivoCsvRegioesMM,
   ORDENS_GRUPOS_MM,
   ordenarGruposMM,
   ordenarRegioesMM,
@@ -63,7 +65,7 @@ import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
-import { botaoBaixarCsv } from "./csv";
+import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
 import { linkMapaVeiculo } from "./selecao";
@@ -386,30 +388,59 @@ function listaRegioesMM(
   );
 }
 
-function cabecalhoRegioesMM(c: Ctx, ordem: OrdemGruposMM = "qtd"): string {
-  const comparar = linkCompararTopRegioesMM(
-    c.regioes,
-    ordem,
-    c.alvo.total,
-    c.frotaBr,
+/** Regiões do bloco Por região; com ?com_modelo=1 na marca, ignora "Sem modelo informado". */
+function regioesParaExibicao(
+  c: Ctx,
+  comModelo: boolean,
+): {
+  regioes: RegiaoMM[];
+  total: number;
+} {
+  if (!comModelo || c.alvo.tipo !== "marca")
+    return { regioes: c.regioes, total: c.alvo.total };
+  const vis = modelosDaMarcaVisiveis(c, true);
+  const porPosicao = somarCidades(vis.modelos.map((m) => m.cidades));
+  const ufs = agrupar(c.geo, porPosicao, porUf(c.geo));
+  return {
+    regioes: agregarRegioesDeUfs(ufs, vis.total),
+    total: vis.total,
+  };
+}
+
+function botaoCsvRegioesMM(): string {
+  return (
+    `<button type="button" class="copiar-link baixar-csv" data-mm-reg-csv ` +
+    `title="Baixar a distribuição por região em CSV (para Excel)">Baixar CSV</button>`
   );
+}
+
+function cabecalhoRegioesMM(
+  regioes: readonly RegiaoMM[],
+  total: number,
+  frotaBr: number,
+  ordem: OrdemGruposMM = "qtd",
+): string {
+  const comparar = linkCompararTopRegioesMM(regioes, ordem, total, frotaBr);
+  const linkCmp = comparar
+    ? `<a class="cmp-link-cidade" data-mm-reg-comparar href="${esc(comparar.href)}">${esc(rotuloCompararTopRegioesMM(comparar.n))}</a>`
+    : `<a class="cmp-link-cidade" data-mm-reg-comparar hidden href="#"></a>`;
   return (
     `<div class="exc-geo-subcab mm-subcabecalho">` +
     `<h3>Por região</h3>` +
-    (comparar
-      ? `<a class="cmp-link-cidade" data-mm-reg-comparar href="${esc(comparar.href)}">${esc(rotuloCompararTopRegioesMM(comparar.n))}</a>`
-      : `<a class="cmp-link-cidade" data-mm-reg-comparar hidden href="#"></a>`) +
+    linkCmp +
+    botaoCsvRegioesMM() +
     `</div>`
   );
 }
 
-function secaoGeografia(c: Ctx): string {
+function secaoGeografia(c: Ctx, comModelo = false): string {
   const nomeUf = nomeEstado(c);
-  const shareBr = c.frotaBr > 0 ? c.alvo.total / c.frotaBr : 0;
+  const { regioes, total } = regioesParaExibicao(c, comModelo);
+  const shareBr = c.frotaBr > 0 ? total / c.frotaBr : 0;
   return (
-    `<section class="secao">` +
-    cabecalhoRegioesMM(c) +
-    listaRegioesMM(c.regioes, "qtd", shareBr) +
+    `<section class="secao" data-mm-reg-secao>` +
+    cabecalhoRegioesMM(regioes, total, c.frotaBr) +
+    listaRegioesMM(regioes, "qtd", shareBr) +
     `</section>` +
     `<section class="secao"><h3>Por estado</h3>${seletorOrdemEstados(c)}` +
     tabelaGrupos(c, c.ufs, "Estado", nomeUf, hashEstado, "qtd", true) +
@@ -530,7 +561,11 @@ function notaFonte(c: Ctx): string {
   );
 }
 
-function ligarOrdenacaoEstados(el: HTMLElement, c: Ctx): void {
+function ligarOrdenacaoEstados(
+  el: HTMLElement,
+  c: Ctx,
+  comModelo = false,
+): void {
   const sel = el.querySelector<HTMLSelectElement>("[data-mm-uf-ordem]");
   const tabela = el.querySelector<HTMLTableElement>("[data-mm-uf-tabela]");
   if (!sel || !tabela) return;
@@ -542,7 +577,8 @@ function ligarOrdenacaoEstados(el: HTMLElement, c: Ctx): void {
     "[data-mm-uf-comparar]",
   );
   const linkReg = el.querySelector<HTMLAnchorElement>("[data-mm-reg-comparar]");
-  const shareBr = c.frotaBr > 0 ? c.alvo.total / c.frotaBr : 0;
+  const { regioes, total } = regioesParaExibicao(c, comModelo);
+  const shareBrReg = c.frotaBr > 0 ? total / c.frotaBr : 0;
   const aplicar = () => {
     const ordem = (sel.value as OrdemGruposMM) || "qtd";
     thead.innerHTML = cabecalhoGrupos("Estado", ordem);
@@ -566,15 +602,15 @@ function ligarOrdenacaoEstados(el: HTMLElement, c: Ctx): void {
     const listaReg = el.querySelector<HTMLOListElement>("[data-mm-reg-lista]");
     if (listaReg) {
       const nova = document.createElement("div");
-      nova.innerHTML = listaRegioesMM(c.regioes, ordem, shareBr);
+      nova.innerHTML = listaRegioesMM(regioes, ordem, shareBrReg);
       const ol = nova.firstElementChild;
       if (ol) listaReg.replaceWith(ol);
     }
     if (linkReg) {
       const compararReg = linkCompararTopRegioesMM(
-        c.regioes,
+        regioes,
         ordem,
-        c.alvo.total,
+        total,
         c.frotaBr,
       );
       if (compararReg) {
@@ -589,8 +625,46 @@ function ligarOrdenacaoEstados(el: HTMLElement, c: Ctx): void {
   sel.addEventListener("change", aplicar);
 }
 
-function ligarListas(el: HTMLElement, c: Ctx): void {
-  ligarOrdenacaoEstados(el, c);
+function ligarCsvRegioes(
+  el: HTMLElement,
+  c: Ctx,
+  opcoes: {
+    marcaSlug: string;
+    modeloSlug?: string;
+    comModelo?: boolean;
+  },
+): void {
+  el.querySelector("[data-mm-reg-csv]")?.addEventListener("click", () => {
+    const comModelo = !!opcoes.comModelo;
+    const { regioes, total } = regioesParaExibicao(c, comModelo);
+    const ordem =
+      (el.querySelector<HTMLSelectElement>("[data-mm-uf-ordem]")
+        ?.value as OrdemGruposMM) || "qtd";
+    const shareBr = c.frotaBr > 0 ? total / c.frotaBr : 0;
+    const ordenadas = ordenarRegioesMM(regioes, ordem, shareBr);
+    baixarCsv(
+      nomeArquivoCsvRegioesMM({
+        tipo: opcoes.modeloSlug ? "modelo" : "marca",
+        marcaSlug: opcoes.marcaSlug,
+        modeloSlug: opcoes.modeloSlug,
+        comModelo,
+      }),
+      csvRegioesMM(ordenadas),
+    );
+  });
+}
+
+function ligarListas(
+  el: HTMLElement,
+  c: Ctx,
+  opcoes: {
+    marcaSlug: string;
+    modeloSlug?: string;
+    comModelo?: boolean;
+  },
+): void {
+  ligarOrdenacaoEstados(el, c, !!opcoes.comModelo);
+  ligarCsvRegioes(el, c, opcoes);
   for (const det of el.querySelectorAll<HTMLDetailsElement>(
     "details.lista-completa",
   )) {
@@ -1054,7 +1128,7 @@ export async function renderizarMarca(
         ? faixaVizinhasExclusivas(indice, marca.slug, exclusivos, comModelo)
         : faixaMarcasVizinhas(indice, marca.slug, comModelo)) +
       secaoModelosDaMarca(c, comModelo) +
-      secaoGeografia(c) +
+      secaoGeografia(c, comModelo) +
       secaoCidades(c) +
       secaoAnos(c) +
       secaoVersoes(c) +
@@ -1090,7 +1164,7 @@ export async function renderizarMarca(
           comModelo: (ev.target as HTMLInputElement).checked,
         });
       });
-    ligarListas(container, c);
+    ligarListas(container, c, { marcaSlug: marca.slug, comModelo });
     void aplicarFotos(container, () => id === renderAtual);
     window.scrollTo(0, 0);
   } catch (e) {
@@ -1195,7 +1269,10 @@ export async function renderizarModelo(
           sorteado.modeloSlug,
         );
       });
-    ligarListas(container, c);
+    ligarListas(container, c, {
+      marcaSlug: marca.slug,
+      modeloSlug: modelo.slug,
+    });
     void aplicarFotos(container, () => id === renderAtual).then(() =>
       aplicarFotoRuntime(container, () => id === renderAtual),
     );

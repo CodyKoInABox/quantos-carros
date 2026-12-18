@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { BOM_UTF8 } from "./csv";
 import {
   agregarRegioesDeUfs,
   agrupar,
   cidadesDoRanking,
+  csvRegioesMM,
   linkCompararTopCidadesMM,
   linkCompararTopEstadosMM,
   linkCompararTopModelos,
   linkCompararTopRegioesMM,
   montarGeografia,
+  nomeArquivoCsvRegioesMM,
   ORDENS_GRUPOS_MM,
   ordenarGruposMM,
   ordenarRegioesMM,
@@ -379,6 +382,7 @@ describe("agregarRegioesDeUfs", () => {
       frota: 1_000,
       por100Mil: (100 / 20_000) * 100_000,
       pct: 100 / 130,
+      ufsComRegistro: 2,
     });
     expect(r[1]).toMatchObject({
       nome: "Sul",
@@ -388,12 +392,14 @@ describe("agregarRegioesDeUfs", () => {
       frota: 200,
       por100Mil: 500,
       pct: 20 / 130,
+      ufsComRegistro: 1,
     });
     expect(r[2]).toMatchObject({
       nome: "Nordeste",
       total: 10,
       por100Mil: 500,
       pct: 10 / 130,
+      ufsComRegistro: 1,
     });
   });
 
@@ -407,6 +413,7 @@ describe("agregarRegioesDeUfs", () => {
       frota: 50,
       por100Mil: 0,
       pct: 0,
+      ufsComRegistro: 0,
     });
     expect(co).toMatchObject({
       total: 0,
@@ -414,6 +421,7 @@ describe("agregarRegioesDeUfs", () => {
       frota: 80,
       por100Mil: 0,
       pct: 0,
+      ufsComRegistro: 0,
     });
   });
 
@@ -456,6 +464,7 @@ describe("ordenarRegioesMM / valorBarraRegiaoMM", () => {
       frota: 1_000,
       por100Mil: 1_000,
       pct: 0.5,
+      ufsComRegistro: 4,
     },
     {
       nome: "Sul",
@@ -465,6 +474,7 @@ describe("ordenarRegioesMM / valorBarraRegiaoMM", () => {
       frota: 400,
       por100Mil: 2_000,
       pct: 0.4,
+      ufsComRegistro: 3,
     },
     {
       nome: "Norte",
@@ -474,6 +484,7 @@ describe("ordenarRegioesMM / valorBarraRegiaoMM", () => {
       frota: 100,
       por100Mil: 1_000,
       pct: 0.1,
+      ufsComRegistro: 2,
     },
   ];
   const shareBr = 0.1;
@@ -503,6 +514,7 @@ describe("linkCompararTopRegioesMM", () => {
       frota: 1,
       por100Mil: 1,
       pct: 0.5,
+      ufsComRegistro: 4,
     },
     {
       nome: "Sul",
@@ -512,6 +524,7 @@ describe("linkCompararTopRegioesMM", () => {
       frota: 1,
       por100Mil: 1,
       pct: 0.25,
+      ufsComRegistro: 3,
     },
     {
       nome: "Nordeste",
@@ -521,6 +534,7 @@ describe("linkCompararTopRegioesMM", () => {
       frota: 1,
       por100Mil: 1,
       pct: 0.15,
+      ufsComRegistro: 2,
     },
     {
       nome: "Norte",
@@ -530,6 +544,7 @@ describe("linkCompararTopRegioesMM", () => {
       frota: 1,
       por100Mil: 0,
       pct: 0,
+      ufsComRegistro: 0,
     },
     {
       nome: "Centro-Oeste",
@@ -539,6 +554,7 @@ describe("linkCompararTopRegioesMM", () => {
       frota: 1,
       por100Mil: 1,
       pct: 0.1,
+      ufsComRegistro: 1,
     },
   ];
 
@@ -568,5 +584,95 @@ describe("linkCompararTopRegioesMM", () => {
     });
     expect(rotuloCompararTopRegioesMM(2)).toBe("Comparar top 2 regiões");
     expect(rotuloCompararTopRegioesMM(3)).toBe("Comparar top 3 regiões");
+  });
+});
+
+describe("csvRegioesMM / nomeArquivoCsvRegioesMM", () => {
+  const regioes: RegiaoMM[] = [
+    {
+      nome: "Sudeste",
+      slug: "sudeste",
+      total: 100,
+      populacao: 20_000,
+      frota: 1_000,
+      por100Mil: 500,
+      pct: 100 / 130,
+      ufsComRegistro: 2,
+    },
+    {
+      nome: "Sul",
+      slug: "sul",
+      total: 20,
+      populacao: 4_000,
+      frota: 200,
+      por100Mil: 500,
+      pct: 20 / 130,
+      ufsComRegistro: 1,
+    },
+    {
+      nome: "Nordeste",
+      slug: "nordeste",
+      total: 10,
+      populacao: 2_000,
+      frota: 100,
+      por100Mil: 500,
+      pct: 10 / 130,
+      ufsComRegistro: 1,
+    },
+  ];
+
+  const linhasDe = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
+
+  it("gera CSV com BOM, cabeçalhos e formatação numérica pt-BR", () => {
+    const csv = csvRegioesMM(regioes);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const linhas = linhasDe(csv);
+    expect(linhas[0]).toBe(
+      "Região;Veículos;% do total;Por 100 mil hab.;UFs com registro",
+    );
+    expect(linhas[1]).toBe("Sudeste;100;76,9;500,00;2");
+    expect(linhas[2]).toBe("Sul;20;15,4;500,00;1");
+    expect(linhas[3]).toBe("Nordeste;10;7,7;500,00;1");
+    expect(linhas).toHaveLength(4);
+  });
+
+  it("escapa células com ; e preserva ordem recebida", () => {
+    const csv = csvRegioesMM([
+      {
+        ...regioes[1]!,
+        nome: 'Sul; "Sul"',
+      },
+      regioes[0]!,
+    ]);
+    const linhas = linhasDe(csv);
+    expect(linhas[1]).toBe('"Sul; ""Sul""";20;15,4;500,00;1');
+    expect(linhas[2]).toBe("Sudeste;100;76,9;500,00;2");
+  });
+
+  it("nomeia arquivos de marca e modelo de forma limpa", () => {
+    expect(
+      nomeArquivoCsvRegioesMM({ tipo: "marca", marcaSlug: "volkswagen" }),
+    ).toBe("quantos-carros-marca-volkswagen-regioes.csv");
+    expect(
+      nomeArquivoCsvRegioesMM({
+        tipo: "marca",
+        marcaSlug: "Volkswagen!",
+        comModelo: true,
+      }),
+    ).toBe("quantos-carros-marca-volkswagen-regioes-com-modelo.csv");
+    expect(
+      nomeArquivoCsvRegioesMM({
+        tipo: "modelo",
+        marcaSlug: "fiat",
+        modeloSlug: "uno",
+      }),
+    ).toBe("quantos-carros-modelo-fiat-uno-regioes.csv");
+    expect(
+      nomeArquivoCsvRegioesMM({
+        tipo: "modelo",
+        marcaSlug: "Mercedes-Benz",
+        modeloSlug: "Classe A",
+      }),
+    ).toBe("quantos-carros-modelo-mercedes-benz-classe-a-regioes.csv");
   });
 });
