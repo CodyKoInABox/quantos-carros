@@ -444,3 +444,60 @@ export function resumoTextoComparacaoTerritorial(
   linhas.push(d.url);
   return linhas.join("\n");
 }
+
+export type EscopoComparacaoFrota = "marcas" | "modelos";
+
+export interface ItemResumoComparacaoFrota {
+  /** Nome exibido (ex.: `"Fiat"`, `"Volkswagen Gol"`). */
+  nome: string;
+  total: number;
+  /** Participação na frota nacional (0–100); null = omitir. */
+  pctFrota?: number | null;
+  /** UF do estado com mais unidades; null/omitido = omitir. */
+  estadoLider?: string | null;
+}
+
+export interface DadosResumoComparacaoFrota {
+  escopo: EscopoComparacaoFrota;
+  mes: string;
+  itens: readonly ItemResumoComparacaoFrota[];
+  /**
+   * Quando `?com_modelo=1` (Ignorar “Sem modelo informado”).
+   * Só se aplica a `#/comparar/marcas`.
+   */
+  comModelo?: boolean;
+  url: string;
+}
+
+const ROTULO_ESCOPO_FROTA: Record<EscopoComparacaoFrota, string> = {
+  marcas: "marcas",
+  modelos: "modelos",
+};
+
+/**
+ * Texto plano do resumo de comparação de marcas ou modelos para colar em apps.
+ * Uma linha de título + uma por item (total, % da frota, estado líder) + URL.
+ */
+export function resumoTextoComparacaoFrota(
+  d: DadosResumoComparacaoFrota,
+): string {
+  const nomes = d.itens.map((i) => i.nome).join(" × ");
+  const mesFmt = formatarMes(d.mes);
+  const titulo =
+    d.comModelo && d.escopo === "marcas"
+      ? `Comparação de marcas (${mesFmt}, sem "Sem modelo informado"): ${nomes}`
+      : `Comparação de ${ROTULO_ESCOPO_FROTA[d.escopo]} (${mesFmt}): ${nomes}`;
+  const linhas: string[] = [titulo];
+
+  for (const item of d.itens) {
+    const partes: string[] = [`${formatarInteiro(item.total)} veículos`];
+    if (item.pctFrota != null)
+      partes.push(`${pctUmaCasa.format(item.pctFrota)}% da frota`);
+    if (item.estadoLider) partes.push(`estado líder: ${item.estadoLider}`);
+    linhas.push(`${item.nome}: ${partes.join(" · ")}`);
+  }
+
+  linhas.push("");
+  linhas.push(d.url);
+  return linhas.join("\n");
+}
