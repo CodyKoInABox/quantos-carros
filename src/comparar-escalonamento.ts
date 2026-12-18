@@ -108,14 +108,12 @@ export function linkCompararMarcasDosModelos(
 }
 
 /**
- * Trecho para a barra de ações do comparador (` · <a>…</a>`), ou string vazia.
- * Link textual discreto (sem pill), alinhado ao restante de `.cmp-voltar`.
+ * Âncora discreta para a barra de ações (`.cmp-voltar`), ou string vazia.
+ * Sem separador — quem monta a barra acrescenta ` · ` como nos demais atalhos.
  */
 export function htmlAtalhoEscalonamento(
   link: LinkEscalonamento | null,
 ): string {
   if (!link) return "";
-  return (
-    ` · <a class="cmp-escalonar" href="${esc(link.href)}">${esc(link.rotulo)}</a>`
-  );
+  return `<a class="cmp-escalonar" href="${esc(link.href)}">${esc(link.rotulo)}</a>`;
 }

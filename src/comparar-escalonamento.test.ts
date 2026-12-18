@@ -242,14 +242,13 @@ describe("htmlAtalhoEscalonamento", () => {
     expect(htmlAtalhoEscalonamento(null)).toBe("");
   });
 
-  it("monta o trecho discreto da barra de ações com escape", () => {
+  it("monta a âncora discreta da barra de ações com escape", () => {
     const html = htmlAtalhoEscalonamento({
       href: '#/comparar/estados?itens=SP,RJ&x="y"',
-      rotulo: 'Comparar os estados (SP × RJ) <x>',
+      rotulo: "Comparar os estados (SP × RJ) <x>",
     });
-    expect(html.startsWith(" · ")).toBe(true);
-    expect(html).toContain('class="cmp-escalonar"');
-    expect(html).toContain('href="#/comparar/estados?itens=SP,RJ&amp;x=&quot;y&quot;"');
-    expect(html).toContain("Comparar os estados (SP × RJ) &lt;x&gt;");
+    expect(html).toBe(
+      '<a class="cmp-escalonar" href="#/comparar/estados?itens=SP,RJ&amp;x=&quot;y&quot;">Comparar os estados (SP × RJ) &lt;x&gt;</a>',
+    );
   });
 });

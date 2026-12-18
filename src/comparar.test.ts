@@ -327,6 +327,26 @@ describe("métricas com os dados reais", () => {
         /Posição no Brasil \(total\)<\/th><td class="num cmp-lider" title="Melhor posição"/,
       );
       expect(h).toContain('<span class="sr-only"> (destaque)</span>');
+      expect(h).toContain('class="cmp-escalonar"');
+      expect(h).toContain("Comparar os estados (SP × RJ)");
+      expect(h).toContain('href="#/comparar/estados?itens=SP,RJ"');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("omite o atalho de estados quando as cidades são da mesma UF", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      // São Paulo (SP) e Campinas (SP)
+      renderizarComparador(raiz, dados, ["3550308", "3509502"]);
+      const h = html();
+      expect(h).not.toContain("cmp-escalonar");
+      expect(h).not.toContain("Comparar os estados");
     } finally {
       vi.unstubAllGlobals();
     }

@@ -59,6 +59,10 @@ import {
   sortearComparacaoMM,
 } from "./comparar-mm-aleatorio";
 import {
+  htmlAtalhoEscalonamento,
+  linkCompararMarcasDosModelos,
+} from "./comparar-escalonamento";
+import {
   buscarCatalogoExclusivoDeChave,
   renderizarOrigemClicavel,
   type ItemCatalogoExclusivo,
@@ -868,7 +872,16 @@ export async function renderizarComparadorMM(
       "data-mm-inverter-ordem",
       aba,
     );
-    const atalhosCmp = [botaoSortear, botaoInverter]
+    const atalhoMarcas =
+      aba === "modelos"
+        ? htmlAtalhoEscalonamento(
+            linkCompararMarcasDosModelos(
+              cols.map((c) => c.item),
+              { comModelo: lerComModeloDoHash(window.location.hash) },
+            ),
+          )
+        : "";
+    const atalhosCmp = [botaoSortear, botaoInverter, atalhoMarcas]
       .filter(Boolean)
       .join(" · ");
     const qtdIgnoradosTotal =
