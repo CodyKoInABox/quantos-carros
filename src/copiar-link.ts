@@ -80,6 +80,81 @@ export function mostrarAviso(botao: Element, mensagem: string): void {
 
 let ligado = false;
 
+/** Verdadeiro se o elemento (e ancestrais) está visível na página. */
+export function elementoVisivel(el: HTMLElement): boolean {
+  if (el.hidden || el.closest("[hidden]")) return false;
+  const comVisibilidade = el as HTMLElement & {
+    checkVisibility?: (opcoes?: {
+      checkOpacity?: boolean;
+      checkVisibilityCSS?: boolean;
+    }) => boolean;
+  };
+  if (typeof comVisibilidade.checkVisibility === "function") {
+    try {
+      return comVisibilidade.checkVisibility({
+        checkOpacity: true,
+        checkVisibilityCSS: true,
+      });
+    } catch {
+      // Ambientes de teste sem implementação completa.
+    }
+  }
+  return typeof el.getClientRects === "function"
+    ? el.getClientRects().length > 0
+    : true;
+}
+
+/** Primeiro botão `[data-copiar-link]` visível, ou null. */
+export function botaoCopiarLinkVisivel(
+  doc: Document = document,
+): HTMLElement | null {
+  for (const botao of doc.querySelectorAll<HTMLElement>("[data-copiar-link]")) {
+    if (elementoVisivel(botao)) return botao;
+  }
+  return null;
+}
+
+const ID_AVISO_DISCRETO = "qc-copiar-link-aviso";
+let timerAvisoDiscreto: ReturnType<typeof setTimeout> | undefined;
+
+/** Aviso acessível discreto (sr-only) quando a página não tem o botão. */
+export function mostrarAvisoDiscreto(
+  mensagem: string,
+  doc: Document = document,
+): void {
+  let status = doc.getElementById(ID_AVISO_DISCRETO);
+  if (!status) {
+    status = doc.createElement("span");
+    status.id = ID_AVISO_DISCRETO;
+    status.className = "sr-only";
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    doc.body.appendChild(status);
+  }
+  status.textContent = "";
+  status.textContent = mensagem;
+  if (timerAvisoDiscreto !== undefined) clearTimeout(timerAvisoDiscreto);
+  timerAvisoDiscreto = setTimeout(() => {
+    status!.textContent = "";
+    timerAvisoDiscreto = undefined;
+  }, TEMPO_AVISO_MS);
+}
+
+/**
+ * Aciona o botão "Copiar link" visível (feedback no próprio botão) ou copia
+ * `window.location.href` com aviso discreto se a página não tiver o botão.
+ */
+export function acionarCopiarLink(doc: Document = document): void {
+  const botao = botaoCopiarLinkVisivel(doc);
+  if (botao) {
+    botao.click();
+    return;
+  }
+  void copiarTexto(window.location.href).then((ok) =>
+    mostrarAvisoDiscreto(ok ? TEXTO_COPIADO : TEXTO_FALHOU, doc),
+  );
+}
+
 /** Liga o clique em qualquer botão "Copiar link" da página (uma vez só). */
 export function ligarCopiarLink(doc: Document = document): void {
   if (ligado) return;

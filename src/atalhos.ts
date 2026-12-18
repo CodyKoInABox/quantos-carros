@@ -2,7 +2,8 @@
  * Atalhos de teclado:
  * "/" foca a busca do topo, "Esc" fecha listas/painéis/ajuda,
  * "?" abre a ajuda, "g" + tecla navega entre páginas,
- * "a" sorteia uma cidade no mapa (quando ligado).
+ * "a" sorteia uma cidade no mapa (quando ligado),
+ * "t" alterna o tema claro/escuro, "l" copia o link da página.
  * Também o botão "Cidade aleatória", que leva a um município sorteado.
  */
 
@@ -98,6 +99,38 @@ export function deveSortearCidadeAleatoria(
   return !ehCampoDeTexto(alvo);
 }
 
+/**
+ * "t" / "T" alterna o tema claro/escuro. Ignora modificadores, campos editáveis
+ * e o acorde "g" pendente (não é segunda tecla de navegação).
+ */
+export function deveAlternarTema(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+  acordeGPendente = false,
+): boolean {
+  if (acordeGPendente) return false;
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "t" && ev.key !== "T") return false;
+  if (temModificadorAtalho(ev) || ev.shiftKey) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
+/**
+ * "l" / "L" copia o link da página. Nunca intercepta Ctrl+L / Cmd+L (barra de
+ * endereço); também ignora Alt, campos editáveis e o acorde "g" pendente.
+ */
+export function deveCopiarLink(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+  acordeGPendente = false,
+): boolean {
+  if (acordeGPendente) return false;
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "l" && ev.key !== "L") return false;
+  if (temModificadorAtalho(ev) || ev.shiftKey) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
 /** Rota do acorde "g" + tecla, ou null se a segunda tecla não for válida. */
 export function rotaDoAcordeG(tecla: string): string | null {
   const k = tecla.length === 1 ? tecla.toLowerCase() : tecla;
@@ -180,6 +213,8 @@ const LINHAS_AJUDA: ReadonlyArray<{
   { teclas: ["Esc"], texto: "Fechar busca, painel ou janela" },
   { teclas: ["?"], texto: "Mostrar ou ocultar esta ajuda" },
   { teclas: ["a"], texto: "Cidade aleatória no mapa" },
+  { teclas: ["t"], texto: "Alternar tema claro/escuro" },
+  { teclas: ["l"], texto: "Copiar link da página" },
   { teclas: ["g", "m"], texto: "Ir para o Mapa" },
   { teclas: ["g", "b"], texto: "Ir para o Brasil" },
   { teclas: ["g", "r"], texto: "Ir para Ranking de marcas e modelos" },
@@ -223,6 +258,10 @@ export interface OpcoesAtalhos {
   fecharInfo?: () => void;
   /** Sorteia uma cidade no mapa (tecla A). Só chamado se definido. */
   aoCidadeAleatoria?: () => void;
+  /** Alterna o tema claro/escuro (tecla T). Só chamado se definido. */
+  aoAlternarTema?: () => void;
+  /** Copia o link da página (tecla L). Só chamado se definido. */
+  aoCopiarLink?: () => void;
   /** Navega para um hash (testes podem injetar). */
   irPara?: (hash: string) => void;
   /** Relógio injetável (testes do acorde g). */
@@ -239,7 +278,7 @@ interface DialogoAjuda extends HTMLElement {
   close(): void;
 }
 
-/** Liga os atalhos "/", "Esc", "?", "a", "g …" e a janela de ajuda. */
+/** Liga os atalhos "/", "Esc", "?", "a", "t", "l", "g …" e a janela de ajuda. */
 export function ligarAtalhos(
   opcoes: OpcoesAtalhos,
   doc: Document = document,
@@ -364,7 +403,8 @@ export function ligarAtalhos(
     const expirado =
       pendente && agora() - (acordeDesde as number) > tempoAcorde;
     if (pendente && expirado) limparAcorde();
-    const acorde = processarAcordeG(ev, alvo, pendente && !expirado, {
+    const acordeGPendente = pendente && !expirado;
+    const acorde = processarAcordeG(ev, alvo, acordeGPendente, {
       modalAberto: ajudaAberta(),
     });
 
@@ -394,6 +434,28 @@ export function ligarAtalhos(
       ev.preventDefault();
       limparAcorde();
       opcoes.aoCidadeAleatoria();
+      return;
+    }
+
+    if (
+      opcoes.aoAlternarTema &&
+      deveAlternarTema(ev, alvo, acordeGPendente) &&
+      !ajudaAberta()
+    ) {
+      ev.preventDefault();
+      limparAcorde();
+      opcoes.aoAlternarTema();
+      return;
+    }
+
+    if (
+      opcoes.aoCopiarLink &&
+      deveCopiarLink(ev, alvo, acordeGPendente) &&
+      !ajudaAberta()
+    ) {
+      ev.preventDefault();
+      limparAcorde();
+      opcoes.aoCopiarLink();
       return;
     }
 

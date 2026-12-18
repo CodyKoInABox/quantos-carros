@@ -135,6 +135,15 @@ function definirTema(tema: Tema): void {
     document.dispatchEvent(new CustomEvent(EVENTO_TEMA, { detail: tema }));
 }
 
+/** Alterna entre claro e escuro (botão do cabeçalho e atalho "t"). */
+export function alternarTema(): Tema {
+  const novo = outroTema(temaAtual());
+  escolhaNaSessao = novo;
+  salvarTema(novo);
+  definirTema(novo);
+  return novo;
+}
+
 /** Liga o botão do cabeçalho e acompanha a preferência do sistema. */
 export function iniciarTema(): void {
   const salvo = lerTemaSalvo();
@@ -143,10 +152,7 @@ export function iniciarTema(): void {
   );
 
   document.getElementById("tema-botao")?.addEventListener("click", () => {
-    const novo = outroTema(temaAtual());
-    escolhaNaSessao = novo;
-    salvarTema(novo);
-    definirTema(novo);
+    alternarTema();
   });
 
   try {
