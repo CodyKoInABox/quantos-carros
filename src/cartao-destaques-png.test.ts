@@ -151,6 +151,7 @@ function baseDestaques(
     misto: [re("5208707", "Goiânia", "GO", 18.5)],
     tracao: [re("5103403", "Cuiabá", "MT", 4.2)],
     especial: [re("3304557", "Rio de Janeiro", "RJ", 1.8)],
+    corrida: [re("3550308", "São Paulo", "SP", 0.01)],
     alienacaoFiduciaria: [re("1504901", "Muaná", "PA", 79.9)],
     restricaoJudicial: [re("5300108", "Brasília", "DF", 2.6)],
     restricaoRouboFurto: [re("3304557", "Rio de Janeiro", "RJ", 1.2)],
@@ -814,6 +815,42 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "especial"),
     ).toBe("quantos-carros-destaques-brasil-especial.png");
+  });
+
+  it("busca corrida: bloco do cartão de veículos de corrida", () => {
+    const especieMapa = ler<MapaDim>("dim/mapa/especie.json");
+    const metaEsp = ler<{
+      dimensoes: { especie: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comEsp = montarDestaques(dados, {
+      ...extras,
+      especie: {
+        mapa: especieMapa,
+        categorias: metaEsp.dimensoes.especie.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "corrida",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comEsp,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "corrida",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "corrida"');
+    expect(cartao.consulta).toBe("corrida");
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais corrida (%)");
+    expect(cartao.blocos[0]!.cidade).toMatch(/\([A-Z]{2}\)$/);
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "corrida"),
+    ).toBe("quantos-carros-destaques-brasil-corrida.png");
   });
 
   it("busca roubo: bloco do cartão de restrição por roubo/furto", () => {
