@@ -170,6 +170,7 @@ function baseDestaques(
     verde: [re("4314902", "Porto Alegre", "RS", 8.6)],
     amarelo: [re("1501402", "Belém", "PA", 7.1)],
     marrom: [re("2611606", "Recife", "PE", 3.4)],
+    laranja: [re("1302603", "Manaus", "AM", 2.8)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
     modelos: [],

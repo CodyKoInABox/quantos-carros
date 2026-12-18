@@ -656,6 +656,13 @@ export function csvDestaques(
       "marrom",
       linhasRecorde("Mais veículos marrons (%)", d.marrom, "%", pct),
     );
+  if (d.laranja.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "laranja",
+      linhasRecorde("Mais veículos laranjas (%)", d.laranja, "%", pct),
+    );
   if (d.pesados.length)
     pushSeVisivel(
       linhas,
