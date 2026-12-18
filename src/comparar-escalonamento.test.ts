@@ -31,10 +31,7 @@ describe("linkCompararEstadosDosMunicipios", () => {
   });
 
   it("com 2 municípios de UFs distintas aponta para os estados", () => {
-    const r = linkCompararEstadosDosMunicipios([
-      { uf: "SP" },
-      { uf: "RJ" },
-    ]);
+    const r = linkCompararEstadosDosMunicipios([{ uf: "SP" }, { uf: "RJ" }]);
     expect(r).toEqual({
       href: hashCompararEstados(["SP", "RJ"]),
       rotulo: "Comparar os estados (SP × RJ)",
@@ -88,11 +85,7 @@ describe("linkCompararRegioesDosEstados", () => {
       linkCompararRegioesDosEstados([{ uf: "SP" }, { uf: "RJ" }]),
     ).toBeNull();
     expect(
-      linkCompararRegioesDosEstados([
-        { uf: "SP" },
-        { uf: "MG" },
-        { uf: "ES" },
-      ]),
+      linkCompararRegioesDosEstados([{ uf: "SP" }, { uf: "MG" }, { uf: "ES" }]),
     ).toBeNull();
     expect(
       linkCompararRegioesDosEstados([{ uf: "PR" }, { uf: "SC" }, { uf: "RS" }]),
@@ -143,9 +136,7 @@ describe("linkCompararMarcasDosModelos", () => {
   it("retorna null com menos de 2 modelos", () => {
     expect(linkCompararMarcasDosModelos([])).toBeNull();
     expect(
-      linkCompararMarcasDosModelos([
-        { marcaSlug: "fiat", marcaNome: "Fiat" },
-      ]),
+      linkCompararMarcasDosModelos([{ marcaSlug: "fiat", marcaNome: "Fiat" }]),
     ).toBeNull();
   });
 

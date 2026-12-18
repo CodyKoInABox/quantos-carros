@@ -18,10 +18,7 @@ export interface LinkEscalonamento {
 }
 
 /** Deduplica preservando a ordem da primeira ocorrência. */
-function unicosOrdem<T>(
-  itens: readonly T[],
-  chave: (item: T) => string,
-): T[] {
+function unicosOrdem<T>(itens: readonly T[], chave: (item: T) => string): T[] {
   const vistos = new Set<string>();
   const out: T[] = [];
   for (const item of itens) {
