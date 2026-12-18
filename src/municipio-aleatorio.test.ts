@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { sortearMunicipioAleatorio } from "./municipio-aleatorio";
+import {
+  botaoMunicipioAleatorio,
+  sortearMunicipioAleatorio,
+  temMunicipiosParaSortear,
+} from "./municipio-aleatorio";
+import { agregarLugar } from "./regiao-estado";
+import type { Dados } from "./dados";
 
 describe("sortearMunicipioAleatorio", () => {
   const lista = (
@@ -54,5 +60,105 @@ describe("sortearMunicipioAleatorio", () => {
     expect(sortearMunicipioAleatorio(mun, undefined, () => -0.5)?.codigo).toBe(
       "a",
     );
+  });
+});
+
+describe("temMunicipiosParaSortear / botaoMunicipioAleatorio", () => {
+  it("só libera o atalho com pelo menos 2 municípios", () => {
+    expect(temMunicipiosParaSortear(0)).toBe(false);
+    expect(temMunicipiosParaSortear(1)).toBe(false);
+    expect(temMunicipiosParaSortear(2)).toBe(true);
+    expect(temMunicipiosParaSortear(27)).toBe(true);
+    expect(temMunicipiosParaSortear(Number.NaN)).toBe(false);
+  });
+
+  it("omite o botão no Distrito Federal (1 município)", () => {
+    const dadosDf = {
+      municipios: {
+        "5300108": { nome: "Brasília", uf: "DF", populacao: 1000 },
+      },
+      frota: {
+        mes: "2026-10",
+        colunas: ["TOTAL"],
+        municipios: { "5300108": [100] },
+      },
+    } as unknown as Dados;
+    const df = agregarLugar(dadosDf, ["DF"]);
+    expect(df.municipios).toBe(1);
+    expect(temMunicipiosParaSortear(df.municipios)).toBe(false);
+    expect(
+      botaoMunicipioAleatorio(df.municipios, "data-lug-municipio-aleatorio"),
+    ).toBe("");
+  });
+
+  it("mostra o botão em estado/região/Brasil com 2+ municípios", () => {
+    const dados = {
+      municipios: {
+        "3550308": { nome: "São Paulo", uf: "SP", populacao: 1000 },
+        "3509502": { nome: "Campinas", uf: "SP", populacao: 500 },
+        "3304557": { nome: "Rio de Janeiro", uf: "RJ", populacao: 800 },
+      },
+      frota: {
+        mes: "2026-10",
+        colunas: ["TOTAL"],
+        municipios: {
+          "3550308": [800],
+          "3509502": [300],
+          "3304557": [600],
+        },
+      },
+    } as unknown as Dados;
+    const sp = agregarLugar(dados, ["SP"]);
+    const sudeste = agregarLugar(dados, ["SP", "RJ"]);
+    const brasil = agregarLugar(dados, null);
+    expect(sp.municipios).toBe(2);
+    expect(sudeste.municipios).toBe(3);
+    expect(brasil.municipios).toBe(3);
+
+    const htmlSp = botaoMunicipioAleatorio(
+      sp.municipios,
+      "data-lug-municipio-aleatorio",
+      "Abrir um município aleatório deste estado",
+    );
+    expect(htmlSp).toContain('type="button"');
+    expect(htmlSp).toContain("copiar-link");
+    expect(htmlSp).toContain("data-lug-municipio-aleatorio");
+    expect(htmlSp).toContain("Município aleatório");
+    expect(htmlSp).toContain(
+      'title="Abrir um município aleatório deste estado"',
+    );
+
+    expect(
+      botaoMunicipioAleatorio(
+        sudeste.municipios,
+        "data-lug-municipio-aleatorio",
+      ),
+    ).toContain("data-lug-municipio-aleatorio");
+    expect(
+      botaoMunicipioAleatorio(
+        brasil.municipios,
+        "data-br-municipio-aleatorio",
+        'Abrir um município aleatório do Brasil <&">',
+      ),
+    ).toContain(
+      'title="Abrir um município aleatório do Brasil &lt;&amp;&quot;&gt;"',
+    );
+  });
+
+  it("ignora dataAttr inválido", () => {
+    expect(botaoMunicipioAleatorio(5, "onclick=alert(1)")).toBe("");
+    expect(botaoMunicipioAleatorio(5, "data-ok data-outro")).toBe("");
+    expect(botaoMunicipioAleatorio(5, "")).toBe("");
+  });
+
+  it("sorteia dentro do recorte do estado/região", () => {
+    const munSp = [
+      { codigo: "3550308", nome: "São Paulo" },
+      { codigo: "3509502", nome: "Campinas" },
+    ];
+    for (let i = 0; i < 20; i++) {
+      const s = sortearMunicipioAleatorio(munSp);
+      expect(["3550308", "3509502"]).toContain(s?.codigo);
+    }
   });
 });

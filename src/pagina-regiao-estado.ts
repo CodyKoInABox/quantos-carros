@@ -137,6 +137,10 @@ import {
   soma,
 } from "./dim";
 import type { DimensoesMunicipio, MetaDim } from "./dim";
+import {
+  botaoMunicipioAleatorio,
+  sortearMunicipioAleatorio,
+} from "./municipio-aleatorio";
 
 let renderAtual = 0;
 
@@ -2075,6 +2079,15 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       : lugar.tipo === "regiao"
         ? ` · <a class="cmp-link-cidade" href="${esc(hashCompararRegioes([lugar.chave]))}">Comparar</a>`
         : "";
+  const tituloAleatorio =
+    lugar.tipo === "estado"
+      ? "Abrir um município aleatório deste estado"
+      : "Abrir um município aleatório desta região";
+  const botaoAleatorio = botaoMunicipioAleatorio(
+    c.agregado.municipios,
+    "data-lug-municipio-aleatorio",
+    tituloAleatorio,
+  );
   container.innerHTML =
     navegacao(lugar, dados.meta.ufs) +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(titulo)}</h2>` +
@@ -2084,7 +2097,9 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
           ? { tipo: "uf", uf: lugar.chave }
           : { tipo: "regiao", slug: lugar.chave },
       ),
-    )}">Ver no mapa</a>${compararLugar} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    )}">Ver no mapa</a>${compararLugar} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${
+      botaoAleatorio ? ` · ${botaoAleatorio}` : ""
+    } · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(c) +
     secaoTipos(c) +
     `<div class="lug-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
@@ -2100,6 +2115,13 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       `<h3 class="lug-resumo-titulo">Em resumo</h3>`,
     );
   document.title = tituloPagina(titulo);
+  container
+    .querySelector("[data-lug-municipio-aleatorio]")
+    ?.addEventListener("click", () => {
+      const sorteado = sortearMunicipioAleatorio(c.agregado.lista);
+      if (!sorteado) return;
+      window.location.hash = hashMunicipio(sorteado.codigo, sorteado.nome);
+    });
   const listaEl = container.querySelector<HTMLElement>(
     "[data-lista-municipios]",
   );
