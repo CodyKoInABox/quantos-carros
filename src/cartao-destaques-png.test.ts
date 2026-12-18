@@ -147,6 +147,7 @@ function baseDestaques(
     ],
     alienacaoFiduciaria: [re("1504901", "Muaná", "PA", 79.9)],
     restricaoJudicial: [re("5300108", "Brasília", "DF", 2.6)],
+    restricaoRouboFurto: [re("3304557", "Rio de Janeiro", "RJ", 1.2)],
     brancos: [re("3550308", "São Paulo", "SP", 28.4)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
@@ -722,6 +723,41 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "diesel"),
     ).toBe("quantos-carros-destaques-brasil-diesel.png");
+  });
+
+  it("busca roubo: bloco do cartão de restrição por roubo/furto", () => {
+    const restricaoMapa = ler<MapaDim>("dim/mapa/restricao.json");
+    const metaRest = ler<{
+      dimensoes: { restricao: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comRest = montarDestaques(dados, {
+      ...extras,
+      restricao: {
+        mapa: restricaoMapa,
+        categorias: metaRest.dimensoes.restricao.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "roubo",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comRest,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "roubo",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "roubo"');
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais restrição roubo/furto (%)");
+    expect(cartao.blocos[0]!.cidade).toContain("(");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "roubo"),
+    ).toBe("quantos-carros-destaques-brasil-roubo.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
