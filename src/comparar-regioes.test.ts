@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { lerRota } from "./rotas";
 import {
   abaComparar,
@@ -19,7 +19,27 @@ import {
   resumoRegiao,
 } from "./comparar-regioes";
 import { csvCompararRegioes, nomeCsvComparacao } from "./csv-paginas";
+import { renderizarComparadorRegioes } from "./pagina-comparar-regioes";
 import type { Dados } from "./dados";
+
+function raizCaptura(): { raiz: HTMLElement; html: () => string } {
+  let html = "";
+  const raiz = {
+    get innerHTML() {
+      return html;
+    },
+    set innerHTML(v: string) {
+      html = v;
+    },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+  };
+  return { raiz: raiz as unknown as HTMLElement, html: () => html };
+}
 
 const json = <T>(p: string): T =>
   JSON.parse(
@@ -251,5 +271,27 @@ describe("CSV do comparador de regiões", () => {
     expect(nomeCsvComparacao("regioes")).toBe(
       "quantos-carros-comparacao-regioes.csv",
     );
+  });
+});
+
+describe("destaque do líder no HTML", () => {
+  it("marca cmp-lider e title no resumo de regiões", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorRegioes(raiz, dados, ["sudeste", "nordeste"]);
+      const h = html();
+      expect(h).toContain("cmp-lider");
+      expect(h).toContain('title="Maior valor"');
+      expect(h).toMatch(
+        /Total de veículos<\/th><td class="num cmp-lider" title="Maior valor"/,
+      );
+      expect(h).toContain('<span class="sr-only"> (destaque)</span>');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

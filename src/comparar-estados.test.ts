@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { lerRota } from "./rotas";
 import {
   abaComparar,
@@ -20,7 +20,27 @@ import {
   resumoEstado,
 } from "./comparar-estados";
 import { csvCompararEstados, nomeCsvComparacao } from "./csv-paginas";
+import { renderizarComparadorEstados } from "./pagina-comparar-estados";
 import type { Dados } from "./dados";
+
+function raizCaptura(): { raiz: HTMLElement; html: () => string } {
+  let html = "";
+  const raiz = {
+    get innerHTML() {
+      return html;
+    },
+    set innerHTML(v: string) {
+      html = v;
+    },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+  };
+  return { raiz: raiz as unknown as HTMLElement, html: () => html };
+}
 
 const json = <T>(p: string): T =>
   JSON.parse(
@@ -213,5 +233,27 @@ describe("regiaoComumUfs", () => {
   it("retorna undefined se regiões diferem ou a lista está vazia", () => {
     expect(regiaoComumUfs(["SP", "PR"])).toBeUndefined();
     expect(regiaoComumUfs([])).toBeUndefined();
+  });
+});
+
+describe("destaque do líder no HTML", () => {
+  it("marca cmp-lider e title no resumo de estados", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorEstados(raiz, dados, ["SP", "RJ"]);
+      const h = html();
+      expect(h).toContain("cmp-lider");
+      expect(h).toContain('title="Maior valor"');
+      expect(h).toMatch(
+        /Total de veículos<\/th><td class="num cmp-lider" title="Maior valor"/,
+      );
+      expect(h).toContain('<span class="sr-only"> (destaque)</span>');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

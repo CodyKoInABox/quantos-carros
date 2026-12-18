@@ -4,7 +4,7 @@
  */
 
 import { normalizar } from "./busca";
-import { lideres } from "./comparar";
+import { celulaLider, lideres } from "./comparar";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { gerarCsv } from "./csv";
 import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
@@ -1963,7 +1963,7 @@ export function renderizarTabelaExclusivosComparacao(
   if (!comparacao.linhas.length) return "";
 
   const celula = (v: number, i: number, lid: ReadonlySet<number>) =>
-    `<td class="num${lid.has(i) ? " cmp-lider" : ""}" data-rotulo="${esc(nomesColunas[i] ?? "")}">${formatarInteiro(v)}</td>`;
+    celulaLider("num", nomesColunas[i] ?? "", formatarInteiro(v), lid.has(i));
 
   const linhaNum = (rotulo: string, vals: readonly number[]) => {
     const lid = new Set(lideres(vals));

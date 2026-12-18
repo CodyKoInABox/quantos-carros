@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   adicionarCidade,
   crescimentoSerie,
   distribuicaoTipos,
   escopoRankingCidades,
   gruposCombustivel,
+  celulaLider,
   hashComparar,
   hashCompararAtualizarCidades,
   indiceBase100,
@@ -14,11 +15,33 @@ import {
   moverCidade,
   removerCidade,
   resumoCidade,
+  tituloLider,
   topItens,
 } from "./comparar";
 import { inverterOrdem } from "./comparar-mm-rotas";
+import { renderizarComparador } from "./pagina-comparar";
 import { lerRota } from "./rotas";
 import type { Dados } from "./dados";
+
+/** Container mínimo que só guarda o HTML (sem jsdom). */
+function raizCaptura(): { raiz: HTMLElement; html: () => string } {
+  let html = "";
+  const raiz = {
+    get innerHTML() {
+      return html;
+    },
+    set innerHTML(v: string) {
+      html = v;
+    },
+    querySelector() {
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+  };
+  return { raiz: raiz as unknown as HTMLElement, html: () => html };
+}
 
 const json = <T>(p: string): T =>
   JSON.parse(
@@ -178,17 +201,76 @@ describe("crescimento da série", () => {
 });
 
 describe("líderes", () => {
-  it("destaca o maior, ou o menor quando pedido", () => {
+  it("destaca o maior valor único", () => {
     expect(lideres([3, 5, 4])).toEqual([1]);
-    expect(lideres([3, 5, 4], true)).toEqual([0]);
-    expect(lideres([5, 5, 1])).toEqual([0, 1]);
   });
 
-  it("não destaca com um valor só, todos iguais ou null", () => {
-    expect(lideres([3])).toEqual([]);
+  it("destaca o menor quando menor é melhor (posição de ranking)", () => {
+    expect(lideres([3, 5, 4], true)).toEqual([0]);
+    expect(lideres([2, 1, 3], true)).toEqual([1]);
+  });
+
+  it("destaca empate parcial em primeiro (3 itens, um menor)", () => {
+    expect(lideres([5, 5, 1])).toEqual([0, 1]);
+    expect(lideres([8, 3, 8, 2])).toEqual([0, 2]);
+  });
+
+  it("não destaca empate total", () => {
     expect(lideres([3, 3])).toEqual([]);
+    expect(lideres([7, 7, 7])).toEqual([]);
+    expect(lideres([1, 1, 1], true)).toEqual([]);
+  });
+
+  it("não destaca com menos de 2 valores finitos", () => {
+    expect(lideres([])).toEqual([]);
+    expect(lideres([3])).toEqual([]);
     expect(lideres([null, null])).toEqual([]);
     expect(lideres([null, 2])).toEqual([]);
+    expect(lideres([undefined, 4])).toEqual([]);
+    expect(lideres([NaN, Infinity, 9])).toEqual([]);
+  });
+
+  it("ignora null/undefined e ainda destaca entre os válidos", () => {
+    expect(lideres([null, 4, 9, undefined])).toEqual([2]);
+    expect(lideres([null, 2, undefined, 2, 1])).toEqual([1, 3]);
+  });
+
+  it("não destaca quando o maior é ≤ 0 (contagem/% com ausência)", () => {
+    expect(lideres([0, 0, 0])).toEqual([]);
+    expect(lideres([-1, -5, 0])).toEqual([]);
+    expect(lideres([-3, -1, -8])).toEqual([]);
+    // Em posição (menor é melhor), 1 continua sendo líder mesmo com zeros.
+    expect(lideres([0, 2, 3], true)).toEqual([0]);
+  });
+});
+
+describe("célula líder (HTML)", () => {
+  it("expõe título Maior valor / Melhor posição", () => {
+    expect(tituloLider()).toBe("Maior valor");
+    expect(tituloLider(false)).toBe("Maior valor");
+    expect(tituloLider(true)).toBe("Melhor posição");
+  });
+
+  it("monta classe, title e sr-only só no líder", () => {
+    const lider = celulaLider("num", "São Paulo", "1.234", true);
+    expect(lider).toContain('class="num cmp-lider"');
+    expect(lider).toContain('title="Maior valor"');
+    expect(lider).toContain('data-rotulo="São Paulo"');
+    expect(lider).toContain(
+      '>1.234<span class="sr-only"> (destaque)</span></td>',
+    );
+
+    const posicao = celulaLider("num", "Rio", "1º", true, true);
+    expect(posicao).toContain('title="Melhor posição"');
+    expect(posicao).toContain("cmp-lider");
+
+    const comum = celulaLider("num cmp-tipo", 'A "B"', "10%", false);
+    expect(comum).toBe(
+      '<td class="num cmp-tipo" data-rotulo="A &quot;B&quot;">10%</td>',
+    );
+    expect(comum).not.toContain("cmp-lider");
+    expect(comum).not.toContain("title=");
+    expect(comum).not.toContain("sr-only");
   });
 });
 
@@ -223,6 +305,31 @@ describe("métricas com os dados reais", () => {
     }
     for (let i = 1; i < linhas.length; i++)
       expect(linhas[i - 1]!.maior).toBeGreaterThanOrEqual(linhas[i]!.maior);
+  });
+
+  it("destaca o líder no HTML do comparador de municípios", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparador(raiz, dados, ["3550308", "3304557"]);
+      const h = html();
+      expect(h).toContain("cmp-tabela");
+      expect(h).toContain("cmp-lider");
+      expect(h).toContain('title="Maior valor"');
+      expect(h).toContain('title="Melhor posição"');
+      expect(h).toMatch(
+        /Total de veículos<\/th><td class="num cmp-lider" title="Maior valor"/,
+      );
+      expect(h).toMatch(
+        /Posição no Brasil \(total\)<\/th><td class="num cmp-lider" title="Melhor posição"/,
+      );
+      expect(h).toContain('<span class="sr-only"> (destaque)</span>');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

@@ -37,6 +37,7 @@ import {
   dadosDoItem,
   distribuicaoRegioes,
   hashCompararMM,
+  celulaLider,
   hashCompararMMAtualizarItens,
   inverterOrdem,
   lideres,
@@ -458,18 +459,10 @@ function celulas(
   classe = "",
 ): string {
   const lid = new Set(lideres(valores, menorMelhor));
+  const base = classe ? `num ${classe}` : "num";
   return textos
-    .map(
-      (t, i) =>
-        '<td class="num' +
-        (classe ? " " + classe : "") +
-        (lid.has(i) ? " cmp-lider" : "") +
-        '" data-rotulo="' +
-        esc(cols[i]!.item.nome) +
-        '">' +
-        t +
-        (lid.has(i) ? '<span class="sr-only"> (destaque)</span>' : "") +
-        "</td>",
+    .map((t, i) =>
+      celulaLider(base, cols[i]!.item.nome, t, lid.has(i), menorMelhor),
     )
     .join("");
 }
@@ -707,12 +700,8 @@ function secaoRegioes(
         l.valores
           .map((v, i) => {
             const largura = maior > 0 ? ((v.pct ?? 0) / maior) * 100 : 0;
-            return (
-              '<td class="num cmp-tipo' +
-              (lid.has(i) ? " cmp-lider" : "") +
-              '" data-rotulo="' +
-              esc(cols[i]!.item.nome) +
-              '"><span class="cmp-tipo-pct">' +
+            const conteudo =
+              '<span class="cmp-tipo-pct">' +
               fracao(v.pct) +
               '</span> <span class="cmp-tipo-qtd">' +
               formatarInteiro(v.qtd) +
@@ -720,7 +709,12 @@ function secaoRegioes(
               largura.toFixed(1) +
               "%;background:" +
               cols[i]!.cor +
-              '"></span></span></td>'
+              '"></span></span>';
+            return celulaLider(
+              "num cmp-tipo",
+              cols[i]!.item.nome,
+              conteudo,
+              lid.has(i),
             );
           })
           .join("") +
