@@ -2912,9 +2912,10 @@ button.cmp-exemplo {
 }
 
 /* Estrela compacta na coluna Município: ícone só, sem inflar a linha.
-   Ranking (#/ranking/municipios) e tabelas de #/estado / #/regiao. */
+   Ranking (#/ranking/municipios), #/estado / #/regiao e #/marca / #/modelo. */
 .rm-tabela tbody th .btn-favorito,
-.lug-tabela-municipios tbody th .btn-favorito {
+.lug-tabela-municipios tbody th .btn-favorito,
+.mm-tabela-municipios tbody th .btn-favorito {
   text-decoration: none;
   padding: 0.05rem;
   margin-left: 0.1rem;
@@ -2924,12 +2925,14 @@ button.cmp-exemplo {
 }
 
 .rm-tabela tbody th .btn-favorito:hover,
-.lug-tabela-municipios tbody th .btn-favorito:hover {
+.lug-tabela-municipios tbody th .btn-favorito:hover,
+.mm-tabela-municipios tbody th .btn-favorito:hover {
   background: var(--cor-superficie-2);
 }
 
 .rm-tabela tbody th .btn-favorito .favorito-icone,
-.lug-tabela-municipios tbody th .btn-favorito .favorito-icone {
+.lug-tabela-municipios tbody th .btn-favorito .favorito-icone,
+.mm-tabela-municipios tbody th .btn-favorito .favorito-icone {
   width: 13px;
   height: 13px;
 }
