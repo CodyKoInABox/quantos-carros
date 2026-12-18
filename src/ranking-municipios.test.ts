@@ -24,6 +24,7 @@ import {
   ehRotaRankingMunicipios,
   eletricosPorCodigo,
   filtrarLinhasRanking,
+  textoContagemRankingMunicipios,
   hashRankingMunicipios,
   hashTipoRankingMunicipios,
   hrefRankingTipoVeiculo,
@@ -941,6 +942,36 @@ describe("filtrarLinhasRanking", () => {
     const csv = csvRankingMunicipios({ linhas: filtradas, semValor: [] }, e);
     const linha = csv.slice(1).trimEnd().split("\r\n")[1]!;
     expect(linha.startsWith(String(filtradas[0]!.posicao) + ";")).toBe(true);
+  });
+
+  it("aceita município + UF com termos não contíguos (ex.: sao jose sc)", () => {
+    const brasil = montarRankingMunicipios(dados, estado());
+    const sj = filtrarLinhasRanking(brasil.linhas, {
+      consulta: "sao jose sc",
+    });
+    expect(sj.length).toBeGreaterThan(0);
+    expect(sj.every((l) => l.uf === "SC")).toBe(true);
+    expect(sj.every((l) => /jos[eé]/i.test(l.nome))).toBe(true);
+    for (const l of sj) {
+      expect(l.posicao).toBe(
+        brasil.linhas.find((x) => x.codigo === l.codigo)!.posicao,
+      );
+    }
+  });
+
+  it("texto da contagem com e sem filtro", () => {
+    expect(textoContagemRankingMunicipios(50, 5570, 5570, false)).toBe(
+      "Mostrando 50 de 5.570 municípios",
+    );
+    expect(textoContagemRankingMunicipios(1, 1, 1, false)).toBe(
+      "Mostrando 1 de 1 município",
+    );
+    expect(textoContagemRankingMunicipios(2, 2, 5570, true)).toBe(
+      "Mostrando 2 de 5.570 municípios",
+    );
+    expect(textoContagemRankingMunicipios(0, 0, 5570, true)).toBe(
+      "Nenhum município corresponde a este filtro",
+    );
   });
 });
 

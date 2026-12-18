@@ -412,11 +412,11 @@ export function montarDadosCartaoRankingEstados(
   const tipos = opcoes.tipos ?? [];
   const top = linhas.slice(0, TOP_N);
   const max = Math.max(0, ...top.map((l) => l.valor ?? 0));
-  const itens: ItemCartaoRanking[] = top.map((l, i) => {
+  const itens: ItemCartaoRanking[] = top.map((l) => {
     const valor = l.valor ?? 0;
     const fracao = max > 0 ? Math.min(1, Math.max(0, valor / max)) : 0;
     return {
-      posicao: i + 1,
+      posicao: l.posicao,
       nome: l.nome,
       detalhe: l.uf,
       valorTexto: formatarValorLinhaEstado(valor, estado, tipos),

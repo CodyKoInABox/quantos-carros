@@ -2769,7 +2769,8 @@ button.cmp-exemplo {
   min-width: 0;
 }
 
-.ranking-mun-controles #rm-busca {
+.ranking-mun-controles #rm-busca,
+.ranking-mun-controles #re-busca {
   flex: 1 1 10rem;
   min-width: 8rem;
   max-width: 18rem;
