@@ -100,6 +100,13 @@ export const SLUG_SEM_RESTRICAO_PRESET = "sem-restricao";
 export const SLUG_JUDICIAL_PRESET = "restricao-judical";
 
 /**
+ * Benefício tributário (restrição de beneficiário tributário) em
+ * `dim/meta.json` → `restricao`.
+ */
+export const SLUG_BENEFICIO_TRIBUTARIO_PRESET =
+  "restricao-beneficiario-tributario";
+
+/**
  * Cor branca em `dim/meta.json` → `cor` (`branca`).
  * Mesmo alvo do cartão “Mais veículos brancos (%)” dos Destaques.
  */
@@ -333,6 +340,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "restricao", valor: SLUG_JUDICIAL_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "beneficio-tributario",
+    rotulo: "Benefício tributário (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "restricao",
+        valor: SLUG_BENEFICIO_TRIBUTARIO_PRESET,
+      },
     },
     periodo: PERIODO_ATUAL,
   },
