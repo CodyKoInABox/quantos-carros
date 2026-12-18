@@ -207,7 +207,7 @@ describe("página sobre", () => {
 
   it("menciona filtros UF/favoritas em marca/modelo, Só exclusivas no município, país e top 25/CSV em exclusivos", () => {
     expect(html).toContain(
-      "na lista completa de cidades (Ver todas as N cidades), filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas —, respeitando ?com_modelo=1; ?ord= na URL), filtros Estado (UF) e Só favoritas",
+      "na lista completa de cidades (Ver todas as N cidades), filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas —, respeitando ?com_modelo=1; ?ord= na URL), estrela compacta (soIcone) ao lado de cada município, filtros Estado (UF) e Só favoritas",
     );
     expect(html).toContain("Ver todas as marcas e Ver todos os modelos");
     expect(html).toContain(
@@ -573,7 +573,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, brancos e pesados em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, brancos, pretos, prata e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
     expect(html).toContain("Mais veículos flex (%)");
@@ -590,6 +590,9 @@ describe("página sobre", () => {
     expect(html).toContain("Mais veículos com restrição de roubo/furto (%)");
     expect(html).toContain("Mais veículos sem restrição (%)");
     expect(html).toContain("Mais veículos brancos (%)");
+    expect(html).toContain("Mais veículos pretos (%)");
+    expect(html).toContain("Mais veículos prata (%)");
+    expect(html).toContain("tema perfil-restricoes");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
   });
 
@@ -721,18 +724,24 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos <kbd>f</kbd> e <kbd>Esc</kbd>");
   });
 
-  it("menciona presets Flex, Gasolina, Etanol, Financiados, Coleção, Roubo/furto, Sem restrição e Judicial no mapa (18 no total)", () => {
+  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Brancos, Pretos e Prata no mapa (22 no total)", () => {
     expect(html).toContain("Diesel (% da frota)");
     expect(html).toContain("Alta potência (200+ cv)");
     expect(html).toContain("Flex (%)");
     expect(html).toContain("Gasolina (%)");
     expect(html).toContain("Etanol (%)");
+    expect(html).toContain("GNV (%)");
     expect(html).toContain("Financiados (%)");
     expect(html).toContain("Coleção (%)");
     expect(html).toContain("Roubo/furto (%)");
     expect(html).toContain("Sem restrição (%)");
     expect(html).toContain("Judicial (%)");
-    expect(html).toContain("18 no total");
+    expect(html).toContain("Brancos (%)");
+    expect(html).toContain("Pretos (%)");
+    expect(html).toContain("Prata (%)");
+    expect(html).toContain("22 no total");
+    expect(html).toContain("validados contra dim/meta.json");
+    expect(html).not.toContain("18 no total");
     expect(html).not.toContain("14 no total");
     expect(html).not.toContain("16 no total");
     expect(html).not.toContain("12 no total");
@@ -773,13 +782,33 @@ describe("página sobre", () => {
   it("menciona ordenação clicável e CSV na lista completa de cidades em marca/modelo", () => {
     expect(html).toContain("Ver todas as N cidades");
     expect(html).toContain(
-      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas —, respeitando ?com_modelo=1; ?ord= na URL), filtros Estado (UF) e Só favoritas",
+      "filtro instantâneo por cidade/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo e Limpar filtro; ?q= via replaceState, preservando ?com_modelo=1), ordenação clicável nos cabeçalhos (com Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas —, respeitando ?com_modelo=1; ?ord= na URL), estrela compacta (soIcone) ao lado de cada município, filtros Estado (UF) e Só favoritas",
     );
   });
 
   it("menciona Copiar resumo em Exclusivos respeitando abas e ?com_modelo=1", () => {
     expect(html).toContain(
       "Copiar resumo e Marca aleatória nunca misturam os dois; o Copiar resumo respeita ?com_modelo=1",
+    );
+  });
+
+  it("menciona estrela compacta (soIcone) nas listas de cidades do site", () => {
+    expect(html).toContain("estrela compacta");
+    expect(html).toContain("soIcone");
+    expect(html).toContain("aria-label contextual");
+    expect(html).toContain("oculta em @media print");
+    expect(html).toContain(
+      "em #/comparar, as fichas têm estrela compacta de favoritar/desfavoritar",
+    );
+    expect(html).toContain(
+      "com estrela compacta (soIcone) ao lado de cada cidade",
+    );
+    expect(html).toContain("Cidades de porte parecido com estrela compacta");
+    expect(html).toContain(
+      "nas linhas de municípios dos cartões, estrela compacta de favoritar",
+    );
+    expect(html).toContain(
+      "estrela compacta (soIcone) em cada município da tabela de cidades, Carros e Motos separados",
     );
   });
 
