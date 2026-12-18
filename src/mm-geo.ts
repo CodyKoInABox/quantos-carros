@@ -14,7 +14,94 @@ import {
   regiaoDaUf,
   type Regiao,
 } from "./regiao-estado";
-import { slugNome } from "./rotas";
+import { hashMarca, hashModelo, slugNome } from "./rotas";
+
+/** Escopo da URL da lista completa de cidades (`#/marca` ou `#/modelo`). */
+export type EscopoUrlMmCidades =
+  | { tipo: "marca"; marca: string }
+  | { tipo: "modelo"; marca: string; modelo: string };
+
+/** Limite da busca textual na URL (mesmo teto de destaques / rankings). */
+export const MAX_BUSCA_MM_CIDADES = 80;
+
+function partesHash(hash: string): [string, string] {
+  const i = hash.indexOf("?");
+  return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
+}
+
+/** Path canônico (`#/marca/<slug>` ou `#/modelo/<marca>/<modelo>`) a partir do escopo. */
+export function pathMmCidades(escopo: EscopoUrlMmCidades): string {
+  return escopo.tipo === "marca"
+    ? hashMarca(escopo.marca)
+    : hashModelo(escopo.marca, escopo.modelo);
+}
+
+/**
+ * O hash é `#/marca/<slug>` ou `#/modelo/<marca>/<modelo>`? Ignora query
+ * (`?q=`, `?com_modelo=1`, …).
+ */
+export function ehRotaMmCidades(hash: string): boolean {
+  const path = partesHash(hash)[0];
+  return (
+    /^#\/marca\/[a-z0-9-]+\/?$/i.test(path) ||
+    /^#\/modelo\/[a-z0-9-]+\/[a-z0-9-]+\/?$/i.test(path)
+  );
+}
+
+/**
+ * Lê a busca textual do hash (`?q=`). Trim de espaços; vazia quando ausente
+ * ou só whitespace. Fora de `#/marca` / `#/modelo`, devolve `""`.
+ */
+export function lerBuscaMmCidades(hash: string): string {
+  if (!ehRotaMmCidades(hash)) return "";
+  return (new URLSearchParams(partesHash(hash)[1]).get("q") ?? "")
+    .trim()
+    .slice(0, MAX_BUSCA_MM_CIDADES);
+}
+
+/**
+ * Hash canônico de `#/marca/<slug>` ou `#/modelo/<marca>/<modelo>` com busca
+ * textual opcional (`?q=` omitido quando vazio após trim). Preserva os demais
+ * query params de `hashAtual` quando o path for o mesmo (ex.: `?com_modelo=1`).
+ */
+export function hashMmCidades(
+  escopo: EscopoUrlMmCidades,
+  q: string = "",
+  hashAtual: string = "",
+): string {
+  const base = pathMmCidades(escopo);
+  const pathAtual = partesHash(hashAtual)[0].replace(/\/$/, "");
+  const mesmaRota = pathAtual.toLowerCase() === base.toLowerCase();
+  const p = new URLSearchParams(mesmaRota ? partesHash(hashAtual)[1] : "");
+  const busca = q.trim().slice(0, MAX_BUSCA_MM_CIDADES);
+  if (busca) p.set("q", busca);
+  else p.delete("q");
+  const qs = p.toString().replace(/\+/g, "%20");
+  return base + (qs ? "?" + qs : "");
+}
+
+/**
+ * Atualiza o hash de `#/marca` / `#/modelo` via `history.replaceState` (não
+ * `pushState`, para não poluir o histórico ao digitar letra a letra).
+ * Retorna o hash canônico; só chama `replaceState` se mudou.
+ */
+export function sincronizarUrlMmCidades(
+  escopo: EscopoUrlMmCidades,
+  q: string,
+  deps: {
+    hashAtual: string;
+    replaceState: (data: unknown, unused: string, url: string) => void;
+  } = {
+    hashAtual: typeof location !== "undefined" ? location.hash : "",
+    replaceState: (data, unused, url) => {
+      history.replaceState(data, unused, url);
+    },
+  },
+): string {
+  const novo = hashMmCidades(escopo, q, deps.hashAtual);
+  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  return novo;
+}
 
 export const REGIOES: Record<string, string> = {
   "1": "Norte",

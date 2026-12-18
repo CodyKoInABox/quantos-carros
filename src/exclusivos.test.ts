@@ -41,6 +41,7 @@ import {
   hashExclusivosEstado,
   lerCategoriaExclusivos,
   lerEstadoExclusivos,
+  sincronizarUrlExclusivos,
   botaoSortearDueloExclusivos,
   linkCompararTopExclusivos,
   linkCompararTopModelosExclusivos,
@@ -371,6 +372,196 @@ describe("rota #/exclusivos", () => {
     expect(lerRota("#/exclusivos?cat=porsche")).toEqual({
       pagina: "exclusivos",
     });
+  });
+});
+
+describe("busca textual na URL (#/exclusivos ?q=)", () => {
+  it("lê ?q= isolado, com trim e combinado com outros params", () => {
+    expect(lerEstadoExclusivos("#/exclusivos").busca).toBe("");
+    expect(lerEstadoExclusivos("#/exclusivos?q=ferrari").busca).toBe("ferrari");
+    expect(lerEstadoExclusivos("#/exclusivos?q=%20ducati%20").busca).toBe(
+      "ducati",
+    );
+    expect(
+      lerEstadoExclusivos("#/exclusivos?cat=superesportivos&q=ferrari").busca,
+    ).toBe("ferrari");
+    expect(
+      lerEstadoExclusivos(
+        "#/exclusivos?cat=motos-exclusivas&com_modelo=1&q=ducati",
+      ).busca,
+    ).toBe("ducati");
+    expect(lerEstadoExclusivos("#/marca/volkswagen?q=sp").busca).toBe("");
+    expect(lerEstadoExclusivos("#/exclusivos?q=").busca).toBe("");
+    expect(lerEstadoExclusivos("#/exclusivos?q=+++").busca).toBe("");
+    expect(ehRotaExclusivos("#/exclusivos?q=ferrari")).toBe(true);
+  });
+
+  it("hash omite ?q= vazio e preserva demais params (cat, com_modelo, pais)", () => {
+    expect(
+      hashExclusivosEstado({ ...ESTADO_EXCLUSIVOS_PADRAO, busca: "" }),
+    ).toBe("#/exclusivos");
+    expect(
+      hashExclusivosEstado({ ...ESTADO_EXCLUSIVOS_PADRAO, busca: "   " }),
+    ).toBe("#/exclusivos");
+    expect(
+      hashExclusivosEstado({ ...ESTADO_EXCLUSIVOS_PADRAO, busca: "ferrari" }),
+    ).toBe("#/exclusivos?q=ferrari");
+    expect(
+      hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        busca: "alto luxo",
+      }),
+    ).toBe("#/exclusivos?q=alto%20luxo");
+    expect(
+      hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria: "superesportivos",
+        comModelo: true,
+        busca: "ferrari",
+      }),
+    ).toBe("#/exclusivos?cat=superesportivos&q=ferrari&com_modelo=1");
+    expect(
+      hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria: "motos-exclusivas",
+        pais: "italia",
+        busca: "ducati",
+      }),
+    ).toBe("#/exclusivos?cat=motos-exclusivas&q=ducati&pais=italia");
+    expect(
+      hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria: "motos-exclusivas",
+        comModelo: true,
+        busca: "",
+      }),
+    ).toBe("#/exclusivos?cat=motos-exclusivas&com_modelo=1");
+  });
+
+  it("ida e volta: lerEstado + hash com ?q=", () => {
+    for (const q of ["", "ferrari", "alto luxo"] as const) {
+      const hash = hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        busca: q,
+      });
+      expect(lerEstadoExclusivos(hash).busca).toBe(q.trim());
+      expect(lerRota(hash)).toEqual({ pagina: "exclusivos" });
+    }
+    const motos = hashExclusivosEstado({
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      categoria: "motos-exclusivas",
+      busca: "ducati",
+      comModelo: true,
+    });
+    expect(lerEstadoExclusivos(motos)).toMatchObject({
+      categoria: "motos-exclusivas",
+      busca: "ducati",
+      comModelo: true,
+    });
+  });
+
+  it("carregamento inicial: ?q= filtra o catálogo na aba ativa (carros ≠ motos)", () => {
+    const qCarros = lerEstadoExclusivos("#/exclusivos?q=ferrari").busca;
+    expect(qCarros).toBe("ferrari");
+    const carros = filtrarOrdenarExclusivos(montarExclusivos(indice, "todas"), {
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      busca: qCarros,
+    });
+    expect(carros.marcas.map((m) => m.slug)).toEqual(["ferrari"]);
+    expect(
+      carros.marcas.every(
+        (m) => tipoExclusivoDaCategoria(m.categoria) === "carros",
+      ),
+    ).toBe(true);
+
+    const estMotos = lerEstadoExclusivos(
+      "#/exclusivos?cat=motos-exclusivas&q=ducati",
+    );
+    expect(estMotos.categoria).toBe("motos-exclusivas");
+    expect(estMotos.busca).toBe("ducati");
+    const motos = filtrarOrdenarExclusivos(
+      montarExclusivos(indice, "motos-exclusivas"),
+      estMotos,
+    );
+    expect(motos.marcas.map((m) => m.slug)).toEqual(["ducati"]);
+    expect(
+      motos.marcas.every(
+        (m) => tipoExclusivoDaCategoria(m.categoria) === "motos",
+      ),
+    ).toBe(true);
+
+    // ?q=ferrari na aba motos não mistura carros (recorte já é só motos).
+    const ferrariNasMotos = filtrarOrdenarExclusivos(
+      montarExclusivos(indice, "motos-exclusivas"),
+      { ...ESTADO_EXCLUSIVOS_PADRAO, busca: "ferrari" },
+    );
+    expect(ferrariNasMotos.marcas).toEqual([]);
+
+    // Sem ?q=, o catálogo da aba permanece completo.
+    expect(
+      filtrarOrdenarExclusivos(
+        montarExclusivos(indice, "todas"),
+        ESTADO_EXCLUSIVOS_PADRAO,
+      ).marcas.length,
+    ).toBe(montarExclusivos(indice, "todas").marcas.length);
+  });
+
+  it("sincronizarUrlExclusivos usa replaceState e não reescreve se igual", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const hash = sincronizarUrlExclusivos(
+      { ...ESTADO_EXCLUSIVOS_PADRAO, busca: "ferrari" },
+      { hashAtual: "#/exclusivos", replaceState },
+    );
+    expect(hash).toBe("#/exclusivos?q=ferrari");
+    expect(calls).toEqual(["#/exclusivos?q=ferrari"]);
+
+    calls.length = 0;
+    sincronizarUrlExclusivos(
+      { ...ESTADO_EXCLUSIVOS_PADRAO, busca: "ferrari" },
+      { hashAtual: "#/exclusivos?q=ferrari", replaceState },
+    );
+    expect(calls).toEqual([]);
+
+    sincronizarUrlExclusivos(
+      {
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria: "motos-exclusivas",
+        comModelo: true,
+        busca: "",
+      },
+      {
+        hashAtual: "#/exclusivos?cat=motos-exclusivas&com_modelo=1&q=ducati",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual(["#/exclusivos?cat=motos-exclusivas&com_modelo=1"]);
+  });
+
+  it("?q= nunca mistura carros e motos ao serializar a aba ativa", () => {
+    const carros = hashExclusivosEstado({
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      busca: "ferrari",
+    });
+    expect(carros).toBe("#/exclusivos?q=ferrari");
+    expect(lerEstadoExclusivos(carros).categoria).toBe("todas");
+    expect(ehCategoriaMoto(lerEstadoExclusivos(carros).categoria)).toBe(false);
+
+    const motos = hashExclusivosEstado({
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      categoria: "motos-exclusivas",
+      busca: "ducati",
+    });
+    expect(motos).toBe("#/exclusivos?cat=motos-exclusivas&q=ducati");
+    expect(ehCategoriaMoto(lerEstadoExclusivos(motos).categoria)).toBe(true);
+
+    // Troca de aba via hashExclusivos reinicia a busca (sem carregar q da outra aba).
+    expect(hashExclusivos("motos-exclusivas")).toBe(
+      "#/exclusivos?cat=motos-exclusivas",
+    );
+    expect(hashExclusivos("todas")).toBe("#/exclusivos");
   });
 });
 

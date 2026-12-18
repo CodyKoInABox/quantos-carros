@@ -273,6 +273,41 @@ describe("rotas territoriais com ?q=", () => {
   });
 });
 
+describe("rotas de marca, modelo e exclusivos com ?q=", () => {
+  it("aceita ?q= em #/marca e #/modelo (com e sem ?com_modelo=1)", () => {
+    expect(lerRota("#/marca/volkswagen?q=sp")).toEqual({
+      pagina: "marca",
+      marca: "volkswagen",
+    });
+    expect(lerRota("#/marca/bugatti?com_modelo=1&q=sp")).toEqual({
+      pagina: "marca",
+      marca: "bugatti",
+    });
+    expect(lerRota("#/modelo/chevrolet/onix?q=curitiba")).toEqual({
+      pagina: "modelo",
+      marca: "chevrolet",
+      modelo: "onix",
+    });
+    expect(lerRota("#/modelo/chevrolet/onix?com_modelo=1&q=curitiba")).toEqual({
+      pagina: "modelo",
+      marca: "chevrolet",
+      modelo: "onix",
+    });
+  });
+
+  it("aceita ?q= em #/exclusivos (aba carros e motos)", () => {
+    expect(lerRota("#/exclusivos?q=ferrari")).toEqual({
+      pagina: "exclusivos",
+    });
+    expect(lerRota("#/exclusivos?cat=motos-exclusivas&q=ducati")).toEqual({
+      pagina: "exclusivos",
+    });
+    expect(
+      lerRota("#/exclusivos?cat=superesportivos&com_modelo=1&q=ferrari"),
+    ).toEqual({ pagina: "exclusivos" });
+  });
+});
+
 describe("rota #/exclusivos", () => {
   it("lê a página de exclusivos", () => {
     expect(lerRota("#/exclusivos")).toEqual({ pagina: "exclusivos" });

@@ -697,6 +697,29 @@ export function hashExclusivos(
   return hashExclusivosEstado({ ...ESTADO_EXCLUSIVOS_PADRAO, categoria });
 }
 
+/**
+ * Atualiza o hash de `#/exclusivos` via `history.replaceState` (não
+ * `pushState`, para não poluir o histórico ao digitar letra a letra).
+ * Retorna o hash canônico; só chama `replaceState` se mudou.
+ * `?q=` atua só na aba ativa (carros ou motos) — o estado já carrega `cat`.
+ */
+export function sincronizarUrlExclusivos(
+  estado: EstadoExclusivos,
+  deps: {
+    hashAtual: string;
+    replaceState: (data: unknown, unused: string, url: string) => void;
+  } = {
+    hashAtual: typeof location !== "undefined" ? location.hash : "",
+    replaceState: (data, unused, url) => {
+      history.replaceState(data, unused, url);
+    },
+  },
+): string {
+  const novo = hashExclusivosEstado(estado);
+  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  return novo;
+}
+
 function mapaMarcas(indice: IndiceMM): Map<string, Marca> {
   const m = new Map<string, Marca>();
   for (const marca of indice.marcas) m.set(marca.slug, marca);

@@ -96,7 +96,8 @@ export function lerRota(
     hash.split("?")[0]!,
   );
   if (m) return { pagina: "municipio", codigo: m[1]! };
-  // Aceita query (`?com_modelo=1`); a lógica do filtro fica em pagina-mm.ts.
+  // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em mm-geo.ts /
+  // pagina-mm.ts (lista completa de cidades).
   const ma = /^#\/marca\/([a-z0-9-]+)\/?$/.exec(hash.split("?")[0]!);
   if (ma) return { pagina: "marca", marca: ma[1]! };
   const mo = /^#\/modelo\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/.exec(
@@ -113,7 +114,8 @@ export function lerRota(
   // Aceita query (`?uf=`, `?regiao=`, `?tema=`, `?q=`); a lógica do filtro fica em destaques.ts.
   if (/^#\/destaques\/?$/i.test(hash.split("?")[0]!))
     return { pagina: "destaques" };
-  // Aceita query (`?cat=`); a lógica do filtro fica em exclusivos.ts.
+  // Aceita query (`?cat=`, `?q=`, `?pais=`, `?com_modelo=1`); a lógica fica
+  // em exclusivos.ts / pagina-exclusivos.ts (?q= só na aba ativa).
   if (/^#\/exclusivos\/?$/i.test(hash.split("?")[0]!))
     return { pagina: "exclusivos" };
   if (/^#\/sobre\/?$/i.test(hash)) return { pagina: "sobre" };
