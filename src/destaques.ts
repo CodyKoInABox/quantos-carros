@@ -113,6 +113,7 @@ export type IdCartaoDestaque =
   | "gasolina"
   | "alta-potencia"
   | "colecao"
+  | "carga"
   | "alienacao-fiduciaria"
   | "restricao-judicial"
   | "restricao-roubo-furto"
@@ -176,6 +177,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   { id: "gasolina", tema: "combustivel", secao: "evolucao" },
   { id: "alta-potencia", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "colecao", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "carga", tema: "perfil-restricoes", secao: "evolucao" },
   {
     id: "alienacao-fiduciaria",
     tema: "perfil-restricoes",
@@ -539,6 +541,10 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "veículos de coleção",
     ],
   },
+  carga: {
+    titulo: "Mais veículos de carga (%)",
+    sinonimos: ["carga", "frete", "transporte", "espécie"],
+  },
   "alienacao-fiduciaria": {
     titulo: "Mais veículos financiados (alienação fiduciária, %)",
     sinonimos: ["financiados", "alienação fiduciária", "financiamento"],
@@ -712,6 +718,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.altaPotencia);
     case "colecao":
       return textoMunicipiosBusca(d.colecao);
+    case "carga":
+      return textoMunicipiosBusca(d.carga);
     case "alienacao-fiduciaria":
       return textoMunicipiosBusca(d.alienacaoFiduciaria);
     case "restricao-judicial":
@@ -1105,6 +1113,12 @@ export interface DestaquesCalculados {
    */
   colecao: RecordeMunicipio[];
   /**
+   * Mais veículos de carga (%) — categoria `carga` em espécie (≥ 50 mil hab.).
+   * Denominador = frota total da dimensão espécie (todas as categorias,
+   * inclusive sem informação), igual ao critério de combustível/cor/eixos.
+   */
+  carga: RecordeMunicipio[];
+  /**
    * Mais veículos financiados (alienação fiduciária, %) — categoria
    * `alienacao-fiduciaria` em restrição (≥ 50 mil hab.). Denominador = frota
    * real (`TOTAL`), não a soma das colunas de restrição (um veículo pode ter
@@ -1224,7 +1238,7 @@ export interface ExtrasDestaques {
   combustivel?: ExtrasRanking["combustivel"];
   /** Potência por município (`dim/mapa/potencia.json`). */
   potencia?: ExtraMapaDim;
-  /** Espécie por município (`dim/mapa/especie.json`). */
+  /** Espécie por município (`dim/mapa/especie.json`) — cartões coleção / carga. */
   especie?: ExtraMapaDim;
   /** Restrição por município (`dim/mapa/restricao.json`). */
   restricao?: ExtraMapaDim;
@@ -1324,16 +1338,19 @@ export function linkMapaCaminhonetesPct(
 /**
  * Link do mapa numa dimensão densa (ex.: `?dim=potencia&valor=201-300`).
  * Usado pelos cartões sem indicador dedicado no ranking de municípios.
+ * Com `metrica: "pct"`, abre na métrica "% da frota" (ex.: cartão carga).
  */
 export function linkMapaDimensao(
   pathname: string,
   dim: string,
   valor: string,
   filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+  metrica?: "pct",
 ): string {
   const p = new URLSearchParams();
   p.set("dim", dim);
   p.set("valor", valor);
+  if (metrica === "pct") p.set("metrica", "pct");
   anexarFocoMapa(p, filtro);
   return `${pathname}?${p.toString()}`;
 }
@@ -1515,6 +1532,9 @@ export const SLUG_ALTA_POTENCIA_MAPA = "201-300";
 
 /** Espécie Coleção (placa preta / antigomobilismo) em `dim/meta.json`. */
 export const SLUG_COLECAO = "colecao";
+
+/** Espécie Carga em `dim/meta.json` → dimensão `especie`. */
+export const SLUG_CARGA = "carga";
 
 /** Alienação fiduciária (financiamento) em `dim/meta.json` → `restricao`. */
 export const SLUG_ALIENACAO_FIDUCIARIA = "alienacao-fiduciaria";
@@ -2477,6 +2497,18 @@ export function montarDestaques(
         )
       : [];
 
+  const carga =
+    extras.especie != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.especie.mapa,
+          extras.especie.categorias,
+          [SLUG_CARGA],
+          3,
+          f,
+        )
+      : [];
+
   const alienacaoFiduciaria =
     extras.restricao != null
       ? topPorPctRestricaoSobreFrota(
@@ -2660,6 +2692,7 @@ export function montarDestaques(
     gasolina,
     altaPotencia,
     colecao,
+    carga,
     alienacaoFiduciaria,
     restricaoJudicial,
     restricaoRouboFurto,
