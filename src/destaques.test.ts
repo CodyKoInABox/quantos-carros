@@ -1866,7 +1866,9 @@ describe("crescimento e elétricos", () => {
       SLUGS_GASOLINA,
       3,
     );
-    expect(d.gasolina.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+    expect(d.gasolina.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
 
     const iSp = combustivelMapa.municipios.indexOf(3550308);
     expect(iSp).toBeGreaterThanOrEqual(0);
