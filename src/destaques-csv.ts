@@ -481,6 +481,13 @@ export function csvDestaques(
       "tracao",
       linhasRecorde("Mais veículos de tração (%)", d.tracao, "%", pct),
     );
+  if (d.especial.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "especial",
+      linhasRecorde("Mais veículos especiais (%)", d.especial, "%", pct),
+    );
   if (d.alienacaoFiduciaria.length)
     pushSeVisivel(
       linhas,
