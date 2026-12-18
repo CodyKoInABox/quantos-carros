@@ -10,6 +10,7 @@ import {
   SLUG_ALTA_POTENCIA_PRESET,
   SLUG_BRANCOS_PRESET,
   SLUG_CARGA_PRESET,
+  SLUG_CINZA_PRESET,
   SLUG_COLECAO_PRESET,
   SLUG_DIESEL_PRESET,
   SLUG_ELETRICO_PRESET,
@@ -40,8 +41,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 24 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(24);
+  it("tem 25 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(25);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -68,6 +69,7 @@ describe("PRESETS_MAPA", () => {
       "pretos",
       "prata",
       "vermelhos",
+      "cinza",
       "carga",
     ]);
     for (const p of PRESETS_MAPA) {
@@ -650,6 +652,40 @@ describe("PRESETS_MAPA", () => {
     );
   });
 
+  it("cinza usa cor + slug cinza", () => {
+    expect(DIMENSOES_MAPA).toContain("cor");
+    expect(metaDim.mapa).toContain("cor");
+    expect(SLUG_CINZA_PRESET).toBe("cinza");
+    const cats = metaDim.dimensoes.cor?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_CINZA_PRESET)).toBe(true);
+    const cinza = cats.find((c) => c.slug === SLUG_CINZA_PRESET)!;
+    expect(cinza.rotulo).toBe("Cinza");
+
+    const p = presetPorId("cinza")!;
+    expect(p.rotulo).toBe("Cinza (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_CINZA_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=cor");
+    expect(qs).toContain(`valor=${SLUG_CINZA_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "cor",
+      valor: SLUG_CINZA_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "cinza",
+    );
+  });
+
   it("carga usa especie + slug carga", () => {
     expect(DIMENSOES_MAPA).toContain("especie");
     expect(metaDim.mapa).toContain("especie");
@@ -966,6 +1002,25 @@ describe("presetAtivo", () => {
     expect(presetPorId("vermelhos")).not.toBe(presetPorId("prata"));
   });
 
+  it("reconhece cinza sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_CINZA_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("cinza");
+    expect(presetPorId("cinza")?.id).toBe("cinza");
+    expect(presetPorId("cinza")).not.toBe(presetPorId("brancos"));
+    expect(presetPorId("cinza")).not.toBe(presetPorId("pretos"));
+    expect(presetPorId("cinza")).not.toBe(presetPorId("prata"));
+    expect(presetPorId("cinza")).not.toBe(presetPorId("vermelhos"));
+  });
+
   it("reconhece carga sem ambiguidade", () => {
     expect(
       presetAtivo({
@@ -981,6 +1036,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("carga")?.id).toBe("carga");
     expect(presetPorId("carga")).not.toBe(presetPorId("colecao"));
     expect(presetPorId("carga")).not.toBe(presetPorId("vermelhos"));
+    expect(presetPorId("carga")).not.toBe(presetPorId("cinza"));
     expect(presetPorId("carga")).not.toBe(presetPorId("financiados"));
   });
 
