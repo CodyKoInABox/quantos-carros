@@ -9,6 +9,7 @@ import {
 } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
+import { eModeloSemInformacao } from "./dados-mm";
 import { botaoFavorito } from "./favoritos";
 import { esc } from "./html";
 import {
@@ -1414,6 +1415,162 @@ export function botaoSortearDueloEstadosMM(
     `data-sortear-duelo ` +
     `title="${esc("Sortear dois estados distintos deste recorte para comparar")}" ` +
     `aria-label="${esc("Sortear duelo entre dois estados")}">` +
+    `Sortear duelo</button>`
+  );
+}
+
+/** Mínimo de modelos válidos para "Modelo aleatório" em `#/marca`. */
+export const MIN_MODELO_ALEATORIO_MM = 1;
+
+/** Mínimo de modelos válidos para "Sortear duelo" em `#/marca`. */
+export const MIN_DUELO_MODELOS_MM = 2;
+
+/**
+ * Linha mínima para sorteio de modelos da marca (`id`/`slug` + `nome`).
+ * Aceita o formato de {@link LinhaModeloMarcaMM} (`id` = slug).
+ */
+export type LinhaSorteioModeloMM = {
+  id?: string;
+  slug?: string;
+  nome: string;
+};
+
+function clamparRngModelosMM(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceModelosMM(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngModelosMM(rng) * n));
+}
+
+/**
+ * Modelos elegíveis ao sorteio na seção Modelos da marca: sempre exclui
+ * `"Sem modelo informado"` (mesmo com `?com_modelo=0`), exige slug não vazio
+ * e deduplica por slug (preserva a primeira ocorrência / ordem do recorte).
+ */
+export function modelosElegiveisSorteioMM(
+  linhas: readonly LinhaSorteioModeloMM[],
+): { slug: string; nome: string }[] {
+  const out: { slug: string; nome: string }[] = [];
+  const vistos = new Set<string>();
+  for (const l of linhas) {
+    const slug = (l.slug ?? l.id ?? "").trim();
+    if (!slug || vistos.has(slug)) continue;
+    if (eModeloSemInformacao({ nome: l.nome, slug })) continue;
+    vistos.add(slug);
+    out.push({ slug, nome: l.nome });
+  }
+  return out;
+}
+
+/**
+ * Sorteia um modelo válido do recorte filtrado de `#/marca/<slug>` e devolve
+ * `#/modelo/<marca>/<modelo>` (via {@link hashModelo}).
+ * Sempre exclui `"Sem modelo informado"`. `null` se não houver elegível.
+ * `rng` deve devolver um número em `[0, 1)` (padrão `Math.random`).
+ */
+export function sortearModeloMM(
+  marcaSlug: string,
+  linhas: readonly LinhaSorteioModeloMM[],
+  rng: () => number = Math.random,
+): string | null {
+  const marca = marcaSlug.trim();
+  if (!marca) return null;
+  const elegiveis = modelosElegiveisSorteioMM(linhas);
+  if (elegiveis.length < MIN_MODELO_ALEATORIO_MM) return null;
+  const i = escolherIndiceModelosMM(elegiveis.length, rng);
+  const escolhido = elegiveis[i];
+  if (!escolhido) return null;
+  return hashModelo(marca, escolhido.slug);
+}
+
+/**
+ * Sorteia 2 modelos distintos e válidos e devolve
+ * `#/comparar/modelos?itens=<marca/modelo>,…` (via {@link hashCompararMM}).
+ * Sempre exclui `"Sem modelo informado"`. `null` se houver menos de
+ * {@link MIN_DUELO_MODELOS_MM} elegíveis.
+ */
+export function sortearDueloModelosMM(
+  marcaSlug: string,
+  linhas: readonly LinhaSorteioModeloMM[],
+  rng: () => number = Math.random,
+): string | null {
+  const marca = marcaSlug.trim();
+  if (!marca) return null;
+  const elegiveis = modelosElegiveisSorteioMM(linhas);
+  if (elegiveis.length < MIN_DUELO_MODELOS_MM) return null;
+
+  const i = escolherIndiceModelosMM(elegiveis.length, rng);
+  const primeiro = elegiveis[i]!;
+  const resto = elegiveis.filter((_, j) => j !== i);
+  const j = escolherIndiceModelosMM(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+
+  return hashCompararMM("modelos", [
+    `${marca}/${primeiro.slug}`,
+    `${marca}/${segundo.slug}`,
+  ]);
+}
+
+/** Só exibe "Modelo aleatório" com pelo menos 1 modelo válido. */
+export function temModelosParaAleatoriaMM(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_MODELO_ALEATORIO_MM;
+}
+
+/** Só exibe "Sortear duelo" com pelo menos 2 modelos válidos. */
+export function temModelosParaDueloMM(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_DUELO_MODELOS_MM;
+}
+
+/**
+ * HTML dos botões de sorteio (Modelo aleatório + Sortear duelo) para a
+ * barra de ações de Modelos da marca. Devolve string vazia se nenhum
+ * botão for elegível. Atualize este HTML quando o filtro de busca mudar.
+ */
+export function htmlSorteiosModelosMarcaMM(
+  linhas: readonly LinhaSorteioModeloMM[],
+): string {
+  return botaoModeloAleatorioMM(linhas) + botaoSortearDueloModelosMM(linhas);
+}
+
+/**
+ * Botão discreto "Modelo aleatório" (estilo Copiar link).
+ * Devolve string vazia se não houver modelo válido (sempre excluindo
+ * `"Sem modelo informado"`). Atributo: `data-mm-mod-aleatorio`.
+ */
+export function botaoModeloAleatorioMM(
+  linhas: readonly LinhaSorteioModeloMM[],
+): string {
+  const qtd = modelosElegiveisSorteioMM(linhas).length;
+  if (!temModelosParaAleatoriaMM(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-mm-mod-aleatorio ` +
+    `title="${esc("Abrir um modelo aleatório deste recorte")}" ` +
+    `aria-label="${esc("Modelo aleatório deste recorte")}">` +
+    `Modelo aleatório</button>`
+  );
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Comparar top).
+ * Devolve string vazia se houver menos de 2 modelos válidos (sempre
+ * excluindo `"Sem modelo informado"`). Inclui `data-sortear-duelo` para
+ * o atalho de teclado <kbd>s</kbd>. Atributo: `data-mm-mod-duelo`.
+ */
+export function botaoSortearDueloModelosMM(
+  linhas: readonly LinhaSorteioModeloMM[],
+): string {
+  const qtd = modelosElegiveisSorteioMM(linhas).length;
+  if (!temModelosParaDueloMM(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-mm-mod-duelo ` +
+    `data-sortear-duelo ` +
+    `title="${esc("Sortear dois modelos distintos deste recorte para comparar")}" ` +
+    `aria-label="${esc("Sortear duelo entre dois modelos")}">` +
     `Sortear duelo</button>`
   );
 }
