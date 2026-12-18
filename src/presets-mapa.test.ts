@@ -10,6 +10,7 @@ import {
   SLUG_ADMINISTRATIVA_PRESET,
   SLUG_ALTA_POTENCIA_PRESET,
   SLUG_ARRENDAMENTO_PRESET,
+  SLUG_AZUIS_PRESET,
   SLUG_BENEFICIO_TRIBUTARIO_PRESET,
   SLUG_BRANCOS_PRESET,
   SLUG_CARGA_PRESET,
@@ -46,8 +47,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 30 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(30);
+  it("tem 31 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(31);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -78,6 +79,7 @@ describe("PRESETS_MAPA", () => {
       "prata",
       "vermelhos",
       "cinza",
+      "azuis",
       "carga",
       "mistos",
       "tracao",
@@ -806,6 +808,40 @@ describe("PRESETS_MAPA", () => {
     );
   });
 
+  it("azuis usa cor + slug azul", () => {
+    expect(DIMENSOES_MAPA).toContain("cor");
+    expect(metaDim.mapa).toContain("cor");
+    expect(SLUG_AZUIS_PRESET).toBe("azul");
+    const cats = metaDim.dimensoes.cor?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_AZUIS_PRESET)).toBe(true);
+    const azul = cats.find((c) => c.slug === SLUG_AZUIS_PRESET)!;
+    expect(azul.rotulo).toBe("Azul");
+
+    const p = presetPorId("azuis")!;
+    expect(p.rotulo).toBe("Azuis (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_AZUIS_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=cor");
+    expect(qs).toContain(`valor=${SLUG_AZUIS_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "cor",
+      valor: SLUG_AZUIS_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "azuis",
+    );
+  });
+
   it("carga usa especie + slug carga", () => {
     expect(DIMENSOES_MAPA).toContain("especie");
     expect(metaDim.mapa).toContain("especie");
@@ -1288,6 +1324,26 @@ describe("presetAtivo", () => {
     expect(presetPorId("cinza")).not.toBe(presetPorId("vermelhos"));
   });
 
+  it("reconhece azuis sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_AZUIS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("azuis");
+    expect(presetPorId("azuis")?.id).toBe("azuis");
+    expect(presetPorId("azuis")).not.toBe(presetPorId("brancos"));
+    expect(presetPorId("azuis")).not.toBe(presetPorId("pretos"));
+    expect(presetPorId("azuis")).not.toBe(presetPorId("prata"));
+    expect(presetPorId("azuis")).not.toBe(presetPorId("vermelhos"));
+    expect(presetPorId("azuis")).not.toBe(presetPorId("cinza"));
+  });
+
   it("reconhece carga sem ambiguidade", () => {
     expect(
       presetAtivo({
@@ -1304,6 +1360,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("carga")).not.toBe(presetPorId("colecao"));
     expect(presetPorId("carga")).not.toBe(presetPorId("vermelhos"));
     expect(presetPorId("carga")).not.toBe(presetPorId("cinza"));
+    expect(presetPorId("carga")).not.toBe(presetPorId("azuis"));
     expect(presetPorId("carga")).not.toBe(presetPorId("financiados"));
   });
 
@@ -1496,7 +1553,7 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "cor", valor: "azul" },
+          dimensao: { dim: "cor", valor: "verde" },
         },
         periodo: PERIODO_ATUAL,
       }),
