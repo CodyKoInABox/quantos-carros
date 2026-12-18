@@ -148,10 +148,13 @@ function secaoTop(c: Ctx, tipo: "marca" | "modelo", n: number): string {
   const titulo =
     tipo === "marca" ? "Marcas mais comuns" : "Modelos mais comuns";
   const cmp = linkCompararTopMM(c.indice, tipo, top);
+  const rotuloCmp = cmp
+    ? `Comparar top ${cmp.n} ${tipo === "marca" ? "marcas" : "modelos"}`
+    : "";
   return (
     `<section class="secao"><div class="mm-subcabecalho"><h3>${titulo}</h3>` +
     (cmp
-      ? `<a class="cmp-link-cidade" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
+      ? `<a class="cmp-link-cidade" href="${esc(cmp.href)}">${esc(rotuloCmp)}</a>`
       : "") +
     `</div>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${colunas(c, tipo)}<th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead><tbody>` +

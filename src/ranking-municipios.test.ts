@@ -23,6 +23,7 @@ import {
   ehColunaOrdemMunicipios,
   ehRotaRankingMunicipios,
   eletricosPorCodigo,
+  atalhoCompararTopMunicipiosRanking,
   filtrarLinhasRanking,
   textoContagemRankingMunicipios,
   hashRankingMunicipios,
@@ -45,6 +46,7 @@ import {
   regiaoEfetiva,
   resolverTipoColuna,
   resumirLinhasRanking,
+  rotuloCompararTopMunicipiosRanking,
   rotuloEscopo,
   serializarOrdemMunicipios,
   thTipoRankingMunicipios,
@@ -1901,5 +1903,97 @@ describe("ordenarLinhasRankingMunicipios / proximaOrdemMunicipios", () => {
         porPop.linhas[i]!.populacao,
       );
     }
+  });
+});
+
+describe("atalhoCompararTopMunicipiosRanking", () => {
+  const base = (
+    parcial: Partial<LinhaRankingMunicipio> & { codigo: string },
+  ): LinhaRankingMunicipio => ({
+    nome: parcial.nome ?? parcial.codigo,
+    uf: parcial.uf ?? "SP",
+    populacao: parcial.populacao ?? 1000,
+    total: parcial.total ?? 100,
+    valor: parcial.valor ?? 100,
+    posicao: parcial.posicao ?? 1,
+    ...parcial,
+  });
+
+  it("null / oculto com menos de 2 linhas", () => {
+    expect(atalhoCompararTopMunicipiosRanking([])).toBeNull();
+    expect(
+      atalhoCompararTopMunicipiosRanking([base({ codigo: "3550308" })]),
+    ).toBeNull();
+    expect(rotuloCompararTopMunicipiosRanking(2)).toBe(
+      "Comparar top 2 cidades",
+    );
+    expect(rotuloCompararTopMunicipiosRanking(3)).toBe(
+      "Comparar top 3 cidades",
+    );
+  });
+
+  it("2 cidades: Comparar top 2 cidades", () => {
+    expect(
+      atalhoCompararTopMunicipiosRanking([
+        base({ codigo: "3550308" }),
+        base({ codigo: "3304557" }),
+      ]),
+    ).toEqual({
+      href: "#/comparar?cidades=3550308,3304557",
+      rotulo: "Comparar top 2 cidades",
+    });
+  });
+
+  it("3+: Comparar top 3 cidades e só os 3 primeiros", () => {
+    expect(
+      atalhoCompararTopMunicipiosRanking([
+        base({ codigo: "3550308" }),
+        base({ codigo: "3304557" }),
+        base({ codigo: "2304400" }),
+        base({ codigo: "4106902" }),
+      ]),
+    ).toEqual({
+      href: "#/comparar?cidades=3550308,3304557,2304400",
+      rotulo: "Comparar top 3 cidades",
+    });
+  });
+
+  it("acompanha filtro ?q= e ordenação aria-sort", () => {
+    const ranking = montarRankingMunicipios(
+      dados,
+      estado({ uf: "SC", ordem: { coluna: "valor", crescente: false } }),
+    );
+    // Filtro estreito: 1 cidade → link oculto.
+    const uma = filtrarLinhasRanking(ranking.linhas, { consulta: "florian" });
+    expect(uma.length).toBe(1);
+    expect(atalhoCompararTopMunicipiosRanking(uma)).toBeNull();
+
+    const porNome = ordenarLinhasRankingMunicipios(ranking.linhas, {
+      coluna: "municipio",
+      crescente: true,
+    });
+    const cmpNome = atalhoCompararTopMunicipiosRanking(porNome);
+    expect(cmpNome).not.toBeNull();
+    expect(cmpNome!.rotulo).toBe("Comparar top 3 cidades");
+    expect(cmpNome!.href).toBe(
+      `#/comparar?cidades=${porNome[0]!.codigo},${porNome[1]!.codigo},${porNome[2]!.codigo}`,
+    );
+
+    const porValor = ordenarLinhasRankingMunicipios(ranking.linhas, {
+      coluna: "valor",
+      crescente: false,
+    });
+    const cmpValor = atalhoCompararTopMunicipiosRanking(porValor);
+    expect(cmpValor!.href).toBe(
+      `#/comparar?cidades=${porValor[0]!.codigo},${porValor[1]!.codigo},${porValor[2]!.codigo}`,
+    );
+    expect(cmpValor!.href).not.toBe(cmpNome!.href);
+
+    // Recorte com exatamente 2: rótulo top 2.
+    const duas = porValor.slice(0, 2);
+    expect(atalhoCompararTopMunicipiosRanking(duas)).toEqual({
+      href: `#/comparar?cidades=${duas[0]!.codigo},${duas[1]!.codigo}`,
+      rotulo: "Comparar top 2 cidades",
+    });
   });
 });
