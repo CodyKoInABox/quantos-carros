@@ -3473,9 +3473,7 @@ describe("resiliência a dados faltando", () => {
     // FrotaZero: 0 → 100 = null. Novo: null → 198 = null. Micro: pop < piso.
     const histMini: TipoHistorico = {
       meses: ["2013-12", "2026-10"],
-      municipios: [
-        3500001, 3500002, 3500003, 3500004, 3500005, 3500006,
-      ],
+      municipios: [3500001, 3500002, 3500003, 3500004, 3500005, 3500006],
       codificacao: "diferencas",
       v: [
         [1000, -200],

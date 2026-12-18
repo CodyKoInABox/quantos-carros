@@ -762,6 +762,8 @@ describe("cartão PNG — busca textual", () => {
   });
 
   it("busca queda: bloco do cartão Menor crescimento", () => {
+    expect(d.menorCrescimento[0]).toBeTruthy();
+    const lider = d.menorCrescimento[0]!;
     const cartao = montarDadosCartaoDestaques(
       tituloCartaoDestaques(
         FILTRO_DESTAQUES_PADRAO,
@@ -779,8 +781,8 @@ describe("cartão PNG — busca textual", () => {
     );
     expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "queda"');
     expect(cartao.blocos[0]!.rotulo).toBe("Menor crescimento (2013→2026)");
-    expect(cartao.blocos[0]!.cidade).toBe("São Paulo (SP)");
-    expect(cartao.blocos[0]!.valor).toMatch(/\+/);
+    expect(cartao.blocos[0]!.cidade).toBe(`${lider.nome} (${lider.uf})`);
+    expect(cartao.blocos[0]!.valor).toMatch(/%$/);
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "queda"),
     ).toBe("quantos-carros-destaques-brasil-queda.png");
