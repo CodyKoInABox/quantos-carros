@@ -3,6 +3,7 @@
 import type { Dados, Municipios } from "./dados";
 import { hashCompararEstados } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
+import { esc } from "./html";
 
 /** Mesmo conjunto de `#/brasil` (`OrdemEstados` / `ORDENS_ESTADOS`). */
 export type OrdemEstadosRegiao =
@@ -328,6 +329,127 @@ export function linkCompararTopEstadosRegiao(
   const top = linhas.slice(0, 3).map((l) => l.uf);
   if (top.length < 2) return null;
   return { href: hashCompararEstados(top), n: top.length };
+}
+
+/** Mínimo de UFs distintas na região para o duelo fazer sentido. */
+export const MIN_ESTADOS_DUELO_REGIAO = 2;
+
+function clamparRngEstadosRegiao(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceEstadosRegiao(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngEstadosRegiao(rng) * n));
+}
+
+/**
+ * UFs distintas da região (trim + maiúsculas), ordem preservada.
+ * Ignora siglas vazias e duplicatas. Aceita strings ou `{ uf }`.
+ */
+export function ufsDistintasEstadosRegiao(
+  ufs: readonly string[] | readonly Pick<ResumoEstado, "uf">[],
+): string[] {
+  const out: string[] = [];
+  for (const item of ufs) {
+    const raw = typeof item === "string" ? item : item.uf;
+    const uf = raw.trim().toUpperCase();
+    if (!uf || out.includes(uf)) continue;
+    out.push(uf);
+  }
+  return out;
+}
+
+/**
+ * Sorteia um estado da região atual e devolve `#/estado/<UF>`
+ * (mesmo formato de `hashEstado` em rotas.ts — sem importar `rotas` para
+ * evitar ciclo com ranking-municipios / ranking-estados).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se a região não tiver estados.
+ */
+export function sortearEstadoRegiao(
+  ufs: readonly string[] | readonly Pick<ResumoEstado, "uf">[],
+  rng: () => number = Math.random,
+): string | null {
+  const lista = ufsDistintasEstadosRegiao(ufs);
+  if (lista.length < 1) return null;
+  const i = escolherIndiceEstadosRegiao(lista.length, rng);
+  const uf = lista[i];
+  if (!uf) return null;
+  return "#/estado/" + uf;
+}
+
+/**
+ * Sorteia 2 estados distintos da região atual e devolve
+ * `#/comparar/estados?itens=<UF1>,<UF2>` (via {@link hashCompararEstados}).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se houver menos de {@link MIN_ESTADOS_DUELO_REGIAO} UFs.
+ */
+export function sortearDueloEstadosRegiao(
+  ufs: readonly string[] | readonly Pick<ResumoEstado, "uf">[],
+  rng: () => number = Math.random,
+): string | null {
+  const lista = ufsDistintasEstadosRegiao(ufs);
+  if (lista.length < MIN_ESTADOS_DUELO_REGIAO) return null;
+
+  const i = escolherIndiceEstadosRegiao(lista.length, rng);
+  const primeiro = lista[i]!;
+  const resto = lista.filter((_, j) => j !== i);
+  const j = escolherIndiceEstadosRegiao(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+
+  return hashCompararEstados([primeiro, segundo]);
+}
+
+/** Só exibe "Estado aleatório" com pelo menos 1 UF na região. */
+export function temEstadosParaAleatoriaRegiao(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= 1;
+}
+
+/** Só exibe "Sortear duelo" com pelo menos 2 UFs distintas na região. */
+export function temEstadosParaDueloRegiao(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_ESTADOS_DUELO_REGIAO;
+}
+
+/**
+ * Botão discreto "Estado aleatório" (estilo Copiar link).
+ * Devolve string vazia se a região tiver menos de 1 estado.
+ * Atributo: `data-lug-est-aleatorio`.
+ */
+export function botaoEstadoAleatorioRegiao(
+  ufs: readonly string[] | readonly Pick<ResumoEstado, "uf">[],
+): string {
+  const qtd = ufsDistintasEstadosRegiao(ufs).length;
+  if (!temEstadosParaAleatoriaRegiao(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-lug-est-aleatorio ` +
+    `title="${esc("Abrir um estado aleatório desta região")}" ` +
+    `aria-label="${esc("Estado aleatório desta região")}">` +
+    `Estado aleatório</button>`
+  );
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Comparar top).
+ * Devolve string vazia se houver menos de 2 UFs distintas.
+ * Inclui `data-sortear-duelo` para o atalho de teclado <kbd>s</kbd>.
+ * Atributo: `data-lug-est-duelo`.
+ */
+export function botaoSortearDueloEstadosRegiao(
+  ufs: readonly string[] | readonly Pick<ResumoEstado, "uf">[],
+): string {
+  const qtd = ufsDistintasEstadosRegiao(ufs).length;
+  if (!temEstadosParaDueloRegiao(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-lug-est-duelo ` +
+    `data-sortear-duelo ` +
+    `title="${esc("Sortear dois estados distintos desta região para comparar")}" ` +
+    `aria-label="${esc("Sortear duelo entre dois estados")}">` +
+    `Sortear duelo</button>`
+  );
 }
 
 export interface LinhaTipo {
