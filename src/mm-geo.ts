@@ -285,6 +285,111 @@ export function ordemGruposDeGeoMM(ordem: EstadoOrdemGeoMM): OrdemGruposMM {
   return "qtd";
 }
 
+// ---------- Ordenação clicável: Modelos da marca ----------
+
+/**
+ * Colunas clicáveis da tabela Modelos da marca em `#/marca/<slug>`.
+ * `idade` / `ano` podem ser null (sem histograma) — vão sempre para o fim.
+ */
+export type ColunaOrdemModelosMM = "nome" | "qtd" | "pct" | "idade" | "ano";
+
+export type DirecaoOrdemModelosMM = "asc" | "desc";
+
+export interface EstadoOrdemModelosMM {
+  coluna: ColunaOrdemModelosMM;
+  direcao: DirecaoOrdemModelosMM;
+}
+
+/** Padrão: mais veículos primeiro. */
+export const ORDEM_MODELOS_MM_PADRAO: EstadoOrdemModelosMM = {
+  coluna: "qtd",
+  direcao: "desc",
+};
+
+export function ehColunaOrdemModelosMM(v: string): v is ColunaOrdemModelosMM {
+  return (
+    v === "nome" || v === "qtd" || v === "pct" || v === "idade" || v === "ano"
+  );
+}
+
+/** Texto → A–Z; numérico → maior → menor. */
+export function direcaoPadraoColunaModelosMM(
+  coluna: ColunaOrdemModelosMM,
+): DirecaoOrdemModelosMM {
+  return coluna === "nome" ? "asc" : "desc";
+}
+
+/**
+ * Primeiro clique numa coluna usa a direção padrão; novo clique na mesma
+ * inverte. Trocar de coluna reinicia na direção padrão.
+ */
+export function proximaOrdemModelosMM(
+  atual: EstadoOrdemModelosMM,
+  coluna: ColunaOrdemModelosMM,
+): EstadoOrdemModelosMM {
+  if (atual.coluna === coluna) {
+    return {
+      coluna,
+      direcao: atual.direcao === "asc" ? "desc" : "asc",
+    };
+  }
+  return { coluna, direcao: direcaoPadraoColunaModelosMM(coluna) };
+}
+
+/** Linha normalizada para ordenar os modelos da marca. */
+export interface LinhaModeloMarcaMM {
+  /** Slug estável para desempate. */
+  id: string;
+  nome: string;
+  qtd: number;
+  /** Fração do total da marca no recorte (0–1). */
+  pct: number;
+  /** Idade média em anos; null se sem histograma. */
+  idade: number | null;
+  /** Ano de fabricação mais comum; null se sem histograma. */
+  ano: number | null;
+}
+
+/**
+ * Ordenação estável por coluna. Nulls (`idade` / `ano`) no fim em qualquer
+ * direção. Empate: qtd desc, depois `id` A–Z. Não muta a lista original.
+ */
+export function ordenarLinhasModelosMM(
+  linhas: readonly LinhaModeloMarcaMM[],
+  ordem: EstadoOrdemModelosMM,
+): LinhaModeloMarcaMM[] {
+  const fator = ordem.direcao === "asc" ? 1 : -1;
+  const desempate = (a: LinhaModeloMarcaMM, b: LinhaModeloMarcaMM) =>
+    b.qtd - a.qtd || a.id.localeCompare(b.id, "pt-BR");
+  return [...linhas].sort((a, b) => {
+    if (ordem.coluna === "nome") {
+      const c = a.nome.localeCompare(b.nome, "pt-BR");
+      return fator * c || desempate(a, b);
+    }
+    const va = a[ordem.coluna];
+    const vb = b[ordem.coluna];
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    if (va !== vb) return fator * ((va as number) < (vb as number) ? -1 : 1);
+    return desempate(a, b);
+  });
+}
+
+/**
+ * Interpreta `aria-sort` + coluna do DOM (ou atributos) como estado de ordem.
+ * Inválido / ausente → padrão (qtd desc).
+ */
+export function ordemModelosMMDeAria(
+  coluna: string,
+  ariaSort: string | null | undefined,
+): EstadoOrdemModelosMM {
+  if (!ehColunaOrdemModelosMM(coluna)) return ORDEM_MODELOS_MM_PADRAO;
+  if (ariaSort === "ascending") return { coluna, direcao: "asc" };
+  if (ariaSort === "descending") return { coluna, direcao: "desc" };
+  return { coluna, direcao: direcaoPadraoColunaModelosMM(coluna) };
+}
+
 export interface ContextoOrdenarGruposMM {
   /** Participação do alvo na frota do Brasil (qtd / frotaBr). */
   shareBr: number;
