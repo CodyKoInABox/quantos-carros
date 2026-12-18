@@ -6,6 +6,12 @@ import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
 import type { ValorSerie } from "./historico";
 import {
+  aplicarOrdEmParams,
+  formatarOrdUrl,
+  lerOrdDoHash,
+  type EstadoOrdUrl,
+} from "./ordenacao-url";
+import {
   REGIOES,
   agregarLugar,
   crescimentoSerie,
@@ -39,18 +45,55 @@ export function lerBuscaBrasil(hash: string): string {
     .slice(0, MAX_BUSCA_BRASIL);
 }
 
+/** Ordenação padrão da tabela de estados em `#/brasil` (mais veículos). */
+export const ORD_ESTADOS_BR_PADRAO: EstadoOrdUrl<OrdemEstados> = {
+  coluna: "total",
+  direcao: "desc",
+};
+
+const COLUNAS_ORD_ESTADOS_BR: readonly OrdemEstados[] = [
+  "total",
+  "porMil",
+  "populacao",
+  "crescimento",
+];
+
+/**
+ * Lê a ordenação da tabela de estados (`?ord=`). Coluna inválida → padrão
+ * (`total` desc). Fora de `#/brasil`, devolve o padrão. A tabela de estados
+ * ordena sempre decrescente; a direção na URL é normalizada para `desc`.
+ */
+export function lerOrdBrasil(hash: string): OrdemEstados {
+  if (!ehRotaBrasil(hash)) return ORD_ESTADOS_BR_PADRAO.coluna;
+  return lerOrdDoHash(hash, COLUNAS_ORD_ESTADOS_BR, ORD_ESTADOS_BR_PADRAO)
+    .coluna;
+}
+
 /**
  * Hash canônico de `#/brasil` com busca textual opcional (`?q=` omitido
- * quando vazio após trim). Preserva os demais query params de `hashAtual`
- * quando ele também for `#/brasil` (ex.: `?com_modelo=1`).
+ * quando vazio após trim) e ordenação opcional (`?ord=` omitido no padrão).
+ * Preserva os demais query params de `hashAtual` quando ele também for
+ * `#/brasil` (ex.: `?com_modelo=1`). Com `ord` indefinido, mantém `?ord=`
+ * já presente em `hashAtual`.
  */
-export function hashBrasil(q: string = "", hashAtual: string = ""): string {
+export function hashBrasil(
+  q: string = "",
+  hashAtual: string = "",
+  ord?: OrdemEstados,
+): string {
   const p = new URLSearchParams(
     ehRotaBrasil(hashAtual) ? partesHash(hashAtual)[1] : "",
   );
   const busca = q.trim().slice(0, MAX_BUSCA_BRASIL);
   if (busca) p.set("q", busca);
   else p.delete("q");
+  if (ord !== undefined) {
+    const coluna = ehOrdemEstados(ord) ? ord : ORD_ESTADOS_BR_PADRAO.coluna;
+    aplicarOrdEmParams(
+      p,
+      formatarOrdUrl({ coluna, direcao: "desc" }, ORD_ESTADOS_BR_PADRAO),
+    );
+  }
   const qs = p.toString().replace(/\+/g, "%20");
   return HASH_BRASIL + (qs ? "?" + qs : "");
 }
@@ -59,21 +102,25 @@ export function hashBrasil(q: string = "", hashAtual: string = ""): string {
  * Atualiza o hash de `#/brasil` via `history.replaceState` (não
  * `pushState`, para não poluir o histórico ao digitar letra a letra).
  * Retorna o hash canônico; só chama `replaceState` se mudou.
+ * `deps.ord` atualiza `?ord=`; omitido preserva o valor atual da URL.
  */
 export function sincronizarUrlBrasil(
   q: string,
   deps: {
-    hashAtual: string;
-    replaceState: (data: unknown, unused: string, url: string) => void;
-  } = {
-    hashAtual: typeof location !== "undefined" ? location.hash : "",
-    replaceState: (data, unused, url) => {
-      history.replaceState(data, unused, url);
-    },
-  },
+    hashAtual?: string;
+    replaceState?: (data: unknown, unused: string, url: string) => void;
+    ord?: OrdemEstados;
+  } = {},
 ): string {
-  const novo = hashBrasil(q, deps.hashAtual);
-  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  const hashAtual =
+    deps.hashAtual ?? (typeof location !== "undefined" ? location.hash : "");
+  const replaceState =
+    deps.replaceState ??
+    ((data, unused, url) => {
+      history.replaceState(data, unused, url);
+    });
+  const novo = hashBrasil(q, hashAtual, deps.ord);
+  if (novo !== hashAtual) replaceState(null, "", novo);
   return novo;
 }
 

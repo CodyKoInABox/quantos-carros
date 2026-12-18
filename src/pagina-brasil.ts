@@ -65,6 +65,7 @@ import {
   ehOrdemEstados,
   filtrarEstadosBrasil,
   lerBuscaBrasil,
+  lerOrdBrasil,
   linkCompararTopRegioesBrasil,
   linhasEstados,
   linhasRegioes,
@@ -1494,12 +1495,14 @@ function fontes(dados: Dados): string {
 
 export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   const id = ++renderAtual;
+  const hashInicial = window.location.hash;
   const estado: EstadoPagina = {
-    ordem: "total",
+    // Carregamento inicial: ordenação da tabela de estados a partir de ?ord=.
+    ordem: lerOrdBrasil(hashInicial),
     ordemRegioes: ORDEM_REGIOES_BR_PADRAO,
     ordemTipos: ORDEM_TIPOS_BR_PADRAO,
     // Carregamento inicial: preenche o campo a partir de ?q=.
-    consulta: lerBuscaBrasil(window.location.hash),
+    consulta: lerBuscaBrasil(hashInicial),
     cresc: null,
     hist: null,
     perfil: null,
@@ -1552,11 +1555,14 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   if (campoBuscaEstados && estado.consulta)
     campoBuscaEstados.value = estado.consulta;
 
+  const sincronizarUrl = () =>
+    sincronizarUrlBrasil(estado.consulta, { ord: estado.ordem });
+
   const aoBuscarEstados = () => {
     const busca =
       container.querySelector<HTMLInputElement>("#br-estados-busca");
     estado.consulta = busca?.value ?? "";
-    sincronizarUrlBrasil(estado.consulta);
+    sincronizarUrl();
     redesenharEstados(container, dados, estado);
   };
   const limparFiltroEstados = () => {
@@ -1564,7 +1570,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     const busca =
       container.querySelector<HTMLInputElement>("#br-estados-busca");
     if (busca) busca.value = "";
-    sincronizarUrlBrasil("");
+    sincronizarUrl();
     redesenharEstados(container, dados, estado);
     busca?.focus({ preventScroll: true });
   };
@@ -1641,12 +1647,14 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     const v = t.getAttribute("data-ordem") ?? "";
     if (!ehOrdemEstados(v)) return;
     estado.ordem = v;
+    sincronizarUrl();
     redesenharEstados(container, dados, estado, v);
   });
   container.addEventListener("change", (ev) => {
     const s = ev.target as HTMLSelectElement | null;
     if (!s?.classList?.contains("br-ordem") || !ehOrdemEstados(s.value)) return;
     estado.ordem = s.value;
+    sincronizarUrl();
     redesenharEstados(container, dados, estado);
   });
 
