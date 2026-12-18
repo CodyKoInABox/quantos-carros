@@ -32,6 +32,7 @@ import {
   hashDestaques,
   hashRankingMarcasIdadeDestaques,
   hashRankingModelosDestaques,
+  hashRankingModelosIdadeDestaques,
   lerFiltroDestaques,
   linkCompararTopMM,
   linkMapaCrescimento,
@@ -48,6 +49,7 @@ import {
   type ItemMarcaDestaque,
   type ItemMarcaIdadeDestaque,
   type ItemModeloDestaque,
+  type ItemModeloIdadeDestaque,
   type RecordeMunicipio,
 } from "./destaques";
 import { carregarDetalhesMM } from "./ranking-mm";
@@ -456,6 +458,46 @@ function cartaoMarcasIdade(
   });
 }
 
+function listaModelosIdade(itens: ItemModeloIdadeDestaque[]): string {
+  if (!itens.length) return `<p class="nota">Sem dados de modelos.</p>`;
+  return (
+    `<ol class="dst-podium">` +
+    itens
+      .map(
+        (m, i) =>
+          `<li><span class="dst-pos" aria-hidden="true">${i + 1}</span>` +
+          `<span class="dst-podium-texto">` +
+          `<a href="${esc(hashModelo(m.marcaSlug, m.slug))}">${esc(m.marcaNome)} ${esc(m.nome)}</a>` +
+          `<span class="dst-valor">${esc(fmtAnoMedio.format(m.anoMedio))} · ${esc(anos(m.idade))}</span>` +
+          `<span class="dst-meta">${esc(formatarInteiro(m.total))} veículos</span>` +
+          `</span></li>`,
+      )
+      .join("") +
+    `</ol>`
+  );
+}
+
+function cartaoModelosIdade(
+  titulo: string,
+  itens: ItemModeloIdadeDestaque[],
+  ordem: "mais-novos" | "mais-antigos",
+): string {
+  return cartaoSimples({
+    titulo,
+    corpo: listaModelosIdade(itens),
+    nota: `Entre modelos com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos, sem “Sem modelo informado” (mesmo critério do ranking).`,
+    acoes: [
+      compararTop3MM(
+        linkCompararTopMM(
+          "modelos",
+          itens.map((m) => `${m.marcaSlug}/${m.slug}`),
+        ),
+      ),
+      `<a href="${esc(hashRankingModelosIdadeDestaques(ordem))}">Ver ranking</a>`,
+    ],
+  });
+}
+
 function listaModelos(itens: ItemModeloDestaque[]): string {
   if (!itens.length) return `<p class="nota">Sem dados de modelos.</p>`;
   return (
@@ -644,7 +686,9 @@ function htmlMarcas(
     if (!pronto || !idadePronta)
       return (
         `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas com frota mais nova</h4><p class="carregando-mm">Carregando idade média das marcas…</p></article>` +
-        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas com frota mais antiga</h4><p class="carregando-mm">Carregando…</p></article>`
+        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Marcas com frota mais antiga</h4><p class="carregando-mm">Carregando…</p></article>` +
+        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos com frota mais nova</h4><p class="carregando-mm">Carregando idade média dos modelos…</p></article>` +
+        `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Modelos com frota mais antiga</h4><p class="carregando-mm">Carregando…</p></article>`
       );
     return (
       cartaoMarcasIdade(
@@ -655,6 +699,16 @@ function htmlMarcas(
       cartaoMarcasIdade(
         "Marcas com frota mais antiga",
         d.marcasMaisAntigas,
+        "mais-antigos",
+      ) +
+      cartaoModelosIdade(
+        "Modelos com frota mais nova",
+        d.modelosMaisNovos,
+        "mais-novos",
+      ) +
+      cartaoModelosIdade(
+        "Modelos com frota mais antiga",
+        d.modelosMaisAntigos,
         "mais-antigos",
       )
     );
