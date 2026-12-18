@@ -50,14 +50,17 @@ import {
   CAPITAIS,
   ORDENS_ESTADOS_REGIAO,
   ORDENS_TIPOS_LUGAR,
+  ORDEM_MM_LUGAR_PADRAO,
   ORDEM_PADRAO_TIPOS_LUGAR,
   REGIOES,
   agregarLugar,
   coluna,
   crescimentoSerie,
+  csvMmLugar,
   csvTiposLugar,
   direcaoInicialOrdemTiposLugar,
   distribuicaoTipos,
+  ehColunaOrdemMmLugar,
   ehColunaOrdemTiposLugar,
   ehOrdemEstadosRegiao,
   indiceBase100,
@@ -65,9 +68,12 @@ import {
   linkCompararTopEstadosRegiao,
   lugarEstado,
   lugarRegiao,
+  nomeArquivoCsvMmLugar,
   nomeArquivoCsvTiposLugar,
   ordenarEstadosRegiao,
   ordenarLinhasTiposLugar,
+  ordenarMmLugar,
+  proximaOrdemMmLugar,
   proximaOrdemTiposLugar,
   hrefRankingPosicaoEstado,
   outrosEstadosDaRegiao,
@@ -83,8 +89,11 @@ import {
 } from "./regiao-estado";
 import type {
   AgregadoLugar,
+  ColunaOrdemMmLugar,
   ColunaOrdemTiposLugar,
+  EstadoOrdemMmLugar,
   EstadoOrdemTiposLugar,
+  LinhaMmLugar,
   LinhaTipo,
   Lugar,
   MunicipioLugar,
@@ -93,6 +102,7 @@ import type {
   OutrosEstadosDaRegiao,
   ResumoEstado,
 } from "./regiao-estado";
+import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import { lerFavoritos } from "./favoritos";
 import {
   ORDENS_MUNICIPIOS_ESTADO,
@@ -1760,7 +1770,7 @@ function montarEvolucao(
 // ---------- marcas e modelos ----------
 
 function visivelMM(
-  indice: IndiceMM,
+  indice: Pick<IndiceMM, "marcas" | "modelos">,
   tipo: "marca" | "modelo",
   id: number,
 ): boolean {
@@ -1769,48 +1779,165 @@ function visivelMM(
   return g === "veiculo";
 }
 
+/**
+ * Top 10 marcas e modelos do lugar. Com `comModelo` (ex.: `?com_modelo=1`),
+ * omite `"Sem modelo informado"` nos modelos e no total de referência deles.
+ * Marcas usam sempre a frota veicular completa (inclui Sem modelo).
+ */
+export function topsMmLugar(
+  indice: Pick<IndiceMM, "marcas" | "modelos">,
+  modelos: readonly { modelo: number; qtd: number }[],
+  opcoes: { comModelo?: boolean } = {},
+): {
+  marcas: { id: number; qtd: number }[];
+  modelos: { id: number; qtd: number }[];
+  /** Soma dos veículos (grupo veiculo) usada no % das marcas. */
+  totalMarcas: number;
+  /**
+   * Soma usada no % dos modelos: com `comModelo`, exclui
+   * `"Sem modelo informado"`.
+   */
+  totalModelos: number;
+  /** Mapa marca→qtd (frota veicular completa) para exclusivos. */
+  mapaPorMarca: Map<number, number>;
+} {
+  const porQtd = (a: { qtd: number }, b: { qtd: number }) => b.qtd - a.qtd;
+  const veiculos = modelos.filter((m) => visivelMM(indice, "modelo", m.modelo));
+  let modelosVis = veiculos;
+  if (opcoes.comModelo)
+    modelosVis = veiculos.filter(
+      (m) => !eModeloSemInformacao(indice.modelos[m.modelo]!),
+    );
+  const mapaPorMarca = somarPorMarca([...veiculos], indice);
+  const totalMarcas = veiculos.reduce((a, m) => a + m.qtd, 0);
+  const totalModelos = modelosVis.reduce((a, m) => a + m.qtd, 0);
+  return {
+    marcas: [...mapaPorMarca]
+      .filter(([mid]) => visivelMM(indice, "marca", mid))
+      .map(([id, qtd]) => ({ id, qtd }))
+      .sort(porQtd)
+      .slice(0, 10),
+    modelos: modelosVis
+      .map((m) => ({ id: m.modelo, qtd: m.qtd }))
+      .sort(porQtd)
+      .slice(0, 10),
+    totalMarcas,
+    totalModelos,
+    mapaPorMarca,
+  };
+}
+
+/** Linhas prontas para ordenar / CSV das tabelas Top marcas e Top modelos. */
+export function linhasMmLugar(
+  indice: Pick<IndiceMM, "marcas" | "modelos">,
+  tipo: "marca" | "modelo",
+  itens: readonly { id: number; qtd: number }[],
+  total: number,
+  totalBr: number,
+): LinhaMmLugar[] {
+  return itens.map((l) => {
+    let nome: string;
+    let ref: number;
+    if (tipo === "marca") {
+      const m = indice.marcas[l.id]!;
+      nome = m.nome;
+      ref = m.total;
+    } else {
+      const m = indice.modelos[l.id]!;
+      nome = `${indice.marcas[m.marca]!.nome} ${m.nome}`;
+      ref = m.total;
+    }
+    return {
+      id: l.id,
+      nome,
+      qtd: l.qtd,
+      pct: total > 0 ? (l.qtd / total) * 100 : null,
+      vsBr: razaoParticipacao(l.qtd, total, ref, totalBr),
+    };
+  });
+}
+
+function botaoOrdemMmLugar(
+  coluna: ColunaOrdemMmLugar,
+  atual: EstadoOrdemMmLugar,
+  rotulo: string,
+  dataAttr: string,
+  numerico = true,
+): string {
+  const ativo = atual.coluna === coluna;
+  const aria = ativo
+    ? atual.direcao === "asc"
+      ? "ascending"
+      : "descending"
+    : "none";
+  return (
+    `<th scope="col"${numerico ? ' class="num"' : ""} aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar${numerico ? "" : " lug-mm-ordenar-nome"}${ativo ? " ativo" : ""}" ${dataAttr}="${coluna}" aria-description="Ordenável">${esc(rotulo)}${
+      ativo
+        ? ` <span aria-hidden="true">${atual.direcao === "asc" ? "▲" : "▼"}</span>`
+        : ""
+    }</button></th>`
+  );
+}
+
 function tabelaMM(
   indice: IndiceMM,
   tipo: "marca" | "modelo",
   itens: { id: number; qtd: number }[],
   total: number,
   totalBr: number,
+  ordem: EstadoOrdemMmLugar = ORDEM_MM_LUGAR_PADRAO,
 ): string {
-  const top = itens.filter((l) => visivelMM(indice, tipo, l.id)).slice(0, 10);
-  const max = top[0]?.qtd ?? 0;
-  const cmp = linkCompararTopMM(indice, tipo, top);
-  const corpo = top
+  const linhas = ordenarMmLugar(
+    linhasMmLugar(indice, tipo, itens, total, totalBr),
+    ordem,
+  );
+  const max = Math.max(0, ...linhas.map((l) => l.qtd));
+  const cmp = linkCompararTopMM(
+    indice,
+    tipo,
+    linhas.map((l) => ({ id: l.id, qtd: l.qtd })),
+  );
+  const corpo = linhas
     .map((l, i) => {
       let nome: string;
-      let ref: number;
       if (tipo === "marca") {
         const m = indice.marcas[l.id]!;
         nome = `<a href="${esc(hashMarca(m.slug))}">${esc(m.nome)}</a>`;
-        ref = m.total;
       } else {
         const m = indice.modelos[l.id]!;
         const marca = indice.marcas[m.marca]!;
         nome = `<span data-foto-mini="${esc(chaveModelo(indice, l.id))}"></span><a href="${esc(hashModelo(marca.slug, m.slug))}">${esc(`${marca.nome} ${m.nome}`)}</a>`;
-        ref = m.total;
       }
       return (
         `<tr><th scope="row">${i + 1}. ${nome}</th>` +
         `<td class="num">${formatarInteiro(l.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pct(l.qtd, total)}</td>` +
-        `<td class="num" data-rotulo="vs. Brasil">${textoRazao(razaoParticipacao(l.qtd, total, ref, totalBr))}</td>` +
+        `<td class="num" data-rotulo="vs. Brasil">${textoRazao(l.vsBr)}</td>` +
         `<td class="barra-celula"><span class="barra" style="width:${max > 0 ? ((l.qtd / max) * 100).toFixed(1) : 0}%"></span></td></tr>`
       );
     })
     .join("");
+  const attrCsv =
+    tipo === "marca" ? "data-lug-marcas-csv" : "data-lug-modelos-csv";
+  const dataOrdem =
+    tipo === "marca" ? "data-lug-marca-ordem" : "data-lug-modelo-ordem";
+  const rotuloNome = tipo === "marca" ? "Marca" : "Modelo";
   return (
-    `<div><div class="mm-subcabecalho"><h4>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h4>` +
+    `<div data-lug-mm-bloco="${tipo}"><div class="mm-subcabecalho"><h4>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h4>` +
     (cmp
-      ? `<a class="cmp-link-cidade" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
-      : "") +
+      ? `<a class="cmp-link-cidade" data-lug-mm-comparar="${tipo}" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
+      : `<a class="cmp-link-cidade" data-lug-mm-comparar="${tipo}" hidden href="#"></a>`) +
+    (itens.length ? botaoCsvTabela(attrCsv) : "") +
     `</div>` +
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
-    `<thead><tr><th scope="col">${tipo === "marca" ? "Marca" : "Modelo"}</th><th scope="col" class="num">Quantidade</th>` +
-    `<th scope="col" class="num">% da frota</th><th scope="col" class="num">vs. Brasil</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
+    `<div class="tabela-rolagem" data-lug-mm-tabela="${tipo}"><table class="tabela tabela-cartoes">` +
+    `<thead><tr>` +
+    botaoOrdemMmLugar("nome", ordem, rotuloNome, dataOrdem, false) +
+    botaoOrdemMmLugar("qtd", ordem, "Quantidade", dataOrdem) +
+    botaoOrdemMmLugar("pct", ordem, "% da frota", dataOrdem) +
+    botaoOrdemMmLugar("vsBr", ordem, "vs. Brasil", dataOrdem) +
+    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+    `</tr></thead>` +
     `<tbody>${corpo || `<tr><td colspan="5">Sem dados.</td></tr>`}</tbody></table></div></div>`
   );
 }
@@ -1840,22 +1967,36 @@ async function preencherMM(
       lugar.ufs.map((u) => carregarUfMM(indice, u)),
     );
     if (id !== renderAtual || !el.isConnected) return;
-    const modelos = somarLugaresMM(lugares);
-    const total = modelos.reduce((a, m) => a + m.qtd, 0);
-    const porModelo = modelos
-      .map((m) => ({ id: m.modelo, qtd: m.qtd }))
-      .sort((a, b) => b.qtd - a.qtd);
-    const mapaPorMarca = somarPorMarca(modelos, indice);
-    const porMarca = [...mapaPorMarca]
-      .map(([mid, qtd]) => ({ id: mid, qtd }))
-      .sort((a, b) => b.qtd - a.qtd);
+    const comModelo = lerComModeloDoHash(window.location.hash);
+    const tops = topsMmLugar(indice, somarLugaresMM(lugares), { comModelo });
     const totalBr = indice.fonte.total_municipios;
+    let ordemMarcas: EstadoOrdemMmLugar = { ...ORDEM_MM_LUGAR_PADRAO };
+    let ordemModelos: EstadoOrdemMmLugar = { ...ORDEM_MM_LUGAR_PADRAO };
+
+    const htmlTabelas = () =>
+      tabelaMM(
+        indice,
+        "marca",
+        tops.marcas,
+        tops.totalMarcas,
+        totalBr,
+        ordemMarcas,
+      ) +
+      tabelaMM(
+        indice,
+        "modelo",
+        tops.modelos,
+        tops.totalModelos,
+        totalBr,
+        ordemModelos,
+      );
+
     const linkRanking =
       lugar.tipo === "estado"
         ? `<p class="nota"><a href="${esc(hashRanking(lugar.chave))}">Ver o ranking completo de marcas e modelos ${doLugar(lugar)}</a></p>`
         : `<p class="nota"><a href="#/ranking">Ver o ranking de marcas e modelos do Brasil</a></p>`;
     const secaoExclusivos = renderizarSecoesExclusivosLugar(
-      exclusivosDoLugar(indice, mapaPorMarca),
+      exclusivosDoLugar(indice, tops.mapaPorMarca),
       lugar.tipo === "estado"
         ? {
             lugar: "no estado",
@@ -1867,13 +2008,80 @@ async function preencherMM(
           },
     );
     el.innerHTML =
-      `<section class="secao"><h3>Marcas e modelos mais comuns</h3>` +
-      `<div class="lug-mm-colunas">${tabelaMM(indice, "marca", porMarca, total, totalBr)}${tabelaMM(indice, "modelo", porModelo, total, totalBr)}</div>` +
-      `<p class="nota">Sem contar reboques e máquinas. "vs. Brasil" compara a participação ${em(lugar)} com a participação no país. RENAVAM, ${esc(formatarMes(indice.mes))}.</p>` +
+      `<section class="secao" data-lug-mm-secao><h3>Marcas e modelos mais comuns</h3>` +
+      `<div class="lug-mm-colunas" data-lug-mm-colunas>${htmlTabelas()}</div>` +
+      `<p class="nota">Sem contar reboques e máquinas. "vs. Brasil" compara a participação ${em(lugar)} com a participação no país` +
+      (comModelo ? ` (ignorando &quot;Sem modelo informado&quot;)` : "") +
+      `. Clique no título de uma coluna para ordenar (de novo para inverter). RENAVAM, ${esc(formatarMes(indice.mes))}.</p>` +
       linkRanking +
       `</section>` +
       secaoExclusivos;
     el.removeAttribute("aria-busy");
+
+    const lugarCsv = {
+      tipo: (lugar.tipo === "regiao" ? "regiao" : "estado") as
+        "estado" | "regiao",
+      chave: lugar.chave,
+    };
+
+    const redesenharMm = (
+      tipo: "marca" | "modelo",
+      manterFoco?: ColunaOrdemMmLugar,
+    ) => {
+      const colunas = el.querySelector<HTMLElement>("[data-lug-mm-colunas]");
+      if (colunas) colunas.innerHTML = htmlTabelas();
+      if (manterFoco) {
+        const attr =
+          tipo === "marca" ? "data-lug-marca-ordem" : "data-lug-modelo-ordem";
+        el.querySelector<HTMLButtonElement>(`[${attr}="${manterFoco}"]`)?.focus(
+          { preventScroll: true },
+        );
+      }
+      void aplicarFotos(el, () => id === renderAtual);
+    };
+
+    const baixarMm = (tipo: "marca" | "modelo") => {
+      const itens = tipo === "marca" ? tops.marcas : tops.modelos;
+      if (!itens.length) return;
+      const total = tipo === "marca" ? tops.totalMarcas : tops.totalModelos;
+      const ordem = tipo === "marca" ? ordemMarcas : ordemModelos;
+      baixarCsv(
+        nomeArquivoCsvMmLugar(lugarCsv, tipo, { comModelo }),
+        csvMmLugar(
+          tipo,
+          ordenarMmLugar(
+            linhasMmLugar(indice, tipo, itens, total, totalBr),
+            ordem,
+          ),
+        ),
+      );
+    };
+
+    el.addEventListener("click", (ev) => {
+      const t = (ev.target as Element | null)?.closest?.(
+        "[data-lug-marcas-csv], [data-lug-modelos-csv], [data-lug-marca-ordem], [data-lug-modelo-ordem]",
+      );
+      if (!t || !el.contains(t)) return;
+      if (t.matches("[data-lug-marcas-csv]")) {
+        baixarMm("marca");
+        return;
+      }
+      if (t.matches("[data-lug-modelos-csv]")) {
+        baixarMm("modelo");
+        return;
+      }
+      const colMarca = t.getAttribute("data-lug-marca-ordem") ?? "";
+      if (ehColunaOrdemMmLugar(colMarca)) {
+        ordemMarcas = proximaOrdemMmLugar(ordemMarcas, colMarca);
+        redesenharMm("marca", colMarca);
+        return;
+      }
+      const colModelo = t.getAttribute("data-lug-modelo-ordem") ?? "";
+      if (ehColunaOrdemMmLugar(colModelo)) {
+        ordemModelos = proximaOrdemMmLugar(ordemModelos, colModelo);
+        redesenharMm("modelo", colModelo);
+      }
+    });
     void aplicarFotos(el, () => id === renderAtual);
   } catch (erro) {
     console.error(erro);

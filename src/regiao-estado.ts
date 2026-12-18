@@ -644,3 +644,128 @@ export function outrosEstadosDaRegiao(
     hashCompararTop,
   };
 }
+
+// ---------- Ordenação clicável: Top marcas / Top modelos ----------
+
+export type DirecaoOrdemMmLugar = "asc" | "desc";
+
+/**
+ * Colunas clicáveis das tabelas Marcas/Modelos mais comuns em #/regiao e
+ * #/estado. `nome` = Marca ou Modelo; `qtd` / `pct` / `vsBr` batem com a
+ * linha da tabela/CSV.
+ */
+export type ColunaOrdemMmLugar = "nome" | "qtd" | "pct" | "vsBr";
+
+export interface EstadoOrdemMmLugar {
+  coluna: ColunaOrdemMmLugar;
+  direcao: DirecaoOrdemMmLugar;
+}
+
+/** Padrão: mais veículos primeiro. */
+export const ORDEM_MM_LUGAR_PADRAO: EstadoOrdemMmLugar = {
+  coluna: "qtd",
+  direcao: "desc",
+};
+
+export function ehColunaOrdemMmLugar(v: string): v is ColunaOrdemMmLugar {
+  return v === "nome" || v === "qtd" || v === "pct" || v === "vsBr";
+}
+
+/** Texto → A–Z; numérico → maior → menor. */
+export function direcaoPadraoColunaMmLugar(
+  coluna: ColunaOrdemMmLugar,
+): DirecaoOrdemMmLugar {
+  return coluna === "nome" ? "asc" : "desc";
+}
+
+/**
+ * Primeiro clique numa coluna usa a direção padrão; novo clique na mesma
+ * inverte. Trocar de coluna reinicia na direção padrão.
+ */
+export function proximaOrdemMmLugar(
+  atual: EstadoOrdemMmLugar,
+  coluna: ColunaOrdemMmLugar,
+): EstadoOrdemMmLugar {
+  if (atual.coluna === coluna) {
+    return {
+      coluna,
+      direcao: atual.direcao === "asc" ? "desc" : "asc",
+    };
+  }
+  return { coluna, direcao: direcaoPadraoColunaMmLugar(coluna) };
+}
+
+/** Linha normalizada das tabelas Top marcas / Top modelos (e do CSV). */
+export interface LinhaMmLugar {
+  /** Id estável no índice MM (desempate). */
+  id: number;
+  nome: string;
+  qtd: number;
+  /** Participação na frota local, em %; null se total 0. */
+  pct: number | null;
+  /**
+   * Razão participação local / participação no Brasil (`razaoParticipacao`);
+   * null se faltar dado.
+   */
+  vsBr: number | null;
+}
+
+/**
+ * Ordenação estável por coluna. Nulls (`pct`, `vsBr`) no fim. Empate: qtd
+ * desc, depois id. Não muta a lista original.
+ */
+export function ordenarMmLugar(
+  linhas: readonly LinhaMmLugar[],
+  ordem: EstadoOrdemMmLugar,
+): LinhaMmLugar[] {
+  const fator = ordem.direcao === "asc" ? 1 : -1;
+  const desempate = (a: LinhaMmLugar, b: LinhaMmLugar) =>
+    b.qtd - a.qtd || a.id - b.id;
+  return [...linhas].sort((a, b) => {
+    if (ordem.coluna === "nome") {
+      const c = a.nome.localeCompare(b.nome, "pt-BR");
+      return fator * c || desempate(a, b);
+    }
+    const va = a[ordem.coluna];
+    const vb = b[ordem.coluna];
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    if (va !== vb) return fator * ((va as number) - (vb as number));
+    return desempate(a, b);
+  });
+}
+
+/** Top marcas ou modelos do lugar (respeita a ordem recebida / ativa). */
+export function csvMmLugar(
+  tipo: "marca" | "modelo",
+  itens: readonly Pick<LinhaMmLugar, "nome" | "qtd" | "pct" | "vsBr">[],
+): string {
+  const rotulo = tipo === "marca" ? "Marca" : "Modelo";
+  return gerarCsv(
+    [rotulo, "Quantidade", "% da frota", "vs. Brasil"],
+    itens.map((l) => [
+      l.nome,
+      l.qtd,
+      numeroCsv(l.pct, 1),
+      numeroCsv(l.vsBr, 2),
+    ]),
+  );
+}
+
+/**
+ * Nome do arquivo CSV de marcas/modelos (estado ou região).
+ * Com `comModelo`, acrescenta `-com-modelo` (ex.: filtro `?com_modelo=1`).
+ */
+export function nomeArquivoCsvMmLugar(
+  lugar: { tipo: "estado" | "regiao"; chave: string },
+  tipo: "marca" | "modelo",
+  opcoes: { comModelo?: boolean } = {},
+): string {
+  const mm = tipo === "marca" ? "marcas" : "modelos";
+  const sufixo = opcoes.comModelo ? "-com-modelo" : "";
+  if (lugar.tipo === "estado") {
+    return `quantos-carros-${lugar.chave.toLowerCase()}-${mm}${sufixo}.csv`;
+  }
+  return `quantos-carros-regiao-${lugar.chave}-${mm}${sufixo}.csv`;
+}

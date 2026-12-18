@@ -3,13 +3,17 @@ import { BOM_UTF8 } from "./csv";
 import { hashCompararEstados } from "./comparar-mm-rotas";
 import {
   CAPITAIS,
+  ORDEM_MM_LUGAR_PADRAO,
   ORDEM_PADRAO_TIPOS_LUGAR,
   REGIOES,
   agregarLugar,
   crescimentoSerie,
+  csvMmLugar,
   csvTiposLugar,
   direcaoInicialOrdemTiposLugar,
+  direcaoPadraoColunaMmLugar,
   distribuicaoTipos,
+  ehColunaOrdemMmLugar,
   ehColunaOrdemTiposLugar,
   ehOrdemEstadosRegiao,
   hrefRankingPosicaoEstado,
@@ -17,13 +21,16 @@ import {
   linkCompararTopEstadosRegiao,
   lugarEstado,
   lugarRegiao,
+  nomeArquivoCsvMmLugar,
   nomeArquivoCsvTiposLugar,
   ordenarEstadosRegiao,
   ordenarLinhasTiposLugar,
+  ordenarMmLugar,
   outrosEstadosDaRegiao,
   porMil,
   posicaoEntre,
   posicaoEstadoNaRegiao,
+  proximaOrdemMmLugar,
   proximaOrdemTiposLugar,
   razaoVsBrasilTipo,
   regiaoDaUf,
@@ -32,7 +39,7 @@ import {
   rotuloCompararOutrosEstados,
   topMunicipios,
 } from "./regiao-estado";
-import type { LinhaTipo, ResumoEstado } from "./regiao-estado";
+import type { LinhaMmLugar, LinhaTipo, ResumoEstado } from "./regiao-estado";
 import { hashRankingEstados, lerEstadoRankingEstados } from "./ranking-estados";
 import { hashEstado, hashRegiao, lerRota } from "./rotas";
 import {
@@ -42,7 +49,12 @@ import {
   criarIndiceVeiculos,
   limitarPorTipo,
 } from "./busca";
-import { somarLugaresMM, idadeMediaAnos } from "./pagina-regiao-estado";
+import {
+  idadeMediaAnos,
+  linhasMmLugar,
+  somarLugaresMM,
+  topsMmLugar,
+} from "./pagina-regiao-estado";
 import type { Dados } from "./dados";
 
 const UFS = {
@@ -128,6 +140,16 @@ describe("rotas de estado e região", () => {
       slug: "centro-oeste",
     });
     expect(lerRota("#/regiao/")).toEqual({ pagina: "mapa" });
+  });
+  it("aceita ?com_modelo=1 em estado e região", () => {
+    expect(lerRota("#/estado/SP?com_modelo=1")).toEqual({
+      pagina: "estado",
+      uf: "SP",
+    });
+    expect(lerRota("#/regiao/sudeste?com_modelo=1")).toEqual({
+      pagina: "regiao",
+      slug: "sudeste",
+    });
   });
   it("monta hashes canônicos", () => {
     expect(hashEstado("sp")).toBe("#/estado/SP");
@@ -900,5 +922,212 @@ describe("csvTiposLugar / nomeArquivoCsvTiposLugar", () => {
       },
     ]);
     expect(linhasCsv(csv)[1]).toBe('"Tipo ""especial"";raro";10;12,5;;');
+  });
+});
+
+describe("ordenarMmLugar / proximaOrdemMmLugar", () => {
+  const linhas: LinhaMmLugar[] = [
+    { id: 2, nome: "Volkswagen", qtd: 100, pct: 50, vsBr: 1.2 },
+    { id: 1, nome: "Fiat", qtd: 80, pct: 40, vsBr: 0.8 },
+    { id: 0, nome: "Chevrolet", qtd: 100, pct: 50, vsBr: 1.2 },
+    { id: 3, nome: "Sem pct", qtd: 10, pct: null, vsBr: null },
+  ];
+  const ids = (ordem: Parameters<typeof ordenarMmLugar>[1]) =>
+    ordenarMmLugar(linhas, ordem).map((l) => l.id);
+
+  it("reconhece colunas e direção padrão", () => {
+    expect(ehColunaOrdemMmLugar("qtd")).toBe(true);
+    expect(ehColunaOrdemMmLugar("pct")).toBe(true);
+    expect(ehColunaOrdemMmLugar("vsBr")).toBe(true);
+    expect(ehColunaOrdemMmLugar("nome")).toBe(true);
+    expect(ehColunaOrdemMmLugar("total")).toBe(false);
+    expect(direcaoPadraoColunaMmLugar("nome")).toBe("asc");
+    expect(direcaoPadraoColunaMmLugar("qtd")).toBe("desc");
+    expect(direcaoPadraoColunaMmLugar("pct")).toBe("desc");
+    expect(direcaoPadraoColunaMmLugar("vsBr")).toBe("desc");
+    expect(ORDEM_MM_LUGAR_PADRAO).toEqual({ coluna: "qtd", direcao: "desc" });
+  });
+
+  it("primeiro clique usa padrão; segundo inverte; trocar coluna reinicia", () => {
+    const a = proximaOrdemMmLugar(ORDEM_MM_LUGAR_PADRAO, "pct");
+    expect(a).toEqual({ coluna: "pct", direcao: "desc" });
+    expect(proximaOrdemMmLugar(a, "pct")).toEqual({
+      coluna: "pct",
+      direcao: "asc",
+    });
+    expect(proximaOrdemMmLugar(a, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "asc",
+    });
+    const n = proximaOrdemMmLugar(ORDEM_MM_LUGAR_PADRAO, "nome");
+    expect(n).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(proximaOrdemMmLugar(n, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "desc",
+    });
+    const v = proximaOrdemMmLugar(ORDEM_MM_LUGAR_PADRAO, "vsBr");
+    expect(v).toEqual({ coluna: "vsBr", direcao: "desc" });
+    expect(proximaOrdemMmLugar(v, "vsBr")).toEqual({
+      coluna: "vsBr",
+      direcao: "asc",
+    });
+  });
+
+  it("qtd desc/asc com desempate por id", () => {
+    // Chevrolet (0) e Volkswagen (2) empatam em 100 → id menor primeiro
+    expect(ids({ coluna: "qtd", direcao: "desc" })).toEqual([0, 2, 1, 3]);
+    expect(ids({ coluna: "qtd", direcao: "asc" })).toEqual([3, 1, 0, 2]);
+  });
+
+  it("pct desc/asc; nulls no fim", () => {
+    expect(ids({ coluna: "pct", direcao: "desc" })).toEqual([0, 2, 1, 3]);
+    expect(ids({ coluna: "pct", direcao: "asc" })).toEqual([1, 0, 2, 3]);
+  });
+
+  it("vsBr desc/asc; nulls no fim", () => {
+    expect(ids({ coluna: "vsBr", direcao: "desc" })).toEqual([0, 2, 1, 3]);
+    expect(ids({ coluna: "vsBr", direcao: "asc" })).toEqual([1, 0, 2, 3]);
+  });
+
+  it("nome A–Z / Z–A; empate por qtd desc e id", () => {
+    expect(ids({ coluna: "nome", direcao: "asc" })).toEqual([0, 1, 3, 2]);
+    expect(ids({ coluna: "nome", direcao: "desc" })).toEqual([2, 3, 1, 0]);
+    const empate: LinhaMmLugar[] = [
+      { id: 2, nome: "X", qtd: 1, pct: 0, vsBr: 0 },
+      { id: 1, nome: "X", qtd: 9, pct: 0, vsBr: 0 },
+    ];
+    expect(
+      ordenarMmLugar(empate, { coluna: "nome", direcao: "asc" }).map(
+        (l) => l.id,
+      ),
+    ).toEqual([1, 2]);
+  });
+
+  it("não muta a lista original", () => {
+    const orig = linhas.map((l) => l.id);
+    ordenarMmLugar(linhas, { coluna: "nome", direcao: "asc" });
+    expect(linhas.map((l) => l.id)).toEqual(orig);
+  });
+});
+
+describe("csvMmLugar / nomeArquivoCsvMmLugar / topsMmLugar", () => {
+  it("CSV de marcas e modelos; nomes de arquivo com slug e com-modelo", () => {
+    const csvM = csvMmLugar("marca", [
+      { nome: "Fiat", qtd: 80, pct: 40, vsBr: 1.25 },
+    ]);
+    expect(csvM.startsWith(BOM_UTF8)).toBe(true);
+    expect(linhasCsv(csvM)[0]).toBe("Marca;Quantidade;% da frota;vs. Brasil");
+    expect(linhasCsv(csvM)[1]).toBe("Fiat;80;40,0;1,25");
+    const csvMo = csvMmLugar("modelo", [
+      { nome: "Fiat Uno", qtd: 8, pct: 61.5, vsBr: 2 },
+    ]);
+    expect(linhasCsv(csvMo)[0]).toBe("Modelo;Quantidade;% da frota;vs. Brasil");
+    expect(linhasCsv(csvMo)[1]).toBe("Fiat Uno;8;61,5;2,00");
+    expect(
+      nomeArquivoCsvMmLugar({ tipo: "estado", chave: "SP" }, "marca"),
+    ).toBe("quantos-carros-sp-marcas.csv");
+    expect(
+      nomeArquivoCsvMmLugar({ tipo: "estado", chave: "SP" }, "modelo", {
+        comModelo: true,
+      }),
+    ).toBe("quantos-carros-sp-modelos-com-modelo.csv");
+    expect(
+      nomeArquivoCsvMmLugar({ tipo: "regiao", chave: "sudeste" }, "marca"),
+    ).toBe("quantos-carros-regiao-sudeste-marcas.csv");
+    expect(
+      nomeArquivoCsvMmLugar({ tipo: "regiao", chave: "sudeste" }, "modelo", {
+        comModelo: true,
+      }),
+    ).toBe("quantos-carros-regiao-sudeste-modelos-com-modelo.csv");
+  });
+
+  it("marcas e modelos: CSV acompanha a ordem ativa (nome A–Z)", () => {
+    const linhas: LinhaMmLugar[] = [
+      { id: 2, nome: "Volkswagen", qtd: 100, pct: 50, vsBr: 1 },
+      { id: 1, nome: "Fiat", qtd: 80, pct: 40, vsBr: 0.8 },
+      { id: 0, nome: "Chevrolet", qtd: 20, pct: 10, vsBr: 0.5 },
+    ];
+    const ordenadas = ordenarMmLugar(linhas, {
+      coluna: "nome",
+      direcao: "asc",
+    });
+    const l = linhasCsv(csvMmLugar("marca", ordenadas));
+    expect(l[1]).toBe("Chevrolet;20;10,0;0,50");
+    expect(l[2]).toBe("Fiat;80;40,0;0,80");
+    expect(l[3]).toBe("Volkswagen;100;50,0;1,00");
+  });
+
+  it("topsMmLugar + comModelo: CSV na ordem ativa sem Sem modelo informado", () => {
+    const indice = {
+      marcas: [
+        {
+          id: 0,
+          nome: "Fiat",
+          slug: "fiat",
+          grupo: "veiculo" as const,
+          total: 20,
+          arquivo: -1,
+        },
+      ],
+      modelos: [
+        {
+          id: 0,
+          marca: 0,
+          nome: "Uno",
+          slug: "uno",
+          grupo: "veiculo" as const,
+          total: 8,
+        },
+        {
+          id: 1,
+          marca: 0,
+          nome: "Sem modelo informado",
+          slug: "sem-modelo-informado",
+          grupo: "veiculo" as const,
+          total: 100,
+        },
+        {
+          id: 2,
+          marca: 0,
+          nome: "Palio",
+          slug: "palio",
+          grupo: "veiculo" as const,
+          total: 5,
+        },
+      ],
+    };
+    const somados = [
+      { modelo: 0, qtd: 8 },
+      { modelo: 1, qtd: 100 },
+      { modelo: 2, qtd: 5 },
+    ];
+    const semFiltro = topsMmLugar(indice, somados);
+    expect(semFiltro.modelos.map((m) => m.id)).toEqual([1, 0, 2]);
+    expect(semFiltro.totalModelos).toBe(113);
+    expect(semFiltro.marcas.map((m) => m.id)).toEqual([0]);
+    expect(semFiltro.totalMarcas).toBe(113);
+
+    const comModelo = topsMmLugar(indice, somados, { comModelo: true });
+    expect(comModelo.modelos.map((m) => m.id)).toEqual([0, 2]);
+    expect(comModelo.totalModelos).toBe(13);
+    expect(comModelo.marcas.map((m) => m.id)).toEqual([0]);
+    expect(comModelo.totalMarcas).toBe(113);
+
+    const totalBr = 1000;
+    const base = linhasMmLugar(
+      indice,
+      "modelo",
+      comModelo.modelos,
+      comModelo.totalModelos,
+      totalBr,
+    );
+    const ordenadas = ordenarMmLugar(base, {
+      coluna: "nome",
+      direcao: "asc",
+    });
+    expect(ordenadas.map((l) => l.nome)).toEqual(["Fiat Palio", "Fiat Uno"]);
+    const l = linhasCsv(csvMmLugar("modelo", ordenadas));
+    expect(l[1]).toBe("Fiat Palio;5;38,5;76,92");
+    expect(l[2]).toBe("Fiat Uno;8;61,5;76,92");
   });
 });
