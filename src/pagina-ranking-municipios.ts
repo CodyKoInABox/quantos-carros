@@ -43,6 +43,7 @@ import {
   ehColunaOrdemMunicipios,
   filtrarLinhasRanking,
   hashRankingMunicipios,
+  htmlNomeMunicipioRanking,
   sincronizarUrlRankingMunicipios,
   indicadoresParaTipo,
   infoIndicador,
@@ -465,13 +466,10 @@ function linhaHtml(
 ): string {
   const largura = max > 0 ? Math.max(0, (l.valor! / max) * 100) : 0;
   return (
-    '<tr><th scope="row"><span class="rm-pos">' +
-    pos +
-    '.</span> <a href="' +
-    esc(hashMunicipio(l.codigo, l.nome)) +
-    '">' +
-    esc(l.nome) +
-    "</a></th>" +
+    '<tr><th scope="row">' +
+    // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
+    htmlNomeMunicipioRanking(l, pos) +
+    "</th>" +
     '<td data-rotulo="UF"><a href="' +
     esc(hashEstado(l.uf)) +
     '">' +
