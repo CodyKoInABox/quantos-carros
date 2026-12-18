@@ -3,6 +3,9 @@ import {
   botaoCopiarResumo,
   conectarCopiarResumo,
   resumoTextoBrasil,
+  resumoTextoMarca,
+  resumoTextoModelo,
+  resumoTextoMunicipio,
   resumoTextoTerritorio,
   TEXTO_RESUMO_COPIADO,
 } from "./copiar-resumo";
@@ -146,6 +149,188 @@ describe("resumoTextoTerritorio", () => {
     });
     expect(texto).toContain("3º de 5 regiões");
     expect(texto).toContain("40,5 veículos por 1.000 hab.");
+  });
+});
+
+describe("resumoTextoMunicipio", () => {
+  it("monta resumo com frota, taxa, rankings e população", () => {
+    const texto = resumoTextoMunicipio({
+      nome: "Campinas",
+      uf: "SP",
+      mes: "2026-10",
+      total: 890123,
+      porMil: 712.4,
+      posicaoBrasil: { posicao: 12, de: 5570 },
+      posicaoEstado: { posicao: 3, de: 645 },
+      populacao: 1213792,
+      url: "https://exemplo.test/#/municipio/3509502-campinas",
+    });
+    expect(texto).toContain(
+      "Campinas (SP) — Frota de veículos (outubro de 2026)",
+    );
+    expect(texto).toContain("890.123 veículos");
+    expect(texto).toContain("712 por 1.000 hab.");
+    expect(texto).toContain("12º de 5.570 no Brasil");
+    expect(texto).toContain("3º de 645 em SP");
+    expect(texto).toContain("População IBGE: 1.213.792");
+    expect(
+      texto.endsWith("https://exemplo.test/#/municipio/3509502-campinas"),
+    ).toBe(true);
+    const linhas = texto.split("\n");
+    expect(linhas.length).toBeGreaterThanOrEqual(4);
+    expect(linhas.length).toBeLessThanOrEqual(6);
+  });
+
+  it("omite taxa, ranking e população quando não há dados", () => {
+    const texto = resumoTextoMunicipio({
+      nome: "Ilha",
+      uf: "RR",
+      mes: "2026-01",
+      total: 42,
+      porMil: null,
+      posicaoBrasil: null,
+      posicaoEstado: null,
+      populacao: 0,
+      url: "https://exemplo.test/#/municipio/1400000-ilha",
+    });
+    expect(texto).toContain("Ilha (RR) — Frota de veículos (janeiro de 2026)");
+    expect(texto).toContain("42 veículos");
+    expect(texto).not.toContain("por 1.000");
+    expect(texto).not.toContain("º de");
+    expect(texto).not.toContain("População IBGE");
+    expect(texto).toContain("https://exemplo.test/#/municipio/1400000-ilha");
+  });
+});
+
+describe("resumoTextoMarca", () => {
+  it("monta resumo completo sem ?com_modelo=1", () => {
+    const texto = resumoTextoMarca({
+      nome: "Volkswagen",
+      mes: "2026-10",
+      total: 12345678,
+      pctBrasil: 10.5,
+      posicaoRanking: { posicao: 1, de: 320 },
+      modelos: 245,
+      municipios: 5400,
+      idadeMedia: 12.3,
+      pctImportados: 2.1,
+      comModelo: false,
+      url: "https://exemplo.test/#/marca/volkswagen",
+    });
+    expect(texto).toContain("Volkswagen — Frota no Brasil (outubro de 2026)");
+    expect(texto).not.toContain("só com modelo informado");
+    expect(texto).toContain("12.345.678 veículos");
+    expect(texto).toContain("10,5% da frota nacional");
+    expect(texto).toContain("1º de 320 marcas");
+    expect(texto).toContain("245 modelos · em 5.400 municípios");
+    expect(texto).toContain("Idade média: 12,3 anos");
+    expect(texto).toContain("2,1% importados");
+    expect(texto.endsWith("https://exemplo.test/#/marca/volkswagen")).toBe(
+      true,
+    );
+    const linhas = texto.split("\n");
+    expect(linhas.length).toBeGreaterThanOrEqual(4);
+    expect(linhas.length).toBeLessThanOrEqual(6);
+  });
+
+  it("indica quando ?com_modelo=1 está ativo", () => {
+    const texto = resumoTextoMarca({
+      nome: "Fiat",
+      mes: "2026-10",
+      total: 9000000,
+      pctBrasil: 8.2,
+      posicaoRanking: { posicao: 2, de: 320 },
+      modelos: 180,
+      municipios: 5000,
+      idadeMedia: 11,
+      pctImportados: null,
+      comModelo: true,
+      url: "https://exemplo.test/#/marca/fiat?com_modelo=1",
+    });
+    expect(texto).toContain(
+      "Fiat — Frota no Brasil (outubro de 2026, só com modelo informado)",
+    );
+    expect(texto).toContain("9.000.000 veículos");
+    expect(texto).toContain("180 modelos");
+    expect(texto).toContain("Idade média: 11 anos");
+    expect(texto).not.toContain("importados");
+    expect(texto).toContain("https://exemplo.test/#/marca/fiat?com_modelo=1");
+  });
+
+  it("omite ranking e perfil quando não há dados", () => {
+    const texto = resumoTextoMarca({
+      nome: "Nicho",
+      mes: "2026-05",
+      total: 10,
+      pctBrasil: null,
+      posicaoRanking: null,
+      modelos: 1,
+      municipios: 2,
+      idadeMedia: null,
+      pctImportados: null,
+      url: "https://x/#/marca/nicho",
+    });
+    expect(texto).toContain("Nicho — Frota no Brasil (maio de 2026)");
+    expect(texto).toContain("10 veículos");
+    expect(texto).not.toContain("% da frota");
+    expect(texto).not.toContain("marcas");
+    expect(texto).toContain("1 modelo · em 2 municípios");
+    expect(texto).not.toContain("1 modelos");
+    expect(texto).not.toContain("Idade média");
+  });
+});
+
+describe("resumoTextoModelo", () => {
+  it("monta resumo com % nacional, % da marca, ranking e perfil", () => {
+    const texto = resumoTextoModelo({
+      nome: "Volkswagen Gol",
+      mes: "2026-10",
+      total: 2345678,
+      pctBrasil: 2.1,
+      pctMarca: 18.5,
+      posicaoRanking: { posicao: 5, de: 12000 },
+      municipios: 4500,
+      idadeMedia: 14.2,
+      pctImportados: 0.5,
+      url: "https://exemplo.test/#/modelo/volkswagen/gol",
+    });
+    expect(texto).toContain(
+      "Volkswagen Gol — Frota no Brasil (outubro de 2026)",
+    );
+    expect(texto).toContain("2.345.678 veículos");
+    expect(texto).toContain("2,1% da frota nacional");
+    expect(texto).toContain("18,5% da marca");
+    expect(texto).toContain("5º de 12.000 modelos");
+    expect(texto).toContain("em 4.500 municípios");
+    expect(texto).toContain("Idade média: 14,2 anos");
+    expect(texto).toContain("0,5% importados");
+    expect(texto.endsWith("https://exemplo.test/#/modelo/volkswagen/gol")).toBe(
+      true,
+    );
+    const linhas = texto.split("\n");
+    expect(linhas.length).toBeGreaterThanOrEqual(4);
+    expect(linhas.length).toBeLessThanOrEqual(6);
+  });
+
+  it("omite percentuais e perfil quando não há dados", () => {
+    const texto = resumoTextoModelo({
+      nome: "Marca X",
+      mes: "2026-01",
+      total: 3,
+      pctBrasil: null,
+      pctMarca: null,
+      posicaoRanking: null,
+      municipios: 1,
+      idadeMedia: null,
+      pctImportados: null,
+      url: "https://x/#/modelo/marca/x",
+    });
+    expect(texto).toContain("Marca X — Frota no Brasil (janeiro de 2026)");
+    expect(texto).toContain("3 veículos");
+    expect(texto).not.toContain("%");
+    expect(texto).not.toContain("º de");
+    expect(texto).toContain("em 1 município");
+    expect(texto).not.toContain("Idade média");
   });
 });
 

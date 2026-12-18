@@ -24,6 +24,11 @@ import { svgLocalizador } from "./localizador";
 import { buscaMapaParaLinks } from "./memoria-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoMunicipio,
+} from "./copiar-resumo";
 import { baixarCsv, botaoBaixarCsv, gerarCsv, numeroCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoFavorito } from "./favoritos";
@@ -652,7 +657,7 @@ export function renderizarMunicipio(
   const voltarComMapa =
     `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ` +
     `<a href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a> · ` +
-    `${botaoFavorito(codigo)} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
+    `${botaoFavorito(codigo)} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `<button type="button" class="copiar-link" data-mun-aleatorio title="Abrir outro município aleatório do Brasil">Outro município</button></p>`;
   const m = dados.municipios[codigo];
   if (!m) {
@@ -679,6 +684,21 @@ export function renderizarMunicipio(
       if (!sorteado) return;
       window.location.hash = hashMunicipio(sorteado.codigo, sorteado.nome);
     });
+  conectarCopiarResumo(container, () => {
+    const totalMap = valoresPorCodigo(dados.frota, "TOTAL");
+    const total = totalMap.get(codigo) ?? 0;
+    return resumoTextoMunicipio({
+      nome: m.nome,
+      uf: m.uf,
+      mes: dados.frota.mes,
+      total,
+      porMil: porMilHabitantes(total, m.populacao),
+      posicaoBrasil: posicao(totalMap, codigo),
+      posicaoEstado: posicao(totalMap, codigo, mesmaUf(codigo)),
+      populacao: m.populacao,
+      url: window.location.href,
+    });
+  });
   ligarOrdenacaoTipos(container, dados, codigo, ctx.tipos);
   void preencherMarcasModelos(container, dados, codigo);
   void preencherDimensoes(container, dados, codigo);
