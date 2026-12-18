@@ -31,6 +31,7 @@ import {
   SLUG_ROUBO_FURTO_PRESET,
   SLUG_SEM_RESTRICAO_PRESET,
   SLUG_TRACAO_PRESET,
+  SLUG_VERDES_PRESET,
   SLUG_VERMELHOS_PRESET,
   presetAtivo,
   presetPorId,
@@ -48,8 +49,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 32 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(32);
+  it("tem 33 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(33);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -81,6 +82,7 @@ describe("PRESETS_MAPA", () => {
       "vermelhos",
       "cinza",
       "azuis",
+      "verdes",
       "carga",
       "mistos",
       "tracao",
@@ -844,6 +846,40 @@ describe("PRESETS_MAPA", () => {
     );
   });
 
+  it("verdes usa cor + slug verde", () => {
+    expect(DIMENSOES_MAPA).toContain("cor");
+    expect(metaDim.mapa).toContain("cor");
+    expect(SLUG_VERDES_PRESET).toBe("verde");
+    const cats = metaDim.dimensoes.cor?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_VERDES_PRESET)).toBe(true);
+    const verde = cats.find((c) => c.slug === SLUG_VERDES_PRESET)!;
+    expect(verde.rotulo).toBe("Verde");
+
+    const p = presetPorId("verdes")!;
+    expect(p.rotulo).toBe("Verdes (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_VERDES_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=cor");
+    expect(qs).toContain(`valor=${SLUG_VERDES_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "cor",
+      valor: SLUG_VERDES_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "verdes",
+    );
+  });
+
   it("carga usa especie + slug carga", () => {
     expect(DIMENSOES_MAPA).toContain("especie");
     expect(metaDim.mapa).toContain("especie");
@@ -1378,6 +1414,28 @@ describe("presetAtivo", () => {
     expect(presetPorId("azuis")).not.toBe(presetPorId("prata"));
     expect(presetPorId("azuis")).not.toBe(presetPorId("vermelhos"));
     expect(presetPorId("azuis")).not.toBe(presetPorId("cinza"));
+    expect(presetPorId("azuis")).not.toBe(presetPorId("verdes"));
+  });
+
+  it("reconhece verdes sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_VERDES_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("verdes");
+    expect(presetPorId("verdes")?.id).toBe("verdes");
+    expect(presetPorId("verdes")).not.toBe(presetPorId("brancos"));
+    expect(presetPorId("verdes")).not.toBe(presetPorId("pretos"));
+    expect(presetPorId("verdes")).not.toBe(presetPorId("prata"));
+    expect(presetPorId("verdes")).not.toBe(presetPorId("vermelhos"));
+    expect(presetPorId("verdes")).not.toBe(presetPorId("cinza"));
+    expect(presetPorId("verdes")).not.toBe(presetPorId("azuis"));
   });
 
   it("reconhece carga sem ambiguidade", () => {
@@ -1397,6 +1455,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("carga")).not.toBe(presetPorId("vermelhos"));
     expect(presetPorId("carga")).not.toBe(presetPorId("cinza"));
     expect(presetPorId("carga")).not.toBe(presetPorId("azuis"));
+    expect(presetPorId("carga")).not.toBe(presetPorId("verdes"));
     expect(presetPorId("carga")).not.toBe(presetPorId("financiados"));
   });
 
@@ -1611,7 +1670,7 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "cor", valor: "verde" },
+          dimensao: { dim: "cor", valor: "bege" },
         },
         periodo: PERIODO_ATUAL,
       }),
