@@ -54,6 +54,195 @@ export const FILTRO_DESTAQUES_PADRAO: FiltroDestaques = {
   uf: null,
 };
 
+/**
+ * Temas dos cartões em `#/destaques` (filtro navegável via `?tema=`).
+ * `"todos"` é o padrão e omite o parâmetro na URL.
+ */
+export const TEMAS_DESTAQUES = [
+  "todos",
+  "frota-motorizacao",
+  "tipos-veiculo",
+  "combustivel",
+  "perfil-restricoes",
+  "marcas-modelos",
+] as const;
+
+export type TemaDestaques = (typeof TEMAS_DESTAQUES)[number];
+
+export const TEMA_DESTAQUES_PADRAO: TemaDestaques = "todos";
+
+/** Rótulos curtos dos chips de tema. */
+export const ROTULOS_TEMA_DESTAQUES: Record<TemaDestaques, string> = {
+  todos: "Todos",
+  "frota-motorizacao": "Frota e motorização",
+  "tipos-veiculo": "Tipos de veículo",
+  combustivel: "Combustível",
+  "perfil-restricoes": "Perfil e restrições",
+  "marcas-modelos": "Marcas e modelos",
+};
+
+/** Seção visual da página onde o cartão aparece. */
+export type SecaoDestaques = "municipios" | "evolucao" | "marcas";
+
+/** Identificador estável de cada cartão (100% cobertos por um tema). */
+export type IdCartaoDestaque =
+  | "maior-frota"
+  | "menor-frota"
+  | "menos-veiculos-por-mil"
+  | "autos-por-mil"
+  | "autos-pct"
+  | "motos-por-mil"
+  | "motos-pct"
+  | "caminhoes-por-mil"
+  | "caminhoes-pct"
+  | "onibus-por-mil"
+  | "onibus-pct"
+  | "caminhonetes-por-mil"
+  | "caminhonetes-pct"
+  | "crescimento"
+  | "eletricos"
+  | "diesel"
+  | "gnv"
+  | "flex"
+  | "etanol"
+  | "alta-potencia"
+  | "colecao"
+  | "alienacao-fiduciaria"
+  | "restricao-judicial"
+  | "brancos"
+  | "pesados"
+  | "cor-predominante"
+  | "combustivel-predominante"
+  | "marcas-lideres"
+  | "modelos-lideres"
+  | "marcas-mais-novas"
+  | "marcas-mais-antigas"
+  | "marcas-mais-importadas"
+  | "marcas-mais-espalhadas"
+  | "modelos-mais-novos"
+  | "modelos-mais-antigos"
+  | "modelos-mais-importados"
+  | "modelos-mais-espalhados"
+  | "carros-exclusivos"
+  | "motos-exclusivas";
+
+export interface CartaoDestaqueMeta {
+  id: IdCartaoDestaque;
+  /** Tema temático (nunca `"todos"`). */
+  tema: Exclude<TemaDestaques, "todos">;
+  secao: SecaoDestaques;
+}
+
+/**
+ * Catálogo completo dos cartões de `#/destaques`. Todo cartão pertence a
+ * exatamente um tema (além de `"todos"`).
+ */
+export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
+  { id: "maior-frota", tema: "frota-motorizacao", secao: "municipios" },
+  { id: "menor-frota", tema: "frota-motorizacao", secao: "municipios" },
+  {
+    id: "menos-veiculos-por-mil",
+    tema: "frota-motorizacao",
+    secao: "municipios",
+  },
+  { id: "autos-por-mil", tema: "tipos-veiculo", secao: "municipios" },
+  { id: "autos-pct", tema: "tipos-veiculo", secao: "municipios" },
+  { id: "motos-por-mil", tema: "tipos-veiculo", secao: "municipios" },
+  { id: "motos-pct", tema: "tipos-veiculo", secao: "municipios" },
+  { id: "caminhoes-por-mil", tema: "tipos-veiculo", secao: "municipios" },
+  { id: "caminhoes-pct", tema: "tipos-veiculo", secao: "municipios" },
+  { id: "onibus-por-mil", tema: "tipos-veiculo", secao: "municipios" },
+  { id: "onibus-pct", tema: "tipos-veiculo", secao: "municipios" },
+  { id: "caminhonetes-por-mil", tema: "tipos-veiculo", secao: "municipios" },
+  { id: "caminhonetes-pct", tema: "tipos-veiculo", secao: "municipios" },
+  { id: "crescimento", tema: "frota-motorizacao", secao: "evolucao" },
+  { id: "eletricos", tema: "combustivel", secao: "evolucao" },
+  { id: "diesel", tema: "combustivel", secao: "evolucao" },
+  { id: "gnv", tema: "combustivel", secao: "evolucao" },
+  { id: "flex", tema: "combustivel", secao: "evolucao" },
+  { id: "etanol", tema: "combustivel", secao: "evolucao" },
+  { id: "alta-potencia", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "colecao", tema: "perfil-restricoes", secao: "evolucao" },
+  {
+    id: "alienacao-fiduciaria",
+    tema: "perfil-restricoes",
+    secao: "evolucao",
+  },
+  {
+    id: "restricao-judicial",
+    tema: "perfil-restricoes",
+    secao: "evolucao",
+  },
+  { id: "brancos", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "pesados", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "cor-predominante", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "combustivel-predominante", tema: "combustivel", secao: "evolucao" },
+  { id: "marcas-lideres", tema: "marcas-modelos", secao: "marcas" },
+  { id: "modelos-lideres", tema: "marcas-modelos", secao: "marcas" },
+  { id: "marcas-mais-novas", tema: "marcas-modelos", secao: "marcas" },
+  { id: "marcas-mais-antigas", tema: "marcas-modelos", secao: "marcas" },
+  { id: "marcas-mais-importadas", tema: "marcas-modelos", secao: "marcas" },
+  { id: "marcas-mais-espalhadas", tema: "marcas-modelos", secao: "marcas" },
+  { id: "modelos-mais-novos", tema: "marcas-modelos", secao: "marcas" },
+  { id: "modelos-mais-antigos", tema: "marcas-modelos", secao: "marcas" },
+  { id: "modelos-mais-importados", tema: "marcas-modelos", secao: "marcas" },
+  { id: "modelos-mais-espalhados", tema: "marcas-modelos", secao: "marcas" },
+  { id: "carros-exclusivos", tema: "marcas-modelos", secao: "marcas" },
+  { id: "motos-exclusivas", tema: "marcas-modelos", secao: "marcas" },
+];
+
+const SET_TEMAS_DESTAQUES = new Set<string>(TEMAS_DESTAQUES);
+const MAPA_CARTAO_DESTAQUE = new Map(
+  CARTOES_DESTAQUES.map((c) => [c.id, c] as const),
+);
+
+/** `true` se o slug é um tema válido de `#/destaques`. */
+export function ehTemaDestaques(valor: string): valor is TemaDestaques {
+  return SET_TEMAS_DESTAQUES.has(valor);
+}
+
+/**
+ * Cartões visíveis no tema. `"todos"` devolve o catálogo inteiro; demais
+ * temas devolvem só os cartões daquela categoria.
+ */
+export function filtrarCartoesPorTema(
+  tema: TemaDestaques,
+): readonly CartaoDestaqueMeta[] {
+  if (tema === "todos") return CARTOES_DESTAQUES;
+  return CARTOES_DESTAQUES.filter((c) => c.tema === tema);
+}
+
+/** O cartão entra no tema ativo? (`"todos"` aceita qualquer um). */
+export function cartaoPertenceAoTema(
+  id: IdCartaoDestaque,
+  tema: TemaDestaques,
+): boolean {
+  if (tema === "todos") return true;
+  return MAPA_CARTAO_DESTAQUE.get(id)?.tema === tema;
+}
+
+/** Há cartão da seção no tema? Usado para omitir seções vazias. */
+export function secaoTemCartoesNoTema(
+  secao: SecaoDestaques,
+  tema: TemaDestaques,
+): boolean {
+  return filtrarCartoesPorTema(tema).some((c) => c.secao === secao);
+}
+
+/** Contagem de cartões por tema (inclui `"todos"` = total do catálogo). */
+export function contagemCartoesPorTema(): Record<TemaDestaques, number> {
+  const out = {
+    todos: CARTOES_DESTAQUES.length,
+    "frota-motorizacao": 0,
+    "tipos-veiculo": 0,
+    combustivel: 0,
+    "perfil-restricoes": 0,
+    "marcas-modelos": 0,
+  } satisfies Record<TemaDestaques, number>;
+  for (const c of CARTOES_DESTAQUES) out[c.tema]++;
+  return out;
+}
+
 const UFS_VALIDAS = new Set(REGIOES.flatMap((r) => r.ufs));
 
 function partesHash(hash: string): [string, string] {
@@ -75,14 +264,35 @@ export function lerFiltroDestaques(hash: string): FiltroDestaques {
   return reconciliarRegiaoUf(regiao, uf);
 }
 
-/** Hash canônico de `#/destaques` com recorte (UF ou região, mutuamente exclusivos). */
+/**
+ * Lê o tema temático do hash (`?tema=`). Valores inválidos / ausentes caem
+ * em `"todos"`.
+ */
+export function lerTemaDestaques(hash: string): TemaDestaques {
+  if (!ehRotaDestaques(hash)) return TEMA_DESTAQUES_PADRAO;
+  const raw = (new URLSearchParams(partesHash(hash)[1]).get("tema") ?? "")
+    .trim()
+    .toLowerCase();
+  if (!raw || raw === "todos") return TEMA_DESTAQUES_PADRAO;
+  return ehTemaDestaques(raw) ? raw : TEMA_DESTAQUES_PADRAO;
+}
+
+/**
+ * Hash canônico de `#/destaques` com recorte (UF ou região, mutuamente
+ * exclusivos) e tema opcional (`?tema=` omitido quando `"todos"`).
+ */
 export function hashDestaques(
   filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+  tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
 ): string {
   const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
-  if (uf) return HASH_DESTAQUES + "?uf=" + uf.toLowerCase();
-  if (regiao) return HASH_DESTAQUES + "?regiao=" + regiao;
-  return HASH_DESTAQUES;
+  const p = new URLSearchParams();
+  if (uf) p.set("uf", uf.toLowerCase());
+  else if (regiao) p.set("regiao", regiao);
+  if (tema !== TEMA_DESTAQUES_PADRAO && ehTemaDestaques(tema))
+    p.set("tema", tema);
+  const qs = p.toString();
+  return qs ? HASH_DESTAQUES + "?" + qs : HASH_DESTAQUES;
 }
 
 /** Há recorte estadual ou regional ativo? */
@@ -100,16 +310,17 @@ export interface AtalhoRegiaoDestaque {
 
 /**
  * Seis chips rápidos: Brasil + as 5 regiões (mesma ordem de `REGIOES`).
- * Com UF selecionada, nenhum chip fica ativo.
+ * Com UF selecionada, nenhum chip fica ativo. Preserva o tema ativo na URL.
  */
 export function atalhosRegiaoDestaques(
   filtro: FiltroDestaques,
+  tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
 ): AtalhoRegiaoDestaque[] {
   const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
   const brasil: AtalhoRegiaoDestaque = {
     id: "brasil",
     rotulo: "Brasil",
-    href: hashDestaques(FILTRO_DESTAQUES_PADRAO),
+    href: hashDestaques(FILTRO_DESTAQUES_PADRAO, tema),
     ativo: !uf && !regiao,
   };
   return [
@@ -117,10 +328,37 @@ export function atalhosRegiaoDestaques(
     ...REGIOES.map((r) => ({
       id: r.slug,
       rotulo: r.nome,
-      href: hashDestaques({ regiao: r.slug, uf: null }),
+      href: hashDestaques({ regiao: r.slug, uf: null }, tema),
       ativo: !uf && regiao === r.slug,
     })),
   ];
+}
+
+/** Chip de filtro por tema temático em `#/destaques`. */
+export interface AtalhoTemaDestaque {
+  id: TemaDestaques;
+  rotulo: string;
+  href: string;
+  ativo: boolean;
+  contagem: number;
+}
+
+/**
+ * Chips de tema (Todos + categorias), preservando o recorte geográfico e
+ * com a contagem de cartões de cada categoria.
+ */
+export function atalhosTemaDestaques(
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+  tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
+): AtalhoTemaDestaque[] {
+  const contagens = contagemCartoesPorTema();
+  return TEMAS_DESTAQUES.map((id) => ({
+    id,
+    rotulo: ROTULOS_TEMA_DESTAQUES[id],
+    href: hashDestaques(filtro, id),
+    ativo: tema === id,
+    contagem: contagens[id],
+  }));
 }
 
 /** Totais agregados do recorte geográfico em `#/destaques`. */
@@ -440,7 +678,10 @@ export interface ExtrasDestaques {
   categoriasCombustivel?: readonly CategoriaDim[];
 }
 
-/** A página `#/destaques`? Aceita barra final e ignora query. */
+/**
+ * A página `#/destaques`? Aceita barra final e ignora query
+ * (`?uf=`, `?regiao=`, `?tema=`).
+ */
 export function ehRotaDestaques(hash: string): boolean {
   const caminho =
     hash.indexOf("?") >= 0 ? hash.slice(0, hash.indexOf("?")) : hash;
