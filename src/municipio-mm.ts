@@ -40,6 +40,93 @@ import { linkCompararTopMM } from "./ranking-mm";
 export const TOP_MARCAS_MUN = 10;
 export const TOP_MODELOS_MUN = 15;
 
+/** Limite da busca textual na URL (mesmo teto de destaques / rankings). */
+export const MAX_BUSCA_MM_MUN = 80;
+
+/** Buscas independentes das tabelas Marcas e Modelos em `#/municipio`. */
+export type BuscasMmMun = { qMarcas: string; qModelos: string };
+
+function partesHash(hash: string): [string, string] {
+  const i = hash.indexOf("?");
+  return i < 0 ? [hash, ""] : [hash.slice(0, i), hash.slice(i + 1)];
+}
+
+/**
+ * O hash é `#/municipio/<ibge>`? Ignora query
+ * (`?q_marcas=`, `?q_modelos=`, `?com_modelo=1`, …).
+ */
+export function ehRotaMunicipioMm(hash: string): boolean {
+  return /^#\/municipio\/\d{7}(?:-[a-z0-9-]*)?\/?$/i.test(partesHash(hash)[0]);
+}
+
+/**
+ * Lê as buscas textuais do hash (`?q_marcas=` e `?q_modelos=`). Trim de
+ * espaços; vazias quando ausentes ou só whitespace. Fora de `#/municipio`,
+ * devolve strings vazias. Dois params separados porque as duas tabelas
+ * ficam visíveis ao mesmo tempo (desktop) e não podem colidir num `?q=` único.
+ */
+export function lerBuscasMmMun(hash: string): BuscasMmMun {
+  if (!ehRotaMunicipioMm(hash)) return { qMarcas: "", qModelos: "" };
+  const p = new URLSearchParams(partesHash(hash)[1]);
+  return {
+    qMarcas: (p.get("q_marcas") ?? "").trim().slice(0, MAX_BUSCA_MM_MUN),
+    qModelos: (p.get("q_modelos") ?? "").trim().slice(0, MAX_BUSCA_MM_MUN),
+  };
+}
+
+/**
+ * Hash canônico de `#/municipio/<ibge>` com buscas opcionais (`?q_marcas=` /
+ * `?q_modelos=` omitidos quando vazios após trim). Preserva os demais query
+ * params de `hashAtual` quando ele também for `#/municipio` (ex.:
+ * `?com_modelo=1`). Usa o path de `hashAtual` (incluindo slug) quando
+ * disponível; senão `fallbackPath` (ex.: `#/municipio/<ibge>-<slug>`).
+ */
+export function hashMmMun(
+  buscas: BuscasMmMun,
+  hashAtual: string = "",
+  fallbackPath: string = "",
+): string {
+  const pathAtual = partesHash(hashAtual)[0].replace(/\/$/, "");
+  const pathFallback = partesHash(fallbackPath)[0].replace(/\/$/, "");
+  const mesmaRota = ehRotaMunicipioMm(hashAtual);
+  const base = mesmaRota
+    ? pathAtual
+    : ehRotaMunicipioMm(fallbackPath)
+      ? pathFallback
+      : pathFallback || pathAtual;
+  const p = new URLSearchParams(mesmaRota ? partesHash(hashAtual)[1] : "");
+  const qMarcas = buscas.qMarcas.trim().slice(0, MAX_BUSCA_MM_MUN);
+  const qModelos = buscas.qModelos.trim().slice(0, MAX_BUSCA_MM_MUN);
+  if (qMarcas) p.set("q_marcas", qMarcas);
+  else p.delete("q_marcas");
+  if (qModelos) p.set("q_modelos", qModelos);
+  else p.delete("q_modelos");
+  const qs = p.toString().replace(/\+/g, "%20");
+  return base + (qs ? "?" + qs : "");
+}
+
+/**
+ * Atualiza o hash de `#/municipio` via `history.replaceState` (não
+ * `pushState`, para não poluir o histórico ao digitar letra a letra).
+ * Retorna o hash canônico; só chama `replaceState` se mudou.
+ */
+export function sincronizarUrlMmMun(
+  buscas: BuscasMmMun,
+  deps: {
+    hashAtual: string;
+    replaceState: (data: unknown, unused: string, url: string) => void;
+  } = {
+    hashAtual: typeof location !== "undefined" ? location.hash : "",
+    replaceState: (data, unused, url) => {
+      history.replaceState(data, unused, url);
+    },
+  },
+): string {
+  const novo = hashMmMun(buscas, deps.hashAtual);
+  if (novo !== deps.hashAtual) deps.replaceState(null, "", novo);
+  return novo;
+}
+
 const pct1 = new Intl.NumberFormat("pt-BR", {
   style: "percent",
   minimumFractionDigits: 1,
@@ -825,8 +912,9 @@ function secaoMarcas(
   total: number,
   nMarcas: number,
   ordem: EstadoOrdemMmMun = ORDEM_MM_MUN_PADRAO,
+  consulta: string = "",
 ): string {
-  const corpo = corpoTabelaMarcas(c, todas, total, ordem, "");
+  const corpo = corpoTabelaMarcas(c, todas, total, ordem, consulta);
   const cmp = linkCompararTopMM(
     c.indice,
     "marca",
@@ -838,11 +926,11 @@ function secaoMarcas(
     controlesFiltroMmMun(
       "marca",
       ordem,
-      "",
+      consulta,
       todas.length,
       corpo.ordenadas.length > 0,
     ) +
-    `<p class="nota mun-mm-contagem" data-mun-marcas-contagem aria-live="polite" hidden></p>` +
+    `<p class="nota mun-mm-contagem" data-mun-marcas-contagem aria-live="polite"${corpo.filtrando ? "" : " hidden"}>${corpo.filtrando ? esc(corpo.contagem) : ""}</p>` +
     `<div data-mun-mm-marcas-corpo>${corpo.html}</div>` +
     `<p class="nota">"vs. estado" e "vs. Brasil" comparam a participação da marca na frota daqui com a do estado e a do país. Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativos.</p>` +
     (nMarcas > TOP_MARCAS_MUN
@@ -870,8 +958,9 @@ function secaoModelos(
   nModelos: number,
   ordem: EstadoOrdemMmMun = ORDEM_MM_MUN_PADRAO,
   comModelo = false,
+  consulta: string = "",
 ): string {
-  const corpo = corpoTabelaModelos(c, todas, total, ordem, "");
+  const corpo = corpoTabelaModelos(c, todas, total, ordem, consulta);
   const cmp = linkCompararTopMM(
     c.indice,
     "modelo",
@@ -883,11 +972,11 @@ function secaoModelos(
     controlesFiltroMmMun(
       "modelo",
       ordem,
-      "",
+      consulta,
       todas.length,
       corpo.ordenadas.length > 0,
     ) +
-    `<p class="nota mun-mm-contagem" data-mun-modelos-contagem aria-live="polite" hidden></p>` +
+    `<p class="nota mun-mm-contagem" data-mun-modelos-contagem aria-live="polite"${corpo.filtrando ? "" : " hidden"}>${corpo.filtrando ? esc(corpo.contagem) : ""}</p>` +
     `<div data-mun-mm-modelos-corpo>${corpo.html}</div>` +
     `<p class="nota">Modelo agrupa as versões (ex.: "Gol 1.0" e "Gol CL" contam como Gol). Idade média aparece quando há pelo menos ${c.indice.idadeMinima} veículos do modelo na cidade.` +
     (comModelo ? ` Ignorando &quot;Sem modelo informado&quot;.` : "") +
@@ -1088,11 +1177,19 @@ function ligarOrdenacaoMm(
   comModelo: boolean,
   slug: string,
   uf: string,
+  buscasIniciais: BuscasMmMun = { qMarcas: "", qModelos: "" },
 ): void {
   let ordemMarcas: EstadoOrdemMmMun = { ...ORDEM_MM_MUN_PADRAO };
   let ordemModelos: EstadoOrdemMmMun = { ...ORDEM_MM_MUN_PADRAO };
-  let consultaMarcas = "";
-  let consultaModelos = "";
+  let consultaMarcas = buscasIniciais.qMarcas;
+  let consultaModelos = buscasIniciais.qModelos;
+
+  const sincronizar = () => {
+    sincronizarUrlMmMun({
+      qMarcas: consultaMarcas,
+      qModelos: consultaModelos,
+    });
+  };
 
   const redesenhar = (
     tipo: "marca" | "modelo",
@@ -1228,6 +1325,7 @@ function ligarOrdenacaoMm(
     if (busca) busca.value = "";
     if (tipo === "marca") consultaMarcas = "";
     else consultaModelos = "";
+    sincronizar();
     redesenhar(tipo, "busca");
   };
 
@@ -1236,6 +1334,7 @@ function ligarOrdenacaoMm(
     const busca = el.querySelector<HTMLInputElement>(`#${id}`);
     if (tipo === "marca") consultaMarcas = busca?.value ?? "";
     else consultaModelos = busca?.value ?? "";
+    sincronizar();
     redesenhar(tipo);
   };
 
@@ -1343,6 +1442,7 @@ export async function preencherMarcasModelos(
       anoRef,
     };
     const comModelo = lerComModeloDoHash(window.location.hash);
+    const buscas = lerBuscasMmMun(window.location.hash);
     const tops = topsMmMunicipio(indice, cidade.modelos, { comModelo });
     const resumo = resumirAnos(cidade.anos, anoRef);
     const resumoUf = resumirAnos(uf.anos, anoRef);
@@ -1357,7 +1457,14 @@ export async function preencherMarcasModelos(
       : cidade;
     el.innerHTML =
       secaoResumo(c, tops.totalMarcas, tops.mapaPorMarca, resumo, resumoBr) +
-      secaoMarcas(c, tops.todasMarcas, tops.totalMarcas, tops.nMarcas) +
+      secaoMarcas(
+        c,
+        tops.todasMarcas,
+        tops.totalMarcas,
+        tops.nMarcas,
+        ORDEM_MM_MUN_PADRAO,
+        buscas.qMarcas,
+      ) +
       secaoExclusivosLugar(indice, tops.mapaPorMarca) +
       secaoModelos(
         c,
@@ -1366,6 +1473,7 @@ export async function preencherMarcasModelos(
         tops.nModelos,
         ORDEM_MM_MUN_PADRAO,
         comModelo,
+        buscas.qModelos,
       ) +
       secaoIdade(c, resumo, resumoUf, resumoBr) +
       notaFonte(c, tops.totalMarcas);
@@ -1378,7 +1486,7 @@ export async function preencherMarcasModelos(
       tops.mapaPorMarca,
       cidadeModelosLista,
     );
-    ligarOrdenacaoMm(el, c, tops, comModelo, slugNome(m.nome), m.uf);
+    ligarOrdenacaoMm(el, c, tops, comModelo, slugNome(m.nome), m.uf, buscas);
     void aplicarFotos(el);
   } catch (erro) {
     console.error(erro);

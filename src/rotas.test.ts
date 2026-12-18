@@ -28,6 +28,25 @@ describe("lerRota", () => {
     });
   });
 
+  it("aceita ?q_marcas= e ?q_modelos= no município (com e sem ?com_modelo=1)", () => {
+    expect(lerRota("#/municipio/3550308?q_marcas=vw")).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
+    });
+    expect(lerRota("#/municipio/3550308-sao-paulo?q_modelos=gol")).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
+    });
+    expect(
+      lerRota(
+        "#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=fiat&q_modelos=uno",
+      ),
+    ).toEqual({
+      pagina: "municipio",
+      codigo: "3550308",
+    });
+  });
+
   it("volta ao mapa para hash vazio ou inválido", () => {
     expect(lerRota("")).toEqual({ pagina: "mapa" });
     expect(lerRota("#/outra")).toEqual({ pagina: "mapa" });

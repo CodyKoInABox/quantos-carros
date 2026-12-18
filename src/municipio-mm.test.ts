@@ -7,19 +7,23 @@ import {
   csvMmMun,
   direcaoPadraoColunaMmMun,
   ehColunaOrdemMmMun,
+  ehRotaMunicipioMm,
   filtrarMmMun,
+  hashMmMun,
+  lerBuscasMmMun,
   linhasMarcas,
   linhasMmMun,
   linhasModelos,
   nomeArquivoCsvMmMun,
   ordenarMmMun,
   proximaOrdemMmMun,
+  sincronizarUrlMmMun,
   textoContagemMmMun,
   topsMmMunicipio,
 } from "./municipio-mm";
 import type { LinhaMmMun } from "./municipio-mm";
 import type { FrotaLugarMM, IndiceMM, Marca, Modelo } from "./mm";
-import { lerRota } from "./rotas";
+import { hashMunicipio, lerRota } from "./rotas";
 
 const marca = (id: number, slug: string, total = 1000): Marca =>
   ({
@@ -704,5 +708,271 @@ describe("filtrarMmMun / textoContagemMmMun", () => {
     expect(l).toHaveLength(3);
     expect(l[1]).toContain("Honda CG 160");
     expect(l[2]).toContain("Honda Civic");
+  });
+});
+
+describe("busca textual na URL (#/municipio ?q_marcas= / ?q_modelos=)", () => {
+  const marcas: LinhaMmMun[] = [
+    {
+      id: 0,
+      nome: "Volkswagen",
+      qtd: 500,
+      pct: 0.5,
+      porMil: 50,
+      idade: null,
+      vsUf: 1,
+      vsBr: 1,
+    },
+    {
+      id: 1,
+      nome: "Fiat",
+      qtd: 300,
+      pct: 0.3,
+      porMil: 30,
+      idade: null,
+      vsUf: 1,
+      vsBr: 1,
+    },
+    {
+      id: 2,
+      nome: "Toyota",
+      qtd: 100,
+      pct: 0.1,
+      porMil: 10,
+      idade: null,
+      vsUf: 1,
+      vsBr: 1,
+    },
+  ];
+  const modelos: LinhaMmMun[] = [
+    {
+      id: 0,
+      nome: "Volkswagen Gol",
+      qtd: 200,
+      pct: 0.2,
+      porMil: 20,
+      idade: 12,
+      vsUf: 1,
+      vsBr: 1,
+    },
+    {
+      id: 1,
+      nome: "Fiat Uno",
+      qtd: 150,
+      pct: 0.15,
+      porMil: 15,
+      idade: 15,
+      vsUf: 1,
+      vsBr: 1,
+    },
+    {
+      id: 2,
+      nome: "Toyota Corolla",
+      qtd: 80,
+      pct: 0.08,
+      porMil: 8,
+      idade: 5,
+      vsUf: 1,
+      vsBr: 1,
+    },
+  ];
+
+  it("lê ?q_marcas= / ?q_modelos= isolados, com trim e combinados com ?com_modelo=1", () => {
+    expect(lerBuscasMmMun("#/municipio/3550308")).toEqual({
+      qMarcas: "",
+      qModelos: "",
+    });
+    expect(lerBuscasMmMun("#/municipio/3550308-sao-paulo?q_marcas=vw")).toEqual(
+      {
+        qMarcas: "vw",
+        qModelos: "",
+      },
+    );
+    expect(lerBuscasMmMun("#/municipio/3550308?q_modelos=%20gol%20")).toEqual({
+      qMarcas: "",
+      qModelos: "gol",
+    });
+    expect(
+      lerBuscasMmMun(
+        "#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=fiat&q_modelos=uno",
+      ),
+    ).toEqual({ qMarcas: "fiat", qModelos: "uno" });
+    expect(lerBuscasMmMun("#/municipio/3550308?q_marcas=")).toEqual({
+      qMarcas: "",
+      qModelos: "",
+    });
+    expect(lerBuscasMmMun("#/municipio/3550308?q_modelos=+++")).toEqual({
+      qMarcas: "",
+      qModelos: "",
+    });
+    expect(lerBuscasMmMun("#/brasil?q_marcas=vw")).toEqual({
+      qMarcas: "",
+      qModelos: "",
+    });
+    expect(lerBuscasMmMun("#/marca/volkswagen?q=sp")).toEqual({
+      qMarcas: "",
+      qModelos: "",
+    });
+    expect(ehRotaMunicipioMm("#/municipio/3550308?q_marcas=x")).toBe(true);
+    expect(ehRotaMunicipioMm("#/municipio/3550308-sao-paulo?q_modelos=x")).toBe(
+      true,
+    );
+    expect(ehRotaMunicipioMm("#/brasil?q_marcas=x")).toBe(false);
+  });
+
+  it("hash omite params vazios e preserva ?com_modelo=1 e o slug", () => {
+    expect(
+      hashMmMun({ qMarcas: "", qModelos: "" }, "#/municipio/3550308-sao-paulo"),
+    ).toBe("#/municipio/3550308-sao-paulo");
+    expect(
+      hashMmMun({ qMarcas: "   ", qModelos: "" }, "#/municipio/3550308"),
+    ).toBe("#/municipio/3550308");
+    expect(
+      hashMmMun({ qMarcas: "vw", qModelos: "" }, "#/municipio/3550308"),
+    ).toBe("#/municipio/3550308?q_marcas=vw");
+    expect(
+      hashMmMun(
+        { qMarcas: "", qModelos: "gol" },
+        "#/municipio/3550308-sao-paulo",
+      ),
+    ).toBe("#/municipio/3550308-sao-paulo?q_modelos=gol");
+    expect(
+      hashMmMun(
+        { qMarcas: "fiat", qModelos: "uno" },
+        "#/municipio/3550308-sao-paulo",
+      ),
+    ).toBe("#/municipio/3550308-sao-paulo?q_marcas=fiat&q_modelos=uno");
+    expect(
+      hashMmMun(
+        { qMarcas: "vw", qModelos: "gol" },
+        "#/municipio/3550308?com_modelo=1",
+      ),
+    ).toBe("#/municipio/3550308?com_modelo=1&q_marcas=vw&q_modelos=gol");
+    expect(
+      hashMmMun(
+        { qMarcas: "", qModelos: "" },
+        "#/municipio/3550308?com_modelo=1&q_marcas=vw",
+      ),
+    ).toBe("#/municipio/3550308?com_modelo=1");
+    expect(
+      hashMmMun({ qMarcas: "sao jose", qModelos: "" }, "#/municipio/3550308"),
+    ).toBe("#/municipio/3550308?q_marcas=sao%20jose");
+    expect(
+      hashMmMun(
+        { qMarcas: "x", qModelos: "" },
+        "#/brasil?com_modelo=1",
+        hashMunicipio("3550308", "São Paulo"),
+      ),
+    ).toBe("#/municipio/3550308-sao-paulo?q_marcas=x");
+  });
+
+  it("ida e volta: lerBuscas + hash com ?q_marcas= / ?q_modelos=", () => {
+    for (const qMarcas of ["", "vw", "fiat"] as const) {
+      for (const qModelos of ["", "gol", "uno"] as const) {
+        const hash = hashMmMun(
+          { qMarcas, qModelos },
+          "#/municipio/3550308-sao-paulo",
+        );
+        expect(lerBuscasMmMun(hash)).toEqual({ qMarcas, qModelos });
+        expect(lerRota(hash)).toEqual({
+          pagina: "municipio",
+          codigo: "3550308",
+        });
+      }
+    }
+  });
+
+  it("carregamento inicial: params preenchem e filtram Marcas e Modelos", () => {
+    const buscas = lerBuscasMmMun(
+      "#/municipio/3550308?q_marcas=fiat&q_modelos=gol",
+    );
+    expect(buscas).toEqual({ qMarcas: "fiat", qModelos: "gol" });
+    expect(filtrarMmMun(marcas, buscas.qMarcas).map((l) => l.nome)).toEqual([
+      "Fiat",
+    ]);
+    expect(filtrarMmMun(modelos, buscas.qModelos).map((l) => l.nome)).toEqual([
+      "Volkswagen Gol",
+    ]);
+    expect(
+      textoContagemMmMun(
+        filtrarMmMun(marcas, buscas.qMarcas).length,
+        marcas.length,
+        true,
+        "marca",
+      ),
+    ).toBe("Mostrando 1 de 3 marcas");
+    expect(
+      textoContagemMmMun(
+        filtrarMmMun(modelos, buscas.qModelos).length,
+        modelos.length,
+        true,
+        "modelo",
+      ),
+    ).toBe("Mostrando 1 de 3 modelos");
+
+    const soMarcas = lerBuscasMmMun("#/municipio/3550308?q_marcas=toyota");
+    expect(filtrarMmMun(marcas, soMarcas.qMarcas).map((l) => l.nome)).toEqual([
+      "Toyota",
+    ]);
+    expect(filtrarMmMun(modelos, soMarcas.qModelos)).toHaveLength(
+      modelos.length,
+    );
+
+    const vazio = lerBuscasMmMun("#/municipio/3550308");
+    expect(filtrarMmMun(marcas, vazio.qMarcas)).toHaveLength(marcas.length);
+    expect(filtrarMmMun(modelos, vazio.qModelos)).toHaveLength(modelos.length);
+  });
+
+  it("sincronizarUrlMmMun usa replaceState e não reescreve se igual", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const hash = sincronizarUrlMmMun(
+      { qMarcas: "vw", qModelos: "gol" },
+      {
+        hashAtual: "#/municipio/3550308-sao-paulo?com_modelo=1",
+        replaceState,
+      },
+    );
+    expect(hash).toBe(
+      "#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=vw&q_modelos=gol",
+    );
+    expect(calls).toEqual([
+      "#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=vw&q_modelos=gol",
+    ]);
+
+    calls.length = 0;
+    sincronizarUrlMmMun(
+      { qMarcas: "vw", qModelos: "gol" },
+      {
+        hashAtual:
+          "#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=vw&q_modelos=gol",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual([]);
+
+    sincronizarUrlMmMun(
+      { qMarcas: "", qModelos: "gol" },
+      {
+        hashAtual:
+          "#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=vw&q_modelos=gol",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual([
+      "#/municipio/3550308-sao-paulo?com_modelo=1&q_modelos=gol",
+    ]);
+
+    calls.length = 0;
+    sincronizarUrlMmMun(
+      { qMarcas: "", qModelos: "" },
+      {
+        hashAtual: "#/municipio/3550308?com_modelo=1&q_modelos=gol",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual(["#/municipio/3550308?com_modelo=1"]);
   });
 });
