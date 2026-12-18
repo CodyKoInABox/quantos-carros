@@ -46,8 +46,10 @@ import {
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
   SLUG_ALTA_POTENCIA_MAPA,
+  SLUG_ALIENACAO_FIDUCIARIA,
   SLUG_COLECAO,
   SLUG_DIESEL,
+  SLUG_RESTRICAO_JUDICIAL,
   SLUGS_ALTA_POTENCIA,
   SLUGS_DIESEL,
   SLUGS_GNV,
@@ -67,6 +69,7 @@ import {
   topModelosMaisEspalhados,
   topModelosMaisImportados,
   topPorPctCombustivel,
+  topPorPctRestricaoSobreFrota,
 } from "./destaques";
 import type { CategoriaDim, NacionalDim } from "./dim";
 import type { MapaDim } from "./dim-mapa";
@@ -90,6 +93,7 @@ const historico = ler<TipoHistorico>("historico/tipo/total.json");
 const combustivelMapa = ler<MapaDim>("dim/mapa/combustivel.json");
 const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
 const especieMapa = ler<MapaDim>("dim/mapa/especie.json");
+const restricaoMapa = ler<MapaDim>("dim/mapa/restricao.json");
 const nacionalDim = ler<NacionalDim>("dim/nacional.json");
 const dimMeta = ler<{
   dimensoes: {
@@ -97,6 +101,7 @@ const dimMeta = ler<{
     combustivel: { categorias: CategoriaDim[] };
     potencia: { categorias: CategoriaDim[] };
     especie: { categorias: CategoriaDim[] };
+    restricao: { categorias: CategoriaDim[] };
   };
 }>("dim/meta.json");
 const indice: IndiceMM = decodificarIndice(
@@ -109,11 +114,15 @@ const categoriasComb = dimMeta.dimensoes.combustivel.categorias.map(
 );
 const categoriasPot = dimMeta.dimensoes.potencia.categorias.map((c) => c.slug);
 const categoriasEsp = dimMeta.dimensoes.especie.categorias.map((c) => c.slug);
+const categoriasRest = dimMeta.dimensoes.restricao.categorias.map(
+  (c) => c.slug,
+);
 const extras = {
   historico,
   combustivel: { mapa: combustivelMapa, categorias: categoriasComb },
   potencia: { mapa: potenciaMapa, categorias: categoriasPot },
   especie: { mapa: especieMapa, categorias: categoriasEsp },
+  restricao: { mapa: restricaoMapa, categorias: categoriasRest },
   indice,
   nacionalDim,
   categoriasCor: dimMeta.dimensoes.cor.categorias,
@@ -458,6 +467,27 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
       }),
     ).toBe("/quantos-carros/?dim=especie&valor=colecao&uf=SP");
   });
+
+  it("abre restrição nos slugs de alienação fiduciária e judicial", () => {
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "restricao",
+        SLUG_ALIENACAO_FIDUCIARIA,
+      ),
+    ).toBe("/quantos-carros/?dim=restricao&valor=alienacao-fiduciaria");
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "restricao",
+        SLUG_RESTRICAO_JUDICIAL,
+        {
+          regiao: null,
+          uf: "DF",
+        },
+      ),
+    ).toBe("/quantos-carros/?dim=restricao&valor=restricao-judical&uf=DF");
+  });
 });
 
 describe("helpers diesel e GNV", () => {
@@ -523,6 +553,8 @@ describe("montarDestaques com recorte", () => {
       ...d.gnv,
       ...d.altaPotencia,
       ...d.colecao,
+      ...d.alienacaoFiduciaria,
+      ...d.restricaoJudicial,
     ]) {
       expect(l.uf).toBe("PR");
     }
@@ -561,6 +593,8 @@ describe("montarDestaques com recorte", () => {
       ...d.menosVeiculosPorMil,
       ...d.altaPotencia,
       ...d.colecao,
+      ...d.alienacaoFiduciaria,
+      ...d.restricaoJudicial,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -593,6 +627,8 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.gnv)).toBe(true);
       expect(Array.isArray(d.altaPotencia)).toBe(true);
       expect(Array.isArray(d.colecao)).toBe(true);
+      expect(Array.isArray(d.alienacaoFiduciaria)).toBe(true);
+      expect(Array.isArray(d.restricaoJudicial)).toBe(true);
     }
   });
 
@@ -1156,6 +1192,159 @@ describe("alta potência (200+ cv) e veículos de coleção", () => {
     );
     const col = topColecaoPor100Mil(dados, especieMapa, categoriasEsp, 20);
     for (const l of [...pot, ...col]) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+});
+
+describe("alienação fiduciária e restrição judicial", () => {
+  it("slugs batem com o meta (judical sem i no SENATRAN)", () => {
+    expect(categoriasRest).toContain(SLUG_ALIENACAO_FIDUCIARIA);
+    expect(categoriasRest).toContain(SLUG_RESTRICAO_JUDICIAL);
+    expect(SLUG_ALIENACAO_FIDUCIARIA).toBe("alienacao-fiduciaria");
+    expect(SLUG_RESTRICAO_JUDICIAL).toBe("restricao-judical");
+    const rotuloJudicial = dimMeta.dimensoes.restricao.categorias.find(
+      (c) => c.slug === SLUG_RESTRICAO_JUDICIAL,
+    )?.rotulo;
+    expect(rotuloJudicial).toBe("Restrição judicial");
+  });
+
+  it("alienação fiduciária (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.alienacaoFiduciaria.length).toBe(3);
+    for (const l of d.alienacaoFiduciaria) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.alienacaoFiduciaria.length; i++)
+      expect(d.alienacaoFiduciaria[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.alienacaoFiduciaria[i]!.valor,
+      );
+
+    const direto = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_ALIENACAO_FIDUCIARIA,
+      3,
+    );
+    expect(d.alienacaoFiduciaria.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    // São Paulo: % = alienação / TOTAL da frota (não soma das restrições).
+    const iSp = restricaoMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const iAf = categoriasRest.indexOf(SLUG_ALIENACAO_FIDUCIARIA);
+    expect(iAf).toBeGreaterThanOrEqual(0);
+    const qtd = restricaoMapa.v[iSp]![iAf]!;
+    const cTotal = dados.frota.colunas.indexOf("TOTAL");
+    const total = dados.frota.municipios["3550308"]![cTotal]!;
+    const esperado = (qtd / total) * 100;
+    const noPodio = d.alienacaoFiduciaria.find((x) => x.codigo === "3550308");
+    if (noPodio) expect(noPodio.valor).toBeCloseTo(esperado, 9);
+    const diretoSp = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_ALIENACAO_FIDUCIARIA,
+      5571,
+    ).find((x) => x.codigo === "3550308");
+    expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
+  });
+
+  it("restrição judicial (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.restricaoJudicial.length).toBe(3);
+    for (const l of d.restricaoJudicial) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.restricaoJudicial.length; i++)
+      expect(d.restricaoJudicial[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.restricaoJudicial[i]!.valor,
+      );
+
+    const direto = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_RESTRICAO_JUDICIAL,
+      3,
+    );
+    expect(d.restricaoJudicial.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    const iSp = restricaoMapa.municipios.indexOf(3550308);
+    const iRj = categoriasRest.indexOf(SLUG_RESTRICAO_JUDICIAL);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    expect(iRj).toBeGreaterThanOrEqual(0);
+    const qtd = restricaoMapa.v[iSp]![iRj]!;
+    const cTotal = dados.frota.colunas.indexOf("TOTAL");
+    const total = dados.frota.municipios["3550308"]![cTotal]!;
+    const esperado = (qtd / total) * 100;
+    const diretoSp = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_RESTRICAO_JUDICIAL,
+      5571,
+    ).find((x) => x.codigo === "3550308");
+    expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
+  });
+
+  it("alienação e judicial respeitam recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
+    expect(pr.alienacaoFiduciaria.length).toBeGreaterThan(0);
+    expect(pr.restricaoJudicial.length).toBeGreaterThan(0);
+    for (const l of [...pr.alienacaoFiduciaria, ...pr.restricaoJudicial]) {
+      expect(l.uf).toBe("PR");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.alienacaoFiduciaria.length).toBeGreaterThan(0);
+    expect(ne.restricaoJudicial.length).toBeGreaterThan(0);
+    for (const l of [...ne.alienacaoFiduciaria, ...ne.restricaoJudicial]) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem restrição, alienação e judicial ficam vazios", () => {
+    const d = montarDestaques(dados, {
+      historico,
+      combustivel: extras.combustivel,
+      potencia: extras.potencia,
+      especie: extras.especie,
+    });
+    expect(d.alienacaoFiduciaria).toEqual([]);
+    expect(d.restricaoJudicial).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top", () => {
+    const af = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_ALIENACAO_FIDUCIARIA,
+      20,
+    );
+    const rj = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_RESTRICAO_JUDICIAL,
+      20,
+    );
+    for (const l of [...af, ...rj]) {
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
   });

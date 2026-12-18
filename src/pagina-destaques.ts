@@ -58,8 +58,10 @@ import {
   linkMapaOnibusPct,
   montarDestaques,
   SLUG_ALTA_POTENCIA_MAPA,
+  SLUG_ALIENACAO_FIDUCIARIA,
   SLUG_COLECAO,
   SLUG_DIESEL,
+  SLUG_RESTRICAO_JUDICIAL,
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
   temRecorteDestaques,
@@ -926,6 +928,7 @@ function htmlEvolucao(
   combustivelPronto = false,
   potenciaPronto = false,
   especiePronto = false,
+  restricaoPronto = false,
 ): string {
   const carregando =
     periodo === null
@@ -1019,6 +1022,36 @@ function htmlEvolucao(
         ],
       })
     : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos de coleção (por 100 mil hab.)</h4><p class="carregando-mm">Carregando o perfil de espécie…</p></article>`;
+  const alienacao = restricaoPronto
+    ? cartaoPodio({
+        titulo: "Mais veículos financiados (alienação fiduciária, %)",
+        linhas: d.alienacaoFiduciaria,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação de veículos com alienação fiduciária na frota do município (denominador = frota real; um veículo pode ter mais de uma restrição).`,
+          notaPisoRecorte(d.alienacaoFiduciaria, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "restricao", SLUG_ALIENACAO_FIDUCIARIA, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos financiados (alienação fiduciária, %)</h4><p class="carregando-mm">Carregando o perfil de restrição…</p></article>`;
+  const judicial = restricaoPronto
+    ? cartaoPodio({
+        titulo: "Mais veículos com restrição judicial (%)",
+        linhas: d.restricaoJudicial,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação de veículos com restrição judicial na frota do município (denominador = frota real; um veículo pode ter mais de uma restrição).`,
+          notaPisoRecorte(d.restricaoJudicial, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "restricao", SLUG_RESTRICAO_JUDICIAL, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">Mais veículos com restrição judicial (%)</h4><p class="carregando-mm">Carregando o perfil de restrição…</p></article>`;
   const tituloCor = "Cor predominante" + sufixoNacional(filtro);
   const tituloComb = "Combustível predominante" + sufixoNacional(filtro);
   const cor = d.corPredominante
@@ -1027,7 +1060,18 @@ function htmlEvolucao(
   const comb = d.combustivelPredominante
     ? cartaoCategoria(tituloComb, d.combustivelPredominante, "combustivel")
     : `<article class="dst-cartao" aria-busy="true"><h4 class="dst-cartao-titulo">${esc(tituloComb)}</h4><p class="carregando-mm">Carregando…</p></article>`;
-  return carregando + elet + diesel + gnv + altaPot + colecao + cor + comb;
+  return (
+    carregando +
+    elet +
+    diesel +
+    gnv +
+    altaPot +
+    colecao +
+    alienacao +
+    judicial +
+    cor +
+    comb
+  );
 }
 
 function htmlMarcas(
@@ -1231,6 +1275,7 @@ function redesenhar(
   idadePronta = false,
   potenciaPronto = false,
   especiePronto = false,
+  restricaoPronto = false,
 ): void {
   const mun = container.querySelector<HTMLElement>("[data-dst-municipios]");
   const evo = container.querySelector<HTMLElement>("[data-dst-evolucao]");
@@ -1244,6 +1289,7 @@ function redesenhar(
       combustivelPronto,
       potenciaPronto,
       especiePronto,
+      restricaoPronto,
     );
   if (mm) mm.innerHTML = htmlMarcas(d, mmPronto, filtro, idadePronta);
   guardarCacheCartao(dados, d, filtro);
@@ -1252,16 +1298,25 @@ function redesenhar(
 async function carregarExtras(): Promise<
   ExtrasDestaques & { periodo: string | null }
 > {
-  const [historico, metaDim, mapaComb, mapaPot, mapaEsp, nacional, indice] =
-    await Promise.all([
-      carregarTipoHistorico("total").catch(() => null),
-      carregarMetaDim().catch(() => null),
-      carregarMapaDim("combustivel").catch(() => null),
-      carregarMapaDim("potencia").catch(() => null),
-      carregarMapaDim("especie").catch(() => null),
-      carregarNacionalDim().catch(() => null),
-      carregarIndice().catch(() => null),
-    ]);
+  const [
+    historico,
+    metaDim,
+    mapaComb,
+    mapaPot,
+    mapaEsp,
+    mapaRest,
+    nacional,
+    indice,
+  ] = await Promise.all([
+    carregarTipoHistorico("total").catch(() => null),
+    carregarMetaDim().catch(() => null),
+    carregarMapaDim("combustivel").catch(() => null),
+    carregarMapaDim("potencia").catch(() => null),
+    carregarMapaDim("especie").catch(() => null),
+    carregarMapaDim("restricao").catch(() => null),
+    carregarNacionalDim().catch(() => null),
+    carregarIndice().catch(() => null),
+  ]);
 
   const combustivel: ExtrasRanking["combustivel"] =
     metaDim && mapaComb
@@ -1293,6 +1348,16 @@ async function carregarExtras(): Promise<
         }
       : null;
 
+  const restricao =
+    metaDim && mapaRest
+      ? {
+          mapa: mapaRest,
+          categorias: (metaDim.dimensoes.restricao?.categorias ?? []).map(
+            (c) => c.slug,
+          ),
+        }
+      : null;
+
   const meses = historico?.meses ?? [];
   const periodo =
     meses.length >= 2
@@ -1304,6 +1369,7 @@ async function carregarExtras(): Promise<
     combustivel,
     potencia,
     especie,
+    restricao,
     indice,
     nacionalDim: nacional,
     categoriasCor: metaDim?.dimensoes.cor?.categorias ?? [],
@@ -1446,6 +1512,7 @@ export function renderizarDestaques(
       false,
       resto.potencia != null,
       resto.especie != null,
+      resto.restricao != null,
     );
 
     // Idade média das marcas só no Brasil (detalhes dos arquivos de marca).
@@ -1464,6 +1531,7 @@ export function renderizarDestaques(
       true,
       resto.potencia != null,
       resto.especie != null,
+      resto.restricao != null,
     );
   });
 }

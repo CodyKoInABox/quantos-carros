@@ -326,6 +326,19 @@ export interface DestaquesCalculados {
    * espécie (≥ 50 mil hab., ignora `colecao === 0`).
    */
   colecao: RecordeMunicipio[];
+  /**
+   * Mais veículos financiados (alienação fiduciária, %) — categoria
+   * `alienacao-fiduciaria` em restrição (≥ 50 mil hab.). Denominador = frota
+   * real (`TOTAL`), não a soma das colunas de restrição (um veículo pode ter
+   * mais de uma).
+   */
+  alienacaoFiduciaria: RecordeMunicipio[];
+  /**
+   * Mais veículos com restrição judicial (%) — categoria `restricao-judical`
+   * (slug SENATRAN; rótulo “judicial”) (≥ 50 mil hab.). Mesmo denominador de
+   * frota real que `alienacaoFiduciaria`.
+   */
+  restricaoJudicial: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
   modelos: ItemModeloDestaque[];
   /** Top carros exclusivos (superesportivos / alto luxo / etc.). */
@@ -391,6 +404,8 @@ export interface ExtrasDestaques {
   potencia?: ExtraMapaDim;
   /** Espécie por município (`dim/mapa/especie.json`). */
   especie?: ExtraMapaDim;
+  /** Restrição por município (`dim/mapa/restricao.json`). */
+  restricao?: ExtraMapaDim;
   indice?: IndiceMM | null;
   /** Idades/importados/municípios das marcas (só Brasil; ver `carregarDetalhesMM`). */
   detalhes?: DetalhesMM | null;
@@ -628,6 +643,67 @@ export const SLUG_ALTA_POTENCIA_MAPA = "201-300";
 
 /** Espécie Coleção (placa preta / antigomobilismo) em `dim/meta.json`. */
 export const SLUG_COLECAO = "colecao";
+
+/** Alienação fiduciária (financiamento) em `dim/meta.json` → `restricao`. */
+export const SLUG_ALIENACAO_FIDUCIARIA = "alienacao-fiduciaria";
+
+/**
+ * Restrição judicial em `dim/meta.json` → `restricao`.
+ * Slug SENATRAN histórico: `restricao-judical` (sem “i”); rótulo oficial
+ * “Restrição judicial”.
+ */
+export const SLUG_RESTRICAO_JUDICIAL = "restricao-judical";
+
+/**
+ * Top N municípios por % de uma categoria de restrição sobre a frota real
+ * (`TOTAL` em `frota`), não sobre a soma das colunas de restrição — um veículo
+ * pode ter mais de uma restrição (≥ piso populacional).
+ */
+export function topPorPctRestricaoSobreFrota(
+  dados: Dados,
+  mapa: MapaDim,
+  categorias: readonly string[],
+  slug: string,
+  n = 3,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+  pop = POP_MINIMA_DESTAQUES,
+): RecordeMunicipio[] {
+  const iCat = categorias.indexOf(slug);
+  if (iCat < 0)
+    throw new Error(`Categoria de restrição '${slug}' não encontrada`);
+  const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
+  const ufsRegiao =
+    !uf && regiao ? new Set(regiaoPorSlug(regiao)?.ufs ?? []) : null;
+  const cTotal = dados.frota.colunas.indexOf("TOTAL");
+  const qtdPorCodigo = new Map<string, number>();
+  mapa.municipios.forEach((codigo, i) => {
+    qtdPorCodigo.set(String(codigo), mapa.v[i]?.[iCat] ?? 0);
+  });
+  const linhas: RecordeMunicipio[] = [];
+  for (const [codigo, m] of Object.entries(dados.municipios)) {
+    if (uf && m.uf !== uf) continue;
+    if (ufsRegiao && !ufsRegiao.has(m.uf)) continue;
+    if (pop > 0 && m.populacao < pop) continue;
+    const total = dados.frota.municipios[codigo]?.[cTotal] ?? 0;
+    if (total <= 0) continue;
+    const qtd = qtdPorCodigo.get(codigo) ?? 0;
+    linhas.push({
+      codigo,
+      nome: m.nome,
+      uf: m.uf,
+      populacao: m.populacao,
+      total,
+      valor: (qtd / total) * 100,
+    });
+  }
+  linhas.sort(
+    (a, b) =>
+      b.valor - a.valor ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo, "pt-BR"),
+  );
+  return linhas.slice(0, n);
+}
 
 /**
  * Top N municípios por veículos de coleção por 100 mil hab. (≥ piso pop.,
@@ -1443,6 +1519,30 @@ export function montarDestaques(
         )
       : [];
 
+  const alienacaoFiduciaria =
+    extras.restricao != null
+      ? topPorPctRestricaoSobreFrota(
+          dados,
+          extras.restricao.mapa,
+          extras.restricao.categorias,
+          SLUG_ALIENACAO_FIDUCIARIA,
+          3,
+          f,
+        )
+      : [];
+
+  const restricaoJudicial =
+    extras.restricao != null
+      ? topPorPctRestricaoSobreFrota(
+          dados,
+          extras.restricao.mapa,
+          extras.restricao.categorias,
+          SLUG_RESTRICAO_JUDICIAL,
+          3,
+          f,
+        )
+      : [];
+
   const marcas = extras.indice ? topMarcas(extras.indice, 3) : [];
   const modelos = extras.indice ? topModelos(extras.indice, 3) : [];
   const exclusivasCarros = extras.indice
@@ -1514,6 +1614,8 @@ export function montarDestaques(
     gnv,
     altaPotencia,
     colecao,
+    alienacaoFiduciaria,
+    restricaoJudicial,
     marcas,
     modelos,
     exclusivasCarros,

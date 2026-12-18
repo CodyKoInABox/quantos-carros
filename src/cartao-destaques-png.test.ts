@@ -140,6 +140,8 @@ function baseDestaques(
         absolutoRotulo: "de coleção",
       }),
     ],
+    alienacaoFiduciaria: [re("1504901", "Muaná", "PA", 79.9)],
+    restricaoJudicial: [re("5300108", "Brasília", "DF", 2.6)],
     marcas: [],
     modelos: [],
     exclusivasCarros: [],

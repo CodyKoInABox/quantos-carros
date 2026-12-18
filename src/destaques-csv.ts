@@ -349,6 +349,24 @@ export function csvDestaques(
         porMil,
       ),
     );
+  if (d.alienacaoFiduciaria.length)
+    linhas.push(
+      ...linhasRecorde(
+        "Mais veículos financiados (alienação fiduciária, %)",
+        d.alienacaoFiduciaria,
+        "%",
+        pct,
+      ),
+    );
+  if (d.restricaoJudicial.length)
+    linhas.push(
+      ...linhasRecorde(
+        "Mais veículos com restrição judicial (%)",
+        d.restricaoJudicial,
+        "%",
+        pct,
+      ),
+    );
 
   if (d.corPredominante)
     linhas.push(linhaCategoria("Cor predominante", d.corPredominante));
