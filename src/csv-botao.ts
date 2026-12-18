@@ -61,6 +61,7 @@ import {
   resumirAnos,
   somarHistogramas,
 } from "./mm";
+import { lerCacheCartaoDestaques } from "./cartao-destaques-png";
 import {
   ehRotaDestaques,
   lerFiltroDestaques,
@@ -236,11 +237,12 @@ export async function baixarCsvDaPagina(
   if (ehRotaDestaques(hash)) {
     const filtro = lerFiltroDestaques(hash);
     const tema = lerTemaDestaques(hash);
+    const consulta = lerCacheCartaoDestaques()?.consulta ?? "";
     const extras = await extrasDestaquesCsv(filtro);
     const d = montarDestaques(dados, extras, filtro);
     baixarCsv(
-      nomeArquivoCsvDestaques(filtro, tema),
-      csvDestaques(d, filtro, tema),
+      nomeArquivoCsvDestaques(filtro, tema, consulta),
+      csvDestaques(d, filtro, tema, consulta),
     );
     return true;
   }

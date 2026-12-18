@@ -78,6 +78,7 @@ import {
   SLUGS_FLEX,
   SLUGS_GNV,
   temRecorteDestaques,
+  slugBuscaDestaques,
   textoBuscaCartaoDestaque,
   textoContagemDestaques,
   tituloDestaques,
@@ -570,6 +571,17 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
     expect(secaoTemCartoesVisiveis("evolucao", soElet)).toBe(true);
     expect(secaoTemCartoesVisiveis("municipios", soElet)).toBe(false);
     expect(secaoTemCartoesVisiveis("marcas", soElet)).toBe(false);
+  });
+
+  it("slugBuscaDestaques: seguro, curto e vazio sem consulta", () => {
+    expect(slugBuscaDestaques("")).toBe("");
+    expect(slugBuscaDestaques("   ")).toBe("");
+    expect(slugBuscaDestaques("diesel")).toBe("diesel");
+    expect(slugBuscaDestaques("Diesel!")).toBe("diesel");
+    expect(slugBuscaDestaques("placa preta")).toBe("placa-preta");
+    expect(slugBuscaDestaques("São Paulo")).toBe("sao-paulo");
+    const longo = "a".repeat(60);
+    expect(slugBuscaDestaques(longo).length).toBeLessThanOrEqual(40);
   });
 });
 

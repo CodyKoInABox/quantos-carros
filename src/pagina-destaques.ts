@@ -435,9 +435,26 @@ function faixaBuscaStatus(
   );
 }
 
+/** Desabilita CSV / Copiar resumo / Cartão PNG quando a busca zera os cartões. */
+function atualizarBotoesExportacaoDestaques(
+  container: HTMLElement,
+  ativo: boolean,
+): void {
+  for (const sel of [
+    "[data-baixar-csv]",
+    "[data-copiar-resumo]",
+    "[data-baixar-cartao]",
+  ] as const) {
+    for (const botao of container.querySelectorAll<HTMLButtonElement>(sel)) {
+      botao.disabled = !ativo;
+    }
+  }
+}
+
 /**
  * Aplica a busca instantânea: esconde cartões que não batem, atualiza a
- * contagem e o estado vazio, e omite seções sem cartões visíveis.
+ * contagem e o estado vazio, omite seções sem cartões visíveis e desabilita
+ * as exportações quando não há cartões visíveis.
  */
 function aplicarBuscaDestaques(
   container: HTMLElement,
@@ -497,6 +514,17 @@ function aplicarBuscaDestaques(
     for (const secao of container.querySelectorAll<HTMLElement>(".dst-secao")) {
       secao.hidden = false;
     }
+  }
+
+  // 0 cartões com busca ativa → desabilita CSV, resumo e PNG.
+  atualizarBotoesExportacaoDestaques(
+    container,
+    !(filtrando && ids.length === 0),
+  );
+
+  const cache = lerCacheCartaoDestaques();
+  if (cache) {
+    atualizarCacheCartaoDestaques({ ...cache, consulta });
   }
 }
 
@@ -1625,12 +1653,14 @@ function guardarCacheCartao(
   dados: Dados,
   d: DestaquesCalculados,
   filtro: FiltroDestaques,
+  consulta = "",
 ): void {
   atualizarCacheCartaoDestaques({
     filtro,
     destaques: d,
     mes: dados.frota.mes,
     ufs: dados.meta.ufs,
+    consulta,
   });
 }
 
@@ -1660,6 +1690,7 @@ function montarTextoResumoDestaques(
   filtro: FiltroDestaques,
   d: DestaquesCalculados,
   tema: TemaDestaques = TEMA_DESTAQUES_PADRAO,
+  consulta = "",
 ): string {
   const comModelo = lerComModeloDoHash(window.location.hash);
   const autos = d.autosPorMil[0] ?? d.autosPorMilGeral;
@@ -1669,10 +1700,16 @@ function montarTextoResumoDestaques(
       : d.modelos[0]) ?? null;
   const carro = d.exclusivasCarros[0] ?? null;
   const moto = d.exclusivasMotos[0] ?? null;
+  const busca = consulta.trim();
+  const idsBusca = busca
+    ? new Set(filtrarCartoesPorBusca(tema, consulta, d))
+    : undefined;
   return resumoTextoDestaques({
     recorte: rotuloResumoDestaques(filtro, dados.meta.ufs),
     mes: dados.frota.mes,
     tema,
+    busca: busca || undefined,
+    idsBusca,
     autosPorMil: municipioResumo(autos),
     motosPorMil: municipioResumo(d.motosPorMil[0]),
     caminhoesPorMil: municipioResumo(d.caminhoesPorMil[0]),
@@ -1728,7 +1765,7 @@ function redesenhar(
       tema,
     );
   if (mm) mm.innerHTML = htmlMarcas(d, mmPronto, filtro, idadePronta, tema);
-  guardarCacheCartao(dados, d, filtro);
+  guardarCacheCartao(dados, d, filtro, consulta);
   aplicarBuscaDestaques(container, tema, d, consulta);
 }
 
@@ -2022,13 +2059,20 @@ export function renderizarDestaques(
       consultaBusca = q;
     },
   );
-  guardarCacheCartao(dados, inicial, filtro);
+  guardarCacheCartao(dados, inicial, filtro, consultaBusca);
   conectarCopiarResumo(container, () => {
     const cache = lerCacheCartaoDestaques();
     const d = cache?.destaques ?? atuais;
     const filtroAtual = cache?.filtro ?? filtro;
     const temaAtual = lerTemaDestaques(window.location.hash);
-    return montarTextoResumoDestaques(dados, filtroAtual, d, temaAtual);
+    const consultaAtual = cache?.consulta ?? consultaBusca;
+    return montarTextoResumoDestaques(
+      dados,
+      filtroAtual,
+      d,
+      temaAtual,
+      consultaAtual,
+    );
   });
 
   void carregarExtras().then(async (extras) => {
