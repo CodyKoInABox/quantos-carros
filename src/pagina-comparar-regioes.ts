@@ -24,7 +24,9 @@ import {
   crescimentoSerie,
   distribuicaoTiposRegioes,
   hashCompararRegioes,
+  hashCompararRegioesAtualizarItens,
   indiceBase100,
+  inverterOrdem,
   lideres,
   moverItem,
   removerItem,
@@ -32,6 +34,7 @@ import {
 } from "./comparar-regioes";
 import type { ResumoRegiaoCmp } from "./comparar-regioes";
 import {
+  botaoInverterOrdem,
   botaoSortearComparacao,
   botaoTodasRegioesComparar,
   hashCompararTodasRegioes,
@@ -775,6 +778,11 @@ export function renderizarComparadorRegioes(
     "Sortear regiões",
     "Sortear duas regiões distintas para comparar",
   );
+  const botaoInverter = botaoInverterOrdem(
+    cols.length,
+    "data-cmp-inverter-ordem-reg",
+    "regioes",
+  );
   const botaoTodas = botaoTodasRegioesComparar(
     slugs.length,
     slugsOficiais.length,
@@ -783,6 +791,7 @@ export function renderizarComparadorRegioes(
   const voltar =
     `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
+    (botaoInverter ? ` · ${botaoInverter}` : "") +
     (botaoTodas ? ` · ${botaoTodas}` : "") +
     `</p>`;
   const titulo =
@@ -819,6 +828,14 @@ export function renderizarComparadorRegioes(
       const hash = sortearComparacaoRegioes(slugsOficiais, slugs);
       if (!hash) return;
       window.location.hash = hash;
+    });
+  container
+    .querySelector("[data-cmp-inverter-ordem-reg]")
+    ?.addEventListener("click", () => {
+      window.location.hash = hashCompararRegioesAtualizarItens(
+        window.location.hash,
+        inverterOrdem(slugs),
+      );
     });
   container
     .querySelector("[data-cmp-todas-reg]")

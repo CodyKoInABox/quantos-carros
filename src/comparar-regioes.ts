@@ -15,6 +15,8 @@ export {
   MAX_REGIOES,
   adicionarItem,
   hashCompararRegioes,
+  hashCompararRegioesAtualizarItens,
+  inverterOrdem,
   lerRegioesComparar,
   moverItem,
   removerItem,

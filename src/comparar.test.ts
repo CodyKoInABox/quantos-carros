@@ -7,6 +7,7 @@ import {
   escopoRankingCidades,
   gruposCombustivel,
   hashComparar,
+  hashCompararAtualizarCidades,
   indiceBase100,
   lideres,
   lerCidadesComparar,
@@ -15,6 +16,7 @@ import {
   resumoCidade,
   topItens,
 } from "./comparar";
+import { inverterOrdem } from "./comparar-mm-rotas";
 import { lerRota } from "./rotas";
 import type { Dados } from "./dados";
 
@@ -80,6 +82,40 @@ describe("rota do comparador", () => {
     expect(hashComparar(["3550308", "3550308", "x"])).toBe(
       "#/comparar?cidades=3550308",
     );
+  });
+
+  it("inverte a ordem das cidades e preserva query params", () => {
+    expect(inverterOrdem(["3550308", "3304557"])).toEqual([
+      "3304557",
+      "3550308",
+    ]);
+    expect(inverterOrdem(["a", "b", "c"])).toEqual(["c", "b", "a"]);
+    expect(inverterOrdem(["só"])).toEqual(["só"]);
+    expect(inverterOrdem([])).toEqual([]);
+
+    expect(
+      hashCompararAtualizarCidades(
+        "#/comparar?cidades=3550308,3304557",
+        inverterOrdem(["3550308", "3304557"]),
+      ),
+    ).toBe("#/comparar?cidades=3304557,3550308");
+
+    expect(
+      hashCompararAtualizarCidades(
+        "#/comparar?cidades=3550308,3304557,4106902&foo=1&bar=x",
+        inverterOrdem(["3550308", "3304557", "4106902"]),
+      ),
+    ).toBe("#/comparar?cidades=4106902,3304557,3550308&foo=1&bar=x");
+
+    expect(
+      hashCompararAtualizarCidades("#/comparar?foo=1", inverterOrdem([])),
+    ).toBe("#/comparar?foo=1");
+    expect(
+      hashCompararAtualizarCidades(
+        "#/comparar?cidades=3550308&foo=1",
+        inverterOrdem(["3550308"]),
+      ),
+    ).toBe("#/comparar?cidades=3550308&foo=1");
   });
 });
 

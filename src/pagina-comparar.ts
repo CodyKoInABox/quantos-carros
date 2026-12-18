@@ -39,6 +39,7 @@ import {
   escopoRankingCidades,
   gruposCombustivel,
   hashComparar,
+  hashCompararAtualizarCidades,
   indiceBase100,
   lideres,
   moverCidade,
@@ -47,7 +48,9 @@ import {
   topItens,
 } from "./comparar";
 import type { ResumoCidade } from "./comparar";
+import { inverterOrdem } from "./comparar-mm-rotas";
 import {
+  botaoInverterOrdem,
   botaoSortearComparacao,
   sortearComparacaoMunicipios,
   type MunicipioParaCompararAleatorio,
@@ -1040,9 +1043,15 @@ export function renderizarComparador(
     "Sortear municípios",
     "Sortear duas cidades distintas para comparar",
   );
+  const botaoInverter = botaoInverterOrdem(
+    cs.length,
+    "data-cmp-inverter-ordem-mun",
+    "cidades",
+  );
   const voltar =
     `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cs.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
+    (botaoInverter ? ` · ${botaoInverter}` : "") +
     `</p>`;
   const titulo =
     cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar cidades";
@@ -1082,6 +1091,14 @@ export function renderizarComparador(
       );
       if (!hash) return;
       window.location.hash = hash;
+    });
+  container
+    .querySelector("[data-cmp-inverter-ordem-mun]")
+    ?.addEventListener("click", () => {
+      window.location.hash = hashCompararAtualizarCidades(
+        window.location.hash,
+        inverterOrdem(codigos),
+      );
     });
   if (cs.length >= 2) {
     conectarCopiarResumo(container, () => {

@@ -257,3 +257,35 @@ export function botaoSortearComparacao(
     `${esc(rotulo)}</button>`
   );
 }
+
+export type AbaTerritorioInverter = "cidades" | "estados" | "regioes";
+
+/** Só exibe "Inverter ordem" com 2 ou mais itens na comparação. */
+export function temItensParaInverterOrdem(qtdItens: number): boolean {
+  return Number.isFinite(qtdItens) && qtdItens >= 2;
+}
+
+/**
+ * Botão discreto "Inverter ordem" (mesmo estilo de Copiar link / MM).
+ * Devolve string vazia se houver menos de 2 itens.
+ * `dataAttr` é o atributo de dados sem valor (ex.: `data-cmp-inverter-ordem`).
+ */
+export function botaoInverterOrdem(
+  qtdItens: number,
+  dataAttr: string,
+  aba: AbaTerritorioInverter = "cidades",
+): string {
+  if (!temItensParaInverterOrdem(qtdItens)) return "";
+  const attr = dataAttr.trim();
+  if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
+  const titulo =
+    aba === "cidades"
+      ? "Inverter a ordem das cidades comparadas"
+      : aba === "estados"
+        ? "Inverter a ordem dos estados comparados"
+        : "Inverter a ordem das regiões comparadas";
+  return (
+    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}" ` +
+    `aria-label="Inverter ordem">Inverter ordem</button>`
+  );
+}

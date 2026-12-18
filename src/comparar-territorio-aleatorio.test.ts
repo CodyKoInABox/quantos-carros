@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  botaoInverterOrdem,
   botaoSortearComparacao,
   botaoTodasRegioesComparar,
   candidatosMunicipiosComparar,
@@ -8,6 +9,7 @@ import {
   sortearComparacaoEstados,
   sortearComparacaoMunicipios,
   sortearComparacaoRegioes,
+  temItensParaInverterOrdem,
   temItensParaSortearComparacao,
   type MunicipioParaCompararAleatorio,
 } from "./comparar-territorio-aleatorio";
@@ -318,5 +320,32 @@ describe("temItensParaSortearComparacao / botaoSortearComparacao", () => {
     expect(botaoSortearComparacao(5, "onclick=alert(1)")).toBe("");
     expect(botaoSortearComparacao(5, "data-ok data-outro")).toBe("");
     expect(botaoSortearComparacao(5, "")).toBe("");
+  });
+});
+
+describe("temItensParaInverterOrdem / botaoInverterOrdem", () => {
+  it("só libera Inverter ordem com 2+ itens", () => {
+    expect(temItensParaInverterOrdem(0)).toBe(false);
+    expect(temItensParaInverterOrdem(1)).toBe(false);
+    expect(temItensParaInverterOrdem(2)).toBe(true);
+    expect(temItensParaInverterOrdem(Number.NaN)).toBe(false);
+
+    expect(botaoInverterOrdem(1, "data-cmp-inverter-ordem-mun")).toBe("");
+    const html = botaoInverterOrdem(
+      2,
+      "data-cmp-inverter-ordem-mun",
+      "cidades",
+    );
+    expect(html).toContain("copiar-link");
+    expect(html).toContain("data-cmp-inverter-ordem-mun");
+    expect(html).toContain("Inverter ordem");
+    expect(html).toContain("Inverter a ordem das cidades comparadas");
+    expect(
+      botaoInverterOrdem(3, "data-cmp-inverter-ordem-est", "estados"),
+    ).toContain("Inverter a ordem dos estados comparados");
+    expect(
+      botaoInverterOrdem(3, "data-cmp-inverter-ordem-reg", "regioes"),
+    ).toContain("Inverter a ordem das regiões comparadas");
+    expect(botaoInverterOrdem(5, "onclick=x")).toBe("");
   });
 });

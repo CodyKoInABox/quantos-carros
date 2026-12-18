@@ -50,6 +50,29 @@ export function hashComparar(cidades: readonly string[]): string {
   return lista.length ? "#/comparar?cidades=" + lista.join(",") : "#/comparar";
 }
 
+/**
+ * Reescreve só `cidades` no hash do comparador, preservando os demais
+ * parâmetros de query (ex.: `?foo=1`).
+ */
+export function hashCompararAtualizarCidades(
+  hashAtual: string,
+  cidades: readonly string[],
+): string {
+  const lista = lerCidadesComparar(
+    "#/comparar?cidades=" + cidades.map(encodeURIComponent).join(","),
+  );
+  const params = new URLSearchParams(partesHash(hashAtual)[1]);
+  const restos: string[] = [];
+  for (const [chave, valor] of params) {
+    if (chave === "cidades") continue;
+    restos.push(encodeURIComponent(chave) + "=" + encodeURIComponent(valor));
+  }
+  const partes: string[] = [];
+  if (lista.length) partes.push("cidades=" + lista.join(","));
+  partes.push(...restos);
+  return "#/comparar" + (partes.length ? "?" + partes.join("&") : "");
+}
+
 /** Adiciona uma cidade ao fim (sem repetir, até 3). */
 export function adicionarCidade(
   cidades: readonly string[],
