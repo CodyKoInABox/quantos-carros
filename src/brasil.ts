@@ -20,7 +20,7 @@ import {
   resumoPorUf,
 } from "./regiao-estado";
 import type { LinhaTipo } from "./regiao-estado";
-import { HASH_BRASIL, hashEstado, slugNome } from "./rotas";
+import { HASH_BRASIL, hashEstado, hashRegiao, slugNome } from "./rotas";
 
 /** Limite da busca textual na URL (mesmo teto de destaques / rankings). */
 export const MAX_BUSCA_BRASIL = 80;
@@ -683,6 +683,126 @@ export function botaoSortearDueloEstadosBrasil(
     `data-sortear-duelo ` +
     `title="${esc("Sortear dois estados distintos deste recorte para comparar")}" ` +
     `aria-label="${esc("Sortear duelo entre dois estados")}">` +
+    `Sortear duelo</button>`
+  );
+}
+
+/** Mínimo de regiões distintas para o duelo fazer sentido. */
+export const MIN_REGIOES_DUELO_BRASIL = 2;
+
+function clamparRngRegioesBrasil(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceRegioesBrasil(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngRegioesBrasil(rng) * n));
+}
+
+/**
+ * Slugs distintos das regiões (trim + minúsculas), ordem preservada.
+ * Ignora vazios e duplicatas. Aceita strings ou `{ slug }`.
+ */
+export function slugsDistintosRegioesBrasil(
+  slugs: readonly string[] | readonly Pick<LinhaRegiao, "slug">[],
+): string[] {
+  const out: string[] = [];
+  for (const item of slugs) {
+    const raw = typeof item === "string" ? item : item.slug;
+    const slug = raw.trim().toLowerCase();
+    if (!slug || out.includes(slug)) continue;
+    out.push(slug);
+  }
+  return out;
+}
+
+/**
+ * Sorteia uma região da lista atual e devolve `#/regiao/<slug>`
+ * (via {@link hashRegiao}).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se a lista estiver vazia.
+ */
+export function sortearRegiaoBrasil(
+  slugs: readonly string[] | readonly Pick<LinhaRegiao, "slug">[],
+  rng: () => number = Math.random,
+): string | null {
+  const lista = slugsDistintosRegioesBrasil(slugs);
+  if (lista.length < 1) return null;
+  const i = escolherIndiceRegioesBrasil(lista.length, rng);
+  const slug = lista[i];
+  if (!slug) return null;
+  return hashRegiao(slug);
+}
+
+/**
+ * Sorteia 2 regiões distintas da lista atual e devolve
+ * `#/comparar/regioes?itens=<slug1>,<slug2>` (via {@link hashCompararRegioes}).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se houver menos de {@link MIN_REGIOES_DUELO_BRASIL} regiões.
+ */
+export function sortearDueloRegioesBrasil(
+  slugs: readonly string[] | readonly Pick<LinhaRegiao, "slug">[],
+  rng: () => number = Math.random,
+): string | null {
+  const lista = slugsDistintosRegioesBrasil(slugs);
+  if (lista.length < MIN_REGIOES_DUELO_BRASIL) return null;
+
+  const i = escolherIndiceRegioesBrasil(lista.length, rng);
+  const primeiro = lista[i]!;
+  const resto = lista.filter((_, j) => j !== i);
+  const j = escolherIndiceRegioesBrasil(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+
+  return hashCompararRegioes([primeiro, segundo]);
+}
+
+/** Só exibe "Região aleatória" com pelo menos 1 região na lista. */
+export function temRegioesParaAleatoriaBrasil(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= 1;
+}
+
+/** Só exibe "Sortear duelo" com pelo menos 2 regiões distintas na lista. */
+export function temRegioesParaDueloBrasil(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_REGIOES_DUELO_BRASIL;
+}
+
+/**
+ * Botão discreto "Região aleatória" (estilo Copiar link).
+ * Devolve string vazia se a lista tiver menos de 1 região.
+ * Atributo: `data-br-reg-aleatorio`.
+ */
+export function botaoRegiaoAleatoriaBrasil(
+  slugs: readonly string[] | readonly Pick<LinhaRegiao, "slug">[],
+): string {
+  const qtd = slugsDistintosRegioesBrasil(slugs).length;
+  if (!temRegioesParaAleatoriaBrasil(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-br-reg-aleatorio ` +
+    `title="${esc("Abrir uma região aleatória desta lista")}" ` +
+    `aria-label="${esc("Região aleatória desta lista")}">` +
+    `Região aleatória</button>`
+  );
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Comparar top).
+ * Devolve string vazia se houver menos de 2 regiões distintas.
+ * Inclui `data-sortear-duelo` para o atalho de teclado <kbd>s</kbd>.
+ * Atributo: `data-br-reg-duelo`.
+ */
+export function botaoSortearDueloRegioesBrasil(
+  slugs: readonly string[] | readonly Pick<LinhaRegiao, "slug">[],
+): string {
+  const qtd = slugsDistintosRegioesBrasil(slugs).length;
+  if (!temRegioesParaDueloBrasil(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-br-reg-duelo ` +
+    `data-sortear-duelo ` +
+    `title="${esc("Sortear duas regiões distintas desta lista para comparar")}" ` +
+    `aria-label="${esc("Sortear duelo entre duas regiões")}">` +
     `Sortear duelo</button>`
   );
 }

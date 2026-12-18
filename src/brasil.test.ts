@@ -6,7 +6,9 @@ import {
   ORDEM_TIPOS_BR_PADRAO,
   atalhoCompararTopEstadosBrasil,
   botaoEstadoAleatorioBrasil,
+  botaoRegiaoAleatoriaBrasil,
   botaoSortearDueloEstadosBrasil,
+  botaoSortearDueloRegioesBrasil,
   crescimentoDesdeInicio,
   crescimentoUltimos12,
   crescimentosDoHistorico,
@@ -44,17 +46,22 @@ import {
   rotuloCompararTopEstadosBrasil,
   sincronizarUrlBrasil,
   slugBuscaBrasil,
+  slugsDistintosRegioesBrasil,
   sortearDueloEstadosBrasil,
+  sortearDueloRegioesBrasil,
   sortearEstadoBrasil,
+  sortearRegiaoBrasil,
   temEstadosParaAleatoriaBrasil,
   temEstadosParaDueloBrasil,
+  temRegioesParaAleatoriaBrasil,
+  temRegioesParaDueloBrasil,
   textoContagemEstadosBrasil,
   ufsDistintasEstadosBrasil,
 } from "./brasil";
 import type { LinhaMmBrasil, LinhaRegiao } from "./brasil";
-import { hashCompararEstados } from "./comparar-mm-rotas";
+import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import { BOM_UTF8 } from "./csv";
-import { hashEstado, lerRota } from "./rotas";
+import { hashEstado, hashRegiao, lerRota } from "./rotas";
 import { buscar, criarIndice, criarIndiceLugares } from "./busca";
 import {
   frasesBrasil,
@@ -916,6 +923,230 @@ describe("sortearDueloEstadosBrasil / botaoSortearDueloEstadosBrasil", () => {
     expect(vazios).toBe("");
     expect(vazios).not.toContain("data-br-est-aleatorio");
     expect(vazios).not.toContain("data-br-est-duelo");
+  });
+});
+
+describe("sortearRegiaoBrasil / botaoRegiaoAleatoriaBrasil", () => {
+  const rs = linhasRegioes(dados, cresc);
+
+  it("null / botão oculto com 0 regiões", () => {
+    expect(sortearRegiaoBrasil([])).toBeNull();
+    expect(botaoRegiaoAleatoriaBrasil([])).toBe("");
+    expect(temRegioesParaAleatoriaBrasil(0)).toBe(false);
+    expect(temRegioesParaAleatoriaBrasil(1)).toBe(true);
+    expect(temRegioesParaAleatoriaBrasil(Number.NaN)).toBe(false);
+  });
+
+  it("1 região: botão visível e rota #/regiao/<slug>", () => {
+    const uma = ["SUL"];
+    expect(sortearRegiaoBrasil(uma, () => 0)).toBe(hashRegiao("sul"));
+    expect(sortearRegiaoBrasil(uma, () => 0)).toBe("#/regiao/sul");
+    const html = botaoRegiaoAleatoriaBrasil(uma);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-br-reg-aleatorio");
+    expect(html).toContain("Região aleatória");
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Região aleatória desta lista"');
+    expect(html).toContain('title="Abrir uma região aleatória desta lista"');
+  });
+
+  it("≥2 regiões: sorteia só slugs da lista e usa hashRegiao", () => {
+    const slugs = rs.map((l) => l.slug);
+    for (let n = 0; n < 40; n++) {
+      const hash = sortearRegiaoBrasil(slugs)!;
+      expect(hash.startsWith("#/regiao/")).toBe(true);
+      const slug = hash.slice("#/regiao/".length);
+      expect(slugs).toContain(slug);
+      expect(hash).toBe(hashRegiao(slug));
+      expect(lerRota(hash)).toEqual({ pagina: "regiao", slug });
+    }
+    expect(sortearRegiaoBrasil(slugs, () => 0)).toBe(hashRegiao(slugs[0]!));
+    expect(sortearRegiaoBrasil(slugs, () => 0.9999)).toBe(
+      hashRegiao(slugs[slugs.length - 1]!),
+    );
+    expect(sortearRegiaoBrasil(slugs, () => 1)).toBe(
+      hashRegiao(slugs[slugs.length - 1]!),
+    );
+    expect(sortearRegiaoBrasil(slugs, () => -0.5)).toBe(hashRegiao(slugs[0]!));
+  });
+
+  it("deduplica slugs e ignora vazios; aceita { slug }", () => {
+    expect(
+      slugsDistintosRegioesBrasil([" sul ", "SUL", "", "nordeste"]),
+    ).toEqual(["sul", "nordeste"]);
+    expect(
+      slugsDistintosRegioesBrasil([
+        { slug: " sul " },
+        { slug: "SUL" },
+        { slug: "norte" },
+      ]),
+    ).toEqual(["sul", "norte"]);
+    expect(sortearRegiaoBrasil(["SUL", "sul", ""], () => 0)).toBe(
+      hashRegiao("sul"),
+    );
+  });
+
+  it("visibilidade com 0, 1 e ≥2 regiões", () => {
+    expect(botaoRegiaoAleatoriaBrasil([])).toBe("");
+    expect(botaoRegiaoAleatoriaBrasil(["sudeste"])).toContain(
+      "data-br-reg-aleatorio",
+    );
+    expect(botaoRegiaoAleatoriaBrasil(rs)).toContain("data-br-reg-aleatorio");
+    expect(temRegioesParaAleatoriaBrasil(0)).toBe(false);
+    expect(temRegioesParaAleatoriaBrasil(1)).toBe(true);
+    expect(temRegioesParaAleatoriaBrasil(2)).toBe(true);
+  });
+});
+
+describe("sortearDueloRegioesBrasil / botaoSortearDueloRegioesBrasil", () => {
+  const rs = linhasRegioes(dados, cresc);
+
+  it("null / botão oculto com 0 ou 1 região", () => {
+    expect(sortearDueloRegioesBrasil([])).toBeNull();
+    expect(sortearDueloRegioesBrasil(["sul"])).toBeNull();
+    expect(botaoSortearDueloRegioesBrasil([])).toBe("");
+    expect(botaoSortearDueloRegioesBrasil(["sul"])).toBe("");
+    expect(temRegioesParaDueloBrasil(0)).toBe(false);
+    expect(temRegioesParaDueloBrasil(1)).toBe(false);
+    expect(temRegioesParaDueloBrasil(2)).toBe(true);
+    // Duplicatas não contam como 2 elegíveis.
+    expect(sortearDueloRegioesBrasil(["sul", "SUL"])).toBeNull();
+    expect(botaoSortearDueloRegioesBrasil(["sul", "SUL"])).toBe("");
+  });
+
+  it("2 regiões sempre distintas e rota válida de #/comparar/regioes", () => {
+    const slugs = ["sudeste", "sul", "nordeste"];
+    const hash = sortearDueloRegioesBrasil(slugs, () => 0);
+    expect(hash).toBe(hashCompararRegioes(["sudeste", "sul"]));
+    expect(hash).toMatch(/^#\/comparar\/regioes\?itens=[a-z-]+,[a-z-]+$/);
+    expect(lerRota(hash!)).toEqual({
+      pagina: "comparar",
+      cidades: [],
+      aba: "regioes",
+      itens: ["sudeste", "sul"],
+    });
+
+    for (let n = 0; n < 40; n++) {
+      const h = sortearDueloRegioesBrasil(slugs)!;
+      expect(h.startsWith("#/comparar/regioes?itens=")).toBe(true);
+      const par = h.split("itens=")[1]!.split(",");
+      expect(par).toHaveLength(2);
+      expect(par[0]).not.toBe(par[1]);
+      expect(slugs).toContain(par[0]!);
+      expect(slugs).toContain(par[1]!);
+      expect(h).toBe(hashCompararRegioes(par));
+    }
+
+    expect(sortearDueloRegioesBrasil(slugs, () => 0.9999)).toBe(
+      hashCompararRegioes(["nordeste", "sul"]),
+    );
+    expect(sortearDueloRegioesBrasil(slugs, () => 1)).toBe(
+      hashCompararRegioes(["nordeste", "sul"]),
+    );
+    expect(sortearDueloRegioesBrasil(slugs, () => -0.5)).toBe(
+      hashCompararRegioes(["sudeste", "sul"]),
+    );
+    const seq = [2 / 3, 0];
+    let k = 0;
+    expect(sortearDueloRegioesBrasil(slugs, () => seq[k++] ?? 0)).toBe(
+      hashCompararRegioes(["nordeste", "sudeste"]),
+    );
+  });
+
+  it("sorteia só entre as regiões presentes (≥2)", () => {
+    const sub = ["norte", "centro-oeste"];
+    const set = new Set(sub);
+    for (let n = 0; n < 30; n++) {
+      const h = sortearDueloRegioesBrasil(sub)!;
+      const par = h.split("itens=")[1]!.split(",");
+      expect(par).toHaveLength(2);
+      expect(par[0]).not.toBe(par[1]);
+      expect(set.has(par[0]!)).toBe(true);
+      expect(set.has(par[1]!)).toBe(true);
+      expect(set.has("sudeste")).toBe(false);
+    }
+  });
+
+  it("visibilidade com 0, 1 e ≥2 regiões", () => {
+    expect(botaoSortearDueloRegioesBrasil([])).toBe("");
+    expect(botaoSortearDueloRegioesBrasil(["sul"])).toBe("");
+    expect(rs.length).toBeGreaterThanOrEqual(2);
+    expect(botaoSortearDueloRegioesBrasil(rs)).toContain("data-br-reg-duelo");
+    expect(temRegioesParaDueloBrasil(0)).toBe(false);
+    expect(temRegioesParaDueloBrasil(1)).toBe(false);
+    expect(temRegioesParaDueloBrasil(2)).toBe(true);
+  });
+
+  it("botão HTML com classe, data-br-reg-duelo e data-sortear-duelo", () => {
+    const html = botaoSortearDueloRegioesBrasil(["sudeste", "sul"]);
+    expect(html).toContain('class="copiar-link"');
+    expect(html).toContain("data-br-reg-duelo");
+    expect(html).toContain("data-sortear-duelo");
+    expect(html).toContain("Sortear duelo");
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Sortear duelo entre duas regiões"');
+    expect(html).toContain(
+      'title="Sortear duas regiões distintas desta lista para comparar"',
+    );
+  });
+
+  it("página liga clique, atualiza hidden e usa lista de regiões", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-brasil.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("botaoRegiaoAleatoriaBrasil");
+    expect(pagina).toContain("botaoSortearDueloRegioesBrasil");
+    expect(pagina).toContain("sortearRegiaoBrasil");
+    expect(pagina).toContain("sortearDueloRegioesBrasil");
+    expect(pagina).toContain('"[data-br-reg-aleatorio]"');
+    expect(pagina).toContain('"[data-br-reg-duelo]"');
+    expect(pagina).toContain("sortearRegiaoBrasil(");
+    expect(pagina).toContain("sortearDueloRegioesBrasil(");
+    expect(pagina).toContain("linhasRegioes(dados, estado.cresc)");
+    expect(pagina).toContain("window.location.hash = hash");
+    expect(pagina).toContain(
+      "btnAleatorio.hidden = !temRegioesParaAleatoriaBrasil(qtdReg)",
+    );
+    expect(pagina).toContain(
+      "btnDuelo.hidden = !temRegioesParaDueloBrasil(qtdReg)",
+    );
+    expect(pagina).toContain("data-br-comparar-regioes");
+
+    const idxSecao = pagina.indexOf("function secaoLugares");
+    const idxCmp = pagina.indexOf("data-br-comparar-regioes", idxSecao);
+    const idxAleatorio = pagina.indexOf(
+      "botaoRegiaoAleatoriaBrasil(regioesIniciais)",
+      idxSecao,
+    );
+    const idxDuelo = pagina.indexOf(
+      "botaoSortearDueloRegioesBrasil(regioesIniciais)",
+      idxSecao,
+    );
+    expect(idxSecao).toBeGreaterThan(-1);
+    expect(idxCmp).toBeGreaterThan(idxSecao);
+    expect(idxAleatorio).toBeGreaterThan(idxSecao);
+    expect(idxDuelo).toBeGreaterThan(idxAleatorio);
+
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toContain(".br-comparar-regioes .copiar-link");
+    // .copiar-link já some em @media print (mesmo padrão do PR #347).
+    expect(css).toMatch(/@media print[\s\S]*\.copiar-link/);
+  });
+
+  it("markup dos controles inclui os botões com ≥2 regiões; oculta com 0", () => {
+    const controles =
+      botaoRegiaoAleatoriaBrasil(rs) + botaoSortearDueloRegioesBrasil(rs);
+    expect(controles).toContain("data-br-reg-aleatorio");
+    expect(controles).toContain("data-br-reg-duelo");
+    expect(controles).toContain("Região aleatória");
+    expect(controles).toContain("Sortear duelo");
+
+    const vazios =
+      botaoRegiaoAleatoriaBrasil([]) + botaoSortearDueloRegioesBrasil([]);
+    expect(vazios).toBe("");
+    expect(vazios).not.toContain("data-br-reg-aleatorio");
+    expect(vazios).not.toContain("data-br-reg-duelo");
   });
 });
 
