@@ -1,6 +1,12 @@
 /**
- * Sorteio puro de município para descoberta (destaques e página do município).
+ * Sorteio puro de município para descoberta (destaques, Brasil, região, estado
+ * e página do município).
  */
+
+import { esc } from "./html";
+
+/** Mínimo de municípios no recorte para o atalho de sorteio fazer sentido. */
+export const MIN_MUNICIPIOS_SORTEIO = 2;
 
 /**
  * Sorteia um município da lista. `aleatorio` deve devolver um número em
@@ -27,4 +33,31 @@ export function sortearMunicipioAleatorio<T extends { codigo: string }>(
 
   const i = Math.min(candidatos.length - 1, Math.floor(r * candidatos.length));
   return candidatos[i] ?? null;
+}
+
+/**
+ * Só exibe o atalho quando há pelo menos 2 municípios no recorte
+ * (ex.: Distrito Federal tem só Brasília).
+ */
+export function temMunicipiosParaSortear(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_MUNICIPIOS_SORTEIO;
+}
+
+/**
+ * Botão discreto "Município aleatório" (mesmo estilo de Copiar link).
+ * Devolve string vazia se `qtdMunicipios` for menor que 2.
+ * `dataAttr` é o seletor de dados sem valor (ex.: `data-lug-municipio-aleatorio`).
+ */
+export function botaoMunicipioAleatorio(
+  qtdMunicipios: number,
+  dataAttr: string,
+  titulo = "Abrir um município aleatório",
+): string {
+  if (!temMunicipiosParaSortear(qtdMunicipios)) return "";
+  const attr = dataAttr.trim();
+  if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
+  return (
+    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}">` +
+    `Município aleatório</button>`
+  );
 }

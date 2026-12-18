@@ -23,7 +23,6 @@ import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
-import { botaoCidadeAleatoria } from "./atalhos";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
@@ -38,6 +37,10 @@ import {
   distribuicaoTipos,
   topMunicipios,
 } from "./regiao-estado";
+import {
+  botaoMunicipioAleatorio,
+  sortearMunicipioAleatorio,
+} from "./municipio-aleatorio";
 import {
   ORDENS_ESTADOS,
   crescimentoDesdeInicio,
@@ -1113,10 +1116,18 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     hist: null,
     perfil: null,
   };
+  const br = agregarLugar(dados, null);
+  const botaoAleatorio = botaoMunicipioAleatorio(
+    br.municipios,
+    "data-br-municipio-aleatorio",
+    "Abrir um município aleatório do Brasil",
+  );
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Brasil</h2>` +
-    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · <a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ${botaoCidadeAleatoria()} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · <a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${
+      botaoAleatorio ? ` · ${botaoAleatorio}` : ""
+    } · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(dados) +
     secaoLugares(dados) +
     secaoTipos(dados) +
@@ -1125,6 +1136,13 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     `<div class="br-perfil" aria-busy="true"><section class="secao"><h3>Perfil da frota brasileira</h3><p class="carregando-mm">Carregando o perfil da frota…</p></section></div>` +
     fontes(dados);
   document.title = tituloPagina("Brasil");
+  container
+    .querySelector("[data-br-municipio-aleatorio]")
+    ?.addEventListener("click", () => {
+      const sorteado = sortearMunicipioAleatorio(br.lista);
+      if (!sorteado) return;
+      window.location.hash = hashMunicipio(sorteado.codigo, sorteado.nome);
+    });
 
   container.addEventListener("click", (ev) => {
     const b = (ev.target as Element | null)?.closest?.(".br-ordenar");
