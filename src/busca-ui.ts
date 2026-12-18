@@ -406,7 +406,9 @@ export function criarBusca(
       void baixarCartaoFavoritasPng(modelo, temaAtual());
       return;
     }
-    const copiarLink = alvo.closest<HTMLElement>("[data-busca-copiar-link-fav]");
+    const copiarLink = alvo.closest<HTMLElement>(
+      "[data-busca-copiar-link-fav]",
+    );
     if (copiarLink) {
       e.preventDefault();
       if (!municipios) return;
