@@ -7,6 +7,8 @@ import {
   botaoCidadeAleatoria,
   codigoDaRota,
   deveAlternarAjuda,
+  deveAlternarTema,
+  deveCopiarLink,
   deveFocarBusca,
   deveSortearCidadeAleatoria,
   ehCampoDeTexto,
@@ -253,6 +255,81 @@ describe("atalho a (cidade aleatória no mapa)", () => {
   });
 });
 
+describe("atalho t (alternar tema)", () => {
+  it("ativa com t/T fora de campos e sem modificadores", () => {
+    expect(deveAlternarTema({ key: "t" }, { tagName: "BODY" })).toBe(true);
+    expect(deveAlternarTema({ key: "T" }, null)).toBe(true);
+  });
+
+  it("ignora campos de texto, modificadores, Shift e teclas ocupadas", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(deveAlternarTema({ key: "t" }, { tagName: tag })).toBe(false);
+    }
+    expect(
+      deveAlternarTema(
+        { key: "t" },
+        { tagName: "DIV", isContentEditable: true },
+      ),
+    ).toBe(false);
+    expect(deveAlternarTema({ key: "t", ctrlKey: true }, null)).toBe(false);
+    expect(deveAlternarTema({ key: "t", metaKey: true }, null)).toBe(false);
+    expect(deveAlternarTema({ key: "t", altKey: true }, null)).toBe(false);
+    expect(deveAlternarTema({ key: "t", shiftKey: true }, null)).toBe(false);
+    expect(deveAlternarTema({ key: "t", defaultPrevented: true }, null)).toBe(
+      false,
+    );
+    expect(deveAlternarTema({ key: "t", isComposing: true }, null)).toBe(false);
+    expect(deveAlternarTema({ key: "a" }, null)).toBe(false);
+  });
+
+  it("ignora quando o acorde g está pendente", () => {
+    expect(deveAlternarTema({ key: "t" }, null, true)).toBe(false);
+    expect(deveAlternarTema({ key: "t" }, null, false)).toBe(true);
+  });
+
+  it("não conflita com as segundas teclas do acorde g", () => {
+    expect(Object.keys(ROTAS_ACORDE_G)).not.toContain("t");
+  });
+});
+
+describe("atalho l (copiar link)", () => {
+  it("ativa com l/L fora de campos e sem modificadores", () => {
+    expect(deveCopiarLink({ key: "l" }, { tagName: "BODY" })).toBe(true);
+    expect(deveCopiarLink({ key: "L" }, null)).toBe(true);
+  });
+
+  it("nunca intercepta Ctrl+L / Cmd+L da barra de endereço", () => {
+    expect(deveCopiarLink({ key: "l", ctrlKey: true }, null)).toBe(false);
+    expect(deveCopiarLink({ key: "L", ctrlKey: true }, null)).toBe(false);
+    expect(deveCopiarLink({ key: "l", metaKey: true }, null)).toBe(false);
+    expect(deveCopiarLink({ key: "L", metaKey: true }, null)).toBe(false);
+  });
+
+  it("ignora campos de texto, Alt, Shift e composição", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(deveCopiarLink({ key: "l" }, { tagName: tag })).toBe(false);
+    }
+    expect(
+      deveCopiarLink({ key: "l" }, { tagName: "DIV", isContentEditable: true }),
+    ).toBe(false);
+    expect(deveCopiarLink({ key: "l", altKey: true }, null)).toBe(false);
+    expect(deveCopiarLink({ key: "l", shiftKey: true }, null)).toBe(false);
+    expect(deveCopiarLink({ key: "l", defaultPrevented: true }, null)).toBe(
+      false,
+    );
+    expect(deveCopiarLink({ key: "l", isComposing: true }, null)).toBe(false);
+  });
+
+  it("ignora quando o acorde g está pendente", () => {
+    expect(deveCopiarLink({ key: "l" }, null, true)).toBe(false);
+    expect(deveCopiarLink({ key: "l" }, null, false)).toBe(true);
+  });
+
+  it("não conflita com as segundas teclas do acorde g", () => {
+    expect(Object.keys(ROTAS_ACORDE_G)).not.toContain("l");
+  });
+});
+
 describe("markup da ajuda", () => {
   it("expõe dialog acessível com as teclas pedidas", () => {
     const html = markupAjudaAtalhos();
@@ -265,6 +342,10 @@ describe("markup da ajuda", () => {
     expect(html).toContain("<kbd>?</kbd>");
     expect(html).toContain("<kbd>a</kbd>");
     expect(html).toContain("Cidade aleatória no mapa");
+    expect(html).toContain("<kbd>t</kbd>");
+    expect(html).toContain("Alternar tema claro/escuro");
+    expect(html).toContain("<kbd>l</kbd>");
+    expect(html).toContain("Copiar link da página");
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>m</kbd>");
     expect(html).toContain("<kbd>b</kbd>");
@@ -521,6 +602,55 @@ describe("ligarAtalhos (integração)", () => {
     const ctx2 = docAtalhos();
     ligarAtalhos({ busca: ctx2.busca, raizAjuda: ctx2.doc.body }, ctx2.doc);
     ctx2.dispararKey({ key: "a" }); // sem callback: não explode
+  });
+
+  it("dispara aoAlternarTema com t e aoCopiarLink com l", () => {
+    const ctx = docAtalhos();
+    const aoTema = vi.fn();
+    const aoLink = vi.fn();
+    ligarAtalhos(
+      {
+        busca: ctx.busca,
+        raizAjuda: ctx.doc.body,
+        aoAlternarTema: aoTema,
+        aoCopiarLink: aoLink,
+      },
+      ctx.doc,
+    );
+
+    const evT = ctx.dispararKey({ key: "t" });
+    expect(aoTema).toHaveBeenCalledTimes(1);
+    expect(evT.preventDefault).toHaveBeenCalled();
+
+    const evL = ctx.dispararKey({ key: "l" });
+    expect(aoLink).toHaveBeenCalledTimes(1);
+    expect(evL.preventDefault).toHaveBeenCalled();
+
+    // Ctrl+L / Cmd+L não disparam o atalho.
+    aoLink.mockClear();
+    ctx.dispararKey({ key: "l", ctrlKey: true });
+    ctx.dispararKey({ key: "l", metaKey: true });
+    expect(aoLink).not.toHaveBeenCalled();
+
+    // Acorde g pendente: t e l cancelam o acorde sem disparar.
+    aoTema.mockClear();
+    aoLink.mockClear();
+    ctx.dispararKey({ key: "g" });
+    ctx.dispararKey({ key: "t" });
+    expect(aoTema).not.toHaveBeenCalled();
+    ctx.dispararKey({ key: "g" });
+    ctx.dispararKey({ key: "l" });
+    expect(aoLink).not.toHaveBeenCalled();
+
+    // Com ajuda aberta, não dispara.
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(true);
+    aoTema.mockClear();
+    aoLink.mockClear();
+    ctx.dispararKey({ key: "t" });
+    ctx.dispararKey({ key: "l" });
+    expect(aoTema).not.toHaveBeenCalled();
+    expect(aoLink).not.toHaveBeenCalled();
   });
 
   it("navega com g + m/b/r/u/e/c/d/s e cancela timeout ou tecla inválida", () => {

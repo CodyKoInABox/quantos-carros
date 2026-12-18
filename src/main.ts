@@ -42,7 +42,7 @@ import { renderizarMunicipio } from "./municipio";
 import { renderizarMarca, renderizarModelo } from "./pagina-mm";
 import { renderizarRanking } from "./pagina-ranking";
 import { HASH_DESTAQUES, HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
-import { ligarCopiarLink } from "./copiar-link";
+import { acionarCopiarLink, ligarCopiarLink } from "./copiar-link";
 import {
   conectarCopiarResumo,
   resumoTextoSelecaoMapa,
@@ -59,7 +59,7 @@ import {
 } from "./estado-url-mapa";
 import { guardarBuscaMapa } from "./memoria-mapa";
 import { TITULO_MAPA, tituloPagina } from "./titulos";
-import { iniciarTema } from "./tema";
+import { alternarTema, iniciarTema } from "./tema";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
 import { aplicarClasseEmPagina, rotaEmPagina } from "./layout-pagina";
 import { camadaDoTipo, carregarCamadaVeiculo, tituloDaLegenda } from "./camada";
@@ -1535,6 +1535,8 @@ async function iniciar(): Promise<void> {
       info,
       fecharInfo,
       aoCidadeAleatoria: irParaCidadeAleatoria,
+      aoAlternarTema: alternarTema,
+      aoCopiarLink: acionarCopiarLink,
     });
     const pagina = el("pagina-municipio");
     const partesMapa = [
