@@ -16,7 +16,9 @@ import {
   SLUG_FINANCIADOS_PRESET,
   SLUG_FLEX_PRESET,
   SLUG_GASOLINA_PRESET,
+  SLUG_GNV_PRESET,
   SLUG_JUDICIAL_PRESET,
+  SLUG_PRATA_PRESET,
   SLUG_PRETOS_PRESET,
   SLUG_ROUBO_FURTO_PRESET,
   SLUG_SEM_RESTRICAO_PRESET,
@@ -36,8 +38,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 20 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(20);
+  it("tem 22 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(22);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -54,6 +56,7 @@ describe("PRESETS_MAPA", () => {
       "flex",
       "gasolina",
       "etanol",
+      "gnv",
       "financiados",
       "colecao",
       "roubo-furto",
@@ -61,6 +64,7 @@ describe("PRESETS_MAPA", () => {
       "judicial",
       "brancos",
       "pretos",
+      "prata",
     ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
@@ -302,6 +306,38 @@ describe("PRESETS_MAPA", () => {
     );
   });
 
+  it("gnv usa combustivel + slug gas-natural-veicular", () => {
+    expect(DIMENSOES_MAPA).toContain("combustivel");
+    expect(metaDim.mapa).toContain("combustivel");
+    expect(SLUG_GNV_PRESET).toBe("gas-natural-veicular");
+    const cats = metaDim.dimensoes.combustivel?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_GNV_PRESET)).toBe(true);
+    const gnv = cats.find((c) => c.slug === SLUG_GNV_PRESET)!;
+    expect(gnv.rotulo.toLowerCase()).toMatch(/gás natural|gas natural|gnv/);
+
+    const p = presetPorId("gnv")!;
+    expect(p.rotulo).toBe("GNV (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "combustivel", valor: SLUG_GNV_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=combustivel");
+    expect(qs).toContain(`valor=${SLUG_GNV_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "combustivel",
+      valor: SLUG_GNV_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe("gnv");
+  });
+
   it("financiados usa restricao + slug alienacao-fiduciaria", () => {
     expect(DIMENSOES_MAPA).toContain("restricao");
     expect(metaDim.mapa).toContain("restricao");
@@ -541,6 +577,40 @@ describe("PRESETS_MAPA", () => {
       "pretos",
     );
   });
+
+  it("prata usa cor + slug prata", () => {
+    expect(DIMENSOES_MAPA).toContain("cor");
+    expect(metaDim.mapa).toContain("cor");
+    expect(SLUG_PRATA_PRESET).toBe("prata");
+    const cats = metaDim.dimensoes.cor?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_PRATA_PRESET)).toBe(true);
+    const prata = cats.find((c) => c.slug === SLUG_PRATA_PRESET)!;
+    expect(prata.rotulo).toBe("Prata");
+
+    const p = presetPorId("prata")!;
+    expect(p.rotulo).toBe("Prata (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_PRATA_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=cor");
+    expect(qs).toContain(`valor=${SLUG_PRATA_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "cor",
+      valor: SLUG_PRATA_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "prata",
+    );
+  });
 });
 
 describe("presetAtivo", () => {
@@ -774,6 +844,38 @@ describe("presetAtivo", () => {
     expect(presetPorId("pretos")).not.toBe(presetPorId("judicial"));
   });
 
+  it("reconhece gnv e prata sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "combustivel", valor: SLUG_GNV_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("gnv");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_PRATA_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("prata");
+    expect(presetPorId("gnv")?.id).toBe("gnv");
+    expect(presetPorId("prata")?.id).toBe("prata");
+    expect(presetPorId("gnv")).not.toBe(presetPorId("prata"));
+    expect(presetPorId("gnv")).not.toBe(presetPorId("etanol"));
+    expect(presetPorId("gnv")).not.toBe(presetPorId("flex"));
+    expect(presetPorId("prata")).not.toBe(presetPorId("brancos"));
+    expect(presetPorId("prata")).not.toBe(presetPorId("pretos"));
+  });
+
   it("volta null para combinações customizadas", () => {
     expect(
       presetAtivo({
@@ -922,7 +1024,7 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "cor", valor: "prata" },
+          dimensao: { dim: "cor", valor: "vermelha" },
         },
         periodo: PERIODO_ATUAL,
       }),
