@@ -1,29 +1,38 @@
 import { describe, expect, it } from "vitest";
+import { BOM_UTF8 } from "./csv";
 import { hashCompararEstados } from "./comparar-mm-rotas";
 import {
   CAPITAIS,
+  ORDEM_PADRAO_TIPOS_LUGAR,
   REGIOES,
   agregarLugar,
   crescimentoSerie,
+  csvTiposLugar,
+  direcaoInicialOrdemTiposLugar,
   distribuicaoTipos,
+  ehColunaOrdemTiposLugar,
   ehOrdemEstadosRegiao,
   hrefRankingPosicaoEstado,
   indiceBase100,
   linkCompararTopEstadosRegiao,
   lugarEstado,
   lugarRegiao,
+  nomeArquivoCsvTiposLugar,
   ordenarEstadosRegiao,
+  ordenarLinhasTiposLugar,
   outrosEstadosDaRegiao,
   porMil,
   posicaoEntre,
   posicaoEstadoNaRegiao,
+  proximaOrdemTiposLugar,
+  razaoVsBrasilTipo,
   regiaoDaUf,
   regiaoPorSlug,
   resumoPorUf,
   rotuloCompararOutrosEstados,
   topMunicipios,
 } from "./regiao-estado";
-import type { ResumoEstado } from "./regiao-estado";
+import type { LinhaTipo, ResumoEstado } from "./regiao-estado";
 import { hashRankingEstados, lerEstadoRankingEstados } from "./ranking-estados";
 import { hashEstado, hashRegiao, lerRota } from "./rotas";
 import {
@@ -595,5 +604,301 @@ describe("marcas e perfil", () => {
     ).toBeCloseTo(5);
     expect(idadeMediaAnos(new Map([[0, 5]]), 2026)).toBeNull();
     expect(idadeMediaAnos(undefined, 2026)).toBeNull();
+  });
+});
+
+const linhasCsv = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
+
+const baseTiposLugar = (): LinhaTipo[] => [
+  {
+    coluna: "AUTOMOVEL",
+    rotulo: "Automóvel",
+    qtd: 300,
+    pct: 60,
+    pctBr: 50,
+  },
+  {
+    coluna: "MOTOCICLETA",
+    rotulo: "Motocicleta",
+    qtd: 150,
+    pct: 30,
+    pctBr: 40,
+  },
+  {
+    coluna: "CAMINHAO",
+    rotulo: "Caminhão",
+    qtd: 50,
+    pct: 10,
+    pctBr: 10,
+  },
+];
+
+const nomesTipos = (linhas: readonly LinhaTipo[]) =>
+  linhas.map((l) => l.rotulo);
+
+describe("ordenarLinhasTiposLugar", () => {
+  it("quantidade desc (padrão) e asc", () => {
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(baseTiposLugar(), {
+          coluna: "qtd",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["Automóvel", "Motocicleta", "Caminhão"]);
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(baseTiposLugar(), {
+          coluna: "qtd",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["Caminhão", "Motocicleta", "Automóvel"]);
+  });
+
+  it("% da frota desc e asc", () => {
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(baseTiposLugar(), {
+          coluna: "pct",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["Automóvel", "Motocicleta", "Caminhão"]);
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(baseTiposLugar(), {
+          coluna: "pct",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["Caminhão", "Motocicleta", "Automóvel"]);
+  });
+
+  it("% no Brasil desc e asc", () => {
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(baseTiposLugar(), {
+          coluna: "pctBr",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["Automóvel", "Motocicleta", "Caminhão"]);
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(baseTiposLugar(), {
+          coluna: "pctBr",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["Caminhão", "Motocicleta", "Automóvel"]);
+  });
+
+  it("vs. Brasil desc e asc (Automóvel 1,2×; Caminhão 1×; Motocicleta 0,75×)", () => {
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(baseTiposLugar(), {
+          coluna: "vsBr",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["Automóvel", "Caminhão", "Motocicleta"]);
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(baseTiposLugar(), {
+          coluna: "vsBr",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["Motocicleta", "Caminhão", "Automóvel"]);
+  });
+
+  it("Tipo A–Z e Z–A", () => {
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(baseTiposLugar(), {
+          coluna: "tipo",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["Automóvel", "Caminhão", "Motocicleta"]);
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(baseTiposLugar(), {
+          coluna: "tipo",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["Motocicleta", "Caminhão", "Automóvel"]);
+  });
+
+  it("desempate determinístico por rótulo A–Z (empate em qtd)", () => {
+    const empate: LinhaTipo[] = [
+      { coluna: "B", rotulo: "Beta", qtd: 10, pct: 50, pctBr: 50 },
+      { coluna: "A", rotulo: "Alfa", qtd: 10, pct: 50, pctBr: 50 },
+      { coluna: "C", rotulo: "Gama", qtd: 10, pct: 50, pctBr: 50 },
+    ];
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(empate, {
+          coluna: "qtd",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["Alfa", "Beta", "Gama"]);
+  });
+
+  it("nulls de pct / pctBr / vsBr ficam no fim em qualquer direção", () => {
+    const comNull: LinhaTipo[] = [
+      { coluna: "A", rotulo: "Com", qtd: 1, pct: 10, pctBr: 5 },
+      { coluna: "B", rotulo: "Sem", qtd: 2, pct: null, pctBr: null },
+      { coluna: "C", rotulo: "Meio", qtd: 3, pct: 20, pctBr: 8 },
+    ];
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(comNull, {
+          coluna: "pct",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["Meio", "Com", "Sem"]);
+    expect(
+      nomesTipos(
+        ordenarLinhasTiposLugar(comNull, {
+          coluna: "vsBr",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["Com", "Meio", "Sem"]);
+  });
+
+  it("não altera a lista original", () => {
+    const lista = baseTiposLugar();
+    const copia = lista.map((l) => l.coluna);
+    ordenarLinhasTiposLugar(lista, { coluna: "tipo", crescente: true });
+    expect(lista.map((l) => l.coluna)).toEqual(copia);
+  });
+});
+
+describe("proximaOrdemTiposLugar", () => {
+  it("1º clique numérico: desc; novo clique inverte", () => {
+    const a = proximaOrdemTiposLugar(ORDEM_PADRAO_TIPOS_LUGAR, "pct");
+    expect(a).toEqual({ coluna: "pct", crescente: false });
+    expect(proximaOrdemTiposLugar(a, "pct")).toEqual({
+      coluna: "pct",
+      crescente: true,
+    });
+  });
+
+  it("1º clique em Tipo: A–Z; novo clique inverte", () => {
+    const a = proximaOrdemTiposLugar(ORDEM_PADRAO_TIPOS_LUGAR, "tipo");
+    expect(a).toEqual({ coluna: "tipo", crescente: true });
+    expect(proximaOrdemTiposLugar(a, "tipo")).toEqual({
+      coluna: "tipo",
+      crescente: false,
+    });
+  });
+
+  it("trocar de coluna reinicia a direção padrão", () => {
+    const tipoAsc = { coluna: "tipo" as const, crescente: true };
+    expect(proximaOrdemTiposLugar(tipoAsc, "qtd")).toEqual({
+      coluna: "qtd",
+      crescente: false,
+    });
+  });
+});
+
+describe("ehColunaOrdemTiposLugar / direcaoInicialOrdemTiposLugar / razaoVsBrasilTipo", () => {
+  it("reconhece colunas válidas", () => {
+    expect(ehColunaOrdemTiposLugar("qtd")).toBe(true);
+    expect(ehColunaOrdemTiposLugar("tipo")).toBe(true);
+    expect(ehColunaOrdemTiposLugar("vsBr")).toBe(true);
+    expect(ehColunaOrdemTiposLugar("xyz")).toBe(false);
+  });
+
+  it("direção inicial: numérico desc, tipo asc", () => {
+    expect(direcaoInicialOrdemTiposLugar("qtd")).toBe(false);
+    expect(direcaoInicialOrdemTiposLugar("pct")).toBe(false);
+    expect(direcaoInicialOrdemTiposLugar("pctBr")).toBe(false);
+    expect(direcaoInicialOrdemTiposLugar("vsBr")).toBe(false);
+    expect(direcaoInicialOrdemTiposLugar("tipo")).toBe(true);
+  });
+
+  it("razão vs. Brasil", () => {
+    expect(
+      razaoVsBrasilTipo({
+        coluna: "A",
+        rotulo: "A",
+        qtd: 1,
+        pct: 60,
+        pctBr: 50,
+      }),
+    ).toBeCloseTo(1.2);
+    expect(
+      razaoVsBrasilTipo({
+        coluna: "B",
+        rotulo: "B",
+        qtd: 1,
+        pct: 10,
+        pctBr: null,
+      }),
+    ).toBeNull();
+    expect(
+      razaoVsBrasilTipo({
+        coluna: "C",
+        rotulo: "C",
+        qtd: 1,
+        pct: 10,
+        pctBr: 0,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("csvTiposLugar / nomeArquivoCsvTiposLugar", () => {
+  it("cabeçalho, ordem padrão, valores e nomes de arquivo", () => {
+    const linhas = ordenarLinhasTiposLugar(
+      baseTiposLugar(),
+      ORDEM_PADRAO_TIPOS_LUGAR,
+    );
+    const csv = csvTiposLugar(linhas);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const l = linhasCsv(csv);
+    expect(l[0]).toBe("Tipo;Quantidade;% da frota;% no Brasil;vs. Brasil");
+    expect(l[1]).toBe("Automóvel;300;60,0;50,0;1,20");
+    expect(l[2]).toBe("Motocicleta;150;30,0;40,0;0,75");
+    expect(l[3]).toBe("Caminhão;50;10,0;10,0;1,00");
+    expect(nomeArquivoCsvTiposLugar({ tipo: "estado", chave: "SP" })).toBe(
+      "quantos-carros-sp-tipos.csv",
+    );
+    expect(nomeArquivoCsvTiposLugar({ tipo: "regiao", chave: "sudeste" })).toBe(
+      "quantos-carros-regiao-sudeste-tipos.csv",
+    );
+  });
+
+  it("CSV respeita a ordem ativa (Tipo A–Z)", () => {
+    const linhas = ordenarLinhasTiposLugar(baseTiposLugar(), {
+      coluna: "tipo",
+      crescente: true,
+    });
+    const l = linhasCsv(csvTiposLugar(linhas));
+    expect(l.slice(1)).toEqual([
+      "Automóvel;300;60,0;50,0;1,20",
+      "Caminhão;50;10,0;10,0;1,00",
+      "Motocicleta;150;30,0;40,0;0,75",
+    ]);
+  });
+
+  it("escapa células com aspas e ponto e vírgula", () => {
+    const csv = csvTiposLugar([
+      {
+        coluna: "X",
+        rotulo: 'Tipo "especial";raro',
+        qtd: 10,
+        pct: 12.5,
+        pctBr: null,
+      },
+    ]);
+    expect(linhasCsv(csv)[1]).toBe('"Tipo ""especial"";raro";10;12,5;;');
   });
 });
