@@ -3684,6 +3684,35 @@ input:disabled {
   align-items: center;
 }
 
+/* "Cidade aleatória" no mapa: mesmo cromo discreto de Minha cidade. */
+.controles .cidade-aleatoria-mapa {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  max-width: 100%;
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: normal;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.controles .cidade-aleatoria-mapa:hover {
+  border-color: var(--cor-borda-forte);
+  background: var(--cor-superficie);
+}
+
+@media (max-width: 600px) {
+  .controles .cidade-aleatoria-mapa {
+    font-size: 0.8rem;
+  }
+}
+
 .controles .minha-cidade {
   display: inline-flex;
   align-items: center;
@@ -4883,7 +4912,8 @@ input:disabled {
   .dica,
   .info,
   .foco-mapa,
-  .minha-cidade-area {
+  .minha-cidade-area,
+  .cidade-aleatoria-mapa {
     display: none !important;
   }
 

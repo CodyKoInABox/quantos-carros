@@ -8,6 +8,7 @@ import {
   codigoDaRota,
   deveAlternarAjuda,
   deveFocarBusca,
+  deveSortearCidadeAleatoria,
   ehCampoDeTexto,
   escolherAleatorio,
   ligarAtalhos,
@@ -206,6 +207,52 @@ describe("acorde g", () => {
   });
 });
 
+describe("atalho a (cidade aleatória no mapa)", () => {
+  it("ativa com a/A fora de campos e sem modificadores", () => {
+    expect(deveSortearCidadeAleatoria({ key: "a" }, { tagName: "BODY" })).toBe(
+      true,
+    );
+    expect(deveSortearCidadeAleatoria({ key: "A" }, null)).toBe(true);
+  });
+
+  it("ignora campos de texto, modificadores, Shift e teclas ocupadas", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(deveSortearCidadeAleatoria({ key: "a" }, { tagName: tag })).toBe(
+        false,
+      );
+    }
+    expect(
+      deveSortearCidadeAleatoria(
+        { key: "a" },
+        { tagName: "DIV", isContentEditable: true },
+      ),
+    ).toBe(false);
+    expect(deveSortearCidadeAleatoria({ key: "a", ctrlKey: true }, null)).toBe(
+      false,
+    );
+    expect(deveSortearCidadeAleatoria({ key: "a", metaKey: true }, null)).toBe(
+      false,
+    );
+    expect(deveSortearCidadeAleatoria({ key: "a", altKey: true }, null)).toBe(
+      false,
+    );
+    expect(deveSortearCidadeAleatoria({ key: "a", shiftKey: true }, null)).toBe(
+      false,
+    );
+    expect(
+      deveSortearCidadeAleatoria({ key: "a", defaultPrevented: true }, null),
+    ).toBe(false);
+    expect(deveSortearCidadeAleatoria({ key: "x" }, null)).toBe(false);
+    expect(deveSortearCidadeAleatoria({ key: "/" }, null)).toBe(false);
+  });
+
+  it("não conflita com as segundas teclas do acorde g", () => {
+    const segundas = Object.keys(ROTAS_ACORDE_G);
+    expect(segundas).toContain("x");
+    expect(segundas).not.toContain("a");
+  });
+});
+
 describe("markup da ajuda", () => {
   it("expõe dialog acessível com as teclas pedidas", () => {
     const html = markupAjudaAtalhos();
@@ -216,6 +263,8 @@ describe("markup da ajuda", () => {
     expect(html).toContain("<kbd>/</kbd>");
     expect(html).toContain("<kbd>Esc</kbd>");
     expect(html).toContain("<kbd>?</kbd>");
+    expect(html).toContain("<kbd>a</kbd>");
+    expect(html).toContain("Cidade aleatória no mapa");
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>m</kbd>");
     expect(html).toContain("<kbd>b</kbd>");
@@ -445,6 +494,33 @@ describe("ligarAtalhos (integração)", () => {
     expect(ctx.dialog.open).toBe(false);
     ctx.dispararKey({ key: "?", altKey: true });
     expect(ctx.dialog.open).toBe(false);
+  });
+
+  it("dispara aoCidadeAleatoria com a e ignora com ajuda aberta ou sem callback", () => {
+    const ctx = docAtalhos();
+    const aoCidade = vi.fn();
+    ligarAtalhos(
+      {
+        busca: ctx.busca,
+        raizAjuda: ctx.doc.body,
+        aoCidadeAleatoria: aoCidade,
+      },
+      ctx.doc,
+    );
+
+    const ev = ctx.dispararKey({ key: "a" });
+    expect(aoCidade).toHaveBeenCalledTimes(1);
+    expect(ev.preventDefault).toHaveBeenCalled();
+
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(true);
+    aoCidade.mockClear();
+    ctx.dispararKey({ key: "a" });
+    expect(aoCidade).not.toHaveBeenCalled();
+
+    const ctx2 = docAtalhos();
+    ligarAtalhos({ busca: ctx2.busca, raizAjuda: ctx2.doc.body }, ctx2.doc);
+    ctx2.dispararKey({ key: "a" }); // sem callback: não explode
   });
 
   it("navega com g + m/b/r/u/e/c/d/s e cancela timeout ou tecla inválida", () => {

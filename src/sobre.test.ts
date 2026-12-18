@@ -83,6 +83,8 @@ describe("página sobre", () => {
     expect(html).toContain("Favoritas");
     expect(html).toContain("Imprimir / PDF");
     expect(html).toContain("<kbd>?</kbd>");
+    expect(html).toContain("<kbd>a</kbd>");
+    expect(html).toContain("cidade aleatória no mapa");
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>x</kbd>");
   });

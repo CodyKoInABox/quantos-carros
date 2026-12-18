@@ -1,7 +1,8 @@
 /**
  * Atalhos de teclado:
  * "/" foca a busca do topo, "Esc" fecha listas/painéis/ajuda,
- * "?" abre a ajuda, "g" + tecla navega entre páginas.
+ * "?" abre a ajuda, "g" + tecla navega entre páginas,
+ * "a" sorteia uma cidade no mapa (quando ligado).
  * Também o botão "Cidade aleatória", que leva a um município sorteado.
  */
 
@@ -80,6 +81,20 @@ export function deveAlternarAjuda(
 ): boolean {
   if (ev.key !== "?" || ev.defaultPrevented || ev.isComposing) return false;
   if (temModificadorAtalho(ev)) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
+/**
+ * "a" / "A" sorteia uma cidade no mapa. Livre: não conflita com "/", "?", Esc,
+ * nem com o acorde "g" (cujas segundas teclas são m/b/r/u/e/c/d/x/s).
+ */
+export function deveSortearCidadeAleatoria(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+): boolean {
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "a" && ev.key !== "A") return false;
+  if (temModificadorAtalho(ev) || ev.shiftKey) return false;
   return !ehCampoDeTexto(alvo);
 }
 
@@ -164,6 +179,7 @@ const LINHAS_AJUDA: ReadonlyArray<{
   { teclas: ["/"], texto: "Focar a busca" },
   { teclas: ["Esc"], texto: "Fechar busca, painel ou janela" },
   { teclas: ["?"], texto: "Mostrar ou ocultar esta ajuda" },
+  { teclas: ["a"], texto: "Cidade aleatória no mapa" },
   { teclas: ["g", "m"], texto: "Ir para o Mapa" },
   { teclas: ["g", "b"], texto: "Ir para o Brasil" },
   { teclas: ["g", "r"], texto: "Ir para Ranking de marcas e modelos" },
@@ -205,6 +221,8 @@ export interface OpcoesAtalhos {
   info?: HTMLElement | null;
   /** Fecha o cartão de informações (mesmo efeito do botão ×). */
   fecharInfo?: () => void;
+  /** Sorteia uma cidade no mapa (tecla A). Só chamado se definido. */
+  aoCidadeAleatoria?: () => void;
   /** Navega para um hash (testes podem injetar). */
   irPara?: (hash: string) => void;
   /** Relógio injetável (testes do acorde g). */
@@ -221,7 +239,7 @@ interface DialogoAjuda extends HTMLElement {
   close(): void;
 }
 
-/** Liga os atalhos "/", "Esc", "?", "g …" e a janela de ajuda. */
+/** Liga os atalhos "/", "Esc", "?", "a", "g …" e a janela de ajuda. */
 export function ligarAtalhos(
   opcoes: OpcoesAtalhos,
   doc: Document = document,
@@ -366,6 +384,17 @@ export function ligarAtalhos(
     if (acorde.tipo === "cancelar") {
       limparAcorde();
       // Tecla inválida após "g": cancela sem atrapalhar outros atalhos.
+    }
+
+    if (
+      opcoes.aoCidadeAleatoria &&
+      deveSortearCidadeAleatoria(ev, alvo) &&
+      !ajudaAberta()
+    ) {
+      ev.preventDefault();
+      limparAcorde();
+      opcoes.aoCidadeAleatoria();
+      return;
     }
 
     if (deveFocarBusca(ev, alvo) && !ajudaAberta()) {

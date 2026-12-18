@@ -1,11 +1,77 @@
 import { describe, expect, it } from "vitest";
 import {
   botaoMunicipioAleatorio,
+  codigoExcluirSorteioMapa,
   sortearMunicipioAleatorio,
   temMunicipiosParaSortear,
 } from "./municipio-aleatorio";
 import { agregarLugar } from "./regiao-estado";
 import type { Dados } from "./dados";
+
+describe("codigoExcluirSorteioMapa", () => {
+  it("prioriza o município do painel aberto", () => {
+    expect(
+      codigoExcluirSorteioMapa({
+        codigoInfo: "3550308",
+        infoVisivel: true,
+        focoMunicipio: "3304557",
+      }),
+    ).toBe("3550308");
+  });
+
+  it("usa o município em foco quando o painel está fechado", () => {
+    expect(
+      codigoExcluirSorteioMapa({
+        codigoInfo: "3550308",
+        infoVisivel: false,
+        focoMunicipio: "3304557",
+      }),
+    ).toBe("3304557");
+    expect(
+      codigoExcluirSorteioMapa({
+        codigoInfo: null,
+        infoVisivel: false,
+        focoMunicipio: "1100015",
+      }),
+    ).toBe("1100015");
+  });
+
+  it("não exclui ninguém sem painel nem foco em município", () => {
+    expect(
+      codigoExcluirSorteioMapa({
+        codigoInfo: null,
+        infoVisivel: false,
+        focoMunicipio: null,
+      }),
+    ).toBeUndefined();
+    expect(
+      codigoExcluirSorteioMapa({
+        codigoInfo: "3550308",
+        infoVisivel: false,
+        focoMunicipio: null,
+      }),
+    ).toBeUndefined();
+  });
+});
+
+describe("sorteio no mapa (seleção)", () => {
+  it("não repete o município selecionado quando há alternativas", () => {
+    const mun = [
+      { codigo: "1100015", nome: "A" },
+      { codigo: "3550308", nome: "B" },
+      { codigo: "3304557", nome: "C" },
+    ];
+    const excluir = codigoExcluirSorteioMapa({
+      codigoInfo: "3550308",
+      infoVisivel: true,
+      focoMunicipio: null,
+    });
+    for (let i = 0; i < 30; i++) {
+      const sorteado = sortearMunicipioAleatorio(mun, excluir);
+      expect(sorteado?.codigo).not.toBe("3550308");
+    }
+  });
+});
 
 describe("sortearMunicipioAleatorio", () => {
   const lista = (
