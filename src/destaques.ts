@@ -132,6 +132,7 @@ export type IdCartaoDestaque =
   | "cinza"
   | "azul"
   | "verde"
+  | "amarelo"
   | "pesados"
   | "cor-predominante"
   | "combustivel-predominante"
@@ -238,6 +239,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   { id: "cinza", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "azul", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "verde", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "amarelo", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "pesados", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "cor-predominante", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "combustivel-predominante", tema: "combustivel", secao: "evolucao" },
@@ -689,6 +691,18 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
     titulo: "Mais veículos verdes (%)",
     sinonimos: ["verde", "verdes", "cor", "cores", "esmeralda", "musgo"],
   },
+  amarelo: {
+    titulo: "Mais veículos amarelos (%)",
+    sinonimos: [
+      "amarelo",
+      "amarelos",
+      "amarela",
+      "cor",
+      "cores",
+      "taxi",
+      "ouro",
+    ],
+  },
   pesados: {
     titulo: "Mais veículos pesados (3+ eixos, %)",
     sinonimos: ["pesados", "eixos"],
@@ -868,6 +882,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.azul);
     case "verde":
       return textoMunicipiosBusca(d.verde);
+    case "amarelo":
+      return textoMunicipiosBusca(d.amarelo);
     case "pesados":
       return textoMunicipiosBusca(d.pesados);
     case "cor-predominante":
@@ -1375,6 +1391,13 @@ export interface DestaquesCalculados {
    */
   verde: RecordeMunicipio[];
   /**
+   * Mais veículos amarelos (%) — categoria `amarela` em cor (≥ 50 mil hab.).
+   * Denominador = frota total da dimensão cor (todas as cores, inclusive
+   * sem informação), igual ao critério de combustível/potência / brancos /
+   * pretos / prata / vermelhos / cinza / azul / verde.
+   */
+  amarelo: RecordeMunicipio[];
+  /**
    * Mais veículos pesados (3+ eixos, %) — soma de `3`, `4` e `5-ou-mais`
    * (≥ 50 mil hab.). Denominador = frota total da dimensão eixos (todas as
    * faixas, inclusive `nao-informado`).
@@ -1447,7 +1470,7 @@ export interface ExtrasDestaques {
   especie?: ExtraMapaDim;
   /** Restrição por município (`dim/mapa/restricao.json`). */
   restricao?: ExtraMapaDim;
-  /** Cor por município (`dim/mapa/cor.json`) — cartões brancos / pretos / prata / vermelhos / cinza / azul / verde. */
+  /** Cor por município (`dim/mapa/cor.json`) — cartões brancos / pretos / prata / vermelhos / cinza / azul / verde / amarelo. */
   cor?: ExtraMapaDim;
   /** Eixos por município (`dim/mapa/eixos.json`) — cartão “Mais veículos pesados”. */
   eixos?: ExtraMapaDim;
@@ -1818,6 +1841,9 @@ export const SLUG_AZUL = "azul";
 
 /** Cor Verde em `dim/meta.json` → dimensão `cor`. */
 export const SLUG_VERDE = "verde";
+
+/** Cor Amarela em `dim/meta.json` → dimensão `cor`. */
+export const SLUG_AMARELA = "amarela";
 
 /**
  * Faixas de veículos pesados (3+ eixos) em `dim/meta.json` → `eixos`.
@@ -2973,6 +2999,18 @@ export function montarDestaques(
         )
       : [];
 
+  const amarelo =
+    extras.cor != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.cor.mapa,
+          extras.cor.categorias,
+          [SLUG_AMARELA],
+          3,
+          f,
+        )
+      : [];
+
   const pesados =
     extras.eixos != null
       ? topPorPctCombustivel(
@@ -3079,6 +3117,7 @@ export function montarDestaques(
     cinza,
     azul,
     verde,
+    amarelo,
     pesados,
     marcas,
     modelos,
