@@ -77,6 +77,7 @@ import {
   SLUG_FLEX,
   SLUG_GASOLINA,
   SLUG_PRETA,
+  SLUG_PRATA,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
   SLUG_SEM_RESTRICAO,
@@ -1574,6 +1575,26 @@ function htmlEvolucao(
         "Mais veículos pretos (%)",
         "Carregando o perfil de cor…",
       );
+  const prata = corMapaPronto
+    ? cartaoPodio({
+        id: "prata",
+        titulo: "Mais veículos prata (%)",
+        linhas: d.prata,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação da cor Prata (slug ${SLUG_PRATA}) na frota do município, dividida pela frota total da dimensão cor (todas as cores, inclusive sem informação — mesmo critério de combustível).`,
+          notaPisoRecorte(d.prata, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "cor", SLUG_PRATA, filtro))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "prata",
+        "Mais veículos prata (%)",
+        "Carregando o perfil de cor…",
+      );
   const pesados = eixosPronto
     ? cartaoPodio({
         id: "pesados",
@@ -1624,6 +1645,7 @@ function htmlEvolucao(
     seTema(tema, "sem-restricao", semRestricao) +
     seTema(tema, "brancos", brancos) +
     seTema(tema, "pretos", pretos) +
+    seTema(tema, "prata", prata) +
     seTema(tema, "pesados", pesados) +
     seTema(tema, "cor-predominante", cor) +
     seTema(tema, "combustivel-predominante", comb)

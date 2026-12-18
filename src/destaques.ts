@@ -116,6 +116,7 @@ export type IdCartaoDestaque =
   | "sem-restricao"
   | "brancos"
   | "pretos"
+  | "prata"
   | "pesados"
   | "cor-predominante"
   | "combustivel-predominante"
@@ -193,6 +194,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   },
   { id: "brancos", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "pretos", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "prata", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "pesados", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "cor-predominante", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "combustivel-predominante", tema: "combustivel", secao: "evolucao" },
@@ -556,6 +558,10 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
     titulo: "Mais veículos pretos (%)",
     sinonimos: ["pretos", "cor preta"],
   },
+  prata: {
+    titulo: "Mais veículos prata (%)",
+    sinonimos: ["prata", "cor prata"],
+  },
   pesados: {
     titulo: "Mais veículos pesados (3+ eixos, %)",
     sinonimos: ["pesados", "eixos"],
@@ -709,6 +715,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.brancos);
     case "pretos":
       return textoMunicipiosBusca(d.pretos);
+    case "prata":
+      return textoMunicipiosBusca(d.prata);
     case "pesados":
       return textoMunicipiosBusca(d.pesados);
     case "cor-predominante":
@@ -1097,6 +1105,13 @@ export interface DestaquesCalculados {
    */
   pretos: RecordeMunicipio[];
   /**
+   * Mais veículos prata (%) — categoria `prata` em cor (≥ 50 mil hab.).
+   * Denominador = frota total da dimensão cor (todas as cores, inclusive
+   * sem informação), igual ao critério de combustível/potência / brancos /
+   * pretos.
+   */
+  prata: RecordeMunicipio[];
+  /**
    * Mais veículos pesados (3+ eixos, %) — soma de `3`, `4` e `5-ou-mais`
    * (≥ 50 mil hab.). Denominador = frota total da dimensão eixos (todas as
    * faixas, inclusive `nao-informado`).
@@ -1169,7 +1184,7 @@ export interface ExtrasDestaques {
   especie?: ExtraMapaDim;
   /** Restrição por município (`dim/mapa/restricao.json`). */
   restricao?: ExtraMapaDim;
-  /** Cor por município (`dim/mapa/cor.json`) — cartões brancos / pretos. */
+  /** Cor por município (`dim/mapa/cor.json`) — cartões brancos / pretos / prata. */
   cor?: ExtraMapaDim;
   /** Eixos por município (`dim/mapa/eixos.json`) — cartão “Mais veículos pesados”. */
   eixos?: ExtraMapaDim;
@@ -1485,6 +1500,9 @@ export const SLUG_BRANCA = "branca";
 
 /** Cor Preta em `dim/meta.json` → dimensão `cor`. */
 export const SLUG_PRETA = "preta";
+
+/** Cor Prata em `dim/meta.json` → dimensão `cor`. */
+export const SLUG_PRATA = "prata";
 
 /**
  * Faixas de veículos pesados (3+ eixos) em `dim/meta.json` → `eixos`.
@@ -2484,6 +2502,18 @@ export function montarDestaques(
         )
       : [];
 
+  const prata =
+    extras.cor != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.cor.mapa,
+          extras.cor.categorias,
+          [SLUG_PRATA],
+          3,
+          f,
+        )
+      : [];
+
   const pesados =
     extras.eixos != null
       ? topPorPctCombustivel(
@@ -2577,6 +2607,7 @@ export function montarDestaques(
     semRestricao,
     brancos,
     pretos,
+    prata,
     pesados,
     marcas,
     modelos,
