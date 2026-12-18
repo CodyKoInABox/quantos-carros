@@ -17,7 +17,12 @@ import {
   tituloCartaoExclusivos,
   type DadosCartaoExclusivos,
 } from "./cartao-exclusivos-png";
-import { LIMIAR_RARIDADE, montarExclusivos } from "./exclusivos";
+import {
+  ESTADO_EXCLUSIVOS_PADRAO,
+  LIMIAR_RARIDADE,
+  filtrarOrdenarExclusivos,
+  montarExclusivos,
+} from "./exclusivos";
 import { formatarInteiro, formatarMes } from "./format";
 import { decodificarIndice } from "./mm";
 import type { IndiceMM } from "./mm";
@@ -85,6 +90,24 @@ describe("nomeArquivoCartaoExclusivos", () => {
       "quantos-carros-exclusivos-superesportivos-italia.png",
     );
   });
+
+  it("inclui slug da busca no nome; vazio não altera", () => {
+    expect(nomeArquivoCartaoExclusivos("todas", "", "ferrari")).toBe(
+      "quantos-carros-exclusivos-ferrari.png",
+    );
+    expect(nomeArquivoCartaoExclusivos("todas", "italia", "ferrari")).toBe(
+      "quantos-carros-exclusivos-italia-ferrari.png",
+    );
+    expect(nomeArquivoCartaoExclusivos("motos-exclusivas", "", "ducati")).toBe(
+      "quantos-carros-exclusivos-motos-exclusivas-ducati.png",
+    );
+    expect(nomeArquivoCartaoExclusivos("todas", "", "   ")).toBe(
+      "quantos-carros-exclusivos.png",
+    );
+    expect(nomeArquivoCartaoExclusivos("todas", "", "Ferrari!")).toBe(
+      "quantos-carros-exclusivos-ferrari.png",
+    );
+  });
 });
 
 describe("título e subtítulo", () => {
@@ -97,6 +120,17 @@ describe("título e subtítulo", () => {
     expect(tituloCartaoExclusivos("eletricos-exclusivos")).toBe(
       "Elétricos exclusivos",
     );
+  });
+
+  it('indica a busca no título com — filtro: "…"', () => {
+    expect(tituloCartaoExclusivos("todas", "ferrari")).toBe(
+      'Carros exclusivos — filtro: "ferrari"',
+    );
+    expect(tituloCartaoExclusivos("motos-exclusivas", "ducati")).toBe(
+      'Motos exclusivas — filtro: "ducati"',
+    );
+    expect(tituloCartaoExclusivos("todas", "  ")).toBe("Carros exclusivos");
+    expect(tituloCartaoExclusivos("todas", "")).toBe("Carros exclusivos");
   });
 
   it("monta subtítulo com veículos, marcas e raridades quando houver", () => {
@@ -116,6 +150,13 @@ describe("título e subtítulo", () => {
     const todas = montarExclusivos(indice, "todas");
     const sub = subtituloCartaoExclusivos(todas, "italia");
     expect(sub.startsWith("Itália · ")).toBe(true);
+    expect(sub).toContain("veículo");
+  });
+
+  it("inclui a busca no subtítulo quando filtrado", () => {
+    const todas = montarExclusivos(indice, "todas");
+    const sub = subtituloCartaoExclusivos(todas, "", "ferrari");
+    expect(sub).toContain('filtro: "ferrari"');
     expect(sub).toContain("veículo");
   });
 });
@@ -199,10 +240,63 @@ describe("prepararCartaoExclusivos", () => {
     expect(cartao).not.toBeNull();
     expect(cartao!.subtitulo).not.toContain("raridade");
   });
+
+  it("respeita busca no título, subtítulo, totais e nome do arquivo (carros)", () => {
+    const base = montarExclusivos(indice, "todas");
+    const filtrado = filtrarOrdenarExclusivos(base, {
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      busca: "ferrari",
+    });
+    expect(filtrado.marcas.length).toBeGreaterThan(0);
+    const cartao = prepararCartaoExclusivos(filtrado, mesFmt, "", "ferrari");
+    expect(cartao).not.toBeNull();
+    expect(cartao!.titulo).toBe('Carros exclusivos — filtro: "ferrari"');
+    expect(cartao!.subtitulo).toContain('filtro: "ferrari"');
+    expect(cartao!.subtitulo).toContain(
+      formatarInteiro(filtrado.resumo.totalVeiculos),
+    );
+    expect(cartao!.subtitulo).toContain(
+      formatarInteiro(filtrado.resumo.totalMarcas),
+    );
+    expect(cartao!.arquivo).toBe("quantos-carros-exclusivos-ferrari.png");
+    expect(cartao!.busca).toBe("ferrari");
+    expect(cartao!.itens.every((i) => /ferrari/i.test(i.nome))).toBe(true);
+    expect(cartao!.titulo).not.toContain("Motos exclusivas");
+  });
+
+  it("respeita busca no cartão de Motos exclusivas sem misturar carros", () => {
+    const base = montarExclusivos(indice, "motos-exclusivas");
+    const filtrado = filtrarOrdenarExclusivos(base, {
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      busca: "ducati",
+    });
+    expect(filtrado.marcas.length).toBeGreaterThan(0);
+    const cartao = prepararCartaoExclusivos(filtrado, mesFmt, "", "ducati");
+    expect(cartao).not.toBeNull();
+    expect(cartao!.titulo).toBe('Motos exclusivas — filtro: "ducati"');
+    expect(cartao!.titulo).not.toContain("Carros exclusivos");
+    expect(cartao!.categoria).toBe("motos-exclusivas");
+    expect(cartao!.arquivo).toBe(
+      "quantos-carros-exclusivos-motos-exclusivas-ducati.png",
+    );
+    expect(cartao!.itens.every((i) => /ducati/i.test(i.nome))).toBe(true);
+  });
+
+  it("busca sem matches: null (botões da página desabilitam exportações)", () => {
+    const base = montarExclusivos(indice, "todas");
+    const vazio = filtrarOrdenarExclusivos(base, {
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      busca: "xyzzy-inexistente-42",
+    });
+    expect(vazio.marcas).toHaveLength(0);
+    expect(
+      prepararCartaoExclusivos(vazio, mesFmt, "", "xyzzy-inexistente-42"),
+    ).toBeNull();
+  });
 });
 
 describe("cache da página e wiring", () => {
-  it("usa o cache da página no download e valida a categoria/país do hash", () => {
+  it("usa o cache da página no download e valida a categoria/país/busca do hash", () => {
     limparCacheCartaoExclusivos();
     const m = montarExclusivos(indice, "superesportivos");
     const cartao = prepararCartaoExclusivos(m, mesFmt)!;
@@ -217,6 +311,11 @@ describe("cache da página e wiring", () => {
         "#/exclusivos?cat=superesportivos&pais=italia",
       ),
     ).toBeNull();
+    expect(
+      montarDadosCartaoExclusivosDaPagina(
+        "#/exclusivos?cat=superesportivos&q=ferrari",
+      ),
+    ).toBeNull();
     limparCacheCartaoExclusivos();
     expect(
       montarDadosCartaoExclusivosDaPagina("#/exclusivos?cat=superesportivos"),
@@ -229,6 +328,17 @@ describe("cache da página e wiring", () => {
         "#/exclusivos?cat=superesportivos&pais=italia",
       ),
     ).toEqual(comPais);
+    expect(
+      montarDadosCartaoExclusivosDaPagina("#/exclusivos?cat=superesportivos"),
+    ).toBeNull();
+
+    const comBusca = prepararCartaoExclusivos(m, mesFmt, "", "ferrari")!;
+    atualizarCacheCartaoExclusivos({ dados: comBusca });
+    expect(
+      montarDadosCartaoExclusivosDaPagina(
+        "#/exclusivos?cat=superesportivos&q=ferrari",
+      ),
+    ).toEqual(comBusca);
     expect(
       montarDadosCartaoExclusivosDaPagina("#/exclusivos?cat=superesportivos"),
     ).toBeNull();
@@ -256,6 +366,8 @@ describe("cache da página e wiring", () => {
     expect(pagina).toContain("atualizarCacheCartaoExclusivos");
     expect(pagina).toContain("prepararCartaoExclusivos");
     expect(pagina).toContain("limparCacheCartaoExclusivos");
+    expect(pagina).toContain("atualizarBotoesExportacaoExclusivos");
+    expect(pagina).toContain("estado.busca");
     expect(main).toContain("[data-baixar-cartao], [data-copiar-cartao]");
     expect(main).toContain("cartao-resumo-png");
     expect(main).toContain("baixarCartaoDaPagina");
@@ -263,6 +375,20 @@ describe("cache da página e wiring", () => {
     expect(resumo).toContain("cartao-exclusivos-png");
     expect(resumo).toContain("tentarBaixarCartaoExclusivos");
     expect(resumo).toContain("tentarCopiarCartaoExclusivos");
+  });
+
+  it("desabilita CSV / Copiar resumo / Cartão PNG com 0 marcas e reabilita", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-exclusivos.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("atualizarBotoesExportacaoExclusivos");
+    expect(pagina).toContain('"[data-baixar-csv]"');
+    expect(pagina).toContain('"[data-copiar-resumo]"');
+    expect(pagina).toContain('"[data-baixar-cartao]"');
+    expect(pagina).toContain("botao.disabled = !ativo");
+    expect(pagina).toContain("filtrado.marcas.length > 0");
+    expect(pagina).toContain("m.marcas.length > 0");
   });
 });
 
@@ -311,6 +437,7 @@ describe("desenharCartaoExclusivos", () => {
     arquivo: "quantos-carros-exclusivos.png",
     categoria: "todas",
     pais: "",
+    busca: "",
   };
 
   it("preenche o canvas em 2× 1200×630 nos temas claro e escuro", () => {

@@ -403,6 +403,100 @@ describe("resumoTextoExclusivos", () => {
       ),
     ).toBe(true);
   });
+
+  it('busca vazia/omitida: formato idêntico (sem — filtro: "…")', () => {
+    const base = {
+      tipo: "carros" as const,
+      mes: "2026-10",
+      totalVeiculos: 500,
+      totalMarcas: 1,
+      marcas: [{ nome: "Ferrari", total: 500 }],
+      url: "https://exemplo.test/#/exclusivos",
+    };
+    const sem = resumoTextoExclusivos(base);
+    const vazio = resumoTextoExclusivos({ ...base, busca: "" });
+    const espacos = resumoTextoExclusivos({ ...base, busca: "   " });
+    expect(vazio).toBe(sem);
+    expect(espacos).toBe(sem);
+    expect(sem).toContain("Carros exclusivos no Brasil (outubro de 2026)");
+    expect(sem).not.toContain("filtro:");
+  });
+
+  it('busca ativa em carros: — filtro: "…" no título; totais do recorte', () => {
+    const texto = resumoTextoExclusivos({
+      tipo: "carros",
+      mes: "2026-10",
+      totalVeiculos: 500,
+      totalMarcas: 1,
+      marcas: [{ nome: "Ferrari", total: 500 }],
+      busca: "ferrari",
+      url: "https://exemplo.test/#/exclusivos?q=ferrari",
+    });
+    expect(texto).toContain(
+      'Carros exclusivos no Brasil — filtro: "ferrari" (outubro de 2026)',
+    );
+    expect(texto).toContain("500 veículos · 1 marca");
+    expect(texto).toContain("Top: Ferrari (500)");
+    expect(texto).not.toContain("Motos exclusivas");
+    expect(texto).not.toContain("Ducati");
+    expect(texto).toContain("https://exemplo.test/#/exclusivos?q=ferrari");
+  });
+
+  it('busca ativa em motos: — filtro: "…" sem misturar carros', () => {
+    const texto = resumoTextoExclusivos({
+      tipo: "motos",
+      mes: "2026-10",
+      totalVeiculos: 1200,
+      totalMarcas: 1,
+      marcas: [{ nome: "Ducati", total: 1200 }],
+      busca: "ducati",
+      url: "https://exemplo.test/#/exclusivos?cat=motos-exclusivas&q=ducati",
+    });
+    expect(texto).toContain(
+      'Motos exclusivas no Brasil — filtro: "ducati" (outubro de 2026)',
+    );
+    expect(texto).not.toContain("Carros exclusivos");
+    expect(texto).not.toContain("Ferrari");
+    expect(texto).toContain("1.200 veículos · 1 marca");
+    expect(texto).toContain("Top: Ducati (1.200)");
+  });
+
+  it("0 marcas na busca: título com filtro e sem Top", () => {
+    const texto = resumoTextoExclusivos({
+      tipo: "carros",
+      mes: "2026-10",
+      totalVeiculos: 0,
+      totalMarcas: 0,
+      marcas: [],
+      busca: "xyzzy",
+      url: "https://exemplo.test/#/exclusivos?q=xyzzy",
+    });
+    expect(texto).toContain(
+      'Carros exclusivos no Brasil — filtro: "xyzzy" (outubro de 2026)',
+    );
+    expect(texto).toContain("0 veículos · 0 marcas");
+    expect(texto).not.toContain("Top:");
+    expect(texto.endsWith("https://exemplo.test/#/exclusivos?q=xyzzy")).toBe(
+      true,
+    );
+  });
+
+  it("combina país + busca + ?com_modelo=1", () => {
+    const texto = resumoTextoExclusivos({
+      tipo: "carros",
+      mes: "2026-10",
+      totalVeiculos: 42,
+      totalMarcas: 1,
+      marcas: [{ nome: "Ferrari", total: 42 }],
+      paisNome: "Itália",
+      comModelo: true,
+      busca: "ferrari",
+      url: "https://exemplo.test/#/exclusivos?pais=italia&q=ferrari&com_modelo=1",
+    });
+    expect(texto).toContain(
+      'Carros exclusivos da Itália — filtro: "ferrari" (outubro de 2026, sem "Sem modelo informado")',
+    );
+  });
 });
 
 describe("resumoTextoModelo", () => {
