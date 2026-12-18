@@ -380,3 +380,67 @@ export function resumoTextoExclusivos(d: DadosResumoExclusivos): string {
   linhas.push(d.url);
   return linhas.join("\n");
 }
+
+export type EscopoComparacaoTerritorial = "municipios" | "estados" | "regioes";
+
+export interface ItemResumoComparacaoTerritorial {
+  /** Nome exibido (ex.: `"São Paulo (SP)"`, `"Sudeste"`). */
+  nome: string;
+  total: number;
+  /** Veículos por 1.000 hab.; null = omitir. */
+  porMil?: number | null;
+  /** Automóveis por 1.000 hab.; null/omitido = omitir. */
+  autosPorMil?: number | null;
+  /** Motocicletas por 1.000 hab.; null/omitido = omitir. */
+  motosPorMil?: number | null;
+  /** Grupo/tipo dominante da frota (ex.: `"Automóveis"`); null = omitir. */
+  tipoDominante?: string | null;
+}
+
+export interface DadosResumoComparacaoTerritorial {
+  escopo: EscopoComparacaoTerritorial;
+  mes: string;
+  itens: readonly ItemResumoComparacaoTerritorial[];
+  url: string;
+}
+
+const ROTULO_ESCOPO_COMPARACAO: Record<EscopoComparacaoTerritorial, string> = {
+  municipios: "municípios",
+  estados: "estados",
+  regioes: "regiões",
+};
+
+/**
+ * Texto plano do resumo de comparação territorial (municípios, estados ou
+ * regiões) para colar em apps. Uma linha de título + uma por local + URL.
+ */
+export function resumoTextoComparacaoTerritorial(
+  d: DadosResumoComparacaoTerritorial,
+): string {
+  const nomes = d.itens.map((i) => i.nome).join(" × ");
+  const linhas: string[] = [];
+  linhas.push(
+    `Comparação de ${ROTULO_ESCOPO_COMPARACAO[d.escopo]} (${formatarMes(d.mes)}): ${nomes}`,
+  );
+
+  for (const item of d.itens) {
+    const partes: string[] = [`${formatarInteiro(item.total)} veículos`];
+    if (item.porMil != null) {
+      let taxa = `${formatarPorMil(item.porMil)} por 1.000 hab.`;
+      const extras: string[] = [];
+      if (item.autosPorMil != null)
+        extras.push(`${formatarPorMil(item.autosPorMil)} carros`);
+      if (item.motosPorMil != null)
+        extras.push(`${formatarPorMil(item.motosPorMil)} motos`);
+      if (extras.length) taxa += ` (${extras.join(" · ")})`;
+      partes.push(taxa);
+    }
+    if (item.tipoDominante)
+      partes.push(`tipo dominante: ${item.tipoDominante}`);
+    linhas.push(`${item.nome}: ${partes.join(" · ")}`);
+  }
+
+  linhas.push("");
+  linhas.push(d.url);
+  return linhas.join("\n");
+}

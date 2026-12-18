@@ -7,6 +7,11 @@ import { hashMarca, hashModelo, hashRegiao } from "./rotas";
 import { renderizarSecoesExclusivosComparacao } from "./exclusivos";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoComparacaoTerritorial,
+} from "./copiar-resumo";
 import { botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
@@ -34,6 +39,7 @@ import {
 } from "./comparar-territorio-aleatorio";
 import {
   renderizarComposicaoComparativa,
+  tipoDominanteFrota,
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
 import { REGIOES, agregarLugar, regiaoPorSlug } from "./regiao-estado";
@@ -775,7 +781,7 @@ export function renderizarComparadorRegioes(
     "data-cmp-todas-reg",
   );
   const voltar =
-    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
+    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
     (botaoTodas ? ` · ${botaoTodas}` : "") +
     `</p>`;
@@ -822,6 +828,27 @@ export function renderizarComparadorRegioes(
       window.location.hash = hash;
     });
   if (cols.length >= 2) {
+    conectarCopiarResumo(container, () => {
+      const rs = slugs.map((s) => resumoRegiao(dados, s, null, totalBr)!);
+      return resumoTextoComparacaoTerritorial({
+        escopo: "regioes",
+        mes: dados.frota.mes,
+        itens: cols.map((c, i) => {
+          const r = rs[i]!;
+          const frota = frotaRegiao(dados, c.slug);
+          const total = r.total ?? frota.TOTAL ?? 0;
+          return {
+            nome: c.nome,
+            total,
+            porMil: r.porMil,
+            autosPorMil: r.automoveisPorMil,
+            motosPorMil: r.motosPorMil,
+            tipoDominante: tipoDominanteFrota(frota, total),
+          };
+        }),
+        url: window.location.href,
+      });
+    });
     void preencherEvolucao(container, cols).then((series) => {
       if (!series || !container.isConnected) return;
       const atualizados = slugs.map((s) =>

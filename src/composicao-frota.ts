@@ -151,6 +151,26 @@ export function calcularComposicaoFrota(
   return fatias;
 }
 
+/**
+ * Rótulo do grupo com maior quantidade na composição (ex.: `"Automóveis"`).
+ * Empate: o primeiro na ordem de `GRUPOS_COMPOSICAO`. Null se a frota for vazia.
+ */
+export function tipoDominanteFrota(
+  valoresPorTipo: Readonly<Record<string, number>>,
+  total: number,
+): string | null {
+  const fatias = calcularComposicaoFrota(valoresPorTipo, total).filter(
+    (f) => f.quantidade > 0,
+  );
+  if (!fatias.length) return null;
+  let melhor = fatias[0]!;
+  for (let i = 1; i < fatias.length; i++) {
+    const f = fatias[i]!;
+    if (f.quantidade > melhor.quantidade) melhor = f;
+  }
+  return melhor.rotulo;
+}
+
 function formatarPct(p: number): string {
   return `${pct1.format(p)}%`;
 }
