@@ -217,6 +217,16 @@ export function csvDestaques(
       ...linhasRecorde("Menor frota", [d.menorFrota], "veículos", (v) => v),
     );
 
+  if (d.menosVeiculosPorMil.length)
+    linhas.push(
+      ...linhasRecorde(
+        "Menos veículos por 1.000 hab.",
+        d.menosVeiculosPorMil,
+        "por 1.000 hab.",
+        porMil,
+      ),
+    );
+
   if (d.autosPorMil.length)
     linhas.push(
       ...linhasRecorde(
@@ -235,6 +245,10 @@ export function csvDestaques(
         porMil,
         false,
       ),
+    );
+  if (d.autosPct.length)
+    linhas.push(
+      ...linhasRecorde("Maior fatia de automóveis", d.autosPct, "%", pct),
     );
 
   if (d.motosPorMil.length)

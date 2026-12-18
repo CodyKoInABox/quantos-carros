@@ -291,3 +291,96 @@ describe("csvDestaques — cartões de caminhonetes", () => {
     expect(l.some((x) => x.startsWith("Motos exclusivas;"))).toBe(false);
   });
 });
+
+describe("csvDestaques — fatia de automóveis e menor motorização", () => {
+  it("Brasil: inclui fatia de automóveis e menos veículos por 1.000 (top 3)", () => {
+    const d = montarDestaques(dados);
+    const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const l = linhasDe(csv);
+    expect(l[0]).toBe(COLUNAS_DESTAQUES.join(";"));
+
+    const fatia = l.filter((x) => x.startsWith("Maior fatia de automóveis;"));
+    const menos = l.filter((x) =>
+      x.startsWith("Menos veículos por 1.000 hab.;"),
+    );
+    expect(fatia.length).toBe(3);
+    expect(menos.length).toBe(3);
+
+    expect(d.autosPct.length).toBe(3);
+    expect(d.menosVeiculosPorMil.length).toBe(3);
+    for (const r of [...d.autosPct, ...d.menosVeiculosPorMil]) {
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(r.total).toBeGreaterThan(0);
+    }
+    for (let i = 1; i < d.menosVeiculosPorMil.length; i++)
+      expect(d.menosVeiculosPorMil[i - 1]!.valor).toBeLessThanOrEqual(
+        d.menosVeiculosPorMil[i]!.valor,
+      );
+
+    expect(celulas(fatia[0]!)[1]).toBe("1");
+    expect(celulas(fatia[0]!)[4]).toBe("%");
+    expect(celulas(menos[0]!)[1]).toBe("1");
+    expect(celulas(menos[0]!)[4]).toBe("por 1.000 hab.");
+    expect(celulas(fatia[0]!)[2]).toBe(d.autosPct[0]!.nome);
+    expect(celulas(menos[0]!)[2]).toBe(d.menosVeiculosPorMil[0]!.nome);
+  });
+
+  it("recorte UF (MA): só municípios do estado nos novos cartões", () => {
+    const filtro = { regiao: null, uf: "MA" as const };
+    const d = montarDestaques(dados, {}, filtro);
+    const l = linhasDe(csvDestaques(d, filtro));
+    const novos = l.filter(
+      (x) =>
+        x.startsWith("Maior fatia de automóveis;") ||
+        x.startsWith("Menos veículos por 1.000 hab.;"),
+    );
+    expect(novos.length).toBeGreaterThan(0);
+    for (const x of novos) {
+      expect(celulas(x)[3]).toBe("MA");
+    }
+    for (const r of [...d.autosPct, ...d.menosVeiculosPorMil]) {
+      expect(r.uf).toBe("MA");
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+    expect(nomeArquivoCsvDestaques(filtro)).toBe(
+      "quantos-carros-destaques-ma.csv",
+    );
+  });
+
+  it("recorte Região Nordeste: UFs da região e piso de 50 mil", () => {
+    const filtro = { regiao: "nordeste" as const, uf: null };
+    const d = montarDestaques(dados, {}, filtro);
+    const l = linhasDe(csvDestaques(d, filtro));
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const novos = l.filter(
+      (x) =>
+        x.startsWith("Maior fatia de automóveis;") ||
+        x.startsWith("Menos veículos por 1.000 hab.;"),
+    );
+    expect(novos.length).toBeGreaterThan(0);
+    for (const x of novos) {
+      expect(ufsNe.has(celulas(x)[3]!)).toBe(true);
+    }
+    for (const r of [...d.autosPct, ...d.menosVeiculosPorMil]) {
+      expect(ufsNe.has(r.uf)).toBe(true);
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+    expect(nomeArquivoCsvDestaques(filtro)).toBe(
+      "quantos-carros-destaques-nordeste.csv",
+    );
+  });
+
+  it("não mistura categorias de exclusivos com os novos cartões", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
+    expect(l.some((x) => x.startsWith("Maior fatia de automóveis;"))).toBe(
+      true,
+    );
+    expect(l.some((x) => x.startsWith("Menos veículos por 1.000 hab.;"))).toBe(
+      true,
+    );
+    expect(l.some((x) => x.startsWith("Carros exclusivos;"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Motos exclusivas;"))).toBe(false);
+  });
+});
