@@ -5,6 +5,7 @@ import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
 import type { ValorSerie } from "./historico";
+import { esc } from "./html";
 import {
   aplicarOrdEmParams,
   formatarOrdUrl,
@@ -19,7 +20,7 @@ import {
   resumoPorUf,
 } from "./regiao-estado";
 import type { LinhaTipo } from "./regiao-estado";
-import { HASH_BRASIL, slugNome } from "./rotas";
+import { HASH_BRASIL, hashEstado, slugNome } from "./rotas";
 
 /** Limite da busca textual na URL (mesmo teto de destaques / rankings). */
 export const MAX_BUSCA_BRASIL = 80;
@@ -564,6 +565,126 @@ export function atalhoCompararTopEstadosBrasil(
   const cmp = linkCompararTopEstadosBrasil(linhas);
   if (!cmp) return null;
   return { href: cmp.href, rotulo: rotuloCompararTopEstadosBrasil(cmp.n) };
+}
+
+/** Mínimo de UFs distintas no filtro para o duelo fazer sentido. */
+export const MIN_ESTADOS_DUELO_BRASIL = 2;
+
+function clamparRngEstadosBrasil(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceEstadosBrasil(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngEstadosBrasil(rng) * n));
+}
+
+/**
+ * UFs distintas do recorte filtrado (trim + maiúsculas), ordem preservada.
+ * Ignora siglas vazias e duplicatas. Aceita strings ou `{ uf }`.
+ */
+export function ufsDistintasEstadosBrasil(
+  ufs: readonly string[] | readonly Pick<LinhaEstadoBr, "uf">[],
+): string[] {
+  const out: string[] = [];
+  for (const item of ufs) {
+    const raw = typeof item === "string" ? item : item.uf;
+    const uf = raw.trim().toUpperCase();
+    if (!uf || out.includes(uf)) continue;
+    out.push(uf);
+  }
+  return out;
+}
+
+/**
+ * Sorteia um estado da lista filtrada atual e devolve `#/estado/<UF>`
+ * (via {@link hashEstado}).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se a lista filtrada estiver vazia.
+ */
+export function sortearEstadoBrasil(
+  ufs: readonly string[] | readonly Pick<LinhaEstadoBr, "uf">[],
+  rng: () => number = Math.random,
+): string | null {
+  const lista = ufsDistintasEstadosBrasil(ufs);
+  if (lista.length < 1) return null;
+  const i = escolherIndiceEstadosBrasil(lista.length, rng);
+  const uf = lista[i];
+  if (!uf) return null;
+  return hashEstado(uf);
+}
+
+/**
+ * Sorteia 2 estados distintos da lista filtrada atual e devolve
+ * `#/comparar/estados?itens=<UF1>,<UF2>` (via {@link hashCompararEstados}).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se houver menos de {@link MIN_ESTADOS_DUELO_BRASIL} UFs.
+ */
+export function sortearDueloEstadosBrasil(
+  ufs: readonly string[] | readonly Pick<LinhaEstadoBr, "uf">[],
+  rng: () => number = Math.random,
+): string | null {
+  const lista = ufsDistintasEstadosBrasil(ufs);
+  if (lista.length < MIN_ESTADOS_DUELO_BRASIL) return null;
+
+  const i = escolherIndiceEstadosBrasil(lista.length, rng);
+  const primeiro = lista[i]!;
+  const resto = lista.filter((_, j) => j !== i);
+  const j = escolherIndiceEstadosBrasil(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+
+  return hashCompararEstados([primeiro, segundo]);
+}
+
+/** Só exibe "Estado aleatório" com pelo menos 1 UF na lista filtrada. */
+export function temEstadosParaAleatoriaBrasil(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= 1;
+}
+
+/** Só exibe "Sortear duelo" com pelo menos 2 UFs distintas na lista filtrada. */
+export function temEstadosParaDueloBrasil(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_ESTADOS_DUELO_BRASIL;
+}
+
+/**
+ * Botão discreto "Estado aleatório" (estilo Copiar link).
+ * Devolve string vazia se a lista filtrada tiver menos de 1 estado.
+ * Atributo: `data-br-est-aleatorio`.
+ */
+export function botaoEstadoAleatorioBrasil(
+  ufs: readonly string[] | readonly Pick<LinhaEstadoBr, "uf">[],
+): string {
+  const qtd = ufsDistintasEstadosBrasil(ufs).length;
+  if (!temEstadosParaAleatoriaBrasil(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-br-est-aleatorio ` +
+    `title="${esc("Abrir um estado aleatório deste recorte")}" ` +
+    `aria-label="${esc("Estado aleatório deste recorte")}">` +
+    `Estado aleatório</button>`
+  );
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Comparar top).
+ * Devolve string vazia se houver menos de 2 UFs distintas.
+ * Inclui `data-sortear-duelo` para o atalho de teclado <kbd>s</kbd>.
+ * Atributo: `data-br-est-duelo`.
+ */
+export function botaoSortearDueloEstadosBrasil(
+  ufs: readonly string[] | readonly Pick<LinhaEstadoBr, "uf">[],
+): string {
+  const qtd = ufsDistintasEstadosBrasil(ufs).length;
+  if (!temEstadosParaDueloBrasil(qtd)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-br-est-duelo ` +
+    `data-sortear-duelo ` +
+    `title="${esc("Sortear dois estados distintos deste recorte para comparar")}" ` +
+    `aria-label="${esc("Sortear duelo entre dois estados")}">` +
+    `Sortear duelo</button>`
+  );
 }
 
 export interface CrescimentoPeriodo {
