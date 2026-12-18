@@ -14,6 +14,8 @@ import {
   slugBuscaExclusivos,
   type EstadoExclusivos,
 } from "./exclusivos";
+import { botaoFavorito } from "./favoritos";
+import { esc } from "./html";
 import type { ArquivoMarca, Histograma } from "./mm";
 import { somarHistogramas } from "./mm";
 import {
@@ -30,7 +32,7 @@ import {
   type DirecaoOrdUrl,
   type EstadoOrdUrl,
 } from "./ordenacao-url";
-import { slugNome } from "./rotas";
+import { hashMunicipio, slugNome } from "./rotas";
 
 /**
  * População mínima para entrar no ranking "por 100 mil hab."
@@ -690,6 +692,29 @@ export function nomeCsvEstadosExclusivos(
   const ref = mes.trim();
   if (ref) partes.push(ref);
   return partes.join("-") + ".csv";
+}
+
+/**
+ * Conteúdo da célula Município na tabela de cidades de `#/exclusivos`
+ * (abas Carros exclusivos e Motos exclusivas): link + estrela compacta.
+ * Reutiliza `botaoFavorito` (`soIcone`); o listener global
+ * `ligarBotoesFavorito` sincroniza cliques sem recarregar a página.
+ * Carros e motos permanecem estritamente separados nas tabelas da página.
+ */
+export function htmlNomeMunicipioExclusivos(
+  m: Pick<CidadeExclusivosGeo, "codigo" | "nome" | "uf">,
+  opcoes: {
+    armazem?: Parameters<typeof botaoFavorito>[1];
+  } = {},
+): string {
+  return (
+    `<a href="${esc(hashMunicipio(m.codigo, m.nome))}">${esc(m.nome)}</a> ` +
+    botaoFavorito(m.codigo, opcoes.armazem, {
+      nome: m.nome,
+      uf: m.uf,
+      soIcone: true,
+    })
+  );
 }
 
 /**
