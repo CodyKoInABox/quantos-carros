@@ -643,7 +643,7 @@ export async function renderizarRankingEstados(
   try {
     const extras = await carregarExtras(e);
     if (id !== renderAtual || container.dataset.reAba !== "1") return;
-    const r = montarRankingEstados(dados, e, extras);
+    let r = montarRankingEstados(dados, e, extras);
     const lugar = e.regiao
       ? (regiaoPorSlug(e.regiao)?.nome ?? e.regiao)
       : "Brasil";
@@ -678,6 +678,25 @@ export async function renderizarRankingEstados(
         ...proximo,
         ...reconciliarTipoIndicador(proximo.tipo, proximo.indicador),
       });
+    };
+    /** Ordenação: `replaceState` + redesenho local (sem hashchange). */
+    const aplicarOrdem = (
+      parcial: Pick<EstadoRankingEstados, "ordenarPor" | "ordem">,
+      manterFoco?: ColunaOrdemRankingEstados,
+    ) => {
+      Object.assign(e, parcial);
+      r = montarRankingEstados(dados, e, extras);
+      sincronizarUrlRankingEstados({ ...e, q: consultaLocal });
+      const sub = container.querySelector(".municipio-sub");
+      if (sub)
+        sub.textContent = info.rotulo + " · " + rotuloOrdemAtiva(e, tipos);
+      const sel = container.querySelector<HTMLSelectElement>("#re-ordem");
+      if (sel) sel.value = e.ordenarPor;
+      desenharTabela();
+      if (manterFoco)
+        container
+          .querySelector<HTMLButtonElement>(`[data-re-ordem="${manterFoco}"]`)
+          ?.focus({ preventScroll: true });
     };
     const desenharTabela = () => {
       const filtradas = linhasFiltradas();
@@ -726,7 +745,7 @@ export async function renderizarRankingEstados(
         btn.addEventListener("click", () => {
           const col = btn.getAttribute("data-re-ordem") ?? "";
           if (!ehColunaOrdemRankingEstados(col)) return;
-          mudar(proximaOrdemRankingEstados(e, col));
+          aplicarOrdem(proximaOrdemRankingEstados(e, col), col);
         });
       }
     };
@@ -773,13 +792,16 @@ export async function renderizarRankingEstados(
       aoMudarIndicador(v as IndicadorEstados, e.tipo),
     );
     ligarSelect("#re-regiao", (v) => ({ regiao: v || null }));
-    ligarSelect("#re-ordem", (v) => {
-      if (!ehColunaOrdemRankingEstados(v)) return {};
-      return {
-        ordenarPor: v,
-        ordem: direcaoPadraoColunaRankingEstados(v),
-      };
-    });
+    container
+      .querySelector<HTMLSelectElement>("#re-ordem")
+      ?.addEventListener("change", (ev) => {
+        const v = (ev.target as HTMLSelectElement).value;
+        if (!ehColunaOrdemRankingEstados(v)) return;
+        aplicarOrdem({
+          ordenarPor: v,
+          ordem: direcaoPadraoColunaRankingEstados(v),
+        });
+      });
 
     const aoBuscar = () => {
       const busca = container.querySelector<HTMLInputElement>("#re-busca");

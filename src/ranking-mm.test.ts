@@ -619,9 +619,10 @@ describe("URL", () => {
     expect(lerRota("#/ranking/sp")).toEqual({ pagina: "ranking", uf: "sp" });
   });
   it("lê e escreve o estado (ida e volta)", () => {
-    const h =
+    // Legado `?ordem=mais-antigos` ainda é lido; a escrita canônica usa `?ord=`.
+    const legado =
       "#/ranking?tipo=modelos&ordem=mais-antigos&min=10000&q=volkswagen";
-    const estado = lerEstadoRankingMM(h);
+    const estado = lerEstadoRankingMM(legado);
     expect(estado).toEqual(
       esperadoMM({
         tipo: "modelos",
@@ -632,7 +633,9 @@ describe("URL", () => {
         comModelo: false,
       }),
     );
-    expect(hashRankingMM(null, estado)).toBe(h);
+    expect(hashRankingMM(null, estado)).toBe(
+      "#/ranking?tipo=modelos&ord=idade&min=10000&q=volkswagen",
+    );
     const sp = lerEstadoRankingMM("#/ranking/sp?tipo=marcas&q=a%20b");
     expect(sp).toEqual(
       esperadoMM({
@@ -645,7 +648,7 @@ describe("URL", () => {
       }),
     );
     expect(hashRankingMM("SP", sp)).toBe("#/ranking/sp?tipo=marcas&q=a%20b");
-    expect(lerRota(h)).toEqual({ pagina: "ranking", uf: null });
+    expect(lerRota(legado)).toEqual({ pagina: "ranking", uf: null });
     expect(lerRota("#/ranking/sp?tipo=marcas")).toEqual({
       pagina: "ranking",
       uf: "sp",
@@ -1309,7 +1312,7 @@ describe("ordenar por coluna (todas as colunas, asc/desc, desempate, CSV, com_mo
     expect(slugOrdemArquivoMM(estado)).toBe("nome");
   });
 
-  it("URL: ordenar= + ordem; legado ordem=mais-novos", () => {
+  it("URL: ?ord= canônico; legado ordenar=/ordem=mais-novos ainda é lido", () => {
     expect(
       lerEstadoRankingMM("#/ranking?tipo=modelos&ordem=mais-novos"),
     ).toEqual(
@@ -1334,16 +1337,16 @@ describe("ordenar por coluna (todas as colunas, asc/desc, desempate, CSV, com_mo
         null,
         e({ tipo: "modelos", ordenarPor: "qtd", ordem: "asc" }),
       ),
-    ).toBe("#/ranking?tipo=modelos&ordem=asc");
+    ).toBe("#/ranking?tipo=modelos&ord=qtd-asc");
     expect(
       hashRankingMM(
         null,
         e({ tipo: "modelos", ordenarPor: "nome", ordem: "desc" }),
       ),
-    ).toBe("#/ranking?tipo=modelos&ordenar=nome&ordem=desc");
+    ).toBe("#/ranking?tipo=modelos&ord=nome-desc");
     expect(
       hashRankingMM(null, e({ tipo: "modelos", ordem: "mais-novos" })),
-    ).toBe("#/ranking?tipo=modelos&ordem=mais-novos");
+    ).toBe("#/ranking?tipo=modelos&ord=idade-asc");
   });
 
   it("aba Marcas: ordena por nome e quantidade", () => {
@@ -1617,5 +1620,186 @@ describe("Baixar CSV com filtro zerado (#/ranking)", () => {
     expect(vista).toContain('(linhas.length === 0 ? " disabled"');
     expect(vista).toContain("nomeArquivoCsvMM(o.uf, tipo, e)");
     expect(pagina).toContain('import("./ranking-mm-vista")');
+  });
+});
+
+describe("ordenação na URL (#/ranking ?ord=)", () => {
+  it("lê ?ord= válido, inválido e combinado com ?q= / ?com_modelo=1", () => {
+    expect(lerEstadoRankingMM("#/ranking?tipo=modelos")).toMatchObject({
+      ordenarPor: "qtd",
+      ordem: "desc",
+    });
+    expect(lerEstadoRankingMM("#/ranking?tipo=modelos&ord=nome")).toMatchObject(
+      { ordenarPor: "nome", ordem: "asc" },
+    );
+    expect(
+      lerEstadoRankingMM("#/ranking?tipo=modelos&ord=nome-desc"),
+    ).toMatchObject({ ordenarPor: "nome", ordem: "desc" });
+    expect(
+      lerEstadoRankingMM("#/ranking?tipo=modelos&ord=idade"),
+    ).toMatchObject({ ordenarPor: "idade", ordem: "desc" });
+    expect(
+      lerEstadoRankingMM("#/ranking?tipo=modelos&ord=idade-asc"),
+    ).toMatchObject({ ordenarPor: "idade", ordem: "asc" });
+    expect(
+      lerEstadoRankingMM("#/ranking?tipo=modelos&ord=importados"),
+    ).toMatchObject({ ordenarPor: "importados", ordem: "desc" });
+    expect(
+      lerEstadoRankingMM("#/ranking?tipo=modelos&ord=municipios"),
+    ).toMatchObject({ ordenarPor: "municipios", ordem: "desc" });
+    expect(
+      lerEstadoRankingMM("#/ranking?tipo=modelos&ord=qtd-asc"),
+    ).toMatchObject({ ordenarPor: "qtd", ordem: "asc" });
+    expect(lerEstadoRankingMM("#/ranking?tipo=modelos&ord=xyz")).toMatchObject({
+      ordenarPor: "qtd",
+      ordem: "desc",
+    });
+    expect(
+      lerEstadoRankingMM(
+        "#/ranking?tipo=modelos&ord=nome&q=porsche&com_modelo=1",
+      ),
+    ).toMatchObject({
+      ordenarPor: "nome",
+      ordem: "asc",
+      q: "porsche",
+      comModelo: true,
+    });
+    // ?ord= tem prioridade sobre legado.
+    expect(
+      lerEstadoRankingMM("#/ranking?tipo=modelos&ord=nome&ordem=mais-novos"),
+    ).toMatchObject({ ordenarPor: "nome", ordem: "asc" });
+    // Legado sem ?ord= ainda funciona.
+    expect(
+      lerEstadoRankingMM("#/ranking?tipo=modelos&ordem=mais-novos"),
+    ).toMatchObject({ ordenarPor: "idade", ordem: "asc" });
+  });
+
+  it("hash omite ?ord= no padrão e preserva ?q= / ?com_modelo=1", () => {
+    expect(hashRankingMM(null, e({ tipo: "modelos" }))).toBe(
+      "#/ranking?tipo=modelos",
+    );
+    expect(
+      hashRankingMM(
+        null,
+        e({ tipo: "modelos", ordenarPor: "nome", ordem: "asc" }),
+      ),
+    ).toBe("#/ranking?tipo=modelos&ord=nome");
+    expect(
+      hashRankingMM(
+        null,
+        e({
+          tipo: "modelos",
+          ordenarPor: "nome",
+          ordem: "asc",
+          q: "porsche",
+          comModelo: true,
+        }),
+      ),
+    ).toBe("#/ranking?tipo=modelos&ord=nome&com_modelo=1&q=porsche");
+    expect(
+      hashRankingMM(
+        null,
+        e({ tipo: "modelos", ordenarPor: "qtd", ordem: "asc", q: "vw" }),
+      ),
+    ).toBe("#/ranking?tipo=modelos&ord=qtd-asc&q=vw");
+    expect(
+      hashRankingMM(
+        null,
+        e({ tipo: "modelos", ordem: "mais-novos", comModelo: true }),
+      ),
+    ).toBe("#/ranking?tipo=modelos&ord=idade-asc&com_modelo=1");
+  });
+
+  it("ida e volta: lerEstado + hash com ?ord=, ?q= e ?com_modelo=1", () => {
+    for (const c of [
+      e({ tipo: "modelos" }),
+      e({ tipo: "modelos", ordenarPor: "qtd", ordem: "asc" }),
+      e({ tipo: "modelos", ordenarPor: "nome", ordem: "asc" }),
+      e({ tipo: "modelos", ordenarPor: "nome", ordem: "desc", q: "a" }),
+      e({
+        tipo: "modelos",
+        ordenarPor: "idade",
+        ordem: "asc",
+        comModelo: true,
+      }),
+      e({
+        tipo: "marcas",
+        ordenarPor: "municipios",
+        ordem: "desc",
+        q: "fiat",
+      }),
+    ]) {
+      const hash = hashRankingMM(null, c);
+      expect(lerEstadoRankingMM(hash)).toEqual(c);
+      expect(hash).not.toContain("ordenar=");
+      if (c.ordenarPor === "qtd" && c.ordem === "desc") {
+        expect(hash).not.toMatch(/[?&]ord=/);
+      } else {
+        expect(hash).toMatch(/[?&]ord=/);
+      }
+    }
+  });
+
+  it("sincronizarUrlRankingMM atualiza ?ord= e preserva ?q= / ?com_modelo=1", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const hash = sincronizarUrlRankingMM(
+      null,
+      e({
+        tipo: "modelos",
+        q: "porsche",
+        comModelo: true,
+        ordenarPor: "nome",
+        ordem: "asc",
+      }),
+      {
+        hashAtual: "#/ranking?tipo=modelos&com_modelo=1&q=porsche",
+        replaceState,
+      },
+    );
+    expect(hash).toBe("#/ranking?tipo=modelos&ord=nome&com_modelo=1&q=porsche");
+    expect(calls).toEqual([
+      "#/ranking?tipo=modelos&ord=nome&com_modelo=1&q=porsche",
+    ]);
+
+    calls.length = 0;
+    sincronizarUrlRankingMM(
+      null,
+      e({
+        tipo: "modelos",
+        q: "porsche",
+        comModelo: true,
+        ordenarPor: "nome",
+        ordem: "asc",
+      }),
+      {
+        hashAtual: "#/ranking?tipo=modelos&ord=nome&com_modelo=1&q=porsche",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual([]);
+
+    sincronizarUrlRankingMM(
+      null,
+      e({ tipo: "modelos", q: "porsche", comModelo: true }),
+      {
+        hashAtual: "#/ranking?tipo=modelos&ord=nome&com_modelo=1&q=porsche",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual(["#/ranking?tipo=modelos&com_modelo=1&q=porsche"]);
+  });
+
+  it("vista sincroniza ordenação via replaceState (aria-sort)", () => {
+    const vista = readFileSync(
+      new URL("./ranking-mm-vista.ts", import.meta.url),
+      "utf8",
+    );
+    expect(vista).toContain("sincronizarUrlRankingMM");
+    expect(vista).toContain("proximaOrdemRankingMM");
+    expect(vista).toContain("data-rmm-ordem");
+    expect(vista).toContain("replaceState + redesenho");
   });
 });

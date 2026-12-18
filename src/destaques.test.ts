@@ -1327,7 +1327,7 @@ describe("montarDestaques com recorte", () => {
         q: "",
       }),
     ).toBe(
-      "#/ranking/municipios?indicador=crescimento&uf=pr&pop=50000&ordem=asc",
+      "#/ranking/municipios?indicador=crescimento&uf=pr&pop=50000&ord=valor-asc",
     );
     expect(
       hashRankingMunicipios({
@@ -1438,7 +1438,9 @@ describe("montarDestaques com recorte", () => {
         ordem: { coluna: "valor", crescente: true },
         q: "",
       }),
-    ).toBe("#/ranking/municipios?indicador=por-mil&uf=pr&pop=50000&ordem=asc");
+    ).toBe(
+      "#/ranking/municipios?indicador=por-mil&uf=pr&pop=50000&ord=valor-asc",
+    );
   });
 });
 
@@ -2614,37 +2616,37 @@ describe("atalhos Comparar top 3 e ranking MM nos destaques", () => {
 
   it("Ver ranking de marcas por idade aponta a ordem correta", () => {
     expect(hashRankingMarcasIdadeDestaques("mais-novos")).toBe(
-      "#/ranking?tipo=marcas&ordem=mais-novos",
+      "#/ranking?tipo=marcas&ord=idade-asc",
     );
     expect(hashRankingMarcasIdadeDestaques("mais-antigos")).toBe(
-      "#/ranking?tipo=marcas&ordem=mais-antigos",
+      "#/ranking?tipo=marcas&ord=idade",
     );
   });
 
   it("Ver ranking de modelos por idade aponta ordem e com_modelo=1", () => {
     expect(hashRankingModelosIdadeDestaques("mais-novos")).toBe(
-      "#/ranking?tipo=modelos&ordem=mais-novos&com_modelo=1",
+      "#/ranking?tipo=modelos&ord=idade-asc&com_modelo=1",
     );
     expect(hashRankingModelosIdadeDestaques("mais-antigos")).toBe(
-      "#/ranking?tipo=modelos&ordem=mais-antigos&com_modelo=1",
+      "#/ranking?tipo=modelos&ord=idade&com_modelo=1",
     );
   });
 
   it("Ver ranking de marcas importadas e espalhadas aponta a ordem correta", () => {
     expect(hashRankingMarcasImportadosDestaques()).toBe(
-      "#/ranking?tipo=marcas&ordem=mais-importados",
+      "#/ranking?tipo=marcas&ord=importados",
     );
     expect(hashRankingMarcasEspalhadosDestaques()).toBe(
-      `#/ranking?tipo=marcas&ordem=mais-espalhados&min=${MINIMO_AUTOMATICO}`,
+      `#/ranking?tipo=marcas&ord=municipios&min=${MINIMO_AUTOMATICO}`,
     );
   });
 
   it("Ver ranking de modelos importados e espalhados aponta ordem, com_modelo e min", () => {
     expect(hashRankingModelosImportadosDestaques()).toBe(
-      "#/ranking?tipo=modelos&ordem=mais-importados&com_modelo=1",
+      "#/ranking?tipo=modelos&ord=importados&com_modelo=1",
     );
     expect(hashRankingModelosEspalhadosDestaques()).toBe(
-      `#/ranking?tipo=modelos&ordem=mais-espalhados&min=${MINIMO_AUTOMATICO}&com_modelo=1`,
+      `#/ranking?tipo=modelos&ord=municipios&min=${MINIMO_AUTOMATICO}&com_modelo=1`,
     );
   });
 });

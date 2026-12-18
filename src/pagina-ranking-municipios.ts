@@ -786,15 +786,16 @@ export async function renderizarRankingMunicipios(
     const extras = await carregarExtras(e);
     // O usuário pode ter saído da aba enquanto os dados carregavam.
     if (id !== renderAtual || container.dataset.rmAba !== "1") return;
-    const r = montarRankingMunicipios(dados, e, extras);
+    let r = montarRankingMunicipios(dados, e, extras);
     let n = visiveis.get(chave) ?? PASSO;
     const lugar = rotuloEscopo(e, dados.meta.ufs);
     const info = infoIndicadorEstado(e, tipos);
-    const ordemAtiva = normalizarOrdemMunicipios(e.ordem);
-    const maxBarra =
-      ordemAtiva.coluna === "valor" && !ordemAtiva.crescente
-        ? (r.linhas[0]?.valor ?? 0)
-        : Math.max(0, ...r.linhas.map((l) => l.valor!));
+    let ordemAtiva = normalizarOrdemMunicipios(e.ordem);
+    const maxBarraDe = (resultado: typeof r, ordem: typeof ordemAtiva) =>
+      ordem.coluna === "valor" && !ordem.crescente
+        ? (resultado.linhas[0]?.valor ?? 0)
+        : Math.max(0, ...resultado.linhas.map((l) => l.valor!));
+    let maxBarra = maxBarraDe(r, ordemAtiva);
     const linhasFiltradas = () => {
       const favs = lerFavoritos();
       const soFav = somenteFavoritasLocal && favs.length > 0;
@@ -837,6 +838,33 @@ export async function renderizarRankingMunicipios(
         ...reconciliarRegiaoUf(proximo.regiao, proximo.uf),
         ...reconciliarTipoIndicador(proximo.tipo, proximo.indicador),
       });
+    };
+    /** Ordenação: `replaceState` + redesenho local (sem hashchange). */
+    const aplicarOrdem = (
+      nova: EstadoOrdemMunicipios,
+      manterFoco?: ColunaOrdemMunicipios,
+    ) => {
+      e.ordem = nova;
+      ordemAtiva = normalizarOrdemMunicipios(nova);
+      r = montarRankingMunicipios(dados, e, extras);
+      maxBarra = maxBarraDe(r, ordemAtiva);
+      const hashNovo = sincronizarUrlRankingMunicipios({
+        ...e,
+        q: consultaLocal,
+      });
+      n = visiveis.get(hashNovo) ?? PASSO;
+      const sub = container.querySelector(".municipio-sub");
+      if (sub)
+        sub.textContent = info.rotulo + " · " + rotuloDirecaoOrdem(ordemAtiva);
+      const sel = container.querySelector<HTMLSelectElement>("#rm-ordem");
+      if (sel) sel.value = ordemAtiva.coluna;
+      desenharTabela();
+      if (manterFoco)
+        container
+          .querySelector<HTMLButtonElement>(
+            `.rm-ordenar[data-ordem="${manterFoco}"]`,
+          )
+          ?.focus({ preventScroll: true });
     };
     const desenharTabela = () => {
       const filtradas = linhasFiltradas();
@@ -888,7 +916,7 @@ export async function renderizarRankingMunicipios(
         btn.addEventListener("click", () => {
           const v = btn.getAttribute("data-ordem") ?? "";
           if (!ehColunaOrdemMunicipios(v)) return;
-          mudar({ ordem: proximaOrdemMunicipios(ordemAtiva, v) });
+          aplicarOrdem(proximaOrdemMunicipios(ordemAtiva, v), v);
         });
       });
     };
@@ -971,15 +999,16 @@ export async function renderizarRankingMunicipios(
     });
     ligarSelect("#rm-porte", (v) => ({ porte: v as PorteMunicipio }));
     ligarSelect("#rm-pop", (v) => ({ pop: Number(v) || 0 }));
-    ligarSelect("#rm-ordem", (v) => {
-      if (!ehColunaOrdemMunicipios(v)) return {};
-      return {
-        ordem: {
+    container
+      .querySelector<HTMLSelectElement>("#rm-ordem")
+      ?.addEventListener("change", (ev) => {
+        const v = (ev.target as HTMLSelectElement).value;
+        if (!ehColunaOrdemMunicipios(v)) return;
+        aplicarOrdem({
           coluna: v,
           crescente: direcaoInicialOrdemMunicipios(v),
-        },
-      };
-    });
+        });
+      });
 
     // Busca e favoritas: só redesenham a tabela (foco em #rm-busca permanece).
     const aoBuscar = () => {

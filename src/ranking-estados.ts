@@ -7,6 +7,12 @@ import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 import type { MapaDim } from "./dim-mapa";
 import type { NacionalHistorico } from "./historico";
 import {
+  aplicarOrdEmParams,
+  formatarOrdUrl,
+  parseOrdUrl,
+  type EstadoOrdUrl,
+} from "./ordenacao-url";
+import {
   INDICADORES,
   PRESETS_RANKING_MUNICIPIOS,
   SLUGS_ELETRICOS,
@@ -47,6 +53,21 @@ export type OrdemEstados = "desc" | "asc";
 export type ColunaOrdemRankingEstados =
   "estado" | "valor" | "pctBrasil" | "populacao" | "municipios";
 
+/** Ordenação padrão da tabela (`?ord=` omitido): indicador desc. */
+export const ORD_RANKING_ESTADOS_PADRAO: EstadoOrdUrl<ColunaOrdemRankingEstados> =
+  {
+    coluna: "valor",
+    direcao: "desc",
+  };
+
+const COLUNAS_ORD_RANKING_ESTADOS: readonly ColunaOrdemRankingEstados[] = [
+  "estado",
+  "valor",
+  "pctBrasil",
+  "populacao",
+  "municipios",
+];
+
 export interface EstadoRankingEstados {
   indicador: IndicadorEstados;
   /**
@@ -58,13 +79,13 @@ export interface EstadoRankingEstados {
   regiao: string | null;
   /**
    * Direção da ordenação ativa.
-   * Na URL: `&ordem=asc|desc` (omitido no padrão da coluna).
-   * Legado sem `&ordenar=`: `ordem=asc` = indicador ascendente.
+   * Na URL canônica: `?ord=<coluna>` / `?ord=<coluna>-asc|desc` (omitido no
+   * padrão). Legado ainda lido: `&ordem=asc|desc` e `&ordenar=<coluna>`.
    */
   ordem: OrdemEstados;
   /**
    * Coluna pela qual ordenar. Padrão: valor do indicador.
-   * Na URL: `&ordenar=<coluna>` (omitido quando `valor`).
+   * Na URL canônica: parte de `?ord=`; legado: `&ordenar=<coluna>`.
    */
   ordenarPor: ColunaOrdemRankingEstados;
   /**
@@ -255,32 +276,50 @@ export function lerEstadoRankingEstados(
   const reg = p.get("regiao")?.toLowerCase() ?? "";
   const r = reg ? regiaoPorSlug(reg) : null;
   if (r) e.regiao = r.slug;
-  const ordenar = p.get("ordenar") ?? "";
-  if (ehColunaOrdemRankingEstados(ordenar)) e.ordenarPor = ordenar;
-  const ordem = p.get("ordem");
-  if (ordem === "asc" || ordem === "desc") {
-    e.ordem = ordem;
-  } else if (e.ordenarPor !== ESTADO_PADRAO.ordenarPor) {
-    // Sem `&ordem=`, usa a direção padrão da coluna ativa.
-    e.ordem = direcaoPadraoColunaRankingEstados(e.ordenarPor);
+  const ordRaw = p.get("ord");
+  if (ordRaw !== null && ordRaw.trim() !== "") {
+    // Canônico: `?ord=coluna` / `?ord=coluna-asc|desc`.
+    const lido = parseOrdUrl(
+      ordRaw,
+      COLUNAS_ORD_RANKING_ESTADOS,
+      ORD_RANKING_ESTADOS_PADRAO,
+      direcaoPadraoColunaRankingEstados,
+    );
+    e.ordenarPor = lido.coluna;
+    e.ordem = lido.direcao;
+  } else {
+    // Legado: `?ordenar=<coluna>` + `?ordem=asc|desc`.
+    const ordenar = p.get("ordenar") ?? "";
+    if (ehColunaOrdemRankingEstados(ordenar)) e.ordenarPor = ordenar;
+    const ordem = p.get("ordem");
+    if (ordem === "asc" || ordem === "desc") {
+      e.ordem = ordem;
+    } else if (e.ordenarPor !== ESTADO_PADRAO.ordenarPor) {
+      e.ordem = direcaoPadraoColunaRankingEstados(e.ordenarPor);
+    }
   }
   e.q = (p.get("q") ?? "").trim().slice(0, MAX_BUSCA_RANKING_ESTADOS);
   return e;
 }
 
-/** Hash da aba Estados; só escreve o que difere do padrão da coluna. */
+/** Hash da aba Estados; só escreve o que difere do padrão (`?ord=` omitido). */
 export function hashRankingEstados(e: EstadoRankingEstados): string {
   const { tipo, indicador } = reconciliarTipoIndicador(e.tipo, e.indicador);
   const ordenarPor = ehColunaOrdemRankingEstados(e.ordenarPor)
     ? e.ordenarPor
     : ESTADO_PADRAO.ordenarPor;
-  const padraoDir = direcaoPadraoColunaRankingEstados(ordenarPor);
   const p = new URLSearchParams();
   if (tipo !== ESTADO_PADRAO.tipo) p.set("tipo", slugTipo(tipo));
   if (indicador !== ESTADO_PADRAO.indicador) p.set("indicador", indicador);
   if (e.regiao) p.set("regiao", e.regiao);
-  if (ordenarPor !== ESTADO_PADRAO.ordenarPor) p.set("ordenar", ordenarPor);
-  if (e.ordem !== padraoDir) p.set("ordem", e.ordem);
+  aplicarOrdEmParams(
+    p,
+    formatarOrdUrl(
+      { coluna: ordenarPor, direcao: e.ordem },
+      ORD_RANKING_ESTADOS_PADRAO,
+      direcaoPadraoColunaRankingEstados,
+    ),
+  );
   const busca = e.q.trim().slice(0, MAX_BUSCA_RANKING_ESTADOS);
   if (busca) p.set("q", busca);
   const qs = p.toString().replace(/\+/g, "%20");

@@ -23,6 +23,12 @@ import {
 } from "./exclusivos";
 import { carregarMarca, resumirAnos, somarHistogramas } from "./mm";
 import type { Histograma, IndiceMM } from "./mm";
+import {
+  aplicarOrdEmParams,
+  formatarOrdUrl,
+  parseOrdUrl,
+  type EstadoOrdUrl,
+} from "./ordenacao-url";
 import { slugNome } from "./rotas";
 
 export type TipoRankingMM = "marcas" | "modelos";
@@ -43,6 +49,20 @@ export type DirecaoOrdemMM = "asc" | "desc";
  */
 export type ColunaOrdemRankingMM =
   "nome" | "qtd" | "idade" | "importados" | "municipios";
+
+/** Ordenação padrão da tabela (`?ord=` omitido): quantidade desc. */
+export const ORD_RANKING_MM_PADRAO: EstadoOrdUrl<ColunaOrdemRankingMM> = {
+  coluna: "qtd",
+  direcao: "desc",
+};
+
+const COLUNAS_ORD_RANKING_MM: readonly ColunaOrdemRankingMM[] = [
+  "nome",
+  "qtd",
+  "idade",
+  "importados",
+  "municipios",
+];
 
 export interface InfoOrdemMM {
   chave: OrdemRankingMM;
@@ -187,14 +207,14 @@ export interface EstadoRankingMM {
   tipo: TipoRankingMM | null;
   /**
    * Coluna pela qual ordenar. Padrão: quantidade.
-   * Na URL: `&ordenar=<coluna>` (omitido quando `qtd`); critérios legados
-   * (`?ordem=mais-novos`) ainda são lidos e gravados quando casam.
+   * Na URL canônica: parte de `?ord=`; legado: `&ordenar=<coluna>` ou
+   * `?ordem=mais-novos` etc.
    */
   ordenarPor: ColunaOrdemRankingMM;
   /**
    * Direção da ordenação ativa.
-   * Na URL: `&ordem=asc|desc` (omitido no padrão da coluna), ou legado
-   * `?ordem=mais-novos` etc. sem `&ordenar=`.
+   * Na URL canônica: `?ord=<coluna>` / `?ord=<coluna>-asc|desc` (omitido no
+   * padrão). Legado ainda lido: `&ordem=asc|desc` ou critérios `mais-novos` etc.
    */
   ordem: DirecaoOrdemMM;
   /** Frota mínima; null = não escolhida (pode virar o mínimo automático). */
@@ -396,21 +416,33 @@ export function lerEstadoRankingMM(hash: string): EstadoRankingMM {
   const p = new URLSearchParams(partesHash(hash)[1]);
   const tipo = p.get("tipo");
   if (tipo === "marcas" || tipo === "modelos") e.tipo = tipo;
-  const ordenar = p.get("ordenar") ?? "";
-  const ordemParam = p.get("ordem");
-  if (ehColunaOrdemRankingMM(ordenar)) {
-    e.ordenarPor = ordenar;
-    if (ordemParam === "asc" || ordemParam === "desc") e.ordem = ordemParam;
-    else e.ordem = direcaoPadraoColunaRankingMM(ordenar);
-  } else if (
-    ordemParam &&
-    ordensDisponiveis(uf).some((o) => o.chave === ordemParam)
-  ) {
-    // Legado: `?ordem=mais-novos` etc.
-    Object.assign(e, deOrdemLegadaMM(ordemParam as OrdemRankingMM));
-  } else if (ordemParam === "asc" || ordemParam === "desc") {
-    // Sem `&ordenar=`: direção na coluna padrão (quantidade).
-    e.ordem = ordemParam;
+  const ordRaw = p.get("ord");
+  if (ordRaw !== null && ordRaw.trim() !== "") {
+    // Canônico: `?ord=coluna` / `?ord=coluna-asc|desc`.
+    const lido = parseOrdUrl(
+      ordRaw,
+      COLUNAS_ORD_RANKING_MM,
+      ORD_RANKING_MM_PADRAO,
+      direcaoPadraoColunaRankingMM,
+    );
+    e.ordenarPor = lido.coluna;
+    e.ordem = lido.direcao;
+  } else {
+    // Legado: `?ordenar=` + `?ordem=asc|desc`, ou `?ordem=mais-novos` etc.
+    const ordenar = p.get("ordenar") ?? "";
+    const ordemParam = p.get("ordem");
+    if (ehColunaOrdemRankingMM(ordenar)) {
+      e.ordenarPor = ordenar;
+      if (ordemParam === "asc" || ordemParam === "desc") e.ordem = ordemParam;
+      else e.ordem = direcaoPadraoColunaRankingMM(ordenar);
+    } else if (
+      ordemParam &&
+      ordensDisponiveis(uf).some((o) => o.chave === ordemParam)
+    ) {
+      Object.assign(e, deOrdemLegadaMM(ordemParam as OrdemRankingMM));
+    } else if (ordemParam === "asc" || ordemParam === "desc") {
+      e.ordem = ordemParam;
+    }
   }
   // Em UF, colunas de detalhe não existem — volta para quantidade.
   if (uf && colunaPrecisaDetalhesMM(e.ordenarPor)) {
@@ -449,7 +481,7 @@ export function minimoAutomaticoAplicado(e: EstadoRankingMM): boolean {
   return e.min === null && minimoEfetivo(e) > 0;
 }
 
-/** Hash do ranking; só escreve o que difere do padrão da coluna. */
+/** Hash do ranking; só escreve o que difere do padrão (`?ord=` omitido). */
 export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
   const base = uf ? "#/ranking/" + uf.toLowerCase() : "#/ranking";
   if (e.tipo === null) return base;
@@ -465,16 +497,14 @@ export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
     uf && colunaPrecisaDetalhesMM(e.ordenarPor)
       ? ESTADO_MM_PADRAO.ordem
       : e.ordem;
-  const legado = paraOrdemLegadaMM({ ordenarPor, ordem });
-  if (legado && legado !== "mais-comuns") {
-    // Mantém URLs legadas (`?ordem=mais-novos`) quando a combinação casa.
-    p.set("ordem", legado);
-  } else if (ordenarPor !== ESTADO_MM_PADRAO.ordenarPor || ordem !== "desc") {
-    const padraoDir = direcaoPadraoColunaRankingMM(ordenarPor);
-    if (ordenarPor !== ESTADO_MM_PADRAO.ordenarPor)
-      p.set("ordenar", ordenarPor);
-    if (ordem !== padraoDir) p.set("ordem", ordem);
-  }
+  aplicarOrdEmParams(
+    p,
+    formatarOrdUrl(
+      { coluna: ordenarPor, direcao: ordem },
+      ORD_RANKING_MM_PADRAO,
+      direcaoPadraoColunaRankingMM,
+    ),
+  );
   if (e.min !== null) p.set("min", String(e.min));
   const exc = valorQueryExclusivasMM(e.exclusivas);
   if (exc) p.set("exclusivas", exc);

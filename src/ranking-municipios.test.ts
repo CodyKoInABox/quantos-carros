@@ -49,6 +49,7 @@ import {
   rotuloCompararTopMunicipiosRanking,
   rotuloEscopo,
   serializarOrdemMunicipios,
+  serializarOrdemMunicipiosLegado,
   slugBuscaRankingMunicipios,
   thTipoRankingMunicipios,
   tituloLinkTipoRanking,
@@ -730,7 +731,7 @@ describe("estado na URL", () => {
         }),
       ),
     ).toBe(
-      "#/ranking/municipios?indicador=eletricos&uf=sp&pop=100000&ordem=asc",
+      "#/ranking/municipios?indicador=eletricos&uf=sp&pop=100000&ord=valor-asc",
     );
     expect(
       hashRankingMunicipios(
@@ -752,18 +753,19 @@ describe("estado na URL", () => {
         }),
       ),
     ).toBe(
-      "#/ranking/municipios?indicador=motos-pct&uf=rj&porte=100k-500k&ordem=asc",
+      "#/ranking/municipios?indicador=motos-pct&uf=rj&porte=100k-500k&ord=valor-asc",
     );
     expect(
       hashRankingMunicipios(
         estado({ ordem: { coluna: "municipio", crescente: true } }),
       ),
-    ).toBe("#/ranking/municipios?ordem=municipio");
+    ).toBe("#/ranking/municipios?ord=municipio");
     expect(
       hashRankingMunicipios(
         estado({ ordem: { coluna: "populacao", crescente: true } }),
       ),
-    ).toBe("#/ranking/municipios?ordem=populacao&dir=asc");
+    ).toBe("#/ranking/municipios?ord=populacao-asc");
+    // Legado `?ordem=` + `?dir=` ainda é lido.
     expect(
       lerEstadoRankingMunicipios("#/ranking/municipios?ordem=uf&dir=desc"),
     ).toEqual(estado({ ordem: { coluna: "uf", crescente: false } }));
@@ -1128,7 +1130,7 @@ describe("tipo de veículo (SENATRAN)", () => {
       hashRankingMunicipios(
         estado({ tipo: "ONIBUS", indicador: "tipo-pct", ordem: "asc" }),
       ),
-    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct&ordem=asc");
+    ).toBe("#/ranking/municipios?tipo=onibus&indicador=tipo-pct&ord=valor-asc");
     // TOTAL omitido na URL.
     expect(hashRankingMunicipios(estado({ tipo: "TOTAL" }))).toBe(
       "#/ranking/municipios",
@@ -1376,7 +1378,7 @@ describe("tipo de veículo (SENATRAN)", () => {
         }),
       ),
     ).toBe(
-      "#/ranking/municipios?indicador=eletricos&uf=sp&pop=100000&ordem=asc",
+      "#/ranking/municipios?indicador=eletricos&uf=sp&pop=100000&ord=valor-asc",
     );
     const r = montarRankingMunicipios(dados, estado());
     expect(r.linhas[0]!.codigo).toBe("3550308");
@@ -1839,21 +1841,27 @@ describe("ordenarLinhasRankingMunicipios / proximaOrdemMunicipios", () => {
     });
   });
 
-  it("normalizar / serializar: legado asc|desc e colunas com dir", () => {
+  it("normalizar / serializar: ?ord= canônico; legado ordem/dir ainda parseado", () => {
     expect(normalizarOrdemMunicipios("asc")).toEqual(ordemAsc);
     expect(normalizarOrdemMunicipios("desc")).toEqual(ORDEM_MUNICIPIOS_PADRAO);
     expect(normalizarOrdemMunicipios("municipio")).toEqual({
       coluna: "municipio",
       crescente: true,
     });
-    expect(serializarOrdemMunicipios(ORDEM_MUNICIPIOS_PADRAO)).toEqual({});
-    expect(serializarOrdemMunicipios(ordemAsc)).toEqual({ ordem: "asc" });
+    expect(serializarOrdemMunicipios(ORDEM_MUNICIPIOS_PADRAO)).toBeNull();
+    expect(serializarOrdemMunicipios(ordemAsc)).toBe("valor-asc");
     expect(
       serializarOrdemMunicipios({ coluna: "municipio", crescente: true }),
-    ).toEqual({ ordem: "municipio" });
+    ).toBe("municipio");
     expect(
       serializarOrdemMunicipios({ coluna: "populacao", crescente: true }),
-    ).toEqual({ ordem: "populacao", dir: "asc" });
+    ).toBe("populacao-asc");
+    expect(serializarOrdemMunicipiosLegado(ORDEM_MUNICIPIOS_PADRAO)).toEqual(
+      {},
+    );
+    expect(serializarOrdemMunicipiosLegado(ordemAsc)).toEqual({
+      ordem: "asc",
+    });
   });
 
   it("CSV acompanha a ordem ativa da coluna", () => {
@@ -2072,5 +2080,188 @@ describe("Baixar CSV com filtro zerado (#/ranking/municipios)", () => {
     expect(pagina).toContain("q: consultaLocal");
     expect(pagina).toContain('(total === 0 ? " disabled"');
     expect(pagina).toContain("nomeArquivoCsv(e)");
+  });
+});
+
+describe("ordenação na URL (#/ranking/municipios ?ord=)", () => {
+  it("lê ?ord= válido, inválido e combinado com ?q=", () => {
+    expect(lerEstadoRankingMunicipios("#/ranking/municipios").ordem).toEqual(
+      ORDEM_MUNICIPIOS_PADRAO,
+    );
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?ord=municipio"),
+    ).toMatchObject({
+      ordem: { coluna: "municipio", crescente: true },
+    });
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?ord=municipio-desc"),
+    ).toMatchObject({
+      ordem: { coluna: "municipio", crescente: false },
+    });
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?ord=populacao"),
+    ).toMatchObject({
+      ordem: { coluna: "populacao", crescente: false },
+    });
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?ord=populacao-asc"),
+    ).toMatchObject({
+      ordem: { coluna: "populacao", crescente: true },
+    });
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?ord=valor-asc"),
+    ).toMatchObject({
+      ordem: { coluna: "valor", crescente: true },
+    });
+    expect(lerEstadoRankingMunicipios("#/ranking/municipios?ord=xyz")).toEqual(
+      estado(),
+    );
+    expect(lerEstadoRankingMunicipios("#/ranking/municipios?ord=")).toEqual(
+      estado(),
+    );
+    expect(
+      lerEstadoRankingMunicipios(
+        "#/ranking/municipios?q=curitiba&ord=municipio",
+      ),
+    ).toMatchObject({
+      ordem: { coluna: "municipio", crescente: true },
+      q: "curitiba",
+    });
+    // ?ord= tem prioridade sobre legado ordem=/dir=.
+    expect(
+      lerEstadoRankingMunicipios(
+        "#/ranking/municipios?ord=populacao&ordem=municipio&dir=asc",
+      ),
+    ).toMatchObject({
+      ordem: { coluna: "populacao", crescente: false },
+    });
+    // Legado ainda funciona sem ?ord=.
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?ordem=asc"),
+    ).toMatchObject({
+      ordem: { coluna: "valor", crescente: true },
+    });
+  });
+
+  it("hash omite ?ord= no padrão e preserva ?q= / filtros", () => {
+    expect(hashRankingMunicipios(estado())).toBe("#/ranking/municipios");
+    expect(
+      hashRankingMunicipios(
+        estado({ ordem: { coluna: "municipio", crescente: true } }),
+      ),
+    ).toBe("#/ranking/municipios?ord=municipio");
+    expect(
+      hashRankingMunicipios(
+        estado({
+          ordem: { coluna: "municipio", crescente: true },
+          q: "porto",
+          uf: "PR",
+        }),
+      ),
+    ).toBe("#/ranking/municipios?uf=pr&ord=municipio&q=porto");
+    expect(
+      hashRankingMunicipios(
+        estado({
+          ordem: { coluna: "populacao", crescente: true },
+          regiao: "sul",
+          q: "porto",
+        }),
+      ),
+    ).toBe("#/ranking/municipios?regiao=sul&ord=populacao-asc&q=porto");
+    expect(
+      hashRankingMunicipios(
+        estado({ ordem: { coluna: "valor", crescente: true }, q: "sp" }),
+      ),
+    ).toBe("#/ranking/municipios?ord=valor-asc&q=sp");
+  });
+
+  it("ida e volta: lerEstado + hash com ?ord= e ?q=", () => {
+    for (const c of [
+      estado(),
+      estado({ ordem: { coluna: "valor", crescente: true } }),
+      estado({ ordem: { coluna: "municipio", crescente: true } }),
+      estado({ ordem: { coluna: "municipio", crescente: false }, q: "a" }),
+      estado({
+        ordem: { coluna: "populacao", crescente: true },
+        uf: "SP",
+      }),
+      estado({
+        ordem: { coluna: "uf", crescente: false },
+        porte: "100k-500k" as const,
+        q: "rio",
+      }),
+    ]) {
+      const hash = hashRankingMunicipios(c);
+      expect(lerEstadoRankingMunicipios(hash)).toEqual(c);
+      expect(hash).not.toMatch(/(?:^|[?&])ordem=/);
+      expect(hash).not.toContain("dir=");
+    }
+  });
+
+  it("carregamento inicial: ?ord= ordena municípios", () => {
+    const e = lerEstadoRankingMunicipios(
+      "#/ranking/municipios?uf=sp&ord=municipio",
+    );
+    expect(e.ordem).toEqual({ coluna: "municipio", crescente: true });
+    const r = montarRankingMunicipios(dados, e);
+    expect(r.linhas.length).toBeGreaterThan(1);
+    for (let i = 1; i < r.linhas.length; i++) {
+      expect(
+        r.linhas[i - 1]!.nome.localeCompare(r.linhas[i]!.nome, "pt-BR"),
+      ).toBeLessThanOrEqual(0);
+    }
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?ord=xyz").ordem,
+    ).toEqual(ORDEM_MUNICIPIOS_PADRAO);
+  });
+
+  it("sincronizarUrlRankingMunicipios atualiza ?ord= e preserva ?q=", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const hash = sincronizarUrlRankingMunicipios(
+      estado({
+        q: "curitiba",
+        uf: "PR",
+        ordem: { coluna: "municipio", crescente: true },
+      }),
+      { hashAtual: "#/ranking/municipios?uf=pr&q=curitiba", replaceState },
+    );
+    expect(hash).toBe("#/ranking/municipios?uf=pr&ord=municipio&q=curitiba");
+    expect(calls).toEqual([
+      "#/ranking/municipios?uf=pr&ord=municipio&q=curitiba",
+    ]);
+
+    calls.length = 0;
+    sincronizarUrlRankingMunicipios(
+      estado({
+        q: "curitiba",
+        uf: "PR",
+        ordem: { coluna: "municipio", crescente: true },
+      }),
+      {
+        hashAtual: "#/ranking/municipios?uf=pr&ord=municipio&q=curitiba",
+        replaceState,
+      },
+    );
+    expect(calls).toEqual([]);
+
+    sincronizarUrlRankingMunicipios(estado({ q: "curitiba", uf: "PR" }), {
+      hashAtual: "#/ranking/municipios?uf=pr&ord=municipio&q=curitiba",
+      replaceState,
+    });
+    expect(calls).toEqual(["#/ranking/municipios?uf=pr&q=curitiba"]);
+  });
+
+  it("página sincroniza ordenação via replaceState (aria-sort)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-ranking-municipios.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("aplicarOrdem");
+    expect(pagina).toContain("sincronizarUrlRankingMunicipios");
+    expect(pagina).toContain("proximaOrdemMunicipios");
+    expect(pagina).toContain('data-ordem="');
   });
 });

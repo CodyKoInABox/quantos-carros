@@ -8,6 +8,13 @@ import { esc } from "./html";
 import type { MapaDim } from "./dim-mapa";
 import { decodificarDiferencas } from "./historico";
 import type { TipoHistorico } from "./historico";
+import {
+  aplicarOrdEmParams,
+  formatarOrdUrl,
+  parseOrdUrl,
+  type DirecaoOrdUrl,
+  type EstadoOrdUrl,
+} from "./ordenacao-url";
 import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
 import { slugNome } from "./rotas";
 import { slugTipo } from "./selecao";
@@ -24,8 +31,8 @@ export type IndicadorMunicipios =
   | "tipo-pct";
 
 /**
- * Direção legada de `?ordem=asc|desc` (ainda lida/escrita quando a coluna é o
- * indicador). Preferir {@link EstadoOrdemMunicipios} / colunas clicáveis.
+ * Direção legada de `?ordem=asc|desc` (ainda lida; a escrita canônica usa
+ * `?ord=`). Preferir {@link EstadoOrdemMunicipios} / colunas clicáveis.
  */
 export type DirecaoOrdemMunicipios = "desc" | "asc";
 
@@ -60,6 +67,29 @@ export const ORDEM_MUNICIPIOS_PADRAO: EstadoOrdemMunicipios = {
   coluna: "valor",
   crescente: false,
 };
+
+/** Colunas válidas para `?ord=` (mesma lista do seletor/cabeçalhos). */
+const COLUNAS_ORD_RANKING_MUNICIPIOS: readonly ColunaOrdemMunicipios[] = [
+  "municipio",
+  "uf",
+  "valor",
+  "total",
+  "populacao",
+];
+
+/** Direção padrão da coluna no formato `asc`/`desc` (para `ordenacao-url`). */
+export function direcaoPadraoOrdMunicipios(
+  coluna: ColunaOrdemMunicipios,
+): DirecaoOrdUrl {
+  return direcaoInicialOrdemMunicipios(coluna) ? "asc" : "desc";
+}
+
+/** Ordenação padrão em `?ord=` (omitido na URL). */
+export const ORD_RANKING_MUNICIPIOS_PADRAO: EstadoOrdUrl<ColunaOrdemMunicipios> =
+  {
+    coluna: "valor",
+    direcao: "desc",
+  };
 
 export function ehColunaOrdemMunicipios(v: string): v is ColunaOrdemMunicipios {
   return ORDENS_RANKING_MUNICIPIOS.some((o) => o.valor === v);
@@ -132,11 +162,28 @@ export function ordensMunicipiosIguais(
 }
 
 /**
- * Serializa a ordenação ativa: omite o padrão (indicador desc); usa `asc` /
- * `desc` legados quando a coluna é o indicador; senão `ordem=<coluna>` e
- * `dir=` só quando a direção difere do 1º clique da coluna.
+ * Serializa a ordenação ativa para o valor de `?ord=` (via `formatarOrdUrl`).
+ * Devolve `null` no padrão (a URL omite o parâmetro).
  */
-export function serializarOrdemMunicipios(ordem: EstadoOrdemMunicipios): {
+export function serializarOrdemMunicipios(
+  ordem: EstadoOrdemMunicipios,
+): string | null {
+  const o = normalizarOrdemMunicipios(ordem);
+  return formatarOrdUrl(
+    {
+      coluna: o.coluna,
+      direcao: o.crescente ? "asc" : "desc",
+    },
+    ORD_RANKING_MUNICIPIOS_PADRAO,
+    direcaoPadraoOrdMunicipios,
+  );
+}
+
+/**
+ * Legado: serializa como `?ordem=` + `?dir=` (ainda lido em
+ * {@link lerEstadoRankingMunicipios}). Preferir {@link serializarOrdemMunicipios}.
+ */
+export function serializarOrdemMunicipiosLegado(ordem: EstadoOrdemMunicipios): {
   ordem?: string;
   dir?: string;
 } {
@@ -682,29 +729,45 @@ export function lerEstadoRankingMunicipios(
   const pop = Number(p.get("pop"));
   if (FAIXAS_POPULACAO.some((f) => f.minimo === pop && pop > 0)) e.pop = pop;
   e.porte = porteValido(p.get("porte"));
-  const ordemRaw = p.get("ordem") ?? "";
-  const dir = p.get("dir");
-  if (ordemRaw === "asc" || ordemRaw === "desc") {
-    e.ordem = estadoOrdemDeDirecaoMunicipios(ordemRaw);
-    if (dir === "asc" || dir === "desc") {
-      e.ordem = { ...e.ordem, crescente: dir === "asc" };
-    }
-  } else if (ehColunaOrdemMunicipios(ordemRaw)) {
+  const ordRaw = p.get("ord");
+  if (ordRaw !== null && ordRaw.trim() !== "") {
+    // Canônico: `?ord=coluna` / `?ord=coluna-asc|desc`.
+    const lido = parseOrdUrl(
+      ordRaw,
+      COLUNAS_ORD_RANKING_MUNICIPIOS,
+      ORD_RANKING_MUNICIPIOS_PADRAO,
+      direcaoPadraoOrdMunicipios,
+    );
     e.ordem = {
-      coluna: ordemRaw,
-      crescente:
-        dir === "asc"
-          ? true
-          : dir === "desc"
-            ? false
-            : direcaoInicialOrdemMunicipios(ordemRaw),
+      coluna: lido.coluna,
+      crescente: lido.direcao === "asc",
     };
+  } else {
+    // Legado: `?ordem=asc|desc` ou `?ordem=<coluna>` + `?dir=`.
+    const ordemRaw = p.get("ordem") ?? "";
+    const dir = p.get("dir");
+    if (ordemRaw === "asc" || ordemRaw === "desc") {
+      e.ordem = estadoOrdemDeDirecaoMunicipios(ordemRaw);
+      if (dir === "asc" || dir === "desc") {
+        e.ordem = { ...e.ordem, crescente: dir === "asc" };
+      }
+    } else if (ehColunaOrdemMunicipios(ordemRaw)) {
+      e.ordem = {
+        coluna: ordemRaw,
+        crescente:
+          dir === "asc"
+            ? true
+            : dir === "desc"
+              ? false
+              : direcaoInicialOrdemMunicipios(ordemRaw),
+      };
+    }
   }
   e.q = (p.get("q") ?? "").trim().slice(0, MAX_BUSCA_RANKING_MUNICIPIOS);
   return e;
 }
 
-/** Hash da aba Municípios; só escreve o que difere do padrão. */
+/** Hash da aba Municípios; só escreve o que difere do padrão (`?ord=` omitido). */
 export function hashRankingMunicipios(e: EstadoRankingMunicipios): string {
   const { regiao, uf } = reconciliarRegiaoUf(e.regiao, e.uf);
   const { tipo, indicador } = reconciliarTipoIndicador(e.tipo, e.indicador);
@@ -715,9 +778,7 @@ export function hashRankingMunicipios(e: EstadoRankingMunicipios): string {
   else if (regiao) p.set("regiao", regiao);
   if (e.pop > 0) p.set("pop", String(e.pop));
   if (e.porte) p.set("porte", e.porte);
-  const ser = serializarOrdemMunicipios(e.ordem);
-  if (ser.ordem) p.set("ordem", ser.ordem);
-  if (ser.dir) p.set("dir", ser.dir);
+  aplicarOrdEmParams(p, serializarOrdemMunicipios(e.ordem));
   const busca = e.q.trim().slice(0, MAX_BUSCA_RANKING_MUNICIPIOS);
   if (busca) p.set("q", busca);
   const qs = p.toString().replace(/\+/g, "%20");
