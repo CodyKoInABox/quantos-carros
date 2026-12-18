@@ -1,8 +1,10 @@
-/** Tabela de todos os municípios (estado ou região): filtro, ordenação e paginação. Contas puras, sem DOM. */
+/** Tabela de todos os municípios (estado ou região): filtro, ordenação, paginação e célula HTML. */
 
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import { gerarCsv, numeroCsv } from "./csv";
+import { botaoFavorito } from "./favoritos";
+import { esc } from "./html";
 import {
   aplicarOrdEmParams,
   formatarOrdUrl,
@@ -13,7 +15,7 @@ import {
 import { municipioNoPorte } from "./ranking-municipios";
 import type { PorteMunicipio } from "./ranking-municipios";
 import type { MunicipioLugar } from "./regiao-estado";
-import { slugNome } from "./rotas";
+import { hashMunicipio, slugNome } from "./rotas";
 
 export type { PorteMunicipio };
 
@@ -523,6 +525,33 @@ export function slugBuscaMunicipiosEstado(
   if (!s) return "";
   if (s.length <= maxLen) return s;
   return s.slice(0, maxLen).replace(/-+$/, "");
+}
+
+/**
+ * Conteúdo da célula Município nas tabelas de `#/estado/<uf>` e
+ * `#/regiao/<slug>`: posição + link + estrela compacta (+ UF opcional).
+ * Reutiliza `botaoFavorito` (`soIcone`); o listener global
+ * `ligarBotoesFavorito` sincroniza cliques sem recarregar a página.
+ */
+export function htmlNomeMunicipioLugar(
+  m: Pick<MunicipioLugar, "codigo" | "nome" | "uf">,
+  posicao: number,
+  opcoes: {
+    mostrarUf?: boolean;
+    armazem?: Parameters<typeof botaoFavorito>[1];
+  } = {},
+): string {
+  return (
+    posicao +
+    ". " +
+    `<a href="${esc(hashMunicipio(m.codigo, m.nome))}">${esc(m.nome)}</a> ` +
+    botaoFavorito(m.codigo, opcoes.armazem, {
+      nome: m.nome,
+      uf: m.uf,
+      soIcone: true,
+    }) +
+    (opcoes.mostrarUf ? ` <span class="busca-uf">${esc(m.uf)}</span>` : "")
+  );
 }
 
 /**
