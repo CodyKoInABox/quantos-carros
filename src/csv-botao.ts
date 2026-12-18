@@ -61,7 +61,9 @@ import {
   ehRotaDestaques,
   lerFiltroDestaques,
   montarDestaques,
+  temRecorteDestaques,
   type ExtrasDestaques,
+  type FiltroDestaques,
 } from "./destaques";
 import {
   csvExclusivos,
@@ -71,8 +73,9 @@ import {
   montarExclusivosEstado,
   nomeArquivoCsvExclusivos,
 } from "./exclusivos";
-import { carregarMetaDim } from "./dim";
+import { carregarMetaDim, carregarNacionalDim } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
+import { carregarDetalhesMM } from "./ranking-mm";
 import type { ExtrasRanking } from "./ranking-municipios";
 
 const TOP = 10;
@@ -173,11 +176,16 @@ function lugarDaRota(dados: Dados, hash: string): Lugar | null {
   return null;
 }
 
-async function extrasDestaquesCsv(): Promise<ExtrasDestaques> {
-  const [historico, metaDim, mapaComb] = await Promise.all([
+/** Extras alinhados à página: histórico, combustível, MM e (no Brasil) detalhes. */
+async function extrasDestaquesCsv(
+  filtro: FiltroDestaques,
+): Promise<ExtrasDestaques> {
+  const [historico, metaDim, mapaComb, nacional, indice] = await Promise.all([
     carregarTipoHistorico("total").catch(() => null),
     carregarMetaDim().catch(() => null),
     carregarMapaDim("combustivel").catch(() => null),
+    carregarNacionalDim().catch(() => null),
+    carregarIndice().catch(() => null),
   ]);
   const combustivel: ExtrasRanking["combustivel"] =
     metaDim && mapaComb
@@ -188,7 +196,19 @@ async function extrasDestaquesCsv(): Promise<ExtrasDestaques> {
           ),
         }
       : null;
-  return { historico, combustivel };
+  const detalhes =
+    indice && !temRecorteDestaques(filtro)
+      ? await carregarDetalhesMM(indice).catch(() => null)
+      : null;
+  return {
+    historico,
+    combustivel,
+    indice,
+    detalhes,
+    nacionalDim: nacional,
+    categoriasCor: metaDim?.dimensoes.cor?.categorias ?? [],
+    categoriasCombustivel: metaDim?.dimensoes.combustivel?.categorias ?? [],
+  };
 }
 
 /** Monta e baixa o CSV da página atual. Devolve false se a página não tiver CSV. */
@@ -198,12 +218,9 @@ export async function baixarCsvDaPagina(
 ): Promise<boolean> {
   if (ehRotaDestaques(hash)) {
     const filtro = lerFiltroDestaques(hash);
-    const extras = await extrasDestaquesCsv();
+    const extras = await extrasDestaquesCsv(filtro);
     const d = montarDestaques(dados, extras, filtro);
-    baixarCsv(
-      nomeArquivoCsvDestaques(filtro),
-      csvDestaques(d, filtro, { ufs: dados.meta.ufs }),
-    );
+    baixarCsv(nomeArquivoCsvDestaques(filtro), csvDestaques(d, filtro));
     return true;
   }
   if (ehRotaExclusivos(hash)) {
