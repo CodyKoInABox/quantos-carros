@@ -243,6 +243,18 @@ describe("página sobre", () => {
     expect(html).toContain("Outra região");
   });
 
+  it("menciona Modelo aleatório e Sortear duelo na seção Modelos da marca (#/marca/<slug>)", () => {
+    expect(html).toContain(
+      "Comparar top 3 (ou 2) modelos, Modelo aleatório e Sortear duelo na seção Modelos da marca (sempre sem &quot;Sem modelo informado&quot;; duelo oculto com menos de 2 modelos válidos",
+    );
+  });
+
+  it("menciona Sortear duelo no painel Favoritas com ≥ 3 favoritas distintas", () => {
+    expect(html).toContain(
+      "no painel Favoritas, Sortear duelo (com ≥ 3 favoritas distintas; sorteia duas delas e abre #/comparar?cidades=...)",
+    );
+  });
+
   it("menciona Estado aleatório e Sortear duelo nas tabelas de estados (exclusivos, região, marca, modelo, brasil)", () => {
     expect(html).toContain(
       "Estados da região é ordenável com Estado aleatório, Sortear duelo e Comparar top 3 estados",
@@ -614,7 +626,7 @@ describe("página sobre", () => {
       "e o Perfil da frota tem Baixar CSV; a tabela Posição no ranking",
     );
     expect(html).toContain(
-      "no painel Favoritas, Copiar link (#/municipio/... ou #/comparar?cidades=...), Copiar resumo, Cartão PNG 1200×630, Baixar CSV e Limpar (confirmação inline Limpar → Confirmar?, sem window.confirm; só com 2+ favoritas)",
+      "no painel Favoritas, Sortear duelo (com ≥ 3 favoritas distintas; sorteia duas delas e abre #/comparar?cidades=...), Copiar link (#/municipio/... ou #/comparar?cidades=...), Copiar resumo, Cartão PNG 1200×630, Baixar CSV e Limpar (confirmação inline Limpar → Confirmar?, sem window.confirm; só com 2+ favoritas)",
     );
     expect(html).toContain(
       "no cartão do município selecionado no mapa e no painel Favoritas do mapa",
@@ -630,7 +642,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, carga, mistos, tração, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, leasing, administrativa, brancos, pretos, prata, vermelhos, cinza, azuis e pesados em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, carga, mistos, tração, especiais, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, leasing, administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
     expect(html).toContain("Mais veículos flex (%)");
@@ -658,6 +670,10 @@ describe("página sobre", () => {
     expect(html).toContain("Mais veículos vermelhos (%)");
     expect(html).toContain("Mais veículos cinza (%)");
     expect(html).toContain("Mais veículos azuis (%)");
+    expect(html).toContain("Mais veículos especiais (%)");
+    expect(html).toContain("Mais veículos verdes (%)");
+    expect(html).toContain("Mais veículos com reserva de domínio (%)");
+    expect(html).toContain("Mais veículos amarelos (%)");
     expect(html).toContain("tema perfil-restricoes");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
   });
@@ -790,7 +806,7 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos <kbd>f</kbd> e <kbd>Esc</kbd>");
   });
 
-  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Benefício tributário, Leasing, Administrativa, Brancos, Pretos, Prata, Vermelhos, Cinza, Azuis, Carga, Mistos e Tração no mapa (31 no total)", () => {
+  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Benefício tributário, Leasing, Administrativa, Reserva de domínio, Brancos, Pretos, Prata, Vermelhos, Cinza, Azuis, Verdes, Amarelos, Carga, Mistos, Tração e Especiais no mapa (35 no total)", () => {
     expect(html).toContain("Diesel (% da frota)");
     expect(html).toContain("Alta potência (200+ cv)");
     expect(html).toContain("Flex (%)");
@@ -805,17 +821,22 @@ describe("página sobre", () => {
     expect(html).toContain("Benefício tributário (%)");
     expect(html).toContain("Leasing (%)");
     expect(html).toContain("Administrativa (%)");
+    expect(html).toContain("Reserva de domínio (%)");
     expect(html).toContain("Brancos (%)");
     expect(html).toContain("Pretos (%)");
     expect(html).toContain("Prata (%)");
     expect(html).toContain("Vermelhos (%)");
     expect(html).toContain("Cinza (%)");
     expect(html).toContain("Azuis (%)");
+    expect(html).toContain("Verdes (%)");
+    expect(html).toContain("Amarelos (%)");
     expect(html).toContain("Carga (%)");
     expect(html).toContain("Mistos (%)");
     expect(html).toContain("Tração (%)");
-    expect(html).toContain("31 no total");
+    expect(html).toContain("Especiais (%)");
+    expect(html).toContain("35 no total");
     expect(html).toContain("validados contra dim/meta.json");
+    expect(html).not.toContain("31 no total");
     expect(html).not.toContain("27 no total");
     expect(html).not.toContain("26 no total");
     expect(html).not.toContain("23 no total");
