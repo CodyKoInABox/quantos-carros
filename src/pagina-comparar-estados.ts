@@ -24,7 +24,9 @@ import {
   crescimentoSerie,
   distribuicaoTiposEstados,
   hashCompararEstados,
+  hashCompararEstadosAtualizarItens,
   indiceBase100,
+  inverterOrdem,
   lideres,
   moverItem,
   regiaoComumUfs,
@@ -33,6 +35,7 @@ import {
 } from "./comparar-estados";
 import type { ResumoEstadoCmp } from "./comparar-estados";
 import {
+  botaoInverterOrdem,
   botaoSortearComparacao,
   sortearComparacaoEstados,
 } from "./comparar-territorio-aleatorio";
@@ -818,9 +821,15 @@ export function renderizarComparadorEstados(
     "Sortear estados",
     "Sortear dois estados distintos para comparar",
   );
+  const botaoInverter = botaoInverterOrdem(
+    cols.length,
+    "data-cmp-inverter-ordem-est",
+    "estados",
+  );
   const voltar =
     `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
+    (botaoInverter ? ` · ${botaoInverter}` : "") +
     `</p>`;
   const titulo =
     cols.length >= 2 ? cols.map((c) => c.nome).join(" × ") : "Comparar estados";
@@ -856,6 +865,14 @@ export function renderizarComparadorEstados(
       const hash = sortearComparacaoEstados(ufsDisponiveis, ufs);
       if (!hash) return;
       window.location.hash = hash;
+    });
+  container
+    .querySelector("[data-cmp-inverter-ordem-est]")
+    ?.addEventListener("click", () => {
+      window.location.hash = hashCompararEstadosAtualizarItens(
+        window.location.hash,
+        inverterOrdem(ufs),
+      );
     });
   if (cols.length >= 2) {
     conectarCopiarResumo(container, () => {

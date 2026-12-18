@@ -14,6 +14,8 @@ export {
   MAX_ITENS,
   adicionarItem,
   hashCompararEstados,
+  hashCompararEstadosAtualizarItens,
+  inverterOrdem,
   lerEstadosComparar,
   moverItem,
   removerItem,

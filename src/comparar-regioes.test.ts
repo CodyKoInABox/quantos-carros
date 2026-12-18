@@ -5,6 +5,8 @@ import {
   abaComparar,
   adicionarItem,
   hashCompararRegioes,
+  hashCompararRegioesAtualizarItens,
+  inverterOrdem,
   lerRegioesComparar,
   moverItem,
   removerItem,
@@ -119,6 +121,47 @@ describe("rotas do comparador de regiões", () => {
       "sul",
       "nordeste",
     ]);
+  });
+
+  it("inverte a ordem das regiões e preserva query params", () => {
+    expect(inverterOrdem(["sudeste", "nordeste"])).toEqual([
+      "nordeste",
+      "sudeste",
+    ]);
+    expect(inverterOrdem(["sudeste", "nordeste", "sul"])).toEqual([
+      "sul",
+      "nordeste",
+      "sudeste",
+    ]);
+    expect(inverterOrdem(["sudeste"])).toEqual(["sudeste"]);
+    expect(inverterOrdem([])).toEqual([]);
+
+    expect(
+      hashCompararRegioesAtualizarItens(
+        "#/comparar/regioes?itens=sudeste,nordeste",
+        inverterOrdem(["sudeste", "nordeste"]),
+      ),
+    ).toBe("#/comparar/regioes?itens=nordeste,sudeste");
+
+    expect(
+      hashCompararRegioesAtualizarItens(
+        "#/comparar/regioes?itens=sudeste,nordeste,sul&foo=1&bar=x",
+        inverterOrdem(["sudeste", "nordeste", "sul"]),
+      ),
+    ).toBe("#/comparar/regioes?itens=sul,nordeste,sudeste&foo=1&bar=x");
+
+    expect(
+      hashCompararRegioesAtualizarItens(
+        "#/comparar/regioes?foo=1",
+        inverterOrdem([]),
+      ),
+    ).toBe("#/comparar/regioes?foo=1");
+    expect(
+      hashCompararRegioesAtualizarItens(
+        "#/comparar/regioes?itens=sudeste&foo=1",
+        inverterOrdem(["sudeste"]),
+      ),
+    ).toBe("#/comparar/regioes?itens=sudeste&foo=1");
   });
 });
 

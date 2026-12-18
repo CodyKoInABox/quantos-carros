@@ -188,6 +188,29 @@ export function hashCompararEstados(ufs: readonly string[]): string {
 }
 
 /**
+ * Reescreve só `itens` no hash do comparador de estados, preservando os
+ * demais parâmetros de query.
+ */
+export function hashCompararEstadosAtualizarItens(
+  hashAtual: string,
+  ufs: readonly string[],
+): string {
+  const lista = lerEstadosComparar(
+    "#/comparar/estados?itens=" + ufs.map(encodeURIComponent).join(","),
+  );
+  const params = new URLSearchParams(partesHash(hashAtual)[1]);
+  const restos: string[] = [];
+  for (const [chave, valor] of params) {
+    if (chave === "itens") continue;
+    restos.push(encodeURIComponent(chave) + "=" + encodeURIComponent(valor));
+  }
+  const partes: string[] = [];
+  if (lista.length) partes.push("itens=" + lista.join(","));
+  partes.push(...restos);
+  return "#/comparar/estados" + (partes.length ? "?" + partes.join("&") : "");
+}
+
+/**
  * Regiões em "#/comparar/regioes?itens=sudeste,nordeste,sul".
  * Normaliza para minúsculas, ignora slugs inválidos, remove repetidos e mantém
  * no máximo {@link MAX_REGIOES}, na ordem da URL.
@@ -217,4 +240,27 @@ export function hashCompararRegioes(slugs: readonly string[]): string {
   return (
     "#/comparar/regioes" + (lista.length ? "?itens=" + lista.join(",") : "")
   );
+}
+
+/**
+ * Reescreve só `itens` no hash do comparador de regiões, preservando os
+ * demais parâmetros de query.
+ */
+export function hashCompararRegioesAtualizarItens(
+  hashAtual: string,
+  slugs: readonly string[],
+): string {
+  const lista = lerRegioesComparar(
+    "#/comparar/regioes?itens=" + slugs.map(encodeURIComponent).join(","),
+  );
+  const params = new URLSearchParams(partesHash(hashAtual)[1]);
+  const restos: string[] = [];
+  for (const [chave, valor] of params) {
+    if (chave === "itens") continue;
+    restos.push(encodeURIComponent(chave) + "=" + encodeURIComponent(valor));
+  }
+  const partes: string[] = [];
+  if (lista.length) partes.push("itens=" + lista.join(","));
+  partes.push(...restos);
+  return "#/comparar/regioes" + (partes.length ? "?" + partes.join("&") : "");
 }

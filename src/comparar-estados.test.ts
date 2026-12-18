@@ -5,6 +5,8 @@ import {
   abaComparar,
   adicionarItem,
   hashCompararEstados,
+  hashCompararEstadosAtualizarItens,
+  inverterOrdem,
   lerEstadosComparar,
   moverItem,
   removerItem,
@@ -83,6 +85,40 @@ describe("rotas do comparador de estados", () => {
     expect(adicionarItem(["SP", "RJ", "MG"], "BA")).toEqual(["SP", "RJ", "MG"]);
     expect(removerItem(["SP", "RJ"], "SP")).toEqual(["RJ"]);
     expect(moverItem(["SP", "RJ", "MG"], 2, -1)).toEqual(["SP", "MG", "RJ"]);
+  });
+
+  it("inverte a ordem dos estados e preserva query params", () => {
+    expect(inverterOrdem(["SP", "RJ"])).toEqual(["RJ", "SP"]);
+    expect(inverterOrdem(["SP", "RJ", "MG"])).toEqual(["MG", "RJ", "SP"]);
+    expect(inverterOrdem(["SP"])).toEqual(["SP"]);
+    expect(inverterOrdem([])).toEqual([]);
+
+    expect(
+      hashCompararEstadosAtualizarItens(
+        "#/comparar/estados?itens=SP,RJ",
+        inverterOrdem(["SP", "RJ"]),
+      ),
+    ).toBe("#/comparar/estados?itens=RJ,SP");
+
+    expect(
+      hashCompararEstadosAtualizarItens(
+        "#/comparar/estados?itens=SP,RJ,MG&foo=1&bar=x",
+        inverterOrdem(["SP", "RJ", "MG"]),
+      ),
+    ).toBe("#/comparar/estados?itens=MG,RJ,SP&foo=1&bar=x");
+
+    expect(
+      hashCompararEstadosAtualizarItens(
+        "#/comparar/estados?foo=1",
+        inverterOrdem([]),
+      ),
+    ).toBe("#/comparar/estados?foo=1");
+    expect(
+      hashCompararEstadosAtualizarItens(
+        "#/comparar/estados?itens=SP&foo=1",
+        inverterOrdem(["SP"]),
+      ),
+    ).toBe("#/comparar/estados?itens=SP&foo=1");
   });
 });
 
