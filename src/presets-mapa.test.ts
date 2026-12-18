@@ -8,6 +8,7 @@ import {
   MES_CRESCIMENTO_PRESET,
   PRESETS_MAPA,
   SLUG_ALTA_POTENCIA_PRESET,
+  SLUG_BENEFICIO_TRIBUTARIO_PRESET,
   SLUG_BRANCOS_PRESET,
   SLUG_CARGA_PRESET,
   SLUG_CINZA_PRESET,
@@ -41,8 +42,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 25 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(25);
+  it("tem 26 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(26);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -65,6 +66,7 @@ describe("PRESETS_MAPA", () => {
       "roubo-furto",
       "sem-restricao",
       "judicial",
+      "beneficio-tributario",
       "brancos",
       "pretos",
       "prata",
@@ -516,6 +518,48 @@ describe("PRESETS_MAPA", () => {
     );
   });
 
+  it("benefício tributário usa restricao + slug restricao-beneficiario-tributario", () => {
+    expect(DIMENSOES_MAPA).toContain("restricao");
+    expect(metaDim.mapa).toContain("restricao");
+    expect(SLUG_BENEFICIO_TRIBUTARIO_PRESET).toBe(
+      "restricao-beneficiario-tributario",
+    );
+    const cats = metaDim.dimensoes.restricao?.categorias ?? [];
+    expect(
+      cats.some((c) => c.slug === SLUG_BENEFICIO_TRIBUTARIO_PRESET),
+    ).toBe(true);
+    const bt = cats.find((c) => c.slug === SLUG_BENEFICIO_TRIBUTARIO_PRESET)!;
+    expect(bt.rotulo.toLowerCase()).toMatch(/benefici/);
+    expect(bt.rotulo.toLowerCase()).toMatch(/tribut/);
+
+    const p = presetPorId("beneficio-tributario")!;
+    expect(p.rotulo).toBe("Benefício tributário (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "restricao",
+        valor: SLUG_BENEFICIO_TRIBUTARIO_PRESET,
+      },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=restricao");
+    expect(qs).toContain(`valor=${SLUG_BENEFICIO_TRIBUTARIO_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "restricao",
+      valor: SLUG_BENEFICIO_TRIBUTARIO_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "beneficio-tributario",
+    );
+  });
+
   it("brancos usa cor + slug branca", () => {
     expect(DIMENSOES_MAPA).toContain("cor");
     expect(metaDim.mapa).toContain("cor");
@@ -922,6 +966,38 @@ describe("presetAtivo", () => {
     expect(presetPorId("judicial")).not.toBe(presetPorId("financiados"));
   });
 
+  it("reconhece beneficio-tributario sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "restricao",
+            valor: SLUG_BENEFICIO_TRIBUTARIO_PRESET,
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("beneficio-tributario");
+    expect(presetPorId("beneficio-tributario")?.id).toBe(
+      "beneficio-tributario",
+    );
+    expect(presetPorId("beneficio-tributario")).not.toBe(
+      presetPorId("judicial"),
+    );
+    expect(presetPorId("beneficio-tributario")).not.toBe(
+      presetPorId("financiados"),
+    );
+    expect(presetPorId("beneficio-tributario")).not.toBe(
+      presetPorId("roubo-furto"),
+    );
+    expect(presetPorId("beneficio-tributario")).not.toBe(
+      presetPorId("sem-restricao"),
+    );
+  });
+
   it("reconhece brancos e pretos sem ambiguidade", () => {
     expect(
       presetAtivo({
@@ -1175,7 +1251,7 @@ describe("presetAtivo", () => {
           veiculo: null,
           dimensao: {
             dim: "restricao",
-            valor: "restricao-beneficiario-tributario",
+            valor: "arrendamento",
           },
         },
         periodo: PERIODO_ATUAL,
