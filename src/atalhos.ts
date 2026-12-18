@@ -9,7 +9,8 @@
  * "r" copia o resumo da página ou cidade selecionada,
  * "c" baixa o CSV e "p" o cartão PNG da visão atual (quando visíveis),
  * "i" inverte a ordem do comparador, "s" sorteia um duelo e "m" alterna
- * Ignorar "Sem modelo informado" (quando visíveis).
+ * Ignorar "Sem modelo informado" (quando visíveis),
+ * "v" favorita ou desfavorita a cidade atual (ficha ou cartão do mapa).
  * Também o botão "Cidade aleatória", que leva a um município sorteado.
  */
 
@@ -252,6 +253,88 @@ export function deveAlternarComModelo(
   if (ev.key !== "m" && ev.key !== "M") return false;
   if (temModificadorAtalho(ev) || ev.shiftKey) return false;
   return !ehCampoDeTexto(alvo);
+}
+
+/**
+ * "v" / "V" favorita ou desfavorita a cidade atual. Livre: não conflita com o
+ * acorde "g"; ignora modificadores, campos editáveis e o acorde "g" pendente.
+ */
+export function ehAtalhoFavoritar(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+  acordeGPendente = false,
+): boolean {
+  if (acordeGPendente) return false;
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "v" && ev.key !== "V") return false;
+  if (temModificadorAtalho(ev) || ev.shiftKey) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
+/** Verdadeiro se o botão de favoritar é o principal (texto visível, não só ícone). */
+function ehFavoritoPrincipal(botao: HTMLElement): boolean {
+  const span = botao.querySelector("span");
+  if (!span) return true;
+  const cls =
+    typeof span.className === "string"
+      ? span.className
+      : ((span as HTMLElement & { className?: { baseVal?: string } }).className
+          ?.baseVal ?? "");
+  return !/\bsr-only\b/.test(cls);
+}
+
+/**
+ * Botão principal de favoritar da cidade atual:
+ * - em `#/municipio/<ibge>`, o `[data-favorito]` do código da rota (não
+ *   estrelas compactas de outras cidades);
+ * - no mapa, o favoritar dentro do cartão `#info` / `.info-acoes`.
+ * Ignora ocultos/desabilitados; null se não houver cidade atual.
+ */
+export function alvoAtalhoFavoritar(
+  doc: Document,
+  hash: string,
+): HTMLElement | null {
+  const codigo = codigoDaRota(hash);
+  if (codigo) {
+    const candidatos: HTMLElement[] = [];
+    for (const botao of doc.querySelectorAll<HTMLElement>(
+      `[data-favorito="${codigo}"]`,
+    )) {
+      if (!elementoVisivel(botao)) continue;
+      if ((botao as HTMLButtonElement).disabled) continue;
+      candidatos.push(botao);
+    }
+    if (!candidatos.length) return null;
+    return candidatos.find(ehFavoritoPrincipal) ?? candidatos[0]!;
+  }
+
+  const info =
+    doc.getElementById?.("info") ??
+    doc.querySelector?.<HTMLElement>("#info") ??
+    null;
+  if (!info || (info as HTMLElement).hidden) return null;
+  if (!elementoVisivel(info as HTMLElement)) return null;
+
+  const escopo =
+    (info as HTMLElement).querySelector?.<HTMLElement>(".info-acoes") ??
+    (info as HTMLElement);
+  for (const botao of escopo.querySelectorAll<HTMLElement>("[data-favorito]")) {
+    if (!elementoVisivel(botao)) continue;
+    if ((botao as HTMLButtonElement).disabled) continue;
+    return botao;
+  }
+  return null;
+}
+
+/**
+ * Aciona o botão de favoritar da cidade atual (ficha ou cartão do mapa).
+ * Se não houver cidade atual / botão visível, não faz nada.
+ */
+export function acionarAtalhoFavoritar(
+  doc: Document = document,
+  hash: string = typeof window !== "undefined" ? window.location.hash : "",
+): void {
+  alvoAtalhoFavoritar(doc, hash)?.click();
 }
 
 /**
@@ -507,6 +590,7 @@ const LINHAS_AJUDA: ReadonlyArray<{
     teclas: ["m"],
     texto: 'Alternar Ignorar "Sem modelo informado"',
   },
+  { teclas: ["v"], texto: "Favoritar ou desfavoritar a cidade atual" },
   { teclas: ["g", "m"], texto: "Ir para o Mapa" },
   { teclas: ["g", "b"], texto: "Ir para o Brasil" },
   { teclas: ["g", "r"], texto: "Ir para Ranking de marcas e modelos" },
@@ -560,6 +644,8 @@ export interface OpcoesAtalhos {
   aoBaixarCsv?: () => void;
   /** Baixa o cartão PNG da visão atual (tecla P). Só chamado se definido. */
   aoBaixarCartaoPng?: () => void;
+  /** Favorita ou desfavorita a cidade atual (tecla V). Só chamado se definido. */
+  aoFavoritar?: () => void;
   /** Navega para um hash (testes podem injetar). */
   irPara?: (hash: string) => void;
   /** Relógio injetável (testes do acorde g). */
@@ -576,7 +662,7 @@ interface DialogoAjuda extends HTMLElement {
   close(): void;
 }
 
-/** Liga os atalhos "/", "f", "Esc", "?", "a", "t", "l", "r", "c", "p", "i", "s", "m", "g …" e a janela de ajuda. */
+/** Liga os atalhos "/", "f", "Esc", "?", "a", "t", "l", "r", "c", "p", "i", "s", "m", "v", "g …" e a janela de ajuda. */
 export function ligarAtalhos(
   opcoes: OpcoesAtalhos,
   doc: Document = document,
@@ -820,6 +906,17 @@ export function ligarAtalhos(
       ev.preventDefault();
       limparAcorde();
       acionarComModelo(doc);
+      return;
+    }
+
+    if (
+      opcoes.aoFavoritar &&
+      ehAtalhoFavoritar(ev, alvo, acordeGPendente) &&
+      !ajudaAberta()
+    ) {
+      ev.preventDefault();
+      limparAcorde();
+      opcoes.aoFavoritar();
       return;
     }
 

@@ -5,7 +5,9 @@ import {
   SELETOR_COM_MODELO,
   TEMPO_ACORDE_G_MS,
   acaoEsc,
+  acionarAtalhoFavoritar,
   acionarComModelo,
+  alvoAtalhoFavoritar,
   botaoCidadeAleatoria,
   codigoDaRota,
   controleComModeloVisivel,
@@ -25,6 +27,7 @@ import {
   deveInverterOrdem,
   deveSortearCidadeAleatoria,
   deveSortearDuelo,
+  ehAtalhoFavoritar,
   ehCampoDeTexto,
   ehFiltroTabela,
   escolherAleatorio,
@@ -611,6 +614,229 @@ describe("atalho m (com_modelo)", () => {
   });
 });
 
+describe("atalho v (favoritar)", () => {
+  it("ativa com v/V fora de campos e sem modificadores", () => {
+    expect(ehAtalhoFavoritar({ key: "v" }, { tagName: "BODY" })).toBe(true);
+    expect(ehAtalhoFavoritar({ key: "V" }, null)).toBe(true);
+  });
+
+  it("ignora campos de texto, modificadores, Shift e composição", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(ehAtalhoFavoritar({ key: "v" }, { tagName: tag })).toBe(false);
+    }
+    expect(
+      ehAtalhoFavoritar(
+        { key: "v" },
+        { tagName: "DIV", isContentEditable: true },
+      ),
+    ).toBe(false);
+    expect(ehAtalhoFavoritar({ key: "v", ctrlKey: true }, null)).toBe(false);
+    expect(ehAtalhoFavoritar({ key: "v", metaKey: true }, null)).toBe(false);
+    expect(ehAtalhoFavoritar({ key: "v", altKey: true }, null)).toBe(false);
+    expect(ehAtalhoFavoritar({ key: "v", shiftKey: true }, null)).toBe(false);
+    expect(ehAtalhoFavoritar({ key: "v", defaultPrevented: true }, null)).toBe(
+      false,
+    );
+    expect(ehAtalhoFavoritar({ key: "v", isComposing: true }, null)).toBe(
+      false,
+    );
+    expect(ehAtalhoFavoritar({ key: "m" }, null)).toBe(false);
+  });
+
+  it("ignora quando o acorde g está pendente e não conflita com g", () => {
+    expect(Object.keys(ROTAS_ACORDE_G)).not.toContain("v");
+    expect(ehAtalhoFavoritar({ key: "v" }, null, true)).toBe(false);
+    expect(ehAtalhoFavoritar({ key: "v" }, null, false)).toBe(true);
+  });
+});
+
+describe("alvoAtalhoFavoritar", () => {
+  function botaoFavoritoMock(
+    codigo: string,
+    opcoes: {
+      hidden?: boolean;
+      disabled?: boolean;
+      soIcone?: boolean;
+      dentroHidden?: boolean;
+    } = {},
+  ) {
+    const span = {
+      className: opcoes.soIcone ? "sr-only" : "",
+    };
+    const self = {
+      tagName: "BUTTON",
+      hidden: !!opcoes.hidden,
+      disabled: !!opcoes.disabled,
+      click: vi.fn(),
+      getAttribute(nome: string) {
+        return nome === "data-favorito" ? codigo : null;
+      },
+      querySelector(sel: string) {
+        return sel === "span" ? span : null;
+      },
+      closest(sel: string) {
+        if (sel === "[hidden]" && (opcoes.hidden || opcoes.dentroHidden))
+          return self;
+        return null;
+      },
+      getClientRects() {
+        return opcoes.hidden || opcoes.dentroHidden || opcoes.disabled
+          ? []
+          : [{ width: 1, height: 1 }];
+      },
+    };
+    return self;
+  }
+
+  it("na ficha #/municipio/<ibge>, escolhe o botão principal do código da rota", () => {
+    const principal = botaoFavoritoMock("3550308");
+    const compactoOutra = botaoFavoritoMock("3304557", { soIcone: true });
+    const compactoMesma = botaoFavoritoMock("3550308", { soIcone: true });
+    const doc = {
+      querySelectorAll(sel: string) {
+        if (sel === '[data-favorito="3550308"]')
+          return [compactoMesma, principal];
+        if (sel === '[data-favorito="3304557"]') return [compactoOutra];
+        return [];
+      },
+      getElementById() {
+        return null;
+      },
+      querySelector() {
+        return null;
+      },
+    } as unknown as Document;
+
+    expect(alvoAtalhoFavoritar(doc, "#/municipio/3550308-sao-paulo")).toBe(
+      principal,
+    );
+    expect(alvoAtalhoFavoritar(doc, "#/municipio/3550308")).toBe(principal);
+    expect(alvoAtalhoFavoritar(doc, "#/municipio/3304557-rio")).toBe(
+      compactoOutra,
+    );
+  });
+
+  it("no mapa, escolhe o favoritar do cartão #info da cidade selecionada", () => {
+    const botao = botaoFavoritoMock("4202404");
+    const infoAcoes = {
+      querySelectorAll(sel: string) {
+        return sel === "[data-favorito]" ? [botao] : [];
+      },
+    };
+    const info = {
+      id: "info",
+      hidden: false,
+      closest() {
+        return null;
+      },
+      getClientRects() {
+        return [{ width: 1, height: 1 }];
+      },
+      querySelector(sel: string) {
+        return sel === ".info-acoes" ? infoAcoes : null;
+      },
+      querySelectorAll(sel: string) {
+        return sel === "[data-favorito]" ? [botao] : [];
+      },
+    };
+    const doc = {
+      querySelectorAll() {
+        return [];
+      },
+      getElementById(id: string) {
+        return id === "info" ? info : null;
+      },
+      querySelector(sel: string) {
+        return sel === "#info" ? info : null;
+      },
+    } as unknown as Document;
+
+    expect(alvoAtalhoFavoritar(doc, "#/")).toBe(botao);
+    expect(alvoAtalhoFavoritar(doc, "#/?tipo=TOTAL")).toBe(botao);
+  });
+
+  it("ignora ocultos/desabilitados e páginas sem cidade atual", () => {
+    const oculto = botaoFavoritoMock("3550308", { hidden: true });
+    const desabilitado = botaoFavoritoMock("3550308", { disabled: true });
+    const docMunicipio = {
+      querySelectorAll(sel: string) {
+        return sel === '[data-favorito="3550308"]'
+          ? [oculto, desabilitado]
+          : [];
+      },
+      getElementById() {
+        return null;
+      },
+      querySelector() {
+        return null;
+      },
+    } as unknown as Document;
+    expect(alvoAtalhoFavoritar(docMunicipio, "#/municipio/3550308")).toBe(null);
+
+    const infoOculto = {
+      id: "info",
+      hidden: true,
+      closest(sel: string) {
+        return sel === "[hidden]" ? infoOculto : null;
+      },
+      getClientRects() {
+        return [];
+      },
+      querySelector() {
+        return null;
+      },
+      querySelectorAll() {
+        return [botaoFavoritoMock("3550308")];
+      },
+    };
+    const docMapaSemSelecao = {
+      querySelectorAll() {
+        return [];
+      },
+      getElementById(id: string) {
+        return id === "info" ? infoOculto : null;
+      },
+      querySelector() {
+        return null;
+      },
+    } as unknown as Document;
+    expect(alvoAtalhoFavoritar(docMapaSemSelecao, "#/")).toBe(null);
+
+    const docOutras = {
+      querySelectorAll() {
+        return [botaoFavoritoMock("3550308", { soIcone: true })];
+      },
+      getElementById() {
+        return null;
+      },
+      querySelector() {
+        return null;
+      },
+    } as unknown as Document;
+    expect(alvoAtalhoFavoritar(docOutras, "#/ranking")).toBe(null);
+    expect(alvoAtalhoFavoritar(docOutras, "#/brasil")).toBe(null);
+    expect(alvoAtalhoFavoritar(docOutras, "#/comparar")).toBe(null);
+    expect(() => acionarAtalhoFavoritar(docOutras, "#/ranking")).not.toThrow();
+  });
+
+  it("acionarAtalhoFavoritar clica no alvo resolvido", () => {
+    const principal = botaoFavoritoMock("3550308");
+    const doc = {
+      querySelectorAll(sel: string) {
+        return sel === '[data-favorito="3550308"]' ? [principal] : [];
+      },
+      getElementById() {
+        return null;
+      },
+      querySelector() {
+        return null;
+      },
+    } as unknown as Document;
+    acionarAtalhoFavoritar(doc, "#/municipio/3550308-sao-paulo");
+    expect(principal.click).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("botões inverter ordem / sortear duelo (visibilidade)", () => {
   function botoesMock() {
     const click = vi.fn();
@@ -1008,6 +1234,8 @@ describe("markup da ajuda", () => {
     expect(html).toContain("Sortear duelo no comparador");
     expect(html).toContain("<kbd>m</kbd>");
     expect(html).toContain('Alternar Ignorar "Sem modelo informado"');
+    expect(html).toContain("<kbd>v</kbd>");
+    expect(html).toContain("Favoritar ou desfavoritar a cidade atual");
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>b</kbd>");
     expect(html).toContain("<kbd>r</kbd>");
@@ -1297,13 +1525,14 @@ describe("ligarAtalhos (integração)", () => {
     ctx2.dispararKey({ key: "a" }); // sem callback: não explode
   });
 
-  it("dispara aoAlternarTema com t, aoCopiarLink com l, aoCopiarResumo com r, CSV com c e PNG com p", () => {
+  it("dispara aoAlternarTema com t, aoCopiarLink com l, aoCopiarResumo com r, CSV com c, PNG com p e favoritar com v", () => {
     const ctx = docAtalhos();
     const aoTema = vi.fn();
     const aoLink = vi.fn();
     const aoResumo = vi.fn();
     const aoCsv = vi.fn();
     const aoPng = vi.fn();
+    const aoFavoritar = vi.fn();
     const rotas: string[] = [];
     ligarAtalhos(
       {
@@ -1314,6 +1543,7 @@ describe("ligarAtalhos (integração)", () => {
         aoCopiarResumo: aoResumo,
         aoBaixarCsv: aoCsv,
         aoBaixarCartaoPng: aoPng,
+        aoFavoritar,
         irPara: (h) => rotas.push(h),
       },
       ctx.doc,
@@ -1339,18 +1569,23 @@ describe("ligarAtalhos (integração)", () => {
     expect(aoPng).toHaveBeenCalledTimes(1);
     expect(evP.preventDefault).toHaveBeenCalled();
 
+    const evV = ctx.dispararKey({ key: "v" });
+    expect(aoFavoritar).toHaveBeenCalledTimes(1);
+    expect(evV.preventDefault).toHaveBeenCalled();
+
     // Ctrl+L / Cmd+L não disparam o atalho.
     aoLink.mockClear();
     ctx.dispararKey({ key: "l", ctrlKey: true });
     ctx.dispararKey({ key: "l", metaKey: true });
     expect(aoLink).not.toHaveBeenCalled();
 
-    // Acorde g pendente: t/l/p cancelam sem disparar; g+r e g+c navegam.
+    // Acorde g pendente: t/l/p/v cancelam sem disparar; g+r e g+c navegam.
     aoTema.mockClear();
     aoLink.mockClear();
     aoResumo.mockClear();
     aoCsv.mockClear();
     aoPng.mockClear();
+    aoFavoritar.mockClear();
     ctx.dispararKey({ key: "g" });
     ctx.dispararKey({ key: "t" });
     expect(aoTema).not.toHaveBeenCalled();
@@ -1360,6 +1595,9 @@ describe("ligarAtalhos (integração)", () => {
     ctx.dispararKey({ key: "g" });
     ctx.dispararKey({ key: "p" });
     expect(aoPng).not.toHaveBeenCalled();
+    ctx.dispararKey({ key: "g" });
+    ctx.dispararKey({ key: "v" });
+    expect(aoFavoritar).not.toHaveBeenCalled();
     ctx.dispararKey({ key: "g" });
     ctx.dispararKey({ key: "r" });
     expect(aoResumo).not.toHaveBeenCalled();
@@ -1377,16 +1615,19 @@ describe("ligarAtalhos (integração)", () => {
     aoResumo.mockClear();
     aoCsv.mockClear();
     aoPng.mockClear();
+    aoFavoritar.mockClear();
     ctx.dispararKey({ key: "t" });
     ctx.dispararKey({ key: "l" });
     ctx.dispararKey({ key: "r" });
     ctx.dispararKey({ key: "c" });
     ctx.dispararKey({ key: "p" });
+    ctx.dispararKey({ key: "v" });
     expect(aoTema).not.toHaveBeenCalled();
     expect(aoLink).not.toHaveBeenCalled();
     expect(aoResumo).not.toHaveBeenCalled();
     expect(aoCsv).not.toHaveBeenCalled();
     expect(aoPng).not.toHaveBeenCalled();
+    expect(aoFavoritar).not.toHaveBeenCalled();
   });
 
   it("aciona Copiar resumo só quando o botão está visível e habilitado", () => {
