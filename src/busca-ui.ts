@@ -108,6 +108,139 @@ export function mostrarBotaoLimparFavoritas(qtdFavoritas: number): boolean {
   return qtdFavoritas >= 2;
 }
 
+/**
+ * Mínimo de favoritas distintas para "Sortear duelo".
+ * Com 0/1 não há comparação; com exatamente 2 o botão Comparar já basta.
+ */
+export const MIN_DUELO_FAVORITAS = 3;
+
+/** "Sortear duelo" no painel de Favoritas só com ≥ {@link MIN_DUELO_FAVORITAS}. */
+export function mostrarBotaoSortearDueloFavoritas(
+  qtdFavoritas: number,
+): boolean {
+  return Number.isFinite(qtdFavoritas) && qtdFavoritas >= MIN_DUELO_FAVORITAS;
+}
+
+function clamparRngFavoritas(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceFavoritas(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngFavoritas(rng) * n));
+}
+
+/**
+ * Códigos distintos (trim), ordem preservada. Ignora vazios e duplicatas.
+ */
+export function codigosDistintosFavoritas(
+  codigos: readonly string[],
+): string[] {
+  const out: string[] = [];
+  const vistos = new Set<string>();
+  for (const c of codigos) {
+    const t = typeof c === "string" ? c.trim() : "";
+    if (!t || vistos.has(t)) continue;
+    vistos.add(t);
+    out.push(t);
+  }
+  return out;
+}
+
+/**
+ * Sorteia 2 códigos IBGE distintos a partir das favoritas.
+ *
+ * Contrato: exige ≥ {@link MIN_DUELO_FAVORITAS} (=3) códigos distintos.
+ * Com menos de 3 (inclui o caso &lt; 2) devolve `null` — com exatamente 2 o
+ * Comparar já compara as duas; com 0/1 não há duelo.
+ *
+ * `rng` deve devolver um número em `[0, 1)` (padrão `Math.random`).
+ * Os dois códigos devolvidos estão sempre na lista e são distintos.
+ */
+export function sortearDueloFavoritas(
+  codigos: readonly string[],
+  rng: () => number = Math.random,
+): [string, string] | null {
+  const distintos = codigosDistintosFavoritas(codigos);
+  // < 3 cobre também o caso < 2 (contrato explícito do duelo de favoritas).
+  if (distintos.length < MIN_DUELO_FAVORITAS) return null;
+
+  const i = escolherIndiceFavoritas(distintos.length, rng);
+  const primeiro = distintos[i]!;
+  const resto = distintos.filter((_, j) => j !== i);
+  const j = escolherIndiceFavoritas(resto.length, rng);
+  const segundo = resto[j];
+  if (!segundo) return null;
+  return [primeiro, segundo];
+}
+
+/**
+ * Markup do botão "Sortear duelo" do painel de Favoritas
+ * (mesmo estilo visual de Comparar).
+ */
+export function botaoSortearDueloFavoritas(): string {
+  const tip = "Sortear duas cidades favoritas para comparar";
+  return (
+    `<button type="button" class="busca-comparar-fav busca-sortear-duelo-fav" ` +
+    `data-busca-sortear-duelo-fav ` +
+    `title="${esc(tip)}" aria-label="${esc(tip)}">Sortear duelo</button>`
+  );
+}
+
+/**
+ * Hash `#/comparar?cidades=<c1>,<c2>` do duelo sorteado, ou `null`.
+ * O clique no painel fecha o dropdown e navega para este hash.
+ */
+export function hashSortearDueloFavoritas(
+  codigos: readonly string[],
+  rng: () => number = Math.random,
+): string | null {
+  const par = sortearDueloFavoritas(codigos, rng);
+  return par ? hashComparar(par) : null;
+}
+
+/** Opções do cabeçalho Favoritas (exportação CSV/resumo/PNG/link). */
+export type OpcoesCabecalhoFavoritas = {
+  /** Inclui Copiar link / resumo / Cartão PNG / Baixar CSV (≥1 favorita). */
+  comExportacao?: boolean;
+};
+
+/**
+ * Markup do cabeçalho "Favoritas" (Comparar, Sortear duelo, …).
+ * Exportado para testes do painel sem montar o combobox completo.
+ */
+export function htmlCabecalhoFavoritas(
+  codigos: readonly string[],
+  opcoes: OpcoesCabecalhoFavoritas = {},
+): string {
+  const acoes: string[] = [];
+  if (codigos.length >= 2) {
+    acoes.push(
+      `<button type="button" class="busca-comparar-fav" data-busca-comparar-fav="${esc(hashComparar(codigos.slice(0, 3)))}">Comparar</button>`,
+    );
+  }
+  if (mostrarBotaoSortearDueloFavoritas(codigos.length)) {
+    acoes.push(botaoSortearDueloFavoritas());
+  }
+  if (codigos.length >= 1 && opcoes.comExportacao) {
+    acoes.push(botaoCopiarLinkFavoritos());
+    acoes.push(botaoCopiarResumoFavoritos());
+    acoes.push(botaoCartaoPngFavoritos());
+    acoes.push(botaoBaixarCsvFavoritos());
+  }
+  if (mostrarBotaoLimparFavoritas(codigos.length)) {
+    acoes.push(botaoLimparFavoritas());
+  }
+  return (
+    `<li class="busca-cabecalho" role="presentation">` +
+    `<span>Favoritas</span>` +
+    `<span class="busca-cabecalho-acoes">${acoes.join("")}</span>` +
+    `</li>`
+  );
+}
+
 type BotaoLimparFavoritasEl = {
   textContent: string | null;
   setAttribute(name: string, value: string): void;
@@ -316,29 +449,10 @@ export function criarBusca(
       : "") +
     `</li>`;
 
-  const cabecalhoFavoritas = (codigos: string[]) => {
-    const acoes: string[] = [];
-    if (codigos.length >= 2) {
-      acoes.push(
-        `<button type="button" class="busca-comparar-fav" data-busca-comparar-fav="${esc(hashComparar(codigos.slice(0, 3)))}">Comparar</button>`,
-      );
-    }
-    if (codigos.length >= 1 && frota && municipios) {
-      acoes.push(botaoCopiarLinkFavoritos());
-      acoes.push(botaoCopiarResumoFavoritos());
-      acoes.push(botaoCartaoPngFavoritos());
-      acoes.push(botaoBaixarCsvFavoritos());
-    }
-    if (mostrarBotaoLimparFavoritas(codigos.length)) {
-      acoes.push(botaoLimparFavoritas());
-    }
-    return (
-      `<li class="busca-cabecalho" role="presentation">` +
-      `<span>Favoritas</span>` +
-      `<span class="busca-cabecalho-acoes">${acoes.join("")}</span>` +
-      `</li>`
-    );
-  };
+  const cabecalhoFavoritas = (codigos: string[]) =>
+    htmlCabecalhoFavoritas(codigos, {
+      comExportacao: !!(frota && municipios),
+    });
 
   const favoritasValidas = (): string[] => {
     if (!municipios) return [];
@@ -610,6 +724,16 @@ export function criarBusca(
     if (comparar) {
       e.preventDefault();
       const href = comparar.getAttribute("data-busca-comparar-fav");
+      if (href) {
+        limpar();
+        input.blur();
+        window.location.hash = href;
+      }
+      return;
+    }
+    if (alvo.closest("[data-busca-sortear-duelo-fav]")) {
+      e.preventDefault();
+      const href = hashSortearDueloFavoritas(favoritasValidas());
       if (href) {
         limpar();
         input.blur();

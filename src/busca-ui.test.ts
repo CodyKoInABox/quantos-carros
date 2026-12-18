@@ -1,20 +1,29 @@
 /**
- * Testes da estrela compacta nas sugestões de município da busca global
- * e do botão Limpar (confirmação inline) no painel de Favoritas.
+ * Testes da estrela compacta nas sugestões de município da busca global,
+ * do botão Limpar (confirmação inline) e do Sortear duelo no painel de
+ * Favoritas.
  */
 
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  MIN_DUELO_FAVORITAS,
   MS_CONFIRMAR_LIMPAR_FAVORITAS,
   botaoFavoritoSugestaoBusca,
   botaoLimparFavoritas,
   botaoLimparFavoritasConfirmando,
+  botaoSortearDueloFavoritas,
   cliqueEhFavoritoSugestao,
+  codigosDistintosFavoritas,
+  hashSortearDueloFavoritas,
+  htmlCabecalhoFavoritas,
   htmlItemSugestaoBusca,
   mostrarBotaoLimparFavoritas,
+  mostrarBotaoSortearDueloFavoritas,
   sincronizarBotaoLimparFavoritas,
+  sortearDueloFavoritas,
 } from "./busca-ui";
+import { hashComparar } from "./comparar";
 import {
   CHAVE_FAVORITOS,
   ehFavorito,
@@ -24,6 +33,8 @@ import {
 
 const SP = { codigo: "3550308", nome: "São Paulo", uf: "SP" };
 const RJ = { codigo: "3304557", nome: "Rio de Janeiro", uf: "RJ" };
+const BH = { codigo: "3106200", nome: "Belo Horizonte", uf: "MG" };
+const CWB = { codigo: "4106902", nome: "Curitiba", uf: "PR" };
 
 function armazem(inicial: Record<string, string> = {}) {
   const store = { ...inicial };
@@ -423,5 +434,151 @@ describe("botão Limpar favoritas (confirmação inline)", () => {
     expect(css).toContain("var(--cor-negativo)");
     expect(css).toMatch(/@media print[\s\S]*\[data-busca-limpar-fav\]/);
     expect(css).toMatch(/@media print[\s\S]*\.busca-limpar/);
+  });
+});
+
+describe("sortearDueloFavoritas", () => {
+  const tres = [SP.codigo, RJ.codigo, BH.codigo];
+  const quatro = [...tres, CWB.codigo];
+
+  it(`contrato: null com 0, 1 ou 2 códigos (< ${MIN_DUELO_FAVORITAS} e < 2)`, () => {
+    expect(MIN_DUELO_FAVORITAS).toBe(3);
+    expect(sortearDueloFavoritas([])).toBeNull();
+    expect(sortearDueloFavoritas([SP.codigo])).toBeNull();
+    expect(sortearDueloFavoritas([SP.codigo, RJ.codigo])).toBeNull();
+    // Duplicatas não contam: 2 distintos com ruído → ainda < 3.
+    expect(
+      sortearDueloFavoritas([SP.codigo, SP.codigo, RJ.codigo, "  "]),
+    ).toBeNull();
+  });
+
+  it("com ≥ 3 devolve exatamente 2 códigos distintos presentes na lista", () => {
+    const par = sortearDueloFavoritas(tres, () => 0);
+    expect(par).not.toBeNull();
+    expect(par!).toHaveLength(2);
+    expect(par![0]).not.toBe(par![1]);
+    expect(tres).toContain(par![0]);
+    expect(tres).toContain(par![1]);
+
+    for (let k = 0; k < 40; k++) {
+      const p = sortearDueloFavoritas(quatro)!;
+      expect(p[0]).not.toBe(p[1]);
+      expect(quatro).toContain(p[0]);
+      expect(quatro).toContain(p[1]);
+    }
+  });
+
+  it("respeita rng determinístico e ignora duplicatas/vazios", () => {
+    // rng=0 → índices 0 e 0 do resto → [SP, RJ]
+    expect(sortearDueloFavoritas(tres, () => 0)).toEqual([
+      SP.codigo,
+      RJ.codigo,
+    ]);
+    expect(
+      sortearDueloFavoritas(
+        ["", SP.codigo, SP.codigo, RJ.codigo, "  ", BH.codigo],
+        () => 0,
+      ),
+    ).toEqual([SP.codigo, RJ.codigo]);
+
+    expect(sortearDueloFavoritas(quatro, () => 0.9999)).toEqual([
+      CWB.codigo,
+      BH.codigo,
+    ]);
+  });
+
+  it("codigosDistintosFavoritas preserva ordem e remove repetidos", () => {
+    expect(
+      codigosDistintosFavoritas([
+        "  ",
+        SP.codigo,
+        RJ.codigo,
+        SP.codigo,
+        BH.codigo,
+      ]),
+    ).toEqual([SP.codigo, RJ.codigo, BH.codigo]);
+  });
+});
+
+describe("botão Sortear duelo no painel de Favoritas", () => {
+  it("só aparece com ≥ 3 favoritas (mostrar + markup)", () => {
+    expect(mostrarBotaoSortearDueloFavoritas(0)).toBe(false);
+    expect(mostrarBotaoSortearDueloFavoritas(1)).toBe(false);
+    expect(mostrarBotaoSortearDueloFavoritas(2)).toBe(false);
+    expect(mostrarBotaoSortearDueloFavoritas(3)).toBe(true);
+    expect(mostrarBotaoSortearDueloFavoritas(5)).toBe(true);
+    expect(mostrarBotaoSortearDueloFavoritas(Number.NaN)).toBe(false);
+
+    const btn = botaoSortearDueloFavoritas();
+    expect(btn).toContain('type="button"');
+    expect(btn).toContain("busca-comparar-fav");
+    expect(btn).toContain("busca-sortear-duelo-fav");
+    expect(btn).toContain("data-busca-sortear-duelo-fav");
+    expect(btn).toContain(
+      'title="Sortear duas cidades favoritas para comparar"',
+    );
+    expect(btn).toContain(
+      'aria-label="Sortear duas cidades favoritas para comparar"',
+    );
+    expect(btn).toContain(">Sortear duelo</button>");
+  });
+
+  it("DOM do cabeçalho: ausente com 1–2 favoritas, presente ao lado de Comparar com ≥ 3", () => {
+    const uma = htmlCabecalhoFavoritas([SP.codigo]);
+    expect(uma).toContain("Favoritas");
+    expect(uma).not.toContain("data-busca-comparar-fav");
+    expect(uma).not.toContain("data-busca-sortear-duelo-fav");
+    expect(uma).not.toContain("Sortear duelo");
+
+    const duas = htmlCabecalhoFavoritas([SP.codigo, RJ.codigo]);
+    expect(duas).toContain("data-busca-comparar-fav");
+    expect(duas).toContain(">Comparar</button>");
+    expect(duas).not.toContain("data-busca-sortear-duelo-fav");
+    expect(duas).not.toContain("Sortear duelo");
+
+    const tres = htmlCabecalhoFavoritas([SP.codigo, RJ.codigo, BH.codigo]);
+    expect(tres).toContain("data-busca-comparar-fav");
+    expect(tres).toContain("data-busca-sortear-duelo-fav");
+    expect(tres).toContain(">Sortear duelo</button>");
+    // Ao lado de Comparar: Comparar vem antes do duelo na barra de ações.
+    const iCmp = tres.indexOf("data-busca-comparar-fav");
+    const iDuelo = tres.indexOf("data-busca-sortear-duelo-fav");
+    expect(iCmp).toBeGreaterThanOrEqual(0);
+    expect(iDuelo).toBeGreaterThan(iCmp);
+  });
+
+  it("clique resolve #/comparar?cidades=<c1>,<c2> com 2 favoritas distintas e fecha o painel", () => {
+    const codigos = [SP.codigo, RJ.codigo, BH.codigo, CWB.codigo];
+    const href = hashSortearDueloFavoritas(codigos, () => 0);
+    expect(href).toBe(hashComparar([SP.codigo, RJ.codigo]));
+    expect(href).toMatch(/^#\/comparar\?cidades=\d{7},\d{7}$/);
+
+    const m = href!.match(/^#\/comparar\?cidades=(\d{7}),(\d{7})$/);
+    expect(m).not.toBeNull();
+    expect(m![1]).not.toBe(m![2]);
+    expect(codigos).toContain(m![1]!);
+    expect(codigos).toContain(m![2]!);
+
+    // Com < 3 não navega (null → handler não chama limpar/hash).
+    expect(hashSortearDueloFavoritas([SP.codigo, RJ.codigo])).toBeNull();
+
+    const modulo = readFileSync(
+      new URL("./busca-ui.ts", import.meta.url),
+      "utf8",
+    );
+    // Handler: sorteia, fecha o painel (limpar) e navega — igual ao Comparar.
+    expect(modulo).toMatch(
+      /data-busca-sortear-duelo-fav[\s\S]*hashSortearDueloFavoritas\(favoritasValidas\(\)\)[\s\S]*limpar\(\)[\s\S]*window\.location\.hash = href/,
+    );
+    expect(modulo).toContain("htmlCabecalhoFavoritas(codigos");
+    expect(modulo).toMatch(
+      /mostrarBotaoSortearDueloFavoritas\(codigos\.length\)[\s\S]*botaoSortearDueloFavoritas\(\)/,
+    );
+
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toContain(".busca-sortear-duelo-fav");
+    expect(css).toMatch(/@media print[\s\S]*\[data-busca-sortear-duelo-fav\]/);
+    expect(css).toMatch(/@media print[\s\S]*\.busca-sortear-duelo-fav/);
+    expect(css).toMatch(/@media print[\s\S]*\.busca-cabecalho-acoes/);
   });
 });

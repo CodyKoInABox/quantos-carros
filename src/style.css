@@ -1128,6 +1128,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 
 .busca-limpar,
 .busca-comparar-fav,
+.busca-sortear-duelo-fav,
 .busca-baixar-csv-fav,
 .busca-cartao-png-fav,
 .busca-copiar-link-fav,
@@ -1150,6 +1151,8 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 .busca-limpar:focus-visible,
 .busca-comparar-fav:hover,
 .busca-comparar-fav:focus-visible,
+.busca-sortear-duelo-fav:hover,
+.busca-sortear-duelo-fav:focus-visible,
 .busca-baixar-csv-fav:hover,
 .busca-baixar-csv-fav:focus-visible,
 .busca-cartao-png-fav:hover,
@@ -1163,6 +1166,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 
 .busca-limpar:focus-visible,
 .busca-comparar-fav:focus-visible,
+.busca-sortear-duelo-fav:focus-visible,
 .busca-baixar-csv-fav:focus-visible,
 .busca-cartao-png-fav:focus-visible,
 .busca-copiar-link-fav:focus-visible,
@@ -5174,6 +5178,8 @@ input:disabled {
   [data-favorito],
   .busca-limpar,
   [data-busca-limpar-fav],
+  .busca-sortear-duelo-fav,
+  [data-busca-sortear-duelo-fav],
   .busca-cabecalho-acoes,
   .salvar-grafico,
   .copiar-grafico,
