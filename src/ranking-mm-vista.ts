@@ -518,9 +518,7 @@ export function ligarVistaMM(
       `<button type="button" class="cmp-link-cidade rm-csv" data-rmm-csv` +
       (linhas.length === 0 ? " disabled" : "") +
       ` title="Baixar a lista em CSV (filtro e ordem ativos)">Baixar CSV` +
-      (linhas.length
-        ? ` (${formatarInteiro(linhas.length)})`
-        : "") +
+      (linhas.length ? ` (${formatarInteiro(linhas.length)})` : "") +
       `</button>` +
       botaoAleatorio +
       `</div>`;

@@ -1565,9 +1565,9 @@ describe("nomeArquivoCsvMM com busca ?q=", () => {
     expect(nomeArquivoCsvMM(null, "marcas", e({ tipo: "marcas" }))).toBe(
       "ranking-marcas-brasil-mais-comuns.csv",
     );
-    expect(
-      nomeArquivoCsvMM(null, "marcas", e({ tipo: "marcas", q: "" })),
-    ).toBe("ranking-marcas-brasil-mais-comuns.csv");
+    expect(nomeArquivoCsvMM(null, "marcas", e({ tipo: "marcas", q: "" }))).toBe(
+      "ranking-marcas-brasil-mais-comuns.csv",
+    );
     expect(
       nomeArquivoCsvMM(null, "marcas", e({ tipo: "marcas", q: "   " })),
     ).toBe("ranking-marcas-brasil-mais-comuns.csv");

@@ -725,10 +725,7 @@ export function csvRankingEstados(
  * Slug seguro/curto da busca textual para nomes de arquivo CSV.
  * Vazio quando a consulta está em branco. Ex.: `"São Paulo"` → `"sao-paulo"`.
  */
-export function slugBuscaRankingEstados(
-  consulta: string,
-  maxLen = 40,
-): string {
+export function slugBuscaRankingEstados(consulta: string, maxLen = 40): string {
   const s = slugNome(consulta.trim());
   if (!s) return "";
   if (s.length <= maxLen) return s;

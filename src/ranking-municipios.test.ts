@@ -2025,9 +2025,9 @@ describe("nomeArquivoCsv com busca ?q=", () => {
     expect(nomeArquivoCsv(estado({ uf: "AC", q: "Rio Branco" }))).toBe(
       "ranking-municipios-total-ac-rio-branco.csv",
     );
-    expect(
-      nomeArquivoCsv(estado({ q: "  São José  ", regiao: "sul" })),
-    ).toBe("ranking-municipios-total-sul-sao-jose.csv");
+    expect(nomeArquivoCsv(estado({ q: "  São José  ", regiao: "sul" }))).toBe(
+      "ranking-municipios-total-sul-sao-jose.csv",
+    );
     expect(
       nomeArquivoCsv(
         estado({
@@ -2037,9 +2037,7 @@ describe("nomeArquivoCsv com busca ?q=", () => {
           q: "Campinas!",
         }),
       ),
-    ).toBe(
-      "ranking-municipios-por-mil-sp-porte-acima-500k-campinas.csv",
-    );
+    ).toBe("ranking-municipios-por-mil-sp-porte-acima-500k-campinas.csv");
     expect(
       nomeArquivoCsv(
         estado({
