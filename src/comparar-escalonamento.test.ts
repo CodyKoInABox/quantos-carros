@@ -15,10 +15,7 @@ import {
   hashCompararRegioes,
 } from "./comparar-mm-rotas";
 import { topModelosDaMarcaComparar } from "./comparar-mm";
-import {
-  eModeloSemInformacao,
-  NOME_SEM_MODELO_INFORMADO,
-} from "./dados-mm";
+import { eModeloSemInformacao, NOME_SEM_MODELO_INFORMADO } from "./dados-mm";
 import type { Municipios } from "./dados";
 import { decodificarIndice } from "./mm";
 
@@ -301,10 +298,7 @@ describe("linkCompararCapitaisDosEstados", () => {
       // Rio de Janeiro (3304557) ausente — fixture incompleta
     };
     expect(
-      linkCompararCapitaisDosEstados(
-        [{ uf: "SP" }, { uf: "RJ" }],
-        incompleto,
-      ),
+      linkCompararCapitaisDosEstados([{ uf: "SP" }, { uf: "RJ" }], incompleto),
     ).toBeNull();
 
     const soUma: Municipios = {
@@ -349,7 +343,12 @@ describe("linkCompararModelosLideresDasMarcas", () => {
   it("com 2 marcas aponta para os modelos líderes reais", () => {
     const fiat = marcaPorSlug("fiat");
     const vw = marcaPorSlug("volkswagen");
-    const liderFiat = topModelosDaMarcaComparar(indice, fiat.marca, 1, true)[0]!;
+    const liderFiat = topModelosDaMarcaComparar(
+      indice,
+      fiat.marca,
+      1,
+      true,
+    )[0]!;
     const liderVw = topModelosDaMarcaComparar(indice, vw.marca, 1, true)[0]!;
     expect(eModeloSemInformacao(liderFiat)).toBe(false);
     expect(eModeloSemInformacao(liderVw)).toBe(false);
@@ -390,7 +389,12 @@ describe("linkCompararModelosLideresDasMarcas", () => {
   it('sempre exclui "Sem modelo informado" ao escolher o líder', () => {
     const bugatti = marcaPorSlug("bugatti");
     const porsche = marcaPorSlug("porsche");
-    const oficial = topModelosDaMarcaComparar(indice, bugatti.marca, 1, false)[0]!;
+    const oficial = topModelosDaMarcaComparar(
+      indice,
+      bugatti.marca,
+      1,
+      false,
+    )[0]!;
     expect(oficial.nome).toBe(NOME_SEM_MODELO_INFORMADO);
 
     const r = linkCompararModelosLideresDasMarcas([bugatti, porsche], indice);
@@ -406,7 +410,12 @@ describe("linkCompararModelosLideresDasMarcas", () => {
   it("preserva ?com_modelo=1 quando ativo", () => {
     const fiat = marcaPorSlug("fiat");
     const vw = marcaPorSlug("volkswagen");
-    const liderFiat = topModelosDaMarcaComparar(indice, fiat.marca, 1, true)[0]!;
+    const liderFiat = topModelosDaMarcaComparar(
+      indice,
+      fiat.marca,
+      1,
+      true,
+    )[0]!;
     const liderVw = topModelosDaMarcaComparar(indice, vw.marca, 1, true)[0]!;
 
     const sem = linkCompararModelosLideresDasMarcas([fiat, vw], indice);

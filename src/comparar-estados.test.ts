@@ -293,9 +293,7 @@ describe("destaque do líder no HTML", () => {
       expect(h).toContain(
         "Comparar as capitais (São Paulo × Rio de Janeiro × Belo Horizonte)",
       );
-      expect(h).toContain(
-        'href="#/comparar?cidades=3550308,3304557,3106200"',
-      );
+      expect(h).toContain('href="#/comparar?cidades=3550308,3304557,3106200"');
     } finally {
       vi.unstubAllGlobals();
     }
