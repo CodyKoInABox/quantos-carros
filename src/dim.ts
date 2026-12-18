@@ -1,5 +1,7 @@
 /** Dimensões por município (cor, combustível, potência, ano, espécie, eixos, restrição): public/data/dim/. */
 
+import { gruposCombustivel } from "./comparar";
+import { gerarCsv, numeroCsv } from "./csv";
 import { buscarJson } from "./dados";
 
 export interface CategoriaDim {
@@ -174,6 +176,182 @@ export function resumirAnosDim(
     }
   }
   return { total, semAno, anoMaisComum, mediana };
+}
+
+/** Idade média pelo ano de fabricação (ano 0 = não informado). */
+export function idadeMediaAnos(
+  anos: Map<number, number> | undefined,
+  anoRef: number,
+): number | null {
+  if (!anos) return null;
+  let s = 0;
+  let n = 0;
+  for (const [ano, q] of anos) {
+    if (ano <= 0) continue;
+    s += ano * q;
+    n += q;
+  }
+  return n > 0 ? anoRef - s / n : null;
+}
+
+// ---------- CSV do perfil da frota (combustível, cor e idade) ----------
+
+const CORES_EXCLUIR_PERFIL = new Set(["sem-informacao", "nao-identificado"]);
+
+export const COLUNAS_CSV_PERFIL_FROTA = [
+  "Dimensão",
+  "Categoria",
+  "Veículos",
+  "% do recorte",
+] as const;
+
+export interface LinhaPerfilFrotaCsv {
+  dimensao: string;
+  categoria: string;
+  /** Quantidade de veículos, ou anos/ano quando a categoria é um indicador de idade. */
+  veiculos: number | null;
+  pct: number | null;
+  /** Casas decimais de `veiculos` no CSV (padrão: inteiro). */
+  casasVeiculos?: number;
+}
+
+/** Escopo territorial para o nome do arquivo CSV do perfil. */
+export type EscopoArquivoPerfilFrota =
+  | { tipo: "brasil" }
+  | { tipo: "estado"; uf: string }
+  | { tipo: "regiao"; slug: string }
+  | { tipo: "municipio"; slug: string; uf: string };
+
+function faixaIdadePerfil(
+  anos: Map<number, number> | undefined,
+  anoRef: number,
+  teste: (idade: number) => boolean,
+): { qtd: number; pct: number | null } | null {
+  if (!anos) return null;
+  let n = 0;
+  let t = 0;
+  for (const [ano, q] of anos) {
+    if (ano <= 0) continue;
+    t += q;
+    if (teste(anoRef - ano)) n += q;
+  }
+  if (t <= 0) return null;
+  return { qtd: n, pct: (n / t) * 100 };
+}
+
+/**
+ * Linhas do CSV do perfil: combustível (grupos da UI), todas as cores com
+ * veículos (sem as categorias sem informação) e indicadores/faixas de idade.
+ */
+export function linhasPerfilFrotaCsv(
+  meta: MetaDim,
+  dims: DimensoesMunicipio | null,
+): LinhaPerfilFrotaCsv[] {
+  if (!dims) return [];
+  const anoRef = Number(meta.mes.slice(0, 4));
+  const out: LinhaPerfilFrotaCsv[] = [];
+
+  for (const g of gruposCombustivel(dims.categorias.combustivel)) {
+    out.push({
+      dimensao: "Combustível",
+      categoria: g.rotulo,
+      veiculos: g.qtd,
+      pct: g.pct,
+    });
+  }
+
+  const corVals = dims.categorias.cor;
+  if (corVals) {
+    const cats = meta.dimensoes.cor?.categorias ?? [];
+    const total = soma(corVals.values());
+    const itens = cats
+      .filter((c) => !CORES_EXCLUIR_PERFIL.has(c.slug))
+      .map((c) => ({
+        rotulo: c.rotulo,
+        qtd: corVals.get(c.slug) ?? 0,
+      }))
+      .filter((i) => i.qtd > 0)
+      .sort(
+        (a, b) => b.qtd - a.qtd || a.rotulo.localeCompare(b.rotulo, "pt-BR"),
+      );
+    for (const i of itens) {
+      out.push({
+        dimensao: "Cor",
+        categoria: i.rotulo,
+        veiculos: i.qtd,
+        pct: total > 0 ? (i.qtd / total) * 100 : null,
+      });
+    }
+  }
+
+  const anos = dims.anos.ano_fabricacao;
+  const idade = idadeMediaAnos(anos, anoRef);
+  const resumo = resumirAnosDim(anos);
+  if (idade !== null) {
+    out.push({
+      dimensao: "Idade",
+      categoria: "Idade média (anos)",
+      veiculos: idade,
+      pct: null,
+      casasVeiculos: 1,
+    });
+  }
+  if (resumo.mediana !== null) {
+    out.push({
+      dimensao: "Idade",
+      categoria: "Ano mediano de fabricação",
+      veiculos: resumo.mediana,
+      pct: null,
+    });
+  }
+  const ate5 = faixaIdadePerfil(anos, anoRef, (i) => i <= 5);
+  if (ate5) {
+    out.push({
+      dimensao: "Idade",
+      categoria: "Com até 5 anos",
+      veiculos: ate5.qtd,
+      pct: ate5.pct,
+    });
+  }
+  const mais20 = faixaIdadePerfil(anos, anoRef, (i) => i > 20);
+  if (mais20) {
+    out.push({
+      dimensao: "Idade",
+      categoria: "Com mais de 20 anos",
+      veiculos: mais20.qtd,
+      pct: mais20.pct,
+    });
+  }
+
+  return out;
+}
+
+/** CSV do perfil da frota (UTF-8 com BOM, separador ";"). */
+export function csvPerfilFrota(linhas: readonly LinhaPerfilFrotaCsv[]): string {
+  return gerarCsv(
+    [...COLUNAS_CSV_PERFIL_FROTA],
+    linhas.map((l) => {
+      const casas = l.casasVeiculos;
+      const veiculos =
+        l.veiculos === null || l.veiculos === undefined
+          ? ""
+          : casas !== undefined
+            ? numeroCsv(l.veiculos, casas)
+            : l.veiculos;
+      return [l.dimensao, l.categoria, veiculos, numeroCsv(l.pct, 1)];
+    }),
+  );
+}
+
+/** Nome do arquivo CSV do perfil por escopo territorial. */
+export function nomeArquivoCsvPerfilFrota(
+  escopo: EscopoArquivoPerfilFrota,
+): string {
+  if (escopo.tipo === "brasil") return "perfil-frota-brasil.csv";
+  if (escopo.tipo === "estado")
+    return `perfil-frota-${escopo.uf.toLowerCase()}.csv`;
+  if (escopo.tipo === "regiao") return `perfil-frota-${escopo.slug}.csv`;
+  return `perfil-frota-${escopo.slug}-${escopo.uf.toLowerCase()}.csv`;
 }
 
 // ---------- carregamento (com cache) ----------

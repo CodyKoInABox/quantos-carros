@@ -1,13 +1,17 @@
 /** Seções de combustível, cor, potência, espécie, eixos, restrição e ano na página da cidade. */
 
 import type { Dados } from "./dados";
+import { baixarCsv } from "./csv";
 import { formatarData, formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import {
   carregarMetaDim,
   carregarNacionalDim,
   carregarUfDim,
+  csvPerfilFrota,
   decodificarDimensoes,
+  linhasPerfilFrotaCsv,
+  nomeArquivoCsvPerfilFrota,
   participacao,
   razaoParticipacao,
   resumirAnosDim,
@@ -16,14 +20,19 @@ import {
 } from "./dim";
 import type { DimensoesMunicipio, MetaDim, NacionalDim } from "./dim";
 import { pct } from "./municipio-mm";
+import { slugNome } from "./rotas";
 
 /** Placeholder síncrono: preenchido quando os arquivos das dimensões chegam. */
 export function secaoDimensoesPlaceholder(codigo: string): string {
   return (
     `<div class="dim-cidade" data-dim-codigo="${esc(codigo)}" aria-busy="true">` +
-    `<section class="secao"><h3>Combustível, cor e potência</h3>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h3>Perfil da frota: combustível, cor e idade</h3></div>` +
     `<p class="carregando-mm">Carregando combustível, cor, potência e outras características…</p></section></div>`
   );
+}
+
+function botaoCsvTabela(attr: string): string {
+  return `<button type="button" class="cmp-link-cidade rm-csv" ${attr}>Baixar CSV</button>`;
 }
 
 /** Placeholder da seção de anos, logo depois da idade da frota. */
@@ -239,7 +248,8 @@ function secaoCombustivel(c: Ctx): string {
     .join("");
   const zeros = itens.filter((i) => i.qtd === 0).length;
   return (
-    `<section class="secao"><h3>Combustível</h3>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h3>Perfil da frota: combustível, cor e idade</h3>${botaoCsvTabela("data-mun-perfil-csv")}</div>` +
+    `<h4 class="subsecao">Combustível</h4>` +
     (principal
       ? `<p>O combustível mais comum é <strong>${esc(principal.rotulo)}</strong>, com ${pct(principal.qtd, c.total)} da frota.</p>`
       : "") +
@@ -249,7 +259,7 @@ function secaoCombustivel(c: Ctx): string {
     (zeros > 0
       ? ` ${zeros} tipo(s) de combustível sem nenhum veículo aqui ficam de fora.`
       : "") +
-    ` Os grupos acima juntam os tipos parecidos; "Elétricos e híbridos" junta os tipos com parte elétrica, "Diesel" inclui diesel/elétrico e "Com gás natural" não inclui o flex + GNV.</p>` +
+    ` Os grupos acima juntam os tipos parecidos; "Elétricos e híbridos" junta os tipos com parte elétrica, "Diesel" inclui diesel/elétrico e "Com gás natural" não inclui o flex + GNV. O CSV do perfil inclui combustível, cor e idade.</p>` +
     `</section>`
   );
 }
@@ -474,7 +484,7 @@ export async function preencherDimensoes(
     if (el && !el.isConnected) return;
     if (!cidade) {
       for (const [e, t] of [
-        [el, "Combustível, cor e potência"],
+        [el, "Perfil da frota: combustível, cor e idade"],
         [elAnos, "Ano de fabricação e ano do modelo"],
       ] as const) {
         if (e?.isConnected) {
@@ -502,6 +512,19 @@ export async function preencherDimensoes(
         secaoEspecieEixosRestricao(c) +
         notaFonte(c);
       el.removeAttribute("aria-busy");
+      el.querySelector("[data-mun-perfil-csv]")?.addEventListener(
+        "click",
+        () => {
+          baixarCsv(
+            nomeArquivoCsvPerfilFrota({
+              tipo: "municipio",
+              slug: slugNome(m.nome),
+              uf: m.uf,
+            }),
+            csvPerfilFrota(linhasPerfilFrotaCsv(meta, cidade)),
+          );
+        },
+      );
     }
     if (elAnos?.isConnected) {
       elAnos.innerHTML = secaoAnos(c);
@@ -509,7 +532,7 @@ export async function preencherDimensoes(
     }
   } catch (erro) {
     console.error(erro);
-    falha(el, "Combustível, cor e potência");
+    falha(el, "Perfil da frota: combustível, cor e idade");
     falha(elAnos, "Ano de fabricação e ano do modelo");
   }
 }
