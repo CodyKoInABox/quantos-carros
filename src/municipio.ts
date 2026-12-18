@@ -48,6 +48,7 @@ import {
   secaoEvolucaoPlaceholder,
 } from "./municipio-historico";
 import { hashComparar } from "./comparar";
+import { atalhoCompararComCapital } from "./comparar-capital";
 import {
   calcularCidadesParecidas,
   type CidadeParecida,
@@ -133,11 +134,15 @@ function nomeUf(dados: Dados, codigo: string): string {
 
 function secaoCabecalho({ dados, codigo }: Contexto): string {
   const m = dados.municipios[codigo]!;
+  const capital = atalhoCompararComCapital(codigo, dados.municipios);
+  const linkCapital = capital
+    ? `<a class="cmp-link-cidade" href="${esc(capital.hash)}">Comparar com ${esc(capital.nome)}</a>`
+    : "";
   return (
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(m.nome)} – ${esc(m.uf)}</h2>` +
     `<p class="municipio-sub"><a href="${HASH_BRASIL}">Brasil</a> · <a href="${esc(hashEstado(m.uf))}">${esc(nomeUf(dados, codigo))}</a> · Região <a href="${esc(hashRegiao(slugNome(regiaoDoCodigo(codigo))))}">${esc(regiaoDoCodigo(codigo))}</a> · Código IBGE ${esc(codigo)} · Dados de ${esc(formatarMes(dados.frota.mes))}</p>` +
-    `<p class="municipio-comparar"><a class="cmp-link-cidade" href="${esc(hashComparar([codigo]))}">Comparar com outra cidade</a></p>` +
+    `<p class="municipio-comparar"><a class="cmp-link-cidade" href="${esc(hashComparar([codigo]))}">Comparar com outra cidade</a>${linkCapital}</p>` +
     `</header>`
   );
 }
