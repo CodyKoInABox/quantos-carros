@@ -381,22 +381,32 @@ export interface DadosResumoExclusivos {
   paisNome?: string | null;
   /** Quando `?com_modelo=1` (Ignorar “Sem modelo informado”). */
   comModelo?: boolean;
+  /**
+   * Busca textual ativa (`?q=`). Omitida/vazia = sem menção no título.
+   * Com texto: acrescenta `— filtro: "…"` (totais/top já vêm do recorte).
+   */
+  busca?: string;
   url: string;
 }
 
 /**
  * Texto plano do resumo de `#/exclusivos` (4–6 linhas) para colar em apps.
- * Reflete só o segmento ativo (carros **ou** motos) e o recorte filtrado.
+ * Reflete só o segmento ativo (carros **ou** motos) e o recorte filtrado
+ * (país, raridades, `?com_modelo=1` e busca `?q=`).
  */
 export function resumoTextoExclusivos(d: DadosResumoExclusivos): string {
   const linhas: string[] = [];
   const segmento =
     d.tipo === "motos" ? "Motos exclusivas" : "Carros exclusivos";
   const onde = d.paisNome?.trim() ? `da ${d.paisNome.trim()}` : "no Brasil";
+  const busca = (d.busca ?? "").trim();
+  const nucleo = busca
+    ? `${segmento} ${onde} — filtro: "${busca}"`
+    : `${segmento} ${onde}`;
   const mesFmt = formatarMes(d.mes);
   const titulo = d.comModelo
-    ? `${segmento} ${onde} (${mesFmt}, sem "Sem modelo informado")`
-    : `${segmento} ${onde} (${mesFmt})`;
+    ? `${nucleo} (${mesFmt}, sem "Sem modelo informado")`
+    : `${nucleo} (${mesFmt})`;
   linhas.push(titulo);
 
   const veiculos =
