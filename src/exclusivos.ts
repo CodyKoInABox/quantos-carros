@@ -1493,7 +1493,7 @@ export function botaoSortearDueloExclusivos(
     ? "Sortear duelo entre duas motos exclusivas"
     : "Sortear duelo entre dois carros exclusivos";
   return (
-    `<button type="button" class="copiar-link" ${attr} ` +
+    `<button type="button" class="copiar-link" ${attr} data-sortear-duelo ` +
     `title="${esc(tip)}" aria-label="${esc(aria)}">Sortear duelo</button>`
   );
 }

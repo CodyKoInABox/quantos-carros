@@ -7,7 +7,8 @@
  * "a" sorteia uma cidade no mapa (quando ligado),
  * "t" alterna o tema claro/escuro, "l" copia o link da página,
  * "r" copia o resumo da página ou cidade selecionada,
- * "c" baixa o CSV e "p" o cartão PNG da visão atual (quando visíveis).
+ * "c" baixa o CSV e "p" o cartão PNG da visão atual (quando visíveis),
+ * "i" inverte a ordem do comparador e "s" sorteia um duelo (quando visíveis).
  * Também o botão "Cidade aleatória", que leva a um município sorteado.
  */
 
@@ -186,8 +187,8 @@ export function deveBaixarCartaoPng(
 
 /**
  * "f" / "F" foca o filtro de tabela da página atual. Livre: não conflita com
- * "/", "?", Esc, "a"/"t"/"l"/"r"/"c"/"p" nem com o acorde "g" (segundas teclas
- * m/b/r/u/e/c/d/x/s). Com o acorde "g" pendente, cede e não dispara.
+ * "/", "?", Esc, "a"/"t"/"l"/"r"/"c"/"p"/"i"/"s" nem com o acorde "g" (segundas
+ * teclas m/b/r/u/e/c/d/x/s). Com o acorde "g" pendente, cede e não dispara.
  */
 export function deveFocarFiltroTabela(
   ev: TeclaAtalho,
@@ -199,6 +200,83 @@ export function deveFocarFiltroTabela(
   if (ev.key !== "f" && ev.key !== "F") return false;
   if (temModificadorAtalho(ev) || ev.shiftKey) return false;
   return !ehCampoDeTexto(alvo);
+}
+
+/**
+ * "i" / "I" aciona "Inverter ordem" no comparador visível. Livre: não conflita
+ * com o acorde "g"; ignora modificadores e campos editáveis.
+ */
+export function deveInverterOrdem(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+  acordeGPendente = false,
+): boolean {
+  if (acordeGPendente) return false;
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "i" && ev.key !== "I") return false;
+  if (temModificadorAtalho(ev) || ev.shiftKey) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
+/**
+ * "s" / "S" aciona "Sortear duelo" (ou o sorteio equivalente do comparador).
+ * Com o acorde "g" pendente, cede para "g s" (Sobre); também ignora
+ * modificadores e campos editáveis.
+ */
+export function deveSortearDuelo(
+  ev: TeclaAtalho,
+  alvo: AlvoTecla | null | undefined,
+  acordeGPendente = false,
+): boolean {
+  if (acordeGPendente) return false;
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "s" && ev.key !== "S") return false;
+  if (temModificadorAtalho(ev) || ev.shiftKey) return false;
+  return !ehCampoDeTexto(alvo);
+}
+
+/** Primeiro botão `[data-inverter-ordem]` visível e habilitado, ou null. */
+export function botaoInverterOrdemVisivel(
+  doc: Document = document,
+): HTMLElement | null {
+  for (const botao of doc.querySelectorAll<HTMLElement>(
+    "[data-inverter-ordem]",
+  )) {
+    if (!elementoVisivel(botao)) continue;
+    if ((botao as HTMLButtonElement).disabled) continue;
+    return botao;
+  }
+  return null;
+}
+
+/**
+ * Aciona o botão "Inverter ordem" visível. Se não houver botão visível e
+ * habilitado, não faz nada.
+ */
+export function acionarInverterOrdem(doc: Document = document): void {
+  botaoInverterOrdemVisivel(doc)?.click();
+}
+
+/** Primeiro botão `[data-sortear-duelo]` visível e habilitado, ou null. */
+export function botaoSortearDueloVisivel(
+  doc: Document = document,
+): HTMLElement | null {
+  for (const botao of doc.querySelectorAll<HTMLElement>(
+    "[data-sortear-duelo]",
+  )) {
+    if (!elementoVisivel(botao)) continue;
+    if ((botao as HTMLButtonElement).disabled) continue;
+    return botao;
+  }
+  return null;
+}
+
+/**
+ * Aciona o botão "Sortear duelo" (ou sorteio equivalente) visível. Se não
+ * houver botão visível e habilitado, não faz nada.
+ */
+export function acionarSortearDuelo(doc: Document = document): void {
+  botaoSortearDueloVisivel(doc)?.click();
 }
 
 /**
@@ -372,6 +450,8 @@ const LINHAS_AJUDA: ReadonlyArray<{
   { teclas: ["r"], texto: "Copiar resumo da página ou cidade selecionada" },
   { teclas: ["c"], texto: "Baixar CSV da visão atual" },
   { teclas: ["p"], texto: "Baixar cartão PNG da visão atual" },
+  { teclas: ["i"], texto: "Inverter ordem no comparador" },
+  { teclas: ["s"], texto: "Sortear duelo no comparador" },
   { teclas: ["g", "m"], texto: "Ir para o Mapa" },
   { teclas: ["g", "b"], texto: "Ir para o Brasil" },
   { teclas: ["g", "r"], texto: "Ir para Ranking de marcas e modelos" },
@@ -441,7 +521,7 @@ interface DialogoAjuda extends HTMLElement {
   close(): void;
 }
 
-/** Liga os atalhos "/", "f", "Esc", "?", "a", "t", "l", "r", "c", "p", "g …" e a janela de ajuda. */
+/** Liga os atalhos "/", "f", "Esc", "?", "a", "t", "l", "r", "c", "p", "i", "s", "g …" e a janela de ajuda. */
 export function ligarAtalhos(
   opcoes: OpcoesAtalhos,
   doc: Document = document,
@@ -652,6 +732,28 @@ export function ligarAtalhos(
       ev.preventDefault();
       limparAcorde();
       opcoes.aoBaixarCartaoPng();
+      return;
+    }
+
+    if (
+      deveInverterOrdem(ev, alvo, acordeGPendente) &&
+      !ajudaAberta() &&
+      botaoInverterOrdemVisivel(doc)
+    ) {
+      ev.preventDefault();
+      limparAcorde();
+      acionarInverterOrdem(doc);
+      return;
+    }
+
+    if (
+      deveSortearDuelo(ev, alvo, acordeGPendente) &&
+      !ajudaAberta() &&
+      botaoSortearDueloVisivel(doc)
+    ) {
+      ev.preventDefault();
+      limparAcorde();
+      acionarSortearDuelo(doc);
       return;
     }
 

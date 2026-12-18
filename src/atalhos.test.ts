@@ -12,9 +12,15 @@ import {
   deveBaixarCsv,
   deveCopiarLink,
   deveCopiarResumo,
+  acionarInverterOrdem,
+  acionarSortearDuelo,
+  botaoInverterOrdemVisivel,
+  botaoSortearDueloVisivel,
   deveFocarBusca,
   deveFocarFiltroTabela,
+  deveInverterOrdem,
   deveSortearCidadeAleatoria,
+  deveSortearDuelo,
   ehCampoDeTexto,
   ehFiltroTabela,
   escolherAleatorio,
@@ -486,7 +492,184 @@ describe("atalho f (focar filtro da tabela)", () => {
     expect(deveFocarFiltroTabela({ key: "f" }, null, true)).toBe(false);
     expect(deveFocarFiltroTabela({ key: "f" }, null, false)).toBe(true);
   });
+});
 
+describe("atalho i (inverter ordem)", () => {
+  it("ativa com i/I fora de campos e sem modificadores", () => {
+    expect(deveInverterOrdem({ key: "i" }, { tagName: "BODY" })).toBe(true);
+    expect(deveInverterOrdem({ key: "I" }, null)).toBe(true);
+  });
+
+  it("ignora campos de texto, modificadores, Shift e composição", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(deveInverterOrdem({ key: "i" }, { tagName: tag })).toBe(false);
+    }
+    expect(
+      deveInverterOrdem(
+        { key: "i" },
+        { tagName: "DIV", isContentEditable: true },
+      ),
+    ).toBe(false);
+    expect(deveInverterOrdem({ key: "i", ctrlKey: true }, null)).toBe(false);
+    expect(deveInverterOrdem({ key: "i", metaKey: true }, null)).toBe(false);
+    expect(deveInverterOrdem({ key: "i", altKey: true }, null)).toBe(false);
+    expect(deveInverterOrdem({ key: "i", shiftKey: true }, null)).toBe(false);
+    expect(deveInverterOrdem({ key: "i", defaultPrevented: true }, null)).toBe(
+      false,
+    );
+    expect(deveInverterOrdem({ key: "i", isComposing: true }, null)).toBe(
+      false,
+    );
+    expect(deveInverterOrdem({ key: "s" }, null)).toBe(false);
+  });
+
+  it("ignora quando o acorde g está pendente e não conflita com g", () => {
+    expect(Object.keys(ROTAS_ACORDE_G)).not.toContain("i");
+    expect(deveInverterOrdem({ key: "i" }, null, true)).toBe(false);
+    expect(deveInverterOrdem({ key: "i" }, null, false)).toBe(true);
+  });
+});
+
+describe("atalho s (sortear duelo)", () => {
+  it("ativa com s/S fora de campos e sem modificadores", () => {
+    expect(deveSortearDuelo({ key: "s" }, { tagName: "BODY" })).toBe(true);
+    expect(deveSortearDuelo({ key: "S" }, null)).toBe(true);
+  });
+
+  it("ignora campos de texto, modificadores, Shift e composição", () => {
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      expect(deveSortearDuelo({ key: "s" }, { tagName: tag })).toBe(false);
+    }
+    expect(
+      deveSortearDuelo(
+        { key: "s" },
+        { tagName: "DIV", isContentEditable: true },
+      ),
+    ).toBe(false);
+    expect(deveSortearDuelo({ key: "s", ctrlKey: true }, null)).toBe(false);
+    expect(deveSortearDuelo({ key: "s", metaKey: true }, null)).toBe(false);
+    expect(deveSortearDuelo({ key: "s", altKey: true }, null)).toBe(false);
+    expect(deveSortearDuelo({ key: "s", shiftKey: true }, null)).toBe(false);
+    expect(deveSortearDuelo({ key: "s", defaultPrevented: true }, null)).toBe(
+      false,
+    );
+    expect(deveSortearDuelo({ key: "s", isComposing: true }, null)).toBe(false);
+    expect(deveSortearDuelo({ key: "i" }, null)).toBe(false);
+  });
+
+  it("cede para g+s (Sobre) quando o acorde g está pendente", () => {
+    expect(Object.keys(ROTAS_ACORDE_G)).toContain("s");
+    expect(deveSortearDuelo({ key: "s" }, null, true)).toBe(false);
+    expect(deveSortearDuelo({ key: "s" }, null, false)).toBe(true);
+  });
+});
+
+describe("botões inverter ordem / sortear duelo (visibilidade)", () => {
+  function botoesMock() {
+    const click = vi.fn();
+    const botaoVisivel = {
+      tagName: "BUTTON",
+      hidden: false,
+      disabled: false,
+      click,
+      closest() {
+        return null;
+      },
+      getClientRects() {
+        return [{ width: 1, height: 1 }];
+      },
+    };
+    const botaoOculto = {
+      tagName: "BUTTON",
+      hidden: true,
+      disabled: false,
+      click: vi.fn(),
+      closest(sel: string) {
+        return sel === "[hidden]" ? botaoOculto : null;
+      },
+      getClientRects() {
+        return [];
+      },
+    };
+    const botaoDesabilitado = {
+      tagName: "BUTTON",
+      hidden: false,
+      disabled: true,
+      click: vi.fn(),
+      closest() {
+        return null;
+      },
+      getClientRects() {
+        return [{ width: 1, height: 1 }];
+      },
+    };
+    return { click, botaoVisivel, botaoOculto, botaoDesabilitado };
+  }
+
+  it("aciona Inverter ordem só quando o botão está visível e habilitado", () => {
+    const inv = botoesMock();
+    const docOk = {
+      querySelectorAll(sel: string) {
+        return sel === "[data-inverter-ordem]" ? [inv.botaoVisivel] : [];
+      },
+    } as unknown as Document;
+    expect(botaoInverterOrdemVisivel(docOk)).toBe(inv.botaoVisivel);
+    acionarInverterOrdem(docOk);
+    expect(inv.click).toHaveBeenCalledTimes(1);
+
+    const docAusente = {
+      querySelectorAll(sel: string) {
+        return sel === "[data-inverter-ordem]"
+          ? [inv.botaoOculto, inv.botaoDesabilitado]
+          : [];
+      },
+    } as unknown as Document;
+    expect(botaoInverterOrdemVisivel(docAusente)).toBe(null);
+    acionarInverterOrdem(docAusente);
+    expect(inv.botaoOculto.click).not.toHaveBeenCalled();
+    expect(inv.botaoDesabilitado.click).not.toHaveBeenCalled();
+    expect(() =>
+      acionarInverterOrdem({
+        querySelectorAll() {
+          return [];
+        },
+      } as unknown as Document),
+    ).not.toThrow();
+  });
+
+  it("aciona Sortear duelo só quando o botão está visível e habilitado", () => {
+    const sort = botoesMock();
+    const docOk = {
+      querySelectorAll(sel: string) {
+        return sel === "[data-sortear-duelo]" ? [sort.botaoVisivel] : [];
+      },
+    } as unknown as Document;
+    expect(botaoSortearDueloVisivel(docOk)).toBe(sort.botaoVisivel);
+    acionarSortearDuelo(docOk);
+    expect(sort.click).toHaveBeenCalledTimes(1);
+
+    const docAusente = {
+      querySelectorAll(sel: string) {
+        return sel === "[data-sortear-duelo]"
+          ? [sort.botaoOculto, sort.botaoDesabilitado]
+          : [];
+      },
+    } as unknown as Document;
+    expect(botaoSortearDueloVisivel(docAusente)).toBe(null);
+    acionarSortearDuelo(docAusente);
+    expect(sort.botaoOculto.click).not.toHaveBeenCalled();
+    expect(sort.botaoDesabilitado.click).not.toHaveBeenCalled();
+    expect(() =>
+      acionarSortearDuelo({
+        querySelectorAll() {
+          return [];
+        },
+      } as unknown as Document),
+    ).not.toThrow();
+  });
+});
+
+describe("filtro de tabela (helpers)", () => {
   function inputFiltro(opcoes: {
     id?: string;
     disabled?: boolean;
@@ -690,6 +873,10 @@ describe("markup da ajuda", () => {
     expect(html).toContain("Baixar CSV da visão atual");
     expect(html).toContain("<kbd>p</kbd>");
     expect(html).toContain("Baixar cartão PNG da visão atual");
+    expect(html).toContain("<kbd>i</kbd>");
+    expect(html).toContain("Inverter ordem no comparador");
+    expect(html).toContain("<kbd>s</kbd>");
+    expect(html).toContain("Sortear duelo no comparador");
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>m</kbd>");
     expect(html).toContain("<kbd>b</kbd>");
@@ -699,7 +886,6 @@ describe("markup da ajuda", () => {
     expect(html).toContain("<kbd>c</kbd>");
     expect(html).toContain("<kbd>d</kbd>");
     expect(html).toContain("<kbd>x</kbd>");
-    expect(html).toContain("<kbd>s</kbd>");
     expect(html).toContain("Focar a busca");
     expect(html).toContain("Ir para Ranking de marcas e modelos");
     expect(html).toContain("Ir para Ranking de municípios");
@@ -788,6 +974,8 @@ function docAtalhos() {
   };
 
   let filtrosTabela: unknown[] = [];
+  let botoesInverter: unknown[] = [];
+  let botoesSortear: unknown[] = [];
 
   const bodyKids: unknown[] = [];
   const body = {
@@ -829,6 +1017,8 @@ function docAtalhos() {
     },
     querySelectorAll(sel: string) {
       if (sel === 'input[type="search"]') return filtrosTabela;
+      if (sel === "[data-inverter-ordem]") return botoesInverter;
+      if (sel === "[data-sortear-duelo]") return botoesSortear;
       return [];
     },
   };
@@ -842,6 +1032,12 @@ function docAtalhos() {
     fecharBtn,
     setFiltrosTabela(els: unknown[]) {
       filtrosTabela = els;
+    },
+    setBotoesInverter(els: unknown[]) {
+      botoesInverter = els;
+    },
+    setBotoesSortear(els: unknown[]) {
+      botoesSortear = els;
     },
     setAtivo(el: HTMLElement | null) {
       ativo = el;
@@ -1463,6 +1659,101 @@ describe("ligarAtalhos (integração)", () => {
     const ev2 = ctx2.dispararKey({ key: "f" });
     expect(ev2.preventDefault).not.toHaveBeenCalled();
     expect(comboboxMapa.focus).not.toHaveBeenCalled();
+  });
+
+  it("aciona i/s nos botões Inverter ordem e Sortear duelo visíveis", () => {
+    function botaoMock(
+      opcoes: {
+        hidden?: boolean;
+        disabled?: boolean;
+      } = {},
+    ) {
+      const self = {
+        tagName: "BUTTON",
+        hidden: !!opcoes.hidden,
+        disabled: !!opcoes.disabled,
+        click: vi.fn(),
+        closest(sel: string) {
+          return sel === "[hidden]" && opcoes.hidden ? self : null;
+        },
+        getClientRects() {
+          return opcoes.hidden || opcoes.disabled
+            ? []
+            : [{ width: 1, height: 1 }];
+        },
+      };
+      return self;
+    }
+
+    const inverter = botaoMock();
+    const sortear = botaoMock();
+    const ctx = docAtalhos();
+    ctx.setBotoesInverter([inverter]);
+    ctx.setBotoesSortear([sortear]);
+    const rotas: string[] = [];
+    ligarAtalhos(
+      {
+        busca: ctx.busca,
+        raizAjuda: ctx.doc.body,
+        irPara: (h) => rotas.push(h),
+      },
+      ctx.doc,
+    );
+
+    const evI = ctx.dispararKey({ key: "i" });
+    expect(evI.preventDefault).toHaveBeenCalled();
+    expect(inverter.click).toHaveBeenCalledTimes(1);
+
+    const evS = ctx.dispararKey({ key: "s" });
+    expect(evS.preventDefault).toHaveBeenCalled();
+    expect(sortear.click).toHaveBeenCalledTimes(1);
+
+    // Dentro de input / com modificadores: não aciona.
+    inverter.click.mockClear();
+    sortear.click.mockClear();
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      ctx.dispararKey({ key: "i" }, { tagName: tag });
+      ctx.dispararKey({ key: "s" }, { tagName: tag });
+    }
+    ctx.dispararKey({ key: "i", ctrlKey: true });
+    ctx.dispararKey({ key: "s", metaKey: true });
+    ctx.dispararKey({ key: "i", altKey: true });
+    ctx.dispararKey({ key: "s", shiftKey: true });
+    expect(inverter.click).not.toHaveBeenCalled();
+    expect(sortear.click).not.toHaveBeenCalled();
+
+    // Com ajuda aberta: não aciona.
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(true);
+    ctx.dispararKey({ key: "i" });
+    ctx.dispararKey({ key: "s" });
+    expect(inverter.click).not.toHaveBeenCalled();
+    expect(sortear.click).not.toHaveBeenCalled();
+    ctx.dispararKey({ key: "?" }); // fecha ajuda
+    expect(ctx.dialog.open).toBe(false);
+
+    // Acorde g pendente: i cancela sem disparar; g+s navega para Sobre.
+    ctx.dispararKey({ key: "g" });
+    ctx.dispararKey({ key: "i" });
+    expect(inverter.click).not.toHaveBeenCalled();
+    ctx.dispararKey({ key: "g" });
+    ctx.dispararKey({ key: "s" });
+    expect(sortear.click).not.toHaveBeenCalled();
+    expect(rotas.at(-1)).toBe(HASH_SOBRE);
+
+    // Botão oculto / desabilitado / ausente: não preventDefault.
+    const oculto = botaoMock({ hidden: true });
+    const desabilitado = botaoMock({ disabled: true });
+    const ctx2 = docAtalhos();
+    ctx2.setBotoesInverter([oculto, desabilitado]);
+    ctx2.setBotoesSortear([]);
+    ligarAtalhos({ busca: ctx2.busca, raizAjuda: ctx2.doc.body }, ctx2.doc);
+    const evOculto = ctx2.dispararKey({ key: "i" });
+    expect(evOculto.preventDefault).not.toHaveBeenCalled();
+    expect(oculto.click).not.toHaveBeenCalled();
+    expect(desabilitado.click).not.toHaveBeenCalled();
+    const evAusente = ctx2.dispararKey({ key: "s" });
+    expect(evAusente.preventDefault).not.toHaveBeenCalled();
   });
 
   it("abre a ajuda pelo gatilho data-atalhos-ajuda do rodapé", () => {

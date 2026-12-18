@@ -309,6 +309,7 @@ describe("temItensParaSortearComparacao / botaoSortearComparacao", () => {
     expect(html).toContain('type="button"');
     expect(html).toContain("copiar-link");
     expect(html).toContain("data-cmp-sortear-mun");
+    expect(html).toContain("data-sortear-duelo");
     expect(html).toContain("Sortear municípios");
     expect(html).toContain('title="Sortear duas cidades distintas"');
     expect(botaoSortearComparacao(5, "data-cmp-sortear", 'A <&">')).toContain(
@@ -338,6 +339,7 @@ describe("temItensParaInverterOrdem / botaoInverterOrdem", () => {
     );
     expect(html).toContain("copiar-link");
     expect(html).toContain("data-cmp-inverter-ordem-mun");
+    expect(html).toContain("data-inverter-ordem");
     expect(html).toContain("Inverter ordem");
     expect(html).toContain("Inverter a ordem das cidades comparadas");
     expect(

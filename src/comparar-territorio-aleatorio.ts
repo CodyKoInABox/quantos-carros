@@ -253,8 +253,8 @@ export function botaoSortearComparacao(
   const attr = dataAttr.trim();
   if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
   return (
-    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}">` +
-    `${esc(rotulo)}</button>`
+    `<button type="button" class="copiar-link" ${attr} data-sortear-duelo ` +
+    `title="${esc(titulo)}">${esc(rotulo)}</button>`
   );
 }
 
@@ -285,7 +285,7 @@ export function botaoInverterOrdem(
         ? "Inverter a ordem dos estados comparados"
         : "Inverter a ordem das regiões comparadas";
   return (
-    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}" ` +
-    `aria-label="Inverter ordem">Inverter ordem</button>`
+    `<button type="button" class="copiar-link" ${attr} data-inverter-ordem ` +
+    `title="${esc(titulo)}" aria-label="Inverter ordem">Inverter ordem</button>`
   );
 }
