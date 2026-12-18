@@ -1018,9 +1018,7 @@ describe("sortearDueloRegioesBrasil / botaoSortearDueloRegioesBrasil", () => {
     const slugs = ["sudeste", "sul", "nordeste"];
     const hash = sortearDueloRegioesBrasil(slugs, () => 0);
     expect(hash).toBe(hashCompararRegioes(["sudeste", "sul"]));
-    expect(hash).toMatch(
-      /^#\/comparar\/regioes\?itens=[a-z-]+,[a-z-]+$/,
-    );
+    expect(hash).toMatch(/^#\/comparar\/regioes\?itens=[a-z-]+,[a-z-]+$/);
     expect(lerRota(hash!)).toEqual({
       pagina: "comparar",
       cidades: [],
