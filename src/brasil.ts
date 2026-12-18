@@ -801,7 +801,7 @@ export function botaoSortearDueloRegioesBrasil(
   return (
     `<button type="button" class="copiar-link" data-br-reg-duelo ` +
     `data-sortear-duelo ` +
-    `title="${esc("Sortear duas regiões distintas para comparar")}" ` +
+    `title="${esc("Sortear duas regiões distintas desta lista para comparar")}" ` +
     `aria-label="${esc("Sortear duelo entre duas regiões")}">` +
     `Sortear duelo</button>`
   );

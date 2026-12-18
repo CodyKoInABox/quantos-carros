@@ -53,7 +53,9 @@ import {
   ORDENS_ESTADOS,
   atalhoCompararTopEstadosBrasil,
   botaoEstadoAleatorioBrasil,
+  botaoRegiaoAleatoriaBrasil,
   botaoSortearDueloEstadosBrasil,
+  botaoSortearDueloRegioesBrasil,
   crescimentoDesdeInicio,
   crescimentoUltimos12,
   crescimentosDoHistorico,
@@ -84,9 +86,13 @@ import {
   proximaOrdemTiposBr,
   sincronizarUrlBrasil,
   sortearDueloEstadosBrasil,
+  sortearDueloRegioesBrasil,
   sortearEstadoBrasil,
+  sortearRegiaoBrasil,
   temEstadosParaAleatoriaBrasil,
   temEstadosParaDueloBrasil,
+  temRegioesParaAleatoriaBrasil,
+  temRegioesParaDueloBrasil,
   textoContagemEstadosBrasil,
 } from "./brasil";
 import type {
@@ -486,9 +492,13 @@ function botaoCsvTabela(attr: string): string {
 
 function secaoLugares(dados: Dados): string {
   const ordemReg = ORDEM_REGIOES_BR_PADRAO;
-  const cmpRegioes = linkCompararTopRegioesBrasil(
-    ordenarRegioesBrasil(linhasRegioes(dados, null), ordemReg),
+  const regioesIniciais = ordenarRegioesBrasil(
+    linhasRegioes(dados, null),
+    ordemReg,
   );
+  const cmpRegioes = linkCompararTopRegioesBrasil(regioesIniciais);
+  const botaoRegAleatoria = botaoRegiaoAleatoriaBrasil(regioesIniciais);
+  const botaoRegDuelo = botaoSortearDueloRegioesBrasil(regioesIniciais);
   const estadosIniciais = ordenarEstados(linhasEstados(dados, null), "total");
   const cmpEstados = atalhoCompararTopEstadosBrasil(estadosIniciais);
   const botaoAleatorio = botaoEstadoAleatorioBrasil(estadosIniciais);
@@ -507,6 +517,8 @@ function secaoLugares(dados: Dados): string {
     (cmpRegioes
       ? `<a class="cmp-link-cidade" data-br-comparar-regioes href="${esc(cmpRegioes.href)}">Comparar top 3 regiões</a>`
       : `<a class="cmp-link-cidade" data-br-comparar-regioes hidden href="#"></a>`) +
+    botaoRegAleatoria +
+    botaoRegDuelo +
     botaoCsvTabela("data-br-regioes-csv") +
     `</div>` +
     `<div data-regioes>${tabelaRegioes(dados, null, ordemReg)}</div>` +
@@ -524,7 +536,7 @@ function secaoLugares(dados: Dados): string {
     `</div>` +
     `<p class="nota br-estados-contagem" aria-live="polite" hidden></p>` +
     `<div data-estados>${tabelaEstadosBrasil(dados, null, "total")}</div>` +
-    `<p class="nota">Clique na região ou no estado para abrir a página dele. Clique no título de uma coluna para ordenar (de novo para inverter). Nos estados, o seletor e o filtro também funcionam. Comparar top, Estado aleatório, Sortear duelo e o CSV acompanham o filtro e a ordem ativos. Crescimento da frota total desde dezembro de 2013.</p>` +
+    `<p class="nota">Clique na região ou no estado para abrir a página dele. Clique no título de uma coluna para ordenar (de novo para inverter). Nos estados, o seletor e o filtro também funcionam. Comparar top, Região aleatória, Estado aleatório, Sortear duelo e o CSV acompanham o filtro e a ordem ativos. Crescimento da frota total desde dezembro de 2013.</p>` +
     `</section>`
   );
 }
@@ -1317,16 +1329,15 @@ function redesenharRegioes(
   const el = raiz.querySelector<HTMLElement>("[data-regioes]");
   if (el)
     el.innerHTML = tabelaRegioes(dados, estado.cresc, estado.ordemRegioes);
+  const linhas = ordenarRegioesBrasil(
+    linhasRegioes(dados, estado.cresc),
+    estado.ordemRegioes,
+  );
   const link = raiz.querySelector<HTMLAnchorElement>(
     "[data-br-comparar-regioes]",
   );
   if (link) {
-    const cmp = linkCompararTopRegioesBrasil(
-      ordenarRegioesBrasil(
-        linhasRegioes(dados, estado.cresc),
-        estado.ordemRegioes,
-      ),
-    );
+    const cmp = linkCompararTopRegioesBrasil(linhas);
     if (cmp) {
       link.href = cmp.href;
       link.hidden = false;
@@ -1334,6 +1345,14 @@ function redesenharRegioes(
       link.hidden = true;
     }
   }
+  const qtdReg = linhas.length;
+  const btnAleatorio = raiz.querySelector<HTMLButtonElement>(
+    "[data-br-reg-aleatorio]",
+  );
+  if (btnAleatorio)
+    btnAleatorio.hidden = !temRegioesParaAleatoriaBrasil(qtdReg);
+  const btnDuelo = raiz.querySelector<HTMLButtonElement>("[data-br-reg-duelo]");
+  if (btnDuelo) btnDuelo.hidden = !temRegioesParaDueloBrasil(qtdReg);
   if (manterFoco)
     raiz
       .querySelector<HTMLButtonElement>(`[data-br-reg-ordem="${manterFoco}"]`)
@@ -1603,6 +1622,26 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
 
   container.addEventListener("click", (ev) => {
     const alvo = ev.target as Element | null;
+    if (alvo?.closest?.("[data-br-reg-aleatorio]")) {
+      const hash = sortearRegiaoBrasil(
+        ordenarRegioesBrasil(
+          linhasRegioes(dados, estado.cresc),
+          estado.ordemRegioes,
+        ),
+      );
+      if (hash) window.location.hash = hash;
+      return;
+    }
+    if (alvo?.closest?.("[data-br-reg-duelo]")) {
+      const hash = sortearDueloRegioesBrasil(
+        ordenarRegioesBrasil(
+          linhasRegioes(dados, estado.cresc),
+          estado.ordemRegioes,
+        ),
+      );
+      if (hash) window.location.hash = hash;
+      return;
+    }
     if (alvo?.closest?.("[data-br-est-aleatorio]")) {
       const hash = sortearEstadoBrasil(linhasEstadosVisiveis(dados, estado));
       if (hash) window.location.hash = hash;
