@@ -17,12 +17,16 @@ import {
   LIMIAR_RARIDADE,
   LIMITE_MODELOS_EXPANDIDO,
   LIMITE_MODELOS_PADRAO,
+  ORDENS_EXCLUSIVOS,
+  ORDEM_EXCLUSIVOS_PADRAO,
   botaoSortearDueloExclusivos,
   chipsCategoriaExclusivos,
   composicaoCategoriasExclusivas,
   composicaoPaisesExclusivos,
   csvModelosExclusivos,
+  direcaoInicialOrdemExclusivos,
   ehCategoriaMoto,
+  ehColunaOrdemExclusivos,
   filtrarOrdenarExclusivos,
   hashExclusivos,
   hashExclusivosEstado,
@@ -32,19 +36,21 @@ import {
   nomeArquivoCsvModelosExclusivos,
   nomePaisExclusivo,
   paisesExclusivos,
+  pctSegmentoExclusivo,
+  proximaOrdemExclusivos,
   renderizarOrigemClicavel,
   sortearDueloExclusivos,
   sortearMarcaExclusiva,
   tipoExclusivoDaCategoria,
   topModelosExclusivos,
   type CategoriaExclusivos,
+  type ColunaOrdemExclusivos,
   type EstadoExclusivos,
+  type EstadoOrdemExclusivos,
   type ExclusivosMontados,
   type FatiaComposicaoExclusivos,
   type FatiaComposicaoPaisExclusivos,
-  type GrupoExclusivos,
   type MarcaExclusiva,
-  type OrdemExclusivos,
   type PaisExclusivo,
 } from "./exclusivos";
 import {
@@ -428,12 +434,18 @@ function opcoesPais(
   return todos + opts + extra;
 }
 
+function opcoesOrdemExclusivos(ordem: EstadoOrdemExclusivos): string {
+  return ORDENS_EXCLUSIVOS.map(
+    (o) =>
+      `<option value="${o.valor}"${o.valor === ordem.coluna ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+  ).join("");
+}
+
 function controles(
   estado: EstadoExclusivos,
   qtdRaras: number,
   paises: readonly PaisExclusivo[],
 ): string {
-  const sel = (v: OrdemExclusivos) => (estado.ordem === v ? " selected" : "");
   const contagem = qtdRaras > 0 ? ` (${formatarInteiro(qtdRaras)})` : "";
   return (
     `<div class="lista-controles ranking-mun-controles exc-controles">` +
@@ -442,10 +454,9 @@ function controles(
     `<label>País <select id="exc-pais" aria-label="País de origem">` +
     opcoesPais(paises, estado.pais) +
     `</select></label>` +
-    `<label>Ordem <select id="exc-ordem" aria-label="Ordenar marcas">` +
-    `<option value="frota"${sel("frota")}>Maior frota</option>` +
-    `<option value="raras"${sel("raras")}>Mais raras primeiro</option>` +
-    `<option value="nome"${sel("nome")}>A–Z</option>` +
+    `<label class="controle br-ordem-seletor exc-ordem-seletor"><span>Ordenar por</span>` +
+    `<select id="exc-ordem" aria-label="Ordenar marcas">` +
+    opcoesOrdemExclusivos(estado.ordem) +
     `</select></label>` +
     `<label class="rm-favoritas"><input type="checkbox" id="exc-raras"` +
     (estado.raras ? " checked" : "") +
@@ -499,40 +510,110 @@ function listaTopModelos(marca: MarcaExclusiva): string {
   );
 }
 
-function cartaoMarca(
-  marca: MarcaExclusiva,
-  maxTotal: number,
-  comModelo = false,
+function botaoOrdemExclusivos(
+  coluna: ColunaOrdemExclusivos,
+  atual: EstadoOrdemExclusivos,
+  rotulo: string,
+  numerico = true,
 ): string {
-  const pct = maxTotal > 0 ? (marca.total / maxTotal) * 100 : 0;
-  const mapa = linkMapaVeiculo(window.location.pathname, marca.slug);
-  const selo = marca.raridade ? `<span class="exc-selo">Raridade</span>` : "";
-  const hrefMarca = hashMarca(marca.slug, { comModelo });
+  const ativo = coluna === atual.coluna;
+  const aria = ativo ? (atual.crescente ? "ascending" : "descending") : "none";
   return (
-    `<article class="exc-cartao">` +
-    `<div class="exc-cartao-topo">` +
-    `<h4 class="exc-nome"><a href="${esc(hrefMarca)}">${esc(marca.nome)}</a>${selo}</h4>` +
-    `<p class="exc-origem">${renderizarOrigemClicavel(marca.origem)}</p>` +
-    `</div>` +
-    `<p class="exc-total">${esc(formatarInteiro(marca.total))} <span class="exc-total-rotulo">${marca.total === 1 ? "veículo" : "veículos"}</span></p>` +
-    barra(pct) +
-    listaTopModelos(marca) +
-    `<p class="exc-acoes">` +
-    `<a href="${esc(hrefMarca)}">Ver página da marca</a>` +
-    ` · ` +
-    `<a href="${esc(mapa)}">Ver no mapa</a>` +
-    `</p>` +
-    `</article>`
+    `<th scope="col"${numerico ? ' class="num"' : ""} aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar exc-ordenar${numerico ? "" : " exc-ordenar-nome"}${ativo ? " ativo" : ""}" data-ordem="${coluna}" aria-description="Ordenável">${esc(rotulo)}${
+      ativo
+        ? ` <span aria-hidden="true">${atual.crescente ? "▲" : "▼"}</span>`
+        : ""
+    }</button></th>`
   );
 }
 
-function gradeGrupo(g: GrupoExclusivos, comModelo = false): string {
+function linhaMarcaExclusiva(
+  marca: MarcaExclusiva,
+  maxTotal: number,
+  totalSegmento: number,
+  comModelo: boolean,
+): string {
+  const pctBarra = maxTotal > 0 ? (marca.total / maxTotal) * 100 : 0;
+  const pctSeg = pctSegmentoExclusivo(marca.total, totalSegmento);
+  const mapa = linkMapaVeiculo(window.location.pathname, marca.slug);
+  const selo = marca.raridade ? `<span class="exc-selo">Raridade</span>` : "";
+  const hrefMarca = hashMarca(marca.slug, { comModelo });
+  const top = listaTopModelos(marca);
   return (
-    `<section class="secao exc-secao" data-exc-cat="${esc(g.id)}">` +
-    `<h3>${esc(g.rotulo)}</h3>` +
-    `<div class="exc-grade">` +
-    g.marcas.map((m) => cartaoMarca(m, g.maxTotal, comModelo)).join("") +
-    `</div></section>`
+    `<tr>` +
+    `<th scope="row">` +
+    `<a href="${esc(hrefMarca)}" class="exc-nome-link">${esc(marca.nome)}</a>${selo}` +
+    (top ? top : "") +
+    `<p class="exc-acoes">` +
+    `<a href="${esc(hrefMarca)}">Ver marca</a>` +
+    ` · ` +
+    `<a href="${esc(mapa)}">Ver no mapa</a>` +
+    `</p>` +
+    `</th>` +
+    `<td data-rotulo="País">${renderizarOrigemClicavel(marca.origem)}</td>` +
+    `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(marca.total))}</td>` +
+    `<td class="num" data-rotulo="% do segmento">${pctSeg === null ? "–" : `${formatarDecimal(pctSeg)}%`}</td>` +
+    `<td class="num" data-rotulo="Modelos">${esc(formatarInteiro(marca.qtdModelos))}</td>` +
+    `<td class="num" data-rotulo="Raridade">${marca.raridade ? "sim" : "não"}</td>` +
+    `<td class="barra-celula"><span class="barra" style="width:${pctBarra.toFixed(1)}%"></span></td>` +
+    `</tr>`
+  );
+}
+
+function cabecalhoTabelaExclusivos(ordem: EstadoOrdemExclusivos): string {
+  return (
+    `<thead><tr>` +
+    botaoOrdemExclusivos("marca", ordem, "Marca", false) +
+    botaoOrdemExclusivos("pais", ordem, "País", false) +
+    botaoOrdemExclusivos("veiculos", ordem, "Veículos") +
+    botaoOrdemExclusivos("pct", ordem, "% do segmento") +
+    botaoOrdemExclusivos("modelos", ordem, "Modelos") +
+    botaoOrdemExclusivos("raridade", ordem, "Raridade") +
+    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+    `</tr></thead>`
+  );
+}
+
+function tabelaMarcasExclusivos(
+  marcas: readonly MarcaExclusiva[],
+  ordem: EstadoOrdemExclusivos,
+  totalSegmento: number,
+  comModelo: boolean,
+): string {
+  if (!marcas.length) return "";
+  const max = Math.max(...marcas.map((m) => m.total));
+  return (
+    `<div class="tabela-rolagem">` +
+    `<table class="tabela tabela-cartoes exc-tabela-marcas">` +
+    cabecalhoTabelaExclusivos(ordem) +
+    `<tbody>` +
+    marcas
+      .map((m) => linhaMarcaExclusiva(m, max, totalSegmento, comModelo))
+      .join("") +
+    `</tbody></table></div>`
+  );
+}
+
+function secaoTabelaMarcas(
+  titulo: string,
+  marcas: readonly MarcaExclusiva[],
+  estado: EstadoExclusivos,
+  totalSegmento: number,
+  catAttr?: string,
+): string {
+  const attr = catAttr ? ` data-exc-cat="${esc(catAttr)}"` : "";
+  return (
+    `<section class="secao exc-secao"${attr}>` +
+    `<h3>${esc(titulo)}</h3>` +
+    tabelaMarcasExclusivos(
+      marcas,
+      estado.ordem,
+      totalSegmento,
+      estado.comModelo,
+    ) +
+    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha a ordem ativa.</p>` +
+    `</section>`
   );
 }
 
@@ -552,21 +633,6 @@ function vazioFiltrado(): string {
   );
 }
 
-function gradeFiltrada(m: ExclusivosMontados, comModelo = false): string {
-  if (!m.marcas.length) return "";
-  const max = Math.max(...m.marcas.map((x) => x.total));
-  const rotulo =
-    CATALOGO_EXCLUSIVOS.find((c) => c.id === m.categoria)?.rotulo ??
-    "Marcas exclusivas";
-  return (
-    `<section class="secao exc-secao">` +
-    `<h3>${esc(rotulo)}</h3>` +
-    `<div class="exc-grade">` +
-    m.marcas.map((x) => cartaoMarca(x, max, comModelo)).join("") +
-    `</div></section>`
-  );
-}
-
 function corpo(m: ExclusivosMontados, estado: EstadoExclusivos): string {
   if (!m.marcas.length) {
     if (filtroAtivo(estado)) return vazioFiltrado();
@@ -574,9 +640,16 @@ function corpo(m: ExclusivosMontados, estado: EstadoExclusivos): string {
       ? `<p class="nota">Nenhuma marca exclusiva encontrada no índice.</p>`
       : `<p class="nota">Nenhuma marca desta categoria no índice atual.</p>`;
   }
-  if (m.categoria === "todas")
-    return m.grupos.map((g) => gradeGrupo(g, estado.comModelo)).join("");
-  return gradeFiltrada(m, estado.comModelo);
+  const totalSeg = m.resumo.totalVeiculos;
+  if (m.categoria === "todas") {
+    return m.grupos
+      .map((g) => secaoTabelaMarcas(g.rotulo, g.marcas, estado, totalSeg, g.id))
+      .join("");
+  }
+  const rotulo =
+    CATALOGO_EXCLUSIVOS.find((c) => c.id === m.categoria)?.rotulo ??
+    "Marcas exclusivas";
+  return secaoTabelaMarcas(rotulo, m.marcas, estado, totalSeg);
 }
 
 function secaoTopModelos(
@@ -1304,7 +1377,7 @@ function desenhar(
         const pais = container.querySelector<HTMLSelectElement>("#exc-pais");
         if (pais) pais.value = "";
         const ordem = container.querySelector<HTMLSelectElement>("#exc-ordem");
-        if (ordem) ordem.value = "frota";
+        if (ordem) ordem.value = ORDEM_EXCLUSIVOS_PADRAO.coluna;
         const raras = container.querySelector<HTMLInputElement>("#exc-raras");
         if (raras) raras.checked = false;
         const comModelo =
@@ -1383,9 +1456,14 @@ function desenhar(
     .querySelector<HTMLSelectElement>("#exc-ordem")
     ?.addEventListener("change", (ev) => {
       const v = (ev.target as HTMLSelectElement).value;
-      const ordem: OrdemExclusivos =
-        v === "raras" || v === "nome" ? v : "frota";
-      atualizar({ ...estadoAtual(), ordem });
+      if (!ehColunaOrdemExclusivos(v)) return;
+      atualizar({
+        ...estadoAtual(),
+        ordem: {
+          coluna: v,
+          crescente: direcaoInicialOrdemExclusivos(v),
+        },
+      });
     });
   container
     .querySelector<HTMLInputElement>("#exc-raras")
@@ -1403,6 +1481,25 @@ function desenhar(
         comModelo: (ev.target as HTMLInputElement).checked,
       });
     });
+
+  container.addEventListener("click", (ev) => {
+    const t = ev.target as Element | null;
+    const b = t?.closest?.(".exc-ordenar");
+    if (!b || !container.contains(b)) return;
+    const v = b.getAttribute("data-ordem") ?? "";
+    if (!ehColunaOrdemExclusivos(v)) return;
+    const proximo = {
+      ...estadoAtual(),
+      ordem: proximaOrdemExclusivos(estadoAtual().ordem, v),
+    };
+    atualizar(proximo);
+    const sel = container.querySelector<HTMLSelectElement>("#exc-ordem");
+    if (sel) sel.value = proximo.ordem.coluna;
+    container
+      .querySelector<HTMLButtonElement>(`.exc-ordenar[data-ordem="${v}"]`)
+      ?.focus();
+  });
+
   ligarLimpar();
   ligarComposicao();
   ligarTopModelos();
