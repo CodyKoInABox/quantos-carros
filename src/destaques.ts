@@ -286,6 +286,10 @@ export interface DestaquesCalculados {
   caminhoesPorMil: RecordeMunicipio[];
   /** Maior % de caminhões na frota (≥ 50 mil hab.). */
   caminhoesPct: RecordeMunicipio[];
+  /** Mais ônibus por 1.000 hab. (≥ 50 mil hab.). */
+  onibusPorMil: RecordeMunicipio[];
+  /** Maior % de ônibus na frota (≥ 50 mil hab.). */
+  onibusPct: RecordeMunicipio[];
   crescimento: RecordeMunicipio[];
   eletricos: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
@@ -388,6 +392,18 @@ export function linkMapaCaminhoesPct(
 ): string {
   const p = new URLSearchParams();
   p.set("tipo", "caminhao");
+  p.set("metrica", "pct");
+  anexarFocoMapa(p, filtro);
+  return `${pathname}?${p.toString()}`;
+}
+
+/** Link do mapa na métrica "% da frota" para ônibus. */
+export function linkMapaOnibusPct(
+  pathname: string,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+): string {
+  const p = new URLSearchParams();
+  p.set("tipo", "onibus");
   p.set("metrica", "pct");
   anexarFocoMapa(p, filtro);
   return `${pathname}?${p.toString()}`;
@@ -988,6 +1004,34 @@ export function montarDestaques(
     absolutoRotulo: "caminhões",
   }));
 
+  const onibusPorMil = topDoRanking(
+    dados,
+    "por-mil",
+    POP_MINIMA_DESTAQUES,
+    3,
+    {},
+    "desc",
+    f,
+    "ONIBUS",
+  );
+
+  const iOnibus = dados.frota.colunas.indexOf("ONIBUS");
+  const onibusPct = topDoRanking(
+    dados,
+    "tipo-pct",
+    POP_MINIMA_DESTAQUES,
+    3,
+    {},
+    "desc",
+    f,
+    "ONIBUS",
+  ).map((r) => ({
+    ...r,
+    absoluto:
+      iOnibus >= 0 ? (dados.frota.municipios[r.codigo]?.[iOnibus] ?? 0) : 0,
+    absolutoRotulo: "ônibus",
+  }));
+
   const crescimento =
     extras.historico != null
       ? topDoRanking(
@@ -1073,6 +1117,8 @@ export function montarDestaques(
     motosPct,
     caminhoesPorMil,
     caminhoesPct,
+    onibusPorMil,
+    onibusPct,
     crescimento,
     eletricos,
     marcas,

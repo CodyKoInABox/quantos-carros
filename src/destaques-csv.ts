@@ -265,6 +265,20 @@ export function csvDestaques(
       ...linhasRecorde("Maior fatia de caminhões", d.caminhoesPct, "%", pct),
     );
 
+  if (d.onibusPorMil.length)
+    linhas.push(
+      ...linhasRecorde(
+        "Mais ônibus por 1.000 hab.",
+        d.onibusPorMil,
+        "por 1.000 hab.",
+        porMil,
+      ),
+    );
+  if (d.onibusPct.length)
+    linhas.push(
+      ...linhasRecorde("Maior fatia de ônibus", d.onibusPct, "%", pct),
+    );
+
   if (d.crescimento.length)
     linhas.push(
       ...linhasRecorde(

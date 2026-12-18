@@ -42,6 +42,7 @@ import {
   linkMapaCaminhoesPct,
   linkMapaCrescimento,
   linkMapaMotosPct,
+  linkMapaOnibusPct,
   montarDestaques,
   resumirRecorteDestaques,
   rotuloRecorteDestaques,
@@ -808,6 +809,30 @@ function htmlMunicipios(
       ),
       acoesExtra: [
         `<a href="${esc(linkMapaCaminhoesPct(window.location.pathname, filtro))}">Ver no mapa</a>`,
+      ],
+    }) +
+    cartaoPodio({
+      titulo: "Mais ônibus por 1.000 hab.",
+      linhas: d.onibusPorMil,
+      formato: "por-mil",
+      indicadorRanking: "por-mil",
+      filtro,
+      tipoRanking: "ONIBUS",
+      nota: notaPisoRecorte(d.onibusPorMil, filtro),
+    }) +
+    cartaoPodio({
+      titulo: "Maior fatia de ônibus",
+      linhas: d.onibusPct,
+      formato: "pct",
+      indicadorRanking: "tipo-pct",
+      filtro,
+      tipoRanking: "ONIBUS",
+      nota: juntarNotas(
+        `${notaPiso()} Participação de ônibus no total da frota.`,
+        notaPisoRecorte(d.onibusPct, filtro),
+      ),
+      acoesExtra: [
+        `<a href="${esc(linkMapaOnibusPct(window.location.pathname, filtro))}">Ver no mapa</a>`,
       ],
     })
   );
