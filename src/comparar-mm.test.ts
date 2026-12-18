@@ -5,6 +5,8 @@ import {
   abaComparar,
   adicionarItem,
   hashCompararMM,
+  hashCompararMMAtualizarItens,
+  inverterOrdem,
   lerItensComparar,
   moverItem,
   removerItem,
@@ -123,6 +125,28 @@ describe("rotas do comparador de marcas e modelos", () => {
     expect(removerItem(["a", "b"], "a")).toEqual(["b"]);
     expect(moverItem(["a", "b", "c"], 2, -1)).toEqual(["a", "c", "b"]);
     expect(moverItem(["a", "b"], 0, -1)).toEqual(["a", "b"]);
+    expect(inverterOrdem(["volkswagen", "fiat", "ford"])).toEqual([
+      "ford",
+      "fiat",
+      "volkswagen",
+    ]);
+  });
+
+  it("inverte itens no hash preservando com_modelo e outros params", () => {
+    expect(
+      hashCompararMMAtualizarItens(
+        "#/comparar/marcas?itens=vw,fiat&com_modelo=1&uf=sp",
+        "marcas",
+        inverterOrdem(["vw", "fiat"]),
+      ),
+    ).toBe("#/comparar/marcas?itens=fiat,vw&com_modelo=1&uf=sp");
+    expect(
+      hashCompararMMAtualizarItens(
+        "#/comparar/modelos?itens=vw/gol,fiat/uno&regiao=sul",
+        "modelos",
+        inverterOrdem(["vw/gol", "fiat/uno"]),
+      ),
+    ).toBe("#/comparar/modelos?itens=fiat/uno,vw/gol&regiao=sul");
   });
 
   it("escreve e lê ?com_modelo=1 só na aba marcas", () => {

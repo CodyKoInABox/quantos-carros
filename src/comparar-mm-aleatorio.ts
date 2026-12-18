@@ -240,9 +240,9 @@ export function temItensParaSortearComparacao(
 }
 
 /**
- * Botão discreto "Sortear comparação" (estilo Copiar link).
+ * Botão discreto "Sortear duelo" (estilo Copiar link / territoriais).
  * Devolve string vazia se não houver elegíveis suficientes.
- * `dataAttr` é o atributo de dados sem valor (ex.: `data-mm-sortear-comparacao`).
+ * `dataAttr` é o atributo de dados sem valor (ex.: `data-mm-sortear-duelo`).
  */
 export function botaoSortearComparacao(
   aba: AbaMM,
@@ -259,8 +259,40 @@ export function botaoSortearComparacao(
     qtd === 2
       ? `Sortear 2 ${oQue} aleatóri${aba === "marcas" ? "as" : "os"} para comparar`
       : `Sortear ${qtd} ${oQue} aleatóri${aba === "marcas" ? "as" : "os"} para comparar`;
+  const aria =
+    qtd === 2
+      ? `Sortear duelo entre 2 ${oQue}`
+      : `Sortear duelo entre ${qtd} ${oQue}`;
   return (
-    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}">` +
-    `Sortear comparação</button>`
+    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}" ` +
+    `aria-label="${esc(aria)}">Sortear duelo</button>`
+  );
+}
+
+/** Só exibe "Inverter ordem" com 2 ou mais itens na comparação. */
+export function temItensParaInverterOrdem(qtdItens: number): boolean {
+  return Number.isFinite(qtdItens) && qtdItens >= 2;
+}
+
+/**
+ * Botão discreto "Inverter ordem" (estilo Copiar link).
+ * Devolve string vazia se houver menos de 2 itens.
+ * `dataAttr` é o atributo de dados sem valor (ex.: `data-mm-inverter-ordem`).
+ */
+export function botaoInverterOrdem(
+  qtdItens: number,
+  dataAttr: string,
+  aba: AbaMM = "marcas",
+): string {
+  if (!temItensParaInverterOrdem(qtdItens)) return "";
+  const attr = dataAttr.trim();
+  if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
+  const titulo =
+    aba === "marcas"
+      ? "Inverter a ordem das marcas comparadas"
+      : "Inverter a ordem dos modelos comparados";
+  return (
+    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}" ` +
+    `aria-label="Inverter ordem">Inverter ordem</button>`
   );
 }
