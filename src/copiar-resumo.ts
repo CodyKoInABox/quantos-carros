@@ -321,3 +321,62 @@ function linhaPerfilFrota(
     partes.push(`${pctUmaCasa.format(pctImportados)}% importados`);
   return partes.length ? partes.join(" · ") : null;
 }
+
+export interface DadosResumoExclusivos {
+  /**
+   * Segmento ativo da aba: carros e motos nunca se misturam.
+   * Define o título (`Carros exclusivos` / `Motos exclusivas`).
+   */
+  tipo: "carros" | "motos";
+  mes: string;
+  totalVeiculos: number;
+  totalMarcas: number;
+  /**
+   * Marcas do recorte já filtrado (país/busca/raridades/`?com_modelo=1`).
+   * O formatador pega as 3 de maior frota.
+   */
+  marcas: readonly { nome: string; total: number }[];
+  /** Nome do país de origem filtrado; vazio/omitido = “no Brasil”. */
+  paisNome?: string | null;
+  /** Quando `?com_modelo=1` (Ignorar “Sem modelo informado”). */
+  comModelo?: boolean;
+  url: string;
+}
+
+/**
+ * Texto plano do resumo de `#/exclusivos` (4–6 linhas) para colar em apps.
+ * Reflete só o segmento ativo (carros **ou** motos) e o recorte filtrado.
+ */
+export function resumoTextoExclusivos(d: DadosResumoExclusivos): string {
+  const linhas: string[] = [];
+  const segmento =
+    d.tipo === "motos" ? "Motos exclusivas" : "Carros exclusivos";
+  const onde = d.paisNome?.trim() ? `da ${d.paisNome.trim()}` : "no Brasil";
+  const mesFmt = formatarMes(d.mes);
+  const titulo = d.comModelo
+    ? `${segmento} ${onde} (${mesFmt}, sem "Sem modelo informado")`
+    : `${segmento} ${onde} (${mesFmt})`;
+  linhas.push(titulo);
+
+  const veiculos =
+    `${formatarInteiro(d.totalVeiculos)} veículo` +
+    (d.totalVeiculos === 1 ? "" : "s");
+  const marcas =
+    `${formatarInteiro(d.totalMarcas)} marca` +
+    (d.totalMarcas === 1 ? "" : "s");
+  linhas.push(`${veiculos} · ${marcas}`);
+
+  const top = [...d.marcas]
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"))
+    .slice(0, 3);
+  if (top.length) {
+    const lista = top
+      .map((m) => `${m.nome} (${formatarInteiro(m.total)})`)
+      .join(" · ");
+    linhas.push(`Top: ${lista}`);
+  }
+
+  linhas.push("");
+  linhas.push(d.url);
+  return linhas.join("\n");
+}

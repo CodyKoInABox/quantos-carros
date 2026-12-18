@@ -10,6 +10,11 @@ import {
 } from "./cartao-exclusivos-png";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoExclusivos,
+} from "./copiar-resumo";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import {
   CATALOGO_EXCLUSIVOS,
@@ -1237,7 +1242,7 @@ function desenhar(
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub">${esc(subtituloExclusivos(estado.categoria))} · ` +
-    `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
+    `${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `${acoesSorteioExclusivos(m.marcas, estado.categoria)} · ` +
     `Dados de ${esc(mesFmt)}</p></header>` +
     chipsFiltro(estado) +
@@ -1672,6 +1677,24 @@ function desenhar(
     container
       .querySelector<HTMLButtonElement>(`.exc-ordenar[data-ordem="${v}"]`)
       ?.focus();
+  });
+
+  conectarCopiarResumo(container, () => {
+    const est = estadoAtual();
+    const r = recorteAtual.resumo;
+    return resumoTextoExclusivos({
+      tipo: tipoExclusivoDaCategoria(est.categoria),
+      mes: indice.mes || dados.frota.mes,
+      totalVeiculos: r.totalVeiculos,
+      totalMarcas: r.totalMarcas,
+      marcas: recorteAtual.marcas.map((m) => ({
+        nome: m.nome,
+        total: m.total,
+      })),
+      paisNome: est.pais ? nomePaisExclusivo(est.pais) : null,
+      comModelo: est.comModelo,
+      url: window.location.href,
+    });
   });
 
   ligarLimpar();

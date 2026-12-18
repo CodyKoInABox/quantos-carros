@@ -3,6 +3,7 @@ import {
   botaoCopiarResumo,
   conectarCopiarResumo,
   resumoTextoBrasil,
+  resumoTextoExclusivos,
   resumoTextoMarca,
   resumoTextoModelo,
   resumoTextoMunicipio,
@@ -277,6 +278,125 @@ describe("resumoTextoMarca", () => {
     expect(texto).toContain("1 modelo · em 2 municípios");
     expect(texto).not.toContain("1 modelos");
     expect(texto).not.toContain("Idade média");
+  });
+});
+
+describe("resumoTextoExclusivos", () => {
+  const marcasCarros = [
+    { nome: "Ferrari", total: 500 },
+    { nome: "Lamborghini", total: 400 },
+    { nome: "Porsche", total: 300 },
+    { nome: "McLaren", total: 50 },
+  ];
+  const marcasMotos = [
+    { nome: "Ducati", total: 1200 },
+    { nome: "Triumph", total: 800 },
+    { nome: "Harley-Davidson", total: 600 },
+  ];
+
+  it("monta resumo de Carros exclusivos sem misturar motos", () => {
+    const texto = resumoTextoExclusivos({
+      tipo: "carros",
+      mes: "2026-10",
+      totalVeiculos: 1250,
+      totalMarcas: 4,
+      marcas: marcasCarros,
+      url: "https://exemplo.test/#/exclusivos",
+    });
+    expect(texto).toContain("Carros exclusivos no Brasil (outubro de 2026)");
+    expect(texto).not.toContain("Motos exclusivas");
+    expect(texto).not.toContain("Ducati");
+    expect(texto).toContain("1.250 veículos · 4 marcas");
+    expect(texto).toContain(
+      "Top: Ferrari (500) · Lamborghini (400) · Porsche (300)",
+    );
+    expect(texto).not.toContain("McLaren");
+    expect(texto.endsWith("https://exemplo.test/#/exclusivos")).toBe(true);
+    const linhas = texto.split("\n");
+    expect(linhas.length).toBeGreaterThanOrEqual(4);
+    expect(linhas.length).toBeLessThanOrEqual(6);
+  });
+
+  it("monta resumo de Motos exclusivas sem misturar carros", () => {
+    const texto = resumoTextoExclusivos({
+      tipo: "motos",
+      mes: "2026-10",
+      totalVeiculos: 2600,
+      totalMarcas: 3,
+      marcas: marcasMotos,
+      url: "https://exemplo.test/#/exclusivos?cat=motos-exclusivas",
+    });
+    expect(texto).toContain("Motos exclusivas no Brasil (outubro de 2026)");
+    expect(texto).not.toContain("Carros exclusivos");
+    expect(texto).not.toContain("Ferrari");
+    expect(texto).toContain("2.600 veículos · 3 marcas");
+    expect(texto).toContain(
+      "Top: Ducati (1.200) · Triumph (800) · Harley-Davidson (600)",
+    );
+    expect(texto).toContain(
+      "https://exemplo.test/#/exclusivos?cat=motos-exclusivas",
+    );
+  });
+
+  it("inclui país filtrado no título", () => {
+    const texto = resumoTextoExclusivos({
+      tipo: "carros",
+      mes: "2026-10",
+      totalVeiculos: 900,
+      totalMarcas: 2,
+      marcas: [
+        { nome: "Ferrari", total: 500 },
+        { nome: "Lamborghini", total: 400 },
+      ],
+      paisNome: "Itália",
+      url: "https://exemplo.test/#/exclusivos?pais=italia",
+    });
+    expect(texto).toContain("Carros exclusivos da Itália (outubro de 2026)");
+    expect(texto).not.toContain("no Brasil");
+    expect(texto).toContain("900 veículos · 2 marcas");
+    expect(texto).toContain("Top: Ferrari (500) · Lamborghini (400)");
+    expect(texto).toContain("https://exemplo.test/#/exclusivos?pais=italia");
+  });
+
+  it('indica quando ?com_modelo=1 (sem "Sem modelo informado")', () => {
+    const texto = resumoTextoExclusivos({
+      tipo: "motos",
+      mes: "2026-05",
+      totalVeiculos: 100,
+      totalMarcas: 1,
+      marcas: [{ nome: "Ducati", total: 100 }],
+      comModelo: true,
+      url: "https://exemplo.test/#/exclusivos?cat=motos-exclusivas&com_modelo=1",
+    });
+    expect(texto).toContain(
+      'Motos exclusivas no Brasil (maio de 2026, sem "Sem modelo informado")',
+    );
+    expect(texto).toContain("100 veículos · 1 marca");
+    expect(texto).not.toContain("1 marcas");
+    expect(texto).toContain(
+      "https://exemplo.test/#/exclusivos?cat=motos-exclusivas&com_modelo=1",
+    );
+  });
+
+  it("combina país e ?com_modelo=1 e inclui a URL", () => {
+    const texto = resumoTextoExclusivos({
+      tipo: "carros",
+      mes: "2026-10",
+      totalVeiculos: 42,
+      totalMarcas: 1,
+      marcas: [{ nome: "Ferrari", total: 42 }],
+      paisNome: "Itália",
+      comModelo: true,
+      url: "https://exemplo.test/#/exclusivos?pais=italia&com_modelo=1",
+    });
+    expect(texto).toContain(
+      'Carros exclusivos da Itália (outubro de 2026, sem "Sem modelo informado")',
+    );
+    expect(
+      texto.endsWith(
+        "https://exemplo.test/#/exclusivos?pais=italia&com_modelo=1",
+      ),
+    ).toBe(true);
   });
 });
 
