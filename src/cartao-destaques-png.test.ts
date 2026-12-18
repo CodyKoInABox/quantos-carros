@@ -149,6 +149,7 @@ function baseDestaques(
     ],
     carga: [re("5103403", "Cuiabá", "MT", 22.8)],
     misto: [re("5208707", "Goiânia", "GO", 18.5)],
+    tracao: [re("5103403", "Cuiabá", "MT", 4.2)],
     alienacaoFiduciaria: [re("1504901", "Muaná", "PA", 79.9)],
     restricaoJudicial: [re("5300108", "Brasília", "DF", 2.6)],
     restricaoRouboFurto: [re("3304557", "Rio de Janeiro", "RJ", 1.2)],
@@ -525,7 +526,7 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
     );
   });
 
-  it("perfil-restricoes: alta potência, coleção, carga, mistos", () => {
+  it("perfil-restricoes: alta potência, coleção, carga, mistos (tração é o 5º)", () => {
     const cartao = cartaoTema("perfil-restricoes");
     expect(cartao.titulo).toContain("Perfil e restrições");
     expect(cartao.blocos.map((b) => b.rotulo)).toEqual([
@@ -735,6 +736,42 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "diesel"),
     ).toBe("quantos-carros-destaques-brasil-diesel.png");
+  });
+
+  it("busca tracao: bloco do cartão de veículos de tração", () => {
+    const especieMapa = ler<MapaDim>("dim/mapa/especie.json");
+    const metaEsp = ler<{
+      dimensoes: { especie: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comEsp = montarDestaques(dados, {
+      ...extras,
+      especie: {
+        mapa: especieMapa,
+        categorias: metaEsp.dimensoes.especie.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "tracao",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comEsp,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "tracao",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "tracao"');
+    expect(cartao.consulta).toBe("tracao");
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais tração (%)");
+    expect(cartao.blocos[0]!.cidade).toMatch(/\([A-Z]{2}\)$/);
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "tracao"),
+    ).toBe("quantos-carros-destaques-brasil-tracao.png");
   });
 
   it("busca roubo: bloco do cartão de restrição por roubo/furto", () => {
