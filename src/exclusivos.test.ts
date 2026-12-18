@@ -93,6 +93,7 @@ import {
   ehColunaOrdemEstadosExclusivos,
   direcaoInicialOrdemEstadosExclusivos,
   filtrarCidadesExclusivos,
+  nomeArquivoCsvExclusivosGeo,
   ORDEM_ESTADOS_EXCLUSIVOS_PADRAO,
   ordenarLinhasCidadesExclusivos,
   ordenarLinhasEstadosExclusivos,
@@ -1954,6 +1955,180 @@ describe("nomeArquivoCsvModelosExclusivos", () => {
     ).toBe(
       "quantos-carros-exclusivos-modelos-alto-luxo-reino-unido-raras-phantom-2026-03.csv",
     );
+  });
+
+  it("busca omitida/vazia/só espaços: retrocompatível; acentos e extras", () => {
+    expect(
+      nomeArquivoCsvModelosExclusivos(estado({ busca: "" }), "2026-01"),
+    ).toBe("quantos-carros-exclusivos-modelos-2026-01.csv");
+    expect(
+      nomeArquivoCsvModelosExclusivos(estado({ busca: "   " }), "2026-01"),
+    ).toBe("quantos-carros-exclusivos-modelos-2026-01.csv");
+    expect(
+      nomeArquivoCsvModelosExclusivos(
+        estado({ busca: "  São José  " }),
+        "2026-01",
+      ),
+    ).toBe("quantos-carros-exclusivos-modelos-sao-jose-2026-01.csv");
+    expect(
+      nomeArquivoCsvModelosExclusivos(
+        estado({ categoria: "motos-exclusivas", busca: "Ducati!" }),
+        "2026-01",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-modelos-motos-exclusivas-ducati-2026-01.csv",
+    );
+    expect(
+      nomeArquivoCsvModelosExclusivos(
+        estado({
+          categoria: "superesportivos",
+          pais: "italia",
+          comModelo: true,
+          busca: "  488 GTB  ",
+        }),
+        "2026-02",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-modelos-superesportivos-italia-com-modelo-488-gtb-2026-02.csv",
+    );
+  });
+
+  it("carros e motos exclusivas nunca se misturam no nome do CSV", () => {
+    expect(
+      nomeArquivoCsvModelosExclusivos(
+        estado({ categoria: "superesportivos", busca: "ferrari" }),
+        "2026-01",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-modelos-superesportivos-ferrari-2026-01.csv",
+    );
+    expect(
+      nomeArquivoCsvModelosExclusivos(
+        estado({ categoria: "motos-exclusivas", busca: "ducati" }),
+        "2026-01",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-modelos-motos-exclusivas-ducati-2026-01.csv",
+    );
+    expect(
+      nomeArquivoCsvModelosExclusivos(
+        estado({ categoria: "superesportivos", busca: "ferrari" }),
+        "2026-01",
+      ),
+    ).not.toContain("motos-exclusivas");
+    expect(
+      nomeArquivoCsvModelosExclusivos(
+        estado({ categoria: "motos-exclusivas", busca: "ducati" }),
+        "2026-01",
+      ),
+    ).not.toContain("superesportivos");
+  });
+});
+
+describe("nomeArquivoCsvExclusivosGeo (busca da tabela de cidades)", () => {
+  const estado = (
+    parcial: Partial<EstadoExclusivos> = {},
+  ): EstadoExclusivos => ({
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    ...parcial,
+  });
+
+  it("sem busca: idêntico ao comportamento anterior", () => {
+    expect(nomeArquivoCsvExclusivosGeo(estado(), "total", "2026-01")).toBe(
+      "quantos-carros-exclusivos-geo-total-2026-01.csv",
+    );
+    expect(nomeArquivoCsvExclusivosGeo(estado(), "qtd", "2026-01", "")).toBe(
+      "quantos-carros-exclusivos-geo-total-2026-01.csv",
+    );
+    expect(
+      nomeArquivoCsvExclusivosGeo(estado(), "por100mil", "2026-01", "   "),
+    ).toBe("quantos-carros-exclusivos-geo-por100mil-2026-01.csv");
+  });
+
+  it("inclui slug da busca com acentos, espaços e combinação país/ordem", () => {
+    expect(
+      nomeArquivoCsvExclusivosGeo(estado(), "total", "2026-01", "  São José  "),
+    ).toBe("quantos-carros-exclusivos-geo-total-sao-jose-2026-01.csv");
+    expect(
+      nomeArquivoCsvExclusivosGeo(estado(), "nome", "2026-01", "Campinas"),
+    ).toBe("quantos-carros-exclusivos-geo-nome-campinas-2026-01.csv");
+    expect(
+      nomeArquivoCsvExclusivosGeo(
+        estado({ categoria: "superesportivos", pais: "italia" }),
+        "por100mil",
+        "2026-02",
+        "Florianópolis!",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-geo-por100mil-superesportivos-italia-florianopolis-2026-02.csv",
+    );
+    expect(
+      nomeArquivoCsvExclusivosGeo(
+        estado({
+          categoria: "alto-luxo",
+          pais: "reino-unido",
+          raras: true,
+        }),
+        "qtd",
+        "2026-03",
+        "SP",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-geo-total-alto-luxo-reino-unido-raras-sp-2026-03.csv",
+    );
+  });
+
+  it("carros e motos exclusivas nunca se misturam no CSV geo", () => {
+    expect(
+      nomeArquivoCsvExclusivosGeo(
+        estado({ categoria: "superesportivos" }),
+        "total",
+        "2026-01",
+        "curitiba",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-geo-total-superesportivos-curitiba-2026-01.csv",
+    );
+    expect(
+      nomeArquivoCsvExclusivosGeo(
+        estado({ categoria: "motos-exclusivas" }),
+        "total",
+        "2026-01",
+        "curitiba",
+      ),
+    ).toBe(
+      "quantos-carros-exclusivos-geo-total-motos-exclusivas-curitiba-2026-01.csv",
+    );
+  });
+});
+
+describe("CSV das sub-tabelas filtráveis em pagina-exclusivos", () => {
+  const src = readFileSync(
+    new URL("./pagina-exclusivos.ts", import.meta.url),
+    "utf8",
+  );
+
+  it("passa buscaCidades / buscaModelos ao nome do CSV", () => {
+    expect(src).toContain("data-exc-geo-csv");
+    expect(src).toContain("data-exc-modelos-csv");
+    expect(src).toContain("data-exc-cidades-busca");
+    expect(src).toContain("data-exc-modelos-busca");
+    expect(src).toContain("buscaCidades");
+    expect(src).toContain("buscaModelos");
+    expect(src).toMatch(
+      /nomeArquivoCsvExclusivosGeo\(\s*estado,\s*ordemCidades\.coluna,\s*mesCsv,\s*buscaCidades,/,
+    );
+    expect(src).toMatch(
+      /nomeArquivoCsvModelosExclusivos\(\s*\{\s*\.\.\.est,\s*busca:\s*buscaModelos\s*\},\s*mesCsv,/,
+    );
+  });
+
+  it("0 linhas no filtro: desabilita CSV e reabilita ao limpar/alterar", () => {
+    expect(filtrarCidadesExclusivos([], "xyzzy")).toEqual([]);
+    expect(src).toContain('todasCidades.length === 0 ? " disabled"');
+    expect(src).toContain('ordenados.length === 0 ? " disabled"');
+    expect(src).toContain("todasCidades.length > 0 || filtrandoCid");
+    expect(src).toContain("ordenados.length > 0 || filtrando");
   });
 });
 
