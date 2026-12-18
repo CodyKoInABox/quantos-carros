@@ -22,6 +22,7 @@ import {
   SLUG_PRETOS_PRESET,
   SLUG_ROUBO_FURTO_PRESET,
   SLUG_SEM_RESTRICAO_PRESET,
+  SLUG_VERMELHOS_PRESET,
   presetAtivo,
   presetPorId,
 } from "./presets-mapa";
@@ -38,8 +39,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 22 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(22);
+  it("tem 23 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(23);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -65,6 +66,7 @@ describe("PRESETS_MAPA", () => {
       "brancos",
       "pretos",
       "prata",
+      "vermelhos",
     ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
@@ -611,6 +613,40 @@ describe("PRESETS_MAPA", () => {
       "prata",
     );
   });
+
+  it("vermelhos usa cor + slug vermelha", () => {
+    expect(DIMENSOES_MAPA).toContain("cor");
+    expect(metaDim.mapa).toContain("cor");
+    expect(SLUG_VERMELHOS_PRESET).toBe("vermelha");
+    const cats = metaDim.dimensoes.cor?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_VERMELHOS_PRESET)).toBe(true);
+    const vermelha = cats.find((c) => c.slug === SLUG_VERMELHOS_PRESET)!;
+    expect(vermelha.rotulo).toBe("Vermelha");
+
+    const p = presetPorId("vermelhos")!;
+    expect(p.rotulo).toBe("Vermelhos (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_VERMELHOS_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=cor");
+    expect(qs).toContain(`valor=${SLUG_VERMELHOS_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "cor",
+      valor: SLUG_VERMELHOS_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "vermelhos",
+    );
+  });
 });
 
 describe("presetAtivo", () => {
@@ -876,6 +912,24 @@ describe("presetAtivo", () => {
     expect(presetPorId("prata")).not.toBe(presetPorId("pretos"));
   });
 
+  it("reconhece vermelhos sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_VERMELHOS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("vermelhos");
+    expect(presetPorId("vermelhos")?.id).toBe("vermelhos");
+    expect(presetPorId("vermelhos")).not.toBe(presetPorId("brancos"));
+    expect(presetPorId("vermelhos")).not.toBe(presetPorId("pretos"));
+    expect(presetPorId("vermelhos")).not.toBe(presetPorId("prata"));
+  });
+
   it("volta null para combinações customizadas", () => {
     expect(
       presetAtivo({
@@ -1024,7 +1078,7 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "cor", valor: "vermelha" },
+          dimensao: { dim: "cor", valor: "azul" },
         },
         periodo: PERIODO_ATUAL,
       }),
