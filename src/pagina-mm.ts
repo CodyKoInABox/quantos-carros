@@ -14,6 +14,7 @@ import {
 } from "./format";
 import { esc } from "./html";
 import { lerFavoritos } from "./favoritos";
+import { normalizar } from "./busca";
 import { montarLista } from "./lista";
 import type { LinhaLista } from "./lista";
 import {
@@ -23,6 +24,7 @@ import {
   csvRegioesMM,
   direcaoPadraoColunaGeoMM,
   ehColunaOrdemGeoMM,
+  ehColunaOrdemModelosMM,
   linkCompararTopCidadesMM,
   linkCompararTopModelos,
   linhaGeoDeGrupo,
@@ -30,14 +32,17 @@ import {
   montarGeografia,
   nomeArquivoCsvRegioesMM,
   ORDEM_GEO_MM_PADRAO,
+  ORDEM_MODELOS_MM_PADRAO,
   ORDENS_GRUPOS_MM,
   ordemGruposDeGeoMM,
   ordenarGruposMM,
   ordenarGruposPorGeoMM,
+  ordenarLinhasModelosMM,
   ordenarRegioesMM,
   ordenarRegioesPorGeoMM,
   porUf,
   proximaOrdemGeoMM,
+  proximaOrdemModelosMM,
   rotuloCompararTopCidadesMM,
   rotuloCompararTopEstadosMM,
   rotuloCompararTopModelos,
@@ -50,9 +55,12 @@ import {
 import type {
   CidadeNoRanking,
   ColunaOrdemGeoMM,
+  ColunaOrdemModelosMM,
   EstadoOrdemGeoMM,
+  EstadoOrdemModelosMM,
   Geografia,
   Grupo,
+  LinhaModeloMarcaMM,
   OrdemGruposMM,
   RegiaoMM,
 } from "./mm-geo";
@@ -847,15 +855,18 @@ function ligarListas(
   },
 ): void {
   ligarOrdenacaoEstados(el, c, !!opcoes.comModelo);
+  ligarOrdenacaoModelos(el, c, !!opcoes.comModelo);
   ligarCsvRegioes(el, c, opcoes);
   for (const det of el.querySelectorAll<HTMLDetailsElement>(
     "details.lista-completa",
   )) {
     det.addEventListener("toggle", () => {
       if (!det.open || det.dataset.montada) return;
+      const tipo = det.dataset.lista;
+      // Modelos: montagem e ordem ficam em ligarOrdenacaoModelos.
+      if (tipo === "modelos") return;
       det.dataset.montada = "1";
       const corpo = det.querySelector<HTMLElement>(".lista-corpo")!;
-      const tipo = det.dataset.lista;
       if (tipo === "cidades") {
         const favoritos = new Set(lerFavoritos());
         const linhas: LinhaLista[] = c.cidades.map((x) => ({
@@ -909,19 +920,6 @@ function ligarListas(
             ],
           },
         );
-      } else if (tipo === "modelos") {
-        const comModelo = lerComModeloDoHash(window.location.hash);
-        const vis = modelosDaMarcaVisiveis(c, comModelo);
-        montarLista(corpo, linhasModelos(c, vis.modelos, vis.total), {
-          id: "lista-modelos-marca",
-          rotuloBusca: "Buscar modelo",
-          cabecalho: cabecalhoModelos(),
-          ordens: [
-            { chave: "qtd", rotulo: "Quantidade" },
-            { chave: "nome", rotulo: "Nome (A–Z)", crescente: true },
-            { chave: "idade", rotulo: "Mais velhos" },
-          ],
-        });
       }
     });
   }
@@ -929,8 +927,43 @@ function ligarListas(
 
 // ---------- marca ----------
 
-function cabecalhoModelos(): string {
-  return `<tr><th scope="col">Modelo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% da marca</th><th scope="col" class="num">Idade média</th><th scope="col" class="num">Ano mais comum</th></tr>`;
+function botaoOrdemModelos(
+  coluna: ColunaOrdemModelosMM,
+  atual: EstadoOrdemModelosMM,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = atual.coluna === coluna;
+  const aria = ativo
+    ? atual.direcao === "asc"
+      ? "ascending"
+      : "descending"
+    : "none";
+  const classes = [numerico ? "num" : "", ativo ? "mm-col-ordenada" : ""]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    `<th scope="col"${classes ? ` class="${classes}"` : ""} aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar mm-modelos-ordenar${numerico ? "" : " mm-modelos-ordenar-nome"}${ativo ? " ativo" : ""}" data-mm-modelos-ordem="${coluna}" aria-description="Ordenável">${esc(rotulo)}${
+      ativo
+        ? ` <span aria-hidden="true">${atual.direcao === "asc" ? "▲" : "▼"}</span>`
+        : ""
+    }</button></th>`
+  );
+}
+
+function cabecalhoModelos(
+  ordem: EstadoOrdemModelosMM = ORDEM_MODELOS_MM_PADRAO,
+): string {
+  return (
+    `<tr>` +
+    botaoOrdemModelos("nome", ordem, "Modelo", false) +
+    botaoOrdemModelos("qtd", ordem, "Quantidade") +
+    botaoOrdemModelos("pct", ordem, "% da marca") +
+    botaoOrdemModelos("idade", ordem, "Idade média") +
+    botaoOrdemModelos("ano", ordem, "Ano mais comum") +
+    `</tr>`
+  );
 }
 
 function modelosDaMarcaVisiveis(
@@ -963,19 +996,34 @@ function modelosDaMarcaVisiveis(
   };
 }
 
-function linhasModelos(
+/** Linha de UI + dados normalizados para ordenar a tabela de modelos. */
+interface LinhaModeloUi {
+  sort: LinhaModeloMarcaMM;
+  html: string;
+  busca: string;
+}
+
+function linhasModelosUi(
   c: Ctx,
   modelos: ModeloDaMarca[],
   totalBase: number,
-): LinhaLista[] {
+): LinhaModeloUi[] {
   if (!modelos.length) return [];
   const marca = c.indice.marcas[c.indice.modelos[modelos[0]!.modelo]!.marca]!;
   return modelos.map((m) => {
     const mod = c.indice.modelos[m.modelo]!;
     const r = resumirAnos(m.anos, c.anoRef);
+    const sort: LinhaModeloMarcaMM = {
+      id: mod.slug,
+      nome: mod.nome,
+      qtd: mod.total,
+      pct: totalBase > 0 ? mod.total / totalBase : 0,
+      idade: r.idadeMedia,
+      ano: r.anoMaisComum,
+    };
     return {
+      sort,
       busca: mod.nome,
-      ordem: { qtd: mod.total, nome: mod.nome, idade: r.idadeMedia ?? -1 },
       html:
         `<tr><th scope="row"><span data-foto-mini="${chaveModelo(c.indice, m.modelo)}"></span><a href="${hashModelo(marca.slug, mod.slug)}">${esc(mod.nome)}</a></th><td class="num">${formatarInteiro(mod.total)}</td>` +
         `<td class="num" data-rotulo="% da marca">${pct(mod.total, totalBase)}</td>` +
@@ -985,22 +1033,29 @@ function linhasModelos(
   });
 }
 
+function modelosOrdenadosUi(
+  linhas: readonly LinhaModeloUi[],
+  ordem: EstadoOrdemModelosMM,
+): LinhaModeloUi[] {
+  const porId = new Map(linhas.map((l) => [l.sort.id, l]));
+  return ordenarLinhasModelosMM(
+    linhas.map((l) => l.sort),
+    ordem,
+  ).map((s) => porId.get(s.id)!);
+}
+
 function secaoModelosDaMarca(c: Ctx, comModelo: boolean): string {
   if (!c.alvo.modelos.length) return "";
   const marca =
     c.indice.marcas[c.indice.modelos[c.alvo.modelos[0]!.modelo]!.marca]!;
   const vis = modelosDaMarcaVisiveis(c, comModelo);
-  const topModelos = vis.modelos
-    .slice()
-    .sort(
-      (a, b) =>
-        c.indice.modelos[b.modelo]!.total - c.indice.modelos[a.modelo]!.total,
-    )
-    .map((m) => ({ slug: c.indice.modelos[m.modelo]!.slug }));
-  const comparar = linkCompararTopModelos(marca.slug, topModelos);
-  const linhas = linhasModelos(c, vis.modelos, vis.total).sort(
-    (a, b) => (b.ordem.qtd as number) - (a.ordem.qtd as number),
+  const ordem = ORDEM_MODELOS_MM_PADRAO;
+  const linhas = modelosOrdenadosUi(
+    linhasModelosUi(c, vis.modelos, vis.total),
+    ordem,
   );
+  const topModelos = linhas.slice(0, 3).map((l) => ({ slug: l.sort.id }));
+  const comparar = linkCompararTopModelos(marca.slug, topModelos);
   const filtro =
     vis.qtdIgnorados > 0
       ? `<label class="rm-favoritas"><input type="checkbox" id="mm-com-modelo"` +
@@ -1016,14 +1071,14 @@ function secaoModelosDaMarca(c: Ctx, comModelo: boolean): string {
         `</p>`
       : "";
   return (
-    `<section class="secao"><h3>Modelos da marca</h3>` +
+    `<section class="secao" data-mm-modelos-secao><h3>Modelos da marca</h3>` +
     (filtro ? `<div class="lista-controles">${filtro}</div>` : "") +
     nota +
     (comparar
-      ? `<p class="municipio-comparar mm-comparar-modelos"><a class="cmp-link-cidade" href="${esc(comparar)}">${esc(rotuloCompararTopModelos(topModelos.length))}</a></p>`
-      : "") +
+      ? `<p class="municipio-comparar mm-comparar-modelos"><a class="cmp-link-cidade" data-mm-modelos-comparar href="${esc(comparar)}">${esc(rotuloCompararTopModelos(topModelos.length))}</a></p>`
+      : `<p class="municipio-comparar mm-comparar-modelos"><a class="cmp-link-cidade" data-mm-modelos-comparar hidden href="#"></a></p>`) +
     (linhas.length
-      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead>${cabecalhoModelos()}</thead><tbody>` +
+      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes" data-mm-modelos-tabela><thead>${cabecalhoModelos(ordem)}</thead><tbody>` +
         linhas
           .slice(0, 15)
           .map((l) => l.html)
@@ -1031,10 +1086,172 @@ function secaoModelosDaMarca(c: Ctx, comModelo: boolean): string {
         `</tbody></table></div>` +
         (linhas.length > 15
           ? `<details class="lista-completa" data-lista="modelos"><summary>Ver todos os ${formatarInteiro(linhas.length)} modelos</summary><div class="lista-corpo"></div></details>`
-          : "")
+          : "") +
+        `<p class="nota">Clique no título de uma coluna para ordenar (de novo para inverter). A busca em &quot;Ver todos&quot; e o Baixar CSV da página seguem a ordem ativa.</p>`
       : `<p class="nota">Nenhum modelo com nome definido neste recorte.</p>`) +
     `</section>`
   );
+}
+
+/** Lista completa de modelos com busca e a mesma ordenação clicável da tabela. */
+function montarListaModelosMarca(
+  el: HTMLElement,
+  linhas: readonly LinhaModeloUi[],
+  getOrdem: () => EstadoOrdemModelosMM,
+  onOrdem: (ordem: EstadoOrdemModelosMM, foco?: ColunaOrdemModelosMM) => void,
+): void {
+  const id = "lista-modelos-marca";
+  const passo = 100;
+  el.innerHTML =
+    `<div class="lista-controles">` +
+    `<label class="sr-only" for="${id}-busca">Buscar modelo</label>` +
+    `<input id="${id}-busca" type="search" placeholder="Buscar modelo…" autocomplete="off" />` +
+    `</div>` +
+    `<p class="nota" id="${id}-contagem" aria-live="polite"></p>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes" data-mm-modelos-lista><thead></thead><tbody></tbody></table></div>` +
+    `<button type="button" class="botao-mais" hidden>Mostrar mais</button>`;
+  const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`)!;
+  const thead = el.querySelector("thead")!;
+  const tbody = el.querySelector("tbody")!;
+  const contagem = el.querySelector<HTMLElement>(`#${id}-contagem`)!;
+  const mais = el.querySelector<HTMLButtonElement>(".botao-mais")!;
+  let atuais: LinhaModeloUi[] = [];
+  let mostradas = 0;
+
+  const mostrarMais = () => {
+    const prox = atuais.slice(mostradas, mostradas + passo);
+    tbody.insertAdjacentHTML("beforeend", prox.map((l) => l.html).join(""));
+    mostradas += prox.length;
+    mais.hidden = mostradas >= atuais.length;
+    mais.textContent = `Mostrar mais (${(atuais.length - mostradas).toLocaleString("pt-BR")} restantes)`;
+  };
+
+  const atualizar = (manterFoco?: ColunaOrdemModelosMM) => {
+    const ordem = getOrdem();
+    const q = normalizar(busca.value);
+    const filtradas = q
+      ? linhas.filter((l) => normalizar(l.busca).includes(q))
+      : [...linhas];
+    atuais = modelosOrdenadosUi(filtradas, ordem);
+    thead.innerHTML = cabecalhoModelos(ordem);
+    tbody.innerHTML = "";
+    mostradas = 0;
+    contagem.textContent = q
+      ? `${atuais.length.toLocaleString("pt-BR")} de ${linhas.length.toLocaleString("pt-BR")} encontrados`
+      : `${linhas.length.toLocaleString("pt-BR")} no total`;
+    mostrarMais();
+    if (manterFoco)
+      el.querySelector<HTMLButtonElement>(
+        `.mm-modelos-ordenar[data-mm-modelos-ordem="${manterFoco}"]`,
+      )?.focus({ preventScroll: true });
+  };
+
+  busca.addEventListener("input", () => atualizar());
+  mais.addEventListener("click", mostrarMais);
+  el.addEventListener("click", (ev) => {
+    const b = (ev.target as Element | null)?.closest?.(".mm-modelos-ordenar");
+    if (!b || !el.contains(b)) return;
+    const col = b.getAttribute("data-mm-modelos-ordem") ?? "";
+    if (!ehColunaOrdemModelosMM(col)) return;
+    onOrdem(proximaOrdemModelosMM(getOrdem(), col), col);
+  });
+  (
+    el as HTMLElement & { _mmModelosAtualizar?: typeof atualizar }
+  )._mmModelosAtualizar = atualizar;
+  atualizar();
+}
+
+function ligarOrdenacaoModelos(
+  el: HTMLElement,
+  c: Ctx,
+  comModelo: boolean,
+): void {
+  const secao = el.querySelector<HTMLElement>("[data-mm-modelos-secao]");
+  if (!secao) return;
+  const tabela = secao.querySelector<HTMLTableElement>(
+    "[data-mm-modelos-tabela]",
+  );
+  if (!tabela) return;
+  const thead = tabela.tHead;
+  const tbody = tabela.tBodies[0];
+  if (!thead || !tbody) return;
+
+  const marca =
+    c.indice.marcas[c.indice.modelos[c.alvo.modelos[0]!.modelo]!.marca]!;
+  const vis = modelosDaMarcaVisiveis(c, comModelo);
+  const linhas = linhasModelosUi(c, vis.modelos, vis.total);
+  let ordem: EstadoOrdemModelosMM = { ...ORDEM_MODELOS_MM_PADRAO };
+  const linkComparar = secao.querySelector<HTMLAnchorElement>(
+    "[data-mm-modelos-comparar]",
+  );
+  const det = secao.querySelector<HTMLDetailsElement>(
+    'details.lista-completa[data-lista="modelos"]',
+  );
+  const corpo = det?.querySelector<HTMLElement>(".lista-corpo") ?? null;
+
+  const aplicar = (manterFoco?: ColunaOrdemModelosMM) => {
+    const ordenadas = modelosOrdenadosUi(linhas, ordem);
+    thead.innerHTML = cabecalhoModelos(ordem);
+    tbody.innerHTML = ordenadas
+      .slice(0, 15)
+      .map((l) => l.html)
+      .join("");
+
+    if (linkComparar) {
+      const top = ordenadas.slice(0, 3).map((l) => ({ slug: l.sort.id }));
+      const href = linkCompararTopModelos(marca.slug, top);
+      if (href) {
+        linkComparar.href = href;
+        linkComparar.textContent = rotuloCompararTopModelos(top.length);
+        linkComparar.hidden = false;
+      } else {
+        linkComparar.hidden = true;
+      }
+    }
+
+    if (corpo && det?.dataset.montada === "1") {
+      const atualizar = (
+        corpo as HTMLElement & {
+          _mmModelosAtualizar?: (foco?: ColunaOrdemModelosMM) => void;
+        }
+      )._mmModelosAtualizar;
+      atualizar?.(manterFoco);
+    }
+
+    if (manterFoco)
+      secao
+        .querySelector<HTMLButtonElement>(
+          `[data-mm-modelos-tabela] .mm-modelos-ordenar[data-mm-modelos-ordem="${manterFoco}"]`,
+        )
+        ?.focus({ preventScroll: true });
+  };
+
+  const setOrdem = (
+    prox: EstadoOrdemModelosMM,
+    foco?: ColunaOrdemModelosMM,
+  ) => {
+    ordem = prox;
+    aplicar(foco);
+  };
+
+  secao.addEventListener("click", (ev) => {
+    const b = (ev.target as Element | null)?.closest?.(".mm-modelos-ordenar");
+    if (!b || !tabela.contains(b)) return;
+    const col = b.getAttribute("data-mm-modelos-ordem") ?? "";
+    if (!ehColunaOrdemModelosMM(col)) return;
+    setOrdem(proximaOrdemModelosMM(ordem, col), col);
+  });
+
+  det?.addEventListener("toggle", () => {
+    if (!det.open || !corpo || det.dataset.montada) return;
+    det.dataset.montada = "1";
+    montarListaModelosMarca(
+      corpo,
+      linhas,
+      () => ordem,
+      (prox, foco) => setOrdem(prox, foco),
+    );
+  });
 }
 
 /** Botão "Comparar com outra marca/outro modelo", logo abaixo do cabeçalho. */
