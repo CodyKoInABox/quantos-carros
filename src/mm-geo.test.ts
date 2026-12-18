@@ -1,22 +1,27 @@
 import { describe, expect, it } from "vitest";
 import {
+  agregarRegioesDeUfs,
   agrupar,
   cidadesDoRanking,
   linkCompararTopCidadesMM,
   linkCompararTopEstadosMM,
   linkCompararTopModelos,
+  linkCompararTopRegioesMM,
   montarGeografia,
   ORDENS_GRUPOS_MM,
   ordenarGruposMM,
+  ordenarRegioesMM,
   porRegiao,
   porUf,
   rotuloCompararTopCidadesMM,
   rotuloCompararTopEstadosMM,
   rotuloCompararTopModelos,
+  rotuloCompararTopRegioesMM,
   somarCidades,
   valorBarraGrupoMM,
+  valorBarraRegiaoMM,
 } from "./mm-geo";
-import type { Grupo } from "./mm-geo";
+import type { Grupo, RegiaoMM } from "./mm-geo";
 
 const dados = {
   municipios: {
@@ -342,5 +347,226 @@ describe("linkCompararTopCidadesMM", () => {
       n: 3,
     });
     expect(rotuloCompararTopCidadesMM(4)).toBe("Comparar top 3");
+  });
+});
+
+describe("agregarRegioesDeUfs", () => {
+  const ufs = [
+    g("SP", 60, 600, 12_000), // Sudeste
+    g("RJ", 40, 400, 8_000), // Sudeste
+    g("PR", 20, 200, 4_000), // Sul
+    g("BA", 10, 100, 2_000), // Nordeste
+    g("AM", 0, 50, 1_000), // Norte zerada na marca
+    g("GO", 0, 80, 1_500), // Centro-Oeste zerada na marca
+  ];
+  const totalAlvo = 130; // 60+40+20+10
+
+  it("sempre devolve as 5 regiões, com percentuais e por 100 mil", () => {
+    const r = agregarRegioesDeUfs(ufs, totalAlvo);
+    expect(r).toHaveLength(5);
+    expect(r.map((x) => x.nome)).toEqual([
+      "Sudeste",
+      "Sul",
+      "Nordeste",
+      "Centro-Oeste",
+      "Norte",
+    ]);
+    expect(r[0]).toEqual({
+      nome: "Sudeste",
+      slug: "sudeste",
+      total: 100,
+      populacao: 20_000,
+      frota: 1_000,
+      por100Mil: (100 / 20_000) * 100_000,
+      pct: 100 / 130,
+    });
+    expect(r[1]).toMatchObject({
+      nome: "Sul",
+      slug: "sul",
+      total: 20,
+      populacao: 4_000,
+      frota: 200,
+      por100Mil: 500,
+      pct: 20 / 130,
+    });
+    expect(r[2]).toMatchObject({
+      nome: "Nordeste",
+      total: 10,
+      por100Mil: 500,
+      pct: 10 / 130,
+    });
+  });
+
+  it("mantém regiões zeradas com população/frota dos estados", () => {
+    const r = agregarRegioesDeUfs(ufs, totalAlvo);
+    const norte = r.find((x) => x.slug === "norte")!;
+    const co = r.find((x) => x.slug === "centro-oeste")!;
+    expect(norte).toMatchObject({
+      total: 0,
+      populacao: 1_000,
+      frota: 50,
+      por100Mil: 0,
+      pct: 0,
+    });
+    expect(co).toMatchObject({
+      total: 0,
+      populacao: 1_500,
+      frota: 80,
+      por100Mil: 0,
+      pct: 0,
+    });
+  });
+
+  it("com totalAlvo 0, percentuais ficam 0 e ordem é por nome no empate", () => {
+    const soZeros = [
+      g("SP", 0, 10, 100),
+      g("PR", 0, 10, 100),
+      g("BA", 0, 10, 100),
+      g("AM", 0, 10, 100),
+      g("GO", 0, 10, 100),
+    ];
+    const r = agregarRegioesDeUfs(soZeros, 0);
+    expect(
+      r.every((x) => x.total === 0 && x.pct === 0 && x.por100Mil === 0),
+    ).toBe(true);
+    expect(r.map((x) => x.nome)).toEqual([
+      "Centro-Oeste",
+      "Nordeste",
+      "Norte",
+      "Sudeste",
+      "Sul",
+    ]);
+  });
+
+  it("ignora UF desconhecida e não cria região extra", () => {
+    const r = agregarRegioesDeUfs([g("SP", 5, 10, 100), g("XX", 99, 1, 1)], 5);
+    expect(r).toHaveLength(5);
+    expect(r.find((x) => x.slug === "sudeste")!.total).toBe(5);
+    expect(r.reduce((a, x) => a + x.total, 0)).toBe(5);
+  });
+});
+
+describe("ordenarRegioesMM / valorBarraRegiaoMM", () => {
+  const regioes: RegiaoMM[] = [
+    {
+      nome: "Sudeste",
+      slug: "sudeste",
+      total: 100,
+      populacao: 10_000,
+      frota: 1_000,
+      por100Mil: 1_000,
+      pct: 0.5,
+    },
+    {
+      nome: "Sul",
+      slug: "sul",
+      total: 80,
+      populacao: 4_000,
+      frota: 400,
+      por100Mil: 2_000,
+      pct: 0.4,
+    },
+    {
+      nome: "Norte",
+      slug: "norte",
+      total: 20,
+      populacao: 2_000,
+      frota: 100,
+      por100Mil: 1_000,
+      pct: 0.1,
+    },
+  ];
+  const shareBr = 0.1;
+
+  it("ordena por quantidade e por 1.000 hab.", () => {
+    expect(
+      ordenarRegioesMM(regioes, "qtd", shareBr).map((r) => r.slug),
+    ).toEqual(["sudeste", "sul", "norte"]);
+    expect(
+      ordenarRegioesMM(regioes, "por-mil", shareBr).map((r) => r.slug),
+    ).toEqual(["sul", "sudeste", "norte"]);
+  });
+
+  it("barra acompanha a métrica ativa", () => {
+    expect(valorBarraRegiaoMM(regioes[0]!, "qtd", shareBr)).toBe(100);
+    expect(valorBarraRegiaoMM(regioes[1]!, "por-mil", shareBr)).toBe(20);
+  });
+});
+
+describe("linkCompararTopRegioesMM", () => {
+  const regioes: RegiaoMM[] = [
+    {
+      nome: "Sudeste",
+      slug: "sudeste",
+      total: 100,
+      populacao: 1,
+      frota: 1,
+      por100Mil: 1,
+      pct: 0.5,
+    },
+    {
+      nome: "Sul",
+      slug: "sul",
+      total: 50,
+      populacao: 1,
+      frota: 1,
+      por100Mil: 1,
+      pct: 0.25,
+    },
+    {
+      nome: "Nordeste",
+      slug: "nordeste",
+      total: 30,
+      populacao: 1,
+      frota: 1,
+      por100Mil: 1,
+      pct: 0.15,
+    },
+    {
+      nome: "Norte",
+      slug: "norte",
+      total: 0,
+      populacao: 1,
+      frota: 1,
+      por100Mil: 0,
+      pct: 0,
+    },
+    {
+      nome: "Centro-Oeste",
+      slug: "centro-oeste",
+      total: 20,
+      populacao: 1,
+      frota: 1,
+      por100Mil: 1,
+      pct: 0.1,
+    },
+  ];
+
+  it("null com menos de 2 regiões com frota > 0", () => {
+    expect(linkCompararTopRegioesMM([])).toBeNull();
+    expect(
+      linkCompararTopRegioesMM([
+        { ...regioes[0]!, total: 0 },
+        { ...regioes[1]!, total: 0 },
+      ]),
+    ).toBeNull();
+    expect(
+      linkCompararTopRegioesMM([{ ...regioes[0]! }, { ...regioes[3]! }]),
+    ).toBeNull();
+  });
+
+  it("compara top 2 ou 3, ignorando zeradas", () => {
+    expect(
+      linkCompararTopRegioesMM([regioes[0]!, regioes[1]!, regioes[3]!], "qtd"),
+    ).toEqual({
+      href: "#/comparar/regioes?itens=sudeste,sul",
+      n: 2,
+    });
+    expect(linkCompararTopRegioesMM(regioes, "qtd")).toEqual({
+      href: "#/comparar/regioes?itens=sudeste,sul,nordeste",
+      n: 3,
+    });
+    expect(rotuloCompararTopRegioesMM(2)).toBe("Comparar top 2 regiões");
+    expect(rotuloCompararTopRegioesMM(3)).toBe("Comparar top 3 regiões");
   });
 });

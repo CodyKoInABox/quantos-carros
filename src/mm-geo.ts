@@ -1,8 +1,17 @@
 /** Agregações geográficas (município → UF → região → Brasil) para marcas e modelos. Puras. */
 
 import { hashComparar } from "./comparar";
-import { hashCompararEstados, hashCompararMM } from "./comparar-mm-rotas";
+import {
+  hashCompararEstados,
+  hashCompararMM,
+  hashCompararRegioes,
+} from "./comparar-mm-rotas";
 import type { Dados } from "./dados";
+import {
+  REGIOES as REGIOES_UF,
+  regiaoDaUf,
+  type Regiao,
+} from "./regiao-estado";
 
 export const REGIOES: Record<string, string> = {
   "1": "Norte",
@@ -224,6 +233,127 @@ export function linkCompararTopEstadosMM(
 /** Rótulo: "Comparar top 3 estados" ou "Comparar top 2 estados". */
 export function rotuloCompararTopEstadosMM(n: number): string {
   return n >= 3 ? "Comparar top 3 estados" : "Comparar top 2 estados";
+}
+
+/** Região agregada a partir dos totais por UF (marca/modelo). */
+export interface RegiaoMM {
+  nome: string;
+  /** Slug de rota (`regiao.slug`), alinhado a `hashRegiao`. */
+  slug: string;
+  total: number;
+  populacao: number;
+  /** Frota total SENATRAN da região (todos os municípios). */
+  frota: number;
+  /** (total / população) × 100.000; 0 se população for 0. */
+  por100Mil: number;
+  /** Fração do total da marca/modelo no Brasil (0–1). */
+  pct: number;
+}
+
+function regioesBase(): Map<string, { meta: Regiao; g: Grupo }> {
+  const out = new Map<string, { meta: Regiao; g: Grupo }>();
+  for (const r of REGIOES_UF) {
+    out.set(r.slug, {
+      meta: r,
+      g: { chave: r.slug, qtd: 0, frota: 0, populacao: 0, comVeiculo: 0 },
+    });
+  }
+  return out;
+}
+
+/**
+ * Agrega os grupos por UF nas 5 grandes regiões do IBGE.
+ * Sempre devolve as 5 (inclusive com total 0), ordenadas por total decrescente
+ * (desempate por nome). População e frota vêm da soma dos estados já carregados.
+ */
+export function agregarRegioesDeUfs(
+  ufs: readonly Grupo[],
+  totalAlvo: number,
+): RegiaoMM[] {
+  const porSlug = regioesBase();
+  for (const u of ufs) {
+    const reg = regiaoDaUf(u.chave);
+    if (!reg) continue;
+    const slot = porSlug.get(reg.slug);
+    if (!slot) continue;
+    slot.g.qtd += u.qtd;
+    slot.g.frota += u.frota;
+    slot.g.populacao += u.populacao;
+    if (u.qtd > 0) slot.g.comVeiculo += u.comVeiculo;
+  }
+  return [...porSlug.values()]
+    .map(({ meta, g }) => {
+      const populacao = g.populacao;
+      return {
+        nome: meta.nome,
+        slug: meta.slug,
+        total: g.qtd,
+        populacao,
+        frota: g.frota,
+        por100Mil: populacao > 0 ? (g.qtd / populacao) * 100_000 : 0,
+        pct: totalAlvo > 0 ? g.qtd / totalAlvo : 0,
+      };
+    })
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/** Converte região agregada em `Grupo` para reutilizar ordenação/barra. */
+function grupoDeRegiaoMM(r: RegiaoMM): Grupo {
+  return {
+    chave: r.slug,
+    qtd: r.total,
+    frota: r.frota,
+    populacao: r.populacao,
+    comVeiculo: r.total > 0 ? 1 : 0,
+  };
+}
+
+/**
+ * Ordena regiões pela mesma métrica da tabela "Por estado"
+ * (`OrdemGruposMM`).
+ */
+export function ordenarRegioesMM(
+  regioes: readonly RegiaoMM[],
+  ordem: OrdemGruposMM,
+  shareBr: number,
+): RegiaoMM[] {
+  const porSlug = new Map(regioes.map((r) => [r.slug, r]));
+  return ordenarGruposMM(regioes.map(grupoDeRegiaoMM), ordem, {
+    shareBr,
+    nome: (slug) => porSlug.get(slug)?.nome ?? slug,
+  }).map((g) => porSlug.get(g.chave)!);
+}
+
+/** Valor da barra proporcional conforme a métrica ativa (espelha estados). */
+export function valorBarraRegiaoMM(
+  r: RegiaoMM,
+  ordem: OrdemGruposMM,
+  shareBr: number,
+): number {
+  return valorBarraGrupoMM(grupoDeRegiaoMM(r), ordem, shareBr);
+}
+
+/**
+ * Link do comparador de regiões com as 2 ou 3 primeiras (ordenação ativa),
+ * só entre regiões com total > 0. Precisa de pelo menos 2.
+ */
+export function linkCompararTopRegioesMM(
+  regioes: readonly RegiaoMM[],
+  ordem: OrdemGruposMM = "qtd",
+  alvoTotal = 0,
+  frotaBr = 0,
+): { href: string; n: number } | null {
+  const shareBr = frotaBr > 0 ? alvoTotal / frotaBr : 0;
+  const top = ordenarRegioesMM(regioes, ordem, shareBr)
+    .filter((r) => r.total > 0)
+    .slice(0, 3);
+  if (top.length < 2) return null;
+  return { href: hashCompararRegioes(top.map((r) => r.slug)), n: top.length };
+}
+
+/** Rótulo: "Comparar top 3 regiões" ou "Comparar top 2 regiões". */
+export function rotuloCompararTopRegioesMM(n: number): string {
+  return n >= 3 ? "Comparar top 3 regiões" : "Comparar top 2 regiões";
 }
 
 /**
