@@ -1,0 +1,117 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { BOM_UTF8 } from "./csv";
+import type { Dados, Frota, Meta, Municipios } from "./dados";
+import {
+  FILTRO_DESTAQUES_PADRAO,
+  POP_MINIMA_DESTAQUES,
+  montarDestaques,
+} from "./destaques";
+import {
+  COLUNAS_DESTAQUES,
+  csvDestaques,
+  nomeArquivoCsvDestaques,
+} from "./destaques-csv";
+import { REGIOES } from "./regiao-estado";
+
+const ler = <T>(p: string): T =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + p, import.meta.url), "utf8"),
+  ) as T;
+
+const dados = {
+  meta: ler<Meta>("meta.json"),
+  municipios: ler<Municipios>("municipios.json"),
+  frota: ler<Frota>("frota/2026-10.json"),
+} as unknown as Dados;
+
+const linhasDe = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
+const celulas = (linha: string) => linha.split(";");
+
+describe("csvDestaques — cartões de caminhões", () => {
+  it("Brasil: inclui por 1.000 hab. e fatia de caminhões (top 3, BOM UTF-8)", () => {
+    const d = montarDestaques(dados);
+    const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const l = linhasDe(csv);
+    expect(l[0]).toBe(COLUNAS_DESTAQUES.join(";"));
+
+    const porMil = l.filter((x) =>
+      x.startsWith("Mais caminhões por 1.000 hab.;"),
+    );
+    const fatia = l.filter((x) => x.startsWith("Maior fatia de caminhões;"));
+    expect(porMil.length).toBe(3);
+    expect(fatia.length).toBe(3);
+
+    expect(d.caminhoesPorMil.length).toBe(3);
+    expect(d.caminhoesPct.length).toBe(3);
+    for (const r of [...d.caminhoesPorMil, ...d.caminhoesPct]) {
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    // Posições 1..3 e métricas coerentes com o pódio.
+    expect(celulas(porMil[0]!)[1]).toBe("1");
+    expect(celulas(porMil[0]!)[4]).toBe("por 1.000 hab.");
+    expect(celulas(fatia[0]!)[1]).toBe("1");
+    expect(celulas(fatia[0]!)[4]).toBe("%");
+    expect(celulas(porMil[0]!)[2]).toBe(d.caminhoesPorMil[0]!.nome);
+    expect(celulas(fatia[0]!)[2]).toBe(d.caminhoesPct[0]!.nome);
+  });
+
+  it("recorte UF (MT): só municípios do estado nos cartões de caminhões", () => {
+    const filtro = { regiao: null, uf: "MT" as const };
+    const d = montarDestaques(dados, {}, filtro);
+    const l = linhasDe(csvDestaques(d, filtro));
+    const caminhoes = l.filter(
+      (x) =>
+        x.startsWith("Mais caminhões por 1.000 hab.;") ||
+        x.startsWith("Maior fatia de caminhões;"),
+    );
+    expect(caminhoes.length).toBeGreaterThan(0);
+    for (const x of caminhoes) {
+      expect(celulas(x)[3]).toBe("MT");
+    }
+    for (const r of [...d.caminhoesPorMil, ...d.caminhoesPct]) {
+      expect(r.uf).toBe("MT");
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+    expect(nomeArquivoCsvDestaques(filtro)).toBe(
+      "quantos-carros-destaques-mt.csv",
+    );
+  });
+
+  it("recorte Região Centro-Oeste: UFs da região e piso de 50 mil", () => {
+    const filtro = { regiao: "centro-oeste" as const, uf: null };
+    const d = montarDestaques(dados, {}, filtro);
+    const l = linhasDe(csvDestaques(d, filtro));
+    const ufsCo = new Set(REGIOES.find((r) => r.slug === "centro-oeste")!.ufs);
+    const caminhoes = l.filter(
+      (x) =>
+        x.startsWith("Mais caminhões por 1.000 hab.;") ||
+        x.startsWith("Maior fatia de caminhões;"),
+    );
+    expect(caminhoes.length).toBeGreaterThan(0);
+    for (const x of caminhoes) {
+      expect(ufsCo.has(celulas(x)[3]!)).toBe(true);
+    }
+    for (const r of [...d.caminhoesPorMil, ...d.caminhoesPct]) {
+      expect(ufsCo.has(r.uf)).toBe(true);
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+    expect(nomeArquivoCsvDestaques(filtro)).toBe(
+      "quantos-carros-destaques-centro-oeste.csv",
+    );
+  });
+
+  it("não mistura categorias de exclusivos com caminhões", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
+    expect(l.some((x) => x.startsWith("Mais caminhões por 1.000 hab.;"))).toBe(
+      true,
+    );
+    expect(l.some((x) => x.startsWith("Maior fatia de caminhões;"))).toBe(true);
+    // Sem índice MM, exclusivos ficam de fora — categorias separadas.
+    expect(l.some((x) => x.startsWith("Carros exclusivos;"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Motos exclusivas;"))).toBe(false);
+  });
+});

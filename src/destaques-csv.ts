@@ -251,6 +251,20 @@ export function csvDestaques(
       ...linhasRecorde("Maior fatia de motocicletas", d.motosPct, "%", pct),
     );
 
+  if (d.caminhoesPorMil.length)
+    linhas.push(
+      ...linhasRecorde(
+        "Mais caminhões por 1.000 hab.",
+        d.caminhoesPorMil,
+        "por 1.000 hab.",
+        porMil,
+      ),
+    );
+  if (d.caminhoesPct.length)
+    linhas.push(
+      ...linhasRecorde("Maior fatia de caminhões", d.caminhoesPct, "%", pct),
+    );
+
   if (d.crescimento.length)
     linhas.push(
       ...linhasRecorde(

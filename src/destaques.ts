@@ -208,6 +208,8 @@ export interface RecordeMunicipio {
   valor: number;
   /** Contagem absoluta opcional (ex.: motocicletas) para cartões de participação. */
   absoluto?: number;
+  /** Rótulo da contagem absoluta (ex.: "motos", "caminhões"). */
+  absolutoRotulo?: string;
 }
 
 export interface ItemMarcaDestaque {
@@ -280,6 +282,10 @@ export interface DestaquesCalculados {
   motosPorMil: RecordeMunicipio[];
   /** Maior % de motocicletas na frota (≥ 50 mil hab.). */
   motosPct: RecordeMunicipio[];
+  /** Mais caminhões por 1.000 hab. (≥ 50 mil hab.). */
+  caminhoesPorMil: RecordeMunicipio[];
+  /** Maior % de caminhões na frota (≥ 50 mil hab.). */
+  caminhoesPct: RecordeMunicipio[];
   crescimento: RecordeMunicipio[];
   eletricos: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
@@ -370,6 +376,18 @@ export function linkMapaMotosPct(
 ): string {
   const p = new URLSearchParams();
   p.set("tipo", "motocicleta");
+  p.set("metrica", "pct");
+  anexarFocoMapa(p, filtro);
+  return `${pathname}?${p.toString()}`;
+}
+
+/** Link do mapa na métrica "% da frota" para caminhões. */
+export function linkMapaCaminhoesPct(
+  pathname: string,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+): string {
+  const p = new URLSearchParams();
+  p.set("tipo", "caminhao");
   p.set("metrica", "pct");
   anexarFocoMapa(p, filtro);
   return `${pathname}?${p.toString()}`;
@@ -476,13 +494,14 @@ export function topDoRanking(
   extras: ExtrasRanking = {},
   ordem: "desc" | "asc" = "desc",
   filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+  tipo = "TOTAL",
 ): RecordeMunicipio[] {
   const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
   const r = montarRankingMunicipios(
     dados,
     {
       indicador,
-      tipo: "TOTAL",
+      tipo,
       regiao,
       uf,
       pop,
@@ -936,6 +955,37 @@ export function montarDestaques(
     ...r,
     absoluto:
       iMotos >= 0 ? (dados.frota.municipios[r.codigo]?.[iMotos] ?? 0) : 0,
+    absolutoRotulo: "motos",
+  }));
+
+  const caminhoesPorMil = topDoRanking(
+    dados,
+    "por-mil",
+    POP_MINIMA_DESTAQUES,
+    3,
+    {},
+    "desc",
+    f,
+    "CAMINHAO",
+  );
+
+  const iCaminhoes = dados.frota.colunas.indexOf("CAMINHAO");
+  const caminhoesPct = topDoRanking(
+    dados,
+    "tipo-pct",
+    POP_MINIMA_DESTAQUES,
+    3,
+    {},
+    "desc",
+    f,
+    "CAMINHAO",
+  ).map((r) => ({
+    ...r,
+    absoluto:
+      iCaminhoes >= 0
+        ? (dados.frota.municipios[r.codigo]?.[iCaminhoes] ?? 0)
+        : 0,
+    absolutoRotulo: "caminhões",
   }));
 
   const crescimento =
@@ -1021,6 +1071,8 @@ export function montarDestaques(
     autosPorMilGeral,
     motosPorMil,
     motosPct,
+    caminhoesPorMil,
+    caminhoesPct,
     crescimento,
     eletricos,
     marcas,

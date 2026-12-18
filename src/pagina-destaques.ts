@@ -39,6 +39,7 @@ import {
   hashRankingModelosImportadosDestaques,
   lerFiltroDestaques,
   linkCompararTopMM,
+  linkMapaCaminhoesPct,
   linkMapaCrescimento,
   linkMapaMotosPct,
   montarDestaques,
@@ -147,7 +148,9 @@ function metaRecorde(l: RecordeMunicipio): string {
   if (typeof l.absoluto === "number")
     return (
       esc(formatarInteiro(l.absoluto)) +
-      " motos · " +
+      " " +
+      esc(l.absolutoRotulo ?? "unidades") +
+      " · " +
       esc(formatarInteiro(l.total)) +
       " veículos · " +
       esc(popTxt(l.populacao))
@@ -200,16 +203,19 @@ function verRanking(
     | "motos-pct"
     | "crescimento"
     | "eletricos"
-    | "total",
+    | "total"
+    | "por-mil"
+    | "tipo-pct",
   filtro: FiltroDestaques,
   pop = POP_MINIMA_DESTAQUES,
   ordem: "desc" | "asc" = "desc",
+  tipo = "TOTAL",
 ): string {
   const { regiao, uf } = reconciliarRegiaoUf(filtro.regiao, filtro.uf);
   return `<a href="${esc(
     hashRankingMunicipios({
       indicador,
-      tipo: "TOTAL",
+      tipo,
       regiao,
       uf,
       pop,
@@ -383,10 +389,14 @@ function cartaoPodio(opcoes: {
     | "motocicletas-por-mil"
     | "motos-pct"
     | "crescimento"
-    | "eletricos";
+    | "eletricos"
+    | "por-mil"
+    | "tipo-pct";
   filtro: FiltroDestaques;
   nota?: string;
   acoesExtra?: string[];
+  /** Coluna SENATRAN no ranking (padrão TOTAL; ex.: CAMINHAO). */
+  tipoRanking?: string;
 }): string {
   const vazio = temRecorteDestaques(opcoes.filtro)
     ? `Nenhum município com pelo menos ${formatarInteiro(POP_MINIMA_DESTAQUES)} habitantes neste recorte.`
@@ -398,7 +408,13 @@ function cartaoPodio(opcoes: {
     acoes: [
       compararTop3(opcoes.linhas),
       ...(opcoes.acoesExtra ?? []),
-      verRanking(opcoes.indicadorRanking, opcoes.filtro),
+      verRanking(
+        opcoes.indicadorRanking,
+        opcoes.filtro,
+        POP_MINIMA_DESTAQUES,
+        "desc",
+        opcoes.tipoRanking ?? "TOTAL",
+      ),
     ],
   });
 }
@@ -768,6 +784,30 @@ function htmlMunicipios(
       ),
       acoesExtra: [
         `<a href="${esc(linkMapaMotosPct(window.location.pathname, filtro))}">Ver no mapa</a>`,
+      ],
+    }) +
+    cartaoPodio({
+      titulo: "Mais caminhões por 1.000 hab.",
+      linhas: d.caminhoesPorMil,
+      formato: "por-mil",
+      indicadorRanking: "por-mil",
+      filtro,
+      tipoRanking: "CAMINHAO",
+      nota: notaPisoRecorte(d.caminhoesPorMil, filtro),
+    }) +
+    cartaoPodio({
+      titulo: "Maior fatia de caminhões",
+      linhas: d.caminhoesPct,
+      formato: "pct",
+      indicadorRanking: "tipo-pct",
+      filtro,
+      tipoRanking: "CAMINHAO",
+      nota: juntarNotas(
+        `${notaPiso()} Participação de caminhões no total da frota.`,
+        notaPisoRecorte(d.caminhoesPct, filtro),
+      ),
+      acoesExtra: [
+        `<a href="${esc(linkMapaCaminhoesPct(window.location.pathname, filtro))}">Ver no mapa</a>`,
       ],
     })
   );
