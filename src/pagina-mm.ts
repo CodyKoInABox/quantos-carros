@@ -1094,11 +1094,16 @@ function montarListaCidadesMM(
     } else {
       acoes.innerHTML = filtrando
         ? `<p class="rm-vazio">Nenhuma cidade corresponde a este filtro. ` +
-          `<button type="button" class="filtro-limpar" data-mm-cidades-limpar>Limpar filtro</button></p>`
+          `<button type="button" class="filtro-limpar" data-mm-cidades-limpar>Limpar filtro</button></p>` +
+          `<button type="button" class="cmp-link-cidade rm-csv" data-mm-cidades-csv disabled title="Baixar a lista de cidades em CSV (filtro e ordem ativos)">Baixar CSV</button>`
         : "";
       acoes.hidden = !filtrando;
       mais.hidden = true;
     }
+    const csvCidades = el.querySelector<HTMLButtonElement>(
+      "[data-mm-cidades-csv]",
+    );
+    if (csvCidades) csvCidades.disabled = atuais.length === 0;
     if (manterFoco)
       el.querySelector<HTMLButtonElement>(
         `.mm-cidades-ordenar[data-mm-cidades-ordem="${manterFoco}"]`,
@@ -1143,6 +1148,7 @@ function montarListaCidadesMM(
           marcaSlug: opcoes.marcaSlug,
           modeloSlug: opcoes.modeloSlug,
           comModelo: opcoes.comModelo,
+          busca: busca.value,
         }),
         csvCidadesMM(atuais.map((l) => l.sort)),
       );

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BOM_UTF8 } from "./csv";
 import {
@@ -27,6 +28,7 @@ import {
   montarGeografia,
   nomeArquivoCsvCidadesMM,
   nomeArquivoCsvRegioesMM,
+  slugBuscaMmCidades,
   ORDEM_CIDADES_MM_PADRAO,
   ORDEM_GEO_MM_PADRAO,
   ORDEM_MODELOS_MM_PADRAO,
@@ -1513,6 +1515,28 @@ describe("filtrarCidadesMM / textoContagemCidadesMM", () => {
     filtrarCidadesMM(linhas, "SC");
     expect(nomes(linhas)).toEqual(orig);
   });
+
+  it("slugBuscaMmCidades: seguro, curto e vazio sem consulta", () => {
+    expect(slugBuscaMmCidades("")).toBe("");
+    expect(slugBuscaMmCidades("   ")).toBe("");
+    expect(slugBuscaMmCidades("campinas")).toBe("campinas");
+    expect(slugBuscaMmCidades("São José")).toBe("sao-jose");
+    expect(slugBuscaMmCidades("Santa Catarina!")).toBe("santa-catarina");
+    const longo = "a".repeat(80);
+    expect(slugBuscaMmCidades(longo).length).toBeLessThanOrEqual(40);
+  });
+
+  it("0 cidades no filtro: desabilita Baixar CSV e reabilita ao limpar", () => {
+    expect(filtrarCidadesMM(linhas, "xyzzy-cidade")).toEqual([]);
+    const pagina = readFileSync(
+      new URL("./pagina-mm.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("[data-mm-cidades-csv]");
+    expect(pagina).toContain("csvCidades.disabled = atuais.length === 0");
+    expect(pagina).toContain("busca: busca.value");
+    expect(pagina).toContain("data-mm-cidades-csv disabled");
+  });
 });
 
 describe("busca textual na URL (#/marca e #/modelo ?q=)", () => {
@@ -1777,6 +1801,59 @@ describe("csvCidadesMM / nomeArquivoCsvCidadesMM", () => {
       }),
     ).toBe(
       "quantos-carros-modelo-mercedes-benz-classe-a-cidades-com-modelo.csv",
+    );
+  });
+
+  it("inclui slug da busca ?q= e combina com com_modelo", () => {
+    expect(
+      nomeArquivoCsvCidadesMM({
+        tipo: "marca",
+        marcaSlug: "volkswagen",
+        busca: "",
+      }),
+    ).toBe("quantos-carros-marca-volkswagen-cidades.csv");
+    expect(
+      nomeArquivoCsvCidadesMM({
+        tipo: "marca",
+        marcaSlug: "volkswagen",
+        busca: "   ",
+      }),
+    ).toBe("quantos-carros-marca-volkswagen-cidades.csv");
+    expect(
+      nomeArquivoCsvCidadesMM({
+        tipo: "marca",
+        marcaSlug: "volkswagen",
+        busca: "  São José  ",
+      }),
+    ).toBe("quantos-carros-marca-volkswagen-cidades-sao-jose.csv");
+    expect(
+      nomeArquivoCsvCidadesMM({
+        tipo: "marca",
+        marcaSlug: "volkswagen",
+        comModelo: true,
+        busca: "Campinas!",
+      }),
+    ).toBe(
+      "quantos-carros-marca-volkswagen-cidades-com-modelo-campinas.csv",
+    );
+    expect(
+      nomeArquivoCsvCidadesMM({
+        tipo: "modelo",
+        marcaSlug: "fiat",
+        modeloSlug: "uno",
+        busca: "curitiba",
+      }),
+    ).toBe("quantos-carros-modelo-fiat-uno-cidades-curitiba.csv");
+    expect(
+      nomeArquivoCsvCidadesMM({
+        tipo: "modelo",
+        marcaSlug: "fiat",
+        modeloSlug: "uno",
+        comModelo: true,
+        busca: "Florianópolis",
+      }),
+    ).toBe(
+      "quantos-carros-modelo-fiat-uno-cidades-com-modelo-florianopolis.csv",
     );
   });
 });
