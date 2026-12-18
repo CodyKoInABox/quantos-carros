@@ -110,6 +110,12 @@ export const SLUG_PRETOS_PRESET = "preta";
  */
 export const SLUG_PRATA_PRESET = "prata";
 
+/**
+ * Cor vermelha em `dim/meta.json` → `cor` (`vermelha`).
+ * Mesmo alvo do cartão “Mais veículos vermelhos (%)” dos Destaques.
+ */
+export const SLUG_VERMELHOS_PRESET = "vermelha";
+
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
@@ -350,6 +356,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "cor", valor: SLUG_PRATA_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "vermelhos",
+    rotulo: "Vermelhos (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_VERMELHOS_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
