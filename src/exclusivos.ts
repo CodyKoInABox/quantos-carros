@@ -624,7 +624,10 @@ export function aplicarComModeloExclusivos(
       raridades,
       lider: marcas[0] ?? null,
     },
-    comparativos: dados.comparativos,
+    comparativos: dados.comparativos.map((c) => ({
+      ...c,
+      href: hashCompararMM("marcas", c.slugs, { comModelo: true }),
+    })),
   };
 }
 
@@ -817,14 +820,17 @@ export function filtrarOrdenarExclusivos(
 /**
  * Atalho para comparar as até 3 primeiras marcas da lista atual.
  * `null` se houver menos de 2 marcas visíveis.
+ * Com `comModelo`, preserva `?com_modelo=1` no link do comparador.
  */
 export function linkCompararTopExclusivos(
   marcas: readonly MarcaExclusiva[],
+  comModelo = false,
 ): string | null {
   if (marcas.length < 2) return null;
   return hashCompararMM(
     "marcas",
     marcas.slice(0, 3).map((m) => m.slug),
+    { comModelo },
   );
 }
 
@@ -907,7 +913,7 @@ export function topModelosExclusivos(
       modeloNome: m.nome,
       total: m.total,
       href: hashModelo(marca.slug, m.slug),
-      hrefMarca: hashMarca(marca.slug),
+      hrefMarca: hashMarca(marca.slug, { comModelo }),
     };
   });
 
@@ -939,10 +945,12 @@ function formatarTopModelosCsv(top: readonly TopModeloExclusivo[]): string {
  * Comparativos com pelo menos 2 slugs presentes e com frota > 0.
  * Filtra por tipo: na aba Carros (`"todas"` ou categoria de carro) só
  * comparativos de carros; em `"motos-exclusivas"`, só de motos.
+ * Com `comModelo`, os hrefs levam `?com_modelo=1`.
  */
 export function montarComparativosExclusivos(
   indice: IndiceMM,
   categoria: CategoriaExclusivos | "todas" = "todas",
+  comModelo = false,
 ): ComparativoExclusivo[] {
   const mapa = mapaMarcas(indice);
   const tipo = tipoExclusivoDaCategoria(categoria);
@@ -957,7 +965,7 @@ export function montarComparativosExclusivos(
     out.push({
       titulo: c.titulo,
       slugs,
-      href: hashCompararMM("marcas", slugs),
+      href: hashCompararMM("marcas", slugs, { comModelo }),
     });
   }
   return out;
@@ -1281,11 +1289,13 @@ export interface VizinhasExclusivas {
 /**
  * Outras marcas da mesma categoria (com frota > 0 no índice), ordenadas por
  * total desc. `null` se `slug` não for do catálogo de exclusivos.
+ * Com `comModelo`, o link de comparar leva `?com_modelo=1`.
  */
 export function vizinhasExclusivas(
   indice: IndiceMM,
   slug: string,
   limite = 6,
+  comModelo = false,
 ): VizinhasExclusivas | null {
   const info = buscarCatalogoExclusivo(slug);
   if (!info) return null;
@@ -1307,10 +1317,11 @@ export function vizinhasExclusivas(
   const limitadas = vizinhas.slice(0, Math.max(0, limite));
   const compararConcorrentes =
     limitadas.length >= 1
-      ? hashCompararMM("marcas", [
-          slug,
-          ...limitadas.slice(0, 2).map((v) => v.slug),
-        ])
+      ? hashCompararMM(
+          "marcas",
+          [slug, ...limitadas.slice(0, 2).map((v) => v.slug)],
+          { comModelo },
+        )
       : null;
 
   return { vizinhas: limitadas, compararConcorrentes };

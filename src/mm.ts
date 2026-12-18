@@ -391,11 +391,13 @@ export interface MarcasVizinhas {
 /**
  * Outras marcas do mesmo grupo com frota de porte parecido.
  * Sem rede — só `indice.marcas`. `null` se o slug não existir no índice.
+ * Com `comModelo`, o link de comparar leva `?com_modelo=1`.
  */
 export function marcasVizinhas(
   indice: IndiceMM,
   marcaSlug: string,
   limite = 6,
+  comModelo = false,
 ): MarcasVizinhas | null {
   const atual = indice.marcas.find((m) => m.slug === marcaSlug);
   if (!atual) return null;
@@ -420,7 +422,9 @@ export function marcasVizinhas(
 
   const ate2 = porProximidade.slice(0, 2).map((m) => m.slug);
   const compararVizinhas =
-    ate2.length >= 1 ? hashCompararMM("marcas", [marcaSlug, ...ate2]) : null;
+    ate2.length >= 1
+      ? hashCompararMM("marcas", [marcaSlug, ...ate2], { comModelo })
+      : null;
 
   return { vizinhas, compararVizinhas };
 }

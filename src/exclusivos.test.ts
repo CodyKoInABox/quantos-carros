@@ -590,6 +590,21 @@ describe("aplicarComModeloExclusivos", () => {
       ),
     ).toBe(true);
   });
+
+  it("topModelosExclusivos propaga ?com_modelo=1 em hrefMarca", () => {
+    const m = montarExclusivos(indice, "superesportivos");
+    const sem = topModelosExclusivos(indice, m.marcas, 5, false);
+    const com = topModelosExclusivos(indice, m.marcas, 5, true);
+    expect(sem.itens.length).toBeGreaterThan(0);
+    expect(sem.itens.every((i) => !i.hrefMarca.includes("com_modelo"))).toBe(
+      true,
+    );
+    expect(
+      com.itens.every(
+        (i) => i.hrefMarca === `#/marca/${i.marcaSlug}?com_modelo=1`,
+      ),
+    ).toBe(true);
+  });
 });
 
 describe("csvExclusivos", () => {
@@ -1157,6 +1172,16 @@ describe("linkCompararTopExclusivos", () => {
     ]);
     expect(tres).toBe("#/comparar/marcas?itens=ferrari,lamborghini,mclaren");
   });
+
+  it("propaga ?com_modelo=1 e não polui a URL quando desligado", () => {
+    const marcas = [marca("ferrari", 100), marca("lamborghini", 80)];
+    expect(linkCompararTopExclusivos(marcas, false)).toBe(
+      "#/comparar/marcas?itens=ferrari,lamborghini",
+    );
+    expect(linkCompararTopExclusivos(marcas, true)).toBe(
+      "#/comparar/marcas?itens=ferrari,lamborghini&com_modelo=1",
+    );
+  });
 });
 
 describe("topModelosExclusivos", () => {
@@ -1559,6 +1584,16 @@ describe("vizinhasExclusivas", () => {
     // Ferrari × Lamborghini × McLaren (quando as duas lideram a categoria).
     expect(viz!.compararConcorrentes).toMatch(/lamborghini/);
     expect(viz!.compararConcorrentes).toMatch(/mclaren/);
+  });
+
+  it("propaga ?com_modelo=1 em compararConcorrentes", () => {
+    const sem = vizinhasExclusivas(indice, "ferrari");
+    const com = vizinhasExclusivas(indice, "ferrari", 6, true);
+    expect(sem!.compararConcorrentes).not.toContain("com_modelo");
+    expect(com!.compararConcorrentes).toMatch(/com_modelo=1$/);
+    expect(
+      com!.compararConcorrentes!.startsWith(sem!.compararConcorrentes!),
+    ).toBe(true);
   });
 
   it("retorna null para marca fora do catálogo", () => {
@@ -2245,6 +2280,7 @@ describe("comparativos e chips", () => {
     for (const l of carros) {
       expect(l.slugs.length).toBeGreaterThanOrEqual(2);
       expect(l.href.startsWith("#/comparar/marcas?itens=")).toBe(true);
+      expect(l.href).not.toContain("com_modelo");
       for (const s of l.slugs) {
         const m = indice.marcas.find((x) => x.slug === s);
         expect(m && m.total > 0).toBe(true);
@@ -2262,6 +2298,24 @@ describe("comparativos e chips", () => {
       "Harley-Davidson × Triumph × Ducati",
     ]);
     expect(motos.every((c) => !c.titulo.includes("Ferrari"))).toBe(true);
+
+    const comModelo = montarComparativosExclusivos(indice, "todas", true);
+    expect(comModelo.length).toBe(carros.length);
+    for (const l of comModelo) {
+      expect(l.href).toMatch(/&com_modelo=1$/);
+    }
+  });
+
+  it("aplicarComModeloExclusivos reescreve hrefs dos comparativos", () => {
+    const base = montarExclusivos(indice, "superesportivos");
+    expect(base.comparativos.every((c) => !c.href.includes("com_modelo"))).toBe(
+      true,
+    );
+    const filtrado = aplicarComModeloExclusivos(base, indice);
+    expect(filtrado.comparativos.length).toBe(base.comparativos.length);
+    expect(
+      filtrado.comparativos.every((c) => c.href.endsWith("&com_modelo=1")),
+    ).toBe(true);
   });
 
   it("chips de categoria são só de carros, marcam o ativo e preservam filtros", () => {

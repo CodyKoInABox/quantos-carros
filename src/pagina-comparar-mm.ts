@@ -96,8 +96,8 @@ let renderAtual = 0;
 const rotulo = (aba: AbaMM) => (aba === "marcas" ? "marca" : "modelo");
 const rotuloPlural = (aba: AbaMM) => (aba === "marcas" ? "marcas" : "modelos");
 
-function hashItem(aba: AbaMM, chave: string): string {
-  if (aba === "marcas") return hashMarca(chave);
+function hashItem(aba: AbaMM, chave: string, comModelo = false): string {
+  if (aba === "marcas") return hashMarca(chave, { comModelo });
   const [m, mo] = chave.split("/");
   return hashModelo(m!, mo!);
 }
@@ -140,7 +140,12 @@ function comModeloAtual(aba: AbaMM): boolean {
 
 // ---------- seleção ----------
 
-function seletor(aba: AbaMM, cols: Coluna[], chaves: string[]): string {
+function seletor(
+  aba: AbaMM,
+  cols: Coluna[],
+  chaves: string[],
+  comModelo = false,
+): string {
   const fichas = cols
     .map((c, i) => {
       const exc = buscarCatalogoExclusivoDeChave(c.item.chave);
@@ -158,7 +163,7 @@ function seletor(aba: AbaMM, cols: Coluna[], chaves: string[]): string {
         c.cor +
         '">' +
         '<a href="' +
-        esc(hashItem(aba, c.item.chave)) +
+        esc(hashItem(aba, c.item.chave, comModelo)) +
         '">' +
         esc(c.item.nome) +
         "</a>" +
@@ -390,7 +395,7 @@ function ligarSeletor(
 
 // ---------- conteúdo ----------
 
-function cabecalho(aba: AbaMM, cols: Coluna[]): string {
+function cabecalho(aba: AbaMM, cols: Coluna[], comModelo = false): string {
   return cols
     .map((c) => {
       const selo = seloExclusivoHtml(
@@ -400,7 +405,7 @@ function cabecalho(aba: AbaMM, cols: Coluna[]): string {
         '<th scope="col" class="cmp-cidade-col" style="--cmp-cor:' +
         c.cor +
         '"><span class="cmp-cor-ponto" aria-hidden="true"></span><a href="' +
-        esc(hashItem(aba, c.item.chave)) +
+        esc(hashItem(aba, c.item.chave, comModelo)) +
         '">' +
         esc(c.item.nome) +
         "</a>" +
@@ -417,6 +422,7 @@ function tabela(
   cols: Coluna[],
   linhas: string,
   classe = "",
+  comModelo = false,
 ): string {
   return (
     '<div class="tabela-rolagem"><table class="tabela cmp-tabela cmp-mm-tabela ' +
@@ -424,7 +430,7 @@ function tabela(
     '"><thead><tr><th scope="col">' +
     esc(primeira) +
     "</th>" +
-    cabecalho(aba, cols) +
+    cabecalho(aba, cols, comModelo) +
     "</tr></thead><tbody>" +
     linhas +
     "</tbody></table></div>"
@@ -570,7 +576,7 @@ function secaoModelosPrincipais(
         '<div class="cmp-mm-cartao" style="--cmp-cor:' +
         c.cor +
         '"><h4><a href="' +
-        esc(hashMarca(c.item.chave)) +
+        esc(hashMarca(c.item.chave, { comModelo })) +
         '">' +
         esc(c.item.nome) +
         "</a></h4>" +
@@ -662,7 +668,7 @@ function secaoResumo(
     .join("");
   return (
     '<section class="secao"><h3>Resumo geral</h3>' +
-    tabela("Indicador", aba, cols, corpo) +
+    tabela("Indicador", aba, cols, corpo, "", comModelo) +
     notaComModelo(cols, dados, comModelo) +
     '<p class="nota">Em destaque, o maior valor de cada linha (na posição, a melhor). A idade média não recebe destaque, pois mais nova ou mais velha não é melhor.</p>' +
     linkExplorarExclusivos(cols) +
@@ -675,6 +681,7 @@ function secaoRegioes(
   cols: Coluna[],
   geo: Geografia,
   dados: DadosItem[],
+  comModelo = false,
 ): string {
   const corpo = distribuicaoRegioes(geo, dados)
     .map((l) => {
@@ -710,7 +717,7 @@ function secaoRegioes(
     .join("");
   return (
     '<section class="secao"><h3>Distribuição por região</h3>' +
-    tabela("Região", aba, cols, corpo, "cmp-tipos") +
+    tabela("Região", aba, cols, corpo, "cmp-tipos", comModelo) +
     '<p class="nota">% da frota ' +
     (aba === "marcas" ? "da própria " : "do próprio ") +
     rotulo(aba) +
@@ -750,6 +757,7 @@ function secaoTops(
   geo: Geografia,
   dados: DadosItem[],
   nomesUf: Record<string, string>,
+  comModelo = false,
 ): string {
   const cartoes = (
     titulo: string,
@@ -770,7 +778,7 @@ function secaoTops(
           '<div class="cmp-mm-cartao" style="--cmp-cor:' +
           c.cor +
           '"><h4><a href="' +
-          esc(hashItem(aba, c.item.chave)) +
+          esc(hashItem(aba, c.item.chave, comModelo)) +
           '">' +
           esc(c.item.nome) +
           "</a></h4>" +
@@ -861,7 +869,7 @@ export async function renderizarComparadorMM(
       " lado a lado. Dados de " +
       esc(formatarMes(indice.mes)) +
       ".</p></header>" +
-      seletor(aba, cols, chaves) +
+      seletor(aba, cols, chaves, comModelo) +
       (cols.length >= 2
         ? filtroComModeloHtml(aba, comModelo, qtdIgnoradosTotal)
         : "") +
@@ -903,8 +911,8 @@ export async function renderizarComparadorMM(
           comModelo,
         ) +
         secaoModelosPrincipais(aba, cols, indice, comModelo) +
-        secaoRegioes(aba, cols, geo, ds) +
-        secaoTops(aba, cols, geo, ds, dados.meta.ufs);
+        secaoRegioes(aba, cols, geo, ds, comModelo) +
+        secaoTops(aba, cols, geo, ds, dados.meta.ufs, comModelo);
     } else if (cols.length === 1) {
       conteudo =
         '<p class="cmp-vazio">Escolha mais ' +
