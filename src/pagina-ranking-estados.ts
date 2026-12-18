@@ -24,11 +24,14 @@ import { abasRanking } from "./ranking-municipios";
 import { regiaoPorSlug } from "./regiao-estado";
 import {
   FILTROS_REGIAO,
+  ORDENS_RANKING_ESTADOS,
   PRESETS_RANKING_ESTADOS,
   aoMudarIndicador,
   aoMudarTipo,
   aplicarPresetRankingEstados,
   csvRankingEstados,
+  direcaoPadraoColunaRankingEstados,
+  ehColunaOrdemRankingEstados,
   hashRankingEstados,
   indicadoresParaTipo,
   infoIndicador,
@@ -36,11 +39,13 @@ import {
   montarRankingEstados,
   nomeArquivoCsvEstados,
   presetRankingEstadosAtivo,
+  proximaOrdemRankingEstados,
   reconciliarTipoIndicador,
   resumirLinhasEstados,
   rotuloTipo,
 } from "./ranking-estados";
 import type {
+  ColunaOrdemRankingEstados,
   EstadoRankingEstados,
   ExtrasRankingEstados,
   IndicadorEstados,
@@ -199,15 +204,74 @@ function controles(dados: Dados, e: EstadoRankingEstados): string {
         "</option>",
     ).join("") +
     "</select></label>" +
-    '<label>Ordem <select id="re-ordem">' +
-    '<option value="desc"' +
-    sel(e.ordem === "desc") +
-    ">Maior → menor</option>" +
-    '<option value="asc"' +
-    sel(e.ordem === "asc") +
-    ">Menor → maior</option>" +
+    '<label>Ordenar por <select id="re-ordem" aria-label="Ordenar por">' +
+    ORDENS_RANKING_ESTADOS.map((o) => {
+      const rotulo =
+        o.valor === "valor" ? infoIndicadorEstados(e, tipos).coluna : o.rotulo;
+      return (
+        '<option value="' +
+        o.valor +
+        '"' +
+        sel(o.valor === e.ordenarPor) +
+        ">" +
+        esc(rotulo) +
+        "</option>"
+      );
+    }).join("") +
     "</select></label>" +
     "</div>"
+  );
+}
+
+/** Texto curto da ordenação ativa para o subtítulo. */
+function rotuloOrdemAtiva(
+  e: EstadoRankingEstados,
+  tipos: readonly Tipo[],
+): string {
+  const col = ORDENS_RANKING_ESTADOS.find((o) => o.valor === e.ordenarPor);
+  const nome =
+    e.ordenarPor === "valor"
+      ? infoIndicadorEstados(e, tipos).coluna
+      : (col?.rotulo ?? e.ordenarPor);
+  if (e.ordenarPor === "estado") {
+    return e.ordem === "asc" ? "Estado A–Z" : "Estado Z–A";
+  }
+  return nome + (e.ordem === "asc" ? " · menor → maior" : " · maior → menor");
+}
+
+function botaoOrdemColuna(
+  coluna: ColunaOrdemRankingEstados,
+  e: EstadoRankingEstados,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = coluna === e.ordenarPor;
+  const aria = ativo
+    ? e.ordem === "asc"
+      ? "ascending"
+      : "descending"
+    : "none";
+  return (
+    '<th scope="col"' +
+    (numerico ? ' class="num"' : "") +
+    ' aria-sort="' +
+    aria +
+    '">' +
+    '<button type="button" class="br-ordenar re-ordenar' +
+    (numerico ? "" : " re-ordenar-nome") +
+    (ativo ? " ativo" : "") +
+    '" id="re-ord-' +
+    esc(coluna) +
+    '" data-re-ordem="' +
+    esc(coluna) +
+    '" aria-description="Ordenável">' +
+    esc(rotulo) +
+    (ativo
+      ? ' <span aria-hidden="true">' +
+        (e.ordem === "asc" ? "▲" : "▼") +
+        "</span>"
+      : "") +
+    "</button></th>"
   );
 }
 
@@ -266,19 +330,15 @@ function tabela(
   tipos: readonly Tipo[],
 ): string {
   const info = infoIndicadorEstados(e, tipos);
-  const max =
-    e.ordem === "desc"
-      ? (r.linhas[0]?.valor ?? 0)
-      : Math.max(0, ...r.linhas.map((l) => l.valor!));
+  const max = Math.max(0, ...r.linhas.map((l) => l.valor!));
   const cab =
-    '<tr><th scope="col">Estado</th>' +
-    '<th scope="col" class="num">' +
-    esc(info.coluna) +
-    "</th>" +
+    "<tr>" +
+    botaoOrdemColuna("estado", e, "Estado", false) +
+    botaoOrdemColuna("valor", e, info.coluna) +
     '<th scope="col"><span class="sr-only">Gráfico</span></th>' +
-    '<th scope="col" class="num">% do Brasil</th>' +
-    '<th scope="col" class="num">População</th>' +
-    '<th scope="col" class="num">Municípios</th>' +
+    botaoOrdemColuna("pctBrasil", e, "% do Brasil") +
+    botaoOrdemColuna("populacao", e, "População") +
+    botaoOrdemColuna("municipios", e, "Municípios") +
     '<th scope="col">Mapa</th></tr>';
   if (r.linhas.length === 0)
     return "<p>Nenhum estado com valor para este indicador e estes filtros.</p>";
@@ -287,7 +347,8 @@ function tabela(
     cab +
     "</thead><tbody>" +
     r.linhas.map((l, i) => linhaHtml(l, i + 1, e, max, tipos)).join("") +
-    "</tbody></table></div>"
+    "</tbody></table></div>" +
+    '<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha a ordem ativa.</p>'
   );
 }
 
@@ -485,7 +546,7 @@ export async function renderizarRankingEstados(
       '<p class="municipio-sub">' +
       esc(info.rotulo) +
       " · " +
-      (e.ordem === "asc" ? "menor → maior" : "maior → menor") +
+      rotuloOrdemAtiva(e, tipos) +
       "</p></header>" +
       controles(dados, e) +
       acoes(r, e, dados, tipos) +
@@ -540,7 +601,22 @@ export async function renderizarRankingEstados(
       aoMudarIndicador(v as IndicadorEstados, e.tipo),
     );
     ligarSelect("#re-regiao", (v) => ({ regiao: v || null }));
-    ligarSelect("#re-ordem", (v) => ({ ordem: v === "asc" ? "asc" : "desc" }));
+    ligarSelect("#re-ordem", (v) => {
+      if (!ehColunaOrdemRankingEstados(v)) return {};
+      return {
+        ordenarPor: v,
+        ordem: direcaoPadraoColunaRankingEstados(v),
+      };
+    });
+    for (const btn of container.querySelectorAll<HTMLButtonElement>(
+      "[data-re-ordem]",
+    )) {
+      btn.addEventListener("click", () => {
+        const col = btn.getAttribute("data-re-ordem") ?? "";
+        if (!ehColunaOrdemRankingEstados(col)) return;
+        mudar(proximaOrdemRankingEstados(e, col));
+      });
+    }
 
     document.title = tituloPagina("Ranking de estados", lugar);
     if (mesmaAba) {

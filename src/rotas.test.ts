@@ -108,6 +108,7 @@ describe("rotas de ranking", () => {
         tipo: "TOTAL",
         regiao: null,
         ordem: "desc",
+        ordenarPor: "valor",
       },
     });
     expect(
@@ -119,6 +120,7 @@ describe("rotas de ranking", () => {
         tipo: "TOTAL",
         regiao: "nordeste",
         ordem: "desc",
+        ordenarPor: "valor",
       },
     });
     expect(
@@ -130,6 +132,7 @@ describe("rotas de ranking", () => {
         tipo: "CAMINHAO",
         regiao: null,
         ordem: "desc",
+        ordenarPor: "valor",
       },
     });
     expect(lerRota("#/ranking/estadosx")).toEqual({ pagina: "mapa" });

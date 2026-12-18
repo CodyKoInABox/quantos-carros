@@ -6,6 +6,7 @@ import type { NacionalHistorico } from "./historico";
 import {
   BOM_UTF8,
   ESTADO_PADRAO,
+  ORDENS_RANKING_ESTADOS,
   PRESETS_RANKING_ESTADOS,
   SLUGS_ELETRICOS,
   aoMudarIndicador,
@@ -13,6 +14,8 @@ import {
   aplicarPresetRankingEstados,
   campoCsv,
   csvRankingEstados,
+  direcaoPadraoColunaRankingEstados,
+  ehColunaOrdemRankingEstados,
   ehRotaRankingEstados,
   eletricosPorUf,
   hashRankingEstados,
@@ -23,11 +26,13 @@ import {
   montarRankingEstados,
   nomeArquivoCsvEstados,
   presetRankingEstadosAtivo,
+  proximaOrdemRankingEstados,
   reconciliarTipoIndicador,
   resolverTipoColuna,
   resumirLinhasEstados,
 } from "./ranking-estados";
 import type {
+  ColunaOrdemRankingEstados,
   EstadoRankingEstados,
   LinhaRankingEstado,
 } from "./ranking-estados";
@@ -155,6 +160,9 @@ describe("presetRankingEstadosAtivo", () => {
         estado({ tipo: "CAMINHONETE", indicador: "tipo-pct" }),
       ),
     ).toBeNull();
+    expect(
+      presetRankingEstadosAtivo(estado({ ordenarPor: "populacao" })),
+    ).toBeNull();
   });
 });
 
@@ -195,11 +203,17 @@ describe("aplicarPresetRankingEstados", () => {
       indicador: "tipo-pct",
       tipo: "CAMINHAO",
       ordem: "desc",
+      ordenarPor: "valor",
     });
     expect(comCaminhoes.regiao).toBe("nordeste");
     expect(lerEstadoRankingEstados(hashRankingEstados(comCaminhoes))).toEqual(
       comCaminhoes,
     );
+
+    const outraColuna = estado({ ordenarPor: "populacao", ordem: "asc" });
+    const reset = aplicarPresetRankingEstados(outraColuna, carros);
+    expect(reset.ordenarPor).toBe("valor");
+    expect(reset.ordem).toBe("desc");
   });
 
   it("hash de cada preset é válido e ida-e-volta", () => {
@@ -432,6 +446,40 @@ describe("estado na URL", () => {
         "#/ranking/estados?indicador=x&regiao=xyz&ordem=zz",
       ),
     ).toEqual(estado());
+  });
+
+  it("ordenar=<coluna> + ordem na URL (legado ordem=asc = valor asc)", () => {
+    expect(lerEstadoRankingEstados("#/ranking/estados?ordem=asc")).toEqual(
+      estado({ ordem: "asc", ordenarPor: "valor" }),
+    );
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?ordenar=populacao"),
+    ).toEqual(estado({ ordenarPor: "populacao", ordem: "desc" }));
+    expect(lerEstadoRankingEstados("#/ranking/estados?ordenar=estado")).toEqual(
+      estado({ ordenarPor: "estado", ordem: "asc" }),
+    );
+    expect(
+      lerEstadoRankingEstados("#/ranking/estados?ordenar=pctBrasil&ordem=asc"),
+    ).toEqual(estado({ ordenarPor: "pctBrasil", ordem: "asc" }));
+    expect(
+      hashRankingEstados(estado({ ordenarPor: "populacao", ordem: "desc" })),
+    ).toBe("#/ranking/estados?ordenar=populacao");
+    expect(
+      hashRankingEstados(estado({ ordenarPor: "estado", ordem: "asc" })),
+    ).toBe("#/ranking/estados?ordenar=estado");
+    expect(
+      hashRankingEstados(estado({ ordenarPor: "estado", ordem: "desc" })),
+    ).toBe("#/ranking/estados?ordenar=estado&ordem=desc");
+    expect(hashRankingEstados(estado({ ordem: "asc" }))).toBe(
+      "#/ranking/estados?ordem=asc",
+    );
+    for (const c of [
+      estado({ ordenarPor: "municipios", ordem: "asc" }),
+      estado({ ordenarPor: "pctBrasil", ordem: "desc", regiao: "sul" }),
+      estado({ ordenarPor: "estado", ordem: "desc" }),
+    ]) {
+      expect(lerEstadoRankingEstados(hashRankingEstados(c))).toEqual(c);
+    }
   });
 });
 
@@ -869,5 +917,212 @@ describe("resumirLinhasEstados", () => {
       (rSul.frotaTotal / brasil.total) * 100,
       9,
     );
+  });
+});
+
+const ufs = (r: { linhas: LinhaRankingEstado[] }) => r.linhas.map((l) => l.uf);
+
+describe("ehColunaOrdemRankingEstados / direcaoPadrao / proximaOrdem", () => {
+  it("reconhece colunas válidas", () => {
+    expect(ehColunaOrdemRankingEstados("valor")).toBe(true);
+    expect(ehColunaOrdemRankingEstados("estado")).toBe(true);
+    expect(ehColunaOrdemRankingEstados("pctBrasil")).toBe(true);
+    expect(ehColunaOrdemRankingEstados("populacao")).toBe(true);
+    expect(ehColunaOrdemRankingEstados("municipios")).toBe(true);
+    expect(ehColunaOrdemRankingEstados("regiao")).toBe(false);
+    expect(ehColunaOrdemRankingEstados("xyz")).toBe(false);
+    expect(ORDENS_RANKING_ESTADOS.map((o) => o.valor)).toEqual([
+      "valor",
+      "pctBrasil",
+      "populacao",
+      "municipios",
+      "estado",
+    ]);
+  });
+
+  it("direção inicial: numérico desc, Estado A–Z", () => {
+    expect(direcaoPadraoColunaRankingEstados("valor")).toBe("desc");
+    expect(direcaoPadraoColunaRankingEstados("pctBrasil")).toBe("desc");
+    expect(direcaoPadraoColunaRankingEstados("populacao")).toBe("desc");
+    expect(direcaoPadraoColunaRankingEstados("municipios")).toBe("desc");
+    expect(direcaoPadraoColunaRankingEstados("estado")).toBe("asc");
+  });
+
+  it("1º clique numérico: desc; novo clique inverte", () => {
+    const a = proximaOrdemRankingEstados(ESTADO_PADRAO, "populacao");
+    expect(a).toEqual({ ordenarPor: "populacao", ordem: "desc" });
+    expect(proximaOrdemRankingEstados(a, "populacao")).toEqual({
+      ordenarPor: "populacao",
+      ordem: "asc",
+    });
+  });
+
+  it("1º clique em Estado: A–Z; novo clique inverte", () => {
+    const a = proximaOrdemRankingEstados(ESTADO_PADRAO, "estado");
+    expect(a).toEqual({ ordenarPor: "estado", ordem: "asc" });
+    expect(proximaOrdemRankingEstados(a, "estado")).toEqual({
+      ordenarPor: "estado",
+      ordem: "desc",
+    });
+  });
+
+  it("trocar de coluna reinicia a direção padrão", () => {
+    const estadoAsc = { ordenarPor: "estado" as const, ordem: "asc" as const };
+    expect(proximaOrdemRankingEstados(estadoAsc, "valor")).toEqual({
+      ordenarPor: "valor",
+      ordem: "desc",
+    });
+  });
+});
+
+describe("ordenar por coluna (todas as colunas, asc/desc, desempate, CSV)", () => {
+  it("valor desc (padrão) e asc", () => {
+    const desc = montarRankingEstados(dados, estado());
+    const asc = montarRankingEstados(dados, estado({ ordem: "asc" }));
+    expect(ufs(asc)).toEqual([...ufs(desc)].reverse());
+    for (let i = 1; i < desc.linhas.length; i++) {
+      expect(desc.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        desc.linhas[i]!.valor!,
+      );
+    }
+  });
+
+  it("Estado A–Z e Z–A", () => {
+    const az = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "estado", ordem: "asc" }),
+    );
+    const za = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "estado", ordem: "desc" }),
+    );
+    const nomesAz = az.linhas.map((l) => l.nome);
+    const ordenados = [...nomesAz].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    expect(nomesAz).toEqual(ordenados);
+    expect(za.linhas.map((l) => l.nome)).toEqual([...ordenados].reverse());
+  });
+
+  it("% do Brasil desc e asc", () => {
+    const desc = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "pctBrasil", ordem: "desc" }),
+    );
+    const asc = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "pctBrasil", ordem: "asc" }),
+    );
+    expect(ufs(asc)).toEqual([...ufs(desc)].reverse());
+    for (let i = 1; i < desc.linhas.length; i++) {
+      expect(desc.linhas[i - 1]!.pctBrasil!).toBeGreaterThanOrEqual(
+        desc.linhas[i]!.pctBrasil!,
+      );
+    }
+  });
+
+  it("População desc e asc", () => {
+    const desc = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "populacao", ordem: "desc" }),
+    );
+    const asc = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "populacao", ordem: "asc" }),
+    );
+    expect(ufs(asc)).toEqual([...ufs(desc)].reverse());
+    for (let i = 1; i < desc.linhas.length; i++) {
+      expect(desc.linhas[i - 1]!.populacao).toBeGreaterThanOrEqual(
+        desc.linhas[i]!.populacao,
+      );
+    }
+  });
+
+  it("Municípios desc e asc", () => {
+    const desc = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "municipios", ordem: "desc" }),
+    );
+    const asc = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "municipios", ordem: "asc" }),
+    );
+    expect(ufs(asc)).toEqual([...ufs(desc)].reverse());
+    for (let i = 1; i < desc.linhas.length; i++) {
+      expect(desc.linhas[i - 1]!.municipios).toBeGreaterThanOrEqual(
+        desc.linhas[i]!.municipios,
+      );
+    }
+  });
+
+  it("desempate determinístico por nome A–Z (empate em municípios)", () => {
+    const r = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "municipios", ordem: "desc", regiao: "sul" }),
+    );
+    // Sul: PR, RS, SC — se dois empatam em municípios, nome decide.
+    for (let i = 1; i < r.linhas.length; i++) {
+      const a = r.linhas[i - 1]!;
+      const b = r.linhas[i]!;
+      if (a.municipios === b.municipios) {
+        expect(a.nome.localeCompare(b.nome, "pt-BR")).toBeLessThanOrEqual(0);
+      }
+    }
+  });
+
+  it("não altera a lista original ao reordenar (montar devolve cópia ordenada)", () => {
+    const a = montarRankingEstados(dados, estado({ regiao: "sul" }));
+    const ufsAntes = ufs(a);
+    const b = montarRankingEstados(
+      dados,
+      estado({ regiao: "sul", ordenarPor: "estado", ordem: "desc" }),
+    );
+    expect(ufs(a)).toEqual(ufsAntes);
+    expect(ufs(b)).not.toEqual(ufsAntes);
+  });
+
+  it("CSV acompanha a ordem ativa (Estado A–Z)", () => {
+    const e = estado({ ordenarPor: "estado", ordem: "asc", regiao: "sul" });
+    const r = montarRankingEstados(dados, e);
+    const csv = csvRankingEstados(r, e);
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    const nomes = linhas.slice(1).map((l) => l.split(";")[2]!);
+    expect(nomes).toEqual(
+      [...nomes].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    );
+    expect(nomes).toEqual(r.linhas.map((l) => l.nome));
+    expect(nomeArquivoCsvEstados(e)).toBe(
+      "ranking-estados-total-sul-estado.csv",
+    );
+  });
+
+  it("CSV e nome do arquivo com População asc", () => {
+    const e = estado({ ordenarPor: "populacao", ordem: "asc" });
+    const r = montarRankingEstados(dados, e);
+    const csv = csvRankingEstados(r, e);
+    const linhas = csv.slice(1).trimEnd().split("\r\n");
+    expect(linhas[1]!.startsWith("1;")).toBe(true);
+    expect(linhas[1]!.split(";")[1]).toBe(r.linhas[0]!.uf);
+    expect(nomeArquivoCsvEstados(e)).toBe(
+      "ranking-estados-total-populacao-menores.csv",
+    );
+  });
+
+  it("cobre todas as colunas ordenáveis em ambas as direções", () => {
+    const cols: ColunaOrdemRankingEstados[] = [
+      "estado",
+      "valor",
+      "pctBrasil",
+      "populacao",
+      "municipios",
+    ];
+    for (const ordenarPor of cols) {
+      for (const ordem of ["desc", "asc"] as const) {
+        const r = montarRankingEstados(
+          dados,
+          estado({ ordenarPor, ordem, regiao: "sul" }),
+        );
+        expect(r.linhas.length).toBe(3);
+        expect(new Set(ufs(r)).size).toBe(3);
+      }
+    }
   });
 });
