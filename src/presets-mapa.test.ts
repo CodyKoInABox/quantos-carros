@@ -8,6 +8,7 @@ import {
   MES_CRESCIMENTO_PRESET,
   PRESETS_MAPA,
   SLUG_ALTA_POTENCIA_PRESET,
+  SLUG_BRANCOS_PRESET,
   SLUG_COLECAO_PRESET,
   SLUG_DIESEL_PRESET,
   SLUG_ELETRICO_PRESET,
@@ -16,6 +17,7 @@ import {
   SLUG_FLEX_PRESET,
   SLUG_GASOLINA_PRESET,
   SLUG_JUDICIAL_PRESET,
+  SLUG_PRETOS_PRESET,
   SLUG_ROUBO_FURTO_PRESET,
   SLUG_SEM_RESTRICAO_PRESET,
   presetAtivo,
@@ -34,8 +36,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 18 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(18);
+  it("tem 20 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(20);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -57,6 +59,8 @@ describe("PRESETS_MAPA", () => {
       "roubo-furto",
       "sem-restricao",
       "judicial",
+      "brancos",
+      "pretos",
     ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
@@ -469,6 +473,74 @@ describe("PRESETS_MAPA", () => {
       "judicial",
     );
   });
+
+  it("brancos usa cor + slug branca", () => {
+    expect(DIMENSOES_MAPA).toContain("cor");
+    expect(metaDim.mapa).toContain("cor");
+    expect(SLUG_BRANCOS_PRESET).toBe("branca");
+    const cats = metaDim.dimensoes.cor?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_BRANCOS_PRESET)).toBe(true);
+    const branca = cats.find((c) => c.slug === SLUG_BRANCOS_PRESET)!;
+    expect(branca.rotulo).toBe("Branca");
+
+    const p = presetPorId("brancos")!;
+    expect(p.rotulo).toBe("Brancos (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_BRANCOS_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=cor");
+    expect(qs).toContain(`valor=${SLUG_BRANCOS_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "cor",
+      valor: SLUG_BRANCOS_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "brancos",
+    );
+  });
+
+  it("pretos usa cor + slug preta", () => {
+    expect(DIMENSOES_MAPA).toContain("cor");
+    expect(metaDim.mapa).toContain("cor");
+    expect(SLUG_PRETOS_PRESET).toBe("preta");
+    const cats = metaDim.dimensoes.cor?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_PRETOS_PRESET)).toBe(true);
+    const preta = cats.find((c) => c.slug === SLUG_PRETOS_PRESET)!;
+    expect(preta.rotulo).toBe("Preta");
+
+    const p = presetPorId("pretos")!;
+    expect(p.rotulo).toBe("Pretos (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_PRETOS_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=cor");
+    expect(qs).toContain(`valor=${SLUG_PRETOS_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "cor",
+      valor: SLUG_PRETOS_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "pretos",
+    );
+  });
 });
 
 describe("presetAtivo", () => {
@@ -672,6 +744,36 @@ describe("presetAtivo", () => {
     expect(presetPorId("judicial")).not.toBe(presetPorId("financiados"));
   });
 
+  it("reconhece brancos e pretos sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_BRANCOS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("brancos");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_PRETOS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("pretos");
+    expect(presetPorId("brancos")?.id).toBe("brancos");
+    expect(presetPorId("pretos")?.id).toBe("pretos");
+    expect(presetPorId("brancos")).not.toBe(presetPorId("pretos"));
+    expect(presetPorId("brancos")).not.toBe(presetPorId("colecao"));
+    expect(presetPorId("pretos")).not.toBe(presetPorId("judicial"));
+  });
+
   it("volta null para combinações customizadas", () => {
     expect(
       presetAtivo({
@@ -809,6 +911,18 @@ describe("presetAtivo", () => {
             dim: "restricao",
             valor: "restricao-beneficiario-tributario",
           },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: "prata" },
         },
         periodo: PERIODO_ATUAL,
       }),

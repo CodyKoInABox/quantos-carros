@@ -88,6 +88,17 @@ export const SLUG_SEM_RESTRICAO_PRESET = "sem-restricao";
  */
 export const SLUG_JUDICIAL_PRESET = "restricao-judical";
 
+/**
+ * Cor branca em `dim/meta.json` → `cor` (`branca`).
+ * Mesmo alvo do cartão “Mais veículos brancos (%)” dos Destaques.
+ */
+export const SLUG_BRANCOS_PRESET = "branca";
+
+/**
+ * Cor preta em `dim/meta.json` → `cor` (`preta`).
+ */
+export const SLUG_PRETOS_PRESET = "preta";
+
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
@@ -284,6 +295,28 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "restricao", valor: SLUG_JUDICIAL_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "brancos",
+    rotulo: "Brancos (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_BRANCOS_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "pretos",
+    rotulo: "Pretos (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_PRETOS_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
