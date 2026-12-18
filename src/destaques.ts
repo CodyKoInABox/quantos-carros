@@ -290,6 +290,10 @@ export interface DestaquesCalculados {
   onibusPorMil: RecordeMunicipio[];
   /** Maior % de ônibus na frota (≥ 50 mil hab.). */
   onibusPct: RecordeMunicipio[];
+  /** Mais caminhonetes por 1.000 hab. (≥ 50 mil hab.). */
+  caminhonetesPorMil: RecordeMunicipio[];
+  /** Maior % de caminhonetes na frota (≥ 50 mil hab.). */
+  caminhonetesPct: RecordeMunicipio[];
   crescimento: RecordeMunicipio[];
   eletricos: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
@@ -404,6 +408,18 @@ export function linkMapaOnibusPct(
 ): string {
   const p = new URLSearchParams();
   p.set("tipo", "onibus");
+  p.set("metrica", "pct");
+  anexarFocoMapa(p, filtro);
+  return `${pathname}?${p.toString()}`;
+}
+
+/** Link do mapa na métrica "% da frota" para caminhonetes. */
+export function linkMapaCaminhonetesPct(
+  pathname: string,
+  filtro: FiltroDestaques = FILTRO_DESTAQUES_PADRAO,
+): string {
+  const p = new URLSearchParams();
+  p.set("tipo", "caminhonete");
   p.set("metrica", "pct");
   anexarFocoMapa(p, filtro);
   return `${pathname}?${p.toString()}`;
@@ -1032,6 +1048,36 @@ export function montarDestaques(
     absolutoRotulo: "ônibus",
   }));
 
+  const caminhonetesPorMil = topDoRanking(
+    dados,
+    "por-mil",
+    POP_MINIMA_DESTAQUES,
+    3,
+    {},
+    "desc",
+    f,
+    "CAMINHONETE",
+  );
+
+  const iCaminhonetes = dados.frota.colunas.indexOf("CAMINHONETE");
+  const caminhonetesPct = topDoRanking(
+    dados,
+    "tipo-pct",
+    POP_MINIMA_DESTAQUES,
+    3,
+    {},
+    "desc",
+    f,
+    "CAMINHONETE",
+  ).map((r) => ({
+    ...r,
+    absoluto:
+      iCaminhonetes >= 0
+        ? (dados.frota.municipios[r.codigo]?.[iCaminhonetes] ?? 0)
+        : 0,
+    absolutoRotulo: "caminhonetes",
+  }));
+
   const crescimento =
     extras.historico != null
       ? topDoRanking(
@@ -1119,6 +1165,8 @@ export function montarDestaques(
     caminhoesPct,
     onibusPorMil,
     onibusPct,
+    caminhonetesPorMil,
+    caminhonetesPct,
     crescimento,
     eletricos,
     marcas,
