@@ -3,6 +3,7 @@ import {
   botaoCopiarResumo,
   conectarCopiarResumo,
   resumoTextoBrasil,
+  resumoTextoComparacaoTerritorial,
   resumoTextoExclusivos,
   resumoTextoMarca,
   resumoTextoModelo,
@@ -451,6 +452,150 @@ describe("resumoTextoModelo", () => {
     expect(texto).not.toContain("º de");
     expect(texto).toContain("em 1 município");
     expect(texto).not.toContain("Idade média");
+  });
+});
+
+describe("resumoTextoComparacaoTerritorial", () => {
+  it("monta comparação de municípios com taxa, carros/motos, tipo e URL", () => {
+    const texto = resumoTextoComparacaoTerritorial({
+      escopo: "municipios",
+      mes: "2026-10",
+      itens: [
+        {
+          nome: "São Paulo (SP)",
+          total: 8901234,
+          porMil: 712.4,
+          autosPorMil: 450.2,
+          motosPorMil: 98.4,
+          tipoDominante: "Automóveis",
+        },
+        {
+          nome: "Rio de Janeiro (RJ)",
+          total: 3456789,
+          porMil: 580.1,
+          autosPorMil: 310.5,
+          motosPorMil: 120.3,
+          tipoDominante: "Automóveis",
+        },
+      ],
+      url: "https://exemplo.test/#/comparar?cidades=3550308,3304557",
+    });
+    expect(texto).toContain(
+      "Comparação de municípios (outubro de 2026): São Paulo (SP) × Rio de Janeiro (RJ)",
+    );
+    expect(texto).toContain("São Paulo (SP): 8.901.234 veículos");
+    expect(texto).toContain("712 por 1.000 hab.");
+    expect(texto).toContain("450 carros");
+    expect(texto).toContain("98,4 motos");
+    expect(texto).toContain("tipo dominante: Automóveis");
+    expect(texto).toContain("Rio de Janeiro (RJ): 3.456.789 veículos");
+    expect(texto).toContain("580 por 1.000 hab.");
+    expect(
+      texto.endsWith("https://exemplo.test/#/comparar?cidades=3550308,3304557"),
+    ).toBe(true);
+  });
+
+  it("monta comparação de estados e omite taxas ausentes", () => {
+    const texto = resumoTextoComparacaoTerritorial({
+      escopo: "estados",
+      mes: "2026-05",
+      itens: [
+        {
+          nome: "São Paulo (SP)",
+          total: 31234567,
+          porMil: 812.3,
+          autosPorMil: 500,
+          motosPorMil: 90,
+          tipoDominante: "Automóveis",
+        },
+        {
+          nome: "Amazonas (AM)",
+          total: 900000,
+          porMil: null,
+          autosPorMil: null,
+          motosPorMil: null,
+          tipoDominante: "Motos e motonetas",
+        },
+      ],
+      url: "https://exemplo.test/#/comparar/estados?itens=SP,AM",
+    });
+    expect(texto).toContain(
+      "Comparação de estados (maio de 2026): São Paulo (SP) × Amazonas (AM)",
+    );
+    expect(texto).toContain("São Paulo (SP): 31.234.567 veículos");
+    expect(texto).toContain("812 por 1.000 hab.");
+    expect(texto).toContain("Amazonas (AM): 900.000 veículos");
+    expect(texto).toContain("tipo dominante: Motos e motonetas");
+    const linhaAm = texto
+      .split("\n")
+      .find((l) => l.startsWith("Amazonas (AM):"))!;
+    expect(linhaAm).not.toContain("por 1.000");
+    expect(texto).toContain(
+      "https://exemplo.test/#/comparar/estados?itens=SP,AM",
+    );
+  });
+
+  it("monta comparação das 5 regiões com veículos por 1.000 hab. e URL", () => {
+    const texto = resumoTextoComparacaoTerritorial({
+      escopo: "regioes",
+      mes: "2026-10",
+      itens: [
+        {
+          nome: "Norte",
+          total: 5000000,
+          porMil: 280.5,
+          autosPorMil: 120,
+          motosPorMil: 95.2,
+          tipoDominante: "Motos e motonetas",
+        },
+        {
+          nome: "Nordeste",
+          total: 15000000,
+          porMil: 320.1,
+          tipoDominante: "Automóveis",
+        },
+        {
+          nome: "Sudeste",
+          total: 50000000,
+          porMil: 650.8,
+          autosPorMil: 400.2,
+          motosPorMil: 80,
+          tipoDominante: "Automóveis",
+        },
+        {
+          nome: "Sul",
+          total: 18000000,
+          porMil: 700.4,
+          tipoDominante: "Automóveis",
+        },
+        {
+          nome: "Centro-Oeste",
+          total: 9000000,
+          porMil: 610.2,
+          tipoDominante: "Automóveis",
+        },
+      ],
+      url: "https://exemplo.test/#/comparar/regioes?itens=norte,nordeste,sudeste,sul,centro-oeste",
+    });
+    expect(texto).toContain(
+      "Comparação de regiões (outubro de 2026): Norte × Nordeste × Sudeste × Sul × Centro-Oeste",
+    );
+    expect(texto).toContain("Norte: 5.000.000 veículos");
+    expect(texto).toContain("281 por 1.000 hab.");
+    expect(texto).toContain("95,2 motos");
+    expect(texto).toContain("tipo dominante: Motos e motonetas");
+    expect(texto).toContain("Sudeste: 50.000.000 veículos");
+    expect(texto).toContain("651 por 1.000 hab.");
+    expect(texto).toContain("Centro-Oeste: 9.000.000 veículos");
+    const linhasLocais = texto
+      .split("\n")
+      .filter((l) => /^(Norte|Nordeste|Sudeste|Sul|Centro-Oeste):/.test(l));
+    expect(linhasLocais).toHaveLength(5);
+    expect(
+      texto.endsWith(
+        "https://exemplo.test/#/comparar/regioes?itens=norte,nordeste,sudeste,sul,centro-oeste",
+      ),
+    ).toBe(true);
   });
 });
 

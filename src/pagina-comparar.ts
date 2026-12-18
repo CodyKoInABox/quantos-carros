@@ -15,6 +15,11 @@ import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { renderizarSecoesExclusivosComparacao } from "./exclusivos";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
+import {
+  botaoCopiarResumo,
+  conectarCopiarResumo,
+  resumoTextoComparacaoTerritorial,
+} from "./copiar-resumo";
 import { botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
@@ -23,6 +28,7 @@ import { tituloPagina } from "./titulos";
 import { favoritasParaComparar, lerFavoritos } from "./favoritos";
 import {
   renderizarComposicaoComparativa,
+  tipoDominanteFrota,
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
 import {
@@ -1035,7 +1041,7 @@ export function renderizarComparador(
     "Sortear duas cidades distintas para comparar",
   );
   const voltar =
-    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cs.length >= 2 ? " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
+    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cs.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
     `</p>`;
   const titulo =
@@ -1078,6 +1084,27 @@ export function renderizarComparador(
       window.location.hash = hash;
     });
   if (cs.length >= 2) {
+    conectarCopiarResumo(container, () => {
+      const rs = cs.map((c) => resumoCidade(dados, c.codigo)!);
+      return resumoTextoComparacaoTerritorial({
+        escopo: "municipios",
+        mes: dados.frota.mes,
+        itens: cs.map((c, i) => {
+          const r = rs[i]!;
+          const frota = frotaCidade(dados, c.codigo);
+          const total = r.total ?? frota.TOTAL ?? 0;
+          return {
+            nome: `${c.nome} (${c.uf})`,
+            total,
+            porMil: r.porMil,
+            autosPorMil: r.automoveisPorMil,
+            motosPorMil: r.motosPorMil,
+            tipoDominante: tipoDominanteFrota(frota, total),
+          };
+        }),
+        url: window.location.href,
+      });
+    });
     void preencherEvolucao(container, cs);
     void preencherMarcas(container, cs);
     void preencherPerfil(container, cs);
