@@ -522,6 +522,13 @@ export function csvDestaques(
       "pretos",
       linhasRecorde("Mais veículos pretos (%)", d.pretos, "%", pct),
     );
+  if (d.prata.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "prata",
+      linhasRecorde("Mais veículos prata (%)", d.prata, "%", pct),
+    );
   if (d.pesados.length)
     pushSeVisivel(
       linhas,
