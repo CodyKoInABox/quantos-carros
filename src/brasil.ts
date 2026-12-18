@@ -493,9 +493,30 @@ export function linkCompararTopRegioesBrasil(
 export function linkCompararTopEstadosBrasil(
   linhas: readonly Pick<LinhaEstadoBr, "uf">[],
 ): { href: string; n: number } | null {
-  const top = linhas.slice(0, 3).map((l) => l.uf);
+  const top = linhas
+    .slice(0, 3)
+    .map((l) => l.uf.trim().toUpperCase())
+    .filter((u) => u.length > 0);
   if (top.length < 2) return null;
   return { href: hashCompararEstados(top), n: top.length };
+}
+
+/** Rótulo: "Comparar top 3 estados" ou "Comparar top 2 estados". */
+export function rotuloCompararTopEstadosBrasil(n: number): string {
+  return n >= 3 ? "Comparar top 3 estados" : "Comparar top 2 estados";
+}
+
+/**
+ * Atalho Comparar top 2/3 estados na ordem já recebida (filtro + ordenação).
+ * Precisa de pelo menos 2 linhas; com 0 ou 1 devolve `null` (ocultar o link).
+ * `?com_modelo=1` na URL de `#/brasil` não altera esta tabela (só marcas/modelos).
+ */
+export function atalhoCompararTopEstadosBrasil(
+  linhas: readonly { uf: string }[],
+): { href: string; rotulo: string } | null {
+  const cmp = linkCompararTopEstadosBrasil(linhas);
+  if (!cmp) return null;
+  return { href: cmp.href, rotulo: rotuloCompararTopEstadosBrasil(cmp.n) };
 }
 
 export interface CrescimentoPeriodo {

@@ -334,15 +334,39 @@ export function controlesListaMunicipiosVisiveis(total: number): {
  * Precisa de pelo menos 2 municípios.
  */
 export function linkCompararTopMunicipios(
-  lista: readonly MunicipioLugar[],
+  lista: readonly Pick<MunicipioLugar, "codigo">[],
 ): string | null {
-  if (lista.length < 2) return null;
-  return hashComparar(lista.slice(0, 3).map((m) => m.codigo));
+  const top = lista
+    .slice(0, 3)
+    .map((m) => m.codigo)
+    .filter((c) => c.length > 0);
+  if (top.length < 2) return null;
+  return hashComparar(top);
 }
 
-/** Rótulo do atalho: "Comparar top 3" ou "Comparar 2". */
+/** Rótulo: "Comparar top 3 cidades" ou "Comparar top 2 cidades". */
 export function rotuloCompararTopMunicipios(n: number): string {
-  return n >= 3 ? "Comparar top 3" : "Comparar 2";
+  return n >= 3 ? "Comparar top 3 cidades" : "Comparar top 2 cidades";
+}
+
+/**
+ * Atalho Comparar top 2/3 cidades na ordem já recebida (filtro + ordenação).
+ * Precisa de pelo menos 2 linhas; com 0 ou 1 devolve `null` (ocultar o link).
+ * A lista deve já refletir os filtros ativos da página; `?com_modelo=1` na
+ * URL do território não altera esta tabela (só marcas/modelos).
+ */
+export function atalhoCompararTopMunicipios(
+  linhas: readonly { codigo: string }[],
+): { href: string; rotulo: string } | null {
+  const codigos = linhas
+    .slice(0, 3)
+    .map((l) => l.codigo)
+    .filter((c) => c.length > 0);
+  if (codigos.length < 2) return null;
+  return {
+    href: hashComparar(codigos),
+    rotulo: rotuloCompararTopMunicipios(codigos.length),
+  };
 }
 
 /**
