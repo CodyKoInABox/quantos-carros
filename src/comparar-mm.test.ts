@@ -13,8 +13,10 @@ import {
 } from "./comparar-mm-rotas";
 import {
   EXEMPLOS_COMPARAR_MM,
+  celulaLider,
   dadosDoItem,
   distribuicaoRegioes,
+  lideres,
   montarGeo,
   resolverItens,
   resumoMM,
@@ -363,5 +365,27 @@ describe("comparação de marcas e modelos", () => {
     expect(filtrado.item.total).toBe(byd!.total);
     expect(filtrado.somaCidades).toBe(byd!.total);
     expect(filtrado.semModeloIgnorados).toBeUndefined();
+  });
+});
+
+describe("destaque do líder (marcas/modelos)", () => {
+  it("monta HTML com Maior valor e Melhor posição", () => {
+    const totais = [100, 40, 100];
+    const lidTot = new Set(lideres(totais));
+    const htmlTot = totais
+      .map((v, i) => celulaLider("num", "X", String(v), lidTot.has(i)))
+      .join("");
+    expect(htmlTot).toContain('title="Maior valor"');
+    expect(htmlTot.match(/cmp-lider/g)).toHaveLength(2);
+
+    const pos = [3, 1, 5];
+    const lidPos = new Set(lideres(pos, true));
+    const htmlPos = pos
+      .map((v, i) => celulaLider("num", "Y", `${v}º`, lidPos.has(i), true))
+      .join("");
+    expect(htmlPos).toContain('title="Melhor posição"');
+    expect(htmlPos).toMatch(
+      /class="num cmp-lider" title="Melhor posição"[^>]*>1º/,
+    );
   });
 });

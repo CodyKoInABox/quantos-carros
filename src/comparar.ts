@@ -3,6 +3,7 @@
 import type { Dados } from "./dados";
 import { valoresPorCodigo } from "./dados";
 import { mesmaUf, posicao, taxasPorMil } from "./estatisticas";
+import { esc } from "./html";
 import { regiaoDaUf } from "./regiao-estado";
 import { porMilHabitantes } from "./selecao";
 import type { ValorSerie } from "./historico";
@@ -160,17 +161,51 @@ export function resumoCidade(
 
 /**
  * Índices dos líderes entre os valores (maior, ou menor se `menorMelhor`).
- * Empates destacam todos; com menos de 2 valores válidos, ou todos iguais, ninguém.
+ * Empates parciais destacam todos os empatados em 1º; com menos de 2 valores
+ * finitos, empate total, ou maior ≤ 0 (quando maior é melhor), ninguém.
  */
 export function lideres(
-  valores: readonly (number | null)[],
+  valores: readonly (number | null | undefined)[],
   menorMelhor = false,
 ): number[] {
-  const validos = valores.filter((v): v is number => v !== null);
+  const validos: { i: number; v: number }[] = [];
+  for (let i = 0; i < valores.length; i++) {
+    const v = valores[i];
+    if (typeof v === "number" && Number.isFinite(v)) validos.push({ i, v });
+  }
   if (validos.length < 2) return [];
-  const alvo = menorMelhor ? Math.min(...validos) : Math.max(...validos);
-  if (validos.every((v) => v === alvo)) return [];
-  return valores.flatMap((v, i) => (v === alvo ? [i] : []));
+  const nums = validos.map((x) => x.v);
+  const alvo = menorMelhor ? Math.min(...nums) : Math.max(...nums);
+  // Contagem/% com zero = ausência: não há líder se o melhor valor não é positivo.
+  if (!menorMelhor && alvo <= 0) return [];
+  if (validos.every((x) => x.v === alvo)) return [];
+  return validos.filter((x) => x.v === alvo).map((x) => x.i);
+}
+
+/** Título discreto da célula líder (`title`). */
+export function tituloLider(menorMelhor = false): string {
+  return menorMelhor ? "Melhor posição" : "Maior valor";
+}
+
+/**
+ * Célula numérica do comparador, com destaque do líder quando couber.
+ * `classe` é o class completo sem o `cmp-lider` (ex.: `"num"` ou `"num cmp-tipo"`).
+ */
+export function celulaLider(
+  classe: string,
+  rotulo: string,
+  conteudo: string,
+  ehLider: boolean,
+  menorMelhor = false,
+): string {
+  return (
+    `<td class="${classe}${ehLider ? " cmp-lider" : ""}"` +
+    (ehLider ? ` title="${tituloLider(menorMelhor)}"` : "") +
+    ` data-rotulo="${esc(rotulo)}">` +
+    conteudo +
+    (ehLider ? '<span class="sr-only"> (destaque)</span>' : "") +
+    "</td>"
+  );
 }
 
 export interface LinhaTipo {

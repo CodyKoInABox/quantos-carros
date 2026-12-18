@@ -4,7 +4,7 @@
  */
 
 import type { Dados } from "./dados";
-import { lideres } from "./comparar";
+import { celulaLider, lideres } from "./comparar";
 import type { LinhaTipo } from "./comparar";
 import { agregarLugar, coluna, porMil, regiaoDaUf } from "./regiao-estado";
 import type { ValorSerie } from "./historico";
@@ -21,7 +21,7 @@ export {
   removerItem,
 } from "./comparar-mm-rotas";
 
-export { lideres };
+export { celulaLider, lideres };
 
 export interface ResumoEstadoCmp {
   uf: string;

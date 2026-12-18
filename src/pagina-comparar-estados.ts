@@ -25,6 +25,7 @@ import {
   distribuicaoTiposEstados,
   hashCompararEstados,
   hashCompararEstadosAtualizarItens,
+  celulaLider,
   indiceBase100,
   inverterOrdem,
   lideres,
@@ -363,9 +364,14 @@ function secaoResumo(
       return (
         `<tr><th scope="row">${esc(l.rotulo)}</th>` +
         l.texto
-          .map(
-            (t, i) =>
-              `<td class="num${lid.has(i) ? " cmp-lider" : ""}" data-rotulo="${esc(cols[i]!.nome)}">${t}${lid.has(i) ? '<span class="sr-only"> (destaque)</span>' : ""}</td>`,
+          .map((t, i) =>
+            celulaLider(
+              "num",
+              cols[i]!.nome,
+              t,
+              lid.has(i),
+              l.menorMelhor === true,
+            ),
           )
           .join("") +
         "</tr>"
@@ -404,10 +410,14 @@ function secaoTipos(dados: Dados, cols: EstadoCol[]): string {
         l.valores
           .map((v, i) => {
             const largura = maiorPct > 0 ? ((v.pct ?? 0) / maiorPct) * 100 : 0;
-            return (
-              `<td class="num cmp-tipo${lid.has(i) ? " cmp-lider" : ""}" data-rotulo="${esc(cols[i]!.nome)}">` +
+            const conteudo =
               `<span class="cmp-tipo-pct">${pctTxt(v.pct)}</span> <span class="cmp-tipo-qtd">${formatarInteiro(v.qtd)}</span>` +
-              `<span class="cmp-barra" aria-hidden="true"><span style="width:${largura.toFixed(1)}%;background:${cols[i]!.cor}"></span></span></td>`
+              `<span class="cmp-barra" aria-hidden="true"><span style="width:${largura.toFixed(1)}%;background:${cols[i]!.cor}"></span></span>`;
+            return celulaLider(
+              "num cmp-tipo",
+              cols[i]!.nome,
+              conteudo,
+              lid.has(i),
             );
           })
           .join("") +

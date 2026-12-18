@@ -3,7 +3,7 @@
  * Carregado só com o comparador.
  */
 
-import { lideres } from "./comparar";
+import { celulaLider, lideres } from "./comparar";
 import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
 import {
   agrupar,
@@ -376,4 +376,4 @@ export function montarGeo(dados: Dados): Geografia {
   return montarGeografia(dados);
 }
 
-export { lideres };
+export { celulaLider, lideres };

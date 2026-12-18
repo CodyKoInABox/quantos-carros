@@ -2138,13 +2138,13 @@ describe("renderizarTabelaExclusivosComparacao / seção", () => {
     expect(corpo).toContain('data-rotulo="Rio"');
     // Ferrari 10 > 4 → líder na 1ª coluna; McLaren 5 > 0; Porsche 0 < 3.
     expect(corpo).toMatch(
-      /Ferrari<\/a><\/th><td class="num cmp-lider"[^>]*>10<\/td><td class="num"[^>]*>4<\/td>/,
+      /Ferrari<\/a><\/th><td class="num cmp-lider" title="Maior valor"[^>]*>10<span class="sr-only"> \(destaque\)<\/span><\/td><td class="num"[^>]*>4<\/td>/,
     );
     expect(corpo).toMatch(
-      /McLaren<\/a><\/th><td class="num cmp-lider"[^>]*>5<\/td><td class="num"[^>]*>0<\/td>/,
+      /McLaren<\/a><\/th><td class="num cmp-lider" title="Maior valor"[^>]*>5<span class="sr-only"> \(destaque\)<\/span><\/td><td class="num"[^>]*>0<\/td>/,
     );
     expect(corpo).toMatch(
-      /Porsche<\/a><\/th><td class="num"[^>]*>0<\/td><td class="num cmp-lider"[^>]*>3<\/td>/,
+      /Porsche<\/a><\/th><td class="num"[^>]*>0<\/td><td class="num cmp-lider" title="Maior valor"[^>]*>3<span class="sr-only"> \(destaque\)<\/span><\/td>/,
     );
 
     const secao = renderizarSecaoExclusivosComparacao(
