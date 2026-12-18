@@ -157,6 +157,27 @@ describe("lerOrdDoHash", () => {
       PADRAO,
     );
   });
+
+  it("aceita nome de parâmetro customizado (ex.: ord_cidades)", () => {
+    expect(
+      lerOrdDoHash(
+        "#/exclusivos?ord_cidades=nome&ord=porMil&q=ferrari",
+        COLS,
+        PADRAO,
+        dirPadrao,
+        "ord_cidades",
+      ),
+    ).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(
+      lerOrdDoHash(
+        "#/exclusivos?ord_cidades=xyz",
+        COLS,
+        PADRAO,
+        dirPadrao,
+        "ord_cidades",
+      ),
+    ).toEqual(PADRAO);
+  });
 });
 
 describe("aplicarOrdEmParams (preserva ?q= e demais)", () => {
@@ -175,6 +196,17 @@ describe("aplicarOrdEmParams (preserva ?q= e demais)", () => {
     aplicarOrdEmParams(p, undefined);
     expect(p.get(PARAM_ORD)).toBe("nome");
     expect(p.get("q")).toBe("sul");
+  });
+
+  it("aceita nome de parâmetro customizado sem tocar em ?ord=", () => {
+    const p = new URLSearchParams("q=ferrari&ord=total");
+    aplicarOrdEmParams(p, "nome", "ord_cidades");
+    expect(p.get("ord_cidades")).toBe("nome");
+    expect(p.get(PARAM_ORD)).toBe("total");
+    expect(p.get("q")).toBe("ferrari");
+    aplicarOrdEmParams(p, null, "ord_cidades");
+    expect(p.has("ord_cidades")).toBe(false);
+    expect(p.get(PARAM_ORD)).toBe("total");
   });
 
   it("fluxo típico: atualizar ord mantém q; atualizar q mantém ord", () => {

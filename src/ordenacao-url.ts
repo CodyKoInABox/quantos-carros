@@ -81,18 +81,20 @@ export function mesmaOrdUrl<C extends string>(
 }
 
 /**
- * Lê `?ord=` da query de um hash (`#/path?ord=...`). Sem query ou valor
- * inválido → `padrao`.
+ * Lê um parâmetro de ordenação da query de um hash (`#/path?ord=...`).
+ * Sem query ou valor inválido → `padrao`. `param` padrão: {@link PARAM_ORD};
+ * páginas com várias tabelas usam nomes dedicados (`ord_cidades`, …).
  */
 export function lerOrdDoHash<C extends string>(
   hash: string,
   colunasValidas: readonly C[],
   padrao: EstadoOrdUrl<C>,
   direcaoPadrao?: (coluna: C) => DirecaoOrdUrl,
+  param: string = PARAM_ORD,
 ): EstadoOrdUrl<C> {
   const qs = partesHash(hash)[1];
   return parseOrdUrl(
-    new URLSearchParams(qs).get(PARAM_ORD),
+    new URLSearchParams(qs).get(param),
     colunasValidas,
     padrao,
     direcaoPadrao,
@@ -100,16 +102,18 @@ export function lerOrdDoHash<C extends string>(
 }
 
 /**
- * Aplica ou remove `ord` em `URLSearchParams`.
- * - `string`: define `ord`
- * - `null`: remove `ord` (padrão / limpar)
+ * Aplica ou remove um parâmetro de ordenação em `URLSearchParams`.
+ * - `string`: define o parâmetro
+ * - `null`: remove (padrão / limpar)
  * - `undefined`: não altera o parâmetro existente
+ * `param` padrão: {@link PARAM_ORD}.
  */
 export function aplicarOrdEmParams(
   p: URLSearchParams,
   valor: string | null | undefined,
+  param: string = PARAM_ORD,
 ): void {
   if (valor === undefined) return;
-  if (valor) p.set(PARAM_ORD, valor);
-  else p.delete(PARAM_ORD);
+  if (valor) p.set(param, valor);
+  else p.delete(param);
 }
