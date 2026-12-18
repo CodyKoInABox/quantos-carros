@@ -17,10 +17,14 @@ import {
   composicaoPaisesExclusivos,
   LIMITE_MODELOS_EXPANDIDO,
   LIMITE_MODELOS_PADRAO,
+  ORDEM_EXCLUSIVOS_PADRAO,
   csvExclusivos,
   csvModelosExclusivos,
+  direcaoInicialOrdemExclusivos,
   ehCategoriaMoto,
+  ehColunaOrdemExclusivos,
   ehRotaExclusivos,
+  estadoOrdemDeLegadoExclusivos,
   exclusivosDoBrasil,
   exclusivosDoLugar,
   filtrarExclusivosPorGrupo,
@@ -41,9 +45,13 @@ import {
   nomeArquivoCsvExclusivos,
   nomeArquivoCsvModelosExclusivos,
   nomePaisExclusivo,
+  normalizarOrdemExclusivos,
+  ordenarLinhasMarcasExclusivos,
   paisDaOrigem,
   paisesExclusivos,
   partesOrigem,
+  pctSegmentoExclusivo,
+  proximaOrdemExclusivos,
   renderizarOrigemClicavel,
   renderizarSecaoExclusivosComparacao,
   renderizarSecaoExclusivosLugar,
@@ -52,6 +60,7 @@ import {
   renderizarTabelaExclusivosComparacao,
   ROTULO_GRUPO_EXCLUSIVOS,
   rotuloCategoriaExclusiva,
+  serializarOrdemExclusivos,
   slugPaisOrigem,
   sortearDueloExclusivos,
   sortearMarcaExclusiva,
@@ -220,7 +229,7 @@ describe("rota #/exclusivos", () => {
       lerEstadoExclusivos("#/exclusivos?cat=superesportivos"),
     ).toMatchObject({
       categoria: "superesportivos",
-      ordem: "frota",
+      ordem: ORDEM_EXCLUSIVOS_PADRAO,
       raras: false,
       busca: "",
       pais: "",
@@ -232,9 +241,9 @@ describe("rota #/exclusivos", () => {
       }),
     ).toBe("#/exclusivos?cat=superesportivos");
 
-    const completo = {
-      categoria: "alto-luxo" as const,
-      ordem: "raras" as const,
+    const completo: EstadoExclusivos = {
+      categoria: "alto-luxo",
+      ordem: { coluna: "veiculos", crescente: true },
       raras: true,
       busca: "Itália",
       pais: "italia",
@@ -252,7 +261,7 @@ describe("rota #/exclusivos", () => {
       lerEstadoExclusivos("#/exclusivos?ordem=nome&q=ferrari"),
     ).toMatchObject({
       categoria: "todas",
-      ordem: "nome",
+      ordem: { coluna: "marca", crescente: true },
       raras: false,
       busca: "ferrari",
       pais: "",
@@ -260,6 +269,27 @@ describe("rota #/exclusivos", () => {
     expect(
       lerEstadoExclusivos("#/exclusivos?ordem=zzz&raras=sim&cat=x"),
     ).toEqual(ESTADO_EXCLUSIVOS_PADRAO);
+
+    expect(lerEstadoExclusivos("#/exclusivos?ordem=pais")).toMatchObject({
+      ordem: { coluna: "pais", crescente: true },
+    });
+    expect(lerEstadoExclusivos("#/exclusivos?ordem=pct&dir=asc")).toMatchObject(
+      {
+        ordem: { coluna: "pct", crescente: true },
+      },
+    );
+    expect(
+      hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        ordem: { coluna: "modelos", crescente: false },
+      }),
+    ).toBe("#/exclusivos?ordem=modelos");
+    expect(
+      hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        ordem: { coluna: "marca", crescente: false },
+      }),
+    ).toBe("#/exclusivos?ordem=marca&dir=desc");
 
     expect(lerEstadoExclusivos("#/exclusivos?pais=italia")).toMatchObject({
       pais: "italia",
@@ -304,7 +334,7 @@ describe("rota #/exclusivos", () => {
       lerEstadoExclusivos(hashExclusivos("eletricos-exclusivos")),
     ).toMatchObject({
       categoria: "eletricos-exclusivos",
-      ordem: "frota",
+      ordem: ORDEM_EXCLUSIVOS_PADRAO,
       raras: false,
       busca: "",
       pais: "",
@@ -2531,7 +2561,7 @@ describe("comparativos e chips", () => {
 
     const comFiltro = chipsCategoriaExclusivos({
       categoria: "superesportivos",
-      ordem: "nome",
+      ordem: { coluna: "marca", crescente: true },
       raras: true,
       busca: "urus",
       pais: "italia",
@@ -2543,5 +2573,262 @@ describe("comparativos e chips", () => {
     expect(chip.href).toContain("raras=1");
     expect(chip.href).toContain("q=urus");
     expect(chip.href).toContain("pais=italia");
+  });
+});
+
+describe("ordenarLinhasMarcasExclusivos / proximaOrdemExclusivos", () => {
+  const marca = (
+    slug: string,
+    total: number,
+    extras: Partial<MarcaExclusiva> = {},
+  ): MarcaExclusiva => ({
+    slug,
+    nome: extras.nome ?? slug,
+    origem: extras.origem ?? "Itália · teste",
+    total,
+    categoria: extras.categoria ?? "superesportivos",
+    raridade: extras.raridade ?? total < LIMIAR_RARIDADE,
+    topModelos: extras.topModelos ?? [],
+    qtdModelos: extras.qtdModelos ?? 0,
+  });
+
+  const base = (): MarcaExclusiva[] => [
+    marca("zeta", 100, {
+      nome: "Zeta",
+      origem: "Alemanha · teste",
+      qtdModelos: 2,
+      raridade: false,
+    }),
+    marca("alfa", 50, {
+      nome: "Alfa",
+      origem: "Itália · teste",
+      qtdModelos: 5,
+      raridade: false,
+    }),
+    marca("beta", 50, {
+      nome: "Beta",
+      origem: "França · teste",
+      qtdModelos: 1,
+      raridade: false,
+    }),
+    marca("rara", 3, {
+      nome: "Rara",
+      origem: "Reino Unido · teste",
+      qtdModelos: 1,
+      raridade: true,
+    }),
+  ];
+
+  const slugs = (lista: readonly MarcaExclusiva[]) => lista.map((m) => m.slug);
+  const totalSeg = (lista: readonly MarcaExclusiva[]) =>
+    lista.reduce((s, m) => s + m.total, 0);
+
+  it("veículos desc (padrão) e asc", () => {
+    const lista = base();
+    const tot = totalSeg(lista);
+    expect(
+      slugs(ordenarLinhasMarcasExclusivos(lista, ORDEM_EXCLUSIVOS_PADRAO, tot)),
+    ).toEqual(["zeta", "alfa", "beta", "rara"]);
+    expect(
+      slugs(
+        ordenarLinhasMarcasExclusivos(
+          lista,
+          { coluna: "veiculos", crescente: true },
+          tot,
+        ),
+      ),
+    ).toEqual(["rara", "alfa", "beta", "zeta"]);
+  });
+
+  it("marca e país A–Z / Z–A", () => {
+    const lista = base();
+    const tot = totalSeg(lista);
+    expect(
+      slugs(
+        ordenarLinhasMarcasExclusivos(
+          lista,
+          { coluna: "marca", crescente: true },
+          tot,
+        ),
+      ),
+    ).toEqual(["alfa", "beta", "rara", "zeta"]);
+    expect(
+      slugs(
+        ordenarLinhasMarcasExclusivos(
+          lista,
+          { coluna: "marca", crescente: false },
+          tot,
+        ),
+      ),
+    ).toEqual(["zeta", "rara", "beta", "alfa"]);
+    expect(
+      slugs(
+        ordenarLinhasMarcasExclusivos(
+          lista,
+          { coluna: "pais", crescente: true },
+          tot,
+        ),
+      ),
+    ).toEqual(["zeta", "beta", "alfa", "rara"]);
+  });
+
+  it("% do segmento e modelos", () => {
+    const lista = base();
+    const tot = totalSeg(lista);
+    expect(
+      slugs(
+        ordenarLinhasMarcasExclusivos(
+          lista,
+          { coluna: "pct", crescente: false },
+          tot,
+        ),
+      ),
+    ).toEqual(["zeta", "alfa", "beta", "rara"]);
+    expect(
+      slugs(
+        ordenarLinhasMarcasExclusivos(
+          lista,
+          { coluna: "modelos", crescente: false },
+          tot,
+        ),
+      ),
+    ).toEqual(["alfa", "zeta", "beta", "rara"]);
+  });
+
+  it("raridade desc coloca raridades primeiro; nulls de pct no fim", () => {
+    const lista = base();
+    expect(
+      slugs(
+        ordenarLinhasMarcasExclusivos(
+          lista,
+          { coluna: "raridade", crescente: false },
+          totalSeg(lista),
+        ),
+      ),
+    ).toEqual(["rara", "zeta", "alfa", "beta"]);
+
+    const comPctNull = ordenarLinhasMarcasExclusivos(
+      lista,
+      { coluna: "pct", crescente: false },
+      0,
+    );
+    expect(slugs(comPctNull)).toEqual(["zeta", "alfa", "beta", "rara"]);
+    expect(pctSegmentoExclusivo(10, 0)).toBeNull();
+    expect(pctSegmentoExclusivo(10, 100)).toBe(10);
+  });
+
+  it("não muta a lista original e desempata por nome/slug", () => {
+    const lista = base();
+    const copia = lista.map((m) => m.slug);
+    ordenarLinhasMarcasExclusivos(
+      lista,
+      { coluna: "veiculos", crescente: false },
+      totalSeg(lista),
+    );
+    expect(lista.map((m) => m.slug)).toEqual(copia);
+    // alfa e beta empatam em 50: nome A–Z (alfa antes de beta) no desempate
+    // quando a coluna primária empata e crescente=false nos veículos…
+    const empate = ordenarLinhasMarcasExclusivos(
+      [marca("b", 10, { nome: "B" }), marca("a", 10, { nome: "A" })],
+      { coluna: "veiculos", crescente: false },
+      20,
+    );
+    expect(slugs(empate)).toEqual(["a", "b"]);
+  });
+
+  it("proximaOrdem: 1º clique padrão; novo clique inverte; troca reinicia", () => {
+    const a = proximaOrdemExclusivos(ORDEM_EXCLUSIVOS_PADRAO, "pct");
+    expect(a).toEqual({ coluna: "pct", crescente: false });
+    expect(proximaOrdemExclusivos(a, "pct")).toEqual({
+      coluna: "pct",
+      crescente: true,
+    });
+    const m = proximaOrdemExclusivos(ORDEM_EXCLUSIVOS_PADRAO, "marca");
+    expect(m).toEqual({ coluna: "marca", crescente: true });
+    expect(proximaOrdemExclusivos(m, "marca")).toEqual({
+      coluna: "marca",
+      crescente: false,
+    });
+    expect(proximaOrdemExclusivos(m, "veiculos")).toEqual({
+      coluna: "veiculos",
+      crescente: false,
+    });
+  });
+
+  it("legado frota/raras/nome e helpers de coluna", () => {
+    expect(estadoOrdemDeLegadoExclusivos("frota")).toEqual(
+      ORDEM_EXCLUSIVOS_PADRAO,
+    );
+    expect(estadoOrdemDeLegadoExclusivos("raras")).toEqual({
+      coluna: "veiculos",
+      crescente: true,
+    });
+    expect(estadoOrdemDeLegadoExclusivos("nome")).toEqual({
+      coluna: "marca",
+      crescente: true,
+    });
+    expect(normalizarOrdemExclusivos("pais")).toEqual({
+      coluna: "pais",
+      crescente: true,
+    });
+    expect(ehColunaOrdemExclusivos("veiculos")).toBe(true);
+    expect(ehColunaOrdemExclusivos("xyz")).toBe(false);
+    expect(direcaoInicialOrdemExclusivos("marca")).toBe(true);
+    expect(direcaoInicialOrdemExclusivos("veiculos")).toBe(false);
+    expect(serializarOrdemExclusivos(ORDEM_EXCLUSIVOS_PADRAO)).toEqual({});
+    expect(
+      serializarOrdemExclusivos({ coluna: "veiculos", crescente: true }),
+    ).toEqual({ ordem: "raras" });
+  });
+
+  it("CSV e filtro respeitam a ordem ativa; carros ≠ motos", () => {
+    const carros = montarExclusivos(indice, "todas");
+    const motos = montarExclusivos(indice, "motos-exclusivas");
+    expect(carros.marcas.some((m) => m.categoria === "motos-exclusivas")).toBe(
+      false,
+    );
+    expect(motos.marcas.every((m) => m.categoria === "motos-exclusivas")).toBe(
+      true,
+    );
+
+    const porNome = filtrarOrdenarExclusivos(carros, {
+      ordem: { coluna: "marca", crescente: true },
+      raras: false,
+      busca: "",
+      pais: "",
+    });
+    const nomes = porNome.marcas.map((m) => m.nome);
+    expect(nomes).toEqual(
+      [...nomes].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    );
+
+    const csv = csvExclusivos(porNome, "2026-01");
+    const linhas = csv
+      .replace(/^\uFEFF/, "")
+      .trim()
+      .split("\n")
+      .slice(1);
+    expect(linhas.map((l) => l.split(";")[0])).toEqual(nomes);
+
+    const comModelo = filtrarOrdenarExclusivos(
+      montarExclusivosEstado(indice, {
+        categoria: "todas",
+        comModelo: true,
+      }),
+      {
+        ordem: { coluna: "veiculos", crescente: false },
+        raras: false,
+        busca: "",
+        pais: "italia",
+      },
+    );
+    expect(
+      comModelo.marcas.every((m) => slugPaisOrigem(m.origem) === "italia"),
+    ).toBe(true);
+    for (let i = 1; i < comModelo.marcas.length; i++) {
+      expect(comModelo.marcas[i - 1]!.total).toBeGreaterThanOrEqual(
+        comModelo.marcas[i]!.total,
+      );
+    }
   });
 });

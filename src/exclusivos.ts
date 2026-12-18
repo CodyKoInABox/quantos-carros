@@ -62,13 +62,110 @@ export const ROTULO_GRUPO_EXCLUSIVOS: Readonly<Record<TipoExclusivo, string>> =
 
 const SET_CATEGORIAS_CARROS = new Set<string>(CATEGORIAS_CARROS_EXCLUSIVOS);
 
-/** Ordenação da lista em `#/exclusivos`. */
+/**
+ * Valores legados de `?ordem=` (ainda lidos/escritos quando equivalem).
+ * Preferir {@link EstadoOrdemExclusivos} / colunas clicáveis.
+ */
 export type OrdemExclusivos = "frota" | "raras" | "nome";
+
+/** Colunas ordenáveis da tabela de marcas em `#/exclusivos`. */
+export type ColunaOrdemExclusivos =
+  "marca" | "pais" | "veiculos" | "pct" | "modelos" | "raridade";
+
+export type EstadoOrdemExclusivos = {
+  coluna: ColunaOrdemExclusivos;
+  crescente: boolean;
+};
+
+/** Opções do seletor (mobile) e direção padrão no 1º clique. */
+export const ORDENS_EXCLUSIVOS: {
+  valor: ColunaOrdemExclusivos;
+  rotulo: string;
+  /** true = A–Z / menor → maior; false = maior → menor. */
+  crescente: boolean;
+}[] = [
+  { valor: "veiculos", rotulo: "Veículos", crescente: false },
+  { valor: "pct", rotulo: "% do segmento", crescente: false },
+  { valor: "modelos", rotulo: "Modelos", crescente: false },
+  { valor: "raridade", rotulo: "Raridade", crescente: false },
+  { valor: "marca", rotulo: "Marca (A–Z)", crescente: true },
+  { valor: "pais", rotulo: "País (A–Z)", crescente: true },
+];
+
+/** Padrão da tabela: veículos decrescente (maior frota). */
+export const ORDEM_EXCLUSIVOS_PADRAO: EstadoOrdemExclusivos = {
+  coluna: "veiculos",
+  crescente: false,
+};
+
+export function ehColunaOrdemExclusivos(v: string): v is ColunaOrdemExclusivos {
+  return ORDENS_EXCLUSIVOS.some((o) => o.valor === v);
+}
+
+/** Direção do primeiro clique (numérico/raridade: desc; texto: A–Z). */
+export function direcaoInicialOrdemExclusivos(
+  coluna: ColunaOrdemExclusivos,
+): boolean {
+  return ORDENS_EXCLUSIVOS.find((o) => o.valor === coluna)?.crescente ?? false;
+}
+
+/**
+ * Próximo estado ao clicar num cabeçalho: 1º clique usa a direção padrão da
+ * coluna; novo clique na mesma coluna inverte.
+ */
+export function proximaOrdemExclusivos(
+  atual: EstadoOrdemExclusivos,
+  clicada: ColunaOrdemExclusivos,
+): EstadoOrdemExclusivos {
+  if (atual.coluna === clicada) {
+    return { coluna: clicada, crescente: !atual.crescente };
+  }
+  return {
+    coluna: clicada,
+    crescente: direcaoInicialOrdemExclusivos(clicada),
+  };
+}
+
+/** Converte o legado `frota` / `raras` / `nome` para o estado de colunas. */
+export function estadoOrdemDeLegadoExclusivos(
+  legado: OrdemExclusivos,
+): EstadoOrdemExclusivos {
+  if (legado === "nome") return { coluna: "marca", crescente: true };
+  if (legado === "raras") return { coluna: "veiculos", crescente: true };
+  return { coluna: "veiculos", crescente: false };
+}
+
+/**
+ * Aceita estado de colunas, legado (`frota`/`raras`/`nome`) ou nome de coluna
+ * (com direção padrão). Valores inválidos caem no padrão.
+ */
+export function normalizarOrdemExclusivos(
+  ordem: EstadoOrdemExclusivos | OrdemExclusivos | string,
+): EstadoOrdemExclusivos {
+  if (typeof ordem === "object" && ordem && "coluna" in ordem) {
+    return ehColunaOrdemExclusivos(ordem.coluna)
+      ? {
+          coluna: ordem.coluna,
+          crescente: !!ordem.crescente,
+        }
+      : { ...ORDEM_EXCLUSIVOS_PADRAO };
+  }
+  if (ordem === "frota" || ordem === "raras" || ordem === "nome") {
+    return estadoOrdemDeLegadoExclusivos(ordem);
+  }
+  if (ehColunaOrdemExclusivos(ordem)) {
+    return {
+      coluna: ordem,
+      crescente: direcaoInicialOrdemExclusivos(ordem),
+    };
+  }
+  return { ...ORDEM_EXCLUSIVOS_PADRAO };
+}
 
 /** Estado de filtros/ordenação da página (além da categoria). */
 export interface EstadoExclusivos {
   categoria: CategoriaExclusivos | "todas";
-  ordem: OrdemExclusivos;
+  ordem: EstadoOrdemExclusivos;
   raras: boolean;
   busca: string;
   /** Slug do país de origem (`""` = todos). */
@@ -82,7 +179,7 @@ export interface EstadoExclusivos {
 
 export const ESTADO_EXCLUSIVOS_PADRAO: EstadoExclusivos = {
   categoria: "todas",
-  ordem: "frota",
+  ordem: { ...ORDEM_EXCLUSIVOS_PADRAO },
   raras: false,
   busca: "",
   pais: "",
@@ -506,16 +603,36 @@ export function ehRotaExclusivos(hash: string): boolean {
 
 /**
  * Lê filtros/ordenação do hash. Valores inválidos caem no padrão.
- * Retrocompatível com `#/exclusivos` e `#/exclusivos?cat=superesportivos`.
+ * Retrocompatível com `#/exclusivos`, `?ordem=frota|raras|nome` e
+ * `?ordem=<coluna>&dir=asc|desc`.
  */
 export function lerEstadoExclusivos(hash: string): EstadoExclusivos {
-  const e: EstadoExclusivos = { ...ESTADO_EXCLUSIVOS_PADRAO };
+  const e: EstadoExclusivos = {
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    ordem: { ...ORDEM_EXCLUSIVOS_PADRAO },
+  };
   if (!ehRotaExclusivos(hash)) return e;
   const p = new URLSearchParams(partesHash(hash)[1]);
   const cat = p.get("cat") ?? "";
   if (IDS_CATEGORIA.has(cat)) e.categoria = cat as CategoriaExclusivos;
-  const ordem = p.get("ordem");
-  if (ordem === "raras" || ordem === "nome") e.ordem = ordem;
+  const ordem = p.get("ordem") ?? "";
+  const dir = p.get("dir");
+  if (ordem === "frota" || ordem === "raras" || ordem === "nome") {
+    e.ordem = estadoOrdemDeLegadoExclusivos(ordem);
+    if (dir === "asc" || dir === "desc") {
+      e.ordem = { ...e.ordem, crescente: dir === "asc" };
+    }
+  } else if (ehColunaOrdemExclusivos(ordem)) {
+    e.ordem = {
+      coluna: ordem,
+      crescente:
+        dir === "asc"
+          ? true
+          : dir === "desc"
+            ? false
+            : direcaoInicialOrdemExclusivos(ordem),
+    };
+  }
   e.raras = p.get("raras") === "1";
   e.busca = (p.get("q") ?? "").trim().slice(0, 80);
   const pais = (p.get("pais") ?? "").trim().toLowerCase();
@@ -534,15 +651,35 @@ export function lerCategoriaExclusivos(
 }
 
 /**
+ * Serializa a ordenação ativa: omite o padrão (veículos desc); usa aliases
+ * legados `raras` / `nome` quando equivalentes; senão `ordem=<coluna>` e
+ * `dir=` só quando a direção difere do 1º clique da coluna.
+ */
+export function serializarOrdemExclusivos(ordem: EstadoOrdemExclusivos): {
+  ordem?: string;
+  dir?: string;
+} {
+  const o = normalizarOrdemExclusivos(ordem);
+  if (o.coluna === "veiculos" && !o.crescente) return {};
+  if (o.coluna === "veiculos" && o.crescente) return { ordem: "raras" };
+  if (o.coluna === "marca" && o.crescente) return { ordem: "nome" };
+  const padrao = direcaoInicialOrdemExclusivos(o.coluna);
+  const out: { ordem: string; dir?: string } = { ordem: o.coluna };
+  if (o.crescente !== padrao) out.dir = o.crescente ? "asc" : "desc";
+  return out;
+}
+
+/**
  * Hash canônico de `#/exclusivos` com query só quando difere do padrão
- * (`cat`, `ordem`, `raras=1`, `q`, `pais`, `com_modelo=1`).
+ * (`cat`, `ordem`, `dir`, `raras=1`, `q`, `pais`, `com_modelo=1`).
  */
 export function hashExclusivosEstado(estado: EstadoExclusivos): string {
   const p = new URLSearchParams();
   if (estado.categoria && estado.categoria !== "todas")
     p.set("cat", estado.categoria);
-  if (estado.ordem === "raras" || estado.ordem === "nome")
-    p.set("ordem", estado.ordem);
+  const ser = serializarOrdemExclusivos(estado.ordem);
+  if (ser.ordem) p.set("ordem", ser.ordem);
+  if (ser.dir) p.set("dir", ser.dir);
   if (estado.raras) p.set("raras", "1");
   const q = estado.busca.trim();
   if (q) p.set("q", q);
@@ -650,25 +787,65 @@ function ordenarPorTotal(a: MarcaExclusiva, b: MarcaExclusiva): number {
   return b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR");
 }
 
-function ordenarPorRaridade(a: MarcaExclusiva, b: MarcaExclusiva): number {
-  return a.total - b.total || a.nome.localeCompare(b.nome, "pt-BR");
+/** % da marca no segmento (frota filtrada); `null` se o total for ≤ 0. */
+export function pctSegmentoExclusivo(
+  total: number,
+  totalSegmento: number,
+): number | null {
+  if (!(totalSegmento > 0)) return null;
+  return (total / totalSegmento) * 100;
 }
 
-function ordenarPorNome(a: MarcaExclusiva, b: MarcaExclusiva): number {
-  return a.nome.localeCompare(b.nome, "pt-BR");
+/**
+ * Ordena marcas por qualquer coluna. Nulls (`pct` sem segmento) ficam no fim.
+ * Desempate: veículos desc, depois nome A–Z, depois slug.
+ * Não muta a lista original.
+ */
+export function ordenarLinhasMarcasExclusivos(
+  marcas: readonly MarcaExclusiva[],
+  ordem: EstadoOrdemExclusivos | OrdemExclusivos | string,
+  totalSegmento: number,
+): MarcaExclusiva[] {
+  const { coluna, crescente } = normalizarOrdemExclusivos(ordem);
+  const desempate = (a: MarcaExclusiva, b: MarcaExclusiva) =>
+    b.total - a.total ||
+    a.nome.localeCompare(b.nome, "pt-BR") ||
+    a.slug.localeCompare(b.slug, "pt-BR");
+  const valorTexto = (m: MarcaExclusiva): string => {
+    if (coluna === "marca") return m.nome;
+    return paisDaOrigem(m.origem);
+  };
+  const valorNum = (m: MarcaExclusiva): number | null => {
+    if (coluna === "veiculos") return m.total;
+    if (coluna === "modelos") return m.qtdModelos;
+    if (coluna === "raridade") return m.raridade ? 1 : 0;
+    if (coluna === "pct") return pctSegmentoExclusivo(m.total, totalSegmento);
+    return null;
+  };
+  return [...marcas].sort((a, b) => {
+    if (coluna === "marca" || coluna === "pais") {
+      const c = valorTexto(a).localeCompare(valorTexto(b), "pt-BR");
+      return (crescente ? c : -c) || desempate(a, b);
+    }
+    const va = valorNum(a);
+    const vb = valorNum(b);
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    const primario = crescente
+      ? (va as number) - (vb as number)
+      : (vb as number) - (va as number);
+    return primario || desempate(a, b);
+  });
 }
 
 function ordenarMarcas(
-  marcas: MarcaExclusiva[],
-  ordem: OrdemExclusivos,
+  marcas: readonly MarcaExclusiva[],
+  ordem: EstadoOrdemExclusivos | OrdemExclusivos | string,
+  totalSegmento?: number,
 ): MarcaExclusiva[] {
-  const cmp =
-    ordem === "raras"
-      ? ordenarPorRaridade
-      : ordem === "nome"
-        ? ordenarPorNome
-        : ordenarPorTotal;
-  return [...marcas].sort(cmp);
+  const total = totalSegmento ?? marcas.reduce((s, m) => s + m.total, 0);
+  return ordenarLinhasMarcasExclusivos(marcas, ordem, total);
 }
 
 function marcaBateBusca(marca: MarcaExclusiva, termo: string): boolean {
@@ -770,38 +947,67 @@ export function composicaoPaisesExclusivos(
 
 /**
  * Filtra (país / raridades / busca) e ordena o recorte já montado, recalculando
- * `resumo` e `grupos` (grupos vazios somem).
+ * `resumo` e `grupos` (grupos vazios somem). A ordem ativa (coluna + direção)
+ * vale para a lista plana e para cada grupo; `% do segmento` usa o total
+ * filtrado.
  */
 export function filtrarOrdenarExclusivos(
   dados: ExclusivosMontados,
-  estado: Pick<EstadoExclusivos, "ordem" | "raras" | "busca" | "pais">,
+  estado: {
+    ordem: EstadoOrdemExclusivos | OrdemExclusivos | string;
+    raras: boolean;
+    busca: string;
+    pais: string;
+  },
 ): ExclusivosMontados {
   const termo = normalizar(estado.busca);
   const pais = (estado.pais ?? "").trim();
-  const grupos: GrupoExclusivos[] = [];
+  const ordem = normalizarOrdemExclusivos(
+    estado.ordem ?? ORDEM_EXCLUSIVOS_PADRAO,
+  );
+  const filtradosPorGrupo: {
+    id: CategoriaExclusivos;
+    rotulo: string;
+    marcas: MarcaExclusiva[];
+  }[] = [];
   for (const g of dados.grupos) {
-    let marcas = g.marcas.filter((m) => {
+    const marcas = g.marcas.filter((m) => {
       if (pais && slugPaisOrigem(m.origem) !== pais) return false;
       if (estado.raras && !m.raridade) return false;
       return marcaBateBusca(m, termo);
     });
     if (!marcas.length) continue;
-    marcas = ordenarMarcas(marcas, estado.ordem);
-    grupos.push({
+    filtradosPorGrupo.push({ id: g.id, rotulo: g.rotulo, marcas });
+  }
+
+  const marcasFiltradas = filtradosPorGrupo.flatMap((g) => g.marcas);
+  const totalVeiculos = marcasFiltradas.reduce((s, m) => s + m.total, 0);
+  const grupos: GrupoExclusivos[] = filtradosPorGrupo.map((g) => {
+    const marcas = ordenarLinhasMarcasExclusivos(
+      g.marcas,
+      ordem,
+      totalVeiculos,
+    );
+    return {
       id: g.id,
       rotulo: g.rotulo,
       marcas,
       maxTotal: Math.max(...marcas.map((m) => m.total)),
-    });
-  }
+    };
+  });
 
-  const marcas = ordenarMarcas(
-    grupos.flatMap((g) => g.marcas),
-    estado.ordem,
+  const marcas = ordenarLinhasMarcasExclusivos(
+    marcasFiltradas,
+    ordem,
+    totalVeiculos,
   );
   const raridades = marcas.filter((m) => m.raridade);
-  const lider = ordenarMarcas(marcas, "frota")[0] ?? null;
-  const totalVeiculos = marcas.reduce((s, m) => s + m.total, 0);
+  const lider =
+    ordenarLinhasMarcasExclusivos(
+      marcasFiltradas,
+      ORDEM_EXCLUSIVOS_PADRAO,
+      totalVeiculos,
+    )[0] ?? null;
 
   return {
     categoria: dados.categoria,
