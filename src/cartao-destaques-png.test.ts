@@ -147,6 +147,7 @@ function baseDestaques(
         absolutoRotulo: "de coleção",
       }),
     ],
+    carga: [re("5103403", "Cuiabá", "MT", 22.8)],
     alienacaoFiduciaria: [re("1504901", "Muaná", "PA", 79.9)],
     restricaoJudicial: [re("5300108", "Brasília", "DF", 2.6)],
     restricaoRouboFurto: [re("3304557", "Rio de Janeiro", "RJ", 1.2)],
@@ -519,19 +520,19 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
     );
   });
 
-  it("perfil-restricoes: alta potência, coleção, financiados, judicial", () => {
+  it("perfil-restricoes: alta potência, coleção, carga, financiados", () => {
     const cartao = cartaoTema("perfil-restricoes");
     expect(cartao.titulo).toContain("Perfil e restrições");
     expect(cartao.blocos.map((b) => b.rotulo)).toEqual([
       "Mais alta potência (200+ cv)",
       "Mais de coleção / 100 mil hab.",
+      "Mais carga (%)",
       "Mais financiados (%)",
-      "Mais restrição judicial (%)",
     ]);
     expect(cartao.blocos[0]!.cidade).toBe("Curitiba (PR)");
     expect(cartao.blocos[1]!.valor).toContain("100 mil");
-    expect(cartao.blocos[2]!.cidade).toBe("Muaná (PA)");
-    expect(cartao.blocos[3]!.cidade).toBe("Brasília (DF)");
+    expect(cartao.blocos[2]!.cidade).toBe("Cuiabá (MT)");
+    expect(cartao.blocos[3]!.cidade).toBe("Muaná (PA)");
     expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
       "quantos-carros-destaques-brasil-perfil-restricoes.png",
     );

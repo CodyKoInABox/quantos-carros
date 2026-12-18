@@ -306,6 +306,7 @@ const ROTULOS_CARTAO_PNG: Record<IdCartaoDestaque, string> = {
   gasolina: "Mais gasolina",
   "alta-potencia": "Mais alta potência (200+ cv)",
   colecao: "Mais de coleção / 100 mil hab.",
+  carga: "Mais carga (%)",
   "alienacao-fiduciaria": "Mais financiados (%)",
   "restricao-judicial": "Mais restrição judicial (%)",
   "restricao-roubo-furto": "Mais restrição roubo/furto (%)",
@@ -410,6 +411,8 @@ function blocoDeIdCartao(
         : null;
     case "colecao":
       return d.colecao[0] ? blocoDe(rotulo, d.colecao[0], fmtColecao) : null;
+    case "carga":
+      return d.carga[0] ? blocoDe(rotulo, d.carga[0], fmtPct) : null;
     case "alienacao-fiduciaria":
       return d.alienacaoFiduciaria[0]
         ? blocoDe(rotulo, d.alienacaoFiduciaria[0], fmtPct)

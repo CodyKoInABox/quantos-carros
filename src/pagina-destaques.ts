@@ -71,6 +71,7 @@ import {
   SLUG_ALTA_POTENCIA_MAPA,
   SLUG_ALIENACAO_FIDUCIARIA,
   SLUG_BRANCA,
+  SLUG_CARGA,
   SLUG_COLECAO,
   SLUG_DIESEL,
   SLUG_EIXOS_PESADOS_MAPA,
@@ -1455,6 +1456,26 @@ function htmlEvolucao(
         "Mais veículos de coleção (por 100 mil hab.)",
         "Carregando o perfil de espécie…",
       );
+  const carga = especiePronto
+    ? cartaoPodio({
+        id: "carga",
+        titulo: "Mais veículos de carga (%)",
+        linhas: d.carga,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação da espécie Carga (slug ${SLUG_CARGA}) na frota do município, dividida pela frota total da dimensão espécie (todas as categorias, inclusive sem informação — mesmo critério de combustível).`,
+          notaPisoRecorte(d.carga, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "especie", SLUG_CARGA, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "carga",
+        "Mais veículos de carga (%)",
+        "Carregando o perfil de espécie…",
+      );
   const alienacao = restricaoPronto
     ? cartaoPodio({
         id: "alienacao-fiduciaria",
@@ -1659,6 +1680,7 @@ function htmlEvolucao(
     seTema(tema, "gasolina", gasolina) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "colecao", colecao) +
+    seTema(tema, "carga", carga) +
     seTema(tema, "alienacao-fiduciaria", alienacao) +
     seTema(tema, "restricao-judicial", judicial) +
     seTema(tema, "restricao-roubo-furto", rouboFurto) +
