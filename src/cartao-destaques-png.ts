@@ -315,6 +315,7 @@ const ROTULOS_CARTAO_PNG: Record<IdCartaoDestaque, string> = {
   pretos: "Mais pretos (%)",
   prata: "Mais prata (%)",
   vermelhos: "Mais vermelhos (%)",
+  cinza: "Mais cinza (%)",
   pesados: "Mais pesados 3+ eixos (%)",
   "cor-predominante": "Cor predominante",
   "combustivel-predominante": "Combustível predominante",
@@ -437,6 +438,8 @@ function blocoDeIdCartao(
       return d.prata[0] ? blocoDe(rotulo, d.prata[0], fmtPct) : null;
     case "vermelhos":
       return d.vermelhos[0] ? blocoDe(rotulo, d.vermelhos[0], fmtPct) : null;
+    case "cinza":
+      return d.cinza[0] ? blocoDe(rotulo, d.cinza[0], fmtPct) : null;
     case "pesados":
       return d.pesados[0] ? blocoDe(rotulo, d.pesados[0], fmtPct) : null;
     case "cor-predominante":
