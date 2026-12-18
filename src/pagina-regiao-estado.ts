@@ -148,6 +148,10 @@ import {
   sortearEstadoAleatorio,
   temEstadosParaSortear,
 } from "./estado-aleatorio";
+import {
+  sortearRegiaoAleatoria,
+  temRegioesParaSortear,
+} from "./regiao-aleatoria";
 
 let renderAtual = 0;
 
@@ -2125,6 +2129,10 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     lugar.tipo === "estado" && temEstadosParaSortear(ufsBrasil.length)
       ? `<button type="button" class="copiar-link" data-lug-outro-estado title="Abrir outro estado aleatório do Brasil">Outro estado</button>`
       : "";
+  const botaoOutraRegiao =
+    lugar.tipo === "regiao" && temRegioesParaSortear(REGIOES.length)
+      ? `<button type="button" class="copiar-link" data-lug-outra-regiao title="Abrir outra região aleatória do Brasil">Outra região</button>`
+      : "";
   container.innerHTML =
     navegacao(lugar, dados.meta.ufs) +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(titulo)}</h2>` +
@@ -2136,7 +2144,9 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       ),
     )}">Ver no mapa</a>${compararLugar} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${
       botaoAleatorio ? ` · ${botaoAleatorio}` : ""
-    }${botaoOutroEstado ? ` · ${botaoOutroEstado}` : ""} · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    }${botaoOutroEstado ? ` · ${botaoOutroEstado}` : ""}${
+      botaoOutraRegiao ? ` · ${botaoOutraRegiao}` : ""
+    } · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
     secaoResumo(c) +
     secaoTipos(c) +
     `<div class="lug-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
@@ -2163,6 +2173,13 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     .querySelector("[data-lug-outro-estado]")
     ?.addEventListener("click", () => {
       const hash = sortearEstadoAleatorio(ufsBrasil, lugar.chave);
+      if (!hash) return;
+      window.location.hash = hash;
+    });
+  container
+    .querySelector("[data-lug-outra-regiao]")
+    ?.addEventListener("click", () => {
+      const hash = sortearRegiaoAleatoria(REGIOES, lugar.chave);
       if (!hash) return;
       window.location.hash = hash;
     });
