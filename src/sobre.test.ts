@@ -85,6 +85,11 @@ describe("página sobre", () => {
     expect(html).toContain("<kbd>?</kbd>");
     expect(html).toContain("<kbd>a</kbd>");
     expect(html).toContain("cidade aleatória no mapa");
+    expect(html).toContain("<kbd>t</kbd>");
+    expect(html).toContain("<kbd>l</kbd>");
+    expect(html).toContain("<kbd>r</kbd>");
+    expect(html).toContain("<kbd>c</kbd>");
+    expect(html).toContain("<kbd>p</kbd>");
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>x</kbd>");
   });
@@ -201,7 +206,7 @@ describe("página sobre", () => {
 
   it("menciona filtros UF/favoritas em marca/modelo, Só exclusivas no município, país e top 25/CSV em exclusivos", () => {
     expect(html).toContain(
-      "na lista completa de cidades, filtros Estado (UF) e Só favoritas",
+      "na lista completa de cidades (Ver todas as N cidades), ordenação clicável nos cabeçalhos (com Baixar CSV na ordem ativa), filtros Estado (UF) e Só favoritas",
     );
     expect(html).toContain("Ver todas as marcas e Ver todos os modelos");
     expect(html).toContain(
@@ -477,7 +482,7 @@ describe("página sobre", () => {
   it("menciona Copiar resumo nas páginas de dados, rankings, comparadores e destaques", () => {
     expect(html).toContain("Copiar resumo");
     expect(html).toContain(
-      "Copiar resumo (texto curto + link direto) nas páginas de Brasil, região, estado, município, marca, modelo, exclusivos, nas 5 abas do Comparador, nas 3 páginas de ranking e em #/destaques",
+      "Copiar resumo (texto curto + link direto) nas páginas de Brasil, região, estado, município, marca, modelo, exclusivos, nas 5 abas do Comparador, nas 3 páginas de ranking e em #/destaques, e também no cartão do município selecionado no mapa",
     );
     expect(html).toContain(
       "em #/comparar, #/comparar/estados e #/comparar/regioes, botão Sortear comparação e Copiar resumo",
@@ -487,6 +492,9 @@ describe("página sobre", () => {
       "Nas páginas de marca e de modelo, Copiar resumo (respeitando ?com_modelo=1 na marca)",
     );
     expect(html).toContain("na página do município, Copiar resumo");
+    expect(html).toContain(
+      "no cartão do município selecionado há também Copiar resumo",
+    );
   });
 
   it("menciona ordenação clicável (aria-sort) nas 3 páginas de ranking", () => {
@@ -512,6 +520,40 @@ describe("página sobre", () => {
   it("menciona cartões de caminhões, ônibus, caminhonetes, fatia de automóveis e menor motorização em Destaques", () => {
     expect(html).toContain(
       "cartões de caminhões, ônibus e caminhonetes (por 1.000 hab. e fatia), Maior fatia de automóveis e Menos veículos por 1.000 hab. (todos com Baixar CSV e Comparar top 3)",
+    );
+  });
+
+  it("menciona cartões de diesel, GNV, alta potência, coleção, alienação fiduciária e restrição judicial em Destaques", () => {
+    expect(html).toContain("Mais veículos a diesel (%)");
+    expect(html).toContain("Mais veículos a GNV (%)");
+    expect(html).toContain("Mais veículos de alta potência (200+ cv, %)");
+    expect(html).toContain(
+      "Mais veículos de coleção (por 100 mil hab. / placa preta)",
+    );
+    expect(html).toContain(
+      "Mais veículos financiados (alienação fiduciária, %)",
+    );
+    expect(html).toContain("Mais veículos com restrição judicial (%)");
+  });
+
+  it("menciona presets Diesel e Alta potência no mapa (10 no total)", () => {
+    expect(html).toContain("Diesel (% da frota)");
+    expect(html).toContain("Alta potência (200+ cv)");
+    expect(html).toContain("10 no total");
+  });
+
+  it("menciona atalhos t, l, r, c e p", () => {
+    expect(html).toContain("<kbd>t</kbd> tema");
+    expect(html).toContain("<kbd>l</kbd> copiar link");
+    expect(html).toContain("<kbd>r</kbd> copiar resumo");
+    expect(html).toContain("<kbd>c</kbd> baixar CSV");
+    expect(html).toContain("<kbd>p</kbd> baixar cartão PNG");
+  });
+
+  it("menciona ordenação clicável e CSV na lista completa de cidades em marca/modelo", () => {
+    expect(html).toContain("Ver todas as N cidades");
+    expect(html).toContain(
+      "ordenação clicável nos cabeçalhos (com Baixar CSV na ordem ativa), filtros Estado (UF) e Só favoritas",
     );
   });
 
