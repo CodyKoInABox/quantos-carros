@@ -125,6 +125,7 @@ import {
   proximoLimiteMunicipios,
   resumirMunicipiosEstado,
   rotuloTodasUfs,
+  lerOrdMunicipiosLugar,
   sincronizarUrlMunicipiosLugar,
   textoContagemMunicipios,
   ufsOrdenadas,
@@ -946,13 +947,14 @@ export function montarTabelaMunicipiosEstado(
     escopo.tipo === "estado"
       ? { tipo: "estado", uf: escopo.uf }
       : { tipo: "regiao", slug: escopo.slug };
-  // Carregamento inicial: preenche o campo a partir de ?q=.
+  const hashInicial = window.location.hash;
+  // Carregamento inicial: ?q= e ?ord= da tabela principal de municípios.
   const estado: EstadoTabelaMun = {
-    texto: lerBuscaMunicipiosLugar(window.location.hash),
+    texto: lerBuscaMunicipiosLugar(hashInicial),
     uf: "",
     porte: "",
     somenteFavoritas: false,
-    ordem: "total",
+    ordem: lerOrdMunicipiosLugar(hashInicial),
     limite: limiteInicialMunicipios(lista.length),
   };
   const filtradosAgora = () =>
@@ -1091,6 +1093,11 @@ export function montarTabelaMunicipiosEstado(
     estado.limite = limiteInicialMunicipios(filtradosAgora().length);
   };
 
+  const sincronizarUrl = () =>
+    sincronizarUrlMunicipiosLugar(escopoUrl, estado.texto, {
+      ord: estado.ordem,
+    });
+
   const limparFiltros = () => {
     estado.texto = "";
     estado.uf = "";
@@ -1100,7 +1107,7 @@ export function montarTabelaMunicipiosEstado(
     if (selUf) selUf.value = "";
     if (selPorte) selPorte.value = "";
     if (chkFav) chkFav.checked = false;
-    sincronizarUrlMunicipiosLugar(escopoUrl, "");
+    sincronizarUrl();
     resetLimite();
     redesenhar();
     busca?.focus({ preventScroll: true });
@@ -1108,7 +1115,7 @@ export function montarTabelaMunicipiosEstado(
 
   const aoBuscar = () => {
     estado.texto = busca?.value ?? "";
-    sincronizarUrlMunicipiosLugar(escopoUrl, estado.texto);
+    sincronizarUrl();
     resetLimite();
     redesenhar();
   };
@@ -1132,6 +1139,7 @@ export function montarTabelaMunicipiosEstado(
   sel?.addEventListener("change", () => {
     if (!ehOrdemMunicipiosEstado(sel.value)) return;
     estado.ordem = sel.value;
+    sincronizarUrl();
     redesenhar();
   });
   el.addEventListener("click", (ev) => {
@@ -1160,6 +1168,7 @@ export function montarTabelaMunicipiosEstado(
       const v = b.getAttribute("data-ordem") ?? "";
       if (!ehOrdemMunicipiosEstado(v)) return;
       estado.ordem = v;
+      sincronizarUrl();
       redesenhar(v);
       return;
     }

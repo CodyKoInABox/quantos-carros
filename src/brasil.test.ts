@@ -23,6 +23,7 @@ import {
   filtrarEstadosBrasil,
   hashBrasil,
   lerBuscaBrasil,
+  lerOrdBrasil,
   linkCompararTopEstadosBrasil,
   linkCompararTopRegioesBrasil,
   rotuloCompararTopEstadosBrasil,
@@ -405,6 +406,135 @@ describe("busca textual na URL (#/brasil ?q=)", () => {
       replaceState,
     });
     expect(calls).toEqual(["#/brasil?com_modelo=1"]);
+  });
+});
+
+describe("ordenação na URL (#/brasil ?ord=)", () => {
+  it("lê ?ord= válido, inválido e combinado com ?q=", () => {
+    expect(lerOrdBrasil("#/brasil")).toBe("total");
+    expect(lerOrdBrasil("#/brasil?ord=porMil")).toBe("porMil");
+    expect(lerOrdBrasil("#/brasil?ord=porMil-desc")).toBe("porMil");
+    expect(lerOrdBrasil("#/brasil?ord=porMil-asc")).toBe("porMil");
+    expect(lerOrdBrasil("#/brasil?ord=populacao")).toBe("populacao");
+    expect(lerOrdBrasil("#/brasil?ord=crescimento")).toBe("crescimento");
+    expect(lerOrdBrasil("#/brasil?ord=xyz")).toBe("total");
+    expect(lerOrdBrasil("#/brasil?ord=")).toBe("total");
+    expect(lerOrdBrasil("#/brasil?q=sul&ord=porMil")).toBe("porMil");
+    expect(lerOrdBrasil("#/brasil?ord=porMil&q=sul")).toBe("porMil");
+    expect(lerOrdBrasil("#/estado/SP?ord=porMil")).toBe("total");
+    expect(ehRotaBrasil("#/brasil?ord=porMil")).toBe(true);
+  });
+
+  it("hash omite ?ord= no padrão e preserva ?q=", () => {
+    expect(hashBrasil("", "#/brasil", "total")).toBe("#/brasil");
+    expect(hashBrasil("", "#/brasil", "porMil")).toBe("#/brasil?ord=porMil");
+    expect(hashBrasil("sul", "#/brasil", "porMil")).toBe(
+      "#/brasil?q=sul&ord=porMil",
+    );
+    expect(hashBrasil("sul", "#/brasil?ord=porMil")).toBe(
+      "#/brasil?ord=porMil&q=sul",
+    );
+    expect(hashBrasil("sul", "#/brasil?ord=porMil&q=sul", "total")).toBe(
+      "#/brasil?q=sul",
+    );
+    expect(hashBrasil("nordeste", "#/brasil?com_modelo=1", "populacao")).toBe(
+      "#/brasil?com_modelo=1&q=nordeste&ord=populacao",
+    );
+  });
+
+  it("ida e volta: lerOrd + hash com ?ord= e ?q=", () => {
+    for (const ord of [
+      "total",
+      "porMil",
+      "populacao",
+      "crescimento",
+    ] as const) {
+      const hash = hashBrasil("", "#/brasil", ord);
+      expect(lerOrdBrasil(hash)).toBe(ord);
+      expect(lerRota(hash)).toEqual({ pagina: "brasil" });
+    }
+    const ambos = hashBrasil("sul", "#/brasil", "porMil");
+    expect(lerBuscaBrasil(ambos)).toBe("sul");
+    expect(lerOrdBrasil(ambos)).toBe("porMil");
+  });
+
+  it("carregamento inicial: ?ord= aplica aria-sort na tabela de estados", () => {
+    const htmlPadrao = tabelaEstadosBrasil(dados, cresc, "total");
+    expect(htmlPadrao).toContain('data-ordem="total"');
+    expect(htmlPadrao).toMatch(
+      /aria-sort="descending"[^>]*>[\s\S]*?data-ordem="total"|data-ordem="total"[\s\S]*?aria-sort="descending"/,
+    );
+
+    const ord = lerOrdBrasil("#/brasil?ord=porMil");
+    expect(ord).toBe("porMil");
+    const html = tabelaEstadosBrasil(dados, cresc, ord);
+    expect(html).toContain('data-ordem="porMil"');
+    expect(html).toContain('class="br-ordenar ativo"');
+    // Coluna ativa = porMil com aria-sort descending.
+    expect(html).toMatch(
+      /<th[^>]*aria-sort="descending"[^>]*>[\s\S]*?data-ordem="porMil"|data-ordem="porMil"[\s\S]*?aria-sort="descending"/,
+    );
+    expect(html).toContain('data-ordem="total"');
+    // total não é a coluna ativa.
+    expect(html).not.toMatch(
+      /class="br-ordenar ativo"[^>]*data-ordem="total"|data-ordem="total"[^>]*class="br-ordenar ativo"/,
+    );
+
+    const htmlInvalido = tabelaEstadosBrasil(
+      dados,
+      cresc,
+      lerOrdBrasil("#/brasil?ord=xyz"),
+    );
+    expect(htmlInvalido).toContain('data-ordem="total"');
+  });
+
+  it("sincronizarUrlBrasil atualiza ?ord= e preserva ?q=", () => {
+    const calls: string[] = [];
+    const replaceState = (_d: unknown, _u: string, url: string) => {
+      calls.push(url);
+    };
+    const hash = sincronizarUrlBrasil("sul", {
+      hashAtual: "#/brasil?q=sul",
+      replaceState,
+      ord: "porMil",
+    });
+    expect(hash).toBe("#/brasil?q=sul&ord=porMil");
+    expect(calls).toEqual(["#/brasil?q=sul&ord=porMil"]);
+
+    calls.length = 0;
+    sincronizarUrlBrasil("sul", {
+      hashAtual: "#/brasil?q=sul&ord=porMil",
+      replaceState,
+      ord: "porMil",
+    });
+    expect(calls).toEqual([]);
+
+    sincronizarUrlBrasil("sul", {
+      hashAtual: "#/brasil?q=sul&ord=porMil",
+      replaceState,
+      ord: "total",
+    });
+    expect(calls).toEqual(["#/brasil?q=sul"]);
+
+    calls.length = 0;
+    // Sem deps.ord: editar ?q= preserva ?ord=.
+    sincronizarUrlBrasil("nordeste", {
+      hashAtual: "#/brasil?ord=porMil&q=sul",
+      replaceState,
+    });
+    expect(calls).toEqual(["#/brasil?ord=porMil&q=nordeste"]);
+  });
+
+  it("página lê ?ord= no carregamento e sincroniza ao ordenar", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-brasil.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("lerOrdBrasil");
+    expect(pagina).toContain("ord: estado.ordem");
+    expect(pagina).toContain(
+      "sincronizarUrlBrasil(estado.consulta, { ord: estado.ordem })",
+    );
   });
 });
 
