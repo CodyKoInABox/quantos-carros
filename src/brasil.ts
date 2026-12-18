@@ -281,6 +281,89 @@ export function ordenarTiposBrasil(
   });
 }
 
+// ---------- Ordenação clicável: Top marcas / Top modelos ----------
+
+/**
+ * Colunas clicáveis das tabelas Marcas/Modelos mais comuns em #/brasil.
+ * `nome` = Marca ou Modelo; `qtd` / `pct` batem com a linha da tabela/CSV.
+ */
+export type ColunaOrdemMmBr = "nome" | "qtd" | "pct";
+
+export interface EstadoOrdemMmBr {
+  coluna: ColunaOrdemMmBr;
+  direcao: DirecaoOrdemBr;
+}
+
+/** Padrão: mais veículos primeiro. */
+export const ORDEM_MM_BR_PADRAO: EstadoOrdemMmBr = {
+  coluna: "qtd",
+  direcao: "desc",
+};
+
+export function ehColunaOrdemMmBr(v: string): v is ColunaOrdemMmBr {
+  return v === "nome" || v === "qtd" || v === "pct";
+}
+
+/** Texto → A–Z; numérico → maior → menor. */
+export function direcaoPadraoColunaMmBr(
+  coluna: ColunaOrdemMmBr,
+): DirecaoOrdemBr {
+  return coluna === "nome" ? "asc" : "desc";
+}
+
+/**
+ * Primeiro clique numa coluna usa a direção padrão; novo clique na mesma
+ * inverte. Trocar de coluna reinicia na direção padrão.
+ */
+export function proximaOrdemMmBr(
+  atual: EstadoOrdemMmBr,
+  coluna: ColunaOrdemMmBr,
+): EstadoOrdemMmBr {
+  if (atual.coluna === coluna) {
+    return {
+      coluna,
+      direcao: atual.direcao === "asc" ? "desc" : "asc",
+    };
+  }
+  return { coluna, direcao: direcaoPadraoColunaMmBr(coluna) };
+}
+
+/** Linha normalizada das tabelas Top marcas / Top modelos (e do CSV). */
+export interface LinhaMmBrasil {
+  /** Id estável no índice MM (desempate). */
+  id: number;
+  nome: string;
+  qtd: number;
+  /** Participação no total de referência, em %; null se total 0. */
+  pct: number | null;
+}
+
+/**
+ * Ordenação estável por coluna. Nulls (`pct`) no fim. Empate: qtd desc,
+ * depois id. Não muta a lista original.
+ */
+export function ordenarMmBrasil(
+  linhas: readonly LinhaMmBrasil[],
+  ordem: EstadoOrdemMmBr,
+): LinhaMmBrasil[] {
+  const fator = ordem.direcao === "asc" ? 1 : -1;
+  const desempate = (a: LinhaMmBrasil, b: LinhaMmBrasil) =>
+    b.qtd - a.qtd || a.id - b.id;
+  return [...linhas].sort((a, b) => {
+    if (ordem.coluna === "nome") {
+      const c = a.nome.localeCompare(b.nome, "pt-BR");
+      return fator * c || desempate(a, b);
+    }
+    const va = a[ordem.coluna];
+    const vb = b[ordem.coluna];
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    if (va !== vb) return fator * ((va as number) - (vb as number));
+    return desempate(a, b);
+  });
+}
+
 /**
  * Link do comparador de regiões com os até 3 primeiros slugs (ordem já recebida).
  * Precisa de pelo menos 2 slugs não vazios.
@@ -430,10 +513,10 @@ export function csvTiposBrasil(
   );
 }
 
-/** Top marcas ou modelos do Brasil (mesma ordem da tabela). */
+/** Top marcas ou modelos do Brasil (respeita a ordem recebida / ativa). */
 export function csvMmBrasil(
   tipo: "marca" | "modelo",
-  itens: readonly { nome: string; qtd: number; pct: number | null }[],
+  itens: readonly Pick<LinhaMmBrasil, "nome" | "qtd" | "pct">[],
 ): string {
   const rotulo = tipo === "marca" ? "Marca" : "Modelo";
   return gerarCsv(
