@@ -2728,15 +2728,22 @@ button.cmp-exemplo {
 }
 
 .rm-presets .preset-chip.ativo,
-.rm-presets .preset-chip[aria-current="true"] {
+.rm-presets .preset-chip[aria-current="true"],
+.rm-presets .preset-chip[aria-pressed="true"] {
   background: var(--cor-acento);
   border-color: var(--cor-acento);
   color: var(--cor-sobre-acento);
 }
 
 .rm-presets .preset-chip.ativo:hover,
-.rm-presets .preset-chip[aria-current="true"]:hover {
+.rm-presets .preset-chip[aria-current="true"]:hover,
+.rm-presets .preset-chip[aria-pressed="true"]:hover {
   color: var(--cor-sobre-acento);
+}
+
+.dst-temas .dst-tema-contagem {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
 }
 
 .rm-presets .preset-chip:focus-visible {

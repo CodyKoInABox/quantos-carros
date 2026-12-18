@@ -108,7 +108,7 @@ export function lerRota(
   if (es) return { pagina: "estado", uf: es[1]!.toUpperCase() };
   // Aceita query (`?com_modelo=1`); a lógica do filtro fica em pagina-brasil.ts.
   if (/^#\/brasil\/?$/i.test(hash.split("?")[0]!)) return { pagina: "brasil" };
-  // Aceita query (`?uf=`, `?regiao=`); a lógica do filtro fica em destaques.ts.
+  // Aceita query (`?uf=`, `?regiao=`, `?tema=`); a lógica do filtro fica em destaques.ts.
   if (/^#\/destaques\/?$/i.test(hash.split("?")[0]!))
     return { pagina: "destaques" };
   // Aceita query (`?cat=`); a lógica do filtro fica em exclusivos.ts.
