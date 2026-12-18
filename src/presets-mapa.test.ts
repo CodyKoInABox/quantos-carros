@@ -24,11 +24,20 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 5–6 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBeGreaterThanOrEqual(5);
-    expect(PRESETS_MAPA.length).toBeLessThanOrEqual(6);
+  it("tem 8 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(8);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual([
+      "frota-total",
+      "carros-por-mil",
+      "motos-pct",
+      "caminhonetes-pct",
+      "caminhoes-pct",
+      "onibus-pct",
+      "crescimento",
+      "eletricos",
+    ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
       expect(p.selecao.veiculo).toBeNull();
@@ -72,6 +81,22 @@ describe("PRESETS_MAPA", () => {
       veiculo: null,
       dimensao: null,
     });
+    expect(presetPorId("caminhoes-pct")?.selecao).toEqual({
+      tipo: "CAMINHAO",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: null,
+    });
+    expect(presetPorId("caminhoes-pct")?.periodo).toEqual(PERIODO_ATUAL);
+    expect(presetPorId("caminhoes-pct")?.rotulo).toBe("Caminhões (% da frota)");
+    expect(presetPorId("onibus-pct")?.selecao).toEqual({
+      tipo: "ONIBUS",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: null,
+    });
+    expect(presetPorId("onibus-pct")?.periodo).toEqual(PERIODO_ATUAL);
+    expect(presetPorId("onibus-pct")?.rotulo).toBe("Ônibus (% da frota)");
   });
 
   it("crescimento usa meses[0] da série histórica", () => {
@@ -123,12 +148,52 @@ describe("presetAtivo", () => {
     );
   });
 
+  it("reconhece caminhoes-pct e onibus-pct sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "CAMINHAO",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: null,
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("caminhoes-pct");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "ONIBUS",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: null,
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("onibus-pct");
+    expect(presetPorId("caminhoes-pct")?.id).toBe("caminhoes-pct");
+    expect(presetPorId("onibus-pct")?.id).toBe("onibus-pct");
+    expect(presetPorId("caminhoes-pct")).not.toBe(presetPorId("onibus-pct"));
+  });
+
   it("volta null para combinações customizadas", () => {
     expect(
       presetAtivo({
         selecao: {
           tipo: "CAMINHAO",
           metrica: "total",
+          veiculo: null,
+          dimensao: null,
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "ONIBUS",
+          metrica: "por1000",
           veiculo: null,
           dimensao: null,
         },
