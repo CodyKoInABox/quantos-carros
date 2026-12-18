@@ -1,8 +1,8 @@
 import { baixarCsv } from "./csv";
 /**
  * Parte interativa do ranking explorável de marcas e modelos (controles, tabela,
- * "Mostrar mais", "Comparar top 3", "Baixar CSV" e "Modelo aleatório").
- * Carregada sob demanda.
+ * "Mostrar mais", "Comparar top 3", "Baixar CSV", "Marca aleatória" e
+ * "Modelo aleatório"). Carregada sob demanda.
  */
 
 import {
@@ -12,6 +12,7 @@ import {
 } from "./cartao-ranking-png";
 import { formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
+import { botaoMarcaAleatoria, sortearMarcaAleatoria } from "./marca-aleatoria";
 import type { IndiceMM } from "./mm";
 import {
   botaoModeloAleatorio,
@@ -50,7 +51,7 @@ import type {
   ResumoRankingMM,
   TipoRankingMM,
 } from "./ranking-mm";
-import { HASH_EXCLUSIVOS, hashModelo } from "./rotas";
+import { HASH_EXCLUSIVOS, hashMarca, hashModelo } from "./rotas";
 
 export interface OpcoesVistaMM {
   indice: IndiceMM;
@@ -337,7 +338,13 @@ export function ligarVistaMM(
             "data-rmm-modelo-aleatorio",
             "Abrir um modelo aleatório deste recorte",
           )
-        : "";
+        : tipo === "marcas"
+          ? botaoMarcaAleatoria(
+              linhas.length,
+              "data-rmm-marca-aleatoria",
+              "Abrir uma marca aleatória deste recorte",
+            )
+          : "";
     const acoes =
       `<div class="rm-acoes">` +
       (comparar
@@ -388,6 +395,15 @@ export function ligarVistaMM(
         const partes = partesChaveModelo(sorteado.chave);
         if (!partes) return;
         window.location.hash = hashModelo(partes.marcaSlug, partes.modeloSlug);
+      });
+    corpo
+      .querySelector<HTMLButtonElement>("[data-rmm-marca-aleatoria]")
+      ?.addEventListener("click", () => {
+        const sorteada = sortearMarcaAleatoria(
+          linhas.map((l) => ({ slug: l.chave })),
+        );
+        if (!sorteada) return;
+        window.location.hash = hashMarca(sorteada.slug);
       });
     o.aoMudarTabela();
   };

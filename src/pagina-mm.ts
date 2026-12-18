@@ -57,6 +57,7 @@ import {
 } from "./mm";
 import type { Histograma, IndiceMM, Modelo, ModeloDaMarca } from "./mm";
 import { aplicarFotoRuntime, aplicarFotos, chaveModelo } from "./fotos";
+import { sortearMarcaAleatoria } from "./marca-aleatoria";
 import { sortearModeloAleatorio } from "./modelo-aleatorio";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
@@ -942,10 +943,14 @@ function voltar(
   const outra = exclusivaAleatoria
     ? ` · <button type="button" class="copiar-link" data-mm-exclusiva-aleatoria>Outra marca exclusiva</button>`
     : "";
+  const outraMarca =
+    !veiculo.modelo && !exclusivaAleatoria
+      ? ` · <button type="button" class="copiar-link" data-mm-marca-aleatoria title="Abrir outra marca aleatória do Brasil">Outra marca</button>`
+      : "";
   const outroModelo = veiculo.modelo
     ? ` · <button type="button" class="copiar-link" data-mm-modelo-aleatorio title="Abrir outro modelo aleatório do Brasil">Outro modelo</button>`
     : "";
-  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${outra}${outroModelo}</p>`;
+  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${outra}${outraMarca}${outroModelo}</p>`;
 }
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
@@ -1068,6 +1073,14 @@ export async function renderizarMarca(
           );
           if (!slugSorteado) return;
           window.location.hash = hashMarca(slugSorteado, { comModelo });
+        });
+    } else {
+      container
+        .querySelector("[data-mm-marca-aleatoria]")
+        ?.addEventListener("click", () => {
+          const sorteada = sortearMarcaAleatoria(indice.marcas, marca.slug);
+          if (!sorteada) return;
+          window.location.hash = hashMarca(sorteada.slug, { comModelo });
         });
     }
     container
