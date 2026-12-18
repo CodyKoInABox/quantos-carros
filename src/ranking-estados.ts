@@ -6,6 +6,7 @@ import type { Dados } from "./dados";
 import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 import type { MapaDim } from "./dim-mapa";
 import type { NacionalHistorico } from "./historico";
+import { esc } from "./html";
 import {
   aplicarOrdEmParams,
   formatarOrdUrl,
@@ -590,6 +591,82 @@ export function atalhoCompararTopEstadosRanking(
 /** Rótulo: "Comparar top 3 estados" ou "Comparar top 2 estados". */
 export function rotuloCompararTopEstadosRanking(n: number): string {
   return n >= 3 ? "Comparar top 3 estados" : "Comparar top 2 estados";
+}
+
+/** Mínimo de UFs distintas no recorte para o duelo fazer sentido. */
+export const MIN_UFS_DUELO_ESTADOS = 2;
+
+function clamparRngDueloEstados(rng: () => number): number {
+  let r = rng();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+  return r;
+}
+
+function escolherIndiceDueloEstados(n: number, rng: () => number): number {
+  return Math.min(n - 1, Math.floor(clamparRngDueloEstados(rng) * n));
+}
+
+/**
+ * UFs distintas do recorte (trim + maiúsculas), ordem preservada.
+ * Ignora siglas vazias e duplicatas.
+ */
+export function ufsDistintasRankingEstados(
+  linhas: readonly Pick<LinhaRankingEstado, "uf">[],
+): string[] {
+  const ufs: string[] = [];
+  for (const l of linhas) {
+    const uf = l.uf.trim().toUpperCase();
+    if (!uf || ufs.includes(uf)) continue;
+    ufs.push(uf);
+  }
+  return ufs;
+}
+
+/**
+ * Sorteia 2 UFs distintas do recorte/região/busca atual e devolve
+ * `#/comparar/estados?itens=<UF1>,<UF2>` (mesmo formato de Comparar top 3).
+ * `rng` deve devolver `[0, 1)` (padrão `Math.random`).
+ * `null` se houver menos de {@link MIN_UFS_DUELO_ESTADOS} UFs distintas.
+ */
+export function sortearDueloEstados(
+  linhas: readonly Pick<LinhaRankingEstado, "uf">[],
+  rng: () => number = Math.random,
+): string | null {
+  const ufs = ufsDistintasRankingEstados(linhas);
+  if (ufs.length < MIN_UFS_DUELO_ESTADOS) return null;
+
+  const i = escolherIndiceDueloEstados(ufs.length, rng);
+  const primeira = ufs[i]!;
+  const resto = ufs.filter((_, j) => j !== i);
+  const j = escolherIndiceDueloEstados(resto.length, rng);
+  const segunda = resto[j];
+  if (!segunda) return null;
+
+  return hashCompararEstados([primeira, segunda]);
+}
+
+/** Só exibe o atalho quando há pelo menos 2 UFs distintas no recorte. */
+export function temUfsParaDueloEstados(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_UFS_DUELO_ESTADOS;
+}
+
+/**
+ * Botão discreto "Sortear duelo" (estilo Copiar link / Estado aleatório).
+ * Devolve string vazia se houver menos de 2 UFs distintas no recorte.
+ * Inclui `data-sortear-duelo` para o atalho de teclado <kbd>s</kbd>.
+ */
+export function botaoSortearDueloEstados(
+  linhas: readonly Pick<LinhaRankingEstado, "uf">[],
+): string {
+  const ufs = ufsDistintasRankingEstados(linhas);
+  if (!temUfsParaDueloEstados(ufs.length)) return "";
+  return (
+    `<button type="button" class="copiar-link" data-re-sortear-duelo ` +
+    `data-sortear-duelo ` +
+    `title="${esc("Sortear dois estados distintos deste recorte para comparar")}" ` +
+    `aria-label="${esc("Sortear duelo entre dois estados")}">Sortear duelo</button>`
+  );
 }
 
 /**
