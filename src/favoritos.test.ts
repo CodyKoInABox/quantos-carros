@@ -1,20 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
+import { BOM_UTF8 } from "./csv";
 import {
   CHAVE_FAVORITOS,
+  COLUNAS_CSV_FAVORITOS,
   MAX_FAVORITOS,
   acoesInfoMapa,
   atualizarBotoesFavorito,
   alternarFavorito,
+  botaoBaixarCsvFavoritos,
   botaoFavorito,
+  csvFavoritos,
   ehFavorito,
   favoritasParaComparar,
   ligarBotoesFavorito,
   limparFavoritos,
   lerFavoritos,
+  nomeArquivoCsvFavoritos,
   removerFavorito,
 } from "./favoritos";
 import { htmlFavoritasComparar } from "./pagina-comparar";
-import type { Dados } from "./dados";
+import type { Dados, Frota, Municipios } from "./dados";
 
 function armazem(inicial: Record<string, string> = {}) {
   const dados = { ...inicial };
@@ -445,5 +450,110 @@ describe("atualizarBotoesFavorito / ligarBotoesFavorito", () => {
     expect(aoMudar).not.toHaveBeenCalled();
     expect(lerFavoritos(store)).toEqual([]);
     limpar();
+  });
+});
+
+const municipiosCsv: Municipios = {
+  [SP]: { nome: "São Paulo", uf: "SP", populacao: 12_000_000 },
+  [RJ]: { nome: "Rio de Janeiro", uf: "RJ", populacao: 6_000_000 },
+  [BH]: { nome: "Belo Horizonte", uf: "MG", populacao: 2_500_000 },
+  "4202404": { nome: "Blumenau", uf: "SC", populacao: 0 },
+};
+
+const frotaCsv: Frota = {
+  mes: "2026-10",
+  colunas: [
+    "TOTAL",
+    "AUTOMOVEL",
+    "MOTOCICLETA",
+    "CAMINHONETE",
+    "CAMINHAO",
+    "ONIBUS",
+  ],
+  municipios: {
+    [SP]: [10_000_000, 6_000_000, 1_000_000, 800_000, 400_000, 50_000],
+    [RJ]: [4_000_000, 2_000_000, 800_000, 300_000, 200_000, 30_000],
+    [BH]: [1_500_000, 900_000, 200_000, 100_000, 80_000, 10_000],
+    "4202404": [100_000, 60_000, 20_000, 10_000, 5_000, 1_000],
+  },
+};
+
+function linhasCsv(csv: string): string[] {
+  return csv
+    .replace(/^\uFEFF/, "")
+    .trimEnd()
+    .split("\r\n");
+}
+
+describe("csvFavoritos / nomeArquivoCsvFavoritos", () => {
+  it("gera BOM UTF-8, cabeçalho e valores na ordem dos favoritos", () => {
+    const csv = csvFavoritos([RJ, SP], {
+      municipios: municipiosCsv,
+      frota: frotaCsv,
+    });
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const linhas = linhasCsv(csv);
+    expect(linhas[0]).toBe(COLUNAS_CSV_FAVORITOS.join(";"));
+    expect(linhas).toHaveLength(3);
+    // RJ primeiro (ordem salva), depois SP.
+    expect(linhas[1]!.startsWith(`${RJ};Rio de Janeiro;RJ;Sudeste;`)).toBe(
+      true,
+    );
+    expect(linhas[2]!.startsWith(`${SP};São Paulo;SP;Sudeste;`)).toBe(true);
+    // Totais inteiros + por mil com vírgula decimal.
+    expect(linhas[1]).toContain(";4000000;666,7;6000000;");
+    expect(linhas[2]).toContain(";10000000;833,3;12000000;");
+    // Principais tipos (Automóvel … Ônibus).
+    expect(linhas[1]).toMatch(/;2000000;800000;300000;200000;30000$/);
+    expect(linhas[2]).toMatch(/;6000000;1000000;800000;400000;50000$/);
+  });
+
+  it("lista vazia devolve só o cabeçalho com BOM", () => {
+    const csv = csvFavoritos([], {
+      municipios: municipiosCsv,
+      frota: frotaCsv,
+    });
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    expect(linhasCsv(csv)).toEqual([COLUNAS_CSV_FAVORITOS.join(";")]);
+  });
+
+  it("ignora código ausente nos municípios e mantém os válidos", () => {
+    const csv = csvFavoritos([SP, "9999999", RJ], {
+      municipios: municipiosCsv,
+      frota: frotaCsv,
+    });
+    const linhas = linhasCsv(csv);
+    expect(linhas).toHaveLength(3);
+    expect(linhas[1]).toContain(SP);
+    expect(linhas[2]).toContain(RJ);
+    expect(csv).not.toContain("9999999");
+  });
+
+  it("população zero vira célula vazia e sem taxa por mil", () => {
+    const csv = csvFavoritos(["4202404"], {
+      municipios: municipiosCsv,
+      frota: frotaCsv,
+    });
+    const linha = linhasCsv(csv)[1]!;
+    expect(linha).toBe(
+      "4202404;Blumenau;SC;Sul;100000;;;60000;20000;10000;5000;1000",
+    );
+  });
+
+  it("nome do arquivo inclui o mês dos dados quando houver", () => {
+    expect(nomeArquivoCsvFavoritos()).toBe("favoritos-quantos-carros.csv");
+    expect(nomeArquivoCsvFavoritos(null)).toBe("favoritos-quantos-carros.csv");
+    expect(nomeArquivoCsvFavoritos("  ")).toBe("favoritos-quantos-carros.csv");
+    expect(nomeArquivoCsvFavoritos("2026-10")).toBe(
+      "favoritos-quantos-carros-2026-10.csv",
+    );
+  });
+
+  it("botão Baixar CSV usa a classe discreta do painel de favoritas", () => {
+    const h = botaoBaixarCsvFavoritos();
+    expect(h).toContain('type="button"');
+    expect(h).toContain("busca-baixar-csv-fav");
+    expect(h).toContain("data-busca-baixar-csv-fav");
+    expect(h).toContain("Baixar CSV");
   });
 });

@@ -4,10 +4,41 @@
  * (modo privado, cota, JSON inválido) são ignorados.
  */
 
+import { baixarCsv, gerarCsv, numeroCsv, type CelulaCsv } from "./csv";
+import type { Frota, Municipios } from "./dados";
 import { esc } from "./html";
+import { regiaoDaUf } from "./regiao-estado";
+import { porMilHabitantes } from "./selecao";
 
 export const CHAVE_FAVORITOS = "qc-favoritos";
 export const MAX_FAVORITOS = 12;
+
+/** Tipos principais exportados no CSV das favoritas (rótulo → coluna SENATRAN). */
+const TIPOS_CSV_FAVORITOS = [
+  { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+  { coluna: "MOTOCICLETA", rotulo: "Motocicleta" },
+  { coluna: "CAMINHONETE", rotulo: "Caminhonete" },
+  { coluna: "CAMINHAO", rotulo: "Caminhão" },
+  { coluna: "ONIBUS", rotulo: "Ônibus" },
+] as const;
+
+/** Colunas do CSV de municípios favoritos (UTF-8 com BOM, separador ";"). */
+export const COLUNAS_CSV_FAVORITOS = [
+  "Código IBGE",
+  "Município",
+  "UF",
+  "Região",
+  "Total de veículos",
+  "Veículos por 1.000 hab.",
+  "População (IBGE)",
+  ...TIPOS_CSV_FAVORITOS.map((t) => t.rotulo),
+] as const;
+
+/** Subconjunto de dados necessário para montar o CSV das favoritas. */
+export type DadosCsvFavoritos = {
+  municipios: Municipios;
+  frota: Frota;
+};
 
 type Armazem = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -238,4 +269,71 @@ export function ligarBotoesFavorito(
   };
   raiz.addEventListener("click", aoClicar);
   return () => raiz.removeEventListener("click", aoClicar);
+}
+
+/**
+ * CSV (UTF-8 com BOM, separador ";") dos municípios favoritos, na ordem
+ * salva. Códigos inválidos ou ausentes em `dados.municipios` são ignorados.
+ */
+export function csvFavoritos(
+  codigos: readonly string[],
+  dados: DadosCsvFavoritos,
+): string {
+  const idx = (coluna: string) => dados.frota.colunas.indexOf(coluna);
+  const iTotal = idx("TOTAL");
+  const iTipos = TIPOS_CSV_FAVORITOS.map((t) => idx(t.coluna));
+  const linhas: CelulaCsv[][] = [];
+  for (const codigo of codigos) {
+    const m = dados.municipios[codigo];
+    if (!m) continue;
+    const linha = dados.frota.municipios[codigo];
+    const total =
+      iTotal >= 0 && linha && typeof linha[iTotal] === "number"
+        ? linha[iTotal]!
+        : 0;
+    const pop = m.populacao > 0 ? m.populacao : null;
+    const celulas: CelulaCsv[] = [
+      codigo,
+      m.nome,
+      m.uf,
+      regiaoDaUf(m.uf)?.nome ?? "",
+      total,
+      numeroCsv(porMilHabitantes(total, m.populacao), 1),
+      pop,
+    ];
+    for (const i of iTipos) {
+      celulas.push(
+        i >= 0 && linha && typeof linha[i] === "number" ? linha[i]! : 0,
+      );
+    }
+    linhas.push(celulas);
+  }
+  return gerarCsv([...COLUNAS_CSV_FAVORITOS], linhas);
+}
+
+/** Nome do arquivo CSV das favoritas (opcionalmente com o mês dos dados). */
+export function nomeArquivoCsvFavoritos(mes?: string | null): string {
+  const m = (mes ?? "").trim();
+  return m
+    ? `favoritos-quantos-carros-${m}.csv`
+    : "favoritos-quantos-carros.csv";
+}
+
+/** Dispara o download do CSV das favoritas no navegador. */
+export function baixarCsvFavoritos(
+  codigos: readonly string[],
+  dados: DadosCsvFavoritos,
+): void {
+  baixarCsv(
+    nomeArquivoCsvFavoritos(dados.frota.mes),
+    csvFavoritos(codigos, dados),
+  );
+}
+
+/** Botão discreto "Baixar CSV" no cabeçalho do painel de Favoritas. */
+export function botaoBaixarCsvFavoritos(): string {
+  return (
+    `<button type="button" class="busca-baixar-csv-fav" data-busca-baixar-csv-fav ` +
+    `title="Baixar municípios favoritos em CSV (para Excel)">Baixar CSV</button>`
+  );
 }

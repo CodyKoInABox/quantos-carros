@@ -2,11 +2,16 @@
 
 import { buscar, limitarPorTipo, moverAtivo } from "./busca";
 import { hashComparar } from "./comparar";
-import { lerFavoritos, limparFavoritos } from "./favoritos";
+import {
+  baixarCsvFavoritos,
+  botaoBaixarCsvFavoritos,
+  lerFavoritos,
+  limparFavoritos,
+} from "./favoritos";
 import { esc } from "./html";
 import { hashMunicipio } from "./rotas";
 import type { ItemBusca } from "./busca";
-import type { Municipios } from "./dados";
+import type { Frota, Municipios } from "./dados";
 import {
   SUGESTOES_RAPIDAS,
   adicionarRecente,
@@ -34,6 +39,8 @@ export interface OpcoesBusca {
   painelQuandoVazio?: boolean;
   /** Municípios para resolver nomes/UF das favoritas no painel vazio. */
   municipios?: Municipios;
+  /** Frota atual; habilita "Baixar CSV" no painel de Favoritas. */
+  frota?: Frota;
   /** Em vez de abrir a página do resultado. */
   aoEscolher?: (item: ItemBusca) => void;
 }
@@ -97,6 +104,7 @@ export function criarBusca(
   const rotulo = opcoes.rotulo ?? "Buscar cidade, marca ou modelo";
   const painelVazio = !!opcoes.painelQuandoVazio;
   const municipios = opcoes.municipios;
+  const frota = opcoes.frota;
   let indice = indiceInicial;
   container.classList.add("busca");
   container.innerHTML =
@@ -168,6 +176,9 @@ export function criarBusca(
       acoes.push(
         `<button type="button" class="busca-comparar-fav" data-busca-comparar-fav="${esc(hashComparar(codigos.slice(0, 3)))}">Comparar</button>`,
       );
+    }
+    if (codigos.length >= 1 && frota && municipios) {
+      acoes.push(botaoBaixarCsvFavoritos());
     }
     acoes.push(
       `<button type="button" class="busca-limpar" data-busca-limpar-fav>Limpar</button>`,
@@ -357,6 +368,14 @@ export function criarBusca(
       e.preventDefault();
       limparRecentes();
       mostrarVazio();
+      return;
+    }
+    if (alvo.closest("[data-busca-baixar-csv-fav]")) {
+      e.preventDefault();
+      if (frota && municipios) {
+        const favs = favoritasValidas();
+        if (favs.length >= 1) baixarCsvFavoritos(favs, { municipios, frota });
+      }
       return;
     }
     const comparar = alvo.closest<HTMLElement>("[data-busca-comparar-fav]");
