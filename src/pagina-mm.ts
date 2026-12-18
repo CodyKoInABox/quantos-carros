@@ -57,6 +57,7 @@ import {
 } from "./mm";
 import type { Histograma, IndiceMM, Modelo, ModeloDaMarca } from "./mm";
 import { aplicarFotoRuntime, aplicarFotos, chaveModelo } from "./fotos";
+import { sortearModeloAleatorio } from "./modelo-aleatorio";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./municipio";
 import { botaoCopiarLink } from "./copiar-link";
@@ -941,7 +942,10 @@ function voltar(
   const outra = exclusivaAleatoria
     ? ` · <button type="button" class="copiar-link" data-mm-exclusiva-aleatoria>Outra marca exclusiva</button>`
     : "";
-  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${outra}</p>`;
+  const outroModelo = veiculo.modelo
+    ? ` · <button type="button" class="copiar-link" data-mm-modelo-aleatorio title="Abrir outro modelo aleatório do Brasil">Outro modelo</button>`
+    : "";
+  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${outra}${outroModelo}</p>`;
 }
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
@@ -1158,6 +1162,26 @@ export async function renderizarModelo(
       secaoVersoes(c) +
       notaFonte(c);
     document.title = tituloPagina(alvo.nome);
+    container
+      .querySelector("[data-mm-modelo-aleatorio]")
+      ?.addEventListener("click", () => {
+        const chaveAtual = `${marca.slug}/${modelo.slug}`;
+        const pool = indice.modelos.map((mod) => {
+          const marcaDoModelo = indice.marcas[mod.marca]!;
+          return {
+            chave: `${marcaDoModelo.slug}/${mod.slug}`,
+            nome: mod.nome,
+            marcaSlug: marcaDoModelo.slug,
+            modeloSlug: mod.slug,
+          };
+        });
+        const sorteado = sortearModeloAleatorio(pool, chaveAtual);
+        if (!sorteado) return;
+        window.location.hash = hashModelo(
+          sorteado.marcaSlug,
+          sorteado.modeloSlug,
+        );
+      });
     ligarListas(container, c);
     void aplicarFotos(container, () => id === renderAtual).then(() =>
       aplicarFotoRuntime(container, () => id === renderAtual),
