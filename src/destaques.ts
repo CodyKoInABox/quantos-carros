@@ -12,6 +12,7 @@ import {
 } from "./exclusivos";
 import type { IndiceMM } from "./mm";
 import {
+  deOrdemLegadaMM,
   ESTADO_MM_PADRAO,
   hashRankingMM,
   linkCompararTopMM,
@@ -386,7 +387,7 @@ export function hashRankingMarcasIdadeDestaques(
   return hashRankingMM(null, {
     ...ESTADO_MM_PADRAO,
     tipo: "marcas",
-    ordem,
+    ...deOrdemLegadaMM(ordem),
   });
 }
 
@@ -400,7 +401,7 @@ export function hashRankingModelosIdadeDestaques(
   return hashRankingMM(null, {
     ...ESTADO_MM_PADRAO,
     tipo: "modelos",
-    ordem,
+    ...deOrdemLegadaMM(ordem),
     comModelo: true,
   });
 }
@@ -410,7 +411,7 @@ export function hashRankingMarcasImportadosDestaques(): string {
   return hashRankingMM(null, {
     ...ESTADO_MM_PADRAO,
     tipo: "marcas",
-    ordem: "mais-importados",
+    ...deOrdemLegadaMM("mais-importados"),
   });
 }
 
@@ -423,7 +424,7 @@ export function hashRankingMarcasEspalhadosDestaques(): string {
   return hashRankingMM(null, {
     ...ESTADO_MM_PADRAO,
     tipo: "marcas",
-    ordem: "mais-espalhados",
+    ...deOrdemLegadaMM("mais-espalhados"),
     min: MINIMO_AUTOMATICO,
   });
 }
@@ -436,7 +437,7 @@ export function hashRankingModelosImportadosDestaques(): string {
   return hashRankingMM(null, {
     ...ESTADO_MM_PADRAO,
     tipo: "modelos",
-    ordem: "mais-importados",
+    ...deOrdemLegadaMM("mais-importados"),
     comModelo: true,
   });
 }
@@ -449,7 +450,7 @@ export function hashRankingModelosEspalhadosDestaques(): string {
   return hashRankingMM(null, {
     ...ESTADO_MM_PADRAO,
     tipo: "modelos",
-    ordem: "mais-espalhados",
+    ...deOrdemLegadaMM("mais-espalhados"),
     min: MINIMO_AUTOMATICO,
     comModelo: true,
   });
@@ -533,7 +534,7 @@ export function topMarcasPorIdade(
     }));
   const { linhas } = montarRankingMM(
     itens,
-    { ...ESTADO_MM_PADRAO, tipo: "marcas", ordem },
+    { ...ESTADO_MM_PADRAO, tipo: "marcas", ...deOrdemLegadaMM(ordem) },
     detalhes,
     "marcas",
   );
@@ -587,7 +588,11 @@ export function topMarcasMaisImportadas(
     }));
   const { linhas } = montarRankingMM(
     itens,
-    { ...ESTADO_MM_PADRAO, tipo: "marcas", ordem: "mais-importados" },
+    {
+      ...ESTADO_MM_PADRAO,
+      tipo: "marcas",
+      ...deOrdemLegadaMM("mais-importados"),
+    },
     detalhes,
     "marcas",
   );
@@ -622,7 +627,7 @@ export function topMarcasMaisEspalhadas(
     {
       ...ESTADO_MM_PADRAO,
       tipo: "marcas",
-      ordem: "mais-espalhados",
+      ...deOrdemLegadaMM("mais-espalhados"),
       min: MINIMO_AUTOMATICO,
     },
     detalhes,
@@ -660,7 +665,12 @@ export function topModelosPorIdade(
     });
   const { linhas } = montarRankingMM(
     itens,
-    { ...ESTADO_MM_PADRAO, tipo: "modelos", ordem, comModelo: true },
+    {
+      ...ESTADO_MM_PADRAO,
+      tipo: "modelos",
+      ...deOrdemLegadaMM(ordem),
+      comModelo: true,
+    },
     detalhes,
     "modelos",
   );
@@ -725,7 +735,7 @@ export function topModelosMaisImportados(
     {
       ...ESTADO_MM_PADRAO,
       tipo: "modelos",
-      ordem: "mais-importados",
+      ...deOrdemLegadaMM("mais-importados"),
       comModelo: true,
     },
     detalhes,
@@ -771,7 +781,7 @@ export function topModelosMaisEspalhados(
     {
       ...ESTADO_MM_PADRAO,
       tipo: "modelos",
-      ordem: "mais-espalhados",
+      ...deOrdemLegadaMM("mais-espalhados"),
       min: MINIMO_AUTOMATICO,
       comModelo: true,
     },

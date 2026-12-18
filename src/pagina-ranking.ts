@@ -291,8 +291,13 @@ function ligar(container: HTMLElement, c: Ctx, render: () => void): void {
       else
         window.location.hash = hashRankingMM(uf, {
           ...est,
-          // No estado só existe a ordem por quantidade.
-          ordem: uf ? "mais-comuns" : est.ordem,
+          // No estado só existem quantidade e nome (sem detalhes).
+          ...(uf &&
+          (est.ordenarPor === "idade" ||
+            est.ordenarPor === "importados" ||
+            est.ordenarPor === "municipios")
+            ? { ordenarPor: "qtd" as const, ordem: "desc" as const }
+            : {}),
         });
     });
   container

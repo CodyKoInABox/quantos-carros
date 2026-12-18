@@ -34,9 +34,10 @@ import {
   type LinhaRankingEstado,
 } from "./ranking-estados";
 import {
-  infoOrdemMM,
   minimoEfetivo,
   rotuloFiltroExclusivasMM,
+  rotuloOrdemAtivaMM,
+  slugOrdemArquivoMM,
   sufixoArquivoExclusivasMM,
   ufDaRotaRankingMM,
   type EstadoRankingMM,
@@ -446,7 +447,7 @@ export interface OpcoesCartaoRankingMM {
 /** Título: marcas ou modelos + rótulo da ordem. */
 export function tituloCartaoRankingMM(estado: EstadoRankingMM): string | null {
   if (estado.tipo === null) return null;
-  const rotulo = infoOrdemMM(estado.ordem).rotulo;
+  const rotulo = rotuloOrdemAtivaMM(estado);
   const quem = estado.tipo === "marcas" ? "marcas" : "modelos";
   return `Ranking de ${quem} — ${rotulo}`;
 }
@@ -501,18 +502,18 @@ export function resumoCartaoRankingMM(
 }
 
 function formatarValorLinhaMM(
-  ordem: EstadoRankingMM["ordem"],
+  estado: Pick<EstadoRankingMM, "ordenarPor">,
   valor: number,
 ): string {
-  switch (ordem) {
-    case "mais-comuns":
+  switch (estado.ordenarPor) {
+    case "nome":
+    case "qtd":
       return formatarInteiro(valor);
-    case "mais-novos":
-    case "mais-antigos":
+    case "idade":
       return `${umaCasa.format(valor)} anos`;
-    case "mais-importados":
+    case "importados":
       return pctUmaCasa.format(valor * 100) + "%";
-    case "mais-espalhados":
+    case "municipios":
       return formatarInteiro(valor);
   }
 }
@@ -527,7 +528,7 @@ export function partesArquivoCartaoRankingMM(
   return [
     tipo,
     uf ? uf.toLowerCase() : "brasil",
-    estado.ordem,
+    slugOrdemArquivoMM(estado),
     min > 0 ? "min-" + min : "",
     sufixoArquivoExclusivasMM(estado.exclusivas) ?? "",
     estado.comModelo ? "com-modelo" : "",
@@ -553,7 +554,7 @@ export function montarDadosCartaoRankingMM(
     return {
       posicao: l.pos,
       nome: l.nome,
-      valorTexto: formatarValorLinhaMM(estado.ordem, valor),
+      valorTexto: formatarValorLinhaMM(estado, valor),
       fracao,
     };
   });

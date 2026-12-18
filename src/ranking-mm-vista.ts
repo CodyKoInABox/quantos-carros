@@ -24,9 +24,11 @@ import { anos, pct } from "./municipio-mm";
 import {
   aplicarPresetRankingMM,
   carregarDetalhesMM,
+  colunaPrecisaDetalhesMM,
   csvRankingMM,
+  direcaoPadraoColunaRankingMM,
+  ehColunaOrdemRankingMM,
   hashRankingMM,
-  infoOrdemMM,
   lerEstadoRankingMM,
   lerFiltroExclusivasMM,
   linkCompararTop3,
@@ -35,15 +37,18 @@ import {
   minimoEfetivo,
   montarRankingMM,
   nomeArquivoCsvMM,
-  ORDENS_MM,
+  ORDENS_COLUNAS_MM,
   PASSOS_MM,
   presetRankingMMAtivo,
   presetsRankingMMDisponiveis,
+  proximaOrdemRankingMM,
   proximoLimite,
   resumirRankingMM,
   rotuloFiltroExclusivasMM,
+  rotuloOrdemAtivaMM,
 } from "./ranking-mm";
 import type {
+  ColunaOrdemRankingMM,
   DetalhesMM,
   EstadoRankingMM,
   ItemRankingMM,
@@ -134,11 +139,51 @@ function faixaPresets(e: EstadoRankingMM, uf: string | null): string {
   );
 }
 
+function botaoOrdemColunaMM(
+  coluna: ColunaOrdemRankingMM,
+  e: EstadoRankingMM,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = coluna === e.ordenarPor;
+  const aria = ativo
+    ? e.ordem === "asc"
+      ? "ascending"
+      : "descending"
+    : "none";
+  return (
+    '<th scope="col"' +
+    (numerico ? ' class="num"' : "") +
+    ' aria-sort="' +
+    aria +
+    '">' +
+    '<button type="button" class="br-ordenar rmm-ordenar' +
+    (numerico ? "" : " rmm-ordenar-nome") +
+    (ativo ? " ativo" : "") +
+    '" data-rmm-ordem="' +
+    esc(coluna) +
+    '" aria-description="Ordenável">' +
+    esc(rotulo) +
+    (ativo
+      ? ' <span aria-hidden="true">' +
+        (e.ordem === "asc" ? "▲" : "▼") +
+        "</span>"
+      : "") +
+    "</button></th>"
+  );
+}
+
 export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
   const tipo = e.tipo ?? "";
-  const ordens = ORDENS_MM.map((o) => {
+  const ordens = ORDENS_COLUNAS_MM.map((o) => {
     const bloq = uf && o.detalhes;
-    return `<option value="${o.chave}"${o.chave === e.ordem ? " selected" : ""}${bloq ? " disabled" : ""}>${esc(o.rotulo)}${bloq ? " (só no Brasil)" : ""}</option>`;
+    const rotulo =
+      o.valor === "nome"
+        ? tipoDe(e) === "marcas"
+          ? "Marca (A–Z)"
+          : "Modelo (A–Z)"
+        : o.rotulo;
+    return `<option value="${o.valor}"${o.valor === e.ordenarPor ? " selected" : ""}${bloq ? " disabled" : ""}>${esc(rotulo)}${bloq ? " (só no Brasil)" : ""}</option>`;
   }).join("");
   const min = e.min;
   const efetivo = minimoEfetivo(e);
@@ -154,7 +199,7 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     `<p class="rmm-nota rmm-descoberta"><a href="${HASH_EXCLUSIVOS}">Ver marcas exclusivas e superesportivos →</a></p>` +
     `<div class="lista-controles rmm-controles">` +
     `<label>Mostrar <select id="rmm-tipo"><option value=""${tipo === "" ? " selected" : ""}>Visão geral</option><option value="marcas"${tipo === "marcas" ? " selected" : ""}>Marcas</option><option value="modelos"${tipo === "modelos" ? " selected" : ""}>Modelos</option></select></label>` +
-    `<label>Ordenar por <select id="rmm-ordem"${e.tipo === null ? " disabled" : ""}>${ordens}</select></label>` +
+    `<label>Ordenar por <select id="rmm-ordem" aria-label="Ordenar por"${e.tipo === null ? " disabled" : ""}>${ordens}</select></label>` +
     `<label>Frota mínima <select id="rmm-min"${e.tipo === null ? " disabled" : ""}>${minOpcoes}</select></label>` +
     `<label class="rmm-busca">Buscar <input type="search" id="rmm-q" value="${esc(e.q)}" placeholder="${tipoDe(e) === "marcas" ? "marca" : "modelo ou marca"}" autocomplete="off"${e.tipo === null ? " disabled" : ""} /></label>` +
     `<label>Exclusivas <select id="rmm-exclusivas"${e.tipo === null ? " disabled" : ""}>` +
@@ -168,8 +213,8 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     ` /> Ignorar &quot;Sem modelo informado&quot;</label>` +
     `</div>` +
     (uf
-      ? `<p class="nota rmm-nota">No ranking de um estado só dá para ordenar por quantidade: os arquivos por estado não trazem idade, importados nem municípios por marca/modelo. Escolha <a href="${esc(hashRankingMM(null, e))}">Brasil</a> para as outras ordens.</p>`
-      : `<p class="nota rmm-nota">Idade média, % de importados e nº de municípios são do Brasil e só são baixados quando você escolhe uma dessas ordens. Nas ordens por idade ou importados, a frota mínima automática é ≥ ${formatarInteiro(10000)} veículos, para não destacar casos isolados.</p>`) +
+      ? `<p class="nota rmm-nota">No ranking de um estado só dá para ordenar por quantidade ou nome: os arquivos por estado não trazem idade, importados nem municípios por marca/modelo. Escolha <a href="${esc(hashRankingMM(null, e))}">Brasil</a> para as outras colunas.</p>`
+      : `<p class="nota rmm-nota">Idade média, % de importados e nº de municípios são do Brasil e só são baixados quando você escolhe uma dessas colunas. Nas ordens por idade ou importados, a frota mínima automática é ≥ ${formatarInteiro(10000)} veículos, para não destacar casos isolados.</p>`) +
     `<div class="rmm-corpo" aria-live="polite"></div></section>`
   );
 }
@@ -186,25 +231,44 @@ function linhaHtml(
     `<td class="num${destaque ? " rmm-destaque" : ""}" data-rotulo="${rotulo}">${v}</td>`;
   return (
     `<tr><th scope="row">${l.pos}. ${o.nomeHtml(tipo, l.id)}</th>` +
-    cel("Quantidade", formatarInteiro(l.qtd), e.ordem === "mais-comuns") +
+    cel("Quantidade", formatarInteiro(l.qtd), e.ordenarPor === "qtd") +
     (comDetalhes
       ? cel(
           "Idade média",
           d?.idade != null ? anos(d.idade) : "–",
-          e.ordem === "mais-novos" || e.ordem === "mais-antigos",
+          e.ordenarPor === "idade",
         ) +
         cel(
           "% importados",
           d ? pct(d.importados, l.qtd) : "–",
-          e.ordem === "mais-importados",
+          e.ordenarPor === "importados",
         ) +
         cel(
           "Municípios",
           d ? formatarInteiro(d.municipios) : "–",
-          e.ordem === "mais-espalhados",
+          e.ordenarPor === "municipios",
         )
       : "") +
     `</tr>`
+  );
+}
+
+function cabecalhoTabelaMM(
+  tipo: TipoRankingMM,
+  e: EstadoRankingMM,
+  comDetalhes: boolean,
+): string {
+  const nome = tipo === "marcas" ? "Marca" : "Modelo";
+  return (
+    "<tr>" +
+    botaoOrdemColunaMM("nome", e, nome, false) +
+    botaoOrdemColunaMM("qtd", e, "Quantidade") +
+    (comDetalhes
+      ? botaoOrdemColunaMM("idade", e, "Idade média") +
+        botaoOrdemColunaMM("importados", e, "% importados") +
+        botaoOrdemColunaMM("municipios", e, "Municípios")
+      : "") +
+    "</tr>"
   );
 }
 
@@ -269,7 +333,7 @@ export function ligarVistaMM(
       return;
     }
     const tipo = e.tipo;
-    const precisa = infoOrdemMM(e.ordem).detalhes;
+    const precisa = colunaPrecisaDetalhesMM(e.ordenarPor);
     if (precisa && !detalhesCache) {
       limparCacheCartaoRanking();
       atualizarBotoesCartao(false);
@@ -290,6 +354,7 @@ export function ligarVistaMM(
     const chave = JSON.stringify([
       o.uf,
       tipo,
+      e.ordenarPor,
       e.ordem,
       e.min,
       e.q,
@@ -314,7 +379,7 @@ export function ligarVistaMM(
       (rotExc ? ` · ${rotExc}` : "") +
       (e.comModelo && tipo === "modelos" ? ` · só com modelo informado` : "") +
       (e.q ? ` para “${esc(e.q)}”` : "") +
-      ` · ${esc(infoOrdemMM(e.ordem).rotulo)}` +
+      ` · ${esc(rotuloOrdemAtivaMM(e))}` +
       (semValor
         ? ` · ${formatarInteiro(semValor)} sem idade informada fora da lista`
         : "") +
@@ -356,18 +421,16 @@ export function ligarVistaMM(
       botaoAleatorio +
       `</div>`;
     const tabela = linhas.length
-      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead><tr>` +
-        `<th scope="col">${tipo === "marcas" ? "Marca" : "Modelo"}</th><th scope="col" class="num">Quantidade</th>` +
-        (comDetalhes
-          ? `<th scope="col" class="num">Idade média</th><th scope="col" class="num">% importados</th><th scope="col" class="num">Municípios</th>`
-          : "") +
-        `</tr></thead><tbody>` +
+      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead>` +
+        cabecalhoTabelaMM(tipo, e, comDetalhes) +
+        `</thead><tbody>` +
         mostradas.map((l) => linhaHtml(o, tipo, l, e, comDetalhes)).join("") +
         `</tbody></table></div>` +
         `<p class="rmm-contagem">Mostrando ${formatarInteiro(mostradas.length)} de ${formatarInteiro(linhas.length)}</p>` +
         (mostradas.length < linhas.length
           ? `<button type="button" class="botao-mais" data-rmm-mais>Mostrar mais</button>`
-          : "")
+          : "") +
+        `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha a ordem ativa.</p>`
       : `<p>Nenhum resultado com esses filtros.</p>`;
     corpo.innerHTML = resumo + faixaResumo + acoes + tabela;
     sincronizarCacheCartao(e, linhas, comDetalhes);
@@ -405,6 +468,20 @@ export function ligarVistaMM(
         if (!sorteada) return;
         window.location.hash = hashMarca(sorteada.slug);
       });
+    for (const btn of corpo.querySelectorAll<HTMLButtonElement>(
+      "[data-rmm-ordem]",
+    )) {
+      btn.addEventListener("click", () => {
+        const col = btn.getAttribute("data-rmm-ordem") ?? "";
+        if (!ehColunaOrdemRankingMM(col)) return;
+        if (o.uf && colunaPrecisaDetalhesMM(col)) return;
+        ir({
+          ...e,
+          tipo: e.tipo ?? "modelos",
+          ...proximaOrdemRankingMM(e, col),
+        });
+      });
+    }
     o.aoMudarTabela();
   };
 
@@ -420,9 +497,14 @@ export function ligarVistaMM(
     ?.addEventListener("change", (ev) => {
       const v = (ev.target as HTMLSelectElement).value;
       const e = estado();
-      const ordem =
-        ORDENS_MM.find((x) => x.chave === v)?.chave ?? "mais-comuns";
-      ir({ ...e, tipo: e.tipo ?? "modelos", ordem });
+      if (!ehColunaOrdemRankingMM(v)) return;
+      if (o.uf && colunaPrecisaDetalhesMM(v)) return;
+      ir({
+        ...e,
+        tipo: e.tipo ?? "modelos",
+        ordenarPor: v,
+        ordem: direcaoPadraoColunaRankingMM(v),
+      });
     });
   container
     .querySelector<HTMLSelectElement>("#rmm-min")

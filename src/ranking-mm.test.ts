@@ -3,6 +3,9 @@ import { lerRota } from "./rotas";
 import {
   aplicarPresetRankingMM,
   csvRankingMM,
+  deOrdemLegadaMM,
+  direcaoPadraoColunaRankingMM,
+  ehColunaOrdemRankingMM,
   ESTADO_MM_PADRAO,
   hashRankingMM,
   lerEstadoRankingMM,
@@ -14,19 +17,24 @@ import {
   minimoEfetivo,
   montarRankingMM,
   nomeArquivoCsvMM,
+  ORDENS_COLUNAS_MM,
   ordensDisponiveis,
   PRESETS_RANKING_MM,
   presetRankingMMAtivo,
   presetsRankingMMDisponiveis,
+  proximaOrdemRankingMM,
   proximoLimite,
   resumirRankingMM,
   slugMarcaDoItem,
+  slugOrdemArquivoMM,
 } from "./ranking-mm";
 import type {
+  ColunaOrdemRankingMM,
   DetalhesMM,
   EstadoRankingMM,
   ItemRankingMM,
   LinhaRankingMM,
+  OrdemRankingMM,
 } from "./ranking-mm";
 import type { IndiceMM, Marca, Modelo } from "./mm";
 
@@ -66,14 +74,43 @@ const detalhes: DetalhesMM = {
   ],
 };
 
-const e = (p: Partial<EstadoRankingMM>): EstadoRankingMM => ({
-  ...ESTADO_MM_PADRAO,
-  tipo: "modelos",
-  ...p,
-});
+type DirecaoOuLegado = EstadoRankingMM["ordem"] | OrdemRankingMM;
+type EstadoMMInput = Omit<Partial<EstadoRankingMM>, "ordem"> & {
+  /** Direção (`asc`/`desc`) ou critério legado (`mais-novos`, …). */
+  ordem?: DirecaoOuLegado;
+};
+
+/** Aceita estado novo ou atalho legado (`ordem: "mais-novos"`). */
+const e = (p: EstadoMMInput = {}): EstadoRankingMM => {
+  const { ordem, ...rest } = p;
+  const base: EstadoRankingMM = {
+    ...ESTADO_MM_PADRAO,
+    tipo: "modelos",
+    ...rest,
+  };
+  if (ordem == null) return base;
+  if (
+    ordem === "mais-comuns" ||
+    ordem === "mais-novos" ||
+    ordem === "mais-antigos" ||
+    ordem === "mais-importados" ||
+    ordem === "mais-espalhados"
+  ) {
+    return { ...base, ...deOrdemLegadaMM(ordem) };
+  }
+  return { ...base, ordem };
+};
 
 const nomes = (r: { linhas: { nome: string }[] }) =>
   r.linhas.map((l) => l.nome);
+
+/** Expande `ordem: "mais-novos"` legado no objeto esperado do estado. */
+function esperadoMM(
+  p: EstadoMMInput &
+    Pick<EstadoRankingMM, "tipo" | "min" | "q" | "exclusivas" | "comModelo">,
+): EstadoRankingMM {
+  return e(p);
+}
 
 describe("ordenar", () => {
   it("mais comuns mantém a ordem por quantidade", () => {
@@ -530,14 +567,16 @@ describe("aplicarPresetRankingMM", () => {
     });
     const novos = PRESETS_RANKING_MM.find((p) => p.id === "modelos-novos")!;
     const aplicado = aplicarPresetRankingMM(base, novos);
-    expect(aplicado).toEqual({
-      tipo: "modelos",
-      ordem: "mais-novos",
-      min: MINIMO_AUTOMATICO,
-      q: "toyota",
-      exclusivas: false,
-      comModelo: false,
-    });
+    expect(aplicado).toEqual(
+      esperadoMM({
+        tipo: "modelos",
+        ordem: "mais-novos",
+        min: MINIMO_AUTOMATICO,
+        q: "toyota",
+        exclusivas: false,
+        comModelo: false,
+      }),
+    );
     expect(lerEstadoRankingMM(hashRankingMM(null, aplicado))).toEqual(aplicado);
 
     const marcas = PRESETS_RANKING_MM.find((p) => p.id === "marcas-comuns")!;
@@ -545,30 +584,32 @@ describe("aplicarPresetRankingMM", () => {
       e({ tipo: "modelos", q: "gol", min: 50000, exclusivas: "carros" }),
       marcas,
     );
-    expect(deModelos).toEqual({
-      tipo: "marcas",
-      ordem: "mais-comuns",
-      min: 0,
-      q: "gol",
-      exclusivas: "carros",
-      comModelo: false,
-    });
+    expect(deModelos).toEqual(
+      esperadoMM({
+        tipo: "marcas",
+        ordem: "mais-comuns",
+        min: 0,
+        q: "gol",
+        exclusivas: "carros",
+        comModelo: false,
+      }),
+    );
   });
 
   it("hash de cada preset é válido e ida-e-volta (Brasil e UF)", () => {
     for (const p of PRESETS_RANKING_MM) {
-      const est = aplicarPresetRankingMM(e({ q: "a" }), p);
-      const h = hashRankingMM(null, est);
+      const estado = aplicarPresetRankingMM(e({ q: "a" }), p);
+      const h = hashRankingMM(null, estado);
       expect(h.startsWith("#/ranking?")).toBe(true);
-      expect(lerEstadoRankingMM(h)).toEqual(est);
-      expect(presetRankingMMAtivo(est, null)).toBe(p.id);
+      expect(lerEstadoRankingMM(h)).toEqual(estado);
+      expect(presetRankingMMAtivo(estado, null)).toBe(p.id);
     }
     for (const p of presetsRankingMMDisponiveis("SP")) {
-      const est = aplicarPresetRankingMM(e({ q: "b" }), p);
-      const h = hashRankingMM("SP", est);
+      const estado = aplicarPresetRankingMM(e({ q: "b" }), p);
+      const h = hashRankingMM("SP", estado);
       expect(h.startsWith("#/ranking/sp?")).toBe(true);
-      expect(lerEstadoRankingMM(h)).toEqual(est);
-      expect(presetRankingMMAtivo(est, "SP")).toBe(p.id);
+      expect(lerEstadoRankingMM(h)).toEqual(estado);
+      expect(presetRankingMMAtivo(estado, "SP")).toBe(p.id);
     }
   });
 });
@@ -583,25 +624,29 @@ describe("URL", () => {
   it("lê e escreve o estado (ida e volta)", () => {
     const h =
       "#/ranking?tipo=modelos&ordem=mais-antigos&min=10000&q=volkswagen";
-    const est = lerEstadoRankingMM(h);
-    expect(est).toEqual({
-      tipo: "modelos",
-      ordem: "mais-antigos",
-      min: 10000,
-      q: "volkswagen",
-      exclusivas: false,
-      comModelo: false,
-    });
-    expect(hashRankingMM(null, est)).toBe(h);
+    const estado = lerEstadoRankingMM(h);
+    expect(estado).toEqual(
+      esperadoMM({
+        tipo: "modelos",
+        ordem: "mais-antigos",
+        min: 10000,
+        q: "volkswagen",
+        exclusivas: false,
+        comModelo: false,
+      }),
+    );
+    expect(hashRankingMM(null, estado)).toBe(h);
     const sp = lerEstadoRankingMM("#/ranking/sp?tipo=marcas&q=a%20b");
-    expect(sp).toEqual({
-      tipo: "marcas",
-      ordem: "mais-comuns",
-      min: null,
-      q: "a b",
-      exclusivas: false,
-      comModelo: false,
-    });
+    expect(sp).toEqual(
+      esperadoMM({
+        tipo: "marcas",
+        ordem: "mais-comuns",
+        min: null,
+        q: "a b",
+        exclusivas: false,
+        comModelo: false,
+      }),
+    );
     expect(hashRankingMM("SP", sp)).toBe("#/ranking/sp?tipo=marcas&q=a%20b");
     expect(lerRota(h)).toEqual({ pagina: "ranking", uf: null });
     expect(lerRota("#/ranking/sp?tipo=marcas")).toEqual({
@@ -614,16 +659,18 @@ describe("URL", () => {
   });
   it("lê e escreve ?com_modelo=1 na aba modelos", () => {
     const h = "#/ranking?tipo=modelos&com_modelo=1";
-    const est = lerEstadoRankingMM(h);
-    expect(est).toEqual({
-      tipo: "modelos",
-      ordem: "mais-comuns",
-      min: null,
-      q: "",
-      exclusivas: false,
-      comModelo: true,
-    });
-    expect(hashRankingMM(null, est)).toBe(h);
+    const estado = lerEstadoRankingMM(h);
+    expect(estado).toEqual(
+      esperadoMM({
+        tipo: "modelos",
+        ordem: "mais-comuns",
+        min: null,
+        q: "",
+        exclusivas: false,
+        comModelo: true,
+      }),
+    );
+    expect(hashRankingMM(null, estado)).toBe(h);
     // Sem tipo, com_modelo implica visão de modelos
     expect(lerEstadoRankingMM("#/ranking?com_modelo=1").tipo).toBe("modelos");
     // Em marcas, comModelo no estado não vai para a URL
@@ -634,42 +681,48 @@ describe("URL", () => {
 
   it("lê e escreve ?exclusivas=1 (carros) e ?exclusivas=motos", () => {
     const h = "#/ranking?tipo=marcas&exclusivas=1";
-    const est = lerEstadoRankingMM(h);
-    expect(est).toEqual({
-      tipo: "marcas",
-      ordem: "mais-comuns",
-      min: null,
-      q: "",
-      exclusivas: "carros",
-      comModelo: false,
-    });
-    expect(hashRankingMM(null, est)).toBe(h);
+    const estado = lerEstadoRankingMM(h);
+    expect(estado).toEqual(
+      esperadoMM({
+        tipo: "marcas",
+        ordem: "mais-comuns",
+        min: null,
+        q: "",
+        exclusivas: "carros",
+        comModelo: false,
+      }),
+    );
+    expect(hashRankingMM(null, estado)).toBe(h);
     expect(hashRankingMM(null, e({ tipo: "modelos" }))).toBe(
       "#/ranking?tipo=modelos",
     );
     // Sem tipo explícito, exclusivas=1 implica visão de modelos
-    expect(lerEstadoRankingMM("#/ranking?exclusivas=1")).toEqual({
-      tipo: "modelos",
-      ordem: "mais-comuns",
-      min: null,
-      q: "",
-      exclusivas: "carros",
-      comModelo: false,
-    });
+    expect(lerEstadoRankingMM("#/ranking?exclusivas=1")).toEqual(
+      esperadoMM({
+        tipo: "modelos",
+        ordem: "mais-comuns",
+        min: null,
+        q: "",
+        exclusivas: "carros",
+        comModelo: false,
+      }),
+    );
     expect(
       hashRankingMM("SP", e({ tipo: "modelos", exclusivas: "carros", q: "p" })),
     ).toBe("#/ranking/sp?tipo=modelos&exclusivas=1&q=p");
     // Motos: query própria; ?exclusivas=carros também lê como carros
     expect(
       lerEstadoRankingMM("#/ranking?tipo=marcas&exclusivas=motos"),
-    ).toEqual({
-      tipo: "marcas",
-      ordem: "mais-comuns",
-      min: null,
-      q: "",
-      exclusivas: "motos",
-      comModelo: false,
-    });
+    ).toEqual(
+      esperadoMM({
+        tipo: "marcas",
+        ordem: "mais-comuns",
+        min: null,
+        q: "",
+        exclusivas: "motos",
+        comModelo: false,
+      }),
+    );
     expect(
       hashRankingMM(null, e({ tipo: "marcas", exclusivas: "motos" })),
     ).toBe("#/ranking?tipo=marcas&exclusivas=motos");
@@ -686,8 +739,8 @@ describe("URL", () => {
     ]);
     expect(ordensDisponiveis(null)).toHaveLength(5);
     expect(
-      lerEstadoRankingMM("#/ranking/sp?tipo=modelos&ordem=mais-novos").ordem,
-    ).toBe("mais-comuns");
+      lerEstadoRankingMM("#/ranking/sp?tipo=modelos&ordem=mais-novos"),
+    ).toMatchObject({ ordenarPor: "qtd", ordem: "desc" });
     expect(lerEstadoRankingMM("#/ranking?ordem=mais-novos").tipo).toBe(
       "modelos",
     );
@@ -861,5 +914,290 @@ describe("filtro com_modelo", () => {
     expect(nomeArquivoCsvMM(null, "modelos", e({ comModelo: true }))).toBe(
       "ranking-modelos-brasil-mais-comuns-com-modelo.csv",
     );
+  });
+});
+
+describe("ehColunaOrdemRankingMM / direcaoPadrao / proximaOrdem", () => {
+  it("reconhece colunas válidas", () => {
+    expect(ehColunaOrdemRankingMM("nome")).toBe(true);
+    expect(ehColunaOrdemRankingMM("qtd")).toBe(true);
+    expect(ehColunaOrdemRankingMM("idade")).toBe(true);
+    expect(ehColunaOrdemRankingMM("importados")).toBe(true);
+    expect(ehColunaOrdemRankingMM("municipios")).toBe(true);
+    expect(ehColunaOrdemRankingMM("xyz")).toBe(false);
+    expect(ORDENS_COLUNAS_MM.map((o) => o.valor)).toEqual([
+      "qtd",
+      "idade",
+      "importados",
+      "municipios",
+      "nome",
+    ]);
+  });
+
+  it("direção inicial: numérico desc, Nome A–Z", () => {
+    expect(direcaoPadraoColunaRankingMM("qtd")).toBe("desc");
+    expect(direcaoPadraoColunaRankingMM("idade")).toBe("desc");
+    expect(direcaoPadraoColunaRankingMM("importados")).toBe("desc");
+    expect(direcaoPadraoColunaRankingMM("municipios")).toBe("desc");
+    expect(direcaoPadraoColunaRankingMM("nome")).toBe("asc");
+  });
+
+  it("1º clique numérico: desc; novo clique inverte", () => {
+    const a = proximaOrdemRankingMM(ESTADO_MM_PADRAO, "municipios");
+    expect(a).toEqual({ ordenarPor: "municipios", ordem: "desc" });
+    expect(proximaOrdemRankingMM(a, "municipios")).toEqual({
+      ordenarPor: "municipios",
+      ordem: "asc",
+    });
+  });
+
+  it("1º clique em Nome: A–Z; novo clique inverte", () => {
+    const a = proximaOrdemRankingMM(ESTADO_MM_PADRAO, "nome");
+    expect(a).toEqual({ ordenarPor: "nome", ordem: "asc" });
+    expect(proximaOrdemRankingMM(a, "nome")).toEqual({
+      ordenarPor: "nome",
+      ordem: "desc",
+    });
+  });
+
+  it("trocar de coluna reinicia a direção padrão", () => {
+    const nomeAsc = { ordenarPor: "nome" as const, ordem: "asc" as const };
+    expect(proximaOrdemRankingMM(nomeAsc, "qtd")).toEqual({
+      ordenarPor: "qtd",
+      ordem: "desc",
+    });
+  });
+});
+
+describe("ordenar por coluna (todas as colunas, asc/desc, desempate, CSV, com_modelo)", () => {
+  const chaves = (r: { linhas: { chave: string }[] }) =>
+    r.linhas.map((l) => l.chave);
+
+  it("Quantidade desc (padrão) e asc", () => {
+    const desc = montarRankingMM(itens, e({}), detalhes, "modelos");
+    const asc = montarRankingMM(
+      itens,
+      e({ ordenarPor: "qtd", ordem: "asc", min: 0 }),
+      detalhes,
+      "modelos",
+    );
+    expect(chaves(asc)).toEqual([...chaves(desc)].reverse());
+    for (let i = 1; i < desc.linhas.length; i++) {
+      expect(desc.linhas[i - 1]!.qtd).toBeGreaterThanOrEqual(
+        desc.linhas[i]!.qtd,
+      );
+    }
+  });
+
+  it("Nome A–Z e Z–A", () => {
+    const az = montarRankingMM(
+      itens,
+      e({ ordenarPor: "nome", ordem: "asc", min: 0 }),
+      detalhes,
+      "modelos",
+    );
+    const za = montarRankingMM(
+      itens,
+      e({ ordenarPor: "nome", ordem: "desc", min: 0 }),
+      detalhes,
+      "modelos",
+    );
+    const ordenados = [...nomes(az)].sort((a, b) =>
+      a.localeCompare(b, "pt-BR"),
+    );
+    expect(nomes(az)).toEqual(ordenados);
+    expect(nomes(za)).toEqual([...ordenados].reverse());
+  });
+
+  it("Idade média desc e asc (legado mais-antigos / mais-novos)", () => {
+    const desc = montarRankingMM(
+      itens,
+      e({ ordem: "mais-antigos", min: 0 }),
+      detalhes,
+      "modelos",
+    );
+    const asc = montarRankingMM(
+      itens,
+      e({ ordem: "mais-novos", min: 0 }),
+      detalhes,
+      "modelos",
+    );
+    expect(nomes(asc)[0]).toBe("BYD Dolphin");
+    expect(nomes(desc)[0]).toBe("Volkswagen Fusca");
+    expect(asc.semValor).toBe(1);
+  });
+
+  it("% importados e Municípios desc/asc", () => {
+    const impDesc = montarRankingMM(
+      itens,
+      e({ ordenarPor: "importados", ordem: "desc", min: 0 }),
+      detalhes,
+      "modelos",
+    );
+    const impAsc = montarRankingMM(
+      itens,
+      e({ ordenarPor: "importados", ordem: "asc", min: 0 }),
+      detalhes,
+      "modelos",
+    );
+    for (let i = 1; i < impDesc.linhas.length; i++) {
+      expect(impDesc.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        impDesc.linhas[i]!.valor!,
+      );
+      expect(impAsc.linhas[i - 1]!.valor!).toBeLessThanOrEqual(
+        impAsc.linhas[i]!.valor!,
+      );
+    }
+    expect(nomes(impDesc).slice(0, 2)).toEqual(["Toyota Hilux", "BYD Dolphin"]);
+    const munDesc = montarRankingMM(
+      itens,
+      e({ ordenarPor: "municipios", ordem: "desc", min: 0 }),
+      detalhes,
+      "modelos",
+    );
+    const munAsc = montarRankingMM(
+      itens,
+      e({ ordenarPor: "municipios", ordem: "asc", min: 0 }),
+      detalhes,
+      "modelos",
+    );
+    for (let i = 1; i < munDesc.linhas.length; i++) {
+      expect(munDesc.linhas[i - 1]!.valor!).toBeGreaterThanOrEqual(
+        munDesc.linhas[i]!.valor!,
+      );
+      expect(munAsc.linhas[i - 1]!.valor!).toBeLessThanOrEqual(
+        munAsc.linhas[i]!.valor!,
+      );
+    }
+    expect(nomes(munDesc).slice(0, 2)).toEqual([
+      "Volkswagen Gol",
+      "Toyota Hilux",
+    ]);
+  });
+
+  it("desempate determinístico por quantidade e nome", () => {
+    const empate: ItemRankingMM[] = [
+      { id: 0, nome: "Beta", chave: "b/x", qtd: 100 },
+      { id: 1, nome: "Alpha", chave: "a/x", qtd: 100 },
+      { id: 2, nome: "Gamma", chave: "g/x", qtd: 200 },
+    ];
+    const r = montarRankingMM(
+      empate,
+      e({ ordenarPor: "qtd", ordem: "desc" }),
+      null,
+      "modelos",
+    );
+    expect(nomes(r)).toEqual(["Gamma", "Alpha", "Beta"]);
+  });
+
+  it("cobre todas as colunas em ambas as direções", () => {
+    const cols: ColunaOrdemRankingMM[] = [
+      "nome",
+      "qtd",
+      "idade",
+      "importados",
+      "municipios",
+    ];
+    for (const ordenarPor of cols) {
+      for (const ordem of ["desc", "asc"] as const) {
+        const r = montarRankingMM(
+          itens,
+          e({ ordenarPor, ordem, min: 0 }),
+          detalhes,
+          "modelos",
+        );
+        expect(r.linhas.length).toBeGreaterThan(0);
+        expect(new Set(chaves(r)).size).toBe(r.linhas.length);
+      }
+    }
+  });
+
+  it("CSV acompanha a ordem ativa (Nome A–Z) e ?com_modelo=1", () => {
+    const estado = e({
+      ordenarPor: "nome",
+      ordem: "asc",
+      min: 0,
+      comModelo: true,
+    });
+    const mistos: ItemRankingMM[] = [
+      ...itensBugatti,
+      { id: 2, nome: "Alpha One", chave: "alpha/one", qtd: 10 },
+    ];
+    const { linhas } = montarRankingMM(mistos, estado, null, "modelos");
+    expect(linhas.every((l) => !l.chave.includes("sem-modelo"))).toBe(true);
+    const csv = csvRankingMM(linhas, "modelos", false);
+    const nomesCsv = csv
+      .slice(1)
+      .trimEnd()
+      .split("\r\n")
+      .slice(1)
+      .map((l) => l.split(";")[1]!);
+    expect(nomesCsv).toEqual(
+      [...nomesCsv].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    );
+    expect(nomesCsv).toEqual(linhas.map((l) => l.nome));
+    expect(nomeArquivoCsvMM(null, "modelos", estado)).toBe(
+      "ranking-modelos-brasil-nome-com-modelo.csv",
+    );
+    expect(slugOrdemArquivoMM(estado)).toBe("nome");
+  });
+
+  it("URL: ordenar= + ordem; legado ordem=mais-novos", () => {
+    expect(
+      lerEstadoRankingMM("#/ranking?tipo=modelos&ordem=mais-novos"),
+    ).toEqual(
+      esperadoMM({
+        tipo: "modelos",
+        ordem: "mais-novos",
+        min: null,
+        q: "",
+        exclusivas: false,
+        comModelo: false,
+      }),
+    );
+    expect(lerEstadoRankingMM("#/ranking?tipo=modelos&ordenar=nome")).toEqual(
+      e({
+        tipo: "modelos",
+        ordenarPor: "nome",
+        ordem: "asc",
+      }),
+    );
+    expect(
+      hashRankingMM(
+        null,
+        e({ tipo: "modelos", ordenarPor: "qtd", ordem: "asc" }),
+      ),
+    ).toBe("#/ranking?tipo=modelos&ordem=asc");
+    expect(
+      hashRankingMM(
+        null,
+        e({ tipo: "modelos", ordenarPor: "nome", ordem: "desc" }),
+      ),
+    ).toBe("#/ranking?tipo=modelos&ordenar=nome&ordem=desc");
+    expect(
+      hashRankingMM(null, e({ tipo: "modelos", ordem: "mais-novos" })),
+    ).toBe("#/ranking?tipo=modelos&ordem=mais-novos");
+  });
+
+  it("aba Marcas: ordena por nome e quantidade", () => {
+    const marcas: ItemRankingMM[] = [
+      { id: 0, nome: "Volkswagen", chave: "volkswagen", qtd: 9000 },
+      { id: 1, nome: "Fiat", chave: "fiat", qtd: 5000 },
+      { id: 2, nome: "BYD", chave: "byd", qtd: 1500 },
+    ];
+    const az = montarRankingMM(
+      marcas,
+      e({ tipo: "marcas", ordenarPor: "nome", ordem: "asc" }),
+      null,
+      "marcas",
+    );
+    expect(nomes(az)).toEqual(["BYD", "Fiat", "Volkswagen"]);
+    const qtd = montarRankingMM(
+      marcas,
+      e({ tipo: "marcas", ordenarPor: "qtd", ordem: "desc" }),
+      null,
+      "marcas",
+    );
+    expect(nomes(qtd)).toEqual(["Volkswagen", "Fiat", "BYD"]);
   });
 });
