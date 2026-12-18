@@ -31,6 +31,7 @@ import {
   filtrarCidadesMM,
   formatarOrdMmCidades,
   formatarOrdMmModelos,
+  htmlNomeMunicipioMm,
   lerBuscaMmCidades,
   lerOrdMmCidades,
   lerOrdMmModelos,
@@ -603,13 +604,15 @@ function secaoGeografia(c: Ctx, comModelo = false): string {
 
 function tabelaCidades(lista: CidadeNoRanking[]): string {
   return (
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes mm-tabela-municipios"><thead><tr>` +
     `<th scope="col">Cidade</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">% da frota</th>` +
     `</tr></thead><tbody>` +
     lista
       .map(
         (x, i) =>
-          `<tr><th scope="row">${i + 1}. ${linkCidade(x)}</th><td class="num">${formatarInteiro(x.qtd)}</td>` +
+          // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
+          `<tr><th scope="row">${htmlNomeMunicipioMm(x, { posicao: i + 1, mostrarUf: true })}</th>` +
+          `<td class="num">${formatarInteiro(x.qtd)}</td>` +
           `<td class="num" data-rotulo="Por 1.000 hab.">${formatarPorMil(x.porMil)}</td>` +
           `<td class="num" data-rotulo="% da frota">${pct(x.participacao, 1)}</td>` +
           `</tr>`,
@@ -948,8 +951,9 @@ function linhasCidadesUi(
       sort,
       grupo: x.uf,
       destaque: favoritos.has(x.codigo),
+      // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
       html:
-        `<tr><th scope="row"><a href="${hashMunicipio(x.codigo, x.nome)}">${esc(x.nome)}</a></th>` +
+        `<tr><th scope="row">${htmlNomeMunicipioMm(x)}</th>` +
         `<td data-rotulo="UF">${esc(x.uf)}</td>` +
         `<td class="num">${formatarInteiro(x.qtd)}</td>` +
         `<td class="num" data-rotulo="Por 1.000 hab.">${
@@ -1024,7 +1028,7 @@ function montarListaCidadesMM(
     `</div>` +
     `<p class="nota" id="${id}-contagem" aria-live="polite"></p>` +
     `<div class="rm-acoes mm-cidades-acoes"></div>` +
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes" data-mm-cidades-lista><thead></thead><tbody></tbody></table></div>` +
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes mm-tabela-municipios" data-mm-cidades-lista><thead></thead><tbody></tbody></table></div>` +
     `<button type="button" class="botao-mais" hidden>Mostrar mais</button>` +
     `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.</p>`;
 

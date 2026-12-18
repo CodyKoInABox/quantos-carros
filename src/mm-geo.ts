@@ -9,6 +9,8 @@ import {
 } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
+import { botaoFavorito } from "./favoritos";
+import { esc } from "./html";
 import {
   PARAM_ORD,
   aplicarOrdEmParams,
@@ -21,7 +23,7 @@ import {
   regiaoDaUf,
   type Regiao,
 } from "./regiao-estado";
-import { hashMarca, hashModelo, slugNome } from "./rotas";
+import { hashMarca, hashModelo, hashMunicipio, slugNome } from "./rotas";
 
 /** Escopo da URL da lista completa de cidades (`#/marca` ou `#/modelo`). */
 export type EscopoUrlMmCidades =
@@ -1085,6 +1087,32 @@ export function linkCompararTopRegioesMM(
 /** Rótulo: "Comparar top 3 regiões" ou "Comparar top 2 regiões". */
 export function rotuloCompararTopRegioesMM(n: number): string {
   return n >= 3 ? "Comparar top 3 regiões" : "Comparar top 2 regiões";
+}
+
+/**
+ * Conteúdo da célula Município nas tabelas de cidades de `#/marca/<slug>`
+ * e `#/modelo/<slug>`: link + estrela compacta (+ posição e UF opcionais).
+ * Reutiliza `botaoFavorito` (`soIcone`); o listener global
+ * `ligarBotoesFavorito` sincroniza cliques sem recarregar a página.
+ */
+export function htmlNomeMunicipioMm(
+  m: Pick<CidadeNoRanking, "codigo" | "nome" | "uf">,
+  opcoes: {
+    posicao?: number;
+    mostrarUf?: boolean;
+    armazem?: Parameters<typeof botaoFavorito>[1];
+  } = {},
+): string {
+  return (
+    (opcoes.posicao !== undefined ? opcoes.posicao + ". " : "") +
+    `<a href="${esc(hashMunicipio(m.codigo, m.nome))}">${esc(m.nome)}</a> ` +
+    botaoFavorito(m.codigo, opcoes.armazem, {
+      nome: m.nome,
+      uf: m.uf,
+      soIcone: true,
+    }) +
+    (opcoes.mostrarUf ? ` <span class="busca-uf">${esc(m.uf)}</span>` : "")
+  );
 }
 
 /**
