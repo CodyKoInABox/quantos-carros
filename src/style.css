@@ -2936,7 +2936,8 @@ button.rm-csv {
 .br-ordenar.lug-mun-ordenar-nome,
 .br-ordenar.mun-tipos-ordenar-nome,
 .br-ordenar.lug-tipos-ordenar-nome,
-.br-ordenar.mm-modelos-ordenar-nome {
+.br-ordenar.mm-modelos-ordenar-nome,
+.br-ordenar.exc-ordenar-nome {
   text-align: left;
 }
 
@@ -3945,6 +3946,26 @@ input:disabled {
 
 .exc-secao {
   margin-top: 1.1rem;
+}
+
+.exc-tabela-marcas .exc-nome-link {
+  font-weight: 600;
+  color: var(--cor-link);
+}
+
+.exc-tabela-marcas .exc-selo {
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
+
+.exc-tabela-marcas .exc-modelos {
+  margin: 0.35rem 0 0;
+}
+
+.exc-tabela-marcas .exc-acoes {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 400;
 }
 
 .exc-grade {
