@@ -133,6 +133,12 @@ export const SLUG_ARRENDAMENTO_PRESET = "arrendamento";
 export const SLUG_ADMINISTRATIVA_PRESET = "restricao-administrativa";
 
 /**
+ * Reserva de domínio em `dim/meta.json` → `restricao`
+ * (`reserva-de-dominio`).
+ */
+export const SLUG_RESERVA_DE_DOMINIO_PRESET = "reserva-de-dominio";
+
+/**
  * Cor branca em `dim/meta.json` → `cor` (`branca`).
  * Mesmo alvo do cartão “Mais veículos brancos (%)” dos Destaques.
  */
@@ -412,6 +418,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "restricao", valor: SLUG_ADMINISTRATIVA_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "reserva-de-dominio",
+    rotulo: "Reserva de domínio (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "restricao", valor: SLUG_RESERVA_DE_DOMINIO_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
