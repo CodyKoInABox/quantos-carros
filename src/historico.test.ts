@@ -10,10 +10,16 @@ import {
 import type { UfHistorico } from "./historico";
 import {
   csvHistoricoMunicipio,
+  direcaoInicialOrdemHistoricoMun,
+  ehColunaOrdemHistoricoMun,
   formatarVariacaoPct,
   linhasHistoricoMunicipioCsv,
   marcasEixo,
   nomeArquivoCsvHistoricoMunicipio,
+  ORDEM_PADRAO_HISTORICO_MUNICIPIO,
+  ordenarLinhasHistoricoMunicipio,
+  proximaOrdemHistoricoMunicipio,
+  type LinhaHistoricoMunCsv,
 } from "./municipio-historico";
 import { BOM_UTF8 } from "./csv";
 
@@ -194,15 +200,25 @@ describe("auxiliares", () => {
 
 const linhasCsv = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
 
+const baseHistorico = (): LinhaHistoricoMunCsv[] =>
+  linhasHistoricoMunicipioCsv(
+    [
+      { mes: "2013-12", valor: 100 },
+      { mes: "2014-12", valor: 120 },
+      { mes: "2015-12", valor: 90 },
+      { mes: "2016-12", valor: null },
+    ],
+    (mes) => mes,
+  );
+
+const meses = (linhas: readonly LinhaHistoricoMunCsv[]) =>
+  linhas.map((l) => l.mes);
+
 describe("CSV da evolução de #/municipio", () => {
-  it("cabeçalho, variação e nome do arquivo", () => {
-    const linhas = linhasHistoricoMunicipioCsv(
-      [
-        { mes: "2013-12", valor: 100 },
-        { mes: "2014-12", valor: 120 },
-        { mes: "2015-12", valor: null },
-      ],
-      (mes) => mes,
+  it("cabeçalho, ordem padrão cronológica, variação e nome do arquivo", () => {
+    const linhas = ordenarLinhasHistoricoMunicipio(
+      baseHistorico(),
+      ORDEM_PADRAO_HISTORICO_MUNICIPIO,
     );
     const csv = csvHistoricoMunicipio(linhas);
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
@@ -210,7 +226,8 @@ describe("CSV da evolução de #/municipio", () => {
     expect(l[0]).toBe("Período;Veículos;Variação absoluta;Variação (%)");
     expect(l[1]).toBe("2013-12;100;;");
     expect(l[2]).toBe("2014-12;120;20;20,0");
-    expect(l[3]).toBe("2015-12;;;");
+    expect(l[3]).toBe("2015-12;90;-30;-25,0");
+    expect(l[4]).toBe("2016-12;;;");
     expect(nomeArquivoCsvHistoricoMunicipio("campinas", "SP")).toBe(
       "quantos-carros-campinas-sp-historico.csv",
     );
@@ -219,6 +236,7 @@ describe("CSV da evolução de #/municipio", () => {
   it("escapa período com separador", () => {
     const csv = csvHistoricoMunicipio([
       {
+        mes: "2013-12",
         periodo: 'dez;2013 "a"',
         veiculos: 1,
         variacaoAbsoluta: null,
@@ -226,5 +244,190 @@ describe("CSV da evolução de #/municipio", () => {
       },
     ]);
     expect(linhasCsv(csv)[1]).toBe('"dez;2013 ""a""";1;;');
+  });
+
+  it("CSV respeita a ordem ativa (Veículos desc)", () => {
+    const linhas = ordenarLinhasHistoricoMunicipio(baseHistorico(), {
+      coluna: "veiculos",
+      crescente: false,
+    });
+    const l = linhasCsv(csvHistoricoMunicipio(linhas));
+    expect(l.slice(1)).toEqual([
+      "2014-12;120;20;20,0",
+      "2013-12;100;;",
+      "2015-12;90;-30;-25,0",
+      "2016-12;;;",
+    ]);
+  });
+});
+
+describe("ordenarLinhasHistoricoMunicipio", () => {
+  it("período cronológico asc (padrão) e desc", () => {
+    expect(
+      meses(
+        ordenarLinhasHistoricoMunicipio(baseHistorico(), {
+          coluna: "periodo",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["2013-12", "2014-12", "2015-12", "2016-12"]);
+    expect(
+      meses(
+        ordenarLinhasHistoricoMunicipio(baseHistorico(), {
+          coluna: "periodo",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["2016-12", "2015-12", "2014-12", "2013-12"]);
+  });
+
+  it("veículos desc e asc (nulls no fim)", () => {
+    expect(
+      meses(
+        ordenarLinhasHistoricoMunicipio(baseHistorico(), {
+          coluna: "veiculos",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["2014-12", "2013-12", "2015-12", "2016-12"]);
+    expect(
+      meses(
+        ordenarLinhasHistoricoMunicipio(baseHistorico(), {
+          coluna: "veiculos",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["2015-12", "2013-12", "2014-12", "2016-12"]);
+  });
+
+  it("variação absoluta desc e asc (primeira linha sem anterior no fim)", () => {
+    expect(
+      meses(
+        ordenarLinhasHistoricoMunicipio(baseHistorico(), {
+          coluna: "variacaoAbsoluta",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["2014-12", "2015-12", "2013-12", "2016-12"]);
+    expect(
+      meses(
+        ordenarLinhasHistoricoMunicipio(baseHistorico(), {
+          coluna: "variacaoAbsoluta",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["2015-12", "2014-12", "2013-12", "2016-12"]);
+  });
+
+  it("variação % desc e asc (nulls no fim)", () => {
+    expect(
+      meses(
+        ordenarLinhasHistoricoMunicipio(baseHistorico(), {
+          coluna: "variacaoPercentual",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["2014-12", "2015-12", "2013-12", "2016-12"]);
+    expect(
+      meses(
+        ordenarLinhasHistoricoMunicipio(baseHistorico(), {
+          coluna: "variacaoPercentual",
+          crescente: true,
+        }),
+      ),
+    ).toEqual(["2015-12", "2014-12", "2013-12", "2016-12"]);
+  });
+
+  it("desempate determinístico por mês (empate em veículos)", () => {
+    const empate: LinhaHistoricoMunCsv[] = [
+      {
+        mes: "2015-12",
+        periodo: "2015",
+        veiculos: 50,
+        variacaoAbsoluta: 5,
+        variacaoPercentual: 10,
+      },
+      {
+        mes: "2013-12",
+        periodo: "2013",
+        veiculos: 50,
+        variacaoAbsoluta: null,
+        variacaoPercentual: null,
+      },
+      {
+        mes: "2014-12",
+        periodo: "2014",
+        veiculos: 50,
+        variacaoAbsoluta: 0,
+        variacaoPercentual: 0,
+      },
+    ];
+    expect(
+      meses(
+        ordenarLinhasHistoricoMunicipio(empate, {
+          coluna: "veiculos",
+          crescente: false,
+        }),
+      ),
+    ).toEqual(["2013-12", "2014-12", "2015-12"]);
+  });
+
+  it("não altera a lista original", () => {
+    const lista = baseHistorico();
+    const copia = lista.map((l) => l.mes);
+    ordenarLinhasHistoricoMunicipio(lista, {
+      coluna: "veiculos",
+      crescente: false,
+    });
+    expect(lista.map((l) => l.mes)).toEqual(copia);
+  });
+});
+
+describe("proximaOrdemHistoricoMunicipio", () => {
+  it("1º clique numérico: desc; novo clique inverte", () => {
+    const a = proximaOrdemHistoricoMunicipio(
+      ORDEM_PADRAO_HISTORICO_MUNICIPIO,
+      "veiculos",
+    );
+    expect(a).toEqual({ coluna: "veiculos", crescente: false });
+    expect(proximaOrdemHistoricoMunicipio(a, "veiculos")).toEqual({
+      coluna: "veiculos",
+      crescente: true,
+    });
+  });
+
+  it("1º clique em Período: cronológico; novo clique inverte", () => {
+    const deVeiculos = { coluna: "veiculos" as const, crescente: false };
+    const a = proximaOrdemHistoricoMunicipio(deVeiculos, "periodo");
+    expect(a).toEqual({ coluna: "periodo", crescente: true });
+    expect(proximaOrdemHistoricoMunicipio(a, "periodo")).toEqual({
+      coluna: "periodo",
+      crescente: false,
+    });
+  });
+
+  it("trocar de coluna reinicia a direção padrão", () => {
+    const pctAsc = { coluna: "variacaoPercentual" as const, crescente: true };
+    expect(proximaOrdemHistoricoMunicipio(pctAsc, "variacaoAbsoluta")).toEqual({
+      coluna: "variacaoAbsoluta",
+      crescente: false,
+    });
+  });
+});
+
+describe("ehColunaOrdemHistoricoMun / direcaoInicialOrdemHistoricoMun", () => {
+  it("reconhece colunas válidas", () => {
+    expect(ehColunaOrdemHistoricoMun("periodo")).toBe(true);
+    expect(ehColunaOrdemHistoricoMun("veiculos")).toBe(true);
+    expect(ehColunaOrdemHistoricoMun("variacaoAbsoluta")).toBe(true);
+    expect(ehColunaOrdemHistoricoMun("variacaoPercentual")).toBe(true);
+    expect(ehColunaOrdemHistoricoMun("xyz")).toBe(false);
+  });
+
+  it("direção inicial: período asc, numérico desc", () => {
+    expect(direcaoInicialOrdemHistoricoMun("periodo")).toBe(true);
+    expect(direcaoInicialOrdemHistoricoMun("veiculos")).toBe(false);
+    expect(direcaoInicialOrdemHistoricoMun("variacaoAbsoluta")).toBe(false);
+    expect(direcaoInicialOrdemHistoricoMun("variacaoPercentual")).toBe(false);
   });
 });

@@ -2936,7 +2936,8 @@ button.rm-csv {
 .br-ordenar.lug-mun-ordenar-nome,
 .br-ordenar.mun-tipos-ordenar-nome,
 .br-ordenar.lug-tipos-ordenar-nome,
-.br-ordenar.exc-ordenar-nome {
+.br-ordenar.exc-ordenar-nome,
+.br-ordenar.mun-hist-ordenar-nome {
   text-align: left;
 }
 

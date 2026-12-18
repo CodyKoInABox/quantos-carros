@@ -227,11 +227,10 @@ describe("página sobre", () => {
     expect(html).toContain("Outra região");
   });
 
-  it("menciona Veículos por tipo ordenável com CSV na ordem ativa e Baixar CSV na Evolução", () => {
+  it("menciona Veículos por tipo e Evolução da frota ordenáveis com CSV na ordem ativa", () => {
     expect(html).toContain(
-      "a tabela Veículos por tipo é ordenável pelos cabeçalhos (com Baixar CSV na ordem ativa)",
+      "as tabelas Veículos por tipo e Evolução da frota (números em tabela) são ordenáveis pelos cabeçalhos (com Baixar CSV na ordem ativa; o gráfico da evolução permanece cronológico)",
     );
-    expect(html).toContain("Baixar CSV também na Evolução da frota");
   });
 
   it("menciona tabela de marcas ordenável em #/exclusivos com CSV na ordem ativa", () => {
