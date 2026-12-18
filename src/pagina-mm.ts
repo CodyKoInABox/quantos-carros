@@ -404,7 +404,7 @@ function secaoGeografia(c: Ctx): string {
   const nomeUf = nomeEstado(c);
   const shareBr = c.frotaBr > 0 ? c.alvo.total / c.frotaBr : 0;
   return (
-    `<section class="secao exc-geo-bloco">` +
+    `<section class="secao">` +
     cabecalhoRegioesMM(c) +
     listaRegioesMM(c.regioes, "qtd", shareBr) +
     `</section>` +
