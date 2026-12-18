@@ -948,10 +948,6 @@ export function montarTabelaMunicipiosEstado(
     ordem: "total",
     limite: limiteInicialMunicipios(lista.length),
   };
-  const placeholder =
-    escopo.tipo === "estado"
-      ? `Filtrar município em ${escopo.uf}…`
-      : `Filtrar município no ${escopo.nome}…`;
   const filtradosAgora = () =>
     prepararMunicipiosEstado(
       lista,
@@ -974,8 +970,8 @@ export function montarTabelaMunicipiosEstado(
       : "") +
     (controles.busca
       ? `<div class="lista-controles lug-mun-controles">` +
-        `<label class="sr-only" for="lug-mun-busca">${esc(placeholder)}</label>` +
-        `<input id="lug-mun-busca" type="search" placeholder="${esc(placeholder)}" autocomplete="off" />` +
+        `<label class="sr-only" for="lug-mun-busca">Filtrar município</label>` +
+        `<input id="lug-mun-busca" type="search" placeholder="Filtrar município..." autocomplete="off" aria-label="Filtrar município" />` +
         (mostrarUf ? seletorUfRegiao(ufsRegiao, estado.uf) : "") +
         seletorPorteMun(estado.porte) +
         seletorOrdemMun(estado.ordem) +
@@ -993,7 +989,7 @@ export function montarTabelaMunicipiosEstado(
       : "") +
     `<p class="nota">Clique no município para abrir a página dele. Para ordenar, clique no título de uma coluna` +
     (controles.busca ? " ou use o seletor" : "") +
-    `.</p></section>`;
+    `. O CSV acompanha o filtro, os demais controles e a ordem ativa.</p></section>`;
 
   const busca = el.querySelector<HTMLInputElement>("#lug-mun-busca");
   const selUf = el.querySelector<HTMLSelectElement>(".lug-mun-uf");
@@ -1008,6 +1004,7 @@ export function montarTabelaMunicipiosEstado(
 
   const redesenhar = (manterFoco?: string) => {
     const filtrados = filtradosAgora();
+    const filtrando = filtroMunicipiosEstadoAtivo(estado);
     if (estado.limite > filtrados.length) estado.limite = filtrados.length;
     if (estado.limite < limiteInicialMunicipios(filtrados.length))
       estado.limite = limiteInicialMunicipios(filtrados.length);
@@ -1015,9 +1012,10 @@ export function montarTabelaMunicipiosEstado(
     contagem.textContent = textoContagemMunicipios(
       visiveis.length,
       filtrados.length,
+      totalMunicipiosEscopo,
+      filtrando,
     );
-    const mostrarResumo =
-      filtroMunicipiosEstadoAtivo(estado) && filtrados.length > 0;
+    const mostrarResumo = filtrando && filtrados.length > 0;
     if (mostrarResumo) {
       const r = resumirMunicipiosEstado(
         filtrados,
@@ -1030,30 +1028,38 @@ export function montarTabelaMunicipiosEstado(
       resumoEl.textContent = "";
       resumoEl.hidden = true;
     }
-    const comparar = linkCompararTopMunicipios(filtrados);
-    const links: string[] = [];
-    if (comparar)
+    if (filtrados.length > 0) {
+      const comparar = linkCompararTopMunicipios(filtrados);
+      const links: string[] = [];
+      if (comparar)
+        links.push(
+          `<a class="cmp-link-cidade" href="${esc(comparar)}" data-lug-mun-comparar>${esc(rotuloCompararTopMunicipios(filtrados.length))}</a>`,
+        );
       links.push(
-        `<a class="cmp-link-cidade" href="${esc(comparar)}" data-lug-mun-comparar>${esc(rotuloCompararTopMunicipios(filtrados.length))}</a>`,
+        `<button type="button" class="cmp-link-cidade rm-csv" data-lug-mun-csv title="Baixar a lista de municípios em CSV (filtro e ordem ativos)">Baixar CSV</button>`,
       );
-    if (filtrados.length > 0)
-      links.push(
-        `<button type="button" class="cmp-link-cidade rm-csv" data-lug-mun-csv>Baixar CSV</button>`,
+      acoes.innerHTML = links.join("");
+      acoes.hidden = false;
+      area.innerHTML = tabelaMunicipiosEstadoHtml(
+        visiveis,
+        estado.ordem,
+        mostrarUf,
       );
-    acoes.innerHTML = links.join("");
-    acoes.hidden = links.length === 0;
-    area.innerHTML = tabelaMunicipiosEstadoHtml(
-      visiveis,
-      estado.ordem,
-      mostrarUf,
-    );
+    } else {
+      acoes.innerHTML = filtrando
+        ? `<p class="rm-vazio">Nenhum município corresponde a estes filtros. ` +
+          `<button type="button" class="filtro-limpar" data-lug-mun-limpar>Limpar filtro</button></p>`
+        : "";
+      acoes.hidden = !filtrando;
+      area.innerHTML = "";
+    }
     if (sel) sel.value = estado.ordem;
     if (selUf) selUf.value = estado.uf;
     if (selPorte) selPorte.value = estado.porte;
     if (chkFav) chkFav.checked = estado.somenteFavoritas;
     if (mais) {
       const prox = proximoLimiteMunicipios(estado.limite, filtrados.length);
-      if (prox === null) {
+      if (prox === null || filtrados.length === 0) {
         mais.hidden = true;
       } else {
         mais.hidden = false;
@@ -1074,11 +1080,27 @@ export function montarTabelaMunicipiosEstado(
     estado.limite = limiteInicialMunicipios(filtradosAgora().length);
   };
 
-  busca?.addEventListener("input", () => {
-    estado.texto = busca.value;
+  const limparFiltros = () => {
+    estado.texto = "";
+    estado.uf = "";
+    estado.porte = "";
+    estado.somenteFavoritas = false;
+    if (busca) busca.value = "";
+    if (selUf) selUf.value = "";
+    if (selPorte) selPorte.value = "";
+    if (chkFav) chkFav.checked = false;
     resetLimite();
     redesenhar();
-  });
+    busca?.focus({ preventScroll: true });
+  };
+
+  const aoBuscar = () => {
+    estado.texto = busca?.value ?? "";
+    resetLimite();
+    redesenhar();
+  };
+  busca?.addEventListener("input", aoBuscar);
+  busca?.addEventListener("search", aoBuscar);
   selUf?.addEventListener("change", () => {
     estado.uf = selUf.value.toUpperCase();
     resetLimite();
@@ -1101,6 +1123,10 @@ export function montarTabelaMunicipiosEstado(
   });
   el.addEventListener("click", (ev) => {
     const t = ev.target as Element | null;
+    if (t?.closest?.("[data-lug-mun-limpar]")) {
+      limparFiltros();
+      return;
+    }
     if (t?.closest?.("[data-lug-mun-csv]")) {
       const filtrados = filtradosAgora();
       if (!filtrados.length) return;

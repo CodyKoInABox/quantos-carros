@@ -212,16 +212,22 @@ export function fatiarMunicipiosEstado<T>(
 }
 
 /**
- * Texto da contagem ao vivo.
- * Ex.: "Mostrando 25 de 645 municípios" / "Mostrando 12 de 12 municípios".
- * Com 0 resultados (busca + UF + porte): mensagem clara de filtro vazio.
+ * Contagem ao vivo da lista de municípios (estado/região).
+ * Com filtro ativo: `"Mostrando X de Y municípios"` (X = filtrados, Y = total);
+ * sem matches: mensagem clara; sem filtro: paginação `"Mostrando A de B"`.
  */
 export function textoContagemMunicipios(
   mostradas: number,
   filtrados: number,
+  total: number = filtrados,
+  filtrando: boolean = false,
 ): string {
-  if (filtrados === 0) return "Nenhum município corresponde a estes filtros";
   const n = (x: number) => x.toLocaleString("pt-BR");
+  if (filtrados === 0) return "Nenhum município corresponde a estes filtros";
+  if (filtrando) {
+    const rotulo = total === 1 ? "município" : "municípios";
+    return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
+  }
   const rotulo = filtrados === 1 ? "município" : "municípios";
   return `Mostrando ${n(mostradas)} de ${n(filtrados)} ${rotulo}`;
 }
