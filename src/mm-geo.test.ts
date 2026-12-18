@@ -6,7 +6,9 @@ import {
   cidadesDoRanking,
   csvRegioesMM,
   direcaoPadraoColunaGeoMM,
+  direcaoPadraoColunaModelosMM,
   ehColunaOrdemGeoMM,
+  ehColunaOrdemModelosMM,
   linkCompararTopCidadesMM,
   linkCompararTopEstadosMM,
   linkCompararTopModelos,
@@ -16,16 +18,20 @@ import {
   montarGeografia,
   nomeArquivoCsvRegioesMM,
   ORDEM_GEO_MM_PADRAO,
+  ORDEM_MODELOS_MM_PADRAO,
   ORDENS_GRUPOS_MM,
   ordemGruposDeGeoMM,
+  ordemModelosMMDeAria,
   ordenarGruposMM,
   ordenarGruposPorGeoMM,
   ordenarLinhasGeoMM,
+  ordenarLinhasModelosMM,
   ordenarRegioesMM,
   ordenarRegioesPorGeoMM,
   porRegiao,
   porUf,
   proximaOrdemGeoMM,
+  proximaOrdemModelosMM,
   rotuloCompararTopCidadesMM,
   rotuloCompararTopEstadosMM,
   rotuloCompararTopModelos,
@@ -35,7 +41,7 @@ import {
   valorBarraGrupoMM,
   valorBarraRegiaoMM,
 } from "./mm-geo";
-import type { Grupo, LinhaGeoMM, RegiaoMM } from "./mm-geo";
+import type { Grupo, LinhaGeoMM, LinhaModeloMarcaMM, RegiaoMM } from "./mm-geo";
 
 const dados = {
   municipios: {
@@ -772,6 +778,192 @@ describe("ordenarLinhasGeoMM / proximaOrdemGeoMM", () => {
         (r) => r.slug,
       ),
     ).toEqual(["centro-oeste", "nordeste", "norte", "sudeste", "sul"]);
+  });
+});
+
+describe("ordenarLinhasModelosMM / proximaOrdemModelosMM", () => {
+  const linhas: LinhaModeloMarcaMM[] = [
+    { id: "gol", nome: "Gol", qtd: 100, pct: 0.5, idade: 12, ano: 2010 },
+    { id: "fox", nome: "Fox", qtd: 80, pct: 0.4, idade: 8, ano: 2015 },
+    { id: "golf", nome: "Golf", qtd: 100, pct: 0.5, idade: 15, ano: 2008 },
+    { id: "up", nome: "Up", qtd: 20, pct: 0.1, idade: null, ano: null },
+  ];
+
+  const ids = (ordem: Parameters<typeof ordenarLinhasModelosMM>[1]) =>
+    ordenarLinhasModelosMM(linhas, ordem).map((l) => l.id);
+
+  it("reconhece colunas e direção padrão", () => {
+    expect(ehColunaOrdemModelosMM("qtd")).toBe(true);
+    expect(ehColunaOrdemModelosMM("idade")).toBe(true);
+    expect(ehColunaOrdemModelosMM("ano")).toBe(true);
+    expect(ehColunaOrdemModelosMM("total")).toBe(false);
+    expect(direcaoPadraoColunaModelosMM("nome")).toBe("asc");
+    expect(direcaoPadraoColunaModelosMM("qtd")).toBe("desc");
+    expect(direcaoPadraoColunaModelosMM("pct")).toBe("desc");
+    expect(direcaoPadraoColunaModelosMM("idade")).toBe("desc");
+    expect(direcaoPadraoColunaModelosMM("ano")).toBe("desc");
+    expect(ORDEM_MODELOS_MM_PADRAO).toEqual({ coluna: "qtd", direcao: "desc" });
+  });
+
+  it("primeiro clique usa padrão; segundo inverte; trocar coluna reinicia", () => {
+    const a = proximaOrdemModelosMM(ORDEM_MODELOS_MM_PADRAO, "idade");
+    expect(a).toEqual({ coluna: "idade", direcao: "desc" });
+    expect(proximaOrdemModelosMM(a, "idade")).toEqual({
+      coluna: "idade",
+      direcao: "asc",
+    });
+    expect(proximaOrdemModelosMM(a, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "asc",
+    });
+    const n = proximaOrdemModelosMM(ORDEM_MODELOS_MM_PADRAO, "nome");
+    expect(n).toEqual({ coluna: "nome", direcao: "asc" });
+    expect(proximaOrdemModelosMM(n, "nome")).toEqual({
+      coluna: "nome",
+      direcao: "desc",
+    });
+  });
+
+  it("qtd desc/asc com desempate por id", () => {
+    // gol e golf empatam em 100 → desempate id A–Z: gol, golf
+    expect(ids({ coluna: "qtd", direcao: "desc" })).toEqual([
+      "gol",
+      "golf",
+      "fox",
+      "up",
+    ]);
+    expect(ids({ coluna: "qtd", direcao: "asc" })).toEqual([
+      "up",
+      "fox",
+      "gol",
+      "golf",
+    ]);
+  });
+
+  it("pct desc/asc (mesmo empate qtd→id)", () => {
+    expect(ids({ coluna: "pct", direcao: "desc" })).toEqual([
+      "gol",
+      "golf",
+      "fox",
+      "up",
+    ]);
+    expect(ids({ coluna: "pct", direcao: "asc" })).toEqual([
+      "up",
+      "fox",
+      "gol",
+      "golf",
+    ]);
+  });
+
+  it("idade desc/asc; nulls no fim", () => {
+    expect(ids({ coluna: "idade", direcao: "desc" })).toEqual([
+      "golf",
+      "gol",
+      "fox",
+      "up",
+    ]);
+    expect(ids({ coluna: "idade", direcao: "asc" })).toEqual([
+      "fox",
+      "gol",
+      "golf",
+      "up",
+    ]);
+  });
+
+  it("ano desc/asc; nulls no fim", () => {
+    expect(ids({ coluna: "ano", direcao: "desc" })).toEqual([
+      "fox",
+      "gol",
+      "golf",
+      "up",
+    ]);
+    expect(ids({ coluna: "ano", direcao: "asc" })).toEqual([
+      "golf",
+      "gol",
+      "fox",
+      "up",
+    ]);
+  });
+
+  it("nome A–Z / Z–A; empate por qtd desc", () => {
+    expect(ids({ coluna: "nome", direcao: "asc" })).toEqual([
+      "fox",
+      "gol",
+      "golf",
+      "up",
+    ]);
+    expect(ids({ coluna: "nome", direcao: "desc" })).toEqual([
+      "up",
+      "golf",
+      "gol",
+      "fox",
+    ]);
+    const empate: LinhaModeloMarcaMM[] = [
+      { id: "b", nome: "X", qtd: 1, pct: 0, idade: 1, ano: 2000 },
+      { id: "a", nome: "X", qtd: 9, pct: 0, idade: 1, ano: 2000 },
+    ];
+    expect(
+      ordenarLinhasModelosMM(empate, { coluna: "nome", direcao: "asc" }).map(
+        (l) => l.id,
+      ),
+    ).toEqual(["a", "b"]);
+  });
+
+  it("dois nulls empatam por qtd desc / id", () => {
+    const comNull: LinhaModeloMarcaMM[] = [
+      { id: "z", nome: "Z", qtd: 5, pct: 0.2, idade: null, ano: null },
+      { id: "a", nome: "A", qtd: 9, pct: 0.3, idade: null, ano: null },
+      { id: "m", nome: "M", qtd: 3, pct: 0.1, idade: 10, ano: 2010 },
+    ];
+    expect(
+      ordenarLinhasModelosMM(comNull, {
+        coluna: "idade",
+        direcao: "desc",
+      }).map((l) => l.id),
+    ).toEqual(["m", "a", "z"]);
+    expect(
+      ordenarLinhasModelosMM(comNull, {
+        coluna: "ano",
+        direcao: "asc",
+      }).map((l) => l.id),
+    ).toEqual(["m", "a", "z"]);
+  });
+
+  it("não muta a lista original", () => {
+    const orig = linhas.map((l) => l.id);
+    ordenarLinhasModelosMM(linhas, { coluna: "idade", direcao: "asc" });
+    expect(linhas.map((l) => l.id)).toEqual(orig);
+  });
+
+  it("ordemModelosMMDeAria interpreta DOM / CSV", () => {
+    expect(ordemModelosMMDeAria("idade", "ascending")).toEqual({
+      coluna: "idade",
+      direcao: "asc",
+    });
+    expect(ordemModelosMMDeAria("ano", "descending")).toEqual({
+      coluna: "ano",
+      direcao: "desc",
+    });
+    expect(ordemModelosMMDeAria("nome", "none")).toEqual({
+      coluna: "nome",
+      direcao: "asc",
+    });
+    expect(ordemModelosMMDeAria("xyz", "descending")).toEqual(
+      ORDEM_MODELOS_MM_PADRAO,
+    );
+  });
+
+  it("CSV na ordem ativa (nomes na sequência ordenada)", () => {
+    const ordenadas = ordenarLinhasModelosMM(linhas, {
+      coluna: "ano",
+      direcao: "desc",
+    });
+    expect(ordenadas.map((l) => l.nome)).toEqual(["Fox", "Gol", "Golf", "Up"]);
+    const csvLinhas = ordenadas.map(
+      (l) => `Principais modelos;${l.nome};${l.qtd}`,
+    );
+    expect(csvLinhas[0]).toBe("Principais modelos;Fox;80");
+    expect(csvLinhas[3]).toBe("Principais modelos;Up;20");
   });
 });
 

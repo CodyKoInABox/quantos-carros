@@ -48,9 +48,13 @@ import {
   agrupar,
   cidadesDoRanking,
   montarGeografia,
+  ORDEM_MODELOS_MM_PADRAO,
+  ordemModelosMMDeAria,
+  ordenarLinhasModelosMM,
   porUf,
   somarCidades,
 } from "./mm-geo";
+import type { EstadoOrdemModelosMM, LinhaModeloMarcaMM } from "./mm-geo";
 import {
   carregarIndice,
   carregarMarca,
@@ -81,6 +85,18 @@ import type { ExtrasRanking } from "./ranking-municipios";
 const TOP = 10;
 /** Top de municípios nas páginas de marca/modelo (igual à tabela da página). */
 const TOP_MUNICIPIOS_MM = 15;
+
+/** Lê a ordenação ativa da tabela Modelos da marca (aria-sort); senão, padrão. */
+function lerOrdemModelosMarcaDoDom(): EstadoOrdemModelosMM {
+  const th = document.querySelector<HTMLTableCellElement>(
+    "[data-mm-modelos-tabela] thead th[aria-sort]:not([aria-sort='none'])",
+  );
+  const btn = th?.querySelector<HTMLButtonElement>("[data-mm-modelos-ordem]");
+  const col = btn?.getAttribute("data-mm-modelos-ordem") ?? "";
+  const aria = th?.getAttribute("aria-sort");
+  if (!col || !aria) return ORDEM_MODELOS_MM_PADRAO;
+  return ordemModelosMMDeAria(col, aria);
+}
 
 async function evolucaoCidade(
   dados: Dados,
@@ -332,31 +348,41 @@ export async function baixarCsvDaPagina(
         qtd: u.qtd,
       }));
     const comModelo = lerComModeloDoHash(hash);
-    let modelos = arq.modelos.map((m) => {
+    const anoRef = Number(indice.mes.slice(0, 4));
+    let modelosBrutos = arq.modelos.map((m) => {
       const mod = indice.modelos[m.modelo]!;
       return {
+        bloco: m,
         nome: mod.nome,
         slug: mod.slug,
         qtd: mod.total,
       };
     });
-    if (comModelo) modelos = modelos.filter((m) => !eModeloSemInformacao(m));
-    modelos.sort(
-      (a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR"),
-    );
+    if (comModelo)
+      modelosBrutos = modelosBrutos.filter((m) => !eModeloSemInformacao(m));
     const totalCsv = comModelo
-      ? modelos.reduce((s, m) => s + m.qtd, 0)
+      ? modelosBrutos.reduce((s, m) => s + m.qtd, 0)
       : marca.total;
+    const ordemModelos = lerOrdemModelosMarcaDoDom();
+    const linhasModelos: LinhaModeloMarcaMM[] = modelosBrutos.map((m) => {
+      const r = resumirAnos(m.bloco.anos, anoRef);
+      return {
+        id: m.slug,
+        nome: m.nome,
+        qtd: m.qtd,
+        pct: totalCsv > 0 ? m.qtd / totalCsv : 0,
+        idade: r.idadeMedia,
+        ano: r.anoMaisComum,
+      };
+    });
+    const modelos = ordenarLinhasModelosMM(linhasModelos, ordemModelos);
     const municipios = cidades
       .slice()
       .sort((a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR"))
       .slice(0, TOP_MUNICIPIOS_MM)
       .map((c) => ({ nome: c.nome, uf: c.uf, qtd: c.qtd }));
     const anos = somarHistogramas(arq.modelos.map((m) => m.anos));
-    const idadeMedia = resumirAnos(
-      anos,
-      Number(indice.mes.slice(0, 4)),
-    ).idadeMedia;
+    const idadeMedia = resumirAnos(anos, anoRef).idadeMedia;
     const importados = arq.modelos.reduce((a, m) => a + m.importados, 0);
     baixarCsv(
       nomeCsvMarca(marca.slug),
