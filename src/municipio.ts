@@ -168,6 +168,8 @@ function botaoCsvTabela(attr: string): string {
 
 /** Linha da tabela "Veículos por tipo" (e do CSV correspondente). */
 export interface LinhaTipoMunCsv {
+  /** Coluna SENATRAN (ex.: AUTOMOVEL), para o link do ranking. */
+  coluna: string;
   rotulo: string;
   qtd: number;
   /** Percentual 0–100 da frota total; null se o total for 0. */
@@ -175,7 +177,99 @@ export interface LinhaTipoMunCsv {
   porMil: number | null;
 }
 
-/** Tipos do município na ordem da tabela (quantidade desc, sem TOTAL). */
+/** Colunas ordenáveis da tabela Veículos por tipo. */
+export type ColunaOrdemTiposMun = "tipo" | "qtd" | "pct" | "porMil";
+
+export type EstadoOrdemTiposMun = {
+  coluna: ColunaOrdemTiposMun;
+  crescente: boolean;
+};
+
+/** Opções do seletor (mobile) e direção padrão no 1º clique. */
+export const ORDENS_TIPOS_MUNICIPIO: {
+  valor: ColunaOrdemTiposMun;
+  rotulo: string;
+  /** true = A–Z / menor → maior; false = maior → menor. */
+  crescente: boolean;
+}[] = [
+  { valor: "qtd", rotulo: "Quantidade", crescente: false },
+  { valor: "pct", rotulo: "% do total", crescente: false },
+  { valor: "porMil", rotulo: "Por 1.000 hab.", crescente: false },
+  { valor: "tipo", rotulo: "Tipo (A–Z)", crescente: true },
+];
+
+/** Padrão da tabela: quantidade decrescente. */
+export const ORDEM_PADRAO_TIPOS_MUNICIPIO: EstadoOrdemTiposMun = {
+  coluna: "qtd",
+  crescente: false,
+};
+
+export function ehColunaOrdemTiposMun(v: string): v is ColunaOrdemTiposMun {
+  return ORDENS_TIPOS_MUNICIPIO.some((o) => o.valor === v);
+}
+
+/** Direção do primeiro clique (numérico: desc; Tipo: A–Z). */
+export function direcaoInicialOrdemTiposMun(
+  coluna: ColunaOrdemTiposMun,
+): boolean {
+  return (
+    ORDENS_TIPOS_MUNICIPIO.find((o) => o.valor === coluna)?.crescente ?? false
+  );
+}
+
+/**
+ * Próximo estado ao clicar num cabeçalho: 1º clique usa a direção padrão da
+ * coluna; novo clique na mesma coluna inverte.
+ */
+export function proximaOrdemTiposMunicipio(
+  atual: EstadoOrdemTiposMun,
+  clicada: ColunaOrdemTiposMun,
+): EstadoOrdemTiposMun {
+  if (atual.coluna === clicada) {
+    return { coluna: clicada, crescente: !atual.crescente };
+  }
+  return {
+    coluna: clicada,
+    crescente: direcaoInicialOrdemTiposMun(clicada),
+  };
+}
+
+/**
+ * Ordena as linhas por qualquer coluna. Nulls (pct / porMil) ficam no fim.
+ * Desempate: rótulo A–Z, depois coluna SENATRAN.
+ */
+export function ordenarLinhasTiposMunicipio(
+  linhas: readonly LinhaTipoMunCsv[],
+  estado: EstadoOrdemTiposMun,
+): LinhaTipoMunCsv[] {
+  const { coluna, crescente } = estado;
+  const valor = (l: LinhaTipoMunCsv): number | string | null => {
+    if (coluna === "tipo") return l.rotulo;
+    if (coluna === "qtd") return l.qtd;
+    if (coluna === "pct") return l.pct;
+    return l.porMil;
+  };
+  const desempate = (a: LinhaTipoMunCsv, b: LinhaTipoMunCsv) =>
+    a.rotulo.localeCompare(b.rotulo, "pt-BR") ||
+    a.coluna.localeCompare(b.coluna, "pt-BR");
+  return [...linhas].sort((a, b) => {
+    const va = valor(a);
+    const vb = valor(b);
+    if (va === null && vb !== null) return 1;
+    if (vb === null && va !== null) return -1;
+    if (va === null && vb === null) return desempate(a, b);
+    if (typeof va === "string" && typeof vb === "string") {
+      const c = va.localeCompare(vb, "pt-BR");
+      return (crescente ? c : -c) || desempate(a, b);
+    }
+    const primario = crescente
+      ? (va as number) - (vb as number)
+      : (vb as number) - (va as number);
+    return primario || desempate(a, b);
+  });
+}
+
+/** Tipos do município (sem TOTAL), sem ordenar — use `ordenarLinhasTiposMunicipio`. */
 export function linhasTiposMunicipio(
   dados: Dados,
   codigo: string,
@@ -191,16 +285,16 @@ export function linhasTiposMunicipio(
     .map((t) => {
       const qtd = linha[idx(t.coluna)] ?? 0;
       return {
+        coluna: t.coluna,
         rotulo: t.rotulo,
         qtd,
         pct: total > 0 ? (qtd / total) * 100 : null,
         porMil: porMilHabitantes(qtd, m.populacao),
       };
-    })
-    .sort((a, b) => b.qtd - a.qtd || a.rotulo.localeCompare(b.rotulo, "pt-BR"));
+    });
 }
 
-/** CSV da composição por tipo de veículo (ordem da tabela). */
+/** CSV da composição por tipo de veículo (respeita a ordem recebida). */
 export function csvTiposMunicipio(linhas: readonly LinhaTipoMunCsv[]): string {
   return gerarCsv(
     ["Tipo", "Quantidade", "% do total", "Por 1.000 hab."],
@@ -217,44 +311,92 @@ export function nomeArquivoCsvTiposMunicipio(slug: string, uf: string): string {
   return "quantos-carros-" + slug + "-" + uf.toLowerCase() + "-tipos.csv";
 }
 
+function botaoOrdemTipos(
+  coluna: ColunaOrdemTiposMun,
+  atual: EstadoOrdemTiposMun,
+  rotulo: string,
+  numerico = true,
+): string {
+  const ativo = coluna === atual.coluna;
+  const aria = ativo ? (atual.crescente ? "ascending" : "descending") : "none";
+  return (
+    `<th scope="col"${numerico ? ' class="num"' : ""} aria-sort="${aria}">` +
+    `<button type="button" class="br-ordenar mun-tipos-ordenar${numerico ? "" : " mun-tipos-ordenar-nome"}${ativo ? " ativo" : ""}" data-ordem="${coluna}" aria-description="Ordenável">${esc(rotulo)}${
+      ativo
+        ? ` <span aria-hidden="true">${atual.crescente ? "▲" : "▼"}</span>`
+        : ""
+    }</button></th>`
+  );
+}
+
+function seletorOrdemTipos(ordem: EstadoOrdemTiposMun): string {
+  return (
+    `<label class="controle br-ordem-seletor mun-tipos-ordem-seletor"><span>Ordenar por</span><select class="mun-tipos-ordem" aria-label="Ordenar veículos por tipo">` +
+    ORDENS_TIPOS_MUNICIPIO.map(
+      (o) =>
+        `<option value="${o.valor}"${o.valor === ordem.coluna ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+    ).join("") +
+    `</select></label>`
+  );
+}
+
+function corpoTabelaTiposMunicipio(
+  linhas: readonly LinhaTipoMunCsv[],
+  uf: string,
+): string {
+  const maior = Math.max(1, ...linhas.map((l) => l.qtd));
+  return linhas
+    .map((l) => {
+      const href = hrefRankingTipoVeiculo(l.coluna, { uf });
+      const title = `Ver ranking de municípios por ${l.rotulo}`;
+      return (
+        `<tr><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(l.rotulo)}</a></th>` +
+        `<td class="num">${formatarInteiro(l.qtd)}</td>` +
+        `<td class="num" data-rotulo="% do total">${l.pct === null ? "–" : `${formatarDecimal(l.pct)}%`}</td>` +
+        `<td class="num" data-rotulo="Por 1.000 hab.">${taxa(l.porMil)}</td>` +
+        `<td class="barra-celula"><span class="barra" style="width:${((l.qtd / maior) * 100).toFixed(1)}%"></span></td></tr>`
+      );
+    })
+    .join("");
+}
+
+export function tabelaTiposMunicipioHtml(
+  linhas: readonly LinhaTipoMunCsv[],
+  ordem: EstadoOrdemTiposMun,
+  total: number,
+  populacao: number,
+  uf: string,
+): string {
+  const ordenadas = ordenarLinhasTiposMunicipio(linhas, ordem);
+  return (
+    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes mun-tabela-tipos">` +
+    `<thead><tr>` +
+    botaoOrdemTipos("tipo", ordem, "Tipo", false) +
+    botaoOrdemTipos("qtd", ordem, "Quantidade") +
+    botaoOrdemTipos("pct", ordem, "% do total") +
+    botaoOrdemTipos("porMil", ordem, "Por 1.000 hab.") +
+    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+    `</tr></thead>` +
+    `<tbody>${corpoTabelaTiposMunicipio(ordenadas, uf)}</tbody>` +
+    `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(total)}</td><td class="num">${pct(total, total)}</td><td class="num">${taxa(porMilHabitantes(total, populacao))}</td><td></td></tr></tfoot>` +
+    `</table></div>`
+  );
+}
+
 function secaoTipos({ dados, codigo, tipos }: Contexto): string {
   const m = dados.municipios[codigo]!;
   const linha = dados.frota.municipios[codigo] ?? [];
   const idx = (c: string) => dados.frota.colunas.indexOf(c);
   const total = linha[idx("TOTAL")] ?? 0;
-  const itens = tipos
-    .filter((t) => t.coluna !== "TOTAL" && idx(t.coluna) >= 0)
-    .map((t) => ({
-      coluna: t.coluna,
-      rotulo: t.rotulo,
-      valor: linha[idx(t.coluna)] ?? 0,
-    }))
-    .sort((a, b) => b.valor - a.valor);
-  const maior = Math.max(1, ...itens.map((i) => i.valor));
-  const linhas = itens
-    .map((i) => {
-      const pm = porMilHabitantes(i.valor, m.populacao);
-      const href = hrefRankingTipoVeiculo(i.coluna, { uf: m.uf });
-      const title = `Ver ranking de municípios por ${i.rotulo}`;
-      return (
-        `<tr><th scope="row"><a href="${esc(href)}" class="tabela-posicao-link" title="${esc(title)}">${esc(i.rotulo)}</a></th>` +
-        `<td class="num">${formatarInteiro(i.valor)}</td>` +
-        `<td class="num" data-rotulo="% do total">${pct(i.valor, total)}</td>` +
-        `<td class="num" data-rotulo="Por 1.000 hab.">${taxa(pm)}</td>` +
-        `<td class="barra-celula"><span class="barra" style="width:${((i.valor / maior) * 100).toFixed(1)}%"></span></td></tr>`
-      );
-    })
-    .join("");
+  const itens = linhasTiposMunicipio(dados, codigo, tipos);
   const valores = valoresPorTipoDeLinha(dados.frota.colunas, linha);
   return (
-    `<section class="secao"><div class="mm-subcabecalho"><h3>Veículos por tipo</h3>${botaoCsvTabela("data-mun-tipos-csv")}</div>` +
+    `<section class="secao" data-mun-tipos-secao>` +
+    `<div class="mm-subcabecalho"><h3>Veículos por tipo</h3>${botaoCsvTabela("data-mun-tipos-csv")}</div>` +
     renderizarComposicaoFrota(valores, total) +
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
-    `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">% do total</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
-    `<tbody>${linhas}</tbody>` +
-    `<tfoot><tr><th scope="row">Total</th><td class="num">${formatarInteiro(total)}</td><td class="num">${pct(total, total)}</td><td class="num">${taxa(porMilHabitantes(total, m.populacao))}</td><td></td></tr></tfoot>` +
-    `</table></div>` +
-    `<p class="nota">Ordenado pela quantidade.</p></section>`
+    `<div class="lista-controles mun-tipos-controles">${seletorOrdemTipos(ORDEM_PADRAO_TIPOS_MUNICIPIO)}</div>` +
+    `<div data-mun-tipos>${tabelaTiposMunicipioHtml(itens, ORDEM_PADRAO_TIPOS_MUNICIPIO, total, m.populacao, m.uf)}</div>` +
+    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use o seletor). O CSV acompanha a ordem ativa.</p></section>`
   );
 }
 
@@ -537,15 +679,76 @@ export function renderizarMunicipio(
       if (!sorteado) return;
       window.location.hash = hashMunicipio(sorteado.codigo, sorteado.nome);
     });
-  container
-    .querySelector("[data-mun-tipos-csv]")
-    ?.addEventListener("click", () => {
-      baixarCsv(
-        nomeArquivoCsvTiposMunicipio(slugNome(m.nome), m.uf),
-        csvTiposMunicipio(linhasTiposMunicipio(dados, codigo, ctx.tipos)),
-      );
-    });
+  ligarOrdenacaoTipos(container, dados, codigo, ctx.tipos);
   void preencherMarcasModelos(container, dados, codigo);
   void preencherDimensoes(container, dados, codigo);
   void preencherEvolucao(container, dados, codigo);
+}
+
+/** Ordenação clicável + CSV na ordem ativa da tabela Veículos por tipo. */
+function ligarOrdenacaoTipos(
+  container: HTMLElement,
+  dados: Dados,
+  codigo: string,
+  tipos: readonly Tipo[],
+): void {
+  const secao = container.querySelector<HTMLElement>("[data-mun-tipos-secao]");
+  if (!secao) return;
+  const m = dados.municipios[codigo];
+  if (!m) return;
+  const linha = dados.frota.municipios[codigo] ?? [];
+  const total = linha[dados.frota.colunas.indexOf("TOTAL")] ?? 0;
+  const base = linhasTiposMunicipio(dados, codigo, tipos);
+  let ordem: EstadoOrdemTiposMun = { ...ORDEM_PADRAO_TIPOS_MUNICIPIO };
+
+  const redesenhar = (manterFoco?: string) => {
+    const area = secao.querySelector<HTMLElement>("[data-mun-tipos]");
+    if (area) {
+      area.innerHTML = tabelaTiposMunicipioHtml(
+        base,
+        ordem,
+        total,
+        m.populacao,
+        m.uf,
+      );
+    }
+    const sel = secao.querySelector<HTMLSelectElement>(".mun-tipos-ordem");
+    if (sel) sel.value = ordem.coluna;
+    if (manterFoco) {
+      secao
+        .querySelector<HTMLButtonElement>(
+          `.mun-tipos-ordenar[data-ordem="${manterFoco}"]`,
+        )
+        ?.focus({ preventScroll: true });
+    }
+  };
+
+  secao.addEventListener("click", (ev) => {
+    const t = ev.target as Element | null;
+    if (t?.closest?.("[data-mun-tipos-csv]")) {
+      baixarCsv(
+        nomeArquivoCsvTiposMunicipio(slugNome(m.nome), m.uf),
+        csvTiposMunicipio(ordenarLinhasTiposMunicipio(base, ordem)),
+      );
+      return;
+    }
+    const b = t?.closest?.(".mun-tipos-ordenar");
+    if (!b) return;
+    const v = b.getAttribute("data-ordem") ?? "";
+    if (!ehColunaOrdemTiposMun(v)) return;
+    ordem = proximaOrdemTiposMunicipio(ordem, v);
+    redesenhar(v);
+  });
+
+  secao
+    .querySelector<HTMLSelectElement>(".mun-tipos-ordem")
+    ?.addEventListener("change", (ev) => {
+      const v = (ev.target as HTMLSelectElement).value;
+      if (!ehColunaOrdemTiposMun(v)) return;
+      ordem = {
+        coluna: v,
+        crescente: direcaoInicialOrdemTiposMun(v),
+      };
+      redesenhar();
+    });
 }

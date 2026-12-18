@@ -2920,7 +2920,8 @@ button.rm-csv {
   white-space: nowrap;
 }
 
-.br-ordenar.lug-mun-ordenar-nome {
+.br-ordenar.lug-mun-ordenar-nome,
+.br-ordenar.mun-tipos-ordenar-nome {
   text-align: left;
 }
 
