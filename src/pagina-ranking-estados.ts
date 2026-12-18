@@ -35,6 +35,7 @@ import {
   aoMudarTipo,
   aplicarPresetRankingEstados,
   atalhoCompararTopEstadosRanking,
+  botaoSortearDueloEstados,
   csvRankingEstados,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
@@ -51,6 +52,7 @@ import {
   reconciliarTipoIndicador,
   resumirLinhasEstados,
   rotuloTipo,
+  sortearDueloEstados,
   textoContagemRankingEstados,
 } from "./ranking-estados";
 import type {
@@ -543,6 +545,8 @@ function acoes(
     "Abrir um estado aleatório deste recorte",
   );
   if (botaoAleatorio) links.push(botaoAleatorio);
+  const botaoDuelo = botaoSortearDueloEstados(linhas);
+  if (botaoDuelo) links.push(botaoDuelo);
   links.push(botaoImprimir());
   return '<div class="rm-acoes acoes-pagina">' + links.join("") + "</div>";
 }
@@ -728,6 +732,13 @@ export async function renderizarRankingEstados(
         .querySelector("[data-re-estado-aleatorio]")
         ?.addEventListener("click", () => {
           const hash = sortearEstadoAleatorio(filtradas.map((l) => l.uf));
+          if (!hash) return;
+          window.location.hash = hash;
+        });
+      alvo
+        .querySelector("[data-re-sortear-duelo]")
+        ?.addEventListener("click", () => {
+          const hash = sortearDueloEstados(filtradas);
           if (!hash) return;
           window.location.hash = hash;
         });
