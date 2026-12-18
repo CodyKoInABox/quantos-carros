@@ -66,15 +66,24 @@ export function lerItensComparar(
   return out;
 }
 
-/** Hash do comparador de marcas ou modelos com os itens dados (normalizados). */
-export function hashCompararMM(aba: AbaMM, itens: readonly string[]): string {
+/**
+ * Hash do comparador de marcas ou modelos com os itens dados (normalizados).
+ * Em `#/comparar/marcas`, `opcoes.comModelo` acrescenta `com_modelo=1`
+ * (ignorar registros `"Sem modelo informado"`).
+ */
+export function hashCompararMM(
+  aba: AbaMM,
+  itens: readonly string[],
+  opcoes: { comModelo?: boolean } = {},
+): string {
   const lista = lerItensComparar(
     "#/comparar/" + aba + "?itens=" + itens.map(encodeURIComponent).join(","),
     aba,
   );
-  return (
-    "#/comparar/" + aba + (lista.length ? "?itens=" + lista.join(",") : "")
-  );
+  const partes: string[] = [];
+  if (lista.length) partes.push("itens=" + lista.join(","));
+  if (aba === "marcas" && opcoes.comModelo) partes.push("com_modelo=1");
+  return "#/comparar/" + aba + (partes.length ? "?" + partes.join("&") : "");
 }
 
 export function adicionarItem(

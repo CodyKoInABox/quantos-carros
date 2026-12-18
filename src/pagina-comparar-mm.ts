@@ -18,6 +18,7 @@ import { botaoCopiarLink } from "./copiar-link";
 import { botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
+import { lerComModeloDoHash } from "./dados-mm";
 import { anos, pct } from "./municipio-mm";
 import { carregarIndice, carregarMarca } from "./mm";
 import type { IndiceMM } from "./mm";
@@ -38,7 +39,9 @@ import {
   resolverItens,
   resumoMM,
   topEstados,
+  topModelosDaMarcaComparar,
   topMunicipios,
+  totaisMarcaComModelo,
 } from "./comparar-mm";
 import type { AbaMM, DadosItem, ItemMM, TopLugar } from "./comparar-mm";
 import {
@@ -124,8 +127,15 @@ export function abasComparar(
   );
 }
 
-function irPara(aba: AbaMM, lista: readonly string[]): void {
-  window.location.hash = hashCompararMM(aba, lista);
+function irPara(aba: AbaMM, lista: readonly string[], comModelo = false): void {
+  window.location.hash = hashCompararMM(aba, lista, {
+    comModelo: comModelo && aba === "marcas",
+  });
+}
+
+/** Preserva `?com_modelo=1` ao mexer na lista (só na aba marcas). */
+function comModeloAtual(aba: AbaMM): boolean {
+  return aba === "marcas" && lerComModeloDoHash(window.location.hash);
 }
 
 // ---------- seleção ----------
@@ -269,12 +279,13 @@ function ligarSeletor(
   aba: AbaMM,
   chaves: string[],
   indiceBusca: ItemBusca[],
+  comModelo = false,
 ): void {
   raiz
     .querySelectorAll<HTMLButtonElement>("[data-mm-remover]")
     .forEach((b) =>
       b.addEventListener("click", () =>
-        irPara(aba, removerItem(chaves, b.dataset.mmRemover!)),
+        irPara(aba, removerItem(chaves, b.dataset.mmRemover!), comModelo),
       ),
     );
   raiz
@@ -288,6 +299,7 @@ function ligarSeletor(
             Number(b.dataset.i),
             Number(b.dataset.mmMover) as 1 | -1,
           ),
+          comModelo,
         ),
       ),
     );
@@ -348,7 +360,7 @@ function ligarSeletor(
   };
   const escolher = (i: number) => {
     const r = resultados[i];
-    if (r) irPara(aba, adicionarItem(chaves, r.chave));
+    if (r) irPara(aba, adicionarItem(chaves, r.chave), comModelo);
   };
   input.addEventListener("input", atualizar);
   input.addEventListener("focus", atualizar);
@@ -481,12 +493,114 @@ function secaoFotos(cols: Coluna[], fotos: (Foto | null)[]): string {
   );
 }
 
+function notaComModelo(
+  cols: Coluna[],
+  dados: DadosItem[],
+  comModelo: boolean,
+): string {
+  if (!comModelo) return "";
+  const partes = dados
+    .map((d, i) => {
+      const ign = d.semModeloIgnorados;
+      if (!ign || !(ign.total > 0)) return null;
+      const nome = cols[i]!.item.nome;
+      const senatran = d.item.total + ign.total;
+      return (
+        esc(nome) +
+        ": " +
+        formatarInteiro(senatran) +
+        " → " +
+        formatarInteiro(d.item.total) +
+        " (" +
+        formatarInteiro(ign.total) +
+        " sem modelo ignorados)"
+      );
+    })
+    .filter((x): x is string => x !== null);
+  if (!partes.length) return "";
+  return '<p class="nota mm-com-modelo-nota">' + partes.join(" · ") + "</p>";
+}
+
+function filtroComModeloHtml(
+  aba: AbaMM,
+  comModelo: boolean,
+  qtdIgnoradosTotal: number,
+): string {
+  if (aba !== "marcas" || qtdIgnoradosTotal <= 0) return "";
+  return (
+    '<div class="lista-controles">' +
+    '<label class="rm-favoritas"><input type="checkbox" id="cmp-mm-com-modelo"' +
+    (comModelo ? " checked" : "") +
+    " /> Ignorar &quot;Sem modelo informado&quot; (" +
+    formatarInteiro(qtdIgnoradosTotal) +
+    ")</label></div>"
+  );
+}
+
+function secaoModelosPrincipais(
+  aba: AbaMM,
+  cols: Coluna[],
+  indice: IndiceMM,
+  comModelo: boolean,
+): string {
+  if (aba !== "marcas" || cols.length < 2) return "";
+  const cartoes = cols
+    .map((c) => {
+      const top = topModelosDaMarcaComparar(indice, c.item.marca, 5, comModelo);
+      const lista = top.length
+        ? '<ol class="cmp-mm-top">' +
+          top
+            .map(
+              (m) =>
+                '<li><a href="' +
+                esc(hashModelo(c.item.marcaSlug, m.slug)) +
+                '">' +
+                esc(m.nome) +
+                '</a><span class="cmp-mm-top-val">' +
+                formatarInteiro(m.total) +
+                "</span></li>",
+            )
+            .join("") +
+          "</ol>"
+        : '<p class="nota">Sem modelos definidos.</p>';
+      const selo = seloExclusivoHtml(
+        buscarCatalogoExclusivoDeChave(c.item.chave),
+      );
+      return (
+        '<div class="cmp-mm-cartao" style="--cmp-cor:' +
+        c.cor +
+        '"><h4><a href="' +
+        esc(hashMarca(c.item.chave)) +
+        '">' +
+        esc(c.item.nome) +
+        "</a></h4>" +
+        selo +
+        lista +
+        "</div>"
+      );
+    })
+    .join("");
+  return (
+    '<section class="secao"><h3>Modelos principais</h3>' +
+    '<div class="cmp-mm-cartoes" style="--cmp-n:' +
+    cols.length +
+    '">' +
+    cartoes +
+    "</div>" +
+    (comModelo
+      ? '<p class="nota">Sem as entradas &quot;Sem modelo informado&quot;.</p>'
+      : "") +
+    "</section>"
+  );
+}
+
 function secaoResumo(
   aba: AbaMM,
   cols: Coluna[],
   dados: DadosItem[],
   frotaBr: number,
   popBr: number,
+  comModelo = false,
 ): string {
   const rs = dados.map((d) => resumoMM(d, frotaBr, popBr));
   const linhas: {
@@ -549,6 +663,7 @@ function secaoResumo(
   return (
     '<section class="secao"><h3>Resumo geral</h3>' +
     tabela("Indicador", aba, cols, corpo) +
+    notaComModelo(cols, dados, comModelo) +
     '<p class="nota">Em destaque, o maior valor de cada linha (na posição, a melhor). A idade média não recebe destaque, pois mais nova ou mais velha não é melhor.</p>' +
     linkExplorarExclusivos(cols) +
     "</section>"
@@ -693,6 +808,7 @@ export async function renderizarComparadorMM(
   pedidos: readonly string[],
 ): Promise<void> {
   const id = ++renderAtual;
+  const comModelo = comModeloAtual(aba);
   const barraVoltar = (comAcoes: boolean) =>
     '<p class="cmp-voltar"><a href="' +
     esc(linkMapa()) +
@@ -718,6 +834,14 @@ export async function renderizarComparadorMM(
       item,
       cor: CORES[i % CORES.length]!,
     }));
+    const qtdIgnoradosTotal =
+      aba === "marcas"
+        ? cols.reduce(
+            (s, c) =>
+              s + totaisMarcaComModelo(indice, c.item.marca).qtdIgnorados,
+            0,
+          )
+        : 0;
     const plural = rotuloPlural(aba);
     const titulo =
       cols.length >= 2
@@ -738,6 +862,9 @@ export async function renderizarComparadorMM(
       esc(formatarMes(indice.mes)) +
       ".</p></header>" +
       seletor(aba, cols, chaves) +
+      (cols.length >= 2
+        ? filtroComModeloHtml(aba, comModelo, qtdIgnoradosTotal)
+        : "") +
       exemplos(aba, indice, cols) +
       (cols.length < 2 ? linkExplorarExclusivos(cols) : "");
 
@@ -749,7 +876,13 @@ export async function renderizarComparadorMM(
       );
       if (id !== renderAtual) return;
       const anoRef = Number(indice.mes.slice(0, 4));
-      const ds = itens.map((it, i) => dadosDoItem(it, arquivos[i]!, anoRef));
+      const opcoesDados =
+        aba === "marcas" && comModelo
+          ? { comModelo: true as const, indice }
+          : {};
+      const ds = itens.map((it, i) =>
+        dadosDoItem(it, arquivos[i]!, anoRef, opcoesDados),
+      );
       const geo = geografia(dados);
       const popBr = geo.populacao.reduce((a, b) => a + b, 0);
       if (aba === "modelos") {
@@ -761,7 +894,15 @@ export async function renderizarComparadorMM(
       }
       conteudo =
         secaoFotos(cols, fotos) +
-        secaoResumo(aba, cols, ds, indice.fonte.total_municipios, popBr) +
+        secaoResumo(
+          aba,
+          cols,
+          ds,
+          indice.fonte.total_municipios,
+          popBr,
+          comModelo,
+        ) +
+        secaoModelosPrincipais(aba, cols, indice, comModelo) +
         secaoRegioes(aba, cols, geo, ds) +
         secaoTops(aba, cols, geo, ds, dados.meta.ufs);
     } else if (cols.length === 1) {
@@ -782,7 +923,19 @@ export async function renderizarComparadorMM(
       cols.length >= 2
         ? tituloPagina(titulo, "Comparar " + plural)
         : tituloPagina("Comparar " + plural);
-    ligarSeletor(container, aba, chaves, criarIndiceVeiculos(indice));
+    ligarSeletor(
+      container,
+      aba,
+      chaves,
+      criarIndiceVeiculos(indice),
+      comModelo,
+    );
+    const chk = container.querySelector<HTMLInputElement>("#cmp-mm-com-modelo");
+    if (chk) {
+      chk.addEventListener("change", (ev) => {
+        irPara(aba, chaves, (ev.target as HTMLInputElement).checked);
+      });
+    }
   } catch (e) {
     if (id !== renderAtual) return;
     console.error(e);

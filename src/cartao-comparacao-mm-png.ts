@@ -25,10 +25,12 @@ import {
   montarGeo,
   resolverItens,
   topEstados,
+  totaisMarcaComModelo,
   type ItemMM,
 } from "./comparar-mm";
 import { abaComparar, lerItensComparar, type AbaMM } from "./comparar-mm-rotas";
 import type { Dados } from "./dados";
+import { lerComModeloDoHash } from "./dados-mm";
 import { baixarBlob, CORES_EXPORTACAO } from "./exportar-mapa-png";
 import { formatarInteiro, formatarMes } from "./format";
 import { carregarIndice, carregarMarca, type IndiceMM } from "./mm";
@@ -73,16 +75,23 @@ export interface OpcoesMontagemComparacaoMM {
   geo?: Geografia;
   /** UF líder por item (mesmo índice); `null` se desconhecida. */
   ufsLider?: readonly (string | null)[];
+  /**
+   * Na aba marcas, totais sem `"Sem modelo informado"` (`?com_modelo=1`).
+   */
+  comModelo?: boolean;
 }
 
-/** Monta as partes do arquivo: comparacao-marcas-a-vs-b[-vs-c]. */
+/** Monta as partes do arquivo: comparacao-marcas-a-vs-b[-vs-c][-com-modelo]. */
 export function partesArquivoComparacaoMM(
   aba: AbaMM,
   partesItens: readonly string[],
+  opcoes: { comModelo?: boolean } = {},
 ): string[] {
   const base = partesArquivoComparacao(partesItens);
   // ["comparacao", a, "vs", b, ...] → ["comparacao", aba, a, "vs", b, ...]
-  return [base[0]!, aba, ...base.slice(1)];
+  const partes = [base[0]!, aba, ...base.slice(1)];
+  if (aba === "marcas" && opcoes.comModelo) partes.push("com-modelo");
+  return partes;
 }
 
 /** Texto `#N` da posição no ranking. */
@@ -128,9 +137,12 @@ export function montarDadosCartaoComparacaoMM(
   const geo = opcoes.geo ?? montarGeo(dados);
   const frotaBr = frotaBrasilRef(indice, geo);
   const ufs = opcoes.ufsLider ?? [];
+  const comModelo = aba === "marcas" && !!opcoes.comModelo;
 
   const itens: ItemCartaoComparacaoMM[] = itensResolvidos.map((item, i) => {
-    const total = item.total;
+    const total = comModelo
+      ? totaisMarcaComModelo(indice, item.marca).total
+      : item.total;
     return {
       nome: item.nome,
       nomeCurto: nomeCurtoItem(aba, item),
@@ -152,6 +164,7 @@ export function montarDadosCartaoComparacaoMM(
     partesArquivo: partesArquivoComparacaoMM(
       aba,
       itens.map((it) => it.parteArquivo),
+      { comModelo },
     ),
   };
 }
@@ -160,6 +173,7 @@ async function ufsLiderDosItens(
   dados: Dados,
   indice: IndiceMM,
   itens: readonly ItemMM[],
+  comModelo = false,
 ): Promise<(string | null)[]> {
   try {
     const geo = montarGeo(dados);
@@ -167,8 +181,9 @@ async function ufsLiderDosItens(
     const arquivos = await Promise.all(
       itens.map((i) => carregarMarca(indice, i.marca)),
     );
+    const opcoes = comModelo ? { comModelo: true as const, indice } : {};
     return itens.map((it, i) => {
-      const d = dadosDoItem(it, arquivos[i]!, anoRef);
+      const d = dadosDoItem(it, arquivos[i]!, anoRef, opcoes);
       const top = topEstados(geo, d, dados.meta.ufs, 1);
       return top[0]?.uf ?? null;
     });
@@ -191,9 +206,11 @@ export async function montarDadosCartaoComparacaoMMDaPagina(
   const chaves = lerItensComparar(hash, aba);
   const itens = resolverItens(indice, aba, chaves);
   if (itens.length < 2) return null;
-  const ufsLider = await ufsLiderDosItens(dados, indice, itens);
+  const comModelo = aba === "marcas" && lerComModeloDoHash(hash);
+  const ufsLider = await ufsLiderDosItens(dados, indice, itens, comModelo);
   return montarDadosCartaoComparacaoMM(dados, indice, aba, chaves, {
     ufsLider,
+    comModelo,
   });
 }
 
