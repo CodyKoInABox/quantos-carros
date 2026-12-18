@@ -54,6 +54,7 @@ import {
   renderizarOrigemClicavel,
   sortearDueloExclusivos,
   sortearMarcaExclusiva,
+  textoContagemMarcasExclusivos,
   textoContagemModelosExclusivos,
   tipoExclusivoDaCategoria,
   topModelosExclusivos,
@@ -638,7 +639,7 @@ function secaoTabelaMarcas(
       totalSegmento,
       estado.comModelo,
     ) +
-    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha a ordem ativa.</p>` +
+    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>` +
     `</section>`
   );
 }
@@ -652,30 +653,70 @@ function filtroAtivo(estado: EstadoExclusivos): boolean {
   );
 }
 
-function vazioFiltrado(): string {
+function soBuscaAtiva(estado: EstadoExclusivos): boolean {
+  return (
+    estado.busca.trim() !== "" &&
+    !estado.raras &&
+    !estado.comModelo &&
+    estado.pais.trim() === ""
+  );
+}
+
+function vazioFiltrado(estado: EstadoExclusivos): string {
+  if (soBuscaAtiva(estado)) {
+    return (
+      `<p class="rm-vazio">Nenhuma marca corresponde a este filtro. ` +
+      `<button type="button" class="filtro-limpar" data-exc-limpar>Limpar filtro</button></p>`
+    );
+  }
   return (
     `<p class="rm-vazio">Nenhuma marca corresponde a estes filtros. ` +
     `<button type="button" class="filtro-limpar" data-exc-limpar>Limpar filtros</button></p>`
   );
 }
 
-function corpo(m: ExclusivosMontados, estado: EstadoExclusivos): string {
+function contagemMarcasCatalogo(
+  filtrados: number,
+  totalSemBusca: number,
+  filtrando: boolean,
+): string {
+  return `<p class="nota" data-exc-marcas-contagem aria-live="polite">${esc(
+    textoContagemMarcasExclusivos(filtrados, totalSemBusca, filtrando),
+  )}</p>`;
+}
+
+function corpo(
+  m: ExclusivosMontados,
+  estado: EstadoExclusivos,
+  totalSemBusca: number,
+): string {
+  const filtrando = Boolean(estado.busca.trim());
+  const contagem = contagemMarcasCatalogo(
+    m.marcas.length,
+    totalSemBusca,
+    filtrando,
+  );
   if (!m.marcas.length) {
-    if (filtroAtivo(estado)) return vazioFiltrado();
+    if (filtroAtivo(estado)) return contagem + vazioFiltrado(estado);
     return m.categoria === "todas"
       ? `<p class="nota">Nenhuma marca exclusiva encontrada no índice.</p>`
       : `<p class="nota">Nenhuma marca desta categoria no índice atual.</p>`;
   }
   const totalSeg = m.resumo.totalVeiculos;
   if (m.categoria === "todas") {
-    return m.grupos
-      .map((g) => secaoTabelaMarcas(g.rotulo, g.marcas, estado, totalSeg, g.id))
-      .join("");
+    return (
+      contagem +
+      m.grupos
+        .map((g) =>
+          secaoTabelaMarcas(g.rotulo, g.marcas, estado, totalSeg, g.id),
+        )
+        .join("")
+    );
   }
   const rotulo =
     CATALOGO_EXCLUSIVOS.find((c) => c.id === m.categoria)?.rotulo ??
     "Marcas exclusivas";
-  return secaoTabelaMarcas(rotulo, m.marcas, estado, totalSeg);
+  return contagem + secaoTabelaMarcas(rotulo, m.marcas, estado, totalSeg);
 }
 
 function botaoOrdemModelosExclusivos(
@@ -847,13 +888,14 @@ function blocoDinamico(
   modelosExpandidos: boolean,
   ordemModelos: EstadoOrdemModelosExclusivos = ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
   buscaModelos = "",
+  totalSemBusca = m.marcas.length,
 ): string {
   return (
     faixaResumo(m, estado.comModelo) +
     secaoComposicao(m) +
     atalhoComparar(m, estado.comModelo) +
     chipsComparativos(m) +
-    `<div data-exc-corpo>${corpo(m, estado)}</div>` +
+    `<div data-exc-corpo>${corpo(m, estado, totalSemBusca)}</div>` +
     secaoTopModelos(
       indice,
       m,
@@ -1373,6 +1415,9 @@ function desenhar(
     montarExclusivosEstado(indice, { ...estado, comModelo: false }).marcas,
   );
   const m = filtrarOrdenarExclusivos(base, estado);
+  const totalSemBuscaInicial = estado.busca.trim()
+    ? filtrarOrdenarExclusivos(base, { ...estado, busca: "" }).marcas.length
+    : m.marcas.length;
   const titulo = tituloExclusivos(estado.categoria);
   const mesFmt = formatarMes(indice.mes || dados.frota.mes);
   const cartao = prepararCartaoExclusivos(m, mesFmt, estado.pais);
@@ -1407,7 +1452,7 @@ function desenhar(
     `Dados de ${esc(mesFmt)}</p></header>` +
     chipsFiltro(estado) +
     controles(estado, base.resumo.raridades.length, listaPaises) +
-    `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos, buscaModelos)}</div>` +
+    `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos, buscaModelos, totalSemBuscaInicial)}</div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. ` +
     `${linkOutroTipo} · ` +
@@ -1773,6 +1818,9 @@ function desenhar(
         ?.insertAdjacentHTML("afterend", chipsHtml);
     }
 
+    const totalSemBusca = proximo.busca.trim()
+      ? filtrarOrdenarExclusivos(base, { ...proximo, busca: "" }).marcas.length
+      : filtrado.marcas.length;
     const din = container.querySelector<HTMLElement>("[data-exc-dinamico]");
     if (din) {
       din.innerHTML = blocoDinamico(
@@ -1782,6 +1830,7 @@ function desenhar(
         modelosExpandidos,
         ordemModelos,
         buscaModelos,
+        totalSemBusca,
       );
       void aplicarFotos(din, () => idDesenho === renderAtual);
     }
@@ -1866,13 +1915,19 @@ function desenhar(
             "[data-exc-dinamico]",
           );
           if (din) {
+            const est = estadoAtual();
+            const totalSemBuscaComp = est.busca.trim()
+              ? filtrarOrdenarExclusivos(base, { ...est, busca: "" }).marcas
+                  .length
+              : recorteAtual.marcas.length;
             din.innerHTML = blocoDinamico(
               indice,
               recorteAtual,
-              estadoAtual(),
+              est,
               modelosExpandidos,
               ordemModelos,
               buscaModelos,
+              totalSemBuscaComp,
             );
             void aplicarFotos(din, () => idDesenho === renderAtual);
           }

@@ -32,6 +32,7 @@ import {
   exclusivosDoBrasil,
   exclusivosDoLugar,
   filtrarExclusivosPorGrupo,
+  filtrarMarcasExclusivos,
   filtrarModelosExclusivos,
   filtrarOrdenarExclusivos,
   hashExclusivos,
@@ -73,6 +74,7 @@ import {
   sortearDueloExclusivos,
   sortearMarcaExclusiva,
   temMarcasParaDueloExclusivos,
+  textoContagemMarcasExclusivos,
   textoContagemModelosExclusivos,
   tipoExclusivoDaCategoria,
   tituloExclusivosLugar,
@@ -3032,6 +3034,218 @@ describe("ordenarLinhasModelosExclusivos / proximaOrdemModelosExclusivos", () =>
     const cmp = linkCompararTopModelosExclusivos(porModelo);
     expect(cmp).toMatch(/^#\/comparar\/modelos\?/);
     expect(cmp).toContain(porModelo[0]!.marcaSlug);
+  });
+});
+
+describe("filtrarMarcasExclusivos / textoContagemMarcasExclusivos", () => {
+  const marca = (
+    parcial: Partial<MarcaExclusiva> &
+      Pick<MarcaExclusiva, "slug" | "nome" | "origem" | "total" | "categoria">,
+  ): MarcaExclusiva => ({
+    raridade: parcial.raridade ?? parcial.total < LIMIAR_RARIDADE,
+    topModelos: parcial.topModelos ?? [],
+    qtdModelos: parcial.qtdModelos ?? parcial.topModelos?.length ?? 0,
+    ...parcial,
+  });
+
+  const carros: MarcaExclusiva[] = [
+    marca({
+      slug: "ferrari",
+      nome: "Ferrari",
+      origem: "Itália · superesportivos",
+      total: 1000,
+      categoria: "superesportivos",
+      topModelos: [
+        { nome: "488 GTB", slug: "488-gtb", total: 100 },
+        { nome: "Roma", slug: "roma", total: 40 },
+      ],
+    }),
+    marca({
+      slug: "lamborghini",
+      nome: "Lamborghini",
+      origem: "Itália · superesportivos",
+      total: 800,
+      categoria: "superesportivos",
+      topModelos: [{ nome: "Huracán", slug: "huracan", total: 80 }],
+    }),
+    marca({
+      slug: "bugatti",
+      nome: "Bugatti",
+      origem: "França · hipercarros",
+      total: 5,
+      categoria: "superesportivos",
+      topModelos: [{ nome: "Chiron", slug: "chiron", total: 5 }],
+    }),
+    marca({
+      slug: "porsche",
+      nome: "Porsche",
+      origem: "Alemanha · esportivos",
+      total: 5000,
+      categoria: "esportivos-iconicos",
+      topModelos: [{ nome: "911", slug: "911", total: 2000 }],
+    }),
+  ];
+
+  const motos: MarcaExclusiva[] = [
+    marca({
+      slug: "ducati",
+      nome: "Ducati",
+      origem: "Itália · motos esportivas",
+      total: 2000,
+      categoria: "motos-exclusivas",
+      topModelos: [{ nome: "Panigale V4", slug: "panigale-v4", total: 200 }],
+    }),
+    marca({
+      slug: "harley-davidson",
+      nome: "Harley-Davidson",
+      origem: "EUA · cruisers icônicas",
+      total: 1500,
+      categoria: "motos-exclusivas",
+      topModelos: [{ nome: "Sportster", slug: "sportster", total: 300 }],
+    }),
+  ];
+
+  const nomes = (lista: readonly MarcaExclusiva[]) => lista.map((l) => l.nome);
+
+  it("texto vazio devolve cópia rasa de todas as marcas", () => {
+    const out = filtrarMarcasExclusivos(carros, "  ");
+    expect(nomes(out)).toEqual(nomes(carros));
+    expect(out).not.toBe(carros);
+  });
+
+  it("filtra por marca sem acento e sem maiúsculas", () => {
+    expect(nomes(filtrarMarcasExclusivos(carros, "FERRARI"))).toEqual([
+      "Ferrari",
+    ]);
+    expect(nomes(filtrarMarcasExclusivos(carros, "bugatti"))).toEqual([
+      "Bugatti",
+    ]);
+  });
+
+  it("filtra por origem (país) com NFD", () => {
+    expect(nomes(filtrarMarcasExclusivos(carros, "Italia"))).toEqual([
+      "Ferrari",
+      "Lamborghini",
+    ]);
+    expect(nomes(filtrarMarcasExclusivos(carros, "ALEMANHA"))).toEqual([
+      "Porsche",
+    ]);
+    expect(nomes(filtrarMarcasExclusivos(carros, "França"))).toEqual([
+      "Bugatti",
+    ]);
+  });
+
+  it("filtra por top modelo", () => {
+    expect(nomes(filtrarMarcasExclusivos(carros, "HURACAN"))).toEqual([
+      "Lamborghini",
+    ]);
+    expect(nomes(filtrarMarcasExclusivos(carros, "chiron"))).toEqual([
+      "Bugatti",
+    ]);
+    expect(nomes(filtrarMarcasExclusivos(carros, "488"))).toEqual(["Ferrari"]);
+  });
+
+  it("resultado vazio quando nada casa", () => {
+    expect(filtrarMarcasExclusivos(carros, "xyzzy")).toEqual([]);
+    expect(textoContagemMarcasExclusivos(0, carros.length, true)).toBe(
+      "Nenhuma marca corresponde a este filtro",
+    );
+  });
+
+  it("texto da contagem com e sem filtro", () => {
+    expect(textoContagemMarcasExclusivos(4, 4, false)).toBe("4 no total");
+    expect(textoContagemMarcasExclusivos(2, 4, true)).toBe(
+      "Mostrando 2 de 4 marcas",
+    );
+    expect(textoContagemMarcasExclusivos(1, 1, true)).toBe(
+      "Mostrando 1 de 1 marca",
+    );
+  });
+
+  it("sincroniza filtro + ordenação + CSV na ordem ativa", () => {
+    const filtrados = filtrarMarcasExclusivos(carros, "Italia");
+    const ordenados = ordenarLinhasMarcasExclusivos(
+      filtrados,
+      {
+        coluna: "veiculos",
+        crescente: false,
+      },
+      1800,
+    );
+    expect(nomes(ordenados)).toEqual(["Ferrari", "Lamborghini"]);
+    const montado = {
+      categoria: "todas" as const,
+      grupos: [],
+      marcas: ordenados,
+      resumo: {
+        totalVeiculos: 1800,
+        totalMarcas: 2,
+        raridades: [],
+        lider: ordenados[0]!,
+      },
+      comparativos: [],
+    };
+    const csv = csvExclusivos(montado, "2026-01");
+    const rows = csv.slice(BOM_UTF8.length).trimEnd().split("\r\n");
+    expect(rows[0]).toBe(
+      "marca;categoria;origem;veiculos;modelos_registrados;top_modelos;raridade;mes_referencia",
+    );
+    expect(rows[1]).toContain("Ferrari");
+    expect(rows[1]).toContain("1000");
+    expect(rows[2]).toContain("Lamborghini");
+    expect(rows[2]).toContain("800");
+    expect(rows).toHaveLength(3);
+
+    const porNome = ordenarLinhasMarcasExclusivos(
+      filtrados,
+      {
+        coluna: "marca",
+        crescente: true,
+      },
+      1800,
+    );
+    expect(nomes(porNome)).toEqual(["Ferrari", "Lamborghini"]);
+  });
+
+  it("não muta a lista original", () => {
+    const orig = nomes(carros);
+    filtrarMarcasExclusivos(carros, "Ferrari");
+    expect(nomes(carros)).toEqual(orig);
+  });
+
+  it("não mistura Carros exclusivos com Motos exclusivas", () => {
+    expect(filtrarMarcasExclusivos(carros, "Ducati")).toEqual([]);
+    expect(filtrarMarcasExclusivos(motos, "Ferrari")).toEqual([]);
+    expect(nomes(filtrarMarcasExclusivos(motos, "panigale"))).toEqual([
+      "Ducati",
+    ]);
+    expect(nomes(filtrarMarcasExclusivos(carros, "huracan"))).toEqual([
+      "Lamborghini",
+    ]);
+    expect(nomes(carros)).not.toContain("Ducati");
+    expect(nomes(motos)).not.toContain("Lamborghini");
+
+    const carrosIdx = montarExclusivos(indice, "todas");
+    const motosIdx = montarExclusivos(indice, "motos-exclusivas");
+    expect(
+      filtrarMarcasExclusivos(carrosIdx.marcas, "ducati").map((m) => m.slug),
+    ).toEqual([]);
+    expect(
+      filtrarMarcasExclusivos(motosIdx.marcas, "ferrari").map((m) => m.slug),
+    ).toEqual([]);
+    expect(
+      filtrarMarcasExclusivos(motosIdx.marcas, "ducati").map((m) => m.slug),
+    ).toEqual(["ducati"]);
+  });
+
+  it("limpeza do filtro devolve o catálogo completo do modo ativo", () => {
+    const filtrados = filtrarMarcasExclusivos(carros, "Ferrari");
+    expect(filtrados).toHaveLength(1);
+    const limpo = filtrarMarcasExclusivos(carros, "");
+    expect(nomes(limpo)).toEqual(nomes(carros));
+    expect(
+      textoContagemMarcasExclusivos(limpo.length, carros.length, false),
+    ).toBe("4 no total");
   });
 });
 
