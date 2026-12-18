@@ -1329,12 +1329,10 @@ describe("sortearModeloExclusivo / sortearDueloModelosExclusivos", () => {
     const topMotos = topModelosExclusivos(indice, motos.marcas, Infinity);
     expect(topCarros.itens.length).toBeGreaterThanOrEqual(2);
     expect(topMotos.itens.length).toBeGreaterThanOrEqual(2);
-    expect(
-      topCarros.itens.every((i) => !slugsMotos.has(i.marcaSlug)),
-    ).toBe(true);
-    expect(topMotos.itens.every((i) => slugsMotos.has(i.marcaSlug))).toBe(
+    expect(topCarros.itens.every((i) => !slugsMotos.has(i.marcaSlug))).toBe(
       true,
     );
+    expect(topMotos.itens.every((i) => slugsMotos.has(i.marcaSlug))).toBe(true);
 
     for (let i = 0; i < 25; i++) {
       const umCarro = sortearModeloExclusivo(topCarros.itens);
@@ -2727,9 +2725,7 @@ describe("CSV das sub-tabelas filtráveis em pagina-exclusivos", () => {
     expect(src).toContain("data-exc-modelo-aleatorio");
     expect(src).toContain("data-exc-modelos-duelo");
     expect(src).toContain("data-exc-modelos-sorteios");
-    expect(src).toMatch(
-      /window\.location\.hash\s*=\s*hash/,
-    );
+    expect(src).toMatch(/window\.location\.hash\s*=\s*hash/);
   });
 
   it("0 linhas no filtro: desabilita CSV e reabilita ao limpar/alterar", () => {
