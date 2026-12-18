@@ -525,9 +525,9 @@ describe("PRESETS_MAPA", () => {
       "restricao-beneficiario-tributario",
     );
     const cats = metaDim.dimensoes.restricao?.categorias ?? [];
-    expect(
-      cats.some((c) => c.slug === SLUG_BENEFICIO_TRIBUTARIO_PRESET),
-    ).toBe(true);
+    expect(cats.some((c) => c.slug === SLUG_BENEFICIO_TRIBUTARIO_PRESET)).toBe(
+      true,
+    );
     const bt = cats.find((c) => c.slug === SLUG_BENEFICIO_TRIBUTARIO_PRESET)!;
     expect(bt.rotulo.toLowerCase()).toMatch(/benefici/);
     expect(bt.rotulo.toLowerCase()).toMatch(/tribut/);
