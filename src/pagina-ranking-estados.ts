@@ -38,6 +38,7 @@ import {
   csvRankingEstados,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
+  filtrarLinhasRankingEstados,
   hashRankingEstados,
   indicadoresParaTipo,
   infoIndicador,
@@ -49,6 +50,7 @@ import {
   reconciliarTipoIndicador,
   resumirLinhasEstados,
   rotuloTipo,
+  textoContagemRankingEstados,
 } from "./ranking-estados";
 import type {
   ColunaOrdemRankingEstados,
@@ -66,6 +68,8 @@ import {
 import { ordenarTipos } from "./selecao";
 import type { Tipo } from "./selecao";
 
+/** Busca local (não vai na URL) e sobrevive à troca de indicador na mesma aba. */
+let consultaLocal = "";
 let renderAtual = 0;
 
 const pct2 = new Intl.NumberFormat("pt-BR", {
@@ -225,6 +229,10 @@ function controles(dados: Dados, e: EstadoRankingEstados): string {
       );
     }).join("") +
     "</select></label>" +
+    '<label class="sr-only" for="re-busca">Filtrar estado ou UF</label>' +
+    '<input type="search" id="re-busca" placeholder="Filtrar estado ou UF..." aria-label="Filtrar estado ou UF" autocomplete="off" value="' +
+    esc(consultaLocal) +
+    '" />' +
     "</div>"
   );
 }
@@ -245,10 +253,11 @@ function rotuloOrdemAtiva(
   return nome + (e.ordem === "asc" ? " · menor → maior" : " · maior → menor");
 }
 
-/** Filtros ativos (região / tipo) para o texto do Copiar resumo. */
+/** Filtros ativos (região / tipo / busca) para o texto do Copiar resumo. */
 function filtrosResumoEstados(
   e: EstadoRankingEstados,
   tipos: readonly Tipo[],
+  termoBusca = "",
 ): string[] {
   const out: string[] = [];
   if (e.regiao) {
@@ -256,6 +265,8 @@ function filtrosResumoEstados(
     out.push(reg?.nome ?? e.regiao);
   }
   if (e.tipo !== "TOTAL") out.push(rotuloTipo(e.tipo, tipos));
+  const busca = termoBusca.trim();
+  if (busca) out.push(`busca “${busca}”`);
   return out;
 }
 
@@ -397,12 +408,13 @@ function linhaHtml(
 }
 
 function tabela(
-  r: ResultadoRankingEstados,
+  linhas: readonly LinhaRankingEstado[],
   e: EstadoRankingEstados,
+  max: number,
+  filtrado: boolean,
   tipos: readonly Tipo[],
 ): string {
   const info = infoIndicadorEstados(e, tipos);
-  const max = Math.max(0, ...r.linhas.map((l) => l.valor!));
   const cab =
     "<tr>" +
     botaoOrdemColuna("estado", e, "Estado", false) +
@@ -412,15 +424,20 @@ function tabela(
     botaoOrdemColuna("populacao", e, "População") +
     botaoOrdemColuna("municipios", e, "Municípios") +
     '<th scope="col">Mapa</th></tr>';
-  if (r.linhas.length === 0)
+  if (linhas.length === 0) {
+    if (filtrado)
+      return (
+        '<p class="rm-vazio">Nenhum estado corresponde a este filtro. ' +
+        '<button type="button" class="filtro-limpar" data-re-limpar>Limpar filtro</button></p>'
+      );
     return "<p>Nenhum estado com valor para este indicador e estes filtros.</p>";
+  }
   return (
     '<div class="tabela-rolagem"><table class="tabela tabela-cartoes rm-tabela re-tabela"><thead>' +
     cab +
     "</thead><tbody>" +
-    r.linhas.map((l, i) => linhaHtml(l, i + 1, e, max, tipos)).join("") +
-    "</tbody></table></div>" +
-    '<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha a ordem ativa.</p>'
+    linhas.map((l) => linhaHtml(l, l.posicao, e, max, tipos)).join("") +
+    "</tbody></table></div>"
   );
 }
 
@@ -469,14 +486,33 @@ function faixaResumoRecorte(
   );
 }
 
-function acoes(
-  r: ResultadoRankingEstados,
-  e: EstadoRankingEstados,
+/** Contador + faixa agregada do recorte (acima da tabela). */
+function cabecalhoResultado(
+  linhas: readonly LinhaRankingEstado[],
+  totalRanking: number,
+  filtrado: boolean,
   dados: Dados,
+  e: EstadoRankingEstados,
   tipos: readonly Tipo[],
 ): string {
-  const total = r.linhas.length;
-  const top3 = r.linhas.slice(0, 3).map((l) => l.uf);
+  const contagem = filtrado
+    ? textoContagemRankingEstados(linhas.length, totalRanking, true) +
+      " (posição mantida no ranking completo)"
+    : textoContagemRankingEstados(linhas.length, totalRanking, false);
+  return (
+    '<p class="rm-mostrando">' +
+    contagem +
+    "</p>" +
+    faixaResumoRecorte(linhas, dados, e, tipos)
+  );
+}
+
+function acoes(
+  linhas: readonly LinhaRankingEstado[],
+  e: EstadoRankingEstados,
+): string {
+  const total = linhas.length;
+  const top3 = linhas.slice(0, 3).map((l) => l.uf);
   const links: string[] = [];
   if (top3.length >= 2)
     links.push(
@@ -488,7 +524,7 @@ function acoes(
   links.push(botaoCopiarLink());
   if (total > 0)
     links.push(
-      '<button type="button" class="cmp-link-cidade rm-csv" data-re-csv>Baixar CSV (' +
+      '<button type="button" class="cmp-link-cidade rm-csv" data-re-csv title="Baixar a lista de estados em CSV (filtro e ordem ativos)">Baixar CSV (' +
         formatarInteiro(total) +
         (total === 1 ? " estado" : " estados") +
         ")</button>",
@@ -500,16 +536,7 @@ function acoes(
   );
   if (botaoAleatorio) links.push(botaoAleatorio);
   links.push(botaoImprimir());
-  return (
-    '<p class="rm-mostrando">' +
-    formatarInteiro(total) +
-    (total === 1 ? " estado" : " estados") +
-    "</p>" +
-    faixaResumoRecorte(r.linhas, dados, e, tipos) +
-    '<div class="rm-acoes acoes-pagina">' +
-    links.join("") +
-    "</div>"
-  );
+  return '<div class="rm-acoes acoes-pagina">' + links.join("") + "</div>";
 }
 
 function baixarCsvRanking(
@@ -611,6 +638,85 @@ export async function renderizarRankingEstados(
       ? (regiaoPorSlug(e.regiao)?.nome ?? e.regiao)
       : "Brasil";
     const info = infoIndicadorEstados(e, tipos);
+    const maxBarra = Math.max(0, ...r.linhas.map((l) => l.valor!));
+    const linhasFiltradas = () =>
+      filtrarLinhasRankingEstados(r.linhas, consultaLocal);
+    const filtroAtivo = () => !!consultaLocal.trim();
+    const atualizarBotoesCartao = (ativo: boolean) => {
+      for (const botao of container.querySelectorAll<HTMLButtonElement>(
+        "[data-baixar-cartao], [data-copiar-cartao]",
+      )) {
+        botao.disabled = !ativo;
+      }
+    };
+    const sincronizarCacheCartao = (
+      filtradas: readonly LinhaRankingEstado[],
+    ) => {
+      const cartao = montarDadosCartaoRankingEstados(e, filtradas, dados, {
+        tipos,
+        mes: formatarMes(dados.frota.mes),
+        termoBusca: consultaLocal,
+      });
+      if (cartao) atualizarCacheCartaoRanking({ dados: cartao });
+      else limparCacheCartaoRanking();
+      atualizarBotoesCartao(!!cartao);
+    };
+    const mudar = (parcial: Partial<EstadoRankingEstados>) => {
+      const proximo = { ...e, ...parcial };
+      window.location.hash = hashRankingEstados({
+        ...proximo,
+        ...reconciliarTipoIndicador(proximo.tipo, proximo.indicador),
+      });
+    };
+    const desenharTabela = () => {
+      const filtradas = linhasFiltradas();
+      const filtrado = filtroAtivo();
+      const alvo = container.querySelector<HTMLElement>("[data-re-resultado]")!;
+      alvo.innerHTML =
+        cabecalhoResultado(
+          filtradas,
+          r.linhas.length,
+          filtrado,
+          dados,
+          e,
+          tipos,
+        ) +
+        acoes(filtradas, e) +
+        tabela(filtradas, e, maxBarra, filtrado, tipos);
+      sincronizarCacheCartao(filtradas);
+      alvo
+        .querySelector("[data-re-csv]")
+        ?.addEventListener("click", () =>
+          baixarCsvRanking(
+            { linhas: filtradas, semValor: r.semValor },
+            e,
+            tipos,
+          ),
+        );
+      alvo
+        .querySelector("[data-re-estado-aleatorio]")
+        ?.addEventListener("click", () => {
+          const hash = sortearEstadoAleatorio(filtradas.map((l) => l.uf));
+          if (!hash) return;
+          window.location.hash = hash;
+        });
+      alvo.querySelector("[data-re-limpar]")?.addEventListener("click", () => {
+        consultaLocal = "";
+        const busca = container.querySelector<HTMLInputElement>("#re-busca");
+        if (busca) busca.value = "";
+        desenharTabela();
+        busca?.focus({ preventScroll: true });
+      });
+      for (const btn of alvo.querySelectorAll<HTMLButtonElement>(
+        "[data-re-ordem]",
+      )) {
+        btn.addEventListener("click", () => {
+          const col = btn.getAttribute("data-re-ordem") ?? "";
+          if (!ehColunaOrdemRankingEstados(col)) return;
+          mudar(proximaOrdemRankingEstados(e, col));
+        });
+      }
+    };
     container.innerHTML =
       voltar +
       abasRanking("estados", null) +
@@ -623,55 +729,23 @@ export async function renderizarRankingEstados(
       rotuloOrdemAtiva(e, tipos) +
       "</p></header>" +
       controles(dados, e) +
-      acoes(r, e, dados, tipos) +
-      "<div data-re-resultado>" +
-      tabela(r, e, tipos) +
-      "</div>" +
+      '<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>' +
+      "<div data-re-resultado></div>" +
       notas(r, e, dados, extras.periodo);
-    container
-      .querySelector("[data-re-csv]")
-      ?.addEventListener("click", () => baixarCsvRanking(r, e, tipos));
-    container
-      .querySelector("[data-re-estado-aleatorio]")
-      ?.addEventListener("click", () => {
-        const hash = sortearEstadoAleatorio(r.linhas.map((l) => l.uf));
-        if (!hash) return;
-        window.location.hash = hash;
-      });
+    desenharTabela();
 
-    conectarCopiarResumo(container, () =>
-      resumoTextoRanking({
+    conectarCopiarResumo(container, () => {
+      const filtradas = linhasFiltradas();
+      return resumoTextoRanking({
         escopo: "estados",
         criterio: criterioResumoEstados(e, tipos),
-        filtros: filtrosResumoEstados(e, tipos),
+        filtros: filtrosResumoEstados(e, tipos, consultaLocal),
         mes: dados.frota.mes,
-        itens: itensResumoEstados(r.linhas, e, tipos),
+        itens: itensResumoEstados(filtradas, e, tipos),
         url: window.location.href,
-      }),
-    );
-
-    const atualizarBotoesCartao = (ativo: boolean) => {
-      for (const botao of container.querySelectorAll<HTMLButtonElement>(
-        "[data-baixar-cartao], [data-copiar-cartao]",
-      )) {
-        botao.disabled = !ativo;
-      }
-    };
-    const cartao = montarDadosCartaoRankingEstados(e, r.linhas, dados, {
-      tipos,
-      mes: formatarMes(dados.frota.mes),
-    });
-    if (cartao) atualizarCacheCartaoRanking({ dados: cartao });
-    else limparCacheCartaoRanking();
-    atualizarBotoesCartao(!!cartao);
-
-    const mudar = (parcial: Partial<EstadoRankingEstados>) => {
-      const proximo = { ...e, ...parcial };
-      window.location.hash = hashRankingEstados({
-        ...proximo,
-        ...reconciliarTipoIndicador(proximo.tipo, proximo.indicador),
       });
-    };
+    });
+
     const ligarSelect = (
       sel: string,
       ler: (v: string) => Partial<EstadoRankingEstados>,
@@ -693,15 +767,15 @@ export async function renderizarRankingEstados(
         ordem: direcaoPadraoColunaRankingEstados(v),
       };
     });
-    for (const btn of container.querySelectorAll<HTMLButtonElement>(
-      "[data-re-ordem]",
-    )) {
-      btn.addEventListener("click", () => {
-        const col = btn.getAttribute("data-re-ordem") ?? "";
-        if (!ehColunaOrdemRankingEstados(col)) return;
-        mudar(proximaOrdemRankingEstados(e, col));
-      });
-    }
+
+    const aoBuscar = () => {
+      const busca = container.querySelector<HTMLInputElement>("#re-busca");
+      consultaLocal = busca?.value ?? "";
+      desenharTabela();
+    };
+    const campoBusca = container.querySelector<HTMLInputElement>("#re-busca");
+    campoBusca?.addEventListener("input", aoBuscar);
+    campoBusca?.addEventListener("search", aoBuscar);
 
     document.title = tituloPagina("Ranking de estados", lugar);
     if (mesmaAba) {

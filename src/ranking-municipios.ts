@@ -803,7 +803,8 @@ export interface OpcoesFiltroRanking {
 /**
  * Filtra linhas já ranqueadas sem reordenar nem renumerar `posicao`.
  * A consulta casa com o nome (ex.: "são paulo") e, se houver mais de um
- * termo, com nome+UF (ex.: "campina pb" acha Campina Grande–PB).
+ * termo, com nome+UF (ex.: "campina pb" acha Campina Grande–PB /
+ * "sao jose sc").
  */
 export function filtrarLinhasRanking(
   linhas: readonly LinhaRankingMunicipio[],
@@ -822,6 +823,28 @@ export function filtrarLinhasRanking(
     // "campina pb" não é substring de "campina grande pb", mas cada token está lá.
     return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
   });
+}
+
+/**
+ * Contagem ao vivo do ranking de municípios.
+ * Com filtro ativo: `"Mostrando X de Y municípios"`; sem matches: mensagem clara;
+ * sem filtro: paginação `"Mostrando A de B municípios"`.
+ */
+export function textoContagemRankingMunicipios(
+  mostradas: number,
+  filtrados: number,
+  total: number,
+  filtrando: boolean,
+): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  if (filtrando && filtrados === 0)
+    return "Nenhum município corresponde a este filtro";
+  if (filtrando) {
+    const rotulo = total === 1 ? "município" : "municípios";
+    return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
+  }
+  const rotulo = filtrados === 1 ? "município" : "municípios";
+  return `Mostrando ${n(Math.min(mostradas, filtrados))} de ${n(filtrados)} ${rotulo}`;
 }
 
 /**

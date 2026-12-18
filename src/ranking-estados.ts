@@ -1,5 +1,6 @@
 /** Ranking de estados: indicadores, filtro por região, ordenação, CSV e estado na URL. Contas puras, sem DOM. */
 
+import { normalizar } from "./busca";
 import type { Dados } from "./dados";
 import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 import type { MapaDim } from "./dim-mapa";
@@ -298,6 +299,11 @@ export interface LinhaRankingEstado {
   pctBrasil: number | null;
   /** Valor do indicador; null quando não pode ser calculado. */
   valor: number | null;
+  /**
+   * Posição no ranking completo (1-based). Mantida ao filtrar por busca —
+   * a linha filtrada continua mostrando o `#N` real.
+   */
+  posicao: number;
 }
 
 export interface ExtrasRankingEstados {
@@ -463,6 +469,46 @@ export interface ResultadoRankingEstados {
   semValor: LinhaRankingEstado[];
 }
 
+/**
+ * Filtra linhas já ranqueadas sem reordenar nem renumerar `posicao`.
+ * A consulta casa com o nome (ex.: "santa catarina") e/ou a UF (ex.: "SC");
+ * com mais de um termo, cada token precisa aparecer em nome+UF
+ * (ex.: "rio grande sul" acha Rio Grande do Sul).
+ */
+export function filtrarLinhasRankingEstados(
+  linhas: readonly LinhaRankingEstado[],
+  consulta: string = "",
+): LinhaRankingEstado[] {
+  const q = normalizar(consulta);
+  if (!q) return [...linhas];
+  const tokens = q.split(" ").filter(Boolean);
+  return linhas.filter((l) => {
+    const alvo = normalizar(l.nome + " " + l.uf);
+    if (alvo.includes(q)) return true;
+    return tokens.length > 1 && tokens.every((t) => alvo.includes(t));
+  });
+}
+
+/**
+ * Contagem ao vivo do ranking de estados.
+ * Com filtro ativo: `"Mostrando X de Y estados"`; sem matches: mensagem clara;
+ * sem filtro: `"Y estados"` / `"1 estado"`.
+ */
+export function textoContagemRankingEstados(
+  filtrados: number,
+  total: number,
+  filtrando: boolean,
+): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  if (filtrando && filtrados === 0)
+    return "Nenhum estado corresponde a este filtro";
+  if (filtrando) {
+    const rotulo = total === 1 ? "estado" : "estados";
+    return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
+  }
+  return n(total) + (total === 1 ? " estado" : " estados");
+}
+
 /** Monta o ranking das UFs para o estado escolhido. */
 export function montarRankingEstados(
   dados: Dados,
@@ -494,10 +540,14 @@ export function montarRankingEstados(
       total: a.total,
       pctBrasil: brasil.total > 0 ? (a.total / brasil.total) * 100 : null,
       valor: valor(uf),
+      posicao: 0,
     };
     (l.valor === null ? semValor : linhas).push(l);
   }
   linhas.sort(compararLinhasRankingEstados(estado));
+  linhas.forEach((l, i) => {
+    l.posicao = i + 1;
+  });
   semValor.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   return { linhas, semValor };
 }
@@ -583,9 +633,9 @@ export function csvRankingEstados(
       : info.formato === "por-mil"
         ? numeroCsv(v, 1)
         : numeroCsv(v, 2);
-  resultado.linhas.forEach((l, i) => {
+  resultado.linhas.forEach((l) => {
     const campos: (string | number)[] = [
-      i + 1,
+      l.posicao,
       l.uf,
       l.nome,
       l.regiao,

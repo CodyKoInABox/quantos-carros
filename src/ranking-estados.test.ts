@@ -18,6 +18,7 @@ import {
   ehColunaOrdemRankingEstados,
   ehRotaRankingEstados,
   eletricosPorUf,
+  filtrarLinhasRankingEstados,
   hashRankingEstados,
   hrefRankingEstadosTipoVeiculo,
   indicadoresParaTipo,
@@ -30,6 +31,7 @@ import {
   reconciliarTipoIndicador,
   resolverTipoColuna,
   resumirLinhasEstados,
+  textoContagemRankingEstados,
 } from "./ranking-estados";
 import type {
   ColunaOrdemRankingEstados,
@@ -813,6 +815,7 @@ describe("resumirLinhasEstados", () => {
     total: 0,
     pctBrasil: null,
     valor: 0,
+    posicao: 0,
     ...parcial,
   });
 
@@ -1124,5 +1127,113 @@ describe("ordenar por coluna (todas as colunas, asc/desc, desempate, CSV)", () =
         expect(new Set(ufs(r)).size).toBe(3);
       }
     }
+  });
+});
+
+describe("filtrarLinhasRankingEstados / textoContagemRankingEstados", () => {
+  const ranking = montarRankingEstados(dados, estado());
+
+  it("numera posicao 1..N após ordenar", () => {
+    expect(ranking.linhas.length).toBe(27);
+    ranking.linhas.forEach((l, i) => expect(l.posicao).toBe(i + 1));
+  });
+
+  it("busca sem acento e preserva a posição real no ranking", () => {
+    const sc = ranking.linhas.find((l) => l.uf === "SC")!;
+    expect(sc.nome).toMatch(/Santa Catarina/i);
+    expect(sc.posicao).toBeGreaterThan(1);
+
+    const filtradas = filtrarLinhasRankingEstados(
+      ranking.linhas,
+      "santa catarina",
+    );
+    expect(filtradas).toHaveLength(1);
+    expect(filtradas[0]!.uf).toBe("SC");
+    expect(filtradas[0]!.posicao).toBe(sc.posicao);
+
+    const comAcento = filtrarLinhasRankingEstados(ranking.linhas, "São Paulo");
+    const semAcento = filtrarLinhasRankingEstados(ranking.linhas, "sao paulo");
+    expect(comAcento.map((l) => l.uf)).toEqual(semAcento.map((l) => l.uf));
+    expect(semAcento).toHaveLength(1);
+    expect(semAcento[0]!.uf).toBe("SP");
+    expect(semAcento[0]!.posicao).toBe(1);
+  });
+
+  it("filtra por UF (maiúsculas ou minúsculas)", () => {
+    expect(
+      filtrarLinhasRankingEstados(ranking.linhas, "SC").map((l) => l.uf),
+    ).toEqual(["SC"]);
+    expect(
+      filtrarLinhasRankingEstados(ranking.linhas, "pr").map((l) => l.uf),
+    ).toEqual(["PR"]);
+  });
+
+  it("aceita múltiplos termos (ex.: rio grande sul)", () => {
+    const rs = filtrarLinhasRankingEstados(ranking.linhas, "rio grande sul");
+    expect(rs.map((l) => l.uf)).toEqual(["RS"]);
+    expect(
+      filtrarLinhasRankingEstados(ranking.linhas, "rio grande norte").map(
+        (l) => l.uf,
+      ),
+    ).toEqual(["RN"]);
+    expect(
+      filtrarLinhasRankingEstados(ranking.linhas, "santa catarina sc"),
+    ).toHaveLength(1);
+  });
+
+  it("consulta vazia / sem match devolve cópia ou lista vazia", () => {
+    const todas = filtrarLinhasRankingEstados(ranking.linhas, "  ");
+    expect(todas).toEqual(ranking.linhas);
+    expect(todas).not.toBe(ranking.linhas);
+
+    expect(filtrarLinhasRankingEstados(ranking.linhas, "xyzzy-estado")).toEqual(
+      [],
+    );
+    expect(textoContagemRankingEstados(0, ranking.linhas.length, true)).toBe(
+      "Nenhum estado corresponde a este filtro",
+    );
+  });
+
+  it("texto da contagem com e sem filtro", () => {
+    expect(textoContagemRankingEstados(27, 27, false)).toBe("27 estados");
+    expect(textoContagemRankingEstados(1, 1, false)).toBe("1 estado");
+    expect(textoContagemRankingEstados(2, 27, true)).toBe(
+      "Mostrando 2 de 27 estados",
+    );
+    expect(textoContagemRankingEstados(1, 1, true)).toBe(
+      "Mostrando 1 de 1 estado",
+    );
+  });
+
+  it("sincroniza filtro + ordenação + CSV com posição real", () => {
+    const filtradas = filtrarLinhasRankingEstados(ranking.linhas, "santa");
+    expect(filtradas.map((l) => l.uf).sort()).toEqual(["SC"]);
+    const e = estado();
+    const csv = csvRankingEstados({ linhas: filtradas, semValor: [] }, e);
+    const linha = csv.slice(1).trimEnd().split("\r\n")[1]!;
+    expect(linha.startsWith(String(filtradas[0]!.posicao) + ";")).toBe(true);
+    expect(linha.split(";")[1]).toBe("SC");
+
+    const porNome = montarRankingEstados(
+      dados,
+      estado({ ordenarPor: "estado", ordem: "asc" }),
+    );
+    const filtradasNome = filtrarLinhasRankingEstados(porNome.linhas, "rio");
+    expect(filtradasNome.map((l) => l.nome)).toEqual(
+      [...filtradasNome.map((l) => l.nome)].sort((a, b) =>
+        a.localeCompare(b, "pt-BR"),
+      ),
+    );
+    for (const l of filtradasNome) {
+      expect(l.posicao).toBe(
+        porNome.linhas.find((x) => x.uf === l.uf)!.posicao,
+      );
+    }
+  });
+
+  it("não muta a lista original", () => {
+    const orig = ranking.linhas.map((l) => l.uf);
+    filtrarLinhasRankingEstados(ranking.linhas, "SC");
+    expect(ranking.linhas.map((l) => l.uf)).toEqual(orig);
   });
 });

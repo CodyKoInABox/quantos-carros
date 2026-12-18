@@ -57,6 +57,7 @@ import {
   resumirLinhasRanking,
   rotuloEscopo,
   rotuloTipo,
+  textoContagemRankingMunicipios,
 } from "./ranking-municipios";
 import type {
   ColunaOrdemMunicipios,
@@ -280,7 +281,8 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
     '<select id="rm-ordem" aria-label="Ordenar municípios">' +
     opcoesOrdemMunicipios(e, tipos) +
     "</select></label>" +
-    '<input type="search" id="rm-busca" placeholder="Encontrar município…" aria-label="Filtrar municípios no ranking" autocomplete="off" value="' +
+    '<label class="sr-only" for="rm-busca">Filtrar município ou UF</label>' +
+    '<input type="search" id="rm-busca" placeholder="Filtrar município ou UF..." aria-label="Filtrar município ou UF" autocomplete="off" value="' +
     esc(consultaLocal) +
     '" />' +
     (favs.length > 0
@@ -545,18 +547,14 @@ function cabecalhoResultado(
   e: EstadoRankingMunicipios,
   tipos: readonly Tipo[],
 ): string {
-  const total = linhas.length;
   const contagem = filtrado
-    ? "Mostrando " +
-      formatarInteiro(total) +
-      " de " +
-      formatarInteiro(totalRanking) +
-      " municípios (posição mantida no ranking completo)"
-    : "Mostrando " +
-      formatarInteiro(Math.min(n, total)) +
-      " de " +
-      formatarInteiro(total) +
-      " municípios";
+    ? textoContagemRankingMunicipios(
+        linhas.length,
+        linhas.length,
+        totalRanking,
+        true,
+      ) + " (posição mantida no ranking completo)"
+    : textoContagemRankingMunicipios(n, linhas.length, totalRanking, false);
   return (
     '<p class="rm-mostrando">' +
     contagem +
@@ -634,7 +632,7 @@ function acoes(
   links.push(linkVerNoMapaMunicipios(e));
   if (total > 0)
     links.push(
-      '<button type="button" class="cmp-link-cidade rm-csv" data-rm-csv>Baixar CSV (' +
+      '<button type="button" class="cmp-link-cidade rm-csv" data-rm-csv title="Baixar a lista de municípios em CSV (filtro e ordem ativos)">Baixar CSV (' +
         formatarInteiro(total) +
         (total === 1 ? " município" : " municípios") +
         ")</button>",
@@ -868,7 +866,7 @@ export async function renderizarRankingMunicipios(
         const fav = container.querySelector<HTMLInputElement>("#rm-favoritas");
         if (fav) fav.checked = false;
         desenharTabela();
-        busca?.focus();
+        busca?.focus({ preventScroll: true });
       });
       alvo.querySelectorAll<HTMLButtonElement>(".rm-ordenar").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -895,7 +893,7 @@ export async function renderizarRankingMunicipios(
       rotuloDirecaoOrdem(ordemAtiva) +
       "</p></header>" +
       controles(dados, e) +
-      '<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha a ordem ativa.</p>' +
+      '<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>' +
       "<div data-rm-resultado></div>" +
       notas(r, e, dados, extras.periodo);
     desenharTabela();
@@ -968,12 +966,14 @@ export async function renderizarRankingMunicipios(
     });
 
     // Busca e favoritas: só redesenham a tabela (foco em #rm-busca permanece).
-    container
-      .querySelector<HTMLInputElement>("#rm-busca")
-      ?.addEventListener("input", (ev) => {
-        consultaLocal = (ev.target as HTMLInputElement).value;
-        desenharTabela();
-      });
+    const aoBuscar = () => {
+      const busca = container.querySelector<HTMLInputElement>("#rm-busca");
+      consultaLocal = busca?.value ?? "";
+      desenharTabela();
+    };
+    const campoBusca = container.querySelector<HTMLInputElement>("#rm-busca");
+    campoBusca?.addEventListener("input", aoBuscar);
+    campoBusca?.addEventListener("search", aoBuscar);
     container
       .querySelector<HTMLInputElement>("#rm-favoritas")
       ?.addEventListener("change", (ev) => {
