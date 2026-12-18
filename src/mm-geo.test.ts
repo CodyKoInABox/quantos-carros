@@ -12,6 +12,7 @@ import {
   ehColunaOrdemCidadesMM,
   ehColunaOrdemGeoMM,
   ehColunaOrdemModelosMM,
+  filtrarCidadesMM,
   linkCompararTopCidadesMM,
   linkCompararTopEstadosMM,
   linkCompararTopModelos,
@@ -46,6 +47,7 @@ import {
   rotuloCompararTopModelos,
   rotuloCompararTopRegioesMM,
   somarCidades,
+  textoContagemCidadesMM,
   valorBarraGeoMM,
   valorBarraGrupoMM,
   valorBarraRegiaoMM,
@@ -1230,6 +1232,129 @@ describe("ordenarCidadesMM / proximaOrdemCidadesMM", () => {
     );
     expect(csvLinhas[1]).toBe("Fortaleza;CE;100;20,0;25,0");
     expect(csvLinhas[4]).toBe("Alta Floresta D'Oeste;RO;40;;50,0");
+  });
+});
+
+describe("filtrarCidadesMM / textoContagemCidadesMM", () => {
+  const linhas: LinhaCidadeMM[] = [
+    {
+      id: "4106902",
+      nome: "Curitiba",
+      uf: "PR",
+      qtd: 90,
+      porMil: 9,
+      pct: 0.18,
+    },
+    {
+      id: "3550308",
+      nome: "São Paulo",
+      uf: "SP",
+      qtd: 100,
+      porMil: 10,
+      pct: 0.2,
+    },
+    {
+      id: "4205407",
+      nome: "Florianópolis",
+      uf: "SC",
+      qtd: 50,
+      porMil: 12,
+      pct: 0.1,
+    },
+    {
+      id: "4209102",
+      nome: "Joinville",
+      uf: "SC",
+      qtd: 70,
+      porMil: 8,
+      pct: 0.14,
+    },
+    {
+      id: "4314902",
+      nome: "Porto Alegre",
+      uf: "RS",
+      qtd: 60,
+      porMil: 7,
+      pct: 0.12,
+    },
+  ];
+
+  const nomes = (lista: readonly LinhaCidadeMM[]) => lista.map((l) => l.nome);
+
+  it("texto vazio devolve cópia rasa de todas as cidades", () => {
+    const out = filtrarCidadesMM(linhas, "  ");
+    expect(nomes(out)).toEqual(nomes(linhas));
+    expect(out).not.toBe(linhas);
+  });
+
+  it("filtra por nome sem acento e sem maiúsculas", () => {
+    expect(nomes(filtrarCidadesMM(linhas, "SAO PAULO"))).toEqual(["São Paulo"]);
+    expect(nomes(filtrarCidadesMM(linhas, "florianopolis"))).toEqual([
+      "Florianópolis",
+    ]);
+    expect(nomes(filtrarCidadesMM(linhas, "Curítiba"))).toEqual(["Curitiba"]);
+  });
+
+  it("filtra só pela UF", () => {
+    expect(nomes(filtrarCidadesMM(linhas, "SC"))).toEqual([
+      "Florianópolis",
+      "Joinville",
+    ]);
+    expect(nomes(filtrarCidadesMM(linhas, "pr"))).toEqual(["Curitiba"]);
+  });
+
+  it("aceita combinação cidade + UF", () => {
+    expect(nomes(filtrarCidadesMM(linhas, "Curitiba PR"))).toEqual([
+      "Curitiba",
+    ]);
+    expect(nomes(filtrarCidadesMM(linhas, "joinville sc"))).toEqual([
+      "Joinville",
+    ]);
+    expect(filtrarCidadesMM(linhas, "Curitiba SC")).toEqual([]);
+  });
+
+  it("resultado vazio quando nada casa", () => {
+    expect(filtrarCidadesMM(linhas, "xyzzy")).toEqual([]);
+    expect(textoContagemCidadesMM(0, linhas.length, true)).toBe(
+      "Nenhuma cidade corresponde a este filtro",
+    );
+  });
+
+  it("texto da contagem com e sem filtro", () => {
+    expect(textoContagemCidadesMM(5, 5, false)).toBe("5 no total");
+    expect(textoContagemCidadesMM(2, 5, true)).toBe("Mostrando 2 de 5 cidades");
+    expect(textoContagemCidadesMM(1, 1, true)).toBe("Mostrando 1 de 1 cidade");
+  });
+
+  it("sincroniza filtro + ordenação + CSV na ordem ativa", () => {
+    const filtradas = filtrarCidadesMM(linhas, "SC");
+    const ordenadas = ordenarCidadesMM(filtradas, {
+      coluna: "qtd",
+      direcao: "desc",
+    });
+    expect(nomes(ordenadas)).toEqual(["Joinville", "Florianópolis"]);
+    const csv = csvCidadesMM(ordenadas);
+    const rows = csv.slice(1).trimEnd().split("\r\n");
+    expect(rows[0]).toBe("Município;UF;Veículos;Por 1.000 hab.;% da frota");
+    expect(rows[1]).toBe("Joinville;SC;70;8,0;14,0");
+    expect(rows[2]).toBe("Florianópolis;SC;50;12,0;10,0");
+    expect(rows).toHaveLength(3);
+
+    const porNome = ordenarCidadesMM(filtradas, {
+      coluna: "nome",
+      direcao: "asc",
+    });
+    expect(nomes(porNome)).toEqual(["Florianópolis", "Joinville"]);
+    const csvNome = csvCidadesMM(porNome);
+    expect(csvNome.slice(1).trimEnd().split("\r\n")[1]).toBe(
+      "Florianópolis;SC;50;12,0;10,0",
+    );
+  });
+
+  it("não muta a lista original", () => {
+    const orig = nomes(linhas);
+    filtrarCidadesMM(linhas, "SC");
+    expect(nomes(linhas)).toEqual(orig);
   });
 });
 

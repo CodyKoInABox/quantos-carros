@@ -1,5 +1,6 @@
 /** Agregações geográficas (município → UF → região → Brasil) para marcas e modelos. Puras. */
 
+import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import {
   hashCompararEstados,
@@ -271,6 +272,40 @@ const COLUNAS_CSV_CIDADES_MM = [
   "Por 1.000 hab.",
   "% da frota",
 ] as const;
+
+/**
+ * Filtro instantâneo por município e/ou UF (lista "Ver todas as N cidades").
+ * Insensível a maiúsculas e acentos (NFD). Casa nome, sigla ou combinações
+ * como `"Curitiba PR"` / `"SC"`. Texto vazio = tudo (cópia rasa).
+ */
+export function filtrarCidadesMM<T extends { nome: string; uf: string }>(
+  linhas: readonly T[],
+  texto: string,
+): T[] {
+  const q = normalizar(texto);
+  if (!q) return [...linhas];
+  return linhas.filter((l) => normalizar(`${l.nome} ${l.uf}`).includes(q));
+}
+
+/**
+ * Contagem ao vivo da lista completa de cidades.
+ * Com filtro ativo: `"Mostrando X de Y cidades"`; sem matches: mensagem clara;
+ * sem filtro: `"Y no total"`.
+ */
+export function textoContagemCidadesMM(
+  filtrados: number,
+  total: number,
+  filtrando: boolean,
+): string {
+  const n = (x: number) => x.toLocaleString("pt-BR");
+  if (filtrando && filtrados === 0)
+    return "Nenhuma cidade corresponde a este filtro";
+  if (filtrando) {
+    const rotulo = total === 1 ? "cidade" : "cidades";
+    return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
+  }
+  return `${n(total)} no total`;
+}
 
 /**
  * CSV da lista completa de cidades (UTF-8 com BOM, separador `;`).
