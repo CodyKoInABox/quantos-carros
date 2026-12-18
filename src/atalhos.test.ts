@@ -16,6 +16,7 @@ import {
   deveFocarFiltroTabela,
   deveSortearCidadeAleatoria,
   ehCampoDeTexto,
+  ehFiltroTabela,
   escolherAleatorio,
   filtroTabelaVisivel,
   focarFiltroTabela,
@@ -23,6 +24,7 @@ import {
   markupAjudaAtalhos,
   processarAcordeG,
   rotaDoAcordeG,
+  tratarEscFiltroTabela,
 } from "./atalhos";
 import { acionarCopiarResumo, botaoCopiarResumoVisivel } from "./copiar-resumo";
 import { acionarBaixarCsv, botaoBaixarCsvVisivel } from "./csv";
@@ -580,6 +582,87 @@ describe("atalho f (focar filtro da tabela)", () => {
     expect(filtroTabelaVisivel(docVazio, buscaGlobal)).toBe(null);
     expect(() => focarFiltroTabela(docVazio, buscaGlobal)).not.toThrow();
   });
+
+  it("reconhece filtro de tabela e exclui busca global / combobox", () => {
+    const buscaTopo = inputFiltro({ id: "busca-cidades", role: "combobox" });
+    const combobox = inputFiltro({ id: "cmp-busca", role: "combobox" });
+    const filtro = inputFiltro({ id: "rm-busca" });
+    const buscaGlobal = {
+      contains(el: unknown) {
+        return el === buscaTopo;
+      },
+    } as unknown as HTMLElement;
+
+    expect(ehFiltroTabela(filtro as unknown as Element, buscaGlobal)).toBe(
+      true,
+    );
+    expect(ehFiltroTabela(buscaTopo as unknown as Element, buscaGlobal)).toBe(
+      false,
+    );
+    expect(ehFiltroTabela(combobox as unknown as Element, buscaGlobal)).toBe(
+      false,
+    );
+    expect(ehFiltroTabela(null, buscaGlobal)).toBe(false);
+    expect(
+      ehFiltroTabela({ tagName: "DIV" } as unknown as Element, buscaGlobal),
+    ).toBe(false);
+  });
+});
+
+describe("Esc no filtro de tabela", () => {
+  function filtroComValor(valor: string) {
+    return {
+      tagName: "INPUT",
+      type: "search",
+      value: valor,
+      disabled: false,
+      blur: vi.fn(),
+      dispatchEvent: vi.fn(),
+      getAttribute() {
+        return null;
+      },
+    };
+  }
+
+  it("com texto limpa o valor, dispara input e mantém o foco", () => {
+    const filtro = filtroComValor("sp");
+    expect(tratarEscFiltroTabela({ key: "Escape" }, filtro as never)).toBe(
+      true,
+    );
+    expect(filtro.value).toBe("");
+    expect(filtro.dispatchEvent).toHaveBeenCalledTimes(1);
+    const ev = filtro.dispatchEvent.mock.calls[0]![0] as Event;
+    expect(ev.type).toBe("input");
+    expect(ev.bubbles).toBe(true);
+    expect(filtro.blur).not.toHaveBeenCalled();
+  });
+
+  it("vazio chama blur()", () => {
+    const filtro = filtroComValor("");
+    expect(tratarEscFiltroTabela({ key: "Escape" }, filtro as never)).toBe(
+      true,
+    );
+    expect(filtro.blur).toHaveBeenCalledTimes(1);
+    expect(filtro.dispatchEvent).not.toHaveBeenCalled();
+  });
+
+  it("ignora outras teclas, modificadores e Esc já tratado", () => {
+    const filtro = filtroComValor("x");
+    expect(tratarEscFiltroTabela({ key: "Enter" }, filtro as never)).toBe(
+      false,
+    );
+    expect(
+      tratarEscFiltroTabela(
+        { key: "Escape", defaultPrevented: true },
+        filtro as never,
+      ),
+    ).toBe(false);
+    expect(
+      tratarEscFiltroTabela({ key: "Escape", ctrlKey: true }, filtro as never),
+    ).toBe(false);
+    expect(filtro.value).toBe("x");
+    expect(filtro.blur).not.toHaveBeenCalled();
+  });
 });
 
 describe("markup da ajuda", () => {
@@ -593,6 +676,7 @@ describe("markup da ajuda", () => {
     expect(html).toContain("<kbd>f</kbd>");
     expect(html).toContain("Focar filtro da tabela atual");
     expect(html).toContain("<kbd>Esc</kbd>");
+    expect(html).toContain("Limpar filtro, fechar busca, painel ou janela");
     expect(html).toContain("<kbd>?</kbd>");
     expect(html).toContain("<kbd>a</kbd>");
     expect(html).toContain("Cidade aleatória no mapa");
@@ -677,11 +761,17 @@ function docAtalhos() {
 
   const input = {
     tagName: "INPUT",
+    type: "search",
+    value: "",
     focus: vi.fn(),
     select: vi.fn(),
     blur: vi.fn(),
+    dispatchEvent: vi.fn(),
     setAttribute: vi.fn(),
     removeAttribute: vi.fn(),
+    getAttribute(nome: string) {
+      return nome === "role" ? "combobox" : null;
+    },
   };
 
   const lista = { hidden: true, tagName: "DIV" };
@@ -1209,6 +1299,75 @@ describe("ligarAtalhos (integração)", () => {
     ctx.dispararKey({ key: "Escape" });
     expect(ctx.lista.hidden).toBe(true);
     expect(ctx.input.blur).toHaveBeenCalled();
+  });
+
+  it("Esc no filtro de tabela limpa texto ou tira o foco; não intercepta a busca global", () => {
+    const ctx = docAtalhos();
+    const filtro = {
+      tagName: "INPUT",
+      type: "search",
+      value: "são paulo",
+      disabled: false,
+      focus: vi.fn(),
+      select: vi.fn(),
+      blur: vi.fn(),
+      dispatchEvent: vi.fn(),
+      scrollIntoView: vi.fn(),
+      getAttribute() {
+        return null;
+      },
+      closest() {
+        return null;
+      },
+      getClientRects() {
+        return [{ width: 1, height: 1 }];
+      },
+    };
+    ctx.setFiltrosTabela([filtro]);
+    ligarAtalhos({ busca: ctx.busca, raizAjuda: ctx.doc.body }, ctx.doc);
+
+    // Com texto: limpa, dispara input, mantém foco.
+    const evLimpa = ctx.dispararKey({ key: "Escape" }, filtro);
+    expect(evLimpa.preventDefault).toHaveBeenCalled();
+    expect(filtro.value).toBe("");
+    expect(filtro.dispatchEvent).toHaveBeenCalledTimes(1);
+    const inputEv = filtro.dispatchEvent.mock.calls[0]![0] as Event;
+    expect(inputEv.type).toBe("input");
+    expect(inputEv.bubbles).toBe(true);
+    expect(filtro.blur).not.toHaveBeenCalled();
+
+    // Vazio: blur.
+    filtro.dispatchEvent.mockClear();
+    const evBlur = ctx.dispararKey({ key: "Escape" }, filtro);
+    expect(evBlur.preventDefault).toHaveBeenCalled();
+    expect(filtro.blur).toHaveBeenCalledTimes(1);
+    expect(filtro.dispatchEvent).not.toHaveBeenCalled();
+
+    // Busca global `/`: Esc não limpa pelo filtro — fecha a lista e tira o foco.
+    ctx.lista.hidden = false;
+    ctx.input.value = "rio";
+    ctx.input.dispatchEvent.mockClear();
+    ctx.input.blur.mockClear();
+    ctx.setAtivo(ctx.input as unknown as HTMLElement);
+    const evBusca = ctx.dispararKey({ key: "Escape" }, ctx.input);
+    expect(ctx.lista.hidden).toBe(true);
+    expect(ctx.input.blur).toHaveBeenCalled();
+    expect(ctx.input.value).toBe("rio");
+    expect(ctx.input.dispatchEvent).not.toHaveBeenCalled();
+    expect(evBusca.preventDefault).not.toHaveBeenCalled();
+
+    // Com o modal `?` aberto, Esc fecha a ajuda (prioridade) sem limpar o filtro.
+    filtro.value = "abc";
+    filtro.blur.mockClear();
+    filtro.dispatchEvent.mockClear();
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(true);
+    const evModal = ctx.dispararKey({ key: "Escape" }, filtro);
+    expect(ctx.dialog.open).toBe(false);
+    expect(evModal.preventDefault).toHaveBeenCalled();
+    expect(filtro.value).toBe("abc");
+    expect(filtro.blur).not.toHaveBeenCalled();
+    expect(filtro.dispatchEvent).not.toHaveBeenCalled();
   });
 
   it("foca o filtro de tabela com f e ignora busca global, ocultos e campos", () => {

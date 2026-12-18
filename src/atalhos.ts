@@ -1,7 +1,8 @@
 /**
  * Atalhos de teclado:
  * "/" foca a busca do topo, "f" foca o filtro de tabela da página,
- * "Esc" fecha listas/painéis/ajuda, "?" abre a ajuda,
+ * "Esc" limpa o filtro de tabela (ou tira o foco se já estiver vazio),
+ * fecha listas/painéis/ajuda, "?" abre a ajuda,
  * "g" + tecla navega entre páginas,
  * "a" sorteia uma cidade no mapa (quando ligado),
  * "t" alterna o tema claro/escuro, "l" copia o link da página,
@@ -201,6 +202,30 @@ export function deveFocarFiltroTabela(
 }
 
 /**
+ * Verdadeiro se `el` é um `input[type="search"]` de filtro de tabela.
+ * Exclui a busca global do cabeçalho e comboboxes de seleção (mapa / comparar).
+ */
+export function ehFiltroTabela(
+  el: Element | null | undefined,
+  buscaGlobal: HTMLElement,
+): el is HTMLInputElement {
+  if (!el) return false;
+  const tag = ((el as HTMLElement).tagName ?? "").toUpperCase();
+  if (tag !== "INPUT") return false;
+  const input = el as HTMLInputElement;
+  if (input.type !== "search") return false;
+  if (buscaGlobal.contains(input)) return false;
+  if (input.disabled) return false;
+  if (
+    typeof input.getAttribute === "function" &&
+    input.getAttribute("role") === "combobox"
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
  * Primeiro `input[type="search"]` de filtro de tabela visível e habilitado.
  * Ignora a busca global do cabeçalho (`buscaGlobal`) e comboboxes de seleção
  * (mapa / comparar), que já usam "/" ou são pickers — não filtros de tabela.
@@ -212,13 +237,32 @@ export function filtroTabelaVisivel(
   for (const el of doc.querySelectorAll<HTMLInputElement>(
     'input[type="search"]',
   )) {
-    if (buscaGlobal.contains(el)) continue;
-    if (el.disabled) continue;
-    if (el.getAttribute("role") === "combobox") continue;
+    if (!ehFiltroTabela(el, buscaGlobal)) continue;
     if (!elementoVisivel(el)) continue;
     return el;
   }
   return null;
+}
+
+/**
+ * Esc no filtro de tabela: com texto, limpa e dispara `input` (mantém o foco);
+ * vazio, remove o foco. Devolve `true` se tratou (chame `preventDefault`).
+ * Padroniza Chrome/Firefox/Safari — Firefox/Safari não limpam `type="search"`
+ * no Esc de forma uniforme.
+ */
+export function tratarEscFiltroTabela(
+  ev: TeclaAtalho,
+  filtro: HTMLInputElement,
+): boolean {
+  if (ev.key !== "Escape" || ev.defaultPrevented) return false;
+  if (temModificadorAtalho(ev)) return false;
+  if (filtro.value) {
+    filtro.value = "";
+    filtro.dispatchEvent(new Event("input", { bubbles: true }));
+  } else {
+    filtro.blur();
+  }
+  return true;
 }
 
 /**
@@ -320,7 +364,7 @@ const LINHAS_AJUDA: ReadonlyArray<{
 }> = [
   { teclas: ["/"], texto: "Focar a busca" },
   { teclas: ["f"], texto: "Focar filtro da tabela atual" },
-  { teclas: ["Esc"], texto: "Fechar busca, painel ou janela" },
+  { teclas: ["Esc"], texto: "Limpar filtro, fechar busca, painel ou janela" },
   { teclas: ["?"], texto: "Mostrar ou ocultar esta ajuda" },
   { teclas: ["a"], texto: "Cidade aleatória no mapa" },
   { teclas: ["t"], texto: "Alternar tema claro/escuro" },
@@ -631,6 +675,16 @@ export function ligarAtalhos(
     // Com a ajuda aberta, o Esc do dialog nativo fecha; não propaga para busca/painel.
     if (ev.key === "Escape" && ajudaAberta()) {
       fecharAjuda();
+      ev.preventDefault();
+      return;
+    }
+
+    // Esc no filtro de tabela (não a busca global): limpa o texto ou tira o foco.
+    if (
+      alvo &&
+      ehFiltroTabela(alvo, opcoes.busca) &&
+      tratarEscFiltroTabela(ev, alvo)
+    ) {
       ev.preventDefault();
       return;
     }
