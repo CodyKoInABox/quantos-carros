@@ -1734,3 +1734,227 @@ describe("Perfil da frota: tabela Potência (#/estado e #/regiao)", () => {
     expect([...dims]).toEqual(["Combustível", "Cor", "Idade"]);
   });
 });
+
+describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)", () => {
+  const meta = JSON.parse(
+    readFileSync(
+      new URL("../public/data/dim/meta.json", import.meta.url),
+      "utf8",
+    ),
+  ) as MetaDim;
+  const nac = JSON.parse(
+    readFileSync(
+      new URL("../public/data/dim/nacional.json", import.meta.url),
+      "utf8",
+    ),
+  ) as NacionalDim;
+  const br = decodificarDimensoes(meta, nac.brasil);
+  const lugares: {
+    nome: string;
+    lugar: Lugar;
+    bruto: (typeof nac.ufs)[string];
+    coluna: string;
+  }[] = [
+    {
+      nome: "estado SP",
+      lugar: lugarEstado("SP", { SP: "São Paulo" }),
+      bruto: nac.ufs.SP!,
+      coluna: "Estado",
+    },
+    {
+      nome: "região Sudeste",
+      lugar: lugarRegiao(regiaoPorSlug("sudeste")!),
+      bruto: nac.regioes.Sudeste!,
+      coluna: "Região",
+    },
+  ];
+  // Mesma formatação das tabelas do perfil (pct com 1 casa, 2 casas abaixo de 1%).
+  const pctTxt = (v: number) => pct(v, 100);
+  const NOTA_RESTR =
+    'Um veículo pode ter mais de uma restrição. As porcentagens usam a frota como base; "Sem restrição" não é mostrada.';
+  const blocoDe = (html: string, titulo: string) =>
+    html.split("<h4>" + titulo + "</h4>")[1]?.split("</table>")[0] ?? "";
+  const linhasDe = (bloco: string) =>
+    bloco
+      .split("<tr>")
+      .slice(2)
+      .map((tr) => {
+        const celulas = [
+          ...tr.matchAll(/<(?:th|td)\b[^>]*>(.*?)<\/(?:th|td)>/g),
+        ];
+        return [
+          celulas[0]?.[1],
+          celulas[1]?.[1],
+          celulas[2]?.[1],
+          celulas[3]?.[1],
+        ];
+      });
+  const ranking = (
+    cats: { slug: string; rotulo: string }[],
+    vals: Map<string, number>,
+    excluir: string[],
+    n: number,
+  ) =>
+    cats
+      .filter((c) => !excluir.includes(c.slug) && (vals.get(c.slug) ?? 0) > 0)
+      .sort(
+        (a, b) =>
+          (vals.get(b.slug) ?? 0) - (vals.get(a.slug) ?? 0) ||
+          a.rotulo.localeCompare(b.rotulo, "pt-BR"),
+      )
+      .slice(0, n);
+  const somaMapa = (m: Map<string, number> | undefined) =>
+    m ? [...m.values()].reduce((a, b) => a + b, 0) : 0;
+  const barrasDuplas = (bloco: string) => {
+    for (const tr of bloco.split("<tr>").slice(2))
+      expect(tr.split("lug-barra lug-barra-br").length).toBe(2);
+  };
+
+  for (const { nome, lugar, bruto, coluna } of lugares) {
+    describe(nome, () => {
+      const local = decodificarDimensoes(meta, bruto);
+      const frota = frotaDe(lugar);
+      const html = secaoPerfil(lugar, meta, local, br, frota);
+      const titulos = [...html.matchAll(/<h4>([^<]+)<\/h4>/g)].map((m) => m[1]);
+
+      it('título da seção: "Perfil da frota"', () => {
+        expect(html).toContain("<h3>Perfil da frota</h3>");
+        expect(html).not.toContain("Perfil da frota: combustível, cor e idade");
+      });
+
+      it("mostra as 7 tabelas na ordem de #/brasil", () => {
+        expect(titulos).toEqual([
+          "Combustível",
+          "Cor",
+          "Idade (ano de fabricação)",
+          "Potência",
+          "Espécie",
+          "Eixos",
+          "Restrições",
+        ]);
+      });
+
+      it("Espécie: ranking com os valores reais e a comparação com o Brasil", () => {
+        const cats = meta.dimensoes.especie?.categorias ?? [];
+        const vals = local!.categorias.especie!;
+        const valsBr = br!.categorias.especie!;
+        const total = somaMapa(vals);
+        const totalBr = somaMapa(valsBr);
+        const bloco = blocoDe(html, "Espécie");
+        const linhas = linhasDe(bloco);
+        const esperadas = ranking(cats, vals, [], 10);
+        expect(linhas.length).toBe(esperadas.length);
+        expect(linhas.map((l) => l[0])).toEqual(esperadas.map((c) => c.rotulo));
+        expect(linhas[0]?.[0]).toBe("Passageiro");
+        expect(bloco).toContain(
+          '<th scope="col" class="num">' + coluna + "</th>",
+        );
+        expect(bloco).toContain('<th scope="col" class="num">Brasil</th>');
+        for (const [rotulo, pLocal, pBr, qtd] of linhas) {
+          const slug = cats.find((c) => c.rotulo === rotulo)!.slug;
+          expect(qtd).toBe(formatarInteiro(vals.get(slug) ?? 0));
+          expect(pLocal).toBe(pctTxt(((vals.get(slug) ?? 0) / total) * 100));
+          expect(pBr).toBe(pctTxt(((valsBr.get(slug) ?? 0) / totalBr) * 100));
+        }
+        barrasDuplas(bloco);
+      });
+
+      it('Restrições: sem "Sem restrição", porcentagens sobre a frota total (local e Brasil)', () => {
+        const cats = meta.dimensoes.restricao?.categorias ?? [];
+        const vals = local!.categorias.restricao!;
+        const valsBr = br!.categorias.restricao!;
+        const bloco = blocoDe(html, "Restrições");
+        const linhas = linhasDe(bloco);
+        const esperadas = ranking(cats, vals, ["sem-restricao"], 8);
+        expect(frota.local).toBeGreaterThan(0);
+        expect(frota.br).toBeGreaterThan(frota.local);
+        // A frota total difere da soma das restrições (um veículo pode ter mais de uma).
+        expect(somaMapa(vals)).toBeGreaterThan(frota.local);
+        expect(linhas.length).toBe(esperadas.length);
+        expect(linhas.map((l) => l[0])).toEqual(esperadas.map((c) => c.rotulo));
+        expect(linhas[0]?.[0]).toBe("Alienação fiduciária");
+        // Diferente da base "soma das restrições".
+        const primeira = esperadas[0]!.slug;
+        expect(linhas[0]?.[1]).not.toBe(
+          pctTxt(((vals.get(primeira) ?? 0) / somaMapa(vals)) * 100),
+        );
+        expect(bloco).not.toContain("Sem restrição");
+        expect(bloco).toContain(
+          '<th scope="col" class="num">' + coluna + "</th>",
+        );
+        expect(bloco).toContain('<th scope="col" class="num">Brasil</th>');
+        for (const [rotulo, pLocal, pBr, qtd] of linhas) {
+          const slug = cats.find((c) => c.rotulo === rotulo)!.slug;
+          expect(qtd).toBe(formatarInteiro(vals.get(slug) ?? 0));
+          expect(pLocal).toBe(
+            pctTxt(((vals.get(slug) ?? 0) / frota.local) * 100),
+          );
+          expect(pBr).toBe(pctTxt(((valsBr.get(slug) ?? 0) / frota.br) * 100));
+        }
+        barrasDuplas(bloco);
+      });
+
+      it("nota de Restrições igual à de #/brasil, logo depois da tabela", () => {
+        const depois = html.split("<h4>Restrições</h4>")[1] ?? "";
+        const nota = depois.indexOf('<p class="nota">' + NOTA_RESTR + "</p>");
+        expect(nota).toBeGreaterThan(depois.indexOf("</table>"));
+        expect(nota).toBeLessThan(depois.indexOf("lug-legenda-barras"));
+      });
+
+      it("layout: Espécie | Eixos numa linha e Restrições na linha seguinte, antes da legenda", () => {
+        const pot = html.indexOf("<h4>Potência</h4>");
+        const especie = html.indexOf("<h4>Espécie</h4>");
+        const eixos = html.indexOf("<h4>Eixos</h4>");
+        const restr = html.indexOf("<h4>Restrições</h4>");
+        const legenda = html.indexOf("lug-legenda-barras");
+        expect(especie).toBeGreaterThan(pot);
+        expect(eixos).toBeGreaterThan(especie);
+        expect(restr).toBeGreaterThan(eixos);
+        expect(legenda).toBeGreaterThan(restr);
+        expect(html.slice(pot, especie)).toContain(
+          '</div><div class="pagina-colunas">',
+        );
+        expect(html.slice(especie, eixos)).not.toContain(
+          '<div class="pagina-colunas">',
+        );
+        expect(html.slice(eixos, restr)).toContain(
+          '</div><div class="pagina-colunas">',
+        );
+        expect(html.slice(restr, legenda)).not.toContain(
+          '<div class="pagina-colunas">',
+        );
+        expect(html.split('<div class="pagina-colunas">').length - 1).toBe(4);
+      });
+
+      it("sem dados de perfil: mensagem e nenhuma tabela", () => {
+        const vazio = secaoPerfil(lugar, meta, null, br, frota);
+        expect(vazio).toContain("Sem dados de perfil para este lugar.");
+        expect(vazio).toContain("<h3>Perfil da frota</h3>");
+        expect(vazio).not.toContain("<h4>Espécie</h4>");
+        expect(vazio).not.toContain("<h4>Restrições</h4>");
+      });
+    });
+  }
+
+  it("Espécie oculta categorias zeradas, mantendo o ranking", () => {
+    const sp = decodificarDimensoes(meta, nac.ufs.SP!)!;
+    const especie = new Map(sp.categorias.especie!);
+    especie.set("colecao", 0);
+    const local = { ...sp, categorias: { ...sp.categorias, especie } };
+    const html = secaoPerfil(
+      lugares[0]!.lugar,
+      meta,
+      local,
+      br,
+      frotaDe(lugares[0]!.lugar),
+    );
+    const rotulos = linhasDe(blocoDe(html, "Espécie")).map((l) => l[0]);
+    expect(rotulos).not.toContain("Coleção");
+    expect(rotulos[0]).toBe("Passageiro");
+  });
+
+  it("CSV do perfil (#/estado e #/regiao) continua com combustível, cor e idade", () => {
+    const dims = new Set(linhasPerfilFrotaCsv(meta, br).map((l) => l.dimensao));
+    expect([...dims]).toEqual(["Combustível", "Cor", "Idade"]);
+  });
+});
