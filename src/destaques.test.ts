@@ -117,6 +117,8 @@ import {
   SLUGS_DIESEL_GAS_NATURAL,
   SLUG_CELULA_COMBUSTIVEL,
   SLUGS_CELULA_COMBUSTIVEL,
+  SLUG_ETANOL_ELETRICO,
+  SLUGS_ETANOL_ELETRICO,
   SLUG_HIBRIDO_PLUG_IN,
   SLUGS_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -596,7 +598,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     const porTema = contagemCartoesPorTema();
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
-    expect(porTema.combustivel).toBe(25); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, álcool / gás natural, diesel + GNV, gasogênio, GNL, diesel / gás natural, célula de combustível, predominante
+    expect(porTema.combustivel).toBe(26); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, álcool / gás natural, diesel + GNV, gasogênio, GNL, diesel / gás natural, célula de combustível, etanol / elétrico, predominante
     expect(porTema["perfil-restricoes"]).toBe(48); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
@@ -636,6 +638,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "gas-natural-liquefeito",
       "diesel-gas-natural-combustivel",
       "celula-combustivel",
+      "etanol-eletrico",
       "alta-potencia",
       "potencia-acima-500",
       "potencia-301-500",
@@ -936,6 +939,7 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
       "diesel-eletrico",
       "eletrico-fonte-externa",
       "eletrico-fonte-interna",
+      "etanol-eletrico",
     ]);
     const frota = filtrarCartoesPorBusca("frota-motorizacao", "eletrico", d);
     expect(frota).toEqual([]);
@@ -6383,6 +6387,221 @@ describe("cartão célula de combustível (%)", () => {
       ),
     ).toBe(
       "/quantos-carros/?dim=combustivel&valor=celula-combustivel&metrica=pct&uf=SP",
+    );
+  });
+});
+
+describe("cartão etanol / elétrico (%)", () => {
+  it("slug e rótulo etanol-eletrico no meta.json", () => {
+    expect(SLUG_ETANOL_ELETRICO).toBe("etanol-eletrico");
+    expect(SLUGS_ETANOL_ELETRICO).toEqual([SLUG_ETANOL_ELETRICO]);
+    expect(categoriasComb).toContain(SLUG_ETANOL_ELETRICO);
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find(
+        (c) => c.slug === SLUG_ETANOL_ELETRICO,
+      )?.rotulo,
+    ).toBe("Etanol / Elétrico (híbrido)");
+    // Categoria própria: distinta das demais categorias de combustível.
+    expect(SLUG_ETANOL_ELETRICO).not.toBe("eletrico");
+    expect(SLUG_ETANOL_ELETRICO).not.toBe("alcool");
+    expect(SLUG_ETANOL_ELETRICO).not.toBe("gasolina-alcool-eletrico");
+    expect(SLUG_ETANOL_ELETRICO).not.toBe("celula-combustivel");
+  });
+
+  it("etanol / elétrico (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão combustível", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.etanolEletrico.length).toBe(3);
+    for (const l of d.etanolEletrico) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThanOrEqual(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.etanolEletrico.length; i++)
+      expect(d.etanolEletrico[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.etanolEletrico[i]!.valor,
+      );
+
+    // Mesmo critério dos cartões de slug único (diesel / flex / etanol / gasolina / gás metano).
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ETANOL_ELETRICO,
+      3,
+    );
+    expect(d.etanolEletrico.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    // Santo André (SP): % = etanol-eletrico / soma de todas as categorias da linha.
+    const iSa = combustivelMapa.municipios.indexOf(3547809);
+    expect(iSa).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iSa]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iEt = categoriasComb.indexOf(SLUG_ETANOL_ELETRICO);
+    expect(iEt).toBeGreaterThanOrEqual(0);
+    expect(linha[iEt]!).toBeGreaterThan(0);
+    const esperado = ((linha[iEt] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ETANOL_ELETRICO,
+    );
+    expect(m.get("3547809")).toBeCloseTo(esperado, 9);
+
+    // Líder nacional: Santo André (SP). Categoria rara: só Santo André (SP)
+    // e Rio de Janeiro (RJ) têm veículos etanol / elétrico, então o 3º lugar
+    // do top 3 é 0% (desempate alfabético), como nos demais cartões de slug único.
+    expect(d.etanolEletrico[0]!.codigo).toBe("3547809");
+    expect(d.etanolEletrico[0]!.nome).toBe("Santo André");
+    expect(d.etanolEletrico[1]!.codigo).toBe("3304557");
+    expect(d.etanolEletrico[1]!.nome).toBe("Rio de Janeiro");
+    expect(d.etanolEletrico[0]!.valor).toBeGreaterThan(
+      d.etanolEletrico[1]!.valor,
+    );
+    expect(d.etanolEletrico[1]!.valor).toBeGreaterThan(0);
+    expect(d.etanolEletrico[2]!.valor).toBe(0);
+  });
+
+  it("etanol / elétrico respeita recorte por UF e região", () => {
+    const sp = montarDestaques(dados, extras, { regiao: null, uf: "SP" });
+    expect(sp.etanolEletrico.length).toBeGreaterThan(0);
+    expect(sp.etanolEletrico[0]!.codigo).toBe("3547809");
+    for (const l of sp.etanolEletrico) {
+      expect(l.uf).toBe("SP");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsSe = new Set(REGIOES.find((r) => r.slug === "sudeste")!.ufs);
+    const se = montarDestaques(dados, extras, {
+      regiao: "sudeste",
+      uf: null,
+    });
+    expect(se.etanolEletrico.length).toBeGreaterThan(0);
+    expect(se.etanolEletrico[0]!.codigo).toBe("3547809");
+    for (const l of se.etanolEletrico) {
+      expect(ufsSe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível, etanol / elétrico fica vazio", () => {
+    const d = montarDestaques(dados, { historico });
+    expect(d.etanolEletrico).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top etanol / elétrico", () => {
+    const h = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ETANOL_ELETRICO,
+      20,
+    );
+    expect(h.length).toBeGreaterThan(0);
+    for (const l of h) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("cartão etanol / elétrico entra em combustivel depois de celula-combustivel e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("etanol-eletrico", "combustivel")).toBe(true);
+    expect(cartaoPertenceAoTema("etanol-eletrico", "perfil-restricoes")).toBe(
+      false,
+    );
+    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(ids.indexOf("etanol-eletrico")).toBe(
+      ids.indexOf("celula-combustivel") + 1,
+    );
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "etanol eletrico",
+      "etanol elétrico",
+      "etanol/eletrico",
+      "etanol/elétrico",
+      "etanol / elétrico",
+      "etanol eletrico hibrido",
+      "etanol elétrico híbrido",
+      "eletrico etanol",
+      "elétrico etanol",
+      "combustivel",
+      "combustível",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "etanol-eletrico",
+      );
+      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+        "etanol-eletrico",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["etanol-eletrico"].titulo).toBe(
+      "Mais veículos etanol / elétrico (%)",
+    );
+    const sin = BUSCA_CARTAO_DESTAQUE["etanol-eletrico"].sinonimos;
+    for (const solta of ["gnv", "gas", "gás"]) {
+      expect(sin).not.toContain(solta);
+    }
+  });
+
+  it("busca etanol / elétrico: cartão próprio, distinto de célula de combustível", () => {
+    const d = montarDestaques(dados, extras);
+    expect(
+      cartaoCorrespondeABusca("etanol-eletrico", "etanol/eletrico", d),
+    ).toBe(true);
+    expect(
+      cartaoCorrespondeABusca("celula-combustivel", "etanol/eletrico", d),
+    ).toBe(false);
+    expect(
+      cartaoCorrespondeABusca("etanol-eletrico", "celula de combustivel", d),
+    ).toBe(false);
+    expect(cartaoCorrespondeABusca("gas-natural-liquefeito", "gnl", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("etanol-eletrico", "gnl", d)).toBe(false);
+  });
+
+  it("página #/destaques mostra o cartão com Ver no mapa em combustivel/etanol-eletrico (metrica=pct)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "etanol-eletrico"');
+    expect(pagina).toContain('titulo: "Mais veículos etanol / elétrico (%)"');
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "combustivel", SLUG_ETANOL_ELETRICO, filtro, "pct")',
+    );
+    expect(pagina).toContain('seTema(tema, "etanol-eletrico", etanolEletrico)');
+    expect(
+      pagina.indexOf('seTema(tema, "etanol-eletrico", etanolEletrico)'),
+    ).toBeGreaterThan(
+      pagina.indexOf('seTema(tema, "celula-combustivel", celulaCombustivel)'),
+    );
+    expect(
+      pagina.indexOf('seTema(tema, "etanol-eletrico", etanolEletrico)'),
+    ).toBeLessThan(pagina.indexOf('seTema(tema, "alta-potencia", altaPot)'));
+
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_ETANOL_ELETRICO,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=etanol-eletrico&metrica=pct",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_ETANOL_ELETRICO,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=etanol-eletrico&metrica=pct&uf=SP",
     );
   });
 });

@@ -111,6 +111,7 @@ import {
   SLUG_GNL,
   SLUG_DIESEL_GAS_NATURAL,
   SLUG_CELULA_COMBUSTIVEL,
+  SLUG_ETANOL_ELETRICO,
   SLUG_GAS_METANO,
   SLUG_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -1829,6 +1830,26 @@ function htmlEvolucao(
         "Mais veículos a célula de combustível (%)",
         "Carregando o perfil de combustível…",
       );
+  const etanolEletrico = combustivelPronto
+    ? cartaoPodio({
+        id: "etanol-eletrico",
+        titulo: "Mais veículos etanol / elétrico (%)",
+        linhas: d.etanolEletrico,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria SENATRAN ETANOL/ELETRICO (slug ${SLUG_ETANOL_ELETRICO}, “Etanol / Elétrico (híbrido)”) — veículos etanol / elétrico (híbridos), distinta de etanol puro e de híbrido flex (gasolina / álcool / elétrico). Dividida pela frota total da dimensão combustível.`,
+          notaPisoRecorte(d.etanolEletrico, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "combustivel", SLUG_ETANOL_ELETRICO, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "etanol-eletrico",
+        "Mais veículos etanol / elétrico (%)",
+        "Carregando o perfil de combustível…",
+      );
   const altaPot = potenciaPronto
     ? cartaoPodio({
         id: "alta-potencia",
@@ -2810,6 +2831,7 @@ function htmlEvolucao(
     seTema(tema, "gas-natural-liquefeito", gnl) +
     seTema(tema, "diesel-gas-natural-combustivel", dieselGasNatural) +
     seTema(tema, "celula-combustivel", celulaCombustivel) +
+    seTema(tema, "etanol-eletrico", etanolEletrico) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "potencia-acima-500", potAcima500) +
     seTema(tema, "potencia-301-500", pot301a500) +
