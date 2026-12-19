@@ -145,6 +145,7 @@ function baseDestaques(
     potencia126a150: [re("3106200", "Belo Horizonte", "MG", 33.7)],
     potencia101a125: [re("2927408", "Salvador", "BA", 41.2)],
     potencia76a100: [re("2304400", "Fortaleza", "CE", 52.8)],
+    potencia51a75: [re("4314902", "Porto Alegre", "RS", 24.6)],
     colecao: [
       re("3550308", "São Paulo", "SP", 30.5, {
         absoluto: 36_935,
@@ -1254,6 +1255,48 @@ describe("cartão PNG — busca textual", () => {
     ).toBe("quantos-carros-destaques-brasil-popular.png");
   });
 
+  it("busca subcompacto: bloco do cartão de 51 a 75 cv", () => {
+    const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
+    const metaPot = ler<{
+      dimensoes: { potencia: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comPot = montarDestaques(dados, {
+      ...extras,
+      potencia: {
+        mapa: potenciaMapa,
+        categorias: metaPot.dimensoes.potencia.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comPot.potencia51a75.length).toBe(3);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "subcompacto",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comPot,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "subcompacto",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "subcompacto"');
+    expect(
+      cartao.blocos.some((b) => b.rotulo === "Mais veículos de 51 a 75 cv (%)"),
+    ).toBe(true);
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 51 a 75 cv (%)",
+    )!;
+    expect(bloco.cidade).toContain(comPot.potencia51a75[0]!.nome);
+    expect(bloco.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "subcompacto"),
+    ).toBe("quantos-carros-destaques-brasil-subcompacto.png");
+  });
+
   it("busca 76-100: bloco do cartão de 76 a 100 cv", () => {
     const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
     const metaPot = ler<{
@@ -1290,6 +1333,44 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "76-100"),
     ).toBe("quantos-carros-destaques-brasil-76-100.png");
+  });
+
+  it("busca 51-75: bloco do cartão de 51 a 75 cv", () => {
+    const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
+    const metaPot = ler<{
+      dimensoes: { potencia: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comPot = montarDestaques(dados, {
+      ...extras,
+      potencia: {
+        mapa: potenciaMapa,
+        categorias: metaPot.dimensoes.potencia.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "51-75",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comPot,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "51-75",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 51 a 75 cv (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comPot.potencia51a75[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "51-75"),
+    ).toBe("quantos-carros-destaques-brasil-51-75.png");
   });
 
   it("busca baixa: bloco do cartão de baixa de alienação judicial", () => {
