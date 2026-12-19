@@ -344,9 +344,9 @@ cidade e **Salvar gráfico** / **Copiar imagem**), marcas, modelos e idade da fr
 lado de **Carros exclusivos** e **Motos exclusivas** (total, marcas distintas e até 12 marcas de
 cada grupo, com destaque do líder e link para `#/exclusivos`; some o grupo vazio) e a seção
 **Perfil da frota**, que compara todas as 6 dimensões da SENATRAN (combustível, cor, potência,
-espécie, eixos e restrições). As tabelas numéricas destacam o **líder por linha** (`cmp-lider`). As cidades ficam na URL,
-por exemplo `#/comparar?cidades=3550308,3304557`. Nas fichas, estrela compacta de
-favoritar/desfavoritar (`soIcone`, `aria-label` contextual). Com favoritas salvas, chips **Suas
+espécie, eixos e restrições). As tabelas numéricas destacam o **líder por linha** (`cmp-lider`).
+As cidades ficam na URL, por exemplo `#/comparar?cidades=3550308,3304557`. Nas fichas, estrela
+compacta de favoritar/desfavoritar (`soIcone`, `aria-label` contextual). Com favoritas salvas, chips **Suas
 favoritas** adicionam cidades à comparação (e **Comparar favoritas** quando nenhuma está
 escolhida).
 **Sortear municípios** escolhe 2 distintas; **Inverter ordem** (com ≥ 2) reverte a lista na URL
@@ -357,8 +357,10 @@ botão **Comparar com outra cidade** e, quando não é a própria capital do est
 
 **Estados** compara até 3 UFs: resumo (região, municípios, população, total, por 1.000 hab.,
 crescimento 2013 → 2026), **Composição da frota** comparativa, evolução multi-linha, frota por tipo
-(cada tipo abre o Ranking de estados filtrado), top 5 marcas/modelos e as mesmas tabelas de
-**Carros exclusivos** / **Motos exclusivas** lado a lado, com o mesmo destaque do líder por linha.
+(cada tipo abre o Ranking de estados filtrado), top 5 marcas/modelos, as mesmas tabelas de
+**Carros exclusivos** / **Motos exclusivas** lado a lado, com o mesmo destaque do líder por linha,
+e a seção **Perfil da frota** com todas as 6 dimensões da SENATRAN (combustível, cor, potência,
+espécie, eixos e restrições) e a idade da frota.
 **Sortear estados** escolhe 2 UFs distintas; **Inverter ordem** (com ≥ 2) reverte a lista na URL.
 Com ≥ 2 regiões distintas na seleção, o atalho **Comparar as regiões (…)** sobe a comparação para
 `#/comparar/regioes`. Com ≥ 2 capitais resolvidas na seleção, o atalho **Comparar as capitais (…)**
@@ -367,10 +369,11 @@ estado tem o link **Comparar**.
 
 **Regiões** compara até 5 macrorregiões: resumo (UFs, municípios, população, total, por 1.000 hab.,
 participação no Brasil, crescimento), **Composição da frota** comparativa, evolução multi-linha,
-frota por tipo (cada tipo abre o Ranking de estados filtrado), top marcas/modelos e as mesmas
+frota por tipo (cada tipo abre o Ranking de estados filtrado), top marcas/modelos, as mesmas
 tabelas de **Carros exclusivos** / **Motos exclusivas** lado a lado, com destaque do líder por
-linha. **Sortear regiões** escolhe 2 distintas; **Inverter ordem** (com ≥ 2) reverte a lista na
-URL; o atalho **Todas as 5 regiões** preenche a comparação com as cinco macrorregiões. Com ≥ 2
+linha, e a seção **Perfil da frota** com todas as 6 dimensões da SENATRAN (combustível, cor,
+potência, espécie, eixos e restrições) e a idade da frota. **Sortear regiões** escolhe 2 distintas;
+**Inverter ordem** (com ≥ 2) reverte a lista na URL; o atalho **Todas as 5 regiões** preenche a comparação com as cinco macrorregiões. Com ≥ 2
 estados líderes distintos na seleção, o atalho **Comparar estados líderes (…)** desce a
 comparação para `#/comparar/estados`. Exemplo: `#/comparar/regioes?itens=sudeste,nordeste`. A
 página da região tem o link **Comparar**.
