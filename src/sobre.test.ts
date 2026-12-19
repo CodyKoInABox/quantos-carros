@@ -842,7 +842,7 @@ describe("página sobre", () => {
     expect(html).toContain(
       "as tabelas Marcas e modelos mais comuns têm filtro instantâneo (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV do recorte — slug da busca no arquivo; botão desabilitado com 0 linhas — e atalho <kbd>f</kbd>; ?q_marcas= / ?q_modelos= via replaceState)",
     );
-    expect(html).toContain("<kbd>f</kbd> filtro da tabela");
+    expect(html).toContain("<kbd>f</kbd> filtro da página");
   });
 
   it("menciona busca instantânea nos cartões de #/destaques (NFD, combinada com ?tema=)", () => {
@@ -965,7 +965,7 @@ describe("página sobre", () => {
   });
 
   it("menciona atalhos f, Esc no filtro, i, s, m, v, t, l, r, c e p", () => {
-    expect(html).toContain("<kbd>f</kbd> filtro da tabela");
+    expect(html).toContain("<kbd>f</kbd> filtro da página");
     expect(html).toContain(
       "<kbd>Esc</kbd> limpa o filtro de tabela (ou tira o foco se já estiver vazio)",
     );
@@ -1059,7 +1059,7 @@ describe("página sobre", () => {
       "botão Aleatório, que sorteia entre os presets visíveis sem repetir o atual",
     );
     expect(html).toContain(
-      "<kbd>f</kbd> filtro da tabela (no mapa, busca dos presets rápidos)",
+      "<kbd>f</kbd> filtro da página (no mapa, busca dos presets rápidos)",
     );
 
     const readme = readFileSync(
@@ -1074,10 +1074,50 @@ describe("página sobre", () => {
     );
     expect(readme).toContain("sem diferenciar acentos nem maiúsculas");
     expect(readme).toContain("o atalho `f` foca");
-    expect(readme).toContain("no mapa, foca\n  a busca dos presets rápidos");
+    expect(readme).toContain("ou, no mapa,\n  a busca dos presets rápidos");
     expect(readme).toContain(
       "**Aleatório** sorteia um preset entre os visíveis (respeitando grupo e busca) sem repetir o",
     );
+  });
+
+  it("menciona que o atalho s aciona o Aleatório dos presets rápidos do mapa (#481)", () => {
+    expect(html).toContain(
+      "botão Aleatório, que sorteia entre os presets visíveis sem repetir o atual (também pelo atalho <kbd>s</kbd>)",
+    );
+    expect(html).toContain(
+      "<kbd>s</kbd> Sortear duelo (nos 5 comparadores e em #/exclusivos) ou, no mapa, Aleatório dos presets rápidos",
+    );
+
+    const readme = readFileSync(
+      new URL("../README.md", import.meta.url),
+      "utf8",
+    );
+    expect(readme).toContain(
+      "`s` (**Sortear duelo**; no mapa, **Aleatório** dos presets rápidos)",
+    );
+    expect(readme).toContain(
+      "O atalho `s`\n  também aciona esse botão **Aleatório** no mapa.",
+    );
+    expect(readme).toContain(
+      "ou, no\n  mapa, o botão **Aleatório** dos presets rápidos; `m`",
+    );
+  });
+
+  it("descreve o atalho f como o filtro da página ou a busca dos presets do mapa (#480)", () => {
+    expect(html).toContain(
+      "<kbd>f</kbd> filtro da página (no mapa, busca dos presets rápidos)",
+    );
+    expect(html).not.toContain("<kbd>f</kbd> filtro da tabela");
+
+    const readme = readFileSync(
+      new URL("../README.md", import.meta.url),
+      "utf8",
+    );
+    expect(readme).toContain(
+      "`f` (filtro da página ou busca dos presets do mapa)",
+    );
+    expect(readme).toContain("`f` foca o filtro da página atual (");
+    expect(readme).not.toContain("filtro da tabela da página atual");
   });
 });
 
