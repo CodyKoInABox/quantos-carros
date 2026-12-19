@@ -147,6 +147,7 @@ function baseDestaques(
     potencia76a100: [re("2304400", "Fortaleza", "CE", 52.8)],
     potencia51a75: [re("4314902", "Porto Alegre", "RS", 24.6)],
     potencia21a50: [re("4106902", "Curitiba", "PR", 18.3)],
+    potenciaAte20: [re("1302603", "Manaus", "AM", 2.1)],
     colecao: [
       re("3550308", "São Paulo", "SP", 30.5, {
         absoluto: 36_935,
@@ -1452,6 +1453,82 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "21-50"),
     ).toBe("quantos-carros-destaques-brasil-21-50.png");
+  });
+
+  it("busca cinquentinha: bloco do cartão de até 20 cv", () => {
+    const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
+    const metaPot = ler<{
+      dimensoes: { potencia: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comPot = montarDestaques(dados, {
+      ...extras,
+      potencia: {
+        mapa: potenciaMapa,
+        categorias: metaPot.dimensoes.potencia.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "cinquentinha",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comPot,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "cinquentinha",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de até 20 cv (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comPot.potenciaAte20[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "cinquentinha"),
+    ).toBe("quantos-carros-destaques-brasil-cinquentinha.png");
+  });
+
+  it("busca ate-20: bloco do cartão de até 20 cv", () => {
+    const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
+    const metaPot = ler<{
+      dimensoes: { potencia: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comPot = montarDestaques(dados, {
+      ...extras,
+      potencia: {
+        mapa: potenciaMapa,
+        categorias: metaPot.dimensoes.potencia.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "ate-20",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comPot,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "ate-20",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de até 20 cv (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comPot.potenciaAte20[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "ate-20"),
+    ).toBe("quantos-carros-destaques-brasil-ate-20.png");
   });
 
   it("busca baixa: bloco do cartão de baixa de alienação judicial", () => {
