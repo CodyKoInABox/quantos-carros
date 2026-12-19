@@ -43,7 +43,13 @@ import {
   codigoExcluirSorteioMapa,
   sortearMunicipioAleatorio,
 } from "./municipio-aleatorio";
-import { HASH_DESTAQUES, HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
+import {
+  HASH_DESTAQUES,
+  HASH_SOBRE,
+  chavePaginaRota,
+  hashMunicipio,
+  lerRota,
+} from "./rotas";
 import { acionarCopiarLink, ligarCopiarLink } from "./copiar-link";
 import {
   acionarCopiarResumo,
@@ -1591,8 +1597,25 @@ async function iniciar(): Promise<void> {
     let rotaMapaAnterior = rotaEhMapa();
 
     const navTopo = document.querySelector(".nav-topo");
+    // Foco ao trocar de página: guarda a página anterior para só mover o foco
+    // quando o tipo/caminho muda (nunca em filtros ou query da mesma página).
+    let chavePaginaAnterior: string | null = null;
+    const conteudoPrincipal = document.querySelector<HTMLElement>(
+      "#conteudo-principal",
+    );
     const mostrarRota = () => {
       const rota = lerRota(window.location.hash, (c) => c in dados.municipios);
+      const chavePagina = chavePaginaRota(rota);
+      if (
+        chavePaginaAnterior !== null &&
+        chavePagina !== chavePaginaAnterior &&
+        conteudoPrincipal
+      ) {
+        // Depois da troca, o elemento focado pode ter sumido (link da página
+        // anterior) ou continuar no cabeçalho; leva o foco ao conteúdo novo.
+        conteudoPrincipal.focus({ preventScroll: true });
+      }
+      chavePaginaAnterior = chavePagina;
       // Libera altura do body nas páginas roláveis (evita rodapé no meio do conteúdo).
       aplicarClasseEmPagina(document.body, rotaEmPagina(rota));
       if (navTopo) atualizarNavTopo(navTopo, paginaNavAtiva(rota.pagina));

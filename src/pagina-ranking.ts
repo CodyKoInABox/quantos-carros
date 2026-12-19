@@ -360,6 +360,11 @@ export async function renderizarRanking(
   uf: string | null,
 ): Promise<void> {
   const id = ++renderAtual;
+  // Troca de lugar/opção nesta mesma página redesenha tudo: guarda o controle
+  // focado (`#ranking-uf`, `#ranking-outros`) para devolver o foco depois.
+  const ativoAntes = container.ownerDocument.activeElement;
+  let focoId =
+    ativoAntes && container.contains(ativoAntes) ? ativoAntes.id : "";
   const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCartao()} · ${botaoImprimir()}</p>`;
   container.innerHTML = `${voltar}<p class="carregando-mm" aria-busy="true">Carregando rankings…</p>`;
   // Visão geral / carregamento: sem cartão até a tabela explorável montar.
@@ -437,6 +442,9 @@ export async function renderizarRanking(
       });
     };
     const render = () => {
+      // "Incluir reboques e máquinas" redesenha a página: mantém o foco nele.
+      const ativo = container.ownerDocument.activeElement;
+      if (ativo && container.contains(ativo)) focoId = ativo.id;
       container.innerHTML =
         voltar +
         abasRanking("marcas", c.uf) +
@@ -462,6 +470,11 @@ export async function renderizarRanking(
         botao.disabled = true;
       }
       ligar(container, c, render);
+      if (focoId)
+        container
+          .querySelector<HTMLElement>("#" + focoId)
+          ?.focus({ preventScroll: true });
+      focoId = "";
       conectarCopiarResumo(container, () => {
         const explorador = obterResumoExploradorMM?.();
         return explorador ?? resumoVisaoGeral();
