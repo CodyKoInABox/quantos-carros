@@ -71,6 +71,7 @@ import {
   SLUG_ALTA_POTENCIA_MAPA,
   SLUG_POTENCIA_ACIMA_500,
   SLUG_POTENCIA_301_500,
+  SLUG_POTENCIA_201_300,
   SLUG_POTENCIA_151_200,
   SLUG_POTENCIA_126_150,
   SLUG_POTENCIA_101_125,
@@ -1508,6 +1509,26 @@ function htmlEvolucao(
         "Mais veículos de 301 a 500 cv (%)",
         "Carregando o perfil de potência…",
       );
+  const pot201a300 = potenciaPronto
+    ? cartaoPodio({
+        id: "potencia-201-300",
+        titulo: "Mais veículos de 201 a 300 cv (%)",
+        linhas: d.potencia201a300,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a faixa de 201 a 300 cv, dividida pela frota total da dimensão potência (todas as faixas, inclusive não informada — mesmo critério de alta potência e combustível).`,
+          notaPisoRecorte(d.potencia201a300, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "potencia", SLUG_POTENCIA_201_300, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "potencia-201-300",
+        "Mais veículos de 201 a 300 cv (%)",
+        "Carregando o perfil de potência…",
+      );
   const pot151a200 = potenciaPronto
     ? cartaoPodio({
         id: "potencia-151-200",
@@ -2353,6 +2374,7 @@ function htmlEvolucao(
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "potencia-acima-500", potAcima500) +
     seTema(tema, "potencia-301-500", pot301a500) +
+    seTema(tema, "potencia-201-300", pot201a300) +
     seTema(tema, "potencia-151-200", pot151a200) +
     seTema(tema, "potencia-126-150", pot126a150) +
     seTema(tema, "potencia-101-125", pot101a125) +

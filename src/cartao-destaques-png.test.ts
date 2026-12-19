@@ -143,6 +143,7 @@ function baseDestaques(
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
+    potencia201a300: [re("3304557", "Rio de Janeiro", "RJ", 6.1)],
     potencia151a200: [re("4205407", "Florianópolis", "SC", 21.3)],
     potencia126a150: [re("3106200", "Belo Horizonte", "MG", 33.7)],
     potencia101a125: [re("2927408", "Salvador", "BA", 41.2)],
@@ -559,12 +560,12 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
       "Mais alta potência (200+ cv)",
       "Mais veículos acima de 500 cv (%)",
       "Mais veículos de 301 a 500 cv (%)",
-      "Mais veículos de 151 a 200 cv (%)",
+      "Mais veículos de 201 a 300 cv (%)",
     ]);
     expect(cartao.blocos[0]!.cidade).toBe("Curitiba (PR)");
     expect(cartao.blocos[1]!.cidade).toBe("Brasília (DF)");
     expect(cartao.blocos[2]!.cidade).toBe("Campinas (SP)");
-    expect(cartao.blocos[3]!.cidade).toBe("Florianópolis (SC)");
+    expect(cartao.blocos[3]!.cidade).toBe("Rio de Janeiro (RJ)");
     expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
       "quantos-carros-destaques-brasil-perfil-restricoes.png",
     );
@@ -1678,6 +1679,82 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "301-500"),
     ).toBe("quantos-carros-destaques-brasil-301-500.png");
+  });
+
+  it("busca caminhonete: bloco do cartão de 201 a 300 cv", () => {
+    const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
+    const metaPot = ler<{
+      dimensoes: { potencia: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comPot = montarDestaques(dados, {
+      ...extras,
+      potencia: {
+        mapa: potenciaMapa,
+        categorias: metaPot.dimensoes.potencia.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "caminhonete",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comPot,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "caminhonete",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 201 a 300 cv (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comPot.potencia201a300[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "caminhonete"),
+    ).toBe("quantos-carros-destaques-brasil-caminhonete.png");
+  });
+
+  it("busca 201-300: bloco do cartão de 201 a 300 cv", () => {
+    const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
+    const metaPot = ler<{
+      dimensoes: { potencia: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comPot = montarDestaques(dados, {
+      ...extras,
+      potencia: {
+        mapa: potenciaMapa,
+        categorias: metaPot.dimensoes.potencia.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "201-300",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comPot,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "201-300",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 201 a 300 cv (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comPot.potencia201a300[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "201-300"),
+    ).toBe("quantos-carros-destaques-brasil-201-300.png");
   });
 
   it("busca baixa: bloco do cartão de baixa de alienação judicial", () => {
