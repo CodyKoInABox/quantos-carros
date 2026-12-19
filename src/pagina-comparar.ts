@@ -21,7 +21,7 @@ import {
   conectarCopiarResumo,
   resumoTextoComparacaoTerritorial,
 } from "./copiar-resumo";
-import { botaoBaixarCsv } from "./csv";
+import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
@@ -84,7 +84,12 @@ import {
 } from "./mm";
 import { carregarMetaDim, carregarUfDim, decodificarDimensoes } from "./dim";
 import type { DimensoesMunicipio, MetaDim } from "./dim";
-import { htmlPerfilComparacaoLugares } from "./comparar-perfil";
+import {
+  ATTR_CSV_PERFIL_COMPARACAO,
+  csvPerfilComparacao,
+  htmlPerfilComparacaoLugares,
+  nomeCsvPerfilComparacao,
+} from "./comparar-perfil";
 import { abasComparar, renderizarComparadorMM } from "./pagina-comparar-mm";
 import type { AbaComparar } from "./comparar-mm-rotas";
 
@@ -974,6 +979,18 @@ async function preencherPerfil(raiz: HTMLElement, cs: Cidade[]): Promise<void> {
       decodificarDimensoes(meta, arqs[ufs.indexOf(c.uf)]!.municipios[c.codigo]),
     );
     el.innerHTML = htmlPerfilComparacao(meta, cs, dims);
+    el.querySelector(`[${ATTR_CSV_PERFIL_COMPARACAO}]`)?.addEventListener(
+      "click",
+      () =>
+        baixarCsv(
+          nomeCsvPerfilComparacao("cidades"),
+          csvPerfilComparacao(
+            meta,
+            cs.map((c) => `${c.nome} – ${c.uf}`),
+            dims,
+          ),
+        ),
+    );
     el.removeAttribute("aria-busy");
   } catch (erro) {
     console.error(erro);

@@ -17,7 +17,7 @@ import {
   conectarCopiarResumo,
   resumoTextoComparacaoTerritorial,
 } from "./copiar-resumo";
-import { botaoBaixarCsv } from "./csv";
+import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
@@ -74,7 +74,13 @@ import {
   carregarNacionalDim,
   decodificarDimensoes,
 } from "./dim";
-import { TITULO_PERFIL, htmlPerfilComparacaoLugares } from "./comparar-perfil";
+import {
+  ATTR_CSV_PERFIL_COMPARACAO,
+  TITULO_PERFIL,
+  csvPerfilComparacao,
+  htmlPerfilComparacaoLugares,
+  nomeCsvPerfilComparacao,
+} from "./comparar-perfil";
 
 /** Cores das regiões (até 5), com traços diferentes. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df", "#1a7f37", "#9a6700"];
@@ -814,6 +820,19 @@ async function preencherPerfil(
       dims,
       (primeira, linhas) => tabela(primeira, cols, linhas),
       { lugar: "regiao", idade: true },
+    );
+    el.querySelector(`[${ATTR_CSV_PERFIL_COMPARACAO}]`)?.addEventListener(
+      "click",
+      () =>
+        baixarCsv(
+          nomeCsvPerfilComparacao("regioes"),
+          csvPerfilComparacao(
+            meta,
+            cols.map((c) => c.nome),
+            dims,
+            { lugar: "regiao", idade: true },
+          ),
+        ),
     );
     el.removeAttribute("aria-busy");
   } catch (erro) {

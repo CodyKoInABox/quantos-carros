@@ -17,7 +17,7 @@ import {
   conectarCopiarResumo,
   resumoTextoComparacaoTerritorial,
 } from "./copiar-resumo";
-import { botaoBaixarCsv } from "./csv";
+import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
@@ -72,7 +72,13 @@ import {
   carregarNacionalDim,
   decodificarDimensoes,
 } from "./dim";
-import { TITULO_PERFIL, htmlPerfilComparacaoLugares } from "./comparar-perfil";
+import {
+  ATTR_CSV_PERFIL_COMPARACAO,
+  TITULO_PERFIL,
+  csvPerfilComparacao,
+  htmlPerfilComparacaoLugares,
+  nomeCsvPerfilComparacao,
+} from "./comparar-perfil";
 import type { FrotaLugarMM, IndiceMM } from "./mm";
 import { abasComparar } from "./pagina-comparar-mm";
 
@@ -853,6 +859,19 @@ async function preencherPerfil(
       dims,
       (primeira, linhas) => tabela(primeira, cols, linhas),
       { lugar: "estado", idade: true },
+    );
+    el.querySelector(`[${ATTR_CSV_PERFIL_COMPARACAO}]`)?.addEventListener(
+      "click",
+      () =>
+        baixarCsv(
+          nomeCsvPerfilComparacao("estados"),
+          csvPerfilComparacao(
+            meta,
+            cols.map((c) => c.nome),
+            dims,
+            { lugar: "estado", idade: true },
+          ),
+        ),
     );
     el.removeAttribute("aria-busy");
   } catch (erro) {
