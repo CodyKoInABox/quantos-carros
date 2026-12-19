@@ -105,6 +105,8 @@ import {
   SLUGS_GASOLINA_GAS_NATURAL,
   SLUG_GAS_METANO,
   SLUGS_GAS_METANO,
+  SLUG_ALCOOL_GAS_NATURAL,
+  SLUGS_ALCOOL_GAS_NATURAL,
   SLUG_HIBRIDO_PLUG_IN,
   SLUGS_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -584,7 +586,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     const porTema = contagemCartoesPorTema();
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
-    expect(porTema.combustivel).toBe(19); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, predominante
+    expect(porTema.combustivel).toBe(20); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, álcool / gás natural, predominante
     expect(porTema["perfil-restricoes"]).toBe(48); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
@@ -618,6 +620,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "eletrico-fonte-interna",
       "gasol-gas-natural-combustivel",
       "gas-metano",
+      "alcool-gas-natural-combustivel",
       "alta-potencia",
       "potencia-acima-500",
       "potencia-301-500",
@@ -5104,6 +5107,232 @@ describe("cartão gás metano (%)", () => {
       ),
     ).toBe(
       "/quantos-carros/?dim=combustivel&valor=gas-metano&metrica=pct&uf=SP",
+    );
+  });
+});
+
+describe("cartão álcool / gás natural (%)", () => {
+  it("slug e rótulo alcool-gas-natural-combustivel no meta.json", () => {
+    expect(SLUG_ALCOOL_GAS_NATURAL).toBe("alcool-gas-natural-combustivel");
+    expect(SLUGS_ALCOOL_GAS_NATURAL).toEqual([SLUG_ALCOOL_GAS_NATURAL]);
+    expect(categoriasComb).toContain(SLUG_ALCOOL_GAS_NATURAL);
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find(
+        (c) => c.slug === SLUG_ALCOOL_GAS_NATURAL,
+      )?.rotulo,
+    ).toBe("Álcool / Gás natural");
+    // Distinta de "Álcool / Gás natural veicular (GNV)" (alcool-gas-natural-veicular).
+    expect(SLUG_ALCOOL_GAS_NATURAL).not.toBe("alcool-gas-natural-veicular");
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find(
+        (c) => c.slug === "alcool-gas-natural-veicular",
+      )?.rotulo,
+    ).toBe("Álcool / Gás natural veicular (GNV)");
+  });
+
+  it("álcool / gás natural (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão combustível", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.alcoolGasNatural.length).toBe(3);
+    for (const l of d.alcoolGasNatural) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.alcoolGasNatural.length; i++)
+      expect(d.alcoolGasNatural[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.alcoolGasNatural[i]!.valor,
+      );
+
+    // Mesmo critério dos cartões de slug único (diesel / flex / etanol / gasolina / gás metano).
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ALCOOL_GAS_NATURAL,
+      3,
+    );
+    expect(d.alcoolGasNatural.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    // São Paulo: % = alcool-gas-natural-combustivel / soma de todas as categorias da linha.
+    const iSp = combustivelMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iAgn = categoriasComb.indexOf(SLUG_ALCOOL_GAS_NATURAL);
+    expect(iAgn).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iAgn] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ALCOOL_GAS_NATURAL,
+    );
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+
+    // Só o slug alcool-gas-natural-combustivel: nunca maior que o agregado GNV (que o inclui).
+    const agregado = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GNV,
+    );
+    expect(m.get("3550308")!).toBeLessThanOrEqual(agregado.get("3550308")!);
+  });
+
+  it("álcool / gás natural respeita recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
+    expect(pr.alcoolGasNatural.length).toBeGreaterThan(0);
+    for (const l of pr.alcoolGasNatural) {
+      expect(l.uf).toBe("PR");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.alcoolGasNatural.length).toBeGreaterThan(0);
+    for (const l of ne.alcoolGasNatural) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível, álcool / gás natural fica vazio", () => {
+    const d = montarDestaques(dados, { historico });
+    expect(d.alcoolGasNatural).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top álcool / gás natural", () => {
+    const h = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ALCOOL_GAS_NATURAL,
+      20,
+    );
+    expect(h.length).toBeGreaterThan(0);
+    for (const l of h) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("cartão álcool / gás natural entra em combustivel depois de gas-metano e busca por sinônimos", () => {
+    expect(
+      cartaoPertenceAoTema("alcool-gas-natural-combustivel", "combustivel"),
+    ).toBe(true);
+    expect(
+      cartaoPertenceAoTema(
+        "alcool-gas-natural-combustivel",
+        "perfil-restricoes",
+      ),
+    ).toBe(false);
+    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(ids.indexOf("alcool-gas-natural-combustivel")).toBe(
+      ids.indexOf("gas-metano") + 1,
+    );
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "alcool gas natural",
+      "álcool gás natural",
+      "alcool/gas natural",
+      "álcool/gás natural",
+      "etanol gas natural",
+      "etanol gás natural",
+      "alcool gas natural combustivel",
+      "álcool gás natural combustível",
+      "gas natural alcool",
+      "gás natural álcool",
+      "combustivel",
+      "combustível",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "alcool-gas-natural-combustivel",
+      );
+      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+        "alcool-gas-natural-combustivel",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["alcool-gas-natural-combustivel"].titulo).toBe(
+      "Mais veículos álcool / gás natural (%)",
+    );
+    const sin =
+      BUSCA_CARTAO_DESTAQUE["alcool-gas-natural-combustivel"].sinonimos;
+    for (const solta of ["alcool", "álcool", "etanol", "gnv", "gas", "gás"]) {
+      expect(sin).not.toContain(solta);
+    }
+  });
+
+  it("busca gnv solto: cartão gnv continua presente e os sinônimos do novo cartão não incluem palavras soltas", () => {
+    const d = montarDestaques(dados, extras);
+    for (const q of ["gnv", "gas", "gás"]) {
+      const ids = filtrarCartoesPorBusca("todos", q, d);
+      expect(ids).toContain("gnv");
+    }
+    expect(
+      cartaoCorrespondeABusca("alcool-gas-natural-combustivel", "gnv", d),
+    ).toBe(false);
+    expect(cartaoCorrespondeABusca("gas-metano", "alcool/gas natural", d)).toBe(
+      false,
+    );
+    expect(
+      cartaoCorrespondeABusca(
+        "alcool-gas-natural-combustivel",
+        "alcool/gas natural",
+        d,
+      ),
+    ).toBe(true);
+  });
+
+  it("página #/destaques mostra o cartão com Ver no mapa em combustivel/alcool-gas-natural-combustivel (metrica=pct)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "alcool-gas-natural-combustivel"');
+    expect(pagina).toContain(
+      'titulo: "Mais veículos álcool / gás natural (%)"',
+    );
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "combustivel", SLUG_ALCOOL_GAS_NATURAL, filtro, "pct")',
+    );
+    expect(pagina).toContain(
+      'seTema(tema, "alcool-gas-natural-combustivel", alcoolGasNatural)',
+    );
+    expect(
+      pagina.indexOf(
+        'seTema(tema, "alcool-gas-natural-combustivel", alcoolGasNatural)',
+      ),
+    ).toBeGreaterThan(pagina.indexOf('seTema(tema, "gas-metano", gasMetano)'));
+    expect(
+      pagina.indexOf(
+        'seTema(tema, "alcool-gas-natural-combustivel", alcoolGasNatural)',
+      ),
+    ).toBeLessThan(pagina.indexOf('seTema(tema, "alta-potencia", altaPot)'));
+
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_ALCOOL_GAS_NATURAL,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=alcool-gas-natural-combustivel&metrica=pct",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_ALCOOL_GAS_NATURAL,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=alcool-gas-natural-combustivel&metrica=pct&uf=SP",
     );
   });
 });
