@@ -112,6 +112,11 @@ export const SLUG_ESPECIAIS_PRESET = "especial";
 export const SLUG_CORRIDA_PRESET = "corrida";
 
 /**
+ * Espécie passageiro em `dim/meta.json` → `especie` (`passageiro`).
+ */
+export const SLUG_PASSAGEIRO_PRESET = "passageiro";
+
+/**
  * Categoria "5 ou mais eixos" em `dim/meta.json` → `eixos` (`5-ou-mais`).
  */
 export const SLUG_5_OU_MAIS_EIXOS_PRESET = "5-ou-mais";
@@ -774,6 +779,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "especie", valor: SLUG_CORRIDA_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "passageiros",
+    rotulo: "Passageiros (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "especie", valor: SLUG_PASSAGEIRO_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },

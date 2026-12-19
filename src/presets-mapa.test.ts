@@ -39,6 +39,7 @@ import {
   SLUG_LARANJAS_PRESET,
   SLUG_MARRONS_PRESET,
   SLUG_MISTOS_PRESET,
+  SLUG_PASSAGEIRO_PRESET,
   SLUG_PENHOR_PRESET,
   SLUG_PRATA_PRESET,
   SLUG_PRETOS_PRESET,
@@ -66,8 +67,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 50 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(50);
+  it("tem 51 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(51);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -118,6 +119,7 @@ describe("PRESETS_MAPA", () => {
       "tracao",
       "especiais",
       "corrida",
+      "passageiros",
       "eixos-5-ou-mais",
       "eixos-4",
       "eixos-3",
@@ -1590,6 +1592,43 @@ describe("PRESETS_MAPA", () => {
     );
   });
 
+  it("passageiros usa especie + slug passageiro", () => {
+    expect(DIMENSOES_MAPA).toContain("especie");
+    expect(metaDim.mapa).toContain("especie");
+    expect(SLUG_PASSAGEIRO_PRESET).toBe("passageiro");
+    const cats = metaDim.dimensoes.especie?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_PASSAGEIRO_PRESET)).toBe(true);
+    const passageiro = cats.find((c) => c.slug === SLUG_PASSAGEIRO_PRESET)!;
+    expect(passageiro.rotulo).toBe("Passageiro");
+
+    const p = presetPorId("passageiros")!;
+    expect(p.rotulo).toBe("Passageiros (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "especie", valor: SLUG_PASSAGEIRO_PRESET },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const ids = PRESETS_MAPA.map((x) => x.id);
+    expect(ids.indexOf("passageiros")).toBe(ids.indexOf("corrida") + 1);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=especie");
+    expect(qs).toContain(`valor=${SLUG_PASSAGEIRO_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "especie",
+      valor: SLUG_PASSAGEIRO_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "passageiros",
+    );
+  });
+
   it("eixos-5-ou-mais usa eixos + slug 5-ou-mais", () => {
     expect(DIMENSOES_MAPA).toContain("eixos");
     expect(metaDim.mapa).toContain("eixos");
@@ -1614,7 +1653,7 @@ describe("PRESETS_MAPA", () => {
     expect(p.periodo).toEqual(PERIODO_ATUAL);
 
     const ids = PRESETS_MAPA.map((x) => x.id);
-    expect(ids.indexOf("eixos-5-ou-mais")).toBe(ids.indexOf("corrida") + 1);
+    expect(ids.indexOf("eixos-5-ou-mais")).toBe(ids.indexOf("passageiros") + 1);
     expect(ids.indexOf("eixos-5-ou-mais")).toBe(ids.length - 3);
 
     const qs = escreverSelecao(p.selecao);
@@ -2758,6 +2797,29 @@ describe("presetAtivo", () => {
     expect(presetPorId("especiais")).not.toBe(presetPorId("corrida"));
   });
 
+  it("reconhece passageiros sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "especie", valor: SLUG_PASSAGEIRO_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("passageiros");
+    expect(presetPorId("passageiros")?.id).toBe("passageiros");
+    expect(presetPorId("passageiros")).not.toBe(presetPorId("corrida"));
+    expect(presetPorId("passageiros")).not.toBe(presetPorId("especiais"));
+    expect(presetPorId("passageiros")).not.toBe(presetPorId("tracao"));
+    expect(presetPorId("passageiros")).not.toBe(presetPorId("mistos"));
+    expect(presetPorId("passageiros")).not.toBe(presetPorId("carga"));
+    expect(presetPorId("passageiros")).not.toBe(presetPorId("colecao"));
+    expect(presetPorId("passageiros")).not.toBe(presetPorId("frota-total"));
+    expect(presetPorId("corrida")).not.toBe(presetPorId("passageiros"));
+  });
+
   it("reconhece acima-500 sem ambiguidade com outros presets de potência", () => {
     expect(
       presetAtivo({
@@ -3194,7 +3256,7 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "especie", valor: "passageiro" },
+          dimensao: { dim: "especie", valor: "sem-informacao" },
         },
         periodo: PERIODO_ATUAL,
       }),
