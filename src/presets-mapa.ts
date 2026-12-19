@@ -297,6 +297,13 @@ export const SLUG_GNL_PRESET = "gas-natural-liquefeito";
 export const SLUG_DIESEL_GAS_NATURAL_PRESET = "diesel-gas-natural-combustivel";
 
 /**
+ * Categoria célula de combustível em `dim/meta.json` → `combustivel`
+ * (`celula-combustivel`, “Célula de combustível”).
+ * Mesmo alvo do cartão “Mais veículos a célula de combustível (%)” dos Destaques.
+ */
+export const SLUG_CELULA_COMBUSTIVEL_PRESET = "celula-combustivel";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -1342,6 +1349,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       dimensao: {
         dim: "combustivel",
         valor: SLUG_DIESEL_GAS_NATURAL_PRESET,
+      },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "celula-combustivel",
+    rotulo: "Célula de combustível (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "combustivel",
+        valor: SLUG_CELULA_COMBUSTIVEL_PRESET,
       },
     },
     periodo: PERIODO_ATUAL,
