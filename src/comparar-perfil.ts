@@ -1,6 +1,7 @@
 /** Perfil da frota lado a lado nos comparadores (municípios, estados e regiões). */
 
 import { celulaLider, gruposCombustivel, lideres, topItens } from "./comparar";
+import { gerarCsv, numeroCsv } from "./csv";
 import { idadeMediaAnos, resumirAnosDim, soma } from "./dim";
 import type { DimensoesMunicipio, MetaDim } from "./dim";
 import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
@@ -193,7 +194,7 @@ export function htmlPerfilComparacaoLugares(
   const nomeLugar = lugar === "regiao" ? "região" : lugar;
   const notaRestricoes = `Um veículo pode ter mais de uma restrição. As porcentagens usam a frota de cada ${nomeLugar} como base; "Sem restrição" não é mostrada.`;
   return (
-    `<section class="secao"><h3>${TITULO_PERFIL}</h3>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h3>${TITULO_PERFIL}</h3>${botaoCsvPerfilComparacao()}</div>` +
     tabela("Combustível", linhasComb) +
     espaco +
     tabela("Cor", linhasCor) +
@@ -293,4 +294,189 @@ function tabelaIdade(
     tabela("Idade (ano de fabricação)", linhas) +
     `<p class="nota">Idade pelo ano de fabricação, com referência em ${anoRef}. Em destaque, o maior valor.</p>`
   );
+}
+
+// ---------- CSV do perfil ----------
+
+/** Atributo do botão "Baixar CSV" da seção Perfil da frota dos comparadores. */
+export const ATTR_CSV_PERFIL_COMPARACAO = "data-cmp-perfil-csv";
+
+/** Botão "Baixar CSV" do cabeçalho da seção (classe `rm-csv`, oculta na impressão). */
+export function botaoCsvPerfilComparacao(): string {
+  return `<button type="button" class="cmp-link-cidade rm-csv" ${ATTR_CSV_PERFIL_COMPARACAO} title="Baixar o perfil da frota da comparação em CSV (para Excel)">Baixar CSV</button>`;
+}
+
+/** Nome do arquivo CSV do perfil da frota de cada comparador territorial. */
+export function nomeCsvPerfilComparacao(
+  tipo: "cidades" | "estados" | "regioes",
+): string {
+  return `quantos-carros-comparacao-${tipo}-perfil.csv`;
+}
+
+/** Frota total de um lugar: soma de uma dimensão que conta cada veículo uma vez. */
+function frotaTotalLugar(d: DimensoesMunicipio | null): number {
+  if (!d) return 0;
+  for (const dim of ["combustivel", "especie", "potencia"]) {
+    const m = d.categorias[dim];
+    if (m) return soma(m.values());
+  }
+  return 0;
+}
+
+type ValorCsv = { valor: number | null; pct: number | null } | undefined;
+
+const celulaValor = (v: ValorCsv, casas?: number) =>
+  !v || v.valor === null
+    ? ""
+    : casas !== undefined
+      ? numeroCsv(v.valor, casas)
+      : v.valor;
+const celulaPct = (v: ValorCsv) =>
+  !v || v.pct === null ? "" : numeroCsv(v.pct, 1);
+
+/**
+ * CSV do Perfil da frota de um comparador territorial, lado a lado.
+ * Colunas: `Dimensão`, `Categoria` e, para cada lugar, `<nome> (veículos)` e
+ * `<nome> (%)`. Linhas: os mesmos dados das tabelas da seção, na mesma ordem
+ * (Combustível em grupos; Cor com todas as cores com veículos, sem as
+ * categorias sem informação; Idade, se `opcoes.idade`; Potência e Eixos na
+ * ordem das categorias; Espécie até 10, da maior para a menor; Restrições até 8,
+ * sem "Sem restrição" e com % sobre a frota total). Lugar sem dados fica vazio.
+ * Na idade, a coluna de veículos traz a idade média (1 casa) ou o ano mediano,
+ * e as faixas trazem a quantidade e o %.
+ */
+export function csvPerfilComparacao(
+  meta: MetaDim,
+  nomes: readonly string[],
+  dims: (DimensoesMunicipio | null)[],
+  opcoes: OpcoesPerfilComparacao = {},
+): string {
+  const linhas: (string | number)[][] = [];
+  const linha = (dimensao: string, categoria: string, vals: ValorCsv[]) =>
+    linhas.push([
+      dimensao,
+      categoria,
+      ...vals.flatMap((v) => [
+        celulaValor(
+          v,
+          dimensao === "Idade" && categoria === "Idade média" ? 1 : undefined,
+        ),
+        celulaPct(v),
+      ]),
+    ]);
+
+  // Combustível: os 5 grupos da tabela.
+  const comb = dims.map((d) => gruposCombustivel(d?.categorias.combustivel));
+  GRUPOS_ROTULOS.forEach((rotulo, g) =>
+    linha(
+      "Combustível",
+      rotulo,
+      comb.map((c, k) =>
+        dims[k] ? { valor: c[g]!.qtd, pct: c[g]!.pct } : undefined,
+      ),
+    ),
+  );
+
+  // Cor: todas as cores com veículos em algum lugar, da maior soma para a menor.
+  const coresCats = (meta.dimensoes.cor?.categorias ?? []).filter(
+    (c) => !["sem-informacao", "nao-identificado"].includes(c.slug),
+  );
+  const somaCor = (slug: string) =>
+    dims.reduce((a, d) => a + qtdDim(d, "cor", slug), 0);
+  const cores = coresCats
+    .filter((c) => somaCor(c.slug) > 0)
+    .sort(
+      (a, b) =>
+        somaCor(b.slug) - somaCor(a.slug) ||
+        a.rotulo.localeCompare(b.rotulo, "pt-BR"),
+    );
+  for (const c of cores)
+    linha(
+      "Cor",
+      c.rotulo,
+      dims.map((d) => {
+        const m = d?.categorias.cor;
+        if (!d || !m) return undefined;
+        const total = soma(m.values());
+        const qtd = m.get(c.slug) ?? 0;
+        return { valor: qtd, pct: total > 0 ? (qtd / total) * 100 : null };
+      }),
+    );
+
+  if (opcoes.idade) {
+    const anoRef = Number(meta.mes.slice(0, 4));
+    const anos = dims.map((d) => d?.anos.ano_fabricacao);
+    const faixa = (
+      m: Map<number, number>,
+      teste: (idade: number) => boolean,
+    ): { valor: number; pct: number | null } => {
+      let n = 0;
+      let t = 0;
+      for (const [ano, q] of m) {
+        if (ano <= 0) continue;
+        t += q;
+        if (teste(anoRef - ano)) n += q;
+      }
+      return { valor: n, pct: t > 0 ? (n / t) * 100 : null };
+    };
+    linha(
+      "Idade",
+      "Idade média",
+      anos.map((m) =>
+        m ? { valor: idadeMediaAnos(m, anoRef), pct: null } : undefined,
+      ),
+    );
+    linha(
+      "Idade",
+      "Ano mediano de fabricação",
+      anos.map((m) =>
+        m ? { valor: resumirAnosDim(m).mediana, pct: null } : undefined,
+      ),
+    );
+    linha(
+      "Idade",
+      "Com até 5 anos",
+      anos.map((m) => (m ? faixa(m, (i) => i <= 5) : undefined)),
+    );
+    linha(
+      "Idade",
+      "Com mais de 20 anos",
+      anos.map((m) => (m ? faixa(m, (i) => i > 20) : undefined)),
+    );
+  }
+
+  const dim = (
+    dimensao: string,
+    chave: string,
+    opcoesDim: Parameters<typeof categoriasComparadas>[3] = {},
+  ) => {
+    for (const c of categoriasComparadas(meta, chave, dims, opcoesDim))
+      linha(
+        dimensao,
+        c.rotulo,
+        dims.map((d) => {
+          const m = d?.categorias[chave];
+          if (!d || !m) return undefined;
+          const qtd = m.get(c.slug) ?? 0;
+          const total =
+            opcoesDim.base === "frota" ? frotaTotalLugar(d) : soma(m.values());
+          return { valor: qtd, pct: total > 0 ? (qtd / total) * 100 : null };
+        }),
+      );
+  };
+  dim("Potência", "potencia", { ordemOriginal: true });
+  dim("Espécie", "especie", { n: 10 });
+  dim("Eixos", "eixos", { ordemOriginal: true });
+  dim("Restrições", "restricao", {
+    excluir: ["sem-restricao"],
+    n: 8,
+    base: "frota",
+  });
+
+  const colunas = [
+    "Dimensão",
+    "Categoria",
+    ...nomes.flatMap((n) => [`${n} (veículos)`, `${n} (%)`]),
+  ];
+  return gerarCsv(colunas, linhas);
 }
