@@ -95,6 +95,7 @@ import {
   SLUG_ETANOL,
   SLUG_FLEX,
   SLUG_GASOLINA,
+  SLUG_GASOLINA_ALCOOL_ELETRICO,
   SLUG_GASOLINA_ELETRICO,
   SLUG_PRETA,
   SLUG_PRATA,
@@ -1472,6 +1473,26 @@ function htmlEvolucao(
         "Mais veículos híbridos gasolina/elétrico (%)",
         "Carregando o perfil de combustível…",
       );
+  const gasolinaAlcoolEletrico = combustivelPronto
+    ? cartaoPodio({
+        id: "gasolina-alcool-eletrico",
+        titulo: "Mais veículos híbridos flex (%)",
+        linhas: d.gasolinaAlcoolEletrico,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria Gasolina / Álcool / Elétrico (híbrido flex) (slug ${SLUG_GASOLINA_ALCOOL_ELETRICO}) — sem híbrido gasolina/elétrico, diesel/elétrico, plug-in nem a categoria “Híbrido”. Dividida pela frota total da dimensão combustível.`,
+          notaPisoRecorte(d.gasolinaAlcoolEletrico, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "combustivel", SLUG_GASOLINA_ALCOOL_ELETRICO, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "gasolina-alcool-eletrico",
+        "Mais veículos híbridos flex (%)",
+        "Carregando o perfil de combustível…",
+      );
   const altaPot = potenciaPronto
     ? cartaoPodio({
         id: "alta-potencia",
@@ -2436,6 +2457,7 @@ function htmlEvolucao(
     seTema(tema, "etanol", etanol) +
     seTema(tema, "gasolina", gasolina) +
     seTema(tema, "gasolina-eletrico", gasolinaEletrico) +
+    seTema(tema, "gasolina-alcool-eletrico", gasolinaAlcoolEletrico) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "potencia-acima-500", potAcima500) +
     seTema(tema, "potencia-301-500", pot301a500) +
