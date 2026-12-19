@@ -117,6 +117,7 @@ export type IdCartaoDestaque =
   | "potencia-101-125"
   | "potencia-76-100"
   | "potencia-51-75"
+  | "potencia-21-50"
   | "colecao"
   | "carga"
   | "misto"
@@ -209,6 +210,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   { id: "potencia-101-125", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "potencia-76-100", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "potencia-51-75", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "potencia-21-50", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "colecao", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "carga", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "misto", tema: "perfil-restricoes", secao: "evolucao" },
@@ -689,6 +691,23 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "subcompacto",
     ],
   },
+  "potencia-21-50": {
+    titulo: "Mais veículos de 21 a 50 cv (%)",
+    sinonimos: [
+      "potencia",
+      "potência",
+      "cv",
+      "cavalos",
+      "21",
+      "50",
+      "21-50",
+      "baixa",
+      "leve",
+      "moto media",
+      "moto média",
+      "fusca",
+    ],
+  },
   colecao: {
     titulo: "Mais veículos de coleção (por 100 mil hab.)",
     sinonimos: [
@@ -1094,6 +1113,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.potencia76a100);
     case "potencia-51-75":
       return textoMunicipiosBusca(d.potencia51a75);
+    case "potencia-21-50":
+      return textoMunicipiosBusca(d.potencia21a50);
     case "colecao":
       return textoMunicipiosBusca(d.colecao);
     case "carga":
@@ -1561,6 +1582,12 @@ export interface DestaquesCalculados {
    * inclusive `nao-informada`), igual ao critério de `altaPotencia`.
    */
   potencia51a75: RecordeMunicipio[];
+  /**
+   * Mais veículos de 21 a 50 cv (%) — só a faixa `21-50` (≥ 50 mil hab.).
+   * Denominador = frota total da dimensão potência (todas as faixas,
+   * inclusive `nao-informada`), igual ao critério de `altaPotencia`.
+   */
+  potencia21a50: RecordeMunicipio[];
   /**
    * Mais veículos de coleção (por 100 mil hab.) — categoria `colecao` em
    * espécie (≥ 50 mil hab., ignora `colecao === 0`).
@@ -2186,6 +2213,12 @@ export const SLUG_POTENCIA_76_100 = "76-100";
  * Slug: `51-75`.
  */
 export const SLUG_POTENCIA_51_75 = "51-75";
+
+/**
+ * Faixa "21 a 50 cv" em `dim/meta.json` → dimensão `potencia`.
+ * Slug: `21-50`.
+ */
+export const SLUG_POTENCIA_21_50 = "21-50";
 
 /** Espécie Coleção (placa preta / antigomobilismo) em `dim/meta.json`. */
 export const SLUG_COLECAO = "colecao";
@@ -3293,6 +3326,18 @@ export function montarDestaques(
         )
       : [];
 
+  const potencia21a50 =
+    extras.potencia != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.potencia.mapa,
+          extras.potencia.categorias,
+          [SLUG_POTENCIA_21_50],
+          3,
+          f,
+        )
+      : [];
+
   const colecao =
     extras.especie != null
       ? topColecaoPor100Mil(
@@ -3779,6 +3824,7 @@ export function montarDestaques(
     potencia101a125,
     potencia76a100,
     potencia51a75,
+    potencia21a50,
     colecao,
     carga,
     misto,
