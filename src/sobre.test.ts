@@ -642,7 +642,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, carga, mistos, tração, especiais, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, leasing, administrativa, reserva de domínio, penhor, brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, laranjas, beges, dourados, roxos, rosas, grená, fantasia, passageiros, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125, 76 a 100, 51 a 75, 21 a 50, até 20 cv, acima de 500, 301 a 500, 201 a 300 cv, 2 eixos, 1 eixo, corrida e pesados em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, carga, mistos, tração, especiais, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, leasing, administrativa, reserva de domínio, penhor, brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, laranjas, beges, dourados, roxos, rosas, grená, fantasia, passageiros, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125, 76 a 100, 51 a 75, 21 a 50, até 20 cv, acima de 500, 301 a 500, 201 a 300 cv, 2 eixos, 1 eixo, híbridos gasolina/elétrico, híbridos flex, híbridos plug-in, flex + GNV, gasolina + GNV, corrida e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
     expect(html).toContain("Mais veículos flex (%)");
@@ -698,6 +698,11 @@ describe("página sobre", () => {
     expect(html).toContain("Mais veículos de 201 a 300 cv (%)");
     expect(html).toContain("Mais veículos de 2 eixos (%)");
     expect(html).toContain("Mais veículos de 1 eixo (%)");
+    expect(html).toContain("Mais veículos híbridos gasolina/elétrico (%)");
+    expect(html).toContain("Mais veículos híbridos flex (%)");
+    expect(html).toContain("Mais veículos híbridos plug-in (%)");
+    expect(html).toContain("Mais veículos flex + GNV (%)");
+    expect(html).toContain("Mais veículos gasolina + GNV (%)");
     expect(html).toContain("tema perfil-restricoes");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
   });
@@ -830,7 +835,7 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos <kbd>f</kbd> e <kbd>Esc</kbd>");
   });
 
-  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Benefício tributário, Leasing, Administrativa, Reserva de domínio, Penhor, Brancos, Pretos, Prata, Vermelhos, Cinza, Azuis, Verdes, Amarelos, Marrons, Laranjas, Beges, Dourados, Roxos, Rosas, Grená, Fantasia, Baixa alienação judicial, Carga, Mistos, Tração, Especiais, Corrida, Passageiros, 5+ eixos, 4 eixos, 3 eixos, 2 eixos, 1 eixo e potência > 500 cv / 301–500 cv / 151–200 cv / 126–150 cv / 101–125 cv / 76–100 cv / 51–75 cv / 21–50 cv / Até 20 cv no mapa (61 no total)", () => {
+  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Benefício tributário, Leasing, Administrativa, Reserva de domínio, Penhor, Brancos, Pretos, Prata, Vermelhos, Cinza, Azuis, Verdes, Amarelos, Marrons, Laranjas, Beges, Dourados, Roxos, Rosas, Grená, Fantasia, Baixa alienação judicial, Carga, Mistos, Tração, Especiais, Corrida, Passageiros, 5+ eixos, 4 eixos, 3 eixos, 2 eixos, 1 eixo, Híbrido gasolina/elétrico, Híbrido flex, Híbrido plug-in, Flex + GNV, Gasolina + GNV e potência > 500 cv / 301–500 cv / 151–200 cv / 126–150 cv / 101–125 cv / 76–100 cv / 51–75 cv / 21–50 cv / Até 20 cv no mapa (66 no total)", () => {
     expect(html).toContain("Diesel (% da frota)");
     expect(html).toContain("Alta potência (200+ cv)");
     expect(html).toContain("> 500 cv (%)");
@@ -884,7 +889,13 @@ describe("página sobre", () => {
     expect(html).toContain("3 eixos (%)");
     expect(html).toContain("2 eixos (%)");
     expect(html).toContain("1 eixo (%)");
-    expect(html).toContain("61 no total");
+    expect(html).toContain("Híbrido gasolina/elétrico (%)");
+    expect(html).toContain("Híbrido flex (%)");
+    expect(html).toContain("Híbrido plug-in (%)");
+    expect(html).toContain("Flex + GNV (%)");
+    expect(html).toContain("Gasolina + GNV (%)");
+    expect(html).toContain("66 no total");
+    expect(html).not.toContain("61 no total");
     expect(html).not.toContain("59 no total");
     expect(html).not.toContain("54 no total");
     expect(html).toContain("validados contra dim/meta.json");
