@@ -613,61 +613,7 @@ export function acaoEsc(ev: TeclaAtalho, estado: EstadoEsc): AcaoEsc {
   return null;
 }
 
-const ID_TITULO_AJUDA = "atalhos-ajuda-titulo";
-
-/** Linhas da janela de ajuda: teclas (cada uma vira um <kbd>) e descrição. */
-const LINHAS_AJUDA: ReadonlyArray<{
-  teclas: readonly string[];
-  texto: string;
-}> = [
-  { teclas: ["/"], texto: "Focar a busca" },
-  { teclas: ["f"], texto: "Focar filtro da página ou dos presets do mapa" },
-  { teclas: ["Esc"], texto: "Limpar filtro, fechar busca, painel ou janela" },
-  { teclas: ["?"], texto: "Mostrar ou ocultar esta ajuda" },
-  { teclas: ["a"], texto: "Cidade aleatória no mapa" },
-  { teclas: ["t"], texto: "Alternar tema claro/escuro" },
-  { teclas: ["l"], texto: "Copiar link da página" },
-  { teclas: ["r"], texto: "Copiar resumo da página ou cidade selecionada" },
-  { teclas: ["c"], texto: "Baixar CSV da visão atual" },
-  { teclas: ["p"], texto: "Baixar cartão PNG da visão atual" },
-  { teclas: ["i"], texto: "Inverter ordem no comparador" },
-  { teclas: ["s"], texto: "Sortear duelo no comparador ou preset no mapa" },
-  {
-    teclas: ["m"],
-    texto: 'Alternar Ignorar "Sem modelo informado"',
-  },
-  { teclas: ["v"], texto: "Favoritar ou desfavoritar a cidade atual" },
-  { teclas: ["g", "m"], texto: "Ir para o Mapa" },
-  { teclas: ["g", "b"], texto: "Ir para o Brasil" },
-  { teclas: ["g", "r"], texto: "Ir para Ranking de marcas e modelos" },
-  { teclas: ["g", "u"], texto: "Ir para Ranking de municípios" },
-  { teclas: ["g", "e"], texto: "Ir para Ranking de estados" },
-  { teclas: ["g", "c"], texto: "Ir para o Comparador" },
-  { teclas: ["g", "d"], texto: "Ir para Destaques" },
-  { teclas: ["g", "x"], texto: "Ir para Exclusivos" },
-  { teclas: ["g", "s"], texto: "Ir para Sobre" },
-];
-
-/** Markup da janela de atalhos (dialog nativo + lista com <kbd>). */
-export function markupAjudaAtalhos(): string {
-  const itens = LINHAS_AJUDA.map((l) => {
-    const kbd = l.teclas
-      .map((t) => `<kbd>${t === "<" ? "&lt;" : t}</kbd>`)
-      .join(" ");
-    return `<li><span class="atalhos-ajuda-teclas">${kbd}</span><span class="atalhos-ajuda-desc">${l.texto}</span></li>`;
-  }).join("");
-  return (
-    `<dialog class="atalhos-ajuda" role="dialog" aria-modal="true"` +
-    ` aria-labelledby="${ID_TITULO_AJUDA}" closedby="any">` +
-    `<div class="atalhos-ajuda-caixa">` +
-    `<div class="atalhos-ajuda-cabecalho">` +
-    `<h2 id="${ID_TITULO_AJUDA}">Atalhos de teclado</h2>` +
-    `<button type="button" class="atalhos-ajuda-fechar" aria-label="Fechar" data-atalhos-fechar>×</button>` +
-    `</div>` +
-    `<ul class="atalhos-ajuda-lista">${itens}</ul>` +
-    `</div></dialog>`
-  );
-}
+import type { ControleAjudaAtalhos } from "./atalhos-ajuda";
 
 export interface OpcoesAtalhos {
   /** Container da busca do topo (#busca). */
@@ -702,12 +648,6 @@ export interface OpcoesAtalhos {
   raizAjuda?: HTMLElement;
 }
 
-interface DialogoAjuda extends HTMLElement {
-  open: boolean;
-  showModal(): void;
-  close(): void;
-}
-
 /** Liga os atalhos "/", "f", "Esc", "?", "a", "t", "l", "r", "c", "p", "i", "s", "m", "v", "g …" e a janela de ajuda. */
 export function ligarAtalhos(
   opcoes: OpcoesAtalhos,
@@ -726,43 +666,15 @@ export function ligarAtalhos(
   const tempoAcorde = opcoes.tempoAcordeMs ?? TEMPO_ACORDE_G_MS;
 
   const raiz = opcoes.raizAjuda ?? doc.body;
-  let dialog = raiz.querySelector<DialogoAjuda>("dialog.atalhos-ajuda");
-  if (!dialog) {
-    const wrap = doc.createElement("div");
-    wrap.innerHTML = markupAjudaAtalhos();
-    dialog = wrap.querySelector("dialog") as DialogoAjuda | null;
-    if (dialog) raiz.appendChild(dialog);
-  }
-  if (!dialog) return;
+  // A janela de ajuda (markup + montagem) só é carregada na primeira abertura.
+  let ajuda: ControleAjudaAtalhos | null = null;
+  let carregandoAjuda: Promise<ControleAjudaAtalhos | null> | null = null;
+  /** Aberturas/fechamentos pedidos enquanto o módulo da ajuda carrega. */
+  let alternanciasPendentes = 0;
+  let falhaAjuda = false;
 
-  // Fallback de light-dismiss onde closedby ainda não existe (ex.: Safari).
-  const temClosedBy =
-    typeof HTMLDialogElement !== "undefined" &&
-    "closedBy" in HTMLDialogElement.prototype;
-  if (!temClosedBy) {
-    const fora = (e: MouseEvent, d: DOMRect) =>
-      e.clientX < d.left ||
-      e.clientX > d.right ||
-      e.clientY < d.top ||
-      e.clientY > d.bottom;
-    let pressionouFora = false;
-    dialog.addEventListener("pointerdown", (e) => {
-      pressionouFora = fora(e as PointerEvent, dialog!.getBoundingClientRect());
-    });
-    dialog.addEventListener("pointerup", (e) => {
-      if (
-        pressionouFora &&
-        fora(e as PointerEvent, dialog!.getBoundingClientRect())
-      )
-        dialog!.close();
-    });
-  }
-
-  let focoAnterior: HTMLElement | null = null;
   let acordeDesde: number | null = null;
   let acordeTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const ajudaAberta = () => !!dialog!.open;
 
   const limparAcorde = () => {
     acordeDesde = null;
@@ -772,50 +684,47 @@ export function ligarAtalhos(
     }
   };
 
-  const abrirAjuda = () => {
-    if (dialog!.open) return;
-    limparAcorde();
-    const ativo = doc.activeElement as HTMLElement | null;
-    // Duck-type: evita `instanceof HTMLElement` (inexistente no ambiente dos testes).
-    focoAnterior =
-      ativo &&
-      ativo !== doc.body &&
-      typeof (ativo as HTMLElement).focus === "function"
-        ? ativo
-        : null;
-    dialog!.showModal();
-    const fechar = dialog!.querySelector<HTMLElement>("[data-atalhos-fechar]");
-    fechar?.focus();
+  const ajudaAberta = () => !!ajuda?.aberta();
+
+  const carregarAjuda = () => {
+    carregandoAjuda ??= import("./atalhos-ajuda").then(
+      (m) => {
+        ajuda = m.criarAjudaAtalhos(doc, raiz, limparAcorde);
+        falhaAjuda = !ajuda;
+        return ajuda;
+      },
+      () => {
+        falhaAjuda = true;
+        return null;
+      },
+    );
+    return carregandoAjuda;
+  };
+
+  const alternarAjuda = () => {
+    if (ajuda) {
+      if (ajuda.aberta()) ajuda.fechar();
+      else ajuda.abrir();
+      return;
+    }
+    if (falhaAjuda) return;
+    alternanciasPendentes++;
+    void carregarAjuda().then((controle) => {
+      const abrir = alternanciasPendentes % 2 === 1;
+      alternanciasPendentes = 0;
+      if (controle && abrir) controle.abrir();
+    });
   };
 
   const fecharAjuda = () => {
-    if (!dialog!.open) return;
-    dialog!.close();
+    ajuda?.fechar();
   };
-
-  const aoFecharDialog = () => {
-    const restaurar = focoAnterior;
-    focoAnterior = null;
-    if (restaurar && typeof restaurar.focus === "function") {
-      try {
-        restaurar.focus();
-      } catch {
-        /* elemento pode ter sumido */
-      }
-    }
-  };
-  dialog.addEventListener("close", aoFecharDialog);
-
-  dialog
-    .querySelector("[data-atalhos-fechar]")
-    ?.addEventListener("click", () => fecharAjuda());
 
   doc.addEventListener("click", (ev) => {
     const alvo = ev.target as Element | null;
     if (alvo?.closest?.("[data-atalhos-ajuda]")) {
       ev.preventDefault();
-      if (ajudaAberta()) fecharAjuda();
-      else abrirAjuda();
+      alternarAjuda();
     }
   });
 
@@ -824,8 +733,7 @@ export function ligarAtalhos(
 
     if (deveAlternarAjuda(ev, alvo)) {
       ev.preventDefault();
-      if (ajudaAberta()) fecharAjuda();
-      else abrirAjuda();
+      alternarAjuda();
       return;
     }
 

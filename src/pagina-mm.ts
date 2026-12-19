@@ -116,12 +116,8 @@ import { sortearModeloAleatorio } from "./modelo-aleatorio";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
-import {
-  botaoCopiarResumo,
-  conectarCopiarResumo,
-  resumoTextoMarca,
-  resumoTextoModelo,
-} from "./copiar-resumo";
+import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
+import { resumoTextoMarca, resumoTextoModelo } from "./copiar-resumo-paginas";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";

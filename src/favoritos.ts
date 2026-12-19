@@ -15,7 +15,7 @@ import { botaoCopiarResumo, type ItemResumoFavorita } from "./copiar-resumo";
 import { baixarCsv, gerarCsv, numeroCsv, type CelulaCsv } from "./csv";
 import type { Frota, Municipios } from "./dados";
 import { esc } from "./html";
-import { regiaoDaUf } from "./regiao-estado";
+import { regiaoDaUf } from "./regiao-estado-base";
 import { hashMunicipio } from "./rotas";
 import { porMilHabitantes } from "./selecao";
 

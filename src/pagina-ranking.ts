@@ -18,11 +18,8 @@ import { aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
 import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
-import {
-  botaoCopiarResumo,
-  conectarCopiarResumo,
-  resumoTextoRanking,
-} from "./copiar-resumo";
+import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
+import { resumoTextoRanking } from "./copiar-resumo-paginas";
 import { botaoImprimir } from "./imprimir";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { limparCacheCartaoRanking } from "./cartao-ranking-dados";

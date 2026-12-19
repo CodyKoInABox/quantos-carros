@@ -12,11 +12,8 @@ import { hashEstado, hashMarca, hashModelo } from "./rotas";
 import { renderizarSecoesExclusivosComparacao } from "./exclusivos";
 import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
-import {
-  botaoCopiarResumo,
-  conectarCopiarResumo,
-  resumoTextoComparacaoTerritorial,
-} from "./copiar-resumo";
+import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
+import { resumoTextoComparacaoTerritorial } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";

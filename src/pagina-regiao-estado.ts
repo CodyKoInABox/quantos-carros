@@ -33,11 +33,8 @@ import type { PorteMunicipio } from "./ranking-municipios";
 import { linkMapa } from "./link-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
-import {
-  botaoCopiarResumo,
-  conectarCopiarResumo,
-  resumoTextoTerritorio,
-} from "./copiar-resumo";
+import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
+import { resumoTextoTerritorio } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";

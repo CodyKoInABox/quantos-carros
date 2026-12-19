@@ -5,7 +5,7 @@
 
 import { hashComparar } from "./comparar";
 import type { Municipios } from "./dados";
-import { CAPITAIS } from "./regiao-estado";
+import { CAPITAIS } from "./regiao-estado-base";
 
 export interface AtalhoCompararCapital {
   /** Código IBGE da capital. */

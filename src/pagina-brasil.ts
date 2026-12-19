@@ -21,11 +21,8 @@ import {
 } from "./rotas";
 import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
-import {
-  botaoCopiarResumo,
-  conectarCopiarResumo,
-  resumoTextoBrasil,
-} from "./copiar-resumo";
+import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
+import { resumoTextoBrasil } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";

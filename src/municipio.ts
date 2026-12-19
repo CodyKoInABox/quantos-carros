@@ -25,11 +25,8 @@ import { escaparHtml } from "./html";
 import { linkMapa } from "./link-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
-import {
-  botaoCopiarResumo,
-  conectarCopiarResumo,
-  resumoTextoMunicipio,
-} from "./copiar-resumo";
+import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
+import { resumoTextoMunicipio } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv, gerarCsv, numeroCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoFavorito } from "./favoritos";

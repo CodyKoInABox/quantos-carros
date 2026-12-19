@@ -10,7 +10,7 @@ import {
   type DirecaoOrdUrl,
   type EstadoOrdUrl,
 } from "./ordenacao-url";
-import { regiaoPorSlug } from "./regiao-estado";
+import { regiaoPorSlug } from "./regiao-estado-base";
 import { slugTipo } from "./selecao";
 
 export type IndicadorMunicipios =

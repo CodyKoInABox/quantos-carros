@@ -4,7 +4,7 @@ import type { Dados } from "./dados";
 import { valoresPorCodigo } from "./dados";
 import { mesmaUf, posicao, taxasPorMil } from "./estatisticas";
 import { esc } from "./html";
-import { regiaoDaUf } from "./regiao-estado";
+import { regiaoDaUf } from "./regiao-estado-base";
 import { porMilHabitantes } from "./selecao";
 import type { ValorSerie } from "./historico";
 

@@ -11,7 +11,7 @@ import {
   HASH_BRASIL,
   HASH_EXCLUSIVOS,
 } from "./rotas";
-import { REGIOES } from "./regiao-estado";
+import { REGIOES } from "./regiao-estado-base";
 
 export type TipoBusca =
   "cidade" | "marca" | "modelo" | "estado" | "regiao" | "brasil" | "exclusivos";

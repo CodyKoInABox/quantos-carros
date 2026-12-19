@@ -10,12 +10,9 @@ import { carregarTipoHistorico, mesCurto } from "./historico";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
-import {
-  botaoCopiarResumo,
-  conectarCopiarResumo,
-  resumoTextoRanking,
-} from "./copiar-resumo";
-import type { ItemResumoRanking } from "./copiar-resumo";
+import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
+import { resumoTextoRanking } from "./copiar-resumo-paginas";
+import type { ItemResumoRanking } from "./copiar-resumo-paginas";
 import { botaoImprimir } from "./imprimir";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import {
