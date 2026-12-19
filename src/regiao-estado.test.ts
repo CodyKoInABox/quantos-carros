@@ -47,7 +47,12 @@ import {
   topMunicipios,
   ufsDistintasEstadosRegiao,
 } from "./regiao-estado";
-import type { LinhaMmLugar, LinhaTipo, ResumoEstado } from "./regiao-estado";
+import type {
+  LinhaMmLugar,
+  LinhaTipo,
+  Lugar,
+  ResumoEstado,
+} from "./regiao-estado";
 import { hashRankingEstados, lerEstadoRankingEstados } from "./ranking-estados";
 import { hashEstado, hashRegiao, lerRota } from "./rotas";
 import {
@@ -60,9 +65,14 @@ import {
 import {
   idadeMediaAnos,
   linhasMmLugar,
+  secaoPerfil,
   somarLugaresMM,
   topsMmLugar,
 } from "./pagina-regiao-estado";
+import { decodificarDimensoes, linhasPerfilFrotaCsv } from "./dim";
+import type { MetaDim, NacionalDim } from "./dim";
+import { formatarInteiro } from "./format";
+import { pct } from "./municipio-mm";
 import type { Dados } from "./dados";
 
 const UFS = {
@@ -1360,5 +1370,140 @@ describe("csvMmLugar / nomeArquivoCsvMmLugar / topsMmLugar", () => {
     const l = linhasCsv(csvMmLugar("modelo", ordenadas));
     expect(l[1]).toBe("Fiat Palio;5;38,5;76,92");
     expect(l[2]).toBe("Fiat Uno;8;61,5;76,92");
+  });
+});
+
+describe("Perfil da frota: tabela Eixos (#/estado e #/regiao)", () => {
+  const meta = JSON.parse(
+    readFileSync(
+      new URL("../public/data/dim/meta.json", import.meta.url),
+      "utf8",
+    ),
+  ) as MetaDim;
+  const nac = JSON.parse(
+    readFileSync(
+      new URL("../public/data/dim/nacional.json", import.meta.url),
+      "utf8",
+    ),
+  ) as NacionalDim;
+  const br = decodificarDimensoes(meta, nac.brasil);
+  const lugares: {
+    nome: string;
+    lugar: Lugar;
+    bruto: (typeof nac.ufs)[string];
+    coluna: string;
+  }[] = [
+    {
+      nome: "estado SP",
+      lugar: lugarEstado("SP", { SP: "São Paulo" }),
+      bruto: nac.ufs.SP!,
+      coluna: "Estado",
+    },
+    {
+      nome: "região Sudeste",
+      lugar: lugarRegiao(regiaoPorSlug("sudeste")!),
+      bruto: nac.regioes.Sudeste!,
+      coluna: "Região",
+    },
+  ];
+  // Mesma formatação das tabelas do perfil (pct com 1 casa, 2 casas abaixo de 1%).
+  const pctTxt = (v: number) => pct(v, 100);
+
+  for (const { nome, lugar, bruto, coluna } of lugares) {
+    describe(nome, () => {
+      const local = decodificarDimensoes(meta, bruto);
+      const html = secaoPerfil(lugar, meta, local, br);
+      const titulos = [...html.matchAll(/<h4>([^<]+)<\/h4>/g)].map((m) => m[1]);
+      const blocoEixos =
+        html.split("<h4>Eixos</h4>")[1]?.split("</table>")[0] ?? "";
+      const linhasEixos = blocoEixos
+        .split("<tr>")
+        .slice(2)
+        .map((tr) => {
+          const celulas = [
+            ...tr.matchAll(/<(?:th|td)\b[^>]*>(.*?)<\/(?:th|td)>/g),
+          ];
+          return [
+            celulas[0]?.[1],
+            celulas[1]?.[1],
+            celulas[2]?.[1],
+            celulas[3]?.[1],
+          ];
+        });
+
+      it("mostra Combustível, Cor, Idade e Eixos, nessa ordem", () => {
+        expect(titulos).toEqual([
+          "Combustível",
+          "Cor",
+          "Idade (ano de fabricação)",
+          "Eixos",
+        ]);
+      });
+
+      it("Eixos na ordem das categorias, com os valores reais e a comparação com o Brasil", () => {
+        const cats = meta.dimensoes.eixos?.categorias ?? [];
+        const vals = local!.categorias.eixos!;
+        const valsBr = br!.categorias.eixos!;
+        const total = [...vals.values()].reduce((a, b) => a + b, 0);
+        const totalBr = [...valsBr.values()].reduce((a, b) => a + b, 0);
+        const esperadas = cats
+          .filter((c) => (vals.get(c.slug) ?? 0) > 0)
+          .map((c) => c.rotulo);
+        expect(esperadas.length).toBeGreaterThan(1);
+        expect(linhasEixos.map((l) => l[0])).toEqual(esperadas);
+        expect(linhasEixos[0]?.[0]).toBe("Não informado");
+        expect(blocoEixos).toContain(
+          '<th scope="col" class="num">' + coluna + "</th>",
+        );
+        for (const [rotulo, pLocal, pBr, qtd] of linhasEixos) {
+          const slug = cats.find((c) => c.rotulo === rotulo)!.slug;
+          expect(qtd).toBe(formatarInteiro(vals.get(slug) ?? 0));
+          expect(pLocal).toBe(pctTxt(((vals.get(slug) ?? 0) / total) * 100));
+          expect(pBr).toBe(pctTxt(((valsBr.get(slug) ?? 0) / totalBr) * 100));
+        }
+        const dois = linhasEixos.find((l) => l[0] === "2 eixos");
+        expect(dois?.[3]).toBe(formatarInteiro(vals.get("2") ?? 0));
+      });
+
+      it("layout: Eixos numa linha .pagina-colunas depois da Idade e antes da legenda", () => {
+        const idade = html.indexOf("<h4>Idade (ano de fabricação)</h4>");
+        const eixos = html.indexOf("<h4>Eixos</h4>");
+        const legenda = html.indexOf("lug-legenda-barras");
+        expect(idade).toBeGreaterThan(-1);
+        expect(eixos).toBeGreaterThan(idade);
+        expect(legenda).toBeGreaterThan(eixos);
+        expect(html.slice(idade, eixos)).toContain(
+          '<div class="pagina-colunas">',
+        );
+        expect(html.slice(eixos, legenda)).not.toContain(
+          '<div class="pagina-colunas">',
+        );
+      });
+
+      it("sem dados de perfil: mensagem e nenhuma tabela", () => {
+        const vazio = secaoPerfil(lugar, meta, null, br);
+        expect(vazio).toContain("Sem dados de perfil para este lugar.");
+        expect(vazio).not.toContain("<h4>Eixos</h4>");
+      });
+    });
+  }
+
+  it("oculta categorias de eixos zeradas, mantendo a ordem original", () => {
+    const sp = decodificarDimensoes(meta, nac.ufs.SP!)!;
+    const eixos = new Map(sp.categorias.eixos!);
+    eixos.set("3", 0);
+    const local = {
+      ...sp,
+      categorias: { ...sp.categorias, eixos },
+    };
+    const html = secaoPerfil(lugares[0]!.lugar, meta, local, br);
+    const bloco = html.split("<h4>Eixos</h4>")[1]?.split("</table>")[0] ?? "";
+    expect(bloco).not.toContain("3 eixos");
+    expect(bloco.indexOf("2 eixos")).toBeLessThan(bloco.indexOf("4 eixos"));
+  });
+
+  it("CSV do perfil (#/estado e #/regiao) cobre combustível, cor e idade, sem Eixos", () => {
+    const dims = new Set(linhasPerfilFrotaCsv(meta, br).map((l) => l.dimensao));
+    expect([...dims]).toEqual(["Combustível", "Cor", "Idade"]);
   });
 });
