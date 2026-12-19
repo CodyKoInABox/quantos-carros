@@ -114,7 +114,7 @@ import { aplicarFotoRuntime, aplicarFotos, chaveModelo } from "./fotos";
 import { sortearMarcaAleatoria } from "./marca-aleatoria";
 import { sortearModeloAleatorio } from "./modelo-aleatorio";
 import { anos, pct } from "./municipio-mm";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import {
   botaoCopiarResumo,

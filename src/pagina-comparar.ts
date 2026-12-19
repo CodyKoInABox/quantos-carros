@@ -7,13 +7,14 @@ import {
   formatarInteiro,
   formatarMes,
   formatarPorMil,
+  formatarVariacaoPct,
 } from "./format";
 import { esc } from "./html";
 import { buscar, criarIndice } from "./busca";
 import type { ItemBusca } from "./busca";
 import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { renderizarSecoesExclusivosComparacao } from "./exclusivos";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import {
   botaoCopiarResumo,
@@ -74,7 +75,7 @@ import {
   seriesDoMunicipio,
 } from "./historico";
 import type { ValorSerie } from "./historico";
-import { formatarVariacaoPct, marcasEixo } from "./municipio-historico";
+import { marcasEixo } from "./municipio-historico";
 import { pct } from "./municipio-mm";
 import {
   carregarIndice,

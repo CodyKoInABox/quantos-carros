@@ -8,6 +8,7 @@ import {
   formatarInteiro,
   formatarMes,
   formatarPorMil,
+  formatarVariacaoPct,
 } from "./format";
 import { estadosFrotaParecida, type EstadoFrota } from "./estados-parecidos";
 import { esc } from "./html";
@@ -29,7 +30,7 @@ import {
   hrefRankingTipoVeiculo,
 } from "./ranking-municipios";
 import type { PorteMunicipio } from "./ranking-municipios";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import {
@@ -156,7 +157,7 @@ import type {
   ValorSerie,
   VisaoEvolucao,
 } from "./historico";
-import { formatarVariacaoPct, marcasEixo } from "./municipio-historico";
+import { marcasEixo } from "./municipio-historico";
 import {
   exclusivosDoLugar,
   renderizarSecoesExclusivosLugar,

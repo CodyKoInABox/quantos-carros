@@ -7,7 +7,7 @@ import { carregarMapaDim } from "./dim-mapa";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { carregarNacionalHistorico, mesCurto } from "./historico";
 import { esc } from "./html";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import {
   botaoCopiarResumo,

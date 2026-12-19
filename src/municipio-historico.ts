@@ -2,7 +2,7 @@
 
 import type { Dados } from "./dados";
 import { baixarCsv, gerarCsv, numeroCsv } from "./csv";
-import { formatarDecimal, formatarInteiro } from "./format";
+import { formatarInteiro, formatarVariacaoPct } from "./format";
 import { esc } from "./html";
 import {
   carregarMetaHistorico,
@@ -208,12 +208,8 @@ export function linhasHistoricoMunicipioCsv(
   });
 }
 
-/** "+12,3%" / "−4,0%"; "–" quando não dá para calcular. */
-export function formatarVariacaoPct(p: number | null | undefined): string {
-  if (p === null || p === undefined || !Number.isFinite(p)) return "–";
-  const sinal = p > 0 ? "+" : p < 0 ? "−" : "";
-  return `${sinal}${formatarDecimal(Math.abs(p))}%`;
-}
+// Reexportado de `format.ts` para manter a API de `municipio-historico.ts`.
+export { formatarVariacaoPct } from "./format";
 
 function formatarVariacaoAbs(v: number): string {
   const sinal = v > 0 ? "+" : v < 0 ? "−" : "";

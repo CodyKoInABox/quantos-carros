@@ -1,11 +1,16 @@
 /** Aba Regiões do comparador (#/comparar/regioes). */
 
 import type { Dados } from "./dados";
-import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  formatarInteiro,
+  formatarMes,
+  formatarPorMil,
+  formatarVariacaoPct,
+} from "./format";
 import { esc } from "./html";
 import { hashMarca, hashModelo, hashRegiao } from "./rotas";
 import { renderizarSecoesExclusivosComparacao } from "./exclusivos";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import {
   botaoCopiarResumo,
@@ -59,7 +64,7 @@ import {
   mesCurto,
 } from "./historico";
 import type { ValorSerie } from "./historico";
-import { formatarVariacaoPct, marcasEixo } from "./municipio-historico";
+import { marcasEixo } from "./municipio-historico";
 import { pct } from "./municipio-mm";
 import { carregarIndice, carregarUfMM, somarPorMarca } from "./mm";
 import type { FrotaLugarMM, IndiceMM } from "./mm";

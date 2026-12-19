@@ -136,7 +136,7 @@ import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { agruparAnos, carregarIndice, carregarMarca, resumirAnos } from "./mm";
 import type { ArquivoMarca, Histograma, IndiceMM } from "./mm";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { anos, pct } from "./municipio-mm";
 import {
   hashEstado,

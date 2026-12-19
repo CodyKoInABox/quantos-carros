@@ -6,7 +6,7 @@
  * main.ts (os chips mantêm `data-preset`).
  */
 
-import { escaparHtml } from "./municipio";
+import { escaparHtml } from "./html";
 import {
   GRUPOS_PRESETS_MAPA,
   PRESETS_MAPA,

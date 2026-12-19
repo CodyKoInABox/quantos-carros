@@ -4,7 +4,7 @@ import { buscarJson } from "./dados";
 import type { Dados } from "./dados";
 import { formatarData, formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { tituloPagina } from "./titulos";
 import { SLUGS_ELETRICOS } from "./ranking-municipios";

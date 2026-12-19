@@ -8,3 +8,9 @@ export function esc(texto: string): string {
       ]!,
   );
 }
+
+/**
+ * Mesmo escape de `esc`, com o nome usado pelos presets do mapa. Fica aqui (e não em
+ * `municipio.ts`) para que módulos leves não precisem carregar a página do município.
+ */
+export const escaparHtml = esc;
