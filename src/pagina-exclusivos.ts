@@ -1505,10 +1505,10 @@ function desenhar(
     abasExclusivos(estado.categoria) +
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    `<p class="municipio-sub">${esc(subtituloExclusivos(estado.categoria))} · ` +
+    `<p class="municipio-sub"><span class="sub-info">${esc(subtituloExclusivos(estado.categoria))}</span><span class="sep-acao"> · </span>` +
     `${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `${acoesSorteioExclusivos(m.marcas, estado.categoria)} · ` +
-    `Dados de ${esc(mesFmt)}</p></header>` +
+    `<span class="sub-data">Dados de ${esc(mesFmt)}</span></p></header>` +
     chipsFiltro(estado) +
     controles(estado, base.resumo.raridades.length, listaPaises) +
     `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos, buscaModelos, totalSemBuscaInicial)}</div>` +
