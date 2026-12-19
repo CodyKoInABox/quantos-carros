@@ -91,7 +91,11 @@ export function htmlCabecalhoPresets(
   );
 }
 
-/** Botão compacto "Aleatório": sorteia um preset entre os visíveis. */
+/**
+ * Botão compacto "Aleatório": sorteia um preset entre os visíveis.
+ * Também é acionado pela tecla de atalho `s` (como "Sortear duelo" nos
+ * comparadores) quando está visível e habilitado.
+ */
 export function htmlBotaoPresetAleatorio(habilitado: boolean): string {
   return (
     '<button type="button" class="presets-mapa-aleatorio" data-presets-aleatorio ' +

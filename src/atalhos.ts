@@ -9,7 +9,8 @@
  * "t" alterna o tema claro/escuro, "l" copia o link da página,
  * "r" copia o resumo da página ou cidade selecionada,
  * "c" baixa o CSV e "p" o cartão PNG da visão atual (quando visíveis),
- * "i" inverte a ordem do comparador, "s" sorteia um duelo e "m" alterna
+ * "i" inverte a ordem do comparador, "s" sorteia um duelo (ou um preset
+ * rápido no mapa) e "m" alterna
  * Ignorar "Sem modelo informado" (quando visíveis),
  * "v" favorita ou desfavorita a cidade atual (ficha ou cartão do mapa).
  * Também o botão "Cidade aleatória", que leva a um município sorteado.
@@ -224,9 +225,10 @@ export function deveInverterOrdem(
 }
 
 /**
- * "s" / "S" aciona "Sortear duelo" (ou o sorteio equivalente do comparador).
- * Com o acorde "g" pendente, cede para "g s" (Sobre); também ignora
- * modificadores e campos editáveis.
+ * "s" / "S" aciona "Sortear duelo" (ou o sorteio equivalente do comparador)
+ * ou, no mapa, o botão "Aleatório" dos presets rápidos. Com o acorde "g"
+ * pendente, cede para "g s" (Sobre); também ignora modificadores e campos
+ * editáveis.
  */
 export function deveSortearDuelo(
   ev: TeclaAtalho,
@@ -393,6 +395,10 @@ export function acionarInverterOrdem(doc: Document = document): void {
   botaoInverterOrdemVisivel(doc)?.click();
 }
 
+/** Seletor do botão "Aleatório" dos presets rápidos do mapa (atalho `s`). */
+export const SELETOR_PRESET_ALEATORIO_MAPA =
+  ".presets-mapa-aleatorio, [data-presets-aleatorio]";
+
 /** Primeiro botão `[data-sortear-duelo]` visível e habilitado, ou null. */
 export function botaoSortearDueloVisivel(
   doc: Document = document,
@@ -413,6 +419,43 @@ export function botaoSortearDueloVisivel(
  */
 export function acionarSortearDuelo(doc: Document = document): void {
   botaoSortearDueloVisivel(doc)?.click();
+}
+
+/**
+ * Primeiro botão "Aleatório" dos presets rápidos do mapa visível e habilitado,
+ * ou null.
+ */
+export function botaoPresetAleatorioMapaVisivel(
+  doc: Document = document,
+): HTMLElement | null {
+  for (const botao of doc.querySelectorAll<HTMLElement>(
+    SELETOR_PRESET_ALEATORIO_MAPA,
+  )) {
+    if (!elementoVisivel(botao)) continue;
+    if ((botao as HTMLButtonElement).disabled) continue;
+    return botao;
+  }
+  return null;
+}
+
+/**
+ * Botão que a tecla "s" aciona: "Sortear duelo" visível e habilitado (ou o
+ * sorteio equivalente do comparador); se não houver, o "Aleatório" dos
+ * presets rápidos do mapa, visível e habilitado. Null se nenhum.
+ */
+export function botaoSorteioAtalhoS(
+  doc: Document = document,
+): HTMLElement | null {
+  return botaoSortearDueloVisivel(doc) ?? botaoPresetAleatorioMapaVisivel(doc);
+}
+
+/**
+ * Aciona o sorteio da tecla "s": "Sortear duelo" no comparador ou, no mapa,
+ * o "Aleatório" dos presets rápidos. Se não houver botão visível e
+ * habilitado, não faz nada.
+ */
+export function acionarSorteioAtalhoS(doc: Document = document): void {
+  botaoSorteioAtalhoS(doc)?.click();
 }
 
 /**
@@ -588,7 +631,7 @@ const LINHAS_AJUDA: ReadonlyArray<{
   { teclas: ["c"], texto: "Baixar CSV da visão atual" },
   { teclas: ["p"], texto: "Baixar cartão PNG da visão atual" },
   { teclas: ["i"], texto: "Inverter ordem no comparador" },
-  { teclas: ["s"], texto: "Sortear duelo no comparador" },
+  { teclas: ["s"], texto: "Sortear duelo no comparador ou preset no mapa" },
   {
     teclas: ["m"],
     texto: 'Alternar Ignorar "Sem modelo informado"',
@@ -893,11 +936,11 @@ export function ligarAtalhos(
     if (
       deveSortearDuelo(ev, alvo, acordeGPendente) &&
       !ajudaAberta() &&
-      botaoSortearDueloVisivel(doc)
+      botaoSorteioAtalhoS(doc)
     ) {
       ev.preventDefault();
       limparAcorde();
-      acionarSortearDuelo(doc);
+      acionarSorteioAtalhoS(doc);
       return;
     }
 
