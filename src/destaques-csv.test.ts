@@ -2222,6 +2222,96 @@ describe("csvDestaques — cartão etanol / elétrico (%)", () => {
   });
 });
 
+describe("csvDestaques — cartão híbrido + GNV (%)", () => {
+  const combustivelMapa = ler<{
+    dimensao: string;
+    municipios: number[];
+    v: number[][];
+  }>("dim/mapa/combustivel.json");
+  const dimMeta = ler<{
+    dimensoes: { combustivel: { categorias: { slug: string }[] } };
+  }>("dim/meta.json");
+  const categoriasComb = dimMeta.dimensoes.combustivel.categorias.map(
+    (c) => c.slug,
+  );
+  const extrasComb = {
+    combustivel: { mapa: combustivelMapa, categorias: categoriasComb },
+  };
+  const TITULO = "Mais veículos híbrido + GNV (%);";
+
+  it("Brasil: inclui híbrido + GNV (top 3, BOM UTF-8) logo depois de etanol / elétrico", () => {
+    const d = montarDestaques(dados, extrasComb);
+    const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const l = linhasDe(csv);
+    const agnCsv = l.filter((x) => x.startsWith(TITULO));
+    expect(agnCsv.length).toBe(3);
+    expect(d.hibridoGnv.length).toBe(3);
+    for (const r of d.hibridoGnv) {
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+    expect(celulas(agnCsv[0]!)[1]).toBe("1");
+    expect(celulas(agnCsv[0]!)[4]).toBe("%");
+    expect(celulas(agnCsv[0]!)[2]).toBe(d.hibridoGnv[0]!.nome);
+    const interna = l.findIndex((x) =>
+      x.startsWith("Mais veículos etanol / elétrico (%);"),
+    );
+    expect(interna).toBeGreaterThanOrEqual(0);
+    expect(l.indexOf(agnCsv[0]!)).toBeGreaterThan(interna);
+  });
+
+  it("recorte UF (PB): só municípios do estado no cartão híbrido + GNV", () => {
+    const filtro = { regiao: null, uf: "PB" as const };
+    const d = montarDestaques(dados, extrasComb, filtro);
+    const l = linhasDe(csvDestaques(d, filtro));
+    const linhas = l.filter((x) => x.startsWith(TITULO));
+    expect(linhas.length).toBeGreaterThan(0);
+    for (const x of linhas) {
+      expect(celulas(x)[3]).toBe("PB");
+    }
+    for (const r of d.hibridoGnv) {
+      expect(r.uf).toBe("PB");
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("recorte Região Nordeste: UFs da região e piso de 50 mil", () => {
+    const filtro = { regiao: "nordeste" as const, uf: null };
+    const d = montarDestaques(dados, extrasComb, filtro);
+    const l = linhasDe(csvDestaques(d, filtro));
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const linhas = l.filter((x) => x.startsWith(TITULO));
+    expect(linhas.length).toBeGreaterThan(0);
+    for (const x of linhas) {
+      expect(ufsNe.has(celulas(x)[3]!)).toBe(true);
+    }
+    for (const r of d.hibridoGnv) {
+      expect(ufsNe.has(r.uf)).toBe(true);
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível: híbrido + GNV não entra no CSV", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
+    expect(l.some((x) => x.startsWith(TITULO))).toBe(false);
+  });
+
+  it("busca híbrido + GNV: CSV filtrado traz o cartão híbrido + GNV", () => {
+    const d = montarDestaques(dados, extrasComb);
+    const l = linhasDe(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "todos", "híbrido + GNV"),
+    );
+    expect(l.some((x) => x.startsWith(TITULO))).toBe(true);
+    expect(l.some((x) => x.startsWith("Mais elétricos e híbridos (%);"))).toBe(
+      false,
+    );
+    expect(
+      l.some((x) => x.startsWith("Mais veículos etanol / elétrico (%);")),
+    ).toBe(false);
+  });
+});
+
 describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tração e especial", () => {
   const potenciaMapa = ler<{
     dimensao: string;

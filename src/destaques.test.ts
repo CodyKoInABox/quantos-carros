@@ -119,6 +119,8 @@ import {
   SLUGS_CELULA_COMBUSTIVEL,
   SLUG_ETANOL_ELETRICO,
   SLUGS_ETANOL_ELETRICO,
+  SLUG_HIBRIDO_GNV,
+  SLUGS_HIBRIDO_GNV,
   SLUG_HIBRIDO_PLUG_IN,
   SLUGS_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -598,7 +600,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     const porTema = contagemCartoesPorTema();
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
-    expect(porTema.combustivel).toBe(26); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, álcool / gás natural, diesel + GNV, gasogênio, GNL, diesel / gás natural, célula de combustível, etanol / elétrico, predominante
+    expect(porTema.combustivel).toBe(27); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, álcool / gás natural, diesel + GNV, gasogênio, GNL, diesel / gás natural, célula de combustível, etanol / elétrico, híbrido + GNV, predominante
     expect(porTema["perfil-restricoes"]).toBe(48); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
@@ -639,6 +641,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "diesel-gas-natural-combustivel",
       "celula-combustivel",
       "etanol-eletrico",
+      "hibrido-gas-natural-veicular",
       "alta-potencia",
       "potencia-acima-500",
       "potencia-301-500",
@@ -6602,6 +6605,249 @@ describe("cartão etanol / elétrico (%)", () => {
       ),
     ).toBe(
       "/quantos-carros/?dim=combustivel&valor=etanol-eletrico&metrica=pct&uf=SP",
+    );
+  });
+});
+
+describe("cartão híbrido + GNV (%)", () => {
+  it("slug e rótulo hibrido-gas-natural-veicular no meta.json", () => {
+    expect(SLUG_HIBRIDO_GNV).toBe("hibrido-gas-natural-veicular");
+    expect(SLUGS_HIBRIDO_GNV).toEqual([SLUG_HIBRIDO_GNV]);
+    expect(categoriasComb).toContain(SLUG_HIBRIDO_GNV);
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find(
+        (c) => c.slug === SLUG_HIBRIDO_GNV,
+      )?.rotulo,
+    ).toBe("Híbrido / Gás natural veicular (GNV)");
+    // Categoria própria: distinta das demais categorias de combustível.
+    expect(SLUG_HIBRIDO_GNV).not.toBe("hibrido");
+    expect(SLUG_HIBRIDO_GNV).not.toBe("gas-natural-veicular");
+    expect(SLUG_HIBRIDO_GNV).not.toBe("gasolina-gas-natural-veicular");
+    expect(SLUG_HIBRIDO_GNV).not.toBe("etanol-eletrico");
+  });
+
+  it("híbrido + GNV (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão combustível", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.hibridoGnv.length).toBe(3);
+    for (const l of d.hibridoGnv) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThanOrEqual(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.hibridoGnv.length; i++)
+      expect(d.hibridoGnv[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.hibridoGnv[i]!.valor,
+      );
+
+    // Mesmo critério dos cartões de slug único (diesel / flex / etanol / gasolina / gás metano).
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_HIBRIDO_GNV,
+      3,
+    );
+    expect(d.hibridoGnv.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    // João Pessoa (PB): % = hibrido-gas-natural-veicular / soma de todas as categorias da linha.
+    const iJp = combustivelMapa.municipios.indexOf(2507507);
+    expect(iJp).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iJp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iHg = categoriasComb.indexOf(SLUG_HIBRIDO_GNV);
+    expect(iHg).toBeGreaterThanOrEqual(0);
+    expect(linha[iHg]!).toBe(1);
+    const esperado = ((linha[iHg] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_HIBRIDO_GNV,
+    );
+    expect(m.get("2507507")).toBeCloseTo(esperado, 9);
+
+    // Líder nacional: João Pessoa (PB), único município com veículo
+    // híbrido + GNV (1 veículo). Categoria raríssima: o 2º e o 3º lugares
+    // do top 3 são 0% (desempate alfabético: Abaetetuba, Abreu e Lima),
+    // como nos demais cartões de slug único.
+    expect(d.hibridoGnv[0]!.codigo).toBe("2507507");
+    expect(d.hibridoGnv[0]!.nome).toBe("João Pessoa");
+    expect(d.hibridoGnv[0]!.uf).toBe("PB");
+    expect(d.hibridoGnv[1]!.codigo).toBe("1500107");
+    expect(d.hibridoGnv[1]!.nome).toBe("Abaetetuba");
+    expect(d.hibridoGnv[2]!.codigo).toBe("2600054");
+    expect(d.hibridoGnv[2]!.nome).toBe("Abreu e Lima");
+    expect(d.hibridoGnv[0]!.valor).toBeGreaterThan(d.hibridoGnv[1]!.valor);
+    expect(d.hibridoGnv[1]!.valor).toBe(0);
+    expect(d.hibridoGnv[2]!.valor).toBe(0);
+  });
+
+  it("híbrido + GNV respeita recorte por UF e região", () => {
+    const pb = montarDestaques(dados, extras, { regiao: null, uf: "PB" });
+    expect(pb.hibridoGnv.length).toBeGreaterThan(0);
+    expect(pb.hibridoGnv[0]!.codigo).toBe("2507507");
+    for (const l of pb.hibridoGnv) {
+      expect(l.uf).toBe("PB");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.hibridoGnv.length).toBeGreaterThan(0);
+    expect(ne.hibridoGnv[0]!.codigo).toBe("2507507");
+    for (const l of ne.hibridoGnv) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    // SP não tem veículos híbrido + GNV: top 3 zerado, só municípios de SP.
+    const sp = montarDestaques(dados, extras, { regiao: null, uf: "SP" });
+    expect(sp.hibridoGnv.length).toBe(3);
+    for (const l of sp.hibridoGnv) {
+      expect(l.uf).toBe("SP");
+      expect(l.valor).toBe(0);
+    }
+  });
+
+  it("sem combustível, híbrido + GNV fica vazio", () => {
+    const d = montarDestaques(dados, { historico });
+    expect(d.hibridoGnv).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top híbrido + GNV", () => {
+    const h = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_HIBRIDO_GNV,
+      20,
+    );
+    expect(h.length).toBeGreaterThan(0);
+    for (const l of h) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("cartão híbrido + GNV entra em combustivel depois de etanol-eletrico e busca por sinônimos", () => {
+    expect(
+      cartaoPertenceAoTema("hibrido-gas-natural-veicular", "combustivel"),
+    ).toBe(true);
+    expect(
+      cartaoPertenceAoTema("hibrido-gas-natural-veicular", "perfil-restricoes"),
+    ).toBe(false);
+    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(ids.indexOf("hibrido-gas-natural-veicular")).toBe(
+      ids.indexOf("etanol-eletrico") + 1,
+    );
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "hibrido gnv",
+      "híbrido gnv",
+      "hibrido + gnv",
+      "híbrido + gnv",
+      "hibrido/gnv",
+      "híbrido/gnv",
+      "hibrido gas natural veicular",
+      "híbrido gás natural veicular",
+      "hibrido/gas natural veicular",
+      "híbrido/gás natural veicular",
+      "gnv hibrido",
+      "gnv híbrido",
+      "combustivel",
+      "combustível",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "hibrido-gas-natural-veicular",
+      );
+      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+        "hibrido-gas-natural-veicular",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["hibrido-gas-natural-veicular"].titulo).toBe(
+      "Mais veículos híbrido + GNV (%)",
+    );
+    const sin = BUSCA_CARTAO_DESTAQUE["hibrido-gas-natural-veicular"].sinonimos;
+    for (const solta of ["gnv", "gas", "gás", "hibrido", "híbrido"]) {
+      expect(sin).not.toContain(solta);
+    }
+  });
+
+  it("busca híbrido + GNV: cartão próprio, distinto de etanol / elétrico", () => {
+    const d = montarDestaques(dados, extras);
+    expect(
+      cartaoCorrespondeABusca("hibrido-gas-natural-veicular", "hibrido/gnv", d),
+    ).toBe(true);
+    expect(cartaoCorrespondeABusca("etanol-eletrico", "hibrido/gnv", d)).toBe(
+      false,
+    );
+    expect(
+      cartaoCorrespondeABusca(
+        "hibrido-gas-natural-veicular",
+        "etanol/eletrico",
+        d,
+      ),
+    ).toBe(false);
+    expect(
+      cartaoCorrespondeABusca(
+        "hibrido-gas-natural-veicular",
+        "celula de combustivel",
+        d,
+      ),
+    ).toBe(false);
+  });
+
+  it("página #/destaques mostra o cartão com Ver no mapa em combustivel/hibrido-gas-natural-veicular (metrica=pct)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "hibrido-gas-natural-veicular"');
+    expect(pagina).toContain('titulo: "Mais veículos híbrido + GNV (%)"');
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "combustivel", SLUG_HIBRIDO_GNV, filtro, "pct")',
+    );
+    expect(pagina).toContain(
+      'seTema(tema, "hibrido-gas-natural-veicular", hibridoGnv)',
+    );
+    expect(
+      pagina.indexOf(
+        'seTema(tema, "hibrido-gas-natural-veicular", hibridoGnv)',
+      ),
+    ).toBeGreaterThan(
+      pagina.indexOf('seTema(tema, "etanol-eletrico", etanolEletrico)'),
+    );
+    expect(
+      pagina.indexOf(
+        'seTema(tema, "hibrido-gas-natural-veicular", hibridoGnv)',
+      ),
+    ).toBeLessThan(pagina.indexOf('seTema(tema, "alta-potencia", altaPot)'));
+
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_HIBRIDO_GNV,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=hibrido-gas-natural-veicular&metrica=pct",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_HIBRIDO_GNV,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=hibrido-gas-natural-veicular&metrica=pct&uf=SP",
     );
   });
 });
