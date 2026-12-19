@@ -5837,7 +5837,7 @@ describe("cartão GNL (%)", () => {
     expect(d.gnl).toEqual([]);
   });
 
-  it("piso populacional: ninguém abaixo de 50 mil no top diesel / gás natural", () => {
+  it("piso populacional: ninguém abaixo de 50 mil no top GNL", () => {
     const h = topPorPctCombustivel(
       dados,
       combustivelMapa,
