@@ -100,6 +100,7 @@ import {
   SLUG_RESTRICAO_ADMINISTRATIVA,
   SLUG_RESERVA_DE_DOMINIO,
   SLUG_PENHOR,
+  SLUG_BAIXA_ALIENACAO_JUDICIAL,
   SLUG_BENEFICIO_TRIBUTARIO,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
@@ -548,7 +549,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
     expect(porTema.combustivel).toBe(7); // elétricos, diesel, gnv, flex, etanol, gasolina, predominante
-    expect(porTema["perfil-restricoes"]).toBe(35); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro
+    expect(porTema["perfil-restricoes"]).toBe(36); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
       porTema["frota-motorizacao"] +
@@ -586,6 +587,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "restricao-administrativa",
       "reserva-de-dominio",
       "penhor",
+      "baixa-alienacao-judicial",
       "brancos",
       "pretos",
       "prata",
@@ -756,6 +758,21 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
     expect(cartaoCorrespondeABusca("penhor", "restricao", d)).toBe(true);
     expect(cartaoCorrespondeABusca("penhor", "gravame", d)).toBe(true);
     expect(cartaoCorrespondeABusca("penhor", "credito", d)).toBe(true);
+    expect(
+      cartaoCorrespondeABusca("baixa-alienacao-judicial", "baixa", d),
+    ).toBe(true);
+    expect(
+      cartaoCorrespondeABusca("baixa-alienacao-judicial", "alienacao", d),
+    ).toBe(true);
+    expect(
+      cartaoCorrespondeABusca("baixa-alienacao-judicial", "judicial", d),
+    ).toBe(true);
+    expect(
+      cartaoCorrespondeABusca("baixa-alienacao-judicial", "justica", d),
+    ).toBe(true);
+    expect(
+      cartaoCorrespondeABusca("baixa-alienacao-judicial", "gravame", d),
+    ).toBe(true);
     expect(cartaoCorrespondeABusca("onibus-pct", "onibus", d)).toBe(true);
     expect(cartaoCorrespondeABusca("caminhoes-por-mil", "caminhoes", d)).toBe(
       true,
@@ -1378,6 +1395,28 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
         "pct",
       ),
     ).toBe("/quantos-carros/?dim=restricao&valor=penhor&metrica=pct&uf=SP");
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "restricao",
+        SLUG_BAIXA_ALIENACAO_JUDICIAL,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=restricao&valor=baixa-alienacao-por-ordem-judicial&metrica=pct",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "restricao",
+        SLUG_BAIXA_ALIENACAO_JUDICIAL,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=restricao&valor=baixa-alienacao-por-ordem-judicial&metrica=pct&uf=SP",
+    );
   });
 
   it("abre cor branca, preta, prata, vermelha, cinza, azul, verde, amarela, marrom, laranja, bege, dourada, roxa, rosa, grená, fantasia e eixos 3+ nos slugs dos cartões novos", () => {
@@ -1657,6 +1696,7 @@ describe("montarDestaques com recorte", () => {
       ...d.restricaoAdministrativa,
       ...d.reservaDeDominio,
       ...d.penhor,
+      ...d.baixaAlienacaoJudicial,
       ...d.brancos,
       ...d.pretos,
       ...d.prata,
@@ -1727,6 +1767,7 @@ describe("montarDestaques com recorte", () => {
       ...d.restricaoAdministrativa,
       ...d.reservaDeDominio,
       ...d.penhor,
+      ...d.baixaAlienacaoJudicial,
       ...d.brancos,
       ...d.pretos,
       ...d.prata,
@@ -1795,6 +1836,7 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.restricaoAdministrativa)).toBe(true);
       expect(Array.isArray(d.reservaDeDominio)).toBe(true);
       expect(Array.isArray(d.penhor)).toBe(true);
+      expect(Array.isArray(d.baixaAlienacaoJudicial)).toBe(true);
       expect(Array.isArray(d.brancos)).toBe(true);
       expect(Array.isArray(d.pretos)).toBe(true);
       expect(Array.isArray(d.prata)).toBe(true);
@@ -3116,6 +3158,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(categoriasRest).toContain(SLUG_RESTRICAO_ADMINISTRATIVA);
     expect(categoriasRest).toContain(SLUG_RESERVA_DE_DOMINIO);
     expect(categoriasRest).toContain(SLUG_PENHOR);
+    expect(categoriasRest).toContain(SLUG_BAIXA_ALIENACAO_JUDICIAL);
     expect(SLUG_ALIENACAO_FIDUCIARIA).toBe("alienacao-fiduciaria");
     expect(SLUG_RESTRICAO_JUDICIAL).toBe("restricao-judical");
     expect(SLUG_RESTRICAO_ROUBO_FURTO).toBe("restricao-por-roubo-e-furto");
@@ -3125,6 +3168,9 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(SLUG_RESTRICAO_ADMINISTRATIVA).toBe("restricao-administrativa");
     expect(SLUG_RESERVA_DE_DOMINIO).toBe("reserva-de-dominio");
     expect(SLUG_PENHOR).toBe("penhor");
+    expect(SLUG_BAIXA_ALIENACAO_JUDICIAL).toBe(
+      "baixa-alienacao-por-ordem-judicial",
+    );
     const rotuloJudicial = dimMeta.dimensoes.restricao.categorias.find(
       (c) => c.slug === SLUG_RESTRICAO_JUDICIAL,
     )?.rotulo;
@@ -3157,6 +3203,10 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       (c) => c.slug === SLUG_PENHOR,
     )?.rotulo;
     expect(rotuloPenhor).toBe("Penhor");
+    const rotuloBaixa = dimMeta.dimensoes.restricao.categorias.find(
+      (c) => c.slug === SLUG_BAIXA_ALIENACAO_JUDICIAL,
+    )?.rotulo;
+    expect(rotuloBaixa).toBe("Baixa de alienação por ordem judicial");
   });
 
   it("alienação fiduciária (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
@@ -3734,6 +3784,106 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     );
   });
 
+  it("baixa de alienação judicial (%) entre cidades ≥ 50 mil, denominador = frota real", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.baixaAlienacaoJudicial.length).toBe(3);
+    for (const l of d.baixaAlienacaoJudicial) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.baixaAlienacaoJudicial.length; i++)
+      expect(d.baixaAlienacaoJudicial[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.baixaAlienacaoJudicial[i]!.valor,
+      );
+
+    const direto = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_BAIXA_ALIENACAO_JUDICIAL,
+      3,
+    );
+    expect(d.baixaAlienacaoJudicial.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    const iSp = restricaoMapa.municipios.indexOf(3550308);
+    const iBaj = categoriasRest.indexOf(SLUG_BAIXA_ALIENACAO_JUDICIAL);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    expect(iBaj).toBeGreaterThanOrEqual(0);
+    const qtd = restricaoMapa.v[iSp]![iBaj]!;
+    const cTotal = dados.frota.colunas.indexOf("TOTAL");
+    const total = dados.frota.municipios["3550308"]![cTotal]!;
+    const esperado = (qtd / total) * 100;
+    const diretoSp = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_BAIXA_ALIENACAO_JUDICIAL,
+      5571,
+    ).find((x) => x.codigo === "3550308");
+    expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
+  });
+
+  it("cartão baixa de alienação judicial entra em perfil-restricoes e busca por sinônimos", () => {
+    expect(
+      cartaoPertenceAoTema("baixa-alienacao-judicial", "perfil-restricoes"),
+    ).toBe(true);
+    expect(
+      cartaoPertenceAoTema("baixa-alienacao-judicial", "combustivel"),
+    ).toBe(false);
+    expect(
+      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+    ).toContain("baixa-alienacao-judicial");
+    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+    expect(ids.indexOf("baixa-alienacao-judicial")).toBe(
+      ids.indexOf("penhor") + 1,
+    );
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "baixa",
+      "alienacao",
+      "alienação",
+      "judicial",
+      "ordem",
+      "justica",
+      "justiça",
+      "restricao",
+      "restrição",
+      "gravame",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "baixa-alienacao-judicial",
+      );
+      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+        "baixa-alienacao-judicial",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["baixa-alienacao-judicial"].titulo).toBe(
+      "Mais veículos com baixa de alienação judicial (%)",
+    );
+
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "baixa-alienacao-judicial"');
+    expect(pagina).toContain(
+      'titulo: "Mais veículos com baixa de alienação judicial (%)"',
+    );
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "restricao", SLUG_BAIXA_ALIENACAO_JUDICIAL, filtro, "pct")',
+    );
+    expect(pagina).toContain(
+      'seTema(tema, "baixa-alienacao-judicial", baixaAlienacaoJudicial)',
+    );
+    expect(
+      pagina.indexOf('seTema(tema, "baixa-alienacao-judicial"'),
+    ).toBeGreaterThan(pagina.indexOf('seTema(tema, "penhor", penhor)'));
+  });
+
   it("alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa e reserva de domínio respeitam recorte por UF e região", () => {
     const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
     expect(pr.alienacaoFiduciaria.length).toBeGreaterThan(0);
@@ -3755,6 +3905,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       ...pr.restricaoAdministrativa,
       ...pr.reservaDeDominio,
       ...pr.penhor,
+      ...pr.baixaAlienacaoJudicial,
     ]) {
       expect(l.uf).toBe("PR");
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -3784,6 +3935,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       ...ne.restricaoAdministrativa,
       ...ne.reservaDeDominio,
       ...ne.penhor,
+      ...ne.baixaAlienacaoJudicial,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -3806,6 +3958,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(d.restricaoAdministrativa).toEqual([]);
     expect(d.reservaDeDominio).toEqual([]);
     expect(d.penhor).toEqual([]);
+    expect(d.baixaAlienacaoJudicial).toEqual([]);
   });
 
   it("piso populacional: ninguém abaixo de 50 mil no top", () => {
@@ -3872,6 +4025,13 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       SLUG_PENHOR,
       20,
     );
+    const baj = topPorPctRestricaoSobreFrota(
+      dados,
+      restricaoMapa,
+      categoriasRest,
+      SLUG_BAIXA_ALIENACAO_JUDICIAL,
+      20,
+    );
     for (const l of [
       ...af,
       ...rj,
@@ -3882,6 +4042,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       ...ra,
       ...rd,
       ...pen,
+      ...baj,
     ]) {
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }

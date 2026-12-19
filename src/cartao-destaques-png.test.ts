@@ -162,6 +162,7 @@ function baseDestaques(
     restricaoAdministrativa: [re("3304557", "Rio de Janeiro", "RJ", 0.8)],
     reservaDeDominio: [re("3106200", "Belo Horizonte", "MG", 2.1)],
     penhor: [re("4106902", "Curitiba", "PR", 0.3)],
+    baixaAlienacaoJudicial: [re("2111300", "São Luís", "MA", 0.1)],
     brancos: [re("3550308", "São Paulo", "SP", 28.4)],
     pretos: [re("3304557", "Rio de Janeiro", "RJ", 12.1)],
     prata: [re("3106200", "Belo Horizonte", "MG", 18.7)],
@@ -1071,6 +1072,49 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "penhora"),
     ).toBe("quantos-carros-destaques-brasil-penhora.png");
+  });
+
+  it("busca baixa: bloco do cartão de baixa de alienação judicial", () => {
+    const restricaoMapa = ler<MapaDim>("dim/mapa/restricao.json");
+    const metaRest = ler<{
+      dimensoes: { restricao: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comRest = montarDestaques(dados, {
+      ...extras,
+      restricao: {
+        mapa: restricaoMapa,
+        categorias: metaRest.dimensoes.restricao.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comRest.baixaAlienacaoJudicial.length).toBe(3);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "baixa",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comRest,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "baixa",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "baixa"');
+    expect(
+      cartao.blocos.some(
+        (b) => b.rotulo === "Mais baixa de alienação judicial (%)",
+      ),
+    ).toBe(true);
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais baixa de alienação judicial (%)",
+    )!;
+    expect(bloco.cidade).toContain(comRest.baixaAlienacaoJudicial[0]!.nome);
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "baixa"),
+    ).toBe("quantos-carros-destaques-brasil-baixa.png");
   });
 
   it("busca queda: bloco do cartão Menor crescimento", () => {
