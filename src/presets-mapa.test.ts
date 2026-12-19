@@ -9,6 +9,8 @@ import {
   GRUPOS_PRESETS_MAPA,
   contarPresetsPorGrupo,
   filtrarPresetsMapa,
+  podeSortearPresetMapa,
+  sortearPresetMapa,
   grupoDoPreset,
   rotuloGrupoPreset,
   textoBuscaPreset,
@@ -11198,5 +11200,139 @@ describe("grupos e filtro dos presets do mapa", () => {
     expect(t).toContain("combustivel");
     expect(t).toContain("gas natural liquefeito");
     expect(t).toBe(t.toLowerCase());
+  });
+});
+
+describe("sortearPresetMapa", () => {
+  const ids = (ps: readonly PresetMapa[]) => ps.map((p) => p.id);
+
+  it("devolve null com lista vazia", () => {
+    expect(sortearPresetMapa({ presets: [] })).toBeNull();
+    expect(sortearPresetMapa({ presets: [], atualId: "gnl" })).toBeNull();
+  });
+
+  it("sem opções, sorteia entre todos os presets", () => {
+    expect(sortearPresetMapa({ aleatorio: () => 0 })).toBe(PRESETS_MAPA[0]);
+    expect(sortearPresetMapa({ aleatorio: () => 0.999999 })).toBe(
+      PRESETS_MAPA[PRESETS_MAPA.length - 1],
+    );
+    const p = sortearPresetMapa();
+    expect(p).not.toBeNull();
+    expect(PRESETS_MAPA).toContain(p);
+  });
+
+  it("é determinístico com aleatorio injetado", () => {
+    const a = sortearPresetMapa({ aleatorio: () => 0.5 });
+    const b = sortearPresetMapa({ aleatorio: () => 0.5 });
+    expect(a).toBe(b);
+    expect(a).toBe(PRESETS_MAPA[Math.floor(0.5 * PRESETS_MAPA.length)]);
+  });
+
+  it("nunca repete o preset ativo quando há mais de um", () => {
+    for (const atual of PRESETS_MAPA) {
+      for (const r of [0, 0.25, 0.5, 0.75, 0.999999]) {
+        const p = sortearPresetMapa({ atualId: atual.id, aleatorio: () => r });
+        expect(p).not.toBeNull();
+        expect(p!.id).not.toBe(atual.id);
+      }
+    }
+  });
+
+  it("exclui o ativo mantendo a ordem dos demais candidatos", () => {
+    const outros = PRESETS_MAPA.filter((p) => p.id !== PRESETS_MAPA[3]!.id);
+    expect(
+      sortearPresetMapa({ atualId: PRESETS_MAPA[3]!.id, aleatorio: () => 0 }),
+    ).toBe(outros[0]);
+    expect(
+      sortearPresetMapa({
+        atualId: PRESETS_MAPA[3]!.id,
+        aleatorio: () => 0.999999,
+      }),
+    ).toBe(outros[outros.length - 1]);
+  });
+
+  it("com um único preset, devolve esse preset mesmo se for o ativo", () => {
+    const um = [presetPorId("gnl")!];
+    expect(sortearPresetMapa({ presets: um })).toBe(um[0]);
+    expect(sortearPresetMapa({ presets: um, atualId: "gnl" })).toBe(um[0]);
+    expect(
+      sortearPresetMapa({ presets: um, atualId: "gnl", aleatorio: () => 0.9 }),
+    ).toBe(um[0]);
+  });
+
+  it("ignora atualId que não está na lista (ou null)", () => {
+    const sub = PRESETS_MAPA.filter((p) => p.grupo === "eixos");
+    expect(sub.length).toBeGreaterThan(1);
+    expect(
+      sortearPresetMapa({
+        presets: sub,
+        atualId: "nao-existe",
+        aleatorio: () => 0,
+      }),
+    ).toBe(sub[0]);
+    expect(
+      sortearPresetMapa({ presets: sub, atualId: null, aleatorio: () => 0 }),
+    ).toBe(sub[0]);
+  });
+
+  it("respeita uma lista própria (ex.: presets filtrados)", () => {
+    const cores = PRESETS_MAPA.filter((p) => p.grupo === "cor");
+    for (const r of [0, 0.1, 0.37, 0.6, 0.88, 0.999]) {
+      const p = sortearPresetMapa({ presets: cores, aleatorio: () => r });
+      expect(ids(cores)).toContain(p!.id);
+    }
+  });
+
+  it("clampeia valores de aleatorio fora de [0, 1) ou não finitos", () => {
+    const ultimo = PRESETS_MAPA[PRESETS_MAPA.length - 1];
+    expect(sortearPresetMapa({ aleatorio: () => 1 })).toBe(ultimo);
+    expect(sortearPresetMapa({ aleatorio: () => 5 })).toBe(ultimo);
+    expect(sortearPresetMapa({ aleatorio: () => -1 })).toBe(PRESETS_MAPA[0]);
+    expect(sortearPresetMapa({ aleatorio: () => Number.NaN })).toBe(
+      PRESETS_MAPA[0],
+    );
+    expect(sortearPresetMapa({ aleatorio: () => Infinity })).toBe(
+      PRESETS_MAPA[0],
+    );
+  });
+
+  it("com dois presets, alterna sempre para o outro", () => {
+    const dois = [presetPorId("gnl")!, presetPorId("prata")!];
+    for (const r of [0, 0.5, 0.999]) {
+      expect(
+        sortearPresetMapa({
+          presets: dois,
+          atualId: "gnl",
+          aleatorio: () => r,
+        })!.id,
+      ).toBe("prata");
+      expect(
+        sortearPresetMapa({
+          presets: dois,
+          atualId: "prata",
+          aleatorio: () => r,
+        })!.id,
+      ).toBe("gnl");
+    }
+  });
+});
+
+describe("podeSortearPresetMapa", () => {
+  it("false com lista vazia", () => {
+    expect(podeSortearPresetMapa([])).toBe(false);
+    expect(podeSortearPresetMapa([], "gnl")).toBe(false);
+  });
+
+  it("com um preset, false só se ele já for o ativo", () => {
+    const um = [presetPorId("gnl")!];
+    expect(podeSortearPresetMapa(um, "gnl")).toBe(false);
+    expect(podeSortearPresetMapa(um, "prata")).toBe(true);
+    expect(podeSortearPresetMapa(um, null)).toBe(true);
+  });
+
+  it("true com dois ou mais presets, mesmo que um seja o ativo", () => {
+    expect(podeSortearPresetMapa(PRESETS_MAPA, PRESETS_MAPA[0]!.id)).toBe(true);
+    const dois = [presetPorId("gnl")!, presetPorId("prata")!];
+    expect(podeSortearPresetMapa(dois, "gnl")).toBe(true);
   });
 });

@@ -822,6 +822,37 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   outline-offset: 2px;
 }
 
+/* Botão compacto "Aleatório" no cabeçalho dos presets. */
+.presets-mapa-aleatorio {
+  flex: none;
+  margin: 0;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.presets-mapa-aleatorio:hover:not(:disabled) {
+  border-color: var(--cor-acento);
+  color: var(--cor-acento);
+}
+
+.presets-mapa-aleatorio:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.presets-mapa-aleatorio:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* Faixa de grupos temáticos (Todos, Geral, Combustível…). */
 .presets-mapa-grupos {
   display: flex;
@@ -976,6 +1007,11 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   }
 
   .presets-mapa-grupo {
+    font-size: 0.7rem;
+  }
+
+  .presets-mapa-aleatorio {
+    padding: 0.12rem 0.45rem;
     font-size: 0.7rem;
   }
 

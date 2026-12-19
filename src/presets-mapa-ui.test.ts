@@ -4,6 +4,7 @@ import {
   PRESETS_MAPA,
   contarPresetsPorGrupo,
   filtrarPresetsMapa,
+  presetPorId,
 } from "./presets-mapa";
 import type { FiltroGrupoPresetMapa } from "./presets-mapa";
 import {
@@ -13,6 +14,7 @@ import {
   htmlCabecalhoPresets,
   htmlFaixaPresets,
   htmlGruposPresets,
+  htmlBotaoPresetAleatorio,
   htmlPresetsMapaUi,
   montarPresetsMapaUi,
   presetsVisiveis,
@@ -163,6 +165,26 @@ class ElFalso {
   addEventListener(tipo: string, fn: (ev: unknown) => void): void {
     this.ouvintes.push({ tipo, fn });
   }
+  get disabled(): boolean {
+    return this.attrs.has("disabled");
+  }
+  set disabled(v: boolean) {
+    if (v) this.attrs.set("disabled", "");
+    else this.attrs.delete("disabled");
+  }
+
+  /** Opções recebidas por scrollIntoView (para verificar a rolagem). */
+  rolagem: unknown[] = [];
+  scrollIntoView(opcoes?: unknown): void {
+    this.rolagem.push(opcoes);
+  }
+
+  /** Como o DOM real: clique em botão desabilitado não dispara nada. */
+  click(): void {
+    if (this.disabled) return;
+    clicarComBolha(this);
+  }
+
   focus(): void {
     this.focado = true;
   }
@@ -213,6 +235,27 @@ function parsear(html: string): ElFalso[] {
   return raiz.filhos;
 }
 
+/** Dispara um clique em `alvo` e o propaga pelos ancestrais (DOM mínimo). */
+function clicarComBolha(alvo: ElFalso): void {
+  const ev: EvFalso = {
+    target: alvo,
+    defaultPrevented: false,
+    propagou: true,
+    preventDefault() {
+      this.defaultPrevented = true;
+    },
+    stopPropagation() {
+      this.propagou = false;
+    },
+  };
+  let e: ElFalso | null = alvo;
+  while (e) {
+    for (const o of e.ouvintes) if (o.tipo === "click") o.fn(ev);
+    if (!ev.propagou) break;
+    e = e.pai;
+  }
+}
+
 interface EvFalso {
   target: ElFalso;
   key?: string;
@@ -222,10 +265,19 @@ interface EvFalso {
   stopPropagation(): void;
 }
 
-function montar(ativoInicial: string | null = null) {
+function montar(
+  ativoInicial: string | null = null,
+  aleatorio: () => number = Math.random,
+  presets?: readonly (typeof PRESETS_MAPA)[number][],
+) {
   const raiz = new ElFalso("div");
   let ativo = ativoInicial;
-  const ctrl = montarPresetsMapaUi(raiz as unknown as HTMLElement, () => ativo);
+  const ctrl = montarPresetsMapaUi(
+    raiz as unknown as HTMLElement,
+    () => ativo,
+    presets,
+    aleatorio,
+  );
   const q = <T = ElFalso>(sel: string) => raiz.querySelector<T>(sel)!;
   const busca = () => q<ElFalso>(".presets-mapa-busca-input");
   const faixa = () => q<ElFalso>(".presets-mapa-faixa");
@@ -267,6 +319,7 @@ function montar(ativoInicial: string | null = null) {
   return {
     raiz,
     ctrl,
+    aleatorioBtn: () => q<ElFalso>("[data-presets-aleatorio]"),
     q,
     busca,
     faixa,
@@ -663,5 +716,209 @@ describe("presets-mapa-ui: montarPresetsMapaUi", () => {
     const m = montar();
     m.clicar(m.q(".presets-mapa-rotulo"));
     expect(m.ctrl.estado()).toEqual({ grupo: "todos", busca: "" });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Botão "Aleatório"
+// ---------------------------------------------------------------------------
+
+/**
+ * Monta a UI com um "main.ts" simulado: o clique num chip (real ou
+ * programático) aplica o preset, que passa a ser o ativo.
+ */
+function montarComAplicacao(
+  ativoInicial: string | null,
+  aleatorio: () => number,
+  presets?: readonly (typeof PRESETS_MAPA)[number][],
+) {
+  const m = montar(ativoInicial, aleatorio, presets);
+  const aplicados: string[] = [];
+  m.raiz.addEventListener("click", (ev) => {
+    const alvo = (ev as { target: ElFalso }).target;
+    const btn = alvo.closest<ElFalso>("[data-preset]");
+    if (!btn?.dataset.preset) return;
+    aplicados.push(btn.dataset.preset);
+    m.definirAtivo(btn.dataset.preset);
+    m.ctrl.sincronizarAtivo();
+  });
+  return { ...m, aplicados };
+}
+
+describe("presets-mapa-ui: botão Aleatório (HTML)", () => {
+  it("fica no cabeçalho, ao lado da busca, com title e aria-label", () => {
+    const html = htmlCabecalhoPresets(est());
+    const cab = html.indexOf('class="presets-mapa-cabecalho"');
+    const busca = html.indexOf('class="presets-mapa-busca"');
+    const btn = html.indexOf("data-presets-aleatorio");
+    expect(cab).toBeGreaterThanOrEqual(0);
+    expect(btn).toBeGreaterThan(busca);
+    expect(html).toContain('title="Sortear um preset entre os visíveis"');
+    expect(html).toContain('aria-label="Sortear um preset rápido do mapa"');
+    expect(html).toContain(">Aleatório</button>");
+    expect(htmlBotaoPresetAleatorio(true)).not.toContain("disabled");
+    expect(htmlBotaoPresetAleatorio(false)).toContain(" disabled");
+  });
+
+  it("começa habilitado sem preset ativo e com 81 presets", () => {
+    const m = montar();
+    expect(m.aleatorioBtn().disabled).toBe(false);
+    expect(m.aleatorioBtn().textContent).toBe("Aleatório");
+  });
+
+  it("HTML inicial desabilita quando o único visível já é o ativo", () => {
+    const sub = [presetPorId("gnl")!];
+    expect(htmlPresetsMapaUi(est(), "gnl", sub)).toContain(" disabled");
+    expect(htmlPresetsMapaUi(est(), null, sub)).not.toContain(" disabled");
+  });
+});
+
+describe("presets-mapa-ui: botão Aleatório (sorteio)", () => {
+  it("sorteia um preset e o clique chega à delegação da raiz", () => {
+    const m = montarComAplicacao(null, () => 0);
+    m.clicar(m.aleatorioBtn());
+    expect(m.aplicados).toEqual([PRESETS_MAPA[0]!.id]);
+    expect(m.ativos()).toEqual([PRESETS_MAPA[0]!.id]);
+  });
+
+  it("não repete o preset ativo atual", () => {
+    const primeiro = PRESETS_MAPA[0]!.id;
+    const m = montarComAplicacao(primeiro, () => 0);
+    m.clicar(m.aleatorioBtn());
+    expect(m.aplicados).toHaveLength(1);
+    expect(m.aplicados[0]).not.toBe(primeiro);
+    // Candidatos sem o primeiro: índice 0 é o segundo preset.
+    expect(m.aplicados[0]).toBe(PRESETS_MAPA[1]!.id);
+  });
+
+  it("cliques seguidos nunca repetem o ativo", () => {
+    let n = 0;
+    const seq = [0.1, 0.9, 0.3, 0.3, 0.7, 0.99, 0];
+    const m = montarComAplicacao(null, () => seq[n++ % seq.length]!);
+    for (let i = 0; i < 20; i++) m.clicar(m.aleatorioBtn());
+    expect(m.aplicados).toHaveLength(20);
+    for (let i = 1; i < m.aplicados.length; i++) {
+      expect(m.aplicados[i]).not.toBe(m.aplicados[i - 1]);
+    }
+  });
+
+  it("respeita o grupo selecionado", () => {
+    const cores = PRESETS_MAPA.filter((p) => p.grupo === "cor");
+    const m = montarComAplicacao(null, () => 0.999);
+    m.clicar(m.grupo("cor"));
+    m.clicar(m.aleatorioBtn());
+    expect(m.aplicados).toEqual([cores[cores.length - 1]!.id]);
+    expect(cores.map((p) => p.id)).toContain(m.aplicados[0]);
+    // O filtro não muda com o sorteio.
+    expect(m.ctrl.estado().grupo).toBe("cor");
+  });
+
+  it("respeita a busca atual (e o grupo junto)", () => {
+    const m = montarComAplicacao(null, () => 0.5);
+    m.digitar("eixos");
+    const visiveis = m.ids();
+    expect(visiveis.length).toBeGreaterThan(1);
+    expect(visiveis.length).toBeLessThan(PRESETS_MAPA.length);
+    for (let i = 0; i < 6; i++) {
+      m.clicar(m.aleatorioBtn());
+      expect(visiveis).toContain(m.aplicados[i]);
+    }
+    expect(m.busca().value).toBe("eixos");
+  });
+
+  it("evita o ativo dentro do grupo filtrado", () => {
+    const eixos = PRESETS_MAPA.filter((p) => p.grupo === "eixos");
+    const m = montarComAplicacao(eixos[0]!.id, () => 0);
+    m.clicar(m.grupo("eixos"));
+    m.clicar(m.aleatorioBtn());
+    expect(m.aplicados).toEqual([eixos[1]!.id]);
+  });
+
+  it("rola o chip sorteado para ficar visível", () => {
+    const m = montarComAplicacao(null, () => 0.5);
+    m.clicar(m.aleatorioBtn());
+    const chip = m.chips().find((c) => c.dataset.preset === m.aplicados[0])!;
+    expect(chip.rolagem).toEqual([{ block: "nearest", inline: "nearest" }]);
+    for (const c of m.chips()) if (c !== chip) expect(c.rolagem).toEqual([]);
+  });
+});
+
+describe("presets-mapa-ui: botão Aleatório (disabled)", () => {
+  it("desabilita quando a busca não encontra nenhum preset", () => {
+    const m = montar();
+    m.digitar("zzzzzz-nada");
+    expect(m.chips()).toHaveLength(0);
+    expect(m.aleatorioBtn().disabled).toBe(true);
+    m.digitar("");
+    expect(m.aleatorioBtn().disabled).toBe(false);
+  });
+
+  it("clique com busca vazia de resultados não aplica nada", () => {
+    const m = montarComAplicacao(null, () => 0);
+    m.digitar("zzzzzz-nada");
+    // Força o clique mesmo desabilitado (o handler também protege).
+    m.aleatorioBtn().disabled = false;
+    m.clicar(m.aleatorioBtn());
+    expect(m.aplicados).toEqual([]);
+  });
+
+  it("desabilita quando o único preset visível já é o ativo", () => {
+    const m = montar(null);
+    m.digitar("GNL");
+    expect(m.ids()).toEqual(["gnl"]);
+    expect(m.aleatorioBtn().disabled).toBe(false);
+    m.definirAtivo("gnl");
+    m.ctrl.sincronizarAtivo();
+    expect(m.aleatorioBtn().disabled).toBe(true);
+  });
+
+  it("com um único visível que não é o ativo, sorteia esse preset", () => {
+    const m = montarComAplicacao(null, () => 0.42);
+    m.digitar("GNL");
+    expect(m.ids()).toEqual(["gnl"]);
+    m.clicar(m.aleatorioBtn());
+    expect(m.aplicados).toEqual(["gnl"]);
+    // Agora ele é o ativo e é o único visível: desabilita.
+    expect(m.aleatorioBtn().disabled).toBe(true);
+  });
+
+  it("reabilita ao trocar o filtro para um conjunto com opções", () => {
+    const m = montar("gnl");
+    m.digitar("GNL");
+    expect(m.aleatorioBtn().disabled).toBe(true);
+    m.digitar("");
+    expect(m.aleatorioBtn().disabled).toBe(false);
+  });
+
+  it("Limpar filtro do estado vazio reabilita o botão", () => {
+    const m = montar();
+    m.digitar("zzzzzz-nada");
+    expect(m.aleatorioBtn().disabled).toBe(true);
+    m.clicar(m.q("[data-presets-limpar-filtro]"));
+    expect(m.aleatorioBtn().disabled).toBe(false);
+  });
+
+  it("sincronizarAtivo atualiza o disabled quando o ativo muda por fora", () => {
+    const sub = [presetPorId("prata")!, presetPorId("gnl")!];
+    const m = montar(null, Math.random, sub);
+    m.digitar("GNL");
+    expect(m.ids()).toEqual(["gnl"]);
+    expect(m.aleatorioBtn().disabled).toBe(false);
+    m.definirAtivo("gnl");
+    m.ctrl.sincronizarAtivo();
+    expect(m.aleatorioBtn().disabled).toBe(true);
+    m.definirAtivo("prata");
+    m.ctrl.sincronizarAtivo();
+    expect(m.aleatorioBtn().disabled).toBe(false);
+  });
+
+  it("lista própria com um preset ativo desabilita já na montagem", () => {
+    const sub = [presetPorId("prata")!];
+    const m = montar("prata", Math.random, sub);
+    expect(m.aleatorioBtn().disabled).toBe(true);
+    const m2 = montar(null, Math.random, sub);
+    expect(m2.aleatorioBtn().disabled).toBe(false);
+    const m3 = montar(null, Math.random, []);
+    expect(m3.aleatorioBtn().disabled).toBe(true);
   });
 });

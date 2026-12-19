@@ -1647,3 +1647,56 @@ export function filtrarPresetsMapa(
     return termos.every((t) => alvo.includes(t));
   });
 }
+
+/** Opções de `sortearPresetMapa`. */
+export interface OpcoesSorteioPresetMapa {
+  /** Lista de onde sortear (padrão: todos os presets). */
+  presets?: readonly PresetMapa[];
+  /** Id do preset ativo atual, evitado quando houver outra opção. */
+  atualId?: string | null;
+  /** Gerador em `[0, 1)` (padrão `Math.random`); valores fora disso são clampeados. */
+  aleatorio?: () => number;
+}
+
+/**
+ * Sorteia um preset rápido do mapa.
+ * - Lista vazia: `null`.
+ * - Com mais de 1 preset e `atualId` na lista, exclui o ativo atual para não repetir.
+ * - Com 1 preset só, devolve esse preset (mesmo que seja o ativo).
+ */
+export function sortearPresetMapa(
+  opcoes: OpcoesSorteioPresetMapa = {},
+): PresetMapa | null {
+  const {
+    presets = PRESETS_MAPA,
+    atualId = null,
+    aleatorio = Math.random,
+  } = opcoes;
+  if (!presets.length) return null;
+
+  let candidatos: readonly PresetMapa[] = presets;
+  if (presets.length > 1 && atualId != null) {
+    const outros = presets.filter((p) => p.id !== atualId);
+    if (outros.length) candidatos = outros;
+  }
+
+  let r = aleatorio();
+  if (!Number.isFinite(r) || r < 0) r = 0;
+  else if (r >= 1) r = 1 - Number.EPSILON;
+
+  const i = Math.min(candidatos.length - 1, Math.floor(r * candidatos.length));
+  return candidatos[i] ?? null;
+}
+
+/**
+ * Verdadeiro se o sorteio pode produzir algo diferente do ativo atual:
+ * há presets na lista e o único preset (se só houver um) não é o ativo.
+ */
+export function podeSortearPresetMapa(
+  presets: readonly PresetMapa[],
+  atualId: string | null = null,
+): boolean {
+  if (presets.length === 0) return false;
+  if (presets.length === 1) return presets[0]!.id !== atualId;
+  return true;
+}

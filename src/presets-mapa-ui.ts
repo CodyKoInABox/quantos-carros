@@ -12,6 +12,8 @@ import {
   PRESETS_MAPA,
   contarPresetsPorGrupo,
   filtrarPresetsMapa,
+  podeSortearPresetMapa,
+  sortearPresetMapa,
 } from "./presets-mapa";
 import type { FiltroGrupoPresetMapa, PresetMapa } from "./presets-mapa";
 
@@ -64,10 +66,11 @@ function chipPreset(p: PresetMapa, ativo: string | null): string {
   );
 }
 
-/** Cabeçalho: rótulo + contador + busca compacta com botão de limpar. */
+/** Cabeçalho: rótulo + contador + busca compacta com botão de limpar + Aleatório. */
 export function htmlCabecalhoPresets(
   estado: EstadoFiltroPresetsUi,
   presets: readonly PresetMapa[] = PRESETS_MAPA,
+  ativo: string | null = null,
 ): string {
   const contador = textoContadorPresets(estado, presets);
   return (
@@ -81,7 +84,21 @@ export function htmlCabecalhoPresets(
     '<button type="button" class="presets-mapa-busca-limpar" data-presets-busca-limpar ' +
     `aria-label="Limpar busca de presets" title="Limpar busca"${estado.busca ? "" : " hidden"}>&#10005;</button>` +
     "</div>" +
+    htmlBotaoPresetAleatorio(
+      podeSortearPresetMapa(presetsVisiveis(estado, presets), ativo),
+    ) +
     "</div>"
+  );
+}
+
+/** Botão compacto "Aleatório": sorteia um preset entre os visíveis. */
+export function htmlBotaoPresetAleatorio(habilitado: boolean): string {
+  return (
+    '<button type="button" class="presets-mapa-aleatorio" data-presets-aleatorio ' +
+    'title="Sortear um preset entre os visíveis" ' +
+    'aria-label="Sortear um preset rápido do mapa"' +
+    (habilitado ? "" : " disabled") +
+    ">Aleatório</button>"
   );
 }
 
@@ -131,7 +148,7 @@ export function htmlPresetsMapaUi(
   presets: readonly PresetMapa[] = PRESETS_MAPA,
 ): string {
   return (
-    htmlCabecalhoPresets(estado, presets) +
+    htmlCabecalhoPresets(estado, presets, ativo) +
     htmlGruposPresets(estado, presets) +
     '<div class="presets-mapa-faixa" role="group" aria-label="Presets rápidos">' +
     htmlFaixaPresets(estado, ativo, presets) +
@@ -143,21 +160,27 @@ const IDS_GRUPO = new Set<string>(GRUPOS_PRESETS_MAPA.map((g) => g.id));
 
 /** Controle devolvido por `montarPresetsMapaUi`. */
 export interface ControlePresetsMapaUi {
-  /** Reaplica `aria-pressed` nos chips conforme o preset ativo. */
+  /** Reaplica `aria-pressed` nos chips e o estado do botão Aleatório. */
   sincronizarAtivo(): void;
   /** Estado atual dos filtros (cópia). */
   estado(): EstadoFiltroPresetsUi;
 }
 
 /**
- * Monta a UI em `raiz` (#presets-mapa) e liga busca, grupos e limpar.
- * `obterAtivo` devolve o id do preset ativo (ou null) — usado para manter
- * `aria-pressed` correto depois de cada re-renderização da faixa.
+ * Monta a UI em `raiz` (#presets-mapa) e liga busca, grupos, limpar e
+ * Aleatório. `obterAtivo` devolve o id do preset ativo (ou null) — usado para
+ * manter `aria-pressed` correto depois de cada re-renderização da faixa.
+ * `aleatorio` é injetável para testes.
+ *
+ * O botão Aleatório sorteia entre os presets visíveis (grupo + busca atuais),
+ * evitando o ativo, e clica no chip sorteado: o clique borbulha até o
+ * listener delegado de main.ts em #presets-mapa, que aplica o preset.
  */
 export function montarPresetsMapaUi(
   raiz: HTMLElement,
   obterAtivo: () => string | null,
   presets: readonly PresetMapa[] = PRESETS_MAPA,
+  aleatorio: () => number = Math.random,
 ): ControlePresetsMapaUi {
   let estado: EstadoFiltroPresetsUi = { ...ESTADO_FILTRO_PRESETS_INICIAL };
 
@@ -171,6 +194,16 @@ export function montarPresetsMapaUi(
   )!;
   const contador = raiz.querySelector<HTMLElement>(".presets-mapa-contador")!;
   const faixa = raiz.querySelector<HTMLElement>(".presets-mapa-faixa")!;
+  const botaoAleatorio = raiz.querySelector<HTMLButtonElement>(
+    "[data-presets-aleatorio]",
+  )!;
+
+  function atualizarBotaoAleatorio(): void {
+    botaoAleatorio.disabled = !podeSortearPresetMapa(
+      presetsVisiveis(estado, presets),
+      obterAtivo(),
+    );
+  }
 
   function sincronizarAtivo(): void {
     const ativo = obterAtivo();
@@ -182,6 +215,25 @@ export function montarPresetsMapaUi(
         btn.dataset.preset === ativo ? "true" : "false",
       );
     }
+    atualizarBotaoAleatorio();
+  }
+
+  function sortear(): void {
+    const escolhido = sortearPresetMapa({
+      presets: presetsVisiveis(estado, presets),
+      atualId: obterAtivo(),
+      aleatorio,
+    });
+    if (!escolhido) return;
+    const chip = [
+      ...faixa.querySelectorAll<HTMLButtonElement>("[data-preset]"),
+    ].find((b) => b.dataset.preset === escolhido.id);
+    if (!chip) return;
+    chip.click();
+    if (typeof chip.scrollIntoView === "function") {
+      chip.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+    atualizarBotaoAleatorio();
   }
 
   function renderizar(): void {
@@ -239,6 +291,14 @@ export function montarPresetsMapaUi(
       if (!IDS_GRUPO.has(id)) return;
       estado = { ...estado, grupo: id as FiltroGrupoPresetMapa };
       renderizar();
+      return;
+    }
+
+    const aleatorioBtn = alvo.closest<HTMLButtonElement>(
+      "[data-presets-aleatorio]",
+    );
+    if (aleatorioBtn && raiz.contains(aleatorioBtn)) {
+      if (!aleatorioBtn.disabled) sortear();
       return;
     }
 
