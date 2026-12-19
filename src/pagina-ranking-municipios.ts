@@ -22,7 +22,7 @@ import {
   atualizarCacheCartaoRanking,
   limparCacheCartaoRanking,
   montarDadosCartaoRankingMunicipios,
-} from "./cartao-ranking-png";
+} from "./cartao-ranking-dados";
 import { tituloPagina } from "./titulos";
 import { hashEstado, hashMunicipio } from "./rotas";
 import { regiaoDaUf, regiaoPorSlug } from "./regiao-estado";

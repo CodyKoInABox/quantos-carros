@@ -21,7 +21,7 @@ import {
   atualizarCacheCartaoRanking,
   limparCacheCartaoRanking,
   montarDadosCartaoRankingEstados,
-} from "./cartao-ranking-png";
+} from "./cartao-ranking-dados";
 import { tituloPagina } from "./titulos";
 import { hashEstado, hashRegiao } from "./rotas";
 import { linkMapaFoco } from "./foco-mapa";

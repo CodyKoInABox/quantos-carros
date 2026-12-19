@@ -25,7 +25,7 @@ import {
 } from "./copiar-resumo";
 import { botaoImprimir } from "./imprimir";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
-import { limparCacheCartaoRanking } from "./cartao-ranking-png";
+import { limparCacheCartaoRanking } from "./cartao-ranking-dados";
 import { tituloPagina } from "./titulos";
 import {
   HASH_DESTAQUES,

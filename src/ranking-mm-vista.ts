@@ -9,7 +9,7 @@ import {
   atualizarCacheCartaoRanking,
   limparCacheCartaoRanking,
   montarDadosCartaoRankingMM,
-} from "./cartao-ranking-png";
+} from "./cartao-ranking-dados";
 import { resumoTextoRanking } from "./copiar-resumo";
 import type { ItemResumoRanking } from "./copiar-resumo";
 import { formatarInteiro, formatarMes } from "./format";
