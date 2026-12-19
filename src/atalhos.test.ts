@@ -38,12 +38,12 @@ import {
   filtroTabelaVisivel,
   focarFiltroTabela,
   ligarAtalhos,
-  markupAjudaAtalhos,
   processarAcordeG,
   rotaDoAcordeG,
   tratarEscFiltroTabela,
 } from "./atalhos";
 import { acionarCopiarResumo, botaoCopiarResumoVisivel } from "./copiar-resumo";
+import { markupAjudaAtalhos } from "./atalhos-ajuda";
 import { acionarBaixarCsv, botaoBaixarCsvVisivel } from "./csv";
 import {
   acionarBaixarCartao,
@@ -1523,7 +1523,7 @@ describe("ligarAtalhos (integração)", () => {
     vi.useRealTimers();
   });
 
-  it("abre e fecha a ajuda com ?, Esc e o botão ×, restaurando o foco", () => {
+  it("abre e fecha a ajuda com ?, Esc e o botão ×, restaurando o foco", async () => {
     const ctx = docAtalhos();
     const clicks = new Set<EventListener>();
     const addOrig = ctx.fecharBtn.addEventListener;
@@ -1543,6 +1543,7 @@ describe("ligarAtalhos (integração)", () => {
 
     expect(ctx.dialog.open).toBe(false);
     ctx.dispararKey({ key: "?" });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
     expect(ctx.fecharBtn.focus).toHaveBeenCalled();
 
@@ -1553,6 +1554,7 @@ describe("ligarAtalhos (integração)", () => {
     ctx.setAtivo(anterior);
     focoAnterior.mockClear();
     ctx.dispararKey({ key: "?" });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
     ctx.dispararKey({ key: "Escape" });
     expect(ctx.dialog.open).toBe(false);
@@ -1561,6 +1563,7 @@ describe("ligarAtalhos (integração)", () => {
     ctx.setAtivo(anterior);
     focoAnterior.mockClear();
     ctx.dispararKey({ key: "?" });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
     expect(clicks.size).toBeGreaterThan(0);
     for (const fn of clicks) fn({} as Event);
@@ -1584,7 +1587,7 @@ describe("ligarAtalhos (integração)", () => {
     expect(ctx.dialog.open).toBe(false);
   });
 
-  it("dispara aoCidadeAleatoria com a e ignora com ajuda aberta ou sem callback", () => {
+  it("dispara aoCidadeAleatoria com a e ignora com ajuda aberta ou sem callback", async () => {
     const ctx = docAtalhos();
     const aoCidade = vi.fn();
     ligarAtalhos(
@@ -1601,6 +1604,7 @@ describe("ligarAtalhos (integração)", () => {
     expect(ev.preventDefault).toHaveBeenCalled();
 
     ctx.dispararKey({ key: "?" });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
     aoCidade.mockClear();
     ctx.dispararKey({ key: "a" });
@@ -1611,7 +1615,7 @@ describe("ligarAtalhos (integração)", () => {
     ctx2.dispararKey({ key: "a" }); // sem callback: não explode
   });
 
-  it("dispara aoAlternarTema com t, aoCopiarLink com l, aoCopiarResumo com r, CSV com c, PNG com p e favoritar com v", () => {
+  it("dispara aoAlternarTema com t, aoCopiarLink com l, aoCopiarResumo com r, CSV com c, PNG com p e favoritar com v", async () => {
     const ctx = docAtalhos();
     const aoTema = vi.fn();
     const aoLink = vi.fn();
@@ -1695,6 +1699,7 @@ describe("ligarAtalhos (integração)", () => {
 
     // Com ajuda aberta, não dispara.
     ctx.dispararKey({ key: "?" });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
     aoTema.mockClear();
     aoLink.mockClear();
@@ -1886,7 +1891,7 @@ describe("ligarAtalhos (integração)", () => {
     ).not.toThrow();
   });
 
-  it("navega com g + m/b/r/u/e/c/d/s e cancela timeout ou tecla inválida", () => {
+  it("navega com g + m/b/r/u/e/c/d/s e cancela timeout ou tecla inválida", async () => {
     vi.useFakeTimers();
     let agora = 1_000;
     const rotas: string[] = [];
@@ -1938,6 +1943,7 @@ describe("ligarAtalhos (integração)", () => {
 
     // Ignorado com modal aberto.
     ctx.dispararKey({ key: "?" });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
     ctx.dispararKey({ key: "g" });
     ctx.dispararKey({ key: "r" });
@@ -1959,7 +1965,7 @@ describe("ligarAtalhos (integração)", () => {
     expect(ctx.input.blur).toHaveBeenCalled();
   });
 
-  it("Esc no filtro de tabela limpa texto ou tira o foco; não intercepta a busca global", () => {
+  it("Esc no filtro de tabela limpa texto ou tira o foco; não intercepta a busca global", async () => {
     const ctx = docAtalhos();
     const filtro = {
       tagName: "INPUT",
@@ -2019,6 +2025,7 @@ describe("ligarAtalhos (integração)", () => {
     filtro.blur.mockClear();
     filtro.dispatchEvent.mockClear();
     ctx.dispararKey({ key: "?" });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
     const evModal = ctx.dispararKey({ key: "Escape" }, filtro);
     expect(ctx.dialog.open).toBe(false);
@@ -2028,7 +2035,7 @@ describe("ligarAtalhos (integração)", () => {
     expect(filtro.dispatchEvent).not.toHaveBeenCalled();
   });
 
-  it("foca o filtro de tabela com f e ignora busca global, ocultos e campos", () => {
+  it("foca o filtro de tabela com f e ignora busca global, ocultos e campos", async () => {
     const ctx = docAtalhos();
     const comboboxMapa = {
       tagName: "INPUT",
@@ -2110,6 +2117,7 @@ describe("ligarAtalhos (integração)", () => {
 
     // Com ajuda aberta: não foca.
     ctx.dispararKey({ key: "?" });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
     ctx.dispararKey({ key: "f" });
     expect(filtro.focus).not.toHaveBeenCalled();
@@ -2123,7 +2131,7 @@ describe("ligarAtalhos (integração)", () => {
     expect(comboboxMapa.focus).not.toHaveBeenCalled();
   });
 
-  it("aciona i/s nos botões Inverter ordem e Sortear duelo visíveis", () => {
+  it("aciona i/s nos botões Inverter ordem e Sortear duelo visíveis", async () => {
     function botaoMock(
       opcoes: {
         hidden?: boolean;
@@ -2186,6 +2194,7 @@ describe("ligarAtalhos (integração)", () => {
 
     // Com ajuda aberta: não aciona.
     ctx.dispararKey({ key: "?" });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
     ctx.dispararKey({ key: "i" });
     ctx.dispararKey({ key: "s" });
@@ -2218,7 +2227,7 @@ describe("ligarAtalhos (integração)", () => {
     expect(evAusente.preventDefault).not.toHaveBeenCalled();
   });
 
-  it("aciona m no controle com_modelo visível; g+m navega para o mapa", () => {
+  it("aciona m no controle com_modelo visível; g+m navega para o mapa", async () => {
     function controleMock(
       opcoes: {
         tagName?: string;
@@ -2279,6 +2288,7 @@ describe("ligarAtalhos (integração)", () => {
 
     // Com ajuda aberta: não aciona.
     ctx.dispararKey({ key: "?" });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
     ctx.dispararKey({ key: "m" });
     expect(checkbox.click).not.toHaveBeenCalled();
@@ -2324,7 +2334,7 @@ describe("ligarAtalhos (integração)", () => {
     expect(evAusente.preventDefault).not.toHaveBeenCalled();
   });
 
-  it("abre a ajuda pelo gatilho data-atalhos-ajuda do rodapé", () => {
+  it("abre a ajuda pelo gatilho data-atalhos-ajuda do rodapé", async () => {
     const ctx = docAtalhos();
     ligarAtalhos({ busca: ctx.busca, raizAjuda: ctx.doc.body }, ctx.doc);
     ctx.dispararClick({
@@ -2332,6 +2342,7 @@ describe("ligarAtalhos (integração)", () => {
         return sel === "[data-atalhos-ajuda]" ? {} : null;
       },
     });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
   });
 });
@@ -2498,7 +2509,7 @@ describe("atalho s (Aleatório dos presets do mapa)", () => {
     expect(preset.click).not.toHaveBeenCalled();
   });
 
-  it("não dispara o Aleatório do mapa em campos, com modificadores ou com ajuda aberta", () => {
+  it("não dispara o Aleatório do mapa em campos, com modificadores ou com ajuda aberta", async () => {
     const preset = botaoMock();
     const ctx = ligar([preset]);
     for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
@@ -2512,6 +2523,7 @@ describe("atalho s (Aleatório dos presets do mapa)", () => {
     expect(preset.click).not.toHaveBeenCalled();
 
     ctx.dispararKey({ key: "?" });
+    await vi.dynamicImportSettled();
     expect(ctx.dialog.open).toBe(true);
     ctx.dispararKey({ key: "s" });
     expect(preset.click).not.toHaveBeenCalled();
