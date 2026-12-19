@@ -112,6 +112,7 @@ export type IdCartaoDestaque =
   | "etanol"
   | "gasolina"
   | "alta-potencia"
+  | "potencia-acima-500"
   | "potencia-151-200"
   | "potencia-126-150"
   | "potencia-101-125"
@@ -206,6 +207,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   { id: "etanol", tema: "combustivel", secao: "evolucao" },
   { id: "gasolina", tema: "combustivel", secao: "evolucao" },
   { id: "alta-potencia", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "potencia-acima-500", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "potencia-151-200", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "potencia-126-150", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "potencia-101-125", tema: "perfil-restricoes", secao: "evolucao" },
@@ -611,6 +613,23 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
   "alta-potencia": {
     titulo: "Mais veículos de alta potência (200+ cv, %)",
     sinonimos: ["alta potência", "cv", "potência"],
+  },
+  "potencia-acima-500": {
+    titulo: "Mais veículos acima de 500 cv (%)",
+    sinonimos: [
+      "potencia",
+      "potência",
+      "cv",
+      "cavalos",
+      "acima 500",
+      "500+",
+      "500 cv",
+      "supercarro",
+      "superesportivo",
+      "carreta",
+      "caminhao pesado",
+      "caminhão pesado",
+    ],
   },
   "potencia-151-200": {
     titulo: "Mais veículos de 151 a 200 cv (%)",
@@ -1122,6 +1141,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.gasolina);
     case "alta-potencia":
       return textoMunicipiosBusca(d.altaPotencia);
+    case "potencia-acima-500":
+      return textoMunicipiosBusca(d.potenciaAcima500);
     case "potencia-151-200":
       return textoMunicipiosBusca(d.potencia151a200);
     case "potencia-126-150":
@@ -1573,6 +1594,12 @@ export interface DestaquesCalculados {
    * critério de combustível.
    */
   altaPotencia: RecordeMunicipio[];
+  /**
+   * Mais veículos acima de 500 cv (%) — só a faixa `acima-500` (≥ 50 mil hab.).
+   * Denominador = frota total da dimensão potência (todas as faixas,
+   * inclusive `nao-informada`), igual ao critério de `altaPotencia`.
+   */
+  potenciaAcima500: RecordeMunicipio[];
   /**
    * Mais veículos de 151 a 200 cv (%) — só a faixa `151-200` (≥ 50 mil hab.).
    * Denominador = frota total da dimensão potência (todas as faixas,
@@ -2210,6 +2237,12 @@ export const SLUGS_ALTA_POTENCIA: readonly string[] = [
 
 /** Primeira faixa do grupo 200+ cv — alvo do link “Ver no mapa”. */
 export const SLUG_ALTA_POTENCIA_MAPA = "201-300";
+
+/**
+ * Faixa "Acima de 500 cv" em `dim/meta.json` → dimensão `potencia`.
+ * Slug: `acima-500`.
+ */
+export const SLUG_POTENCIA_ACIMA_500 = "acima-500";
 
 /**
  * Faixa "151 a 200 cv" em `dim/meta.json` → dimensão `potencia`.
@@ -3299,6 +3332,18 @@ export function montarDestaques(
         )
       : [];
 
+  const potenciaAcima500 =
+    extras.potencia != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.potencia.mapa,
+          extras.potencia.categorias,
+          [SLUG_POTENCIA_ACIMA_500],
+          3,
+          f,
+        )
+      : [];
+
   const potencia151a200 =
     extras.potencia != null
       ? topPorPctCombustivel(
@@ -3864,6 +3909,7 @@ export function montarDestaques(
     etanol,
     gasolina,
     altaPotencia,
+    potenciaAcima500,
     potencia151a200,
     potencia126a150,
     potencia101a125,
