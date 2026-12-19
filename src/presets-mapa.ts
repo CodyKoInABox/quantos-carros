@@ -81,6 +81,11 @@ export const SLUG_51_75_PRESET = "51-75";
 export const SLUG_21_50_PRESET = "21-50";
 
 /**
+ * Faixa "Até 20 cv" em `dim/meta.json` → `potencia` (`ate-20`).
+ */
+export const SLUG_ATE_20_PRESET = "ate-20";
+
+/**
  * Categoria flex pura em `dim/meta.json` → `combustivel` (`alcool-gasolina`).
  * Mesmo alvo do cartão “Mais veículos flex (%)” dos Destaques.
  */
@@ -494,6 +499,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "potencia", valor: SLUG_21_50_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "ate-20",
+    rotulo: "Até 20 cv (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "potencia", valor: SLUG_ATE_20_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
