@@ -143,6 +143,7 @@ function baseDestaques(
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potencia151a200: [re("4205407", "Florianópolis", "SC", 21.3)],
     potencia126a150: [re("3106200", "Belo Horizonte", "MG", 33.7)],
+    potencia101a125: [re("2927408", "Salvador", "BA", 41.2)],
     colecao: [
       re("3550308", "São Paulo", "SP", 30.5, {
         absoluto: 36_935,
@@ -552,12 +553,12 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
       "Mais alta potência (200+ cv)",
       "Mais veículos de 151 a 200 cv (%)",
       "Mais veículos de 126 a 150 cv (%)",
-      "Mais de coleção / 100 mil hab.",
+      "Mais veículos de 101 a 125 cv (%)",
     ]);
     expect(cartao.blocos[0]!.cidade).toBe("Curitiba (PR)");
     expect(cartao.blocos[1]!.cidade).toBe("Florianópolis (SC)");
     expect(cartao.blocos[2]!.cidade).toBe("Belo Horizonte (MG)");
-    expect(cartao.blocos[3]!.valor).toContain("100 mil");
+    expect(cartao.blocos[3]!.cidade).toBe("Salvador (BA)");
     expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
       "quantos-carros-destaques-brasil-perfil-restricoes.png",
     );
@@ -1162,6 +1163,50 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "sedan"),
     ).toBe("quantos-carros-destaques-brasil-sedan.png");
+  });
+
+  it("busca hatch: bloco do cartão de 101 a 125 cv", () => {
+    const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
+    const metaPot = ler<{
+      dimensoes: { potencia: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comPot = montarDestaques(dados, {
+      ...extras,
+      potencia: {
+        mapa: potenciaMapa,
+        categorias: metaPot.dimensoes.potencia.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comPot.potencia101a125.length).toBe(3);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "hatch",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comPot,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "hatch",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "hatch"');
+    expect(
+      cartao.blocos.some(
+        (b) => b.rotulo === "Mais veículos de 101 a 125 cv (%)",
+      ),
+    ).toBe(true);
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 101 a 125 cv (%)",
+    )!;
+    expect(bloco.cidade).toContain(comPot.potencia101a125[0]!.nome);
+    expect(bloco.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "hatch"),
+    ).toBe("quantos-carros-destaques-brasil-hatch.png");
   });
 
   it("busca baixa: bloco do cartão de baixa de alienação judicial", () => {
