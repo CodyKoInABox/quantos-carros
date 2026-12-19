@@ -448,6 +448,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.gasolinaAlcoolEletrico.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "gasolina-alcool-eletrico",
+      linhasRecorde(
+        "Mais veículos híbridos flex (%)",
+        d.gasolinaAlcoolEletrico,
+        "%",
+        pct,
+      ),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,

@@ -112,6 +112,7 @@ export type IdCartaoDestaque =
   | "etanol"
   | "gasolina"
   | "gasolina-eletrico"
+  | "gasolina-alcool-eletrico"
   | "alta-potencia"
   | "potencia-acima-500"
   | "potencia-301-500"
@@ -213,6 +214,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   { id: "gasolina", tema: "combustivel", secao: "evolucao" },
   // Híbridos logo depois dos combustíveis convencionais (eletrificados começam aqui).
   { id: "gasolina-eletrico", tema: "combustivel", secao: "evolucao" },
+  { id: "gasolina-alcool-eletrico", tema: "combustivel", secao: "evolucao" },
   { id: "alta-potencia", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "potencia-acima-500", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "potencia-301-500", tema: "perfil-restricoes", secao: "evolucao" },
@@ -635,6 +637,25 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "hev",
       "eletrificado",
       "eletrificados",
+      "combustivel",
+      "combustível",
+    ],
+  },
+  "gasolina-alcool-eletrico": {
+    titulo: "Mais veículos híbridos flex (%)",
+    sinonimos: [
+      "hibrido flex",
+      "híbrido flex",
+      "hibridos flex",
+      "híbridos flex",
+      "gasolina alcool eletrico",
+      "gasolina álcool elétrico",
+      "flex eletrico",
+      "flex elétrico",
+      "hibrido",
+      "híbrido",
+      "etanol eletrico",
+      "etanol elétrico",
       "combustivel",
       "combustível",
     ],
@@ -1236,6 +1257,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.gasolina);
     case "gasolina-eletrico":
       return textoMunicipiosBusca(d.gasolinaEletrico);
+    case "gasolina-alcool-eletrico":
+      return textoMunicipiosBusca(d.gasolinaAlcoolEletrico);
     case "alta-potencia":
       return textoMunicipiosBusca(d.altaPotencia);
     case "potencia-acima-500":
@@ -1699,6 +1722,13 @@ export interface DestaquesCalculados {
    * mesmo `combustivel.json` dos elétricos (sem download extra).
    */
   gasolinaEletrico: RecordeMunicipio[];
+  /**
+   * Mais veículos híbridos flex (%) — só a categoria
+   * `gasolina-alcool-eletrico` (≥ 50 mil hab.). Denominador = frota total da
+   * dimensão combustível, igual a `gasolinaEletrico`. Reusa o mesmo
+   * `combustivel.json` dos elétricos (sem download extra).
+   */
+  gasolinaAlcoolEletrico: RecordeMunicipio[];
   /**
    * Mais veículos de alta potência (200+ cv, %) — soma de `201-300`,
    * `301-500` e `acima-500` (≥ 50 mil hab.). Denominador = frota total da
@@ -2272,6 +2302,17 @@ export const SLUG_GASOLINA_ELETRICO = "gasolina-eletrico";
 
 export const SLUGS_GASOLINA_ELETRICO: readonly string[] = [
   SLUG_GASOLINA_ELETRICO,
+];
+
+/**
+ * Categoria híbrida flex (`slug === "gasolina-alcool-eletrico"`,
+ * rótulo “Gasolina / Álcool / Elétrico (híbrido flex)”). Outros híbridos
+ * (gasolina/elétrico, diesel/elétrico, plug-in, “Híbrido”) ficam de fora.
+ */
+export const SLUG_GASOLINA_ALCOOL_ELETRICO = "gasolina-alcool-eletrico";
+
+export const SLUGS_GASOLINA_ALCOOL_ELETRICO: readonly string[] = [
+  SLUG_GASOLINA_ALCOOL_ELETRICO,
 ];
 
 const SET_DIESEL = new Set<string>(SLUGS_DIESEL);
@@ -3503,6 +3544,18 @@ export function montarDestaques(
         )
       : [];
 
+  const gasolinaAlcoolEletrico =
+    extras.combustivel != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.combustivel.mapa,
+          extras.combustivel.categorias,
+          SLUGS_GASOLINA_ALCOOL_ELETRICO,
+          3,
+          f,
+        )
+      : [];
+
   const altaPotencia =
     extras.potencia != null
       ? topPorPctCombustivel(
@@ -4140,6 +4193,7 @@ export function montarDestaques(
     etanol,
     gasolina,
     gasolinaEletrico,
+    gasolinaAlcoolEletrico,
     altaPotencia,
     potenciaAcima500,
     potencia301a500,
