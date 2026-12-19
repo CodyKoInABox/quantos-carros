@@ -572,6 +572,13 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.dieselGnv.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "diesel-gas-natural-veicular",
+      linhasRecorde("Mais veículos diesel + GNV (%)", d.dieselGnv, "%", pct),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
