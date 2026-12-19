@@ -106,6 +106,7 @@ import {
   SLUG_RESTRICAO_ROUBO_FURTO,
   SLUG_SEM_RESTRICAO,
   SLUGS_ALTA_POTENCIA,
+  SLUG_POTENCIA_ACIMA_500,
   SLUG_POTENCIA_151_200,
   SLUG_POTENCIA_126_150,
   SLUG_POTENCIA_101_125,
@@ -556,7 +557,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
     expect(porTema.combustivel).toBe(7); // elétricos, diesel, gnv, flex, etanol, gasolina, predominante
-    expect(porTema["perfil-restricoes"]).toBe(43); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv
+    expect(porTema["perfil-restricoes"]).toBe(44); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
       porTema["frota-motorizacao"] +
@@ -578,6 +579,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "etanol",
       "gasolina",
       "alta-potencia",
+      "potencia-acima-500",
       "potencia-151-200",
       "potencia-126-150",
       "potencia-101-125",
@@ -1278,6 +1280,24 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
       ),
     ).toBe("/quantos-carros/?dim=potencia&valor=ate-20&metrica=pct&uf=SP");
     expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "potencia",
+        SLUG_POTENCIA_ACIMA_500,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe("/quantos-carros/?dim=potencia&valor=acima-500&metrica=pct");
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "potencia",
+        SLUG_POTENCIA_ACIMA_500,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe("/quantos-carros/?dim=potencia&valor=acima-500&metrica=pct&uf=SP");
+    expect(
       linkMapaDimensao("/quantos-carros/", "especie", SLUG_COLECAO, {
         regiao: null,
         uf: "SP",
@@ -1820,6 +1840,7 @@ describe("montarDestaques com recorte", () => {
       ...d.etanol,
       ...d.gasolina,
       ...d.altaPotencia,
+      ...d.potenciaAcima500,
       ...d.potencia151a200,
       ...d.potencia126a150,
       ...d.potencia101a125,
@@ -1898,6 +1919,7 @@ describe("montarDestaques com recorte", () => {
       ...d.caminhonetesPct,
       ...d.menosVeiculosPorMil,
       ...d.altaPotencia,
+      ...d.potenciaAcima500,
       ...d.potencia151a200,
       ...d.potencia126a150,
       ...d.potencia101a125,
@@ -1974,6 +1996,7 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.etanol)).toBe(true);
       expect(Array.isArray(d.gasolina)).toBe(true);
       expect(Array.isArray(d.altaPotencia)).toBe(true);
+      expect(Array.isArray(d.potenciaAcima500)).toBe(true);
       expect(Array.isArray(d.potencia151a200)).toBe(true);
       expect(Array.isArray(d.potencia126a150)).toBe(true);
       expect(Array.isArray(d.potencia101a125)).toBe(true);
@@ -2769,6 +2792,13 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
         (c) => c.slug === SLUG_POTENCIA_ATE_20,
       )?.rotulo,
     ).toBe("Até 20 cv");
+    expect(categoriasPot).toContain(SLUG_POTENCIA_ACIMA_500);
+    expect(SLUG_POTENCIA_ACIMA_500).toBe("acima-500");
+    expect(
+      dimMeta.dimensoes.potencia.categorias.find(
+        (c) => c.slug === SLUG_POTENCIA_ACIMA_500,
+      )?.rotulo,
+    ).toBe("Acima de 500 cv");
   });
 
   it("alta potência (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão", () => {
@@ -2810,6 +2840,101 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       SLUGS_ALTA_POTENCIA,
     );
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
+  it("acima de 500 cv (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão potência", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.potenciaAcima500.length).toBe(3);
+    for (const l of d.potenciaAcima500) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.potenciaAcima500.length; i++)
+      expect(d.potenciaAcima500[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.potenciaAcima500[i]!.valor,
+      );
+
+    // Confere com o helper puro (mesmo critério de alta potência: total da linha).
+    const direto = topPorPctCombustivel(
+      dados,
+      potenciaMapa,
+      categoriasPot,
+      [SLUG_POTENCIA_ACIMA_500],
+      3,
+    );
+    expect(d.potenciaAcima500.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    // São Paulo: % = acima-500 / total da linha da dimensão potência.
+    const iSp = potenciaMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = potenciaMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const parte = linha[categoriasPot.indexOf(SLUG_POTENCIA_ACIMA_500)]!;
+    const esperado = (parte / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(potenciaMapa, categoriasPot, [
+      SLUG_POTENCIA_ACIMA_500,
+    ]);
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
+  it("cartão acima de 500 cv entra em perfil-restricoes e busca por sinônimos", () => {
+    expect(
+      cartaoPertenceAoTema("potencia-acima-500", "perfil-restricoes"),
+    ).toBe(true);
+    expect(cartaoPertenceAoTema("potencia-acima-500", "combustivel")).toBe(
+      false,
+    );
+    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+    expect(ids).toContain("potencia-acima-500");
+    expect(ids.indexOf("potencia-acima-500")).toBe(
+      ids.indexOf("alta-potencia") + 1,
+    );
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "potencia",
+      "potência",
+      "cv",
+      "cavalos",
+      "acima 500",
+      "500+",
+      "500 cv",
+      "supercarro",
+      "superesportivo",
+      "carreta",
+      "caminhao pesado",
+      "caminhão pesado",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "potencia-acima-500",
+      );
+      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+        "potencia-acima-500",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["potencia-acima-500"].titulo).toBe(
+      "Mais veículos acima de 500 cv (%)",
+    );
+
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "potencia-acima-500"');
+    expect(pagina).toContain('titulo: "Mais veículos acima de 500 cv (%)"');
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "potencia", SLUG_POTENCIA_ACIMA_500, filtro, "pct")',
+    );
+    expect(pagina).toContain('seTema(tema, "potencia-acima-500", potAcima500)');
+    expect(pagina.indexOf('seTema(tema, "potencia-acima-500"')).toBeGreaterThan(
+      pagina.indexOf('seTema(tema, "alta-potencia", altaPot)'),
+    );
+    expect(pagina.indexOf('seTema(tema, "potencia-acima-500"')).toBeLessThan(
+      pagina.indexOf('seTema(tema, "potencia-151-200", pot151a200)'),
+    );
   });
 
   it("151 a 200 cv (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão potência", () => {
@@ -2858,7 +2983,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
     expect(ids).toContain("potencia-151-200");
     expect(ids.indexOf("potencia-151-200")).toBe(
-      ids.indexOf("alta-potencia") + 1,
+      ids.indexOf("potencia-acima-500") + 1,
     );
 
     const d = montarDestaques(dados, extras);
@@ -3678,6 +3803,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
   it("alta potência, coleção, carga, misto, tração e especial respeitam recorte por UF e região", () => {
     const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
     expect(pr.altaPotencia.length).toBeGreaterThan(0);
+    expect(pr.potenciaAcima500.length).toBeGreaterThan(0);
     expect(pr.potencia151a200.length).toBeGreaterThan(0);
     expect(pr.potencia126a150.length).toBeGreaterThan(0);
     expect(pr.potencia101a125.length).toBeGreaterThan(0);
@@ -3694,6 +3820,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(pr.passageiro.length).toBeGreaterThan(0);
     for (const l of [
       ...pr.altaPotencia,
+      ...pr.potenciaAcima500,
       ...pr.potencia151a200,
       ...pr.potencia126a150,
       ...pr.potencia101a125,
@@ -3719,6 +3846,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       uf: null,
     });
     expect(ne.altaPotencia.length).toBeGreaterThan(0);
+    expect(ne.potenciaAcima500.length).toBeGreaterThan(0);
     expect(ne.potencia151a200.length).toBeGreaterThan(0);
     expect(ne.potencia126a150.length).toBeGreaterThan(0);
     expect(ne.potencia101a125.length).toBeGreaterThan(0);
@@ -3735,6 +3863,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(ne.passageiro.length).toBeGreaterThan(0);
     for (const l of [
       ...ne.altaPotencia,
+      ...ne.potenciaAcima500,
       ...ne.potencia151a200,
       ...ne.potencia126a150,
       ...ne.potencia101a125,
@@ -3761,6 +3890,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       combustivel: extras.combustivel,
     });
     expect(d.altaPotencia).toEqual([]);
+    expect(d.potenciaAcima500).toEqual([]);
     expect(d.potencia151a200).toEqual([]);
     expect(d.potencia126a150).toEqual([]);
     expect(d.potencia101a125).toEqual([]);
@@ -3841,6 +3971,14 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       20,
     );
     expect(pAte20.length).toBeGreaterThan(0);
+    const pAcima500 = topPorPctCombustivel(
+      dados,
+      potenciaMapa,
+      categoriasPot,
+      [SLUG_POTENCIA_ACIMA_500],
+      20,
+    );
+    expect(pAcima500.length).toBeGreaterThan(0);
     const col = topColecaoPor100Mil(dados, especieMapa, categoriasEsp, 20);
     const car = topPorPctCombustivel(
       dados,
@@ -3893,6 +4031,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       ...p51,
       ...p21,
       ...pAte20,
+      ...pAcima500,
       ...col,
       ...car,
       ...mis,
