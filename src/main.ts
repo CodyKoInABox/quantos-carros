@@ -120,7 +120,8 @@ import {
 } from "./foco-mapa";
 import type { Foco } from "./foco-mapa";
 import { localizarMunicipio } from "./localizar-municipio";
-import { PRESETS_MAPA, presetAtivo, presetPorId } from "./presets-mapa";
+import { presetAtivo, presetPorId } from "./presets-mapa";
+import { montarPresetsMapaUi } from "./presets-mapa-ui";
 import { hashRankingDoMapa } from "./ranking-para-mapa";
 
 const CLASSES = 7;
@@ -1255,25 +1256,12 @@ async function iniciar(): Promise<void> {
 
     // ----- Presets rápidos -----
     const presetsEl = el("presets-mapa");
-    presetsEl.innerHTML =
-      `<span class="presets-mapa-rotulo">Presets rápidos</span>` +
-      `<div class="presets-mapa-faixa">` +
-      PRESETS_MAPA.map(
-        (p) =>
-          `<button type="button" class="preset-mapa" data-preset="${escapar(p.id)}" aria-pressed="false">${escapar(p.rotulo)}</button>`,
-      ).join("") +
-      `</div>`;
+    const presetsUi = montarPresetsMapaUi(presetsEl, () =>
+      presetAtivo({ selecao, periodo }),
+    );
 
     function sincronizarPresets(): void {
-      const ativo = presetAtivo({ selecao, periodo });
-      for (const btn of presetsEl.querySelectorAll<HTMLButtonElement>(
-        "[data-preset]",
-      )) {
-        btn.setAttribute(
-          "aria-pressed",
-          btn.dataset.preset === ativo ? "true" : "false",
-        );
-      }
+      presetsUi.sincronizarAtivo();
     }
 
     // ----- Controles da linha do tempo -----
