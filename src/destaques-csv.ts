@@ -605,6 +605,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.celulaCombustivel.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "celula-combustivel",
+      linhasRecorde(
+        "Mais veículos a célula de combustível (%)",
+        d.celulaCombustivel,
+        "%",
+        pct,
+      ),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,

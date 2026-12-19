@@ -158,6 +158,7 @@ function baseDestaques(
     gasogenio: [re("3550308", "São Paulo", "SP", 0.01)],
     gnl: [re("1304203", "Tefé", "AM", 0.01)],
     dieselGasNatural: [re("3550308", "São Paulo", "SP", 0.01)],
+    celulaCombustivel: [re("3305505", "Saquarema", "RJ", 0.01)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
@@ -3154,6 +3155,68 @@ describe("cartão PNG — busca textual", () => {
         "diesel/gás natural",
       ),
     ).toBe("quantos-carros-destaques-brasil-diesel-gas-natural.png");
+  });
+
+  it("busca celula: bloco do cartão célula de combustível", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.celulaCombustivel.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "celula",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "celula",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais célula de combustível (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.celulaCombustivel[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "celula"),
+    ).toBe("quantos-carros-destaques-brasil-celula.png");
+  });
+
+  it("busca célula de combustível: bloco do cartão célula de combustível", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.celulaCombustivel.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "célula de combustível",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "célula de combustível",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais célula de combustível (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.celulaCombustivel[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(
+        cartao.filtro,
+        cartao.tema,
+        "célula de combustível",
+      ),
+    ).toBe("quantos-carros-destaques-brasil-celula-de-combustivel.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {

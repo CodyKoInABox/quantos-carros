@@ -128,6 +128,7 @@ export type IdCartaoDestaque =
   | "gasogenio"
   | "gas-natural-liquefeito"
   | "diesel-gas-natural-combustivel"
+  | "celula-combustivel"
   | "alta-potencia"
   | "potencia-acima-500"
   | "potencia-301-500"
@@ -290,6 +291,11 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   },
   {
     id: "diesel-gas-natural-combustivel",
+    tema: "combustivel",
+    secao: "evolucao",
+  },
+  {
+    id: "celula-combustivel",
     tema: "combustivel",
     secao: "evolucao",
   },
@@ -971,6 +977,21 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "combustível",
     ],
   },
+  "celula-combustivel": {
+    titulo: "Mais veículos a célula de combustível (%)",
+    sinonimos: [
+      "celula combustivel",
+      "célula de combustível",
+      "celula de combustivel",
+      "célula combustível",
+      "celulas de combustivel",
+      "hidrogenio",
+      "hidrogênio",
+      "fuel cell",
+      "combustivel",
+      "combustível",
+    ],
+  },
   "alta-potencia": {
     titulo: "Mais veículos de alta potência (200+ cv, %)",
     sinonimos: ["alta potência", "cv", "potência"],
@@ -1600,6 +1621,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.gnl);
     case "diesel-gas-natural-combustivel":
       return textoMunicipiosBusca(d.dieselGasNatural);
+    case "celula-combustivel":
+      return textoMunicipiosBusca(d.celulaCombustivel);
     case "alta-potencia":
       return textoMunicipiosBusca(d.altaPotencia);
     case "potencia-acima-500":
@@ -2185,6 +2208,13 @@ export interface DestaquesCalculados {
    * `combustivel.json` dos elétricos (sem download extra).
    */
   dieselGasNatural: RecordeMunicipio[];
+  /**
+   * Mais veículos a célula de combustível (%) — só a categoria
+   * `celula-combustivel` (≥ 50 mil hab.). Denominador = frota total da
+   * dimensão combustível, igual a `dieselGasNatural`. Reusa o mesmo
+   * `combustivel.json` dos elétricos (sem download extra).
+   */
+  celulaCombustivel: RecordeMunicipio[];
   /**
    * Mais veículos de alta potência (200+ cv, %) — soma de `201-300`,
    * `301-500` e `acima-500` (≥ 50 mil hab.). Denominador = frota total da
@@ -2917,6 +2947,16 @@ export const SLUG_DIESEL_GAS_NATURAL = "diesel-gas-natural-combustivel";
 
 export const SLUGS_DIESEL_GAS_NATURAL: readonly string[] = [
   SLUG_DIESEL_GAS_NATURAL,
+];
+
+/**
+ * Categoria célula de combustível (`slug === "celula-combustivel"`,
+ * rótulo “Célula de combustível”). Só essa categoria.
+ */
+export const SLUG_CELULA_COMBUSTIVEL = "celula-combustivel";
+
+export const SLUGS_CELULA_COMBUSTIVEL: readonly string[] = [
+  SLUG_CELULA_COMBUSTIVEL,
 ];
 
 const SET_DIESEL = new Set<string>(SLUGS_DIESEL);
@@ -4340,6 +4380,18 @@ export function montarDestaques(
         )
       : [];
 
+  const celulaCombustivel =
+    extras.combustivel != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.combustivel.mapa,
+          extras.combustivel.categorias,
+          SLUGS_CELULA_COMBUSTIVEL,
+          3,
+          f,
+        )
+      : [];
+
   const altaPotencia =
     extras.potencia != null
       ? topPorPctCombustivel(
@@ -4993,6 +5045,7 @@ export function montarDestaques(
     gasogenio,
     gnl,
     dieselGasNatural,
+    celulaCombustivel,
     altaPotencia,
     potenciaAcima500,
     potencia301a500,
