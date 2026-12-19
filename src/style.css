@@ -1666,6 +1666,13 @@ html[data-tema="escuro"] .busca-estrela {
   min-width: 0;
 }
 
+/* Tabela sozinha na última linha (ex.: Restrições do Perfil da frota) ocupa a largura inteira. */
+@media (min-width: 900px) {
+  .pagina-colunas > .subsecao:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .nav-topo {
   display: flex;
   flex-wrap: wrap;

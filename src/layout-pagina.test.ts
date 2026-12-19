@@ -60,3 +60,12 @@ describe("layout CSS (rodapé vs página)", () => {
     expect(css).toMatch(/\.rodape\s*\{[^}]*background:\s*var\(--cor-fundo\)/s);
   });
 });
+
+describe("layout CSS (Restrições em largura inteira)", () => {
+  it("estica a subseção sozinha de .pagina-colunas em telas largas", () => {
+    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
+    expect(css).toMatch(
+      /@media \(min-width: 900px\) \{\s*\.pagina-colunas > \.subsecao:only-child \{\s*grid-column: 1 \/ -1;/,
+    );
+  });
+});
