@@ -171,6 +171,7 @@ function baseDestaques(
     amarelo: [re("1501402", "Belém", "PA", 7.1)],
     marrom: [re("2611606", "Recife", "PE", 3.4)],
     laranja: [re("1302603", "Manaus", "AM", 2.8)],
+    bege: [re("5208707", "Goiânia", "GO", 2.1)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
     modelos: [],
@@ -1055,6 +1056,34 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "queda"),
     ).toBe("quantos-carros-destaques-brasil-queda.png");
+  });
+
+  it("busca bege: bloco do cartão de veículos beges", () => {
+    const corMapa = ler<MapaDim>("dim/mapa/cor.json");
+    const comCor = montarDestaques(dados, {
+      ...extras,
+      cor: {
+        mapa: corMapa,
+        categorias: dimMeta.dimensoes.cor.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comCor.bege.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, meta.ufs, "todos", "bege"),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comCor,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "bege",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "bege"');
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais beges (%)");
+    expect(cartao.blocos[0]!.cidade).toContain(comCor.bege[0]!.nome);
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "bege")).toBe(
+      "quantos-carros-destaques-brasil-bege.png",
+    );
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
