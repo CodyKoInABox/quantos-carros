@@ -99,6 +99,7 @@ import {
   SLUG_GASOLINA_ELETRICO,
   SLUG_FLEX_GNV,
   SLUG_GASOLINA_GNV,
+  SLUG_HIBRIDO,
   SLUG_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
   SLUG_PRATA,
@@ -1556,6 +1557,26 @@ function htmlEvolucao(
         "Mais veículos gasolina + GNV (%)",
         "Carregando o perfil de combustível…",
       );
+  const hibrido = combustivelPronto
+    ? cartaoPodio({
+        id: "hibrido",
+        titulo: "Mais veículos híbridos (%)",
+        linhas: d.hibrido,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria SENATRAN HIBRIDO (slug ${SLUG_HIBRIDO}) — distinta de GASOLINA/ELETRICO, GASOLINA/ALCOOL/ELETRICO e HIBRIDO PLUG-IN, e sem híbrido+GNV. Dividida pela frota total da dimensão combustível.`,
+          notaPisoRecorte(d.hibrido, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "combustivel", SLUG_HIBRIDO, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "hibrido",
+        "Mais veículos híbridos (%)",
+        "Carregando o perfil de combustível…",
+      );
   const altaPot = potenciaPronto
     ? cartaoPodio({
         id: "alta-potencia",
@@ -2524,6 +2545,7 @@ function htmlEvolucao(
     seTema(tema, "hibrido-plug-in", hibridoPlugIn) +
     seTema(tema, "gasolina-alcool-gas-natural", flexGnv) +
     seTema(tema, "gasolina-gas-natural-veicular", gasolinaGnv) +
+    seTema(tema, "hibrido", hibrido) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "potencia-acima-500", potAcima500) +
     seTema(tema, "potencia-301-500", pot301a500) +
