@@ -251,6 +251,11 @@ export const SLUG_ROSAS_PRESET = "rosa";
  */
 export const SLUG_GRENA_PRESET = "grena";
 
+/**
+ * Cor fantasia em `dim/meta.json` → `cor` (`fantasia`).
+ */
+export const SLUG_FANTASIA_PRESET = "fantasia";
+
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
@@ -703,6 +708,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "cor", valor: SLUG_GRENA_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "fantasia",
+    rotulo: "Fantasia (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_FANTASIA_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
