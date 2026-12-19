@@ -159,6 +159,7 @@ function baseDestaques(
     gnl: [re("1304203", "Tefé", "AM", 0.01)],
     dieselGasNatural: [re("3550308", "São Paulo", "SP", 0.01)],
     celulaCombustivel: [re("3305505", "Saquarema", "RJ", 0.01)],
+    etanolEletrico: [re("3547809", "Santo André", "SP", 0.01)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
@@ -3217,6 +3218,68 @@ describe("cartão PNG — busca textual", () => {
         "célula de combustível",
       ),
     ).toBe("quantos-carros-destaques-brasil-celula-de-combustivel.png");
+  });
+
+  it("busca etanol eletrico: bloco do cartão etanol / elétrico", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.etanolEletrico.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "etanol eletrico",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "etanol eletrico",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais etanol / elétrico (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.etanolEletrico[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "etanol eletrico"),
+    ).toBe("quantos-carros-destaques-brasil-etanol-eletrico.png");
+  });
+
+  it("busca etanol / elétrico: bloco do cartão etanol / elétrico", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.etanolEletrico.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "etanol / elétrico",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "etanol / elétrico",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais etanol / elétrico (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.etanolEletrico[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(
+        cartao.filtro,
+        cartao.tema,
+        "etanol / elétrico",
+      ),
+    ).toBe("quantos-carros-destaques-brasil-etanol-eletrico.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
