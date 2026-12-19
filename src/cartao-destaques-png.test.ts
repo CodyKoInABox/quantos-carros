@@ -144,6 +144,7 @@ function baseDestaques(
     gasolinaEletrico: [re("3550308", "São Paulo", "SP", 1.2)],
     gasolinaAlcoolEletrico: [re("4106902", "Curitiba", "PR", 0.8)],
     hibridoPlugIn: [re("4205407", "Florianópolis", "SC", 0.3)],
+    flexGnv: [re("3304557", "Rio de Janeiro", "RJ", 1.1)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
@@ -2322,6 +2323,60 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "hibridos"),
     ).toBe("quantos-carros-destaques-brasil-hibridos.png");
+  });
+
+  it("busca trifuel: bloco do cartão flex + GNV", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.flexGnv.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "trifuel",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "trifuel",
+    );
+    const bloco = cartao.blocos.find((b) => b.rotulo === "Mais flex + GNV (%)");
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.flexGnv[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "trifuel"),
+    ).toBe("quantos-carros-destaques-brasil-trifuel.png");
+  });
+
+  it("busca flex gnv: bloco do cartão flex + GNV", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.flexGnv.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "flex gnv",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "flex gnv",
+    );
+    const bloco = cartao.blocos.find((b) => b.rotulo === "Mais flex + GNV (%)");
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.flexGnv[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "flex gnv"),
+    ).toBe("quantos-carros-destaques-brasil-flex-gnv.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
