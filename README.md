@@ -455,7 +455,7 @@ A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas 
   frota, no limite do comparador) e **Outra região** (sorteia outra macrorregião);
 - **Município aleatório** na barra de ações (sorteia um município do estado ou da região; omitido
   em UFs com 1 município, como o DF);
-- **Perfil da frota** (combustível, cor e idade, comparados com o Brasil), com **Baixar CSV**;
+- **Perfil da frota** (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil), com **Baixar CSV** de combustível, cor e idade;
 - **Copiar resumo**, **Baixar CSV**, **Baixar cartão PNG** / **Copiar imagem**, link **Comparar**
   (estado → `#/comparar/estados`; região → `#/comparar/regioes`) e atalho para **Destaques do
   estado** / **Destaques da região**.
@@ -492,8 +492,8 @@ Brasil → região → estado → município. Ela mostra:
   miniaturas, **Comparar top 3** e **Baixar CSV** na ordem ativa em cada lista;
 - seções **Carros exclusivos** e **Motos exclusivas** no Brasil (mesma seção compacta da hierarquia
   geográfica, sem request extra);
-- **Perfil da frota** (combustível, cor, idade, potência, espécie e restrições), com **Baixar CSV**
-  na seção de combustível, cor e idade;
+- **Perfil da frota** (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN
+  mais a idade), com **Baixar CSV** de combustível, cor e idade;
 - **Município aleatório** na barra de ações (sorteia um município do Brasil);
 - **Copiar resumo**, **Baixar CSV** (também nas tabelas principais acima), **Baixar cartão PNG** /
   **Copiar imagem** e link para **Destaques e recordes**.
