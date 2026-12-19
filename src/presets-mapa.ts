@@ -313,6 +313,16 @@ export const SLUG_CELULA_COMBUSTIVEL_PRESET = "celula-combustivel";
 export const SLUG_ETANOL_ELETRICO_PRESET = "etanol-eletrico";
 
 /**
+ * Categoria híbrido + GNV em `dim/meta.json` → `combustivel`
+ * (`hibrido-gas-natural-veicular`, “Híbrido / Gás natural veicular (GNV)”).
+ * Mesmo alvo do cartão “Mais veículos híbrido + GNV (%)” dos Destaques.
+ * Distinta de “Híbrido” (`hibrido`) e das demais misturas com GNV
+ * (`gasolina-gas-natural-veicular`, `gasolina-alcool-gas-natural`,
+ * `alcool-gas-natural-veicular`, `diesel-gas-natural-veicular`).
+ */
+export const SLUG_HIBRIDO_GNV_PRESET = "hibrido-gas-natural-veicular";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -1386,6 +1396,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       dimensao: {
         dim: "combustivel",
         valor: SLUG_ETANOL_ELETRICO_PRESET,
+      },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "hibrido-gnv",
+    rotulo: "Híbrido + GNV (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "combustivel",
+        valor: SLUG_HIBRIDO_GNV_PRESET,
       },
     },
     periodo: PERIODO_ATUAL,
