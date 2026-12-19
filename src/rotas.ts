@@ -170,3 +170,31 @@ export const HASH_EXCLUSIVOS = "#/exclusivos";
 
 /** Página "Sobre os dados e metodologia". */
 export const HASH_SOBRE = "#/sobre";
+
+/**
+ * Identidade da página de uma rota, sem filtros nem query (`?…`).
+ * Muda quando o tipo ou o caminho da página muda (inclusive outro município,
+ * estado, marca ou aba do comparador), mas não quando só filtros mudam
+ * (inclusive o lugar de `#/ranking/sp`, escolhido num `<select>`).
+ */
+export function chavePaginaRota(rota: Rota): string {
+  switch (rota.pagina) {
+    case "municipio":
+      return "municipio/" + rota.codigo;
+    case "marca":
+      return "marca/" + rota.marca;
+    case "modelo":
+      return "modelo/" + rota.marca + "/" + rota.modelo;
+    case "ranking":
+      // O lugar (`#/ranking/sp`) é um filtro da mesma página de marcas e modelos.
+      return "ranking";
+    case "comparar":
+      return "comparar/" + rota.aba;
+    case "estado":
+      return "estado/" + rota.uf;
+    case "regiao":
+      return "regiao/" + rota.slug;
+    default:
+      return rota.pagina;
+  }
+}
