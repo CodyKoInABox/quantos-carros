@@ -1506,7 +1506,11 @@ async function preencherPerfil(
     el.querySelector("[data-br-perfil-csv]")?.addEventListener("click", () => {
       baixarCsv(
         nomeArquivoCsvPerfilFrota({ tipo: "brasil" }),
-        csvPerfilFrota(linhasPerfilFrotaCsv(meta, br)),
+        csvPerfilFrota(
+          linhasPerfilFrotaCsv(meta, br, {
+            frotaTotal: agregarLugar(dados, null).total,
+          }),
+        ),
       );
     });
     if (br) {

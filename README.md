@@ -160,8 +160,8 @@ exclusivos** e **Motos exclusivas** na cidade (chips com
 quantidade, **Comparar top 3** / **Comparar as 2** quando há ≥ 2 e link para `#/exclusivos`; some
 o grupo vazio), idade da frota, ano de fabricação e
 ano do modelo, combustível, cor, potência, espécie, eixos e restrições. As seções de combustível,
-cor e demais características comparam a cidade com o estado e o Brasil; o **Perfil da frota
-(combustível, cor e idade)** tem **Baixar CSV**. Há também a barra empilhada de **Composição da
+cor e demais características comparam a cidade com o estado e o Brasil; o **Perfil da frota**
+(combustível, cor, idade, potência, espécie, eixos e restrições) tem **Baixar CSV**. Há também a barra empilhada de **Composição da
 frota** (cinco grupos SENATRAN: Automóveis, Motos e motonetas, Caminhonetes e utilitários,
 Caminhões e ônibus, Outros), a tabela **Veículos por tipo** (ordenável pelos cabeçalhos, com
 **Baixar CSV** na ordem ativa), a tabela **Posição no ranking** (total, veículos e **Automóveis
@@ -459,7 +459,7 @@ A sigla do estado e o nome da região não diferenciam maiúsculas. As páginas 
   frota, no limite do comparador) e **Outra região** (sorteia outra macrorregião);
 - **Município aleatório** na barra de ações (sorteia um município do estado ou da região; omitido
   em UFs com 1 município, como o DF);
-- **Perfil da frota** (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil), com **Baixar CSV** de combustível, cor e idade;
+- **Perfil da frota** (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil), com **Baixar CSV** das 6 dimensões e da idade;
 - **Copiar resumo**, **Baixar CSV**, **Baixar cartão PNG** / **Copiar imagem**, link **Comparar**
   (estado → `#/comparar/estados`; região → `#/comparar/regioes`) e atalho para **Destaques do
   estado** / **Destaques da região**.
@@ -497,7 +497,7 @@ Brasil → região → estado → município. Ela mostra:
 - seções **Carros exclusivos** e **Motos exclusivas** no Brasil (mesma seção compacta da hierarquia
   geográfica, sem request extra);
 - **Perfil da frota** (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN
-  mais a idade), com **Baixar CSV** de combustível, cor e idade;
+  mais a idade), com **Baixar CSV** das 6 dimensões e da idade;
 - **Município aleatório** na barra de ações (sorteia um município do Brasil);
 - **Copiar resumo**, **Baixar CSV** (também nas tabelas principais acima), **Baixar cartão PNG** /
   **Copiar imagem** e link para **Destaques e recordes**.

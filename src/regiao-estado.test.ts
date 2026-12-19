@@ -1545,9 +1545,17 @@ describe("Perfil da frota: tabela Eixos (#/estado e #/regiao)", () => {
     expect(bloco.indexOf("2 eixos")).toBeLessThan(bloco.indexOf("4 eixos"));
   });
 
-  it("CSV do perfil (#/estado e #/regiao) cobre combustível, cor e idade, sem Eixos", () => {
+  it("CSV do perfil (#/estado e #/regiao) cobre as 6 dimensões da SENATRAN e a idade, com Eixos", () => {
     const dims = new Set(linhasPerfilFrotaCsv(meta, br).map((l) => l.dimensao));
-    expect([...dims]).toEqual(["Combustível", "Cor", "Idade"]);
+    expect([...dims]).toEqual([
+      "Combustível",
+      "Cor",
+      "Idade",
+      "Potência",
+      "Espécie",
+      "Eixos",
+      "Restrições",
+    ]);
   });
 });
 
@@ -1729,9 +1737,17 @@ describe("Perfil da frota: tabela Potência (#/estado e #/regiao)", () => {
     );
   });
 
-  it("CSV do perfil (#/estado e #/regiao) cobre combustível, cor e idade, sem Potência", () => {
+  it("CSV do perfil (#/estado e #/regiao) cobre as 6 dimensões da SENATRAN e a idade, com Potência", () => {
     const dims = new Set(linhasPerfilFrotaCsv(meta, br).map((l) => l.dimensao));
-    expect([...dims]).toEqual(["Combustível", "Cor", "Idade"]);
+    expect([...dims]).toEqual([
+      "Combustível",
+      "Cor",
+      "Idade",
+      "Potência",
+      "Espécie",
+      "Eixos",
+      "Restrições",
+    ]);
   });
 });
 
@@ -1953,8 +1969,16 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
     expect(rotulos[0]).toBe("Passageiro");
   });
 
-  it("CSV do perfil (#/estado e #/regiao) continua com combustível, cor e idade", () => {
+  it("CSV do perfil (#/estado e #/regiao) cobre as 6 dimensões da SENATRAN e a idade, com Espécie e Restrições", () => {
     const dims = new Set(linhasPerfilFrotaCsv(meta, br).map((l) => l.dimensao));
-    expect([...dims]).toEqual(["Combustível", "Cor", "Idade"]);
+    expect([...dims]).toEqual([
+      "Combustível",
+      "Cor",
+      "Idade",
+      "Potência",
+      "Espécie",
+      "Eixos",
+      "Restrições",
+    ]);
   });
 });
