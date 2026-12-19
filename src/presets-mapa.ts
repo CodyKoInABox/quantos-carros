@@ -219,6 +219,13 @@ export const SLUG_GASOLINA_GNV_PRESET = "gasolina-gas-natural-veicular";
 export const SLUG_HIBRIDO_PRESET = "hibrido";
 
 /**
+ * Categoria híbrido diesel/elétrico em `dim/meta.json` → `combustivel`
+ * (`diesel-eletrico`, “Diesel / Elétrico (híbrido)”).
+ * Mesmo alvo do cartão “Mais veículos híbridos diesel/elétrico (%)” dos Destaques.
+ */
+export const SLUG_DIESEL_ELETRICO_PRESET = "diesel-eletrico";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -1110,6 +1117,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       dimensao: {
         dim: "combustivel",
         valor: SLUG_HIBRIDO_PRESET,
+      },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "diesel-eletrico",
+    rotulo: "Híbrido diesel/elétrico (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "combustivel",
+        valor: SLUG_DIESEL_ELETRICO_PRESET,
       },
     },
     periodo: PERIODO_ATUAL,
