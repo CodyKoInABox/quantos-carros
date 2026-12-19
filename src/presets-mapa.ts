@@ -4,7 +4,7 @@
  */
 
 import { normalizar } from "./busca";
-import { MES_COMPARAR_CRESCIMENTO } from "./destaques";
+import { MES_COMPARAR_CRESCIMENTO } from "./mes-crescimento";
 import { mesmoPeriodo, PERIODO_ATUAL } from "./linha-tempo";
 import type { Periodo } from "./linha-tempo";
 import type { Selecao } from "./selecao";
