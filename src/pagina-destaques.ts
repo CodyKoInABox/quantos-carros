@@ -72,6 +72,7 @@ import {
   SLUG_POTENCIA_151_200,
   SLUG_POTENCIA_126_150,
   SLUG_POTENCIA_101_125,
+  SLUG_POTENCIA_76_100,
   SLUG_ALIENACAO_FIDUCIARIA,
   SLUG_BRANCA,
   SLUG_CARGA,
@@ -1522,6 +1523,26 @@ function htmlEvolucao(
         "Mais veículos de 101 a 125 cv (%)",
         "Carregando o perfil de potência…",
       );
+  const pot76a100 = potenciaPronto
+    ? cartaoPodio({
+        id: "potencia-76-100",
+        titulo: "Mais veículos de 76 a 100 cv (%)",
+        linhas: d.potencia76a100,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a faixa 76 a 100 cv, dividida pela frota total da dimensão potência (todas as faixas, inclusive não informada — mesmo critério de alta potência e combustível).`,
+          notaPisoRecorte(d.potencia76a100, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "potencia", SLUG_POTENCIA_76_100, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "potencia-76-100",
+        "Mais veículos de 76 a 100 cv (%)",
+        "Carregando o perfil de potência…",
+      );
   const colecao = especiePronto
     ? cartaoPodio({
         id: "colecao",
@@ -2228,6 +2249,7 @@ function htmlEvolucao(
     seTema(tema, "potencia-151-200", pot151a200) +
     seTema(tema, "potencia-126-150", pot126a150) +
     seTema(tema, "potencia-101-125", pot101a125) +
+    seTema(tema, "potencia-76-100", pot76a100) +
     seTema(tema, "colecao", colecao) +
     seTema(tema, "carga", carga) +
     seTema(tema, "misto", misto) +
