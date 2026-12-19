@@ -5,10 +5,6 @@ import { hashComparar } from "./comparar";
 import { TEXTO_RESUMO_COPIADO, gerarResumoFavoritas } from "./copiar-resumo";
 import { TEXTO_FALHOU, copiarTexto, mostrarAviso } from "./copiar-link";
 import {
-  baixarCartaoFavoritasPng,
-  prepararCartaoFavoritasPng,
-} from "./cartao-favoritas-png";
-import {
   baixarCsvFavoritos,
   botaoBaixarCsvFavoritos,
   botaoCartaoPngFavoritos,
@@ -682,12 +678,19 @@ export function criarBusca(
       if (!frota || !municipios) return;
       const favs = favoritasValidas();
       if (favs.length < 1) return;
-      const modelo = prepararCartaoFavoritasPng(
-        cidadesFavoritasParaResumo(favs, { municipios, frota }),
-        frota.mes,
-      );
-      if (!modelo) return;
-      void baixarCartaoFavoritasPng(modelo, temaAtual());
+      // Gerador do cartão PNG só é carregado no clique.
+      const cidades = cidadesFavoritasParaResumo(favs, { municipios, frota });
+      const mes = frota.mes;
+      const tema = temaAtual();
+      void import("./cartao-favoritas-png")
+        .then((cartao) => {
+          const modelo = cartao.prepararCartaoFavoritasPng(cidades, mes);
+          if (!modelo) return;
+          return cartao.baixarCartaoFavoritasPng(modelo, tema);
+        })
+        .catch((erro: unknown) => {
+          console.error(erro);
+        });
       return;
     }
     const copiarLink = alvo.closest<HTMLElement>(
