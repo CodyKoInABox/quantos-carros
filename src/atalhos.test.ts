@@ -1145,6 +1145,73 @@ describe("filtro de tabela (helpers)", () => {
       ehFiltroTabela({ tagName: "DIV" } as unknown as Element, buscaGlobal),
     ).toBe(false);
   });
+
+  it("foca a busca dos presets rápidos quando visível no mapa", () => {
+    const buscaTopo = inputFiltro({ id: "busca-cidades", role: "combobox" });
+    const presets = inputFiltro({ id: "presets-mapa-busca-input" });
+
+    const buscaGlobal = {
+      contains(el: unknown) {
+        return el === buscaTopo;
+      },
+    } as unknown as HTMLElement;
+
+    const doc = {
+      querySelectorAll(sel: string) {
+        return sel === 'input[type="search"]' ? [buscaTopo, presets] : [];
+      },
+    } as unknown as Document;
+
+    expect(filtroTabelaVisivel(doc, buscaGlobal)).toBe(presets);
+    expect(focarFiltroTabela(doc, buscaGlobal)).toBe(true);
+    expect(presets.focus).toHaveBeenCalled();
+    expect(presets.select).toHaveBeenCalled();
+    expect(buscaTopo.focus).not.toHaveBeenCalled();
+  });
+
+  it("não foca a busca dos presets rápidos do mapa quando oculta", () => {
+    const buscaTopo = inputFiltro({ id: "busca-cidades", role: "combobox" });
+    const presets = inputFiltro({
+      id: "presets-mapa-busca-input",
+      dentroHidden: true,
+    });
+
+    const buscaGlobal = {
+      contains(el: unknown) {
+        return el === buscaTopo;
+      },
+    } as unknown as HTMLElement;
+
+    const doc = {
+      querySelectorAll(sel: string) {
+        return sel === 'input[type="search"]' ? [buscaTopo, presets] : [];
+      },
+    } as unknown as Document;
+
+    expect(focarFiltroTabela(doc, buscaGlobal)).toBe(false);
+    expect(presets.focus).not.toHaveBeenCalled();
+  });
+
+  it("foca a busca dos destaques (#dst-busca) quando visível", () => {
+    const buscaTopo = inputFiltro({ id: "busca-cidades", role: "combobox" });
+    const destaques = inputFiltro({ id: "dst-busca" });
+
+    const buscaGlobal = {
+      contains(el: unknown) {
+        return el === buscaTopo;
+      },
+    } as unknown as HTMLElement;
+
+    const doc = {
+      querySelectorAll(sel: string) {
+        return sel === 'input[type="search"]' ? [buscaTopo, destaques] : [];
+      },
+    } as unknown as Document;
+
+    expect(focarFiltroTabela(doc, buscaGlobal)).toBe(true);
+    expect(destaques.focus).toHaveBeenCalled();
+    expect(buscaTopo.focus).not.toHaveBeenCalled();
+  });
 });
 
 describe("Esc no filtro de tabela", () => {
@@ -1212,7 +1279,11 @@ describe("markup da ajuda", () => {
     expect(html).toContain('id="atalhos-ajuda-titulo"');
     expect(html).toContain("<kbd>/</kbd>");
     expect(html).toContain("<kbd>f</kbd>");
-    expect(html).toContain("Focar filtro da tabela atual");
+    expect(html).toContain("Focar filtro da página ou dos presets do mapa");
+    expect(html).not.toContain("Focar filtro da tabela atual");
+    expect(html).toContain(
+      '<kbd>f</kbd></span><span class="atalhos-ajuda-desc">Focar filtro da página ou dos presets do mapa</span>',
+    );
     expect(html).toContain("<kbd>Esc</kbd>");
     expect(html).toContain("Limpar filtro, fechar busca, painel ou janela");
     expect(html).toContain("<kbd>?</kbd>");

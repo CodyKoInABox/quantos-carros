@@ -1,6 +1,7 @@
 /**
  * Atalhos de teclado:
- * "/" foca a busca do topo, "f" foca o filtro de tabela da página,
+ * "/" foca a busca do topo, "f" foca o filtro da página (no mapa, a busca dos
+ * presets rápidos),
  * "Esc" limpa o filtro de tabela (ou tira o foco se já estiver vazio),
  * fecha listas/painéis/ajuda, "?" abre a ajuda,
  * "g" + tecla navega entre páginas,
@@ -188,7 +189,8 @@ export function deveBaixarCartaoPng(
 }
 
 /**
- * "f" / "F" foca o filtro de tabela da página atual. Livre: não conflita com
+ * "f" / "F" foca o filtro da página atual (tabela, busca dos destaques; no mapa,
+ * a busca dos presets rápidos). Livre: não conflita com
  * "/", "?", Esc, "a"/"t"/"l"/"r"/"c"/"p"/"i"/"s"/"m" nem com o acorde "g"
  * (segundas teclas m/b/r/u/e/c/d/x/s). Com o acorde "g" pendente, cede e não
  * dispara.
@@ -478,7 +480,8 @@ export function tratarEscFiltroTabela(
 }
 
 /**
- * Foca, seleciona o texto e rola até o filtro de tabela visível.
+ * Foca, seleciona o texto e rola até o filtro visível da página (tabela, busca
+ * dos destaques ou busca dos presets rápidos do mapa).
  * Devolve `true` se encontrou um alvo; `false` se a página não tem filtro
  * (ex.: mapa `#/` ou `#/sobre`) — sem erro.
  */
@@ -575,7 +578,7 @@ const LINHAS_AJUDA: ReadonlyArray<{
   texto: string;
 }> = [
   { teclas: ["/"], texto: "Focar a busca" },
-  { teclas: ["f"], texto: "Focar filtro da tabela atual" },
+  { teclas: ["f"], texto: "Focar filtro da página ou dos presets do mapa" },
   { teclas: ["Esc"], texto: "Limpar filtro, fechar busca, painel ou janela" },
   { teclas: ["?"], texto: "Mostrar ou ocultar esta ajuda" },
   { teclas: ["a"], texto: "Cidade aleatória no mapa" },
