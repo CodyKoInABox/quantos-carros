@@ -93,6 +93,7 @@ import {
   SLUG_LARANJA,
   SLUG_BEGE,
   SLUG_DOURADA,
+  SLUG_ROXA,
   SLUG_ARRENDAMENTO,
   SLUG_RESTRICAO_ADMINISTRATIVA,
   SLUG_RESERVA_DE_DOMINIO,
@@ -1993,6 +1994,26 @@ function htmlEvolucao(
         "Mais veículos dourados (%)",
         "Carregando o perfil de cor…",
       );
+  const roxa = corMapaPronto
+    ? cartaoPodio({
+        id: "roxa",
+        titulo: "Mais veículos roxos (%)",
+        linhas: d.roxa,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação da cor Roxa (slug ${SLUG_ROXA}) na frota do município, dividida pela frota total da dimensão cor (todas as cores, inclusive sem informação — mesmo critério de combustível).`,
+          notaPisoRecorte(d.roxa, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "cor", SLUG_ROXA, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "roxa",
+        "Mais veículos roxos (%)",
+        "Carregando o perfil de cor…",
+      );
   const pesados = eixosPronto
     ? cartaoPodio({
         id: "pesados",
@@ -2063,6 +2084,7 @@ function htmlEvolucao(
     seTema(tema, "laranja", laranja) +
     seTema(tema, "bege", bege) +
     seTema(tema, "dourada", dourada) +
+    seTema(tema, "roxa", roxa) +
     seTema(tema, "pesados", pesados) +
     seTema(tema, "cor-predominante", cor) +
     seTema(tema, "combustivel-predominante", comb)
