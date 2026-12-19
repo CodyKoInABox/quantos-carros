@@ -233,6 +233,13 @@ export const SLUG_DIESEL_ELETRICO_PRESET = "diesel-eletrico";
 export const SLUG_ALCOOL_GNV_PRESET = "alcool-gas-natural-veicular";
 
 /**
+ * Categoria elétrico (fonte externa) em `dim/meta.json` → `combustivel`
+ * (`eletrico-fonte-externa`, “Elétrico (fonte externa)”).
+ * Mesmo alvo do cartão “Mais veículos elétricos (fonte externa) (%)” dos Destaques.
+ */
+export const SLUG_ELETRICO_FONTE_EXTERNA_PRESET = "eletrico-fonte-externa";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -1152,6 +1159,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       dimensao: {
         dim: "combustivel",
         valor: SLUG_ALCOOL_GNV_PRESET,
+      },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "eletrico-fonte-externa",
+    rotulo: "Elétrico fonte externa (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "combustivel",
+        valor: SLUG_ELETRICO_FONTE_EXTERNA_PRESET,
       },
     },
     periodo: PERIODO_ATUAL,
