@@ -19,11 +19,11 @@ import {
   reconciliarRegiaoUf,
   reconciliarTipoIndicador,
   SLUGS_ELETRICOS,
-} from "./ranking-municipios";
+} from "./ranking-municipios-estado";
 import type {
   EstadoRankingMunicipios,
   IndicadorMunicipios,
-} from "./ranking-municipios";
+} from "./ranking-municipios-estado";
 import type { Selecao } from "./selecao";
 
 function selecaoPeriodoDoIndicador(

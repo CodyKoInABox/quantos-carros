@@ -26,7 +26,7 @@ import {
 import { tituloPagina } from "./titulos";
 import { hashEstado, hashMunicipio } from "./rotas";
 import { regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
-import { abasRanking } from "./ranking-municipios";
+import { abasRanking, lerEstadoRankingMunicipios } from "./ranking-municipios";
 import {
   FAIXAS_POPULACAO,
   FAIXAS_PORTE,
@@ -742,7 +742,10 @@ function notas(
 export async function renderizarRankingMunicipios(
   container: HTMLElement,
   dados: Dados,
-  estadoLido: EstadoRankingMunicipios,
+  /** Estado lido do hash; por padrão, o hash atual da página. */
+  estadoLido: EstadoRankingMunicipios = lerEstadoRankingMunicipios(
+    window.location.hash,
+  ),
 ): Promise<void> {
   const id = ++renderAtual;
   const ufOk =
