@@ -89,6 +89,8 @@ import {
   SLUGS_GASOLINA_ALCOOL_ELETRICO,
   SLUG_FLEX_GNV,
   SLUGS_FLEX_GNV,
+  SLUG_GASOLINA_GNV,
+  SLUGS_GASOLINA_GNV,
   SLUG_HIBRIDO_PLUG_IN,
   SLUGS_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -568,7 +570,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     const porTema = contagemCartoesPorTema();
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
-    expect(porTema.combustivel).toBe(11); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, predominante
+    expect(porTema.combustivel).toBe(12); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, predominante
     expect(porTema["perfil-restricoes"]).toBe(48); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
@@ -594,6 +596,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "gasolina-alcool-eletrico",
       "hibrido-plug-in",
       "gasolina-alcool-gas-natural",
+      "gasolina-gas-natural-veicular",
       "alta-potencia",
       "potencia-acima-500",
       "potencia-301-500",
@@ -3516,6 +3519,187 @@ describe("cartão flex + GNV (%)", () => {
       ),
     ).toBe(
       "/quantos-carros/?dim=combustivel&valor=gasolina-alcool-gas-natural&metrica=pct&uf=SP",
+    );
+  });
+});
+
+describe("cartão gasolina + GNV (%)", () => {
+  it("slug e rótulo gasolina-gas-natural-veicular no meta.json", () => {
+    expect(SLUG_GASOLINA_GNV).toBe("gasolina-gas-natural-veicular");
+    expect(SLUGS_GASOLINA_GNV).toEqual([SLUG_GASOLINA_GNV]);
+    expect(categoriasComb).toContain(SLUG_GASOLINA_GNV);
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find(
+        (c) => c.slug === SLUG_GASOLINA_GNV,
+      )?.rotulo,
+    ).toBe("Gasolina / Gás natural veicular (GNV)");
+  });
+
+  it("gasolina + GNV (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão combustível", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.gasolinaGnv.length).toBe(3);
+    for (const l of d.gasolinaGnv) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.gasolinaGnv.length; i++)
+      expect(d.gasolinaGnv[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.gasolinaGnv[i]!.valor,
+      );
+
+    // Mesmo critério dos cartões de slug único (diesel / flex / etanol / gasolina / gasolina-eletrico).
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GASOLINA_GNV,
+      3,
+    );
+    expect(d.gasolinaGnv.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    // São Paulo: % = gasolina-gas-natural-veicular / soma de todas as categorias da linha.
+    const iSp = combustivelMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iGasolinaGnv = categoriasComb.indexOf(SLUG_GASOLINA_GNV);
+    expect(iGasolinaGnv).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iGasolinaGnv] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GASOLINA_GNV,
+    );
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
+  it("gasolina + GNV respeita recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
+    expect(pr.gasolinaGnv.length).toBeGreaterThan(0);
+    for (const l of pr.gasolinaGnv) {
+      expect(l.uf).toBe("PR");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.gasolinaGnv.length).toBeGreaterThan(0);
+    for (const l of ne.gasolinaGnv) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível, gasolina + GNV fica vazio", () => {
+    const d = montarDestaques(dados, { historico });
+    expect(d.gasolinaGnv).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top gasolina + GNV", () => {
+    const h = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GASOLINA_GNV,
+      20,
+    );
+    expect(h.length).toBeGreaterThan(0);
+    for (const l of h) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("cartão gasolina + GNV entra em combustivel depois de gasolina-alcool-gas-natural e busca por sinônimos", () => {
+    expect(
+      cartaoPertenceAoTema("gasolina-gas-natural-veicular", "combustivel"),
+    ).toBe(true);
+    expect(
+      cartaoPertenceAoTema(
+        "gasolina-gas-natural-veicular",
+        "perfil-restricoes",
+      ),
+    ).toBe(false);
+    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(ids.indexOf("gasolina-gas-natural-veicular")).toBe(
+      ids.indexOf("gasolina-alcool-gas-natural") + 1,
+    );
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "gasolina gnv",
+      "gasolina + gnv",
+      "gasolina/gnv",
+      "gnv gasolina",
+      "gasolina gas natural",
+      "gasolina gás natural",
+      "gasolina gas natural veicular",
+      "gasolina gás natural veicular",
+      "bicombustivel gnv",
+      "bicombustível gnv",
+      "combustivel",
+      "combustível",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "gasolina-gas-natural-veicular",
+      );
+      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+        "gasolina-gas-natural-veicular",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["gasolina-gas-natural-veicular"].titulo).toBe(
+      "Mais veículos gasolina + GNV (%)",
+    );
+  });
+
+  it("página #/destaques mostra o cartão com Ver no mapa em combustivel/gasolina-gas-natural-veicular (metrica=pct)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "gasolina-gas-natural-veicular"');
+    expect(pagina).toContain('titulo: "Mais veículos gasolina + GNV (%)"');
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "combustivel", SLUG_GASOLINA_GNV, filtro, "pct")',
+    );
+    expect(pagina).toContain(
+      'seTema(tema, "gasolina-gas-natural-veicular", gasolinaGnv)',
+    );
+    expect(
+      pagina.indexOf('seTema(tema, "gasolina-gas-natural-veicular"'),
+    ).toBeGreaterThan(
+      pagina.indexOf('seTema(tema, "gasolina-alcool-gas-natural", flexGnv)'),
+    );
+    expect(
+      pagina.indexOf('seTema(tema, "gasolina-gas-natural-veicular"'),
+    ).toBeLessThan(pagina.indexOf('seTema(tema, "alta-potencia", altaPot)'));
+
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_GASOLINA_GNV,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=gasolina-gas-natural-veicular&metrica=pct",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_GASOLINA_GNV,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=gasolina-gas-natural-veicular&metrica=pct&uf=SP",
     );
   });
 });
