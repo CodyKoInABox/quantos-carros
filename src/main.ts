@@ -26,6 +26,7 @@ import {
 } from "./format";
 import { formatarPctDaFrota, formatarValorLegenda } from "./legenda";
 import { criarMapaPreguicoso } from "./mapa-preguicoso";
+import { posicaoDica } from "./hover-mapa";
 import {
   criarIndice,
   criarIndiceExclusivos,
@@ -411,6 +412,17 @@ async function iniciar(): Promise<void> {
     const info = el("info");
     const area = el("mapa-area");
     const toque = window.matchMedia("(hover: none)").matches;
+    let htmlDica: string | null = null;
+    let tamanhoDica: {
+      largura: number;
+      altura: number;
+      areaLargura: number;
+      areaAltura: number;
+    } | null = null;
+    // Redimensionar a janela muda o espaço disponível para a dica.
+    window.addEventListener("resize", () => {
+      tamanhoDica = null;
+    });
     let codigoInfo: string | null = null;
 
     let camadaAtual: Camada = camadaDoTipo(
@@ -585,18 +597,31 @@ async function iniciar(): Promise<void> {
           dica.hidden = true;
           return;
         }
-        dica.innerHTML = conteudoAtual(codigo);
+        // Só troca o conteúdo (e remede a dica) quando o HTML muda; dentro do mesmo
+        // município o innerHTML repetido invalidava o layout a cada movimento.
+        const html = conteudoAtual(codigo);
+        if (html !== htmlDica) {
+          dica.innerHTML = html;
+          htmlDica = html;
+          tamanhoDica = null;
+        }
         dica.hidden = false;
-        const margem = 12;
-        const largura = dica.offsetWidth;
-        const altura = dica.offsetHeight;
-        let esquerda = x + margem;
-        let topo = y + margem;
-        if (esquerda + largura > area.clientWidth)
-          esquerda = x - largura - margem;
-        if (topo + altura > area.clientHeight) topo = y - altura - margem;
-        dica.style.left = `${Math.max(0, esquerda)}px`;
-        dica.style.top = `${Math.max(0, topo)}px`;
+        tamanhoDica ??= {
+          largura: dica.offsetWidth,
+          altura: dica.offsetHeight,
+          areaLargura: area.clientWidth,
+          areaAltura: area.clientHeight,
+        };
+        const { esquerda, topo } = posicaoDica(
+          x,
+          y,
+          tamanhoDica.largura,
+          tamanhoDica.altura,
+          tamanhoDica.areaLargura,
+          tamanhoDica.areaAltura,
+        );
+        dica.style.left = `${esquerda}px`;
+        dica.style.top = `${topo}px`;
       },
       aoTocar: (codigo) => {
         if (!toque) {
