@@ -20,6 +20,10 @@ import {
   deveCopiarResumo,
   acionarInverterOrdem,
   acionarSortearDuelo,
+  acionarSorteioAtalhoS,
+  botaoPresetAleatorioMapaVisivel,
+  botaoSorteioAtalhoS,
+  SELETOR_PRESET_ALEATORIO_MAPA,
   botaoInverterOrdemVisivel,
   botaoSortearDueloVisivel,
   deveFocarBusca,
@@ -1302,7 +1306,13 @@ describe("markup da ajuda", () => {
     expect(html).toContain("<kbd>i</kbd>");
     expect(html).toContain("Inverter ordem no comparador");
     expect(html).toContain("<kbd>s</kbd>");
-    expect(html).toContain("Sortear duelo no comparador");
+    expect(html).toContain("Sortear duelo no comparador ou preset no mapa");
+    expect(html).toContain(
+      '<kbd>s</kbd></span><span class="atalhos-ajuda-desc">Sortear duelo no comparador ou preset no mapa</span>',
+    );
+    expect(html).not.toContain(
+      'atalhos-ajuda-desc">Sortear duelo no comparador</span>',
+    );
     expect(html).toContain("<kbd>m</kbd>");
     expect(html).toContain('Alternar Ignorar "Sem modelo informado"');
     expect(html).toContain("<kbd>v</kbd>");
@@ -1405,6 +1415,7 @@ function docAtalhos() {
   let filtrosTabela: unknown[] = [];
   let botoesInverter: unknown[] = [];
   let botoesSortear: unknown[] = [];
+  let botoesPresetAleatorio: unknown[] = [];
   let controlesComModelo: unknown[] = [];
 
   const bodyKids: unknown[] = [];
@@ -1449,6 +1460,7 @@ function docAtalhos() {
       if (sel === 'input[type="search"]') return filtrosTabela;
       if (sel === "[data-inverter-ordem]") return botoesInverter;
       if (sel === "[data-sortear-duelo]") return botoesSortear;
+      if (sel === SELETOR_PRESET_ALEATORIO_MAPA) return botoesPresetAleatorio;
       if (sel === SELETOR_COM_MODELO) return controlesComModelo;
       return [];
     },
@@ -1469,6 +1481,9 @@ function docAtalhos() {
     },
     setBotoesSortear(els: unknown[]) {
       botoesSortear = els;
+    },
+    setBotoesPresetAleatorio(els: unknown[]) {
+      botoesPresetAleatorio = els;
     },
     setControlesComModelo(els: unknown[]) {
       controlesComModelo = els;
@@ -2358,5 +2373,170 @@ describe("cidade aleatória", () => {
     const b = botaoCidadeAleatoria("3550308", "Outra cidade aleatória");
     expect(b).toContain('data-atual="3550308"');
     expect(b).toContain("Outra cidade aleatória");
+  });
+});
+
+describe("atalho s (Aleatório dos presets do mapa)", () => {
+  function botaoMock(opcoes: { hidden?: boolean; disabled?: boolean } = {}) {
+    const self = {
+      tagName: "BUTTON",
+      hidden: !!opcoes.hidden,
+      disabled: !!opcoes.disabled,
+      click: vi.fn(),
+      closest(sel: string) {
+        return sel === "[hidden]" && opcoes.hidden ? self : null;
+      },
+      getClientRects() {
+        return opcoes.hidden ? [] : [{ width: 1, height: 1 }];
+      },
+    };
+    return self;
+  }
+
+  function ligar(presets: unknown[], sortear: unknown[] = []) {
+    const ctx = docAtalhos();
+    ctx.setBotoesPresetAleatorio(presets);
+    ctx.setBotoesSortear(sortear);
+    ligarAtalhos(
+      { busca: ctx.busca, raizAjuda: ctx.doc.body, irPara: () => {} },
+      ctx.doc,
+    );
+    return ctx;
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("encontra o botão Aleatório só quando visível e habilitado", () => {
+    const ok = botaoMock();
+    const docOk = {
+      querySelectorAll(sel: string) {
+        return sel === SELETOR_PRESET_ALEATORIO_MAPA ? [ok] : [];
+      },
+    } as unknown as Document;
+    expect(botaoPresetAleatorioMapaVisivel(docOk)).toBe(ok);
+    expect(botaoSorteioAtalhoS(docOk)).toBe(ok);
+    acionarSorteioAtalhoS(docOk);
+    expect(ok.click).toHaveBeenCalledTimes(1);
+
+    const oculto = botaoMock({ hidden: true });
+    const desabilitado = botaoMock({ disabled: true });
+    const docNao = {
+      querySelectorAll(sel: string) {
+        return sel === SELETOR_PRESET_ALEATORIO_MAPA
+          ? [oculto, desabilitado]
+          : [];
+      },
+    } as unknown as Document;
+    expect(botaoPresetAleatorioMapaVisivel(docNao)).toBe(null);
+    expect(botaoSorteioAtalhoS(docNao)).toBe(null);
+    acionarSorteioAtalhoS(docNao);
+    expect(oculto.click).not.toHaveBeenCalled();
+    expect(desabilitado.click).not.toHaveBeenCalled();
+  });
+
+  it("prioriza Sortear duelo quando os dois estão visíveis", () => {
+    const duelo = botaoMock();
+    const preset = botaoMock();
+    const doc = {
+      querySelectorAll(sel: string) {
+        if (sel === "[data-sortear-duelo]") return [duelo];
+        if (sel === SELETOR_PRESET_ALEATORIO_MAPA) return [preset];
+        return [];
+      },
+    } as unknown as Document;
+    acionarSorteioAtalhoS(doc);
+    expect(duelo.click).toHaveBeenCalledTimes(1);
+    expect(preset.click).not.toHaveBeenCalled();
+
+    // Duelo desabilitado não bloqueia o Aleatório do mapa.
+    const dueloDesabilitado = botaoMock({ disabled: true });
+    const preset2 = botaoMock();
+    const doc2 = {
+      querySelectorAll(sel: string) {
+        if (sel === "[data-sortear-duelo]") return [dueloDesabilitado];
+        if (sel === SELETOR_PRESET_ALEATORIO_MAPA) return [preset2];
+        return [];
+      },
+    } as unknown as Document;
+    acionarSorteioAtalhoS(doc2);
+    expect(dueloDesabilitado.click).not.toHaveBeenCalled();
+    expect(preset2.click).toHaveBeenCalledTimes(1);
+  });
+
+  it("aciona o Aleatório do mapa com s / S quando visível e habilitado", () => {
+    const preset = botaoMock();
+    const ctx = ligar([preset]);
+    const ev = ctx.dispararKey({ key: "s" });
+    expect(ev.preventDefault).toHaveBeenCalled();
+    expect(preset.click).toHaveBeenCalledTimes(1);
+    ctx.dispararKey({ key: "S" });
+    expect(preset.click).toHaveBeenCalledTimes(2);
+  });
+
+  it("não dispara quando o Aleatório do mapa está desabilitado ou oculto", () => {
+    const desabilitado = botaoMock({ disabled: true });
+    const oculto = botaoMock({ hidden: true });
+    const ctx = ligar([desabilitado, oculto]);
+    const ev = ctx.dispararKey({ key: "s" });
+    expect(ev.preventDefault).not.toHaveBeenCalled();
+    expect(desabilitado.click).not.toHaveBeenCalled();
+    expect(oculto.click).not.toHaveBeenCalled();
+
+    const ctx2 = ligar([]);
+    const ev2 = ctx2.dispararKey({ key: "s" });
+    expect(ev2.preventDefault).not.toHaveBeenCalled();
+  });
+
+  it("continua acionando Sortear duelo nos comparadores, com prioridade", () => {
+    const duelo = botaoMock();
+    const preset = botaoMock();
+    const ctx = ligar([preset], [duelo]);
+    ctx.dispararKey({ key: "s" });
+    expect(duelo.click).toHaveBeenCalledTimes(1);
+    expect(preset.click).not.toHaveBeenCalled();
+  });
+
+  it("não dispara o Aleatório do mapa em campos, com modificadores ou com ajuda aberta", () => {
+    const preset = botaoMock();
+    const ctx = ligar([preset]);
+    for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
+      ctx.dispararKey({ key: "s" }, { tagName: tag });
+    }
+    ctx.dispararKey({ key: "s" }, { tagName: "DIV", isContentEditable: true });
+    ctx.dispararKey({ key: "s", ctrlKey: true });
+    ctx.dispararKey({ key: "s", metaKey: true });
+    ctx.dispararKey({ key: "s", altKey: true });
+    ctx.dispararKey({ key: "s", shiftKey: true });
+    expect(preset.click).not.toHaveBeenCalled();
+
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(true);
+    ctx.dispararKey({ key: "s" });
+    expect(preset.click).not.toHaveBeenCalled();
+    ctx.dispararKey({ key: "?" });
+    expect(ctx.dialog.open).toBe(false);
+
+    ctx.dispararKey({ key: "s" });
+    expect(preset.click).toHaveBeenCalledTimes(1);
+
+    // Acorde g pendente: g+s navega para Sobre sem sortear preset.
+    const rotas: string[] = [];
+    const preset2 = botaoMock();
+    const ctx2 = docAtalhos();
+    ctx2.setBotoesPresetAleatorio([preset2]);
+    ligarAtalhos(
+      {
+        busca: ctx2.busca,
+        raizAjuda: ctx2.doc.body,
+        irPara: (h) => rotas.push(h),
+      },
+      ctx2.doc,
+    );
+    ctx2.dispararKey({ key: "g" });
+    ctx2.dispararKey({ key: "s" });
+    expect(preset2.click).not.toHaveBeenCalled();
+    expect(rotas).toEqual([HASH_SOBRE]);
   });
 });
