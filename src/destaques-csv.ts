@@ -663,6 +663,13 @@ export function csvDestaques(
       "laranja",
       linhasRecorde("Mais veículos laranjas (%)", d.laranja, "%", pct),
     );
+  if (d.bege.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "bege",
+      linhasRecorde("Mais veículos beges (%)", d.bege, "%", pct),
+    );
   if (d.pesados.length)
     pushSeVisivel(
       linhas,
