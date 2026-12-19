@@ -23,7 +23,7 @@ import {
   hashRanking,
   hashRegiao,
 } from "./rotas";
-import { hashDestaques } from "./destaques";
+import { hashDestaques } from "./destaques-temas";
 import {
   FAIXAS_PORTE,
   hashRankingMunicipios,

@@ -6,7 +6,6 @@ import {
   resumoTextoBrasil,
   resumoTextoComparacaoFrota,
   resumoTextoComparacaoTerritorial,
-  resumoTextoDestaques,
   resumoTextoExclusivos,
   resumoTextoMarca,
   resumoTextoModelo,
@@ -17,6 +16,7 @@ import {
   TEXTO_RESUMO_COPIADO,
   type ItemResumoFavorita,
 } from "./copiar-resumo";
+import { resumoTextoDestaques } from "./copiar-resumo-destaques";
 import { TEXTO_FALHOU } from "./copiar-link";
 
 describe("botaoCopiarResumo", () => {

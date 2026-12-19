@@ -6,11 +6,8 @@ import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
-import {
-  botaoCopiarResumo,
-  conectarCopiarResumo,
-  resumoTextoDestaques,
-} from "./copiar-resumo";
+import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
+import { resumoTextoDestaques } from "./copiar-resumo-destaques";
 import { botaoImprimir } from "./imprimir";
 import { botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
