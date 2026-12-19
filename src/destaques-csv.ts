@@ -520,6 +520,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.potenciaAte20.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "potencia-ate-20",
+      linhasRecorde(
+        "Mais veículos de até 20 cv (%)",
+        d.potenciaAte20,
+        "%",
+        pct,
+      ),
+    );
   if (d.colecao.length)
     pushSeVisivel(
       linhas,
