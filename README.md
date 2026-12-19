@@ -23,7 +23,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - **Minha cidade**: geolocalização 100% no navegador (point-in-polygon na malha; sem API externa)
 - Foto de modelo sob demanda via Wikidata/Wikimedia Commons quando não está no catálogo
 - MapLibre GL JS carregado só quando o mapa aparece (`src/mapa-preguicoso.ts`)
-- Modo escuro, atalhos `/`, `f` (filtro da tabela), `Esc` (limpa filtro / fecha), `?` (ajuda), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG), `i` (**Inverter ordem**), `s` (**Sortear duelo**), `m` (**Ignorar "Sem modelo informado"**; cede a `g m` Mapa), `v` (favoritar/desfavoritar a cidade atual) e `g` + tecla (navegação, inclusive `g x` para Exclusivos), manifesto PWA (`public/manifest.webmanifest`)
+- Modo escuro, atalhos `/`, `f` (filtro da página ou busca dos presets do mapa), `Esc` (limpa filtro / fecha), `?` (ajuda), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG), `i` (**Inverter ordem**), `s` (**Sortear duelo**; no mapa, **Aleatório** dos presets rápidos), `m` (**Ignorar "Sem modelo informado"**; cede a `g m` Mapa), `v` (favoritar/desfavoritar a cidade atual) e `g` + tecla (navegação, inclusive `g x` para Exclusivos), manifesto PWA (`public/manifest.webmanifest`)
 
 ## Rotas
 
@@ -72,7 +72,8 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   resultados, aparece **Nenhum preset encontrado** com **Limpar filtro**. No mapa, o atalho `f` foca
   essa busca, e `Esc` nela limpa o texto (ou tira o foco se já estiver vazia). O botão
   **Aleatório** sorteia um preset entre os visíveis (respeitando grupo e busca) sem repetir o
-  preset atual, e fica desabilitado quando não há outro preset para sortear.
+  preset atual, e fica desabilitado quando não há outro preset para sortear. O atalho `s`
+  também aciona esse botão **Aleatório** no mapa.
 - **Tipo de veículo**: escolha Total, Automóvel, Motocicleta, Caminhão etc. na lista acima do mapa.
 - **Marca ou modelo**: digite uma marca (ex.: Fiat) ou um modelo (ex.: Volkswagen Gol) no campo
   **Marca ou modelo** para colorir o mapa por esse veículo. Com o filtro ativo aparece também a métrica
@@ -121,16 +122,17 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   mudanças dela ao vivo. A escolha fica salva no navegador (`localStorage`, chave `qc-tema`), e um
   script no `<head>` aplica o tema e a `theme-color` antes da primeira pintura, sem piscar. O mapa,
   os gráficos e todas as páginas usam o mesmo tema.
-- **Atalhos**: `/` foca a busca do topo; `f` foca o filtro da tabela da página atual (`#/brasil`,
-  `#/municipio`, rankings, estado, região, exclusivos, marca, modelo, `#/destaques`; no mapa, foca
-  a busca dos presets rápidos); `Esc` limpa
+- **Atalhos**: `/` foca a busca do topo; `f` foca o filtro da página atual (`#/brasil`,
+  `#/municipio`, rankings, estado, região, exclusivos, marca, modelo, `#/destaques`) ou, no mapa,
+  a busca dos presets rápidos; `Esc` limpa
   o filtro de tabela com texto (ou tira o foco se já estiver vazio) e, fora dele, fecha a janela
   de ajuda, a lista da busca, os painéis do mapa (Mais filtros / Período) e o cartão da cidade,
   nessa ordem; `?` abre ou fecha a ajuda de atalhos (também pelo link **Atalhos (?)** no rodapé);
   `a` sorteia uma **Cidade aleatória** no mapa; `t` alterna o tema claro/escuro; `l` copia o link
   da página; `r` copia o resumo da página ou da cidade selecionada no mapa; `c` baixa o CSV da
   visão atual; `p` baixa o cartão PNG da visão atual; `i` aciona **Inverter ordem** e `s` aciona
-  **Sortear duelo** (nos 5 comparadores e em `#/exclusivos`, quando o botão está visível); `m`
+  **Sortear duelo** (nos 5 comparadores e em `#/exclusivos`, quando o botão está visível) ou, no
+  mapa, o botão **Aleatório** dos presets rápidos; `m`
   alterna **Ignorar "Sem modelo informado"** (`?com_modelo=1`; cede ao acorde `g m` Mapa); `v`
   favorita ou desfavorita a cidade atual (`#/municipio/<ibge>` ou a seleção do mapa); `g` +
   tecla navega em ~1 s — `g m` mapa, `g b` Brasil, `g r` ranking de marcas e modelos,
