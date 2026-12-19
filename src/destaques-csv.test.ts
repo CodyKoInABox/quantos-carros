@@ -1028,7 +1028,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
   });
 });
 
-describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, laranjas, beges, dourados, roxos, rosas e pesados (3+ eixos)", () => {
+describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, laranjas, beges, dourados, roxos, rosas, grenás e pesados (3+ eixos)", () => {
   const corMapa = ler<{
     dimensao: string;
     municipios: number[];
@@ -1052,7 +1052,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     eixos: { mapa: eixosMapa, categorias: categoriasEixos },
   };
 
-  it("Brasil: inclui brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, laranjas, beges, dourados, roxos, rosas e pesados (top 3, BOM UTF-8)", () => {
+  it("Brasil: inclui brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, laranjas, beges, dourados, roxos, rosas, grenás e pesados (top 3, BOM UTF-8)", () => {
     const d = montarDestaques(dados, extrasDim);
     const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
@@ -1073,6 +1073,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     const dr = l.filter((x) => x.startsWith("Mais veículos dourados (%);"));
     const rx = l.filter((x) => x.startsWith("Mais veículos roxos (%);"));
     const rs = l.filter((x) => x.startsWith("Mais veículos rosas (%);"));
+    const gr = l.filter((x) => x.startsWith("Mais veículos grená (%);"));
     const pe = l.filter((x) =>
       x.startsWith("Mais veículos pesados (3+ eixos, %);"),
     );
@@ -1090,6 +1091,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     expect(dr.length).toBe(3);
     expect(rx.length).toBe(3);
     expect(rs.length).toBe(3);
+    expect(gr.length).toBe(3);
     expect(pe.length).toBe(3);
 
     expect(d.brancos.length).toBe(3);
@@ -1106,6 +1108,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     expect(d.dourada.length).toBe(3);
     expect(d.roxa.length).toBe(3);
     expect(d.rosa.length).toBe(3);
+    expect(d.grena.length).toBe(3);
     expect(d.pesados.length).toBe(3);
     for (const r of [
       ...d.brancos,
@@ -1122,6 +1125,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
       ...d.dourada,
       ...d.roxa,
       ...d.rosa,
+      ...d.grena,
       ...d.pesados,
     ]) {
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -1154,6 +1158,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     expect(celulas(dr[0]!)[4]).toBe("%");
     expect(celulas(rx[0]!)[4]).toBe("%");
     expect(celulas(rs[0]!)[4]).toBe("%");
+    expect(celulas(gr[0]!)[4]).toBe("%");
     expect(celulas(pe[0]!)[1]).toBe("1");
     expect(celulas(pe[0]!)[4]).toBe("%");
     expect(celulas(br[0]!)[2]).toBe(d.brancos[0]!.nome);
@@ -1170,6 +1175,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     expect(celulas(dr[0]!)[2]).toBe(d.dourada[0]!.nome);
     expect(celulas(rx[0]!)[2]).toBe(d.roxa[0]!.nome);
     expect(celulas(rs[0]!)[2]).toBe(d.rosa[0]!.nome);
+    expect(celulas(gr[0]!)[2]).toBe(d.grena[0]!.nome);
     expect(celulas(pe[0]!)[2]).toBe(d.pesados[0]!.nome);
   });
 
@@ -1193,6 +1199,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
         x.startsWith("Mais veículos dourados (%);") ||
         x.startsWith("Mais veículos roxos (%);") ||
         x.startsWith("Mais veículos rosas (%);") ||
+        x.startsWith("Mais veículos grená (%);") ||
         x.startsWith("Mais veículos pesados (3+ eixos, %);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
@@ -1214,6 +1221,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
       ...d.dourada,
       ...d.roxa,
       ...d.rosa,
+      ...d.grena,
       ...d.pesados,
     ]) {
       expect(r.uf).toBe("RJ");
@@ -1245,6 +1253,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
         x.startsWith("Mais veículos dourados (%);") ||
         x.startsWith("Mais veículos roxos (%);") ||
         x.startsWith("Mais veículos rosas (%);") ||
+        x.startsWith("Mais veículos grená (%);") ||
         x.startsWith("Mais veículos pesados (3+ eixos, %);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
@@ -1266,6 +1275,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
       ...d.dourada,
       ...d.roxa,
       ...d.rosa,
+      ...d.grena,
       ...d.pesados,
     ]) {
       expect(ufsSe.has(r.uf)).toBe(true);
@@ -1276,7 +1286,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     );
   });
 
-  it("sem cor/eixos: brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, laranjas, beges, dourados, roxos, rosas e pesados não entram no CSV", () => {
+  it("sem cor/eixos: brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, laranjas, beges, dourados, roxos, rosas, grenás e pesados não entram no CSV", () => {
     const d = montarDestaques(dados);
     const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
     expect(l.some((x) => x.startsWith("Mais veículos brancos (%);"))).toBe(
@@ -1309,6 +1319,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     );
     expect(l.some((x) => x.startsWith("Mais veículos roxos (%);"))).toBe(false);
     expect(l.some((x) => x.startsWith("Mais veículos rosas (%);"))).toBe(false);
+    expect(l.some((x) => x.startsWith("Mais veículos grená (%);"))).toBe(false);
     expect(
       l.some((x) => x.startsWith("Mais veículos pesados (3+ eixos, %);")),
     ).toBe(false);

@@ -175,6 +175,7 @@ function baseDestaques(
     dourada: [re("3106200", "Belo Horizonte", "MG", 1.4)],
     roxa: [re("2304400", "Fortaleza", "CE", 0.9)],
     rosa: [re("1302603", "Manaus", "AM", 0.4)],
+    grena: [re("4106902", "Curitiba", "PR", 0.3)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
     modelos: [],
@@ -1176,6 +1177,39 @@ describe("cartão PNG — busca textual", () => {
     expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "rosa")).toBe(
       "quantos-carros-destaques-brasil-rosa.png",
     );
+  });
+
+  it("busca grená: bloco do cartão de veículos grená", () => {
+    const corMapa = ler<MapaDim>("dim/mapa/cor.json");
+    const comCor = montarDestaques(dados, {
+      ...extras,
+      cor: {
+        mapa: corMapa,
+        categorias: dimMeta.dimensoes.cor.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comCor.grena.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "grena",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comCor,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "grena",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "grena"');
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais grenás (%)");
+    expect(cartao.blocos[0]!.cidade).toContain(comCor.grena[0]!.nome);
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "grena"),
+    ).toBe("quantos-carros-destaques-brasil-grena.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
