@@ -2733,6 +2733,72 @@ describe("cartão PNG — busca textual", () => {
     ).toBe("quantos-carros-destaques-brasil-bateria-interna.png");
   });
 
+  it("busca gasol gas natural: bloco do cartão gasolina / gás natural", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gasolinaGasNatural.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "gasol gas natural",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "gasol gas natural",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais gasolina / gás natural (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gasolinaGasNatural[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(
+        cartao.filtro,
+        cartao.tema,
+        "gasol gas natural",
+      ),
+    ).toBe("quantos-carros-destaques-brasil-gasol-gas-natural.png");
+  });
+
+  it("busca gas natural gasolina: bloco do cartão gasolina / gás natural", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gasolinaGasNatural.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "gas natural gasolina",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "gas natural gasolina",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais gasolina / gás natural (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gasolinaGasNatural[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(
+        cartao.filtro,
+        cartao.tema,
+        "gas natural gasolina",
+      ),
+    ).toBe("quantos-carros-destaques-brasil-gas-natural-gasolina.png");
+  });
+
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
     const cartao = montarDadosCartaoDestaques(
       tituloCartaoDestaques(
