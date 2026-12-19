@@ -184,6 +184,13 @@ export const SLUG_1_EIXO_PRESET = "1";
 export const SLUG_GASOLINA_ELETRICO_PRESET = "gasolina-eletrico";
 
 /**
+ * Categoria híbrida flex em `dim/meta.json` → `combustivel`
+ * (`gasolina-alcool-eletrico`, “Gasolina / Álcool / Elétrico (híbrido flex)”).
+ * Mesmo alvo do cartão “Mais veículos híbridos flex (%)” dos Destaques.
+ */
+export const SLUG_GASOLINA_ALCOOL_ELETRICO_PRESET = "gasolina-alcool-eletrico";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -1006,6 +1013,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "combustivel", valor: SLUG_GASOLINA_ELETRICO_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "gasolina-alcool-eletrico",
+    rotulo: "Híbrido flex (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "combustivel",
+        valor: SLUG_GASOLINA_ALCOOL_ELETRICO_PRESET,
+      },
     },
     periodo: PERIODO_ATUAL,
   },
