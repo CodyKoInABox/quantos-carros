@@ -1431,11 +1431,12 @@ describe("Perfil da frota: tabela Eixos (#/estado e #/regiao)", () => {
           ];
         });
 
-      it("mostra Combustível, Cor, Idade e Eixos, nessa ordem", () => {
+      it("mostra Combustível, Cor, Idade, Potência e Eixos, nessa ordem", () => {
         expect(titulos).toEqual([
           "Combustível",
           "Cor",
           "Idade (ano de fabricação)",
+          "Potência",
           "Eixos",
         ]);
       });
@@ -1503,6 +1504,181 @@ describe("Perfil da frota: tabela Eixos (#/estado e #/regiao)", () => {
   });
 
   it("CSV do perfil (#/estado e #/regiao) cobre combustível, cor e idade, sem Eixos", () => {
+    const dims = new Set(linhasPerfilFrotaCsv(meta, br).map((l) => l.dimensao));
+    expect([...dims]).toEqual(["Combustível", "Cor", "Idade"]);
+  });
+});
+
+describe("Perfil da frota: tabela Potência (#/estado e #/regiao)", () => {
+  const meta = JSON.parse(
+    readFileSync(
+      new URL("../public/data/dim/meta.json", import.meta.url),
+      "utf8",
+    ),
+  ) as MetaDim;
+  const nac = JSON.parse(
+    readFileSync(
+      new URL("../public/data/dim/nacional.json", import.meta.url),
+      "utf8",
+    ),
+  ) as NacionalDim;
+  const br = decodificarDimensoes(meta, nac.brasil);
+  const lugares: {
+    nome: string;
+    lugar: Lugar;
+    bruto: (typeof nac.ufs)[string];
+    coluna: string;
+  }[] = [
+    {
+      nome: "estado SP",
+      lugar: lugarEstado("SP", { SP: "São Paulo" }),
+      bruto: nac.ufs.SP!,
+      coluna: "Estado",
+    },
+    {
+      nome: "região Sudeste",
+      lugar: lugarRegiao(regiaoPorSlug("sudeste")!),
+      bruto: nac.regioes.Sudeste!,
+      coluna: "Região",
+    },
+  ];
+  // Mesma formatação das tabelas do perfil (pct com 1 casa, 2 casas abaixo de 1%).
+  const pctTxt = (v: number) => pct(v, 100);
+  const NOTA_CV =
+    "Potência em cv. A cilindrada não está nos dados abertos usados aqui.";
+  const blocoPotencia = (html: string) =>
+    html.split("<h4>Potência</h4>")[1]?.split("</table>")[0] ?? "";
+  const linhasDe = (bloco: string) =>
+    bloco
+      .split("<tr>")
+      .slice(2)
+      .map((tr) => {
+        const celulas = [
+          ...tr.matchAll(/<(?:th|td)\b[^>]*>(.*?)<\/(?:th|td)>/g),
+        ];
+        return [
+          celulas[0]?.[1],
+          celulas[1]?.[1],
+          celulas[2]?.[1],
+          celulas[3]?.[1],
+        ];
+      });
+
+  for (const { nome, lugar, bruto, coluna } of lugares) {
+    describe(nome, () => {
+      const local = decodificarDimensoes(meta, bruto);
+      const html = secaoPerfil(lugar, meta, local, br);
+      const titulos = [...html.matchAll(/<h4>([^<]+)<\/h4>/g)].map((m) => m[1]);
+      const bloco = blocoPotencia(html);
+      const linhas = linhasDe(bloco);
+
+      it("mostra Combustível, Cor, Idade, Potência e Eixos, nessa ordem", () => {
+        expect(titulos).toEqual([
+          "Combustível",
+          "Cor",
+          "Idade (ano de fabricação)",
+          "Potência",
+          "Eixos",
+        ]);
+      });
+
+      it("Potência na ordem das categorias, com os valores reais e a comparação com o Brasil", () => {
+        const cats = meta.dimensoes.potencia?.categorias ?? [];
+        const vals = local!.categorias.potencia!;
+        const valsBr = br!.categorias.potencia!;
+        const total = [...vals.values()].reduce((a, b) => a + b, 0);
+        const totalBr = [...valsBr.values()].reduce((a, b) => a + b, 0);
+        const esperadas = cats
+          .filter((c) => (vals.get(c.slug) ?? 0) > 0)
+          .map((c) => c.rotulo);
+        expect(esperadas.length).toBe(cats.length);
+        expect(linhas.map((l) => l[0])).toEqual(esperadas);
+        expect(linhas[0]?.[0]).toBe("Não informada");
+        expect(linhas.at(-1)?.[0]).toBe("Acima de 500 cv");
+        expect(bloco).toContain(
+          '<th scope="col" class="num">' + coluna + "</th>",
+        );
+        expect(bloco).toContain('<th scope="col" class="num">Brasil</th>');
+        for (const [rotulo, pLocal, pBr, qtd] of linhas) {
+          const slug = cats.find((c) => c.rotulo === rotulo)!.slug;
+          expect(qtd).toBe(formatarInteiro(vals.get(slug) ?? 0));
+          expect(pLocal).toBe(pctTxt(((vals.get(slug) ?? 0) / total) * 100));
+          expect(pBr).toBe(pctTxt(((valsBr.get(slug) ?? 0) / totalBr) * 100));
+        }
+        // Barras duplas: uma para o lugar e outra para o Brasil em cada linha.
+        const barras = bloco.split("<tr>").slice(2);
+        for (const tr of barras)
+          expect(tr.split("lug-barra lug-barra-br").length).toBe(2);
+      });
+
+      it("nota de cv igual à de #/brasil, logo depois da tabela Potência", () => {
+        const depois = html.split("<h4>Potência</h4>")[1] ?? "";
+        const nota = depois.indexOf('<p class="nota">' + NOTA_CV + "</p>");
+        expect(nota).toBeGreaterThan(depois.indexOf("</table>"));
+        expect(nota).toBeLessThan(depois.indexOf("<h4>Eixos</h4>"));
+      });
+
+      it("layout: Idade | Potência numa linha .pagina-colunas e Eixos na linha seguinte", () => {
+        const idade = html.indexOf("<h4>Idade (ano de fabricação)</h4>");
+        const pot = html.indexOf("<h4>Potência</h4>");
+        const eixos = html.indexOf("<h4>Eixos</h4>");
+        const legenda = html.indexOf("lug-legenda-barras");
+        const abre = html.lastIndexOf('<div class="pagina-colunas">', idade);
+        expect(abre).toBeGreaterThan(html.indexOf("<h4>Cor</h4>"));
+        expect(pot).toBeGreaterThan(idade);
+        expect(eixos).toBeGreaterThan(pot);
+        expect(legenda).toBeGreaterThan(eixos);
+        expect(html.slice(idade, pot)).not.toContain(
+          '<div class="pagina-colunas">',
+        );
+        expect(html.slice(pot, eixos)).toContain(
+          '</div><div class="pagina-colunas">',
+        );
+        expect(html.slice(eixos, legenda)).not.toContain(
+          '<div class="pagina-colunas">',
+        );
+      });
+
+      it("sem dados de perfil: mensagem e nenhuma tabela", () => {
+        const vazio = secaoPerfil(lugar, meta, null, br);
+        expect(vazio).toContain("Sem dados de perfil para este lugar.");
+        expect(vazio).not.toContain("<h4>Potência</h4>");
+      });
+    });
+  }
+
+  it("oculta categorias de potência zeradas, mantendo a ordem original", () => {
+    const sp = decodificarDimensoes(meta, nac.ufs.SP!)!;
+    const potencia = new Map(sp.categorias.potencia!);
+    potencia.set("21-50", 0);
+    const local = {
+      ...sp,
+      categorias: { ...sp.categorias, potencia },
+    };
+    const html = secaoPerfil(lugares[0]!.lugar, meta, local, br);
+    const linhas = linhasDe(blocoPotencia(html));
+    const rotulos = linhas.map((l) => l[0]);
+    expect(rotulos).not.toContain("21 a 50 cv");
+    expect(rotulos).toEqual([
+      "Não informada",
+      "Até 20 cv",
+      "51 a 75 cv",
+      "76 a 100 cv",
+      "101 a 125 cv",
+      "126 a 150 cv",
+      "151 a 200 cv",
+      "201 a 300 cv",
+      "301 a 500 cv",
+      "Acima de 500 cv",
+    ]);
+    // Percentuais recalculados sobre o total sem a categoria zerada.
+    const total = [...potencia.values()].reduce((a, b) => a + b, 0);
+    expect(linhas[1]?.[1]).toBe(
+      pctTxt(((potencia.get("ate-20") ?? 0) / total) * 100),
+    );
+  });
+
+  it("CSV do perfil (#/estado e #/regiao) cobre combustível, cor e idade, sem Potência", () => {
     const dims = new Set(linhasPerfilFrotaCsv(meta, br).map((l) => l.dimensao));
     expect([...dims]).toEqual(["Combustível", "Cor", "Idade"]);
   });
