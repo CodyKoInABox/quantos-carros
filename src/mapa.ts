@@ -18,6 +18,7 @@ import { EVENTO_TEMA } from "./tema";
 
 import type { MunicipioFeature } from "./dados";
 import { caixaDasFeatures } from "./foco-mapa";
+import { agruparPorQuadro, criarDestaqueDeduplicado } from "./hover-mapa";
 import type { Caixa } from "./foco-mapa";
 
 setWorkerUrl(workerUrl);
@@ -59,6 +60,7 @@ export function lerCoresMapa(
 export const FONTE_MUNICIPIOS = "municipios";
 const CAMADA_PREENCHIMENTO = "municipios-fill";
 const CAMADA_DESTAQUE = "municipios-destaque";
+const ESTADO_HOVER = "hover";
 const CAMADA_FOCO = "municipios-foco";
 const CAMADA_FOCO_HALO = "municipios-foco-halo";
 const CAMADA_FORA_FOCO = "municipios-fora-foco";
@@ -129,17 +131,23 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
   map.keyboard.disableRotation();
   map.addControl(new NavigationControl({ showCompass: false }), "top-right");
 
-  const destacar = (codigo: string | null) => {
-    // Filtro pelo id da feature: mais simples que feature-state para um único destaque.
-    if (map.getLayer(CAMADA_DESTAQUE)) {
-      // O GeoJSON converte ids numéricos em texto para número; compara como texto.
-      map.setFilter(CAMADA_DESTAQUE, [
-        "==",
-        ["to-string", ["id"]],
-        codigo ?? "",
-      ]);
-    }
-  };
+  // Destaque do município apontado via feature-state (propriedade "hover") em vez de setFilter:
+  // no MapLibre, cada setFilter marca a fonte GeoJSON inteira para recarga, e os 5.570
+  // municípios eram reprocessados nos workers a cada troca de município sob o mouse.
+  // feature-state só atualiza os atributos de pintura, sem recarregar os tiles.
+  const destacar = criarDestaqueDeduplicado((codigo, anterior) => {
+    if (!map.getLayer(CAMADA_DESTAQUE)) return;
+    if (anterior !== null)
+      map.removeFeatureState(
+        { source: FONTE_MUNICIPIOS, id: anterior },
+        ESTADO_HOVER,
+      );
+    if (codigo !== null)
+      map.setFeatureState(
+        { source: FONTE_MUNICIPIOS, id: codigo },
+        { [ESTADO_HOVER]: true },
+      );
+  });
 
   const codigoDoEvento = (
     e: MapLayerMouseEvent | MapLayerTouchEvent,
@@ -197,8 +205,19 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
       id: CAMADA_DESTAQUE,
       type: "line",
       source: FONTE_MUNICIPIOS,
-      filter: ["==", ["to-string", ["id"]], ""],
-      paint: { "line-color": lerCoresMapa().destaque, "line-width": 2 },
+      paint: {
+        "line-color": lerCoresMapa().destaque,
+        "line-width": 2,
+        // Só o município com feature-state hover aparece; os demais ficam transparentes.
+        "line-opacity": [
+          "case",
+          ["boolean", ["feature-state", ESTADO_HOVER], false],
+          1,
+          0,
+        ],
+        // Sem transição: o contorno troca de município na hora, como com o filtro antigo.
+        "line-opacity-transition": { duration: 0, delay: 0 },
+      },
     });
 
     // Contorno do município em foco: halo branco por baixo e traço escuro por cima.
@@ -231,18 +250,26 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
     aplicarCoresTema();
     document.addEventListener(EVENTO_TEMA, aplicarCoresTema);
 
+    // Vários mousemove podem chegar entre dois quadros; processa só o último de cada quadro.
+    const apontar = agruparPorQuadro(
+      (codigo: string | null, x: number, y: number) => {
+        map.getCanvas().style.cursor = codigo ? "pointer" : "";
+        destacar(codigo);
+        opcoes.aoApontar(codigo, x, y);
+      },
+    );
     map.on("mousemove", CAMADA_PREENCHIMENTO, (e) => {
       const codigo = codigoDoEvento(e);
-      map.getCanvas().style.cursor = codigo ? "pointer" : "";
-      destacar(codigo);
-      opcoes.aoApontar(codigo, e.point.x, e.point.y);
+      apontar(codigo, e.point.x, e.point.y);
     });
     map.on("mouseleave", CAMADA_PREENCHIMENTO, () => {
+      apontar.cancelar();
       map.getCanvas().style.cursor = "";
       destacar(null);
       opcoes.aoApontar(null, 0, 0);
     });
     map.on("click", (e) => {
+      apontar.cancelar();
       const feats = map.queryRenderedFeatures(e.point, {
         layers: [CAMADA_PREENCHIMENTO],
       });
