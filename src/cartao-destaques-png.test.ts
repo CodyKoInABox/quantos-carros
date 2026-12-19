@@ -155,6 +155,7 @@ function baseDestaques(
     gasMetano: [re("3550308", "São Paulo", "SP", 0.02)],
     alcoolGasNatural: [re("4106902", "Curitiba", "PR", 0.01)],
     dieselGnv: [re("4109807", "Ibiporã", "PR", 0.07)],
+    gasogenio: [re("3550308", "São Paulo", "SP", 0.01)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
