@@ -213,6 +213,7 @@ function baseDestaques(
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     eixos2: [re("3550308", "São Paulo", "SP", 93.4)],
     eixos1: [re("1302603", "Manaus", "AM", 41.2)],
+    eixos3: [re("3509502", "Campinas", "SP", 2.7)],
     marcas: [],
     modelos: [],
     exclusivasCarros: [],
