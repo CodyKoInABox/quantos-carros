@@ -205,6 +205,13 @@ export const SLUG_HIBRIDO_PLUG_IN_PRESET = "hibrido-plug-in";
 export const SLUG_FLEX_GNV_PRESET = "gasolina-alcool-gas-natural";
 
 /**
+ * Categoria gasolina + GNV em `dim/meta.json` → `combustivel`
+ * (`gasolina-gas-natural-veicular`, “Gasolina / Gás natural veicular (GNV)”).
+ * Mesmo alvo do cartão “Mais veículos gasolina + GNV (%)” dos Destaques.
+ */
+export const SLUG_GASOLINA_GNV_PRESET = "gasolina-gas-natural-veicular";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -1068,6 +1075,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       dimensao: {
         dim: "combustivel",
         valor: SLUG_FLEX_GNV_PRESET,
+      },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "gasolina-gas-natural-veicular",
+    rotulo: "Gasolina + GNV (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "combustivel",
+        valor: SLUG_GASOLINA_GNV_PRESET,
       },
     },
     periodo: PERIODO_ATUAL,
