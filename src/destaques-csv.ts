@@ -600,6 +600,18 @@ export function csvDestaques(
       "penhor",
       linhasRecorde("Mais veículos com penhor (%)", d.penhor, "%", pct),
     );
+  if (d.baixaAlienacaoJudicial.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "baixa-alienacao-judicial",
+      linhasRecorde(
+        "Mais veículos com baixa de alienação judicial (%)",
+        d.baixaAlienacaoJudicial,
+        "%",
+        pct,
+      ),
+    );
   if (d.brancos.length)
     pushSeVisivel(
       linhas,
