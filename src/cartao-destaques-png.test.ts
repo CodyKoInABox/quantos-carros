@@ -155,6 +155,7 @@ function baseDestaques(
     gasMetano: [re("3550308", "São Paulo", "SP", 0.02)],
     alcoolGasNatural: [re("4106902", "Curitiba", "PR", 0.01)],
     dieselGnv: [re("4109807", "Ibiporã", "PR", 0.07)],
+    gasogenio: [re("3550308", "São Paulo", "SP", 0.01)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
@@ -2978,6 +2979,60 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "diesel + gnv"),
     ).toBe("quantos-carros-destaques-brasil-diesel-gnv.png");
+  });
+
+  it("busca gasogenio: bloco do cartão gasogênio", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gasogenio.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "gasogenio",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "gasogenio",
+    );
+    const bloco = cartao.blocos.find((b) => b.rotulo === "Mais gasogênio (%)");
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gasogenio[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "gasogenio"),
+    ).toBe("quantos-carros-destaques-brasil-gasogenio.png");
+  });
+
+  it("busca gás de madeira: bloco do cartão gasogênio", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gasogenio.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "gás de madeira",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "gás de madeira",
+    );
+    const bloco = cartao.blocos.find((b) => b.rotulo === "Mais gasogênio (%)");
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gasogenio[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "gás de madeira"),
+    ).toBe("quantos-carros-destaques-brasil-gas-de-madeira.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
