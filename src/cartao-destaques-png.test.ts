@@ -173,6 +173,7 @@ function baseDestaques(
     laranja: [re("1302603", "Manaus", "AM", 2.8)],
     bege: [re("5208707", "Goiânia", "GO", 2.1)],
     dourada: [re("3106200", "Belo Horizonte", "MG", 1.4)],
+    roxa: [re("2304400", "Fortaleza", "CE", 0.9)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
     modelos: [],
