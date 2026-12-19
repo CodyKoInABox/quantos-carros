@@ -149,6 +149,7 @@ function baseDestaques(
     hibrido: [re("4106902", "Curitiba", "PR", 0.2)],
     dieselEletrico: [re("4106902", "Curitiba", "PR", 0.1)],
     alcoolGnv: [re("3304557", "Rio de Janeiro", "RJ", 0.5)],
+    eletricoFonteExterna: [re("3550308", "São Paulo", "SP", 0.3)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
@@ -2617,6 +2618,59 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "etanol gnv"),
     ).toBe("quantos-carros-destaques-brasil-etanol-gnv.png");
+  });
+
+  it("busca fonte externa: bloco do cartão elétrico (fonte externa)", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.eletricoFonteExterna.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "fonte externa",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "fonte externa",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais elétricos fonte externa (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.eletricoFonteExterna[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "fonte externa"),
+    ).toBe("quantos-carros-destaques-brasil-fonte-externa.png");
+  });
+
+  it("busca bev: bloco do cartão elétrico (fonte externa)", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.eletricoFonteExterna.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, meta.ufs, "todos", "bev"),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "bev",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais elétricos fonte externa (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.eletricoFonteExterna[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "bev")).toBe(
+      "quantos-carros-destaques-brasil-bev.png",
+    );
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
