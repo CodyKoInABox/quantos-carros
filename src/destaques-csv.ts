@@ -460,6 +460,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.hibridoPlugIn.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "hibrido-plug-in",
+      linhasRecorde(
+        "Mais veículos híbridos plug-in (%)",
+        d.hibridoPlugIn,
+        "%",
+        pct,
+      ),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
