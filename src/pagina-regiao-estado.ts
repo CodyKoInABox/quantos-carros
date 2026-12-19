@@ -2221,11 +2221,16 @@ function categoriasPerfil(
   n = 8,
   /** Mantém a ordem das categorias em meta.json (ocultando as zeradas) em vez do ranking. */
   ordemOriginal = false,
+  /**
+   * Bases das porcentagens (local e Brasil). Por padrão, a soma da própria dimensão;
+   * em Restrições, a frota total (um veículo pode ter mais de uma restrição).
+   */
+  bases: { local?: number; br?: number } = {},
 ): { rotulo: string; qtd: number; pct: number | null; pctBr: number | null }[] {
   if (!local) return [];
   const cats = meta.dimensoes[dim]?.categorias ?? [];
-  const total = soma(local.values());
-  const totalBr = br ? soma(br.values()) : 0;
+  const total = bases.local ?? soma(local.values());
+  const totalBr = bases.br ?? (br ? soma(br.values()) : 0);
   const pctBr = (slug: string) =>
     br && totalBr > 0 ? ((br.get(slug) ?? 0) / totalBr) * 100 : null;
   if (ordemOriginal)
@@ -2265,6 +2270,8 @@ export function secaoPerfil(
   meta: MetaDim,
   local: DimensoesMunicipio | null,
   br: DimensoesMunicipio | null,
+  /** Frota total do lugar e do Brasil (base das porcentagens de Restrições). */
+  frota: { local: number; br: number },
 ): string {
   if (!local)
     return `<section class="secao"><h3>Perfil da frota</h3><p>Sem dados de perfil para este lugar.</p></section>`;
@@ -2310,6 +2317,25 @@ export function secaoPerfil(
     8,
     true,
   );
+  const especie = categoriasPerfil(
+    meta,
+    "especie",
+    local.categorias.especie,
+    br?.categorias.especie,
+    [],
+    10,
+  );
+  // Um veículo pode ter mais de uma restrição: as porcentagens usam a frota total como base.
+  const restr = categoriasPerfil(
+    meta,
+    "restricao",
+    local.categorias.restricao,
+    br?.categorias.restricao,
+    ["sem-restricao"],
+    8,
+    false,
+    { local: frota.local, br: frota.br },
+  );
   const anosL = resumirAnosDim(local.anos.ano_fabricacao);
   const anosB = resumirAnosDim(br?.anos.ano_fabricacao);
   const idadeL = idadeMediaAnos(local.anos.ano_fabricacao, anoRef);
@@ -2333,7 +2359,7 @@ export function secaoPerfil(
   const anos = (v: number | null) =>
     v === null ? "–" : `${formatarDecimal(v)} anos`;
   return (
-    `<section class="secao"><div class="mm-subcabecalho"><h3>Perfil da frota: combustível, cor e idade</h3>${botaoCsvTabela("data-lug-perfil-csv")}</div>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h3>Perfil da frota</h3>${botaoCsvTabela("data-lug-perfil-csv")}</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Combustível", linhasComb, lugar) +
     tabelaPerfil("Cor", cores, lugar) +
@@ -2367,7 +2393,16 @@ export function secaoPerfil(
     ) +
     `</div>` +
     `<div class="pagina-colunas">` +
+    tabelaPerfil("Espécie", especie, lugar) +
     tabelaPerfil("Eixos", eixos, lugar) +
+    `</div>` +
+    `<div class="pagina-colunas">` +
+    tabelaPerfil(
+      "Restrições",
+      restr,
+      lugar,
+      `Um veículo pode ter mais de uma restrição. As porcentagens usam a frota como base; "Sem restrição" não é mostrada.`,
+    ) +
     `</div>` +
     `<p class="nota lug-legenda-barras"><span class="lug-amostra"></span> ${esc(lugar.nome)} <span class="lug-amostra lug-amostra-br"></span> Brasil. ` +
     `Combustível: "Elétrico / híbrido" soma os combustíveis elétricos e híbridos. Idade com referência em ${anoRef}. Fonte: SENATRAN, ${esc(formatarMes(meta.mes))}.</p>` +
@@ -2377,9 +2412,10 @@ export function secaoPerfil(
 
 async function preencherPerfil(
   raiz: HTMLElement,
-  lugar: Lugar,
+  c: Contexto,
   id: number,
 ): Promise<void> {
+  const lugar = c.lugar;
   const el = raiz.querySelector<HTMLElement>(".lug-perfil");
   if (!el) return;
   try {
@@ -2398,6 +2434,7 @@ async function preencherPerfil(
       meta,
       local,
       decodificarDimensoes(meta, nac.brasil),
+      { local: c.agregado.total, br: c.brasil.total },
     );
     el.removeAttribute("aria-busy");
     el.querySelector("[data-lug-perfil-csv]")?.addEventListener("click", () => {
@@ -2629,7 +2666,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     `<div class="lug-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
     secaoMunicipios(c) +
     `<div class="lug-mm" aria-busy="true"><section class="secao"><h3>Marcas e modelos mais comuns</h3><p class="carregando-mm">Carregando marcas e modelos…</p></section></div>` +
-    `<div class="lug-perfil" aria-busy="true"><section class="secao"><h3>Perfil da frota: combustível, cor e idade</h3><p class="carregando-mm">Carregando o perfil da frota…</p></section></div>` +
+    `<div class="lug-perfil" aria-busy="true"><section class="secao"><h3>Perfil da frota</h3><p class="carregando-mm">Carregando o perfil da frota…</p></section></div>` +
     fontes(dados);
   // Título "Em resumo" antes de a série chegar.
   const rt = container.querySelector<HTMLElement>("[data-resumo]");
@@ -2754,7 +2791,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
   }
   void preencherHistorico(container, c, id, estado);
   void preencherMM(container, lugar, id);
-  void preencherPerfil(container, lugar, id);
+  void preencherPerfil(container, c, id);
 }
 
 export function renderizarEstado(
