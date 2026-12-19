@@ -21,6 +21,12 @@ import {
 import { csvCompararRegioes, nomeCsvComparacao } from "./csv-paginas";
 import { renderizarComparadorRegioes } from "./pagina-comparar-regioes";
 import type { Dados } from "./dados";
+import { htmlPerfilComparacaoLugares } from "./comparar-perfil";
+import { decodificarDimensoes } from "./dim";
+import type { MetaDim, NacionalDim } from "./dim";
+import { formatarInteiro } from "./format";
+import { pct } from "./municipio-mm";
+import { regiaoPorSlug } from "./regiao-estado";
 
 function raizCaptura(): { raiz: HTMLElement; html: () => string } {
   let html = "";
@@ -339,6 +345,165 @@ describe("destaque do líder no HTML", () => {
       const h = html();
       expect(h).not.toContain("cmp-escalonar");
       expect(h).not.toContain("Comparar estados líderes");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("Perfil da frota do comparador de regiões", () => {
+  const metaDim = json<MetaDim>("dim/meta.json");
+  const nac = json<NacionalDim>("dim/nacional.json");
+  const dimsDe = (slugs: string[]) =>
+    slugs.map((s) =>
+      decodificarDimensoes(metaDim, nac.regioes[regiaoPorSlug(s)!.nomeDim]),
+    );
+  const envolver = (nomes: string[]) => (primeira: string, linhas: string) =>
+    '<div class="tabela-rolagem"><table class="tabela cmp-tabela "><thead><tr><th scope="col">' +
+    primeira +
+    "</th>" +
+    nomes.map((n) => '<th scope="col">' + n + "</th>").join("") +
+    "</tr></thead><tbody>" +
+    linhas +
+    "</tbody></table></div>";
+  const html3 = () =>
+    htmlPerfilComparacaoLugares(
+      metaDim,
+      ["Sudeste", "Sul", "Nordeste"],
+      dimsDe(["sudeste", "sul", "nordeste"]),
+      envolver(["Sudeste", "Sul", "Nordeste"]),
+      { lugar: "regiao", idade: true },
+    );
+  const tabelaDe = (html: string, titulo: string) => {
+    const ini = html.indexOf('<th scope="col">' + titulo + "</th>");
+    expect(ini, titulo).toBeGreaterThanOrEqual(0);
+    return html.slice(ini, html.indexOf("</table>", ini));
+  };
+  const rotulosLinhas = (tabela: string) =>
+    [...tabela.matchAll(/<th scope="row">([^<]*)<\/th>/g)].map((m) => m[1]!);
+  const DIMS = [
+    "Combustível",
+    "Cor",
+    "Potência",
+    "Espécie",
+    "Eixos",
+    "Restrições",
+  ];
+
+  it("mostra as 6 dimensões e a idade com dados reais de Sudeste × Sul × Nordeste", () => {
+    const h = html3();
+    expect(h).toContain("<h3>Perfil da frota</h3>");
+    for (const t of DIMS)
+      expect(rotulosLinhas(tabelaDe(h, t)).length, t).toBeGreaterThan(0);
+    expect(rotulosLinhas(tabelaDe(h, "Combustível"))).toEqual([
+      "Flex (álcool/gasolina)",
+      "Gasolina",
+      "Diesel",
+      "Elétrico / híbrido",
+      "Álcool",
+    ]);
+    expect(rotulosLinhas(tabelaDe(h, "Cor"))).toEqual([
+      "1ª cor",
+      "2ª cor",
+      "3ª cor",
+    ]);
+    expect(rotulosLinhas(tabelaDe(h, "Idade (ano de fabricação)"))).toEqual([
+      "Idade média",
+      "Ano mediano de fabricação",
+      "Com até 5 anos",
+      "Com mais de 20 anos",
+    ]);
+    const ordemMeta = (dim: string) =>
+      metaDim.dimensoes[dim]!.categorias!.map((c) => c.rotulo);
+    expect(rotulosLinhas(tabelaDe(h, "Potência"))).toEqual(
+      ordemMeta("potencia"),
+    );
+    expect(rotulosLinhas(tabelaDe(h, "Eixos"))).toEqual(ordemMeta("eixos"));
+    // Cabeçalho com as regiões.
+    expect(tabelaDe(h, "Potência")).toContain('<th scope="col">Nordeste</th>');
+    expect(h).toContain("% da frota da região e quantidade");
+    expect(h).toContain("Fonte: SENATRAN.");
+  });
+
+  it("Restrições: exclui Sem restrição, limita a 8 e usa a frota total como base", () => {
+    const h = html3();
+    const t = tabelaDe(h, "Restrições");
+    const rotulos = rotulosLinhas(t);
+    expect(rotulos).not.toContain("Sem restrição");
+    expect(rotulos.length).toBeLessThanOrEqual(8);
+    expect(rotulos[0]).toBe("Alienação fiduciária");
+    // Sudeste: 13.275.216 com alienação fiduciária / 62.508.915 veículos.
+    const linha = t.slice(t.indexOf("Alienação fiduciária"));
+    const se = linha.slice(0, linha.indexOf("</tr>")).split("<td")[1]!;
+    expect(se).toContain(pct((13275216 / 62508915) * 100, 100));
+    expect(se).toContain(formatarInteiro(13275216));
+    expect(h).toContain(
+      'Um veículo pode ter mais de uma restrição. As porcentagens usam a frota de cada região como base; "Sem restrição" não é mostrada.',
+    );
+  });
+
+  it("destaca a maior participação em cada linha", () => {
+    const h = html3();
+    for (const nome of [
+      ...DIMS.filter((d) => d !== "Cor"),
+      "Idade (ano de fabricação)",
+    ]) {
+      const t = tabelaDe(h, nome);
+      expect(t, nome).toContain("cmp-lider");
+      for (const linha of t.split("<tr>").slice(2)) {
+        const lids = linha.match(/cmp-lider/g)?.length ?? 0;
+        expect(lids, nome).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it("mostra – para região sem dados de perfil", () => {
+    const nomes = ["Sudeste", "Sul"];
+    const h = htmlPerfilComparacaoLugares(
+      metaDim,
+      nomes,
+      [...dimsDe(["sudeste"]), null],
+      envolver(nomes),
+      { lugar: "regiao", idade: true },
+    );
+    for (const nome of [
+      "Combustível",
+      "Potência",
+      "Espécie",
+      "Eixos",
+      "Restrições",
+      "Idade (ano de fabricação)",
+    ]) {
+      const t = tabelaDe(h, nome);
+      expect(t, nome).toMatch(/data-rotulo="Sul">–<\/td>/);
+      expect(t, nome).not.toContain("cmp-lider");
+    }
+    const todos = htmlPerfilComparacaoLugares(
+      metaDim,
+      nomes,
+      [null, null],
+      envolver(nomes),
+      { lugar: "regiao", idade: true },
+    );
+    expect(todos).toContain("<h3>Perfil da frota</h3>");
+    for (const nome of ["Potência", "Espécie", "Eixos", "Restrições"])
+      expect(rotulosLinhas(tabelaDe(todos, nome)), nome).toEqual([]);
+  });
+
+  it("inclui o bloco cmp-reg-perfil na página com 2 ou mais regiões", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorRegioes(raiz, dados, ["sudeste", "sul"]);
+      expect(html()).toContain(
+        '<div class="cmp-reg-perfil" aria-busy="true"><section class="secao"><h3>Perfil da frota</h3>',
+      );
+      const um = raizCaptura();
+      renderizarComparadorRegioes(um.raiz, dados, ["sudeste"]);
+      expect(um.html()).not.toContain("cmp-reg-perfil");
     } finally {
       vi.unstubAllGlobals();
     }

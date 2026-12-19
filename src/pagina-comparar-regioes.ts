@@ -69,6 +69,12 @@ import { pct } from "./municipio-mm";
 import { carregarIndice, carregarUfMM, somarPorMarca } from "./mm";
 import type { FrotaLugarMM, IndiceMM } from "./mm";
 import { abasComparar } from "./pagina-comparar-mm";
+import {
+  carregarMetaDim,
+  carregarNacionalDim,
+  decodificarDimensoes,
+} from "./dim";
+import { TITULO_PERFIL, htmlPerfilComparacaoLugares } from "./comparar-perfil";
 
 /** Cores das regiões (até 5), com traços diferentes. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df", "#1a7f37", "#9a6700"];
@@ -781,6 +787,44 @@ async function preencherMarcas(
   }
 }
 
+// ---------- perfil da frota ----------
+
+async function preencherPerfil(
+  raiz: HTMLElement,
+  cols: RegiaoCol[],
+): Promise<void> {
+  const el = raiz.querySelector<HTMLElement>(".cmp-reg-perfil");
+  if (!el) return;
+  try {
+    const [meta, nac] = await Promise.all([
+      carregarMetaDim(),
+      carregarNacionalDim(),
+    ]);
+    // Troca de regiões/rota substitui o conteúdo: não sobrescreve a página nova.
+    if (!el.isConnected) return;
+    const dims = cols.map((c) =>
+      decodificarDimensoes(
+        meta,
+        nac.regioes[regiaoPorSlug(c.slug)?.nomeDim ?? ""],
+      ),
+    );
+    el.innerHTML = htmlPerfilComparacaoLugares(
+      meta,
+      cols.map((c) => c.nome),
+      dims,
+      (primeira, linhas) => tabela(primeira, cols, linhas),
+      { lugar: "regiao", idade: true },
+    );
+    el.removeAttribute("aria-busy");
+  } catch (erro) {
+    console.error(erro);
+    if (el.isConnected) {
+      el.innerHTML = `<section class="secao"><h3>${TITULO_PERFIL}</h3><p>Não foi possível carregar o perfil da frota.</p></section>`;
+      el.removeAttribute("aria-busy");
+    }
+  }
+}
+
 // ---------- página ----------
 
 export function renderizarComparadorRegioes(
@@ -845,7 +889,8 @@ export function renderizarComparadorRegioes(
       `<div class="cmp-reg-resumo">${secaoResumo(cols, resumos, dados.meta.populacao.ano, dados.frota.mes)}</div>` +
       secaoTipos(dados, cols) +
       `<div class="cmp-reg-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
-      `<div class="cmp-reg-mm" aria-busy="true"><section class="secao"><h3>Top 5 marcas e modelos</h3><p class="carregando-mm">Carregando marcas e modelos…</p></section></div>`;
+      `<div class="cmp-reg-mm" aria-busy="true"><section class="secao"><h3>Top 5 marcas e modelos</h3><p class="carregando-mm">Carregando marcas e modelos…</p></section></div>` +
+      `<div class="cmp-reg-perfil" aria-busy="true"><section class="secao"><h3>${TITULO_PERFIL}</h3><p class="carregando-mm">Carregando o perfil da frota…</p></section></div>`;
   } else if (cols.length === 1) {
     html += `<p class="cmp-vazio">Escolha mais uma região para começar a comparação.</p>`;
   }
@@ -914,5 +959,6 @@ export function renderizarComparadorRegioes(
         );
     });
     void preencherMarcas(container, cols);
+    void preencherPerfil(container, cols);
   }
 }

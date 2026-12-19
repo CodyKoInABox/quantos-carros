@@ -1,4 +1,4 @@
-/** Perfil da frota lado a lado nos comparadores (municípios e estados). */
+/** Perfil da frota lado a lado nos comparadores (municípios, estados e regiões). */
 
 import { celulaLider, gruposCombustivel, lideres, topItens } from "./comparar";
 import { idadeMediaAnos, resumirAnosDim, soma } from "./dim";
@@ -26,8 +26,8 @@ const NOTA_POTENCIA =
 export type EnvolverTabela = (primeiraColuna: string, linhas: string) => string;
 
 export interface OpcoesPerfilComparacao {
-  /** "cidade" (padrão) ou "estado": muda os textos das notas. */
-  lugar?: "cidade" | "estado";
+  /** "cidade" (padrão), "estado" ou "regiao": muda os textos das notas. */
+  lugar?: "cidade" | "estado" | "regiao";
   /** Inclui a tabela "Idade (ano de fabricação)". */
   idade?: boolean;
 }
@@ -190,7 +190,8 @@ export function htmlPerfilComparacaoLugares(
     return tabela(titulo, linhas) + (nota ? `<p class="nota">${nota}</p>` : "");
   };
   const espaco = `<div class="cmp-espaco"></div>`;
-  const notaRestricoes = `Um veículo pode ter mais de uma restrição. As porcentagens usam a frota de cada ${lugar} como base; "Sem restrição" não é mostrada.`;
+  const nomeLugar = lugar === "regiao" ? "região" : lugar;
+  const notaRestricoes = `Um veículo pode ter mais de uma restrição. As porcentagens usam a frota de cada ${nomeLugar} como base; "Sem restrição" não é mostrada.`;
   return (
     `<section class="secao"><h3>${TITULO_PERFIL}</h3>` +
     tabela("Combustível", linhasComb) +
@@ -210,8 +211,14 @@ export function htmlPerfilComparacaoLugares(
       { excluir: ["sem-restricao"], n: 8, base: "frota" },
       notaRestricoes,
     ) +
-    `<p class="nota">% da frota ${lugar === "estado" ? "do estado" : "da cidade"} e quantidade (${esc(formatarMes(meta.mes))}). Elétrico / híbrido soma todas as combinações com eletricidade. Em destaque, a maior participação.` +
-    (lugar === "estado" ? " Fonte: SENATRAN." : "") +
+    `<p class="nota">% da frota ${
+      lugar === "estado"
+        ? "do estado"
+        : lugar === "regiao"
+          ? "da região"
+          : "da cidade"
+    } e quantidade (${esc(formatarMes(meta.mes))}). Elétrico / híbrido soma todas as combinações com eletricidade. Em destaque, a maior participação.` +
+    (lugar !== "cidade" ? " Fonte: SENATRAN." : "") +
     `</p></section>`
   );
 }
