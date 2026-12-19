@@ -2218,11 +2218,27 @@ function categoriasPerfil(
   br: Map<string, number> | undefined,
   excluir: string[] = [],
   n = 8,
+  /** Mantém a ordem das categorias em meta.json (ocultando as zeradas) em vez do ranking. */
+  ordemOriginal = false,
 ): { rotulo: string; qtd: number; pct: number | null; pctBr: number | null }[] {
   if (!local) return [];
   const cats = meta.dimensoes[dim]?.categorias ?? [];
   const total = soma(local.values());
   const totalBr = br ? soma(br.values()) : 0;
+  const pctBr = (slug: string) =>
+    br && totalBr > 0 ? ((br.get(slug) ?? 0) / totalBr) * 100 : null;
+  if (ordemOriginal)
+    return cats
+      .filter((c) => !excluir.includes(c.slug) && (local.get(c.slug) ?? 0) > 0)
+      .map((c) => {
+        const qtd = local.get(c.slug) ?? 0;
+        return {
+          rotulo: c.rotulo,
+          qtd,
+          pct: total > 0 ? (qtd / total) * 100 : null,
+          pctBr: pctBr(c.slug),
+        };
+      });
   return topItens(
     cats
       .filter((c) => !excluir.includes(c.slug))
@@ -2237,13 +2253,13 @@ function categoriasPerfil(
     rotulo: t.rotulo,
     qtd: t.qtd,
     pct: t.pct,
-    pctBr: br && totalBr > 0 ? ((br.get(t.chave) ?? 0) / totalBr) * 100 : null,
+    pctBr: pctBr(t.chave),
   }));
 }
 
 export { idadeMediaAnos };
 
-function secaoPerfil(
+export function secaoPerfil(
   lugar: Lugar,
   meta: MetaDim,
   local: DimensoesMunicipio | null,
@@ -2273,6 +2289,16 @@ function secaoPerfil(
     br?.categorias.cor,
     ["sem-informacao", "nao-identificado"],
     6,
+  );
+  // Mesma ordem da página do município e de #/brasil (ordem das categorias, incluindo "Não informado").
+  const eixos = categoriasPerfil(
+    meta,
+    "eixos",
+    local.categorias.eixos,
+    br?.categorias.eixos,
+    [],
+    8,
+    true,
   );
   const anosL = resumirAnosDim(local.anos.ano_fabricacao);
   const anosB = resumirAnosDim(br?.anos.ano_fabricacao);
@@ -2322,6 +2348,9 @@ function secaoPerfil(
       pctTxt(faixa(br?.anos.ano_fabricacao, (i) => i > 20)),
     ) +
     `</tbody></table></div></div>` +
+    `<div class="pagina-colunas">` +
+    tabelaPerfil("Eixos", eixos, lugar) +
+    `</div>` +
     `<p class="nota lug-legenda-barras"><span class="lug-amostra"></span> ${esc(lugar.nome)} <span class="lug-amostra lug-amostra-br"></span> Brasil. ` +
     `Combustível: "Elétrico / híbrido" soma os combustíveis elétricos e híbridos. Idade com referência em ${anoRef}. Fonte: SENATRAN, ${esc(formatarMes(meta.mes))}.</p>` +
     `</section>`
