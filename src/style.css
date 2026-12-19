@@ -5537,6 +5537,26 @@ input:disabled {
     max-width: none;
   }
 
+  /* Marcas e modelos lado a lado: na impressão cada tabela ganha a largura toda. */
+  .lug-mm-colunas:has(> div + div) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /*
+   * Em @media print, .tabela-rolagem deixa de rolar e as células (white-space: nowrap)
+   * alargavam a página. Em papel estreito (A4 ~794px), deixa o texto quebrar.
+   */
+  @media (max-width: 1000px) {
+    .tabela th,
+    .tabela td {
+      white-space: normal;
+    }
+
+    .tabela .barra-celula {
+      min-width: 0;
+    }
+  }
+
   .ev-svg {
     max-width: 100%;
     height: auto;
