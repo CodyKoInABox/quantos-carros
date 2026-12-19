@@ -174,6 +174,7 @@ function baseDestaques(
     bege: [re("5208707", "Goiânia", "GO", 2.1)],
     dourada: [re("3106200", "Belo Horizonte", "MG", 1.4)],
     roxa: [re("2304400", "Fortaleza", "CE", 0.9)],
+    rosa: [re("1302603", "Manaus", "AM", 0.4)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
     modelos: [],
@@ -1146,6 +1147,34 @@ describe("cartão PNG — busca textual", () => {
     expect(cartao.blocos[0]!.cidade).toContain(comCor.roxa[0]!.nome);
     expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "roxa")).toBe(
       "quantos-carros-destaques-brasil-roxa.png",
+    );
+  });
+
+  it("busca rosa: bloco do cartão de veículos rosas", () => {
+    const corMapa = ler<MapaDim>("dim/mapa/cor.json");
+    const comCor = montarDestaques(dados, {
+      ...extras,
+      cor: {
+        mapa: corMapa,
+        categorias: dimMeta.dimensoes.cor.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comCor.rosa.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, meta.ufs, "todos", "rosa"),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comCor,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "rosa",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "rosa"');
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais rosas (%)");
+    expect(cartao.blocos[0]!.cidade).toContain(comCor.rosa[0]!.nome);
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "rosa")).toBe(
+      "quantos-carros-destaques-brasil-rosa.png",
     );
   });
 
