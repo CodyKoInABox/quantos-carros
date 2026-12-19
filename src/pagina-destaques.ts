@@ -112,6 +112,7 @@ import {
   SLUG_DIESEL_GAS_NATURAL,
   SLUG_CELULA_COMBUSTIVEL,
   SLUG_ETANOL_ELETRICO,
+  SLUG_HIBRIDO_GNV,
   SLUG_GAS_METANO,
   SLUG_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -1850,6 +1851,26 @@ function htmlEvolucao(
         "Mais veículos etanol / elétrico (%)",
         "Carregando o perfil de combustível…",
       );
+  const hibridoGnv = combustivelPronto
+    ? cartaoPodio({
+        id: "hibrido-gas-natural-veicular",
+        titulo: "Mais veículos híbrido + GNV (%)",
+        linhas: d.hibridoGnv,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria SENATRAN HIBRIDO/GAS NATURAL VEICULAR (slug ${SLUG_HIBRIDO_GNV}, “Híbrido / Gás natural veicular (GNV)”) — veículos híbridos também movidos a gás natural veicular (GNV), distinta de híbrido puro e das demais misturas com GNV (gasolina + GNV, flex + GNV, diesel + GNV). Dividida pela frota total da dimensão combustível.`,
+          notaPisoRecorte(d.hibridoGnv, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "combustivel", SLUG_HIBRIDO_GNV, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "hibrido-gas-natural-veicular",
+        "Mais veículos híbrido + GNV (%)",
+        "Carregando o perfil de combustível…",
+      );
   const altaPot = potenciaPronto
     ? cartaoPodio({
         id: "alta-potencia",
@@ -2832,6 +2853,7 @@ function htmlEvolucao(
     seTema(tema, "diesel-gas-natural-combustivel", dieselGasNatural) +
     seTema(tema, "celula-combustivel", celulaCombustivel) +
     seTema(tema, "etanol-eletrico", etanolEletrico) +
+    seTema(tema, "hibrido-gas-natural-veicular", hibridoGnv) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "potencia-acima-500", potAcima500) +
     seTema(tema, "potencia-301-500", pot301a500) +

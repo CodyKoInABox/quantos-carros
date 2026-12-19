@@ -160,6 +160,7 @@ function baseDestaques(
     dieselGasNatural: [re("3550308", "São Paulo", "SP", 0.01)],
     celulaCombustivel: [re("3305505", "Saquarema", "RJ", 0.01)],
     etanolEletrico: [re("3547809", "Santo André", "SP", 0.01)],
+    hibridoGnv: [re("2507507", "João Pessoa", "PB", 0.01)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
@@ -3280,6 +3281,64 @@ describe("cartão PNG — busca textual", () => {
         "etanol / elétrico",
       ),
     ).toBe("quantos-carros-destaques-brasil-etanol-eletrico.png");
+  });
+
+  it("busca hibrido gnv: bloco do cartão híbrido + GNV", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.hibridoGnv.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "hibrido gnv",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "hibrido gnv",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais híbrido + GNV (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.hibridoGnv[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "hibrido gnv"),
+    ).toBe("quantos-carros-destaques-brasil-hibrido-gnv.png");
+  });
+
+  it("busca híbrido + gnv: bloco do cartão híbrido + GNV", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.hibridoGnv.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "híbrido + gnv",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "híbrido + gnv",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais híbrido + GNV (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.hibridoGnv[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "híbrido + gnv"),
+    ).toBe("quantos-carros-destaques-brasil-hibrido-gnv.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
