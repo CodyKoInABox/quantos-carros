@@ -436,6 +436,18 @@ export function csvDestaques(
       "gasolina",
       linhasRecorde("Mais veículos a gasolina (%)", d.gasolina, "%", pct),
     );
+  if (d.gasolinaEletrico.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "gasolina-eletrico",
+      linhasRecorde(
+        "Mais veículos híbridos gasolina/elétrico (%)",
+        d.gasolinaEletrico,
+        "%",
+        pct,
+      ),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
