@@ -65,6 +65,14 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   **Mistos (%)**, **Tração (%)**, **Especiais (%)**, **Corrida (%)**, **Passageiros (%)**, **5+ eixos (%)**, **4 eixos (%)**,
   **3 eixos (%)**, **2 eixos (%)**, **1 eixo (%)**, **Híbrido gasolina/elétrico (%)**, **Híbrido flex (%)**, **Híbrido plug-in (%)**, **Flex + GNV (%)**, **Gasolina + GNV (%)**, **Híbrido (%)**, **Híbrido diesel/elétrico (%)**, **Álcool + GNV (%)**, **Elétrico fonte externa (%)**, **Elétrico fonte interna (%)**, **Gasolina / gás natural (%)**, **Gás metano (%)**, **Álcool / gás natural (%)**, **Diesel + GNV (%)**, **Gasogênio (%)**, **GNL (%)**, **Diesel / gás natural (%)**, **Célula de combustível (%)**, **Etanol / elétrico (%)** e **Híbrido + GNV (%)** (81 presets, validados contra `dim/meta.json`). O foco geográfico
   (`?uf=`, `?regiao=` ou `?municipio=`) é preservado.
+  A barra tem **pílulas de grupo** com contagem — **Todos** (81), **Geral** (7), **Combustível** (26),
+  **Cor** (16), **Espécie** (7), **Restrição** (10), **Potência** (10) e **Eixos** (5) — e uma busca
+  (**Filtrar presets…**) que filtra em tempo real, sem diferenciar acentos nem maiúsculas (vários
+  termos precisam casar todos). Com grupo ou busca ativos, um contador mostra "N de 81"; sem
+  resultados, aparece **Nenhum preset encontrado** com **Limpar filtro**. No mapa, o atalho `f` foca
+  essa busca, e `Esc` nela limpa o texto (ou tira o foco se já estiver vazia). O botão
+  **Aleatório** sorteia um preset entre os visíveis (respeitando grupo e busca) sem repetir o
+  preset atual, e fica desabilitado quando não há outro preset para sortear.
 - **Tipo de veículo**: escolha Total, Automóvel, Motocicleta, Caminhão etc. na lista acima do mapa.
 - **Marca ou modelo**: digite uma marca (ex.: Fiat) ou um modelo (ex.: Volkswagen Gol) no campo
   **Marca ou modelo** para colorir o mapa por esse veículo. Com o filtro ativo aparece também a métrica
@@ -114,7 +122,8 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   script no `<head>` aplica o tema e a `theme-color` antes da primeira pintura, sem piscar. O mapa,
   os gráficos e todas as páginas usam o mesmo tema.
 - **Atalhos**: `/` foca a busca do topo; `f` foca o filtro da tabela da página atual (`#/brasil`,
-  `#/municipio`, rankings, estado, região, exclusivos, marca, modelo, `#/destaques`); `Esc` limpa
+  `#/municipio`, rankings, estado, região, exclusivos, marca, modelo, `#/destaques`; no mapa, foca
+  a busca dos presets rápidos); `Esc` limpa
   o filtro de tabela com texto (ou tira o foco se já estiver vazio) e, fora dele, fecha a janela
   de ajuda, a lista da busca, os painéis do mapa (Mais filtros / Período) e o cartão da cidade,
   nessa ordem; `?` abre ou fecha a ajuda de atalhos (também pelo link **Atalhos (?)** no rodapé);

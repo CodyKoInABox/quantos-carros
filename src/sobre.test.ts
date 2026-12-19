@@ -1043,6 +1043,42 @@ describe("página sobre", () => {
     expect(r.length).toBe(9);
     expect(r).toContain("Híbrido plug-in");
   });
+
+  it("menciona grupos, busca e botão Aleatório dos presets rápidos do mapa (#476–#478)", () => {
+    expect(html).toContain(
+      "pílulas de grupo com contagem — Todos (81), Geral (7), Combustível (26), Cor (16), Espécie (7), Restrição (10), Potência (10) e Eixos (5)",
+    );
+    expect(html).toContain(
+      "busca em tempo real sem diferenciar acentos nem maiúsculas",
+    );
+    expect(html).toContain("atalho <kbd>f</kbd> no mapa");
+    expect(html).toContain(
+      'contador "N de 81" e estado vazio com Limpar filtro',
+    );
+    expect(html).toContain(
+      "botão Aleatório, que sorteia entre os presets visíveis sem repetir o atual",
+    );
+    expect(html).toContain(
+      "<kbd>f</kbd> filtro da tabela (no mapa, busca dos presets rápidos)",
+    );
+
+    const readme = readFileSync(
+      new URL("../README.md", import.meta.url),
+      "utf8",
+    );
+    expect(readme).toContain(
+      "**Todos** (81), **Geral** (7), **Combustível** (26),",
+    );
+    expect(readme).toContain(
+      "**Cor** (16), **Espécie** (7), **Restrição** (10), **Potência** (10) e **Eixos** (5)",
+    );
+    expect(readme).toContain("sem diferenciar acentos nem maiúsculas");
+    expect(readme).toContain("o atalho `f` foca");
+    expect(readme).toContain("no mapa, foca\n  a busca dos presets rápidos");
+    expect(readme).toContain(
+      "**Aleatório** sorteia um preset entre os visíveis (respeitando grupo e busca) sem repetir o",
+    );
+  });
 });
 
 describe("títulos da aba", () => {
