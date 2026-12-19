@@ -442,7 +442,7 @@ function secaoComposicao(m: ExclusivosMontados): string {
   return (
     `<section class="composicao-frota exc-comp" aria-label="${esc(titulo)}">` +
     `<div class="exc-comp-cabeca">` +
-    `<h4 class="composicao-titulo">${esc(titulo)}</h4>` +
+    `<h3 class="composicao-titulo">${esc(titulo)}</h3>` +
     toggle +
     `</div>` +
     `<div class="composicao-barra" role="group" aria-label="${esc(barra.aria)}">${barra.segmentos}</div>` +
@@ -2151,6 +2151,10 @@ export function renderizarExclusivos(
   dados: Dados,
 ): void {
   const id = ++renderAtual;
+  // Trocar a aba (carros/motos) muda só a query e redesenha a página: se o foco
+  // estava numa aba, devolve para a aba ativa depois de montar.
+  const focoAba =
+    !!container.ownerDocument.activeElement?.closest(".abas-exclusivos");
   const estado = lerEstadoExclusivos(window.location.hash);
   const titulo = tituloExclusivos(estado.categoria);
 
@@ -2169,6 +2173,10 @@ export function renderizarExclusivos(
     (indice) => {
       if (id !== renderAtual) return;
       desenhar(container, dados, indice);
+      if (focoAba)
+        container
+          .querySelector<HTMLElement>('.abas-exclusivos a[aria-current="page"]')
+          ?.focus({ preventScroll: true });
     },
     (erro: unknown) => {
       if (id !== renderAtual) return;
