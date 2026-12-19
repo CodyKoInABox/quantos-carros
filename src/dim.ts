@@ -194,7 +194,7 @@ export function idadeMediaAnos(
   return n > 0 ? anoRef - s / n : null;
 }
 
-// ---------- CSV do perfil da frota (combustível, cor e idade) ----------
+// ---------- CSV do perfil da frota (combustível, cor, idade, potência, espécie, eixos e restrições) ----------
 
 const CORES_EXCLUIR_PERFIL = new Set(["sem-informacao", "nao-identificado"]);
 
@@ -213,6 +213,16 @@ export interface LinhaPerfilFrotaCsv {
   pct: number | null;
   /** Casas decimais de `veiculos` no CSV (padrão: inteiro). */
   casasVeiculos?: number;
+}
+
+export interface OpcoesPerfilFrotaCsv {
+  /**
+   * Frota total do recorte, base das porcentagens de Restrições (um veículo pode
+   * ter mais de uma restrição). Em #/brasil, #/estado e #/regiao é o total da
+   * frota mostrado na página; sem valor (ou inválido), usa a soma das cores,
+   * que é a frota dos arquivos de dimensões usada na página do município.
+   */
+  frotaTotal?: number;
 }
 
 /** Escopo territorial para o nome do arquivo CSV do perfil. */
@@ -239,13 +249,51 @@ function faixaIdadePerfil(
   return { qtd: n, pct: (n / t) * 100 };
 }
 
+const RESTRICAO_EXCLUIR_PERFIL = new Set(["sem-restricao"]);
+
+/**
+ * Todas as categorias com veículos de uma dimensão (sem as excluídas), com a
+ * porcentagem sobre a base informada. Na ordem das categorias em meta.json ou,
+ * por padrão, da maior para a menor quantidade (empate pelo rótulo).
+ */
+function categoriasPerfilCsv(
+  meta: MetaDim,
+  dim: string,
+  valores: Map<string, number> | undefined,
+  op: {
+    excluir?: ReadonlySet<string>;
+    base?: number;
+    ordemOriginal?: boolean;
+  } = {},
+): { rotulo: string; qtd: number; pct: number | null }[] {
+  if (!valores) return [];
+  const total = op.base ?? soma(valores.values());
+  const itens = (meta.dimensoes[dim]?.categorias ?? [])
+    .filter((c) => !op.excluir?.has(c.slug))
+    .map((c) => ({ rotulo: c.rotulo, qtd: valores.get(c.slug) ?? 0 }))
+    .filter((i) => i.qtd > 0);
+  if (!op.ordemOriginal)
+    itens.sort(
+      (a, b) => b.qtd - a.qtd || a.rotulo.localeCompare(b.rotulo, "pt-BR"),
+    );
+  return itens.map((i) => ({
+    ...i,
+    pct: total > 0 ? (i.qtd / total) * 100 : null,
+  }));
+}
+
 /**
  * Linhas do CSV do perfil: combustível (grupos da UI), todas as cores com
- * veículos (sem as categorias sem informação) e indicadores/faixas de idade.
+ * veículos (sem as categorias sem informação), indicadores/faixas de idade e
+ * todas as categorias com veículos de potência e eixos (na ordem das
+ * categorias), espécie (da maior para a menor) e restrições (da maior para a
+ * menor, sem "Sem restrição" e com porcentagem sobre a frota total).
+ * Dimensões ausentes são simplesmente omitidas.
  */
 export function linhasPerfilFrotaCsv(
   meta: MetaDim,
   dims: DimensoesMunicipio | null,
+  opcoes: OpcoesPerfilFrotaCsv = {},
 ): LinhaPerfilFrotaCsv[] {
   if (!dims) return [];
   const anoRef = Number(meta.mes.slice(0, 4));
@@ -322,6 +370,51 @@ export function linhasPerfilFrotaCsv(
       pct: mais20.pct,
     });
   }
+
+  const juntar = (
+    dimensao: string,
+    itens: { rotulo: string; qtd: number; pct: number | null }[],
+  ) => {
+    for (const i of itens)
+      out.push({
+        dimensao,
+        categoria: i.rotulo,
+        veiculos: i.qtd,
+        pct: i.pct,
+      });
+  };
+
+  juntar(
+    "Potência",
+    categoriasPerfilCsv(meta, "potencia", dims.categorias.potencia, {
+      ordemOriginal: true,
+    }),
+  );
+  juntar(
+    "Espécie",
+    categoriasPerfilCsv(meta, "especie", dims.categorias.especie),
+  );
+  juntar(
+    "Eixos",
+    categoriasPerfilCsv(meta, "eixos", dims.categorias.eixos, {
+      ordemOriginal: true,
+    }),
+  );
+
+  // Restrições: porcentagem sobre a frota total, como nas tabelas da tela.
+  const frota =
+    opcoes.frotaTotal !== undefined &&
+    Number.isFinite(opcoes.frotaTotal) &&
+    opcoes.frotaTotal > 0
+      ? opcoes.frotaTotal
+      : soma(dims.categorias.cor?.values() ?? []);
+  juntar(
+    "Restrições",
+    categoriasPerfilCsv(meta, "restricao", dims.categorias.restricao, {
+      excluir: RESTRICAO_EXCLUIR_PERFIL,
+      base: frota,
+    }),
+  );
 
   return out;
 }

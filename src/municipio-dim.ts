@@ -259,7 +259,7 @@ function secaoCombustivel(c: Ctx): string {
     (zeros > 0
       ? ` ${zeros} tipo(s) de combustível sem nenhum veículo aqui ficam de fora.`
       : "") +
-    ` Os grupos acima juntam os tipos parecidos; "Elétricos e híbridos" junta os tipos com parte elétrica, "Diesel" inclui diesel/elétrico e "Com gás natural" não inclui o flex + GNV. O CSV do perfil inclui combustível, cor e idade.</p>` +
+    ` Os grupos acima juntam os tipos parecidos; "Elétricos e híbridos" junta os tipos com parte elétrica, "Diesel" inclui diesel/elétrico e "Com gás natural" não inclui o flex + GNV. O CSV do perfil inclui combustível, cor, idade, potência, espécie, eixos e restrições.</p>` +
     `</section>`
   );
 }
@@ -521,7 +521,9 @@ export async function preencherDimensoes(
               slug: slugNome(m.nome),
               uf: m.uf,
             }),
-            csvPerfilFrota(linhasPerfilFrotaCsv(meta, cidade)),
+            csvPerfilFrota(
+              linhasPerfilFrotaCsv(meta, cidade, { frotaTotal: c.total }),
+            ),
           );
         },
       );

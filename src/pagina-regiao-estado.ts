@@ -2444,7 +2444,11 @@ async function preencherPerfil(
           : { tipo: "estado" as const, uf: lugar.chave };
       baixarCsv(
         nomeArquivoCsvPerfilFrota(escopo),
-        csvPerfilFrota(linhasPerfilFrotaCsv(meta, local)),
+        csvPerfilFrota(
+          linhasPerfilFrotaCsv(meta, local, {
+            frotaTotal: c.agregado.total,
+          }),
+        ),
       );
     });
   } catch (erro) {
