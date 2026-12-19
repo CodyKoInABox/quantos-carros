@@ -1373,6 +1373,30 @@ describe("csvMmLugar / nomeArquivoCsvMmLugar / topsMmLugar", () => {
   });
 });
 
+// Frota total real (public/data), base das porcentagens de Restrições.
+const municipiosReais = JSON.parse(
+  readFileSync(
+    new URL("../public/data/municipios.json", import.meta.url),
+    "utf8",
+  ),
+) as Dados["municipios"];
+const frotaReal = JSON.parse(
+  readFileSync(
+    new URL("../public/data/frota/2026-10.json", import.meta.url),
+    "utf8",
+  ),
+) as Dados["frota"];
+const dadosReais = {
+  municipios: municipiosReais,
+  frota: frotaReal,
+} as Pick<Dados, "frota" | "municipios">;
+function frotaDe(lugar: Lugar): { local: number; br: number } {
+  return {
+    local: agregarLugar(dadosReais, lugar.ufs).total,
+    br: agregarLugar(dadosReais, null).total,
+  };
+}
+
 describe("Perfil da frota: tabela Eixos (#/estado e #/regiao)", () => {
   const meta = JSON.parse(
     readFileSync(
@@ -1412,7 +1436,7 @@ describe("Perfil da frota: tabela Eixos (#/estado e #/regiao)", () => {
   for (const { nome, lugar, bruto, coluna } of lugares) {
     describe(nome, () => {
       const local = decodificarDimensoes(meta, bruto);
-      const html = secaoPerfil(lugar, meta, local, br);
+      const html = secaoPerfil(lugar, meta, local, br, frotaDe(lugar));
       const titulos = [...html.matchAll(/<h4>([^<]+)<\/h4>/g)].map((m) => m[1]);
       const blocoEixos =
         html.split("<h4>Eixos</h4>")[1]?.split("</table>")[0] ?? "";
@@ -1431,13 +1455,15 @@ describe("Perfil da frota: tabela Eixos (#/estado e #/regiao)", () => {
           ];
         });
 
-      it("mostra Combustível, Cor, Idade, Potência e Eixos, nessa ordem", () => {
+      it("mostra Combustível, Cor, Idade, Potência, Espécie, Eixos e Restrições, nessa ordem", () => {
         expect(titulos).toEqual([
           "Combustível",
           "Cor",
           "Idade (ano de fabricação)",
           "Potência",
+          "Espécie",
           "Eixos",
+          "Restrições",
         ]);
       });
 
@@ -1466,23 +1492,33 @@ describe("Perfil da frota: tabela Eixos (#/estado e #/regiao)", () => {
         expect(dois?.[3]).toBe(formatarInteiro(vals.get("2") ?? 0));
       });
 
-      it("layout: Eixos numa linha .pagina-colunas depois da Idade e antes da legenda", () => {
+      it("layout: Espécie | Eixos numa linha .pagina-colunas depois da Idade e antes de Restrições e da legenda", () => {
         const idade = html.indexOf("<h4>Idade (ano de fabricação)</h4>");
+        const especie = html.indexOf("<h4>Espécie</h4>");
         const eixos = html.indexOf("<h4>Eixos</h4>");
+        const restr = html.indexOf("<h4>Restrições</h4>");
         const legenda = html.indexOf("lug-legenda-barras");
         expect(idade).toBeGreaterThan(-1);
-        expect(eixos).toBeGreaterThan(idade);
-        expect(legenda).toBeGreaterThan(eixos);
-        expect(html.slice(idade, eixos)).toContain(
+        expect(especie).toBeGreaterThan(idade);
+        expect(eixos).toBeGreaterThan(especie);
+        expect(restr).toBeGreaterThan(eixos);
+        expect(legenda).toBeGreaterThan(restr);
+        expect(html.slice(idade, especie)).toContain(
           '<div class="pagina-colunas">',
         );
-        expect(html.slice(eixos, legenda)).not.toContain(
+        expect(html.slice(especie, eixos)).not.toContain(
+          '<div class="pagina-colunas">',
+        );
+        expect(html.slice(eixos, restr)).toContain(
+          '</div><div class="pagina-colunas">',
+        );
+        expect(html.slice(restr, legenda)).not.toContain(
           '<div class="pagina-colunas">',
         );
       });
 
       it("sem dados de perfil: mensagem e nenhuma tabela", () => {
-        const vazio = secaoPerfil(lugar, meta, null, br);
+        const vazio = secaoPerfil(lugar, meta, null, br, frotaDe(lugar));
         expect(vazio).toContain("Sem dados de perfil para este lugar.");
         expect(vazio).not.toContain("<h4>Eixos</h4>");
       });
@@ -1497,7 +1533,13 @@ describe("Perfil da frota: tabela Eixos (#/estado e #/regiao)", () => {
       ...sp,
       categorias: { ...sp.categorias, eixos },
     };
-    const html = secaoPerfil(lugares[0]!.lugar, meta, local, br);
+    const html = secaoPerfil(
+      lugares[0]!.lugar,
+      meta,
+      local,
+      br,
+      frotaDe(lugares[0]!.lugar),
+    );
     const bloco = html.split("<h4>Eixos</h4>")[1]?.split("</table>")[0] ?? "";
     expect(bloco).not.toContain("3 eixos");
     expect(bloco.indexOf("2 eixos")).toBeLessThan(bloco.indexOf("4 eixos"));
@@ -1567,18 +1609,20 @@ describe("Perfil da frota: tabela Potência (#/estado e #/regiao)", () => {
   for (const { nome, lugar, bruto, coluna } of lugares) {
     describe(nome, () => {
       const local = decodificarDimensoes(meta, bruto);
-      const html = secaoPerfil(lugar, meta, local, br);
+      const html = secaoPerfil(lugar, meta, local, br, frotaDe(lugar));
       const titulos = [...html.matchAll(/<h4>([^<]+)<\/h4>/g)].map((m) => m[1]);
       const bloco = blocoPotencia(html);
       const linhas = linhasDe(bloco);
 
-      it("mostra Combustível, Cor, Idade, Potência e Eixos, nessa ordem", () => {
+      it("mostra Combustível, Cor, Idade, Potência, Espécie, Eixos e Restrições, nessa ordem", () => {
         expect(titulos).toEqual([
           "Combustível",
           "Cor",
           "Idade (ano de fabricação)",
           "Potência",
+          "Espécie",
           "Eixos",
+          "Restrições",
         ]);
       });
 
@@ -1618,11 +1662,11 @@ describe("Perfil da frota: tabela Potência (#/estado e #/regiao)", () => {
         expect(nota).toBeLessThan(depois.indexOf("<h4>Eixos</h4>"));
       });
 
-      it("layout: Idade | Potência numa linha .pagina-colunas e Eixos na linha seguinte", () => {
+      it("layout: Idade | Potência numa linha .pagina-colunas e Espécie | Eixos na linha seguinte", () => {
         const idade = html.indexOf("<h4>Idade (ano de fabricação)</h4>");
         const pot = html.indexOf("<h4>Potência</h4>");
         const eixos = html.indexOf("<h4>Eixos</h4>");
-        const legenda = html.indexOf("lug-legenda-barras");
+        const legenda = html.indexOf("<h4>Restrições</h4>");
         const abre = html.lastIndexOf('<div class="pagina-colunas">', idade);
         expect(abre).toBeGreaterThan(html.indexOf("<h4>Cor</h4>"));
         expect(pot).toBeGreaterThan(idade);
@@ -1634,13 +1678,14 @@ describe("Perfil da frota: tabela Potência (#/estado e #/regiao)", () => {
         expect(html.slice(pot, eixos)).toContain(
           '</div><div class="pagina-colunas">',
         );
-        expect(html.slice(eixos, legenda)).not.toContain(
-          '<div class="pagina-colunas">',
+        expect(html.slice(pot, eixos)).toContain("<h4>Espécie</h4>");
+        expect(html.slice(eixos, legenda)).toContain(
+          '</div><div class="pagina-colunas">',
         );
       });
 
       it("sem dados de perfil: mensagem e nenhuma tabela", () => {
-        const vazio = secaoPerfil(lugar, meta, null, br);
+        const vazio = secaoPerfil(lugar, meta, null, br, frotaDe(lugar));
         expect(vazio).toContain("Sem dados de perfil para este lugar.");
         expect(vazio).not.toContain("<h4>Potência</h4>");
       });
@@ -1655,7 +1700,13 @@ describe("Perfil da frota: tabela Potência (#/estado e #/regiao)", () => {
       ...sp,
       categorias: { ...sp.categorias, potencia },
     };
-    const html = secaoPerfil(lugares[0]!.lugar, meta, local, br);
+    const html = secaoPerfil(
+      lugares[0]!.lugar,
+      meta,
+      local,
+      br,
+      frotaDe(lugares[0]!.lugar),
+    );
     const linhas = linhasDe(blocoPotencia(html));
     const rotulos = linhas.map((l) => l[0]);
     expect(rotulos).not.toContain("21 a 50 cv");
