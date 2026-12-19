@@ -560,6 +560,18 @@ export function csvDestaques(
       "gas-metano",
       linhasRecorde("Mais veículos a gás metano (%)", d.gasMetano, "%", pct),
     );
+  if (d.alcoolGasNatural.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "alcool-gas-natural-combustivel",
+      linhasRecorde(
+        "Mais veículos álcool / gás natural (%)",
+        d.alcoolGasNatural,
+        "%",
+        pct,
+      ),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
