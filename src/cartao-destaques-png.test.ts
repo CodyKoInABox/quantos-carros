@@ -2158,6 +2158,59 @@ describe("cartão PNG — busca textual", () => {
     ).toBe("quantos-carros-destaques-brasil-1-eixo.png");
   });
 
+  it("busca hev: bloco do cartão híbridos gasolina/elétrico", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gasolinaEletrico.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, meta.ufs, "todos", "hev"),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "hev",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais híbridos gasolina/elétrico (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gasolinaEletrico[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "hev")).toBe(
+      "quantos-carros-destaques-brasil-hev.png",
+    );
+  });
+
+  it("busca hibridos: bloco do cartão híbridos gasolina/elétrico", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gasolinaEletrico.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "hibridos",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "hibridos",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais híbridos gasolina/elétrico (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gasolinaEletrico[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "hibridos"),
+    ).toBe("quantos-carros-destaques-brasil-hibridos.png");
+  });
+
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
     const cartao = montarDadosCartaoDestaques(
       tituloCartaoDestaques(
