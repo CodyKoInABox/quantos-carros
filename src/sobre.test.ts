@@ -621,9 +621,11 @@ describe("página sobre", () => {
     expect(html).toContain(
       "o Perfil da frota (combustível, cor e idade) tem Baixar CSV",
     );
-    expect(html).toContain("e o Perfil da frota tem Baixar CSV; em #/brasil");
     expect(html).toContain(
-      "e o Perfil da frota tem Baixar CSV; a tabela Posição no ranking",
+      "e o Perfil da frota (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil) tem Baixar CSV de combustível, cor e idade; em #/brasil",
+    );
+    expect(html).toContain(
+      "e o Perfil da frota brasileira (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade) tem Baixar CSV de combustível, cor e idade; a tabela Posição no ranking",
     );
     expect(html).toContain(
       "no painel Favoritas, Sortear duelo (com ≥ 3 favoritas distintas; sorteia duas delas e abre #/comparar?cidades=...), Copiar link (#/municipio/... ou #/comparar?cidades=...), Copiar resumo, Cartão PNG 1200×630, Baixar CSV e Limpar (confirmação inline Limpar → Confirmar?, sem window.confirm; só com 2+ favoritas)",
@@ -1118,6 +1120,50 @@ describe("página sobre", () => {
     );
     expect(readme).toContain("`f` foca o filtro da página atual (");
     expect(readme).not.toContain("filtro da tabela da página atual");
+  });
+
+  it("documenta as 6 dimensões da SENATRAN no Perfil da frota de #/brasil, #/estado e #/regiao (#486–#489)", () => {
+    const dimensoes =
+      "combustível, cor, idade, potência, espécie, eixos e restrições";
+    expect(html).toContain(
+      "em #/regiao e #/estado, a Distribuição por tipo de veículo",
+    );
+    expect(html).toContain(
+      "e o Perfil da frota (" +
+        dimensoes +
+        " — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil) tem Baixar CSV de combustível, cor e idade",
+    );
+    expect(html).toContain(
+      "e o Perfil da frota brasileira (" +
+        dimensoes +
+        " — todas as 6 dimensões da SENATRAN mais a idade) tem Baixar CSV de combustível, cor e idade",
+    );
+    // O perfil do município continua só com combustível, cor e idade.
+    expect(html).toContain(
+      "o Perfil da frota (combustível, cor e idade) tem Baixar CSV",
+    );
+    expect(html).not.toContain("e o Perfil da frota tem Baixar CSV");
+
+    const readme = readFileSync(
+      new URL("../README.md", import.meta.url),
+      "utf8",
+    );
+    expect(readme).toContain(
+      "- **Perfil da frota** (" +
+        dimensoes +
+        " — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil), com **Baixar CSV** de combustível, cor e idade;",
+    );
+    expect(readme).toContain(
+      "- **Perfil da frota** (" +
+        dimensoes +
+        " — todas as 6 dimensões da SENATRAN\n  mais a idade), com **Baixar CSV** de combustível, cor e idade;",
+    );
+    expect(readme).not.toContain(
+      "- **Perfil da frota** (combustível, cor e idade, comparados com o Brasil)",
+    );
+    expect(readme).not.toContain(
+      "combustível, cor, idade, potência, espécie e restrições",
+    );
   });
 });
 
