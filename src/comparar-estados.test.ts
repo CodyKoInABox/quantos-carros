@@ -22,6 +22,11 @@ import {
 import { csvCompararEstados, nomeCsvComparacao } from "./csv-paginas";
 import { renderizarComparadorEstados } from "./pagina-comparar-estados";
 import type { Dados } from "./dados";
+import { htmlPerfilComparacaoLugares } from "./comparar-perfil";
+import { decodificarDimensoes } from "./dim";
+import type { MetaDim, NacionalDim } from "./dim";
+import { formatarInteiro } from "./format";
+import { pct } from "./municipio-mm";
 
 function raizCaptura(): { raiz: HTMLElement; html: () => string } {
   let html = "";
@@ -294,6 +299,165 @@ describe("destaque do líder no HTML", () => {
         "Comparar as capitais (São Paulo × Rio de Janeiro × Belo Horizonte)",
       );
       expect(h).toContain('href="#/comparar?cidades=3550308,3304557,3106200"');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("Perfil da frota do comparador de estados", () => {
+  const metaDim = json<MetaDim>("dim/meta.json");
+  const nac = json<NacionalDim>("dim/nacional.json");
+  const dimsDe = (ufs: string[]) =>
+    ufs.map((uf) => decodificarDimensoes(metaDim, nac.ufs[uf]));
+  const envolver = (nomes: string[]) => (primeira: string, linhas: string) =>
+    '<div class="tabela-rolagem"><table class="tabela cmp-tabela "><thead><tr><th scope="col">' +
+    primeira +
+    "</th>" +
+    nomes.map((n) => '<th scope="col">' + n + "</th>").join("") +
+    "</tr></thead><tbody>" +
+    linhas +
+    "</tbody></table></div>";
+  const html3 = () =>
+    htmlPerfilComparacaoLugares(
+      metaDim,
+      ["São Paulo", "Rio de Janeiro", "Minas Gerais"],
+      dimsDe(["SP", "RJ", "MG"]),
+      envolver(["São Paulo", "Rio de Janeiro", "Minas Gerais"]),
+      { lugar: "estado", idade: true },
+    );
+  const tabelaDe = (html: string, titulo: string) => {
+    const ini = html.indexOf('<th scope="col">' + titulo + "</th>");
+    expect(ini, titulo).toBeGreaterThanOrEqual(0);
+    return html.slice(ini, html.indexOf("</table>", ini));
+  };
+  const rotulosLinhas = (tabela: string) =>
+    [...tabela.matchAll(/<th scope="row">([^<]*)<\/th>/g)].map((m) => m[1]!);
+  const DIMS = [
+    "Combustível",
+    "Cor",
+    "Potência",
+    "Espécie",
+    "Eixos",
+    "Restrições",
+  ];
+
+  it("mostra as 6 dimensões e a idade com dados reais de SP × RJ × MG", () => {
+    const h = html3();
+    expect(h).toContain("<h3>Perfil da frota</h3>");
+    for (const t of DIMS)
+      expect(rotulosLinhas(tabelaDe(h, t)).length, t).toBeGreaterThan(0);
+    expect(rotulosLinhas(tabelaDe(h, "Combustível"))).toEqual([
+      "Flex (álcool/gasolina)",
+      "Gasolina",
+      "Diesel",
+      "Elétrico / híbrido",
+      "Álcool",
+    ]);
+    expect(rotulosLinhas(tabelaDe(h, "Cor"))).toEqual([
+      "1ª cor",
+      "2ª cor",
+      "3ª cor",
+    ]);
+    expect(rotulosLinhas(tabelaDe(h, "Idade (ano de fabricação)"))).toEqual([
+      "Idade média",
+      "Ano mediano de fabricação",
+      "Com até 5 anos",
+      "Com mais de 20 anos",
+    ]);
+    const ordemMeta = (dim: string) =>
+      metaDim.dimensoes[dim]!.categorias!.map((c) => c.rotulo);
+    expect(rotulosLinhas(tabelaDe(h, "Potência"))).toEqual(
+      ordemMeta("potencia"),
+    );
+    expect(rotulosLinhas(tabelaDe(h, "Eixos"))).toEqual(ordemMeta("eixos"));
+    // Cabeçalho com os estados.
+    expect(tabelaDe(h, "Potência")).toContain(
+      '<th scope="col">Rio de Janeiro</th>',
+    );
+    expect(h).toContain("% da frota do estado e quantidade");
+    expect(h).toContain("Fonte: SENATRAN.");
+  });
+
+  it("Restrições: exclui Sem restrição, limita a 8 e usa a frota total como base", () => {
+    const h = html3();
+    const t = tabelaDe(h, "Restrições");
+    const rotulos = rotulosLinhas(t);
+    expect(rotulos).not.toContain("Sem restrição");
+    expect(rotulos.length).toBeLessThanOrEqual(8);
+    expect(rotulos[0]).toBe("Alienação fiduciária");
+    // São Paulo: 6.765.496 com alienação fiduciária / 36.238.056 veículos.
+    const linha = t.slice(t.indexOf("Alienação fiduciária"));
+    const sp = linha.slice(0, linha.indexOf("</tr>")).split("<td")[1]!;
+    expect(sp).toContain(pct((6765496 / 36238056) * 100, 100));
+    expect(sp).toContain(formatarInteiro(6765496));
+    expect(h).toContain(
+      'Um veículo pode ter mais de uma restrição. As porcentagens usam a frota de cada estado como base; "Sem restrição" não é mostrada.',
+    );
+  });
+
+  it("destaca a maior participação em cada linha", () => {
+    const h = html3();
+    for (const nome of [
+      ...DIMS.filter((d) => d !== "Cor"),
+      "Idade (ano de fabricação)",
+    ]) {
+      const t = tabelaDe(h, nome);
+      expect(t, nome).toContain("cmp-lider");
+      for (const linha of t.split("<tr>").slice(2)) {
+        const lids = linha.match(/cmp-lider/g)?.length ?? 0;
+        expect(lids, nome).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it("mostra – para estado sem dados de perfil", () => {
+    const nomes = ["São Paulo", "Rio de Janeiro"];
+    const h = htmlPerfilComparacaoLugares(
+      metaDim,
+      nomes,
+      [...dimsDe(["SP"]), null],
+      envolver(nomes),
+      { lugar: "estado", idade: true },
+    );
+    for (const nome of [
+      "Combustível",
+      "Potência",
+      "Espécie",
+      "Eixos",
+      "Restrições",
+      "Idade (ano de fabricação)",
+    ]) {
+      const t = tabelaDe(h, nome);
+      expect(t, nome).toMatch(/data-rotulo="Rio de Janeiro">–<\/td>/);
+      expect(t, nome).not.toContain("cmp-lider");
+    }
+    const todos = htmlPerfilComparacaoLugares(
+      metaDim,
+      nomes,
+      [null, null],
+      envolver(nomes),
+      { lugar: "estado", idade: true },
+    );
+    expect(todos).toContain("<h3>Perfil da frota</h3>");
+    for (const nome of ["Potência", "Espécie", "Eixos", "Restrições"])
+      expect(rotulosLinhas(tabelaDe(todos, nome)), nome).toEqual([]);
+  });
+
+  it("inclui o bloco cmp-est-perfil na página com 2 ou mais estados", () => {
+    vi.stubGlobal("document", { title: "" });
+    vi.stubGlobal("window", {
+      location: { search: "", pathname: "/", hash: "", href: "http://x/" },
+    });
+    try {
+      const { raiz, html } = raizCaptura();
+      renderizarComparadorEstados(raiz, dados, ["SP", "RJ"]);
+      expect(html()).toContain(
+        '<div class="cmp-est-perfil" aria-busy="true"><section class="secao"><h3>Perfil da frota</h3>',
+      );
+      const um = raizCaptura();
+      renderizarComparadorEstados(um.raiz, dados, ["SP"]);
+      expect(um.html()).not.toContain("cmp-est-perfil");
     } finally {
       vi.unstubAllGlobals();
     }
