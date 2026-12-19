@@ -4,6 +4,11 @@ import * as copiarResumoDestaques from "./copiar-resumo-destaques";
 import * as destaques from "./destaques";
 import * as temas from "./destaques-temas";
 import * as mes from "./mes-crescimento";
+import { lerRota } from "./rotas";
+import * as mmGeo from "./mm-geo";
+import * as mmGeoBase from "./mm-geo-base";
+import * as rankingMunicipios from "./ranking-municipios";
+import * as estadoLeve from "./ranking-municipios-estado";
 
 const ler = (arquivo: string) =>
   readFileSync(new URL(arquivo, import.meta.url), "utf8");
@@ -87,5 +92,85 @@ describe("reexports mantêm a API de destaques.ts", () => {
     expect(combustivel).toContain("Brasil · Combustível");
     expect(combustivel).not.toContain("Automóveis/1.000 hab.");
     expect(combustivel).not.toContain("Marca líder");
+  });
+});
+
+describe("chunk inicial sem mm-geo.ts nem os rankings de municípios/estados", () => {
+  it("a camada de marca/modelo do mapa usa só mm-geo-base", () => {
+    const imports = importsDeValor("./camada.ts");
+    expect(imports).not.toContain("./mm-geo");
+    expect(imports).toContain("./mm-geo-base");
+    expect(importsDeValor("./mm-geo-base.ts")).toEqual([]);
+  });
+
+  it("mm-geo.ts reexporta os mesmos montarGeografia e somarCidades", () => {
+    expect(mmGeo.montarGeografia).toBe(mmGeoBase.montarGeografia);
+    expect(mmGeo.somarCidades).toBe(mmGeoBase.somarCidades);
+  });
+
+  it("rotas.ts não importa ranking-municipios.ts nem ranking-estados.ts", () => {
+    const imports = importsDeValor("./rotas.ts");
+    expect(imports).not.toContain("./ranking-municipios");
+    expect(imports).not.toContain("./ranking-estados");
+  });
+
+  it("a ponte Mapa → Ranking usa só ranking-municipios-estado", () => {
+    const imports = importsDeValor("./ranking-para-mapa.ts");
+    expect(imports).not.toContain("./ranking-municipios");
+    expect(imports).not.toContain("./ranking-estados");
+    expect(imports).toContain("./ranking-municipios-estado");
+  });
+
+  it("ranking-municipios-estado não importa os módulos pesados", () => {
+    const imports = importsDeValor("./ranking-municipios-estado.ts");
+    expect(imports).not.toContain("./ranking-municipios");
+    expect(imports).not.toContain("./ranking-estados");
+    expect(imports).not.toContain("./favoritos");
+  });
+
+  it("ranking-municipios.ts reexporta os mesmos valores do módulo leve", () => {
+    expect(rankingMunicipios.ESTADO_PADRAO).toBe(estadoLeve.ESTADO_PADRAO);
+    expect(rankingMunicipios.hashRankingMunicipios).toBe(
+      estadoLeve.hashRankingMunicipios,
+    );
+    expect(rankingMunicipios.reconciliarRegiaoUf).toBe(
+      estadoLeve.reconciliarRegiaoUf,
+    );
+    expect(rankingMunicipios.reconciliarTipoIndicador).toBe(
+      estadoLeve.reconciliarTipoIndicador,
+    );
+    expect(rankingMunicipios.SLUGS_ELETRICOS).toBe(estadoLeve.SLUGS_ELETRICOS);
+    expect(rankingMunicipios.serializarOrdemMunicipios).toBe(
+      estadoLeve.serializarOrdemMunicipios,
+    );
+  });
+
+  it("lerRota reconhece as abas de ranking sem carregar o estado", () => {
+    expect(lerRota("#/ranking/municipios?uf=sp")).toEqual({
+      pagina: "ranking-municipios",
+    });
+    expect(lerRota("#/rankings/municipios/")).toEqual({
+      pagina: "ranking-municipios",
+    });
+    expect(lerRota("#/ranking/estados?regiao=sul")).toEqual({
+      pagina: "ranking-estados",
+    });
+    expect(lerRota("#/RANKINGS/ESTADOS")).toEqual({
+      pagina: "ranking-estados",
+    });
+    expect(lerRota("#/ranking/municipiosx")).toEqual({ pagina: "mapa" });
+    expect(lerRota("#/ranking/sp")).toEqual({ pagina: "ranking", uf: "sp" });
+  });
+
+  it("as páginas de ranking leem o estado do hash quando não recebem estado", () => {
+    expect(ler("./pagina-ranking-municipios.ts")).toContain(
+      "lerEstadoRankingMunicipios(\n    window.location.hash,\n  )",
+    );
+    expect(ler("./pagina-ranking-estados.ts")).toContain(
+      "lerEstadoRankingEstados(\n    window.location.hash,\n  )",
+    );
+    const principal = ler("./main.ts");
+    expect(principal).toContain("m.renderizarRankingMunicipios(pagina, dados)");
+    expect(principal).toContain("m.renderizarRankingEstados(pagina, dados)");
   });
 });
