@@ -2085,6 +2085,78 @@ describe("cartão PNG — busca textual", () => {
     ).toBe("quantos-carros-destaques-brasil-2-eixos.png");
   });
 
+  it("busca um eixo: bloco do cartão de 1 eixo", () => {
+    const eixosMapa = ler<MapaDim>("dim/mapa/eixos.json");
+    const comEixos = montarDestaques(dados, {
+      ...extras,
+      eixos: {
+        mapa: eixosMapa,
+        categorias: dimMeta.dimensoes.eixos.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comEixos.eixos1.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "um eixo",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comEixos,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "um eixo",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 1 eixo (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comEixos.eixos1[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "um eixo"),
+    ).toBe("quantos-carros-destaques-brasil-um-eixo.png");
+  });
+
+  it("busca 1 eixo: bloco do cartão de 1 eixo", () => {
+    const eixosMapa = ler<MapaDim>("dim/mapa/eixos.json");
+    const comEixos = montarDestaques(dados, {
+      ...extras,
+      eixos: {
+        mapa: eixosMapa,
+        categorias: dimMeta.dimensoes.eixos.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comEixos.eixos1.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "1 eixo",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comEixos,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "1 eixo",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 1 eixo (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comEixos.eixos1[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "1 eixo"),
+    ).toBe("quantos-carros-destaques-brasil-1-eixo.png");
+  });
+
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
     const cartao = montarDadosCartaoDestaques(
       tituloCartaoDestaques(
