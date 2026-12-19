@@ -108,6 +108,7 @@ import {
   SLUG_ALCOOL_GAS_NATURAL,
   SLUG_DIESEL_GNV,
   SLUG_GASOGENIO,
+  SLUG_GNL,
   SLUG_GAS_METANO,
   SLUG_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -1766,6 +1767,26 @@ function htmlEvolucao(
         "Mais veículos a gasogênio (%)",
         "Carregando o perfil de combustível…",
       );
+  const gnl = combustivelPronto
+    ? cartaoPodio({
+        id: "gas-natural-liquefeito",
+        titulo: "Mais veículos a GNL (%)",
+        linhas: d.gnl,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria SENATRAN GAS/NATURAL/LIQUEFEITO (slug ${SLUG_GNL}) — veículos a gás natural liquefeito (GNL). Dividida pela frota total da dimensão combustível.`,
+          notaPisoRecorte(d.gnl, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "combustivel", SLUG_GNL, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "gas-natural-liquefeito",
+        "Mais veículos a GNL (%)",
+        "Carregando o perfil de combustível…",
+      );
   const altaPot = potenciaPronto
     ? cartaoPodio({
         id: "alta-potencia",
@@ -2744,6 +2765,7 @@ function htmlEvolucao(
     seTema(tema, "alcool-gas-natural-combustivel", alcoolGasNatural) +
     seTema(tema, "diesel-gas-natural-veicular", dieselGnv) +
     seTema(tema, "gasogenio", gasogenio) +
+    seTema(tema, "gas-natural-liquefeito", gnl) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "potencia-acima-500", potAcima500) +
     seTema(tema, "potencia-301-500", pot301a500) +
