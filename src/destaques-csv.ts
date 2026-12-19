@@ -851,6 +851,13 @@ export function csvDestaques(
       "pesados",
       linhasRecorde("Mais veículos pesados (3+ eixos, %)", d.pesados, "%", pct),
     );
+  if (d.eixos2.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "eixos-2",
+      linhasRecorde("Mais veículos de 2 eixos (%)", d.eixos2, "%", pct),
+    );
 
   if (d.corPredominante)
     pushSeVisivel(linhas, ids, "cor-predominante", [

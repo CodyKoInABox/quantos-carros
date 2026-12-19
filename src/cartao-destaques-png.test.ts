@@ -47,6 +47,7 @@ const dimMeta = ler<{
   dimensoes: {
     cor: { categorias: CategoriaDim[] };
     combustivel: { categorias: CategoriaDim[] };
+    eixos: { categorias: CategoriaDim[] };
   };
 }>("dim/meta.json");
 
@@ -190,6 +191,7 @@ function baseDestaques(
     grena: [re("4106902", "Curitiba", "PR", 0.3)],
     fantasia: [re("2304400", "Fortaleza", "CE", 0.2)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
+    eixos2: [re("3550308", "São Paulo", "SP", 93.4)],
     marcas: [],
     modelos: [],
     exclusivasCarros: [],
@@ -2008,6 +2010,78 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "fantasia"),
     ).toBe("quantos-carros-destaques-brasil-fantasia.png");
+  });
+
+  it("busca dois eixos: bloco do cartão de 2 eixos", () => {
+    const eixosMapa = ler<MapaDim>("dim/mapa/eixos.json");
+    const comEixos = montarDestaques(dados, {
+      ...extras,
+      eixos: {
+        mapa: eixosMapa,
+        categorias: dimMeta.dimensoes.eixos.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comEixos.eixos2.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "dois eixos",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comEixos,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "dois eixos",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 2 eixos (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comEixos.eixos2[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "dois eixos"),
+    ).toBe("quantos-carros-destaques-brasil-dois-eixos.png");
+  });
+
+  it("busca 2 eixos: bloco do cartão de 2 eixos", () => {
+    const eixosMapa = ler<MapaDim>("dim/mapa/eixos.json");
+    const comEixos = montarDestaques(dados, {
+      ...extras,
+      eixos: {
+        mapa: eixosMapa,
+        categorias: dimMeta.dimensoes.eixos.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comEixos.eixos2.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "2 eixos",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comEixos,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "2 eixos",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 2 eixos (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comEixos.eixos2[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "2 eixos"),
+    ).toBe("quantos-carros-destaques-brasil-2-eixos.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
