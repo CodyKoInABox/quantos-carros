@@ -1165,6 +1165,39 @@ describe("página sobre", () => {
       "combustível, cor, idade, potência, espécie e restrições",
     );
   });
+
+  it("documenta o Perfil da frota dos comparadores de cidades, estados e regiões (#492–#494)", () => {
+    const seis =
+      "todas as 6 dimensões da SENATRAN (combustível, cor, potência, espécie, eixos e restrições)";
+    expect(html).toContain(
+      "em #/comparar, o Perfil da frota compara " +
+        seis +
+        ", além de marcas, modelos e idade da frota",
+    );
+    expect(html).toContain(
+      "em #/comparar/estados e #/comparar/regioes, a seção Perfil da frota traz " +
+        seis +
+        " e a idade da frota",
+    );
+
+    const readme = readFileSync(
+      new URL("../README.md", import.meta.url),
+      "utf8",
+    );
+    expect(readme).toContain(
+      "e a seção\n**Perfil da frota**, que compara todas as 6 dimensões da SENATRAN (combustível, cor, potência,\nespécie, eixos e restrições).",
+    );
+    expect(readme).toContain(
+      "marcas, modelos e idade da frota, tabelas lado a",
+    );
+    expect(readme).not.toContain("some o grupo vazio) e combustível e\ncor.");
+    expect(readme).toContain(
+      "e a seção **Perfil da frota** com todas as 6 dimensões da SENATRAN (combustível, cor, potência,\nespécie, eixos e restrições) e a idade da frota.",
+    );
+    expect(readme).toContain(
+      "linha, e a seção **Perfil da frota** com todas as 6 dimensões da SENATRAN (combustível, cor,\npotência, espécie, eixos e restrições) e a idade da frota.",
+    );
+  });
 });
 
 describe("títulos da aba", () => {
