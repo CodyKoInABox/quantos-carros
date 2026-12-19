@@ -94,6 +94,7 @@ import {
   SLUG_1_EIXO,
   SLUG_3_EIXOS,
   SLUG_4_EIXOS,
+  SLUG_5_OU_MAIS_EIXOS,
   SLUG_ETANOL,
   SLUG_FLEX,
   SLUG_GASOLINA,
@@ -2853,6 +2854,26 @@ function htmlEvolucao(
         "Mais veículos de 4 eixos (%)",
         "Carregando o perfil de eixos…",
       );
+  const eixos5OuMais = eixosPronto
+    ? cartaoPodio({
+        id: "eixos-5-ou-mais",
+        titulo: "Mais veículos de 5 ou mais eixos (%)",
+        linhas: d.eixos5OuMais,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a faixa de 5 ou mais eixos, dividida pela frota total da dimensão eixos (todas as faixas, inclusive não informado — mesmo critério de veículos pesados e combustível).`,
+          notaPisoRecorte(d.eixos5OuMais, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "eixos", SLUG_5_OU_MAIS_EIXOS, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "eixos-5-ou-mais",
+        "Mais veículos de 5 ou mais eixos (%)",
+        "Carregando o perfil de eixos…",
+      );
 
   const tituloCor = "Cor predominante" + sufixoNacional(filtro);
   const tituloComb = "Combustível predominante" + sufixoNacional(filtro);
@@ -2945,6 +2966,7 @@ function htmlEvolucao(
     seTema(tema, "eixos-1", eixos1) +
     seTema(tema, "eixos-3", eixos3) +
     seTema(tema, "eixos-4", eixos4) +
+    seTema(tema, "eixos-5-ou-mais", eixos5OuMais) +
     seTema(tema, "cor-predominante", cor) +
     seTema(tema, "combustivel-predominante", comb)
   );
