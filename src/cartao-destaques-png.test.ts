@@ -2439,6 +2439,64 @@ describe("cartão PNG — busca textual", () => {
     ).toBe("quantos-carros-destaques-brasil-gasolina-gnv.png");
   });
 
+  it("busca hibrido puro: bloco do cartão híbridos", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.hibrido.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "hibrido puro",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "hibrido puro",
+    );
+    const bloco = cartao.blocos.find((b) => b.rotulo === "Mais híbridos (%)");
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.hibrido[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "hibrido puro"),
+    ).toBe("quantos-carros-destaques-brasil-hibrido-puro.png");
+  });
+
+  it("busca categoria hibrido: bloco do cartão híbridos", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.hibrido.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "categoria hibrido",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "categoria hibrido",
+    );
+    const bloco = cartao.blocos.find((b) => b.rotulo === "Mais híbridos (%)");
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.hibrido[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(
+        cartao.filtro,
+        cartao.tema,
+        "categoria hibrido",
+      ),
+    ).toBe("quantos-carros-destaques-brasil-categoria-hibrido.png");
+  });
+
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
     const cartao = montarDadosCartaoDestaques(
       tituloCartaoDestaques(
