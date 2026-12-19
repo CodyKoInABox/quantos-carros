@@ -157,6 +157,7 @@ function baseDestaques(
     dieselGnv: [re("4109807", "Ibiporã", "PR", 0.07)],
     gasogenio: [re("3550308", "São Paulo", "SP", 0.01)],
     gnl: [re("1304203", "Tefé", "AM", 0.01)],
+    dieselGasNatural: [re("3550308", "São Paulo", "SP", 0.01)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
@@ -3087,6 +3088,72 @@ describe("cartão PNG — busca textual", () => {
         "gás natural liquefeito",
       ),
     ).toBe("quantos-carros-destaques-brasil-gas-natural-liquefeito.png");
+  });
+
+  it("busca diesel/gas natural: bloco do cartão diesel / gás natural", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.dieselGasNatural.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "diesel/gas natural",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "diesel/gas natural",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais diesel / gás natural (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.dieselGasNatural[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(
+        cartao.filtro,
+        cartao.tema,
+        "diesel/gas natural",
+      ),
+    ).toBe("quantos-carros-destaques-brasil-diesel-gas-natural.png");
+  });
+
+  it("busca diesel/gás natural: bloco do cartão diesel / gás natural", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.dieselGasNatural.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "diesel/gás natural",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "diesel/gás natural",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais diesel / gás natural (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.dieselGasNatural[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(
+        cartao.filtro,
+        cartao.tema,
+        "diesel/gás natural",
+      ),
+    ).toBe("quantos-carros-destaques-brasil-diesel-gas-natural.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
