@@ -118,6 +118,7 @@ export type IdCartaoDestaque =
   | "tracao"
   | "especial"
   | "corrida"
+  | "passageiro"
   | "alienacao-fiduciaria"
   | "restricao-judicial"
   | "restricao-roubo-furto"
@@ -203,6 +204,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   { id: "tracao", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "especial", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "corrida", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "passageiro", tema: "perfil-restricoes", secao: "evolucao" },
   {
     id: "alienacao-fiduciaria",
     tema: "perfil-restricoes",
@@ -642,6 +644,17 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "especie",
     ],
   },
+  passageiro: {
+    titulo: "Mais veículos de passageiros (%)",
+    sinonimos: [
+      "passageiro",
+      "passageiros",
+      "especie",
+      "espécie",
+      "transporte",
+      "passeio",
+    ],
+  },
   "alienacao-fiduciaria": {
     titulo: "Mais veículos financiados (alienação fiduciária, %)",
     sinonimos: ["financiados", "alienação fiduciária", "financiamento"],
@@ -971,6 +984,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.especial);
     case "corrida":
       return textoMunicipiosBusca(d.corrida);
+    case "passageiro":
+      return textoMunicipiosBusca(d.passageiro);
     case "alienacao-fiduciaria":
       return textoMunicipiosBusca(d.alienacaoFiduciaria);
     case "restricao-judicial":
@@ -1432,6 +1447,13 @@ export interface DestaquesCalculados {
    */
   corrida: RecordeMunicipio[];
   /**
+   * Mais veículos de passageiros (%) — categoria `passageiro` em espécie (≥ 50 mil hab.).
+   * Denominador = frota total da dimensão espécie (todas as categorias,
+   * inclusive sem informação), igual ao critério de combustível/cor/eixos /
+   * carga / misto / tração / especial / corrida.
+   */
+  passageiro: RecordeMunicipio[];
+  /**
    * Mais veículos financiados (alienação fiduciária, %) — categoria
    * `alienacao-fiduciaria` em restrição (≥ 50 mil hab.). Denominador = frota
    * real (`TOTAL`), não a soma das colunas de restrição (um veículo pode ter
@@ -1680,7 +1702,7 @@ export interface ExtrasDestaques {
   combustivel?: ExtrasRanking["combustivel"];
   /** Potência por município (`dim/mapa/potencia.json`). */
   potencia?: ExtraMapaDim;
-  /** Espécie por município (`dim/mapa/especie.json`) — cartões coleção / carga / misto / tração / especial / corrida. */
+  /** Espécie por município (`dim/mapa/especie.json`) — cartões coleção / carga / misto / tração / especial / corrida / passageiro. */
   especie?: ExtraMapaDim;
   /** Restrição por município (`dim/mapa/restricao.json`). */
   restricao?: ExtraMapaDim;
@@ -1989,6 +2011,9 @@ export const SLUG_ESPECIAL = "especial";
 
 /** Espécie Corrida em `dim/meta.json` → dimensão `especie`. */
 export const SLUG_CORRIDA = "corrida";
+
+/** Espécie Passageiro em `dim/meta.json` → dimensão `especie`. */
+export const SLUG_PASSAGEIRO = "passageiro";
 
 /** Alienação fiduciária (financiamento) em `dim/meta.json` → `restricao`. */
 export const SLUG_ALIENACAO_FIDUCIARIA = "alienacao-fiduciaria";
@@ -3078,6 +3103,18 @@ export function montarDestaques(
         )
       : [];
 
+  const passageiro =
+    extras.especie != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.especie.mapa,
+          extras.especie.categorias,
+          [SLUG_PASSAGEIRO],
+          3,
+          f,
+        )
+      : [];
+
   const alienacaoFiduciaria =
     extras.restricao != null
       ? topPorPctRestricaoSobreFrota(
@@ -3470,6 +3507,7 @@ export function montarDestaques(
     tracao,
     especial,
     corrida,
+    passageiro,
     alienacaoFiduciaria,
     restricaoJudicial,
     restricaoRouboFurto,

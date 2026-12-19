@@ -77,6 +77,7 @@ import {
   SLUG_TRACAO,
   SLUG_ESPECIAL,
   SLUG_CORRIDA,
+  SLUG_PASSAGEIRO,
   SLUG_DIESEL,
   SLUG_EIXOS_PESADOS_MAPA,
   SLUG_ETANOL,
@@ -1577,6 +1578,26 @@ function htmlEvolucao(
         "Mais veículos de corrida (%)",
         "Carregando o perfil de espécie…",
       );
+  const passageiro = especiePronto
+    ? cartaoPodio({
+        id: "passageiro",
+        titulo: "Mais veículos de passageiros (%)",
+        linhas: d.passageiro,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação da espécie Passageiro (slug ${SLUG_PASSAGEIRO}) na frota do município, dividida pela frota total da dimensão espécie (todas as categorias, inclusive sem informação — mesmo critério de combustível).`,
+          notaPisoRecorte(d.passageiro, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "especie", SLUG_PASSAGEIRO, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "passageiro",
+        "Mais veículos de passageiros (%)",
+        "Carregando o perfil de espécie…",
+      );
   const alienacao = restricaoPronto
     ? cartaoPodio({
         id: "alienacao-fiduciaria",
@@ -2126,6 +2147,7 @@ function htmlEvolucao(
     seTema(tema, "tracao", tracao) +
     seTema(tema, "especial", especial) +
     seTema(tema, "corrida", corrida) +
+    seTema(tema, "passageiro", passageiro) +
     seTema(tema, "alienacao-fiduciaria", alienacao) +
     seTema(tema, "restricao-judicial", judicial) +
     seTema(tema, "restricao-roubo-furto", rouboFurto) +

@@ -152,6 +152,7 @@ function baseDestaques(
     tracao: [re("5103403", "Cuiabá", "MT", 4.2)],
     especial: [re("3304557", "Rio de Janeiro", "RJ", 1.8)],
     corrida: [re("3550308", "São Paulo", "SP", 0.01)],
+    passageiro: [re("3550308", "São Paulo", "SP", 96.5)],
     alienacaoFiduciaria: [re("1504901", "Muaná", "PA", 79.9)],
     restricaoJudicial: [re("5300108", "Brasília", "DF", 2.6)],
     restricaoRouboFurto: [re("3304557", "Rio de Janeiro", "RJ", 1.2)],
@@ -859,6 +860,42 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "corrida"),
     ).toBe("quantos-carros-destaques-brasil-corrida.png");
+  });
+
+  it("busca passageiro: bloco do cartão de veículos de passageiros", () => {
+    const especieMapa = ler<MapaDim>("dim/mapa/especie.json");
+    const metaEsp = ler<{
+      dimensoes: { especie: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comEsp = montarDestaques(dados, {
+      ...extras,
+      especie: {
+        mapa: especieMapa,
+        categorias: metaEsp.dimensoes.especie.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "passageiro",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comEsp,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "passageiro",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "passageiro"');
+    expect(cartao.consulta).toBe("passageiro");
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais passageiros (%)");
+    expect(cartao.blocos[0]!.cidade).toMatch(/\([A-Z]{2}\)$/);
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "passageiro"),
+    ).toBe("quantos-carros-destaques-brasil-passageiro.png");
   });
 
   it("busca roubo: bloco do cartão de restrição por roubo/furto", () => {
