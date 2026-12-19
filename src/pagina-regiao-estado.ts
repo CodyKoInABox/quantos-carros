@@ -2189,6 +2189,7 @@ function tabelaPerfil(
     pctBr: number | null;
   }[],
   lugar: Lugar,
+  nota = "",
 ): string {
   const max = Math.max(0, ...linhas.flatMap((l) => [l.pct ?? 0, l.pctBr ?? 0]));
   const corpo = linhas
@@ -2207,7 +2208,7 @@ function tabelaPerfil(
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">${esc(titulo)}</th><th scope="col" class="num">${esc(lugar.tipo === "regiao" ? "Região" : "Estado")}</th>` +
     `<th scope="col" class="num">Brasil</th><th scope="col" class="num">Quantidade</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
-    `<tbody>${corpo}</tbody></table></div></div>`
+    `<tbody>${corpo}</tbody></table></div>${nota ? `<p class="nota">${nota}</p>` : ""}</div>`
   );
 }
 
@@ -2300,6 +2301,15 @@ export function secaoPerfil(
     8,
     true,
   );
+  const potencia = categoriasPerfil(
+    meta,
+    "potencia",
+    local.categorias.potencia,
+    br?.categorias.potencia,
+    [],
+    8,
+    true,
+  );
   const anosL = resumirAnosDim(local.anos.ano_fabricacao);
   const anosB = resumirAnosDim(br?.anos.ano_fabricacao);
   const idadeL = idadeMediaAnos(local.anos.ano_fabricacao, anoRef);
@@ -2328,6 +2338,7 @@ export function secaoPerfil(
     tabelaPerfil("Combustível", linhasComb, lugar) +
     tabelaPerfil("Cor", cores, lugar) +
     `</div>` +
+    `<div class="pagina-colunas">` +
     `<div class="subsecao"><h4>Idade (ano de fabricação)</h4>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr><th scope="col">Indicador</th>` +
     `<th scope="col" class="num">${lugar.tipo === "regiao" ? "Região" : "Estado"}</th><th scope="col" class="num">Brasil</th></tr></thead><tbody>` +
@@ -2348,6 +2359,13 @@ export function secaoPerfil(
       pctTxt(faixa(br?.anos.ano_fabricacao, (i) => i > 20)),
     ) +
     `</tbody></table></div></div>` +
+    tabelaPerfil(
+      "Potência",
+      potencia,
+      lugar,
+      "Potência em cv. A cilindrada não está nos dados abertos usados aqui.",
+    ) +
+    `</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Eixos", eixos, lugar) +
     `</div>` +
