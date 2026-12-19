@@ -213,6 +213,7 @@ function baseDestaques(
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     eixos2: [re("3550308", "São Paulo", "SP", 93.4)],
     eixos1: [re("1302603", "Manaus", "AM", 41.2)],
+    eixos3: [re("3509502", "Campinas", "SP", 2.7)],
     marcas: [],
     modelos: [],
     exclusivasCarros: [],
@@ -2175,6 +2176,78 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "1 eixo"),
     ).toBe("quantos-carros-destaques-brasil-1-eixo.png");
+  });
+
+  it("busca três eixos: bloco do cartão de 3 eixos", () => {
+    const eixosMapa = ler<MapaDim>("dim/mapa/eixos.json");
+    const comEixos = montarDestaques(dados, {
+      ...extras,
+      eixos: {
+        mapa: eixosMapa,
+        categorias: dimMeta.dimensoes.eixos.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comEixos.eixos3.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "três eixos",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comEixos,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "três eixos",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 3 eixos (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comEixos.eixos3[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "três eixos"),
+    ).toBe("quantos-carros-destaques-brasil-tres-eixos.png");
+  });
+
+  it("busca 3 eixos: bloco do cartão de 3 eixos", () => {
+    const eixosMapa = ler<MapaDim>("dim/mapa/eixos.json");
+    const comEixos = montarDestaques(dados, {
+      ...extras,
+      eixos: {
+        mapa: eixosMapa,
+        categorias: dimMeta.dimensoes.eixos.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comEixos.eixos3.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "3 eixos",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comEixos,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "3 eixos",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 3 eixos (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comEixos.eixos3[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "3 eixos"),
+    ).toBe("quantos-carros-destaques-brasil-3-eixos.png");
   });
 
   it("busca hev: bloco do cartão híbridos gasolina/elétrico", () => {
