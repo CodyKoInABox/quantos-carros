@@ -126,6 +126,7 @@ export type IdCartaoDestaque =
   | "alcool-gas-natural-combustivel"
   | "diesel-gas-natural-veicular"
   | "gasogenio"
+  | "gas-natural-liquefeito"
   | "alta-potencia"
   | "potencia-acima-500"
   | "potencia-301-500"
@@ -278,6 +279,11 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   },
   {
     id: "gasogenio",
+    tema: "combustivel",
+    secao: "evolucao",
+  },
+  {
+    id: "gas-natural-liquefeito",
     tema: "combustivel",
     secao: "evolucao",
   },
@@ -932,6 +938,18 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "combustível",
     ],
   },
+  "gas-natural-liquefeito": {
+    titulo: "Mais veículos a GNL (%)",
+    sinonimos: [
+      "gnl",
+      "gas natural liquefeito",
+      "gás natural liquefeito",
+      "liquefeito",
+      "lng",
+      "combustivel",
+      "combustível",
+    ],
+  },
   "alta-potencia": {
     titulo: "Mais veículos de alta potência (200+ cv, %)",
     sinonimos: ["alta potência", "cv", "potência"],
@@ -1557,6 +1575,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.dieselGnv);
     case "gasogenio":
       return textoMunicipiosBusca(d.gasogenio);
+    case "gas-natural-liquefeito":
+      return textoMunicipiosBusca(d.gnl);
     case "alta-potencia":
       return textoMunicipiosBusca(d.altaPotencia);
     case "potencia-acima-500":
@@ -2128,6 +2148,13 @@ export interface DestaquesCalculados {
    * (sem download extra).
    */
   gasogenio: RecordeMunicipio[];
+  /**
+   * Mais veículos a GNL (%) — só a categoria `gas-natural-liquefeito`
+   * (≥ 50 mil hab.). Denominador = frota total da dimensão combustível,
+   * igual a `gasogenio`. Reusa o mesmo `combustivel.json` dos elétricos
+   * (sem download extra).
+   */
+  gnl: RecordeMunicipio[];
   /**
    * Mais veículos de alta potência (200+ cv, %) — soma de `201-300`,
    * `301-500` e `acima-500` (≥ 50 mil hab.). Denominador = frota total da
@@ -2840,6 +2867,15 @@ export const SLUGS_DIESEL_GNV: readonly string[] = [SLUG_DIESEL_GNV];
 export const SLUG_GASOGENIO = "gasogenio";
 
 export const SLUGS_GASOGENIO: readonly string[] = [SLUG_GASOGENIO];
+
+/**
+ * Categoria gás natural liquefeito (`slug === "gas-natural-liquefeito"`,
+ * rótulo “Gás natural liquefeito (GNL)”).
+ * Só essa categoria; as demais categorias de combustível ficam de fora.
+ */
+export const SLUG_GNL = "gas-natural-liquefeito";
+
+export const SLUGS_GNL: readonly string[] = [SLUG_GNL];
 
 const SET_DIESEL = new Set<string>(SLUGS_DIESEL);
 const SET_GNV = new Set<string>(SLUGS_GNV);
@@ -4238,6 +4274,18 @@ export function montarDestaques(
         )
       : [];
 
+  const gnl =
+    extras.combustivel != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.combustivel.mapa,
+          extras.combustivel.categorias,
+          SLUGS_GNL,
+          3,
+          f,
+        )
+      : [];
+
   const altaPotencia =
     extras.potencia != null
       ? topPorPctCombustivel(
@@ -4889,6 +4937,7 @@ export function montarDestaques(
     alcoolGasNatural,
     dieselGnv,
     gasogenio,
+    gnl,
     altaPotencia,
     potenciaAcima500,
     potencia301a500,

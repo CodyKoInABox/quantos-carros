@@ -586,6 +586,13 @@ export function csvDestaques(
       "gasogenio",
       linhasRecorde("Mais veículos a gasogênio (%)", d.gasogenio, "%", pct),
     );
+  if (d.gnl.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "gas-natural-liquefeito",
+      linhasRecorde("Mais veículos a GNL (%)", d.gnl, "%", pct),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,

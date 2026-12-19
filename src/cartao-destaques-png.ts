@@ -319,6 +319,7 @@ const ROTULOS_CARTAO_PNG: Record<IdCartaoDestaque, string> = {
   "alcool-gas-natural-combustivel": "Mais álcool / gás natural (%)",
   "diesel-gas-natural-veicular": "Mais diesel + GNV (%)",
   gasogenio: "Mais gasogênio (%)",
+  "gas-natural-liquefeito": "Mais GNL (%)",
   "alta-potencia": "Mais alta potência (200+ cv)",
   "potencia-acima-500": "Mais veículos acima de 500 cv (%)",
   "potencia-301-500": "Mais veículos de 301 a 500 cv (%)",
@@ -503,6 +504,8 @@ function blocoDeIdCartao(
       return d.dieselGnv[0] ? blocoDe(rotulo, d.dieselGnv[0], fmtPct) : null;
     case "gasogenio":
       return d.gasogenio[0] ? blocoDe(rotulo, d.gasogenio[0], fmtPct) : null;
+    case "gas-natural-liquefeito":
+      return d.gnl[0] ? blocoDe(rotulo, d.gnl[0], fmtPct) : null;
     case "alta-potencia":
       return d.altaPotencia[0]
         ? blocoDe(rotulo, d.altaPotencia[0], fmtPct)

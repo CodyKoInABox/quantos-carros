@@ -156,6 +156,7 @@ function baseDestaques(
     alcoolGasNatural: [re("4106902", "Curitiba", "PR", 0.01)],
     dieselGnv: [re("4109807", "Ibiporã", "PR", 0.07)],
     gasogenio: [re("3550308", "São Paulo", "SP", 0.01)],
+    gnl: [re("1304203", "Tefé", "AM", 0.01)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
@@ -3033,6 +3034,59 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "gás de madeira"),
     ).toBe("quantos-carros-destaques-brasil-gas-de-madeira.png");
+  });
+
+  it("busca gnl: bloco do cartão GNL", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gnl.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, meta.ufs, "todos", "gnl"),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "gnl",
+    );
+    const bloco = cartao.blocos.find((b) => b.rotulo === "Mais GNL (%)");
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gnl[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "gnl")).toBe(
+      "quantos-carros-destaques-brasil-gnl.png",
+    );
+  });
+
+  it("busca gás natural liquefeito: bloco do cartão GNL", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gnl.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "gás natural liquefeito",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "gás natural liquefeito",
+    );
+    const bloco = cartao.blocos.find((b) => b.rotulo === "Mais GNL (%)");
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gnl[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(
+        cartao.filtro,
+        cartao.tema,
+        "gás natural liquefeito",
+      ),
+    ).toBe("quantos-carros-destaques-brasil-gas-natural-liquefeito.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
