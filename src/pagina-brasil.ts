@@ -1200,7 +1200,7 @@ export function perfilResumo(
   };
 }
 
-function secaoPerfil(
+export function secaoPerfil(
   meta: MetaDim,
   br: DimensoesMunicipio | null,
   frotaTotal: number,
@@ -1223,6 +1223,10 @@ function secaoPerfil(
     ordemOriginal: true,
   });
   const especie = categorias(meta, "especie", br.categorias.especie, { n: 10 });
+  // Mesma ordem da página do município (ordem das categorias, incluindo "Não informado").
+  const eixos = categorias(meta, "eixos", br.categorias.eixos, {
+    ordemOriginal: true,
+  });
   const restr = categorias(meta, "restricao", br.categorias.restricao, {
     excluir: ["sem-restricao"],
     n: 8,
@@ -1276,6 +1280,9 @@ function secaoPerfil(
     `</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Espécie", especie) +
+    tabelaPerfil("Eixos", eixos) +
+    `</div>` +
+    `<div class="pagina-colunas">` +
     tabelaPerfil(
       "Restrições",
       restr,
