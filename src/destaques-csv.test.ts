@@ -606,6 +606,9 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tr
     const p151 = l.filter((x) =>
       x.startsWith("Mais veículos de 151 a 200 cv (%);"),
     );
+    const p126 = l.filter((x) =>
+      x.startsWith("Mais veículos de 126 a 150 cv (%);"),
+    );
     const col = l.filter((x) =>
       x.startsWith("Mais veículos de coleção (por 100 mil hab.);"),
     );
@@ -619,6 +622,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tr
     );
     expect(pot.length).toBe(3);
     expect(p151.length).toBe(3);
+    expect(p126.length).toBe(3);
     expect(col.length).toBe(3);
     expect(car.length).toBe(3);
     expect(mis.length).toBe(3);
@@ -629,6 +633,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tr
 
     expect(d.altaPotencia.length).toBe(3);
     expect(d.potencia151a200.length).toBe(3);
+    expect(d.potencia126a150.length).toBe(3);
     expect(d.colecao.length).toBe(3);
     expect(d.carga.length).toBe(3);
     expect(d.misto.length).toBe(3);
@@ -639,6 +644,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tr
     for (const r of [
       ...d.altaPotencia,
       ...d.potencia151a200,
+      ...d.potencia126a150,
       ...d.colecao,
       ...d.carga,
       ...d.misto,
@@ -666,6 +672,9 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tr
     expect(celulas(p151[0]!)[1]).toBe("1");
     expect(celulas(p151[0]!)[4]).toBe("%");
     expect(celulas(p151[0]!)[2]).toBe(d.potencia151a200[0]!.nome);
+    expect(celulas(p126[0]!)[1]).toBe("1");
+    expect(celulas(p126[0]!)[4]).toBe("%");
+    expect(celulas(p126[0]!)[2]).toBe(d.potencia126a150[0]!.nome);
     expect(celulas(col[0]!)[2]).toBe(d.colecao[0]!.nome);
     expect(celulas(car[0]!)[2]).toBe(d.carga[0]!.nome);
     expect(celulas(mis[0]!)[2]).toBe(d.misto[0]!.nome);
@@ -687,6 +696,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tr
       (x) =>
         x.startsWith("Mais veículos de alta potência (200+ cv, %);") ||
         x.startsWith("Mais veículos de 151 a 200 cv (%);") ||
+        x.startsWith("Mais veículos de 126 a 150 cv (%);") ||
         x.startsWith("Mais veículos de coleção (por 100 mil hab.);") ||
         x.startsWith("Mais veículos de carga (%);") ||
         x.startsWith("Mais veículos mistos (%);") ||
@@ -702,6 +712,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tr
     for (const r of [
       ...d.altaPotencia,
       ...d.potencia151a200,
+      ...d.potencia126a150,
       ...d.colecao,
       ...d.carga,
       ...d.misto,
@@ -727,6 +738,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tr
       (x) =>
         x.startsWith("Mais veículos de alta potência (200+ cv, %);") ||
         x.startsWith("Mais veículos de 151 a 200 cv (%);") ||
+        x.startsWith("Mais veículos de 126 a 150 cv (%);") ||
         x.startsWith("Mais veículos de coleção (por 100 mil hab.);") ||
         x.startsWith("Mais veículos de carga (%);") ||
         x.startsWith("Mais veículos mistos (%);") ||
@@ -742,6 +754,7 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tr
     for (const r of [
       ...d.altaPotencia,
       ...d.potencia151a200,
+      ...d.potencia126a150,
       ...d.colecao,
       ...d.carga,
       ...d.misto,
@@ -768,6 +781,9 @@ describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tr
     ).toBe(false);
     expect(
       l.some((x) => x.startsWith("Mais veículos de 151 a 200 cv (%);")),
+    ).toBe(false);
+    expect(
+      l.some((x) => x.startsWith("Mais veículos de 126 a 150 cv (%);")),
     ).toBe(false);
     expect(
       l.some((x) =>
