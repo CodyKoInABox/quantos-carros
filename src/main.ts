@@ -315,7 +315,7 @@ function montarRodape(dados: Dados): void {
       : "") +
     `</p><p>Código sob licença <a href="https://github.com/CodyKoInABox/quantos-carros/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. ` +
     `Dados: SENATRAN e IBGE. <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ` +
-    `<a href="${HASH_SOBRE}">Sobre os dados e metodologia</a> · ` +
+    `<a href="${HASH_SOBRE}">Sobre os dados e metodologia</a><span class="sep-acao"> · </span>` +
     `<button type="button" class="atalhos-rodape" data-atalhos-ajuda title="Atalhos de teclado">Atalhos (?)</button></p>`;
 }
 

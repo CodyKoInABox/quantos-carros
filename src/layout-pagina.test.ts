@@ -101,3 +101,56 @@ describe("layout CSS (impressão dos comparadores territoriais)", () => {
     );
   });
 });
+
+describe("layout CSS (impressão sem navegação nem separadores órfãos)", () => {
+  const ler = () => {
+    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
+    const inicio = css.indexOf("@media print {");
+    expect(inicio).toBeGreaterThan(-1);
+    return { tela: css.slice(0, inicio), impressao: css.slice(inicio) };
+  };
+
+  it("oculta a linha 'Voltar ao mapa', as abas e as barras só de ações", () => {
+    const { impressao } = ler();
+    expect(impressao).toMatch(
+      /\.cmp-voltar,\s*p:has\(> a\[data-voltar\]:first-child\),\s*\.abas-ranking,\s*\.lug-pilulas,\s*\.ev-cabecalho-acoes,\s*\.exc-vizinhas-acoes,\s*\[data-exc-sorteios\],\s*\.rodape \.sep-acao \{\s*display: none !important;\s*\}/,
+    );
+  });
+
+  it("mantém só o texto informativo e a data no subtítulo com ações", () => {
+    const { impressao } = ler();
+    expect(impressao).toMatch(
+      /\.municipio-sub:has\(> \.sub-info\) \{\s*font-size: 0;\s*\}/,
+    );
+    expect(impressao).toMatch(
+      /\.municipio-sub:has\(> \.sub-info\) > \.sub-info,\s*\.municipio-sub:has\(> \.sub-info\) > \.sub-data \{\s*font-size: 1rem;\s*\}/,
+    );
+    expect(impressao).toMatch(
+      /\.municipio-sub:has\(> \.sub-info\) > \.sub-data::before \{\s*content: "· ";\s*\}/,
+    );
+  });
+
+  it("não muda nada fora da impressão", () => {
+    const { tela } = ler();
+    expect(tela).not.toMatch(/\.sub-info|\.sub-data|\.sep-acao/);
+  });
+
+  it("marca o texto informativo, a data e o separador do rodapé no HTML", () => {
+    const lerFonte = (arquivo: string) =>
+      readFileSync(join(raiz, "src", arquivo), "utf8");
+    for (const arquivo of [
+      "pagina-brasil.ts",
+      "pagina-regiao-estado.ts",
+      "pagina-destaques.ts",
+      "pagina-exclusivos.ts",
+    ]) {
+      const fonte = lerFonte(arquivo);
+      expect(fonte, arquivo).toContain('<span class="sub-info">');
+      expect(fonte, arquivo).toContain('<span class="sep-acao"> · </span>');
+      expect(fonte, arquivo).toContain('<span class="sub-data">Dados de ');
+    }
+    expect(lerFonte("main.ts")).toContain(
+      'Sobre os dados e metodologia</a><span class="sep-acao"> · </span>',
+    );
+  });
+});

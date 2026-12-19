@@ -5558,6 +5558,43 @@ input:disabled {
   }
 
   /*
+   * Chrome de navegação e ações no topo das páginas: a linha "← Voltar ao mapa"
+   * (com os separadores "·" dos botões já ocultos) e as abas de troca de
+   * subpágina/modo. O parágrafo da página Sobre que cita o "mapa" no meio do
+   * texto não começa pelo link de voltar, então continua visível.
+   */
+  .cmp-voltar,
+  p:has(> a[data-voltar]:first-child),
+  .abas-ranking,
+  .lug-pilulas,
+  .ev-cabecalho-acoes,
+  .exc-vizinhas-acoes,
+  [data-exc-sorteios],
+  .rodape .sep-acao {
+    display: none !important;
+  }
+
+  /*
+   * Subtítulo com ações (Brasil, estado, região, destaques, exclusivos): mantém
+   * só o texto informativo (.sub-info) e a data (.sub-data). Os separadores "·"
+   * soltos entre links e botões ocultos são nós de texto, então o parágrafo fica
+   * com fonte 0 e só as partes informativas voltam ao tamanho normal. Entre elas
+   * entra um único " · " antes da data.
+   */
+  .municipio-sub:has(> .sub-info) {
+    font-size: 0;
+  }
+
+  .municipio-sub:has(> .sub-info) > .sub-info,
+  .municipio-sub:has(> .sub-info) > .sub-data {
+    font-size: 1rem;
+  }
+
+  .municipio-sub:has(> .sub-info) > .sub-data::before {
+    content: "· ";
+  }
+
+  /*
    * Comparadores: o rótulo de cada lugar na Composição da frota corta nomes
    * longos com reticências (ex.: "São Bernardo do Campo – SP"). Na impressão,
    * deixa o nome quebrar dentro da própria coluna.

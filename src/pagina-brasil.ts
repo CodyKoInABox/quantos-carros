@@ -1564,9 +1564,9 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Brasil</h2>` +
-    `<p class="municipio-sub">Visão geral da frota brasileira · <a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · <a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${
+    `<p class="municipio-sub"><span class="sub-info">Visão geral da frota brasileira</span><span class="sep-acao"> · </span><a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · <a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${
       botaoAleatorio ? ` · ${botaoAleatorio}` : ""
-    } · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    }<span class="sep-acao"> · </span><span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))}</span></p></header>` +
     secaoResumo(dados) +
     secaoLugares(dados) +
     secaoTipos(dados) +

@@ -2611,11 +2611,11 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
   const sub =
     lugar.tipo === "estado"
       ? (regiao
-          ? `Região <a href="${esc(hashRegiao(regiao.slug))}">${esc(regiao.nome)}</a> · `
+          ? `<span class="sub-info">Região <a href="${esc(hashRegiao(regiao.slug))}">${esc(regiao.nome)}</a></span><span class="sep-acao"> · </span>`
           : "") +
-        `<a href="${esc(hashRanking(lugar.chave))}">Marcas e modelos do estado</a> · ` +
+        `<a href="${esc(hashRanking(lugar.chave))}">Marcas e modelos do estado</a><span class="sep-acao"> · </span>` +
         linkDestaques
-      : `${lugar.ufs.length} estados · <a href="${esc(
+      : `<span class="sub-info">${lugar.ufs.length} estados</span><span class="sep-acao"> · </span><a href="${esc(
           hashRankingMunicipios({
             indicador: "total",
             tipo: "TOTAL",
@@ -2664,7 +2664,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       botaoAleatorio ? ` · ${botaoAleatorio}` : ""
     }${botaoOutroEstado ? ` · ${botaoOutroEstado}` : ""}${
       botaoOutraRegiao ? ` · ${botaoOutraRegiao}` : ""
-    } · Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    }<span class="sep-acao"> · </span><span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))}</span></p></header>` +
     secaoResumo(c) +
     secaoTipos(c) +
     `<div class="lug-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +

@@ -3542,10 +3542,10 @@ export function renderizarDestaques(
     navegacao() +
     `<header class="municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    `<p class="municipio-sub">Recordes calculados a partir da frota registrada · ` +
+    `<p class="municipio-sub"><span class="sub-info">Recordes calculados a partir da frota registrada</span><span class="sep-acao"> · </span>` +
     `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `<button type="button" class="copiar-link" data-dst-municipio-aleatorio title="Abrir um município aleatório deste recorte">Município aleatório</button> · ` +
-    `Dados de ${esc(formatarMes(dados.frota.mes))}</p></header>` +
+    `<span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))}</span></p></header>` +
     controles(dados, filtro, tema, consultaBusca) +
     faixaResumoRecorte(dados, filtro) +
     `<p class="dst-intro-pagina">${esc(introRecorte)}</p>` +
