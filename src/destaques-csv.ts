@@ -448,6 +448,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.potencia151a200.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "potencia-151-200",
+      linhasRecorde(
+        "Mais veículos de 151 a 200 cv (%)",
+        d.potencia151a200,
+        "%",
+        pct,
+      ),
+    );
   if (d.colecao.length)
     pushSeVisivel(
       linhas,

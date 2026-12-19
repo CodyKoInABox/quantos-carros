@@ -69,6 +69,7 @@ import {
   secaoTemCartoesNoTema,
   secaoTemCartoesVisiveis,
   SLUG_ALTA_POTENCIA_MAPA,
+  SLUG_POTENCIA_151_200,
   SLUG_ALIENACAO_FIDUCIARIA,
   SLUG_BRANCA,
   SLUG_CARGA,
@@ -1459,6 +1460,26 @@ function htmlEvolucao(
         "Mais veículos de alta potência (200+ cv, %)",
         "Carregando o perfil de potência…",
       );
+  const pot151a200 = potenciaPronto
+    ? cartaoPodio({
+        id: "potencia-151-200",
+        titulo: "Mais veículos de 151 a 200 cv (%)",
+        linhas: d.potencia151a200,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a faixa 151 a 200 cv, dividida pela frota total da dimensão potência (todas as faixas, inclusive não informada — mesmo critério de alta potência e combustível).`,
+          notaPisoRecorte(d.potencia151a200, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "potencia", SLUG_POTENCIA_151_200, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "potencia-151-200",
+        "Mais veículos de 151 a 200 cv (%)",
+        "Carregando o perfil de potência…",
+      );
   const colecao = especiePronto
     ? cartaoPodio({
         id: "colecao",
@@ -2162,6 +2183,7 @@ function htmlEvolucao(
     seTema(tema, "etanol", etanol) +
     seTema(tema, "gasolina", gasolina) +
     seTema(tema, "alta-potencia", altaPot) +
+    seTema(tema, "potencia-151-200", pot151a200) +
     seTema(tema, "colecao", colecao) +
     seTema(tema, "carga", carga) +
     seTema(tema, "misto", misto) +
