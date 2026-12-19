@@ -529,6 +529,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.eletricoFonteInterna.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "eletrico-fonte-interna",
+      linhasRecorde(
+        "Mais veículos elétricos (fonte interna) (%)",
+        d.eletricoFonteInterna,
+        "%",
+        pct,
+      ),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
