@@ -254,6 +254,13 @@ export const SLUG_ELETRICO_FONTE_INTERNA_PRESET = "eletrico-fonte-interna";
 export const SLUG_GASOLINA_GAS_NATURAL_PRESET = "gasol-gas-natural-combustivel";
 
 /**
+ * Categoria gás metano em `dim/meta.json` → `combustivel`
+ * (`gas-metano`, “Gás metano”).
+ * Mesmo alvo do cartão “Mais veículos a gás metano (%)” dos Destaques.
+ */
+export const SLUG_GAS_METANO_PRESET = "gas-metano";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -1215,6 +1222,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       dimensao: {
         dim: "combustivel",
         valor: SLUG_GASOLINA_GAS_NATURAL_PRESET,
+      },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "gas-metano",
+    rotulo: "Gás metano (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "combustivel",
+        valor: SLUG_GAS_METANO_PRESET,
       },
     },
     periodo: PERIODO_ATUAL,
