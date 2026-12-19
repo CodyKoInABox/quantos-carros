@@ -214,6 +214,7 @@ function baseDestaques(
     eixos2: [re("3550308", "São Paulo", "SP", 93.4)],
     eixos1: [re("1302603", "Manaus", "AM", 41.2)],
     eixos3: [re("3509502", "Campinas", "SP", 2.7)],
+    eixos4: [re("4106902", "Curitiba", "PR", 1.3)],
     marcas: [],
     modelos: [],
     exclusivasCarros: [],
@@ -2248,6 +2249,78 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "3 eixos"),
     ).toBe("quantos-carros-destaques-brasil-3-eixos.png");
+  });
+
+  it("busca quatro eixos: bloco do cartão de 4 eixos", () => {
+    const eixosMapa = ler<MapaDim>("dim/mapa/eixos.json");
+    const comEixos = montarDestaques(dados, {
+      ...extras,
+      eixos: {
+        mapa: eixosMapa,
+        categorias: dimMeta.dimensoes.eixos.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comEixos.eixos4.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "quatro eixos",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comEixos,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "quatro eixos",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 4 eixos (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comEixos.eixos4[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "quatro eixos"),
+    ).toBe("quantos-carros-destaques-brasil-quatro-eixos.png");
+  });
+
+  it("busca 4 eixos: bloco do cartão de 4 eixos", () => {
+    const eixosMapa = ler<MapaDim>("dim/mapa/eixos.json");
+    const comEixos = montarDestaques(dados, {
+      ...extras,
+      eixos: {
+        mapa: eixosMapa,
+        categorias: dimMeta.dimensoes.eixos.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comEixos.eixos4.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "4 eixos",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comEixos,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "4 eixos",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 4 eixos (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comEixos.eixos4[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "4 eixos"),
+    ).toBe("quantos-carros-destaques-brasil-4-eixos.png");
   });
 
   it("busca hev: bloco do cartão híbridos gasolina/elétrico", () => {
