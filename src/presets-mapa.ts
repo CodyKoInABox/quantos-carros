@@ -304,6 +304,15 @@ export const SLUG_DIESEL_GAS_NATURAL_PRESET = "diesel-gas-natural-combustivel";
 export const SLUG_CELULA_COMBUSTIVEL_PRESET = "celula-combustivel";
 
 /**
+ * Categoria etanol / elétrico em `dim/meta.json` → `combustivel`
+ * (`etanol-eletrico`, “Etanol / Elétrico (híbrido)”).
+ * Mesmo alvo do cartão “Mais veículos etanol / elétrico (%)” dos Destaques.
+ * Distinta de “Álcool” (`alcool`) e de “Gasolina / Álcool / Elétrico”
+ * (`gasolina-alcool-eletrico`).
+ */
+export const SLUG_ETANOL_ELETRICO_PRESET = "etanol-eletrico";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -1363,6 +1372,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       dimensao: {
         dim: "combustivel",
         valor: SLUG_CELULA_COMBUSTIVEL_PRESET,
+      },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "etanol-eletrico",
+    rotulo: "Etanol / elétrico (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "combustivel",
+        valor: SLUG_ETANOL_ELETRICO_PRESET,
       },
     },
     periodo: PERIODO_ATUAL,
