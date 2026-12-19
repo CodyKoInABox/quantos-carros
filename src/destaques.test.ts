@@ -115,6 +115,8 @@ import {
   SLUGS_GNL,
   SLUG_DIESEL_GAS_NATURAL,
   SLUGS_DIESEL_GAS_NATURAL,
+  SLUG_CELULA_COMBUSTIVEL,
+  SLUGS_CELULA_COMBUSTIVEL,
   SLUG_HIBRIDO_PLUG_IN,
   SLUGS_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -594,7 +596,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     const porTema = contagemCartoesPorTema();
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
-    expect(porTema.combustivel).toBe(24); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, álcool / gás natural, diesel + GNV, gasogênio, GNL, diesel / gás natural, predominante
+    expect(porTema.combustivel).toBe(25); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, álcool / gás natural, diesel + GNV, gasogênio, GNL, diesel / gás natural, célula de combustível, predominante
     expect(porTema["perfil-restricoes"]).toBe(48); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
@@ -633,6 +635,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "gasogenio",
       "gas-natural-liquefeito",
       "diesel-gas-natural-combustivel",
+      "celula-combustivel",
       "alta-potencia",
       "potencia-acima-500",
       "potencia-301-500",
@@ -6170,6 +6173,216 @@ describe("cartão diesel / gás natural (%)", () => {
       ),
     ).toBe(
       "/quantos-carros/?dim=combustivel&valor=diesel-gas-natural-combustivel&metrica=pct&uf=SP",
+    );
+  });
+});
+
+describe("cartão célula de combustível (%)", () => {
+  it("slug e rótulo celula-combustivel no meta.json", () => {
+    expect(SLUG_CELULA_COMBUSTIVEL).toBe("celula-combustivel");
+    expect(SLUGS_CELULA_COMBUSTIVEL).toEqual([SLUG_CELULA_COMBUSTIVEL]);
+    expect(categoriasComb).toContain(SLUG_CELULA_COMBUSTIVEL);
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find(
+        (c) => c.slug === SLUG_CELULA_COMBUSTIVEL,
+      )?.rotulo,
+    ).toBe("Célula de combustível");
+    // Categoria própria: distinta das demais categorias de combustível.
+    expect(SLUG_CELULA_COMBUSTIVEL).not.toBe("eletrico");
+    expect(SLUG_CELULA_COMBUSTIVEL).not.toBe("diesel-gas-natural-combustivel");
+  });
+
+  it("célula de combustível (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão combustível", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.celulaCombustivel.length).toBe(3);
+    for (const l of d.celulaCombustivel) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.celulaCombustivel.length; i++)
+      expect(d.celulaCombustivel[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.celulaCombustivel[i]!.valor,
+      );
+
+    // Mesmo critério dos cartões de slug único (diesel / flex / etanol / gasolina / gás metano).
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_CELULA_COMBUSTIVEL,
+      3,
+    );
+    expect(d.celulaCombustivel.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    // Saquarema (RJ): % = celula-combustivel / soma de todas as categorias da linha.
+    const iSaq = combustivelMapa.municipios.indexOf(3305505);
+    expect(iSaq).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iSaq]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iCel = categoriasComb.indexOf(SLUG_CELULA_COMBUSTIVEL);
+    expect(iCel).toBeGreaterThanOrEqual(0);
+    expect(linha[iCel]!).toBeGreaterThan(0);
+    const esperado = ((linha[iCel] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_CELULA_COMBUSTIVEL,
+    );
+    expect(m.get("3305505")).toBeCloseTo(esperado, 9);
+
+    // Líder nacional: Saquarema (RJ), a única cidade ≥ 50 mil com célula de
+    // combustível fora de SP/RS.
+    expect(d.celulaCombustivel[0]!.codigo).toBe("3305505");
+    expect(d.celulaCombustivel[0]!.nome).toBe("Saquarema");
+  });
+
+  it("célula de combustível respeita recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "RJ" });
+    expect(pr.celulaCombustivel.length).toBeGreaterThan(0);
+    for (const l of pr.celulaCombustivel) {
+      expect(l.uf).toBe("RJ");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.celulaCombustivel.length).toBeGreaterThan(0);
+    for (const l of ne.celulaCombustivel) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível, célula de combustível fica vazia", () => {
+    const d = montarDestaques(dados, { historico });
+    expect(d.celulaCombustivel).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top célula de combustível", () => {
+    const h = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_CELULA_COMBUSTIVEL,
+      20,
+    );
+    expect(h.length).toBeGreaterThan(0);
+    for (const l of h) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("cartão célula de combustível entra em combustivel depois de diesel-gas-natural-combustivel e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("celula-combustivel", "combustivel")).toBe(
+      true,
+    );
+    expect(
+      cartaoPertenceAoTema("celula-combustivel", "perfil-restricoes"),
+    ).toBe(false);
+    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(ids.indexOf("celula-combustivel")).toBe(
+      ids.indexOf("diesel-gas-natural-combustivel") + 1,
+    );
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "celula",
+      "célula",
+      "celula combustivel",
+      "célula de combustível",
+      "celula de combustivel",
+      "hidrogenio",
+      "hidrogênio",
+      "fuel cell",
+      "combustivel",
+      "combustível",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "celula-combustivel",
+      );
+      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+        "celula-combustivel",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["celula-combustivel"].titulo).toBe(
+      "Mais veículos a célula de combustível (%)",
+    );
+    const sin = BUSCA_CARTAO_DESTAQUE["celula-combustivel"].sinonimos;
+    for (const solta of ["gnv", "gas", "gás"]) {
+      expect(sin).not.toContain(solta);
+    }
+  });
+
+  it("busca célula de combustível: cartão próprio, distinto de diesel / gás natural", () => {
+    const d = montarDestaques(dados, extras);
+    expect(cartaoCorrespondeABusca("celula-combustivel", "celula", d)).toBe(
+      true,
+    );
+    expect(
+      cartaoCorrespondeABusca("diesel-gas-natural-combustivel", "celula", d),
+    ).toBe(false);
+    expect(
+      cartaoCorrespondeABusca("celula-combustivel", "diesel/gas natural", d),
+    ).toBe(false);
+    expect(cartaoCorrespondeABusca("gas-natural-liquefeito", "gnl", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("celula-combustivel", "gnl", d)).toBe(false);
+  });
+
+  it("página #/destaques mostra o cartão com Ver no mapa em combustivel/celula-combustivel (metrica=pct)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "celula-combustivel"');
+    expect(pagina).toContain(
+      'titulo: "Mais veículos a célula de combustível (%)"',
+    );
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "combustivel", SLUG_CELULA_COMBUSTIVEL, filtro, "pct")',
+    );
+    expect(pagina).toContain(
+      'seTema(tema, "celula-combustivel", celulaCombustivel)',
+    );
+    expect(
+      pagina.indexOf('seTema(tema, "celula-combustivel", celulaCombustivel)'),
+    ).toBeGreaterThan(
+      pagina.indexOf(
+        'seTema(tema, "diesel-gas-natural-combustivel", dieselGasNatural)',
+      ),
+    );
+    expect(
+      pagina.indexOf('seTema(tema, "celula-combustivel", celulaCombustivel)'),
+    ).toBeLessThan(pagina.indexOf('seTema(tema, "alta-potencia", altaPot)'));
+
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_CELULA_COMBUSTIVEL,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=celula-combustivel&metrica=pct",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_CELULA_COMBUSTIVEL,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=celula-combustivel&metrica=pct&uf=SP",
     );
   });
 });
