@@ -143,6 +143,7 @@ function baseDestaques(
     gasolina: [re("4305108", "Porto Alegre", "RS", 35.2)],
     gasolinaEletrico: [re("3550308", "São Paulo", "SP", 1.2)],
     gasolinaAlcoolEletrico: [re("4106902", "Curitiba", "PR", 0.8)],
+    hibridoPlugIn: [re("4205407", "Florianópolis", "SC", 0.3)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
@@ -2264,6 +2265,59 @@ describe("cartão PNG — busca textual", () => {
     );
     expect(bloco).toBeDefined();
     expect(bloco!.cidade).toContain(comComb.gasolinaAlcoolEletrico[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "hibridos"),
+    ).toBe("quantos-carros-destaques-brasil-hibridos.png");
+  });
+
+  it("busca phev: bloco do cartão híbridos plug-in", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.hibridoPlugIn.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, meta.ufs, "todos", "phev"),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "phev",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais híbridos plug-in (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.hibridoPlugIn[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "phev")).toBe(
+      "quantos-carros-destaques-brasil-phev.png",
+    );
+  });
+
+  it("busca hibridos: bloco do cartão híbridos plug-in", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.hibridoPlugIn.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "hibridos",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "hibridos",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais híbridos plug-in (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.hibridoPlugIn[0]!.nome);
     expect(bloco!.valor).toContain("%");
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "hibridos"),
