@@ -22,6 +22,7 @@ import {
   formatarInteiro,
   formatarMes,
   formatarPorMil,
+  formatarVariacaoPct,
 } from "./format";
 import { formatarPctDaFrota, formatarValorLegenda } from "./legenda";
 import { criarMapaPreguicoso } from "./mapa-preguicoso";
@@ -102,7 +103,6 @@ import {
   carregarTipoHistorico,
   mesCurto,
 } from "./historico";
-import { formatarVariacaoPct } from "./municipio-historico";
 import {
   caixaDoFoco,
   descreverFoco,

@@ -7,6 +7,7 @@ import {
   formatarInteiro,
   formatarMes,
   formatarPorMil,
+  formatarVariacaoPct,
 } from "./format";
 import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
@@ -120,7 +121,7 @@ import type {
   ValorSerie,
   VisaoEvolucao,
 } from "./historico";
-import { formatarVariacaoPct, marcasEixo } from "./municipio-historico";
+import { marcasEixo } from "./municipio-historico";
 import { carregarIndice } from "./mm";
 import type { IndiceMM } from "./mm";
 import { linkCompararTopMM } from "./ranking-mm";

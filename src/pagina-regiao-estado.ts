@@ -8,6 +8,7 @@ import {
   formatarInteiro,
   formatarMes,
   formatarPorMil,
+  formatarVariacaoPct,
 } from "./format";
 import { estadosFrotaParecida, type EstadoFrota } from "./estados-parecidos";
 import { esc } from "./html";
@@ -156,7 +157,7 @@ import type {
   ValorSerie,
   VisaoEvolucao,
 } from "./historico";
-import { formatarVariacaoPct, marcasEixo } from "./municipio-historico";
+import { marcasEixo } from "./municipio-historico";
 import {
   exclusivosDoLugar,
   renderizarSecoesExclusivosLugar,

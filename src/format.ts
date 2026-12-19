@@ -81,3 +81,10 @@ export function formatarPorMil(valor: number): string {
   if (valor > 0 && valor < 1) return ateTresCasas.format(valor);
   return valor < 100 ? umaCasa.format(valor) : inteiro.format(valor);
 }
+
+/** "+12,3%" / "−4,0%"; "–" quando não dá para calcular. */
+export function formatarVariacaoPct(p: number | null | undefined): string {
+  if (p === null || p === undefined || !Number.isFinite(p)) return "–";
+  const sinal = p > 0 ? "+" : p < 0 ? "−" : "";
+  return `${sinal}${formatarDecimal(Math.abs(p))}%`;
+}

@@ -7,6 +7,7 @@ import {
   formatarInteiro,
   formatarMes,
   formatarPorMil,
+  formatarVariacaoPct,
 } from "./format";
 import { esc } from "./html";
 import { buscar, criarIndice } from "./busca";
@@ -74,7 +75,7 @@ import {
   seriesDoMunicipio,
 } from "./historico";
 import type { ValorSerie } from "./historico";
-import { formatarVariacaoPct, marcasEixo } from "./municipio-historico";
+import { marcasEixo } from "./municipio-historico";
 import { pct } from "./municipio-mm";
 import {
   carregarIndice,
