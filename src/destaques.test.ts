@@ -85,6 +85,8 @@ import {
   SLUG_GASOLINA,
   SLUG_GASOLINA_ELETRICO,
   SLUGS_GASOLINA_ELETRICO,
+  SLUG_GASOLINA_ALCOOL_ELETRICO,
+  SLUGS_GASOLINA_ALCOOL_ELETRICO,
   SLUG_PRETA,
   SLUG_PRATA,
   SLUG_VERMELHA,
@@ -562,7 +564,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     const porTema = contagemCartoesPorTema();
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
-    expect(porTema.combustivel).toBe(8); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, predominante
+    expect(porTema.combustivel).toBe(9); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, predominante
     expect(porTema["perfil-restricoes"]).toBe(48); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
@@ -585,6 +587,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "etanol",
       "gasolina",
       "gasolina-eletrico",
+      "gasolina-alcool-eletrico",
       "alta-potencia",
       "potencia-acima-500",
       "potencia-301-500",
@@ -874,8 +877,13 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
 
   it("combina com ?tema= (só cartões do tema ativo)", () => {
     const noTema = filtrarCartoesPorBusca("combustivel", "eletrico", d);
-    // "eletrico" também casa com o sinônimo "gasolina eletrico" do cartão híbrido.
-    expect(noTema).toEqual(["eletricos", "gasolina-eletrico"]);
+    // "eletrico" também casa com os sinônimos "gasolina eletrico" e
+    // "flex eletrico" / "etanol eletrico" dos cartões híbridos.
+    expect(noTema).toEqual([
+      "eletricos",
+      "gasolina-eletrico",
+      "gasolina-alcool-eletrico",
+    ]);
     const frota = filtrarCartoesPorBusca("frota-motorizacao", "eletrico", d);
     expect(frota).toEqual([]);
     const todosComb = filtrarCartoesPorBusca("combustivel", "", d);
@@ -2965,6 +2973,188 @@ describe("cartão híbridos gasolina/elétrico (%)", () => {
       ),
     ).toBe(
       "/quantos-carros/?dim=combustivel&valor=gasolina-eletrico&metrica=pct&uf=SP",
+    );
+  });
+});
+
+describe("cartão híbridos flex (%)", () => {
+  it("slug e rótulo gasolina-alcool-eletrico no meta.json", () => {
+    expect(SLUG_GASOLINA_ALCOOL_ELETRICO).toBe("gasolina-alcool-eletrico");
+    expect(SLUGS_GASOLINA_ALCOOL_ELETRICO).toEqual([
+      SLUG_GASOLINA_ALCOOL_ELETRICO,
+    ]);
+    expect(categoriasComb).toContain(SLUG_GASOLINA_ALCOOL_ELETRICO);
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find(
+        (c) => c.slug === SLUG_GASOLINA_ALCOOL_ELETRICO,
+      )?.rotulo,
+    ).toBe("Gasolina / Álcool / Elétrico (híbrido flex)");
+  });
+
+  it("híbrido flex (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão combustível", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.gasolinaAlcoolEletrico.length).toBe(3);
+    for (const l of d.gasolinaAlcoolEletrico) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.gasolinaAlcoolEletrico.length; i++)
+      expect(d.gasolinaAlcoolEletrico[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.gasolinaAlcoolEletrico[i]!.valor,
+      );
+
+    // Mesmo critério dos cartões de slug único (diesel / flex / etanol / gasolina / gasolina-eletrico).
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GASOLINA_ALCOOL_ELETRICO,
+      3,
+    );
+    expect(d.gasolinaAlcoolEletrico.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    // São Paulo: % = gasolina-alcool-eletrico / soma de todas as categorias da linha.
+    const iSp = combustivelMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iHibrido = categoriasComb.indexOf(SLUG_GASOLINA_ALCOOL_ELETRICO);
+    expect(iHibrido).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iHibrido] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GASOLINA_ALCOOL_ELETRICO,
+    );
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
+  it("híbrido flex respeita recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
+    expect(pr.gasolinaAlcoolEletrico.length).toBeGreaterThan(0);
+    for (const l of pr.gasolinaAlcoolEletrico) {
+      expect(l.uf).toBe("PR");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.gasolinaAlcoolEletrico.length).toBeGreaterThan(0);
+    for (const l of ne.gasolinaAlcoolEletrico) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível, híbrido flex fica vazio", () => {
+    const d = montarDestaques(dados, { historico });
+    expect(d.gasolinaAlcoolEletrico).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top híbrido flex", () => {
+    const h = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GASOLINA_ALCOOL_ELETRICO,
+      20,
+    );
+    expect(h.length).toBeGreaterThan(0);
+    for (const l of h) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("cartão híbrido flex entra em combustivel depois de gasolina-eletrico e busca por sinônimos", () => {
+    expect(
+      cartaoPertenceAoTema("gasolina-alcool-eletrico", "combustivel"),
+    ).toBe(true);
+    expect(
+      cartaoPertenceAoTema("gasolina-alcool-eletrico", "perfil-restricoes"),
+    ).toBe(false);
+    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(ids.indexOf("gasolina-alcool-eletrico")).toBe(
+      ids.indexOf("gasolina-eletrico") + 1,
+    );
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "hibrido flex",
+      "híbrido flex",
+      "hibridos flex",
+      "híbridos flex",
+      "gasolina alcool eletrico",
+      "gasolina álcool elétrico",
+      "flex eletrico",
+      "flex elétrico",
+      "hibrido",
+      "híbrido",
+      "etanol eletrico",
+      "etanol elétrico",
+      "combustivel",
+      "combustível",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "gasolina-alcool-eletrico",
+      );
+      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+        "gasolina-alcool-eletrico",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["gasolina-alcool-eletrico"].titulo).toBe(
+      "Mais veículos híbridos flex (%)",
+    );
+  });
+
+  it("página #/destaques mostra o cartão com Ver no mapa em combustivel/gasolina-alcool-eletrico (metrica=pct)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "gasolina-alcool-eletrico"');
+    expect(pagina).toContain('titulo: "Mais veículos híbridos flex (%)"');
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "combustivel", SLUG_GASOLINA_ALCOOL_ELETRICO, filtro, "pct")',
+    );
+    expect(pagina).toContain(
+      'seTema(tema, "gasolina-alcool-eletrico", gasolinaAlcoolEletrico)',
+    );
+    expect(
+      pagina.indexOf('seTema(tema, "gasolina-alcool-eletrico"'),
+    ).toBeGreaterThan(
+      pagina.indexOf('seTema(tema, "gasolina-eletrico", gasolinaEletrico)'),
+    );
+    expect(
+      pagina.indexOf('seTema(tema, "gasolina-alcool-eletrico"'),
+    ).toBeLessThan(pagina.indexOf('seTema(tema, "alta-potencia", altaPot)'));
+
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_GASOLINA_ALCOOL_ELETRICO,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=gasolina-alcool-eletrico&metrica=pct",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_GASOLINA_ALCOOL_ELETRICO,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=gasolina-alcool-eletrico&metrica=pct&uf=SP",
     );
   });
 });

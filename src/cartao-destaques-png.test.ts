@@ -2212,6 +2212,64 @@ describe("cartão PNG — busca textual", () => {
     ).toBe("quantos-carros-destaques-brasil-hibridos.png");
   });
 
+  it("busca hibrido flex: bloco do cartão híbridos flex", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gasolinaAlcoolEletrico.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "hibrido flex",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "hibrido flex",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais híbridos flex (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gasolinaAlcoolEletrico[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "hibrido flex"),
+    ).toBe("quantos-carros-destaques-brasil-hibrido-flex.png");
+  });
+
+  it("busca hibridos: bloco do cartão híbridos flex", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gasolinaAlcoolEletrico.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "hibridos",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "hibridos",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais híbridos flex (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gasolinaAlcoolEletrico[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "hibridos"),
+    ).toBe("quantos-carros-destaques-brasil-hibridos.png");
+  });
+
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
     const cartao = montarDadosCartaoDestaques(
       tituloCartaoDestaques(
