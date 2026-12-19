@@ -1799,14 +1799,29 @@ describe("Perfil da frota brasileira: tabela Eixos (#/brasil)", () => {
     expect(vazio).not.toContain("<h4>Eixos</h4>");
   });
 
-  it("CSV do perfil (#/brasil) cobre combustível, cor e idade, sem Eixos", () => {
+  it("CSV do perfil (#/brasil) cobre as 6 dimensões da SENATRAN e a idade", () => {
     const pagina = readFileSync(
       new URL("./pagina-brasil.ts", import.meta.url),
       "utf8",
     );
     expect(pagina).toContain("[data-br-perfil-csv]");
-    expect(pagina).toContain("csvPerfilFrota(linhasPerfilFrotaCsv(meta, br))");
-    const dims = new Set(linhasPerfilFrotaCsv(meta, br).map((l) => l.dimensao));
-    expect([...dims]).toEqual(["Combustível", "Cor", "Idade"]);
+    expect(
+      pagina.includes("[data-br-perfil-csv]") &&
+        pagina.includes("frotaTotal: agregarLugar(dados, null).total"),
+    ).toBe(true);
+    const dims = new Set(
+      linhasPerfilFrotaCsv(meta, br, {
+        frotaTotal: agregarLugar(dados, null).total,
+      }).map((l) => l.dimensao),
+    );
+    expect([...dims]).toEqual([
+      "Combustível",
+      "Cor",
+      "Idade",
+      "Potência",
+      "Espécie",
+      "Eixos",
+      "Restrições",
+    ]);
   });
 });
