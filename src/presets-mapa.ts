@@ -167,6 +167,11 @@ export const SLUG_4_EIXOS_PRESET = "4";
 export const SLUG_3_EIXOS_PRESET = "3";
 
 /**
+ * Categoria "2 eixos" em `dim/meta.json` → `eixos` (`2`).
+ */
+export const SLUG_2_EIXOS_PRESET = "2";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -956,6 +961,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "eixos", valor: SLUG_3_EIXOS_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "eixos-2",
+    rotulo: "2 eixos (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "eixos", valor: SLUG_2_EIXOS_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
