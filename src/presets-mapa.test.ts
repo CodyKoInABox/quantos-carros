@@ -57,6 +57,7 @@ import {
   SLUG_GASOLINA_GAS_NATURAL_PRESET,
   SLUG_GAS_METANO_PRESET,
   SLUG_ALCOOL_GAS_NATURAL_PRESET,
+  SLUG_DIESEL_GNV_PRESET,
   SLUG_GRENA_PRESET,
   SLUG_JUDICIAL_PRESET,
   SLUG_LARANJAS_PRESET,
@@ -90,8 +91,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 74 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(74);
+  it("tem 75 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(75);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -169,6 +170,7 @@ describe("PRESETS_MAPA", () => {
       "gasolina-gas-natural",
       "gas-metano",
       "alcool-gas-natural",
+      "diesel-gnv",
     ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
@@ -2035,7 +2037,7 @@ describe("PRESETS_MAPA", () => {
 
     const ids = PRESETS_MAPA.map((x) => x.id);
     expect(ids.indexOf("eixos-5-ou-mais")).toBe(ids.indexOf("passageiros") + 1);
-    expect(ids.indexOf("eixos-5-ou-mais")).toBe(ids.length - 18);
+    expect(ids.indexOf("eixos-5-ou-mais")).toBe(ids.length - 19);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=eixos");
@@ -2077,7 +2079,7 @@ describe("PRESETS_MAPA", () => {
 
     const ids = PRESETS_MAPA.map((x) => x.id);
     expect(ids.indexOf("eixos-4")).toBe(ids.indexOf("eixos-5-ou-mais") + 1);
-    expect(ids.indexOf("eixos-4")).toBe(ids.length - 17);
+    expect(ids.indexOf("eixos-4")).toBe(ids.length - 18);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=eixos");
@@ -2119,7 +2121,7 @@ describe("PRESETS_MAPA", () => {
 
     const ids = PRESETS_MAPA.map((x) => x.id);
     expect(ids.indexOf("eixos-3")).toBe(ids.indexOf("eixos-4") + 1);
-    expect(ids.indexOf("eixos-3")).toBe(ids.length - 16);
+    expect(ids.indexOf("eixos-3")).toBe(ids.length - 17);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=eixos");
@@ -2161,7 +2163,7 @@ describe("PRESETS_MAPA", () => {
 
     const ids = PRESETS_MAPA.map((x) => x.id);
     expect(ids.indexOf("eixos-2")).toBe(ids.indexOf("eixos-3") + 1);
-    expect(ids.indexOf("eixos-2")).toBe(ids.length - 15);
+    expect(ids.indexOf("eixos-2")).toBe(ids.length - 16);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=eixos");
@@ -2203,7 +2205,7 @@ describe("PRESETS_MAPA", () => {
 
     const ids = PRESETS_MAPA.map((x) => x.id);
     expect(ids.indexOf("eixos-1")).toBe(ids.indexOf("eixos-2") + 1);
-    expect(ids.indexOf("eixos-1")).toBe(ids.length - 14);
+    expect(ids.indexOf("eixos-1")).toBe(ids.length - 15);
 
     // Todas as faixas nomeadas de eixos (exceto "nao-informado") têm preset.
     const comPreset = new Set(
@@ -2260,7 +2262,7 @@ describe("PRESETS_MAPA", () => {
 
     const ids = PRESETS_MAPA.map((x) => x.id);
     expect(ids.indexOf("gasolina-eletrico")).toBe(ids.indexOf("eixos-1") + 1);
-    expect(ids.indexOf("gasolina-eletrico")).toBe(ids.length - 13);
+    expect(ids.indexOf("gasolina-eletrico")).toBe(ids.length - 14);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2313,7 +2315,7 @@ describe("PRESETS_MAPA", () => {
     expect(ids.indexOf("gasolina-alcool-eletrico")).toBe(
       ids.indexOf("gasolina-eletrico") + 1,
     );
-    expect(ids.indexOf("gasolina-alcool-eletrico")).toBe(ids.length - 12);
+    expect(ids.indexOf("gasolina-alcool-eletrico")).toBe(ids.length - 13);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2360,7 +2362,7 @@ describe("PRESETS_MAPA", () => {
     expect(ids.indexOf("hibrido-plug-in")).toBe(
       ids.indexOf("gasolina-alcool-eletrico") + 1,
     );
-    expect(ids.indexOf("hibrido-plug-in")).toBe(ids.length - 11);
+    expect(ids.indexOf("hibrido-plug-in")).toBe(ids.length - 12);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2407,7 +2409,7 @@ describe("PRESETS_MAPA", () => {
     expect(ids.indexOf("gasolina-alcool-gas-natural")).toBe(
       ids.indexOf("hibrido-plug-in") + 1,
     );
-    expect(ids.indexOf("gasolina-alcool-gas-natural")).toBe(ids.length - 10);
+    expect(ids.indexOf("gasolina-alcool-gas-natural")).toBe(ids.length - 11);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2454,7 +2456,7 @@ describe("PRESETS_MAPA", () => {
     expect(ids.indexOf("gasolina-gas-natural-veicular")).toBe(
       ids.indexOf("gasolina-alcool-gas-natural") + 1,
     );
-    expect(ids.indexOf("gasolina-gas-natural-veicular")).toBe(ids.length - 9);
+    expect(ids.indexOf("gasolina-gas-natural-veicular")).toBe(ids.length - 10);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2501,7 +2503,7 @@ describe("PRESETS_MAPA", () => {
     expect(ids.indexOf("hibrido")).toBe(
       ids.indexOf("gasolina-gas-natural-veicular") + 1,
     );
-    expect(ids.indexOf("hibrido")).toBe(ids.length - 8);
+    expect(ids.indexOf("hibrido")).toBe(ids.length - 9);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2546,7 +2548,7 @@ describe("PRESETS_MAPA", () => {
 
     const ids = PRESETS_MAPA.map((x) => x.id);
     expect(ids.indexOf("diesel-eletrico")).toBe(ids.indexOf("hibrido") + 1);
-    expect(ids.indexOf("diesel-eletrico")).toBe(ids.length - 7);
+    expect(ids.indexOf("diesel-eletrico")).toBe(ids.length - 8);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2591,7 +2593,7 @@ describe("PRESETS_MAPA", () => {
 
     const ids = PRESETS_MAPA.map((x) => x.id);
     expect(ids.indexOf("alcool-gnv")).toBe(ids.indexOf("diesel-eletrico") + 1);
-    expect(ids.indexOf("alcool-gnv")).toBe(ids.length - 6);
+    expect(ids.indexOf("alcool-gnv")).toBe(ids.length - 7);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2642,7 +2644,7 @@ describe("PRESETS_MAPA", () => {
     expect(ids.indexOf("eletrico-fonte-externa")).toBe(
       ids.indexOf("alcool-gnv") + 1,
     );
-    expect(ids.indexOf("eletrico-fonte-externa")).toBe(ids.length - 5);
+    expect(ids.indexOf("eletrico-fonte-externa")).toBe(ids.length - 6);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2693,7 +2695,7 @@ describe("PRESETS_MAPA", () => {
     expect(ids.indexOf("eletrico-fonte-interna")).toBe(
       ids.indexOf("eletrico-fonte-externa") + 1,
     );
-    expect(ids.indexOf("eletrico-fonte-interna")).toBe(ids.length - 4);
+    expect(ids.indexOf("eletrico-fonte-interna")).toBe(ids.length - 5);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2744,7 +2746,7 @@ describe("PRESETS_MAPA", () => {
     expect(ids.indexOf("gasolina-gas-natural")).toBe(
       ids.indexOf("eletrico-fonte-interna") + 1,
     );
-    expect(ids.indexOf("gasolina-gas-natural")).toBe(ids.length - 3);
+    expect(ids.indexOf("gasolina-gas-natural")).toBe(ids.length - 4);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2791,7 +2793,7 @@ describe("PRESETS_MAPA", () => {
     expect(ids.indexOf("gas-metano")).toBe(
       ids.indexOf("gasolina-gas-natural") + 1,
     );
-    expect(ids.indexOf("gas-metano")).toBe(ids.length - 2);
+    expect(ids.indexOf("gas-metano")).toBe(ids.length - 3);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2846,7 +2848,7 @@ describe("PRESETS_MAPA", () => {
     expect(ids.indexOf("alcool-gas-natural")).toBe(
       ids.indexOf("gas-metano") + 1,
     );
-    expect(ids.indexOf("alcool-gas-natural")).toBe(ids.length - 1);
+    expect(ids.indexOf("alcool-gas-natural")).toBe(ids.length - 2);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=combustivel");
@@ -2860,6 +2862,57 @@ describe("PRESETS_MAPA", () => {
     expect(lida.metrica).toBe("pct");
     expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
       "alcool-gas-natural",
+    );
+  });
+
+  it("diesel-gnv usa combustivel + slug diesel-gas-natural-veicular", () => {
+    expect(DIMENSOES_MAPA).toContain("combustivel");
+    expect(metaDim.mapa).toContain("combustivel");
+    expect(SLUG_DIESEL_GNV_PRESET).toBe("diesel-gas-natural-veicular");
+    const cats = metaDim.dimensoes.combustivel?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_DIESEL_GNV_PRESET)).toBe(true);
+    const cat = cats.find((c) => c.slug === SLUG_DIESEL_GNV_PRESET)!;
+    expect(cat.rotulo).toBe("Diesel / Gás natural veicular (GNV)");
+    // Distinta de "Diesel / Gás natural" (diesel-gas-natural-combustivel).
+    expect(
+      cats.find((c) => c.slug === "diesel-gas-natural-combustivel")?.rotulo,
+    ).toBe("Diesel / Gás natural");
+
+    const p = presetPorId("diesel-gnv")!;
+    expect(p.id).toBe("diesel-gnv");
+    expect(p.rotulo).toBe("Diesel + GNV (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "combustivel",
+        valor: SLUG_DIESEL_GNV_PRESET,
+      },
+    });
+    expect(p.selecao.dimensao?.dim).toBe("combustivel");
+    expect(p.selecao.dimensao?.valor).toBe("diesel-gas-natural-veicular");
+    expect(p.selecao.metrica).toBe("pct");
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const ids = PRESETS_MAPA.map((x) => x.id);
+    expect(ids.indexOf("diesel-gnv")).toBe(
+      ids.indexOf("alcool-gas-natural") + 1,
+    );
+    expect(ids.indexOf("diesel-gnv")).toBe(ids.length - 1);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=combustivel");
+    expect(qs).toContain(`valor=${SLUG_DIESEL_GNV_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "combustivel",
+      valor: SLUG_DIESEL_GNV_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "diesel-gnv",
     );
   });
 });
@@ -6282,8 +6335,23 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("alcool-gas-natural");
+    // Diesel + GNV tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-gnv");
     // Outros híbridos e combinações com GNV sem preset próprio: não casam.
-    for (const slug of ["etanol-eletrico", "diesel-gas-natural-veicular"]) {
+    for (const slug of ["etanol-eletrico"]) {
       expect(
         presetAtivo({
           selecao: {
@@ -6496,12 +6564,23 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("alcool-gas-natural");
+    // Diesel + GNV tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-gnv");
     // Outros híbridos e combinações com GNV sem preset próprio: não casam.
-    for (const slug of [
-      "etanol-eletrico",
-      "diesel-gas-natural-veicular",
-      "hibrido-gas-natural-veicular",
-    ]) {
+    for (const slug of ["etanol-eletrico", "hibrido-gas-natural-veicular"]) {
       expect(
         presetAtivo({
           selecao: {
@@ -6716,12 +6795,23 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("alcool-gas-natural");
+    // Diesel + GNV tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-gnv");
     // Outros híbridos e combinações com GNV sem preset próprio: não casam.
-    for (const slug of [
-      "etanol-eletrico",
-      "diesel-gas-natural-veicular",
-      "hibrido-gas-natural-veicular",
-    ]) {
+    for (const slug of ["etanol-eletrico", "hibrido-gas-natural-veicular"]) {
       expect(
         presetAtivo({
           selecao: {
@@ -6938,12 +7028,23 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("alcool-gas-natural");
+    // Diesel + GNV tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-gnv");
     // Outros híbridos e combinações com GNV sem preset próprio: não casam.
-    for (const slug of [
-      "etanol-eletrico",
-      "diesel-gas-natural-veicular",
-      "hibrido-gas-natural-veicular",
-    ]) {
+    for (const slug of ["etanol-eletrico", "hibrido-gas-natural-veicular"]) {
       expect(
         presetAtivo({
           selecao: {
@@ -7166,12 +7267,23 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("alcool-gas-natural");
+    // Diesel + GNV tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-gnv");
     // Outros híbridos e combinações com GNV sem preset próprio: não casam.
-    for (const slug of [
-      "etanol-eletrico",
-      "diesel-gas-natural-veicular",
-      "hibrido-gas-natural-veicular",
-    ]) {
+    for (const slug of ["etanol-eletrico", "hibrido-gas-natural-veicular"]) {
       expect(
         presetAtivo({
           selecao: {
@@ -7395,12 +7507,23 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("alcool-gas-natural");
+    // Diesel + GNV tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-gnv");
     // Outros híbridos e combinações com GNV sem preset próprio: não casam.
-    for (const slug of [
-      "etanol-eletrico",
-      "diesel-gas-natural-veicular",
-      "hibrido-gas-natural-veicular",
-    ]) {
+    for (const slug of ["etanol-eletrico", "hibrido-gas-natural-veicular"]) {
       expect(
         presetAtivo({
           selecao: {
@@ -7623,12 +7746,23 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("alcool-gas-natural");
+    // Diesel + GNV tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-gnv");
     // Outros híbridos e combinações com GNV sem preset próprio: não casam.
-    for (const slug of [
-      "etanol-eletrico",
-      "diesel-gas-natural-veicular",
-      "hibrido-gas-natural-veicular",
-    ]) {
+    for (const slug of ["etanol-eletrico", "hibrido-gas-natural-veicular"]) {
       expect(
         presetAtivo({
           selecao: {
@@ -7851,12 +7985,23 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("alcool-gas-natural");
+    // Diesel + GNV tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-gnv");
     // Outros híbridos e combinações com GNV sem preset próprio: não casam.
-    for (const slug of [
-      "etanol-eletrico",
-      "diesel-gas-natural-veicular",
-      "hibrido-gas-natural-veicular",
-    ]) {
+    for (const slug of ["etanol-eletrico", "hibrido-gas-natural-veicular"]) {
       expect(
         presetAtivo({
           selecao: {
@@ -8080,12 +8225,265 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("alcool-gas-natural");
+    // Diesel + GNV tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-gnv");
     // Outros híbridos e combinações com GNV sem preset próprio: não casam.
-    for (const slug of [
-      "etanol-eletrico",
-      "diesel-gas-natural-veicular",
-      "hibrido-gas-natural-veicular",
+    for (const slug of ["etanol-eletrico", "hibrido-gas-natural-veicular"]) {
+      expect(
+        presetAtivo({
+          selecao: {
+            tipo: "TOTAL",
+            metrica: "pct",
+            veiculo: null,
+            dimensao: { dim: "combustivel", valor: slug },
+          },
+          periodo: PERIODO_ATUAL,
+        }),
+      ).toBeNull();
+    }
+  });
+
+  it("reconhece diesel-gnv sem ambiguidade com outros presets", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: SLUG_DIESEL_GNV_PRESET,
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-gnv");
+    expect(presetPorId("diesel-gnv")?.id).toBe("diesel-gnv");
+    for (const outro of [
+      "alcool-gas-natural",
+      "gas-metano",
+      "gasolina-gas-natural",
+      "eletrico-fonte-interna",
+      "eletrico-fonte-externa",
+      "alcool-gnv",
+      "diesel-eletrico",
+      "hibrido",
+      "gasolina-gas-natural-veicular",
+      "gasolina-alcool-gas-natural",
+      "hibrido-plug-in",
+      "gasolina-alcool-eletrico",
+      "gasolina-eletrico",
+      "eletricos",
+      "diesel",
+      "flex",
+      "gasolina",
+      "etanol",
+      "gnv",
     ]) {
+      expect(presetPorId("diesel-gnv")).not.toBe(presetPorId(outro));
+      expect(presetPorId(outro)).toBeDefined();
+    }
+    // Nenhum outro preset usa combustivel diesel-gas-natural-veicular.
+    const outros = PRESETS_MAPA.filter(
+      (x) =>
+        x.id !== "diesel-gnv" &&
+        x.selecao.dimensao?.dim === "combustivel" &&
+        x.selecao.dimensao?.valor === SLUG_DIESEL_GNV_PRESET,
+    );
+    expect(outros).toEqual([]);
+    // Mesma dimensão/categoria, mas métrica total: não casa.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "total",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+    // Mesma dimensão/categoria, mas outro tipo de veículo: não casa.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "AUTOMOVEL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+    // Outros combustíveis com preset próprio continuam casando com eles.
+    for (const [slug, id] of [
+      [SLUG_ALCOOL_GAS_NATURAL_PRESET, "alcool-gas-natural"],
+      [SLUG_GASOLINA_GAS_NATURAL_PRESET, "gasolina-gas-natural"],
+      [SLUG_ALCOOL_GNV_PRESET, "alcool-gnv"],
+      [SLUG_DIESEL_ELETRICO_PRESET, "diesel-eletrico"],
+      [SLUG_HIBRIDO_PRESET, "hibrido"],
+      [SLUG_GASOLINA_GNV_PRESET, "gasolina-gas-natural-veicular"],
+      [SLUG_FLEX_GNV_PRESET, "gasolina-alcool-gas-natural"],
+      [SLUG_HIBRIDO_PLUG_IN_PRESET, "hibrido-plug-in"],
+      [SLUG_GASOLINA_ALCOOL_ELETRICO_PRESET, "gasolina-alcool-eletrico"],
+      [SLUG_GASOLINA_ELETRICO_PRESET, "gasolina-eletrico"],
+      [SLUG_ELETRICO_PRESET, "eletricos"],
+      [SLUG_DIESEL_PRESET, "diesel"],
+      [SLUG_FLEX_PRESET, "flex"],
+      [SLUG_GASOLINA_PRESET, "gasolina"],
+      [SLUG_ETANOL_PRESET, "etanol"],
+      [SLUG_GNV_PRESET, "gnv"],
+    ] as const) {
+      expect(
+        presetAtivo({
+          selecao: {
+            tipo: "TOTAL",
+            metrica: "pct",
+            veiculo: null,
+            dimensao: { dim: "combustivel", valor: slug },
+          },
+          periodo: PERIODO_ATUAL,
+        }),
+      ).toBe(id);
+    }
+    // Híbrido diesel/elétrico tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "combustivel", valor: "diesel-eletrico" },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-eletrico");
+    // Álcool + GNV tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "alcool-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("alcool-gnv");
+    // Elétrico (fonte externa) tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "eletrico-fonte-externa",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("eletrico-fonte-externa");
+    // Elétrico (fonte interna) tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "eletrico-fonte-interna",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("eletrico-fonte-interna");
+    // Gasolina / gás natural tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "gasol-gas-natural-combustivel",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("gasolina-gas-natural");
+    // Gás metano tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "gas-metano",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("gas-metano");
+    // Álcool / gás natural tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "alcool-gas-natural-combustivel",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("alcool-gas-natural");
+    // Diesel + GNV tem preset próprio.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "combustivel",
+            valor: "diesel-gas-natural-veicular",
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("diesel-gnv");
+    // Outros híbridos e combinações com GNV sem preset próprio: não casam.
+    for (const slug of ["etanol-eletrico", "hibrido-gas-natural-veicular"]) {
       expect(
         presetAtivo({
           selecao: {

@@ -268,6 +268,13 @@ export const SLUG_GAS_METANO_PRESET = "gas-metano";
 export const SLUG_ALCOOL_GAS_NATURAL_PRESET = "alcool-gas-natural-combustivel";
 
 /**
+ * Categoria diesel + GNV em `dim/meta.json` → `combustivel`
+ * (`diesel-gas-natural-veicular`, “Diesel / Gás natural veicular (GNV)”).
+ * Mesmo alvo do cartão “Mais veículos diesel + GNV (%)” dos Destaques.
+ */
+export const SLUG_DIESEL_GNV_PRESET = "diesel-gas-natural-veicular";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -1257,6 +1264,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       dimensao: {
         dim: "combustivel",
         valor: SLUG_ALCOOL_GAS_NATURAL_PRESET,
+      },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "diesel-gnv",
+    rotulo: "Diesel + GNV (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "combustivel",
+        valor: SLUG_DIESEL_GNV_PRESET,
       },
     },
     periodo: PERIODO_ATUAL,
