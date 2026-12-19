@@ -172,6 +172,7 @@ function baseDestaques(
     marrom: [re("2611606", "Recife", "PE", 3.4)],
     laranja: [re("1302603", "Manaus", "AM", 2.8)],
     bege: [re("5208707", "Goiânia", "GO", 2.1)],
+    dourada: [re("3106200", "Belo Horizonte", "MG", 1.4)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     marcas: [],
     modelos: [],
@@ -1084,6 +1085,39 @@ describe("cartão PNG — busca textual", () => {
     expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "bege")).toBe(
       "quantos-carros-destaques-brasil-bege.png",
     );
+  });
+
+  it("busca dourada: bloco do cartão de veículos dourados", () => {
+    const corMapa = ler<MapaDim>("dim/mapa/cor.json");
+    const comCor = montarDestaques(dados, {
+      ...extras,
+      cor: {
+        mapa: corMapa,
+        categorias: dimMeta.dimensoes.cor.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comCor.dourada.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "dourada",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comCor,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "dourada",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "dourada"');
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais dourados (%)");
+    expect(cartao.blocos[0]!.cidade).toContain(comCor.dourada[0]!.nome);
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "dourada"),
+    ).toBe("quantos-carros-destaques-brasil-dourada.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
