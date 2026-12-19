@@ -119,6 +119,7 @@ export type IdCartaoDestaque =
   | "hibrido"
   | "diesel-eletrico"
   | "alcool-gas-natural-veicular"
+  | "eletrico-fonte-externa"
   | "alta-potencia"
   | "potencia-acima-500"
   | "potencia-301-500"
@@ -236,6 +237,11 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   { id: "diesel-eletrico", tema: "combustivel", secao: "evolucao" },
   {
     id: "alcool-gas-natural-veicular",
+    tema: "combustivel",
+    secao: "evolucao",
+  },
+  {
+    id: "eletrico-fonte-externa",
     tema: "combustivel",
     secao: "evolucao",
   },
@@ -788,6 +794,23 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "gnv etanol",
       "alcool gas natural",
       "álcool gás natural",
+      "combustivel",
+      "combustível",
+    ],
+  },
+  "eletrico-fonte-externa": {
+    titulo: "Mais veículos elétricos (fonte externa) (%)",
+    sinonimos: [
+      "eletrico fonte externa",
+      "elétrico fonte externa",
+      "fonte externa",
+      "eletricos fonte externa",
+      "elétricos fonte externa",
+      "eletrico tomada",
+      "elétrico tomada",
+      "eletrico puro",
+      "elétrico puro",
+      "bev",
       "combustivel",
       "combustível",
     ],
@@ -1403,6 +1426,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.dieselEletrico);
     case "alcool-gas-natural-veicular":
       return textoMunicipiosBusca(d.alcoolGnv);
+    case "eletrico-fonte-externa":
+      return textoMunicipiosBusca(d.eletricoFonteExterna);
     case "alta-potencia":
       return textoMunicipiosBusca(d.altaPotencia);
     case "potencia-acima-500":
@@ -1918,6 +1943,15 @@ export interface DestaquesCalculados {
    * `combustivel.json` dos elétricos (sem download extra).
    */
   alcoolGnv: RecordeMunicipio[];
+  /**
+   * Mais veículos elétricos (fonte externa) (%) — só a categoria
+   * `eletrico-fonte-externa` (≥ 50 mil hab.), distinta do agregado
+   * `eletricos` (elétricos e híbridos) e das outras categorias elétricas
+   * (fonte interna, híbridos). Denominador = frota total da dimensão
+   * combustível, igual a `alcoolGnv`. Reusa o mesmo `combustivel.json`
+   * dos elétricos (sem download extra).
+   */
+  eletricoFonteExterna: RecordeMunicipio[];
   /**
    * Mais veículos de alta potência (200+ cv, %) — soma de `201-300`,
    * `301-500` e `acima-500` (≥ 50 mil hab.). Denominador = frota total da
@@ -2557,6 +2591,18 @@ export const SLUGS_DIESEL_ELETRICO: readonly string[] = [SLUG_DIESEL_ELETRICO];
 export const SLUG_ALCOOL_GNV = "alcool-gas-natural-veicular";
 
 export const SLUGS_ALCOOL_GNV: readonly string[] = [SLUG_ALCOOL_GNV];
+
+/**
+ * Categoria elétrico (fonte externa) (`slug === "eletrico-fonte-externa"`,
+ * rótulo “Elétrico (fonte externa)”). Só essa categoria; o agregado
+ * `eletricos`, “Elétrico”, “Elétrico (fonte interna)” e os híbridos ficam
+ * de fora.
+ */
+export const SLUG_ELETRICO_FONTE_EXTERNA = "eletrico-fonte-externa";
+
+export const SLUGS_ELETRICO_FONTE_EXTERNA: readonly string[] = [
+  SLUG_ELETRICO_FONTE_EXTERNA,
+];
 
 const SET_DIESEL = new Set<string>(SLUGS_DIESEL);
 const SET_GNV = new Set<string>(SLUGS_GNV);
@@ -3871,6 +3917,18 @@ export function montarDestaques(
         )
       : [];
 
+  const eletricoFonteExterna =
+    extras.combustivel != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.combustivel.mapa,
+          extras.combustivel.categorias,
+          SLUGS_ELETRICO_FONTE_EXTERNA,
+          3,
+          f,
+        )
+      : [];
+
   const altaPotencia =
     extras.potencia != null
       ? topPorPctCombustivel(
@@ -4515,6 +4573,7 @@ export function montarDestaques(
     hibrido,
     dieselEletrico,
     alcoolGnv,
+    eletricoFonteExterna,
     altaPotencia,
     potenciaAcima500,
     potencia301a500,

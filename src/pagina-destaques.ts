@@ -102,6 +102,7 @@ import {
   SLUG_HIBRIDO,
   SLUG_DIESEL_ELETRICO,
   SLUG_ALCOOL_GNV,
+  SLUG_ELETRICO_FONTE_EXTERNA,
   SLUG_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
   SLUG_PRATA,
@@ -1619,6 +1620,26 @@ function htmlEvolucao(
         "Mais veículos álcool + GNV (%)",
         "Carregando o perfil de combustível…",
       );
+  const eletricoFonteExterna = combustivelPronto
+    ? cartaoPodio({
+        id: "eletrico-fonte-externa",
+        titulo: "Mais veículos elétricos (fonte externa) (%)",
+        linhas: d.eletricoFonteExterna,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria SENATRAN ELETRICO/FONTE EXTERNA (slug ${SLUG_ELETRICO_FONTE_EXTERNA}) — elétricos puros recarregáveis na tomada, distinta do agregado de elétricos e híbridos e das outras categorias elétricas. Dividida pela frota total da dimensão combustível.`,
+          notaPisoRecorte(d.eletricoFonteExterna, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "combustivel", SLUG_ELETRICO_FONTE_EXTERNA, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "eletrico-fonte-externa",
+        "Mais veículos elétricos (fonte externa) (%)",
+        "Carregando o perfil de combustível…",
+      );
   const altaPot = potenciaPronto
     ? cartaoPodio({
         id: "alta-potencia",
@@ -2590,6 +2611,7 @@ function htmlEvolucao(
     seTema(tema, "hibrido", hibrido) +
     seTema(tema, "diesel-eletrico", dieselEletrico) +
     seTema(tema, "alcool-gas-natural-veicular", alcoolGnv) +
+    seTema(tema, "eletrico-fonte-externa", eletricoFonteExterna) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "potencia-acima-500", potAcima500) +
     seTema(tema, "potencia-301-500", pot301a500) +

@@ -149,6 +149,7 @@ function baseDestaques(
     hibrido: [re("4106902", "Curitiba", "PR", 0.2)],
     dieselEletrico: [re("4106902", "Curitiba", "PR", 0.1)],
     alcoolGnv: [re("3304557", "Rio de Janeiro", "RJ", 0.5)],
+    eletricoFonteExterna: [re("3550308", "São Paulo", "SP", 0.3)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
