@@ -617,6 +617,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.etanolEletrico.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "etanol-eletrico",
+      linhasRecorde(
+        "Mais veículos etanol / elétrico (%)",
+        d.etanolEletrico,
+        "%",
+        pct,
+      ),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
