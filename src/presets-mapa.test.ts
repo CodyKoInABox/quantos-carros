@@ -6,6 +6,14 @@ import { DIMENSOES_MAPA, escreverSelecao, lerSelecao } from "./selecao";
 import type { Selecao } from "./selecao";
 import {
   MES_CRESCIMENTO_PRESET,
+  GRUPOS_PRESETS_MAPA,
+  contarPresetsPorGrupo,
+  filtrarPresetsMapa,
+  grupoDoPreset,
+  rotuloGrupoPreset,
+  textoBuscaPreset,
+  type GrupoPresetMapa,
+  type PresetMapa,
   PRESETS_MAPA,
   SLUG_ATE_20_PRESET,
   SLUG_1_EIXO_PRESET,
@@ -10952,5 +10960,243 @@ describe("presetAtivo", () => {
         periodo: { modo: "crescimento", de: "2015-12" },
       }),
     ).toBeNull();
+  });
+});
+
+describe("grupos e filtro dos presets do mapa", () => {
+  const GRUPOS: readonly GrupoPresetMapa[] = [
+    "geral",
+    "combustivel",
+    "cor",
+    "especie",
+    "restricao",
+    "potencia",
+    "eixos",
+  ];
+  const ids = (lista: readonly PresetMapa[]) => lista.map((p) => p.id);
+
+  it("GRUPOS_PRESETS_MAPA lista Todos + os 7 grupos com rótulos em português", () => {
+    expect(GRUPOS_PRESETS_MAPA.map((g) => g.id)).toEqual(["todos", ...GRUPOS]);
+    expect(GRUPOS_PRESETS_MAPA.map((g) => g.rotulo)).toEqual([
+      "Todos",
+      "Geral",
+      "Combustível",
+      "Cor",
+      "Espécie",
+      "Restrição",
+      "Potência",
+      "Eixos",
+    ]);
+  });
+
+  it("os 81 presets têm grupo válido coerente com selecao.dimensao?.dim", () => {
+    expect(PRESETS_MAPA).toHaveLength(81);
+    for (const p of PRESETS_MAPA) {
+      expect(GRUPOS, p.id).toContain(p.grupo);
+      const esperado = p.selecao.dimensao?.dim ?? "geral";
+      expect(p.grupo, p.id).toBe(esperado);
+      expect(grupoDoPreset(p), p.id).toBe(p.grupo);
+    }
+  });
+
+  it("presets sem dimensão SENATRAN ficam em geral", () => {
+    const gerais = PRESETS_MAPA.filter((p) => !p.selecao.dimensao).map(
+      (p) => p.id,
+    );
+    expect(gerais.length).toBeGreaterThan(0);
+    for (const id of gerais) {
+      expect(presetPorId(id)?.grupo, id).toBe("geral");
+    }
+    expect(presetPorId("frota-total")?.grupo).toBe("geral");
+    expect(presetPorId("crescimento")?.grupo).toBe("geral");
+  });
+
+  it("contarPresetsPorGrupo() soma 81 e cada grupo tem presets", () => {
+    const c = contarPresetsPorGrupo();
+    expect(c.todos).toBe(81);
+    expect(c.todos).toBe(PRESETS_MAPA.length);
+    let soma = 0;
+    for (const g of GRUPOS) {
+      expect(c[g], g).toBeGreaterThan(0);
+      expect(c[g], g).toBe(PRESETS_MAPA.filter((p) => p.grupo === g).length);
+      soma += c[g];
+    }
+    expect(soma).toBe(c.todos);
+    expect(c).toEqual({
+      todos: 81,
+      geral: 7,
+      combustivel: 26,
+      cor: 16,
+      especie: 7,
+      restricao: 10,
+      potencia: 10,
+      eixos: 5,
+    });
+  });
+
+  it("contarPresetsPorGrupo aceita uma lista própria", () => {
+    const sub = PRESETS_MAPA.filter((p) => p.grupo === "eixos");
+    expect(contarPresetsPorGrupo(sub)).toEqual({
+      todos: 5,
+      geral: 0,
+      combustivel: 0,
+      cor: 0,
+      especie: 0,
+      restricao: 0,
+      potencia: 0,
+      eixos: 5,
+    });
+    expect(contarPresetsPorGrupo([]).todos).toBe(0);
+  });
+
+  it("rotuloGrupoPreset devolve o rótulo do grupo", () => {
+    expect(rotuloGrupoPreset("todos")).toBe("Todos");
+    expect(rotuloGrupoPreset("combustivel")).toBe("Combustível");
+    expect(rotuloGrupoPreset("restricao")).toBe("Restrição");
+  });
+
+  describe("filtrarPresetsMapa", () => {
+    it("sem opções, grupo todos ou busca vazia devolve todos os presets", () => {
+      expect(filtrarPresetsMapa()).toEqual(PRESETS_MAPA);
+      expect(filtrarPresetsMapa({ grupo: "todos" })).toEqual(PRESETS_MAPA);
+      expect(filtrarPresetsMapa({ busca: "" })).toEqual(PRESETS_MAPA);
+      expect(filtrarPresetsMapa({ busca: "   " })).toEqual(PRESETS_MAPA);
+      expect(filtrarPresetsMapa({ grupo: "todos", busca: " " })).toEqual(
+        PRESETS_MAPA,
+      );
+    });
+
+    it("filtra por grupo mantendo a ordem original", () => {
+      for (const g of GRUPOS) {
+        const r = filtrarPresetsMapa({ grupo: g });
+        expect(r.length, g).toBeGreaterThan(0);
+        expect(r, g).toEqual(PRESETS_MAPA.filter((p) => p.grupo === g));
+        expect(
+          r.every((p) => p.grupo === g),
+          g,
+        ).toBe(true);
+      }
+      expect(ids(filtrarPresetsMapa({ grupo: "eixos" }))).toEqual([
+        "eixos-5-ou-mais",
+        "eixos-4",
+        "eixos-3",
+        "eixos-2",
+        "eixos-1",
+      ]);
+    });
+
+    it("busca ignora maiúsculas e acentos", () => {
+      const comAcento = ids(filtrarPresetsMapa({ busca: "potência" }));
+      expect(comAcento).toContain("alta-potencia");
+      expect(ids(filtrarPresetsMapa({ busca: "POTENCIA" }))).toEqual(comAcento);
+      expect(ids(filtrarPresetsMapa({ busca: "Potência" }))).toEqual(comAcento);
+
+      expect(ids(filtrarPresetsMapa({ busca: "onibus" }))).toEqual([
+        "onibus-pct",
+      ]);
+      expect(ids(filtrarPresetsMapa({ busca: "ÔNIBUS" }))).toEqual([
+        "onibus-pct",
+      ]);
+      expect(ids(filtrarPresetsMapa({ busca: "colecao" }))).toEqual([
+        "colecao",
+      ]);
+      expect(ids(filtrarPresetsMapa({ busca: "COLEÇÃO" }))).toEqual([
+        "colecao",
+      ]);
+      expect(ids(filtrarPresetsMapa({ busca: "  grena  " }))).toEqual([
+        "grena",
+      ]);
+    });
+
+    it("busca acha pelo id, pelo rótulo do grupo e pelo valor da dimensão", () => {
+      // id
+      expect(ids(filtrarPresetsMapa({ busca: "carros-por-mil" }))).toEqual([
+        "carros-por-mil",
+      ]);
+      // rótulo do grupo
+      expect(filtrarPresetsMapa({ busca: "espécie" })).toEqual(
+        filtrarPresetsMapa({ grupo: "especie" }),
+      );
+      expect(filtrarPresetsMapa({ busca: "RESTRICAO" })).toEqual(
+        filtrarPresetsMapa({ grupo: "restricao" }),
+      );
+      // valor da dimensão (slug SENATRAN)
+      expect(
+        ids(filtrarPresetsMapa({ busca: "alienacao fiduciaria" })),
+      ).toContain("financiados");
+      expect(
+        ids(filtrarPresetsMapa({ busca: "gas natural liquefeito" })),
+      ).toEqual(["gnl"]);
+    });
+
+    it("busca com vários termos exige que todos casem", () => {
+      expect(ids(filtrarPresetsMapa({ busca: "hibrido gnv" }))).toEqual([
+        "hibrido-gnv",
+      ]);
+      expect(ids(filtrarPresetsMapa({ busca: "HÍBRIDO   Flex" }))).toEqual([
+        "gasolina-alcool-eletrico",
+      ]);
+      expect(ids(filtrarPresetsMapa({ busca: "diesel eletrico" }))).toEqual([
+        "diesel-eletrico",
+      ]);
+      // termos em qualquer ordem
+      expect(ids(filtrarPresetsMapa({ busca: "gnv hibrido" }))).toEqual([
+        "hibrido-gnv",
+      ]);
+      // um termo que não existe zera o resultado
+      expect(filtrarPresetsMapa({ busca: "hibrido banana" })).toEqual([]);
+    });
+
+    it("combina grupo e busca", () => {
+      const r = filtrarPresetsMapa({ grupo: "combustivel", busca: "gnv" });
+      expect(r.length).toBeGreaterThan(0);
+      expect(r.every((p) => p.grupo === "combustivel")).toBe(true);
+      expect(ids(r)).toContain("gnv");
+      expect(ids(r)).toContain("hibrido-gnv");
+
+      // "eixos" casa pelo rótulo do grupo, mas o grupo cor não tem esses presets
+      expect(filtrarPresetsMapa({ grupo: "cor", busca: "eixos" })).toEqual([]);
+      expect(ids(filtrarPresetsMapa({ grupo: "eixos", busca: "4" }))).toContain(
+        "eixos-4",
+      );
+      expect(
+        filtrarPresetsMapa({ grupo: "geral", busca: "motos" }).map(
+          (p) => p.grupo,
+        ),
+      ).toEqual(["geral"]);
+    });
+
+    it("busca sem resultados devolve lista vazia", () => {
+      expect(filtrarPresetsMapa({ busca: "xyzzy" })).toEqual([]);
+      expect(
+        filtrarPresetsMapa({ grupo: "potencia", busca: "inexistente" }),
+      ).toEqual([]);
+    });
+
+    it("aceita uma lista própria de presets", () => {
+      const sub = PRESETS_MAPA.filter(
+        (p) => p.grupo === "cor" || p.grupo === "eixos",
+      );
+      expect(filtrarPresetsMapa({ presets: sub })).toEqual(sub);
+      expect(
+        filtrarPresetsMapa({ presets: sub, grupo: "eixos" }).every(
+          (p) => p.grupo === "eixos",
+        ),
+      ).toBe(true);
+      expect(filtrarPresetsMapa({ presets: sub, busca: "prata" })).toEqual(
+        sub.filter((p) => p.id === "prata"),
+      );
+    });
+  });
+
+  it("textoBuscaPreset junta rótulo, id, grupo e valor da dimensão normalizados", () => {
+    const p = presetPorId("gnl");
+    expect(p).toBeDefined();
+    if (!p) return;
+    const t = textoBuscaPreset(p);
+    expect(t).toContain("gnl");
+    expect(t).toContain("combustivel");
+    expect(t).toContain("gas natural liquefeito");
+    expect(t).toBe(t.toLowerCase());
   });
 });
