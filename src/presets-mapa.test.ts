@@ -8,6 +8,7 @@ import {
   MES_CRESCIMENTO_PRESET,
   PRESETS_MAPA,
   SLUG_301_500_PRESET,
+  SLUG_3_EIXOS_PRESET,
   SLUG_4_EIXOS_PRESET,
   SLUG_5_OU_MAIS_EIXOS_PRESET,
   SLUG_ACIMA_500_PRESET,
@@ -61,8 +62,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 45 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(45);
+  it("tem 46 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(46);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -111,6 +112,7 @@ describe("PRESETS_MAPA", () => {
       "corrida",
       "eixos-5-ou-mais",
       "eixos-4",
+      "eixos-3",
     ]);
     for (const p of PRESETS_MAPA) {
       expect(p.rotulo.trim().length).toBeGreaterThan(0);
@@ -1445,7 +1447,7 @@ describe("PRESETS_MAPA", () => {
 
     const ids = PRESETS_MAPA.map((x) => x.id);
     expect(ids.indexOf("eixos-5-ou-mais")).toBe(ids.indexOf("corrida") + 1);
-    expect(ids.indexOf("eixos-5-ou-mais")).toBe(ids.length - 2);
+    expect(ids.indexOf("eixos-5-ou-mais")).toBe(ids.length - 3);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=eixos");
@@ -1487,7 +1489,7 @@ describe("PRESETS_MAPA", () => {
 
     const ids = PRESETS_MAPA.map((x) => x.id);
     expect(ids.indexOf("eixos-4")).toBe(ids.indexOf("eixos-5-ou-mais") + 1);
-    expect(ids.indexOf("eixos-4")).toBe(ids.length - 1);
+    expect(ids.indexOf("eixos-4")).toBe(ids.length - 2);
 
     const qs = escreverSelecao(p.selecao);
     expect(qs).toContain("dim=eixos");
@@ -1501,6 +1503,48 @@ describe("PRESETS_MAPA", () => {
     expect(lida.metrica).toBe("pct");
     expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
       "eixos-4",
+    );
+  });
+
+  it("eixos-3 usa eixos + slug 3", () => {
+    expect(DIMENSOES_MAPA).toContain("eixos");
+    expect(metaDim.mapa).toContain("eixos");
+    expect(SLUG_3_EIXOS_PRESET).toBe("3");
+    const cats = metaDim.dimensoes.eixos?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_3_EIXOS_PRESET)).toBe(true);
+    const cat = cats.find((c) => c.slug === SLUG_3_EIXOS_PRESET)!;
+    expect(cat.rotulo).toBe("3 eixos");
+
+    const p = presetPorId("eixos-3")!;
+    expect(p.id).toBe("eixos-3");
+    expect(p.rotulo).toBe("3 eixos (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "eixos", valor: SLUG_3_EIXOS_PRESET },
+    });
+    expect(p.selecao.dimensao?.dim).toBe("eixos");
+    expect(p.selecao.dimensao?.valor).toBe("3");
+    expect(p.selecao.metrica).toBe("pct");
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const ids = PRESETS_MAPA.map((x) => x.id);
+    expect(ids.indexOf("eixos-3")).toBe(ids.indexOf("eixos-4") + 1);
+    expect(ids.indexOf("eixos-3")).toBe(ids.length - 1);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=eixos");
+    expect(qs).toContain(`valor=${SLUG_3_EIXOS_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "eixos",
+      valor: SLUG_3_EIXOS_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "eixos-3",
     );
   });
 });
@@ -2435,6 +2479,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("eixos-5-ou-mais")).not.toBe(presetPorId("tracao"));
     expect(presetPorId("eixos-5-ou-mais")).not.toBe(presetPorId("mistos"));
     expect(presetPorId("eixos-5-ou-mais")).not.toBe(presetPorId("eixos-4"));
+    expect(presetPorId("eixos-5-ou-mais")).not.toBe(presetPorId("eixos-3"));
     // Nenhum outro preset usa eixos 5 ou mais.
     const outros = PRESETS_MAPA.filter(
       (x) =>
@@ -2467,7 +2512,7 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("eixos-4");
-    // Faixa de eixos sem preset: não casa.
+    // Outra faixa de eixos com preset próprio: casa com eixos-3.
     expect(
       presetAtivo({
         selecao: {
@@ -2475,6 +2520,18 @@ describe("presetAtivo", () => {
           metrica: "pct",
           veiculo: null,
           dimensao: { dim: "eixos", valor: "3" },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("eixos-3");
+    // Faixa de eixos sem preset: não casa.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "eixos", valor: "2" },
         },
         periodo: PERIODO_ATUAL,
       }),
@@ -2499,6 +2556,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("eixos-4")).not.toBe(presetPorId("carga"));
     expect(presetPorId("eixos-4")).not.toBe(presetPorId("tracao"));
     expect(presetPorId("eixos-4")).not.toBe(presetPorId("mistos"));
+    expect(presetPorId("eixos-4")).not.toBe(presetPorId("eixos-3"));
     // Nenhum outro preset usa eixos 4.
     const outros = PRESETS_MAPA.filter(
       (x) =>
@@ -2531,7 +2589,7 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("eixos-5-ou-mais");
-    // Faixa de eixos sem preset: não casa.
+    // Outra faixa de eixos com preset próprio: casa com eixos-3.
     expect(
       presetAtivo({
         selecao: {
@@ -2539,6 +2597,94 @@ describe("presetAtivo", () => {
           metrica: "pct",
           veiculo: null,
           dimensao: { dim: "eixos", valor: "3" },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("eixos-3");
+    // Faixa de eixos sem preset: não casa.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "eixos", valor: "2" },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+  });
+
+  it("reconhece eixos-3 sem ambiguidade com outros presets", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "eixos", valor: SLUG_3_EIXOS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("eixos-3");
+    expect(presetPorId("eixos-3")?.id).toBe("eixos-3");
+    expect(presetPorId("eixos-3")).not.toBe(presetPorId("eixos-4"));
+    expect(presetPorId("eixos-3")).not.toBe(presetPorId("eixos-5-ou-mais"));
+    expect(presetPorId("eixos-3")).not.toBe(presetPorId("corrida"));
+    expect(presetPorId("eixos-3")).not.toBe(presetPorId("carga"));
+    expect(presetPorId("eixos-3")).not.toBe(presetPorId("tracao"));
+    expect(presetPorId("eixos-3")).not.toBe(presetPorId("mistos"));
+    // Nenhum outro preset usa eixos 3.
+    const outros = PRESETS_MAPA.filter(
+      (x) =>
+        x.id !== "eixos-3" &&
+        x.selecao.dimensao?.dim === "eixos" &&
+        x.selecao.dimensao?.valor === SLUG_3_EIXOS_PRESET,
+    );
+    expect(outros).toEqual([]);
+    // Mesma dimensão/categoria, mas métrica total: não casa.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "total",
+          veiculo: null,
+          dimensao: { dim: "eixos", valor: "3" },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+    // Outras faixas de eixos com preset próprio: casam com eixos-4 e eixos-5-ou-mais.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "eixos", valor: SLUG_4_EIXOS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("eixos-4");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "eixos", valor: SLUG_5_OU_MAIS_EIXOS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("eixos-5-ou-mais");
+    // Faixa de eixos sem preset: não casa.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "eixos", valor: "2" },
         },
         periodo: PERIODO_ATUAL,
       }),
@@ -2694,6 +2840,18 @@ describe("presetAtivo", () => {
           metrica: "pct",
           veiculo: null,
           dimensao: { dim: "cor", valor: "roxa" },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "eixos", valor: "2" },
         },
         periodo: PERIODO_ATUAL,
       }),
