@@ -180,6 +180,13 @@ export const SLUG_RESERVA_DE_DOMINIO_PRESET = "reserva-de-dominio";
 export const SLUG_PENHOR_PRESET = "penhor";
 
 /**
+ * Baixa de alienação por ordem judicial em `dim/meta.json` → `restricao`
+ * (`baixa-alienacao-por-ordem-judicial`).
+ */
+export const SLUG_BAIXA_ALIENACAO_JUDICIAL_PRESET =
+  "baixa-alienacao-por-ordem-judicial";
+
+/**
  * Cor branca em `dim/meta.json` → `cor` (`branca`).
  * Mesmo alvo do cartão “Mais veículos brancos (%)” dos Destaques.
  */
@@ -548,6 +555,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "restricao", valor: SLUG_PENHOR_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "baixa-alienacao-judicial",
+    rotulo: "Baixa alienação judicial (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "restricao",
+        valor: SLUG_BAIXA_ALIENACAO_JUDICIAL_PRESET,
+      },
     },
     periodo: PERIODO_ATUAL,
   },
