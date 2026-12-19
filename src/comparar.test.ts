@@ -25,7 +25,11 @@ import {
   ligarBotoesFavorito,
   rotuloAcessivelFavorito,
 } from "./favoritos";
-import { renderizarComparador } from "./pagina-comparar";
+import { htmlPerfilComparacao, renderizarComparador } from "./pagina-comparar";
+import { decodificarDimensoes } from "./dim";
+import type { DimensoesMunicipio, MetaDim, UfDim } from "./dim";
+import { formatarInteiro } from "./format";
+import { pct } from "./municipio-mm";
 import { lerRota } from "./rotas";
 import type { Dados } from "./dados";
 
@@ -546,5 +550,152 @@ describe("escopoRankingCidades", () => {
     expect(escopoRankingCidades(["SP", "PR"])).toEqual({});
     expect(escopoRankingCidades(["AM", "BA", "GO"])).toEqual({});
     expect(escopoRankingCidades([])).toEqual({});
+  });
+});
+
+describe("Perfil da frota do comparador de municípios (6 dimensões)", () => {
+  const metaDim = json<MetaDim>("dim/meta.json");
+  const dimsDe = (pares: [string, string][]) =>
+    pares.map(([uf, cod]) =>
+      decodificarDimensoes(
+        metaDim,
+        json<UfDim>(`dim/uf/${uf}.json`).municipios[cod],
+      ),
+    );
+  const cidades3 = [
+    { codigo: "3550308", nome: "São Paulo", uf: "SP", cor: "#000" },
+    { codigo: "3304557", nome: "Rio de Janeiro", uf: "RJ", cor: "#111" },
+    { codigo: "3106200", nome: "Belo Horizonte", uf: "MG", cor: "#222" },
+  ];
+  const pares3: [string, string][] = [
+    ["SP", "3550308"],
+    ["RJ", "3304557"],
+    ["MG", "3106200"],
+  ];
+  /** Recorta o HTML de uma tabela do perfil pelo título da primeira coluna. */
+  const tabelaDe = (html: string, titulo: string) => {
+    const ini = html.indexOf(`<th scope="col">${titulo}</th>`);
+    expect(ini, titulo).toBeGreaterThanOrEqual(0);
+    return html.slice(ini, html.indexOf("</table>", ini));
+  };
+  const rotulosLinhas = (tabela: string) =>
+    [...tabela.matchAll(/<th scope="row">([^<]*)<\/th>/g)].map((m) => m[1]!);
+
+  it("mostra as 6 tabelas com dados reais", () => {
+    const h = htmlPerfilComparacao(metaDim, cidades3, dimsDe(pares3));
+    expect(h).toContain("<h3>Perfil da frota</h3>");
+    expect(h).not.toContain("Perfil da frota: combustível e cor");
+    for (const t of [
+      "Combustível",
+      "Cor",
+      "Potência",
+      "Espécie",
+      "Eixos",
+      "Restrições",
+    ])
+      expect(rotulosLinhas(tabelaDe(h, t)).length, t).toBeGreaterThan(0);
+    expect(rotulosLinhas(tabelaDe(h, "Combustível"))).toEqual([
+      "Flex (álcool/gasolina)",
+      "Gasolina",
+      "Diesel",
+      "Elétrico / híbrido",
+      "Álcool",
+    ]);
+    expect(rotulosLinhas(tabelaDe(h, "Cor"))).toEqual([
+      "1ª cor",
+      "2ª cor",
+      "3ª cor",
+    ]);
+    expect(h).toContain(
+      "Potência em cv. A cilindrada não está nos dados abertos usados aqui.",
+    );
+    expect(rotulosLinhas(tabelaDe(h, "Espécie"))[0]).toBe("Passageiro");
+  });
+
+  it("mantém a ordem original de Potência e Eixos (com Não informado)", () => {
+    const h = htmlPerfilComparacao(metaDim, cidades3, dimsDe(pares3));
+    const ordemMeta = (dim: string) =>
+      metaDim.dimensoes[dim]!.categorias!.map((c) => c.rotulo);
+    expect(rotulosLinhas(tabelaDe(h, "Potência"))).toEqual(
+      ordemMeta("potencia"),
+    );
+    expect(rotulosLinhas(tabelaDe(h, "Eixos"))).toEqual(ordemMeta("eixos"));
+    expect(rotulosLinhas(tabelaDe(h, "Eixos"))[0]).toBe("Não informado");
+  });
+
+  it("oculta linhas de Potência/Eixos zeradas em todos os municípios", () => {
+    const pot = metaDim.dimensoes.potencia!.categorias!;
+    const eix = metaDim.dimensoes.eixos!.categorias!;
+    const dims: DimensoesMunicipio[] = [0, 1].map((k) => ({
+      categorias: {
+        potencia: new Map(pot.map((c, i) => [c.slug, i === 2 ? 10 + k : 0])),
+        eixos: new Map(
+          eix.map((c) => [c.slug, c.slug === "2" ? 5 : c.slug === "3" ? k : 0]),
+        ),
+      },
+      anos: {},
+    }));
+    const h = htmlPerfilComparacao(metaDim, cidades3.slice(0, 2), dims);
+    expect(rotulosLinhas(tabelaDe(h, "Potência"))).toEqual([pot[2]!.rotulo]);
+    expect(rotulosLinhas(tabelaDe(h, "Eixos"))).toEqual(["2 eixos", "3 eixos"]);
+  });
+
+  it("Restrições: exclui Sem restrição, limita a 8 e usa a frota total como base", () => {
+    const h = htmlPerfilComparacao(metaDim, cidades3, dimsDe(pares3));
+    const t = tabelaDe(h, "Restrições");
+    const rotulos = rotulosLinhas(t);
+    expect(rotulos).not.toContain("Sem restrição");
+    expect(rotulos.length).toBeLessThanOrEqual(8);
+    expect(rotulos[0]).toBe("Alienação fiduciária");
+    // São Paulo: 1.842.398 com alienação fiduciária / 10.174.434 veículos.
+    const linha = t.slice(t.indexOf("Alienação fiduciária"));
+    const sp = linha.slice(0, linha.indexOf("</tr>"));
+    const esperado = pct((1842398 / 10174434) * 100, 100);
+    expect(sp).toContain(`${esperado} <span class="cmp-tipo-qtd">`);
+    expect(sp).toContain(formatarInteiro(1842398));
+    expect(h).toContain(
+      'Um veículo pode ter mais de uma restrição. As porcentagens usam a frota de cada cidade como base; "Sem restrição" não é mostrada.',
+    );
+  });
+
+  it("destaca a maior participação em cada linha das novas tabelas", () => {
+    const h = htmlPerfilComparacao(metaDim, cidades3, dimsDe(pares3));
+    for (const nome of ["Potência", "Espécie", "Eixos", "Restrições"]) {
+      const t = tabelaDe(h, nome);
+      expect(t, nome).toContain("cmp-lider");
+      for (const linha of t.split("<tr>").slice(2)) {
+        const lids = linha.match(/cmp-lider/g)?.length ?? 0;
+        expect(lids, nome).toBeLessThanOrEqual(1);
+      }
+    }
+    // Passageiro: RJ tem a maior participação entre as três.
+    const esp = tabelaDe(h, "Espécie");
+    const linha = esp.slice(esp.indexOf("Passageiro"));
+    const celulas = linha.slice(0, linha.indexOf("</tr>")).split("<td");
+    expect(celulas[2]).toContain("cmp-lider");
+    expect(celulas[1]).not.toContain("cmp-lider");
+  });
+
+  it("mostra – para município sem dados de perfil", () => {
+    const dims = [...dimsDe(pares3.slice(0, 1)), null];
+    const h = htmlPerfilComparacao(metaDim, cidades3.slice(0, 2), dims);
+    for (const nome of [
+      "Combustível",
+      "Potência",
+      "Espécie",
+      "Eixos",
+      "Restrições",
+    ]) {
+      const t = tabelaDe(h, nome);
+      expect(t, nome).toMatch(/data-rotulo="Rio de Janeiro">–<\/td>/);
+      expect(t, nome).not.toContain("cmp-lider");
+    }
+    const todos = htmlPerfilComparacao(metaDim, cidades3.slice(0, 2), [
+      null,
+      null,
+    ]);
+    expect(todos).toContain("<h3>Perfil da frota</h3>");
+    for (const nome of ["Potência", "Espécie", "Eixos", "Restrições"])
+      expect(rotulosLinhas(tabelaDe(todos, nome)), nome).toEqual([]);
   });
 });
