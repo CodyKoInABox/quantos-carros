@@ -510,6 +510,13 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.alcoolGnv.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "alcool-gas-natural-veicular",
+      linhasRecorde("Mais veículos álcool + GNV (%)", d.alcoolGnv, "%", pct),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
