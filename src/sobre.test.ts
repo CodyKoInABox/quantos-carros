@@ -642,7 +642,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, carga, mistos, tração, especiais, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, leasing, administrativa, reserva de domínio, penhor, brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, corrida e pesados em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, carga, mistos, tração, especiais, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, leasing, administrativa, reserva de domínio, penhor, brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, laranjas, beges, dourados, corrida e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
     expect(html).toContain("Mais veículos flex (%)");
@@ -677,6 +677,9 @@ describe("página sobre", () => {
     expect(html).toContain("Mais veículos com penhor (%)");
     expect(html).toContain("Mais veículos de corrida (%)");
     expect(html).toContain("Mais veículos marrons (%)");
+    expect(html).toContain("Mais veículos laranjas (%)");
+    expect(html).toContain("Mais veículos beges (%)");
+    expect(html).toContain("Mais veículos dourados (%)");
     expect(html).toContain("tema perfil-restricoes");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
   });
@@ -809,7 +812,7 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos <kbd>f</kbd> e <kbd>Esc</kbd>");
   });
 
-  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Benefício tributário, Leasing, Administrativa, Reserva de domínio, Penhor, Brancos, Pretos, Prata, Vermelhos, Cinza, Azuis, Verdes, Amarelos, Marrons, Carga, Mistos, Tração, Especiais, Corrida, 5+ eixos e potência > 500 cv / 301–500 cv no mapa (41 no total)", () => {
+  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Benefício tributário, Leasing, Administrativa, Reserva de domínio, Penhor, Brancos, Pretos, Prata, Vermelhos, Cinza, Azuis, Verdes, Amarelos, Marrons, Laranjas, Beges, Dourados, Carga, Mistos, Tração, Especiais, Corrida, 5+ eixos, 4 eixos, 3 eixos e potência > 500 cv / 301–500 cv no mapa (46 no total)", () => {
     expect(html).toContain("Diesel (% da frota)");
     expect(html).toContain("Alta potência (200+ cv)");
     expect(html).toContain("> 500 cv (%)");
@@ -837,14 +840,20 @@ describe("página sobre", () => {
     expect(html).toContain("Verdes (%)");
     expect(html).toContain("Amarelos (%)");
     expect(html).toContain("Marrons (%)");
+    expect(html).toContain("Laranjas (%)");
+    expect(html).toContain("Beges (%)");
+    expect(html).toContain("Dourados (%)");
     expect(html).toContain("Carga (%)");
     expect(html).toContain("Mistos (%)");
     expect(html).toContain("Tração (%)");
     expect(html).toContain("Especiais (%)");
     expect(html).toContain("Corrida (%)");
     expect(html).toContain("5+ eixos (%)");
-    expect(html).toContain("41 no total");
+    expect(html).toContain("4 eixos (%)");
+    expect(html).toContain("3 eixos (%)");
+    expect(html).toContain("46 no total");
     expect(html).toContain("validados contra dim/meta.json");
+    expect(html).not.toContain("41 no total");
     expect(html).not.toContain("35 no total");
     expect(html).not.toContain("31 no total");
     expect(html).not.toContain("27 no total");
