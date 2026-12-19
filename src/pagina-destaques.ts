@@ -110,6 +110,7 @@ import {
   SLUG_GASOGENIO,
   SLUG_GNL,
   SLUG_DIESEL_GAS_NATURAL,
+  SLUG_CELULA_COMBUSTIVEL,
   SLUG_GAS_METANO,
   SLUG_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -1808,6 +1809,26 @@ function htmlEvolucao(
         "Mais veículos diesel / gás natural (%)",
         "Carregando o perfil de combustível…",
       );
+  const celulaCombustivel = combustivelPronto
+    ? cartaoPodio({
+        id: "celula-combustivel",
+        titulo: "Mais veículos a célula de combustível (%)",
+        linhas: d.celulaCombustivel,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria SENATRAN CELULA COMBUSTIVEL (slug ${SLUG_CELULA_COMBUSTIVEL}) — veículos a célula de combustível. Dividida pela frota total da dimensão combustível.`,
+          notaPisoRecorte(d.celulaCombustivel, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "combustivel", SLUG_CELULA_COMBUSTIVEL, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "celula-combustivel",
+        "Mais veículos a célula de combustível (%)",
+        "Carregando o perfil de combustível…",
+      );
   const altaPot = potenciaPronto
     ? cartaoPodio({
         id: "alta-potencia",
@@ -2788,6 +2809,7 @@ function htmlEvolucao(
     seTema(tema, "gasogenio", gasogenio) +
     seTema(tema, "gas-natural-liquefeito", gnl) +
     seTema(tema, "diesel-gas-natural-combustivel", dieselGasNatural) +
+    seTema(tema, "celula-combustivel", celulaCombustivel) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "potencia-acima-500", potAcima500) +
     seTema(tema, "potencia-301-500", pot301a500) +
