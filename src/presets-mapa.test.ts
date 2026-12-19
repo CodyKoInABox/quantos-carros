@@ -17,6 +17,7 @@ import {
   SLUG_AMARELOS_PRESET,
   SLUG_ARRENDAMENTO_PRESET,
   SLUG_AZUIS_PRESET,
+  SLUG_BAIXA_ALIENACAO_JUDICIAL_PRESET,
   SLUG_BEGES_PRESET,
   SLUG_BENEFICIO_TRIBUTARIO_PRESET,
   SLUG_BRANCOS_PRESET,
@@ -67,8 +68,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 51 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(51);
+  it("tem 52 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(52);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -98,6 +99,7 @@ describe("PRESETS_MAPA", () => {
       "administrativa",
       "reserva-de-dominio",
       "penhor",
+      "baixa-alienacao-judicial",
       "brancos",
       "pretos",
       "prata",
@@ -827,6 +829,54 @@ describe("PRESETS_MAPA", () => {
     expect(lida.metrica).toBe("pct");
     expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
       "penhor",
+    );
+  });
+
+  it("baixa-alienacao-judicial usa restricao + slug baixa-alienacao-por-ordem-judicial", () => {
+    expect(DIMENSOES_MAPA).toContain("restricao");
+    expect(metaDim.mapa).toContain("restricao");
+    expect(SLUG_BAIXA_ALIENACAO_JUDICIAL_PRESET).toBe(
+      "baixa-alienacao-por-ordem-judicial",
+    );
+    const cats = metaDim.dimensoes.restricao?.categorias ?? [];
+    expect(
+      cats.some((c) => c.slug === SLUG_BAIXA_ALIENACAO_JUDICIAL_PRESET),
+    ).toBe(true);
+    const baixa = cats.find(
+      (c) => c.slug === SLUG_BAIXA_ALIENACAO_JUDICIAL_PRESET,
+    )!;
+    expect(baixa.rotulo).toBe("Baixa de alienação por ordem judicial");
+
+    const p = presetPorId("baixa-alienacao-judicial")!;
+    expect(p.rotulo).toBe("Baixa alienação judicial (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "restricao",
+        valor: SLUG_BAIXA_ALIENACAO_JUDICIAL_PRESET,
+      },
+    });
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const ids = PRESETS_MAPA.map((x) => x.id);
+    expect(ids.indexOf("baixa-alienacao-judicial")).toBe(
+      ids.indexOf("penhor") + 1,
+    );
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=restricao");
+    expect(qs).toContain(`valor=${SLUG_BAIXA_ALIENACAO_JUDICIAL_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "restricao",
+      valor: SLUG_BAIXA_ALIENACAO_JUDICIAL_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "baixa-alienacao-judicial",
     );
   });
 
@@ -2096,6 +2146,59 @@ describe("presetAtivo", () => {
     expect(presetPorId("penhor")).not.toBe(presetPorId("leasing"));
     expect(presetPorId("penhor")).not.toBe(presetPorId("administrativa"));
     expect(presetPorId("penhor")).not.toBe(presetPorId("reserva-de-dominio"));
+    expect(presetPorId("penhor")).not.toBe(
+      presetPorId("baixa-alienacao-judicial"),
+    );
+  });
+
+  it("reconhece baixa-alienacao-judicial sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: {
+            dim: "restricao",
+            valor: SLUG_BAIXA_ALIENACAO_JUDICIAL_PRESET,
+          },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("baixa-alienacao-judicial");
+    expect(presetPorId("baixa-alienacao-judicial")?.id).toBe(
+      "baixa-alienacao-judicial",
+    );
+    expect(presetPorId("baixa-alienacao-judicial")).not.toBe(
+      presetPorId("financiados"),
+    );
+    expect(presetPorId("baixa-alienacao-judicial")).not.toBe(
+      presetPorId("judicial"),
+    );
+    expect(presetPorId("baixa-alienacao-judicial")).not.toBe(
+      presetPorId("roubo-furto"),
+    );
+    expect(presetPorId("baixa-alienacao-judicial")).not.toBe(
+      presetPorId("sem-restricao"),
+    );
+    expect(presetPorId("baixa-alienacao-judicial")).not.toBe(
+      presetPorId("beneficio-tributario"),
+    );
+    expect(presetPorId("baixa-alienacao-judicial")).not.toBe(
+      presetPorId("leasing"),
+    );
+    expect(presetPorId("baixa-alienacao-judicial")).not.toBe(
+      presetPorId("administrativa"),
+    );
+    expect(presetPorId("baixa-alienacao-judicial")).not.toBe(
+      presetPorId("reserva-de-dominio"),
+    );
+    expect(presetPorId("baixa-alienacao-judicial")).not.toBe(
+      presetPorId("penhor"),
+    );
+    expect(presetPorId("baixa-alienacao-judicial")).not.toBe(
+      presetPorId("frota-total"),
+    );
   });
 
   it("reconhece brancos e pretos sem ambiguidade", () => {
@@ -3269,8 +3372,8 @@ describe("presetAtivo", () => {
           metrica: "pct",
           veiculo: null,
           dimensao: {
-            dim: "restricao",
-            valor: "baixa-alienacao-por-ordem-judicial",
+            dim: "cor",
+            valor: "sem-informacao",
           },
         },
         periodo: PERIODO_ATUAL,
