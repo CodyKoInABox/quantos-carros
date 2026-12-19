@@ -2674,6 +2674,64 @@ describe("cartão PNG — busca textual", () => {
     );
   });
 
+  it("busca fonte interna: bloco do cartão elétrico (fonte interna)", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.eletricoFonteInterna.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "fonte interna",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "fonte interna",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais elétricos fonte interna (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.eletricoFonteInterna[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "fonte interna"),
+    ).toBe("quantos-carros-destaques-brasil-fonte-interna.png");
+  });
+
+  it("busca bateria interna: bloco do cartão elétrico (fonte interna)", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.eletricoFonteInterna.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "bateria interna",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "bateria interna",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais elétricos fonte interna (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.eletricoFonteInterna[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "bateria interna"),
+    ).toBe("quantos-carros-destaques-brasil-bateria-interna.png");
+  });
+
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
     const cartao = montarDadosCartaoDestaques(
       tituloCartaoDestaques(
