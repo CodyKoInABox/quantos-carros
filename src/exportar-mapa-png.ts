@@ -4,6 +4,10 @@
  * Carregado sob demanda no clique em "Salvar imagem".
  */
 
+import { periodoCurto, slug } from "./png-texto";
+
+export { periodoCurto, slug };
+
 export type TemaExportacao = "claro" | "escuro";
 
 export interface ItemLegenda {
@@ -67,12 +71,6 @@ export function lerEscopo(avisoFoco: HTMLElement | null): string {
   return rotulo || "Brasil";
 }
 
-/** "outubro de 2026" → "out/2026"; "dez/2013 → out/2026" fica como está. */
-export function periodoCurto(nota: string): string {
-  const m = /^([\p{L}]{3})[\p{L}]* de (\d{4})$/u.exec(nota.trim());
-  return m ? `${m[1]!.toLowerCase()}/${m[2]}` : nota.trim();
-}
-
 /** Subtítulo: "Brasil · out/2026", "São Paulo · dez/2020" etc. */
 export function montarSubtitulo(escopo: string, notaPeriodo: string): string {
   return [escopo.trim() || "Brasil", periodoCurto(notaPeriodo)]
@@ -83,18 +81,6 @@ export function montarSubtitulo(escopo: string, notaPeriodo: string): string {
 export function textoFonte(mesReferencia: string): string {
   const mes = periodoCurto(mesReferencia);
   return `Fonte: SENATRAN${mes ? ` (${mes})` : ""} · IBGE · ${SITE}`;
-}
-
-/** Trecho de nome de arquivo: sem acentos, minúsculas, separado por hífens. */
-export function slug(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/%/g, " pct ")
-    .replace(/→/g, " a ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
 }
 
 /** "quantos-carros-mapa-<título>-<recorte>-<período>.png". */
