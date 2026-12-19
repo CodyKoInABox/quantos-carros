@@ -3,6 +3,11 @@ import {
   botaoCopiarResumo,
   conectarCopiarResumo,
   gerarResumoFavoritas,
+  resumoTextoSelecaoMapa,
+  TEXTO_RESUMO_COPIADO,
+  type ItemResumoFavorita,
+} from "./copiar-resumo";
+import {
   resumoTextoBrasil,
   resumoTextoComparacaoFrota,
   resumoTextoComparacaoTerritorial,
@@ -11,11 +16,8 @@ import {
   resumoTextoModelo,
   resumoTextoMunicipio,
   resumoTextoRanking,
-  resumoTextoSelecaoMapa,
   resumoTextoTerritorio,
-  TEXTO_RESUMO_COPIADO,
-  type ItemResumoFavorita,
-} from "./copiar-resumo";
+} from "./copiar-resumo-paginas";
 import { resumoTextoDestaques } from "./copiar-resumo-destaques";
 import { TEXTO_FALHOU } from "./copiar-link";
 

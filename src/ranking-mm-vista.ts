@@ -10,8 +10,8 @@ import {
   limparCacheCartaoRanking,
   montarDadosCartaoRankingMM,
 } from "./cartao-ranking-dados";
-import { resumoTextoRanking } from "./copiar-resumo";
-import type { ItemResumoRanking } from "./copiar-resumo";
+import { resumoTextoRanking } from "./copiar-resumo-paginas";
+import type { ItemResumoRanking } from "./copiar-resumo-paginas";
 import { formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import { botaoMarcaAleatoria, sortearMarcaAleatoria } from "./marca-aleatoria";
