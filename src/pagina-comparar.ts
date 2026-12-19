@@ -83,8 +83,13 @@ import {
   resumirAnos,
   somarPorMarca,
 } from "./mm";
-import { carregarMetaDim, carregarUfDim, decodificarDimensoes } from "./dim";
-import type { DimensoesMunicipio } from "./dim";
+import {
+  carregarMetaDim,
+  carregarUfDim,
+  decodificarDimensoes,
+  soma,
+} from "./dim";
+import type { DimensoesMunicipio, MetaDim } from "./dim";
 import { abasComparar, renderizarComparadorMM } from "./pagina-comparar-mm";
 import type { AbaComparar } from "./comparar-mm-rotas";
 
@@ -939,7 +944,191 @@ async function preencherMarcas(raiz: HTMLElement, cs: Cidade[]): Promise<void> {
   }
 }
 
-// ---------- combustível e cor ----------
+// ---------- perfil da frota ----------
+
+const TITULO_PERFIL = "Perfil da frota";
+
+/** Valor de uma categoria de uma dimensão de um município (0 sem dados ou ausente). */
+function qtdDim(
+  d: DimensoesMunicipio | null,
+  dim: string,
+  slug: string,
+): number {
+  return d?.categorias[dim]?.get(slug) ?? 0;
+}
+
+/**
+ * Categorias de uma dimensão lado a lado entre os municípios comparados.
+ * `ordemOriginal`: mantém a ordem do meta (senão ordena pela soma das quantidades,
+ * maior primeiro). Linhas zeradas em todos os municípios são ocultadas.
+ * `base`: "dimensao" usa a soma da própria dimensão de cada município;
+ * "frota" usa a frota total de cada município.
+ */
+function categoriasComparadas(
+  meta: MetaDim,
+  dim: string,
+  dims: (DimensoesMunicipio | null)[],
+  opcoes: {
+    excluir?: string[];
+    n?: number;
+    ordemOriginal?: boolean;
+    base?: "dimensao" | "frota";
+  } = {},
+): { slug: string; rotulo: string }[] {
+  const excluir = opcoes.excluir ?? [];
+  let cats = (meta.dimensoes[dim]?.categorias ?? []).filter(
+    (c) => !excluir.includes(c.slug),
+  );
+  cats = cats.filter((c) => dims.some((d) => qtdDim(d, dim, c.slug) > 0));
+  if (!opcoes.ordemOriginal) {
+    const total = (slug: string) =>
+      dims.reduce((a, d) => a + qtdDim(d, dim, slug), 0);
+    cats = [...cats].sort(
+      (a, b) =>
+        total(b.slug) - total(a.slug) ||
+        a.rotulo.localeCompare(b.rotulo, "pt-BR"),
+    );
+  }
+  return cats.slice(0, opcoes.n ?? cats.length);
+}
+
+/**
+ * HTML da seção "Perfil da frota" do comparador de municípios: Combustível e Cor
+ * (como antes) e, em seguida, Potência, Espécie, Eixos e Restrições.
+ */
+export function htmlPerfilComparacao(
+  meta: MetaDim,
+  cs: readonly { nome: string }[],
+  dims: (DimensoesMunicipio | null)[],
+): string {
+  const linhaPct = (
+    rotulo: string,
+    vals: ({ qtd: number; pct: number | null } | undefined)[],
+  ) => {
+    const lid = new Set(lideres(vals.map((v) => v?.pct ?? null)));
+    return (
+      `<tr><th scope="row">${esc(rotulo)}</th>` +
+      vals
+        .map((v, i) =>
+          celulaLider(
+            "num",
+            cs[i]!.nome,
+            v
+              ? `${pctTxt(v.pct)} <span class="cmp-tipo-qtd">${formatarInteiro(v.qtd)}</span>`
+              : "–",
+            lid.has(i),
+          ),
+        )
+        .join("") +
+      "</tr>"
+    );
+  };
+  const comb = dims.map((d) => gruposCombustivel(d?.categorias.combustivel));
+  const linhasComb = GRUPOS_ROTULOS.map((rotulo, g) =>
+    linhaPct(
+      rotulo,
+      comb.map((c, k) => (dims[k] ? c[g] : undefined)),
+    ),
+  ).join("");
+  const cores = dims.map((d) => {
+    const m = d?.categorias.cor;
+    if (!m) return [];
+    const cats = meta.dimensoes.cor?.categorias ?? [];
+    const total = [...m.values()].reduce((a, b) => a + b, 0);
+    return topItens(
+      cats
+        .filter((c) => !["sem-informacao", "nao-identificado"].includes(c.slug))
+        .map((c) => ({
+          chave: c.slug,
+          rotulo: c.rotulo,
+          qtd: m.get(c.slug) ?? 0,
+        })),
+      total,
+      3,
+    );
+  });
+  const linhasCor = [0, 1, 2]
+    .map(
+      (k) =>
+        `<tr><th scope="row">${k + 1}ª cor</th>` +
+        cores
+          .map((t, i) => {
+            const it = t[k];
+            return `<td class="cmp-top" data-rotulo="${esc(cs[i]!.nome)}">${
+              it
+                ? `${esc(it.rotulo)}<span class="cmp-top-pct">${pctTxt(it.pct)}</span>`
+                : "–"
+            }</td>`;
+          })
+          .join("") +
+        "</tr>",
+    )
+    .join("");
+
+  // Frota total de cada município: soma de uma dimensão que conta cada veículo
+  // uma vez (combustível; se faltar, espécie ou potência).
+  const frotaTotal = (d: DimensoesMunicipio | null): number => {
+    if (!d) return 0;
+    for (const dim of ["combustivel", "especie", "potencia"]) {
+      const m = d.categorias[dim];
+      if (m) return soma(m.values());
+    }
+    return 0;
+  };
+  const tabelaDim = (
+    titulo: string,
+    dim: string,
+    opcoes: Parameters<typeof categoriasComparadas>[3] = {},
+    nota = "",
+  ) => {
+    const cats = categoriasComparadas(meta, dim, dims, opcoes);
+    const linhas = cats
+      .map((c) =>
+        linhaPct(
+          c.rotulo,
+          dims.map((d) => {
+            const m = d?.categorias[dim];
+            if (!d || !m) return undefined;
+            const qtd = m.get(c.slug) ?? 0;
+            const total =
+              opcoes.base === "frota" ? frotaTotal(d) : soma(m.values());
+            return { qtd, pct: total > 0 ? (qtd / total) * 100 : null };
+          }),
+        ),
+      )
+      .join("");
+    return (
+      tabela(titulo, cs as Cidade[], linhas) +
+      (nota ? `<p class="nota">${nota}</p>` : "")
+    );
+  };
+  const espaco = `<div class="cmp-espaco"></div>`;
+  return (
+    `<section class="secao"><h3>${TITULO_PERFIL}</h3>` +
+    tabela("Combustível", cs as Cidade[], linhasComb) +
+    espaco +
+    tabela("Cor", cs as Cidade[], linhasCor) +
+    espaco +
+    tabelaDim("Potência", "potencia", { ordemOriginal: true }, NOTA_POTENCIA) +
+    espaco +
+    tabelaDim("Espécie", "especie", { n: 10 }) +
+    espaco +
+    tabelaDim("Eixos", "eixos", { ordemOriginal: true }) +
+    espaco +
+    tabelaDim(
+      "Restrições",
+      "restricao",
+      { excluir: ["sem-restricao"], n: 8, base: "frota" },
+      NOTA_RESTRICOES,
+    ) +
+    `<p class="nota">% da frota da cidade e quantidade (${esc(formatarMes(meta.mes))}). Elétrico / híbrido soma todas as combinações com eletricidade. Em destaque, a maior participação.</p></section>`
+  );
+}
+
+const NOTA_POTENCIA =
+  "Potência em cv. A cilindrada não está nos dados abertos usados aqui.";
+const NOTA_RESTRICOES =
+  'Um veículo pode ter mais de uma restrição. As porcentagens usam a frota de cada cidade como base; "Sem restrição" não é mostrada.';
 
 async function preencherPerfil(raiz: HTMLElement, cs: Cidade[]): Promise<void> {
   const el = raiz.querySelector<HTMLElement>(".cmp-perfil");
@@ -954,82 +1143,12 @@ async function preencherPerfil(raiz: HTMLElement, cs: Cidade[]): Promise<void> {
     const dims: (DimensoesMunicipio | null)[] = cs.map((c) =>
       decodificarDimensoes(meta, arqs[ufs.indexOf(c.uf)]!.municipios[c.codigo]),
     );
-    const linhaPct = (
-      rotulo: string,
-      vals: ({ qtd: number; pct: number | null } | undefined)[],
-    ) => {
-      const lid = new Set(lideres(vals.map((v) => v?.pct ?? null)));
-      return (
-        `<tr><th scope="row">${esc(rotulo)}</th>` +
-        vals
-          .map((v, i) =>
-            celulaLider(
-              "num",
-              cs[i]!.nome,
-              v
-                ? `${pctTxt(v.pct)} <span class="cmp-tipo-qtd">${formatarInteiro(v.qtd)}</span>`
-                : "–",
-              lid.has(i),
-            ),
-          )
-          .join("") +
-        "</tr>"
-      );
-    };
-    const comb = dims.map((d) => gruposCombustivel(d?.categorias.combustivel));
-    const linhasComb = GRUPOS_ROTULOS.map((rotulo, g) =>
-      linhaPct(
-        rotulo,
-        comb.map((c, k) => (dims[k] ? c[g] : undefined)),
-      ),
-    ).join("");
-    const cores = dims.map((d) => {
-      const m = d?.categorias.cor;
-      if (!m) return [];
-      const cats = meta.dimensoes.cor?.categorias ?? [];
-      const total = [...m.values()].reduce((a, b) => a + b, 0);
-      return topItens(
-        cats
-          .filter(
-            (c) => !["sem-informacao", "nao-identificado"].includes(c.slug),
-          )
-          .map((c) => ({
-            chave: c.slug,
-            rotulo: c.rotulo,
-            qtd: m.get(c.slug) ?? 0,
-          })),
-        total,
-        3,
-      );
-    });
-    const linhasCor = [0, 1, 2]
-      .map(
-        (k) =>
-          `<tr><th scope="row">${k + 1}ª cor</th>` +
-          cores
-            .map((t, i) => {
-              const it = t[k];
-              return `<td class="cmp-top" data-rotulo="${esc(cs[i]!.nome)}">${
-                it
-                  ? `${esc(it.rotulo)}<span class="cmp-top-pct">${pctTxt(it.pct)}</span>`
-                  : "–"
-              }</td>`;
-            })
-            .join("") +
-          "</tr>",
-      )
-      .join("");
-    el.innerHTML =
-      `<section class="secao"><h3>Perfil da frota: combustível e cor</h3>` +
-      tabela("Combustível", cs, linhasComb) +
-      `<div class="cmp-espaco"></div>` +
-      tabela("Cor", cs, linhasCor) +
-      `<p class="nota">% da frota da cidade e quantidade (${esc(formatarMes(meta.mes))}). Elétrico / híbrido soma todas as combinações com eletricidade. Em destaque, a maior participação.</p></section>`;
+    el.innerHTML = htmlPerfilComparacao(meta, cs, dims);
     el.removeAttribute("aria-busy");
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>Perfil da frota: combustível e cor</h3><p>Não foi possível carregar combustível e cor.</p></section>`;
+      el.innerHTML = `<section class="secao"><h3>${TITULO_PERFIL}</h3><p>Não foi possível carregar o perfil da frota.</p></section>`;
       el.removeAttribute("aria-busy");
     }
   }
@@ -1101,7 +1220,7 @@ export function renderizarComparador(
       secaoTipos(dados, cs) +
       `<div class="cmp-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
       `<div class="cmp-mm" aria-busy="true"><section class="secao"><h3>Marcas, modelos e idade da frota</h3><p class="carregando-mm">Carregando marcas e modelos…</p></section></div>` +
-      `<div class="cmp-perfil" aria-busy="true"><section class="secao"><h3>Perfil da frota: combustível e cor</h3><p class="carregando-mm">Carregando combustível e cor…</p></section></div>`;
+      `<div class="cmp-perfil" aria-busy="true"><section class="secao"><h3>${TITULO_PERFIL}</h3><p class="carregando-mm">Carregando o perfil da frota…</p></section></div>`;
   } else if (cs.length === 1) {
     html += `<p class="cmp-vazio">Escolha mais uma cidade para começar a comparação.</p>`;
   }
