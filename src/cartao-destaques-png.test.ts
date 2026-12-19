@@ -142,6 +142,7 @@ function baseDestaques(
     gasolina: [re("4305108", "Porto Alegre", "RS", 35.2)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
+    potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
     potencia151a200: [re("4205407", "Florianópolis", "SC", 21.3)],
     potencia126a150: [re("3106200", "Belo Horizonte", "MG", 33.7)],
     potencia101a125: [re("2927408", "Salvador", "BA", 41.2)],
@@ -557,13 +558,13 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
     expect(cartao.blocos.map((b) => b.rotulo)).toEqual([
       "Mais alta potência (200+ cv)",
       "Mais veículos acima de 500 cv (%)",
+      "Mais veículos de 301 a 500 cv (%)",
       "Mais veículos de 151 a 200 cv (%)",
-      "Mais veículos de 126 a 150 cv (%)",
     ]);
     expect(cartao.blocos[0]!.cidade).toBe("Curitiba (PR)");
     expect(cartao.blocos[1]!.cidade).toBe("Brasília (DF)");
-    expect(cartao.blocos[2]!.cidade).toBe("Florianópolis (SC)");
-    expect(cartao.blocos[3]!.cidade).toBe("Belo Horizonte (MG)");
+    expect(cartao.blocos[2]!.cidade).toBe("Campinas (SP)");
+    expect(cartao.blocos[3]!.cidade).toBe("Florianópolis (SC)");
     expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
       "quantos-carros-destaques-brasil-perfil-restricoes.png",
     );
@@ -1606,6 +1607,77 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "acima-500"),
     ).toBe("quantos-carros-destaques-brasil-acima-500.png");
+  });
+
+  it("busca v8: bloco do cartão de 301 a 500 cv", () => {
+    const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
+    const metaPot = ler<{
+      dimensoes: { potencia: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comPot = montarDestaques(dados, {
+      ...extras,
+      potencia: {
+        mapa: potenciaMapa,
+        categorias: metaPot.dimensoes.potencia.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, meta.ufs, "todos", "v8"),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comPot,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "v8",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 301 a 500 cv (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comPot.potencia301a500[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "v8")).toBe(
+      "quantos-carros-destaques-brasil-v8.png",
+    );
+  });
+
+  it("busca 301-500: bloco do cartão de 301 a 500 cv", () => {
+    const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
+    const metaPot = ler<{
+      dimensoes: { potencia: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comPot = montarDestaques(dados, {
+      ...extras,
+      potencia: {
+        mapa: potenciaMapa,
+        categorias: metaPot.dimensoes.potencia.categorias.map((c) => c.slug),
+      },
+    });
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "301-500",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comPot,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "301-500",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 301 a 500 cv (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comPot.potencia301a500[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "301-500"),
+    ).toBe("quantos-carros-destaques-brasil-301-500.png");
   });
 
   it("busca baixa: bloco do cartão de baixa de alienação judicial", () => {
