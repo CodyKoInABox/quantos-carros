@@ -553,6 +553,13 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.gasMetano.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "gas-metano",
+      linhasRecorde("Mais veículos a gás metano (%)", d.gasMetano, "%", pct),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
