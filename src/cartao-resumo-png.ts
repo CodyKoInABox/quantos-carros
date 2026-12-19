@@ -24,7 +24,6 @@ import {
   distribuirLegenda,
   periodoCurto,
   SITE,
-  slug,
   type TemaExportacao,
 } from "./exportar-mapa-png";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
@@ -55,6 +54,9 @@ import {
   botaoBaixarCartao,
   botaoCopiarCartao,
 } from "./cartao-resumo-botao";
+import { nomeArquivoCartao } from "./png-texto";
+
+export { nomeArquivoCartao };
 
 export type { TemaExportacao, ResultadoCopiaCartao };
 export {
@@ -141,17 +143,6 @@ export interface SegmentoLegendaCartao {
   cor: string;
   texto: string;
   largura: number;
-}
-
-/** `quantos-carros-<slug>.png` (sem acentos). */
-export function nomeArquivoCartao(...partes: string[]): string {
-  const corpo = partes
-    .map(slug)
-    .filter((p) => p.length > 0)
-    .join("-")
-    .slice(0, 120)
-    .replace(/-+$/g, "");
-  return `quantos-carros-${corpo || "cartao"}.png`;
 }
 
 /** Rodapé do cartão: `SENATRAN + IBGE · out/2026 · site`. */
