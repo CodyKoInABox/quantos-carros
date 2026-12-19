@@ -116,6 +116,7 @@ export type IdCartaoDestaque =
   | "hibrido-plug-in"
   | "gasolina-alcool-gas-natural"
   | "gasolina-gas-natural-veicular"
+  | "hibrido"
   | "alta-potencia"
   | "potencia-acima-500"
   | "potencia-301-500"
@@ -229,6 +230,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
     tema: "combustivel",
     secao: "evolucao",
   },
+  { id: "hibrido", tema: "combustivel", secao: "evolucao" },
   { id: "alta-potencia", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "potencia-acima-500", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "potencia-301-500", tema: "perfil-restricoes", secao: "evolucao" },
@@ -726,6 +728,21 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "gasolina gás natural veicular",
       "bicombustivel gnv",
       "bicombustível gnv",
+      "combustivel",
+      "combustível",
+    ],
+  },
+  hibrido: {
+    titulo: "Mais veículos híbridos (%)",
+    sinonimos: [
+      "hibrido",
+      "híbrido",
+      "hibridos",
+      "híbridos",
+      "hibrido puro",
+      "híbrido puro",
+      "categoria hibrido",
+      "categoria híbrido",
       "combustivel",
       "combustível",
     ],
@@ -1335,6 +1352,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.flexGnv);
     case "gasolina-gas-natural-veicular":
       return textoMunicipiosBusca(d.gasolinaGnv);
+    case "hibrido":
+      return textoMunicipiosBusca(d.hibrido);
     case "alta-potencia":
       return textoMunicipiosBusca(d.altaPotencia);
     case "potencia-acima-500":
@@ -1826,6 +1845,14 @@ export interface DestaquesCalculados {
    * `combustivel.json` dos elétricos (sem download extra).
    */
   gasolinaGnv: RecordeMunicipio[];
+  /**
+   * Mais veículos híbridos (%) — só a categoria SENATRAN `HIBRIDO`
+   * (`slug === "hibrido"`, ≥ 50 mil hab.), distinta de `GASOLINA/ELETRICO`,
+   * `GASOLINA/ALCOOL/ELETRICO` e `HIBRIDO PLUG-IN`. Denominador = frota
+   * total da dimensão combustível, igual a `gasolinaGnv`. Reusa o mesmo
+   * `combustivel.json` dos elétricos (sem download extra).
+   */
+  hibrido: RecordeMunicipio[];
   /**
    * Mais veículos de alta potência (200+ cv, %) — soma de `201-300`,
    * `301-500` e `acima-500` (≥ 50 mil hab.). Denominador = frota total da
@@ -2438,6 +2465,15 @@ export const SLUGS_FLEX_GNV: readonly string[] = [SLUG_FLEX_GNV];
 export const SLUG_GASOLINA_GNV = "gasolina-gas-natural-veicular";
 
 export const SLUGS_GASOLINA_GNV: readonly string[] = [SLUG_GASOLINA_GNV];
+
+/**
+ * Categoria híbrido (`slug === "hibrido"`, rótulo “Híbrido”, bruto
+ * SENATRAN `HIBRIDO`). Gasolina/elétrico, gasolina/álcool/elétrico,
+ * híbrido plug-in e outras categorias híbridas ficam de fora.
+ */
+export const SLUG_HIBRIDO = "hibrido";
+
+export const SLUGS_HIBRIDO: readonly string[] = [SLUG_HIBRIDO];
 
 const SET_DIESEL = new Set<string>(SLUGS_DIESEL);
 const SET_GNV = new Set<string>(SLUGS_GNV);
@@ -3716,6 +3752,18 @@ export function montarDestaques(
         )
       : [];
 
+  const hibrido =
+    extras.combustivel != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.combustivel.mapa,
+          extras.combustivel.categorias,
+          SLUGS_HIBRIDO,
+          3,
+          f,
+        )
+      : [];
+
   const altaPotencia =
     extras.potencia != null
       ? topPorPctCombustivel(
@@ -4357,6 +4405,7 @@ export function montarDestaques(
     hibridoPlugIn,
     flexGnv,
     gasolinaGnv,
+    hibrido,
     altaPotencia,
     potenciaAcima500,
     potencia301a500,
