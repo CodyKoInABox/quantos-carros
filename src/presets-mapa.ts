@@ -216,6 +216,11 @@ export const SLUG_MARRONS_PRESET = "marrom";
  */
 export const SLUG_LARANJAS_PRESET = "laranja";
 
+/**
+ * Cor bege em `dim/meta.json` → `cor` (`bege`).
+ */
+export const SLUG_BEGES_PRESET = "bege";
+
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
@@ -613,6 +618,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "cor", valor: SLUG_LARANJAS_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "beges",
+    rotulo: "Beges (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_BEGES_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },
