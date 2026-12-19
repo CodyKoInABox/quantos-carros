@@ -642,7 +642,7 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, carga, mistos, tração, especiais, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, leasing, administrativa, reserva de domínio, penhor, brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, laranjas, beges, dourados, roxos, rosas, grená, fantasia, passageiros, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, corrida e pesados em Destaques", () => {
+  it("menciona cartões de diesel, GNV, flex, etanol, gasolina, alta potência, coleção, carga, mistos, tração, especiais, alienação fiduciária, restrição judicial, roubo/furto, sem restrição, benefício tributário, leasing, administrativa, reserva de domínio, penhor, brancos, pretos, prata, vermelhos, cinza, azuis, verdes, amarelos, marrons, laranjas, beges, dourados, roxos, rosas, grená, fantasia, passageiros, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125, 76 a 100, 51 a 75, 21 a 50, até 20 cv, corrida e pesados em Destaques", () => {
     expect(html).toContain("Mais veículos a diesel (%)");
     expect(html).toContain("Mais veículos a GNV (%)");
     expect(html).toContain("Mais veículos flex (%)");
@@ -688,6 +688,11 @@ describe("página sobre", () => {
     expect(html).toContain("Mais veículos com baixa de alienação judicial (%)");
     expect(html).toContain("Mais veículos de 151 a 200 cv (%)");
     expect(html).toContain("Mais veículos de 126 a 150 cv (%)");
+    expect(html).toContain("Mais veículos de 101 a 125 cv (%)");
+    expect(html).toContain("Mais veículos de 76 a 100 cv (%)");
+    expect(html).toContain("Mais veículos de 51 a 75 cv (%)");
+    expect(html).toContain("Mais veículos de 21 a 50 cv (%)");
+    expect(html).toContain("Mais veículos de até 20 cv (%)");
     expect(html).toContain("tema perfil-restricoes");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
   });
@@ -820,13 +825,18 @@ describe("página sobre", () => {
     expect(html).toContain("atalhos <kbd>f</kbd> e <kbd>Esc</kbd>");
   });
 
-  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Benefício tributário, Leasing, Administrativa, Reserva de domínio, Penhor, Brancos, Pretos, Prata, Vermelhos, Cinza, Azuis, Verdes, Amarelos, Marrons, Laranjas, Beges, Dourados, Roxos, Rosas, Grená, Fantasia, Baixa alienação judicial, Carga, Mistos, Tração, Especiais, Corrida, Passageiros, 5+ eixos, 4 eixos, 3 eixos e potência > 500 cv / 301–500 cv / 151–200 cv / 126–150 cv no mapa (54 no total)", () => {
+  it("menciona presets Flex, Gasolina, Etanol, GNV, Financiados, Coleção, Roubo/furto, Sem restrição, Judicial, Benefício tributário, Leasing, Administrativa, Reserva de domínio, Penhor, Brancos, Pretos, Prata, Vermelhos, Cinza, Azuis, Verdes, Amarelos, Marrons, Laranjas, Beges, Dourados, Roxos, Rosas, Grená, Fantasia, Baixa alienação judicial, Carga, Mistos, Tração, Especiais, Corrida, Passageiros, 5+ eixos, 4 eixos, 3 eixos e potência > 500 cv / 301–500 cv / 151–200 cv / 126–150 cv / 101–125 cv / 76–100 cv / 51–75 cv / 21–50 cv / Até 20 cv no mapa (59 no total)", () => {
     expect(html).toContain("Diesel (% da frota)");
     expect(html).toContain("Alta potência (200+ cv)");
     expect(html).toContain("> 500 cv (%)");
     expect(html).toContain("301–500 cv (%)");
     expect(html).toContain("151–200 cv (%)");
     expect(html).toContain("126–150 cv (%)");
+    expect(html).toContain("101–125 cv (%)");
+    expect(html).toContain("76–100 cv (%)");
+    expect(html).toContain("51–75 cv (%)");
+    expect(html).toContain("21–50 cv (%)");
+    expect(html).toContain("Até 20 cv (%)");
     expect(html).toContain("Flex (%)");
     expect(html).toContain("Gasolina (%)");
     expect(html).toContain("Etanol (%)");
@@ -867,7 +877,8 @@ describe("página sobre", () => {
     expect(html).toContain("5+ eixos (%)");
     expect(html).toContain("4 eixos (%)");
     expect(html).toContain("3 eixos (%)");
-    expect(html).toContain("54 no total");
+    expect(html).toContain("59 no total");
+    expect(html).not.toContain("54 no total");
     expect(html).toContain("validados contra dim/meta.json");
     expect(html).not.toContain("50 no total");
     expect(html).not.toContain("46 no total");
