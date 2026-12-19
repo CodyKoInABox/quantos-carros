@@ -111,6 +111,8 @@ import {
   SLUGS_DIESEL_GNV,
   SLUG_GASOGENIO,
   SLUGS_GASOGENIO,
+  SLUG_GNL,
+  SLUGS_GNL,
   SLUG_HIBRIDO_PLUG_IN,
   SLUGS_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -590,7 +592,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     const porTema = contagemCartoesPorTema();
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
-    expect(porTema.combustivel).toBe(22); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, álcool / gás natural, diesel + GNV, gasogênio, predominante
+    expect(porTema.combustivel).toBe(23); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, álcool / gás natural, diesel + GNV, gasogênio, GNL, predominante
     expect(porTema["perfil-restricoes"]).toBe(48); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
@@ -627,6 +629,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "alcool-gas-natural-combustivel",
       "diesel-gas-natural-veicular",
       "gasogenio",
+      "gas-natural-liquefeito",
       "alta-potencia",
       "potencia-acima-500",
       "potencia-301-500",
@@ -5739,6 +5742,195 @@ describe("cartão gasogênio (%)", () => {
       ),
     ).toBe(
       "/quantos-carros/?dim=combustivel&valor=gasogenio&metrica=pct&uf=SP",
+    );
+  });
+});
+
+describe("cartão GNL (%)", () => {
+  it("slug e rótulo gas-natural-liquefeito no meta.json", () => {
+    expect(SLUG_GNL).toBe("gas-natural-liquefeito");
+    expect(SLUGS_GNL).toEqual([SLUG_GNL]);
+    expect(categoriasComb).toContain(SLUG_GNL);
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find((c) => c.slug === SLUG_GNL)
+        ?.rotulo,
+    ).toBe("Gás natural liquefeito (GNL)");
+    // Categoria própria do cartão: o agregado GNV a inclui, mas o cartão usa só ela.
+    expect(SLUGS_GNL).toEqual(["gas-natural-liquefeito"]);
+  });
+
+  it("GNL (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão combustível", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.gnl.length).toBe(3);
+    for (const l of d.gnl) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.gnl.length; i++)
+      expect(d.gnl[i - 1]!.valor).toBeGreaterThanOrEqual(d.gnl[i]!.valor);
+
+    // Mesmo critério dos cartões de slug único (diesel / flex / etanol / gasolina / gás metano).
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GNL,
+      3,
+    );
+    expect(d.gnl.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+
+    // São Paulo: % = gas-natural-liquefeito / soma de todas as categorias da linha.
+    const iSp = combustivelMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iGnl = categoriasComb.indexOf(SLUG_GNL);
+    expect(iGnl).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iGnl] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GNL,
+    );
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+
+    // Top nacional: Tefé (AM) lidera entre cidades ≥ 50 mil.
+    expect(d.gnl[0]!.nome).toBe("Tefé");
+  });
+
+  it("GNL respeita recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "RJ" });
+    expect(pr.gnl.length).toBeGreaterThan(0);
+    for (const l of pr.gnl) {
+      expect(l.uf).toBe("RJ");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.gnl.length).toBeGreaterThan(0);
+    for (const l of ne.gnl) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível, GNL fica vazio", () => {
+    const d = montarDestaques(dados, { historico });
+    expect(d.gnl).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top GNL", () => {
+    const h = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GNL,
+      20,
+    );
+    expect(h.length).toBeGreaterThan(0);
+    for (const l of h) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("cartão GNL entra em combustivel depois de gasogenio e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("gas-natural-liquefeito", "combustivel")).toBe(
+      true,
+    );
+    expect(
+      cartaoPertenceAoTema("gas-natural-liquefeito", "perfil-restricoes"),
+    ).toBe(false);
+    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(ids.indexOf("gas-natural-liquefeito")).toBe(
+      ids.indexOf("gasogenio") + 1,
+    );
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "gnl",
+      "gas natural liquefeito",
+      "gás natural liquefeito",
+      "liquefeito",
+      "lng",
+      "combustivel",
+      "combustível",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "gas-natural-liquefeito",
+      );
+      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+        "gas-natural-liquefeito",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["gas-natural-liquefeito"].titulo).toBe(
+      "Mais veículos a GNL (%)",
+    );
+    const sin = BUSCA_CARTAO_DESTAQUE["gas-natural-liquefeito"].sinonimos;
+    for (const solta of ["gnv", "gas", "gás"]) {
+      expect(sin).not.toContain(solta);
+    }
+  });
+
+  it("busca GNL: cartão próprio, distinto de gasogênio", () => {
+    const d = montarDestaques(dados, extras);
+    for (const q of ["gnv", "gas", "gás"]) {
+      const ids = filtrarCartoesPorBusca("todos", q, d);
+      expect(ids).toContain("gnv");
+    }
+    // As palavras soltas "gnv"/"gas"/"gás" não entram como sinônimo (acima).
+    expect(cartaoCorrespondeABusca("gas-natural-liquefeito", "gnl", d)).toBe(
+      true,
+    );
+    expect(cartaoCorrespondeABusca("gasogenio", "gnl", d)).toBe(false);
+    expect(
+      cartaoCorrespondeABusca("gas-natural-liquefeito", "gasogênio", d),
+    ).toBe(false);
+  });
+
+  it("página #/destaques mostra o cartão com Ver no mapa em combustivel/gas-natural-liquefeito (metrica=pct)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "gas-natural-liquefeito"');
+    expect(pagina).toContain('titulo: "Mais veículos a GNL (%)"');
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "combustivel", SLUG_GNL, filtro, "pct")',
+    );
+    expect(pagina).toContain('seTema(tema, "gas-natural-liquefeito", gnl)');
+    expect(
+      pagina.indexOf('seTema(tema, "gas-natural-liquefeito", gnl)'),
+    ).toBeGreaterThan(pagina.indexOf('seTema(tema, "gasogenio", gasogenio)'));
+    expect(
+      pagina.indexOf('seTema(tema, "gas-natural-liquefeito", gnl)'),
+    ).toBeLessThan(pagina.indexOf('seTema(tema, "alta-potencia", altaPot)'));
+
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_GNL,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=gas-natural-liquefeito&metrica=pct",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_GNL,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=gas-natural-liquefeito&metrica=pct&uf=SP",
     );
   });
 });
