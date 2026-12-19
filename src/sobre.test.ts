@@ -1166,18 +1166,18 @@ describe("página sobre", () => {
     );
   });
 
-  it("documenta o Perfil da frota dos comparadores de cidades, estados e regiões (#492–#494)", () => {
+  it("documenta o Perfil da frota dos comparadores de cidades, estados e regiões e seu Baixar CSV (#492–#494, #498)", () => {
     const seis =
       "todas as 6 dimensões da SENATRAN (combustível, cor, potência, espécie, eixos e restrições)";
     expect(html).toContain(
       "em #/comparar, o Perfil da frota compara " +
         seis +
-        ", além de marcas, modelos e idade da frota",
+        ", além de marcas, modelos e idade da frota, e tem Baixar CSV lado a lado",
     );
     expect(html).toContain(
       "em #/comparar/estados e #/comparar/regioes, a seção Perfil da frota traz " +
         seis +
-        " e a idade da frota",
+        " e a idade da frota, com Baixar CSV lado a lado",
     );
 
     const readme = readFileSync(
@@ -1185,17 +1185,20 @@ describe("página sobre", () => {
       "utf8",
     );
     expect(readme).toContain(
-      "e a seção\n**Perfil da frota**, que compara todas as 6 dimensões da SENATRAN (combustível, cor, potência,\nespécie, eixos e restrições).",
+      "e a seção\n**Perfil da frota**, que compara todas as 6 dimensões da SENATRAN (combustível, cor, potência,\nespécie, eixos e restrições), com **Baixar CSV** lado a lado.",
     );
     expect(readme).toContain(
       "marcas, modelos e idade da frota, tabelas lado a",
     );
     expect(readme).not.toContain("some o grupo vazio) e combustível e\ncor.");
     expect(readme).toContain(
-      "e a seção **Perfil da frota** com todas as 6 dimensões da SENATRAN (combustível, cor, potência,\nespécie, eixos e restrições) e a idade da frota.",
+      "o **Perfil da frota** em município / estado / região / Brasil e nos comparadores de cidades, estados e regiões,",
     );
     expect(readme).toContain(
-      "linha, e a seção **Perfil da frota** com todas as 6 dimensões da SENATRAN (combustível, cor,\npotência, espécie, eixos e restrições) e a idade da frota.",
+      "e a seção **Perfil da frota** com todas as 6 dimensões da SENATRAN (combustível, cor, potência,\nespécie, eixos e restrições) e a idade da frota, com **Baixar CSV** lado a lado.",
+    );
+    expect(readme).toContain(
+      "linha, e a seção **Perfil da frota** com todas as 6 dimensões da SENATRAN (combustível, cor,\npotência, espécie, eixos e restrições) e a idade da frota, com **Baixar CSV** lado a lado.",
     );
   });
 });
