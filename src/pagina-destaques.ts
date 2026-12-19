@@ -92,6 +92,7 @@ import {
   SLUG_MARROM,
   SLUG_LARANJA,
   SLUG_BEGE,
+  SLUG_DOURADA,
   SLUG_ARRENDAMENTO,
   SLUG_RESTRICAO_ADMINISTRATIVA,
   SLUG_RESERVA_DE_DOMINIO,
@@ -1972,6 +1973,26 @@ function htmlEvolucao(
         "Mais veículos beges (%)",
         "Carregando o perfil de cor…",
       );
+  const dourada = corMapaPronto
+    ? cartaoPodio({
+        id: "dourada",
+        titulo: "Mais veículos dourados (%)",
+        linhas: d.dourada,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação da cor Dourada (slug ${SLUG_DOURADA}) na frota do município, dividida pela frota total da dimensão cor (todas as cores, inclusive sem informação — mesmo critério de combustível).`,
+          notaPisoRecorte(d.dourada, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "cor", SLUG_DOURADA, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "dourada",
+        "Mais veículos dourados (%)",
+        "Carregando o perfil de cor…",
+      );
   const pesados = eixosPronto
     ? cartaoPodio({
         id: "pesados",
@@ -2041,6 +2062,7 @@ function htmlEvolucao(
     seTema(tema, "marrom", marrom) +
     seTema(tema, "laranja", laranja) +
     seTema(tema, "bege", bege) +
+    seTema(tema, "dourada", dourada) +
     seTema(tema, "pesados", pesados) +
     seTema(tema, "cor-predominante", cor) +
     seTema(tema, "combustivel-predominante", comb)
