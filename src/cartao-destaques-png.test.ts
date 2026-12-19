@@ -141,6 +141,7 @@ function baseDestaques(
     flex: [re("2507507", "João Pessoa", "PB", 82.1)],
     etanol: [re("5208707", "Goiânia", "GO", 6.4)],
     gasolina: [re("4305108", "Porto Alegre", "RS", 35.2)],
+    gasolinaEletrico: [re("3550308", "São Paulo", "SP", 1.2)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
