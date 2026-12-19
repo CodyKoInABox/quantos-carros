@@ -33,6 +33,7 @@ import {
   SLUG_FLEX_PRESET,
   SLUG_GASOLINA_PRESET,
   SLUG_GNV_PRESET,
+  SLUG_GRENA_PRESET,
   SLUG_JUDICIAL_PRESET,
   SLUG_LARANJAS_PRESET,
   SLUG_MARRONS_PRESET,
@@ -64,8 +65,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 48 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(48);
+  it("tem 49 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(49);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -109,6 +110,7 @@ describe("PRESETS_MAPA", () => {
       "dourados",
       "roxos",
       "rosas",
+      "grena",
       "carga",
       "mistos",
       "tracao",
@@ -1336,6 +1338,46 @@ describe("PRESETS_MAPA", () => {
     );
   });
 
+  it("grena usa cor + slug grena", () => {
+    expect(DIMENSOES_MAPA).toContain("cor");
+    expect(metaDim.mapa).toContain("cor");
+    expect(SLUG_GRENA_PRESET).toBe("grena");
+    const cats = metaDim.dimensoes.cor?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_GRENA_PRESET)).toBe(true);
+    const grena = cats.find((c) => c.slug === SLUG_GRENA_PRESET)!;
+    expect(grena.rotulo).toBe("Grená");
+
+    const p = presetPorId("grena")!;
+    expect(p.id).toBe("grena");
+    expect(p.rotulo).toBe("Grená (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_GRENA_PRESET },
+    });
+    expect(p.selecao.dimensao?.dim).toBe("cor");
+    expect(p.selecao.dimensao?.valor).toBe("grena");
+    expect(p.selecao.metrica).toBe("pct");
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+    const ids = PRESETS_MAPA.map((x) => x.id);
+    expect(ids.indexOf("grena")).toBe(ids.indexOf("rosas") + 1);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=cor");
+    expect(qs).toContain(`valor=${SLUG_GRENA_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "cor",
+      valor: SLUG_GRENA_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "grena",
+    );
+  });
+
   it("carga usa especie + slug carga", () => {
     expect(DIMENSOES_MAPA).toContain("especie");
     expect(metaDim.mapa).toContain("especie");
@@ -2121,6 +2163,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("verdes")).not.toBe(presetPorId("dourados"));
     expect(presetPorId("verdes")).not.toBe(presetPorId("roxos"));
     expect(presetPorId("verdes")).not.toBe(presetPorId("rosas"));
+    expect(presetPorId("verdes")).not.toBe(presetPorId("grena"));
   });
 
   it("reconhece amarelos sem ambiguidade", () => {
@@ -2149,6 +2192,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("amarelos")).not.toBe(presetPorId("dourados"));
     expect(presetPorId("amarelos")).not.toBe(presetPorId("roxos"));
     expect(presetPorId("amarelos")).not.toBe(presetPorId("rosas"));
+    expect(presetPorId("amarelos")).not.toBe(presetPorId("grena"));
   });
 
   it("reconhece marrons sem ambiguidade", () => {
@@ -2177,6 +2221,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("marrons")).not.toBe(presetPorId("dourados"));
     expect(presetPorId("marrons")).not.toBe(presetPorId("roxos"));
     expect(presetPorId("marrons")).not.toBe(presetPorId("rosas"));
+    expect(presetPorId("marrons")).not.toBe(presetPorId("grena"));
     // Nenhum outro preset usa a cor marrom.
     expect(
       PRESETS_MAPA.filter(
@@ -2226,6 +2271,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("laranjas")).not.toBe(presetPorId("dourados"));
     expect(presetPorId("laranjas")).not.toBe(presetPorId("roxos"));
     expect(presetPorId("laranjas")).not.toBe(presetPorId("rosas"));
+    expect(presetPorId("laranjas")).not.toBe(presetPorId("grena"));
     // Nenhum outro preset usa a cor laranja.
     expect(
       PRESETS_MAPA.filter(
@@ -2275,6 +2321,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("beges")).not.toBe(presetPorId("dourados"));
     expect(presetPorId("beges")).not.toBe(presetPorId("roxos"));
     expect(presetPorId("beges")).not.toBe(presetPorId("rosas"));
+    expect(presetPorId("beges")).not.toBe(presetPorId("grena"));
     // Nenhum outro preset usa a cor bege.
     expect(
       PRESETS_MAPA.filter(
@@ -2324,6 +2371,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("dourados")).not.toBe(presetPorId("beges"));
     expect(presetPorId("dourados")).not.toBe(presetPorId("roxos"));
     expect(presetPorId("dourados")).not.toBe(presetPorId("rosas"));
+    expect(presetPorId("dourados")).not.toBe(presetPorId("grena"));
     // Nenhum outro preset usa a cor dourada.
     expect(
       PRESETS_MAPA.filter(
@@ -2421,6 +2469,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("rosas")).not.toBe(presetPorId("beges"));
     expect(presetPorId("rosas")).not.toBe(presetPorId("dourados"));
     expect(presetPorId("rosas")).not.toBe(presetPorId("roxos"));
+    expect(presetPorId("rosas")).not.toBe(presetPorId("grena"));
     // Nenhum outro preset usa a cor rosa.
     expect(
       PRESETS_MAPA.filter(
@@ -2442,6 +2491,56 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("dourados");
+  });
+
+  it("reconhece grena sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_GRENA_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("grena");
+    expect(presetPorId("grena")?.id).toBe("grena");
+    expect(presetPorId("grena")).not.toBe(presetPorId("brancos"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("pretos"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("prata"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("vermelhos"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("cinza"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("azuis"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("verdes"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("amarelos"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("marrons"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("laranjas"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("beges"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("dourados"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("roxos"));
+    expect(presetPorId("grena")).not.toBe(presetPorId("rosas"));
+    // Nenhum outro preset usa a cor grená.
+    expect(
+      PRESETS_MAPA.filter(
+        (x) =>
+          x.id !== "grena" &&
+          x.selecao.dimensao?.dim === "cor" &&
+          x.selecao.dimensao?.valor === SLUG_GRENA_PRESET,
+      ),
+    ).toEqual([]);
+    // Outra cor: não casa com grena.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_ROSAS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("rosas");
   });
 
   it("reconhece carga sem ambiguidade", () => {
@@ -2469,6 +2568,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("carga")).not.toBe(presetPorId("dourados"));
     expect(presetPorId("carga")).not.toBe(presetPorId("roxos"));
     expect(presetPorId("carga")).not.toBe(presetPorId("rosas"));
+    expect(presetPorId("carga")).not.toBe(presetPorId("grena"));
     expect(presetPorId("carga")).not.toBe(presetPorId("financiados"));
   });
 
@@ -3034,7 +3134,7 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "cor", valor: "grena" },
+          dimensao: { dim: "cor", valor: "fantasia" },
         },
         periodo: PERIODO_ATUAL,
       }),
