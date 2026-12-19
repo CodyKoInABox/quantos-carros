@@ -1121,6 +1121,34 @@ describe("cartão PNG — busca textual", () => {
     ).toBe("quantos-carros-destaques-brasil-dourada.png");
   });
 
+  it("busca roxa: bloco do cartão de veículos roxos", () => {
+    const corMapa = ler<MapaDim>("dim/mapa/cor.json");
+    const comCor = montarDestaques(dados, {
+      ...extras,
+      cor: {
+        mapa: corMapa,
+        categorias: dimMeta.dimensoes.cor.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comCor.roxa.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, meta.ufs, "todos", "roxa"),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comCor,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "roxa",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "roxa"');
+    expect(cartao.blocos[0]!.rotulo).toBe("Mais roxos (%)");
+    expect(cartao.blocos[0]!.cidade).toContain(comCor.roxa[0]!.nome);
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "roxa")).toBe(
+      "quantos-carros-destaques-brasil-roxa.png",
+    );
+  });
+
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
     const cartao = montarDadosCartaoDestaques(
       tituloCartaoDestaques(
