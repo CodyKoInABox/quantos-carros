@@ -629,6 +629,13 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.hibridoGnv.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "hibrido-gas-natural-veicular",
+      linhasRecorde("Mais veículos híbrido + GNV (%)", d.hibridoGnv, "%", pct),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
