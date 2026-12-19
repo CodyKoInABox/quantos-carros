@@ -1079,6 +1079,18 @@ export function csvDestaques(
       "eixos-4",
       linhasRecorde("Mais veículos de 4 eixos (%)", d.eixos4, "%", pct),
     );
+  if (d.eixos5OuMais.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "eixos-5-ou-mais",
+      linhasRecorde(
+        "Mais veículos de 5 ou mais eixos (%)",
+        d.eixos5OuMais,
+        "%",
+        pct,
+      ),
+    );
 
   if (d.corPredominante)
     pushSeVisivel(linhas, ids, "cor-predominante", [

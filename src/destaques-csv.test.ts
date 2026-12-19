@@ -3021,6 +3021,9 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     const e1 = l.filter((x) => x.startsWith("Mais veículos de 1 eixo (%);"));
     const e3 = l.filter((x) => x.startsWith("Mais veículos de 3 eixos (%);"));
     const e4 = l.filter((x) => x.startsWith("Mais veículos de 4 eixos (%);"));
+    const e5 = l.filter((x) =>
+      x.startsWith("Mais veículos de 5 ou mais eixos (%);"),
+    );
     expect(br.length).toBe(3);
     expect(pt.length).toBe(3);
     expect(pa.length).toBe(3);
@@ -3042,6 +3045,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     expect(e1.length).toBe(3);
     expect(e3.length).toBe(3);
     expect(e4.length).toBe(3);
+    expect(e5.length).toBe(3);
 
     expect(d.brancos.length).toBe(3);
     expect(d.pretos.length).toBe(3);
@@ -3064,6 +3068,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     expect(d.eixos1.length).toBe(3);
     expect(d.eixos3.length).toBe(3);
     expect(d.eixos4.length).toBe(3);
+    expect(d.eixos5OuMais.length).toBe(3);
     for (const r of [
       ...d.brancos,
       ...d.pretos,
@@ -3086,6 +3091,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
       ...d.eixos1,
       ...d.eixos3,
       ...d.eixos4,
+      ...d.eixos5OuMais,
     ]) {
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
@@ -3154,6 +3160,10 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     expect(celulas(e4[0]!)[4]).toBe("%");
     expect(celulas(e4[0]!)[2]).toBe(d.eixos4[0]!.nome);
     expect(l.indexOf(e4[0]!)).toBeGreaterThan(l.indexOf(e3[0]!));
+    expect(celulas(e5[0]!)[1]).toBe("1");
+    expect(celulas(e5[0]!)[4]).toBe("%");
+    expect(celulas(e5[0]!)[2]).toBe(d.eixos5OuMais[0]!.nome);
+    expect(l.indexOf(e5[0]!)).toBeGreaterThan(l.indexOf(e4[0]!));
   });
 
   it("recorte UF (RJ): só municípios do estado nos cartões de cor/eixos", () => {
@@ -3182,7 +3192,8 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
         x.startsWith("Mais veículos de 2 eixos (%);") ||
         x.startsWith("Mais veículos de 1 eixo (%);") ||
         x.startsWith("Mais veículos de 3 eixos (%);") ||
-        x.startsWith("Mais veículos de 4 eixos (%);"),
+        x.startsWith("Mais veículos de 4 eixos (%);") ||
+        x.startsWith("Mais veículos de 5 ou mais eixos (%);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
     for (const x of linhas) {
@@ -3210,6 +3221,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
       ...d.eixos1,
       ...d.eixos3,
       ...d.eixos4,
+      ...d.eixos5OuMais,
     ]) {
       expect(r.uf).toBe("RJ");
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -3246,7 +3258,8 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
         x.startsWith("Mais veículos de 2 eixos (%);") ||
         x.startsWith("Mais veículos de 1 eixo (%);") ||
         x.startsWith("Mais veículos de 3 eixos (%);") ||
-        x.startsWith("Mais veículos de 4 eixos (%);"),
+        x.startsWith("Mais veículos de 4 eixos (%);") ||
+        x.startsWith("Mais veículos de 5 ou mais eixos (%);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
     for (const x of linhas) {
@@ -3274,6 +3287,7 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
       ...d.eixos1,
       ...d.eixos3,
       ...d.eixos4,
+      ...d.eixos5OuMais,
     ]) {
       expect(ufsSe.has(r.uf)).toBe(true);
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -3335,6 +3349,9 @@ describe("csvDestaques — veículos brancos, pretos, prata, vermelhos, cinza, a
     expect(l.some((x) => x.startsWith("Mais veículos de 4 eixos (%);"))).toBe(
       false,
     );
+    expect(
+      l.some((x) => x.startsWith("Mais veículos de 5 ou mais eixos (%);")),
+    ).toBe(false);
   });
 });
 
