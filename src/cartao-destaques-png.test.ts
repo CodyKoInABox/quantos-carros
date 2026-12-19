@@ -141,6 +141,7 @@ function baseDestaques(
     etanol: [re("5208707", "Goiânia", "GO", 6.4)],
     gasolina: [re("4305108", "Porto Alegre", "RS", 35.2)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
+    potencia151a200: [re("4205407", "Florianópolis", "SC", 21.3)],
     colecao: [
       re("3550308", "São Paulo", "SP", 30.5, {
         absoluto: 36_935,
@@ -548,14 +549,14 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
     expect(cartao.titulo).toContain("Perfil e restrições");
     expect(cartao.blocos.map((b) => b.rotulo)).toEqual([
       "Mais alta potência (200+ cv)",
+      "Mais veículos de 151 a 200 cv (%)",
       "Mais de coleção / 100 mil hab.",
       "Mais carga (%)",
-      "Mais mistos (%)",
     ]);
     expect(cartao.blocos[0]!.cidade).toBe("Curitiba (PR)");
-    expect(cartao.blocos[1]!.valor).toContain("100 mil");
-    expect(cartao.blocos[2]!.cidade).toBe("Cuiabá (MT)");
-    expect(cartao.blocos[3]!.cidade).toBe("Goiânia (GO)");
+    expect(cartao.blocos[1]!.cidade).toBe("Florianópolis (SC)");
+    expect(cartao.blocos[2]!.valor).toContain("100 mil");
+    expect(cartao.blocos[3]!.cidade).toBe("Cuiabá (MT)");
     expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
       "quantos-carros-destaques-brasil-perfil-restricoes.png",
     );
@@ -1072,6 +1073,50 @@ describe("cartão PNG — busca textual", () => {
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "penhora"),
     ).toBe("quantos-carros-destaques-brasil-penhora.png");
+  });
+
+  it("busca cavalos: bloco do cartão de 151 a 200 cv", () => {
+    const potenciaMapa = ler<MapaDim>("dim/mapa/potencia.json");
+    const metaPot = ler<{
+      dimensoes: { potencia: { categorias: CategoriaDim[] } };
+    }>("dim/meta.json");
+    const comPot = montarDestaques(dados, {
+      ...extras,
+      potencia: {
+        mapa: potenciaMapa,
+        categorias: metaPot.dimensoes.potencia.categorias.map((c) => c.slug),
+      },
+    });
+    expect(comPot.potencia151a200.length).toBe(3);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "cavalos",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comPot,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "cavalos",
+    );
+    expect(cartao.titulo).toBe('Destaques do Brasil — filtro: "cavalos"');
+    expect(
+      cartao.blocos.some(
+        (b) => b.rotulo === "Mais veículos de 151 a 200 cv (%)",
+      ),
+    ).toBe(true);
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais veículos de 151 a 200 cv (%)",
+    )!;
+    expect(bloco.cidade).toContain(comPot.potencia151a200[0]!.nome);
+    expect(bloco.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "cavalos"),
+    ).toBe("quantos-carros-destaques-brasil-cavalos.png");
   });
 
   it("busca baixa: bloco do cartão de baixa de alienação judicial", () => {
