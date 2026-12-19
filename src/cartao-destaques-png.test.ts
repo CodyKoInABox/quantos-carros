@@ -146,6 +146,7 @@ function baseDestaques(
     hibridoPlugIn: [re("4205407", "Florianópolis", "SC", 0.3)],
     flexGnv: [re("3304557", "Rio de Janeiro", "RJ", 1.1)],
     gasolinaGnv: [re("3304557", "Rio de Janeiro", "RJ", 1.3)],
+    hibrido: [re("4106902", "Curitiba", "PR", 0.2)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
