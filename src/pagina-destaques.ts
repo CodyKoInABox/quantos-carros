@@ -97,6 +97,7 @@ import {
   SLUG_GASOLINA,
   SLUG_GASOLINA_ALCOOL_ELETRICO,
   SLUG_GASOLINA_ELETRICO,
+  SLUG_FLEX_GNV,
   SLUG_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
   SLUG_PRATA,
@@ -1514,6 +1515,26 @@ function htmlEvolucao(
         "Mais veículos híbridos plug-in (%)",
         "Carregando o perfil de combustível…",
       );
+  const flexGnv = combustivelPronto
+    ? cartaoPodio({
+        id: "gasolina-alcool-gas-natural",
+        titulo: "Mais veículos flex + GNV (%)",
+        linhas: d.flexGnv,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria Gasolina / Álcool / Gás natural (flex + GNV, slug ${SLUG_FLEX_GNV}) — sem flex puro, gasolina+GNV, álcool+GNV nem outras misturas com gás natural. Dividida pela frota total da dimensão combustível.`,
+          notaPisoRecorte(d.flexGnv, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "combustivel", SLUG_FLEX_GNV, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "gasolina-alcool-gas-natural",
+        "Mais veículos flex + GNV (%)",
+        "Carregando o perfil de combustível…",
+      );
   const altaPot = potenciaPronto
     ? cartaoPodio({
         id: "alta-potencia",
@@ -2480,6 +2501,7 @@ function htmlEvolucao(
     seTema(tema, "gasolina-eletrico", gasolinaEletrico) +
     seTema(tema, "gasolina-alcool-eletrico", gasolinaAlcoolEletrico) +
     seTema(tema, "hibrido-plug-in", hibridoPlugIn) +
+    seTema(tema, "gasolina-alcool-gas-natural", flexGnv) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "potencia-acima-500", potAcima500) +
     seTema(tema, "potencia-301-500", pot301a500) +
