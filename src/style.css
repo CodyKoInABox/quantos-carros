@@ -724,13 +724,174 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 /* Presets rápidos: uma faixa compacta sob os controles do mapa. */
 .presets-mapa {
   display: flex;
-  align-items: center;
-  gap: 0.45rem 0.65rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
   padding: 0.3rem 1rem 0.4rem;
   border-bottom: 1px solid var(--cor-borda);
   background: var(--cor-superficie);
   font-size: 0.8rem;
   min-width: 0;
+}
+
+/* Cabeçalho: rótulo + contador + busca compacta. */
+.presets-mapa-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  min-width: 0;
+}
+
+.presets-mapa-contador {
+  flex: none;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.presets-mapa-contador[hidden],
+.presets-mapa-busca-limpar[hidden] {
+  display: none;
+}
+
+.presets-mapa-busca {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 14rem;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.presets-mapa-busca-input {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.15rem 1.6rem 0.15rem 0.5rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.presets-mapa-busca-input::placeholder {
+  color: var(--cor-texto-suave);
+}
+
+.presets-mapa-busca-input:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+}
+
+/* Esconde o "x" nativo do type=search: usamos o botão próprio. */
+.presets-mapa-busca-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.presets-mapa-busca-limpar {
+  position: absolute;
+  right: 0.2rem;
+  margin: 0;
+  padding: 0 0.3rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.presets-mapa-busca-limpar:hover {
+  color: var(--cor-acento);
+}
+
+.presets-mapa-busca-limpar:focus-visible,
+.presets-mapa-grupo:focus-visible,
+.presets-mapa-limpar-filtro:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+/* Faixa de grupos temáticos (Todos, Geral, Combustível…). */
+.presets-mapa-grupos {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.presets-mapa-grupos::-webkit-scrollbar {
+  display: none;
+}
+
+.presets-mapa-grupo {
+  flex: none;
+  margin: 0;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.presets-mapa-grupo:hover {
+  border-color: var(--cor-borda-forte);
+  color: var(--cor-texto);
+}
+
+.presets-mapa-grupo[aria-pressed="true"] {
+  background: var(--cor-realce);
+  border-color: var(--cor-acento);
+  color: var(--cor-acento);
+  font-weight: 600;
+}
+
+.presets-mapa-grupo-contagem {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.presets-mapa-vazio {
+  margin: 0;
+  padding: 0.15rem 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+}
+
+.presets-mapa-limpar-filtro {
+  margin: 0 0 0 0.25rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: var(--cor-link);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.presets-mapa-limpar-filtro:hover {
+  border-color: var(--cor-acento);
 }
 
 .presets-mapa[hidden] {
@@ -798,12 +959,24 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 @media (max-width: 600px) {
   .presets-mapa {
     padding: 0.25rem 0.5rem 0.35rem;
-    gap: 0.35rem 0.45rem;
+    gap: 0.25rem;
     font-size: 0.75rem;
   }
 
   .presets-mapa-rotulo {
     font-size: 0.72rem;
+  }
+
+  .presets-mapa-busca {
+    flex: 1 1 8rem;
+  }
+
+  .presets-mapa-busca-input {
+    font-size: 0.72rem;
+  }
+
+  .presets-mapa-grupo {
+    font-size: 0.7rem;
   }
 
   .preset-mapa {
