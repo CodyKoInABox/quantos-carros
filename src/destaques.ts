@@ -128,6 +128,7 @@ export type IdCartaoDestaque =
   | "restricao-administrativa"
   | "reserva-de-dominio"
   | "penhor"
+  | "baixa-alienacao-judicial"
   | "brancos"
   | "pretos"
   | "prata"
@@ -246,6 +247,11 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
     secao: "evolucao",
   },
   { id: "penhor", tema: "perfil-restricoes", secao: "evolucao" },
+  {
+    id: "baixa-alienacao-judicial",
+    tema: "perfil-restricoes",
+    secao: "evolucao",
+  },
   { id: "brancos", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "pretos", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "prata", tema: "perfil-restricoes", secao: "evolucao" },
@@ -718,6 +724,21 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "crédito",
     ],
   },
+  "baixa-alienacao-judicial": {
+    titulo: "Mais veículos com baixa de alienação judicial (%)",
+    sinonimos: [
+      "baixa",
+      "alienacao",
+      "alienação",
+      "judicial",
+      "ordem",
+      "justica",
+      "justiça",
+      "restricao",
+      "restrição",
+      "gravame",
+    ],
+  },
   brancos: {
     titulo: "Mais veículos brancos (%)",
     sinonimos: ["brancos", "cor branca"],
@@ -1004,6 +1025,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.reservaDeDominio);
     case "penhor":
       return textoMunicipiosBusca(d.penhor);
+    case "baixa-alienacao-judicial":
+      return textoMunicipiosBusca(d.baixaAlienacaoJudicial);
     case "brancos":
       return textoMunicipiosBusca(d.brancos);
     case "pretos":
@@ -1517,6 +1540,15 @@ export interface DestaquesCalculados {
    * `restricaoAdministrativa` / `reservaDeDominio`.
    */
   penhor: RecordeMunicipio[];
+  /**
+   * Mais veículos com baixa de alienação judicial (%) — categoria
+   * `baixa-alienacao-por-ordem-judicial` (≥ 50 mil hab.). Mesmo
+   * denominador de frota real que `alienacaoFiduciaria` /
+   * `restricaoJudicial` / `restricaoRouboFurto` / `semRestricao` /
+   * `beneficioTributario` / `arrendamento` /
+   * `restricaoAdministrativa` / `reservaDeDominio` / `penhor`.
+   */
+  baixaAlienacaoJudicial: RecordeMunicipio[];
   /**
    * Mais veículos brancos (%) — categoria `branca` em cor (≥ 50 mil hab.).
    * Denominador = frota total da dimensão cor (todas as cores, inclusive
@@ -2068,6 +2100,14 @@ export const SLUG_RESERVA_DE_DOMINIO = "reserva-de-dominio";
  * Slug: `penhor`; rótulo oficial “Penhor”.
  */
 export const SLUG_PENHOR = "penhor";
+
+/**
+ * Baixa de alienação por ordem judicial em `dim/meta.json` → `restricao`.
+ * Slug: `baixa-alienacao-por-ordem-judicial`; rótulo oficial
+ * “Baixa de alienação por ordem judicial”.
+ */
+export const SLUG_BAIXA_ALIENACAO_JUDICIAL =
+  "baixa-alienacao-por-ordem-judicial";
 
 /** Cor Branca em `dim/meta.json` → dimensão `cor`. */
 export const SLUG_BRANCA = "branca";
@@ -3223,6 +3263,18 @@ export function montarDestaques(
         )
       : [];
 
+  const baixaAlienacaoJudicial =
+    extras.restricao != null
+      ? topPorPctRestricaoSobreFrota(
+          dados,
+          extras.restricao.mapa,
+          extras.restricao.categorias,
+          SLUG_BAIXA_ALIENACAO_JUDICIAL,
+          3,
+          f,
+        )
+      : [];
+
   const brancos =
     extras.cor != null
       ? topPorPctCombustivel(
@@ -3517,6 +3569,7 @@ export function montarDestaques(
     restricaoAdministrativa,
     reservaDeDominio,
     penhor,
+    baixaAlienacaoJudicial,
     brancos,
     pretos,
     prata,

@@ -825,6 +825,9 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
       x.startsWith("Mais veículos com reserva de domínio (%);"),
     );
     const pen = l.filter((x) => x.startsWith("Mais veículos com penhor (%);"));
+    const baj = l.filter((x) =>
+      x.startsWith("Mais veículos com baixa de alienação judicial (%);"),
+    );
     expect(af.length).toBe(3);
     expect(rj.length).toBe(3);
     expect(rf.length).toBe(3);
@@ -834,6 +837,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     expect(ra.length).toBe(3);
     expect(rd.length).toBe(3);
     expect(pen.length).toBe(3);
+    expect(baj.length).toBe(3);
 
     expect(d.alienacaoFiduciaria.length).toBe(3);
     expect(d.restricaoJudicial.length).toBe(3);
@@ -844,6 +848,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     expect(d.restricaoAdministrativa.length).toBe(3);
     expect(d.reservaDeDominio.length).toBe(3);
     expect(d.penhor.length).toBe(3);
+    expect(d.baixaAlienacaoJudicial.length).toBe(3);
     for (const r of [
       ...d.alienacaoFiduciaria,
       ...d.restricaoJudicial,
@@ -854,6 +859,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
       ...d.restricaoAdministrativa,
       ...d.reservaDeDominio,
       ...d.penhor,
+      ...d.baixaAlienacaoJudicial,
     ]) {
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
@@ -885,6 +891,9 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     expect(celulas(ra[0]!)[2]).toBe(d.restricaoAdministrativa[0]!.nome);
     expect(celulas(rd[0]!)[2]).toBe(d.reservaDeDominio[0]!.nome);
     expect(celulas(pen[0]!)[2]).toBe(d.penhor[0]!.nome);
+    expect(celulas(baj[0]!)[1]).toBe("1");
+    expect(celulas(baj[0]!)[4]).toBe("%");
+    expect(celulas(baj[0]!)[2]).toBe(d.baixaAlienacaoJudicial[0]!.nome);
   });
 
   it("recorte UF (RJ): só municípios do estado nos cartões de restrição", () => {
@@ -901,7 +910,8 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
         x.startsWith("Mais veículos em leasing (%);") ||
         x.startsWith("Mais veículos com restrição administrativa (%);") ||
         x.startsWith("Mais veículos com reserva de domínio (%);") ||
-        x.startsWith("Mais veículos com penhor (%);"),
+        x.startsWith("Mais veículos com penhor (%);") ||
+        x.startsWith("Mais veículos com baixa de alienação judicial (%);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
     for (const x of linhas) {
@@ -917,6 +927,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
       ...d.restricaoAdministrativa,
       ...d.reservaDeDominio,
       ...d.penhor,
+      ...d.baixaAlienacaoJudicial,
     ]) {
       expect(r.uf).toBe("RJ");
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -941,7 +952,8 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
         x.startsWith("Mais veículos em leasing (%);") ||
         x.startsWith("Mais veículos com restrição administrativa (%);") ||
         x.startsWith("Mais veículos com reserva de domínio (%);") ||
-        x.startsWith("Mais veículos com penhor (%);"),
+        x.startsWith("Mais veículos com penhor (%);") ||
+        x.startsWith("Mais veículos com baixa de alienação judicial (%);"),
     );
     expect(linhas.length).toBeGreaterThan(0);
     for (const x of linhas) {
@@ -957,6 +969,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
       ...d.restricaoAdministrativa,
       ...d.reservaDeDominio,
       ...d.penhor,
+      ...d.baixaAlienacaoJudicial,
     ]) {
       expect(ufsSe.has(r.uf)).toBe(true);
       expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -996,6 +1009,11 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     expect(l.some((x) => x.startsWith("Mais veículos com penhor (%);"))).toBe(
       true,
     );
+    expect(
+      l.some((x) =>
+        x.startsWith("Mais veículos com baixa de alienação judicial (%);"),
+      ),
+    ).toBe(true);
     expect(
       l.some((x) => x.startsWith("Mais veículos com restrição judicial (%);")),
     ).toBe(true);
@@ -1041,6 +1059,11 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
     expect(l.some((x) => x.startsWith("Mais veículos com penhor (%);"))).toBe(
       false,
     );
+    expect(
+      l.some((x) =>
+        x.startsWith("Mais veículos com baixa de alienação judicial (%);"),
+      ),
+    ).toBe(false);
   });
 });
 

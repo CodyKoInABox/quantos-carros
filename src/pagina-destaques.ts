@@ -102,6 +102,7 @@ import {
   SLUG_RESTRICAO_ADMINISTRATIVA,
   SLUG_RESERVA_DE_DOMINIO,
   SLUG_PENHOR,
+  SLUG_BAIXA_ALIENACAO_JUDICIAL,
   SLUG_BENEFICIO_TRIBUTARIO,
   SLUG_RESTRICAO_JUDICIAL,
   SLUG_RESTRICAO_ROUBO_FURTO,
@@ -1778,6 +1779,26 @@ function htmlEvolucao(
         "Mais veículos com penhor (%)",
         "Carregando o perfil de restrição…",
       );
+  const baixaAlienacaoJudicial = restricaoPronto
+    ? cartaoPodio({
+        id: "baixa-alienacao-judicial",
+        titulo: "Mais veículos com baixa de alienação judicial (%)",
+        linhas: d.baixaAlienacaoJudicial,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação de veículos com baixa de alienação por ordem judicial na frota do município (denominador = frota real; um veículo pode ter mais de uma restrição).`,
+          notaPisoRecorte(d.baixaAlienacaoJudicial, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "restricao", SLUG_BAIXA_ALIENACAO_JUDICIAL, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "baixa-alienacao-judicial",
+        "Mais veículos com baixa de alienação judicial (%)",
+        "Carregando o perfil de restrição…",
+      );
   const brancos = corMapaPronto
     ? cartaoPodio({
         id: "brancos",
@@ -2157,6 +2178,7 @@ function htmlEvolucao(
     seTema(tema, "restricao-administrativa", restricaoAdministrativa) +
     seTema(tema, "reserva-de-dominio", reservaDeDominio) +
     seTema(tema, "penhor", penhor) +
+    seTema(tema, "baixa-alienacao-judicial", baixaAlienacaoJudicial) +
     seTema(tema, "brancos", brancos) +
     seTema(tema, "pretos", pretos) +
     seTema(tema, "prata", prata) +
