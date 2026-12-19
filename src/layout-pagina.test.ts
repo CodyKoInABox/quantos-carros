@@ -84,3 +84,20 @@ describe("layout CSS (impressão sem estouro horizontal)", () => {
     );
   });
 });
+
+describe("layout CSS (impressão dos comparadores territoriais)", () => {
+  it("deixa o nome do lugar na Composição da frota quebrar em vez de cortar com reticências", () => {
+    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
+    const inicio = css.indexOf("@media print {");
+    expect(inicio).toBeGreaterThan(-1);
+    const impressao = css.slice(inicio);
+    expect(impressao).toMatch(
+      /\.composicao-cmp-rotulo {\s*overflow: visible;\s*text-overflow: clip;\s*white-space: normal;/,
+    );
+    // Fora da impressão, o rótulo continua em uma linha com reticências.
+    const tela = css.slice(0, inicio);
+    expect(tela).toMatch(
+      /\.composicao-cmp-rotulo {\s*[^}]*text-overflow: ellipsis;\s*white-space: nowrap;/,
+    );
+  });
+});

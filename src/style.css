@@ -5557,6 +5557,18 @@ input:disabled {
     }
   }
 
+  /*
+   * Comparadores: o rótulo de cada lugar na Composição da frota corta nomes
+   * longos com reticências (ex.: "São Bernardo do Campo – SP"). Na impressão,
+   * deixa o nome quebrar dentro da própria coluna.
+   */
+  .composicao-cmp-rotulo {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .ev-svg {
     max-width: 100%;
     height: auto;
