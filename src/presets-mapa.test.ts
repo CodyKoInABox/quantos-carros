@@ -7,6 +7,7 @@ import type { Selecao } from "./selecao";
 import {
   MES_CRESCIMENTO_PRESET,
   PRESETS_MAPA,
+  SLUG_151_200_PRESET,
   SLUG_301_500_PRESET,
   SLUG_3_EIXOS_PRESET,
   SLUG_4_EIXOS_PRESET,
@@ -68,8 +69,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 52 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(52);
+  it("tem 53 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(53);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -85,6 +86,7 @@ describe("PRESETS_MAPA", () => {
       "alta-potencia",
       "acima-500",
       "301-500",
+      "151-200",
       "flex",
       "gasolina",
       "etanol",
@@ -345,6 +347,47 @@ describe("PRESETS_MAPA", () => {
     expect(lida.metrica).toBe("pct");
     expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
       "301-500",
+    );
+  });
+
+  it("151-200 usa potencia + slug 151-200", () => {
+    expect(DIMENSOES_MAPA).toContain("potencia");
+    expect(metaDim.mapa).toContain("potencia");
+    expect(SLUG_151_200_PRESET).toBe("151-200");
+    const cats = metaDim.dimensoes.potencia?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_151_200_PRESET)).toBe(true);
+    const faixa = cats.find((c) => c.slug === SLUG_151_200_PRESET)!;
+    expect(faixa.rotulo).toBe("151 a 200 cv");
+
+    const p = presetPorId("151-200")!;
+    expect(p.id).toBe("151-200");
+    expect(p.rotulo).toBe("151–200 cv (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "potencia", valor: SLUG_151_200_PRESET },
+    });
+    expect(p.selecao.dimensao?.dim).toBe("potencia");
+    expect(p.selecao.dimensao?.valor).toBe("151-200");
+    expect(p.selecao.metrica).toBe("pct");
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+
+    const ids = PRESETS_MAPA.map((x) => x.id);
+    expect(ids.indexOf("151-200")).toBe(ids.indexOf("301-500") + 1);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=potencia");
+    expect(qs).toContain(`valor=${SLUG_151_200_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "potencia",
+      valor: SLUG_151_200_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "151-200",
     );
   });
 
@@ -3023,6 +3066,80 @@ describe("presetAtivo", () => {
     ).toBeNull();
   });
 
+  it("reconhece 151-200 sem ambiguidade com outros presets de potência", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "potencia", valor: SLUG_151_200_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("151-200");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "potencia", valor: SLUG_301_500_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("301-500");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "potencia", valor: SLUG_ACIMA_500_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("acima-500");
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "potencia", valor: SLUG_ALTA_POTENCIA_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("alta-potencia");
+    expect(presetPorId("151-200")?.id).toBe("151-200");
+    expect(presetPorId("301-500")?.id).toBe("301-500");
+    expect(presetPorId("acima-500")?.id).toBe("acima-500");
+    expect(presetPorId("alta-potencia")?.id).toBe("alta-potencia");
+    expect(presetPorId("151-200")).not.toBe(presetPorId("301-500"));
+    expect(presetPorId("151-200")).not.toBe(presetPorId("acima-500"));
+    expect(presetPorId("151-200")).not.toBe(presetPorId("alta-potencia"));
+    expect(presetPorId("151-200")?.selecao.dimensao?.valor).not.toBe(
+      presetPorId("301-500")?.selecao.dimensao?.valor,
+    );
+    expect(presetPorId("151-200")?.selecao.dimensao?.valor).not.toBe(
+      presetPorId("acima-500")?.selecao.dimensao?.valor,
+    );
+    expect(presetPorId("151-200")?.selecao.dimensao?.valor).not.toBe(
+      presetPorId("alta-potencia")?.selecao.dimensao?.valor,
+    );
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "total",
+          veiculo: null,
+          dimensao: { dim: "potencia", valor: "151-200" },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBeNull();
+  });
+
   it("reconhece eixos-5-ou-mais sem ambiguidade com outros presets", () => {
     expect(
       presetAtivo({
@@ -3332,7 +3449,7 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "potencia", valor: "151-200" },
+          dimensao: { dim: "potencia", valor: "126-150" },
         },
         periodo: PERIODO_ATUAL,
       }),
