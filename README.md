@@ -342,8 +342,9 @@ de municípios filtrado, com o recorte geográfico da comparação quando há), 
 2013 a 2026 num mesmo gráfico (em índice 2013 = 100 ou em total absoluto, com o crescimento de cada
 cidade e **Salvar gráfico** / **Copiar imagem**), marcas, modelos e idade da frota, tabelas lado a
 lado de **Carros exclusivos** e **Motos exclusivas** (total, marcas distintas e até 12 marcas de
-cada grupo, com destaque do líder e link para `#/exclusivos`; some o grupo vazio) e combustível e
-cor. As tabelas numéricas destacam o **líder por linha** (`cmp-lider`). As cidades ficam na URL,
+cada grupo, com destaque do líder e link para `#/exclusivos`; some o grupo vazio) e a seção
+**Perfil da frota**, que compara todas as 6 dimensões da SENATRAN (combustível, cor, potência,
+espécie, eixos e restrições). As tabelas numéricas destacam o **líder por linha** (`cmp-lider`). As cidades ficam na URL,
 por exemplo `#/comparar?cidades=3550308,3304557`. Nas fichas, estrela compacta de
 favoritar/desfavoritar (`soIcone`, `aria-label` contextual). Com favoritas salvas, chips **Suas
 favoritas** adicionam cidades à comparação (e **Comparar favoritas** quando nenhuma está
