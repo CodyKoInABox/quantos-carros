@@ -122,6 +122,7 @@ export type IdCartaoDestaque =
   | "eletrico-fonte-externa"
   | "eletrico-fonte-interna"
   | "gasol-gas-natural-combustivel"
+  | "gas-metano"
   | "alta-potencia"
   | "potencia-acima-500"
   | "potencia-301-500"
@@ -254,6 +255,11 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   },
   {
     id: "gasol-gas-natural-combustivel",
+    tema: "combustivel",
+    secao: "evolucao",
+  },
+  {
+    id: "gas-metano",
     tema: "combustivel",
     secao: "evolucao",
   },
@@ -852,6 +858,17 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "gasolina gás natural combustível",
       "gas natural gasolina",
       "gás natural gasolina",
+      "combustivel",
+      "combustível",
+    ],
+  },
+  "gas-metano": {
+    titulo: "Mais veículos a gás metano (%)",
+    sinonimos: [
+      "gas metano",
+      "gás metano",
+      "metano",
+      "biometano",
       "combustivel",
       "combustível",
     ],
@@ -1473,6 +1490,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.eletricoFonteInterna);
     case "gasol-gas-natural-combustivel":
       return textoMunicipiosBusca(d.gasolinaGasNatural);
+    case "gas-metano":
+      return textoMunicipiosBusca(d.gasMetano);
     case "alta-potencia":
       return textoMunicipiosBusca(d.altaPotencia);
     case "potencia-acima-500":
@@ -2015,6 +2034,13 @@ export interface DestaquesCalculados {
    * elétricos (sem download extra).
    */
   gasolinaGasNatural: RecordeMunicipio[];
+  /**
+   * Mais veículos a gás metano (%) — só a categoria `gas-metano`
+   * (≥ 50 mil hab.). Denominador = frota total da dimensão combustível,
+   * igual a `gasolinaGasNatural`. Reusa o mesmo `combustivel.json` dos
+   * elétricos (sem download extra).
+   */
+  gasMetano: RecordeMunicipio[];
   /**
    * Mais veículos de alta potência (200+ cv, %) — soma de `201-300`,
    * `301-500` e `acima-500` (≥ 50 mil hab.). Denominador = frota total da
@@ -2690,6 +2716,14 @@ export const SLUG_GASOLINA_GAS_NATURAL = "gasol-gas-natural-combustivel";
 export const SLUGS_GASOLINA_GAS_NATURAL: readonly string[] = [
   SLUG_GASOLINA_GAS_NATURAL,
 ];
+
+/**
+ * Categoria gás metano (`slug === "gas-metano"`, rótulo “Gás metano”).
+ * Só essa categoria; as categorias com gás natural / GNV ficam de fora.
+ */
+export const SLUG_GAS_METANO = "gas-metano";
+
+export const SLUGS_GAS_METANO: readonly string[] = [SLUG_GAS_METANO];
 
 const SET_DIESEL = new Set<string>(SLUGS_DIESEL);
 const SET_GNV = new Set<string>(SLUGS_GNV);
@@ -4040,6 +4074,18 @@ export function montarDestaques(
         )
       : [];
 
+  const gasMetano =
+    extras.combustivel != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.combustivel.mapa,
+          extras.combustivel.categorias,
+          SLUGS_GAS_METANO,
+          3,
+          f,
+        )
+      : [];
+
   const altaPotencia =
     extras.potencia != null
       ? topPorPctCombustivel(
@@ -4687,6 +4733,7 @@ export function montarDestaques(
     eletricoFonteExterna,
     eletricoFonteInterna,
     gasolinaGasNatural,
+    gasMetano,
     altaPotencia,
     potenciaAcima500,
     potencia301a500,

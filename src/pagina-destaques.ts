@@ -105,6 +105,7 @@ import {
   SLUG_ELETRICO_FONTE_EXTERNA,
   SLUG_ELETRICO_FONTE_INTERNA,
   SLUG_GASOLINA_GAS_NATURAL,
+  SLUG_GAS_METANO,
   SLUG_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
   SLUG_PRATA,
@@ -1682,6 +1683,26 @@ function htmlEvolucao(
         "Mais veículos gasolina / gás natural (%)",
         "Carregando o perfil de combustível…",
       );
+  const gasMetano = combustivelPronto
+    ? cartaoPodio({
+        id: "gas-metano",
+        titulo: "Mais veículos a gás metano (%)",
+        linhas: d.gasMetano,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria SENATRAN GAS METANO (slug ${SLUG_GAS_METANO}) — veículos a gás metano, distinta das categorias com gás natural / GNV. Dividida pela frota total da dimensão combustível.`,
+          notaPisoRecorte(d.gasMetano, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "combustivel", SLUG_GAS_METANO, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "gas-metano",
+        "Mais veículos a gás metano (%)",
+        "Carregando o perfil de combustível…",
+      );
   const altaPot = potenciaPronto
     ? cartaoPodio({
         id: "alta-potencia",
@@ -2656,6 +2677,7 @@ function htmlEvolucao(
     seTema(tema, "eletrico-fonte-externa", eletricoFonteExterna) +
     seTema(tema, "eletrico-fonte-interna", eletricoFonteInterna) +
     seTema(tema, "gasol-gas-natural-combustivel", gasolinaGasNatural) +
+    seTema(tema, "gas-metano", gasMetano) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "potencia-acima-500", potAcima500) +
     seTema(tema, "potencia-301-500", pot301a500) +

@@ -103,6 +103,8 @@ import {
   SLUGS_ELETRICO_FONTE_INTERNA,
   SLUG_GASOLINA_GAS_NATURAL,
   SLUGS_GASOLINA_GAS_NATURAL,
+  SLUG_GAS_METANO,
+  SLUGS_GAS_METANO,
   SLUG_HIBRIDO_PLUG_IN,
   SLUGS_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -582,7 +584,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     const porTema = contagemCartoesPorTema();
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
-    expect(porTema.combustivel).toBe(18); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, predominante
+    expect(porTema.combustivel).toBe(19); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, predominante
     expect(porTema["perfil-restricoes"]).toBe(48); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
@@ -615,6 +617,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "eletrico-fonte-externa",
       "eletrico-fonte-interna",
       "gasol-gas-natural-combustivel",
+      "gas-metano",
       "alta-potencia",
       "potencia-acima-500",
       "potencia-301-500",
@@ -4905,6 +4908,202 @@ describe("cartão gasolina / gás natural (%)", () => {
       ),
     ).toBe(
       "/quantos-carros/?dim=combustivel&valor=gasol-gas-natural-combustivel&metrica=pct&uf=SP",
+    );
+  });
+});
+
+describe("cartão gás metano (%)", () => {
+  it("slug e rótulo gas-metano no meta.json", () => {
+    expect(SLUG_GAS_METANO).toBe("gas-metano");
+    expect(SLUGS_GAS_METANO).toEqual([SLUG_GAS_METANO]);
+    expect(categoriasComb).toContain(SLUG_GAS_METANO);
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find(
+        (c) => c.slug === SLUG_GAS_METANO,
+      )?.rotulo,
+    ).toBe("Gás metano");
+    // Distinta de "Gás natural veicular (GNV)" (gas-natural-veicular).
+    expect(SLUG_GAS_METANO).not.toBe("gas-natural-veicular");
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find(
+        (c) => c.slug === "gas-natural-veicular",
+      )?.rotulo,
+    ).toBe("Gás natural veicular (GNV)");
+  });
+
+  it("gás metano (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão combustível", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.gasMetano.length).toBe(3);
+    for (const l of d.gasMetano) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.gasMetano.length; i++)
+      expect(d.gasMetano[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.gasMetano[i]!.valor,
+      );
+
+    // Mesmo critério dos cartões de slug único (diesel / flex / etanol / gasolina / álcool + GNV).
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GAS_METANO,
+      3,
+    );
+    expect(d.gasMetano.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    // São Paulo: % = gas-metano / soma de todas as categorias da linha.
+    const iSp = combustivelMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iGm = categoriasComb.indexOf(SLUG_GAS_METANO);
+    expect(iGm).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iGm] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GAS_METANO,
+    );
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+
+    // Só o slug gas-metano: nunca maior que o agregado GNV (que o inclui).
+    const agregado = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GNV,
+    );
+    expect(m.get("3550308")!).toBeLessThanOrEqual(agregado.get("3550308")!);
+  });
+
+  it("gás metano respeita recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
+    expect(pr.gasMetano.length).toBeGreaterThan(0);
+    for (const l of pr.gasMetano) {
+      expect(l.uf).toBe("PR");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.gasMetano.length).toBeGreaterThan(0);
+    for (const l of ne.gasMetano) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível, gás metano fica vazio", () => {
+    const d = montarDestaques(dados, { historico });
+    expect(d.gasMetano).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top gás metano", () => {
+    const h = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_GAS_METANO,
+      20,
+    );
+    expect(h.length).toBeGreaterThan(0);
+    for (const l of h) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("cartão gás metano entra em combustivel depois de gasol-gas-natural-combustivel e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("gas-metano", "combustivel")).toBe(true);
+    expect(cartaoPertenceAoTema("gas-metano", "perfil-restricoes")).toBe(false);
+    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(ids.indexOf("gas-metano")).toBe(
+      ids.indexOf("gasol-gas-natural-combustivel") + 1,
+    );
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "gas metano",
+      "gás metano",
+      "metano",
+      "biometano",
+      "combustivel",
+      "combustível",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain("gas-metano");
+      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+        "gas-metano",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["gas-metano"].titulo).toBe(
+      "Mais veículos a gás metano (%)",
+    );
+    const sin = BUSCA_CARTAO_DESTAQUE["gas-metano"].sinonimos;
+    for (const solta of ["gnv", "gas", "gás"]) {
+      expect(sin).not.toContain(solta);
+    }
+  });
+
+  it("busca gnv solto: cartão gnv continua presente e os sinônimos do novo cartão não incluem palavras soltas", () => {
+    const d = montarDestaques(dados, extras);
+    for (const q of ["gnv", "gas", "gás"]) {
+      const ids = filtrarCartoesPorBusca("todos", q, d);
+      expect(ids).toContain("gnv");
+    }
+    expect(cartaoCorrespondeABusca("gas-metano", "gnv", d)).toBe(false);
+    expect(
+      cartaoCorrespondeABusca("gasol-gas-natural-combustivel", "metano", d),
+    ).toBe(false);
+    expect(cartaoCorrespondeABusca("gas-metano", "gas metano", d)).toBe(true);
+  });
+
+  it("página #/destaques mostra o cartão com Ver no mapa em combustivel/gas-metano (metrica=pct)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "gas-metano"');
+    expect(pagina).toContain('titulo: "Mais veículos a gás metano (%)"');
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "combustivel", SLUG_GAS_METANO, filtro, "pct")',
+    );
+    expect(pagina).toContain('seTema(tema, "gas-metano", gasMetano)');
+    expect(
+      pagina.indexOf('seTema(tema, "gas-metano", gasMetano)'),
+    ).toBeGreaterThan(
+      pagina.indexOf(
+        'seTema(tema, "gasol-gas-natural-combustivel", gasolinaGasNatural)',
+      ),
+    );
+    expect(
+      pagina.indexOf('seTema(tema, "gas-metano", gasMetano)'),
+    ).toBeLessThan(pagina.indexOf('seTema(tema, "alta-potencia", altaPot)'));
+
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_GAS_METANO,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe("/quantos-carros/?dim=combustivel&valor=gas-metano&metrica=pct");
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_GAS_METANO,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=gas-metano&metrica=pct&uf=SP",
     );
   });
 });
