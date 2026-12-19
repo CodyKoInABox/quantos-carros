@@ -619,13 +619,13 @@ describe("página sobre", () => {
 
   it("menciona Baixar CSV no Perfil da frota e painel Favoritas completo (link, resumo, PNG, CSV, Limpar)", () => {
     expect(html).toContain(
-      "o Perfil da frota (combustível, cor e idade) tem Baixar CSV",
+      "o Perfil da frota (combustível, cor, idade, potência, espécie, eixos e restrições) tem Baixar CSV",
     );
     expect(html).toContain(
-      "e o Perfil da frota (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil) tem Baixar CSV de combustível, cor e idade; em #/brasil",
+      "e o Perfil da frota (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil) tem Baixar CSV das 6 dimensões e da idade; em #/brasil",
     );
     expect(html).toContain(
-      "e o Perfil da frota brasileira (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade) tem Baixar CSV de combustível, cor e idade; a tabela Posição no ranking",
+      "e o Perfil da frota brasileira (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade) tem Baixar CSV das 6 dimensões e da idade; a tabela Posição no ranking",
     );
     expect(html).toContain(
       "no painel Favoritas, Sortear duelo (com ≥ 3 favoritas distintas; sorteia duas delas e abre #/comparar?cidades=...), Copiar link (#/municipio/... ou #/comparar?cidades=...), Copiar resumo, Cartão PNG 1200×630, Baixar CSV e Limpar (confirmação inline Limpar → Confirmar?, sem window.confirm; só com 2+ favoritas)",
@@ -1131,16 +1131,16 @@ describe("página sobre", () => {
     expect(html).toContain(
       "e o Perfil da frota (" +
         dimensoes +
-        " — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil) tem Baixar CSV de combustível, cor e idade",
+        " — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil) tem Baixar CSV das 6 dimensões e da idade",
     );
     expect(html).toContain(
       "e o Perfil da frota brasileira (" +
         dimensoes +
-        " — todas as 6 dimensões da SENATRAN mais a idade) tem Baixar CSV de combustível, cor e idade",
+        " — todas as 6 dimensões da SENATRAN mais a idade) tem Baixar CSV das 6 dimensões e da idade",
     );
-    // O perfil do município continua só com combustível, cor e idade.
+    // O perfil do município também cita as 6 dimensões e a idade.
     expect(html).toContain(
-      "o Perfil da frota (combustível, cor e idade) tem Baixar CSV",
+      "o Perfil da frota (combustível, cor, idade, potência, espécie, eixos e restrições) tem Baixar CSV",
     );
     expect(html).not.toContain("e o Perfil da frota tem Baixar CSV");
 
@@ -1151,12 +1151,12 @@ describe("página sobre", () => {
     expect(readme).toContain(
       "- **Perfil da frota** (" +
         dimensoes +
-        " — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil), com **Baixar CSV** de combustível, cor e idade;",
+        " — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil), com **Baixar CSV** das 6 dimensões e da idade;",
     );
     expect(readme).toContain(
       "- **Perfil da frota** (" +
         dimensoes +
-        " — todas as 6 dimensões da SENATRAN\n  mais a idade), com **Baixar CSV** de combustível, cor e idade;",
+        " — todas as 6 dimensões da SENATRAN\n  mais a idade), com **Baixar CSV** das 6 dimensões e da idade;",
     );
     expect(readme).not.toContain(
       "- **Perfil da frota** (combustível, cor e idade, comparados com o Brasil)",
