@@ -12,7 +12,7 @@ import {
   hashModelo,
   hashMunicipio,
 } from "./rotas";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCopiarLink } from "./copiar-link";
 import {

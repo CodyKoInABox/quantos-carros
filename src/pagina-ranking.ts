@@ -16,7 +16,7 @@ import {
 import type { FrotaLugarMM, IndiceMM } from "./mm";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import {
   botaoCopiarResumo,

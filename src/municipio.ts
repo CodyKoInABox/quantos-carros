@@ -21,7 +21,8 @@ import {
   taxasPorMil,
 } from "./estatisticas";
 import { svgLocalizador } from "./localizador";
-import { buscaMapaParaLinks } from "./memoria-mapa";
+import { escaparHtml } from "./html";
+import { linkMapa } from "./link-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import {
@@ -88,22 +89,9 @@ export function regiaoDoCodigo(codigo: string): string {
   return REGIOES[codigo[0] ?? ""] ?? "";
 }
 
-export function escaparHtml(texto: string): string {
-  return texto.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ]!,
-  );
-}
-
-/** Link para voltar ao mapa mantendo os filtros da query. */
-export function linkMapa(): string {
-  // Nas páginas por hash a URL não tem os parâmetros do mapa: usa o último estado guardado.
-  const busca = buscaMapaParaLinks(window.location.search);
-  return `${window.location.pathname}${busca}`;
-}
+// Helpers leves reexportados para manter a API de `municipio.ts`.
+export { escaparHtml } from "./html";
+export { linkMapa } from "./link-mapa";
 
 const esc = escaparHtml;
 const pct = (parte: number, total: number) =>

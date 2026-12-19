@@ -5,7 +5,7 @@ import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
 import { hashEstado, hashMarca, hashModelo } from "./rotas";
 import { renderizarSecoesExclusivosComparacao } from "./exclusivos";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import {
   botaoCopiarResumo,

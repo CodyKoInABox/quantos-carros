@@ -29,7 +29,7 @@ import {
   hrefRankingTipoVeiculo,
 } from "./ranking-municipios";
 import type { PorteMunicipio } from "./ranking-municipios";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import {

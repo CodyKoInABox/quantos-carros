@@ -18,7 +18,7 @@ import {
   hashMunicipio,
   hashRegiao,
 } from "./rotas";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import {
   botaoCopiarResumo,

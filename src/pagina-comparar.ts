@@ -13,7 +13,7 @@ import { buscar, criarIndice } from "./busca";
 import type { ItemBusca } from "./busca";
 import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { renderizarSecoesExclusivosComparacao } from "./exclusivos";
-import { linkMapa } from "./municipio";
+import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import {
   botaoCopiarResumo,
