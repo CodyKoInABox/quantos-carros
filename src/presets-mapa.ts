@@ -282,6 +282,13 @@ export const SLUG_DIESEL_GNV_PRESET = "diesel-gas-natural-veicular";
 export const SLUG_GASOGENIO_PRESET = "gasogenio";
 
 /**
+ * Categoria gás natural liquefeito (GNL) em `dim/meta.json` → `combustivel`
+ * (`gas-natural-liquefeito`, “Gás natural liquefeito (GNL)”).
+ * Mesmo alvo do cartão “Mais veículos a GNL (%)” dos Destaques.
+ */
+export const SLUG_GNL_PRESET = "gas-natural-liquefeito";
+
+/**
  * Restrição por roubo e furto em `dim/meta.json` → `restricao`.
  */
 export const SLUG_ROUBO_FURTO_PRESET = "restricao-por-roubo-e-furto";
@@ -1299,6 +1306,20 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       dimensao: {
         dim: "combustivel",
         valor: SLUG_GASOGENIO_PRESET,
+      },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "gnl",
+    rotulo: "GNL (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: {
+        dim: "combustivel",
+        valor: SLUG_GNL_PRESET,
       },
     },
     periodo: PERIODO_ATUAL,
