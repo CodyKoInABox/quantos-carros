@@ -484,7 +484,12 @@ export function csvDestaques(
       linhas,
       ids,
       "gasolina-gas-natural-veicular",
-      linhasRecorde("Mais veículos gasolina + GNV (%)", d.gasolinaGnv, "%", pct),
+      linhasRecorde(
+        "Mais veículos gasolina + GNV (%)",
+        d.gasolinaGnv,
+        "%",
+        pct,
+      ),
     );
   if (d.altaPotencia.length)
     pushSeVisivel(
