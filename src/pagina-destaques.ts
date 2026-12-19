@@ -104,6 +104,7 @@ import {
   SLUG_ALCOOL_GNV,
   SLUG_ELETRICO_FONTE_EXTERNA,
   SLUG_ELETRICO_FONTE_INTERNA,
+  SLUG_GASOLINA_GAS_NATURAL,
   SLUG_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
   SLUG_PRATA,
@@ -1661,6 +1662,26 @@ function htmlEvolucao(
         "Mais veículos elétricos (fonte interna) (%)",
         "Carregando o perfil de combustível…",
       );
+  const gasolinaGasNatural = combustivelPronto
+    ? cartaoPodio({
+        id: "gasol-gas-natural-combustivel",
+        titulo: "Mais veículos gasolina / gás natural (%)",
+        linhas: d.gasolinaGasNatural,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a categoria SENATRAN GASOL/GAS NATURAL COMBUSTIVEL (slug ${SLUG_GASOLINA_GAS_NATURAL}) — veículos a gasolina / gás natural, distinta de Gasolina / Gás natural veicular (GNV). Dividida pela frota total da dimensão combustível.`,
+          notaPisoRecorte(d.gasolinaGasNatural, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "combustivel", SLUG_GASOLINA_GAS_NATURAL, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "gasol-gas-natural-combustivel",
+        "Mais veículos gasolina / gás natural (%)",
+        "Carregando o perfil de combustível…",
+      );
   const altaPot = potenciaPronto
     ? cartaoPodio({
         id: "alta-potencia",
@@ -2634,6 +2655,7 @@ function htmlEvolucao(
     seTema(tema, "alcool-gas-natural-veicular", alcoolGnv) +
     seTema(tema, "eletrico-fonte-externa", eletricoFonteExterna) +
     seTema(tema, "eletrico-fonte-interna", eletricoFonteInterna) +
+    seTema(tema, "gasol-gas-natural-combustivel", gasolinaGasNatural) +
     seTema(tema, "alta-potencia", altaPot) +
     seTema(tema, "potencia-acima-500", potAcima500) +
     seTema(tema, "potencia-301-500", pot301a500) +

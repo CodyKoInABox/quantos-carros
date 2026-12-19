@@ -541,6 +541,18 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.gasolinaGasNatural.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "gasol-gas-natural-combustivel",
+      linhasRecorde(
+        "Mais veículos gasolina / gás natural (%)",
+        d.gasolinaGasNatural,
+        "%",
+        pct,
+      ),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
