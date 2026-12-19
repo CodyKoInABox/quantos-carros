@@ -730,7 +730,8 @@ describe("estado na URL", () => {
     for (const c of casos) {
       const h = hashRankingMunicipios(c);
       expect(lerEstadoRankingMunicipios(h)).toEqual(c);
-      expect(lerRota(h)).toEqual({ pagina: "ranking-municipios", estado: c });
+      expect(lerRota(h)).toEqual({ pagina: "ranking-municipios" });
+      expect(lerEstadoRankingMunicipios(h)).toEqual(c);
     }
     expect(hashRankingMunicipios(estado())).toBe("#/ranking/municipios");
     expect(
@@ -813,12 +814,16 @@ describe("estado na URL", () => {
     expect(ehRotaRankingMunicipios("#/rankings/municipios")).toBe(true);
     expect(lerRota("#/rankings/municipios?uf=ce")).toEqual({
       pagina: "ranking-municipios",
-      estado: estado({ uf: "CE" }),
     });
+    expect(lerEstadoRankingMunicipios("#/rankings/municipios?uf=ce")).toEqual(
+      estado({ uf: "CE" }),
+    );
     expect(lerRota("#/ranking/municipios?regiao=NORDESTE")).toEqual({
       pagina: "ranking-municipios",
-      estado: estado({ regiao: "nordeste" }),
     });
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?regiao=NORDESTE"),
+    ).toEqual(estado({ regiao: "nordeste" }));
     expect(
       lerEstadoRankingMunicipios(
         "#/ranking/municipios?indicador=x&uf=abc&pop=123&ordem=zz&regiao=xyz",
@@ -1044,10 +1049,8 @@ describe("busca textual na URL (#/ranking/municipios ?q=)", () => {
         const e = estado({ ...parcial, q });
         const hash = hashRankingMunicipios(e);
         expect(lerEstadoRankingMunicipios(hash)).toEqual(e);
-        expect(lerRota(hash)).toEqual({
-          pagina: "ranking-municipios",
-          estado: e,
-        });
+        expect(lerRota(hash)).toEqual({ pagina: "ranking-municipios" });
+        expect(lerEstadoRankingMunicipios(hash)).toEqual(e);
       }
     }
   });
@@ -1180,7 +1183,8 @@ describe("tipo de veículo (SENATRAN)", () => {
     ]) {
       const h = hashRankingMunicipios(c);
       expect(lerEstadoRankingMunicipios(h)).toEqual(c);
-      expect(lerRota(h)).toEqual({ pagina: "ranking-municipios", estado: c });
+      expect(lerRota(h)).toEqual({ pagina: "ranking-municipios" });
+      expect(lerEstadoRankingMunicipios(h)).toEqual(c);
     }
   });
 

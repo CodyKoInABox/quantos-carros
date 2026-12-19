@@ -1692,7 +1692,7 @@ async function iniciar(): Promise<void> {
             (m) => {
               const atual = lerRota(window.location.hash);
               if (atual.pagina === "ranking-municipios")
-                void m.renderizarRankingMunicipios(pagina, dados, atual.estado);
+                void m.renderizarRankingMunicipios(pagina, dados);
             },
             (erro: unknown) => {
               console.error(erro);
@@ -1705,7 +1705,7 @@ async function iniciar(): Promise<void> {
             (m) => {
               const atual = lerRota(window.location.hash);
               if (atual.pagina === "ranking-estados")
-                void m.renderizarRankingEstados(pagina, dados, atual.estado);
+                void m.renderizarRankingEstados(pagina, dados);
             },
             (erro: unknown) => {
               console.error(erro);

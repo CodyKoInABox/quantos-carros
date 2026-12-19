@@ -6,16 +6,6 @@ import {
   lerRegioesComparar,
 } from "./comparar-mm-rotas";
 import type { AbaComparar } from "./comparar-mm-rotas";
-import {
-  ehRotaRankingMunicipios,
-  lerEstadoRankingMunicipios,
-} from "./ranking-municipios";
-import type { EstadoRankingMunicipios } from "./ranking-municipios";
-import {
-  ehRotaRankingEstados,
-  lerEstadoRankingEstados,
-} from "./ranking-estados";
-import type { EstadoRankingEstados } from "./ranking-estados";
 
 /** Rotas por hash: funcionam no GitHub Pages sem servidor e podem ser compartilhadas. */
 
@@ -25,8 +15,8 @@ export type Rota =
   | { pagina: "marca"; marca: string }
   | { pagina: "modelo"; marca: string; modelo: string }
   | { pagina: "ranking"; uf: string | null }
-  | { pagina: "ranking-municipios"; estado: EstadoRankingMunicipios }
-  | { pagina: "ranking-estados"; estado: EstadoRankingEstados }
+  | { pagina: "ranking-municipios" }
+  | { pagina: "ranking-estados" }
   | {
       pagina: "comparar";
       cidades: string[];
@@ -124,16 +114,12 @@ export function lerRota(
   // pagina-regiao-estado.ts.
   const rg = /^#\/regiao\/([a-z-]+)\/?$/i.exec(hash.split("?")[0]!);
   if (rg) return { pagina: "regiao", slug: rg[1]!.toLowerCase() };
-  if (ehRotaRankingEstados(hash))
-    return {
-      pagina: "ranking-estados",
-      estado: lerEstadoRankingEstados(hash),
-    };
-  if (ehRotaRankingMunicipios(hash))
-    return {
-      pagina: "ranking-municipios",
-      estado: lerEstadoRankingMunicipios(hash),
-    };
+  // O estado (?indicador=, ?uf=, …) é lido pela própria página, carregada sob demanda.
+  if (/^#\/rankings?\/estados\/?$/i.test(hash.split("?")[0]!))
+    return { pagina: "ranking-estados" };
+  // O estado (?indicador=, ?uf=, …) é lido pela própria página, carregada sob demanda.
+  if (/^#\/rankings?\/municipios\/?$/i.test(hash.split("?")[0]!))
+    return { pagina: "ranking-municipios" };
   // Aceita query (`?tipo=`, `?q=`, `?com_modelo=1`); a lógica fica em ranking-mm.ts.
   const rk = /^#\/rankings?(?:\/([a-z]{2}))?\/?$/i.exec(hash.split("?")[0]!);
   if (rk) return { pagina: "ranking", uf: rk[1] ?? null };

@@ -7,6 +7,8 @@ import {
   lerRota,
   slugNome,
 } from "./rotas";
+import { lerEstadoRankingEstados } from "./ranking-estados";
+import { lerEstadoRankingMunicipios } from "./ranking-municipios";
 import { regiaoDoCodigo } from "./municipio";
 
 describe("lerRota", () => {
@@ -129,51 +131,59 @@ describe("rotas de ranking", () => {
   it("lê a aba Estados do ranking", () => {
     expect(lerRota("#/ranking/estados")).toEqual({
       pagina: "ranking-estados",
-      estado: {
-        indicador: "total",
-        tipo: "TOTAL",
-        regiao: null,
-        ordem: "desc",
-        ordenarPor: "valor",
-        q: "",
-      },
+    });
+    expect(lerEstadoRankingEstados("#/ranking/estados")).toEqual({
+      indicador: "total",
+      tipo: "TOTAL",
+      regiao: null,
+      ordem: "desc",
+      ordenarPor: "valor",
+      q: "",
     });
     expect(
       lerRota("#/ranking/estados?indicador=crescimento&regiao=nordeste"),
     ).toEqual({
       pagina: "ranking-estados",
-      estado: {
-        indicador: "crescimento",
-        tipo: "TOTAL",
-        regiao: "nordeste",
-        ordem: "desc",
-        ordenarPor: "valor",
-        q: "",
-      },
+    });
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?indicador=crescimento&regiao=nordeste",
+      ),
+    ).toEqual({
+      indicador: "crescimento",
+      tipo: "TOTAL",
+      regiao: "nordeste",
+      ordem: "desc",
+      ordenarPor: "valor",
+      q: "",
     });
     expect(
       lerRota("#/ranking/estados?tipo=caminhao&indicador=tipo-pct"),
     ).toEqual({
       pagina: "ranking-estados",
-      estado: {
-        indicador: "tipo-pct",
-        tipo: "CAMINHAO",
-        regiao: null,
-        ordem: "desc",
-        ordenarPor: "valor",
-        q: "",
-      },
+    });
+    expect(
+      lerEstadoRankingEstados(
+        "#/ranking/estados?tipo=caminhao&indicador=tipo-pct",
+      ),
+    ).toEqual({
+      indicador: "tipo-pct",
+      tipo: "CAMINHAO",
+      regiao: null,
+      ordem: "desc",
+      ordenarPor: "valor",
+      q: "",
     });
     expect(lerRota("#/ranking/estados?q=sul")).toEqual({
       pagina: "ranking-estados",
-      estado: {
-        indicador: "total",
-        tipo: "TOTAL",
-        regiao: null,
-        ordem: "desc",
-        ordenarPor: "valor",
-        q: "sul",
-      },
+    });
+    expect(lerEstadoRankingEstados("#/ranking/estados?q=sul")).toEqual({
+      indicador: "total",
+      tipo: "TOTAL",
+      regiao: null,
+      ordem: "desc",
+      ordenarPor: "valor",
+      q: "sul",
     });
     expect(lerRota("#/ranking/estadosx")).toEqual({ pagina: "mapa" });
   });
@@ -181,57 +191,65 @@ describe("rotas de ranking", () => {
     const ordemPadrao = { coluna: "valor", crescente: false };
     expect(lerRota("#/ranking/municipios")).toEqual({
       pagina: "ranking-municipios",
-      estado: {
-        indicador: "total",
-        tipo: "TOTAL",
-        regiao: null,
-        uf: null,
-        pop: 0,
-        porte: "",
-        ordem: ordemPadrao,
-        q: "",
-      },
+    });
+    expect(lerEstadoRankingMunicipios("#/ranking/municipios")).toEqual({
+      indicador: "total",
+      tipo: "TOTAL",
+      regiao: null,
+      uf: null,
+      pop: 0,
+      porte: "",
+      ordem: ordemPadrao,
+      q: "",
     });
     expect(
       lerRota("#/ranking/municipios?indicador=crescimento&regiao=nordeste"),
     ).toEqual({
       pagina: "ranking-municipios",
-      estado: {
-        indicador: "crescimento",
-        tipo: "TOTAL",
-        regiao: "nordeste",
-        uf: null,
-        pop: 0,
-        porte: "",
-        ordem: ordemPadrao,
-        q: "",
-      },
+    });
+    expect(
+      lerEstadoRankingMunicipios(
+        "#/ranking/municipios?indicador=crescimento&regiao=nordeste",
+      ),
+    ).toEqual({
+      indicador: "crescimento",
+      tipo: "TOTAL",
+      regiao: "nordeste",
+      uf: null,
+      pop: 0,
+      porte: "",
+      ordem: ordemPadrao,
+      q: "",
     });
     expect(lerRota("#/ranking/municipios?regiao=nordeste&uf=ba")).toEqual({
       pagina: "ranking-municipios",
-      estado: {
-        indicador: "total",
-        tipo: "TOTAL",
-        regiao: null,
-        uf: "BA",
-        pop: 0,
-        porte: "",
-        ordem: ordemPadrao,
-        q: "",
-      },
+    });
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?regiao=nordeste&uf=ba"),
+    ).toEqual({
+      indicador: "total",
+      tipo: "TOTAL",
+      regiao: null,
+      uf: "BA",
+      pop: 0,
+      porte: "",
+      ordem: ordemPadrao,
+      q: "",
     });
     expect(lerRota("#/ranking/municipios?q=curitiba")).toEqual({
       pagina: "ranking-municipios",
-      estado: {
-        indicador: "total",
-        tipo: "TOTAL",
-        regiao: null,
-        uf: null,
-        pop: 0,
-        porte: "",
-        ordem: ordemPadrao,
-        q: "curitiba",
-      },
+    });
+    expect(
+      lerEstadoRankingMunicipios("#/ranking/municipios?q=curitiba"),
+    ).toEqual({
+      indicador: "total",
+      tipo: "TOTAL",
+      regiao: null,
+      uf: null,
+      pop: 0,
+      porte: "",
+      ordem: ordemPadrao,
+      q: "curitiba",
     });
   });
   it("aceita ?q= nas rotas de ranking MM", () => {

@@ -432,7 +432,8 @@ describe("estado na URL", () => {
     for (const c of casos) {
       const h = hashRankingEstados(c);
       expect(lerEstadoRankingEstados(h)).toEqual(c);
-      expect(lerRota(h)).toEqual({ pagina: "ranking-estados", estado: c });
+      expect(lerRota(h)).toEqual({ pagina: "ranking-estados" });
+      expect(lerEstadoRankingEstados(h)).toEqual(c);
     }
     expect(hashRankingEstados(estado())).toBe("#/ranking/estados");
     expect(
@@ -452,8 +453,10 @@ describe("estado na URL", () => {
     expect(ehRotaRankingEstados("#/rankings/estados")).toBe(true);
     expect(lerRota("#/rankings/estados?regiao=SUL")).toEqual({
       pagina: "ranking-estados",
-      estado: estado({ regiao: "sul" }),
     });
+    expect(lerEstadoRankingEstados("#/rankings/estados?regiao=SUL")).toEqual(
+      estado({ regiao: "sul" }),
+    );
     expect(
       lerEstadoRankingEstados(
         "#/ranking/estados?indicador=x&regiao=xyz&ordem=zz",
@@ -623,7 +626,8 @@ describe("tipo de veículo (SENATRAN)", () => {
     ]) {
       const h = hashRankingEstados(c);
       expect(lerEstadoRankingEstados(h)).toEqual(c);
-      expect(lerRota(h)).toEqual({ pagina: "ranking-estados", estado: c });
+      expect(lerRota(h)).toEqual({ pagina: "ranking-estados" });
+      expect(lerEstadoRankingEstados(h)).toEqual(c);
     }
   });
 
@@ -1299,10 +1303,8 @@ describe("busca textual na URL (#/ranking/estados ?q=)", () => {
         const e = estado({ ...parcial, q });
         const hash = hashRankingEstados(e);
         expect(lerEstadoRankingEstados(hash)).toEqual(e);
-        expect(lerRota(hash)).toEqual({
-          pagina: "ranking-estados",
-          estado: e,
-        });
+        expect(lerRota(hash)).toEqual({ pagina: "ranking-estados" });
+        expect(lerEstadoRankingEstados(hash)).toEqual(e);
       }
     }
   });

@@ -2,8 +2,8 @@
 
 import type { Dados } from "./dados";
 import { carregarIndice, carregarMarca } from "./mm";
-import { montarGeografia, somarCidades } from "./mm-geo";
-import type { Geografia } from "./mm-geo";
+import { montarGeografia, somarCidades } from "./mm-geo-base";
+import type { Geografia } from "./mm-geo-base";
 import { hashMarca, hashModelo } from "./rotas";
 import type { FiltroVeiculo, Metrica, Tipo } from "./selecao";
 

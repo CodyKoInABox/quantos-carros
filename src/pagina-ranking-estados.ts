@@ -28,6 +28,7 @@ import { linkMapaFoco } from "./foco-mapa";
 import { abasRanking } from "./ranking-municipios";
 import { regiaoPorSlug } from "./regiao-estado";
 import {
+  lerEstadoRankingEstados,
   FILTROS_REGIAO,
   ORDENS_RANKING_ESTADOS,
   PRESETS_RANKING_ESTADOS,
@@ -604,7 +605,10 @@ function notas(
 export async function renderizarRankingEstados(
   container: HTMLElement,
   dados: Dados,
-  estadoLido: EstadoRankingEstados,
+  /** Estado lido do hash; por padrão, o hash atual da página. */
+  estadoLido: EstadoRankingEstados = lerEstadoRankingEstados(
+    window.location.hash,
+  ),
 ): Promise<void> {
   const id = ++renderAtual;
   const regiaoOk =
