@@ -66,9 +66,13 @@ import { buscar, criarIndice, criarIndiceLugares } from "./busca";
 import {
   frasesBrasil,
   linhasMmBrasil,
+  secaoPerfil,
   tabelaEstadosBrasil,
   topsNacionais,
 } from "./pagina-brasil";
+import { decodificarDimensoes, linhasPerfilFrotaCsv } from "./dim";
+import type { MetaDim, NacionalDim } from "./dim";
+import { formatarInteiro } from "./format";
 import type { Dados } from "./dados";
 import { agregarLugar, distribuicaoTipos } from "./regiao-estado";
 import type { LinhaTipo } from "./regiao-estado";
@@ -1717,5 +1721,92 @@ describe("ordenarMmBrasil / proximaOrdemMmBr", () => {
     const l = linhasCsv(csvMmBrasil("modelo", ordenadas));
     expect(l[1]).toBe("Fiat Palio;5;38,5");
     expect(l[2]).toBe("Fiat Uno;8;61,5");
+  });
+});
+
+describe("Perfil da frota brasileira: tabela Eixos (#/brasil)", () => {
+  const meta = JSON.parse(
+    readFileSync(
+      new URL("../public/data/dim/meta.json", import.meta.url),
+      "utf8",
+    ),
+  ) as MetaDim;
+  const nac = JSON.parse(
+    readFileSync(
+      new URL("../public/data/dim/nacional.json", import.meta.url),
+      "utf8",
+    ),
+  ) as NacionalDim;
+  const br = decodificarDimensoes(meta, nac.brasil);
+  const html = secaoPerfil(meta, br, 0);
+  const titulos = [...html.matchAll(/<h4>([^<]+)<\/h4>/g)].map((m) => m[1]);
+  const blocoEixos =
+    html.split("<h4>Eixos</h4>")[1]?.split("</table>")[0] ?? "";
+  const linhasEixos = blocoEixos
+    .split("<tr>")
+    .slice(2)
+    .map((tr) => {
+      const celulas = [...tr.matchAll(/<(?:th|td)\b[^>]*>(.*?)<\/(?:th|td)>/g)];
+      return [celulas[0]?.[1], celulas[1]?.[1], celulas[2]?.[1]];
+    });
+
+  it("mostra as 6 dimensões da SENATRAN, com Eixos depois de Espécie", () => {
+    expect(titulos).toEqual([
+      "Combustível",
+      "Cor",
+      "Idade (ano de fabricação)",
+      "Potência",
+      "Espécie",
+      "Eixos",
+      "Restrições",
+    ]);
+  });
+
+  it("Eixos na ordem das categorias, com os valores nacionais reais", () => {
+    const cats = meta.dimensoes.eixos?.categorias ?? [];
+    const vals = br!.categorias.eixos!;
+    const total = [...vals.values()].reduce((a, b) => a + b, 0);
+    const esperadas = cats
+      .filter((c) => (vals.get(c.slug) ?? 0) > 0)
+      .map((c) => c.rotulo);
+    expect(linhasEixos.map((l) => l[0])).toEqual(esperadas);
+    expect(linhasEixos[0]?.[0]).toBe("Não informado");
+    for (const [rotulo, , qtd] of linhasEixos) {
+      const slug = cats.find((c) => c.rotulo === rotulo)!.slug;
+      expect(qtd).toBe(formatarInteiro(vals.get(slug) ?? 0));
+    }
+    const dois = linhasEixos.find((l) => l[0] === "2 eixos");
+    expect(dois).toBeDefined();
+    const pctDois = ((vals.get("2") ?? 0) / total) * 100;
+    expect(dois![1]).toBe(
+      `${pctDois.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`,
+    );
+  });
+
+  it("layout: Espécie | Eixos numa linha e Restrições na linha seguinte", () => {
+    const especie = html.indexOf("<h4>Espécie</h4>");
+    const eixos = html.indexOf("<h4>Eixos</h4>");
+    const restr = html.indexOf("<h4>Restrições</h4>");
+    const entre = html.slice(especie, eixos);
+    expect(entre).not.toContain('<div class="pagina-colunas">');
+    expect(html.slice(eixos, restr)).toContain('<div class="pagina-colunas">');
+    expect(html.slice(restr)).not.toContain('<div class="pagina-colunas">');
+  });
+
+  it("sem dados de perfil: mensagem e nenhuma tabela", () => {
+    const vazio = secaoPerfil(meta, null, 0);
+    expect(vazio).toContain("Sem dados de perfil.");
+    expect(vazio).not.toContain("<h4>Eixos</h4>");
+  });
+
+  it("CSV do perfil (#/brasil) cobre combustível, cor e idade, sem Eixos", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-brasil.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain("[data-br-perfil-csv]");
+    expect(pagina).toContain("csvPerfilFrota(linhasPerfilFrotaCsv(meta, br))");
+    const dims = new Set(linhasPerfilFrotaCsv(meta, br).map((l) => l.dimensao));
+    expect([...dims]).toEqual(["Combustível", "Cor", "Idade"]);
   });
 });
