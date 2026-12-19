@@ -236,6 +236,11 @@ export const SLUG_BEGES_PRESET = "bege";
  */
 export const SLUG_DOURADOS_PRESET = "dourada";
 
+/**
+ * Cor roxa em `dim/meta.json` → `cor` (`roxa`).
+ */
+export const SLUG_ROXOS_PRESET = "roxa";
+
 export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
@@ -655,6 +660,17 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
       metrica: "pct",
       veiculo: null,
       dimensao: { dim: "cor", valor: SLUG_DOURADOS_PRESET },
+    },
+    periodo: PERIODO_ATUAL,
+  },
+  {
+    id: "roxos",
+    rotulo: "Roxos (%)",
+    selecao: {
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_ROXOS_PRESET },
     },
     periodo: PERIODO_ATUAL,
   },

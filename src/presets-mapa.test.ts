@@ -41,6 +41,7 @@ import {
   SLUG_PRATA_PRESET,
   SLUG_PRETOS_PRESET,
   SLUG_RESERVA_DE_DOMINIO_PRESET,
+  SLUG_ROXOS_PRESET,
   SLUG_ROUBO_FURTO_PRESET,
   SLUG_SEM_RESTRICAO_PRESET,
   SLUG_TRACAO_PRESET,
@@ -62,8 +63,8 @@ const metaHist = ler<{ meses: string[] }>("../public/data/historico/meta.json");
 const colunas = new Set(metaFrota.tipos.map((t) => t.coluna));
 
 describe("PRESETS_MAPA", () => {
-  it("tem 46 presets com ids únicos e rótulos", () => {
-    expect(PRESETS_MAPA.length).toBe(46);
+  it("tem 47 presets com ids únicos e rótulos", () => {
+    expect(PRESETS_MAPA.length).toBe(47);
     const ids = PRESETS_MAPA.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual([
@@ -105,6 +106,7 @@ describe("PRESETS_MAPA", () => {
       "laranjas",
       "beges",
       "dourados",
+      "roxos",
       "carga",
       "mistos",
       "tracao",
@@ -1252,6 +1254,46 @@ describe("PRESETS_MAPA", () => {
     );
   });
 
+  it("roxos usa cor + slug roxa", () => {
+    expect(DIMENSOES_MAPA).toContain("cor");
+    expect(metaDim.mapa).toContain("cor");
+    expect(SLUG_ROXOS_PRESET).toBe("roxa");
+    const cats = metaDim.dimensoes.cor?.categorias ?? [];
+    expect(cats.some((c) => c.slug === SLUG_ROXOS_PRESET)).toBe(true);
+    const roxa = cats.find((c) => c.slug === SLUG_ROXOS_PRESET)!;
+    expect(roxa.rotulo).toBe("Roxa");
+
+    const p = presetPorId("roxos")!;
+    expect(p.id).toBe("roxos");
+    expect(p.rotulo).toBe("Roxos (%)");
+    expect(p.selecao).toEqual({
+      tipo: "TOTAL",
+      metrica: "pct",
+      veiculo: null,
+      dimensao: { dim: "cor", valor: SLUG_ROXOS_PRESET },
+    });
+    expect(p.selecao.dimensao?.dim).toBe("cor");
+    expect(p.selecao.dimensao?.valor).toBe("roxa");
+    expect(p.selecao.metrica).toBe("pct");
+    expect(p.periodo).toEqual(PERIODO_ATUAL);
+    const ids = PRESETS_MAPA.map((x) => x.id);
+    expect(ids.indexOf("roxos")).toBe(ids.indexOf("dourados") + 1);
+
+    const qs = escreverSelecao(p.selecao);
+    expect(qs).toContain("dim=cor");
+    expect(qs).toContain(`valor=${SLUG_ROXOS_PRESET}`);
+    expect(qs).toContain("metrica=pct");
+    const lida = lerSelecao(qs, metaFrota.tipos);
+    expect(lida.dimensao).toEqual({
+      dim: "cor",
+      valor: SLUG_ROXOS_PRESET,
+    });
+    expect(lida.metrica).toBe("pct");
+    expect(presetAtivo({ selecao: lida, periodo: PERIODO_ATUAL })).toBe(
+      "roxos",
+    );
+  });
+
   it("carga usa especie + slug carga", () => {
     expect(DIMENSOES_MAPA).toContain("especie");
     expect(metaDim.mapa).toContain("especie");
@@ -2035,6 +2077,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("verdes")).not.toBe(presetPorId("laranjas"));
     expect(presetPorId("verdes")).not.toBe(presetPorId("beges"));
     expect(presetPorId("verdes")).not.toBe(presetPorId("dourados"));
+    expect(presetPorId("verdes")).not.toBe(presetPorId("roxos"));
   });
 
   it("reconhece amarelos sem ambiguidade", () => {
@@ -2061,6 +2104,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("amarelos")).not.toBe(presetPorId("laranjas"));
     expect(presetPorId("amarelos")).not.toBe(presetPorId("beges"));
     expect(presetPorId("amarelos")).not.toBe(presetPorId("dourados"));
+    expect(presetPorId("amarelos")).not.toBe(presetPorId("roxos"));
   });
 
   it("reconhece marrons sem ambiguidade", () => {
@@ -2087,6 +2131,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("marrons")).not.toBe(presetPorId("laranjas"));
     expect(presetPorId("marrons")).not.toBe(presetPorId("beges"));
     expect(presetPorId("marrons")).not.toBe(presetPorId("dourados"));
+    expect(presetPorId("marrons")).not.toBe(presetPorId("roxos"));
     // Nenhum outro preset usa a cor marrom.
     expect(
       PRESETS_MAPA.filter(
@@ -2134,6 +2179,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("laranjas")).not.toBe(presetPorId("marrons"));
     expect(presetPorId("laranjas")).not.toBe(presetPorId("beges"));
     expect(presetPorId("laranjas")).not.toBe(presetPorId("dourados"));
+    expect(presetPorId("laranjas")).not.toBe(presetPorId("roxos"));
     // Nenhum outro preset usa a cor laranja.
     expect(
       PRESETS_MAPA.filter(
@@ -2181,6 +2227,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("beges")).not.toBe(presetPorId("marrons"));
     expect(presetPorId("beges")).not.toBe(presetPorId("laranjas"));
     expect(presetPorId("beges")).not.toBe(presetPorId("dourados"));
+    expect(presetPorId("beges")).not.toBe(presetPorId("roxos"));
     // Nenhum outro preset usa a cor bege.
     expect(
       PRESETS_MAPA.filter(
@@ -2228,6 +2275,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("dourados")).not.toBe(presetPorId("marrons"));
     expect(presetPorId("dourados")).not.toBe(presetPorId("laranjas"));
     expect(presetPorId("dourados")).not.toBe(presetPorId("beges"));
+    expect(presetPorId("dourados")).not.toBe(presetPorId("roxos"));
     // Nenhum outro preset usa a cor dourada.
     expect(
       PRESETS_MAPA.filter(
@@ -2249,6 +2297,54 @@ describe("presetAtivo", () => {
         periodo: PERIODO_ATUAL,
       }),
     ).toBe("beges");
+  });
+
+  it("reconhece roxos sem ambiguidade", () => {
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_ROXOS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("roxos");
+    expect(presetPorId("roxos")?.id).toBe("roxos");
+    expect(presetPorId("roxos")).not.toBe(presetPorId("brancos"));
+    expect(presetPorId("roxos")).not.toBe(presetPorId("pretos"));
+    expect(presetPorId("roxos")).not.toBe(presetPorId("prata"));
+    expect(presetPorId("roxos")).not.toBe(presetPorId("vermelhos"));
+    expect(presetPorId("roxos")).not.toBe(presetPorId("cinza"));
+    expect(presetPorId("roxos")).not.toBe(presetPorId("azuis"));
+    expect(presetPorId("roxos")).not.toBe(presetPorId("verdes"));
+    expect(presetPorId("roxos")).not.toBe(presetPorId("amarelos"));
+    expect(presetPorId("roxos")).not.toBe(presetPorId("marrons"));
+    expect(presetPorId("roxos")).not.toBe(presetPorId("laranjas"));
+    expect(presetPorId("roxos")).not.toBe(presetPorId("beges"));
+    expect(presetPorId("roxos")).not.toBe(presetPorId("dourados"));
+    // Nenhum outro preset usa a cor roxa.
+    expect(
+      PRESETS_MAPA.filter(
+        (x) =>
+          x.id !== "roxos" &&
+          x.selecao.dimensao?.dim === "cor" &&
+          x.selecao.dimensao?.valor === SLUG_ROXOS_PRESET,
+      ),
+    ).toEqual([]);
+    // Outra cor: não casa com roxos.
+    expect(
+      presetAtivo({
+        selecao: {
+          tipo: "TOTAL",
+          metrica: "pct",
+          veiculo: null,
+          dimensao: { dim: "cor", valor: SLUG_DOURADOS_PRESET },
+        },
+        periodo: PERIODO_ATUAL,
+      }),
+    ).toBe("dourados");
   });
 
   it("reconhece carga sem ambiguidade", () => {
@@ -2274,6 +2370,7 @@ describe("presetAtivo", () => {
     expect(presetPorId("carga")).not.toBe(presetPorId("laranjas"));
     expect(presetPorId("carga")).not.toBe(presetPorId("beges"));
     expect(presetPorId("carga")).not.toBe(presetPorId("dourados"));
+    expect(presetPorId("carga")).not.toBe(presetPorId("roxos"));
     expect(presetPorId("carga")).not.toBe(presetPorId("financiados"));
   });
 
@@ -2839,7 +2936,7 @@ describe("presetAtivo", () => {
           tipo: "TOTAL",
           metrica: "pct",
           veiculo: null,
-          dimensao: { dim: "cor", valor: "roxa" },
+          dimensao: { dim: "cor", valor: "rosa" },
         },
         periodo: PERIODO_ATUAL,
       }),
