@@ -4,6 +4,10 @@ import * as copiarResumoDestaques from "./copiar-resumo-destaques";
 import * as destaques from "./destaques";
 import * as temas from "./destaques-temas";
 import * as mes from "./mes-crescimento";
+import * as ajuda from "./atalhos-ajuda";
+import * as regiaoEstado from "./regiao-estado";
+import * as regiaoBase from "./regiao-estado-base";
+import * as paginas from "./copiar-resumo-paginas";
 import { lerRota } from "./rotas";
 import * as mmGeo from "./mm-geo";
 import * as mmGeoBase from "./mm-geo-base";
@@ -172,5 +176,105 @@ describe("chunk inicial sem mm-geo.ts nem os rankings de municípios/estados", (
     const principal = ler("./main.ts");
     expect(principal).toContain("m.renderizarRankingMunicipios(pagina, dados)");
     expect(principal).toContain("m.renderizarRankingEstados(pagina, dados)");
+  });
+});
+
+describe("chunk inicial sem a ajuda dos atalhos, regiao-estado.ts e os resumos das páginas", () => {
+  it("atalhos.ts só carrega atalhos-ajuda.ts por import() dinâmico", () => {
+    const fonte = ler("./atalhos.ts");
+    expect(importsDeValor("./atalhos.ts")).not.toContain("./atalhos-ajuda");
+    expect(fonte).not.toMatch(/export[^;]*from\s+"\.\/atalhos-ajuda"/);
+    expect(fonte).toContain('import("./atalhos-ajuda")');
+    expect(fonte).not.toContain("LINHAS_AJUDA");
+    expect(importsDeValor("./atalhos-ajuda.ts")).toEqual([]);
+  });
+
+  it("atalhos-ajuda.ts monta a mesma janela de ajuda", () => {
+    const html = ajuda.markupAjudaAtalhos();
+    expect(html).toContain('aria-labelledby="atalhos-ajuda-titulo"');
+    expect(html).toContain("<kbd>?</kbd>");
+    expect(html).toContain("Ir para Sobre");
+  });
+
+  it("módulos do mapa usam só regiao-estado-base", () => {
+    for (const arquivo of [
+      "./foco-mapa.ts",
+      "./busca.ts",
+      "./favoritos.ts",
+      "./comparar.ts",
+      "./comparar-capital.ts",
+      "./ranking-municipios-estado.ts",
+    ]) {
+      const imports = importsDeValor(arquivo);
+      expect(imports, arquivo).not.toContain("./regiao-estado");
+      expect(imports, arquivo).toContain("./regiao-estado-base");
+    }
+    expect(importsDeValor("./regiao-estado-base.ts")).toEqual([]);
+  });
+
+  it("regiao-estado.ts reexporta os mesmos valores do módulo leve", () => {
+    expect(regiaoEstado.REGIOES).toBe(regiaoBase.REGIOES);
+    expect(regiaoEstado.CAPITAIS).toBe(regiaoBase.CAPITAIS);
+    expect(regiaoEstado.regiaoPorSlug).toBe(regiaoBase.regiaoPorSlug);
+    expect(regiaoEstado.regiaoDaUf).toBe(regiaoBase.regiaoDaUf);
+    expect(regiaoBase.regiaoPorSlug("SUL")?.nome).toBe("Sul");
+    expect(regiaoBase.regiaoDaUf("sp")?.slug).toBe("sudeste");
+    expect(regiaoBase.CAPITAIS.SP).toBe("3550308");
+  });
+
+  it("copiar-resumo.ts não traz os resumos das páginas lazy", () => {
+    const fonte = ler("./copiar-resumo.ts");
+    expect(importsDeValor("./copiar-resumo.ts")).not.toContain(
+      "./copiar-resumo-paginas",
+    );
+    expect(fonte).not.toMatch(/from\s+"\.\/copiar-resumo-paginas"/);
+    for (const nome of [
+      "resumoTextoBrasil",
+      "resumoTextoTerritorio",
+      "resumoTextoMunicipio",
+      "resumoTextoMarca",
+      "resumoTextoModelo",
+      "resumoTextoExclusivos",
+      "resumoTextoComparacaoTerritorial",
+      "resumoTextoComparacaoFrota",
+      "resumoTextoRanking",
+    ]) {
+      expect(fonte, nome).not.toContain(nome);
+      expect(typeof (paginas as Record<string, unknown>)[nome], nome).toBe(
+        "function",
+      );
+    }
+    expect(fonte).toContain("export function resumoTextoSelecaoMapa");
+    expect(fonte).toContain("export function gerarResumoFavoritas");
+  });
+
+  it("as páginas lazy importam os resumos de copiar-resumo-paginas", () => {
+    for (const arquivo of [
+      "./pagina-brasil.ts",
+      "./pagina-regiao-estado.ts",
+      "./municipio.ts",
+      "./pagina-mm.ts",
+      "./pagina-exclusivos.ts",
+      "./pagina-comparar.ts",
+      "./pagina-comparar-estados.ts",
+      "./pagina-comparar-regioes.ts",
+      "./pagina-comparar-mm.ts",
+      "./pagina-ranking.ts",
+      "./pagina-ranking-municipios.ts",
+      "./pagina-ranking-estados.ts",
+      "./ranking-mm-vista.ts",
+    ]) {
+      expect(importsDeValor(arquivo), arquivo).toContain(
+        "./copiar-resumo-paginas",
+      );
+    }
+    expect(
+      paginas.resumoTextoBrasil({
+        mes: "2026-10",
+        total: 1000,
+        municipios: 5570,
+        url: "https://exemplo/#/brasil",
+      }),
+    ).toContain("1.000 veículos");
   });
 });
