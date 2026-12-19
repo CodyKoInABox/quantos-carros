@@ -3,8 +3,8 @@
 import type { Dados, MunicipioFeature, Municipios } from "./dados";
 import { formatarDecimal, formatarInteiro, formatarPorMil } from "./format";
 import { buscaMapaParaLinks } from "./memoria-mapa";
-import { REGIOES, regiaoPorSlug } from "./regiao-estado";
-import type { Regiao } from "./regiao-estado";
+import { REGIOES, regiaoPorSlug } from "./regiao-estado-base";
+import type { Regiao } from "./regiao-estado-base";
 import { hashEstado, hashMunicipio, hashRegiao } from "./rotas";
 
 export type Foco =
