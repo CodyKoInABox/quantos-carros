@@ -80,6 +80,7 @@ import {
   SLUG_EIXOS_PESADOS_MAPA,
   SLUG_2_EIXOS,
   SLUG_1_EIXO,
+  SLUG_3_EIXOS,
   SLUG_ETANOL,
   SLUG_FLEX,
   SLUG_GASOLINA,
@@ -601,7 +602,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
     expect(porTema.combustivel).toBe(27); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, álcool / gás natural, diesel + GNV, gasogênio, GNL, diesel / gás natural, célula de combustível, etanol / elétrico, híbrido + GNV, predominante
-    expect(porTema["perfil-restricoes"]).toBe(48); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
+    expect(porTema["perfil-restricoes"]).toBe(49); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
       porTema["frota-motorizacao"] +
@@ -689,6 +690,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "pesados",
       "eixos-2",
       "eixos-1",
+      "eixos-3",
       "marcas-lideres",
       "motos-exclusivas",
     ] as const) {
@@ -1858,6 +1860,24 @@ describe("linkMapaCombustivel e linkMapaDimensao", () => {
         "pct",
       ),
     ).toBe("/quantos-carros/?dim=eixos&valor=1&metrica=pct&uf=SP");
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "eixos",
+        SLUG_3_EIXOS,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe("/quantos-carros/?dim=eixos&valor=3&metrica=pct");
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "eixos",
+        SLUG_3_EIXOS,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe("/quantos-carros/?dim=eixos&valor=3&metrica=pct&uf=SP");
   });
 
   it("abre flex, etanol e gasolina nos slugs de combustível", () => {
@@ -2038,6 +2058,7 @@ describe("montarDestaques com recorte", () => {
       ...d.pesados,
       ...d.eixos2,
       ...d.eixos1,
+      ...d.eixos3,
     ]) {
       expect(l.uf).toBe("PR");
     }
@@ -2121,6 +2142,7 @@ describe("montarDestaques com recorte", () => {
       ...d.pesados,
       ...d.eixos2,
       ...d.eixos1,
+      ...d.eixos3,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -2202,6 +2224,7 @@ describe("montarDestaques com recorte", () => {
       expect(Array.isArray(d.pesados)).toBe(true);
       expect(Array.isArray(d.eixos2)).toBe(true);
       expect(Array.isArray(d.eixos1)).toBe(true);
+      expect(Array.isArray(d.eixos3)).toBe(true);
     }
   });
 
@@ -9643,6 +9666,12 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       dimMeta.dimensoes.eixos.categorias.find((c) => c.slug === SLUG_1_EIXO)
         ?.rotulo,
     ).toBe("1 eixo");
+    expect(categoriasEixos).toContain(SLUG_3_EIXOS);
+    expect(SLUG_3_EIXOS).toBe("3");
+    expect(
+      dimMeta.dimensoes.eixos.categorias.find((c) => c.slug === SLUG_3_EIXOS)
+        ?.rotulo,
+    ).toBe("3 eixos");
   });
 
   it("brancos (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão cor", () => {
@@ -10381,6 +10410,87 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     );
   });
 
+  it("3 eixos (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão eixos", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.eixos3.length).toBe(3);
+    for (const l of d.eixos3) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.eixos3.length; i++)
+      expect(d.eixos3[i - 1]!.valor).toBeGreaterThanOrEqual(d.eixos3[i]!.valor);
+
+    // Confere com o helper puro (mesmo critério de pesados: total da linha).
+    const direto = topPorPctCombustivel(
+      dados,
+      eixosMapa,
+      categoriasEixos,
+      [SLUG_3_EIXOS],
+      3,
+    );
+    expect(d.eixos3.map((x) => x.codigo)).toEqual(direto.map((x) => x.codigo));
+
+    // São Paulo: % = 3 eixos / total da linha da dimensão eixos.
+    const iSp = eixosMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = eixosMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const parte = linha[categoriasEixos.indexOf(SLUG_3_EIXOS)]!;
+    const esperado = (parte / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(eixosMapa, categoriasEixos, [
+      SLUG_3_EIXOS,
+    ]);
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+  });
+
+  it("cartão 3 eixos entra em perfil-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("eixos-3", "perfil-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("eixos-3", "combustivel")).toBe(false);
+    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+    expect(ids).toContain("eixos-3");
+    expect(ids.indexOf("eixos-3")).toBe(ids.indexOf("eixos-1") + 1);
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "eixos",
+      "eixo",
+      "3 eixos",
+      "tres eixos",
+      "três eixos",
+      "caminhao",
+      "caminhão",
+      "truck",
+      "onibus",
+      "ônibus",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain("eixos-3");
+      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+        "eixos-3",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["eixos-3"].titulo).toBe(
+      "Mais veículos de 3 eixos (%)",
+    );
+
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "eixos-3"');
+    expect(pagina).toContain('titulo: "Mais veículos de 3 eixos (%)"');
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "eixos", SLUG_3_EIXOS, filtro, "pct")',
+    );
+    expect(pagina).toContain('seTema(tema, "eixos-3", eixos3)');
+    expect(pagina.indexOf('seTema(tema, "eixos-3"')).toBeGreaterThan(
+      pagina.indexOf('seTema(tema, "eixos-1", eixos1)'),
+    );
+    expect(pagina.indexOf('seTema(tema, "eixos-3"')).toBeLessThan(
+      pagina.indexOf('seTema(tema, "cor-predominante", cor)'),
+    );
+  });
+
   it("brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grená, fantasia e pesados respeitam recorte por UF e região", () => {
     const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
     expect(pr.brancos.length).toBeGreaterThan(0);
@@ -10402,6 +10512,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(pr.pesados.length).toBeGreaterThan(0);
     expect(pr.eixos2.length).toBeGreaterThan(0);
     expect(pr.eixos1.length).toBeGreaterThan(0);
+    expect(pr.eixos3.length).toBeGreaterThan(0);
     for (const l of [
       ...pr.brancos,
       ...pr.pretos,
@@ -10422,6 +10533,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       ...pr.pesados,
       ...pr.eixos2,
       ...pr.eixos1,
+      ...pr.eixos3,
     ]) {
       expect(l.uf).toBe("PR");
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -10451,6 +10563,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(ne.pesados.length).toBeGreaterThan(0);
     expect(ne.eixos2.length).toBeGreaterThan(0);
     expect(ne.eixos1.length).toBeGreaterThan(0);
+    expect(ne.eixos3.length).toBeGreaterThan(0);
     for (const l of [
       ...ne.brancos,
       ...ne.pretos,
@@ -10471,6 +10584,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       ...ne.pesados,
       ...ne.eixos2,
       ...ne.eixos1,
+      ...ne.eixos3,
     ]) {
       expect(ufsNe.has(l.uf)).toBe(true);
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
@@ -10504,6 +10618,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(d.pesados).toEqual([]);
     expect(d.eixos2).toEqual([]);
     expect(d.eixos1).toEqual([]);
+    expect(d.eixos3).toEqual([]);
   });
 
   it("piso populacional: ninguém abaixo de 50 mil no top", () => {
@@ -10642,6 +10757,14 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       20,
     );
     expect(e1.length).toBeGreaterThan(0);
+    const e3 = topPorPctCombustivel(
+      dados,
+      eixosMapa,
+      categoriasEixos,
+      [SLUG_3_EIXOS],
+      20,
+    );
+    expect(e3.length).toBeGreaterThan(0);
     for (const l of [
       ...br,
       ...pt,
@@ -10662,6 +10785,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       ...pe,
       ...e2,
       ...e1,
+      ...e3,
     ]) {
       expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
     }
