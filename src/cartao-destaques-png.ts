@@ -306,6 +306,7 @@ const ROTULOS_CARTAO_PNG: Record<IdCartaoDestaque, string> = {
   gasolina: "Mais gasolina",
   "alta-potencia": "Mais alta potência (200+ cv)",
   "potencia-acima-500": "Mais veículos acima de 500 cv (%)",
+  "potencia-301-500": "Mais veículos de 301 a 500 cv (%)",
   "potencia-151-200": "Mais veículos de 151 a 200 cv (%)",
   "potencia-126-150": "Mais veículos de 126 a 150 cv (%)",
   "potencia-101-125": "Mais veículos de 101 a 125 cv (%)",
@@ -443,6 +444,10 @@ function blocoDeIdCartao(
     case "potencia-acima-500":
       return d.potenciaAcima500[0]
         ? blocoDe(rotulo, d.potenciaAcima500[0], fmtPct)
+        : null;
+    case "potencia-301-500":
+      return d.potencia301a500[0]
+        ? blocoDe(rotulo, d.potencia301a500[0], fmtPct)
         : null;
     case "potencia-151-200":
       return d.potencia151a200[0]
