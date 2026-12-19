@@ -99,6 +99,8 @@ import {
   SLUGS_ALCOOL_GNV,
   SLUG_ELETRICO_FONTE_EXTERNA,
   SLUGS_ELETRICO_FONTE_EXTERNA,
+  SLUG_ELETRICO_FONTE_INTERNA,
+  SLUGS_ELETRICO_FONTE_INTERNA,
   SLUG_HIBRIDO_PLUG_IN,
   SLUGS_HIBRIDO_PLUG_IN,
   SLUG_PRETA,
@@ -578,7 +580,7 @@ describe("catálogo de cartões e filtros por tema", () => {
     const porTema = contagemCartoesPorTema();
     expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
     expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
-    expect(porTema.combustivel).toBe(16); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), predominante
+    expect(porTema.combustivel).toBe(17); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), predominante
     expect(porTema["perfil-restricoes"]).toBe(48); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
     expect(porTema["marcas-modelos"]).toBe(12);
     expect(
@@ -609,6 +611,7 @@ describe("catálogo de cartões e filtros por tema", () => {
       "diesel-eletrico",
       "alcool-gas-natural-veicular",
       "eletrico-fonte-externa",
+      "eletrico-fonte-interna",
       "alta-potencia",
       "potencia-acima-500",
       "potencia-301-500",
@@ -900,13 +903,15 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
     const noTema = filtrarCartoesPorBusca("combustivel", "eletrico", d);
     // "eletrico" também casa com os sinônimos "gasolina eletrico",
     // "flex eletrico" / "etanol eletrico" e "diesel eletrico" dos cartões híbridos,
-    // e com o título do cartão elétrico (fonte externa), que contém "elétricos".
+    // e com os títulos dos cartões elétrico (fonte externa) e elétrico (fonte
+    // interna), que contêm "elétricos".
     expect(noTema).toEqual([
       "eletricos",
       "gasolina-eletrico",
       "gasolina-alcool-eletrico",
       "diesel-eletrico",
       "eletrico-fonte-externa",
+      "eletrico-fonte-interna",
     ]);
     const frota = filtrarCartoesPorBusca("frota-motorizacao", "eletrico", d);
     expect(frota).toEqual([]);
@@ -4451,6 +4456,223 @@ describe("cartão elétrico (fonte externa) (%)", () => {
       ),
     ).toBe(
       "/quantos-carros/?dim=combustivel&valor=eletrico-fonte-externa&metrica=pct&uf=SP",
+    );
+  });
+});
+
+describe("cartão elétrico (fonte interna) (%)", () => {
+  it("slug e rótulo eletrico-fonte-interna no meta.json", () => {
+    expect(SLUG_ELETRICO_FONTE_INTERNA).toBe("eletrico-fonte-interna");
+    expect(SLUGS_ELETRICO_FONTE_INTERNA).toEqual([SLUG_ELETRICO_FONTE_INTERNA]);
+    expect(categoriasComb).toContain(SLUG_ELETRICO_FONTE_INTERNA);
+    expect(
+      dimMeta.dimensoes.combustivel.categorias.find(
+        (c) => c.slug === SLUG_ELETRICO_FONTE_INTERNA,
+      )?.rotulo,
+    ).toBe("Elétrico (fonte interna)");
+  });
+
+  it("elétrico (fonte interna) (%) entre cidades ≥ 50 mil, denominador = frota total da dimensão combustível", () => {
+    const d = montarDestaques(dados, extras);
+    expect(d.eletricoFonteInterna.length).toBe(3);
+    for (const l of d.eletricoFonteInterna) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+      expect(l.valor).toBeGreaterThan(0);
+      expect(l.valor).toBeLessThanOrEqual(100);
+    }
+    for (let i = 1; i < d.eletricoFonteInterna.length; i++)
+      expect(d.eletricoFonteInterna[i - 1]!.valor).toBeGreaterThanOrEqual(
+        d.eletricoFonteInterna[i]!.valor,
+      );
+
+    // Mesmo critério dos cartões de slug único (diesel / flex / etanol / gasolina / álcool + GNV).
+    const direto = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ELETRICO_FONTE_INTERNA,
+      3,
+    );
+    expect(d.eletricoFonteInterna.map((x) => x.codigo)).toEqual(
+      direto.map((x) => x.codigo),
+    );
+
+    // São Paulo: % = eletrico-fonte-interna / soma de todas as categorias da linha.
+    const iSp = combustivelMapa.municipios.indexOf(3550308);
+    expect(iSp).toBeGreaterThanOrEqual(0);
+    const linha = combustivelMapa.v[iSp]!;
+    const total = linha.reduce((a, b) => a + b, 0);
+    const iEfi = categoriasComb.indexOf(SLUG_ELETRICO_FONTE_INTERNA);
+    expect(iEfi).toBeGreaterThanOrEqual(0);
+    const esperado = ((linha[iEfi] ?? 0) / total) * 100;
+    const m = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ELETRICO_FONTE_INTERNA,
+    );
+    expect(m.get("3550308")).toBeCloseTo(esperado, 9);
+
+    // Só o slug eletrico-fonte-interna: nunca maior que o agregado de categorias elétricas/híbridas.
+    const agregado = pctSlugsCombustivelPorCodigo(
+      combustivelMapa,
+      categoriasComb,
+      categoriasComb.filter(
+        (s) => s.includes("eletrico") || s.includes("hibrido"),
+      ),
+    );
+    expect(m.get("3550308")!).toBeLessThanOrEqual(agregado.get("3550308")!);
+  });
+
+  it("elétrico (fonte interna) respeita recorte por UF e região", () => {
+    const pr = montarDestaques(dados, extras, { regiao: null, uf: "PR" });
+    expect(pr.eletricoFonteInterna.length).toBeGreaterThan(0);
+    for (const l of pr.eletricoFonteInterna) {
+      expect(l.uf).toBe("PR");
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+
+    const ufsNe = new Set(REGIOES.find((r) => r.slug === "nordeste")!.ufs);
+    const ne = montarDestaques(dados, extras, {
+      regiao: "nordeste",
+      uf: null,
+    });
+    expect(ne.eletricoFonteInterna.length).toBeGreaterThan(0);
+    for (const l of ne.eletricoFonteInterna) {
+      expect(ufsNe.has(l.uf)).toBe(true);
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível, elétrico (fonte interna) fica vazio", () => {
+    const d = montarDestaques(dados, { historico });
+    expect(d.eletricoFonteInterna).toEqual([]);
+  });
+
+  it("piso populacional: ninguém abaixo de 50 mil no top elétrico (fonte interna)", () => {
+    const h = topPorPctCombustivel(
+      dados,
+      combustivelMapa,
+      categoriasComb,
+      SLUGS_ELETRICO_FONTE_INTERNA,
+      20,
+    );
+    expect(h.length).toBeGreaterThan(0);
+    for (const l of h) {
+      expect(l.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("cartão elétrico (fonte interna) entra em combustivel depois de eletrico-fonte-externa e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("eletrico-fonte-interna", "combustivel")).toBe(
+      true,
+    );
+    expect(
+      cartaoPertenceAoTema("eletrico-fonte-interna", "perfil-restricoes"),
+    ).toBe(false);
+    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(ids.indexOf("eletrico-fonte-interna")).toBe(
+      ids.indexOf("eletrico-fonte-externa") + 1,
+    );
+
+    const d = montarDestaques(dados, extras);
+    for (const q of [
+      "eletrico fonte interna",
+      "elétrico fonte interna",
+      "fonte interna",
+      "eletricos fonte interna",
+      "elétricos fonte interna",
+      "bateria interna",
+      "combustivel",
+      "combustível",
+    ] as const) {
+      expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
+        "eletrico-fonte-interna",
+      );
+      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+        "eletrico-fonte-interna",
+      );
+    }
+    expect(BUSCA_CARTAO_DESTAQUE["eletrico-fonte-interna"].titulo).toBe(
+      "Mais veículos elétricos (fonte interna) (%)",
+    );
+    const sin = BUSCA_CARTAO_DESTAQUE["eletrico-fonte-interna"].sinonimos;
+    for (const solta of [
+      "eletrico",
+      "elétrico",
+      "eletricos",
+      "elétricos",
+      "ev",
+    ]) {
+      expect(sin).not.toContain(solta);
+    }
+  });
+
+  it("busca eletrico solto: cartão eletricos continua presente e o novo cartão só entra pelo próprio título", () => {
+    const d = montarDestaques(dados, extras);
+    for (const q of ["eletrico", "elétrico", "eletricos", "elétricos"]) {
+      const ids = filtrarCartoesPorBusca("todos", q, d);
+      expect(ids).toContain("eletricos");
+      // O título "Mais veículos elétricos (fonte interna) (%)" contém
+      // "elétricos", então a busca solta também encontra o novo cartão;
+      // os sinônimos dele não acrescentam nenhuma dessas palavras soltas.
+      expect(ids).toContain("eletrico-fonte-interna");
+    }
+    expect(cartaoCorrespondeABusca("eletricos", "fonte interna", d)).toBe(
+      false,
+    );
+  });
+
+  it("página #/destaques mostra o cartão com Ver no mapa em combustivel/eletrico-fonte-interna (metrica=pct)", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-destaques.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('id: "eletrico-fonte-interna"');
+    expect(pagina).toContain(
+      'titulo: "Mais veículos elétricos (fonte interna) (%)"',
+    );
+    expect(pagina).toContain(
+      'linkMapaDimensao(window.location.pathname, "combustivel", SLUG_ELETRICO_FONTE_INTERNA, filtro, "pct")',
+    );
+    expect(pagina).toContain(
+      'seTema(tema, "eletrico-fonte-interna", eletricoFonteInterna)',
+    );
+    expect(
+      pagina.indexOf(
+        'seTema(tema, "eletrico-fonte-interna", eletricoFonteInterna)',
+      ),
+    ).toBeGreaterThan(
+      pagina.indexOf(
+        'seTema(tema, "eletrico-fonte-externa", eletricoFonteExterna)',
+      ),
+    );
+    expect(
+      pagina.indexOf(
+        'seTema(tema, "eletrico-fonte-interna", eletricoFonteInterna)',
+      ),
+    ).toBeLessThan(pagina.indexOf('seTema(tema, "alta-potencia", altaPot)'));
+
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_ELETRICO_FONTE_INTERNA,
+        FILTRO_DESTAQUES_PADRAO,
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=eletrico-fonte-interna&metrica=pct",
+    );
+    expect(
+      linkMapaDimensao(
+        "/quantos-carros/",
+        "combustivel",
+        SLUG_ELETRICO_FONTE_INTERNA,
+        { regiao: null, uf: "SP" },
+        "pct",
+      ),
+    ).toBe(
+      "/quantos-carros/?dim=combustivel&valor=eletrico-fonte-interna&metrica=pct&uf=SP",
     );
   });
 });
