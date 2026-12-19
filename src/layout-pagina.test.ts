@@ -69,3 +69,18 @@ describe("layout CSS (Restrições em largura inteira)", () => {
     );
   });
 });
+
+describe("layout CSS (impressão sem estouro horizontal)", () => {
+  it("empilha Marcas e modelos e deixa o texto das tabelas quebrar em papel estreito", () => {
+    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
+    const inicio = css.indexOf("@media print {");
+    expect(inicio).toBeGreaterThan(-1);
+    const impressao = css.slice(inicio);
+    expect(impressao).toMatch(
+      /\.lug-mm-colunas:has\(> div \+ div\) \{\s*grid-template-columns: minmax\(0, 1fr\);/,
+    );
+    expect(impressao).toMatch(
+      /@media \(max-width: 1000px\) \{\s*\.tabela th,\s*\.tabela td \{\s*white-space: normal;\s*\}\s*\.tabela \.barra-celula \{\s*min-width: 0;/,
+    );
+  });
+});
