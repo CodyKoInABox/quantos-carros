@@ -43,7 +43,6 @@ import {
   sortearMunicipioAleatorio,
 } from "./municipio-aleatorio";
 import { renderizarMunicipio } from "./municipio";
-import { renderizarRanking } from "./pagina-ranking";
 import { HASH_DESTAQUES, HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
 import { acionarCopiarLink, ligarCopiarLink } from "./copiar-link";
 import {
@@ -1656,9 +1655,23 @@ async function iniciar(): Promise<void> {
                 "<p>Não foi possível carregar o comparador. Tente recarregar a página.</p>";
             },
           );
-        } else if (rota.pagina === "ranking")
-          void renderizarRanking(pagina, dados, rota.uf);
-        else if (rota.pagina === "ranking-municipios") {
+        } else if (rota.pagina === "ranking") {
+          const rotaRanking = rota;
+          void import("./pagina-ranking").then(
+            (m) => {
+              // Outra rota (ou outro filtro de UF) pode ter sido aberta
+              // enquanto o módulo carregava.
+              const atual = lerRota(window.location.hash);
+              if (atual.pagina === "ranking" && atual.uf === rotaRanking.uf)
+                void m.renderizarRanking(pagina, dados, atual.uf);
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar o ranking. Tente recarregar a página.</p>";
+            },
+          );
+        } else if (rota.pagina === "ranking-municipios") {
           void import("./pagina-ranking-municipios").then(
             (m) => {
               const atual = lerRota(window.location.hash);
