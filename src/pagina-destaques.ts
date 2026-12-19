@@ -96,6 +96,7 @@ import {
   SLUG_ROXA,
   SLUG_ROSA,
   SLUG_GRENA,
+  SLUG_FANTASIA,
   SLUG_ARRENDAMENTO,
   SLUG_RESTRICAO_ADMINISTRATIVA,
   SLUG_RESERVA_DE_DOMINIO,
@@ -2056,6 +2057,26 @@ function htmlEvolucao(
         "Mais veículos grená (%)",
         "Carregando o perfil de cor…",
       );
+  const fantasia = corMapaPronto
+    ? cartaoPodio({
+        id: "fantasia",
+        titulo: "Mais veículos fantasia (%)",
+        linhas: d.fantasia,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Participação da cor Fantasia (slug ${SLUG_FANTASIA}) na frota do município, dividida pela frota total da dimensão cor (todas as cores, inclusive sem informação — mesmo critério de combustível).`,
+          notaPisoRecorte(d.fantasia, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "cor", SLUG_FANTASIA, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "fantasia",
+        "Mais veículos fantasia (%)",
+        "Carregando o perfil de cor…",
+      );
   const pesados = eixosPronto
     ? cartaoPodio({
         id: "pesados",
@@ -2129,6 +2150,7 @@ function htmlEvolucao(
     seTema(tema, "roxa", roxa) +
     seTema(tema, "rosa", rosa) +
     seTema(tema, "grena", grena) +
+    seTema(tema, "fantasia", fantasia) +
     seTema(tema, "pesados", pesados) +
     seTema(tema, "cor-predominante", cor) +
     seTema(tema, "combustivel-predominante", comb)

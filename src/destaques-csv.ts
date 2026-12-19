@@ -698,6 +698,13 @@ export function csvDestaques(
       "grena",
       linhasRecorde("Mais veículos grená (%)", d.grena, "%", pct),
     );
+  if (d.fantasia.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "fantasia",
+      linhasRecorde("Mais veículos fantasia (%)", d.fantasia, "%", pct),
+    );
   if (d.pesados.length)
     pushSeVisivel(
       linhas,
