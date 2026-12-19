@@ -43,7 +43,6 @@ import {
   codigoExcluirSorteioMapa,
   sortearMunicipioAleatorio,
 } from "./municipio-aleatorio";
-import { renderizarMunicipio } from "./municipio";
 import { HASH_DESTAQUES, HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
 import { acionarCopiarLink, ligarCopiarLink } from "./copiar-link";
 import {
@@ -1601,9 +1600,26 @@ async function iniciar(): Promise<void> {
       if (rota.pagina !== "ranking-municipios") delete pagina.dataset.rmAba;
       if (rota.pagina !== "ranking-estados") delete pagina.dataset.reAba;
       if (rota.pagina !== "mapa") {
-        if (rota.pagina === "municipio")
-          renderizarMunicipio(pagina, dados, rota.codigo, municipios);
-        else if (rota.pagina === "marca" || rota.pagina === "modelo") {
+        if (rota.pagina === "municipio") {
+          const codigo = rota.codigo;
+          void import("./municipio").then(
+            (m) => {
+              // Outra rota (ou outro município) pode ter sido aberta
+              // enquanto o módulo carregava.
+              const atual = lerRota(
+                window.location.hash,
+                (c) => c in dados.municipios,
+              );
+              if (atual.pagina === "municipio" && atual.codigo === codigo)
+                m.renderizarMunicipio(pagina, dados, atual.codigo, municipios);
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar a página do município. Tente recarregar a página.</p>";
+            },
+          );
+        } else if (rota.pagina === "marca" || rota.pagina === "modelo") {
           const rotaMm = rota;
           void import("./pagina-mm").then(
             (m) => {
