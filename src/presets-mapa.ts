@@ -3,6 +3,7 @@
  * e período. Puros — sem DOM; a UI só lê PRESETS_MAPA e chama presetAtivo().
  */
 
+import { normalizar } from "./busca";
 import { MES_COMPARAR_CRESCIMENTO } from "./destaques";
 import { mesmoPeriodo, PERIODO_ATUAL } from "./linha-tempo";
 import type { Periodo } from "./linha-tempo";
@@ -14,10 +15,25 @@ export interface EstadoPresetMapa {
   periodo: Periodo;
 }
 
+/** Categoria temática de um preset rápido do mapa. */
+export type GrupoPresetMapa =
+  | "geral"
+  | "combustivel"
+  | "cor"
+  | "especie"
+  | "restricao"
+  | "potencia"
+  | "eixos";
+
+/** Filtro de grupo dos presets: um grupo específico ou "todos". */
+export type FiltroGrupoPresetMapa = "todos" | GrupoPresetMapa;
+
 export interface PresetMapa {
   id: string;
   /** Texto do chip. */
   rotulo: string;
+  /** Categoria temática (coerente com `selecao.dimensao?.dim`). */
+  grupo: GrupoPresetMapa;
   selecao: Selecao;
   periodo: Periodo;
 }
@@ -463,6 +479,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "frota-total",
     rotulo: "Frota total",
+    grupo: "geral",
     selecao: {
       tipo: "TOTAL",
       metrica: "total",
@@ -474,6 +491,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "carros-por-mil",
     rotulo: "Carros / 1.000 hab.",
+    grupo: "geral",
     selecao: {
       tipo: "AUTOMOVEL",
       metrica: "por1000",
@@ -485,6 +503,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "motos-pct",
     rotulo: "Motos (% da frota)",
+    grupo: "geral",
     selecao: {
       tipo: "MOTOCICLETA",
       metrica: "pct",
@@ -496,6 +515,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "caminhonetes-pct",
     rotulo: "Caminhonetes (% da frota)",
+    grupo: "geral",
     selecao: {
       tipo: "CAMINHONETE",
       metrica: "pct",
@@ -507,6 +527,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "caminhoes-pct",
     rotulo: "Caminhões (% da frota)",
+    grupo: "geral",
     selecao: {
       tipo: "CAMINHAO",
       metrica: "pct",
@@ -518,6 +539,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "onibus-pct",
     rotulo: "Ônibus (% da frota)",
+    grupo: "geral",
     selecao: {
       tipo: "ONIBUS",
       metrica: "pct",
@@ -529,6 +551,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "crescimento",
     rotulo: "Crescimento 2013→2026",
+    grupo: "geral",
     selecao: {
       tipo: "TOTAL",
       metrica: "total",
@@ -540,6 +563,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "eletricos",
     rotulo: "Elétricos e híbridos",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -551,6 +575,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "diesel",
     rotulo: "Diesel (% da frota)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -562,6 +587,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "alta-potencia",
     rotulo: "Alta potência (200+ cv)",
+    grupo: "potencia",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -573,6 +599,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "acima-500",
     rotulo: "> 500 cv (%)",
+    grupo: "potencia",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -584,6 +611,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "301-500",
     rotulo: "301–500 cv (%)",
+    grupo: "potencia",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -595,6 +623,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "151-200",
     rotulo: "151–200 cv (%)",
+    grupo: "potencia",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -606,6 +635,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "126-150",
     rotulo: "126–150 cv (%)",
+    grupo: "potencia",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -617,6 +647,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "101-125",
     rotulo: "101–125 cv (%)",
+    grupo: "potencia",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -628,6 +659,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "76-100",
     rotulo: "76–100 cv (%)",
+    grupo: "potencia",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -639,6 +671,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "51-75",
     rotulo: "51–75 cv (%)",
+    grupo: "potencia",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -650,6 +683,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "21-50",
     rotulo: "21–50 cv (%)",
+    grupo: "potencia",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -661,6 +695,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "ate-20",
     rotulo: "Até 20 cv (%)",
+    grupo: "potencia",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -672,6 +707,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "flex",
     rotulo: "Flex (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -683,6 +719,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "gasolina",
     rotulo: "Gasolina (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -694,6 +731,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "etanol",
     rotulo: "Etanol (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -705,6 +743,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "gnv",
     rotulo: "GNV (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -716,6 +755,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "financiados",
     rotulo: "Financiados (%)",
+    grupo: "restricao",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -727,6 +767,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "colecao",
     rotulo: "Coleção (%)",
+    grupo: "especie",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -738,6 +779,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "roubo-furto",
     rotulo: "Roubo/furto (%)",
+    grupo: "restricao",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -749,6 +791,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "sem-restricao",
     rotulo: "Sem restrição (%)",
+    grupo: "restricao",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -760,6 +803,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "judicial",
     rotulo: "Judicial (%)",
+    grupo: "restricao",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -771,6 +815,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "beneficio-tributario",
     rotulo: "Benefício tributário (%)",
+    grupo: "restricao",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -785,6 +830,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "leasing",
     rotulo: "Leasing (%)",
+    grupo: "restricao",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -796,6 +842,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "administrativa",
     rotulo: "Administrativa (%)",
+    grupo: "restricao",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -807,6 +854,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "reserva-de-dominio",
     rotulo: "Reserva de domínio (%)",
+    grupo: "restricao",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -818,6 +866,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "penhor",
     rotulo: "Penhor (%)",
+    grupo: "restricao",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -829,6 +878,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "baixa-alienacao-judicial",
     rotulo: "Baixa alienação judicial (%)",
+    grupo: "restricao",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -843,6 +893,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "brancos",
     rotulo: "Brancos (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -854,6 +905,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "pretos",
     rotulo: "Pretos (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -865,6 +917,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "prata",
     rotulo: "Prata (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -876,6 +929,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "vermelhos",
     rotulo: "Vermelhos (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -887,6 +941,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "cinza",
     rotulo: "Cinza (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -898,6 +953,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "azuis",
     rotulo: "Azuis (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -909,6 +965,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "verdes",
     rotulo: "Verdes (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -920,6 +977,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "amarelos",
     rotulo: "Amarelos (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -931,6 +989,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "marrons",
     rotulo: "Marrons (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -942,6 +1001,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "laranjas",
     rotulo: "Laranjas (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -953,6 +1013,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "beges",
     rotulo: "Beges (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -964,6 +1025,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "dourados",
     rotulo: "Dourados (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -975,6 +1037,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "roxos",
     rotulo: "Roxos (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -986,6 +1049,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "rosas",
     rotulo: "Rosas (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -997,6 +1061,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "grena",
     rotulo: "Grená (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1008,6 +1073,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "fantasia",
     rotulo: "Fantasia (%)",
+    grupo: "cor",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1019,6 +1085,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "carga",
     rotulo: "Carga (%)",
+    grupo: "especie",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1030,6 +1097,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "mistos",
     rotulo: "Mistos (%)",
+    grupo: "especie",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1041,6 +1109,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "tracao",
     rotulo: "Tração (%)",
+    grupo: "especie",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1052,6 +1121,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "especiais",
     rotulo: "Especiais (%)",
+    grupo: "especie",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1063,6 +1133,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "corrida",
     rotulo: "Corrida (%)",
+    grupo: "especie",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1074,6 +1145,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "passageiros",
     rotulo: "Passageiros (%)",
+    grupo: "especie",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1085,6 +1157,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "eixos-5-ou-mais",
     rotulo: "5+ eixos (%)",
+    grupo: "eixos",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1096,6 +1169,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "eixos-4",
     rotulo: "4 eixos (%)",
+    grupo: "eixos",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1107,6 +1181,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "eixos-3",
     rotulo: "3 eixos (%)",
+    grupo: "eixos",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1118,6 +1193,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "eixos-2",
     rotulo: "2 eixos (%)",
+    grupo: "eixos",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1129,6 +1205,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "eixos-1",
     rotulo: "1 eixo (%)",
+    grupo: "eixos",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1140,6 +1217,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "gasolina-eletrico",
     rotulo: "Híbrido gasolina/elétrico (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1151,6 +1229,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "gasolina-alcool-eletrico",
     rotulo: "Híbrido flex (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1165,6 +1244,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "hibrido-plug-in",
     rotulo: "Híbrido plug-in (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1179,6 +1259,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "gasolina-alcool-gas-natural",
     rotulo: "Flex + GNV (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1193,6 +1274,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "gasolina-gas-natural-veicular",
     rotulo: "Gasolina + GNV (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1207,6 +1289,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "hibrido",
     rotulo: "Híbrido (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1221,6 +1304,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "diesel-eletrico",
     rotulo: "Híbrido diesel/elétrico (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1235,6 +1319,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "alcool-gnv",
     rotulo: "Álcool + GNV (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1249,6 +1334,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "eletrico-fonte-externa",
     rotulo: "Elétrico fonte externa (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1263,6 +1349,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "eletrico-fonte-interna",
     rotulo: "Elétrico fonte interna (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1277,6 +1364,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "gasolina-gas-natural",
     rotulo: "Gasolina / gás natural (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1291,6 +1379,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "gas-metano",
     rotulo: "Gás metano (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1305,6 +1394,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "alcool-gas-natural",
     rotulo: "Álcool / gás natural (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1319,6 +1409,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "diesel-gnv",
     rotulo: "Diesel + GNV (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1333,6 +1424,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "gasogenio",
     rotulo: "Gasogênio (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1347,6 +1439,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "gnl",
     rotulo: "GNL (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1361,6 +1454,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "diesel-gas-natural",
     rotulo: "Diesel / gás natural (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1375,6 +1469,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "celula-combustivel",
     rotulo: "Célula de combustível (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1389,6 +1484,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "etanol-eletrico",
     rotulo: "Etanol / elétrico (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1403,6 +1499,7 @@ export const PRESETS_MAPA: readonly PresetMapa[] = [
   {
     id: "hibrido-gnv",
     rotulo: "Híbrido + GNV (%)",
+    grupo: "combustivel",
     selecao: {
       tipo: "TOTAL",
       metrica: "pct",
@@ -1454,4 +1551,99 @@ export function presetAtivo(estado: EstadoPresetMapa): string | null {
 /** Acha o preset pelo id (útil na UI). */
 export function presetPorId(id: string): PresetMapa | undefined {
   return PRESETS_MAPA.find((p) => p.id === id);
+}
+
+/**
+ * Grupos dos presets rápidos, na ordem sugerida para a UI (inclui "Todos").
+ */
+export const GRUPOS_PRESETS_MAPA: readonly {
+  id: FiltroGrupoPresetMapa;
+  rotulo: string;
+}[] = [
+  { id: "todos", rotulo: "Todos" },
+  { id: "geral", rotulo: "Geral" },
+  { id: "combustivel", rotulo: "Combustível" },
+  { id: "cor", rotulo: "Cor" },
+  { id: "especie", rotulo: "Espécie" },
+  { id: "restricao", rotulo: "Restrição" },
+  { id: "potencia", rotulo: "Potência" },
+  { id: "eixos", rotulo: "Eixos" },
+];
+
+/** Grupo temático do preset. */
+export function grupoDoPreset(preset: PresetMapa): GrupoPresetMapa {
+  return preset.grupo;
+}
+
+/** Rótulo em português de um grupo (ou "Todos"). */
+export function rotuloGrupoPreset(grupo: FiltroGrupoPresetMapa): string {
+  return GRUPOS_PRESETS_MAPA.find((g) => g.id === grupo)?.rotulo ?? grupo;
+}
+
+/**
+ * Quantos presets há em cada grupo. `todos` é o total da lista;
+ * a soma dos grupos específicos é igual a `todos`.
+ */
+export function contarPresetsPorGrupo(
+  presets: readonly PresetMapa[] = PRESETS_MAPA,
+): Record<FiltroGrupoPresetMapa, number> {
+  const contagem: Record<FiltroGrupoPresetMapa, number> = {
+    todos: 0,
+    geral: 0,
+    combustivel: 0,
+    cor: 0,
+    especie: 0,
+    restricao: 0,
+    potencia: 0,
+    eixos: 0,
+  };
+  for (const p of presets) {
+    contagem.todos += 1;
+    contagem[grupoDoPreset(p)] += 1;
+  }
+  return contagem;
+}
+
+export interface OpcoesFiltroPresetsMapa {
+  /** Grupo a mostrar; "todos" (padrão) não filtra. */
+  grupo?: FiltroGrupoPresetMapa;
+  /** Busca textual, insensível a maiúsculas e acentos; todos os termos precisam casar. */
+  busca?: string;
+  /** Lista de origem (padrão: `PRESETS_MAPA`). */
+  presets?: readonly PresetMapa[];
+}
+
+/**
+ * Texto de busca de um preset: rótulo, id, rótulo do grupo e valor da dimensão
+ * (já normalizado: minúsculas, sem acentos).
+ */
+export function textoBuscaPreset(preset: PresetMapa): string {
+  return normalizar(
+    [
+      preset.rotulo,
+      preset.id,
+      rotuloGrupoPreset(grupoDoPreset(preset)),
+      preset.selecao.dimensao?.valor ?? "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
+}
+
+/**
+ * Filtra os presets por grupo e/ou busca textual.
+ * Busca vazia (ou só espaços) não filtra; com vários termos separados por
+ * espaço, todos precisam aparecer no texto de busca do preset.
+ */
+export function filtrarPresetsMapa(
+  opcoes: OpcoesFiltroPresetsMapa = {},
+): readonly PresetMapa[] {
+  const { grupo = "todos", busca = "", presets = PRESETS_MAPA } = opcoes;
+  const termos = normalizar(busca).split(" ").filter(Boolean);
+  return presets.filter((p) => {
+    if (grupo !== "todos" && grupoDoPreset(p) !== grupo) return false;
+    if (termos.length === 0) return true;
+    const alvo = textoBuscaPreset(p);
+    return termos.every((t) => alvo.includes(t));
+  });
 }
