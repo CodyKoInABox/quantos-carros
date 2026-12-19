@@ -152,6 +152,7 @@ function baseDestaques(
     eletricoFonteExterna: [re("3550308", "São Paulo", "SP", 0.3)],
     eletricoFonteInterna: [re("4106902", "Curitiba", "PR", 0.2)],
     gasolinaGasNatural: [re("4106902", "Curitiba", "PR", 0.1)],
+    gasMetano: [re("3550308", "São Paulo", "SP", 0.02)],
     altaPotencia: [re("4106902", "Curitiba", "PR", 4.6)],
     potenciaAcima500: [re("5300108", "Brasília", "DF", 0.4)],
     potencia301a500: [re("3509502", "Campinas", "SP", 0.9)],
@@ -2797,6 +2798,60 @@ describe("cartão PNG — busca textual", () => {
         "gas natural gasolina",
       ),
     ).toBe("quantos-carros-destaques-brasil-gas-natural-gasolina.png");
+  });
+
+  it("busca gas metano: bloco do cartão gás metano", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gasMetano.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "gas metano",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "gas metano",
+    );
+    const bloco = cartao.blocos.find((b) => b.rotulo === "Mais gás metano (%)");
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gasMetano[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "gas metano"),
+    ).toBe("quantos-carros-destaques-brasil-gas-metano.png");
+  });
+
+  it("busca biometano: bloco do cartão gás metano", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.gasMetano.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "biometano",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "biometano",
+    );
+    const bloco = cartao.blocos.find((b) => b.rotulo === "Mais gás metano (%)");
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.gasMetano[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "biometano"),
+    ).toBe("quantos-carros-destaques-brasil-biometano.png");
   });
 
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
