@@ -43,7 +43,6 @@ import {
   sortearMunicipioAleatorio,
 } from "./municipio-aleatorio";
 import { renderizarMunicipio } from "./municipio";
-import { renderizarMarca, renderizarModelo } from "./pagina-mm";
 import { renderizarRanking } from "./pagina-ranking";
 import { HASH_DESTAQUES, HASH_SOBRE, hashMunicipio, lerRota } from "./rotas";
 import { acionarCopiarLink, ligarCopiarLink } from "./copiar-link";
@@ -1605,11 +1604,38 @@ async function iniciar(): Promise<void> {
       if (rota.pagina !== "mapa") {
         if (rota.pagina === "municipio")
           renderizarMunicipio(pagina, dados, rota.codigo, municipios);
-        else if (rota.pagina === "marca")
-          void renderizarMarca(pagina, dados, rota.marca);
-        else if (rota.pagina === "modelo")
-          void renderizarModelo(pagina, dados, rota.marca, rota.modelo);
-        else if (rota.pagina === "comparar") {
+        else if (rota.pagina === "marca" || rota.pagina === "modelo") {
+          const rotaMm = rota;
+          void import("./pagina-mm").then(
+            (m) => {
+              // Outra rota pode ter sido aberta enquanto o módulo carregava.
+              const atual = lerRota(window.location.hash);
+              if (
+                atual.pagina === "marca" &&
+                rotaMm.pagina === "marca" &&
+                atual.marca === rotaMm.marca
+              )
+                void m.renderizarMarca(pagina, dados, atual.marca);
+              else if (
+                atual.pagina === "modelo" &&
+                rotaMm.pagina === "modelo" &&
+                atual.marca === rotaMm.marca &&
+                atual.modelo === rotaMm.modelo
+              )
+                void m.renderizarModelo(
+                  pagina,
+                  dados,
+                  atual.marca,
+                  atual.modelo,
+                );
+            },
+            (erro: unknown) => {
+              console.error(erro);
+              pagina.innerHTML =
+                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
+            },
+          );
+        } else if (rota.pagina === "comparar") {
           const cidades = rota.cidades;
           void import("./pagina-comparar").then(
             (m) => {
