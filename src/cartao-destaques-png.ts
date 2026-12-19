@@ -350,6 +350,7 @@ const ROTULOS_CARTAO_PNG: Record<IdCartaoDestaque, string> = {
   fantasia: "Mais fantasias (%)",
   pesados: "Mais pesados 3+ eixos (%)",
   "eixos-2": "Mais veículos de 2 eixos (%)",
+  "eixos-1": "Mais veículos de 1 eixo (%)",
   "cor-predominante": "Cor predominante",
   "combustivel-predominante": "Combustível predominante",
   "marcas-lideres": "Marca líder",
@@ -571,6 +572,8 @@ function blocoDeIdCartao(
       return d.pesados[0] ? blocoDe(rotulo, d.pesados[0], fmtPct) : null;
     case "eixos-2":
       return d.eixos2[0] ? blocoDe(rotulo, d.eixos2[0], fmtPct) : null;
+    case "eixos-1":
+      return d.eixos1[0] ? blocoDe(rotulo, d.eixos1[0], fmtPct) : null;
     case "cor-predominante":
       return d.corPredominante
         ? blocoCategoria(rotulo, d.corPredominante)

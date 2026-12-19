@@ -91,6 +91,7 @@ import {
   SLUG_DIESEL,
   SLUG_EIXOS_PESADOS_MAPA,
   SLUG_2_EIXOS,
+  SLUG_1_EIXO,
   SLUG_ETANOL,
   SLUG_FLEX,
   SLUG_GASOLINA,
@@ -2370,6 +2371,27 @@ function htmlEvolucao(
         "Mais veículos de 2 eixos (%)",
         "Carregando o perfil de eixos…",
       );
+  const eixos1 = eixosPronto
+    ? cartaoPodio({
+        id: "eixos-1",
+        titulo: "Mais veículos de 1 eixo (%)",
+        linhas: d.eixos1,
+        formato: "pct",
+        filtro,
+        nota: juntarNotas(
+          `${notaPiso()} Só a faixa de 1 eixo, dividida pela frota total da dimensão eixos (todas as faixas, inclusive não informado — mesmo critério de veículos pesados e combustível).`,
+          notaPisoRecorte(d.eixos1, filtro),
+        ),
+        acoesExtra: [
+          `<a href="${esc(linkMapaDimensao(window.location.pathname, "eixos", SLUG_1_EIXO, filtro, "pct"))}">Ver no mapa</a>`,
+        ],
+      })
+    : cartaoCarregando(
+        "eixos-1",
+        "Mais veículos de 1 eixo (%)",
+        "Carregando o perfil de eixos…",
+      );
+
   const tituloCor = "Cor predominante" + sufixoNacional(filtro);
   const tituloComb = "Combustível predominante" + sufixoNacional(filtro);
   const cor = d.corPredominante
@@ -2438,6 +2460,7 @@ function htmlEvolucao(
     seTema(tema, "fantasia", fantasia) +
     seTema(tema, "pesados", pesados) +
     seTema(tema, "eixos-2", eixos2) +
+    seTema(tema, "eixos-1", eixos1) +
     seTema(tema, "cor-predominante", cor) +
     seTema(tema, "combustivel-predominante", comb)
   );
