@@ -2561,6 +2561,64 @@ describe("cartão PNG — busca textual", () => {
     ).toBe("quantos-carros-destaques-brasil-caminhao-hibrido.png");
   });
 
+  it("busca alcool gnv: bloco do cartão álcool + GNV", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.alcoolGnv.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "alcool gnv",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "alcool gnv",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais álcool + GNV (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.alcoolGnv[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "alcool gnv"),
+    ).toBe("quantos-carros-destaques-brasil-alcool-gnv.png");
+  });
+
+  it("busca etanol gnv: bloco do cartão álcool + GNV", () => {
+    const comComb = montarDestaques(dados, extras);
+    expect(comComb.alcoolGnv.length).toBeGreaterThan(0);
+    const cartao = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+        "todos",
+        "etanol gnv",
+      ),
+      subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
+      comComb,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "todos",
+      false,
+      "etanol gnv",
+    );
+    const bloco = cartao.blocos.find(
+      (b) => b.rotulo === "Mais álcool + GNV (%)",
+    );
+    expect(bloco).toBeDefined();
+    expect(bloco!.cidade).toContain(comComb.alcoolGnv[0]!.nome);
+    expect(bloco!.valor).toContain("%");
+    expect(
+      nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "etanol gnv"),
+    ).toBe("quantos-carros-destaques-brasil-etanol-gnv.png");
+  });
+
   it("busca + ?tema=: combina rótulo, blocos filtrados e slugs", () => {
     const cartao = montarDadosCartaoDestaques(
       tituloCartaoDestaques(

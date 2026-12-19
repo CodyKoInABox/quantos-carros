@@ -1175,6 +1175,92 @@ describe("csvDestaques — cartão híbridos diesel/elétrico (%)", () => {
     );
   });
 });
+describe("csvDestaques — cartão álcool + GNV (%)", () => {
+  const combustivelMapa = ler<{
+    dimensao: string;
+    municipios: number[];
+    v: number[][];
+  }>("dim/mapa/combustivel.json");
+  const dimMeta = ler<{
+    dimensoes: { combustivel: { categorias: { slug: string }[] } };
+  }>("dim/meta.json");
+  const categoriasComb = dimMeta.dimensoes.combustivel.categorias.map(
+    (c) => c.slug,
+  );
+  const extrasComb = {
+    combustivel: { mapa: combustivelMapa, categorias: categoriasComb },
+  };
+  const TITULO = "Mais veículos álcool + GNV (%);";
+
+  it("Brasil: inclui álcool + GNV (top 3, BOM UTF-8) logo depois de híbridos diesel/elétrico", () => {
+    const d = montarDestaques(dados, extrasComb);
+    const csv = csvDestaques(d, FILTRO_DESTAQUES_PADRAO);
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    const l = linhasDe(csv);
+    const alcoolGnvCsv = l.filter((x) => x.startsWith(TITULO));
+    expect(alcoolGnvCsv.length).toBe(3);
+    expect(d.alcoolGnv.length).toBe(3);
+    for (const r of d.alcoolGnv) {
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+    expect(celulas(alcoolGnvCsv[0]!)[1]).toBe("1");
+    expect(celulas(alcoolGnvCsv[0]!)[4]).toBe("%");
+    expect(celulas(alcoolGnvCsv[0]!)[2]).toBe(d.alcoolGnv[0]!.nome);
+    const hibrido = l.findIndex((x) =>
+      x.startsWith("Mais veículos híbridos diesel/elétrico (%);"),
+    );
+    expect(hibrido).toBeGreaterThanOrEqual(0);
+    expect(l.indexOf(alcoolGnvCsv[0]!)).toBeGreaterThan(hibrido);
+  });
+
+  it("recorte UF (RJ): só municípios do estado no cartão álcool + GNV", () => {
+    const filtro = { regiao: null, uf: "RJ" as const };
+    const d = montarDestaques(dados, extrasComb, filtro);
+    const l = linhasDe(csvDestaques(d, filtro));
+    const linhas = l.filter((x) => x.startsWith(TITULO));
+    expect(linhas.length).toBeGreaterThan(0);
+    for (const x of linhas) {
+      expect(celulas(x)[3]).toBe("RJ");
+    }
+    for (const r of d.alcoolGnv) {
+      expect(r.uf).toBe("RJ");
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("recorte Região Sudeste: UFs da região e piso de 50 mil", () => {
+    const filtro = { regiao: "sudeste" as const, uf: null };
+    const d = montarDestaques(dados, extrasComb, filtro);
+    const l = linhasDe(csvDestaques(d, filtro));
+    const ufsSe = new Set(REGIOES.find((r) => r.slug === "sudeste")!.ufs);
+    const linhas = l.filter((x) => x.startsWith(TITULO));
+    expect(linhas.length).toBeGreaterThan(0);
+    for (const x of linhas) {
+      expect(ufsSe.has(celulas(x)[3]!)).toBe(true);
+    }
+    for (const r of d.alcoolGnv) {
+      expect(ufsSe.has(r.uf)).toBe(true);
+      expect(r.populacao).toBeGreaterThanOrEqual(POP_MINIMA_DESTAQUES);
+    }
+  });
+
+  it("sem combustível: álcool + GNV não entra no CSV", () => {
+    const d = montarDestaques(dados);
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO));
+    expect(l.some((x) => x.startsWith(TITULO))).toBe(false);
+  });
+
+  it("busca alcool gnv: CSV filtrado traz o cartão álcool + GNV", () => {
+    const d = montarDestaques(dados, extrasComb);
+    const l = linhasDe(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "todos", "alcool gnv"),
+    );
+    expect(l.some((x) => x.startsWith(TITULO))).toBe(true);
+    expect(l.some((x) => x.startsWith("Mais veículos a etanol (%);"))).toBe(
+      false,
+    );
+  });
+});
 
 describe("csvDestaques — alta potência (200+ cv), coleção, carga, misto, tração e especial", () => {
   const potenciaMapa = ler<{
