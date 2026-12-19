@@ -472,6 +472,13 @@ export function csvDestaques(
         pct,
       ),
     );
+  if (d.flexGnv.length)
+    pushSeVisivel(
+      linhas,
+      ids,
+      "gasolina-alcool-gas-natural",
+      linhasRecorde("Mais veículos flex + GNV (%)", d.flexGnv, "%", pct),
+    );
   if (d.altaPotencia.length)
     pushSeVisivel(
       linhas,
