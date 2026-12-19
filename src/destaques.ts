@@ -157,6 +157,7 @@ export type IdCartaoDestaque =
   | "fantasia"
   | "pesados"
   | "eixos-2"
+  | "eixos-1"
   | "cor-predominante"
   | "combustivel-predominante"
   | "marcas-lideres"
@@ -291,6 +292,7 @@ export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
   { id: "fantasia", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "pesados", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "eixos-2", tema: "perfil-restricoes", secao: "evolucao" },
+  { id: "eixos-1", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "cor-predominante", tema: "perfil-restricoes", secao: "evolucao" },
   { id: "combustivel-predominante", tema: "combustivel", secao: "evolucao" },
   { id: "marcas-lideres", tema: "marcas-modelos", secao: "marcas" },
@@ -1061,6 +1063,23 @@ export const BUSCA_CARTAO_DESTAQUE: Readonly<
       "caminhao toco",
     ],
   },
+  "eixos-1": {
+    titulo: "Mais veículos de 1 eixo (%)",
+    sinonimos: [
+      "eixos",
+      "eixo",
+      "1 eixo",
+      "um eixo",
+      "eixo unico",
+      "eixo único",
+      "reboque",
+      "semirreboque",
+      "semi-reboque",
+      "carreta",
+      "moto",
+      "motocicleta",
+    ],
+  },
   "cor-predominante": {
     titulo: "Cor predominante",
     sinonimos: ["cor"],
@@ -1286,6 +1305,8 @@ export function textoDinamicoCartaoDestaque(
       return textoMunicipiosBusca(d.pesados);
     case "eixos-2":
       return textoMunicipiosBusca(d.eixos2);
+    case "eixos-1":
+      return textoMunicipiosBusca(d.eixos1);
     case "cor-predominante":
       return textoCategoriaBusca(d.corPredominante);
     case "combustivel-predominante":
@@ -1962,6 +1983,12 @@ export interface DestaquesCalculados {
    * `nao-informado`), igual ao critério de `pesados`.
    */
   eixos2: RecordeMunicipio[];
+  /**
+   * Mais veículos de 1 eixo (%) — só a faixa `1` (≥ 50 mil hab.).
+   * Denominador = frota total da dimensão eixos (todas as faixas, inclusive
+   * `nao-informado`), igual ao critério de `pesados` e `eixos2`.
+   */
+  eixos1: RecordeMunicipio[];
   marcas: ItemMarcaDestaque[];
   modelos: ItemModeloDestaque[];
   /** Top carros exclusivos (superesportivos / alto luxo / etc.). */
@@ -2523,6 +2550,12 @@ export const SLUG_EIXOS_PESADOS_MAPA = "3";
  * Slug: `2`.
  */
 export const SLUG_2_EIXOS = "2";
+
+/**
+ * Categoria "1 eixo" em `dim/meta.json` → dimensão `eixos`.
+ * Slug: `1`.
+ */
+export const SLUG_1_EIXO = "1";
 
 /**
  * Top N municípios por % de uma categoria de restrição sobre a frota real
@@ -3968,6 +4001,18 @@ export function montarDestaques(
         )
       : [];
 
+  const eixos1 =
+    extras.eixos != null
+      ? topPorPctCombustivel(
+          dados,
+          extras.eixos.mapa,
+          extras.eixos.categorias,
+          [SLUG_1_EIXO],
+          3,
+          f,
+        )
+      : [];
+
   const marcas = extras.indice ? topMarcas(extras.indice, 3) : [];
   const modelos = extras.indice ? topModelos(extras.indice, 3) : [];
   const exclusivasCarros = extras.indice
@@ -4087,6 +4132,7 @@ export function montarDestaques(
     fantasia,
     pesados,
     eixos2,
+    eixos1,
     marcas,
     modelos,
     exclusivasCarros,

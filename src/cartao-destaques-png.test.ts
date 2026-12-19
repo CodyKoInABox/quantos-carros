@@ -192,6 +192,7 @@ function baseDestaques(
     fantasia: [re("2304400", "Fortaleza", "CE", 0.2)],
     pesados: [re("5103403", "Cuiabá", "MT", 5.2)],
     eixos2: [re("3550308", "São Paulo", "SP", 93.4)],
+    eixos1: [re("1302603", "Manaus", "AM", 41.2)],
     marcas: [],
     modelos: [],
     exclusivasCarros: [],
