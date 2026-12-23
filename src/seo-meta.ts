@@ -22,15 +22,22 @@ export const ID_JSONLD_GRAFO = "jsonld-grafo";
 /** Id do script JSON-LD de FAQPage (só em `#/sobre`). */
 export const ID_JSONLD_FAQ = "jsonld-faq";
 
-/** Licença GPL-3.0 usada no Dataset / WebApplication. */
+/** Licença GPL-3.0 usada no Dataset / WebApplication / WebSite. */
 export const URL_LICENCA_GPL3 = "https://www.gnu.org/licenses/gpl-3.0.html";
 
 /** Cobertura espacial fixa do Dataset (malha IBGE atual). */
 export const TOTAL_MUNICIPIOS_IBGE = 5570;
 
-/** Descrição padrão do site (pt-BR). */
+/**
+ * Template da SearchAction (Schema.org) apontando para `#/pesquisa?q=`.
+ * O placeholder `{search_term_string}` é o contrato do `query-input`.
+ */
+export const URL_BUSCA_TEMPLATE =
+  URL_CANONICA + "#/pesquisa?q={search_term_string}";
+
+/** Descrição padrão do site (pt-BR, ~80–160 caracteres). */
 export const DESCRICAO_PADRAO =
-  "Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Pesquisa avançada, exclusivos, rankings, comparadores e destaques.";
+  "Mapa interativo da frota brasileira por município, estado e região, com dados oficiais da SENATRAN e população do IBGE. Pesquisa, exclusivos, rankings e duelos.";
 
 export type MetaSeo = {
   titulo: string;
@@ -86,13 +93,13 @@ export function metaPorRota(rota: Rota): MetaSeo {
       return {
         titulo: tituloPagina("Brasil"),
         descricao:
-          "Painel Brasil: frota nacional de veículos registrados, composição por tipo, marcas, modelos e evolução mensal com dados oficiais da SENATRAN e população do IBGE.",
+          "Painel Brasil: frota nacional, composição por tipo, marcas, modelos e evolução mensal com dados oficiais da SENATRAN e população do IBGE.",
         url: urlHash("#/brasil"),
       };
     case "estado":
       return {
         titulo: tituloPagina("Estado " + rota.uf),
-        descricao: `Frota de veículos registrados em ${rota.uf}: municípios, marcas, modelos, perfil SENATRAN (cor, combustível, potência) e indicadores per capita com dados do IBGE.`,
+        descricao: `Frota de veículos em ${rota.uf}: municípios, marcas, modelos, perfil SENATRAN (cor, combustível, potência) e indicadores per capita com dados do IBGE.`,
         url: urlHash("#/estado/" + rota.uf),
       };
     case "regiao": {
@@ -106,7 +113,7 @@ export function metaPorRota(rota: Rota): MetaSeo {
     case "municipio":
       return {
         titulo: tituloPagina("Município " + rota.codigo),
-        descricao: `Ficha do município (código IBGE ${rota.codigo}): tipos de veículo, marcas, modelos, perfil da frota SENATRAN e comparação com o estado e o Brasil.`,
+        descricao: `Ficha do município (IBGE ${rota.codigo}): tipos, marcas, modelos, perfil da frota SENATRAN e comparação com o estado e o Brasil.`,
         url: urlHash("#/municipio/" + rota.codigo),
       };
     case "destaques":
@@ -120,21 +127,21 @@ export function metaPorRota(rota: Rota): MetaSeo {
       return {
         titulo: tituloPagina("Exclusivos"),
         descricao:
-          "Veículos exclusivos no Brasil: carros e motos em abas separadas (totais nunca misturados), filtros por cidade, UF, região e raridade, com dados oficiais da SENATRAN.",
+          "Carros e motos exclusivos no Brasil em abas separadas, com filtros por cidade, UF, região e raridade, a partir dos dados oficiais da SENATRAN.",
         url: urlHash("#/exclusivos"),
       };
     case "pesquisa":
       return {
         titulo: tituloPagina("Pesquisa avançada"),
         descricao:
-          "Pesquisa avançada da frota brasileira: combine localização com tipo, marca, cor, combustível, ano, potência, espécie e restrição oficiais da SENATRAN — totais por planilha, sem cruzamentos inventados.",
+          "Pesquisa avançada da frota: combine local com tipo, marca, cor, combustível, ano, potência, espécie e restrição SENATRAN — totais oficiais, sem cruzamentos.",
         url: urlHash("#/pesquisa"),
       };
     case "favoritos":
       return {
         titulo: tituloPagina("Favoritos"),
         descricao:
-          "Gerencie municípios, estados, regiões, marcas, modelos e pesquisas salvos nos favoritos locais do mapa da frota — só no seu navegador, com atalhos para comparar e duelar.",
+          "Gerencie municípios, estados, regiões, marcas, modelos e pesquisas favoritos — salvos só no navegador, com atalhos para comparar e duelar no mapa da frota.",
         url: urlHash("#/favoritos"),
       };
     case "ranking":
@@ -144,7 +151,7 @@ export function metaPorRota(rota: Rota): MetaSeo {
           rota.uf ? rota.uf.toUpperCase() : null,
         ),
         descricao:
-          "Catálogo e ranking de marcas e modelos registrados no Brasil, com filtros por estado, exclusivos e tipo, a partir dos dados oficiais da SENATRAN.",
+          "Catálogo de marcas e modelos registrados no Brasil, com filtros por estado, exclusivos e tipo, a partir dos dados oficiais da SENATRAN.",
         url: urlHash(
           rota.uf ? "#/ranking/" + rota.uf.toLowerCase() : "#/ranking",
         ),
@@ -164,19 +171,33 @@ export function metaPorRota(rota: Rota): MetaSeo {
         url: urlHash("#/ranking/estados"),
       };
     case "comparar": {
-      const rotulosAba: Record<string, string> = {
+      const descricoesAba: Record<string, string> = {
+        cidades:
+          "Compare cidades da frota brasileira lado a lado: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
+        estados:
+          "Compare estados da frota brasileira lado a lado: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
+        regioes:
+          "Compare regiões da frota brasileira lado a lado: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.",
+        marcas:
+          "Duelo e comparação de marcas da frota brasileira: totais, perfil SENATRAN, exclusivos e placar lado a lado com dados oficiais.",
+        modelos:
+          "Duelo de modelos da frota brasileira: compare dois modelos lado a lado com totais, perfil SENATRAN e dados abertos oficiais.",
+      };
+      const abaRotulo: Record<string, string> = {
         cidades: "cidades",
         estados: "estados",
         regioes: "regiões",
         marcas: "marcas",
         modelos: "modelos",
       };
-      const aba = rotulosAba[rota.aba] ?? "itens";
+      const aba = abaRotulo[rota.aba] ?? "itens";
       return {
         titulo: tituloPagina(
           rota.aba === "cidades" ? "Comparar" : "Comparar " + aba,
         ),
-        descricao: `Compare e duelize ${aba} da frota brasileira lado a lado: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.`,
+        descricao:
+          descricoesAba[rota.aba] ??
+          `Compare ${aba} da frota brasileira lado a lado com dados oficiais da SENATRAN.`,
         url: urlHash(
           rota.aba === "cidades" ? "#/comparar" : "#/comparar/" + rota.aba,
         ),
@@ -369,6 +390,46 @@ export function temporalCoverageDeCompetencia(
 ): string | null {
   if (!mes || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return null;
   return mes;
+}
+
+export type WebSiteJsonLd = {
+  "@type": "WebSite";
+  name: string;
+  url: string;
+  description: string;
+  inLanguage: "pt-BR";
+  license: string;
+  potentialAction: {
+    "@type": "SearchAction";
+    target: {
+      "@type": "EntryPoint";
+      urlTemplate: string;
+    };
+    "query-input": "required name=search_term_string";
+  };
+};
+
+/**
+ * Monta o WebSite Schema.org com SearchAction para `#/pesquisa?q=`.
+ * Espelha o nó estático em `index.html` (`#jsonld-grafo`).
+ */
+export function montarWebSiteJsonLd(): WebSiteJsonLd {
+  return {
+    "@type": "WebSite",
+    name: NOME_SITE,
+    url: URL_CANONICA,
+    description: DESCRICAO_PADRAO,
+    inLanguage: "pt-BR",
+    license: URL_LICENCA_GPL3,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: URL_BUSCA_TEMPLATE,
+      },
+      "query-input": "required name=search_term_string",
+    },
+  };
 }
 
 export type DatasetJsonLd = {

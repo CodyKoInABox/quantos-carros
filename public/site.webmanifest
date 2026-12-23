@@ -1,7 +1,7 @@
 {
   "name": "Quantos Carros — Frota de Veículos do Brasil",
   "short_name": "Quantos Carros",
-  "description": "Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Pesquisa avançada, exclusivos, rankings, comparadores e destaques.",
+  "description": "Mapa interativo da frota brasileira por município, estado e região, com dados oficiais da SENATRAN e população do IBGE. Pesquisa, exclusivos, rankings e duelos.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
