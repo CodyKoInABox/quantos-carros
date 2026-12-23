@@ -40,10 +40,17 @@ import { linkMapa } from "./link-mapa";
 import {
   hashPesquisaBrasil,
   htmlCabecalhoBrasil,
-  htmlKpisBrasil,
   htmlNavSecoesTerritorio,
   rolarParaSecaoTerritorio,
 } from "./territorio-ux";
+import {
+  calcularKpisCatBrasil,
+  htmlKpisCatBrasil,
+  htmlSecaoDistribuicaoUfBrasil,
+  htmlSeletorCatBrasil,
+  lerCatBrasil,
+  ligarSeletorCatBrasil,
+} from "./pagina-brasil-cat";
 import {
   renderizarComposicaoFrota,
   valoresPorTipoDeLinha,
@@ -455,14 +462,20 @@ export function htmlCardsRegioesBrasil(
   );
 }
 
-function secaoHeroBrasil(dados: Dados, extrasAcoes: readonly string[]): string {
+function secaoHeroBrasil(
+  dados: Dados,
+  extrasAcoes: readonly string[],
+  colunaCat: string,
+): string {
   const br = agregarLugar(dados, null);
   const tipos = ordenarTipos(dados.meta.tipos);
+  const kpis = calcularKpisCatBrasil(dados, colunaCat, tipos);
   return (
     `<header class="municipio-cabecalho mun-hero br-hero">` +
     `<h1 class="municipio-titulo">Brasil</h1>` +
     htmlCabecalhoBrasil(dados.frota.mes, br.municipios) +
-    htmlKpisBrasil(br, dados.frota.colunas, tipos) +
+    htmlKpisCatBrasil(kpis) +
+    htmlSeletorCatBrasil(dados.frota.colunas, tipos, colunaCat) +
     htmlAcoesHeroBrasil(extrasAcoes) +
     htmlNavSecoesTerritorio("brasil") +
     `</header>`
@@ -1869,6 +1882,8 @@ function fontes(dados: Dados): string {
 export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
   const id = ++renderAtual;
   const hashInicial = window.location.hash;
+  const tiposCat = ordenarTipos(dados.meta.tipos);
+  const colunaCat = lerCatBrasil(hashInicial, tiposCat);
   const estado: EstadoPagina = {
     // Carregamento inicial: ordenação da tabela de estados a partir de ?ord=.
     ordem: lerOrdBrasil(hashInicial),
@@ -1896,7 +1911,8 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     botaoAleatorio,
   ].filter((s) => !!s && s.trim());
   container.innerHTML = comCabecalhoImpressao(
-    secaoHeroBrasil(dados, extrasAcoes) +
+    secaoHeroBrasil(dados, extrasAcoes, colunaCat) +
+      htmlSecaoDistribuicaoUfBrasil(dados, colunaCat, tiposCat) +
       secaoRetratoBrasil(dados) +
       secaoCardsRegioesBrasil(dados) +
       secaoComposicaoBrasil(dados) +
@@ -1963,6 +1979,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     });
   ligarMaisAcoesBrasil(container);
   ligarPaineisImpressaoBrasil(container);
+  ligarSeletorCatBrasil(container, dados, { colunaInicial: colunaCat });
   container
     .querySelector("[data-br-municipio-aleatorio]")
     ?.addEventListener("click", () => {

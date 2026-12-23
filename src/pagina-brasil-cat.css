@@ -1,0 +1,275 @@
+/**
+ * Seletor de categoria + distribuição por UF em `#/brasil`.
+ * Isolado do `style.css` — importado só pelo chunk de Brasil.
+ */
+
+.br-cat {
+  margin: 0 0 0.85rem;
+  max-width: 100%;
+}
+
+.br-cat-seletor {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: inline proximity;
+  overscroll-behavior-x: contain;
+  padding: 0.15rem 0.1rem 0.35rem;
+  margin: 0 -0.1rem;
+  /* Scroll horizontal limpo: sem barra visível (touch / shift+wheel). */
+  scrollbar-width: none;
+}
+
+.br-cat-seletor::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
+.br-cat-pill {
+  flex: none;
+  scroll-snap-align: start;
+  appearance: none;
+  margin: 0;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 85%, transparent);
+  border-radius: var(--raio-md, 8px);
+  background: var(--cor-superficie, #fff);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 550;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  position: relative;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.br-cat-pill:hover {
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+  color: var(--cor-texto);
+}
+
+.br-cat-pill:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+/* Indicador de seleção além da cor (WCAG 1.4.1): sublinhado + peso. */
+.br-cat-pill--ativo,
+.br-cat-pill[aria-pressed="true"] {
+  border-color: var(--cor-acento);
+  background: color-mix(in oklab, var(--cor-acento) 12%, var(--cor-superficie));
+  color: var(--cor-texto);
+  font-weight: 650;
+}
+
+.br-cat-pill--ativo::after,
+.br-cat-pill[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.55rem 0.2rem;
+  border-block-end: 2.5px solid var(--cor-acento);
+}
+
+.br-cat-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— Distribuição por UF (cartograma + top) —— */
+
+.br-dist-uf {
+  margin-block: 0.5rem 1.25rem;
+}
+
+.br-dist-uf-intro {
+  margin: 0.25rem 0 0.85rem;
+}
+
+.br-dist-uf-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 1rem 1.25rem;
+  align-items: start;
+}
+
+.br-dist-uf-carto {
+  min-width: 0;
+}
+
+.br-top-ufs {
+  min-width: 0;
+}
+
+.br-top-ufs-titulo {
+  margin: 0 0 0.55rem;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.br-top-ufs-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.br-top-ufs-item {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
+  gap: 0.35rem 0.55rem;
+  align-items: baseline;
+  padding: 0.35rem 0.15rem;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cor-borda) 70%, transparent);
+}
+
+.br-top-ufs-item:last-child {
+  border-bottom: none;
+}
+
+.br-top-ufs-pos {
+  color: var(--cor-texto-suave);
+  font-weight: 650;
+  font-size: 0.85rem;
+}
+
+.br-top-ufs-nome {
+  color: var(--cor-link);
+  text-decoration: none;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.br-top-ufs-nome:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.br-top-ufs-nome:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.br-top-ufs-sigla {
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+}
+
+.br-top-ufs-qtd {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.br-top-ufs-pct {
+  color: var(--cor-texto-suave);
+  white-space: nowrap;
+  min-width: 3.5rem;
+  text-align: end;
+}
+
+:root[data-tema="escuro"] .br-cat-pill {
+  background: color-mix(in oklab, var(--cor-superficie) 92%, #000);
+}
+
+:root[data-tema="escuro"] .br-cat-pill--ativo,
+:root[data-tema="escuro"] .br-cat-pill[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--cor-acento) 18%, var(--cor-superficie));
+  border-color: color-mix(in oklab, var(--cor-acento) 70%, var(--cor-borda));
+}
+
+:root[data-tema="escuro"] .br-top-ufs-item {
+  border-bottom-color: color-mix(in oklab, var(--cor-borda) 55%, transparent);
+}
+
+@media (max-width: 720px) {
+  .br-dist-uf-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .br-cat-pill {
+    padding: 0.4rem 0.7rem;
+    font-size: 0.85rem;
+  }
+
+  .br-top-ufs-item {
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      "pos nome nome"
+      "pos qtd pct";
+  }
+
+  .br-top-ufs-pos {
+    grid-area: pos;
+  }
+
+  .br-top-ufs-nome {
+    grid-area: nome;
+  }
+
+  .br-top-ufs-qtd {
+    grid-area: qtd;
+  }
+
+  .br-top-ufs-pct {
+    grid-area: pct;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-cat-pill {
+    transition: none;
+  }
+
+  .br-cat-seletor {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  .br-cat-seletor {
+    flex-wrap: wrap;
+    overflow: visible;
+    mask-image: none;
+    padding: 0;
+  }
+
+  .br-cat-pill {
+    min-height: 0;
+    border-color: #999;
+    background: transparent;
+    color: #000;
+  }
+
+  .br-cat-pill--ativo::after,
+  .br-cat-pill[aria-pressed="true"]::after {
+    border-block-end-color: #000;
+  }
+
+  .br-dist-uf-grade {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .br-top-ufs-nome {
+    color: #000;
+    text-decoration: none;
+  }
+}

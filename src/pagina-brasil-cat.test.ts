@@ -1,0 +1,317 @@
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { Dados } from "./dados";
+import {
+  PARAM_CAT_BRASIL,
+  TOP_UFS_BRASIL,
+  calcularKpisCatBrasil,
+  categoriasFrotaBrasil,
+  colunaDeCatSlug,
+  hashBrasilComCat,
+  htmlKpisCatBrasil,
+  htmlSecaoDistribuicaoUfBrasil,
+  htmlSeletorCatBrasil,
+  htmlTopUfsBrasil,
+  lerCatBrasil,
+  ligarSeletorCatBrasil,
+  sincronizarCatBrasil,
+  topUfsPorCategoria,
+  totaisUfPorCategoria,
+} from "./pagina-brasil-cat";
+import { ordenarTipos, slugTipo } from "./selecao";
+
+const tipos = ordenarTipos([
+  { coluna: "TOTAL", rotulo: "Total" },
+  { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+  { coluna: "MOTOCICLETA", rotulo: "Motocicleta" },
+  { coluna: "CAMINHAO", rotulo: "Caminhão" },
+  { coluna: "BONDE", rotulo: "Bonde" },
+]);
+
+const dados = {
+  meta: {
+    ufs: {
+      SP: "São Paulo",
+      RJ: "Rio de Janeiro",
+      PR: "Paraná",
+      SC: "Santa Catarina",
+      BA: "Bahia",
+      AM: "Amazonas",
+    },
+    populacao: { ano: 2026 },
+    tipos,
+  },
+  municipios: {
+    "3550308": { nome: "São Paulo", uf: "SP", populacao: 1000 },
+    "3509502": { nome: "Campinas", uf: "SP", populacao: 500 },
+    "3304557": { nome: "Rio de Janeiro", uf: "RJ", populacao: 800 },
+    "4106902": { nome: "Curitiba", uf: "PR", populacao: 400 },
+    "4205407": { nome: "Florianópolis", uf: "SC", populacao: 100 },
+    "2927408": { nome: "Salvador", uf: "BA", populacao: 600 },
+    "1302603": { nome: "Manaus", uf: "AM", populacao: 700 },
+  },
+  frota: {
+    mes: "2026-10",
+    colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA", "CAMINHAO"],
+    municipios: {
+      "3550308": [800, 500, 200, 50],
+      "3509502": [300, 200, 50, 20],
+      "3304557": [400, 250, 60, 30],
+      "4106902": [500, 300, 100, 40],
+      "4205407": [150, 80, 40, 10],
+      "2927408": [300, 100, 150, 5],
+      "1302603": [200, 60, 120, 15],
+    },
+  },
+} as unknown as Dados;
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("categoriasFrotaBrasil", () => {
+  it("usa só colunas reais da frota, na ordem canônica", () => {
+    const cats = categoriasFrotaBrasil(dados.frota.colunas, tipos);
+    expect(cats.map((c) => c.coluna)).toEqual([
+      "TOTAL",
+      "AUTOMOVEL",
+      "MOTOCICLETA",
+      "CAMINHAO",
+    ]);
+    expect(cats.find((c) => c.coluna === "BONDE")).toBeUndefined();
+  });
+});
+
+describe("URL ?cat= em #/brasil", () => {
+  it("lê slug conhecido e ignora inválido", () => {
+    expect(lerCatBrasil("#/brasil?cat=automovel", tipos)).toBe("AUTOMOVEL");
+    expect(lerCatBrasil("#/brasil?cat=motocicleta", tipos)).toBe("MOTOCICLETA");
+    expect(lerCatBrasil("#/brasil?cat=caminhoes", tipos)).toBe("TOTAL");
+    expect(lerCatBrasil("#/brasil", tipos)).toBe("TOTAL");
+    expect(lerCatBrasil("#/brasil?cat=total", tipos)).toBe("TOTAL");
+    expect(lerCatBrasil("#/estado/SP?cat=automovel", tipos)).toBe("TOTAL");
+  });
+
+  it("colunaDeCatSlug espelha slugTipo dos tipos reais", () => {
+    expect(colunaDeCatSlug(slugTipo("CAMINHAO"), tipos)).toBe("CAMINHAO");
+    expect(colunaDeCatSlug("automovel", tipos)).toBe("AUTOMOVEL");
+    expect(colunaDeCatSlug("inexistente", tipos)).toBe("TOTAL");
+  });
+
+  it("hash omite ?cat= no TOTAL e preserva q/ord", () => {
+    expect(hashBrasilComCat("TOTAL", "#/brasil?q=sul&ord=porMil", tipos)).toBe(
+      "#/brasil?q=sul&ord=porMil",
+    );
+    expect(
+      hashBrasilComCat("AUTOMOVEL", "#/brasil?q=sul&ord=porMil", tipos),
+    ).toBe("#/brasil?q=sul&ord=porMil&cat=automovel");
+    expect(hashBrasilComCat("MOTOCICLETA", "#/brasil", tipos)).toBe(
+      `#/brasil?${PARAM_CAT_BRASIL}=motocicleta`,
+    );
+  });
+
+  it("sincronizarCatBrasil chama replaceState só quando muda", () => {
+    const replaceState = vi.fn();
+    const a = sincronizarCatBrasil("AUTOMOVEL", {
+      hashAtual: "#/brasil",
+      tipos,
+      replaceState,
+    });
+    expect(a).toBe("#/brasil?cat=automovel");
+    expect(replaceState).toHaveBeenCalledOnce();
+    expect(replaceState.mock.calls[0]![2]).toBe("#/brasil?cat=automovel");
+
+    replaceState.mockClear();
+    const b = sincronizarCatBrasil("AUTOMOVEL", {
+      hashAtual: "#/brasil?cat=automovel",
+      tipos,
+      replaceState,
+    });
+    expect(b).toBe("#/brasil?cat=automovel");
+    expect(replaceState).not.toHaveBeenCalled();
+  });
+});
+
+describe("KPIs e top UFs por categoria", () => {
+  it("TOTAL: frota nacional e tipo predominante reais", () => {
+    const k = calcularKpisCatBrasil(dados, "TOTAL", tipos);
+    expect(k.frota).toBe(2650);
+    expect(k.rotuloFrota).toBe("Frota total");
+    expect(k.municipios).toBe(7);
+    expect(k.rotuloTerciario).toBe("Municípios");
+    expect(k.rotuloQuaternario).toBe("Tipo predominante");
+    expect(k.valorQuaternarioHtml).toContain("Automóvel");
+  });
+
+  it("AUTOMOVEL: frota, % da frota e UF líder com dados reais", () => {
+    // 500+200+250+300+80+100+60 = 1490
+    const k = calcularKpisCatBrasil(dados, "AUTOMOVEL", tipos);
+    expect(k.frota).toBe(1490);
+    expect(k.rotuloFrota).toBe("Automóvel");
+    expect(k.rotuloTerciario).toBe("% da frota");
+    expect(k.valorTerciario).toMatch(/56/);
+    expect(k.rotuloQuaternario).toBe("UF líder");
+    expect(k.valorQuaternarioHtml).toContain("São Paulo");
+    expect(k.valorQuaternarioHtml).toContain("#/estado/SP");
+    // Todos os 7 municípios têm automóvel > 0
+    expect(k.municipios).toBe(7);
+  });
+
+  it("totais e top UFs por MOTOCICLETA", () => {
+    const totais = totaisUfPorCategoria(dados, "MOTOCICLETA");
+    expect(totais.get("SP")).toBe(250);
+    expect(totais.get("BA")).toBe(150);
+    expect(totais.get("AM")).toBe(120);
+    const top = topUfsPorCategoria(dados, "MOTOCICLETA", TOP_UFS_BRASIL);
+    expect(top.map((t) => t.uf)).toEqual(["SP", "BA", "AM", "PR", "RJ"]);
+    expect(top[0]!.qtd).toBe(250);
+  });
+
+  it("html dos KPIs usa tabular-nums e seletor tem tablist/aria-pressed", () => {
+    const k = calcularKpisCatBrasil(dados, "CAMINHAO", tipos);
+    const kpis = htmlKpisCatBrasil(k);
+    expect(kpis).toContain("data-br-kpis");
+    expect(kpis).toContain("br-cat-num");
+    expect(kpis).toContain("Caminhão");
+
+    const sel = htmlSeletorCatBrasil(dados.frota.colunas, tipos, "CAMINHAO");
+    expect(sel).toContain('role="tablist"');
+    expect(sel).toContain('aria-label="Categoria de veículo"');
+    expect(sel).toContain('data-br-cat="CAMINHAO"');
+    expect(sel).toMatch(
+      /data-br-cat="CAMINHAO"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-br-cat="CAMINHAO"/,
+    );
+    expect(sel).toContain('aria-pressed="false"');
+    expect(sel).toContain("Automóvel");
+    expect(sel).toContain("Motocicleta");
+    expect(sel).not.toContain("Bonde");
+  });
+
+  it("seção distribuição traz cartograma e top UFs", () => {
+    const html = htmlSecaoDistribuicaoUfBrasil(dados, "AUTOMOVEL", tipos);
+    expect(html).toContain("Distribuição por UF");
+    expect(html).toContain("data-br-cartograma");
+    expect(html).toContain("data-cartouf");
+    expect(html).toContain("data-br-top-ufs");
+    expect(html).toContain("São Paulo");
+    expect(html).toContain("#/estado/SP");
+  });
+
+  it("htmlTopUfs lista vazia quando ninguém tem a categoria", () => {
+    const vazio = htmlTopUfsBrasil([], "Bonde");
+    expect(vazio).toContain("Nenhuma UF");
+    expect(vazio).toContain("bonde");
+  });
+});
+
+describe("troca de categoria — KPIs + top UFs + URL (sem jsdom)", () => {
+  it("TOTAL → AUTOMOVEL recalcula painel e sincroniza ?cat=", () => {
+    const replaceState = vi.fn();
+    const kTotal = calcularKpisCatBrasil(dados, "TOTAL", tipos);
+    const kAuto = calcularKpisCatBrasil(dados, "AUTOMOVEL", tipos);
+
+    expect(kTotal.frota).toBe(2650);
+    expect(kAuto.frota).toBe(1490);
+    expect(kTotal.rotuloQuaternario).toBe("Tipo predominante");
+    expect(kAuto.rotuloQuaternario).toBe("UF líder");
+
+    const htmlTotal = htmlKpisCatBrasil(kTotal);
+    const htmlAuto = htmlKpisCatBrasil(kAuto);
+    expect(htmlTotal).toContain("Frota total");
+    expect(htmlAuto).toContain("Automóvel");
+    expect(htmlAuto).toContain("1.490");
+    expect(htmlAuto).toContain("% da frota");
+    expect(htmlAuto).toContain("#/estado/SP");
+
+    const topAuto = topUfsPorCategoria(dados, "AUTOMOVEL", 3);
+    expect(topAuto.map((t) => t.uf)).toEqual(["SP", "PR", "RJ"]);
+    expect(topAuto[0]!.qtd).toBe(700);
+
+    const selAuto = htmlSeletorCatBrasil(
+      dados.frota.colunas,
+      tipos,
+      "AUTOMOVEL",
+    );
+    expect(selAuto).toMatch(
+      /data-br-cat="AUTOMOVEL"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-br-cat="AUTOMOVEL"/,
+    );
+    expect(selAuto).toMatch(
+      /data-br-cat="TOTAL"[^>]*aria-pressed="false"|aria-pressed="false"[^>]*data-br-cat="TOTAL"/,
+    );
+
+    const dist = htmlSecaoDistribuicaoUfBrasil(dados, "AUTOMOVEL", tipos);
+    expect(dist).toContain('data-cartouf-uf="SP"');
+    expect(dist).toContain('data-cartouf-qtd="700"');
+    expect(dist).toContain("Top UFs · Automóvel");
+
+    const hash = sincronizarCatBrasil("AUTOMOVEL", {
+      hashAtual: "#/brasil?q=sul",
+      tipos,
+      replaceState,
+    });
+    expect(hash).toBe("#/brasil?q=sul&cat=automovel");
+    expect(replaceState).toHaveBeenCalledTimes(1);
+  });
+
+  it("ligarSeletorCatBrasil não quebra com container mínimo", () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal("location", { hash: "#/brasil" });
+    vi.stubGlobal("history", { replaceState });
+
+    const clickFns = new Set<EventListener>();
+    const keyFns = new Set<EventListener>();
+    const raiz = {
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener(tipo: string, fn: EventListener) {
+        if (tipo === "click") clickFns.add(fn);
+        if (tipo === "keydown") keyFns.add(fn);
+      },
+      removeEventListener(tipo: string, fn: EventListener) {
+        if (tipo === "click") clickFns.delete(fn);
+        if (tipo === "keydown") keyFns.delete(fn);
+      },
+      contains: () => false,
+    };
+    const ctrl = ligarSeletorCatBrasil(raiz as unknown as HTMLElement, dados, {
+      colunaInicial: "TOTAL",
+    });
+    expect(ctrl.coluna()).toBe("TOTAL");
+    expect(clickFns.size).toBe(1);
+    ctrl.setColuna("MOTOCICLETA");
+    // Sem nós de KPI/cartograma, só atualiza estado interno + URL.
+    expect(ctrl.coluna()).toBe("MOTOCICLETA");
+    expect(replaceState).toHaveBeenCalled();
+    expect(String(replaceState.mock.calls.at(-1)?.[2])).toContain(
+      "cat=motocicleta",
+    );
+    ctrl.destruir();
+    expect(clickFns.size).toBe(0);
+  });
+});
+
+describe("CSS isolado de #/brasil cat", () => {
+  it("pagina-brasil-cat.css existe com tablist, 44px, print e reduced-motion", () => {
+    const css = readFileSync(
+      new URL("./pagina-brasil-cat.css", import.meta.url),
+      "utf8",
+    );
+    expect(css).toContain(".br-cat-pill");
+    expect(css).toContain("min-height: 44px");
+    expect(css).toContain("prefers-reduced-motion");
+    expect(css).toContain("@media print");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("overflow-x: auto");
+  });
+
+  it("pagina-brasil importa o módulo de categoria", () => {
+    const src = readFileSync(
+      new URL("./pagina-brasil.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain('from "./pagina-brasil-cat"');
+    expect(src).toContain("ligarSeletorCatBrasil");
+    expect(src).toContain("htmlSecaoDistribuicaoUfBrasil");
+  });
+});
