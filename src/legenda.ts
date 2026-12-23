@@ -22,6 +22,12 @@ export const ID_LEGENDA_CORPO = "legenda-corpo";
 /** Rótulo visível da pílula compacta. */
 export const ROTULO_LEGENDA_PILULA = "Legenda";
 
+/** aria-label / title do botão quando a legenda está expandida. */
+export const ROTULO_RECOLHER_LEGENDA = "Recolher legenda";
+
+/** aria-label / title do botão quando a legenda está recolhida. */
+export const ROTULO_EXPANDIR_LEGENDA = "Expandir legenda";
+
 /** Nota padrão para municípios sem valor no período. */
 export const TEXTO_SEM_DADOS_LEGENDA = "Sem dados neste período";
 
@@ -148,11 +154,10 @@ export function aplicarEstadoLegenda(
   raiz.classList.toggle(CLASSE_LEGENDA_RECOLHIDA, !expandida);
   const botao = raiz.querySelector(".legenda-toggle");
   if (!botao) return;
+  const rotulo = expandida ? ROTULO_RECOLHER_LEGENDA : ROTULO_EXPANDIR_LEGENDA;
   botao.setAttribute("aria-expanded", expandida ? "true" : "false");
-  botao.setAttribute(
-    "aria-label",
-    expandida ? "Recolher legenda" : "Expandir legenda",
-  );
+  botao.setAttribute("aria-label", rotulo);
+  botao.setAttribute("title", rotulo);
 }
 
 /** Alterna recolhido/expandido, persiste e devolve o novo estado expandida. */
@@ -184,6 +189,9 @@ export function htmlCabecalhoLegenda(
   coresGradiente: readonly string[] = [],
 ): string {
   const gradiente = gradienteCssLegenda(coresGradiente);
+  const rotuloToggle = expandida
+    ? ROTULO_RECOLHER_LEGENDA
+    : ROTULO_EXPANDIR_LEGENDA;
   return (
     `<div class="legenda-cabecalho">` +
     `<div class="legenda-titulos">` +
@@ -192,7 +200,7 @@ export function htmlCabecalhoLegenda(
     (extrema ? ` <span class="legenda-extrema">${esc(extrema)}</span>` : "") +
     `</p>` +
     `</div>` +
-    `<button type="button" class="legenda-toggle" aria-expanded="${expandida ? "true" : "false"}" aria-controls="${ID_LEGENDA_CORPO}" aria-label="${expandida ? "Recolher legenda" : "Expandir legenda"}">` +
+    `<button type="button" class="legenda-toggle" aria-expanded="${expandida ? "true" : "false"}" aria-controls="${ID_LEGENDA_CORPO}" aria-label="${rotuloToggle}" title="${rotuloToggle}">` +
     `<span class="legenda-pilula" aria-hidden="true">` +
     `<span class="legenda-gradiente" style="background:${esc(gradiente)}"></span>` +
     `<span class="legenda-pilula-rotulo">${ROTULO_LEGENDA_PILULA}</span>` +

@@ -1,5 +1,5 @@
 /**
- * Controles de zoom do mapa principal (Aproximar / Afastar / Resetar Brasil):
+ * Controles de zoom do mapa principal (Aproximar / Afastar / Centralizar Brasil):
  * HTML acessível, estado disabled em min/max, atalhos de teclado e anúncio
  * aria-live. Sem trabalho em mousemove — só reage a clique, tecla e zoomend.
  */
@@ -10,6 +10,7 @@ import {
   type AlvoTecla,
   type TeclaAtalho,
 } from "./atalhos";
+import "./mapa-controles-moderno.css";
 
 /** Limites alinhados a `criarMapa` em mapa.ts. */
 export const ZOOM_MIN_MAPA = 2;
@@ -17,6 +18,16 @@ export const ZOOM_MAX_MAPA = 10;
 
 /** Duração padrão do zoomIn/zoomOut (ms); 0 com prefers-reduced-motion. */
 export const DURACAO_ZOOM_PASSO_MS = 300;
+
+/** Rótulos acessíveis (pt-BR) — title inclui o atalho de teclado. */
+export const ROTULO_GRUPO_ZOOM = "Controles de zoom do mapa";
+export const ROTULO_APROXIMAR = "Aproximar o mapa";
+export const TITLE_APROXIMAR = "Aproximar o mapa (+)";
+export const ROTULO_AFASTAR = "Afastar o mapa";
+export const TITLE_AFASTAR = "Afastar o mapa (−)";
+export const ROTULO_CENTRALIZAR = "Centralizar no Brasil";
+export const TITLE_CENTRALIZAR = "Centralizar no Brasil (0)";
+export const ROTULO_VISIVEL_CENTRALIZAR = "Brasil";
 
 export type AcaoZoomControle = "aproximar" | "afastar" | "resetar";
 
@@ -99,18 +110,18 @@ export function duracaoZoomPasso(
 /** Markup dos três botões + região aria-live. */
 export function htmlControlesZoomMapa(): string {
   return (
-    '<div class="mapa-zoom-controles" role="group" ' +
-    'aria-label="Controles de zoom do mapa">' +
-    '<button type="button" class="mapa-zoom-btn" data-zoom-acao="aproximar" ' +
-    'aria-label="Aproximar" title="Aproximar (+)">+</button>' +
-    '<button type="button" class="mapa-zoom-btn" data-zoom-acao="afastar" ' +
-    'aria-label="Afastar" title="Afastar (−)">−</button>' +
-    '<button type="button" class="mapa-zoom-btn mapa-zoom-btn--reset" ' +
-    'data-zoom-acao="resetar" aria-label="Resetar visão (Brasil)" ' +
-    'title="Resetar visão (Brasil) (0)">Brasil</button>' +
-    '<span class="sr-only" data-zoom-anuncio role="status" ' +
-    'aria-live="polite" aria-atomic="true"></span>' +
-    "</div>"
+    `<div class="mapa-zoom-controles" role="group" ` +
+    `aria-label="${ROTULO_GRUPO_ZOOM}">` +
+    `<button type="button" class="mapa-zoom-btn" data-zoom-acao="aproximar" ` +
+    `aria-label="${ROTULO_APROXIMAR}" title="${TITLE_APROXIMAR}">+</button>` +
+    `<button type="button" class="mapa-zoom-btn" data-zoom-acao="afastar" ` +
+    `aria-label="${ROTULO_AFASTAR}" title="${TITLE_AFASTAR}">−</button>` +
+    `<button type="button" class="mapa-zoom-btn mapa-zoom-btn--reset" ` +
+    `data-zoom-acao="resetar" aria-label="${ROTULO_CENTRALIZAR}" ` +
+    `title="${TITLE_CENTRALIZAR}">${ROTULO_VISIVEL_CENTRALIZAR}</button>` +
+    `<span class="sr-only" data-zoom-anuncio role="status" ` +
+    `aria-live="polite" aria-atomic="true"></span>` +
+    `</div>`
   );
 }
 
