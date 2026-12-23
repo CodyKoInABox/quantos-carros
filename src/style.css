@@ -7862,6 +7862,165 @@ html[data-tema="escuro"] .btn-favorito[aria-pressed="true"]:hover {
   outline-offset: 2px;
 }
 
+.fav-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 0.75rem;
+  max-width: 100%;
+}
+
+.fav-busca {
+  position: relative;
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.fav-busca-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.45rem 2.5rem 0.45rem 0.75rem;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.fav-busca-input::placeholder {
+  color: var(--cor-texto-suave);
+}
+
+.fav-busca-input:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.fav-busca-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.fav-busca-limpar {
+  position: absolute;
+  right: 0.2rem;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  box-sizing: border-box;
+  border: none;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fav-busca-limpar[hidden] {
+  display: none;
+}
+
+.fav-busca-limpar:hover {
+  color: var(--cor-texto);
+  background: color-mix(in srgb, var(--cor-texto) 8%, transparent);
+}
+
+.fav-busca-limpar:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.fav-ordem-rotulo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+}
+
+.fav-ordem {
+  min-height: 44px;
+  min-width: 9.5rem;
+  max-width: 100%;
+  padding: 0.35rem 0.55rem;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.fav-ordem:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.fav-copiar-lista-area {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fav-copiar-lista {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.85rem;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fav-copiar-lista:hover {
+  background: var(--cor-superficie-2);
+}
+
+.fav-copiar-lista:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.fav-busca-vazio {
+  margin: 0.5rem 0;
+  color: var(--cor-texto-suave);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.fav-busca-vazio-limpar {
+  min-height: 44px;
+  min-width: 44px;
+  margin-left: 0.25rem;
+  padding: 0.3rem 0.7rem;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
 .fav-barra-acoes {
   display: flex;
   flex-wrap: wrap;
@@ -8062,6 +8221,16 @@ html[data-tema="escuro"] .fav-limpar[data-confirmando="true"] {
   }
 
   .fav-atalho {
+    width: 100%;
+  }
+
+  .fav-controles {
+    flex-direction: column;
+  }
+
+  .fav-ordem-rotulo,
+  .fav-ordem,
+  .fav-copiar-lista {
     width: 100%;
   }
 }
@@ -13046,7 +13215,12 @@ input:disabled {
   .fav-filtro,
   .fav-remover,
   .fav-limpar,
-  .fav-atalho {
+  .fav-atalho,
+  .fav-busca-input,
+  .fav-busca-limpar,
+  .fav-ordem,
+  .fav-copiar-lista,
+  .fav-busca-vazio-limpar {
     min-height: 44px;
   }
 
@@ -13821,6 +13995,21 @@ input:disabled {
   [data-fav-remover],
   .fav-filtros,
   .fav-atalhos,
+  .fav-controles,
+  [data-fav-controles],
+  .fav-busca,
+  .fav-busca-input,
+  [data-fav-busca],
+  .fav-busca-limpar,
+  [data-fav-busca-limpar],
+  .fav-ordem-rotulo,
+  .fav-ordem,
+  [data-fav-ordem],
+  .fav-copiar-lista-area,
+  .fav-copiar-lista,
+  [data-fav-copiar-lista],
+  .fav-busca-vazio,
+  .fav-busca-vazio-limpar,
   .busca-sortear-duelo-fav,
   [data-busca-sortear-duelo-fav],
   .busca-cabecalho-acoes,
