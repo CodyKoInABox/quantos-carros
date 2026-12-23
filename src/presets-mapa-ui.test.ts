@@ -355,7 +355,7 @@ describe("presets-mapa-ui: funções puras", () => {
       busca: "",
     });
     expect(filtroPresetsAtivo(ESTADO_FILTRO_PRESETS_INICIAL)).toBe(false);
-    expect(ROTULO_PRESETS_MAPA).toBe("Presets rápidos");
+    expect(ROTULO_PRESETS_MAPA).toBe("Atalhos");
   });
 
   it("filtroPresetsAtivo detecta grupo ou busca", () => {
@@ -400,12 +400,10 @@ describe("presets-mapa-ui: funções puras", () => {
 describe("presets-mapa-ui: HTML", () => {
   it("renderiza rótulo, busca acessível e 81 chips sem filtro", () => {
     const h = htmlPresetsMapaUi();
-    expect(h).toContain(
-      '<span class="presets-mapa-rotulo">Presets rápidos</span>',
-    );
+    expect(h).toContain('<span class="presets-mapa-rotulo">Atalhos</span>');
     expect(h).toContain('type="search"');
-    expect(h).toContain('placeholder="Filtrar presets…"');
-    expect(h).toContain('aria-label="Filtrar presets rápidos do mapa"');
+    expect(h).toContain('placeholder="Buscar atalho…"');
+    expect(h).toContain('aria-label="Buscar atalho de visualização do mapa"');
     expect(idsDe(h)).toEqual(PRESETS_MAPA.map((p) => p.id));
     expect(idsDe(h)).toHaveLength(81);
   });
@@ -524,7 +522,7 @@ describe("presets-mapa-ui: HTML", () => {
 describe("presets-mapa-ui: montarPresetsMapaUi", () => {
   it("monta cabeçalho, 8 grupos e 81 chips", () => {
     const m = montar();
-    expect(m.q(".presets-mapa-rotulo").textContent).toBe("Presets rápidos");
+    expect(m.q(".presets-mapa-rotulo").textContent).toBe("Atalhos");
     expect(m.grupos()).toHaveLength(8);
     expect(m.chips()).toHaveLength(81);
     expect(m.grupoAtivo()).toEqual(["todos"]);

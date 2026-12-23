@@ -29,7 +29,7 @@ export const ESTADO_FILTRO_PRESETS_INICIAL: EstadoFiltroPresetsUi = {
 };
 
 /** Rótulo fixo do cabeçalho. */
-export const ROTULO_PRESETS_MAPA = "Presets rápidos";
+export const ROTULO_PRESETS_MAPA = "Atalhos";
 
 /** Verdadeiro se algum filtro (grupo ou busca) está ativo. */
 export function filtroPresetsAtivo(estado: EstadoFiltroPresetsUi): boolean {
@@ -78,8 +78,8 @@ export function htmlCabecalhoPresets(
     `<span class="presets-mapa-rotulo">${ROTULO_PRESETS_MAPA}</span>` +
     `<span class="presets-mapa-contador" aria-live="polite"${contador ? "" : " hidden"}>${escaparHtml(contador)}</span>` +
     '<div class="presets-mapa-busca">' +
-    '<input type="search" class="presets-mapa-busca-input" placeholder="Filtrar presets…" ' +
-    'aria-label="Filtrar presets rápidos do mapa" autocomplete="off" spellcheck="false" ' +
+    '<input type="search" class="presets-mapa-busca-input" placeholder="Buscar atalho…" ' +
+    'aria-label="Buscar atalho de visualização do mapa" autocomplete="off" spellcheck="false" ' +
     `value="${escaparHtml(estado.busca)}" />` +
     '<button type="button" class="presets-mapa-busca-limpar" data-presets-busca-limpar ' +
     `aria-label="Limpar busca de presets" title="Limpar busca"${estado.busca ? "" : " hidden"}>&#10005;</button>` +
@@ -154,7 +154,7 @@ export function htmlPresetsMapaUi(
   return (
     htmlCabecalhoPresets(estado, presets, ativo) +
     htmlGruposPresets(estado, presets) +
-    '<div class="presets-mapa-faixa" role="group" aria-label="Presets rápidos">' +
+    '<div class="presets-mapa-faixa" role="group" aria-label="Atalhos de visualização">' +
     htmlFaixaPresets(estado, ativo, presets) +
     "</div>"
   );

@@ -1,0 +1,65 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  CONTRASTE_AA_NORMAL,
+  PARES_CONTRASTE_AA,
+  luminanciaRelativa,
+  normalizarHex,
+  razaoContraste,
+} from "./contraste";
+
+describe("contraste WCAG", () => {
+  it("normaliza #rgb e rejeita inválidos", () => {
+    expect(normalizarHex("#abc")).toBe("#aabbcc");
+    expect(normalizarHex("#A1B2C3")).toBe("#a1b2c3");
+    expect(normalizarHex("vermelho")).toBeNull();
+  });
+
+  it("calcula luminância e razão conhecidas", () => {
+    expect(luminanciaRelativa("#ffffff")).toBeCloseTo(1, 5);
+    expect(luminanciaRelativa("#000000")).toBeCloseTo(0, 5);
+    expect(razaoContraste("#000000", "#ffffff")).toBeCloseTo(21, 5);
+    expect(razaoContraste("#ffffff", "#ffffff")).toBeCloseTo(1, 5);
+    expect(razaoContraste("x", "#fff")).toBeNull();
+  });
+
+  it("todos os pares da paleta passam o limiar declarado", () => {
+    for (const par of PARES_CONTRASTE_AA) {
+      const r = razaoContraste(par.frente, par.fundo);
+      expect(r, par.id).not.toBeNull();
+      expect(r!, par.id).toBeGreaterThanOrEqual(par.minimo);
+    }
+  });
+
+  it("style.css usa as cores AA auditadas para texto suave e apagado", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    // Tema claro: apagado reforçado para >= 4,5:1 no branco e na superfície.
+    expect(css).toMatch(/--cor-apagado:\s*#656d76;/);
+    expect(css).toMatch(/--cor-texto-suave:\s*#57606a;/);
+    // Tema escuro (bloco data-tema="escuro").
+    expect(css).toMatch(/data-tema="escuro"[\s\S]*?--cor-apagado:\s*#94a3b8;/);
+    expect(css).toMatch(
+      /data-tema="escuro"[\s\S]*?--cor-texto-suave:\s*#a3b1c2;/,
+    );
+    // Limiar documentado no módulo.
+    expect(CONTRASTE_AA_NORMAL).toBe(4.5);
+  });
+
+  it("controles do mapa têm grupos visuais principais / refinar / ações", () => {
+    const html = readFileSync(
+      new URL("../index.html", import.meta.url),
+      "utf8",
+    );
+    expect(html).toContain('class="controles-principais"');
+    expect(html).toContain('class="controles-refinar"');
+    expect(html).toContain('class="controles-acoes"');
+    expect(html).toContain('aria-label="Visualização do mapa"');
+    expect(html).toContain('aria-label="Filtrar frota"');
+    expect(html).toContain('aria-label="Ações do mapa"');
+    expect(html).toContain(">Área</span>");
+    expect(html).toContain('aria-label="Área do mapa"');
+    expect(html).toContain(">Outras características</summary>");
+    expect(html).toContain(">Categoria</span>");
+    expect(html).toContain(">Opção</span>");
+  });
+});
