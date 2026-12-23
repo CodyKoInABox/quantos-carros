@@ -496,7 +496,7 @@ function controles(
   filtro: FiltroDestaques,
   tema: TemaDestaques,
   q: string,
-): string {
+): { presetsEBusca: string; recorteFino: string } {
   const regiaoUi =
     filtro.regiao ?? (filtro.uf ? (regiaoDaUf(filtro.uf)?.slug ?? null) : null);
   const ufsPermitidas = regiaoUi
@@ -549,14 +549,14 @@ function controles(
       .join("") +
     "</select></label>" +
     "</div>";
-  return (
-    faixaPresets(filtro, tema, q) +
-    buscaVisivel +
-    `<details class="df-filtros-finos">` +
-    `<summary>Recorte fino (região e estado)</summary>` +
-    selectsFinos +
-    `</details>`
-  );
+  return {
+    presetsEBusca: faixaPresets(filtro, tema, q) + buscaVisivel,
+    recorteFino:
+      `<details class="df-filtros-finos">` +
+      `<summary>Recorte fino (região e estado)</summary>` +
+      selectsFinos +
+      `</details>`,
+  };
 }
 
 /** Id estável do popover "Mais ações" em `#/destaques`. */
@@ -3962,15 +3962,19 @@ export function renderizarDestaques(
   );
   const tituloCurto = tituloCurtoDestaques(filtro, titulo);
 
+  const ctrl = controles(dados, filtro, tema, consultaBusca);
   container.classList?.add("df-ui");
   container.innerHTML =
     navegacao() +
     `<header class="municipio-cabecalho df-cabecalho mun-hero">` +
+    `<div class="mun-hero-topo df-hero-topo">` +
+    `<div class="mun-hero-identidade df-hero-identidade">` +
     `<h2 class="municipio-titulo">${esc(tituloCurto)}</h2>` +
     `<p class="municipio-sub mun-hero-meta">` +
     `<span class="sub-info">Recordes da frota registrada</span>` +
     `<span class="sep-acao"> · </span>` +
     `<span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))}</span></p>` +
+    `</div>` +
     htmlBarraDescobertaDestaques({
       temSurpresa: temDestinosMeSurpreenda(destinosIniciais.length),
       temCidade: temMunicipiosParaSortear(qtdMunRecorte),
@@ -3982,14 +3986,17 @@ export function renderizarDestaques(
         temMoto: false,
       }),
     }) +
-    `</header>` +
+    `</div></header>` +
     faixaTemas(filtro, tema, consultaBusca) +
-    controles(dados, filtro, tema, consultaBusca) +
+    ctrl.presetsEBusca +
+    `<div class="df-meta-faixa" aria-label="Recorte e contexto">` +
+    ctrl.recorteFino +
     faixaResumoRecorte(dados, filtro) +
     `<details class="df-filtros-finos df-intro-pagina">` +
     `<summary>Sobre estes destaques</summary>` +
     `<p class="dst-intro-pagina">${esc(introRecorte)}</p>` +
     `</details>` +
+    `</div>` +
     faixaBuscaStatus(filtro, tema, consultaBusca) +
     secoes.join("") +
     `<p class="nota dst-rodape-nota">Fonte: SENATRAN (frota por município e tipo, combustível, cor, marcas/modelos) e IBGE (população). ` +

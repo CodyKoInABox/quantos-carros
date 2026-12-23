@@ -23,17 +23,31 @@
   overflow-wrap: anywhere;
 }
 
-/* ---- Cabeçalho limpo ---- */
+/* ---- Cabeçalho limpo (título + ações na mesma linha, padrão Brasil) ---- */
 
 .df-ui .df-cabecalho.mun-hero,
 .df-ui .df-cabecalho {
-  margin: 0 0 var(--dfm-gap);
-  padding: 0 0 0.85rem;
+  margin: 0 0 0.55rem;
+  padding: 0 0 0.55rem;
   border-bottom: 1px solid var(--cor-linha);
 }
 
+.df-ui .df-hero-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.55rem 1rem;
+  margin: 0;
+}
+
+.df-ui .df-hero-identidade {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
 .df-ui .municipio-titulo {
-  margin: 0 0 0.3rem;
+  margin: 0;
   font-size: clamp(1.4rem, 2.2vw + 0.7rem, 1.75rem);
   font-weight: 750;
   letter-spacing: -0.025em;
@@ -43,11 +57,11 @@
 
 .df-ui .municipio-sub,
 .df-ui .mun-hero-meta {
-  margin: 0;
+  margin: 0.28rem 0 0;
   max-width: 38rem;
   color: var(--cor-texto-suave);
-  font-size: 0.94rem;
-  line-height: 1.45;
+  font-size: 0.9rem;
+  line-height: 1.4;
   font-weight: 450;
 }
 
@@ -75,25 +89,38 @@
   text-decoration-color: currentColor;
 }
 
-/* Ações do hero em uma fileira compacta */
+/* Descoberta no hero: ações à direita do título (não abaixo) */
+.df-ui .df-cabecalho .dst-descoberta.df-descoberta {
+  flex: 0 1 auto;
+  align-self: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .df-ui .df-hero-acoes {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: 0.45rem 0.55rem;
-  margin: 0.7rem 0 0;
-  width: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem 0.5rem;
+  margin: 0;
+  width: auto;
   max-width: 100%;
   min-width: 0;
 }
 
 .df-ui .df-hero-acoes > .dst-me-surpreenda {
-  flex: 1 1 11rem;
+  flex: 0 0 auto;
   min-width: 0;
+  white-space: nowrap;
 }
 
 .df-ui .df-hero-acoes > .df-mais-acoes {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
 }
 
@@ -226,7 +253,7 @@
 
 /* Busca destaques alinhada à barra */
 .df-ui .df-busca-principal {
-  margin: 0 0 var(--dfm-gap);
+  margin: 0 0 0.45rem;
   max-width: 100%;
 }
 
@@ -245,10 +272,57 @@
 }
 
 .df-ui .rm-resumo-recorte {
-  margin: 0 0 var(--dfm-gap);
+  margin: 0;
   font-variant-numeric: tabular-nums;
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   color: var(--cor-texto-suave);
+  line-height: 1.35;
+}
+
+/*
+ * Faixa enxuta: Recorte fino · resumo numérico · Sobre estes —
+ * libera a 1ª fileira de cards acima da dobra em 1280×800.
+ */
+.df-ui .df-meta-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.85rem;
+  margin: 0 0 0.55rem;
+  padding: 0.15rem 0;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.84rem;
+}
+
+.df-ui .df-meta-faixa > .df-filtros-finos {
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.df-ui .df-meta-faixa > .df-filtros-finos > summary {
+  min-height: 32px;
+  padding: 0.1rem 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.df-ui .df-meta-faixa > .rm-resumo-recorte {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.df-ui .df-meta-faixa > .df-intro-pagina {
+  flex: 0 1 auto;
+}
+
+.df-ui .df-meta-faixa .dst-intro-pagina {
+  margin: 0.35rem 0 0;
+  max-width: 36rem;
+  font-size: 0.86rem;
+  line-height: 1.4;
 }
 
 /* ---- Cartões de destaques ---- */
@@ -663,7 +737,18 @@ html[data-tema="escuro"] .df-ui .fav-filtro.mun-nav-pill[aria-pressed="true"] {
 @media (max-width: 600px) {
   .df-ui .df-cabecalho.mun-hero,
   .df-ui .df-cabecalho {
-    padding-bottom: 0.7rem;
+    padding-bottom: 0.55rem;
+  }
+
+  .df-ui .df-hero-topo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+  }
+
+  .df-ui .df-cabecalho .dst-descoberta.df-descoberta {
+    width: 100%;
+    align-self: stretch;
   }
 
   .df-ui .municipio-titulo {
@@ -671,7 +756,9 @@ html[data-tema="escuro"] .df-ui .fav-filtro.mun-nav-pill[aria-pressed="true"] {
   }
 
   .df-ui .df-hero-acoes {
+    width: 100%;
     gap: 0.4rem;
+    justify-content: stretch;
   }
 
   .df-ui .df-hero-acoes > .dst-me-surpreenda {
@@ -680,6 +767,16 @@ html[data-tema="escuro"] .df-ui .fav-filtro.mun-nav-pill[aria-pressed="true"] {
 
   .df-ui .df-hero-acoes > .df-mais-acoes {
     flex: 1 1 calc(42% - 0.2rem);
+  }
+
+  .df-ui .df-meta-faixa {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+  }
+
+  .df-ui .df-meta-faixa > .rm-resumo-recorte {
+    flex: 1 1 auto;
   }
 
   .df-ui .df-hero-acoes .df-mais-acoes-btn,
@@ -750,7 +847,12 @@ html[data-tema="escuro"] .df-ui .fav-filtro.mun-nav-pill[aria-pressed="true"] {
   }
 
   .df-ui .df-hero-acoes {
-    max-width: 32rem;
+    max-width: none;
+  }
+
+  .df-ui .dst-temas.mun-nav-secoes,
+  .df-ui .dst-regioes.rm-presets {
+    margin-bottom: 0.45rem;
   }
 
   .df-ui .df-fav-toolbar .fav-busca {
