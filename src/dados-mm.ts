@@ -42,6 +42,27 @@ export const VALOR_COM_MODELO = "1";
 /** Query canônica `com_modelo=1` (sem `?` / `&`). */
 export const QUERY_COM_MODELO = `${PARAM_COM_MODELO}=${VALOR_COM_MODELO}`;
 
+/** Rótulo canônico do checkbox / chip / atalho (pt-BR). */
+export const ROTULO_IGNORAR_SEM_MODELO = `Ignorar "${NOME_SEM_MODELO_INFORMADO}"`;
+
+/** Resumo curto quando o filtro está ativo (Copiar resumo, KPIs, share). */
+export const SUFIXO_COM_MODELO_ATIVO = `sem "${NOME_SEM_MODELO_INFORMADO}"`;
+
+/** Nota compacta sob resultados (pesquisa, listas). */
+export const NOTA_COM_MODELO_ATIVO = `Ignorando entradas "${NOME_SEM_MODELO_INFORMADO}".`;
+
+/** Nota sob listas já filtradas (comparar marcas). */
+export const NOTA_COM_MODELO_LISTA = `Sem as entradas "${NOME_SEM_MODELO_INFORMADO}".`;
+
+/** Summary do `<details>` de divulgação progressiva. */
+export const SUMARIO_DETALHE_COM_MODELO = `Detalhe do filtro "${NOME_SEM_MODELO_INFORMADO}"`;
+
+/**
+ * Explicação breve (title / aria) — o que o filtro faz, sem poluir a tela.
+ */
+export const DICA_COM_MODELO =
+  "Omite registros RENAVAM sem modelo nomeado nos totais e listagens";
+
 /**
  * `true` quando o nome é exatamente a entrada genérica
  * `"Sem modelo informado"` (trim + minúsculas).

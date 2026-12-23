@@ -1,19 +1,19 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  DICA_COM_MODELO,
   NOME_SEM_MODELO_INFORMADO,
+  NOTA_COM_MODELO_ATIVO,
+  NOTA_COM_MODELO_LISTA,
   QUERY_COM_MODELO,
+  ROTULO_IGNORAR_SEM_MODELO,
+  SUFIXO_COM_MODELO_ATIVO,
+  SUMARIO_DETALHE_COM_MODELO,
   comModeloNoHash,
   lerComModeloDoHash,
   serializarComModelo,
 } from "./dados-mm";
 import {
-  DICA_COM_MODELO,
-  NOTA_COM_MODELO_ATIVO,
-  NOTA_COM_MODELO_LISTA,
-  ROTULO_IGNORAR_SEM_MODELO,
-  SUFIXO_COM_MODELO_ATIVO,
-  SUMARIO_DETALHE_COM_MODELO,
   htmlCheckboxComModelo,
   htmlDetalheComModelo,
   htmlNotaComModeloAtivo,
@@ -24,7 +24,10 @@ const css = readFileSync(
   new URL("./filtro-modelo-moderno.css", import.meta.url),
   "utf8",
 );
-const modulo = readFileSync(new URL("./filtro-modelo.ts", import.meta.url), "utf8");
+const modulo = readFileSync(
+  new URL("./filtro-modelo.ts", import.meta.url),
+  "utf8",
+);
 
 describe("filtro-modelo (copy pt-BR)", () => {
   it("mantém rótulos canônicos consistentes", () => {
@@ -88,6 +91,16 @@ describe("filtro-modelo-moderno.css", () => {
     const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
     expect(style).not.toContain("filtro-modelo-moderno.css");
     expect(main).not.toContain("filtro-modelo-moderno.css");
+  });
+
+  it("ajuda de atalhos espelha o rótulo canônico sem importar dados-mm", () => {
+    const ajuda = readFileSync(
+      new URL("./atalhos-teclado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(ajuda).toContain(`Alternar ${ROTULO_IGNORAR_SEM_MODELO}`);
+    expect(ajuda).not.toMatch(/from ["']\.\/dados-mm["']/);
+    expect(ajuda).not.toMatch(/from ["']\.\/filtro-modelo["']/);
   });
 
   it("cobre label, details, nota, foco e print", () => {

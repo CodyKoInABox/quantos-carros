@@ -8,10 +8,7 @@ import {
   lerComModeloDoHash,
   somarModelosDefinidos,
 } from "./dados-mm";
-import {
-  htmlCheckboxComModelo,
-  htmlDetalheComModelo,
-} from "./filtro-modelo";
+import { htmlCheckboxComModelo, htmlDetalheComModelo } from "./filtro-modelo";
 import {
   formatarDecimal,
   formatarInteiro,

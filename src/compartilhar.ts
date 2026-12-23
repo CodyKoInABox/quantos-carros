@@ -5,8 +5,7 @@
  */
 
 import { copiarTexto } from "./clipboard";
-import { lerComModeloDoHash } from "./dados-mm";
-import { SUFIXO_COM_MODELO_ATIVO } from "./filtro-modelo";
+import { lerComModeloDoHash, SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
 import { lerRota } from "./rotas";
 import { mostrarToast } from "./toast";
 import { NOME_SITE, tituloPagina } from "./titulos";

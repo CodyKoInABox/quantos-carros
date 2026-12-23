@@ -21,10 +21,7 @@ import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { eModeloSemInformacao } from "./dados-mm";
-import {
-  htmlCheckboxComModelo,
-  htmlNotaComModeloAtivo,
-} from "./filtro-modelo";
+import { htmlCheckboxComModelo, htmlNotaComModeloAtivo } from "./filtro-modelo";
 import {
   buscarCatalogoExclusivo,
   hashExclusivosDoGrupo,

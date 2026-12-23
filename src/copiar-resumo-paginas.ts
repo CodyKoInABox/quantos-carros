@@ -4,7 +4,7 @@
  * inicial; o mapa usa só copiar-resumo.ts.
  */
 
-import { SUFIXO_COM_MODELO_ATIVO } from "./filtro-modelo";
+import { SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 
 const pctUmaCasa = new Intl.NumberFormat("pt-BR", {

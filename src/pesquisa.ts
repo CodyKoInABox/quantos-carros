@@ -17,8 +17,11 @@ import type { MapaDim } from "./dim-mapa";
 import { valoresDaCategoria, totaisDaDimensao } from "./dim-mapa";
 import type { ArquivoMarca, IndiceMM, ModeloDaMarca } from "./mm";
 import { somarCidades, type Geografia } from "./mm-geo-base";
-import { aplicarComModeloEmParams, eModeloSemInformacao } from "./dados-mm";
-import { ROTULO_IGNORAR_SEM_MODELO } from "./filtro-modelo";
+import {
+  aplicarComModeloEmParams,
+  eModeloSemInformacao,
+  ROTULO_IGNORAR_SEM_MODELO,
+} from "./dados-mm";
 import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado-base";
 import { pctDaFrota, porMilHabitantes, slugTipo } from "./selecao";
 import type { FaixaAnoParser, FiltrosParser } from "./pesquisa-parser";

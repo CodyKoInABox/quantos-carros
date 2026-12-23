@@ -9,8 +9,11 @@ import {
   htmlPosicaoOficialRanking,
   larguraBarraRanking,
 } from "./comparar-ranking-ux";
-import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
-import { SUFIXO_COM_MODELO_ATIVO } from "./filtro-modelo";
+import {
+  eModeloSemInformacao,
+  somarModelosDefinidos,
+  SUFIXO_COM_MODELO_ATIVO,
+} from "./dados-mm";
 import { linkMapaFoco } from "./foco-mapa";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";

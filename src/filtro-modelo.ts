@@ -1,34 +1,28 @@
 /**
- * Copy e markup unificados do filtro Ignorar "Sem modelo informado"
- * (`?com_modelo=1`). Estilos em `filtro-modelo-moderno.css`.
+ * Markup unificado do filtro Ignorar "Sem modelo informado" (`?com_modelo=1`).
+ * Copy canônica vive em `dados-mm.ts` (sem CSS) para chunks leves.
+ * Estilos em `filtro-modelo-moderno.css`.
  */
 
 import "./filtro-modelo-moderno.css";
 
-import { NOME_SEM_MODELO_INFORMADO } from "./dados-mm";
+import {
+  DICA_COM_MODELO,
+  NOME_SEM_MODELO_INFORMADO,
+  NOTA_COM_MODELO_ATIVO,
+  SUMARIO_DETALHE_COM_MODELO,
+} from "./dados-mm";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
 
-/** Rótulo canônico do checkbox / chip / atalho (pt-BR). */
-export const ROTULO_IGNORAR_SEM_MODELO = `Ignorar "${NOME_SEM_MODELO_INFORMADO}"`;
-
-/** Resumo curto quando o filtro está ativo (Copiar resumo, KPIs). */
-export const SUFIXO_COM_MODELO_ATIVO = `sem "${NOME_SEM_MODELO_INFORMADO}"`;
-
-/** Nota compacta sob resultados (pesquisa, listas). */
-export const NOTA_COM_MODELO_ATIVO = `Ignorando entradas "${NOME_SEM_MODELO_INFORMADO}".`;
-
-/** Nota sob listas já filtradas (comparar marcas). */
-export const NOTA_COM_MODELO_LISTA = `Sem as entradas "${NOME_SEM_MODELO_INFORMADO}".`;
-
-/** Summary do `<details>` de divulgação progressiva. */
-export const SUMARIO_DETALHE_COM_MODELO = `Detalhe do filtro "${NOME_SEM_MODELO_INFORMADO}"`;
-
-/**
- * Explicação breve (title / aria) — o que o filtro faz, sem poluir a tela.
- */
-export const DICA_COM_MODELO =
-  "Omite registros RENAVAM sem modelo nomeado nos totais e listagens";
+export {
+  DICA_COM_MODELO,
+  NOTA_COM_MODELO_ATIVO,
+  NOTA_COM_MODELO_LISTA,
+  ROTULO_IGNORAR_SEM_MODELO,
+  SUFIXO_COM_MODELO_ATIVO,
+  SUMARIO_DETALHE_COM_MODELO,
+} from "./dados-mm";
 
 /** HTML do rótulo (aspas escapadas para atributos/markup). */
 export function htmlRotuloIgnorarSemModelo(): string {

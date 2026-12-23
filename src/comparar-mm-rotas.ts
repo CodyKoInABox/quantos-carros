@@ -153,7 +153,8 @@ export function hashCompararMMAtualizarItens(
   }
   const partes: string[] = [];
   if (lista.length) partes.push("itens=" + lista.join(","));
-  if (aba === "marcas" && comModelo) partes.push(`${PARAM_COM_MODELO}=${VALOR_COM_MODELO}`);
+  if (aba === "marcas" && comModelo)
+    partes.push(`${PARAM_COM_MODELO}=${VALOR_COM_MODELO}`);
   partes.push(...restos);
   return "#/comparar/" + aba + (partes.length ? "?" + partes.join("&") : "");
 }

@@ -3,7 +3,9 @@ import {
   NOME_SEM_MODELO_INFORMADO,
   PARAM_COM_MODELO,
   QUERY_COM_MODELO,
+  ROTULO_IGNORAR_SEM_MODELO,
   SLUG_SEM_MODELO_INFORMADO,
+  SUFIXO_COM_MODELO_ATIVO,
   VALOR_COM_MODELO,
   aplicarComModeloEmParams,
   comModeloNoHash,
@@ -85,9 +87,9 @@ describe("eModeloSemInformacao", () => {
 describe("eModeloSemInformacaoPorChave", () => {
   it("detecta slug vazio, canônico e nome composto", () => {
     expect(eModeloSemInformacaoPorChave("bugatti/")).toBe(true);
-    expect(eModeloSemInformacaoPorChave("bugatti/" + SLUG_SEM_MODELO_INFORMADO)).toBe(
-      true,
-    );
+    expect(
+      eModeloSemInformacaoPorChave("bugatti/" + SLUG_SEM_MODELO_INFORMADO),
+    ).toBe(true);
     expect(
       eModeloSemInformacaoPorChave(
         "bugatti/outro",
@@ -129,6 +131,8 @@ describe("lerComModeloDoHash / serializarComModelo", () => {
     expect(QUERY_COM_MODELO).toBe("com_modelo=1");
     expect(serializarComModelo(true)).toBe("com_modelo=1");
     expect(serializarComModelo(false)).toBe("");
+    expect(ROTULO_IGNORAR_SEM_MODELO).toContain(NOME_SEM_MODELO_INFORMADO);
+    expect(SUFIXO_COM_MODELO_ATIVO).toContain(NOME_SEM_MODELO_INFORMADO);
   });
 
   it("aplicarComModeloEmParams liga e desliga sem poluir", () => {
@@ -159,13 +163,8 @@ describe("lerComModeloDoHash / serializarComModelo", () => {
     );
     // Não reencoda barras/vírgulas de `#/comparar/modelos?itens=…`.
     expect(
-      comModeloNoHash(
-        "#/comparar/modelos?itens=fiat/uno,volkswagen/gol",
-        true,
-      ),
-    ).toBe(
-      "#/comparar/modelos?itens=fiat/uno,volkswagen/gol&com_modelo=1",
-    );
+      comModeloNoHash("#/comparar/modelos?itens=fiat/uno,volkswagen/gol", true),
+    ).toBe("#/comparar/modelos?itens=fiat/uno,volkswagen/gol&com_modelo=1");
   });
 });
 

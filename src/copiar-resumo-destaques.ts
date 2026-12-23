@@ -13,7 +13,7 @@ import {
   type IdCartaoDestaque,
   type TemaDestaques,
 } from "./destaques-temas";
-import { SUFIXO_COM_MODELO_ATIVO } from "./filtro-modelo";
+import { SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 
 const pctVar = new Intl.NumberFormat("pt-BR", {

@@ -32,11 +32,8 @@ import {
 } from "./comparar-ui";
 import "./comparar-duelo-moderno.css";
 import { tituloPagina } from "./titulos";
-import { lerComModeloDoHash } from "./dados-mm";
-import {
-  NOTA_COM_MODELO_LISTA,
-  htmlCheckboxComModelo,
-} from "./filtro-modelo";
+import { lerComModeloDoHash, NOTA_COM_MODELO_LISTA } from "./dados-mm";
+import { htmlCheckboxComModelo } from "./filtro-modelo";
 import { anos, pct } from "./municipio-mm";
 import { carregarIndice, carregarMarca } from "./mm";
 import type { IndiceMM } from "./mm";

@@ -5,7 +5,7 @@
 
 import { esc } from "./html";
 import { formatarInteiro } from "./format";
-import { ROTULO_IGNORAR_SEM_MODELO } from "./filtro-modelo";
+import { ROTULO_IGNORAR_SEM_MODELO } from "./dados-mm";
 import { REGIOES } from "./regiao-estado-base";
 import {
   ESTADO_EXCLUSIVOS_PADRAO,
