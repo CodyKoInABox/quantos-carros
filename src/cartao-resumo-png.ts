@@ -4,6 +4,7 @@
  * outras exportações PNG.
  */
 
+import "./cartao-png-ui-moderno.css";
 import {
   calcularComposicaoFrota,
   valoresPorTipoDeLinha,
@@ -57,10 +58,21 @@ import {
 } from "./regiao-estado";
 import { porMilHabitantes } from "./selecao";
 import {
+  aplicarFeedbackBotaoCartao,
+  definirEstadoBotaoCartaoPng,
+  TEXTO_GERANDO_CARTAO,
+  type EstadoBotaoCartaoPng,
+} from "./cartao-png-estado";
+import {
+  ARIA_BAIXAR_CARTAO,
+  ARIA_COPIAR_CARTAO,
+  TEMPO_ERRO_CARTAO_MS,
   TEMPO_FEEDBACK_CARTAO_MS,
   TEXTO_BOTAO_CARTAO,
   TEXTO_BOTAO_COPIAR_CARTAO,
   TEXTO_CARTAO_BAIXADO,
+  TEXTO_ERRO_BAIXAR_CARTAO,
+  TEXTO_ERRO_COPIAR_CARTAO,
   TEXTO_IMAGEM_COPIADA,
   botaoBaixarCartao,
   botaoCopiarCartao,
@@ -69,17 +81,25 @@ import { nomeArquivoCartao } from "./png-texto";
 
 export { nomeArquivoCartao };
 
-export type { TemaExportacao, ResultadoCopiaCartao };
+export type { TemaExportacao, ResultadoCopiaCartao, EstadoBotaoCartaoPng };
 export {
+  ARIA_BAIXAR_CARTAO,
+  ARIA_COPIAR_CARTAO,
+  TEMPO_ERRO_CARTAO_MS,
   TEMPO_FEEDBACK_CARTAO_MS,
   TEXTO_BOTAO_CARTAO,
   TEXTO_BOTAO_COPIAR_CARTAO,
   TEXTO_CARTAO_BAIXADO,
+  TEXTO_ERRO_BAIXAR_CARTAO,
+  TEXTO_ERRO_COPIAR_CARTAO,
+  TEXTO_GERANDO_CARTAO,
   TEXTO_IMAGEM_COPIADA,
+  aplicarFeedbackBotaoCartao,
   botaoBaixarCartao,
   botaoCopiarCartao,
   canvasParaBlobPng,
   copiarCanvasPngOuBaixar,
+  definirEstadoBotaoCartaoPng,
 };
 
 /** Largura lógica do cartão (OG / redes). */

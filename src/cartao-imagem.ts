@@ -3,6 +3,7 @@
  * Carregado sob demanda via `import("./cartao-imagem")` no clique.
  */
 
+import "./cartao-png-ui-moderno.css";
 import { TEXTO_IMAGEM_BAIXADA } from "./cartao-imagem-botao";
 import {
   arredondarRetangulo,
@@ -40,15 +41,20 @@ import { porMilHabitantes } from "./selecao";
 import { mostrarToast } from "./toast";
 
 export {
+  TEMPO_ERRO_CARTAO_IMAGEM_MS,
   TEMPO_FEEDBACK_CARTAO_IMAGEM_MS,
   TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
   TEXTO_BOTAO_BAIXAR_IMAGEM,
   TEXTO_BOTAO_CARTAO_IMAGEM,
+  TEXTO_ERRO_CARTAO_IMAGEM,
+  TEXTO_GERANDO_CARTAO,
   TEXTO_IMAGEM_BAIXADA,
   TEXTO_IMAGEM_COMPARTILHADA,
   TITLE_CARTAO_IMAGEM,
   botaoCartaoImagem,
+  definirEstadoBotaoCartaoPng,
   ligarCartaoImagem,
+  type EstadoBotaoCartaoPng,
 } from "./cartao-imagem-botao";
 
 export { nomeArquivoCartao, slug };
