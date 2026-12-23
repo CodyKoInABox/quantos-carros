@@ -41,6 +41,7 @@ import {
 } from "./mm";
 import type { FrotaLugarMM, IndiceMM, ResumoAnos } from "./mm";
 import { linkCompararTopMM } from "./ranking-mm";
+import { renderizarSkeletonLista } from "./skeleton";
 
 /** Quantidade exibida nas tabelas "mais comuns" sem filtro ativo. */
 export const TOP_MARCAS_MUN = 10;
@@ -182,9 +183,10 @@ export function anos(v: number | null): string {
 /** Placeholder síncrono: a seção é preenchida depois que os arquivos chegam. */
 export function secaoMarcasModelosPlaceholder(codigo: string): string {
   return (
-    `<div class="mm-cidade" data-mm-codigo="${esc(codigo)}" aria-busy="true">` +
-    `<section class="secao"><h3>Marcas e modelos</h3>` +
-    `<p class="carregando-mm">Carregando marcas e modelos…</p></section></div>`
+    `<div id="mun-marcas" class="mm-cidade mun-secao-alvo" data-mm-codigo="${esc(codigo)}" aria-busy="true">` +
+    `<section class="secao"><h2>Marcas e modelos</h2>` +
+    renderizarSkeletonLista(6) +
+    `</section></div>`
   );
 }
 
@@ -304,6 +306,7 @@ function secaoResumo(
     );
   }
   return (
+    `<h2 class="mun-secao-titulo">Marcas e modelos</h2>` +
     `<section class="secao"><h3>Marcas e modelos em resumo</h3>` +
     `<dl class="resumo resumo-4">` +
     `<div><dt>Marca mais comum</dt><dd>${marcaTop >= 0 ? linkMarca(indice, marcaTop) : "–"}<span class="sub">${pct(qMarca, totalCidade)} dos veículos</span></dd></div>` +
@@ -1561,7 +1564,7 @@ export async function preencherMarcasModelos(
     ]);
     if (!el.isConnected) return;
     if (!cidade || !cidade.modelos.length) {
-      el.innerHTML = `<section class="secao"><h3>Marcas e modelos</h3><p>Sem dados de marca/modelo para este município.</p></section>`;
+      el.innerHTML = `<section class="secao"><h2>Marcas e modelos</h2><p>Sem dados de marca/modelo para este município.</p></section>`;
       el.removeAttribute("aria-busy");
       return;
     }
@@ -1636,7 +1639,7 @@ export async function preencherMarcasModelos(
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>Marcas e modelos</h3><p>Não foi possível carregar marcas e modelos. Tente recarregar a página.</p></section>`;
+      el.innerHTML = `<section class="secao"><h2>Marcas e modelos</h2><p>Não foi possível carregar marcas e modelos. Tente recarregar a página.</p></section>`;
       el.removeAttribute("aria-busy");
     }
   }
