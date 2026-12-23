@@ -89,20 +89,33 @@ export function htmlRodape(op: OpcoesRodape): string {
   );
 }
 
+/** Âncora mínima lida do markup legado (DOM real ou fake de teste). */
+type LinkRodape = {
+  textContent: string | null;
+  href?: string;
+  getAttribute(nome: string): string | null;
+};
+
+type RaizRodape = {
+  querySelectorAll(sel: string): ArrayLike<LinkRodape>;
+  textContent: string | null;
+};
+
 /**
  * Lê o markup legado produzido por `montarRodape` em main.ts e devolve
  * opções tipadas — ou `null` se a estrutura mínima não estiver presente.
  */
-export function extrairOpcoesRodape(el: ParentNode): OpcoesRodape | null {
+export function extrairOpcoesRodape(el: RaizRodape): OpcoesRodape | null {
   const links = Array.from(el.querySelectorAll("a"));
   const senatran = links.find((a) => /SENATRAN/i.test(a.textContent ?? ""));
   const ibgeMalha = links.find((a) =>
     /malha municipal/i.test(a.textContent ?? ""),
   );
   const ibgePop = links.find((a) => /popula/i.test(a.textContent ?? ""));
-  if (!senatran?.href || !ibgePop) return null;
+  const senatranHref = senatran?.getAttribute("href") ?? senatran?.href;
+  if (!senatranHref || !ibgePop) return null;
 
-  const textoSenatran = senatran.textContent ?? "";
+  const textoSenatran = senatran!.textContent ?? "";
   const mesMatch = /,\s*([^,]+)$/.exec(textoSenatran.trim());
   const mesReferenciaRotulo = mesMatch?.[1]?.trim() ?? "";
   if (!mesReferenciaRotulo) return null;
@@ -130,13 +143,11 @@ export function extrairOpcoesRodape(el: ParentNode): OpcoesRodape | null {
   const licenca = links.find((a) => /GPL/i.test(a.textContent ?? ""));
 
   return {
-    senatranUrl: senatran.getAttribute("href") ?? senatran.href,
+    senatranUrl: senatranHref,
     mesReferenciaRotulo,
     modificadoEm: modMatch?.[1] ?? null,
     ibgeMalhaUrl:
-      ibgeMalha?.getAttribute("href") ??
-      ibgeMalha?.href ??
-      IBGE_MALHA_PADRAO,
+      ibgeMalha?.getAttribute("href") ?? ibgeMalha?.href ?? IBGE_MALHA_PADRAO,
     ibgePopUrl: ibgePop.getAttribute("href") ?? ibgePop.href ?? IBGE_POP_PADRAO,
     populacaoAno,
     veiculosSemMunicipio: Number.isFinite(veiculosSemMunicipio)
@@ -148,14 +159,12 @@ export function extrairOpcoesRodape(el: ParentNode): OpcoesRodape | null {
   };
 }
 
-type ElRodape = {
+type ElRodape = RaizRodape & {
   classList: {
     contains(token: string): boolean;
     add(...tokens: string[]): void;
   };
   innerHTML: string;
-  querySelectorAll(sel: string): ArrayLike<Element>;
-  textContent: string | null;
 };
 
 /**
@@ -164,7 +173,7 @@ type ElRodape = {
  */
 export function aplicarRodapeModerno(el: ElRodape): boolean {
   if (el.classList.contains(CLASSE_RODAPE_MODERNO)) return false;
-  const opcoes = extrairOpcoesRodape(el as unknown as ParentNode);
+  const opcoes = extrairOpcoesRodape(el);
   if (!opcoes) return false;
   el.classList.add(CLASSE_RODAPE_MODERNO);
   el.innerHTML = htmlRodape(opcoes);

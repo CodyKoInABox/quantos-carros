@@ -44,9 +44,7 @@ function linkFalso(texto: string, href: string) {
 }
 
 function textoRodapeLegado(op: OpcoesRodape): string {
-  const publicado = op.modificadoEm
-    ? `, modificado em ${op.modificadoEm}`
-    : "";
+  const publicado = op.modificadoEm ? `, modificado em ${op.modificadoEm}` : "";
   const naoInf =
     (op.veiculosSemMunicipio ?? 0) > 0
       ? ` ${op.veiculosSemMunicipio} veículo(s) sem município informado não aparecem no mapa.`
@@ -169,7 +167,7 @@ describe("htmlRodape / sepRodape", () => {
 describe("extrairOpcoesRodape / aplicarRodapeModerno", () => {
   it("extrai opções do markup legado de main.ts", () => {
     const el = rodapeLegadoFalso();
-    const op = extrairOpcoesRodape(el as unknown as ParentNode);
+    const op = extrairOpcoesRodape(el);
     expect(op).not.toBeNull();
     expect(op!.mesReferenciaRotulo).toBe("outubro de 2026");
     expect(op!.populacaoAno).toBe(2024);
@@ -200,7 +198,7 @@ describe("extrairOpcoesRodape / aplicarRodapeModerno", () => {
       },
       innerHTML: "<p>sem fontes</p>",
     };
-    expect(extrairOpcoesRodape(vazio as unknown as ParentNode)).toBeNull();
+    expect(extrairOpcoesRodape(vazio)).toBeNull();
     expect(aplicarRodapeModerno(vazio)).toBe(false);
   });
 });
