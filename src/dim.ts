@@ -1,5 +1,7 @@
 /** Dimensões por município (cor, combustível, potência, ano, espécie, eixos, restrição): public/data/dim/. */
 
+import "./dim-mapa-moderno.css";
+
 import { gruposCombustivel } from "./comparar";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { CategoriaDim, MetaDim } from "./dados-dim";
