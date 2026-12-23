@@ -10,6 +10,7 @@ describe("paginaNavAtiva", () => {
     expect(paginaNavAtiva("ranking-estados")).toBe("ranking");
     expect(paginaNavAtiva("exclusivos")).toBe("exclusivos");
     expect(paginaNavAtiva("comparar")).toBe("comparar");
+    expect(paginaNavAtiva("pesquisa")).toBe("pesquisa");
     expect(paginaNavAtiva("sobre")).toBe("sobre");
   });
 
@@ -49,6 +50,7 @@ describe("atualizarNavTopo", () => {
       "ranking",
       "exclusivos",
       "comparar",
+      "pesquisa",
       "sobre",
     ]);
     atualizarNavTopo(nav, "brasil");
@@ -60,6 +62,7 @@ describe("atualizarNavTopo", () => {
       ["ranking", null],
       ["exclusivos", null],
       ["comparar", null],
+      ["pesquisa", null],
       ["sobre", null],
     ]);
   });
@@ -71,6 +74,7 @@ describe("atualizarNavTopo", () => {
       "ranking",
       "exclusivos",
       "comparar",
+      "pesquisa",
       "sobre",
     ]);
     atualizarNavTopo(nav, "ranking");

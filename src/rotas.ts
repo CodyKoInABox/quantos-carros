@@ -30,6 +30,7 @@ export type Rota =
   | { pagina: "brasil" }
   | { pagina: "destaques" }
   | { pagina: "exclusivos" }
+  | { pagina: "pesquisa" }
   | { pagina: "sobre" };
 
 /** "São Paulo" → "sao-paulo". */
@@ -109,6 +110,9 @@ export function lerRota(
   // em exclusivos.ts / pagina-exclusivos.ts (?q= só na aba ativa).
   if (/^#\/exclusivos\/?$/i.test(hash.split("?")[0]!))
     return { pagina: "exclusivos" };
+  // Aceita query (`?local=`, `?tipo=`, `?cor=`, …); a lógica fica em pesquisa.ts.
+  if (/^#\/pesquisa\/?$/i.test(hash.split("?")[0]!))
+    return { pagina: "pesquisa" };
   if (/^#\/sobre\/?$/i.test(hash)) return { pagina: "sobre" };
   // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em municipios-estado.ts /
   // pagina-regiao-estado.ts.
@@ -170,6 +174,9 @@ export const HASH_EXCLUSIVOS = "#/exclusivos";
 
 /** Página "Sobre os dados e metodologia". */
 export const HASH_SOBRE = "#/sobre";
+
+/** Página de pesquisa avançada da frota. */
+export const HASH_PESQUISA = "#/pesquisa";
 
 /**
  * Identidade da página de uma rota, sem filtros nem query (`?…`).

@@ -1827,6 +1827,16 @@ html[data-tema="escuro"] .busca-estrela {
   text-decoration: none;
 }
 
+.nav-topo a.nav-pesquisa {
+  color: var(--cor-acento);
+  font-weight: 700;
+}
+
+.nav-topo a.nav-pesquisa:hover {
+  color: var(--cor-acento);
+  background: var(--cor-realce);
+}
+
 .ranking-controles label {
   display: inline-flex;
   gap: 0.4rem;
@@ -5918,6 +5928,212 @@ input:disabled {
   }
 }
 
+/* ---------- Pesquisa avançada (#/pesquisa) ---------- */
+.pq-voltar {
+  margin: 0 0 0.75rem;
+}
+
+.pq-busca-rapida-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: stretch;
+  margin: 0.75rem 0 0.35rem;
+  min-width: 0;
+}
+
+.pq-busca-rapida {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.pq-busca-rapida:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.pq-busca-rapida-wrap .botao-mais {
+  margin-top: 0;
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+}
+
+.pq-chips-ativos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0.55rem 0 0.25rem;
+}
+
+.pq-chip-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.pq-chip-filtro:hover {
+  border-color: var(--cor-acento);
+  color: var(--cor-acento);
+}
+
+.pq-chip-filtro:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.pq-controles {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.pq-fieldset {
+  margin: 0;
+  padding: 0.75rem 0.85rem 0.9rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  min-width: 0;
+}
+
+.pq-fieldset legend {
+  padding: 0 0.35rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--cor-texto);
+}
+
+.pq-fieldset label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.45rem 0;
+  font-size: 0.88rem;
+  color: var(--cor-texto-suave);
+  min-width: 0;
+}
+
+.pq-fieldset select,
+.pq-fieldset input[type="text"] {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+}
+
+.pq-com-modelo {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  min-height: 44px;
+}
+
+.pq-cidade-busca {
+  margin-top: 0.35rem;
+}
+
+.pq-escopo-rotulo {
+  margin: 0 0 0.65rem;
+  font-size: 1.05rem;
+}
+
+.pq-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 0.85rem;
+}
+
+.pq-acoes .botao-mais {
+  margin-top: 0;
+  min-height: 44px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.pq-resumo {
+  margin: 0.5rem 0 1rem;
+}
+
+.pq-nota-planilhas {
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid var(--cor-acento);
+  background: var(--cor-superficie-2);
+  border-radius: 0 var(--raio-sm) var(--raio-sm) 0;
+  color: var(--cor-texto-suave);
+  line-height: 1.45;
+}
+
+.pq-grade-multi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.85rem;
+}
+
+.pq-card-criterio {
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  min-width: 0;
+}
+
+.pq-card-criterio h3 {
+  margin: 0 0 0.55rem;
+  font-size: 1rem;
+}
+
+.pq-uf {
+  color: var(--cor-apagado);
+  font-size: 0.9em;
+}
+
+.pq-ranking h3 {
+  margin: 0 0 0.55rem;
+}
+
+@media (min-width: 720px) {
+  .pq-controles {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 600px) {
+  .pq-chip-filtro {
+    min-height: 44px;
+  }
+
+  .pq-fieldset {
+    padding: 0.65rem 0.7rem 0.75rem;
+  }
+}
+
 /* Relatórios A4 / "Salvar como PDF" (Ctrl+P). Sem JS: só CSS. */
 @page {
   margin: 14mm;
@@ -6013,6 +6229,12 @@ input:disabled {
   .controles,
   .presets-mapa,
   .rm-presets,
+  .pq-presets,
+  .pq-busca-rapida-wrap,
+  .pq-controles,
+  .pq-chips-ativos,
+  .pq-acoes,
+  .pq-voltar,
   #mapa-area,
   .maplibregl-ctrl,
   .maplibregl-ctrl-bottom-left,
