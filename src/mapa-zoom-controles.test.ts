@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  ROTULO_AFASTAR,
+  ROTULO_APROXIMAR,
+  ROTULO_CENTRALIZAR,
+  ROTULO_GRUPO_ZOOM,
+  ROTULO_VISIVEL_CENTRALIZAR,
+  TITLE_AFASTAR,
+  TITLE_APROXIMAR,
+  TITLE_CENTRALIZAR,
   ZOOM_MAX_MAPA,
   ZOOM_MIN_MAPA,
   acaoAtalhoZoomMapa,
@@ -134,16 +142,17 @@ describe("htmlControlesZoomMapa", () => {
   it("expõe botões acessíveis com atalho no title e aria-live", () => {
     const html = htmlControlesZoomMapa();
     expect(html).toContain('role="group"');
-    expect(html).toContain('aria-label="Controles de zoom do mapa"');
+    expect(html).toContain(`aria-label="${ROTULO_GRUPO_ZOOM}"`);
     expect(html).toContain('data-zoom-acao="aproximar"');
     expect(html).toContain('data-zoom-acao="afastar"');
     expect(html).toContain('data-zoom-acao="resetar"');
-    expect(html).toContain('aria-label="Aproximar"');
-    expect(html).toContain('aria-label="Afastar"');
-    expect(html).toContain('aria-label="Resetar visão (Brasil)"');
-    expect(html).toContain('title="Aproximar (+)"');
-    expect(html).toContain('title="Afastar (−)"');
-    expect(html).toContain('title="Resetar visão (Brasil) (0)"');
+    expect(html).toContain(`aria-label="${ROTULO_APROXIMAR}"`);
+    expect(html).toContain(`aria-label="${ROTULO_AFASTAR}"`);
+    expect(html).toContain(`aria-label="${ROTULO_CENTRALIZAR}"`);
+    expect(html).toContain(`title="${TITLE_APROXIMAR}"`);
+    expect(html).toContain(`title="${TITLE_AFASTAR}"`);
+    expect(html).toContain(`title="${TITLE_CENTRALIZAR}"`);
+    expect(html).toContain(`>${ROTULO_VISIVEL_CENTRALIZAR}</button>`);
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain("data-zoom-anuncio");
     expect(html).toContain('role="status"');
