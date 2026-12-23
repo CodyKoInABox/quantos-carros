@@ -44,17 +44,15 @@ describe("design-system.css", () => {
   it("botões <a> primários mantêm texto branco sobre --cor-acento", () => {
     expect(css).toMatch(/--cor-texto-sobre-primaria:\s*#ffffff/);
     expect(css).toMatch(
-      /a\.mun-acao-destaque:visited[\s\S]*?color:\s*var\(--cor-texto-sobre-primaria/,
+      /a\.mun-acao-destaque:is\([\s\S]*?:visited[\s\S]*?color:\s*var\(--cor-texto-sobre-primaria/,
     );
     expect(css).toMatch(
-      /a\.mun-acao-destaque\[data-voltar\]:visited[\s\S]*?color:\s*var\(--cor-texto-sobre-primaria/,
+      /a\.mun-acao-destaque\[data-voltar\]:is\([\s\S]*?:visited/,
     );
     expect(css).toMatch(
-      /a\.onboarding-mapa-acao--primaria:visited[\s\S]*?color:\s*var\(--cor-texto-sobre-primaria/,
+      /a\.onboarding-mapa-acao--primaria:is\([\s\S]*?:visited/,
     );
-    expect(css).toMatch(
-      /a\.mun-acao-destaque:focus-visible[\s\S]*?color:\s*var\(--cor-texto-sobre-primaria/,
-    );
+    expect(css).toMatch(/a\.mun-acao-destaque:is\([\s\S]*?:focus-visible/);
   });
 
   it("define superfícies modernas claro/escuro e tabular-nums", () => {

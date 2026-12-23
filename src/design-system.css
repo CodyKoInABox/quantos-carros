@@ -89,23 +89,23 @@ a:focus-visible {
  * azul (--cor-link em --cor-acento). Reforça branco em todos os estados.
  */
 a.mun-acao-destaque,
-a.mun-acao-destaque:link,
-a.mun-acao-destaque:visited,
-a.mun-acao-destaque:hover,
-a.mun-acao-destaque:active,
-a.mun-acao-destaque:focus-visible,
+a.mun-acao-destaque:is(:link, :visited, :hover, :active, :focus-visible),
 a.mun-acao-destaque[data-voltar],
-a.mun-acao-destaque[data-voltar]:link,
-a.mun-acao-destaque[data-voltar]:visited,
-a.mun-acao-destaque[data-voltar]:hover,
-a.mun-acao-destaque[data-voltar]:active,
-a.mun-acao-destaque[data-voltar]:focus-visible,
+a.mun-acao-destaque[data-voltar]:is(
+    :link,
+    :visited,
+    :hover,
+    :active,
+    :focus-visible
+  ),
 a.onboarding-mapa-acao--primaria,
-a.onboarding-mapa-acao--primaria:link,
-a.onboarding-mapa-acao--primaria:visited,
-a.onboarding-mapa-acao--primaria:hover,
-a.onboarding-mapa-acao--primaria:active,
-a.onboarding-mapa-acao--primaria:focus-visible {
+a.onboarding-mapa-acao--primaria:is(
+    :link,
+    :visited,
+    :hover,
+    :active,
+    :focus-visible
+  ) {
   color: var(--cor-texto-sobre-primaria, var(--cor-sobre-acento, #ffffff));
   text-decoration: none;
 }
