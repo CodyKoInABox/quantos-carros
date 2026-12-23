@@ -29,31 +29,32 @@ export interface CoresCartaoVisual {
 export const CORES_CARTAO_VISUAL: Record<TemaCartaoVisual, CoresCartaoVisual> =
   {
     claro: {
-      gradiente0: "#d7e4ef",
-      gradiente1: "#eef3f7",
+      // Alinhado a --cor-fundo / --ds-card-* do design-system.
+      gradiente0: "#e2e8f0",
+      gradiente1: "#f8fafc",
       painel: "#ffffff",
-      sombra: "rgba(15, 23, 42, 0.08)",
+      sombra: "rgba(15, 23, 42, 0.07)",
       texto: "#0f172a",
       textoSuave: "#475569",
       acento: "#0369a1",
       badgeFundo: "#e0f2fe",
       badgeTexto: "#0c4a6e",
-      borda: "#cbd5e1",
+      borda: "rgba(15, 23, 42, 0.1)",
       divisor: "#e2e8f0",
       barraTrilha: "#e2e8f0",
       barraPreenchimento: "#0284c7",
     },
     escuro: {
-      gradiente0: "#0b1220",
-      gradiente1: "#152033",
+      gradiente0: "#0b1120",
+      gradiente1: "#111827",
       painel: "#111827",
-      sombra: "rgba(0, 0, 0, 0.35)",
+      sombra: "rgba(0, 0, 0, 0.4)",
       texto: "#f1f5f9",
       textoSuave: "#94a3b8",
       acento: "#38bdf8",
       badgeFundo: "#0c4a6e",
       badgeTexto: "#e0f2fe",
-      borda: "#334155",
+      borda: "rgba(255, 255, 255, 0.1)",
       divisor: "#1e293b",
       barraTrilha: "#1e293b",
       barraPreenchimento: "#38bdf8",
@@ -210,12 +211,12 @@ export function iniciarCartaoVisual(
   }
   ctx.fillRect(0, 0, W, H);
 
-  const margemExterna = Math.round(28 * s);
+  const margemExterna = Math.round(30 * s);
   const painelX = margemExterna;
   const painelY = margemExterna;
   const painelW = W - margemExterna * 2;
   const painelH = H - margemExterna * 2;
-  const raio = Math.round(22 * s);
+  const raio = Math.round(20 * s);
 
   // Sombra discreta (ignorada em mocks sem save/restore)
   const temSombra =
@@ -223,8 +224,8 @@ export function iniciarCartaoVisual(
   if (temSombra) {
     ctx.save();
     ctx.shadowColor = cores.sombra;
-    ctx.shadowBlur = Math.round(28 * s);
-    ctx.shadowOffsetY = Math.round(8 * s);
+    ctx.shadowBlur = Math.round(24 * s);
+    ctx.shadowOffsetY = Math.round(6 * s);
   }
   arredondarRetangulo(ctx, painelX, painelY, painelW, painelH, raio);
   ctx.fillStyle = cores.painel;
@@ -237,12 +238,12 @@ export function iniciarCartaoVisual(
   ctx.lineWidth = Math.max(1, Math.round(s * 0.75));
   ctx.stroke();
 
-  const pad = Math.round(40 * s);
+  const pad = Math.round(44 * s);
   const x = painelX + pad;
   const y0 = painelY + pad;
   const util = painelW - pad * 2;
-  const rodapeY = painelY + painelH - Math.round(28 * s);
-  const yMaxConteudo = rodapeY - Math.round(28 * s);
+  const rodapeY = painelY + painelH - Math.round(30 * s);
+  const yMaxConteudo = rodapeY - Math.round(30 * s);
 
   return {
     s,
@@ -307,7 +308,7 @@ export function desenharCabecalhoCartao(
 ): number {
   const { x, util, cores, s } = area;
   const marca = "Quantos Carros";
-  ctx.font = fonteCartao("700", Math.round(15 * s));
+  ctx.font = fonteCartao("700", Math.round(14 * s));
   ctx.fillStyle = cores.acento;
   ctx.textBaseline = "top";
   ctx.fillText(marca, x, y);
@@ -319,7 +320,7 @@ export function desenharCabecalhoCartao(
     const badgeMax = util - marcaW - gap;
     if (badgeMax > Math.round(48 * s)) {
       const padX = Math.round(12 * s);
-      ctx.font = fonteCartao("600", Math.round(13 * s));
+      ctx.font = fonteCartao("600", Math.round(12 * s));
       const label = truncarTextoCartao(ctx, cat, badgeMax - padX * 2);
       const tw = ctx.measureText(label).width;
       const bw = tw + padX * 2;
@@ -334,7 +335,7 @@ export function desenharCabecalhoCartao(
       );
     }
   }
-  return y + Math.round(34 * s);
+  return y + Math.round(36 * s);
 }
 
 /** Título com quebra segura (até 2 linhas). Devolve Y seguinte. */
@@ -352,12 +353,12 @@ export function desenharTituloCartao(
   ctx.fillStyle = cores.texto;
   ctx.textBaseline = "top";
   const linhas = quebrarLinhasCartao(ctx, titulo, util, maxLinhas);
-  const leading = Math.round(tamanho * 1.18);
+  const leading = Math.round(tamanho * 1.16);
   for (const linha of linhas) {
     ctx.fillText(linha, x, y);
     y += leading;
   }
-  return y + Math.round(4 * s);
+  return y + Math.round(6 * s);
 }
 
 /** Subtítulo suave (1–2 linhas). Devolve Y seguinte. */
@@ -371,17 +372,17 @@ export function desenharSubtituloCartao(
   const limpo = subtitulo.replace(/\s+/g, " ").trim();
   if (!limpo) return y;
   const { x, util, cores, s } = area;
-  const px = Math.round(16 * s);
+  const px = Math.round(15 * s);
   ctx.font = fonteCartao("400", px);
   ctx.fillStyle = cores.textoSuave;
   ctx.textBaseline = "top";
   const linhas = quebrarLinhasCartao(ctx, limpo, util, maxLinhas);
-  const leading = Math.round(24 * s);
+  const leading = Math.round(22 * s);
   for (const linha of linhas) {
     ctx.fillText(linha, x, y);
     y += leading;
   }
-  return y + Math.round(10 * s);
+  return y + Math.round(14 * s);
 }
 
 export interface MetricaVisual {
@@ -403,11 +404,11 @@ export function desenharHeroMetrica(
   tamanhoValor = 64,
 ): number {
   const { x, util, cores, s } = area;
-  ctx.font = fonteCartao("600", Math.round(14 * s));
+  ctx.font = fonteCartao("600", Math.round(13 * s));
   ctx.fillStyle = cores.textoSuave;
   ctx.textBaseline = "top";
   ctx.fillText(truncarTextoCartao(ctx, metrica.rotulo, util), x, y);
-  y += Math.round(22 * s);
+  y += Math.round(24 * s);
 
   const valorPx = Math.round(tamanhoValor * s);
   ctx.font = fonteCartao("700", valorPx);
@@ -415,16 +416,16 @@ export function desenharHeroMetrica(
   const valorLinhas = quebrarLinhasCartao(ctx, metrica.valor, util, 1);
   for (const linha of valorLinhas) {
     ctx.fillText(linha, x, y);
-    y += Math.round(valorPx * 1.05);
+    y += Math.round(valorPx * 1.02);
   }
 
   if (metrica.detalhe) {
-    ctx.font = fonteCartao("400", Math.round(14 * s));
+    ctx.font = fonteCartao("400", Math.round(13 * s));
     ctx.fillStyle = cores.textoSuave;
     ctx.fillText(truncarTextoCartao(ctx, metrica.detalhe, util), x, y);
-    y += Math.round(22 * s);
+    y += Math.round(20 * s);
   }
-  return y + Math.round(8 * s);
+  return y + Math.round(12 * s);
 }
 
 /**
@@ -446,10 +447,10 @@ export function desenharMetricasSecundarias(
   // Divisor sutil
   ctx.fillStyle = cores.divisor;
   ctx.fillRect(x, y, util, Math.max(1, Math.round(s * 0.75)));
-  y += Math.round(22 * s);
+  y += Math.round(26 * s);
 
   const n = validas.length;
-  const gap = Math.round(28 * s);
+  const gap = Math.round(32 * s);
   const colW = Math.floor((util - gap * (n - 1)) / n);
   let maxBottom = y;
 
@@ -458,18 +459,18 @@ export function desenharMetricasSecundarias(
     const cx = x + i * (colW + gap);
     let cy = y;
 
-    ctx.font = fonteCartao("600", Math.round(12 * s));
+    ctx.font = fonteCartao("600", Math.round(11 * s));
     ctx.fillStyle = cores.textoSuave;
     ctx.textBaseline = "top";
     ctx.fillText(truncarTextoCartao(ctx, m.rotulo, colW), cx, cy);
-    cy += Math.round(20 * s);
+    cy += Math.round(18 * s);
 
-    ctx.font = fonteCartao("700", Math.round(26 * s));
+    ctx.font = fonteCartao("700", Math.round(24 * s));
     ctx.fillStyle = cores.texto;
     const linhas = quebrarLinhasCartao(ctx, m.valor, colW, 2);
     for (const linha of linhas) {
       ctx.fillText(linha, cx, cy);
-      cy += Math.round(30 * s);
+      cy += Math.round(28 * s);
     }
 
     if (m.detalhe) {
@@ -480,11 +481,12 @@ export function desenharMetricasSecundarias(
     }
     maxBottom = Math.max(maxBottom, cy);
   }
-  return maxBottom + Math.round(8 * s);
+  return maxBottom + Math.round(10 * s);
 }
 
 /**
- * Rodapé editorial: projeto · fonte · mês à esquerda; site opcional à direita.
+ * Rodapé editorial: projeto · fonte (SENATRAN / IBGE ou RENAVAM) · mês;
+ * site opcional à direita.
  */
 export function desenharRodapeCartao(
   ctx: Ctx,
@@ -493,7 +495,7 @@ export function desenharRodapeCartao(
   direita?: string,
 ): void {
   const { x, util, cores, s, rodapeY } = area;
-  ctx.font = fonteCartao("400", Math.round(13 * s));
+  ctx.font = fonteCartao("400", Math.round(12 * s));
   ctx.fillStyle = cores.textoSuave;
   ctx.textBaseline = "bottom";
 
@@ -503,7 +505,7 @@ export function desenharRodapeCartao(
     const dirTxt = truncarTextoCartao(ctx, dir, util * 0.42);
     const dirW = ctx.measureText(dirTxt).width;
     ctx.fillText(dirTxt, x + util - dirW, rodapeY);
-    const esqMax = util - dirW - Math.round(24 * s);
+    const esqMax = util - dirW - Math.round(28 * s);
     ctx.fillText(truncarTextoCartao(ctx, esq, esqMax), x, rodapeY);
   } else {
     ctx.fillText(truncarTextoCartao(ctx, esq, util), x, rodapeY);

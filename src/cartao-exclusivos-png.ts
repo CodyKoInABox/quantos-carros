@@ -76,6 +76,8 @@ export interface DadosCartaoExclusivos {
   pais: string;
   /** Busca textual ativa (`?q=`; vazia = sem filtro de busca). */
   busca: string;
+  /** Recorte com `?com_modelo=1` (ignora "Sem modelo informado"). */
+  comModelo: boolean;
 }
 
 /** Cache da página `#/exclusivos` para download/cópia. */
@@ -104,13 +106,15 @@ export function limparCacheCartaoExclusivos(): void {
 
 /**
  * Nome do PNG: `quantos-carros-exclusivos.png`,
- * `quantos-carros-exclusivos-<cat>.png`, com sufixo de país e/ou busca.
- * Ex.: `…-exclusivos-ferrari.png`, `…-exclusivos-italia-ferrari.png`.
+ * `quantos-carros-exclusivos-<cat>.png`, com sufixo de país, busca e/ou
+ * `com-modelo` (`?com_modelo=1`).
+ * Ex.: `…-exclusivos-ferrari.png`, `…-exclusivos-italia-com-modelo.png`.
  */
 export function nomeArquivoCartaoExclusivos(
   categoria: CategoriaExclusivos | "todas" = "todas",
   pais = "",
   busca = "",
+  comModelo = false,
 ): string {
   const extras: string[] = [];
   if (categoria && categoria !== "todas") extras.push(categoria);
@@ -118,6 +122,7 @@ export function nomeArquivoCartaoExclusivos(
   if (p) extras.push(p);
   const slugBusca = slugBuscaExclusivos(busca);
   if (slugBusca) extras.push(slugBusca);
+  if (comModelo) extras.push("com-modelo");
   return extras.length
     ? nomeArquivoCartao("exclusivos", ...extras)
     : nomeArquivoCartao("exclusivos");
@@ -172,12 +177,14 @@ export function subtituloCartaoExclusivos(
 /**
  * Prepara o modelo puro do cartão a partir do recorte já calculado.
  * Top 5 marcas com barras proporcionais; `null` se não houver marcas.
+ * `comModelo` espelha `?com_modelo=1` (totais já devem vir filtrados).
  */
 export function prepararCartaoExclusivos(
   dados: ExclusivosMontados,
   mes: string,
   pais = "",
   busca = "",
+  comModelo = false,
 ): DadosCartaoExclusivos | null {
   if (dados.marcas.length === 0) return null;
   const top = dados.marcas.slice(0, TOP_N);
@@ -197,16 +204,23 @@ export function prepararCartaoExclusivos(
   const paisSlug = pais.trim();
   const buscaTxt = busca.trim();
   const mesFmt = mes.trim() || "";
+  const soModelo = comModelo === true;
   return {
     titulo: tituloCartaoExclusivos(dados.categoria, buscaTxt),
     subtitulo: subtituloCartaoExclusivos(dados, paisSlug, buscaTxt),
     itens,
     mes: mesFmt,
     fonte: textoFonteCartaoMM(mesFmt),
-    arquivo: nomeArquivoCartaoExclusivos(dados.categoria, paisSlug, buscaTxt),
+    arquivo: nomeArquivoCartaoExclusivos(
+      dados.categoria,
+      paisSlug,
+      buscaTxt,
+      soModelo,
+    ),
     categoria: dados.categoria,
     pais: paisSlug,
     busca: buscaTxt,
+    comModelo: soModelo,
   };
 }
 
@@ -242,17 +256,17 @@ export function desenharCartaoExclusivos(
       : "Carro exclusivo";
 
   y = desenharCabecalhoCartao(ctx, area, y, badge);
-  y = desenharTituloCartao(ctx, area, y, dados.titulo, 30, 2);
+  y = desenharTituloCartao(ctx, area, y, dados.titulo, 28, 2);
   y = desenharSubtituloCartao(ctx, area, y, dados.subtitulo, 1);
-  y += Math.round(10 * s);
+  y += Math.round(14 * s);
 
-  const rotuloW = Math.round(360 * s);
-  const valorW = Math.round(150 * s);
-  const barraGap = Math.round(16 * s);
+  const rotuloW = Math.round(340 * s);
+  const valorW = Math.round(140 * s);
+  const barraGap = Math.round(18 * s);
   const barraX = margem + rotuloW + barraGap;
   const barraW = util - rotuloW - valorW - barraGap * 2;
-  const barraH = Math.round(14 * s);
-  const linhaH = Math.round(48 * s);
+  const barraH = Math.round(12 * s);
+  const linhaH = Math.round(52 * s);
 
   if (dados.itens.length === 0) {
     ctx.font = fonteCartao("400", Math.round(14 * s));
@@ -267,7 +281,7 @@ export function desenharCartaoExclusivos(
         ? `${rotuloBase} (${item.modeloLider})`
         : rotuloBase;
 
-      ctx.font = fonteCartao("600", Math.round(15 * s));
+      ctx.font = fonteCartao("600", Math.round(14 * s));
       ctx.fillStyle = cores.texto;
       ctx.textBaseline = "middle";
       ctx.fillText(truncarTextoCartao(ctx, rotulo, rotuloW), margem, cy);
@@ -284,7 +298,7 @@ export function desenharCartaoExclusivos(
         corBarra,
       );
 
-      ctx.font = fonteCartao("600", Math.round(15 * s));
+      ctx.font = fonteCartao("700", Math.round(14 * s));
       ctx.fillStyle = cores.texto;
       ctx.textAlign = "right";
       ctx.fillText(
@@ -338,6 +352,7 @@ export function montarDadosCartaoExclusivosDaPagina(
   if (cache.categoria !== estado.categoria) return null;
   if ((cache.pais || "") !== (estado.pais || "")) return null;
   if ((cache.busca || "") !== (estado.busca || "").trim()) return null;
+  if (!!cache.comModelo !== !!estado.comModelo) return null;
   return cache;
 }
 
