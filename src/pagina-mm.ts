@@ -151,10 +151,13 @@ import {
   hashPesquisaMm,
   htmlAtalhoPesquisaMm,
   htmlBadgesHeroMm,
+  htmlResumoConcentracaoMm,
   htmlSecaoPerfilLocalMm,
   badgesHeroMm,
   opcoesRegiaoMm,
   opcoesSedePerfilMm,
+  ranquearCidadesMmComPosicaoOficial,
+  resumoConcentracaoMm,
   resumoGeoDeCidadesMm,
   rotuloPctCidadeNoAlvo,
   rotuloSedePerfilMm,
@@ -1012,6 +1015,8 @@ interface LinhaCidadeUi {
   /** Slug IBGE da macrorregião (filtro Região). */
   regiao: string;
   destaque: boolean;
+  /** Posição no ranking por qtd (1-based); preservada ao filtrar/reordenar. */
+  posicaoOficial: number;
 }
 
 function linhasCidadesUi(
@@ -1021,7 +1026,19 @@ function linhasCidadesUi(
   totalAlvo: number,
 ): LinhaCidadeUi[] {
   const rotuloPct = rotuloPctAlvoMm(c);
-  return cidades.map((x) => {
+  // Ranqueia por qtd antes de montar o HTML: o filtro/reordenação posteriores
+  // reutilizam a mesma célula (posição oficial preservada).
+  const ranqueadas = ranquearCidadesMmComPosicaoOficial(
+    cidades.map((x) => ({
+      codigo: x.codigo,
+      nome: x.nome,
+      uf: x.uf,
+      qtd: x.qtd,
+      cidade: x,
+    })),
+  );
+  return ranqueadas.map((r) => {
+    const x = r.cidade;
     const pop = c.geo.populacao[x.posicao]!;
     const sort = linhaCidadeMM(x, pop);
     return {
@@ -1029,9 +1046,10 @@ function linhasCidadesUi(
       grupo: x.uf,
       regiao: slugRegiaoDaUfMm(x.uf),
       destaque: favoritos.has(x.codigo),
-      // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
+      posicaoOficial: r.posicaoOficial,
+      // Estrela compacta + posição oficial (btn-favorito soIcone); oculta em @media print.
       html:
-        `<tr><th scope="row">${htmlNomeMunicipioMm(x)}</th>` +
+        `<tr><th scope="row">${htmlNomeMunicipioMm(x, { posicao: r.posicaoOficial })}</th>` +
         `<td data-rotulo="UF">${esc(x.uf)}</td>` +
         `<td class="num">${formatarInteiro(x.qtd)}</td>` +
         `<td class="num" data-rotulo="${esc(rotuloPct)}">${esc(rotuloPctCidadeNoAlvo(x.qtd, totalAlvo))}</td>` +
@@ -1102,7 +1120,8 @@ function montarListaCidadesMM(
   el.innerHTML =
     `<div class="lista-controles mm-cidades-controles">` +
     `<label class="sr-only" for="${id}-busca">Filtrar cidade ou UF</label>` +
-    `<input id="${id}-busca" type="search" placeholder="Filtrar cidade ou UF..." autocomplete="off" aria-label="Filtrar cidade ou UF" />` +
+    `<input id="${id}-busca" type="search" class="mm-cidades-busca" placeholder="Filtrar cidade ou UF..." autocomplete="off" aria-label="Filtrar cidade ou UF" />` +
+    `<button type="button" class="filtro-limpar mm-cidades-limpar" data-mm-cidades-limpar hidden>Limpar</button>` +
     `<label>Região <select id="${id}-regiao" aria-label="Filtrar por região">${opcoesRegiaoMm()}</select></label>` +
     `<label>Estado <select id="${id}-grupo" aria-label="Filtrar por estado">${htmlOpcoesUf("", "")}</select></label>` +
     (temFavoritas
@@ -1113,11 +1132,11 @@ function montarListaCidadesMM(
     opcoesOrdemCidades(getOrdem()) +
     `</select></label>` +
     `</div>` +
-    `<p class="nota" id="${id}-contagem" aria-live="polite"></p>` +
+    `<p class="nota mm-cidades-contagem" id="${id}-contagem" aria-live="polite"></p>` +
     `<div class="rm-acoes mm-cidades-acoes"></div>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes mm-tabela-municipios" data-mm-cidades-lista><thead></thead><tbody></tbody></table></div>` +
     `<button type="button" class="botao-mais" hidden>Mostrar mais</button>` +
-    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.</p>`;
+    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). A busca preserva a posição oficial no ranking por quantidade. Comparar top e o CSV acompanham o filtro, o cartograma de UFs e a ordem ativa.</p>`;
 
   const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`)!;
   if (buscaInicial) busca.value = buscaInicial;
@@ -1126,6 +1145,9 @@ function montarListaCidadesMM(
   const chkDestaque = el.querySelector<HTMLInputElement>(`#${id}-destaque`);
   const selOrdem = el.querySelector<HTMLSelectElement>(
     "[data-mm-cidades-ordem-sel]",
+  )!;
+  const btnLimpar = el.querySelector<HTMLButtonElement>(
+    ".mm-cidades-limpar[data-mm-cidades-limpar]",
   )!;
   const thead = el.querySelector("thead")!;
   const tbody = el.querySelector("tbody")!;
@@ -1143,12 +1165,15 @@ function montarListaCidadesMM(
       if (soDestaque && !l.destaque) return false;
       return true;
     });
+    // Filtro AND com busca + UF (cartograma) + região; posição oficial
+    // fica no HTML pré-montado e não é renumerada.
     const filtradas = filtrarCidadesMmEnriquecido(
       baseUi.map((l) => ({
         codigo: l.sort.id,
         nome: l.sort.nome,
         uf: l.sort.uf,
         qtd: l.sort.qtd,
+        posicaoOficial: l.posicaoOficial,
         linha: l,
       })),
       { busca: busca.value, uf: grupo, regiao },
@@ -1177,11 +1202,16 @@ function montarListaCidadesMM(
       Boolean(selRegiao.value) ||
       Boolean(selGrupo.value) ||
       Boolean(chkDestaque?.checked);
-    contagem.textContent = textoContagemCidadesMM(
+    btnLimpar.hidden = !filtrando;
+    const baseContagem = textoContagemCidadesMM(
       atuais.length,
       linhas.length,
       filtrando,
     );
+    contagem.textContent =
+      filtrando && atuais.length > 0
+        ? `${baseContagem} (posição mantida no ranking completo)`
+        : baseContagem;
     if (atuais.length) {
       const sortLinhas = atuais.map((l) => l.sort);
       const cmp = atalhoCompararTopCidadesMM(sortLinhas);
@@ -1203,7 +1233,7 @@ function montarListaCidadesMM(
     } else {
       acoes.innerHTML = filtrando
         ? `<p class="rm-vazio">Nenhuma cidade corresponde a este filtro. ` +
-          `<button type="button" class="filtro-limpar" data-mm-cidades-limpar>Limpar filtro</button></p>` +
+          `<button type="button" class="filtro-limpar" data-mm-cidades-limpar>Limpar</button></p>` +
           `<button type="button" class="cmp-link-cidade rm-csv" data-mm-cidades-csv disabled title="Baixar a lista de cidades em CSV (filtro e ordem ativos)">Baixar CSV</button>`
         : "";
       acoes.hidden = !filtrando;
@@ -1900,7 +1930,7 @@ function ufsParaCartograma(c: Ctx, comModelo: boolean): Grupo[] {
   return agrupar(c.geo, porPosicao, porUf(c.geo));
 }
 
-/** Cartograma de UFs em `#/marca/...` e `#/modelo/...`. */
+/** Cartão de concentração + cartograma de UFs em `#/marca/...` e `#/modelo/...`. */
 function secaoCartogramaMm(
   c: Ctx,
   opts: {
@@ -1911,30 +1941,46 @@ function secaoCartogramaMm(
   },
 ): string {
   const comModelo = !!opts.comModelo;
+  const cidades = cidadesParaExibicao(c, comModelo);
+  const totalAlvo = totalAlvoCidades(c, comModelo);
+  const conc = resumoConcentracaoMm(
+    cidades,
+    totalAlvo,
+    (uf) => c.dados.meta.ufs[uf] ?? uf,
+  );
   const totais = totaisPorUfDeCidades(
     ufsParaCartograma(c, comModelo).map((g) => ({ uf: g.chave, qtd: g.qtd })),
   );
-  if (totalNacionalUf(totais) <= 0) return "";
+  const temCartograma = totalNacionalUf(totais) > 0;
+  const cardConc = htmlResumoConcentracaoMm(conc, {
+    rotuloAlvo: opts.modeloSlug ? "modelo" : "marca",
+  });
+  if (!temCartograma && !cardConc) return "";
   const ehModelo = Boolean(opts.modeloSlug);
   const idPrefixo = ehModelo
     ? `mm-${opts.marcaSlug}-${opts.modeloSlug}`
     : `mm-${opts.marcaSlug}`;
-  const cartograma = htmlCartogramaUf({
-    totais,
-    nomes: c.dados.meta.ufs,
-    idPrefixo,
-    titulo: "Mapa de concentração por UF",
-    ariaLabel: `Distribuição de ${opts.nomeAlvo} pelas 27 UFs do Brasil`,
-  });
+  const cartograma = temCartograma
+    ? htmlCartogramaUf({
+        totais,
+        nomes: c.dados.meta.ufs,
+        idPrefixo,
+        titulo: "Mapa de concentração por UF",
+        ariaLabel: `Distribuição de ${opts.nomeAlvo} pelas 27 UFs do Brasil`,
+      })
+    : "";
   const tituloSecao = ehModelo
     ? "Onde o modelo se concentra"
     : "Onde a marca se concentra";
   return (
     `<section class="secao mm-cartouf-secao" data-mm-cartouf-secao>` +
     `<h3>${tituloSecao}</h3>` +
-    `<p class="nota">Clique numa UF para filtrar a lista completa de municípios. ` +
-    `Clique de novo ou em &quot;Todas as UFs&quot; para limpar.</p>` +
-    cartograma +
+    cardConc +
+    (temCartograma
+      ? `<p class="nota">Clique numa UF para filtrar a lista completa de municípios. ` +
+        `Clique de novo ou em &quot;Todas as UFs&quot; para limpar.</p>` +
+        cartograma
+      : "") +
     `</section>`
   );
 }

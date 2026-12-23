@@ -8317,6 +8317,28 @@ input:disabled {
   margin-top: 0.35rem;
 }
 
+.mm-concentracao {
+  margin: 0.35rem 0 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mm-concentracao-titulo {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.mm-concentracao-resumo {
+  margin-bottom: 0.35rem;
+}
+
+.mm-conc-ufs {
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+  font-size: 0.85em;
+}
+
 .mm-perfil-local-secao .mm-perfil-intro {
   max-width: 42rem;
 }
@@ -8327,9 +8349,30 @@ input:disabled {
 
 .mm-perfil-sede select,
 .mm-cidades-controles select,
-.mm-cidades-controles input[type="search"] {
+.mm-cidades-controles input[type="search"],
+.mm-cidades-busca {
   min-height: 44px;
   max-width: 100%;
+  box-sizing: border-box;
+}
+
+.mm-cidades-busca {
+  width: 100%;
+  min-width: 0;
+  font-size: max(16px, 1em);
+}
+
+.mm-cidades-controles .mm-cidades-limpar {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  align-self: center;
+}
+
+.mm-cidades-contagem {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .exc-modelo-detalhe-btn {
@@ -8868,8 +8911,28 @@ input:disabled {
   }
 
   .exc-det-cidades-busca,
-  .exc-det-cidades-filtros select {
+  .exc-det-cidades-filtros select,
+  .mm-cidades-busca,
+  .mm-cidades-controles select {
     font-size: 16px;
+  }
+
+  .mm-cidades-controles {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mm-cidades-controles .mm-cidades-limpar {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mm-concentracao-resumo {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   }
 }
 
@@ -11554,10 +11617,20 @@ input:disabled {
   .exc-det-cidades-filtros,
   .exc-det-cid-atalhos,
   .exc-det-acoes .cartao-imagem,
+  .mm-cidades-controles,
+  .mm-cidades-limpar,
+  .mm-cidades-acoes,
+  .mm-atalho-pesquisa,
   [data-exc-det-fechar],
   [data-exc-det-copiar],
   [data-exc-det-csv] {
     display: none !important;
+  }
+
+  .mm-concentracao,
+  .mm-concentracao-resumo {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .cartouf-uf {
