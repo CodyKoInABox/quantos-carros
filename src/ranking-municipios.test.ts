@@ -2524,7 +2524,10 @@ describe("estrela de favoritar na tabela (#/ranking/municipios)", () => {
     expect(hSp).toContain('class="sr-only"');
     expect(hSp).toContain("btn-favorito");
     expect(hSp).toContain("São Paulo");
-    expect(hSp).toContain('class="rm-pos">1.');
+    expect(hSp).toContain('class="rm-pos rm-pos-podio-1"');
+    expect(hSp).toContain("#1");
+    expect(hRj).toContain('class="rm-pos rm-pos-podio-2"');
+    expect(hRj).toContain("#2");
 
     expect(hRj).toContain('data-favorito="3304557"');
     expect(hRj).toContain('data-favorito-nome="Rio de Janeiro"');

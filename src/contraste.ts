@@ -102,6 +102,24 @@ export const PARES_CONTRASTE_AA: readonly {
     fundo: "#2171b5",
     minimo: CONTRASTE_AA_NORMAL,
   },
+  {
+    id: "claro-rm-podio-1",
+    frente: "#78350f",
+    fundo: "#fef3c7",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "claro-rm-podio-2",
+    frente: "#1f2937",
+    fundo: "#e5e7eb",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "claro-rm-podio-3",
+    frente: "#9a3412",
+    fundo: "#ffedd5",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
   // Tema escuro
   {
     id: "escuro-texto",
@@ -149,6 +167,24 @@ export const PARES_CONTRASTE_AA: readonly {
     id: "escuro-sobre-acento",
     frente: "#ffffff",
     fundo: "#2563eb",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-rm-podio-1",
+    frente: "#fef3c7",
+    fundo: "#92400e",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-rm-podio-2",
+    frente: "#f8fafc",
+    fundo: "#475569",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-rm-podio-3",
+    frente: "#ffedd5",
+    fundo: "#9a3412",
     minimo: CONTRASTE_AA_NORMAL,
   },
 ];

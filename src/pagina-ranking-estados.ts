@@ -73,9 +73,13 @@ import {
 } from "./estado-aleatorio";
 import { ordenarTipos } from "./selecao";
 import {
+  botaoLimparFiltroRanking,
   hashPesquisaDoRankingEstados,
   htmlAcoesRapidasRanking,
+  htmlCelulaValorComBarra,
   htmlChipsRankingEstadosPopulares,
+  htmlPosicaoOficialRanking,
+  larguraBarraRanking,
 } from "./comparar-ranking-ux";
 import type { Tipo } from "./selecao";
 
@@ -386,7 +390,7 @@ function linhaHtml(
   max: number,
   tipos: readonly Tipo[],
 ): string {
-  const largura = max > 0 ? Math.max(0, (l.valor! / max) * 100) : 0;
+  const largura = larguraBarraRanking(l.valor, max);
   const regiao =
     l.regiaoSlug && l.regiao
       ? '<a href="' +
@@ -396,9 +400,9 @@ function linhaHtml(
         "</a>"
       : esc(l.regiao || "–");
   return (
-    '<tr><th scope="row"><span class="rm-pos">' +
-    pos +
-    '.</span> <a href="' +
+    '<tr><th scope="row">' +
+    htmlPosicaoOficialRanking(pos) +
+    ' <a href="' +
     esc(hashEstado(l.uf)) +
     '">' +
     esc(l.nome) +
@@ -407,12 +411,7 @@ function linhaHtml(
     '</span> <span class="re-regiao">· ' +
     regiao +
     "</span></th>" +
-    '<td class="num">' +
-    esc(formatarValor(l, e, tipos)) +
-    "</td>" +
-    '<td class="barra-celula"><span class="barra" style="width:' +
-    largura.toFixed(1) +
-    '%"></span></td>' +
+    htmlCelulaValorComBarra(esc(formatarValor(l, e, tipos)), largura) +
     '<td class="num" data-rotulo="% do Brasil">' +
     (l.pctBrasil === null ? "–" : pct2.format(l.pctBrasil) + "%") +
     "</td>" +
@@ -440,7 +439,6 @@ function tabela(
     "<tr>" +
     botaoOrdemColuna("estado", e, "Estado", false) +
     botaoOrdemColuna("valor", e, info.coluna) +
-    '<th scope="col"><span class="sr-only">Gráfico</span></th>' +
     botaoOrdemColuna("pctBrasil", e, "% do Brasil") +
     botaoOrdemColuna("populacao", e, "População") +
     botaoOrdemColuna("municipios", e, "Municípios") +
@@ -449,7 +447,8 @@ function tabela(
     if (filtrado)
       return (
         '<p class="rm-vazio">Nenhum estado corresponde a este filtro. ' +
-        '<button type="button" class="filtro-limpar" data-re-limpar>Limpar filtro</button></p>'
+        botaoLimparFiltroRanking("data-re-limpar", "Limpar filtro") +
+        "</p>"
       );
     return "<p>Nenhum estado com valor para este indicador e estes filtros.</p>";
   }
@@ -516,13 +515,23 @@ function cabecalhoResultado(
   e: EstadoRankingEstados,
   tipos: readonly Tipo[],
 ): string {
-  const contagem = filtrado
-    ? textoContagemRankingEstados(linhas.length, totalRanking, true) +
-      " (posição mantida no ranking completo)"
-    : textoContagemRankingEstados(linhas.length, totalRanking, false);
+  const contagemBase = textoContagemRankingEstados(
+    linhas.length,
+    totalRanking,
+    filtrado,
+  );
+  const contagem =
+    filtrado && linhas.length > 0
+      ? contagemBase + " (posição mantida no ranking completo)"
+      : contagemBase;
+  const limpar =
+    filtrado && linhas.length > 0 && consultaLocal.trim()
+      ? " " + botaoLimparFiltroRanking("data-re-limpar")
+      : "";
   return (
-    '<p class="rm-mostrando">' +
-    contagem +
+    '<p class="rm-mostrando" aria-live="polite">' +
+    esc(contagem) +
+    limpar +
     "</p>" +
     faixaResumoRecorte(linhas, dados, e, tipos)
   );
