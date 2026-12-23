@@ -14,7 +14,9 @@ import {
   htmlCabecalhoBrasil,
   htmlKpisBrasil,
   htmlKpisTerritorio,
+  htmlMaisAcoesLugar,
   htmlNavSecoesTerritorio,
+  ID_MAIS_ACOES_LUGAR,
   opcoesScrollSecaoTerritorio,
   rolarParaSecaoTerritorio,
   secoesNavTerritorio,
@@ -156,34 +158,49 @@ describe("ações rápidas territoriais", () => {
     vi.unstubAllGlobals();
   });
 
-  it("estado: mapa com uf, pesquisa uf, comparar/estados, favoritar e cartão PNG", () => {
+  it("estado: 2 ações primárias + Mais ações com comparar, exclusivos, favoritar e cartão", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
-    const html = htmlAcoesRapidasEstado("SP", "São Paulo");
+    const html = htmlAcoesRapidasEstado("SP", "São Paulo", [
+      '<button type="button" data-baixar-csv>Baixar CSV</button>',
+    ]);
     expect(html).toContain("uf=SP");
     expect(html).toContain("#/pesquisa?local=uf%3Asp");
-    expect(html).toContain("#/comparar/estados?itens=SP");
+    expect(html).toContain("Ver no mapa");
     expect(html).toContain("Pesquisar neste local");
+    expect(html).toContain("Mais ações");
+    expect(html).toContain(`popovertarget="${ID_MAIS_ACOES_LUGAR}"`);
+    expect(html).toContain("data-lug-mais-acoes");
+    expect(html).toContain("#/comparar/estados?itens=SP");
     expect(html).toContain("Carros exclusivos em SP");
     expect(html).toContain("#/exclusivos?uf=sp");
     expect(html).toContain('data-favorito-id="estado:SP"');
     expect(html).toContain("Favoritar");
     expect(html).toContain("data-cartao-imagem");
+    expect(html).toContain("data-copiar-resumo");
+    expect(html).toContain("data-baixar-csv");
     expect(html).toContain("Baixar cartão PNG");
     expect(html).toContain(
       'aria-label="Baixar cartão PNG 1200×630 de São Paulo"',
     );
+    // Primárias não inundam a barra com secundárias como botões mun-acao.
+    expect(html).not.toMatch(
+      /mun-acoes-rapidas[^>]*>[\s\S]*mun-acao[^>]*>Comparar/,
+    );
     vi.unstubAllGlobals();
   });
 
-  it("região: mapa com regiao, pesquisa, comparar/regioes, favoritar e cartão PNG", () => {
+  it("região: 2 ações primárias + Mais ações com comparar, favoritar e cartão", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
     const html = htmlAcoesRapidasRegiao("sul", "Sul");
     expect(html).toContain("regiao=sul");
     expect(html).toContain("#/pesquisa?local=regiao%3Asul");
+    expect(html).toContain("Ver no mapa");
+    expect(html).toContain("Pesquisar neste local");
+    expect(html).toContain("Mais ações");
     expect(html).toContain("#/comparar/regioes?itens=sul");
     expect(html).toContain('data-favorito-id="regiao:sul"');
     expect(html).toContain("data-cartao-imagem");
@@ -192,6 +209,20 @@ describe("ações rápidas territoriais", () => {
       'aria-label="Baixar cartão PNG 1200×630 da Região Sul"',
     );
     vi.unstubAllGlobals();
+  });
+
+  it("htmlMaisAcoesLugar omite menu vazio e empacota itens", () => {
+    expect(htmlMaisAcoesLugar([])).toBe("");
+    expect(htmlMaisAcoesLugar(["", "  "])).toBe("");
+    const html = htmlMaisAcoesLugar([
+      '<a href="#/x">Item</a>',
+      '<button type="button">Outro</button>',
+    ]);
+    expect(html).toContain("Mais ações");
+    expect(html).toContain('popover="auto"');
+    expect(html).toContain("lug-mais-acoes-item");
+    expect(html).toContain('href="#/x"');
+    expect(html).toContain("Outro");
   });
 });
 
@@ -237,6 +268,7 @@ describe("navegação rápida por seções (território)", () => {
     const alvo = {
       id: "lug-tipos",
       scrollIntoView,
+      parentElement: null,
     } as unknown as HTMLElement;
     const container = {
       querySelector: (sel: string) => (sel === "#lug-tipos" ? alvo : null),
@@ -258,5 +290,30 @@ describe("navegação rápida por seções (território)", () => {
 
     expect(rolarParaSecaoTerritorio(container, "evil", false)).toBe(false);
     vi.unstubAllGlobals();
+  });
+
+  it("rolarParaSecaoTerritorio abre <details> ancestrais antes de rolar", () => {
+    const scrollIntoView = vi.fn();
+    const painel = {
+      tagName: "DETAILS",
+      open: false,
+      parentElement: null,
+    };
+    const alvo = {
+      id: "lug-cor-combustivel",
+      tagName: "DIV",
+      scrollIntoView,
+      parentElement: painel,
+    } as unknown as HTMLElement;
+    const container = {
+      querySelector: (sel: string) =>
+        sel === "#lug-cor-combustivel" ? alvo : null,
+    } as unknown as ParentNode;
+
+    expect(
+      rolarParaSecaoTerritorio(container, "lug-cor-combustivel", true),
+    ).toBe(true);
+    expect(painel.open).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalled();
   });
 });

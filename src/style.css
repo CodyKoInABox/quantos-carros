@@ -6768,35 +6768,110 @@ button.cmp-exemplo {
   margin: 0 0 0.4rem;
 }
 
+/* Hero enxuto: menos caixas, mais respiro. */
+.lug-hero {
+  margin-bottom: 1rem;
+}
+
+.lug-hero .mun-kpis {
+  gap: 0.65rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.lug-hero .mun-kpis > div {
+  box-shadow: none;
+  background: color-mix(in oklab, var(--cor-superficie) 55%, transparent);
+  border: 1px solid var(--cor-linha);
+  padding: 0.65rem 0.8rem;
+}
+
+.lug-hero .mun-kpis dt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.lug-hero .mun-kpis dd {
+  font-size: 1.35rem;
+  margin-top: 0.2rem;
+}
+
+.lug-hero .mun-acoes-rapidas {
+  margin-bottom: 0.65rem;
+  gap: 0.4rem;
+}
+
+.lug-hero .mun-nav-secoes {
+  margin-top: 0.15rem;
+  background: color-mix(in oklab, var(--cor-fundo) 94%, transparent);
+}
+
+.lug-pilulas-faixa {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.55rem 0 0.25rem;
+  min-width: 0;
+}
+
 .lug-pilulas {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.35rem;
-  margin: 0.3rem 0;
+  margin: 0;
+  min-width: 0;
 }
 
 .lug-pilulas-rotulo {
-  font-size: 0.85rem;
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   color: var(--cor-texto-suave);
-  margin-right: 0.15rem;
+  margin-right: 0.1rem;
+}
+
+.lug-pilulas-rolagem {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  min-width: 0;
+  padding: 0.1rem 0.05rem 0.25rem;
 }
 
 .lug-pilula {
-  display: inline-block;
-  padding: 0.12rem 0.6rem;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.15rem 0.55rem;
   border: 1px solid var(--cor-borda);
   border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 550;
   text-decoration: none;
   background: var(--cor-superficie);
   /* --cor-link ≥4,5:1 em claro e escuro (WCAG AA texto normal). */
   color: var(--cor-link);
+  white-space: nowrap;
 }
 
 .lug-pilula:hover {
   background: var(--cor-superficie-2);
   color: var(--cor-link-hover);
+}
+
+.lug-pilula:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
 }
 
 .lug-pilula.atual {
@@ -6873,6 +6948,200 @@ button.cmp-exemplo {
 .lug-nav-pills .lug-pilula:focus-visible {
   outline: 2px solid var(--cor-foco);
   outline-offset: 2px;
+}
+
+/* Menu overflow "Mais ações" (estado / região). */
+.lug-mais-acoes {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.lug-mais-acoes-menu {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.4rem;
+  min-width: 14.5rem;
+  max-width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(70vh, 28rem);
+  overflow: auto;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 10px 28px color-mix(in oklab, #000 16%, transparent);
+}
+
+@supports (anchor-name: --qc-mais) {
+  .lug-mais-acoes-menu[popover] {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    inset: auto;
+  }
+}
+
+.lug-mais-acoes-menu:not([popover]),
+.lug-mais-acoes-menu[hidden] {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 30;
+}
+
+.lug-mais-acoes-menu[hidden] {
+  display: none !important;
+}
+
+.lug-mais-acoes-item {
+  display: block;
+}
+
+.lug-mais-acoes-item + .lug-mais-acoes-item {
+  margin-top: 0.15rem;
+}
+
+.lug-mais-acoes-item .lug-mais-acoes-ctrl,
+.lug-mais-acoes-item a,
+.lug-mais-acoes-item button,
+.lug-mais-acoes-item .copiar-link,
+.lug-mais-acoes-item .copiar-link-area {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border: 0;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 550;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.lug-mais-acoes-item .copiar-link-area {
+  padding: 0;
+}
+
+.lug-mais-acoes-item .copiar-link-area .copiar-link {
+  width: 100%;
+}
+
+.lug-mais-acoes-item a:hover,
+.lug-mais-acoes-item button:hover,
+.lug-mais-acoes-item .lug-mais-acoes-ctrl:hover,
+.lug-mais-acoes-item .copiar-link:hover {
+  background: var(--cor-realce);
+  color: var(--cor-link-hover);
+}
+
+.lug-mais-acoes-item a:focus-visible,
+.lug-mais-acoes-item button:focus-visible,
+.lug-mais-acoes-item .lug-mais-acoes-ctrl:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+}
+
+/* Painéis com divulgação progressiva. */
+.lug-painel {
+  margin: 0.85rem 0 1.1rem;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-md);
+  background: color-mix(in oklab, var(--cor-superficie) 40%, transparent);
+  overflow: clip;
+}
+
+.lug-painel-sumario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  cursor: pointer;
+  list-style: none;
+  padding: 0.85rem 1rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.lug-painel-sumario::-webkit-details-marker {
+  display: none;
+}
+
+.lug-painel-sumario::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.15rem;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.lug-painel[open] > .lug-painel-sumario::before {
+  transform: rotate(45deg);
+}
+
+.lug-painel-sumario:hover {
+  background: color-mix(in oklab, var(--cor-realce) 70%, transparent);
+}
+
+.lug-painel-sumario:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: -2px;
+}
+
+.lug-painel-titulo {
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.lug-painel-resumo {
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.lug-painel-corpo {
+  padding: 0 1rem 1rem;
+}
+
+.lug-painel-corpo .mun-secao-titulo,
+.lug-painel-corpo > .secao > h2:first-child {
+  margin-top: 0.35rem;
+}
+
+.lug-secao-aberta {
+  margin: 1rem 0 1.35rem;
+}
+
+.lug-secao-aberta > .mun-secao-titulo {
+  margin-bottom: 0.65rem;
+  letter-spacing: -0.015em;
+}
+
+.lug-secao-aberta.secao {
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-md);
+  padding: 0.85rem 1rem 1rem;
+  background: color-mix(in oklab, var(--cor-superficie) 35%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lug-painel-sumario::before {
+    transition: none;
+  }
 }
 
 .lug-lista-lugares {
@@ -6967,8 +7236,21 @@ button.cmp-exemplo {
 }
 
 @media (max-width: 600px) {
+  .lug-hero .mun-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .lug-pilula {
     padding: 0.2rem 0.55rem;
+    min-height: 2.15rem;
+  }
+
+  .lug-painel-sumario {
+    padding: 0.75rem 0.85rem;
+  }
+
+  .lug-painel-corpo {
+    padding: 0 0.85rem 0.85rem;
   }
 
   .lug-barras {
@@ -16172,6 +16454,34 @@ input:disabled {
     display: none !important;
   }
 
+  /* Estado/região: painéis úteis legíveis no papel (JS abre os details). */
+  .lug-painel {
+    border: none;
+    background: transparent;
+    overflow: visible;
+    margin: 0.6rem 0;
+  }
+
+  .lug-painel-sumario {
+    padding: 0;
+    margin: 0 0 0.4rem;
+    cursor: default;
+  }
+
+  .lug-painel-resumo {
+    display: none;
+  }
+
+  .lug-painel-corpo {
+    padding: 0;
+  }
+
+  .lug-secao-aberta.secao {
+    border: none;
+    padding: 0;
+    background: transparent;
+  }
+
   /* Brasil: painéis úteis legíveis no papel (JS abre os details). */
   .br-painel {
     border: none;
@@ -16774,6 +17084,10 @@ input:disabled {
   p:has(> a[data-voltar]:first-child),
   .abas-ranking,
   .lug-pilulas,
+  .lug-pilulas-faixa,
+  .lug-mais-acoes,
+  .lug-mais-acoes-menu,
+  .lug-painel-sumario::before,
   .ev-cabecalho-acoes,
   .exc-vizinhas-acoes,
   .mun-ctx-atalhos-interativos,

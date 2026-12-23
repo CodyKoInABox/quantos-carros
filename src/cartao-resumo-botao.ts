@@ -3,7 +3,7 @@
  * O PNG em si é montado sob demanda em `cartao-resumo-png.ts` (e geradores).
  */
 
-import { elementoVisivel } from "./copiar-link";
+import { elementoAcionavelPorAtalho, elementoVisivel } from "./copiar-link";
 
 export const TEXTO_BOTAO_CARTAO = "Baixar cartão PNG";
 export const TEXTO_BOTAO_COPIAR_CARTAO = "Copiar imagem";
@@ -39,15 +39,16 @@ export function botaoBaixarCartao(): string {
 export function botaoBaixarCartaoVisivel(
   doc: Document = document,
 ): HTMLElement | null {
+  let fallback: HTMLElement | null = null;
   for (const botao of doc.querySelectorAll<HTMLElement>(
     "[data-baixar-cartao]",
   )) {
-    if (!elementoVisivel(botao)) continue;
     const desabilitado = (botao as HTMLButtonElement).disabled;
     if (desabilitado) continue;
-    return botao;
+    if (elementoVisivel(botao)) return botao;
+    if (!fallback && elementoAcionavelPorAtalho(botao)) fallback = botao;
   }
-  return null;
+  return fallback;
 }
 
 /**

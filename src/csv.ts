@@ -3,7 +3,7 @@
  * Módulo pequeno e sem dependências, usado pelos rankings e pelas páginas.
  */
 
-import { elementoVisivel } from "./copiar-link";
+import { elementoAcionavelPorAtalho, elementoVisivel } from "./copiar-link";
 import { mostrarToast } from "./toast";
 
 export const BOM_UTF8 = "\uFEFF";
@@ -62,13 +62,14 @@ export function botaoBaixarCsv(): string {
 export function botaoBaixarCsvVisivel(
   doc: Document = document,
 ): HTMLElement | null {
+  let fallback: HTMLElement | null = null;
   for (const botao of doc.querySelectorAll<HTMLElement>("[data-baixar-csv]")) {
-    if (!elementoVisivel(botao)) continue;
     const desabilitado = (botao as HTMLButtonElement).disabled;
     if (desabilitado) continue;
-    return botao;
+    if (elementoVisivel(botao)) return botao;
+    if (!fallback && elementoAcionavelPorAtalho(botao)) fallback = botao;
   }
-  return null;
+  return fallback;
 }
 
 /**

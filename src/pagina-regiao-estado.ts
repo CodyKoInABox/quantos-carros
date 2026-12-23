@@ -35,7 +35,7 @@ import { botaoCopiarLink } from "./copiar-link";
 import { conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoTerritorio } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
-import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
@@ -49,6 +49,7 @@ import {
   htmlBreadcrumbRegiao,
   htmlKpisTerritorio,
   htmlNavSecoesTerritorio,
+  ligarMaisAcoesLugar,
   ligarNavSecoesTerritorio,
 } from "./territorio-ux";
 import {
@@ -269,6 +270,28 @@ function linkEstado(uf: string, nome: string): string {
   return `<a href="${esc(hashEstado(uf))}">${esc(nome)}</a>`;
 }
 
+/**
+ * Painel com divulgação progressiva (`<details>`). Aberto = conteúdo
+ * imediato; fechado = bloco analítico complementar.
+ */
+function painelLugar(
+  id: string,
+  titulo: string,
+  resumo: string,
+  corpo: string,
+  aberto = false,
+): string {
+  return (
+    `<details class="lug-painel mun-secao-alvo" id="${esc(id)}"${aberto ? " open" : ""}>` +
+    `<summary class="lug-painel-sumario">` +
+    `<span class="lug-painel-titulo">${esc(titulo)}</span>` +
+    (resumo ? `<span class="lug-painel-resumo">${esc(resumo)}</span>` : "") +
+    `</summary>` +
+    `<div class="lug-painel-corpo">${corpo}</div>` +
+    `</details>`
+  );
+}
+
 // ---------- resumo ----------
 
 interface Contexto {
@@ -300,7 +323,7 @@ function linkPosicao(href: string, texto: string, titulo: string): string {
 function secaoHeroLugar(
   c: Contexto,
   titulo: string,
-  acoesSecundarias: string,
+  extrasAcoes: readonly string[],
 ): string {
   const { dados, lugar, agregado, brasil } = c;
   const tipos = ordenarTipos(dados.meta.tipos);
@@ -310,8 +333,8 @@ function secaoHeroLugar(
       : htmlBreadcrumbRegiao(lugar.chave, lugar.nome);
   const acoes =
     lugar.tipo === "estado"
-      ? htmlAcoesRapidasEstado(lugar.chave, lugar.nome)
-      : htmlAcoesRapidasRegiao(lugar.chave, lugar.nome);
+      ? htmlAcoesRapidasEstado(lugar.chave, lugar.nome, extrasAcoes)
+      : htmlAcoesRapidasRegiao(lugar.chave, lugar.nome, extrasAcoes);
   const meta =
     `<p class="municipio-sub mun-hero-meta">` +
     `<span class="sub-info">${formatarInteiro(agregado.municipios)} municípios` +
@@ -321,13 +344,12 @@ function secaoHeroLugar(
     `<span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))} (SENATRAN)</span>` +
     `</p>`;
   return (
-    `<header class="municipio-cabecalho mun-hero">` +
+    `<header class="municipio-cabecalho mun-hero lug-hero">` +
     breadcrumb +
     `<h1 class="municipio-titulo">${esc(titulo)}</h1>` +
     meta +
     htmlKpisTerritorio(agregado, brasil, dados.frota.colunas, tipos) +
     acoes +
-    acoesSecundarias +
     htmlNavSecoesTerritorio(lugar.tipo === "estado" ? "estado" : "regiao") +
     (lugar.tipo === "estado" || lugar.tipo === "regiao"
       ? htmlNavPillsTerritorio(
@@ -454,9 +476,7 @@ function secaoVisaoGeralLugar(c: Contexto): string {
     calcularBenchmarkMotorizacaoTerritorio(dados, escopoBench, lugar.chave),
   );
 
-  return (
-    `<div id="lug-visao" class="mun-secao-alvo">` +
-    `<h2 class="mun-secao-titulo">Visão geral</h2>` +
+  const corpo =
     benchHtml +
     `<dl class="resumo resumo-lugar">` +
     cartao(
@@ -482,9 +502,12 @@ function secaoVisaoGeralLugar(c: Contexto): string {
       lugar.tipo === "regiao" ? `${lugar.ufs.length} estados` : "",
     ) +
     `</dl>` +
-    `<div class="lug-resumo-texto" data-resumo><ul class="destaques">${frasesResumo(c, null).join("")}</ul></div>` +
-    `</div>`
-  );
+    `<div class="lug-resumo-texto" data-resumo><ul class="destaques">${frasesResumo(c, null).join("")}</ul></div>`;
+
+  const resumoPainel =
+    `${formatarInteiro(a.municipios)} municípios` +
+    (partPop === null ? "" : ` · ${pctTxt(partPop)} do Brasil`);
+  return painelLugar("lug-visao", "Visão geral", resumoPainel, corpo, false);
 }
 
 function frase(html: string): string {
@@ -733,8 +756,9 @@ function secaoTipos(c: Contexto): string {
     c.agregado.colunas,
   );
   const escopoComp = lugar.tipo === "estado" ? "estado" : "regiao";
+  // Composição permanece aberta de imediato (uma das 2 seções principais).
   return (
-    `<section id="lug-tipos" class="secao mun-secao-alvo" data-lug-tipos-secao>` +
+    `<section id="lug-tipos" class="secao mun-secao-alvo lug-secao-aberta" data-lug-tipos-secao>` +
     `<div class="mm-subcabecalho"><h2>Tipos de veículo</h2>${botaoCsvTabela("data-lug-tipos-csv")}</div>` +
     renderizarComposicaoTerritorio(
       valores,
@@ -1487,7 +1511,7 @@ function secaoMunicipios(c: Contexto): string {
   const top = topMunicipios(a.lista, "total", 10);
   if (lugar.tipo === "estado" && lugar.chave === "DF") {
     return (
-      `<div id="lug-municipios" class="mun-secao-alvo">` +
+      `<div id="lug-municipios" class="mun-secao-alvo lug-secao-aberta">` +
       `<h2 class="mun-secao-titulo">Municípios</h2>` +
       secaoOutrosEstadosDaRegiao(c) +
       secaoEstadosFrotaParecida(c) +
@@ -1506,8 +1530,9 @@ function secaoMunicipios(c: Contexto): string {
   const listaCompleta = `<div class="lug-lista-municipios" data-lista-municipios></div>`;
   const tituloSecao =
     lugar.tipo === "regiao" ? "Municípios / Estados" : "Municípios";
+  // Seção principal permanece aberta (top municípios / estados da região).
   return (
-    `<div id="lug-municipios" class="mun-secao-alvo">` +
+    `<div id="lug-municipios" class="mun-secao-alvo lug-secao-aberta">` +
     `<h2 class="mun-secao-titulo">${tituloSecao}</h2>` +
     (lugar.tipo === "estado"
       ? secaoOutrosEstadosDaRegiao(c) + secaoEstadosFrotaParecida(c)
@@ -2702,6 +2727,33 @@ async function preencherHistorico(
 
 // ---------- página ----------
 
+/**
+ * Na impressão, abre os painéis `<details>` para o conteúdo útil sair no
+ * papel/PDF; restaura o estado depois. Liga uma vez por container.
+ */
+function ligarPaineisImpressaoLugar(container: HTMLElement): void {
+  if (container.dataset.lugPrintLigado === "1") return;
+  container.dataset.lugPrintLigado = "1";
+  const abrir = () => {
+    for (const d of container.querySelectorAll<HTMLDetailsElement>(
+      "details.lug-painel",
+    )) {
+      d.dataset.lugPrintOpen = d.open ? "1" : "0";
+      d.open = true;
+    }
+  };
+  const restaurar = () => {
+    for (const d of container.querySelectorAll<HTMLDetailsElement>(
+      "details.lug-painel",
+    )) {
+      if (d.dataset.lugPrintOpen === "0") d.open = false;
+      delete d.dataset.lugPrintOpen;
+    }
+  };
+  window.addEventListener("beforeprint", abrir);
+  window.addEventListener("afterprint", restaurar);
+}
+
 function fontes(dados: Dados): string {
   const { meta } = dados;
   const publicado = meta.senatran.modificado_em
@@ -2787,24 +2839,47 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     lugar.tipo === "regiao" && temRegioesParaSortear(REGIOES.length)
       ? `<button type="button" class="copiar-link" data-lug-outra-regiao title="Abrir outra região aleatória do Brasil">Outra região</button>`
       : "";
-  const acoesSecundarias =
-    `<p class="mun-acoes-secundarias">` +
-    `${linkExtra} · ${linkDestaques} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}` +
-    (botaoAleatorio ? ` · ${botaoAleatorio}` : "") +
-    (botaoOutroEstado ? ` · ${botaoOutroEstado}` : "") +
-    (botaoOutraRegiao ? ` · ${botaoOutraRegiao}` : "") +
-    `</p>`;
+  const extrasAcoes = [
+    linkExtra,
+    linkDestaques,
+    botaoCopiarLink(),
+    botaoBaixarCsv(),
+    botaoSoBaixarCartao(),
+    botaoCopiarCartao(),
+    botaoImprimir(),
+    botaoAleatorio,
+    botaoOutroEstado,
+    botaoOutraRegiao,
+  ].filter((s) => !!s && s.trim());
   container.innerHTML = comCabecalhoImpressao(
-    secaoHeroLugar(c, titulo, acoesSecundarias) +
+    secaoHeroLugar(c, titulo, extrasAcoes) +
       secaoVisaoGeralLugar(c) +
       secaoTipos(c) +
-      `<div class="lug-perfil" aria-busy="true">` +
-      `<div id="lug-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
-      `<div id="lug-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
-      `</div>` +
-      `<div id="lug-marcas" class="lug-mm mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Marcas e modelos</h2>${renderizarSkeletonLista(6)}</section></div>` +
+      painelLugar(
+        "lug-perfil-painel",
+        "Cor, combustível, ano e potência",
+        "Dimensões SENATRAN",
+        `<div class="lug-perfil" aria-busy="true">` +
+          `<div id="lug-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
+          `<div id="lug-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
+          `</div>`,
+        false,
+      ) +
+      painelLugar(
+        "lug-marcas",
+        "Marcas e modelos",
+        "Ranking interno da frota",
+        `<div class="lug-mm" aria-busy="true"><section class="secao">${renderizarSkeletonLista(6)}</section></div>`,
+        false,
+      ) +
       secaoMunicipios(c) +
-      `<div id="lug-evolucao" class="lug-evolucao mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Evolução</h2>${renderizarSkeletonLista(4)}</section></div>` +
+      painelLugar(
+        "lug-evolucao",
+        "Evolução",
+        "Série histórica da frota",
+        `<div class="lug-evolucao" aria-busy="true"><section class="secao">${renderizarSkeletonLista(4)}</section></div>`,
+        false,
+      ) +
       fontes(dados),
     formatarMes(dados.frota.mes),
   );
@@ -2817,6 +2892,8 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     );
   document.title = tituloPagina(titulo);
   ligarNavSecoesTerritorio(container);
+  ligarMaisAcoesLugar(container);
+  ligarPaineisImpressaoLugar(container);
   container
     .querySelector("[data-lug-municipio-aleatorio]")
     ?.addEventListener("click", () => {

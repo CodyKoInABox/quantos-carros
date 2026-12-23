@@ -8,6 +8,7 @@
 import { hashComparar } from "./comparar";
 import {
   copiarTexto,
+  elementoAcionavelPorAtalho,
   elementoVisivel,
   mostrarAviso,
   TEXTO_FALHOU,
@@ -49,15 +50,16 @@ export function conectarCopiarResumo(
 export function botaoCopiarResumoVisivel(
   doc: Document = document,
 ): HTMLElement | null {
+  let fallback: HTMLElement | null = null;
   for (const botao of doc.querySelectorAll<HTMLElement>(
     "[data-copiar-resumo]",
   )) {
-    if (!elementoVisivel(botao)) continue;
     const desabilitado = (botao as HTMLButtonElement).disabled;
     if (desabilitado) continue;
-    return botao;
+    if (elementoVisivel(botao)) return botao;
+    if (!fallback && elementoAcionavelPorAtalho(botao)) fallback = botao;
   }
-  return null;
+  return fallback;
 }
 
 /**

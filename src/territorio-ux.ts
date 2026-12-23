@@ -180,6 +180,118 @@ function botaoCopiarResumoAcao(): string {
   );
 }
 
+/** Id estável do popover "Mais ações" nas páginas de estado/região. */
+export const ID_MAIS_ACOES_LUGAR = "lug-mais-acoes-menu";
+
+/** Empacota um atalho como item do menu Mais ações. */
+export function itemMaisAcoesLugar(html: string): string {
+  const t = html.trim();
+  return t ? `<div class="lug-mais-acoes-item">${t}</div>` : "";
+}
+
+/**
+ * Menu overflow das páginas de estado/região. Usa Popover API (Esc + clique
+ * fora nativos); ver {@link ligarMaisAcoesLugar} para fallback e aria.
+ */
+export function htmlMaisAcoesLugar(itens: readonly string[]): string {
+  const corpo = itens.map(itemMaisAcoesLugar).filter(Boolean).join("");
+  if (!corpo) return "";
+  return (
+    `<div class="lug-mais-acoes">` +
+    `<button type="button" class="mun-acao lug-mais-acoes-btn" ` +
+    `popovertarget="${ID_MAIS_ACOES_LUGAR}" aria-expanded="false" ` +
+    `aria-controls="${ID_MAIS_ACOES_LUGAR}" data-lug-mais-acoes-btn>` +
+    `Mais ações</button>` +
+    `<div id="${ID_MAIS_ACOES_LUGAR}" popover="auto" class="lug-mais-acoes-menu" ` +
+    `data-lug-mais-acoes role="group" aria-label="Mais ações">` +
+    corpo +
+    `</div></div>`
+  );
+}
+
+/**
+ * Liga o menu Mais ações: sincroniza `aria-expanded`, posiciona o popover
+ * perto do botão quando não há anchor positioning, e oferece fallback sem
+ * Popover API (toggle + Escape + clique fora).
+ */
+export function ligarMaisAcoesLugar(container: HTMLElement): void {
+  const btn = container.querySelector<HTMLButtonElement>(
+    "[data-lug-mais-acoes-btn]",
+  );
+  const menu = container.querySelector<HTMLElement>("[data-lug-mais-acoes]");
+  if (!btn || !menu) return;
+
+  const sincronizarAria = (aberto: boolean) => {
+    btn.setAttribute("aria-expanded", aberto ? "true" : "false");
+  };
+
+  const posicionarPertoDoBotao = () => {
+    if (
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("anchor-name", "--qc-mais")
+    ) {
+      return;
+    }
+    const r = btn.getBoundingClientRect();
+    const mw = menu.offsetWidth || 220;
+    const mh = menu.offsetHeight || 160;
+    const top = Math.min(r.bottom + 6, window.innerHeight - mh - 8);
+    const left = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8);
+    menu.style.position = "fixed";
+    menu.style.margin = "0";
+    menu.style.inset = "auto";
+    menu.style.top = `${Math.max(8, top)}px`;
+    menu.style.left = `${left}px`;
+  };
+
+  const temPopover =
+    typeof (menu as HTMLElement & { showPopover?: () => void }).showPopover ===
+    "function";
+
+  if (temPopover) {
+    menu.addEventListener("toggle", (ev) => {
+      const aberto =
+        "newState" in ev
+          ? (ev as ToggleEvent).newState === "open"
+          : menu.matches(":popover-open");
+      sincronizarAria(aberto);
+      if (aberto) posicionarPertoDoBotao();
+    });
+    return;
+  }
+
+  // Fallback sem Popover API.
+  menu.hidden = true;
+  btn.removeAttribute("popovertarget");
+  const fechar = () => {
+    menu.hidden = true;
+    sincronizarAria(false);
+  };
+  const abrir = () => {
+    menu.hidden = false;
+    sincronizarAria(true);
+    posicionarPertoDoBotao();
+  };
+  btn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (menu.hidden) abrir();
+    else fechar();
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (menu.hidden) return;
+    const t = ev.target as Node | null;
+    if (t && (menu.contains(t) || btn.contains(t))) return;
+    fechar();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || menu.hidden) return;
+    fechar();
+    btn.focus();
+  });
+}
+
 /** Ações rápidas do Brasil. */
 export function htmlAcoesRapidasBrasil(): string {
   return (
@@ -193,53 +305,82 @@ export function htmlAcoesRapidasBrasil(): string {
   );
 }
 
-/** Ações rápidas do estado. */
-export function htmlAcoesRapidasEstado(uf: string, nome = ""): string {
+/**
+ * Ações do estado: 2 primárias visíveis + overflow "Mais ações".
+ * `extras` entram no menu (compartilhar, CSV, imprimir, atalhos, etc.).
+ */
+export function htmlAcoesRapidasEstado(
+  uf: string,
+  nome = "",
+  extras: readonly string[] = [],
+): string {
   const fav = criarBotaoFavorito(
     itemFavoritoEstado(uf, nome || uf),
     undefined,
     {
-      classeExtra: "mun-acao",
+      classeExtra: "lug-mais-acoes-ctrl",
     },
   );
   const ufNorm = uf.trim().toUpperCase();
+  const rotuloLugar = nome || ufNorm;
+  const secundarias = [
+    `<a class="lug-mais-acoes-ctrl" href="${esc(hashCompararEstados([ufNorm]))}">Comparar</a>`,
+    `<a class="lug-mais-acoes-ctrl" href="${esc(hashExclusivosUf(ufNorm))}">Carros exclusivos em ${esc(ufNorm)}</a>`,
+    fav,
+    botaoCopiarResumo().replace(
+      'class="copiar-link"',
+      'class="copiar-link lug-mais-acoes-ctrl"',
+    ),
+    botaoCartaoImagem(
+      "copiar-link lug-mais-acoes-ctrl cartao-imagem",
+      TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
+      esc(`Baixar cartão PNG 1200×630 de ${rotuloLugar}`),
+    ),
+    ...extras,
+  ];
   return (
     `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
     `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "uf", uf: ufNorm }))}">Ver no mapa</a>` +
     `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaEstado(ufNorm))}">Pesquisar neste local</a>` +
-    `<a class="mun-acao" href="${esc(hashExclusivosUf(ufNorm))}">Carros exclusivos em ${esc(ufNorm)}</a>` +
-    `<a class="mun-acao" href="${esc(hashCompararEstados([ufNorm]))}">Comparar</a>` +
-    fav +
-    botaoCopiarResumoAcao() +
-    botaoCartaoImagem(
-      "copiar-link mun-acao cartao-imagem",
-      TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
-      esc(`Baixar cartão PNG 1200×630 de ${nome || ufNorm}`),
-    ) +
+    htmlMaisAcoesLugar(secundarias) +
     `</div>`
   );
 }
 
-/** Ações rápidas da região. */
-export function htmlAcoesRapidasRegiao(slug: string, nome = ""): string {
+/**
+ * Ações da região: 2 primárias visíveis + overflow "Mais ações".
+ * `extras` entram no menu (compartilhar, CSV, imprimir, atalhos, etc.).
+ */
+export function htmlAcoesRapidasRegiao(
+  slug: string,
+  nome = "",
+  extras: readonly string[] = [],
+): string {
   const fav = criarBotaoFavorito(
     itemFavoritoRegiao(slug, nome || slug),
     undefined,
-    { classeExtra: "mun-acao" },
+    { classeExtra: "lug-mais-acoes-ctrl" },
   );
   const rotuloLugar = nome || slug;
+  const secundarias = [
+    `<a class="lug-mais-acoes-ctrl" href="${esc(hashCompararRegioes([slug]))}">Comparar</a>`,
+    fav,
+    botaoCopiarResumo().replace(
+      'class="copiar-link"',
+      'class="copiar-link lug-mais-acoes-ctrl"',
+    ),
+    botaoCartaoImagem(
+      "copiar-link lug-mais-acoes-ctrl cartao-imagem",
+      TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
+      esc(`Baixar cartão PNG 1200×630 da Região ${rotuloLugar}`),
+    ),
+    ...extras,
+  ];
   return (
     `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
     `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "regiao", slug }))}">Ver no mapa</a>` +
     `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaRegiao(slug))}">Pesquisar neste local</a>` +
-    `<a class="mun-acao" href="${esc(hashCompararRegioes([slug]))}">Comparar</a>` +
-    fav +
-    botaoCopiarResumoAcao() +
-    botaoCartaoImagem(
-      "copiar-link mun-acao cartao-imagem",
-      TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
-      esc(`Baixar cartão PNG 1200×630 da Região ${rotuloLugar}`),
-    ) +
+    htmlMaisAcoesLugar(secundarias) +
     `</div>`
   );
 }
@@ -272,8 +413,18 @@ export function opcoesScrollSecaoTerritorio(
   };
 }
 
+/** Abre um `<details>` se o nó for um (sem depender de HTMLDetailsElement no ambiente de teste). */
+function abrirDetailsSeHouver(el: Element | null): void {
+  if (!el) return;
+  const tag = (el as HTMLElement).tagName;
+  if (typeof tag === "string" && tag.toUpperCase() === "DETAILS") {
+    (el as HTMLDetailsElement).open = true;
+  }
+}
+
 /**
  * Rola até a seção sem alterar `location.hash`. Devolve true se o alvo existia.
+ * Abre `<details>` ancestrais (divulgação progressiva em estado/região).
  */
 export function rolarParaSecaoTerritorio(
   container: ParentNode,
@@ -283,6 +434,12 @@ export function rolarParaSecaoTerritorio(
   if (!PREFIXO_SECAO.test(id)) return false;
   const alvo = container.querySelector<HTMLElement>("#" + id);
   if (!alvo) return false;
+  abrirDetailsSeHouver(alvo);
+  let ancestral: HTMLElement | null = alvo.parentElement;
+  while (ancestral && ancestral !== container) {
+    abrirDetailsSeHouver(ancestral);
+    ancestral = ancestral.parentElement;
+  }
   alvo.scrollIntoView(opcoesScrollSecaoTerritorio(preferReducedMotion));
   return true;
 }
