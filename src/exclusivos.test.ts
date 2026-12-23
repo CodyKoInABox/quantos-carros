@@ -12,7 +12,9 @@ import {
   buscarCatalogoExclusivo,
   buscarCatalogoExclusivoDeChave,
   chipsCategoriaExclusivos,
+  chipsRaridadeExclusivos,
   compararExclusivosCidades,
+  filtrandoListagemExclusivos,
   composicaoCategoriasExclusivas,
   composicaoPaisesExclusivos,
   LIMITE_MODELOS_EXPANDIDO,
@@ -4907,6 +4909,26 @@ describe("filtros avançados de exclusivos (região/UF/cidade/raridade/detalhe)"
       true,
     );
 
+    const de2a5 = filtrarOrdenarExclusivos(carros, {
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      faixaRaridade: "de2a5",
+    });
+    expect(de2a5.marcas.every((m) => m.total >= 2 && m.total <= 5)).toBe(true);
+    expect(de2a5.marcas.every((m) => m.categoria !== "motos-exclusivas")).toBe(
+      true,
+    );
+
+    const de6a10 = filtrarOrdenarExclusivos(carros, {
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      faixaRaridade: "de6a10",
+    });
+    expect(de6a10.marcas.every((m) => m.total >= 6 && m.total <= 10)).toBe(
+      true,
+    );
+    expect(de6a10.marcas.every((m) => m.categoria !== "motos-exclusivas")).toBe(
+      true,
+    );
+
     const motos = montarExclusivos(indice, "motos-exclusivas");
     const motosAte20 = filtrarOrdenarExclusivos(motos, {
       ordem: ESTADO_EXCLUSIVOS_PADRAO.ordem,
@@ -4919,6 +4941,103 @@ describe("filtros avançados de exclusivos (região/UF/cidade/raridade/detalhe)"
       motosAte20.marcas.every((m) => m.categoria === "motos-exclusivas"),
     ).toBe(true);
     expect(motosAte20.marcas.every((m) => m.total <= 20)).toBe(true);
+
+    // Busca na aba motos não traz carros; faixa na aba carros não traz motos.
+    const buscaMoto = filtrarOrdenarExclusivos(motos, {
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      busca: "ferrari",
+    });
+    expect(buscaMoto.marcas).toEqual([]);
+    expect(unicos.marcas.some((m) => m.slug === "ducati")).toBe(false);
+  });
+
+  it("lê/serializa chips de2a5 e de6a10 (+ aliases 2a5/6a10)", () => {
+    expect(lerEstadoExclusivos("#/exclusivos?raridade=de2a5")).toMatchObject({
+      faixaRaridade: "de2a5",
+    });
+    expect(lerEstadoExclusivos("#/exclusivos?raridade=2a5")).toMatchObject({
+      faixaRaridade: "de2a5",
+    });
+    expect(lerEstadoExclusivos("#/exclusivos?raridade=de6a10")).toMatchObject({
+      faixaRaridade: "de6a10",
+    });
+    expect(lerEstadoExclusivos("#/exclusivos?raridade=6a10")).toMatchObject({
+      faixaRaridade: "de6a10",
+    });
+    expect(
+      hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        faixaRaridade: "de2a5",
+      }),
+    ).toBe("#/exclusivos?raridade=de2a5");
+    expect(
+      hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria: "motos-exclusivas",
+        faixaRaridade: "de6a10",
+      }),
+    ).toBe("#/exclusivos?cat=motos-exclusivas&raridade=de6a10");
+  });
+
+  it("chipsRaridadeExclusivos preservam a aba e marcam o ativo", () => {
+    const carros = chipsRaridadeExclusivos({
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      faixaRaridade: "unico",
+    });
+    expect(carros.map((c) => c.id)).toEqual([
+      "todos",
+      "unico",
+      "de2a5",
+      "de6a10",
+    ]);
+    expect(carros.find((c) => c.id === "unico")?.ativo).toBe(true);
+    expect(carros.find((c) => c.id === "todos")?.ativo).toBe(false);
+    expect(carros.every((c) => !c.href.includes("motos"))).toBe(true);
+
+    const motos = chipsRaridadeExclusivos({
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      categoria: "motos-exclusivas",
+      faixaRaridade: "de2a5",
+      busca: "ducati",
+    });
+    expect(motos.find((c) => c.id === "de2a5")?.ativo).toBe(true);
+    expect(motos.find((c) => c.id === "todos")?.href).toBe(
+      "#/exclusivos?cat=motos-exclusivas&q=ducati",
+    );
+    expect(motos.find((c) => c.id === "unico")?.href).toContain(
+      "cat=motos-exclusivas",
+    );
+    expect(motos.find((c) => c.id === "unico")?.href).toContain("q=ducati");
+  });
+
+  it("filtrandoListagemExclusivos cobre busca e raridade; estado vazio", () => {
+    expect(filtrandoListagemExclusivos(ESTADO_EXCLUSIVOS_PADRAO)).toBe(false);
+    expect(
+      filtrandoListagemExclusivos({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        busca: "ferrari",
+      }),
+    ).toBe(true);
+    expect(
+      filtrandoListagemExclusivos({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        faixaRaridade: "unico",
+      }),
+    ).toBe(true);
+
+    const carros = montarExclusivos(indice, "todas");
+    const vazio = filtrarOrdenarExclusivos(carros, {
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      busca: "xyzzy-inexistente",
+      faixaRaridade: "unico",
+    });
+    expect(vazio.marcas).toEqual([]);
+    expect(
+      textoContagemMarcasExclusivos(0, carros.marcas.length, true),
+    ).toMatch(/Nenhuma marca corresponde/);
+    expect(vazio.marcas.every((m) => m.categoria !== "motos-exclusivas")).toBe(
+      true,
+    );
   });
 
   it("ordena por cidades quando qtdCidades está preenchida", () => {
