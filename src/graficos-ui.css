@@ -1,0 +1,354 @@
+/**
+ * Estilos isolados dos gráficos SVG interativos (evolução, comparação)
+ * e da barra de composição. Importado por `grafico-interativo.ts` para
+ * não misturar com o restante de `style.css`.
+ *
+ * Tokens de cor vêm de `:root` / `[data-tema="escuro"]` (WCAG AA).
+ */
+
+/* —— Container / SVG —— */
+.ev-grafico,
+.cmp-grafico {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  isolation: isolate;
+}
+
+.ev-svg,
+.cmp-svg,
+.br-svg,
+.lug-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  overflow: visible;
+}
+
+.ev-svg:focus-visible,
+.cmp-svg:focus-visible,
+.br-svg:focus-visible,
+.lug-svg:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco));
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* —— Grade e eixos —— */
+.ev-grade {
+  stroke: var(--cor-linha);
+  stroke-width: 1;
+  stroke-opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
+
+:root[data-tema="escuro"] .ev-grade {
+  stroke-opacity: 0.45;
+}
+
+.ev-rotulo-y,
+.ev-rotulo-x {
+  fill: var(--cor-texto-suave);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+@media (max-width: 420px) {
+  .ev-rotulo-y,
+  .ev-rotulo-x {
+    font-size: 9.5px;
+  }
+}
+
+/* —— Curva / área / pontos —— */
+.ev-area {
+  fill: color-mix(in srgb, var(--cor-acento) 18%, transparent);
+  fill-opacity: 1;
+  pointer-events: none;
+}
+
+:root[data-tema="escuro"] .ev-area {
+  fill: color-mix(in srgb, var(--cor-acento) 26%, transparent);
+}
+
+.ev-area[fill^="url("] {
+  /* Gradiente injetado por JS: opacidade nos stops. */
+  fill-opacity: 1;
+}
+
+.ev-linha,
+.cmp-linha {
+  fill: none;
+  stroke: var(--cor-acento);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ev-ponto,
+.cmp-ponto {
+  fill: var(--cor-fundo);
+  stroke: var(--cor-acento);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  transition:
+    fill 0.12s ease,
+    stroke 0.12s ease,
+    stroke-width 0.12s ease;
+}
+
+/* Anel sutil no ponto ativo (halo atrás do preenchimento). */
+.ev-ponto.ativo,
+.cmp-ponto.ativo {
+  fill: var(--cor-acento);
+  stroke: color-mix(in srgb, var(--cor-acento) 32%, transparent);
+  stroke-width: 9;
+  paint-order: stroke fill;
+}
+
+.ev-guia {
+  stroke: color-mix(in srgb, var(--cor-borda-forte) 70%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 2.5 3.5;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.ev-alvo {
+  fill: transparent;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+/* —— Tooltip flutuante —— */
+.ev-dica {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  box-sizing: border-box;
+  max-width: min(17.5rem, calc(100% - 8px));
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm, 6px);
+  background: var(--cor-painel, var(--cor-fundo));
+  color: var(--cor-texto);
+  box-shadow: var(--sombra-suave, 0 2px 8px var(--cor-sombra));
+  font-size: 0.8rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  transition:
+    opacity 0.14s ease,
+    left 0.1s ease,
+    top 0.1s ease;
+}
+
+.ev-dica[hidden] {
+  display: none !important;
+}
+
+.ev-dica strong {
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.ev-dica .ev-var.sobe {
+  color: var(--cor-positivo);
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-dica .ev-var.desce {
+  color: var(--cor-negativo);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+  .ev-dica {
+    max-width: calc(100% - 8px);
+    font-size: 0.78rem;
+    padding: 0.35rem 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-dica,
+  .ev-ponto,
+  .cmp-ponto,
+  .ev-janela-pilula {
+    transition: none;
+  }
+}
+
+/* —— Janela temporal —— */
+.ev-janela {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0 0 0.5rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ev-janela-pilulas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ev-janela-pilula {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 40px;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md, 10px);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.ev-janela-pilula:hover {
+  border-color: var(--cor-acento);
+  color: var(--cor-acento);
+  background: var(--cor-realce);
+}
+
+/* --cor-link no realce: contraste AA em claro e escuro. */
+.ev-janela-pilula[aria-pressed="true"] {
+  background: var(--cor-realce);
+  border-color: var(--cor-link);
+  color: var(--cor-link);
+  font-weight: 650;
+}
+
+.ev-janela-pilula[aria-pressed="true"]:hover {
+  color: var(--cor-link);
+}
+
+.ev-janela-pilula:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco));
+  outline-offset: 2px;
+}
+
+.ev-janela-resumo {
+  margin: 0;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ev-janela-resumo .ev-var.sobe {
+  color: var(--cor-positivo);
+}
+
+.ev-janela-resumo .ev-var.desce {
+  color: var(--cor-negativo);
+}
+
+@media (max-width: 600px) {
+  .ev-janela-pilula {
+    min-height: 44px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* —— Variações (sobe/desce) —— */
+.ev-var.sobe {
+  color: var(--cor-positivo);
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-var.desce {
+  color: var(--cor-negativo);
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— Barras de composição (HTML) —— */
+.composicao-barra {
+  display: flex;
+  gap: 1px;
+  height: 12px;
+  margin: 0 0 0.55rem;
+  border-radius: var(--raio-sm, 6px);
+  overflow: hidden;
+  background: var(--cor-superficie-2);
+}
+
+.composicao-legenda {
+  font-variant-numeric: tabular-nums;
+}
+
+.composicao-pct,
+.composicao-qtd,
+.composicao-cmp-total {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+  .composicao-barra {
+    height: 10px;
+  }
+}
+
+/* —— Impressão: só a curva e eixos —— */
+@media print {
+  .ev-dica,
+  .ev-guia,
+  .ev-janela-pilulas,
+  .ev-alvo {
+    display: none !important;
+  }
+
+  .ev-ponto.ativo,
+  .cmp-ponto.ativo {
+    fill: var(--cor-acento);
+    stroke: var(--cor-acento);
+    stroke-width: 2;
+  }
+
+  .ev-area {
+    fill: color-mix(in srgb, var(--cor-acento) 12%, transparent) !important;
+  }
+
+  .ev-grade {
+    stroke-opacity: 0.35;
+  }
+
+  .ev-svg,
+  .cmp-svg,
+  .br-svg,
+  .lug-svg,
+  .ev-grafico,
+  .cmp-grafico {
+    break-inside: avoid;
+    max-width: 100%;
+  }
+}
