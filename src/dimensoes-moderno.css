@@ -73,6 +73,10 @@
   font-feature-settings: "tnum" 1;
 }
 
+/*
+ * Desktop ~1280: cabe em ~950px do .tabela-rolagem sem scroll horizontal.
+ * Colunas densas (mapa + Pesquisar) pedem padding/barra compactos.
+ */
 .dim-cidade .tabela-dim th,
 .dim-cidade .tabela-dim td,
 .dim-anos .tabela th,
@@ -84,6 +88,7 @@
 #br-ano-potencia .tabela-dim th,
 #br-ano-potencia .tabela-dim td {
   vertical-align: middle;
+  padding: 0.28rem 0.28rem;
 }
 
 .dim-cidade .tabela-dim tbody th,
@@ -100,9 +105,29 @@
 .lug-perfil .barra-celula,
 #br-cor-combustivel .barra-celula,
 #br-ano-potencia .barra-celula {
-  width: 18%;
-  min-width: 4.5rem;
+  width: 12%;
+  min-width: 3rem;
+  max-width: 5rem;
   vertical-align: middle;
+  padding-inline: 0.2rem 0.28rem;
+}
+
+.dim-cidade .tabela-dim th.num,
+.dim-cidade .tabela-dim td.num,
+.lug-perfil .tabela-dim th.num,
+.lug-perfil .tabela-dim td.num,
+#br-cor-combustivel .tabela-dim th.num,
+#br-cor-combustivel .tabela-dim td.num,
+#br-ano-potencia .tabela-dim th.num,
+#br-ano-potencia .tabela-dim td.num {
+  padding-inline: 0.18rem 0.26rem;
+}
+
+.dim-cidade .dim-explorar-celula,
+.lug-perfil .dim-explorar-celula,
+#br-cor-combustivel .dim-explorar-celula,
+#br-ano-potencia .dim-explorar-celula {
+  padding-inline: 0.12rem 0.2rem;
 }
 
 .dim-cidade .barra-trilha,
@@ -348,6 +373,8 @@ html[data-tema="escuro"] .amostra-cor.amostra-clara {
 .lug-perfil a.dim-explorar,
 #br-cor-combustivel a.dim-explorar,
 #br-ano-potencia a.dim-explorar {
+  padding-inline: 0.1rem;
+  white-space: nowrap;
   color: var(--cor-link);
   text-decoration: none;
   font-weight: 550;
@@ -369,15 +396,24 @@ html[data-tema="escuro"] .amostra-cor.amostra-clara {
   gap: 1.25rem 1.5rem;
 }
 
-/* —— Desktop 1280 —— */
+/* —— Desktop 1280: barra enxuta para caber com mapa + Pesquisar —— */
 @media (min-width: 900px) {
   .dim-cidade .tabela-dim .barra-celula,
   .dim-anos .barra-celula,
   .lug-perfil .tabela-dim .barra-celula,
   #br-cor-combustivel .tabela-dim .barra-celula,
   #br-ano-potencia .tabela-dim .barra-celula {
-    width: 16%;
-    min-width: 5rem;
+    width: 11%;
+    min-width: 2.75rem;
+    max-width: 4.5rem;
+  }
+
+  .dim-cidade .tabela-dim .mapa-celula,
+  .lug-perfil .tabela-dim .mapa-celula,
+  #br-cor-combustivel .tabela-dim .mapa-celula,
+  #br-ano-potencia .tabela-dim .mapa-celula {
+    padding-inline: 0.15rem 0.22rem;
+    font-size: 0.82rem;
   }
 }
 
