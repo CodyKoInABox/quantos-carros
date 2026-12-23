@@ -1,5 +1,6 @@
 import "./style.css";
 import "./auditoria-visual-r4.css";
+import "./design-system.css";
 
 import { carregarDados, valoresPorCodigo } from "./dados";
 import type { Dados, MunicipioFeature } from "./dados";
@@ -475,8 +476,6 @@ async function iniciar(): Promise<void> {
     const dados = await carregarDados();
     // Dataset JSON-LD: temporalCoverage = competência real do meta.json.
     aplicarCompetenciaDataset(dados.meta.mes_referencia);
-    el("mes-referencia").textContent =
-      `Dados de ${formatarMes(dados.meta.mes_referencia)}`;
     montarRodape(dados);
     criarBusca(
       el("busca"),
@@ -1557,18 +1556,9 @@ async function iniciar(): Promise<void> {
       ltCaixa.hidden = !disp;
       if (!disp) {
         pararAnimacao();
-        el("mes-referencia").textContent =
-          `Dados de ${formatarMes(dados.meta.mes_referencia)}`;
         return;
       }
       ltCaixa.classList.toggle("ativo", periodo.modo !== "atual");
-      const ultimoMes = mesesLT[mesesLT.length - 1];
-      el("mes-referencia").textContent =
-        periodo.modo === "mes"
-          ? `Dados de ${formatarMes(periodo.mes)}`
-          : periodo.modo === "crescimento" && ultimoMes
-            ? `Crescimento de ${formatarMes(periodo.de)} a ${formatarMes(ultimoMes)}`
-            : `Dados de ${formatarMes(dados.meta.mes_referencia)}`;
       if (mesesLT.length === 0) {
         if (periodo.modo !== "atual" || ltCaixa.open)
           void prepararLinhaTempo().then(sincronizarLinhaTempo, () => {});
