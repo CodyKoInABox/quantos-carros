@@ -290,10 +290,7 @@ a.rm-acao-primaria.mun-acao-destaque:focus-visible {
 }
 
 .rmm > .rm-barra > .abas-ranking-segmento .aba-ranking.aba-ativa,
-.rmm
-  > .rm-barra
-  > .abas-ranking-segmento
-  .aba-ranking[aria-current="page"] {
+.rmm > .rm-barra > .abas-ranking-segmento .aba-ranking[aria-current="page"] {
   background: color-mix(in oklab, var(--cor-acento) 14%, var(--cor-fundo));
   color: var(--cor-texto);
   font-weight: 700;
