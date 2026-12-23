@@ -3,7 +3,9 @@
  * Prévia interpretada + autocompletar cidades/UFs/regiões/marcas/dimensões.
  */
 
+import "./pesquisa-ux-moderno.css";
 import { normalizar } from "./busca";
+import { esc } from "./html";
 import {
   catalogoPadraoParser,
   filtrosParserTemConteudo,
@@ -22,6 +24,8 @@ const MARCAS_BLOQUEADAS = new Set([
   "sem-informacao",
   "sem-modelo",
 ]);
+
+const RE_SEM_MODELO = /sem modelo informado/i;
 
 export type TipoSugestaoPesquisa = "aplicar" | "completar";
 
@@ -49,6 +53,11 @@ export interface CtxRotulosSugestao {
     eixos?: Record<string, string>;
     restricao?: Record<string, string>;
   };
+  /**
+   * Quando `true` (`?com_modelo=1`), reforça a exclusão de
+   * “Sem modelo informado” nas sugestões.
+   */
+  comModelo?: boolean;
 }
 
 function rotuloAno(v: number | FaixaAnoParser): string {
@@ -460,8 +469,21 @@ export function gerarSugestoesPesquisa(
   for (const c of cands) {
     if (out.length >= limite) break;
     if (vistos.has(c.id)) continue;
-    // Não sugerir "Sem modelo informado"
-    if (/sem modelo informado/i.test(c.rotulo)) continue;
+    // Nunca sugerir "Sem modelo informado" (também com ?com_modelo=1).
+    if (RE_SEM_MODELO.test(c.rotulo) || RE_SEM_MODELO.test(c.texto)) continue;
+    if (
+      c.filtros.modelo &&
+      /sem-modelo|sem-informacao/i.test(c.filtros.modelo)
+    ) {
+      continue;
+    }
+    if (
+      ctx.comModelo &&
+      c.filtros.marca &&
+      MARCAS_BLOQUEADAS.has(c.filtros.marca)
+    ) {
+      continue;
+    }
     vistos.add(c.id);
     out.push({
       id: c.id,
@@ -472,5 +494,64 @@ export function gerarSugestoesPesquisa(
     });
   }
 
-  return out.slice(0, limite);
+  return out.filter((s) => !RE_SEM_MODELO.test(s.rotulo)).slice(0, limite);
+}
+
+/**
+ * Separa o rótulo em tipo discreto + texto principal
+ * (ex.: "Aplicar: Curitiba" → { tipo: "Aplicar", rotulo: "Curitiba" }).
+ */
+export function partesSugestaoPesquisa(s: SugestaoPesquisa): {
+  tipo: string;
+  rotulo: string;
+} {
+  if (s.tipo === "aplicar") {
+    const r = s.rotulo.replace(/^Aplicar:\s*/i, "").trim();
+    return { tipo: "Aplicar", rotulo: r || s.rotulo };
+  }
+  const i = s.rotulo.indexOf(": ");
+  if (i > 0) {
+    return {
+      tipo: s.rotulo.slice(0, i).trim(),
+      rotulo: s.rotulo.slice(i + 2).trim() || s.rotulo,
+    };
+  }
+  return { tipo: "Sugestão", rotulo: s.rotulo };
+}
+
+/**
+ * Markup das opções do listbox de sugestões (combobox da busca rápida).
+ * Inclui `aria-selected` e hierarquia discreta tipo/rótulo.
+ */
+export function htmlListaSugestoesPesquisa(
+  sugestoes: readonly SugestaoPesquisa[],
+  ativo = -1,
+): string {
+  return sugestoes
+    .map((s, i) => {
+      const id = "pq-sug-" + i;
+      const selecionada = i === ativo;
+      const partes = partesSugestaoPesquisa(s);
+      return (
+        '<div class="pq-sugestao' +
+        (selecionada ? " ativa" : "") +
+        '" role="option" id="' +
+        id +
+        '" data-pq-sug="' +
+        i +
+        '" aria-selected="' +
+        (selecionada ? "true" : "false") +
+        '" aria-label="' +
+        esc(s.rotulo) +
+        '">' +
+        '<span class="pq-sugestao-tipo">' +
+        esc(partes.tipo) +
+        "</span>" +
+        '<span class="pq-sugestao-rotulo">' +
+        esc(partes.rotulo) +
+        "</span>" +
+        "</div>"
+      );
+    })
+    .join("");
 }
