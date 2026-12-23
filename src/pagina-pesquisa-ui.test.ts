@@ -1,0 +1,69 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const src = readFileSync(
+  new URL("./pagina-pesquisa.ts", import.meta.url),
+  "utf8",
+);
+const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+
+describe("UI progressiva de #/pesquisa", () => {
+  it("hero limpo + busca + filtros essenciais + Mais filtros", () => {
+    expect(src).toContain("pq-hero-titulo");
+    expect(src).toContain(">Pesquisa</h2>");
+    expect(src).toContain('class="pq-essenciais"');
+    expect(src).toContain('id="pq-escopo"');
+    expect(src).toContain('id="pq-tipo"');
+    expect(src).toContain('id="pq-marca"');
+    expect(src).toContain("Mais filtros");
+    expect(src).toContain('id="pq-mais-filtros"');
+    expect(src).toContain("quantidadeFiltrosSecundarios");
+    expect(src).toContain("pq-mais-badge");
+    expect(src).toContain("pq-filtros-topo");
+    // Painel começa fechado (badge + chips bastam); sem open automático.
+    expect(src).not.toMatch(/id="pq-mais-filtros"[^>]*\sopen/);
+  });
+
+  it("mantém todos os controles secundários e com_modelo", () => {
+    for (const id of [
+      "pq-cor",
+      "pq-combustivel",
+      "pq-ano-fab",
+      "pq-ano-mod",
+      "pq-potencia",
+      "pq-especie",
+      "pq-eixos",
+      "pq-restricao",
+      "pq-comparar",
+      "pq-com-modelo",
+      "pq-cidade",
+      "pq-cidade-comparar",
+    ]) {
+      expect(src, id).toContain(`id="${id}"`);
+    }
+    expect(src).toContain("data-pq-minha-cidade");
+    expect(src).toContain("Ignorar “Sem modelo informado”");
+  });
+
+  it("agrupa ações secundárias em Exportar / Ações", () => {
+    expect(src).toContain("Exportar / Ações");
+    expect(src).toContain("data-pq-mais-acoes");
+    expect(src).toContain("ligarMaisAcoesPesquisa");
+    expect(src).toContain("botaoExportarCsvPesquisa");
+    expect(src.match(/data-pq-copiar-consulta/g)?.length).toBe(2);
+  });
+
+  it("CSS cobre essenciais, mais filtros, atalhos e menu de ações", () => {
+    expect(css).toContain(".pq-essenciais");
+    expect(css).toContain(".pq-mais-filtros");
+    expect(css).toContain(".pq-atalhos-com-resultado");
+    expect(css).toContain(".pq-mais-acoes-menu");
+    expect(css).toContain(".pq-resultado-cabecalho");
+    const print = css.slice(css.indexOf("@media print"));
+    expect(print).toContain(".pq-essenciais");
+    expect(print).toContain(".pq-mais-filtros");
+    expect(print).toContain(".pq-atalhos");
+    expect(print).toContain(".pq-busca-rapida-wrap");
+    expect(print).toContain(".pq-controles");
+  });
+});
