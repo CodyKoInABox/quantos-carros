@@ -60,11 +60,10 @@ describe("foco ao trocar de rota (main.ts)", () => {
   const main = ler("./main.ts");
   it("move o foco para #conteudo-principal só quando a página muda", () => {
     expect(main).toContain("let chavePaginaAnterior: string | null = null;");
-    expect(main).toMatch(
-      /chavePaginaAnterior !== null &&\s*chavePagina !== chavePaginaAnterior/,
-    );
-    expect(main).toContain("conteudoPrincipal.focus({ preventScroll: true });");
-    expect(main).toContain("anunciarTituloRota(metaPorRota(rota).titulo)");
+    expect(main).toContain("aoTrocarPaginaA11y(");
+    expect(main).toContain("chaveAnterior: chavePaginaAnterior");
+    expect(main).toContain("chaveAtual: chavePagina");
+    expect(main).toContain("alvoFoco: conteudoPrincipal");
     expect(main).toContain("chavePaginaAnterior = chavePagina;");
   });
 

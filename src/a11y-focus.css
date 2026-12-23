@@ -1,0 +1,95 @@
+/**
+ * Foco de teclado e skip-link — isolado de style.css.
+ * Tudo invisível para mouse/toque; só aparece com :focus-visible ou leitores de tela.
+ */
+
+/* Skip-link: oculto até foco por teclado (sem display:none). */
+.pular-conteudo {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 1000;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--cor-anel-foco, #d9480f);
+  border-radius: var(--raio-sm, 6px);
+  background: var(--cor-fundo, #ffffff);
+  color: var(--cor-texto, #1f2328);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  box-shadow: 0 0 0 1px var(--cor-borda-forte, #afb8c1);
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    box-shadow 0.15s ease,
+    outline-offset 0.15s ease;
+}
+
+.pular-conteudo:focus-visible {
+  position: fixed;
+  clip-path: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  outline: 2px solid var(--cor-anel-foco, #d9480f);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--cor-anel-foco-halo, #ffffff);
+}
+
+@media (max-width: 480px) {
+  .pular-conteudo:focus-visible {
+    left: 0.5rem;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: auto;
+    max-width: calc(100vw - 1rem);
+    white-space: normal;
+  }
+}
+
+/* Clique com mouse: sem anel residual. */
+:where(a, button, input, select, textarea, summary):focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Anel nítido só no teclado (WCAG AA via tokens de tema). */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--cor-anel-foco, #d9480f);
+  outline-offset: 2px;
+}
+
+:where(input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--cor-anel-foco, #d9480f);
+  outline-offset: 2px;
+}
+
+/* Foco programático em landmarks sem anel permanente no mouse. */
+#conteudo-principal:focus:not(:focus-visible),
+#mapa-area:focus:not(:focus-visible),
+#pagina-municipio:focus:not(:focus-visible) {
+  outline: none;
+}
+
+#conteudo-principal:focus-visible,
+#mapa-area:focus-visible,
+#pagina-municipio:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, #d9480f);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pular-conteudo {
+    transition: none;
+  }
+}
+
+@media print {
+  .pular-conteudo,
+  #qc-anuncio-rota {
+    display: none !important;
+  }
+}
