@@ -1,4 +1,5 @@
 import "./style.css";
+import "./auditoria-visual-r4.css";
 
 import { carregarDados, valoresPorCodigo } from "./dados";
 import type { Dados, MunicipioFeature } from "./dados";
