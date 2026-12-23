@@ -670,11 +670,15 @@ async function iniciar(): Promise<void> {
       sincronizarViewport: () => {},
     };
 
+    /** Resetar visão (Brasil) via controles/atalho 0 — preenchido após definirFoco. */
+    let resetarVisaoBrasil = () => {};
+
     // O MapLibre só é baixado quando o mapa aparece (ver garantirMapa).
     const mapaPreguicoso = criarMapaPreguicoso(() => ({
       container: el("mapa"),
       topo: dados.topo,
       cor: pinturaInicial.cor,
+      aoResetarBrasil: () => resetarVisaoBrasil(),
       aoApontar: (codigo, x, y) => {
         if (toque) return;
         if (codigo === null) {
@@ -914,6 +918,11 @@ async function iniciar(): Promise<void> {
       if (mudou) mostrarFoco(true);
       else sincronizarFocoUI();
     }
+    // Botão/tecla 0: limpa o recorte se houver; senão só reenquadra o Brasil.
+    resetarVisaoBrasil = () => {
+      if (foco !== null) definirFoco(null, true);
+      else mapa.enquadrar(null, 22, !semAnimacao);
+    };
 
     selRecorte.addEventListener("change", () => {
       if (selRecorte.value.startsWith("municipio:")) return;
