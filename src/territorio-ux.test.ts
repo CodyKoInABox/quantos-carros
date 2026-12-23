@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { AgregadoLugar } from "./regiao-estado";
 import { ordenarTipos } from "./selecao";
@@ -17,11 +18,21 @@ import {
   htmlMaisAcoesLugar,
   htmlNavSecoesTerritorio,
   ID_MAIS_ACOES_LUGAR,
+  ligarNavSecoesTerritorio,
+  marcarPillSecaoTerritorio,
   opcoesScrollSecaoTerritorio,
   rolarParaSecaoTerritorio,
   secoesNavTerritorio,
   tipoPredominanteLugar,
 } from "./territorio-ux";
+
+const cssModerno = () =>
+  readFileSync(
+    new URL("./territorio-nav-pills-moderno.css", import.meta.url),
+    "utf8",
+  );
+const moduloUx = () =>
+  readFileSync(new URL("./territorio-ux.ts", import.meta.url), "utf8");
 
 const tipos = ordenarTipos([
   { coluna: "TOTAL", rotulo: "Total" },
@@ -259,9 +270,10 @@ describe("navegação rápida por seções (território)", () => {
     ).toBe("Municípios");
   });
 
-  it("renderiza botões (não âncoras href=#) para não alterar o hash SPA", () => {
+  it("renderiza botões com aria-pressed (não âncoras href=#) para o hash SPA", () => {
     const html = htmlNavSecoesTerritorio("regiao");
     expect(html).toContain('aria-label="Seções desta página"');
+    expect(html).toContain('class="mun-nav-secoes lug-nav-secoes"');
     expect(html).toContain('data-lug-secao="lug-visao"');
     expect(html).toContain('data-lug-secao="lug-tipos"');
     expect(html).toContain('data-lug-secao="lug-cor-combustivel"');
@@ -271,6 +283,95 @@ describe("navegação rápida por seções (território)", () => {
     expect(html).toContain('data-lug-secao="lug-evolucao"');
     expect(html).not.toMatch(/href\s*=\s*["']#lug-/);
     expect(html).toContain('type="button"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html.match(/aria-pressed="false"/g)?.length).toBe(
+      secoesNavTerritorio("regiao").length,
+    );
+    expect(html).not.toContain('aria-current="page"');
+  });
+
+  it("marcarPillSecaoTerritorio liga só a seção pedida com aria-pressed", () => {
+    const attrs = new Map<string, Map<string, string>>();
+    const mk = (id: string) => {
+      const m = new Map<string, string>([["aria-pressed", "false"]]);
+      attrs.set(id, m);
+      return {
+        getAttribute: (n: string) =>
+          n === "data-lug-secao" ? id : (m.get(n) ?? null),
+        setAttribute: (n: string, v: string) => void m.set(n, v),
+      };
+    };
+    const pills = [mk("lug-visao"), mk("lug-tipos"), mk("lug-marcas")];
+    const nav = {
+      querySelectorAll: () => pills,
+    } as unknown as ParentNode;
+
+    marcarPillSecaoTerritorio(nav, "lug-tipos");
+    expect(attrs.get("lug-visao")!.get("aria-pressed")).toBe("false");
+    expect(attrs.get("lug-tipos")!.get("aria-pressed")).toBe("true");
+    expect(attrs.get("lug-marcas")!.get("aria-pressed")).toBe("false");
+  });
+
+  it("ligarNavSecoesTerritorio atualiza aria-pressed e rola até a seção", () => {
+    const hashAntes = "#/estado/sp";
+    const loc = { pathname: "/", search: "", hash: hashAntes };
+    vi.stubGlobal("window", { location: loc });
+
+    const scrollIntoView = vi.fn();
+    const alvo = {
+      id: "lug-tipos",
+      tagName: "DIV",
+      scrollIntoView,
+      parentElement: null,
+    } as unknown as HTMLElement;
+
+    const pressed = new Map<string, string>();
+    const btnTipos = {
+      getAttribute: (n: string) =>
+        n === "data-lug-secao"
+          ? "lug-tipos"
+          : (pressed.get("lug-tipos") ?? "false"),
+      setAttribute: (n: string, v: string) => {
+        if (n === "aria-pressed") pressed.set("lug-tipos", v);
+      },
+      closest: (sel: string) => (sel === "[data-lug-secao]" ? btnTipos : null),
+    };
+    const btnVisao = {
+      getAttribute: (n: string) =>
+        n === "data-lug-secao"
+          ? "lug-visao"
+          : (pressed.get("lug-visao") ?? "false"),
+      setAttribute: (n: string, v: string) => {
+        if (n === "aria-pressed") pressed.set("lug-visao", v);
+      },
+    };
+    pressed.set("lug-tipos", "false");
+    pressed.set("lug-visao", "false");
+
+    let handler: ((ev: { target: unknown }) => void) | null = null;
+    const nav = {
+      addEventListener: (_ev: string, fn: (ev: { target: unknown }) => void) => {
+        handler = fn;
+      },
+      querySelectorAll: () => [btnVisao, btnTipos],
+    };
+    const container = {
+      querySelector: (sel: string) => {
+        if (sel === ".mun-nav-secoes") return nav;
+        if (sel === "#lug-tipos") return alvo;
+        return null;
+      },
+    } as unknown as HTMLElement;
+
+    ligarNavSecoesTerritorio(container);
+    expect(handler).toBeTruthy();
+    handler!({ target: btnTipos });
+
+    expect(pressed.get("lug-tipos")).toBe("true");
+    expect(pressed.get("lug-visao")).toBe("false");
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(loc.hash).toBe(hashAntes);
+    vi.unstubAllGlobals();
   });
 
   it("rolarParaSecaoTerritorio usa scrollIntoView e não muda location.hash", () => {
@@ -328,5 +429,35 @@ describe("navegação rápida por seções (território)", () => {
     ).toBe(true);
     expect(painel.open).toBe(true);
     expect(scrollIntoView).toHaveBeenCalled();
+  });
+});
+
+describe("CSS moderno das pills de seção (territorio-ux)", () => {
+  it("territorio-ux importa o CSS dedicado das pills", () => {
+    expect(moduloUx()).toContain('import "./territorio-nav-pills-moderno.css"');
+  });
+
+  it("cobre aria-pressed, dark, mobile 360, focus-visible, motion e print", () => {
+    const texto = cssModerno();
+    expect(texto).toMatch(
+      /\.lug-nav-secoes \.mun-nav-pill\[aria-pressed="true"\]/,
+    );
+    expect(texto).toMatch(/data-tema="escuro"/);
+    expect(texto).toMatch(
+      /html\[data-tema="escuro"\][\s\S]*?\.mun-nav-pill\[aria-pressed="true"\]/,
+    );
+    expect(texto).toMatch(/@media \(max-width: 360px\)/);
+    expect(texto).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*?\.lug-nav-secoes[\s\S]*?overflow-x:\s*hidden/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-secoes \.mun-nav-pill:focus-visible \{[\s\S]*?outline:\s*2px solid/,
+    );
+    expect(texto).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.lug-nav-secoes \.mun-nav-pill[\s\S]*?transition:\s*none/,
+    );
+    expect(texto).toMatch(
+      /@media print[\s\S]*?\.lug-nav-secoes[\s\S]*?display:\s*none !important/,
+    );
   });
 });
