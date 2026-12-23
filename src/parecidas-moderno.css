@@ -1,0 +1,557 @@
+/**
+ * Polimento visual de Cidades / Regiões parecidas (classes `pp-*` e `rp-*`).
+ * Importado por cidades-parecidas.ts e regioes-parecidas.ts — não editar style.css.
+ */
+
+/* —— Tokens locais —— */
+
+.pp-secao,
+.rp-secao {
+  --pp-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --pp-gap: 0.7rem;
+  --pp-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 78%, transparent);
+  --pp-fundo: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 62%,
+    var(--cor-fundo, #fff)
+  );
+  --pp-trilha: var(--cor-superficie-2, #eaeef2);
+  --pp-barra: var(--cor-barra, #0969da);
+  --pp-texto: var(--cor-texto, #1f2328);
+  --pp-suave: var(--cor-texto-suave, #57606a);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+:root[data-tema="escuro"] .pp-secao,
+:root[data-tema="escuro"] .rp-secao,
+html[data-tema="escuro"] .pp-secao,
+html[data-tema="escuro"] .rp-secao {
+  --pp-borda: color-mix(in oklab, var(--cor-borda, #334155) 88%, transparent);
+  --pp-fundo: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 70%,
+    var(--cor-fundo, #0f172a)
+  );
+  --pp-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #334155) 85%,
+    #0f172a
+  );
+  --pp-barra: #93c5fd;
+  --pp-texto: var(--cor-texto, #e2e8f0);
+  --pp-suave: var(--cor-texto-suave, #a3b1c2);
+}
+
+/* —— Cabeçalho —— */
+
+.pp-secao .pp-cabecalho,
+.rp-secao .pp-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.55rem 1rem;
+  margin-bottom: 0.85rem;
+  min-width: 0;
+}
+
+.pp-secao .pp-titulos,
+.rp-secao .pp-titulos {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.pp-secao .pp-cabecalho h3,
+.rp-secao .pp-cabecalho h3 {
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--pp-texto);
+}
+
+.pp-secao .pp-subtitulo,
+.rp-secao .pp-subtitulo {
+  margin: 0.25rem 0 0;
+  color: var(--pp-suave);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.pp-secao .pp-botao-top2,
+.rp-secao .pp-botao-top2 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 1 auto;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.4rem 0.95rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  border-radius: var(--pp-raio);
+  text-decoration: none;
+  font-weight: 650;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.pp-secao .pp-botao-top2:focus-visible,
+.rp-secao .pp-botao-top2:focus-visible,
+.pp-secao .pp-comparar:focus-visible,
+.rp-secao .pp-comparar:focus-visible,
+.pp-secao .pp-nome:focus-visible,
+.rp-secao .pp-nome:focus-visible,
+.pp-secao .pp-mais > summary:focus-visible,
+.rp-secao .pp-mais > summary:focus-visible,
+.pp-secao .pp-item .btn-favorito:focus-visible {
+  outline: 2px solid var(--cor-foco, #0969da);
+  outline-offset: 2px;
+}
+
+/* —— Lista / cartões —— */
+
+.pp-secao .pp-lista,
+.rp-secao .pp-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.5rem), 1fr));
+  gap: var(--pp-gap);
+  min-width: 0;
+}
+
+.pp-secao .pp-item,
+.rp-secao .pp-item,
+.rp-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--pp-borda);
+  border-radius: var(--pp-raio);
+  background: var(--pp-fundo);
+  box-shadow: none;
+  color: var(--pp-texto);
+}
+
+.pp-secao .pp-principal,
+.rp-secao .pp-principal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  min-width: 0;
+}
+
+.pp-secao .pp-nome-fav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.35rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.pp-secao .pp-nome,
+.rp-secao .pp-nome {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  color: var(--pp-texto);
+  text-decoration: none;
+}
+
+.pp-secao .pp-nome:hover,
+.rp-secao .pp-nome:hover {
+  color: var(--cor-link, #0969da);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.pp-secao .pp-uf,
+.rp-secao .pp-uf {
+  color: var(--pp-suave);
+  font-weight: 550;
+  font-size: 0.88em;
+  letter-spacing: 0.02em;
+}
+
+.pp-secao .pp-item .btn-favorito {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.pp-secao .pp-comparar,
+.rp-secao .pp-comparar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-decoration: none;
+  border: 1px solid var(--pp-borda);
+  border-radius: var(--pp-raio);
+  padding: 0.35rem 0.9rem;
+  background: var(--cor-fundo, #fff);
+  color: var(--pp-texto);
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.pp-secao .pp-comparar:hover,
+.rp-secao .pp-comparar:hover {
+  background: var(--cor-superficie-2, #eaeef2);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #0969da) 35%,
+    var(--pp-borda)
+  );
+  color: var(--cor-link, #0969da);
+}
+
+/* —— Métrica-chave + barra —— */
+
+.pp-secao .pp-comparativo,
+.rp-secao .pp-comparativo {
+  margin: 0;
+  min-width: 0;
+}
+
+.pp-secao .pp-comparativo-topo,
+.rp-secao .pp-comparativo-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+}
+
+.pp-secao .pp-frota-rotulo,
+.rp-secao .pp-frota-rotulo,
+.rp-secao .rp-metrica {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--pp-suave);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.pp-secao .pp-frota-rotulo strong,
+.rp-secao .pp-frota-rotulo strong,
+.rp-secao .rp-metrica strong {
+  color: var(--pp-texto);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.pp-secao .pp-barra-trilha {
+  margin-top: 0.4rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--pp-trilha);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.pp-secao .pp-barra-preenchida {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  min-width: 0;
+  background: var(--pp-barra);
+  transition: width 0.28s ease;
+}
+
+.pp-secao .pp-delta {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--pp-suave);
+  white-space: nowrap;
+}
+
+.pp-secao .pp-delta-mais {
+  color: var(--cor-positivo, #1a7f37);
+}
+
+.pp-secao .pp-delta-menos {
+  color: var(--cor-negativo, #cf222e);
+}
+
+.pp-secao .pp-delta-igual,
+.pp-secao .pp-delta-nulo {
+  color: var(--cor-apagado, #6e7781);
+}
+
+/* —— Divulgação progressiva (metas secundárias) —— */
+
+.pp-secao .pp-mais,
+.rp-secao .pp-mais {
+  margin: 0.15rem 0 0;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.pp-secao .pp-mais > summary,
+.rp-secao .pp-mais > summary {
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  padding: 0.15rem 0.1rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--pp-suave);
+  user-select: none;
+}
+
+.pp-secao .pp-mais > summary::-webkit-details-marker,
+.rp-secao .pp-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pp-secao .pp-mais > summary::before,
+.rp-secao .pp-mais > summary::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+  flex: 0 0 auto;
+}
+
+.pp-secao .pp-mais[open] > summary::before,
+.rp-secao .pp-mais[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.pp-secao .pp-metas,
+.rp-secao .pp-metas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 0.65rem;
+  margin: 0.35rem 0 0;
+  min-width: 0;
+}
+
+.pp-secao .pp-metas div,
+.rp-secao .pp-metas div {
+  min-width: 0;
+}
+
+.pp-secao .pp-metas dt,
+.rp-secao .pp-metas dt {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--pp-suave);
+  line-height: 1.25;
+}
+
+.pp-secao .pp-metas dd,
+.rp-secao .pp-metas dd {
+  margin: 0.12rem 0 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  font-size: 0.92rem;
+  color: var(--pp-texto);
+  overflow-wrap: anywhere;
+}
+
+.pp-secao > .nota,
+.rp-secao > .nota {
+  margin: 0.75rem 0 0;
+  color: var(--pp-suave);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+/* —— Mobile 360: toque confortável, sem overflow —— */
+
+@media (max-width: 600px) {
+  .pp-secao .pp-metas,
+  .rp-secao .pp-metas {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+
+  .pp-secao .pp-metas div,
+  .rp-secao .pp-metas div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .pp-secao .pp-lista,
+  .rp-secao .pp-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pp-secao .pp-item,
+  .rp-secao .pp-item {
+    padding: 0.75rem 0.8rem;
+  }
+
+  .pp-secao .pp-principal,
+  .rp-secao .pp-principal {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pp-secao .pp-comparar,
+  .rp-secao .pp-comparar,
+  .pp-secao .pp-botao-top2,
+  .rp-secao .pp-botao-top2 {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .pp-secao .pp-cabecalho,
+  .rp-secao .pp-cabecalho {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pp-secao .pp-delta {
+    white-space: normal;
+  }
+}
+
+@media (min-width: 1280px) {
+  .pp-secao .pp-lista,
+  .rp-secao .pp-lista {
+    gap: 0.85rem;
+  }
+
+  .pp-secao .pp-item,
+  .rp-secao .pp-item {
+    padding: 0.95rem 1.05rem;
+  }
+}
+
+/* —— Reduced motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-secao .pp-barra-preenchida,
+  .pp-secao .pp-comparar,
+  .rp-secao .pp-comparar,
+  .pp-secao .pp-botao-top2,
+  .rp-secao .pp-botao-top2,
+  .pp-secao .pp-mais > summary::before,
+  .rp-secao .pp-mais > summary::before {
+    transition: none;
+  }
+}
+
+/* —— Forced colors —— */
+
+@media (forced-colors: active) {
+  .pp-secao .pp-item,
+  .rp-secao .pp-item {
+    border: 1px solid CanvasText;
+  }
+
+  .pp-secao .pp-barra-preenchida {
+    background: Highlight;
+  }
+
+  .pp-secao .pp-comparar,
+  .rp-secao .pp-comparar,
+  .pp-secao .pp-botao-top2,
+  .rp-secao .pp-botao-top2 {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* —— Impressão: limpa controles interativos —— */
+
+@media print {
+  .pp-secao .pp-comparar,
+  .rp-secao .pp-comparar,
+  .pp-secao .pp-botao-top2,
+  .rp-secao .pp-botao-top2,
+  .pp-secao .pp-item .btn-favorito,
+  .pp-secao .pp-mais > summary {
+    display: none !important;
+  }
+
+  .pp-secao .pp-mais,
+  .rp-secao .pp-mais {
+    display: block;
+  }
+
+  .pp-secao .pp-mais .pp-metas,
+  .rp-secao .pp-mais .pp-metas {
+    display: grid !important;
+  }
+
+  .pp-secao .pp-item,
+  .rp-secao .pp-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: #fff !important;
+    border-color: #ccc !important;
+    color: #111 !important;
+    box-shadow: none !important;
+  }
+
+  .pp-secao .pp-barra-trilha,
+  .pp-secao .pp-barra-preenchida {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    transition: none;
+  }
+
+  .pp-secao .pp-nome,
+  .rp-secao .pp-nome,
+  .pp-secao .pp-frota-rotulo strong,
+  .rp-secao .rp-metrica strong {
+    color: #111 !important;
+    text-decoration: none !important;
+  }
+
+  .pp-secao .pp-uf,
+  .rp-secao .pp-uf,
+  .pp-secao .pp-subtitulo,
+  .rp-secao .pp-subtitulo,
+  .pp-secao .pp-frota-rotulo,
+  .rp-secao .rp-metrica {
+    color: #444 !important;
+  }
+}
