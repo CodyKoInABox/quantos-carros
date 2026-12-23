@@ -479,25 +479,26 @@ export async function compartilharRota(
  * Monta título/texto contextuais e URL normalizada a partir da página atual
  * (`document.title` + `location.href`), sem inventar números.
  */
+/** Extrai o hash (`#/…`) de uma URL absoluta, relativa ou só-hash. */
+function hashDeUrlCompartilhar(url: string): string {
+  try {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//")) {
+      return new URL(url).hash;
+    }
+  } catch {
+    // URL malformada: cai no fallback por índice.
+  }
+  if (url.startsWith("#")) return url;
+  const i = url.indexOf("#");
+  return i >= 0 ? url.slice(i) : "";
+}
+
 export function opcoesCompartilharPaginaAtual(
   url: string = typeof window !== "undefined" ? window.location.href : "",
   titulo: string = typeof document !== "undefined" ? document.title : "",
 ): OpcoesCompartilhar {
   const urlNorm = normalizarUrlCompartilhar(url) || url.trim();
-  let hash = "";
-  try {
-    if (/^[a-z][a-z0-9+.-]*:/i.test(urlNorm) || urlNorm.startsWith("//")) {
-      hash = new URL(urlNorm).hash;
-    } else if (urlNorm.startsWith("#")) {
-      hash = urlNorm;
-    } else {
-      const i = urlNorm.indexOf("#");
-      hash = i >= 0 ? urlNorm.slice(i) : "";
-    }
-  } catch {
-    const i = urlNorm.indexOf("#");
-    hash = i >= 0 ? urlNorm.slice(i) : "";
-  }
+  const hash = hashDeUrlCompartilhar(urlNorm);
   const { titulo: t, texto } = textosCompartilharPagina(hash || "#/", titulo);
   return { titulo: t, texto, url: urlNorm };
 }
