@@ -1,0 +1,252 @@
+/**
+ * Polimento visual, tipográfico e de acessibilidade do gráfico interativo
+ * (tooltip, guia, ponto ativo, legendas, teclado).
+ *
+ * Importado por `grafico-interativo.ts` depois de `graficos-ui.css` e
+ * `evolucao-moderno.css`. Não editar `style.css` nem `main.ts`.
+ */
+
+/* —— Tokens locais —— */
+
+.ev-grafico,
+.cmp-grafico {
+  --ev-int-dica-pad: 0.5rem 0.7rem;
+  --ev-int-dica-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --ev-int-dica-max: min(17.5rem, calc(100% - 10px));
+  --ev-int-dica-sombra:
+    0 0.35rem 1rem color-mix(in oklab, var(--cor-texto) 12%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--cor-borda-forte) 55%, transparent);
+  --ev-int-guia: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 55%,
+    var(--cor-texto) 45%
+  );
+  --ev-int-ponto-halo: color-mix(in oklab, var(--cor-acento) 38%, transparent);
+  --ev-int-transicao: 0.16s ease;
+}
+
+:root[data-tema="escuro"] .ev-grafico,
+:root[data-tema="escuro"] .cmp-grafico,
+html[data-tema="escuro"] .ev-grafico,
+html[data-tema="escuro"] .cmp-grafico {
+  --ev-int-dica-sombra:
+    0 0.45rem 1.25rem rgba(0, 0, 0, 0.45),
+    0 0 0 1px color-mix(in oklab, var(--cor-borda-forte) 70%, transparent);
+  --ev-int-guia: color-mix(
+    in oklab,
+    var(--cor-texto) 58%,
+    var(--cor-borda-forte) 42%
+  );
+  --ev-int-ponto-halo: color-mix(in oklab, var(--cor-acento) 48%, transparent);
+}
+
+/* —— Tooltip flutuante: limpo, tabular, clamp em 360px —— */
+
+.ev-dica {
+  box-sizing: border-box;
+  max-width: var(--ev-int-dica-max);
+  padding: var(--ev-int-dica-pad);
+  border: 1px solid color-mix(in oklab, var(--cor-borda-forte) 82%, transparent);
+  border-radius: var(--ev-int-dica-raio);
+  background: color-mix(
+    in oklab,
+    var(--cor-painel, var(--cor-superficie)) 94%,
+    var(--cor-fundo)
+  );
+  color: var(--cor-texto);
+  box-shadow: var(--ev-int-dica-sombra);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(3px);
+  transition:
+    opacity var(--ev-int-transicao),
+    visibility var(--ev-int-transicao),
+    transform var(--ev-int-transicao),
+    left 0.1s ease,
+    top 0.1s ease;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.ev-dica.ev-dica--aberta {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+:root[data-tema="escuro"] .ev-dica,
+html[data-tema="escuro"] .ev-dica {
+  background: color-mix(in oklab, var(--cor-painel) 90%, #000 10%);
+  border-color: color-mix(in oklab, var(--cor-borda-forte) 88%, transparent);
+  color: var(--cor-texto);
+}
+
+.ev-dica strong {
+  display: block;
+  margin: 0 0 0.2rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--cor-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-dica .ev-var {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-dica .ev-var.sobe {
+  color: var(--cor-positivo);
+}
+
+.ev-dica .ev-var.desce {
+  color: var(--cor-negativo);
+}
+
+/* —— Linha-guia e ponto ativo: contraste claro/escuro —— */
+
+.ev-guia {
+  stroke: var(--ev-int-guia);
+  stroke-width: 1.25;
+  stroke-dasharray: 3 3.5;
+  stroke-opacity: 0.95;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+
+:root[data-tema="escuro"] .ev-guia,
+html[data-tema="escuro"] .ev-guia {
+  stroke: var(--ev-int-guia);
+  stroke-opacity: 1;
+}
+
+.ev-ponto.ativo,
+.cmp-ponto.ativo {
+  fill: var(--cor-acento);
+  stroke: var(--ev-int-ponto-halo);
+  stroke-width: 10;
+  paint-order: stroke fill;
+}
+
+:root[data-tema="escuro"] .ev-ponto.ativo,
+:root[data-tema="escuro"] .cmp-ponto.ativo,
+html[data-tema="escuro"] .ev-ponto.ativo,
+html[data-tema="escuro"] .cmp-ponto.ativo {
+  fill: var(--cor-acento);
+  stroke: color-mix(in oklab, var(--cor-acento) 55%, var(--cor-fundo));
+  stroke-width: 10;
+}
+
+/* —— Foco visível (SVG + pílulas) —— */
+
+.ev-svg:focus-visible,
+.cmp-svg:focus-visible,
+.br-svg:focus-visible,
+.lug-svg:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco));
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.ev-janela-pilula:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco));
+  outline-offset: 2px;
+}
+
+/* —— Legendas de composição: tipografia limpa —— */
+
+.composicao-legenda {
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.2rem 0.75rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.composicao-legenda .composicao-pct,
+.composicao-legenda .composicao-qtd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  color: var(--cor-texto);
+}
+
+.composicao-legenda .composicao-rotulo {
+  overflow-wrap: anywhere;
+}
+
+/* —— Viewports estreitos (360px) e desktop —— */
+
+@media (max-width: 360px) {
+  .ev-grafico,
+  .cmp-grafico {
+    --ev-int-dica-pad: 0.4rem 0.55rem;
+    --ev-int-dica-max: calc(100% - 8px);
+  }
+
+  .ev-dica {
+    font-size: 0.76rem;
+    line-height: 1.4;
+  }
+
+  .composicao-legenda {
+    font-size: 0.76rem;
+    gap: 0.15rem 0.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .ev-grafico,
+  .cmp-grafico {
+    --ev-int-dica-max: min(20rem, calc(100% - 12px));
+  }
+}
+
+/* —— Acessibilidade de movimento —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-dica,
+  .ev-dica.ev-dica--aberta,
+  .ev-ponto,
+  .cmp-ponto,
+  .ev-janela-pilula {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* —— Impressão: oculta tooltips e guias transitórios —— */
+
+@media print {
+  .ev-dica,
+  .ev-dica.ev-dica--aberta,
+  .ev-guia,
+  .ev-alvo,
+  .ev-janela-pilulas {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+
+  .ev-ponto.ativo,
+  .cmp-ponto.ativo {
+    fill: var(--cor-acento);
+    stroke: var(--cor-acento);
+    stroke-width: 2;
+  }
+
+  .composicao-legenda {
+    break-inside: avoid;
+  }
+}
