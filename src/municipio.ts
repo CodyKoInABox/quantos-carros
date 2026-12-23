@@ -27,7 +27,7 @@ import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoMunicipio } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv, gerarCsv, numeroCsv } from "./csv";
-import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoFavorito } from "./favoritos";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
@@ -117,26 +117,70 @@ interface Contexto {
 
 /** Âncoras da navegação rápida (ids estáveis; rolagem via botão, sem alterar o hash SPA). */
 export const SECOES_NAV_MUNICIPIO = [
-  { id: "mun-visao", rotulo: "Visão geral" },
   { id: "mun-tipos", rotulo: "Tipos" },
+  { id: "mun-evolucao", rotulo: "Evolução" },
+  { id: "mun-visao", rotulo: "Rankings" },
   { id: "mun-cor-combustivel", rotulo: "Cor e combustível" },
   { id: "mun-ano-potencia", rotulo: "Ano e potência" },
   { id: "mun-marcas", rotulo: "Marcas e modelos" },
-  { id: "mun-evolucao", rotulo: "Evolução" },
   { id: "mun-parecidas", rotulo: "Parecidas" },
 ] as const;
 
 export type IdSecaoNavMunicipio = (typeof SECOES_NAV_MUNICIPIO)[number]["id"];
 
-/** Seções da página, na ordem. Novas seções (marca, modelo, combustível…) entram aqui. */
+/**
+ * Bloco recolhível (`<details>`) para análises secundárias.
+ * Em impressão, o conteúdo é forçado a abrir (ver `ligarImpressaoBlocos`).
+ */
+export function htmlBlocoRecolhivelMunicipio(opcoes: {
+  id?: string;
+  titulo: string;
+  resumo: string;
+  corpo: string;
+  aberto?: boolean;
+}): string {
+  const idAttr = opcoes.id ? ` id="${esc(opcoes.id)}"` : "";
+  return (
+    `<details class="mun-bloco mun-secao-alvo"${idAttr}${opcoes.aberto ? " open" : ""}>` +
+    `<summary class="mun-bloco-summary">` +
+    `<span class="mun-bloco-summary-texto">` +
+    `<span class="mun-bloco-titulo">${esc(opcoes.titulo)}</span>` +
+    `<span class="mun-bloco-resumo">${esc(opcoes.resumo)}</span>` +
+    `</span>` +
+    `<span class="mun-bloco-chevron" aria-hidden="true"></span>` +
+    `</summary>` +
+    `<div class="mun-bloco-corpo">${opcoes.corpo}</div>` +
+    `</details>`
+  );
+}
+
+/** Seções da página, na ordem. Primárias abertas; secundárias em `<details>`. */
 const SECOES: ((ctx: Contexto) => string)[] = [
   secaoCabecalho,
-  secaoVisaoGeral,
   secaoTipos,
-  ({ codigo }) => secaoDimensoesPlaceholder(codigo),
-  ({ codigo }) => secaoAnosPlaceholder(codigo),
-  ({ codigo }) => secaoMarcasModelosPlaceholder(codigo),
   ({ codigo }) => secaoEvolucaoPlaceholder(codigo),
+  secaoVisaoGeral,
+  ({ codigo }) =>
+    htmlBlocoRecolhivelMunicipio({
+      id: "mun-cor-combustivel",
+      titulo: "Cor e combustível",
+      resumo: "Cores, combustíveis e demais dimensões SENATRAN",
+      corpo: secaoDimensoesPlaceholder(codigo),
+    }),
+  ({ codigo }) =>
+    htmlBlocoRecolhivelMunicipio({
+      id: "mun-ano-potencia",
+      titulo: "Ano e potência",
+      resumo: "Idade da frota, ano de fabricação e potência",
+      corpo: secaoAnosPlaceholder(codigo),
+    }),
+  ({ codigo }) =>
+    htmlBlocoRecolhivelMunicipio({
+      id: "mun-marcas",
+      titulo: "Marcas e modelos",
+      resumo: "Marcas e modelos mais comuns nesta cidade",
+      corpo: secaoMarcasModelosPlaceholder(codigo),
+    }),
   secaoParecidas,
   secaoFontes,
 ];
@@ -190,7 +234,7 @@ export function htmlBreadcrumbMunicipio(dados: Dados, codigo: string): string {
   );
 }
 
-/** Grade de KPIs do hero (4 indicadores + destaque do tipo predominante). */
+/** Grade de KPIs do hero (4 indicadores principais, tipografia forte). */
 export function htmlKpisMunicipio(
   dados: Dados,
   codigo: string,
@@ -205,29 +249,79 @@ export function htmlKpisMunicipio(
   const posEst = posicao(totalMap, codigo, mesmaUf(codigo));
   const posBr = posicao(totalMap, codigo);
   const pred = tipoPredominanteMunicipio(dados, codigo, tipos);
-  const celPos = (
+  const linkPos = (
     p: ReturnType<typeof posicao>,
     indicador: IndicadorPosicaoRanking,
     ufColuna: string | null,
-    rotuloCurto: string,
+    sufixo: string,
   ) =>
     p
-      ? `<a class="mun-kpi-link" href="${esc(hrefPosicaoRankingMunicipio(indicador, ufColuna))}" title="Abrir ranking correspondente">${formatarInteiro(p.posicao)}º <span class="mun-kpi-de">de ${formatarInteiro(p.de)}</span></a>`
-      : `<span class="mun-kpi-vazio" title="${esc(rotuloCurto)}">–</span>`;
-  const destaque = pred
-    ? `<p class="mun-kpi-predominante">Tipo predominante: <strong>${esc(pred.rotulo)}</strong> (${formatarInteiro(pred.qtd)})</p>`
-    : "";
+      ? `<a class="mun-kpi-link" href="${esc(hrefPosicaoRankingMunicipio(indicador, ufColuna))}" title="Abrir ranking correspondente">${formatarInteiro(p.posicao)}º <span class="mun-kpi-de">${esc(sufixo)} · de ${formatarInteiro(p.de)}</span></a>`
+      : `<span class="mun-kpi-vazio">–</span>`;
+  const posicoes =
+    `<div class="mun-kpi-posicoes">` +
+    linkPos(posBr, "total", null, "Brasil") +
+    linkPos(posEst, "total", m.uf, m.uf) +
+    `</div>`;
+  const tipoDd = pred
+    ? `${esc(pred.rotulo)}<span class="mun-kpi-de">${formatarInteiro(pred.qtd)} veículos</span>`
+    : "–";
   return (
     `<dl class="resumo mun-kpis" aria-label="Indicadores da frota">` +
     `<div><dt>Frota total</dt><dd>${total === undefined ? "sem dados" : formatarInteiro(total)}</dd></div>` +
-    `<div><dt>Veículos por 1.000 hab.</dt><dd>${taxa(porMil)}</dd></div>` +
-    `<div><dt>Posição no Estado</dt><dd>${celPos(posEst, "total", m.uf, "Posição no estado")}</dd></div>` +
-    `<div><dt>Posição no Brasil</dt><dd>${celPos(posBr, "total", null, "Posição no Brasil")}</dd></div>` +
-    `</dl>${destaque}`
+    `<div><dt>Veículos/1.000 hab.</dt><dd>${taxa(porMil)}</dd></div>` +
+    `<div><dt>Posição Brasil / UF</dt><dd>${posicoes}</dd></div>` +
+    `<div><dt>Principal tipo</dt><dd>${tipoDd}</dd></div>` +
+    `</dl>`
   );
 }
 
-/** Barra de ações rápidas do hero (mapa, pesquisa, comparar, favoritar, copiar). */
+/** Classe extra nos botões reutilizados dentro do menu "Mais ações". */
+function comClasseMenu(html: string): string {
+  return html
+    .replace(
+      /class="copiar-link-area"/g,
+      'class="copiar-link-area" role="none"',
+    )
+    .replace(/<(button|a)(\s)/g, '<$1 role="menuitem" tabindex="-1"$2')
+    .replace(/\bclass="([^"]*)"/g, (_m, classes: string) => {
+      if (
+        classes.includes("copiar-link-status") ||
+        classes.includes("copiar-link-area") ||
+        classes.includes("mun-mais-item")
+      ) {
+        return `class="${classes}"`;
+      }
+      return `class="${classes} mun-mais-item"`;
+    });
+}
+
+/** Menu "Mais ações": secundárias agrupadas (popover nativo + teclado). */
+export function htmlMaisAcoesMunicipio(codigo: string): string {
+  const itens =
+    `<a class="mun-mais-item" role="menuitem" tabindex="-1" href="${esc(hashPesquisaMunicipio(codigo))}">Pesquisar nesta cidade</a>` +
+    `<a class="mun-mais-item" role="menuitem" tabindex="-1" href="${esc(hashExclusivosCidade(codigo))}">Carros exclusivos aqui</a>` +
+    comClasseMenu(botaoCopiarResumo()) +
+    comClasseMenu(botaoCartaoImagem("copiar-link cartao-imagem")) +
+    comClasseMenu(botaoBaixarCsv()) +
+    comClasseMenu(botaoSoBaixarCartao()) +
+    comClasseMenu(botaoCopiarCartao()) +
+    comClasseMenu(botaoImprimir("Imprimir / PDF")) +
+    comClasseMenu(botaoCopiarLink()) +
+    `<button type="button" class="mun-mais-item" role="menuitem" tabindex="-1" data-mun-aleatorio title="Abrir outro município aleatório do Brasil">Outro município</button>` +
+    `<a class="mun-mais-item" role="menuitem" tabindex="-1" href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>`;
+  return (
+    `<div class="mun-mais-wrap">` +
+    `<button type="button" class="mun-acao mun-mais-trigger" data-mun-mais-acoes ` +
+    `aria-haspopup="menu" aria-expanded="false" aria-controls="mun-mais-menu" ` +
+    `popovertarget="mun-mais-menu" popovertargetaction="toggle">Mais ações</button>` +
+    `<div id="mun-mais-menu" class="mun-mais-menu" popover="auto" data-mun-mais-menu>` +
+    `<div class="mun-mais-lista" role="menu" aria-label="Mais ações">${itens}</div>` +
+    `</div></div>`
+  );
+}
+
+/** Barra de ações do hero: 2–3 principais + menu "Mais ações". */
 export function htmlAcoesRapidasMunicipio(
   codigo: string,
   nome = "",
@@ -236,24 +330,17 @@ export function htmlAcoesRapidasMunicipio(
   const fav = botaoFavorito(codigo, undefined, {
     nome: nome || undefined,
     uf: uf || undefined,
-    classeExtra: "mun-acao",
+    classeExtra: "mun-acao mun-acao-primaria",
   });
   return (
-    `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
-    `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a>` +
-    `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaMunicipio(codigo))}">Pesquisar nesta cidade</a>` +
-    `<a class="mun-acao" href="${esc(hashExclusivosCidade(codigo))}">Carros exclusivos aqui</a>` +
-    `<a class="mun-acao" href="${esc(hashComparar([codigo]))}">Comparar</a>` +
+    `<div class="mun-acoes-rapidas" role="group" aria-label="Ações da cidade">` +
     fav +
-    botaoCopiarResumo().replace(
-      'class="copiar-link"',
-      'class="copiar-link mun-acao"',
-    ) +
-    botaoCartaoImagem() +
+    `<a class="mun-acao mun-acao-destaque" href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a>` +
+    `<a class="mun-acao" href="${esc(hashComparar([codigo]))}">Comparar</a>` +
+    htmlMaisAcoesMunicipio(codigo) +
     `</div>`
   );
 }
-
 /**
  * Pills de navegação por seção. Usa `<button>` + `scrollIntoView` (nunca
  * `<a href="#…">`, que sobrescreveria o hash SPA `#/municipio/…`).
@@ -282,6 +369,7 @@ export function opcoesScrollSecaoMunicipio(
 
 /**
  * Rola até a seção sem alterar `location.hash`. Devolve true se o alvo existia.
+ * Abre `<details>` ancestral (ou o próprio alvo) para a seção ficar visível.
  */
 export function rolarParaSecaoMunicipio(
   container: ParentNode,
@@ -292,6 +380,15 @@ export function rolarParaSecaoMunicipio(
   if (!/^mun-[a-z0-9-]+$/i.test(id)) return false;
   const alvo = container.querySelector<HTMLElement>("#" + id);
   if (!alvo) return false;
+  const ehDetails =
+    typeof HTMLDetailsElement !== "undefined" &&
+    alvo instanceof HTMLDetailsElement;
+  const details: HTMLDetailsElement | null = ehDetails
+    ? (alvo as HTMLDetailsElement)
+    : typeof alvo.closest === "function"
+      ? alvo.closest("details.mun-bloco")
+      : null;
+  if (details && !details.open) details.open = true;
   alvo.scrollIntoView(opcoesScrollSecaoMunicipio(preferReducedMotion));
   return true;
 }
@@ -311,36 +408,175 @@ function ligarNavSecoes(container: HTMLElement): void {
   });
 }
 
+/** Itens focáveis do menu "Mais ações". */
+function itensMenuMaisAcoes(menu: HTMLElement): HTMLElement[] {
+  return [
+    ...menu.querySelectorAll<HTMLElement>(
+      '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])',
+    ),
+  ];
+}
+
+/**
+ * Popover "Mais ações": Escape/clique fora (nativo), setas no menu,
+ * sincroniza `aria-expanded` e fecha após comando.
+ */
+export function ligarMaisAcoesMunicipio(container: HTMLElement): void {
+  const trigger = container.querySelector<HTMLButtonElement>(
+    "[data-mun-mais-acoes]",
+  );
+  const menu = container.querySelector<HTMLElement>("[data-mun-mais-menu]");
+  if (!trigger || !menu) return;
+  if (trigger.dataset.munMaisLigado === "1") return;
+  trigger.dataset.munMaisLigado = "1";
+
+  const syncExpanded = () => {
+    const aberto =
+      typeof menu.matches === "function" && menu.matches(":popover-open");
+    trigger.setAttribute("aria-expanded", aberto ? "true" : "false");
+  };
+
+  menu.addEventListener("toggle", (ev) => {
+    syncExpanded();
+    const te = ev as ToggleEvent;
+    if (te.newState !== "open") return;
+    // Abertura por teclado (ArrowDown): foca o 1º item.
+    if (trigger.dataset.munMaisTeclado === "1") {
+      trigger.dataset.munMaisTeclado = "";
+      itensMenuMaisAcoes(menu)[0]?.focus();
+    }
+  });
+
+  trigger.addEventListener("keydown", (ev) => {
+    if (ev.key !== "ArrowDown") return;
+    ev.preventDefault();
+    trigger.dataset.munMaisTeclado = "1";
+    if (!menu.matches(":popover-open")) {
+      try {
+        menu.showPopover();
+      } catch {
+        trigger.click();
+      }
+    } else {
+      itensMenuMaisAcoes(menu)[0]?.focus();
+    }
+  });
+
+  menu.addEventListener("keydown", (ev) => {
+    const items = itensMenuMaisAcoes(menu);
+    if (!items.length) return;
+    const atual = document.activeElement as HTMLElement | null;
+    const i = atual ? items.indexOf(atual) : -1;
+    if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      items[(i + 1) % items.length]?.focus();
+    } else if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      items[(i - 1 + items.length) % items.length]?.focus();
+    } else if (ev.key === "Home") {
+      ev.preventDefault();
+      items[0]?.focus();
+    } else if (ev.key === "End") {
+      ev.preventDefault();
+      items[items.length - 1]?.focus();
+    } else if (ev.key === "Escape") {
+      ev.preventDefault();
+      try {
+        menu.hidePopover();
+      } catch {
+        /* popover indisponível */
+      }
+      trigger.focus();
+    }
+  });
+
+  menu.addEventListener("click", (ev) => {
+    const item = (ev.target as Element | null)?.closest?.('[role="menuitem"]');
+    if (!item || item.tagName !== "BUTTON") return;
+    queueMicrotask(() => {
+      try {
+        menu.hidePopover();
+      } catch {
+        /* ignore */
+      }
+      trigger.setAttribute("aria-expanded", "false");
+    });
+  });
+}
+
+/** Em `@media print`, abre os blocos recolhíveis e restaura depois. */
+export function ligarImpressaoBlocosMunicipio(container: HTMLElement): void {
+  if (container.dataset.munPrintLigado === "1") return;
+  container.dataset.munPrintLigado = "1";
+  const abrir = () => {
+    for (const d of container.querySelectorAll<HTMLDetailsElement>(
+      "details.mun-bloco",
+    )) {
+      d.dataset.munPrintWasOpen = d.open ? "1" : "0";
+      d.open = true;
+    }
+  };
+  const restaurar = () => {
+    for (const d of container.querySelectorAll<HTMLDetailsElement>(
+      "details.mun-bloco",
+    )) {
+      if (d.dataset.munPrintWasOpen === "0") d.open = false;
+      delete d.dataset.munPrintWasOpen;
+    }
+  };
+  window.addEventListener("beforeprint", abrir);
+  window.addEventListener("afterprint", restaurar);
+}
+
 function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
   const m = dados.municipios[codigo]!;
   const anoPop = dados.meta.populacao.ano;
+  const regiao = regiaoDoCodigo(codigo);
   return (
     `<header class="municipio-cabecalho mun-hero">` +
     htmlBreadcrumbMunicipio(dados, codigo) +
-    `<h2 class="municipio-titulo">${esc(m.nome)} – ${esc(m.uf)}</h2>` +
+    `<div class="mun-hero-topo">` +
+    `<div class="mun-hero-identidade">` +
+    `<h2 class="municipio-titulo">${esc(m.nome)} <span class="mun-hero-uf">${esc(m.uf)}</span></h2>` +
     `<p class="municipio-sub mun-hero-meta">` +
-    `<span class="sub-info">População IBGE ${anoPop}: ${formatarInteiro(m.populacao)}</span>` +
-    `<span class="sep-acao"> · </span>` +
+    (regiao ? `<span class="mun-hero-regiao">${esc(regiao)}</span>` : "") +
+    `<span class="sub-info">Pop. IBGE ${anoPop}: ${formatarInteiro(m.populacao)}</span>` +
     `<span class="sub-data">SENATRAN ${esc(formatarMes(dados.frota.mes))}</span>` +
-    `<span class="sep-acao"> · </span>` +
-    `<span>Código IBGE ${esc(codigo)}</span>` +
     `</p>` +
-    htmlKpisMunicipio(dados, codigo, tipos) +
+    `</div>` +
     htmlAcoesRapidasMunicipio(codigo, m.nome, m.uf) +
+    `</div>` +
+    htmlKpisMunicipio(dados, codigo, tipos) +
     htmlNavSecoesMunicipio() +
     `</header>`
   );
 }
 
-/** Comparações e rankings (visão geral após o hero). */
+/** Rankings, benchmark e comparação (recolhíveis). */
 function secaoVisaoGeral(ctx: Contexto): string {
+  const contexto = htmlBlocoContextoMunicipio(ctx.dados, ctx.codigo);
+  const posicoes = htmlBlocoPosicoesMunicipio(ctx.dados, ctx.codigo);
+  const rankings = secaoRankingsELocalizacao(ctx);
+  const comparacoes = secaoComparacoes(ctx);
   return (
-    `<div id="mun-visao" class="mun-secao-alvo">` +
-    `<h2 class="mun-secao-titulo">Visão geral</h2>` +
-    htmlBlocoContextoMunicipio(ctx.dados, ctx.codigo) +
-    htmlBlocoPosicoesMunicipio(ctx.dados, ctx.codigo) +
-    secaoComparacoes(ctx) +
-    secaoRankingsELocalizacao(ctx) +
+    `<div id="mun-visao" class="mun-visao-grupo mun-secao-alvo">` +
+    htmlBlocoRecolhivelMunicipio({
+      titulo: "Rankings e localização",
+      resumo: "Posições no estado e no Brasil · mapa da UF",
+      corpo: posicoes + rankings,
+    }) +
+    (contexto
+      ? htmlBlocoRecolhivelMunicipio({
+          titulo: "Benchmark de motorização",
+          resumo: "Município × média da UF × média do Brasil",
+          corpo: contexto,
+        })
+      : "") +
+    htmlBlocoRecolhivelMunicipio({
+      titulo: "Comparação por tipo",
+      resumo: "Veículos por 1.000 hab. vs estado e Brasil",
+      corpo: comparacoes,
+    }) +
     `</div>`
   );
 }
@@ -350,13 +586,12 @@ function secaoParecidas(ctx: Contexto): string {
   const frota = secaoFrotaParecidaEstado(ctx);
   const porte = secaoCidadesParecidas(ctx);
   if (!frota && !porte) return "";
-  return (
-    `<div id="mun-parecidas" class="mun-secao-alvo">` +
-    `<h2 class="mun-secao-titulo">Cidades parecidas</h2>` +
-    frota +
-    porte +
-    `</div>`
-  );
+  return htmlBlocoRecolhivelMunicipio({
+    id: "mun-parecidas",
+    titulo: "Cidades parecidas",
+    resumo: "Vizinhos de frota no estado e porte semelhante",
+    corpo: frota + porte,
+  });
 }
 
 function botaoCsvTabela(attr: string): string {
@@ -621,7 +856,7 @@ function secaoComparacoes({ dados, codigo, tipos }: Contexto): string {
     })
     .join("");
   return (
-    `<section class="secao"><h3>Comparação por tipo (por 1.000 hab.)</h3>` +
+    `<section class="secao"><h3 class="mun-titulo-interno">Comparação por tipo (por 1.000 hab.)</h3>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Município</th><th scope="col" class="num">Estado (${esc(dados.municipios[codigo]!.uf)})</th><th scope="col" class="num">Brasil</th><th scope="col" class="num">Município vs. Brasil</th></tr></thead>` +
     `<tbody>${linhas}</tbody></table></div>` +
@@ -953,11 +1188,6 @@ export function renderizarMunicipio(
 ): void {
   const mesRef = formatarMes(dados.frota.mes);
   const voltar = `<p class="mun-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>`;
-  const acoesSecundarias =
-    `<p class="mun-acoes-secundarias">` +
-    `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ` +
-    `${botaoFavorito(codigo)} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
-    `<button type="button" class="copiar-link" data-mun-aleatorio title="Abrir outro município aleatório do Brasil">Outro município</button></p>`;
   const m = dados.municipios[codigo];
   if (!m) {
     container.innerHTML = comCabecalhoImpressao(
@@ -974,7 +1204,7 @@ export function renderizarMunicipio(
     tipos: ordenarTipos(dados.meta.tipos),
   };
   container.innerHTML = comCabecalhoImpressao(
-    acoesSecundarias + SECOES.map((s) => s(ctx)).join(""),
+    SECOES.map((s) => s(ctx)).join(""),
     mesRef,
   );
   document.title = tituloMunicipio(m.nome, m.uf);
@@ -1021,6 +1251,8 @@ export function renderizarMunicipio(
     if (!payload) return "falhou";
     return api.gerarECompartilharCartao(payload);
   });
+  ligarMaisAcoesMunicipio(container);
+  ligarImpressaoBlocosMunicipio(container);
   ligarNavSecoes(container);
   ligarOrdenacaoTipos(container, dados, codigo, ctx.tipos);
   void preencherMarcasModelos(container, dados, codigo);

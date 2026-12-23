@@ -5,8 +5,10 @@ import {
   SECOES_NAV_MUNICIPIO,
   hashPesquisaMunicipio,
   htmlAcoesRapidasMunicipio,
+  htmlBlocoRecolhivelMunicipio,
   htmlBreadcrumbMunicipio,
   htmlKpisMunicipio,
+  htmlMaisAcoesMunicipio,
   htmlNavSecoesMunicipio,
   opcoesScrollSecaoMunicipio,
   rolarParaSecaoMunicipio,
@@ -76,15 +78,16 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     expect(html.indexOf("Sudeste")).toBeLessThan(html.indexOf("(SP)"));
   });
 
-  it("KPIs: frota, por mil, posições e tipo predominante", () => {
+  it("KPIs: frota, por mil, posição Brasil/UF e principal tipo", () => {
     const html = htmlKpisMunicipio(dados, "3550308", tipos);
     expect(html).toContain("Frota total");
     expect(html).toContain("500");
-    expect(html).toContain("Veículos por 1.000 hab.");
-    expect(html).toContain("Posição no Estado");
-    expect(html).toContain("Posição no Brasil");
-    expect(html).toContain("Tipo predominante");
+    expect(html).toContain("Veículos/1.000 hab.");
+    expect(html).toContain("Posição Brasil / UF");
+    expect(html).toContain("Brasil");
+    expect(html).toContain("Principal tipo");
     expect(html).toContain("Automóvel");
+    expect(html).not.toContain("Tipo predominante:");
   });
 
   it("tipo predominante escolhe a maior frota (exceto TOTAL)", () => {
@@ -95,25 +98,53 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     });
   });
 
-  it("ações rápidas: mapa, pesquisa, comparar, favoritar, copiar resumo e cartão PNG", () => {
+  it("ações principais: favoritar, mapa e comparar + menu Mais ações", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
     const html = htmlAcoesRapidasMunicipio("3550308", "São Paulo", "SP");
     expect(html).toContain("Ver no mapa");
     expect(html).toContain("municipio=3550308");
-    expect(html).toContain("Pesquisar nesta cidade");
-    expect(html).toContain("#/pesquisa?local=municipio%3A3550308");
-    expect(html).toContain("Carros exclusivos aqui");
-    expect(html).toContain("#/exclusivos?cidade=3550308");
     expect(html).toContain("Comparar");
     expect(html).toContain("#/comparar?cidades=3550308");
     expect(html).toContain('data-favorito="3550308"');
     expect(html).toContain("Favoritar");
+    expect(html).toContain("Mais ações");
+    expect(html).toContain("data-mun-mais-acoes");
+    expect(html).toContain("Pesquisar nesta cidade");
+    expect(html).toContain("#/pesquisa?local=municipio%3A3550308");
+    expect(html).toContain("Carros exclusivos aqui");
+    expect(html).toContain("#/exclusivos?cidade=3550308");
     expect(html).toContain("data-copiar-resumo");
     expect(html).toContain("Copiar resumo");
     expect(html).toContain("data-cartao-imagem");
     expect(html).toContain("Cartão PNG");
+    expect(html).toContain("data-baixar-csv");
+    expect(html).toContain("Baixar CSV");
+    expect(html).toContain("data-imprimir");
+    expect(html).toContain("Imprimir / PDF");
+    expect(html).toContain("data-mun-aleatorio");
+    expect(html).toContain("Outro município");
+    expect(html).toContain("Voltar ao mapa");
+    // Primárias não inundam o topo com pesquisa/exclusivos/PNG.
+    expect(html.indexOf("Favoritar")).toBeLessThan(html.indexOf("Mais ações"));
+    expect(html.indexOf("Ver no mapa")).toBeLessThan(
+      html.indexOf("Mais ações"),
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it("menu Mais ações usa popover acessível", () => {
+    vi.stubGlobal("window", {
+      location: { pathname: "/quantos-carros/", search: "", hash: "" },
+    });
+    const html = htmlMaisAcoesMunicipio("3550308");
+    expect(html).toContain('popover="auto"');
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('role="menu"');
+    expect(html).toContain('role="menuitem"');
+    expect(html).toContain('popovertarget="mun-mais-menu"');
     vi.unstubAllGlobals();
   });
 });
@@ -121,12 +152,12 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
 describe("navegação rápida por seções", () => {
   it("lista as seções esperadas em português", () => {
     expect(SECOES_NAV_MUNICIPIO.map((s) => s.rotulo)).toEqual([
-      "Visão geral",
       "Tipos",
+      "Evolução",
+      "Rankings",
       "Cor e combustível",
       "Ano e potência",
       "Marcas e modelos",
-      "Evolução",
       "Parecidas",
     ]);
   });
@@ -173,20 +204,55 @@ describe("navegação rápida por seções", () => {
     expect(loc.hash).toBe(hashAntes);
     vi.unstubAllGlobals();
   });
+
+  it("rolarParaSecaoMunicipio abre details.mun-bloco ancestral", () => {
+    const scrollIntoView = vi.fn();
+    const details = { open: false } as HTMLDetailsElement;
+    const alvo = {
+      id: "mun-marcas",
+      scrollIntoView,
+      closest: (sel: string) => (sel === "details.mun-bloco" ? details : null),
+    } as unknown as HTMLElement;
+    const container = {
+      querySelector: (sel: string) => (sel === "#mun-marcas" ? alvo : null),
+    } as unknown as ParentNode;
+
+    expect(rolarParaSecaoMunicipio(container, "mun-marcas", true)).toBe(true);
+    expect(details.open).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
+});
+
+describe("blocos recolhíveis", () => {
+  it("htmlBlocoRecolhivelMunicipio monta details com resumo e corpo", () => {
+    const html = htmlBlocoRecolhivelMunicipio({
+      id: "mun-parecidas",
+      titulo: "Cidades parecidas",
+      resumo: "Vizinhos de frota",
+      corpo: "<p>conteúdo</p>",
+    });
+    expect(html).toContain("<details");
+    expect(html).toContain('id="mun-parecidas"');
+    expect(html).toContain("Cidades parecidas");
+    expect(html).toContain("Vizinhos de frota");
+    expect(html).toContain("<p>conteúdo</p>");
+    expect(html).not.toContain(" open");
+  });
 });
 
 describe("placeholders assíncronos e ?com_modelo=1", () => {
-  it("placeholders usam skeleton e ids das seções", () => {
-    expect(secaoDimensoesPlaceholder("3550308")).toContain(
+  it("placeholders usam skeleton; ids ficam no wrapper da página", () => {
+    expect(secaoDimensoesPlaceholder("3550308")).toContain("esqueleto");
+    expect(secaoDimensoesPlaceholder("3550308")).toContain("data-dim-codigo");
+    expect(secaoDimensoesPlaceholder("3550308")).not.toContain(
       'id="mun-cor-combustivel"',
     );
-    expect(secaoDimensoesPlaceholder("3550308")).toContain("esqueleto");
-    expect(secaoAnosPlaceholder("3550308")).toContain('id="mun-ano-potencia"');
     expect(secaoAnosPlaceholder("3550308")).toContain("esqueleto");
-    expect(secaoMarcasModelosPlaceholder("3550308")).toContain(
-      'id="mun-marcas"',
-    );
+    expect(secaoAnosPlaceholder("3550308")).toContain("data-dim-anos");
     expect(secaoMarcasModelosPlaceholder("3550308")).toContain("esqueleto");
+    expect(secaoMarcasModelosPlaceholder("3550308")).toContain(
+      "data-mm-codigo",
+    );
     expect(secaoEvolucaoPlaceholder("3550308")).toContain('id="mun-evolucao"');
     expect(secaoEvolucaoPlaceholder("3550308")).toContain("esqueleto");
   });
