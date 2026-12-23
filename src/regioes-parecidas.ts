@@ -1,10 +1,13 @@
 /**
  * Outras regiões do Brasil: as demais grandes regiões ordenadas por frota
  * total, com atalho de comparação (atual + vizinhas mais próximas em frota).
- * Contas puras, sem DOM.
+ * Contas puras + markup dos cartões (CSS em parecidas-moderno.css).
  */
 
+import "./parecidas-moderno.css";
 import { MAX_ITENS, hashCompararRegioes } from "./comparar-mm-rotas";
+import { esc } from "./html";
+import { hashRegiao } from "./rotas";
 
 /** Quantas regiões vizinhas cabem no comparador além da atual. */
 export const LIMITE_COMPARAR_REGIOES = Math.max(0, MAX_ITENS - 1);
@@ -93,4 +96,44 @@ export function outrasRegioesDoBrasilPorFrota(
       : null;
 
   return { outras, paraComparar, compararRegioes };
+}
+
+/**
+ * Cartão limpo de outra região: nome + frota total (métrica-chave).
+ * `frotaFormatada` já vem pronta (ex.: formatarCompacto / formatarInteiro).
+ */
+export function htmlCartaoRegiaoParecida(
+  r: Pick<RegiaoFrota, "slug" | "nome">,
+  frotaFormatada: string,
+): string {
+  const href = hashRegiao(r.slug);
+  return (
+    `<li class="pp-item rp-item">` +
+    `<div class="pp-principal">` +
+    `<a class="pp-nome" href="${esc(href)}">${esc(r.nome)}</a>` +
+    `</div>` +
+    `<p class="pp-frota-rotulo rp-metrica">Frota total <strong>${esc(frotaFormatada)}</strong></p>` +
+    `</li>`
+  );
+}
+
+/**
+ * Lista de cartões das outras regiões (mesmo visual de cidades parecidas).
+ */
+export function htmlListaRegioesParecidas(
+  regioes: readonly { slug: string; nome: string; frotaFormatada: string }[],
+): string {
+  if (regioes.length === 0) return "";
+  return (
+    `<ul class="pp-lista">` +
+    regioes
+      .map((r) =>
+        htmlCartaoRegiaoParecida(
+          { slug: r.slug, nome: r.nome },
+          r.frotaFormatada,
+        ),
+      )
+      .join("") +
+    `</ul>`
+  );
 }

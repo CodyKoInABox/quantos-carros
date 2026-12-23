@@ -6,6 +6,9 @@ import {
   distanciaPorte,
   elegivel,
   hashCompararMunicipios,
+  htmlDeltaPorte,
+  htmlMetasSecundariasParecida,
+  htmlMiniBarraPorte,
   htmlNomeCidadeParecida,
   larguraBarraProporcional,
   rotuloAriaComparar,
@@ -393,12 +396,12 @@ describe("estrela de favoritar em Cidades de porte parecido (#/municipio)", () =
       "utf8",
     );
     expect(pagina).toContain("htmlNomeCidadeParecida");
+    expect(pagina).toContain("htmlDeltaPorte");
+    expect(pagina).toContain("htmlMiniBarraPorte");
+    expect(pagina).toContain("htmlMetasSecundariasParecida");
     expect(pagina).toContain("pp-item");
     expect(pagina).toContain("Cidades de porte parecido");
-    expect(pagina).toContain("diferencaPercentualPorte");
-    expect(pagina).toContain("larguraBarraProporcional");
     expect(pagina).toContain("rotuloAriaComparar");
-    expect(pagina).toContain("pp-barra-trilha");
     expect(pagina).toContain("pp-comparativo");
     const modulo = readFileSync(
       new URL("./cidades-parecidas.ts", import.meta.url),
@@ -406,11 +409,30 @@ describe("estrela de favoritar em Cidades de porte parecido (#/municipio)", () =
     );
     expect(modulo).toContain("soIcone: true");
     expect(modulo).toContain("botaoFavorito");
-    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
-    expect(css).toContain(".pp-item .btn-favorito");
-    expect(css).toContain(".pp-barra-trilha");
-    expect(css).toMatch(/\.pp-comparar\s*\{[^}]*min-height:\s*44px/s);
-    expect(css).toMatch(/@media print[\s\S]*\.pp-comparar/);
+    expect(modulo).toContain('import "./parecidas-moderno.css"');
+    expect(modulo).not.toContain('import "./style.css"');
+    expect(modulo).not.toContain("Sem modelo informado");
+    const cssBase = readFileSync(
+      new URL("./style.css", import.meta.url),
+      "utf8",
+    );
+    expect(cssBase).toContain(".pp-item .btn-favorito");
+    expect(cssBase).toContain(".pp-barra-trilha");
+    expect(cssBase).toMatch(/\.pp-comparar\s*\{[^}]*min-height:\s*44px/s);
+    expect(cssBase).toMatch(/@media print[\s\S]*\.pp-comparar/);
+    const cssModerno = readFileSync(
+      new URL("./parecidas-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(cssModerno).toContain(".pp-secao");
+    expect(cssModerno).toContain(".pp-mais");
+    expect(cssModerno).toContain('data-tema="escuro"');
+    expect(cssModerno).toContain(":focus-visible");
+    expect(cssModerno).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(cssModerno).toContain("@media print");
+    expect(cssModerno).toContain("@media (max-width: 360px)");
+    expect(cssModerno).toMatch(/min-height:\s*44px/);
+    expect(cssBase).not.toContain("parecidas-moderno");
   });
 
   it("alterna favorito no clique e atualiza aria-pressed/label", () => {
@@ -490,5 +512,35 @@ describe("estrela de favoritar em Cidades de porte parecido (#/municipio)", () =
     expect(aoMudar).toHaveBeenCalledTimes(2);
 
     limpar();
+  });
+});
+
+describe("markup moderno dos cartões de porte parecido", () => {
+  it("htmlDeltaPorte e htmlMiniBarraPorte usam classes pp-*", () => {
+    expect(htmlDeltaPorte(104, 100)).toContain("pp-delta-mais");
+    expect(htmlDeltaPorte(104, 100)).toContain("+4%");
+    expect(htmlDeltaPorte(100.2, 100)).toContain("mesmo porte");
+    expect(htmlMiniBarraPorte(50, 100)).toContain("pp-barra-trilha");
+    expect(htmlMiniBarraPorte(50, 100)).toContain("width:50.0%");
+    expect(htmlMiniBarraPorte(null, 100)).toContain("width:0.0%");
+  });
+
+  it("htmlMetasSecundariasParecida usa details e escapa HTML", () => {
+    const html = htmlMetasSecundariasParecida([
+      { rotulo: "População (2024)", valor: "500.000" },
+      { rotulo: "Veículos <1.000>", valor: "10 & 20" },
+    ]);
+    expect(html).toContain('<details class="pp-mais">');
+    expect(html).toContain("<summary>Mais números</summary>");
+    expect(html).toContain('class="pp-metas"');
+    expect(html).toContain("População (2024)");
+    expect(html).toContain("500.000");
+    expect(html).toContain("Veículos &lt;1.000&gt;");
+    expect(html).toContain("10 &amp; 20");
+    expect(html).not.toContain("Sem modelo informado");
+  });
+
+  it("htmlMetasSecundariasParecida vazio não rende nada", () => {
+    expect(htmlMetasSecundariasParecida([])).toBe("");
   });
 });

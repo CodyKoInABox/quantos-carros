@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MAX_ITENS, hashCompararRegioes } from "./comparar-mm-rotas";
 import {
   LIMITE_COMPARAR_REGIOES,
   compararRankingFrotaRegiao,
+  htmlCartaoRegiaoParecida,
+  htmlListaRegioesParecidas,
   outrasRegioesDoBrasilPorFrota,
   regioesMaisProximasPorFrota,
   type RegiaoFrota,
@@ -136,5 +139,69 @@ describe("regioesMaisProximasPorFrota", () => {
       r("centro-oeste", "Centro-Oeste", 505),
     ]);
     expect(proximas.map((p) => p.slug)).toEqual(["centro-oeste", "nordeste"]);
+  });
+});
+
+describe("markup moderno de Regiões parecidas", () => {
+  const modulo = readFileSync(
+    new URL("./regioes-parecidas.ts", import.meta.url),
+    "utf8",
+  );
+  const pagina = readFileSync(
+    new URL("./pagina-regiao-estado.ts", import.meta.url),
+    "utf8",
+  );
+  const css = readFileSync(
+    new URL("./parecidas-moderno.css", import.meta.url),
+    "utf8",
+  );
+  const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+
+  it("importa CSS dedicado e não edita style.css / main.ts", () => {
+    expect(modulo).toContain('import "./parecidas-moderno.css"');
+    expect(modulo).not.toContain('import "./style.css"');
+    expect(style).not.toContain("parecidas-moderno");
+    expect(main).not.toContain("parecidas-moderno");
+    expect(pagina).toContain("htmlListaRegioesParecidas");
+    expect(pagina).toContain("rp-secao");
+    expect(pagina).toContain("Outras regiões do Brasil");
+  });
+
+  it("CSS cobre escuro, focus-visible, print, 360px e reduced-motion", () => {
+    expect(css).toContain(".rp-secao");
+    expect(css).toContain(".rp-item");
+    expect(css).toContain(".rp-metrica");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toMatch(/min-height:\s*44px/);
+    expect(css).toContain("print-color-adjust: exact");
+  });
+
+  it("htmlCartaoRegiaoParecida monta nome + frota sem inventar dados", () => {
+    const html = htmlCartaoRegiaoParecida(
+      { slug: "sul", nome: "Sul" },
+      "25 mi",
+    );
+    expect(html).toContain('class="pp-item rp-item"');
+    expect(html).toContain('href="#/regiao/sul"');
+    expect(html).toContain("Sul");
+    expect(html).toContain("Frota total");
+    expect(html).toContain("<strong>25 mi</strong>");
+    expect(html).not.toContain("Sem modelo informado");
+  });
+
+  it("htmlListaRegioesParecidas escapa HTML e lista vazia some", () => {
+    expect(htmlListaRegioesParecidas([])).toBe("");
+    const html = htmlListaRegioesParecidas([
+      { slug: "norte", nome: "Norte <A>", frotaFormatada: "5 & 6" },
+    ]);
+    expect(html).toContain('class="pp-lista"');
+    expect(html).toContain("Norte &lt;A&gt;");
+    expect(html).toContain("5 &amp; 6");
+    expect(html).not.toContain("Sem modelo informado");
   });
 });

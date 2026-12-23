@@ -62,10 +62,11 @@ import { hashComparar } from "./comparar";
 import { hashExclusivosCidade } from "./exclusivos";
 import {
   calcularCidadesParecidas,
-  diferencaPercentualPorte,
   hashCompararMunicipios,
+  htmlDeltaPorte,
+  htmlMetasSecundariasParecida,
+  htmlMiniBarraPorte,
   htmlNomeCidadeParecida,
-  larguraBarraProporcional,
   rotuloAriaComparar,
   type CidadeParecida,
   type CidadesParecidas,
@@ -1049,39 +1050,6 @@ function secaoLocalizacao({ dados, codigo, geo }: Contexto): string {
   );
 }
 
-/** Badge de diferença percentual (ou "mesmo porte") vs a cidade atual. */
-function htmlDeltaPorte(
-  peer: number | null | undefined,
-  atual: number | null | undefined,
-): string {
-  const d = diferencaPercentualPorte(peer, atual);
-  const cls =
-    d.classe === "mais"
-      ? "pp-delta pp-delta-mais"
-      : d.classe === "menos"
-        ? "pp-delta pp-delta-menos"
-        : d.classe === "igual"
-          ? "pp-delta pp-delta-igual"
-          : "pp-delta pp-delta-nulo";
-  const titulo =
-    d.classe === "igual"
-      ? "Mesmo porte desta cidade"
-      : d.classe === "nulo"
-        ? "Diferença indisponível"
-        : "Diferença percentual vs esta cidade";
-  return `<span class="${cls}" title="${esc(titulo)}">${esc(d.rotulo)}</span>`;
-}
-
-/** Mini barra proporcional (0–100%) da frota frente ao maior do conjunto. */
-function htmlMiniBarraPorte(valor: number | null, maxFrota: number): string {
-  const w = larguraBarraProporcional(valor, maxFrota);
-  return (
-    `<div class="pp-barra-trilha" aria-hidden="true">` +
-    `<span class="pp-barra-preenchida" style="width:${w.toFixed(1)}%"></span>` +
-    `</div>`
-  );
-}
-
 function cartaoParecida(
   p: CidadeParecida,
   opcoes: {
@@ -1117,10 +1085,10 @@ function cartaoParecida(
     `</div>` +
     htmlMiniBarraPorte(p.total, opcoes.maxFrota) +
     `</div>` +
-    `<dl class="pp-metas">` +
-    `<div><dt>População (${opcoes.anoPop})</dt><dd>${pop}</dd></div>` +
-    `<div><dt>Veículos/1.000 hab.</dt><dd>${porMil}</dd></div>` +
-    `</dl>` +
+    htmlMetasSecundariasParecida([
+      { rotulo: `População (${opcoes.anoPop})`, valor: pop },
+      { rotulo: "Veículos/1.000 hab.", valor: porMil },
+    ]) +
     `</li>`
   );
 }

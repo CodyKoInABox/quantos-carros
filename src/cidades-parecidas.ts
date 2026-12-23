@@ -5,6 +5,7 @@
  * página `#/municipio/<ibge>`.
  */
 
+import "./parecidas-moderno.css";
 import { hashComparar } from "./comparar";
 import type { Dados, Municipio, Municipios } from "./dados";
 import { valoresPorCodigo } from "./dados";
@@ -308,4 +309,59 @@ export function hashCompararMunicipios(
   codigoPeer: string,
 ): string {
   return hashComparar([codigoAtual, codigoPeer]);
+}
+
+/** Badge de diferença percentual (ou "mesmo porte") vs a cidade atual. */
+export function htmlDeltaPorte(
+  peer: number | null | undefined,
+  atual: number | null | undefined,
+): string {
+  const d = diferencaPercentualPorte(peer, atual);
+  const cls =
+    d.classe === "mais"
+      ? "pp-delta pp-delta-mais"
+      : d.classe === "menos"
+        ? "pp-delta pp-delta-menos"
+        : d.classe === "igual"
+          ? "pp-delta pp-delta-igual"
+          : "pp-delta pp-delta-nulo";
+  const titulo =
+    d.classe === "igual"
+      ? "Mesmo porte desta cidade"
+      : d.classe === "nulo"
+        ? "Diferença indisponível"
+        : "Diferença percentual vs esta cidade";
+  return `<span class="${cls}" title="${esc(titulo)}">${esc(d.rotulo)}</span>`;
+}
+
+/** Mini barra proporcional (0–100%) da frota frente ao maior do conjunto. */
+export function htmlMiniBarraPorte(
+  valor: number | null,
+  maxFrota: number,
+): string {
+  const w = larguraBarraProporcional(valor, maxFrota);
+  return (
+    `<div class="pp-barra-trilha" aria-hidden="true">` +
+    `<span class="pp-barra-preenchida" style="width:${w.toFixed(1)}%"></span>` +
+    `</div>`
+  );
+}
+
+/**
+ * Metas secundárias (população, veículos/1.000) em `<details>` —
+ * divulgação progressiva no cartão.
+ */
+export function htmlMetasSecundariasParecida(
+  itens: readonly { rotulo: string; valor: string }[],
+): string {
+  if (itens.length === 0) return "";
+  const linhas = itens
+    .map((i) => `<div><dt>${esc(i.rotulo)}</dt><dd>${esc(i.valor)}</dd></div>`)
+    .join("");
+  return (
+    `<details class="pp-mais">` +
+    `<summary>Mais números</summary>` +
+    `<dl class="pp-metas">${linhas}</dl>` +
+    `</details>`
+  );
 }
