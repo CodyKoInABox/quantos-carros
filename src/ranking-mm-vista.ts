@@ -63,7 +63,8 @@ import type {
   ResumoRankingMM,
   TipoRankingMM,
 } from "./ranking-mm";
-import { HASH_EXCLUSIVOS, hashMarca, hashModelo } from "./rotas";
+import { HASH_EXCLUSIVOS, HASH_PESQUISA, hashMarca, hashModelo } from "./rotas";
+import { HASH_DUELO_MODELOS, htmlChipsFiltroCatalogoMM } from "./ranking-mm-ux";
 
 export interface OpcoesVistaMM {
   indice: IndiceMM;
@@ -276,11 +277,32 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     tipoDe(e) === "marcas" ? "Filtrar marca" : "Filtrar modelo ou marca";
   const placeholderBusca =
     tipoDe(e) === "marcas" ? "Filtrar marca..." : "Filtrar modelo ou marca...";
+  const chipsTipo = htmlChipsFiltroCatalogoMM([
+    {
+      href: hashRankingMM(uf, { ...e, tipo: null }),
+      rotulo: "Visão geral",
+      ativo: tipo === "",
+    },
+    {
+      href: hashRankingMM(uf, { ...e, tipo: "marcas" }),
+      rotulo: "Marcas",
+      ativo: tipo === "marcas",
+    },
+    {
+      href: hashRankingMM(uf, { ...e, tipo: "modelos" }),
+      rotulo: "Modelos",
+      ativo: tipo === "modelos",
+    },
+  ]);
   return (
-    `<section class="secao rmm" id="rmm"><h3>Explorar o ranking</h3>` +
+    `<section class="secao rmm" id="rmm"><h3>Explorar o catálogo</h3>` +
     faixaPresets(e, uf) +
-    `<p class="rmm-nota rmm-descoberta"><a href="${HASH_EXCLUSIVOS}">Ver marcas exclusivas e superesportivos →</a></p>` +
-    `<div class="lista-controles rmm-controles">` +
+    chipsTipo +
+    `<p class="rmm-nota rmm-descoberta">` +
+    `<a href="${HASH_EXCLUSIVOS}">Exclusivos</a>` +
+    ` · <a href="${HASH_DUELO_MODELOS}">Duelo de Modelos</a>` +
+    ` · <a href="${HASH_PESQUISA}">Pesquisa</a></p>` +
+    `<div class="lista-controles rmm-controles cat-mm-controles">` +
     `<label>Mostrar <select id="rmm-tipo"><option value=""${tipo === "" ? " selected" : ""}>Visão geral</option><option value="marcas"${tipo === "marcas" ? " selected" : ""}>Marcas</option><option value="modelos"${tipo === "modelos" ? " selected" : ""}>Modelos</option></select></label>` +
     `<label>Ordenar por <select id="rmm-ordem" aria-label="Ordenar por"${e.tipo === null ? " disabled" : ""}>${ordens}</select></label>` +
     `<label>Frota mínima <select id="rmm-min"${e.tipo === null ? " disabled" : ""}>${minOpcoes}</select></label>` +
@@ -476,8 +498,13 @@ export function ligarVistaMM(
       filtrando && linhas.length > 0
         ? contagemBase + " (posição mantida no ranking completo)"
         : contagemBase;
+    const botaoLimparContagem =
+      filtrando && linhas.length > 0
+        ? ` <button type="button" class="filtro-limpar" data-rmm-limpar>Limpar filtro</button>`
+        : "";
     const resumo =
-      `<p class="rmm-resumo">${esc(contagem)}` +
+      `<p class="rmm-resumo" data-rmm-contagem>${esc(contagem)}` +
+      botaoLimparContagem +
       (min > 0 ? ` · ≥ ${formatarInteiro(min)} veículos` : "") +
       (rotExc ? ` · ${rotExc}` : "") +
       (e.comModelo && tipo === "modelos" ? ` · só com modelo informado` : "") +

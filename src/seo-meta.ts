@@ -115,11 +115,11 @@ export function metaPorRota(rota: Rota): MetaSeo {
     case "ranking":
       return {
         titulo: tituloPagina(
-          "Marcas e modelos",
+          "Catálogo de Marcas e Modelos",
           rota.uf ? rota.uf.toUpperCase() : null,
         ),
         descricao:
-          "Ranking de marcas e modelos registrados no Brasil, com filtros por estado, exclusivos e tipo, a partir dos dados da SENATRAN.",
+          "Catálogo de marcas e modelos registrados no Brasil, com filtros por estado, exclusivos e tipo, a partir dos dados da SENATRAN.",
         url: urlHash(
           rota.uf ? "#/ranking/" + rota.uf.toLowerCase() : "#/ranking",
         ),

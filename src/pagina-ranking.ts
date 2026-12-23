@@ -42,6 +42,12 @@ import {
 } from "./ranking-mm";
 import type { ItemRankingMM } from "./ranking-mm";
 import { htmlAcoesRapidasRankingResumo } from "./comparar-ranking-ux";
+import {
+  htmlAcoesRapidasCatalogoMM,
+  htmlKpisCatalogoMM,
+  kpisCatalogoMM,
+} from "./ranking-mm-ux";
+import { lerComModeloDoHash } from "./dados-mm";
 
 let renderAtual = 0;
 let incluirOutros = false;
@@ -423,6 +429,8 @@ export async function renderizarRanking(
     }
     const estadoMM = lerEstadoRankingMM(window.location.hash);
     const explorando = estadoMM.tipo !== null;
+    const comModeloHero =
+      estadoMM.comModelo || lerComModeloDoHash(window.location.hash);
     const resumoVisaoGeral = (): string => {
       const marcas = c.marcas
         .filter((l) => visivel(c.indice, "marca", l.id))
@@ -430,6 +438,7 @@ export async function renderizarRanking(
       const filtros: string[] = [];
       if (c.uf) filtros.push(nomeLugar(c));
       if (incluirOutros) filtros.push("com reboques e máquinas");
+      if (comModeloHero) filtros.push('sem "Sem modelo informado"');
       return resumoTextoRanking({
         escopo: "marcas",
         criterio: "Mais comuns (total de veículos)",
@@ -447,16 +456,21 @@ export async function renderizarRanking(
       // "Incluir reboques e máquinas" redesenha a página: mantém o foco nele.
       const ativo = container.ownerDocument.activeElement;
       if (ativo && container.contains(ativo)) focoId = ativo.id;
+      const kpis = kpisCatalogoMM(c.indice, { comModelo: comModeloHero });
       container.innerHTML =
         voltar +
         abasRanking("marcas", c.uf) +
-        `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Marcas e modelos mais comuns – ${esc(nomeLugar(c))}</h2>` +
-        `<p class="municipio-sub">RENAVAM, ${esc(formatarMes(indice.mes))} · veículos com município informado` +
+        `<header class="municipio-cabecalho mun-hero cat-mm-hero">` +
+        `<h2 class="municipio-titulo">Catálogo de Marcas e Modelos – ${esc(nomeLugar(c))}</h2>` +
+        `<p class="municipio-sub mun-hero-meta">RENAVAM, ${esc(formatarMes(indice.mes))} · veículos com município informado` +
         (c.uf
           ? ` · <a href="${esc(hashEstado(c.uf))}">Página de ${esc(c.dados.meta.ufs[c.uf] ?? c.uf)}</a>`
           : "") +
-        `</p></header>` +
+        `</p>` +
+        htmlKpisCatalogoMM(kpis) +
+        htmlAcoesRapidasCatalogoMM() +
         htmlAcoesRapidasRankingResumo(c.uf) +
+        `</header>` +
         (c.uf ? "" : linksRegioes()) +
         seletor(c) +
         secaoResumo(c) +
@@ -486,7 +500,7 @@ export async function renderizarRanking(
       void aplicarFotos(container, () => id === renderAtual);
     };
     render();
-    document.title = tituloPagina("Marcas e modelos", nomeLugar(c));
+    document.title = tituloPagina("Catálogo de Marcas e Modelos", nomeLugar(c));
     const caminho = window.location.hash.split("?")[0]!;
     if (ultimoCaminho !== caminho) window.scrollTo(0, 0);
     ultimoCaminho = caminho;

@@ -14,6 +14,7 @@ import {
 import {
   EXEMPLOS_COMPARAR_MM,
   celulaLider,
+  contarEstadosLiderados,
   dadosDoItem,
   distribuicaoRegioes,
   lideres,
@@ -314,6 +315,28 @@ describe("comparação de marcas e modelos", () => {
     expect(cidades).toHaveLength(5);
     expect(cidades[0]!.nome).toBe("São Paulo");
     expect(cidades[0]!.uf).toBe("SP");
+
+    const duelo = contarEstadosLiderados(geo, ds[0]!, ds[1]!);
+    expect(duelo.a + duelo.b + duelo.empates).toBeGreaterThan(0);
+    expect(duelo.ufsPresentesA).toBeGreaterThan(0);
+    expect(duelo.ufsPresentesB).toBeGreaterThan(0);
+    expect(duelo.a + duelo.b + duelo.empates).toBeLessThanOrEqual(27);
+    // Gol costuma liderar mais estados que Uno.
+    expect(duelo.a).toBeGreaterThan(duelo.b);
+  });
+
+  it("inverterOrdem troca A ↔ B no hash do duelo", () => {
+    expect(inverterOrdem(["volkswagen/gol", "fiat/uno"])).toEqual([
+      "fiat/uno",
+      "volkswagen/gol",
+    ]);
+    expect(
+      hashCompararMMAtualizarItens(
+        "#/comparar/modelos?itens=volkswagen/gol,fiat/uno",
+        "modelos",
+        inverterOrdem(["volkswagen/gol", "fiat/uno"]),
+      ),
+    ).toBe("#/comparar/modelos?itens=fiat/uno,volkswagen/gol");
   });
 
   it("com_modelo: Bugatti 51→1 (Chiron) e recalcula resumo/geo", () => {

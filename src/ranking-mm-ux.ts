@@ -1,0 +1,111 @@
+/**
+ * UX do catálogo `#/ranking` (Marcas e Modelos): KPIs do índice, hero e
+ * atalhos para Exclusivos / Duelo / Pesquisa. Contas e HTML puros.
+ */
+
+import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
+import { formatarInteiro } from "./format";
+import { esc } from "./html";
+import type { IndiceMM } from "./mm";
+import { HASH_EXCLUSIVOS, HASH_PESQUISA } from "./rotas";
+
+/** Totais do catálogo a partir de `mm/indice.json`. */
+export interface KpisCatalogoMM {
+  marcas: number;
+  modelos: number;
+  frota: number;
+  /** Veículos ignorados por `"Sem modelo informado"` (0 se filtro off). */
+  frotaIgnorada: number;
+  comModelo: boolean;
+}
+
+/**
+ * Conta marcas/modelos de grupo `veiculo` e a frota classificada.
+ * Com `comModelo`, exclui `"Sem modelo informado"` da contagem de modelos
+ * e da frota (espelha `?com_modelo=1`).
+ */
+export function kpisCatalogoMM(
+  indice: Pick<IndiceMM, "marcas" | "modelos" | "fonte">,
+  opcoes: { comModelo?: boolean } = {},
+): KpisCatalogoMM {
+  const comModelo = !!opcoes.comModelo;
+  const marcas = indice.marcas.filter((m) => m.grupo === "veiculo").length;
+  const modelosVeiculo = indice.modelos.filter((m) => m.grupo === "veiculo");
+  if (!comModelo) {
+    return {
+      marcas,
+      modelos: modelosVeiculo.length,
+      frota: indice.fonte.total_municipios,
+      frotaIgnorada: 0,
+      comModelo: false,
+    };
+  }
+  const soma = somarModelosDefinidos(modelosVeiculo);
+  const modelos = modelosVeiculo.filter((m) => !eModeloSemInformacao(m)).length;
+  return {
+    marcas,
+    modelos,
+    frota: soma.total,
+    frotaIgnorada: soma.ignorados,
+    comModelo: true,
+  };
+}
+
+/** Grade de KPIs do hero do catálogo. */
+export function htmlKpisCatalogoMM(k: KpisCatalogoMM): string {
+  const frotaSub = k.comModelo
+    ? k.frotaIgnorada > 0
+      ? `sem "Sem modelo informado" (−${formatarInteiro(k.frotaIgnorada)})`
+      : 'sem "Sem modelo informado"'
+    : "com município informado";
+  return (
+    `<dl class="resumo mun-kpis cat-mm-kpis" aria-label="Resumo do catálogo">` +
+    `<div><dt>Marcas</dt><dd>${formatarInteiro(k.marcas)}</dd></div>` +
+    `<div><dt>Modelos</dt><dd>${formatarInteiro(k.modelos)}</dd></div>` +
+    `<div><dt>Frota classificada</dt><dd>${formatarInteiro(k.frota)}` +
+    `<span class="sub mun-kpi-de">${esc(frotaSub)}</span></dd></div>` +
+    `</dl>`
+  );
+}
+
+/** Hash canônico do duelo de modelos (nome de produto “Duelo”). */
+export const HASH_DUELO_MODELOS = "#/comparar/modelos";
+
+/**
+ * Ações rápidas do catálogo: Exclusivos, Duelo de Modelos e Pesquisa.
+ * Usa as rotas reais (`#/exclusivos`, `#/comparar/modelos`, `#/pesquisa`).
+ */
+export function htmlAcoesRapidasCatalogoMM(
+  hrefPesquisa: string = HASH_PESQUISA,
+  hrefDuelo: string = HASH_DUELO_MODELOS,
+): string {
+  return (
+    `<div class="mun-acoes-rapidas cat-mm-acoes" role="group" aria-label="Ações rápidas do catálogo">` +
+    `<a class="mun-acao" href="${esc(HASH_EXCLUSIVOS)}">Exclusivos</a>` +
+    `<a class="mun-acao" href="${esc(hrefDuelo)}">Duelo de Modelos</a>` +
+    `<a class="mun-acao mun-acao-destaque" href="${esc(hrefPesquisa)}">Abrir na Pesquisa</a>` +
+    `</div>`
+  );
+}
+
+/** Chips rápidos de ordenação/filtro do explorador (hrefs já resolvidos). */
+export function htmlChipsFiltroCatalogoMM(
+  chips: readonly { href: string; rotulo: string; ativo?: boolean }[],
+): string {
+  if (!chips.length) return "";
+  const itens = chips
+    .map((c) => {
+      const ligado = !!c.ativo;
+      return (
+        `<a class="preset-chip${ligado ? " ativo" : ""}" href="${esc(c.href)}"` +
+        (ligado ? ' aria-current="true"' : ' aria-current="false"') +
+        `>${esc(c.rotulo)}</a>`
+      );
+    })
+    .join("");
+  return (
+    `<div class="rm-presets cat-mm-filtro-chips" role="group" aria-label="Filtros rápidos">` +
+    itens +
+    `</div>`
+  );
+}

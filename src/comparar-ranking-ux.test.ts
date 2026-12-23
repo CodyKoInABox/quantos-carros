@@ -9,6 +9,8 @@ import {
   chipsEstadosPopulares,
   chipsMarcasPopulares,
   chipsModelosPopulares,
+  chipsModelosPopularesCarros,
+  chipsModelosPopularesMotos,
   chipsMunicipiosPopulares,
   chipsRegioesPopulares,
   hashPesquisaDaComparacaoEstados,
@@ -19,11 +21,13 @@ import {
   hashPesquisaDoRankingMunicipios,
   hrefAtalhoRanking,
   hrefAtalhoRankingEstadosLeve,
+  htmlAcoesRapidasDuelo,
   htmlAcoesRapidasRanking,
   htmlAcoesRapidasRankingResumo,
   htmlChipsComparar,
   htmlChipsRankingPopulares,
   htmlPlacarComparacao,
+  largurasBarrasPlacar,
   PARES_COMPARAR_ESTADOS,
   PARES_COMPARAR_MARCAS,
   PARES_COMPARAR_MODELOS,
@@ -31,6 +35,7 @@ import {
   PARES_COMPARAR_REGIOES,
   qtdColunaFrota,
   textoDiffPlacar,
+  validarParDueloModelo,
 } from "./comparar-ranking-ux";
 import { abasComparar } from "./pagina-comparar-mm";
 import { abasRanking } from "./ranking-municipios";
@@ -107,8 +112,44 @@ describe("pares populares de comparação (códigos/slugs reais)", () => {
     }
     for (const p of PARES_COMPARAR_MODELOS) {
       expect(p.itens.join(",")).not.toMatch(/sem-modelo|sem modelo/i);
+      expect(p.grupo === "carros" || p.grupo === "motos").toBe(true);
     }
     expect(chipsModelosPopulares()[0]!.href).toContain("volkswagen/gol");
+  });
+
+  it("separa duelos populares de carros e motos e valida slugs", () => {
+    const carros = chipsModelosPopularesCarros();
+    const motos = chipsModelosPopularesMotos();
+    expect(carros.length).toBeGreaterThanOrEqual(3);
+    expect(motos.length).toBeGreaterThanOrEqual(2);
+    expect(carros.some((c) => /CG|Biz|Bros|Factor|Fazer/i.test(c.rotulo))).toBe(
+      false,
+    );
+    expect(motos.every((c) => /Honda|Yamaha/.test(c.rotulo))).toBe(true);
+    for (const c of [...carros, ...motos]) {
+      expect(c.href).toMatch(/^#\/comparar\/modelos\?itens=/);
+      expect(c.href + c.rotulo).not.toMatch(/sem-modelo|Sem modelo informado/i);
+    }
+    const existe = (chave: string) =>
+      PARES_COMPARAR_MODELOS.some(
+        (p) => p.itens[0] === chave || p.itens[1] === chave,
+      );
+    expect(
+      validarParDueloModelo(["volkswagen/gol", "fiat/uno"], "carros", existe),
+    ).toBe(true);
+    expect(
+      validarParDueloModelo(["honda/cg", "yamaha/factor"], "motos", existe),
+    ).toBe(true);
+    expect(
+      validarParDueloModelo(["volkswagen/gol", "fiat/uno"], "motos", existe),
+    ).toBe(false);
+    expect(
+      validarParDueloModelo(
+        ["fiat/sem-modelo-informado", "fiat/uno"],
+        "carros",
+        () => true,
+      ),
+    ).toBe(false);
   });
 });
 
@@ -186,9 +227,45 @@ describe("placar da comparação", () => {
     expect(mm.map((l) => l.id)).toEqual(["frota", "cidades", "uf-lider"]);
     expect(mm[2]!.textoA).toContain("São Paulo");
     expect(mm[2]!.lider).toBe("a");
+
+    const duelo = calcularPlacarMM(
+      {
+        nome: "Gol",
+        total: 100,
+        municipios: 50,
+        ufLider: "SP",
+        ufLiderQtd: 40,
+        ufsPresentes: 27,
+        ufsLideradas: 18,
+      },
+      {
+        nome: "Uno",
+        total: 80,
+        municipios: 40,
+        ufLider: "RJ",
+        ufLiderQtd: 30,
+        ufsPresentes: 25,
+        ufsLideradas: 9,
+      },
+    );
+    expect(duelo.map((l) => l.id)).toEqual([
+      "frota",
+      "cidades",
+      "ufs-presentes",
+      "ufs-lideradas",
+      "uf-lider",
+    ]);
+    expect(duelo.find((l) => l.id === "ufs-lideradas")!.lider).toBe("a");
+    expect(duelo.find((l) => l.id === "cidades")!.rotulo).toContain(
+      "Municípios",
+    );
   });
 
-  it("html do placar inclui inverter e atalho pesquisa", () => {
+  it("barras proporcionais e html do placar com Trocar A ↔ B", () => {
+    expect(largurasBarrasPlacar(75, 25)).toEqual({ a: 75, b: 25 });
+    expect(largurasBarrasPlacar(0, 0)).toEqual({ a: 50, b: 50 });
+    expect(largurasBarrasPlacar(null, 10)).toBeNull();
+
     const linhas = calcularPlacarTerritorial(
       { nome: "A", total: 2, porMil: 1, automoveis: 1, motocicletas: 1 },
       { nome: "B", total: 1, porMil: 1, automoveis: 1, motocicletas: 1 },
@@ -201,10 +278,38 @@ describe("placar da comparação", () => {
       "#/pesquisa?local=municipio%3A3550308",
     );
     expect(html).toContain("Placar da comparação");
-    expect(html).toContain("Inverter A ↔ B");
+    expect(html).toContain("Trocar A ↔ B");
     expect(html).toContain("data-cmp-inverter-ordem-mun");
     expect(html).toContain("Abrir na Pesquisa");
     expect(html).toContain("#/pesquisa?local=municipio%3A3550308");
+    expect(html).toContain("cmp-placar-barra");
+    expect(html).toContain("cmp-placar-barra-a");
+  });
+
+  it("ações rápidas do duelo: Trocar, Duelo aleatório, Compartilhar e Pesquisa", () => {
+    const html = htmlAcoesRapidasDuelo({
+      podeTrocar: true,
+      podeSortear: true,
+      hrefPesquisa: "#/pesquisa?marca=volkswagen&modelo=gol",
+      botaoCompartilhar:
+        '<button type="button" class="copiar-link" data-copiar-link>Compartilhar</button>',
+    });
+    expect(html).toContain("Trocar A ↔ B");
+    expect(html).toContain("Duelo aleatório");
+    expect(html).toContain("data-mm-inverter-ordem");
+    expect(html).toContain("data-mm-sortear-duelo");
+    expect(html).toContain("data-copiar-link");
+    expect(html).toContain("mun-acao");
+    expect(html).toContain("#/pesquisa?marca=volkswagen&amp;modelo=gol");
+    expect(
+      htmlAcoesRapidasDuelo({
+        podeTrocar: false,
+        podeSortear: false,
+        hrefPesquisa: "#/pesquisa",
+        botaoCompartilhar:
+          '<button class="copiar-link" data-copiar-link>x</button>',
+      }),
+    ).not.toContain("Trocar A ↔ B");
   });
 
   it("qtdColunaFrota lê a coluna SENATRAN", () => {
@@ -377,6 +482,9 @@ describe("preservação de foco e wiring das páginas", () => {
 
     const resumo = ler("./pagina-ranking.ts");
     expect(resumo).toContain("htmlAcoesRapidasRankingResumo");
+    expect(resumo).toContain("htmlKpisCatalogoMM");
+    expect(resumo).toContain("htmlAcoesRapidasCatalogoMM");
+    expect(resumo).toContain("Catálogo de Marcas e Modelos");
     expect(resumo).toMatch(
       /\.querySelector<HTMLElement>\("#" \+ focoId\)\s*\?\.focus\(/,
     );
@@ -390,7 +498,13 @@ describe("preservação de foco e wiring das páginas", () => {
     expect(ler("./pagina-comparar.ts")).toContain("placarMunicipios");
     expect(ler("./pagina-comparar-estados.ts")).toContain("placarEstados");
     expect(ler("./pagina-comparar-regioes.ts")).toContain("placarRegioes");
-    expect(ler("./pagina-comparar-mm.ts")).toContain("placarMM");
-    expect(ler("./pagina-comparar-mm.ts")).toContain("chipsMarcasPopulares");
+    const mm = ler("./pagina-comparar-mm.ts");
+    expect(mm).toContain("placarMM");
+    expect(mm).toContain("chipsMarcasPopulares");
+    expect(mm).toContain("chipsModelosPopularesCarros");
+    expect(mm).toContain("chipsModelosPopularesMotos");
+    expect(mm).toContain("htmlAcoesRapidasDuelo");
+    expect(mm).toContain("contarEstadosLiderados");
+    expect(mm).toContain("Duelo de Modelos");
   });
 });
