@@ -2,18 +2,43 @@
  * Linha do tempo do mapa: reexporta o período (URL) e a matemática das séries.
  * O período fica em `periodo-mapa.ts` (chunk inicial); `decodificarTipo` /
  * `crescimento` / `valoresNoRecorte` puxam `historico` e entram no chunk lazy.
+ *
+ * CSS moderno isolado: `linha-tempo-moderno.css` (também importado pelo
+ * chunk inicial via `periodo-mapa.ts`).
  */
+
+import "./linha-tempo-moderno.css";
 
 import { decodificarDiferencas } from "./historico";
 import type { TipoHistorico } from "./historico";
 
 export {
+  ARIA_PASSO_ANTERIOR,
+  ARIA_PASSO_PROXIMO,
+  ARIA_PAUSAR,
+  ARIA_REPRODUZIR,
+  ARIA_SLIDER,
+  INTERVALO_ANIMACAO_MS,
+  INTERVALO_ANIMACAO_REDUZIDO_MS,
   PERIODO_ATUAL,
   TIPOS_LINHA_TEMPO,
+  agendarAprimoramentoLinhaTempo,
+  aplicarAriaControlesLinhaTempo,
+  aprimorarControlesLinhaTempo,
+  atributosAriaSlider,
+  deslocarIndicePeriodo,
   escreverPeriodo,
+  indiceDoPeriodo,
+  intervaloAnimacaoMs,
   lerPeriodo,
+  mesDeCurto,
+  mesPorExtenso,
   mesmoPeriodo,
   passosAnimacao,
+  periodoDoIndice,
+  rotuloAriaPlay,
+  textoAriaDeRotulo,
+  textoAriaValorPeriodo,
 } from "./periodo-mapa";
 export type { Periodo } from "./periodo-mapa";
 
