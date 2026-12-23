@@ -181,6 +181,11 @@
     overflow: hidden;
   }
 
+  /*
+   * Evita overflow-wrap:anywhere do monolito (quebra no meio do número).
+   * Sem nowrap no dd inteiro: subtítulos (.sub / .mun-kpi-de) precisam
+   * quebrar em linha própria.
+   */
   body.em-pagina .mun-kpis dd,
   #pagina-municipio .mun-kpis dd,
   body.em-pagina .resumo dd,
@@ -192,18 +197,23 @@
   body.em-pagina .rmm .rm-kpis dd {
     overflow-wrap: normal;
     word-break: normal;
-    white-space: nowrap;
     font-variant-numeric: tabular-nums;
     font-size: clamp(1rem, 4.1vw, 1.35rem);
     max-width: 100%;
   }
 
+  body.em-pagina .mun-kpis dd > .sub,
+  body.em-pagina .mun-kpis .sub,
+  body.em-pagina .resumo dd > .sub,
+  body.em-pagina .resumo .sub,
   body.em-pagina .mun-kpi-de,
   #pagina-municipio .mun-kpi-de,
   body.em-pagina .mun-kpi-posicoes,
   #pagina-municipio .mun-kpi-posicoes {
+    display: block;
     white-space: normal;
     overflow-wrap: break-word;
+    word-break: normal;
   }
 
   /* —— Abas / filtros / pílulas: trilho horizontal suave —— */
@@ -225,7 +235,10 @@
   body.em-pagina .lug-pilulas-rolagem,
   body.em-pagina .lug-nav-pills-rolagem,
   body.em-pagina .br-cat-seletor,
-  body.em-pagina .rm-presets,
+  /* Presets em faixa; exclui blocos de sugestão do Comparar (lista/ul). */
+  body.em-pagina .rm-presets:not(.cmp-exemplos):not(.cmp-sugestoes-vazias):not(
+      :has(> ul)
+    ),
   body.em-pagina .dst-temas .mun-nav-secoes-rolagem,
   body.em-pagina .dst-regioes .mun-nav-secoes-rolagem,
   body.em-pagina .fav-filtros .mun-nav-secoes-rolagem,
@@ -254,7 +267,10 @@
   body.em-pagina .lug-pilulas-rolagem::-webkit-scrollbar,
   body.em-pagina .lug-nav-pills-rolagem::-webkit-scrollbar,
   body.em-pagina .br-cat-seletor::-webkit-scrollbar,
-  body.em-pagina .rm-presets::-webkit-scrollbar,
+  body.em-pagina
+    .rm-presets:not(.cmp-exemplos):not(.cmp-sugestoes-vazias):not(
+      :has(> ul)
+    )::-webkit-scrollbar,
   body.em-pagina .dst-temas .mun-nav-secoes-rolagem::-webkit-scrollbar,
   body.em-pagina .dst-regioes .mun-nav-secoes-rolagem::-webkit-scrollbar,
   body.em-pagina .fav-filtros .mun-nav-secoes-rolagem::-webkit-scrollbar,

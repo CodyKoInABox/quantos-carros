@@ -36,8 +36,8 @@ describe("mobile-polish.css", () => {
     expect(texto).toMatch(
       /\.mun-kpis[\s\S]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
     );
-    expect(texto).toMatch(/\.mun-kpis dd[\s\S]*white-space:\s*nowrap/);
-    expect(texto).toMatch(/overflow-wrap:\s*normal/);
+    expect(texto).toMatch(/\.mun-kpis dd[\s\S]*overflow-wrap:\s*normal/);
+    expect(texto).toMatch(/\.mun-kpis dd > \.sub/);
     expect(texto).toMatch(/font-variant-numeric:\s*tabular-nums/);
   });
 
