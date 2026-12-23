@@ -7,6 +7,7 @@
  */
 
 import "./a11y-focus.css";
+import "./print-polish.css";
 
 import {
   anunciarTituloRota,

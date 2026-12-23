@@ -263,9 +263,10 @@ describe("aoTrocarPaginaA11y", () => {
 });
 
 describe("integração CSS e main.ts", () => {
-  it("a11y-navegacao importa a11y-focus.css", () => {
+  it("a11y-navegacao importa a11y-focus.css e print-polish.css", () => {
     const fonte = readFileSync(join(raiz, "src/a11y-navegacao.ts"), "utf8");
     expect(fonte).toContain('import "./a11y-focus.css"');
+    expect(fonte).toContain('import "./print-polish.css"');
   });
 
   it("a11y-focus.css estiliza skip-link, :focus-visible e print", () => {
