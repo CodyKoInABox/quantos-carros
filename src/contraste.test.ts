@@ -54,11 +54,20 @@ describe("contraste WCAG", () => {
 
   it("CSS usa tokens AA nos estados ativos que falhavam no tema escuro", () => {
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const ds = readFileSync(
+      new URL("./design-system.css", import.meta.url),
+      "utf8",
+    );
     expect(css).toMatch(
       /\.presets-mapa-grupo\[aria-pressed="true"\][\s\S]*?color:\s*var\(--cor-link\)/,
     );
+    // style.css ainda documenta o pill legado; design-system.css neutraliza
+    // para o mesmo estilo dos demais itens (ativo só com aria-current).
     expect(css).toMatch(
       /\.nav-topo a\.nav-pesquisa \{\s*color:\s*var\(--cor-link\)/,
+    );
+    expect(ds).toMatch(
+      /\.nav-topo a\.nav-pesquisa(?::visited)?[^{]*\{[^}]*color:\s*var\(--cor-texto-suave\)/,
     );
     expect(css).toMatch(
       /\.nav-topo a\.nav-pesquisa\[aria-current="page"\] \{\s*color:\s*var\(--cor-texto\)/,

@@ -1,0 +1,495 @@
+/*
+ * Design System global — modernização visual.
+ * Importado após style.css (e auditoria-visual-r4.css) em main.ts.
+ * Não editar style.css: overrides aqui evitam conflitos no monolito.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens de superfície e tipografia                                           */
+/* -------------------------------------------------------------------------- */
+
+:root {
+  --cor-fundo: #f8fafc;
+  --cor-texto: #0f172a;
+  --cor-texto-suave: #475569;
+  --cor-superficie: #ffffff;
+  --cor-superficie-2: #f1f5f9;
+  --cor-painel: rgba(255, 255, 255, 0.96);
+  --cor-sombra: rgba(15, 23, 42, 0.04);
+  --cor-sombra-forte: rgba(15, 23, 42, 0.1);
+  --ds-card-bg: #ffffff;
+  --ds-card-borda: rgba(15, 23, 42, 0.08);
+  --ds-card-sombra: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ds-card-sombra-hover: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --ds-controle-altura: 2.25rem;
+  --ds-controle-raio: 10px;
+  --ds-select-seta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  --raio-md: 10px;
+  --sombra-suave: var(--ds-card-sombra);
+}
+
+:root[data-tema="escuro"] {
+  --cor-fundo: #0b1120;
+  --cor-texto: #f1f5f9;
+  --cor-texto-suave: #94a3b8;
+  --cor-superficie: #111827;
+  --cor-superficie-2: #1e293b;
+  --cor-borda: rgba(255, 255, 255, 0.08);
+  --cor-borda-forte: rgba(255, 255, 255, 0.14);
+  --cor-linha: rgba(255, 255, 255, 0.08);
+  --cor-painel: rgba(17, 24, 39, 0.96);
+  --cor-sombra: rgba(0, 0, 0, 0.35);
+  --cor-sombra-forte: rgba(0, 0, 0, 0.5);
+  --ds-card-bg: #111827;
+  --ds-card-borda: rgba(255, 255, 255, 0.08);
+  --ds-card-sombra: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --ds-card-sombra-hover: 0 2px 10px rgba(0, 0, 0, 0.45);
+  --ds-select-seta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  color: var(--cor-texto);
+  background-color: var(--cor-fundo);
+}
+
+h1,
+h2 {
+  letter-spacing: -0.02em;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Links: zero azul/roxo cru de navegador                                      */
+/* -------------------------------------------------------------------------- */
+
+a,
+a:link,
+a:visited {
+  color: var(--cor-link);
+  text-decoration: none;
+  text-underline-offset: 0.14em;
+}
+
+a:hover,
+a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+/* Nav / marca / KPIs / abas: sem sublinhado em descanso; cor do chrome. */
+.nav-topo a,
+.nav-topo a:visited,
+.nav-topo a.nav-pesquisa,
+.nav-topo a.nav-pesquisa:visited {
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.nav-explorar-menu a,
+.nav-explorar-menu a:visited {
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.nav-mobile-inferior a,
+.nav-mobile-inferior a:visited {
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+}
+
+.cabecalho-marca-link,
+.cabecalho-marca-link:visited {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mun-kpi-link,
+.mun-kpi-link:visited {
+  color: inherit;
+  text-decoration: none;
+}
+
+.aba-ranking,
+.aba-ranking:visited,
+.preset-chip,
+.preset-chip:visited,
+.mun-nav-pill,
+.mun-nav-pill:visited,
+.lug-pilula,
+.lug-pilula:visited {
+  text-decoration: none;
+}
+
+.nav-topo a:hover,
+.nav-explorar-menu a:hover,
+.nav-mobile-inferior a:hover,
+.cabecalho-marca-link:hover,
+.mun-kpi-link:hover,
+.aba-ranking:hover,
+.preset-chip:hover,
+.mun-nav-pill:hover,
+.lug-pilula:hover {
+  text-decoration: none;
+}
+
+.cabecalho-marca-link:hover h1 {
+  color: var(--cor-link);
+}
+
+/* Migalhas, voltar, rodapé e breadcrumbs — tokens, sem UA azul. */
+.lug-migalhas a,
+.lug-migalhas a:visited,
+.mun-breadcrumb a,
+.mun-breadcrumb a:visited,
+.rm-chrome-voltar a,
+.rm-chrome-voltar a:visited,
+.cmp-voltar a,
+.cmp-voltar a:visited,
+.pq-voltar a,
+.pq-voltar a:visited,
+.sobre-topo a,
+.sobre-topo a:visited,
+a[data-voltar],
+a[data-voltar]:visited,
+.rodape a,
+.rodape a:visited {
+  color: var(--cor-link);
+  text-decoration: none;
+}
+
+.lug-migalhas a:hover,
+.lug-migalhas a:focus-visible,
+.mun-breadcrumb a:hover,
+.mun-breadcrumb a:focus-visible,
+.rm-chrome-voltar a:hover,
+.rm-chrome-voltar a:focus-visible,
+.cmp-voltar a:hover,
+.cmp-voltar a:focus-visible,
+.pq-voltar a:hover,
+.pq-voltar a:focus-visible,
+.sobre-topo a:hover,
+.sobre-topo a:focus-visible,
+a[data-voltar]:hover,
+a[data-voltar]:focus-visible,
+.rodape a:hover,
+.rodape a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cabeçalho: compacto, nav neutra, busca moderna                              */
+/* -------------------------------------------------------------------------- */
+
+/* Subtítulo e mês de referência saíram do HTML; esconde resquícios. */
+.cabecalho .subtitulo,
+.cabecalho .mes,
+#mes-referencia {
+  display: none !important;
+}
+
+.cabecalho {
+  background: color-mix(in srgb, var(--cor-fundo) 88%, transparent);
+  border-bottom-color: var(--ds-card-borda);
+}
+
+.cabecalho-marca {
+  align-items: center;
+}
+
+.cabecalho h1 {
+  letter-spacing: -0.02em;
+}
+
+/* Pesquisa deixa de parecer aba ativa permanente (mesmo estilo dos outros). */
+.nav-topo a.nav-pesquisa:hover {
+  color: var(--cor-texto);
+  background: var(--cor-superficie-2);
+}
+
+.nav-topo a[aria-current="page"],
+.nav-topo a.nav-pesquisa[aria-current="page"] {
+  color: var(--cor-texto);
+  background: var(--cor-superficie-2);
+  box-shadow: inset 0 0 0 1px var(--ds-card-borda);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.nav-topo {
+  gap: 0.2rem;
+}
+
+.busca-global-botao {
+  min-height: var(--ds-controle-altura);
+  height: var(--ds-controle-altura);
+  padding: 0 0.65rem 0 0.7rem;
+  border: 1px solid var(--ds-card-borda);
+  border-radius: var(--ds-controle-raio);
+  background: color-mix(in srgb, var(--cor-superficie) 70%, var(--cor-fundo));
+  box-shadow: none;
+  color: var(--cor-texto-suave);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.busca-global-botao:hover {
+  background: var(--cor-superficie);
+  border-color: color-mix(in srgb, var(--cor-borda-forte) 70%, transparent);
+  color: var(--cor-texto);
+  box-shadow: var(--ds-card-sombra);
+}
+
+.busca-global-botao:focus-visible {
+  outline: 2px solid var(--cor-anel-foco);
+  outline-offset: 2px;
+}
+
+.busca-global-botao-atalho {
+  margin-left: auto;
+  padding: 0.12rem 0.38rem;
+  border: 1px solid var(--ds-card-borda);
+  border-bottom-width: 1px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--cor-fundo) 80%, transparent);
+  color: var(--cor-texto-suave);
+  font-size: 0.65rem;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  opacity: 0.85;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tipografia numérica                                                         */
+/* -------------------------------------------------------------------------- */
+
+.mun-kpis dd,
+.mun-kpi-link,
+.legenda,
+.info-metrica,
+.tabela td,
+.tabela th,
+table td,
+table th,
+[data-valor],
+.contador,
+.rm-podio,
+.br-card-regiao-frota,
+.br-retrato-numero,
+.dst-numero,
+.font-tabular,
+.nav-favoritos-badge {
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Superfícies / cards                                                         */
+/* -------------------------------------------------------------------------- */
+
+.mun-kpis > div,
+.mun-rk-card,
+.mun-ctx-atalho,
+.br-card-regiao,
+.br-retrato-card,
+.mm-podio-card,
+.info,
+.legenda {
+  background: var(--ds-card-bg);
+  border: 1px solid var(--ds-card-borda);
+  border-radius: var(--ds-controle-raio);
+  box-shadow: var(--ds-card-sombra);
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.br-card-regiao:hover,
+.mun-ctx-atalho:hover {
+  box-shadow: var(--ds-card-sombra-hover);
+  border-color: color-mix(in srgb, var(--cor-borda-forte) 50%, transparent);
+}
+
+.lug-hero .mun-kpis > div {
+  background: var(--ds-card-bg);
+  border-color: var(--ds-card-borda);
+  box-shadow: var(--ds-card-sombra);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Controles modernos: select, input, botões, pills                            */
+/* -------------------------------------------------------------------------- */
+
+input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not(
+    [type="hidden"]
+  ),
+select,
+textarea {
+  min-height: var(--ds-controle-altura);
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--ds-card-borda);
+  border-radius: var(--ds-controle-raio);
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2rem;
+  background-image: var(--ds-select-seta);
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 1rem;
+  cursor: pointer;
+}
+
+input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):hover,
+select:hover,
+textarea:hover {
+  border-color: color-mix(in srgb, var(--cor-borda-forte) 65%, transparent);
+}
+
+input:not([type="radio"]):not([type="checkbox"]):not(
+    [type="range"]
+  ):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--cor-anel-foco);
+  outline-offset: 1px;
+  border-color: color-mix(
+    in srgb,
+    var(--cor-anel-foco) 45%,
+    var(--ds-card-borda)
+  );
+}
+
+.controles select,
+.lista-controles select,
+.barra-mapa-flutuante .controle--barra select,
+.ranking-mun-controles select,
+.exc-filtros-painel-grades select,
+.mais-filtros-corpo select,
+.ev-controles select,
+.recorte select,
+.lug-mun-porte-filtro select {
+  min-height: var(--ds-controle-altura);
+  border-radius: var(--ds-controle-raio);
+  border-color: var(--ds-card-borda);
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2rem;
+  background-image: var(--ds-select-seta);
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 0.95rem;
+}
+
+.mun-acao,
+.mun-mais-trigger,
+.botao-mais,
+.tema-botao,
+.filtros-mapa-abrir,
+button.rm-csv,
+.salvar-imagem,
+.minha-cidade,
+.cidade-aleatoria-mapa,
+.copiar-link,
+.ver-ranking {
+  border-radius: var(--ds-controle-raio);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.mun-nav-pill,
+.preset-chip,
+.lug-pilula,
+.dst-temas .mun-nav-pill {
+  border-radius: 999px;
+  border-color: var(--ds-card-borda);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.metrica label {
+  border-color: var(--ds-card-borda);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.tema-botao {
+  border-color: var(--ds-card-borda);
+  background: var(--cor-superficie);
+  border-radius: var(--ds-controle-raio);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion + impressão                                                  */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .busca-global-botao,
+  .mun-kpis > div,
+  .mun-rk-card,
+  .br-card-regiao,
+  .mun-ctx-atalho,
+  input,
+  select,
+  textarea,
+  .mun-acao,
+  .mun-nav-pill,
+  .preset-chip,
+  .metrica label,
+  .tema-botao {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .cabecalho,
+  .busca-global-botao,
+  .nav-topo,
+  .nav-explorar,
+  .tema-botao,
+  .nav-mobile-inferior {
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  a,
+  a:visited {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  .mun-kpis > div,
+  .mun-rk-card,
+  .br-card-regiao,
+  .info,
+  .legenda {
+    box-shadow: none !important;
+    border-color: #ccc !important;
+  }
+}
