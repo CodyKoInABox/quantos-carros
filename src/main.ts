@@ -25,7 +25,19 @@ import {
   formatarPorMil,
   formatarVariacaoPct,
 } from "./format";
-import { formatarPctDaFrota, formatarValorLegenda } from "./legenda";
+import {
+  alternarEstadoLegenda,
+  aplicarEstadoLegenda,
+  deveIniciarLegendaExpandida,
+  formatarExtremaLegenda,
+  formatarPctDaFrota,
+  formatarRotuloFaixa,
+  formatarValorLegenda,
+  htmlCabecalhoLegenda,
+  htmlCorpoLegenda,
+  legendaEstaExpandida,
+  LARGURA_LEGENDA_COMPACTA_PX,
+} from "./legenda";
 import {
   atualizarResumoMapa,
   deveMostrarOnboarding,
@@ -262,24 +274,14 @@ function conteudoTempo(
   return linhas.map((l) => `<div>${l}</div>`).join("");
 }
 
-/** Mantém o estado recolhido da legenda ao remontar o HTML. */
-function htmlCabecalhoLegenda(
-  titulo: string,
-  unidade: string,
-  extrema: string,
-  expandida: boolean,
-): string {
-  return (
-    `<div class="legenda-cabecalho">` +
-    `<h2>${escapar(titulo)}</h2>` +
-    `<button type="button" class="legenda-toggle" aria-expanded="${expandida ? "true" : "false"}" aria-controls="legenda-corpo" aria-label="${expandida ? "Recolher legenda" : "Expandir legenda"}">▾</button>` +
-    `</div>` +
-    `<p class="legenda-unidade">${escapar(unidade)}` +
-    (extrema
-      ? ` <span class="legenda-extrema">${escapar(extrema)}</span>`
-      : "") +
-    `</p>`
-  );
+/** Preferência/viewport na 1ª montagem; depois preserva o aria ao remontar. */
+function expandidaAoMontarLegenda(leg: HTMLElement): boolean {
+  if (leg.querySelector(".legenda-toggle")) return legendaEstaExpandida(leg);
+  const largura =
+    typeof window !== "undefined"
+      ? window.innerWidth
+      : LARGURA_LEGENDA_COMPACTA_PX + 1;
+  return deveIniciarLegendaExpandida(largura);
 }
 
 function montarLegenda(
@@ -300,33 +302,34 @@ function montarLegenda(
   const faixasEscalas = faixas(valores, limites, cores);
   const itens = faixasEscalas
     .map((f) => {
-      const a = fmt(f.min);
-      const b = fmt(f.max);
-      const texto = a === b ? a : `${a} – ${b}`;
+      const texto = formatarRotuloFaixa(fmt(f.min), fmt(f.max));
       return `<li><span class="cor" style="background:${f.cor}"></span>${texto}</li>`;
     })
     .join("");
   const primeira = faixasEscalas[0];
   const ultima = faixasEscalas[faixasEscalas.length - 1];
-  let extrema = "";
-  if (primeira && ultima) {
-    const a = fmt(primeira.min);
-    const b = fmt(ultima.max);
-    extrema = a === b ? a : `${a} – ${b}`;
-  }
+  const extrema =
+    primeira && ultima
+      ? formatarExtremaLegenda(fmt(primeira.min), fmt(ultima.max))
+      : "";
+  const coresVisiveis = faixasEscalas.map((f) => f.cor);
   const leg = el("legenda");
-  const expandida =
-    leg.querySelector(".legenda-toggle")?.getAttribute("aria-expanded") ===
-    "true";
-  leg.classList.toggle("legenda--recolhida", !expandida);
+  const expandida = expandidaAoMontarLegenda(leg);
   leg.innerHTML =
-    htmlCabecalhoLegenda(titulo, unidadeLegenda(metrica), extrema, expandida) +
-    `<div id="legenda-corpo" class="legenda-corpo"><ul>${itens}</ul>` +
-    (opcoes.semDados
-      ? `<ul class="legenda-sem-dados"><li><span class="cor" style="background:${COR_SEM_DADOS}"></span>Sem dados neste período</li></ul>`
-      : "") +
-    `</div>` +
-    `<div class="legenda-nota">${escapar(opcoes.nota ?? formatarMes(mes))}</div>`;
+    htmlCabecalhoLegenda(
+      titulo,
+      unidadeLegenda(metrica),
+      extrema,
+      expandida,
+      coresVisiveis,
+    ) +
+    htmlCorpoLegenda({
+      itensHtml: itens,
+      nota: opcoes.nota ?? formatarMes(mes),
+      semDados: opcoes.semDados,
+      corSemDados: COR_SEM_DADOS,
+    });
+  aplicarEstadoLegenda(leg, expandida);
 }
 
 const pct0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -352,25 +355,27 @@ function montarLegendaCrescimento(
     )
     .join("");
   void valores;
-  const extrema = `${f(lim[0]!)} – ${f(lim[lim.length - 1]!)}+`;
+  const extrema = formatarExtremaLegenda(
+    f(lim[0]!),
+    `${f(lim[lim.length - 1]!)}+`,
+  );
   const leg = el("legenda");
-  const expandida =
-    leg.querySelector(".legenda-toggle")?.getAttribute("aria-expanded") ===
-    "true";
-  leg.classList.toggle("legenda--recolhida", !expandida);
+  const expandida = expandidaAoMontarLegenda(leg);
   leg.innerHTML =
     htmlCabecalhoLegenda(
       titulo,
       unidadeLegenda("total", true),
       extrema,
       expandida,
+      CORES_DIVERGENTE,
     ) +
-    `<div id="legenda-corpo" class="legenda-corpo"><ul>${itens}</ul>` +
-    (semDados
-      ? `<ul class="legenda-sem-dados"><li><span class="cor" style="background:${COR_SEM_DADOS}"></span>Sem dados neste período</li></ul>`
-      : "") +
-    `</div>` +
-    `<div class="legenda-nota">${escapar(nota)}</div>`;
+    htmlCorpoLegenda({
+      itensHtml: itens,
+      nota,
+      semDados,
+      corSemDados: COR_SEM_DADOS,
+    });
+  aplicarEstadoLegenda(leg, expandida);
 }
 
 function montarRodape(dados: Dados): void {
@@ -788,13 +793,7 @@ async function iniciar(): Promise<void> {
     el("legenda").addEventListener("click", (ev) => {
       const botao = (ev.target as Element | null)?.closest?.(".legenda-toggle");
       if (!botao || !(botao instanceof HTMLElement)) return;
-      const leg = el("legenda");
-      const recolhida = leg.classList.toggle("legenda--recolhida");
-      botao.setAttribute("aria-expanded", recolhida ? "false" : "true");
-      botao.setAttribute(
-        "aria-label",
-        recolhida ? "Expandir legenda" : "Recolher legenda",
-      );
+      alternarEstadoLegenda(el("legenda"));
     });
 
     let sincronizarZoomRegiao = () => {};
