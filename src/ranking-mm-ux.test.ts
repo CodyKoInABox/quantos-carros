@@ -3,12 +3,24 @@ import { describe, expect, it } from "vitest";
 import { decodificarIndice } from "./mm";
 import {
   HASH_DUELO_MODELOS,
+  botaoLimparFiltroRanking,
   htmlAcoesRapidasCatalogoMM,
+  htmlCabecalhoLinhaRankingMM,
+  htmlCelulaQtdRankingMM,
   htmlChipsFiltroCatalogoMM,
   htmlKpisCatalogoMM,
+  htmlPosicaoOficialRanking,
   kpisCatalogoMM,
+  larguraBarraRanking,
+  maxQtdRankingMM,
 } from "./ranking-mm-ux";
-import { textoContagemRankingMM } from "./ranking-mm";
+import {
+  ESTADO_MM_PADRAO,
+  filtrarLinhasRankingMM,
+  montarRankingMM,
+  textoContagemRankingMM,
+  type ItemRankingMM,
+} from "./ranking-mm";
 
 const indice = decodificarIndice(
   JSON.parse(
@@ -79,16 +91,132 @@ describe("ações e filtros do catálogo", () => {
     expect(textoContagemRankingMM(10, 10, false, "marcas")).toBe("10 marcas");
   });
 
-  it("vista do ranking liga limpar filtro e contagem", () => {
+  it("vista do ranking liga limpar, pódio, barra e atalhos", () => {
     const vista = readFileSync(
       new URL("./ranking-mm-vista.ts", import.meta.url),
       "utf8",
     );
     expect(vista).toContain("textoContagemRankingMM");
     expect(vista).toContain("data-rmm-limpar");
-    expect(vista).toContain("Limpar filtro");
+    expect(vista).toContain("botaoLimparFiltroRanking");
+    expect(vista).toContain("htmlCabecalhoLinhaRankingMM");
+    expect(vista).toContain("htmlCelulaQtdRankingMM");
+    expect(vista).toContain("maxQtdRankingMM");
     expect(vista).toContain("htmlChipsFiltroCatalogoMM");
     expect(vista).toContain("HASH_DUELO_MODELOS");
+    expect(vista).toContain("HASH_PESQUISA");
     expect(vista).toContain("Explorar o catálogo");
+    expect(vista).toContain("posição mantida no ranking completo");
+  });
+});
+
+describe("busca instantânea, barra e com_modelo no ranking MM", () => {
+  const itens: ItemRankingMM[] = [
+    { id: 0, nome: "Volkswagen Gol", chave: "volkswagen/gol", qtd: 9000 },
+    { id: 1, nome: "Fiat Uno", chave: "fiat/uno", qtd: 8000 },
+    { id: 2, nome: "Citroën C3", chave: "citroen/c3", qtd: 7000 },
+    { id: 3, nome: "Toyota Corolla", chave: "toyota/corolla", qtd: 6000 },
+    {
+      id: 4,
+      nome: "Sem modelo informado",
+      chave: "fiat/sem-modelo-informado",
+      qtd: 5000,
+    },
+    { id: 5, nome: "Honda CG 160", chave: "honda/cg-160", qtd: 4000 },
+  ];
+
+  it("busca sem acentos preserva a posição oficial no ranking completo", () => {
+    const { linhas } = montarRankingMM(
+      itens,
+      { ...ESTADO_MM_PADRAO, tipo: "modelos" },
+      null,
+      "modelos",
+    );
+    const c3 = linhas.find((l) => l.chave === "citroen/c3")!;
+    expect(c3.pos).toBe(3);
+
+    const filtradas = filtrarLinhasRankingMM(linhas, "citroen");
+    expect(filtradas).toHaveLength(1);
+    expect(filtradas[0]!.pos).toBe(3);
+    expect(filtradas[0]!.pos).toBe(c3.pos);
+
+    const semAcento = filtrarLinhasRankingMM(linhas, "CITROEN");
+    const comAcento = filtrarLinhasRankingMM(linhas, "Citroën");
+    expect(semAcento.map((l) => l.chave)).toEqual(
+      comAcento.map((l) => l.chave),
+    );
+    expect(semAcento[0]!.pos).toBe(3);
+
+    // Badge oficial #3 — nunca vira #1 só porque o filtro deixou um item.
+    const cab = htmlCabecalhoLinhaRankingMM(
+      filtradas[0]!.pos,
+      '<a href="#/modelo/citroen/c3">Citroën C3</a>',
+    );
+    expect(cab).toContain("rm-pos-podio-3");
+    expect(cab).toContain("#3");
+    expect(cab).not.toContain("#1");
+    expect(htmlPosicaoOficialRanking(88)).toContain("#88");
+  });
+
+  it("calcula largura proporcional da barra (0, empate e parcial)", () => {
+    expect(maxQtdRankingMM([])).toBe(0);
+    expect(maxQtdRankingMM([{ qtd: 0 }, { qtd: 0 }])).toBe(0);
+    expect(maxQtdRankingMM([{ qtd: 10 }, { qtd: 40 }, { qtd: 25 }])).toBe(40);
+
+    const lider = maxQtdRankingMM(itens);
+    expect(lider).toBe(9000);
+    expect(larguraBarraRanking(0, lider)).toBe(0);
+    expect(larguraBarraRanking(9000, lider)).toBe(100); // empate / líder
+    expect(larguraBarraRanking(4500, lider)).toBe(50);
+    expect(larguraBarraRanking(null, lider)).toBe(0);
+    expect(larguraBarraRanking(100, 0)).toBe(0);
+
+    const celLider = htmlCelulaQtdRankingMM(9000, lider, true);
+    expect(celLider).toContain('style="width:100.0%"');
+    expect(celLider).toContain("rmm-destaque");
+    expect(celLider).toContain('data-rotulo="Quantidade"');
+    expect(celLider).toContain("rm-barra-inline");
+
+    const celZero = htmlCelulaQtdRankingMM(0, lider);
+    expect(celZero).toContain('style="width:0.0%"');
+    expect(celZero).not.toContain("rmm-destaque");
+  });
+
+  it('respeita ?com_modelo=1 e ignora "Sem modelo informado"', () => {
+    const semFiltro = montarRankingMM(
+      itens,
+      { ...ESTADO_MM_PADRAO, tipo: "modelos" },
+      null,
+      "modelos",
+    );
+    const comFiltro = montarRankingMM(
+      itens,
+      { ...ESTADO_MM_PADRAO, tipo: "modelos", comModelo: true },
+      null,
+      "modelos",
+    );
+    expect(semFiltro.linhas.some((l) => l.chave.includes("sem-modelo"))).toBe(
+      true,
+    );
+    expect(comFiltro.linhas.every((l) => !l.chave.includes("sem-modelo"))).toBe(
+      true,
+    );
+    expect(comFiltro.linhas).toHaveLength(semFiltro.linhas.length - 1);
+
+    // Busca sobre o ranking com_modelo ainda preserva posições oficiais.
+    const honda = comFiltro.linhas.find((l) => l.chave === "honda/cg-160")!;
+    const filtradas = filtrarLinhasRankingMM(comFiltro.linhas, "honda");
+    expect(filtradas).toHaveLength(1);
+    expect(filtradas[0]!.pos).toBe(honda.pos);
+    expect(filtradas[0]!.nome).not.toMatch(/Sem modelo informado/i);
+  });
+
+  it("botão Limpar usa data-rmm-limpar e rótulo curto", () => {
+    const btn = botaoLimparFiltroRanking("data-rmm-limpar");
+    expect(btn).toContain("data-rmm-limpar");
+    expect(btn).toContain(">Limpar<");
+    expect(
+      botaoLimparFiltroRanking("data-rmm-limpar", "Limpar filtro"),
+    ).toContain("Limpar filtro");
   });
 });

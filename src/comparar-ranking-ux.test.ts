@@ -609,6 +609,12 @@ describe("barra proporcional e posição oficial do ranking territorial", () => 
     expect(cel).toContain("rm-barra-inline");
     expect(cel).toContain('style="width:42.5%"');
     expect(cel).toContain("1.234");
+    const comOpts = htmlCelulaValorComBarra("9", 100, {
+      classExtra: "rmm-destaque",
+      dataRotulo: "Quantidade",
+    });
+    expect(comOpts).toContain("rmm-destaque");
+    expect(comOpts).toContain('data-rotulo="Quantidade"');
     expect(botaoLimparFiltroRanking("data-re-limpar")).toContain(
       "data-re-limpar",
     );
