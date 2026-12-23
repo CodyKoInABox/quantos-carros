@@ -3,6 +3,8 @@
  * calculados só a partir da frota / municípios / estados já carregados.
  */
 
+import "./brasil-retrato-moderno.css";
+
 import type { Dados } from "./dados";
 import { formatarPorMil } from "./format";
 import { esc } from "./html";
@@ -167,55 +169,109 @@ function linkEstadoRetrato(uf: string, nome: string): string {
 function cartaoRetrato(
   rotulo: string,
   corpoHtml: string,
-  opcoes: { destaque?: boolean } = {},
+  opcoes: { destaque?: boolean; numeroHtml?: string } = {},
 ): string {
   const cls = opcoes.destaque
     ? "br-retrato-card br-retrato-card--link"
     : "br-retrato-card";
+  const numero = opcoes.numeroHtml
+    ? `<p class="br-retrato-numero">${opcoes.numeroHtml}</p>`
+    : "";
   return (
     `<li class="${cls}">` +
     `<p class="br-retrato-rotulo">${esc(rotulo)}</p>` +
-    `<p class="br-retrato-texto">${corpoHtml}</p>` +
+    numero +
+    `<div class="br-retrato-texto">${corpoHtml}</div>` +
     `</li>`
   );
 }
 
+/** Faixas separadas: automóveis e motos/motonetas (nunca misturados). */
+function htmlEquilibrioRetrato(
+  pctAutomoveis: number | null,
+  pctMotos: number | null,
+): string {
+  if (pctAutomoveis === null || pctMotos === null) return "–";
+  return (
+    `<div class="br-retrato-equilibrio" role="group" ` +
+    `aria-label="Participação de automóveis e de motos na frota">` +
+    `<div class="br-retrato-parte br-retrato-parte--carros">` +
+    `<span class="br-retrato-numero">${esc(pct(pctAutomoveis, 100))}</span>` +
+    `<span class="br-retrato-parte-rotulo">Automóveis</span>` +
+    `</div>` +
+    `<div class="br-retrato-parte br-retrato-parte--motos">` +
+    `<span class="br-retrato-numero">${esc(pct(pctMotos, 100))}</span>` +
+    `<span class="br-retrato-parte-rotulo">Motos/motonetas</span>` +
+    `</div>` +
+    `</div>`
+  );
+}
+
+function htmlDestaqueEstado(linkHtml: string, metaHtml: string): string {
+  return (
+    `<div class="br-retrato-destaque">` +
+    linkHtml +
+    `<p class="br-retrato-destaque-meta">${metaHtml}</p>` +
+    `</div>`
+  );
+}
+
 /**
- * Grade de 4 cards compactos. Sempre renderiza os quatro slots; valores
- * ausentes viram "–".
+ * Grade de 4 cards com hierarquia KPI (rótulo → número → detalhe).
+ * Sempre renderiza os quatro slots; valores ausentes viram "–".
+ * Usa só colunas SENATRAN (AUTOMOVEL / MOTOCICLETA / MOTONETA) — sem
+ * modelos nem "Sem modelo informado".
  */
 export function htmlRetratoBrasil(retrato: RetratoBrasil): string {
   const hab = textoHabitantesPorVeiculo(retrato.habitantesPorVeiculo);
-  const eq = textoEquilibrioFrota(retrato.pctAutomoveis, retrato.pctMotos);
+  const habNumero =
+    retrato.habitantesPorVeiculo !== null &&
+    Number.isFinite(retrato.habitantesPorVeiculo) &&
+    retrato.habitantesPorVeiculo > 0
+      ? esc(umaCasa.format(retrato.habitantesPorVeiculo))
+      : undefined;
 
   let frotaHtml = "–";
+  let frotaNumero: string | undefined;
   if (retrato.maiorFrota) {
     const e = retrato.maiorFrota;
-    frotaHtml =
-      `${linkEstadoRetrato(e.uf, e.nome)}` +
-      ` concentra ${esc(pct(e.pct, 100))} da frota nacional`;
+    frotaNumero = esc(pct(e.pct, 100));
+    frotaHtml = htmlDestaqueEstado(
+      linkEstadoRetrato(e.uf, e.nome),
+      `concentra a frota nacional`,
+    );
   }
 
   let motoHtml = "–";
+  let motoNumero: string | undefined;
   const taxaLider = retrato.maiorMotorizacao?.porMil ?? null;
   if (retrato.maiorMotorizacao && taxaLider !== null) {
     const e = retrato.maiorMotorizacao;
-    motoHtml =
-      `${linkEstadoRetrato(e.uf, e.nome)}` +
-      ` tem ${esc(formatarPorMil(taxaLider))} veículos por 1.000 hab.`;
+    motoNumero = esc(formatarPorMil(taxaLider));
+    motoHtml = htmlDestaqueEstado(
+      linkEstadoRetrato(e.uf, e.nome),
+      `veículos por 1.000 hab.`,
+    );
   }
 
   return (
-    `<section class="br-retrato" aria-labelledby="br-retrato-titulo">` +
+    `<section class="br-retrato br-retrato-moderno" aria-labelledby="br-retrato-titulo">` +
     `<h3 id="br-retrato-titulo" class="br-retrato-titulo">Retrato em números</h3>` +
     `<ul class="br-retrato-grade" aria-label="Insights do panorama nacional">` +
-    cartaoRetrato("Habitantes por veículo", hab ? esc(hab) : "–") +
-    cartaoRetrato("Carros e motos", eq ? esc(eq) : "–") +
+    cartaoRetrato("Habitantes por veículo", hab ? esc(hab) : "–", {
+      numeroHtml: habNumero,
+    }) +
+    cartaoRetrato(
+      "Carros e motos",
+      htmlEquilibrioRetrato(retrato.pctAutomoveis, retrato.pctMotos),
+    ) +
     cartaoRetrato("Maior frota", frotaHtml, {
       destaque: !!retrato.maiorFrota,
+      numeroHtml: frotaNumero,
     }) +
     cartaoRetrato("Maior motorização", motoHtml, {
       destaque: !!retrato.maiorMotorizacao,
+      numeroHtml: motoNumero,
     }) +
     `</ul>` +
     `</section>`
