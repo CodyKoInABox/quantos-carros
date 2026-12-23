@@ -1,12 +1,13 @@
 /**
  * Navegação acessível por teclado: skip-link, anúncio de rota SPA e foco suave
- * na troca de página. CSS isolado em `a11y-focus.css` — zero poluição visual
- * fora do foco por teclado / leitores de tela.
+ * na troca de página. CSS isolado em `a11y-focus.css` + `a11y-navegacao-moderno.css`
+ * — zero poluição visual fora do foco por teclado / leitores de tela.
  *
  * Reutiliza `pular-conteudo.ts` e `acessibilidade.ts` para não duplicar lógica.
  */
 
 import "./a11y-focus.css";
+import "./a11y-navegacao-moderno.css";
 import "./print-polish.css";
 
 import {
@@ -25,9 +26,11 @@ import {
 export {
   CLASSE_ANUNCIO_ROTA,
   ID_ANUNCIO_ROTA,
+  PREFIXO_ANUNCIO_ROTA,
   anunciarTituloRota,
   garantirRegiaoAnuncioRota,
   reiniciarAnuncioRota,
+  textoAnuncioTrocaRota,
   ultimoTituloRotaAnunciado,
 } from "./acessibilidade";
 export type { DocAnuncioRota } from "./acessibilidade";
