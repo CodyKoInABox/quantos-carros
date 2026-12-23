@@ -789,6 +789,88 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   color: var(--cor-link);
 }
 
+/* Atalhos de teclado: úteis com mouse/teclado; não poluem touch. */
+@media (hover: none), (pointer: coarse) {
+  .rodape .atalhos-rodape,
+  .rodape .sep-acao:has(+ .atalhos-rodape) {
+    display: none;
+  }
+}
+
+/* Estado de erro de rede com "Tentar novamente" (páginas JSON). */
+.erro-rede {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  max-width: 36rem;
+  margin: 0.75rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-sizing: border-box;
+}
+
+.erro-rede-mensagem {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.erro-rede-detalhe {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--cor-texto-suave);
+}
+
+.erro-rede-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.55rem 1rem;
+  margin: 0;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.erro-rede-retry:hover {
+  filter: brightness(1.05);
+}
+
+.erro-rede-retry:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.erro-rede-retry:disabled,
+.erro-rede-retry[aria-busy="true"] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+@media (max-width: 360px) {
+  .erro-rede {
+    width: 100%;
+    max-width: 100%;
+    padding: 0.75rem 0.85rem;
+  }
+
+  .erro-rede-retry {
+    width: 100%;
+  }
+}
+
 /* Botão flutuante "Voltar ao topo" (páginas longas; oculto no mapa via JS). */
 .voltar-topo {
   position: fixed;
@@ -10455,6 +10537,7 @@ input:disabled {
   .voltar-topo,
   .atalhos-ajuda,
   .atalhos-rodape,
+  .erro-rede-retry,
   .barra-mapa-mobile,
   .filtros-mapa-painel-cabecalho,
   .filtros-mapa-abrir,

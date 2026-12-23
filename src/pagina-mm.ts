@@ -12,6 +12,7 @@ import {
   formatarMes,
   formatarPorMil,
 } from "./format";
+import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
 import {
   criarBotaoFavorito,
@@ -2316,9 +2317,13 @@ async function preparar(container: HTMLElement): Promise<number> {
   return id;
 }
 
-function erro(container: HTMLElement, e: unknown): void {
+function erro(
+  container: HTMLElement,
+  e: unknown,
+  aoTentar: () => void | Promise<void>,
+): void {
   console.error(e);
-  container.innerHTML = `${voltar()}<p>Não foi possível carregar os dados. Tente recarregar a página.</p>`;
+  mostrarErroRede(container, aoTentar, { prefixoHtml: voltar() });
 }
 
 export async function renderizarMarca(
@@ -2500,7 +2505,8 @@ export async function renderizarMarca(
     void aplicarFotos(container, () => id === renderAtual);
     window.scrollTo(0, 0);
   } catch (e) {
-    if (id === renderAtual) erro(container, e);
+    if (id === renderAtual)
+      erro(container, e, () => renderizarMarca(container, dados, slug));
   }
 }
 
@@ -2667,6 +2673,9 @@ export async function renderizarModelo(
     );
     window.scrollTo(0, 0);
   } catch (e) {
-    if (id === renderAtual) erro(container, e);
+    if (id === renderAtual)
+      erro(container, e, () =>
+        renderizarModelo(container, dados, marcaSlug, modeloSlug),
+      );
   }
 }

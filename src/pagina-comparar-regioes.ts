@@ -7,6 +7,7 @@ import {
   formatarPorMil,
   formatarVariacaoPct,
 } from "./format";
+import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { hashMarca, hashModelo, hashRegiao } from "./rotas";
 import { renderizarSecoesExclusivosComparacao } from "./exclusivos";
@@ -657,8 +658,11 @@ async function preencherEvolucao(
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>Evolução da frota (2013–2026)</h3><p>Não foi possível carregar a série histórica.</p></section>`;
+      el.innerHTML = markupSecaoErroRede("Evolução da frota (2013–2026)", {
+        heading: "h3",
+      });
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherEvolucao(raiz, cols));
     }
     return null;
   }
@@ -789,8 +793,11 @@ async function preencherMarcas(
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>Top 5 marcas e modelos</h3><p>Não foi possível carregar marcas e modelos.</p></section>`;
+      el.innerHTML = markupSecaoErroRede("Top 5 marcas e modelos", {
+        heading: "h3",
+      });
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherMarcas(raiz, cols));
     }
   }
 }
@@ -840,8 +847,9 @@ async function preencherPerfil(
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>${TITULO_PERFIL}</h3><p>Não foi possível carregar o perfil da frota.</p></section>`;
+      el.innerHTML = markupSecaoErroRede(TITULO_PERFIL, { heading: "h3" });
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherPerfil(raiz, cols));
     }
   }
 }

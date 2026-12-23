@@ -1,0 +1,103 @@
+/**
+ * Estado de erro de rede amigável com botão "Tentar novamente".
+ * Usado nas páginas que carregam JSON assíncrono (mobile / rede instável).
+ */
+
+import { esc } from "./html";
+
+export const MENSAGEM_ERRO_REDE = "Não foi possível carregar os dados agora.";
+export const ROTULO_TENTAR_NOVAMENTE = "Tentar novamente";
+export const SELETOR_BOTAO_RETRY = "[data-erro-rede-retry]";
+
+export interface OpcoesMarkupErroRede {
+  /** Mensagem principal (padrão amigável em português). */
+  mensagem?: string;
+  /** Detalhe curto opcional (ex.: HTTP 503). */
+  detalhe?: string;
+  /** Classes extras no wrapper. */
+  className?: string;
+}
+
+export type AoTentarNovamente = () => void | Promise<void>;
+
+/** Markup acessível do estado de erro + botão de retry (≥ 44px via CSS). */
+export function markupErroRede(opcoes: OpcoesMarkupErroRede = {}): string {
+  const mensagem = (opcoes.mensagem ?? MENSAGEM_ERRO_REDE).trim();
+  const detalhe = opcoes.detalhe?.trim();
+  const cls = ["erro-rede", opcoes.className].filter(Boolean).join(" ");
+  return (
+    `<div class="${esc(cls)}" role="alert" aria-live="polite">` +
+    `<p class="erro-rede-mensagem">${esc(mensagem)}</p>` +
+    (detalhe
+      ? `<p class="erro-rede-detalhe">${esc(detalhe)}</p>`
+      : "") +
+    `<button type="button" class="erro-rede-retry" data-erro-rede-retry>` +
+    `${esc(ROTULO_TENTAR_NOVAMENTE)}</button>` +
+    `</div>`
+  );
+}
+
+/**
+ * Seção com título + estado de erro (páginas com blocos lazy).
+ */
+export function markupSecaoErroRede(
+  titulo: string,
+  opcoes: OpcoesMarkupErroRede & { heading?: "h2" | "h3" } = {},
+): string {
+  const h = opcoes.heading ?? "h2";
+  return (
+    `<section class="secao"><${h}>${esc(titulo)}</${h}>` +
+    `${markupErroRede(opcoes)}</section>`
+  );
+}
+
+/**
+ * Liga o botão "Tentar novamente" em `raiz`. Enquanto o callback roda,
+ * o botão fica `disabled` + `aria-busy` para evitar clique concorrente.
+ * Retorna função que remove o listener (no-op se não houver botão).
+ */
+export function ligarErroRede(
+  raiz: ParentNode,
+  aoTentar: AoTentarNovamente,
+): () => void {
+  const botao = raiz.querySelector<HTMLButtonElement>(SELETOR_BOTAO_RETRY);
+  if (!botao) return () => {};
+
+  let emCurso = false;
+  const handler = (ev: Event) => {
+    ev.preventDefault();
+    if (emCurso || botao.disabled) return;
+    emCurso = true;
+    botao.disabled = true;
+    botao.setAttribute("aria-busy", "true");
+    void Promise.resolve()
+      .then(() => aoTentar())
+      .catch((erro: unknown) => {
+        console.error(erro);
+      })
+      .finally(() => {
+        if (!botao.isConnected) return;
+        emCurso = false;
+        botao.disabled = false;
+        botao.removeAttribute("aria-busy");
+      });
+  };
+
+  botao.addEventListener("click", handler);
+  return () => botao.removeEventListener("click", handler);
+}
+
+/**
+ * Substitui o conteúdo de `el` pelo estado de erro e liga o retry.
+ * `prefixoHtml` (já escapado pelo chamador) entra antes do bloco de erro
+ * (ex.: botão voltar, abas).
+ */
+export function mostrarErroRede(
+  el: HTMLElement,
+  aoTentar: AoTentarNovamente,
+  opcoes: OpcoesMarkupErroRede & { prefixoHtml?: string } = {},
+): void {
+  const { prefixoHtml = "", ...resto } = opcoes;
+  el.innerHTML = prefixoHtml + markupErroRede(resto);
+  ligarErroRede(el, aoTentar);
+}

@@ -11,6 +11,7 @@ import {
   formatarVariacaoPct,
 } from "./format";
 import { estadosFrotaParecida, type EstadoFrota } from "./estados-parecidos";
+import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
 import {
@@ -2195,8 +2196,9 @@ async function preencherMM(
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h2>Marcas e modelos</h2><p>Não foi possível carregar marcas e modelos.</p></section>`;
+      el.innerHTML = markupSecaoErroRede("Marcas e modelos");
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherMM(raiz, lugar, id));
     }
   }
 }
@@ -2517,9 +2519,10 @@ async function preencherPerfil(
     console.error(erro);
     if (el.isConnected) {
       el.innerHTML =
-        `<div id="lug-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2><p>Não foi possível carregar o perfil da frota.</p></section></div>` +
-        `<div id="lug-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2><p>Não foi possível carregar o perfil da frota.</p></section></div>`;
+        `<div id="lug-cor-combustivel" class="mun-secao-alvo">${markupSecaoErroRede("Cor e combustível")}</div>` +
+        `<div id="lug-ano-potencia" class="mun-secao-alvo">${markupSecaoErroRede("Ano e potência")}</div>`;
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherPerfil(raiz, c, id));
     }
   }
 }
@@ -2606,8 +2609,9 @@ async function preencherHistorico(
     console.error(erro);
     if (id !== renderAtual) return;
     if (el?.isConnected) {
-      el.innerHTML = `<section class="secao"><h2>Evolução</h2><p>Não foi possível carregar a série histórica.</p></section>`;
+      el.innerHTML = markupSecaoErroRede("Evolução");
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherHistorico(raiz, c, id, estado));
     }
     raiz
       .querySelectorAll<HTMLElement>(".lug-cresc")

@@ -2,6 +2,11 @@
 
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  ligarErroRede,
+  markupErroRede,
+  mostrarErroRede,
+} from "./erro-rede";
 import { esc } from "./html";
 import { montarLista } from "./lista";
 import type { LinhaLista } from "./lista";
@@ -292,7 +297,8 @@ async function preencherPorEstado(corpo: HTMLElement, c: Ctx): Promise<void> {
     corpo.innerHTML = `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr><th scope="col">Estado</th><th scope="col">Marca líder</th><th scope="col">Modelo líder</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`;
   } catch (e) {
     console.error(e);
-    corpo.innerHTML = "<p>Não foi possível carregar os estados.</p>";
+    corpo.innerHTML = markupErroRede();
+    ligarErroRede(corpo, () => void preencherPorEstado(corpo, c));
   }
 }
 
@@ -508,7 +514,11 @@ export async function renderizarRanking(
     console.error(e);
     limparCacheCartaoRanking();
     if (id === renderAtual)
-      container.innerHTML = `${voltar}<p>Não foi possível carregar os rankings. Tente recarregar a página.</p>`;
+      mostrarErroRede(
+        container,
+        () => void renderizarRanking(container, dados, uf),
+        { prefixoHtml: voltar },
+      );
   }
 }
 

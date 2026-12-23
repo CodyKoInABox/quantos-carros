@@ -7,6 +7,7 @@ import { carregarMapaDim } from "./dim-mapa";
 import { lerFavoritos } from "./favoritos";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { carregarTipoHistorico, mesCurto } from "./historico";
+import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
@@ -1099,9 +1100,10 @@ export async function renderizarRankingMunicipios(
     console.error(erro);
     limparCacheCartaoRanking();
     if (id === renderAtual)
-      container.innerHTML =
-        voltar +
-        abasRanking("municipios", e.uf) +
-        "<p>Não foi possível carregar o ranking. Tente recarregar a página.</p>";
+      mostrarErroRede(
+        container,
+        () => void renderizarRankingMunicipios(container, dados, estadoLido),
+        { prefixoHtml: voltar + abasRanking("municipios", e.uf) },
+      );
   }
 }

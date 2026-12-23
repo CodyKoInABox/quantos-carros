@@ -48,6 +48,7 @@ import {
   ligarAtalhos,
   ligarCidadeAleatoria,
 } from "./atalhos";
+import { mostrarErroRede } from "./erro-rede";
 import {
   codigoExcluirSorteioMapa,
   sortearMunicipioAleatorio,
@@ -384,7 +385,7 @@ function montarRodape(dados: Dados): void {
     `</p><p>Código sob licença <a href="https://github.com/CodyKoInABox/quantos-carros/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. ` +
     `Dados: SENATRAN e IBGE. <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ` +
     `<a href="${HASH_SOBRE}">Sobre os dados e metodologia</a><span class="sep-acao"> · </span>` +
-    `<button type="button" class="atalhos-rodape" data-atalhos-ajuda title="Atalhos de teclado">Atalhos (?)</button></p>`;
+    `<button type="button" class="atalhos-rodape" data-atalhos-ajuda aria-label="Atalhos de teclado" title="Atalhos de teclado (?)">Atalhos</button></p>`;
 }
 
 const TITULO_PCT_DESABILITADA =
@@ -1882,6 +1883,12 @@ async function iniciar(): Promise<void> {
         if (paginaMudou) {
           pagina.innerHTML = renderizarSkeletonParaRota(rota.pagina);
         }
+        const erroChunk = (detalhe?: string) => (erro: unknown) => {
+          console.error(erro);
+          mostrarErroRede(pagina, () => mostrarRota(), {
+            detalhe,
+          });
+        };
         if (rota.pagina === "municipio") {
           const codigo = rota.codigo;
           void Promise.all([import("./municipio"), garantirMalha()]).then(
@@ -1895,11 +1902,7 @@ async function iniciar(): Promise<void> {
               if (atual.pagina === "municipio" && atual.codigo === codigo)
                 m.renderizarMunicipio(pagina, dados, atual.codigo, malha);
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar a página do município. Tente recarregar a página.</p>";
-            },
+            erroChunk("Falha ao carregar a página do município."),
           );
         } else if (rota.pagina === "marca" || rota.pagina === "modelo") {
           const rotaMm = rota;
@@ -1926,11 +1929,7 @@ async function iniciar(): Promise<void> {
                   atual.modelo,
                 );
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
-            },
+            erroChunk(),
           );
         } else if (rota.pagina === "comparar") {
           const cidades = rota.cidades;
@@ -1947,11 +1946,7 @@ async function iniciar(): Promise<void> {
                   atual.itens,
                 );
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar o comparador. Tente recarregar a página.</p>";
-            },
+            erroChunk("Falha ao carregar o comparador."),
           );
         } else if (rota.pagina === "ranking") {
           const rotaRanking = rota;
@@ -1963,11 +1958,7 @@ async function iniciar(): Promise<void> {
               if (atual.pagina === "ranking" && atual.uf === rotaRanking.uf)
                 void m.renderizarRanking(pagina, dados, atual.uf);
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar o ranking. Tente recarregar a página.</p>";
-            },
+            erroChunk("Falha ao carregar o ranking."),
           );
         } else if (rota.pagina === "ranking-municipios") {
           void import("./pagina-ranking-municipios").then(
@@ -1976,11 +1967,7 @@ async function iniciar(): Promise<void> {
               if (atual.pagina === "ranking-municipios")
                 void m.renderizarRankingMunicipios(pagina, dados);
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar o ranking. Tente recarregar a página.</p>";
-            },
+            erroChunk("Falha ao carregar o ranking."),
           );
         } else if (rota.pagina === "ranking-estados") {
           void import("./pagina-ranking-estados").then(
@@ -1989,11 +1976,7 @@ async function iniciar(): Promise<void> {
               if (atual.pagina === "ranking-estados")
                 void m.renderizarRankingEstados(pagina, dados);
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar o ranking. Tente recarregar a página.</p>";
-            },
+            erroChunk("Falha ao carregar o ranking."),
           );
         } else if (rota.pagina === "brasil") {
           void import("./pagina-brasil").then(
@@ -2001,11 +1984,7 @@ async function iniciar(): Promise<void> {
               const atual = lerRota(window.location.hash);
               if (atual.pagina === "brasil") m.renderizarBrasil(pagina, dados);
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
-            },
+            erroChunk(),
           );
         } else if (rota.pagina === "destaques") {
           void import("./pagina-destaques").then(
@@ -2014,11 +1993,7 @@ async function iniciar(): Promise<void> {
               if (atual.pagina === "destaques")
                 m.renderizarDestaques(pagina, dados);
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
-            },
+            erroChunk(),
           );
         } else if (rota.pagina === "exclusivos") {
           void import("./pagina-exclusivos").then(
@@ -2027,11 +2002,7 @@ async function iniciar(): Promise<void> {
               if (atual.pagina === "exclusivos")
                 m.renderizarExclusivos(pagina, dados);
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
-            },
+            erroChunk(),
           );
         } else if (rota.pagina === "pesquisa") {
           void import("./pagina-pesquisa").then(
@@ -2040,11 +2011,7 @@ async function iniciar(): Promise<void> {
               if (atual.pagina === "pesquisa")
                 void m.renderizarPesquisa(pagina, dados);
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
-            },
+            erroChunk(),
           );
         } else if (rota.pagina === "sobre") {
           document.title = tituloPagina("Sobre os dados");
@@ -2054,11 +2021,7 @@ async function iniciar(): Promise<void> {
               if (atual.pagina === "sobre")
                 void m.renderizarSobre(pagina, dados);
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
-            },
+            erroChunk(),
           );
         } else if (rota.pagina === "estado" || rota.pagina === "regiao") {
           const rotaLugar = rota;
@@ -2079,11 +2042,7 @@ async function iniciar(): Promise<void> {
               )
                 m.renderizarRegiao(pagina, dados, atual.slug);
             },
-            (erro: unknown) => {
-              console.error(erro);
-              pagina.innerHTML =
-                "<p>Não foi possível carregar a página. Tente recarregar a página.</p>";
-            },
+            erroChunk(),
           );
         }
         pagina.hidden = false;
