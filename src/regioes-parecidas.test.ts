@@ -155,14 +155,21 @@ describe("markup moderno de Regiões parecidas", () => {
     new URL("./parecidas-moderno.css", import.meta.url),
     "utf8",
   );
+  const cssUx = readFileSync(
+    new URL("./regiao-ux-moderno.css", import.meta.url),
+    "utf8",
+  );
   const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
   const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
 
   it("importa CSS dedicado e não edita style.css / main.ts", () => {
     expect(modulo).toContain('import "./parecidas-moderno.css"');
+    expect(modulo).toContain('import "./regiao-ux-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
     expect(style).not.toContain("parecidas-moderno");
+    expect(style).not.toContain("regiao-ux-moderno");
     expect(main).not.toContain("parecidas-moderno");
+    expect(main).not.toContain("regiao-ux-moderno");
     expect(pagina).toContain("htmlListaRegioesParecidas");
     expect(pagina).toContain("rp-secao");
     expect(pagina).toContain("Outras regiões do Brasil");
@@ -179,6 +186,8 @@ describe("markup moderno de Regiões parecidas", () => {
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toMatch(/min-height:\s*44px/);
     expect(css).toContain("print-color-adjust: exact");
+    expect(cssUx).toContain(".rp-mais");
+    expect(cssUx).toContain("tabular-nums");
   });
 
   it("htmlCartaoRegiaoParecida monta nome + frota sem inventar dados", () => {
@@ -186,12 +195,13 @@ describe("markup moderno de Regiões parecidas", () => {
       { slug: "sul", nome: "Sul" },
       "25 mi",
     );
-    expect(html).toContain('class="pp-item rp-item"');
+    expect(html).toContain('class="pp-item rp-item rp-ux"');
     expect(html).toContain('href="#/regiao/sul"');
     expect(html).toContain("Sul");
     expect(html).toContain("Frota total");
     expect(html).toContain("<strong>25 mi</strong>");
     expect(html).not.toContain("Sem modelo informado");
+    expect(html).not.toContain("rp-mais");
   });
 
   it("htmlListaRegioesParecidas escapa HTML e lista vazia some", () => {

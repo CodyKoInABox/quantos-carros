@@ -100,6 +100,7 @@ import {
   proximaOrdemMmLugar,
   proximaOrdemTiposLugar,
   hrefRankingPosicaoEstado,
+  htmlCartaoOutroEstadoRegiao,
   outrosEstadosDaRegiao,
   porMil,
   posicaoEntre,
@@ -1383,19 +1384,16 @@ function cabecalhoMunicipiosTop(
 /** Cartão compacto de outro estado da região (mesmo visual de porte parecido). */
 function cartaoOutroEstado(e: OutroEstadoRegiao): string {
   const frota = formatarInteiro(e.total);
-  const taxa = e.porMil === null ? "–" : formatarPorMil(e.porMil);
-  return (
-    `<li class="pp-item">` +
-    `<div class="pp-principal">` +
-    `<a class="pp-nome" href="${esc(e.hash)}">${esc(e.nome)} <span class="pp-uf">${esc(e.uf)}</span></a>` +
-    `<a class="pp-comparar" href="${esc(e.hashComparar)}">Comparar</a>` +
-    `</div>` +
-    `<dl class="pp-metas">` +
-    `<div><dt>Frota total</dt><dd>${frota}</dd></div>` +
-    `<div><dt>Veículos/1.000 hab.</dt><dd>${taxa}</dd></div>` +
-    `</dl>` +
-    `</li>`
-  );
+  const metas: { rotulo: string; valor: string }[] = [
+    { rotulo: "População", valor: formatarInteiro(e.populacao) },
+  ];
+  if (e.porMil !== null) {
+    metas.push({
+      rotulo: "Veículos/1.000 hab.",
+      valor: formatarPorMil(e.porMil),
+    });
+  }
+  return htmlCartaoOutroEstadoRegiao(e, frota, metas);
 }
 
 /**
@@ -1495,10 +1493,17 @@ function secaoOutrasRegioesDoBrasil(c: Contexto): string {
   const atualMeta = regiaoPorSlug(c.lugar.chave);
   if (!atualMeta) return "";
 
-  const todas: RegiaoFrota[] = REGIOES.map((reg) => {
-    const ag = agregarLugar(c.dados, reg.ufs);
-    return { slug: reg.slug, nome: reg.nome, total: ag.total };
-  });
+  const agregados = new Map(
+    REGIOES.map((reg) => {
+      const ag = agregarLugar(c.dados, reg.ufs);
+      return [reg.slug, ag] as const;
+    }),
+  );
+  const todas: RegiaoFrota[] = REGIOES.map((reg) => ({
+    slug: reg.slug,
+    nome: reg.nome,
+    total: agregados.get(reg.slug)?.total ?? 0,
+  }));
   const atual = todas.find((reg) => reg.slug === atualMeta.slug);
   if (!atual) return "";
 
@@ -1506,11 +1511,29 @@ function secaoOutrasRegioesDoBrasil(c: Contexto): string {
   if (!r.outras.length) return "";
 
   const lista = htmlListaRegioesParecidas(
-    r.outras.map((v) => ({
-      slug: v.slug,
-      nome: v.nome,
-      frotaFormatada: formatarCompacto(v.total),
-    })),
+    r.outras.map((v) => {
+      const ag = agregados.get(v.slug);
+      const metas: { rotulo: string; valor: string }[] = [];
+      if (ag) {
+        metas.push(
+          { rotulo: "População", valor: formatarInteiro(ag.populacao) },
+          { rotulo: "Municípios", valor: formatarInteiro(ag.municipios) },
+        );
+        const pm = porMil(ag.total, ag.populacao);
+        if (pm !== null) {
+          metas.push({
+            rotulo: "Veículos/1.000 hab.",
+            valor: formatarPorMil(pm),
+          });
+        }
+      }
+      return {
+        slug: v.slug,
+        nome: v.nome,
+        frotaFormatada: formatarCompacto(v.total),
+        metasSecundarias: metas,
+      };
+    }),
   );
   const comparar = r.compararRegioes
     ? `<a class="cmp-link-cidade pp-botao-top2" href="${esc(r.compararRegioes)}">Comparar regiões</a>`

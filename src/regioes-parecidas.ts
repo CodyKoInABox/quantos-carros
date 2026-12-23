@@ -1,10 +1,12 @@
 /**
  * Outras regiões do Brasil: as demais grandes regiões ordenadas por frota
  * total, com atalho de comparação (atual + vizinhas mais próximas em frota).
- * Contas puras + markup dos cartões (CSS em parecidas-moderno.css).
+ * Contas puras + markup dos cartões (CSS em parecidas-moderno.css +
+ * regiao-ux-moderno.css).
  */
 
 import "./parecidas-moderno.css";
+import "./regiao-ux-moderno.css";
 import { MAX_ITENS, hashCompararRegioes } from "./comparar-mm-rotas";
 import { esc } from "./html";
 import { hashRegiao } from "./rotas";
@@ -99,29 +101,65 @@ export function outrasRegioesDoBrasilPorFrota(
 }
 
 /**
+ * Metas secundárias (população, veículos/1.000, …) em `<details>` —
+ * divulgação progressiva no cartão de região.
+ * Valores já vêm formatados; não inventa números.
+ */
+export function htmlMetasSecundariasRegiao(
+  itens: readonly { rotulo: string; valor: string }[],
+): string {
+  if (itens.length === 0) return "";
+  const linhas = itens
+    .map((i) => `<div><dt>${esc(i.rotulo)}</dt><dd>${esc(i.valor)}</dd></div>`)
+    .join("");
+  return (
+    `<details class="pp-mais rp-mais">` +
+    `<summary>Mais números</summary>` +
+    `<dl class="pp-metas rp-metas">${linhas}</dl>` +
+    `</details>`
+  );
+}
+
+export interface CartaoRegiaoParecidaOpcoes {
+  /** Metas já formatadas (ex.: população, veículos/1.000). */
+  metasSecundarias?: readonly { rotulo: string; valor: string }[];
+}
+
+/**
  * Cartão limpo de outra região: nome + frota total (métrica-chave).
  * `frotaFormatada` já vem pronta (ex.: formatarCompacto / formatarInteiro).
+ * Metas secundárias ficam sob demanda (`Mais números`).
  */
 export function htmlCartaoRegiaoParecida(
   r: Pick<RegiaoFrota, "slug" | "nome">,
   frotaFormatada: string,
+  opcoes: CartaoRegiaoParecidaOpcoes = {},
 ): string {
   const href = hashRegiao(r.slug);
+  const mais = htmlMetasSecundariasRegiao(opcoes.metasSecundarias ?? []);
   return (
-    `<li class="pp-item rp-item">` +
+    `<li class="pp-item rp-item rp-ux">` +
     `<div class="pp-principal">` +
     `<a class="pp-nome" href="${esc(href)}">${esc(r.nome)}</a>` +
     `</div>` +
     `<p class="pp-frota-rotulo rp-metrica">Frota total <strong>${esc(frotaFormatada)}</strong></p>` +
+    mais +
     `</li>`
   );
+}
+
+export interface ItemListaRegiaoParecida {
+  slug: string;
+  nome: string;
+  frotaFormatada: string;
+  metasSecundarias?: readonly { rotulo: string; valor: string }[];
 }
 
 /**
  * Lista de cartões das outras regiões (mesmo visual de cidades parecidas).
  */
 export function htmlListaRegioesParecidas(
-  regioes: readonly { slug: string; nome: string; frotaFormatada: string }[],
+  regioes: readonly ItemListaRegiaoParecida[],
 ): string {
   if (regioes.length === 0) return "";
   return (
@@ -131,6 +169,7 @@ export function htmlListaRegioesParecidas(
         htmlCartaoRegiaoParecida(
           { slug: r.slug, nome: r.nome },
           r.frotaFormatada,
+          { metasSecundarias: r.metasSecundarias },
         ),
       )
       .join("") +

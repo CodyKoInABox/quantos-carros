@@ -1,0 +1,434 @@
+/**
+ * Polimento visual / tipográfico das regiões parecidas e das páginas de
+ * região e estado (`rp-*`, `lug-moderno`, cartões `pp-*` nessas seções).
+ * Importado por regioes-parecidas.ts, regiao-estado.ts e regiao-estado-base.ts
+ * — não editar style.css / main.ts.
+ */
+
+/* —— Tokens locais (contraste AA claro + escuro) —— */
+
+.rp-secao,
+.lug-moderno .lug-outros-estados,
+.lug-moderno .lug-hero,
+.lug-moderno .lug-resumo-texto {
+  --rx-gap: 0.75rem;
+  --rx-gap-lg: 1.1rem;
+  --rx-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --rx-texto: var(--cor-texto, #1f2328);
+  --rx-suave: var(--cor-texto-suave, #57606a);
+  --rx-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 82%, transparent);
+  --rx-fundo: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 58%,
+    var(--cor-fundo, #fff)
+  );
+  --rx-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --rx-transicao:
+    border-color 0.15s ease, background-color 0.15s ease, color 0.14s ease,
+    box-shadow 0.15s ease;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+html[data-tema="escuro"] .rp-secao,
+html[data-tema="escuro"] .lug-moderno .lug-outros-estados,
+html[data-tema="escuro"] .lug-moderno .lug-hero,
+html[data-tema="escuro"] .lug-moderno .lug-resumo-texto,
+:root[data-tema="escuro"] .rp-secao,
+:root[data-tema="escuro"] .lug-moderno .lug-outros-estados,
+:root[data-tema="escuro"] .lug-moderno .lug-hero,
+:root[data-tema="escuro"] .lug-moderno .lug-resumo-texto {
+  --rx-texto: var(--cor-texto, #e2e8f0);
+  --rx-suave: var(--cor-texto-suave, #a3b1c2);
+  --rx-borda: color-mix(in oklab, var(--cor-borda, #334155) 88%, transparent);
+  --rx-fundo: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 72%,
+    var(--cor-fundo, #0f172a)
+  );
+}
+
+/* —— Seção / cabeçalho: respiro e hierarquia —— */
+
+.rp-secao,
+.lug-moderno .lug-outros-estados.pp-secao {
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+.rp-secao .pp-cabecalho,
+.lug-moderno .lug-outros-estados .pp-cabecalho {
+  gap: 0.65rem 1.15rem;
+  margin-bottom: var(--rx-gap-lg);
+}
+
+.rp-secao .pp-cabecalho h3,
+.lug-moderno .lug-outros-estados .pp-cabecalho h3 {
+  color: var(--rx-texto);
+  letter-spacing: -0.025em;
+}
+
+.rp-secao .pp-subtitulo,
+.lug-moderno .lug-outros-estados .pp-subtitulo {
+  color: var(--rx-suave);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+/* —— Cartões: escaneáveis, números tabulares —— */
+
+.rp-secao .pp-lista,
+.lug-moderno .lug-outros-estados .pp-lista {
+  gap: var(--rx-gap);
+}
+
+.rp-secao .rp-item,
+.rp-item.rp-ux,
+.lug-moderno .lug-outros-estados .pp-item.rp-ux {
+  gap: 0.55rem;
+  padding: 0.95rem 1.05rem;
+  border-color: var(--rx-borda);
+  background: var(--rx-fundo);
+  color: var(--rx-texto);
+  border-radius: var(--rx-raio);
+  box-shadow: none;
+  transition: var(--rx-transicao);
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+.rp-secao .rp-item:hover,
+.lug-moderno .lug-outros-estados .pp-item.rp-ux:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #0969da) 28%,
+    var(--rx-borda)
+  );
+}
+
+.rp-secao .pp-nome,
+.lug-moderno .lug-outros-estados .pp-nome {
+  color: var(--rx-texto);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.rp-secao .pp-nome:hover,
+.lug-moderno .lug-outros-estados .pp-nome:hover {
+  color: var(--cor-link, #0969da);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.rp-secao .rp-metrica,
+.rp-secao .rp-metrica strong,
+.lug-moderno .lug-outros-estados .rp-metrica,
+.lug-moderno .lug-outros-estados .rp-metrica strong,
+.lug-moderno .lug-hero .mun-kpis dd,
+.lug-moderno .lug-resumo-texto,
+.lug-moderno .lug-mun-contagem {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.rp-secao .rp-metrica,
+.lug-moderno .lug-outros-estados .rp-metrica {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--rx-suave);
+  line-height: 1.4;
+}
+
+.rp-secao .rp-metrica strong,
+.lug-moderno .lug-outros-estados .rp-metrica strong {
+  color: var(--rx-texto);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  font-size: 1.05em;
+}
+
+/* —— Divulgação progressiva (metas secundárias) —— */
+
+.rp-secao .rp-mais,
+.lug-moderno .lug-outros-estados .rp-mais {
+  margin: 0.1rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.rp-secao .rp-mais > summary,
+.lug-moderno .lug-outros-estados .rp-mais > summary {
+  cursor: pointer;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  padding: 0.2rem 0.15rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--rx-suave);
+  border-radius: var(--raio-sm, 6px);
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.rp-secao .rp-mais > summary::-webkit-details-marker,
+.lug-moderno .lug-outros-estados .rp-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rp-secao .rp-mais > summary::before,
+.lug-moderno .lug-outros-estados .rp-mais > summary::before {
+  content: "";
+  width: 0.38rem;
+  height: 0.38rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+  flex: 0 0 auto;
+}
+
+.rp-secao .rp-mais[open] > summary,
+.lug-moderno .lug-outros-estados .rp-mais[open] > summary {
+  color: var(--rx-texto);
+}
+
+.rp-secao .rp-mais[open] > summary::before,
+.lug-moderno .lug-outros-estados .rp-mais[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.rp-secao .rp-metas,
+.lug-moderno .lug-outros-estados .rp-metas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.75rem;
+  margin: 0.4rem 0 0;
+  min-width: 0;
+}
+
+.rp-secao .rp-metas dt,
+.lug-moderno .lug-outros-estados .rp-metas dt {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--rx-suave);
+  line-height: 1.25;
+}
+
+.rp-secao .rp-metas dd,
+.lug-moderno .lug-outros-estados .rp-metas dd {
+  margin: 0.1rem 0 0;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 650;
+  font-size: 0.92rem;
+  color: var(--rx-texto);
+  overflow-wrap: anywhere;
+}
+
+/* —— Controles / links: alvos táteis + foco —— */
+
+.rp-secao .pp-botao-top2,
+.rp-secao .pp-comparar,
+.lug-moderno .lug-outros-estados .pp-botao-top2,
+.lug-moderno .lug-outros-estados .pp-comparar,
+.lug-moderno .rp-ux-controle {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rp-secao .pp-botao-top2:focus-visible,
+.rp-secao .pp-comparar:focus-visible,
+.rp-secao .pp-nome:focus-visible,
+.rp-secao .rp-mais > summary:focus-visible,
+.lug-moderno .lug-outros-estados .pp-botao-top2:focus-visible,
+.lug-moderno .lug-outros-estados .pp-comparar:focus-visible,
+.lug-moderno .lug-outros-estados .pp-nome:focus-visible,
+.lug-moderno .lug-outros-estados .rp-mais > summary:focus-visible,
+.lug-moderno .rp-ux-controle:focus-visible,
+.lug-moderno .lug-hero .mun-acao:focus-visible,
+.lug-moderno .lug-hero .lug-mais-acoes-btn:focus-visible {
+  outline: 2px solid var(--rx-foco);
+  outline-offset: 2px;
+}
+
+/* —— Hero / resumo: menos densidade —— */
+
+.lug-moderno .lug-hero .lug-hero-topo {
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 0.85rem;
+}
+
+.lug-moderno .lug-resumo-texto {
+  margin-top: 0.35rem;
+  line-height: 1.5;
+}
+
+.lug-moderno .lug-resumo-texto .destaques {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lug-moderno .lug-resumo-texto .destaques > li {
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--rx-borda);
+  border-radius: var(--rx-raio);
+  background: color-mix(in oklab, var(--rx-fundo) 70%, transparent);
+  color: var(--rx-texto);
+  overflow-wrap: anywhere;
+}
+
+/* —— Mobile 360: sem overflow horizontal —— */
+
+@media (max-width: 600px) {
+  .rp-secao .rp-metas,
+  .lug-moderno .lug-outros-estados .rp-metas {
+    grid-template-columns: 1fr;
+  }
+
+  .rp-secao .rp-metas > div,
+  .lug-moderno .lug-outros-estados .rp-metas > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .rp-secao,
+  .lug-moderno .lug-outros-estados,
+  .lug-moderno .lug-hero,
+  .lug-moderno .lug-resumo-texto {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .rp-secao .pp-lista,
+  .lug-moderno .lug-outros-estados .pp-lista {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rp-secao .rp-item,
+  .lug-moderno .lug-outros-estados .pp-item.rp-ux {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .rp-secao .pp-cabecalho,
+  .lug-moderno .lug-outros-estados .pp-cabecalho {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rp-secao .pp-botao-top2,
+  .lug-moderno .lug-outros-estados .pp-botao-top2,
+  .lug-moderno .lug-outros-estados .pp-comparar {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* —— Reduced motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-secao .rp-item,
+  .lug-moderno .lug-outros-estados .pp-item.rp-ux,
+  .rp-secao .pp-botao-top2,
+  .rp-secao .pp-comparar,
+  .lug-moderno .lug-outros-estados .pp-botao-top2,
+  .lug-moderno .lug-outros-estados .pp-comparar,
+  .rp-secao .rp-mais > summary::before,
+  .lug-moderno .lug-outros-estados .rp-mais > summary::before {
+    transition: none;
+  }
+}
+
+/* —— Forced colors —— */
+
+@media (forced-colors: active) {
+  .rp-secao .rp-item,
+  .lug-moderno .lug-outros-estados .pp-item.rp-ux,
+  .lug-moderno .lug-resumo-texto .destaques > li {
+    border: 1px solid CanvasText;
+  }
+
+  .rp-secao .pp-botao-top2,
+  .rp-secao .pp-comparar,
+  .lug-moderno .lug-outros-estados .pp-botao-top2,
+  .lug-moderno .lug-outros-estados .pp-comparar {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* —— Impressão: oculta controles secundários —— */
+
+@media print {
+  .rp-secao .pp-botao-top2,
+  .rp-secao .pp-comparar,
+  .lug-moderno .lug-outros-estados .pp-botao-top2,
+  .lug-moderno .lug-outros-estados .pp-comparar,
+  .lug-moderno .rp-ux-controle,
+  .lug-moderno .lug-hero .mun-acoes-rapidas,
+  .rp-secao .rp-mais > summary,
+  .lug-moderno .lug-outros-estados .rp-mais > summary {
+    display: none !important;
+  }
+
+  .rp-secao .rp-mais,
+  .lug-moderno .lug-outros-estados .rp-mais {
+    display: block;
+  }
+
+  .rp-secao .rp-mais .rp-metas,
+  .lug-moderno .lug-outros-estados .rp-mais .rp-metas {
+    display: grid !important;
+  }
+
+  .rp-secao .rp-item,
+  .lug-moderno .lug-outros-estados .pp-item.rp-ux,
+  .lug-moderno .lug-resumo-texto .destaques > li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    background: #fff !important;
+    border-color: #ccc !important;
+    color: #111 !important;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .rp-secao .pp-nome,
+  .lug-moderno .lug-outros-estados .pp-nome,
+  .rp-secao .rp-metrica strong,
+  .lug-moderno .lug-outros-estados .rp-metrica strong {
+    color: #111 !important;
+    text-decoration: none !important;
+  }
+
+  .rp-secao .pp-subtitulo,
+  .rp-secao .rp-metrica,
+  .lug-moderno .lug-outros-estados .pp-subtitulo,
+  .lug-moderno .lug-outros-estados .rp-metrica {
+    color: #444 !important;
+  }
+}
