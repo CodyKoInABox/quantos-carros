@@ -18,6 +18,7 @@ import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoComparacaoTerritorial } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
 import { cabecalhoEvolucao } from "./salvar-grafico";
@@ -926,7 +927,7 @@ export function renderizarComparadorRegioes(
     linkCompararEstadosLideresDasRegioes(cols, estadosTotais),
   );
   const voltar =
-    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""} · ${botaoImprimir()}` +
+    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""}${cols.length === 2 ? " · " + botaoCartaoImagem("copiar-link cartao-imagem") : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
     (botaoInverter ? ` · ${botaoInverter}` : "") +
     (botaoTodas ? ` · ${botaoTodas}` : "") +
@@ -1022,5 +1023,14 @@ export function renderizarComparadorRegioes(
     });
     void preencherMarcas(container, cols);
     void preencherPerfil(container, cols);
+  }
+  if (cols.length === 2) {
+    const slugA = cols[0]!.slug;
+    const slugB = cols[1]!.slug;
+    ligarCartaoImagem(container, async (api) => {
+      const payload = api.montarPayloadComparacaoRegioes(dados, slugA, slugB);
+      if (!payload) return "falhou";
+      return api.gerarECompartilharCartaoComparativo(payload);
+    });
   }
 }
