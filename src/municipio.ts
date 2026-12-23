@@ -83,7 +83,7 @@ import {
   hashRegiao,
   slugNome,
 } from "./rotas";
-import type { Dados, MunicipioFeature } from "./dados";
+import type { Dados, MunicipioFeature, Municipios } from "./dados";
 import type { Tipo } from "./selecao";
 
 const REGIOES: Record<string, string> = {
@@ -194,6 +194,81 @@ function nomeUf(dados: Dados, codigo: string): string {
 export function hashPesquisaMunicipio(codigo: string): string {
   if (!/^\d{7}$/.test(codigo)) return HASH_PESQUISA;
   return HASH_PESQUISA + "?local=" + encodeURIComponent("municipio:" + codigo);
+}
+
+/**
+ * Chave do localStorage da "Minha cidade" (espelha `CHAVE_MINHA_CIDADE` em
+ * `minha-cidade.ts`). Lida aqui sem import estático — o módulo de geo fica
+ * só no chunk lazy `import("./minha-cidade")`.
+ */
+export const CHAVE_MINHA_CIDADE_MUNICIPIO = "qc-minha-cidade";
+
+/** Atalho "Comparar com \<Minha cidade\>" quando ela está salva e é outra. */
+export type AtalhoCompararMinhaCidade = {
+  codigo: string;
+  nome: string;
+  uf: string;
+  /** `#/comparar?cidades=<atual>,<minha>`. */
+  hash: string;
+};
+
+type ArmazemMinhaCidade = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+function armazemMinhaCidadePadrao(): ArmazemMinhaCidade | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Lê o código IBGE de "Minha cidade" sem puxar o módulo de geolocalização. */
+export function lerMinhaCidadeSalva(
+  armazem: ArmazemMinhaCidade | null = armazemMinhaCidadePadrao(),
+): string | null {
+  try {
+    const bruto = armazem?.getItem(CHAVE_MINHA_CIDADE_MUNICIPIO);
+    return typeof bruto === "string" && /^\d{7}$/.test(bruto) ? bruto : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Se há "Minha cidade" salva e diferente do município atual, devolve o
+ * atalho para `#/comparar` com os dois códigos. Caso contrário, `null`.
+ */
+export function atalhoCompararComMinhaCidade(
+  codigoAtual: string,
+  municipios: Municipios,
+  armazem?: ArmazemMinhaCidade | null,
+): AtalhoCompararMinhaCidade | null {
+  if (!/^\d{7}$/.test(codigoAtual)) return null;
+  const minha =
+    armazem === undefined
+      ? lerMinhaCidadeSalva()
+      : lerMinhaCidadeSalva(armazem);
+  if (!minha || minha === codigoAtual) return null;
+  const m = municipios[minha];
+  if (!m) return null;
+  return {
+    codigo: minha,
+    nome: m.nome,
+    uf: m.uf,
+    hash: hashComparar([codigoAtual, minha]),
+  };
+}
+
+/** Markup do link discreto "Comparar com \<Nome\>". */
+export function htmlCompararComMinhaCidade(
+  atalho: AtalhoCompararMinhaCidade,
+): string {
+  const rotulo = `Comparar com ${atalho.nome}`;
+  return (
+    `<a class="mun-acao mun-acao-minha-cidade" href="${esc(atalho.hash)}"` +
+    ` data-mun-comparar-minha-cidade="${esc(atalho.codigo)}"` +
+    ` title="${esc(rotulo)}" aria-label="${esc(rotulo)}">${esc(rotulo)}</a>`
+  );
 }
 
 /** Tipo de veículo (exceto TOTAL) com maior frota no município. */
@@ -326,17 +401,25 @@ export function htmlAcoesRapidasMunicipio(
   codigo: string,
   nome = "",
   uf = "",
+  opcoes?: {
+    /** Atalho "Comparar com Minha cidade" (omitido / null = não renderiza). */
+    compararMinhaCidade?: AtalhoCompararMinhaCidade | null;
+  },
 ): string {
   const fav = botaoFavorito(codigo, undefined, {
     nome: nome || undefined,
     uf: uf || undefined,
     classeExtra: "mun-acao mun-acao-primaria",
   });
+  const compararMinha = opcoes?.compararMinhaCidade
+    ? htmlCompararComMinhaCidade(opcoes.compararMinhaCidade)
+    : "";
   return (
     `<div class="mun-acoes-rapidas" role="group" aria-label="Ações da cidade">` +
     fav +
     `<a class="mun-acao mun-acao-destaque" href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a>` +
     `<a class="mun-acao" href="${esc(hashComparar([codigo]))}">Comparar</a>` +
+    compararMinha +
     htmlMaisAcoesMunicipio(codigo) +
     `</div>`
   );
@@ -532,6 +615,7 @@ function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
   const m = dados.municipios[codigo]!;
   const anoPop = dados.meta.populacao.ano;
   const regiao = regiaoDoCodigo(codigo);
+  const compararMinha = atalhoCompararComMinhaCidade(codigo, dados.municipios);
   return (
     `<header class="municipio-cabecalho mun-hero">` +
     htmlBreadcrumbMunicipio(dados, codigo) +
@@ -544,7 +628,9 @@ function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
     `<span class="sub-data">SENATRAN ${esc(formatarMes(dados.frota.mes))}</span>` +
     `</p>` +
     `</div>` +
-    htmlAcoesRapidasMunicipio(codigo, m.nome, m.uf) +
+    htmlAcoesRapidasMunicipio(codigo, m.nome, m.uf, {
+      compararMinhaCidade: compararMinha,
+    }) +
     `</div>` +
     htmlKpisMunicipio(dados, codigo, tipos) +
     htmlNavSecoesMunicipio() +
