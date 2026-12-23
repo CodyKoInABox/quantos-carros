@@ -1,0 +1,393 @@
+import { describe, expect, it } from "vitest";
+import { criarIndiceVeiculos, normalizar } from "./busca";
+import {
+  adicionarRecenteGlobal,
+  buscarGlobal,
+  catalogoParaBuscaGlobal,
+  consultaProntaDeTexto,
+  hashPesquisaDeFiltros,
+  limparRecentesGlobal,
+  lerRecentesGlobal,
+  moverAtivo,
+  painelVazioGlobal,
+  resumoFiltrosParser,
+  rotuloCategoriaBuscaGlobal,
+  SUGESTOES_BUSCA_GLOBAL,
+  type ContextoBuscaGlobal,
+  type ItemBuscaGlobal,
+} from "./busca-global-motor";
+import { parsearBuscaRapida } from "./pesquisa-parser";
+
+const municipios = {
+  "3550308": { nome: "São Paulo", uf: "SP", populacao: 12_000_000 },
+  "3304557": { nome: "Rio de Janeiro", uf: "RJ", populacao: 6_000_000 },
+  "4106902": { nome: "Curitiba", uf: "PR", populacao: 1_800_000 },
+  "2927408": { nome: "Salvador", uf: "BA", populacao: 2_400_000 },
+  "2304400": { nome: "Fortaleza", uf: "CE", populacao: 2_400_000 },
+};
+
+const ufs = {
+  SP: "São Paulo",
+  RJ: "Rio de Janeiro",
+  PR: "Paraná",
+  BA: "Bahia",
+  CE: "Ceará",
+  SC: "Santa Catarina",
+  MG: "Minas Gerais",
+};
+
+const ctxBase: ContextoBuscaGlobal = {
+  municipios,
+  ufs,
+  tipos: [
+    { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+    { coluna: "MOTOCICLETA", rotulo: "Motocicleta" },
+  ],
+};
+
+function armazemMemoria(): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    clear() {
+      map.clear();
+    },
+    getItem(k: string) {
+      return map.has(k) ? map.get(k)! : null;
+    },
+    setItem(k: string, v: string) {
+      map.set(k, String(v));
+    },
+    removeItem(k: string) {
+      map.delete(k);
+    },
+    key() {
+      return null;
+    },
+  };
+}
+
+describe("normalização e ranqueamento", () => {
+  it("normaliza acentos e caixa", () => {
+    expect(normalizar("São Paulo")).toBe("sao paulo");
+    expect(normalizar("CURITIBA")).toBe("curitiba");
+  });
+
+  it("acha município por nome sem acento", () => {
+    const r = buscarGlobal("sao paulo", ctxBase);
+    expect(r.some((i) => i.href.includes("3550308"))).toBe(true);
+    expect(r.find((i) => i.categoria === "municipio")?.titulo).toBe(
+      "São Paulo",
+    );
+  });
+
+  it("acha Curitiba e limita municípios", () => {
+    const r = buscarGlobal("curitiba", ctxBase).filter(
+      (i) => i.categoria === "municipio",
+    );
+    expect(r[0]?.titulo).toBe("Curitiba");
+    expect(r[0]?.detalhe).toBe("PR");
+  });
+
+  it("acha UF pela sigla e pelo nome", () => {
+    const porSigla = buscarGlobal("SP", ctxBase).filter(
+      (i) => i.categoria === "lugar",
+    );
+    expect(porSigla.some((i) => i.href === "#/estado/SP")).toBe(true);
+    const porNome = buscarGlobal("paraná", ctxBase).filter(
+      (i) => i.categoria === "lugar",
+    );
+    expect(porNome.some((i) => i.href === "#/estado/PR")).toBe(true);
+  });
+
+  it("acha região Sul", () => {
+    const r = buscarGlobal("sul", ctxBase).filter(
+      (i) => i.categoria === "lugar",
+    );
+    expect(r.some((i) => i.href === "#/regiao/sul")).toBe(true);
+  });
+
+  it("acha páginas do site", () => {
+    const r = buscarGlobal("comparar", ctxBase);
+    expect(
+      r.some((i) => i.href === "#/comparar" && i.categoria === "pagina"),
+    ).toBe(true);
+    const pesquisa = buscarGlobal("pesquisa avançada", ctxBase);
+    expect(
+      pesquisa.some(
+        (i) => i.href === "#/pesquisa" && i.titulo === "Pesquisa avançada",
+      ),
+    ).toBe(true);
+    const motos = buscarGlobal("motos exclusivas", ctxBase);
+    expect(
+      motos.some((i) => i.href === "#/exclusivos?cat=motos-exclusivas"),
+    ).toBe(true);
+  });
+
+  it("consulta vazia não devolve resultados de busca", () => {
+    expect(buscarGlobal("", ctxBase)).toEqual([]);
+    expect(buscarGlobal("   ", ctxBase)).toEqual([]);
+  });
+});
+
+describe("marcas (sem Sem modelo informado)", () => {
+  const mm = {
+    marcas: [
+      {
+        id: 0,
+        nome: "Volkswagen",
+        slug: "volkswagen",
+        grupo: "veiculo" as const,
+        total: 1000,
+        arquivo: -1,
+      },
+      {
+        id: 1,
+        nome: "Sem informação",
+        slug: "sem-informacao",
+        grupo: "sem_informacao" as const,
+        total: 99,
+        arquivo: -1,
+      },
+      {
+        id: 2,
+        nome: "BYD",
+        slug: "byd",
+        grupo: "veiculo" as const,
+        total: 50,
+        arquivo: -1,
+      },
+    ],
+    modelos: [
+      {
+        id: 0,
+        nome: "Gol",
+        slug: "gol",
+        marca: 0,
+        grupo: "veiculo" as const,
+        total: 500,
+      },
+      {
+        id: 1,
+        nome: "Sem modelo informado",
+        slug: "sem-modelo-informado",
+        marca: 0,
+        grupo: "sem_informacao" as const,
+        total: 10,
+      },
+    ],
+  };
+
+  it("ranqueia marcas e ignora grupo sem_informacao", () => {
+    const marcas = criarIndiceVeiculos(mm).filter((m) => m.tipo === "marca");
+    expect(marcas.every((m) => m.nome !== "Sem informação")).toBe(true);
+    const r = buscarGlobal("volkswagen", { ...ctxBase, marcas });
+    expect(r.some((i) => i.href === "#/marca/volkswagen")).toBe(true);
+    expect(r.every((i) => !i.titulo.includes("Sem informação"))).toBe(true);
+  });
+});
+
+describe("integração com pesquisa-parser", () => {
+  it("vermelha Curitiba → consulta pronta no topo", () => {
+    const r = buscarGlobal("vermelha Curitiba", ctxBase);
+    expect(r[0]?.categoria).toBe("consulta");
+    expect(r[0]?.titulo).toMatch(/^Pesquisar:/);
+    expect(r[0]?.href).toContain("#/pesquisa?");
+    expect(r[0]?.href).toContain("cor=vermelha");
+    expect(r[0]?.href).toContain("municipio%3A4106902");
+  });
+
+  it("elétrico SP → combustível + UF", () => {
+    const c = consultaProntaDeTexto("elétrico SP", ctxBase);
+    expect(c).not.toBeNull();
+    expect(c!.href).toContain("combustivel=eletrico");
+    expect(c!.href).toContain("local=uf%3Asp");
+    expect(c!.titulo.toLowerCase()).toContain("elétrico");
+  });
+
+  it("2025 RJ → ano + UF", () => {
+    const c = consultaProntaDeTexto("2025 RJ", ctxBase);
+    expect(c!.href).toContain("ano_fab=2025");
+    expect(c!.href).toContain("local=uf%3Arj");
+  });
+
+  it("acima de 500 cv → potência", () => {
+    const c = consultaProntaDeTexto("acima de 500 cv", ctxBase);
+    expect(c!.href).toContain("potencia=acima-500");
+    expect(
+      resumoFiltrosParser(
+        parsearBuscaRapida(
+          "acima de 500 cv",
+          catalogoParaBuscaGlobal(municipios, ufs),
+        ),
+        ctxBase,
+      ),
+    ).toMatch(/500/);
+  });
+
+  it("só município não gera consulta pronta", () => {
+    expect(consultaProntaDeTexto("Curitiba", ctxBase)).toBeNull();
+    expect(
+      buscarGlobal("Curitiba", ctxBase).every(
+        (i) => i.categoria !== "consulta",
+      ),
+    ).toBe(true);
+  });
+
+  it("hashPesquisaDeFiltros monta URL canônica", () => {
+    const f = parsearBuscaRapida(
+      "vermelha Curitiba",
+      catalogoParaBuscaGlobal(municipios, ufs),
+    );
+    expect(hashPesquisaDeFiltros(f, "vermelha Curitiba")).toBe(
+      "#/pesquisa?local=municipio%3A4106902&cor=vermelha&q=vermelha%20Curitiba",
+    );
+  });
+});
+
+describe("recentes e painel vazio", () => {
+  it("persiste até 5 recentes e deduplica por href", () => {
+    const store = armazemMemoria();
+    limparRecentesGlobal(store);
+    for (let i = 0; i < 7; i++) {
+      adicionarRecenteGlobal(
+        {
+          id: "r" + i,
+          categoria: "pagina",
+          titulo: "Item " + i,
+          detalhe: "página",
+          href: "#/item-" + i,
+        },
+        store,
+      );
+    }
+    const lista = lerRecentesGlobal(store);
+    expect(lista).toHaveLength(5);
+    expect(lista[0]?.titulo).toBe("Item 6");
+    adicionarRecenteGlobal(
+      {
+        id: "r6",
+        categoria: "pagina",
+        titulo: "Item 6 de novo",
+        detalhe: "página",
+        href: "#/item-6",
+      },
+      store,
+    );
+    expect(lerRecentesGlobal(store)[0]?.titulo).toBe("Item 6 de novo");
+    expect(
+      lerRecentesGlobal(store).filter((r) => r.href === "#/item-6"),
+    ).toHaveLength(1);
+  });
+
+  it("fallback seguro quando localStorage falha", () => {
+    const quebrado: Storage = {
+      length: 0,
+      clear() {},
+      getItem() {
+        throw new Error("bloqueado");
+      },
+      setItem() {
+        throw new Error("quota");
+      },
+      removeItem() {
+        throw new Error("bloqueado");
+      },
+      key() {
+        return null;
+      },
+    };
+    expect(lerRecentesGlobal(quebrado)).toEqual([]);
+    expect(
+      adicionarRecenteGlobal(
+        {
+          id: "x",
+          categoria: "pagina",
+          titulo: "Sobre",
+          detalhe: "página",
+          href: "#/sobre",
+        },
+        quebrado,
+      ),
+    ).toEqual([
+      {
+        id: "x",
+        categoria: "recente",
+        titulo: "Sobre",
+        detalhe: "página",
+        href: "#/sobre",
+      },
+    ]);
+    expect(() => limparRecentesGlobal(quebrado)).not.toThrow();
+    expect(lerRecentesGlobal(null)).toEqual([]);
+  });
+
+  it("ignora JSON inválido", () => {
+    const store = armazemMemoria();
+    store.setItem("qc-busca-global-recentes", "{não é json");
+    expect(lerRecentesGlobal(store)).toEqual([]);
+    store.setItem("qc-busca-global-recentes", JSON.stringify([{ foo: 1 }]));
+    expect(lerRecentesGlobal(store)).toEqual([]);
+  });
+
+  it("painel vazio devolve recentes e sugestões", () => {
+    const store = armazemMemoria();
+    adicionarRecenteGlobal(
+      {
+        id: "sp",
+        categoria: "municipio",
+        titulo: "São Paulo",
+        detalhe: "SP",
+        href: "#/municipio/3550308-sao-paulo",
+      },
+      store,
+    );
+    const painel = painelVazioGlobal(store);
+    expect(painel.recentes).toHaveLength(1);
+    expect(painel.sugestoes).toEqual([...SUGESTOES_BUSCA_GLOBAL]);
+    expect(
+      painel.sugestoes.some((s) => s.titulo === "Elétricos no Brasil"),
+    ).toBe(true);
+  });
+});
+
+describe("navegação por índice", () => {
+  it("moverAtivo é circular", () => {
+    expect(moverAtivo(-1, 1, 3)).toBe(0);
+    expect(moverAtivo(0, 1, 3)).toBe(1);
+    expect(moverAtivo(2, 1, 3)).toBe(0);
+    expect(moverAtivo(0, -1, 3)).toBe(2);
+    expect(moverAtivo(-1, -1, 3)).toBe(2);
+    expect(moverAtivo(0, 1, 0)).toBe(-1);
+  });
+});
+
+describe("rótulos de categoria", () => {
+  it("devolve títulos em pt-BR", () => {
+    expect(rotuloCategoriaBuscaGlobal("consulta")).toBe("Consultas prontas");
+    expect(rotuloCategoriaBuscaGlobal("municipio")).toBe("Municípios");
+    expect(rotuloCategoriaBuscaGlobal("lugar")).toBe("Estados e regiões");
+    expect(rotuloCategoriaBuscaGlobal("marca")).toBe("Marcas");
+    expect(rotuloCategoriaBuscaGlobal("pagina")).toBe("Páginas");
+    expect(rotuloCategoriaBuscaGlobal("recente")).toBe("Buscas recentes");
+    expect(rotuloCategoriaBuscaGlobal("sugestao")).toBe("Sugestões rápidas");
+  });
+});
+
+describe("item recente aceita categorias de resultado", () => {
+  it("grava consulta como recente", () => {
+    const store = armazemMemoria();
+    const item: ItemBuscaGlobal = {
+      id: "c1",
+      categoria: "consulta",
+      titulo: "Pesquisar: Elétrico · SP",
+      detalhe: "Pesquisa avançada",
+      href: "#/pesquisa?combustivel=eletrico&local=uf%3Asp",
+    };
+    adicionarRecenteGlobal(item, store);
+    expect(lerRecentesGlobal(store)[0]?.categoria).toBe("recente");
+    expect(lerRecentesGlobal(store)[0]?.href).toBe(item.href);
+  });
+});
