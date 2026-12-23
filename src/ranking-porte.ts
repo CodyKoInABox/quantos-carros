@@ -5,9 +5,22 @@
  */
 
 import { esc } from "./html";
-import type { PorteMunicipio } from "./ranking-municipios-estado";
+import type {
+  EstadoRankingMunicipios,
+  PorteMunicipio,
+} from "./ranking-municipios-estado";
 
 export type { PorteMunicipio };
+
+/**
+ * Recorte de porte / população mínima / UF / região ativo?
+ * Usado para estado vazio com ação "Limpar filtros" (ex.: AC + 500k+).
+ */
+export function recortePorteOuGeoAtivo(
+  e: Pick<EstadoRankingMunicipios, "porte" | "uf" | "pop" | "regiao">,
+): boolean {
+  return !!e.porte || !!e.uf || e.pop > 0 || !!e.regiao;
+}
 
 /**
  * Faixas sem sobreposição (limite superior exclusivo, exceto 500k+).

@@ -11,6 +11,7 @@ import {
   lerPorteQuery,
   municipioNoPorte,
   porteDaPopulacao,
+  recortePorteOuGeoAtivo,
   rotuloPorte,
 } from "./ranking-porte";
 
@@ -145,6 +146,20 @@ describe("rotuloPorte / htmlSelectPorteRanking", () => {
   });
 });
 
+describe("recortePorteOuGeoAtivo", () => {
+  it("detecta porte/UF/pop/região para estado vazio com Limpar filtros", () => {
+    const base = lerEstadoRankingMunicipios("#/ranking/municipios");
+    expect(recortePorteOuGeoAtivo(base)).toBe(false);
+    expect(recortePorteOuGeoAtivo({ ...base, porte: "acima-500k" })).toBe(true);
+    expect(recortePorteOuGeoAtivo({ ...base, uf: "AC" })).toBe(true);
+    expect(recortePorteOuGeoAtivo({ ...base, pop: 10_000 })).toBe(true);
+    expect(recortePorteOuGeoAtivo({ ...base, regiao: "norte" })).toBe(true);
+    expect(
+      recortePorteOuGeoAtivo({ ...base, porte: "acima-500k", uf: "AC" }),
+    ).toBe(true);
+  });
+});
+
 describe("integração com filtros existentes", () => {
   it("UF + porte sem municípios → ranking vazio; município sem pop fora das faixas", () => {
     const muns: Municipios = {
@@ -195,12 +210,15 @@ describe("ranking-porte.css", () => {
     expect(css).toContain("min-height: 44px");
   });
 
-  it("módulo da página importa o CSS isolado", () => {
+  it("módulo da página importa o CSS isolado e limpa porte/UF no vazio", () => {
     const pagina = readFileSync(
       new URL("./pagina-ranking-municipios.ts", import.meta.url),
       "utf8",
     );
     expect(pagina).toContain('import "./ranking-porte.css"');
     expect(pagina).toContain("htmlSelectPorteRanking");
+    expect(pagina).toContain("recortePorteOuGeoAtivo");
+    expect(pagina).toContain("Nenhum município corresponde a estes filtros.");
+    expect(pagina).toContain('porte: ""');
   });
 });

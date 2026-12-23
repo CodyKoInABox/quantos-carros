@@ -219,6 +219,7 @@ export {
   lerPorteQuery,
   municipioNoPorte,
   porteDaPopulacao,
+  recortePorteOuGeoAtivo,
   rotuloPorte,
 } from "./ranking-porte";
 
