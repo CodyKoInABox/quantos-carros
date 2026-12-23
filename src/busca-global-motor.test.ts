@@ -12,6 +12,7 @@ import {
   buscarGlobal,
   catalogoParaBuscaGlobal,
   consultaProntaDeTexto,
+  DICA_VAZIO_BUSCA_GLOBAL,
   ehCorrespondenciaInstantaneaLugar,
   enriquecerIndiceMunicipios,
   favoritosParaBuscaGlobal,
@@ -19,10 +20,13 @@ import {
   hashPesquisaDeFiltros,
   HREF_ACAO_ALTERNAR_TEMA,
   hrefsFavoritos,
+  interpretarTeclaBuscaGlobal,
   limparRecentesGlobal,
   lerRecentesGlobal,
   marcaOuModeloValidoParaBuscaGlobal,
+  melhorNotaRelevancia,
   moverAtivo,
+  notaRelevanciaBusca,
   ATALHOS_PADRAO_PAINEL_VAZIO,
   itensPainelVazioLimpo,
   MAX_ATALHOS_PAINEL_VAZIO,
@@ -55,6 +59,8 @@ const municipios = {
   "4314902": { nome: "Porto Alegre", uf: "RS", populacao: 1_400_000 },
   "3509502": { nome: "Campinas", uf: "SP", populacao: 1_200_000 },
   "2504009": { nome: "Campina Grande", uf: "PB", populacao: 400_000 },
+  "5300108": { nome: "Brasília", uf: "DF", populacao: 3_000_000 },
+  "3500001": { nome: "Paulo Afonso", uf: "BA", populacao: 100_000 },
 };
 
 const ufs = {
@@ -107,9 +113,23 @@ function armazemMemoria(): Storage {
 }
 
 describe("normalização e ranqueamento", () => {
-  it("normaliza acentos e caixa", () => {
+  it("normaliza acentos e caixa (sao paulo, brasilia, onibus)", () => {
     expect(normalizar("São Paulo")).toBe("sao paulo");
     expect(normalizar("CURITIBA")).toBe("curitiba");
+    expect(normalizar("Brasília")).toBe("brasilia");
+    expect(normalizar("ônibus")).toBe("onibus");
+    expect(normalizar("ÔNIBUS")).toBe("onibus");
+  });
+
+  it("notaRelevanciaBusca: exato > prefixo > início de palavra > substring", () => {
+    expect(notaRelevanciaBusca("sao paulo", "sao paulo")).toBe(0);
+    expect(notaRelevanciaBusca("sao paulo", "sao")).toBe(1);
+    expect(notaRelevanciaBusca("sao paulo", "paulo")).toBe(2);
+    expect(notaRelevanciaBusca("campinas", "ampi")).toBe(3);
+    expect(notaRelevanciaBusca("curitiba", "xyz")).toBe(9);
+    expect(melhorNotaRelevancia(["duelo de modelos", "duelo"], "duelo")).toBe(
+      0,
+    );
   });
 
   it("acha município por nome sem acento", () => {
@@ -118,6 +138,19 @@ describe("normalização e ranqueamento", () => {
     expect(r.find((i) => i.categoria === "municipio")?.titulo).toBe(
       "São Paulo",
     );
+  });
+
+  it('acha Brasília e ignora acentos ("brasilia")', () => {
+    const r = buscarGlobal("brasilia", ctxBase);
+    expect(r.find((i) => i.categoria === "municipio")?.titulo).toBe("Brasília");
+    expect(r.some((i) => i.href.includes("5300108"))).toBe(true);
+  });
+
+  it("ordena municípios: exato/prefixo/palavra antes de substring", () => {
+    const muns = buscarGlobal("paulo", ctxBase).filter(
+      (i) => i.categoria === "municipio",
+    );
+    expect(muns.map((i) => i.titulo)).toEqual(["Paulo Afonso", "São Paulo"]);
   });
 
   it("acha Curitiba e limita municípios", () => {
@@ -309,6 +342,42 @@ describe("marcas (sem Sem modelo informado)", () => {
           !/sem informação/i.test(i.titulo),
       ),
     ).toBe(true);
+  });
+
+  it('não deixa "Sem modelo informado" dominar quando há modelos reais', () => {
+    const contaminado = [
+      {
+        tipo: "modelo" as const,
+        nome: "Sem modelo informado",
+        detalhe: "modelo · X",
+        hash: "#/modelo/x/sem-modelo-informado",
+        chave: "sem modelo informado",
+        peso: 9_999_999,
+      },
+      {
+        tipo: "modelo" as const,
+        nome: "Gol",
+        detalhe: "modelo · Volkswagen",
+        hash: "#/modelo/volkswagen/gol",
+        chave: "gol",
+        peso: 10,
+      },
+      {
+        tipo: "marca" as const,
+        nome: "Volkswagen",
+        detalhe: "marca",
+        hash: "#/marca/volkswagen",
+        chave: "volkswagen",
+        peso: 1000,
+      },
+    ];
+    const r = buscarGlobal("gol", { ...ctxBase, marcas: contaminado });
+    const marcas = r.filter((i) => i.categoria === "marca");
+    expect(marcas.some((i) => i.titulo === "Gol")).toBe(true);
+    expect(marcas.every((i) => !/sem modelo informado/i.test(i.titulo))).toBe(
+      true,
+    );
+    expect(marcas[0]?.titulo).not.toMatch(/sem modelo informado/i);
   });
 });
 
@@ -569,6 +638,40 @@ describe("navegação por índice", () => {
     expect(moverAtivo(0, -1, 3)).toBe(2);
     expect(moverAtivo(-1, -1, 3)).toBe(2);
     expect(moverAtivo(0, 1, 0)).toBe(-1);
+  });
+
+  it("interpretarTeclaBuscaGlobal: setas, Enter e Escape", () => {
+    expect(interpretarTeclaBuscaGlobal("ArrowDown", -1, 3)).toEqual({
+      tipo: "navegar",
+      ativo: 0,
+    });
+    expect(interpretarTeclaBuscaGlobal("ArrowDown", 0, 3)).toEqual({
+      tipo: "navegar",
+      ativo: 1,
+    });
+    expect(interpretarTeclaBuscaGlobal("ArrowUp", 0, 3)).toEqual({
+      tipo: "navegar",
+      ativo: 2,
+    });
+    expect(interpretarTeclaBuscaGlobal("Enter", -1, 3)).toEqual({
+      tipo: "abrir",
+      indice: 0,
+    });
+    expect(interpretarTeclaBuscaGlobal("Enter", 2, 3)).toEqual({
+      tipo: "abrir",
+      indice: 2,
+    });
+    expect(interpretarTeclaBuscaGlobal("Enter", 0, 0)).toBeNull();
+    expect(interpretarTeclaBuscaGlobal("Escape", 1, 3)).toEqual({
+      tipo: "fechar",
+    });
+    expect(interpretarTeclaBuscaGlobal("a", 0, 3)).toBeNull();
+  });
+
+  it("dica do estado vazio menciona normalização sem acentos", () => {
+    expect(DICA_VAZIO_BUSCA_GLOBAL).toMatch(/sao paulo/i);
+    expect(DICA_VAZIO_BUSCA_GLOBAL).toMatch(/brasilia/i);
+    expect(DICA_VAZIO_BUSCA_GLOBAL).toMatch(/onibus/i);
   });
 });
 

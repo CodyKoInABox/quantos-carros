@@ -320,11 +320,26 @@ html[data-tema="escuro"] .busca-global-item-estrela,
 }
 
 .busca-global-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
   margin: 0;
   padding: 1.5rem 0.85rem;
   color: var(--bg-ui-suave);
   font-size: 0.9rem;
   text-align: center;
+}
+
+.busca-global-vazio-titulo {
+  color: var(--bg-ui-texto);
+  font-weight: 600;
+}
+
+.busca-global-vazio-dica {
+  max-width: 22rem;
+  line-height: 1.4;
+  font-size: 0.82rem;
 }
 
 .busca-global-acao-geo {
