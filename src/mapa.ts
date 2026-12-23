@@ -12,11 +12,12 @@ type FillColor = DataDrivenPropertyValueSpecification<string>;
 import "maplibre-gl/dist/maplibre-gl.css";
 // O worker do MapLibre precisa ser publicado como arquivo próprio quando empacotado pelo Vite.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import type { Feature, MultiLineString } from "geojson";
+import type { Feature } from "geojson";
 
 import { EVENTO_TEMA } from "./tema";
 
-import type { MunicipioFeature } from "./dados";
+import type { MunicipioFeature, TopoMunicipios } from "./dados";
+import { divisasEstaduais, municipiosGeoJSON } from "./dados-geo";
 import { caixaDasFeatures } from "./foco-mapa";
 import { agruparPorQuadro, criarDestaqueDeduplicado } from "./hover-mapa";
 import type { Caixa } from "./foco-mapa";
@@ -80,8 +81,8 @@ const OPACIDADE_FORA_FOCO = 0.55;
 
 export interface MapaOpcoes {
   container: HTMLElement;
-  municipios: MunicipioFeature;
-  divisas: MultiLineString;
+  /** Topologia dos municípios; convertida para GeoJSON só ao criar o mapa. */
+  topo: TopoMunicipios;
   cor: FillColor;
   aoApontar: (codigo: string | null, x: number, y: number) => void;
   aoTocar: (codigo: string | null) => void;
@@ -114,8 +115,10 @@ function limites(fc: MunicipioFeature): Caixa {
 }
 
 export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
-  const bounds = limites(opcoes.municipios);
-  const todosIds = opcoes.municipios.features.map((f) => String(f.id));
+  const municipios = municipiosGeoJSON(opcoes.topo);
+  const divisas = divisasEstaduais(opcoes.topo);
+  const bounds = limites(municipios);
+  const todosIds = municipios.features.map((f) => String(f.id));
   const map = new MapLibreMap({
     container: opcoes.container,
     style: {
@@ -173,14 +176,14 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
   map.on("load", () => {
     map.addSource(FONTE_MUNICIPIOS, {
       type: "geojson",
-      data: opcoes.municipios,
+      data: municipios,
     });
     map.addSource("divisas", {
       type: "geojson",
       data: {
         type: "Feature",
         properties: {},
-        geometry: opcoes.divisas,
+        geometry: divisas,
       } as Feature,
     });
     map.addLayer({

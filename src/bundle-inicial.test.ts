@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import * as copiarResumoDestaques from "./copiar-resumo-destaques";
 import * as destaques from "./destaques";
@@ -16,6 +18,8 @@ import * as estadoLeve from "./ranking-municipios-estado";
 
 const ler = (arquivo: string) =>
   readFileSync(new URL(arquivo, import.meta.url), "utf8");
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Imports estáticos de valor (ignora `import type`, apagado na compilação). */
 function importsDeValor(arquivo: string): string[] {
@@ -198,6 +202,76 @@ describe("prefetch e skeleton ficam leves no chunk inicial", () => {
 
   it("skeleton.ts não importa módulos de página", () => {
     expect(importsDeValor("./skeleton.ts")).toEqual([]);
+  });
+});
+
+describe("rodada 4: presets, filtros mobile, onboarding e topojson fora do index", () => {
+  it("main.ts não importa estaticamente presets, filtros mobile nem onboarding-ui", () => {
+    const imports = importsDeValor("./main.ts");
+    expect(imports).not.toContain("./presets-mapa");
+    expect(imports).not.toContain("./presets-mapa-ui");
+    expect(imports).not.toContain("./filtros-mapa-mobile");
+    expect(imports).not.toContain("./onboarding-mapa-ui");
+    expect(imports).not.toContain("./dados-geo");
+    expect(imports).not.toContain("./mapa");
+  });
+
+  it("main.ts carrega esses módulos só por import() dinâmico", () => {
+    const fonte = ler("./main.ts");
+    for (const mod of [
+      "./presets-mapa",
+      "./presets-mapa-ui",
+      "./filtros-mapa-mobile",
+      "./onboarding-mapa-ui",
+      "./dados-geo",
+    ]) {
+      expect(fonte).toContain(`import("${mod}")`);
+    }
+    // mapa-preguicoso continua estático; o MapLibre só entra via import("./mapa").
+    expect(importsDeValor("./main.ts")).toContain("./mapa-preguicoso");
+    expect(ler("./mapa-preguicoso.ts")).toContain('import("./mapa")');
+  });
+
+  it("dados.ts não puxa topojson-client (fica em dados-geo → chunk do mapa)", () => {
+    const fonte = ler("./dados.ts");
+    expect(fonte).not.toMatch(/from\s+["']topojson-client["']/);
+    expect(importsDeValor("./dados.ts")).toEqual([]);
+    expect(ler("./dados-geo.ts")).toMatch(/from\s+["']topojson-client["']/);
+    expect(importsDeValor("./mapa.ts")).toContain("./dados-geo");
+  });
+
+  it("loaders de dim no caminho inicial vêm de dados-dim, não de dim.ts", () => {
+    expect(importsDeValor("./main.ts")).toContain("./dados-dim");
+    expect(importsDeValor("./main.ts")).not.toContain("./dim");
+    expect(importsDeValor("./dim-mapa.ts")).toContain("./dados-dim");
+    expect(importsDeValor("./dim-mapa.ts")).not.toContain("./dim");
+  });
+
+  it("ranking-para-mapa não puxa o catálogo de presets-mapa", () => {
+    expect(importsDeValor("./ranking-para-mapa.ts")).not.toContain(
+      "./presets-mapa",
+    );
+    expect(importsDeValor("./ranking-para-mapa.ts")).toContain(
+      "./mes-crescimento",
+    );
+  });
+
+  it("após build, index-*.js fica abaixo do teto e o MapLibre em chunk próprio", () => {
+    const assets = join(raiz, "dist", "assets");
+    if (!existsSync(assets)) return; // sem build local: invariante coberta no job de build
+    const nomes = readdirSync(assets);
+    const indexJs = nomes.filter((n) => /^index-.*\.js$/.test(n));
+    const mapaJs = nomes.filter((n) => /^mapa-.*\.js$/.test(n));
+    expect(indexJs.length).toBeGreaterThanOrEqual(1);
+    expect(mapaJs.length).toBeGreaterThanOrEqual(1);
+    for (const nome of indexJs) {
+      // Após a rodada 4 o index costuma ficar ~120–140 KiB; margem para regressões leves.
+      expect(statSync(join(assets, nome)).size, nome).toBeLessThan(170_000);
+    }
+    for (const nome of mapaJs) {
+      // MapLibre isolado: chunk grande, mas não no index.
+      expect(statSync(join(assets, nome)).size, nome).toBeGreaterThan(500_000);
+    }
   });
 });
 

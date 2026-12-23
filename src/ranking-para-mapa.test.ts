@@ -4,7 +4,10 @@ import type { Municipios } from "./dados";
 import type { Foco } from "./foco-mapa";
 import { PERIODO_ATUAL } from "./linha-tempo";
 import type { Periodo } from "./linha-tempo";
-import { MES_CRESCIMENTO_PRESET, SLUG_ELETRICO_PRESET } from "./presets-mapa";
+import {
+  MES_CRESCIMENTO_PRESET,
+  SLUG_ELETRICO_PRESET,
+} from "./mes-crescimento";
 import { ESTADO_PADRAO as ESTADO_ESTADOS } from "./ranking-estados";
 import type { EstadoRankingEstados } from "./ranking-estados";
 import {

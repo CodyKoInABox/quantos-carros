@@ -1,11 +1,7 @@
 import "./style.css";
 
-import {
-  carregarDados,
-  divisasEstaduais,
-  municipiosGeoJSON,
-  valoresPorCodigo,
-} from "./dados";
+import { carregarDados, valoresPorCodigo } from "./dados";
+import type { Dados, MunicipioFeature } from "./dados";
 import {
   CORES_7,
   CORES_DIVERGENTE,
@@ -29,7 +25,6 @@ import {
   atualizarResumoMapa,
   deveMostrarOnboarding,
   hashPesquisaDoMapa,
-  montarOnboardingMapa,
   textoResumoContextual,
   unidadeLegenda,
 } from "./onboarding-mapa";
@@ -98,11 +93,10 @@ import {
   porMilHabitantes,
   valoresDaSelecao,
 } from "./selecao";
-import type { Dados } from "./dados";
 import type { Selecao, Tipo } from "./selecao";
 import { carregarCamadaDimensao } from "./dim-mapa";
-import { carregarMetaDim, carregarNacionalDim } from "./dim";
-import type { MetaDim } from "./dim";
+import { carregarMetaDim, carregarNacionalDim } from "./dados-dim";
+import type { MetaDim } from "./dados-dim";
 import { DIMENSOES_MAPA } from "./selecao";
 import {
   PERIODO_ATUAL,
@@ -135,14 +129,10 @@ import {
 } from "./foco-mapa";
 import type { Foco } from "./foco-mapa";
 import { localizarMunicipio } from "./localizar-municipio";
-import { presetAtivo, presetPorId } from "./presets-mapa";
-import { montarPresetsMapaUi } from "./presets-mapa-ui";
-import {
-  QUERY_FILTROS_MOBILE,
-  ligarFiltrosMapaMobile,
-  type DialogoFiltrosMapa,
-} from "./filtros-mapa-mobile";
 import { hashRankingDoMapa } from "./ranking-para-mapa";
+
+/** Alinhado a `QUERY_FILTROS_MOBILE` (módulo carregado sob demanda). */
+const QUERY_FILTROS_MOBILE = "(max-width: 600px)";
 
 const CLASSES = 7;
 
@@ -470,8 +460,25 @@ async function iniciar(): Promise<void> {
       return v;
     };
 
-    const municipios = municipiosGeoJSON(dados.topo);
-    const divisas = divisasEstaduais(dados.topo);
+    /**
+     * Malha GeoJSON só quando o mapa (ou a geolocalização) precisa —
+     * `topojson-client` fica no chunk do mapa, fora do index inicial.
+     */
+    let malhaMunicipios: MunicipioFeature | null = null;
+    let malhaPromise: Promise<MunicipioFeature> | null = null;
+    const garantirMalha = (): Promise<MunicipioFeature> => {
+      if (malhaMunicipios) return Promise.resolve(malhaMunicipios);
+      if (!malhaPromise) {
+        malhaPromise = import("./dados-geo").then((geo) => {
+          malhaMunicipios = geo.municipiosGeoJSON(dados.topo);
+          return malhaMunicipios;
+        });
+        malhaPromise.catch(() => {
+          malhaPromise = null;
+        });
+      }
+      return malhaPromise;
+    };
 
     const dica = el("dica");
     const info = el("info");
@@ -570,8 +577,8 @@ async function iniciar(): Promise<void> {
         };
       }
 
-      const presetId = presetAtivo({ selecao, periodo });
-      const preset = presetId ? presetPorId(presetId) : undefined;
+      const presetId = presetsMod?.presetAtivo({ selecao, periodo });
+      const preset = presetId ? presetsMod?.presetPorId(presetId) : undefined;
       let rotulo: string;
       if (preset && presetId !== "frota-total") {
         rotulo = preset.rotulo
@@ -651,11 +658,30 @@ async function iniciar(): Promise<void> {
       CLASSES,
     );
 
+    // Presets / filtros mobile: carregados sob demanda (não entram no index-*.js).
+    let presetsMod: typeof import("./presets-mapa") | null = null;
+    let sincronizarPresets = (): void => {};
+    type FiltrosMapaApi = {
+      fechar: () => void;
+      aberta: () => boolean;
+      atualizarResumo: (estado: {
+        selecao: Selecao;
+        periodo: Periodo;
+        foco: Foco | null;
+      }) => void;
+      sincronizarViewport: () => void;
+    };
+    let filtrosMapaMobile: FiltrosMapaApi = {
+      fechar: () => {},
+      aberta: () => false,
+      atualizarResumo: () => {},
+      sincronizarViewport: () => {},
+    };
+
     // O MapLibre só é baixado quando o mapa aparece (ver garantirMapa).
     const mapaPreguicoso = criarMapaPreguicoso(() => ({
       container: el("mapa"),
-      municipios,
-      divisas,
+      topo: dados.topo,
       cor: expressaoCor(
         "valor",
         limitesIniciais,
@@ -820,8 +846,13 @@ async function iniciar(): Promise<void> {
 
     /** Enquadra e destaca o foco atual (sem mexer na URL). */
     const mostrarFoco = (animar: boolean) => {
+      const malha = malhaMunicipios;
+      if (!malha) {
+        void garantirMalha().then(() => mostrarFoco(animar));
+        return;
+      }
       mapa.enquadrar(
-        caixaDoFoco(municipios, foco, dados.municipios),
+        caixaDoFoco(malha, foco, dados.municipios),
         foco ? zoomMaximoDoFoco(foco) : 22,
         animar && !semAnimacao,
       );
@@ -831,9 +862,9 @@ async function iniciar(): Promise<void> {
       else {
         const f = foco;
         mapa.destacarFoco({
-          codigos: municipios.features
-            .map((ft) => String(ft.id))
-            .filter((c) => pertenceAoFoco(c, f, dados.municipios)),
+          codigos: Object.keys(dados.municipios).filter((c) =>
+            pertenceAoFoco(c, f, dados.municipios),
+          ),
         });
       }
       sincronizarFocoUI();
@@ -1255,22 +1286,33 @@ async function iniciar(): Promise<void> {
 
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            const codigo = localizarMunicipio(
-              pos.coords.longitude,
-              pos.coords.latitude,
-              municipios,
+            void garantirMalha().then(
+              (malha) => {
+                const codigo = localizarMunicipio(
+                  pos.coords.longitude,
+                  pos.coords.latitude,
+                  malha,
+                );
+                localizandoCidade = false;
+                botaoMinhaCidade.disabled = false;
+                botaoMinhaCidade.removeAttribute("aria-busy");
+                botaoMinhaCidade.textContent = TEXTO_MINHA_CIDADE;
+                if (!codigo) {
+                  mostrarAvisoCidade("Fora do Brasil");
+                  return;
+                }
+                statusMinhaCidade.textContent = "";
+                definirFoco({ tipo: "municipio", codigo }, true);
+                abrirPainelMunicipio(codigo);
+              },
+              () => {
+                localizandoCidade = false;
+                botaoMinhaCidade.disabled = false;
+                botaoMinhaCidade.removeAttribute("aria-busy");
+                botaoMinhaCidade.textContent = TEXTO_MINHA_CIDADE;
+                mostrarAvisoCidade("Não foi possível localizar");
+              },
             );
-            localizandoCidade = false;
-            botaoMinhaCidade.disabled = false;
-            botaoMinhaCidade.removeAttribute("aria-busy");
-            botaoMinhaCidade.textContent = TEXTO_MINHA_CIDADE;
-            if (!codigo) {
-              mostrarAvisoCidade("Fora do Brasil");
-              return;
-            }
-            statusMinhaCidade.textContent = "";
-            definirFoco({ tipo: "municipio", codigo }, true);
-            abrirPainelMunicipio(codigo);
           },
           (err) => {
             localizandoCidade = false;
@@ -1392,37 +1434,43 @@ async function iniciar(): Promise<void> {
     });
     sincronizarMaisFiltros();
 
-    // ----- Presets rápidos -----
+    // ----- Presets rápidos (chunk sob demanda) -----
     const presetsEl = el("presets-mapa");
-    const presetsUi = montarPresetsMapaUi(presetsEl, () =>
-      presetAtivo({ selecao, periodo }),
-    );
-
-    function sincronizarPresets(): void {
-      presetsUi.sincronizarAtivo();
-    }
-
-    // ----- Barra / gaveta mobile de filtros -----
-    const shellFiltros = document.querySelector<HTMLElement>(
-      ".mapa-shell-filtros",
-    )!;
-    const filtrosMapaMobile = ligarFiltrosMapaMobile({
-      dialog: el("filtros-mapa-painel") as unknown as DialogoFiltrosMapa,
-      botaoAbrir: el<HTMLButtonElement>("filtros-mapa-abrir"),
-      botaoFechar: el<HTMLButtonElement>("filtros-mapa-fechar"),
-      badge: el("filtros-mapa-badge"),
-      resumo: el<HTMLParagraphElement>("filtros-mapa-resumo"),
-    });
     const sincronizarResumoFiltrosMobile = () => {
       filtrosMapaMobile.atualizarResumo({ selecao, periodo, foco });
     };
-    try {
-      window.matchMedia(QUERY_FILTROS_MOBILE).addEventListener("change", () => {
-        filtrosMapaMobile.sincronizarViewport();
+    void Promise.all([
+      import("./presets-mapa"),
+      import("./presets-mapa-ui"),
+      import("./filtros-mapa-mobile"),
+    ]).then(([presets, presetsUiMod, filtrosMod]) => {
+      presetsMod = presets;
+      const presetsUi = presetsUiMod.montarPresetsMapaUi(presetsEl, () =>
+        presets.presetAtivo({ selecao, periodo }),
+      );
+      sincronizarPresets = () => presetsUi.sincronizarAtivo();
+      sincronizarPresets();
+
+      filtrosMapaMobile = filtrosMod.ligarFiltrosMapaMobile({
+        dialog: el(
+          "filtros-mapa-painel",
+        ) as unknown as import("./filtros-mapa-mobile").DialogoFiltrosMapa,
+        botaoAbrir: el<HTMLButtonElement>("filtros-mapa-abrir"),
+        botaoFechar: el<HTMLButtonElement>("filtros-mapa-fechar"),
+        badge: el("filtros-mapa-badge"),
+        resumo: el<HTMLParagraphElement>("filtros-mapa-resumo"),
       });
-    } catch {
-      /* Sem matchMedia: a gaveta só abre sob demanda no clique. */
-    }
+      sincronizarResumoFiltrosMobile();
+      try {
+        window
+          .matchMedia(QUERY_FILTROS_MOBILE)
+          .addEventListener("change", () => {
+            filtrosMapaMobile.sincronizarViewport();
+          });
+      } catch {
+        /* Sem matchMedia: a gaveta só abre sob demanda no clique. */
+      }
+    });
 
     // ----- Controles da linha do tempo -----
     const ltCaixa = el<HTMLDetailsElement>("linha-tempo");
@@ -1504,26 +1552,41 @@ async function iniciar(): Promise<void> {
         "[data-preset]",
       );
       if (!btn?.dataset.preset) return;
-      const preset = presetPorId(btn.dataset.preset);
-      if (!preset) return;
-      pararAnimacao();
-      selecao = {
-        tipo: preset.selecao.tipo,
-        metrica: preset.selecao.metrica,
-        veiculo: null,
-        dimensao: preset.selecao.dimensao ?? null,
+      const aplicarPreset = (preset: {
+        selecao: Selecao;
+        periodo: Periodo;
+      }) => {
+        pararAnimacao();
+        selecao = {
+          tipo: preset.selecao.tipo,
+          metrica: preset.selecao.metrica,
+          veiculo: null,
+          dimensao: preset.selecao.dimensao ?? null,
+        };
+        periodo = preset.periodo;
+        if (periodo.modo !== "atual") ltCaixa.open = true;
+        montarControles(tipos, selecao, periodoEhAtual());
+        sincronizarMaisFiltros();
+        sincronizarPresets();
+        if (periodo.modo !== "atual" && linhaTempoDisponivel()) {
+          void prepararLinhaTempo().then(
+            () => void aplicar(true),
+            () => void aplicar(true),
+          );
+        } else void aplicar(true);
       };
-      periodo = preset.periodo;
-      if (periodo.modo !== "atual") ltCaixa.open = true;
-      montarControles(tipos, selecao, periodoEhAtual());
-      sincronizarMaisFiltros();
-      sincronizarPresets();
-      if (periodo.modo !== "atual" && linhaTempoDisponivel()) {
-        void prepararLinhaTempo().then(
-          () => void aplicar(true),
-          () => void aplicar(true),
-        );
-      } else void aplicar(true);
+      const id = btn.dataset.preset;
+      if (presetsMod) {
+        const preset = presetsMod.presetPorId(id);
+        if (!preset) return;
+        aplicarPreset(preset);
+        return;
+      }
+      void import("./presets-mapa").then((m) => {
+        presetsMod = m;
+        const preset = m.presetPorId(id);
+        if (preset) aplicarPreset(preset);
+      });
     });
 
     const definirPeriodo = (p: Periodo) => {
@@ -1597,12 +1660,14 @@ async function iniciar(): Promise<void> {
         }
       }
     }
-    // Link direto para o mapa: espera o mapa antes de esconder "Carregando dados…".
+    // Link direto para o mapa: malha + MapLibre antes de esconder "Carregando dados…".
     if (
       lerRota(window.location.hash, (c) => c in dados.municipios).pagina ===
       "mapa"
-    )
+    ) {
+      await garantirMalha();
       await mapaPreguicoso.carregar();
+    }
     await aplicar(false);
     // Deixa a URL canônica: sem parâmetros inválidos, repetidos ou padrão, na ordem fixa.
     {
@@ -1619,19 +1684,21 @@ async function iniciar(): Promise<void> {
     else sincronizarFocoUI();
 
     if (deveMostrarOnboarding(buscaNaChegada)) {
-      montarOnboardingMapa({
-        raiz: onboardingMapaEl,
-        abrirBusca: () => {
-          const botao = document.querySelector<HTMLElement>(
-            "[data-busca-global]",
-          );
-          if (botao) {
-            botao.click();
-            return;
-          }
-          const campo = document.getElementById("busca");
-          if (campo instanceof HTMLElement) campo.focus();
-        },
+      void import("./onboarding-mapa-ui").then((m) => {
+        m.montarOnboardingMapa({
+          raiz: onboardingMapaEl,
+          abrirBusca: () => {
+            const botao = document.querySelector<HTMLElement>(
+              "[data-busca-global]",
+            );
+            if (botao) {
+              botao.click();
+              return;
+            }
+            const campo = document.getElementById("busca");
+            if (campo instanceof HTMLElement) campo.focus();
+          },
+        });
       });
     }
 
@@ -1742,6 +1809,9 @@ async function iniciar(): Promise<void> {
       if (kbd) kbd.textContent = dica;
     }
     const pagina = el("pagina-municipio");
+    const shellFiltros = document.querySelector<HTMLElement>(
+      ".mapa-shell-filtros",
+    )!;
     const partesMapa = [el("mapa-area"), shellFiltros];
     let mostrandoMunicipio = false;
     /**
@@ -1758,20 +1828,22 @@ async function iniciar(): Promise<void> {
         carregando.textContent = "Carregando mapa…";
         carregando.hidden = false;
       }
-      mapaPreguicoso.carregar().then(
-        () => {
-          carregando.hidden = true;
-          // O contêiner pode ter ficado oculto ou mudado de tamanho durante o carregamento.
-          if (!pagina.hidden) return;
-          mapa.redimensionar();
-        },
-        (erro: unknown) => {
-          console.error(erro);
-          carregando.textContent =
-            "Não foi possível carregar o mapa. Tente recarregar a página.";
-          carregando.hidden = false;
-        },
-      );
+      void garantirMalha()
+        .then(() => mapaPreguicoso.carregar())
+        .then(
+          () => {
+            carregando.hidden = true;
+            // O contêiner pode ter ficado oculto ou mudado de tamanho durante o carregamento.
+            if (!pagina.hidden) return;
+            mapa.redimensionar();
+          },
+          (erro: unknown) => {
+            console.error(erro);
+            carregando.textContent =
+              "Não foi possível carregar o mapa. Tente recarregar a página.";
+            carregando.hidden = false;
+          },
+        );
     };
     /**
      * Separa a query do mapa das páginas por hash: ao sair do mapa, guarda e tira os
@@ -1834,8 +1906,8 @@ async function iniciar(): Promise<void> {
         }
         if (rota.pagina === "municipio") {
           const codigo = rota.codigo;
-          void import("./municipio").then(
-            (m) => {
+          void Promise.all([import("./municipio"), garantirMalha()]).then(
+            ([m, malha]) => {
               // Outra rota (ou outro município) pode ter sido aberta
               // enquanto o módulo carregava.
               const atual = lerRota(
@@ -1843,7 +1915,7 @@ async function iniciar(): Promise<void> {
                 (c) => c in dados.municipios,
               );
               if (atual.pagina === "municipio" && atual.codigo === codigo)
-                m.renderizarMunicipio(pagina, dados, atual.codigo, municipios);
+                m.renderizarMunicipio(pagina, dados, atual.codigo, malha);
             },
             (erro: unknown) => {
               console.error(erro);

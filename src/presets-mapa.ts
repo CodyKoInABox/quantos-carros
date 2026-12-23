@@ -4,10 +4,18 @@
  */
 
 import { normalizar } from "./busca";
-import { MES_COMPARAR_CRESCIMENTO } from "./mes-crescimento";
+import {
+  MES_CRESCIMENTO_PRESET,
+  SLUG_ELETRICO_PRESET,
+} from "./mes-crescimento";
 import { mesmoPeriodo, PERIODO_ATUAL } from "./linha-tempo";
 import type { Periodo } from "./linha-tempo";
 import type { Selecao } from "./selecao";
+
+export {
+  MES_CRESCIMENTO_PRESET,
+  SLUG_ELETRICO_PRESET,
+} from "./mes-crescimento";
 
 /** Estado que um preset fixa (o recorte geográfico / foco fica de fora). */
 export interface EstadoPresetMapa {
@@ -37,15 +45,6 @@ export interface PresetMapa {
   selecao: Selecao;
   periodo: Periodo;
 }
-
-/**
- * Primeiro recorte da série histórica (`meses[0]` em historico/meta.json).
- * Reaproveita a constante já usada pelos Destaques.
- */
-export const MES_CRESCIMENTO_PRESET = MES_COMPARAR_CRESCIMENTO;
-
-/** Categoria de combustível do mapa para o preset "Elétricos e híbridos". */
-export const SLUG_ELETRICO_PRESET = "eletrico";
 
 /** Categoria de combustível do mapa para o preset "Diesel (% da frota)". */
 export const SLUG_DIESEL_PRESET = "diesel";

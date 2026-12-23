@@ -2,11 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Position } from "geojson";
 
-import {
-  municipiosGeoJSON,
-  type MunicipioFeature,
-  type TopoMunicipios,
-} from "./dados";
+import type { MunicipioFeature, TopoMunicipios } from "./dados";
+import { municipiosGeoJSON } from "./dados-geo";
 import {
   localizarMunicipio,
   pontoNoAnel,
