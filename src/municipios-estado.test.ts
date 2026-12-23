@@ -142,7 +142,23 @@ describe("filtrarMunicipiosEstado / textoContagemMunicipios", () => {
   it("resultado vazio quando nada casa", () => {
     expect(filtrarMunicipiosEstado(lista, "xyzzy")).toEqual([]);
     expect(textoContagemMunicipios(0, 0, lista.length, true)).toBe(
-      "Nenhum município corresponde a estes filtros",
+      "Nenhum município encontrado",
+    );
+  });
+  it("em estado, sigla de UF não filtra só pelo nome", () => {
+    // Sem incluirUf, "SP" não casa municípios só pela UF.
+    expect(filtrarMunicipiosEstado(lista, "SP")).toEqual([]);
+    expect(filtrarMunicipiosEstado(lista, "sp", { incluirUf: false })).toEqual(
+      [],
+    );
+  });
+  it("limpar busca (texto vazio) devolve a lista completa", () => {
+    const filtrados = filtrarMunicipiosEstado(lista, "sao");
+    expect(filtrados.length).toBeLessThan(lista.length);
+    expect(filtrarMunicipiosEstado(filtrados, "")).toEqual(filtrados);
+    expect(filtrarMunicipiosEstado(lista, "   ")).toHaveLength(lista.length);
+    expect(textoContagemMunicipios(lista.length, lista.length)).toBe(
+      `Mostrando ${lista.length.toLocaleString("pt-BR")} de ${lista.length.toLocaleString("pt-BR")} municípios`,
     );
   });
   it("texto da contagem com e sem filtro", () => {
@@ -582,6 +598,63 @@ describe("filtro por UF (região)", () => {
       filtrarMunicipiosEstado(soBa, "salvador").map((x) => x.nome),
     ).toEqual(["Salvador"]);
   });
+  it("busca textual por sigla de UF na região (PR/SC/CE…)", () => {
+    const sul: MunicipioLugar[] = [
+      m("4106902", "Curitiba", 800, 1_000_000, "PR"),
+      m("4113700", "Londrina", 300, 500_000, "PR"),
+      m("4205407", "Florianópolis", 400, 500_000, "SC"),
+      m("4209102", "Joinville", 350, 600_000, "SC"),
+      m("4314902", "Porto Alegre", 700, 1_400_000, "RS"),
+    ];
+    expect(
+      filtrarMunicipiosEstado(sul, "PR", { incluirUf: true }).map((x) => x.uf),
+    ).toEqual(["PR", "PR"]);
+    expect(
+      filtrarMunicipiosEstado(sul, "sc", { incluirUf: true }).map(
+        (x) => x.nome,
+      ),
+    ).toEqual(["Florianópolis", "Joinville"]);
+    expect(
+      filtrarMunicipiosEstado(nordeste, "CE", { incluirUf: true }).map(
+        (x) => x.nome,
+      ),
+    ).toEqual(["Fortaleza", "Caucaia"]);
+    // Sem incluirUf, a sigla sozinha não lista a UF inteira.
+    expect(filtrarMunicipiosEstado(sul, "PR")).toEqual([]);
+    // Nome continua funcionando com incluirUf.
+    expect(
+      filtrarMunicipiosEstado(sul, "curitiba", { incluirUf: true }).map(
+        (x) => x.nome,
+      ),
+    ).toEqual(["Curitiba"]);
+    expect(
+      filtrarMunicipiosEstado(sul, "florianopolis", { incluirUf: true }).map(
+        (x) => x.nome,
+      ),
+    ).toEqual(["Florianópolis"]);
+  });
+  it("prepararMunicipiosEstado aceita incluirUf na região", () => {
+    const r = prepararMunicipiosEstado(
+      nordeste,
+      "pe",
+      "total",
+      null,
+      null,
+      null,
+      undefined,
+      true,
+    );
+    expect(r.map((x) => x.uf)).toEqual(["PE", "PE"]);
+    expect(r.map((x) => x.nome)).toEqual(["Recife", "Jaboatão dos Guararapes"]);
+  });
+  it("estado vazio da busca textual na região", () => {
+    expect(
+      filtrarMunicipiosEstado(nordeste, "xyzzy-uf", { incluirUf: true }),
+    ).toEqual([]);
+    expect(textoContagemMunicipios(0, 0, nordeste.length, true)).toBe(
+      "Nenhum município encontrado",
+    );
+  });
   it("paginação com região grande (estilo Nordeste)", () => {
     const muitos = Array.from({ length: 1794 }, (_, i) =>
       m(String(2900000 + i), `Cidade ${i}`, 1000 - (i % 50), 1000, "BA"),
@@ -615,9 +688,7 @@ describe("paginação", () => {
       "Mostrando 25 de 645 municípios",
     );
     expect(textoContagemMunicipios(1, 1)).toBe("Mostrando 1 de 1 município");
-    expect(textoContagemMunicipios(0, 0)).toBe(
-      "Nenhum município corresponde a estes filtros",
-    );
+    expect(textoContagemMunicipios(0, 0)).toBe("Nenhum município encontrado");
   });
 });
 
@@ -1588,6 +1659,31 @@ describe("estrela de favoritar nas tabelas (#/estado e #/regiao)", () => {
     expect(css).toContain(".lug-tabela-municipios tbody th .btn-favorito");
     expect(css).toContain(".lug-mun-capital");
     expect(css).toContain(".lug-mun-busca-wrap");
+  });
+
+  it("busca rápida: CSS isolado, Limpar busca e filtro por UF na região", () => {
+    const pagina = readFileSync(
+      new URL("./pagina-regiao-estado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(pagina).toContain('import "./estado-regiao-busca.css"');
+    expect(pagina).toContain("incluirUfNaBusca");
+    expect(pagina).toContain("Filtrar município ou UF");
+    expect(pagina).toContain("Limpar busca");
+    expect(pagina).toContain("Nenhum município encontrado");
+    expect(pagina).toContain("temTextoBusca");
+    expect(pagina).toContain("botaoLimparBusca.hidden = !temTextoBusca");
+    expect(pagina).not.toContain('import "./style.css"');
+    const css = readFileSync(
+      new URL("./estado-regiao-busca.css", import.meta.url),
+      "utf8",
+    );
+    expect(css).toContain(".lug-mun-busca-wrap");
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain("min-height: 44px");
+    expect(css).toContain("@media print");
+    expect(css).toContain("prefers-reduced-motion");
+    expect(css).toContain('data-tema="escuro"');
   });
 
   it("alterna favorito no clique e atualiza aria-pressed/label", () => {

@@ -1,0 +1,148 @@
+/**
+ * Busca rápida enxuta na lista de municípios de `#/estado/:uf` e `#/regiao/:slug`.
+ * Importado por `pagina-regiao-estado.ts` — sem editar `style.css`.
+ */
+
+.lug-mun-busca-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.lug-mun-busca-wrap #lug-mun-busca {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda, #d0d7de);
+  border-radius: var(--raio-sm, 6px);
+  background: var(--cor-fundo, #fff);
+  color: var(--cor-texto, #1f2328);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.3;
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.lug-mun-busca-wrap #lug-mun-busca::placeholder {
+  color: var(--cor-texto-suave, #57606a);
+  opacity: 1;
+}
+
+.lug-mun-busca-wrap #lug-mun-busca:hover {
+  border-color: var(--cor-borda-forte, #afb8c1);
+}
+
+.lug-mun-busca-wrap #lug-mun-busca:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento, #c2410c));
+  outline-offset: 2px;
+  border-color: var(--cor-acento, #c2410c);
+}
+
+.lug-mun-busca-wrap .filtro-limpar {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 0.85rem;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda, #d0d7de);
+  border-radius: var(--raio-sm, 6px);
+  background: var(--cor-superficie, #f6f8fa);
+  color: var(--cor-texto, #1f2328);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.lug-mun-busca-wrap .filtro-limpar:hover {
+  border-color: var(--cor-borda-forte, #afb8c1);
+  color: var(--cor-acento, #c2410c);
+}
+
+.lug-mun-busca-wrap .filtro-limpar:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento, #c2410c));
+  outline-offset: 2px;
+}
+
+.lug-mun-contagem {
+  margin: 0.35rem 0 0.5rem;
+  color: var(--cor-texto-suave, #57606a);
+  font-variant-numeric: tabular-nums;
+}
+
+.lug-mun-contagem .filtro-limpar {
+  margin-left: 0.35rem;
+  min-height: 44px;
+  min-width: 44px;
+  vertical-align: middle;
+}
+
+.lug-mun-acoes .rm-vazio {
+  margin: 0.35rem 0 0.5rem;
+  color: var(--cor-texto-suave, #57606a);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.lug-mun-acoes .rm-vazio .filtro-limpar {
+  min-height: 44px;
+  min-width: 44px;
+  margin-left: 0.25rem;
+  vertical-align: middle;
+}
+
+:root[data-tema="escuro"] .lug-mun-busca-wrap #lug-mun-busca {
+  background: var(--cor-superficie, #1e293b);
+  border-color: var(--cor-borda, #334155);
+  color: var(--cor-texto, #e2e8f0);
+}
+
+:root[data-tema="escuro"] .lug-mun-busca-wrap #lug-mun-busca::placeholder {
+  color: var(--cor-texto-suave, #a3b1c2);
+}
+
+:root[data-tema="escuro"] .lug-mun-busca-wrap .filtro-limpar {
+  background: var(--cor-superficie-2, #334155);
+  border-color: var(--cor-borda, #334155);
+  color: var(--cor-texto, #e2e8f0);
+}
+
+@media (max-width: 420px) {
+  .lug-mun-busca-wrap {
+    width: 100%;
+  }
+
+  .lug-mun-busca-wrap #lug-mun-busca {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lug-mun-busca-wrap #lug-mun-busca,
+  .lug-mun-busca-wrap .filtro-limpar {
+    transition: none;
+  }
+}
+
+@media print {
+  .lug-mun-busca-wrap,
+  .lug-mun-busca-wrap #lug-mun-busca,
+  .lug-mun-busca-wrap .filtro-limpar,
+  .lug-mun-contagem .filtro-limpar,
+  .lug-mun-acoes .rm-vazio .filtro-limpar {
+    display: none !important;
+  }
+}
