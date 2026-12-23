@@ -46,6 +46,7 @@ describe("chavePaginaRota", () => {
       "#/comparar/regioes",
       "#/comparar/marcas",
       "#/comparar/modelos",
+      "#/pesquisa",
       "#/marca/fiat",
       "#/modelo/fiat/uno",
       "#/sobre",
@@ -64,6 +65,14 @@ describe("foco ao trocar de rota (main.ts)", () => {
     );
     expect(main).toContain("conteudoPrincipal.focus({ preventScroll: true });");
     expect(main).toContain("chavePaginaAnterior = chavePagina;");
+  });
+
+  it("mostra skeleton na troca de página sem alterar a regra de foco", () => {
+    expect(main).toContain("renderizarSkeletonParaRota(rota.pagina)");
+    expect(main).toContain("ligarPrefetchNavegacao(document");
+    expect(main).toMatch(
+      /const paginaMudou =\s*chavePaginaAnterior === null \|\| chavePagina !== chavePaginaAnterior/,
+    );
   });
 });
 

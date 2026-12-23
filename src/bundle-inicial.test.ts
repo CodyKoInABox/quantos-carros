@@ -179,6 +179,28 @@ describe("chunk inicial sem mm-geo.ts nem os rankings de municípios/estados", (
   });
 });
 
+describe("prefetch e skeleton ficam leves no chunk inicial", () => {
+  it("prefetch.ts só carrega páginas por import() dinâmico", () => {
+    const fonte = ler("./prefetch.ts");
+    expect(importsDeValor("./prefetch.ts")).toEqual([]);
+    for (const mod of [
+      "./pagina-brasil",
+      "./pagina-ranking",
+      "./pagina-exclusivos",
+      "./pagina-comparar",
+      "./pagina-pesquisa",
+      "./pagina-sobre",
+      "./busca-global",
+    ]) {
+      expect(fonte).toContain(`import("${mod}")`);
+    }
+  });
+
+  it("skeleton.ts não importa módulos de página", () => {
+    expect(importsDeValor("./skeleton.ts")).toEqual([]);
+  });
+});
+
 describe("chunk inicial sem a ajuda dos atalhos, regiao-estado.ts e os resumos das páginas", () => {
   it("atalhos.ts só carrega atalhos-ajuda.ts por import() dinâmico", () => {
     const fonte = ler("./atalhos.ts");
