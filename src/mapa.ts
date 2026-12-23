@@ -20,6 +20,14 @@ import type { MunicipioFeature } from "./dados";
 import { caixaDasFeatures } from "./foco-mapa";
 import { agruparPorQuadro, criarDestaqueDeduplicado } from "./hover-mapa";
 import type { Caixa } from "./foco-mapa";
+import {
+  criarSupressaoMovimento,
+  diffFoco,
+  diffForaFoco,
+  diffValores,
+  duracaoEnquadramento,
+  idsForaFoco,
+} from "./mapa-estado";
 
 setWorkerUrl(workerUrl);
 
@@ -61,9 +69,14 @@ export const FONTE_MUNICIPIOS = "municipios";
 const CAMADA_PREENCHIMENTO = "municipios-fill";
 const CAMADA_DESTAQUE = "municipios-destaque";
 const ESTADO_HOVER = "hover";
+const ESTADO_FOCO = "foco";
+const ESTADO_FORA_FOCO = "foraFoco";
 const CAMADA_FOCO = "municipios-foco";
 const CAMADA_FOCO_HALO = "municipios-foco-halo";
 const CAMADA_FORA_FOCO = "municipios-fora-foco";
+
+/** Opacidade da camada de esmaecimento fora do recorte (igual ao paint antigo). */
+const OPACIDADE_FORA_FOCO = 0.55;
 
 export interface MapaOpcoes {
   container: HTMLElement;
@@ -102,6 +115,7 @@ function limites(fc: MunicipioFeature): Caixa {
 
 export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
   const bounds = limites(opcoes.municipios);
+  const todosIds = opcoes.municipios.features.map((f) => String(f.id));
   const map = new MapLibreMap({
     container: opcoes.container,
     style: {
@@ -193,13 +207,22 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
       source: "divisas",
       paint: { "line-color": lerCoresMapa().divisa, "line-width": 0.9 },
     });
-    // Municípios fora do estado/região em foco ficam esmaecidos.
+    // Municípios fora do estado/região em foco ficam esmaecidos via feature-state
+    // (foraFoco), sem setFilter — evita recarregar os 5.570 municípios a cada troca.
     map.addLayer({
       id: CAMADA_FORA_FOCO,
       type: "fill",
       source: FONTE_MUNICIPIOS,
-      filter: ["==", ["to-string", ["id"]], ""],
-      paint: { "fill-color": lerCoresMapa().foraFoco, "fill-opacity": 0.55 },
+      paint: {
+        "fill-color": lerCoresMapa().foraFoco,
+        "fill-opacity": [
+          "case",
+          ["boolean", ["feature-state", ESTADO_FORA_FOCO], false],
+          OPACIDADE_FORA_FOCO,
+          0,
+        ],
+        "fill-opacity-transition": { duration: 0, delay: 0 },
+      },
     });
     map.addLayer({
       id: CAMADA_DESTAQUE,
@@ -221,19 +244,38 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
     });
 
     // Contorno do município em foco: halo branco por baixo e traço escuro por cima.
+    // feature-state `foco` controla a opacidade (sem setFilter).
     map.addLayer({
       id: CAMADA_FOCO_HALO,
       type: "line",
       source: FONTE_MUNICIPIOS,
-      filter: ["==", ["to-string", ["id"]], ""],
-      paint: { "line-color": lerCoresMapa().focoHalo, "line-width": 5 },
+      paint: {
+        "line-color": lerCoresMapa().focoHalo,
+        "line-width": 5,
+        "line-opacity": [
+          "case",
+          ["boolean", ["feature-state", ESTADO_FOCO], false],
+          1,
+          0,
+        ],
+        "line-opacity-transition": { duration: 0, delay: 0 },
+      },
     });
     map.addLayer({
       id: CAMADA_FOCO,
       type: "line",
       source: FONTE_MUNICIPIOS,
-      filter: ["==", ["to-string", ["id"]], ""],
-      paint: { "line-color": lerCoresMapa().foco, "line-width": 2.5 },
+      paint: {
+        "line-color": lerCoresMapa().foco,
+        "line-width": 2.5,
+        "line-opacity": [
+          "case",
+          ["boolean", ["feature-state", ESTADO_FOCO], false],
+          1,
+          0,
+        ],
+        "line-opacity-transition": { duration: 0, delay: 0 },
+      },
     });
 
     // Troca de tema com o mapa montado: atualiza as cores sem recriar o mapa.
@@ -258,11 +300,33 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
         opcoes.aoApontar(codigo, x, y);
       },
     );
+
+    // Durante pan/zoom, pausa o hover e esconde a dica para manter 60fps.
+    const movimento = criarSupressaoMovimento();
+    const pausarHover = () => {
+      apontar.cancelar();
+      map.getCanvas().style.cursor = "";
+      destacar(null);
+      opcoes.aoApontar(null, 0, 0);
+    };
+    const aoIniciarMovimento = () => {
+      if (movimento.iniciar()) pausarHover();
+    };
+    const aoTerminarMovimento = () => {
+      movimento.terminar();
+    };
+    map.on("movestart", aoIniciarMovimento);
+    map.on("zoomstart", aoIniciarMovimento);
+    map.on("moveend", aoTerminarMovimento);
+    map.on("zoomend", aoTerminarMovimento);
+
     map.on("mousemove", CAMADA_PREENCHIMENTO, (e) => {
+      if (movimento.ativo()) return;
       const codigo = codigoDoEvento(e);
       apontar(codigo, e.point.x, e.point.y);
     });
     map.on("mouseleave", CAMADA_PREENCHIMENTO, () => {
+      if (movimento.ativo()) return;
       apontar.cancelar();
       map.getCanvas().style.cursor = "";
       destacar(null);
@@ -280,30 +344,51 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
     });
   });
 
-  const porId = (codigo: string) =>
-    ["==", ["to-string", ["id"]], codigo] as unknown as [
-      "==",
-      ["to-string", ["id"]],
-      string,
-    ];
+  let focoAtual: string | null = null;
+  let foraFocoAtual = new Set<string>();
 
   const destacarFoco = (
     foco: { municipio: string } | { codigos: string[] } | null,
   ) => {
     if (!map.getLayer(CAMADA_FOCO)) return;
-    const mun = foco && "municipio" in foco ? foco.municipio : "";
-    map.setFilter(CAMADA_FOCO, porId(mun));
-    map.setFilter(CAMADA_FOCO_HALO, porId(mun));
-    const dentro = foco && "codigos" in foco ? foco.codigos : null;
-    map.setFilter(
-      CAMADA_FORA_FOCO,
-      dentro
-        ? ["!", ["in", ["to-string", ["id"]], ["literal", dentro]]]
-        : porId(""),
-    );
+    const mun = foco && "municipio" in foco ? foco.municipio : null;
+    const { limpar, setar } = diffFoco(focoAtual, mun);
+    if (limpar !== null)
+      map.removeFeatureState(
+        { source: FONTE_MUNICIPIOS, id: limpar },
+        ESTADO_FOCO,
+      );
+    if (setar !== null)
+      map.setFeatureState(
+        { source: FONTE_MUNICIPIOS, id: setar },
+        { [ESTADO_FOCO]: true },
+      );
+    focoAtual = mun;
+
+    const dentro = foco && "codigos" in foco ? new Set(foco.codigos) : null;
+    const novoFora = idsForaFoco(todosIds, dentro);
+    const { adicionar, remover } = diffForaFoco(foraFocoAtual, novoFora);
+    for (const id of remover)
+      map.removeFeatureState(
+        { source: FONTE_MUNICIPIOS, id },
+        ESTADO_FORA_FOCO,
+      );
+    for (const id of adicionar)
+      map.setFeatureState(
+        { source: FONTE_MUNICIPIOS, id },
+        { [ESTADO_FORA_FOCO]: true },
+      );
+    foraFocoAtual = novoFora;
   };
 
   const caixaBrasil = bounds;
+  const reduzirMovimento = () => {
+    try {
+      return matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      return false;
+    }
+  };
   const enquadrar = (caixa: Caixa | null, maxZoom: number, animar: boolean) => {
     const c = caixa ?? caixaBrasil;
     map.fitBounds(
@@ -314,12 +399,12 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
       {
         padding: { top: 48, bottom: 24, left: 24, right: 24 },
         maxZoom,
-        duration: animar ? 600 : 0,
+        duration: duracaoEnquadramento(animar, reduzirMovimento()),
       },
     );
   };
 
-  let comValor = new Set<string>();
+  let valoresAtuais = new Map<string, number>();
 
   const capturarImagem = () =>
     new Promise<HTMLCanvasElement>((resolve, reject) => {
@@ -361,21 +446,18 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
           const source = map.getSource(FONTE_MUNICIPIOS) as
             GeoJSONSource | undefined;
           if (!source) return;
-          // Municípios que tinham valor e agora não têm (sem dados no período) voltam ao cinza.
-          for (const codigo of comValor) {
-            if (!valores.has(codigo))
-              map.removeFeatureState(
-                { source: FONTE_MUNICIPIOS, id: codigo },
-                "valor",
-              );
-          }
-          comValor = new Set(valores.keys());
-          for (const [codigo, valor] of valores) {
+          const { setar, limpar } = diffValores(valoresAtuais, valores);
+          for (const codigo of limpar)
+            map.removeFeatureState(
+              { source: FONTE_MUNICIPIOS, id: codigo },
+              "valor",
+            );
+          for (const [codigo, valor] of setar)
             map.setFeatureState(
               { source: FONTE_MUNICIPIOS, id: codigo },
               { valor },
             );
-          }
+          valoresAtuais = new Map(valores);
         },
       });
     });
