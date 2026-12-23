@@ -22,22 +22,27 @@ import {
   hashRegiao,
 } from "./rotas";
 import { botaoCopiarLink } from "./copiar-link";
-import { conectarCopiarResumo } from "./copiar-resumo";
+import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoBrasil } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
-import { botaoBaixarCartao } from "./cartao-resumo-botao";
-import { ligarCartaoImagem } from "./cartao-imagem-botao";
+import {
+  botaoBaixarCartao,
+  botaoCopiarCartao,
+  botaoSoBaixarCartao,
+} from "./cartao-resumo-botao";
+import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
+import { linkMapa } from "./link-mapa";
 import {
-  htmlAcoesRapidasBrasil,
+  hashPesquisaBrasil,
   htmlCabecalhoBrasil,
   htmlKpisBrasil,
   htmlNavSecoesTerritorio,
-  ligarNavSecoesTerritorio,
+  rolarParaSecaoTerritorio,
 } from "./territorio-ux";
 import {
   renderizarComposicaoFrota,
@@ -222,6 +227,193 @@ export function htmlAtalhosPanoramaBrasil(): string {
   );
 }
 
+/** Id estável do popover "Mais ações" em `#/brasil`. */
+export const ID_MAIS_ACOES_BRASIL = "br-mais-acoes-menu";
+
+/** Empacota um atalho como item do menu Mais ações. */
+export function itemMaisAcoesBrasil(html: string): string {
+  const t = html.trim();
+  return t ? `<div class="br-mais-acoes-item">${t}</div>` : "";
+}
+
+/**
+ * Menu overflow do hero nacional. Popover API (Esc + clique fora nativos);
+ * ver {@link ligarMaisAcoesBrasil} para fallback e aria.
+ */
+export function htmlMaisAcoesBrasil(itens: readonly string[]): string {
+  const corpo = itens.map(itemMaisAcoesBrasil).filter(Boolean).join("");
+  if (!corpo) return "";
+  return (
+    `<div class="br-mais-acoes">` +
+    `<button type="button" class="mun-acao br-mais-acoes-btn" ` +
+    `popovertarget="${ID_MAIS_ACOES_BRASIL}" aria-expanded="false" ` +
+    `aria-haspopup="true" aria-controls="${ID_MAIS_ACOES_BRASIL}" ` +
+    `data-br-mais-acoes-btn>Mais ações</button>` +
+    `<div id="${ID_MAIS_ACOES_BRASIL}" popover="auto" class="br-mais-acoes-menu" ` +
+    `data-br-mais-acoes role="group" aria-label="Mais ações">` +
+    corpo +
+    `</div></div>`
+  );
+}
+
+/**
+ * Liga o menu Mais ações: `aria-expanded`, posicionamento sem anchor, e
+ * fallback sem Popover API (toggle + Escape + clique fora).
+ */
+export function ligarMaisAcoesBrasil(container: HTMLElement): void {
+  const btn = container.querySelector<HTMLButtonElement>(
+    "[data-br-mais-acoes-btn]",
+  );
+  const menu = container.querySelector<HTMLElement>("[data-br-mais-acoes]");
+  if (!btn || !menu) return;
+  if (btn.dataset.brMaisLigado === "1") return;
+  btn.dataset.brMaisLigado = "1";
+
+  const sincronizarAria = (aberto: boolean) => {
+    btn.setAttribute("aria-expanded", aberto ? "true" : "false");
+  };
+
+  const posicionarPertoDoBotao = () => {
+    if (
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("anchor-name", "--qc-mais")
+    ) {
+      return;
+    }
+    const r = btn.getBoundingClientRect();
+    const mw = menu.offsetWidth || 220;
+    const mh = menu.offsetHeight || 160;
+    const top = Math.min(r.bottom + 6, window.innerHeight - mh - 8);
+    const left = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8);
+    menu.style.position = "fixed";
+    menu.style.margin = "0";
+    menu.style.inset = "auto";
+    menu.style.top = `${Math.max(8, top)}px`;
+    menu.style.left = `${left}px`;
+  };
+
+  const temPopover =
+    typeof (menu as HTMLElement & { showPopover?: () => void }).showPopover ===
+    "function";
+
+  if (temPopover) {
+    menu.addEventListener("toggle", (ev) => {
+      const aberto =
+        "newState" in ev
+          ? (ev as ToggleEvent).newState === "open"
+          : menu.matches(":popover-open");
+      sincronizarAria(aberto);
+      if (aberto) posicionarPertoDoBotao();
+    });
+    return;
+  }
+
+  menu.hidden = true;
+  btn.removeAttribute("popovertarget");
+  const fechar = () => {
+    menu.hidden = true;
+    sincronizarAria(false);
+  };
+  const abrir = () => {
+    menu.hidden = false;
+    sincronizarAria(true);
+    posicionarPertoDoBotao();
+  };
+  btn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (menu.hidden) abrir();
+    else fechar();
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (menu.hidden) return;
+    const t = ev.target as Node | null;
+    if (t && (menu.contains(t) || btn.contains(t))) return;
+    fechar();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || menu.hidden) return;
+    fechar();
+    btn.focus();
+  });
+}
+
+/**
+ * Painel com divulgação progressiva (`<details>`). Aberto = conteúdo
+ * imediato; fechado = bloco analítico complementar.
+ */
+export function painelBrasil(
+  id: string,
+  titulo: string,
+  resumo: string,
+  corpo: string,
+  aberto = false,
+): string {
+  return (
+    `<details class="br-painel mun-secao-alvo" id="${esc(id)}"${aberto ? " open" : ""}>` +
+    `<summary class="br-painel-sumario">` +
+    `<span class="br-painel-titulo">${esc(titulo)}</span>` +
+    (resumo ? `<span class="br-painel-resumo">${esc(resumo)}</span>` : "") +
+    `</summary>` +
+    `<div class="br-painel-corpo">${corpo}</div>` +
+    `</details>`
+  );
+}
+
+/** Classe extra nos controles reutilizados dentro do menu Mais ações. */
+function comClasseMaisAcoesBrasil(html: string): string {
+  return html
+    .replace(/class="copiar-link"/g, 'class="copiar-link br-mais-acoes-ctrl"')
+    .replace(/class="copiar-link /g, 'class="copiar-link br-mais-acoes-ctrl ');
+}
+
+/**
+ * Ações do hero: 2 principais visíveis (`Ver no mapa` / `Rankings`) +
+ * overflow "Mais ações". `extras` entram no menu (CSV, imprimir, etc.).
+ */
+export function htmlAcoesHeroBrasil(extras: readonly string[] = []): string {
+  const secundarias = [
+    `<a class="br-mais-acoes-ctrl" href="${esc(hashPesquisaBrasil())}">Pesquisar no Brasil</a>`,
+    `<a class="br-mais-acoes-ctrl" href="${esc(hashComparar([]))}">Comparar regiões</a>`,
+    `<a class="br-mais-acoes-ctrl" href="${HASH_DESTAQUES}">Ver destaques e recordes</a>`,
+    comClasseMaisAcoesBrasil(botaoCopiarResumo()),
+    comClasseMaisAcoesBrasil(botaoCartaoImagem()),
+    ...extras.map(comClasseMaisAcoesBrasil),
+  ];
+  return (
+    `<div class="mun-acoes-rapidas br-acoes-hero" role="group" aria-label="Ações do panorama nacional">` +
+    `<a class="mun-acao mun-acao-destaque" href="${esc(linkMapa())}" data-voltar>Ver no mapa</a>` +
+    `<a class="mun-acao" href="#/ranking/estados">Rankings</a>` +
+    htmlMaisAcoesBrasil(secundarias) +
+    `</div>`
+  );
+}
+
+/**
+ * Na impressão, abre os painéis `<details>` para o conteúdo útil sair no
+ * papel e esconde o menu "Mais ações".
+ */
+export function ligarPaineisImpressaoBrasil(container: HTMLElement): void {
+  const abrir = () => {
+    for (const el of container.querySelectorAll<HTMLDetailsElement>(
+      "details.br-painel",
+    )) {
+      el.open = true;
+    }
+  };
+  const mql = window.matchMedia("print");
+  const onChange = () => {
+    if (mql.matches) abrir();
+  };
+  if (typeof mql.addEventListener === "function") {
+    mql.addEventListener("change", onChange);
+  } else {
+    mql.addListener(onChange);
+  }
+  window.addEventListener("beforeprint", abrir);
+}
+
 /** Grade de cards clicáveis das 5 Grandes Regiões (frota desc.). */
 export function htmlCardsRegioesBrasil(
   cards: readonly CardRegiaoBrasil[],
@@ -263,22 +455,30 @@ export function htmlCardsRegioesBrasil(
   );
 }
 
-function secaoHeroBrasil(dados: Dados, acoesSecundarias: string): string {
+function secaoHeroBrasil(dados: Dados, extrasAcoes: readonly string[]): string {
   const br = agregarLugar(dados, null);
   const tipos = ordenarTipos(dados.meta.tipos);
   return (
-    `<header class="municipio-cabecalho mun-hero">` +
+    `<header class="municipio-cabecalho mun-hero br-hero">` +
     `<h1 class="municipio-titulo">Brasil</h1>` +
     htmlCabecalhoBrasil(dados.frota.mes, br.municipios) +
     htmlKpisBrasil(br, dados.frota.colunas, tipos) +
-    htmlAtalhosPanoramaBrasil() +
-    htmlAcoesRapidasBrasil() +
-    acoesSecundarias +
+    htmlAcoesHeroBrasil(extrasAcoes) +
     htmlNavSecoesTerritorio("brasil") +
     `</header>`
   );
 }
 
+/** Retrato em números — seção icônica aberta de imediato. */
+function secaoRetratoBrasil(dados: Dados): string {
+  return (
+    `<section id="br-retrato" class="secao br-secao-aberta mun-secao-alvo">` +
+    htmlRetratoBrasil(calcularRetratoBrasil(dados)) +
+    `</section>`
+  );
+}
+
+/** Indicadores extras + "Em resumo" (divulgação progressiva). */
 function secaoVisaoGeralBrasil(dados: Dados): string {
   const br = agregarLugar(dados, null);
   const ano = dados.meta.populacao.ano;
@@ -286,9 +486,7 @@ function secaoVisaoGeralBrasil(dados: Dados): string {
     .size;
   const pm = (n: number) =>
     br.populacao > 0 ? (n / br.populacao) * 1000 : null;
-  return (
-    `<div id="br-visao" class="mun-secao-alvo">` +
-    `<h2 class="mun-secao-titulo">Visão geral</h2>` +
+  const corpo =
     `<dl class="resumo resumo-lugar br-resumo">` +
     cartao(`População (${ano})`, formatarInteiro(br.populacao)) +
     cartao(
@@ -301,13 +499,17 @@ function secaoVisaoGeralBrasil(dados: Dados): string {
     ) +
     cartao("Estados", formatarInteiro(estados), `${estados - 1} + DF`) +
     `</dl>` +
-    htmlRetratoBrasil(calcularRetratoBrasil(dados)) +
     `<div class="lug-resumo-texto" data-resumo><h3 class="lug-resumo-titulo">Em resumo</h3><ul class="destaques">${frasesBrasil(
       dados,
       null,
       null,
-    ).join("")}</ul></div>` +
-    `</div>`
+    ).join("")}</ul></div>`;
+  return painelBrasil(
+    "br-visao",
+    "Visão geral",
+    "População, taxas e texto-resumo",
+    corpo,
+    false,
   );
 }
 
@@ -573,11 +775,23 @@ function botaoCsvTabela(attr: string): string {
   return `<button type="button" class="cmp-link-cidade rm-csv" ${attr}>Baixar CSV</button>`;
 }
 
-function secaoLugares(dados: Dados): string {
+/** Cards das 5 regiões — seção icônica aberta. */
+function secaoCardsRegioesBrasil(dados: Dados): string {
+  const cards = cardsRegioesBrasil(linhasRegioes(dados, null));
+  return (
+    `<section id="br-lugares" class="secao br-lugares br-secao-aberta mun-secao-alvo">` +
+    `<h2 class="mun-secao-titulo">Regiões</h2>` +
+    `<p class="nota br-cards-regioes-intro">As 5 Grandes Regiões, ordenadas pela frota total. Clique para abrir a página da região.</p>` +
+    htmlCardsRegioesBrasil(cards) +
+    `</section>`
+  );
+}
+
+/** Tabelas de regiões e dos 27 estados (divulgação progressiva). */
+function secaoTabelasLugaresBrasil(dados: Dados): string {
   const ordemReg = ORDEM_REGIOES_BR_PADRAO;
   const regioesBase = linhasRegioes(dados, null);
   const regioesIniciais = ordenarRegioesBrasil(regioesBase, ordemReg);
-  const cards = cardsRegioesBrasil(regioesBase);
   const cmpRegioes = linkCompararTopRegioesBrasil(regioesIniciais);
   const botaoRegAleatoria = botaoRegiaoAleatoriaBrasil(regioesIniciais);
   const botaoRegDuelo = botaoSortearDueloRegioesBrasil(regioesIniciais);
@@ -585,10 +799,7 @@ function secaoLugares(dados: Dados): string {
   const cmpEstados = atalhoCompararTopEstadosBrasil(estadosIniciais);
   const botaoAleatorio = botaoEstadoAleatorioBrasil(estadosIniciais);
   const botaoDuelo = botaoSortearDueloEstadosBrasil(estadosIniciais);
-  return (
-    `<section id="br-lugares" class="secao br-lugares mun-secao-alvo"><h2 class="mun-secao-titulo">Regiões e estados</h2>` +
-    `<p class="nota br-cards-regioes-intro">As 5 Grandes Regiões, ordenadas pela frota total. Clique para abrir a página da região.</p>` +
-    htmlCardsRegioesBrasil(cards) +
+  const corpo =
     `<div class="rm-acoes lug-comparar br-comparar-regioes">` +
     (cmpRegioes
       ? `<a class="cmp-link-cidade" data-br-comparar-regioes href="${esc(cmpRegioes.href)}">Comparar top 3 regiões</a>`
@@ -612,8 +823,13 @@ function secaoLugares(dados: Dados): string {
     `</div>` +
     `<p class="nota br-estados-contagem" aria-live="polite" hidden></p>` +
     `<div data-estados>${tabelaEstadosBrasil(dados, null, "total")}</div>` +
-    `<p class="nota">Clique na região ou no estado para abrir a página dele. Clique no título de uma coluna para ordenar (de novo para inverter). Nos estados, o seletor e o filtro também funcionam. Comparar top, Região aleatória, Estado aleatório, Sortear duelo e o CSV acompanham o filtro e a ordem ativos. Crescimento da frota total desde dezembro de 2013.</p>` +
-    `</section>`
+    `<p class="nota">Clique na região ou no estado para abrir a página dele. Clique no título de uma coluna para ordenar (de novo para inverter). Nos estados, o seletor e o filtro também funcionam. Comparar top, Região aleatória, Estado aleatório, Sortear duelo e o CSV acompanham o filtro e a ordem ativos. Crescimento da frota total desde dezembro de 2013.</p>`;
+  return painelBrasil(
+    "br-lugares-tabelas",
+    "Tabelas de regiões e estados",
+    "27 UFs, filtros, CSV e comparar top",
+    corpo,
+    false,
   );
 }
 
@@ -672,7 +888,20 @@ function tabelaTiposBrasil(
   );
 }
 
-function secaoTipos(dados: Dados): string {
+/** Composição da frota — seção icônica aberta. */
+function secaoComposicaoBrasil(dados: Dados): string {
+  const br = agregarLugar(dados, null);
+  const valores = valoresPorTipoDeLinha(dados.frota.colunas, br.colunas);
+  return (
+    `<section id="br-tipos" class="secao br-secao-aberta mun-secao-alvo">` +
+    `<h2 class="mun-secao-titulo">Composição da frota</h2>` +
+    renderizarComposicaoFrota(valores, br.total) +
+    `</section>`
+  );
+}
+
+/** Tabela completa dos tipos SENATRAN (divulgação progressiva). */
+function secaoTabelaTiposBrasil(dados: Dados): string {
   const br = agregarLugar(dados, null);
   const nTipos = distribuicaoTipos(
     dados.frota,
@@ -680,12 +909,16 @@ function secaoTipos(dados: Dados): string {
     br,
     br,
   ).length;
-  const valores = valoresPorTipoDeLinha(dados.frota.colunas, br.colunas);
-  return (
-    `<section id="br-tipos" class="secao mun-secao-alvo"><div class="mm-subcabecalho"><h2>Tipos de veículo</h2>${botaoCsvTabela("data-br-tipos-csv")}</div>` +
-    renderizarComposicaoFrota(valores, br.total) +
+  const corpo =
+    `<div class="mm-subcabecalho"><h3 class="br-painel-subtitulo">Distribuição por tipo</h3>${botaoCsvTabela("data-br-tipos-csv")}</div>` +
     `<div data-tipos>${tabelaTiposBrasil(dados)}</div>` +
-    `<p class="nota">Os ${nTipos} tipos de veículo da SENATRAN. Clique no título de uma coluna para ordenar (de novo para inverter).</p></section>`
+    `<p class="nota">Os ${nTipos} tipos de veículo da SENATRAN. Clique no título de uma coluna para ordenar (de novo para inverter).</p>`;
+  return painelBrasil(
+    "br-tipos-tabela",
+    "Tipos de veículo em detalhe",
+    "Tabela ordenável e CSV",
+    corpo,
+    false,
   );
 }
 
@@ -1653,28 +1886,83 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     "data-br-municipio-aleatorio",
     "Abrir um município aleatório do Brasil",
   );
-  const acoesSecundarias =
-    `<p class="mun-acoes-secundarias">` +
-    `<a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ` +
-    `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}` +
-    (botaoAleatorio ? ` · ${botaoAleatorio}` : "") +
-    `</p>`;
+  const extrasAcoes = [
+    botaoCopiarLink(),
+    botaoBaixarCsv(),
+    botaoSoBaixarCartao(),
+    botaoCopiarCartao(),
+    botaoBaixarCartao(),
+    botaoImprimir(),
+    botaoAleatorio,
+  ].filter((s) => !!s && s.trim());
   container.innerHTML = comCabecalhoImpressao(
-    secaoHeroBrasil(dados, acoesSecundarias) +
+    secaoHeroBrasil(dados, extrasAcoes) +
+      secaoRetratoBrasil(dados) +
+      secaoCardsRegioesBrasil(dados) +
+      secaoComposicaoBrasil(dados) +
       secaoVisaoGeralBrasil(dados) +
-      secaoTipos(dados) +
-      `<div class="br-perfil" aria-busy="true">` +
-      `<div id="br-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
-      `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
-      `</div>` +
-      `<div id="br-marcas" class="br-mm mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Marcas e modelos</h2>${renderizarSkeletonLista(6)}</section></div>` +
-      secaoLugares(dados) +
-      `<div id="br-evolucao" class="br-evolucao mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Evolução</h2>${renderizarSkeletonLista(4)}</section></div>` +
+      secaoTabelaTiposBrasil(dados) +
+      secaoTabelasLugaresBrasil(dados) +
+      painelBrasil(
+        "br-perfil-painel",
+        "Cor, combustível, ano e potência",
+        "Dimensões SENATRAN",
+        `<div class="br-perfil" aria-busy="true">` +
+          `<div id="br-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
+          `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
+          `</div>`,
+        false,
+      ) +
+      painelBrasil(
+        "br-marcas",
+        "Marcas e modelos",
+        "Ranking interno e exclusivos",
+        `<div class="br-mm" aria-busy="true"><section class="secao"><h2>Marcas e modelos</h2>${renderizarSkeletonLista(6)}</section></div>`,
+        false,
+      ) +
+      painelBrasil(
+        "br-evolucao",
+        "Evolução",
+        "Série histórica da frota",
+        `<div class="br-evolucao" aria-busy="true"><section class="secao"><h2>Evolução</h2>${renderizarSkeletonLista(4)}</section></div>`,
+        false,
+      ) +
       fontes(dados),
     formatarMes(dados.frota.mes),
   );
   document.title = tituloPagina("Brasil");
-  ligarNavSecoesTerritorio(container);
+  // Nav por pills: abre `<details>` ancestrais antes de rolar (sem alterar hash).
+  container
+    .querySelector(".mun-nav-secoes")
+    ?.addEventListener("click", (ev) => {
+      const btn = (ev.target as Element | null)?.closest?.("[data-lug-secao]");
+      if (!btn) return;
+      const id = btn.getAttribute("data-lug-secao") ?? "";
+      if (!id) return;
+      if (id === "br-cor-combustivel" || id === "br-ano-potencia") {
+        const perfil =
+          container.querySelector<HTMLDetailsElement>("#br-perfil-painel");
+        if (perfil && !perfil.open) perfil.open = true;
+      }
+      const alvo = container.querySelector<HTMLElement>("#" + id);
+      if (alvo) {
+        const painel =
+          typeof alvo.closest === "function"
+            ? (alvo.closest("details.br-painel") as HTMLDetailsElement | null)
+            : null;
+        if (painel && !painel.open) painel.open = true;
+        if (
+          typeof HTMLDetailsElement !== "undefined" &&
+          alvo instanceof HTMLDetailsElement &&
+          !alvo.open
+        ) {
+          alvo.open = true;
+        }
+      }
+      rolarParaSecaoTerritorio(container, id);
+    });
+  ligarMaisAcoesBrasil(container);
+  ligarPaineisImpressaoBrasil(container);
   container
     .querySelector("[data-br-municipio-aleatorio]")
     ?.addEventListener("click", () => {

@@ -8088,6 +8088,216 @@ button.rm-csv:focus-visible {
 }
 
 /* Página do Brasil (#/brasil) */
+.br-hero .municipio-titulo {
+  letter-spacing: -0.02em;
+}
+
+.br-acoes-hero {
+  margin: 0.35rem 0 0.85rem;
+}
+
+.br-mais-acoes {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.br-mais-acoes-menu {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.4rem;
+  min-width: 14.5rem;
+  max-width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(70vh, 28rem);
+  overflow: auto;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 10px 28px color-mix(in oklab, #000 16%, transparent);
+}
+
+@supports (anchor-name: --qc-mais) {
+  .br-mais-acoes-menu[popover] {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    inset: auto;
+  }
+}
+
+.br-mais-acoes-menu:not([popover]),
+.br-mais-acoes-menu[hidden] {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 30;
+}
+
+.br-mais-acoes-menu[hidden] {
+  display: none !important;
+}
+
+.br-mais-acoes-item {
+  display: block;
+}
+
+.br-mais-acoes-item + .br-mais-acoes-item {
+  margin-top: 0.15rem;
+}
+
+.br-mais-acoes-item .br-mais-acoes-ctrl,
+.br-mais-acoes-item a,
+.br-mais-acoes-item button,
+.br-mais-acoes-item .copiar-link,
+.br-mais-acoes-item .copiar-link-area {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border: 0;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 550;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.br-mais-acoes-item .copiar-link-area {
+  padding: 0;
+}
+
+.br-mais-acoes-item .copiar-link-area .copiar-link {
+  width: 100%;
+}
+
+.br-mais-acoes-item a:hover,
+.br-mais-acoes-item button:hover,
+.br-mais-acoes-item .br-mais-acoes-ctrl:hover,
+.br-mais-acoes-item .copiar-link:hover {
+  background: var(--cor-realce);
+  color: var(--cor-link-hover);
+}
+
+.br-mais-acoes-item a:focus-visible,
+.br-mais-acoes-item button:focus-visible,
+.br-mais-acoes-item .br-mais-acoes-ctrl:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+}
+
+.br-mais-acoes-btn[aria-expanded="true"] {
+  border-color: var(--cor-acento);
+  color: var(--cor-acento);
+}
+
+/* Painéis com divulgação progressiva em #/brasil. */
+.br-painel {
+  margin: 0.85rem 0 1.1rem;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-md);
+  background: color-mix(in oklab, var(--cor-superficie) 40%, transparent);
+  overflow: clip;
+}
+
+.br-painel-sumario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  cursor: pointer;
+  list-style: none;
+  padding: 0.85rem 1rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.br-painel-sumario::-webkit-details-marker {
+  display: none;
+}
+
+.br-painel-sumario::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.15rem;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.br-painel[open] > .br-painel-sumario::before {
+  transform: rotate(45deg);
+}
+
+.br-painel-sumario:hover {
+  background: color-mix(in oklab, var(--cor-realce) 70%, transparent);
+}
+
+.br-painel-sumario:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: -2px;
+}
+
+.br-painel-titulo {
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.br-painel-resumo {
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.br-painel-corpo {
+  padding: 0 1rem 1rem;
+}
+
+.br-painel-corpo .mun-secao-titulo,
+.br-painel-corpo > .secao > h2:first-child,
+.br-painel-subtitulo {
+  margin-top: 0.35rem;
+}
+
+.br-secao-aberta {
+  margin: 1rem 0 1.35rem;
+}
+
+.br-secao-aberta > .mun-secao-titulo {
+  margin-bottom: 0.65rem;
+  letter-spacing: -0.015em;
+}
+
+.br-secao-aberta.secao {
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-md);
+  padding: 0.85rem 1rem 1rem;
+  background: color-mix(in oklab, var(--cor-superficie) 35%, transparent);
+}
+
+.br-secao-aberta .br-retrato {
+  margin: 0;
+}
+
+.br-secao-aberta .br-retrato-titulo {
+  font-size: 1.15rem;
+  letter-spacing: -0.015em;
+}
+
 .br-estados-titulo {
   margin: 1.2rem 0 0.4rem;
 }
@@ -8103,6 +8313,46 @@ button.rm-csv:focus-visible {
   min-height: 44px;
   min-width: 44px;
   box-sizing: border-box;
+}
+
+@media (max-width: 720px) {
+  .br-acoes-hero {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  .br-acoes-hero > .mun-acao,
+  .br-acoes-hero > .br-mais-acoes {
+    flex: 1 1 calc(50% - 0.4rem);
+    min-width: calc(50% - 0.4rem);
+  }
+
+  .br-acoes-hero .mun-acao,
+  .br-mais-acoes .br-mais-acoes-btn {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .br-painel-sumario {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .br-painel-corpo {
+    padding: 0 0.85rem 0.85rem;
+  }
+
+  .br-secao-aberta.secao {
+    padding: 0.75rem 0.85rem 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-painel-sumario::before {
+    transition: none;
+  }
 }
 
 /* Retrato em números (#/brasil): 4 insights em grade responsiva. */
@@ -15044,6 +15294,38 @@ input:disabled {
     display: none !important;
   }
 
+  /* Brasil: painéis úteis legíveis no papel (JS abre os details). */
+  .br-painel {
+    border: none;
+    background: transparent;
+    overflow: visible;
+    margin: 0.6rem 0;
+  }
+
+  .br-painel-sumario {
+    padding: 0;
+    margin: 0 0 0.4rem;
+    cursor: default;
+  }
+
+  .br-painel-sumario::before {
+    display: none;
+  }
+
+  .br-painel-resumo {
+    display: none;
+  }
+
+  .br-painel-corpo {
+    padding: 0;
+  }
+
+  .br-secao-aberta.secao {
+    border: none;
+    padding: 0;
+    background: transparent;
+  }
+
   /* Ficha de município: blocos recolhíveis legíveis na impressão/PDF. */
   .mun-bloco {
     border: 0;
@@ -15337,6 +15619,9 @@ input:disabled {
   .mun-mais-menu,
   .mun-acoes-secundarias,
   .br-atalhos,
+  .br-mais-acoes,
+  .br-mais-acoes-menu,
+  .br-acoes-hero,
   .cmp-placar-acoes,
   .cmp-duelo-acoes,
   .duelo-aleatorio,

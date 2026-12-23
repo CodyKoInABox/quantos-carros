@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ORDEM_MM_BR_PADRAO,
   ORDEM_REGIOES_BR_PADRAO,
@@ -67,9 +67,12 @@ import { hashEstado, hashRegiao, lerRota } from "./rotas";
 import { buscar, criarIndice, criarIndiceLugares } from "./busca";
 import {
   frasesBrasil,
+  htmlAcoesHeroBrasil,
   htmlAtalhosPanoramaBrasil,
   htmlCardsRegioesBrasil,
+  htmlMaisAcoesBrasil,
   linhasMmBrasil,
+  painelBrasil,
   secaoPerfil,
   tabelaEstadosBrasil,
   topsNacionais,
@@ -275,6 +278,50 @@ describe("cards das 5 Grandes Regiões (#/brasil)", () => {
     expect(html).toContain('href="#/ranking/estados"');
     expect(html).toContain("Comparar regiões");
     expect(html).toContain('href="#/comparar"');
+  });
+
+  it("hero: Ver no mapa + Rankings + menu Mais ações", () => {
+    vi.stubGlobal("window", {
+      location: { pathname: "/quantos-carros/", search: "", hash: "" },
+    });
+    const html = htmlAcoesHeroBrasil([
+      `<button type="button" class="copiar-link">Copiar link</button>`,
+    ]);
+    expect(html).toContain("Ver no mapa");
+    expect(html).toContain("Rankings");
+    expect(html).toContain('href="#/ranking/estados"');
+    expect(html).toContain("Mais ações");
+    expect(html).toContain("data-br-mais-acoes-btn");
+    expect(html).toContain("Pesquisar no Brasil");
+    expect(html).toContain("Comparar regiões");
+    expect(html).toContain("Ver destaques e recordes");
+    expect(html).toContain("data-copiar-resumo");
+    expect(html).toContain("data-cartao-imagem");
+    expect(html).toContain("Copiar link");
+    expect(html).not.toContain("br-atalhos");
+    vi.unstubAllGlobals();
+  });
+
+  it("painelBrasil: details com resumo e corpo", () => {
+    const html = painelBrasil(
+      "br-visao",
+      "Visão geral",
+      "resumo curto",
+      "<p>corpo</p>",
+    );
+    expect(html).toContain('id="br-visao"');
+    expect(html).toContain('class="br-painel mun-secao-alvo"');
+    expect(html).toContain("Visão geral");
+    expect(html).toContain("resumo curto");
+    expect(html).toContain("<p>corpo</p>");
+    expect(html).not.toContain(" open");
+    expect(painelBrasil("x", "T", "", "c", true)).toContain(" open");
+  });
+
+  it("htmlMaisAcoesBrasil omite menu vazio", () => {
+    expect(htmlMaisAcoesBrasil([])).toBe("");
+    expect(htmlMaisAcoesBrasil(["", "  "])).toBe("");
+    expect(htmlMaisAcoesBrasil(["<a href='#'>A</a>"])).toContain("Mais ações");
   });
 });
 
@@ -979,7 +1026,7 @@ describe("sortearDueloEstadosBrasil / botaoSortearDueloEstadosBrasil", () => {
       "btnDuelo.hidden = !temEstadosParaDueloBrasil(qtdUfs)",
     );
 
-    const idxSecao = pagina.indexOf("function secaoLugares");
+    const idxSecao = pagina.indexOf("function secaoTabelasLugaresBrasil");
     const idxAleatorio = pagina.indexOf(
       "botaoEstadoAleatorioBrasil(estadosIniciais)",
       idxSecao,
@@ -1201,7 +1248,7 @@ describe("sortearDueloRegioesBrasil / botaoSortearDueloRegioesBrasil", () => {
     );
     expect(pagina).toContain("data-br-comparar-regioes");
 
-    const idxSecao = pagina.indexOf("function secaoLugares");
+    const idxSecao = pagina.indexOf("function secaoTabelasLugaresBrasil");
     const idxCmp = pagina.indexOf("data-br-comparar-regioes", idxSecao);
     const idxAleatorio = pagina.indexOf(
       "botaoRegiaoAleatoriaBrasil(regioesIniciais)",
