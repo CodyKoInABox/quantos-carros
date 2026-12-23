@@ -1,0 +1,656 @@
+/**
+ * Polimento visual/tipográfico dos controles de `#/exclusivos`:
+ * filtros (toolbar + chips), painel de detalhe, visão geográfica e sorteio.
+ *
+ * Importado por `exclusivos-filtros.ts`, `exclusivos-painel.ts`,
+ * `exclusivos-geo.ts` e `exclusivos-sorteio.ts` — não editar style.css / main.ts.
+ *
+ * Objetivo: faixa escaneável com divulgação progressiva, números tabulares,
+ * contraste AA claro/escuro, :focus-visible, 360px sem overflow horizontal,
+ * alvos táteis ≥44px, prefers-reduced-motion e ocultação em @media print.
+ */
+
+/* —— Tokens locais (claro; escuro reforça abaixo) —— */
+
+.exc-controles,
+.exc-toolbar-ordem,
+.exc-chips-ativos,
+.exc-ctrl-chips,
+.exc-detalhe,
+.exc-det-resumo.exc-ctrl-resumo,
+.exc-geo,
+.exc-ctrl-geo,
+.exc-sortear-exclusivo,
+.exc-ctrl-sortear,
+[data-exc-sorteios] {
+  --exc-ctrl-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --exc-ctrl-texto: var(--cor-texto, #1f2328);
+  --exc-ctrl-suave: var(--cor-texto-suave, #57606a);
+  --exc-ctrl-apagado: var(--cor-apagado, #656d76);
+  --exc-ctrl-borda: var(--cor-borda, #d0d7de);
+  --exc-ctrl-borda-forte: var(--cor-borda-forte, #afb8c1);
+  --exc-ctrl-fundo: var(--cor-superficie, #ffffff);
+  --exc-ctrl-fundo-2: var(--cor-superficie-2, #f6f8fa);
+  --exc-ctrl-acento: var(--cor-acento, #0969da);
+  --exc-ctrl-raio: var(--raio-sm, 6px);
+  --exc-ctrl-gap: 0.55rem;
+  --exc-ctrl-transicao:
+    border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease,
+    box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+html[data-tema="escuro"] .exc-controles,
+html[data-tema="escuro"] .exc-toolbar-ordem,
+html[data-tema="escuro"] .exc-chips-ativos,
+html[data-tema="escuro"] .exc-ctrl-chips,
+html[data-tema="escuro"] .exc-detalhe,
+html[data-tema="escuro"] .exc-det-resumo.exc-ctrl-resumo,
+html[data-tema="escuro"] .exc-geo,
+html[data-tema="escuro"] .exc-ctrl-geo,
+html[data-tema="escuro"] .exc-sortear-exclusivo,
+html[data-tema="escuro"] .exc-ctrl-sortear,
+html[data-tema="escuro"] [data-exc-sorteios] {
+  --exc-ctrl-texto: var(--cor-texto, #e6edf3);
+  --exc-ctrl-suave: var(--cor-texto-suave, #8b949e);
+  --exc-ctrl-apagado: var(--cor-apagado, #8b949e);
+  --exc-ctrl-borda: var(--cor-borda, #30363d);
+  --exc-ctrl-borda-forte: var(--cor-borda-forte, #484f58);
+  --exc-ctrl-fundo: var(--cor-superficie, #0d1117);
+  --exc-ctrl-fundo-2: var(--cor-superficie-2, #161b22);
+  --exc-ctrl-acento: var(--cor-acento, #58a6ff);
+}
+
+/* —— Filtros: toolbar compacta + chips de divulgação progressiva —— */
+
+.exc-controles {
+  margin: 0.3rem 0 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.exc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.exc-toolbar-ordem.exc-ctrl-ordem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  color: var(--exc-ctrl-suave);
+  font-size: 0.88rem;
+  box-sizing: border-box;
+}
+
+.exc-toolbar-ordem.exc-ctrl-ordem .exc-toolbar-ordem-rotulo {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: var(--exc-ctrl-suave);
+}
+
+.exc-toolbar-ordem.exc-ctrl-ordem .exc-toolbar-ordem-sel {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 14rem;
+  min-height: 44px;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--exc-ctrl-borda-forte);
+  border-radius: var(--exc-ctrl-raio);
+  background: var(--exc-ctrl-fundo);
+  color: var(--exc-ctrl-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: var(--exc-ctrl-transicao);
+}
+
+.exc-toolbar-ordem.exc-ctrl-ordem .exc-toolbar-ordem-sel:hover {
+  border-color: var(--exc-ctrl-acento);
+}
+
+.exc-toolbar-ordem.exc-ctrl-ordem .exc-toolbar-ordem-sel:focus-visible {
+  outline: 2px solid var(--exc-ctrl-foco);
+  outline-offset: 2px;
+}
+
+.exc-filtros-badge {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.exc-filtros-btn {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  color: var(--exc-ctrl-texto);
+  transition: var(--exc-ctrl-transicao);
+}
+
+.exc-filtros-btn:focus-visible,
+.exc-filtros-toggle:focus-visible + .exc-filtros-btn {
+  outline: 2px solid var(--exc-ctrl-foco);
+  outline-offset: 2px;
+}
+
+.exc-filtros-painel {
+  gap: var(--exc-ctrl-gap);
+  margin-top: 0.7rem;
+  padding: 0.8rem 0.9rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border-color: var(--exc-ctrl-borda);
+  background: var(--exc-ctrl-fundo-2);
+  overflow-x: clip;
+}
+
+.exc-filtros-painel select,
+.exc-filtros-painel input[type="checkbox"] {
+  min-height: 44px;
+}
+
+.exc-filtros-painel select:focus-visible,
+.exc-filtros-painel input:focus-visible {
+  outline: 2px solid var(--exc-ctrl-foco);
+  outline-offset: 2px;
+}
+
+/* Chips = divulgação progressiva dos filtros ativos */
+.exc-chips-ativos.exc-ctrl-chips,
+.exc-ctrl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+  margin: 0.4rem 0 0.25rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.exc-chips-ativos.exc-ctrl-chips .exc-chip-filtro,
+.exc-ctrl-chips .exc-chip-filtro {
+  max-width: 100%;
+  min-height: 36px;
+  min-width: 44px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  color: var(--exc-ctrl-texto);
+  border-color: var(--exc-ctrl-borda);
+  background: var(--exc-ctrl-fundo);
+  font-variant-numeric: tabular-nums;
+  transition: var(--exc-ctrl-transicao);
+}
+
+.exc-chips-ativos.exc-ctrl-chips .exc-chip-filtro:hover,
+.exc-ctrl-chips .exc-chip-filtro:hover {
+  color: var(--cor-link, var(--exc-ctrl-acento));
+  border-color: var(--exc-ctrl-borda-forte);
+}
+
+.exc-chips-ativos.exc-ctrl-chips .exc-chip-filtro:focus-visible,
+.exc-ctrl-chips .exc-chip-filtro:focus-visible,
+.exc-chips-ativos.exc-ctrl-chips .exc-limpar-filtros:focus-visible,
+.exc-ctrl-chips .exc-limpar-filtros:focus-visible,
+.exc-limpar-filtros.exc-ctrl-limpar:focus-visible {
+  outline: 2px solid var(--exc-ctrl-foco);
+  outline-offset: 2px;
+}
+
+.exc-limpar-filtros.exc-ctrl-limpar {
+  flex: 0 0 auto;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0.2rem 0.65rem;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--exc-ctrl-raio);
+  background: transparent;
+  color: var(--cor-link, var(--exc-ctrl-acento));
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: var(--exc-ctrl-transicao);
+}
+
+.exc-limpar-filtros.exc-ctrl-limpar:hover {
+  color: var(--cor-link-hover, var(--exc-ctrl-acento));
+  border-color: var(--exc-ctrl-borda);
+  background: var(--exc-ctrl-fundo-2);
+}
+
+/* —— Painel: resumo geográfico tabular + respiro —— */
+
+.exc-det-resumo.exc-ctrl-resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: 0.55rem 0.85rem;
+  margin: 0 0 0.75rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.exc-det-resumo.exc-ctrl-resumo > div {
+  min-width: 0;
+  padding: 0.2rem 0.05rem;
+  overflow-wrap: anywhere;
+}
+
+.exc-det-resumo.exc-ctrl-resumo dt {
+  color: var(--exc-ctrl-suave);
+  font-size: 0.75rem;
+  font-weight: 550;
+  line-height: 1.35;
+}
+
+.exc-det-resumo.exc-ctrl-resumo dd {
+  margin: 0.15rem 0 0;
+  color: var(--exc-ctrl-texto);
+  font-weight: 650;
+  font-size: 1.05rem;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.exc-det-total.exc-ctrl-total {
+  color: var(--exc-ctrl-suave);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.exc-det-acoes-primarias a,
+.exc-det-mais-acoes-resumo,
+.exc-bloco-recolhivel-resumo {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.exc-det-acoes-primarias a:focus-visible,
+.exc-det-mais-acoes-resumo:focus-visible,
+.exc-bloco-recolhivel-resumo:focus-visible,
+.exc-detalhe [data-exc-det-fechar]:focus-visible,
+.exc-det-cidades-busca:focus-visible,
+.exc-detalhe [data-exc-det-uf]:focus-visible,
+.exc-detalhe [data-exc-det-sede]:focus-visible {
+  outline: 2px solid var(--exc-ctrl-foco);
+  outline-offset: 2px;
+}
+
+.exc-det-cidades-busca,
+.exc-detalhe [data-exc-det-uf],
+.exc-detalhe [data-exc-det-sede] {
+  min-height: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.exc-det-cidades td.num,
+.exc-det-cidades th.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* —— Visão geográfica: números tabulares e ações discretas —— */
+
+.exc-geo.exc-ctrl-geo,
+.exc-ctrl-geo {
+  margin-top: 1.1rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.exc-geo-resumo,
+.exc-ctrl-geo-resumo {
+  margin: 0.2rem 0 0.85rem;
+  color: var(--exc-ctrl-suave);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.exc-geo-subcab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.85rem;
+  margin: 0 0 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.exc-geo-pos,
+.exc-geo-nums,
+.exc-tabela-cidades td.num,
+.exc-tabela-cidades th.num,
+.exc-geo-bloco .num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.exc-geo-carregar,
+.exc-geo-modos .preset-chip,
+.exc-geo-mais,
+.exc-geo-csv,
+.exc-ctrl-geo-acao {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  transition: var(--exc-ctrl-transicao);
+}
+
+.exc-geo-carregar:focus-visible,
+.exc-geo-modos .preset-chip:focus-visible,
+.exc-geo-mais:focus-visible,
+.exc-geo-csv:focus-visible,
+.exc-ctrl-geo-acao:focus-visible,
+.exc-geo [data-exc-cid-aleatoria]:focus-visible,
+.exc-geo [data-exc-cid-duelo]:focus-visible,
+.exc-geo [data-exc-est-aleatoria]:focus-visible,
+.exc-geo [data-exc-est-duelo]:focus-visible {
+  outline: 2px solid var(--exc-ctrl-foco);
+  outline-offset: 2px;
+}
+
+/* Botões de sorteio geo: discretos, estilo link */
+.exc-ctrl-geo-acao,
+[data-exc-cid-aleatoria].exc-ctrl-geo-acao,
+[data-exc-cid-duelo].exc-ctrl-geo-acao,
+[data-exc-est-aleatoria].exc-ctrl-geo-acao,
+[data-exc-est-duelo].exc-ctrl-geo-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: var(--exc-ctrl-raio);
+  background: transparent;
+  color: var(--cor-link, var(--exc-ctrl-acento));
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 550;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.exc-ctrl-geo-acao:hover,
+[data-exc-cid-aleatoria].exc-ctrl-geo-acao:hover,
+[data-exc-cid-duelo].exc-ctrl-geo-acao:hover,
+[data-exc-est-aleatoria].exc-ctrl-geo-acao:hover,
+[data-exc-est-duelo].exc-ctrl-geo-acao:hover {
+  color: var(--cor-link-hover, var(--exc-ctrl-acento));
+  border-color: var(--exc-ctrl-borda);
+  background: var(--exc-ctrl-fundo-2);
+}
+
+.exc-geo-acoes {
+  margin: 0.45rem 0 0;
+  font-size: 0.9rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.exc-geo-lista {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.exc-geo-item {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.exc-geo-nome {
+  color: var(--cor-link, var(--exc-ctrl-acento));
+  text-underline-offset: 0.12em;
+  border-radius: var(--exc-ctrl-raio);
+}
+
+.exc-geo-nome:focus-visible {
+  outline: 2px solid var(--exc-ctrl-foco);
+  outline-offset: 2px;
+}
+
+/* —— Sorteio da listagem: botão discreto, AA disabled —— */
+
+[data-exc-sorteios] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.exc-toolbar .exc-sortear-exclusivo,
+.exc-sortear-exclusivo.exc-ctrl-sortear,
+.exc-ctrl-sortear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 0.35rem 0.75rem;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--exc-ctrl-raio);
+  background: transparent;
+  color: var(--cor-link, var(--exc-ctrl-acento));
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 550;
+  cursor: pointer;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: var(--exc-ctrl-transicao);
+}
+
+.exc-toolbar .exc-sortear-exclusivo:hover:not(:disabled),
+.exc-sortear-exclusivo.exc-ctrl-sortear:hover:not(:disabled),
+.exc-ctrl-sortear:hover:not(:disabled) {
+  color: var(--cor-link-hover, var(--exc-ctrl-acento));
+  border-color: var(--exc-ctrl-borda);
+  background: var(--exc-ctrl-fundo-2);
+}
+
+.exc-sortear-exclusivo.exc-ctrl-sortear:focus-visible,
+.exc-ctrl-sortear:focus-visible,
+.exc-toolbar .exc-sortear-exclusivo:focus-visible {
+  outline: 2px solid var(--exc-ctrl-foco);
+  outline-offset: 2px;
+}
+
+.exc-sortear-exclusivo.exc-ctrl-sortear:disabled,
+.exc-ctrl-sortear:disabled,
+.exc-toolbar .exc-sortear-exclusivo:disabled {
+  /* --exc-ctrl-apagado ≥ 4,5:1 no fundo claro e escuro (WCAG AA). */
+  color: var(--exc-ctrl-apagado);
+  opacity: 1;
+  cursor: not-allowed;
+  text-decoration: none;
+  border-color: transparent;
+  background: transparent;
+}
+
+/* —— Tema escuro: reforço AA —— */
+
+html[data-tema="escuro"]
+  .exc-toolbar-ordem.exc-ctrl-ordem
+  .exc-toolbar-ordem-sel,
+html[data-tema="escuro"] .exc-filtros-painel,
+html[data-tema="escuro"] .exc-chips-ativos.exc-ctrl-chips .exc-chip-filtro,
+html[data-tema="escuro"] .exc-ctrl-chips .exc-chip-filtro {
+  background: var(--exc-ctrl-fundo);
+  color: var(--exc-ctrl-texto);
+  border-color: var(--exc-ctrl-borda-forte);
+}
+
+html[data-tema="escuro"] .exc-det-resumo.exc-ctrl-resumo dt,
+html[data-tema="escuro"] .exc-geo-resumo,
+html[data-tema="escuro"] .exc-ctrl-geo-resumo,
+html[data-tema="escuro"] .exc-det-total.exc-ctrl-total,
+html[data-tema="escuro"] .exc-geo-pos,
+html[data-tema="escuro"] .exc-geo-nums {
+  color: var(--exc-ctrl-suave);
+}
+
+html[data-tema="escuro"] .exc-det-resumo.exc-ctrl-resumo dd,
+html[data-tema="escuro"] .exc-filtros-btn {
+  color: var(--exc-ctrl-texto);
+}
+
+html[data-tema="escuro"] .exc-limpar-filtros.exc-ctrl-limpar:hover,
+html[data-tema="escuro"] .exc-ctrl-geo-acao:hover,
+html[data-tema="escuro"]
+  .exc-sortear-exclusivo.exc-ctrl-sortear:hover:not(:disabled) {
+  background: var(--exc-ctrl-fundo-2);
+  color: var(--cor-link-hover, var(--exc-ctrl-acento));
+}
+
+/* —— Mobile ~360px: zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .exc-controles,
+  .exc-toolbar,
+  .exc-toolbar-ordem,
+  .exc-toolbar-ordem.exc-ctrl-ordem,
+  .exc-chips-ativos,
+  .exc-ctrl-chips,
+  .exc-filtros-painel,
+  .exc-det-resumo.exc-ctrl-resumo,
+  .exc-geo,
+  .exc-ctrl-geo,
+  .exc-geo-subcab,
+  .exc-geo-acoes,
+  .exc-geo-lista,
+  .exc-geo-item,
+  [data-exc-sorteios],
+  .exc-sortear-exclusivo,
+  .exc-ctrl-sortear {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .exc-toolbar-ordem.exc-ctrl-ordem,
+  .exc-toolbar-ordem.exc-ctrl-ordem .exc-toolbar-ordem-sel {
+    width: 100%;
+    max-width: none;
+  }
+
+  .exc-toolbar [data-exc-sorteios],
+  .exc-toolbar .exc-sortear-exclusivo,
+  .exc-ctrl-sortear {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .exc-ctrl-geo-acao,
+  .exc-geo-carregar,
+  .exc-geo-mais,
+  .exc-geo-csv {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 40rem) {
+  .exc-toolbar-ordem.exc-ctrl-ordem {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .exc-toolbar-ordem.exc-ctrl-ordem .exc-toolbar-ordem-sel {
+    max-width: none;
+    width: 100%;
+  }
+}
+
+/* —— Motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .exc-toolbar-ordem.exc-ctrl-ordem .exc-toolbar-ordem-sel,
+  .exc-filtros-btn,
+  .exc-chip-filtro,
+  .exc-limpar-filtros,
+  .exc-ctrl-limpar,
+  .exc-ctrl-geo-acao,
+  .exc-geo-carregar,
+  .exc-geo-mais,
+  .exc-geo-csv,
+  .exc-sortear-exclusivo,
+  .exc-ctrl-sortear,
+  .exc-bloco-recolhivel,
+  .exc-det-mais-acoes {
+    transition: none !important;
+  }
+}
+
+/* —— Print: esconde controles secundários/interativos —— */
+
+@media print {
+  .exc-toolbar-ordem,
+  .exc-toolbar-ordem.exc-ctrl-ordem,
+  .exc-chips-ativos,
+  .exc-ctrl-chips,
+  .exc-limpar-filtros,
+  .exc-ctrl-limpar,
+  .exc-filtros-btn,
+  .exc-filtros-toggle,
+  .exc-filtros-painel,
+  .exc-controles .exc-toolbar,
+  .exc-det-mais-acoes,
+  .exc-det-cidades-filtros,
+  .exc-detalhe [data-exc-det-fechar],
+  .exc-geo-carregar,
+  .exc-geo-modos,
+  .exc-geo-acoes,
+  .exc-ctrl-geo-acao,
+  [data-exc-cid-aleatoria],
+  [data-exc-cid-duelo],
+  [data-exc-est-aleatoria],
+  [data-exc-est-duelo],
+  [data-exc-sorteios],
+  .exc-sortear-exclusivo,
+  .exc-ctrl-sortear {
+    display: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .exc-toolbar-ordem.exc-ctrl-ordem .exc-toolbar-ordem-sel:focus-visible,
+  .exc-chip-filtro:focus-visible,
+  .exc-limpar-filtros:focus-visible,
+  .exc-filtros-btn:focus-visible,
+  .exc-ctrl-geo-acao:focus-visible,
+  .exc-sortear-exclusivo:focus-visible,
+  .exc-ctrl-sortear:focus-visible,
+  .exc-geo-nome:focus-visible {
+    outline: 2px solid CanvasText;
+  }
+}

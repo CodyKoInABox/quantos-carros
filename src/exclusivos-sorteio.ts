@@ -4,6 +4,7 @@
  * Carros e motos ficam estritamente separados (o chamador passa só o recorte
  * da aba ativa). Sempre exclui `"Sem modelo informado"`. Preferência: itens
  * visíveis do filtro ativo; fallback para a aba inteira quando o filtro zera.
+ * CSS: `exclusivos-controles-moderno.css`.
  */
 
 import {
@@ -13,6 +14,8 @@ import {
 } from "./exclusivos";
 import { esc } from "./html";
 import { hashModelo } from "./rotas";
+
+import "./exclusivos-controles-moderno.css";
 
 /** Entrada mínima reexportada para testes / chamadores. */
 export type ItemSorteioExclusivoListagem = ModeloParaSorteioExclusivos;
@@ -115,7 +118,7 @@ export function botaoSortearExclusivoListagem(
   const tip = tituloBotaoSortearExclusivoListagem(tipo);
   const habilitado = Number.isFinite(qtdElegiveis) && qtdElegiveis >= 1;
   return (
-    `<button type="button" class="copiar-link exc-sortear-exclusivo" ${attr} ` +
+    `<button type="button" class="copiar-link exc-sortear-exclusivo exc-ctrl-sortear" ${attr} ` +
     `title="${esc(tip)}" aria-label="${esc(tip)}"` +
     (habilitado ? "" : " disabled") +
     `>${esc(rotulo)}</button>`

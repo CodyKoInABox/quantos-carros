@@ -58,6 +58,7 @@ describe("ordenação limpa na toolbar de #/exclusivos", () => {
   it("importa CSS isolado (não style.css) e coloca o select na toolbar", () => {
     expect(mod).toContain('import "./exclusivos-moderno.css"');
     expect(mod).toContain('import "./exclusivos-filtros.css"');
+    expect(mod).toContain('import "./exclusivos-controles-moderno.css"');
     expect(mod).not.toContain('import "./style.css"');
     expect(pagina).toContain('from "./exclusivos-filtros"');
     expect(pagina).toContain("htmlSelectOrdemToolbarExclusivos");
@@ -79,6 +80,7 @@ describe("ordenação limpa na toolbar de #/exclusivos", () => {
 
   it("select compacto tem label, aria-label e opções reais (Padrão / Marca A–Z)", () => {
     const html = htmlSelectOrdemToolbarExclusivos(ORDEM_EXCLUSIVOS_PADRAO);
+    expect(html).toContain("exc-ctrl-ordem");
     expect(html).toContain('for="exc-ordem"');
     expect(html).toContain('id="exc-ordem"');
     expect(html).toContain('aria-label="Ordenar marcas"');
