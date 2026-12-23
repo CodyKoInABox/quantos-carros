@@ -301,13 +301,14 @@ describe("rodada 4: presets, filtros mobile, onboarding e topojson fora do index
 });
 
 describe("chunk inicial sem a ajuda dos atalhos, regiao-estado.ts e os resumos das páginas", () => {
-  it("atalhos.ts só carrega atalhos-ajuda.ts por import() dinâmico", () => {
+  it("atalhos.ts só carrega atalhos-teclado.ts por import() dinâmico", () => {
     const fonte = ler("./atalhos.ts");
+    expect(importsDeValor("./atalhos.ts")).not.toContain("./atalhos-teclado");
     expect(importsDeValor("./atalhos.ts")).not.toContain("./atalhos-ajuda");
-    expect(fonte).not.toMatch(/export[^;]*from\s+"\.\/atalhos-ajuda"/);
-    expect(fonte).toContain('import("./atalhos-ajuda")');
+    expect(fonte).not.toMatch(/export[^;]*from\s+"\.\/atalhos-teclado"/);
+    expect(fonte).toContain('import("./atalhos-teclado")');
     expect(fonte).not.toContain("LINHAS_AJUDA");
-    expect(importsDeValor("./atalhos-ajuda.ts")).toEqual([]);
+    expect(importsDeValor("./atalhos-teclado.ts")).toEqual([]);
   });
 
   it("atalhos.ts só carrega busca-global.ts por import() dinâmico", () => {
@@ -325,7 +326,7 @@ describe("chunk inicial sem a ajuda dos atalhos, regiao-estado.ts e os resumos d
     expect(importsDeValor("./main.ts")).not.toContain("./busca-global-motor");
   });
 
-  it("atalhos-ajuda.ts monta a mesma janela de ajuda", () => {
+  it("atalhos-teclado / atalhos-ajuda montam a mesma janela de ajuda", () => {
     const html = ajuda.markupAjudaAtalhos();
     expect(html).toContain('aria-labelledby="atalhos-ajuda-titulo"');
     expect(html).toContain("<kbd>?</kbd>");
@@ -333,6 +334,7 @@ describe("chunk inicial sem a ajuda dos atalhos, regiao-estado.ts e os resumos d
     expect(html).toContain("<kbd>K</kbd>");
     expect(html).toContain("Abrir a busca global");
     expect(html).toContain("Ir para Sobre");
+    expect(html).toContain("Navegar pontos nos gráficos interativos");
   });
 
   it("módulos do mapa usam só regiao-estado-base", () => {

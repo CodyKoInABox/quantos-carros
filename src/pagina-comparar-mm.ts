@@ -2,6 +2,7 @@
 
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { buscar, criarIndiceVeiculos } from "./busca";
 import type { ItemBusca } from "./busca";
@@ -1141,9 +1142,10 @@ export async function renderizarComparadorMM(
   } catch (e) {
     if (id !== renderAtual) return;
     console.error(e);
-    container.innerHTML =
-      voltar +
-      abasComparar(aba) +
-      "<p>Não foi possível carregar os dados. Tente recarregar a página.</p>";
+    mostrarErroRede(
+      container,
+      () => void renderizarComparadorMM(container, dados, aba, pedidos),
+      { prefixoHtml: voltar + abasComparar(aba) },
+    );
   }
 }

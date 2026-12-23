@@ -9,6 +9,7 @@ import {
   htmlTooltipEvolucao,
   ligarInteracaoGrafico,
 } from "./grafico-interativo";
+import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import {
   carregarMetaHistorico,
@@ -691,8 +692,9 @@ export async function preencherEvolucao(
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h2>${TITULO}</h2><p>Não foi possível carregar a série histórica. Tente recarregar a página.</p></section>`;
+      el.innerHTML = markupSecaoErroRede(TITULO);
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherEvolucao(raiz, dados, codigo));
     }
   }
 }

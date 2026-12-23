@@ -13,6 +13,7 @@ import {
 import { resumoTextoRanking } from "./copiar-resumo-paginas";
 import type { ItemResumoRanking } from "./copiar-resumo-paginas";
 import { formatarInteiro, formatarMes } from "./format";
+import { ligarErroRede, markupErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { botaoMarcaAleatoria, sortearMarcaAleatoria } from "./marca-aleatoria";
 import type { IndiceMM } from "./mm";
@@ -452,7 +453,11 @@ export function ligarVistaMM(
         if (meu === pedido && o.ativo()) {
           limparCacheCartaoRanking();
           atualizarBotoesCartao(false);
-          corpo.innerHTML = `<p>Não foi possível carregar os detalhes. Tente de novo.</p>`;
+          corpo.innerHTML = markupErroRede();
+          ligarErroRede(corpo, () => {
+            detalhesCache = null;
+            void desenhar();
+          });
         }
         return;
       }

@@ -152,8 +152,8 @@ describe("layout CSS (impressão sem navegação nem separadores órfãos)", () 
       expect(fonte, arquivo).toContain('<span class="sep-acao"> · </span>');
       expect(fonte, arquivo).toContain('<span class="sub-data">Dados de ');
     }
-    expect(lerFonte("main.ts")).toContain(
-      'Sobre os dados e metodologia</a><span class="sep-acao"> · </span>',
-    );
+    expect(lerFonte("main.ts")).toContain("atalhos-rodape-area");
+    expect(lerFonte("main.ts")).toContain("data-atalhos-ajuda");
+    expect(lerFonte("main.ts")).toContain('aria-label="Atalhos de teclado"');
   });
 });

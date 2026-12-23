@@ -1346,6 +1346,9 @@ describe("markup da ajuda", () => {
     expect(html).toContain("<kbd>Esc</kbd>");
     expect(html).toContain("Limpar filtro, fechar busca, painel ou janela");
     expect(html).toContain("<kbd>?</kbd>");
+    expect(html).toContain("<kbd>←</kbd>");
+    expect(html).toContain("<kbd>→</kbd>");
+    expect(html).toContain("Navegar pontos nos gráficos interativos");
     expect(html).toContain("<kbd>a</kbd>");
     expect(html).toContain("Cidade aleatória no mapa");
     expect(html).toContain("<kbd>t</kbd>");

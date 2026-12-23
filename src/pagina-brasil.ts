@@ -9,6 +9,7 @@ import {
   formatarPorMil,
   formatarVariacaoPct,
 } from "./format";
+import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
 import {
@@ -1093,8 +1094,9 @@ async function preencherMM(raiz: HTMLElement, id: number): Promise<void> {
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h2>Marcas e modelos</h2><p>Não foi possível carregar marcas e modelos.</p></section>`;
+      el.innerHTML = markupSecaoErroRede("Marcas e modelos");
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherMM(raiz, id));
     }
   }
 }
@@ -1496,8 +1498,9 @@ async function preencherHistorico(
     console.error(erro);
     if (id !== renderAtual) return;
     if (el?.isConnected) {
-      el.innerHTML = `<section class="secao"><h2>Evolução</h2><p>Não foi possível carregar a série histórica.</p></section>`;
+      el.innerHTML = markupSecaoErroRede("Evolução");
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherHistorico(raiz, dados, id, estado));
     }
     raiz
       .querySelectorAll<HTMLElement>(".br-cresc, .br-cresc-br")
@@ -1540,9 +1543,10 @@ async function preencherPerfil(
     console.error(erro);
     if (el.isConnected) {
       el.innerHTML =
-        `<div id="br-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2><p>Não foi possível carregar o perfil da frota.</p></section></div>` +
-        `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2><p>Não foi possível carregar o perfil da frota.</p></section></div>`;
+        `<div id="br-cor-combustivel" class="mun-secao-alvo">${markupSecaoErroRede("Cor e combustível")}</div>` +
+        `<div id="br-ano-potencia" class="mun-secao-alvo">${markupSecaoErroRede("Ano e potência")}</div>`;
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherPerfil(raiz, dados, id, estado));
     }
   }
 }

@@ -640,7 +640,7 @@ export function acaoEsc(ev: TeclaAtalho, estado: EstadoEsc): AcaoEsc {
   return null;
 }
 
-import type { ControleAjudaAtalhos } from "./atalhos-ajuda";
+import type { ControleAjudaAtalhos } from "./atalhos-teclado";
 import type { ItemBusca } from "./busca";
 import type { ControleBuscaGlobal } from "./busca-global";
 
@@ -739,7 +739,7 @@ export function ligarAtalhos(
   const modalAberto = () => ajudaAberta() || buscaGlobalAberta();
 
   const carregarAjuda = () => {
-    carregandoAjuda ??= import("./atalhos-ajuda").then(
+    carregandoAjuda ??= import("./atalhos-teclado").then(
       (m) => {
         ajuda = m.criarAjudaAtalhos(doc, raiz, limparAcorde);
         falhaAjuda = !ajuda;

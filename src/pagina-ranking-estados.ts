@@ -6,6 +6,7 @@ import { carregarMetaDim } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { carregarNacionalHistorico, mesCurto } from "./historico";
+import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
@@ -863,9 +864,10 @@ export async function renderizarRankingEstados(
     console.error(erro);
     limparCacheCartaoRanking();
     if (id === renderAtual)
-      container.innerHTML =
-        voltar +
-        abasRanking("estados", null) +
-        "<p>Não foi possível carregar o ranking. Tente recarregar a página.</p>";
+      mostrarErroRede(
+        container,
+        () => void renderizarRankingEstados(container, dados, estadoLido),
+        { prefixoHtml: voltar + abasRanking("estados", null) },
+      );
   }
 }

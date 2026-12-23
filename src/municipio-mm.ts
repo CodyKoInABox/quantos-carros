@@ -18,6 +18,7 @@ import {
   formatarPorMil,
 } from "./format";
 import { aplicarFotos, chaveModelo } from "./fotos";
+import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { montarLista } from "./lista";
 import {
@@ -1641,8 +1642,9 @@ export async function preencherMarcasModelos(
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h2>Marcas e modelos</h2><p>Não foi possível carregar marcas e modelos. Tente recarregar a página.</p></section>`;
+      el.innerHTML = markupSecaoErroRede("Marcas e modelos");
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherMarcasModelos(raiz, dados, codigo));
     }
   }
 }

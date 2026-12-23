@@ -3,6 +3,7 @@
 import type { Dados } from "./dados";
 import { baixarCsv } from "./csv";
 import { formatarData, formatarInteiro, formatarMes } from "./format";
+import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import {
   carregarMetaDim,
@@ -491,10 +492,9 @@ export async function preencherDimensoes(
   if (!m) return;
   const falha = (e: HTMLElement | null, titulo: string) => {
     if (e?.isConnected) {
-      e.innerHTML =
-        `<section class="secao"><h2>${esc(titulo)}</h2>` +
-        `<p>Não foi possível carregar estas informações. Tente recarregar a página.</p></section>`;
+      e.innerHTML = markupSecaoErroRede(titulo);
       e.removeAttribute("aria-busy");
+      ligarErroRede(e, () => void preencherDimensoes(raiz, dados, codigo));
     }
   };
   try {

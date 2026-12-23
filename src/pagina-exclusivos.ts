@@ -158,6 +158,7 @@ import {
 } from "./exclusivos-geo";
 import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
 import { aplicarFotos, chaveModelo } from "./fotos";
+import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { agruparAnos, carregarIndice, carregarMarca, resumirAnos } from "./mm";
@@ -3037,11 +3038,9 @@ export function renderizarExclusivos(
     (erro: unknown) => {
       if (id !== renderAtual) return;
       console.error(erro);
-      container.innerHTML =
-        navegacao() +
-        `<h2>Não foi possível carregar</h2>` +
-        `<p>Tente recarregar a página ou voltar aos ` +
-        `<a href="${esc(hashRanking(null))}">rankings</a>.</p>`;
+      mostrarErroRede(container, () => renderizarExclusivos(container, dados), {
+        prefixoHtml: navegacao(),
+      });
     },
   );
 }

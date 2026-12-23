@@ -9,6 +9,7 @@ import {
   formatarPorMil,
   formatarVariacaoPct,
 } from "./format";
+import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { buscar, criarIndice } from "./busca";
 import type { ItemBusca } from "./busca";
@@ -811,8 +812,11 @@ async function preencherEvolucao(
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>Evolução da frota (2013–2026)</h3><p>Não foi possível carregar a série histórica.</p></section>`;
+      el.innerHTML = markupSecaoErroRede("Evolução da frota (2013–2026)", {
+        heading: "h3",
+      });
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherEvolucao(raiz, cs));
     }
   }
 }
@@ -960,8 +964,11 @@ async function preencherMarcas(raiz: HTMLElement, cs: Cidade[]): Promise<void> {
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>Marcas, modelos e idade da frota</h3><p>Não foi possível carregar marcas e modelos.</p></section>`;
+      el.innerHTML = markupSecaoErroRede("Marcas, modelos e idade da frota", {
+        heading: "h3",
+      });
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherMarcas(raiz, cs));
     }
   }
 }
@@ -1017,8 +1024,9 @@ async function preencherPerfil(raiz: HTMLElement, cs: Cidade[]): Promise<void> {
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>${TITULO_PERFIL}</h3><p>Não foi possível carregar o perfil da frota.</p></section>`;
+      el.innerHTML = markupSecaoErroRede(TITULO_PERFIL, { heading: "h3" });
       el.removeAttribute("aria-busy");
+      ligarErroRede(el, () => void preencherPerfil(raiz, cs));
     }
   }
 }
