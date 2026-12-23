@@ -1,0 +1,200 @@
+import { describe, expect, it, vi } from "vitest";
+import { lerComModeloDoHash } from "./dados-mm";
+import type { Dados } from "./dados";
+import {
+  SECOES_NAV_MUNICIPIO,
+  hashPesquisaMunicipio,
+  htmlAcoesRapidasMunicipio,
+  htmlBreadcrumbMunicipio,
+  htmlKpisMunicipio,
+  htmlNavSecoesMunicipio,
+  opcoesScrollSecaoMunicipio,
+  rolarParaSecaoMunicipio,
+  tipoPredominanteMunicipio,
+} from "./municipio";
+import { ehRotaMunicipioMm, hashMmMun } from "./municipio-mm";
+import {
+  secaoDimensoesPlaceholder,
+  secaoAnosPlaceholder,
+} from "./municipio-dim";
+import { secaoEvolucaoPlaceholder } from "./municipio-historico";
+import { secaoMarcasModelosPlaceholder } from "./municipio-mm";
+import { ordenarTipos } from "./selecao";
+
+const dados = {
+  meta: {
+    mes_referencia: "2026-01",
+    ufs: { SP: "São Paulo" },
+    populacao: { ano: 2024 },
+    tipos: [
+      { coluna: "TOTAL", rotulo: "Total" },
+      { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+      { coluna: "MOTOCICLETA", rotulo: "Motocicleta" },
+      { coluna: "CAMINHAO", rotulo: "Caminhão" },
+    ],
+    senatran: { url: "", modificado_em: null },
+  },
+  municipios: {
+    "3550308": { nome: "São Paulo", uf: "SP", populacao: 1000 },
+    "3509502": { nome: "Campinas", uf: "SP", populacao: 500 },
+  },
+  frota: {
+    mes: "2026-01",
+    colunas: ["TOTAL", "AUTOMOVEL", "MOTOCICLETA", "CAMINHAO"],
+    municipios: {
+      "3550308": [500, 300, 150, 50],
+      "3509502": [200, 80, 100, 20],
+    },
+  },
+} as unknown as Dados;
+
+const tipos = ordenarTipos(dados.meta.tipos);
+
+describe("hashPesquisaMunicipio", () => {
+  it("gera #/pesquisa pré-filtrada para o município", () => {
+    expect(hashPesquisaMunicipio("3550308")).toBe(
+      "#/pesquisa?local=municipio%3A3550308",
+    );
+  });
+
+  it("ignora código inválido", () => {
+    expect(hashPesquisaMunicipio("abc")).toBe("#/pesquisa");
+  });
+});
+
+describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
+  it("breadcrumb Brasil → Região → Estado → Município", () => {
+    const html = htmlBreadcrumbMunicipio(dados, "3550308");
+    expect(html).toContain('aria-label="Você está em"');
+    expect(html).toContain('href="#/brasil"');
+    expect(html).toContain(">Brasil<");
+    expect(html).toContain("Sudeste");
+    expect(html).toContain("São Paulo (SP)");
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain(">São Paulo</a>");
+    expect(html.indexOf("Brasil")).toBeLessThan(html.indexOf("Sudeste"));
+    expect(html.indexOf("Sudeste")).toBeLessThan(html.indexOf("(SP)"));
+  });
+
+  it("KPIs: frota, por mil, posições e tipo predominante", () => {
+    const html = htmlKpisMunicipio(dados, "3550308", tipos);
+    expect(html).toContain("Frota total");
+    expect(html).toContain("500");
+    expect(html).toContain("Veículos por 1.000 hab.");
+    expect(html).toContain("Posição no Estado");
+    expect(html).toContain("Posição no Brasil");
+    expect(html).toContain("Tipo predominante");
+    expect(html).toContain("Automóvel");
+  });
+
+  it("tipo predominante escolhe a maior frota (exceto TOTAL)", () => {
+    expect(tipoPredominanteMunicipio(dados, "3509502", tipos)).toEqual({
+      coluna: "MOTOCICLETA",
+      rotulo: "Motocicleta",
+      qtd: 100,
+    });
+  });
+
+  it("ações rápidas: mapa, pesquisa, comparar e copiar resumo", () => {
+    vi.stubGlobal("window", {
+      location: { pathname: "/quantos-carros/", search: "", hash: "" },
+    });
+    const html = htmlAcoesRapidasMunicipio("3550308");
+    expect(html).toContain("Ver no mapa");
+    expect(html).toContain("municipio=3550308");
+    expect(html).toContain("Pesquisar nesta cidade");
+    expect(html).toContain("#/pesquisa?local=municipio%3A3550308");
+    expect(html).toContain("Comparar");
+    expect(html).toContain("#/comparar?cidades=3550308");
+    expect(html).toContain("data-copiar-resumo");
+    expect(html).toContain("Copiar resumo");
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("navegação rápida por seções", () => {
+  it("lista as seções esperadas em português", () => {
+    expect(SECOES_NAV_MUNICIPIO.map((s) => s.rotulo)).toEqual([
+      "Visão geral",
+      "Tipos",
+      "Cor e combustível",
+      "Ano e potência",
+      "Marcas e modelos",
+      "Evolução",
+      "Parecidas",
+    ]);
+  });
+
+  it("renderiza botões (não âncoras href=#) para não alterar o hash SPA", () => {
+    const html = htmlNavSecoesMunicipio();
+    expect(html).toContain('aria-label="Seções desta página"');
+    expect(html).toContain('data-mun-secao="mun-visao"');
+    expect(html).toContain('data-mun-secao="mun-tipos"');
+    expect(html).toContain('data-mun-secao="mun-cor-combustivel"');
+    expect(html).toContain('data-mun-secao="mun-ano-potencia"');
+    expect(html).toContain('data-mun-secao="mun-marcas"');
+    expect(html).toContain('data-mun-secao="mun-evolucao"');
+    expect(html).toContain('data-mun-secao="mun-parecidas"');
+    expect(html).not.toMatch(/href\s*=\s*["']#mun-/);
+    expect(html).toContain('type="button"');
+  });
+
+  it("rolarParaSecaoMunicipio usa scrollIntoView e não muda location.hash", () => {
+    const hashAntes = "#/municipio/3550308-sao-paulo";
+    const loc = { pathname: "/", search: "", hash: hashAntes };
+    vi.stubGlobal("window", { location: loc });
+    const scrollIntoView = vi.fn();
+    const alvo = {
+      id: "mun-tipos",
+      scrollIntoView,
+    } as unknown as HTMLElement;
+    const container = {
+      querySelector: (sel: string) => (sel === "#mun-tipos" ? alvo : null),
+    } as unknown as ParentNode;
+
+    expect(rolarParaSecaoMunicipio(container, "mun-tipos", false)).toBe(true);
+    expect(scrollIntoView).toHaveBeenCalledWith(
+      opcoesScrollSecaoMunicipio(false),
+    );
+    expect(loc.hash).toBe(hashAntes);
+
+    expect(rolarParaSecaoMunicipio(container, "mun-tipos", true)).toBe(true);
+    expect(scrollIntoView).toHaveBeenLastCalledWith(
+      opcoesScrollSecaoMunicipio(true),
+    );
+    expect(opcoesScrollSecaoMunicipio(true).behavior).toBe("auto");
+    expect(opcoesScrollSecaoMunicipio(false).behavior).toBe("smooth");
+    expect(loc.hash).toBe(hashAntes);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("placeholders assíncronos e ?com_modelo=1", () => {
+  it("placeholders usam skeleton e ids das seções", () => {
+    expect(secaoDimensoesPlaceholder("3550308")).toContain(
+      'id="mun-cor-combustivel"',
+    );
+    expect(secaoDimensoesPlaceholder("3550308")).toContain("esqueleto");
+    expect(secaoAnosPlaceholder("3550308")).toContain('id="mun-ano-potencia"');
+    expect(secaoAnosPlaceholder("3550308")).toContain("esqueleto");
+    expect(secaoMarcasModelosPlaceholder("3550308")).toContain(
+      'id="mun-marcas"',
+    );
+    expect(secaoMarcasModelosPlaceholder("3550308")).toContain("esqueleto");
+    expect(secaoEvolucaoPlaceholder("3550308")).toContain('id="mun-evolucao"');
+    expect(secaoEvolucaoPlaceholder("3550308")).toContain("esqueleto");
+  });
+
+  it("preserva ?com_modelo=1 na rota e no hash de marcas/modelos", () => {
+    const hash = "#/municipio/3550308-sao-paulo?com_modelo=1";
+    expect(ehRotaMunicipioMm(hash)).toBe(true);
+    expect(lerComModeloDoHash(hash)).toBe(true);
+    expect(
+      hashMmMun(
+        { qMarcas: "vw", qModelos: "" },
+        hash,
+        "#/municipio/3550308-sao-paulo",
+      ),
+    ).toBe("#/municipio/3550308-sao-paulo?com_modelo=1&q_marcas=vw");
+  });
+});
