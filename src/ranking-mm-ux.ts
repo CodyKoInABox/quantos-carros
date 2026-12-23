@@ -10,9 +10,12 @@ import {
   larguraBarraRanking,
 } from "./comparar-ranking-ux";
 import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
+import { linkMapaFoco } from "./foco-mapa";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
+import { linkMapa } from "./link-mapa";
 import type { IndiceMM } from "./mm";
+import { ESTADO_PESQUISA_PADRAO, hashPesquisa } from "./pesquisa";
 import { HASH_EXCLUSIVOS, HASH_PESQUISA } from "./rotas";
 
 export {
@@ -64,7 +67,11 @@ export function kpisCatalogoMM(
   };
 }
 
-/** Grade de KPIs do hero do catálogo. */
+/**
+ * Grade legada de 3 KPIs do índice (marcas / modelos / frota).
+ * Mantida para testes e consumidores externos; a página `#/ranking`
+ * usa a fileira única de 4 KPIs em `secaoResumo` + subtítulo discreto.
+ */
 export function htmlKpisCatalogoMM(k: KpisCatalogoMM): string {
   const frotaSub = k.comModelo
     ? k.frotaIgnorada > 0
@@ -81,23 +88,71 @@ export function htmlKpisCatalogoMM(k: KpisCatalogoMM): string {
   );
 }
 
+/** Subtítulo discreto: `2.235 marcas · 9.433 modelos`. */
+export function textoSubtituloCatalogoMM(
+  k: Pick<KpisCatalogoMM, "marcas" | "modelos">,
+): string {
+  return `${formatarInteiro(k.marcas)} marcas · ${formatarInteiro(k.modelos)} modelos`;
+}
+
 /** Hash canônico do duelo de modelos (nome de produto “Duelo”). */
 export const HASH_DUELO_MODELOS = "#/comparar/modelos";
 
+/** `#/pesquisa` espelhando o recorte geográfico do catálogo. */
+export function hrefPesquisaCatalogoMM(uf: string | null): string {
+  if (uf) {
+    return hashPesquisa({
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: uf.toUpperCase() },
+    });
+  }
+  return hashPesquisa({ ...ESTADO_PESQUISA_PADRAO });
+}
+
+/** Mapa com foco no Brasil ou na UF do catálogo. */
+export function hrefMapaCatalogoMM(uf: string | null): string {
+  return uf ? linkMapaFoco({ tipo: "uf", uf: uf.toUpperCase() }) : linkMapa();
+}
+
 /**
- * Ações rápidas do catálogo: Exclusivos, Duelo de Modelos e Pesquisa.
- * Usa as rotas reais (`#/exclusivos`, `#/comparar/modelos`, `#/pesquisa`).
+ * Única ação primária do catálogo: "Abrir na Pesquisa".
+ * Exclusivos / Duelo / mapa vão para "Mais ações".
+ */
+export function htmlAcaoPrimariaCatalogoMM(
+  hrefPesquisa: string = HASH_PESQUISA,
+): string {
+  return (
+    `<a class="mun-acao mun-acao-destaque rm-acao-primaria" href="${esc(hrefPesquisa)}">` +
+    `Abrir na Pesquisa</a>`
+  );
+}
+
+/**
+ * Ações rápidas do catálogo — só o botão primário (sem empilhar Exclusivos /
+ * Duelo / "Abrir recorte" ao lado).
  */
 export function htmlAcoesRapidasCatalogoMM(
   hrefPesquisa: string = HASH_PESQUISA,
-  hrefDuelo: string = HASH_DUELO_MODELOS,
 ): string {
   return (
     `<div class="mun-acoes-rapidas cat-mm-acoes" role="group" aria-label="Ações rápidas do catálogo">` +
-    `<a class="mun-acao" href="${esc(HASH_EXCLUSIVOS)}">Exclusivos</a>` +
-    `<a class="mun-acao" href="${esc(hrefDuelo)}">Duelo de Modelos</a>` +
-    `<a class="mun-acao mun-acao-destaque" href="${esc(hrefPesquisa)}">Abrir na Pesquisa</a>` +
+    htmlAcaoPrimariaCatalogoMM(hrefPesquisa) +
     `</div>`
+  );
+}
+
+/**
+ * Itens secundários do catálogo para o menu "Mais ações"
+ * (Exclusivos, Duelo, Ver no mapa).
+ */
+export function htmlItensSecundariosCatalogoMM(
+  uf: string | null,
+  hrefDuelo: string = HASH_DUELO_MODELOS,
+): string {
+  return (
+    `<a class="rm-mais-acoes-item" href="${esc(HASH_EXCLUSIVOS)}">Exclusivos</a>` +
+    `<a class="rm-mais-acoes-item" href="${esc(hrefDuelo)}">Duelo de Modelos</a>` +
+    `<a class="rm-mais-acoes-item" href="${esc(hrefMapaCatalogoMM(uf))}">Ver no mapa</a>`
   );
 }
 

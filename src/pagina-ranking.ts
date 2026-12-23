@@ -1,5 +1,7 @@
 /** Rankings de marcas e modelos: Brasil (#/ranking) e cada UF (#/ranking/sp). */
 
+import "./ranking-moderno.css";
+
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { ligarErroRede, markupErroRede, mostrarErroRede } from "./erro-rede";
@@ -45,11 +47,12 @@ import {
   linkCompararTopMM,
 } from "./ranking-mm";
 import type { ItemRankingMM } from "./ranking-mm";
-import { htmlAcoesRapidasRankingResumo } from "./comparar-ranking-ux";
 import {
-  htmlAcoesRapidasCatalogoMM,
-  htmlKpisCatalogoMM,
+  htmlAcaoPrimariaCatalogoMM,
+  htmlItensSecundariosCatalogoMM,
+  hrefPesquisaCatalogoMM,
   kpisCatalogoMM,
+  textoSubtituloCatalogoMM,
 } from "./ranking-mm-ux";
 import { lerComModeloDoHash } from "./dados-mm";
 
@@ -96,13 +99,13 @@ function linkMarca(ind: IndiceMM, id: number): string {
       : m.grupo === "maquina"
         ? ' <span class="tag">máquinas</span>'
         : "";
-  return `<a href="${hashMarca(m.slug)}">${esc(m.nome)}</a>${tag}`;
+  return `<a class="rm-link" href="${hashMarca(m.slug)}">${esc(m.nome)}</a>${tag}`;
 }
 
 function linkModelo(ind: IndiceMM, id: number): string {
   const m = ind.modelos[id]!;
   const marca = ind.marcas[m.marca]!;
-  return `<a href="${hashModelo(marca.slug, m.slug)}">${esc(`${marca.nome} ${m.nome}`)}</a>`;
+  return `<a class="rm-link" href="${hashModelo(marca.slug, m.slug)}">${esc(`${marca.nome} ${m.nome}`)}</a>`;
 }
 
 /** Link do modelo com espaço para a miniatura da foto (só nas tabelas de modelos). */
@@ -176,6 +179,14 @@ function secaoTop(c: Ctx, tipo: "marca" | "modelo", n: number): string {
   );
 }
 
+/** Insight do top 10 — vai para as notas recolhidas (não compete com a tabela). */
+function textoTop10Frota(c: Ctx): string {
+  const modelos = c.modelos.filter((l) => visivel(c.indice, "modelo", l.id));
+  const top10 = modelos.slice(0, 10).reduce((a, l) => a + l.qtd, 0);
+  return `Os 10 modelos mais comuns somam ${pct(top10, c.total)} da frota.`;
+}
+
+/** Fileira única de 4 KPIs (Veículos · Marca líder · Modelo líder · Idade média). */
 function secaoResumo(c: Ctx): string {
   const marcas = c.marcas.filter((l) => visivel(c.indice, "marca", l.id));
   const modelos = c.modelos.filter((l) => visivel(c.indice, "modelo", l.id));
@@ -184,7 +195,6 @@ function secaoResumo(c: Ctx): string {
   const anoRef = Number(c.indice.mes.slice(0, 4));
   const r = resumirAnos(c.lugar ? c.lugar.anos : c.indice.anos, anoRef);
   const br = resumirAnos(c.indice.anos, anoRef);
-  const top10 = modelos.slice(0, 10).reduce((a, l) => a + l.qtd, 0);
   const itens: [string, string, string][] = [
     [
       "Veículos",
@@ -192,12 +202,12 @@ function secaoResumo(c: Ctx): string {
       `${porMil(c.total, c.populacao)} por 1.000 hab.`,
     ],
     [
-      "Marca mais comum",
+      "Marca líder",
       m0 ? linkMarca(c.indice, m0.id) : "–",
       m0 ? `${pct(m0.qtd, c.total)} da frota` : "",
     ],
     [
-      "Modelo mais comum",
+      "Modelo líder",
       mo0 ? linkModelo(c.indice, mo0.id) : "–",
       mo0 ? `${pct(mo0.qtd, c.total)} da frota` : "",
     ],
@@ -210,16 +220,14 @@ function secaoResumo(c: Ctx): string {
     ],
   ];
   return (
-    `<dl class="resumo resumo-4">` +
+    `<dl class="resumo resumo-4 rm-kpis" aria-label="Resumo do ranking">` +
     itens
       .map(
         ([dt, dd, sub]) =>
           `<div><dt>${dt}</dt><dd>${dd}<span class="sub">${sub}</span></dd></div>`,
       )
       .join("") +
-    `</dl>` +
-    `<ul class="destaques"><li>Os 10 modelos mais comuns somam ${pct(top10, c.total)} da frota.</li>` +
-    `<li>${formatarInteiro(marcas.length)} marcas e ${formatarInteiro(modelos.length)} modelos diferentes${incluirOutros ? "" : " (sem contar reboques e máquinas)"}.</li></ul>`
+    `</dl>`
   );
 }
 
@@ -258,6 +266,26 @@ function seletor(c: Ctx): string {
     `</select></label>` +
     `<label><input type="checkbox" id="ranking-outros"${incluirOutros ? " checked" : ""} /> Incluir reboques e máquinas</label>` +
     `</div>`
+  );
+}
+
+/** Lugar + checkbox numa linha compacta (primário fica no chrome). */
+function toolbarLugar(c: Ctx): string {
+  return `<div class="rm-toolbar-lugar">${seletor(c)}</div>`;
+}
+
+/** Notas e insights fora da primeira dobra (details recolhido). */
+function notasCatalogo(c: Ctx): string {
+  return (
+    `<details class="rm-notas-colunas">` +
+    `<summary>Notas sobre as colunas</summary>` +
+    `<div class="rm-notas-colunas-corpo">` +
+    `<p>${esc(textoTop10Frota(c))}</p>` +
+    (incluirOutros
+      ? ""
+      : `<p>Contagens de marcas e modelos não incluem reboques e máquinas (use a opção acima para incluí-los).</p>`) +
+    `<p>"vs. Brasil" compara a participação no estado com a participação no país.</p>` +
+    `</div></details>`
   );
 }
 
@@ -378,21 +406,39 @@ export async function renderizarRanking(
   const ativoAntes = container.ownerDocument.activeElement;
   let focoId =
     ativoAntes && container.contains(ativoAntes) ? ativoAntes.id : "";
-  const maisAcoes = () =>
+  const maisAcoes = (ufAtual: string | null = null) =>
     htmlMaisAcoesRanking({
       idSufixo: "mm",
       itensHtml:
+        htmlItensSecundariosCatalogoMM(ufAtual) +
         `<a class="rm-mais-acoes-item" href="${esc(HASH_DESTAQUES)}">Destaques e recordes</a>` +
         botaoCopiarLink() +
         botaoCopiarResumo() +
         botaoBaixarCartao() +
         botaoImprimir(),
     });
-  const chromeTopo = (titulo: string, sub?: string) =>
+  /** Primário + Mais ações na mesma linha do chrome (máx. 1 botão azul). */
+  const acoesChrome = (
+    ufAtual: string | null = null,
+    hrefPesquisa: string | null = null,
+  ) => {
+    const primaria = hrefPesquisa
+      ? htmlAcaoPrimariaCatalogoMM(hrefPesquisa)
+      : "";
+    return (
+      `<div class="rm-chrome-acoes">` + primaria + maisAcoes(ufAtual) + `</div>`
+    );
+  };
+  const chromeTopo = (
+    titulo: string,
+    sub?: string,
+    ufAtual: string | null = null,
+    hrefPesquisa: string | null = null,
+  ) =>
     htmlTopoRanking({
       titulo,
       subtitulo: sub,
-      maisAcoesHtml: maisAcoes(),
+      maisAcoesHtml: acoesChrome(ufAtual, hrefPesquisa),
     });
   container.innerHTML = `${chromeTopo("Rankings")}${renderizarSkeletonPagina({ kpis: 0, linhas: 10 })}`;
   // Visão geral / carregamento: sem cartão até a tabela explorável montar.
@@ -483,30 +529,35 @@ export async function renderizarRanking(
           : estadoMM.tipo === "modelos"
             ? `Ranking de modelos – ${esc(nomeLugar(c))}`
             : `Catálogo de Marcas e Modelos – ${esc(nomeLugar(c))}`;
+      const subCatalogo = explorando
+        ? ""
+        : `<span class="rm-sub-catalogo">${esc(textoSubtituloCatalogoMM(kpis))}</span> · `;
       const subMeta =
+        subCatalogo +
         `RENAVAM, ${esc(formatarMes(indice.mes))} · veículos com município informado` +
         (c.uf
-          ? ` · <a href="${esc(hashEstado(c.uf))}">Página de ${esc(c.dados.meta.ufs[c.uf] ?? c.uf)}</a>`
+          ? ` · <a class="rm-link" href="${esc(hashEstado(c.uf))}">Página de ${esc(c.dados.meta.ufs[c.uf] ?? c.uf)}</a>`
           : "");
+      const hrefPesquisa = explorando ? null : hrefPesquisaCatalogoMM(c.uf);
+      // Visão geral: 4 KPIs + 1 primário no chrome; abas/tabela na 1ª dobra.
       // Ao explorar Marcas/Modelos: chrome enxuto + tabela (sem parede de KPIs).
       container.innerHTML =
-        chromeTopo(tituloExplorar, subMeta) +
+        chromeTopo(tituloExplorar, subMeta, c.uf, hrefPesquisa) +
         (explorando
           ? ""
-          : `<div class="cat-mm-hero rm-catalogo-resumo">` +
-            htmlKpisCatalogoMM(kpis) +
-            htmlAcoesRapidasCatalogoMM() +
-            htmlAcoesRapidasRankingResumo(c.uf) +
-            `</div>` +
-            (c.uf ? "" : linksRegioes()) +
-            seletor(c) +
-            secaoResumo(c)) +
+          : `<div class="rm-moderno rm-catalogo-resumo">` +
+            toolbarLugar(c) +
+            secaoResumo(c) +
+            `</div>`) +
         `<div id="rmm-encaixe"></div>` +
         (explorando
           ? ""
-          : secaoTop(c, "marca", 20) + secaoTop(c, "modelo", 30)) +
-        (explorando ? "" : secaoPorEstado(c)) +
-        `<p class="nota">"vs. Brasil" compara a participação no estado com a participação no país. Fonte: <a href="${esc(indice.fonte.pagina)}" rel="noopener">RENAVAM – SENATRAN</a>.</p>`;
+          : secaoTop(c, "marca", 20) +
+            secaoTop(c, "modelo", 30) +
+            secaoPorEstado(c) +
+            (c.uf ? "" : linksRegioes()) +
+            notasCatalogo(c)) +
+        `<p class="nota">Fonte: <a class="rm-link" href="${esc(indice.fonte.pagina)}" rel="noopener">RENAVAM – SENATRAN</a>.</p>`;
       // Desliga até a vista explorável sincronizar o cache (ou ficar na visão geral).
       for (const botao of container.querySelectorAll<HTMLButtonElement>(
         "[data-baixar-cartao], [data-copiar-cartao]",

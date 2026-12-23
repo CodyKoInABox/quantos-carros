@@ -583,10 +583,13 @@ describe("preservação de foco e wiring das páginas", () => {
     expect(est).toContain("htmlAcoesRapidasRanking");
 
     const resumo = ler("./pagina-ranking.ts");
-    expect(resumo).toContain("htmlAcoesRapidasRankingResumo");
-    expect(resumo).toContain("htmlKpisCatalogoMM");
-    expect(resumo).toContain("htmlAcoesRapidasCatalogoMM");
+    expect(resumo).toContain("htmlAcaoPrimariaCatalogoMM");
+    expect(resumo).toContain("htmlItensSecundariosCatalogoMM");
+    expect(resumo).toContain("textoSubtituloCatalogoMM");
+    expect(resumo).toContain('import "./ranking-moderno.css"');
     expect(resumo).toContain("Catálogo de Marcas e Modelos");
+    expect(resumo).not.toContain("htmlAcoesRapidasRankingResumo");
+    expect(resumo).not.toContain("htmlKpisCatalogoMM");
     expect(resumo).toMatch(
       /\.querySelector<HTMLElement>\("#" \+ focoId\)\s*\?\.focus\(/,
     );

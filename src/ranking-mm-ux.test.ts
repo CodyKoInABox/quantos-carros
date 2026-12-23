@@ -4,15 +4,20 @@ import { decodificarIndice } from "./mm";
 import {
   HASH_DUELO_MODELOS,
   botaoLimparFiltroRanking,
+  htmlAcaoPrimariaCatalogoMM,
   htmlAcoesRapidasCatalogoMM,
   htmlCabecalhoLinhaRankingMM,
   htmlCelulaQtdRankingMM,
   htmlChipsFiltroCatalogoMM,
+  htmlItensSecundariosCatalogoMM,
   htmlKpisCatalogoMM,
   htmlPosicaoOficialRanking,
+  hrefMapaCatalogoMM,
+  hrefPesquisaCatalogoMM,
   kpisCatalogoMM,
   larguraBarraRanking,
   maxQtdRankingMM,
+  textoSubtituloCatalogoMM,
 } from "./ranking-mm-ux";
 import {
   ESTADO_MM_PADRAO,
@@ -62,13 +67,43 @@ describe("kpisCatalogoMM", () => {
 });
 
 describe("ações e filtros do catálogo", () => {
-  it("atalhos apontam para exclusivos, duelo e pesquisa", () => {
-    const html = htmlAcoesRapidasCatalogoMM();
-    expect(html).toContain("#/exclusivos");
-    expect(html).toContain(HASH_DUELO_MODELOS);
-    expect(html).toContain("#/pesquisa");
-    expect(html).toContain("Duelo de Modelos");
-    expect(html).toContain("Exclusivos");
+  it("ação primária única e secundárias no menu Mais ações", () => {
+    const primaria = htmlAcaoPrimariaCatalogoMM();
+    expect(primaria).toContain("#/pesquisa");
+    expect(primaria).toContain("Abrir na Pesquisa");
+    expect(primaria).toContain("rm-acao-primaria");
+    expect(primaria).not.toContain("Abrir recorte");
+    expect(primaria).not.toContain("Exclusivos");
+
+    const rapidas = htmlAcoesRapidasCatalogoMM();
+    expect(rapidas).toContain("Abrir na Pesquisa");
+    expect(rapidas).not.toContain("Exclusivos");
+    expect(rapidas).not.toContain("Duelo de Modelos");
+    expect(rapidas).not.toContain("Abrir recorte");
+
+    const g = globalThis as {
+      window?: { location: { pathname: string; search: string; hash: string } };
+    };
+    const prev = g.window;
+    g.window = {
+      location: { pathname: "/quantos-carros/", search: "", hash: "#/ranking" },
+    };
+    try {
+      const secundarias = htmlItensSecundariosCatalogoMM(null);
+      expect(secundarias).toContain("#/exclusivos");
+      expect(secundarias).toContain(HASH_DUELO_MODELOS);
+      expect(secundarias).toContain("Duelo de Modelos");
+      expect(secundarias).toContain("Exclusivos");
+      expect(secundarias).toContain("Ver no mapa");
+      expect(hrefPesquisaCatalogoMM("SP")).toContain("local=uf%3Asp");
+      expect(hrefMapaCatalogoMM(null)).toBeTruthy();
+      expect(textoSubtituloCatalogoMM({ marcas: 2235, modelos: 9433 })).toBe(
+        "2.235 marcas · 9.433 modelos",
+      );
+    } finally {
+      if (prev === undefined) delete g.window;
+      else g.window = prev;
+    }
     expect(HASH_DUELO_MODELOS).toBe("#/comparar/modelos");
   });
 

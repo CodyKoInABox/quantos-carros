@@ -1,0 +1,420 @@
+/**
+ * Limpeza visual de `#/ranking` (Catálogo / Rankings MM): KPIs únicos,
+ * uma ação primária, links sem azul cru, notas recolhidas e tabela
+ * acima da dobra. Importado só pelo chunk da página — não editar style.css.
+ */
+
+/* —— Links: sem sublinhado azul padrão do navegador —— */
+a.rm-link,
+a.rm-link:link,
+a.rm-link:visited,
+.rm-chrome .rm-chrome-voltar a[data-voltar],
+.rm-chrome .rm-chrome-voltar a[data-voltar]:link,
+.rm-chrome .rm-chrome-voltar a[data-voltar]:visited,
+.rm-chrome .municipio-sub a,
+.rm-chrome .municipio-sub a:link,
+.rm-chrome .municipio-sub a:visited,
+.rm-notas-colunas a,
+.rm-notas-colunas a:link,
+.rm-notas-colunas a:visited {
+  color: var(--cor-texto);
+  text-decoration: none;
+  border-radius: var(--raio-sm, 6px);
+}
+
+a.rm-link:hover,
+a.rm-link:focus-visible,
+.rm-chrome .rm-chrome-voltar a[data-voltar]:hover,
+.rm-chrome .rm-chrome-voltar a[data-voltar]:focus-visible,
+.rm-chrome .municipio-sub a:hover,
+.rm-chrome .municipio-sub a:focus-visible,
+.rm-notas-colunas a:hover,
+.rm-notas-colunas a:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+a.rm-link:focus-visible,
+.rm-chrome .rm-chrome-voltar a[data-voltar]:focus-visible,
+.rm-chrome .municipio-sub a:focus-visible,
+.rm-notas-colunas a:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+}
+
+.rm-chrome .rm-chrome-voltar a[data-voltar],
+.rm-chrome .rm-chrome-voltar a[data-voltar]:link,
+.rm-chrome .rm-chrome-voltar a[data-voltar]:visited {
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+}
+
+html[data-tema="escuro"] a.rm-link:hover,
+html[data-tema="escuro"] .rm-chrome .rm-chrome-voltar a[data-voltar]:hover,
+html[data-tema="escuro"] .rm-chrome .municipio-sub a:hover,
+html[data-tema="escuro"] .rm-notas-colunas a:hover {
+  color: var(--cor-link-hover);
+}
+
+/*
+ * Primário: vence `a { color: var(--cor-link) }` do design-system
+ * (azul sobre azul). Texto sempre em contraste com o fundo do acento.
+ */
+a.rm-acao-primaria.mun-acao-destaque,
+a.rm-acao-primaria.mun-acao-destaque:link,
+a.rm-acao-primaria.mun-acao-destaque:visited,
+a.rm-acao-primaria.mun-acao-destaque:hover,
+a.rm-acao-primaria.mun-acao-destaque:focus-visible {
+  color: var(--cor-sobre-acento, #ffffff);
+  text-decoration: none;
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+}
+
+a.rm-acao-primaria.mun-acao-destaque:hover,
+a.rm-acao-primaria.mun-acao-destaque:focus-visible {
+  background: var(--cor-link-hover);
+  border-color: var(--cor-link-hover);
+  color: var(--cor-sobre-acento, #ffffff);
+}
+
+/* —— Cabeçalho compacto —— */
+.rm-chrome .municipio-cabecalho {
+  margin-bottom: 0.35rem;
+}
+
+.rm-chrome .municipio-titulo {
+  margin: 0;
+  line-height: 1.2;
+}
+
+.rm-chrome .municipio-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.88rem;
+  color: var(--cor-texto-suave);
+  line-height: 1.35;
+}
+
+.rm-sub-catalogo {
+  font-weight: 600;
+  color: var(--cor-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Primário + Mais ações na mesma linha do chrome */
+.rm-chrome-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem 0.55rem;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.rm-chrome-acoes .rm-acao-primaria {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.rm-chrome-acoes .rm-mais-acoes {
+  flex: 0 0 auto;
+}
+
+/* —— Toolbar: lugar + checkbox —— */
+.rm-toolbar-lugar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  margin: 0.25rem 0 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rm-toolbar-lugar .ranking-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.85rem;
+  margin: 0;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+/* —— KPIs: uma fileira limpa de 4 —— */
+.rm-moderno .rm-kpis {
+  margin: 0.25rem 0 0.55rem;
+  gap: 0.55rem;
+}
+
+.rm-moderno .rm-kpis > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 4.75rem;
+  box-sizing: border-box;
+  padding: 0.55rem 0.65rem;
+  background: var(--ds-card-bg, var(--cor-superficie));
+  border: 1px solid var(--ds-card-borda, var(--cor-borda));
+  border-radius: var(--raio-md, 10px);
+  box-shadow: var(--ds-card-sombra, var(--sombra-suave));
+}
+
+.rm-moderno .rm-kpis dt {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave);
+}
+
+.rm-moderno .rm-kpis dd {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  margin: 0.2rem 0 0;
+  min-width: 0;
+  font-size: 1.28rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.rm-moderno .rm-kpis .sub {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.76rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* —— Notas metodológicas recolhidas (abaixo da tabela) —— */
+.rm-notas-colunas {
+  margin: 0.45rem 0 0.25rem;
+  max-width: 42rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md, 10px);
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.rm-notas-colunas > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.35rem 0.65rem;
+  font-weight: 600;
+  color: var(--cor-texto);
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  touch-action: manipulation;
+}
+
+.rm-notas-colunas > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rm-notas-colunas > summary::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: 0.4rem;
+  color: var(--cor-texto-suave);
+  transition: transform 0.15s ease;
+}
+
+.rm-notas-colunas[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.rm-notas-colunas-corpo {
+  padding: 0 0.75rem 0.65rem;
+  margin: 0;
+}
+
+.rm-notas-colunas-corpo p {
+  margin: 0 0 0.45rem;
+}
+
+.rm-notas-colunas-corpo p:last-child {
+  margin-bottom: 0;
+}
+
+/* —— Explorador: barra logo acima do corpo —— */
+.rmm > .rm-barra {
+  margin-bottom: 0.45rem;
+}
+
+.rmm > .rmm-corpo {
+  margin-top: 0.15rem;
+}
+
+/* —— Abas do explorador: compactas e roláveis no mobile —— */
+.rmm > .rm-barra > .abas-ranking-segmento {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  flex-wrap: nowrap;
+}
+
+.rmm > .rm-barra > .abas-ranking-segmento .aba-ranking {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0.35rem 0.65rem;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+/* —— Mobile (360×800) —— */
+@media (max-width: 600px) {
+  .rm-chrome-topo {
+    align-items: flex-start;
+  }
+
+  .rm-chrome-acoes {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .rm-chrome-acoes .rm-acao-primaria,
+  .rm-chrome-acoes .rm-mais-acoes {
+    flex: 1 1 auto;
+  }
+
+  .rm-chrome-acoes .rm-mais-acoes-botao,
+  .rm-chrome-acoes .rm-acao-primaria {
+    width: 100%;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .rm-toolbar-lugar .ranking-controles {
+    flex-direction: column;
+    align-items: stretch;
+    flex: 1 1 auto;
+    width: 100%;
+    gap: 0.35rem;
+  }
+
+  .rm-moderno .rm-kpis {
+    gap: 0.4rem;
+    margin: 0.15rem 0 0.4rem;
+  }
+
+  .rm-moderno .rm-kpis > div {
+    min-height: 0;
+    padding: 0.4rem 0.5rem;
+  }
+
+  .rm-moderno .rm-kpis dd {
+    font-size: 1.1rem;
+  }
+
+  .rm-moderno .rm-kpis .sub {
+    font-size: 0.72rem;
+  }
+
+  .rmm > .rm-barra {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+
+  /* Evita que flex:1 das abas estique a altura em coluna (tabs gigantes). */
+  .rmm > .rm-barra > .abas-ranking,
+  .rmm > .rm-barra > .abas-ranking-segmento {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    align-self: stretch;
+    min-height: 0;
+    height: auto;
+  }
+
+  .rmm > .rm-barra > .abas-ranking-segmento .aba-ranking {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 40px;
+    max-height: none;
+  }
+
+  .rmm > .rm-barra-direita {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .rmm > .rm-barra-direita .rmm-busca,
+  .rmm > .rm-barra-direita .rf-busca {
+    max-width: none;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .rmm .rm-filtros,
+  .rmm .rm-filtros-botao {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 360px) {
+  .rm-chrome,
+  .rm-moderno,
+  .rm-toolbar-lugar,
+  .rm-moderno .rm-kpis,
+  .rm-chrome-acoes {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .rm-moderno .rm-kpis dd {
+    font-size: 1.02rem;
+  }
+
+  .rm-chrome .municipio-titulo {
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.rm-link,
+  .rm-chrome .rm-chrome-voltar a[data-voltar],
+  .rm-notas-colunas > summary::before {
+    transition: none;
+  }
+}
+
+@media print {
+  .rm-notas-colunas > summary {
+    display: none !important;
+  }
+
+  .rm-notas-colunas-corpo {
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  a.rm-link,
+  .rm-chrome .rm-chrome-voltar a[data-voltar] {
+    color: var(--cor-link);
+    text-decoration: underline;
+  }
+
+  .rm-chrome-acoes .rm-acao-primaria {
+    display: none;
+  }
+}
