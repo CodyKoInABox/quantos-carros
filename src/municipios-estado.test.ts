@@ -10,6 +10,7 @@ import {
 import { hashComparar } from "./comparar";
 import {
   PASSOS_MUNICIPIOS_ESTADO,
+  LIMITE_UF_BLOCOS_VISIVEL,
   atalhoCompararCapitalMunicipioEstado,
   botaoCidadeAleatoriaTabela,
   botaoSortearDueloMunicipiosTabela,
@@ -29,6 +30,7 @@ import {
   hashMunicipiosLugar,
   htmlBadgeCapitalMunicipio,
   htmlCelulaValorMunicipioEstado,
+  htmlComUfBlocosMais,
   htmlNomeMunicipioLugar,
   larguraBarraMunicipioEstado,
   lerBuscaMunicipiosLugar,
@@ -38,6 +40,7 @@ import {
   mapaPosicoesOficiaisMunicipios,
   maxLiderOrdenacaoMunicipios,
   nomeArquivoCsvMunicipiosEstado,
+  partirUfBlocosVisivel,
   ordenarMunicipiosEstado,
   pathMunicipiosLugar,
   prepararMunicipiosEstado,
@@ -689,6 +692,25 @@ describe("paginação", () => {
     );
     expect(textoContagemMunicipios(1, 1)).toBe("Mostrando 1 de 1 município");
     expect(textoContagemMunicipios(0, 0)).toBe("Nenhum município encontrado");
+  });
+});
+
+describe("divulgação progressiva uf-blocos", () => {
+  it("importa CSS e parte listas longas sob details", () => {
+    const src = readFileSync(
+      new URL("./municipios-estado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain('import "./uf-blocos-moderno.css"');
+    expect(LIMITE_UF_BLOCOS_VISIVEL).toBe(8);
+    const { visiveis, resto } = partirUfBlocosVisivel(
+      Array.from({ length: 10 }, (_, i) => i),
+    );
+    expect(visiveis).toHaveLength(8);
+    expect(resto).toHaveLength(2);
+    const html = htmlComUfBlocosMais("<ul></ul>", "<ul></ul>", "Ver mais");
+    expect(html).toContain('class="uf-blocos-mais"');
+    expect(html).toContain("<summary>Ver mais</summary>");
   });
 });
 

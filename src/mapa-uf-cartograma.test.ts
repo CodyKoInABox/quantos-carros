@@ -122,6 +122,8 @@ describe("htmlCartogramaUf", () => {
     expect(html.match(/data-cartouf-uf="/g)?.length).toBe(27);
     expect(html).toContain('data-cartouf-uf="SP"');
     expect(html).toContain("cartouf-uf--sel");
+    expect(html).toContain('aria-current="true"');
+    expect(html).toContain('aria-pressed="true"');
     expect(html).toContain("Todas as UFs");
     expect(html).toContain("Escala de intensidade");
     expect(html).toContain("cartouf-meta");
@@ -183,6 +185,9 @@ function montarDomCartouf(
       },
       setAttribute(nome: string, valor: string) {
         a.set(nome, valor);
+      },
+      removeAttribute(nome: string) {
+        a.delete(nome);
       },
       classList: {
         toggle(nome: string, on?: boolean) {
@@ -271,11 +276,16 @@ describe("ligarCartogramaUf", () => {
     expect(dom.verEstado.hidden).toBe(false);
     expect(dom.verEstado.href).toBe("#/estado/SP");
     expect(dom.verEstado.textContent).toBe("Ver SP");
+    expect(dom.botoes[0]!.getAttribute("aria-current")).toBe("true");
+    expect(dom.botoes[0]!.getAttribute("aria-pressed")).toBe("true");
+    expect(dom.botoes[1]!.getAttribute("aria-current")).toBeNull();
 
     dom.disparar(dom.botoes[0]!);
     expect(onFiltro).toHaveBeenLastCalledWith("");
     expect(ctrl.ufSelecionada()).toBe("");
     expect(dom.verEstado.hidden).toBe(true);
+    expect(dom.botoes[0]!.getAttribute("aria-current")).toBeNull();
+    expect(dom.botoes[0]!.getAttribute("aria-pressed")).toBe("false");
 
     dom.disparar(dom.botoes[1]!);
     expect(onFiltro).toHaveBeenLastCalledWith("RJ");
@@ -412,12 +422,13 @@ describe("cartograma no stylesheet isolado (toque + a11y)", () => {
     expect(texto).toMatch(/max-width:\s*430px/);
   });
 
-  it("mapa-uf-cartograma importa o CSS isolado e o moderno", () => {
+  it("mapa-uf-cartograma importa o CSS isolado, o moderno e uf-blocos", () => {
     const src = readFileSync(
       new URL("./mapa-uf-cartograma.ts", import.meta.url),
       "utf8",
     );
     expect(src).toContain('import "./cartograma-ui.css"');
     expect(src).toContain('import "./cartograma-moderno.css"');
+    expect(src).toContain('import "./uf-blocos-moderno.css"');
   });
 });

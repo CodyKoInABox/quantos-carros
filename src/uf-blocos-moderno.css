@@ -1,0 +1,462 @@
+/**
+ * Polimento tipográfico, contraste e a11y do cartograma de 27 UFs e dos
+ * blocos de municípios (estado + frota parecida).
+ * Importado por mapa-uf-cartograma / municipios-estado /
+ * municipios-parecidos-estado — não editar style.css / main.ts.
+ */
+
+/* —— Tokens locais —— */
+
+.cartouf,
+.lug-tabela-municipios,
+.lug-mun-controles,
+.uf-blocos-parecidos,
+.pp-secao.uf-blocos-parecidos {
+  --ufb-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --ufb-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --ufb-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --ufb-borda: color-mix(
+    in oklab,
+    var(--ds-card-borda, var(--cor-borda, #d0d7de)) 82%,
+    transparent
+  );
+  --ufb-gap: 0.55rem;
+  --ufb-transicao:
+    border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease,
+    box-shadow 0.14s ease, filter 0.14s ease, outline-offset 0.14s ease;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* —— Cartograma: siglas nítidas (claro) —— */
+
+.cartouf .cartouf-sigla {
+  font-weight: 780;
+  font-size: 0.84rem;
+  letter-spacing: 0.05em;
+  line-height: 1.05;
+  color: inherit;
+  text-shadow: 0 0 0.5px color-mix(in oklab, currentColor 35%, transparent);
+}
+
+.cartouf .cartouf-valor {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+  opacity: 0.94;
+}
+
+.cartouf .cartouf-uf {
+  min-height: 48px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--ufb-transicao);
+}
+
+.cartouf .cartouf-uf:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.cartouf .cartouf-uf:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--ufb-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--ufb-anel-halo);
+  filter: brightness(1.04);
+}
+
+/* UF ativa: aria-current + classe --sel */
+.cartouf .cartouf-uf--sel,
+.cartouf .cartouf-uf[aria-current="true"] {
+  z-index: 2;
+  outline: 2px solid var(--ufb-anel);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 2px var(--ufb-anel-halo);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte, #afb8c1) 80%,
+    var(--ufb-anel)
+  );
+  font-weight: 750;
+}
+
+.cartouf .cartouf-uf--sel .cartouf-sigla,
+.cartouf .cartouf-uf[aria-current="true"] .cartouf-sigla {
+  font-weight: 820;
+  letter-spacing: 0.055em;
+}
+
+.cartouf .cartouf-uf--sel:focus-visible,
+.cartouf .cartouf-uf[aria-current="true"]:focus-visible {
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--ufb-anel-halo);
+}
+
+.cartouf .cartouf-todas:focus-visible,
+.cartouf .cartouf-ver-estado:focus-visible {
+  outline: 2px solid var(--ufb-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--ufb-anel-halo);
+}
+
+.cartouf .cartouf-grade {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.cartouf .cartouf-status,
+.cartouf .cartouf-legenda-rotulo {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Escuro: siglas AA e anel legível */
+:root[data-tema="escuro"] .cartouf .cartouf-sigla,
+html[data-tema="escuro"] .cartouf .cartouf-sigla {
+  text-shadow: 0 0 0.6px color-mix(in oklab, #0f172a 40%, transparent);
+  font-weight: 800;
+}
+
+:root[data-tema="escuro"] .cartouf .cartouf-uf--sel,
+:root[data-tema="escuro"] .cartouf .cartouf-uf[aria-current="true"],
+html[data-tema="escuro"] .cartouf .cartouf-uf--sel,
+html[data-tema="escuro"] .cartouf .cartouf-uf[aria-current="true"] {
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, #0f172a 85%, transparent),
+    0 0 0 4px var(--ufb-anel);
+}
+
+/* —— Blocos de municípios (estado/região) —— */
+
+.lug-tabela-municipios {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+
+.lug-tabela-municipios thead th {
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--cor-texto-suave, #57606a);
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--ufb-borda);
+  text-align: left;
+}
+
+.lug-tabela-municipios tbody th,
+.lug-tabela-municipios tbody td {
+  padding: 0.62rem 0.65rem;
+  vertical-align: middle;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--ufb-borda) 70%, transparent);
+}
+
+.lug-tabela-municipios tbody tr:last-child th,
+.lug-tabela-municipios tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.lug-tabela-municipios .num,
+.lug-tabela-municipios .rm-valor-num,
+.lug-mun-contagem,
+.lug-mun-resumo,
+.rm-resumo-recorte.lug-mun-resumo {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.lug-mun-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.7rem;
+  margin: 0.6rem 0 0.4rem;
+}
+
+.lug-mun-controles .br-ordenar,
+.lug-mun-controles select,
+.lug-mun-controles .copiar-link,
+.lug-mun-mais,
+.uf-blocos-mais > summary {
+  min-height: 44px;
+  box-sizing: border-box;
+  border-radius: var(--ufb-raio);
+  transition: var(--ufb-transicao);
+}
+
+.lug-mun-mais,
+.uf-blocos-mais > summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0.65rem 0 0.2rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--ufb-borda);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #fff) 78%,
+    var(--cor-fundo, #f8fafc)
+  );
+  color: var(--cor-texto, #1f2328);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.lug-mun-mais:hover,
+.uf-blocos-mais > summary:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-acento, #0969da) 35%,
+    var(--ufb-borda)
+  );
+  background: var(--cor-superficie-2, #eaeef2);
+}
+
+.lug-mun-mais:focus-visible,
+.uf-blocos-mais > summary:focus-visible,
+.lug-tabela-municipios a:focus-visible,
+.lug-mun-comparar-capital:focus-visible,
+.lug-mun-controles .copiar-link:focus-visible,
+.lug-mun-controles select:focus-visible,
+.lug-mun-controles .br-ordenar:focus-visible {
+  outline: 2px solid var(--ufb-anel);
+  outline-offset: 2px;
+}
+
+.uf-blocos-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.uf-blocos-mais {
+  margin: 0.55rem 0 0;
+  min-width: 0;
+}
+
+.uf-blocos-mais-corpo {
+  margin: 0.55rem 0 0;
+  min-width: 0;
+}
+
+.lug-mun-capital {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.25rem;
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--ufb-borda);
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, #0969da) 10%,
+    var(--cor-superficie, #fff)
+  );
+  color: var(--cor-texto-suave, #57606a);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
+.lug-mun-comparar-capital {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lug-mun-comparar-capital:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+/* —— Frota parecida no estado —— */
+
+.uf-blocos-parecidos,
+.pp-secao.uf-blocos-parecidos {
+  overflow-x: clip;
+}
+
+.uf-blocos-parecidos .pp-lista,
+.pp-secao.uf-blocos-parecidos .pp-lista {
+  gap: var(--ufb-gap);
+}
+
+.uf-blocos-parecidos .pp-item,
+.pp-secao.uf-blocos-parecidos .pp-item {
+  padding: 0.9rem 1rem;
+  border-color: var(--ufb-borda);
+  border-radius: var(--ufb-raio);
+  box-shadow: none;
+}
+
+.uf-blocos-parecidos .pp-frota-rotulo,
+.uf-blocos-parecidos .pp-delta,
+.uf-blocos-parecidos .pp-metas dd,
+.pp-secao.uf-blocos-parecidos .pp-frota-rotulo,
+.pp-secao.uf-blocos-parecidos .pp-delta,
+.pp-secao.uf-blocos-parecidos .pp-metas dd {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.uf-blocos-parecidos .pp-comparar:focus-visible,
+.uf-blocos-parecidos .pp-nome:focus-visible,
+.uf-blocos-parecidos .pp-botao-top2:focus-visible,
+.pp-secao.uf-blocos-parecidos .pp-comparar:focus-visible,
+.pp-secao.uf-blocos-parecidos .pp-nome:focus-visible,
+.pp-secao.uf-blocos-parecidos .pp-botao-top2:focus-visible {
+  outline: 2px solid var(--ufb-anel);
+  outline-offset: 2px;
+}
+
+/* —— Tema escuro (blocos) —— */
+
+:root[data-tema="escuro"] .lug-mun-mais,
+:root[data-tema="escuro"] .uf-blocos-mais > summary,
+html[data-tema="escuro"] .lug-mun-mais,
+html[data-tema="escuro"] .uf-blocos-mais > summary {
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 78%,
+    var(--cor-fundo, #0f172a)
+  );
+  color: var(--cor-texto, #e2e8f0);
+  border-color: color-mix(in oklab, rgba(255, 255, 255, 0.14) 90%, transparent);
+}
+
+:root[data-tema="escuro"] .lug-mun-capital,
+html[data-tema="escuro"] .lug-mun-capital {
+  background: color-mix(
+    in oklab,
+    var(--cor-acento, #60a5fa) 16%,
+    var(--cor-superficie, #1e293b)
+  );
+  border-color: color-mix(in oklab, rgba(255, 255, 255, 0.16) 90%, transparent);
+  color: var(--cor-texto-suave, #a3b1c2);
+}
+
+:root[data-tema="escuro"] .lug-tabela-municipios thead th,
+html[data-tema="escuro"] .lug-tabela-municipios thead th {
+  color: var(--cor-texto-suave, #a3b1c2);
+}
+
+/* —— Mobile ~360px: sem overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .cartouf {
+    --ufb-gap: 0.28rem;
+  }
+
+  .cartouf .cartouf-grade {
+    max-width: none;
+    width: 100%;
+    overflow-x: clip;
+  }
+
+  .cartouf .cartouf-uf {
+    min-height: 44px;
+    padding: 0.16rem 0.04rem;
+  }
+
+  .cartouf .cartouf-sigla {
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+  }
+
+  .cartouf .cartouf-valor {
+    font-size: 0.58rem;
+  }
+
+  .lug-mun-controles,
+  .lug-tabela-municipios,
+  .uf-blocos-parecidos,
+  .pp-secao.uf-blocos-parecidos {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .lug-tabela-municipios tbody th,
+  .lug-tabela-municipios tbody td {
+    padding: 0.5rem 0.4rem;
+  }
+
+  .lug-mun-comparar-capital {
+    display: inline-block;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .lug-mun-mais,
+  .uf-blocos-mais > summary {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cartouf .cartouf-uf,
+  .cartouf .cartouf-todas,
+  .cartouf .cartouf-ver-estado,
+  .lug-mun-mais,
+  .uf-blocos-mais > summary,
+  .lug-mun-controles .br-ordenar,
+  .lug-mun-controles .copiar-link,
+  .uf-blocos-parecidos .pp-item,
+  .pp-secao.uf-blocos-parecidos .pp-item {
+    transition: none;
+  }
+}
+
+@media print {
+  .cartouf .cartouf-todas,
+  .cartouf .cartouf-ver-estado,
+  .cartouf .cartouf-duelo,
+  .lug-mun-controles,
+  .lug-mun-mais,
+  .lug-mun-comparar-capital,
+  .uf-blocos-mais > summary,
+  .uf-blocos-parecidos .pp-comparar,
+  .uf-blocos-parecidos .pp-botao-top2,
+  .pp-secao.uf-blocos-parecidos .pp-comparar,
+  .pp-secao.uf-blocos-parecidos .pp-botao-top2 {
+    display: none !important;
+  }
+
+  .uf-blocos-mais {
+    display: contents;
+  }
+
+  .uf-blocos-mais-corpo {
+    display: block !important;
+  }
+
+  .cartouf .cartouf-uf,
+  .lug-tabela-municipios,
+  .uf-blocos-parecidos .pp-item,
+  .pp-secao.uf-blocos-parecidos .pp-item {
+    break-inside: avoid;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+
+  .cartouf .cartouf-uf--sel,
+  .cartouf .cartouf-uf[aria-current="true"] {
+    outline: 1.5px solid #1e293b !important;
+    outline-offset: 0 !important;
+  }
+
+  .cartouf .cartouf-uf,
+  .lug-mun-capital {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

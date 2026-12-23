@@ -18,11 +18,14 @@ describe("cartograma-moderno.css", () => {
   it("mapa-uf-cartograma importa o CSS moderno após o isolado", () => {
     expect(modulo).toContain('import "./cartograma-ui.css"');
     expect(modulo).toContain('import "./cartograma-moderno.css"');
+    expect(modulo).toContain('import "./uf-blocos-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
     expect(modulo).not.toContain('import "./main.ts"');
     const ui = modulo.indexOf('import "./cartograma-ui.css"');
     const moderno = modulo.indexOf('import "./cartograma-moderno.css"');
+    const blocos = modulo.indexOf('import "./uf-blocos-moderno.css"');
     expect(moderno).toBeGreaterThan(ui);
+    expect(blocos).toBeGreaterThan(moderno);
   });
 
   it("tiles, foco, tipografia tabular e contraste claro/escuro", () => {
