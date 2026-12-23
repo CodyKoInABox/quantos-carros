@@ -86,14 +86,16 @@ describe("atalho modelos líderes no HTML do comparador de marcas", () => {
     const vw = indice.marcas.find((m) => m.slug === "volkswagen")!;
     const lFiat = topModelosDaMarcaComparar(indice, fiat.id, 1, true)[0]!;
     const lVw = topModelosDaMarcaComparar(indice, vw.id, 1, true)[0]!;
-    expect(h).toContain('class="cmp-escalonar"');
+    expect(h).toContain('class="cmp-escalonar cmp-ux-escalonar"');
     expect(h).toContain(
       `Comparar modelos líderes (${lFiat.nome} × ${lVw.nome})`,
     );
     expect(h).toContain(
       `href="#/comparar/modelos?itens=fiat/${lFiat.slug},volkswagen/${lVw.slug}"`,
     );
-    const atalho = h.match(/<a class="cmp-escalonar"[^>]*>[^<]*<\/a>/)?.[0];
+    const atalho = h.match(
+      /<a class="cmp-escalonar(?:\s[^"]*)?"[^>]*>[^<]*<\/a>/,
+    )?.[0];
     expect(atalho).toBeTruthy();
     expect(atalho!).not.toContain("Sem modelo informado");
     expect(atalho!).toContain("Uno");

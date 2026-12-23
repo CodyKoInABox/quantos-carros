@@ -339,7 +339,7 @@ describe("destaque do líder no HTML", () => {
       const { raiz, html } = raizCaptura();
       renderizarComparadorRegioes(raiz, dados, ["sudeste", "sul"]);
       const h = html();
-      expect(h).toContain('class="cmp-escalonar"');
+      expect(h).toContain('class="cmp-escalonar cmp-ux-escalonar"');
       expect(h).toContain("Comparar estados líderes (SP × PR)");
       expect(h).toContain('href="#/comparar/estados?itens=SP,PR"');
     } finally {

@@ -1,0 +1,554 @@
+/**
+ * Polimento visual / tipográfico / divulgação progressiva dos blocos
+ * compartilhados de `#/comparar` e rankings: perfil da frota, escalonamento
+ * e atalhos populares. Importado por comparar-perfil / comparar-escalonamento /
+ * comparar-ranking-ux — sem editar style.css nem main.ts.
+ */
+
+/* —— Tokens locais —— */
+.cmp-perfil-secao,
+.cmp-ux-placar,
+.cmp-ux-escalonar,
+.rm-populares.cmp-ux-rank-atalhos {
+  --cmp-ux-raio: var(--raio-md, 10px);
+  --cmp-ux-raio-lg: calc(var(--raio-lg, 14px) + 2px);
+  --cmp-ux-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --cmp-ux-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease,
+    width 0.28s ease;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* —— Perfil da frota: hierarquia + respiro —— */
+
+.cmp-perfil-secao {
+  box-sizing: border-box;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+.cmp-perfil-secao > .mm-subcabecalho {
+  margin-bottom: 0.75rem;
+  gap: 0.55rem 0.85rem;
+}
+
+.cmp-perfil-secao > .mm-subcabecalho h3 {
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+.cmp-perfil-secao .cmp-espaco {
+  height: 0.85rem;
+}
+
+.cmp-perfil-secao .cmp-tabela td.num,
+.cmp-perfil-secao .cmp-tabela th.num,
+.cmp-perfil-secao .cmp-tipo-pct,
+.cmp-perfil-secao .cmp-tipo-qtd,
+.cmp-perfil-secao .cmp-top-pct {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.cmp-perfil-secao .cmp-tabela td.cmp-lider {
+  font-weight: 650;
+  background: color-mix(in oklab, var(--cor-lider-fundo) 72%, transparent);
+}
+
+.cmp-perfil-secao > .nota {
+  margin: 0.85rem 0 0;
+  max-width: 44rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-perfil-secao .cmp-idade-resumos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.65rem 0.85rem;
+  margin: 0 0 0.85rem;
+  min-width: 0;
+}
+
+.cmp-perfil-secao .cmp-idade-lado {
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--cmp-ux-raio);
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 40%, var(--cor-fundo));
+}
+
+.cmp-perfil-secao .cmp-idade-lado-nome {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto-suave);
+}
+
+/* Divulgação progressiva: dimensões secundárias recolhidas */
+.cmp-perfil-mais {
+  margin: 0.85rem 0 0;
+  padding: 0;
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  border-radius: var(--cmp-ux-raio-lg);
+  background: color-mix(in oklab, var(--cor-superficie) 32%, var(--cor-fundo));
+  overflow: clip;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cmp-perfil-mais > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.65rem 0.95rem;
+  font-weight: 650;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto);
+  user-select: none;
+  border-radius: inherit;
+}
+
+.cmp-perfil-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cmp-perfil-mais > summary::before {
+  content: "";
+  flex: none;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  transform: rotate(-45deg);
+  translate: 0 -0.04em;
+  opacity: 0.75;
+  transition: transform 0.14s ease;
+}
+
+.cmp-perfil-mais[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.cmp-perfil-mais > summary:hover {
+  background: color-mix(in oklab, var(--cor-superficie-2) 65%, transparent);
+}
+
+.cmp-perfil-mais > summary:focus-visible {
+  outline: 2px solid var(--cmp-ux-anel);
+  outline-offset: 2px;
+}
+
+.cmp-perfil-mais-corpo {
+  padding: 0 0.95rem 0.95rem;
+  border-top: 1px solid color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  min-width: 0;
+}
+
+.cmp-perfil-mais-corpo > .cmp-espaco:first-child {
+  height: 0.65rem;
+}
+
+.cmp-perfil-mais-corpo > .nota {
+  margin: 0.55rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.cmp-perfil-secao .rm-csv:focus-visible,
+.cmp-perfil-secao a:focus-visible,
+.cmp-perfil-secao button:focus-visible {
+  outline: 2px solid var(--cmp-ux-anel);
+  outline-offset: 2px;
+}
+
+/* —— Escalonamento: atalho discreto, alvo ≥ 44px —— */
+
+a.cmp-escalonar.cmp-ux-escalonar,
+.cmp-ux-escalonar {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.35rem 0.7rem;
+  margin: 0.1rem 0;
+  border-radius: var(--cmp-ux-raio, var(--raio-md, 10px));
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 48%, var(--cor-fundo));
+  color: var(--cor-texto);
+  font-weight: 600;
+  font-size: 0.88rem;
+  line-height: 1.3;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: var(
+    --cmp-ux-transicao,
+    background-color 0.14s ease,
+    border-color 0.14s ease
+  );
+}
+
+a.cmp-escalonar.cmp-ux-escalonar:hover,
+.cmp-ux-escalonar:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 30%, var(--cor-borda));
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+a.cmp-escalonar.cmp-ux-escalonar:focus-visible,
+.cmp-ux-escalonar:focus-visible {
+  outline: 2px solid var(--cmp-ux-anel, var(--cor-anel-foco, #d9480f));
+  outline-offset: 2px;
+}
+
+/* —— Placar A×B: barras e números escaneáveis —— */
+
+.cmp-ux-placar {
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.cmp-ux-placar .cmp-placar-titulo {
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+.cmp-ux-placar .cmp-placar-a,
+.cmp-ux-placar .cmp-placar-b,
+.cmp-ux-placar .cmp-placar-diff,
+.cmp-ux-placar .cmp-placar-valores,
+.cmp-ux-placar .cmp-diff-hint {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.cmp-ux-placar .cmp-placar-barra {
+  height: 0.55rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--cor-superficie-2) 88%, transparent);
+}
+
+.cmp-ux-placar .cmp-placar-barra-a,
+.cmp-ux-placar .cmp-placar-barra-b {
+  transition: width 0.28s ease;
+}
+
+.cmp-ux-placar .cmp-placar-lider {
+  font-weight: 750;
+  background: color-mix(in oklab, var(--cor-lider-fundo) 68%, transparent);
+  border-radius: 4px;
+  padding: 0.05rem 0.28rem;
+  margin-inline: -0.28rem;
+}
+
+.cmp-ux-placar .cmp-placar-acoes .mun-acao:focus-visible,
+.cmp-ux-placar .cmp-placar-acoes a:focus-visible,
+.cmp-ux-placar .cmp-placar-inverter:focus-visible {
+  outline: 2px solid var(--cmp-ux-anel);
+  outline-offset: 2px;
+}
+
+/* —— Atalhos de ranking: chips leves + divulgação —— */
+
+.rm-populares.cmp-ux-rank-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.45rem;
+  margin: 0 0 0.7rem;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.rm-populares.cmp-ux-rank-atalhos > .preset-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--cmp-ux-raio);
+  font-weight: 600;
+  font-size: 0.88rem;
+  line-height: 1.3;
+  color: var(--cor-texto);
+  text-decoration: none;
+  background: color-mix(in oklab, var(--cor-superficie) 65%, var(--cor-fundo));
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 82%, transparent);
+  overflow-wrap: anywhere;
+  transition: var(--cmp-ux-transicao);
+}
+
+.rm-populares.cmp-ux-rank-atalhos > .preset-chip:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 28%, var(--cor-borda));
+  text-decoration: none;
+}
+
+.rm-populares.cmp-ux-rank-atalhos > .preset-chip:focus-visible {
+  outline: 2px solid var(--cmp-ux-anel);
+  outline-offset: 2px;
+}
+
+.rm-populares.cmp-ux-rank-atalhos > .preset-chip.ativo,
+.rm-populares.cmp-ux-rank-atalhos > .preset-chip[aria-current="true"] {
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+  background: color-mix(in oklab, var(--cor-acento) 12%, var(--cor-superficie));
+  font-weight: 700;
+}
+
+.rm-populares-mais {
+  flex: 1 1 100%;
+  margin: 0.15rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rm-populares-mais > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.25rem 0.35rem;
+  border-radius: var(--raio-sm, 6px);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.rm-populares-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rm-populares-mais > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  translate: 0 -0.04em;
+  transition: transform 0.14s ease;
+}
+
+.rm-populares-mais[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.rm-populares-mais > summary:hover {
+  color: var(--cor-texto);
+}
+
+.rm-populares-mais > summary:focus-visible {
+  outline: 2px solid var(--cmp-ux-anel);
+  outline-offset: 2px;
+}
+
+.rm-populares-mais-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.45rem;
+  margin: 0.35rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rm-populares-mais-lista > .preset-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--cmp-ux-raio);
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--cor-texto);
+  text-decoration: none;
+  background: color-mix(in oklab, var(--cor-superficie) 65%, var(--cor-fundo));
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 82%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.rm-populares-mais-lista > .preset-chip:focus-visible {
+  outline: 2px solid var(--cmp-ux-anel);
+  outline-offset: 2px;
+}
+
+/* Mini-barra de ranking: trilha clara + números tabulares */
+.rm-valor-celula .rm-valor-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.rm-barra-inline {
+  background: color-mix(in oklab, var(--cor-superficie-2) 90%, transparent);
+}
+
+.rm-barra-inline .barra {
+  transition: width 0.28s ease;
+}
+
+.rm-acoes-rapidas .mun-acao:focus-visible,
+.rm-acoes-rapidas a:focus-visible,
+button.filtro-limpar:focus-visible {
+  outline: 2px solid var(--cmp-ux-anel, var(--cor-anel-foco, #d9480f));
+  outline-offset: 2px;
+}
+
+/* —— Tema escuro (contraste AA) —— */
+
+html[data-tema="escuro"] .cmp-perfil-secao .cmp-idade-lado,
+:root[data-tema="escuro"] .cmp-perfil-secao .cmp-idade-lado,
+html[data-tema="escuro"] .cmp-perfil-mais,
+:root[data-tema="escuro"] .cmp-perfil-mais,
+html[data-tema="escuro"] a.cmp-escalonar.cmp-ux-escalonar,
+:root[data-tema="escuro"] a.cmp-escalonar.cmp-ux-escalonar,
+html[data-tema="escuro"] .rm-populares.cmp-ux-rank-atalhos > .preset-chip,
+:root[data-tema="escuro"] .rm-populares.cmp-ux-rank-atalhos > .preset-chip,
+html[data-tema="escuro"] .rm-populares-mais-lista > .preset-chip,
+:root[data-tema="escuro"] .rm-populares-mais-lista > .preset-chip {
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-borda) 70%, transparent);
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .cmp-perfil-secao > .nota,
+:root[data-tema="escuro"] .cmp-perfil-secao > .nota,
+html[data-tema="escuro"] .cmp-perfil-mais-corpo > .nota,
+:root[data-tema="escuro"] .cmp-perfil-mais-corpo > .nota,
+html[data-tema="escuro"] .cmp-perfil-secao .cmp-idade-lado-nome,
+:root[data-tema="escuro"] .cmp-perfil-secao .cmp-idade-lado-nome,
+html[data-tema="escuro"] .rm-populares-mais > summary,
+:root[data-tema="escuro"] .rm-populares-mais > summary {
+  color: var(--cor-texto-suave);
+}
+
+html[data-tema="escuro"] .cmp-ux-placar .cmp-placar-lider,
+:root[data-tema="escuro"] .cmp-ux-placar .cmp-placar-lider,
+html[data-tema="escuro"] .cmp-perfil-secao .cmp-tabela td.cmp-lider,
+:root[data-tema="escuro"] .cmp-perfil-secao .cmp-tabela td.cmp-lider {
+  background: color-mix(in oklab, var(--cor-lider-fundo) 85%, transparent);
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .rm-populares.cmp-ux-rank-atalhos > .preset-chip.ativo,
+:root[data-tema="escuro"]
+  .rm-populares.cmp-ux-rank-atalhos
+  > .preset-chip.ativo,
+html[data-tema="escuro"]
+  .rm-populares.cmp-ux-rank-atalhos
+  > .preset-chip[aria-current="true"],
+:root[data-tema="escuro"]
+  .rm-populares.cmp-ux-rank-atalhos
+  > .preset-chip[aria-current="true"] {
+  background: color-mix(in oklab, var(--cor-acento) 18%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-acento) 42%, var(--cor-borda));
+  color: var(--cor-texto);
+}
+
+/* —— Mobile estreito (360px): zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .cmp-perfil-secao,
+  .cmp-ux-placar,
+  .rm-populares.cmp-ux-rank-atalhos,
+  .cmp-perfil-mais,
+  .rm-populares-mais {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .cmp-perfil-secao .cmp-idade-resumos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rm-populares.cmp-ux-rank-atalhos > .preset-chip,
+  .rm-populares-mais-lista > .preset-chip,
+  a.cmp-escalonar.cmp-ux-escalonar {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .cmp-ux-placar .cmp-placar-linha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* —— Preferência de movimento reduzido —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-perfil-mais > summary::before,
+  .rm-populares-mais > summary::before,
+  a.cmp-escalonar.cmp-ux-escalonar,
+  .rm-populares.cmp-ux-rank-atalhos > .preset-chip,
+  .cmp-ux-placar .cmp-placar-barra-a,
+  .cmp-ux-placar .cmp-placar-barra-b,
+  .rm-barra-inline .barra {
+    transition: none !important;
+  }
+}
+
+/* —— Impressão: oculta controles secundários; revela conteúdo recolhido —— */
+
+@media print {
+  .cmp-perfil-secao .rm-csv,
+  .cmp-ux-placar .cmp-placar-acoes,
+  .cmp-ux-placar .cmp-placar-inverter,
+  .rm-populares.cmp-ux-rank-atalhos,
+  .rm-populares-mais,
+  .rm-acoes-rapidas,
+  button.filtro-limpar,
+  a.cmp-escalonar.cmp-ux-escalonar {
+    display: none !important;
+  }
+
+  .cmp-perfil-mais {
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    break-inside: avoid;
+  }
+
+  .cmp-perfil-mais > summary {
+    display: block;
+    min-height: 0;
+    padding: 0 0 0.35rem;
+    font-size: 1.02rem;
+  }
+
+  .cmp-perfil-mais > summary::before {
+    display: none;
+  }
+
+  .cmp-perfil-mais-corpo {
+    border: 0;
+    padding: 0;
+  }
+
+  .cmp-ux-placar .cmp-placar-barra,
+  .cmp-ux-placar .cmp-placar-barra-a,
+  .cmp-ux-placar .cmp-placar-barra-b,
+  .rm-barra-inline {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

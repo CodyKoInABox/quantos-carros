@@ -24,6 +24,7 @@ import {
   hashRankingMunicipios,
   type EstadoRankingMunicipios,
 } from "./ranking-municipios-estado";
+import "./comparar-ux-moderno.css";
 
 // ---------- pares populares (códigos / slugs reais) ----------
 
@@ -495,7 +496,7 @@ export function htmlPlacarComparacao(
     })
     .join("");
   return (
-    `<section class="cmp-placar" aria-label="Placar da comparação">` +
+    `<section class="cmp-placar cmp-ux-placar" aria-label="Placar da comparação">` +
     `<div class="cmp-placar-cabecalho">` +
     `<h3 class="cmp-placar-titulo">Placar da comparação</h3>` +
     `<p class="cmp-placar-duelo"><span class="cmp-placar-lado-a">${esc(nomeA)}</span>` +
@@ -512,6 +513,12 @@ export function htmlPlacarComparacao(
 
 /** Máximo de chips no estado vazio (limpo, sem poluição). */
 export const MAX_CHIPS_SUGESTOES_VAZIAS = 4;
+
+/** Chips de ranking visíveis antes do `<details>` "Mais rankings". */
+export const MAX_CHIPS_RANKING_POPULARES = 4;
+
+/** Summary do `<details>` com atalhos de ranking secundários. */
+export const SUMARIO_RANKING_MAIS = "Mais rankings";
 
 /** Faixa de chips de comparações populares. */
 export function htmlChipsComparar(
@@ -838,6 +845,51 @@ export function hrefAtalhoRanking(
   });
 }
 
+/** Markup de um chip de atalho de ranking (primário ou sob details). */
+function htmlChipAtalhoRanking(
+  atalho: AtalhoRanking,
+  href: string,
+  ativoId: string | null,
+): string {
+  const ligado = atalho.id === ativoId;
+  return (
+    `<a class="preset-chip${ligado ? " ativo" : ""}" href="${esc(href)}"` +
+    (ligado ? ' aria-current="true"' : ' aria-current="false"') +
+    `>${esc(atalho.rotulo)}</a>`
+  );
+}
+
+/**
+ * Faixa de chips de rankings populares com divulgação progressiva:
+ * os primeiros {@link MAX_CHIPS_RANKING_POPULARES} ficam visíveis; o resto
+ * sob `<details>` "Mais rankings".
+ */
+function htmlFaixaRankingPopulares(
+  chips: readonly { atalho: AtalhoRanking; href: string }[],
+  ativoId: string | null,
+): string {
+  if (!chips.length) return "";
+  const limite = MAX_CHIPS_RANKING_POPULARES;
+  const primarios = chips.slice(0, limite);
+  const extras = chips.slice(limite);
+  let html =
+    `<div class="rm-presets rm-populares cmp-ux-rank-atalhos" role="group" aria-label="Rankings populares">` +
+    primarios
+      .map((c) => htmlChipAtalhoRanking(c.atalho, c.href, ativoId))
+      .join("");
+  if (extras.length) {
+    html +=
+      `<details class="rm-populares-mais">` +
+      `<summary>${esc(SUMARIO_RANKING_MAIS)}</summary>` +
+      `<div class="rm-populares-mais-lista">` +
+      extras
+        .map((c) => htmlChipAtalhoRanking(c.atalho, c.href, ativoId))
+        .join("") +
+      `</div></details>`;
+  }
+  return html + `</div>`;
+}
+
 export function htmlChipsRankingPopulares(
   base: Pick<EstadoRankingMunicipios, "uf" | "regiao"> = {
     uf: null,
@@ -845,19 +897,12 @@ export function htmlChipsRankingPopulares(
   },
   ativoId: string | null = null,
 ): string {
-  const chips = ATALHOS_RANKING_POPULARES.map((a) => {
-    const href = hrefAtalhoRanking(a, base);
-    const ligado = a.id === ativoId;
-    return (
-      `<a class="preset-chip${ligado ? " ativo" : ""}" href="${esc(href)}"` +
-      (ligado ? ' aria-current="true"' : ' aria-current="false"') +
-      `>${esc(a.rotulo)}</a>`
-    );
-  }).join("");
-  return (
-    `<div class="rm-presets rm-populares" role="group" aria-label="Rankings populares">` +
-    chips +
-    `</div>`
+  return htmlFaixaRankingPopulares(
+    ATALHOS_RANKING_POPULARES.map((a) => ({
+      atalho: a,
+      href: hrefAtalhoRanking(a, base),
+    })),
+    ativoId,
   );
 }
 
@@ -954,19 +999,12 @@ export function htmlChipsRankingEstadosPopulares(
   regiao: string | null = null,
   ativoId: string | null = null,
 ): string {
-  const chips = ATALHOS_RANKING_POPULARES.map((a) => {
-    const href = hrefAtalhoRankingEstadosLeve(a, regiao);
-    const ligado = a.id === ativoId;
-    return (
-      `<a class="preset-chip${ligado ? " ativo" : ""}" href="${esc(href)}"` +
-      (ligado ? ' aria-current="true"' : ' aria-current="false"') +
-      `>${esc(a.rotulo)}</a>`
-    );
-  }).join("");
-  return (
-    `<div class="rm-presets rm-populares" role="group" aria-label="Rankings populares">` +
-    chips +
-    `</div>`
+  return htmlFaixaRankingPopulares(
+    ATALHOS_RANKING_POPULARES.map((a) => ({
+      atalho: a,
+      href: hrefAtalhoRankingEstadosLeve(a, regiao),
+    })),
+    ativoId,
   );
 }
 
