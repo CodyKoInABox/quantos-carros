@@ -44,8 +44,10 @@ const ABAS: PaginaNavMobile[] = [
 ];
 
 describe("nav-mobile-moderno.css", () => {
-  it("é importado por nav-mobile-inferior e não por style.css/main.ts", () => {
-    expect(modulo()).toContain('import "./nav-mobile-moderno.css"');
+  it("é importado async por nav-mobile-inferior e não por style.css/main.ts", () => {
+    expect(modulo()).toMatch(
+      /void\s+import\(\s*["']\.\/nav-mobile-moderno\.css["']\s*\)/,
+    );
     expect(modulo()).toContain('import "./nav-mobile-ui.css"');
     expect(style()).not.toContain("nav-mobile-moderno.css");
     expect(main()).not.toContain("nav-mobile-moderno.css");

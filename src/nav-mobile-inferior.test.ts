@@ -152,9 +152,11 @@ describe("markup da barra (5 abas) e busca no cabeçalho", () => {
 });
 
 describe("nav-mobile-ui.css (estilos isolados da barra)", () => {
-  it("o módulo importa o CSS dedicado, o moderno e o polimento mobile", () => {
+  it("o módulo importa o CSS dedicado e chunks async (moderno + polish)", () => {
     expect(modulo()).toContain('import "./nav-mobile-ui.css"');
-    expect(modulo()).toContain('import "./nav-mobile-moderno.css"');
+    expect(modulo()).toMatch(
+      /void\s+import\(\s*["']\.\/nav-mobile-moderno\.css["']\s*\)/,
+    );
     expect(modulo()).toMatch(
       /void\s+import\(\s*["']\.\/mobile-polish\.css["']\s*\)/,
     );
