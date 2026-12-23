@@ -2,51 +2,24 @@
 
 import { gruposCombustivel } from "./comparar";
 import { gerarCsv, numeroCsv } from "./csv";
-import { buscarJson } from "./dados";
+import type { CategoriaDim, MetaDim } from "./dados-dim";
 
-export interface CategoriaDim {
-  slug: string;
-  rotulo: string;
-}
+export type {
+  CategoriaDim,
+  DimensaoMeta,
+  FonteDim,
+  MetaDim,
+  NacionalDim,
+  UfDim,
+} from "./dados-dim";
 
-export interface DimensaoMeta {
-  nome: string;
-  fonte: string;
-  codificacao: "densa" | "sequencias";
-  categorias?: CategoriaDim[];
-  ano_min?: number;
-  ano_max?: number;
-  nao_informado?: number;
-}
-
-export interface FonteDim {
-  arquivo: string;
-  url: string;
-  modificado: string | null;
-}
-
-export interface MetaDim {
-  mes: string;
-  fonte: string;
-  fontes: Record<string, FonteDim>;
-  dimensoes: Record<string, DimensaoMeta>;
-  regioes: string[];
-  mapa: string[];
-  notas: Record<string, string>;
-}
+export {
+  carregarMetaDim,
+  carregarNacionalDim,
+  carregarUfDim,
+} from "./dados-dim";
 
 type Totais = Record<string, number[]>;
-
-export interface NacionalDim {
-  brasil: Totais;
-  regioes: Record<string, Totais>;
-  ufs: Record<string, Totais>;
-}
-
-export interface UfDim {
-  uf: string;
-  municipios: Record<string, Totais>;
-}
 
 /** Sequências [início, tamanho, qtd, ...] → {ano: quantidade}. */
 export function lerSequencias(seq: number[]): Map<number, number> {
@@ -446,23 +419,3 @@ export function nomeArquivoCsvPerfilFrota(
   if (escopo.tipo === "regiao") return `perfil-frota-${escopo.slug}.csv`;
   return `perfil-frota-${escopo.slug}-${escopo.uf.toLowerCase()}.csv`;
 }
-
-// ---------- carregamento (com cache) ----------
-
-const cache = new Map<string, Promise<unknown>>();
-
-function carregar<T>(caminho: string): Promise<T> {
-  let p = cache.get(caminho) as Promise<T> | undefined;
-  if (!p) {
-    p = buscarJson<T>(caminho);
-    cache.set(caminho, p);
-    p.catch(() => cache.delete(caminho));
-  }
-  return p;
-}
-
-export const carregarMetaDim = () => carregar<MetaDim>("dim/meta.json");
-export const carregarNacionalDim = () =>
-  carregar<NacionalDim>("dim/nacional.json");
-export const carregarUfDim = (uf: string) =>
-  carregar<UfDim>(`dim/uf/${uf}.json`);

@@ -8,14 +8,13 @@ import {
   dispensarOnboarding,
   ehDeepLinkMapa,
   hashPesquisaDoMapa,
-  htmlOnboardingMapa,
-  montarOnboardingMapa,
   onboardingDispensado,
   reiniciarOnboardingSessao,
   rotuloMetricaResumo,
   textoResumoContextual,
   unidadeLegenda,
 } from "./onboarding-mapa";
+import { htmlOnboardingMapa, montarOnboardingMapa } from "./onboarding-mapa-ui";
 import { SELECAO_PADRAO } from "./selecao";
 
 function armazem(inicial: Record<string, string> = {}) {

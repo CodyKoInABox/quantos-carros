@@ -1,7 +1,30 @@
 /**
- * Helpers compartilhados do índice marca/modelo (MM).
- * Contas puras — sem DOM.
+ * Helpers compartilhados do índice marca/modelo (MM) e loaders JSON
+ * de `public/data/mm/` com deduplicação de requisições em voo.
  */
+
+import { buscarJson } from "./dados";
+
+const cache = new Map<string, Promise<unknown>>();
+
+/** Limpa o cache em voo (só para testes). */
+export function resetCacheDadosMmParaTestes(): void {
+  cache.clear();
+}
+
+/**
+ * Busca um JSON em `mm/…` (ou caminho relativo a `data/`), reutilizando a
+ * Promise em voo. Em erro, remove do cache para permitir retry.
+ */
+export function carregarJsonMm<T>(caminho: string): Promise<T> {
+  let p = cache.get(caminho) as Promise<T> | undefined;
+  if (!p) {
+    p = buscarJson<T>(caminho);
+    cache.set(caminho, p);
+    p.catch(() => cache.delete(caminho));
+  }
+  return p;
+}
 
 /** Nome canônico da entrada genérica do RENAVAM. */
 export const NOME_SEM_MODELO_INFORMADO = "Sem modelo informado";
