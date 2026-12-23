@@ -43,6 +43,7 @@ import {
   buscaMapaDaPesquisa,
   calcularComparativoPesquisa,
   calcularResultadoPesquisa,
+  chipsFiltrosAtivos,
   criteriosAtivos,
   csvResultadoPesquisa,
   dadosGraficoPesquisa,
@@ -54,7 +55,7 @@ import {
   nomeArquivoCsvPesquisa,
   opcoesDimensao,
   quantidadeCriterios,
-  removerCriterio,
+  removerChipFiltro,
   rotuloConsultaPesquisa,
   rotuloLocalPesquisa,
   serializarAno,
@@ -66,7 +67,7 @@ import {
   type DadosPesquisaExtras,
   type EstadoPesquisa,
   type FaixaAno,
-  type IdCriterio,
+  type IdChipPesquisa,
   type LocalPesquisa,
   type ResultadoPesquisa,
   type TotaisUfCartogramaPesquisa,
@@ -76,6 +77,11 @@ import {
   lerPesquisaRecentes,
   limparPesquisaRecentes,
 } from "./pesquisa-recentes";
+import {
+  gerarSugestoesPesquisa,
+  type CtxRotulosSugestao,
+  type SugestaoPesquisa,
+} from "./pesquisa-sugestoes";
 import { REGIOES } from "./regiao-estado-base";
 import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { ordenarTipos } from "./selecao";
@@ -276,18 +282,20 @@ function chipsCriteriosHtml(
   metaDim: MetaDim | null,
   indice: IndiceMM | null,
 ): string {
-  const crits = criteriosAtivos(e, {
+  const chips = chipsFiltrosAtivos(e, {
     tipos: dados.meta.tipos,
+    ufs: dados.meta.ufs,
+    municipios: dados.municipios,
     metaDim,
     nomeMarca: indice?.marcas.find((m) => m.slug === e.marca)?.nome,
     nomeModelo: e.modelo
       ? indice?.modelos.find((m) => m.slug === e.modelo)?.nome
       : null,
   });
-  if (crits.length === 0) return "";
+  if (chips.length === 0) return "";
   return (
     '<div class="pq-chips-ativos" role="list" aria-label="Filtros ativos">' +
-    crits
+    chips
       .map(
         (c) =>
           '<button type="button" class="pq-chip-filtro" role="listitem" data-pq-remover="' +
@@ -299,9 +307,42 @@ function chipsCriteriosHtml(
           ' <span aria-hidden="true">×</span></button>',
       )
       .join("") +
-    '<button type="button" class="filtro-limpar" data-pq-limpar>Limpar filtros</button>' +
+    '<button type="button" class="filtro-limpar" data-pq-limpar>Limpar tudo</button>' +
     "</div>"
   );
+}
+
+function ctxRotulosSugestao(
+  dados: Dados,
+  metaDim: MetaDim | null,
+): CtxRotulosSugestao {
+  const rotulosDim: NonNullable<CtxRotulosSugestao["rotulosDim"]> = {};
+  if (metaDim) {
+    for (const dim of [
+      "cor",
+      "combustivel",
+      "potencia",
+      "especie",
+      "eixos",
+      "restricao",
+    ] as const) {
+      const cats = metaDim.dimensoes[dim]?.categorias ?? [];
+      const mapa: Record<string, string> = {};
+      for (const c of cats) mapa[c.slug] = c.rotulo;
+      rotulosDim[dim] = mapa;
+    }
+  }
+  return {
+    tipos: dados.meta.tipos,
+    ufs: dados.meta.ufs,
+    municipios: Object.fromEntries(
+      Object.entries(dados.municipios).map(([codigo, m]) => [
+        codigo,
+        { nome: m.nome, uf: m.uf },
+      ]),
+    ),
+    rotulosDim,
+  };
 }
 
 function opcoesSelect(
@@ -1067,8 +1108,8 @@ function ligarControles(
 
   for (const btn of container.querySelectorAll("[data-pq-remover]")) {
     btn.addEventListener("click", () => {
-      const id = (btn as HTMLElement).dataset.pqRemover as IdCriterio;
-      irPara(removerCriterio(e, id));
+      const id = (btn as HTMLElement).dataset.pqRemover as IdChipPesquisa;
+      irPara(removerChipFiltro(e, id));
     });
   }
 
@@ -1156,31 +1197,7 @@ function ligarControles(
     });
   }
 
-  const buscaRapida = container.querySelector(
-    "#pq-busca-rapida",
-  ) as HTMLInputElement | null;
-  buscaRapida?.addEventListener("keydown", (ev) => {
-    if (ev.key !== "Enter") return;
-    ev.preventDefault();
-    const texto = buscaRapida.value.trim();
-    if (!texto) return;
-    const cat = catalogoComMunicipios(dados, extras.indice);
-    const filtros = parsearBuscaRapida(texto, cat);
-    const proximo = aplicarFiltrosParser(e, filtros, {
-      tipos: dados.meta.tipos,
-      ufs: dados.meta.ufs,
-      municipios: dados.municipios,
-    });
-    proximo.q = texto.slice(0, 120);
-    irPara(proximo);
-  });
-  container
-    .querySelector("[data-pq-aplicar-busca]")
-    ?.addEventListener("click", () => {
-      buscaRapida?.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-      );
-    });
+  ligarBuscaRapidaAutocomplete(container, dados, e, extras);
 
   container
     .querySelector("[data-pq-copiar-consulta]")
@@ -1263,6 +1280,196 @@ function ligarControles(
   }
 
   ligarCartogramaPesquisa(container, e);
+}
+
+const DEBOUNCE_SUGESTOES_MS = 160;
+
+/** Combobox acessível da busca rápida (listbox + setas/Enter/Esc). */
+function ligarBuscaRapidaAutocomplete(
+  container: HTMLElement,
+  dados: Dados,
+  e: EstadoPesquisa,
+  extras: DadosPesquisaExtras,
+): void {
+  const buscaRapida = container.querySelector(
+    "#pq-busca-rapida",
+  ) as HTMLInputElement | null;
+  const lista = container.querySelector(
+    "#pq-busca-sugestoes",
+  ) as HTMLElement | null;
+  if (!buscaRapida || !lista) return;
+
+  const cat = catalogoComMunicipios(dados, extras.indice);
+  const ctxSug = ctxRotulosSugestao(dados, extras.metaDim);
+  let sugestoes: SugestaoPesquisa[] = [];
+  let ativo = -1;
+  let debounceTimer = 0;
+  const ctxParser = {
+    tipos: dados.meta.tipos,
+    ufs: dados.meta.ufs,
+    municipios: dados.municipios,
+  };
+
+  const aplicarTexto = (texto: string) => {
+    const t = texto.trim();
+    if (!t) return;
+    const filtros = parsearBuscaRapida(t, cat);
+    const proximo = aplicarFiltrosParser(e, filtros, ctxParser);
+    proximo.q = t.slice(0, 120);
+    irPara(proximo);
+  };
+
+  const aplicarSugestao = (s: SugestaoPesquisa) => {
+    if (s.tipo === "aplicar") {
+      const proximo = aplicarFiltrosParser(e, s.filtros, ctxParser);
+      proximo.q = buscaRapida.value.trim().slice(0, 120);
+      irPara(proximo);
+      return;
+    }
+    const texto = s.texto ?? buscaRapida.value;
+    // Completar: mescla o que já foi digitado com o filtro da sugestão.
+    const ja = parsearBuscaRapida(buscaRapida.value, cat);
+    const mesclado = aplicarFiltrosParser(
+      aplicarFiltrosParser(e, ja, ctxParser),
+      s.filtros,
+      ctxParser,
+    );
+    mesclado.q = texto.slice(0, 120);
+    irPara(mesclado);
+  };
+
+  const fecharLista = () => {
+    sugestoes = [];
+    ativo = -1;
+    lista.hidden = true;
+    lista.innerHTML = "";
+    buscaRapida.removeAttribute("aria-activedescendant");
+    buscaRapida.setAttribute("aria-expanded", "false");
+  };
+
+  const pintarLista = () => {
+    if (sugestoes.length === 0) {
+      fecharLista();
+      return;
+    }
+    lista.hidden = false;
+    buscaRapida.setAttribute("aria-expanded", "true");
+    lista.innerHTML = sugestoes
+      .map((s, i) => {
+        const id = "pq-sug-" + i;
+        return (
+          '<div class="pq-sugestao' +
+          (i === ativo ? " ativa" : "") +
+          '" role="option" id="' +
+          id +
+          '" data-pq-sug="' +
+          i +
+          '"' +
+          (i === ativo ? ' aria-selected="true"' : ' aria-selected="false"') +
+          ">" +
+          esc(s.rotulo) +
+          "</div>"
+        );
+      })
+      .join("");
+    if (ativo >= 0) {
+      buscaRapida.setAttribute(
+        "aria-activedescendant",
+        "pq-sug-" + String(ativo),
+      );
+    } else {
+      buscaRapida.removeAttribute("aria-activedescendant");
+    }
+  };
+
+  const atualizarSugestoes = () => {
+    sugestoes = gerarSugestoesPesquisa(buscaRapida.value, cat, ctxSug);
+    ativo = sugestoes.length ? 0 : -1;
+    pintarLista();
+  };
+
+  const agendarSugestoes = () => {
+    window.clearTimeout(debounceTimer);
+    debounceTimer = window.setTimeout(
+      atualizarSugestoes,
+      DEBOUNCE_SUGESTOES_MS,
+    );
+  };
+
+  buscaRapida.addEventListener("input", agendarSugestoes);
+  buscaRapida.addEventListener("focus", () => {
+    if (buscaRapida.value.trim()) atualizarSugestoes();
+  });
+
+  buscaRapida.addEventListener("keydown", (ev) => {
+    const key = ev.key;
+    if (key === "ArrowDown") {
+      if (!sugestoes.length) {
+        atualizarSugestoes();
+        return;
+      }
+      ev.preventDefault();
+      ativo = (ativo + 1) % sugestoes.length;
+      pintarLista();
+      return;
+    }
+    if (key === "ArrowUp") {
+      if (!sugestoes.length) return;
+      ev.preventDefault();
+      ativo = (ativo - 1 + sugestoes.length) % sugestoes.length;
+      pintarLista();
+      return;
+    }
+    if (key === "Escape") {
+      if (!lista.hidden) {
+        ev.preventDefault();
+        fecharLista();
+      }
+      return;
+    }
+    if (key === "Enter") {
+      ev.preventDefault();
+      if (!lista.hidden && ativo >= 0 && sugestoes[ativo]) {
+        aplicarSugestao(sugestoes[ativo]!);
+        fecharLista();
+        return;
+      }
+      aplicarTexto(buscaRapida.value);
+      fecharLista();
+    }
+  });
+
+  lista.addEventListener("mousedown", (ev) => {
+    const alvo = (ev.target as HTMLElement | null)?.closest?.(
+      "[data-pq-sug]",
+    ) as HTMLElement | null;
+    if (!alvo) return;
+    ev.preventDefault();
+    const i = Number(alvo.dataset.pqSug);
+    if (!Number.isInteger(i) || !sugestoes[i]) return;
+    aplicarSugestao(sugestoes[i]!);
+    fecharLista();
+  });
+
+  buscaRapida.addEventListener("blur", () => {
+    // Atraso leve para permitir mousedown na sugestão antes de fechar.
+    window.setTimeout(() => {
+      if (container.contains(document.activeElement)) return;
+      fecharLista();
+    }, 120);
+  });
+
+  container
+    .querySelector("[data-pq-aplicar-busca]")
+    ?.addEventListener("click", () => {
+      if (!lista.hidden && ativo >= 0 && sugestoes[ativo]) {
+        aplicarSugestao(sugestoes[ativo]!);
+        fecharLista();
+        return;
+      }
+      aplicarTexto(buscaRapida.value);
+      fecharLista();
+    });
 }
 
 /** Clique no cartograma atualiza `?local=` (UF ↔ Brasil/região). */
@@ -1387,9 +1594,12 @@ export async function renderizarPesquisa(
     ".</p></header>" +
     '<div class="pq-busca-rapida-wrap">' +
     '<label class="sr-only" for="pq-busca-rapida">Busca rápida</label>' +
-    '<input type="search" id="pq-busca-rapida" class="pq-busca-rapida" placeholder="Ex.: elétrico Curitiba, vermelha SP, Porsche, 2025 RJ…" value="' +
+    '<div class="pq-busca-rapida-campo">' +
+    '<input type="search" id="pq-busca-rapida" class="pq-busca-rapida" placeholder="Ex.: elétricos Curitiba, vermelhos SP, anos 90, zero km…" value="' +
     esc(e.q) +
-    '" autocomplete="off">' +
+    '" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pq-busca-sugestoes" aria-haspopup="listbox">' +
+    '<div id="pq-busca-sugestoes" class="pq-busca-sugestoes" role="listbox" aria-label="Sugestões de busca" hidden></div>' +
+    "</div>" +
     '<button type="button" class="botao-mais" data-pq-aplicar-busca>Buscar</button>' +
     "</div>" +
     htmlRecentes() +

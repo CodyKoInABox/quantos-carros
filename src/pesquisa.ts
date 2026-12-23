@@ -97,11 +97,21 @@ export type IdCriterio =
   | "eixos"
   | "restricao";
 
+/** Critério de dimensão + chips de local/comparar na barra de filtros ativos. */
+export type IdChipPesquisa = IdCriterio | "local" | "comparar";
+
 export interface CriterioAtivo {
   id: IdCriterio;
   /** Rótulo curto para UI (ex.: "Cor: Vermelha"). */
   rotulo: string;
   /** Valor canônico (slug, coluna, ano…). */
+  valor: string;
+}
+
+/** Chip removível na barra de filtros ativos (inclui Local e Comparar). */
+export interface ChipFiltroPesquisa {
+  id: IdChipPesquisa;
+  rotulo: string;
   valor: string;
 }
 
@@ -424,15 +434,50 @@ export function criteriosAtivos(
   if (e.anoFab !== null)
     out.push({
       id: "ano_fabricacao",
-      rotulo: "Ano de fabricação: " + rotuloAno(e.anoFab),
+      rotulo: "Ano: " + rotuloAno(e.anoFab),
       valor: serializarAno(e.anoFab)!,
     });
   if (e.anoMod !== null)
     out.push({
       id: "ano_modelo",
-      rotulo: "Ano do modelo: " + rotuloAno(e.anoMod),
+      rotulo: "Ano modelo: " + rotuloAno(e.anoMod),
       valor: serializarAno(e.anoMod)!,
     });
+  return out;
+}
+
+/**
+ * Chips da barra de filtros ativos: Local (se ≠ Brasil), Comparar e critérios.
+ */
+export function chipsFiltrosAtivos(
+  e: EstadoPesquisa,
+  ctx: {
+    tipos: readonly { coluna: string; rotulo: string }[];
+    ufs: Record<string, string>;
+    municipios: Municipios;
+    metaDim?: MetaDim | null;
+    nomeMarca?: string | null;
+    nomeModelo?: string | null;
+  },
+): ChipFiltroPesquisa[] {
+  const out: ChipFiltroPesquisa[] = [];
+  if (e.local.tipo !== "brasil") {
+    out.push({
+      id: "local",
+      rotulo: "Local: " + rotuloLocalPesquisa(e.local, ctx),
+      valor: serializarLocal(e.local) ?? "brasil",
+    });
+  }
+  if (e.comparar) {
+    out.push({
+      id: "comparar",
+      rotulo: "Comparar: " + rotuloLocalPesquisa(e.comparar, ctx),
+      valor: serializarLocal(e.comparar) ?? "brasil",
+    });
+  }
+  for (const c of criteriosAtivos(e, ctx)) {
+    out.push({ id: c.id, rotulo: c.rotulo, valor: c.valor });
+  }
   return out;
 }
 
@@ -1426,13 +1471,31 @@ export function removerCriterio(
   return n;
 }
 
-export function limparFiltrosPesquisa(e: EstadoPesquisa): EstadoPesquisa {
-  return {
-    ...ESTADO_PESQUISA_PADRAO,
-    local: e.local,
-    comparar: e.comparar,
-    q: "",
-  };
+/** Remove um chip da barra (critério, local → Brasil ou comparar). */
+export function removerChipFiltro(
+  e: EstadoPesquisa,
+  id: IdChipPesquisa,
+): EstadoPesquisa {
+  if (id === "local") {
+    return {
+      ...e,
+      local: { tipo: "brasil" },
+      comparar:
+        e.comparar && locaisIguais(e.comparar, { tipo: "brasil" })
+          ? null
+          : e.comparar,
+    };
+  }
+  if (id === "comparar") return { ...e, comparar: null };
+  return removerCriterio(e, id);
+}
+
+/**
+ * Limpa todos os filtros (dimensões, local → Brasil, comparar e busca).
+ */
+export function limparFiltrosPesquisa(_e?: EstadoPesquisa): EstadoPesquisa {
+  void _e;
+  return { ...ESTADO_PESQUISA_PADRAO };
 }
 
 /** Categorias de uma dimensão para selects. */

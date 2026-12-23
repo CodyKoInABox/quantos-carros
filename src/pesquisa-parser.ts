@@ -80,18 +80,35 @@ export function catalogoPadraoParser(): CatalogoParser {
       ["grena", ["grena", "grená", "grenas"]],
     ]),
     combustiveis: map([
-      ["eletrico", ["eletrico", "eletricos", "eletrica", "eletricas", "ev"]],
+      [
+        "eletrico",
+        [
+          "eletrico",
+          "eletricos",
+          "eletrica",
+          "eletricas",
+          "ev",
+          "eletrico puro",
+        ],
+      ],
       ["hibrido", ["hibrido", "hibridos", "hibrida", "hibridas"]],
       ["hibrido-plug-in", ["hibrido plug in", "plug in", "plugin", "phev"]],
       ["diesel", ["diesel"]],
       ["gasolina", ["gasolina"]],
-      ["alcool", ["alcool", "etanol"]],
+      ["alcool", ["alcool", "etanol", "alcool puro"]],
       [
         "alcool-gasolina",
         ["flex", "alcool gasolina", "alcool/gasolina", "bicombustivel"],
       ],
       ["gas-natural-veicular", ["gnv", "gas natural", "gas natural veicular"]],
       ["eletrico-fonte-externa", ["eletrico fonte externa", "bev"]],
+      ["eletrico-fonte-interna", ["eletrico fonte interna"]],
+      ["gasolina-eletrico", ["gasolina eletrico", "hibrido gasolina"]],
+      [
+        "gasolina-alcool-eletrico",
+        ["hibrido flex", "flex hibrido", "gasolina alcool eletrico"],
+      ],
+      ["etanol-eletrico", ["etanol eletrico", "alcool eletrico"]],
     ]),
     potencias: map([
       [
@@ -116,7 +133,14 @@ export function catalogoPadraoParser(): CatalogoParser {
       ["tracao", ["tracao", "tração"]],
       [
         "colecao",
-        ["colecao", "coleção", "classico", "classicos", "antigo", "antigos"],
+        [
+          "colecao",
+          "coleção",
+          "classico",
+          "classicos",
+          "classica",
+          "classicas",
+        ],
       ],
       ["corrida", ["corrida", "corridas"]],
     ]),
@@ -131,28 +155,55 @@ export function catalogoPadraoParser(): CatalogoParser {
       ["sem-restricao", ["sem restricao", "sem restrição"]],
       [
         "alienacao-fiduciaria",
-        ["alienacao", "alienação", "fiduciaria", "fiduciária"],
+        [
+          "alienacao",
+          "alienação",
+          "fiduciaria",
+          "fiduciária",
+          "financiado",
+          "financiados",
+          "financiada",
+          "financiadas",
+          "alienacao fiduciaria",
+        ],
       ],
-      ["restricao-administrativa", ["restricao administrativa"]],
-      ["restricao-judical", ["restricao judicial", "judicial"]],
-      ["arrendamento", ["arrendamento"]],
+      [
+        "restricao-administrativa",
+        ["restricao administrativa", "administrativa"],
+      ],
+      ["restricao-judical", ["restricao judicial", "judicial", "judiciais"]],
+      ["arrendamento", ["arrendamento", "arrendados", "arrendado"]],
       ["penhor", ["penhor"]],
-      ["restricao-por-roubo-e-furto", ["roubo", "furto", "roubo e furto"]],
+      [
+        "restricao-por-roubo-e-furto",
+        ["roubo", "furto", "roubo e furto", "roubados", "furtados"],
+      ],
+      ["reserva-de-dominio", ["reserva de dominio", "reserva dominio"]],
+      [
+        "baixa-alienacao-por-ordem-judicial",
+        ["baixa alienacao", "baixa de alienacao"],
+      ],
     ]),
     tipos: map([
-      ["AUTOMOVEL", ["automovel", "automoveis", "carro", "carros", "auto"]],
+      [
+        "AUTOMOVEL",
+        ["automovel", "automoveis", "carro", "carros", "auto", "autos"],
+      ],
       ["MOTOCICLETA", ["motocicleta", "motocicletas", "moto", "motos"]],
       ["MOTONETA", ["motoneta", "motonetas"]],
-      ["CAMINHAO", ["caminhao", "caminhoes", "truck"]],
+      ["CAMINHAO", ["caminhao", "caminhoes", "truck", "trucks"]],
       ["CAMINHAO TRATOR", ["caminhao trator", "cavalinho"]],
-      ["CAMINHONETE", ["caminhonete", "caminhonetes", "pickup", "pick up"]],
+      [
+        "CAMINHONETE",
+        ["caminhonete", "caminhonetes", "pickup", "pick up", "pickups"],
+      ],
       ["CAMIONETA", ["camioneta", "camionetas"]],
       ["ONIBUS", ["onibus", "ônibus"]],
-      ["MICRO-ONIBUS", ["micro onibus", "microonibus", "van"]],
+      ["MICRO-ONIBUS", ["micro onibus", "microonibus", "van", "vans"]],
       ["CICLOMOTOR", ["ciclomotor", "ciclomotores"]],
       ["UTILITARIO", ["utilitario", "utilitarios"]],
       ["REBOQUE", ["reboque", "reboques"]],
-      ["SEMI-REBOQUE", ["semirreboque", "semi reboque"]],
+      ["SEMI-REBOQUE", ["semirreboque", "semi reboque", "semirreboques"]],
       ["TRICICLO", ["triciclo", "triciclos"]],
       ["QUADRICICLO", ["quadriciclo", "quadriciclos"]],
     ]),
@@ -273,6 +324,31 @@ const PREPOSICOES = new Set([
   "para",
 ]);
 
+/** Década a partir de "80", "90", "2000", "2010"… */
+function faixaDecada(
+  rotulo: string,
+  anoMin: number,
+  anoMax: number,
+): FaixaAnoParser | null {
+  const t = rotulo.replace(/\D/g, "");
+  if (!t) return null;
+  let de: number;
+  if (t.length === 2) {
+    const n = Number(t);
+    if (!Number.isInteger(n) || n < 0 || n > 99) return null;
+    // 00–29 → 2000–2029; 30–99 → 1930–1999 (frota SENATRAN).
+    de = n <= 29 ? 2000 + n : 1900 + n;
+  } else if (t.length === 4) {
+    de = Number(t);
+  } else return null;
+  if (!Number.isInteger(de)) return null;
+  const ate = de + 9;
+  const deClamped = Math.max(de, anoMin);
+  const ateClamped = Math.min(ate, anoMax);
+  if (deClamped > ateClamped) return null;
+  return { de: deClamped, ate: ateClamped };
+}
+
 /**
  * Extrai faixa ou ano: "2020 a 2026", "2020-2026", "entre 2020 e 2026", "2025".
  * Prefere ano de fabricação; use `anoModelo: true` para forçar ano do modelo
@@ -318,6 +394,133 @@ function lerAnoOuFaixa(
   }
 
   return { valor: a, consumidos: 1 };
+}
+
+/** Lê o próximo token numérico de ano, pulando preposições. */
+function proximoAno(
+  tokens: string[],
+  i: number,
+  anoMin: number,
+  anoMax: number,
+): { ano: number; consumidos: number } | null {
+  let j = i;
+  while (j < tokens.length && PREPOSICOES.has(tokens[j]!)) j += 1;
+  if (j >= tokens.length) return null;
+  const n = Number(tokens[j]);
+  if (!Number.isInteger(n) || n < anoMin || n > anoMax) return null;
+  return { ano: n, consumidos: j - i + 1 };
+}
+
+/**
+ * Expressões naturais de época: décadas, antes/depois, antigos, zero km.
+ * Retorna null se o token atual não iniciar uma delas.
+ */
+function lerExpressaoTemporal(
+  tokens: string[],
+  i: number,
+  anoMin: number,
+  anoMax: number,
+): { valor: FaixaAnoParser; consumidos: number } | null {
+  const tok = tokens[i]!;
+  const t1 = tokens[i + 1];
+  const t2 = tokens[i + 2];
+
+  // "anos 80", "anos 90", "anos 2000", "anos 2010"
+  if (tok === "anos" && t1) {
+    const faixa = faixaDecada(t1, anoMin, anoMax);
+    if (faixa) return { valor: faixa, consumidos: 2 };
+  }
+
+  // "antes de 1990" / "antes 1990"
+  if (tok === "antes") {
+    const prox = proximoAno(tokens, i + 1, anoMin, anoMax);
+    if (prox) {
+      const ate = Math.max(anoMin, prox.ano - 1);
+      if (ate >= anoMin)
+        return {
+          valor: { de: anoMin, ate },
+          consumidos: 1 + prox.consumidos,
+        };
+    }
+  }
+
+  // "depois de 2020" / "apos 2020"
+  if (tok === "depois" || tok === "apos" || tok === "após") {
+    const prox = proximoAno(tokens, i + 1, anoMin, anoMax);
+    if (prox) {
+      const de = Math.min(anoMax, prox.ano + 1);
+      if (de <= anoMax)
+        return {
+          valor: { de, ate: anoMax },
+          consumidos: 1 + prox.consumidos,
+        };
+    }
+  }
+
+  // "a partir de 2015" — "a" pode ter sido consumido como preposição
+  if (tok === "partir") {
+    const prox = proximoAno(tokens, i + 1, anoMin, anoMax);
+    if (prox)
+      return {
+        valor: { de: prox.ano, ate: anoMax },
+        consumidos: 1 + prox.consumidos,
+      };
+  }
+
+  // "zero km" / "0 km" / "zerokm"
+  if (
+    (tok === "zero" &&
+      (t1 === "km" || t1 === "quilometro" || t1 === "quilometros")) ||
+    tok === "zerokm" ||
+    tok === "0km"
+  ) {
+    const de = Math.max(anoMin, anoMax - 1);
+    return {
+      valor: { de, ate: anoMax },
+      consumidos: tok === "zero" ? 2 : 1,
+    };
+  }
+
+  // "novos" / "novo" / "novas" / "nova"
+  if (tok === "novo" || tok === "novos" || tok === "nova" || tok === "novas") {
+    const de = Math.max(anoMin, anoMax - 2);
+    return { valor: { de, ate: anoMax }, consumidos: 1 };
+  }
+
+  // "reliquias" / "reliquia"
+  if (tok === "reliquia" || tok === "reliquias") {
+    const ate = Math.min(1990, anoMax);
+    if (ate >= anoMin) return { valor: { de: anoMin, ate }, consumidos: 1 };
+  }
+
+  // "carros antigos" / "carro antigo" / "veiculos antigos" (tipo + época)
+  if (
+    (tok === "carro" ||
+      tok === "carros" ||
+      tok === "veiculo" ||
+      tok === "veiculos" ||
+      tok === "automovel" ||
+      tok === "automoveis") &&
+    (t1 === "antigo" || t1 === "antigos" || t1 === "antiga" || t1 === "antigas")
+  ) {
+    const ate = Math.min(1990, anoMax);
+    if (ate >= anoMin) return { valor: { de: anoMin, ate }, consumidos: 2 };
+  }
+
+  // "antigo" / "antigos" sozinho → faixa antiga (não confundir com coleção)
+  if (
+    tok === "antigo" ||
+    tok === "antigos" ||
+    tok === "antiga" ||
+    tok === "antigas"
+  ) {
+    const ate = Math.min(1990, anoMax);
+    if (ate >= anoMin) return { valor: { de: anoMin, ate }, consumidos: 1 };
+  }
+
+  // "entre 2015 e 2020" tratado no loop principal via "entre"
+  void t2;
+  return null;
 }
 
 /**
@@ -367,6 +570,33 @@ export function parsearBuscaRapida(
     ) {
       forcarAnoModelo = false;
       i += 1;
+      continue;
+    }
+
+    // Expressões temporais naturais (décadas, antes/depois, antigos, zero km)
+    // antes de casar tipo "carros" sozinho.
+    const temporal = lerExpressaoTemporal(tokens, i, anoMin, anoMax);
+    if (temporal && out.anoFab === undefined && out.anoMod === undefined) {
+      // "carros antigos" também implica automóvel
+      const t0 = tokens[i]!;
+      const t1 = tokens[i + 1];
+      if (
+        temporal.consumidos === 2 &&
+        (t0 === "carro" ||
+          t0 === "carros" ||
+          t0 === "automovel" ||
+          t0 === "automoveis") &&
+        (t1 === "antigo" ||
+          t1 === "antigos" ||
+          t1 === "antiga" ||
+          t1 === "antigas") &&
+        !out.tipo
+      ) {
+        out.tipo = "AUTOMOVEL";
+      }
+      if (forcarAnoModelo) out.anoMod = temporal.valor;
+      else out.anoFab = temporal.valor;
+      i += temporal.consumidos;
       continue;
     }
 
@@ -460,9 +690,15 @@ export function parsearBuscaRapida(
 
     const marca = acharMulti(tokens, i, catalogo.marcas, 2);
     if (marca && !out.marca) {
-      out.marca = marca.slug;
-      i += marca.consumidos;
-      continue;
+      // Nunca sugerir / aceitar "Sem modelo informado" como marca.
+      if (
+        !marca.slug.includes("sem-modelo") &&
+        marca.slug !== "sem-informacao"
+      ) {
+        out.marca = marca.slug;
+        i += marca.consumidos;
+        continue;
+      }
     }
 
     out.resto.push(tok);
@@ -470,4 +706,21 @@ export function parsearBuscaRapida(
   }
 
   return out;
+}
+
+/** Indica se o parser reconheceu ao menos um filtro útil. */
+export function filtrosParserTemConteudo(f: FiltrosParser): boolean {
+  return !!(
+    f.local ||
+    f.tipo ||
+    f.marca ||
+    f.cor ||
+    f.combustivel ||
+    f.potencia ||
+    f.especie ||
+    f.eixos ||
+    f.restricao ||
+    f.anoFab !== undefined ||
+    f.anoMod !== undefined
+  );
 }
