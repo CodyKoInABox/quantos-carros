@@ -6,11 +6,75 @@
 
 import "./mm-detalhe-ui.css";
 
+import { hashCompararMM } from "./comparar-mm-rotas";
+import { eModeloSemInformacao } from "./dados-mm";
+import { HASH_DUELO } from "./duelo-sugestoes";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 
 /** Id estável do popover "Mais ações" nas fichas de marca/modelo. */
 export const ID_MAIS_ACOES_MM = "mm-mais-acoes-menu";
+
+/**
+ * Mínimo de itens para o filtro rápido enxuto nas listas internas
+ * (modelos da marca / cidades do modelo). Equivale a “mais de 8”.
+ */
+export const MIN_ITENS_FILTRO_RAPIDO_MM = 9;
+
+/** Exibe filtro rápido quando a lista tem itens suficientes (> 8). */
+export function temFiltroRapidoMm(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_ITENS_FILTRO_RAPIDO_MM;
+}
+
+/**
+ * Modelo de maior frota elegível para Duelo — nunca
+ * `"Sem modelo informado"`.
+ */
+export function modeloTopoElegivelDueloMm(
+  modelos: readonly { slug: string; nome: string; total: number }[],
+): { slug: string; nome: string; total: number } | null {
+  const elegiveis = modelos
+    .filter((m) => {
+      const slug = m.slug.trim();
+      if (!slug) return false;
+      return !eModeloSemInformacao({ nome: m.nome, slug });
+    })
+    .sort((a, b) => b.total - a.total || a.slug.localeCompare(b.slug, "pt-BR"));
+  return elegiveis[0] ?? null;
+}
+
+/**
+ * Atalho discreto `"Duelar"` para o menu Mais ações.
+ * Abre o Duelo real (`#/comparar/modelos?itens=marca/modelo`), excluindo
+ * `"Sem modelo informado"`. String vazia se inválido.
+ */
+export function htmlAtalhoDuelarMaisAcoesMm(opts: {
+  marcaSlug: string;
+  modeloSlug: string;
+  /** Nome só para rejeitar Sem modelo informado / aria. */
+  modeloNome?: string;
+}): string {
+  const marca = opts.marcaSlug.trim().toLowerCase();
+  const modelo = opts.modeloSlug.trim().toLowerCase();
+  if (!marca || !modelo) return "";
+  if (
+    eModeloSemInformacao({
+      nome: opts.modeloNome ?? "",
+      slug: modelo,
+    })
+  ) {
+    return "";
+  }
+  const href = hashCompararMM("modelos", [`${marca}/${modelo}`]);
+  if (!href.startsWith(HASH_DUELO)) return "";
+  if (!href.includes("itens=")) return "";
+  if (href.toLowerCase().includes("sem-modelo")) return "";
+  return (
+    `<a class="copiar-link" href="${esc(href)}" data-mm-duelar ` +
+    `title="Abrir o Duelo com este modelo pré-selecionado" ` +
+    `aria-label="Duelar no Duelo de Modelos">Duelar</a>`
+  );
+}
 
 /** Empacota um atalho como item do menu Mais ações. */
 export function itemMaisAcoesMm(html: string): string {

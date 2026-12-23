@@ -13,6 +13,7 @@ import {
 import { eModeloSemInformacao } from "./dados-mm";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
+import { MIN_ITENS_FILTRO_RAPIDO_MM, temFiltroRapidoMm } from "./mm-detalhe-ui";
 
 /** Linha mínima para ranking / busca / duelo na seção Modelos da marca. */
 export interface ModeloMarcaLinha {
@@ -201,24 +202,31 @@ export function htmlAtalhoDueloTopModelosMarca(
   );
 }
 
-/** Exibe busca instantânea quando há pelo menos 2 modelos na lista. */
+/** Limiar do filtro rápido na lista de modelos da marca (> 8). */
+export const MIN_ITENS_FILTRO_RAPIDO_MODELOS_MARCA = MIN_ITENS_FILTRO_RAPIDO_MM;
+
+/** Exibe busca instantânea só com itens suficientes para justificar o campo. */
 export function temBuscaModelosMarca(qtdModelos: number): boolean {
-  return Number.isFinite(qtdModelos) && qtdModelos >= 2;
+  return temFiltroRapidoMm(qtdModelos);
 }
 
-/** Controles de busca (campo) — ocultos em `@media print` via CSS. */
+/** Controles de busca enxutos — ocultos em `@media print` via CSS dedicado. */
 export function htmlControlesBuscaModelosMarca(
   qtdModelos: number,
   valor = "",
 ): string {
   if (!temBuscaModelosMarca(qtdModelos)) return "";
   const id = "mm-modelos-busca";
+  const filtrando = Boolean(valor.trim());
   return (
-    `<div class="lista-controles mm-modelos-busca-controles">` +
+    `<div class="lista-controles mm-modelos-busca-controles mm-filtro-rapido" data-mm-filtro-rapido>` +
     `<label class="sr-only" for="${id}">Filtrar modelo</label>` +
     `<input id="${id}" type="search" class="mm-modelos-busca" ` +
     `placeholder="Filtrar modelo…" autocomplete="off" ` +
-    `aria-label="Filtrar modelo" value="${esc(valor)}" />` +
+    `spellcheck="false" aria-label="Filtrar modelo" ` +
+    `aria-controls="mm-modelos-contagem" value="${esc(valor)}" />` +
+    `<button type="button" class="filtro-limpar mm-filtro-rapido-limpar" ` +
+    `data-mm-modelos-limpar${filtrando ? "" : " hidden"}>Limpar</button>` +
     `</div>`
   );
 }
@@ -241,7 +249,8 @@ export function htmlContagemModelosMarca(
         ? ` ${botaoLimparBuscaModelosMarca()}`
         : "";
   return (
-    `<p class="nota mm-modelos-contagem" data-mm-modelos-contagem ` +
+    `<p class="nota mm-modelos-contagem mm-filtro-rapido-contagem" ` +
+    `id="mm-modelos-contagem" data-mm-modelos-contagem ` +
     `aria-live="polite">${esc(texto)}${limpar}</p>`
   );
 }

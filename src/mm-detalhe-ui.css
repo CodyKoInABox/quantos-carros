@@ -404,6 +404,100 @@
   font-size: 1rem;
 }
 
+/* ---- Filtro rápido (listas internas) ---- */
+
+.mm-detalhe .mm-filtro-rapido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+  margin: 0 0 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mm-detalhe .mm-modelos-busca-controles.mm-filtro-rapido {
+  margin: 0 0 0.45rem;
+}
+
+.mm-detalhe .mm-filtro-rapido .mm-modelos-busca,
+.mm-detalhe .mm-filtro-rapido .mm-cidades-busca,
+.mm-detalhe .mm-filtro-rapido-busca {
+  flex: 1 1 12rem;
+  width: auto;
+  max-width: 22rem;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-size: 1rem;
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  padding: 0.4rem 0.7rem;
+}
+
+.mm-detalhe .mm-filtro-rapido .mm-modelos-busca:focus-visible,
+.mm-detalhe .mm-filtro-rapido .mm-cidades-busca:focus-visible,
+.mm-detalhe .mm-filtro-rapido-busca:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+}
+
+.mm-detalhe .mm-filtro-rapido-limpar,
+.mm-detalhe .mm-filtro-rapido .filtro-limpar {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  color: var(--cor-texto-suave);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--raio-sm);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 550;
+  cursor: pointer;
+  padding: 0.35rem 0.65rem;
+}
+
+.mm-detalhe .mm-filtro-rapido-limpar:hover,
+.mm-detalhe .mm-filtro-rapido .filtro-limpar:hover {
+  color: var(--cor-link-hover);
+  background: var(--cor-realce);
+}
+
+.mm-detalhe .mm-filtro-rapido-limpar:focus-visible,
+.mm-detalhe .mm-filtro-rapido .filtro-limpar:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+}
+
+.mm-detalhe .mm-filtro-rapido-contagem,
+.mm-detalhe .mm-modelos-contagem,
+.mm-detalhe .mm-cidades-contagem {
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-detalhe .mm-filtro-rapido-contagem .filtro-limpar,
+.mm-detalhe .mm-modelos-contagem .filtro-limpar,
+.mm-detalhe .mm-cidades-contagem .filtro-limpar {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-detalhe .mm-filtro-rapido,
+  .mm-detalhe .mm-filtro-rapido-limpar,
+  .mm-detalhe .mm-painel-sumario::before {
+    transition: none !important;
+  }
+}
+
 /* ---- Mobile ---- */
 
 @media (max-width: 720px) {
@@ -447,6 +541,14 @@
   .mm-kpi-valor {
     font-size: 1.05rem;
   }
+
+  .mm-detalhe .mm-filtro-rapido .mm-modelos-busca,
+  .mm-detalhe .mm-filtro-rapido .mm-cidades-busca,
+  .mm-detalhe .mm-filtro-rapido-busca {
+    flex: 1 1 100%;
+    max-width: none;
+    font-size: 16px; /* evita zoom iOS */
+  }
 }
 
 /* ---- Print ---- */
@@ -455,7 +557,13 @@
   .mm-detalhe-voltar,
   .mm-detalhe-acoes,
   .mm-mais-acoes,
-  .mm-mais-acoes-menu {
+  .mm-mais-acoes-menu,
+  .mm-detalhe .mm-filtro-rapido,
+  .mm-detalhe .mm-modelos-busca-controles,
+  .mm-detalhe .mm-modelos-busca,
+  .mm-detalhe .mm-cidades-busca,
+  .mm-detalhe .mm-filtro-rapido-limpar,
+  .mm-detalhe [data-mm-duelar] {
     display: none !important;
   }
 

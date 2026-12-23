@@ -3,8 +3,14 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  NOME_SEM_MODELO_INFORMADO,
+  SLUG_SEM_MODELO_INFORMADO,
+} from "./dados-mm";
+import { HASH_DUELO } from "./duelo-sugestoes";
+import {
   comClasseMaisAcoesMm,
   htmlAcoesHeroMmDetalhe,
+  htmlAtalhoDuelarMaisAcoesMm,
   htmlHeroMmDetalhe,
   htmlKpisMmDetalhe,
   htmlMaisAcoesMm,
@@ -12,8 +18,11 @@ import {
   ID_MAIS_ACOES_MM,
   itemMaisAcoesMm,
   ligarMaisAcoesMm,
+  MIN_ITENS_FILTRO_RAPIDO_MM,
+  modeloTopoElegivelDueloMm,
   painelMmDetalhe,
   secaoAbertaMmDetalhe,
+  temFiltroRapidoMm,
 } from "./mm-detalhe-ui";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -210,8 +219,57 @@ describe("ligarMaisAcoesMm fallback", () => {
   });
 });
 
+describe("filtro rápido e Duelar em Mais ações", () => {
+  it("só mostra filtro com mais de 8 itens", () => {
+    expect(MIN_ITENS_FILTRO_RAPIDO_MM).toBe(9);
+    expect(temFiltroRapidoMm(8)).toBe(false);
+    expect(temFiltroRapidoMm(9)).toBe(true);
+  });
+
+  it("escolhe o topo elegível excluindo Sem modelo informado", () => {
+    const topo = modeloTopoElegivelDueloMm([
+      {
+        slug: SLUG_SEM_MODELO_INFORMADO,
+        nome: NOME_SEM_MODELO_INFORMADO,
+        total: 999,
+      },
+      { slug: "uno", nome: "Uno", total: 100 },
+      { slug: "argo", nome: "Argo", total: 80 },
+    ]);
+    expect(topo?.slug).toBe("uno");
+    expect(
+      modeloTopoElegivelDueloMm([
+        {
+          slug: SLUG_SEM_MODELO_INFORMADO,
+          nome: NOME_SEM_MODELO_INFORMADO,
+          total: 1,
+        },
+      ]),
+    ).toBeNull();
+  });
+
+  it("atalho Duelar usa o hash real do Duelo", () => {
+    const html = htmlAtalhoDuelarMaisAcoesMm({
+      marcaSlug: "fiat",
+      modeloSlug: "uno",
+      modeloNome: "Uno",
+    });
+    expect(HASH_DUELO).toBe("#/comparar/modelos");
+    expect(html).toContain(">Duelar<");
+    expect(html).toContain("data-mm-duelar");
+    expect(html).toContain(`${HASH_DUELO}?itens=fiat/uno`);
+    expect(
+      htmlAtalhoDuelarMaisAcoesMm({
+        marcaSlug: "fiat",
+        modeloSlug: SLUG_SEM_MODELO_INFORMADO,
+        modeloNome: NOME_SEM_MODELO_INFORMADO,
+      }),
+    ).toBe("");
+  });
+});
+
 describe("integração pagina-mm + css isolado", () => {
-  it("pagina-mm importa mm-detalhe-ui e usa painéis / Mais ações", () => {
+  it("pagina-mm importa mm-detalhe-ui e usa painéis / Mais ações / Duelar", () => {
     const pagina = fonte("pagina-mm.ts");
     expect(pagina).toContain('from "./mm-detalhe-ui"');
     expect(pagina).toContain("htmlHeroMmDetalhe");
@@ -221,15 +279,21 @@ describe("integração pagina-mm + css isolado", () => {
     expect(pagina).toContain("ligarMaisAcoesMm");
     expect(pagina).toContain("ligarPaineisImpressaoMm");
     expect(pagina).toContain("Mais ações");
+    expect(pagina).toContain("htmlAtalhoDuelarMaisAcoesMm");
+    expect(pagina).toContain("modeloTopoElegivelDueloMm");
+    expect(pagina).toContain("temFiltroRapidoCidadesMM");
+    expect(pagina).toContain("htmlFiltroRapidoBuscaCidadesMM");
   });
 
-  it("css dedicado existe e cobre print / mobile", () => {
+  it("css dedicado existe e cobre print / mobile / filtro rápido", () => {
     const css = fonte("mm-detalhe-ui.css");
     expect(css).toContain(".mm-detalhe-kpis");
     expect(css).toContain("tabular-nums");
     expect(css).toContain("@media print");
     expect(css).toContain(".mm-mais-acoes");
     expect(css).toContain("overflow-x: clip");
+    expect(css).toContain(".mm-filtro-rapido");
+    expect(css).toContain("prefers-reduced-motion");
     expect(fonte("mm-detalhe-ui.ts")).toContain('import "./mm-detalhe-ui.css"');
   });
 });

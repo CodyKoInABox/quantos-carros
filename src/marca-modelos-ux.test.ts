@@ -178,15 +178,21 @@ describe("contagem, busca e Limpar", () => {
     expect(botaoLimparBuscaModelosMarca()).toContain("data-mm-modelos-limpar");
   });
 
-  it("controles de busca só com 2+ modelos", () => {
+  it("controles de busca só com mais de 8 modelos", () => {
     expect(temBuscaModelosMarca(0)).toBe(false);
-    expect(temBuscaModelosMarca(1)).toBe(false);
-    expect(temBuscaModelosMarca(2)).toBe(true);
-    expect(htmlControlesBuscaModelosMarca(1)).toBe("");
-    const html = htmlControlesBuscaModelosMarca(3);
+    expect(temBuscaModelosMarca(8)).toBe(false);
+    expect(temBuscaModelosMarca(9)).toBe(true);
+    expect(htmlControlesBuscaModelosMarca(8)).toBe("");
+    const html = htmlControlesBuscaModelosMarca(9);
     expect(html).toContain('id="mm-modelos-busca"');
     expect(html).toContain('type="search"');
     expect(html).toContain("mm-modelos-busca-controles");
+    expect(html).toContain("mm-filtro-rapido");
+    expect(html).toContain("data-mm-modelos-limpar");
+    expect(html).toContain(" hidden>");
+    const comValor = htmlControlesBuscaModelosMarca(9, "gol");
+    expect(comValor).toContain('value="gol"');
+    expect(comValor).not.toContain(" hidden>");
   });
 });
 
@@ -206,17 +212,16 @@ describe("integração na página de marca", () => {
     expect(pagina).toContain("atribuirPosicoesOficiaisModelosMarca");
   });
 
-  it("CSS: alvos ≥44px e ocultos em print", () => {
-    const css = ler("style.css");
-    expect(css).toMatch(/\.mm-modelos-busca\s*\{[^}]*min-height:\s*44px/s);
+  it("CSS dedicado: alvos ≥44px, tabular-nums e ocultos em print", () => {
+    const css = ler("mm-detalhe-ui.css");
+    expect(css).toContain(".mm-filtro-rapido");
+    expect(css).toContain("tabular-nums");
     expect(css).toMatch(
-      /\.mm-comparar-modelos \.mm-duelo-top[^}]*min-height:\s*44px/s,
+      /\.mm-detalhe \.mm-filtro-rapido \.mm-modelos-busca[^}]*min-height:\s*44px/s,
     );
-    expect(css).toContain(".mm-modelos-busca-controles");
-    expect(css).toContain(".mm-duelo-top");
-    // Bloco @media print lista os controles de busca/duelo.
-    const print = css.slice(css.indexOf("@media print {"));
+    expect(css).toContain("prefers-reduced-motion");
+    const print = css.slice(css.indexOf("@media print"));
     expect(print).toContain(".mm-modelos-busca-controles");
-    expect(print).toContain(".mm-duelo-top");
+    expect(print).toContain(".mm-filtro-rapido");
   });
 });
