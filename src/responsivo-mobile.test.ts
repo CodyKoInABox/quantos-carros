@@ -112,9 +112,11 @@ describe("Builders HTML: wrappers e filtros colapsáveis", () => {
     expect(rm).toContain('class="pagina-filtros-mais"');
     expect(rm).toContain('for="rm-mais-filtros">Mais filtros</label>');
     expect(rm).toContain('id="rm-porte"');
-    expect(rm).toContain('id="rm-busca"');
+    expect(rm).toContain('"rm-busca"');
+    expect(rm).toContain("htmlCampoBuscaRanking");
+    expect(rm).toContain("htmlChipsGrandeRegiao");
     // Busca fica fora do bloco colapsável (filtro principal).
-    const busca = rm.indexOf('id="rm-busca"');
+    const busca = rm.indexOf('"rm-busca"');
     const mais = rm.indexOf("pagina-filtros-mais");
     expect(busca).toBeGreaterThan(-1);
     expect(mais).toBeGreaterThan(busca);
