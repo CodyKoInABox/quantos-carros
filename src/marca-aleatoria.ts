@@ -2,7 +2,15 @@
  * Sorteio puro de marca para descoberta (#/ranking aba Marcas e #/marca/…).
  */
 
+import "./descoberta-aleatoria-moderno.css";
+
 import { esc } from "./html";
+
+/** Ícone leve de sorteio (shuffle) — decorativo, oculto de leitores de tela. */
+const ICONE_DESCOBERTA =
+  '<svg class="descoberta-aleatoria-icone" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"' +
+  ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>';
 
 /** Mínimo de marcas no recorte para o atalho de sorteio fazer sentido. */
 export const MIN_MARCAS_SORTEIO = 2;
@@ -45,7 +53,7 @@ export function temMarcasParaSortear(qtd: number): boolean {
 }
 
 /**
- * Botão discreto "Marca aleatória" (mesmo estilo de Copiar link).
+ * Botão discreto "Marca aleatória" (pílula secundária com ícone leve).
  * Devolve string vazia se `qtdMarcas` for menor que 2.
  * `dataAttr` é o atributo de dados sem valor (ex.: `data-rmm-marca-aleatoria`).
  */
@@ -58,7 +66,8 @@ export function botaoMarcaAleatoria(
   const attr = dataAttr.trim();
   if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
   return (
-    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}">` +
-    `Marca aleatória</button>`
+    `<button type="button" class="copiar-link descoberta-aleatoria" ${attr}` +
+    ` title="${esc(titulo)}" aria-label="${esc(titulo)}">` +
+    `${ICONE_DESCOBERTA}<span>Marca aleatória</span></button>`
   );
 }

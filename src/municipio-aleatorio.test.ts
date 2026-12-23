@@ -190,8 +190,12 @@ describe("temMunicipiosParaSortear / botaoMunicipioAleatorio", () => {
     );
     expect(htmlSp).toContain('type="button"');
     expect(htmlSp).toContain("copiar-link");
+    expect(htmlSp).toContain("descoberta-aleatoria");
+    expect(htmlSp).toContain("descoberta-aleatoria-icone");
+    expect(htmlSp).toContain("<svg");
+    expect(htmlSp).toContain('aria-hidden="true"');
+    expect(htmlSp).toContain("<span>Município aleatório</span>");
     expect(htmlSp).toContain("data-lug-municipio-aleatorio");
-    expect(htmlSp).toContain("Município aleatório");
     expect(htmlSp).toContain(
       'title="Abrir um município aleatório deste estado"',
     );
