@@ -13,6 +13,47 @@ import {
   type OpcoesOnboardingMapa,
 } from "./onboarding-mapa";
 
+/** Liga o controle moderno de Minha cidade (área dos filtros + pílula). */
+export function aprimorarMinhaCidadeHome(): void {
+  if (typeof document === "undefined") return;
+  const area = document.getElementById("minha-cidade-area");
+  if (area?.dataset.mcMontado === "1") {
+    // Só atualiza a pílula se o controle já estiver no ar.
+    void Promise.all([import("./minha-cidade"), import("./dados")]).then(
+      async ([mod, dadosMod]) => {
+        const dados = await dadosMod.carregarDados();
+        const onboarding = document.getElementById("onboarding-mapa");
+        if (onboarding instanceof HTMLElement) {
+          mod.enriquecerOnboardingMinhaCidade(onboarding, dados.municipios);
+        }
+      },
+    );
+    return;
+  }
+  void Promise.all([import("./minha-cidade"), import("./dados")]).then(
+    async ([mod, dadosMod]) => {
+      const dados = await dadosMod.carregarDados();
+      const elArea = document.getElementById("minha-cidade-area");
+      if (elArea instanceof HTMLElement) {
+        elArea.dataset.mcMontado = "1";
+        mod.montarControleMinhaCidade({
+          area: elArea,
+          municipios: dados.municipios,
+          obterMalha: async () => {
+            const { municipiosGeoJSON } = await import("./dados-geo");
+            const d = await dadosMod.carregarDados();
+            return municipiosGeoJSON(d.topo);
+          },
+        });
+      }
+      const onboarding = document.getElementById("onboarding-mapa");
+      if (onboarding instanceof HTMLElement) {
+        mod.enriquecerOnboardingMinhaCidade(onboarding, dados.municipios);
+      }
+    },
+  );
+}
+
 /** Markup da pílula compacta: `Brasil · N veículos` (+ ações). */
 export function htmlPilulaOnboarding(dados: DadosOnboardingMapa): string {
   return (
@@ -92,8 +133,28 @@ export function montarOnboardingMapa(opcoes: OpcoesOnboardingMapa): boolean {
     }
     if (acao === "minha-cidade") {
       ev.preventDefault();
-      fechar();
-      abrirMinhaCidade?.();
+      const codigo = alvo?.dataset?.mcCodigo;
+      if (codigo && /^\d{7}$/.test(codigo)) {
+        // Cidade já salva: foca no mapa (troca/limpar fica no controle da barra).
+        void import("./minha-cidade").then((mod) => {
+          mod.focarMinhaCidadeNoMapa(codigo);
+        });
+        return;
+      }
+      // Sem cidade: abre o painel moderno (busca / localização).
+      const gatilho =
+        typeof document !== "undefined"
+          ? document.getElementById("minha-cidade")
+          : null;
+      if (
+        gatilho &&
+        "click" in gatilho &&
+        typeof gatilho.click === "function"
+      ) {
+        gatilho.click();
+      } else {
+        abrirMinhaCidade?.();
+      }
       return;
     }
     if (acao === "pesquisa" || acao === "exclusivos") {
@@ -101,6 +162,8 @@ export function montarOnboardingMapa(opcoes: OpcoesOnboardingMapa): boolean {
       dispensarOnboarding(armazem);
     }
   });
+
+  aprimorarMinhaCidadeHome();
 
   return true;
 }
