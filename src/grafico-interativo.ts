@@ -6,6 +6,7 @@
 
 import "./graficos-ui.css";
 import "./evolucao-moderno.css";
+import "./grafico-interativo-moderno.css";
 
 import { formatarInteiro, formatarMes, formatarVariacaoPct } from "./format";
 import { esc } from "./html";
@@ -558,11 +559,37 @@ export function htmlTooltipEvolucao(o: OpcoesHtmlTooltip): string {
   return linhas.join("<br>");
 }
 
+/** Classe CSS que deixa o tooltip visível (fade-in/out). */
+export const CLASSE_DICA_ABERTA = "ev-dica--aberta";
+
+/** Duração do fade-out do tooltip (ms); 0 com `prefers-reduced-motion`. */
+export const DICA_FADE_MS = 160;
+
+/** `true` quando o usuário pediu menos animação. */
+export function reduzirMovimento(
+  media: { matches: boolean } | null = null,
+): boolean {
+  if (media) return media.matches;
+  if (typeof globalThis === "undefined" || !("matchMedia" in globalThis)) {
+    return false;
+  }
+  try {
+    return Boolean(
+      (
+        globalThis as { matchMedia?: (q: string) => { matches: boolean } }
+      ).matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Garante role/aria-live e classe do tooltip. */
 export function prepararDica(dica: HTMLElement): void {
   dica.classList.add("ev-dica");
   dica.setAttribute("role", "status");
   dica.setAttribute("aria-live", "polite");
+  dica.setAttribute("aria-atomic", "true");
 }
 
 /**
@@ -667,14 +694,37 @@ export function ligarInteracaoGrafico(
   let ativo = -1;
   const cfgJanela = opcoes.janelaTemporal;
   let janela: JanelaTemporal = cfgJanela?.inicial ?? "tudo";
+  let timerEsconderDica: ReturnType<typeof setTimeout> | null = null;
 
-  const esconder = () => {
-    opcoes.dica.hidden = true;
-    ativo = -1;
+  const cancelarEsconderDica = () => {
+    if (timerEsconderDica !== null) {
+      clearTimeout(timerEsconderDica);
+      timerEsconderDica = null;
+    }
+  };
+
+  const esconderGuiaEPontos = () => {
     area.querySelector(".ev-guia")?.setAttribute("hidden", "");
     area
       .querySelectorAll(".ev-ponto.ativo, .cmp-ponto.ativo")
       .forEach((p) => p.classList.remove("ativo"));
+  };
+
+  const esconder = () => {
+    cancelarEsconderDica();
+    opcoes.dica.classList.remove(CLASSE_DICA_ABERTA);
+    opcoes.dica.setAttribute("aria-hidden", "true");
+    ativo = -1;
+    esconderGuiaEPontos();
+    const delay = reduzirMovimento() ? 0 : DICA_FADE_MS;
+    if (delay <= 0) {
+      opcoes.dica.hidden = true;
+      return;
+    }
+    timerEsconderDica = setTimeout(() => {
+      timerEsconderDica = null;
+      opcoes.dica.hidden = true;
+    }, delay);
   };
 
   const mostrar = (k: number) => {
@@ -683,9 +733,12 @@ export function ligarInteracaoGrafico(
     const alvo = area.querySelector<SVGRectElement>(`.ev-alvo[data-k="${k}"]`);
     if (!alvo) return;
 
+    cancelarEsconderDica();
     ativo = k;
     opcoes.dica.innerHTML = opcoes.conteudo(k);
     opcoes.dica.hidden = false;
+    opcoes.dica.removeAttribute("aria-hidden");
+    opcoes.dica.classList.add(CLASSE_DICA_ABERTA);
 
     const guia = area.querySelector<SVGLineElement>(".ev-guia");
     const cxSvg =
@@ -915,7 +968,12 @@ export function ligarInteracaoGrafico(
         area.removeEventListener("keydown", onKeyJanela);
         area.querySelector(":scope > .ev-janela")?.remove();
       }
-      esconder();
+      cancelarEsconderDica();
+      opcoes.dica.classList.remove(CLASSE_DICA_ABERTA);
+      opcoes.dica.setAttribute("aria-hidden", "true");
+      opcoes.dica.hidden = true;
+      ativo = -1;
+      esconderGuiaEPontos();
     },
     janela: () => janela,
     atualizarJanela,
