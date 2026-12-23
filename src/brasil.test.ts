@@ -28,6 +28,7 @@ import {
   ehRotaBrasil,
   filtrarEstadosBrasil,
   hashBrasil,
+  htmlCardsRegioesBrasil,
   lerBuscaBrasil,
   lerOrdBrasil,
   linkCompararTopEstadosBrasil,
@@ -69,7 +70,6 @@ import {
   frasesBrasil,
   htmlAcoesHeroBrasil,
   htmlAtalhosPanoramaBrasil,
-  htmlCardsRegioesBrasil,
   htmlMaisAcoesBrasil,
   htmlSubtituloBrasil,
   linhasMmBrasil,
@@ -256,6 +256,7 @@ describe("cards das 5 Grandes Regiões (#/brasil)", () => {
     const cards = cardsRegioesBrasil(linhasRegioes(dados, null));
     const html = htmlCardsRegioesBrasil(cards);
     expect(html).toContain('aria-label="Grandes Regiões por frota"');
+    expect(html).toContain("br-estados-ux");
     expect(html).toContain('href="#/regiao/sudeste"');
     expect(html).toContain('href="#/regiao/sul"');
     expect(html).toContain('href="#/regiao/nordeste"');
@@ -267,8 +268,28 @@ describe("cards das 5 Grandes Regiões (#/brasil)", () => {
     expect(html).toContain("por 1.000 hab.");
     expect(html).toContain('style="width:100.0%"');
     expect(html).toContain("br-card-regiao-barra");
+    expect(html).toContain("br-card-regiao-mais");
+    expect(html).toContain("Participação e motorização");
     expect(html.indexOf("sudeste")).toBeLessThan(html.indexOf("sul"));
     expect(html.indexOf("sul")).toBeLessThan(html.indexOf("nordeste"));
+  });
+
+  it("brasil.ts importa CSS UX isolado (não style.css/main.ts)", () => {
+    const fonte = readFileSync(new URL("./brasil.ts", import.meta.url), "utf8");
+    const css = readFileSync(
+      new URL("./brasil-estados-ux-moderno.css", import.meta.url),
+      "utf8",
+    );
+    const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+    expect(fonte).toContain('import "./brasil-estados-ux-moderno.css"');
+    expect(fonte).toContain("htmlCardsRegioesBrasil");
+    expect(main).not.toContain("brasil-estados-ux-moderno");
+    expect(style).not.toContain("brasil-estados-ux-moderno");
+    expect(css).toContain(".br-cards-regioes.br-estados-ux");
+    expect(css).toContain(".br-card-regiao-mais");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain("@media print");
   });
 
   it("atalhos do panorama: pesquisa, ranking de estados e comparar", () => {
