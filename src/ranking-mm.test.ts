@@ -1694,9 +1694,9 @@ describe("sortearDueloRankingMm / botaoSortearDueloRankingMm", () => {
     );
   });
 
-  it("botão Sortear duelo com data-rmm-sortear-duelo e classe copiar-link", () => {
+  it("botão Sortear duelo com data-rmm-sortear-duelo e classe discreta", () => {
     expect(botaoSortearDueloRankingMm([item("a"), item("b")], "marcas")).toBe(
-      `<button type="button" class="copiar-link" data-rmm-sortear-duelo ` +
+      `<button type="button" class="copiar-link rmm-acao-sec" data-rmm-sortear-duelo ` +
         `data-sortear-duelo title="Sortear duas marcas distintas deste recorte para comparar" ` +
         `aria-label="Sortear duelo entre duas marcas">Sortear duelo</button>`,
     );
@@ -1707,7 +1707,7 @@ describe("sortearDueloRankingMm / botaoSortearDueloRankingMm", () => {
     expect(modelos).toContain("Sortear duelo");
     expect(modelos).toContain("data-rmm-sortear-duelo");
     expect(modelos).toContain("data-sortear-duelo");
-    expect(modelos).toContain('class="copiar-link"');
+    expect(modelos).toContain('class="copiar-link rmm-acao-sec"');
     expect(modelos).toContain("dois modelos");
     expect(modelos).not.toContain("duas marcas");
   });

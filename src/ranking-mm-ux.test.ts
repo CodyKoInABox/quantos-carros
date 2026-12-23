@@ -190,6 +190,8 @@ describe("busca instantânea, barra e com_modelo no ranking MM", () => {
       filtradas[0]!.pos,
       '<a href="#/modelo/citroen/c3">Citroën C3</a>',
     );
+    expect(cab).toContain("rmm-linha-cab");
+    expect(cab).toContain("rmm-linha-nome");
     expect(cab).toContain("rm-pos-podio-3");
     expect(cab).toContain("#3");
     expect(cab).not.toContain("#1");

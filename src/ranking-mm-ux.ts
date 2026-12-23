@@ -1,7 +1,10 @@
 /**
  * UX do catálogo `#/ranking` (Marcas e Modelos): KPIs do índice, hero e
  * atalhos para Exclusivos / Duelo / Pesquisa. Contas e HTML puros.
+ * Estilos do explorador em `ranking-mm-moderno.css`.
  */
+
+import "./ranking-mm-moderno.css";
 
 import {
   botaoLimparFiltroRanking,
@@ -218,10 +221,16 @@ export function htmlCelulaQtdRankingMM(
 /**
  * Cabeçalho da linha: badge `#N` (pódio em 1–3) + nome HTML da marca/modelo.
  * A posição é a oficial do ranking completo — nunca renumerada ao filtrar.
+ * Estrutura `rmm-linha-cab` / `rmm-linha-nome` para hierarquia tipográfica.
  */
 export function htmlCabecalhoLinhaRankingMM(
   posicao: number,
   nomeHtml: string,
 ): string {
-  return htmlPosicaoOficialRanking(posicao) + " " + nomeHtml;
+  return (
+    `<span class="rmm-linha-cab">` +
+    htmlPosicaoOficialRanking(posicao) +
+    ` <span class="rmm-linha-nome">${nomeHtml}</span>` +
+    `</span>`
+  );
 }

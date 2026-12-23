@@ -6,7 +6,11 @@
  * (`mm/marcas/*.json`), carregados só quando uma dessas ordens é escolhida.
  * Os arquivos de UF (`mm/uf/<UF>.json`) só têm quantidades por modelo, então no
  * estado só a ordem por quantidade está disponível.
+ *
+ * Estilos do explorador em `ranking-mm-moderno.css`.
  */
+
+import "./ranking-mm-moderno.css";
 
 import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";
@@ -977,7 +981,7 @@ export function botaoSortearDueloRankingMm(
     ? "Sortear duelo entre dois modelos"
     : "Sortear duelo entre duas marcas";
   return (
-    `<button type="button" class="copiar-link" data-rmm-sortear-duelo ` +
+    `<button type="button" class="copiar-link rmm-acao-sec" data-rmm-sortear-duelo ` +
     `data-sortear-duelo title="${esc(tip)}" aria-label="${esc(aria)}">` +
     `Sortear duelo</button>`
   );
