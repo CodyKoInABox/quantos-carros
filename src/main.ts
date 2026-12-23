@@ -126,6 +126,11 @@ import type { Foco } from "./foco-mapa";
 import { localizarMunicipio } from "./localizar-municipio";
 import { presetAtivo, presetPorId } from "./presets-mapa";
 import { montarPresetsMapaUi } from "./presets-mapa-ui";
+import {
+  QUERY_FILTROS_MOBILE,
+  ligarFiltrosMapaMobile,
+  type DialogoFiltrosMapa,
+} from "./filtros-mapa-mobile";
 import { hashRankingDoMapa } from "./ranking-para-mapa";
 
 const CLASSES = 7;
@@ -969,6 +974,7 @@ async function iniciar(): Promise<void> {
       mostrarFiltro();
       sincronizarPresets();
       sincronizarVerRanking();
+      sincronizarResumoFiltrosMobile();
       if (atualizarUrl) escreverUrlMapa();
     };
 
@@ -1292,6 +1298,28 @@ async function iniciar(): Promise<void> {
       presetsUi.sincronizarAtivo();
     }
 
+    // ----- Barra / gaveta mobile de filtros -----
+    const shellFiltros = document.querySelector<HTMLElement>(
+      ".mapa-shell-filtros",
+    )!;
+    const filtrosMapaMobile = ligarFiltrosMapaMobile({
+      dialog: el("filtros-mapa-painel") as unknown as DialogoFiltrosMapa,
+      botaoAbrir: el<HTMLButtonElement>("filtros-mapa-abrir"),
+      botaoFechar: el<HTMLButtonElement>("filtros-mapa-fechar"),
+      badge: el("filtros-mapa-badge"),
+      resumo: el<HTMLParagraphElement>("filtros-mapa-resumo"),
+    });
+    const sincronizarResumoFiltrosMobile = () => {
+      filtrosMapaMobile.atualizarResumo({ selecao, periodo, foco });
+    };
+    try {
+      window.matchMedia(QUERY_FILTROS_MOBILE).addEventListener("change", () => {
+        filtrosMapaMobile.sincronizarViewport();
+      });
+    } catch {
+      /* Sem matchMedia: a gaveta só abre sob demanda no clique. */
+    }
+
     // ----- Controles da linha do tempo -----
     const ltCaixa = el<HTMLDetailsElement>("linha-tempo");
     const ltPlay = el<HTMLButtonElement>("lt-play");
@@ -1561,6 +1589,8 @@ async function iniciar(): Promise<void> {
       paineis: [maisFiltros, ltCaixa],
       info,
       fecharInfo,
+      filtrosMapaAberto: () => filtrosMapaMobile.aberta(),
+      fecharFiltrosMapa: () => filtrosMapaMobile.fechar(),
       aoCidadeAleatoria: irParaCidadeAleatoria,
       aoAlternarTema: alternarTema,
       aoCopiarLink: acionarCopiarLink,
@@ -1570,11 +1600,7 @@ async function iniciar(): Promise<void> {
       aoFavoritar: acionarAtalhoFavoritar,
     });
     const pagina = el("pagina-municipio");
-    const partesMapa = [
-      el("mapa-area"),
-      document.querySelector<HTMLElement>(".controles")!,
-      presetsEl,
-    ];
+    const partesMapa = [el("mapa-area"), shellFiltros];
     let mostrandoMunicipio = false;
     /**
      * Carrega o mapa na primeira vez que ele aparece. Chamadas feitas antes (cores, valores,
@@ -1840,6 +1866,7 @@ async function iniciar(): Promise<void> {
           );
         }
         pagina.hidden = false;
+        filtrosMapaMobile.fechar();
         for (const p of partesMapa) p.hidden = true;
         dica.hidden = true;
         mostrandoMunicipio = true;
@@ -1850,6 +1877,7 @@ async function iniciar(): Promise<void> {
         document.title = TITULO_MAPA;
         if (mostrandoMunicipio || !mapaPreguicoso.carregado()) garantirMapa();
         mostrandoMunicipio = false;
+        sincronizarResumoFiltrosMobile();
       }
     };
     ligarCopiarLink();

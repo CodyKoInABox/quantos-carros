@@ -587,11 +587,14 @@ export function processarAcordeG(
   return { tipo: "ignorar" };
 }
 
-export type AcaoEsc = "ajuda" | "busca" | "painel" | "info" | null;
+export type AcaoEsc =
+  "ajuda" | "filtros-mapa" | "busca" | "painel" | "info" | null;
 
 export interface EstadoEsc {
   /** Janela de atalhos aberta. */
   ajudaAberta?: boolean;
+  /** Gaveta mobile de filtros do mapa aberta. */
+  filtrosMapaAberto?: boolean;
   /** Lista de resultados da busca do topo aberta. */
   buscaAberta: boolean;
   /** Foco dentro da busca do topo. */
@@ -602,11 +605,15 @@ export interface EstadoEsc {
   infoVisivel: boolean;
 }
 
-/** O que o Esc deve fechar, na ordem: ajuda, busca do topo, painel do mapa, cartão. */
+/**
+ * O que o Esc deve fechar, na ordem: ajuda, filtros do mapa (mobile), busca
+ * do topo, painel do mapa, cartão.
+ */
 export function acaoEsc(ev: TeclaAtalho, estado: EstadoEsc): AcaoEsc {
   if (ev.key !== "Escape" || ev.defaultPrevented) return null;
   if (temModificadorAtalho(ev)) return null;
   if (estado.ajudaAberta) return "ajuda";
+  if (estado.filtrosMapaAberto) return "filtros-mapa";
   if (estado.buscaAberta || estado.buscaFocada) return "busca";
   if (estado.painelAberto) return "painel";
   if (estado.infoVisivel) return "info";
@@ -624,6 +631,10 @@ export interface OpcoesAtalhos {
   info?: HTMLElement | null;
   /** Fecha o cartão de informações (mesmo efeito do botão ×). */
   fecharInfo?: () => void;
+  /** Gaveta mobile de filtros do mapa aberta? */
+  filtrosMapaAberto?: () => boolean;
+  /** Fecha a gaveta mobile de filtros do mapa. */
+  fecharFiltrosMapa?: () => void;
   /** Sorteia uma cidade no mapa (tecla A). Só chamado se definido. */
   aoCidadeAleatoria?: () => void;
   /** Alterna o tema claro/escuro (tecla T). Só chamado se definido. */
@@ -911,6 +922,7 @@ export function ligarAtalhos(
     const aberto = paineis.filter((p) => p.open && !p.hidden);
     const acao = acaoEsc(ev, {
       ajudaAberta: ajudaAberta(),
+      filtrosMapaAberto: !!opcoes.filtrosMapaAberto?.(),
       buscaAberta: !!lista && !lista.hidden,
       buscaFocada: doc.activeElement === input,
       painelAberto: aberto.length > 0,
@@ -918,6 +930,9 @@ export function ligarAtalhos(
     });
     if (acao === "ajuda") {
       fecharAjuda();
+    } else if (acao === "filtros-mapa") {
+      opcoes.fecharFiltrosMapa?.();
+      ev.preventDefault();
     } else if (acao === "busca") {
       if (lista) {
         lista.hidden = true;
