@@ -7,6 +7,7 @@
  * soma real da população (nunca média das taxas individuais).
  */
 
+import "./motorizacao-moderno.css";
 import { atalhoCompararComCapital } from "./comparar-capital";
 import { hashComparar } from "./comparar";
 import { calcularCidadesParecidas } from "./cidades-parecidas";
@@ -225,7 +226,7 @@ function htmlBarra(b: BarraBenchmark, maxTaxa: number): string {
     `<li class="mun-ctx-barra-item mun-ctx-barra-${esc(b.id)}">` +
     `<div class="mun-ctx-barra-cab">` +
     `<span class="mun-ctx-barra-rotulo">${esc(b.rotulo)}</span>` +
-    `<span class="mun-ctx-barra-valor">${esc(valor)}</span>` +
+    `<span class="mun-ctx-barra-valor" data-valor>${esc(valor)}</span>` +
     `</div>` +
     `<div class="mun-ctx-barra-trilha" aria-hidden="true">` +
     `<span class="${cls}" style="width:${w.toFixed(1)}%"></span>` +
