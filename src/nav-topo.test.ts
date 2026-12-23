@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
 
 describe("paginaNavAtiva", () => {
@@ -129,5 +129,22 @@ describe("atualizarNavTopo", () => {
       { inline: "center", block: "nearest", behavior: "smooth" },
     ]);
     expect(nav.links[0]!.scrollCalls).toEqual([]);
+  });
+
+  it("respeita prefers-reduced-motion na rolagem do link ativo", () => {
+    vi.stubGlobal("window", {
+      matchMedia: (query: string) => ({
+        matches: query.includes("prefers-reduced-motion: reduce"),
+      }),
+    });
+    try {
+      const nav = navFalso(["mapa", "favoritos", "sobre"]);
+      atualizarNavTopo(nav, "favoritos");
+      expect(nav.links[1]!.scrollCalls).toEqual([
+        { inline: "center", block: "nearest", behavior: "auto" },
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
