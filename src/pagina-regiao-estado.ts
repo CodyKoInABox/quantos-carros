@@ -196,6 +196,16 @@ import {
 } from "./dim";
 import type { DimensoesMunicipio, MetaDim } from "./dim";
 import {
+  htmlAmostraCor,
+  htmlCabecalhoExplorar,
+  htmlCelulaExplorarDimensao,
+  htmlResumoIdadePilulas,
+  localPesquisaTerritorio,
+  resumirIdadeFrota,
+  type DimPesquisa,
+} from "./dim-visual";
+import type { LocalPesquisa } from "./pesquisa";
+import {
   botaoMunicipioAleatorio,
   sortearMunicipioAleatorio,
 } from "./municipio-aleatorio";
@@ -2193,34 +2203,62 @@ async function preencherMM(
 
 // ---------- perfil da frota ----------
 
+interface LinhaPerfilLugar {
+  slug?: string;
+  rotulo: string;
+  qtd: number;
+  pct: number | null;
+  pctBr: number | null;
+}
+
+function localPesquisaLugar(lugar: Lugar): LocalPesquisa {
+  if (lugar.tipo === "regiao")
+    return localPesquisaTerritorio({ tipo: "regiao", slug: lugar.chave });
+  if (lugar.tipo === "estado")
+    return localPesquisaTerritorio({ tipo: "estado", uf: lugar.chave });
+  return localPesquisaTerritorio({ tipo: "brasil" });
+}
+
 function tabelaPerfil(
   titulo: string,
-  linhas: {
-    rotulo: string;
-    qtd: number;
-    pct: number | null;
-    pctBr: number | null;
-  }[],
+  linhas: LinhaPerfilLugar[],
   lugar: Lugar,
   nota = "",
+  op: { cores?: boolean; dim?: DimPesquisa } = {},
 ): string {
   const max = Math.max(0, ...linhas.flatMap((l) => [l.pct ?? 0, l.pctBr ?? 0]));
+  const local = localPesquisaLugar(lugar);
+  const explorar = Boolean(op.dim);
   const corpo = linhas
-    .map(
-      (l) =>
-        `<tr><th scope="row">${esc(l.rotulo)}</th>` +
+    .map((l) => {
+      const th =
+        `<th scope="row">` +
+        (op.cores && l.slug ? htmlAmostraCor(l.slug) : "") +
+        `${esc(l.rotulo)}</th>`;
+      const expl =
+        explorar && op.dim && l.slug
+          ? htmlCelulaExplorarDimensao(local, op.dim, l.slug, titulo, l.rotulo)
+          : explorar
+            ? `<td class="dim-explorar-celula"></td>`
+            : "";
+      return (
+        `<tr>${th}` +
         `<td class="num">${pctTxt(l.pct)}</td>` +
         `<td class="num" data-rotulo="Brasil">${pctTxt(l.pctBr)}</td>` +
         `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
         barraDupla(l.pct, l.pctBr, max) +
-        `</tr>`,
-    )
+        expl +
+        `</tr>`
+      );
+    })
     .join("");
   return (
     `<div class="subsecao"><h4>${esc(titulo)}</h4>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">${esc(titulo)}</th><th scope="col" class="num">${esc(lugar.tipo === "regiao" ? "Região" : "Estado")}</th>` +
-    `<th scope="col" class="num">Brasil</th><th scope="col" class="num">Quantidade</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
+    `<th scope="col" class="num">Brasil</th><th scope="col" class="num">Quantidade</th><th scope="col"><span class="sr-only">Gráfico</span></th>` +
+    (explorar ? htmlCabecalhoExplorar() : "") +
+    `</tr></thead>` +
     `<tbody>${corpo}</tbody></table></div>${nota ? `<p class="nota">${nota}</p>` : ""}</div>`
   );
 }
@@ -2239,7 +2277,7 @@ function categoriasPerfil(
    * em Restrições, a frota total (um veículo pode ter mais de uma restrição).
    */
   bases: { local?: number; br?: number } = {},
-): { rotulo: string; qtd: number; pct: number | null; pctBr: number | null }[] {
+): LinhaPerfilLugar[] {
   if (!local) return [];
   const cats = meta.dimensoes[dim]?.categorias ?? [];
   const total = bases.local ?? soma(local.values());
@@ -2252,6 +2290,7 @@ function categoriasPerfil(
       .map((c) => {
         const qtd = local.get(c.slug) ?? 0;
         return {
+          slug: c.slug,
           rotulo: c.rotulo,
           qtd,
           pct: total > 0 ? (qtd / total) * 100 : null,
@@ -2269,6 +2308,7 @@ function categoriasPerfil(
     total,
     n,
   ).map((t) => ({
+    slug: t.chave,
     rotulo: t.rotulo,
     qtd: t.qtd,
     pct: t.pct,
@@ -2356,6 +2396,7 @@ export function secaoPerfil(
   const anosB = resumirAnosDim(br?.anos.ano_fabricacao);
   const idadeL = idadeMediaAnos(local.anos.ano_fabricacao, anoRef);
   const idadeB = idadeMediaAnos(br?.anos.ano_fabricacao, anoRef);
+  const idadeFrota = resumirIdadeFrota(local.anos.ano_fabricacao, anoRef);
   const faixa = (
     anos: Map<number, number> | undefined,
     teste: (idade: number) => boolean,
@@ -2379,11 +2420,12 @@ export function secaoPerfil(
     `<div id="lug-cor-combustivel" class="mun-secao-alvo"><section class="secao"><div class="mm-subcabecalho"><h2>Cor e combustível</h2>${csv}</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Combustível", linhasComb, lugar) +
-    tabelaPerfil("Cor", cores, lugar) +
+    tabelaPerfil("Cor", cores, lugar, "", { cores: true, dim: "cor" }) +
     `</div></section></div>` +
     `<div id="lug-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>` +
     `<div class="pagina-colunas">` +
     `<div class="subsecao"><h4>Idade (ano de fabricação)</h4>` +
+    htmlResumoIdadePilulas(idadeFrota) +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr><th scope="col">Indicador</th>` +
     `<th scope="col" class="num">${lugar.tipo === "regiao" ? "Região" : "Estado"}</th><th scope="col" class="num">Brasil</th></tr></thead><tbody>` +
     idade("Idade média", anos(idadeL), anos(idadeB)) +
@@ -2408,11 +2450,12 @@ export function secaoPerfil(
       potencia,
       lugar,
       "Potência em cv. A cilindrada não está nos dados abertos usados aqui.",
+      { dim: "potencia" },
     ) +
     `</div>` +
     `<div class="pagina-colunas">` +
-    tabelaPerfil("Espécie", especie, lugar) +
-    tabelaPerfil("Eixos", eixos, lugar) +
+    tabelaPerfil("Espécie", especie, lugar, "", { dim: "especie" }) +
+    tabelaPerfil("Eixos", eixos, lugar, "", { dim: "eixos" }) +
     `</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil(
@@ -2420,6 +2463,7 @@ export function secaoPerfil(
       restr,
       lugar,
       `Um veículo pode ter mais de uma restrição. As porcentagens usam a frota como base; "Sem restrição" não é mostrada.`,
+      { dim: "restricao" },
     ) +
     `</div>` +
     `<p class="nota lug-legenda-barras"><span class="lug-amostra"></span> ${esc(lugar.nome)} <span class="lug-amostra lug-amostra-br"></span> Brasil. ` +

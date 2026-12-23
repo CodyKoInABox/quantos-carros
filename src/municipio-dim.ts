@@ -19,7 +19,17 @@ import {
   textoRazao,
 } from "./dim";
 import type { DimensoesMunicipio, MetaDim, NacionalDim } from "./dim";
+import {
+  htmlAmostraCor,
+  htmlCabecalhoExplorar,
+  htmlCelulaExplorarDimensao,
+  htmlResumoIdadePilulas,
+  localPesquisaTerritorio,
+  resumirIdadeFrota,
+  type DimPesquisa,
+} from "./dim-visual";
 import { pct } from "./municipio-mm";
+import type { LocalPesquisa } from "./pesquisa";
 import { slugNome } from "./rotas";
 import { renderizarSkeletonLista } from "./skeleton";
 
@@ -58,25 +68,6 @@ interface Ctx {
   totalUf: number;
   totalBr: number;
 }
-
-/** Cores das bolinhas ao lado do nome da cor, quando a cor é óbvia. */
-const AMOSTRAS: Record<string, string> = {
-  branca: "#f8f8f8",
-  preta: "#1c1c1c",
-  prata: "#c0c0c0",
-  vermelha: "#c62828",
-  cinza: "#7a7a7a",
-  azul: "#1f5fbf",
-  verde: "#2e7d32",
-  bege: "#d9c7a3",
-  amarela: "#f2c200",
-  marrom: "#6d4c41",
-  laranja: "#ef6c00",
-  roxa: "#6a1b9a",
-  dourada: "#c9a227",
-  rosa: "#e58bb5",
-  grena: "#6b1f2b",
-};
 
 /** Grupos de combustível para um resumo rápido. */
 const GRUPOS_COMBUSTIVEL: { nome: string; slugs: string[] }[] = [
@@ -128,11 +119,18 @@ function barra(v: number, max: number): string {
   return `<td class="barra-celula"><span class="barra" style="width:${max > 0 ? ((v / max) * 100).toFixed(1) : 0}%"></span></td>`;
 }
 
-function amostra(slug: string): string {
-  const cor = AMOSTRAS[slug];
-  return cor
-    ? `<span class="amostra-cor" style="background:${cor}" aria-hidden="true"></span>`
-    : `<span class="amostra-cor amostra-vazia" aria-hidden="true"></span>`;
+function localMun(c: Ctx): LocalPesquisa {
+  return localPesquisaTerritorio({ tipo: "municipio", codigo: c.codigo });
+}
+
+function explorar(
+  c: Ctx,
+  dim: DimPesquisa,
+  slug: string,
+  rotulo: string,
+): string {
+  const nomeDim = c.meta.dimensoes[dim]?.nome ?? dim;
+  return htmlCelulaExplorarDimensao(localMun(c), dim, slug, nomeDim, rotulo);
 }
 
 interface LinhaDim {
@@ -187,6 +185,15 @@ interface OpcoesTabela {
   omitir?: string[];
 }
 
+const DIM_PESQUISA = new Set<string>([
+  "cor",
+  "combustivel",
+  "potencia",
+  "especie",
+  "eixos",
+  "restricao",
+]);
+
 function tabelaDim(c: Ctx, dim: string, op: OpcoesTabela = {}): string {
   const ref = totaisRef(c, dim);
   let itens = linhasDe(c, dim);
@@ -201,7 +208,7 @@ function tabelaDim(c: Ctx, dim: string, op: OpcoesTabela = {}): string {
       const r = razaoParticipacao(i.qtd, totalC, ref.br(i.slug), ref.totalBr);
       return (
         `<tr${i.slug === op.destaque ? ' class="destaque"' : ""}><th scope="row">` +
-        (op.cores ? amostra(i.slug) : "") +
+        (op.cores ? htmlAmostraCor(i.slug) : "") +
         `${esc(i.rotulo)}</th>` +
         `<td class="num">${formatarInteiro(i.qtd)}</td>` +
         `<td class="num" data-rotulo="% da frota">${pct(i.qtd, totalC)}</td>` +
@@ -212,6 +219,11 @@ function tabelaDim(c: Ctx, dim: string, op: OpcoesTabela = {}): string {
         (op.mapa
           ? `<td class="mapa-celula">${i.qtd > 0 ? `<a href="${esc(linkMapaDim(dim, i.slug))}">Ver no mapa<span class="sr-only">: ${esc(nomeDim)} ${esc(i.rotulo)}</span></a>` : ""}</td>`
           : "") +
+        (DIM_PESQUISA.has(dim) && i.qtd > 0
+          ? explorar(c, dim as DimPesquisa, i.slug, i.rotulo)
+          : DIM_PESQUISA.has(dim)
+            ? `<td class="dim-explorar-celula"></td>`
+            : "") +
         `</tr>`
       );
     })
@@ -223,6 +235,7 @@ function tabelaDim(c: Ctx, dim: string, op: OpcoesTabela = {}): string {
     `<th scope="col" class="num">Brasil</th><th scope="col" class="num">vs. Brasil</th>` +
     `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
     (op.mapa ? `<th scope="col"><span class="sr-only">Mapa</span></th>` : "") +
+    (DIM_PESQUISA.has(dim) ? htmlCabecalhoExplorar() : "") +
     `</tr></thead><tbody>${linhas}</tbody></table></div>`
   );
 }
@@ -419,12 +432,15 @@ function secaoAnos(c: Ctx): string {
       );
     })
     .join("");
+  const anoRef = Number(c.meta.mes.slice(0, 4));
+  const idade = resumirIdadeFrota(fab, anoRef);
   return (
     `<section class="secao"><h2>Ano e potência</h2>` +
     `<p class="nota">Distribuição por ano de fabricação e ano do modelo.</p>` +
     `<p>O ano do modelo é o ano que o fabricante atribui ao veículo e costuma ser igual ou um ano depois do ano de fabricação. ` +
     `Aqui, o ano de fabricação mais comum é <strong>${rf.anoMaisComum ?? "–"}</strong> e o ano do modelo mais comum é <strong>${rm.anoMaisComum ?? "–"}</strong>. ` +
     `Metade da frota foi fabricada até <strong>${rf.mediana ?? "–"}</strong> e tem ano do modelo até <strong>${rm.mediana ?? "–"}</strong>.</p>` +
+    htmlResumoIdadePilulas(idade) +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">Período</th><th scope="col" class="num">Ano de fabricação</th><th scope="col" class="num">%</th>` +
     `<th scope="col" class="num">Ano do modelo</th><th scope="col" class="num">%</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +

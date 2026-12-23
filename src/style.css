@@ -3707,11 +3707,90 @@ html[data-tema="escuro"] .busca-estrela {
   border-radius: 50%;
   border: 1px solid var(--cor-borda-amostra-forte);
   vertical-align: -0.05rem;
+  flex-shrink: 0;
 }
 
 .amostra-vazia {
   border-style: dashed;
   border-color: var(--cor-borda-forte);
+}
+
+/* Gradiente discreto para a cor oficial "fantasia". */
+.amostra-fantasia {
+  background: linear-gradient(
+    135deg,
+    #e53935 0%,
+    #f2c200 35%,
+    #1f5fbf 65%,
+    #2e7d32 100%
+  );
+}
+
+/* Resumo escaneável da idade da frota (f_ano_fab_mod). */
+.dim-idade-pilulas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.55rem;
+  list-style: none;
+  margin: 0.55rem 0 0.75rem;
+  padding: 0;
+}
+
+.dim-idade-pilulas li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: min(100%, 9.5rem);
+  flex: 1 1 8.5rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+}
+
+.dim-idade-rotulo {
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--cor-texto-suave);
+}
+
+.dim-idade-valor {
+  font-size: 1.05rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+.dim-explorar-celula {
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+a.dim-explorar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.15rem;
+  color: var(--cor-link);
+  text-decoration: none;
+}
+
+a.dim-explorar:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+a.dim-explorar:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.dim-explorar,
+  .dim-idade-pilulas li {
+    transition: none;
+  }
 }
 
 .subsecao {
@@ -4055,6 +4134,29 @@ html[data-tema="escuro"] .busca-estrela {
 
   .tabela-dim .barra-celula {
     min-width: 0;
+  }
+
+  .tabela-cartoes td.dim-explorar-celula {
+    flex-basis: 100%;
+  }
+
+  .dim-idade-pilulas {
+    gap: 0.4rem;
+  }
+
+  .dim-idade-pilulas li {
+    min-width: min(100%, 8.5rem);
+    flex: 1 1 calc(50% - 0.4rem);
+  }
+}
+
+@media (max-width: 430px) {
+  .dim-idade-pilulas li {
+    flex: 1 1 100%;
+  }
+
+  a.dim-explorar {
+    min-height: 44px;
   }
 }
 
@@ -10459,8 +10561,20 @@ input:disabled {
   .rodape .sep-acao,
   .pq-recentes,
   .pq-comparar-acoes,
-  .pq-comparar-bloco .pq-cidade-busca {
+  .pq-comparar-bloco .pq-cidade-busca,
+  .dim-explorar-celula,
+  a.dim-explorar {
     display: none !important;
+  }
+
+  .dim-idade-pilulas {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .dim-idade-pilulas li {
+    background: transparent;
+    border-color: #afb8c1;
   }
 
   /* Benchmark de motorização: barras limpas e legíveis no papel. */
