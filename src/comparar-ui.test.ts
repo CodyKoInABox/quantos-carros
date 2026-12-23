@@ -1,0 +1,234 @@
+/**
+ * Helpers de UI do redesign de #/comparar e #/comparar/modelos (Duelo).
+ * Sem jsdom: markup e CSS; listeners são exercitados via mocks mínimos.
+ */
+
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it, vi } from "vitest";
+import {
+  envolverDetalheComparar,
+  htmlDetalheAssincrono,
+  htmlMaisAcoes,
+  htmlTopoComparar,
+  ligarDetalhesImpressao,
+  ligarMaisAcoes,
+} from "./comparar-ui";
+
+const raizRepo = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+describe("htmlMaisAcoes", () => {
+  it("monta menu com gatilho, painel popover e itens", () => {
+    const html = htmlMaisAcoes(
+      [
+        '<button type="button" class="copiar-link" data-baixar-csv>Baixar CSV</button>',
+        '<button type="button" class="copiar-link" data-imprimir>Imprimir / PDF</button>',
+        "",
+      ],
+      "cmp-teste-mais",
+    );
+    expect(html).toContain("Mais ações");
+    expect(html).toContain('id="cmp-teste-mais"');
+    expect(html).toContain('popovertarget="cmp-teste-mais-painel"');
+    expect(html).toContain('popover="auto"');
+    expect(html).toContain('role="menu"');
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain("data-baixar-csv");
+    expect(html).toContain("data-imprimir");
+    expect(html).toContain('role="menuitem"');
+  });
+
+  it("devolve vazio sem itens úteis", () => {
+    expect(htmlMaisAcoes([])).toBe("");
+    expect(htmlMaisAcoes(["", "  "])).toBe("");
+  });
+});
+
+describe("htmlTopoComparar", () => {
+  it("combina voltar e menu", () => {
+    const html = htmlTopoComparar({
+      hrefVoltar: "#/",
+      maisAcoes: htmlMaisAcoes(
+        ['<button type="button" data-x>X</button>'],
+        "t1",
+      ),
+      acoesPrimarias:
+        '<button type="button" class="mun-acao duelo-aleatorio">Duelo aleatório</button>',
+    });
+    expect(html).toContain('class="cmp-topo"');
+    expect(html).toContain("data-voltar");
+    expect(html).toContain("← Voltar ao mapa");
+    expect(html).toContain("Mais ações");
+    expect(html).toContain("Duelo aleatório");
+  });
+});
+
+describe("envolverDetalheComparar / htmlDetalheAssincrono", () => {
+  it("envolve corpo em details fechado por padrão", () => {
+    const html = envolverDetalheComparar(
+      "Resumo geral",
+      '<section class="secao"><h3>Resumo geral</h3><p>ok</p></section>',
+    );
+    expect(html).toContain("data-cmp-detalhe");
+    expect(html).toContain("cmp-detalhe-titulo");
+    expect(html).toContain("Resumo geral");
+    expect(html).toContain("cmp-detalhe-corpo");
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
+  });
+
+  it("respeita aberto e classe", () => {
+    const html = envolverDetalheComparar("X", "<p>y</p>", {
+      aberto: true,
+      classe: "extra",
+      id: "d1",
+    });
+    expect(html).toContain(" open");
+    expect(html).toContain("cmp-detalhe extra");
+    expect(html).toContain('id="d1"');
+  });
+
+  it("monta detalhe assíncrono com seletor interno", () => {
+    const html = htmlDetalheAssincrono(
+      "Evolução",
+      "cmp-evolucao",
+      '<section class="secao">skeleton</section>',
+    );
+    expect(html).toContain('class="cmp-evolucao"');
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain("skeleton");
+    expect(html).toContain("Evolução");
+  });
+});
+
+describe("ligarMaisAcoes / ligarDetalhesImpressao (sem jsdom)", () => {
+  it("não quebra em container mínimo sem nós", () => {
+    const raiz = {
+      dataset: {} as Record<string, string>,
+      querySelectorAll: () => [],
+    };
+    expect(() => ligarMaisAcoes(raiz as unknown as ParentNode)).not.toThrow();
+    expect(() =>
+      ligarDetalhesImpressao(raiz as unknown as HTMLElement),
+    ).not.toThrow();
+  });
+
+  it("abre details no beforeprint e restaura no afterprint", () => {
+    const listeners = new Map<string, EventListener>();
+    const d1 = { open: false, isConnected: true };
+    const d2 = { open: true, isConnected: true };
+    const raiz = {
+      dataset: {} as Record<string, string>,
+      querySelectorAll: (sel: string) =>
+        sel.includes("data-cmp-detalhe") ? [d1, d2] : [],
+    };
+    vi.stubGlobal("window", {
+      addEventListener: (tipo: string, fn: EventListener) => {
+        listeners.set(tipo, fn);
+      },
+    });
+    try {
+      ligarDetalhesImpressao(raiz as unknown as HTMLElement);
+      expect(raiz.dataset.cmpDetalhePrint).toBe("1");
+      listeners.get("beforeprint")?.(new Event("beforeprint"));
+      expect(d1.open).toBe(true);
+      expect(d2.open).toBe(true);
+      listeners.get("afterprint")?.(new Event("afterprint"));
+      expect(d1.open).toBe(false);
+      expect(d2.open).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("fallback sem Popover: toggle, Escape e clique fora", () => {
+    const estado = { hidden: true, expanded: "false" };
+    const gatilhoListeners: Record<string, EventListener> = {};
+    const painelListeners: Record<string, EventListener> = {};
+    const docListeners: Record<string, EventListener> = {};
+
+    const gatilho = {
+      setAttribute: (nome: string, valor: string) => {
+        if (nome === "aria-expanded") estado.expanded = valor;
+      },
+      removeAttribute: () => undefined,
+      getAttribute: (nome: string) =>
+        nome === "aria-expanded" ? estado.expanded : null,
+      focus: () => undefined,
+      addEventListener: (tipo: string, fn: EventListener) => {
+        gatilhoListeners[tipo] = fn;
+      },
+    };
+    const painel = {
+      get hidden() {
+        return estado.hidden;
+      },
+      set hidden(v: boolean) {
+        estado.hidden = v;
+      },
+      // Sem showPopover → caminho de fallback.
+      removeAttribute: () => undefined,
+      addEventListener: (tipo: string, fn: EventListener) => {
+        painelListeners[tipo] = fn;
+      },
+      querySelector: () => null,
+    };
+    const wrap = {
+      dataset: {} as Record<string, string>,
+      classList: { toggle: () => undefined },
+      contains: (n: unknown) => n === gatilho || n === painel || n === wrap,
+      querySelector: (sel: string) => {
+        if (sel.includes("gatilho")) return gatilho;
+        if (sel.includes("painel")) return painel;
+        return null;
+      },
+      addEventListener: () => undefined,
+    };
+    const raiz = {
+      querySelectorAll: (sel: string) =>
+        sel.includes("data-cmp-mais-acoes") ? [wrap] : [],
+    };
+
+    const doc = {
+      addEventListener: (tipo: string, fn: EventListener) => {
+        docListeners[tipo] = fn;
+      },
+    };
+    vi.stubGlobal("document", doc);
+    try {
+      ligarMaisAcoes(raiz as unknown as ParentNode);
+      expect(wrap.dataset.cmpMaisAcoesLigado).toBe("1");
+      expect(estado.hidden).toBe(true);
+
+      gatilhoListeners.click?.({
+        preventDefault: () => undefined,
+      } as unknown as Event);
+      expect(estado.hidden).toBe(false);
+      expect(estado.expanded).toBe("true");
+
+      docListeners.keydown?.({ key: "Escape" } as unknown as KeyboardEvent);
+      expect(estado.hidden).toBe(true);
+      expect(estado.expanded).toBe("false");
+
+      gatilhoListeners.click?.({
+        preventDefault: () => undefined,
+      } as unknown as Event);
+      docListeners.click?.({ target: {} } as unknown as Event);
+      expect(estado.hidden).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("CSS dedicado comparar-ui", () => {
+  it("existe e isola impressão do menu Mais ações", () => {
+    const css = readFileSync(join(raizRepo, "src/comparar-ui.css"), "utf8");
+    expect(css).toContain(".cmp-mais-acoes");
+    expect(css).toContain(".cmp-detalhe");
+    expect(css).toContain("@media print");
+    expect(css).toContain(".cmp-mais-acoes-painel");
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+  });
+});

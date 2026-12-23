@@ -25,7 +25,7 @@ import {
   htmlEmResumoComparacao,
   itensComparacaoMunicipios,
 } from "./comparar-resumo-csv";
-import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
@@ -115,6 +115,14 @@ import {
   PARES_COMPARAR_MUNICIPIOS,
   qtdColunaFrota,
 } from "./comparar-ranking-ux";
+import {
+  envolverDetalheComparar,
+  htmlDetalheAssincrono,
+  htmlMaisAcoes,
+  htmlTopoComparar,
+  ligarDetalhesImpressao,
+  ligarMaisAcoes,
+} from "./comparar-ui";
 
 /** Cores das cidades (azul, laranja, roxo), com traços diferentes para não depender só da cor. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
@@ -520,14 +528,15 @@ function secaoResumo(dados: Dados, cs: Cidade[]): string {
       );
     })
     .join("");
-  return (
+  return envolverDetalheComparar(
+    "Resumo geral",
     `<section class="secao"><h3>Resumo geral</h3>` +
-    tabela("Indicador", cs, corpo, "", true) +
-    `<p class="nota">Em destaque, o maior valor de cada linha (nas posições, a melhor posição).` +
-    (cs.length === 2
-      ? " Com 2 municípios, a coluna Diferença mostra o afastamento absoluto e percentual (pt-BR)."
-      : "") +
-    ` Dados de ${esc(formatarMes(dados.frota.mes))}.</p></section>`
+      tabela("Indicador", cs, corpo, "", true) +
+      `<p class="nota">Em destaque, o maior valor de cada linha (nas posições, a melhor posição).` +
+      (cs.length === 2
+        ? " Com 2 municípios, a coluna Diferença mostra o afastamento absoluto e percentual (pt-BR)."
+        : "") +
+      ` Dados de ${esc(formatarMes(dados.frota.mes))}.</p></section>`,
   );
 }
 
@@ -590,11 +599,12 @@ function secaoTipos(dados: Dados, cs: Cidade[]): string {
       cor: c.cor,
     })),
   );
-  return (
+  return envolverDetalheComparar(
+    "Distribuição por tipo de veículo",
     `<section class="secao"><h3>Distribuição por tipo de veículo</h3>` +
-    composicao +
-    tabela("Tipo", cs, corpo, "cmp-tipos", true) +
-    `<p class="nota">% da frota total da cidade e quantidade. Em destaque, a maior participação. As barras comparam a participação na frota (a maior vale 100%).</p></section>`
+      composicao +
+      tabela("Tipo", cs, corpo, "cmp-tipos", true) +
+      `<p class="nota">% da frota total da cidade e quantidade. Em destaque, a maior participação. As barras comparam a participação na frota (a maior vale 100%).</p></section>`,
   );
 }
 
@@ -1123,16 +1133,29 @@ export function renderizarComparador(
             "Exportar CSV da tabela comparativa de municípios (indicadores lado a lado)",
         })
       : "";
-  const voltar =
-    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cs.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoCsv + " · " + botaoBaixarCartao() : ""}${cs.length === 2 ? " · " + botaoCartaoImagem("copiar-link cartao-imagem") : ""} · ${botaoImprimir()}` +
-    (botaoSortear ? ` · ${botaoSortear}` : "") +
-    (botaoInverter ? ` · ${botaoInverter}` : "") +
-    (atalhoEstados ? ` · ${atalhoEstados}` : "") +
-    `</p>`;
+  const itensMaisAcoes: string[] = [botaoCopiarLink(), botaoImprimir()];
+  if (cs.length >= 2) {
+    itensMaisAcoes.unshift(
+      botaoCopiarResumo(),
+      botaoCsv,
+      botaoSoBaixarCartao(),
+      botaoCopiarCartao(),
+    );
+  }
+  if (cs.length === 2) {
+    itensMaisAcoes.push(botaoCartaoImagem("copiar-link cartao-imagem"));
+  }
+  if (botaoSortear) itensMaisAcoes.push(botaoSortear);
+  if (botaoInverter) itensMaisAcoes.push(botaoInverter);
+  if (atalhoEstados) itensMaisAcoes.push(atalhoEstados);
+  const topo = htmlTopoComparar({
+    hrefVoltar: linkMapa(),
+    maisAcoes: htmlMaisAcoes(itensMaisAcoes, "cmp-mun-mais-acoes"),
+  });
   const titulo =
     cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar municípios";
   let html =
-    voltar +
+    topo +
     abasComparar("cidades") +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${
       cs.length >= 2 ? "Comparando: " : ""
@@ -1148,16 +1171,31 @@ export function renderizarComparador(
       placarMunicipios(dados, cs) +
       secaoResumo(dados, cs) +
       secaoTipos(dados, cs) +
-      `<div class="cmp-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3>${renderizarSkeletonLista(4)}</section></div>` +
-      `<div class="cmp-mm" aria-busy="true"><section class="secao"><h3>Marcas, modelos e idade da frota</h3>${renderizarSkeletonLista(6)}</section></div>` +
-      `<div class="cmp-perfil" aria-busy="true"><section class="secao"><h3>${TITULO_PERFIL}</h3>${renderizarSkeletonCards(3)}</section></div>`;
+      htmlDetalheAssincrono(
+        "Evolução da frota (2013–2026)",
+        "cmp-evolucao",
+        `<section class="secao"><h3>Evolução da frota (2013–2026)</h3>${renderizarSkeletonLista(4)}</section>`,
+      ) +
+      htmlDetalheAssincrono(
+        "Marcas, modelos e idade da frota",
+        "cmp-mm",
+        `<section class="secao"><h3>Marcas, modelos e idade da frota</h3>${renderizarSkeletonLista(6)}</section>`,
+      ) +
+      htmlDetalheAssincrono(
+        TITULO_PERFIL,
+        "cmp-perfil",
+        `<section class="secao"><h3>${TITULO_PERFIL}</h3>${renderizarSkeletonCards(3)}</section>`,
+      );
   } else if (cs.length === 1) {
     html += `<p class="cmp-vazio">Escolha mais um município para começar a comparação.</p>`;
   }
+  container.classList?.add("cmp-pagina-limpa");
   container.innerHTML = comCabecalhoImpressao(
     html,
     formatarMes(dados.frota.mes),
   );
+  ligarMaisAcoes(container);
+  ligarDetalhesImpressao(container);
   document.title =
     cs.length >= 2
       ? tituloPagina(titulo, "Comparar municípios")
