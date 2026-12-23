@@ -35,6 +35,7 @@ import { conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoTerritorio } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import { ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { renderizarSkeletonLista } from "./skeleton";
@@ -2746,6 +2747,11 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
       municipios: a.municipios,
       url: window.location.href,
     });
+  });
+  ligarCartaoImagem(container, async (api) => {
+    const payload = api.montarPayloadTerritorio(dados, lugar);
+    if (!payload) return "falhou";
+    return api.gerarECompartilharCartao(payload);
   });
 
   const listaEl = container.querySelector<HTMLElement>(

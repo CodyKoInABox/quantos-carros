@@ -8,6 +8,7 @@ import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarResumo } from "./copiar-resumo";
+import { botaoCartaoImagem } from "./cartao-imagem-botao";
 import { hashComparar } from "./comparar";
 import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import {
@@ -182,6 +183,7 @@ export function htmlAcoesRapidasBrasil(): string {
     `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaBrasil())}">Pesquisar neste local</a>` +
     `<a class="mun-acao" href="${esc(hashComparar([]))}">Comparar</a>` +
     botaoCopiarResumoAcao() +
+    botaoCartaoImagem() +
     `</div>`
   );
 }
@@ -202,6 +204,7 @@ export function htmlAcoesRapidasEstado(uf: string, nome = ""): string {
     `<a class="mun-acao" href="${esc(hashCompararEstados([uf]))}">Comparar</a>` +
     fav +
     botaoCopiarResumoAcao() +
+    botaoCartaoImagem() +
     `</div>`
   );
 }
@@ -220,6 +223,7 @@ export function htmlAcoesRapidasRegiao(slug: string, nome = ""): string {
     `<a class="mun-acao" href="${esc(hashCompararRegioes([slug]))}">Comparar</a>` +
     fav +
     botaoCopiarResumoAcao() +
+    botaoCartaoImagem() +
     `</div>`
   );
 }

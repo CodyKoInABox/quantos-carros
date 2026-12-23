@@ -29,6 +29,7 @@ import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoMunicipio } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv, gerarCsv, numeroCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoFavorito } from "./favoritos";
 import { botaoImprimir } from "./imprimir";
 import { tituloMunicipio, tituloPagina } from "./titulos";
@@ -242,6 +243,7 @@ export function htmlAcoesRapidasMunicipio(
       'class="copiar-link"',
       'class="copiar-link mun-acao"',
     ) +
+    botaoCartaoImagem() +
     `</div>`
   );
 }
@@ -900,6 +902,11 @@ export function renderizarMunicipio(
       populacao: m.populacao,
       url: window.location.href,
     });
+  });
+  ligarCartaoImagem(container, async (api) => {
+    const payload = api.montarPayloadMunicipio(dados, codigo);
+    if (!payload) return "falhou";
+    return api.gerarECompartilharCartao(payload);
   });
   ligarNavSecoes(container);
   ligarOrdenacaoTipos(container, dados, codigo, ctx.tipos);

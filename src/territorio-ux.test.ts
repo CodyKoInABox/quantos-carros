@@ -138,7 +138,7 @@ describe("KPIs territoriais", () => {
 });
 
 describe("ações rápidas territoriais", () => {
-  it("Brasil: mapa, pesquisa, comparar e copiar resumo", () => {
+  it("Brasil: mapa, pesquisa, comparar, copiar resumo e cartão PNG", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
@@ -151,10 +151,12 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain("#/comparar");
     expect(html).toContain("data-copiar-resumo");
     expect(html).toContain("Copiar resumo");
+    expect(html).toContain("data-cartao-imagem");
+    expect(html).toContain("Cartão PNG");
     vi.unstubAllGlobals();
   });
 
-  it("estado: mapa com uf, pesquisa uf, comparar/estados e favoritar", () => {
+  it("estado: mapa com uf, pesquisa uf, comparar/estados, favoritar e cartão PNG", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
@@ -165,10 +167,11 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain("Pesquisar neste local");
     expect(html).toContain('data-favorito-id="estado:SP"');
     expect(html).toContain("Favoritar");
+    expect(html).toContain("data-cartao-imagem");
     vi.unstubAllGlobals();
   });
 
-  it("região: mapa com regiao, pesquisa, comparar/regioes e favoritar", () => {
+  it("região: mapa com regiao, pesquisa, comparar/regioes, favoritar e cartão PNG", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
@@ -177,6 +180,7 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain("#/pesquisa?local=regiao%3Asul");
     expect(html).toContain("#/comparar/regioes?itens=sul");
     expect(html).toContain('data-favorito-id="regiao:sul"');
+    expect(html).toContain("data-cartao-imagem");
     vi.unstubAllGlobals();
   });
 });
