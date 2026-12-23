@@ -23,6 +23,7 @@ import { resumoTextoRanking } from "./copiar-resumo-paginas";
 import { botaoImprimir } from "./imprimir";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { limparCacheCartaoRanking } from "./cartao-ranking-dados";
+import { renderizarSkeletonPagina } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import {
   HASH_DESTAQUES,
@@ -366,7 +367,7 @@ export async function renderizarRanking(
   let focoId =
     ativoAntes && container.contains(ativoAntes) ? ativoAntes.id : "";
   const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCartao()} · ${botaoImprimir()}</p>`;
-  container.innerHTML = `${voltar}<p class="carregando-mm" aria-busy="true">Carregando rankings…</p>`;
+  container.innerHTML = `${voltar}${renderizarSkeletonPagina({ kpis: 0, linhas: 10 })}`;
   // Visão geral / carregamento: sem cartão até a tabela explorável montar.
   limparCacheCartaoRanking();
   try {

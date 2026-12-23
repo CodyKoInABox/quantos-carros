@@ -1701,6 +1701,136 @@ html[data-tema="escuro"] .busca-estrela {
   color: var(--cor-texto-suave);
 }
 
+/* Skeletons de carregamento (troca de rota e seções assíncronas). */
+.esqueleto {
+  --esqueleto-tom: color-mix(
+    in oklab,
+    var(--cor-superficie-2) 82%,
+    var(--cor-texto) 18%
+  );
+  --esqueleto-brilho: color-mix(
+    in oklab,
+    var(--cor-superficie) 70%,
+    var(--cor-fundo) 30%
+  );
+  margin: 0.75rem 0 1.25rem;
+  max-width: 100%;
+}
+
+.esqueleto-cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 1.1rem;
+}
+
+.esqueleto-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.esqueleto-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+
+.esqueleto-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.esqueleto-osso {
+  display: block;
+  border-radius: var(--raio-sm);
+  background-color: var(--esqueleto-tom);
+  background-image: linear-gradient(
+    105deg,
+    transparent 35%,
+    var(--esqueleto-brilho) 50%,
+    transparent 65%
+  );
+  background-size: 220% 100%;
+  background-position: 100% 0;
+  animation: esqueleto-shimmer 1.35s ease-in-out infinite;
+}
+
+.esqueleto-osso--titulo {
+  width: min(16rem, 70%);
+  height: 1.65rem;
+}
+
+.esqueleto-osso--sub {
+  width: min(22rem, 88%);
+  height: 0.85rem;
+}
+
+.esqueleto-osso--kpi {
+  height: 4.6rem;
+  border-radius: var(--raio-md);
+  border: 1px solid var(--cor-borda);
+}
+
+.esqueleto-osso--card {
+  height: 7.5rem;
+  border-radius: var(--raio-md);
+  border: 1px solid var(--cor-borda);
+}
+
+.esqueleto-osso--linha {
+  height: 1.15rem;
+  width: 100%;
+}
+
+.esqueleto-osso--linha:nth-child(2n) {
+  width: 92%;
+}
+
+.esqueleto-osso--linha:nth-child(3n) {
+  width: 78%;
+}
+
+@keyframes esqueleto-shimmer {
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@media (max-width: 430px) {
+  .esqueleto-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .esqueleto-osso--titulo {
+    width: 75%;
+  }
+
+  .esqueleto-osso--kpi {
+    height: 4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto-osso {
+    animation: none;
+    background-image: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .esqueleto-osso {
+    forced-color-adjust: none;
+    --esqueleto-tom: GrayText;
+    --esqueleto-brilho: GrayText;
+    background-image: none;
+    border-color: GrayText;
+  }
+}
+
 .resumo-4 .sub {
   display: block;
   margin-top: 0.15rem;
@@ -7324,6 +7454,11 @@ input:disabled {
 }
 
 @media print {
+  .esqueleto,
+  .esqueleto-osso {
+    display: none !important;
+  }
+
   /* Força tinta escura em papel branco mesmo com data-tema="escuro". */
   :root,
   :root[data-tema="escuro"],

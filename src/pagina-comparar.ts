@@ -22,6 +22,7 @@ import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
+import { renderizarSkeletonCards, renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import {
   botaoFavorito,
@@ -1054,9 +1055,9 @@ export function renderizarComparador(
     html +=
       secaoResumo(dados, cs) +
       secaoTipos(dados, cs) +
-      `<div class="cmp-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
-      `<div class="cmp-mm" aria-busy="true"><section class="secao"><h3>Marcas, modelos e idade da frota</h3><p class="carregando-mm">Carregando marcas e modelos…</p></section></div>` +
-      `<div class="cmp-perfil" aria-busy="true"><section class="secao"><h3>${TITULO_PERFIL}</h3><p class="carregando-mm">Carregando o perfil da frota…</p></section></div>`;
+      `<div class="cmp-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3>${renderizarSkeletonLista(4)}</section></div>` +
+      `<div class="cmp-mm" aria-busy="true"><section class="secao"><h3>Marcas, modelos e idade da frota</h3>${renderizarSkeletonLista(6)}</section></div>` +
+      `<div class="cmp-perfil" aria-busy="true"><section class="secao"><h3>${TITULO_PERFIL}</h3>${renderizarSkeletonCards(3)}</section></div>`;
   } else if (cs.length === 1) {
     html += `<p class="cmp-vazio">Escolha mais uma cidade para começar a comparação.</p>`;
   }

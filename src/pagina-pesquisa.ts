@@ -55,6 +55,7 @@ import { REGIOES } from "./regiao-estado-base";
 import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { ordenarTipos } from "./selecao";
 import { URL_CANONICA, aplicarMetaSeo } from "./seo-meta";
+import { renderizarSkeletonPagina } from "./skeleton";
 import { tituloPagina } from "./titulos";
 
 const pct2 = new Intl.NumberFormat("pt-BR", {
@@ -760,8 +761,7 @@ export async function renderizarPesquisa(
 ): Promise<void> {
   const id = ++renderAtual;
   container.dataset.pqAba = String(id);
-  container.innerHTML =
-    '<p class="carregando-mm" aria-busy="true">Carregando consulta…</p>';
+  container.innerHTML = renderizarSkeletonPagina({ kpis: 3, linhas: 6 });
 
   const e0 = lerEstado(dados);
   const extras = await carregarExtras(e0, dados);
