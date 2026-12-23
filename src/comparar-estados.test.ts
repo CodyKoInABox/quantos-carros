@@ -28,14 +28,30 @@ import type { MetaDim, NacionalDim } from "./dim";
 import { formatarInteiro } from "./format";
 import { pct } from "./municipio-mm";
 
-function raizCaptura(): { raiz: HTMLElement; html: () => string } {
+function raizCaptura(): {
+  raiz: HTMLElement;
+  html: () => string;
+  classes: () => string[];
+} {
   let html = "";
+  const classes = new Set<string>();
   const raiz = {
     get innerHTML() {
       return html;
     },
     set innerHTML(v: string) {
       html = v;
+    },
+    classList: {
+      add(...nomes: string[]) {
+        for (const n of nomes) classes.add(n);
+      },
+      remove(...nomes: string[]) {
+        for (const n of nomes) classes.delete(n);
+      },
+      contains(nome: string) {
+        return classes.has(nome);
+      },
     },
     querySelector() {
       return null;
@@ -44,7 +60,11 @@ function raizCaptura(): { raiz: HTMLElement; html: () => string } {
       return [];
     },
   };
-  return { raiz: raiz as unknown as HTMLElement, html: () => html };
+  return {
+    raiz: raiz as unknown as HTMLElement,
+    html: () => html,
+    classes: () => [...classes],
+  };
 }
 
 const json = <T>(p: string): T =>
@@ -251,9 +271,12 @@ describe("destaque do líder no HTML", () => {
       location: { search: "", pathname: "/", hash: "", href: "http://x/" },
     });
     try {
-      const { raiz, html } = raizCaptura();
+      const { raiz, html, classes } = raizCaptura();
       renderizarComparadorEstados(raiz, dados, ["SP", "RJ"]);
       const h = html();
+      expect(classes()).toEqual(
+        expect.arrayContaining(["cmp-pagina-limpa", "cmp-territorio-moderno"]),
+      );
       expect(h).toContain("cmp-lider");
       expect(h).toContain('title="Maior valor"');
       expect(h).toMatch(
@@ -265,6 +288,9 @@ describe("destaque do líder no HTML", () => {
       expect(h).toContain('class="cmp-escalonar"');
       expect(h).toContain("Comparar as capitais (São Paulo × Rio de Janeiro)");
       expect(h).toContain('href="#/comparar?cidades=3550308,3304557"');
+      expect(h).toContain("cmp-placar");
+      expect(h).toContain("cmp-placar-diff");
+      expect(h).toContain("Placar da comparação");
     } finally {
       vi.unstubAllGlobals();
     }
@@ -464,5 +490,42 @@ describe("Perfil da frota do comparador de estados", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("CSS dedicado Comparar estados (territórios moderno)", () => {
+  const ler = (arquivo: string) =>
+    readFileSync(new URL("./" + arquivo, import.meta.url), "utf8");
+  const css = ler("comparar-territorios-moderno.css");
+  const modulo = ler("comparar-estados.ts");
+  const pagina = ler("pagina-comparar-estados.ts");
+
+  it("módulo importa o CSS e a página marca o escopo moderno", () => {
+    expect(modulo).toContain('import "./comparar-territorios-moderno.css"');
+    expect(modulo).not.toContain('import "./style.css"');
+    expect(modulo).toContain("marcarCompararTerritorioModerno");
+    expect(pagina).toContain("marcarCompararTerritorioModerno(container)");
+    expect(pagina).not.toContain('import "./style.css"');
+  });
+
+  it("CSS cobre placar, tabular-nums, escuro, 360px, motion e print", () => {
+    expect(css).toContain(".cmp-pagina-limpa.cmp-territorio-moderno");
+    expect(css).toContain(".cmp-placar");
+    expect(css).toContain(".cmp-placar-lider");
+    expect(css).toContain(".cmp-diff-hint");
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toContain("print-color-adjust: exact");
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition:\s*none/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.cmp-placar-acoes[\s\S]*display:\s*none/,
+    );
   });
 });

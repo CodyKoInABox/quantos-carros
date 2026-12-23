@@ -3,9 +3,13 @@
  * Reusa o mapa CAPITAIS (códigos IBGE) e monta o hash do comparador.
  */
 
+import "./comparar-territorios-moderno.css";
 import { hashComparar } from "./comparar";
 import type { Municipios } from "./dados";
 import { CAPITAIS } from "./regiao-estado-base";
+
+/** Classe CSS do atalho (escopo do polimento territorial). */
+export const CLASSE_ATALHO_CAPITAL = "cmp-atalho-capital";
 
 export interface AtalhoCompararCapital {
   /** Código IBGE da capital. */
@@ -15,6 +19,8 @@ export interface AtalhoCompararCapital {
   uf: string;
   /** Hash pronto: `#/comparar?cidades=<atual>,<capital>`. */
   hash: string;
+  /** Classe CSS do link (contraste / foco / print). */
+  classe: typeof CLASSE_ATALHO_CAPITAL;
 }
 
 /**
@@ -36,5 +42,6 @@ export function atalhoCompararComCapital(
     nome: capital.nome,
     uf: capital.uf,
     hash: hashComparar([codigoAtual, codigoCapital]),
+    classe: CLASSE_ATALHO_CAPITAL,
   };
 }
