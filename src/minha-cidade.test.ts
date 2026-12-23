@@ -10,10 +10,14 @@ import {
   EVENTO_MINHA_CIDADE,
   MSG_FALHA_LOCALIZACAO,
   MSG_FORA_BRASIL,
+  MSG_INDISPONIVEL,
+  MSG_PERMISSAO_NEGADA,
   MSG_SEM_SUPORTE,
+  MSG_TIMEOUT,
   ROTULO_LOCALIZANDO,
   ROTULO_MINHA_CIDADE,
   ROTULO_SUA_CIDADE,
+  atualizarStatusMinhaCidade,
   centroideDeGeometria,
   centroideDoAnel,
   definirEstadoBotaoLocalizando,
@@ -193,6 +197,21 @@ describe("geolocalizacaoDisponivel / obterPosicaoAtual", () => {
     await expect(obterPosicaoAtual(nav)).rejects.toBe("negada");
   });
 
+  it("rejeita indisponibilidade", async () => {
+    const nav: GeoNav = {
+      geolocation: {
+        getCurrentPosition(_s, error) {
+          error?.({
+            code: 2,
+            message: "unavailable",
+            POSITION_UNAVAILABLE: 2,
+          } as GeolocationPositionError);
+        },
+      },
+    };
+    await expect(obterPosicaoAtual(nav)).rejects.toBe("indisponivel");
+  });
+
   it("rejeita timeout", async () => {
     const nav: GeoNav = {
       geolocation: {
@@ -266,14 +285,57 @@ describe("localizarMinhaCidade", () => {
       motivo: "negada",
     });
   });
+
+  it("propaga indisponibilidade e timeout", async () => {
+    const navIndisp: GeoNav = {
+      geolocation: {
+        getCurrentPosition(_s, error) {
+          error?.({
+            code: 2,
+            message: "no",
+            POSITION_UNAVAILABLE: 2,
+          } as GeolocationPositionError);
+        },
+      },
+    };
+    await expect(localizarMinhaCidade(fcSintetica, navIndisp)).resolves.toEqual(
+      {
+        ok: false,
+        motivo: "indisponivel",
+      },
+    );
+
+    const navTimeout: GeoNav = {
+      geolocation: {
+        getCurrentPosition(_s, error) {
+          error?.({
+            code: 3,
+            message: "slow",
+            TIMEOUT: 3,
+          } as GeolocationPositionError);
+        },
+      },
+    };
+    await expect(
+      localizarMinhaCidade(fcSintetica, navTimeout),
+    ).resolves.toEqual({
+      ok: false,
+      motivo: "timeout",
+    });
+  });
 });
 
 describe("mensagens e estado do botão", () => {
-  it("mensagens pt-BR cobrem os motivos", () => {
+  it("mensagens pt-BR cobrem os motivos com textos humanos distintos", () => {
     expect(mensagemFalha("sem-suporte")).toBe(MSG_SEM_SUPORTE);
-    expect(mensagemFalha("negada")).toBe(MSG_FALHA_LOCALIZACAO);
-    expect(mensagemFalha("timeout")).toBe(MSG_FALHA_LOCALIZACAO);
+    expect(mensagemFalha("negada")).toBe(MSG_PERMISSAO_NEGADA);
+    expect(mensagemFalha("indisponivel")).toBe(MSG_INDISPONIVEL);
+    expect(mensagemFalha("timeout")).toBe(MSG_TIMEOUT);
+    expect(mensagemFalha("desconhecido")).toBe(MSG_FALHA_LOCALIZACAO);
     expect(mensagemFalha("fora-brasil")).toBe(MSG_FORA_BRASIL);
+    expect(MSG_PERMISSAO_NEGADA).toMatch(/permiss[aã]o|negada/i);
+    expect(MSG_INDISPONIVEL).toMatch(/indispon[ií]vel|gps/i);
+    expect(MSG_TIMEOUT).toMatch(/demorou|sinal/i);
     expect(
       mensagemLocalizado("3550308", {
         "3550308": { nome: "São Paulo", uf: "SP", populacao: 1 },
@@ -307,6 +369,34 @@ describe("mensagens e estado do botão", () => {
     expect(botao.disabled).toBe(false);
     expect(botao.hasAttribute("aria-busy")).toBe(false);
     expect(botao.textContent).toBe(ROTULO_MINHA_CIDADE);
+  });
+
+  it("atualiza status aria-live com estado visual", () => {
+    const attrs = new Map<string, string>();
+    const status = {
+      textContent: "",
+      setAttribute(k: string, v: string) {
+        attrs.set(k, v);
+      },
+      removeAttribute(k: string) {
+        attrs.delete(k);
+      },
+      getAttribute(k: string) {
+        return attrs.get(k) ?? null;
+      },
+    } as unknown as HTMLElement;
+
+    atualizarStatusMinhaCidade(status, ROTULO_LOCALIZANDO, "localizando");
+    expect(status.textContent).toBe(ROTULO_LOCALIZANDO);
+    expect(status.getAttribute("data-mc-estado")).toBe("localizando");
+
+    atualizarStatusMinhaCidade(status, MSG_PERMISSAO_NEGADA, "erro");
+    expect(status.textContent).toBe(MSG_PERMISSAO_NEGADA);
+    expect(status.getAttribute("data-mc-estado")).toBe("erro");
+
+    atualizarStatusMinhaCidade(status, "", "idle");
+    expect(status.textContent).toBe("");
+    expect(attrs.has("data-mc-estado")).toBe(false);
   });
 
   it("aceita rótulo idle customizado (Busca Global)", () => {
@@ -503,7 +593,7 @@ describe("formatação e autocomplete de Minha cidade", () => {
     expect(htmlChipSuaCidade()).toContain("mc-ref-chip");
   });
 
-  it("htmlControleMinhaCidade expõe busca, geo e limpar", () => {
+  it("htmlControleMinhaCidade expõe busca, geo, limpar e status acessível", () => {
     const vazio = htmlControleMinhaCidade({
       idPainel: "mc-p",
       idBusca: "mc-b",
@@ -515,6 +605,10 @@ describe("formatação e autocomplete de Minha cidade", () => {
     expect(vazio).toContain("data-mc-busca");
     expect(vazio).toContain("data-mc-geo");
     expect(vazio).not.toContain("data-mc-limpar");
+    expect(vazio).toContain('role="status"');
+    expect(vazio).toContain('aria-live="polite"');
+    expect(vazio).toContain('aria-atomic="true"');
+    expect(vazio).toContain("minha-cidade-status");
 
     const comCidade = htmlControleMinhaCidade({
       idPainel: "mc-p",
@@ -572,5 +666,38 @@ describe("CSS dedicado Minha cidade (moderno)", () => {
       /\.mc-painel:not\(\[hidden\]\)\s*\{[\s\S]*?display:\s*flex/s,
     );
     expect(css).toContain("pointer-events: auto");
+  });
+});
+
+describe("CSS UX Minha cidade (polimento a11y)", () => {
+  const cssUx = readFileSync(
+    new URL("./minha-cidade-ux-moderno.css", import.meta.url),
+    "utf8",
+  );
+  const modulo = readFileSync(
+    new URL("./minha-cidade.ts", import.meta.url),
+    "utf8",
+  );
+  const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+  const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+
+  it("é importado por minha-cidade.ts e não por main/style", () => {
+    expect(modulo).toContain('import "./minha-cidade-ux-moderno.css"');
+    expect(main).not.toContain("minha-cidade-ux-moderno");
+    expect(style).not.toContain("minha-cidade-ux-moderno");
+  });
+
+  it("cobre foco, contraste claro/escuro, 360px, reduced-motion e print", () => {
+    expect(cssUx).toContain(":focus-visible");
+    expect(cssUx).toContain('data-tema="escuro"');
+    expect(cssUx).toContain('[aria-busy="true"]');
+    expect(cssUx).toContain('data-mc-estado="localizando"');
+    expect(cssUx).toContain('data-mc-estado="erro"');
+    expect(cssUx).toContain("@media (max-width: 360px)");
+    expect(cssUx).toContain("overflow-x: hidden");
+    expect(cssUx).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(cssUx).toContain("@media print");
+    expect(cssUx).toContain("var(--cor-texto");
+    expect(cssUx).toContain("var(--cor-texto-suave");
   });
 });

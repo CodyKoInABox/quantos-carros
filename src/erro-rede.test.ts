@@ -41,16 +41,17 @@ function botaoMock(opcoes: { connected?: boolean } = {}) {
 }
 
 describe("markupErroRede", () => {
-  it("renderiza mensagem padrão, role=alert e botão de retry", () => {
+  it("renderiza mensagem padrão, role=alert assertive e botão de retry", () => {
     const html = markupErroRede();
     expect(html).toContain('role="alert"');
-    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('aria-live="assertive"');
     expect(html).toContain('aria-atomic="true"');
     expect(html).toContain(MENSAGEM_ERRO_REDE);
     expect(html).toContain(ROTULO_TENTAR_NOVAMENTE);
     expect(html).toContain(`aria-label="${ROTULO_TENTAR_NOVAMENTE}"`);
     expect(html).toContain("data-erro-rede-retry");
     expect(html).toContain('class="erro-rede"');
+    expect(MENSAGEM_ERRO_REDE).toMatch(/conexão|tente de novo/i);
   });
 
   it("inclui detalhe opcional e escapa HTML", () => {
@@ -154,5 +155,23 @@ describe("ligarErroRede / mostrarErroRede", () => {
       },
     } as unknown as ParentNode;
     expect(() => ligarErroRede(raiz, () => {})).not.toThrow();
+  });
+
+  it("importa feedback-ux-moderno.css com focus-visible e print", async () => {
+    const { readFileSync } = await import("node:fs");
+    const modulo = readFileSync(
+      new URL("./erro-rede.ts", import.meta.url),
+      "utf8",
+    );
+    const ux = readFileSync(
+      new URL("./feedback-ux-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(modulo).toContain('import "./feedback-ux-moderno.css"');
+    expect(modulo).not.toContain('import "./style.css"');
+    expect(ux).toContain(".erro-rede-retry:focus-visible");
+    expect(ux).toMatch(/@media \(max-width: 360px\)[\s\S]*\.erro-rede/);
+    expect(ux).toMatch(/@media print[\s\S]*\.erro-rede/);
+    expect(ux).toContain('data-tema="escuro"');
   });
 });

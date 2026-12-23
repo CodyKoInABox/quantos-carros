@@ -75,10 +75,10 @@ describe("markup acessível offline / erro", () => {
     expect(TEXTO_ONLINE.length).toBeGreaterThan(8);
   });
 
-  it("erro de rede expõe alert polite e botão Tentar novamente", () => {
+  it("erro de rede expõe alert assertive e botão Tentar novamente", () => {
     const html = markupErroRede();
     expect(html).toContain('role="alert"');
-    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('aria-live="assertive"');
     expect(html).toContain('aria-atomic="true"');
     expect(html).toContain(MENSAGEM_ERRO_REDE);
     expect(html).toContain(ROTULO_TENTAR_NOVAMENTE);

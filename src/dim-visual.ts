@@ -4,6 +4,7 @@
  */
 
 import "./dimensoes-moderno.css";
+import "./dim-visual-moderno.css";
 import { esc } from "./html";
 import {
   ESTADO_PESQUISA_PADRAO,
@@ -85,6 +86,36 @@ export function htmlAmostraCor(slug: string): string {
   return `<span class="amostra-cor amostra-vazia" aria-hidden="true"></span>`;
 }
 
+/**
+ * Célula de categoria com rótulo truncável (ellipsis no CSS) e amostra
+ * opcional. `title` repetido para tooltip quando o texto é cortado.
+ */
+export function htmlCategoriaDim(
+  rotulo: string,
+  op: { amostraSlug?: string } = {},
+): string {
+  const amostra = op.amostraSlug ? htmlAmostraCor(op.amostraSlug) : "";
+  return (
+    `<span class="dim-cat">` +
+    amostra +
+    `<span class="dim-rotulo" title="${esc(rotulo)}">${esc(rotulo)}</span>` +
+    `</span>`
+  );
+}
+
+/**
+ * Classes da linha: destaque explícito + topo do ranking (principal).
+ */
+export function classesLinhaDim(op: {
+  destaque?: boolean;
+  topo?: boolean;
+}): string {
+  const partes: string[] = [];
+  if (op.destaque) partes.push("destaque");
+  if (op.topo) partes.push("dim-topo");
+  return partes.length > 0 ? ` class="${partes.join(" ")}"` : "";
+}
+
 /** Parte itens em visíveis + cauda longa (recolhida sob demanda). */
 export function partirDimVisivel<T>(
   itens: readonly T[],
@@ -99,18 +130,20 @@ export function partirDimVisivel<T>(
 
 /**
  * Concatena a tabela principal com `<details class="dim-mais">` quando há
- * categorias além do limite. `summary` já vem escapado pelo chamador ou é
- * texto curto controlado.
+ * categorias além do limite. `summary` é texto curto controlado (escapado).
+ * `classeExtra` acrescenta classes no `<details>` (ex.: legenda de potência).
  */
 export function htmlComDimMais(
   htmlPrincipal: string,
   htmlResto: string | null,
   summary: string,
+  classeExtra = "",
 ): string {
   if (!htmlResto) return htmlPrincipal;
+  const classes = ["dim-mais", classeExtra.trim()].filter(Boolean).join(" ");
   return (
     htmlPrincipal +
-    `<details class="dim-mais">` +
+    `<details class="${classes}">` +
     `<summary>${esc(summary)}</summary>` +
     `<div class="dim-mais-corpo">${htmlResto}</div>` +
     `</details>`

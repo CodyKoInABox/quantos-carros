@@ -84,12 +84,14 @@ import {
 } from "./pesquisa-csv";
 import {
   adicionarPesquisaHistorico,
+  htmlHistoricoPesquisa,
   lerPesquisaHistorico,
   limparPesquisaHistorico,
   removerPesquisaHistorico,
 } from "./pesquisa-historico";
 import {
   gerarSugestoesPesquisa,
+  htmlListaSugestoesPesquisa,
   type CtxRotulosSugestao,
   type SugestaoPesquisa,
 } from "./pesquisa-sugestoes";
@@ -792,39 +794,6 @@ function diffRelTxt(v: number | null): string {
 function diffAbsTxt(v: number): string {
   const sinal = v > 0 ? "+" : v < 0 ? "−" : "";
   return sinal + formatarInteiro(Math.abs(v));
-}
-
-function htmlHistoricoBuscas(): string {
-  const itens = lerPesquisaHistorico();
-  if (itens.length === 0) return "";
-  return (
-    '<div class="pq-recentes" data-pq-historico aria-label="Buscas recentes">' +
-    '<div class="pq-recentes-cabecalho">' +
-    '<span class="pq-recentes-titulo">Buscas recentes</span>' +
-    '<button type="button" class="filtro-limpar pq-recentes-limpar" data-pq-limpar-historico>Limpar histórico</button>' +
-    "</div>" +
-    '<div class="pq-recentes-lista" role="list">' +
-    itens
-      .map(
-        (it) =>
-          '<div class="pq-recente-item" role="listitem">' +
-          '<a class="pq-recente-chip" href="' +
-          esc(it.href) +
-          '" title="' +
-          esc(it.rotulo) +
-          '">' +
-          esc(it.rotulo) +
-          "</a>" +
-          '<button type="button" class="pq-recente-remover" data-pq-remover-historico="' +
-          esc(it.href) +
-          '" aria-label="Remover ' +
-          esc(it.rotulo) +
-          ' do histórico"><span aria-hidden="true">×</span></button>' +
-          "</div>",
-      )
-      .join("") +
-    "</div></div>"
-  );
 }
 
 function htmlGrafico(g: DadosGraficoPesquisa): string {
@@ -1591,7 +1560,10 @@ function ligarBuscaRapidaAutocomplete(
 
   /** Catálogo vivo: incorpora marcas/modelos do índice mm quando ele chega. */
   const catDe = () => catalogoComMunicipios(dados, extras.indice);
-  const ctxSug = ctxRotulosSugestao(dados, extras.metaDim);
+  const ctxSug: CtxRotulosSugestao = {
+    ...ctxRotulosSugestao(dados, extras.metaDim),
+    comModelo: e.comModelo,
+  };
   let sugestoes: SugestaoPesquisa[] = [];
   let ativo = -1;
   let debounceTimer = 0;
@@ -1645,24 +1617,7 @@ function ligarBuscaRapidaAutocomplete(
     }
     lista.hidden = false;
     buscaRapida.setAttribute("aria-expanded", "true");
-    lista.innerHTML = sugestoes
-      .map((s, i) => {
-        const id = "pq-sug-" + i;
-        return (
-          '<div class="pq-sugestao' +
-          (i === ativo ? " ativa" : "") +
-          '" role="option" id="' +
-          id +
-          '" data-pq-sug="' +
-          i +
-          '"' +
-          (i === ativo ? ' aria-selected="true"' : ' aria-selected="false"') +
-          ">" +
-          esc(s.rotulo) +
-          "</div>"
-        );
-      })
-      .join("");
+    lista.innerHTML = htmlListaSugestoesPesquisa(sugestoes, ativo);
     if (ativo >= 0) {
       buscaRapida.setAttribute(
         "aria-activedescendant",
@@ -1961,12 +1916,17 @@ export async function renderizarPesquisa(
   });
 
   const temResultado = resultado.modo !== "vazio";
+  const htmlHistorico = htmlHistoricoPesquisa(lerPesquisaHistorico(), {
+    comModelo: e.comModelo,
+  });
+  const temHistorico = htmlHistorico.length > 0;
   const atalhos =
     '<section class="pq-atalhos' +
     (temResultado ? " pq-atalhos-com-resultado" : "") +
     '" data-pq-atalhos aria-label="Sugestões e recentes">' +
-    htmlHistoricoBuscas() +
+    htmlHistorico +
     htmlGaleriaExemplosPesquisa(e, {
+      temHistorico,
       ctx: {
         tipos: dados.meta.tipos,
         ufs: dados.meta.ufs,

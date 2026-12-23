@@ -199,13 +199,42 @@ describe("htmlGaleriaExemplosPesquisa", () => {
     expect(html).not.toContain("pq-exemplos-recolhido");
     expect(html).not.toContain("data-pq-exemplos-toggle");
   });
+
+  it("com histórico recente: recolhe exemplos (sem empilhar blocos)", () => {
+    expect(
+      deveRecolherExemplosPorPadrao(ESTADO_PESQUISA_PADRAO, {
+        temHistorico: true,
+      }),
+    ).toBe(true);
+    const html = htmlGaleriaExemplosPesquisa(ESTADO_PESQUISA_PADRAO, {
+      temHistorico: true,
+      aberto: false,
+      ctx,
+      catalogo,
+    });
+    expect(html).toContain("pq-exemplos-recolhido");
+    expect(html).toContain("Mostrar exemplos");
+    expect(html).toContain('aria-label="Mostrar exemplos de busca"');
+    expect(html).toContain('aria-expanded="false"');
+  });
+
+  it("chips e toggle têm aria-label claros em português", () => {
+    const html = htmlGaleriaExemplosPesquisa(ESTADO_PESQUISA_PADRAO, {
+      aberto: true,
+      ctx,
+      catalogo,
+    });
+    expect(html).toContain('aria-label="Exemplos de busca"');
+    expect(html).toContain('aria-label="Exemplo: Carros pretos em Curitiba"');
+    expect(html).toContain('id="pq-exemplos-titulo"');
+  });
 });
 
-describe("CSS galeria exemplos (pesquisa-moderna.css)", () => {
-  const css = readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), "pesquisa-moderna.css"),
-    "utf8",
-  );
+describe("CSS galeria exemplos (pesquisa-moderna + ux-moderno)", () => {
+  const dir = dirname(fileURLToPath(import.meta.url));
+  const css = readFileSync(join(dir, "pesquisa-moderna.css"), "utf8");
+  const ux = readFileSync(join(dir, "pesquisa-ux-moderno.css"), "utf8");
+  const fonte = readFileSync(join(dir, "pesquisa-exemplos.ts"), "utf8");
 
   it("define chips tocáveis ≥ 44px com wrap (sem corte horizontal)", () => {
     expect(css).toMatch(/\.pq-exemplo-chip[\s\S]*?min-height:\s*44px/);
@@ -219,5 +248,13 @@ describe("CSS galeria exemplos (pesquisa-moderna.css)", () => {
       /prefers-reduced-motion:\s*reduce[\s\S]*?\.pq-exemplo-chip/,
     );
     expect(css).toMatch(/@media print[\s\S]*\.pq-exemplos/);
+  });
+
+  it("importa CSS UX e hierarquiza exemplos sob histórico", () => {
+    expect(fonte).toContain('import "./pesquisa-ux-moderno.css"');
+    expect(ux).toContain(":has(.pq-recentes)");
+    expect(ux).toContain("prefers-reduced-motion");
+    expect(ux).toMatch(/@media print[\s\S]*\.pq-exemplos/);
+    expect(ux).toContain('data-tema="escuro"');
   });
 });
