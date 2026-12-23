@@ -345,7 +345,7 @@ export function htmlSobre(
 
   const privacidade =
     '<section id="sobre-privacidade" class="secao sobre-secao"><h3>Privacidade</h3><ul class="sobre-lista">' +
-    "<li><strong>Minha cidade:</strong> a geolocalização roda 100% no navegador. O site só usa as coordenadas para achar o município na malha já carregada (point-in-polygon) e não as envia a nenhum servidor nem a API externa.</li>" +
+    "<li><strong>Minha cidade:</strong> a geolocalização roda 100% no navegador e só sob o seu clique (Mapa, Busca Global e Pesquisa). O site usa as coordenadas para achar o município mais próximo pelos centróides da malha já carregada (Haversine, sem API externa) e não as envia a nenhum servidor.</li>" +
     "<li><strong>Recentes e Favoritas:</strong> as buscas recentes (<code>qc-busca-recentes</code>) e até 20 favoritos tipados — municípios, estados, regiões, marcas, modelos e consultas de <code>#/pesquisa</code> — (<code>qc-favoritos</code>) ficam 100% no <code>localStorage</code> do navegador, junto com o tema (<code>qc-tema</code>). Como a geolocalização de Minha cidade, nada disso sai do aparelho.</li>" +
     "<li><strong>Fotos de modelos:</strong> quando um modelo não está no catálogo local, a página consulta o Wikidata e o Wikimedia Commons direto do seu navegador. Não há backend nem rastreamento nessa busca; o resultado (ou a ausência de foto) fica só no seu aparelho por alguns dias.</li>" +
     "</ul></section>";

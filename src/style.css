@@ -6593,6 +6593,43 @@ html[data-tema="escuro"] .busca-global-item-estrela {
   text-align: center;
 }
 
+.busca-global-acao-geo {
+  display: flex;
+  padding: 0.55rem 0.75rem 0.2rem;
+}
+
+.busca-global-minha-cidade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.busca-global-minha-cidade:hover:not(:disabled) {
+  border-color: var(--cor-borda-forte);
+  background: var(--cor-fundo);
+}
+
+.busca-global-minha-cidade:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.busca-global-minha-cidade:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
 .busca-global-visually-hidden {
   position: absolute;
   width: 1px;
@@ -7014,6 +7051,8 @@ input:disabled {
 @media (max-width: 600px) {
   .controles .minha-cidade {
     font-size: 0.8rem;
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 
@@ -8770,6 +8809,36 @@ input:disabled {
   color: var(--cor-texto);
 }
 
+.pq-local-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.65rem;
+  margin: 0.45rem 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pq-local-linha .pq-escopo-label {
+  flex: 1 1 12rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.pq-minha-cidade {
+  flex: 0 0 auto;
+  margin: 0;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.4rem 0.85rem;
+  white-space: nowrap;
+}
+
+.pq-minha-cidade:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
 .pq-fieldset label {
   display: flex;
   flex-direction: column;
@@ -9919,7 +9988,10 @@ input:disabled {
   .resumo-mapa,
   .onboarding-mapa,
   .minha-cidade-area,
-  .cidade-aleatoria-mapa {
+  .cidade-aleatoria-mapa,
+  .pq-minha-cidade,
+  .busca-global-acao-geo,
+  .busca-global-minha-cidade {
     display: none !important;
   }
 

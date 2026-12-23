@@ -135,7 +135,6 @@ import {
   zoomMaximoDoFoco,
 } from "./foco-mapa";
 import type { Foco } from "./foco-mapa";
-import { localizarMunicipio } from "./localizar-municipio";
 import { hashRankingDoMapa } from "./ranking-para-mapa";
 
 /** Alinhado a `QUERY_FILTROS_MOBILE` (módulo carregado sob demanda). */
@@ -1218,25 +1217,11 @@ async function iniciar(): Promise<void> {
       }
     });
 
-    // ----- Minha cidade (geolocalização + point-in-polygon só no cliente) -----
+    // ----- Minha cidade (geolocalização + Haversine só no cliente, sob clique) -----
     const areaMinhaCidade = el("minha-cidade-area");
     const botaoMinhaCidade = el<HTMLButtonElement>("minha-cidade");
     const statusMinhaCidade = el("minha-cidade-status");
-    const TEXTO_MINHA_CIDADE = "Minha cidade";
-    const TEMPO_AVISO_CIDADE_MS = 2500;
-    let avisoCidadeTimer: ReturnType<typeof setTimeout> | undefined;
     let localizandoCidade = false;
-
-    const mostrarAvisoCidade = (mensagem: string, limpar = true) => {
-      statusMinhaCidade.textContent = mensagem;
-      if (avisoCidadeTimer) clearTimeout(avisoCidadeTimer);
-      avisoCidadeTimer = undefined;
-      if (!limpar) return;
-      avisoCidadeTimer = setTimeout(() => {
-        statusMinhaCidade.textContent = "";
-        avisoCidadeTimer = undefined;
-      }, TEMPO_AVISO_CIDADE_MS);
-    };
 
     const abrirPainelMunicipio = (codigo: string) => {
       if (!dados.municipios[codigo]) return;
@@ -1266,6 +1251,8 @@ async function iniciar(): Promise<void> {
       irParaCidadeAleatoria,
     );
 
+    // Só revela o botão se a API existir — nunca pede permissão nem carrega o
+    // módulo de geolocalização no boot (import sob demanda no clique).
     if ("geolocation" in navigator) {
       areaMinhaCidade.hidden = false;
       botaoMinhaCidade.addEventListener("click", () => {
@@ -1274,51 +1261,43 @@ async function iniciar(): Promise<void> {
         botaoMinhaCidade.disabled = true;
         botaoMinhaCidade.setAttribute("aria-busy", "true");
         botaoMinhaCidade.textContent = "Localizando…";
-        mostrarAvisoCidade("Localizando…", false);
+        statusMinhaCidade.textContent = "";
 
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            void garantirMalha().then(
-              (malha) => {
-                const codigo = localizarMunicipio(
-                  pos.coords.longitude,
-                  pos.coords.latitude,
-                  malha,
-                );
-                localizandoCidade = false;
-                botaoMinhaCidade.disabled = false;
-                botaoMinhaCidade.removeAttribute("aria-busy");
-                botaoMinhaCidade.textContent = TEXTO_MINHA_CIDADE;
-                if (!codigo) {
-                  mostrarAvisoCidade("Fora do Brasil");
-                  return;
-                }
-                statusMinhaCidade.textContent = "";
-                definirFoco({ tipo: "municipio", codigo }, true);
-                abrirPainelMunicipio(codigo);
-              },
-              () => {
-                localizandoCidade = false;
-                botaoMinhaCidade.disabled = false;
-                botaoMinhaCidade.removeAttribute("aria-busy");
-                botaoMinhaCidade.textContent = TEXTO_MINHA_CIDADE;
-                mostrarAvisoCidade("Não foi possível localizar");
-              },
+        void Promise.all([import("./minha-cidade"), garantirMalha()])
+          .then(async ([mod, malha]) => {
+            const r = await mod.localizarMinhaCidade(malha);
+            localizandoCidade = false;
+            mod.definirEstadoBotaoLocalizando(botaoMinhaCidade, false);
+            if (!r.ok) {
+              mod.avisarMinhaCidade(mod.mensagemFalha(r.motivo));
+              return;
+            }
+            if (!dados.municipios[r.codigo]) {
+              mod.avisarMinhaCidade(mod.MSG_FALHA_MALHA);
+              return;
+            }
+            mod.avisarMinhaCidade(
+              mod.mensagemLocalizado(r.codigo, dados.municipios),
             );
-          },
-          (err) => {
+            definirFoco({ tipo: "municipio", codigo: r.codigo }, true);
+            abrirPainelMunicipio(r.codigo);
+          })
+          .catch(() => {
             localizandoCidade = false;
             botaoMinhaCidade.disabled = false;
             botaoMinhaCidade.removeAttribute("aria-busy");
-            botaoMinhaCidade.textContent = TEXTO_MINHA_CIDADE;
-            const msg =
-              err.code === err.PERMISSION_DENIED
-                ? "Localização não autorizada"
-                : "Não foi possível localizar";
-            mostrarAvisoCidade(msg);
-          },
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60_000 },
-        );
+            botaoMinhaCidade.textContent = "Minha cidade";
+            statusMinhaCidade.textContent =
+              "Não foi possível localizar o município.";
+            window.setTimeout(() => {
+              if (
+                statusMinhaCidade.textContent ===
+                "Não foi possível localizar o município."
+              ) {
+                statusMinhaCidade.textContent = "";
+              }
+            }, 2800);
+          });
       });
     }
 
@@ -1778,6 +1757,7 @@ async function iniciar(): Promise<void> {
           carregarIndice().then((mm) =>
             criarIndiceVeiculos(mm).filter((i) => i.tipo === "marca"),
           ),
+        carregarMalha: () => garantirMalha(),
       },
       aoCidadeAleatoria: irParaCidadeAleatoria,
       aoAlternarTema: alternarTema,

@@ -408,12 +408,19 @@ function controles(
   return (
     '<div class="pq-controles lista-controles">' +
     '<fieldset class="pq-fieldset"><legend>Onde</legend>' +
-    '<label>Escopo <select id="pq-escopo" aria-label="Escopo geográfico">' +
+    '<div class="pq-local-linha">' +
+    '<label class="pq-escopo-label">Escopo <select id="pq-escopo" aria-label="Escopo geográfico">' +
     '<option value=""' +
     (e.local.tipo === "brasil" ? " selected" : "") +
     ">Brasil</option>" +
     opcoesGeo(e.local, munOpt) +
     "</select></label>" +
+    (typeof navigator !== "undefined" && "geolocation" in navigator
+      ? '<button type="button" class="botao-mais pq-minha-cidade" data-pq-minha-cidade ' +
+        'title="Preencher o município da sua localização (só no navegador, sem enviar coordenadas)">' +
+        "Minha cidade</button>"
+      : "") +
+    "</div>" +
     '<div id="pq-cidade" class="pq-cidade-busca"></div>' +
     '<div class="pq-comparar-bloco">' +
     '<label>Comparar com outro local <select id="pq-comparar" aria-label="Comparar com outro local">' +
@@ -1083,6 +1090,50 @@ function ligarControles(
             e.comparar && locaisIguais(e.comparar, local) ? null : e.comparar,
         });
       },
+    });
+  }
+
+  const botaoMinhaCidade = container.querySelector<HTMLButtonElement>(
+    "[data-pq-minha-cidade]",
+  );
+  if (botaoMinhaCidade) {
+    botaoMinhaCidade.addEventListener("click", () => {
+      if (botaoMinhaCidade.getAttribute("aria-busy") === "true") return;
+      void import("./minha-cidade").then(async (mod) => {
+        mod.definirEstadoBotaoLocalizando(botaoMinhaCidade, true);
+        try {
+          const { municipiosGeoJSON } = await import("./dados-geo");
+          const malha = municipiosGeoJSON(dados.topo);
+          const r = await mod.localizarMinhaCidade(malha);
+          if (!r.ok) {
+            mod.avisarMinhaCidade(mod.mensagemFalha(r.motivo));
+            return;
+          }
+          if (!dados.municipios[r.codigo]) {
+            mod.avisarMinhaCidade(mod.MSG_FALHA_MALHA);
+            return;
+          }
+          const local: LocalPesquisa = {
+            tipo: "municipio",
+            codigo: r.codigo,
+          };
+          mod.avisarMinhaCidade(
+            mod.mensagemLocalizado(r.codigo, dados.municipios),
+          );
+          irPara({
+            ...e,
+            local,
+            comparar:
+              e.comparar && locaisIguais(e.comparar, local) ? null : e.comparar,
+          });
+        } catch {
+          mod.avisarMinhaCidade(mod.MSG_FALHA_MALHA);
+        } finally {
+          if (botaoMinhaCidade.isConnected) {
+            mod.definirEstadoBotaoLocalizando(botaoMinhaCidade, false);
+          }
+        }
+      });
     });
   }
 

@@ -20,7 +20,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - **Pular para o conteúdo**: skip link que foca a subpágina ou a área do mapa sem alterar o hash SPA
 - **Voltar ao topo**: botão flutuante nas páginas roladas fora do mapa (`scrollY > 400px`), respeitando `prefers-reduced-motion` e oculto na impressão
 - **Imprimir / PDF**: layout A4 limpo (`@media print`) nas páginas de relatório
-- **Minha cidade**: geolocalização 100% no navegador (point-in-polygon na malha; sem API externa)
+- **Minha cidade**: geolocalização 100% no navegador (Haversine + centróides da malha; sem API externa)
 - Foto de modelo sob demanda via Wikidata/Wikimedia Commons quando não está no catálogo
 - MapLibre GL JS carregado só quando o mapa aparece (`src/mapa-preguicoso.ts`)
 - **Pesquisa avançada** (`#/pesquisa`): combine localização com tipo, marca e as dimensões oficiais da SENATRAN (cor, combustível, ano, potência, espécie, restrição); totais por planilha, sem cruzamentos inventados
@@ -116,9 +116,10 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   `#/ranking/municipios` preservando tipo de veículo, métrica, crescimento/elétricos e o foco
   geográfico (com município em foco, usa a UF da cidade). As páginas de cidade, estado, região e os
   Rankings têm o link **Ver no mapa**, que abre o mapa já com os mesmos filtros.
-- **Minha cidade**: pede a localização ao navegador e centraliza o mapa no município correspondente.
-  O cálculo é point-in-polygon sobre a malha já carregada (`src/localizar-municipio.ts`); as
-  coordenadas não saem do dispositivo e não há API externa de geocodificação.
+- **Minha cidade**: sob o seu clique (Mapa, Busca Global `Ctrl+K` e `#/pesquisa`), pede a localização
+  ao navegador e encontra o município brasileiro mais próximo pelos centróides da malha local
+  (Haversine em `src/minha-cidade.ts`, carregado sob demanda). As coordenadas não saem do dispositivo
+  e não há API externa de geocodificação; posições a mais de 250 km do Brasil são rejeitadas.
 - **Cidade aleatória**: na barra de ações do mapa, sorteia um município (evita o do painel aberto
   ou em foco), abre o painel e dá zoom — o mesmo fluxo de Minha cidade. Atalho de teclado **`a`**.
   No cartão do município selecionado há **Favoritar**, **Copiar resumo** e, quando não é a própria

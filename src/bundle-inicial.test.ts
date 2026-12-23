@@ -232,6 +232,8 @@ describe("rodada 4: presets, filtros mobile, onboarding e topojson fora do index
     expect(imports).not.toContain("./onboarding-mapa-ui");
     expect(imports).not.toContain("./dados-geo");
     expect(imports).not.toContain("./mapa");
+    expect(imports).not.toContain("./minha-cidade");
+    expect(imports).not.toContain("./localizar-municipio");
   });
 
   it("main.ts carrega esses módulos só por import() dinâmico", () => {
@@ -242,6 +244,7 @@ describe("rodada 4: presets, filtros mobile, onboarding e topojson fora do index
       "./filtros-mapa-mobile",
       "./onboarding-mapa-ui",
       "./dados-geo",
+      "./minha-cidade",
     ]) {
       expect(fonte).toContain(`import("${mod}")`);
     }
@@ -280,7 +283,10 @@ describe("rodada 4: presets, filtros mobile, onboarding e topojson fora do index
     const nomes = readdirSync(assets);
     const indexJs = nomes.filter((n) => /^index-.*\.js$/.test(n));
     // Só o chunk do MapLibre (`mapa-<hash>.js`), não `mapa-uf-cartograma-*.js`.
-    const mapaJs = nomes.filter((n) => /^mapa-[A-Za-z0-9]+\.js$/.test(n));
+    // O hash do Vite pode incluir hífen (ex.: `mapa-CYD-4j9X.js`).
+    const mapaJs = nomes.filter((n) =>
+      /^mapa-(?!uf-)[A-Za-z0-9_-]+\.js$/.test(n),
+    );
     expect(indexJs.length).toBeGreaterThanOrEqual(1);
     expect(mapaJs.length).toBeGreaterThanOrEqual(1);
     for (const nome of indexJs) {
