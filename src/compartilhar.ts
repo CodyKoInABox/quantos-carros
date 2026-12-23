@@ -4,6 +4,7 @@
  * pt-BR contextuais. Sem dependências externas.
  */
 
+import "./compartilhar-moderno.css";
 import { copiarTexto } from "./clipboard";
 import { lerComModeloDoHash, SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
 import { lerRota } from "./rotas";
@@ -414,6 +415,7 @@ export function atualizarRotulosCompartilhar(
   for (const botao of doc.querySelectorAll<HTMLElement>("[data-copiar-link]")) {
     botao.textContent = rotulo;
     botao.setAttribute("title", title);
+    botao.setAttribute("aria-label", title);
   }
 }
 

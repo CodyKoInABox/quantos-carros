@@ -1,0 +1,125 @@
+/**
+ * Polimento dos botões Compartilhar / Copiar link e Salvar / Copiar imagem do mapa.
+ * Importado por `compartilhar.ts`, `copiar-link.ts` e `exportar-mapa-png.ts`
+ * — não editar style.css / main.ts.
+ * Tokens: design-system / tema (`--cor-*`, `data-tema="escuro"`).
+ * Contraste AA claro/escuro, :focus-visible nítido, ocultos em @media print.
+ */
+
+.copiar-link,
+[data-copiar-link],
+.salvar-imagem,
+.copiar-imagem-mapa,
+#salvar-imagem,
+#copiar-imagem {
+  --cm-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento, #d9480f)));
+  --cm-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --cm-link: var(--cor-link, #0969da);
+  --cm-link-hover: var(--cor-link-hover, #1d68b2);
+  --cm-texto-suave: var(--cor-texto-suave, #57606a);
+  --cm-texto: var(--cor-texto, #1f2328);
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    outline-color 0.12s ease;
+}
+
+.copiar-link,
+[data-copiar-link] {
+  color: var(--cm-link);
+}
+
+.copiar-link:hover,
+[data-copiar-link]:hover {
+  color: var(--cm-link-hover);
+}
+
+.salvar-imagem,
+.copiar-imagem-mapa,
+#salvar-imagem,
+#copiar-imagem {
+  color: var(--cm-texto-suave);
+}
+
+.salvar-imagem:hover:not(:disabled),
+.copiar-imagem-mapa:hover:not(:disabled),
+#salvar-imagem:hover:not(:disabled),
+#copiar-imagem:hover:not(:disabled) {
+  color: var(--cm-texto);
+}
+
+.copiar-link:focus-visible,
+[data-copiar-link]:focus-visible,
+.salvar-imagem:focus-visible,
+.copiar-imagem-mapa:focus-visible,
+#salvar-imagem:focus-visible,
+#copiar-imagem:focus-visible {
+  outline: 2px solid var(--cm-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--cm-anel-halo);
+}
+
+.copiar-link-status,
+[data-copiar-status] {
+  color: var(--cor-positivo, #1a7f37);
+}
+
+:root[data-tema="escuro"] .copiar-link,
+:root[data-tema="escuro"] [data-copiar-link],
+html[data-tema="escuro"] .copiar-link,
+html[data-tema="escuro"] [data-copiar-link] {
+  --cm-anel: var(--cor-anel-foco, var(--cor-foco, #fb923c));
+  --cm-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+  --cm-link: var(--cor-link, #60a5fa);
+  --cm-link-hover: var(--cor-link-hover, #93c5fd);
+  color: var(--cm-link);
+}
+
+:root[data-tema="escuro"] .salvar-imagem,
+:root[data-tema="escuro"] .copiar-imagem-mapa,
+:root[data-tema="escuro"] #salvar-imagem,
+:root[data-tema="escuro"] #copiar-imagem,
+html[data-tema="escuro"] .salvar-imagem,
+html[data-tema="escuro"] .copiar-imagem-mapa,
+html[data-tema="escuro"] #salvar-imagem,
+html[data-tema="escuro"] #copiar-imagem {
+  --cm-anel: var(--cor-anel-foco, var(--cor-foco, #fb923c));
+  --cm-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+  --cm-texto-suave: var(--cor-texto-suave, #a3b1c2);
+  --cm-texto: var(--cor-texto, #e2e8f0);
+  color: var(--cm-texto-suave);
+}
+
+:root[data-tema="escuro"] .copiar-link-status,
+:root[data-tema="escuro"] [data-copiar-status],
+html[data-tema="escuro"] .copiar-link-status,
+html[data-tema="escuro"] [data-copiar-status] {
+  color: var(--cor-positivo, #3fb950);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copiar-link,
+  [data-copiar-link],
+  .salvar-imagem,
+  .copiar-imagem-mapa,
+  #salvar-imagem,
+  #copiar-imagem {
+    transition: none;
+  }
+}
+
+@media print {
+  .copiar-link-area,
+  .copiar-link,
+  [data-copiar-link],
+  .copiar-link-status,
+  [data-copiar-status],
+  .salvar-imagem,
+  .copiar-imagem-mapa,
+  #salvar-imagem,
+  #copiar-imagem,
+  #salvar-imagem-status {
+    display: none !important;
+  }
+}

@@ -4,17 +4,72 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copiarCanvasPngOuBaixar } from "./cartao-clipboard";
 import {
+  CORES_EXPORTACAO,
   canvasParaBlob,
+  coresExportacaoDoTema,
   distribuirLegenda,
   escalaExportacao,
+  mesReferenciaParaArquivo,
   montarSubtitulo,
   nomeArquivoPng,
   periodoCurto,
   slug,
+  temaExportacaoDoDocumento,
   textoFonte,
 } from "./exportar-mapa-png";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+const modulo = readFileSync(join(raiz, "src/exportar-mapa-png.ts"), "utf8");
+const css = readFileSync(join(raiz, "src/compartilhar-moderno.css"), "utf8");
+
+describe("isolamento CSS / módulo", () => {
+  it("importa CSS dedicado e não toca style.css / main.ts", () => {
+    expect(modulo).toContain('import "./compartilhar-moderno.css"');
+    expect(modulo).not.toContain('import "./style.css"');
+    const main = readFileSync(join(raiz, "src/main.ts"), "utf8");
+    const style = readFileSync(join(raiz, "src/style.css"), "utf8");
+    expect(main).not.toContain("compartilhar-moderno");
+    expect(style).not.toContain("--cm-anel");
+  });
+
+  it("CSS cobre :focus-visible, tema escuro, contraste e @media print", () => {
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain(".copiar-link");
+    expect(css).toContain("[data-copiar-link]");
+    expect(css).toContain(".salvar-imagem");
+    expect(css).toContain(".copiar-imagem-mapa");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media print");
+    expect(css).toContain("prefers-reduced-motion");
+    expect(css).toContain("--cm-link");
+  });
+});
+
+describe("tema e fundo sólido (claro / escuro)", () => {
+  it("expõe paleta sólida distinta para claro e escuro", () => {
+    expect(coresExportacaoDoTema("claro").fundo).toBe("#ffffff");
+    expect(coresExportacaoDoTema("escuro").fundo).toBe("#0f172a");
+    expect(CORES_EXPORTACAO.claro.texto).toBe("#1f2328");
+    expect(CORES_EXPORTACAO.escuro.texto).toBe("#e2e8f0");
+    expect(coresExportacaoDoTema("claro").fundo).not.toBe(
+      coresExportacaoDoTema("escuro").fundo,
+    );
+    expect(coresExportacaoDoTema("claro").textoSuave).toBe("#57606a");
+    expect(coresExportacaoDoTema("escuro").textoSuave).toBe("#a3b1c2");
+  });
+
+  it("lê data-tema do documento", () => {
+    const doc = (tema: string | null) =>
+      ({
+        documentElement: {
+          getAttribute: (nome: string) => (nome === "data-tema" ? tema : null),
+        },
+      }) as Pick<Document, "documentElement">;
+    expect(temaExportacaoDoDocumento(doc("escuro"))).toBe("escuro");
+    expect(temaExportacaoDoDocumento(doc(null))).toBe("claro");
+    expect(temaExportacaoDoDocumento(doc("claro"))).toBe("claro");
+  });
+});
 
 describe("período e subtítulo", () => {
   it("abrevia o mês por extenso", () => {
@@ -41,10 +96,35 @@ describe("período e subtítulo", () => {
     expect(montarSubtitulo("", "")).toBe("Brasil");
   });
 
-  it("monta a linha de fonte", () => {
+  it("monta a linha de fonte com SENATRAN, IBGE e mês", () => {
     expect(textoFonte("outubro de 2026")).toBe(
       "Fonte: SENATRAN (out/2026) · IBGE · codykoinabox.github.io/quantos-carros",
     );
+    expect(textoFonte("")).toBe(
+      "Fonte: SENATRAN · IBGE · codykoinabox.github.io/quantos-carros",
+    );
+    expect(textoFonte("2026-10")).toBe(
+      "Fonte: SENATRAN (2026-10) · IBGE · codykoinabox.github.io/quantos-carros",
+    );
+  });
+});
+
+describe("mês YYYY-MM para nome de arquivo", () => {
+  it("aceita ISO, mês longo e curto", () => {
+    expect(mesReferenciaParaArquivo("2026-10")).toBe("2026-10");
+    expect(mesReferenciaParaArquivo(" 2026-10 ")).toBe("2026-10");
+    expect(mesReferenciaParaArquivo("outubro de 2026")).toBe("2026-10");
+    expect(mesReferenciaParaArquivo("março de 2014")).toBe("2014-03");
+    expect(mesReferenciaParaArquivo("out/2026")).toBe("2026-10");
+    expect(mesReferenciaParaArquivo("dez/2020")).toBe("2020-12");
+  });
+
+  it("rejeita faixas, vazios e valores inválidos", () => {
+    expect(mesReferenciaParaArquivo("dez/2013 → out/2026")).toBe(null);
+    expect(mesReferenciaParaArquivo("2026-10-01")).toBe(null);
+    expect(mesReferenciaParaArquivo("2026-13")).toBe(null);
+    expect(mesReferenciaParaArquivo("")).toBe(null);
+    expect(mesReferenciaParaArquivo(undefined)).toBe(null);
   });
 });
 
@@ -59,10 +139,19 @@ describe("nome do arquivo", () => {
     expect(slug("Automóvel (% da frota)")).toBe("automovel-pct-da-frota");
   });
 
-  it("inclui título, recorte e período", () => {
+  it("inclui título, recorte e YYYY-MM quando o mês é parseável", () => {
     expect(
       nomeArquivoPng("Total de veículos", "Brasil", "outubro de 2026"),
-    ).toBe("quantos-carros-mapa-total-de-veiculos-brasil-out-2026.png");
+    ).toBe("quantos-carros-mapa-total-de-veiculos-brasil-2026-10.png");
+    expect(nomeArquivoPng("Total", "SP", "out/2026")).toBe(
+      "quantos-carros-mapa-total-sp-2026-10.png",
+    );
+    expect(
+      nomeArquivoPng("Total", "Brasil", "dezembro de 2020", "2020-12"),
+    ).toBe("quantos-carros-mapa-total-brasil-2020-12.png");
+  });
+
+  it("preserva faixa de crescimento no slug descritivo", () => {
     expect(
       nomeArquivoPng(
         "Total de veículos: crescimento (%)",
@@ -160,9 +249,13 @@ describe("copiar imagem do mapa", () => {
     expect(html).toContain("Copiar imagem");
   });
 
-  it("oculta Salvar e Copiar imagem em @media print", () => {
-    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
-    const blocoPrint = css.split("@media print")[1] ?? "";
+  it("oculta Salvar e Copiar imagem em @media print (CSS dedicado + style)", () => {
+    expect(css).toContain("@media print");
+    expect(css).toContain(".salvar-imagem");
+    expect(css).toContain(".copiar-imagem-mapa");
+    expect(css).toContain("#copiar-imagem");
+    const style = readFileSync(join(raiz, "src/style.css"), "utf8");
+    const blocoPrint = style.split("@media print")[1] ?? "";
     expect(blocoPrint).toContain(".salvar-imagem");
     expect(blocoPrint).toContain(".copiar-imagem-mapa");
     expect(blocoPrint).toContain("#copiar-imagem");

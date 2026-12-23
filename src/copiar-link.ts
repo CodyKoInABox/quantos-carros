@@ -4,6 +4,7 @@
  * reforço acessível ao lado do botão quando a cópia é o caminho usado.
  */
 
+import "./compartilhar-moderno.css";
 import { copiarTexto } from "./clipboard";
 import {
   atualizarRotulosCompartilhar,
@@ -25,8 +26,10 @@ export function botaoCopiarLink(): string {
   const title = titleBotaoCompartilhar();
   return (
     '<span class="copiar-link-area">' +
-    `<button type="button" class="copiar-link" data-copiar-link title="${title}">${rotulo}</button>` +
-    '<span class="copiar-link-status" data-copiar-status role="status" aria-live="polite"></span>' +
+    `<button type="button" class="copiar-link" data-copiar-link ` +
+    `aria-label="${title}" title="${title}">${rotulo}</button>` +
+    '<span class="copiar-link-status" data-copiar-status role="status" ' +
+    'aria-live="polite"></span>' +
     "</span>"
   );
 }
