@@ -9,7 +9,11 @@
 /* -------------------------------------------------------------------------- */
 
 :root {
-  --tb-th-bg: color-mix(in srgb, var(--cor-superficie-2, #f1f5f9) 72%, transparent);
+  --tb-th-bg: color-mix(
+    in srgb,
+    var(--cor-superficie-2, #f1f5f9) 72%,
+    transparent
+  );
   --tb-th-borda: var(--cor-borda, rgba(15, 23, 42, 0.1));
   --tb-hover-linha: color-mix(
     in srgb,
@@ -34,7 +38,11 @@
 
 :root[data-tema="escuro"],
 html[data-tema="escuro"] {
-  --tb-th-bg: color-mix(in srgb, var(--cor-superficie-2, #1e293b) 80%, transparent);
+  --tb-th-bg: color-mix(
+    in srgb,
+    var(--cor-superficie-2, #1e293b) 80%,
+    transparent
+  );
   --tb-th-borda: var(--cor-borda, rgba(255, 255, 255, 0.08));
   --tb-hover-linha: color-mix(
     in srgb,
@@ -227,7 +235,11 @@ p.rm-vazio {
 
 .rm-vazio .filtro-limpar:hover,
 .rf-vazio .filtro-limpar:hover {
-  border-color: color-mix(in srgb, var(--cor-borda-forte, #afb8c1) 70%, transparent);
+  border-color: color-mix(
+    in srgb,
+    var(--cor-borda-forte, #afb8c1) 70%,
+    transparent
+  );
   background: var(--cor-superficie-2, #f1f5f9);
 }
 
