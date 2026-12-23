@@ -28,7 +28,11 @@
 
 :root[data-tema="escuro"] .mun-ctx-benchmark,
 :root[data-tema="escuro"] .lug-bench {
-  --mz-trilha: color-mix(in oklab, var(--cor-superficie-2, #334155) 85%, #0f172a);
+  --mz-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #334155) 85%,
+    #0f172a
+  );
   --mz-mun: #93c5fd;
   --mz-uf: #60a5fa;
   --mz-br: #a3b1c2;
@@ -43,9 +47,14 @@
   gap: 0.55rem;
   margin: 0 0 0.25rem;
   padding: 0.95rem 1rem 1.05rem;
-  border: 1px solid color-mix(in oklab, var(--cor-borda, #d0d7de) 80%, transparent);
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 80%, transparent);
   border-radius: var(--mz-raio);
-  background: color-mix(in oklab, var(--cor-superficie, #f6f8fa) 55%, var(--cor-fundo, #fff));
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 55%,
+    var(--cor-fundo, #fff)
+  );
   box-shadow: none;
 }
 
@@ -143,7 +152,8 @@
   border-radius: 999px;
   background: var(--mz-trilha);
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--cor-borda, #d0d7de) 45%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 45%, transparent);
 }
 
 .mun-ctx-barra-municipio .mun-ctx-barra-trilha {
@@ -183,9 +193,14 @@
   margin: 0 0 1.15rem;
   padding: 0.95rem 1rem 1.05rem;
   box-sizing: border-box;
-  border: 1px solid color-mix(in oklab, var(--cor-borda, #d0d7de) 80%, transparent);
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 80%, transparent);
   border-radius: var(--mz-raio);
-  background: color-mix(in oklab, var(--cor-superficie, #f6f8fa) 55%, var(--cor-fundo, #fff));
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #f6f8fa) 55%,
+    var(--cor-fundo, #fff)
+  );
   box-shadow: none;
 }
 
@@ -297,7 +312,8 @@ a.lug-bench-posicao:focus-visible {
   border-radius: 999px;
   background: var(--mz-trilha);
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--cor-borda, #d0d7de) 45%, transparent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 45%, transparent);
 }
 
 .lug-bench-barra-item.lug-bench-barra-lugar .lug-bench-barra-trilha {
@@ -332,7 +348,11 @@ a.lug-bench-posicao:focus-visible {
 :root[data-tema="escuro"] .mun-ctx-benchmark,
 :root[data-tema="escuro"] .lug-bench {
   border-color: color-mix(in oklab, var(--cor-borda, #334155) 75%, transparent);
-  background: color-mix(in oklab, var(--cor-superficie, #1e293b) 70%, var(--cor-fundo, #0f172a));
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #1e293b) 70%,
+    var(--cor-fundo, #0f172a)
+  );
 }
 
 :root[data-tema="escuro"] .mun-ctx-barra-municipio,
