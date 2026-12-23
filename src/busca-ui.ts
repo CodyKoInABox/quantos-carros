@@ -25,11 +25,15 @@ import type { Frota, Municipios } from "./dados";
 import {
   SUGESTOES_RAPIDAS,
   adicionarRecente,
+  htmlCabecalhoRecentes,
+  htmlCabecalhoSugestoes,
+  htmlChipRecente,
   limparRecentes,
   lerRecentes,
   type ItemRecente,
   type TipoRecente,
 } from "./recentes-busca";
+import "./recentes-busca-moderno.css";
 
 const POR_TIPO = 5;
 const LIMITE = 10;
@@ -422,6 +426,7 @@ export function criarBusca(
   const fechar = () => {
     cancelarConfirmacaoLimparFav();
     lista.hidden = true;
+    lista.classList.remove("rb-lista");
     input.setAttribute("aria-expanded", "false");
     ativo = -1;
     marcarAtivo();
@@ -437,14 +442,6 @@ export function criarBusca(
 
   const htmlItem = (r: ItemLista, i: number) => htmlItemSugestaoBusca(r, i, id);
 
-  const cabecalho = (titulo: string, limparBtn: boolean) =>
-    `<li class="busca-cabecalho" role="presentation">` +
-    `<span>${esc(titulo)}</span>` +
-    (limparBtn
-      ? `<button type="button" class="busca-limpar" data-busca-limpar>Limpar</button>`
-      : "") +
-    `</li>`;
-
   const cabecalhoFavoritas = (codigos: string[]) =>
     htmlCabecalhoFavoritas(codigos, {
       comExportacao: !!(frota && municipios),
@@ -455,20 +452,17 @@ export function criarBusca(
     return lerFavoritos().filter((c) => c in municipios);
   };
 
-  const pintarHtml = (itens: ItemLista[], html: string) => {
+  const pintarHtml = (itens: ItemLista[], html: string, comChips = false) => {
     resultados = itens;
     ativo = -1;
+    lista.classList.toggle("rb-lista", comChips);
     lista.innerHTML = html;
     lista.hidden = false;
     input.setAttribute("aria-expanded", "true");
     marcarAtivo();
   };
 
-  const pintarLista = (
-    itens: ItemLista[],
-    titulo?: string,
-    comLimpar = false,
-  ) => {
+  const pintarLista = (itens: ItemLista[]) => {
     const aviso =
       modo === "busca" && !maisCarregados
         ? `<li class="busca-vazio" role="option" aria-disabled="true">Carregando marcas e modelos…</li>`
@@ -481,10 +475,7 @@ export function criarBusca(
       );
       return;
     }
-    pintarHtml(
-      itens,
-      (titulo ? cabecalho(titulo, comLimpar) : "") + corpo + aviso,
-    );
+    pintarHtml(itens, corpo + aviso);
   };
 
   const mostrarVazio = () => {
@@ -516,22 +507,22 @@ export function criarBusca(
     }
 
     if (recentes.length) {
-      partes.push(cabecalho("Recentes", true));
+      partes.push(htmlCabecalhoRecentes(true));
       for (const r of recentes) {
         const item = deRecente(r);
-        partes.push(htmlItem(item, itens.length));
+        partes.push(htmlChipRecente(r, itens.length, id));
         itens.push(item);
       }
     } else {
-      partes.push(cabecalho("Sugestões rápidas", false));
+      partes.push(htmlCabecalhoSugestoes());
       for (const r of SUGESTOES_RAPIDAS) {
         const item = deRecente(r);
-        partes.push(htmlItem(item, itens.length));
+        partes.push(htmlChipRecente(r, itens.length, id));
         itens.push(item);
       }
     }
 
-    pintarHtml(itens, partes.join(""));
+    pintarHtml(itens, partes.join(""), true);
   };
 
   const atualizar = () => {

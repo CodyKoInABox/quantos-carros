@@ -1,10 +1,21 @@
 /**
  * Recentes da busca do topo e sugestões rápidas quando o campo está vazio.
  * Persistidos em localStorage; erros (modo privado, cota, JSON inválido) são ignorados.
+ * Markup/CSS moderno: `recentes-busca-moderno.css` (isolado de style.css).
  */
+
+import { esc } from "./html";
+import "./recentes-busca-moderno.css";
 
 export const CHAVE_RECENTES = "qc-busca-recentes";
 export const MAX_RECENTES = 6;
+
+/** Rótulo acessível do botão Limpar (só aparece com histórico). */
+export const ARIA_LIMPAR_RECENTES = "Limpar buscas recentes";
+/** Nome acessível da faixa de chips de recentes. */
+export const ARIA_FAIXA_RECENTES = "Buscas recentes";
+/** Nome acessível da faixa de chips de sugestões. */
+export const ARIA_FAIXA_SUGESTOES = "Sugestões rápidas";
 
 export type TipoRecente =
   | "cidade"
@@ -158,3 +169,104 @@ export const SUGESTOES_RAPIDAS: readonly ItemRecente[] = [
     href: "#/destaques",
   },
 ];
+
+/** Nome acessível do chip (nome + detalhe, pt-BR). */
+export function rotuloAriaChipRecente(
+  item: Pick<ItemRecente, "nome" | "detalhe">,
+): string {
+  const detalhe = item.detalhe.trim();
+  return detalhe ? `${item.nome.trim()} — ${detalhe}` : item.nome.trim();
+}
+
+/**
+ * Botão discreto "Limpar" do histórico de recentes.
+ * Só deve ser renderizado quando houver itens (divulgação progressiva).
+ */
+export function htmlBotaoLimparRecentes(): string {
+  return (
+    `<button type="button" class="busca-limpar rb-limpar" data-busca-limpar ` +
+    `aria-label="${esc(ARIA_LIMPAR_RECENTES)}">Limpar</button>`
+  );
+}
+
+/** Cabeçalho "Recentes" (+ Limpar só com histórico). */
+export function htmlCabecalhoRecentes(comLimpar = true): string {
+  return (
+    `<li class="busca-cabecalho rb-cabecalho" role="presentation">` +
+    `<span class="rb-titulo">Recentes</span>` +
+    (comLimpar ? htmlBotaoLimparRecentes() : "") +
+    `</li>`
+  );
+}
+
+/** Cabeçalho "Sugestões rápidas" (sem Limpar). */
+export function htmlCabecalhoSugestoes(): string {
+  return (
+    `<li class="busca-cabecalho rb-cabecalho" role="presentation">` +
+    `<span class="rb-titulo">Sugestões rápidas</span>` +
+    `</li>`
+  );
+}
+
+/**
+ * Chip enxuto de recente/sugestão (`role="option"` do combobox).
+ * Truncamento visual no nome; `aria-label` e `title` guardam o texto completo.
+ */
+export function htmlChipRecente(
+  item: ItemRecente,
+  i: number,
+  id = "busca-cidades",
+): string {
+  const aria = rotuloAriaChipRecente(item);
+  const nome = item.nome.trim();
+  return (
+    `<li id="${esc(id)}-op-${i}" role="option" aria-selected="false" ` +
+    `class="rb-chip" data-i="${i}" data-tipo="${esc(item.tipo)}" data-rb-chip ` +
+    `aria-label="${esc(aria)}" title="${esc(nome)}">` +
+    `<span class="rb-chip-nome">${esc(nome)}</span>` +
+    `<span class="rb-chip-detalhe">${esc(item.detalhe)}</span>` +
+    `</li>`
+  );
+}
+
+export type OpcoesFaixaRecentes = {
+  /** Prefixo de id das opções (padrão "busca-cidades"). */
+  id?: string;
+  /** Índice inicial dos `data-i` / ids (padrão 0). */
+  indiceInicial?: number;
+  /** Inclui botão Limpar no cabeçalho (padrão: true se houver itens). */
+  comLimpar?: boolean;
+};
+
+/**
+ * Faixa completa: cabeçalho + chips de recentes.
+ * Devolve string vazia se `itens` estiver vazio (não polui o painel).
+ */
+export function htmlFaixaRecentes(
+  itens: readonly ItemRecente[],
+  opcoes: OpcoesFaixaRecentes = {},
+): string {
+  if (!itens.length) return "";
+  const id = opcoes.id ?? "busca-cidades";
+  const base = opcoes.indiceInicial ?? 0;
+  const comLimpar = opcoes.comLimpar ?? true;
+  const chips = itens
+    .map((item, j) => htmlChipRecente(item, base + j, id))
+    .join("");
+  return htmlCabecalhoRecentes(comLimpar) + chips;
+}
+
+/**
+ * Faixa de sugestões rápidas (cabeçalho + chips curados).
+ * Usada quando não há recentes no painel vazio.
+ */
+export function htmlFaixaSugestoesRapidas(
+  opcoes: Omit<OpcoesFaixaRecentes, "comLimpar"> = {},
+): string {
+  const id = opcoes.id ?? "busca-cidades";
+  const base = opcoes.indiceInicial ?? 0;
+  const chips = SUGESTOES_RAPIDAS.map((item, j) =>
+    htmlChipRecente(item, base + j, id),
+  ).join("");
+  return htmlCabecalhoSugestoes() + chips;
+}

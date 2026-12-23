@@ -1,0 +1,319 @@
+/**
+ * Recentes / sugestões rápidas da busca do topo — chips enxutos e acessíveis.
+ * Importado por recentes-busca.ts (e, por transitividade, busca-ui.ts).
+ * Isolado: não editar style.css.
+ *
+ * Tokens: --cor-* / --ds-* / --raio-* do design-system e style.css.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+.busca-lista.rb-lista,
+.busca-lista .rb-cabecalho,
+.busca-lista .rb-chip {
+  --rb-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --rb-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 75%,
+    transparent
+  );
+  --rb-bg: color-mix(in oklab, var(--cor-superficie) 78%, var(--cor-fundo));
+  --rb-bg-hover: color-mix(
+    in oklab,
+    var(--cor-superficie-2, var(--cor-superficie)) 88%,
+    transparent
+  );
+  --rb-bg-ativo: color-mix(
+    in oklab,
+    var(--cor-acento) 12%,
+    var(--cor-superficie)
+  );
+  --rb-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --rb-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --rb-raio-pill: 999px;
+  --rb-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease;
+}
+
+:root[data-tema="escuro"] .busca-lista.rb-lista,
+:root[data-tema="escuro"] .busca-lista .rb-cabecalho,
+:root[data-tema="escuro"] .busca-lista .rb-chip,
+html[data-tema="escuro"] .busca-lista.rb-lista,
+html[data-tema="escuro"] .busca-lista .rb-cabecalho,
+html[data-tema="escuro"] .busca-lista .rb-chip {
+  --rb-borda: color-mix(in oklab, var(--cor-borda) 70%, transparent);
+  --rb-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 55%,
+    transparent
+  );
+  --rb-bg: color-mix(in oklab, var(--cor-superficie) 70%, transparent);
+  --rb-bg-hover: color-mix(in oklab, var(--cor-superficie) 92%, transparent);
+  --rb-bg-ativo: color-mix(
+    in oklab,
+    var(--cor-acento) 18%,
+    var(--cor-superficie)
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Lista: cabeçalhos full-width; chips em nuvem com respiro                    */
+/* -------------------------------------------------------------------------- */
+
+.busca-lista.rb-lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.35rem 0.4rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.busca-lista.rb-lista > .busca-cabecalho,
+.busca-lista.rb-lista > li:not(.rb-chip) {
+  flex: 1 0 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.busca-lista.rb-lista > .rb-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin: 0.15rem 0 0;
+  padding: 0.45rem 0.55rem 0.2rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.busca-lista.rb-lista > .rb-cabecalho .rb-titulo {
+  color: var(--cor-texto-suave);
+}
+
+.busca-lista.rb-lista > .rb-cabecalho:hover,
+.busca-lista.rb-lista > .rb-cabecalho[aria-selected="true"] {
+  background: transparent;
+}
+
+/* Limpar: discreto, alvo ≥44px, sem poluir o cabeçalho */
+.busca-lista.rb-lista .rb-limpar,
+.busca-lista .rb-limpar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  margin: -0.35rem -0.2rem -0.35rem 0;
+  padding: 0.35rem 0.55rem;
+  border: 0;
+  border-radius: var(--rb-raio, var(--raio-sm, 6px));
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-decoration: none;
+  text-transform: none;
+  cursor: pointer;
+  transition: var(--rb-transicao);
+}
+
+.busca-lista.rb-lista .rb-limpar:hover,
+.busca-lista .rb-limpar:hover {
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie) 70%, transparent);
+  text-decoration: none;
+}
+
+.busca-lista.rb-lista .rb-limpar:focus,
+.busca-lista .rb-limpar:focus {
+  outline: none;
+}
+
+.busca-lista.rb-lista .rb-limpar:focus-visible,
+.busca-lista .rb-limpar:focus-visible {
+  outline: 2px solid var(--rb-anel, var(--cor-anel-foco));
+  outline-offset: 2px;
+  color: var(--cor-texto);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Chips                                                                       */
+/* -------------------------------------------------------------------------- */
+
+.busca-lista.rb-lista > .rb-chip,
+.busca-lista .rb-chip {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  max-width: min(100%, 14.5rem);
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--rb-borda, var(--cor-borda));
+  border-radius: var(--rb-raio-pill, 999px);
+  background: var(--rb-bg, var(--cor-superficie));
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  overflow: hidden;
+  transition: var(--rb-transicao);
+}
+
+.busca-lista.rb-lista > .rb-chip:hover,
+.busca-lista .rb-chip:hover {
+  border-color: var(--rb-borda-forte, var(--cor-borda-forte));
+  background: var(--rb-bg-hover, var(--cor-superficie-2));
+  color: var(--cor-texto);
+}
+
+.busca-lista.rb-lista > .rb-chip[aria-selected="true"],
+.busca-lista .rb-chip[aria-selected="true"] {
+  border-color: color-mix(
+    in oklab,
+    var(--rb-anel, var(--cor-anel-foco)) 55%,
+    var(--rb-borda)
+  );
+  background: var(--rb-bg-ativo, var(--cor-realce));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--rb-anel, var(--cor-anel-foco)) 35%, transparent);
+}
+
+.busca-lista.rb-lista > .rb-chip:focus,
+.busca-lista .rb-chip:focus {
+  outline: none;
+}
+
+.busca-lista.rb-lista > .rb-chip:focus-visible,
+.busca-lista .rb-chip:focus-visible,
+.busca-lista.rb-lista > .rb-chip[aria-selected="true"]:focus-visible,
+.busca-lista .rb-chip[aria-selected="true"]:focus-visible {
+  outline: 2px solid var(--rb-anel, var(--cor-anel-foco));
+  outline-offset: 2px;
+}
+
+.busca-lista .rb-chip-nome {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cor-texto);
+}
+
+.busca-lista .rb-chip-detalhe {
+  flex: 0 0 auto;
+  max-width: 4.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile 360px — zero overflow horizontal                                     */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  .busca-lista.rb-lista {
+    gap: 0.3rem 0.32rem;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .busca-lista.rb-lista > .rb-chip,
+  .busca-lista .rb-chip {
+    max-width: 100%;
+    min-height: 40px;
+    padding: 0.28rem 0.6rem;
+  }
+
+  .busca-lista .rb-chip-detalhe {
+    max-width: 3.6rem;
+  }
+
+  .busca-lista.rb-lista > .rb-cabecalho {
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tema escuro — reforço de contraste (WCAG AA)                                */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] .busca-lista .rb-chip-nome,
+html[data-tema="escuro"] .busca-lista .rb-chip-nome {
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] .busca-lista .rb-chip-detalhe,
+html[data-tema="escuro"] .busca-lista .rb-chip-detalhe {
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"] .busca-lista.rb-lista .rb-limpar,
+html[data-tema="escuro"] .busca-lista.rb-lista .rb-limpar,
+:root[data-tema="escuro"] .busca-lista .rb-limpar,
+html[data-tema="escuro"] .busca-lista .rb-limpar {
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"] .busca-lista.rb-lista .rb-limpar:hover,
+html[data-tema="escuro"] .busca-lista.rb-lista .rb-limpar:hover,
+:root[data-tema="escuro"] .busca-lista .rb-limpar:hover,
+html[data-tema="escuro"] .busca-lista .rb-limpar:hover {
+  color: var(--cor-texto);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Preferências de movimento                                                   */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .busca-lista.rb-lista .rb-limpar,
+  .busca-lista .rb-limpar,
+  .busca-lista.rb-lista > .rb-chip,
+  .busca-lista .rb-chip {
+    transition: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão — oculta chips e controles de busca recente                       */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  .busca-lista.rb-lista,
+  .busca-lista .rb-cabecalho,
+  .busca-lista .rb-chip,
+  .busca-lista .rb-limpar,
+  .busca-lista [data-rb-chip],
+  .busca-lista [data-busca-limpar] {
+    display: none !important;
+  }
+}
