@@ -1,0 +1,87 @@
+/**
+ * Polimento visual moderno do cartograma de 27 UFs: CSS isolado,
+ * meta enxuta (legenda + status) e a11y de foco.
+ */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import { htmlCartogramaUf } from "./mapa-uf-cartograma";
+
+const ler = (nome: string): string =>
+  readFileSync(new URL("./" + nome, import.meta.url), "utf8");
+
+const modulo = ler("mapa-uf-cartograma.ts");
+const css = ler("cartograma-moderno.css");
+const cssBase = ler("cartograma-ui.css");
+
+describe("cartograma-moderno.css", () => {
+  it("mapa-uf-cartograma importa o CSS moderno após o isolado", () => {
+    expect(modulo).toContain('import "./cartograma-ui.css"');
+    expect(modulo).toContain('import "./cartograma-moderno.css"');
+    expect(modulo).not.toContain('import "./style.css"');
+    expect(modulo).not.toContain('import "./main.ts"');
+    const ui = modulo.indexOf('import "./cartograma-ui.css"');
+    const moderno = modulo.indexOf('import "./cartograma-moderno.css"');
+    expect(moderno).toBeGreaterThan(ui);
+  });
+
+  it("tiles, foco, tipografia tabular e contraste claro/escuro", () => {
+    expect(css).toContain(".cartouf-uf");
+    expect(css).toContain("aspect-ratio");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("--cartouf-n0-bg");
+    expect(css).toContain("--cartouf-n6-fg");
+    expect(css).toContain("--ds-controle-raio");
+    expect(css).toContain("--ds-card-borda");
+    expect(css).toContain("--cor-anel-foco");
+  });
+
+  it("cabeçalho/legenda enxutos, mobile 360px e impressão", () => {
+    expect(css).toContain(".cartouf-cabeca");
+    expect(css).toContain(".cartouf-meta");
+    expect(css).toContain(".cartouf-legenda");
+    expect(css).toContain(".cartouf-status");
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media print");
+    expect(css).toContain("prefers-reduced-motion");
+    expect(css).toContain("print-color-adjust");
+  });
+
+  it("hover sem anel; foco e seleção com anel nítido", () => {
+    expect(css).toMatch(
+      /\.cartouf-uf:hover:not\(:disabled\):not\(:focus-visible\)/,
+    );
+    expect(css).toMatch(/\.cartouf-uf:focus-visible\s*\{[^}]*outline:\s*2px/s);
+    expect(css).toMatch(/\.cartouf-uf--sel\s*\{[^}]*outline:\s*2px/s);
+  });
+
+  it("não substitui o stylesheet base (camada complementar)", () => {
+    expect(cssBase).toContain(".cartouf-uf");
+    expect(cssBase).toContain("contrast-color");
+    expect(css).not.toContain("contrast-color");
+  });
+});
+
+describe("htmlCartogramaUf (meta moderna)", () => {
+  it("agrupa legenda e status em .cartouf-meta sem alterar ARIA", () => {
+    const html = htmlCartogramaUf({
+      totais: { SP: 70, RJ: 20, PR: 10 },
+      ufSelecionada: "SP",
+      idPrefixo: "mod",
+    });
+    expect(html).toContain('class="cartouf-meta"');
+    expect(html).toContain('class="cartouf-legenda"');
+    expect(html).toContain("data-cartouf-status");
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toMatch(/aria-label="Escala de intensidade:/);
+    const metaIdx = html.indexOf('class="cartouf-meta"');
+    const legendaIdx = html.indexOf('class="cartouf-legenda"');
+    const statusIdx = html.indexOf("data-cartouf-status");
+    expect(metaIdx).toBeGreaterThan(-1);
+    expect(legendaIdx).toBeGreaterThan(metaIdx);
+    expect(statusIdx).toBeGreaterThan(legendaIdx);
+  });
+});

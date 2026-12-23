@@ -124,6 +124,7 @@ describe("htmlCartogramaUf", () => {
     expect(html).toContain("cartouf-uf--sel");
     expect(html).toContain("Todas as UFs");
     expect(html).toContain("Escala de intensidade");
+    expect(html).toContain("cartouf-meta");
     expect(html).toContain("cartouf-legenda-barra");
     expect(html).toContain('data-cartouf-uf="AC"');
     expect(html).toMatch(/cartouf-uf--n[1-6]/);
@@ -411,11 +412,12 @@ describe("cartograma no stylesheet isolado (toque + a11y)", () => {
     expect(texto).toMatch(/max-width:\s*430px/);
   });
 
-  it("mapa-uf-cartograma importa o CSS isolado", () => {
+  it("mapa-uf-cartograma importa o CSS isolado e o moderno", () => {
     const src = readFileSync(
       new URL("./mapa-uf-cartograma.ts", import.meta.url),
       "utf8",
     );
     expect(src).toContain('import "./cartograma-ui.css"');
+    expect(src).toContain('import "./cartograma-moderno.css"');
   });
 });
