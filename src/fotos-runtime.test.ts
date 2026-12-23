@@ -493,7 +493,10 @@ interface EspacoFalso {
   innerHTML: string;
   hidden: boolean;
   isConnected: boolean;
-  classList: { add: (c: string) => void };
+  classList: {
+    add: (...c: string[]) => void;
+    remove: (...c: string[]) => void;
+  };
   figura: boolean;
   querySelector: (s: string) => unknown;
   querySelectorAll: (s: string) => unknown[];
@@ -509,7 +512,7 @@ function espacoFalso(figura: boolean): EspacoFalso {
     innerHTML: figura ? '<figure class="foto-modelo"></figure>' : "",
     hidden: !figura,
     isConnected: true,
-    classList: { add: vi.fn() },
+    classList: { add: vi.fn(), remove: vi.fn() },
     figura,
     querySelector: (s) => (s === "figure.foto-modelo" && e.figura ? {} : null),
     querySelectorAll: () => [],
@@ -549,11 +552,13 @@ describe("aplicarFotoRuntime na página do modelo", () => {
     const e = espacoFalso(false);
     await aplicarFotoRuntime(raizFalsa(e));
     expect(e.hidden).toBe(false);
-    expect(e.innerHTML).toContain('<figure class="foto-modelo">');
+    expect(e.innerHTML).toContain('<figure class="foto-modelo foto-ux">');
+    expect(e.innerHTML).toContain('class="foto-quadro"');
     expect(e.innerHTML).toContain('alt="Porsche 928"');
     expect(e.innerHTML).toContain("Alexander Migl");
     expect(e.innerHTML).toContain("CC BY-SA 4.0");
     expect(e.innerHTML).toContain("Wikimedia Commons");
+    expect(e.classList.add).toHaveBeenCalledWith("foto-modelo-nova", "foto-ux");
   });
 
   it("erro de rede: o espaço continua vazio e escondido", async () => {

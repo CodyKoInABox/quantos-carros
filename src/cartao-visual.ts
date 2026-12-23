@@ -4,6 +4,8 @@
  * número protagonista e métricas secundárias com respiro.
  */
 
+import "./fotos-ux-moderno.css";
+
 export type TemaCartaoVisual = "claro" | "escuro";
 
 export interface CoresCartaoVisual {
@@ -29,11 +31,11 @@ export interface CoresCartaoVisual {
 export const CORES_CARTAO_VISUAL: Record<TemaCartaoVisual, CoresCartaoVisual> =
   {
     claro: {
-      // Alinhado a --cor-fundo / --ds-card-* do design-system.
+      // Alinhado a --cor-fundo / --ds-card-* do design-system (AA ≥ 4,5:1).
       gradiente0: "#e2e8f0",
       gradiente1: "#f8fafc",
       painel: "#ffffff",
-      sombra: "rgba(15, 23, 42, 0.07)",
+      sombra: "rgba(15, 23, 42, 0.06)",
       texto: "#0f172a",
       textoSuave: "#475569",
       acento: "#0369a1",
@@ -48,19 +50,19 @@ export const CORES_CARTAO_VISUAL: Record<TemaCartaoVisual, CoresCartaoVisual> =
       gradiente0: "#0b1120",
       gradiente1: "#111827",
       painel: "#111827",
-      sombra: "rgba(0, 0, 0, 0.4)",
+      sombra: "rgba(0, 0, 0, 0.38)",
       texto: "#f1f5f9",
-      textoSuave: "#94a3b8",
+      // #a3b1c2 sobre #111827 ≥ AA (alinhar a contraste.ts / tema escuro).
+      textoSuave: "#a3b1c2",
       acento: "#38bdf8",
       badgeFundo: "#0c4a6e",
       badgeTexto: "#e0f2fe",
-      borda: "rgba(255, 255, 255, 0.1)",
+      borda: "rgba(255, 255, 255, 0.12)",
       divisor: "#1e293b",
       barraTrilha: "#1e293b",
       barraPreenchimento: "#38bdf8",
     },
   };
-
 type Ctx = CanvasRenderingContext2D;
 
 /** Tipografia neutra e legível em redes sociais (sem deps de fonte). */

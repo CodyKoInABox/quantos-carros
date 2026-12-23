@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { CONTRASTE_AA_NORMAL, razaoContraste } from "./contraste";
 import {
+  CORES_CARTAO_VISUAL,
   ajustarTextoCartao,
   desenharRodapeCartao,
   desenharTituloCartao,
@@ -183,5 +185,22 @@ describe("desenharTituloCartao / desenharRodapeCartao", () => {
     const fontePx = Number(/(\d+)px/.exec(ctx.font)?.[1] ?? 0);
     expect(fontePx).toBeGreaterThanOrEqual(20); // 10 * s=2
     expect(fontePx).toBeLessThanOrEqual(24); // 12 * s=2
+  });
+});
+
+describe("CORES_CARTAO_VISUAL (contraste AA)", () => {
+  it("texto, suave e badge passam AA no claro e no escuro", () => {
+    for (const tema of ["claro", "escuro"] as const) {
+      const c = CORES_CARTAO_VISUAL[tema];
+      expect(razaoContraste(c.texto, c.painel)!).toBeGreaterThanOrEqual(
+        CONTRASTE_AA_NORMAL,
+      );
+      expect(razaoContraste(c.textoSuave, c.painel)!).toBeGreaterThanOrEqual(
+        CONTRASTE_AA_NORMAL,
+      );
+      expect(
+        razaoContraste(c.badgeTexto, c.badgeFundo)!,
+      ).toBeGreaterThanOrEqual(CONTRASTE_AA_NORMAL);
+    }
   });
 });
