@@ -27,7 +27,7 @@ import { resumoTextoBrasil } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { ligarCartaoImagem } from "./cartao-imagem-botao";
-import { botaoImprimir } from "./imprimir";
+import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
@@ -1657,18 +1657,20 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}` +
     (botaoAleatorio ? ` · ${botaoAleatorio}` : "") +
     `</p>`;
-  container.innerHTML =
+  container.innerHTML = comCabecalhoImpressao(
     secaoHeroBrasil(dados, acoesSecundarias) +
-    secaoVisaoGeralBrasil(dados) +
-    secaoTipos(dados) +
-    `<div class="br-perfil" aria-busy="true">` +
-    `<div id="br-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
-    `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
-    `</div>` +
-    `<div id="br-marcas" class="br-mm mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Marcas e modelos</h2>${renderizarSkeletonLista(6)}</section></div>` +
-    secaoLugares(dados) +
-    `<div id="br-evolucao" class="br-evolucao mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Evolução</h2>${renderizarSkeletonLista(4)}</section></div>` +
-    fontes(dados);
+      secaoVisaoGeralBrasil(dados) +
+      secaoTipos(dados) +
+      `<div class="br-perfil" aria-busy="true">` +
+      `<div id="br-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
+      `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
+      `</div>` +
+      `<div id="br-marcas" class="br-mm mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Marcas e modelos</h2>${renderizarSkeletonLista(6)}</section></div>` +
+      secaoLugares(dados) +
+      `<div id="br-evolucao" class="br-evolucao mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Evolução</h2>${renderizarSkeletonLista(4)}</section></div>` +
+      fontes(dados),
+    formatarMes(dados.frota.mes),
+  );
   document.title = tituloPagina("Brasil");
   ligarNavSecoesTerritorio(container);
   container

@@ -37,7 +37,7 @@ import { resumoTextoTerritorio } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { ligarCartaoImagem } from "./cartao-imagem-botao";
-import { botaoImprimir } from "./imprimir";
+import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
@@ -2747,16 +2747,19 @@ function naoEncontrado(
   container: HTMLElement,
   oque: string,
   valor: string,
+  mes: string,
 ): void {
-  container.innerHTML =
+  container.innerHTML = comCabecalhoImpressao(
     `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>` +
-    `<h2>${esc(oque)} ${oque === "Região" ? "não encontrada" : "não encontrado"}</h2><p>Não há página para "${esc(valor)}".</p>` +
-    `<div class="lug-pilulas" role="navigation" aria-label="Regiões"><span class="lug-pilulas-rotulo">Regiões:</span>` +
-    REGIOES.map(
-      (r) =>
-        `<a class="lug-pilula" href="${esc(hashRegiao(r.slug))}">${esc(r.nome)}</a>`,
-    ).join("") +
-    `</div>`;
+      `<h2>${esc(oque)} ${oque === "Região" ? "não encontrada" : "não encontrado"}</h2><p>Não há página para "${esc(valor)}".</p>` +
+      `<div class="lug-pilulas" role="navigation" aria-label="Regiões"><span class="lug-pilulas-rotulo">Regiões:</span>` +
+      REGIOES.map(
+        (r) =>
+          `<a class="lug-pilula" href="${esc(hashRegiao(r.slug))}">${esc(r.nome)}</a>`,
+      ).join("") +
+      `</div>`,
+    mes,
+  );
   document.title = tituloPagina(
     `${oque} ${oque === "Região" ? "não encontrada" : "não encontrado"}`,
   );
@@ -2824,18 +2827,20 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     (botaoOutroEstado ? ` · ${botaoOutroEstado}` : "") +
     (botaoOutraRegiao ? ` · ${botaoOutraRegiao}` : "") +
     `</p>`;
-  container.innerHTML =
+  container.innerHTML = comCabecalhoImpressao(
     secaoHeroLugar(c, titulo, acoesSecundarias) +
-    secaoVisaoGeralLugar(c) +
-    secaoTipos(c) +
-    `<div class="lug-perfil" aria-busy="true">` +
-    `<div id="lug-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
-    `<div id="lug-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
-    `</div>` +
-    `<div id="lug-marcas" class="lug-mm mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Marcas e modelos</h2>${renderizarSkeletonLista(6)}</section></div>` +
-    secaoMunicipios(c) +
-    `<div id="lug-evolucao" class="lug-evolucao mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Evolução</h2>${renderizarSkeletonLista(4)}</section></div>` +
-    fontes(dados);
+      secaoVisaoGeralLugar(c) +
+      secaoTipos(c) +
+      `<div class="lug-perfil" aria-busy="true">` +
+      `<div id="lug-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
+      `<div id="lug-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
+      `</div>` +
+      `<div id="lug-marcas" class="lug-mm mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Marcas e modelos</h2>${renderizarSkeletonLista(6)}</section></div>` +
+      secaoMunicipios(c) +
+      `<div id="lug-evolucao" class="lug-evolucao mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Evolução</h2>${renderizarSkeletonLista(4)}</section></div>` +
+      fontes(dados),
+    formatarMes(dados.frota.mes),
+  );
   // Título "Em resumo" antes de a série chegar.
   const rt = container.querySelector<HTMLElement>("[data-resumo]");
   if (rt)
@@ -2976,7 +2981,7 @@ export function renderizarEstado(
   const u = uf.toUpperCase();
   if (!dados.meta.ufs[u]) {
     ++renderAtual;
-    naoEncontrado(container, "Estado", uf);
+    naoEncontrado(container, "Estado", uf, formatarMes(dados.frota.mes));
     return;
   }
   renderizar(container, dados, lugarEstado(u, dados.meta.ufs));
@@ -2990,7 +2995,7 @@ export function renderizarRegiao(
   const r = regiaoPorSlug(slug);
   if (!r) {
     ++renderAtual;
-    naoEncontrado(container, "Região", slug);
+    naoEncontrado(container, "Região", slug, formatarMes(dados.frota.mes));
     return;
   }
   renderizar(container, dados, lugarRegiao(r));

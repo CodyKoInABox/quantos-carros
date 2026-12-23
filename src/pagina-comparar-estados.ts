@@ -19,7 +19,7 @@ import { resumoTextoComparacaoTerritorial } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
-import { botaoImprimir } from "./imprimir";
+import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { tituloPagina } from "./titulos";
 import { cabecalhoEvolucao } from "./salvar-grafico";
 import { topItens } from "./comparar";
@@ -1009,7 +1009,10 @@ export function renderizarComparadorEstados(
   } else if (cols.length === 1) {
     html += `<p class="cmp-vazio">Escolha mais um estado para começar a comparação.</p>`;
   }
-  container.innerHTML = html;
+  container.innerHTML = comCabecalhoImpressao(
+    html,
+    formatarMes(dados.frota.mes),
+  );
   document.title =
     cols.length >= 2
       ? tituloPagina(titulo, "Comparar estados")

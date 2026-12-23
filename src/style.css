@@ -6874,13 +6874,20 @@ button.rm-csv:focus-visible {
 .btn-imprimir {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.3rem;
+  box-sizing: border-box;
   white-space: nowrap;
   vertical-align: baseline;
 }
 
 .btn-imprimir .imprimir-icone {
   flex: none;
+}
+
+/* Cabeçalho/rodapé só de impressão (oculto na tela). */
+.so-impressao {
+  display: none;
 }
 
 /* Botão "Favoritar" / "Favorita"|"Salvo" (estrela; preenchida quando ativa). */
@@ -11734,6 +11741,7 @@ input:disabled {
     min-height: 44px;
   }
 
+  .btn-imprimir,
   .municipio-sub a,
   .municipio-sub button,
   .municipio-sub .copiar-link,
@@ -11742,6 +11750,8 @@ input:disabled {
   .municipio-sub .baixar-csv,
   .municipio-sub .baixar-cartao,
   .municipio-sub .copiar-cartao,
+  .mun-acoes-secundarias .btn-imprimir,
+  .cmp-voltar .btn-imprimir,
   .rm-acoes a,
   .rm-acoes button,
   .acoes-pagina a,
@@ -12407,6 +12417,32 @@ input:disabled {
     -webkit-print-color-adjust: exact;
   }
 
+  /* Cabeçalho/rodapé só de impressão (marca, fonte, mês, URL). */
+  .so-impressao {
+    display: block !important;
+    margin: 0 0 0.85rem;
+    padding: 0 0 0.65rem;
+    border-bottom: 1px solid var(--cor-borda);
+    color: var(--cor-texto);
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .so-impressao-marca {
+    margin: 0 0 0.2rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--cor-texto);
+  }
+
+  .so-impressao-fonte,
+  .so-impressao-url {
+    margin: 0.15rem 0 0;
+    font-size: 0.85rem;
+    color: var(--cor-texto-suave);
+    overflow-wrap: anywhere;
+  }
+
   /* Chrome interativo fora do relatório impresso. */
   .pular-conteudo,
   .nav-topo,
@@ -12420,6 +12456,7 @@ input:disabled {
   .voltar-topo,
   .progresso-leitura,
   .atalhos-ajuda,
+  .atalhos-ajuda-caixa,
   .atalhos-rodape,
   .atalhos-rodape-area,
   .erro-rede-retry,
@@ -12451,6 +12488,7 @@ input:disabled {
   .maplibregl-ctrl-top-right,
   .qc-toast-regiao,
   .qc-toast,
+  .fav-barra-acoes,
   .copiar-link-area,
   .copiar-link,
   .baixar-csv,
@@ -12616,10 +12654,13 @@ input:disabled {
   }
 
   .resumo > div,
+  .mun-kpis,
+  .mun-kpis > *,
   .dst-cartao,
   .exc-cartao,
   .destaques li,
   .ev-grafico,
+  .ev-svg,
   .cmp-grafico,
   .cmp-ficha,
   .cmp-cartao-cresc,
@@ -12627,6 +12668,9 @@ input:disabled {
   .cmp-foto,
   .pp-item,
   .localizador-figura,
+  .cartouf,
+  .cartouf-uf,
+  .tabela-rolagem:has(tbody tr:nth-child(-n + 12)),
   tr {
     break-inside: avoid;
     page-break-inside: avoid;
