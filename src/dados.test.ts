@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { divisasEstaduais, municipiosGeoJSON, valoresPorCodigo } from "./dados";
+import { valoresPorCodigo } from "./dados";
 import type { TopoMunicipios } from "./dados";
+import { divisasEstaduais, municipiosGeoJSON } from "./dados-geo";
 
 // Dois quadrados vizinhos: 1100015 (RO) e 1200013 (AC), compartilhando o arco 1.
 const topo = {

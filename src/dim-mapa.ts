@@ -1,9 +1,8 @@
 /** Camada do mapa para uma categoria de dimensão (combustível, cor, potência…). */
 
 import type { Dados } from "./dados";
-import { carregarMetaDim } from "./dim";
-import type { CategoriaDim, MetaDim } from "./dim";
 import { buscarJson } from "./dados";
+import { carregarMetaDim, type CategoriaDim, type MetaDim } from "./dados-dim";
 import type { Camada } from "./camada";
 import type { FiltroDimensao } from "./selecao";
 

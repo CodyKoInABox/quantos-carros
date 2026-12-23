@@ -6,8 +6,7 @@
  */
 
 import { hashCompararMM } from "./comparar-mm-rotas";
-import { buscarJson } from "./dados";
-import { eModeloSemInformacao } from "./dados-mm";
+import { carregarJsonMm, eModeloSemInformacao } from "./dados-mm";
 import { selecionarVizinhosRanking } from "./municipios-parecidos-estado";
 
 export type Grupo = "veiculo" | "reboque" | "maquina" | "sem_informacao";
@@ -571,26 +570,14 @@ export function modelosPorteParecido(
   return { modelos, compararSemelhantes };
 }
 
-// ---------- carregamento (com cache) ----------
-
-const cache = new Map<string, Promise<unknown>>();
-
-function carregar<T>(caminho: string): Promise<T> {
-  let p = cache.get(caminho) as Promise<T> | undefined;
-  if (!p) {
-    p = buscarJson<T>(caminho);
-    cache.set(caminho, p);
-    p.catch(() => cache.delete(caminho));
-  }
-  return p;
-}
+// ---------- carregamento (com cache; HTTP via dados-mm) ----------
 
 let indicePromise: Promise<IndiceMM> | null = null;
 
 export function carregarIndice(): Promise<IndiceMM> {
   if (!indicePromise) {
     indicePromise =
-      carregar<IndiceCru>("mm/indice.json").then(decodificarIndice);
+      carregarJsonMm<IndiceCru>("mm/indice.json").then(decodificarIndice);
     indicePromise.catch(() => (indicePromise = null));
   }
   return indicePromise;
@@ -604,7 +591,7 @@ export async function carregarMunicipioMM(
   const inicios = indice.pedacos[uf];
   if (!inicios?.length) return null;
   const n = pedacoDoMunicipio(inicios, codigo);
-  const p = await carregar<{ municipios: Record<string, LugarCru> }>(
+  const p = await carregarJsonMm<{ municipios: Record<string, LugarCru> }>(
     `mm/cidades/${uf}-${n}.json`,
   );
   const c = p.municipios[codigo];
@@ -615,7 +602,7 @@ export async function carregarUfMM(
   indice: IndiceMM,
   uf: string,
 ): Promise<FrotaLugarMM> {
-  const c = await carregar<LugarCru>(`mm/uf/${uf}.json`);
+  const c = await carregarJsonMm<LugarCru>(`mm/uf/${uf}.json`);
   return decodificarLugar(c, indice.idadeMinima);
 }
 
@@ -625,10 +612,10 @@ export async function carregarMarca(
 ): Promise<ArquivoMarca> {
   const m = indice.marcas[marca]!;
   if (m.arquivo < 0) {
-    const c = await carregar<BlocoMarcaCru>(`mm/marcas/${m.slug}.json`);
+    const c = await carregarJsonMm<BlocoMarcaCru>(`mm/marcas/${m.slug}.json`);
     return decodificarBlocoMarca(marca, c);
   }
-  const c = await carregar<{ marcas: Record<string, BlocoMarcaCru> }>(
+  const c = await carregarJsonMm<{ marcas: Record<string, BlocoMarcaCru> }>(
     `mm/marcas/outras-${m.arquivo}.json`,
   );
   return decodificarBlocoMarca(marca, c.marcas[String(marca)]!);
