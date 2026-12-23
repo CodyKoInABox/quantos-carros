@@ -4327,6 +4327,115 @@ a.dim-explorar:focus-visible {
   margin-top: 0.15rem;
 }
 
+/* Ficha #/municipio: barra empilhada com resumo, legenda clicável e destaque. */
+.mun-comp {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.mun-comp-resumo {
+  margin: 0 0 0.55rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--cor-texto);
+}
+
+.mun-comp-barra {
+  height: 18px;
+}
+
+.mun-comp-seg {
+  text-decoration: none;
+  color: transparent;
+  min-width: 0;
+  transition:
+    filter 0.15s ease,
+    outline-color 0.15s ease;
+}
+
+.mun-comp-seg:hover,
+.mun-comp-seg:focus-visible {
+  filter: brightness(1.1);
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.mun-comp-legenda {
+  gap: 0.35rem 0.85rem;
+}
+
+.mun-comp-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mun-comp-link {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.25rem 0.35rem;
+  margin: 0;
+  box-sizing: border-box;
+  border-radius: var(--raio-sm);
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.mun-comp-link:hover,
+.mun-comp-link:focus-visible {
+  background: var(--cor-realce);
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+}
+
+/* Destaque cruzado: hover/foco na legenda ilumina o segmento, e vice-versa. */
+.mun-comp:has([data-mun-comp="automoveis"]:is(:hover, :focus-visible))
+  .mun-comp-seg[data-mun-comp="automoveis"],
+.mun-comp:has([data-mun-comp="motos"]:is(:hover, :focus-visible))
+  .mun-comp-seg[data-mun-comp="motos"],
+.mun-comp:has([data-mun-comp="caminhonetes"]:is(:hover, :focus-visible))
+  .mun-comp-seg[data-mun-comp="caminhonetes"],
+.mun-comp:has([data-mun-comp="caminhoes"]:is(:hover, :focus-visible))
+  .mun-comp-seg[data-mun-comp="caminhoes"],
+.mun-comp:has([data-mun-comp="outros"]:is(:hover, :focus-visible))
+  .mun-comp-seg[data-mun-comp="outros"] {
+  filter: brightness(1.12);
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+@media (max-width: 600px) {
+  .mun-comp-legenda {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .mun-comp-item,
+  .mun-comp-link {
+    width: 100%;
+  }
+
+  .mun-comp-link {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mun-comp-seg {
+    transition: none;
+  }
+}
+
 @media (max-width: 600px) {
   .composicao-cmp-linha {
     grid-template-columns: 1fr;
@@ -11660,6 +11769,33 @@ input:disabled {
     transition: none;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  /* Composição da frota na ficha do município: cores fiéis e links neutros. */
+  .mun-comp {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .mun-comp-barra,
+  .mun-comp-seg,
+  .mun-comp .composicao-ponto {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .mun-comp-seg,
+  .mun-comp-link {
+    color: inherit;
+    text-decoration: none;
+    outline: none;
+    filter: none;
+    background: transparent;
+  }
+
+  .mun-comp-link {
+    min-height: 0;
+    padding: 0;
   }
 
   .mun-ctx-atalho {

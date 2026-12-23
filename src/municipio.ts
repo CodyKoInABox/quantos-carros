@@ -41,9 +41,9 @@ import {
 } from "./seo-meta";
 import { valoresPorCodigo } from "./dados";
 import {
-  renderizarComposicaoFrota,
+  renderizarComposicaoMunicipio,
   valoresPorTipoDeLinha,
-} from "./composicao-frota";
+} from "./municipio-composicao";
 import {
   preencherMarcasModelos,
   secaoMarcasModelosPlaceholder,
@@ -585,7 +585,7 @@ function secaoTipos({ dados, codigo, tipos }: Contexto): string {
   return (
     `<section id="mun-tipos" class="secao mun-secao-alvo" data-mun-tipos-secao>` +
     `<div class="mm-subcabecalho"><h2>Veículos por tipo</h2>${botaoCsvTabela("data-mun-tipos-csv")}</div>` +
-    renderizarComposicaoFrota(valores, total) +
+    renderizarComposicaoMunicipio(valores, total, codigo) +
     `<div class="lista-controles mun-tipos-controles">${seletorOrdemTipos(ORDEM_PADRAO_TIPOS_MUNICIPIO)}</div>` +
     `<div data-mun-tipos>${tabelaTiposMunicipioHtml(itens, ORDEM_PADRAO_TIPOS_MUNICIPIO, total, m.populacao, m.uf)}</div>` +
     `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use o seletor). O CSV acompanha a ordem ativa.</p></section>`
