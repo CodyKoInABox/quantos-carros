@@ -7,6 +7,7 @@
  * Contas puras a partir dos dados já carregados — sem requisição extra.
  */
 
+import "./municipio-blocos-moderno.css";
 import type { Dados } from "./dados";
 import { valoresPorCodigo } from "./dados";
 import { formatarInteiro } from "./format";
@@ -275,7 +276,7 @@ export function htmlBlocoPosicoesMunicipio(
 
   const rotuloUf = pos.uf;
   return (
-    `<section class="secao mun-rankings" aria-labelledby="mun-rk-titulo">` +
+    `<section class="secao mun-rankings mun-blocos-moderno" aria-labelledby="mun-rk-titulo">` +
     `<h3 id="mun-rk-titulo">Posição nos rankings</h3>` +
     `<div class="mun-rk-grade">` +
     htmlCard(
@@ -296,7 +297,12 @@ export function htmlBlocoPosicoesMunicipio(
     `<p class="mun-rk-acoes">` +
     `<a class="mun-rk-link" href="${HASH_RANKING_MUNICIPIOS}">Ver ranking completo →</a>` +
     `</p>` +
+    `<details class="mun-blocos-mais mun-rk-metodologia">` +
+    `<summary>Como a posição é calculada</summary>` +
+    `<div class="mun-blocos-mais-corpo">` +
     `<p class="nota mun-rk-nota">Posição oficial: maior valor primeiro; empates desfeitos por nome e código IBGE. Motorização ignora municípios sem população IBGE válida.</p>` +
+    `</div>` +
+    `</details>` +
     `</section>`
   );
 }

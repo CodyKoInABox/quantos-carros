@@ -159,7 +159,9 @@ describe("renderizarComposicaoMunicipio", () => {
       1000,
       "3550308",
     );
-    expect(html).toContain('class="composicao-frota mun-comp"');
+    expect(html).toContain(
+      'class="composicao-frota mun-comp mun-blocos-moderno"',
+    );
     expect(html).toContain("Composição da frota");
     expect(html).toContain("mun-comp-resumo");
     expect(html).toContain(
@@ -170,6 +172,7 @@ describe("renderizarComposicaoMunicipio", () => {
     expect(html).toContain("mun-comp-barra");
     expect(html).toContain("mun-comp-legenda");
     expect(html).toContain("mun-comp-link");
+    expect(html).toContain("mun-comp-mais");
     expect(html).toContain("composicao-seg--automoveis");
     expect(html).toContain(
       'href="#/pesquisa?local=municipio%3A3550308&amp;tipo=automovel"',

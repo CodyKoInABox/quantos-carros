@@ -5,6 +5,7 @@
  * visual cruzado entre segmento e legenda.
  */
 
+import "./municipio-blocos-moderno.css";
 import {
   calcularComposicaoFrota,
   type FatiaComposicao,
@@ -21,6 +22,13 @@ import {
 
 export { valoresPorTipoDeLinha };
 export type { FatiaComposicao, IdGrupoComposicao };
+
+/**
+ * Grupos principais da frota (carros × motos) — sempre visíveis na legenda
+ * quando a divulgação progressiva está ativa. Demais tipos vão sob `<details>`.
+ */
+export const GRUPOS_LEGENDA_PRINCIPAIS: ReadonlySet<IdGrupoComposicao> =
+  new Set(["automoveis", "motos"]);
 
 /** Coluna SENATRAN usada no link `#/pesquisa?tipo=` de cada grupo. */
 export const TIPO_PESQUISA_POR_GRUPO: Readonly<
@@ -159,6 +167,47 @@ export interface OpcoesComposicaoInterativa {
   ariaExplorar: (tooltip: string) => string;
   /** Classe extra no container (ex.: `"lug-comp"`). */
   classeExtra?: string;
+  /**
+   * Recolhe tipos secundários (caminhonetes / caminhões / outros) sob
+   * `<details>`, mantendo automóveis e motos sempre visíveis.
+   */
+  legendaProgressiva?: boolean;
+}
+
+/** Item de legenda clicável (um grupo da composição). */
+function htmlItemLegenda(
+  f: FatiaComposicao,
+  href: string,
+  ariaExplorar: string,
+): string {
+  return (
+    `<li class="composicao-item mun-comp-item">` +
+    `<a class="mun-comp-link" href="${esc(href)}" data-mun-comp="${f.id}" ` +
+    `aria-label="${esc(ariaExplorar)}">` +
+    `<span class="composicao-ponto composicao-ponto--${f.id}" aria-hidden="true"></span>` +
+    `<span class="composicao-rotulo">${esc(f.rotulo)}</span>` +
+    `<span class="composicao-qtd">${esc(formatarInteiro(f.quantidade))}</span>` +
+    `<span class="composicao-pct">${esc(formatarPct(f.percentual))}</span>` +
+    `</a></li>`
+  );
+}
+
+/**
+ * Parte a legenda em principais (carros/motos) + secundários.
+ * Se não houver principais com frota, devolve tudo em `visiveis` (sem cauda).
+ */
+export function partirLegendaComposicao(fatias: readonly FatiaComposicao[]): {
+  visiveis: FatiaComposicao[];
+  resto: FatiaComposicao[];
+} {
+  const principais = fatias.filter((f) => GRUPOS_LEGENDA_PRINCIPAIS.has(f.id));
+  const secundarios = fatias.filter(
+    (f) => !GRUPOS_LEGENDA_PRINCIPAIS.has(f.id),
+  );
+  if (!principais.length || !secundarios.length) {
+    return { visiveis: [...fatias], resto: [] };
+  }
+  return { visiveis: principais, resto: secundarios };
 }
 
 /**
@@ -193,29 +242,54 @@ export function renderizarComposicaoInterativa(
     })
     .join("");
 
-  const itensLegenda = visiveis
-    .map((f) => {
-      const href = opcoes.hrefGrupo(f.id);
-      const tip = rotuloTooltip(f);
-      return (
-        `<li class="composicao-item mun-comp-item">` +
-        `<a class="mun-comp-link" href="${esc(href)}" data-mun-comp="${f.id}" ` +
-        `aria-label="${esc(opcoes.ariaExplorar(tip))}">` +
-        `<span class="composicao-ponto composicao-ponto--${f.id}" aria-hidden="true"></span>` +
-        `<span class="composicao-rotulo">${esc(f.rotulo)}</span>` +
-        `<span class="composicao-qtd">${esc(formatarInteiro(f.quantidade))}</span>` +
-        `<span class="composicao-pct">${esc(formatarPct(f.percentual))}</span>` +
-        `</a></li>`
-      );
-    })
-    .join("");
+  const renderItens = (fatias: readonly FatiaComposicao[]) =>
+    fatias
+      .map((f) =>
+        htmlItemLegenda(
+          f,
+          opcoes.hrefGrupo(f.id),
+          opcoes.ariaExplorar(rotuloTooltip(f)),
+        ),
+      )
+      .join("");
+
+  let htmlLegenda: string;
+  if (opcoes.legendaProgressiva) {
+    const { visiveis: legVis, resto: legResto } =
+      partirLegendaComposicao(visiveis);
+    const listaPrincipal =
+      `<ul class="composicao-legenda mun-comp-legenda">` +
+      renderItens(legVis) +
+      `</ul>`;
+    if (!legResto.length) {
+      htmlLegenda = listaPrincipal;
+    } else {
+      const n = legResto.length;
+      const summary = n === 1 ? "Ver mais 1 tipo" : `Ver mais ${n} tipos`;
+      htmlLegenda =
+        listaPrincipal +
+        `<details class="mun-blocos-mais mun-comp-mais">` +
+        `<summary>${esc(summary)}</summary>` +
+        `<div class="mun-blocos-mais-corpo">` +
+        `<ul class="composicao-legenda mun-comp-legenda">` +
+        renderItens(legResto) +
+        `</ul>` +
+        `</div>` +
+        `</details>`;
+    }
+  } else {
+    htmlLegenda =
+      `<ul class="composicao-legenda mun-comp-legenda">` +
+      renderItens(visiveis) +
+      `</ul>`;
+  }
 
   return (
     `<div class="${classeRoot}">` +
     `<h4 class="composicao-titulo">Composição da frota</h4>` +
     resumo +
     `<div class="composicao-barra mun-comp-barra" role="group" aria-label="${esc(ariaBarra(visiveis))}">${segmentos}</div>` +
-    `<ul class="composicao-legenda mun-comp-legenda">${itensLegenda}</ul>` +
+    htmlLegenda +
     `</div>`
   );
 }
@@ -233,6 +307,8 @@ export function renderizarComposicaoMunicipio(
     fraseEscopo: "local",
     hrefGrupo: (grupo) => hashPesquisaGrupoMunicipio(codigo, grupo),
     ariaExplorar: (tip) => `Explorar ${tip} neste município`,
+    classeExtra: "mun-blocos-moderno",
+    legendaProgressiva: true,
   });
 }
 
