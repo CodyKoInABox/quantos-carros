@@ -5610,6 +5610,15 @@ button.cmp-exemplo {
   margin-top: 0.15rem;
 }
 
+/* Alvo de toque ≥ 44px no hero do duelo (Duelo aleatório / Trocar / Compartilhar). */
+.cmp-duelo-acoes .mun-acao,
+.cmp-duelo-acoes .copiar-link.mun-acao,
+.duelo-aleatorio {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+}
+
 .cmp-seletor {
   max-width: 100%;
 }
@@ -12529,6 +12538,7 @@ input:disabled {
   .br-atalhos,
   .cmp-placar-acoes,
   .cmp-duelo-acoes,
+  .duelo-aleatorio,
   .cat-mm-acoes,
   .cat-mm-filtro-chips,
   .rm-acoes-rapidas,

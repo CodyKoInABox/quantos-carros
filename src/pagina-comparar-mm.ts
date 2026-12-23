@@ -71,13 +71,16 @@ import {
 import {
   calcularPlacarMM,
   chipsMarcasPopulares,
-  chipsModelosPopularesCarros,
-  chipsModelosPopularesMotos,
   hashPesquisaDaComparacaoMM,
   htmlAcoesRapidasDuelo,
   htmlChipsComparar,
   htmlPlacarComparacao,
 } from "./comparar-ranking-ux";
+import {
+  htmlDuelosPopulares,
+  listarElegiveisDuelo,
+  sortearDueloAleatorio,
+} from "./duelo-sugestoes";
 
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
 
@@ -278,17 +281,8 @@ function exemplos(aba: AbaMM, indice: IndiceMM, cols: Coluna[]): string {
       chipsMarcasPopulares(existe),
     );
   }
-  // Carros e motos em faixas separadas — nunca misturados.
-  return (
-    htmlChipsComparar(
-      "Duelos populares · carros",
-      chipsModelosPopularesCarros(existe),
-    ) +
-    htmlChipsComparar(
-      "Duelos populares · motos",
-      chipsModelosPopularesMotos(existe),
-    )
-  );
+  // Carros e motos em faixas separadas — pares curados em duelo-sugestoes.
+  return htmlDuelosPopulares(existe);
 }
 
 function placarMM(
@@ -1095,19 +1089,36 @@ export async function renderizarComparadorMM(
       comModelo,
     );
     container
-      .querySelector<HTMLButtonElement>("[data-mm-sortear-duelo]")
-      ?.addEventListener("click", () => {
-        const sorteio = sortearComparacaoMM(indice, aba, {
-          excluirConjunto: chaves,
-          comModelo,
-        });
-        if (!sorteio) return;
-        window.location.hash = hashCompararMMAtualizarItens(
-          window.location.hash,
-          aba,
-          sorteio.itens.map((i) => i.chave),
-        );
-      });
+      .querySelectorAll<HTMLButtonElement>("[data-mm-sortear-duelo]")
+      .forEach((botao) =>
+        botao.addEventListener("click", () => {
+          if (aba === "modelos") {
+            const sorteio = sortearDueloAleatorio(
+              listarElegiveisDuelo(indice),
+              {
+                excluir: chaves.length === 2 ? chaves : undefined,
+              },
+            );
+            if (!sorteio) return;
+            window.location.hash = hashCompararMMAtualizarItens(
+              window.location.hash,
+              aba,
+              [sorteio.a.chave, sorteio.b.chave],
+            );
+            return;
+          }
+          const sorteio = sortearComparacaoMM(indice, aba, {
+            excluirConjunto: chaves,
+            comModelo,
+          });
+          if (!sorteio) return;
+          window.location.hash = hashCompararMMAtualizarItens(
+            window.location.hash,
+            aba,
+            sorteio.itens.map((i) => i.chave),
+          );
+        }),
+      );
     container.querySelectorAll("[data-mm-inverter-ordem]").forEach((botao) =>
       botao.addEventListener("click", () => {
         window.location.hash = hashCompararMMAtualizarItens(

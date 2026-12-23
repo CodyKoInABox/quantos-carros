@@ -361,6 +361,7 @@ describe("placar da comparação", () => {
     });
     expect(html).toContain("Trocar A ↔ B");
     expect(html).toContain("Duelo aleatório");
+    expect(html).toContain("duelo-aleatorio");
     expect(html).toContain("data-mm-inverter-ordem");
     expect(html).toContain("data-mm-sortear-duelo");
     expect(html).toContain("data-copiar-link");
@@ -566,8 +567,8 @@ describe("preservação de foco e wiring das páginas", () => {
     const mm = ler("./pagina-comparar-mm.ts");
     expect(mm).toContain("placarMM");
     expect(mm).toContain("chipsMarcasPopulares");
-    expect(mm).toContain("chipsModelosPopularesCarros");
-    expect(mm).toContain("chipsModelosPopularesMotos");
+    expect(mm).toContain("htmlDuelosPopulares");
+    expect(mm).toContain("sortearDueloAleatorio");
     expect(mm).toContain("htmlAcoesRapidasDuelo");
     expect(mm).toContain("contarEstadosLiderados");
     expect(mm).toContain("Duelo de Modelos");
