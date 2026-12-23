@@ -4,6 +4,20 @@
  */
 
 import { TEXTO_IMAGEM_BAIXADA } from "./cartao-imagem-botao";
+import {
+  arredondarRetangulo,
+  desenharCabecalhoCartao,
+  desenharHeroMetrica,
+  desenharMetricasSecundarias,
+  desenharRodapeCartao,
+  desenharSubtituloCartao,
+  desenharTituloCartao,
+  fonteCartao,
+  iniciarCartaoVisual,
+  quebrarLinhasCartao,
+  truncarTextoCartao,
+  type TemaCartaoVisual,
+} from "./cartao-visual";
 import type { Dados } from "./dados";
 import { valoresPorCodigo } from "./dados";
 import { mesmaUf, posicao } from "./estatisticas";
@@ -48,7 +62,7 @@ export const ESCALA_CARTAO_IMAGEM = 2;
 
 export const SITE_CARTAO_IMAGEM = "codykoinabox.github.io/quantos-carros";
 
-export type TemaCartaoImagem = "claro" | "escuro";
+export type TemaCartaoImagem = TemaCartaoVisual;
 
 export type ResultadoCartaoImagem =
   "compartilhado" | "baixado" | "cancelado" | "falhou";
@@ -75,44 +89,10 @@ export interface PayloadCartaoImagem {
   partesArquivo?: readonly string[];
 }
 
-type CoresCartao = {
-  fundo: string;
-  texto: string;
-  textoSuave: string;
-  borda: string;
-  kpiFundo: string;
-  acento: string;
-};
-
-const CORES: Record<TemaCartaoImagem, CoresCartao> = {
-  claro: {
-    fundo: "#ffffff",
-    texto: "#1f2328",
-    textoSuave: "#57606a",
-    borda: "#d0d7de",
-    kpiFundo: "#f6f8fa",
-    acento: "#1d68b2",
-  },
-  escuro: {
-    fundo: "#0f172a",
-    texto: "#e2e8f0",
-    textoSuave: "#a3b1c2",
-    borda: "#334155",
-    kpiFundo: "#1e293b",
-    acento: "#58a6ff",
-  },
-};
-
 type NavShare = {
   share?: (data: ShareData) => Promise<void>;
   canShare?: (data: ShareData) => boolean;
 };
-
-type Ctx = CanvasRenderingContext2D;
-
-function fonteUi(peso: string, px: number): string {
-  return `${peso} ${px}px "Segoe UI", system-ui, -apple-system, sans-serif`;
-}
 
 function ehAbortError(erro: unknown): boolean {
   if (!erro || typeof erro !== "object") return false;
@@ -173,90 +153,7 @@ export function quebrarLinhasTitulo(
   larguraMax: number,
   maxLinhas = 2,
 ): string[] {
-  const limpo = texto.replace(/\s+/g, " ").trim();
-  if (!limpo || larguraMax <= 0 || maxLinhas < 1) return [];
-  if (ctx.measureText(limpo).width <= larguraMax) return [limpo];
-
-  const palavras = limpo.split(" ");
-  const linhas: string[] = [];
-  let atual = "";
-  const cabe = (t: string) => ctx.measureText(t).width <= larguraMax;
-
-  const flushUltimaComResto = (resto: string) => {
-    const base = linhas.length > 0 ? linhas[linhas.length - 1]! : "";
-    const junto = [base, resto].filter(Boolean).join(" ").trim();
-    const truncado = truncarComEllipsis(ctx, junto, larguraMax);
-    if (linhas.length > 0) linhas[linhas.length - 1] = truncado;
-    else linhas.push(truncado);
-  };
-
-  for (let i = 0; i < palavras.length; i++) {
-    const palavra = palavras[i]!;
-    const tentativa = atual ? `${atual} ${palavra}` : palavra;
-    if (cabe(tentativa)) {
-      atual = tentativa;
-      continue;
-    }
-
-    if (atual) {
-      linhas.push(atual);
-      atual = palavra;
-    } else {
-      linhas.push(truncarComEllipsis(ctx, palavra, larguraMax));
-      atual = "";
-    }
-
-    if (linhas.length === maxLinhas) {
-      const resto = [atual, ...palavras.slice(i + 1)].filter(Boolean).join(" ");
-      if (resto) flushUltimaComResto(resto);
-      return linhas.slice(0, maxLinhas);
-    }
-  }
-
-  if (atual) linhas.push(atual);
-  if (linhas.length <= maxLinhas) return linhas;
-
-  const cabeca = linhas.slice(0, maxLinhas - 1);
-  const cauda = linhas.slice(maxLinhas - 1).join(" ");
-  return [...cabeca, truncarComEllipsis(ctx, cauda, larguraMax)];
-}
-
-function truncarComEllipsis(
-  ctx: Pick<CanvasRenderingContext2D, "measureText">,
-  texto: string,
-  larguraMax: number,
-): string {
-  if (larguraMax <= 0) return "";
-  if (ctx.measureText(texto).width <= larguraMax) return texto;
-  const ellipsis = "…";
-  let lo = 0;
-  let hi = texto.length;
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    const tentativa = texto.slice(0, mid).trimEnd() + ellipsis;
-    if (ctx.measureText(tentativa).width <= larguraMax) lo = mid;
-    else hi = mid - 1;
-  }
-  if (lo <= 0) return ellipsis;
-  return texto.slice(0, lo).trimEnd() + ellipsis;
-}
-
-function arredondarRet(
-  ctx: Ctx,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-): void {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
+  return quebrarLinhasCartao(ctx, texto, larguraMax, maxLinhas);
 }
 
 function metricasValidas(
@@ -267,7 +164,8 @@ function metricasValidas(
 
 /**
  * Desenha o cartão 1200×630 (× escala) no canvas.
- * Se `canvas` for omitido, cria um fora da tela.
+ * Hierarquia editorial: badge, título, 1 número protagonista e até 3
+ * métricas secundárias. Se `canvas` for omitido, cria um fora da tela.
  */
 export function renderizarCartaoImagem(
   payload: PayloadCartaoImagem,
@@ -287,125 +185,20 @@ export function renderizarCartaoImagem(
   const ctx = out.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D indisponível");
 
-  const cores = CORES[payload.tema];
-  const margem = Math.round(48 * s);
-  const util = W - margem * 2;
+  const area = iniciarCartaoVisual(ctx, payload.tema, W, H, s);
+  let y = area.y0;
 
-  ctx.fillStyle = cores.fundo;
-  ctx.fillRect(0, 0, W, H);
+  y = desenharCabecalhoCartao(ctx, area, y, payload.categoria);
+  y = desenharTituloCartao(ctx, area, y, payload.titulo, 38, 2);
+  y = desenharSubtituloCartao(ctx, area, y, payload.subtitulo ?? "", 2);
+  y += Math.round(8 * s);
 
-  ctx.strokeStyle = cores.borda;
-  ctx.lineWidth = Math.max(1, Math.round(s));
-  ctx.strokeRect(
-    Math.round(16 * s) + 0.5,
-    Math.round(16 * s) + 0.5,
-    W - Math.round(32 * s),
-    H - Math.round(32 * s),
-  );
+  const [hero, ...secundarias] = metricas;
+  y = desenharHeroMetrica(ctx, area, y, hero!);
+  desenharMetricasSecundarias(ctx, area, y, secundarias);
 
-  let y = margem;
-
-  // Marca + categoria
-  ctx.font = fonteUi("700", Math.round(15 * s));
-  ctx.fillStyle = cores.acento;
-  ctx.textBaseline = "top";
-  ctx.fillText("Quantos Carros", margem, y);
-
-  const cat = payload.categoria.trim();
-  if (cat) {
-    ctx.font = fonteUi("600", Math.round(13 * s));
-    ctx.fillStyle = cores.textoSuave;
-    const marcaW = ctx.measureText("Quantos Carros").width;
-    ctx.fillText(` · ${cat}`, margem + marcaW, y + Math.round(1 * s));
-  }
-  y += Math.round(32 * s);
-
-  // Título (até 2 linhas)
-  const tituloPx = Math.round(40 * s);
-  ctx.font = fonteUi("700", tituloPx);
-  ctx.fillStyle = cores.texto;
-  const linhasTitulo = quebrarLinhasTitulo(ctx, payload.titulo, util, 2);
-  const leading = Math.round(48 * s);
-  for (const linha of linhasTitulo) {
-    ctx.fillText(linha, margem, y);
-    y += leading;
-  }
-  y += Math.round(4 * s);
-
-  // Subtítulo
-  const sub = (payload.subtitulo ?? "").trim();
-  if (sub) {
-    ctx.font = fonteUi("400", Math.round(18 * s));
-    ctx.fillStyle = cores.textoSuave;
-    const subLinhas = quebrarLinhasTitulo(ctx, sub, util, 2);
-    for (const linha of subLinhas) {
-      ctx.fillText(linha, margem, y);
-      y += Math.round(26 * s);
-    }
-    y += Math.round(18 * s);
-  } else {
-    y += Math.round(12 * s);
-  }
-
-  // KPIs
-  const n = metricas.length;
-  const gap = Math.round(16 * s);
-  const kpiW = Math.floor((util - gap * (n - 1)) / n);
-  const kpiH = Math.round(148 * s);
-  const kpiY = Math.min(y, H - margem - kpiH - Math.round(56 * s));
-
-  for (let i = 0; i < n; i++) {
-    const m = metricas[i]!;
-    const x = margem + i * (kpiW + gap);
-    arredondarRet(ctx, x, kpiY, kpiW, kpiH, Math.round(12 * s));
-    ctx.fillStyle = cores.kpiFundo;
-    ctx.fill();
-    ctx.strokeStyle = cores.borda;
-    ctx.lineWidth = Math.max(1, Math.round(s * 0.75));
-    ctx.stroke();
-
-    const pad = Math.round(16 * s);
-    ctx.font = fonteUi("600", Math.round(13 * s));
-    ctx.fillStyle = cores.textoSuave;
-    ctx.textBaseline = "top";
-    ctx.fillText(
-      truncarComEllipsis(ctx, m.rotulo, kpiW - pad * 2),
-      x + pad,
-      kpiY + pad,
-    );
-
-    ctx.font = fonteUi("700", Math.round(28 * s));
-    ctx.fillStyle = cores.texto;
-    const valorY = kpiY + Math.round(48 * s);
-    const valorLinhas = quebrarLinhasTitulo(ctx, m.valor, kpiW - pad * 2, 2);
-    let vy = valorY;
-    for (const vl of valorLinhas) {
-      ctx.fillText(vl, x + pad, vy);
-      vy += Math.round(34 * s);
-    }
-
-    if (m.detalhe) {
-      ctx.font = fonteUi("400", Math.round(13 * s));
-      ctx.fillStyle = cores.textoSuave;
-      ctx.fillText(
-        truncarComEllipsis(ctx, m.detalhe, kpiW - pad * 2),
-        x + pad,
-        kpiY + kpiH - pad - Math.round(16 * s),
-      );
-    }
-  }
-
-  // Rodapé
-  const rodapeY = H - margem - Math.round(8 * s);
-  ctx.font = fonteUi("400", Math.round(14 * s));
-  ctx.fillStyle = cores.textoSuave;
-  ctx.textBaseline = "bottom";
   const ref = payload.referencia.trim() || "SENATRAN";
-  ctx.fillText(ref, margem, rodapeY);
-
-  const site = SITE_CARTAO_IMAGEM;
-  const siteW = ctx.measureText(site).width;
-  ctx.fillText(site, W - margem - siteW, rodapeY);
+  desenharRodapeCartao(ctx, area, ref, SITE_CARTAO_IMAGEM);
 
   return out;
 }
@@ -1180,182 +973,126 @@ export function renderizarCartaoComparativo(
   const ctx = out.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D indisponível");
 
-  const cores = CORES[payload.tema];
-  const margem = Math.round(44 * s);
-  const util = W - margem * 2;
-  const fundoCard = payload.tema === "escuro" ? "#1e293b" : "#f6f8fa";
-  const fundoBarra = payload.tema === "escuro" ? "#334155" : "#eaeef2";
-  const corA = "#1f6feb";
-  const corB = "#d9480f";
+  const area = iniciarCartaoVisual(ctx, payload.tema, W, H, s);
+  const { x: margem, util, cores } = area;
+  const corA = "#0369a1";
+  const corB = "#c2410c";
 
-  ctx.fillStyle = cores.fundo;
-  ctx.fillRect(0, 0, W, H);
+  let y = area.y0;
+  y = desenharCabecalhoCartao(ctx, area, y, payload.categoria);
+  y = desenharTituloCartao(ctx, area, y, payload.titulo, 32, 2);
+  y = desenharSubtituloCartao(ctx, area, y, payload.subtitulo ?? "", 1);
 
-  ctx.strokeStyle = cores.borda;
-  ctx.lineWidth = Math.max(1, Math.round(s));
-  ctx.strokeRect(
-    Math.round(16 * s) + 0.5,
-    Math.round(16 * s) + 0.5,
-    W - Math.round(32 * s),
-    H - Math.round(32 * s),
-  );
-
-  let y = margem;
-
-  // Marca + categoria
-  ctx.font = fonteUi("700", Math.round(15 * s));
+  ctx.font = fonteCartao("600", Math.round(16 * s));
   ctx.fillStyle = cores.acento;
   ctx.textBaseline = "top";
-  ctx.fillText("Quantos Carros", margem, y);
-  const cat = payload.categoria.trim();
-  if (cat) {
-    ctx.font = fonteUi("600", Math.round(13 * s));
-    ctx.fillStyle = cores.textoSuave;
-    const marcaW = ctx.measureText("Quantos Carros").width;
-    ctx.fillText(` · ${cat}`, margem + marcaW, y + Math.round(1 * s));
-  }
-  y += Math.round(30 * s);
-
-  // Título
-  ctx.font = fonteUi("700", Math.round(34 * s));
-  ctx.fillStyle = cores.texto;
-  const linhasTitulo = quebrarLinhasTitulo(ctx, payload.titulo, util, 2);
-  for (const linha of linhasTitulo) {
-    ctx.fillText(linha, margem, y);
-    y += Math.round(40 * s);
-  }
-
-  // Subtítulo
-  const sub = (payload.subtitulo ?? "").trim();
-  if (sub) {
-    ctx.font = fonteUi("400", Math.round(16 * s));
-    ctx.fillStyle = cores.textoSuave;
-    ctx.fillText(truncarComEllipsis(ctx, sub, util), margem, y);
-    y += Math.round(24 * s);
-  }
-
-  // Liderança
-  ctx.font = fonteUi("600", Math.round(17 * s));
-  ctx.fillStyle = cores.acento;
   ctx.fillText(
-    truncarComEllipsis(ctx, payload.lideranca.trim(), util),
+    truncarTextoCartao(ctx, payload.lideranca.trim(), util),
     margem,
     y,
   );
   y += Math.round(28 * s);
 
-  // Colunas A / B
-  const gap = Math.round(16 * s);
-  const cardW = Math.floor((util - gap) / 2);
-  const cardH = Math.round(210 * s);
-  const cardY = y;
-  const faixa = Math.round(6 * s);
-  const pad = Math.round(14 * s);
+  const gap = Math.round(20 * s);
+  const colW = Math.floor((util - gap) / 2);
+  const pad = Math.round(4 * s);
   const lados: { lado: LadoCartaoComparativo; cor: string }[] = [
     { lado: ladoA, cor: corA },
     { lado: ladoB, cor: corB },
   ];
+  const colY = y;
+  let maxColBottom = y;
 
   for (let i = 0; i < 2; i++) {
     const { lado, cor } = lados[i]!;
-    const x = margem + i * (cardW + gap);
+    const cx = margem + i * (colW + gap);
+    let cy = colY;
+    const largTxt = colW - pad * 2;
 
-    arredondarRet(ctx, x, cardY, cardW, cardH, Math.round(12 * s));
-    ctx.fillStyle = fundoCard;
+    ctx.fillStyle = cor;
+    arredondarRetangulo(ctx, cx, cy, Math.round(28 * s), Math.round(4 * s), 2);
     ctx.fill();
-    ctx.strokeStyle = cores.borda;
-    ctx.lineWidth = Math.max(1, Math.round(s * 0.75));
-    ctx.stroke();
+    cy += Math.round(14 * s);
 
-    ctx.save();
-    arredondarRet(
-      ctx,
-      x,
-      cardY,
-      cardW,
-      faixa + Math.round(4 * s),
-      Math.round(12 * s),
-    );
-    ctx.clip();
-    ctx.fillStyle = cor;
-    ctx.fillRect(x, cardY, cardW, faixa);
-    ctx.restore();
-    ctx.fillStyle = cor;
-    ctx.fillRect(x, cardY + faixa - 1, cardW, Math.round(2 * s));
-
-    let cy = cardY + faixa + Math.round(12 * s);
-    const largTxt = cardW - pad * 2;
-
-    ctx.font = fonteUi("700", Math.round(18 * s));
+    ctx.font = fonteCartao("700", Math.round(20 * s));
     ctx.fillStyle = cores.texto;
     ctx.textBaseline = "top";
-    ctx.fillText(truncarComEllipsis(ctx, lado.nome, largTxt), x + pad, cy);
-    cy += Math.round(26 * s);
+    const nomeLinhas = quebrarLinhasCartao(ctx, lado.nome, largTxt, 2);
+    for (const linha of nomeLinhas) {
+      ctx.fillText(linha, cx, cy);
+      cy += Math.round(24 * s);
+    }
 
     if (lado.subtitulo) {
-      ctx.font = fonteUi("400", Math.round(13 * s));
+      ctx.font = fonteCartao("400", Math.round(13 * s));
       ctx.fillStyle = cores.textoSuave;
-      ctx.fillText(
-        truncarComEllipsis(ctx, lado.subtitulo, largTxt),
-        x + pad,
-        cy,
-      );
+      ctx.fillText(truncarTextoCartao(ctx, lado.subtitulo, largTxt), cx, cy);
       cy += Math.round(22 * s);
     } else {
-      cy += Math.round(6 * s);
+      cy += Math.round(8 * s);
     }
 
-    for (const m of lado.metricas.slice(0, 3)) {
-      ctx.font = fonteUi("500", Math.round(12 * s));
-      ctx.fillStyle = cores.textoSuave;
-      ctx.fillText(truncarComEllipsis(ctx, m.rotulo, largTxt), x + pad, cy);
-      cy += Math.round(16 * s);
-      ctx.font = fonteUi("700", Math.round(20 * s));
-      ctx.fillStyle = cores.texto;
-      ctx.fillText(truncarComEllipsis(ctx, m.valor, largTxt), x + pad, cy);
-      cy += Math.round(28 * s);
+    const mets = lado.metricas
+      .filter((m) => m.rotulo.trim() && m.valor.trim())
+      .slice(0, 3);
+    for (let mi = 0; mi < mets.length; mi++) {
+      const m = mets[mi]!;
+      if (mi === 0) {
+        ctx.font = fonteCartao("600", Math.round(12 * s));
+        ctx.fillStyle = cores.textoSuave;
+        ctx.fillText(truncarTextoCartao(ctx, m.rotulo, largTxt), cx, cy);
+        cy += Math.round(18 * s);
+        ctx.font = fonteCartao("700", Math.round(28 * s));
+        ctx.fillStyle = cores.texto;
+        ctx.fillText(truncarTextoCartao(ctx, m.valor, largTxt), cx, cy);
+        cy += Math.round(36 * s);
+      } else {
+        ctx.font = fonteCartao("500", Math.round(12 * s));
+        ctx.fillStyle = cores.textoSuave;
+        ctx.fillText(truncarTextoCartao(ctx, m.rotulo, largTxt), cx, cy);
+        cy += Math.round(16 * s);
+        ctx.font = fonteCartao("700", Math.round(18 * s));
+        ctx.fillStyle = cores.texto;
+        ctx.fillText(truncarTextoCartao(ctx, m.valor, largTxt), cx, cy);
+        cy += Math.round(26 * s);
+      }
     }
+    maxColBottom = Math.max(maxColBottom, cy);
   }
-  y = cardY + cardH + Math.round(22 * s);
+  y = maxColBottom + Math.round(18 * s);
 
-  // Barra comparativa proporcional
-  ctx.font = fonteUi("600", Math.round(14 * s));
-  ctx.fillStyle = cores.texto;
+  ctx.font = fonteCartao("600", Math.round(13 * s));
+  ctx.fillStyle = cores.textoSuave;
   ctx.textBaseline = "top";
   ctx.fillText("Frota (proporção)", margem, y);
-  y += Math.round(22 * s);
+  y += Math.round(20 * s);
 
-  const barraH = Math.round(22 * s);
-  const barraR = Math.round(8 * s);
-  arredondarRet(ctx, margem, y, util, barraH, barraR);
-  ctx.fillStyle = fundoBarra;
-  ctx.fill();
-
+  const barraH = Math.round(18 * s);
   const frac = fracoesBarraComparativa(ladoA.valorBarra, ladoB.valorBarra);
+  arredondarRetangulo(ctx, margem, y, util, barraH, Math.round(barraH / 2));
+  ctx.fillStyle = cores.barraTrilha;
+  ctx.fill();
   const wA = Math.round(frac.a * util);
-  const wB = util - wA;
   if (wA > 0) {
     ctx.save();
-    arredondarRet(ctx, margem, y, util, barraH, barraR);
+    arredondarRetangulo(ctx, margem, y, util, barraH, Math.round(barraH / 2));
     ctx.clip();
     ctx.fillStyle = corA;
     ctx.fillRect(margem, y, wA, barraH);
     ctx.restore();
   }
-  if (wB > 0) {
+  if (util - wA > 0) {
     ctx.save();
-    arredondarRet(ctx, margem, y, util, barraH, barraR);
+    arredondarRetangulo(ctx, margem, y, util, barraH, Math.round(barraH / 2));
     ctx.clip();
     ctx.fillStyle = corB;
-    ctx.fillRect(margem + wA, y, wB, barraH);
+    ctx.fillRect(margem + wA, y, util - wA, barraH);
     ctx.restore();
   }
 
-  // Rótulos sob a barra
   y += barraH + Math.round(10 * s);
-  ctx.font = fonteUi("500", Math.round(13 * s));
+  ctx.font = fonteCartao("500", Math.round(12 * s));
   ctx.fillStyle = cores.textoSuave;
-  ctx.textBaseline = "top";
   const pctA =
     new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(
       frac.a * 100,
@@ -1365,28 +1102,20 @@ export function renderizarCartaoComparativo(
       frac.b * 100,
     ) + "%";
   ctx.fillText(
-    truncarComEllipsis(ctx, `${ladoA.nome} · ${pctA}`, util / 2 - 8 * s),
+    truncarTextoCartao(ctx, `${ladoA.nome} · ${pctA}`, util / 2 - 8 * s),
     margem,
     y,
   );
-  const rotuloB = truncarComEllipsis(
+  const rotuloB = truncarTextoCartao(
     ctx,
     `${ladoB.nome} · ${pctB}`,
     util / 2 - 8 * s,
   );
   const rotuloBW = ctx.measureText(rotuloB).width;
-  ctx.fillText(rotuloB, W - margem - rotuloBW, y);
+  ctx.fillText(rotuloB, margem + util - rotuloBW, y);
 
-  // Rodapé
-  const rodapeY = H - margem - Math.round(4 * s);
-  ctx.font = fonteUi("400", Math.round(14 * s));
-  ctx.fillStyle = cores.textoSuave;
-  ctx.textBaseline = "bottom";
   const ref = payload.referencia.trim() || "SENATRAN";
-  ctx.fillText(ref, margem, rodapeY);
-  const site = SITE_CARTAO_IMAGEM;
-  const siteW = ctx.measureText(site).width;
-  ctx.fillText(site, W - margem - siteW, rodapeY);
+  desenharRodapeCartao(ctx, area, ref, SITE_CARTAO_IMAGEM);
 
   return out;
 }

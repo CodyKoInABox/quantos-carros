@@ -345,7 +345,9 @@ describe("desenharCartaoFavoritas", () => {
     desenharCartaoFavoritas(amostra(), "claro", c2);
     desenharCartaoFavoritas(amostra(), "escuro", e2);
     expect(fillsC).toContain("#ffffff");
-    expect(fillsE).toContain("#0f172a");
+    expect(
+      fillsE.some((c) => c === "#0b1220" || c === "#152033" || c === "#111827"),
+    ).toBe(true);
     expect(fillsC).not.toEqual(fillsE);
   });
 });

@@ -26,12 +26,16 @@ import {
   type ResultadoCartaoPagina,
   type TemaExportacao,
 } from "./cartao-resumo-png";
-import {
-  baixarBlob,
-  CORES_EXPORTACAO,
-  distribuirLegenda,
-} from "./exportar-mapa-png";
+import { baixarBlob, distribuirLegenda } from "./exportar-mapa-png";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  arredondarRetangulo,
+  desenharCabecalhoCartao,
+  desenharRodapeCartao,
+  desenharTituloCartao,
+  fonteCartao,
+  iniciarCartaoVisual,
+} from "./cartao-visual";
 import {
   carregarMetaHistorico,
   carregarNacionalHistorico,
@@ -348,30 +352,6 @@ export async function montarDadosCartaoComparacaoDaPagina(
   return null;
 }
 
-type Ctx = CanvasRenderingContext2D;
-
-function fonteUi(peso: string, px: number): string {
-  return `${peso} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-}
-
-function arredondarRet(
-  ctx: Ctx,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-): void {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
-}
-
 /**
  * Desenha o cartão comparativo (1200×630 lógicos × escala 2×).
  * Se `canvas` for omitido, cria um fora da tela.
@@ -390,96 +370,52 @@ export function renderizarCartaoComparacaoCanvas(
   const ctx = out.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D indisponível");
 
-  const cores = CORES_EXPORTACAO[tema];
-  const margem = Math.round(36 * s);
-  const util = W - margem * 2;
+  const area = iniciarCartaoVisual(ctx, tema, W, H, s);
+  const { x: margem, util, cores } = area;
   const n = dados.itens.length;
-  const fundoCard = tema === "escuro" ? "#1e293b" : "#f6f8fa";
-  const fundoBarra = tema === "escuro" ? "#334155" : "#eaeef2";
+  let y = area.y0;
 
-  ctx.fillStyle = cores.fundo;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.strokeStyle = cores.borda;
-  ctx.lineWidth = Math.max(1, Math.round(s));
-  ctx.strokeRect(
-    Math.round(12 * s) + 0.5,
-    Math.round(12 * s) + 0.5,
-    W - Math.round(24 * s),
-    H - Math.round(24 * s),
-  );
-
-  let y = margem;
-
-  // Selo
-  ctx.font = fonteUi("600", Math.round(13 * s));
+  y = desenharCabecalhoCartao(ctx, area, y, "Comparação");
+  ctx.font = fonteCartao("600", Math.round(12 * s));
   ctx.fillStyle = cores.textoSuave;
   ctx.textBaseline = "top";
   ctx.fillText("Quantos Carros · Comparação", margem, y);
-  y += Math.round(22 * s);
+  y += Math.round(18 * s);
 
-  // Título
-  const tituloPx = n >= 3 ? Math.round(28 * s) : Math.round(32 * s);
-  ctx.font = fonteUi("700", tituloPx);
-  ctx.fillStyle = cores.texto;
-  ctx.fillText(truncarTextoCanvas(ctx, dados.titulo, util), margem, y);
-  y += Math.round(n >= 3 ? 36 * s : 40 * s);
+  y = desenharTituloCartao(ctx, area, y, dados.titulo, n >= 3 ? 26 : 30, 2);
 
-  // Escopo
-  ctx.font = fonteUi("400", Math.round(15 * s));
+  ctx.font = fonteCartao("400", Math.round(14 * s));
   ctx.fillStyle = cores.textoSuave;
   ctx.fillText(ROTULO_ESCOPO[dados.escopo], margem, y);
-  y += Math.round(28 * s);
+  y += Math.round(24 * s);
 
-  // Cards lado a lado
-  const gap = Math.round(12 * s);
-  const cardW = Math.floor((util - gap * (n - 1)) / n);
-  const cardH = Math.round(168 * s);
-  const cardY = y;
-  const faixa = Math.round(6 * s);
-  const pad = Math.round(12 * s);
+  const gap = Math.round(20 * s);
+  const colW = Math.floor((util - gap * (n - 1)) / n);
+  const colY = y;
+  const pad = Math.round(2 * s);
+  let maxBottom = y;
 
   for (let i = 0; i < n; i++) {
     const item = dados.itens[i]!;
-    const x = margem + i * (cardW + gap);
+    const x = margem + i * (colW + gap);
+    let cy = colY;
+    const largTxt = colW - pad * 2;
 
-    arredondarRet(ctx, x, cardY, cardW, cardH, Math.round(10 * s));
-    ctx.fillStyle = fundoCard;
+    ctx.fillStyle = item.cor;
+    arredondarRetangulo(ctx, x, cy, Math.round(24 * s), Math.round(4 * s), 2);
     ctx.fill();
-    ctx.strokeStyle = cores.borda;
-    ctx.lineWidth = Math.max(1, Math.round(s * 0.75));
-    ctx.stroke();
+    cy += Math.round(12 * s);
 
-    // Indicador de cor da série no topo
-    ctx.save();
-    arredondarRet(
-      ctx,
-      x,
-      cardY,
-      cardW,
-      faixa + Math.round(4 * s),
-      Math.round(10 * s),
-    );
-    ctx.clip();
-    ctx.fillStyle = item.cor;
-    ctx.fillRect(x, cardY, cardW, faixa);
-    ctx.restore();
-    ctx.fillStyle = item.cor;
-    ctx.fillRect(x, cardY + faixa - 1, cardW, Math.round(2 * s));
-
-    let cy = cardY + faixa + Math.round(10 * s);
-    const largTxt = cardW - pad * 2;
-
-    ctx.font = fonteUi("700", Math.round(16 * s));
+    ctx.font = fonteCartao("700", Math.round(16 * s));
     ctx.fillStyle = cores.texto;
     ctx.textBaseline = "top";
-    ctx.fillText(truncarTextoCanvas(ctx, item.nome, largTxt), x + pad, cy);
+    ctx.fillText(truncarTextoCanvas(ctx, item.nome, largTxt), x, cy);
     cy += Math.round(22 * s);
 
-    ctx.font = fonteUi("400", Math.round(11 * s));
+    ctx.font = fonteCartao("400", Math.round(11 * s));
     ctx.fillStyle = cores.textoSuave;
-    ctx.fillText(truncarTextoCanvas(ctx, item.subtitulo, largTxt), x + pad, cy);
-    cy += Math.round(20 * s);
+    ctx.fillText(truncarTextoCanvas(ctx, item.subtitulo, largTxt), x, cy);
+    cy += Math.round(18 * s);
 
     const linhasKpi: { rotulo: string; valor: string }[] = [
       { rotulo: "Frota total", valor: formatarInteiro(item.frotaTotal) },
@@ -495,35 +431,39 @@ export function renderizarCartaoComparacaoCanvas(
       },
     ];
 
-    for (const linha of linhasKpi) {
-      ctx.font = fonteUi("500", Math.round(10 * s));
+    for (let li = 0; li < linhasKpi.length; li++) {
+      const linha = linhasKpi[li]!;
+      ctx.font = fonteCartao("500", Math.round(11 * s));
       ctx.fillStyle = cores.textoSuave;
-      ctx.fillText(truncarTextoCanvas(ctx, linha.rotulo, largTxt), x + pad, cy);
+      ctx.fillText(truncarTextoCanvas(ctx, linha.rotulo, largTxt), x, cy);
       cy += Math.round(14 * s);
-      ctx.font = fonteUi("700", Math.round(15 * s));
+      ctx.font = fonteCartao(
+        "700",
+        li === 0 ? Math.round(20 * s) : Math.round(15 * s),
+      );
       ctx.fillStyle = cores.texto;
-      ctx.fillText(truncarTextoCanvas(ctx, linha.valor, largTxt), x + pad, cy);
-      cy += Math.round(22 * s);
+      ctx.fillText(truncarTextoCanvas(ctx, linha.valor, largTxt), x, cy);
+      cy += Math.round(li === 0 ? 26 * s : 20 * s);
     }
+    maxBottom = Math.max(maxBottom, cy);
   }
-  y = cardY + cardH + Math.round(20 * s);
+  y = maxBottom + Math.round(14 * s);
 
-  // Composição comparativa
-  ctx.font = fonteUi("600", Math.round(14 * s));
-  ctx.fillStyle = cores.texto;
+  ctx.font = fonteCartao("600", Math.round(13 * s));
+  ctx.fillStyle = cores.textoSuave;
   ctx.fillText("Composição da frota", margem, y);
-  y += Math.round(22 * s);
+  y += Math.round(18 * s);
 
   const rotuloBarraW = Math.round(n >= 3 ? 110 * s : 130 * s);
   const barraGap = Math.round(10 * s);
   const barraX = margem + rotuloBarraW + barraGap;
   const barraW = util - rotuloBarraW - barraGap;
-  const barraH = Math.round(16 * s);
-  const barraR = Math.round(5 * s);
+  const barraH = Math.round(14 * s);
+  const barraR = Math.round(barraH / 2);
   const linhaGap = Math.round(8 * s);
 
   for (const item of dados.itens) {
-    ctx.font = fonteUi("600", Math.round(12 * s));
+    ctx.font = fonteCartao("600", Math.round(12 * s));
     ctx.fillStyle = cores.texto;
     ctx.textBaseline = "middle";
     ctx.fillText(
@@ -533,14 +473,14 @@ export function renderizarCartaoComparacaoCanvas(
     );
     ctx.textBaseline = "top";
 
-    arredondarRet(ctx, barraX, y, barraW, barraH, barraR);
-    ctx.fillStyle = fundoBarra;
+    arredondarRetangulo(ctx, barraX, y, barraW, barraH, barraR);
+    ctx.fillStyle = cores.barraTrilha;
     ctx.fill();
 
     const segmentos = segmentosComposicaoCartao(item.composicao, tema);
     if (segmentos.length) {
       ctx.save();
-      arredondarRet(ctx, barraX, y, barraW, barraH, barraR);
+      arredondarRetangulo(ctx, barraX, y, barraW, barraH, barraR);
       ctx.clip();
       const totalQtd = segmentos.reduce((a, sgm) => a + sgm.quantidade, 0);
       let x = barraX;
@@ -557,7 +497,6 @@ export function renderizarCartaoComparacaoCanvas(
     y += barraH + linhaGap;
   }
 
-  // Legenda compartilhada (união das fatias presentes em qualquer item)
   const idsVistos = new Set<string>();
   const legendaBase: FatiaComposicao[] = [];
   for (const item of dados.itens) {
@@ -567,18 +506,17 @@ export function renderizarCartaoComparacaoCanvas(
       legendaBase.push(f);
     }
   }
-  // Ordem estável dos 5 grupos SENATRAN
   const ordem = ["automoveis", "motos", "caminhonetes", "caminhoes", "outros"];
   legendaBase.sort((a, b) => ordem.indexOf(a.id) - ordem.indexOf(b.id));
   const segmentosLegenda = segmentosComposicaoCartao(legendaBase, tema);
 
   if (segmentosLegenda.length) {
-    y += Math.round(4 * s);
-    const ponto = Math.round(8 * s);
-    const gapPonto = Math.round(6 * s);
-    const espacoItens = Math.round(16 * s);
-    const legPx = Math.round(12 * s);
-    ctx.font = fonteUi("400", legPx);
+    y += Math.round(2 * s);
+    const ponto = Math.round(7 * s);
+    const gapPonto = Math.round(5 * s);
+    const espacoItens = Math.round(14 * s);
+    const legPx = Math.round(11 * s);
+    ctx.font = fonteCartao("400", legPx);
     const medidos = segmentosLegenda.map((sgm) => {
       const texto = sgm.rotulo;
       const largura =
@@ -586,10 +524,10 @@ export function renderizarCartaoComparacaoCanvas(
       return { ...sgm, texto, largura, rotulo: texto, cor: sgm.cor };
     });
     const linhas = distribuirLegenda(medidos, util, espacoItens);
-    const altLinha = Math.round(legPx * 1.65);
+    const altLinha = Math.round(legPx * 1.55);
     ctx.textBaseline = "middle";
     let yLeg = y;
-    for (const linha of linhas) {
+    for (const linha of linhas.slice(0, 2)) {
       const total =
         linha.reduce((a, i) => a + i.largura, 0) +
         espacoItens * Math.max(0, linha.length - 1);
@@ -600,7 +538,7 @@ export function renderizarCartaoComparacaoCanvas(
         ctx.beginPath();
         ctx.arc(xLeg + ponto / 2, yc, ponto / 2, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = cores.texto;
+        ctx.fillStyle = cores.textoSuave;
         ctx.fillText(item.rotulo, xLeg + ponto + gapPonto, yc);
         xLeg += item.largura + espacoItens;
       }
@@ -609,12 +547,7 @@ export function renderizarCartaoComparacaoCanvas(
     ctx.textBaseline = "top";
   }
 
-  // Rodapé
-  const rodapeY = H - margem - Math.round(2 * s);
-  ctx.font = fonteUi("400", Math.round(11 * s));
-  ctx.fillStyle = cores.textoSuave;
-  ctx.textBaseline = "bottom";
-  ctx.fillText(truncarTextoCanvas(ctx, dados.fonte, util), margem, rodapeY);
+  desenharRodapeCartao(ctx, area, dados.fonte);
 
   return out;
 }

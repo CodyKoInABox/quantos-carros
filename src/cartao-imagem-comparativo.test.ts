@@ -343,7 +343,8 @@ describe("renderização canvas comparativa", () => {
     const textos = (
       canvas.getContext("2d")!.fillText as ReturnType<typeof vi.fn>
     ).mock.calls.map((c) => c[0]);
-    expect(textos).toContain(" · Duelo");
+    expect(textos).toContain("Quantos Carros");
+    expect(textos).toContain("Duelo");
     expect(textos.some((t) => String(t).includes("Duelo:"))).toBe(true);
   });
 });
