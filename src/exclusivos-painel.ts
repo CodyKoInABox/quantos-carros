@@ -124,8 +124,11 @@ export function htmlPainelModeloExclusivo(
   const { pegada } = d;
   const conc = resumoConcentracaoExclusivo(pegada);
   const seloGrupo = d.tipo === "motos" ? "Moto exclusiva" : "Carro exclusivo";
-  const badges = [seloGrupo, ...badgesModeloExclusivo(d.total, pegada)];
-  const badgesHtml = badges
+  const badgesEssenciais = [
+    seloGrupo,
+    ...badgesModeloExclusivo(d.total, pegada),
+  ].slice(0, 2);
+  const badgesHtml = badgesEssenciais
     .map((b, i) => {
       const raro = badgeRaridadeExclusivos(d.total);
       let cls = "exc-badge-geo";
@@ -251,10 +254,16 @@ export function htmlPainelModeloExclusivo(
       ? "% na UF líder"
       : `% nas Top ${Math.min(3, conc.top3Ufs.length)} UFs`;
 
-  const acoesHtml =
-    `<p class="exc-det-acoes" role="group" aria-label="Ações rápidas">` +
+  const acoesPrimarias =
+    `<div class="exc-det-acoes-primarias" role="group" aria-label="Ações principais">` +
     `<a class="preset-chip" href="${esc(acoes.marca)}">Página da marca</a>` +
     `<a class="preset-chip" href="${esc(acoes.modelo)}">Página do modelo</a>` +
+    `</div>`;
+
+  const acoesSecundarias =
+    `<details class="exc-det-mais-acoes">` +
+    `<summary class="exc-det-mais-acoes-resumo">Mais ações</summary>` +
+    `<div class="exc-det-mais-acoes-corpo" role="group" aria-label="Mais ações">` +
     (duelo || "") +
     (acoes.municipio
       ? `<a class="preset-chip" href="${esc(acoes.municipio)}">Cidade líder</a>`
@@ -268,7 +277,7 @@ export function htmlPainelModeloExclusivo(
     botaoCartaoImagem("preset-chip cartao-imagem") +
     `<button type="button" class="copiar-link" data-exc-det-copiar>Copiar resumo</button>` +
     `<button type="button" class="copiar-link baixar-csv" data-exc-det-csv>Exportar CSV</button>` +
-    `</p>`;
+    `</div></details>`;
 
   const liderTxt = conc.cidadeLider
     ? `${conc.cidadeLider.nome} (${conc.cidadeLider.uf})`
@@ -278,22 +287,35 @@ export function htmlPainelModeloExclusivo(
   const fichaHtml = htmlFichaResumoExclusivo(ficha);
   const navHtml = d.nav ? htmlNavDetalheExclusivo(d.nav) : "";
 
+  const blocoCidades =
+    filtroCidadesHtml +
+    (cidades.length
+      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes exc-det-cidades">` +
+        `<thead><tr><th scope="col">Município</th><th scope="col">UF</th>` +
+        `<th scope="col" class="num">Qtd</th><th scope="col" class="num">%</th></tr></thead>` +
+        `<tbody>${linhasCid}</tbody></table></div>`
+      : `<p class="rm-vazio">Nenhuma cidade corresponde a este filtro. ` +
+        `<button type="button" class="filtro-limpar" data-exc-det-cidades-limpar>Limpar filtro</button></p>`);
+
   return (
     `<article class="exc-detalhe" tabindex="-1" data-exc-detalhe="${esc(d.marcaSlug + "/" + d.modeloSlug)}" ` +
     `data-exc-tipo="${esc(d.tipo)}" ` +
     `aria-label="Detalhe de ${esc(d.marcaNome)} ${esc(d.modeloNome)} (${esc(ROTULO_GRUPO_EXCLUSIVOS[d.tipo])})">` +
     `<header class="exc-det-cabeca">` +
+    `<div class="exc-det-cabeca-topo">` +
     `<h4 class="exc-det-titulo">${esc(d.marcaNome)} ${esc(d.modeloNome)}</h4>` +
+    `<button type="button" class="filtro-limpar" data-exc-det-fechar>Fechar</button>` +
+    `</div>` +
     `<p class="exc-det-total">${esc(formatarInteiro(d.total))} ` +
     `${d.total === 1 ? "veículo" : "veículos"} no Brasil</p>` +
     (badgesHtml ? `<p class="exc-det-badges">${badgesHtml}</p>` : "") +
-    `<button type="button" class="filtro-limpar" data-exc-det-fechar>Fechar detalhe</button>` +
     `</header>` +
     navHtml +
     fichaHtml +
-    acoesHtml +
+    `<div class="exc-det-acoes">${acoesPrimarias}${acoesSecundarias}</div>` +
     (dicas.length
-      ? `<ul class="exc-det-dicas">${dicas.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
+      ? `<details class="exc-bloco-recolhivel"><summary class="exc-bloco-recolhivel-resumo">Notas do modelo</summary>` +
+        `<ul class="exc-det-dicas">${dicas.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>`
       : "") +
     `<section class="exc-det-geo">` +
     `<h5>Concentração geográfica</h5>` +
@@ -305,21 +327,19 @@ export function htmlPainelModeloExclusivo(
     `<div><dt>${esc(top3Rotulo)}</dt><dd>${esc(pct1.format(conc.pctTop3Ufs))}</dd></div>` +
     `</dl>` +
     (regioesBarras
-      ? `<h6 class="exc-det-sub">Por região</h6>${regioesBarras}`
+      ? `<details class="exc-bloco-recolhivel"><summary class="exc-bloco-recolhivel-resumo">Por região</summary>${regioesBarras}</details>`
       : "") +
-    (ufsBarras ? `<h6 class="exc-det-sub">Por estado</h6>${ufsBarras}` : "") +
-    cartograma +
-    `<h6 class="exc-det-sub">Todas as cidades</h6>` +
-    filtroCidadesHtml +
-    (cidades.length
-      ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes exc-det-cidades">` +
-        `<thead><tr><th scope="col">Município</th><th scope="col">UF</th>` +
-        `<th scope="col" class="num">Qtd</th><th scope="col" class="num">%</th></tr></thead>` +
-        `<tbody>${linhasCid}</tbody></table></div>`
-      : `<p class="rm-vazio">Nenhuma cidade corresponde a este filtro. ` +
-        `<button type="button" class="filtro-limpar" data-exc-det-cidades-limpar>Limpar filtro</button></p>`) +
+    (ufsBarras
+      ? `<details class="exc-bloco-recolhivel"><summary class="exc-bloco-recolhivel-resumo">Por estado</summary>${ufsBarras}</details>`
+      : "") +
+    `<details class="exc-bloco-recolhivel"><summary class="exc-bloco-recolhivel-resumo">Mapa por UF</summary>${cartograma}</details>` +
+    `<details class="exc-bloco-recolhivel">` +
+    `<summary class="exc-bloco-recolhivel-resumo">Todas as cidades</summary>` +
+    blocoCidades +
+    `</details>` +
     `</section>` +
-    `<section class="exc-det-perfil-wrap">` +
+    `<details class="exc-bloco-recolhivel exc-det-perfil-wrap">` +
+    `<summary class="exc-bloco-recolhivel-resumo">Perfil oficial da frota</summary>` +
     `<div class="exc-det-sede">` +
     `<label for="exc-det-sede">Sede do perfil da frota ` +
     `<select id="exc-det-sede" data-exc-det-sede aria-label="Localidade do perfil oficial">${optsSede}</select>` +
@@ -329,7 +349,7 @@ export function htmlPainelModeloExclusivo(
         ? htmlPerfilSlotCarregando(rotuloSede(sede, pegada))
         : `<p class="nota">Sem localidade para carregar o perfil oficial.</p>`
     }</div>` +
-    `</section></article>`
+    `</details></article>`
   );
 }
 
@@ -338,7 +358,7 @@ export function htmlBadgesLinhaModelo(
   total: number,
   pegada: PegadaExclusivo | null,
 ): string {
-  const badges = badgesModeloExclusivo(total, pegada).slice(0, 3);
+  const badges = badgesModeloExclusivo(total, pegada).slice(0, 2);
   if (!badges.length) return "";
   return (
     `<p class="exc-modelo-badges">` +

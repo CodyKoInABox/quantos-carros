@@ -122,10 +122,16 @@ describe("Builders HTML: wrappers e filtros colapsáveis", () => {
     expect(mais).toBeGreaterThan(busca);
 
     const exc = fonte("pagina-exclusivos.ts");
-    expect(exc).toContain('class="pagina-filtros-mais"');
+    expect(exc).toContain('id="exc-filtros-toggle"');
+    expect(exc).toContain("exc-filtros-painel");
     expect(exc).toContain('id="exc-com-modelo"');
     expect(exc).toContain("comModelo");
-    expect(exc).toContain("maisAberto");
+    expect(exc).toContain("painelAberto");
+    // Busca fica na toolbar; filtros secundários no painel sob demanda.
+    const buscaExc = exc.indexOf('id="exc-busca"');
+    const painelExc = exc.indexOf("exc-filtros-painel");
+    expect(buscaExc).toBeGreaterThan(-1);
+    expect(painelExc).toBeGreaterThan(buscaExc);
   });
 
   it("preserva ?com_modelo=1 e separação carros/motos em exclusivos", () => {
