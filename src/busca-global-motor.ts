@@ -878,6 +878,74 @@ export function painelVazioGlobal(
   };
 }
 
+/** Teto do painel vazio enxuto (páginas + recentes/favoritos). */
+export const MAX_ATALHOS_PAINEL_VAZIO = 6;
+
+/**
+ * Páginas principais exibidas com o campo vazio (após favoritos/recentes).
+ * Ordem = prioridade de preenchimento até {@link MAX_ATALHOS_PAINEL_VAZIO}.
+ */
+export const ATALHOS_PADRAO_PAINEL_VAZIO: readonly ItemBuscaGlobal[] = [
+  {
+    id: "atalho:mapa",
+    categoria: "pagina",
+    titulo: "Mapa",
+    detalhe: "página",
+    href: HASH_MAPA,
+  },
+  {
+    id: "atalho:pesquisa",
+    categoria: "pagina",
+    titulo: "Pesquisa avançada",
+    detalhe: "página",
+    href: HASH_PESQUISA,
+  },
+  {
+    id: "atalho:rankings",
+    categoria: "pagina",
+    titulo: "Rankings",
+    detalhe: "página",
+    href: HASH_RANKING,
+  },
+  {
+    id: "atalho:exclusivos",
+    categoria: "pagina",
+    titulo: "Carros exclusivos",
+    detalhe: "página",
+    href: HASH_EXCLUSIVOS,
+  },
+  {
+    id: "atalho:comparar",
+    categoria: "pagina",
+    titulo: "Comparar",
+    detalhe: "página",
+    href: "#/comparar",
+  },
+];
+
+/**
+ * Lista enxuta (4–6 itens) para o campo vazio: até 2 favoritos, recentes
+ * do localStorage e páginas principais — sem parede de links.
+ */
+export function itensPainelVazioLimpo(
+  armazem: Armazem | null = armazemPadrao(),
+  municipios?: Municipios,
+): ItemBuscaGlobal[] {
+  const { favoritos, recentes } = painelVazioGlobal(armazem, municipios);
+  const out: ItemBuscaGlobal[] = [];
+  const vistos = new Set<string>();
+  const add = (it: ItemBuscaGlobal) => {
+    if (out.length >= MAX_ATALHOS_PAINEL_VAZIO) return;
+    if (vistos.has(it.href)) return;
+    vistos.add(it.href);
+    out.push(it);
+  };
+  for (const f of favoritos.slice(0, 2)) add(f);
+  for (const r of recentes) add(r);
+  for (const a of ATALHOS_PADRAO_PAINEL_VAZIO) add(a);
+  return out;
+}
+
 /** Rótulo de seção por categoria (pt-BR). */
 export function rotuloCategoriaBuscaGlobal(cat: CategoriaBuscaGlobal): string {
   switch (cat) {

@@ -1,0 +1,460 @@
+/**
+ * Estilos isolados da palette de Busca Global (Ctrl+K).
+ * Importado só por busca-global.ts — não misturar com style.css.
+ */
+
+/* —— Dialog + backdrop —— */
+.busca-global {
+  --bg-ui-superficie: var(--cor-fundo);
+  --bg-ui-elevacao: var(--cor-superficie);
+  --bg-ui-borda: var(--cor-borda);
+  --bg-ui-texto: var(--cor-texto);
+  --bg-ui-suave: var(--cor-texto-suave);
+  --bg-ui-foco: var(--cor-foco);
+  --bg-ui-mark-bg: var(--cor-mark-bg);
+  --bg-ui-mark-fg: var(--cor-mark-fg);
+  --bg-ui-sombra: var(--cor-sombra-forte);
+  max-width: min(34rem, calc(100vw - 1.25rem));
+  width: 100%;
+  margin: min(14vh, 5.5rem) auto auto;
+  padding: 0;
+  border: 1px solid var(--bg-ui-borda);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-ui-superficie) 92%, transparent);
+  color: var(--bg-ui-texto);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 35%, transparent) inset,
+    0 18px 48px var(--bg-ui-sombra);
+  overflow: hidden;
+}
+
+:root[data-tema="escuro"] .busca-global {
+  background: color-mix(in srgb, var(--bg-ui-superficie) 88%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 6%, transparent) inset,
+    0 22px 56px rgba(0, 0, 0, 0.55);
+}
+
+.busca-global::backdrop {
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(8px) saturate(1.15);
+  -webkit-backdrop-filter: blur(8px) saturate(1.15);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+:root[data-tema="escuro"] .busca-global::backdrop {
+  background: rgba(2, 6, 23, 0.72);
+}
+
+.busca-global:modal {
+  overscroll-behavior: contain;
+}
+
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .busca-global {
+    background: var(--bg-ui-superficie);
+  }
+
+  .busca-global::backdrop {
+    background: rgba(15, 23, 42, 0.55);
+  }
+
+  :root[data-tema="escuro"] .busca-global::backdrop {
+    background: rgba(2, 6, 23, 0.82);
+  }
+}
+
+.busca-global-caixa {
+  display: flex;
+  flex-direction: column;
+  max-height: min(72vh, 30rem);
+}
+
+/* —— Cabeçalho / campo —— */
+.busca-global-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem 0.7rem;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--bg-ui-borda) 85%, transparent);
+}
+
+.busca-global-campo {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.busca-global-lupa {
+  flex: none;
+  color: var(--bg-ui-suave);
+  opacity: 0.9;
+}
+
+.busca-global-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0.35rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--bg-ui-texto);
+  font: inherit;
+  font-size: 16px; /* evita zoom no iOS */
+  line-height: 1.4;
+  outline: none;
+}
+
+.busca-global-input::placeholder {
+  color: var(--bg-ui-suave);
+  opacity: 0.95;
+}
+
+.busca-global-input::-webkit-search-cancel-button,
+.busca-global-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.busca-global-limpar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-ui-elevacao) 80%, transparent);
+  color: var(--bg-ui-suave);
+  font: inherit;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    opacity 0.12s ease;
+}
+
+.busca-global-limpar[hidden] {
+  display: none;
+}
+
+.busca-global-limpar:hover {
+  color: var(--bg-ui-texto);
+  background: var(--bg-ui-elevacao);
+}
+
+.busca-global-limpar:focus-visible {
+  outline: 2px solid var(--bg-ui-foco);
+  outline-offset: 2px;
+}
+
+/* Dicas antigas do cabeçalho — escondidas; rodapé assume o papel */
+.busca-global-dica-esc,
+.busca-global-atalho-hint {
+  display: none !important;
+}
+
+/* —— Lista —— */
+.busca-global-lista {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.45rem 0.5rem 0.35rem;
+  scroll-behavior: smooth;
+}
+
+.busca-global-grupo {
+  margin-bottom: 0.2rem;
+}
+
+.busca-global-grupo + .busca-global-grupo {
+  margin-top: 0.35rem;
+}
+
+.busca-global-grupo-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem 0.25rem;
+}
+
+.busca-global-grupo-titulo {
+  color: var(--bg-ui-suave);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.busca-global-limpar-recentes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bg-ui-suave);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.busca-global-limpar-recentes:hover {
+  color: var(--bg-ui-texto);
+}
+
+.busca-global-limpar-recentes:focus-visible {
+  outline: 2px solid var(--bg-ui-foco);
+  outline-offset: 2px;
+}
+
+.busca-global-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.85rem;
+  min-height: 44px;
+  padding: 0.6rem 0.7rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+
+.busca-global-item:hover,
+.busca-global-item.is-ativo {
+  background: color-mix(in srgb, var(--bg-ui-elevacao) 92%, transparent);
+}
+
+.busca-global-item.is-ativo {
+  outline: 2px solid var(--bg-ui-foco);
+  outline-offset: -2px;
+}
+
+.busca-global-item-titulo {
+  flex: 1;
+  min-width: 0;
+  font-weight: 550;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.busca-global-item-titulo mark {
+  padding: 0.05em 0.14em;
+  border-radius: 4px;
+  background: var(--bg-ui-mark-bg);
+  color: var(--bg-ui-mark-fg);
+  font-weight: 650;
+}
+
+.busca-global-item-estrela {
+  margin-left: 0.35rem;
+  color: #b86a12;
+  font-size: 0.85em;
+}
+
+html[data-tema="escuro"] .busca-global-item-estrela,
+:root[data-tema="escuro"] .busca-global-item-estrela {
+  color: #e6b35a;
+}
+
+.busca-global-item-lado {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.busca-global-item-detalhe {
+  flex: none;
+  flex-shrink: 0;
+  color: var(--bg-ui-suave);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.busca-global-remover-fav {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -0.35rem -0.25rem -0.35rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bg-ui-suave);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.busca-global-remover-fav:hover {
+  color: var(--bg-ui-texto);
+  background: var(--bg-ui-elevacao);
+}
+
+.busca-global-remover-fav:focus-visible {
+  outline: 2px solid var(--bg-ui-foco);
+  outline-offset: 2px;
+}
+
+.busca-global-vazio {
+  margin: 0;
+  padding: 1.5rem 0.85rem;
+  color: var(--bg-ui-suave);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.busca-global-acao-geo {
+  display: flex;
+  padding: 0.45rem 0.65rem 0.15rem;
+}
+
+.busca-global-minha-cidade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--bg-ui-borda);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bg-ui-texto);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.busca-global-minha-cidade:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--bg-ui-borda) 40%, var(--bg-ui-texto));
+  background: var(--bg-ui-elevacao);
+}
+
+.busca-global-minha-cidade:focus-visible {
+  outline: 2px solid var(--bg-ui-foco);
+  outline-offset: 2px;
+}
+
+.busca-global-minha-cidade:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+/* —— Rodapé com dicas de teclado (só desktop) —— */
+.busca-global-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.55rem;
+  padding: 0.55rem 0.85rem 0.65rem;
+  border-top: 1px solid color-mix(in srgb, var(--bg-ui-borda) 85%, transparent);
+  color: var(--bg-ui-suave);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  user-select: none;
+}
+
+.busca-global-rodape kbd {
+  display: inline-block;
+  min-width: 1.15em;
+  margin: 0 0.08rem;
+  padding: 0.08rem 0.28rem;
+  border: 1px solid var(--bg-ui-borda);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-ui-elevacao);
+  color: var(--bg-ui-suave);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.busca-global-rodape-sep {
+  opacity: 0.55;
+}
+
+.busca-global-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* —— Mobile: zero overflow, rodapé oculto —— */
+@media (max-width: 600px) {
+  .busca-global-rodape {
+    display: none;
+  }
+}
+
+@media (max-width: 430px) {
+  .busca-global {
+    max-width: 100vw;
+    width: 100%;
+    margin: 0;
+    border-radius: 0 0 14px 14px;
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+    overflow-x: hidden;
+  }
+
+  .busca-global-caixa {
+    max-height: min(88vh, 36rem);
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .busca-global-cabecalho {
+    padding: 0.75rem 0.85rem 0.6rem;
+  }
+
+  .busca-global-item-detalhe {
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .busca-global-item-lado {
+    flex-shrink: 0;
+  }
+}
+
+@media print {
+  .busca-global,
+  .busca-global::backdrop {
+    display: none !important;
+  }
+}

@@ -14,6 +14,9 @@ import {
   limparRecentesGlobal,
   lerRecentesGlobal,
   moverAtivo,
+  ATALHOS_PADRAO_PAINEL_VAZIO,
+  itensPainelVazioLimpo,
+  MAX_ATALHOS_PAINEL_VAZIO,
   painelVazioGlobal,
   preencherComDestaque,
   resumoFiltrosParser,
@@ -401,6 +404,53 @@ describe("recentes e painel vazio", () => {
     const store = armazemMemoria();
     store.setItem(CHAVE_FAVORITOS, "{corrompido");
     expect(painelVazioGlobal(store).favoritos).toEqual([]);
+  });
+
+  it("itensPainelVazioLimpo limita a 4–6 atalhos sem parede de links", () => {
+    const store = armazemMemoria();
+    expect(MAX_ATALHOS_PAINEL_VAZIO).toBe(6);
+    expect(ATALHOS_PADRAO_PAINEL_VAZIO.length).toBeGreaterThanOrEqual(4);
+    expect(ATALHOS_PADRAO_PAINEL_VAZIO.length).toBeLessThanOrEqual(6);
+
+    const soPadrao = itensPainelVazioLimpo(store);
+    expect(soPadrao.length).toBeGreaterThanOrEqual(4);
+    expect(soPadrao.length).toBeLessThanOrEqual(MAX_ATALHOS_PAINEL_VAZIO);
+    expect(soPadrao.map((i) => i.titulo)).toEqual(
+      ATALHOS_PADRAO_PAINEL_VAZIO.map((i) => i.titulo),
+    );
+
+    adicionarRecenteGlobal(
+      {
+        id: "sp",
+        categoria: "municipio",
+        titulo: "São Paulo",
+        detalhe: "SP",
+        href: "#/municipio/3550308-sao-paulo",
+      },
+      store,
+    );
+    adicionarRecenteGlobal(
+      {
+        id: "rj",
+        categoria: "municipio",
+        titulo: "Rio de Janeiro",
+        detalhe: "RJ",
+        href: "#/municipio/3304557-rio-de-janeiro",
+      },
+      store,
+    );
+    alternarFavoritoItem(
+      itemFavoritoMunicipio("4106902", "Curitiba", "PR")!,
+      store,
+    );
+
+    const limpo = itensPainelVazioLimpo(store, municipios);
+    expect(limpo.length).toBeLessThanOrEqual(MAX_ATALHOS_PAINEL_VAZIO);
+    expect(limpo.some((i) => i.titulo === "Curitiba (PR)")).toBe(true);
+    expect(limpo.some((i) => i.titulo === "São Paulo")).toBe(true);
+    // Não despeja todas as ações rápidas + sugestões.
+    expect(limpo.filter((i) => i.categoria === "acao")).toHaveLength(0);
+    expect(limpo.filter((i) => i.categoria === "sugestao")).toHaveLength(0);
   });
 });
 
