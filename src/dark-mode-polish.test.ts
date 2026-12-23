@@ -77,7 +77,9 @@ describe("dark-mode-polish.css", () => {
     expect(css).toContain(
       "a[data-voltar]:not(.mun-acao-destaque):not(.rm-link-primario)",
     );
-    expect(css).toMatch(/--cartouf-n6-bg:\s*#1d4ed8/);
+    expect(css).toMatch(
+      /\[data-tema="escuro"\] \.cartouf[\s\S]*--cartouf-n6-bg:\s*#1d4ed8/,
+    );
     expect(css).toContain("li.mun-ctx-barra-item");
     expect(css).toContain(".mun-ctx-barra-trilha");
   });

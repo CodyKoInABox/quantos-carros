@@ -40,8 +40,11 @@ html[data-tema="escuro"] {
     var(--cor-superficie)
   );
   --dmp-ativo-borda: color-mix(in oklab, var(--cor-link) 55%, var(--cor-borda));
+}
 
-  /* Cartograma: topo da escala sem “caixa clara” (#bae6fd). */
+/* Cartograma: vence `:root[data-tema=escuro] .cartouf` (#bae6fd quase branco). */
+:root[data-tema="escuro"] .cartouf,
+html[data-tema="escuro"] .cartouf {
   --cartouf-n6-bg: #1d4ed8;
   --cartouf-n6-fg: #ffffff;
 }
