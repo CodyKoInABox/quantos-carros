@@ -15,8 +15,8 @@ import {
   temParametrosMapa,
 } from "./memoria-mapa";
 import type { Foco } from "./foco-mapa";
-import { escreverPeriodo, lerPeriodo } from "./linha-tempo";
-import type { Periodo } from "./linha-tempo";
+import { escreverPeriodo, lerPeriodo } from "./periodo-mapa";
+import type { Periodo } from "./periodo-mapa";
 import { escreverSelecao, lerSelecao } from "./selecao";
 import type { Municipios } from "./dados";
 import type { Selecao, Tipo } from "./selecao";

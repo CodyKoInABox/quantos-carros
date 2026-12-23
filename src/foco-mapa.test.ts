@@ -4,6 +4,8 @@ import type { Frota, MunicipioFeature, Municipios } from "./dados";
 import {
   caixaDasFeatures,
   caixaDoFoco,
+  codigosDoFoco,
+  criarIndiceCodigosPorUf,
   descreverFoco,
   escreverFoco,
   focoDoSeletor,
@@ -17,7 +19,7 @@ import {
   zoomMaximoDoFoco,
 } from "./foco-mapa";
 import { escreverSelecao, lerSelecao } from "./selecao";
-import { escreverPeriodo, lerPeriodo } from "./linha-tempo";
+import { escreverPeriodo, lerPeriodo } from "./periodo-mapa";
 
 const municipios: Municipios = {
   "3550308": { nome: "São Paulo", uf: "SP", populacao: 1 },
@@ -252,6 +254,33 @@ describe("caixas", () => {
     expect(
       zoomMaximoDoFoco({ tipo: "municipio", codigo: "3550308" }),
     ).toBeLessThan(zoomMaximoDoFoco({ tipo: "uf", uf: "SP" }));
+  });
+
+  it("codigosDoFoco com índice por UF evita varrer todos os municípios", () => {
+    const porUf = criarIndiceCodigosPorUf(municipios);
+    expect(porUf.get("SP")?.sort()).toEqual(["3509502", "3550308"]);
+    expect(
+      codigosDoFoco({ tipo: "uf", uf: "SP" }, municipios, porUf).sort(),
+    ).toEqual(["3509502", "3550308"]);
+    expect(
+      codigosDoFoco(
+        { tipo: "regiao", slug: "sudeste" },
+        municipios,
+        porUf,
+      ).sort(),
+    ).toEqual(["3304557", "3509502", "3550308"]);
+    expect(
+      codigosDoFoco(
+        { tipo: "municipio", codigo: "3550308" },
+        municipios,
+        porUf,
+      ),
+    ).toEqual(["3550308"]);
+    // Sem índice: mesmo resultado (caminho legado).
+    expect(codigosDoFoco({ tipo: "uf", uf: "SP" }, municipios).sort()).toEqual([
+      "3509502",
+      "3550308",
+    ]);
   });
 });
 

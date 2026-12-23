@@ -82,6 +82,51 @@ export function pertenceAoFoco(
   return r ? r.ufs.includes(uf) : false;
 }
 
+/** Índice IBGE → lista de códigos por UF (montado uma vez no boot do mapa). */
+export type IndiceCodigosPorUf = ReadonlyMap<string, readonly string[]>;
+
+/** Agrupa os 5.570 códigos IBGE por UF para zoom/foco sem varrer o mapa. */
+export function criarIndiceCodigosPorUf(
+  municipios: Municipios,
+): Map<string, string[]> {
+  const porUf = new Map<string, string[]>();
+  for (const [codigo, m] of Object.entries(municipios)) {
+    let lista = porUf.get(m.uf);
+    if (!lista) {
+      lista = [];
+      porUf.set(m.uf, lista);
+    }
+    lista.push(codigo);
+  }
+  return porUf;
+}
+
+/**
+ * Códigos do recorte atual. Com `porUf`, estado/região evitam
+ * `Object.keys(municipios).filter(...)` a cada troca de foco.
+ */
+export function codigosDoFoco(
+  foco: Foco,
+  municipios: Municipios,
+  porUf?: IndiceCodigosPorUf,
+): string[] {
+  if (foco.tipo === "municipio") return [foco.codigo];
+  if (porUf) {
+    if (foco.tipo === "uf") return [...(porUf.get(foco.uf) ?? [])];
+    const r = regiaoPorSlug(foco.slug);
+    if (!r) return [];
+    const out: string[] = [];
+    for (const uf of r.ufs) {
+      const lista = porUf.get(uf);
+      if (lista) out.push(...lista);
+    }
+    return out;
+  }
+  return Object.keys(municipios).filter((c) =>
+    pertenceAoFoco(c, foco, municipios),
+  );
+}
+
 /** Números agregados do recorte geográfico (consistentes com as páginas de lugar). */
 export interface ResumoFoco {
   veiculos: number;

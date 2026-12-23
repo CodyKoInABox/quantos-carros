@@ -551,6 +551,8 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
           map.setPaintProperty(CAMADA_PREENCHIMENTO, "fill-color", cor);
         },
         definirValores: (valores) => {
+          // Mesma referência (ex.: hit do cache de indicadores): nada a fazer.
+          if (valores === valoresAtuais) return;
           const source = map.getSource(FONTE_MUNICIPIOS) as
             GeoJSONSource | undefined;
           if (!source) return;
@@ -565,7 +567,9 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
               { source: FONTE_MUNICIPIOS, id: codigo },
               { valor },
             );
-          valoresAtuais = new Map(valores);
+          // Mantém a referência (sem clonar 5.570 entradas) — o cache de
+          // indicadores e o diff cuidam da imutabilidade lógica.
+          valoresAtuais = valores;
         },
       });
     });

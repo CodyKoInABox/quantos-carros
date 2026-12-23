@@ -5,8 +5,8 @@
  */
 
 import type { Foco } from "./foco-mapa";
-import type { Periodo } from "./linha-tempo";
-import { PERIODO_ATUAL, mesmoPeriodo } from "./linha-tempo";
+import type { Periodo } from "./periodo-mapa";
+import { PERIODO_ATUAL, mesmoPeriodo } from "./periodo-mapa";
 import type { Selecao } from "./selecao";
 import { SELECAO_PADRAO } from "./selecao";
 

@@ -4745,10 +4745,15 @@ html[data-tema="escuro"] .busca-estrela {
 
   dialog.filtros-mapa-painel .controles-refinar {
     border-bottom: 1px solid var(--cor-linha);
+    /* Fora da dobra inicial da gaveta: evita layout/paint até o scroll. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 12rem;
   }
 
   dialog.filtros-mapa-painel .controles-acoes {
     border-bottom: 0;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 8rem;
   }
 
   dialog.filtros-mapa-painel .presets-mapa {
@@ -4759,6 +4764,8 @@ html[data-tema="escuro"] .busca-estrela {
     padding: 0.45rem 0.65rem 0.75rem;
     border-top: 1px solid var(--cor-borda);
     -webkit-overflow-scrolling: touch;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 10rem;
   }
 
   dialog.filtros-mapa-painel .controles select,

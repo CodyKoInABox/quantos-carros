@@ -287,6 +287,81 @@ describe("rodada 6: módulos secundários recentes fora do chunk inicial", () =>
   });
 });
 
+describe("rodada 7: mm, dim, historico e atalhos secundários fora do index", () => {
+  it("main.ts não importa estaticamente mm, dim-mapa, historico nem imprimir", () => {
+    const imports = importsDeValor("./main.ts");
+    expect(imports).not.toContain("./mm");
+    expect(imports).not.toContain("./dim-mapa");
+    expect(imports).not.toContain("./dados-dim");
+    expect(imports).not.toContain("./historico");
+    expect(imports).not.toContain("./linha-tempo");
+    expect(imports).not.toContain("./imprimir");
+    expect(imports).not.toContain("./composicao-frota");
+    expect(imports).toContain("./periodo-mapa");
+    expect(imports).toContain("./mes-formato");
+    expect(imports).toContain("./composicao-mapa-compact");
+  });
+
+  it("camada.ts carrega mm só por import() dinâmico", () => {
+    expect(importsDeValor("./camada.ts")).not.toContain("./mm");
+    expect(ler("./camada.ts")).toContain('import("./mm")');
+  });
+
+  it("periodo-mapa não puxa historico; linha-tempo reexporta o período", () => {
+    expect(importsDeValor("./periodo-mapa.ts")).toEqual([]);
+    expect(importsDeValor("./linha-tempo.ts")).toContain("./historico");
+    // Reexport `export { … } from "./periodo-mapa"` (não é import de valor).
+    expect(ler("./linha-tempo.ts")).toMatch(/from\s+["']\.\/periodo-mapa["']/);
+    expect(importsDeValor("./estado-url-mapa.ts")).toContain("./periodo-mapa");
+    expect(importsDeValor("./estado-url-mapa.ts")).not.toContain(
+      "./linha-tempo",
+    );
+  });
+
+  it("cartão do mapa usa composição compacta sem municipio-composicao", () => {
+    expect(importsDeValor("./cartao-mapa-mobile.ts")).toContain(
+      "./composicao-mapa-compact",
+    );
+    expect(importsDeValor("./cartao-mapa-mobile.ts")).not.toContain(
+      "./municipio-composicao",
+    );
+    expect(importsDeValor("./composicao-mapa-compact.ts")).not.toContain(
+      "./pesquisa",
+    );
+  });
+
+  it("main.ts carrega mm/dim/historico/imprimir por import() dinâmico", () => {
+    const fonte = ler("./main.ts");
+    for (const mod of [
+      "./mm",
+      "./dim-mapa",
+      "./dados-dim",
+      "./historico",
+      "./linha-tempo",
+      "./imprimir",
+    ]) {
+      expect(fonte).toContain(`import("${mod}")`);
+    }
+  });
+
+  it("após build, index-*.js não embute paths de mm/dim/historico nem string de imprimir", () => {
+    const assets = join(raiz, "dist", "assets");
+    if (!existsSync(assets)) return;
+    const nomes = readdirSync(assets);
+    const indexJs = nomes.filter((n) => /^index-.*\.js$/.test(n));
+    expect(indexJs.length).toBeGreaterThanOrEqual(1);
+    for (const nome of indexJs) {
+      const fonte = readFileSync(join(assets, nome), "utf8");
+      expect(fonte).not.toContain("mm/indice");
+      expect(fonte).not.toContain("dim/mapa/");
+      expect(fonte).not.toContain("historico/tipo/");
+      // Imprimir só nas páginas lazy; cartão PNG de favoritos continua no index via busca-ui.
+      expect(fonte).not.toContain("Imprimir / PDF");
+      expect(statSync(join(assets, nome)).size, nome).toBeLessThan(170_000);
+    }
+  });
+});
+
 describe("rodada 4: presets, filtros mobile, onboarding e topojson fora do index", () => {
   it("main.ts não importa estaticamente presets, filtros mobile nem onboarding-ui", () => {
     const imports = importsDeValor("./main.ts");
@@ -325,9 +400,13 @@ describe("rodada 4: presets, filtros mobile, onboarding e topojson fora do index
     expect(importsDeValor("./mapa.ts")).toContain("./dados-geo");
   });
 
-  it("loaders de dim no caminho inicial vêm de dados-dim, não de dim.ts", () => {
-    expect(importsDeValor("./main.ts")).toContain("./dados-dim");
+  it("loaders de dim ficam fora do index (dados-dim / dim-mapa sob demanda)", () => {
+    // Rodada 7: main só tipa MetaDim; o JSON entra via import() dinâmico.
+    expect(importsDeValor("./main.ts")).not.toContain("./dados-dim");
+    expect(importsDeValor("./main.ts")).not.toContain("./dim-mapa");
     expect(importsDeValor("./main.ts")).not.toContain("./dim");
+    expect(ler("./main.ts")).toContain('import("./dados-dim")');
+    expect(ler("./main.ts")).toContain('import("./dim-mapa")');
     expect(importsDeValor("./dim-mapa.ts")).toContain("./dados-dim");
     expect(importsDeValor("./dim-mapa.ts")).not.toContain("./dim");
   });
