@@ -77,7 +77,8 @@ describe("CSS dedicado de #/exclusivos (moderno)", () => {
     expect(css).toContain(".exc-migalhas a");
     expect(css).toContain(".exc-barra-secundaria");
     expect(css).toContain(".exc-tabela-marcas");
-    expect(css).toContain("table-layout: fixed");
+    expect(css).toContain('data-rotulo="País"');
+    expect(css).toContain("overflow-wrap: anywhere");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
     expect(css).toContain('html[data-tema="escuro"]');

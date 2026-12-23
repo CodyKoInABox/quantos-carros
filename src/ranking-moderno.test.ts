@@ -29,7 +29,7 @@ describe("CSS dedicado de #/ranking (moderno)", () => {
     expect(css).toContain(".rm-kpis");
     expect(css).toContain(".rm-notas-colunas");
     expect(css).toContain("width: max-content");
-    expect(css).toContain("color-mix(in oklab, var(--cor-acento) 14%");
+    expect(css).toContain("color-mix(in oklab, var(--cor-acento) 18%");
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
