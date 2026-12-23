@@ -24,12 +24,10 @@ describe("CSS dedicado Comparar / Duelo (moderno)", () => {
     expect(paginaComparar).toContain(
       'classList?.add("cmp-pagina-limpa", "cmp-moderno")',
     );
-    expect(paginaDuelo).toContain(
-      'classList?.add("cmp-pagina-limpa", "cmp-moderno")',
-    );
-    expect(paginaDuelo).toContain(
-      'classList?.remove("cmp-pagina-limpa", "cmp-moderno")',
-    );
+    // Marcas/Modelos: escopo via marcarCompararMmModerno; Duelo ainda liga cmp-moderno.
+    expect(paginaDuelo).toContain("marcarCompararMmModerno");
+    expect(paginaDuelo).toContain('classList?.add("cmp-moderno")');
+    expect(paginaDuelo).toContain('classList?.remove("cmp-moderno")');
   });
 
   it("CSS cobre seletor, sugestões, placar, resumo, motion, print e tema", () => {

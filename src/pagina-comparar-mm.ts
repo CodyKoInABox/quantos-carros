@@ -52,6 +52,7 @@ import {
   hashCompararMMAtualizarItens,
   inverterOrdem,
   lideres,
+  marcarCompararMmModerno,
   montarGeo,
   moverItem,
   removerItem,
@@ -1111,10 +1112,13 @@ export async function renderizarComparadorMM(
         (aba === "marcas" ? "uma marca" : "um modelo") +
         " para começar a comparação.</p>";
     }
+    // Marcas e Modelos: escopo `.cmp-mm-moderno` (CSS isolado).
+    // Duelo mantém também `.cmp-moderno` (comparar-duelo-moderno.css).
+    marcarCompararMmModerno(container, true);
     if (paginaDuelo) {
-      container.classList?.add("cmp-pagina-limpa", "cmp-moderno");
+      container.classList?.add("cmp-moderno");
     } else {
-      container.classList?.remove("cmp-pagina-limpa", "cmp-moderno");
+      container.classList?.remove("cmp-moderno");
     }
     container.innerHTML = html + conteudo;
     if (paginaDuelo) {

@@ -12,12 +12,14 @@ import {
   removerItem,
 } from "./comparar-mm-rotas";
 import {
+  CLASSE_CMP_MM_MODERNO,
   EXEMPLOS_COMPARAR_MM,
   celulaLider,
   contarEstadosLiderados,
   dadosDoItem,
   distribuicaoRegioes,
   lideres,
+  marcarCompararMmModerno,
   montarGeo,
   resolverItens,
   resumoMM,
@@ -26,10 +28,18 @@ import {
   topMunicipios,
   totaisMarcaComModelo,
 } from "./comparar-mm";
-import { lerComModeloDoHash } from "./dados-mm";
+import { lerComModeloDoHash, NOME_SEM_MODELO_INFORMADO } from "./dados-mm";
 import { buscarCatalogoExclusivoDeChave } from "./exclusivos";
 import { decodificarBlocoMarca, decodificarIndice } from "./mm";
 import type { Dados } from "./dados";
+import { CONTRASTE_AA_NORMAL, razaoContraste } from "./contraste";
+import {
+  PARES_COMPARAR_MARCAS,
+  PARES_COMPARAR_MODELOS,
+} from "./comparar-ranking-ux";
+
+const lerSrc = (arquivo: string) =>
+  readFileSync(new URL("./" + arquivo, import.meta.url), "utf8");
 
 const json = <T>(p: string): T =>
   JSON.parse(
@@ -410,5 +420,166 @@ describe("destaque do líder (marcas/modelos)", () => {
     expect(htmlPos).toMatch(
       /class="num cmp-lider" title="Melhor posição"[^>]*>1º/,
     );
+  });
+
+  it("anuncia o destaque sem depender só de cor (sr-only + title)", () => {
+    const html = celulaLider("num", "Fiat", "100", true);
+    expect(html).toContain('title="Maior valor"');
+    expect(html).toContain('class="sr-only"');
+    expect(html).toContain("(destaque)");
+    expect(html).toContain('data-rotulo="Fiat"');
+  });
+});
+
+describe("CSS dedicado comparar-mm-moderno", () => {
+  const css = lerSrc("comparar-mm-moderno.css");
+  const modulo = lerSrc("comparar-mm.ts");
+  const pagina = lerSrc("pagina-comparar-mm.ts");
+  const main = lerSrc("main.ts");
+  const style = lerSrc("style.css");
+
+  it("comparar-mm importa o CSS isolado e não edita style.css/main.ts", () => {
+    expect(modulo).toContain('import "./comparar-mm-moderno.css"');
+    expect(modulo).not.toContain('import "./style.css"');
+    expect(main).not.toContain("comparar-mm-moderno");
+    expect(style).not.toContain("comparar-mm-moderno");
+    expect(css).not.toMatch(/@import\s+["'].*style\.css/);
+    expect(css).toContain(".cmp-mm-moderno");
+    expect(css).toContain(".cmp-mm-cartoes");
+    expect(css).toContain(".cmp-mm-cartao");
+    expect(css).toContain(".cmp-mm-top-val");
+  });
+
+  it("página aplica marcarCompararMmModerno em marcas e modelos", () => {
+    expect(pagina).toContain("marcarCompararMmModerno");
+    expect(pagina).toContain('import "./comparar-duelo-moderno.css"');
+    expect(pagina).not.toContain('import "./style.css"');
+    // Duelo continua com cmp-moderno; marcas não dependem dele.
+    expect(pagina).toContain('classList?.add("cmp-moderno")');
+    expect(pagina).toContain('classList?.remove("cmp-moderno")');
+  });
+
+  it("cobre tabular-nums, foco, tema escuro, mobile 360, motion e print", () => {
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toContain("text-decoration");
+    expect(css).toContain(".cmp-placar-lider");
+    expect(css).toContain(".cmp-tabela td.cmp-lider");
+    expect(css).toContain(".cmp-placar-diff");
+  });
+
+  it("impressão oculta controles interativos", () => {
+    const blocoPrint = css.slice(css.indexOf("@media print"));
+    expect(blocoPrint).toContain(".cmp-seletor");
+    expect(blocoPrint).toContain(".lista-controles");
+    expect(blocoPrint).toContain(".cmp-placar-acoes");
+    expect(blocoPrint).toContain(".cmp-inverter-selecao");
+    expect(blocoPrint).toContain("display: none !important");
+  });
+
+  it("mobile 360px força min-width 0 nos blocos comparativos", () => {
+    const bloco360 = css.slice(css.indexOf("@media (max-width: 360px)"));
+    expect(bloco360).toContain(".cmp-mm-cartoes");
+    expect(bloco360).toContain(".cmp-mm-cartao");
+    expect(bloco360).toContain("min-width: 0");
+    expect(bloco360).toContain("max-width: 100%");
+  });
+
+  it("marcarCompararMmModerno liga e desliga o escopo", () => {
+    expect(CLASSE_CMP_MM_MODERNO).toBe("cmp-mm-moderno");
+    const el = {
+      classList: {
+        _set: new Set<string>(),
+        toggle(nome: string, forcar?: boolean) {
+          if (forcar) this._set.add(nome);
+          else this._set.delete(nome);
+        },
+        contains(nome: string) {
+          return this._set.has(nome);
+        },
+      },
+    };
+    marcarCompararMmModerno(el as unknown as Element, true);
+    expect(el.classList.contains(CLASSE_CMP_MM_MODERNO)).toBe(true);
+    expect(el.classList.contains("cmp-pagina-limpa")).toBe(true);
+    marcarCompararMmModerno(el as unknown as Element, false);
+    expect(el.classList.contains(CLASSE_CMP_MM_MODERNO)).toBe(false);
+    expect(el.classList.contains("cmp-pagina-limpa")).toBe(false);
+    marcarCompararMmModerno(null, true);
+  });
+
+  it("pares de contraste AA (claro/escuro) do design system", () => {
+    const pares: [string, string][] = [
+      ["#0f172a", "#f8fafc"],
+      ["#475569", "#f8fafc"],
+      ["#f1f5f9", "#0b1120"],
+      ["#94a3b8", "#0b1120"],
+    ];
+    for (const [frente, fundo] of pares) {
+      const r = razaoContraste(frente, fundo);
+      expect(r).not.toBeNull();
+      expect(r!).toBeGreaterThanOrEqual(CONTRASTE_AA_NORMAL);
+    }
+  });
+});
+
+describe("regras de produto (carros ≠ motos, com_modelo)", () => {
+  it("EXEMPLOS_COMPARAR_MM separa pares de carros e de motos", () => {
+    const marcas = EXEMPLOS_COMPARAR_MM.marcas;
+    expect(marcas).toContainEqual(["volkswagen", "fiat"]);
+    expect(marcas).toContainEqual(["honda", "yamaha"]);
+    expect(marcas).toContainEqual(["ferrari", "porsche"]);
+    // Nunca mistura Honda (moto) com Volkswagen (carro) no mesmo exemplo.
+    for (const lista of marcas) {
+      const temHondaYamaha =
+        lista.includes("honda") || lista.includes("yamaha");
+      const temCarroPopular =
+        lista.includes("volkswagen") ||
+        lista.includes("fiat") ||
+        lista.includes("chevrolet");
+      if (temHondaYamaha && temCarroPopular) {
+        expect(lista).toEqual([]); // falha explícita
+      }
+    }
+  });
+
+  it("PARES_COMPARAR_* mantém carros/motos e ?com_modelo=1 só em exclusivos", () => {
+    const motosMarca = PARES_COMPARAR_MARCAS.find(
+      (p) => p.itens[0] === "honda" && p.itens[1] === "yamaha",
+    );
+    expect(motosMarca?.comModelo).toBe(false);
+    const exclusivos = PARES_COMPARAR_MARCAS.find(
+      (p) => p.itens[0] === "ferrari" && p.itens[1] === "porsche",
+    );
+    expect(exclusivos?.comModelo).toBe(true);
+    for (const p of PARES_COMPARAR_MODELOS) {
+      expect(p.grupo === "carros" || p.grupo === "motos").toBe(true);
+      expect(p.rotulo).not.toMatch(new RegExp(NOME_SEM_MODELO_INFORMADO, "i"));
+      for (const chave of p.itens) {
+        expect(chave).not.toMatch(/sem-modelo/i);
+      }
+    }
+    const grupos = new Set(PARES_COMPARAR_MODELOS.map((p) => p.grupo));
+    expect(grupos.has("carros")).toBe(true);
+    expect(grupos.has("motos")).toBe(true);
+  });
+
+  it("hash com_modelo=1 só na aba marcas; Sem modelo fica fora do top filtrado", () => {
+    expect(
+      hashCompararMM("marcas", ["ferrari", "porsche"], { comModelo: true }),
+    ).toContain("com_modelo=1");
+    expect(
+      hashCompararMM("modelos", ["honda/cg", "yamaha/factor"], {
+        comModelo: true,
+      }),
+    ).not.toContain("com_modelo");
+    const bugatti = indice.marcas.find((m) => m.slug === "bugatti")!;
+    const top = topModelosDaMarcaComparar(indice, bugatti.id, 5, true);
+    expect(top.every((m) => m.nome !== NOME_SEM_MODELO_INFORMADO)).toBe(true);
   });
 });
