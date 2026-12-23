@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CLASSE_TOAST,
+  CLASSE_TOAST_FECHAR,
+  CLASSE_TOAST_ICONE,
+  CLASSE_TOAST_MENSAGEM,
   ID_REGIAO_TOAST,
+  ROTULO_FECHAR_TOAST,
+  ROTULO_REGIAO_TOAST,
   TEMPO_TOAST_MS,
   limparToast,
   mostrarToast,
@@ -14,10 +19,12 @@ type NoFake = {
   textContent: string;
   attrs: Record<string, string>;
   filhos: NoFake[];
+  listeners: Record<string, Array<(ev?: unknown) => void>>;
   setAttribute(nome: string, valor: string): void;
   getAttribute(nome: string): string | null;
   appendChild(no: NoFake): NoFake;
   replaceChildren(...nos: NoFake[]): void;
+  addEventListener(tipo: string, fn: (ev?: unknown) => void): void;
 };
 
 function noFake(tag = "div"): NoFake {
@@ -27,6 +34,7 @@ function noFake(tag = "div"): NoFake {
     textContent: "",
     attrs: {},
     filhos: [],
+    listeners: {},
     setAttribute(nome, valor) {
       no.attrs[nome] = valor;
     },
@@ -40,6 +48,9 @@ function noFake(tag = "div"): NoFake {
     replaceChildren(...nos) {
       no.filhos = [...nos];
       if (nos.length === 0) no.textContent = "";
+    },
+    addEventListener(tipo, fn) {
+      (no.listeners[tipo] ??= []).push(fn);
     },
   };
   void tag;
@@ -78,15 +89,46 @@ describe("toast", () => {
     vi.useRealTimers();
   });
 
-  it("cria região aria-live e exibe a mensagem", () => {
+  it("cria região aria-live e exibe a mensagem com ícone e fechar", () => {
     const { doc, nos } = docFake();
     mostrarToast("Link copiado", doc);
     const regiao = nos.get(ID_REGIAO_TOAST)!;
     expect(regiao.getAttribute("role")).toBe("status");
     expect(regiao.getAttribute("aria-live")).toBe("polite");
+    expect(regiao.getAttribute("aria-label")).toBe(ROTULO_REGIAO_TOAST);
     expect(regiao.filhos).toHaveLength(1);
-    expect(regiao.filhos[0].className).toBe(CLASSE_TOAST);
-    expect(regiao.filhos[0].textContent).toBe("Link copiado");
+    const toast = regiao.filhos[0];
+    expect(toast.className).toBe(`${CLASSE_TOAST} ${CLASSE_TOAST}--info`);
+    expect(toast.filhos.map((f) => f.className)).toEqual([
+      CLASSE_TOAST_ICONE,
+      CLASSE_TOAST_MENSAGEM,
+      CLASSE_TOAST_FECHAR,
+    ]);
+    expect(toast.filhos[1].textContent).toBe("Link copiado");
+    expect(toast.filhos[2].getAttribute("aria-label")).toBe(
+      ROTULO_FECHAR_TOAST,
+    );
+    expect(toast.filhos[2].getAttribute("type")).toBe("button");
+  });
+
+  it("aplica variante de tipo (sucesso / erro)", () => {
+    const { doc, nos } = docFake();
+    mostrarToast("Salvo", doc, { tipo: "sucesso" });
+    expect(nos.get(ID_REGIAO_TOAST)!.filhos[0].className).toContain(
+      `${CLASSE_TOAST}--sucesso`,
+    );
+    mostrarToast("Falhou", doc, { tipo: "erro", duracaoMs: 1000 });
+    expect(nos.get(ID_REGIAO_TOAST)!.filhos[0].className).toContain(
+      `${CLASSE_TOAST}--erro`,
+    );
+  });
+
+  it("fecha ao clicar no botão", () => {
+    const { doc, nos } = docFake();
+    mostrarToast("Fechar-me", doc);
+    const fechar = nos.get(ID_REGIAO_TOAST)!.filhos[0].filhos[2];
+    fechar.listeners.click![0]!();
+    expect(nos.get(ID_REGIAO_TOAST)!.filhos).toHaveLength(0);
   });
 
   it("substitui o toast anterior em vez de empilhar", () => {
@@ -95,7 +137,7 @@ describe("toast", () => {
     mostrarToast("Segundo", doc);
     const regiao = nos.get(ID_REGIAO_TOAST)!;
     expect(regiao.filhos).toHaveLength(1);
-    expect(regiao.filhos[0].textContent).toBe("Segundo");
+    expect(regiao.filhos[0].filhos[1].textContent).toBe("Segundo");
   });
 
   it("remove o toast após o auto-dismiss", () => {
@@ -112,8 +154,20 @@ describe("toast", () => {
     vi.advanceTimersByTime(TEMPO_TOAST_MS - 200);
     mostrarToast("B", doc);
     vi.advanceTimersByTime(200);
-    expect(nos.get(ID_REGIAO_TOAST)!.filhos[0].textContent).toBe("B");
+    expect(nos.get(ID_REGIAO_TOAST)!.filhos[0].filhos[1].textContent).toBe("B");
     vi.advanceTimersByTime(TEMPO_TOAST_MS);
+    expect(nos.get(ID_REGIAO_TOAST)!.filhos).toHaveLength(0);
+  });
+
+  it("adia o dismiss enquanto o toast tem foco", () => {
+    const { doc, nos } = docFake();
+    mostrarToast("Foco", doc);
+    const toast = nos.get(ID_REGIAO_TOAST)!.filhos[0];
+    toast.listeners.focusin![0]!();
+    vi.advanceTimersByTime(TEMPO_TOAST_MS);
+    expect(nos.get(ID_REGIAO_TOAST)!.filhos).toHaveLength(1);
+    toast.listeners.focusout![0]!();
+    vi.advanceTimersByTime(800);
     expect(nos.get(ID_REGIAO_TOAST)!.filhos).toHaveLength(0);
   });
 
@@ -127,20 +181,28 @@ describe("toast", () => {
 });
 
 describe("toast no stylesheet", () => {
-  it("define posição com safe-area, reduced-motion e print", async () => {
+  it("define posição com safe-area, reduced-motion e print em feedback-ui.css", async () => {
     const { readFileSync } = await import("node:fs");
-    const texto = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const texto = readFileSync(
+      new URL("./feedback-ui.css", import.meta.url),
+      "utf8",
+    );
     expect(texto).toContain(".qc-toast-regiao");
     expect(texto).toContain("safe-area-inset-bottom");
     expect(texto).toMatch(
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.qc-toast/,
     );
     expect(texto).toMatch(/@media print[\s\S]*\.qc-toast-regiao/);
+    expect(texto).toContain("backdrop-filter");
+    expect(texto).toContain(".qc-toast-fechar");
   });
 
   it("reafirma bottom acima da nav mobile depois da regra base do toast", async () => {
     const { readFileSync } = await import("node:fs");
-    const texto = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const texto = readFileSync(
+      new URL("./feedback-ui.css", import.meta.url),
+      "utf8",
+    );
     // A regra base (bottom: max(1rem, …)) não pode ficar por último senão
     // anula o deslocamento com --altura-nav-mobile.
     const base = texto.search(
@@ -149,7 +211,7 @@ describe("toast no stylesheet", () => {
     expect(base).toBeGreaterThanOrEqual(0);
     const depois = texto.slice(base);
     expect(depois).toMatch(
-      /@media \(max-width: 768px\)\s*\{\s*\.qc-toast-regiao\s*\{[^}]*var\(--altura-nav-mobile\)/s,
+      /@media \(max-width: 768px\)\s*\{\s*\.qc-toast-regiao\s*\{[^}]*var\(--altura-nav-mobile/s,
     );
   });
 });

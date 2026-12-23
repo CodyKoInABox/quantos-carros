@@ -1,7 +1,8 @@
 /**
- * Placeholders de carregamento (skeletons) alinhados à estrutura das páginas.
+ * Placeholders de carregamento (skeletons) e helper de estado vazio.
  * Acessíveis via role="status" + aria-busy; animação em CSS (.esqueleto-shimmer).
  */
+import "./feedback-ui.css";
 
 export type VarianteSkeleton = "pagina" | "lista" | "cards";
 
@@ -14,12 +15,68 @@ export interface OpcoesSkeletonPagina {
   cards?: number;
 }
 
+export type VarianteEstadoVazio = "vazio" | "erro" | "offline";
+
+export interface AcaoEstadoVazio {
+  /** Rótulo do botão ou link de recuperação. */
+  rotulo: string;
+  /** Se definido, renderiza `<a href="…">`; senão, `<button type="button">`. */
+  href?: string;
+  /**
+   * Atributos extras já escapados pelo chamador (ex.: `data-limpar`).
+   * Preferir valores sem aspas; o helper escapa o conteúdo textual.
+   */
+  attrs?: string;
+}
+
+export interface OpcoesEstadoVazio {
+  titulo: string;
+  texto?: string;
+  variante?: VarianteEstadoVazio;
+  acao?: AcaoEstadoVazio;
+}
+
 const LABEL = "Carregando conteúdo";
+
+/** Escape mínimo para texto inserido no HTML do estado vazio. */
+function esc(texto: string): string {
+  return texto.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ]!,
+  );
+}
 
 function ossos(n: number, classe: string): string {
   let html = "";
   for (let i = 0; i < n; i++) {
     html += `<span class="${classe}" aria-hidden="true"></span>`;
+  }
+  return html;
+}
+
+function ossosKpi(n: number): string {
+  let html = "";
+  for (let i = 0; i < n; i++) {
+    html +=
+      `<span class="esqueleto-osso esqueleto-osso--kpi" aria-hidden="true">` +
+      `<span class="esqueleto-osso esqueleto-osso--kpi-barra"></span>` +
+      `<span class="esqueleto-osso esqueleto-osso--kpi-valor"></span>` +
+      `</span>`;
+  }
+  return html;
+}
+
+function ossosCard(n: number): string {
+  let html = "";
+  for (let i = 0; i < n; i++) {
+    html +=
+      `<span class="esqueleto-osso esqueleto-osso--card" aria-hidden="true">` +
+      `<span class="esqueleto-osso esqueleto-osso--card-barra"></span>` +
+      `<span class="esqueleto-osso esqueleto-osso--card-barra esqueleto-osso--card-barra-curta"></span>` +
+      `</span>`;
   }
   return html;
 }
@@ -48,10 +105,10 @@ export function renderizarSkeletonPagina(
     `<span class="esqueleto-osso esqueleto-osso--sub"></span>` +
     `</div>` +
     (kpis > 0
-      ? `<div class="esqueleto-kpis" aria-hidden="true">${ossos(kpis, "esqueleto-osso esqueleto-osso--kpi")}</div>`
+      ? `<div class="esqueleto-kpis" aria-hidden="true">${ossosKpi(kpis)}</div>`
       : "") +
     (cards > 0
-      ? `<div class="esqueleto-cards" aria-hidden="true">${ossos(cards, "esqueleto-osso esqueleto-osso--card")}</div>`
+      ? `<div class="esqueleto-cards" aria-hidden="true">${ossosCard(cards)}</div>`
       : "") +
     (linhas > 0
       ? `<div class="esqueleto-lista" aria-hidden="true">${ossos(linhas, "esqueleto-osso esqueleto-osso--linha")}</div>`
@@ -72,7 +129,7 @@ export function renderizarSkeletonLista(linhas = 5): string {
 export function renderizarSkeletonCards(qtd = 3): string {
   const n = Math.max(1, qtd);
   return envoltorio(
-    `<div class="esqueleto-cards" aria-hidden="true">${ossos(n, "esqueleto-osso esqueleto-osso--card")}</div>`,
+    `<div class="esqueleto-cards" aria-hidden="true">${ossosCard(n)}</div>`,
     "cards",
   );
 }
@@ -108,4 +165,38 @@ export function renderizarSkeletonParaRota(pagina: string): string {
     default:
       return renderizarSkeletonPagina();
   }
+}
+
+/**
+ * Estado vazio calmo (sem resultados, erro de carregamento ou offline)
+ * com hierarquia limpa e ação opcional de recuperação.
+ */
+export function renderizarEstadoVazio(opcoes: OpcoesEstadoVazio): string {
+  const variante: VarianteEstadoVazio = opcoes.variante ?? "vazio";
+  const titulo = esc(opcoes.titulo.trim() || "Nada por aqui");
+  const texto = opcoes.texto?.trim() ? esc(opcoes.texto.trim()) : "";
+  const acao = opcoes.acao;
+  let acaoHtml = "";
+  if (acao?.rotulo.trim()) {
+    const rotulo = esc(acao.rotulo.trim());
+    const extras = acao.attrs?.trim() ? ` ${acao.attrs.trim()}` : "";
+    if (acao.href) {
+      acaoHtml =
+        `<a class="qc-estado-vazio-acao" href="${esc(acao.href)}"${extras}>` +
+        `${rotulo}</a>`;
+    } else {
+      acaoHtml =
+        `<button type="button" class="qc-estado-vazio-acao"${extras}>` +
+        `${rotulo}</button>`;
+    }
+  }
+
+  return (
+    `<div class="qc-estado-vazio qc-estado-vazio--${variante}" role="status">` +
+    `<span class="qc-estado-vazio-marca" aria-hidden="true"></span>` +
+    `<p class="qc-estado-vazio-titulo">${titulo}</p>` +
+    (texto ? `<p class="qc-estado-vazio-texto">${texto}</p>` : "") +
+    acaoHtml +
+    `</div>`
+  );
 }
