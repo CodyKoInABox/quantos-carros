@@ -1,0 +1,498 @@
+/**
+ * Limpeza visual de `#/estado/:uf` e `#/regiao/:slug`: cabeçalho no padrão
+ * Município/Brasil, abas leves, KPIs e tabelas polidos.
+ * Importado só pelo chunk da página — não editar `style.css`.
+ */
+
+/* —— Escopo —— */
+
+.lug-moderno {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* —— Breadcrumb discreto (sem azul sublinhado cru) —— */
+
+.lug-moderno .mun-breadcrumb {
+  margin: 0 0 0.45rem;
+  font-size: 0.86rem;
+  color: var(--cor-texto-suave);
+}
+
+.lug-moderno .mun-breadcrumb a,
+.lug-moderno .mun-breadcrumb a:visited {
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+  font-weight: 550;
+  background: transparent;
+}
+
+.lug-moderno .mun-breadcrumb a:hover {
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie-2) 70%, transparent);
+  text-decoration: none;
+}
+
+.lug-moderno .mun-breadcrumb a:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.lug-moderno .mun-breadcrumb a[aria-current="page"] {
+  color: var(--cor-texto);
+  font-weight: 650;
+  pointer-events: none;
+  text-decoration: none;
+}
+
+/* —— Hero: título + ações na mesma linha (desktop) —— */
+
+.lug-moderno .lug-hero {
+  margin-bottom: 0.55rem;
+  padding-bottom: 0.15rem;
+}
+
+.lug-moderno .lug-hero .lug-hero-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem 1.1rem;
+  margin: 0 0 0.75rem;
+}
+
+.lug-moderno .lug-hero .lug-hero-identidade {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.lug-moderno .lug-hero .municipio-titulo {
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.lug-moderno .lug-hero .lug-hero-meta,
+.lug-moderno .lug-hero .mun-hero-meta {
+  margin: 0.28rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.lug-moderno .lug-hero .mun-acoes-rapidas {
+  margin: 0;
+  flex: 0 1 auto;
+  align-self: center;
+  gap: 0.4rem;
+}
+
+.lug-moderno .lug-hero .mun-acoes-rapidas .mun-acao,
+.lug-moderno .lug-hero .lug-mais-acoes-btn {
+  min-height: 44px;
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  text-decoration: none;
+}
+
+/* design-system `a:link` ganha de `.mun-acao-destaque` — reforça contraste. */
+.lug-moderno .lug-hero .mun-acoes-rapidas a.mun-acao-destaque,
+.lug-moderno .lug-hero .mun-acoes-rapidas a.mun-acao-destaque:link,
+.lug-moderno .lug-hero .mun-acoes-rapidas a.mun-acao-destaque:visited {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento, #fff);
+}
+
+.lug-moderno .lug-hero .mun-acoes-rapidas a.mun-acao-destaque:hover {
+  background: var(--cor-link-hover);
+  border-color: var(--cor-link-hover);
+  color: var(--cor-sobre-acento, #fff);
+  text-decoration: none;
+}
+
+.lug-moderno .lug-mais-acoes-menu a,
+.lug-moderno .lug-mais-acoes-menu a:link,
+.lug-moderno .lug-mais-acoes-menu a:visited {
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.lug-moderno .lug-mais-acoes-menu a:hover {
+  color: var(--cor-link-hover);
+  text-decoration: none;
+}
+
+/* —— KPIs: altura uniforme + números tabulares + sombra suave —— */
+
+.lug-moderno .lug-hero .mun-kpis {
+  gap: 0.55rem;
+  margin: 0 0 0.7rem;
+}
+
+.lug-moderno .lug-hero .mun-kpis > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 5.35rem;
+  box-sizing: border-box;
+  padding: 0.75rem 0.85rem;
+  background: var(--ds-card-bg, var(--cor-superficie));
+  border: 1px solid var(--ds-card-borda, var(--cor-linha));
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  box-shadow: var(--ds-card-sombra, var(--sombra-suave));
+}
+
+.lug-moderno .lug-hero .mun-kpis dt {
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave);
+}
+
+.lug-moderno .lug-hero .mun-kpis dd {
+  flex: 1 1 auto;
+  margin-top: 0.28rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  min-width: 0;
+  font-size: clamp(1.2rem, 1.8vw, 1.4rem);
+}
+
+/* —— Nav de seções: abas sutis (borda inferior), sem pills pesadas —— */
+
+.lug-moderno .lug-hero .mun-nav-secoes {
+  margin: 0.35rem -0.1rem 0.05rem;
+  padding: 0;
+  background: transparent;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cor-linha) 85%, transparent);
+  backdrop-filter: none;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.lug-moderno .lug-hero .mun-nav-secoes-rolagem {
+  gap: 0.1rem;
+  padding: 0;
+  scrollbar-width: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lug-moderno .lug-hero .mun-nav-secoes-rolagem::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
+.lug-moderno .lug-hero .mun-nav-pill {
+  min-height: 40px;
+  padding: 0.45rem 0.7rem 0.55rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  font-weight: 550;
+  box-shadow: none;
+  position: relative;
+}
+
+.lug-moderno .lug-hero .mun-nav-pill:hover {
+  background: transparent;
+  color: var(--cor-texto);
+}
+
+.lug-moderno .lug-hero .mun-nav-pill:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: -2px;
+  border-radius: var(--raio-sm, 4px);
+}
+
+.lug-moderno .lug-hero .mun-nav-pill[aria-current="true"],
+.lug-moderno .lug-hero .mun-nav-pill.lug-nav-pill--ativo {
+  color: var(--cor-texto);
+  font-weight: 650;
+}
+
+.lug-moderno .lug-hero .mun-nav-pill[aria-current="true"]::after,
+.lug-moderno .lug-hero .mun-nav-pill.lug-nav-pill--ativo::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.35rem 0;
+  border-block-end: 2.5px solid var(--cor-acento);
+}
+
+/* —— Pills de região / UFs irmãs: scroll limpo —— */
+
+.lug-moderno .lug-nav-pills {
+  margin: 0.4rem 0 0.2rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.lug-moderno .lug-nav-pills-rolagem,
+.lug-moderno .lug-pilulas-rolagem {
+  scrollbar-width: none;
+  gap: 0.35rem;
+}
+
+.lug-moderno .lug-nav-pills-rolagem::-webkit-scrollbar,
+.lug-moderno .lug-pilulas-rolagem::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
+.lug-moderno .lug-nav-pills .lug-pilula {
+  min-height: 40px;
+  border-color: color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  background: var(--cor-superficie);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.lug-moderno .lug-nav-pills .lug-pilula:hover {
+  border-color: color-mix(in oklab, var(--cor-acento) 40%, var(--cor-borda));
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.lug-moderno .lug-nav-pills .lug-pilula.atual {
+  background: color-mix(in oklab, var(--cor-acento) 12%, var(--cor-superficie));
+  border-color: var(--cor-acento);
+  color: var(--cor-texto);
+  font-weight: 650;
+}
+
+.lug-moderno .lug-nav-pills-regiao {
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.lug-moderno .lug-nav-pills-regiao:hover {
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+/* —— Tabelas / listas de municípios e UFs —— */
+
+.lug-moderno .lug-tabela-municipios,
+.lug-moderno .lug-tipos {
+  font-variant-numeric: tabular-nums;
+}
+
+.lug-moderno .lug-tabela-municipios tbody tr,
+.lug-moderno .lug-tipos tbody tr {
+  transition: background-color 0.14s ease;
+}
+
+.lug-moderno .lug-tabela-municipios tbody tr:hover,
+.lug-moderno .lug-tipos tbody tr:hover {
+  background: color-mix(in oklab, var(--cor-realce) 55%, transparent);
+}
+
+.lug-moderno .lug-tabela-municipios tbody th a,
+.lug-moderno .lug-tipos tbody th a,
+.lug-moderno .lug-tabela-municipios td a {
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lug-moderno .lug-tabela-municipios tbody th a:hover,
+.lug-moderno .lug-tipos tbody th a:hover,
+.lug-moderno .lug-tabela-municipios td a:hover {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.lug-moderno .lug-mun-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin-top: 0.55rem;
+  margin-bottom: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.lug-moderno .lug-mun-contagem {
+  margin: 0.25rem 0 0.55rem;
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+
+.lug-moderno .lug-secao-aberta {
+  margin: 0.85rem 0 1.2rem;
+}
+
+.lug-moderno .lug-secao-aberta.secao {
+  border-color: var(--ds-card-borda, var(--cor-linha));
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  background: color-mix(in oklab, var(--cor-superficie) 28%, transparent);
+  box-shadow: none;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.lug-moderno .lug-painel {
+  border-color: var(--ds-card-borda, var(--cor-linha));
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  background: color-mix(in oklab, var(--cor-superficie) 32%, transparent);
+}
+
+/* —— Tema escuro —— */
+
+html[data-tema="escuro"] .lug-moderno .lug-hero .mun-nav-secoes,
+:root[data-tema="escuro"] .lug-moderno .lug-hero .mun-nav-secoes {
+  border-bottom-color: color-mix(in oklab, var(--cor-borda) 55%, transparent);
+  background: color-mix(in oklab, var(--cor-fundo) 88%, transparent);
+}
+
+html[data-tema="escuro"] .lug-moderno .lug-hero .mun-kpis > div,
+:root[data-tema="escuro"] .lug-moderno .lug-hero .mun-kpis > div {
+  background: var(--ds-card-bg, var(--cor-superficie));
+  border-color: var(--ds-card-borda, var(--cor-borda));
+  box-shadow: var(--ds-card-sombra);
+}
+
+html[data-tema="escuro"] .lug-moderno .mun-breadcrumb a:hover,
+:root[data-tema="escuro"] .lug-moderno .mun-breadcrumb a:hover {
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie-2) 55%, transparent);
+}
+
+html[data-tema="escuro"] .lug-moderno .lug-nav-pills .lug-pilula.atual,
+:root[data-tema="escuro"] .lug-moderno .lug-nav-pills .lug-pilula.atual {
+  background: color-mix(in oklab, var(--cor-acento) 18%, var(--cor-superficie));
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .lug-moderno .lug-tabela-municipios tbody th a,
+html[data-tema="escuro"] .lug-moderno .lug-tipos tbody th a,
+:root[data-tema="escuro"] .lug-moderno .lug-tabela-municipios tbody th a,
+:root[data-tema="escuro"] .lug-moderno .lug-tipos tbody th a {
+  color: var(--cor-texto);
+}
+
+/* —— Mobile —— */
+
+@media (max-width: 720px) {
+  .lug-moderno .lug-hero .lug-hero-topo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .lug-moderno .lug-hero .lug-hero-identidade {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .lug-moderno .lug-hero .mun-acoes-rapidas {
+    width: 100%;
+    align-self: stretch;
+    justify-content: stretch;
+  }
+
+  .lug-moderno .lug-hero .mun-acoes-rapidas > .mun-acao,
+  .lug-moderno .lug-hero .mun-acoes-rapidas > .lug-mais-acoes {
+    flex: 1 1 calc(50% - 0.4rem);
+    min-width: calc(50% - 0.4rem);
+  }
+
+  .lug-moderno .lug-hero .mun-acoes-rapidas .mun-acao,
+  .lug-moderno .lug-hero .lug-mais-acoes .lug-mais-acoes-btn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .lug-moderno .lug-hero .mun-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lug-moderno .lug-hero .mun-kpis > div {
+    min-height: 4.85rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .lug-moderno .lug-hero,
+  .lug-moderno .lug-nav-pills,
+  .lug-moderno .lug-mun-controles,
+  .lug-moderno .lug-secao-aberta {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .lug-moderno .lug-hero .municipio-titulo {
+    font-size: 1.35rem;
+    overflow-wrap: anywhere;
+  }
+
+  .lug-moderno .lug-hero .lug-hero-meta,
+  .lug-moderno .lug-hero .mun-hero-meta {
+    font-size: 0.82rem;
+  }
+
+  .lug-moderno .lug-hero .mun-nav-pill {
+    padding: 0.4rem 0.55rem 0.5rem;
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lug-moderno .lug-hero .mun-nav-pill,
+  .lug-moderno .lug-nav-pills .lug-pilula,
+  .lug-moderno .lug-tabela-municipios tbody tr,
+  .lug-moderno .lug-tipos tbody tr,
+  .lug-moderno .mun-breadcrumb a {
+    transition: none;
+  }
+
+  .lug-moderno .lug-hero .mun-nav-secoes-rolagem,
+  .lug-moderno .lug-nav-pills-rolagem {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  .lug-moderno .lug-hero .mun-acoes-rapidas,
+  .lug-moderno .lug-hero .mun-nav-secoes,
+  .lug-moderno .lug-nav-pills,
+  .lug-moderno .lug-mun-controles,
+  .lug-moderno .lug-mun-busca-wrap {
+    display: none !important;
+  }
+
+  .lug-moderno .lug-hero .mun-kpis > div {
+    min-height: 0;
+    box-shadow: none;
+    background: transparent;
+    border: 1px solid #999;
+  }
+
+  .lug-moderno .lug-tabela-municipios tbody th a,
+  .lug-moderno .lug-tipos tbody th a {
+    color: #000;
+    text-decoration: none;
+  }
+
+  .lug-moderno .lug-secao-aberta.secao,
+  .lug-moderno .lug-painel {
+    border-color: #999;
+    background: transparent;
+    box-shadow: none;
+  }
+}

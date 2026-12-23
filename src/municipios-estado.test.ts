@@ -1667,6 +1667,7 @@ describe("estrela de favoritar nas tabelas (#/estado e #/regiao)", () => {
       "utf8",
     );
     expect(pagina).toContain('import "./estado-regiao-busca.css"');
+    expect(pagina).toContain('import "./estado-regiao-moderno.css"');
     expect(pagina).toContain("incluirUfNaBusca");
     expect(pagina).toContain("Filtrar município ou UF");
     expect(pagina).toContain("Limpar busca");

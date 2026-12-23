@@ -158,7 +158,7 @@ describe("ações rápidas territoriais", () => {
     vi.unstubAllGlobals();
   });
 
-  it("estado: 2 ações primárias + Mais ações com comparar, exclusivos, favoritar e cartão", () => {
+  it("estado: Ver no mapa + Rankings + Mais ações (pesquisa/comparar no overflow)", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
@@ -168,6 +168,8 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain("uf=SP");
     expect(html).toContain("#/pesquisa?local=uf%3Asp");
     expect(html).toContain("Ver no mapa");
+    expect(html).toContain(">Rankings</a>");
+    expect(html).toContain("#/ranking/municipios?uf=sp");
     expect(html).toContain("Pesquisar neste local");
     expect(html).toContain("Mais ações");
     expect(html).toContain(`popovertarget="${ID_MAIS_ACOES_LUGAR}"`);
@@ -184,14 +186,20 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain(
       'aria-label="Baixar cartão PNG 1200×630 de São Paulo"',
     );
-    // Primárias não inundam a barra com secundárias como botões mun-acao.
+    // Primárias: mapa + rankings; pesquisa/comparar ficam no overflow.
+    expect(html).toMatch(
+      /mun-acao-destaque[^>]*>Ver no mapa<\/a>\s*<a class="mun-acao"[^>]*>Rankings<\/a>/,
+    );
     expect(html).not.toMatch(
       /mun-acoes-rapidas[^>]*>[\s\S]*mun-acao[^>]*>Comparar/,
+    );
+    expect(html).not.toMatch(
+      /mun-acoes-rapidas[^>]*>[\s\S]*mun-acao[^>]*>Pesquisar neste local/,
     );
     vi.unstubAllGlobals();
   });
 
-  it("região: 2 ações primárias + Mais ações com comparar, favoritar e cartão", () => {
+  it("região: Ver no mapa + Rankings + Mais ações (pesquisa/comparar no overflow)", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
@@ -199,6 +207,8 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain("regiao=sul");
     expect(html).toContain("#/pesquisa?local=regiao%3Asul");
     expect(html).toContain("Ver no mapa");
+    expect(html).toContain(">Rankings</a>");
+    expect(html).toContain("#/ranking/municipios?regiao=sul");
     expect(html).toContain("Pesquisar neste local");
     expect(html).toContain("Mais ações");
     expect(html).toContain("#/comparar/regioes?itens=sul");
@@ -207,6 +217,9 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain("Baixar cartão PNG");
     expect(html).toContain(
       'aria-label="Baixar cartão PNG 1200×630 da Região Sul"',
+    );
+    expect(html).toMatch(
+      /mun-acao-destaque[^>]*>Ver no mapa<\/a>\s*<a class="mun-acao"[^>]*>Rankings<\/a>/,
     );
     vi.unstubAllGlobals();
   });
