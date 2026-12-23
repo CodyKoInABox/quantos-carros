@@ -98,24 +98,27 @@ describe("ligarNavExplorar", () => {
   }
 
   it("configura aria e começa fechado", () => {
-    const { attrsBotao, menu } = montar();
+    const { attrsBotao, attrsMenu, menu } = montar();
     expect(attrsBotao.get("aria-controls")).toBe(ID_NAV_EXPLORAR_MENU);
-    expect(attrsBotao.get("aria-haspopup")).toBe("true");
+    expect(attrsBotao.get("aria-haspopup")).toBe("menu");
     expect(attrsBotao.get("aria-expanded")).toBe("false");
+    expect(attrsMenu.get("aria-hidden")).toBe("true");
     expect(menu.hidden).toBe(true);
     expect(ROTULO_NAV_EXPLORAR).toBe("Explorar");
   });
 
   it("alterna aberto/fechado no clique", () => {
-    const { ctrl, clique, attrsBotao, menu } = montar();
+    const { ctrl, clique, attrsBotao, attrsMenu, menu } = montar();
     clique({ preventDefault() {}, stopPropagation() {} } as Event);
     expect(ctrl.aberto()).toBe(true);
     expect(attrsBotao.get("aria-expanded")).toBe("true");
+    expect(attrsMenu.get("aria-hidden")).toBe("false");
     expect(menu.hidden).toBe(false);
 
     clique({ preventDefault() {}, stopPropagation() {} } as Event);
     expect(ctrl.aberto()).toBe(false);
     expect(attrsBotao.get("aria-expanded")).toBe("false");
+    expect(attrsMenu.get("aria-hidden")).toBe("true");
     expect(menu.hidden).toBe(true);
   });
 
@@ -134,6 +137,52 @@ describe("ligarNavExplorar", () => {
     expect(botao.focus).toHaveBeenCalled();
   });
 
+  it("Esc no menu fecha e devolve o foco ao botão", () => {
+    const { ctrl, botao, menu } = montar();
+    ctrl.abrir();
+    const keydown = (
+      menu.addEventListener as ReturnType<typeof vi.fn>
+    ).mock.calls.find((c) => c[0] === "keydown")?.[1] as
+      ((ev: KeyboardEvent) => void) | undefined;
+    expect(keydown).toBeTypeOf("function");
+    keydown!({
+      key: "Escape",
+      preventDefault() {},
+    } as KeyboardEvent);
+    expect(ctrl.aberto()).toBe(false);
+    expect(botao.focus).toHaveBeenCalled();
+  });
+
+  it("Esc no botão fecha e mantém o foco no botão", () => {
+    const { ctrl, botao } = montar();
+    ctrl.abrir();
+    const keydown = (
+      botao.addEventListener as ReturnType<typeof vi.fn>
+    ).mock.calls.find((c) => c[0] === "keydown")?.[1] as
+      ((ev: KeyboardEvent) => void) | undefined;
+    expect(keydown).toBeTypeOf("function");
+    keydown!({
+      key: "Escape",
+      preventDefault() {},
+    } as KeyboardEvent);
+    expect(ctrl.aberto()).toBe(false);
+    expect(botao.focus).toHaveBeenCalled();
+  });
+
+  it("ArrowDown no botão abre e foca o primeiro item", () => {
+    const { ctrl, botao, links } = montar();
+    const keydown = (
+      botao.addEventListener as ReturnType<typeof vi.fn>
+    ).mock.calls.find((c) => c[0] === "keydown")?.[1] as
+      ((ev: KeyboardEvent) => void) | undefined;
+    keydown!({
+      key: "ArrowDown",
+      preventDefault() {},
+    } as KeyboardEvent);
+    expect(ctrl.aberto()).toBe(true);
+    expect(links[0]!.focus).toHaveBeenCalled();
+  });
+
   it("clique fora fecha o menu", () => {
     const { ctrl, docListeners } = montar();
     ctrl.abrir();
@@ -142,5 +191,14 @@ describe("ligarNavExplorar", () => {
     expect(click).toBeTypeOf("function");
     click!({ target: {} } as MouseEvent);
     expect(ctrl.aberto()).toBe(false);
+  });
+
+  it("clique dentro do menu não fecha", () => {
+    const { ctrl, docListeners, links } = montar();
+    ctrl.abrir();
+    const click = docListeners.get("click")?.[0] as
+      ((ev: MouseEvent) => void) | undefined;
+    click!({ target: links[0] as unknown as Node } as unknown as MouseEvent);
+    expect(ctrl.aberto()).toBe(true);
   });
 });

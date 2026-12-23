@@ -2,6 +2,7 @@
  * Navegação do cabeçalho: marca o link da página atual com aria-current="page".
  */
 
+import "./nav-topo-moderno.css";
 import { comportamentoScrollSuave } from "./movimento";
 import type { Rota } from "./rotas";
 
