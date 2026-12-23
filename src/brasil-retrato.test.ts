@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Dados } from "./dados";
 import {
@@ -6,6 +7,7 @@ import {
   textoEquilibrioFrota,
   textoHabitantesPorVeiculo,
 } from "./brasil-retrato";
+import { CONTRASTE_AA_NORMAL, razaoContraste } from "./contraste";
 
 const dadosBase = {
   meta: {
@@ -49,6 +51,14 @@ const dadosBase = {
     },
   },
 } as unknown as Dados;
+
+const ler = (rel: string) =>
+  readFileSync(new URL(rel, import.meta.url), "utf8");
+
+const css = ler("./brasil-retrato-moderno.css");
+const modulo = ler("./brasil-retrato.ts");
+const style = ler("./style.css");
+const main = ler("./main.ts");
 
 describe("calcularRetratoBrasil", () => {
   it("calcula habitantes por veículo a partir da população e frota reais", () => {
@@ -168,20 +178,45 @@ describe("calcularRetratoBrasil", () => {
 });
 
 describe("htmlRetratoBrasil", () => {
-  it("renderiza título, 4 cards e links para #/estado/:uf", () => {
+  it("renderiza título, 4 cards, KPIs e links para #/estado/:uf", () => {
     const html = htmlRetratoBrasil(calcularRetratoBrasil(dadosBase));
     expect(html).toContain("Retrato em números");
     expect(html).toContain('id="br-retrato-titulo"');
+    expect(html).toContain("br-retrato-moderno");
     expect(html).toContain("br-retrato-grade");
+    expect(html).toContain("br-retrato-numero");
     expect(html).toContain("1 veículo para cada 1,5 habitantes");
-    expect(html).toContain("Automóveis somam");
-    expect(html).toContain("motos/motonetas");
+    expect(html).toContain("br-retrato-parte--carros");
+    expect(html).toContain("br-retrato-parte--motos");
+    expect(html).toContain("Automóveis");
+    expect(html).toContain("Motos/motonetas");
     expect(html).toContain('href="#/estado/SP"');
     expect(html).toContain('href="#/estado/SC"');
     expect(html).toContain("br-retrato-link");
+    expect(html).toContain('aria-labelledby="br-retrato-titulo"');
+    expect(html).toContain('aria-label="Insights do panorama nacional"');
+    expect(html).toContain(
+      'aria-label="Participação de automóveis e de motos na frota"',
+    );
     expect(
       (html.match(/br-retrato-card/g) ?? []).length,
     ).toBeGreaterThanOrEqual(4);
+    // Frota SENATRAN só — nunca modelos / "Sem modelo informado".
+    expect(html).not.toContain("Sem modelo informado");
+  });
+
+  it("separa carros e motos em faixas distintas no equilíbrio", () => {
+    const html = htmlRetratoBrasil(calcularRetratoBrasil(dadosBase));
+    const carrosIdx = html.indexOf("br-retrato-parte--carros");
+    const motosIdx = html.indexOf("br-retrato-parte--motos");
+    expect(carrosIdx).toBeGreaterThan(-1);
+    expect(motosIdx).toBeGreaterThan(carrosIdx);
+    const trechoCarros = html.slice(carrosIdx, motosIdx);
+    expect(trechoCarros).toContain("Automóveis");
+    expect(trechoCarros).not.toContain("Motos/motonetas");
+    const trechoMotos = html.slice(motosIdx, motosIdx + 220);
+    expect(trechoMotos).toContain("Motos/motonetas");
+    expect(trechoMotos).not.toContain("Automóveis");
   });
 
   it("mostra – quando não há dados", () => {
@@ -193,8 +228,10 @@ describe("htmlRetratoBrasil", () => {
       maiorMotorizacao: null,
     });
     expect(html).toContain("Retrato em números");
+    expect(html).toContain("br-retrato-moderno");
     expect(html.match(/>–</g)?.length).toBeGreaterThanOrEqual(2);
     expect(html).not.toContain("br-retrato-link");
+    expect(html).not.toContain("br-retrato-equilibrio");
   });
 });
 
@@ -204,5 +241,71 @@ describe("textoHabitantesPorVeiculo", () => {
     expect(textoHabitantesPorVeiculo(0)).toBeNull();
     expect(textoHabitantesPorVeiculo(-1)).toBeNull();
     expect(textoHabitantesPorVeiculo(Number.NaN)).toBeNull();
+  });
+});
+
+describe("CSS dedicado do Retrato do Brasil (moderno)", () => {
+  it("brasil-retrato importa CSS isolado e não edita style.css/main.ts", () => {
+    expect(modulo).toContain('import "./brasil-retrato-moderno.css"');
+    expect(modulo).not.toContain('import "./style.css"');
+    expect(main).not.toContain("brasil-retrato-moderno");
+    expect(style).not.toContain("brasil-retrato-moderno");
+    expect(css).not.toMatch(/@import\s+["'].*style\.css/);
+  });
+
+  it("define hierarquia, tabular-nums e respiro visual", () => {
+    expect(css).toContain(".br-retrato-moderno");
+    expect(css).toContain(".br-retrato-numero");
+    expect(css).toContain(".br-retrato-equilibrio");
+    expect(css).toContain(".br-retrato-parte--carros");
+    expect(css).toContain(".br-retrato-parte--motos");
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain("--brt-gap");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain("min-height: 44px");
+  });
+
+  it("cobre modo escuro, mobile 360px, print e reduced-motion", () => {
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (max-width: 720px)");
+    expect(css).toContain("@media (max-width: 900px)");
+    expect(css).toContain("@media print");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media (forced-colors: active)");
+    // Print: sem alvos interativos sobrando (links enxutos).
+    expect(css).toMatch(
+      /@media print[\s\S]*\.br-retrato-link[\s\S]*min-height:\s*0/,
+    );
+  });
+});
+
+describe("contraste AA do Retrato do Brasil", () => {
+  const claro = {
+    texto: "#1f2328",
+    suave: "#57606a",
+    fundo: "#ffffff",
+    link: "#0969da",
+  };
+  const escuro = {
+    texto: "#e2e8f0",
+    suave: "#a3b1c2",
+    fundo: "#0f172a",
+    link: "#93c5fd",
+  };
+
+  it("texto, texto suave e links ≥ 4,5:1 em claro e escuro", () => {
+    for (const [nome, frente, fundo] of [
+      ["claro-texto", claro.texto, claro.fundo],
+      ["claro-suave", claro.suave, claro.fundo],
+      ["claro-link", claro.link, claro.fundo],
+      ["escuro-texto", escuro.texto, escuro.fundo],
+      ["escuro-suave", escuro.suave, escuro.fundo],
+      ["escuro-link", escuro.link, escuro.fundo],
+    ] as const) {
+      const r = razaoContraste(frente, fundo);
+      expect(r, nome).not.toBeNull();
+      expect(r!, nome).toBeGreaterThanOrEqual(CONTRASTE_AA_NORMAL);
+    }
   });
 });
