@@ -1,6 +1,7 @@
 /**
- * Shell mobile do mapa (#/): barra "Filtros" + painel (bottom sheet) com
- * controles e presets. No desktop o painel fica no fluxo (sem modal).
+ * Shell do mapa (#/): barra flutuante "Filtros" + painel recolhível
+ * (dialog) com controles secundários, presets e zoom por região.
+ * Mobile: bottom sheet. Desktop: popover modal translúcido.
  */
 
 import type { Foco } from "./foco-mapa";
@@ -180,7 +181,7 @@ export interface ControleFiltrosMapaMobile {
   fechar(): void;
   /** Atualiza badge + resumo a partir do estado atual do mapa. */
   atualizarResumo(estado: EstadoFiltrosMapa): void;
-  /** Em viewport larga, fecha o modal se estiver aberto (layout em fluxo). */
+  /** Em mudança de viewport, mantém aria alinhada (fecha só se necessário). */
   sincronizarViewport(): void;
 }
 
@@ -201,9 +202,9 @@ export interface OpcoesFiltrosMapaMobile {
 }
 
 /**
- * Liga abertura/fechamento da gaveta mobile, aria-expanded e resumo.
- * No desktop (`ehMobile() === false`) `abrir`/`fechar` são no-ops seguros
- * (o painel já está no fluxo via CSS).
+ * Liga abertura/fechamento do painel de filtros (mobile e desktop),
+ * aria-expanded e resumo. Em qualquer viewport o painel é um `<dialog>`
+ * modal sob demanda — a barra flutuante mostra só tipo/métrica + Filtros.
  */
 export function ligarFiltrosMapaMobile(
   opcoes: OpcoesFiltrosMapaMobile,
@@ -216,7 +217,6 @@ export function ligarFiltrosMapaMobile(
     resumo = null,
     aoAbrir,
   } = opcoes;
-  const ehMobile = opcoes.ehMobile ?? (() => viewportFiltrosMobile());
 
   const sincronizarAria = (aberta: boolean) => {
     botaoAbrir.setAttribute("aria-expanded", aberta ? "true" : "false");
@@ -225,7 +225,6 @@ export function ligarFiltrosMapaMobile(
   const aberta = () => !!dialog.open;
 
   const abrir = () => {
-    if (!ehMobile()) return;
     if (dialog.open) return;
     aoAbrir?.();
     dialog.showModal();
@@ -242,8 +241,8 @@ export function ligarFiltrosMapaMobile(
   };
 
   const sincronizarViewport = () => {
-    if (!ehMobile() && dialog.open) fechar();
-    if (!ehMobile()) sincronizarAria(false);
+    // O painel continua modal em qualquer largura; só realinha aria.
+    sincronizarAria(aberta());
   };
 
   const atualizarResumo = (estado: EstadoFiltrosMapa) => {
