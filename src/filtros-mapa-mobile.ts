@@ -196,6 +196,8 @@ export interface OpcoesFiltrosMapaMobile {
   doc?: {
     activeElement: Element | null;
   };
+  /** Chamado ao abrir a gaveta (ex.: fechar o cartão rápido do município). */
+  aoAbrir?: () => void;
 }
 
 /**
@@ -212,6 +214,7 @@ export function ligarFiltrosMapaMobile(
     botaoFechar = null,
     badge = null,
     resumo = null,
+    aoAbrir,
   } = opcoes;
   const ehMobile = opcoes.ehMobile ?? (() => viewportFiltrosMobile());
 
@@ -224,6 +227,7 @@ export function ligarFiltrosMapaMobile(
   const abrir = () => {
     if (!ehMobile()) return;
     if (dialog.open) return;
+    aoAbrir?.();
     dialog.showModal();
     sincronizarAria(true);
   };

@@ -410,34 +410,195 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   backdrop-filter: blur(8px);
 }
 
-.dica strong,
-.info strong {
+.dica strong {
   display: block;
 }
 
+/* Cartão rápido do município (mobile / toque) — ancorado na base do mapa. */
 .info {
   position: absolute;
   left: 0.5rem;
   right: 0.5rem;
-  bottom: 0.5rem;
+  bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  max-width: min(28rem, calc(100% - 1rem));
+  margin-inline: auto;
   background: var(--cor-fundo);
+  color: var(--cor-texto);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-lg);
-  padding: 0.7rem 2rem 0.7rem 0.85rem;
+  padding: 0.65rem 0.75rem 0.7rem;
   box-shadow: var(--sombra-elevada);
   z-index: 3;
   font-size: 0.9rem;
+  box-sizing: border-box;
+  overflow-x: clip;
+  max-height: min(42vh, 20rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  transform: translateY(0);
+  opacity: 1;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.info[hidden] {
+  display: none !important;
+}
+
+.info-conteudo {
+  min-width: 0;
+}
+
+.info-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.info-identidade {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.info-nome {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.info-local {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.info-cabecalho-acoes {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex: 0 0 auto;
 }
 
 .info-fechar {
-  position: absolute;
-  top: 0.2rem;
-  right: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
   border: 0;
+  border-radius: var(--raio-sm);
   background: transparent;
-  font-size: 1.4rem;
+  color: var(--cor-texto);
+  font-size: 1.5rem;
   line-height: 1;
   cursor: pointer;
+}
+
+.info-fechar:hover {
+  background: var(--cor-superficie);
+}
+
+.info-fechar:focus-visible {
+  outline: 2px solid var(--cor-acento);
+  outline-offset: 2px;
+}
+
+.info-cabecalho-acoes .btn-favorito {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.78rem;
+}
+
+.info-principal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin-top: 0.55rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-linha);
+  min-width: 0;
+}
+
+.info-principal-rotulo {
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.info-principal-valor {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.info-complementares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0;
+}
+
+.info-metrica {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.info-metrica-rotulo {
+  color: var(--cor-texto-suave);
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+.info-metrica-valor {
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Legenda cede espaço enquanto o cartão rápido está aberto. */
+.mapa-palco--cartao-aberto .legenda {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(0.35rem);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    visibility 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info,
+  .mapa-palco--cartao-aberto .legenda {
+    transition: none;
+  }
 }
 
 .carregando {
@@ -731,7 +892,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   .info {
     left: 0.5rem;
     right: 0.5rem;
-    bottom: 0.5rem;
+    bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -1200,24 +1361,55 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 }
 
 .info-link {
-  display: inline-block;
-  margin-top: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--raio-sm);
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+  color: var(--cor-link);
   font-weight: 600;
+  font-size: 0.8rem;
+  text-decoration: none;
+  box-sizing: border-box;
+  text-align: center;
 }
 
-/* Ações do painel de município no mapa (favoritar / resumo / página / comparar). */
+.info-link:hover {
+  color: var(--cor-link-hover);
+  border-color: var(--cor-borda-forte);
+}
+
+.info-link:focus-visible {
+  outline: 2px solid var(--cor-acento);
+  outline-offset: 2px;
+}
+
+.info-link-ficha {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+.info-link-ficha:hover {
+  color: var(--cor-sobre-acento);
+  filter: brightness(1.05);
+}
+
+/* Ações rápidas do cartão (ficha / pesquisa / comparar). */
 .info-acoes {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.65rem;
-  margin-top: 0.4rem;
+  align-items: stretch;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
 }
 
-.info-acoes .btn-favorito,
-.info-acoes .copiar-link-area,
 .info-acoes .info-link {
-  margin-top: 0;
+  flex: 1 1 auto;
+  min-width: min(100%, 8.5rem);
 }
 
 .pagina {
@@ -2925,24 +3117,22 @@ html[data-tema="escuro"] .busca-estrela {
     left: 0.5rem;
     right: 0.5rem;
     bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
-    max-height: min(42vh, 18rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0.7rem 2.75rem 0.75rem 0.75rem;
+    max-height: min(44vh, 20rem);
+    padding: 0.6rem 0.65rem 0.65rem;
     font-size: 0.88rem;
-    -webkit-overflow-scrolling: touch;
   }
 
-  .info-fechar {
-    top: 0.35rem;
-    right: 0.35rem;
-    width: 44px;
-    height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 8px;
-    font-size: 1.5rem;
+  .info-nome {
+    font-size: 1rem;
+  }
+
+  .info-principal-valor {
+    font-size: 1.15rem;
+  }
+
+  .info-acoes .info-link {
+    min-width: min(100%, 7.5rem);
+    font-size: 0.78rem;
   }
 
   .dica {
@@ -8900,6 +9090,7 @@ input:disabled {
   .pq-acoes,
   .pq-voltar,
   #mapa-area,
+  .info,
   .maplibregl-ctrl,
   .maplibregl-ctrl-bottom-left,
   .maplibregl-ctrl-bottom-right,

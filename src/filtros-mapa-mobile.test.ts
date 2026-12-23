@@ -207,6 +207,64 @@ describe("ligarFiltrosMapaMobile", () => {
     expect(attrs.get("aria-expanded")).toBe("false");
   });
 
+  it("chama aoAbrir ao abrir a gaveta (uma vez por abertura)", () => {
+    const aoAbrir = vi.fn();
+    const attrs = new Map<string, string>();
+    const botaoAbrir = {
+      hidden: false,
+      textContent: ROTULO_FILTROS_MAPA,
+      setAttribute(nome: string, valor: string) {
+        attrs.set(nome, valor);
+      },
+      getAttribute(nome: string) {
+        return attrs.get(nome) ?? null;
+      },
+      addEventListener: vi.fn(),
+      focus: vi.fn(),
+      querySelector: () => null,
+    };
+    let aberto = false;
+    const dialog = {
+      get open() {
+        return aberto;
+      },
+      showModal() {
+        aberto = true;
+      },
+      close() {
+        aberto = false;
+      },
+      getBoundingClientRect() {
+        return {
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: 0,
+          height: 0,
+          x: 0,
+          y: 0,
+          toJSON() {
+            return {};
+          },
+        } as DOMRect;
+      },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      querySelector: () => null,
+    };
+    const ctrl = ligarFiltrosMapaMobile({
+      dialog: dialog as never,
+      botaoAbrir: botaoAbrir as never,
+      ehMobile: () => true,
+      aoAbrir,
+    });
+    ctrl.abrir();
+    expect(aoAbrir).toHaveBeenCalledTimes(1);
+    ctrl.abrir();
+    expect(aoAbrir).toHaveBeenCalledTimes(1);
+  });
+
   it("alterna pelo mesmo botão Abrir e devolve o foco ao fechar", () => {
     const { ctrl, cliqueAbrir, botaoAbrir, attrs } = montar(true);
     cliqueAbrir();
