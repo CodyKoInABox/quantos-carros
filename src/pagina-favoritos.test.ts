@@ -342,6 +342,10 @@ describe("CSS da página favoritos", () => {
 
   it("define alvos ≥44px, evita overflow e limpa @media print", () => {
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const ui = readFileSync(
+      new URL("./destaques-favoritos-ui.css", import.meta.url),
+      "utf8",
+    );
     expect(css).toContain(".fav-lista");
     expect(css).toContain(".fav-atalho--destaque");
     expect(css).toContain(".fav-vazio");
@@ -356,5 +360,19 @@ describe("CSS da página favoritos", () => {
     expect(css).toMatch(/@media print[\s\S]*\.fav-remover/);
     expect(css).toMatch(/@media print[\s\S]*\.fav-filtros/);
     expect(css).toMatch(/@media print[\s\S]*\.fav-controles/);
+    expect(ui).toContain(".df-fav-toolbar");
+    expect(ui).toContain(".df-mais-acoes");
+    expect(ui).toMatch(/@media print[\s\S]*\.df-mais-acoes/);
+  });
+
+  it("HTML enxuto: busca + Mais ações, sem barra de export no topo", () => {
+    const html = htmlPaginaFavoritos(amostraFavoritos());
+    expect(html).toContain("Mais ações");
+    expect(html).toContain("data-df-mais-acoes");
+    expect(html).toContain("data-fav-busca");
+    expect(html).toContain("data-fav-ordem");
+    expect(html).toContain("Copiar lista");
+    expect(html).toContain("data-fav-limpar");
+    expect(html).toContain("Comparar meus municípios favoritos");
   });
 });

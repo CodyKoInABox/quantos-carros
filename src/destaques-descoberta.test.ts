@@ -309,7 +309,8 @@ describe("htmlBarraDescobertaDestaques", () => {
     });
     expect(html).toContain("Surpreenda-me");
     expect(html).toContain("data-dst-me-surpreenda");
-    expect(html).toContain("Me surpreenda");
+    expect(html).toContain("Me Surpreenda");
+    expect(html).toContain("Outros sorteios");
     expect(html).toContain("data-dst-cidade-aleatoria");
     expect(html).toContain("Cidade aleatória");
     expect(html).toContain("data-dst-carro-exclusivo-aleatorio");

@@ -3,6 +3,7 @@
  * (`src/favoritos.ts`). Carregada só sob demanda via `import()` em `main.ts`.
  */
 
+import "./destaques-favoritos-ui.css";
 import { hashComparar } from "./comparar";
 import { hashCompararEstados, hashCompararMM } from "./comparar-mm-rotas";
 import { botaoCopiarLink } from "./copiar-link";
@@ -15,11 +16,13 @@ import {
   type TipoFavorito,
 } from "./favoritos";
 import {
+  botaoCopiarListaFavoritos,
+  botaoLimparBuscaFavoritos,
   consultaFavoritosAtiva,
   copiarListaFavoritos,
   htmlBuscaFavoritosVazia,
-  htmlControlesFavoritos,
   normalizarOrdemFavoritos,
+  OPCOES_ORDEM_FAVORITOS,
   processarFavoritosVisiveis,
   type OrdemFavoritos,
 } from "./favoritos-filtros";
@@ -259,35 +262,186 @@ function htmlFiltros(
   );
 }
 
-function htmlAtalhosInteligentes(lista: readonly Favorito[]): string {
+/** Links de comparação/duelo (usados no menu Mais ações). */
+function linksAtalhosInteligentes(lista: readonly Favorito[]): string[] {
   const partes: string[] = [];
   const hrefMun = hrefCompararMunicipiosFavoritos(lista);
   if (hrefMun) {
     partes.push(
-      `<a class="fav-atalho fav-atalho--destaque" href="${esc(hrefMun)}">` +
+      `<a class="df-mais-acoes-ctrl fav-atalho" href="${esc(hrefMun)}">` +
         `Comparar meus municípios favoritos</a>`,
     );
   }
   const hrefEst = hrefCompararEstadosFavoritos(lista);
   if (hrefEst) {
     partes.push(
-      `<a class="fav-atalho fav-atalho--destaque" href="${esc(hrefEst)}">` +
+      `<a class="df-mais-acoes-ctrl fav-atalho" href="${esc(hrefEst)}">` +
         `Comparar meus estados favoritos</a>`,
     );
   }
   const hrefMod = hrefDueloModelosFavoritos(lista);
   if (hrefMod) {
     partes.push(
-      `<a class="fav-atalho fav-atalho--destaque" href="${esc(hrefMod)}">` +
+      `<a class="df-mais-acoes-ctrl fav-atalho" href="${esc(hrefMod)}">` +
         `Duelar modelos favoritos</a>`,
     );
   }
+  return partes;
+}
+
+/** Mantém atalhos no HTML (acessíveis / testes); o CSS do df-ui esconde a faixa. */
+function htmlAtalhosInteligentes(lista: readonly Favorito[]): string {
+  const partes = linksAtalhosInteligentes(lista).map((a) =>
+    a.replace(/df-mais-acoes-ctrl /g, "fav-atalho--destaque "),
+  );
   if (!partes.length) return "";
   return (
     `<div class="fav-atalhos" role="group" aria-label="Atalhos de comparação">` +
     partes.join("") +
     `</div>`
   );
+}
+
+const ID_MAIS_ACOES_FAVORITOS = "fav-mais-acoes-menu";
+
+function itemMaisAcoesFavoritos(html: string): string {
+  const t = html.trim();
+  return t ? `<div class="df-mais-acoes-item">${t}</div>` : "";
+}
+
+function htmlSelectOrdemFavoritos(ordem: OrdemFavoritos): string {
+  const idOrdem = "fav-ordem";
+  const opcoes = OPCOES_ORDEM_FAVORITOS.map(
+    (o) =>
+      `<option value="${esc(o.id)}"${o.id === ordem ? " selected" : ""}>` +
+      `${esc(o.rotulo)}</option>`,
+  ).join("");
+  return (
+    `<label class="fav-ordem-rotulo controle" for="${idOrdem}">` +
+    `<span>Ordenar</span>` +
+    `<select id="${idOrdem}" class="fav-ordem" data-fav-ordem ` +
+    `aria-label="Ordenar favoritos">${opcoes}</select>` +
+    `</label>`
+  );
+}
+
+function htmlBuscaFavoritosToolbar(busca: string): string {
+  const temBusca = consultaFavoritosAtiva(busca) !== "";
+  const idBusca = "fav-busca";
+  return (
+    `<div class="fav-busca">` +
+    `<label class="sr-only" for="${idBusca}">Buscar favoritos</label>` +
+    `<input type="search" id="${idBusca}" class="fav-busca-input" ` +
+    `data-fav-busca placeholder="Buscar favoritos…" autocomplete="off" ` +
+    `spellcheck="false" aria-label="Buscar favoritos" ` +
+    `value="${esc(busca)}" />` +
+    botaoLimparBuscaFavoritos(temBusca) +
+    `</div>`
+  );
+}
+
+function htmlMaisAcoesFavoritos(
+  lista: readonly Favorito[],
+  ordem: OrdemFavoritos,
+): string {
+  const itens = [
+    htmlSelectOrdemFavoritos(ordem),
+    botaoCopiarListaFavoritos(),
+    ...linksAtalhosInteligentes(lista),
+    botaoCopiarLink(),
+    botaoImprimir(),
+    botaoLimparTodosFavoritos(false),
+  ].map(itemMaisAcoesFavoritos);
+  return (
+    `<div class="df-mais-acoes">` +
+    `<button type="button" class="mun-acao df-mais-acoes-btn" ` +
+    `popovertarget="${ID_MAIS_ACOES_FAVORITOS}" aria-expanded="false" ` +
+    `aria-haspopup="true" aria-controls="${ID_MAIS_ACOES_FAVORITOS}" ` +
+    `data-df-mais-acoes-btn>Mais ações</button>` +
+    `<div id="${ID_MAIS_ACOES_FAVORITOS}" popover="auto" class="df-mais-acoes-menu" ` +
+    `data-df-mais-acoes role="group" aria-label="Mais ações">` +
+    itens.join("") +
+    `</div></div>`
+  );
+}
+
+function ligarMaisAcoesFavoritos(container: HTMLElement): void {
+  const btn = container.querySelector<HTMLButtonElement>(
+    "[data-df-mais-acoes-btn]",
+  );
+  const menu = container.querySelector<HTMLElement>("[data-df-mais-acoes]");
+  if (!btn || !menu) return;
+  if (btn.dataset.dfMaisLigado === "1") return;
+  btn.dataset.dfMaisLigado = "1";
+
+  const sincronizarAria = (aberto: boolean) => {
+    btn.setAttribute("aria-expanded", aberto ? "true" : "false");
+  };
+
+  const posicionarPertoDoBotao = () => {
+    if (
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("anchor-name", "--qc-df-mais")
+    ) {
+      return;
+    }
+    const r = btn.getBoundingClientRect();
+    const mw = menu.offsetWidth || 220;
+    const mh = menu.offsetHeight || 160;
+    const top = Math.min(r.bottom + 6, window.innerHeight - mh - 8);
+    const left = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8);
+    menu.style.position = "fixed";
+    menu.style.margin = "0";
+    menu.style.inset = "auto";
+    menu.style.top = `${Math.max(8, top)}px`;
+    menu.style.left = `${left}px`;
+  };
+
+  const temPopover =
+    typeof (menu as HTMLElement & { showPopover?: () => void }).showPopover ===
+    "function";
+
+  if (temPopover) {
+    menu.addEventListener("toggle", (ev) => {
+      const aberto =
+        "newState" in ev
+          ? (ev as ToggleEvent).newState === "open"
+          : menu.matches(":popover-open");
+      sincronizarAria(aberto);
+      if (aberto) posicionarPertoDoBotao();
+    });
+    return;
+  }
+
+  menu.hidden = true;
+  btn.removeAttribute("popovertarget");
+  const fechar = () => {
+    menu.hidden = true;
+    sincronizarAria(false);
+  };
+  const abrir = () => {
+    menu.hidden = false;
+    sincronizarAria(true);
+    posicionarPertoDoBotao();
+  };
+  btn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (menu.hidden) abrir();
+    else fechar();
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (menu.hidden) return;
+    const t = ev.target as Node | null;
+    if (t && (menu.contains(t) || btn.contains(t))) return;
+    fechar();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || menu.hidden) return;
+    fechar();
+    btn.focus();
+  });
 }
 
 /** HTML do botão Limpar todos (confirmação em 2 cliques). */
@@ -343,14 +497,10 @@ export function htmlPaginaFavoritos(
   const ordem = normalizarOrdemFavoritos(opcoes.ordem);
   const contagens = contagensFavoritos(lista);
   const topo =
-    `<p class="sobre-topo"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ` +
-    botaoCopiarLink() +
-    " · " +
-    botaoImprimir() +
-    `</p>` +
-    `<header class="municipio-cabecalho mun-hero">` +
+    `<p class="sobre-topo"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>` +
+    `<header class="municipio-cabecalho mun-hero df-cabecalho">` +
     `<h2 class="municipio-titulo">Favoritos</h2>` +
-    `<p class="municipio-sub mun-hero-meta">Itens salvos neste navegador (até 20). Nada sai do aparelho.</p>` +
+    `<p class="municipio-sub mun-hero-meta">Salvos neste navegador. Nada sai do aparelho.</p>` +
     `</header>`;
 
   if (lista.length === 0) {
@@ -376,12 +526,14 @@ export function htmlPaginaFavoritos(
 
   return (
     topo +
+    `<div class="df-fav-toolbar" data-fav-controles>` +
+    htmlBuscaFavoritosToolbar(busca) +
+    htmlMaisAcoesFavoritos(lista, ordem) +
+    `</div>` +
     htmlFiltros(contagens, filtro) +
     htmlAtalhosInteligentes(lista) +
-    htmlControlesFavoritos(busca, ordem) +
     `<div class="fav-barra-acoes">` +
     `<p class="fav-resumo" aria-live="polite">${esc(resumo)}</p>` +
-    botaoLimparTodosFavoritos(false) +
     `</div>` +
     listaHtml
   );
@@ -432,11 +584,13 @@ function pintar(
     : null;
   const selInicio = campoAntes?.selectionStart ?? null;
   const selFim = campoAntes?.selectionEnd ?? null;
+  container.classList?.add("df-ui");
   container.innerHTML = htmlPaginaFavoritos(
     lista,
     filtroEfetivo,
     opcoesUiAtual(),
   );
+  ligarMaisAcoesFavoritos(container);
   if (restaurarFocoBusca) {
     const campo = container.querySelector<HTMLInputElement>("[data-fav-busca]");
     if (campo) {
@@ -578,6 +732,7 @@ export function renderizarFavoritos(
   filtroAtual = "todos";
   buscaAtual = "";
   ordemAtual = "recentes";
+  container.classList?.add("df-ui");
   pintar(container, armazem, filtroAtual);
   desligarAtual = ligarInteracoes(container, armazem);
 }
