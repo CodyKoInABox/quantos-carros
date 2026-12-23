@@ -21,10 +21,7 @@ export const TITLE_COMPARTILHAR = "Compartilhar esta página";
 export const TITLE_COPIAR_LINK = "Copiar o link desta página";
 
 export type ResultadoCompartilhar =
-  | "compartilhado"
-  | "copiado"
-  | "cancelado"
-  | "falhou";
+  "compartilhado" | "copiado" | "cancelado" | "falhou";
 
 export type OpcoesCompartilhar = {
   titulo: string;
@@ -181,17 +178,13 @@ export function normalizarUrlCompartilhar(url: string): string {
   // Relativo com hash (`/quantos-carros/#/…`).
   const i = bruto.indexOf("#");
   if (i >= 0) {
-    return (
-      bruto.slice(0, i) + normalizarHashCompartilhar(bruto.slice(i))
-    );
+    return bruto.slice(0, i) + normalizarHashCompartilhar(bruto.slice(i));
   }
   return bruto;
 }
 
 /** Aba de exclusivos a partir da query (`motos` vs. `carros`). */
-export function grupoExclusivosDoHash(
-  hash: string,
-): "carros" | "motos" {
+export function grupoExclusivosDoHash(hash: string): "carros" | "motos" {
   const qs = partesHashCompartilhar(hash)[1];
   const cat = (new URLSearchParams(qs).get("cat") ?? "").trim().toLowerCase();
   return cat === "motos-exclusivas" ? "motos" : "carros";
@@ -227,15 +220,12 @@ export function textosCompartilharPagina(
   const qs = partesHashCompartilhar(hashNorm)[1];
   const params = new URLSearchParams(qs);
   const comModelo = params.get("com_modelo") === "1";
-  const sufixoModelo = comModelo
-    ? ' (sem "Sem modelo informado")'
-    : "";
+  const sufixoModelo = comModelo ? ' (sem "Sem modelo informado")' : "";
 
   switch (rota.pagina) {
     case "exclusivos": {
       const grupo = grupoExclusivosDoHash(hashNorm);
-      const base =
-        grupo === "motos" ? "Motos exclusivas" : "Carros exclusivos";
+      const base = grupo === "motos" ? "Motos exclusivas" : "Carros exclusivos";
       const titulo = doc || tituloPagina(base);
       const trechos: string[] = [`${base} no Brasil`];
       const pais = (params.get("pais") ?? "").trim();
@@ -254,9 +244,7 @@ export function textosCompartilharPagina(
       const aba = rotuloAbaComparar(rota.aba);
       const titulo =
         doc ||
-        tituloPagina(
-          rota.aba === "cidades" ? "Comparar" : "Comparar " + aba,
-        );
+        tituloPagina(rota.aba === "cidades" ? "Comparar" : "Comparar " + aba);
       const itens = (params.get("itens") ?? "").trim();
       const texto =
         (itens
@@ -312,8 +300,7 @@ export function textosCompartilharPagina(
       const titulo = doc || tituloPagina("Estado " + rota.uf);
       return {
         titulo,
-        texto:
-          `Frota em ${rota.uf}` + sufixoModelo + ` — ${NOME_SITE}`,
+        texto: `Frota em ${rota.uf}` + sufixoModelo + ` — ${NOME_SITE}`,
       };
     }
     case "regiao": {
@@ -321,9 +308,7 @@ export function textosCompartilharPagina(
       return {
         titulo,
         texto:
-          `Frota na região ${rota.slug}` +
-          sufixoModelo +
-          ` — ${NOME_SITE}`,
+          `Frota na região ${rota.slug}` + sufixoModelo + ` — ${NOME_SITE}`,
       };
     }
     case "brasil": {

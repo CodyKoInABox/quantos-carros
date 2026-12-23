@@ -155,16 +155,18 @@ describe("normalizarHashCompartilhar / normalizarUrlCompartilhar", () => {
   });
 
   it("preserva ?com_modelo=1 e demais filtros ativos", () => {
-    expect(
-      normalizarHashCompartilhar("#/marca/fiat?com_modelo=1&q=uno"),
-    ).toBe("#/marca/fiat?com_modelo=1&q=uno");
+    expect(normalizarHashCompartilhar("#/marca/fiat?com_modelo=1&q=uno")).toBe(
+      "#/marca/fiat?com_modelo=1&q=uno",
+    );
     expect(
       normalizarHashCompartilhar(
         "#/comparar/marcas?itens=fiat,ford&com_modelo=1",
       ),
     ).toBe("#/comparar/marcas?itens=fiat,ford&com_modelo=1");
     expect(
-      normalizarHashCompartilhar("#/ranking?tipo=modelos&com_modelo=1&ord=frota"),
+      normalizarHashCompartilhar(
+        "#/ranking?tipo=modelos&com_modelo=1&ord=frota",
+      ),
     ).toBe("#/ranking?tipo=modelos&com_modelo=1&ord=frota");
   });
 
@@ -205,9 +207,9 @@ describe("normalizarHashCompartilhar / normalizarUrlCompartilhar", () => {
     expect(
       normalizarHashCompartilhar("#/comparar?cidades=3550308,4106902"),
     ).toBe("#/comparar?cidades=3550308,4106902");
-    expect(
-      normalizarHashCompartilhar("#/comparar/estados?itens=SP,RJ"),
-    ).toBe("#/comparar/estados?itens=SP,RJ");
+    expect(normalizarHashCompartilhar("#/comparar/estados?itens=SP,RJ")).toBe(
+      "#/comparar/estados?itens=SP,RJ",
+    );
   });
 
   it("normaliza URL absoluta preservando origem e limpando o hash", () => {
@@ -215,9 +217,7 @@ describe("normalizarHashCompartilhar / normalizarUrlCompartilhar", () => {
       normalizarUrlCompartilhar(
         "https://exemplo.test/quantos-carros/#/exclusivos?cat=todas&com_modelo=1&q=",
       ),
-    ).toBe(
-      "https://exemplo.test/quantos-carros/#/exclusivos?com_modelo=1",
-    );
+    ).toBe("https://exemplo.test/quantos-carros/#/exclusivos?com_modelo=1");
     expect(
       normalizarUrlCompartilhar(
         "https://exemplo.test/#/exclusivos?cat=motos-exclusivas&raras=0",
