@@ -198,7 +198,7 @@ describe("ligarNavExplorar", () => {
     ctrl.abrir();
     const click = docListeners.get("click")?.[0] as
       ((ev: MouseEvent) => void) | undefined;
-    click!({ target: links[0] as unknown as Node } as MouseEvent);
+    click!({ target: links[0] as unknown as Node } as unknown as MouseEvent);
     expect(ctrl.aberto()).toBe(true);
   });
 });
