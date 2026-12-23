@@ -5,9 +5,12 @@ import { describe, expect, it } from "vitest";
 import { lerRota } from "./rotas";
 import {
   DESCRICAO_PADRAO,
+  ID_JSONLD_BREADCRUMB,
   URL_CANONICA,
   URL_OG_IMAGE,
   atualizarMetaPorRota,
+  breadcrumbPorRota,
+  jsonLdBreadcrumb,
   metaPorRota,
 } from "./seo-meta";
 
@@ -115,8 +118,16 @@ describe("index.html — SEO estático", () => {
     expect(html).toContain("seis dimensões oficiais da SENATRAN");
   });
 
-  it("aponta o manifest para site.webmanifest", () => {
-    expect(html).toContain('rel="manifest" href="./site.webmanifest"');
+  it("aponta o manifest PWA e os meta de app instalável", () => {
+    expect(html).toContain('rel="manifest" href="./manifest.webmanifest"');
+    expect(html).toContain(
+      'rel="apple-touch-icon" href="./apple-touch-icon.png"',
+    );
+    expect(html).toContain('name="mobile-web-app-capable" content="yes"');
+    expect(html).toContain('name="apple-mobile-web-app-capable" content="yes"');
+    expect(html).toContain(
+      'name="apple-mobile-web-app-title" content="Quantos Carros"',
+    );
   });
 });
 
@@ -177,15 +188,55 @@ describe("arquivos estáticos de descoberta", () => {
     expect(statSync(caminho).size).toBeGreaterThan(10_000);
   });
 
-  it("site.webmanifest é JSON válido com nome, ícones e cores", () => {
-    const m = JSON.parse(lerRaiz("public/site.webmanifest"));
-    expect(m.name).toBe("Quantos Carros");
+  it("manifest.webmanifest é JSON válido com nome, ícones PNG e cores", () => {
+    const m = JSON.parse(lerRaiz("public/manifest.webmanifest"));
+    expect(m.name).toBe("Quantos Carros — Frota de Veículos do Brasil");
     expect(m.short_name).toBe("Quantos Carros");
     expect(m.lang).toBe("pt-BR");
+    expect(m.start_url).toBe("./");
+    expect(m.scope).toBe("./");
+    expect(m.display).toBe("standalone");
     expect(m.theme_color).toBe("#1d68b2");
     expect(m.background_color).toBe("#ffffff");
-    expect(m.icons[0].src).toContain("favicon");
     expect(String(m.description)).toMatch(/SENATRAN|frota|veículos/i);
+    const fontes = m.icons.map((i: { src: string }) => i.src);
+    expect(fontes).toContain("./icon-192.png");
+    expect(fontes).toContain("./icon-512.png");
+    const purposes = m.icons.map((i: { purpose: string }) => i.purpose);
+    expect(purposes).toContain("any");
+    expect(purposes).toContain("maskable");
+    const maskable = m.icons.filter(
+      (i: { purpose: string }) => i.purpose === "maskable",
+    );
+    expect(maskable.length).toBeGreaterThanOrEqual(1);
+    expect(maskable.some((i: { sizes: string }) => i.sizes === "512x512")).toBe(
+      true,
+    );
+  });
+
+  it("site.webmanifest espelha o manifesto principal", () => {
+    const principal = lerRaiz("public/manifest.webmanifest");
+    const copia = lerRaiz("public/site.webmanifest");
+    expect(JSON.parse(copia)).toEqual(JSON.parse(principal));
+  });
+
+  it("ícones PNG PWA existem com dimensões corretas", () => {
+    const casos: [string, number, number][] = [
+      ["public/icon-192.png", 192, 192],
+      ["public/icon-512.png", 512, 512],
+      ["public/icon-192-maskable.png", 192, 192],
+      ["public/icon-512-maskable.png", 512, 512],
+      ["public/apple-touch-icon.png", 180, 180],
+    ];
+    for (const [rel, w, h] of casos) {
+      const caminho = join(raiz, rel);
+      expect(existsSync(caminho), rel).toBe(true);
+      const buf = readFileSync(caminho);
+      expect(buf[0]).toBe(0x89);
+      expect(buf[1]).toBe(0x50);
+      expect(buf.readUInt32BE(16), rel).toBe(w);
+      expect(buf.readUInt32BE(20), rel).toBe(h);
+    }
   });
 });
 
@@ -321,15 +372,19 @@ describe("seo-meta — metadados por rota", () => {
     );
   });
 
-  it("atualizarMetaPorRota escreve description e tags Open Graph", () => {
+  it("atualizarMetaPorRota escreve description, OG, Twitter e canonical", () => {
     const attrs = new Map<string, string>();
     const doc = {
+      scripts: new Map<string, { textContent: string; removed: boolean }>(),
       querySelector: (sel: string) => {
         const chaves: Record<string, string> = {
           'meta[name="description"]': "description",
           'meta[property="og:title"]': "og:title",
           'meta[property="og:description"]': "og:description",
           'meta[property="og:url"]': "og:url",
+          'meta[name="twitter:title"]': "twitter:title",
+          'meta[name="twitter:description"]': "twitter:description",
+          'link[rel="canonical"]': "canonical",
         };
         const chave = chaves[sel];
         if (!chave) return null;
@@ -337,12 +392,155 @@ describe("seo-meta — metadados por rota", () => {
           setAttribute: (_n: string, v: string) => void attrs.set(chave, v),
         };
       },
+      getElementById: (id: string) => {
+        const s = doc.scripts.get(id);
+        if (!s) return null;
+        return {
+          get textContent() {
+            return s.textContent;
+          },
+          set textContent(v: string) {
+            s.textContent = v;
+          },
+          remove: () => {
+            s.removed = true;
+            doc.scripts.delete(id);
+          },
+        };
+      },
+      createElement: (tag: string) => {
+        expect(tag).toBe("script");
+        const el = { type: "", id: "", textContent: "" };
+        return el;
+      },
+      head: {
+        appendChild: (el: { id: string; textContent: string }) => {
+          doc.scripts.set(el.id, {
+            textContent: el.textContent,
+            removed: false,
+          });
+        },
+      },
     };
     atualizarMetaPorRota(lerRota("#/brasil"), doc);
     expect(attrs.get("description")).toMatch(/Brasil/);
     expect(attrs.get("og:title")).toMatch(/Brasil/);
     expect(attrs.get("og:description")).toMatch(/Brasil/);
     expect(attrs.get("og:url")).toBe(URL_CANONICA + "#/brasil");
+    expect(attrs.get("twitter:title")).toMatch(/Brasil/);
+    expect(attrs.get("twitter:description")).toMatch(/Brasil/);
+    expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/brasil");
+    const ld = JSON.parse(doc.scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
+    expect(ld["@type"]).toBe("BreadcrumbList");
+    expect(ld.itemListElement.map((i: { name: string }) => i.name)).toEqual([
+      "Início",
+      "Brasil",
+    ]);
+  });
+});
+
+describe("seo-meta — BreadcrumbList JSON-LD", () => {
+  it("home remove/simplifica (sem breadcrumb)", () => {
+    expect(breadcrumbPorRota(lerRota("#/"))).toBeNull();
+  });
+
+  it("gera migalhas coerentes por rota", () => {
+    const casos: { hash: string; nomes: string[] }[] = [
+      { hash: "#/estado/SP", nomes: ["Início", "Estados", "SP"] },
+      {
+        hash: "#/municipio/3550308",
+        nomes: ["Início", "Município 3550308"],
+      },
+      { hash: "#/pesquisa", nomes: ["Início", "Pesquisa Avançada"] },
+      { hash: "#/exclusivos", nomes: ["Início", "Exclusivos"] },
+      {
+        hash: "#/ranking",
+        nomes: ["Início", "Marcas e Modelos"],
+      },
+      {
+        hash: "#/ranking/sp",
+        nomes: ["Início", "Marcas e Modelos", "SP"],
+      },
+      {
+        hash: "#/marca/fiat",
+        nomes: ["Início", "Marcas e Modelos", "Fiat"],
+      },
+      {
+        hash: "#/modelo/vw/gol",
+        nomes: ["Início", "Marcas e Modelos", "Vw", "Gol"],
+      },
+      {
+        hash: "#/regiao/sudeste",
+        nomes: ["Início", "Regiões", "Sudeste"],
+      },
+      { hash: "#/comparar/estados", nomes: ["Início", "Comparar", "Estados"] },
+    ];
+    for (const c of casos) {
+      const itens = breadcrumbPorRota(lerRota(c.hash));
+      expect(
+        itens?.map((i) => i.nome),
+        c.hash,
+      ).toEqual(c.nomes);
+      expect(itens?.[0]?.url).toBe(URL_CANONICA + "#/");
+      expect(itens?.at(-1)?.url.startsWith(URL_CANONICA)).toBe(true);
+    }
+  });
+
+  it("aceita rótulo enriquecido do município (ex.: São Paulo (SP))", () => {
+    const itens = breadcrumbPorRota(lerRota("#/municipio/3550308"), {
+      rotuloMunicipio: "São Paulo (SP)",
+    });
+    expect(itens?.map((i) => i.nome)).toEqual(["Início", "São Paulo (SP)"]);
+    expect(itens?.[1]?.url).toBe(URL_CANONICA + "#/municipio/3550308");
+  });
+
+  it("jsonLdBreadcrumb monta ListItem com position 1-based", () => {
+    const ld = jsonLdBreadcrumb([
+      { nome: "Início", url: URL_CANONICA + "#/" },
+      { nome: "SP", url: URL_CANONICA + "#/estado/SP" },
+    ]);
+    expect(ld["@context"]).toBe("https://schema.org");
+    expect(ld["@type"]).toBe("BreadcrumbList");
+    expect(ld.itemListElement).toEqual([
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Início",
+        item: URL_CANONICA + "#/",
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "SP",
+        item: URL_CANONICA + "#/estado/SP",
+      },
+    ]);
+  });
+
+  it("atualizarMetaPorRota remove o JSON-LD na home", () => {
+    const scripts = new Map<string, { textContent: string }>([
+      [ID_JSONLD_BREADCRUMB, { textContent: '{"@type":"BreadcrumbList"}' }],
+    ]);
+    const doc = {
+      querySelector: () => ({
+        setAttribute: () => undefined,
+      }),
+      getElementById: (id: string) => {
+        const s = scripts.get(id);
+        if (!s) return null;
+        return {
+          get textContent() {
+            return s.textContent;
+          },
+          set textContent(v: string) {
+            s.textContent = v;
+          },
+          remove: () => void scripts.delete(id),
+        };
+      },
+    };
+    atualizarMetaPorRota(lerRota("#/"), doc);
+    expect(scripts.has(ID_JSONLD_BREADCRUMB)).toBe(false);
   });
 });
 
