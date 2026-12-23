@@ -25,9 +25,63 @@ export interface PosicaoDica {
   topo: number;
 }
 
+/** Opções extras de posicionamento da dica (legenda, margem). */
+export interface OpcoesPosicaoDica {
+  margem?: number;
+  /**
+   * Reserva o canto inferior direito (legenda desktop) para a dica não cobrir.
+   * Ligado por padrão em áreas ≥769px de largura.
+   */
+  reservarLegenda?: boolean;
+  /** Largura reservada no canto inferior direito (px). */
+  reservaLargura?: number;
+  /** Altura reservada no canto inferior direito (px). */
+  reservaAltura?: number;
+}
+
+function resolveOpcoesPosicao(
+  margemOuOpcoes: number | OpcoesPosicaoDica | undefined,
+): Required<Pick<OpcoesPosicaoDica, "margem" | "reservarLegenda">> &
+  Pick<OpcoesPosicaoDica, "reservaLargura" | "reservaAltura"> {
+  if (typeof margemOuOpcoes === "number" || margemOuOpcoes === undefined) {
+    return {
+      margem: margemOuOpcoes ?? 12,
+      reservarLegenda: true,
+    };
+  }
+  return {
+    margem: margemOuOpcoes.margem ?? 12,
+    reservarLegenda: margemOuOpcoes.reservarLegenda ?? true,
+    reservaLargura: margemOuOpcoes.reservaLargura,
+    reservaAltura: margemOuOpcoes.reservaAltura,
+  };
+}
+
+function intersectaReserva(
+  esquerda: number,
+  topo: number,
+  largura: number,
+  altura: number,
+  areaLargura: number,
+  areaAltura: number,
+  reservaLargura: number,
+  reservaAltura: number,
+): boolean {
+  if (reservaLargura <= 0 || reservaAltura <= 0) return false;
+  const rEsq = areaLargura - reservaLargura;
+  const rTopo = areaAltura - reservaAltura;
+  return !(
+    esquerda + largura <= rEsq ||
+    esquerda >= areaLargura ||
+    topo + altura <= rTopo ||
+    topo >= areaAltura
+  );
+}
+
 /**
  * Posição da dica ao lado do cursor (x, y), virando para o outro lado quando não cabe e
  * prendendo nas quatro bordas da área do mapa (desktop e mobile estreito).
+ * Em desktop, evita o canto inferior direito onde fica a legenda.
  */
 export function posicaoDica(
   x: number,
@@ -36,19 +90,75 @@ export function posicaoDica(
   altura: number,
   areaLargura: number,
   areaAltura: number,
-  margem = 12,
+  margemOuOpcoes: number | OpcoesPosicaoDica = 12,
 ): PosicaoDica {
+  const op = resolveOpcoesPosicao(margemOuOpcoes);
+  const margem = op.margem;
+  const maxEsq = Math.max(0, areaLargura - largura);
+  const maxTopo = Math.max(0, areaAltura - altura);
+
+  const prender = (esquerda: number, topo: number): PosicaoDica => ({
+    esquerda: Math.max(0, Math.min(esquerda, maxEsq)),
+    topo: Math.max(0, Math.min(topo, maxTopo)),
+  });
+
   let esquerda = x + margem;
   let topo = y + margem;
   if (esquerda + largura > areaLargura) esquerda = x - largura - margem;
   if (topo + altura > areaAltura) topo = y - altura - margem;
-  // Após o flip, ainda pode sobrar (dica maior que a área): prende nas 4 bordas.
-  const maxEsq = Math.max(0, areaLargura - largura);
-  const maxTopo = Math.max(0, areaAltura - altura);
-  return {
-    esquerda: Math.max(0, Math.min(esquerda, maxEsq)),
-    topo: Math.max(0, Math.min(topo, maxTopo)),
-  };
+  let pos = prender(esquerda, topo);
+
+  const reservar =
+    op.reservarLegenda && areaLargura >= 769 && areaAltura >= 360;
+  if (!reservar) return pos;
+
+  const reservaLargura =
+    op.reservaLargura ?? Math.min(288, Math.round(areaLargura * 0.32));
+  const reservaAltura =
+    op.reservaAltura ?? Math.min(152, Math.round(areaAltura * 0.26));
+
+  if (
+    !intersectaReserva(
+      pos.esquerda,
+      pos.topo,
+      largura,
+      altura,
+      areaLargura,
+      areaAltura,
+      reservaLargura,
+      reservaAltura,
+    )
+  ) {
+    return pos;
+  }
+
+  // Tenta empurrar para longe da legenda (esquerda e/ou cima).
+  const candidatos: PosicaoDica[] = [
+    prender(x - largura - margem, y + margem),
+    prender(x + margem, y - altura - margem),
+    prender(x - largura - margem, y - altura - margem),
+    prender(areaLargura - reservaLargura - largura - margem, pos.topo),
+    prender(pos.esquerda, areaAltura - reservaAltura - altura - margem),
+  ];
+
+  for (const c of candidatos) {
+    if (
+      !intersectaReserva(
+        c.esquerda,
+        c.topo,
+        largura,
+        altura,
+        areaLargura,
+        areaAltura,
+        reservaLargura,
+        reservaAltura,
+      )
+    ) {
+      return c;
+    }
+  }
+
+  return pos;
 }
 
 /**
