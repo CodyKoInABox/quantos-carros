@@ -46,7 +46,7 @@ export const GRUPOS_AJUDA: ReadonlyArray<GrupoAjudaAtalhos> = [
       { teclas: ["a"], texto: "Cidade aleatória no mapa" },
       { teclas: ["+", "="], texto: "Aproximar o mapa" },
       { teclas: ["-"], texto: "Afastar o mapa" },
-      { teclas: ["0"], texto: "Resetar visão do mapa (Brasil)" },
+      { teclas: ["0"], texto: "Centralizar no Brasil" },
     ],
   },
   {
