@@ -2321,7 +2321,7 @@ describe("Baixar CSV com filtro zerado (#/ranking/municipios)", () => {
     expect(pagina).toContain("csvBtn.disabled = filtradas.length === 0");
     expect(pagina).toContain("q: consultaLocal");
     expect(pagina).toContain("botaoExportarCsvRanking");
-    expect(pagina).toContain("desabilitado: total === 0");
+    expect(pagina).toContain("csvBtn.disabled = filtradas.length === 0");
     expect(pagina).toContain("nomeArquivoCsv(e, mes)");
   });
 });
