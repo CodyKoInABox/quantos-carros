@@ -272,10 +272,14 @@ describe("recentes-busca-moderno.css", () => {
   const buscaUi = ler("busca-ui.ts");
 
   it("é importado por recentes-busca.ts e busca-ui.ts, sem tocar style.css/main.ts", () => {
+    expect(modulo).toContain('import "./busca-global-moderno.css"');
     expect(modulo).toContain('import "./recentes-busca-moderno.css"');
+    expect(buscaUi).toContain('import "./busca-global-moderno.css"');
     expect(buscaUi).toContain('import "./recentes-busca-moderno.css"');
     expect(ler("style.css")).not.toContain("recentes-busca-moderno");
+    expect(ler("style.css")).not.toContain("busca-global-moderno");
     expect(ler("main.ts")).not.toContain("recentes-busca-moderno");
+    expect(ler("main.ts")).not.toContain("busca-global-moderno");
   });
 
   it("cobre chips, Limpar, focus-visible, tema escuro, mobile 360px, print e reduced-motion", () => {

@@ -4,6 +4,7 @@
  */
 
 import "./busca-global-ui.css";
+import "./busca-global-moderno.css";
 import "./sobre-busca-moderno.css";
 
 import type { ItemBusca } from "./busca";

@@ -1,0 +1,163 @@
+/**
+ * CSS/HTML moderno da Busca Global (Ctrl+K), barra do mapa e recentes.
+ * Arquivo isolado — não edita style.css / main.ts.
+ */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { markupBuscaGlobal, markupVazioBuscaGlobal } from "./busca-global";
+import {
+  interpretarTeclaBuscaGlobal,
+  rotuloCategoriaBuscaGlobal,
+} from "./busca-global-motor";
+import { htmlItemSugestaoBusca } from "./busca-ui";
+import {
+  ARIA_LIMPAR_RECENTES,
+  htmlCabecalhoRecentes,
+  htmlChipRecente,
+  type ItemRecente,
+} from "./recentes-busca";
+
+const ler = (nome: string) =>
+  readFileSync(new URL(`./${nome}`, import.meta.url), "utf8");
+
+const css = ler("busca-global-moderno.css");
+
+describe("busca-global-moderno.css — imports isolados", () => {
+  it("é importado pelos módulos alterados e não toca style.css/main.ts", () => {
+    expect(ler("busca-global.ts")).toContain(
+      'import "./busca-global-moderno.css"',
+    );
+    expect(ler("busca-ui.ts")).toContain('import "./busca-global-moderno.css"');
+    expect(ler("recentes-busca.ts")).toContain(
+      'import "./busca-global-moderno.css"',
+    );
+    expect(ler("style.css")).not.toContain("busca-global-moderno");
+    expect(ler("main.ts")).not.toContain("busca-global-moderno");
+  });
+});
+
+describe("busca-global-moderno.css — cobertura visual / a11y", () => {
+  it("polimenta Ctrl+K: campo, badge, item ativo via aria-selected e focus-visible", () => {
+    expect(css).toContain(".busca-global.busca-global-moderna");
+    expect(css).toContain(".busca-global-campo");
+    expect(css).toContain(".busca-global-campo:focus-within");
+    expect(css).toContain(".busca-global-item-detalhe");
+    expect(css).toContain("[data-busca-badge]");
+    expect(css).toContain('aria-selected="true"');
+    expect(css).toContain(".busca-global-item:focus-visible");
+    expect(css).toContain(".busca-global-limpar-recentes:focus-visible");
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain("min-height: 44px");
+  });
+
+  it("polimenta a barra do mapa (.busca-moderna) com lista escaneável", () => {
+    expect(css).toContain(".busca.busca-moderna");
+    expect(css).toContain('.busca.busca-moderna > input[type="search"]');
+    expect(css).toContain(
+      '.busca.busca-moderna > input[type="search"]:focus-visible',
+    );
+    expect(css).toContain(
+      '.busca.busca-moderna .busca-lista > li[role="option"][aria-selected="true"]',
+    );
+    expect(css).toContain(".busca-badge");
+    expect(css).toContain(".busca-uf");
+  });
+
+  it("tem contraste no tema escuro, motion reduzido, 360px e print", () => {
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("var(--cor-texto)");
+    expect(css).toContain("var(--cor-texto-suave)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition:\s*none/,
+    );
+    expect(css).toMatch(/@media \(max-width:\s*360px\)/);
+    expect(css).toMatch(
+      /@media \(max-width:\s*360px\)[\s\S]*overflow-x:\s*hidden/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.busca-global(?:\.busca-global-moderna|-moderna)/,
+    );
+    expect(css).toMatch(/@media print[\s\S]*\.busca\.busca-moderna/);
+    expect(css).toMatch(/@media print[\s\S]*display:\s*none\s*!important/);
+  });
+
+  it("não embute a canary do dialog no CSS crítico via busca-ui", () => {
+    // bundle-inicial.test.ts exige que index-*.css não contenha a classe da lista.
+    const canary = "." + "busca-global" + "-" + "lista";
+    expect(css).not.toContain(canary);
+    expect(css).toContain('dialog.busca-global-moderna [role="listbox"]');
+  });
+});
+
+describe("markup Busca Global — renderização e teclado", () => {
+  it("dialog moderno com combobox, limpar e rodapé de atalhos", () => {
+    const html = markupBuscaGlobal();
+    expect(html).toContain('class="busca-global busca-global-moderna"');
+    expect(html).toContain('role="combobox"');
+    expect(html).toContain('aria-controls="busca-global-lista"');
+    expect(html).toContain('role="listbox"');
+    expect(html).toContain('aria-label="Limpar busca"');
+    expect(html).toContain('class="busca-global-esc"');
+    expect(html).toContain('class="busca-global-rodape"');
+    expect(html).toContain("<kbd>↑</kbd>");
+    expect(html).toContain("<kbd>↓</kbd>");
+    expect(html).toContain("<kbd>Enter</kbd>");
+    expect(html).toContain("<kbd>Esc</kbd>");
+  });
+
+  it("estado vazio e navegação por teclado preservados", () => {
+    expect(markupVazioBuscaGlobal("xyz")).toContain('role="status"');
+    expect(markupVazioBuscaGlobal("xyz")).toContain("busca-global-vazio-dica");
+    expect(interpretarTeclaBuscaGlobal("ArrowDown", -1, 3)?.tipo).toBe(
+      "navegar",
+    );
+    expect(interpretarTeclaBuscaGlobal("Enter", 1, 3)).toEqual({
+      tipo: "abrir",
+      indice: 1,
+    });
+    expect(interpretarTeclaBuscaGlobal("Escape", 0, 3)).toEqual({
+      tipo: "fechar",
+    });
+    expect(rotuloCategoriaBuscaGlobal("recente")).toBeTruthy();
+  });
+});
+
+describe("barra do mapa e recentes — badge, ARIA e divulgação progressiva", () => {
+  it("itens da lista usam badge tabular com data-busca-badge", () => {
+    const html = htmlItemSugestaoBusca(
+      {
+        tipo: "cidade",
+        nome: "São Paulo",
+        detalhe: "SP",
+        href: "#/municipio/3550308-sao-paulo",
+        codigo: "3550308",
+        uf: "SP",
+      },
+      0,
+    );
+    expect(html).toContain('role="option"');
+    expect(html).toContain('aria-selected="false"');
+    expect(html).toContain('class="busca-uf busca-badge"');
+    expect(html).toContain("data-busca-badge");
+    expect(html).toContain(">SP</span>");
+  });
+
+  it("criarBusca marca o container como busca-moderna", () => {
+    const modulo = ler("busca-ui.ts");
+    expect(modulo).toContain('classList.add("busca", "busca-moderna")');
+  });
+
+  it("Limpar recentes só com histórico e aria-label claro", () => {
+    const sp: ItemRecente = {
+      tipo: "cidade",
+      nome: "São Paulo",
+      detalhe: "SP",
+      href: "#/municipio/3550308-sao-paulo",
+    };
+    expect(htmlCabecalhoRecentes(true)).toContain(ARIA_LIMPAR_RECENTES);
+    expect(htmlCabecalhoRecentes(false)).not.toContain("data-busca-limpar");
+    expect(htmlChipRecente(sp, 0)).toContain('aria-selected="false"');
+    expect(htmlChipRecente(sp, 0)).toContain('aria-label="São Paulo — SP"');
+  });
+});

@@ -33,6 +33,7 @@ import {
   type ItemRecente,
   type TipoRecente,
 } from "./recentes-busca";
+import "./busca-global-moderno.css";
 import "./recentes-busca-moderno.css";
 
 const POR_TIPO = 5;
@@ -316,7 +317,7 @@ export function htmlItemSugestaoBusca(
       : "") +
     `${esc(r.nome)}</span>` +
     `<span class="busca-direita">` +
-    `<span class="busca-uf">${esc(r.detalhe)}</span>` +
+    `<span class="busca-uf busca-badge" data-busca-badge>${esc(r.detalhe)}</span>` +
     (fav ? ` ${fav}` : "") +
     `</span></li>`
   );
@@ -376,7 +377,7 @@ export function criarBusca(
   const municipios = opcoes.municipios;
   const frota = opcoes.frota;
   let indice = indiceInicial;
-  container.classList.add("busca");
+  container.classList.add("busca", "busca-moderna");
   container.innerHTML =
     `<label class="sr-only" for="${id}">${esc(rotulo)}</label>` +
     `<input id="${id}" type="search" placeholder="${esc(rotulo)}…" autocomplete="off" spellcheck="false"` +

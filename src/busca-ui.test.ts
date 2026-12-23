@@ -544,7 +544,9 @@ describe("painel Recentes / Sugestões rápidas (chips modernos)", () => {
       new URL("./busca-ui.ts", import.meta.url),
       "utf8",
     );
+    expect(modulo).toContain('import "./busca-global-moderno.css"');
     expect(modulo).toContain('import "./recentes-busca-moderno.css"');
+    expect(modulo).toContain('classList.add("busca", "busca-moderna")');
     expect(modulo).toContain("htmlCabecalhoRecentes");
     expect(modulo).toContain("htmlCabecalhoSugestoes");
     expect(modulo).toContain("htmlChipRecente");
@@ -568,8 +570,17 @@ describe("painel Recentes / Sugestões rápidas (chips modernos)", () => {
     expect(css).toMatch(/@media print[\s\S]*\.rb-chip/);
     expect(css).toContain('data-tema="escuro"');
 
+    const moderno = readFileSync(
+      new URL("./busca-global-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(moderno).toContain(".busca.busca-moderna");
+    expect(moderno).toContain('aria-selected="true"');
+    expect(moderno).toContain("font-variant-numeric: tabular-nums");
+
     const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
     expect(style).not.toContain("recentes-busca-moderno");
+    expect(style).not.toContain("busca-global-moderno");
     expect(style).not.toContain(".rb-chip-nome");
   });
 });

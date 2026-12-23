@@ -5,6 +5,7 @@
  */
 
 import { esc } from "./html";
+import "./busca-global-moderno.css";
 import "./recentes-busca-moderno.css";
 
 export const CHAVE_RECENTES = "qc-busca-recentes";
