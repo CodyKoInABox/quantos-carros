@@ -5,65 +5,138 @@
  */
 
 import "./atalhos-teclado.css";
+import "./atalhos-moderno.css";
 
 const ID_TITULO_AJUDA = "atalhos-ajuda-titulo";
 
-/** Linhas da janela de ajuda: teclas (cada uma vira um <kbd>) e descrição. */
-const LINHAS_AJUDA: ReadonlyArray<{
+/** Linha da ajuda: teclas (cada uma vira um <kbd>) e descrição. */
+export type LinhaAjudaAtalhos = {
   teclas: readonly string[];
   texto: string;
-}> = [
-  { teclas: ["Ctrl", "K"], texto: "Abrir a busca global (⌘K no Mac)" },
-  { teclas: ["/"], texto: "Abrir a busca global" },
-  { teclas: ["f"], texto: "Focar filtro da página ou dos presets do mapa" },
-  { teclas: ["Esc"], texto: "Fechar modais, menus, busca ou painéis" },
-  { teclas: ["?"], texto: "Abrir ou fechar esta ajuda" },
-  { teclas: ["←", "→"], texto: "Navegar pontos nos gráficos interativos" },
-  { teclas: ["a"], texto: "Cidade aleatória no mapa" },
-  { teclas: ["+", "="], texto: "Aproximar o mapa" },
-  { teclas: ["-"], texto: "Afastar o mapa" },
-  { teclas: ["0"], texto: "Resetar visão do mapa (Brasil)" },
-  { teclas: ["t"], texto: "Alternar tema claro/escuro" },
-  { teclas: ["l"], texto: "Copiar link da página" },
-  { teclas: ["r"], texto: "Copiar resumo da página ou cidade selecionada" },
-  { teclas: ["c"], texto: "Baixar CSV da visão atual" },
-  { teclas: ["p"], texto: "Baixar cartão PNG da visão atual" },
-  { teclas: ["i"], texto: "Inverter ordem no comparador" },
-  { teclas: ["s"], texto: "Sortear duelo no comparador ou preset no mapa" },
+};
+
+/** Grupo enxuto da ajuda (título + linhas). */
+export type GrupoAjudaAtalhos = {
+  id: string;
+  titulo: string;
+  linhas: readonly LinhaAjudaAtalhos[];
+};
+
+/** Agrupamento enxuto exibido no modal `?`. */
+export const GRUPOS_AJUDA: ReadonlyArray<GrupoAjudaAtalhos> = [
   {
-    teclas: ["m"],
-    texto: 'Alternar Ignorar "Sem modelo informado"',
+    id: "busca",
+    titulo: "Busca e ajuda",
+    linhas: [
+      { teclas: ["Ctrl", "K"], texto: "Abrir a busca global (⌘K no Mac)" },
+      { teclas: ["/"], texto: "Abrir a busca global" },
+      {
+        teclas: ["f"],
+        texto: "Focar filtro da página ou dos presets do mapa",
+      },
+      { teclas: ["Esc"], texto: "Fechar modais, menus, busca ou painéis" },
+      { teclas: ["?"], texto: "Abrir ou fechar esta ajuda" },
+    ],
   },
-  { teclas: ["v"], texto: "Favoritar ou desfavoritar a cidade atual" },
-  { teclas: ["g", "m"], texto: "Ir para o Mapa" },
-  { teclas: ["g", "b"], texto: "Ir para o Brasil" },
-  { teclas: ["g", "r"], texto: "Ir para Rankings" },
-  { teclas: ["g", "u"], texto: "Ir para Ranking de municípios" },
-  { teclas: ["g", "e"], texto: "Ir para Ranking de estados" },
-  { teclas: ["g", "c"], texto: "Ir para o Comparador" },
-  { teclas: ["g", "d"], texto: "Ir para Destaques" },
-  { teclas: ["g", "x"], texto: "Ir para Exclusivos" },
-  { teclas: ["g", "p"], texto: "Ir para Pesquisa" },
-  { teclas: ["g", "s"], texto: "Ir para Sobre" },
+  {
+    id: "mapa",
+    titulo: "Mapa e gráficos",
+    linhas: [
+      { teclas: ["←", "→"], texto: "Navegar pontos nos gráficos interativos" },
+      { teclas: ["a"], texto: "Cidade aleatória no mapa" },
+      { teclas: ["+", "="], texto: "Aproximar o mapa" },
+      { teclas: ["-"], texto: "Afastar o mapa" },
+      { teclas: ["0"], texto: "Resetar visão do mapa (Brasil)" },
+    ],
+  },
+  {
+    id: "acoes",
+    titulo: "Ações rápidas",
+    linhas: [
+      { teclas: ["t"], texto: "Alternar tema claro/escuro" },
+      { teclas: ["l"], texto: "Copiar link da página" },
+      {
+        teclas: ["r"],
+        texto: "Copiar resumo da página ou cidade selecionada",
+      },
+      { teclas: ["c"], texto: "Baixar CSV da visão atual" },
+      { teclas: ["p"], texto: "Baixar cartão PNG da visão atual" },
+      { teclas: ["i"], texto: "Inverter ordem no comparador" },
+      {
+        teclas: ["s"],
+        texto: "Sortear duelo no comparador ou preset no mapa",
+      },
+      {
+        teclas: ["m"],
+        texto: 'Alternar Ignorar "Sem modelo informado"',
+      },
+      { teclas: ["v"], texto: "Favoritar ou desfavoritar a cidade atual" },
+    ],
+  },
+  {
+    id: "ir",
+    titulo: "Ir para",
+    linhas: [
+      { teclas: ["g", "m"], texto: "Ir para o Mapa" },
+      { teclas: ["g", "b"], texto: "Ir para o Brasil" },
+      { teclas: ["g", "r"], texto: "Ir para Rankings" },
+      { teclas: ["g", "u"], texto: "Ir para Ranking de municípios" },
+      { teclas: ["g", "e"], texto: "Ir para Ranking de estados" },
+      { teclas: ["g", "c"], texto: "Ir para o Comparador" },
+      { teclas: ["g", "d"], texto: "Ir para Destaques" },
+      { teclas: ["g", "x"], texto: "Ir para Exclusivos" },
+      { teclas: ["g", "p"], texto: "Ir para Pesquisa" },
+      { teclas: ["g", "s"], texto: "Ir para Sobre" },
+    ],
+  },
 ];
 
-/** Markup da janela de atalhos (dialog nativo + lista com <kbd>). */
-export function markupAjudaAtalhos(): string {
-  const itens = LINHAS_AJUDA.map((l) => {
-    const kbd = l.teclas
-      .map((t) => `<kbd>${t === "<" ? "&lt;" : t}</kbd>`)
-      .join(" ");
-    return `<li><span class="atalhos-ajuda-teclas">${kbd}</span><span class="atalhos-ajuda-desc">${l.texto}</span></li>`;
-  }).join("");
+/** Seletores de elementos focáveis dentro do dialog (focus-trap). */
+export const SELETOR_FOCAVEL_AJUDA =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Lista plana de linhas (compatibilidade / testes). */
+export const LINHAS_AJUDA: ReadonlyArray<LinhaAjudaAtalhos> =
+  GRUPOS_AJUDA.flatMap((g) => g.linhas);
+
+function escaparKbd(t: string): string {
+  return t === "<" ? "&lt;" : t;
+}
+
+function markupLinha(l: LinhaAjudaAtalhos): string {
+  const kbd = l.teclas.map((t) => `<kbd>${escaparKbd(t)}</kbd>`).join(" ");
   return (
-    `<dialog class="atalhos-ajuda" role="dialog" aria-modal="true"` +
+    `<li><span class="atalhos-ajuda-teclas">${kbd}</span>` +
+    `<span class="atalhos-ajuda-desc">${l.texto}</span></li>`
+  );
+}
+
+function markupGrupo(g: GrupoAjudaAtalhos): string {
+  const idTitulo = `atalhos-ajuda-grupo-${g.id}`;
+  const itens = g.linhas.map(markupLinha).join("");
+  return (
+    `<section class="atalhos-ajuda-grupo" aria-labelledby="${idTitulo}">` +
+    `<h3 id="${idTitulo}" class="atalhos-ajuda-grupo-titulo">${g.titulo}</h3>` +
+    `<ul class="atalhos-ajuda-lista">${itens}</ul>` +
+    `</section>`
+  );
+}
+
+/** Markup da janela de atalhos (dialog nativo + grupos com <kbd>). */
+export function markupAjudaAtalhos(): string {
+  const grupos = GRUPOS_AJUDA.map(markupGrupo).join("");
+  return (
+    `<dialog class="atalhos-ajuda atalhos-ajuda-moderna" role="dialog" aria-modal="true"` +
     ` aria-labelledby="${ID_TITULO_AJUDA}" closedby="any">` +
     `<div class="atalhos-ajuda-caixa">` +
     `<div class="atalhos-ajuda-cabecalho">` +
+    `<div class="atalhos-ajuda-titulo-bloco">` +
     `<h2 id="${ID_TITULO_AJUDA}">Atalhos de teclado</h2>` +
+    `<p class="atalhos-ajuda-lead">Teclas rápidas do site. Esc ou clique fora fecha.</p>` +
+    `</div>` +
     `<button type="button" class="atalhos-ajuda-fechar" aria-label="Fechar" data-atalhos-fechar>×</button>` +
     `</div>` +
-    `<ul class="atalhos-ajuda-lista">${itens}</ul>` +
+    `<div class="atalhos-ajuda-corpo">${grupos}</div>` +
     `</div></dialog>`
   );
 }
@@ -81,9 +154,60 @@ export interface ControleAjudaAtalhos {
 }
 
 /**
+ * Elementos focáveis visíveis dentro de `raiz` (para o focus-trap do modal).
+ * Filtra `[hidden]` e `disabled`; ignora nós fora da árvore.
+ */
+export function focaveisNoDialog(raiz: ParentNode): HTMLElement[] {
+  const nos = raiz.querySelectorAll?.<HTMLElement>(SELETOR_FOCAVEL_AJUDA);
+  if (!nos) return [];
+  const out: HTMLElement[] = [];
+  for (const el of nos) {
+    if ((el as HTMLButtonElement).disabled) continue;
+    if (typeof el.closest === "function" && el.closest("[hidden]")) continue;
+    out.push(el);
+  }
+  return out;
+}
+
+/**
+ * Mantém o Tab/Shift+Tab dentro do dialog. Devolve `true` se tratou
+ * (chame `preventDefault`). Sem focáveis, engole o Tab para não escapar.
+ */
+export function prenderFocoNoTab(
+  ev: { key: string; shiftKey?: boolean; defaultPrevented?: boolean },
+  dialog: { contains?(el: Node | null): boolean },
+  ativo: Element | null | undefined,
+  focaveis: readonly HTMLElement[],
+): boolean {
+  if (ev.key !== "Tab" || ev.defaultPrevented) return false;
+  if (!focaveis.length) return true;
+  const primeiro = focaveis[0]!;
+  const ultimo = focaveis[focaveis.length - 1]!;
+  const dentro =
+    !!ativo &&
+    (typeof dialog.contains === "function"
+      ? dialog.contains(ativo)
+      : focaveis.includes(ativo as HTMLElement));
+
+  if (ev.shiftKey) {
+    if (!dentro || ativo === primeiro) {
+      ultimo.focus();
+      return true;
+    }
+    return false;
+  }
+  if (!dentro || ativo === ultimo) {
+    primeiro.focus();
+    return true;
+  }
+  return false;
+}
+
+/**
  * Monta (ou reaproveita) o dialog de ajuda em `raiz` e liga o botão ×, o
- * fechamento ao clicar fora e a restauração do foco. `aoAbrir` é chamado
- * antes de abrir (ex.: limpar o acorde "g"). Null se o dialog não puder ser criado.
+ * fechamento ao clicar fora, o focus-trap e a restauração do foco. `aoAbrir`
+ * é chamado antes de abrir (ex.: limpar o acorde "g"). Null se o dialog não
+ * puder ser criado.
  */
 export function criarAjudaAtalhos(
   doc: Document,
@@ -158,6 +282,17 @@ export function criarAjudaAtalhos(
   d.querySelector("[data-atalhos-fechar]")?.addEventListener("click", () =>
     fechar(),
   );
+
+  // Focus-trap: reforço ao trap nativo do <dialog> (útil em mocks / Safari antigo).
+  d.addEventListener("keydown", (ev) => {
+    if (!d.open) return;
+    const tecla = ev as KeyboardEvent;
+    if (tecla.key !== "Tab") return;
+    const focaveis = focaveisNoDialog(d);
+    if (prenderFocoNoTab(tecla, d, doc.activeElement, focaveis)) {
+      tecla.preventDefault();
+    }
+  });
 
   return { aberta: () => !!d.open, abrir, fechar };
 }
