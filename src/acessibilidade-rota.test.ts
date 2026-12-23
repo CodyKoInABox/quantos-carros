@@ -154,12 +154,12 @@ describe("skip-link e :focus-visible no HTML/CSS", () => {
 });
 
 describe("integração em main.ts", () => {
-  it("anuncia o título ao trocar de página SPA", () => {
+  it("anuncia o título ao trocar de página SPA via a11y-navegacao", () => {
     const main = readFileSync(join(raiz, "src/main.ts"), "utf8");
-    expect(main).toContain('from "./acessibilidade-rota"');
-    expect(main).toContain("garantirRegiaoAnuncioRota(document)");
-    expect(main).toContain("anunciarTituloRota(metaPorRota(rota).titulo)");
-    expect(main).toContain("conteudoPrincipal.focus({ preventScroll: true })");
+    expect(main).toContain('from "./a11y-navegacao"');
+    expect(main).toContain("iniciarA11yNavegacao()");
+    expect(main).toContain("aoTrocarPaginaA11y(");
+    expect(main).toContain("titulo: metaPorRota(rota).titulo");
   });
 });
 

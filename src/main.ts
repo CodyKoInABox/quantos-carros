@@ -101,11 +101,7 @@ import {
 import { alternarTema, iniciarTema } from "./tema";
 import { ligarVoltarTopo } from "./voltar-topo";
 import { ligarOfflineBanner } from "./offline-banner";
-import { ligarPularConteudo } from "./pular-conteudo";
-import {
-  anunciarTituloRota,
-  garantirRegiaoAnuncioRota,
-} from "./acessibilidade-rota";
+import { aoTrocarPaginaA11y, iniciarA11yNavegacao } from "./a11y-navegacao";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
 import { ligarNavExplorar } from "./nav-explorar";
 import {
@@ -464,8 +460,7 @@ function montarControles(
 }
 
 iniciarTema();
-ligarPularConteudo();
-garantirRegiaoAnuncioRota(document);
+iniciarA11yNavegacao();
 ligarVoltarTopo();
 ligarOfflineBanner();
 
@@ -1980,17 +1975,15 @@ async function iniciar(): Promise<void> {
       const chavePagina = chavePaginaRota(rota);
       const paginaMudou =
         chavePaginaAnterior === null || chavePagina !== chavePaginaAnterior;
-      if (
-        chavePaginaAnterior !== null &&
-        chavePagina !== chavePaginaAnterior &&
-        conteudoPrincipal
-      ) {
-        // Depois da troca, o elemento focado pode ter sumido (link da página
-        // anterior) ou continuar no cabeçalho; leva o foco ao conteúdo novo.
-        conteudoPrincipal.focus({ preventScroll: true });
-        // Leitores de tela: anuncia o título da nova página (sem ruído visual).
-        anunciarTituloRota(metaPorRota(rota).titulo);
-      }
+      // Foco + anúncio só em troca de página (não em filtro/query); preserva
+      // foco se o usuário estiver digitando em input/select.
+      aoTrocarPaginaA11y({
+        chaveAnterior: chavePaginaAnterior,
+        chaveAtual: chavePagina,
+        titulo: metaPorRota(rota).titulo,
+        alvoFoco: conteudoPrincipal,
+        ativo: document.activeElement,
+      });
       chavePaginaAnterior = chavePagina;
       // Metadados SEO (description / Open Graph) alinhados à rota ativa.
       atualizarMetaPorRota(rota);
