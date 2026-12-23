@@ -25,6 +25,14 @@ import {
   formatarVariacaoPct,
 } from "./format";
 import { formatarPctDaFrota, formatarValorLegenda } from "./legenda";
+import {
+  atualizarResumoMapa,
+  deveMostrarOnboarding,
+  hashPesquisaDoMapa,
+  montarOnboardingMapa,
+  textoResumoContextual,
+  unidadeLegenda,
+} from "./onboarding-mapa";
 import { criarMapaPreguicoso } from "./mapa-preguicoso";
 import { posicaoDica } from "./hover-mapa";
 import {
@@ -252,6 +260,26 @@ function conteudoTempo(
   return linhas.map((l) => `<div>${l}</div>`).join("");
 }
 
+/** Mantém o estado recolhido da legenda ao remontar o HTML. */
+function htmlCabecalhoLegenda(
+  titulo: string,
+  unidade: string,
+  extrema: string,
+  expandida: boolean,
+): string {
+  return (
+    `<div class="legenda-cabecalho">` +
+    `<h2>${escapar(titulo)}</h2>` +
+    `<button type="button" class="legenda-toggle" aria-expanded="${expandida ? "true" : "false"}" aria-controls="legenda-corpo" aria-label="${expandida ? "Recolher legenda" : "Expandir legenda"}">▾</button>` +
+    `</div>` +
+    `<p class="legenda-unidade">${escapar(unidade)}` +
+    (extrema
+      ? ` <span class="legenda-extrema">${escapar(extrema)}</span>`
+      : "") +
+    `</p>`
+  );
+}
+
 function montarLegenda(
   valores: number[],
   limites: number[],
@@ -267,7 +295,8 @@ function montarLegenda(
 ): void {
   const fmt =
     opcoes.formato ?? ((v: number) => formatarValorLegenda(metrica, v));
-  const itens = faixas(valores, limites, cores)
+  const faixasEscalas = faixas(valores, limites, cores);
+  const itens = faixasEscalas
     .map((f) => {
       const a = fmt(f.min);
       const b = fmt(f.max);
@@ -275,11 +304,26 @@ function montarLegenda(
       return `<li><span class="cor" style="background:${f.cor}"></span>${texto}</li>`;
     })
     .join("");
-  el("legenda").innerHTML =
-    `<h2>${escapar(titulo)}</h2><ul>${itens}</ul>` +
+  const primeira = faixasEscalas[0];
+  const ultima = faixasEscalas[faixasEscalas.length - 1];
+  let extrema = "";
+  if (primeira && ultima) {
+    const a = fmt(primeira.min);
+    const b = fmt(ultima.max);
+    extrema = a === b ? a : `${a} – ${b}`;
+  }
+  const leg = el("legenda");
+  const expandida =
+    leg.querySelector(".legenda-toggle")?.getAttribute("aria-expanded") ===
+    "true";
+  leg.classList.toggle("legenda--recolhida", !expandida);
+  leg.innerHTML =
+    htmlCabecalhoLegenda(titulo, unidadeLegenda(metrica), extrema, expandida) +
+    `<div id="legenda-corpo" class="legenda-corpo"><ul>${itens}</ul>` +
     (opcoes.semDados
       ? `<ul class="legenda-sem-dados"><li><span class="cor" style="background:${COR_SEM_DADOS}"></span>Sem dados neste período</li></ul>`
       : "") +
+    `</div>` +
     `<div class="legenda-nota">${escapar(opcoes.nota ?? formatarMes(mes))}</div>`;
 }
 
@@ -306,11 +350,24 @@ function montarLegendaCrescimento(
     )
     .join("");
   void valores;
-  el("legenda").innerHTML =
-    `<h2>${escapar(titulo)}</h2><ul>${itens}</ul>` +
+  const extrema = `${f(lim[0]!)} – ${f(lim[lim.length - 1]!)}+`;
+  const leg = el("legenda");
+  const expandida =
+    leg.querySelector(".legenda-toggle")?.getAttribute("aria-expanded") ===
+    "true";
+  leg.classList.toggle("legenda--recolhida", !expandida);
+  leg.innerHTML =
+    htmlCabecalhoLegenda(
+      titulo,
+      unidadeLegenda("total", true),
+      extrema,
+      expandida,
+    ) +
+    `<div id="legenda-corpo" class="legenda-corpo"><ul>${itens}</ul>` +
     (semDados
       ? `<ul class="legenda-sem-dados"><li><span class="cor" style="background:${COR_SEM_DADOS}"></span>Sem dados neste período</li></ul>`
       : "") +
+    `</div>` +
     `<div class="legenda-nota">${escapar(nota)}</div>`;
 }
 
@@ -663,6 +720,8 @@ async function iniciar(): Promise<void> {
       municipios: dados.municipios,
       ufs: dados.meta.ufs,
     };
+    /** Query na chegada (antes de restaurar memória) — decide o banner de boas-vindas. */
+    const buscaNaChegada = window.location.search;
     let foco: Foco | null = lerFoco(
       window.location.search,
       dados.municipios,
@@ -671,6 +730,8 @@ async function iniciar(): Promise<void> {
     const selRecorte = el<HTMLSelectElement>("recorte");
     selRecorte.innerHTML = opcoesSeletor(dados.meta.ufs);
     const avisoFoco = el("foco-mapa");
+    const resumoMapaEl = el("resumo-mapa");
+    const onboardingMapaEl = el("onboarding-mapa");
     const linkVerRanking = el<HTMLAnchorElement>("ver-ranking");
     const semAnimacao = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -685,6 +746,40 @@ async function iniciar(): Promise<void> {
         dados.municipios,
       );
     };
+
+    /** Pílula com o que o mapa mostra + atalho para #/pesquisa. */
+    const sincronizarResumoContextual = () => {
+      const assunto =
+        selecao.tipo === "TOTAL" && !selecao.veiculo && !selecao.dimensao
+          ? "Frota total"
+          : camadaAtual.titulo;
+      const lugar = foco
+        ? descreverFoco(foco, dados.municipios, dados.meta.ufs).rotulo
+        : "Brasil";
+      const texto = textoResumoContextual({
+        assunto,
+        metrica: selecao.metrica,
+        lugar,
+        crescimento: periodo.modo === "crescimento",
+      });
+      atualizarResumoMapa(
+        resumoMapaEl,
+        texto,
+        hashPesquisaDoMapa(selecao, foco),
+      );
+    };
+
+    el("legenda").addEventListener("click", (ev) => {
+      const botao = (ev.target as Element | null)?.closest?.(".legenda-toggle");
+      if (!botao || !(botao instanceof HTMLElement)) return;
+      const leg = el("legenda");
+      const recolhida = leg.classList.toggle("legenda--recolhida");
+      botao.setAttribute("aria-expanded", recolhida ? "false" : "true");
+      botao.setAttribute(
+        "aria-label",
+        recolhida ? "Expandir legenda" : "Recolher legenda",
+      );
+    });
 
     const sincronizarFocoUI = () => {
       const temp = selRecorte.querySelector("option[data-municipio]");
@@ -982,6 +1077,7 @@ async function iniciar(): Promise<void> {
       mostrarFiltro();
       sincronizarPresets();
       sincronizarVerRanking();
+      sincronizarResumoContextual();
       sincronizarResumoFiltrosMobile();
       if (atualizarUrl) escreverUrlMapa();
     };
@@ -1521,6 +1617,23 @@ async function iniciar(): Promise<void> {
     // Enquadra o foco vindo da URL.
     if (foco) mostrarFoco(false);
     else sincronizarFocoUI();
+
+    if (deveMostrarOnboarding(buscaNaChegada)) {
+      montarOnboardingMapa({
+        raiz: onboardingMapaEl,
+        abrirBusca: () => {
+          const botao = document.querySelector<HTMLElement>(
+            "[data-busca-global]",
+          );
+          if (botao) {
+            botao.click();
+            return;
+          }
+          const campo = document.getElementById("busca");
+          if (campo instanceof HTMLElement) campo.focus();
+        },
+      });
+    }
 
     el<HTMLSelectElement>("tipo").addEventListener("change", (e) => {
       selecao = {
