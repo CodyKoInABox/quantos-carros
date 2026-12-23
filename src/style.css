@@ -7926,6 +7926,209 @@ input:disabled {
   margin: 0 0 0.55rem;
 }
 
+.pq-recentes {
+  margin: 0.35rem 0 0.65rem;
+  min-width: 0;
+}
+
+.pq-recentes-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.pq-recentes-titulo {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+}
+
+.pq-recentes-limpar {
+  min-height: 36px;
+}
+
+.pq-recentes-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.pq-recente-chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pq-comparar-bloco {
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--cor-borda);
+  min-width: 0;
+}
+
+.pq-comparar-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+}
+
+.pq-comparar-acoes .botao-mais {
+  margin-top: 0;
+  min-height: 44px;
+}
+
+.pq-comparativo {
+  margin: 1.1rem 0 0.85rem;
+  min-width: 0;
+}
+
+.pq-comparativo h3 {
+  margin: 0 0 0.55rem;
+  font-size: 1.05rem;
+}
+
+.pq-placar {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pq-placar-linha {
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  min-width: 0;
+}
+
+.pq-placar-criterio {
+  margin: 0 0 0.55rem;
+  font-size: 0.95rem;
+}
+
+.pq-placar-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.55rem 0.65rem;
+  align-items: center;
+}
+
+.pq-placar-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.pq-placar-lado:last-child {
+  text-align: end;
+  align-items: flex-end;
+}
+
+.pq-placar-local {
+  font-size: 0.82rem;
+  color: var(--cor-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.pq-placar-total {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.pq-placar-pct {
+  font-size: 0.8rem;
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.pq-placar-lider .pq-placar-total {
+  color: var(--cor-acento);
+}
+
+.pq-placar-delta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.25rem 0.4rem;
+  min-width: 4.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pq-placar-diff-abs {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.pq-placar-diff-rel {
+  font-size: 0.78rem;
+  color: var(--cor-texto-suave);
+}
+
+.pq-grafico {
+  margin: 1rem 0 0.85rem;
+  min-width: 0;
+}
+
+.pq-grafico h3 {
+  margin: 0 0 0.55rem;
+  font-size: 1.05rem;
+}
+
+.pq-grafico-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pq-grafico-svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  min-height: 8rem;
+}
+
+.pq-barra-fundo {
+  fill: var(--cor-superficie-2);
+}
+
+.pq-barra-valor {
+  fill: var(--cor-acento);
+  opacity: 0.72;
+}
+
+.pq-barra-destaque .pq-barra-valor {
+  opacity: 1;
+  fill: var(--cor-acento);
+}
+
+.pq-barra-rotulo,
+.pq-barra-qtd {
+  fill: var(--cor-texto);
+  font-size: 11px;
+  font-family: inherit;
+}
+
+.pq-barra-destaque .pq-barra-rotulo {
+  font-weight: 700;
+}
+
+.pq-barra-qtd {
+  fill: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (min-width: 720px) {
   .pq-controles {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
@@ -7940,6 +8143,37 @@ input:disabled {
 
   .pq-fieldset {
     padding: 0.65rem 0.7rem 0.75rem;
+  }
+
+  .pq-recentes-limpar,
+  .pq-recente-chip {
+    min-height: 44px;
+  }
+
+  .pq-placar-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  .pq-placar-lado:last-child {
+    text-align: start;
+    align-items: flex-start;
+  }
+
+  .pq-placar-delta {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    align-items: baseline;
+    padding: 0.15rem 0;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pq-barra-valor,
+  .pq-recente-chip {
+    transition: none !important;
   }
 }
 
@@ -8839,7 +9073,10 @@ input:disabled {
   .ev-cabecalho-acoes,
   .exc-vizinhas-acoes,
   [data-exc-sorteios],
-  .rodape .sep-acao {
+  .rodape .sep-acao,
+  .pq-recentes,
+  .pq-comparar-acoes,
+  .pq-comparar-bloco .pq-cidade-busca {
     display: none !important;
   }
 

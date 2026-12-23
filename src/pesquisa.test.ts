@@ -8,21 +8,28 @@ import {
   aplicarFiltrosParser,
   aplicarPresetPesquisa,
   buscaMapaDaPesquisa,
+  calcularComparativoPesquisa,
   calcularResultadoPesquisa,
   criteriosAtivos,
   csvResultadoPesquisa,
+  dadosGraficoPesquisa,
+  diffRelativa,
   frotaTipoNoLocal,
   frotaTotalNoLocal,
   hashPesquisa,
   lerAnoParam,
+  lerCompararParam,
   lerEstadoPesquisa,
   limparFiltrosPesquisa,
   nomeArquivoCsvPesquisa,
   quantidadeCriterios,
   removerCriterio,
+  rotuloConsultaPesquisa,
+  selecionarBarrasGrafico,
   serializarAno,
   somarAnosNaFaixa,
   totalDimNoLocal,
+  trocarLocaisPesquisa,
   type DadosPesquisaExtras,
   type EstadoPesquisa,
 } from "./pesquisa";
@@ -153,6 +160,7 @@ const extrasVazio: DadosPesquisaExtras = {
   metaDim: null,
   nacional: null,
   ufDim: null,
+  ufDimComparar: null,
   mapas: {},
   indice: null,
   arquivoMarca: null,
@@ -432,12 +440,14 @@ describe("presets", () => {
       ...ESTADO_PESQUISA_PADRAO,
       cor: "azul",
       tipo: "ONIBUS",
+      comparar: { tipo: "uf", uf: "MG" },
     };
     const p = PRESETS_PESQUISA.find((x) => x.id === "porsche-br")!;
     const e = aplicarPresetPesquisa(atual, p);
     expect(e.marca).toBe("porsche");
     expect(e.cor).toBeNull();
     expect(e.tipo).toBeNull();
+    expect(e.comparar).toEqual({ tipo: "uf", uf: "MG" });
   });
 });
 
@@ -452,5 +462,197 @@ describe("totais de frota no local", () => {
         "AUTOMOVEL",
       ),
     ).toBe(180);
+  });
+});
+
+describe("parâmetro comparar na URL", () => {
+  const ctx = { tipos, ufs, municipios };
+
+  it("serializa e lê comparar=uf:…", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      comparar: { tipo: "uf", uf: "MG" },
+      combustivel: "eletrico",
+    };
+    const h = hashPesquisa(e);
+    expect(h).toContain("local=uf%3Asp");
+    expect(h).toContain("comparar=uf%3Amg");
+    const lido = lerEstadoPesquisa(h, ctx);
+    expect(lido.local).toEqual({ tipo: "uf", uf: "SP" });
+    expect(lido.comparar).toEqual({ tipo: "uf", uf: "MG" });
+    expect(lido.combustivel).toBe("eletrico");
+  });
+
+  it("aceita comparar=brasil e ignora igual ao local", () => {
+    expect(lerCompararParam("brasil", { tipo: "uf", uf: "SP" }, ctx)).toEqual({
+      tipo: "brasil",
+    });
+    expect(lerCompararParam("uf:sp", { tipo: "uf", uf: "SP" }, ctx)).toBeNull();
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      comparar: { tipo: "uf", uf: "SP" },
+    };
+    expect(hashPesquisa(e)).not.toContain("comparar=");
+  });
+
+  it("troca A ↔ B e limpar filtros preserva comparar", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      comparar: { tipo: "regiao", slug: "sul" },
+      cor: "vermelha",
+    };
+    const trocado = trocarLocaisPesquisa(e);
+    expect(trocado.local).toEqual({ tipo: "regiao", slug: "sul" });
+    expect(trocado.comparar).toEqual({ tipo: "uf", uf: "SP" });
+    const limpo = limparFiltrosPesquisa(e);
+    expect(limpo.cor).toBeNull();
+    expect(limpo.comparar).toEqual({ tipo: "regiao", slug: "sul" });
+  });
+
+  it("links antigos sem comparar continuam válidos", () => {
+    const lido = lerEstadoPesquisa(
+      "#/pesquisa?local=uf%3Asp&cor=vermelha",
+      ctx,
+    );
+    expect(lido.comparar).toBeNull();
+    expect(lido.cor).toBe("vermelha");
+  });
+});
+
+describe("comparativo entre 2 locais", () => {
+  it("calcula totais, % e diferenças A−B", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      comparar: { tipo: "uf", uf: "MG" },
+      tipo: "AUTOMOVEL",
+    };
+    const cmp = calcularComparativoPesquisa(
+      e,
+      { meta, municipios, frota },
+      extrasVazio,
+    );
+    expect(cmp).not.toBeNull();
+    if (!cmp) return;
+    expect(cmp.linhas).toHaveLength(1);
+    const l = cmp.linhas[0]!;
+    expect(l.totalA).toBe(850);
+    expect(l.totalB).toBe(300);
+    expect(l.diffAbs).toBe(550);
+    expect(l.diffRel).toBeCloseTo((550 / 300) * 100, 5);
+    expect(l.pctA).toBeCloseTo((850 / 1400) * 100, 5);
+    expect(l.pctB).toBeCloseTo((300 / 500) * 100, 5);
+  });
+
+  it("com 2 critérios compara cada dimensão lado a lado", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      comparar: { tipo: "uf", uf: "PR" },
+      tipo: "AUTOMOVEL",
+      cor: "vermelha",
+    };
+    const cmp = calcularComparativoPesquisa(
+      e,
+      { meta, municipios, frota },
+      extrasDim,
+    );
+    expect(cmp?.multiplo).toBe(true);
+    expect(cmp?.linhas).toHaveLength(2);
+    expect(cmp?.linhas.map((x) => x.criterio.id)).toEqual(["tipo", "cor"]);
+  });
+
+  it("diffRelativa trata divisão por zero", () => {
+    expect(diffRelativa(10, 0)).toBeNull();
+    expect(diffRelativa(10, 5)).toBe(100);
+  });
+});
+
+describe("gráfico inline da pesquisa", () => {
+  it("gera barras de tipos com destaque no filtrado", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      tipo: "AUTOMOVEL",
+    };
+    const g = dadosGraficoPesquisa(e, { meta, municipios, frota }, extrasVazio);
+    expect(g).not.toBeNull();
+    if (!g) return;
+    expect(g.titulo).toMatch(/tipo/i);
+    expect(g.barras.some((b) => b.destacado && b.chave === "AUTOMOVEL")).toBe(
+      true,
+    );
+    expect(g.barras.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("gera distribuição por cor com destaque", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      cor: "vermelha",
+    };
+    const g = dadosGraficoPesquisa(e, { meta, municipios, frota }, extrasDim);
+    expect(g?.barras.find((b) => b.chave === "vermelha")?.destacado).toBe(true);
+    expect(g?.barras.find((b) => b.chave === "vermelha")?.valor).toBe(15);
+  });
+
+  it("gera distribuição por ano de fabricação", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      anoFab: { de: 2024, ate: 2025 },
+    };
+    const g = dadosGraficoPesquisa(e, { meta, municipios, frota }, extrasDim);
+    expect(g?.titulo).toMatch(/fabricação/i);
+    expect(g?.barras.filter((b) => b.destacado).map((b) => b.chave)).toEqual(
+      expect.arrayContaining(["2024", "2025"]),
+    );
+  });
+
+  it("selecionarBarrasGrafico prioriza destacados e limita", () => {
+    const barras = selecionarBarrasGrafico(
+      [
+        { chave: "a", rotulo: "A", valor: 1, destacado: true },
+        { chave: "b", rotulo: "B", valor: 100, destacado: false },
+        { chave: "c", rotulo: "C", valor: 50, destacado: false },
+        { chave: "d", rotulo: "D", valor: 0, destacado: false },
+      ],
+      2,
+    );
+    expect(barras).toHaveLength(2);
+    expect(barras.some((b) => b.chave === "a")).toBe(true);
+    expect(barras.some((b) => b.chave === "b")).toBe(true);
+  });
+
+  it("não gera gráfico em modo múltiplo", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      tipo: "AUTOMOVEL",
+      cor: "vermelha",
+    };
+    expect(
+      dadosGraficoPesquisa(e, { meta, municipios, frota }, extrasDim),
+    ).toBeNull();
+  });
+});
+
+describe("rótulo de consulta", () => {
+  it("monta rótulo legível com comparação", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      comparar: { tipo: "uf", uf: "MG" },
+      combustivel: "eletrico",
+    };
+    const r = rotuloConsultaPesquisa(e, {
+      tipos,
+      ufs,
+      municipios,
+      metaDim,
+    });
+    expect(r).toMatch(/Elétrico/);
+    expect(r).toMatch(/vs/);
+    expect(r).toMatch(/Minas/);
   });
 });

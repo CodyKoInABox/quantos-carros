@@ -39,6 +39,11 @@ export type LocalPesquisa =
 
 export interface EstadoPesquisa {
   local: LocalPesquisa;
+  /**
+   * Segundo local opcional para placar comparativo (`?comparar=`).
+   * Mesmos filtros; totais oficiais lado a lado (sem cruzar planilhas).
+   */
+  comparar: LocalPesquisa | null;
   /** Coluna SENATRAN (ex. "AUTOMOVEL"); null = sem filtro de tipo. */
   tipo: string | null;
   marca: string | null;
@@ -58,9 +63,12 @@ export interface EstadoPesquisa {
 
 export const MAX_BUSCA_PESQUISA = 120;
 export const TOP_N = 20;
+/** Barras máximas no gráfico inline da pesquisa. */
+export const MAX_BARRAS_GRAFICO = 12;
 
 export const ESTADO_PESQUISA_PADRAO: EstadoPesquisa = {
   local: { tipo: "brasil" },
+  comparar: null,
   tipo: null,
   marca: null,
   modelo: null,
@@ -190,6 +198,39 @@ export function lerLocalParam(
   return { tipo: "brasil" };
 }
 
+/** Compara dois locais (mesma chave canônica). */
+export function locaisIguais(a: LocalPesquisa, b: LocalPesquisa): boolean {
+  return serializarLocal(a) === serializarLocal(b);
+}
+
+/**
+ * Lê `?comparar=`; devolve null se ausente, inválido ou igual ao `local` principal.
+ * Aceita o mesmo formato de `?local=` (incl. atalho `brasil`).
+ */
+export function lerCompararParam(
+  bruto: string | null,
+  local: LocalPesquisa,
+  ctx: {
+    ufs: Record<string, string>;
+    municipios?: Municipios;
+  },
+): LocalPesquisa | null {
+  if (!bruto || !bruto.trim()) return null;
+  const s = bruto.trim().toLowerCase();
+  // `brasil` explícito (serializarLocal omite brasil → precisamos aceitar o token).
+  let segundo: LocalPesquisa;
+  if (s === "brasil" || s === "br") segundo = { tipo: "brasil" };
+  else segundo = lerLocalParam(bruto, ctx);
+  if (locaisIguais(segundo, local)) return null;
+  return segundo;
+}
+
+/** Troca o local principal com o de comparação (no-op se não houver segundo). */
+export function trocarLocaisPesquisa(e: EstadoPesquisa): EstadoPesquisa {
+  if (!e.comparar) return e;
+  return { ...e, local: e.comparar, comparar: e.local };
+}
+
 function colunaTipo(
   slugOuColuna: string | null,
   tipos: readonly { coluna: string; rotulo: string }[],
@@ -232,8 +273,10 @@ export function lerEstadoPesquisa(
     const v = (p.get(k) ?? "").toLowerCase();
     return v && SLUG_OK.test(v) ? v : null;
   };
+  const local = lerLocalParam(p.get("local"), ctx);
   return {
-    local: lerLocalParam(p.get("local"), ctx),
+    local,
+    comparar: lerCompararParam(p.get("comparar"), local, ctx),
     tipo,
     marca,
     modelo,
@@ -255,6 +298,10 @@ export function hashPesquisa(e: EstadoPesquisa): string {
   const p = new URLSearchParams();
   const local = serializarLocal(e.local);
   if (local) p.set("local", local);
+  if (e.comparar && !locaisIguais(e.comparar, e.local)) {
+    const cmp = serializarLocal(e.comparar);
+    p.set("comparar", cmp ?? "brasil");
+  }
   if (e.tipo && e.tipo !== "TOTAL") p.set("tipo", slugTipo(e.tipo));
   if (e.marca) p.set("marca", e.marca);
   if (e.marca && e.modelo) p.set("modelo", e.modelo);
@@ -462,6 +509,7 @@ export function aplicarPresetPesquisa(
     ...preset.estado,
     q: atual.q,
     comModelo: atual.comModelo,
+    comparar: atual.comparar,
   };
 }
 
@@ -660,6 +708,8 @@ export interface DadosPesquisaExtras {
   metaDim: MetaDim | null;
   nacional: NacionalDim | null;
   ufDim: UfDim | null;
+  /** Dimensões da UF do local de comparação (quando município em outra UF). */
+  ufDimComparar: UfDim | null;
   mapas: Partial<Record<string, MapaDim>>;
   indice: IndiceMM | null;
   arquivoMarca: ArquivoMarca | null;
@@ -1235,6 +1285,7 @@ export function limparFiltrosPesquisa(e: EstadoPesquisa): EstadoPesquisa {
   return {
     ...ESTADO_PESQUISA_PADRAO,
     local: e.local,
+    comparar: e.comparar,
     q: "",
   };
 }
@@ -1249,6 +1300,283 @@ export function opcoesDimensao(
 
 export function dimensoesComMapa(meta: MetaDim | null): readonly string[] {
   return meta?.mapa ?? [];
+}
+
+/** Linha do placar A ↔ B (mesmos filtros, totais oficiais por local). */
+export interface LinhaComparativoPesquisa {
+  criterio: CriterioAtivo;
+  totalA: number;
+  totalB: number;
+  pctA: number | null;
+  pctB: number | null;
+  /** A − B (absoluto). */
+  diffAbs: number;
+  /**
+   * Diferença relativa de A em relação a B: ((A − B) / B) × 100.
+   * Null se B = 0.
+   */
+  diffRel: number | null;
+}
+
+export interface ComparativoPesquisa {
+  localA: LocalPesquisa;
+  localB: LocalPesquisa;
+  linhas: LinhaComparativoPesquisa[];
+  /** True quando há 2+ critérios (planilhas distintas). */
+  multiplo: boolean;
+}
+
+/** Diferença relativa ((a − b) / b) × 100; null se b = 0. */
+export function diffRelativa(a: number, b: number): number | null {
+  if (b === 0) return null;
+  return ((a - b) / b) * 100;
+}
+
+/**
+ * Placar oficial entre dois locais com os mesmos filtros.
+ * Reusa {@link calcularResultadoPesquisa} por local — sem cruzar planilhas.
+ */
+export function calcularComparativoPesquisa(
+  e: EstadoPesquisa,
+  dados: Pick<Dados, "meta" | "municipios" | "frota">,
+  extras: DadosPesquisaExtras,
+): ComparativoPesquisa | null {
+  if (!e.comparar || locaisIguais(e.local, e.comparar)) return null;
+
+  const estadoA: EstadoPesquisa = { ...e, comparar: null };
+  const estadoB: EstadoPesquisa = {
+    ...e,
+    local: e.comparar,
+    comparar: null,
+  };
+  const extrasB: DadosPesquisaExtras = {
+    ...extras,
+    ufDim: extras.ufDimComparar ?? extras.ufDim,
+  };
+
+  const ra = calcularResultadoPesquisa(estadoA, dados, extras);
+  const rb = calcularResultadoPesquisa(estadoB, dados, extrasB);
+  if (ra.modo === "vazio" || rb.modo === "vazio") return null;
+
+  const kpisA = ra.modo === "unico" ? [ra.kpi] : ra.kpis;
+  const kpisB = rb.modo === "unico" ? [rb.kpi] : rb.kpis;
+  const linhas: LinhaComparativoPesquisa[] = [];
+  const n = Math.min(kpisA.length, kpisB.length);
+  for (let i = 0; i < n; i++) {
+    const a = kpisA[i]!;
+    const b = kpisB[i]!;
+    linhas.push({
+      criterio: a.criterio,
+      totalA: a.total,
+      totalB: b.total,
+      pctA: a.pct,
+      pctB: b.pct,
+      diffAbs: a.total - b.total,
+      diffRel: diffRelativa(a.total, b.total),
+    });
+  }
+  return {
+    localA: e.local,
+    localB: e.comparar,
+    linhas,
+    multiplo: linhas.length > 1,
+  };
+}
+
+/** Barra do gráfico inline (SVG/CSS). */
+export interface BarraGraficoPesquisa {
+  chave: string;
+  rotulo: string;
+  valor: number;
+  /** Categoria/faixa filtrada (destaque visual). */
+  destacado: boolean;
+}
+
+export interface DadosGraficoPesquisa {
+  titulo: string;
+  barras: BarraGraficoPesquisa[];
+}
+
+/** Totais decodificados de uma dimensão no escopo geográfico. */
+export function mapaDimNoLocal(
+  local: LocalPesquisa,
+  dim: string,
+  meta: MetaDim,
+  nacional: NacionalDim,
+  ufDim?: UfDim | null,
+): Map<string, number> | Map<number, number> | null {
+  const info = meta.dimensoes[dim];
+  if (!info) return null;
+  let bruto: Record<string, number[]> | undefined;
+  if (local.tipo === "brasil") bruto = nacional.brasil;
+  else if (local.tipo === "regiao") {
+    const nome = regiaoPorSlug(local.slug)?.nomeDim;
+    bruto = nome ? nacional.regioes[nome] : undefined;
+  } else if (local.tipo === "uf") bruto = nacional.ufs[local.uf];
+  else bruto = ufDim?.municipios[local.codigo];
+  return totaisDimDe(bruto, dim, meta);
+}
+
+/**
+ * Seleciona até `limite` barras: destaca as marcadas e completa com as
+ * maiores restantes (ordem decrescente de valor).
+ */
+export function selecionarBarrasGrafico(
+  todas: readonly BarraGraficoPesquisa[],
+  limite = MAX_BARRAS_GRAFICO,
+): BarraGraficoPesquisa[] {
+  const positivas = todas.filter((b) => b.valor > 0);
+  if (positivas.length === 0) return [];
+  const destacadas = positivas.filter((b) => b.destacado);
+  const outras = positivas
+    .filter((b) => !b.destacado)
+    .sort(
+      (a, b) => b.valor - a.valor || a.rotulo.localeCompare(b.rotulo, "pt-BR"),
+    );
+  const resto = Math.max(0, limite - destacadas.length);
+  const escolhidas = [...destacadas, ...outras.slice(0, resto)];
+  escolhidas.sort(
+    (a, b) => b.valor - a.valor || a.rotulo.localeCompare(b.rotulo, "pt-BR"),
+  );
+  return escolhidas.slice(0, limite);
+}
+
+/**
+ * Dados do gráfico inline: distribuição por ano ou top categorias da
+ * dimensão filtrada (1 critério). Null se não houver série útil.
+ */
+export function dadosGraficoPesquisa(
+  e: EstadoPesquisa,
+  dados: Pick<Dados, "meta" | "municipios" | "frota">,
+  extras: DadosPesquisaExtras,
+): DadosGraficoPesquisa | null {
+  const criterios = criteriosAtivos(e, {
+    tipos: dados.meta.tipos,
+    metaDim: extras.metaDim,
+    nomeMarca: extras.indice?.marcas.find((m) => m.slug === e.marca)?.nome,
+    nomeModelo: e.modelo
+      ? extras.indice?.modelos.find((m) => m.slug === e.modelo)?.nome
+      : null,
+  });
+  if (criterios.length !== 1) return null;
+  const c = criterios[0]!;
+
+  if (c.id === "tipo") {
+    const tipos = dados.meta.tipos.filter((t) => t.coluna !== "TOTAL");
+    const barras = selecionarBarrasGrafico(
+      tipos.map((t) => ({
+        chave: t.coluna,
+        rotulo: t.rotulo,
+        valor: frotaTipoNoLocal(
+          e.local,
+          dados.frota,
+          dados.municipios,
+          t.coluna,
+        ),
+        destacado: t.coluna === c.valor,
+      })),
+    );
+    return barras.length >= 2
+      ? { titulo: "Distribuição por tipo de veículo", barras }
+      : null;
+  }
+
+  if (c.id === "ano_fabricacao" || c.id === "ano_modelo") {
+    if (!extras.metaDim || !extras.nacional) return null;
+    const mapa = mapaDimNoLocal(
+      e.local,
+      c.id,
+      extras.metaDim,
+      extras.nacional,
+      extras.ufDim,
+    ) as Map<number, number> | null;
+    if (!mapa || mapa.size === 0) return null;
+    const faixa = lerAnoParam(c.valor);
+    if (faixa === null) return null;
+    const { de, ate } = anosDaFaixa(faixa);
+    const barras = selecionarBarrasGrafico(
+      [...mapa.entries()].map(([ano, valor]) => ({
+        chave: String(ano),
+        rotulo: String(ano),
+        valor,
+        destacado: ano >= de && ano <= ate,
+      })),
+    );
+    const titulo =
+      c.id === "ano_fabricacao"
+        ? "Distribuição por ano de fabricação"
+        : "Distribuição por ano do modelo";
+    return barras.length >= 2 ? { titulo, barras } : null;
+  }
+
+  if (
+    c.id === "cor" ||
+    c.id === "combustivel" ||
+    c.id === "potencia" ||
+    c.id === "especie" ||
+    c.id === "eixos" ||
+    c.id === "restricao"
+  ) {
+    if (!extras.metaDim || !extras.nacional) return null;
+    const mapa = mapaDimNoLocal(
+      e.local,
+      c.id,
+      extras.metaDim,
+      extras.nacional,
+      extras.ufDim,
+    ) as Map<string, number> | null;
+    if (!mapa || mapa.size === 0) return null;
+    const cats = extras.metaDim.dimensoes[c.id]?.categorias ?? [];
+    const barras = selecionarBarrasGrafico(
+      cats.map((cat) => ({
+        chave: cat.slug,
+        rotulo: cat.rotulo,
+        valor: mapa.get(cat.slug) ?? 0,
+        destacado: cat.slug === c.valor,
+      })),
+    );
+    const nomeDim = extras.metaDim.dimensoes[c.id]?.nome ?? c.id;
+    return barras.length >= 2
+      ? { titulo: "Distribuição por " + nomeDim.toLowerCase(), barras }
+      : null;
+  }
+
+  return null;
+}
+
+/**
+ * Rótulo legível em pt-BR para histórico/favoritos
+ * (ex.: "Elétrico · São Paulo (SP)").
+ */
+export function rotuloConsultaPesquisa(
+  e: EstadoPesquisa,
+  ctx: {
+    tipos: readonly { coluna: string; rotulo: string }[];
+    ufs: Record<string, string>;
+    municipios: Municipios;
+    metaDim?: MetaDim | null;
+    nomeMarca?: string | null;
+    nomeModelo?: string | null;
+  },
+): string {
+  const crits = criteriosAtivos(e, ctx);
+  const local = rotuloLocalPesquisa(e.local, ctx);
+  const dims = crits
+    .map((c) => {
+      const i = c.rotulo.indexOf(": ");
+      return i >= 0 ? c.rotulo.slice(i + 2) : c.rotulo;
+    })
+    .filter(Boolean);
+  let base =
+    dims.length && local !== "Brasil"
+      ? `${dims.slice(0, 2).join(" · ")} · ${local}`
+      : dims.length
+        ? dims.slice(0, 2).join(" · ")
+        : local;
+  if (e.comparar) {
+    base += " vs " + rotuloLocalPesquisa(e.comparar, ctx);
+  }
+  return base;
 }
 
 /** Helpers reexportados para a página. */
