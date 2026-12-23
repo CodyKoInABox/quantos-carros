@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   NOME_SEM_MODELO_INFORMADO,
@@ -311,6 +312,7 @@ describe("htmlBarraDescobertaDestaques", () => {
     expect(html).toContain("data-dst-me-surpreenda");
     expect(html).toContain("Me Surpreenda");
     expect(html).toContain("Outros sorteios");
+    expect(html).toContain("dst-descoberta-acoes");
     expect(html).toContain("data-dst-cidade-aleatoria");
     expect(html).toContain("Cidade aleatória");
     expect(html).toContain("data-dst-carro-exclusivo-aleatorio");
@@ -331,5 +333,25 @@ describe("htmlBarraDescobertaDestaques", () => {
     expect(html.indexOf("data-dst-me-surpreenda")).toBeLessThan(
       html.indexOf("data-dst-cidade-aleatoria"),
     );
+  });
+
+  it("CSS moderno cobre foco, dark, mobile 360px, motion e print", () => {
+    const css = readFileSync(
+      new URL("./destaques-ux-moderno.css", import.meta.url),
+      "utf8",
+    );
+    const fonte = readFileSync(
+      new URL("./destaques-descoberta.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./destaques-ux-moderno.css"');
+    expect(css).toContain(".dst-descoberta-btn");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(/@media print[\s\S]*?\.dst-descoberta/);
+    expect(css).toMatch(/min-height:\s*44px/);
+    expect(css).toContain("font-variant-numeric: tabular-nums");
   });
 });
