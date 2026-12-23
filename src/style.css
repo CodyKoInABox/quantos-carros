@@ -9193,6 +9193,35 @@ input:disabled {
   align-items: center;
 }
 
+/* Atalho Pesquisa → Mapa: tocável e legível em light/dark. */
+.pq-ver-mapa {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: var(--cor-link);
+}
+
+.pq-ver-mapa:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.pq-ver-mapa:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pq-ver-mapa {
+    transition: none;
+  }
+}
+
 .pq-resumo {
   margin: 0.5rem 0 1rem;
 }
@@ -10201,6 +10230,7 @@ input:disabled {
   .pq-controles,
   .pq-chips-ativos,
   .pq-acoes,
+  .pq-ver-mapa,
   .pq-voltar,
   #mapa-area,
   .info,

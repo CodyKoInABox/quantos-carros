@@ -34,13 +34,13 @@ import {
   ligarCartogramaUf,
   totalNacionalUf,
 } from "./mapa-uf-cartograma";
+import { htmlVerNoMapa, ponteMapaDaPesquisa } from "./ponte-mapa";
 import {
   NOTA_PLANILHAS_SEPARADAS,
   PRESETS_PESQUISA,
   TOP_N,
   aplicarFiltrosParser,
   aplicarPresetPesquisa,
-  buscaMapaDaPesquisa,
   calcularComparativoPesquisa,
   calcularResultadoPesquisa,
   chipsFiltrosAtivos,
@@ -896,13 +896,12 @@ function htmlResultado(
     );
   }
 
-  const mapaBusca = buscaMapaDaPesquisa(e, crits);
-  const linkMapa =
-    mapaBusca !== null
-      ? '<a class="botao-mais" href="' +
-        esc(window.location.pathname + mapaBusca) +
-        '">Ver no mapa</a>'
-      : "";
+  const ponte = ponteMapaDaPesquisa(e, crits, { rotuloLocal: localTxt });
+  const linkMapa = htmlVerNoMapa(
+    ponte,
+    window.location.pathname + ponte.busca,
+    "botao-mais pq-ver-mapa",
+  );
 
   let linkDetalhe = "";
   if (crits.length === 1 && crits[0]!.id === "marca" && e.marca) {
@@ -938,8 +937,7 @@ function htmlResultado(
     botaoCartaoImagem("botao-mais cartao-imagem") +
     " " +
     linkMapa +
-    (linkMapa && linkDetalhe ? " " : "") +
-    linkDetalhe +
+    (linkDetalhe ? " " + linkDetalhe : "") +
     "</div>";
 
   const blocoCmp = comparativo ? htmlComparativo(comparativo, dados) : "";

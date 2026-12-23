@@ -73,7 +73,11 @@ import type {
   PorteMunicipio,
   ResultadoRanking,
 } from "./ranking-municipios";
-import { buscaMapaDoRankingMunicipios } from "./ranking-para-mapa";
+import {
+  buscaMapaDoRankingMunicipios,
+  htmlVerNoMapa,
+  ponteMapaDoRankingMunicipios,
+} from "./ponte-mapa";
 import { ordenarTipos } from "./selecao";
 import type { Tipo } from "./selecao";
 import {
@@ -564,11 +568,11 @@ function tabela(
 }
 
 function linkVerNoMapaMunicipios(e: EstadoRankingMunicipios): string {
-  const href = window.location.pathname + buscaMapaDoRankingMunicipios(e);
-  return (
-    '<a class="cmp-link-cidade rm-ver-mapa" href="' +
-    esc(href) +
-    '">Ver no mapa</a>'
+  const ponte = ponteMapaDoRankingMunicipios(e);
+  return htmlVerNoMapa(
+    ponte,
+    window.location.pathname + ponte.busca,
+    "cmp-link-cidade rm-ver-mapa",
   );
 }
 

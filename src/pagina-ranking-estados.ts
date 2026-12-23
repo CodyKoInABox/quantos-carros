@@ -62,7 +62,11 @@ import type {
   LinhaRankingEstado,
   ResultadoRankingEstados,
 } from "./ranking-estados";
-import { buscaMapaDoRankingEstados } from "./ranking-para-mapa";
+import {
+  buscaMapaDoRankingEstados,
+  htmlVerNoMapa,
+  ponteMapaDoRankingEstados,
+} from "./ponte-mapa";
 import {
   botaoEstadoAleatorio,
   sortearEstadoAleatorio,
@@ -459,11 +463,11 @@ function tabela(
 }
 
 function linkVerNoMapaEstados(e: EstadoRankingEstados): string {
-  const href = window.location.pathname + buscaMapaDoRankingEstados(e);
-  return (
-    '<a class="cmp-link-cidade rm-ver-mapa" href="' +
-    esc(href) +
-    '">Ver no mapa</a>'
+  const ponte = ponteMapaDoRankingEstados(e);
+  return htmlVerNoMapa(
+    ponte,
+    window.location.pathname + ponte.busca,
+    "cmp-link-cidade rm-ver-mapa",
   );
 }
 

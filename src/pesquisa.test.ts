@@ -546,7 +546,7 @@ describe("CSV e mapa", () => {
     expect(csv).toContain("Nenhum critério");
   });
 
-  it("buscaMapaDaPesquisa para cor e tipo", () => {
+  it("buscaMapaDaPesquisa para cor, tipo e fallback de ano", () => {
     const eCor: EstadoPesquisa = {
       ...ESTADO_PESQUISA_PADRAO,
       local: { tipo: "uf", uf: "SP" },
@@ -560,11 +560,13 @@ describe("CSV e mapa", () => {
 
     const eAno: EstadoPesquisa = {
       ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "regiao", slug: "sul" },
       anoFab: 2025,
     };
+    // Anos não têm camada: mantém só o recorte geográfico.
     expect(
       buscaMapaDaPesquisa(eAno, criteriosAtivos(eAno, { tipos, metaDim })),
-    ).toBeNull();
+    ).toBe("?regiao=sul");
   });
 });
 

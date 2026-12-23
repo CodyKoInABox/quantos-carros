@@ -216,15 +216,19 @@ describe("páginas geográficas e rankings ligam tipos/mapa", () => {
     );
   });
 
-  it("Rankings usam buscaMapaDoRanking*", () => {
+  it("Rankings usam ponte-mapa (buscaMapaDoRanking*)", () => {
+    expect(lerSrc("pagina-ranking-municipios.ts")).toContain("ponte-mapa");
     expect(lerSrc("pagina-ranking-municipios.ts")).toContain(
       "buscaMapaDoRankingMunicipios",
     );
-    expect(lerSrc("pagina-ranking-municipios.ts")).toContain("Ver no mapa");
+    expect(lerSrc("pagina-ranking-municipios.ts")).toContain("htmlVerNoMapa");
+    expect(lerSrc("pagina-ranking-municipios.ts")).toContain("rm-ver-mapa");
+    expect(lerSrc("pagina-ranking-estados.ts")).toContain("ponte-mapa");
     expect(lerSrc("pagina-ranking-estados.ts")).toContain(
       "buscaMapaDoRankingEstados",
     );
-    expect(lerSrc("pagina-ranking-estados.ts")).toContain("Ver no mapa");
+    expect(lerSrc("pagina-ranking-estados.ts")).toContain("htmlVerNoMapa");
+    expect(lerSrc("pagina-ranking-estados.ts")).toContain("rm-ver-mapa");
   });
 
   it("Mapa usa hashRankingDoMapa no atalho Ver ranking", () => {
