@@ -104,6 +104,7 @@ import {
   temRegioesParaDueloBrasil,
   textoContagemEstadosBrasil,
 } from "./brasil";
+import { calcularRetratoBrasil, htmlRetratoBrasil } from "./brasil-retrato";
 import type {
   CardRegiaoBrasil,
   ColunaOrdemMmBr,
@@ -300,6 +301,7 @@ function secaoVisaoGeralBrasil(dados: Dados): string {
     ) +
     cartao("Estados", formatarInteiro(estados), `${estados - 1} + DF`) +
     `</dl>` +
+    htmlRetratoBrasil(calcularRetratoBrasil(dados)) +
     `<div class="lug-resumo-texto" data-resumo><h3 class="lug-resumo-titulo">Em resumo</h3><ul class="destaques">${frasesBrasil(
       dados,
       null,
