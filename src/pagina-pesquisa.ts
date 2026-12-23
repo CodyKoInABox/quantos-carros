@@ -8,7 +8,6 @@ import { botaoCopiarLink } from "./copiar-link";
 import { compartilharRota, podeCompartilharNativo } from "./compartilhar";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { criarBotaoFavorito, itemFavoritoPesquisa } from "./favoritos";
-import { baixarCsv } from "./csv";
 import type { Dados } from "./dados";
 import {
   carregarMetaDim,
@@ -52,14 +51,12 @@ import {
   calcularResultadoPesquisa,
   chipsFiltrosAtivos,
   criteriosAtivos,
-  csvResultadoPesquisa,
   dadosGraficoPesquisa,
   hashPesquisa,
   lerAnoParam,
   lerEstadoPesquisa,
   limparFiltrosPesquisa,
   locaisIguais,
-  nomeArquivoCsvPesquisa,
   opcoesDimensao,
   quantidadeCriterios,
   removerChipFiltro,
@@ -80,10 +77,16 @@ import {
   type TotaisUfCartogramaPesquisa,
 } from "./pesquisa";
 import {
-  adicionarPesquisaRecente,
-  lerPesquisaRecentes,
-  limparPesquisaRecentes,
-} from "./pesquisa-recentes";
+  baixarCsvPesquisa,
+  botaoExportarCsvPesquisa,
+  podeExportarCsvPesquisa,
+} from "./pesquisa-csv";
+import {
+  adicionarPesquisaHistorico,
+  lerPesquisaHistorico,
+  limparPesquisaHistorico,
+  removerPesquisaHistorico,
+} from "./pesquisa-historico";
 import {
   gerarSugestoesPesquisa,
   type CtxRotulosSugestao,
@@ -723,24 +726,33 @@ function diffAbsTxt(v: number): string {
   return sinal + formatarInteiro(Math.abs(v));
 }
 
-function htmlRecentes(): string {
-  const itens = lerPesquisaRecentes();
+function htmlHistoricoBuscas(): string {
+  const itens = lerPesquisaHistorico();
   if (itens.length === 0) return "";
   return (
-    '<div class="pq-recentes" data-pq-recentes>' +
+    '<div class="pq-recentes" data-pq-historico aria-label="Buscas recentes">' +
     '<div class="pq-recentes-cabecalho">' +
-    '<span class="pq-recentes-titulo">Pesquisas recentes</span>' +
-    '<button type="button" class="filtro-limpar pq-recentes-limpar" data-pq-limpar-recentes>Limpar</button>' +
+    '<span class="pq-recentes-titulo">Buscas recentes</span>' +
+    '<button type="button" class="filtro-limpar pq-recentes-limpar" data-pq-limpar-historico>Limpar histórico</button>' +
     "</div>" +
     '<div class="pq-recentes-lista" role="list">' +
     itens
       .map(
         (it) =>
-          '<a class="preset-chip pq-recente-chip" role="listitem" href="' +
+          '<div class="pq-recente-item" role="listitem">' +
+          '<a class="pq-recente-chip" href="' +
           esc(it.href) +
+          '" title="' +
+          esc(it.rotulo) +
           '">' +
           esc(it.rotulo) +
-          "</a>",
+          "</a>" +
+          '<button type="button" class="pq-recente-remover" data-pq-remover-historico="' +
+          esc(it.href) +
+          '" aria-label="Remover ' +
+          esc(it.rotulo) +
+          ' do histórico"><span aria-hidden="true">×</span></button>' +
+          "</div>",
       )
       .join("") +
     "</div></div>"
@@ -1038,11 +1050,18 @@ function htmlResultado(
       " "
     : "";
 
+  const botaoCsv = podeExportarCsvPesquisa(resultado, comparativo)
+    ? botaoExportarCsvPesquisa({
+        ariaLabel:
+          "Exportar CSV do resultado da pesquisa (lista ou ranking visível)",
+      }) + " "
+    : "";
+
   const acoes =
     '<div class="pq-acoes acoes-pagina">' +
     botaoFav +
     `<button type="button" class="botao-mais" data-pq-copiar-consulta>${podeCompartilharNativo() ? "Compartilhar consulta" : "Copiar link da consulta"}</button> ` +
-    '<button type="button" class="botao-mais" data-pq-csv>Exportar CSV</button> ' +
+    botaoCsv +
     botaoCartaoImagem("botao-mais cartao-imagem") +
     " " +
     linkMapa +
@@ -1239,12 +1258,28 @@ function ligarControles(
     });
 
   container
-    .querySelector("[data-pq-limpar-recentes]")
+    .querySelector("[data-pq-limpar-historico]")
     ?.addEventListener("click", () => {
-      limparPesquisaRecentes();
-      const bloco = container.querySelector("[data-pq-recentes]");
+      limparPesquisaHistorico();
+      const bloco = container.querySelector("[data-pq-historico]");
       bloco?.remove();
     });
+
+  for (const btn of container.querySelectorAll("[data-pq-remover-historico]")) {
+    btn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const href =
+        (btn as HTMLElement).getAttribute("data-pq-remover-historico") ?? "";
+      if (!href) return;
+      const next = removerPesquisaHistorico(href);
+      const item = btn.closest(".pq-recente-item");
+      item?.remove();
+      if (next.length === 0) {
+        container.querySelector("[data-pq-historico]")?.remove();
+      }
+    });
+  }
 
   for (const btn of container.querySelectorAll("[data-pq-remover]")) {
     btn.addEventListener("click", () => {
@@ -1373,13 +1408,11 @@ function ligarControles(
           municipios: dados.municipios,
         })
       : null;
-    baixarCsv(
-      nomeArquivoCsvPesquisa(e),
-      csvResultadoPesquisa(e, resultado, rotulo, {
-        comparativo,
-        rotuloComparar: rotuloB,
-      }),
-    );
+    baixarCsvPesquisa(e, resultado, rotulo, {
+      comparativo,
+      rotuloComparar: rotuloB,
+      mes: dados.frota.mes,
+    });
   });
 
   if (resultado.modo !== "vazio") {
@@ -1707,7 +1740,7 @@ export async function renderizarPesquisa(
   });
   const hrefConsulta = hashPesquisa(e);
   if (critsSeo.length > 0 || e.local.tipo !== "brasil" || e.comparar) {
-    adicionarPesquisaRecente({
+    adicionarPesquisaHistorico({
       rotulo: rotuloConsultaPesquisa(e, {
         tipos: dados.meta.tipos,
         ufs: dados.meta.ufs,
@@ -1760,6 +1793,7 @@ export async function renderizarPesquisa(
     "</div>" +
     '<button type="button" class="botao-mais" data-pq-aplicar-busca>Buscar</button>' +
     "</div>" +
+    htmlHistoricoBuscas() +
     htmlGaleriaExemplosPesquisa(e, {
       ctx: {
         tipos: dados.meta.tipos,
@@ -1768,7 +1802,6 @@ export async function renderizarPesquisa(
       },
       catalogo: catalogoComMunicipios(dados, extras.indice),
     }) +
-    htmlRecentes() +
     chipsPresets(e) +
     chipsCriteriosHtml(e, dados, extras.metaDim, extras.indice) +
     controles(dados, e, extras.metaDim, extras.indice) +

@@ -19,7 +19,12 @@ import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoComparacaoTerritorial } from "./copiar-resumo-paginas";
-import { baixarCsv, botaoBaixarCsv } from "./csv";
+import { baixarCsv } from "./csv";
+import {
+  botaoExportarCsvComparacao,
+  htmlEmResumoComparacao,
+  itensComparacaoMunicipios,
+} from "./comparar-resumo-csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
@@ -1111,8 +1116,15 @@ export function renderizarComparador(
   const atalhoEstados = htmlAtalhoEscalonamento(
     linkCompararEstadosDosMunicipios(cs),
   );
+  const botaoCsv =
+    cs.length >= 2
+      ? botaoExportarCsvComparacao({
+          ariaLabel:
+            "Exportar CSV da tabela comparativa de municípios (indicadores lado a lado)",
+        })
+      : "";
   const voltar =
-    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cs.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""}${cs.length === 2 ? " · " + botaoCartaoImagem("copiar-link cartao-imagem") : ""} · ${botaoImprimir()}` +
+    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cs.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoCsv + " · " + botaoBaixarCartao() : ""}${cs.length === 2 ? " · " + botaoCartaoImagem("copiar-link cartao-imagem") : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
     (botaoInverter ? ` · ${botaoInverter}` : "") +
     (atalhoEstados ? ` · ${atalhoEstados}` : "") +
@@ -1130,7 +1142,9 @@ export function renderizarComparador(
     htmlFavoritasComparar(dados, codigos) +
     exemplos(dados, cs);
   if (cs.length >= 2) {
+    const itensResumo = itensComparacaoMunicipios(dados, codigos);
     html +=
+      htmlEmResumoComparacao(itensResumo) +
       placarMunicipios(dados, cs) +
       secaoResumo(dados, cs) +
       secaoTipos(dados, cs) +

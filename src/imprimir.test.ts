@@ -214,6 +214,8 @@ describe("@media print (chrome e so-impressao)", () => {
       ".lista-controles",
       ".lug-mun-controles",
       ".rmm-busca",
+      ".rf-chips",
+      ".rf-busca-wrap",
     ]) {
       expect(impressao, sel).toContain(sel);
     }

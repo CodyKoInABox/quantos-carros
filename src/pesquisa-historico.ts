@@ -1,0 +1,132 @@
+/**
+ * Histórico local de buscas recentes em `#/pesquisa` (localStorage).
+ * Guarda as últimas consultas executadas; erros (modo privado, cota, JSON
+ * inválido) são ignorados com try/catch.
+ */
+
+export const CHAVE_PESQUISA_HISTORICO = "qc-pesquisa-historico";
+/** Chave usada pela implementação anterior (`pesquisa-recentes`). */
+const CHAVE_LEGADA = "qc-pesquisa-recentes";
+export const MAX_PESQUISA_HISTORICO = 6;
+
+export interface ItemPesquisaHistorico {
+  /** Rótulo legível em pt-BR (texto livre ou filtros resumidos). */
+  rotulo: string;
+  /** Hash completa `#/pesquisa?…`. */
+  href: string;
+}
+
+type Armazem = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+function armazemPadrao(): Armazem | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function itemValido(v: unknown): v is ItemPesquisaHistorico {
+  if (!v || typeof v !== "object") return false;
+  const x = v as Record<string, unknown>;
+  return (
+    typeof x.rotulo === "string" &&
+    x.rotulo.trim().length > 0 &&
+    typeof x.href === "string" &&
+    x.href.startsWith("#/pesquisa")
+  );
+}
+
+function parseLista(raw: string | null | undefined): ItemPesquisaHistorico[] {
+  if (!raw) return [];
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) return [];
+  const out: ItemPesquisaHistorico[] = [];
+  const vistos = new Set<string>();
+  for (const it of parsed) {
+    if (!itemValido(it) || vistos.has(it.href)) continue;
+    vistos.add(it.href);
+    out.push({ rotulo: it.rotulo.trim(), href: it.href });
+    if (out.length >= MAX_PESQUISA_HISTORICO) break;
+  }
+  return out;
+}
+
+function gravar(lista: ItemPesquisaHistorico[], armazem: Armazem | null): void {
+  try {
+    armazem?.setItem(CHAVE_PESQUISA_HISTORICO, JSON.stringify(lista));
+    // Remove a chave legada após migrar/gravar na nova.
+    try {
+      armazem?.removeItem(CHAVE_LEGADA);
+    } catch {
+      /* ignore */
+    }
+  } catch {
+    // cota cheia, modo privado etc.
+  }
+}
+
+/** Lê o histórico; [] se vazio, corrompido ou armazenamento indisponível. */
+export function lerPesquisaHistorico(
+  armazem: Armazem | null = armazemPadrao(),
+): ItemPesquisaHistorico[] {
+  try {
+    const atual = parseLista(armazem?.getItem(CHAVE_PESQUISA_HISTORICO));
+    if (atual.length > 0) return atual;
+    const legado = parseLista(armazem?.getItem(CHAVE_LEGADA));
+    if (legado.length === 0) return [];
+    gravar(legado, armazem);
+    return legado;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Insere no topo, deduplica por `href` e limita a {@link MAX_PESQUISA_HISTORICO}.
+ * Ignora `#/pesquisa` sem critérios (só a página vazia).
+ */
+export function adicionarPesquisaHistorico(
+  item: ItemPesquisaHistorico,
+  armazem: Armazem | null = armazemPadrao(),
+): ItemPesquisaHistorico[] {
+  if (!itemValido(item)) return lerPesquisaHistorico(armazem);
+  if (item.href === "#/pesquisa" || item.href === "#/pesquisa/") {
+    return lerPesquisaHistorico(armazem);
+  }
+  const limpo: ItemPesquisaHistorico = {
+    rotulo: item.rotulo.trim(),
+    href: item.href,
+  };
+  const next = [
+    limpo,
+    ...lerPesquisaHistorico(armazem).filter((r) => r.href !== limpo.href),
+  ].slice(0, MAX_PESQUISA_HISTORICO);
+  gravar(next, armazem);
+  return next;
+}
+
+/**
+ * Remove um item pelo `href`. Devolve a lista resultante.
+ * No-op se o href não existir ou o armazenamento falhar.
+ */
+export function removerPesquisaHistorico(
+  href: string,
+  armazem: Armazem | null = armazemPadrao(),
+): ItemPesquisaHistorico[] {
+  const next = lerPesquisaHistorico(armazem).filter((r) => r.href !== href);
+  gravar(next, armazem);
+  return next;
+}
+
+/** Apaga todo o histórico de buscas recentes. */
+export function limparPesquisaHistorico(
+  armazem: Armazem | null = armazemPadrao(),
+): void {
+  try {
+    armazem?.removeItem(CHAVE_PESQUISA_HISTORICO);
+    armazem?.removeItem(CHAVE_LEGADA);
+  } catch {
+    // ignore
+  }
+}

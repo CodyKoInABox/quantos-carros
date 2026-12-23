@@ -64,6 +64,7 @@ describe("foco ao trocar de rota (main.ts)", () => {
       /chavePaginaAnterior !== null &&\s*chavePagina !== chavePaginaAnterior/,
     );
     expect(main).toContain("conteudoPrincipal.focus({ preventScroll: true });");
+    expect(main).toContain("anunciarTituloRota(metaPorRota(rota).titulo)");
     expect(main).toContain("chavePaginaAnterior = chavePagina;");
   });
 

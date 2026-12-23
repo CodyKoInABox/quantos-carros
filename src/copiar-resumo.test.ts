@@ -8,6 +8,8 @@ import {
   type ItemResumoFavorita,
 } from "./copiar-resumo";
 import {
+  TEXTO_FONTE_RESUMO,
+  fecharResumoComFonte,
   resumoTextoBrasil,
   resumoTextoComparacaoFrota,
   resumoTextoComparacaoTerritorial,
@@ -92,8 +94,23 @@ describe("resumoTextoBrasil", () => {
   });
 });
 
+describe("fecharResumoComFonte", () => {
+  it("junta fatos, fonte SENATRAN/IBGE e URL sem linha em branco", () => {
+    const texto = fecharResumoComFonte(
+      ["Campinas (SP) — 1.000 veículos"],
+      "https://exemplo.test/#/municipio/3509502",
+    );
+    expect(texto).toBe(
+      "Campinas (SP) — 1.000 veículos\n" +
+        `${TEXTO_FONTE_RESUMO}\n` +
+        "https://exemplo.test/#/municipio/3509502",
+    );
+    expect(TEXTO_FONTE_RESUMO).toBe("Fonte: SENATRAN/IBGE — Quantos Carros");
+  });
+});
+
 describe("resumoTextoTerritorio", () => {
-  it("monta resumo de estado com UF, % do Brasil e ranking", () => {
+  it("monta resumo enxuto de estado com frota, taxa, municípios e fonte", () => {
     const texto = resumoTextoTerritorio({
       tipo: "estado",
       nome: "São Paulo",
@@ -108,18 +125,17 @@ describe("resumoTextoTerritorio", () => {
       url: "https://exemplo.test/#/estado/SP",
     });
     expect(texto).toContain(
-      "São Paulo (SP) — Frota de veículos (outubro de 2026)",
+      "São Paulo (SP) — 31.234.567 veículos · 812 por 1.000 hab. · 645 municípios",
     );
-    expect(texto).toContain("31.234.567 veículos");
-    expect(texto).toContain("27,1% do Brasil");
-    expect(texto).toContain("1º de 27 estados");
-    expect(texto).toContain("812 veículos por 1.000 hab.");
-    expect(texto).toContain("População: 46.000.000");
-    expect(texto).toContain("645 municípios");
+    expect(texto).not.toContain("% do Brasil");
+    expect(texto).not.toContain("º de");
+    expect(texto).not.toContain("População:");
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
     expect(texto.endsWith("https://exemplo.test/#/estado/SP")).toBe(true);
+    expect(texto.split("\n")).toHaveLength(3);
   });
 
-  it("monta resumo de região sem ranking nem população", () => {
+  it("monta resumo enxuto de região sem taxa", () => {
     const texto = resumoTextoTerritorio({
       tipo: "regiao",
       nome: "Sudeste",
@@ -133,18 +149,14 @@ describe("resumoTextoTerritorio", () => {
       url: "https://exemplo.test/#/regiao/sudeste",
     });
     expect(texto).toContain(
-      "Região Sudeste — Frota de veículos (outubro de 2026)",
+      "Região Sudeste — 50.000.000 veículos · 1.668 municípios",
     );
-    expect(texto).toContain("50.000.000 veículos");
-    expect(texto).toContain("43,5% do Brasil");
-    expect(texto).not.toContain("º de");
     expect(texto).not.toContain("por 1.000");
-    expect(texto).not.toContain("População:");
-    expect(texto).toContain("1.668 municípios");
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
     expect(texto).toContain("https://exemplo.test/#/regiao/sudeste");
   });
 
-  it("usa 'regiões' no ranking de região", () => {
+  it("usa singular em município único", () => {
     const texto = resumoTextoTerritorio({
       tipo: "regiao",
       nome: "Sul",
@@ -157,63 +169,61 @@ describe("resumoTextoTerritorio", () => {
       municipios: 1,
       url: "https://x/#/regiao/sul",
     });
-    expect(texto).toContain("3º de 5 regiões");
-    expect(texto).toContain("40,5 veículos por 1.000 hab.");
+    expect(texto).toContain(
+      "Região Sul — 100 veículos · 40,5 por 1.000 hab. · 1 município",
+    );
+    expect(texto).not.toContain("1 municípios");
   });
 });
 
 describe("resumoTextoMunicipio", () => {
-  it("monta resumo com frota, taxa, rankings e população", () => {
+  it("monta resumo enxuto com frota, taxa, tipo líder e fonte", () => {
     const texto = resumoTextoMunicipio({
       nome: "Campinas",
       uf: "SP",
       mes: "2026-10",
       total: 890123,
       porMil: 712.4,
+      tipoLider: "Automóvel",
       posicaoBrasil: { posicao: 12, de: 5570 },
       posicaoEstado: { posicao: 3, de: 645 },
       populacao: 1213792,
       url: "https://exemplo.test/#/municipio/3509502-campinas",
     });
     expect(texto).toContain(
-      "Campinas (SP) — Frota de veículos (outubro de 2026)",
+      "Campinas (SP) — 890.123 veículos · 712 por 1.000 hab. · Tipo líder: Automóvel",
     );
-    expect(texto).toContain("890.123 veículos");
-    expect(texto).toContain("712 por 1.000 hab.");
-    expect(texto).toContain("12º de 5.570 no Brasil");
-    expect(texto).toContain("3º de 645 em SP");
-    expect(texto).toContain("População IBGE: 1.213.792");
+    expect(texto).not.toContain("º de");
+    expect(texto).not.toContain("População IBGE");
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
     expect(
       texto.endsWith("https://exemplo.test/#/municipio/3509502-campinas"),
     ).toBe(true);
-    const linhas = texto.split("\n");
-    expect(linhas.length).toBeGreaterThanOrEqual(4);
-    expect(linhas.length).toBeLessThanOrEqual(6);
+    expect(texto.split("\n")).toHaveLength(3);
   });
 
-  it("omite taxa, ranking e população quando não há dados", () => {
+  it("omite taxa e tipo líder quando não há dados", () => {
     const texto = resumoTextoMunicipio({
       nome: "Ilha",
       uf: "RR",
       mes: "2026-01",
       total: 42,
       porMil: null,
-      posicaoBrasil: null,
-      posicaoEstado: null,
-      populacao: 0,
+      tipoLider: null,
       url: "https://exemplo.test/#/municipio/1400000-ilha",
     });
-    expect(texto).toContain("Ilha (RR) — Frota de veículos (janeiro de 2026)");
-    expect(texto).toContain("42 veículos");
+    expect(texto).toBe(
+      "Ilha (RR) — 42 veículos\n" +
+        `${TEXTO_FONTE_RESUMO}\n` +
+        "https://exemplo.test/#/municipio/1400000-ilha",
+    );
     expect(texto).not.toContain("por 1.000");
-    expect(texto).not.toContain("º de");
-    expect(texto).not.toContain("População IBGE");
-    expect(texto).toContain("https://exemplo.test/#/municipio/1400000-ilha");
+    expect(texto).not.toContain("Tipo líder");
   });
 });
 
 describe("resumoTextoMarca", () => {
-  it("monta resumo completo sem ?com_modelo=1", () => {
+  it("monta resumo enxuto com total, modelos, UF líder e fonte", () => {
     const texto = resumoTextoMarca({
       nome: "Volkswagen",
       mes: "2026-10",
@@ -224,23 +234,21 @@ describe("resumoTextoMarca", () => {
       municipios: 5400,
       idadeMedia: 12.3,
       pctImportados: 2.1,
+      ufLider: "sp",
       comModelo: false,
       url: "https://exemplo.test/#/marca/volkswagen",
     });
-    expect(texto).toContain("Volkswagen — Frota no Brasil (outubro de 2026)");
-    expect(texto).not.toContain("só com modelo informado");
-    expect(texto).toContain("12.345.678 veículos");
-    expect(texto).toContain("10,5% da frota nacional");
-    expect(texto).toContain("1º de 320 marcas");
-    expect(texto).toContain("245 modelos · em 5.400 municípios");
-    expect(texto).toContain("Idade média: 12,3 anos");
-    expect(texto).toContain("2,1% importados");
+    expect(texto).toContain(
+      "Volkswagen — 12.345.678 registrados · 245 modelos · UF líder: SP",
+    );
+    expect(texto).not.toContain("só com modelo");
+    expect(texto).not.toContain("% da frota");
+    expect(texto).not.toContain("Idade média");
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
     expect(texto.endsWith("https://exemplo.test/#/marca/volkswagen")).toBe(
       true,
     );
-    const linhas = texto.split("\n");
-    expect(linhas.length).toBeGreaterThanOrEqual(4);
-    expect(linhas.length).toBeLessThanOrEqual(6);
+    expect(texto.split("\n")).toHaveLength(3);
   });
 
   it("indica quando ?com_modelo=1 está ativo", () => {
@@ -248,45 +256,32 @@ describe("resumoTextoMarca", () => {
       nome: "Fiat",
       mes: "2026-10",
       total: 9000000,
-      pctBrasil: 8.2,
-      posicaoRanking: { posicao: 2, de: 320 },
       modelos: 180,
       municipios: 5000,
-      idadeMedia: 11,
-      pctImportados: null,
+      ufLider: "MG",
       comModelo: true,
       url: "https://exemplo.test/#/marca/fiat?com_modelo=1",
     });
     expect(texto).toContain(
-      "Fiat — Frota no Brasil (outubro de 2026, só com modelo informado)",
+      "Fiat (só com modelo) — 9.000.000 registrados · 180 modelos · UF líder: MG",
     );
-    expect(texto).toContain("9.000.000 veículos");
-    expect(texto).toContain("180 modelos");
-    expect(texto).toContain("Idade média: 11 anos");
-    expect(texto).not.toContain("importados");
     expect(texto).toContain("https://exemplo.test/#/marca/fiat?com_modelo=1");
   });
 
-  it("omite ranking e perfil quando não há dados", () => {
+  it("omite UF líder e usa singular em 1 modelo", () => {
     const texto = resumoTextoMarca({
       nome: "Nicho",
       mes: "2026-05",
       total: 10,
-      pctBrasil: null,
-      posicaoRanking: null,
       modelos: 1,
       municipios: 2,
-      idadeMedia: null,
-      pctImportados: null,
+      ufLider: null,
       url: "https://x/#/marca/nicho",
     });
-    expect(texto).toContain("Nicho — Frota no Brasil (maio de 2026)");
-    expect(texto).toContain("10 veículos");
-    expect(texto).not.toContain("% da frota");
-    expect(texto).not.toContain("marcas");
-    expect(texto).toContain("1 modelo · em 2 municípios");
+    expect(texto).toContain("Nicho — 10 registrados · 1 modelo");
     expect(texto).not.toContain("1 modelos");
-    expect(texto).not.toContain("Idade média");
+    expect(texto).not.toContain("UF líder");
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
   });
 });
 
@@ -504,7 +499,7 @@ describe("resumoTextoExclusivos", () => {
 });
 
 describe("resumoTextoModelo", () => {
-  it("monta resumo com % nacional, % da marca, ranking e perfil", () => {
+  it("monta resumo enxuto com total, cidades, UF líder e fonte", () => {
     const texto = resumoTextoModelo({
       nome: "Volkswagen Gol",
       mes: "2026-10",
@@ -515,45 +510,34 @@ describe("resumoTextoModelo", () => {
       municipios: 4500,
       idadeMedia: 14.2,
       pctImportados: 0.5,
+      ufLider: "pr",
       url: "https://exemplo.test/#/modelo/volkswagen/gol",
     });
     expect(texto).toContain(
-      "Volkswagen Gol — Frota no Brasil (outubro de 2026)",
+      "Volkswagen Gol — 2.345.678 registrados · em 4.500 cidades · UF líder: PR",
     );
-    expect(texto).toContain("2.345.678 veículos");
-    expect(texto).toContain("2,1% da frota nacional");
-    expect(texto).toContain("18,5% da marca");
-    expect(texto).toContain("5º de 12.000 modelos");
-    expect(texto).toContain("em 4.500 municípios");
-    expect(texto).toContain("Idade média: 14,2 anos");
-    expect(texto).toContain("0,5% importados");
+    expect(texto).not.toContain("% da frota");
+    expect(texto).not.toContain("Idade média");
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
     expect(texto.endsWith("https://exemplo.test/#/modelo/volkswagen/gol")).toBe(
       true,
     );
-    const linhas = texto.split("\n");
-    expect(linhas.length).toBeGreaterThanOrEqual(4);
-    expect(linhas.length).toBeLessThanOrEqual(6);
+    expect(texto.split("\n")).toHaveLength(3);
   });
 
-  it("omite percentuais e perfil quando não há dados", () => {
+  it("omite UF líder e usa singular em 1 cidade", () => {
     const texto = resumoTextoModelo({
       nome: "Marca X",
       mes: "2026-01",
       total: 3,
-      pctBrasil: null,
-      pctMarca: null,
-      posicaoRanking: null,
       municipios: 1,
-      idadeMedia: null,
-      pctImportados: null,
+      ufLider: null,
       url: "https://x/#/modelo/marca/x",
     });
-    expect(texto).toContain("Marca X — Frota no Brasil (janeiro de 2026)");
-    expect(texto).toContain("3 veículos");
-    expect(texto).not.toContain("%");
-    expect(texto).not.toContain("º de");
-    expect(texto).toContain("em 1 município");
-    expect(texto).not.toContain("Idade média");
+    expect(texto).toContain("Marca X — 3 registrados · em 1 cidade");
+    expect(texto).not.toContain("1 cidades");
+    expect(texto).not.toContain("UF líder");
+    expect(texto).toContain(TEXTO_FONTE_RESUMO);
   });
 });
 

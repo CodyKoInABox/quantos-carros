@@ -345,12 +345,16 @@ describe("CSS da página favoritos", () => {
     expect(css).toContain(".fav-lista");
     expect(css).toContain(".fav-atalho--destaque");
     expect(css).toContain(".fav-vazio");
+    expect(css).toContain(".fav-controles");
     expect(css).toMatch(/\.fav-remover\s*\{[^}]*min-height:\s*44px/);
     expect(css).toMatch(/\.fav-limpar\s*\{[^}]*min-height:\s*44px/);
     expect(css).toMatch(/\.fav-atalho\s*\{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.fav-busca-input\s*\{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.fav-copiar-lista\s*\{[^}]*min-height:\s*44px/);
     expect(css).toMatch(/\.fav-item\s*\{[^}]*max-width:\s*100%/);
     expect(css).toMatch(/@media print[\s\S]*\.fav-limpar/);
     expect(css).toMatch(/@media print[\s\S]*\.fav-remover/);
     expect(css).toMatch(/@media print[\s\S]*\.fav-filtros/);
+    expect(css).toMatch(/@media print[\s\S]*\.fav-controles/);
   });
 });

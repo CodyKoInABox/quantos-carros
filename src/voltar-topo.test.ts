@@ -84,9 +84,9 @@ describe("fracaoProgressoLeitura", () => {
 });
 
 describe("prefereMovimentoReduzido / rolarAoTopo", () => {
-  it("detecta prefers-reduced-motion", () => {
-    expect(prefereMovimentoReduzido(() => true)).toBe(true);
-    expect(prefereMovimentoReduzido(() => false)).toBe(false);
+  it("reexporta o helper de movimento", () => {
+    expect(typeof prefereMovimentoReduzido).toBe("function");
+    expect(prefereMovimentoReduzido()).toBe(false);
   });
 
   it("chama scrollTo com smooth por padrão", () => {
@@ -273,17 +273,26 @@ describe("ligarVoltarTopo", () => {
       scrollY: 500,
       reduzir: false,
     });
-    ligarVoltarTopo(amb.doc as never, amb.janela as never);
-    amb.clicar();
-    expect(amb.scrollTo).toHaveBeenCalledWith({
-      top: 0,
-      behavior: "smooth",
+    vi.stubGlobal("window", {
+      matchMedia: (query: string) => ({
+        matches: query.includes("prefers-reduced-motion") && amb.estado.reduzir,
+      }),
     });
+    try {
+      ligarVoltarTopo(amb.doc as never, amb.janela as never);
+      amb.clicar();
+      expect(amb.scrollTo).toHaveBeenCalledWith({
+        top: 0,
+        behavior: "smooth",
+      });
 
-    amb.scrollTo.mockClear();
-    amb.estado.reduzir = true;
-    amb.clicar();
-    expect(amb.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+      amb.scrollTo.mockClear();
+      amb.estado.reduzir = true;
+      amb.clicar();
+      expect(amb.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("registra o listener de scroll com { passive: true } e usa rAF", () => {

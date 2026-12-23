@@ -1,12 +1,13 @@
 /**
  * Barra de navegação inferior no mobile (≤768px): Mapa, Pesquisa, Rankings,
- * Exclusivos e Buscar (abre a busca global Ctrl+K).
+ * Exclusivos, Favoritos e Buscar (abre a busca global Ctrl+K).
  */
 
 import type { Rota } from "./rotas";
 
 /** Itens com destino de rota na barra inferior. */
-export type PaginaNavMobile = "mapa" | "pesquisa" | "ranking" | "exclusivos";
+export type PaginaNavMobile =
+  "mapa" | "pesquisa" | "ranking" | "exclusivos" | "favoritos";
 
 /** Qual item da barra corresponde à rota (ou null se nenhum). */
 export function paginaNavMobileAtiva(
@@ -23,6 +24,8 @@ export function paginaNavMobileAtiva(
       return "ranking";
     case "exclusivos":
       return "exclusivos";
+    case "favoritos":
+      return "favoritos";
     default:
       return null;
   }

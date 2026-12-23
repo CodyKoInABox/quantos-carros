@@ -69,6 +69,7 @@ import {
   type CidadesParecidas,
 } from "./cidades-parecidas";
 import { htmlBlocoContextoMunicipio } from "./municipio-contexto";
+import { htmlBlocoPosicoesMunicipio } from "./municipio-rankings";
 import {
   municipiosParecidosNoEstado,
   type MunicipioFrotaEstado,
@@ -554,6 +555,7 @@ function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
 /** Rankings, benchmark e comparação (recolhíveis). */
 function secaoVisaoGeral(ctx: Contexto): string {
   const contexto = htmlBlocoContextoMunicipio(ctx.dados, ctx.codigo);
+  const posicoes = htmlBlocoPosicoesMunicipio(ctx.dados, ctx.codigo);
   const rankings = secaoRankingsELocalizacao(ctx);
   const comparacoes = secaoComparacoes(ctx);
   return (
@@ -561,7 +563,7 @@ function secaoVisaoGeral(ctx: Contexto): string {
     htmlBlocoRecolhivelMunicipio({
       titulo: "Rankings e localização",
       resumo: "Posições no estado e no Brasil · mapa da UF",
-      corpo: rankings,
+      corpo: posicoes + rankings,
     }) +
     (contexto
       ? htmlBlocoRecolhivelMunicipio({
@@ -591,6 +593,7 @@ function secaoParecidas(ctx: Contexto): string {
     corpo: frota + porte,
   });
 }
+
 function botaoCsvTabela(attr: string): string {
   return `<button type="button" class="cmp-link-cidade rm-csv" ${attr}>Baixar CSV</button>`;
 }
@@ -1232,15 +1235,14 @@ export function renderizarMunicipio(
   conectarCopiarResumo(container, () => {
     const totalMap = valoresPorCodigo(dados.frota, "TOTAL");
     const total = totalMap.get(codigo) ?? 0;
+    const pred = tipoPredominanteMunicipio(dados, codigo, ctx.tipos);
     return resumoTextoMunicipio({
       nome: m.nome,
       uf: m.uf,
       mes: dados.frota.mes,
       total,
       porMil: porMilHabitantes(total, m.populacao),
-      posicaoBrasil: posicao(totalMap, codigo),
-      posicaoEstado: posicao(totalMap, codigo, mesmaUf(codigo)),
-      populacao: m.populacao,
+      tipoLider: pred?.rotulo ?? null,
       url: window.location.href,
     });
   });

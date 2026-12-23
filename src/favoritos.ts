@@ -26,6 +26,60 @@ import { porMilHabitantes } from "./selecao";
 export const CHAVE_FAVORITOS = "qc-favoritos";
 export const MAX_FAVORITOS = 20;
 
+/** Evento em `document` sempre que a lista de favoritos muda nesta aba. */
+export const EVENTO_FAVORITOS = "qc-favoritos-mudou";
+
+/** Detalhe de {@link EVENTO_FAVORITOS}. */
+export type DetalheFavoritosMudou = { count: number };
+
+/** Emite {@link EVENTO_FAVORITOS} (mesma aba; outras abas usam `storage`). */
+export function emitirFavoritosMudou(count: number): void {
+  const n =
+    typeof count === "number" && Number.isFinite(count)
+      ? Math.max(0, Math.floor(count))
+      : 0;
+  try {
+    document.dispatchEvent(
+      new CustomEvent<DetalheFavoritosMudou>(EVENTO_FAVORITOS, {
+        detail: { count: n },
+      }),
+    );
+  } catch {
+    // sem document (SSR / testes sem DOM)
+  }
+}
+
+/** Quantidade de favoritos tipados salvos. */
+export function contarFavoritos(
+  armazem: Armazem | null = armazemPadrao(),
+): number {
+  return listarFavoritos(armazem).length;
+}
+
+/**
+ * Texto do badge de contagem: vazio se `≤ 0`, `"99+"` se `> 99`, senão o
+ * número. Ocultar o badge quando a string for vazia.
+ */
+export function textoBadgeFavoritos(count: number): string {
+  if (typeof count !== "number" || !Number.isFinite(count) || count <= 0) {
+    return "";
+  }
+  const n = Math.floor(count);
+  return n > 99 ? "99+" : String(n);
+}
+
+/**
+ * `aria-label` do link Favoritos: `"Favoritos"` sem salvos;
+ * `"Favoritos (3 salvos)"` com contagem (e `"Favoritos (99+ salvos)"` acima
+ * de 99).
+ */
+export function ariaLabelNavFavoritos(count: number): string {
+  const texto = textoBadgeFavoritos(count);
+  if (!texto) return "Favoritos";
+  const unidade = texto === "1" ? "salvo" : "salvos";
+  return `Favoritos (${texto} ${unidade})`;
+}
+
 /** Tipos de destino que podem ser salvos nos favoritos. */
 export type TipoFavorito =
   "municipio" | "estado" | "regiao" | "marca" | "modelo" | "pesquisa";
@@ -204,8 +258,10 @@ export function listarFavoritos(
 }
 
 function gravarFavoritos(itens: Favorito[], armazem: Armazem | null): void {
+  if (!armazem) return;
   try {
-    armazem?.setItem(CHAVE_FAVORITOS, JSON.stringify(itens));
+    armazem.setItem(CHAVE_FAVORITOS, JSON.stringify(itens));
+    emitirFavoritosMudou(itens.length);
   } catch {
     // cota cheia, modo privado etc.
   }
@@ -330,8 +386,10 @@ export function removerFavorito(
 export function limparFavoritos(
   armazem: Armazem | null = armazemPadrao(),
 ): void {
+  if (!armazem) return;
   try {
-    armazem?.removeItem(CHAVE_FAVORITOS);
+    armazem.removeItem(CHAVE_FAVORITOS);
+    emitirFavoritosMudou(0);
   } catch {
     // ignore
   }
@@ -585,6 +643,10 @@ export type OpcoesAcoesInfoMapa = {
    */
   compararCapital?: { hash: string; nome: string } | null;
   armazem?: Armazem | null;
+  /** Nome do município para aria-label do favoritar (ex. "São Paulo"). */
+  nome?: string;
+  /** UF para aria-label do favoritar (ex. "SP"). */
+  uf?: string;
 };
 
 /**
@@ -603,9 +665,16 @@ export function acoesInfoMapa(
   const linkCapital = capital
     ? `<a class="info-link" href="${esc(capital.hash)}">Comparar com ${esc(capital.nome)}</a>`
     : "";
+  const nome = opcoes.nome?.trim() || "";
+  const uf = opcoes.uf?.trim() || "";
   return (
     `<div class="info-acoes">` +
-    botaoFavorito(codigo, armazem) +
+    botaoFavorito(codigo, armazem, {
+      nome: nome || undefined,
+      uf: uf || undefined,
+      soIcone: Boolean(nome && uf),
+      classeExtra: "info-favorito",
+    }) +
     botaoCopiarResumo() +
     `<a class="info-link" href="${esc(pagina)}">Ver página da cidade →</a>` +
     (opcoes.comparar
