@@ -1,0 +1,435 @@
+/**
+ * Polimento visual / tipográfico / divulgação progressiva das sugestões de
+ * duelo e dos blocos de comparação Capital / Estados / Regiões.
+ * Importado por duelo-sugestoes.ts, comparar-capital.ts, comparar-estados.ts
+ * e comparar-regioes.ts — não editar style.css / main.ts.
+ * Tokens: design-system (--cor-*, --raio-*, --ds-*).
+ */
+
+/* —— Tokens / escopo —— */
+
+.dsg-moderno,
+.dsg-territorio.cmp-territorio-moderno,
+.cmp-atalho-capital.dsg-atalho,
+.lug-mun-comparar-capital.dsg-atalho {
+  --dsg-raio: var(--raio-md, 10px);
+  --dsg-raio-lg: calc(var(--raio-lg, 14px) + 2px);
+  --dsg-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --dsg-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.dsg-moderno {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0.9rem 0 0;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+.dsg-territorio.cmp-territorio-moderno {
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+/* —— Faixas de chips (divulgação progressiva) —— */
+
+.dsg-faixa {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dsg-rotulo {
+  font-size: 0.86rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto-suave);
+  line-height: 1.35;
+}
+
+.dsg-lista {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dsg-chip,
+.dsg-moderno .cmp-exemplo.preset-chip,
+.dsg-moderno a.preset-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--dsg-raio);
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto);
+  text-decoration: none;
+  background: color-mix(in oklab, var(--cor-superficie) 70%, var(--cor-fundo));
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 82%, transparent);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  transition: var(--dsg-transicao);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dsg-chip:hover,
+.dsg-moderno .cmp-exemplo.preset-chip:hover,
+.dsg-moderno a.preset-chip:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 30%, var(--cor-borda));
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.dsg-chip:focus-visible,
+.dsg-moderno .cmp-exemplo.preset-chip:focus-visible,
+.dsg-moderno a.preset-chip:focus-visible,
+.dsg-mais > summary:focus-visible,
+.dsg-controle:focus-visible,
+.duelo-aleatorio.dsg-controle:focus-visible,
+.cmp-atalho-capital.dsg-atalho:focus-visible,
+.lug-mun-comparar-capital.dsg-atalho:focus-visible {
+  outline: 2px solid var(--dsg-anel);
+  outline-offset: 2px;
+}
+
+.dsg-faixa[data-grupo="motos"] {
+  margin-top: 0.1rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid color-mix(in oklab, var(--cor-borda) 72%, transparent);
+}
+
+/* —— Mais sugestões (details) —— */
+
+.dsg-mais {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dsg-mais > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.2rem 0.35rem;
+  border-radius: var(--raio-sm, 6px);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--cor-texto-suave);
+  width: fit-content;
+  max-width: 100%;
+  user-select: none;
+}
+
+.dsg-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dsg-mais > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  translate: 0 -0.04em;
+  transition: transform 0.14s ease;
+}
+
+.dsg-mais[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.dsg-mais > summary:hover {
+  color: var(--cor-texto);
+}
+
+.dsg-mais .dsg-lista {
+  margin-top: 0.4rem;
+}
+
+/* —— Botão duelo aleatório / controles secundários —— */
+
+.duelo-aleatorio.dsg-controle,
+button.dsg-controle {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--dsg-raio);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  transition: var(--dsg-transicao);
+  touch-action: manipulation;
+}
+
+/* —— Atalho comparar com a capital —— */
+
+.cmp-atalho-capital.dsg-atalho,
+.lug-mun-comparar-capital.dsg-atalho,
+a.info-link.cmp-atalho-capital {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--dsg-raio);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto);
+  text-decoration: none;
+  background: color-mix(in oklab, var(--cor-superficie) 60%, var(--cor-fundo));
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  transition: var(--dsg-transicao);
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.cmp-atalho-capital.dsg-atalho:hover,
+.lug-mun-comparar-capital.dsg-atalho:hover,
+a.info-link.cmp-atalho-capital:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 30%, var(--cor-borda));
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+/* —— Territórios: chips / placar com tabular-nums e respiro —— */
+
+.dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias,
+.dsg-territorio.cmp-territorio-moderno .cmp-exemplos.cmp-sugestoes-vazias {
+  display: grid;
+  gap: 0.55rem 0.75rem;
+  margin-top: 0.95rem;
+  max-width: 100%;
+  min-width: 0;
+  align-items: start;
+}
+
+.dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias > span {
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias ul {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias .cmp-exemplo,
+.dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias .preset-chip {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--dsg-raio);
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  color: var(--cor-texto);
+  text-decoration: none;
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  overflow-wrap: anywhere;
+  transition: var(--dsg-transicao);
+  touch-action: manipulation;
+}
+
+.dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias .cmp-exemplo:hover,
+.dsg-territorio.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  .preset-chip:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 32%, var(--cor-borda));
+}
+
+.dsg-territorio.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  .cmp-exemplo:focus-visible,
+.dsg-territorio.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  .preset-chip:focus-visible,
+.dsg-territorio.cmp-territorio-moderno .mun-acao:focus-visible,
+.dsg-territorio.cmp-territorio-moderno .cmp-ficha a:focus-visible,
+.dsg-territorio.cmp-territorio-moderno .cmp-ficha button:focus-visible {
+  outline: 2px solid var(--dsg-anel);
+  outline-offset: 2px;
+}
+
+.dsg-territorio.cmp-territorio-moderno .cmp-placar-a,
+.dsg-territorio.cmp-territorio-moderno .cmp-placar-b,
+.dsg-territorio.cmp-territorio-moderno .cmp-placar-diff,
+.dsg-territorio.cmp-territorio-moderno .cmp-placar-valores,
+.dsg-territorio.cmp-territorio-moderno .cmp-diff-hint,
+.dsg-territorio.cmp-territorio-moderno .cmp-placar-linha,
+.dsg-territorio.cmp-territorio-moderno .cmp-tabela td.num,
+.dsg-territorio.cmp-territorio-moderno .cmp-tabela th.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.dsg-territorio.cmp-territorio-moderno .cmp-placar {
+  margin: 1.05rem 0 1.25rem;
+  padding: 1rem 1.05rem 1.1rem;
+  border-radius: var(--dsg-raio-lg);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dsg-territorio.cmp-territorio-moderno .cmp-ficha button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* —— Tema escuro (contraste AA) —— */
+
+html[data-tema="escuro"] .dsg-chip,
+:root[data-tema="escuro"] .dsg-chip,
+html[data-tema="escuro"] .dsg-moderno .cmp-exemplo.preset-chip,
+:root[data-tema="escuro"] .dsg-moderno .cmp-exemplo.preset-chip,
+html[data-tema="escuro"] .cmp-atalho-capital.dsg-atalho,
+:root[data-tema="escuro"] .cmp-atalho-capital.dsg-atalho,
+html[data-tema="escuro"] a.info-link.cmp-atalho-capital,
+:root[data-tema="escuro"] a.info-link.cmp-atalho-capital,
+html[data-tema="escuro"]
+  .dsg-territorio.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  .cmp-exemplo,
+:root[data-tema="escuro"]
+  .dsg-territorio.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  .cmp-exemplo {
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-borda) 70%, transparent);
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .dsg-rotulo,
+:root[data-tema="escuro"] .dsg-rotulo,
+html[data-tema="escuro"] .dsg-mais > summary,
+:root[data-tema="escuro"] .dsg-mais > summary,
+html[data-tema="escuro"]
+  .dsg-territorio.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  > span,
+:root[data-tema="escuro"]
+  .dsg-territorio.cmp-territorio-moderno
+  .cmp-sugestoes-vazias
+  > span {
+  color: var(--cor-texto-suave);
+}
+
+html[data-tema="escuro"] .dsg-faixa[data-grupo="motos"],
+:root[data-tema="escuro"] .dsg-faixa[data-grupo="motos"] {
+  border-top-color: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+}
+
+/* —— Mobile estreito (360px): zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .dsg-moderno,
+  .dsg-faixa,
+  .dsg-mais,
+  .dsg-territorio.cmp-territorio-moderno,
+  .dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias,
+  .dsg-territorio.cmp-territorio-moderno .cmp-placar {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .dsg-chip,
+  .dsg-moderno .cmp-exemplo.preset-chip,
+  .dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias .cmp-exemplo {
+    font-size: 0.86rem;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .cmp-atalho-capital.dsg-atalho,
+  a.info-link.cmp-atalho-capital {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+@media (min-width: 520px) {
+  .dsg-lista,
+  .dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias ul {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+}
+
+/* —— Preferência de movimento reduzido —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .dsg-chip,
+  .dsg-moderno .cmp-exemplo.preset-chip,
+  .dsg-mais > summary::before,
+  .duelo-aleatorio.dsg-controle,
+  .cmp-atalho-capital.dsg-atalho,
+  a.info-link.cmp-atalho-capital,
+  .dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias .cmp-exemplo,
+  .dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias .preset-chip {
+    transition: none !important;
+  }
+}
+
+/* —— Impressão: oculta controles secundários —— */
+
+@media print {
+  .dsg-moderno,
+  .dsg-mais,
+  .dsg-faixa,
+  .dsg-chip,
+  .dsg-controle,
+  .duelo-aleatorio.dsg-controle,
+  .cmp-atalho-capital,
+  .cmp-atalho-capital.dsg-atalho,
+  .lug-mun-comparar-capital,
+  a.info-link.cmp-atalho-capital,
+  .dsg-territorio.cmp-territorio-moderno .cmp-sugestoes-vazias,
+  .dsg-territorio.cmp-territorio-moderno .cmp-exemplos,
+  .dsg-territorio.cmp-territorio-moderno .cmp-placar-acoes {
+    display: none !important;
+  }
+
+  .dsg-territorio.cmp-territorio-moderno .cmp-placar-a,
+  .dsg-territorio.cmp-territorio-moderno .cmp-placar-b {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

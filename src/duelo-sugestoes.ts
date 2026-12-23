@@ -2,7 +2,10 @@
  * Sugestões e sorteio do Duelo de Modelos (`#/comparar/modelos`).
  * Pares curados (slugs reais) + sorteio aleatório sem
  * `"Sem modelo informado"` e com A ≠ B.
+ * Estilos: `duelo-sugestoes-moderno.css` (não editar style.css / main.ts).
  */
+
+import "./duelo-sugestoes-moderno.css";
 
 import { hashCompararMM } from "./comparar-mm-rotas";
 import {
@@ -295,31 +298,81 @@ export function chipsDuelosPopulares(
   }));
 }
 
-/** Faixa de chips (mesmo markup de `htmlChipsComparar` em comparar-ranking-ux). */
-function htmlFaixaChips(
-  titulo: string,
+/** Chips primários visíveis por faixa (divulgação progressiva). */
+export const MAX_CHIPS_DUELO_PRIMARIOS = 2;
+
+/** Máximo de chips no estado vazio do Duelo antes do `<details>`. */
+export const MAX_CHIPS_DUELO_VAZIO = 3;
+
+/** Summary do `<details>` com sugestões secundárias. */
+export const SUMARIO_DUELO_MAIS = "Mais sugestões";
+
+function htmlListaChipsDuelo(
   chips: readonly { href: string; rotulo: string }[],
-  classeExtra = "",
 ): string {
   if (!chips.length) return "";
   const itens = chips
     .map(
       (c) =>
-        `<li><a class="cmp-exemplo preset-chip" href="${esc(c.href)}">${esc(c.rotulo)}</a></li>`,
+        `<li><a class="cmp-exemplo preset-chip dsg-chip" href="${esc(c.href)}">${esc(c.rotulo)}</a></li>`,
     )
     .join("");
-  const extras = ["cmp-exemplos", "cmp-populares", "rm-presets", classeExtra]
-    .filter(Boolean)
-    .join(" ");
-  return (
-    `<div class="${extras}" role="group" aria-label="${esc(titulo)}">` +
-    `<span>${esc(titulo)}</span><ul>${itens}</ul></div>`
-  );
+  return `<ul class="dsg-lista">${itens}</ul>`;
 }
 
 /**
- * Faixas de chips "Duelos populares · carros/motos".
- * Vazio se nenhum par sobreviver à resolução.
+ * Faixa de chips com divulgação progressiva: os primeiros `limitePrimarios`
+ * ficam visíveis; o resto sob `<details class="dsg-mais">`.
+ */
+function htmlFaixaChips(
+  titulo: string,
+  chips: readonly { href: string; rotulo: string }[],
+  opcoes: {
+    classeExtra?: string;
+    limitePrimarios?: number;
+    sumarioMais?: string;
+    dataGrupo?: GrupoDuelo;
+  } = {},
+): string {
+  if (!chips.length) return "";
+  const limite =
+    Number.isFinite(opcoes.limitePrimarios) && (opcoes.limitePrimarios ?? 0) > 0
+      ? Math.floor(opcoes.limitePrimarios!)
+      : MAX_CHIPS_DUELO_PRIMARIOS;
+  const primarios = chips.slice(0, limite);
+  const extras = chips.slice(limite);
+  const classes = [
+    "dsg-faixa",
+    "cmp-exemplos",
+    "cmp-populares",
+    "rm-presets",
+    opcoes.classeExtra,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const grupoAttr = opcoes.dataGrupo
+    ? ` data-grupo="${esc(opcoes.dataGrupo)}"`
+    : "";
+  let html =
+    `<div class="${classes}"${grupoAttr} role="group" aria-label="${esc(titulo)}">` +
+    `<span class="dsg-rotulo">${esc(titulo)}</span>` +
+    htmlListaChipsDuelo(primarios) +
+    `</div>`;
+  if (extras.length) {
+    const sumario =
+      (opcoes.sumarioMais ?? SUMARIO_DUELO_MAIS).trim() || SUMARIO_DUELO_MAIS;
+    html +=
+      `<details class="dsg-mais"${grupoAttr}>` +
+      `<summary>${esc(sumario)}</summary>` +
+      htmlListaChipsDuelo(extras) +
+      `</details>`;
+  }
+  return html;
+}
+
+/**
+ * Faixas de chips "Duelos populares · carros/motos" com divulgação
+ * progressiva. Vazio se nenhum par sobreviver à resolução.
  */
 export function htmlDuelosPopulares(
   indiceOuExiste:
@@ -331,40 +384,53 @@ export function htmlDuelosPopulares(
   const motos = chipsDuelosPopulares(
     resolverDuelosPopulares(indiceOuExiste, "motos"),
   ).map(({ href, rotulo }) => ({ href, rotulo }));
+  if (!carros.length && !motos.length) return "";
   return (
-    htmlFaixaChips("Duelos populares · carros", carros) +
-    htmlFaixaChips("Duelos populares · motos", motos)
+    `<section class="dsg-moderno" aria-label="Duelos populares">` +
+    htmlFaixaChips("Duelos populares · carros", carros, {
+      dataGrupo: "carros",
+      sumarioMais: "Mais carros",
+    }) +
+    htmlFaixaChips("Duelos populares · motos", motos, {
+      dataGrupo: "motos",
+      sumarioMais: "Mais motos",
+    }) +
+    `</section>`
   );
 }
 
-/** Máximo de chips no estado vazio do Duelo (limpo, 1 toque). */
-export const MAX_CHIPS_DUELO_VAZIO = 4;
-
 /**
- * Sugestões limpas do estado vazio do Duelo: até 4 chips em uma faixa,
- * misturando carros e motos curados (sem `"Sem modelo informado"`).
+ * Sugestões limpas do estado vazio do Duelo: poucos chips visíveis;
+ * o restante sob `<details>` (sem `"Sem modelo informado"`).
  * Some assim que a comparação carrega (chamador só renderiza com menos de 2 itens).
  */
 export function htmlSugestoesDueloVazio(
   indiceOuExiste:
     Pick<IndiceMM, "marcas" | "modelos"> | ((chave: string) => boolean),
-  limite = MAX_CHIPS_DUELO_VAZIO,
+  limitePrimarios = MAX_CHIPS_DUELO_VAZIO,
 ): string {
   const max =
-    Number.isFinite(limite) && limite > 0
-      ? Math.floor(limite)
+    Number.isFinite(limitePrimarios) && limitePrimarios > 0
+      ? Math.floor(limitePrimarios)
       : MAX_CHIPS_DUELO_VAZIO;
   const chips = chipsDuelosPopulares(
     resolverDuelosPopulares(indiceOuExiste, "todos"),
-  )
-    .slice(0, max)
-    .map(({ href, rotulo }) => ({ href, rotulo }));
-  return htmlFaixaChips("Sugestões rápidas", chips, "cmp-sugestoes-vazias");
+  ).map(({ href, rotulo }) => ({ href, rotulo }));
+  if (!chips.length) return "";
+  return (
+    `<section class="dsg-moderno cmp-sugestoes-vazias" aria-label="Sugestões rápidas">` +
+    htmlFaixaChips("Sugestões rápidas", chips, {
+      classeExtra: "cmp-sugestoes-vazias",
+      limitePrimarios: max,
+    }) +
+    `</section>`
+  );
 }
 
 /**
  * Botão "Duelo aleatório" (alvo de toque ≥ 44px via CSS `.duelo-aleatorio`).
  * `dataAttr` padrão: `data-mm-sortear-duelo` (atalho `s` / hero do duelo).
+ * Classe `dsg-controle` some em `@media print`.
  */
 export function botaoDueloAleatorio(
   dataAttr = "data-mm-sortear-duelo",
@@ -372,7 +438,7 @@ export function botaoDueloAleatorio(
   const attr = dataAttr.trim();
   if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
   return (
-    `<button type="button" class="mun-acao duelo-aleatorio" ${attr} ` +
+    `<button type="button" class="mun-acao duelo-aleatorio dsg-controle" ${attr} ` +
     `data-sortear-duelo title="Sortear um duelo aleatório" ` +
     `aria-label="Duelo aleatório">Duelo aleatório</button>`
   );

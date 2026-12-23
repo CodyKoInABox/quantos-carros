@@ -543,13 +543,16 @@ describe("CSS dedicado Comparar regiões (territórios moderno)", () => {
   const ler = (arquivo: string) =>
     readFileSync(new URL("./" + arquivo, import.meta.url), "utf8");
   const css = ler("comparar-territorios-moderno.css");
+  const dsg = ler("duelo-sugestoes-moderno.css");
   const modulo = ler("comparar-regioes.ts");
   const pagina = ler("pagina-comparar-regioes.ts");
 
   it("módulo importa o CSS e a página marca o escopo moderno", () => {
     expect(modulo).toContain('import "./comparar-territorios-moderno.css"');
+    expect(modulo).toContain('import "./duelo-sugestoes-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
     expect(modulo).toContain("marcarCompararTerritorioModerno");
+    expect(modulo).toContain("dsg-territorio");
     expect(pagina).toContain("marcarCompararTerritorioModerno(container)");
     expect(pagina).not.toContain('import "./style.css"');
   });
@@ -574,5 +577,14 @@ describe("CSS dedicado Comparar regiões (territórios moderno)", () => {
     expect(css).toMatch(
       /@media print[\s\S]*\.cmp-seletor[\s\S]*display:\s*none/,
     );
+  });
+
+  it("duelo-sugestoes-moderno.css cobre território dsg, chips e tabular-nums", () => {
+    expect(dsg).toContain(".dsg-territorio");
+    expect(dsg).toContain(".cmp-sugestoes-vazias");
+    expect(dsg).toContain("tabular-nums");
+    expect(dsg).toContain("min-height: 44px");
+    expect(dsg).toContain("@media (max-width: 360px)");
+    expect(dsg).toContain("@media print");
   });
 });
