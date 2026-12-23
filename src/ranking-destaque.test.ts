@@ -103,7 +103,7 @@ describe("linhaMinhaCidadeNoUniverso / faixa", () => {
     expect(linhaMinhaCidadeNoUniverso(universo, "abc")).toBeNull();
   });
 
-  it("faixa vazia sem linha; markup pt-BR com link e tabular pos", () => {
+  it("faixa vazia sem linha; markup pt-BR com link, live e tabular pos", () => {
     expect(htmlFaixaMinhaCidadeRanking(null)).toBe("");
     const html = htmlFaixaMinhaCidadeRanking(CAMPINAS);
     expect(html).toContain(CLASSE_FAIXA_MINHA_CIDADE);
@@ -114,6 +114,7 @@ describe("linhaMinhaCidadeNoUniverso / faixa", () => {
     expect(html).toContain(CAMPINAS.codigo);
     expect(html).toContain("rm-destaque-faixa-pos");
     expect(html).toContain('role="status"');
+    expect(html).toContain('aria-live="polite"');
   });
 });
 
@@ -214,6 +215,7 @@ describe("CSS isolado e página", () => {
       "utf8",
     );
     expect(mod).toContain('import "./ranking-destaque.css"');
+    expect(mod).toContain('import "./ranking-territorio-moderno.css"');
     expect(pagina).toContain("htmlFaixaMinhaCidadeRanking");
     expect(pagina).toContain("ligarReatividadeDestaqueRanking");
     expect(pagina).toContain("classesLinhaDestaqueRanking");

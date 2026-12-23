@@ -1,4 +1,9 @@
-/** Ranking de estados: indicadores, filtro por região, ordenação e estado na URL. Contas puras, sem DOM. */
+/**
+ * Ranking de estados: indicadores, filtro por região, ordenação e estado na URL.
+ * Contas puras (sem DOM). Estilos territoriais em `ranking-territorio-moderno.css`.
+ */
+
+import "./ranking-territorio-moderno.css";
 
 import { normalizar } from "./busca";
 import { hashCompararEstados } from "./comparar-mm-rotas";

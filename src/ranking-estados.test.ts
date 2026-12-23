@@ -1802,3 +1802,15 @@ describe("ordenação na URL (#/ranking/estados ?ord=)", () => {
     expect(pagina).toContain("data-re-ordem");
   });
 });
+
+describe("CSS territorial moderno (isolamento)", () => {
+  it("ranking-estados importa ranking-territorio-moderno.css e não style.css", () => {
+    const mod = readFileSync(
+      new URL("./ranking-estados.ts", import.meta.url),
+      "utf8",
+    );
+    expect(mod).toContain('import "./ranking-territorio-moderno.css"');
+    expect(mod).not.toContain('import "./style.css"');
+    expect(mod).not.toContain('import "./main.ts"');
+  });
+});
