@@ -1162,16 +1162,18 @@ export function montarTabelaMunicipiosEstado(
       filtrando && filtrados.length > 0
         ? contagemBase + " (posição mantida no estado/região)"
         : contagemBase;
+    const temTextoBusca = estado.texto.trim() !== "";
+    // Com texto, o Limpar fica só ao lado do campo; sem texto, na contagem
+    // (porte / UF / favoritas).
     const limparContagem =
-      filtrando && filtrados.length > 0
+      filtrando && filtrados.length > 0 && !temTextoBusca
         ? " " + botaoLimparFiltroRanking("data-lug-mun-limpar", "Limpar")
         : "";
     contagem.innerHTML = esc(contagemTxt) + limparContagem;
     const botaoLimparBusca = el.querySelector<HTMLButtonElement>(
       ".lug-mun-busca-wrap [data-lug-mun-limpar]",
     );
-    // Botão discreto ao lado do campo: só com texto na busca.
-    if (botaoLimparBusca) botaoLimparBusca.hidden = estado.texto.trim() === "";
+    if (botaoLimparBusca) botaoLimparBusca.hidden = !temTextoBusca;
     const mostrarResumo = filtrando && filtrados.length > 0;
     if (mostrarResumo) {
       const r = resumirMunicipiosEstado(

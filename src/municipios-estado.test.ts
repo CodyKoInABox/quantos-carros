@@ -1671,7 +1671,8 @@ describe("estrela de favoritar nas tabelas (#/estado e #/regiao)", () => {
     expect(pagina).toContain("Filtrar município ou UF");
     expect(pagina).toContain("Limpar busca");
     expect(pagina).toContain("Nenhum município encontrado");
-    expect(pagina).toContain('estado.texto.trim() === ""');
+    expect(pagina).toContain("temTextoBusca");
+    expect(pagina).toContain("botaoLimparBusca.hidden = !temTextoBusca");
     expect(pagina).not.toContain('import "./style.css"');
     const css = readFileSync(
       new URL("./estado-regiao-busca.css", import.meta.url),
