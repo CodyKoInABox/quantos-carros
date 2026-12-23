@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { criarIndiceVeiculos, normalizar } from "./busca";
+import {
+  criarIndice,
+  criarIndiceLugares,
+  criarIndiceVeiculos,
+  normalizar,
+} from "./busca";
 import {
   ACOES_RAPIDAS_BUSCA_GLOBAL,
+  APELIDOS_CIDADE_BUSCA_GLOBAL,
   adicionarRecenteGlobal,
   buscarGlobal,
   catalogoParaBuscaGlobal,
   consultaProntaDeTexto,
+  ehCorrespondenciaInstantaneaLugar,
+  enriquecerIndiceMunicipios,
   favoritosParaBuscaGlobal,
   filtrarAcoesRapidas,
   hashPesquisaDeFiltros,
@@ -13,10 +21,12 @@ import {
   hrefsFavoritos,
   limparRecentesGlobal,
   lerRecentesGlobal,
+  marcaOuModeloValidoParaBuscaGlobal,
   moverAtivo,
   ATALHOS_PADRAO_PAINEL_VAZIO,
   itensPainelVazioLimpo,
   MAX_ATALHOS_PAINEL_VAZIO,
+  PAGINAS_BUSCA_GLOBAL,
   painelVazioGlobal,
   preencherComDestaque,
   resumoFiltrosParser,
@@ -40,6 +50,11 @@ const municipios = {
   "4106902": { nome: "Curitiba", uf: "PR", populacao: 1_800_000 },
   "2927408": { nome: "Salvador", uf: "BA", populacao: 2_400_000 },
   "2304400": { nome: "Fortaleza", uf: "CE", populacao: 2_400_000 },
+  "3106200": { nome: "Belo Horizonte", uf: "MG", populacao: 2_500_000 },
+  "4205407": { nome: "Florianópolis", uf: "SC", populacao: 500_000 },
+  "4314902": { nome: "Porto Alegre", uf: "RS", populacao: 1_400_000 },
+  "3509502": { nome: "Campinas", uf: "SP", populacao: 1_200_000 },
+  "2504009": { nome: "Campina Grande", uf: "PB", populacao: 400_000 },
 };
 
 const ufs = {
@@ -50,6 +65,12 @@ const ufs = {
   CE: "Ceará",
   SC: "Santa Catarina",
   MG: "Minas Gerais",
+  RS: "Rio Grande do Sul",
+  PB: "Paraíba",
+  GO: "Goiás",
+  DF: "Distrito Federal",
+  MT: "Mato Grosso",
+  MS: "Mato Grosso do Sul",
 };
 
 const ctxBase: ContextoBuscaGlobal = {
@@ -107,39 +128,98 @@ describe("normalização e ranqueamento", () => {
     expect(r[0]?.detalhe).toBe("PR");
   });
 
-  it("acha UF pela sigla e pelo nome", () => {
-    const porSigla = buscarGlobal("SP", ctxBase).filter(
-      (i) => i.categoria === "lugar",
-    );
-    expect(porSigla.some((i) => i.href === "#/estado/SP")).toBe(true);
-    const porNome = buscarGlobal("paraná", ctxBase).filter(
-      (i) => i.categoria === "lugar",
-    );
-    expect(porNome.some((i) => i.href === "#/estado/PR")).toBe(true);
+  it("acha UF pela sigla e pelo nome, no topo com rótulo limpo", () => {
+    for (const sigla of ["SP", "RJ", "MG"] as const) {
+      const r = buscarGlobal(sigla, ctxBase);
+      expect(r[0]?.categoria).toBe("lugar");
+      expect(r[0]?.href).toBe(`#/estado/${sigla}`);
+      expect(r[0]?.detalhe).toBe(sigla);
+    }
+    const porNome = buscarGlobal("paraná", ctxBase);
+    expect(porNome[0]?.href).toBe("#/estado/PR");
+    expect(porNome[0]?.detalhe).toBe("PR");
   });
 
-  it("acha região Sul", () => {
-    const r = buscarGlobal("sul", ctxBase).filter(
-      (i) => i.categoria === "lugar",
-    );
-    expect(r.some((i) => i.href === "#/regiao/sul")).toBe(true);
+  it("acha região Sul, Nordeste e Centro-Oeste no topo", () => {
+    const sul = buscarGlobal("sul", ctxBase);
+    expect(sul[0]?.href).toBe("#/regiao/sul");
+    expect(sul[0]?.detalhe).toBe("região");
+
+    const nordeste = buscarGlobal("Nordeste", ctxBase);
+    expect(nordeste[0]?.href).toBe("#/regiao/nordeste");
+
+    for (const q of ["Centro-Oeste", "centro oeste", "centro-oeste"]) {
+      const r = buscarGlobal(q, ctxBase);
+      expect(r[0]?.href).toBe("#/regiao/centro-oeste");
+      expect(r[0]?.titulo).toBe("Centro-Oeste");
+      expect(r[0]?.detalhe).toBe("região");
+    }
   });
 
-  it("acha páginas do site", () => {
-    const r = buscarGlobal("comparar", ctxBase);
-    expect(
-      r.some((i) => i.href === "#/comparar" && i.categoria === "pagina"),
-    ).toBe(true);
-    const pesquisa = buscarGlobal("pesquisa avançada", ctxBase);
-    expect(
-      pesquisa.some(
-        (i) => i.href === "#/pesquisa" && i.titulo === "Pesquisa avançada",
-      ),
-    ).toBe(true);
+  it("atalhos diretos de páginas e ferramentas", () => {
+    const casos: { q: string; href: string; titulo?: string }[] = [
+      { q: "ranking", href: "#/ranking", titulo: "Rankings" },
+      { q: "exclusivos", href: "#/exclusivos" },
+      { q: "pesquisa", href: "#/pesquisa" },
+      { q: "comparar", href: "#/comparar", titulo: "Comparar" },
+      { q: "duelo", href: "#/comparar/modelos", titulo: "Duelo de modelos" },
+      { q: "destaques", href: "#/destaques" },
+      { q: "favoritos", href: "#/favoritos", titulo: "Favoritos" },
+      { q: "brasil", href: "#/brasil" },
+      { q: "sobre", href: "#/sobre", titulo: "Sobre" },
+    ];
+    for (const { q, href, titulo } of casos) {
+      const r = buscarGlobal(q, ctxBase);
+      const hit = r.find((i) => i.href === href);
+      expect(hit, `atalho para "${q}"`).toBeTruthy();
+      if (titulo) expect(hit!.titulo).toBe(titulo);
+      // Atalho exato de página/lugar aparece antes de marcas/ações genéricas.
+      expect(r.findIndex((i) => i.href === href)).toBeLessThanOrEqual(1);
+    }
+    expect(PAGINAS_BUSCA_GLOBAL.some((p) => p.href === "#/favoritos")).toBe(
+      true,
+    );
     const motos = buscarGlobal("motos exclusivas", ctxBase);
     expect(
       motos.some((i) => i.href === "#/exclusivos?cat=motos-exclusivas"),
     ).toBe(true);
+  });
+
+  it('busca "Cidade UF", apelidos e tolerância a acentos', () => {
+    const campinas = buscarGlobal("Campinas SP", ctxBase);
+    expect(campinas[0]?.titulo).toBe("Campinas");
+    expect(campinas[0]?.detalhe).toBe("SP");
+    expect(campinas[0]?.href).toContain("3509502");
+
+    const saoPaulo = buscarGlobal("Sao Paulo", ctxBase);
+    expect(saoPaulo.some((i) => i.href.includes("3550308"))).toBe(true);
+
+    const bh = buscarGlobal("BH", ctxBase);
+    expect(bh[0]?.titulo).toBe("Belo Horizonte");
+    expect(bh[0]?.detalhe).toBe("MG");
+
+    const floripa = buscarGlobal("floripa", ctxBase);
+    expect(floripa[0]?.titulo).toBe("Florianópolis");
+
+    const poa = buscarGlobal("poa", ctxBase);
+    expect(poa[0]?.titulo).toBe("Porto Alegre");
+
+    const cwb = buscarGlobal("curitiba pr", ctxBase);
+    expect(cwb[0]?.titulo).toBe("Curitiba");
+    expect(cwb[0]?.detalhe).toBe("PR");
+  });
+
+  it("enriquece índice com chave2 nome+uf e apelidos", () => {
+    const idx = enriquecerIndiceMunicipios(criarIndice(municipios));
+    const campinas = idx.find((i) => i.codigo === "3509502");
+    expect(campinas?.chave2).toBe("campinas sp");
+    const bh = idx.find((i) => i.codigo === "3106200");
+    expect(bh?.aliases).toContain("bh");
+    expect(APELIDOS_CIDADE_BUSCA_GLOBAL.floripa).toBe("florianopolis");
+    const lugares = criarIndiceLugares(ufs);
+    const sp = lugares.find((i) => i.hash === "#/estado/SP")!;
+    expect(ehCorrespondenciaInstantaneaLugar(sp, "sp")).toBe(true);
+    expect(ehCorrespondenciaInstantaneaLugar(sp, "sao")).toBe(false);
   });
 
   it("consulta vazia não devolve resultados de busca", () => {
@@ -202,6 +282,33 @@ describe("marcas (sem Sem modelo informado)", () => {
     const r = buscarGlobal("volkswagen", { ...ctxBase, marcas });
     expect(r.some((i) => i.href === "#/marca/volkswagen")).toBe(true);
     expect(r.every((i) => !i.titulo.includes("Sem informação"))).toBe(true);
+  });
+
+  it('nunca sugere "Sem modelo informado" mesmo se vier no contexto', () => {
+    const contaminado = [
+      ...criarIndiceVeiculos(mm),
+      {
+        tipo: "modelo" as const,
+        nome: "Sem modelo informado",
+        detalhe: "modelo · Volkswagen",
+        hash: "#/modelo/volkswagen/sem-modelo-informado",
+        chave: "sem modelo informado",
+        peso: 999,
+      },
+    ];
+    expect(
+      marcaOuModeloValidoParaBuscaGlobal(
+        contaminado.find((m) => m.nome === "Sem modelo informado")!,
+      ),
+    ).toBe(false);
+    const r = buscarGlobal("sem", { ...ctxBase, marcas: contaminado });
+    expect(
+      r.every(
+        (i) =>
+          !/sem modelo informado/i.test(i.titulo) &&
+          !/sem informação/i.test(i.titulo),
+      ),
+    ).toBe(true);
   });
 });
 
@@ -583,13 +690,11 @@ describe("ações rápidas", () => {
     expect(filtrarAcoesRapidas("xyz-inexistente")).toEqual([]);
   });
 
-  it("buscarGlobal inclui ações que batem com o texto", () => {
+  it("buscarGlobal inclui duelo como página e tema como ação", () => {
     const duelo = buscarGlobal("duelo de modelos", ctxBase);
-    expect(
-      duelo.some(
-        (i) => i.categoria === "acao" && i.href === "#/comparar/modelos",
-      ),
-    ).toBe(true);
+    const hit = duelo.find((i) => i.href === "#/comparar/modelos");
+    expect(hit?.categoria).toBe("pagina");
+    expect(hit?.titulo).toBe("Duelo de modelos");
     const tema = buscarGlobal("tema", ctxBase);
     expect(tema.some((i) => i.acao === "alternar-tema")).toBe(true);
   });
