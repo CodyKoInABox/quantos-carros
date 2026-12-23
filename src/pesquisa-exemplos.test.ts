@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   CTX_HREF_EXEMPLOS_PESQUISA,
+  EXEMPLOS_GALERIA_PESQUISA,
   EXEMPLOS_PESQUISA,
   MUNICIPIOS_EXEMPLOS_PESQUISA,
   ORDEM_CATEGORIAS_EXEMPLO,
@@ -139,8 +140,19 @@ describe("exemplos × pesquisa-parser / estado", () => {
   });
 });
 
+describe("EXEMPLOS_GALERIA_PESQUISA", () => {
+  it("expõe 5–6 sugestões curadas sem comparação", () => {
+    expect(EXEMPLOS_GALERIA_PESQUISA.length).toBeGreaterThanOrEqual(5);
+    expect(EXEMPLOS_GALERIA_PESQUISA.length).toBeLessThanOrEqual(6);
+    for (const ex of EXEMPLOS_GALERIA_PESQUISA) {
+      expect(ex.categoria).not.toBe("comparacao");
+      expect(EXEMPLOS_PESQUISA.some((e) => e.id === ex.id)).toBe(true);
+    }
+  });
+});
+
 describe("htmlGaleriaExemplosPesquisa", () => {
-  it("renderiza todos os chips e categorias", () => {
+  it("renderiza uma grade única com as sugestões da galeria", () => {
     const html = htmlGaleriaExemplosPesquisa(ESTADO_PESQUISA_PADRAO, {
       aberto: true,
       ctx,
@@ -148,13 +160,15 @@ describe("htmlGaleriaExemplosPesquisa", () => {
     });
     expect(html).toContain("data-pq-exemplos");
     expect(html).toContain("Experimente um toque");
-    for (const ex of EXEMPLOS_PESQUISA) {
+    expect(html).toContain('class="pq-exemplos-chips"');
+    expect(html).not.toContain("pq-exemplos-grupos");
+    expect(html).not.toContain("pq-exemplos-grupo");
+    for (const ex of EXEMPLOS_GALERIA_PESQUISA) {
       expect(html).toContain(`data-pq-exemplo="${ex.id}"`);
       expect(html).toContain(ex.rotulo);
+      expect(html).toContain(ROTULOS_CATEGORIA_EXEMPLO[ex.categoria]);
     }
-    for (const cat of ORDEM_CATEGORIAS_EXEMPLO) {
-      expect(html).toContain(ROTULOS_CATEGORIA_EXEMPLO[cat]);
-    }
+    expect(html).not.toContain('data-pq-exemplo="cmp-curitiba-sp"');
   });
 
   it("recolhe por padrão quando já há filtros e mostra toggle", () => {
@@ -187,16 +201,17 @@ describe("htmlGaleriaExemplosPesquisa", () => {
   });
 });
 
-describe("CSS galeria exemplos", () => {
+describe("CSS galeria exemplos (pesquisa-moderna.css)", () => {
   const css = readFileSync(
-    join(dirname(fileURLToPath(import.meta.url)), "style.css"),
+    join(dirname(fileURLToPath(import.meta.url)), "pesquisa-moderna.css"),
     "utf8",
   );
 
-  it("define chips tocáveis ≥ 44px e rolagem horizontal no mobile", () => {
-    expect(css).toMatch(/\.pq-exemplo-chip\s*\{[^}]*min-height:\s*44px/s);
+  it("define chips tocáveis ≥ 44px com wrap (sem corte horizontal)", () => {
+    expect(css).toMatch(/\.pq-exemplo-chip[\s\S]*?min-height:\s*44px/);
     expect(css).toContain(".pq-exemplos-chips");
-    expect(css).toMatch(/\.pq-exemplos-chips\s*\{[^}]*overflow-x:\s*auto/s);
+    expect(css).toMatch(/\.pq-exemplos-chips[\s\S]*?flex-wrap:\s*wrap/);
+    expect(css).toMatch(/\.pq-exemplos-chips[\s\S]*?overflow:\s*visible/);
   });
 
   it("respeita prefers-reduced-motion e some em @media print", () => {

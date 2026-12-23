@@ -10,6 +10,10 @@ const chipsCss = readFileSync(
   new URL("./pesquisa-chips.css", import.meta.url),
   "utf8",
 );
+const modernaCss = readFileSync(
+  new URL("./pesquisa-moderna.css", import.meta.url),
+  "utf8",
+);
 
 describe("UI progressiva de #/pesquisa", () => {
   it("hero limpo + busca + filtros essenciais + Mais filtros", () => {
@@ -69,6 +73,36 @@ describe("UI progressiva de #/pesquisa", () => {
     expect(print).toContain(".pq-atalhos");
     expect(print).toContain(".pq-busca-rapida-wrap");
     expect(print).toContain(".pq-controles");
+  });
+});
+
+describe("visual moderno de #/pesquisa", () => {
+  it("importa CSS dedicado e envolve a página em .pq-moderna", () => {
+    expect(src).toContain('import "./pesquisa-moderna.css"');
+    expect(src).toContain('class="pq-moderna"');
+    expect(src).not.toContain("chipsPresets");
+    expect(src).not.toContain("pq-presets");
+    expect(src).not.toContain("← Voltar ao mapa");
+  });
+
+  it("usa breadcrumb discreto no lugar do link cru de voltar", () => {
+    expect(src).toContain("pq-breadcrumb");
+    expect(src).toContain("pq-breadcrumb-link");
+    expect(src).toContain("linkMapa()");
+    expect(src).toContain('aria-current="page">Pesquisa');
+  });
+
+  it("pesquisa-moderna.css cobre busca, filtros, wrap e print/motion", () => {
+    expect(modernaCss).toContain(".pq-moderna");
+    expect(modernaCss).toContain(".pq-buscar-btn");
+    expect(modernaCss).toContain(".pq-essenciais");
+    expect(modernaCss).toContain(".pq-exemplos-chips");
+    expect(modernaCss).toMatch(/flex-wrap:\s*wrap/);
+    expect(modernaCss).toContain("prefers-reduced-motion");
+    expect(modernaCss).toMatch(
+      /@media print[\s\S]*\.pq-exemplos[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(modernaCss).toContain('data-tema="escuro"');
   });
 });
 
