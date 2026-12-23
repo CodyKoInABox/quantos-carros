@@ -1,0 +1,114 @@
+/**
+ * Ordenação na toolbar e chips/limpar filtros de `#/exclusivos`.
+ * Isolado de style.css — importado por exclusivos-filtros.ts.
+ */
+
+.exc-toolbar-ordem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--cor-texto-suave);
+  box-sizing: border-box;
+}
+
+.exc-toolbar-ordem-rotulo {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.exc-toolbar-ordem-sel {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 14rem;
+  min-height: 44px;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.exc-toolbar-ordem-sel:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+}
+
+.exc-chips-ativos .exc-limpar-filtros,
+.exc-limpar-filtros {
+  flex: 0 0 auto;
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0.2rem 0.65rem;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--cor-link);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.exc-chips-ativos .exc-limpar-filtros:hover,
+.exc-limpar-filtros:hover {
+  color: var(--cor-link-hover);
+  border-color: var(--cor-borda);
+  background: var(--cor-superficie-2);
+}
+
+.exc-chips-ativos .exc-limpar-filtros:focus-visible,
+.exc-limpar-filtros:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+html[data-tema="escuro"] .exc-toolbar-ordem-sel {
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  border-color: var(--cor-borda-forte);
+}
+
+html[data-tema="escuro"] .exc-chips-ativos .exc-limpar-filtros:hover,
+html[data-tema="escuro"] .exc-limpar-filtros:hover {
+  background: var(--cor-superficie-2);
+  color: var(--cor-link-hover);
+}
+
+@media (max-width: 40rem) {
+  .exc-toolbar-ordem {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .exc-toolbar-ordem-sel {
+    max-width: none;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exc-toolbar-ordem-sel,
+  .exc-limpar-filtros,
+  .exc-chip-filtro {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .exc-toolbar-ordem,
+  .exc-chips-ativos .exc-limpar-filtros,
+  .exc-limpar-filtros {
+    display: none !important;
+  }
+}
