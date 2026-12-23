@@ -121,6 +121,7 @@ import type {
 } from "./regiao-estado";
 import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import { lerFavoritos } from "./favoritos";
+import { botaoLimparFiltroRanking } from "./comparar-ranking-ux";
 import {
   ORDENS_MUNICIPIOS_ESTADO,
   contarFavoritasNoLugar,
@@ -128,13 +129,17 @@ import {
   csvMunicipiosEstado,
   ehOrdemMunicipiosEstado,
   fatiarMunicipiosEstado,
+  htmlCelulaValorMunicipioEstado,
   htmlNomeMunicipioLugar,
   infoOrdemMunicipiosEstado,
+  larguraBarraMunicipioEstado,
   lerBuscaMunicipiosLugar,
   atalhoCompararTopMunicipios,
   botaoCidadeAleatoriaTabela,
   botaoSortearDueloMunicipiosTabela,
   limiteInicialMunicipios,
+  mapaPosicoesOficiaisMunicipios,
+  maxLiderOrdenacaoMunicipios,
   nomeArquivoCsvMunicipiosEstado,
   prepararMunicipiosEstado,
   proximoLimiteMunicipios,
@@ -882,36 +887,83 @@ function seletorOrdemMun(ordem: OrdemMunicipiosEstado): string {
   );
 }
 
+function celulaMunComBarraOpcional(
+  m: MunicipioLugar,
+  ordem: OrdemMunicipiosEstado,
+  coluna: OrdemMunicipiosEstado,
+  texto: string,
+  maxLider: number,
+  dataRotulo?: string,
+): string {
+  const colunaBarra = ordem === "nome" ? "total" : ordem;
+  if (colunaBarra !== coluna) {
+    const rotulo = dataRotulo ? ` data-rotulo="${esc(dataRotulo)}"` : "";
+    return `<td class="num"${rotulo}>${texto}</td>`;
+  }
+  return htmlCelulaValorMunicipioEstado(
+    texto,
+    larguraBarraMunicipioEstado(m, ordem, maxLider),
+    dataRotulo,
+  );
+}
+
 function linhasTabelaMunicipiosEstado(
   linhas: MunicipioLugar[],
-  inicioRank: number,
+  posicoes: ReadonlyMap<string, number>,
+  ordem: OrdemMunicipiosEstado,
+  maxLider: number,
   mostrarUf: boolean,
 ): string {
   return linhas
-    .map(
-      (m, i) =>
-        // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
-        `<tr><th scope="row">${htmlNomeMunicipioLugar(m, inicioRank + i, { mostrarUf })}</th>` +
-        `<td class="num">${formatarInteiro(m.total)}</td>` +
-        `<td class="num" data-rotulo="Por 1.000 hab.">${taxa(m.porMil)}</td>` +
-        `<td class="num" data-rotulo="População">${formatarInteiro(m.populacao)}</td></tr>`,
-    )
+    .map((m) => {
+      const pos = posicoes.get(m.codigo) ?? 0;
+      // Estrela compacta + badge Capital / Comparar com a capital.
+      return (
+        `<tr><th scope="row">${htmlNomeMunicipioLugar(m, pos, { mostrarUf })}</th>` +
+        celulaMunComBarraOpcional(
+          m,
+          ordem,
+          "total",
+          formatarInteiro(m.total),
+          maxLider,
+        ) +
+        celulaMunComBarraOpcional(
+          m,
+          ordem,
+          "porMil",
+          taxa(m.porMil),
+          maxLider,
+          "Por 1.000 hab.",
+        ) +
+        celulaMunComBarraOpcional(
+          m,
+          ordem,
+          "populacao",
+          formatarInteiro(m.populacao),
+          maxLider,
+          "População",
+        ) +
+        `</tr>`
+      );
+    })
     .join("");
 }
 
 function tabelaMunicipiosEstadoHtml(
   linhas: MunicipioLugar[],
   ordem: OrdemMunicipiosEstado,
+  posicoes: ReadonlyMap<string, number>,
+  maxLider: number,
   mostrarUf: boolean,
 ): string {
   return (
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes lug-tabela-municipios">` +
     `<thead><tr>` +
     botaoOrdemMun("nome", ordem, "Município", false) +
-    botaoOrdemMun("total", ordem, "Veículos") +
+    botaoOrdemMun("total", ordem, "Frota total") +
     botaoOrdemMun("porMil", ordem, "Por 1.000 hab.") +
     botaoOrdemMun("populacao", ordem, "População") +
-    `</tr></thead><tbody>${linhasTabelaMunicipiosEstado(linhas, 1, mostrarUf)}</tbody></table></div>`
+    `</tr></thead><tbody>${linhasTabelaMunicipiosEstado(linhas, posicoes, ordem, maxLider, mostrarUf)}</tbody></table></div>`
   );
 }
 
@@ -999,6 +1051,8 @@ export function montarTabelaMunicipiosEstado(
   const ufsRegiao = escopo.tipo === "regiao" ? escopo.ufs : [];
   const frotaTotalEscopo = lista.reduce((s, m) => s + m.total, 0);
   const totalMunicipiosEscopo = lista.length;
+  /** `#N` oficial por frota total no escopo — nunca renumerado ao filtrar. */
+  const posicoesOficiais = mapaPosicoesOficiaisMunicipios(lista);
   const setFav = new Set(lerFavoritos());
   const qtdFavNoLugar = contarFavoritasNoLugar(lista, setFav);
   const escopoUrl: EscopoUrlMunicipiosLugar =
@@ -1038,7 +1092,10 @@ export function montarTabelaMunicipiosEstado(
     (controles.busca
       ? `<div class="lista-controles lug-mun-controles">` +
         `<label class="sr-only" for="lug-mun-busca">Filtrar município</label>` +
-        `<input id="lug-mun-busca" type="search" placeholder="Filtrar município..." autocomplete="off" aria-label="Filtrar município" />` +
+        `<div class="lug-mun-busca-wrap">` +
+        `<input id="lug-mun-busca" type="search" placeholder="Filtrar município..." autocomplete="off" enterkeyhint="search" aria-label="Filtrar município" />` +
+        `<button type="button" class="filtro-limpar" data-lug-mun-limpar hidden>Limpar</button>` +
+        `</div>` +
         (mostrarUf ? seletorUfRegiao(ufsRegiao, estado.uf) : "") +
         seletorPorteMun(estado.porte) +
         seletorOrdemMun(estado.ordem) +
@@ -1054,9 +1111,9 @@ export function montarTabelaMunicipiosEstado(
     (controles.mostrarMais
       ? `<button type="button" class="botao-mais lug-mun-mais" hidden>Mostrar mais</button>`
       : "") +
-    `<p class="nota">Clique no município para abrir a página dele. Para ordenar, clique no título de uma coluna` +
+    `<p class="nota">Clique no município para abrir a página dele. O #N é a posição oficial por frota total no estado/região (não muda ao filtrar). Para ordenar, clique no título de uma coluna` +
     (controles.busca ? " ou use o seletor" : "") +
-    `. Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.</p></section>`;
+    `. A mini-barra compara com o líder da ordenação ativa. Comparar top e o CSV acompanham o filtro, os demais controles e a ordem ativa.</p></section>`;
 
   const busca = el.querySelector<HTMLInputElement>("#lug-mun-busca");
   if (busca && estado.texto) busca.value = estado.texto;
@@ -1077,12 +1134,25 @@ export function montarTabelaMunicipiosEstado(
     if (estado.limite < limiteInicialMunicipios(filtrados.length))
       estado.limite = limiteInicialMunicipios(filtrados.length);
     const visiveis = fatiarMunicipiosEstado(filtrados, estado.limite);
-    contagem.textContent = textoContagemMunicipios(
+    const contagemBase = textoContagemMunicipios(
       visiveis.length,
       filtrados.length,
       totalMunicipiosEscopo,
       filtrando,
     );
+    const contagemTxt =
+      filtrando && filtrados.length > 0
+        ? contagemBase + " (posição mantida no estado/região)"
+        : contagemBase;
+    const limparContagem =
+      filtrando && filtrados.length > 0
+        ? " " + botaoLimparFiltroRanking("data-lug-mun-limpar", "Limpar")
+        : "";
+    contagem.innerHTML = esc(contagemTxt) + limparContagem;
+    const botaoLimparBusca = el.querySelector<HTMLButtonElement>(
+      ".lug-mun-busca-wrap [data-lug-mun-limpar]",
+    );
+    if (botaoLimparBusca) botaoLimparBusca.hidden = !filtrando;
     const mostrarResumo = filtrando && filtrados.length > 0;
     if (mostrarResumo) {
       const r = resumirMunicipiosEstado(
@@ -1096,6 +1166,8 @@ export function montarTabelaMunicipiosEstado(
       resumoEl.textContent = "";
       resumoEl.hidden = true;
     }
+    // Mini-barra relativa ao líder da ordenação no escopo completo.
+    const maxLider = maxLiderOrdenacaoMunicipios(lista, estado.ordem);
     if (filtrados.length > 0) {
       const cmp = atalhoCompararTopMunicipios(filtrados);
       const links: string[] = [];
@@ -1115,12 +1187,15 @@ export function montarTabelaMunicipiosEstado(
       area.innerHTML = tabelaMunicipiosEstadoHtml(
         visiveis,
         estado.ordem,
+        posicoesOficiais,
+        maxLider,
         mostrarUf,
       );
     } else {
       acoes.innerHTML = filtrando
         ? `<p class="rm-vazio">Nenhum município corresponde a estes filtros. ` +
-          `<button type="button" class="filtro-limpar" data-lug-mun-limpar>Limpar filtro</button></p>` +
+          botaoLimparFiltroRanking("data-lug-mun-limpar", "Limpar filtro") +
+          `</p>` +
           `<button type="button" class="cmp-link-cidade rm-csv" data-lug-mun-csv disabled title="Baixar a lista de municípios em CSV (filtro e ordem ativos)">Baixar CSV</button>`
         : "";
       acoes.hidden = !filtrando;
@@ -1231,7 +1306,7 @@ export function montarTabelaMunicipiosEstado(
           estado.somenteFavoritas,
           estado.texto,
         ),
-        csvMunicipiosEstado(filtrados),
+        csvMunicipiosEstado(filtrados, { posicoes: posicoesOficiais }),
       );
       return;
     }

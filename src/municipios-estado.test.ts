@@ -10,12 +10,14 @@ import {
 import { hashComparar } from "./comparar";
 import {
   PASSOS_MUNICIPIOS_ESTADO,
+  atalhoCompararCapitalMunicipioEstado,
   botaoCidadeAleatoriaTabela,
   botaoSortearDueloMunicipiosTabela,
   codigosDistintosMunicipiosTabela,
   contarFavoritasNoLugar,
   controlesListaMunicipiosVisiveis,
   csvMunicipiosEstado,
+  ehCapitalMunicipioEstado,
   ehOrdemMunicipiosEstado,
   ehRotaMunicipiosLugar,
   fatiarMunicipiosEstado,
@@ -25,11 +27,16 @@ import {
   filtrarMunicipiosPorUf,
   atalhoCompararTopMunicipios,
   hashMunicipiosLugar,
+  htmlBadgeCapitalMunicipio,
+  htmlCelulaValorMunicipioEstado,
   htmlNomeMunicipioLugar,
+  larguraBarraMunicipioEstado,
   lerBuscaMunicipiosLugar,
   lerOrdMunicipiosLugar,
   limiteInicialMunicipios,
   linkCompararTopMunicipios,
+  mapaPosicoesOficiaisMunicipios,
+  maxLiderOrdenacaoMunicipios,
   nomeArquivoCsvMunicipiosEstado,
   ordenarMunicipiosEstado,
   pathMunicipiosLugar,
@@ -45,7 +52,9 @@ import {
   temMunicipiosParaCidadeAleatoriaTabela,
   temMunicipiosParaDueloTabela,
   textoContagemMunicipios,
+  textoValorOrdenacaoMunicipio,
   ufsOrdenadas,
+  valorOrdenacaoMunicipio,
 } from "./municipios-estado";
 import type { MunicipioLugar } from "./regiao-estado";
 import type { PorteMunicipio } from "./ranking-municipios";
@@ -173,6 +182,16 @@ describe("filtrarMunicipiosEstado / textoContagemMunicipios", () => {
     expect(csvNome.slice(1).trimEnd().split("\r\n")[1]).toBe(
       "1;3549904;São José dos Campos;SP;250;400;625,0",
     );
+
+    // Com mapa de posições oficiais, o CSV mantém o #N do escopo.
+    const pos = mapaPosicoesOficiaisMunicipios(lista);
+    const csvOficial = csvMunicipiosEstado(porNome, { posicoes: pos });
+    expect(csvOficial.slice(1).trimEnd().split("\r\n")[1]).toBe(
+      "4;3549904;São José dos Campos;SP;250;400;625,0",
+    );
+    expect(csvOficial.slice(1).trimEnd().split("\r\n")[2]).toBe(
+      "1;3550308;São Paulo;SP;800;1000;800,0",
+    );
   });
   it("não muta a lista original", () => {
     const orig = lista.map((x) => x.nome);
@@ -219,6 +238,21 @@ describe("ordenarMunicipiosEstado", () => {
       "Sorocaba",
     ]);
   });
+  it("empate numérico desempata por nome A–Z", () => {
+    const empate: MunicipioLugar[] = [
+      m("1", "Beta", 100, 100),
+      m("2", "Alfa", 100, 100),
+      m("3", "Gama", 200, 100),
+    ];
+    expect(ordenarMunicipiosEstado(empate, "total").map((x) => x.nome)).toEqual(
+      ["Gama", "Alfa", "Beta"],
+    );
+    expect(ordenarMunicipiosEstado(empate, "nome").map((x) => x.nome)).toEqual([
+      "Alfa",
+      "Beta",
+      "Gama",
+    ]);
+  });
   it("crescimento opcional; null no fim", () => {
     const cresc = new Map<string, number | null>([
       ["3550308", 10],
@@ -238,6 +272,107 @@ describe("ordenarMunicipiosEstado", () => {
     const copia = [...lista];
     ordenarMunicipiosEstado(lista, "total");
     expect(lista.map((x) => x.codigo)).toEqual(copia.map((x) => x.codigo));
+  });
+});
+
+describe("posição oficial + filtro sem acento", () => {
+  it("mapaPosicoesOficiaisMunicipios por frota total (empate A–Z)", () => {
+    const pos = mapaPosicoesOficiaisMunicipios(lista);
+    expect(pos.get("3550308")).toBe(1); // São Paulo
+    expect(pos.get("3518800")).toBe(2); // Guarulhos
+    expect(pos.get("3509502")).toBe(3); // Campinas
+    expect(pos.get("3549904")).toBe(4); // São José dos Campos
+    expect(pos.get("3552205")).toBe(5); // Sorocaba
+    expect(pos.get("3500105")).toBe(6); // Adamantina
+  });
+
+  it("filtro sem acento preserva o #N oficial (não renumerar)", () => {
+    const pos = mapaPosicoesOficiaisMunicipios(lista);
+    const filtrados = filtrarMunicipiosEstado(lista, "sao jose");
+    expect(filtrados.map((x) => x.nome)).toEqual(["São José dos Campos"]);
+    expect(pos.get(filtrados[0]!.codigo)).toBe(4);
+
+    const varios = filtrarMunicipiosEstado(lista, "sao");
+    expect(varios.map((x) => x.nome)).toEqual([
+      "São Paulo",
+      "São José dos Campos",
+    ]);
+    expect(varios.map((x) => pos.get(x.codigo))).toEqual([1, 4]);
+
+    const porNome = ordenarMunicipiosEstado(varios, "nome");
+    expect(porNome.map((x) => x.nome)).toEqual([
+      "São José dos Campos",
+      "São Paulo",
+    ]);
+    // Ordem da UI mudou; posição oficial permanece.
+    expect(porNome.map((x) => pos.get(x.codigo))).toEqual([4, 1]);
+  });
+});
+
+describe("mini-barra proporcional ao líder", () => {
+  it("líder = 100%; metade = 50%; null/0 = 0%", () => {
+    const maxTotal = maxLiderOrdenacaoMunicipios(lista, "total");
+    expect(maxTotal).toBe(800); // São Paulo
+    expect(larguraBarraMunicipioEstado(lista[0]!, "total", maxTotal)).toBe(100);
+    expect(larguraBarraMunicipioEstado(lista[1]!, "total", maxTotal)).toBe(
+      (300 / 800) * 100,
+    );
+    expect(larguraBarraMunicipioEstado(lista[4]!, "total", maxTotal)).toBe(
+      (50 / 800) * 100,
+    );
+
+    const maxMil = maxLiderOrdenacaoMunicipios(lista, "porMil");
+    expect(maxMil).toBe(2000); // Guarulhos
+    expect(larguraBarraMunicipioEstado(lista[2]!, "porMil", maxMil)).toBe(100);
+    expect(larguraBarraMunicipioEstado(lista[4]!, "porMil", maxMil)).toBe(0);
+
+    // Nome A–Z usa frota total como valor principal da barra.
+    expect(maxLiderOrdenacaoMunicipios(lista, "nome")).toBe(800);
+    expect(valorOrdenacaoMunicipio(lista[0]!, "nome")).toBeNull();
+    expect(textoValorOrdenacaoMunicipio(lista[0]!, "nome")).toBe("800");
+  });
+
+  it("htmlCelulaValorMunicipioEstado inclui barra CSS pura", () => {
+    const html = htmlCelulaValorMunicipioEstado("800", 100);
+    expect(html).toContain('class="num rm-valor-celula"');
+    expect(html).toContain('style="width:100.0%"');
+    expect(html).toContain("rm-barra-inline");
+    expect(html).toContain('aria-hidden="true"');
+  });
+});
+
+describe("capital do estado + Comparar com a capital", () => {
+  it("identifica capitais oficiais e omite atalho na própria capital", () => {
+    expect(ehCapitalMunicipioEstado("3550308", "SP")).toBe(true);
+    expect(ehCapitalMunicipioEstado("3509502", "SP")).toBe(false);
+    expect(ehCapitalMunicipioEstado("3304557", "RJ")).toBe(true);
+    expect(atalhoCompararCapitalMunicipioEstado("3550308", "SP")).toBeNull();
+    expect(atalhoCompararCapitalMunicipioEstado("3509502", "SP")).toEqual({
+      href: "#/comparar?cidades=3509502,3550308",
+      rotulo: "Comparar com a capital",
+    });
+  });
+
+  it("badge Capital acessível e HTML da célula", () => {
+    expect(htmlBadgeCapitalMunicipio()).toContain('class="lug-mun-capital"');
+    expect(htmlBadgeCapitalMunicipio()).toContain("Capital do estado");
+    const cap = htmlNomeMunicipioLugar(
+      { codigo: "3550308", nome: "São Paulo", uf: "SP" },
+      1,
+    );
+    expect(cap).toContain('class="rm-pos');
+    expect(cap).toContain("#1");
+    expect(cap).toContain("lug-mun-capital");
+    expect(cap).not.toContain("Comparar com a capital");
+
+    const interior = htmlNomeMunicipioLugar(
+      { codigo: "3509502", nome: "Campinas", uf: "SP" },
+      12,
+    );
+    expect(interior).toContain("#12");
+    expect(interior).toContain("Comparar com a capital");
+    expect(interior).toContain("#/comparar?cidades=3509502,3550308");
+    expect(interior).not.toContain("lug-mun-capital");
   });
 });
 
@@ -1413,7 +1548,8 @@ describe("estrela de favoritar nas tabelas (#/estado e #/regiao)", () => {
     expect(hSp).toContain('class="sr-only"');
     expect(hSp).toContain("btn-favorito");
     expect(hSp).toContain("São Paulo");
-    expect(hSp).toMatch(/^1\. /);
+    expect(hSp).toContain("#1");
+    expect(hSp).toContain("lug-mun-capital");
     expect(hSp).not.toContain("busca-uf");
 
     expect(hRj).toContain('data-favorito="3304557"');
@@ -1427,7 +1563,8 @@ describe("estrela de favoritar nas tabelas (#/estado e #/regiao)", () => {
     expect(hRj).toContain("favorito-icone");
     expect(hRj).not.toContain("favorito-icone-cheia");
     expect(hRj).toContain('class="busca-uf">RJ</span>');
-    expect(hRj).toMatch(/^2\. /);
+    expect(hRj).toContain("#2");
+    expect(hRj).toContain("lug-mun-capital");
   });
 
   it("página usa htmlNomeMunicipioLugar nas tabelas de municípios", () => {
@@ -1436,15 +1573,21 @@ describe("estrela de favoritar nas tabelas (#/estado e #/regiao)", () => {
       "utf8",
     );
     expect(pagina).toContain("htmlNomeMunicipioLugar");
+    expect(pagina).toContain("mapaPosicoesOficiaisMunicipios");
     expect(pagina).toContain("lug-tabela-municipios");
+    expect(pagina).toContain("htmlCelulaValorMunicipioEstado");
+    expect(pagina).toContain("data-lug-mun-limpar");
     const modulo = readFileSync(
       new URL("./municipios-estado.ts", import.meta.url),
       "utf8",
     );
     expect(modulo).toContain("soIcone: true");
     expect(modulo).toContain("botaoFavorito");
+    expect(modulo).toContain("htmlPosicaoOficialRanking");
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
     expect(css).toContain(".lug-tabela-municipios tbody th .btn-favorito");
+    expect(css).toContain(".lug-mun-capital");
+    expect(css).toContain(".lug-mun-busca-wrap");
   });
 
   it("alterna favorito no clique e atualiza aria-pressed/label", () => {

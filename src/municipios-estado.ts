@@ -2,7 +2,12 @@
 
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
+import {
+  htmlPosicaoOficialRanking,
+  larguraBarraRanking,
+} from "./comparar-ranking-ux";
 import { gerarCsv, numeroCsv } from "./csv";
+import { formatarInteiro, formatarPorMil, formatarVariacaoPct } from "./format";
 import { botaoFavorito } from "./favoritos";
 import { esc } from "./html";
 import {
@@ -14,6 +19,7 @@ import {
 } from "./ordenacao-url";
 import { municipioNoPorte } from "./ranking-municipios";
 import type { PorteMunicipio } from "./ranking-municipios";
+import { CAPITAIS } from "./regiao-estado-base";
 import type { MunicipioLugar } from "./regiao-estado";
 import { hashMunicipio, slugNome } from "./rotas";
 
@@ -168,6 +174,11 @@ export function sincronizarUrlMunicipiosLugar(
 export type OpcoesCsvMunicipiosEstado = {
   /** Se definido, inclui a coluna crescimento_2013_2026_pct. */
   crescimentos?: ReadonlyMap<string, number | null> | null;
+  /**
+   * Posições oficiais (frota total no escopo). Sem mapa, cai no índice
+   * 1-based da lista (compatível com testes antigos).
+   */
+  posicoes?: ReadonlyMap<string, number> | null;
 };
 
 export type OrdemMunicipiosEstado =
@@ -179,10 +190,10 @@ export const ORDENS_MUNICIPIOS_ESTADO: {
   /** true = A–Z / menor → maior; false = maior → menor (padrão das métricas). */
   crescente: boolean;
 }[] = [
-  { valor: "total", rotulo: "Total de veículos", crescente: false },
-  { valor: "porMil", rotulo: "Por 1.000 hab.", crescente: false },
+  { valor: "total", rotulo: "Frota total", crescente: false },
+  { valor: "porMil", rotulo: "Veículos por 1.000 hab.", crescente: false },
   { valor: "populacao", rotulo: "População", crescente: false },
-  { valor: "nome", rotulo: "Município (A–Z)", crescente: true },
+  { valor: "nome", rotulo: "Nome A–Z", crescente: true },
 ];
 
 /** Passos de "Mostrar mais": 25 → 75 → 150 → todos. */
@@ -336,6 +347,101 @@ export function prepararMunicipiosEstado(
     ),
     ordem,
     crescimentos,
+  );
+}
+
+/**
+ * Posição oficial (1-based) no escopo estado/região por frota total
+ * (empate → nome A–Z). Independente do filtro e da ordenação ativa da UI —
+ * ao filtrar, o `#N` nunca é renumerado.
+ */
+export function mapaPosicoesOficiaisMunicipios(
+  lista: readonly MunicipioLugar[],
+): Map<string, number> {
+  const mapa = new Map<string, number>();
+  ordenarMunicipiosEstado(lista, "total").forEach((m, i) => {
+    mapa.set(m.codigo, i + 1);
+  });
+  return mapa;
+}
+
+/** Valor numérico da coluna de ordenação (null = sem métrica / nome). */
+export function valorOrdenacaoMunicipio(
+  m: MunicipioLugar,
+  ordem: OrdemMunicipiosEstado,
+  crescimentos?: ReadonlyMap<string, number | null> | null,
+): number | null {
+  if (ordem === "nome") return null;
+  if (ordem === "crescimento") return crescimentos?.get(m.codigo) ?? null;
+  const v = m[ordem];
+  return v === null || v === undefined || !Number.isFinite(v) ? null : v;
+}
+
+/**
+ * Líder da ordenação atual (maior valor finito). Usado na mini-barra
+ * proporcional. Nome A–Z → líder por frota total (barra no valor principal).
+ */
+export function maxLiderOrdenacaoMunicipios(
+  lista: readonly MunicipioLugar[],
+  ordem: OrdemMunicipiosEstado,
+  crescimentos?: ReadonlyMap<string, number | null> | null,
+): number {
+  const coluna = ordem === "nome" ? "total" : ordem;
+  let max = 0;
+  for (const m of lista) {
+    const v = valorOrdenacaoMunicipio(m, coluna, crescimentos);
+    if (v !== null && v > max) max = v;
+  }
+  return max;
+}
+
+/** Largura 0–100% da mini-barra vs. o líder da ordenação atual. */
+export function larguraBarraMunicipioEstado(
+  m: MunicipioLugar,
+  ordem: OrdemMunicipiosEstado,
+  maxLider: number,
+  crescimentos?: ReadonlyMap<string, number | null> | null,
+): number {
+  const coluna = ordem === "nome" ? "total" : ordem;
+  return larguraBarraRanking(
+    valorOrdenacaoMunicipio(m, coluna, crescimentos),
+    maxLider,
+  );
+}
+
+/** Código IBGE da capital da UF, ou null se a UF for desconhecida. */
+export function codigoCapitalMunicipioEstado(uf: string): string | null {
+  const c = CAPITAIS[uf.trim().toUpperCase()];
+  return c ?? null;
+}
+
+/** true se o município é a capital da própria UF. */
+export function ehCapitalMunicipioEstado(codigo: string, uf: string): boolean {
+  const capital = codigoCapitalMunicipioEstado(uf);
+  return capital !== null && capital === codigo;
+}
+
+/**
+ * Atalho `#/comparar?cidades=<atual>,<capital>` para municípios do interior.
+ * Capitais (e UFs sem capital mapeada) → null.
+ */
+export function atalhoCompararCapitalMunicipioEstado(
+  codigo: string,
+  uf: string,
+): { href: string; rotulo: string } | null {
+  const capital = codigoCapitalMunicipioEstado(uf);
+  if (!capital || capital === codigo) return null;
+  return {
+    href: hashComparar([codigo, capital]),
+    rotulo: "Comparar com a capital",
+  };
+}
+
+/** Badge acessível "Capital" (só na capital do estado). */
+export function htmlBadgeCapitalMunicipio(): string {
+  return (
+    `<span class="lug-mun-capital" role="status">` +
+    `<span class="sr-only">Capital do estado. </span>Capital</span>`
   );
 }
 
@@ -557,13 +663,15 @@ export function botaoSortearDueloMunicipiosTabela(
 
 /**
  * CSV (UTF-8 com BOM, separador ";") de todos os municípios da lista
- * filtrada/ordenada, na ordem mostrada.
+ * filtrada/ordenada, na ordem mostrada. Com `posicoes`, a coluna `posicao`
+ * usa o `#N` oficial do escopo (não renumerado pelo filtro).
  */
 export function csvMunicipiosEstado(
   lista: readonly MunicipioLugar[],
   opcoes: OpcoesCsvMunicipiosEstado = {},
 ): string {
   const comCresc = opcoes.crescimentos != null;
+  const posicoes = opcoes.posicoes;
   const colunas = [
     "posicao",
     "codigo_ibge",
@@ -575,8 +683,9 @@ export function csvMunicipiosEstado(
     ...(comCresc ? (["crescimento_2013_2026_pct"] as const) : []),
   ];
   const linhas = lista.map((m, i) => {
+    const pos = posicoes?.get(m.codigo) ?? i + 1;
     const base = [
-      i + 1,
+      pos,
       m.codigo,
       m.nome,
       m.uf,
@@ -648,7 +757,8 @@ export function slugBuscaMunicipiosEstado(
 
 /**
  * Conteúdo da célula Município nas tabelas de `#/estado/<uf>` e
- * `#/regiao/<slug>`: posição + link + estrela compacta (+ UF opcional).
+ * `#/regiao/<slug>`: `#N` oficial + link + estrela compacta (+ UF opcional,
+ * badge Capital e atalho Comparar com a capital).
  * Reutiliza `botaoFavorito` (`soIcone`); o listener global
  * `ligarBotoesFavorito` sincroniza cliques sem recarregar a página.
  */
@@ -658,19 +768,76 @@ export function htmlNomeMunicipioLugar(
   opcoes: {
     mostrarUf?: boolean;
     armazem?: Parameters<typeof botaoFavorito>[1];
+    /** Badge "Capital" + sem atalho de comparar. Default: detecta via CAPITAIS. */
+    capital?: boolean;
+    /** Href do atalho; omitido/null = sem link (capital ou sem mapa). */
+    compararCapitalHref?: string | null;
   } = {},
 ): string {
+  const ehCapital = opcoes.capital ?? ehCapitalMunicipioEstado(m.codigo, m.uf);
+  const compararHref =
+    opcoes.compararCapitalHref !== undefined
+      ? opcoes.compararCapitalHref
+      : ehCapital
+        ? null
+        : (atalhoCompararCapitalMunicipioEstado(m.codigo, m.uf)?.href ?? null);
   return (
-    posicao +
-    ". " +
+    htmlPosicaoOficialRanking(posicao) +
+    " " +
     `<a href="${esc(hashMunicipio(m.codigo, m.nome))}">${esc(m.nome)}</a> ` +
     botaoFavorito(m.codigo, opcoes.armazem, {
       nome: m.nome,
       uf: m.uf,
       soIcone: true,
     }) +
-    (opcoes.mostrarUf ? ` <span class="busca-uf">${esc(m.uf)}</span>` : "")
+    (opcoes.mostrarUf ? ` <span class="busca-uf">${esc(m.uf)}</span>` : "") +
+    (ehCapital ? ` ${htmlBadgeCapitalMunicipio()}` : "") +
+    (compararHref
+      ? ` <a class="lug-mun-comparar-capital" href="${esc(compararHref)}">${esc("Comparar com a capital")}</a>`
+      : "")
   );
+}
+
+/**
+ * Célula do valor principal com mini-barra proporcional (CSS pura).
+ * `textoValor` já vem formatado/escapado.
+ */
+export function htmlCelulaValorMunicipioEstado(
+  textoValor: string,
+  larguraPct: number,
+  dataRotulo?: string,
+): string {
+  const w = Number.isFinite(larguraPct)
+    ? Math.min(100, Math.max(0, larguraPct))
+    : 0;
+  const rotulo = dataRotulo ? ` data-rotulo="${esc(dataRotulo)}"` : "";
+  return (
+    `<td class="num rm-valor-celula"${rotulo}>` +
+    `<span class="rm-valor-num">${textoValor}</span>` +
+    `<span class="rm-barra-inline" aria-hidden="true">` +
+    `<span class="barra" style="width:${w.toFixed(1)}%"></span>` +
+    `</span></td>`
+  );
+}
+
+/** Formata o valor da coluna ativa para a célula com barra. */
+export function textoValorOrdenacaoMunicipio(
+  m: MunicipioLugar,
+  ordem: OrdemMunicipiosEstado,
+  crescimentos?: ReadonlyMap<string, number | null> | null,
+): string {
+  const coluna = ordem === "nome" ? "total" : ordem;
+  if (coluna === "total") return formatarInteiro(m.total);
+  if (coluna === "populacao")
+    return m.populacao > 0 ? formatarInteiro(m.populacao) : "–";
+  if (coluna === "porMil")
+    return m.porMil === null ? "–" : formatarPorMil(m.porMil);
+  if (coluna === "crescimento") {
+    const g = crescimentos?.get(m.codigo);
+    if (g === null || g === undefined) return "–";
+    return formatarVariacaoPct(g);
+  }
+  return formatarInteiro(m.total);
 }
 
 /**
