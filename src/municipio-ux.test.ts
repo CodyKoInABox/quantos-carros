@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { lerComModeloDoHash } from "./dados-mm";
 import type { Dados } from "./dados";
@@ -106,6 +107,23 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     expect(html).toContain("Principal tipo");
     expect(html).toContain("Automóvel");
     expect(html).not.toContain("Tipo predominante:");
+    // Posições lado a lado: mini-colunas (valor + escopo + "de N"), sem empilhar.
+    expect(html).toContain('class="mun-kpi-posicoes"');
+    expect(html).toContain('class="mun-kpi-pos"');
+    expect(html).toContain('class="mun-kpi-pos-valor"');
+    expect(html).toContain('class="mun-kpi-escopo">Brasil</span>');
+    expect(html).toContain('class="mun-kpi-escopo">SP</span>');
+    expect(html).toMatch(/mun-kpi-de">de \d/);
+    expect(html).not.toContain(" · de ");
+  });
+
+  it("municipio.ts importa municipio-moderno.css (CSS isolado)", () => {
+    const fonte = readFileSync(
+      new URL("./municipio.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./municipio-moderno.css"');
+    expect(fonte).not.toContain('import "./style.css"');
   });
 
   it("tipo predominante escolhe a maior frota (exceto TOTAL)", () => {

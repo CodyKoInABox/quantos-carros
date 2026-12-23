@@ -1,5 +1,6 @@
 /** Página de um município, montada em seções independentes. */
 
+import "./municipio-moderno.css";
 import {
   formatarData,
   formatarDecimal,
@@ -328,11 +329,17 @@ export function htmlKpisMunicipio(
     p: ReturnType<typeof posicao>,
     indicador: IndicadorPosicaoRanking,
     ufColuna: string | null,
-    sufixo: string,
+    escopo: string,
   ) =>
     p
-      ? `<a class="mun-kpi-link" href="${esc(hrefPosicaoRankingMunicipio(indicador, ufColuna))}" title="Abrir ranking correspondente">${formatarInteiro(p.posicao)}º <span class="mun-kpi-de">${esc(sufixo)} · de ${formatarInteiro(p.de)}</span></a>`
-      : `<span class="mun-kpi-vazio">–</span>`;
+      ? `<div class="mun-kpi-pos">` +
+        `<a class="mun-kpi-link" href="${esc(hrefPosicaoRankingMunicipio(indicador, ufColuna))}" title="Abrir ranking correspondente">` +
+        `<span class="mun-kpi-pos-valor">${formatarInteiro(p.posicao)}º</span>` +
+        `<span class="mun-kpi-escopo">${esc(escopo)}</span>` +
+        `</a>` +
+        `<span class="mun-kpi-de">de ${formatarInteiro(p.de)}</span>` +
+        `</div>`
+      : `<div class="mun-kpi-pos"><span class="mun-kpi-vazio">–</span></div>`;
   const posicoes =
     `<div class="mun-kpi-posicoes">` +
     linkPos(posBr, "total", null, "Brasil") +
