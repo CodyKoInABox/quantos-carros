@@ -39,6 +39,7 @@ import {
   indiceBase100,
   inverterOrdem,
   lideres,
+  marcarCompararTerritorioModerno,
   moverItem,
   regiaoComumUfs,
   removerItem,
@@ -1023,6 +1024,7 @@ export function renderizarComparadorEstados(
   } else if (cols.length === 1) {
     html += `<p class="cmp-vazio">Escolha mais um estado para começar a comparação.</p>`;
   }
+  marcarCompararTerritorioModerno(container);
   container.innerHTML = comCabecalhoImpressao(
     html,
     formatarMes(dados.frota.mes),

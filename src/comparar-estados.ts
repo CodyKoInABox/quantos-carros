@@ -3,6 +3,7 @@
  * a série histórica nacional. Carregado só com o comparador.
  */
 
+import "./comparar-territorios-moderno.css";
 import type { Dados } from "./dados";
 import { celulaLider, lideres } from "./comparar";
 import type { LinhaTipo } from "./comparar";
@@ -22,6 +23,17 @@ export {
 } from "./comparar-mm-rotas";
 
 export { celulaLider, lideres };
+
+/** Classes do escopo CSS moderno (Estados / Regiões / Capital). */
+export const CLASSES_COMPARAR_TERRITORIO_MODERNO = [
+  "cmp-pagina-limpa",
+  "cmp-territorio-moderno",
+] as const;
+
+/** Marca o container de `#/comparar/estados` com o escopo do CSS moderno. */
+export function marcarCompararTerritorioModerno(el: HTMLElement): void {
+  el.classList?.add(...CLASSES_COMPARAR_TERRITORIO_MODERNO);
+}
 
 export interface ResumoEstadoCmp {
   uf: string;
