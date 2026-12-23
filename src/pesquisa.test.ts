@@ -13,7 +13,6 @@ import {
   calcularComparativoPesquisa,
   calcularResultadoPesquisa,
   criteriosAtivos,
-  csvResultadoPesquisa,
   dadosGraficoPesquisa,
   diffRelativa,
   frotaTipoNoLocal,
@@ -24,7 +23,6 @@ import {
   lerEstadoPesquisa,
   limparFiltrosPesquisa,
   mapaUfDoCriterioPesquisa,
-  nomeArquivoCsvPesquisa,
   quantidadeCriterios,
   chipsFiltrosAtivos,
   removerChipFiltro,
@@ -40,6 +38,7 @@ import {
   type EstadoPesquisa,
 } from "./pesquisa";
 import { PRESETS_PESQUISA } from "./pesquisa";
+import { csvResultadoPesquisa, nomeArquivoCsvPesquisa } from "./pesquisa-csv";
 import { parsearBuscaRapida, catalogoPadraoParser } from "./pesquisa-parser";
 import { lerRota } from "./rotas";
 
@@ -993,9 +992,12 @@ describe("CSV da pesquisa (1 local e comparação)", () => {
     );
     const csv = csvResultadoPesquisa(e, r, "São Paulo (SP)");
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
-    expect(csv).toContain("Posição ranking");
+    expect(csv).toContain("Posicao");
+    expect(csv).toContain("Participacao_Pct");
     expect(csv).toContain("AUTOMOVEL");
-    expect(nomeArquivoCsvPesquisa(e)).toMatch(/pesquisa_uf-sp/);
+    expect(nomeArquivoCsvPesquisa(e)).toMatch(
+      /quantos-carros-pesquisa-tipo-automovel-sp\.csv/,
+    );
   });
 
   it("exporta placar A↔B quando comparação está ativa", () => {
@@ -1021,12 +1023,12 @@ describe("CSV da pesquisa (1 local e comparação)", () => {
       rotuloComparar: "Minas Gerais (MG)",
     });
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
-    expect(csv).toContain("Local A");
-    expect(csv).toContain("Local B");
+    expect(csv).toContain("Localidade_A");
+    expect(csv).toContain("Localidade_B");
     expect(csv).toContain("São Paulo (SP)");
     expect(csv).toContain("Minas Gerais (MG)");
     expect(csv).toContain("850"); // total A
     expect(csv).toContain("300"); // total B
-    expect(nomeArquivoCsvPesquisa(e)).toMatch(/vs-uf-mg/);
+    expect(nomeArquivoCsvPesquisa(e)).toMatch(/vs-mg/);
   });
 });

@@ -8,7 +8,6 @@ import { botaoCopiarLink } from "./copiar-link";
 import { compartilharRota, podeCompartilharNativo } from "./compartilhar";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { criarBotaoFavorito, itemFavoritoPesquisa } from "./favoritos";
-import { baixarCsv } from "./csv";
 import type { Dados } from "./dados";
 import {
   carregarMetaDim,
@@ -52,14 +51,12 @@ import {
   calcularResultadoPesquisa,
   chipsFiltrosAtivos,
   criteriosAtivos,
-  csvResultadoPesquisa,
   dadosGraficoPesquisa,
   hashPesquisa,
   lerAnoParam,
   lerEstadoPesquisa,
   limparFiltrosPesquisa,
   locaisIguais,
-  nomeArquivoCsvPesquisa,
   opcoesDimensao,
   quantidadeCriterios,
   removerChipFiltro,
@@ -79,6 +76,11 @@ import {
   type ResultadoPesquisa,
   type TotaisUfCartogramaPesquisa,
 } from "./pesquisa";
+import {
+  baixarCsvPesquisa,
+  botaoExportarCsvPesquisa,
+  podeExportarCsvPesquisa,
+} from "./pesquisa-csv";
 import {
   adicionarPesquisaHistorico,
   lerPesquisaHistorico,
@@ -1048,11 +1050,18 @@ function htmlResultado(
       " "
     : "";
 
+  const botaoCsv = podeExportarCsvPesquisa(resultado, comparativo)
+    ? botaoExportarCsvPesquisa({
+        ariaLabel:
+          "Exportar CSV do resultado da pesquisa (lista ou ranking visível)",
+      }) + " "
+    : "";
+
   const acoes =
     '<div class="pq-acoes acoes-pagina">' +
     botaoFav +
     `<button type="button" class="botao-mais" data-pq-copiar-consulta>${podeCompartilharNativo() ? "Compartilhar consulta" : "Copiar link da consulta"}</button> ` +
-    '<button type="button" class="botao-mais" data-pq-csv>Exportar CSV</button> ' +
+    botaoCsv +
     botaoCartaoImagem("botao-mais cartao-imagem") +
     " " +
     linkMapa +
@@ -1399,13 +1408,11 @@ function ligarControles(
           municipios: dados.municipios,
         })
       : null;
-    baixarCsv(
-      nomeArquivoCsvPesquisa(e),
-      csvResultadoPesquisa(e, resultado, rotulo, {
-        comparativo,
-        rotuloComparar: rotuloB,
-      }),
-    );
+    baixarCsvPesquisa(e, resultado, rotulo, {
+      comparativo,
+      rotuloComparar: rotuloB,
+      mes: dados.frota.mes,
+    });
   });
 
   if (resultado.modo !== "vazio") {
