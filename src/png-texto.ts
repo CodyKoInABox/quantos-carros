@@ -11,6 +11,38 @@ export function periodoCurto(nota: string): string {
   return m ? `${m[1]!.toLowerCase()}/${m[2]}` : nota.trim();
 }
 
+/**
+ * Atribuição compacta de fonte + mês de competência para rodapé de cartão.
+ * Aceita mês longo (`"outubro de 2026"`) ou curto (`"out/2026"` / `"2026-10"`).
+ * Ex.: `"Fonte: SENATRAN • outubro de 2026"`.
+ */
+export function textoFonteCompetencia(mesReferencia: string): string {
+  const bruto = mesReferencia.replace(/\s+/g, " ").trim();
+  if (!bruto) return "Fonte: SENATRAN";
+
+  const iso = /^(\d{4})-(\d{2})$/.exec(bruto);
+  if (iso) {
+    const meses = [
+      "janeiro",
+      "fevereiro",
+      "março",
+      "abril",
+      "maio",
+      "junho",
+      "julho",
+      "agosto",
+      "setembro",
+      "outubro",
+      "novembro",
+      "dezembro",
+    ];
+    const nome = meses[Number(iso[2]) - 1];
+    if (nome) return `Fonte: SENATRAN • ${nome} de ${iso[1]}`;
+  }
+
+  return `Fonte: SENATRAN • ${bruto}`;
+}
+
 /** Trecho de nome de arquivo: sem acentos, minúsculas, separado por hífens. */
 export function slug(texto: string): string {
   return texto

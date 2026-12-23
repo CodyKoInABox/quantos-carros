@@ -20,6 +20,7 @@ import {
   type TemaExportacao,
 } from "./cartao-resumo-png";
 import type { Dados } from "./dados";
+import { eModeloSemInformacao } from "./dados-mm";
 import {
   CATALOGO_EXCLUSIVOS,
   LIMIAR_RARIDADE,
@@ -33,6 +34,7 @@ import {
 import { baixarBlob } from "./exportar-mapa-png";
 import { formatarInteiro } from "./format";
 import {
+  ajustarTextoCartao,
   desenharBarraCartao,
   desenharCabecalhoCartao,
   desenharRodapeCartao,
@@ -40,7 +42,6 @@ import {
   desenharTituloCartao,
   fonteCartao,
   iniciarCartaoVisual,
-  truncarTextoCartao,
 } from "./cartao-visual";
 
 export type { TemaExportacao, ResultadoCartaoPagina, ResultadoCopiaCartao };
@@ -191,7 +192,14 @@ export function prepararCartaoExclusivos(
   const max = Math.max(0, ...top.map((m) => m.total));
   const itens: ItemCartaoExclusivos[] = top.map((m, i) => {
     const fracao = max > 0 ? Math.min(1, Math.max(0, m.total / max)) : 0;
-    const lider = m.topModelos[0]?.nome?.trim();
+    // Nunca destaca "Sem modelo informado" se houver modelo real na marca.
+    const lider = m.topModelos
+      .find(
+        (mod) =>
+          !!mod.nome?.trim() &&
+          !eModeloSemInformacao({ nome: mod.nome, slug: mod.slug }),
+      )
+      ?.nome?.trim();
     return {
       posicao: i + 1,
       nome: m.nome,
@@ -281,10 +289,18 @@ export function desenharCartaoExclusivos(
         ? `${rotuloBase} (${item.modeloLider})`
         : rotuloBase;
 
-      ctx.font = fonteCartao("600", Math.round(14 * s));
+      const rotuloPxMax = Math.round(14 * s);
+      const rotuloAjuste = ajustarTextoCartao(ctx, rotulo, rotuloW, {
+        peso: "600",
+        pxMax: rotuloPxMax,
+        pxMin: Math.round(11 * s),
+        maxLinhas: 1,
+        passo: 1,
+      });
+      ctx.font = fonteCartao("600", rotuloAjuste.px);
       ctx.fillStyle = cores.texto;
       ctx.textBaseline = "middle";
-      ctx.fillText(truncarTextoCartao(ctx, rotulo, rotuloW), margem, cy);
+      ctx.fillText(rotuloAjuste.linhas[0] ?? "", margem, cy);
 
       desenharBarraCartao(
         ctx,

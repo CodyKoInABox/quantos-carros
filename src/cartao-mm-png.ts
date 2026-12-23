@@ -16,9 +16,11 @@ import {
   type TemaExportacao,
 } from "./cartao-resumo-png";
 import type { Dados } from "./dados";
+import { eModeloSemInformacao } from "./dados-mm";
 import { baixarBlob, periodoCurto, SITE } from "./exportar-mapa-png";
 import { formatarInteiro, formatarMes } from "./format";
 import {
+  ajustarTextoCartao,
   desenharBarraCartao,
   desenharCabecalhoCartao,
   desenharHeroMetrica,
@@ -191,7 +193,13 @@ export function montarDadosCartaoMarca(
   const ufs = agrupar(geo, porPosicao, porUf(geo));
   const lider = ufLiderDe(ufs, dados.meta.ufs);
 
-  const nModelos = modelosDaMarca.length;
+  // Prefere modelos nomeados: nunca destaca "Sem modelo informado" quando
+  // há modelos reais; se só restar o genérico, cai no Top 5 de UFs.
+  const modelosNomeados = modelosDaMarca.filter((m) => {
+    const mod = indice.modelos[m.modelo];
+    return !!mod && !eModeloSemInformacao(mod);
+  });
+  const nModelos = modelosNomeados.length;
   const kpi4: KpiCartao =
     nModelos > 0
       ? {
@@ -208,7 +216,7 @@ export function montarDadosCartaoMarca(
         : { rotulo: "UF líder", valor: "–" };
 
   const topModelos = topNBarras(
-    modelosDaMarca.map((m) => {
+    modelosNomeados.map((m) => {
       const mod = indice.modelos[m.modelo]!;
       const qtd = mod?.total ?? 0;
       return {
@@ -471,10 +479,18 @@ export function renderizarCartaoMMCanvas(
     for (const item of dados.top5.slice(0, 5)) {
       const cy = y + barraH / 2;
 
-      ctx.font = fonteCartao("600", Math.round(13 * s));
+      const rotuloPxMax = Math.round(13 * s);
+      const rotuloAjuste = ajustarTextoCartao(ctx, item.rotulo, rotuloW, {
+        peso: "600",
+        pxMax: rotuloPxMax,
+        pxMin: Math.round(10 * s),
+        maxLinhas: 1,
+        passo: 1,
+      });
+      ctx.font = fonteCartao("600", rotuloAjuste.px);
       ctx.fillStyle = cores.texto;
       ctx.textBaseline = "middle";
-      ctx.fillText(truncarTextoCanvas(ctx, item.rotulo, rotuloW), margem, cy);
+      ctx.fillText(rotuloAjuste.linhas[0] ?? "", margem, cy);
 
       desenharBarraCartao(
         ctx,

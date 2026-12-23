@@ -165,6 +165,71 @@ export function quebrarLinhasCartao(
   return [...cabeca, truncarTextoCartao(ctx, cauda, larguraMax)];
 }
 
+/** Resultado de {@link ajustarTextoCartao}. */
+export interface TextoAjustadoCartao {
+  /** Linhas já quebradas / truncadas com `…` se necessário. */
+  linhas: string[];
+  /** Tamanho de fonte (px) efetivamente usado. */
+  px: number;
+}
+
+export interface OpcoesAjusteTextoCartao {
+  /** Peso CSS da fonte (padrão `"700"`). */
+  peso?: string;
+  /** Tamanho máximo em px. */
+  pxMax: number;
+  /** Tamanho mínimo em px (padrão: ~62% de `pxMax`, piso 12). */
+  pxMin?: number;
+  /** Máximo de linhas antes de truncar (padrão 2). */
+  maxLinhas?: number;
+  /** Decremento de fonte a cada tentativa (padrão 2). */
+  passo?: number;
+}
+
+/**
+ * Reduz a fonte até o texto caber em `maxLinhas` sem reticências; se ainda
+ * assim extrapolar no `pxMin`, devolve a quebra com truncamento limpo (`…`).
+ * Ideal para municípios longos (`São José do Vale do Rio Preto — RJ`) e
+ * nomes longos de marca/modelo sem invadir badge, números ou rodapé.
+ */
+export function ajustarTextoCartao(
+  ctx: Pick<CanvasRenderingContext2D, "measureText"> & { font: string },
+  texto: string,
+  larguraMax: number,
+  opcoes: OpcoesAjusteTextoCartao,
+): TextoAjustadoCartao {
+  const peso = opcoes.peso ?? "700";
+  const pxMax = Math.max(1, Math.round(opcoes.pxMax));
+  const pxMinPadrao = Math.max(12, Math.round(pxMax * 0.62));
+  const pxMin = Math.max(1, Math.round(opcoes.pxMin ?? pxMinPadrao));
+  const maxLinhas = opcoes.maxLinhas ?? 2;
+  const passo = Math.max(1, Math.round(opcoes.passo ?? 2));
+  const limpo = texto.replace(/\s+/g, " ").trim();
+
+  if (!limpo || larguraMax <= 0 || maxLinhas < 1) {
+    return { linhas: [], px: pxMax };
+  }
+
+  let melhor: TextoAjustadoCartao = { linhas: [limpo], px: pxMax };
+  const piso = Math.min(pxMin, pxMax);
+
+  for (let px = pxMax; px >= piso; px -= passo) {
+    ctx.font = fonteCartao(peso, px);
+    const linhas = quebrarLinhasCartao(ctx, limpo, larguraMax, maxLinhas);
+    melhor = { linhas, px };
+    const completo =
+      linhas.length > 0 &&
+      linhas.every(
+        (l) => !l.endsWith("…") && ctx.measureText(l).width <= larguraMax,
+      );
+    if (completo) return melhor;
+  }
+
+  // Garante fonte final alinhada ao tamanho escolhido (último / mínimo).
+  ctx.font = fonteCartao(peso, melhor.px);
+  return melhor;
+}
+
 export interface AreaPainelCartao {
   /** Escala de renderização (geralmente 2). */
   s: number;
@@ -338,7 +403,7 @@ export function desenharCabecalhoCartao(
   return y + Math.round(36 * s);
 }
 
-/** Título com quebra segura (até 2 linhas). Devolve Y seguinte. */
+/** Título com quebra + redução adaptativa de fonte. Devolve Y seguinte. */
 export function desenharTituloCartao(
   ctx: Ctx,
   area: AreaPainelCartao,
@@ -348,13 +413,19 @@ export function desenharTituloCartao(
   maxLinhas = 2,
 ): number {
   const { x, util, cores, s } = area;
-  const tamanho = Math.round(px * s);
-  ctx.font = fonteCartao("700", tamanho);
+  const tamanhoMax = Math.round(px * s);
+  const tamanhoMin = Math.round(Math.max(16, px * 0.62) * s);
+  const ajustado = ajustarTextoCartao(ctx, titulo, util, {
+    peso: "700",
+    pxMax: tamanhoMax,
+    pxMin: tamanhoMin,
+    maxLinhas,
+  });
+  ctx.font = fonteCartao("700", ajustado.px);
   ctx.fillStyle = cores.texto;
   ctx.textBaseline = "top";
-  const linhas = quebrarLinhasCartao(ctx, titulo, util, maxLinhas);
-  const leading = Math.round(tamanho * 1.16);
-  for (const linha of linhas) {
+  const leading = Math.round(ajustado.px * 1.16);
+  for (const linha of ajustado.linhas) {
     ctx.fillText(linha, x, y);
     y += leading;
   }
@@ -486,7 +557,7 @@ export function desenharMetricasSecundarias(
 
 /**
  * Rodapé editorial: projeto · fonte (SENATRAN / IBGE ou RENAVAM) · mês;
- * site opcional à direita.
+ * site opcional à direita. Reduz a fonte até caber; só então trunca com `…`.
  */
 export function desenharRodapeCartao(
   ctx: Ctx,
@@ -495,20 +566,47 @@ export function desenharRodapeCartao(
   direita?: string,
 ): void {
   const { x, util, cores, s, rodapeY } = area;
-  ctx.font = fonteCartao("400", Math.round(12 * s));
+  const esq = esquerda.replace(/\s+/g, " ").trim();
+  const dir = (direita ?? "").replace(/\s+/g, " ").trim();
+  if (!esq && !dir) return;
+
+  const pxMax = Math.round(12 * s);
+  const pxMin = Math.round(10 * s);
+  const gap = Math.round(28 * s);
+  let pxUsado = pxMax;
+  let esqTxt = esq;
+  let dirTxt = dir;
+
+  for (let px = pxMax; px >= pxMin; px -= 1) {
+    ctx.font = fonteCartao("400", px);
+    pxUsado = px;
+    if (dir) {
+      const dirMax = util * 0.42;
+      dirTxt = truncarTextoCartao(ctx, dir, dirMax);
+      const dirW = ctx.measureText(dirTxt).width;
+      const esqMax = Math.max(0, util - dirW - gap);
+      esqTxt = truncarTextoCartao(ctx, esq, esqMax);
+      const cabe =
+        !esqTxt.endsWith("…") &&
+        !dirTxt.endsWith("…") &&
+        ctx.measureText(esqTxt).width + dirW + gap <= util;
+      if (cabe || px === pxMin) break;
+    } else {
+      esqTxt = truncarTextoCartao(ctx, esq, util);
+      if (!esqTxt.endsWith("…") || px === pxMin) break;
+    }
+  }
+
+  ctx.font = fonteCartao("400", pxUsado);
   ctx.fillStyle = cores.textoSuave;
   ctx.textBaseline = "bottom";
 
-  const esq = esquerda.replace(/\s+/g, " ").trim();
-  const dir = (direita ?? "").replace(/\s+/g, " ").trim();
   if (dir) {
-    const dirTxt = truncarTextoCartao(ctx, dir, util * 0.42);
     const dirW = ctx.measureText(dirTxt).width;
     ctx.fillText(dirTxt, x + util - dirW, rodapeY);
-    const esqMax = util - dirW - Math.round(28 * s);
-    ctx.fillText(truncarTextoCartao(ctx, esq, esqMax), x, rodapeY);
+    ctx.fillText(esqTxt, x, rodapeY);
   } else {
-    ctx.fillText(truncarTextoCartao(ctx, esq, util), x, rodapeY);
+    ctx.fillText(esqTxt, x, rodapeY);
   }
 }
 
