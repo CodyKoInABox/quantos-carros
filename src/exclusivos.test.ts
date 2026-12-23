@@ -3271,11 +3271,17 @@ describe("integração em pagina-mm", () => {
       new URL("./pagina-mm.ts", import.meta.url),
       "utf8",
     );
+    const enriquecido = readFileSync(
+      new URL("./mm-enriquecido.ts", import.meta.url),
+      "utf8",
+    );
     expect(src).toContain("buscarCatalogoExclusivo");
     expect(src).toContain("vizinhasExclusivas");
     expect(src).toContain("renderizarOrigemClicavel");
     expect(src).toContain("exc-selo-link");
-    expect(src).toContain("exc-badge-raridade");
+    expect(src).toContain("htmlHeroBadgesMm");
+    expect(src).toContain("hashExclusivosDoGrupo");
+    expect(enriquecido).toContain("exc-badge-raridade");
     expect(src).toContain("Outras marcas em");
   });
 });

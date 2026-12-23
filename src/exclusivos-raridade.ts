@@ -83,15 +83,29 @@ export function rotuloFaixaRaridadeExclusivos(
   );
 }
 
+/** Formata fração 0–1 como percentual pt-BR (1 casa). */
+export function formatarPctConcentracao(pct: number): string {
+  if (!(pct >= 0) || !Number.isFinite(pct)) return "";
+  return (
+    (pct * 100).toLocaleString("pt-BR", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }) + "%"
+  );
+}
+
 /**
  * Texto da pegada geográfica (sem inventar cidade).
- * Ex.: `"Em 3 cidades · 2 UFs"`, `"Líder: São Paulo (SP)"`.
+ * Ex.: `"Em 3 cidades · 2 UFs"`, `"Líder: São Paulo (SP)"`,
+ * `"Líder: São Paulo (SP) — 42,5%"` quando `liderPct` (0–1) é informado.
  */
 export function badgesPegadaGeografica(opts: {
   qtdCidades: number;
   qtdUfs: number;
   liderNome?: string | null;
   liderUf?: string | null;
+  /** Fração 0–1 da concentração na cidade líder (opcional). */
+  liderPct?: number | null;
 }): string[] {
   const out: string[] = [];
   const cid = opts.qtdCidades;
@@ -103,6 +117,33 @@ export function badgesPegadaGeografica(opts: {
   }
   const nome = (opts.liderNome ?? "").trim();
   const uf = (opts.liderUf ?? "").trim().toUpperCase();
-  if (nome && uf) out.push(`Líder: ${nome} (${uf})`);
+  if (nome && uf) {
+    const pctTxt =
+      opts.liderPct != null && opts.liderPct > 0
+        ? formatarPctConcentracao(opts.liderPct)
+        : "";
+    out.push(
+      pctTxt ? `Líder: ${nome} (${uf}) — ${pctTxt}` : `Líder: ${nome} (${uf})`,
+    );
+  }
   return out;
+}
+
+/**
+ * Badge da UF líder com concentração (sem inventar).
+ * Ex.: `"UF líder: São Paulo (SP) — 55,0%"`.
+ */
+export function badgeUfLiderConcentracao(opts: {
+  nome?: string | null;
+  uf?: string | null;
+  pct?: number | null;
+}): string | null {
+  const nome = (opts.nome ?? "").trim();
+  const uf = (opts.uf ?? "").trim().toUpperCase();
+  if (!nome || !uf) return null;
+  const pctTxt =
+    opts.pct != null && opts.pct > 0 ? formatarPctConcentracao(opts.pct) : "";
+  return pctTxt
+    ? `UF líder: ${nome} (${uf}) — ${pctTxt}`
+    : `UF líder: ${nome} (${uf})`;
 }

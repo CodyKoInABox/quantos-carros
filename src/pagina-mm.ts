@@ -33,7 +33,6 @@ import {
   botaoSortearDueloCidadesMM,
   botaoSortearDueloEstadosMM,
   htmlSorteiosModelosMarcaMM,
-  filtrarCidadesMM,
   formatarOrdMmCidades,
   formatarOrdMmModelos,
   htmlNomeMunicipioMm,
@@ -130,15 +129,32 @@ import {
   hashCompararRegioes,
 } from "./comparar-mm-rotas";
 import {
-  LIMIAR_RARIDADE,
   buscarCatalogoExclusivo,
   ehCategoriaMoto,
+  hashExclusivosDoGrupo,
   montarExclusivos,
   renderizarOrigemClicavel,
   sortearMarcaExclusiva,
+  tipoExclusivoDaCategoria,
   vizinhasExclusivas,
   type ItemCatalogoExclusivo,
 } from "./exclusivos";
+import {
+  filtrarCidadesMmEnriquecido,
+  hashPesquisaMm,
+  htmlAtalhoPesquisaMm,
+  htmlBadgesHeroMm,
+  htmlSecaoPerfilLocalMm,
+  badgesHeroMm,
+  opcoesRegiaoMm,
+  opcoesSedePerfilMm,
+  resumoGeoDeCidadesMm,
+  rotuloPctCidadeNoAlvo,
+  rotuloSedePerfilMm,
+  sedePadraoPerfilMm,
+  slugRegiaoDaUfMm,
+  ufsDasCidadesMm,
+} from "./mm-enriquecido";
 import {
   hashEstado,
   hashMarca,
@@ -614,10 +630,16 @@ function secaoGeografia(c: Ctx, comModelo = false): string {
   );
 }
 
-function tabelaCidades(lista: CidadeNoRanking[]): string {
+function tabelaCidades(
+  lista: CidadeNoRanking[],
+  totalAlvo: number,
+  rotuloPctAlvo: string,
+): string {
   return (
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes mm-tabela-municipios"><thead><tr>` +
-    `<th scope="col">Cidade</th><th scope="col" class="num">Quantidade</th><th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">% da frota</th>` +
+    `<th scope="col">Cidade</th><th scope="col" class="num">Quantidade</th>` +
+    `<th scope="col" class="num">${esc(rotuloPctAlvo)}</th>` +
+    `<th scope="col" class="num">Por 1.000 hab.</th><th scope="col" class="num">% da frota</th>` +
     `</tr></thead><tbody>` +
     lista
       .map(
@@ -625,6 +647,7 @@ function tabelaCidades(lista: CidadeNoRanking[]): string {
           // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
           `<tr><th scope="row">${htmlNomeMunicipioMm(x, { posicao: i + 1, mostrarUf: true })}</th>` +
           `<td class="num">${formatarInteiro(x.qtd)}</td>` +
+          `<td class="num" data-rotulo="${esc(rotuloPctAlvo)}">${esc(rotuloPctCidadeNoAlvo(x.qtd, totalAlvo))}</td>` +
           `<td class="num" data-rotulo="Por 1.000 hab.">${formatarPorMil(x.porMil)}</td>` +
           `<td class="num" data-rotulo="% da frota">${pct(x.participacao, 1)}</td>` +
           `</tr>`,
@@ -655,8 +678,19 @@ function cidadesParaExibicao(c: Ctx, comModelo: boolean): CidadeNoRanking[] {
   return cidadesDoRanking(c.geo, porPosicao);
 }
 
+function totalAlvoCidades(c: Ctx, comModelo: boolean): number {
+  if (!comModelo || c.alvo.tipo !== "marca") return c.alvo.total;
+  return modelosDaMarcaVisiveis(c, true).total;
+}
+
+function rotuloPctAlvoMm(c: Ctx): string {
+  return c.alvo.tipo === "marca" ? "% da marca" : "% do modelo";
+}
+
 function secaoCidades(c: Ctx, comModelo = false): string {
   const cidades = cidadesParaExibicao(c, comModelo);
+  const totalAlvo = totalAlvoCidades(c, comModelo);
+  const rotuloPct = rotuloPctAlvoMm(c);
   const abs = cidades
     .slice()
     .sort((a, b) => b.qtd - a.qtd)
@@ -667,8 +701,8 @@ function secaoCidades(c: Ctx, comModelo = false): string {
     .slice(0, 15);
   return (
     `<section class="secao" data-mm-cidades-secao><h3>Cidades com mais</h3>` +
-    `<div class="pagina-colunas"><div>${cabecalhoCidades("Em quantidade", linkCompararTopCidadesMM(abs))}${tabelaCidades(abs)}</div>` +
-    `<div>${cabecalhoCidades("Por 1.000 habitantes", linkCompararTopCidadesMM(mil))}${tabelaCidades(mil)}` +
+    `<div class="pagina-colunas"><div>${cabecalhoCidades("Em quantidade", linkCompararTopCidadesMM(abs))}${tabelaCidades(abs, totalAlvo, rotuloPct)}</div>` +
+    `<div>${cabecalhoCidades("Por 1.000 habitantes", linkCompararTopCidadesMM(mil))}${tabelaCidades(mil, totalAlvo, rotuloPct)}` +
     `<p class="nota">Só cidades com pelo menos ${formatarInteiro(POP_MINIMA_POR_MIL)} habitantes. Frotas de locadoras e empresas costumam ser registradas em poucas cidades, o que pode puxar alguns números para cima.</p></div></div>` +
     `<details class="lista-completa" data-lista="cidades"><summary>Ver todas as ${formatarInteiro(cidades.length)} cidades</summary><div class="lista-corpo"></div></details>` +
     `</section>`
@@ -935,12 +969,14 @@ function botaoOrdemCidades(
 
 function cabecalhoCidadesLista(
   ordem: EstadoOrdemCidadesMM = ORDEM_CIDADES_MM_PADRAO,
+  rotuloPctAlvo = "% da marca",
 ): string {
   return (
     `<tr>` +
     botaoOrdemCidades("nome", ordem, "Município", false) +
     botaoOrdemCidades("uf", ordem, "UF", false) +
     botaoOrdemCidades("qtd", ordem, "Veículos") +
+    `<th scope="col" class="num">${esc(rotuloPctAlvo)}</th>` +
     botaoOrdemCidades("porMil", ordem, "Por 1.000 hab.") +
     botaoOrdemCidades("pct", ordem, "% da frota") +
     `</tr>`
@@ -959,6 +995,8 @@ interface LinhaCidadeUi {
   sort: LinhaCidadeMM;
   html: string;
   grupo: string;
+  /** Slug IBGE da macrorregião (filtro Região). */
+  regiao: string;
   destaque: boolean;
 }
 
@@ -966,19 +1004,23 @@ function linhasCidadesUi(
   c: Ctx,
   cidades: readonly CidadeNoRanking[],
   favoritos: ReadonlySet<string>,
+  totalAlvo: number,
 ): LinhaCidadeUi[] {
+  const rotuloPct = rotuloPctAlvoMm(c);
   return cidades.map((x) => {
     const pop = c.geo.populacao[x.posicao]!;
     const sort = linhaCidadeMM(x, pop);
     return {
       sort,
       grupo: x.uf,
+      regiao: slugRegiaoDaUfMm(x.uf),
       destaque: favoritos.has(x.codigo),
       // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
       html:
         `<tr><th scope="row">${htmlNomeMunicipioMm(x)}</th>` +
         `<td data-rotulo="UF">${esc(x.uf)}</td>` +
         `<td class="num">${formatarInteiro(x.qtd)}</td>` +
+        `<td class="num" data-rotulo="${esc(rotuloPct)}">${esc(rotuloPctCidadeNoAlvo(x.qtd, totalAlvo))}</td>` +
         `<td class="num" data-rotulo="Por 1.000 hab.">${
           sort.porMil === null ? "–" : formatarPorMil(sort.porMil)
         }</td>` +
@@ -1012,10 +1054,12 @@ function montarListaCidadesMM(
     marcaSlug: string;
     modeloSlug?: string;
     comModelo?: boolean;
+    rotuloPctAlvo?: string;
   },
 ): void {
   const id = "lista-cidades";
   const passo = 100;
+  const rotuloPctAlvo = opcoes.rotuloPctAlvo ?? "% da marca";
   const escopoUrl: EscopoUrlMmCidades = opcoes.modeloSlug
     ? {
         tipo: "modelo",
@@ -1025,22 +1069,28 @@ function montarListaCidadesMM(
     : { tipo: "marca", marca: opcoes.marcaSlug };
   // Carregamento inicial: preenche o campo a partir de ?q=.
   const buscaInicial = lerBuscaMmCidades(window.location.hash);
-  const ufs = [...new Set(linhas.map((l) => l.grupo))]
-    .filter(Boolean)
-    .sort((a, b) => a.localeCompare(b, "pt-BR"));
   const temFavoritas = linhas.some((l) => l.destaque);
+  const htmlOpcoesUf = (regiao: string, ufSel: string) => {
+    const ufs = ufsDasCidadesMm(
+      linhas.map((l) => ({ uf: l.grupo })),
+      regiao,
+    );
+    return (
+      `<option value="">Todos os estados</option>` +
+      ufs
+        .map(
+          (u) =>
+            `<option value="${esc(u)}"${u === ufSel ? " selected" : ""}>${esc(u)}</option>`,
+        )
+        .join("")
+    );
+  };
   el.innerHTML =
-    `<div class="lista-controles">` +
+    `<div class="lista-controles mm-cidades-controles">` +
     `<label class="sr-only" for="${id}-busca">Filtrar cidade ou UF</label>` +
     `<input id="${id}-busca" type="search" placeholder="Filtrar cidade ou UF..." autocomplete="off" aria-label="Filtrar cidade ou UF" />` +
-    (ufs.length
-      ? `<label>Estado <select id="${id}-grupo" aria-label="Filtrar por estado">` +
-        `<option value="">Todos os estados</option>` +
-        ufs
-          .map((u) => `<option value="${esc(u)}">${esc(u)}</option>`)
-          .join("") +
-        `</select></label>`
-      : "") +
+    `<label>Região <select id="${id}-regiao" aria-label="Filtrar por região">${opcoesRegiaoMm()}</select></label>` +
+    `<label>Estado <select id="${id}-grupo" aria-label="Filtrar por estado">${htmlOpcoesUf("", "")}</select></label>` +
     (temFavoritas
       ? `<label class="rm-favoritas"><input type="checkbox" id="${id}-destaque" /> Só favoritas</label>`
       : "") +
@@ -1057,7 +1107,8 @@ function montarListaCidadesMM(
 
   const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`)!;
   if (buscaInicial) busca.value = buscaInicial;
-  const selGrupo = el.querySelector<HTMLSelectElement>(`#${id}-grupo`);
+  const selRegiao = el.querySelector<HTMLSelectElement>(`#${id}-regiao`)!;
+  const selGrupo = el.querySelector<HTMLSelectElement>(`#${id}-grupo`)!;
   const chkDestaque = el.querySelector<HTMLInputElement>(`#${id}-destaque`);
   const selOrdem = el.querySelector<HTMLSelectElement>(
     "[data-mm-cidades-ordem-sel]",
@@ -1071,18 +1122,24 @@ function montarListaCidadesMM(
   let mostradas = 0;
 
   const filtrar = (): LinhaCidadeUi[] => {
-    const grupo = selGrupo?.value || "";
+    const regiao = selRegiao.value || "";
+    const grupo = selGrupo.value || "";
     const soDestaque = Boolean(chkDestaque?.checked);
-    const base = linhas.filter((l) => {
-      if (grupo && l.grupo !== grupo) return false;
+    const baseUi = linhas.filter((l) => {
       if (soDestaque && !l.destaque) return false;
       return true;
     });
-    const porId = new Map(base.map((l) => [l.sort.id, l]));
-    return filtrarCidadesMM(
-      base.map((l) => l.sort),
-      busca.value,
-    ).map((s) => porId.get(s.id)!);
+    const filtradas = filtrarCidadesMmEnriquecido(
+      baseUi.map((l) => ({
+        codigo: l.sort.id,
+        nome: l.sort.nome,
+        uf: l.sort.uf,
+        qtd: l.sort.qtd,
+        linha: l,
+      })),
+      { busca: busca.value, uf: grupo, regiao },
+    );
+    return filtradas.map((f) => f.linha);
   };
 
   const mostrarMais = () => {
@@ -1097,13 +1154,14 @@ function montarListaCidadesMM(
     const ordem = getOrdem();
     const filtradas = filtrar();
     atuais = cidadesOrdenadasUi(filtradas, ordem);
-    thead.innerHTML = cabecalhoCidadesLista(ordem);
+    thead.innerHTML = cabecalhoCidadesLista(ordem, rotuloPctAlvo);
     selOrdem.innerHTML = opcoesOrdemCidades(ordem);
     tbody.innerHTML = "";
     mostradas = 0;
     const filtrando =
       Boolean(busca.value.trim()) ||
-      Boolean(selGrupo?.value) ||
+      Boolean(selRegiao.value) ||
+      Boolean(selGrupo.value) ||
       Boolean(chkDestaque?.checked);
     contagem.textContent = textoContagemCidadesMM(
       atuais.length,
@@ -1154,7 +1212,8 @@ function montarListaCidadesMM(
 
   const limparFiltros = () => {
     busca.value = "";
-    if (selGrupo) selGrupo.value = "";
+    selRegiao.value = "";
+    selGrupo.innerHTML = htmlOpcoesUf("", "");
     if (chkDestaque) chkDestaque.checked = false;
     sincronizarUrlMmCidades(escopoUrl, "");
     atualizar();
@@ -1163,7 +1222,19 @@ function montarListaCidadesMM(
 
   busca.addEventListener("input", aoBuscar);
   busca.addEventListener("search", aoBuscar);
-  selGrupo?.addEventListener("change", () => atualizar());
+  selRegiao.addEventListener("change", () => {
+    const ufAtual = selGrupo.value;
+    const ufsOk = new Set(
+      ufsDasCidadesMm(
+        linhas.map((l) => ({ uf: l.grupo })),
+        selRegiao.value,
+      ),
+    );
+    const ufSel = ufAtual && ufsOk.has(ufAtual) ? ufAtual : "";
+    selGrupo.innerHTML = htmlOpcoesUf(selRegiao.value, ufSel);
+    atualizar();
+  });
+  selGrupo.addEventListener("change", () => atualizar());
   chkDestaque?.addEventListener("change", () => atualizar());
   selOrdem.addEventListener("change", () => {
     const col = selOrdem.value;
@@ -1232,8 +1303,9 @@ function ligarOrdenacaoCidades(
 
   const comModelo = !!opcoes.comModelo;
   const cidades = cidadesParaExibicao(c, comModelo);
+  const totalAlvo = totalAlvoCidades(c, comModelo);
   const favoritos = new Set(lerFavoritos());
-  const linhas = linhasCidadesUi(c, cidades, favoritos);
+  const linhas = linhasCidadesUi(c, cidades, favoritos, totalAlvo);
   const escopoUrl: EscopoUrlMmCidades = opcoes.modeloSlug
     ? {
         tipo: "modelo",
@@ -1280,7 +1352,7 @@ function ligarOrdenacaoCidades(
       linhas,
       () => ordem,
       (prox, foco) => setOrdem(prox, foco),
-      opcoes,
+      { ...opcoes, rotuloPctAlvo: rotuloPctAlvoMm(c) },
     );
   };
 
@@ -1758,21 +1830,209 @@ function botaoComparar(
 }
 
 /** Selo discreto ligando a página ao catálogo `#/exclusivos`. */
-function seloExclusivo(
-  info: ItemCatalogoExclusivo | null,
-  totalMarca: number | null,
-): string {
+function seloExclusivo(info: ItemCatalogoExclusivo | null): string {
   if (!info) return "";
-  const raridade =
-    totalMarca != null && totalMarca < LIMIAR_RARIDADE
-      ? `<span class="exc-badge-raridade">Raridade no Brasil</span>`
-      : "";
+  const grupo = tipoExclusivoDaCategoria(info.categoria);
+  const hrefGrupo = hashExclusivosDoGrupo(grupo);
+  const rotuloGrupo =
+    grupo === "motos" ? "Motos exclusivas" : "Carros exclusivos";
   return (
     `<p class="exc-selo-mm">` +
-    `<a class="exc-selo-link" href="${esc(info.hrefCategoria)}">Exclusivos · ${esc(info.rotuloCategoria)}</a>` +
+    `<a class="exc-selo-link" href="${esc(hrefGrupo)}">${esc(rotuloGrupo)}</a>` +
+    `<a class="exc-selo-link" href="${esc(info.hrefCategoria)}">${esc(info.rotuloCategoria)}</a>` +
     `<span class="exc-selo-origem">${renderizarOrigemClicavel(info.origem)}</span>` +
-    raridade +
     `</p>`
+  );
+}
+
+/** Badges de raridade + pegada geográfica no hero (marca ou modelo). */
+function htmlHeroBadgesMm(
+  c: Ctx,
+  totalAlvo: number,
+  comModelo: boolean,
+  exclusivos: ItemCatalogoExclusivo | null,
+): string {
+  const cidades = cidadesParaExibicao(c, comModelo);
+  const geo = resumoGeoDeCidadesMm(
+    cidades,
+    totalAlvo,
+    (uf) => c.dados.meta.ufs[uf] ?? uf,
+  );
+  const grupoExc = exclusivos
+    ? tipoExclusivoDaCategoria(exclusivos.categoria)
+    : null;
+  const badges = badgesHeroMm({
+    total: totalAlvo,
+    qtdCidades: geo.qtdCidades,
+    qtdUfs: geo.qtdUfs,
+    cidadeLider: geo.cidadeLider,
+    ufLider: geo.ufLider,
+    exclusivos: grupoExc
+      ? {
+          rotulo:
+            grupoExc === "motos" ? "Motos exclusivas" : "Carros exclusivos",
+          href: hashExclusivosDoGrupo(grupoExc),
+        }
+      : null,
+  });
+  return htmlBadgesHeroMm(badges);
+}
+
+/** Cascas + seletor da seção de perfil oficial SENATRAN da localidade sede. */
+function secaoPerfilLocalMm(
+  c: Ctx,
+  totalAlvo: number,
+  comModelo: boolean,
+): string {
+  const cidades = cidadesParaExibicao(c, comModelo);
+  const geo = resumoGeoDeCidadesMm(
+    cidades,
+    totalAlvo,
+    (uf) => c.dados.meta.ufs[uf] ?? uf,
+  );
+  const opcoes = opcoesSedePerfilMm({
+    cidadeLider: geo.cidadeLider,
+    ufLider: geo.ufLider
+      ? { uf: geo.ufLider.uf, nome: geo.ufLider.nome }
+      : null,
+    topCidades: geo.topCidades,
+  });
+  const sede = sedePadraoPerfilMm({
+    cidadeLider: geo.cidadeLider,
+    ufLider: geo.ufLider,
+  });
+  if (!opcoes.length || !sede) return "";
+  return htmlSecaoPerfilLocalMm({
+    sede,
+    opcoes,
+    rotuloSede: rotuloSedePerfilMm(sede, {
+      cidades: geo.topCidades,
+      ufs: geo.ufLider ? [{ uf: geo.ufLider.uf, nome: geo.ufLider.nome }] : [],
+    }),
+  });
+}
+
+/**
+ * Carrega o perfil dim sob demanda (`import()`) no slot `[data-mm-perfil-slot]`.
+ * Mantém `exclusivos-perfil-local` fora do chunk inicial de marca/modelo.
+ */
+function ligarPerfilLocalMm(
+  container: HTMLElement,
+  c: Ctx,
+  opts: {
+    marcaSlug: string;
+    modeloSlug?: string;
+    comModelo: boolean;
+    totalAlvo: number;
+    idRender: number;
+  },
+): void {
+  const secao = container.querySelector<HTMLElement>("[data-mm-perfil-secao]");
+  if (!secao) return;
+  const sel = secao.querySelector<HTMLSelectElement>("[data-mm-perfil-sede]");
+  const slot = secao.querySelector<HTMLElement>("[data-mm-perfil-slot]");
+  if (!sel || !slot) return;
+
+  const cidades = cidadesParaExibicao(c, opts.comModelo);
+  const geo = resumoGeoDeCidadesMm(
+    cidades,
+    opts.totalAlvo,
+    (uf) => c.dados.meta.ufs[uf] ?? uf,
+  );
+  const ufsLista = geo.ufLider
+    ? [{ uf: geo.ufLider.uf, nome: geo.ufLider.nome }]
+    : [];
+  // Completa nomes de UFs a partir dos estados agregados do Ctx.
+  for (const g of c.ufs) {
+    if (!ufsLista.some((u) => u.uf === g.chave)) {
+      ufsLista.push({
+        uf: g.chave,
+        nome: c.dados.meta.ufs[g.chave] ?? g.chave,
+      });
+    }
+  }
+
+  let seq = 0;
+  const carregar = async () => {
+    const minha = ++seq;
+    const sede = sel.value;
+    const lugar = rotuloSedePerfilMm(sede, {
+      cidades: geo.topCidades,
+      ufs: ufsLista,
+    });
+    slot.innerHTML =
+      `<section class="exc-perfil-local" aria-busy="true">` +
+      `<h4 class="exc-perfil-titulo">Perfil oficial da frota em ${esc(lugar)}</h4>` +
+      `<p class="carregando-mm">Carregando cor, ano, potência e combustível…</p>` +
+      `</section>`;
+    try {
+      const mod = await import("./exclusivos-perfil-local");
+      if (minha !== seq || opts.idRender !== renderAtual) return;
+      let resumo;
+      if (sede.startsWith("uf:")) {
+        const uf = sede.slice(3);
+        const nome =
+          ufsLista.find((e) => e.uf === uf)?.nome ?? c.dados.meta.ufs[uf] ?? uf;
+        resumo = await mod.carregarResumoPerfilUf(uf, nome);
+      } else {
+        const cid = geo.topCidades.find((x) => x.codigo === sede);
+        if (!cid) {
+          slot.innerHTML = mod.htmlPerfilLocalErro(lugar);
+          return;
+        }
+        resumo = await mod.carregarResumoPerfilMunicipio(
+          cid.codigo,
+          cid.uf,
+          cid.nome,
+        );
+      }
+      if (minha !== seq || opts.idRender !== renderAtual) return;
+      if (!resumo) {
+        slot.innerHTML = mod.htmlPerfilLocalErro(lugar);
+        return;
+      }
+      slot.innerHTML = mod.htmlPerfilLocalExclusivo(resumo, {
+        marcaSlug: opts.marcaSlug,
+        comModelo: opts.comModelo,
+      });
+    } catch (erro) {
+      console.error(erro);
+      if (minha !== seq || opts.idRender !== renderAtual) return;
+      const { htmlPerfilLocalErro } = await import("./exclusivos-perfil-local");
+      slot.innerHTML = htmlPerfilLocalErro(lugar);
+    }
+  };
+
+  sel.addEventListener("change", () => {
+    void carregar();
+  });
+  void carregar();
+}
+
+function atalhoPesquisaDaPagina(
+  marcaSlug: string,
+  modeloSlug: string | null | undefined,
+  comModelo: boolean,
+  c: Ctx,
+  totalAlvo: number,
+): string {
+  const cidades = cidadesParaExibicao(c, comModelo);
+  const geo = resumoGeoDeCidadesMm(cidades, totalAlvo);
+  const local = geo.cidadeLider
+    ? ({
+        tipo: "municipio" as const,
+        codigo: geo.cidadeLider.codigo,
+      } as const)
+    : geo.ufLider
+      ? ({ tipo: "uf" as const, uf: geo.ufLider.uf } as const)
+      : ({ tipo: "brasil" as const } as const);
+  return htmlAtalhoPesquisaMm(
+    hashPesquisaMm({
+      marcaSlug,
+      modeloSlug: modeloSlug ?? null,
+      comModelo,
+      local,
+    }),
   );
 }
 
@@ -1973,13 +2233,16 @@ export async function renderizarMarca(
           ? ` <span class="tag">máquinas</span>`
           : "";
     const exclusivos = buscarCatalogoExclusivo(marca.slug);
+    const cidadesVis = cidadesParaExibicao(c, comModelo);
     container.innerHTML =
       voltar({ marca: marca.slug, modelo: null }, !!exclusivos) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(marca.nome)}${tag}</h2>` +
       `<p class="municipio-sub">Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}</p>` +
-      seloExclusivo(exclusivos, marca.total) +
+      seloExclusivo(exclusivos) +
+      htmlHeroBadgesMm(c, totalCartao, comModelo, exclusivos) +
       `</header>` +
       botaoComparar("marcas", marca.slug, comModelo) +
+      atalhoPesquisaDaPagina(marca.slug, null, comModelo, c, totalCartao) +
       cartoes([
         [
           "Veículos no Brasil",
@@ -1991,7 +2254,7 @@ export async function renderizarMarca(
         [
           "Por 1.000 hab.",
           porMil(totalCartao, c.populacaoBr),
-          `em ${formatarInteiro(c.cidades.length)} municípios`,
+          `em ${formatarInteiro(cidadesVis.length)} municípios`,
         ],
         [
           "Modelo mais comum",
@@ -2011,6 +2274,7 @@ export async function renderizarMarca(
       secaoModelosDaMarca(c, comModelo, ordemModelos) +
       secaoGeografia(c, comModelo) +
       secaoCidades(c, comModelo) +
+      secaoPerfilLocalMm(c, totalCartao, comModelo) +
       secaoAnos(c) +
       secaoVersoes(c) +
       notaFonte(c);
@@ -2060,7 +2324,7 @@ export async function renderizarMarca(
           de: indice.marcas.length,
         },
         modelos: visModelos.modelos.length,
-        municipios: c.cidades.length,
+        municipios: cidadesVis.length,
         idadeMedia: r.idadeMedia,
         pctImportados,
         comModelo,
@@ -2068,6 +2332,12 @@ export async function renderizarMarca(
       });
     });
     ligarListas(container, c, { marcaSlug: marca.slug, comModelo });
+    ligarPerfilLocalMm(container, c, {
+      marcaSlug: marca.slug,
+      comModelo,
+      totalAlvo: totalCartao,
+      idRender: id,
+    });
     void aplicarFotos(container, () => id === renderAtual);
     window.scrollTo(0, 0);
   } catch (e) {
@@ -2117,9 +2387,11 @@ export async function renderizarModelo(
       voltar({ marca: marca.slug, modelo: modelo.slug }) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(alvo.nome)}</h2>` +
       `<p class="municipio-sub">Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}</p>` +
-      seloExclusivo(exclusivos, null) +
+      seloExclusivo(exclusivos) +
+      htmlHeroBadgesMm(c, modelo.total, false, exclusivos) +
       `</header>` +
       botaoComparar("modelos", marca.slug + "/" + modelo.slug) +
+      atalhoPesquisaDaPagina(marca.slug, modelo.slug, false, c, modelo.total) +
       `<div class="foto-modelo-espaco" data-foto-cartao="${chaveModelo(indice, modelo.id)}" data-foto-nome="${esc(alvo.nome)}" data-foto-runtime="${esc(chaveModelo(indice, modelo.id))}" data-foto-alvo="${esc([marca.nome, modelo.nome, modelo.grupo].map(encodeURIComponent).join("|"))}" hidden></div>` +
       cartoes([
         [
@@ -2148,6 +2420,7 @@ export async function renderizarModelo(
       faixaModelosPorteParecido(indice, modelo) +
       secaoGeografia(c) +
       secaoCidades(c) +
+      secaoPerfilLocalMm(c, modelo.total, false) +
       secaoAnos(c) +
       secaoVersoes(c) +
       notaFonte(c);
@@ -2197,6 +2470,13 @@ export async function renderizarModelo(
     ligarListas(container, c, {
       marcaSlug: marca.slug,
       modeloSlug: modelo.slug,
+    });
+    ligarPerfilLocalMm(container, c, {
+      marcaSlug: marca.slug,
+      modeloSlug: modelo.slug,
+      comModelo: false,
+      totalAlvo: modelo.total,
+      idRender: id,
     });
     void aplicarFotos(container, () => id === renderAtual).then(() =>
       aplicarFotoRuntime(container, () => id === renderAtual),
