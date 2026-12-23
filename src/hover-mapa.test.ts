@@ -96,6 +96,47 @@ describe("posicaoDica", () => {
     expect(cima.topo).toBeGreaterThanOrEqual(0);
     expect(cima.topo + altura).toBeLessThanOrEqual(areaAltura);
   });
+
+  it("no desktop evita o canto inferior direito da legenda", () => {
+    const areaLargura = 1000;
+    const areaAltura = 600;
+    const largura = 200;
+    const altura = 100;
+    // Cursor no canto inferior direito: a posição ingênua cobriria a legenda.
+    const pos = posicaoDica(
+      920,
+      540,
+      largura,
+      altura,
+      areaLargura,
+      areaAltura,
+      {
+        reservaLargura: 280,
+        reservaAltura: 140,
+      },
+    );
+    expect(pos.esquerda).toBeGreaterThanOrEqual(0);
+    expect(pos.topo).toBeGreaterThanOrEqual(0);
+    expect(pos.esquerda + largura).toBeLessThanOrEqual(areaLargura);
+    expect(pos.topo + altura).toBeLessThanOrEqual(areaAltura);
+    // Não invade o retângulo reservado da legenda.
+    const rEsq = areaLargura - 280;
+    const rTopo = areaAltura - 140;
+    const invade = !(
+      pos.esquerda + largura <= rEsq ||
+      pos.esquerda >= areaLargura ||
+      pos.topo + altura <= rTopo ||
+      pos.topo >= areaAltura
+    );
+    expect(invade).toBe(false);
+  });
+
+  it("pode desligar a reserva da legenda", () => {
+    const pos = posicaoDica(900, 50, 200, 100, 1000, 600, {
+      reservarLegenda: false,
+    });
+    expect(pos).toEqual({ esquerda: 688, topo: 62 });
+  });
 });
 
 describe("agruparPorQuadro", () => {
