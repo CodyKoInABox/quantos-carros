@@ -5,6 +5,7 @@
  */
 
 import "./graficos-ui.css";
+import "./evolucao-moderno.css";
 
 import { formatarInteiro, formatarMes, formatarVariacaoPct } from "./format";
 import { esc } from "./html";
@@ -14,6 +15,7 @@ import {
   variacao,
   type ValorSerie,
   type Variacao,
+  type VisaoEvolucao,
 } from "./historico";
 
 /** Contador para ids únicos de `<linearGradient>` (documento HTML). */
@@ -228,6 +230,68 @@ export function htmlControlesJanela(
   resumoHtml = "",
 ): string {
   return `<div class="ev-janela">${htmlMioloJanela(nPontos, ativa, resumoHtml)}</div>`;
+}
+
+/** Opções da barra enxuta (visão + divulgação progressiva de categorias). */
+export interface OpcoesBarraControlesEvolucao {
+  /** `name` único dos radios de visão na página. */
+  nameVisao: string;
+  visao: VisaoEvolucao;
+  /** Categorias no select (ex.: Total, Automóvel…). */
+  tipos: readonly { coluna: string; rotulo: string }[];
+  coluna: string;
+  /** Classes extras no `<select>` (ex.: `br-coluna`, `lug-coluna`). */
+  classeSelect?: string;
+  /** HTML na faixa primária (ex.: Total vs Índice). */
+  primariaExtra?: string;
+  /** HTML extra dentro de “Mais opções”. */
+  maisExtra?: string;
+  /** Rótulo do `<summary>` da divulgação progressiva. */
+  rotuloMais?: string;
+}
+
+/**
+ * Barra de controles da evolução: visão (Anual / 12 meses) visível e
+ * categorias/extras em `<details>` (divulgação progressiva).
+ */
+export function htmlBarraControlesEvolucao(
+  o: OpcoesBarraControlesEvolucao,
+): string {
+  const visao = (v: VisaoEvolucao, rotulo: string) =>
+    `<label><input type="radio" name="${esc(o.nameVisao)}" value="${v}"${
+      o.visao === v ? " checked" : ""
+    } /> ${rotulo}</label>`;
+  const classeSelect = o.classeSelect
+    ? `ev-coluna ${o.classeSelect}`
+    : "ev-coluna";
+  const select =
+    `<label class="controle ev-tipo"><span>Veículos</span>` +
+    `<select class="${esc(classeSelect)}">` +
+    o.tipos
+      .map(
+        (t) =>
+          `<option value="${esc(t.coluna)}"${
+            t.coluna === o.coluna ? " selected" : ""
+          }>${esc(t.rotulo)}</option>`,
+      )
+      .join("") +
+    `</select></label>`;
+  const rotuloMais = o.rotuloMais ?? "Mais opções";
+  return (
+    `<div class="ev-controles ev-barra">` +
+    `<div class="ev-barra-primaria">` +
+    `<fieldset class="controle metrica ev-visao"><legend class="sr-only">Período do gráfico</legend>` +
+    visao("anual", "Anual") +
+    visao("mensal", "Últimos 12 meses") +
+    `</fieldset>` +
+    (o.primariaExtra ?? "") +
+    `</div>` +
+    `<details class="ev-mais">` +
+    `<summary>${esc(rotuloMais)}</summary>` +
+    `<div class="ev-mais-corpo">${select}${o.maisExtra ?? ""}</div>` +
+    `</details>` +
+    `</div>`
+  );
 }
 
 /** "+1.234" / "−10" / "0". */
