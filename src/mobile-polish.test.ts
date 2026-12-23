@@ -13,8 +13,10 @@ const style = () =>
 const main = () => readFileSync(new URL("./main.ts", import.meta.url), "utf8");
 
 describe("mobile-polish.css", () => {
-  it("é importado por nav-mobile-inferior e não por style.css/main.ts", () => {
-    expect(navModulo()).toContain('import "./mobile-polish.css"');
+  it("é importado por nav-mobile-inferior (chunk async) e não por style.css/main.ts", () => {
+    expect(navModulo()).toMatch(
+      /void\s+import\(\s*["']\.\/mobile-polish\.css["']\s*\)/,
+    );
     expect(navModulo()).toContain('import "./nav-mobile-ui.css"');
     expect(style()).not.toContain("mobile-polish.css");
     expect(main()).not.toContain("mobile-polish.css");
