@@ -1,8 +1,10 @@
 /**
  * Busca instantânea, ordenação e "Copiar lista" da página `#/favoritos`.
  * Helpers puros + HTML dos controles (sem DOM).
+ * Polimento UX/a11y: `favoritos-ux-moderno.css` (não editar style.css/main.ts).
  */
 
+import "./favoritos-ux-moderno.css";
 import { normalizar } from "./busca";
 import { copiarTexto } from "./clipboard";
 import type { Favorito, TipoFavorito } from "./favoritos";
@@ -194,6 +196,82 @@ export function htmlBuscaFavoritosVazia(): string {
     botaoLimparBuscaFavoritosVazio() +
     `</p>`
   );
+}
+
+/** Estado de filtros/busca/ordem que justifica a pill "Limpar filtros". */
+export type EstadoFiltrosFavoritos = {
+  busca?: string | null;
+  ordem?: OrdemFavoritos | string | null;
+  /** Categoria ativa (`todos` = sem filtro de tipo). */
+  filtroTipo?: string | null;
+  /** UF ativa no filtro discreto de municípios. */
+  filtroUf?: string | null;
+};
+
+/**
+ * Há busca, ordenação ≠ padrão, tipo ≠ todos ou UF ativa?
+ * Justifica a pill de divulgação progressiva "Limpar filtros".
+ */
+export function temFiltrosFavoritosAtivos(
+  estado: EstadoFiltrosFavoritos,
+): boolean {
+  if (consultaFavoritosAtiva(estado.busca) !== "") return true;
+  const ordem = normalizarOrdemFavoritos(
+    typeof estado.ordem === "string" ? estado.ordem : undefined,
+  );
+  if (ordem !== "recentes") return true;
+  const tipo = (estado.filtroTipo ?? "todos").trim();
+  if (tipo && tipo !== "todos") return true;
+  const uf = (estado.filtroUf ?? "").trim();
+  return uf.length > 0;
+}
+
+/** Conta critérios ativos para escolher singular/plural do rótulo. */
+export function qtdFiltrosFavoritosAtivos(
+  estado: EstadoFiltrosFavoritos,
+): number {
+  let n = 0;
+  if (consultaFavoritosAtiva(estado.busca) !== "") n += 1;
+  const ordem = normalizarOrdemFavoritos(
+    typeof estado.ordem === "string" ? estado.ordem : undefined,
+  );
+  if (ordem !== "recentes") n += 1;
+  const tipo = (estado.filtroTipo ?? "todos").trim();
+  if (tipo && tipo !== "todos") n += 1;
+  if ((estado.filtroUf ?? "").trim()) n += 1;
+  return n;
+}
+
+export function rotuloLimparFiltrosFavoritos(
+  estado: EstadoFiltrosFavoritos,
+): "Limpar filtro" | "Limpar filtros" {
+  return qtdFiltrosFavoritosAtivos(estado) === 1
+    ? "Limpar filtro"
+    : "Limpar filtros";
+}
+
+/**
+ * Pill discreto "Limpar filtros" (`data-fav-limpar-filtros`).
+ * Só deve entrar no DOM quando {@link temFiltrosFavoritosAtivos}.
+ */
+export function botaoLimparFiltrosFavoritos(
+  rotulo: "Limpar filtro" | "Limpar filtros" = "Limpar filtros",
+): string {
+  return (
+    `<button type="button" class="filtro-limpar fav-limpar-filtros" ` +
+    `data-fav-limpar-filtros aria-label="${esc(rotulo)}">` +
+    `${esc(rotulo)}</button>`
+  );
+}
+
+/**
+ * Divulgação progressiva: devolve o pill só com filtro ativo; senão `""`.
+ */
+export function htmlLimparFiltrosFavoritosSeAtivo(
+  estado: EstadoFiltrosFavoritos,
+): string {
+  if (!temFiltrosFavoritosAtivos(estado)) return "";
+  return botaoLimparFiltrosFavoritos(rotuloLimparFiltrosFavoritos(estado));
 }
 
 /** Botão "Copiar lista" com status aria-live. */
