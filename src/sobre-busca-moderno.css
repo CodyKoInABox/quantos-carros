@@ -1,0 +1,811 @@
+/**
+ * Polimento moderno de `#/sobre` e da Busca Global (Ctrl+K).
+ * Importado só por pagina-sobre.ts e busca-global.ts — não editar style.css.
+ * Tokens: design-system.css (--ds-*, --cor-*).
+ */
+
+/* ========================================================================== */
+/* #/sobre — hierarquia limpa, cartões de fontes, details sob demanda         */
+/* ========================================================================== */
+
+.sobre-ui.sobre-moderno {
+  --sbm-gap: 0.75rem;
+  --sbm-gap-lg: 1.35rem;
+  --sbm-borda: var(
+    --ds-card-borda,
+    color-mix(in oklab, var(--cor-borda) 88%, transparent)
+  );
+  --sbm-elevacao: var(--ds-card-sombra, 0 1px 2px var(--cor-sombra));
+  --sbm-elevacao-hover: var(
+    --ds-card-sombra-hover,
+    0 2px 8px var(--cor-sombra-forte)
+  );
+  --sbm-transicao:
+    border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease,
+    color 0.14s ease;
+  max-width: 46rem;
+}
+
+.sobre-moderno .sobre-ui-topo {
+  margin: 0 0 0.85rem;
+  font-size: 0.9rem;
+  color: var(--cor-texto-suave);
+}
+
+.sobre-moderno .sobre-ui-topo a,
+.sobre-moderno .sobre-ui-topo a:visited,
+.sobre-moderno a,
+.sobre-moderno a:visited {
+  color: var(--cor-link);
+  text-decoration: none;
+  text-underline-offset: 0.14em;
+}
+
+.sobre-moderno a:hover,
+.sobre-moderno a:focus-visible,
+.sobre-moderno .sobre-ui-topo a:hover,
+.sobre-moderno .sobre-ui-topo a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+.sobre-moderno .sobre-ui-topo .sub-data {
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-apagado);
+}
+
+.sobre-moderno .sobre-ui-hero {
+  margin: 0 0 var(--sbm-gap-lg);
+  padding: 0 0 1.15rem;
+  border-bottom: 1px solid var(--cor-linha);
+}
+
+.sobre-moderno .sobre-ui-titulo {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.4rem, 2.4vw + 0.65rem, 1.8rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--cor-texto);
+}
+
+.sobre-moderno .sobre-ui-lead {
+  margin: 0;
+  max-width: 38rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.98rem;
+  line-height: 1.5;
+  font-weight: 450;
+}
+
+.sobre-moderno .sobre-ui-metricas {
+  gap: 0.55rem;
+  margin: 1rem 0 0.85rem;
+}
+
+.sobre-moderno .sobre-ui-metrica {
+  padding: 0.75rem 0.8rem;
+  border: 1px solid var(--sbm-borda);
+  border-radius: var(--raio-md, 10px);
+  background: var(--ds-card-bg, var(--cor-superficie));
+  box-shadow: var(--sbm-elevacao);
+}
+
+.sobre-moderno .sobre-ui-metrica-valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--cor-texto);
+}
+
+.sobre-moderno .sobre-ui-metrica-rotulo {
+  color: var(--cor-texto-suave);
+  font-size: 0.76rem;
+}
+
+.sobre-moderno .mun-nav-secoes {
+  margin-top: 0.65rem;
+}
+
+.sobre-moderno .mun-nav-pill {
+  border-color: var(--sbm-borda);
+  background: var(--cor-fundo);
+  color: var(--cor-texto-suave);
+  font-weight: 550;
+  transition: var(--sbm-transicao);
+}
+
+.sobre-moderno .mun-nav-pill:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 70%,
+    var(--cor-acento) 30%
+  );
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie) 80%, transparent);
+}
+
+.sobre-moderno .sobre-ui-secao {
+  margin: 0 0 var(--sbm-gap-lg);
+}
+
+.sobre-moderno .sobre-ui-secao > h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--cor-texto);
+}
+
+.sobre-moderno .sobre-ui-secao-lead {
+  margin: 0 0 0.85rem;
+  max-width: 38rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+/* Guia “Por onde começar” */
+.sobre-moderno .sobre-atalho-link,
+.sobre-moderno .sobre-atalho-teclado {
+  border-color: var(--sbm-borda);
+  border-radius: var(--raio-md, 10px);
+  background: var(--ds-card-bg, var(--cor-fundo));
+  box-shadow: var(--sbm-elevacao);
+  transition: var(--sbm-transicao);
+}
+
+.sobre-moderno .sobre-atalho-link:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 55%,
+    var(--cor-acento) 45%
+  );
+  box-shadow: var(--sbm-elevacao-hover);
+  background: var(--ds-card-bg, var(--cor-fundo));
+}
+
+.sobre-moderno .sobre-atalho-titulo {
+  color: var(--cor-texto);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.sobre-moderno .sobre-atalho-link:hover .sobre-atalho-titulo {
+  color: var(--cor-link-hover);
+}
+
+.sobre-moderno .sobre-atalho-desc {
+  color: var(--cor-texto-suave);
+}
+
+.sobre-moderno .sobre-atalho-desc a {
+  color: var(--cor-link);
+  text-decoration: none;
+}
+
+.sobre-moderno .sobre-atalho-desc a:hover,
+.sobre-moderno .sobre-atalho-desc a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+.sobre-moderno .sobre-atalho-teclado {
+  border-style: dashed;
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  box-shadow: none;
+}
+
+.sobre-moderno .sobre-atalho-teclado kbd,
+.sobre-moderno .sobre-ui-secao-lead kbd {
+  display: inline-block;
+  min-width: 1.1em;
+  padding: 0.08rem 0.32rem;
+  border: 1px solid var(--sbm-borda);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.78em;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Cartões leves SENATRAN / IBGE */
+.sobre-moderno .sobre-fontes-grade {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+  margin: 0 0 0.95rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sobre-moderno .sobre-fonte-card {
+  margin: 0;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid var(--sbm-borda);
+  border-radius: var(--raio-lg, 14px);
+  background: var(--ds-card-bg, var(--cor-fundo));
+  box-shadow: var(--sbm-elevacao);
+  transition: var(--sbm-transicao);
+}
+
+.sobre-moderno .sobre-fonte-card:hover {
+  border-color: color-mix(in oklab, var(--cor-borda-forte) 60%, transparent);
+  box-shadow: var(--sbm-elevacao-hover);
+}
+
+.sobre-moderno .sobre-fonte-selo {
+  display: inline-block;
+  margin: 0 0 0.4rem;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--sbm-borda);
+  border-radius: var(--raio-sm, 6px);
+  background: color-mix(in oklab, var(--cor-superficie) 75%, transparent);
+  color: var(--cor-texto-suave);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+.sobre-moderno .sobre-fonte-titulo {
+  margin: 0 0 0.35rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--cor-texto);
+}
+
+.sobre-moderno .sobre-fonte-titulo a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sobre-moderno .sobre-fonte-titulo a:hover,
+.sobre-moderno .sobre-fonte-titulo a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+.sobre-moderno .sobre-fonte-desc {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.sobre-moderno .sobre-fonte-desc a {
+  color: var(--cor-link);
+  text-decoration: none;
+}
+
+.sobre-moderno .sobre-fonte-desc a:hover,
+.sobre-moderno .sobre-fonte-desc a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+.sobre-moderno .sobre-fonte-meta {
+  display: block;
+  margin-top: 0.45rem;
+  color: var(--cor-apagado);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+/* Details / divulgação progressiva */
+.sobre-moderno .sobre-ui-detalhe {
+  border-color: var(--sbm-borda);
+  border-radius: var(--raio-md, 10px);
+  background: color-mix(in oklab, var(--cor-superficie) 40%, var(--cor-fundo));
+  box-shadow: none;
+}
+
+.sobre-moderno .sobre-ui-detalhe-sumario {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.55rem;
+  row-gap: 0.12rem;
+  padding: 0.8rem 1rem;
+  transition: background-color 0.14s ease;
+}
+
+.sobre-moderno .sobre-ui-detalhe-sumario::before {
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin-right: 0;
+}
+
+.sobre-moderno .sobre-ui-detalhe-titulo {
+  grid-column: 2;
+  min-width: 0;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.sobre-moderno .sobre-ui-detalhe-hint {
+  grid-column: 2;
+  min-width: 0;
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+}
+
+.sobre-moderno .sobre-lista {
+  font-variant-numeric: tabular-nums;
+}
+
+.sobre-moderno .sobre-lista a,
+.sobre-moderno .sobre-ui-detalhe-corpo a,
+.sobre-moderno .sobre-ui-codigo a {
+  color: var(--cor-link);
+  text-decoration: none;
+}
+
+.sobre-moderno .sobre-lista a:hover,
+.sobre-moderno .sobre-lista a:focus-visible,
+.sobre-moderno .sobre-ui-detalhe-corpo a:hover,
+.sobre-moderno .sobre-ui-detalhe-corpo a:focus-visible,
+.sobre-moderno .sobre-ui-codigo a:hover,
+.sobre-moderno .sobre-ui-codigo a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+.sobre-moderno .sobre-ui-codigo {
+  padding: 1rem 1.05rem;
+  border: 1px solid var(--sbm-borda);
+  border-radius: var(--raio-lg, 14px);
+  background: var(--ds-card-bg, var(--cor-fundo));
+  box-shadow: var(--sbm-elevacao);
+}
+
+.sobre-moderno .sobre-ui-codigo > h3 {
+  margin-top: 0;
+}
+
+@media (min-width: 640px) {
+  .sobre-moderno .sobre-fontes-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .sobre-moderno .sobre-ui-metricas {
+    grid-template-columns: 1fr;
+  }
+
+  .sobre-moderno .sobre-fonte-card {
+    padding: 0.85rem 0.9rem;
+  }
+
+  .sobre-moderno .sobre-ui-titulo {
+    font-size: 1.32rem;
+  }
+}
+
+html[data-tema="escuro"] .sobre-moderno .sobre-ui-metrica,
+html[data-tema="escuro"] .sobre-moderno .sobre-fonte-card,
+html[data-tema="escuro"] .sobre-moderno .sobre-atalho-link,
+html[data-tema="escuro"] .sobre-moderno .sobre-ui-codigo,
+:root[data-tema="escuro"] .sobre-moderno .sobre-ui-metrica,
+:root[data-tema="escuro"] .sobre-moderno .sobre-fonte-card,
+:root[data-tema="escuro"] .sobre-moderno .sobre-atalho-link,
+:root[data-tema="escuro"] .sobre-moderno .sobre-ui-codigo {
+  background: color-mix(in oklab, var(--cor-superficie) 45%, var(--cor-fundo));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sobre-moderno .sobre-atalho-link,
+  .sobre-moderno .sobre-fonte-card,
+  .sobre-moderno .mun-nav-pill,
+  .sobre-moderno .sobre-ui-detalhe-sumario {
+    transition: none;
+  }
+}
+
+@media print {
+  .sobre-moderno .mun-nav-secoes,
+  .sobre-moderno .btn-imprimir,
+  .sobre-moderno [data-copiar-link],
+  .sobre-moderno [data-imprimir] {
+    display: none !important;
+  }
+
+  .sobre-moderno .sobre-fonte-card,
+  .sobre-moderno .sobre-ui-metrica,
+  .sobre-moderno .sobre-atalho-link,
+  .sobre-moderno .sobre-ui-codigo,
+  .sobre-moderno .sobre-ui-detalhe {
+    box-shadow: none !important;
+    background: transparent !important;
+    border-color: #bbb;
+    break-inside: avoid;
+  }
+
+  .sobre-moderno a,
+  .sobre-moderno a:visited {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+}
+
+/* ========================================================================== */
+/* Busca Global (Ctrl+K) — command palette limpa                              */
+/* ========================================================================== */
+
+.busca-global.busca-global-moderna {
+  --bgm-borda: var(--ds-card-borda, var(--cor-borda));
+  --bgm-superficie: var(--ds-card-bg, var(--cor-fundo));
+  --bgm-elevacao: var(--cor-superficie);
+  --bgm-sombra:
+    0 1px 2px var(--cor-sombra), 0 16px 40px var(--cor-sombra-forte);
+  --bgm-transicao:
+    background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease,
+    box-shadow 0.12s ease;
+  max-width: min(36rem, calc(100vw - 1.25rem));
+  margin: min(12vh, 4.5rem) auto auto;
+  border: 1px solid var(--bgm-borda);
+  border-radius: var(--raio-lg, 14px);
+  background: var(--bgm-superficie);
+  box-shadow: var(--bgm-sombra);
+  color: var(--cor-texto);
+  overflow: hidden;
+}
+
+:root[data-tema="escuro"] .busca-global.busca-global-moderna,
+html[data-tema="escuro"] .busca-global.busca-global-moderna {
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 5%, transparent) inset,
+    0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+.busca-global-moderna::backdrop {
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(10px) saturate(1.1);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+}
+
+:root[data-tema="escuro"] .busca-global-moderna::backdrop,
+html[data-tema="escuro"] .busca-global-moderna::backdrop {
+  background: rgba(2, 6, 23, 0.7);
+}
+
+.busca-global-moderna .busca-global-caixa {
+  max-height: min(74vh, 32rem);
+}
+
+.busca-global-moderna .busca-global-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.75rem 0.85rem 0.7rem;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--bgm-borda) 90%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 35%, transparent);
+}
+
+.busca-global-moderna .busca-global-campo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.15rem 0.65rem;
+  border: 1px solid var(--bgm-borda);
+  border-radius: var(--raio-md, 10px);
+  background: var(--cor-fundo);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: var(--bgm-transicao);
+}
+
+.busca-global-moderna .busca-global-campo:focus-within {
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--bgm-borda));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cor-acento) 22%, transparent);
+}
+
+.busca-global-moderna .busca-global-lupa {
+  color: var(--cor-texto-suave);
+  opacity: 0.85;
+}
+
+.busca-global-moderna .busca-global-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0.45rem 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--cor-texto);
+  font-size: 16px;
+  outline: none !important;
+}
+
+.busca-global-moderna .busca-global-input::placeholder {
+  color: var(--cor-texto-suave);
+  opacity: 0.9;
+}
+
+.busca-global-moderna .busca-global-esc {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 1.65rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--bgm-borda);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  user-select: none;
+}
+
+.busca-global-moderna .busca-global-limpar {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cor-superficie) 80%, transparent);
+  color: var(--cor-texto-suave);
+  transition: var(--bgm-transicao);
+}
+
+.busca-global-moderna .busca-global-limpar:hover {
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+}
+
+.busca-global-moderna .busca-global-limpar:focus-visible {
+  outline: 2px solid var(--cor-anel-foco);
+  outline-offset: 2px;
+}
+
+.busca-global-moderna .busca-global-lista {
+  padding: 0.4rem 0.45rem 0.35rem;
+}
+
+.busca-global-moderna .busca-global-grupo + .busca-global-grupo {
+  margin-top: 0.45rem;
+  padding-top: 0.2rem;
+  border-top: 1px solid color-mix(in oklab, var(--bgm-borda) 70%, transparent);
+}
+
+.busca-global-moderna .busca-global-grupo-cab {
+  padding: 0.4rem 0.6rem 0.2rem;
+}
+
+.busca-global-moderna .busca-global-grupo-titulo {
+  color: var(--cor-texto-suave);
+  font-size: 0.66rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.busca-global-moderna .busca-global-limpar-recentes {
+  text-decoration: none;
+  color: var(--cor-texto-suave);
+  font-weight: 550;
+  border-radius: var(--raio-sm, 6px);
+  transition: var(--bgm-transicao);
+}
+
+.busca-global-moderna .busca-global-limpar-recentes:hover {
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-superficie) 70%, transparent);
+  text-decoration: none;
+}
+
+.busca-global-moderna .busca-global-limpar-recentes:focus-visible {
+  outline: 2px solid var(--cor-anel-foco);
+  outline-offset: 2px;
+}
+
+.busca-global-moderna .busca-global-item {
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--raio-md, 10px);
+  transition: var(--bgm-transicao);
+}
+
+.busca-global-moderna .busca-global-item:hover,
+.busca-global-moderna .busca-global-item.is-ativo {
+  background: color-mix(in oklab, var(--cor-superficie) 85%, transparent);
+}
+
+.busca-global-moderna .busca-global-item.is-ativo {
+  outline: 2px solid var(--cor-anel-foco);
+  outline-offset: -2px;
+}
+
+.busca-global-moderna .busca-global-item-titulo {
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto);
+}
+
+.busca-global-moderna .busca-global-item-titulo mark {
+  padding: 0.05em 0.12em;
+  border-radius: 4px;
+  background: var(--cor-mark-bg);
+  color: var(--cor-mark-fg);
+  font-weight: 650;
+}
+
+/* Badge discreto de tipo (detalhe) */
+.busca-global-moderna .busca-global-item-detalhe {
+  display: inline-flex;
+  align-items: center;
+  max-width: 9.5rem;
+  padding: 0.12rem 0.42rem;
+  border: 1px solid var(--bgm-borda);
+  border-radius: var(--raio-sm, 6px);
+  background: color-mix(in oklab, var(--cor-superficie) 70%, transparent);
+  color: var(--cor-texto-suave);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.busca-global-moderna .busca-global-item-estrela {
+  color: #b86a12;
+}
+
+html[data-tema="escuro"] .busca-global-moderna .busca-global-item-estrela,
+:root[data-tema="escuro"] .busca-global-moderna .busca-global-item-estrela {
+  color: #e6b35a;
+}
+
+.busca-global-moderna .busca-global-remover-fav:focus-visible,
+.busca-global-moderna .busca-global-minha-cidade:focus-visible {
+  outline: 2px solid var(--cor-anel-foco);
+  outline-offset: 2px;
+}
+
+.busca-global-moderna .busca-global-minha-cidade {
+  border-color: var(--bgm-borda);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-texto);
+  font-weight: 600;
+  transition: var(--bgm-transicao);
+}
+
+.busca-global-moderna .busca-global-minha-cidade:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--cor-borda-forte) 60%, transparent);
+  background: var(--cor-superficie);
+}
+
+.busca-global-moderna .busca-global-vazio {
+  color: var(--cor-texto-suave);
+}
+
+.busca-global-moderna .busca-global-rodape {
+  padding: 0.5rem 0.85rem 0.6rem;
+  border-top: 1px solid color-mix(in oklab, var(--bgm-borda) 90%, transparent);
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+  background: color-mix(in oklab, var(--cor-superficie) 30%, transparent);
+}
+
+.busca-global-moderna .busca-global-rodape kbd {
+  min-width: 1.2em;
+  padding: 0.1rem 0.3rem;
+  border: 1px solid var(--bgm-borda);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave);
+  font-size: 0.66rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Desktop ~1280×800 */
+@media (min-width: 900px) {
+  .busca-global.busca-global-moderna {
+    max-width: min(38rem, calc(100vw - 2rem));
+  }
+}
+
+/* Mobile ~360×800 */
+@media (max-width: 600px) {
+  .busca-global-moderna .busca-global-rodape {
+    display: none;
+  }
+
+  .busca-global-moderna .busca-global-esc {
+    display: none;
+  }
+}
+
+@media (max-width: 430px) {
+  .busca-global.busca-global-moderna {
+    max-width: 100vw;
+    width: 100%;
+    margin: 0;
+    border-radius: 0 0 14px 14px;
+    border-left: 0;
+    border-right: 0;
+    border-top: 0;
+  }
+
+  .busca-global-moderna .busca-global-caixa {
+    max-height: min(88vh, 36rem);
+  }
+
+  .busca-global-moderna .busca-global-cabecalho {
+    padding: 0.7rem 0.75rem 0.55rem;
+  }
+
+  .busca-global-moderna .busca-global-campo {
+    min-height: 2.6rem;
+  }
+
+  .busca-global-moderna .busca-global-item-detalhe {
+    max-width: 7.5rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .busca-global-moderna .busca-global-item {
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+  }
+
+  .busca-global-moderna .busca-global-item-lado {
+    flex: 0 0 auto;
+    max-width: 42%;
+  }
+
+  .busca-global-moderna .busca-global-item-detalhe {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busca-global-moderna .busca-global-campo,
+  .busca-global-moderna .busca-global-item,
+  .busca-global-moderna .busca-global-limpar,
+  .busca-global-moderna .busca-global-limpar-recentes,
+  .busca-global-moderna .busca-global-minha-cidade,
+  .busca-global-moderna .busca-global-lista {
+    transition: none;
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  .busca-global.busca-global-moderna,
+  .busca-global-moderna,
+  .busca-global-moderna::backdrop {
+    display: none !important;
+  }
+}

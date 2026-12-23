@@ -4,6 +4,7 @@
  */
 
 import "./busca-global-ui.css";
+import "./sobre-busca-moderno.css";
 
 import type { ItemBusca } from "./busca";
 import {
@@ -60,7 +61,7 @@ export interface ControleBuscaGlobal {
 /** Markup do dialog (sem listeners). */
 export function markupBuscaGlobal(): string {
   return (
-    `<dialog class="busca-global" aria-labelledby="${ID_TITULO}" closedby="any">` +
+    `<dialog class="busca-global busca-global-moderna" aria-labelledby="${ID_TITULO}" closedby="any">` +
     `<div class="busca-global-caixa">` +
     `<div class="busca-global-cabecalho">` +
     `<h2 id="${ID_TITULO}" class="busca-global-visually-hidden">Busca global</h2>` +
@@ -76,6 +77,7 @@ export function markupBuscaGlobal(): string {
     `<button type="button" class="busca-global-limpar" ${ATTR_LIMPAR} ` +
     `hidden aria-label="Limpar busca" title="Limpar">×</button>` +
     `</div>` +
+    `<kbd class="busca-global-esc" title="Fechar">Esc</kbd>` +
     `</div>` +
     `<div id="${ID_LISTA}" class="busca-global-lista" role="listbox" ` +
     `aria-label="Resultados da busca"></div>` +
@@ -159,7 +161,9 @@ function renderItens(
       marcado +
       `</span>` +
       `<span class="busca-global-item-lado">` +
-      `<span class="busca-global-item-detalhe">${esc(it.detalhe)}</span>` +
+      (it.detalhe
+        ? `<span class="busca-global-item-detalhe" data-busca-badge>${esc(it.detalhe)}</span>`
+        : "") +
       remover +
       `</span>` +
       `</div>`;

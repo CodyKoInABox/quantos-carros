@@ -116,11 +116,13 @@ describe("página sobre", () => {
   });
 
   it("usa divulgação progressiva com details e hero de cobertura", () => {
-    expect(html).toContain('class="sobre-ui"');
+    expect(html).toContain('class="sobre-ui sobre-moderno"');
     expect(html).toContain("sobre-ui-metricas");
     expect(html).toContain("municípios cobertos");
     expect(html).toContain("mês de referência");
     expect(html).toContain("série histórica");
+    expect(html).toContain("sobre-fontes-grade");
+    expect(html).toContain("sobre-fonte-card");
     expect(html).toContain('class="sobre-ui-detalhe"');
     expect(html).toContain("Dicionário de fontes oficiais");
     expect(html).toContain("Detalhes das funcionalidades");

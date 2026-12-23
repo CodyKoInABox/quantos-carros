@@ -9,7 +9,7 @@ import { markupBuscaGlobal } from "./busca-global";
 describe("markupBuscaGlobal", () => {
   it("monta dialog acessível com campo, limpar e rodapé de atalhos", () => {
     const html = markupBuscaGlobal();
-    expect(html).toContain('<dialog class="busca-global"');
+    expect(html).toContain('<dialog class="busca-global busca-global-moderna"');
     expect(html).toContain('aria-labelledby="busca-global-titulo"');
     expect(html).toContain('closedby="any"');
     expect(html).toContain('id="busca-global-input"');
@@ -19,6 +19,7 @@ describe("markupBuscaGlobal", () => {
     expect(html).toContain("data-busca-global-limpar-campo");
     expect(html).toContain('aria-label="Limpar busca"');
     expect(html).toContain('class="busca-global-rodape"');
+    expect(html).toContain('class="busca-global-esc"');
     expect(html).toContain("<kbd>↑</kbd>");
     expect(html).toContain("<kbd>↓</kbd>");
     expect(html).toContain("navegar");
@@ -26,19 +27,20 @@ describe("markupBuscaGlobal", () => {
     expect(html).toContain("abrir");
     expect(html).toContain("<kbd>Esc</kbd>");
     expect(html).toContain("fechar");
-    // Cabeçalho enxuto: sem kbd Esc no campo.
+    // Sem dicas legadas no cabeçalho (Esc moderno usa .busca-global-esc).
     expect(html).not.toContain("busca-global-dica-esc");
     expect(html).not.toContain("busca-global-atalho-hint");
   });
 });
 
 describe("CSS isolado da Busca Global", () => {
-  it("busca-global.ts importa busca-global-ui.css (não style.css)", () => {
+  it("busca-global.ts importa CSS isolado (não style.css)", () => {
     const modulo = readFileSync(
       new URL("./busca-global.ts", import.meta.url),
       "utf8",
     );
     expect(modulo).toMatch(/import\s+["']\.\/busca-global-ui\.css["']/);
+    expect(modulo).toMatch(/import\s+["']\.\/sobre-busca-moderno\.css["']/);
     expect(modulo).not.toMatch(/import\s+["']\.\/style\.css["']/);
   });
 

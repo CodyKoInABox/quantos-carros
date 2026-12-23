@@ -1,6 +1,7 @@
 /** Página "Sobre os dados e metodologia" (#/sobre), carregada só quando aberta. */
 
 import "./sobre-ui.css";
+import "./sobre-busca-moderno.css";
 import { buscarJson } from "./dados";
 import type { Dados } from "./dados";
 import { formatarData, formatarInteiro, formatarMes } from "./format";
@@ -203,6 +204,59 @@ export function htmlDetalheSobre(
   );
 }
 
+/**
+ * Cartões leves das duas fontes principais (SENATRAN e IBGE), escaneáveis
+ * sem abrir o dicionário completo.
+ */
+export function htmlCartoesFontesPrincipais(
+  dados: Dados,
+  metas: MetasSobre,
+): string {
+  const { meta } = dados;
+  const meses = metas.historico?.meses ?? [];
+  const inicio = meses[0];
+  const fim = meses[meses.length - 1];
+  const publicado = meta.senatran.modificado_em
+    ? formatarData(meta.senatran.modificado_em)
+    : "";
+  const mesRef = mes(meta.mes_referencia) || meta.mes_referencia;
+  const serie =
+    inicio && fim ? `${mes(inicio) || inicio} → ${mes(fim) || fim}` : "";
+
+  const senatranUrl = meta.senatran.url;
+  const senatranTitulo = senatranUrl
+    ? `<a href="${esc(senatranUrl)}" rel="noopener">SENATRAN – frota por município e tipo</a>`
+    : "SENATRAN – frota por município e tipo";
+
+  const ibgeMalha =
+    "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html";
+  const ibgePop = "https://sidra.ibge.gov.br/tabela/6579";
+
+  return (
+    `<ul class="sobre-fontes-grade" aria-label="Fontes principais">` +
+    `<li class="sobre-fonte-card">` +
+    `<span class="sobre-fonte-selo">Frota</span>` +
+    `<h4 class="sobre-fonte-titulo">${senatranTitulo}</h4>` +
+    `<p class="sobre-fonte-desc">Base do mapa e das páginas de cidade, estado, região e Brasil — veículos registrados por município e tipo.</p>` +
+    `<span class="sobre-fonte-meta">Referência ${esc(mesRef)}` +
+    (publicado ? ` · publicado em ${esc(publicado)}` : "") +
+    (serie ? ` · série ${esc(serie)}` : "") +
+    `</span>` +
+    `</li>` +
+    `<li class="sobre-fonte-card">` +
+    `<span class="sobre-fonte-selo">Território</span>` +
+    `<h4 class="sobre-fonte-titulo">` +
+    `<a href="${esc(ibgeMalha)}" rel="noopener">IBGE – malha municipal</a>` +
+    `</h4>` +
+    `<p class="sobre-fonte-desc">Malha simplificada para o mapa e ` +
+    `<a href="${esc(ibgePop)}" rel="noopener">estimativa da população ${esc(String(meta.populacao.ano))}</a>` +
+    ` (SIDRA 6579), usada nos números por 1.000 habitantes.</p>` +
+    `<span class="sobre-fonte-meta">População ${esc(String(meta.populacao.ano))} · API de malhas v4</span>` +
+    `</li>` +
+    `</ul>`
+  );
+}
+
 /** Métricas reais de cobertura no hero (municípios, mês, série). */
 export function htmlMetricasSobre(
   totalMunicipios: number,
@@ -383,6 +437,7 @@ export function htmlSobre(
   const fontes =
     '<section id="sobre-fontes" class="secao sobre-secao sobre-ui-secao"><h3>De onde vêm os números</h3>' +
     '<p class="sobre-lead sobre-ui-secao-lead">Datas e arquivos vêm dos metadados oficiais embutidos no site (<code>meta.json</code> e <code>dim/meta.json</code>), não de textos fixos.</p>' +
+    htmlCartoesFontesPrincipais(dados, metas) +
     htmlDetalheSobre(
       "Dicionário de fontes oficiais",
       "SENATRAN, RENAVAM, IBGE e datas reais",
@@ -504,7 +559,7 @@ export function htmlSobre(
     ".</p></section>";
 
   return (
-    '<div class="sobre-ui">' +
+    '<div class="sobre-ui sobre-moderno">' +
     '<p class="sobre-topo sobre-ui-topo"><a href="' +
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +
