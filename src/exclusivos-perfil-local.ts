@@ -24,6 +24,7 @@ import {
   type LocalPesquisa,
 } from "./pesquisa";
 import { hashEstado, hashMunicipio } from "./rotas";
+import "./exclusivos-detalhe-moderno.css";
 
 const IGNORAR_COR = new Set(["sem-informacao", "nao-identificado"]);
 
@@ -238,6 +239,18 @@ export function htmlPerfilLocalExclusivo(
     resumo.potenciaAlta.cv301a500.qtd + resumo.potenciaAlta.acima500.qtd;
   const potPct = participacao(pot, resumo.totalFrota);
 
+  const extras =
+    `<ul class="exc-perfil-extras">` +
+    (resumo.anoFabMaisComum != null
+      ? `<li>Ano de fabricação mais comum: <strong>${esc(String(resumo.anoFabMaisComum))}</strong></li>`
+      : "") +
+    `<li>301–500 cv: ${esc(formatarInteiro(resumo.potenciaAlta.cv301a500.qtd))} · ` +
+    `acima de 500 cv: ${esc(formatarInteiro(resumo.potenciaAlta.acima500.qtd))}</li>` +
+    `<li>Gasolina: ${esc(formatarInteiro(resumo.combustivel.gasolina.qtd))} (${esc(pctTxt(resumo.combustivel.gasolina.pct))})</li>` +
+    `<li>Espécie coleção: ${esc(formatarInteiro(resumo.especie.colecao.qtd))} · ` +
+    `corrida: ${esc(formatarInteiro(resumo.especie.corrida.qtd))}</li>` +
+    `</ul>`;
+
   return (
     `<section class="exc-perfil-local" aria-label="Perfil oficial da frota local">` +
     `<h4 class="exc-perfil-titulo">Perfil oficial da frota em ${esc(lugar)}</h4>` +
@@ -255,16 +268,10 @@ export function htmlPerfilLocalExclusivo(
     (resumo.topCores.length
       ? `<h5 class="exc-perfil-sub">Cores predominantes</h5><ul class="exc-perfil-cores">${cores}</ul>`
       : "") +
-    `<ul class="exc-perfil-extras">` +
-    (resumo.anoFabMaisComum != null
-      ? `<li>Ano de fabricação mais comum: <strong>${esc(String(resumo.anoFabMaisComum))}</strong></li>`
-      : "") +
-    `<li>301–500 cv: ${esc(formatarInteiro(resumo.potenciaAlta.cv301a500.qtd))} · ` +
-    `acima de 500 cv: ${esc(formatarInteiro(resumo.potenciaAlta.acima500.qtd))}</li>` +
-    `<li>Gasolina: ${esc(formatarInteiro(resumo.combustivel.gasolina.qtd))} (${esc(pctTxt(resumo.combustivel.gasolina.pct))})</li>` +
-    `<li>Espécie coleção: ${esc(formatarInteiro(resumo.especie.colecao.qtd))} · ` +
-    `corrida: ${esc(formatarInteiro(resumo.especie.corrida.qtd))}</li>` +
-    `</ul>` +
+    `<details class="exc-perfil-mais">` +
+    `<summary>Mais detalhes da frota local</summary>` +
+    extras +
+    `</details>` +
     `<p class="exc-perfil-acoes">` +
     `<a href="${esc(hrefLugar)}">Ver ${esc(resumo.escopo.tipo === "municipio" ? "cidade" : "estado")}</a>` +
     ` · <a href="${esc(hrefPesquisa)}">Explorar em Pesquisa</a>` +

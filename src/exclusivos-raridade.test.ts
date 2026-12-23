@@ -1,14 +1,27 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   CHIPS_RARIDADE_EXCLUSIVOS,
   badgeRaridadeExclusivos,
   badgesPegadaGeografica,
+  classeBadgeRaridadeExclusivos,
   ehChipRaridadeExclusivos,
   ehFaixaRaridadeExclusivos,
+  htmlBadgeRaridadeExclusivos,
+  htmlLegendaRaridadeExclusivos,
   nivelRaridadeExclusivos,
   passaFaixaRaridadeExclusivos,
   rotuloNivelRaridadeExclusivos,
 } from "./exclusivos-raridade";
+
+const fonte = readFileSync(
+  new URL("./exclusivos-raridade.ts", import.meta.url),
+  "utf8",
+);
+const css = readFileSync(
+  new URL("./exclusivos-detalhe-moderno.css", import.meta.url),
+  "utf8",
+);
 
 describe("nivelRaridadeExclusivos", () => {
   it("classifica faixas sem inventar totais", () => {
@@ -27,6 +40,55 @@ describe("nivelRaridadeExclusivos", () => {
     expect(rotuloNivelRaridadeExclusivos("raro")).toBe("Raro");
     expect(badgeRaridadeExclusivos(1)?.rotulo).toBe("Único no Brasil");
     expect(badgeRaridadeExclusivos(100)).toBeNull();
+  });
+
+  it("gera HTML de selo sem inventar totais e sem misturar categorias", () => {
+    expect(classeBadgeRaridadeExclusivos("unico")).toBe(
+      "exc-badge-raridade exc-badge-raridade--unico",
+    );
+    expect(htmlBadgeRaridadeExclusivos(1)).toContain(
+      "exc-badge-raridade--unico",
+    );
+    expect(htmlBadgeRaridadeExclusivos(1)).toContain("Único no Brasil");
+    expect(htmlBadgeRaridadeExclusivos(3)).toContain(
+      "exc-badge-raridade--ultrararo",
+    );
+    expect(htmlBadgeRaridadeExclusivos(10)).toContain(
+      "exc-badge-raridade--raro",
+    );
+    expect(htmlBadgeRaridadeExclusivos(21)).toBe("");
+    expect(htmlBadgeRaridadeExclusivos(0)).toBe("");
+    // Helpers de raridade não falam em carro/moto — a separação é do chamador.
+    expect(htmlBadgeRaridadeExclusivos(1)).not.toMatch(/carro|moto/i);
+  });
+
+  it("legenda de raridade fica recolhida sob demanda", () => {
+    const html = htmlLegendaRaridadeExclusivos();
+    expect(html).toContain('class="exc-raridade-legenda"');
+    expect(html).toContain("<details");
+    expect(html).toContain("O que significam os selos de raridade");
+    expect(html).toContain("exc-badge-raridade--unico");
+    expect(html).toContain("exc-badge-raridade--ultrararo");
+    expect(html).toContain("exc-badge-raridade--raro");
+    expect(html).toContain("1 unidade no Brasil");
+    expect(html).toContain("2 a 5 unidades");
+    expect(html).toContain("6 a 20 unidades");
+    expect(html).not.toMatch(/carro|moto/i);
+  });
+});
+
+describe("CSS isolado de raridade (detalhe-moderno)", () => {
+  it("importa exclusivos-detalhe-moderno.css e cobre badges/legenda/a11y", () => {
+    expect(fonte).toContain('import "./exclusivos-detalhe-moderno.css"');
+    expect(fonte).not.toContain('import "./style.css"');
+    expect(css).toContain(".exc-badge-raridade");
+    expect(css).toContain(".exc-badge-raridade--unico");
+    expect(css).toContain(".exc-raridade-legenda");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
   });
 });
 

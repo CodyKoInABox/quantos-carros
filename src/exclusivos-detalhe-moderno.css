@@ -1,0 +1,511 @@
+/**
+ * Polimento tipográfico e de divulgação progressiva dos blocos de detalhe,
+ * perfil local e raridade em `#/exclusivos`.
+ *
+ * Importado por `exclusivos-detalhe.ts`, `exclusivos-perfil-local.ts` e
+ * `exclusivos-raridade.ts` — não editar style.css / main.ts.
+ */
+
+/* —— Tokens locais (contraste AA no claro e no escuro) —— */
+
+.exc-detalhe,
+.exc-perfil-local,
+.exc-det-kpi,
+.exc-badge-raridade,
+.exc-raridade-legenda {
+  --edm-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --edm-texto: var(--cor-texto, #1f2328);
+  --edm-suave: var(--cor-texto-suave, #57606a);
+  --edm-fundo: var(--cor-superficie, #ffffff);
+  --edm-fundo-2: var(--cor-superficie-2, #f6f8fa);
+  --edm-borda: var(--cor-borda, #d0d7de);
+  --edm-borda-forte: var(--cor-borda-forte, #afb8c1);
+  --edm-acento: var(--cor-acento, #0969da);
+  --edm-gap: 0.75rem;
+}
+
+html[data-tema="escuro"] .exc-detalhe,
+html[data-tema="escuro"] .exc-perfil-local,
+html[data-tema="escuro"] .exc-det-kpi,
+html[data-tema="escuro"] .exc-badge-raridade,
+html[data-tema="escuro"] .exc-raridade-legenda {
+  --edm-texto: var(--cor-texto, #e6edf3);
+  --edm-suave: var(--cor-texto-suave, #8b949e);
+  --edm-fundo: var(--cor-superficie, #0d1117);
+  --edm-fundo-2: var(--cor-superficie-2, #161b22);
+  --edm-borda: var(--cor-borda, #30363d);
+  --edm-borda-forte: var(--cor-borda-forte, #484f58);
+  --edm-acento: var(--cor-acento, #58a6ff);
+}
+
+/* —— Ficha-resumo (KPIs): números tabulares e respiro —— */
+
+.exc-det-kpi {
+  margin: 0 0 var(--edm-gap);
+  gap: 0.55rem 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-det-kpi > div {
+  min-width: 0;
+  padding: 0.35rem 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+.exc-det-kpi dt {
+  color: var(--edm-suave);
+  font-size: 0.78rem;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+}
+
+.exc-det-kpi dd {
+  margin: 0.2rem 0 0;
+  color: var(--edm-texto);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.exc-det-kpi-link {
+  color: var(--cor-link, var(--edm-acento));
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  font-weight: 650;
+  border-radius: var(--raio-sm, 4px);
+}
+
+.exc-det-kpi-link:hover {
+  color: var(--cor-link-hover, var(--edm-acento));
+}
+
+.exc-det-kpi-link:focus-visible {
+  outline: 2px solid var(--edm-foco);
+  outline-offset: 2px;
+}
+
+/* Divulgação progressiva: cidade líder / mapa sob demanda */
+.exc-det-kpi-mais {
+  margin: 0 0 var(--edm-gap);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-det-kpi-mais > .exc-bloco-recolhivel-resumo {
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+
+.exc-det-kpi-mais .exc-det-kpi-secundario {
+  margin: 0.45rem 0 0;
+  gap: 0.45rem 0.75rem;
+}
+
+.exc-det-kpi-mais .exc-det-kpi-secundario dd {
+  font-size: 1.05rem;
+}
+
+/* —— Barras / listas do detalhe: alinhamento tabular —— */
+
+.exc-det-barra-nums,
+.exc-det-resumo dd,
+.exc-det-nav-pos,
+.exc-det-sug-total,
+.exc-det-total {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.exc-det-sug-abrir,
+.exc-det-sug-atalho,
+.exc-det-nav-btn,
+.exc-detalhe [data-exc-det-fechar],
+.exc-det-kpi-mais > .exc-bloco-recolhivel-resumo,
+.exc-det-descoberta > .exc-bloco-recolhivel-resumo,
+.exc-perfil-mais > summary,
+.exc-raridade-legenda > summary {
+  min-height: 44px;
+}
+
+.exc-det-sug-abrir:focus-visible,
+.exc-det-sug-atalho:focus-visible,
+.exc-det-nav-btn:focus-visible,
+.exc-detalhe [data-exc-det-fechar]:focus-visible,
+.exc-det-kpi-mais > .exc-bloco-recolhivel-resumo:focus-visible,
+.exc-det-descoberta > .exc-bloco-recolhivel-resumo:focus-visible,
+.exc-perfil-mais > summary:focus-visible,
+.exc-raridade-legenda > summary:focus-visible,
+.exc-perfil-acoes a:focus-visible {
+  outline: 2px solid var(--edm-foco);
+  outline-offset: 2px;
+  border-radius: var(--raio-sm, 4px);
+}
+
+/* —— Perfil local: cartão limpo e escaneável —— */
+
+.exc-perfil-local {
+  margin-top: 0.45rem;
+  padding: 0.65rem 0 0.15rem;
+  border-top: 1px solid var(--edm-borda);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.exc-perfil-titulo {
+  margin: 0 0 0.35rem;
+  color: var(--edm-texto);
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.exc-perfil-legenda {
+  margin: 0 0 0.75rem;
+  color: var(--edm-suave);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  max-width: 42rem;
+  overflow-wrap: anywhere;
+}
+
+.exc-perfil-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.55rem 0.85rem;
+  margin: 0 0 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-perfil-kpis > div {
+  min-width: 0;
+  padding: 0.3rem 0.1rem;
+}
+
+.exc-perfil-kpis dt {
+  color: var(--edm-suave);
+  font-size: 0.76rem;
+  font-weight: 550;
+  line-height: 1.35;
+}
+
+.exc-perfil-kpis dd {
+  margin: 0.15rem 0 0;
+  color: var(--edm-texto);
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  line-height: 1.25;
+}
+
+.exc-perfil-kpis dd .sub {
+  display: block;
+  margin-top: 0.12rem;
+  color: var(--edm-suave);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.exc-perfil-sub {
+  margin: 0.2rem 0 0.4rem;
+  color: var(--edm-texto);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.exc-perfil-cores {
+  list-style: none;
+  margin: 0 0 0.65rem;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.exc-perfil-cores li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-perfil-qtd {
+  margin-left: auto;
+  color: var(--edm-suave);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+
+/* Extras do perfil sob demanda (menos ruído acima da dobra) */
+.exc-perfil-mais {
+  margin: 0 0 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--edm-borda);
+  border-radius: var(--raio-sm, 4px);
+  background: var(--edm-fundo-2);
+  box-sizing: border-box;
+}
+
+.exc-perfil-mais > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.75rem;
+  color: var(--edm-texto);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  box-sizing: border-box;
+}
+
+.exc-perfil-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.exc-perfil-mais > summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--edm-suave);
+  font-weight: 700;
+}
+
+.exc-perfil-mais[open] > summary::after {
+  content: "−";
+}
+
+.exc-perfil-extras {
+  margin: 0;
+  padding: 0 0.85rem 0.75rem 1.35rem;
+  color: var(--edm-texto);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.exc-perfil-acoes {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.exc-perfil-acoes a {
+  color: var(--cor-link, var(--edm-acento));
+  text-underline-offset: 0.12em;
+  border-radius: var(--raio-sm, 4px);
+}
+
+.exc-perfil-acoes a:hover {
+  color: var(--cor-link-hover, var(--edm-acento));
+}
+
+/* —— Badges / legenda de raridade —— */
+
+.exc-badge-raridade,
+.exc-badge-geo {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--edm-borda-forte);
+  border-radius: var(--raio-sm, 4px);
+  background: var(--edm-fundo-2);
+  color: var(--edm-texto);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.exc-badge-raridade--unico {
+  border-color: color-mix(
+    in oklab,
+    var(--edm-acento) 55%,
+    var(--edm-borda-forte)
+  );
+  background: color-mix(in oklab, var(--edm-acento) 14%, var(--edm-fundo-2));
+}
+
+.exc-badge-raridade--ultrararo {
+  border-color: color-mix(in oklab, var(--edm-acento) 38%, var(--edm-borda));
+  background: color-mix(in oklab, var(--edm-acento) 8%, var(--edm-fundo-2));
+}
+
+.exc-badge-raridade--raro {
+  border-color: var(--edm-borda-forte);
+}
+
+.exc-badge-geo {
+  color: var(--edm-suave);
+  border-color: var(--edm-borda);
+  font-weight: 600;
+}
+
+.exc-raridade-legenda {
+  margin: 0.35rem 0 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--edm-borda);
+  border-radius: var(--raio-sm, 4px);
+  background: var(--edm-fundo);
+  box-sizing: border-box;
+}
+
+.exc-raridade-legenda > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  color: var(--edm-suave);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.exc-raridade-legenda > summary::-webkit-details-marker {
+  display: none;
+}
+
+.exc-raridade-legenda > summary::after {
+  content: "+";
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.exc-raridade-legenda[open] > summary::after {
+  content: "−";
+}
+
+.exc-raridade-legenda-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.75rem 0.7rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.exc-raridade-legenda-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.55rem;
+  color: var(--edm-suave);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.exc-raridade-legenda-lista .exc-badge-raridade {
+  flex: 0 0 auto;
+}
+
+/* —— Tema escuro: reforço de contraste —— */
+
+html[data-tema="escuro"] .exc-perfil-mais,
+html[data-tema="escuro"] .exc-raridade-legenda {
+  background: var(--edm-fundo-2);
+  border-color: var(--edm-borda-forte);
+  color: var(--edm-texto);
+}
+
+html[data-tema="escuro"] .exc-perfil-legenda,
+html[data-tema="escuro"] .exc-perfil-kpis dt,
+html[data-tema="escuro"] .exc-perfil-qtd,
+html[data-tema="escuro"] .exc-det-kpi dt,
+html[data-tema="escuro"] .exc-badge-geo {
+  color: var(--edm-suave);
+}
+
+html[data-tema="escuro"] .exc-perfil-titulo,
+html[data-tema="escuro"] .exc-perfil-kpis dd,
+html[data-tema="escuro"] .exc-det-kpi dd {
+  color: var(--edm-texto);
+}
+
+/* —— Mobile 360: zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .exc-det-kpi,
+  .exc-det-kpi-mais,
+  .exc-perfil-local,
+  .exc-perfil-kpis,
+  .exc-perfil-cores,
+  .exc-perfil-mais,
+  .exc-raridade-legenda,
+  .exc-badge-raridade,
+  .exc-badge-geo {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .exc-det-kpi dd,
+  .exc-perfil-kpis dd {
+    font-size: 1.05rem;
+  }
+
+  .exc-perfil-qtd {
+    margin-left: 0;
+    width: 100%;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exc-perfil-mais > summary::after,
+  .exc-raridade-legenda > summary::after,
+  .exc-det-kpi-link,
+  .exc-perfil-acoes a,
+  .exc-badge-raridade,
+  .exc-badge-geo {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .exc-det-kpi-mais > .exc-bloco-recolhivel-resumo,
+  .exc-perfil-mais > summary,
+  .exc-raridade-legenda > summary,
+  .exc-det-nav,
+  .exc-detalhe [data-exc-det-fechar],
+  .exc-det-mais-acoes,
+  .exc-det-cidades-filtros,
+  .exc-perfil-acoes {
+    display: none !important;
+  }
+
+  .exc-det-kpi-mais > :not(summary),
+  .exc-perfil-mais > :not(summary),
+  .exc-raridade-legenda > :not(summary) {
+    display: block !important;
+  }
+
+  .exc-perfil-mais,
+  .exc-raridade-legenda,
+  .exc-det-kpi-mais {
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+
+  .exc-perfil-extras,
+  .exc-raridade-legenda-lista,
+  .exc-det-kpi-secundario {
+    padding-left: 0;
+  }
+}

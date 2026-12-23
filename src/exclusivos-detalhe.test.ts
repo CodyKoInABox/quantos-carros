@@ -45,12 +45,24 @@ const cssModerno = readFileSync(
   new URL("./exclusivos-moderno.css", import.meta.url),
   "utf8",
 );
+const cssDetalheModerno = readFileSync(
+  new URL("./exclusivos-detalhe-moderno.css", import.meta.url),
+  "utf8",
+);
 const fonteDetalhe = readFileSync(
   new URL("./exclusivos-detalhe.ts", import.meta.url),
   "utf8",
 );
 const fontePainel = readFileSync(
   new URL("./exclusivos-painel.ts", import.meta.url),
+  "utf8",
+);
+const fontePerfil = readFileSync(
+  new URL("./exclusivos-perfil-local.ts", import.meta.url),
+  "utf8",
+);
+const fonteRaridade = readFileSync(
+  new URL("./exclusivos-raridade.ts", import.meta.url),
   "utf8",
 );
 
@@ -299,6 +311,18 @@ describe("ficha-resumo de raridade", () => {
     expect(html).toContain("#/municipio/3550308");
     expect(html).toContain("Ver no mapa");
     expect(html).toContain("exc-det-kpi");
+    expect(html).toContain("exc-det-kpi-mais");
+    expect(html).toContain("exc-raridade-legenda");
+    expect(html).toContain("<details");
+    expect(html).toContain("Cidade líder e mapa");
+    expect(html).toContain("O que significam os selos de raridade");
+    // Primários fora do details; líder/mapa sob demanda.
+    expect(html.indexOf("Unidades no Brasil")).toBeLessThan(
+      html.indexOf("exc-det-kpi-mais"),
+    );
+    expect(html.indexOf("exc-det-kpi-mais")).toBeLessThan(
+      html.indexOf(">Cidade líder<"),
+    );
   });
 
   it("Único no Brasil com 1 unidade e 1 cidade", () => {
@@ -747,11 +771,18 @@ describe("montarDadosCartaoModeloExclusivo", () => {
 });
 
 describe("CSS/a11y do detalhe e painel de exclusivos", () => {
-  it("detalhe e painel importam exclusivos-moderno.css (não style.css)", () => {
+  it("detalhe, perfil e raridade importam o CSS moderno isolado (não style.css)", () => {
     expect(fonteDetalhe).toContain('import "./exclusivos-moderno.css"');
+    expect(fonteDetalhe).toContain('import "./exclusivos-detalhe-moderno.css"');
+    expect(fontePerfil).toContain('import "./exclusivos-detalhe-moderno.css"');
+    expect(fonteRaridade).toContain(
+      'import "./exclusivos-detalhe-moderno.css"',
+    );
     expect(fontePainel).toContain('import "./exclusivos-moderno.css"');
     expect(fontePainel).toContain('import "./exclusivos-detalhe.css"');
     expect(fonteDetalhe).not.toContain('import "./style.css"');
+    expect(fontePerfil).not.toContain('import "./style.css"');
+    expect(fonteRaridade).not.toContain('import "./style.css"');
     expect(fontePainel).not.toContain('import "./style.css"');
   });
 
@@ -767,6 +798,29 @@ describe("CSS/a11y do detalhe e painel de exclusivos", () => {
     expect(cssDetalhe).toMatch(
       /@media print[\s\S]*\.exc-det-sug-atalho[\s\S]*display:\s*none\s*!important/,
     );
+  });
+
+  it("detalhe-moderno.css reforça KPIs, perfil, raridade, a11y e print", () => {
+    expect(cssDetalheModerno).toContain(".exc-det-kpi");
+    expect(cssDetalheModerno).toContain(".exc-det-kpi-mais");
+    expect(cssDetalheModerno).toContain(".exc-perfil-local");
+    expect(cssDetalheModerno).toContain(".exc-perfil-mais");
+    expect(cssDetalheModerno).toContain(".exc-badge-raridade");
+    expect(cssDetalheModerno).toContain(".exc-raridade-legenda");
+    expect(cssDetalheModerno).toContain("font-variant-numeric: tabular-nums");
+    expect(cssDetalheModerno).toContain(":focus-visible");
+    expect(cssDetalheModerno).toContain('data-tema="escuro"');
+    expect(cssDetalheModerno).toContain("@media (max-width: 360px)");
+    expect(cssDetalheModerno).toContain(
+      "@media (prefers-reduced-motion: reduce)",
+    );
+    expect(cssDetalheModerno).toMatch(
+      /@media print[\s\S]*\.exc-det-nav[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(cssDetalheModerno).toMatch(
+      /@media print[\s\S]*\.exc-perfil-acoes[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(cssDetalheModerno).not.toMatch(/@import\s+["'].*style\.css/);
   });
 
   it("moderno.css reforça nav/resumo tabulares e oculta nav na impressão", () => {
