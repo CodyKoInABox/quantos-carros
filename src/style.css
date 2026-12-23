@@ -6438,6 +6438,512 @@ button.cmp-exemplo {
   margin-top: 0.2rem;
 }
 
+/* Controle segmentado Carros | Motos em #/exclusivos */
+.exc-tipo-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0.55rem 0 0.35rem;
+  padding: 0.2rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  max-width: 100%;
+}
+
+.exc-tipo-seg .exc-tipo-seg-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0.35rem 0.85rem;
+  border: 0;
+  border-radius: calc(var(--raio-md) - 2px);
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: none;
+}
+
+.exc-tipo-seg .exc-tipo-seg-item.aba-ativa,
+.exc-tipo-seg .exc-tipo-seg-item[aria-current="page"] {
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  box-shadow: var(--sombra-suave);
+}
+
+.exc-tipo-seg .exc-tipo-seg-item:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.exc-cabecalho {
+  margin: 0 0 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-cabecalho .municipio-titulo {
+  margin-bottom: 0;
+}
+
+.exc-cabecalho-sub {
+  margin: 0.35rem 0 0.65rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.exc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-toolbar-busca {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 28rem;
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+.exc-toolbar-busca:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+}
+
+.exc-filtros-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.exc-filtros-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.exc-filtros-btn:hover {
+  border-color: var(--cor-acento);
+  color: var(--cor-link);
+}
+
+.exc-filtros-toggle:focus-visible + .exc-filtros-btn,
+.exc-filtros-btn:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.exc-filtros-toggle:checked + .exc-filtros-btn {
+  border-color: var(--cor-acento);
+  background: var(--cor-realce);
+  color: var(--cor-link);
+}
+
+.exc-filtros-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  min-height: 1.35rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.exc-filtros-painel {
+  display: none;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.65rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.exc-controles:has(.exc-filtros-toggle:checked) .exc-filtros-painel {
+  display: flex;
+}
+
+.exc-filtros-painel-grades {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.55rem 0.75rem;
+  min-width: 0;
+}
+
+.exc-filtros-painel-grades .controle,
+.exc-filtros-painel-grades label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.28rem;
+  min-width: 0;
+  font-size: 0.88rem;
+  color: var(--cor-texto-suave);
+}
+
+.exc-filtros-painel-grades select {
+  min-height: 44px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.exc-filtros-painel-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  min-width: 0;
+}
+
+.exc-filtros-painel-checks .rm-favoritas {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.exc-mais-acoes,
+.exc-det-mais-acoes {
+  position: relative;
+  margin: 0;
+}
+
+.exc-mais-acoes-resumo,
+.exc-det-mais-acoes-resumo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  box-sizing: border-box;
+}
+
+.exc-mais-acoes-resumo::-webkit-details-marker,
+.exc-det-mais-acoes-resumo::-webkit-details-marker,
+.exc-bloco-recolhivel-resumo::-webkit-details-marker {
+  display: none;
+}
+
+.exc-mais-acoes-resumo:hover,
+.exc-det-mais-acoes-resumo:hover {
+  border-color: var(--cor-borda-forte);
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+}
+
+.exc-mais-acoes-resumo:focus-visible,
+.exc-det-mais-acoes-resumo:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.exc-mais-acoes-corpo,
+.exc-det-mais-acoes-corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  min-width: min(16rem, 85vw);
+  padding: 0.45rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-fundo);
+  box-shadow: var(--sombra-elevada);
+  box-sizing: border-box;
+}
+
+.exc-mais-acoes-corpo > *,
+.exc-det-mais-acoes-corpo > * {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.3rem 0.55rem;
+  border-radius: var(--raio-sm);
+  text-decoration: none;
+  color: var(--cor-texto);
+  font-size: 0.9rem;
+  box-sizing: border-box;
+}
+
+.exc-mais-acoes-corpo > *:hover,
+.exc-det-mais-acoes-corpo > *:hover {
+  background: var(--cor-realce);
+}
+
+.exc-bloco-recolhivel {
+  margin: 0.65rem 0;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-fundo);
+  overflow: hidden;
+}
+
+.exc-bloco-recolhivel-resumo {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.95rem;
+  color: var(--cor-texto);
+  list-style: none;
+}
+
+.exc-bloco-recolhivel-resumo::after {
+  content: "▾";
+  margin-left: auto;
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+}
+
+.exc-bloco-recolhivel[open] > .exc-bloco-recolhivel-resumo::after {
+  content: "▴";
+}
+
+.exc-bloco-recolhivel-resumo:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: -2px;
+}
+
+.exc-bloco-recolhivel > :not(summary) {
+  padding: 0 0.85rem 0.85rem;
+}
+
+.exc-comp-wrap {
+  margin: 0 0 0.85rem;
+}
+
+/* O summary já exibe o título; o h3 mantém a hierarquia sem poluir o bloco aberto. */
+.exc-comp-wrap .composicao-titulo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.exc-grade-modelos {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.exc-cartao-modelo {
+  display: grid;
+  grid-template-columns: 1.5rem 4rem minmax(0, 1fr);
+  gap: 0.45rem 0.65rem;
+  align-items: start;
+  min-width: 0;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-fundo);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.exc-cartao-modelo--aberto {
+  border-color: var(--cor-acento);
+  background: var(--cor-realce);
+}
+
+.exc-cartao-modelo-pos {
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  margin-top: 0.35rem;
+  text-align: end;
+}
+
+.exc-cartao-modelo-foto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  min-height: 2.5rem;
+}
+
+.exc-cartao-modelo-foto .foto-mini {
+  max-width: 4rem;
+  max-height: 2.5rem;
+}
+
+.exc-cartao-modelo-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.exc-cartao-modelo-marca {
+  font-size: 0.85rem;
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+}
+
+.exc-cartao-modelo-marca:hover,
+.exc-cartao-modelo-marca:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.exc-cartao-modelo-total {
+  margin: 0.2rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+.exc-det-cabeca-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.exc-det-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin: 0 0 0.85rem;
+}
+
+.exc-det-acoes-primarias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+@media (max-width: 430px) {
+  .exc-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    align-items: stretch;
+  }
+
+  .exc-toolbar-busca {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+  }
+
+  .exc-filtros-btn,
+  .exc-toolbar [data-exc-sorteios],
+  .exc-mais-acoes {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .exc-toolbar [data-exc-sorteios] {
+    grid-column: 1 / -1;
+  }
+
+  .exc-toolbar [data-exc-sorteios] .exc-sortear-exclusivo,
+  .exc-mais-acoes-resumo {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .exc-tipo-seg {
+    display: flex;
+    width: 100%;
+  }
+
+  .exc-tipo-seg .exc-tipo-seg-item {
+    flex: 1 1 0;
+    text-align: center;
+    padding-inline: 0.45rem;
+    font-size: 0.82rem;
+  }
+
+  .exc-grade-modelos {
+    grid-template-columns: 1fr;
+  }
+
+  .exc-mais-acoes-corpo,
+  .exc-det-mais-acoes-corpo {
+    left: 0;
+    right: 0;
+    min-width: 0;
+  }
+}
+
 /* Cinco abas do comparador: cabem em 320px sem rolagem horizontal. */
 .abas-comparar {
   flex-wrap: nowrap;
@@ -10604,23 +11110,26 @@ input:disabled {
 
 .exc-det-cabeca {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 0.75rem;
-  margin: 0 0 0.55rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
 }
 
 .exc-det-titulo {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.2rem;
   font-weight: 650;
-  flex: 1 1 12rem;
+  flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 
 .exc-det-total {
   margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--cor-texto-suave);
 }
@@ -10734,8 +11243,9 @@ input:disabled {
 .exc-det-acoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0 0 0.75rem;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin: 0 0 0.85rem;
 }
 
 .exc-det-acoes .preset-chip,
@@ -11313,11 +11823,28 @@ input:disabled {
 }
 
 /* Sortear carro/moto exclusivo na listagem principal de #/exclusivos */
+.exc-toolbar .exc-sortear-exclusivo,
 .exc-sortear-exclusivo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--cor-fundo);
   box-sizing: border-box;
   max-width: 100%;
   /* Contraste AA: mesmo token de link do tema claro/escuro. */
   color: var(--cor-link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.exc-toolbar .exc-sortear-exclusivo:hover:not(:disabled) {
+  border-color: var(--cor-acento);
+  background: var(--cor-realce);
 }
 
 .exc-sortear-exclusivo:hover:not(:disabled) {
@@ -14079,10 +14606,17 @@ input:disabled {
   .exc-filtros,
   .exc-chips-ativos,
   .exc-controles,
+  .exc-toolbar,
+  .exc-filtros-btn,
+  .exc-filtros-painel,
+  .exc-mais-acoes,
+  .exc-det-mais-acoes,
+  .exc-tipo-seg,
   .exc-atalhos,
   .exc-comparativos,
   .exc-comp-modos,
   .exc-modelos-ranking-foto,
+  .exc-cartao-modelo-foto,
   .exc-modelos-acoes,
   .exc-modelos-sorteios,
   .exc-geo-carregar,
@@ -14539,8 +15073,10 @@ input:disabled {
   .mm-modelo-regioes-atalhos,
   .exc-det-cidades-filtros,
   .exc-det-cid-atalhos,
+  .exc-det-acoes,
   .exc-det-acoes .cartao-imagem,
   .exc-det-nav,
+  .exc-bloco-recolhivel-resumo,
   .mm-cidades-controles,
   .mm-cidades-limpar,
   .mm-cidades-acoes,
@@ -14549,6 +15085,17 @@ input:disabled {
   [data-exc-det-copiar],
   [data-exc-det-csv] {
     display: none !important;
+  }
+
+  /* Divulgação progressiva: no papel, revelar blocos recolhidos. */
+  .exc-bloco-recolhivel > :not(summary) {
+    display: block !important;
+    padding: 0.35rem 0 !important;
+  }
+
+  .exc-comp-wrap {
+    border: 0;
+    background: transparent;
   }
 
   .mm-concentracao,

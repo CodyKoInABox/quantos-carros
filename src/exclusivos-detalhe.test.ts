@@ -401,7 +401,8 @@ describe("Anterior / Próximo exclusivo", () => {
     expect(html).toContain("data-exc-det-nav");
     expect(html).toContain('data-exc-abrir-detalhe="ferrari/488-gtb"');
     expect(html).toContain('data-exc-abrir-detalhe="mclaren/720s"');
-    expect(html).toContain("Próximo exclusivo");
+    expect(html).toContain(">Próximo</button>");
+    expect(html).toContain("Próximo exclusivo:");
     expect(html).toMatch(/1 de 3|2 de 3/);
   });
 });

@@ -259,12 +259,12 @@ function subtituloExclusivos(categoria: CategoriaExclusivos | "todas"): string {
 function abasExclusivos(categoria: CategoriaExclusivos | "todas"): string {
   const tipo = tipoExclusivoDaCategoria(categoria);
   const aba = (chave: "carros" | "motos", href: string, texto: string) =>
-    `<a class="aba-ranking${chave === tipo ? " aba-ativa" : ""}" href="${esc(href)}"` +
+    `<a class="aba-ranking exc-tipo-seg-item${chave === tipo ? " aba-ativa" : ""}" href="${esc(href)}"` +
     (chave === tipo ? ' aria-current="page"' : "") +
     ` role="tab"${chave === tipo ? ' aria-selected="true"' : ' aria-selected="false"'}>` +
     `${esc(texto)}</a>`;
   return (
-    `<nav class="abas-ranking abas-exclusivos" role="tablist" aria-label="Tipo de exclusivos">` +
+    `<nav class="abas-ranking abas-exclusivos exc-tipo-seg" role="tablist" aria-label="Tipo de exclusivos">` +
     aba("carros", hashExclusivos("todas"), "Carros exclusivos") +
     aba("motos", hashExclusivos("motos-exclusivas"), "Motos exclusivas") +
     `</nav>`
@@ -330,9 +330,29 @@ function atalhoComparar(m: ExclusivosMontados, comModelo = false): string {
   );
 }
 
+/** Contagem de filtros secundários para o badge do botão Filtros. */
+function contarFiltrosSecundariosExclusivos(estado: EstadoExclusivos): number {
+  const padrao = ESTADO_EXCLUSIVOS_PADRAO;
+  let n = 0;
+  if (estado.pais.trim()) n++;
+  if (estado.regiao.trim()) n++;
+  if (estado.uf.trim()) n++;
+  if (estado.cidade.trim()) n++;
+  if (estado.faixaRaridade !== "todos") n++;
+  if (estado.raras) n++;
+  if (estado.comModelo) n++;
+  if (
+    estado.ordem.coluna !== padrao.ordem.coluna ||
+    estado.ordem.crescente !== padrao.ordem.crescente
+  )
+    n++;
+  if (!ehCategoriaMoto(estado.categoria) && estado.categoria !== "todas") n++;
+  return n;
+}
+
 /**
- * Sortear carro/moto exclusivo (modelo, sem "Sem modelo informado") +
- * Sortear duelo de marcas (oculta o duelo com &lt; 2 marcas).
+ * Sortear carro/moto exclusivo na barra (modelo, sem "Sem modelo informado").
+ * O duelo de marcas fica em "Mais ações".
  */
 function acoesSorteioExclusivos(
   marcasVisiveis: readonly MarcaExclusiva[],
@@ -348,15 +368,34 @@ function acoesSorteioExclusivos(
   );
   const aba = topModelosExclusivos(indice, marcasAba, Infinity, false).itens;
   const qtd = poolSorteioExclusivoListagem(visiveis, aba).length;
-  const sortear = botaoSortearExclusivoListagem(tipo, qtd);
+  return (
+    `<span data-exc-sorteios>` +
+    botaoSortearExclusivoListagem(tipo, qtd) +
+    `</span>`
+  );
+}
+
+/** Menu compacto de ações secundárias (exportar / imprimir / duelo). */
+function htmlMaisAcoesExclusivos(
+  marcasVisiveis: readonly MarcaExclusiva[],
+  marcasAba: readonly MarcaExclusiva[],
+  categoria: CategoriaExclusivos | "todas",
+): string {
+  const tipo = tipoExclusivoDaCategoria(categoria);
   const qtdDuelo =
     marcasVisiveis.length >= 2 ? marcasVisiveis.length : marcasAba.length;
   const duelo = botaoSortearDueloExclusivos(qtdDuelo, tipo);
   return (
-    `<span data-exc-sorteios>` +
-    sortear +
-    (duelo ? ` · ${duelo}` : "") +
-    `</span>`
+    `<details class="exc-mais-acoes">` +
+    `<summary class="exc-mais-acoes-resumo">Mais ações</summary>` +
+    `<div class="exc-mais-acoes-corpo" role="group" aria-label="Mais ações">` +
+    `${botaoCopiarLink()}` +
+    `${botaoCopiarResumo()}` +
+    `${botaoBaixarCsv()}` +
+    `${botaoBaixarCartao()}` +
+    `${botaoImprimir()}` +
+    (duelo || "") +
+    `</div></details>`
   );
 }
 
@@ -494,6 +533,8 @@ function secaoComposicao(m: ExclusivosMontados): string {
     : "";
 
   return (
+    `<details class="exc-bloco-recolhivel exc-comp-wrap">` +
+    `<summary class="exc-bloco-recolhivel-resumo">${esc(titulo)}</summary>` +
     `<section class="composicao-frota exc-comp" aria-label="${esc(titulo)}">` +
     `<div class="exc-comp-cabeca">` +
     `<h3 class="composicao-titulo">${esc(titulo)}</h3>` +
@@ -501,7 +542,7 @@ function secaoComposicao(m: ExclusivosMontados): string {
     `</div>` +
     `<div class="composicao-barra" role="group" aria-label="${esc(barra.aria)}">${barra.segmentos}</div>` +
     `<ul class="composicao-legenda">${barra.legenda}</ul>` +
-    `</section>`
+    `</section></details>`
   );
 }
 
@@ -722,14 +763,16 @@ function controles(
   estado: EstadoExclusivos,
   qtdRaras: number,
   paises: readonly PaisExclusivo[],
+  opcoes: {
+    sorteiosHtml: string;
+    maisAcoesHtml: string;
+    /** Mantém o painel aberto após re-render (ex.: digitação na busca). */
+    painelAberto?: boolean;
+  },
 ): string {
   const contagem = qtdRaras > 0 ? ` (${formatarInteiro(qtdRaras)})` : "";
-  const padrao = ESTADO_EXCLUSIVOS_PADRAO;
-  const maisFiltrosAtivos =
-    estado.raras ||
-    estado.comModelo ||
-    estado.ordem.coluna !== padrao.ordem.coluna ||
-    estado.ordem.crescente !== padrao.ordem.crescente;
+  const nFiltros = contarFiltrosSecundariosExclusivos(estado);
+  const painelAberto = opcoes.painelAberto === true || nFiltros > 0;
   const tipo = tipoExclusivoDaCategoria(estado.categoria);
   const placeholder =
     tipo === "motos"
@@ -739,37 +782,50 @@ function controles(
     tipo === "motos"
       ? "Buscar marca ou modelo em Motos exclusivas"
       : "Buscar marca ou modelo em Carros exclusivos";
+  const badge =
+    nFiltros > 0
+      ? `<span class="exc-filtros-badge" aria-hidden="true">${esc(formatarInteiro(nFiltros))}</span>`
+      : "";
+  const ariaFiltros =
+    nFiltros > 0 ? `Filtros (${formatarInteiro(nFiltros)} ativos)` : "Filtros";
   return (
-    `<div class="lista-controles ranking-mun-controles exc-controles">` +
-    `<input type="search" id="exc-busca" placeholder="${esc(placeholder)}" ` +
+    `<div class="exc-controles" data-exc-controles>` +
+    `<div class="exc-toolbar" role="group" aria-label="Busca e ações">` +
+    `<input type="search" id="exc-busca" class="exc-toolbar-busca" placeholder="${esc(placeholder)}" ` +
     `aria-label="${esc(ariaBusca)}" autocomplete="off" value="${esc(estado.busca)}" />` +
+    `<input type="checkbox" id="exc-filtros-toggle" class="exc-filtros-toggle"` +
+    `${painelAberto ? " checked" : ""} />` +
+    `<label class="exc-filtros-btn" for="exc-filtros-toggle" aria-label="${esc(ariaFiltros)}">` +
+    `Filtros${badge}</label>` +
+    opcoes.sorteiosHtml +
+    opcoes.maisAcoesHtml +
+    `</div>` +
+    `<div class="exc-filtros-painel" id="exc-filtros-painel">` +
+    chipsFiltro(estado) +
     chipsRaridadeHtml(estado) +
-    `<label>País <select id="exc-pais" aria-label="País de origem">` +
+    `<div class="exc-filtros-painel-grades">` +
+    `<label class="controle">País <select id="exc-pais" aria-label="País de origem">` +
     opcoesPais(paises, estado.pais) +
     `</select></label>` +
-    `<label>Região <select id="exc-regiao" aria-label="Região">` +
+    `<label class="controle">Região <select id="exc-regiao" aria-label="Região">` +
     opcoesRegiao(estado.regiao) +
     `</select></label>` +
-    `<label>Estado <select id="exc-uf" aria-label="Estado">` +
+    `<label class="controle">Estado <select id="exc-uf" aria-label="Estado">` +
     opcoesUf(estado.uf, estado.regiao) +
     `</select></label>` +
-    `<div class="pagina-filtros-mais">` +
-    `<input type="checkbox" id="exc-mais-filtros" class="pagina-filtros-mais-toggle"` +
-    `${maisFiltrosAtivos ? " checked" : ""} />` +
-    `<label class="pagina-filtros-mais-summary" for="exc-mais-filtros">Mais filtros</label>` +
-    `<div class="pagina-filtros-mais-corpo">` +
     `<label class="controle br-ordem-seletor exc-ordem-seletor"><span>Ordenar por</span>` +
     `<select id="exc-ordem" aria-label="Ordenar marcas">` +
     opcoesOrdemExclusivosComRaros(estado.ordem) +
     `</select></label>` +
+    `</div>` +
+    `<div class="exc-filtros-painel-checks">` +
     `<label class="rm-favoritas"><input type="checkbox" id="exc-raras"` +
     (estado.raras ? " checked" : "") +
     ` /> Só raridades (&lt; ${LIMIAR_RARIDADE})${esc(contagem)}</label>` +
     `<label class="rm-favoritas"><input type="checkbox" id="exc-com-modelo"` +
     (estado.comModelo ? " checked" : "") +
     ` /> Ignorar &quot;Sem modelo informado&quot;</label>` +
-    `</div></div>` +
-    `</div>`
+    `</div></div></div>`
   );
 }
 
@@ -1036,24 +1092,6 @@ function corpo(
   return contagem + secaoTabelaMarcas(rotulo, m.marcas, estado, totalSeg);
 }
 
-function botaoOrdemModelosExclusivos(
-  coluna: ColunaOrdemModelosExclusivos,
-  atual: EstadoOrdemModelosExclusivos,
-  rotulo: string,
-  numerico = true,
-): string {
-  const ativo = coluna === atual.coluna;
-  const aria = ativo ? (atual.crescente ? "ascending" : "descending") : "none";
-  return (
-    `<th scope="col"${numerico ? ' class="num"' : ""} aria-sort="${aria}">` +
-    `<button type="button" class="br-ordenar${numerico ? "" : " exc-ordenar-nome"}${ativo ? " ativo" : ""}" data-exc-modelos-ordem="${coluna}" aria-description="Ordenável">${esc(rotulo)}${
-      ativo
-        ? ` <span aria-hidden="true">${atual.crescente ? "▲" : "▼"}</span>`
-        : ""
-    }</button></th>`
-  );
-}
-
 function opcoesOrdemModelosExclusivos(
   ordem: EstadoOrdemModelosExclusivos,
 ): string {
@@ -1063,34 +1101,32 @@ function opcoesOrdemModelosExclusivos(
   ).join("");
 }
 
-function linhaModeloExclusivo(
+function cartaoModeloExclusivo(
   item: ItemModeloExclusivo,
   i: number,
-  maxTotal: number,
   indice: IndiceMM,
   pegada: PegadaExclusivo | null,
   detalheAtivo: string,
 ): string {
-  const pctBarra = maxTotal > 0 ? (item.total / maxTotal) * 100 : 0;
   const chave = `${item.marcaSlug}/${item.modeloSlug}`;
   const aberto = detalheAtivo === chave;
   const badges = htmlBadgesLinhaModelo(item.total, pegada);
+  const unidades =
+    item.total === 1 ? "1 unidade" : `${formatarInteiro(item.total)} unidades`;
   return (
-    `<tr class="exc-modelo-linha${aberto ? " exc-modelo-linha--aberta" : ""}" ` +
+    `<li class="exc-cartao-modelo${aberto ? " exc-cartao-modelo--aberto" : ""}" ` +
     `data-exc-modelo-chave="${esc(chave)}">` +
-    `<th scope="row">` +
-    `<span class="exc-modelos-ranking-pos">${esc(formatarInteiro(i + 1))}.</span> ` +
-    `<span class="exc-modelos-ranking-foto" data-foto-mini="${esc(chaveModelo(indice, item.modeloId))}"></span> ` +
+    `<span class="exc-cartao-modelo-pos" aria-hidden="true">${esc(formatarInteiro(i + 1))}</span>` +
+    `<span class="exc-cartao-modelo-foto" data-foto-mini="${esc(chaveModelo(indice, item.modeloId))}"></span>` +
+    `<div class="exc-cartao-modelo-corpo">` +
     `<button type="button" class="exc-modelo-detalhe-btn" data-exc-abrir-detalhe="${esc(chave)}" ` +
     `aria-expanded="${aberto ? "true" : "false"}" ` +
     `aria-controls="exc-painel-detalhe">` +
     `${esc(item.modeloNome)}</button>` +
+    `<a class="exc-cartao-modelo-marca" href="${esc(item.hrefMarca)}">${esc(item.marcaNome)}</a>` +
+    `<p class="exc-cartao-modelo-total">${esc(unidades)}</p>` +
     badges +
-    `</th>` +
-    `<td data-rotulo="Marca"><a href="${esc(item.hrefMarca)}">${esc(item.marcaNome)}</a></td>` +
-    `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(item.total))}</td>` +
-    `<td class="barra-celula"><span class="barra" style="width:${pctBarra.toFixed(1)}%"></span></td>` +
-    `</tr>`
+    `</div></li>`
   );
 }
 
@@ -1145,7 +1181,6 @@ function secaoTopModelos(
         `</span>`
       : "";
   const atalhosAcoes = comparar + atalhosSorteioModelos;
-  const max = Math.max(0, ...itens.map((x) => x.total));
 
   const baseParaMais = filtrando ? filtrados.length : totalModelos;
   const btnMais =
@@ -1204,21 +1239,12 @@ function secaoTopModelos(
     `<p class="exc-intro">${meta}</p>` +
     controlesMod +
     (ordenados.length
-      ? `<div class="tabela-rolagem">` +
-        `<table class="tabela tabela-cartoes exc-tabela-modelos">` +
-        `<thead><tr>` +
-        botaoOrdemModelosExclusivos("modelo", ordem, "Modelo", false) +
-        botaoOrdemModelosExclusivos("marca", ordem, "Marca", false) +
-        botaoOrdemModelosExclusivos("veiculos", ordem, "Veículos") +
-        `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
-        `</tr></thead>` +
-        `<tbody>` +
+      ? `<ul class="exc-grade-modelos" aria-label="Lista de modelos exclusivos">` +
         itens
           .map((item, i) =>
-            linhaModeloExclusivo(
+            cartaoModeloExclusivo(
               item,
               i,
-              max,
               indice,
               pegadasPorModelo.get(`${item.marcaSlug}/${item.modeloSlug}`) ??
                 null,
@@ -1226,7 +1252,7 @@ function secaoTopModelos(
             ),
           )
           .join("") +
-        `</tbody></table></div>`
+        `</ul>`
       : "") +
     acoes +
     `<div id="exc-painel-detalhe" data-exc-painel-detalhe>${painelHtml}</div>` +
@@ -1898,18 +1924,34 @@ function desenhar(
     ? `<a href="${HASH_EXCLUSIVOS}">Ver carros exclusivos</a>`
     : `<a href="${esc(hashExclusivos("motos-exclusivas"))}">Ver motos exclusivas</a>`;
 
+  const sorteiosIni = acoesSorteioExclusivos(
+    m.marcas,
+    base.marcas,
+    estado.categoria,
+    indice,
+    estado.busca,
+  );
+  const maisAcoesIni = htmlMaisAcoesExclusivos(
+    m.marcas,
+    base.marcas,
+    estado.categoria,
+  );
+
   container.innerHTML =
     navegacao() +
-    abasExclusivos(estado.categoria) +
-    `<header class="municipio-cabecalho">` +
+    `<header class="exc-cabecalho municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    `<p class="municipio-sub"><span class="sub-info">${esc(subtituloExclusivos(estado.categoria))}</span><span class="sep-acao"> · </span>` +
-    `${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
-    `${acoesSorteioExclusivos(m.marcas, base.marcas, estado.categoria, indice, estado.busca)} · ` +
-    `<span class="sub-data">Dados de ${esc(mesFmt)}</span></p></header>` +
-    chipsFiltro(estado) +
+    abasExclusivos(estado.categoria) +
+    `<p class="exc-cabecalho-sub municipio-sub">` +
+    `<span class="sub-info">${esc(subtituloExclusivos(estado.categoria))}</span>` +
+    `<span class="sep-acao"> · </span>` +
+    `<span class="sub-data">Dados de ${esc(mesFmt)}</span></p>` +
+    controles(estado, base.resumo.raridades.length, listaPaises, {
+      sorteiosHtml: sorteiosIni,
+      maisAcoesHtml: maisAcoesIni,
+    }) +
+    `</header>` +
     chipsFiltrosAtivosExclusivos(estado, ctxLugar) +
-    controles(estado, base.resumo.raridades.length, listaPaises) +
     `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos, buscaModelos, totalSemBuscaInicial, pegadasPorModelo, painelHtml, { ufCidade: ctxLugar.ufCidade })}</div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. Localização exata vem dos arquivos de marca; cor/ano/potência/combustível são o perfil oficial SENATRAN da localidade (não cruzados por modelo). ` +
@@ -2203,10 +2245,9 @@ function desenhar(
       if (chipsAtivosHtml) chipsAtivosAntigos.outerHTML = chipsAtivosHtml;
       else chipsAtivosAntigos.remove();
     } else if (chipsAtivosHtml) {
-      const ancora =
-        container.querySelector(".exc-filtros") ??
-        container.querySelector(".municipio-cabecalho");
-      ancora?.insertAdjacentHTML("afterend", chipsAtivosHtml);
+      container
+        .querySelector(".exc-cabecalho, .municipio-cabecalho")
+        ?.insertAdjacentHTML("afterend", chipsAtivosHtml);
     }
     ligarFiltrosControles();
     ligarLimpar();
@@ -2797,45 +2838,40 @@ function desenhar(
       url: URL_CANONICA + hashExclusivosEstado(proximo),
     });
 
-    const chipsAntigos = container.querySelector(".exc-filtros");
-    const chipsHtml = chipsFiltro(proximo);
-    if (chipsAntigos) {
-      if (chipsHtml) chipsAntigos.outerHTML = chipsHtml;
-      else chipsAntigos.remove();
-    } else if (chipsHtml) {
-      container
-        .querySelector(".municipio-cabecalho")
-        ?.insertAdjacentHTML("afterend", chipsHtml);
-    }
-
     const chipsAtivosHtml = chipsFiltrosAtivosExclusivos(proximo, ctx);
     const chipsAtivosAntigos = container.querySelector(".exc-chips-ativos");
     if (chipsAtivosAntigos) {
       if (chipsAtivosHtml) chipsAtivosAntigos.outerHTML = chipsAtivosHtml;
       else chipsAtivosAntigos.remove();
     } else if (chipsAtivosHtml) {
-      const ancora =
-        container.querySelector(".exc-filtros") ??
-        container.querySelector(".municipio-cabecalho");
-      ancora?.insertAdjacentHTML("afterend", chipsAtivosHtml);
+      container
+        .querySelector(".exc-cabecalho, .municipio-cabecalho")
+        ?.insertAdjacentHTML("afterend", chipsAtivosHtml);
     }
 
     const ctrls = container.querySelector(".exc-controles");
     if (ctrls) {
-      const maisAberto = !!container.querySelector<HTMLInputElement>(
-        ".pagina-filtros-mais-toggle",
+      const painelAberto = !!container.querySelector<HTMLInputElement>(
+        "#exc-filtros-toggle",
       )?.checked;
+      const sorteiosHtml = acoesSorteioExclusivos(
+        filtrado.marcas,
+        base.marcas,
+        proximo.categoria,
+        indice,
+        proximo.busca,
+      );
+      const maisAcoesHtml = htmlMaisAcoesExclusivos(
+        filtrado.marcas,
+        base.marcas,
+        proximo.categoria,
+      );
       ctrls.outerHTML = controles(
         proximo,
         base.resumo.raridades.length,
         listaPaises,
+        { sorteiosHtml, maisAcoesHtml, painelAberto },
       );
-      if (maisAberto) {
-        const toggle = container.querySelector<HTMLInputElement>(
-          ".pagina-filtros-mais-toggle",
-        );
-        if (toggle) toggle.checked = true;
-      }
     }
 
     const totalSemBusca = totalReferenciaListagemExclusivos(
@@ -2861,19 +2897,7 @@ function desenhar(
       void aplicarFotos(din, () => idDesenho === renderAtual);
     }
 
-    const sorteios = container.querySelector<HTMLElement>(
-      "[data-exc-sorteios]",
-    );
-    if (sorteios) {
-      sorteios.outerHTML = acoesSorteioExclusivos(
-        filtrado.marcas,
-        base.marcas,
-        proximo.categoria,
-        indice,
-        proximo.busca,
-      );
-      ligarSorteios();
-    }
+    ligarSorteios();
 
     if (proximo.regiao.trim() || proximo.uf.trim() || proximo.cidade.trim()) {
       geoAtivado = true;
@@ -3153,11 +3177,10 @@ export function renderizarExclusivos(
 
   container.innerHTML =
     navegacao() +
-    abasExclusivos(estado.categoria) +
-    `<header class="municipio-cabecalho">` +
+    `<header class="exc-cabecalho municipio-cabecalho">` +
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    `<p class="municipio-sub">Carregando ${esc(titulo.toLowerCase())}…</p></header>` +
-    chipsFiltro(estado) +
+    abasExclusivos(estado.categoria) +
+    `<p class="exc-cabecalho-sub municipio-sub">Carregando ${esc(titulo.toLowerCase())}…</p></header>` +
     renderizarSkeletonLista(8);
 
   document.title = tituloPagina(titulo);
