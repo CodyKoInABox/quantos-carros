@@ -1752,9 +1752,22 @@ describe("país de origem", () => {
     expect(slugPaisOrigem("Países Baixos · hipercarros")).toBe("paises-baixos");
     expect(slugPaisOrigem("EUA/Irlanda · ícone pop")).toBe("eua-irlanda");
     expect(slugPaisOrigem("França · hipercarros")).toBe("franca");
+    expect(slugPaisOrigem("Brasil · elétricos")).toBe("brasil");
+    expect(slugPaisOrigem("Japão")).toBe("japao");
+    expect(slugPaisOrigem("Coreia do Sul · elétricos")).toBe("coreia-do-sul");
     expect(nomePaisExclusivo("italia")).toBe("Itália");
     expect(nomePaisExclusivo("eua")).toBe("EUA");
     expect(nomePaisExclusivo("marte")).toBeNull();
+  });
+
+  it("ao abrir detalhe do modelo, a página rola o painel para a vista", () => {
+    const fonte = readFileSync(
+      new URL("./pagina-exclusivos.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toMatch(
+      /manterFoco === "detalhe"[\s\S]*?scrollIntoView\(\{\s*block:\s*"nearest"/,
+    );
   });
 
   it("partesOrigem separa país, slug, detalhe e hrefPais", () => {
