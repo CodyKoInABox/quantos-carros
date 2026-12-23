@@ -294,6 +294,23 @@ describe("integração pagina-mm + css isolado", () => {
     expect(css).toContain("overflow-x: clip");
     expect(css).toContain(".mm-filtro-rapido");
     expect(css).toContain("prefers-reduced-motion");
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain('html[data-tema="escuro"]');
+    expect(css).toMatch(/\.mm-detalhe-voltar a:focus-visible/);
     expect(fonte("mm-detalhe-ui.ts")).toContain('import "./mm-detalhe-ui.css"');
+    expect(fonte("mm-detalhe-ui.ts")).toContain(
+      'import "./mm-podio-moderno.css"',
+    );
+  });
+
+  it("mm-podio-moderno reforça a11y do detalhe (escuro, 360px, print)", () => {
+    const css = fonte("mm-podio-moderno.css");
+    expect(css).toContain(".mm-detalhe");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain('html[data-tema="escuro"]');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(/@media print[\s\S]*\.mm-detalhe \.mm-mais-acoes/);
+    expect(css).toMatch(/\.mm-detalhe \.mm-detalhe-voltar a:focus-visible/);
   });
 });
