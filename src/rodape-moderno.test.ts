@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
+  CLASSE_RODAPE_DATA,
   CLASSE_RODAPE_MODERNO,
   aplicarRodapeModerno,
   extrairOpcoesRodape,
@@ -101,10 +102,13 @@ function rodapeLegadoFalso(op: OpcoesRodape = OPCOES) {
 describe("rodape-moderno.css", () => {
   it("é importado por rodape.ts / a11y-navegacao e não por style.css/main.ts", () => {
     expect(ler("rodape.ts")).toContain('import "./rodape-moderno.css"');
+    expect(ler("rodape.ts")).toContain('import "./layout-chrome-moderno.css"');
     expect(ler("a11y-navegacao.ts")).toContain('from "./rodape"');
     expect(ler("a11y-navegacao.ts")).toContain("ligarRodapeModerno");
     expect(ler("style.css")).not.toContain("rodape-moderno");
     expect(ler("main.ts")).not.toContain("rodape-moderno");
+    expect(ler("style.css")).not.toContain("layout-chrome-moderno");
+    expect(ler("main.ts")).not.toContain("layout-chrome-moderno");
   });
 
   it("define layout, nav sem órfãos, mobile 360px, tema escuro e print", () => {
@@ -146,7 +150,9 @@ describe("htmlRodape / sepRodape", () => {
     expect(html).toContain('class="rodape-nav"');
     expect(html).toContain("data-atalhos-ajuda");
     expect(html).toContain("12 veículo(s) sem município informado");
-    expect(html).toContain("modificado em 15/11/2026");
+    expect(html).toContain("modificado em");
+    expect(html).toContain(`class="${CLASSE_RODAPE_DATA}"`);
+    expect(html).toContain("15/11/2026");
     expect(html).not.toMatch(/<\/a>\s*·\s*<a/);
     expect(sepRodape()).toContain('class="rodape-sep"');
     expect(html).toContain(sepRodape());
