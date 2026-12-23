@@ -26,8 +26,17 @@ import {
   textoContextoComparacao,
 } from "./destaques-ux";
 import { tituloPagina } from "./titulos";
-import { hashComparar } from "./comparar";
 import { hashExclusivos } from "./exclusivos";
+import {
+  acoesCartaoModelosDestaques,
+  acoesCartaoMunicipioDestaques,
+  acoesCartaoRankingMunicipiosDestaques,
+  coletarDestinosSurpresaDestaques,
+  sortearMeSurpreenda,
+  temDestinosMeSurpreenda,
+  type DestinoSurpresaDestaques,
+  type ModeloAcaoDestaque,
+} from "./destaques-acoes";
 import {
   htmlBarraDescobertaDestaques,
   listarModelosExclusivosParaSorteio,
@@ -328,13 +337,23 @@ function podium(
 }
 
 function compararTop3(linhas: RecordeMunicipio[]): string {
-  if (linhas.length < 2) return "";
-  return `<a href="${esc(hashComparar(linhas.map((l) => l.codigo)))}">Comparar top 3</a>`;
+  return acoesCartaoRankingMunicipiosDestaques(linhas)[0] ?? "";
 }
 
 function compararTop3MM(href: string | null): string {
   if (!href) return "";
-  return `<a href="${esc(href)}">Comparar top 3</a>`;
+  return `<a class="dst-acao-rapida" href="${esc(href)}" title="Comparar">Comparar</a>`;
+}
+
+/** Converte item de destaque de modelo para o formato das ações rápidas. */
+function modeloParaAcao(
+  m: Pick<ItemModeloDestaque, "nome" | "slug" | "marcaSlug" | "marcaNome">,
+): ModeloAcaoDestaque {
+  return {
+    marcaSlug: m.marcaSlug,
+    modeloSlug: m.slug,
+    nome: `${m.marcaNome} ${m.nome}`,
+  };
 }
 
 function verRanking(
@@ -702,7 +721,7 @@ function cartaoExtremo(
     }),
     filtro,
     acoes: [
-      `<a href="${esc(linkMapaFoco({ tipo: "municipio", codigo: r.codigo }))}">Ver no mapa</a>`,
+      ...acoesCartaoMunicipioDestaques({ codigo: r.codigo, nome: r.nome }),
       verRanking("total", filtro, 0, ordem === "maior" ? "desc" : "asc"),
     ],
   });
@@ -969,12 +988,7 @@ function cartaoModelosIdade(
     nota: `Entre modelos com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos, sem “Sem modelo informado” (mesmo critério do ranking).`,
     filtro,
     acoes: [
-      compararTop3MM(
-        linkCompararTopMM(
-          "modelos",
-          itens.map((m) => `${m.marcaSlug}/${m.slug}`),
-        ),
-      ),
+      ...acoesCartaoModelosDestaques(itens.map(modeloParaAcao)),
       `<a href="${esc(hashRankingModelosIdadeDestaques(ordem))}">Ver ranking</a>`,
     ],
   });
@@ -1010,12 +1024,7 @@ function cartaoModelosImportados(
     nota: `Entre modelos com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos, sem “Sem modelo informado” (mesmo critério do ranking).`,
     filtro,
     acoes: [
-      compararTop3MM(
-        linkCompararTopMM(
-          "modelos",
-          itens.map((m) => `${m.marcaSlug}/${m.slug}`),
-        ),
-      ),
+      ...acoesCartaoModelosDestaques(itens.map(modeloParaAcao)),
       `<a href="${esc(hashRankingModelosImportadosDestaques())}">Ver ranking</a>`,
     ],
   });
@@ -1051,12 +1060,7 @@ function cartaoModelosEspalhados(
     nota: `Entre modelos com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos, sem “Sem modelo informado” (mesmo critério do ranking com esse piso).`,
     filtro,
     acoes: [
-      compararTop3MM(
-        linkCompararTopMM(
-          "modelos",
-          itens.map((m) => `${m.marcaSlug}/${m.slug}`),
-        ),
-      ),
+      ...acoesCartaoModelosDestaques(itens.map(modeloParaAcao)),
       `<a href="${esc(hashRankingModelosEspalhadosDestaques())}">Ver ranking</a>`,
     ],
   });
@@ -3179,13 +3183,8 @@ function htmlMarcas(
       nota: notaNacional,
       filtro,
       acoes: [
-        compararTop3MM(
-          linkCompararTopMM(
-            "modelos",
-            filtrarModelosInformados(d.modelos).map(
-              (m) => `${m.marcaSlug}/${m.slug}`,
-            ),
-          ),
+        ...acoesCartaoModelosDestaques(
+          filtrarModelosInformados(d.modelos).map(modeloParaAcao),
         ),
         `<a href="${esc(hashRankingModelosDestaques())}">Ver ranking</a>`,
       ],
@@ -3485,6 +3484,61 @@ function atualizarBotoesExclusivosDescoberta(
   if (moto) moto.disabled = !temMoto;
 }
 
+/** Destinos reais (cidade / modelo / exclusivo) a partir dos destaques carregados. */
+function destinosMeSurpreendaAtuais(
+  d: DestaquesCalculados,
+  filtro: FiltroDestaques,
+  dados: Dados,
+  exclusivosCarro: readonly ModeloExclusivoParaSorteio[],
+  exclusivosMoto: readonly ModeloExclusivoParaSorteio[],
+): DestinoSurpresaDestaques[] {
+  const municipios = municipiosDoRecorte(dados, filtro);
+  const lideres: { codigo: string; nome: string }[] = [];
+  const vistos = new Set<string>();
+  const pushMun = (r: RecordeMunicipio | null | undefined): void => {
+    if (!r || vistos.has(r.codigo)) return;
+    vistos.add(r.codigo);
+    lideres.push({ codigo: r.codigo, nome: r.nome });
+  };
+  pushMun(d.maiorFrota);
+  pushMun(d.menorFrota);
+  for (const lista of [
+    d.autosPorMil,
+    d.motosPorMil,
+    d.crescimento,
+    d.eletricos,
+  ]) {
+    for (const r of lista.slice(0, 3)) pushMun(r);
+  }
+
+  return coletarDestinosSurpresaDestaques({
+    municipios: lideres.length ? lideres : municipios,
+    modelos: filtrarModelosInformados(d.modelos).map(modeloParaAcao),
+    exclusivosCarros: exclusivosCarro.map((m) => ({
+      marcaSlug: m.marcaSlug,
+      modeloSlug: m.modeloSlug,
+      nome: m.nome,
+      grupo: "carros" as const,
+    })),
+    exclusivosMotos: exclusivosMoto.map((m) => ({
+      marcaSlug: m.marcaSlug,
+      modeloSlug: m.modeloSlug,
+      nome: m.nome,
+      grupo: "motos" as const,
+    })),
+  });
+}
+
+function atualizarBotaoMeSurpreenda(
+  container: HTMLElement,
+  habilitado: boolean,
+): void {
+  const btn = container.querySelector<HTMLButtonElement>(
+    "[data-dst-me-surpreenda]",
+  );
+  if (btn) btn.disabled = !habilitado;
+}
+
 function ligarControles(
   container: HTMLElement,
   dados: Dados,
@@ -3543,6 +3597,23 @@ function ligarControles(
   let ultimoMunicipio: string | undefined;
   let ultimoCarro: string | undefined;
   let ultimaMoto: string | undefined;
+  let ultimoSurpresa: string | undefined;
+
+  container
+    .querySelector("[data-dst-me-surpreenda]")
+    ?.addEventListener("click", () => {
+      const destinos = destinosMeSurpreendaAtuais(
+        obterDestaques(),
+        filtro,
+        dados,
+        obterModelosCarro(),
+        obterModelosMoto(),
+      );
+      const sorteado = sortearMeSurpreenda(destinos, ultimoSurpresa);
+      if (!sorteado) return;
+      ultimoSurpresa = sorteado.id;
+      window.location.hash = sorteado.href;
+    });
 
   container
     .querySelector("[data-dst-cidade-aleatoria]")
@@ -3679,6 +3750,13 @@ export function renderizarDestaques(
   const qtdMunRecorte = municipiosDoRecorte(dados, filtro).length;
   let modelosCarro: ModeloExclusivoParaSorteio[] = [];
   let modelosMoto: ModeloExclusivoParaSorteio[] = [];
+  const destinosIniciais = destinosMeSurpreendaAtuais(
+    inicial,
+    filtro,
+    dados,
+    modelosCarro,
+    modelosMoto,
+  );
 
   container.innerHTML =
     navegacao() +
@@ -3688,6 +3766,7 @@ export function renderizarDestaques(
     `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `<span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))}</span></p></header>` +
     htmlBarraDescobertaDestaques({
+      temSurpresa: temDestinosMeSurpreenda(destinosIniciais.length),
       temCidade: temMunicipiosParaSortear(qtdMunRecorte),
       temCarro: false,
       temMoto: false,
@@ -3729,6 +3808,17 @@ export function renderizarDestaques(
       container,
       modelosCarro.length > 0,
       modelosMoto.length > 0,
+    );
+    const destinos = destinosMeSurpreendaAtuais(
+      atuais,
+      filtro,
+      dados,
+      modelosCarro,
+      modelosMoto,
+    );
+    atualizarBotaoMeSurpreenda(
+      container,
+      temDestinosMeSurpreenda(destinos.length),
     );
   };
   guardarCacheCartao(dados, inicial, filtro, consultaBusca);
