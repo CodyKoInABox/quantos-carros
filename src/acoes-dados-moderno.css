@@ -1,0 +1,158 @@
+/**
+ * Polimento das ações secundárias de dados: Baixar CSV e Copiar resumo.
+ * Importado por `csv-botao.ts`, `copiar-resumo.ts` e `copiar-resumo-paginas.ts`
+ * — não editar style.css / main.ts.
+ * Tokens: design-system / tema (`--cor-*`, `data-tema="escuro"`).
+ * Contraste AA claro/escuro, :focus-visible, 360px sem overflow, print oculto.
+ */
+
+.baixar-csv,
+[data-baixar-csv],
+[data-copiar-resumo],
+.copiar-link-area:has([data-copiar-resumo]),
+.copiar-link-area:has(.baixar-csv),
+.copiar-link-area:has([data-baixar-csv]) {
+  --ad-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento, #d9480f)));
+  --ad-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --ad-ok: var(--cor-positivo, #1a7f37);
+  --ad-erro: var(--cor-negativo, #b42318);
+  --ad-texto: var(--cor-texto-suave, #57606a);
+  --ad-link: var(--cor-link, #0969da);
+  --ad-link-hover: var(--cor-link-hover, #1d68b2);
+}
+
+/*
+ * Tom secundário discreto quando o botão ainda é link sublinhado
+ * (não compete com KPIs / CTAs primários). Mantém mun-acao / menus intactos.
+ */
+.copiar-link.baixar-csv:not(.mun-acao):not(.mun-mais-item):not(.rm-csv),
+.copiar-link[data-copiar-resumo]:not(.mun-acao):not(.mun-mais-item) {
+  color: var(--ad-texto);
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.14em;
+  border-radius: var(--ds-controle-raio, var(--raio-md, 8px));
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease,
+    outline-color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.copiar-link.baixar-csv:not(.mun-acao):not(.mun-mais-item):not(.rm-csv):hover,
+.copiar-link[data-copiar-resumo]:not(.mun-acao):not(.mun-mais-item):hover {
+  color: var(--ad-link-hover);
+}
+
+.baixar-csv:focus-visible,
+[data-baixar-csv]:focus-visible,
+[data-copiar-resumo]:focus-visible {
+  outline: 2px solid var(--ad-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--ad-anel-halo);
+}
+
+/* Feedback temporário (data-ok / data-erro) — não depende só de cor no status. */
+[data-baixar-csv][data-ok],
+[data-copiar-resumo][data-ok],
+.baixar-csv[data-ok] {
+  color: var(--ad-ok);
+}
+
+[data-baixar-csv][data-erro],
+[data-copiar-resumo][data-erro],
+.baixar-csv[data-erro] {
+  color: var(--ad-erro);
+}
+
+.copiar-link-area:has([data-copiar-resumo]) .copiar-link-status:not(:empty),
+.copiar-link-area:has([data-copiar-resumo]) [data-copiar-status]:not(:empty) {
+  color: var(--ad-ok);
+  font-weight: 600;
+}
+
+.copiar-link-area:has([data-copiar-resumo][data-erro])
+  .copiar-link-status:not(:empty),
+.copiar-link-area:has([data-copiar-resumo][data-erro])
+  [data-copiar-status]:not(:empty) {
+  color: var(--ad-erro);
+}
+
+/* Quebra limpa em telas estreitas (evita overflow horizontal). */
+.copiar-link-area:has([data-copiar-resumo]),
+.copiar-link-area:has(.baixar-csv),
+.copiar-link-area:has([data-baixar-csv]) {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 360px) {
+  .copiar-link-area:has([data-copiar-resumo]),
+  .copiar-link-area:has(.baixar-csv),
+  .copiar-link-area:has([data-baixar-csv]) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.35rem;
+    white-space: normal;
+  }
+
+  .copiar-link.baixar-csv:not(.mun-acao),
+  .copiar-link[data-copiar-resumo]:not(.mun-acao),
+  [data-baixar-csv]:not(.mun-acao) {
+    max-width: 100%;
+    word-break: break-word;
+  }
+}
+
+:root[data-tema="escuro"] .baixar-csv,
+:root[data-tema="escuro"] [data-baixar-csv],
+:root[data-tema="escuro"] [data-copiar-resumo],
+:root[data-tema="escuro"] .copiar-link-area:has([data-copiar-resumo]),
+:root[data-tema="escuro"] .copiar-link-area:has(.baixar-csv),
+html[data-tema="escuro"] .baixar-csv,
+html[data-tema="escuro"] [data-baixar-csv],
+html[data-tema="escuro"] [data-copiar-resumo],
+html[data-tema="escuro"] .copiar-link-area:has([data-copiar-resumo]),
+html[data-tema="escuro"] .copiar-link-area:has(.baixar-csv) {
+  --ad-anel: var(--cor-anel-foco, var(--cor-foco, #fb923c));
+  --ad-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+  --ad-ok: var(--cor-positivo, #3fb950);
+  --ad-erro: var(--cor-negativo, #f85149);
+  --ad-texto: var(--cor-texto-suave, #a3b1c2);
+  --ad-link: var(--cor-link, #60a5fa);
+  --ad-link-hover: var(--cor-link-hover, #93c5fd);
+}
+
+:root[data-tema="escuro"]
+  .copiar-link.baixar-csv:not(.mun-acao):not(.mun-mais-item):not(.rm-csv),
+:root[data-tema="escuro"]
+  .copiar-link[data-copiar-resumo]:not(.mun-acao):not(.mun-mais-item),
+html[data-tema="escuro"]
+  .copiar-link.baixar-csv:not(.mun-acao):not(.mun-mais-item):not(.rm-csv),
+html[data-tema="escuro"]
+  .copiar-link[data-copiar-resumo]:not(.mun-acao):not(.mun-mais-item) {
+  color: var(--ad-texto);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copiar-link.baixar-csv,
+  .copiar-link[data-copiar-resumo],
+  .baixar-csv,
+  [data-baixar-csv],
+  [data-copiar-resumo] {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .baixar-csv,
+  [data-baixar-csv],
+  [data-copiar-resumo],
+  .copiar-link-area:has([data-copiar-resumo]),
+  .copiar-link-area:has(.baixar-csv),
+  .copiar-link-area:has([data-baixar-csv]) {
+    display: none !important;
+  }
+}
