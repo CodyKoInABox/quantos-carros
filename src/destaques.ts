@@ -12,11 +12,11 @@ import {
   ROTULOS_TEMA_DESTAQUES,
   TEMAS_DESTAQUES,
   TEMA_DESTAQUES_PADRAO,
-  ehTemaDestaques,
   filtrarCartoesPorTema,
   hashDestaques,
   FILTRO_DESTAQUES_PADRAO,
   MAX_BUSCA_DESTAQUES,
+  resolverTemaDestaques,
   type FiltroDestaques,
   type IdCartaoDestaque,
   type SecaoDestaques,
@@ -67,6 +67,7 @@ export type { FiltroDestaques } from "./destaques-temas";
 export { FILTRO_DESTAQUES_PADRAO, hashDestaques } from "./destaques-temas";
 
 export {
+  ALIASES_TEMA_DESTAQUES,
   CARTOES_DESTAQUES,
   ROTULOS_TEMA_DESTAQUES,
   TEMAS_DESTAQUES,
@@ -74,6 +75,7 @@ export {
   cartaoPertenceAoTema,
   ehTemaDestaques,
   filtrarCartoesPorTema,
+  resolverTemaDestaques,
   type CartaoDestaqueMeta,
   type IdCartaoDestaque,
   type SecaoDestaques,
@@ -92,11 +94,12 @@ export function secaoTemCartoesNoTema(
 export function contagemCartoesPorTema(): Record<TemaDestaques, number> {
   const out = {
     todos: CARTOES_DESTAQUES.length,
-    "frota-motorizacao": 0,
-    "tipos-veiculo": 0,
-    combustivel: 0,
-    "perfil-restricoes": 0,
-    "marcas-modelos": 0,
+    "frota-tipos": 0,
+    cores: 0,
+    combustiveis: 0,
+    "anos-potencia": 0,
+    "especie-restricoes": 0,
+    exclusivos: 0,
   } satisfies Record<TemaDestaques, number>;
   for (const c of CARTOES_DESTAQUES) out[c.tema]++;
   return out;
@@ -125,15 +128,15 @@ export function lerFiltroDestaques(hash: string): FiltroDestaques {
 
 /**
  * Lê o tema temático do hash (`?tema=`). Valores inválidos / ausentes caem
- * em `"todos"`.
+ * em `"todos"`. Aliases legados (`combustivel`, `frota-motorizacao`…) são
+ * resolvidos para o tema canônico atual.
  */
 export function lerTemaDestaques(hash: string): TemaDestaques {
   if (!ehRotaDestaques(hash)) return TEMA_DESTAQUES_PADRAO;
   const raw = (new URLSearchParams(partesHash(hash)[1]).get("tema") ?? "")
     .trim()
     .toLowerCase();
-  if (!raw || raw === "todos") return TEMA_DESTAQUES_PADRAO;
-  return ehTemaDestaques(raw) ? raw : TEMA_DESTAQUES_PADRAO;
+  return resolverTemaDestaques(raw) ?? TEMA_DESTAQUES_PADRAO;
 }
 
 /** Limite da busca textual na URL (mesmo teto de exclusivos / ranking MM). */
