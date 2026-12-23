@@ -135,9 +135,9 @@ describe("armazenamento (localStorage)", () => {
 
   it("valor inválido salvo conta como sem preferência (fallback do sistema)", () => {
     expect(lerTemaSalvo(armazem({ [CHAVE_TEMA]: "azul" }))).toBeNull();
-    expect(resolverTema(lerTemaSalvo(armazem({ [CHAVE_TEMA]: "azul" })), true)).toBe(
-      "escuro",
-    );
+    expect(
+      resolverTema(lerTemaSalvo(armazem({ [CHAVE_TEMA]: "azul" })), true),
+    ).toBe("escuro");
   });
 
   it("não quebra quando o armazenamento falha ou não existe", () => {
@@ -205,9 +205,7 @@ describe("iniciarTema / alternarTema (DOM mínimo)", () => {
     });
     const listeners = new Map<string, Array<(e?: Event) => void>>();
     const mqListeners: Array<(e: { matches: boolean }) => void> = [];
-    const store = armazem(
-      opcoes.salvo ? { [CHAVE_TEMA]: opcoes.salvo } : {},
-    );
+    const store = armazem(opcoes.salvo ? { [CHAVE_TEMA]: opcoes.salvo } : {});
 
     const doc = {
       documentElement: {
