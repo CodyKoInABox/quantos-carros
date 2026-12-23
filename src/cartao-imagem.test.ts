@@ -1,6 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import type { Dados } from "./dados";
-import { botaoCartaoImagem } from "./cartao-imagem-botao";
+import {
+  botaoCartaoImagem,
+  TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
+  TITLE_CARTAO_IMAGEM,
+} from "./cartao-imagem-botao";
 import {
   compartilharOuBaixarPng,
   gerarECompartilharCartao,
@@ -12,14 +17,19 @@ import {
   montarPayloadTerritorio,
   nomeArquivoCartaoImagem,
   quebrarLinhasTitulo,
+  referenciaOficialTerritorio,
   referenciaSenatran,
   renderizarCartaoImagem,
+  RODAPE_OFICIAL_TERRITORIO,
   TEXTO_IMAGEM_BAIXADA,
   type PayloadCartaoImagem,
 } from "./cartao-imagem";
 import { montarDadosCartaoModeloExclusivo } from "./exclusivos-detalhe";
 import { lugarEstado, lugarRegiao, regiaoPorSlug } from "./regiao-estado";
 import * as toast from "./toast";
+
+const lerFonte = (arquivo: string) =>
+  readFileSync(new URL(arquivo, import.meta.url), "utf8");
 
 const dados = {
   meta: {
@@ -94,6 +104,24 @@ describe("nome de arquivo sanitizado", () => {
   it("referencia SENATRAN curta", () => {
     expect(referenciaSenatran("2026-10")).toBe("SENATRAN · out/2026");
   });
+
+  it("rodapé oficial de território com mês", () => {
+    expect(RODAPE_OFICIAL_TERRITORIO).toBe(
+      "Quantos Carros · Dados SENATRAN / IBGE",
+    );
+    expect(referenciaOficialTerritorio("2026-10")).toBe(
+      "Quantos Carros · Dados SENATRAN / IBGE · out/2026",
+    );
+  });
+
+  it("nomes de arquivo de Estado e Região incluem o mês", () => {
+    expect(nomeArquivoCartaoImagem("SP", "2026-10")).toBe(
+      "quantos-carros-sp-2026-10.png",
+    );
+    expect(nomeArquivoCartaoImagem("regiao", "sul", "2026-10")).toBe(
+      "quantos-carros-regiao-sul-2026-10.png",
+    );
+  });
 });
 
 describe("quebra de linha de títulos longos", () => {
@@ -164,13 +192,86 @@ describe("montagem de payload real por tipo de página", () => {
       "escuro",
     );
     expect(sp.categoria).toBe("Estado");
-    expect(sp.titulo).toContain("SP");
+    expect(sp.titulo).toBe("São Paulo · SP");
     expect(sp.tema).toBe("escuro");
+    expect(sp.metricas[0]).toMatchObject({
+      rotulo: "Frota total",
+      valor: "8.900.000",
+    });
+    expect(sp.metricas[1]!.rotulo).toBe("Veículos / 1.000 hab.");
+    expect(sp.metricas.some((m) => m.rotulo === "Município líder")).toBe(true);
+    expect(sp.subtitulo).toContain("Top municípios:");
+    expect(sp.subtitulo).toContain("São Paulo");
+    expect(sp.referencia).toContain(RODAPE_OFICIAL_TERRITORIO);
+    expect(sp.partesArquivo).toEqual(["SP", "2026-10"]);
+    expect(nomeArquivoCartaoImagem(...sp.partesArquivo!)).toBe(
+      "quantos-carros-sp-2026-10.png",
+    );
 
     const sul = regiaoPorSlug("sul")!;
     const reg = montarPayloadTerritorio(dados, lugarRegiao(sul), "claro");
-    expect(reg.categoria).toBe("Região");
+    expect(reg.categoria).toBe("Grande Região");
     expect(reg.titulo).toBe("Região Sul");
+    expect(reg.metricas[0]!.rotulo).toBe("Frota total");
+    expect(reg.metricas.some((m) => m.rotulo === "Município líder")).toBe(true);
+    expect(reg.subtitulo).toMatch(/Top municípios:|Tipos:/);
+    expect(reg.referencia).toBe(referenciaOficialTerritorio("2026-10"));
+    expect(reg.partesArquivo).toEqual(["regiao", "sul", "2026-10"]);
+    expect(nomeArquivoCartaoImagem(...reg.partesArquivo!)).toBe(
+      "quantos-carros-regiao-sul-2026-10.png",
+    );
+  });
+
+  it("estado sem população: taxa vira traço e o cartão ainda monta", () => {
+    const semPop = {
+      ...dados,
+      municipios: {
+        "3550308": { nome: "São Paulo", uf: "SP", populacao: 0 },
+        "3509502": { nome: "Campinas", uf: "SP", populacao: 0 },
+      },
+      frota: {
+        ...dados.frota,
+        municipios: {
+          "3550308": [8_000_000, 5_000_000, 1_500_000],
+          "3509502": [900_000, 500_000, 200_000],
+        },
+      },
+    } as unknown as Dados;
+    const sp = montarPayloadTerritorio(
+      semPop,
+      lugarEstado("SP", semPop.meta.ufs),
+      "claro",
+    );
+    expect(sp.metricas[1]).toMatchObject({
+      rotulo: "Veículos / 1.000 hab.",
+      valor: "–",
+    });
+    expect(sp.subtitulo).not.toContain("habitantes");
+    expect(sp.metricas.length).toBeGreaterThanOrEqual(2);
+    expect(sp.partesArquivo).toEqual(["SP", "2026-10"]);
+  });
+
+  it("região sem população: taxa vira traço e mantém líderes", () => {
+    const semPop = {
+      ...dados,
+      municipios: {
+        "4106902": { nome: "Curitiba", uf: "PR", populacao: 0 },
+        "4205407": { nome: "Florianópolis", uf: "SC", populacao: 0 },
+      },
+      frota: {
+        ...dados.frota,
+        municipios: {
+          "4106902": [1_592_345, 900_000, 300_000],
+          "4205407": [400_000, 200_000, 100_000],
+        },
+      },
+    } as unknown as Dados;
+    const sul = regiaoPorSlug("sul")!;
+    const reg = montarPayloadTerritorio(semPop, lugarRegiao(sul), "claro");
+    expect(reg.categoria).toBe("Grande Região");
+    expect(reg.metricas[1]!.valor).toBe("–");
+    expect(reg.subtitulo).not.toContain("habitantes");
+    expect(reg.partesArquivo).toEqual(["regiao", "sul", "2026-10"]);
   });
 
   it("modelo / marca", () => {
@@ -358,12 +459,41 @@ describe("montagem de payload real por tipo de página", () => {
 });
 
 describe("botão", () => {
-  it("expõe data-cartao-imagem e rótulo Cartão PNG", () => {
+  it("expõe data-cartao-imagem, aria-label e rótulo Cartão PNG", () => {
     const html = botaoCartaoImagem();
     expect(html).toContain("data-cartao-imagem");
     expect(html).toContain("Cartão PNG");
+    expect(html).toContain(`aria-label="${TITLE_CARTAO_IMAGEM}"`);
     expect(html).toContain("mun-acao");
     expect(html).toContain("1200×630");
+  });
+
+  it("aceita rótulo Baixar cartão PNG com aria-label descritivo", () => {
+    const html = botaoCartaoImagem(
+      "copiar-link mun-acao cartao-imagem",
+      TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
+      "Baixar cartão PNG 1200×630 de São Paulo",
+    );
+    expect(html).toContain("Baixar cartão PNG");
+    expect(html).toContain(
+      'aria-label="Baixar cartão PNG 1200×630 de São Paulo"',
+    );
+  });
+});
+
+describe("lazy import do gerador (Estado / Região)", () => {
+  it("pagina-regiao-estado só importa o botão leve, não o Canvas", () => {
+    const fonte = lerFonte("./pagina-regiao-estado.ts");
+    expect(fonte).toContain('from "./cartao-imagem-botao"');
+    expect(fonte).toContain("ligarCartaoImagem");
+    expect(fonte).toContain("montarPayloadTerritorio");
+    expect(fonte).not.toMatch(/from\s+["']\.\/cartao-imagem["']/);
+  });
+
+  it("cartao-imagem-botao carrega cartao-imagem só no clique", () => {
+    const fonte = lerFonte("./cartao-imagem-botao.ts");
+    expect(fonte).toContain('import("./cartao-imagem")');
+    expect(fonte).not.toMatch(/^import\s+.+from\s+["']\.\/cartao-imagem["']/m);
   });
 });
 

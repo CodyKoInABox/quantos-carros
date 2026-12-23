@@ -267,7 +267,7 @@ describe("rodada 6: módulos secundários recentes fora do chunk inicial", () =>
       // Texto estável que só existe nos módulos lazy (sobrevive à minificação).
       expect(fonte).not.toContain("Navegar pontos nos gráficos interativos");
       expect(fonte).not.toContain(
-        "Baixar imagem PNG 1200×630 para compartilhar",
+        "Baixar cartão PNG 1200×630 para compartilhar",
       );
       expect(fonte).not.toContain("Top 3 UFs (");
     }
