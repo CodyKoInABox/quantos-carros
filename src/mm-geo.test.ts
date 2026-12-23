@@ -38,12 +38,16 @@ import {
   filtrarCidadesMM,
   formatarOrdMmCidades,
   formatarOrdMmModelos,
+  gruposComRegistroGeoMM,
   hashMmCidades,
+  htmlComGeoMais,
   htmlFiltroRapidoBuscaCidadesMM,
   htmlNomeMunicipioMm,
   htmlSorteiosModelosMarcaMM,
   lerBuscaMmCidades,
+  LIMITE_GEO_VISIVEL,
   MIN_ITENS_FILTRO_RAPIDO_CIDADES_MM,
+  partirGeoVisivel,
   lerOrdMmCidades,
   lerOrdMmModelos,
   linkCompararTopCidadesMM,
@@ -82,6 +86,7 @@ import {
   rotuloCompararTopEstadosMM,
   rotuloCompararTopModelos,
   rotuloCompararTopRegioesMM,
+  rotuloGeoMais,
   sincronizarUrlMmCidades,
   somarCidades,
   sortearCidadeMM,
@@ -3129,5 +3134,73 @@ describe("estrela de favoritar nas tabelas (#/marca e #/modelo)", () => {
     expect(aoMudar).toHaveBeenCalledTimes(2);
 
     limpar();
+  });
+});
+
+describe("divulgação progressiva geográfica (mm-detalhe-moderno)", () => {
+  it("parte a cauda longa a partir do limite compartilhado", () => {
+    expect(LIMITE_GEO_VISIVEL).toBe(8);
+    const itens = Array.from({ length: 11 }, (_, i) => i);
+    expect(partirGeoVisivel(itens)).toEqual({
+      visiveis: [0, 1, 2, 3, 4, 5, 6, 7],
+      resto: [8, 9, 10],
+    });
+    expect(partirGeoVisivel([1, 2, 3])).toEqual({
+      visiveis: [1, 2, 3],
+      resto: [],
+    });
+  });
+
+  it("htmlComGeoMais só envolve quando há resto", () => {
+    expect(htmlComGeoMais("<p>a</p>", null, "Ver mais 3 estados")).toBe(
+      "<p>a</p>",
+    );
+    const com = htmlComGeoMais("<p>a</p>", "<p>b</p>", "Ver mais 3 estados");
+    expect(com).toContain('class="mm-geo-mais"');
+    expect(com).toContain("mm-geo-mais-contagem");
+    expect(com).toContain("Ver mais 3 estados");
+    expect(com).toContain('class="mm-geo-mais-corpo"');
+    expect(com).toContain("<p>b</p>");
+  });
+
+  it("rotuloGeoMais flexiona singular/plural", () => {
+    expect(rotuloGeoMais(0, "estados")).toBe("");
+    expect(rotuloGeoMais(1, "estados")).toBe("Ver mais 1 estado");
+    expect(rotuloGeoMais(19, "estados")).toBe("Ver mais 19 estados");
+    expect(rotuloGeoMais(1, "regiões")).toBe("Ver mais 1 região");
+    expect(rotuloGeoMais(2, "regiões")).toBe("Ver mais 2 regiões");
+    expect(rotuloGeoMais(1, "cidades")).toBe("Ver mais 1 cidade");
+    expect(rotuloGeoMais(5, "cidades")).toBe("Ver mais 5 cidades");
+  });
+
+  it("gruposComRegistroGeoMM descarta qtd/total zero", () => {
+    expect(
+      gruposComRegistroGeoMM([
+        { chave: "SP", qtd: 10 },
+        { chave: "RJ", qtd: 0 },
+        { chave: "MG", total: 3 },
+        { chave: "AC", total: 0 },
+      ]),
+    ).toEqual([
+      { chave: "SP", qtd: 10 },
+      { chave: "MG", total: 3 },
+    ]);
+  });
+
+  it("mm-geo importa mm-detalhe-moderno.css e não edita style.css", () => {
+    const fonte = readFileSync(new URL("./mm-geo.ts", import.meta.url), "utf8");
+    const css = readFileSync(
+      new URL("./mm-detalhe-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./mm-detalhe-moderno.css"');
+    expect(fonte).not.toContain('import "./style.css"');
+    expect(css).toContain(".mm-geo-mais");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain(":focus-visible");
   });
 });

@@ -7,6 +7,8 @@ import {
   htmlBarrasRegioesModelo,
   htmlSecaoRegioesModelo,
   larguraBarraRegiaoModelo,
+  LIMITE_REGIOES_MODELO_VISIVEL,
+  partirRegioesModeloVisivel,
   textoLiderRegiaoModelo,
 } from "./modelo-regioes";
 
@@ -114,6 +116,7 @@ describe("htmlSecaoRegioesModelo", () => {
       modeloNome: "Gol",
     });
     expect(html).toContain("data-mm-modelo-regioes");
+    expect(html).toContain("mm-detalhe-cartao");
     expect(html).toContain("Distribuição pelas Grandes Regiões");
     expect(html).toContain("Sudeste concentra");
     expect(html).toContain('href="#/regiao/sudeste"');
@@ -145,9 +148,35 @@ describe("htmlSecaoRegioesModelo", () => {
     expect(atalhos).toContain("Abrir na Pesquisa");
     expect(atalhos).toContain("marca=fiat");
   });
+
+  it("recolhe regiões além do limite sob details progressivo", () => {
+    expect(LIMITE_REGIOES_MODELO_VISIVEL).toBe(3);
+    const dist = agregarDistribuicaoRegioesModelo([
+      { uf: "SP", qtd: 50 },
+      { uf: "RJ", qtd: 10 },
+      { uf: "PR", qtd: 20 },
+      { uf: "BA", qtd: 15 },
+      { uf: "GO", qtd: 4 },
+      { uf: "AM", qtd: 1 },
+    ]);
+    expect(dist.regioes).toHaveLength(5);
+    const { visiveis, resto } = partirRegioesModeloVisivel(dist.regioes);
+    expect(visiveis).toHaveLength(3);
+    expect(resto).toHaveLength(2);
+
+    const barras = htmlBarrasRegioesModelo(dist.regioes);
+    expect(barras).toContain("mm-modelo-regioes-mais");
+    expect(barras).toContain("Ver mais 2 regiões");
+    expect(barras).toContain('href="#/regiao/sudeste"');
+    expect(barras).toContain('href="#/regiao/norte"');
+
+    // Com ≤3 regiões, não envolve details.
+    const curto = htmlBarrasRegioesModelo(dist.regioes.slice(0, 3));
+    expect(curto).not.toContain("mm-modelo-regioes-mais");
+  });
 });
 
-describe("integração em pagina-mm", () => {
+describe("integração em pagina-mm + CSS moderno", () => {
   it("página de modelo importa e monta a seção de regiões", () => {
     const src = readFileSync(
       new URL("./pagina-mm.ts", import.meta.url),
@@ -156,5 +185,26 @@ describe("integração em pagina-mm", () => {
     expect(src).toContain('from "./modelo-regioes"');
     expect(src).toContain("htmlSecaoRegioesModelo");
     expect(src).toMatch(/htmlSecaoRegioesModelo\s*\(/);
+  });
+
+  it("modelo-regioes importa mm-detalhe-moderno.css com regras a11y", () => {
+    const fonte = readFileSync(
+      new URL("./modelo-regioes.ts", import.meta.url),
+      "utf8",
+    );
+    const css = readFileSync(
+      new URL("./mm-detalhe-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./mm-detalhe-moderno.css"');
+    expect(fonte).not.toContain('import "./style.css"');
+    expect(css).toContain(".mm-modelo-regioes");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain("min-height: 44px");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
   });
 });
