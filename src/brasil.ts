@@ -1,11 +1,18 @@
-/** Página do Brasil (#/brasil): regiões, estados, ordenação e crescimento. Contas puras, sem DOM. */
+/**
+ * Página do Brasil (#/brasil): regiões, estados, ordenação, crescimento e
+ * markup dos cards de regiões (CSS em `./brasil-estados-ux-moderno.css`).
+ */
+
+import "./brasil-estados-ux-moderno.css";
 
 import { normalizar } from "./busca";
 import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
+import { formatarInteiro, formatarPorMil } from "./format";
 import type { ValorSerie } from "./historico";
 import { esc } from "./html";
+import { pct } from "./municipio-mm";
 import {
   aplicarOrdEmParams,
   formatarOrdUrl,
@@ -414,6 +421,54 @@ export function cardsRegioesBrasil(
     porMil: r.porMil,
     barraPct: larguraBarraRegiaoBrasil(r.total, max),
   }));
+}
+
+/**
+ * Grade de cards clicáveis das 5 Grandes Regiões (frota desc.).
+ * Métrica-chave (frota + barra) visível; participação e motorização sob
+ * `<details>` (divulgação progressiva). Classe `br-estados-ux`.
+ */
+export function htmlCardsRegioesBrasil(
+  cards: readonly CardRegiaoBrasil[],
+): string {
+  if (!cards.length) return "";
+  const itens = cards
+    .map((c) => {
+      const barra = Number.isFinite(c.barraPct)
+        ? Math.min(100, Math.max(0, c.barraPct)).toFixed(1)
+        : "0.0";
+      const frota = `${formatarInteiro(c.total)} veículos`;
+      const part = c.pct === null ? "–" : pct(c.pct, 100);
+      const motorizacao =
+        c.porMil === null
+          ? "– por 1.000 hab."
+          : `${formatarPorMil(c.porMil)} por 1.000 hab.`;
+      return (
+        `<li class="br-card-regiao-item">` +
+        `<a class="br-card-regiao" href="${esc(hashRegiao(c.slug))}">` +
+        `<span class="br-card-regiao-nome">${esc(c.nome)}</span>` +
+        `<span class="br-card-regiao-frota">${esc(frota)}</span>` +
+        `<span class="br-card-regiao-barra" aria-hidden="true">` +
+        `<span class="barra" style="width:${barra}%"></span>` +
+        `</span>` +
+        `</a>` +
+        `<details class="br-card-regiao-mais">` +
+        `<summary>Participação e motorização</summary>` +
+        `<span class="br-card-regiao-meta">` +
+        `<span class="br-card-regiao-pct">${part} do Brasil</span>` +
+        `<span class="br-card-regiao-sep" aria-hidden="true"> · </span>` +
+        `<span class="br-card-regiao-taxa">${esc(motorizacao)}</span>` +
+        `</span>` +
+        `</details>` +
+        `</li>`
+      );
+    })
+    .join("");
+  return (
+    `<ul class="br-cards-regioes br-estados-ux" aria-label="Grandes Regiões por frota">` +
+    itens +
+    `</ul>`
+  );
 }
 
 /** Colunas clicáveis da tabela de tipos de veículo em #/brasil. */

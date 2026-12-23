@@ -12,7 +12,11 @@ import {
   formatarPorMil,
   formatarVariacaoPct,
 } from "./format";
-import { estadosFrotaParecida, type EstadoFrota } from "./estados-parecidos";
+import {
+  estadosFrotaParecida,
+  htmlSecaoEstadosFrotaParecida,
+  type EstadoFrota,
+} from "./estados-parecidos";
 import { ligarErroRede, markupSecaoErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
@@ -1397,7 +1401,8 @@ function cartaoOutroEstado(e: OutroEstadoRegiao): string {
 }
 
 /**
- * Chips de estados vizinhos no ranking nacional por frota.
+ * Cartões de estados vizinhos no ranking nacional por frota
+ * (divulgação progressiva via `htmlSecaoEstadosFrotaParecida`).
  * Só em `#/estado/<uf>` (não na página de região).
  */
 function secaoEstadosFrotaParecida(c: Contexto): string {
@@ -1416,25 +1421,12 @@ function secaoEstadosFrotaParecida(c: Contexto): string {
     nome: r.nome,
     total: r.total,
   }));
-  const r = estadosFrotaParecida(atual, todos);
-  if (!r.vizinhas.length) return "";
-
-  const chips = r.vizinhas
-    .map(
-      (v) =>
-        `<a class="exc-vizinha-chip" href="${esc(hashEstado(v.uf))}">${esc(v.nome)} (${esc(v.uf)}, ${esc(formatarCompacto(v.total))})</a>`,
-    )
-    .join("");
-  const comparar = r.compararSemelhantes
-    ? `<a class="cmp-link-cidade" href="${esc(r.compararSemelhantes)}">Comparar com semelhantes</a>`
-    : "";
-  return (
-    `<section class="secao exc-vizinhas">` +
-    `<h3>Estados de frota parecida</h3>` +
-    `<div class="exc-vizinhas-chips">${chips}</div>` +
-    (comparar ? `<p class="exc-vizinhas-acoes">${comparar}</p>` : "") +
-    `</section>`
-  );
+  return htmlSecaoEstadosFrotaParecida({
+    nomeAtual: atual.nome,
+    ufAtual: atual.uf,
+    totalAtual: atual.total,
+    resultado: estadosFrotaParecida(atual, todos),
+  });
 }
 
 /**

@@ -90,6 +90,7 @@ import {
   ehColunaOrdemTiposBr,
   ehOrdemEstados,
   filtrarEstadosBrasil,
+  htmlCardsRegioesBrasil,
   lerBuscaBrasil,
   lerOrdBrasil,
   linkCompararTopRegioesBrasil,
@@ -119,7 +120,6 @@ import {
 } from "./brasil";
 import { calcularRetratoBrasil, htmlRetratoBrasil } from "./brasil-retrato";
 import type {
-  CardRegiaoBrasil,
   ColunaOrdemMmBr,
   ColunaOrdemRegioesBr,
   ColunaOrdemTiposBr,
@@ -426,46 +426,8 @@ export function ligarPaineisImpressaoBrasil(container: HTMLElement): void {
   window.addEventListener("beforeprint", abrir);
 }
 
-/** Grade de cards clicáveis das 5 Grandes Regiões (frota desc.). */
-export function htmlCardsRegioesBrasil(
-  cards: readonly CardRegiaoBrasil[],
-): string {
-  if (!cards.length) return "";
-  const itens = cards
-    .map((c) => {
-      const barra = Number.isFinite(c.barraPct)
-        ? Math.min(100, Math.max(0, c.barraPct)).toFixed(1)
-        : "0.0";
-      const frota = `${formatarInteiro(c.total)} veículos`;
-      const part = pctTxt(c.pct);
-      const motorizacao =
-        c.porMil === null
-          ? "– por 1.000 hab."
-          : `${formatarPorMil(c.porMil)} por 1.000 hab.`;
-      return (
-        `<li>` +
-        `<a class="br-card-regiao" href="${esc(hashRegiao(c.slug))}">` +
-        `<span class="br-card-regiao-nome">${esc(c.nome)}</span>` +
-        `<span class="br-card-regiao-frota">${esc(frota)}</span>` +
-        `<span class="br-card-regiao-meta">` +
-        `<span class="br-card-regiao-pct">${part} do Brasil</span>` +
-        `<span class="br-card-regiao-sep" aria-hidden="true"> · </span>` +
-        `<span class="br-card-regiao-taxa">${esc(motorizacao)}</span>` +
-        `</span>` +
-        `<span class="br-card-regiao-barra" aria-hidden="true">` +
-        `<span class="barra" style="width:${barra}%"></span>` +
-        `</span>` +
-        `</a>` +
-        `</li>`
-      );
-    })
-    .join("");
-  return (
-    `<ul class="br-cards-regioes" aria-label="Grandes Regiões por frota">` +
-    itens +
-    `</ul>`
-  );
-}
+/** Reexport dos cards de regiões (markup em `brasil.ts`). */
+export { htmlCardsRegioesBrasil };
 
 /** Subtítulo discreto no padrão Município: “N municípios · mês de AAAA”. */
 export function htmlSubtituloBrasil(mes: string, municipios: number): string {
@@ -520,7 +482,7 @@ function secaoVisaoGeralBrasil(dados: Dados): string {
   const pm = (n: number) =>
     br.populacao > 0 ? (n / br.populacao) * 1000 : null;
   const corpo =
-    `<dl class="resumo resumo-lugar br-resumo">` +
+    `<dl class="resumo resumo-lugar br-resumo br-estados-ux">` +
     cartao(`População (${ano})`, formatarInteiro(br.populacao)) +
     cartao(
       "Automóveis por 1.000 hab.",

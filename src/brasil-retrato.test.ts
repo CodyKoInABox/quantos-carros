@@ -183,9 +183,13 @@ describe("htmlRetratoBrasil", () => {
     expect(html).toContain("Retrato em números");
     expect(html).toContain('id="br-retrato-titulo"');
     expect(html).toContain("br-retrato-moderno");
+    expect(html).toContain("br-estados-ux");
     expect(html).toContain("br-retrato-grade");
     expect(html).toContain("br-retrato-numero");
     expect(html).toContain("1 veículo para cada 1,5 habitantes");
+    expect(html).toContain("br-retrato-mais");
+    expect(html).toContain("Ver leitura");
+    expect(html).toContain("Ver estado");
     expect(html).toContain("br-retrato-parte--carros");
     expect(html).toContain("br-retrato-parte--motos");
     expect(html).toContain("Automóveis");
@@ -247,9 +251,12 @@ describe("textoHabitantesPorVeiculo", () => {
 describe("CSS dedicado do Retrato do Brasil (moderno)", () => {
   it("brasil-retrato importa CSS isolado e não edita style.css/main.ts", () => {
     expect(modulo).toContain('import "./brasil-retrato-moderno.css"');
+    expect(modulo).toContain('import "./brasil-estados-ux-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
     expect(main).not.toContain("brasil-retrato-moderno");
+    expect(main).not.toContain("brasil-estados-ux-moderno");
     expect(style).not.toContain("brasil-retrato-moderno");
+    expect(style).not.toContain("brasil-estados-ux-moderno");
     expect(css).not.toMatch(/@import\s+["'].*style\.css/);
   });
 

@@ -4,6 +4,7 @@
  */
 
 import "./brasil-retrato-moderno.css";
+import "./brasil-estados-ux-moderno.css";
 
 import type { Dados } from "./dados";
 import { formatarPorMil } from "./format";
@@ -166,10 +167,33 @@ function linkEstadoRetrato(uf: string, nome: string): string {
   );
 }
 
+/**
+ * Detalhe secundário sob `<details>` — KPI (rótulo/número) fica visível;
+ * o texto explicativo só abre sob demanda (divulgação progressiva).
+ */
+export function htmlDetalheRetrato(
+  corpoHtml: string,
+  rotuloSummary = "Ver detalhe",
+): string {
+  if (!corpoHtml || corpoHtml === "–") return "–";
+  return (
+    `<details class="br-retrato-mais">` +
+    `<summary>${esc(rotuloSummary)}</summary>` +
+    `<div class="br-retrato-mais-corpo">${corpoHtml}</div>` +
+    `</details>`
+  );
+}
+
 function cartaoRetrato(
   rotulo: string,
   corpoHtml: string,
-  opcoes: { destaque?: boolean; numeroHtml?: string } = {},
+  opcoes: {
+    destaque?: boolean;
+    numeroHtml?: string;
+    /** Se true, o corpo vai para `<details>` (exceto equilíbrio carros×motos). */
+    detalheSobDemanda?: boolean;
+    rotuloDetalhe?: string;
+  } = {},
 ): string {
   const cls = opcoes.destaque
     ? "br-retrato-card br-retrato-card--link"
@@ -177,11 +201,15 @@ function cartaoRetrato(
   const numero = opcoes.numeroHtml
     ? `<p class="br-retrato-numero">${opcoes.numeroHtml}</p>`
     : "";
+  const texto =
+    opcoes.detalheSobDemanda && corpoHtml !== "–"
+      ? htmlDetalheRetrato(corpoHtml, opcoes.rotuloDetalhe ?? "Ver detalhe")
+      : corpoHtml;
   return (
     `<li class="${cls}">` +
     `<p class="br-retrato-rotulo">${esc(rotulo)}</p>` +
     numero +
-    `<div class="br-retrato-texto">${corpoHtml}</div>` +
+    `<div class="br-retrato-texto">${texto}</div>` +
     `</li>`
   );
 }
@@ -255,11 +283,13 @@ export function htmlRetratoBrasil(retrato: RetratoBrasil): string {
   }
 
   return (
-    `<section class="br-retrato br-retrato-moderno" aria-labelledby="br-retrato-titulo">` +
+    `<section class="br-retrato br-retrato-moderno br-estados-ux" aria-labelledby="br-retrato-titulo">` +
     `<h3 id="br-retrato-titulo" class="br-retrato-titulo">Retrato em números</h3>` +
     `<ul class="br-retrato-grade" aria-label="Insights do panorama nacional">` +
     cartaoRetrato("Habitantes por veículo", hab ? esc(hab) : "–", {
       numeroHtml: habNumero,
+      detalheSobDemanda: !!hab,
+      rotuloDetalhe: "Ver leitura",
     }) +
     cartaoRetrato(
       "Carros e motos",
@@ -268,10 +298,14 @@ export function htmlRetratoBrasil(retrato: RetratoBrasil): string {
     cartaoRetrato("Maior frota", frotaHtml, {
       destaque: !!retrato.maiorFrota,
       numeroHtml: frotaNumero,
+      detalheSobDemanda: !!retrato.maiorFrota,
+      rotuloDetalhe: "Ver estado",
     }) +
     cartaoRetrato("Maior motorização", motoHtml, {
       destaque: !!retrato.maiorMotorizacao,
       numeroHtml: motoNumero,
+      detalheSobDemanda: !!retrato.maiorMotorizacao,
+      rotuloDetalhe: "Ver estado",
     }) +
     `</ul>` +
     `</section>`
