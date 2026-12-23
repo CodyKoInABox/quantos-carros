@@ -24,6 +24,8 @@ import {
   mapaUfDoCriterioPesquisa,
   nomeArquivoCsvPesquisa,
   quantidadeCriterios,
+  chipsFiltrosAtivos,
+  removerChipFiltro,
   removerCriterio,
   rotuloConsultaPesquisa,
   selecionarBarrasGrafico,
@@ -299,7 +301,40 @@ describe("critérios e múltiplos filtros", () => {
     const limpo = limparFiltrosPesquisa(e);
     expect(limpo.tipo).toBeNull();
     expect(limpo.cor).toBeNull();
-    expect(limpo.local).toEqual({ tipo: "uf", uf: "SP" });
+    expect(limpo.local).toEqual({ tipo: "brasil" });
+    expect(limpo.comparar).toBeNull();
+  });
+
+  it("chips ativos incluem Local/Comparar e remoção individual", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "municipio", codigo: "4106902" },
+      comparar: { tipo: "uf", uf: "SC" },
+      cor: "vermelha",
+      anoFab: { de: 2020, ate: 2025 },
+    };
+    const chips = chipsFiltrosAtivos(e, {
+      tipos,
+      ufs: meta.ufs,
+      municipios,
+      metaDim,
+    });
+    expect(chips.map((c) => c.id)).toEqual([
+      "local",
+      "comparar",
+      "cor",
+      "ano_fabricacao",
+    ]);
+    expect(chips[0]!.rotulo).toMatch(/^Local:/);
+    expect(chips[0]!.rotulo).toContain("Curitiba");
+    expect(chips[1]!.rotulo).toBe("Comparar: Santa Catarina (SC)");
+    expect(chips[2]!.rotulo).toBe("Cor: Vermelha");
+    expect(chips[3]!.rotulo).toBe("Ano: 2020–2025");
+
+    expect(removerChipFiltro(e, "cor").cor).toBeNull();
+    expect(removerChipFiltro(e, "comparar").comparar).toBeNull();
+    expect(removerChipFiltro(e, "local").local).toEqual({ tipo: "brasil" });
+    expect(removerChipFiltro(e, "ano_fabricacao").anoFab).toBeNull();
   });
 });
 
@@ -596,7 +631,7 @@ describe("parâmetro comparar na URL", () => {
     expect(hashPesquisa(e)).not.toContain("comparar=");
   });
 
-  it("troca A ↔ B e limpar filtros preserva comparar", () => {
+  it("troca A ↔ B e limpar tudo zera local/comparar/filtros", () => {
     const e: EstadoPesquisa = {
       ...ESTADO_PESQUISA_PADRAO,
       local: { tipo: "uf", uf: "SP" },
@@ -608,7 +643,8 @@ describe("parâmetro comparar na URL", () => {
     expect(trocado.comparar).toEqual({ tipo: "uf", uf: "SP" });
     const limpo = limparFiltrosPesquisa(e);
     expect(limpo.cor).toBeNull();
-    expect(limpo.comparar).toEqual({ tipo: "regiao", slug: "sul" });
+    expect(limpo.local).toEqual({ tipo: "brasil" });
+    expect(limpo.comparar).toBeNull();
   });
 
   it("links antigos sem comparar continuam válidos", () => {
