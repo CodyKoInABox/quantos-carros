@@ -196,13 +196,13 @@ export function ligarMaisAcoesMm(container: HTMLElement): void {
 }
 
 /**
- * Na impressão, abre os painéis `<details>` para o conteúdo útil sair no
- * papel.
+ * Na impressão, abre os painéis `<details>` (e blocos recolhíveis) para o
+ * conteúdo útil sair no papel.
  */
 export function ligarPaineisImpressaoMm(container: HTMLElement): void {
   const abrir = () => {
     for (const el of container.querySelectorAll<HTMLDetailsElement>(
-      "details.mm-painel",
+      "details.mm-painel, details.mm-bloco-recolhivel",
     )) {
       el.open = true;
     }
