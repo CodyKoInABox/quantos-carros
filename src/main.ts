@@ -77,6 +77,7 @@ import { acionarCopiarResumo } from "./copiar-resumo";
 import { acionarBaixarCsv } from "./csv";
 import { acionarBaixarCartao } from "./cartao-resumo-botao";
 import { ligarBotoesFavorito } from "./favoritos";
+import { ligarBadgeFavoritosNav } from "./nav-favoritos-badge";
 import {
   ligarCartaoMapaMobile,
   metricasDoCartao,
@@ -2058,6 +2059,7 @@ async function iniciar(): Promise<void> {
     ligarCopiarLink();
     ligarBotoesImprimir();
     ligarBotoesFavorito();
+    ligarBadgeFavoritosNav();
     document.addEventListener("click", (ev) => {
       const botao = (ev.target as Element | null)?.closest?.<HTMLButtonElement>(
         "[data-baixar-csv]",

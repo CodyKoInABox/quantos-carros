@@ -62,7 +62,7 @@ O mapa mostra a frota registrada em cada município no mês mais recente (indica
 MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
 
 - **No celular**: o cabeçalho fica compacto (navegação rolável + busca), há uma **barra de navegação
-  inferior fixa** (Mapa, Pesquisa, Rankings, Exclusivos, Buscar), o toque no mapa abre um **cartão
+  inferior fixa** (Mapa, Pesquisa, Rankings, Exclusivos, Favoritos, Buscar), o toque no mapa abre um **cartão
   rápido**, e os filtros/presets ficam atrás do botão **Filtros** (gaveta / bottom sheet) com badge e
   resumo dos filtros ativos — o mapa ocupa a maior parte da tela desde o primeiro carregamento.
   `Esc` fecha a gaveta.

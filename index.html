@@ -234,6 +234,19 @@
         <a href="#/pesquisa" data-nav="pesquisa" class="nav-pesquisa"
           >Pesquisa</a
         >
+        <a
+          href="#/favoritos"
+          data-nav="favoritos"
+          data-nav-favoritos
+          class="nav-favoritos"
+          aria-label="Favoritos"
+          >Favoritos<span
+            class="nav-favoritos-badge"
+            data-favoritos-badge
+            hidden
+            aria-hidden="true"
+          ></span
+        ></a>
         <a href="#/sobre" data-nav="sobre">Sobre</a>
       </nav>
       <p id="mes-referencia" class="mes"></p>
@@ -664,6 +677,37 @@
           />
         </svg>
         <span class="nav-mobile-inferior-rotulo">Exclusivos</span>
+      </a>
+      <a
+        href="#/favoritos"
+        data-nav-mobile="favoritos"
+        data-nav-favoritos
+        class="nav-favoritos"
+        aria-label="Favoritos"
+      >
+        <svg
+          class="nav-mobile-inferior-icone"
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polygon
+            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+          />
+        </svg>
+        <span class="nav-mobile-inferior-rotulo">Favoritos</span>
+        <span
+          class="nav-favoritos-badge"
+          data-favoritos-badge
+          hidden
+          aria-hidden="true"
+        ></span>
       </a>
       <button
         type="button"

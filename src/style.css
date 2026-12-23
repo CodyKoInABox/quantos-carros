@@ -1030,7 +1030,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
     bottom: 0;
     z-index: 45;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     align-items: stretch;
     gap: 0;
     width: 100%;
@@ -3543,6 +3543,45 @@ html[data-tema="escuro"] .busca-estrela {
 /* aria-current já pinta o fundo; mantém texto de alto contraste no pill ativo. */
 .nav-topo a.nav-pesquisa[aria-current="page"] {
   color: var(--cor-texto);
+}
+
+/* Badge de contagem nos links Favoritos (topo + barra mobile). */
+.nav-favoritos {
+  position: relative;
+}
+
+.nav-favoritos-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  margin-left: 0.28rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  background: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+
+.nav-favoritos-badge[hidden] {
+  display: none !important;
+}
+
+.nav-mobile-inferior .nav-favoritos-badge {
+  position: absolute;
+  top: 0.15rem;
+  right: max(0.1rem, 8%);
+  margin-left: 0;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.22rem;
+  font-size: 0.58rem;
+  pointer-events: none;
 }
 
 .ranking-controles label {
@@ -12819,6 +12858,7 @@ input:disabled {
   .pular-conteudo,
   .nav-topo,
   .nav-mobile-inferior,
+  .nav-favoritos-badge,
   .cabecalho .busca,
   #busca,
   .cabecalho-acoes,
