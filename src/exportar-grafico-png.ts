@@ -22,11 +22,17 @@ import {
   type TemaExportacao,
 } from "./exportar-mapa-png";
 import {
+  ESCALA_EXPORTACAO_GRAFICO,
   TEMPO_FEEDBACK_GRAFICO_MS,
   TEXTO_BOTAO_COPIAR_GRAFICO,
   TEXTO_BOTAO_SALVAR_GRAFICO,
   TEXTO_IMAGEM_BAIXADA,
   TEXTO_IMAGEM_COPIADA,
+  coresFundoDoTema,
+  nomeArquivoExportacaoGrafico,
+  prepararSvgXmlParaExportacao,
+  resolverVarsCss,
+  type TemaExportacaoGrafico,
 } from "./salvar-grafico";
 
 export type { TemaExportacao, ItemLegenda, ResultadoCopiaCartao };
@@ -34,6 +40,9 @@ export type { TemaExportacao, ItemLegenda, ResultadoCopiaCartao };
 export {
   textoFonte,
   slug,
+  resolverVarsCss,
+  prepararSvgXmlParaExportacao,
+  ESCALA_EXPORTACAO_GRAFICO,
   TEMPO_FEEDBACK_GRAFICO_MS,
   TEXTO_BOTAO_COPIAR_GRAFICO,
   TEXTO_BOTAO_SALVAR_GRAFICO,
@@ -57,29 +66,6 @@ const PROPS_SVG = [
   "font-weight",
   "text-anchor",
 ] as const;
-
-/**
- * Substitui `var(--nome)` / `var(--nome, fallback)` usando o mapa de variáveis.
- * Útil em testes e quando um atributo `style` ainda traz `var(...)`.
- */
-export function resolverVarsCss(
-  valor: string,
-  vars: Readonly<Record<string, string>>,
-  profundidade = 0,
-): string {
-  if (!valor.includes("var(") || profundidade > 8) return valor;
-  return valor.replace(
-    /var\(\s*(--[\w-]+)\s*(?:,\s*((?:[^()]+|\([^()]*\))*))?\s*\)/g,
-    (original, nome: string, fallback?: string) => {
-      const v = vars[nome];
-      if (v !== undefined && v !== "")
-        return resolverVarsCss(v.trim(), vars, profundidade + 1);
-      if (fallback !== undefined)
-        return resolverVarsCss(fallback.trim(), vars, profundidade + 1);
-      return original;
-    },
-  );
-}
 
 /** Lê variáveis CSS customizadas de um elemento (em geral `:root` / `html`). */
 export function lerVariaveisCss(
@@ -121,15 +107,20 @@ export function montarSubtituloGrafico(
     .join(" · ");
 }
 
-/** `quantos-carros-evolucao-<slug>.png`. */
+/**
+ * `quantos-carros-evolucao-<slug>.png`.
+ * Aceita partes de slug; se a última for `YYYY-MM`, preserva no nome.
+ * Preferir `nomeArquivoExportacaoGrafico` quando houver mês/formato explícitos.
+ */
 export function nomeArquivoGrafico(...partes: string[]): string {
-  const corpo = partes
-    .map(slug)
-    .filter((p) => p.length > 0)
-    .join("-")
-    .slice(0, 120)
-    .replace(/-+$/g, "");
-  return `quantos-carros-evolucao-${corpo || "grafico"}.png`;
+  const ultima = partes[partes.length - 1];
+  const mes =
+    ultima && /^\d{4}-\d{2}$/.test(ultima.trim()) ? ultima.trim() : null;
+  const base = mes ? partes.slice(0, -1) : partes;
+  return nomeArquivoExportacaoGrafico(base, {
+    mesReferencia: mes,
+    formato: "png",
+  });
 }
 
 /** Extrai anos do título da seção, ex.: "(2013–2026)" → "2013 → 2026". */
@@ -276,12 +267,34 @@ export function inlineEstilosComputados(
 }
 
 /**
- * Clona o SVG com cores resolvidas (sem classes dependentes de CSS da página)
- * e sem alvos/guias de interação.
+ * Insere (ou atualiza) o retângulo de fundo sólido no clone do SVG,
+ * coerente com o tema claro/escuro ativo.
+ */
+export function aplicarFundoSolidoNoSvg(
+  svg: SVGSVGElement,
+  tema: TemaExportacao | TemaExportacaoGrafico,
+  doc: Document = document,
+): void {
+  const fundo = coresFundoDoTema(tema).fundo;
+  svg.querySelector("[data-export-fundo]")?.remove();
+  const rect = doc.createElementNS("http://www.w3.org/2000/svg", "rect");
+  rect.setAttribute("data-export-fundo", "");
+  rect.setAttribute("x", "0");
+  rect.setAttribute("y", "0");
+  rect.setAttribute("width", "100%");
+  rect.setAttribute("height", "100%");
+  rect.setAttribute("fill", fundo);
+  svg.insertBefore(rect, svg.firstChild);
+}
+
+/**
+ * Clona o SVG com cores resolvidas (sem classes dependentes de CSS da página),
+ * fundo sólido do tema e sem alvos/guias de interação.
  */
 export function clonarSvgParaExportacao(
   svg: SVGSVGElement,
   win: Window & typeof globalThis = window,
+  tema: TemaExportacao | TemaExportacaoGrafico = "claro",
 ): SVGSVGElement {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
@@ -297,11 +310,18 @@ export function clonarSvgParaExportacao(
   clone
     .querySelectorAll("[hidden], .ev-alvo, .ev-guia")
     .forEach((el) => el.remove());
+
+  aplicarFundoSolidoNoSvg(clone, tema, svg.ownerDocument ?? document);
   return clone;
 }
 
-export function serializarSvg(svg: SVGSVGElement): string {
-  return new XMLSerializer().serializeToString(svg);
+export function serializarSvg(
+  svg: SVGSVGElement,
+  tema: TemaExportacao | TemaExportacaoGrafico = "claro",
+  vars: Readonly<Record<string, string>> = {},
+): string {
+  const bruto = new XMLSerializer().serializeToString(svg);
+  return prepararSvgXmlParaExportacao(bruto, tema, vars);
 }
 
 function svgParaDataUrl(svgXml: string): string {
@@ -349,12 +369,12 @@ interface ItemMedido extends ItemLegenda {
   largura: number;
 }
 
-/** Monta o PNG completo num canvas fora da tela (escala 2×). */
+/** Monta o PNG completo num canvas fora da tela (escala HiDPI 2×). */
 export function comporImagemGrafico(
   o: OpcoesComposicaoGrafico,
 ): HTMLCanvasElement {
   const cores = CORES_EXPORTACAO[o.tema];
-  const s = 2;
+  const s = ESCALA_EXPORTACAO_GRAFICO;
   const grafW = Math.round(o.larguraCss * s);
   const grafH = Math.round(o.alturaCss * s);
   const margem = Math.round(28 * s);
@@ -492,7 +512,7 @@ export async function gerarCanvasGraficoDaSecao(
 ): Promise<{ canvas: HTMLCanvasElement; nome: string }> {
   const doc = o.doc ?? document;
   const ctx = lerContextoGrafico(o.secao, doc);
-  const clone = clonarSvgParaExportacao(ctx.svg);
+  const clone = clonarSvgParaExportacao(ctx.svg, window, o.tema);
   const vb = clone.viewBox.baseVal;
   const larguraCss =
     Number(clone.getAttribute("width")) ||
@@ -507,7 +527,7 @@ export async function gerarCanvasGraficoDaSecao(
   clone.setAttribute("width", String(larguraCss));
   clone.setAttribute("height", String(alturaCss));
 
-  const xml = serializarSvg(clone);
+  const xml = serializarSvg(clone, o.tema);
   const img = await carregarImagem(svgParaDataUrl(xml));
   const canvas = comporImagemGrafico({
     grafico: img,
@@ -519,7 +539,13 @@ export async function gerarCanvasGraficoDaSecao(
     fonte: textoFonte(o.mesReferencia),
     tema: o.tema,
   });
-  return { canvas, nome: nomeArquivoGrafico(ctx.slugArquivo) };
+  return {
+    canvas,
+    nome: nomeArquivoExportacaoGrafico([ctx.slugArquivo], {
+      mesReferencia: o.mesReferencia,
+      formato: "png",
+    }),
+  };
 }
 
 /**
