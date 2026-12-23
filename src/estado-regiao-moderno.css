@@ -91,6 +91,35 @@
 .lug-moderno .lug-hero .lug-mais-acoes-btn {
   min-height: 44px;
   border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  text-decoration: none;
+}
+
+/* design-system `a:link` ganha de `.mun-acao-destaque` — reforça contraste. */
+.lug-moderno .lug-hero .mun-acoes-rapidas a.mun-acao-destaque,
+.lug-moderno .lug-hero .mun-acoes-rapidas a.mun-acao-destaque:link,
+.lug-moderno .lug-hero .mun-acoes-rapidas a.mun-acao-destaque:visited {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento, #fff);
+}
+
+.lug-moderno .lug-hero .mun-acoes-rapidas a.mun-acao-destaque:hover {
+  background: var(--cor-link-hover);
+  border-color: var(--cor-link-hover);
+  color: var(--cor-sobre-acento, #fff);
+  text-decoration: none;
+}
+
+.lug-moderno .lug-mais-acoes-menu a,
+.lug-moderno .lug-mais-acoes-menu a:link,
+.lug-moderno .lug-mais-acoes-menu a:visited {
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.lug-moderno .lug-mais-acoes-menu a:hover {
+  color: var(--cor-link-hover);
+  text-decoration: none;
 }
 
 /* —— KPIs: altura uniforme + números tabulares + sombra suave —— */
@@ -358,11 +387,20 @@ html[data-tema="escuro"] .lug-moderno .lug-tipos tbody th a,
 
 @media (max-width: 720px) {
   .lug-moderno .lug-hero .lug-hero-topo {
-    margin-bottom: 0.6rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .lug-moderno .lug-hero .lug-hero-identidade {
+    flex: 0 0 auto;
+    width: 100%;
   }
 
   .lug-moderno .lug-hero .mun-acoes-rapidas {
     width: 100%;
+    align-self: stretch;
     justify-content: stretch;
   }
 

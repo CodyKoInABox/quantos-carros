@@ -33,6 +33,8 @@ describe("CSS dedicado de estado/região (moderno)", () => {
     expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain("@media (max-width: 720px)");
     expect(css).toContain("scrollbar-width: none");
+    expect(css).toContain("a.mun-acao-destaque:visited");
+    expect(css).toContain("cor-sobre-acento");
   });
 
   it("hero usa lug-hero-topo (título + ações na mesma linha)", () => {
