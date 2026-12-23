@@ -7,6 +7,7 @@ import {
   CLASSE_PULAR_CONTEUDO,
   HREF_PULAR_CONTEUDO,
   ID_ANUNCIO_ROTA,
+  PREFIXO_ANUNCIO_ROTA,
   ROTULO_PULAR_CONTEUDO,
   anunciarTituloRota,
   aoTrocarPaginaA11y,
@@ -15,6 +16,7 @@ import {
   garantirSkipLink,
   iniciarA11yNavegacao,
   reiniciarAnuncioRota,
+  textoAnuncioTrocaRota,
 } from "./a11y-navegacao";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -121,6 +123,30 @@ describe("garantirRegiaoAnuncioRota (via a11y-navegacao)", () => {
   });
 });
 
+describe("textoAnuncioTrocaRota", () => {
+  it("gera anúncio curto em português sem o sufixo do site", () => {
+    expect(
+      textoAnuncioTrocaRota("Ranking de municípios – Quantos Carros"),
+    ).toBe(`${PREFIXO_ANUNCIO_ROTA} Ranking de municípios`);
+    expect(textoAnuncioTrocaRota("Favoritos — Quantos Carros")).toBe(
+      `${PREFIXO_ANUNCIO_ROTA} Favoritos`,
+    );
+    expect(
+      textoAnuncioTrocaRota(
+        "Quantos Carros – Veículos registrados por município",
+      ),
+    ).toBe(`${PREFIXO_ANUNCIO_ROTA} Veículos registrados por município`);
+  });
+
+  it("ignora título em branco e não duplica o prefixo Página:", () => {
+    expect(textoAnuncioTrocaRota("   ")).toBe("");
+    expect(textoAnuncioTrocaRota(" – Quantos Carros")).toBe("");
+    expect(textoAnuncioTrocaRota("Página: Pesquisa avançada")).toBe(
+      "Página: Pesquisa avançada",
+    );
+  });
+});
+
 describe("anunciarTituloRota (deduplicação)", () => {
   it("anuncia uma vez e ignora repetição do mesmo título", () => {
     const doc = docAnuncioFalso();
@@ -134,8 +160,15 @@ describe("anunciarTituloRota (deduplicação)", () => {
       anunciarTituloRota("  Ranking de municípios — Quantos Carros  ", doc),
     ).toBe(false);
     expect(doc.getElementById(ID_ANUNCIO_ROTA)!.textContent).toBe(
-      "Ranking de municípios — Quantos Carros",
+      `${PREFIXO_ANUNCIO_ROTA} Ranking de municípios`,
     );
+  });
+
+  it("não anuncia título em branco", () => {
+    const doc = docAnuncioFalso();
+    expect(anunciarTituloRota("   ", doc)).toBe(false);
+    expect(anunciarTituloRota(" – Quantos Carros", doc)).toBe(false);
+    expect(doc.getElementById(ID_ANUNCIO_ROTA)).toBeNull();
   });
 });
 
@@ -237,9 +270,48 @@ describe("aoTrocarPaginaA11y", () => {
     expect(alvo.focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(alvo.getAttribute("tabindex")).toBe("-1");
     expect(doc.getElementById(ID_ANUNCIO_ROTA)!.textContent).toBe(
-      "Ranking de municípios — Quantos Carros",
+      `${PREFIXO_ANUNCIO_ROTA} Ranking de municípios`,
     );
   });
+
+  it.each([
+    ["#/", "mapa", "pesquisa"],
+    ["#/pesquisa", "pesquisa", "brasil"],
+    ["#/brasil", "brasil", "municipio"],
+    ["#/municipio/3550308", "municipio", "estado"],
+    ["#/estado/SP", "estado", "regiao"],
+    ["#/regiao/sul", "regiao", "ranking-municipios"],
+    ["#/rankings", "ranking-municipios", "exclusivos"],
+    ["#/exclusivos", "exclusivos", "comparar"],
+    ["#/comparar", "comparar", "duelo"],
+    ["#/duelo", "duelo", "favoritos"],
+    ["#/favoritos", "favoritos", "sobre"],
+    ["#/sobre", "sobre", "mapa"],
+  ] as const)(
+    "anuncia e foca na troca envolvendo %s",
+    (_hash, chaveAnterior, chaveAtual) => {
+      const doc = docAnuncioFalso();
+      const alvo = alvoFoco();
+      reiniciarAnuncioRota();
+      const r = aoTrocarPaginaA11y({
+        chaveAnterior,
+        chaveAtual,
+        titulo: `Rota ${_hash} – Quantos Carros`,
+        alvoFoco: alvo,
+        ativo: { tagName: "BUTTON" },
+        doc,
+      });
+      expect(r.focou).toBe(true);
+      expect(r.anunciou).toBe(true);
+      expect(alvo.focus).toHaveBeenCalledWith({ preventScroll: true });
+      expect(doc.getElementById(ID_ANUNCIO_ROTA)!.textContent).toMatch(
+        new RegExp(`^${PREFIXO_ANUNCIO_ROTA} `),
+      );
+      expect(doc.getElementById(ID_ANUNCIO_ROTA)!.textContent).not.toMatch(
+        /Quantos Carros/,
+      );
+    },
+  );
 
   it("preserva o foco quando o usuário digita em input/select", () => {
     const doc = docAnuncioFalso();
@@ -263,10 +335,12 @@ describe("aoTrocarPaginaA11y", () => {
 });
 
 describe("integração CSS e main.ts", () => {
-  it("a11y-navegacao importa a11y-focus.css e print-polish.css", () => {
+  it("a11y-navegacao importa CSS isolado (focus + moderno + print)", () => {
     const fonte = readFileSync(join(raiz, "src/a11y-navegacao.ts"), "utf8");
     expect(fonte).toContain('import "./a11y-focus.css"');
+    expect(fonte).toContain('import "./a11y-navegacao-moderno.css"');
     expect(fonte).toContain('import "./print-polish.css"');
+    expect(fonte).not.toContain('import "./style.css"');
   });
 
   it("a11y-focus.css estiliza skip-link, :focus-visible e print", () => {
@@ -283,6 +357,27 @@ describe("integração CSS e main.ts", () => {
     );
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toMatch(/@media print\s*\{[^}]*\.pular-conteudo/s);
+  });
+
+  it("a11y-navegacao-moderno.css cobre skip-link, tema escuro, print e motion", () => {
+    const css = readFileSync(
+      join(raiz, "src/a11y-navegacao-moderno.css"),
+      "utf8",
+    );
+    expect(css).toMatch(/\.pular-conteudo\s*\{[^}]*z-index:\s*1100/s);
+    expect(css).toMatch(/\.pular-conteudo\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
+    expect(css).toMatch(
+      /\.pular-conteudo:focus-visible\s*\{[^}]*clip-path:\s*none/s,
+    );
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain(":focus:not(:focus-visible)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(
+      /@media print\s*\{[^}]*\.pular-conteudo[\s\S]*?#qc-anuncio-rota/s,
+    );
+    expect(css).not.toMatch(/\.pular-conteudo:focus\s*,/);
+    expect(css).not.toMatch(/\.pular-conteudo:focus\s*\{/);
   });
 
   it("main.ts usa o módulo dedicado com troca de rota", () => {

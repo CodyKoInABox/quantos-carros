@@ -6,10 +6,12 @@
 export {
   CLASSE_ANUNCIO_ROTA,
   ID_ANUNCIO_ROTA,
+  PREFIXO_ANUNCIO_ROTA,
   anunciarTituloRota,
   carregarAjudaAtalhosTeclado,
   garantirRegiaoAnuncioRota,
   reiniciarAnuncioRota,
+  textoAnuncioTrocaRota,
   ultimoTituloRotaAnunciado,
 } from "./acessibilidade";
 export type { DocAnuncioRota } from "./acessibilidade";
