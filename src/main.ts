@@ -108,6 +108,7 @@ import {
   garantirRegiaoAnuncioRota,
 } from "./acessibilidade-rota";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
+import { ligarNavExplorar } from "./nav-explorar";
 import {
   atualizarNavMobileInferior,
   paginaNavMobileAtiva,
@@ -1710,9 +1711,34 @@ async function iniciar(): Promise<void> {
     else sincronizarFocoUI();
 
     if (deveMostrarOnboarding(buscaNaChegada)) {
-      void import("./onboarding-mapa-ui").then((m) => {
-        m.montarOnboardingMapa({
+      void Promise.all([
+        import("./onboarding-mapa-ui"),
+        import("./regiao-estado"),
+        import("./brasil-retrato"),
+      ]).then(([ui, lugar, retrato]) => {
+        const br = lugar.agregarLugar(dados, null);
+        const autos = lugar.coluna(dados.frota, br, "AUTOMOVEL");
+        const motos = retrato.COLUNAS_MOTOS_RETRATO.reduce(
+          (s, c) => s + lugar.coluna(dados.frota, br, c),
+          0,
+        );
+        const autosPorMil =
+          br.populacao > 0 ? (autos / br.populacao) * 1000 : null;
+        const frotaHero =
+          br.total > 0 ? br.total : (dados.meta.senatran.total_nacional ?? 0);
+        ui.montarOnboardingMapa({
           raiz: onboardingMapaEl,
+          dados: {
+            frotaTotal: formatarInteiro(frotaHero),
+            kpis: [
+              { rotulo: "Automóveis", valor: formatarInteiro(autos) },
+              { rotulo: "Motos", valor: formatarInteiro(motos) },
+              {
+                rotulo: "Autos / 1.000 hab.",
+                valor: autosPorMil !== null ? formatarPorMil(autosPorMil) : "—",
+              },
+            ],
+          },
           abrirBusca: () => {
             const botao = document.querySelector<HTMLElement>(
               "[data-busca-global]",
@@ -1723,6 +1749,12 @@ async function iniciar(): Promise<void> {
             }
             const campo = document.getElementById("busca");
             if (campo instanceof HTMLElement) campo.focus();
+          },
+          abrirMinhaCidade: () => {
+            const botao = document.getElementById("minha-cidade");
+            if (botao instanceof HTMLButtonElement && !botao.disabled) {
+              botao.click();
+            }
           },
         });
       });
@@ -1884,6 +1916,14 @@ async function iniciar(): Promise<void> {
     };
     let rotaMapaAnterior = rotaEhMapa();
 
+    const navExplorarBotao = document.getElementById("nav-explorar-botao");
+    const navExplorarMenu = document.getElementById("nav-explorar-menu");
+    if (navExplorarBotao && navExplorarMenu) {
+      ligarNavExplorar({
+        botao: navExplorarBotao,
+        menu: navExplorarMenu,
+      });
+    }
     const navTopo = document.querySelector(".nav-topo");
     const navMobileInferior = document.querySelector(".nav-mobile-inferior");
     // Prefetch sob demanda: hover/foco/toque nos links do nav e no botão Ctrl+K.
