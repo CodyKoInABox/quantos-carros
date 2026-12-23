@@ -21,6 +21,7 @@ import {
 import {
   ehFaixaRaridadeExclusivos,
   passaFaixaRaridadeExclusivos,
+  rotuloFaixaRaridadeExclusivos,
   type FaixaRaridadeExclusivos,
 } from "./exclusivos-raridade";
 import { REGIOES } from "./regiao-estado-base";
@@ -215,6 +216,11 @@ export interface EstadoExclusivos {
   /** UF (`""` = todos). Requer geo carregada. */
   uf: string;
   /**
+   * Município do filtro (`?cidade=`): código IBGE de 7 dígitos ou nome.
+   * Requer geo carregada para filtrar. `""` = todas.
+   */
+  cidade: string;
+  /**
    * Faixa de unidades no Brasil (`?raridade=`). Independente de `raras`
    * (limiar editorial &lt; 10).
    */
@@ -235,9 +241,52 @@ export const ESTADO_EXCLUSIVOS_PADRAO: EstadoExclusivos = {
   comModelo: false,
   regiao: "",
   uf: "",
+  cidade: "",
   faixaRaridade: "todos",
   detalhe: "",
 };
+
+/** Código IBGE de município (7 dígitos). */
+export function ehCodigoIbgeMunicipio(v: string): boolean {
+  return /^\d{7}$/.test(v.trim());
+}
+
+/**
+ * Aliases pt-BR de `?raridade=` → faixa canônica.
+ * Aceita `unica`/`ultrarrara`/`rara` além de `unico`/`ate5`/`ate20`/`acima20`.
+ */
+const ALIASES_RARIDADE_EXCLUSIVOS: Readonly<
+  Record<string, FaixaRaridadeExclusivos>
+> = {
+  unica: "unico",
+  unico: "unico",
+  ultrarrara: "ate5",
+  ultrararo: "ate5",
+  rara: "ate20",
+  raro: "ate20",
+  ate5: "ate5",
+  ate20: "ate20",
+  acima20: "acima20",
+};
+
+/** Normaliza `?raridade=` (inclui aliases); inválido → `null`. */
+export function normalizarFaixaRaridadeExclusivos(
+  bruto: string,
+): FaixaRaridadeExclusivos | null {
+  const key = bruto.trim().toLowerCase();
+  if (!key || key === "todos") return null;
+  const alias = ALIASES_RARIDADE_EXCLUSIVOS[key];
+  if (alias) return alias;
+  return ehFaixaRaridadeExclusivos(key) && key !== "todos" ? key : null;
+}
+
+/** Normaliza `?cidade=` (IBGE 7 dígitos ou nome, máx. 80). */
+export function normalizarCidadeExclusivos(bruto: string): string {
+  const t = bruto.trim();
+  if (!t) return "";
+  if (ehCodigoIbgeMunicipio(t)) return t;
+  return t.slice(0, 80);
+}
 
 /** País listado no filtro de `#/exclusivos`. */
 export interface PaisExclusivo {
@@ -618,6 +667,11 @@ export interface MarcaExclusiva {
   qtdCidades?: number;
   /** UFs com ≥ 1 veículo (mesmo critério de `qtdCidades`). */
   qtdUfs?: number;
+  /**
+   * Unidades desta marca no município de `?cidade=` (quando o filtro IBGE
+   * está ativo e a geo já carregou). Ausente = desconhecido / sem filtro.
+   */
+  totalLocal?: number;
 }
 
 export interface GrupoExclusivos {
@@ -702,9 +756,9 @@ export function lerEstadoExclusivos(hash: string): EstadoExclusivos {
   if (regiao && SLUGS_REGIAO.has(regiao)) e.regiao = regiao;
   const uf = (p.get("uf") ?? "").trim().toUpperCase();
   if (uf && UFS_BRASIL.has(uf)) e.uf = uf;
-  const faixa = (p.get("raridade") ?? "").trim().toLowerCase();
-  if (ehFaixaRaridadeExclusivos(faixa) && faixa !== "todos")
-    e.faixaRaridade = faixa;
+  e.cidade = normalizarCidadeExclusivos(p.get("cidade") ?? "");
+  const faixa = normalizarFaixaRaridadeExclusivos(p.get("raridade") ?? "");
+  if (faixa) e.faixaRaridade = faixa;
   const detalhe = (p.get("detalhe") ?? "").trim().toLowerCase();
   if (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(detalhe)) e.detalhe = detalhe;
   return e;
@@ -774,7 +828,8 @@ function resolverOrdTabelaUrl(
 /**
  * Hash canônico de `#/exclusivos` com query só quando difere do padrão
  * (`cat`, `ordem`, `dir`, `raras=1`, `q`, `pais`, `com_modelo=1`,
- * `regiao`, `uf`, `raridade`, `detalhe`, `ord_cidades`, `ord_modelos`).
+ * `regiao`, `uf`, `cidade`, `raridade`, `detalhe`, `ord_cidades`,
+ * `ord_modelos`).
  */
 export function hashExclusivosEstado(
   estado: EstadoExclusivos,
@@ -796,6 +851,8 @@ export function hashExclusivosEstado(
   if (regiao && SLUGS_REGIAO.has(regiao)) p.set("regiao", regiao);
   const uf = (estado.uf ?? "").trim().toUpperCase();
   if (uf && UFS_BRASIL.has(uf)) p.set("uf", uf.toLowerCase());
+  const cidade = normalizarCidadeExclusivos(estado.cidade ?? "");
+  if (cidade) p.set("cidade", cidade);
   const faixa = estado.faixaRaridade ?? "todos";
   if (faixa !== "todos" && ehFaixaRaridadeExclusivos(faixa))
     p.set("raridade", faixa);
@@ -2329,6 +2386,148 @@ export function hashExclusivosDoGrupo(grupo: TipoExclusivo): string {
 }
 
 /**
+ * Deep-link de carros exclusivos num município (`#/exclusivos?cidade=<ibge>`).
+ * Mantém carros (aba padrão); nunca mistura com motos.
+ */
+export function hashExclusivosCidade(codigoIbge: string): string {
+  const cidade = normalizarCidadeExclusivos(codigoIbge);
+  if (!cidade) return HASH_EXCLUSIVOS;
+  return hashExclusivosEstado({ ...ESTADO_EXCLUSIVOS_PADRAO, cidade });
+}
+
+/**
+ * Deep-link de carros exclusivos num estado (`#/exclusivos?uf=<UF>`).
+ * Mantém carros (aba padrão); nunca mistura com motos.
+ */
+export function hashExclusivosUf(uf: string): string {
+  const u = uf.trim().toUpperCase();
+  if (!u || !UFS_BRASIL.has(u)) return HASH_EXCLUSIVOS;
+  return hashExclusivosEstado({ ...ESTADO_EXCLUSIVOS_PADRAO, uf: u });
+}
+
+/**
+ * Deep-link de carros exclusivos numa região (`#/exclusivos?regiao=<slug>`).
+ */
+export function hashExclusivosRegiao(slug: string): string {
+  const regiao = slug.trim().toLowerCase();
+  if (!regiao || !SLUGS_REGIAO.has(regiao)) return HASH_EXCLUSIVOS;
+  return hashExclusivosEstado({ ...ESTADO_EXCLUSIVOS_PADRAO, regiao });
+}
+
+/** Há algum filtro territorial / raridade / busca ativo (além da aba)? */
+export function temFiltroExclusivosAtivo(estado: EstadoExclusivos): boolean {
+  return (
+    estado.raras ||
+    estado.comModelo ||
+    estado.busca.trim() !== "" ||
+    estado.pais.trim() !== "" ||
+    estado.regiao.trim() !== "" ||
+    estado.uf.trim() !== "" ||
+    estado.cidade.trim() !== "" ||
+    estado.faixaRaridade !== "todos"
+  );
+}
+
+/**
+ * Título curto pt-BR para SEO / Compartilhar a partir dos filtros ativos.
+ * Ex.: `"Carros exclusivos em Curitiba (PR)"`, `"Motos exclusivas · Único no Brasil"`.
+ */
+export function tituloSeoExclusivos(
+  estado: EstadoExclusivos,
+  ctx: {
+    nomeCidade?: string | null;
+    ufCidade?: string | null;
+    nomeRegiao?: string | null;
+  } = {},
+): string {
+  const base = ehCategoriaMoto(estado.categoria)
+    ? "Motos exclusivas"
+    : "Carros exclusivos";
+  const partes: string[] = [];
+  const cidade = estado.cidade.trim();
+  if (cidade) {
+    const nome = (ctx.nomeCidade ?? "").trim();
+    const uf = (ctx.ufCidade ?? "").trim().toUpperCase();
+    if (nome && uf) partes.push(`em ${nome} (${uf})`);
+    else if (nome) partes.push(`em ${nome}`);
+    else if (ehCodigoIbgeMunicipio(cidade))
+      partes.push(`no município ${cidade}`);
+    else partes.push(`em ${cidade}`);
+  } else if (estado.uf.trim()) {
+    partes.push(`em ${estado.uf.trim().toUpperCase()}`);
+  } else if (estado.regiao.trim()) {
+    const nome = (ctx.nomeRegiao ?? "").trim() || estado.regiao;
+    partes.push(`na região ${nome}`);
+  }
+  if (estado.faixaRaridade !== "todos") {
+    partes.push(rotuloFaixaRaridadeExclusivos(estado.faixaRaridade));
+  }
+  if (estado.pais.trim()) {
+    const nome = nomePaisExclusivo(estado.pais) ?? estado.pais;
+    partes.push(nome);
+  }
+  if (estado.busca.trim()) partes.push(`“${estado.busca.trim()}”`);
+  if (!partes.length) return base;
+  // "em X" já tem preposição; demais usam "·".
+  if (
+    partes[0]!.startsWith("em ") ||
+    partes[0]!.startsWith("na ") ||
+    partes[0]!.startsWith("no ")
+  ) {
+    return `${base} ${partes.join(" · ")}`;
+  }
+  return `${base} · ${partes.join(" · ")}`;
+}
+
+/**
+ * Descrição curta pt-BR para SEO / Compartilhar (sem inventar números).
+ */
+export function descricaoSeoExclusivos(
+  estado: EstadoExclusivos,
+  ctx: {
+    nomeCidade?: string | null;
+    ufCidade?: string | null;
+    nomeRegiao?: string | null;
+  } = {},
+): string {
+  const tipo = ehCategoriaMoto(estado.categoria)
+    ? "motos exclusivas"
+    : "carros exclusivos";
+  const lugar = (() => {
+    const cidade = estado.cidade.trim();
+    if (cidade) {
+      const nome = (ctx.nomeCidade ?? "").trim();
+      const uf = (ctx.ufCidade ?? "").trim().toUpperCase();
+      if (nome && uf) return ` em ${nome} (${uf})`;
+      if (nome) return ` em ${nome}`;
+      if (ehCodigoIbgeMunicipio(cidade)) return ` no município IBGE ${cidade}`;
+      return ` em ${cidade}`;
+    }
+    if (estado.uf.trim()) return ` em ${estado.uf.trim().toUpperCase()}`;
+    if (estado.regiao.trim()) {
+      const nome = (ctx.nomeRegiao ?? "").trim() || estado.regiao;
+      return ` na região ${nome}`;
+    }
+    return " no Brasil";
+  })();
+  const extra: string[] = [];
+  if (estado.faixaRaridade !== "todos") {
+    extra.push(
+      rotuloFaixaRaridadeExclusivos(estado.faixaRaridade).toLowerCase(),
+    );
+  }
+  if (estado.pais.trim()) {
+    extra.push(nomePaisExclusivo(estado.pais) ?? estado.pais);
+  }
+  const filtro = extra.length > 0 ? ` Filtro: ${extra.join("; ")}.` : "";
+  return (
+    `Veículos exclusivos SENATRAN: ${tipo}${lugar}.` +
+    filtro +
+    " Carros e motos em abas separadas, sem misturar totais."
+  );
+}
+
+/**
  * Marcas exclusivas no Brasil a partir dos totais nacionais do índice MM.
  * Sem rede — só `indice.marcas`.
  */
@@ -2565,21 +2764,46 @@ export function renderizarSecaoExclusivosLugar(
  * Seções separadas de Carros exclusivos e Motos exclusivas num lugar.
  * `lugar` entra no título (ex.: `"no Brasil"`, `"na cidade"`).
  * Omite o grupo sem frota — nunca mistura totais nem Comparar top 3.
+ * Com `cidade` / `uf` / `regiao`, "Ver todas" leva ao filtro correspondente
+ * em `#/exclusivos` (carros e motos em hashes separados).
  */
 export function renderizarSecoesExclusivosLugar(
   resultado: ExclusivosDoLugar,
-  opcoes: { lugar: string; complemento: string },
+  opcoes: {
+    lugar: string;
+    complemento: string;
+    cidade?: string;
+    uf?: string;
+    regiao?: string;
+  },
 ): string {
+  const cidade = normalizarCidadeExclusivos(opcoes.cidade ?? "");
+  const uf = (opcoes.uf ?? "").trim().toUpperCase();
+  const regiao = (opcoes.regiao ?? "").trim().toLowerCase();
+  const temLugar = Boolean(
+    cidade ||
+    (uf && UFS_BRASIL.has(uf)) ||
+    (regiao && SLUGS_REGIAO.has(regiao)),
+  );
   return (["carros", "motos"] as const)
-    .map((grupo) =>
-      renderizarSecaoExclusivosLugar(
+    .map((grupo) => {
+      const hrefVerTodos = temLugar
+        ? hashExclusivosEstado({
+            ...ESTADO_EXCLUSIVOS_PADRAO,
+            categoria: grupo === "motos" ? "motos-exclusivas" : "todas",
+            cidade,
+            uf: uf && UFS_BRASIL.has(uf) ? uf : "",
+            regiao: regiao && SLUGS_REGIAO.has(regiao) ? regiao : "",
+          })
+        : hashExclusivosDoGrupo(grupo);
+      return renderizarSecaoExclusivosLugar(
         filtrarExclusivosPorGrupo(resultado, grupo),
         {
           titulo: tituloExclusivosLugar(grupo, opcoes.lugar),
           complemento: opcoes.complemento,
-          hrefVerTodos: hashExclusivosDoGrupo(grupo),
+          hrefVerTodos,
         },
-      ),
-    )
+      );
+    })
     .join("");
 }

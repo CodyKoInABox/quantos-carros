@@ -58,6 +58,7 @@ import {
   secaoEvolucaoPlaceholder,
 } from "./municipio-historico";
 import { hashComparar } from "./comparar";
+import { hashExclusivosCidade } from "./exclusivos";
 import {
   calcularCidadesParecidas,
   htmlNomeCidadeParecida,
@@ -237,6 +238,7 @@ export function htmlAcoesRapidasMunicipio(
     `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
     `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a>` +
     `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaMunicipio(codigo))}">Pesquisar nesta cidade</a>` +
+    `<a class="mun-acao" href="${esc(hashExclusivosCidade(codigo))}">Carros exclusivos aqui</a>` +
     `<a class="mun-acao" href="${esc(hashComparar([codigo]))}">Comparar</a>` +
     fav +
     botaoCopiarResumo().replace(

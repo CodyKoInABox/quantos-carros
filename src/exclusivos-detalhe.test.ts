@@ -7,11 +7,13 @@ import {
   hashPesquisaExclusivoLocal,
   lerChaveDetalheExclusivo,
   marcaCasaComGeo,
+  modeloCasaComCidade,
   montarIndiceGeoMarca,
   pegadaDePosicoes,
   pegadaDoModelo,
   posicoesDoModelo,
   textoResumoDetalheExclusivo,
+  totalMarcaNaCidade,
 } from "./exclusivos-detalhe";
 import type { ArquivoMarca } from "./mm";
 
@@ -93,7 +95,7 @@ describe("pegadaDoModelo", () => {
 });
 
 describe("montarIndiceGeoMarca / marcaCasaComGeo", () => {
-  it("permite filtrar por região, UF e texto de cidade", () => {
+  it("permite filtrar por região, UF, IBGE de município e texto de cidade", () => {
     const idx = montarIndiceGeoMarca(dados, "ferrari", arquivo);
     expect(marcaCasaComGeo(idx, { regiao: "sul" })).toBe(true);
     expect(marcaCasaComGeo(idx, { regiao: "norte" })).toBe(false);
@@ -101,8 +103,27 @@ describe("montarIndiceGeoMarca / marcaCasaComGeo", () => {
     expect(marcaCasaComGeo(idx, { uf: "AM" })).toBe(false);
     expect(marcaCasaComGeo(idx, { buscaLocal: "curitiba" })).toBe(true);
     expect(marcaCasaComGeo(idx, { buscaLocal: "manaus" })).toBe(false);
+    // IBGE exato: arquivo de teste tem SP (3550308) e Curitiba (4106902).
+    expect(marcaCasaComGeo(idx, { cidade: "4106902" })).toBe(true);
+    expect(marcaCasaComGeo(idx, { cidade: "3550308" })).toBe(true);
+    expect(marcaCasaComGeo(idx, { cidade: "2304400" })).toBe(false);
+    expect(marcaCasaComGeo(idx, { cidade: "Curitiba" })).toBe(true);
+    expect(marcaCasaComGeo(idx, { cidade: "Manaus" })).toBe(false);
     expect(marcaCasaComGeo(undefined, { uf: "SP" })).toBe(false);
+    expect(marcaCasaComGeo(undefined, { cidade: "4106902" })).toBe(false);
     expect(marcaCasaComGeo(undefined, {})).toBe(true);
+  });
+
+  it("totalMarcaNaCidade devolve unidades no IBGE (ou 0/null)", () => {
+    const idx = montarIndiceGeoMarca(dados, "ferrari", arquivo);
+    expect(totalMarcaNaCidade(idx, "3550308")).toBeGreaterThan(0);
+    expect(totalMarcaNaCidade(idx, "2304400")).toBe(0);
+    expect(totalMarcaNaCidade(undefined, "3550308")).toBeNull();
+    const pegada = pegadaDoModelo(dados, arquivo, 10);
+    expect(modeloCasaComCidade(pegada, "3550308")).toBe(true);
+    expect(modeloCasaComCidade(pegada, "2304400")).toBe(false);
+    expect(modeloCasaComCidade(null, "3550308")).toBe(false);
+    expect(modeloCasaComCidade(pegada, "")).toBe(true);
   });
 });
 

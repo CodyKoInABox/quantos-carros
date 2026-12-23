@@ -37,9 +37,13 @@ import {
   filtrarOrdenarExclusivos,
   formatarOrdModelosExclusivos,
   hashExclusivos,
+  hashExclusivosCidade,
   hashExclusivosDoGrupo,
+  hashExclusivosUf,
   aplicarComModeloExclusivos,
   hashExclusivosEstado,
+  tituloSeoExclusivos,
+  descricaoSeoExclusivos,
   lerCategoriaExclusivos,
   lerEstadoExclusivos,
   lerOrdModelosExclusivos,
@@ -292,6 +296,7 @@ describe("rota #/exclusivos", () => {
       comModelo: false,
       regiao: "",
       uf: "",
+      cidade: "",
       faixaRaridade: "todos",
       detalhe: "",
     };
@@ -3525,6 +3530,36 @@ describe("renderizarSecoesExclusivosLugar", () => {
     expect(html).toContain('href="#/exclusivos"');
     expect(html).toContain('href="#/exclusivos?cat=motos-exclusivas"');
   });
+
+  it("com cidade/uf, Ver todas leva ao filtro territorial (carros ≠ motos)", () => {
+    const resultado = {
+      total: 10,
+      marcas: [
+        {
+          slug: "ferrari",
+          nome: "Ferrari",
+          categoria: "superesportivos" as const,
+          rotuloCategoria: "Superesportivos e hipercarros",
+          total: 10,
+        },
+      ],
+      compararTop: null as string | null,
+    };
+    const htmlCid = renderizarSecoesExclusivosLugar(resultado, {
+      lugar: "na cidade",
+      complemento: "neste município",
+      cidade: "4106902",
+    });
+    expect(htmlCid).toContain("#/exclusivos?cidade=4106902");
+    expect(htmlCid).not.toContain("cat=motos-exclusivas&cidade=");
+
+    const htmlUf = renderizarSecoesExclusivosLugar(resultado, {
+      lugar: "no estado",
+      complemento: "neste estado",
+      uf: "PR",
+    });
+    expect(htmlUf).toContain("#/exclusivos?uf=pr");
+  });
 });
 
 describe("compararExclusivosCidades por grupo", () => {
@@ -4778,8 +4813,8 @@ describe("atalhoCompararTopCidadesExclusivos (Cidades líderes)", () => {
   });
 });
 
-describe("filtros avançados de exclusivos (região/UF/raridade/detalhe)", () => {
-  it("lê e serializa regiao, uf, raridade e detalhe", () => {
+describe("filtros avançados de exclusivos (região/UF/cidade/raridade/detalhe)", () => {
+  it("lê e serializa regiao, uf, cidade, raridade e detalhe", () => {
     expect(
       lerEstadoExclusivos(
         "#/exclusivos?regiao=sul&uf=sc&raridade=unico&detalhe=ferrari/roma",
@@ -4790,24 +4825,75 @@ describe("filtros avançados de exclusivos (região/UF/raridade/detalhe)", () =>
       faixaRaridade: "unico",
       detalhe: "ferrari/roma",
     });
+    expect(lerEstadoExclusivos("#/exclusivos?cidade=4106902")).toMatchObject({
+      cidade: "4106902",
+    });
+    expect(lerEstadoExclusivos("#/exclusivos?cidade=Curitiba")).toMatchObject({
+      cidade: "Curitiba",
+    });
+    expect(lerEstadoExclusivos("#/exclusivos?raridade=unica")).toMatchObject({
+      faixaRaridade: "unico",
+    });
+    expect(
+      lerEstadoExclusivos("#/exclusivos?raridade=ultrarrara"),
+    ).toMatchObject({ faixaRaridade: "ate5" });
+    expect(lerEstadoExclusivos("#/exclusivos?raridade=rara")).toMatchObject({
+      faixaRaridade: "ate20",
+    });
     const hDet = hashExclusivosEstado({
       ...ESTADO_EXCLUSIVOS_PADRAO,
       regiao: "sul",
       uf: "SC",
+      cidade: "4106902",
       faixaRaridade: "ate5",
       detalhe: "pagani/huayra",
     });
     expect(hDet).toContain("regiao=sul");
     expect(hDet).toContain("uf=sc");
+    expect(hDet).toContain("cidade=4106902");
     expect(hDet).toContain("raridade=ate5");
     expect(hDet).toMatch(/detalhe=pagani(%2F|\/)huayra/);
     expect(lerEstadoExclusivos(hDet).detalhe).toBe("pagani/huayra");
+    expect(lerEstadoExclusivos(hDet).cidade).toBe("4106902");
     expect(lerEstadoExclusivos("#/exclusivos?regiao=marte&uf=xx")).toEqual(
       ESTADO_EXCLUSIVOS_PADRAO,
     );
     expect(lerEstadoExclusivos("#/exclusivos?raridade=xyz")).toEqual(
       ESTADO_EXCLUSIVOS_PADRAO,
     );
+  });
+
+  it("hashExclusivosCidade / hashExclusivosUf geram deep-links de carros", () => {
+    expect(hashExclusivosCidade("4106902")).toBe("#/exclusivos?cidade=4106902");
+    expect(hashExclusivosUf("PR")).toBe("#/exclusivos?uf=pr");
+    expect(hashExclusivosUf("xx")).toBe("#/exclusivos");
+    expect(
+      ehCategoriaMoto(
+        lerEstadoExclusivos(hashExclusivosCidade("4106902")).categoria,
+      ),
+    ).toBe(false);
+  });
+
+  it("título e descrição SEO respeitam filtros e separam carros/motos", () => {
+    expect(
+      tituloSeoExclusivos(
+        { ...ESTADO_EXCLUSIVOS_PADRAO, cidade: "4106902" },
+        { nomeCidade: "Curitiba", ufCidade: "PR" },
+      ),
+    ).toBe("Carros exclusivos em Curitiba (PR)");
+    expect(
+      tituloSeoExclusivos({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria: "motos-exclusivas",
+        uf: "SP",
+      }),
+    ).toBe("Motos exclusivas em SP");
+    const desc = descricaoSeoExclusivos(
+      { ...ESTADO_EXCLUSIVOS_PADRAO, cidade: "4106902" },
+      { nomeCidade: "Curitiba", ufCidade: "PR" },
+    );
+    expect(desc).toMatch(/carros exclusivos em Curitiba \(PR\)/i);
+    expect(desc).toMatch(/não misturar|abas separadas/i);
   });
 
   it("filtra por faixa de raridade sem misturar carros e motos", () => {

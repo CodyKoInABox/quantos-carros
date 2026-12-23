@@ -156,16 +156,31 @@ export function montarIndiceGeoMarca(
   };
 }
 
-/** A marca tem registro na região (slug IBGE) / UF / texto de cidade? */
+/** Código IBGE de município (7 dígitos). */
+function ehCodigoIbge(v: string): boolean {
+  return /^\d{7}$/.test(v.trim());
+}
+
+/**
+ * A marca tem registro na região (slug IBGE) / UF / município (IBGE ou nome)
+ * / texto livre de cidade?
+ */
 export function marcaCasaComGeo(
   indice: IndiceGeoMarcaExclusivo | undefined,
-  opts: { regiao?: string; uf?: string; buscaLocal?: string },
+  opts: {
+    regiao?: string;
+    uf?: string;
+    /** Código IBGE (7 dígitos) ou nome do município. */
+    cidade?: string;
+    buscaLocal?: string;
+  },
 ): boolean {
   if (!indice) {
     // Sem geo carregada: só bloqueia se o filtro geo estiver ativo.
     const temGeo =
       Boolean(opts.regiao?.trim()) ||
       Boolean(opts.uf?.trim()) ||
+      Boolean(opts.cidade?.trim()) ||
       Boolean(opts.buscaLocal?.trim());
     return !temGeo;
   }
@@ -174,9 +189,49 @@ export function marcaCasaComGeo(
     return false;
   const uf = (opts.uf ?? "").trim().toUpperCase();
   if (uf && !indice.pegada.estados.some((e) => e.uf === uf)) return false;
+  const cidade = (opts.cidade ?? "").trim();
+  if (cidade) {
+    if (ehCodigoIbge(cidade)) {
+      if (!indice.pegada.cidades.some((c) => c.codigo === cidade)) return false;
+    } else {
+      const nome = normalizar(cidade);
+      if (!indice.pegada.cidades.some((c) => normalizar(c.nome).includes(nome)))
+        return false;
+    }
+  }
   const q = normalizar(opts.buscaLocal ?? "");
   if (q && !indice.textoLocal.includes(q)) return false;
   return true;
+}
+
+/**
+ * Unidades da marca no município (IBGE). `0` se não houver registro;
+ * `null` se a geo ainda não carregou.
+ */
+export function totalMarcaNaCidade(
+  indice: IndiceGeoMarcaExclusivo | undefined,
+  codigoIbge: string,
+): number | null {
+  if (!indice) return null;
+  const codigo = codigoIbge.trim();
+  if (!ehCodigoIbge(codigo)) return null;
+  const cid = indice.pegada.cidades.find((c) => c.codigo === codigo);
+  return cid?.total ?? 0;
+}
+
+/**
+ * O modelo (pela pegada) tem ≥ 1 unidade exatamente neste município IBGE?
+ */
+export function modeloCasaComCidade(
+  pegada: PegadaExclusivo | null | undefined,
+  cidade: string,
+): boolean {
+  const c = cidade.trim();
+  if (!c) return true;
+  if (!pegada) return false;
+  if (ehCodigoIbge(c)) return pegada.cidades.some((x) => x.codigo === c);
+  const nome = normalizar(c);
+  return pegada.cidades.some((x) => normalizar(x.nome).includes(nome));
 }
 
 /** Badges de raridade + pegada para UI. */
