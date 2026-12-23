@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  ARIA_SLIDER,
   PERIODO_ATUAL,
   TIPOS_LINHA_TEMPO,
+  atributosAriaSlider,
   escreverPeriodo,
+  intervaloAnimacaoMs,
   lerPeriodo,
+  mesPorExtenso,
   mesmoPeriodo,
   passosAnimacao,
+  textoAriaValorPeriodo,
 } from "./periodo-mapa";
 import { crescimento, decodificarTipo, valoresNoRecorte } from "./linha-tempo";
 import { mesCurto } from "./mes-formato";
@@ -39,6 +44,22 @@ describe("periodo-mapa", () => {
     ).toBe(true);
     expect(passosAnimacao(meses)).toEqual(["2013-12", "2024-12", "2026-10"]);
     expect(TIPOS_LINHA_TEMPO.TOTAL).toBe("total");
+  });
+
+  it("ARIA do mês e ritmo confortável da animação", () => {
+    expect(mesPorExtenso("2026-10")).toBe("Outubro de 2026");
+    expect(textoAriaValorPeriodo({ modo: "mes", mes: "2026-10" }, meses)).toBe(
+      "Outubro de 2026",
+    );
+    expect(atributosAriaSlider(PERIODO_ATUAL, meses)["aria-label"]).toBe(
+      ARIA_SLIDER,
+    );
+    expect(atributosAriaSlider(PERIODO_ATUAL, meses)["aria-valuetext"]).toBe(
+      "Outubro de 2026",
+    );
+    expect(intervaloAnimacaoMs(true)).toBeGreaterThan(
+      intervaloAnimacaoMs(false),
+    );
   });
 });
 

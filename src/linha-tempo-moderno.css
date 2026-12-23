@@ -1,0 +1,377 @@
+/**
+ * Polimento visual e de acessibilidade da linha do tempo do mapa
+ * (`#linha-tempo` / `.linha-tempo`).
+ *
+ * Importado por `periodo-mapa.ts` e `linha-tempo.ts` — não editar style.css.
+ * Tokens: design-system.css / style.css (`--cor-*`, `--ds-*`).
+ */
+
+/* —— Tokens locais —— */
+
+.linha-tempo.linha-tempo-moderna,
+.linha-tempo {
+  --lt-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --lt-altura: var(--ds-controle-altura, 2.25rem);
+  --lt-borda: color-mix(in oklab, var(--cor-borda, #d0d7de) 88%, transparent);
+  --lt-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, #94a3b8) 75%,
+    transparent
+  );
+  --lt-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie, #fff) 72%,
+    var(--cor-fundo, #f8fafc)
+  );
+  --lt-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --lt-anel-halo: var(--cor-anel-foco-halo, #fff);
+  --lt-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, opacity 0.14s ease;
+  max-width: 100%;
+  min-width: 0;
+}
+
+:root[data-tema="escuro"] .linha-tempo.linha-tempo-moderna,
+:root[data-tema="escuro"] .linha-tempo,
+html[data-tema="escuro"] .linha-tempo.linha-tempo-moderna,
+html[data-tema="escuro"] .linha-tempo {
+  --lt-borda: color-mix(in oklab, var(--cor-borda) 92%, transparent);
+  --lt-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 85%,
+    transparent
+  );
+  --lt-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 62%,
+    var(--cor-fundo)
+  );
+}
+
+/* —— Summary enxuto (divulgação progressiva; sem bloco novo na Home) —— */
+
+.linha-tempo.linha-tempo-moderna > summary,
+.linha-tempo > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: var(--lt-altura);
+  box-sizing: border-box;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid var(--lt-borda-forte);
+  border-radius: var(--lt-raio);
+  background: var(--lt-superficie);
+  color: var(--cor-texto, #0f172a);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: var(--lt-transicao);
+}
+
+.linha-tempo.linha-tempo-moderna > summary:hover,
+.linha-tempo > summary:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--lt-borda-forte) 70%,
+    var(--cor-texto)
+  );
+  color: var(--cor-texto);
+}
+
+.linha-tempo.linha-tempo-moderna > summary:focus-visible,
+.linha-tempo > summary:focus-visible,
+.linha-tempo.linha-tempo-moderna .lt-play:focus-visible,
+.linha-tempo .lt-play:focus-visible,
+.linha-tempo.linha-tempo-moderna .lt-passo:focus-visible,
+.linha-tempo .lt-passo:focus-visible,
+.linha-tempo.linha-tempo-moderna input[type="range"]:focus-visible,
+.linha-tempo input[type="range"]:focus-visible,
+.linha-tempo.linha-tempo-moderna .lt-crescimento-opcao input:focus-visible,
+.linha-tempo .lt-crescimento-opcao input:focus-visible {
+  outline: 2px solid var(--lt-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--lt-anel-halo) 70%, transparent);
+}
+
+.linha-tempo.linha-tempo-moderna.ativo > summary,
+.linha-tempo.ativo > summary {
+  background: var(--cor-acento, #2171b5);
+  border-color: var(--cor-acento, #2171b5);
+  color: var(--cor-texto-sobre-primaria, var(--cor-sobre-acento, #fff));
+}
+
+.linha-tempo.linha-tempo-moderna.ativo > summary::after,
+.linha-tempo.ativo > summary::after {
+  color: var(--cor-texto-sobre-primaria, var(--cor-sobre-acento, #fff));
+}
+
+:root[data-tema="escuro"] .linha-tempo.linha-tempo-moderna.ativo > summary,
+:root[data-tema="escuro"] .linha-tempo.ativo > summary,
+html[data-tema="escuro"] .linha-tempo.linha-tempo-moderna.ativo > summary,
+html[data-tema="escuro"] .linha-tempo.ativo > summary {
+  background: color-mix(in oklab, var(--cor-acento) 88%, #000);
+  border-color: color-mix(in oklab, var(--cor-acento) 88%, #000);
+  color: var(--cor-texto-sobre-primaria, #fff);
+}
+
+/* —— Corpo: controles em faixa única, sem overflow horizontal —— */
+
+.linha-tempo.linha-tempo-moderna .linha-tempo-corpo,
+.linha-tempo .linha-tempo-corpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-top: 0.3rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--lt-borda);
+  border-radius: var(--lt-raio);
+  background: var(--lt-superficie);
+  color: var(--cor-texto, #0f172a);
+  overflow-x: clip;
+}
+
+.linha-tempo.linha-tempo-moderna .lt-controles,
+.linha-tempo .lt-controles {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.linha-tempo.linha-tempo-moderna .lt-play,
+.linha-tempo .lt-play,
+.linha-tempo.linha-tempo-moderna .lt-passo,
+.linha-tempo .lt-passo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--lt-borda-forte);
+  border-radius: calc(var(--lt-raio) - 2px);
+  background: color-mix(in oklab, var(--cor-fundo, #f8fafc) 80%, transparent);
+  color: var(--cor-texto, #0f172a);
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: var(--lt-transicao);
+}
+
+.linha-tempo.linha-tempo-moderna .lt-play:hover:not(:disabled),
+.linha-tempo .lt-play:hover:not(:disabled),
+.linha-tempo.linha-tempo-moderna .lt-passo:hover:not(:disabled),
+.linha-tempo .lt-passo:hover:not(:disabled) {
+  border-color: color-mix(
+    in oklab,
+    var(--lt-borda-forte) 55%,
+    var(--cor-texto)
+  );
+  background: var(--cor-superficie, #fff);
+}
+
+.linha-tempo.linha-tempo-moderna .lt-play:disabled,
+.linha-tempo .lt-play:disabled,
+.linha-tempo.linha-tempo-moderna .lt-passo:disabled,
+.linha-tempo .lt-passo:disabled,
+.linha-tempo.linha-tempo-moderna input[type="range"]:disabled,
+.linha-tempo input[type="range"]:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+:root[data-tema="escuro"] .linha-tempo.linha-tempo-moderna .lt-play,
+:root[data-tema="escuro"] .linha-tempo .lt-play,
+:root[data-tema="escuro"] .linha-tempo.linha-tempo-moderna .lt-passo,
+:root[data-tema="escuro"] .linha-tempo .lt-passo,
+html[data-tema="escuro"] .linha-tempo.linha-tempo-moderna .lt-play,
+html[data-tema="escuro"] .linha-tempo .lt-play,
+html[data-tema="escuro"] .linha-tempo.linha-tempo-moderna .lt-passo,
+html[data-tema="escuro"] .linha-tempo .lt-passo {
+  background: color-mix(in oklab, var(--cor-superficie) 70%, transparent);
+  color: var(--cor-texto);
+}
+
+.linha-tempo.linha-tempo-moderna input[type="range"],
+.linha-tempo input[type="range"] {
+  flex: 1 1 7rem;
+  width: 11rem;
+  max-width: 100%;
+  min-width: 0;
+  height: 2rem;
+  margin: 0;
+  accent-color: var(--cor-acento, #2171b5);
+}
+
+.linha-tempo.linha-tempo-moderna output,
+.linha-tempo output,
+.linha-tempo.linha-tempo-moderna #lt-rotulo,
+.linha-tempo #lt-rotulo {
+  flex: 0 1 auto;
+  min-width: 4.75rem;
+  max-width: 100%;
+  color: var(--cor-texto, #0f172a);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.linha-tempo.linha-tempo-moderna .lt-crescimento-opcao,
+.linha-tempo .lt-crescimento-opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--cor-texto-suave, #475569);
+  font-size: 0.82rem;
+  font-weight: 550;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.linha-tempo.linha-tempo-moderna .lt-crescimento-opcao input,
+.linha-tempo .lt-crescimento-opcao input {
+  flex: 0 0 auto;
+  accent-color: var(--cor-acento, #2171b5);
+}
+
+:root[data-tema="escuro"]
+  .linha-tempo.linha-tempo-moderna
+  .lt-crescimento-opcao,
+:root[data-tema="escuro"] .linha-tempo .lt-crescimento-opcao,
+html[data-tema="escuro"] .linha-tempo.linha-tempo-moderna .lt-crescimento-opcao,
+html[data-tema="escuro"] .linha-tempo .lt-crescimento-opcao {
+  color: var(--cor-texto-suave, #94a3b8);
+}
+
+:root[data-tema="escuro"] .linha-tempo.linha-tempo-moderna output,
+:root[data-tema="escuro"] .linha-tempo output,
+html[data-tema="escuro"] .linha-tempo.linha-tempo-moderna output,
+html[data-tema="escuro"] .linha-tempo output {
+  color: var(--cor-texto, #f1f5f9);
+}
+
+/* —— Mobile 360px: zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .linha-tempo.linha-tempo-moderna,
+  .linha-tempo {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .linha-tempo.linha-tempo-moderna .linha-tempo-corpo,
+  .linha-tempo .linha-tempo-corpo {
+    gap: 0.3rem 0.4rem;
+    padding: 0.35rem 0.45rem;
+  }
+
+  .linha-tempo.linha-tempo-moderna .lt-play,
+  .linha-tempo .lt-play,
+  .linha-tempo.linha-tempo-moderna .lt-passo,
+  .linha-tempo .lt-passo {
+    width: 1.85rem;
+    min-width: 1.85rem;
+    height: 1.85rem;
+    min-height: 1.85rem;
+  }
+
+  .linha-tempo.linha-tempo-moderna input[type="range"],
+  .linha-tempo input[type="range"] {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .linha-tempo.linha-tempo-moderna output,
+  .linha-tempo output {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .linha-tempo.linha-tempo-moderna .lt-crescimento-opcao,
+  .linha-tempo .lt-crescimento-opcao {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 600px) {
+  .linha-tempo.linha-tempo-moderna input[type="range"],
+  .linha-tempo input[type="range"] {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* —— Movimento confortável —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .linha-tempo.linha-tempo-moderna > summary,
+  .linha-tempo > summary,
+  .linha-tempo.linha-tempo-moderna .lt-play,
+  .linha-tempo .lt-play,
+  .linha-tempo.linha-tempo-moderna .lt-passo,
+  .linha-tempo .lt-passo,
+  .linha-tempo.linha-tempo-moderna .linha-tempo-corpo,
+  .linha-tempo .linha-tempo-corpo {
+    transition: none !important;
+  }
+}
+
+/* —— Impressão: oculta controles puramente interativos —— */
+
+@media print {
+  .linha-tempo.linha-tempo-moderna .lt-play,
+  .linha-tempo .lt-play,
+  .linha-tempo.linha-tempo-moderna .lt-passo,
+  .linha-tempo .lt-passo,
+  .linha-tempo.linha-tempo-moderna .lt-controles,
+  .linha-tempo .lt-controles,
+  .linha-tempo.linha-tempo-moderna input[type="range"],
+  .linha-tempo input[type="range"],
+  .linha-tempo.linha-tempo-moderna .lt-crescimento-opcao,
+  .linha-tempo .lt-crescimento-opcao {
+    display: none !important;
+  }
+
+  .linha-tempo.linha-tempo-moderna .linha-tempo-corpo,
+  .linha-tempo .linha-tempo-corpo {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .linha-tempo.linha-tempo-moderna > summary,
+  .linha-tempo > summary {
+    border: 0;
+    background: transparent;
+    color: var(--cor-texto);
+  }
+
+  .linha-tempo.linha-tempo-moderna > summary::after,
+  .linha-tempo > summary::after {
+    content: none;
+  }
+}
