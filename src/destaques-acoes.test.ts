@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   ATTR_ME_SURPREENDA,
   CLASSE_ACAO_DESTAQUE,
+  TITULO_ME_SURPREENDA,
   acoesCartaoModelosDestaques,
   acoesCartaoMunicipioDestaques,
   acoesCartaoRankingMunicipiosDestaques,
@@ -195,15 +196,46 @@ describe("Me surpreenda", () => {
     }
   });
 
+  it("permite repetir o único destino e nunca sorteia Sem modelo informado", () => {
+    const soUm = coletarDestinosSurpresaDestaques({ municipios: [SP] });
+    expect(sortearMeSurpreenda(soUm, SP.codigo, rngFixo(0))?.id).toBe(
+      SP.codigo,
+    );
+
+    const misturados = coletarDestinosSurpresaDestaques({
+      modelos: [gol, semModelo, uno],
+      exclusivosCarros: [ferrari, semModelo],
+      exclusivosMotos: [ducati, { ...ferrari, grupo: "motos" }],
+    });
+    for (let i = 0; i < 30; i++) {
+      const s = sortearMeSurpreenda(misturados, undefined, rngFixo(i / 30));
+      expect(s).not.toBeNull();
+      expect(s!.id).not.toContain(SLUG_SEM_MODELO_INFORMADO);
+      expect(s!.rotulo).not.toContain(NOME_SEM_MODELO_INFORMADO);
+    }
+    const exclusivos = misturados.filter((d) => d.tipo === "exclusivo");
+    expect(exclusivos.map((d) => d.id).sort()).toEqual([
+      "ducati/panigale",
+      "ferrari/488",
+    ]);
+    const grupos = exclusivos.map((d) =>
+      d.tipo === "municipio" ? "municipio" : d.grupo,
+    );
+    expect(grupos).toContain("carros");
+    expect(grupos).toContain("motos");
+  });
+
   it("botão HTML acessível com data-attr e estado desabilitado", () => {
     const on = htmlBotaoMeSurpreenda(true);
     expect(on).toContain(ATTR_ME_SURPREENDA);
     expect(on).toContain("Me Surpreenda");
-    expect(on).toContain("aria-label=");
+    expect(on).toContain(`aria-label="${TITULO_ME_SURPREENDA}"`);
+    expect(on).toContain(`title="${TITULO_ME_SURPREENDA}"`);
     expect(on).not.toMatch(/\sdisabled/);
 
     const off = htmlBotaoMeSurpreenda(false);
     expect(off).toMatch(/\sdisabled/);
+    expect(off).toContain('aria-disabled="true"');
     expect(temDestinosMeSurpreenda(0)).toBe(false);
     expect(temDestinosMeSurpreenda(1)).toBe(true);
   });

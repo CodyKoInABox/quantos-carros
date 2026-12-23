@@ -93,11 +93,13 @@ describe("sortearMunicipioAleatorio", () => {
     ).toBe("3550308");
   });
 
-  it("retorna null quando o único município é excluído", () => {
-    expect(sortearMunicipioAleatorio(lista(["3550308"]), "3550308")).toBeNull();
+  it("permite repetir o único município quando ele é o excluído", () => {
+    expect(
+      sortearMunicipioAleatorio(lista(["3550308"]), "3550308")?.codigo,
+    ).toBe("3550308");
   });
 
-  it("exclui excluirCodigo entre várias opções", () => {
+  it("exclui excluirCodigo entre várias opções (sem repetição consecutiva)", () => {
     const mun = lista(["1100015", "3550308", "3304557"]);
     for (let i = 0; i < 40; i++) {
       const sorteado = sortearMunicipioAleatorio(mun, "3550308");
@@ -192,6 +194,9 @@ describe("temMunicipiosParaSortear / botaoMunicipioAleatorio", () => {
     expect(htmlSp).toContain("Município aleatório");
     expect(htmlSp).toContain(
       'title="Abrir um município aleatório deste estado"',
+    );
+    expect(htmlSp).toContain(
+      'aria-label="Abrir um município aleatório deste estado"',
     );
 
     expect(

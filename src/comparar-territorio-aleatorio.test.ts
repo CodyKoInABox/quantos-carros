@@ -312,6 +312,7 @@ describe("temItensParaSortearComparacao / botaoSortearComparacao", () => {
     expect(html).toContain("data-sortear-duelo");
     expect(html).toContain("Sortear municípios");
     expect(html).toContain('title="Sortear duas cidades distintas"');
+    expect(html).toContain('aria-label="Sortear duas cidades distintas"');
     expect(botaoSortearComparacao(5, "data-cmp-sortear", 'A <&">')).toContain(
       "A &lt;&amp;&quot;&gt;",
     );

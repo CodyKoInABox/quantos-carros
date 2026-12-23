@@ -96,13 +96,13 @@ describe("sortearModeloAleatorio", () => {
     expect(sortearModeloAleatorio(um, "fiat/uno")?.chave).toBe("vw/gol");
   });
 
-  it("retorna null quando o único válido é excluído", () => {
+  it("permite repetir o único válido quando ele é o excluído", () => {
     expect(
-      sortearModeloAleatorio(lista([{ chave: "vw/gol" }]), "vw/gol"),
-    ).toBeNull();
+      sortearModeloAleatorio(lista([{ chave: "vw/gol" }]), "vw/gol")?.chave,
+    ).toBe("vw/gol");
   });
 
-  it("exclui excluirChave entre várias opções válidas", () => {
+  it("exclui excluirChave entre várias opções válidas (sem Sem modelo informado)", () => {
     const modelos = lista([
       { chave: "vw/gol" },
       { chave: "fiat/uno" },
@@ -116,6 +116,7 @@ describe("sortearModeloAleatorio", () => {
       const s = sortearModeloAleatorio(modelos, "vw/gol");
       expect(s?.chave).not.toBe("vw/gol");
       expect(s?.chave).not.toContain(SLUG_SEM_MODELO_INFORMADO);
+      expect(s?.nome).not.toBe(NOME_SEM_MODELO_INFORMADO);
       expect(["fiat/uno", "chevrolet/onix"]).toContain(s?.chave);
     }
   });
@@ -168,9 +169,15 @@ describe("temModelosParaSortear / botaoModeloAleatorio / partesChaveModelo", () 
     expect(html).toContain("data-rmm-modelo-aleatorio");
     expect(html).toContain("Modelo aleatório");
     expect(html).toContain('title="Abrir um modelo aleatório deste recorte"');
+    expect(html).toContain(
+      'aria-label="Abrir um modelo aleatório deste recorte"',
+    );
     expect(
       botaoModeloAleatorio(5, "data-rmm-modelo-aleatorio", 'Abrir <&">'),
     ).toContain('title="Abrir &lt;&amp;&quot;&gt;"');
+    expect(
+      botaoModeloAleatorio(5, "data-rmm-modelo-aleatorio", 'Abrir <&">'),
+    ).toContain('aria-label="Abrir &lt;&amp;&quot;&gt;"');
   });
 
   it("ignora dataAttr inválido", () => {

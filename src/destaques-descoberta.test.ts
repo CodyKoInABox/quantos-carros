@@ -318,6 +318,13 @@ describe("htmlBarraDescobertaDestaques", () => {
     expect(html).toContain("data-dst-moto-exclusiva-aleatoria");
     expect(html).toContain("Moto exclusiva aleatória");
     expect(html).toMatch(/data-dst-moto-exclusiva-aleatoria[^>]*\sdisabled/);
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain(
+      'aria-label="Abrir uma curiosidade aleatória dos destaques (cidade, modelo ou exclusivo)"',
+    );
+    expect(html).toContain(
+      'aria-label="Abrir um carro exclusivo aleatório (sem misturar motos)"',
+    );
     expect(html).not.toMatch(
       /data-dst-carro-exclusivo-aleatorio[^>]*\sdisabled/,
     );

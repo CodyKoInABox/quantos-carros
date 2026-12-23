@@ -2663,11 +2663,19 @@ function desenhar(
           csvLinhasModelosExclusivos(ordenados, recorteAtual.marcas, mesCsv),
         );
       });
+    let ultimoModeloExclusivo: string | undefined;
     container
       .querySelector("[data-exc-modelo-aleatorio]")
       ?.addEventListener("click", () => {
-        const hash = sortearModeloExclusivo(linhasModelosAtuais());
-        if (hash) window.location.hash = hash;
+        const hash = sortearModeloExclusivo(linhasModelosAtuais(), {
+          excluirChave: ultimoModeloExclusivo,
+        });
+        if (!hash) return;
+        const partes = hash.match(/^#\/modelo\/([^/]+)\/(.+)$/);
+        if (partes) {
+          ultimoModeloExclusivo = `${partes[1]}/${partes[2]}`;
+        }
+        window.location.hash = hash;
       });
     container
       .querySelector("[data-exc-modelos-duelo]")

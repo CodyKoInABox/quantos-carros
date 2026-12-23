@@ -1925,17 +1925,39 @@ export function temModelosParaDueloExclusivos(qtd: number): boolean {
   return Number.isFinite(qtd) && qtd >= MIN_MODELOS_DUELO_EXCLUSIVOS;
 }
 
+/** Opções do sorteio de modelo exclusivo (anti-repetição + RNG injetável). */
+export interface OpcoesSortearModeloExclusivo {
+  /** Chave `marca/modelo` do último sorteio — ignorada se só houver 1 elegível. */
+  excluirChave?: string;
+  /** `() => [0, 1)` para testes determinísticos (padrão `Math.random`). */
+  rng?: () => number;
+}
+
 /**
  * Sorteia um modelo válido do recorte e devolve `#/modelo/<marca>/<modelo>`.
- * Sempre exclui `"Sem modelo informado"`. `null` se não houver elegível.
- * `rng` deve devolver um número em `[0, 1)` (padrão `Math.random`).
+ * Sempre exclui `"Sem modelo informado"`. Com ≥ 2 elegíveis, evita repetir
+ * `excluirChave`. `null` se não houver elegível.
+ *
+ * O 2º argumento aceita `() => number` (legado) ou {@link OpcoesSortearModeloExclusivo}.
  */
 export function sortearModeloExclusivo(
   linhas: readonly ModeloParaSorteioExclusivos[],
-  rng: () => number = Math.random,
+  rngOuOpcoes: (() => number) | OpcoesSortearModeloExclusivo = Math.random,
 ): string | null {
-  const elegiveis = modelosElegiveisSorteioExclusivos(linhas);
+  const opcoes: OpcoesSortearModeloExclusivo =
+    typeof rngOuOpcoes === "function" ? { rng: rngOuOpcoes } : rngOuOpcoes;
+  let elegiveis = modelosElegiveisSorteioExclusivos(linhas);
   if (!elegiveis.length) return null;
+
+  const excluir = (opcoes.excluirChave ?? "").trim();
+  if (excluir && elegiveis.length >= 2) {
+    const semUltimo = elegiveis.filter(
+      (m) => `${m.marcaSlug}/${m.modeloSlug}` !== excluir,
+    );
+    if (semUltimo.length) elegiveis = semUltimo;
+  }
+
+  const rng = opcoes.rng ?? Math.random;
   const i = escolherIndiceExclusivos(elegiveis.length, rng);
   const escolhido = elegiveis[i];
   if (!escolhido) return null;
@@ -2002,9 +2024,10 @@ export function botaoModeloAleatorioExclusivos(
   if (!(Number.isFinite(qtd) && qtd >= 1)) return "";
   const attr = dataAttr.trim();
   if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
+  const tip = "Abrir um modelo aleatório deste recorte";
   return (
     `<button type="button" class="copiar-link" ${attr} ` +
-    `title="${esc("Abrir um modelo aleatório deste recorte")}">` +
+    `title="${esc(tip)}" aria-label="${esc(tip)}">` +
     `Modelo aleatório</button>`
   );
 }

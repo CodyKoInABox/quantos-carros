@@ -8,6 +8,7 @@
 
 import { eModeloSemInformacao } from "./dados-mm";
 import type { RecordeMunicipio } from "./destaques";
+import { TITULO_ME_SURPREENDA } from "./destaques-acoes";
 import {
   exclusivosDoBrasil,
   filtrarExclusivosPorGrupo,
@@ -173,7 +174,7 @@ export function htmlBotoesSorteioSecundarioDestaques(
     ` ${attr}` +
     ` title="${esc(titulo)}"` +
     ` aria-label="${esc(titulo)}"` +
-    (habilitado ? "" : " disabled") +
+    (habilitado ? "" : ' disabled aria-disabled="true"') +
     `>${esc(rotulo)}</button>`;
 
   return [
@@ -227,9 +228,9 @@ export function htmlBarraDescobertaDestaques(
     `<div class="df-hero-acoes mun-acoes-rapidas" role="group" aria-label="Sorteios rápidos">` +
     `<button type="button" class="dst-descoberta-btn dst-me-surpreenda mun-acao mun-acao-destaque"` +
     ` data-dst-me-surpreenda` +
-    ` title="Abrir uma curiosidade aleatória dos destaques (cidade, modelo ou exclusivo)"` +
-    ` aria-label="Abrir uma curiosidade aleatória dos destaques (cidade, modelo ou exclusivo)"` +
-    (temSurpresa ? "" : " disabled") +
+    ` title="${esc(TITULO_ME_SURPREENDA)}"` +
+    ` aria-label="${esc(TITULO_ME_SURPREENDA)}"` +
+    (temSurpresa ? "" : ' disabled aria-disabled="true"') +
     `>Me Surpreenda</button>` +
     sorteiosFallback +
     (extra || "") +

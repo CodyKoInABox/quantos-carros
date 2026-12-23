@@ -37,7 +37,8 @@ export function modelosValidosParaSorteio<T extends ModeloParaSorteio>(
  * `aleatorio` (ou `rng`) deve devolver um número em `[0, 1)` (padrão
  * `Math.random`); valores fora disso são clampeados.
  * Com `excluirChave`, evita repetir esse modelo (`marcaSlug/modeloSlug`)
- * quando houver outra opção válida.
+ * quando houver **mais de 1** opção válida; com um só elegível, permite
+ * repetir.
  */
 export function sortearModeloAleatorio<T extends ModeloParaSorteio>(
   modelos: readonly T[],
@@ -47,10 +48,9 @@ export function sortearModeloAleatorio<T extends ModeloParaSorteio>(
   let candidatos = modelosValidosParaSorteio(modelos);
   if (!candidatos.length) return null;
 
-  if (excluirChave !== undefined) {
+  if (excluirChave !== undefined && candidatos.length >= 2) {
     const filtrados = candidatos.filter((m) => m.chave !== excluirChave);
-    if (!filtrados.length) return null;
-    candidatos = filtrados;
+    if (filtrados.length) candidatos = filtrados;
   }
 
   let r = aleatorio();
@@ -94,7 +94,8 @@ export function botaoModeloAleatorio(
   const attr = dataAttr.trim();
   if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
   return (
-    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}">` +
+    `<button type="button" class="copiar-link" ${attr}` +
+    ` title="${esc(titulo)}" aria-label="${esc(titulo)}">` +
     `Modelo aleatório</button>`
   );
 }

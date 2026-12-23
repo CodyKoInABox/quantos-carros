@@ -1292,7 +1292,58 @@ describe("sortearModeloExclusivo / sortearDueloModelosExclusivos", () => {
     expect(botaoModeloAleatorioExclusivos(um)).toContain(
       "data-exc-modelo-aleatorio",
     );
+    expect(botaoModeloAleatorioExclusivos(um)).toContain(
+      'aria-label="Abrir um modelo aleatório deste recorte"',
+    );
     expect(botaoSortearDueloModelosExclusivos(um)).toBe("");
+
+    // Com 1 elegível, excluirChave não impede o sorteio (permite repetir).
+    expect(
+      sortearModeloExclusivo(um, {
+        excluirChave: "ferrari/488-gtb",
+        rng: () => 0,
+      }),
+    ).toBe("#/modelo/ferrari/488-gtb");
+  });
+
+  it("evita repetição consecutiva com ≥ 2 elegíveis e nunca sorteia Sem modelo informado", () => {
+    const linhas = [
+      modelo({
+        marcaSlug: "ferrari",
+        modeloSlug: "488-gtb",
+        modeloNome: "488 GTB",
+        total: 100,
+      }),
+      modelo({
+        marcaSlug: "lamborghini",
+        modeloSlug: "huracan",
+        modeloNome: "Huracán",
+        total: 80,
+      }),
+      modelo({
+        marcaSlug: "porsche",
+        modeloSlug: "911",
+        modeloNome: "911",
+        total: 200,
+      }),
+      modelo({
+        marcaSlug: "ferrari",
+        modeloSlug: "sem-modelo-informado",
+        modeloNome: "Sem modelo informado",
+        total: 900,
+      }),
+    ];
+    for (let i = 0; i < 40; i++) {
+      const hash = sortearModeloExclusivo(linhas, {
+        excluirChave: "ferrari/488-gtb",
+      });
+      expect(hash).not.toBe("#/modelo/ferrari/488-gtb");
+      expect(hash).not.toContain("sem-modelo-informado");
+      expect([
+        "#/modelo/lamborghini/huracan",
+        "#/modelo/porsche/911",
+      ]).toContain(hash);
+    }
   });
 
   it("duelo devolve 2 slugs sempre distintos", () => {
