@@ -31,11 +31,23 @@
     box-sizing: border-box;
   }
 
+  /*
+   * Folga extra (~3.25rem) para o botão fixo .voltar-topo (acima da nav)
+   * não cobrir a última linha do rodapé ("Dados: SENATRAN" / metodologia).
+   */
   body.em-pagina .rodape,
   body:has(#pagina-municipio:not([hidden])) .rodape {
     padding-bottom: calc(
-      0.75rem + var(--altura-nav-mobile, 58px) +
+      0.75rem + 3.25rem + var(--altura-nav-mobile, 58px) +
         env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  /* Empilha o botão um pouco acima do texto do rodapé + nav. */
+  body.em-pagina .voltar-topo,
+  body:has(#pagina-municipio:not([hidden])) .voltar-topo {
+    bottom: calc(
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) + 0.85rem
     );
   }
 
