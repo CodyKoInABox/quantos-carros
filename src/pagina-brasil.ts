@@ -19,17 +19,23 @@ import {
   hashMunicipio,
   hashRegiao,
 } from "./rotas";
-import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
-import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
+import { conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoBrasil } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
-import { renderizarSkeletonCards, renderizarSkeletonLista } from "./skeleton";
+import { renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
+import {
+  htmlAcoesRapidasBrasil,
+  htmlCabecalhoBrasil,
+  htmlKpisBrasil,
+  htmlNavSecoesTerritorio,
+  ligarNavSecoesTerritorio,
+} from "./territorio-ux";
 import {
   renderizarComposicaoFrota,
   valoresPorTipoDeLinha,
@@ -182,18 +188,24 @@ function linkRegiao(slug: string, nome: string): string {
   return `<a href="${esc(hashRegiao(slug))}">${esc(nome)}</a>`;
 }
 
-// ---------- navegação ----------
+// ---------- hero / visão geral ----------
 
-function navegacao(): string {
+function secaoHeroBrasil(dados: Dados, acoesSecundarias: string): string {
+  const br = agregarLugar(dados, null);
+  const tipos = ordenarTipos(dados.meta.tipos);
   return (
-    `<nav class="lug-migalhas" aria-label="Você está em"><a href="${esc(linkMapa())}" data-voltar>Mapa</a>` +
-    ` <span aria-hidden="true">›</span> <span aria-current="page">Brasil</span></nav>`
+    `<header class="municipio-cabecalho mun-hero">` +
+    `<h1 class="municipio-titulo">Brasil</h1>` +
+    htmlCabecalhoBrasil(dados.frota.mes, br.municipios) +
+    htmlKpisBrasil(br, dados.frota.colunas, tipos) +
+    htmlAcoesRapidasBrasil() +
+    acoesSecundarias +
+    htmlNavSecoesTerritorio("brasil") +
+    `</header>`
   );
 }
 
-// ---------- resumo ----------
-
-function secaoResumo(dados: Dados): string {
+function secaoVisaoGeralBrasil(dados: Dados): string {
   const br = agregarLugar(dados, null);
   const ano = dados.meta.populacao.ano;
   const estados = new Set(Object.values(dados.municipios).map((m) => m.uf))
@@ -201,10 +213,10 @@ function secaoResumo(dados: Dados): string {
   const pm = (n: number) =>
     br.populacao > 0 ? (n / br.populacao) * 1000 : null;
   return (
+    `<div id="br-visao" class="mun-secao-alvo">` +
+    `<h2 class="mun-secao-titulo">Visão geral</h2>` +
     `<dl class="resumo resumo-lugar br-resumo">` +
-    cartao("Total de veículos", formatarInteiro(br.total)) +
     cartao(`População (${ano})`, formatarInteiro(br.populacao)) +
-    cartao("Veículos por 1.000 hab.", taxa(pm(br.total))) +
     cartao(
       "Automóveis por 1.000 hab.",
       taxa(pm(coluna(dados.frota, br, "AUTOMOVEL"))),
@@ -213,17 +225,14 @@ function secaoResumo(dados: Dados): string {
       "Motocicletas por 1.000 hab.",
       taxa(pm(coluna(dados.frota, br, "MOTOCICLETA"))),
     ) +
-    cartao(
-      "Municípios",
-      formatarInteiro(br.municipios),
-      `${estados} estados (${estados - 1} + DF)`,
-    ) +
+    cartao("Estados", formatarInteiro(estados), `${estados - 1} + DF`) +
     `</dl>` +
     `<div class="lug-resumo-texto" data-resumo><h3 class="lug-resumo-titulo">Em resumo</h3><ul class="destaques">${frasesBrasil(
       dados,
       null,
       null,
-    ).join("")}</ul></div>`
+    ).join("")}</ul></div>` +
+    `</div>`
   );
 }
 
@@ -503,7 +512,7 @@ function secaoLugares(dados: Dados): string {
   const botaoAleatorio = botaoEstadoAleatorioBrasil(estadosIniciais);
   const botaoDuelo = botaoSortearDueloEstadosBrasil(estadosIniciais);
   return (
-    `<section class="secao br-lugares"><h3>Regiões e estados</h3>` +
+    `<section id="br-lugares" class="secao br-lugares mun-secao-alvo"><h2 class="mun-secao-titulo">Regiões e estados</h2>` +
     `<div class="lug-pilulas br-pilulas-regioes" role="navigation" aria-label="Participação das regiões na frota">` +
     linhasRegioes(dados, null)
       .map(
@@ -521,7 +530,7 @@ function secaoLugares(dados: Dados): string {
     botaoCsvTabela("data-br-regioes-csv") +
     `</div>` +
     `<div data-regioes>${tabelaRegioes(dados, null, ordemReg)}</div>` +
-    `<h4 class="br-estados-titulo">Os 27 estados</h4>` +
+    `<h3 class="br-estados-titulo">Os 27 estados</h3>` +
     `<div class="lista-controles br-estados-controles">` +
     `<label class="sr-only" for="br-estados-busca">Filtrar estado, UF ou região</label>` +
     `<input type="search" id="br-estados-busca" placeholder="Filtrar estado, UF ou região..." aria-label="Filtrar estado, UF ou região" autocomplete="off" />` +
@@ -605,7 +614,7 @@ function secaoTipos(dados: Dados): string {
   ).length;
   const valores = valoresPorTipoDeLinha(dados.frota.colunas, br.colunas);
   return (
-    `<section class="secao"><div class="mm-subcabecalho"><h3>Distribuição por tipo de veículo</h3>${botaoCsvTabela("data-br-tipos-csv")}</div>` +
+    `<section id="br-tipos" class="secao mun-secao-alvo"><div class="mm-subcabecalho"><h2>Tipos de veículo</h2>${botaoCsvTabela("data-br-tipos-csv")}</div>` +
     renderizarComposicaoFrota(valores, br.total) +
     `<div data-tipos>${tabelaTiposBrasil(dados)}</div>` +
     `<p class="nota">Os ${nTipos} tipos de veículo da SENATRAN. Clique no título de uma coluna para ordenar (de novo para inverter).</p></section>`
@@ -724,7 +733,7 @@ function montarEvolucao(
   const visao = (v: VisaoEvolucao, rotulo: string) =>
     `<label><input type="radio" name="br-visao" value="${v}"${g.visao === v ? " checked" : ""} /> ${rotulo}</label>`;
   el.innerHTML =
-    `<section class="secao evolucao">${cabecalhoEvolucao("Evolução da frota brasileira (2013–2026)")}` +
+    `<section class="secao evolucao">${cabecalhoEvolucao("Evolução").replace("<h3>", "<h2>").replace("</h3>", "</h2>")}` +
     (disponiveis.length
       ? `<div class="ev-controles">` +
         `<fieldset class="controle metrica ev-visao"><legend class="sr-only">Período do gráfico</legend>` +
@@ -1004,7 +1013,7 @@ function tabelaMM(
     tipo === "marca" ? "data-br-marca-ordem" : "data-br-modelo-ordem";
   const rotuloNome = tipo === "marca" ? "Marca" : "Modelo";
   return (
-    `<div data-br-mm-bloco="${tipo}"><div class="mm-subcabecalho"><h4>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h4>` +
+    `<div data-br-mm-bloco="${tipo}"><div class="mm-subcabecalho"><h3>${tipo === "marca" ? "Marcas" : "Modelos"} mais comuns</h3>` +
     (cmp
       ? `<a class="cmp-link-cidade" data-br-mm-comparar="${tipo}" href="${esc(cmp.href)}">Comparar top ${cmp.n}</a>`
       : `<a class="cmp-link-cidade" data-br-mm-comparar="${tipo}" hidden href="#"></a>`) +
@@ -1037,7 +1046,7 @@ async function preencherMM(raiz: HTMLElement, id: number): Promise<void> {
       tabelaMM(indice, "modelo", tops.modelos, tops.totalModelos, ordemModelos);
 
     el.innerHTML =
-      `<section class="secao" data-br-mm-secao><h3>Marcas e modelos mais comuns no Brasil</h3>` +
+      `<section class="secao" data-br-mm-secao><h2>Marcas e modelos</h2>` +
       `<div class="lug-mm-colunas" data-br-mm-colunas>${htmlTabelas()}</div>` +
       `<p class="nota">Sem contar reboques e máquinas. Porcentagem sobre os veículos com marca e modelo de veículo` +
       (comModelo ? ` (ignorando &quot;Sem modelo informado&quot;)` : "") +
@@ -1109,7 +1118,7 @@ async function preencherMM(raiz: HTMLElement, id: number): Promise<void> {
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>Marcas e modelos mais comuns no Brasil</h3><p>Não foi possível carregar marcas e modelos.</p></section>`;
+      el.innerHTML = `<section class="secao"><h2>Marcas e modelos</h2><p>Não foi possível carregar marcas e modelos.</p></section>`;
       el.removeAttribute("aria-busy");
     }
   }
@@ -1204,7 +1213,10 @@ export function secaoPerfil(
   frotaTotal: number,
 ): string {
   if (!br)
-    return `<section class="secao"><h3>Perfil da frota brasileira</h3><p>Sem dados de perfil.</p></section>`;
+    return (
+      `<div id="br-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2><p>Sem dados de perfil.</p></section></div>` +
+      `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2><p>Sem dados de perfil.</p></section></div>`
+    );
   const anoRef = Number(meta.mes.slice(0, 4));
   const comb = br.categorias.combustivel;
   const totalComb = comb ? soma(comb.values()) : 0;
@@ -1246,8 +1258,9 @@ export function secaoPerfil(
   };
   const linhaIdade = (rotulo: string, v: string) =>
     `<tr><th scope="row">${rotulo}</th><td class="num">${v}</td></tr>`;
+  const csv = botaoCsvTabela("data-br-perfil-csv");
   return (
-    `<section class="secao"><div class="mm-subcabecalho"><h3>Perfil da frota brasileira</h3>${botaoCsvTabela("data-br-perfil-csv")}</div>` +
+    `<div id="br-cor-combustivel" class="mun-secao-alvo"><section class="secao"><div class="mm-subcabecalho"><h2>Cor e combustível</h2>${csv}</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil(
       "Combustível",
@@ -1255,7 +1268,8 @@ export function secaoPerfil(
       `"Elétrico / híbrido" soma os combustíveis elétricos e híbridos.`,
     ) +
     tabelaPerfil("Cor", cores) +
-    `</div>` +
+    `</div></section></div>` +
+    `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>` +
     `<div class="pagina-colunas">` +
     `<div class="subsecao"><h4>Idade (ano de fabricação)</h4>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr><th scope="col">Indicador</th><th scope="col" class="num">Brasil</th></tr></thead><tbody>` +
@@ -1288,7 +1302,7 @@ export function secaoPerfil(
     ) +
     `</div>` +
     `<p class="nota">Idade com referência em ${anoRef}. Fonte: SENATRAN, ${esc(formatarMes(meta.mes))}.</p>` +
-    `</section>`
+    `</section></div>`
   );
 }
 
@@ -1475,7 +1489,7 @@ async function preencherHistorico(
     console.error(erro);
     if (id !== renderAtual) return;
     if (el?.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>Evolução da frota brasileira (2013–2026)</h3><p>Não foi possível carregar a série histórica.</p></section>`;
+      el.innerHTML = `<section class="secao"><h2>Evolução</h2><p>Não foi possível carregar a série histórica.</p></section>`;
       el.removeAttribute("aria-busy");
     }
     raiz
@@ -1518,7 +1532,9 @@ async function preencherPerfil(
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>Perfil da frota brasileira</h3><p>Não foi possível carregar o perfil da frota.</p></section>`;
+      el.innerHTML =
+        `<div id="br-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2><p>Não foi possível carregar o perfil da frota.</p></section></div>` +
+        `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2><p>Não foi possível carregar o perfil da frota.</p></section></div>`;
       el.removeAttribute("aria-busy");
     }
   }
@@ -1532,7 +1548,7 @@ function fontes(dados: Dados): string {
     ? `, modificado em ${formatarData(meta.senatran.modificado_em)}`
     : "";
   return (
-    `<section class="secao fontes"><h3>Fontes</h3><p>` +
+    `<section class="secao fontes"><h2>Fontes</h2><p>` +
     `<a href="${esc(meta.senatran.url)}" rel="noopener">SENATRAN – frota por município e tipo, ${esc(formatarMes(meta.mes_referencia))}</a>${publicado}. ` +
     `População: <a href="https://sidra.ibge.gov.br/tabela/6579" rel="noopener">IBGE, estimativas ${meta.populacao.ano}</a>. ` +
     `Os totais são a soma dos municípios; veículos sem município informado ficam de fora.</p></section>`
@@ -1559,20 +1575,26 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     "data-br-municipio-aleatorio",
     "Abrir um município aleatório do Brasil",
   );
+  const acoesSecundarias =
+    `<p class="mun-acoes-secundarias">` +
+    `<a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ` +
+    `${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}` +
+    (botaoAleatorio ? ` · ${botaoAleatorio}` : "") +
+    `</p>`;
   container.innerHTML =
-    navegacao() +
-    `<header class="municipio-cabecalho"><h2 class="municipio-titulo">Brasil</h2>` +
-    `<p class="municipio-sub"><span class="sub-info">Visão geral da frota brasileira</span><span class="sep-acao"> · </span><a href="${esc(linkMapa())}" data-voltar>Ver no mapa</a> · <a href="${HASH_DESTAQUES}">Ver destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${
-      botaoAleatorio ? ` · ${botaoAleatorio}` : ""
-    }<span class="sep-acao"> · </span><span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))}</span></p></header>` +
-    secaoResumo(dados) +
-    secaoLugares(dados) +
+    secaoHeroBrasil(dados, acoesSecundarias) +
+    secaoVisaoGeralBrasil(dados) +
     secaoTipos(dados) +
-    `<div class="br-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota brasileira (2013–2026)</h3>${renderizarSkeletonLista(4)}</section></div>` +
-    `<div class="br-mm" aria-busy="true"><section class="secao"><h3>Marcas e modelos mais comuns no Brasil</h3>${renderizarSkeletonLista(6)}</section></div>` +
-    `<div class="br-perfil" aria-busy="true"><section class="secao"><h3>Perfil da frota brasileira</h3>${renderizarSkeletonCards(3)}</section></div>` +
+    `<div class="br-perfil" aria-busy="true">` +
+    `<div id="br-cor-combustivel" class="mun-secao-alvo"><section class="secao"><h2>Cor e combustível</h2>${renderizarSkeletonLista(5)}</section></div>` +
+    `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>${renderizarSkeletonLista(4)}</section></div>` +
+    `</div>` +
+    `<div id="br-marcas" class="br-mm mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Marcas e modelos</h2>${renderizarSkeletonLista(6)}</section></div>` +
+    secaoLugares(dados) +
+    `<div id="br-evolucao" class="br-evolucao mun-secao-alvo" aria-busy="true"><section class="secao"><h2>Evolução</h2>${renderizarSkeletonLista(4)}</section></div>` +
     fontes(dados);
   document.title = tituloPagina("Brasil");
+  ligarNavSecoesTerritorio(container);
   container
     .querySelector("[data-br-municipio-aleatorio]")
     ?.addEventListener("click", () => {
