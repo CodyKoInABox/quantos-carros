@@ -4,7 +4,8 @@
  */
 
 import "./nav-mobile-ui.css";
-/* Chunk separado: não infla o CSS crítico do index (teto bundle-inicial). */
+/* Chunks separados: não inflam o CSS crítico do index (teto bundle-inicial). */
+void import("./nav-mobile-moderno.css");
 void import("./mobile-polish.css");
 import type { Rota } from "./rotas";
 
