@@ -30,6 +30,69 @@ export const MSG_FALHA_LOCALIZACAO = "Não foi possível obter sua localização
 export const MSG_FORA_BRASIL = "Sua localização parece estar fora do Brasil.";
 export const MSG_FALHA_MALHA = "Não foi possível localizar o município.";
 
+/**
+ * Código IBGE da última "Minha cidade" localizada com sucesso.
+ * Só no navegador (privacy-first); nada sai do aparelho.
+ */
+export const CHAVE_MINHA_CIDADE = "qc-minha-cidade";
+
+type Armazem = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+function armazemPadrao(): Armazem | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Aceita só códigos IBGE municipais de 7 dígitos. */
+function codigoIbgeValido(v: unknown): v is string {
+  return typeof v === "string" && /^\d{7}$/.test(v);
+}
+
+/**
+ * Lê a "Minha cidade" salva no storage (código IBGE) ou `null`.
+ * Valores inválidos / ausentes são tratados como ausência.
+ */
+export function lerMinhaCidade(
+  armazem: Armazem | null = armazemPadrao(),
+): string | null {
+  try {
+    const bruto = armazem?.getItem(CHAVE_MINHA_CIDADE);
+    return codigoIbgeValido(bruto) ? bruto : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persiste o código IBGE como "Minha cidade".
+ * Códigos inválidos são ignorados (não apagam o valor anterior).
+ */
+export function salvarMinhaCidade(
+  codigo: string,
+  armazem: Armazem | null = armazemPadrao(),
+): void {
+  if (!codigoIbgeValido(codigo) || !armazem) return;
+  try {
+    armazem.setItem(CHAVE_MINHA_CIDADE, codigo);
+  } catch {
+    /* modo privado / cota — ignora */
+  }
+}
+
+/** Remove a "Minha cidade" salva (testes / reset explícito). */
+export function limparMinhaCidade(
+  armazem: Armazem | null = armazemPadrao(),
+): void {
+  try {
+    armazem?.removeItem(CHAVE_MINHA_CIDADE);
+  } catch {
+    /* ignore */
+  }
+}
+
 export type CentroideMunicipio = {
   codigo: string;
   lat: number;
@@ -297,6 +360,7 @@ export async function localizarMinhaCidade(
   try {
     const achado = municipioMaisProximo(pos.lat, pos.lon, malha);
     if (!achado) return { ok: false, motivo: "fora-brasil" };
+    salvarMinhaCidade(achado.codigo);
     return {
       ok: true,
       codigo: achado.codigo,

@@ -3,6 +3,7 @@ import type { Position } from "geojson";
 
 import type { MunicipioFeature } from "./dados";
 import {
+  CHAVE_MINHA_CIDADE,
   DISTANCIA_MAX_KM,
   MSG_FALHA_LOCALIZACAO,
   MSG_FORA_BRASIL,
@@ -16,13 +17,30 @@ import {
   geolocalizacaoDisponivel,
   garantirCentroides,
   limparCacheCentroides,
+  limparMinhaCidade,
+  lerMinhaCidade,
   localizarMinhaCidade,
   mensagemFalha,
   mensagemLocalizado,
   municipioMaisProximo,
   obterPosicaoAtual,
+  salvarMinhaCidade,
   type GeoNav,
 } from "./minha-cidade";
+
+function armazem(inicial: Record<string, string> = {}) {
+  const dados = { ...inicial };
+  return {
+    dados,
+    getItem: (k: string) => (k in dados ? dados[k]! : null),
+    setItem: (k: string, v: string) => {
+      dados[k] = v;
+    },
+    removeItem: (k: string) => {
+      delete dados[k];
+    },
+  };
+}
 
 const quadrado = (x: number, y: number, l: number): Position[][] => [
   [
@@ -311,5 +329,49 @@ describe("geolocalizacaoDisponivel não pede permissão", () => {
     const nav: GeoNav = { geolocation: { getCurrentPosition } };
     expect(geolocalizacaoDisponivel(nav)).toBe(true);
     expect(getCurrentPosition).not.toHaveBeenCalled();
+  });
+});
+
+describe("persistência de Minha cidade (qc-minha-cidade)", () => {
+  it("salva e lê código IBGE válido", () => {
+    const a = armazem();
+    salvarMinhaCidade("3550308", a);
+    expect(a.dados[CHAVE_MINHA_CIDADE]).toBe("3550308");
+    expect(lerMinhaCidade(a)).toBe("3550308");
+  });
+
+  it("ignora código inválido ao salvar e ao ler", () => {
+    const a = armazem({ [CHAVE_MINHA_CIDADE]: "xyz" });
+    expect(lerMinhaCidade(a)).toBeNull();
+    salvarMinhaCidade("abc", a);
+    expect(a.dados[CHAVE_MINHA_CIDADE]).toBe("xyz");
+    expect(lerMinhaCidade(null)).toBeNull();
+  });
+
+  it("limparMinhaCidade remove a chave", () => {
+    const a = armazem({ [CHAVE_MINHA_CIDADE]: "3304557" });
+    limparMinhaCidade(a);
+    expect(a.dados[CHAVE_MINHA_CIDADE]).toBeUndefined();
+    expect(lerMinhaCidade(a)).toBeNull();
+  });
+
+  it("localizarMinhaCidade persiste o código ao sucesso", async () => {
+    const a = armazem();
+    const setItem = vi.spyOn(a, "setItem");
+    vi.stubGlobal("localStorage", a);
+    const nav: GeoNav = {
+      geolocation: {
+        getCurrentPosition(success) {
+          success({
+            coords: { latitude: -23.5, longitude: -46.5 },
+          } as GeolocationPosition);
+        },
+      },
+    };
+    const r = await localizarMinhaCidade(fcSintetica, nav);
+    expect(r.ok).toBe(true);
+    expect(setItem).toHaveBeenCalledWith(CHAVE_MINHA_CIDADE, "3550308");
+    expect(lerMinhaCidade(a)).toBe("3550308");
+    vi.unstubAllGlobals();
   });
 });

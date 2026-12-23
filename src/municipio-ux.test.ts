@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 import { lerComModeloDoHash } from "./dados-mm";
 import type { Dados } from "./dados";
 import {
+  CHAVE_MINHA_CIDADE_MUNICIPIO,
   SECOES_NAV_MUNICIPIO,
+  atalhoCompararComMinhaCidade,
   hashPesquisaMunicipio,
   htmlAcoesRapidasMunicipio,
   htmlBlocoRecolhivelMunicipio,
   htmlBreadcrumbMunicipio,
+  htmlCompararComMinhaCidade,
   htmlKpisMunicipio,
   htmlMaisAcoesMunicipio,
   htmlNavSecoesMunicipio,
@@ -14,6 +17,21 @@ import {
   rolarParaSecaoMunicipio,
   tipoPredominanteMunicipio,
 } from "./municipio";
+import { CHAVE_MINHA_CIDADE } from "./minha-cidade";
+
+function armazem(inicial: Record<string, string> = {}) {
+  const dados = { ...inicial };
+  return {
+    dados,
+    getItem: (k: string) => (k in dados ? dados[k]! : null),
+    setItem: (k: string, v: string) => {
+      dados[k] = v;
+    },
+    removeItem: (k: string) => {
+      delete dados[k];
+    },
+  };
+}
 import { ehRotaMunicipioMm, hashMmMun } from "./municipio-mm";
 import {
   secaoDimensoesPlaceholder,
@@ -145,6 +163,95 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     expect(html).toContain('role="menu"');
     expect(html).toContain('role="menuitem"');
     expect(html).toContain('popovertarget="mun-mais-menu"');
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("atalhos contextuais: Comparar com Minha cidade", () => {
+  const municipios = dados.municipios;
+
+  it("usa a mesma chave de storage que minha-cidade.ts", () => {
+    expect(CHAVE_MINHA_CIDADE_MUNICIPIO).toBe(CHAVE_MINHA_CIDADE);
+  });
+
+  it("com Minha cidade diferente: monta hash #/comparar com os dois", () => {
+    const a = armazem({ [CHAVE_MINHA_CIDADE_MUNICIPIO]: "3509502" });
+    const atalho = atalhoCompararComMinhaCidade("3550308", municipios, a);
+    expect(atalho).toEqual({
+      codigo: "3509502",
+      nome: "Campinas",
+      uf: "SP",
+      hash: "#/comparar?cidades=3550308,3509502",
+    });
+    const link = htmlCompararComMinhaCidade(atalho!);
+    expect(link).toContain("Comparar com Campinas");
+    expect(link).toContain('href="#/comparar?cidades=3550308,3509502"');
+    expect(link).toContain('data-mun-comparar-minha-cidade="3509502"');
+  });
+
+  it("na barra de ações: link discreto quando Minha cidade é outra", () => {
+    vi.stubGlobal("window", {
+      location: { pathname: "/quantos-carros/", search: "", hash: "" },
+    });
+    const atalho = atalhoCompararComMinhaCidade(
+      "3550308",
+      municipios,
+      armazem({ [CHAVE_MINHA_CIDADE_MUNICIPIO]: "3509502" }),
+    );
+    const html = htmlAcoesRapidasMunicipio("3550308", "São Paulo", "SP", {
+      compararMinhaCidade: atalho,
+    });
+    expect(html).toContain("Comparar com Campinas");
+    expect(html).toContain("#/comparar?cidades=3550308,3509502");
+    // Continua sem fileira extra de botões soltos — só um mun-acao a mais.
+    expect(html).toContain("mun-acao-minha-cidade");
+    expect(html.indexOf("Comparar</a>")).toBeLessThan(
+      html.indexOf("Comparar com Campinas"),
+    );
+    expect(html.indexOf("Comparar com Campinas")).toBeLessThan(
+      html.indexOf("Mais ações"),
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it("com Minha cidade igual ao município atual: não oferece atalho", () => {
+    const a = armazem({ [CHAVE_MINHA_CIDADE_MUNICIPIO]: "3550308" });
+    expect(atalhoCompararComMinhaCidade("3550308", municipios, a)).toBeNull();
+    vi.stubGlobal("window", {
+      location: { pathname: "/quantos-carros/", search: "", hash: "" },
+    });
+    const html = htmlAcoesRapidasMunicipio("3550308", "São Paulo", "SP", {
+      compararMinhaCidade: null,
+    });
+    expect(html).not.toContain("Comparar com");
+    expect(html).not.toContain("mun-acao-minha-cidade");
+    vi.unstubAllGlobals();
+  });
+
+  it("sem Minha cidade salva: não oferece atalho", () => {
+    expect(
+      atalhoCompararComMinhaCidade("3550308", municipios, armazem()),
+    ).toBeNull();
+    expect(
+      atalhoCompararComMinhaCidade("3550308", municipios, null),
+    ).toBeNull();
+  });
+
+  it("ignora Minha cidade inexistente nos dados", () => {
+    const a = armazem({ [CHAVE_MINHA_CIDADE_MUNICIPIO]: "9999999" });
+    expect(atalhoCompararComMinhaCidade("3550308", municipios, a)).toBeNull();
+  });
+
+  it("Mais ações já aponta #/pesquisa filtrada ao município", () => {
+    vi.stubGlobal("window", {
+      location: { pathname: "/quantos-carros/", search: "", hash: "" },
+    });
+    const html = htmlMaisAcoesMunicipio("3509502");
+    expect(html).toContain("Pesquisar nesta cidade");
+    expect(html).toContain(hashPesquisaMunicipio("3509502"));
+    expect(hashPesquisaMunicipio("3509502")).toBe(
+      "#/pesquisa?local=municipio%3A3509502",
+    );
     vi.unstubAllGlobals();
   });
 });
