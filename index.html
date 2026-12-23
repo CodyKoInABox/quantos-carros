@@ -466,15 +466,23 @@
     </div>
     <main id="conteudo-principal" tabindex="-1">
       <div id="mapa-area">
+        <!-- Resumo contextual do recorte atual + atalho para #/pesquisa (preenchido em main.ts). -->
+        <div id="resumo-mapa" class="resumo-mapa" role="status" hidden></div>
         <!-- Banner de foco geográfico: rótulo + resumo da frota + atalhos (preenchido em main.ts). -->
         <div id="foco-mapa" class="foco-mapa" role="status" hidden></div>
         <div class="mapa-palco">
+          <!-- Boas-vindas na primeira visita (preenchido em onboarding-mapa.ts). -->
+          <div id="onboarding-mapa" class="onboarding-mapa" hidden></div>
           <div
             id="mapa"
             role="region"
             aria-label="Mapa do Brasil por município"
           ></div>
-          <div id="legenda" class="legenda" aria-label="Legenda"></div>
+          <div
+            id="legenda"
+            class="legenda legenda--recolhida"
+            aria-label="Legenda"
+          ></div>
           <div id="dica" class="dica" role="status" hidden></div>
           <div id="info" class="info" hidden>
             <button
