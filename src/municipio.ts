@@ -31,7 +31,7 @@ import { baixarCsv, botaoBaixarCsv, gerarCsv, numeroCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoFavorito } from "./favoritos";
-import { botaoImprimir } from "./imprimir";
+import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
 import { tituloMunicipio, tituloPagina } from "./titulos";
 import {
   aplicarBreadcrumbJsonLd,
@@ -842,6 +842,7 @@ export function renderizarMunicipio(
   codigo: string,
   geo: MunicipioFeature,
 ): void {
+  const mesRef = formatarMes(dados.frota.mes);
   const voltar = `<p class="mun-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>`;
   const acoesSecundarias =
     `<p class="mun-acoes-secundarias">` +
@@ -850,7 +851,10 @@ export function renderizarMunicipio(
     `<button type="button" class="copiar-link" data-mun-aleatorio title="Abrir outro município aleatório do Brasil">Outro município</button></p>`;
   const m = dados.municipios[codigo];
   if (!m) {
-    container.innerHTML = `${voltar}<h2>Município não encontrado</h2><p>Não há dados para o código ${esc(codigo)}.</p>`;
+    container.innerHTML = comCabecalhoImpressao(
+      `${voltar}<h2>Município não encontrado</h2><p>Não há dados para o código ${esc(codigo)}.</p>`,
+      mesRef,
+    );
     document.title = tituloPagina("Município não encontrado");
     return;
   }
@@ -860,7 +864,10 @@ export function renderizarMunicipio(
     geo,
     tipos: ordenarTipos(dados.meta.tipos),
   };
-  container.innerHTML = acoesSecundarias + SECOES.map((s) => s(ctx)).join("");
+  container.innerHTML = comCabecalhoImpressao(
+    acoesSecundarias + SECOES.map((s) => s(ctx)).join(""),
+    mesRef,
+  );
   document.title = tituloMunicipio(m.nome, m.uf);
   const rotuloMun = `${m.nome} (${m.uf})`;
   const metaBase = metaPorRota({ pagina: "municipio", codigo });
