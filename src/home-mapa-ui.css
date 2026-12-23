@@ -235,7 +235,15 @@ body:not(.em-pagina) .barra-mapa-mobile {
 
 body:not(.em-pagina) .barra-mapa-flutuante .controle--barra select {
   border-color: color-mix(in srgb, var(--cor-borda) 70%, transparent);
-  background: color-mix(in srgb, var(--cor-superficie) 55%, transparent);
+  /* background-color (não shorthand): preserva --ds-select-seta do design-system. */
+  background-color: color-mix(in srgb, var(--cor-superficie) 55%, transparent);
+  background-image: var(--ds-select-seta);
+  background-repeat: no-repeat;
+  background-position: right 0.45rem center;
+  background-size: 0.85rem;
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0.22rem 1.65rem 0.22rem 0.5rem;
   font-weight: 600;
 }
 

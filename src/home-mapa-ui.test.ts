@@ -55,6 +55,20 @@ describe("home-mapa-ui.css (modernização da Home)", () => {
     );
   });
 
+  it("select da barra mantém chevron SVG (sem background shorthand)", () => {
+    const texto = css();
+    expect(texto).toMatch(
+      /\.controle--barra select\s*\{[\s\S]*?background-image:\s*var\(--ds-select-seta\)/s,
+    );
+    expect(texto).toMatch(
+      /\.controle--barra select\s*\{[\s\S]*?padding:[^;]*1\.65rem/s,
+    );
+    // Shorthand `background:` apagaria a seta do design-system.
+    expect(texto).not.toMatch(
+      /\.controle--barra select\s*\{[^}]*\bbackground:\s*color-mix/s,
+    );
+  });
+
   it("mantém a métrica oculta na barra em ≤600px (fica nos Filtros)", () => {
     expect(css()).toMatch(
       /@media \(max-width:\s*600px\)[\s\S]*?\.metrica--barra\s*\{[\s\S]*?display:\s*none\s*!important/s,
