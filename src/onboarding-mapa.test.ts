@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CHAVE_ONBOARDING_MAPA,
   TEXTO_BOAS_VINDAS,
@@ -279,7 +279,7 @@ describe("UI do onboarding e do resumo", () => {
     expect(a.dados[CHAVE_ONBOARDING_MAPA]).toBe(VALOR_ONBOARDING_DISPENSADO);
   });
 
-  it("montarOnboardingMapa aciona Minha cidade e dispensa", () => {
+  it("montarOnboardingMapa aciona Minha cidade sem dispensar a pílula", async () => {
     const a = armazem();
     const raiz = new ElFalso();
     let cidades = 0;
@@ -293,9 +293,13 @@ describe("UI do onboarding e do resumo", () => {
       armazem: a,
     });
     raiz.clicar("minha-cidade");
-    expect(cidades).toBe(1);
-    expect(raiz.hidden).toBe(true);
-    expect(a.dados[CHAVE_ONBOARDING_MAPA]).toBe(VALOR_ONBOARDING_DISPENSADO);
+    // import("./minha-cidade") é async; sem painel montado cai no fallback.
+    await vi.waitFor(() => {
+      expect(cidades).toBe(1);
+    });
+    // Troca/localização abre o painel; a pílula permanece até o ×.
+    expect(raiz.hidden).toBe(false);
+    expect(a.dados[CHAVE_ONBOARDING_MAPA]).toBeUndefined();
   });
 
   it("atualizarResumoMapa preenche texto e link (API preservada)", () => {

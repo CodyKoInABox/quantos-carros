@@ -2,11 +2,18 @@
  * "Minha cidade": município brasileiro mais próximo via Haversine + centróides
  * da malha local. 100% no cliente, só sob clique do usuário — nunca pede
  * permissão automaticamente. Carregue com `import("./minha-cidade")`.
+ *
+ * Também oferece escolha manual (busca com autocomplete), badge compacto e
+ * limpar/trocar — estilos em `minha-cidade-moderno.css`.
  */
 
 import type { Position } from "geojson";
 import type { MunicipioFeature, Municipios } from "./dados";
+import { escreverFoco } from "./foco-mapa";
+import { hashMunicipio } from "./rotas";
 import { mostrarToast } from "./toast";
+
+import "./minha-cidade-moderno.css";
 
 /** Distância máxima (km) até o centróide mais próximo para aceitar o resultado. */
 export const DISTANCIA_MAX_KM = 250;
@@ -24,6 +31,11 @@ export const OPCOES_GEO: PositionOptions = {
 export const ROTULO_MINHA_CIDADE = "Minha cidade";
 export const ROTULO_USAR_LOCALIZACAO = "Usar minha localização";
 export const ROTULO_LOCALIZANDO = "Localizando…";
+export const ROTULO_TROCAR_CIDADE = "Trocar cidade";
+export const ROTULO_LIMPAR_CIDADE = "Limpar";
+export const ROTULO_BUSCAR_CIDADE = "Buscar município";
+export const ROTULO_SUA_CIDADE = "Sua cidade";
+export const PLACEHOLDER_BUSCA_CIDADE = "Digite o nome da cidade…";
 
 export const MSG_SEM_SUPORTE = "Seu navegador não oferece geolocalização.";
 export const MSG_FALHA_LOCALIZACAO = "Não foi possível obter sua localização.";
@@ -36,13 +48,32 @@ export const MSG_FALHA_MALHA = "Não foi possível localizar o município.";
  */
 export const CHAVE_MINHA_CIDADE = "qc-minha-cidade";
 
+/**
+ * Meta leve `{nome, uf}` para badge sem carregar `municipios.json`.
+ * Removida junto com {@link CHAVE_MINHA_CIDADE}.
+ */
+export const CHAVE_MINHA_CIDADE_META = "qc-minha-cidade-meta";
+
 /** Evento em `document` quando {@link CHAVE_MINHA_CIDADE} muda nesta aba. */
 export const EVENTO_MINHA_CIDADE = "qc-minha-cidade-mudou";
 
 /** Detalhe de {@link EVENTO_MINHA_CIDADE}. */
 export type DetalheMinhaCidadeMudou = { codigo: string | null };
 
+/** Município formatado para badge / toasts / atalhos. */
+export type MinhaCidadeFormatada = {
+  codigo: string;
+  nome: string;
+  uf: string;
+  /** Ex.: `Campinas (SP)`. */
+  rotulo: string;
+};
+
+/** Sugestão do autocomplete de escolha manual. */
+export type SugestaoMinhaCidade = MinhaCidadeFormatada;
+
 type Armazem = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+type MetaMinhaCidade = { nome: string; uf: string };
 
 function armazemPadrao(): Armazem | null {
   try {
@@ -71,6 +102,67 @@ export function emitirMinhaCidadeMudou(codigo: string | null): void {
   }
 }
 
+/** Minúsculas sem acento — busca local (não puxa `busca.ts`). */
+export function normalizarBuscaMinhaCidade(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/['’`-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** `Campinas` + `SP` → `Campinas (SP)`. */
+export function formatarRotuloMinhaCidade(nome: string, uf: string): string {
+  const n = nome.trim();
+  const u = uf.trim().toUpperCase();
+  if (!n) return u || "";
+  if (!u) return n;
+  return `${n} (${u})`;
+}
+
+function lerMetaMinhaCidade(armazem: Armazem | null): MetaMinhaCidade | null {
+  try {
+    const raw = armazem?.getItem(CHAVE_MINHA_CIDADE_META);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      typeof (parsed as MetaMinhaCidade).nome !== "string" ||
+      typeof (parsed as MetaMinhaCidade).uf !== "string"
+    ) {
+      return null;
+    }
+    const nome = (parsed as MetaMinhaCidade).nome.trim();
+    const uf = (parsed as MetaMinhaCidade).uf.trim().toUpperCase();
+    if (!nome || !/^[A-Z]{2}$/.test(uf)) return null;
+    return { nome, uf };
+  } catch {
+    return null;
+  }
+}
+
+function gravarMetaMinhaCidade(
+  meta: MetaMinhaCidade | null,
+  armazem: Armazem | null,
+): void {
+  if (!armazem) return;
+  try {
+    if (!meta) {
+      armazem.removeItem(CHAVE_MINHA_CIDADE_META);
+      return;
+    }
+    armazem.setItem(
+      CHAVE_MINHA_CIDADE_META,
+      JSON.stringify({ nome: meta.nome, uf: meta.uf }),
+    );
+  } catch {
+    // ignore
+  }
+}
+
 /** Código IBGE salvo de Minha cidade, ou `null`. */
 export function lerMinhaCidade(
   armazem: Armazem | null = armazemPadrao(),
@@ -85,16 +177,66 @@ export function lerMinhaCidade(
 }
 
 /**
+ * Resolve nome/UF a partir de `municipios` ou da meta local.
+ * Sem código salvo → `null`.
+ */
+export function formatarMinhaCidade(
+  codigo: string | null | undefined,
+  municipios?: Municipios | null,
+  armazem: Armazem | null = armazemPadrao(),
+): MinhaCidadeFormatada | null {
+  if (!codigoIbgeValido(codigo)) return null;
+  const m = municipios?.[codigo];
+  if (m?.nome && m?.uf) {
+    return {
+      codigo,
+      nome: m.nome,
+      uf: m.uf,
+      rotulo: formatarRotuloMinhaCidade(m.nome, m.uf),
+    };
+  }
+  const meta = lerMetaMinhaCidade(armazem);
+  if (meta) {
+    return {
+      codigo,
+      nome: meta.nome,
+      uf: meta.uf,
+      rotulo: formatarRotuloMinhaCidade(meta.nome, meta.uf),
+    };
+  }
+  return {
+    codigo,
+    nome: codigo,
+    uf: "",
+    rotulo: codigo,
+  };
+}
+
+/** Lê e formata Minha cidade salva (meta ou `municipios`). */
+export function lerMinhaCidadeFormatada(
+  municipios?: Municipios | null,
+  armazem: Armazem | null = armazemPadrao(),
+): MinhaCidadeFormatada | null {
+  return formatarMinhaCidade(lerMinhaCidade(armazem), municipios, armazem);
+}
+
+/**
  * Persiste o município de Minha cidade. No-op se o código for inválido.
+ * Com `municipios`, grava também {@link CHAVE_MINHA_CIDADE_META}.
  * Emite {@link EVENTO_MINHA_CIDADE}.
  */
 export function salvarMinhaCidade(
   codigo: string,
   armazem: Armazem | null = armazemPadrao(),
+  municipios?: Municipios | null,
 ): string | null {
   if (!codigoIbgeValido(codigo) || !armazem) return lerMinhaCidade(armazem);
   try {
     armazem.setItem(CHAVE_MINHA_CIDADE, codigo);
+    const m = municipios?.[codigo];
+    if (m?.nome && m?.uf) {
+      gravarMetaMinhaCidade({ nome: m.nome, uf: m.uf }, armazem);
+    }
     emitirMinhaCidadeMudou(codigo);
     return codigo;
   } catch {
@@ -109,10 +251,53 @@ export function limparMinhaCidade(
   if (!armazem) return;
   try {
     armazem.removeItem(CHAVE_MINHA_CIDADE);
+    gravarMetaMinhaCidade(null, armazem);
     emitirMinhaCidadeMudou(null);
   } catch {
     // ignore
   }
+}
+
+/**
+ * Autocomplete instantâneo de municípios (sem lista poluída a termo vazio).
+ * Prioriza nome exato → prefixo → palavra → contém; UF exata sobe no ranking.
+ */
+export function sugerirMinhaCidade(
+  termo: string,
+  municipios: Municipios,
+  limite = 8,
+): SugestaoMinhaCidade[] {
+  const q = normalizarBuscaMinhaCidade(termo);
+  if (!q || limite < 1) return [];
+  const achados: { item: SugestaoMinhaCidade; nota: number }[] = [];
+  for (const [codigo, m] of Object.entries(municipios)) {
+    if (!codigoIbgeValido(codigo) || !m?.nome || !m?.uf) continue;
+    const chave = normalizarBuscaMinhaCidade(m.nome);
+    const uf = m.uf.toLowerCase();
+    let nota = 9;
+    if (chave === q) nota = 0;
+    else if (chave.startsWith(q)) nota = 1;
+    else if (chave.split(" ").some((p) => p.startsWith(q))) nota = 2;
+    else if (chave.includes(q)) nota = 3;
+    if (uf === q) nota = Math.min(nota, 1.5);
+    if (nota === 9) continue;
+    achados.push({
+      item: {
+        codigo,
+        nome: m.nome,
+        uf: m.uf,
+        rotulo: formatarRotuloMinhaCidade(m.nome, m.uf),
+      },
+      nota,
+    });
+  }
+  achados.sort(
+    (a, b) =>
+      a.nota - b.nota ||
+      a.item.nome.localeCompare(b.item.nome, "pt-BR") ||
+      a.item.uf.localeCompare(b.item.uf, "pt-BR"),
+  );
+  return achados.slice(0, limite).map((a) => a.item);
 }
 
 export type CentroideMunicipio = {
@@ -366,6 +551,7 @@ export function obterPosicaoAtual(
  * Fluxo completo: geolocalização → município mais próximo (≤ 250 km).
  * Não navega nem mostra toast — só devolve o resultado.
  * Em sucesso, persiste o código em {@link CHAVE_MINHA_CIDADE} (quando válido).
+ * Com `municipios`, grava também a meta nome/UF para o badge.
  */
 export async function localizarMinhaCidade(
   malha: MunicipioFeature,
@@ -373,6 +559,7 @@ export async function localizarMinhaCidade(
     ? navigator
     : undefined,
   armazem: Armazem | null = armazemPadrao(),
+  municipios?: Municipios | null,
 ): Promise<ResultadoMinhaCidade> {
   let pos: { lat: number; lon: number };
   try {
@@ -385,7 +572,7 @@ export async function localizarMinhaCidade(
     const achado = municipioMaisProximo(pos.lat, pos.lon, malha);
     if (!achado) return { ok: false, motivo: "fora-brasil" };
     if (codigoIbgeValido(achado.codigo)) {
-      salvarMinhaCidade(achado.codigo, armazem);
+      salvarMinhaCidade(achado.codigo, armazem, municipios);
     }
     return {
       ok: true,
@@ -453,6 +640,484 @@ export function markupBotaoMinhaCidade(opcoes: {
     `title="${escAttr(titulo)}" aria-label="${escAttr(rotulo)}">` +
     `${escAttr(rotulo)}</button>`
   );
+}
+
+/** Chip compacto "Sua cidade" (ficha / resumo) quando o município é o salvo. */
+export function htmlChipSuaCidade(opcoes?: { classe?: string }): string {
+  const classe = ["mc-ref-chip", opcoes?.classe?.trim()]
+    .filter(Boolean)
+    .join(" ");
+  return `<span class="${classe}" data-mc-ref-chip>${escAttr(ROTULO_SUA_CIDADE)}</span>`;
+}
+
+/**
+ * Badge compacto da Minha cidade salva (Home / fichas).
+ * Sem cidade → string vazia (zero ruído).
+ */
+export function htmlBadgeMinhaCidade(
+  info: MinhaCidadeFormatada | null,
+  opcoes?: { href?: string; classe?: string },
+): string {
+  if (!info) return "";
+  const classe = ["mc-badge", opcoes?.classe?.trim()].filter(Boolean).join(" ");
+  const rotuloCurto = info.uf
+    ? `${info.nome} · ${info.uf}`
+    : info.nome || info.rotulo;
+  const titulo = `${ROTULO_MINHA_CIDADE}: ${info.rotulo}`;
+  const href =
+    opcoes?.href ??
+    hashMunicipio(
+      info.codigo,
+      info.nome !== info.codigo ? info.nome : undefined,
+    );
+  return (
+    `<a class="${classe}" href="${escAttr(href)}" data-mc-badge ` +
+    `title="${escAttr(titulo)}" aria-label="${escAttr(titulo)}">` +
+    `<span class="mc-badge-rotulo">${escAttr(ROTULO_MINHA_CIDADE)}</span>` +
+    `<span class="mc-badge-nome">${escAttr(rotuloCurto)}</span>` +
+    `</a>`
+  );
+}
+
+/** Lista de sugestões do painel (sem wrapper). */
+export function htmlSugestoesMinhaCidade(
+  sugestoes: readonly SugestaoMinhaCidade[],
+): string {
+  if (!sugestoes.length) return "";
+  return sugestoes
+    .map(
+      (s, i) =>
+        `<button type="button" class="mc-sugestao" role="option" ` +
+        `data-mc-sugestao="${escAttr(s.codigo)}" data-mc-idx="${i}" ` +
+        `id="mc-opt-${escAttr(s.codigo)}">` +
+        `<span class="mc-sugestao-nome">${escAttr(s.nome)}</span>` +
+        `<span class="mc-sugestao-uf">${escAttr(s.uf)}</span>` +
+        `</button>`,
+    )
+    .join("");
+}
+
+/**
+ * Painel de escolha/troca: busca + sugestões + geo + limpar.
+ * Usar dentro de `popover` / dialog controlado por {@link montarControleMinhaCidade}.
+ */
+export function htmlPainelMinhaCidade(opcoes: {
+  idPainel: string;
+  idBusca: string;
+  idLista: string;
+  geoDisponivel?: boolean;
+  temCidade?: boolean;
+}): string {
+  const geo = opcoes.geoDisponivel !== false;
+  return (
+    `<div class="mc-painel" id="${escAttr(opcoes.idPainel)}" popover="auto" ` +
+    `role="dialog" aria-label="${escAttr(ROTULO_TROCAR_CIDADE)}">` +
+    `<div class="mc-painel-cabecalho">` +
+    `<span class="mc-painel-titulo">${escAttr(ROTULO_MINHA_CIDADE)}</span>` +
+    `<button type="button" class="mc-painel-fechar" data-mc-fechar ` +
+    `aria-label="Fechar">×</button>` +
+    `</div>` +
+    `<label class="mc-busca-label" for="${escAttr(opcoes.idBusca)}">` +
+    `<span class="sr-only">${escAttr(ROTULO_BUSCAR_CIDADE)}</span>` +
+    `<input type="search" class="mc-busca" id="${escAttr(opcoes.idBusca)}" ` +
+    `placeholder="${escAttr(PLACEHOLDER_BUSCA_CIDADE)}" autocomplete="off" ` +
+    `spellcheck="false" role="combobox" aria-autocomplete="list" ` +
+    `aria-expanded="false" aria-controls="${escAttr(opcoes.idLista)}" ` +
+    `data-mc-busca>` +
+    `</label>` +
+    `<div class="mc-sugestoes" id="${escAttr(opcoes.idLista)}" role="listbox" ` +
+    `data-mc-lista hidden></div>` +
+    `<div class="mc-painel-acoes">` +
+    (geo
+      ? `<button type="button" class="mc-geo" data-mc-geo>` +
+        `${escAttr(ROTULO_USAR_LOCALIZACAO)}</button>`
+      : "") +
+    (opcoes.temCidade
+      ? `<button type="button" class="mc-limpar" data-mc-limpar>` +
+        `${escAttr(ROTULO_LIMPAR_CIDADE)}</button>`
+      : "") +
+    `</div>` +
+    `</div>`
+  );
+}
+
+/**
+ * Gatilho do controle moderno (o painel fica em `document.body` —
+ * {@link montarControleMinhaCidade} — para escapar do dialog de filtros).
+ */
+export function htmlControleMinhaCidade(opcoes: {
+  idGatilho?: string;
+  idPainel: string;
+  idBusca: string;
+  idLista: string;
+  cidade?: MinhaCidadeFormatada | null;
+  geoDisponivel?: boolean;
+  /** Quando false, só o gatilho (painel montado à parte). Default true. */
+  incluirPainel?: boolean;
+}): string {
+  const cidade = opcoes.cidade ?? null;
+  const idGatilho = opcoes.idGatilho || "minha-cidade";
+  const rotulo = cidade
+    ? cidade.uf
+      ? `${cidade.nome} (${cidade.uf})`
+      : cidade.nome
+    : ROTULO_MINHA_CIDADE;
+  const titulo = cidade
+    ? `${ROTULO_MINHA_CIDADE}: ${cidade.rotulo}. Clique para trocar ou limpar.`
+    : "Escolher ou localizar sua cidade (só no navegador)";
+  const painel =
+    opcoes.incluirPainel === false
+      ? ""
+      : htmlPainelMinhaCidade({
+          idPainel: opcoes.idPainel,
+          idBusca: opcoes.idBusca,
+          idLista: opcoes.idLista,
+          geoDisponivel: opcoes.geoDisponivel,
+          temCidade: !!cidade,
+        });
+  return (
+    `<div class="mc-moderno" data-mc-controle>` +
+    `<button type="button" class="minha-cidade mc-gatilho" id="${escAttr(idGatilho)}" ` +
+    `popovertarget="${escAttr(opcoes.idPainel)}" aria-haspopup="dialog" ` +
+    `title="${escAttr(titulo)}" aria-label="${escAttr(ROTULO_MINHA_CIDADE)}">` +
+    (cidade
+      ? `<span class="mc-gatilho-rotulo">${escAttr(ROTULO_MINHA_CIDADE)}</span>` +
+        `<span class="mc-gatilho-nome">${escAttr(rotulo)}</span>`
+      : `<span class="mc-gatilho-nome">${escAttr(ROTULO_MINHA_CIDADE)}</span>`) +
+    `</button>` +
+    `<span class="minha-cidade-status mc-status" id="minha-cidade-status" ` +
+    `role="status" aria-live="polite"></span>` +
+    painel +
+    `</div>`
+  );
+}
+
+export type OpcoesMontarControleMinhaCidade = {
+  area: HTMLElement;
+  municipios: Municipios;
+  /** Carrega a malha sob demanda (geo). */
+  obterMalha?: () => Promise<MunicipioFeature>;
+  geoDisponivel?: boolean;
+  armazem?: Armazem | null;
+  /** Após escolher (geo ou busca). Default: foca no mapa via URL. */
+  aoEscolher?: (codigo: string) => void;
+  /** Após limpar. */
+  aoLimpar?: () => void;
+  idGatilho?: string;
+  idPainel?: string;
+  idBusca?: string;
+  idLista?: string;
+};
+
+/** Foca o mapa no município (query `?municipio=` + `#/`) e dispara `popstate`. */
+export function focarMinhaCidadeNoMapa(codigo: string): void {
+  if (!codigoIbgeValido(codigo) || typeof window === "undefined") return;
+  try {
+    const busca = escreverFoco(
+      { tipo: "municipio", codigo },
+      window.location.search,
+    );
+    const hash = window.location.hash.startsWith("#/")
+      ? "#/"
+      : window.location.hash || "#/";
+    const url = window.location.pathname + busca + hash;
+    window.history.pushState(null, "", url);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Substitui o conteúdo de `#minha-cidade-area` pelo controle moderno
+ * (badge + busca autocomplete + geo + limpar). O painel vai para
+ * `document.body` (top layer do popover), fora do dialog de filtros.
+ */
+export function montarControleMinhaCidade(
+  opcoes: OpcoesMontarControleMinhaCidade,
+): () => void {
+  const armazem =
+    opcoes.armazem === undefined ? armazemPadrao() : opcoes.armazem;
+  const geoDisponivel = opcoes.geoDisponivel ?? geolocalizacaoDisponivel();
+  const idPainel = opcoes.idPainel || "mc-painel";
+  const idBusca = opcoes.idBusca || "mc-busca";
+  const idLista = opcoes.idLista || "mc-lista";
+  const idGatilho = opcoes.idGatilho || "minha-cidade";
+  const aoEscolher = opcoes.aoEscolher ?? focarMinhaCidadeNoMapa;
+  let limparListeners: (() => void) | null = null;
+  let hostPainel: HTMLElement | null = null;
+
+  const garantirHostPainel = (): HTMLElement | null => {
+    if (typeof document === "undefined") return null;
+    let host = document.getElementById("mc-painel-host");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "mc-painel-host";
+      document.body.appendChild(host);
+    }
+    hostPainel = host;
+    return host;
+  };
+
+  const pintarPainel = (cidade: MinhaCidadeFormatada | null) => {
+    const host = garantirHostPainel();
+    if (!host) return;
+    host.innerHTML = htmlPainelMinhaCidade({
+      idPainel,
+      idBusca,
+      idLista,
+      geoDisponivel,
+      temCidade: !!cidade,
+    });
+  };
+
+  const pintar = () => {
+    const cidade = lerMinhaCidadeFormatada(opcoes.municipios, armazem);
+    opcoes.area.hidden = false;
+    opcoes.area.classList.add("minha-cidade-area", "mc-area");
+    opcoes.area.innerHTML = htmlControleMinhaCidade({
+      idGatilho,
+      idPainel,
+      idBusca,
+      idLista,
+      cidade,
+      geoDisponivel,
+      incluirPainel: false,
+    });
+    pintarPainel(cidade);
+    ligarPainel();
+  };
+
+  const ligarPainel = () => {
+    limparListeners?.();
+    const painel = document.getElementById(idPainel);
+    const busca = document.getElementById(idBusca) as HTMLInputElement | null;
+    const lista = document.getElementById(idLista);
+    const botaoGeo = painel?.querySelector<HTMLButtonElement>("[data-mc-geo]");
+    const botaoLimpar =
+      painel?.querySelector<HTMLButtonElement>("[data-mc-limpar]");
+    const botaoFechar =
+      painel?.querySelector<HTMLButtonElement>("[data-mc-fechar]");
+    const gatilho = document.getElementById(idGatilho);
+    if (!painel || !busca || !lista) return;
+
+    const fecharPainel = () => {
+      try {
+        (painel as HTMLElement & { hidePopover?: () => void }).hidePopover?.();
+      } catch {
+        /* ignore */
+      }
+    };
+
+    const abrirPainel = () => {
+      try {
+        (painel as HTMLElement & { showPopover?: () => void }).showPopover?.();
+      } catch {
+        /* ignore */
+      }
+      queueMicrotask(() => {
+        busca.focus();
+        busca.select?.();
+      });
+    };
+
+    const atualizarSugestoes = () => {
+      const itens = sugerirMinhaCidade(busca.value, opcoes.municipios, 8);
+      lista.innerHTML = htmlSugestoesMinhaCidade(itens);
+      const aberto = itens.length > 0;
+      lista.hidden = !aberto;
+      busca.setAttribute("aria-expanded", aberto ? "true" : "false");
+    };
+
+    const escolherCodigo = (codigo: string) => {
+      if (!codigoIbgeValido(codigo) || !opcoes.municipios[codigo]) return;
+      salvarMinhaCidade(codigo, armazem, opcoes.municipios);
+      avisarMinhaCidade(mensagemLocalizado(codigo, opcoes.municipios));
+      fecharPainel();
+      pintar();
+      aoEscolher(codigo);
+    };
+
+    const onInput = () => atualizarSugestoes();
+    const onKeydown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        fecharPainel();
+        return;
+      }
+      if (ev.key === "ArrowDown" || ev.key === "Enter") {
+        const primeira =
+          lista.querySelector<HTMLButtonElement>("[data-mc-sugestao]");
+        if (!primeira) return;
+        if (ev.key === "ArrowDown") {
+          ev.preventDefault();
+          primeira.focus();
+          return;
+        }
+        if (ev.key === "Enter" && busca.value.trim()) {
+          ev.preventDefault();
+          const codigo = primeira.dataset.mcSugestao;
+          if (codigo) escolherCodigo(codigo);
+        }
+      }
+    };
+    const onListaClick = (ev: Event) => {
+      const btn = (ev.target as Element | null)?.closest?.(
+        "[data-mc-sugestao]",
+      ) as HTMLElement | null;
+      const codigo = btn?.dataset?.mcSugestao;
+      if (codigo) escolherCodigo(codigo);
+    };
+    const onFechar = () => fecharPainel();
+    const onLimpar = () => {
+      limparMinhaCidade(armazem);
+      fecharPainel();
+      pintar();
+      opcoes.aoLimpar?.();
+    };
+    let localizando = false;
+    const onGeo = () => {
+      if (localizando || !opcoes.obterMalha) return;
+      localizando = true;
+      if (botaoGeo)
+        definirEstadoBotaoLocalizando(botaoGeo, true, ROTULO_USAR_LOCALIZACAO);
+      void opcoes
+        .obterMalha()
+        .then((malha) =>
+          localizarMinhaCidade(malha, undefined, armazem, opcoes.municipios),
+        )
+        .then((r) => {
+          if (!r.ok) {
+            avisarMinhaCidade(mensagemFalha(r.motivo));
+            return;
+          }
+          if (!opcoes.municipios[r.codigo]) {
+            avisarMinhaCidade(MSG_FALHA_MALHA);
+            return;
+          }
+          avisarMinhaCidade(mensagemLocalizado(r.codigo, opcoes.municipios));
+          fecharPainel();
+          pintar();
+          aoEscolher(r.codigo);
+        })
+        .catch(() => {
+          avisarMinhaCidade(MSG_FALHA_MALHA);
+        })
+        .finally(() => {
+          localizando = false;
+          if (botaoGeo?.isConnected) {
+            definirEstadoBotaoLocalizando(
+              botaoGeo,
+              false,
+              ROTULO_USAR_LOCALIZACAO,
+            );
+          }
+        });
+    };
+
+    const onToggle = (ev: Event) => {
+      const aberto =
+        (ev as ToggleEvent).newState === "open" ||
+        painel.matches?.(":popover-open");
+      if (aberto) {
+        queueMicrotask(() => {
+          busca.focus();
+        });
+      }
+    };
+
+    // popovertarget já abre; garantimos foco na busca.
+    gatilho?.addEventListener("click", () => {
+      queueMicrotask(() => {
+        if (painel.matches?.(":popover-open")) busca.focus();
+      });
+    });
+
+    busca.addEventListener("input", onInput);
+    busca.addEventListener("keydown", onKeydown);
+    lista.addEventListener("click", onListaClick);
+    botaoFechar?.addEventListener("click", onFechar);
+    botaoLimpar?.addEventListener("click", onLimpar);
+    botaoGeo?.addEventListener("click", onGeo);
+    painel.addEventListener("toggle", onToggle);
+
+    limparListeners = () => {
+      busca.removeEventListener("input", onInput);
+      busca.removeEventListener("keydown", onKeydown);
+      lista.removeEventListener("click", onListaClick);
+      botaoFechar?.removeEventListener("click", onFechar);
+      botaoLimpar?.removeEventListener("click", onLimpar);
+      botaoGeo?.removeEventListener("click", onGeo);
+      painel.removeEventListener("toggle", onToggle);
+    };
+
+    // Exposto para a pílula da Home abrir o painel sem o dialog de filtros.
+    (painel as HTMLElement & { __mcAbrir?: () => void }).__mcAbrir =
+      abrirPainel;
+  };
+
+  const aoMudou = () => pintar();
+  document.addEventListener(EVENTO_MINHA_CIDADE, aoMudou);
+  pintar();
+
+  return () => {
+    document.removeEventListener(EVENTO_MINHA_CIDADE, aoMudou);
+    limparListeners?.();
+    hostPainel?.remove();
+    document.getElementById(idPainel)?.remove();
+  };
+}
+
+/** Abre o painel de Minha cidade (se já montado no `document`). */
+export function abrirPainelMinhaCidade(idPainel = "mc-painel"): boolean {
+  if (typeof document === "undefined") return false;
+  const painel = document.getElementById(idPainel) as
+    (HTMLElement & { showPopover?: () => void; __mcAbrir?: () => void }) | null;
+  if (!painel) return false;
+  try {
+    if (typeof painel.__mcAbrir === "function") {
+      painel.__mcAbrir();
+      return true;
+    }
+    painel.showPopover?.();
+    const busca = document.getElementById("mc-busca");
+    if (busca instanceof HTMLInputElement) {
+      queueMicrotask(() => busca.focus());
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Enriquece a pílula de onboarding da Home: badge se houver cidade,
+ * senão botão que abre o painel do controle (se já montado).
+ */
+export function enriquecerOnboardingMinhaCidade(
+  raiz: HTMLElement,
+  municipios: Municipios,
+  armazem: Armazem | null = armazemPadrao(),
+): void {
+  const acao = raiz.querySelector<HTMLElement>(
+    '[data-onboarding-acao="minha-cidade"]',
+  );
+  if (!acao) return;
+  const info = lerMinhaCidadeFormatada(municipios, armazem);
+  if (!info) {
+    acao.classList.add("mc-onboarding-acao");
+    return;
+  }
+  const rotulo = info.uf ? `${info.nome} · ${info.uf}` : info.nome;
+  acao.classList.add("mc-onboarding-acao", "mc-onboarding-acao--salva");
+  acao.setAttribute(
+    "title",
+    `${ROTULO_MINHA_CIDADE}: ${info.rotulo}. Clique para abrir no mapa ou trocar.`,
+  );
+  acao.setAttribute("aria-label", `${ROTULO_MINHA_CIDADE}: ${info.rotulo}`);
+  acao.innerHTML =
+    `<span class="mc-onboarding-rotulo">${escAttr(ROTULO_MINHA_CIDADE)}</span>` +
+    `<span class="mc-onboarding-nome">${escAttr(rotulo)}</span>`;
+  acao.dataset.mcCodigo = info.codigo;
 }
 
 function escAttr(s: string): string {

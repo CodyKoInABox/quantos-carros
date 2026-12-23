@@ -211,3 +211,33 @@ export function atualizarResumoMapa(
   raiz.setAttribute("role", "status");
   raiz.setAttribute("aria-label", "Resumo do mapa");
 }
+
+/** True quando a rota atual é o mapa (`#/` ou `#/?…`). */
+function rotaEhMapaHash(hash = window.location.hash): boolean {
+  const h = hash || "#/";
+  return h === "#/" || h === "#" || h === "" || h.startsWith("#/?");
+}
+
+/**
+ * No mapa, carrega sob demanda o controle moderno de Minha cidade
+ * (sem puxar geo/Haversine no boot — `import()` dinâmico).
+ */
+function agendarMinhaCidadeModerna(): void {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  const disparar = () => {
+    if (!rotaEhMapaHash()) return;
+    if (document.body.classList.contains("em-pagina")) return;
+    void import("./onboarding-mapa-ui").then((ui) => {
+      ui.aprimorarMinhaCidadeHome();
+    });
+  };
+  const idle =
+    typeof window.requestIdleCallback === "function"
+      ? (cb: () => void) =>
+          window.requestIdleCallback(() => cb(), { timeout: 1200 })
+      : (cb: () => void) => window.setTimeout(cb, 0);
+  idle(disparar);
+  window.addEventListener("hashchange", () => idle(disparar));
+}
+
+agendarMinhaCidadeModerna();
