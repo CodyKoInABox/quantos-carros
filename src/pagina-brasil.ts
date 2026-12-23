@@ -1,5 +1,7 @@
 /** Página de visão geral do Brasil (#/brasil), carregada sob demanda. */
 
+import "./brasil-moderno.css";
+
 import type { Dados } from "./dados";
 import {
   formatarData,
@@ -39,7 +41,6 @@ import { ordenarTipos } from "./selecao";
 import { linkMapa } from "./link-mapa";
 import {
   hashPesquisaBrasil,
-  htmlCabecalhoBrasil,
   htmlNavSecoesTerritorio,
   rolarParaSecaoTerritorio,
 } from "./territorio-ux";
@@ -462,6 +463,17 @@ export function htmlCardsRegioesBrasil(
   );
 }
 
+/** Subtítulo discreto no padrão Município: “N municípios · mês de AAAA”. */
+export function htmlSubtituloBrasil(mes: string, municipios: number): string {
+  return (
+    `<p class="municipio-sub mun-hero-meta br-hero-meta">` +
+    `<span class="sub-info">${formatarInteiro(municipios)} municípios</span>` +
+    `<span class="sep-acao" aria-hidden="true"> · </span>` +
+    `<span class="sub-data">${esc(formatarMes(mes))}</span>` +
+    `</p>`
+  );
+}
+
 function secaoHeroBrasil(
   dados: Dados,
   extrasAcoes: readonly string[],
@@ -472,11 +484,15 @@ function secaoHeroBrasil(
   const kpis = calcularKpisCatBrasil(dados, colunaCat, tipos);
   return (
     `<header class="municipio-cabecalho mun-hero br-hero">` +
+    `<div class="mun-hero-topo br-hero-topo">` +
+    `<div class="mun-hero-identidade br-hero-identidade">` +
     `<h1 class="municipio-titulo">Brasil</h1>` +
-    htmlCabecalhoBrasil(dados.frota.mes, br.municipios) +
+    htmlSubtituloBrasil(dados.frota.mes, br.municipios) +
+    `</div>` +
+    htmlAcoesHeroBrasil(extrasAcoes) +
+    `</div>` +
     htmlKpisCatBrasil(kpis) +
     htmlSeletorCatBrasil(dados.frota.colunas, tipos, colunaCat) +
-    htmlAcoesHeroBrasil(extrasAcoes) +
     htmlNavSecoesTerritorio("brasil") +
     `</header>`
   );
@@ -1910,6 +1926,7 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     botaoImprimir(),
     botaoAleatorio,
   ].filter((s) => !!s && s.trim());
+  container.classList.add("br-moderno");
   container.innerHTML = comCabecalhoImpressao(
     secaoHeroBrasil(dados, extrasAcoes, colunaCat) +
       htmlSecaoDistribuicaoUfBrasil(dados, colunaCat, tiposCat) +

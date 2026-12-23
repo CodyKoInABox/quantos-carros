@@ -1,0 +1,140 @@
+/**
+ * Limpeza visual de `#/brasil`: hero no padrão Município, CSS isolado e
+ * seletor compacto (pills + select).
+ */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import {
+  CAT_PILLS_DESTAQUE_BRASIL,
+  categoriasDestaqueBrasil,
+  htmlSeletorCatBrasil,
+} from "./pagina-brasil-cat";
+import { htmlSubtituloBrasil } from "./pagina-brasil";
+import { ordenarTipos } from "./selecao";
+
+const pagina = readFileSync(
+  new URL("./pagina-brasil.ts", import.meta.url),
+  "utf8",
+);
+const css = readFileSync(
+  new URL("./brasil-moderno.css", import.meta.url),
+  "utf8",
+);
+const catCss = readFileSync(
+  new URL("./pagina-brasil-cat.css", import.meta.url),
+  "utf8",
+);
+
+const tipos = ordenarTipos([
+  { coluna: "TOTAL", rotulo: "Total" },
+  { coluna: "AUTOMOVEL", rotulo: "Automóvel" },
+  { coluna: "MOTOCICLETA", rotulo: "Motocicleta" },
+  { coluna: "MOTONETA", rotulo: "Motoneta" },
+  { coluna: "CAMINHONETE", rotulo: "Caminhonete" },
+  { coluna: "UTILITARIO", rotulo: "Utilitário" },
+  { coluna: "CAMINHAO", rotulo: "Caminhão" },
+  { coluna: "BONDE", rotulo: "Bonde" },
+]);
+
+const colunas = [
+  "TOTAL",
+  "AUTOMOVEL",
+  "MOTOCICLETA",
+  "MOTONETA",
+  "CAMINHONETE",
+  "UTILITARIO",
+  "CAMINHAO",
+];
+
+describe("CSS dedicado de #/brasil (moderno)", () => {
+  it("pagina-brasil importa brasil-moderno.css e não edita style.css", () => {
+    expect(pagina).toContain('import "./brasil-moderno.css"');
+    expect(pagina).not.toContain('import "./style.css"');
+    expect(css).toContain(".br-hero-topo");
+    expect(css).toContain(".br-cat-mais-select");
+    expect(css).toContain(".mun-nav-pill");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (max-width: 720px)");
+  });
+
+  it("hero usa mun-hero-topo (título + ações na mesma linha)", () => {
+    const fn = pagina.indexOf("function secaoHeroBrasil(");
+    expect(fn).toBeGreaterThan(-1);
+    const bloco = pagina.slice(fn, fn + 1200);
+    expect(bloco).toContain("br-hero-topo");
+    expect(bloco).toContain("br-hero-identidade");
+    expect(bloco).toContain("htmlSubtituloBrasil");
+    expect(bloco).toContain("htmlAcoesHeroBrasil");
+    expect(bloco).toContain("htmlKpisCatBrasil");
+    expect(bloco).toContain("htmlSeletorCatBrasil");
+    expect(bloco).toContain('htmlNavSecoesTerritorio("brasil")');
+    // Ações imediatamente após a identidade — não depois do seletor/nav.
+    const idIdx = bloco.indexOf("br-hero-identidade");
+    const acoesIdx = bloco.indexOf("htmlAcoesHeroBrasil");
+    const catIdx = bloco.indexOf("htmlSeletorCatBrasil");
+    expect(acoesIdx).toBeGreaterThan(idIdx);
+    expect(catIdx).toBeGreaterThan(acoesIdx);
+  });
+
+  it("pagina-brasil-cat.css permanece isolado (scroll + a11y)", () => {
+    expect(catCss).toContain(".br-cat-pill");
+    expect(catCss).toContain("min-height: 44px");
+    expect(catCss).toContain("overflow-x: auto");
+  });
+});
+
+describe("htmlSubtituloBrasil", () => {
+  it("formato discreto: N municípios · mês de AAAA", () => {
+    const html = htmlSubtituloBrasil("2026-10", 5571);
+    expect(html).toContain("br-hero-meta");
+    expect(html).toContain("5.571 municípios");
+    expect(html).toContain("outubro de 2026");
+    expect(html).not.toContain("Painel nacional");
+    expect(html).not.toContain("SENATRAN");
+  });
+});
+
+describe("seletor compacto de categoria", () => {
+  it("destaque limita pills e select guarda todas as categorias SENATRAN", () => {
+    expect([...CAT_PILLS_DESTAQUE_BRASIL]).toEqual([
+      "TOTAL",
+      "AUTOMOVEL",
+      "MOTOCICLETA",
+      "MOTONETA",
+      "CAMINHONETE",
+      "UTILITARIO",
+    ]);
+    const dest = categoriasDestaqueBrasil(colunas, tipos);
+    expect(dest.map((t) => t.coluna)).toEqual([
+      "TOTAL",
+      "AUTOMOVEL",
+      "MOTOCICLETA",
+      "MOTONETA",
+      "CAMINHONETE",
+      "UTILITARIO",
+    ]);
+    expect(dest.find((t) => t.coluna === "CAMINHAO")).toBeUndefined();
+
+    const html = htmlSeletorCatBrasil(colunas, tipos, "TOTAL");
+    expect(html).toContain("br-cat-barra");
+    expect(html).toContain("data-br-cat-select");
+    expect(html).toContain("Mais categorias");
+    expect(html).toContain('data-br-cat="AUTOMOVEL"');
+    expect(html).toContain('<option value="CAMINHAO"');
+    expect(html).not.toContain('data-br-cat="CAMINHAO"');
+    expect(html).not.toContain("Bonde");
+  });
+
+  it("categoria fora do destaque aparece selected no select", () => {
+    const html = htmlSeletorCatBrasil(colunas, tipos, "CAMINHAO");
+    expect(html).toContain(
+      '<option value="CAMINHAO" data-br-cat-slug="caminhao" selected>',
+    );
+    expect(html).not.toContain("br-cat-pill--ativo");
+  });
+});

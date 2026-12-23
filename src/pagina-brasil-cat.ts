@@ -31,6 +31,19 @@ export const PARAM_CAT_BRASIL = "cat";
 /** Quantidade padrão do ranking “Top UFs”. */
 export const TOP_UFS_BRASIL = 5;
 
+/**
+ * Categorias com pill visível no hero (as demais ficam no `<select>`).
+ * Ordem fixa de destaque; filtrada pelas colunas reais da frota.
+ */
+export const CAT_PILLS_DESTAQUE_BRASIL = [
+  "TOTAL",
+  "AUTOMOVEL",
+  "MOTOCICLETA",
+  "MOTONETA",
+  "CAMINHONETE",
+  "UTILITARIO",
+] as const;
+
 export interface KpisCatBrasil {
   coluna: string;
   rotuloFrota: string;
@@ -249,12 +262,28 @@ export function htmlKpisCatBrasil(k: KpisCatBrasil): string {
     `<div><dt>${esc(k.rotuloFrota)}</dt><dd class="br-cat-num">${esc(formatarInteiro(k.frota))}</dd></div>` +
     `<div><dt>Veículos por 1.000 hab.</dt><dd class="br-cat-num">${esc(taxa)}</dd></div>` +
     `<div><dt>${esc(k.rotuloTerciario)}</dt><dd class="br-cat-num">${esc(k.valorTerciario)}</dd></div>` +
-    `<div><dt>${esc(k.rotuloQuaternario)}</dt><dd>${k.valorQuaternarioHtml}</dd></div>` +
+    `<div><dt>${esc(k.rotuloQuaternario)}</dt><dd class="br-cat-num">${k.valorQuaternarioHtml}</dd></div>` +
     `</dl>`
   );
 }
 
-/** Barra segmentada / pílulas de categoria (`role="tablist"`). */
+/** Pills em destaque presentes na frota (máx. 6), na ordem canônica de destaque. */
+export function categoriasDestaqueBrasil(
+  frotaColunas: readonly string[],
+  tipos: readonly Tipo[],
+): Tipo[] {
+  const porColuna = new Map(
+    categoriasFrotaBrasil(frotaColunas, tipos).map((t) => [t.coluna, t]),
+  );
+  const pills: Tipo[] = [];
+  for (const col of CAT_PILLS_DESTAQUE_BRASIL) {
+    const t = porColuna.get(col);
+    if (t) pills.push(t);
+  }
+  return pills;
+}
+
+/** Barra compacta: pills das categorias comuns + `<select>` com todas (SENATRAN). */
 export function htmlSeletorCatBrasil(
   frotaColunas: readonly string[],
   tipos: readonly Tipo[],
@@ -265,28 +294,53 @@ export function htmlSeletorCatBrasil(
   const lista = cats.some((t) => t.coluna === "TOTAL")
     ? cats
     : [{ coluna: "TOTAL", rotulo: "Total" }, ...cats];
+  const pillsLista = categoriasDestaqueBrasil(frotaColunas, tipos);
+  const temPillAtiva = pillsLista.some((t) => t.coluna === ativo);
 
-  const botoes = lista
+  const botoes = pillsLista
     .map((t) => {
       const on = t.coluna === ativo;
       const slug = slugTipo(t.coluna);
+      // Roving tabindex: foco inicial na ativa, ou na primeira se a ativa
+      // estiver só no <select>.
+      const foco = on || (!temPillAtiva && t === pillsLista[0]) ? "0" : "-1";
       return (
         `<button type="button" class="br-cat-pill${on ? " br-cat-pill--ativo" : ""}" ` +
         `role="tab" id="br-cat-${esc(slug)}" ` +
         `data-br-cat="${esc(t.coluna)}" data-br-cat-slug="${esc(slug)}" ` +
         `aria-pressed="${on ? "true" : "false"}" ` +
         `aria-selected="${on ? "true" : "false"}" ` +
-        `tabindex="${on ? "0" : "-1"}">` +
+        `tabindex="${foco}">` +
         `${esc(t.rotulo)}` +
         `</button>`
       );
     })
     .join("");
 
+  const opcoes = lista
+    .map((t) => {
+      const sel = t.coluna === ativo ? " selected" : "";
+      return (
+        `<option value="${esc(t.coluna)}" data-br-cat-slug="${esc(slugTipo(t.coluna))}"${sel}>` +
+        `${esc(t.rotulo)}` +
+        `</option>`
+      );
+    })
+    .join("");
+
   return (
     `<div class="br-cat" data-br-cat-wrap>` +
-    `<div class="br-cat-seletor" role="tablist" aria-label="Categoria de veículo">` +
+    `<div class="br-cat-barra">` +
+    `<div class="br-cat-seletor" role="tablist" aria-label="Categorias em destaque">` +
     botoes +
+    `</div>` +
+    `<label class="br-cat-mais">` +
+    `<span class="sr-only">Mais categorias</span>` +
+    `<select class="br-cat-mais-select" data-br-cat-select ` +
+    `aria-label="Todas as categorias de veículo">` +
+    opcoes +
+    `</select>` +
+    `</label>` +
     `</div>` +
     `</div>`
   );
@@ -405,9 +459,18 @@ export function ligarSeletorCatBrasil(
   let cartouf: ControleCartogramaUf | null = null;
 
   const seletor = () => raiz.querySelector<HTMLElement>(".br-cat-seletor");
+  const selectCat = () =>
+    raiz.querySelector<HTMLSelectElement>("[data-br-cat-select]");
   const pills = () => [
     ...(seletor()?.querySelectorAll<HTMLButtonElement>("[data-br-cat]") ?? []),
   ];
+
+  const marcarOverflowSeletor = () => {
+    const el = seletor();
+    if (!el) return;
+    const overflow = el.scrollWidth > el.clientWidth + 1;
+    el.classList.toggle("br-cat-seletor--overflow", overflow);
+  };
 
   const ligarCartograma = () => {
     cartouf?.destruir();
@@ -426,14 +489,21 @@ export function ligarSeletorCatBrasil(
   };
 
   const pintarSeletor = () => {
-    for (const btn of pills()) {
+    const lista = pills();
+    const temPillAtiva = lista.some(
+      (b) => b.getAttribute("data-br-cat") === atual,
+    );
+    for (const [i, btn] of lista.entries()) {
       const col = btn.getAttribute("data-br-cat") ?? "";
       const on = col === atual;
       btn.classList.toggle("br-cat-pill--ativo", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
       btn.setAttribute("aria-selected", on ? "true" : "false");
-      btn.tabIndex = on ? 0 : -1;
+      btn.tabIndex = on || (!temPillAtiva && i === 0) ? 0 : -1;
     }
+    const sel = selectCat();
+    if (sel && sel.value !== atual) sel.value = atual;
+    marcarOverflowSeletor();
   };
 
   const redesenharPainel = () => {
@@ -493,15 +563,22 @@ export function ligarSeletorCatBrasil(
 
   const onClick = (ev: Event) => {
     const t = ev.target as Element | null;
-    const btn = t?.closest?.("[data-br-cat]") as HTMLButtonElement | null;
+    const btn = t?.closest?.("button[data-br-cat]") as HTMLButtonElement | null;
     if (!btn || !raiz.contains(btn)) return;
     const col = btn.getAttribute("data-br-cat") ?? "TOTAL";
     setColuna(col);
   };
 
+  const onChangeSelect = (ev: Event) => {
+    const t = ev.target as Element | null;
+    if (!t?.matches?.("[data-br-cat-select]")) return;
+    const sel = t as HTMLSelectElement;
+    setColuna(sel.value || "TOTAL");
+  };
+
   const onKey = (ev: KeyboardEvent) => {
     const t = ev.target as HTMLElement | null;
-    if (!t?.matches?.("[data-br-cat]")) return;
+    if (!t?.matches?.("button[data-br-cat]")) return;
     const lista = pills();
     if (!lista.length) return;
     const i = lista.indexOf(t as HTMLButtonElement);
@@ -519,8 +596,14 @@ export function ligarSeletorCatBrasil(
     lista[prox]?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
 
+  const onResize = () => marcarOverflowSeletor();
+
   raiz.addEventListener("click", onClick);
+  raiz.addEventListener("change", onChangeSelect);
   raiz.addEventListener("keydown", onKey);
+  if (typeof window !== "undefined") {
+    window.addEventListener("resize", onResize, { passive: true });
+  }
   ligarCartograma();
   pintarSeletor();
 
@@ -529,7 +612,11 @@ export function ligarSeletorCatBrasil(
     setColuna,
     destruir: () => {
       raiz.removeEventListener("click", onClick);
+      raiz.removeEventListener("change", onChangeSelect);
       raiz.removeEventListener("keydown", onKey);
+      if (typeof window !== "undefined") {
+        window.removeEventListener("resize", onResize);
+      }
       cartouf?.destruir();
       cartouf = null;
     },
