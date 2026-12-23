@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { lerRota, HASH_SOBRE } from "./rotas";
-import { htmlSobre, rotulosEletricos } from "./pagina-sobre";
+import {
+  GUIA_POR_ONDE_COMECAR,
+  HASH_DUELO_SOBRE,
+  htmlSobre,
+  rotulosEletricos,
+} from "./pagina-sobre";
 import type { Dados } from "./dados";
 import { tituloMunicipio, tituloPagina, TITULO_MAPA } from "./titulos";
 import { botaoCopiarLink, copiarTexto, TEXTO_COPIADO } from "./copiar-link";
@@ -68,7 +73,16 @@ describe("página sobre", () => {
     expect(html).toContain("data-copiar-link");
   });
 
-  it("tem atalhos para destaques, rankings, comparador, exclusivos e pesquisa", () => {
+  it("tem guia Por onde começar e atalhos para as áreas principais", () => {
+    expect(html).toContain("Por onde começar");
+    expect(html).toContain('aria-label="Por onde começar"');
+    expect(html).toContain("Mapa interativo");
+    expect(html).toContain("5.570 municípios");
+    expect(html).toContain("Carros e motos exclusivos");
+    expect(html).toContain("Comparar e Duelo");
+    expect(html).toContain("Favoritos");
+    expect(html).toContain('href="#/favoritos"');
+    expect(html).toContain(`href="${HASH_DUELO_SOBRE}"`);
     expect(html).toContain('href="#/destaques"');
     expect(html).toContain('href="#/ranking"');
     expect(html).toContain('href="#/ranking/municipios"');
@@ -80,7 +94,6 @@ describe("página sobre", () => {
     expect(html).toContain('href="#/exclusivos"');
     expect(html).toContain('href="#/pesquisa"');
     expect(html).toContain("Exclusivos");
-    expect(html).toContain("Explorar o site");
     expect(html).toContain("Pesquisa avançada");
     expect(html).toContain("Busca global");
     expect(html).toContain("<kbd>Ctrl</kbd>+<kbd>K</kbd>");
@@ -100,6 +113,41 @@ describe("página sobre", () => {
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>x</kbd>");
     expect(html).toContain("<kbd>v</kbd>");
+  });
+
+  it("cartões do guia apontam para rotas válidas do roteador", () => {
+    const paginaEsperada: Record<string, string> = {
+      "#/": "mapa",
+      "#/pesquisa": "pesquisa",
+      "#/exclusivos": "exclusivos",
+      "#/comparar": "comparar",
+      [HASH_DUELO_SOBRE]: "comparar",
+      "#/ranking/estados": "ranking-estados",
+      "#/favoritos": "favoritos",
+    };
+    expect(GUIA_POR_ONDE_COMECAR).toHaveLength(6);
+    for (const cartao of GUIA_POR_ONDE_COMECAR) {
+      const rotas = [cartao.href, ...(cartao.rotasExtras ?? [])];
+      for (const href of rotas) {
+        expect(paginaEsperada[href], href).toBeDefined();
+        expect(lerRota(href).pagina).toBe(paginaEsperada[href]);
+      }
+      expect(html).toContain(`href="${cartao.href}"`);
+      expect(html).toContain(cartao.titulo);
+      expect(html).toContain(cartao.desc);
+    }
+    expect(HASH_DUELO_SOBRE).toBe("#/comparar/modelos");
+    expect(lerRota("#/duelo").pagina).toBe("mapa");
+  });
+
+  it("mantém a nota metodológica SENATRAN/IBGE, privacidade e GPL-3.0", () => {
+    expect(html).toContain("SENATRAN");
+    expect(html).toContain("IBGE");
+    expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
+    expect(html).toContain("sem inventar a interseção entre dimensões");
+    expect(html).toContain("100% no navegador");
+    expect(html).toContain("sem rastreadores");
+    expect(html).toContain("GPL-3.0");
   });
 
   it("explica planilhas separadas da SENATRAN e metadados reais", () => {

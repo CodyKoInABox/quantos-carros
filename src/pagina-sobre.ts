@@ -13,66 +13,73 @@ import {
   HASH_BRASIL,
   HASH_DESTAQUES,
   HASH_EXCLUSIVOS,
+  HASH_FAVORITOS,
   HASH_PESQUISA,
   hashRanking,
 } from "./rotas";
 
 export const REPO = "https://github.com/CodyKoInABox/quantos-carros";
 
+/** Hash canônico do Duelo de Modelos (não existe `#/duelo` no roteador). */
+export const HASH_DUELO_SOBRE = "#/comparar/modelos";
+
 /** Seções da navegação rápida (rolagem sem alterar o hash SPA). */
 const SECOES_SOBRE: readonly { id: string; rotulo: string }[] = [
-  { id: "sobre-explorar", rotulo: "Explorar" },
+  { id: "sobre-explorar", rotulo: "Começar" },
   { id: "sobre-fontes", rotulo: "Fontes" },
   { id: "sobre-cuidados", rotulo: "Cuidados" },
   { id: "sobre-privacidade", rotulo: "Privacidade" },
   { id: "sobre-codigo", rotulo: "Código" },
 ];
 
-/** Atalhos principais, escaneáveis, no topo de “Explorar o site”. */
-const ATALHOS_EXPLORAR: readonly {
+/** Cartão do guia visual “Por onde começar”. */
+export interface CartaoGuiaSobre {
   href: string;
   titulo: string;
   desc: string;
   attrs?: string;
-}[] = [
+  /** Rotas extras cobertas pelo cartão (ex.: Duelo), validadas nos testes. */
+  rotasExtras?: readonly string[];
+}
+
+/**
+ * Guia visual escaneável no topo de `#/sobre`.
+ * Cada `href` (e `rotasExtras`) deve ser rota válida de `lerRota`.
+ */
+export const GUIA_POR_ONDE_COMECAR: readonly CartaoGuiaSobre[] = [
   {
     href: "#/",
     titulo: "Mapa interativo",
-    desc: "Frota por município, presets e foco geográfico.",
+    desc: "Explore 5.570 municípios com zoom por região e filtros de veículo.",
     attrs: " data-voltar",
   },
   {
     href: HASH_PESQUISA,
     titulo: "Pesquisa avançada",
-    desc: "Linguagem natural em PT-BR, chips, cartograma e totais oficiais.",
-  },
-  {
-    href: HASH_BRASIL,
-    titulo: "Painel Brasil",
-    desc: "Totais nacionais, regiões, tipos e marcas.",
-  },
-  {
-    href: hashRanking(null),
-    titulo: "Rankings",
-    desc: "Marcas, modelos, municípios e estados.",
+    desc: "Consulte cor, combustível, ano, tipo ou marca/modelo e exporte CSV.",
   },
   {
     href: HASH_EXCLUSIVOS,
-    titulo: "Veículos exclusivos",
-    desc: "Carros e motos separados, cartograma UF e perfil SENATRAN.",
+    titulo: "Carros e motos exclusivos",
+    desc: "Descubra veículos raros no Brasil (carros e motos sempre separados).",
   },
   {
     href: "#/comparar",
-    titulo: "Comparadores",
-    desc: "Cidades, estados, regiões, marcas e modelos.",
+    titulo: "Comparar e Duelo",
+    desc: "Compare cidades, estados, regiões ou coloque modelos frente a frente.",
+    rotasExtras: [HASH_DUELO_SOBRE],
   },
   {
-    href: HASH_DESTAQUES,
-    titulo: "Destaques",
-    desc: "Recordes e curiosidades da frota brasileira.",
+    href: "#/ranking/estados",
+    titulo: "Rankings",
+    desc: "Rankings filtráveis de estados, municípios, marcas e modelos com exportação CSV.",
+  },
+  {
+    href: HASH_FAVORITOS,
+    titulo: "Favoritos",
+    desc: "Salve lugares, marcas e modelos no seu navegador para comparar em 1 clique.",
   },
 ];
-
 interface FonteArquivo {
   arquivo?: string;
   url?: string;
@@ -156,8 +163,8 @@ function htmlNavSecoesSobre(): string {
   );
 }
 
-function htmlAtalhosExplorar(): string {
-  const itens = ATALHOS_EXPLORAR.map(
+function htmlGuiaPorOndeComecar(): string {
+  const itens = GUIA_POR_ONDE_COMECAR.map(
     (a) =>
       `<li class="sobre-atalho">` +
       `<a class="sobre-atalho-link" href="${esc(a.href)}"${a.attrs ?? ""}>` +
@@ -166,7 +173,7 @@ function htmlAtalhosExplorar(): string {
       `</a></li>`,
   ).join("");
   return (
-    `<ul class="sobre-atalhos" aria-label="Como explorar o site">` +
+    `<ul class="sobre-atalhos" aria-label="Por onde começar">` +
     itens +
     `<li class="sobre-atalho sobre-atalho-teclado">` +
     `<span class="sobre-atalho-titulo">Busca global</span>` +
@@ -175,9 +182,7 @@ function htmlAtalhosExplorar(): string {
     `</li>` +
     `</ul>`
   );
-}
-
-/** Liga as pills de seção sem alterar `location.hash`. */
+} /** Liga as pills de seção sem alterar `location.hash`. */
 export function ligarNavSecoesSobre(container: HTMLElement): void {
   const nav = container.querySelector(".mun-nav-secoes");
   if (!nav) return;
@@ -302,9 +307,9 @@ export function htmlSobre(
     "</ul></section>";
 
   const explorar =
-    '<section id="sobre-explorar" class="secao sobre-secao"><h3>Explorar o site</h3>' +
-    '<p class="sobre-lead">Comece por um atalho direto — ou use a busca global com <kbd>Ctrl</kbd>+<kbd>K</kbd>.</p>' +
-    htmlAtalhosExplorar() +
+    '<section id="sobre-explorar" class="secao sobre-secao"><h3>Por onde começar</h3>' +
+    '<p class="sobre-lead">Escolha uma área do site — ou use a busca global com <kbd>Ctrl</kbd>+<kbd>K</kbd>.</p>' +
+    htmlGuiaPorOndeComecar() +
     '<p class="sobre-detalhes-titulo">Detalhes das funcionalidades</p>' +
     "<p>Além do " +
     '<a href="' +
@@ -323,13 +328,19 @@ export function htmlSobre(
     hashRanking(null) +
     '">rankings</a> (marcas e modelos, ' +
     '<a href="#/ranking/municipios">municípios</a> e ' +
-    '<a href="#/ranking/estados">estados</a>) e o ' +
+    '<a href="#/ranking/estados">estados</a>), o ' +
     '<a href="#/comparar">comparador</a> (cidades, ' +
     '<a href="#/comparar/estados">estados</a>, ' +
-    '<a href="#/comparar/regioes">regiões</a>, marcas e modelos) e as ' +
+    '<a href="#/comparar/regioes">regiões</a>, marcas e modelos) e o ' +
+    '<a href="' +
+    HASH_DUELO_SOBRE +
+    '">Duelo de Modelos</a>, as ' +
     '<a href="' +
     HASH_EXCLUSIVOS +
-    '">marcas exclusivas e superesportivos</a> (carros e motos em abas separadas, filtros sincronizados na URL, cartograma de 27 UFs e perfil local SENATRAN). ' +
+    '">marcas exclusivas e superesportivos</a> (carros e motos em abas separadas, filtros sincronizados na URL, cartograma de 27 UFs e perfil local SENATRAN) e a página ' +
+    '<a href="' +
+    HASH_FAVORITOS +
+    '">Favoritos</a> (#/favoritos) para gerenciar os itens salvos no navegador. ' +
     "A Pesquisa avançada (#/pesquisa) aceita linguagem natural em PT-BR com autocomplete e chips removíveis, compara 2 locais, mostra cartograma das 27 UFs e o atalho Ver no mapa — sempre com totais oficiais por planilha, sem cruzamentos inventados. " +
     'No mapa, presets rápidos (Frota total, Carros / 1.000 hab., Motos (% da frota), Caminhonetes (% da frota), Caminhões (% da frota), Ônibus (% da frota), Crescimento 2013→2026, Elétricos e híbridos, Diesel (% da frota), Alta potência (200+ cv), > 500 cv (%), 301–500 cv (%), 151–200 cv (%), 126–150 cv (%), 101–125 cv (%), 76–100 cv (%), 51–75 cv (%), 21–50 cv (%), Até 20 cv (%), Flex (%), Gasolina (%), Etanol (%), GNV (%), Financiados (%), Coleção (%), Roubo/furto (%), Sem restrição (%), Judicial (%), Benefício tributário (%), Leasing (%), Administrativa (%), Reserva de domínio (%), Penhor (%), Baixa alienação judicial (%), Brancos (%), Pretos (%), Prata (%), Vermelhos (%), Cinza (%), Azuis (%), Verdes (%), Amarelos (%), Marrons (%), Laranjas (%), Beges (%), Dourados (%), Roxos (%), Rosas (%), Grená (%), Fantasia (%), Carga (%), Mistos (%), Tração (%), Especiais (%), Corrida (%), Passageiros (%), 5+ eixos (%), 4 eixos (%), 3 eixos (%), 2 eixos (%), 1 eixo (%), Híbrido gasolina/elétrico (%), Híbrido flex (%), Híbrido plug-in (%), Flex + GNV (%), Gasolina + GNV (%), Híbrido (%), Híbrido diesel/elétrico (%), Álcool + GNV (%), Elétrico fonte externa (%), Elétrico fonte interna (%), Gasolina / gás natural (%), Gás metano (%), Álcool / gás natural (%), Diesel + GNV (%), Gasogênio (%), GNL (%), Diesel / gás natural (%), Célula de combustível (%), Etanol / elétrico (%), Híbrido + GNV (%) — 81 no total, validados contra dim/meta.json; pílulas de grupo com contagem — Todos (81), Geral (7), Combustível (26), Cor (16), Espécie (7), Restrição (10), Potência (10) e Eixos (5) —, busca em tempo real sem diferenciar acentos nem maiúsculas (atalho <kbd>f</kbd> no mapa; <kbd>Esc</kbd> limpa ou tira o foco), contador "N de 81" e estado vazio com Limpar filtro, e botão Aleatório, que sorteia entre os presets visíveis sem repetir o atual (também pelo atalho <kbd>s</kbd>) e a métrica % da frota por tipo; ao focar um lugar, o banner mostra um resumo da frota; o atalho Ver ranking abre o Ranking de municípios preservando tipo, métrica, crescimento/elétricos e foco geográfico; o botão Cidade aleatória sorteia um município (atalho <kbd>a</kbd>); no cartão do município selecionado há também Copiar resumo. ' +
     "Rankings de municípios e estados têm presets rápidos (Maior frota, Carros / 1.000 hab., Motos (% da frota), Caminhões (% da frota), Crescimento 2013–2026, Elétricos e híbridos), preservando região/UF/porte nos municípios e a região nos estados, além de % de motocicletas na frota e filtro por Tipo de veículo (SENATRAN: total, por 1.000 hab. ou % da frota), com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas; ?ord= na URL, preservando ?q=), busca que preserva a posição oficial no ranking, mini-barras proporcionais ao líder, Comparar top 2/3 (acompanhando filtro e ordenação aria-sort), Cidade aleatória e Sortear duelo no ranking de municípios, Copiar resumo, Ver no mapa e uma faixa de resumo agregado do recorte (população, frota, taxa por 1.000 hab. e % da frota do Brasil); no ranking de estados, Estado aleatório (respeitando o filtro ativo), Sortear duelo e filtro instantâneo por estado/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; slug da busca no arquivo; botão desabilitado com 0 linhas; preserva a posição real no ranking); o ranking explorável de marcas e modelos também tem presets (Marcas mais comuns, Modelos mais comuns, mais novos, mais antigos, mais importados e mais espalhados; em UF só os 2 por quantidade), ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas; ?ord= na URL, preservando ?q= e ?com_modelo=1), Comparar top 2/3 (acompanhando filtro e ordenação; em modelos nunca inclui &quot;Sem modelo informado&quot;), Copiar resumo, filtro Só carros exclusivos / Só motos exclusivas (?exclusivas=1 para carros, legado; ?exclusivas=motos; refletido em resumo, CSV, cartão PNG e Comparar top 2/3, sem misturar os dois), na aba Modelos Ignorar &quot;Sem modelo informado&quot; (?com_modelo=1, desligado por padrão; refletido em lista, resumo, CSV, cartão PNG e Comparar top 2/3), filtro instantâneo por nome (type=&quot;search&quot;, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; slug da busca no arquivo; botão desabilitado com 0 linhas; posição mantida no ranking completo), Marca aleatória (aba marcas) / Modelo aleatório (aba modelos; sempre exclui &quot;Sem modelo informado&quot;), Sortear duelo (2 itens distintos do recorte; em modelos nunca inclui &quot;Sem modelo informado&quot;) e resumo agregado (itens, veículos, % da frota e, no Brasil com detalhes, idade média e % de importados); em municípios dá para filtrar por região, porte, filtro instantâneo por município/UF (?q= via replaceState; preserva a posição real) e Só favoritas, com estrela compacta (soIcone) ao lado de cada cidade. " +
@@ -346,12 +357,16 @@ export function htmlSobre(
     "Atalhos: <kbd>/</kbd> busca, <kbd>Ctrl</kbd>+<kbd>K</kbd> (ou <kbd>⌘</kbd>+<kbd>K</kbd>) busca global, <kbd>f</kbd> filtro da página (no mapa, busca dos presets rápidos), <kbd>Esc</kbd> limpa o filtro de tabela (ou tira o foco se já estiver vazio) e fecha ajuda/busca/painéis, <kbd>?</kbd> ajuda, <kbd>a</kbd> cidade aleatória no mapa, <kbd>t</kbd> tema, <kbd>l</kbd> copiar link, <kbd>r</kbd> copiar resumo, <kbd>c</kbd> baixar CSV, <kbd>p</kbd> baixar cartão PNG, <kbd>i</kbd> Inverter ordem, <kbd>s</kbd> Sortear duelo (nos 5 comparadores e em #/exclusivos) ou, no mapa, Aleatório dos presets rápidos, <kbd>m</kbd> Alternar Ignorar &quot;Sem modelo informado&quot; (cede a <kbd>g</kbd> <kbd>m</kbd> Mapa), <kbd>v</kbd> favoritar ou desfavoritar a cidade atual (#/municipio/&lt;ibge&gt; ou seleção do mapa) e <kbd>g</kbd> + tecla (mapa, Brasil, ranking de marcas e modelos, ranking de municípios, ranking de estados, comparador, destaques, exclusivos com <kbd>g</kbd> <kbd>x</kbd>, sobre).</p></section>";
 
   const privacidade =
-    '<section id="sobre-privacidade" class="secao sobre-secao"><h3>Privacidade</h3><ul class="sobre-lista">' +
+    '<section id="sobre-privacidade" class="secao sobre-secao"><h3>Privacidade</h3>' +
+    '<p class="sobre-lead">Tudo roda 100% no navegador, sem rastreadores, sem cookies de terceiros e sem enviar seus dados a um servidor nosso.</p>' +
+    '<ul class="sobre-lista">' +
     "<li><strong>Minha cidade:</strong> a geolocalização roda 100% no navegador e só sob o seu clique (Mapa, Busca Global e Pesquisa). O site usa as coordenadas para achar o município mais próximo pelos centróides da malha já carregada (Haversine, sem API externa) e não as envia a nenhum servidor.</li>" +
-    "<li><strong>Recentes e Favoritas:</strong> as buscas recentes (<code>qc-busca-recentes</code>) e até 20 favoritos tipados — municípios, estados, regiões, marcas, modelos e consultas de <code>#/pesquisa</code> — (<code>qc-favoritos</code>) ficam 100% no <code>localStorage</code> do navegador, junto com o tema (<code>qc-tema</code>). Como a geolocalização de Minha cidade, nada disso sai do aparelho.</li>" +
+    "<li><strong>Recentes e Favoritos:</strong> as buscas recentes (<code>qc-busca-recentes</code>) e até 20 favoritos tipados — municípios, estados, regiões, marcas, modelos e consultas de <code>#/pesquisa</code> — (<code>qc-favoritos</code>), gerenciáveis em " +
+    '<a href="' +
+    HASH_FAVORITOS +
+    '">#/favoritos</a>, ficam 100% no <code>localStorage</code> do navegador, junto com o tema (<code>qc-tema</code>). Como a geolocalização de Minha cidade, nada disso sai do aparelho.</li>' +
     "<li><strong>Fotos de modelos:</strong> quando um modelo não está no catálogo local, a página consulta o Wikidata e o Wikimedia Commons direto do seu navegador. Não há backend nem rastreamento nessa busca; o resultado (ou a ausência de foto) fica só no seu aparelho por alguns dias.</li>" +
     "</ul></section>";
-
   const codigo =
     '<section id="sobre-codigo" class="secao sobre-secao"><h3>Código aberto</h3><p>O código do site e todo o processamento dos dados são abertos, sob licença ' +
     link(REPO + "/blob/main/LICENSE", "GPL-3.0") +

@@ -7169,26 +7169,35 @@ html[data-tema="escuro"] .btn-favorito[aria-pressed="true"]:hover {
 
 .sobre-atalhos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  grid-template-columns: 1fr;
   gap: 0.65rem;
   margin: 0 0 0.35rem;
   padding: 0;
   list-style: none;
+  min-width: 0;
+}
+
+.sobre-atalho {
+  min-width: 0;
 }
 
 .sobre-atalho-link,
 .sobre-atalho-teclado {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  justify-content: center;
+  gap: 0.25rem;
   min-height: 44px;
-  padding: 0.7rem 0.85rem;
+  min-width: 0;
+  width: 100%;
+  padding: 0.75rem 0.85rem;
   box-sizing: border-box;
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-md);
   background: var(--cor-superficie);
   color: inherit;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .sobre-atalho-link:hover {
@@ -7205,6 +7214,7 @@ html[data-tema="escuro"] .btn-favorito[aria-pressed="true"]:hover {
   color: var(--cor-link);
   font-size: 0.95rem;
   font-weight: 650;
+  line-height: 1.3;
 }
 
 .sobre-atalho-link:hover .sobre-atalho-titulo {
@@ -7237,9 +7247,15 @@ html[data-tema="escuro"] .btn-favorito[aria-pressed="true"]:hover {
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 768px) {
+@media (min-width: 640px) {
   .sobre-atalhos {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .sobre-atalhos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -13007,6 +13023,31 @@ input:disabled {
   .busca-global-acao-geo,
   .busca-global-minha-cidade {
     display: none !important;
+  }
+
+  /* Guia “Por onde começar” em #/sobre: grade linear e sem hover no papel. */
+  .sobre-atalhos {
+    display: block;
+    gap: 0;
+  }
+
+  .sobre-atalho + .sobre-atalho {
+    margin-top: 0.45rem;
+  }
+
+  .sobre-atalho-link,
+  .sobre-atalho-teclado {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none;
+    background: transparent;
+    border-color: #d0d7de;
+  }
+
+  .sobre-atalho-link:hover,
+  .sobre-atalho-link:hover .sobre-atalho-titulo {
+    background: transparent;
+    color: var(--cor-link);
   }
 
   .cmp-placar {
