@@ -186,6 +186,49 @@ html[data-tema="escuro"] .exc-migalhas a:hover {
   margin-top: 0.65rem;
 }
 
+/*
+ * Tabela de marcas: em ~1280px a coluna Cidades cortava na borda direita.
+ * Compacta padding e a barra; País pode quebrar linha (sem table-layout
+ * fixed, que esmagava texto longo). Carros e motos seguem separados.
+ */
+@media (min-width: 1000px) {
+  .exc-tabela-marcas th,
+  .exc-tabela-marcas td {
+    padding: 0.28rem 0.36rem;
+  }
+
+  .exc-tabela-marcas thead th {
+    padding: 0.28rem 0.32rem;
+  }
+
+  .exc-tabela-marcas tbody th,
+  .exc-tabela-marcas td[data-rotulo="País"] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+
+  .exc-tabela-marcas td[data-rotulo="País"] {
+    max-width: 10.5rem;
+  }
+
+  .exc-tabela-marcas th.num,
+  .exc-tabela-marcas td.num {
+    padding-inline: 0.22rem 0.3rem;
+  }
+
+  .exc-tabela-marcas .barra-celula {
+    width: 12%;
+    min-width: 3rem;
+    max-width: 5.5rem;
+    padding-inline: 0.22rem 0.3rem;
+  }
+
+  .exc-tabela-marcas .barra {
+    height: 0.55rem;
+  }
+}
+
 .exc-barra-secundaria + [data-exc-corpo] > .nota {
   margin-top: 0.15rem;
   margin-bottom: 0.35rem;
