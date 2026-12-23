@@ -5,8 +5,10 @@
  * Reutiliza o estilo, a acessibilidade e o fallback de cópia de `copiar-link.ts`.
  */
 
+import "./acoes-dados-moderno.css";
 import { hashComparar } from "./comparar";
 import {
+  TEMPO_AVISO_MS,
   copiarTexto,
   elementoAcionavelPorAtalho,
   elementoVisivel,
@@ -16,15 +18,52 @@ import {
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { hashMunicipio } from "./rotas";
 
-export { TEXTO_FALHOU };
+export { TEXTO_FALHOU, TEMPO_AVISO_MS };
 export const TEXTO_RESUMO_COPIADO = "Resumo copiado!";
+export const TITLE_COPIAR_RESUMO =
+  "Copiar um resumo em texto para colar no WhatsApp, X ou Slack";
+export const ATTR_FEEDBACK_OK = "data-ok";
+export const ATTR_FEEDBACK_ERRO = "data-erro";
+
+const temporizadoresEstado = new WeakMap<
+  Element,
+  ReturnType<typeof setTimeout>
+>();
+
+/**
+ * Estado visual temporário (`data-ok` / `data-erro`) + aviso aria-live.
+ * Não move nem prende o foco; limpa sozinho após `TEMPO_AVISO_MS`.
+ */
+export function mostrarFeedbackAcao(
+  botao: Element,
+  ok: boolean,
+  mensagem: string,
+): void {
+  botao.removeAttribute(ATTR_FEEDBACK_OK);
+  botao.removeAttribute(ATTR_FEEDBACK_ERRO);
+  botao.setAttribute(ok ? ATTR_FEEDBACK_OK : ATTR_FEEDBACK_ERRO, "");
+  mostrarAviso(botao, mensagem);
+  const anterior = temporizadoresEstado.get(botao);
+  if (anterior) clearTimeout(anterior);
+  temporizadoresEstado.set(
+    botao,
+    setTimeout(() => {
+      botao.removeAttribute(ATTR_FEEDBACK_OK);
+      botao.removeAttribute(ATTR_FEEDBACK_ERRO);
+      temporizadoresEstado.delete(botao);
+    }, TEMPO_AVISO_MS),
+  );
+}
 
 /** HTML do botão e do aviso (lido por leitores de tela via aria-live). */
 export function botaoCopiarResumo(): string {
   return (
     '<span class="copiar-link-area">' +
-    '<button type="button" class="copiar-link" data-copiar-resumo title="Copiar um resumo em texto para colar no WhatsApp, X ou Slack">Copiar resumo</button>' +
-    '<span class="copiar-link-status" data-copiar-status role="status" aria-live="polite"></span>' +
+    `<button type="button" class="copiar-link" data-copiar-resumo ` +
+    `aria-label="${TITLE_COPIAR_RESUMO}" title="${TITLE_COPIAR_RESUMO}">` +
+    "Copiar resumo</button>" +
+    '<span class="copiar-link-status" data-copiar-status role="status" ' +
+    'aria-live="polite" aria-atomic="true"></span>' +
     "</span>"
   );
 }
@@ -41,7 +80,7 @@ export function conectarCopiarResumo(
   if (!botao) return;
   botao.addEventListener("click", () => {
     void copiarTexto(montarTexto()).then((ok) =>
-      mostrarAviso(botao, ok ? TEXTO_RESUMO_COPIADO : TEXTO_FALHOU),
+      mostrarFeedbackAcao(botao, ok, ok ? TEXTO_RESUMO_COPIADO : TEXTO_FALHOU),
     );
   });
 }

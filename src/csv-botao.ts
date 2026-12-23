@@ -5,8 +5,10 @@
  * página os usa).
  */
 
+import "./acoes-dados-moderno.css";
 import type { Dados } from "./dados";
 import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
+import { TEMPO_AVISO_MS, mostrarAvisoDiscreto } from "./copiar-link";
 import { baixarCsv } from "./csv";
 import {
   csvBrasil,
@@ -90,6 +92,55 @@ import type { ExtrasRanking } from "./ranking-municipios";
 const TOP = 10;
 /** Top de municípios nas páginas de marca/modelo (igual à tabela da página). */
 const TOP_MUNICIPIOS_MM = 15;
+
+export const TEXTO_CSV_EXPORTADO = "CSV baixado";
+export const TEXTO_CSV_INDISPONIVEL = "CSV indisponível nesta página";
+export const ATTR_CSV_OK = "data-ok";
+export const ATTR_CSV_ERRO = "data-erro";
+
+const temporizadoresCsv = new WeakMap<Element, ReturnType<typeof setTimeout>>();
+
+/**
+ * Botão CSV em andamento: o handler global desabilita o alvo no clique
+ * antes do import dinâmico deste módulo.
+ */
+export function botaoCsvAtivo(doc: Document = document): HTMLElement | null {
+  const ativo = doc.activeElement as HTMLElement | null;
+  if (
+    ativo &&
+    typeof ativo.matches === "function" &&
+    ativo.matches("[data-baixar-csv]")
+  )
+    return ativo;
+  return doc.querySelector<HTMLElement>("[data-baixar-csv][disabled]");
+}
+
+/**
+ * Estado visual temporário no botão. Em falha, anuncia via live region
+ * discreta (sucesso já tem toast de `baixarCsv`). Não move o foco.
+ */
+export function mostrarFeedbackCsv(
+  botao: Element | null,
+  ok: boolean,
+  doc: Document = document,
+): void {
+  if (botao) {
+    botao.removeAttribute(ATTR_CSV_OK);
+    botao.removeAttribute(ATTR_CSV_ERRO);
+    botao.setAttribute(ok ? ATTR_CSV_OK : ATTR_CSV_ERRO, "");
+    const anterior = temporizadoresCsv.get(botao);
+    if (anterior) clearTimeout(anterior);
+    temporizadoresCsv.set(
+      botao,
+      setTimeout(() => {
+        botao.removeAttribute(ATTR_CSV_OK);
+        botao.removeAttribute(ATTR_CSV_ERRO);
+        temporizadoresCsv.delete(botao);
+      }, TEMPO_AVISO_MS),
+    );
+  }
+  if (!ok) mostrarAvisoDiscreto(TEXTO_CSV_INDISPONIVEL, doc);
+}
 
 /** Lê a ordenação ativa da tabela Modelos da marca (aria-sort); senão, padrão. */
 function lerOrdemModelosMarcaDoDom(): EstadoOrdemModelosMM {
@@ -236,6 +287,22 @@ async function extrasDestaquesCsv(
 export async function baixarCsvDaPagina(
   dados: Dados,
   hash: string = window.location.hash,
+): Promise<boolean> {
+  const botao = botaoCsvAtivo();
+  try {
+    const ok = await montarEBaixarCsvDaPagina(dados, hash);
+    mostrarFeedbackCsv(botao, ok);
+    return ok;
+  } catch (erro) {
+    mostrarFeedbackCsv(botao, false);
+    throw erro;
+  }
+}
+
+/** Núcleo: monta o CSV e dispara o download (sem feedback de UI). */
+async function montarEBaixarCsvDaPagina(
+  dados: Dados,
+  hash: string,
 ): Promise<boolean> {
   if (ehRotaDestaques(hash)) {
     const filtro = lerFiltroDestaques(hash);

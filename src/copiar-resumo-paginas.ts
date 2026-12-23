@@ -4,6 +4,7 @@
  * inicial; o mapa usa só copiar-resumo.ts.
  */
 
+import "./acoes-dados-moderno.css";
 import { SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 
