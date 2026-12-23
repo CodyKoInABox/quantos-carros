@@ -125,6 +125,10 @@ import type {
   ValorSerie,
   VisaoEvolucao,
 } from "./historico";
+import {
+  htmlTooltipEvolucao,
+  ligarInteracaoGrafico,
+} from "./grafico-interativo";
 import { marcasEixo } from "./municipio-historico";
 import { carregarIndice } from "./mm";
 import type { IndiceMM } from "./mm";
@@ -695,7 +699,7 @@ function svgEvolucao(
     pts
       .map(
         (p) =>
-          `<circle class="cmp-ponto" cx="${x(p.k).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" fill="${COR_BRASIL}"/>`,
+          `<circle class="cmp-ponto" data-k="${p.k}" cx="${x(p.k).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" fill="${COR_BRASIL}"/>`,
       )
       .join("");
   const larg = n > 1 ? (L - esq - dir) / (n - 1) : L;
@@ -747,7 +751,7 @@ function montarEvolucao(
           )
           .join("") +
         `</select></label></div>` +
-        `<div class="ev-grafico"><div class="ev-dica" role="status" hidden></div></div>` +
+        `<div class="ev-grafico"><div class="ev-dica" role="status" aria-live="polite" hidden></div></div>` +
         `<dl class="resumo resumo-evolucao br-crescimento"></dl>` +
         `<p class="nota">Frota registrada em dezembro de cada ano, de 2013 a 2025, e no mês mais recente. "Últimos 12 meses" mostra os recortes mensais disponíveis. O eixo vertical começa abaixo do menor valor. Fonte: SENATRAN.</p>`
       : `<p>Sem série histórica para o Brasil.</p>`) +
@@ -758,42 +762,25 @@ function montarEvolucao(
   const area = el.querySelector<HTMLElement>(".ev-grafico")!;
   const dica = el.querySelector<HTMLElement>(".ev-dica")!;
   let indices: number[] = [];
-  let ativo = -1;
   const serie = () => series[g.coluna] ?? [];
-
-  const esconder = () => {
-    dica.hidden = true;
-    ativo = -1;
-    area.querySelector(".ev-guia")?.setAttribute("hidden", "");
-  };
-  const mostrar = (k: number) => {
-    const alvo = area.querySelector<SVGRectElement>(`rect[data-k="${k}"]`);
-    if (!alvo) return;
-    ativo = k;
-    const idx = indices[k]!;
-    const v = serie()[idx] ?? null;
-    const ant = k > 0 ? (serie()[indices[k - 1]!] ?? null) : null;
-    const variacao =
-      v !== null && ant !== null && ant > 0 ? ((v - ant) / ant) * 100 : null;
-    dica.innerHTML =
-      `<strong>${esc(mesCurto(meta.meses[idx]!))}</strong><br>` +
-      (v === null ? "sem dados" : `${formatarInteiro(v)} veículos`) +
-      (variacao === null
-        ? ""
-        : `<br>${esc(formatarVariacaoPct(variacao))} desde o ponto anterior`);
-    dica.hidden = false;
-    const guia = area.querySelector<SVGLineElement>(".ev-guia")!;
-    const cx =
-      Number(alvo.getAttribute("x")) + Number(alvo.getAttribute("width")) / 2;
-    guia.setAttribute("x1", cx.toFixed(1));
-    guia.setAttribute("x2", cx.toFixed(1));
-    guia.removeAttribute("hidden");
-    const svg = area.querySelector("svg")!;
-    const escala =
-      svg.getBoundingClientRect().width / (svg.viewBox.baseVal.width || 1) || 1;
-    dica.style.left = `${Math.max(0, Math.min(area.clientWidth - dica.offsetWidth, cx * escala - dica.offsetWidth / 2))}px`;
-    dica.style.top = "4px";
-  };
+  const valoresVisao = () => indices.map((i) => serie()[i] ?? null);
+  const interacao = ligarInteracaoGrafico(area, {
+    dica,
+    totalPontos: () => indices.length,
+    classesSvg: ["ev-svg", "br-svg", "cmp-svg"],
+    conteudo: (k) => {
+      const idx = indices[k]!;
+      return htmlTooltipEvolucao({
+        mes: meta.meses[idx]!,
+        meses: indices.map((i) => meta.meses[i]!),
+        indice: k,
+        mostrarDiferenca: false,
+        series: [
+          { nome: "", valor: serie()[idx] ?? null, serie: valoresVisao() },
+        ],
+      });
+    },
+  });
 
   const desenhar = () => {
     indices = indicesDaVisao(meta.meses, g.visao, meta.recortes);
@@ -802,7 +789,7 @@ function montarEvolucao(
       "afterbegin",
       svgEvolucao(meta.meses, indices, serie(), g, area.clientWidth || 600),
     );
-    esconder();
+    interacao.esconder();
   };
 
   const crescimento = () => {
@@ -849,28 +836,6 @@ function montarEvolucao(
       crescimento();
     },
   );
-  const kDoEvento = (ev: Event): number => {
-    const alvo = (ev.target as Element | null)?.closest?.("[data-k]");
-    return alvo ? Number(alvo.getAttribute("data-k")) : -1;
-  };
-  area.addEventListener("pointermove", (ev) => {
-    const k = kDoEvento(ev);
-    if (k >= 0) mostrar(k);
-  });
-  area.addEventListener("pointerdown", (ev) => {
-    const k = kDoEvento(ev);
-    if (k >= 0) mostrar(k);
-  });
-  area.addEventListener("pointerleave", esconder);
-  area.addEventListener("keydown", (ev) => {
-    if (!(ev.target as Element).classList?.contains("br-svg")) return;
-    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
-      ev.preventDefault();
-      const passo = ev.key === "ArrowLeft" ? -1 : 1;
-      const b = ativo < 0 ? indices.length - 1 : ativo;
-      mostrar(Math.min(indices.length - 1, Math.max(0, b + passo)));
-    } else if (ev.key === "Escape") esconder();
-  });
   desenhar();
   crescimento();
   if (typeof ResizeObserver !== "undefined") {

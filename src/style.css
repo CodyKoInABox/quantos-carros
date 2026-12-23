@@ -3597,9 +3597,16 @@ html[data-tema="escuro"] .busca-estrela {
   stroke: var(--cor-foco);
 }
 
+.cmp-ponto.ativo {
+  stroke: var(--cor-foco);
+  stroke-width: 2.5;
+  paint-order: stroke fill;
+}
+
 .ev-guia {
   stroke: var(--cor-borda-forte);
   stroke-dasharray: 3 3;
+  pointer-events: none;
 }
 
 .ev-alvo {
@@ -3610,14 +3617,26 @@ html[data-tema="escuro"] .busca-estrela {
   position: absolute;
   z-index: 2;
   pointer-events: none;
+  max-width: min(18rem, calc(100% - 8px));
   background: var(--cor-fundo);
-  border: 1px solid var(--cor-borda);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda-forte);
   border-radius: 6px;
   box-shadow: 0 2px 8px var(--cor-sombra);
   padding: 0.35rem 0.55rem;
   font-size: 0.82rem;
   line-height: 1.35;
-  white-space: nowrap;
+  white-space: normal;
+  transition:
+    opacity 0.12s ease,
+    left 0.08s ease,
+    top 0.08s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-dica {
+    transition: none;
+  }
 }
 
 .resumo-evolucao {
@@ -8686,6 +8705,7 @@ input:disabled {
   .ev-controles,
   .br-ordem-seletor,
   .ev-dica,
+  .ev-guia,
   .dica,
   .info,
   .foco-mapa,

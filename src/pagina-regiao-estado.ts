@@ -162,6 +162,10 @@ import type {
   ValorSerie,
   VisaoEvolucao,
 } from "./historico";
+import {
+  htmlTooltipEvolucao,
+  ligarInteracaoGrafico,
+} from "./grafico-interativo";
 import { marcasEixo } from "./municipio-historico";
 import {
   exclusivosDoLugar,
@@ -1645,7 +1649,7 @@ function svgEvolucao(
         pts
           .map(
             (p) =>
-              `<circle class="cmp-ponto" cx="${x(p.k).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" fill="${cor}"/>`,
+              `<circle class="cmp-ponto" data-k="${p.k}" cx="${x(p.k).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="2.6" fill="${cor}"/>`,
           )
           .join("")
       );
@@ -1716,7 +1720,7 @@ function montarEvolucao(
         `<label><input type="radio" name="lug-modo" value="indice" checked /> Índice (início = 100)</label>` +
         `</fieldset></div>` +
         `<ul class="cmp-legenda"><li>${amostraLinha(COR_LUGAR, false)} ${esc(nomeLugar)}</li><li>${amostraLinha(COR_BRASIL, true)} Brasil</li></ul>` +
-        `<div class="ev-grafico"><div class="ev-dica" role="status" hidden></div></div>` +
+        `<div class="ev-grafico"><div class="ev-dica" role="status" aria-live="polite" hidden></div></div>` +
         `<p class="lug-cresc-titulo"></p><dl class="resumo resumo-evolucao lug-crescimento"></dl>` +
         `<p class="nota">Frota registrada em dezembro de cada ano, de 2013 a 2025, e no mês mais recente. O índice (início = 100) facilita comparar com o Brasil. Fonte: SENATRAN.</p>`
       : `<p>Sem série histórica para este lugar.</p>`) +
@@ -1727,7 +1731,6 @@ function montarEvolucao(
   const area = el.querySelector<HTMLElement>(".ev-grafico")!;
   const dica = el.querySelector<HTMLElement>(".ev-dica")!;
   let indices: number[] = [];
-  let ativo = -1;
   const series = (): SerieLinha[] => [
     {
       nome: nomeLugar,
@@ -1742,45 +1745,34 @@ function montarEvolucao(
       valores: serieBr[g.coluna] ?? [],
     },
   ];
-
-  const esconder = () => {
-    dica.hidden = true;
-    ativo = -1;
-    area.querySelector(".ev-guia")?.setAttribute("hidden", "");
-  };
-  const mostrar = (k: number) => {
-    const alvo = area.querySelector<SVGRectElement>(`rect[data-k="${k}"]`);
-    if (!alvo || !indices[k]) {
-      if (!alvo) return;
-    }
-    if (!alvo) return;
-    ativo = k;
-    const idx = indices[k]!;
-    const linhas = [`<strong>${esc(mesCurto(meta.meses[idx]!))}</strong>`];
-    for (const s of series()) {
-      const v = s.valores[idx] ?? null;
-      const ind = indiceBase100(s.valores)[idx];
-      linhas.push(
-        `${amostraLinha(s.cor, s.tracejada)} ${esc(s.nome)}: ` +
-          (v === null
-            ? "sem dados"
-            : `${formatarInteiro(v)}${ind === null || ind === undefined ? "" : ` (índice ${umaCasa.format(ind)})`}`),
-      );
-    }
-    dica.innerHTML = linhas.join("<br>");
-    dica.hidden = false;
-    const guia = area.querySelector<SVGLineElement>(".ev-guia")!;
-    const cx =
-      Number(alvo.getAttribute("x")) + Number(alvo.getAttribute("width")) / 2;
-    guia.setAttribute("x1", cx.toFixed(1));
-    guia.setAttribute("x2", cx.toFixed(1));
-    guia.removeAttribute("hidden");
-    const escala =
-      area.querySelector("svg")!.getBoundingClientRect().width /
-        (area.querySelector("svg")!.viewBox.baseVal.width || 1) || 1;
-    dica.style.left = `${Math.max(0, Math.min(area.clientWidth - dica.offsetWidth, cx * escala - dica.offsetWidth / 2))}px`;
-    dica.style.top = "4px";
-  };
+  const interacao = ligarInteracaoGrafico(area, {
+    dica,
+    totalPontos: () => indices.length,
+    classesSvg: ["ev-svg", "lug-svg", "cmp-svg"],
+    conteudo: (k) => {
+      const idx = indices[k]!;
+      const ss = series();
+      return htmlTooltipEvolucao({
+        mes: meta.meses[idx]!,
+        meses: indices.map((i) => meta.meses[i]!),
+        indice: k,
+        mostrarDiferenca: true,
+        series: ss.map((s) => {
+          const ind = indiceBase100(s.valores)[idx];
+          return {
+            nome: s.nome,
+            valor: s.valores[idx] ?? null,
+            prefixoHtml: `${amostraLinha(s.cor, s.tracejada)} `,
+            sufixo:
+              ind === null || ind === undefined
+                ? undefined
+                : ` (índice ${umaCasa.format(ind)})`,
+            serie: indices.map((i) => s.valores[i] ?? null),
+          };
+        }),
+      });
+    },
+  });
 
   const desenhar = () => {
     indices = indicesDaVisao(meta.meses, g.visao, meta.recortes);
@@ -1796,7 +1788,7 @@ function montarEvolucao(
         `Evolução da frota de ${nomeLugar} comparada com o Brasil`,
       ),
     );
-    esconder();
+    interacao.esconder();
   };
 
   const crescimento = () => {
@@ -1857,28 +1849,6 @@ function montarEvolucao(
       crescimento();
     },
   );
-  const kDoEvento = (ev: Event): number => {
-    const alvo = (ev.target as Element | null)?.closest?.("[data-k]");
-    return alvo ? Number(alvo.getAttribute("data-k")) : -1;
-  };
-  area.addEventListener("pointermove", (ev) => {
-    const k = kDoEvento(ev);
-    if (k >= 0) mostrar(k);
-  });
-  area.addEventListener("pointerdown", (ev) => {
-    const k = kDoEvento(ev);
-    if (k >= 0) mostrar(k);
-  });
-  area.addEventListener("pointerleave", esconder);
-  area.addEventListener("keydown", (ev) => {
-    if (!(ev.target as Element).classList?.contains("lug-svg")) return;
-    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
-      ev.preventDefault();
-      const passo = ev.key === "ArrowLeft" ? -1 : 1;
-      const b = ativo < 0 ? indices.length - 1 : ativo;
-      mostrar(Math.min(indices.length - 1, Math.max(0, b + passo)));
-    } else if (ev.key === "Escape") esconder();
-  });
   desenhar();
   crescimento();
   if (typeof ResizeObserver !== "undefined") {
