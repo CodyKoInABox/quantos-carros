@@ -1,11 +1,14 @@
 /**
  * Estado de erro de rede amigável com botão "Tentar novamente".
  * Usado nas páginas que carregam JSON assíncrono (mobile / rede instável).
+ * Estilos base em style.css; polimento em offline-moderno.css.
  */
 
+import "./offline-moderno.css";
 import { esc } from "./html";
 
-export const MENSAGEM_ERRO_REDE = "Não foi possível carregar os dados agora.";
+export const MENSAGEM_ERRO_REDE =
+  "Não conseguimos carregar os dados agora. Verifique a conexão e tente de novo.";
 export const ROTULO_TENTAR_NOVAMENTE = "Tentar novamente";
 export const SELETOR_BOTAO_RETRY = "[data-erro-rede-retry]";
 
@@ -26,10 +29,11 @@ export function markupErroRede(opcoes: OpcoesMarkupErroRede = {}): string {
   const detalhe = opcoes.detalhe?.trim();
   const cls = ["erro-rede", opcoes.className].filter(Boolean).join(" ");
   return (
-    `<div class="${esc(cls)}" role="alert" aria-live="polite">` +
+    `<div class="${esc(cls)}" role="alert" aria-live="polite" aria-atomic="true">` +
     `<p class="erro-rede-mensagem">${esc(mensagem)}</p>` +
     (detalhe ? `<p class="erro-rede-detalhe">${esc(detalhe)}</p>` : "") +
-    `<button type="button" class="erro-rede-retry" data-erro-rede-retry>` +
+    `<button type="button" class="erro-rede-retry" data-erro-rede-retry` +
+    ` aria-label="${esc(ROTULO_TENTAR_NOVAMENTE)}">` +
     `${esc(ROTULO_TENTAR_NOVAMENTE)}</button>` +
     `</div>`
   );
