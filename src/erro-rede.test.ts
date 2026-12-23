@@ -45,8 +45,10 @@ describe("markupErroRede", () => {
     const html = markupErroRede();
     expect(html).toContain('role="alert"');
     expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('aria-atomic="true"');
     expect(html).toContain(MENSAGEM_ERRO_REDE);
     expect(html).toContain(ROTULO_TENTAR_NOVAMENTE);
+    expect(html).toContain(`aria-label="${ROTULO_TENTAR_NOVAMENTE}"`);
     expect(html).toContain("data-erro-rede-retry");
     expect(html).toContain('class="erro-rede"');
   });
