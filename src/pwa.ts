@@ -66,12 +66,16 @@ function janelaPadrao(): JanelaPwa | undefined {
   return typeof window !== "undefined" ? window : undefined;
 }
 
-function urlSwPadrao(): string {
+/** Monta a URL do SW a partir do BASE_URL do Vite (ex.: `/quantos-carros/sw.js`). */
+export function urlSwPadrao(baseUrl?: string): string {
   const base =
-    typeof import.meta !== "undefined" && import.meta.env?.BASE_URL
+    baseUrl ??
+    (typeof import.meta !== "undefined" && import.meta.env?.BASE_URL
       ? String(import.meta.env.BASE_URL)
-      : "/";
-  return new URL("sw.js", base.endsWith("/") ? base : `${base}/`).pathname;
+      : "/");
+  const normalizada = base.endsWith("/") ? base : `${base}/`;
+  // Concatenação simples: `new URL(rel, baseRelativa)` falha no browser.
+  return `${normalizada}sw.js`;
 }
 
 /** Markup do aviso de atualização (role=status, aria-live=polite). */

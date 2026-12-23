@@ -14,6 +14,7 @@ import {
   TEXTO_ATUALIZACAO,
   ligarPwaAtualizacao,
   markupPwaAtualizacao,
+  urlSwPadrao,
   type DocPwa,
   type JanelaPwa,
   type ServiceWorkerLike,
@@ -231,6 +232,14 @@ function ambientePwa(opts?: {
   };
 }
 
+describe("urlSwPadrao", () => {
+  it("concatena BASE_URL relativa sem new URL (evita Invalid base URL)", () => {
+    expect(urlSwPadrao("/quantos-carros/")).toBe("/quantos-carros/sw.js");
+    expect(urlSwPadrao("/quantos-carros")).toBe("/quantos-carros/sw.js");
+    expect(urlSwPadrao("/")).toBe("/sw.js");
+  });
+});
+
 describe("markupPwaAtualizacao", () => {
   it("inclui role=status, aria-live, botão Atualizar e hidden", () => {
     const html = markupPwaAtualizacao();
@@ -366,6 +375,7 @@ describe("pwa-ui.css", () => {
     expect(css).toContain(".qc-pwa-atualizacao-acao");
     expect(css).toContain("safe-area-inset-bottom");
     expect(css).toContain("--altura-nav-mobile");
+    expect(css).toContain("body:has(.qc-offline-banner:not([hidden]))");
     expect(css).toMatch(
       /\.qc-offline-banner-fechar\s*\{[^}]*min-width:\s*44px/s,
     );
