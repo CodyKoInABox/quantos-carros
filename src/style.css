@@ -232,6 +232,15 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   gap: 0.25rem 1rem;
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--cor-borda);
+  min-width: 0;
+}
+
+.cabecalho-marca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
 }
 
 .cabecalho h1 {
@@ -1679,6 +1688,7 @@ html[data-tema="escuro"] .busca-estrela {
   gap: 0.15rem 0.85rem;
   font-size: 0.9rem;
   font-weight: 600;
+  min-width: 0;
 }
 
 .nav-topo a {
@@ -1697,9 +1707,455 @@ html[data-tema="escuro"] .busca-estrela {
   align-items: center;
 }
 
+/* Shell de filtros: no desktop a barra some e o dialog vira fluxo normal. */
+.barra-mapa-mobile {
+  display: none;
+}
+
+.filtros-mapa-painel-cabecalho {
+  display: none;
+}
+
+.mapa-shell-filtros[hidden] {
+  display: none !important;
+}
+
+/*
+ * Desktop (≥601px): o <dialog> permanece sem [open], mas o CSS o mantém no
+ * fluxo (controles + presets como antes). No mobile o dialog só aparece via
+ * showModal() / [open].
+ */
+@media (min-width: 601px) {
+  dialog.filtros-mapa-painel,
+  dialog.filtros-mapa-painel:not([open]) {
+    display: block;
+    position: static;
+    inset: auto;
+    width: auto;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  dialog.filtros-mapa-painel::backdrop {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .nav-topo {
     order: 4;
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    gap: 0;
+    margin: 0 -0.15rem;
+    padding: 0.1rem 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .nav-topo::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-topo a {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.4rem 0.65rem;
+    white-space: nowrap;
+  }
+
+  .cabecalho {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.2rem 0.45rem;
+    padding: 0.3rem 0.55rem;
+  }
+
+  .cabecalho-marca {
+    grid-column: 1;
+    grid-row: 1;
+    gap: 0.1rem 0.4rem;
+  }
+
+  .cabecalho h1 {
+    font-size: 1.02rem;
+    line-height: 1.15;
+  }
+
+  .subtitulo {
+    display: none;
+  }
+
+  .cabecalho .busca,
+  #busca {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex: 1 1 auto;
+    max-width: none;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .cabecalho .busca input {
+    min-height: 44px;
+    font-size: 1rem;
+    padding: 0.5rem 0.65rem;
+  }
+
+  /*
+   * No mapa, a data do mês já aparece na legenda e no rodapé — esconder
+   * aqui libera uma linha inteira para o canvas.
+   */
+  body:not(.em-pagina) .cabecalho .mes {
+    display: none;
+  }
+
+  body.em-pagina .cabecalho .mes {
+    grid-column: 1 / -1;
+    margin-left: 0;
+    width: auto;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .tema-botao {
+    grid-column: 2;
+    grid-row: 1;
+    order: 0;
+    margin-left: 0;
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Barra compacta: Filtros + resumo; o mapa ganha a tela. */
+  .barra-mapa-mobile {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    padding: 0.3rem 0.55rem;
+    border-bottom: 1px solid var(--cor-borda);
+    background: var(--cor-superficie);
+  }
+
+  body:not(.em-pagina) .rodape {
+    padding: 0.25rem 0.55rem;
+    font-size: 0.68rem;
+    line-height: 1.35;
+  }
+
+  .filtros-mapa-abrir {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    flex: none;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--cor-borda-forte);
+    border-radius: 8px;
+    background: var(--cor-fundo);
+    color: var(--cor-texto);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 650;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .filtros-mapa-abrir:hover {
+    background: var(--cor-superficie-2);
+  }
+
+  .filtros-mapa-abrir[aria-expanded="true"] {
+    border-color: var(--cor-acento);
+    color: var(--cor-acento);
+  }
+
+  .filtros-mapa-abrir:focus-visible {
+    outline: 2px solid var(--cor-foco);
+    outline-offset: 2px;
+  }
+
+  .filtros-mapa-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: var(--cor-acento);
+    color: var(--cor-sobre-acento);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .filtros-mapa-badge[hidden] {
+    display: none !important;
+  }
+
+  .filtros-mapa-resumo {
+    margin: 0;
+    min-width: 0;
+    flex: 1 1 auto;
+    color: var(--cor-texto-suave);
+    font-size: 0.78rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .filtros-mapa-resumo[hidden] {
+    display: none !important;
+  }
+
+  dialog.filtros-mapa-painel {
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: min(88dvh, 100%);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    background: var(--cor-fundo);
+    color: var(--cor-texto);
+    box-shadow: 0 -8px 28px var(--cor-sombra-forte);
+    overflow: hidden;
+  }
+
+  dialog.filtros-mapa-painel[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  dialog.filtros-mapa-painel:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog.filtros-mapa-painel::backdrop {
+    background: rgba(15, 23, 42, 0.5);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  :root[data-tema="escuro"] dialog.filtros-mapa-painel::backdrop {
+    background: rgba(2, 6, 23, 0.72);
+  }
+
+  .filtros-mapa-painel-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex: none;
+    padding: 0.75rem 0.85rem 0.55rem;
+    border-bottom: 1px solid var(--cor-borda);
+  }
+
+  .filtros-mapa-painel-cabecalho h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    line-height: 1.25;
+  }
+
+  .filtros-mapa-fechar {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -0.25rem -0.35rem -0.25rem 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--cor-texto-suave);
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .filtros-mapa-fechar:hover {
+    background: var(--cor-superficie);
+    color: var(--cor-texto);
+  }
+
+  .filtros-mapa-fechar:focus-visible {
+    outline: 2px solid var(--cor-foco);
+    outline-offset: 2px;
+  }
+
+  dialog.filtros-mapa-painel .controles,
+  dialog.filtros-mapa-painel .presets-mapa {
+    border-bottom: 0;
+  }
+
+  dialog.filtros-mapa-painel .controles {
+    flex: 1 1 auto;
+    align-content: flex-start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.65rem 0.75rem;
+    gap: 0.55rem 0.65rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  dialog.filtros-mapa-painel .presets-mapa {
+    flex: none;
+    max-height: 42%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 0.45rem 0.65rem 0.75rem;
+    border-top: 1px solid var(--cor-borda);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  dialog.filtros-mapa-painel .controles select,
+  dialog.filtros-mapa-painel .metrica label,
+  dialog.filtros-mapa-painel .mais-filtros summary,
+  dialog.filtros-mapa-painel .acoes-mapa a,
+  dialog.filtros-mapa-painel .acoes-mapa button,
+  dialog.filtros-mapa-painel .cidade-aleatoria-mapa,
+  dialog.filtros-mapa-painel .minha-cidade,
+  dialog.filtros-mapa-painel .copiar-link,
+  dialog.filtros-mapa-painel .ver-ranking,
+  dialog.filtros-mapa-painel .salvar-imagem {
+    min-height: 44px;
+  }
+
+  dialog.filtros-mapa-painel .controles select {
+    padding: 0.45rem 0.5rem;
+    max-width: none;
+    width: 100%;
+  }
+
+  dialog.filtros-mapa-painel .controle {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  dialog.filtros-mapa-painel .controle > span {
+    flex: 1 1 100%;
+    font-size: 0.78rem;
+    color: var(--cor-texto-suave);
+  }
+
+  dialog.filtros-mapa-painel .metrica {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  dialog.filtros-mapa-painel .metrica label {
+    border-radius: 8px !important;
+    border-left: 1px solid var(--cor-borda-forte) !important;
+    padding: 0.45rem 0.7rem;
+  }
+
+  dialog.filtros-mapa-painel .acoes-mapa {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  dialog.filtros-mapa-painel .mais-filtros-corpo {
+    position: static;
+    box-shadow: none;
+    margin-top: 0.35rem;
+    width: 100%;
+    max-width: none;
+  }
+
+  /* Legenda compacta; painel de município com fechar confortável. */
+  .legenda {
+    top: 0.4rem;
+    bottom: auto;
+    left: 0.4rem;
+    right: auto;
+    max-width: min(9.75rem, calc(100% - 0.9rem));
+    padding: 0.3rem 0.45rem;
+    font-size: 0.68rem;
+    border-radius: 8px;
+    line-height: 1.25;
+  }
+
+  .legenda h2 {
+    margin: 0 0 0.15rem;
+    font-size: 0.72rem;
+  }
+
+  .legenda li {
+    gap: 0.3rem;
+  }
+
+  .legenda .cor {
+    width: 0.85rem;
+    height: 0.65rem;
+  }
+
+  .info {
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+    max-height: min(42vh, 18rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.7rem 2.75rem 0.75rem 0.75rem;
+    font-size: 0.88rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .info-fechar {
+    top: 0.35rem;
+    right: 0.35rem;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: 1.5rem;
+  }
+
+  .dica {
+    max-width: min(14rem, calc(100% - 1rem));
+    font-size: 0.8rem;
+  }
+
+  .mapa-shell-filtros[hidden],
+  .barra-mapa-mobile[hidden] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
   }
 }
 
@@ -3854,12 +4310,7 @@ html[data-tema="escuro"] .btn-favorito[aria-pressed="true"]:hover {
   display: block;
 }
 
-@media (max-width: 600px) {
-  .tema-botao {
-    order: 2;
-    margin-left: auto;
-  }
-}
+/* Tamanho/posição do .tema-botao no mobile: ver bloco do shell em ≤600px. */
 
 /* Campos de formulário seguem o tema. */
 input,
@@ -5376,6 +5827,10 @@ input:disabled {
   .voltar-topo,
   .atalhos-ajuda,
   .atalhos-rodape,
+  .barra-mapa-mobile,
+  .filtros-mapa-painel-cabecalho,
+  .filtros-mapa-abrir,
+  .mapa-shell-filtros,
   .controles,
   .presets-mapa,
   .rm-presets,

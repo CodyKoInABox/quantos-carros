@@ -115,6 +115,27 @@ describe("Esc", () => {
     ).toBe("ajuda");
   });
 
+  it("fecha a gaveta de filtros do mapa antes da busca e dos painéis", () => {
+    expect(
+      acaoEsc(
+        { key: "Escape" },
+        {
+          ...nada,
+          filtrosMapaAberto: true,
+          buscaAberta: true,
+          painelAberto: true,
+          infoVisivel: true,
+        },
+      ),
+    ).toBe("filtros-mapa");
+    expect(
+      acaoEsc(
+        { key: "Escape" },
+        { ...nada, ajudaAberta: true, filtrosMapaAberto: true },
+      ),
+    ).toBe("ajuda");
+  });
+
   it("depois fecha painéis do mapa e o cartão da cidade", () => {
     expect(
       acaoEsc(

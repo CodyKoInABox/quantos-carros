@@ -53,6 +53,9 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 O mapa mostra a frota registrada em cada município no mês mais recente (indicado no topo). O
 MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
 
+- **No celular**: o cabeçalho fica compacto (navegação rolável + busca), e os filtros/presets ficam
+  atrás do botão **Filtros** (gaveta / bottom sheet) com badge e resumo dos filtros ativos — o mapa
+  ocupa a maior parte da tela desde o primeiro carregamento. `Esc` fecha a gaveta.
 - **Presets rápidos**: faixa de um clique no topo do mapa — **Frota total**, **Carros / 1.000 hab.**,
   **Motos (% da frota)**, **Caminhonetes (% da frota)**, **Caminhões (% da frota)**, **Ônibus (% da
   frota)**, **Crescimento 2013→2026**, **Elétricos e híbridos**, **Diesel (% da frota)**, **Alta
