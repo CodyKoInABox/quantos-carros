@@ -15,6 +15,7 @@ import {
 } from "./rotas";
 import { linkMapa } from "./link-mapa";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoComparacaoFrota } from "./copiar-resumo-paginas";
@@ -870,7 +871,11 @@ export async function renderizarComparadorMM(
 ): Promise<void> {
   const id = ++renderAtual;
   const comModelo = comModeloAtual(aba);
-  const barraVoltar = (comAcoes: boolean, atalhos = "") =>
+  const barraVoltar = (
+    comAcoes: boolean,
+    atalhos = "",
+    comCartaoImagem = false,
+  ) =>
     '<p class="cmp-voltar"><a href="' +
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +
@@ -882,6 +887,9 @@ export async function renderizarComparadorMM(
         botaoBaixarCsv() +
         " · " +
         botaoBaixarCartao()
+      : "") +
+    (comCartaoImagem
+      ? " · " + botaoCartaoImagem("copiar-link cartao-imagem")
       : "") +
     " · " +
     botaoImprimir() +
@@ -986,8 +994,9 @@ export async function renderizarComparadorMM(
           " lado a lado. Dados de " +
           formatarMes(indice.mes) +
           ".";
+    const cartaoDuelo = aba === "modelos" && cols.length === 2;
     const html =
-      barraVoltar(cols.length >= 2, atalhosCmp) +
+      barraVoltar(cols.length >= 2, atalhosCmp, cartaoDuelo) +
       abasComparar(aba) +
       '<header class="municipio-cabecalho mun-hero cmp-duelo-hero">' +
       '<h2 class="municipio-titulo">' +
@@ -1138,6 +1147,30 @@ export async function renderizarComparadorMM(
           url: window.location.href,
         });
       });
+      if (cartaoDuelo && cols.length === 2) {
+        const dueloUf = contarEstadosLiderados(geo, ds[0]!, ds[1]!);
+        const rA = resumoMM(ds[0]!, frotaBr, popBr);
+        const rB = resumoMM(ds[1]!, frotaBr, popBr);
+        const itemA = cols[0]!.item;
+        const itemB = cols[1]!.item;
+        ligarCartaoImagem(container, async (api) => {
+          const payload = api.montarPayloadDueloModelos({
+            nomeA: itemA.nome,
+            nomeB: itemB.nome,
+            totalA: rA.total,
+            totalB: rB.total,
+            municipiosA: rA.municipios,
+            municipiosB: rB.municipios,
+            ufsPresentesA: dueloUf.ufsPresentesA,
+            ufsPresentesB: dueloUf.ufsPresentesB,
+            mes: indice.mes,
+            parteArquivoA: itemA.chave.replace(/\//g, "-"),
+            parteArquivoB: itemB.chave.replace(/\//g, "-"),
+          });
+          if (!payload) return "falhou";
+          return api.gerarECompartilharCartaoComparativo(payload);
+        });
+      }
     }
   } catch (e) {
     if (id !== renderAtual) return;

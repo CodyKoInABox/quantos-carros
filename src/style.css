@@ -1999,6 +1999,17 @@ button.cartao-imagem {
   min-height: 44px;
 }
 
+@media (max-width: 768px) {
+  .cmp-voltar .cartao-imagem,
+  .cmp-voltar [data-cartao-imagem] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.35rem 0.15rem;
+    box-sizing: border-box;
+  }
+}
+
 .mun-acao-destaque {
   background: var(--cor-acento);
   border-color: var(--cor-acento);

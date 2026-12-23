@@ -782,3 +782,558 @@ export function montarPayloadDaRota(
 
   return null;
 }
+
+/* ---------- Cartão comparativo A × B (1200×630) ---------- */
+
+export interface LadoCartaoComparativo {
+  /** Nome do lado A ou B (ex.: "São Paulo", "Volkswagen Gol"). */
+  nome: string;
+  /** Linha sob o nome (UF, região, marca pai…). */
+  subtitulo?: string;
+  /** Valor numérico da barra proporcional (ex.: frota total). */
+  valorBarra: number;
+  /** 2 a 3 KPIs reais em pt-BR. */
+  metricas: readonly MetricaCartaoImagem[];
+}
+
+export interface PayloadCartaoComparativo {
+  /** Ex.: "Comparação", "Duelo". */
+  categoria: string;
+  /** Ex.: "São Paulo × Rio de Janeiro" ou "Duelo: Gol × Uno". */
+  titulo: string;
+  /** Ex.: "Municípios · frota total". */
+  subtitulo?: string;
+  /** Diferença / liderança / empate. */
+  lideranca: string;
+  lados: readonly [LadoCartaoComparativo, LadoCartaoComparativo];
+  referencia: string;
+  tema: TemaCartaoImagem;
+  partesArquivo?: readonly string[];
+}
+
+/** Partes de arquivo: `comparacao-a-vs-b` ou `duelo-a-vs-b`. */
+export function partesArquivoComparativo(
+  prefixo: "comparacao" | "duelo",
+  parteA: string,
+  parteB: string,
+): string[] {
+  return [prefixo, parteA, "vs", parteB];
+}
+
+/**
+ * Frações da barra A/B (soma 1). Empate em zero → 50/50.
+ * Valores negativos são tratados como 0.
+ */
+export function fracoesBarraComparativa(
+  valorA: number,
+  valorB: number,
+): { a: number; b: number } {
+  const a = Number.isFinite(valorA) ? Math.max(0, valorA) : 0;
+  const b = Number.isFinite(valorB) ? Math.max(0, valorB) : 0;
+  const soma = a + b;
+  if (soma <= 0) return { a: 0.5, b: 0.5 };
+  return { a: a / soma, b: b / soma };
+}
+
+/**
+ * Texto de liderança/diferença na frota (ou métrica principal).
+ * Empates e zeros ficam explícitos.
+ */
+export function textoLiderancaComparativo(
+  nomeA: string,
+  nomeB: string,
+  valorA: number,
+  valorB: number,
+  unidade = "veículos",
+): string {
+  const a = Number.isFinite(valorA) ? valorA : 0;
+  const b = Number.isFinite(valorB) ? valorB : 0;
+  if (a === b) {
+    if (a === 0) return "Empate · ambos com zero";
+    return `Empate · ${formatarInteiro(a)} ${unidade} cada`;
+  }
+  const lider = a > b ? nomeA : nomeB;
+  const diff = Math.abs(a - b);
+  return `${lider} lidera · +${formatarInteiro(diff)} ${unidade}`;
+}
+
+function ladoTerritorial(
+  nome: string,
+  subtitulo: string,
+  total: number,
+  porMilValor: number | null,
+  detalheExtra?: MetricaCartaoImagem,
+): LadoCartaoComparativo {
+  const metricas: MetricaCartaoImagem[] = [
+    { rotulo: "Frota total", valor: formatarInteiro(total) },
+    {
+      rotulo: "Veículos / 1.000 hab.",
+      valor: porMilValor === null ? "–" : formatarPorMil(porMilValor),
+    },
+  ];
+  if (detalheExtra) metricas.push(detalheExtra);
+  return {
+    nome,
+    subtitulo: subtitulo || undefined,
+    valorBarra: total,
+    metricas: metricas.slice(0, 3),
+  };
+}
+
+/** Payload A × B de dois municípios. */
+export function montarPayloadComparacaoMunicipios(
+  dados: Dados,
+  codigoA: string,
+  codigoB: string,
+  tema: TemaCartaoImagem = temaAtual(),
+): PayloadCartaoComparativo | null {
+  const a = dados.municipios[codigoA];
+  const b = dados.municipios[codigoB];
+  if (!a || !b || codigoA === codigoB) return null;
+  const totais = valoresPorCodigo(dados.frota, "TOTAL");
+  const totalA = totais.get(codigoA) ?? 0;
+  const totalB = totais.get(codigoB) ?? 0;
+  const taxaA = porMilHabitantes(totalA, a.populacao);
+  const taxaB = porMilHabitantes(totalB, b.populacao);
+  const ladoA = ladoTerritorial(
+    a.nome,
+    [a.uf, a.populacao > 0 ? `${formatarInteiro(a.populacao)} hab.` : ""]
+      .filter(Boolean)
+      .join(" · "),
+    totalA,
+    taxaA,
+  );
+  const ladoB = ladoTerritorial(
+    b.nome,
+    [b.uf, b.populacao > 0 ? `${formatarInteiro(b.populacao)} hab.` : ""]
+      .filter(Boolean)
+      .join(" · "),
+    totalB,
+    taxaB,
+  );
+  return {
+    categoria: "Comparação",
+    titulo: `${a.nome} × ${b.nome}`,
+    subtitulo: "Municípios · frota total",
+    lideranca: textoLiderancaComparativo(a.nome, b.nome, totalA, totalB),
+    lados: [ladoA, ladoB],
+    referencia: referenciaSenatran(dados.frota.mes),
+    tema,
+    partesArquivo: partesArquivoComparativo("comparacao", a.nome, b.nome),
+  };
+}
+
+/** Payload A × B de dois estados (UF). */
+export function montarPayloadComparacaoEstados(
+  dados: Dados,
+  ufA: string,
+  ufB: string,
+  tema: TemaCartaoImagem = temaAtual(),
+): PayloadCartaoComparativo | null {
+  const a = ufA.toUpperCase();
+  const b = ufB.toUpperCase();
+  const nomeA = dados.meta.ufs[a];
+  const nomeB = dados.meta.ufs[b];
+  if (!nomeA || !nomeB || a === b) return null;
+  const aggA = agregarLugar(dados, [a]);
+  const aggB = agregarLugar(dados, [b]);
+  const regA = regiaoDaUf(a);
+  const regB = regiaoDaUf(b);
+  const ladoA = ladoTerritorial(
+    `${nomeA} (${a})`,
+    [
+      regA ? `Região ${regA.nome}` : "",
+      `${formatarInteiro(aggA.municipios)} municípios`,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    aggA.total,
+    porMil(aggA.total, aggA.populacao),
+  );
+  const ladoB = ladoTerritorial(
+    `${nomeB} (${b})`,
+    [
+      regB ? `Região ${regB.nome}` : "",
+      `${formatarInteiro(aggB.municipios)} municípios`,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    aggB.total,
+    porMil(aggB.total, aggB.populacao),
+  );
+  return {
+    categoria: "Comparação",
+    titulo: `${a} × ${b}`,
+    subtitulo: "Estados · frota total",
+    lideranca: textoLiderancaComparativo(a, b, aggA.total, aggB.total),
+    lados: [ladoA, ladoB],
+    referencia: referenciaSenatran(dados.frota.mes),
+    tema,
+    partesArquivo: partesArquivoComparativo("comparacao", a, b),
+  };
+}
+
+/** Payload A × B de duas regiões. */
+export function montarPayloadComparacaoRegioes(
+  dados: Dados,
+  slugA: string,
+  slugB: string,
+  tema: TemaCartaoImagem = temaAtual(),
+): PayloadCartaoComparativo | null {
+  const ra = regiaoPorSlug(slugA.toLowerCase());
+  const rb = regiaoPorSlug(slugB.toLowerCase());
+  if (!ra || !rb || ra.slug === rb.slug) return null;
+  const aggA = agregarLugar(dados, ra.ufs);
+  const aggB = agregarLugar(dados, rb.ufs);
+  const ladoA = ladoTerritorial(
+    ra.nome,
+    [
+      `${ra.ufs.length} estados`,
+      aggA.populacao > 0 ? `${formatarInteiro(aggA.populacao)} hab.` : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    aggA.total,
+    porMil(aggA.total, aggA.populacao),
+  );
+  const ladoB = ladoTerritorial(
+    rb.nome,
+    [
+      `${rb.ufs.length} estados`,
+      aggB.populacao > 0 ? `${formatarInteiro(aggB.populacao)} hab.` : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    aggB.total,
+    porMil(aggB.total, aggB.populacao),
+  );
+  return {
+    categoria: "Comparação",
+    titulo: `${ra.nome} × ${rb.nome}`,
+    subtitulo: "Regiões · frota total",
+    lideranca: textoLiderancaComparativo(
+      ra.nome,
+      rb.nome,
+      aggA.total,
+      aggB.total,
+    ),
+    lados: [ladoA, ladoB],
+    referencia: referenciaSenatran(dados.frota.mes),
+    tema,
+    partesArquivo: partesArquivoComparativo("comparacao", ra.slug, rb.slug),
+  };
+}
+
+/**
+ * Payload do Duelo de Modelos (dados já resolvidos na página).
+ * Mostra frota, municípios e UFs com presença.
+ */
+export function montarPayloadDueloModelos(opcoes: {
+  nomeA: string;
+  nomeB: string;
+  totalA: number;
+  totalB: number;
+  municipiosA: number;
+  municipiosB: number;
+  ufsPresentesA: number;
+  ufsPresentesB: number;
+  mes: string;
+  parteArquivoA?: string;
+  parteArquivoB?: string;
+  tema?: TemaCartaoImagem;
+}): PayloadCartaoComparativo | null {
+  const nomeA = opcoes.nomeA.trim();
+  const nomeB = opcoes.nomeB.trim();
+  if (!nomeA || !nomeB) return null;
+  const lado = (
+    nome: string,
+    total: number,
+    municipios: number,
+    ufs: number,
+  ): LadoCartaoComparativo => ({
+    nome,
+    valorBarra: total,
+    metricas: [
+      { rotulo: "Frota no Brasil", valor: formatarInteiro(total) },
+      { rotulo: "Municípios", valor: formatarInteiro(municipios) },
+      { rotulo: "UFs com presença", valor: formatarInteiro(ufs) },
+    ],
+  });
+  return {
+    categoria: "Duelo",
+    titulo: `Duelo: ${nomeA} × ${nomeB}`,
+    subtitulo: "Modelos · frota e presença",
+    lideranca: textoLiderancaComparativo(
+      nomeA,
+      nomeB,
+      opcoes.totalA,
+      opcoes.totalB,
+    ),
+    lados: [
+      lado(nomeA, opcoes.totalA, opcoes.municipiosA, opcoes.ufsPresentesA),
+      lado(nomeB, opcoes.totalB, opcoes.municipiosB, opcoes.ufsPresentesB),
+    ],
+    referencia: referenciaSenatran(opcoes.mes),
+    tema: opcoes.tema ?? temaAtual(),
+    partesArquivo: partesArquivoComparativo(
+      "duelo",
+      opcoes.parteArquivoA ?? nomeA,
+      opcoes.parteArquivoB ?? nomeB,
+    ),
+  };
+}
+
+/**
+ * Desenha o cartão comparativo A × B (1200×630 × escala).
+ * Se `canvas` for omitido, cria um fora da tela.
+ */
+export function renderizarCartaoComparativo(
+  payload: PayloadCartaoComparativo,
+  canvas: HTMLCanvasElement | null = null,
+): HTMLCanvasElement {
+  const [ladoA, ladoB] = payload.lados;
+  const s = ESCALA_CARTAO_IMAGEM;
+  const W = LARGURA_CARTAO_IMAGEM * s;
+  const H = ALTURA_CARTAO_IMAGEM * s;
+  const out = canvas ?? document.createElement("canvas");
+  out.width = W;
+  out.height = H;
+  const ctx = out.getContext("2d");
+  if (!ctx) throw new Error("Canvas 2D indisponível");
+
+  const cores = CORES[payload.tema];
+  const margem = Math.round(44 * s);
+  const util = W - margem * 2;
+  const fundoCard = payload.tema === "escuro" ? "#1e293b" : "#f6f8fa";
+  const fundoBarra = payload.tema === "escuro" ? "#334155" : "#eaeef2";
+  const corA = "#1f6feb";
+  const corB = "#d9480f";
+
+  ctx.fillStyle = cores.fundo;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = cores.borda;
+  ctx.lineWidth = Math.max(1, Math.round(s));
+  ctx.strokeRect(
+    Math.round(16 * s) + 0.5,
+    Math.round(16 * s) + 0.5,
+    W - Math.round(32 * s),
+    H - Math.round(32 * s),
+  );
+
+  let y = margem;
+
+  // Marca + categoria
+  ctx.font = fonteUi("700", Math.round(15 * s));
+  ctx.fillStyle = cores.acento;
+  ctx.textBaseline = "top";
+  ctx.fillText("Quantos Carros", margem, y);
+  const cat = payload.categoria.trim();
+  if (cat) {
+    ctx.font = fonteUi("600", Math.round(13 * s));
+    ctx.fillStyle = cores.textoSuave;
+    const marcaW = ctx.measureText("Quantos Carros").width;
+    ctx.fillText(` · ${cat}`, margem + marcaW, y + Math.round(1 * s));
+  }
+  y += Math.round(30 * s);
+
+  // Título
+  ctx.font = fonteUi("700", Math.round(34 * s));
+  ctx.fillStyle = cores.texto;
+  const linhasTitulo = quebrarLinhasTitulo(ctx, payload.titulo, util, 2);
+  for (const linha of linhasTitulo) {
+    ctx.fillText(linha, margem, y);
+    y += Math.round(40 * s);
+  }
+
+  // Subtítulo
+  const sub = (payload.subtitulo ?? "").trim();
+  if (sub) {
+    ctx.font = fonteUi("400", Math.round(16 * s));
+    ctx.fillStyle = cores.textoSuave;
+    ctx.fillText(truncarComEllipsis(ctx, sub, util), margem, y);
+    y += Math.round(24 * s);
+  }
+
+  // Liderança
+  ctx.font = fonteUi("600", Math.round(17 * s));
+  ctx.fillStyle = cores.acento;
+  ctx.fillText(
+    truncarComEllipsis(ctx, payload.lideranca.trim(), util),
+    margem,
+    y,
+  );
+  y += Math.round(28 * s);
+
+  // Colunas A / B
+  const gap = Math.round(16 * s);
+  const cardW = Math.floor((util - gap) / 2);
+  const cardH = Math.round(210 * s);
+  const cardY = y;
+  const faixa = Math.round(6 * s);
+  const pad = Math.round(14 * s);
+  const lados: { lado: LadoCartaoComparativo; cor: string }[] = [
+    { lado: ladoA, cor: corA },
+    { lado: ladoB, cor: corB },
+  ];
+
+  for (let i = 0; i < 2; i++) {
+    const { lado, cor } = lados[i]!;
+    const x = margem + i * (cardW + gap);
+
+    arredondarRet(ctx, x, cardY, cardW, cardH, Math.round(12 * s));
+    ctx.fillStyle = fundoCard;
+    ctx.fill();
+    ctx.strokeStyle = cores.borda;
+    ctx.lineWidth = Math.max(1, Math.round(s * 0.75));
+    ctx.stroke();
+
+    ctx.save();
+    arredondarRet(
+      ctx,
+      x,
+      cardY,
+      cardW,
+      faixa + Math.round(4 * s),
+      Math.round(12 * s),
+    );
+    ctx.clip();
+    ctx.fillStyle = cor;
+    ctx.fillRect(x, cardY, cardW, faixa);
+    ctx.restore();
+    ctx.fillStyle = cor;
+    ctx.fillRect(x, cardY + faixa - 1, cardW, Math.round(2 * s));
+
+    let cy = cardY + faixa + Math.round(12 * s);
+    const largTxt = cardW - pad * 2;
+
+    ctx.font = fonteUi("700", Math.round(18 * s));
+    ctx.fillStyle = cores.texto;
+    ctx.textBaseline = "top";
+    ctx.fillText(truncarComEllipsis(ctx, lado.nome, largTxt), x + pad, cy);
+    cy += Math.round(26 * s);
+
+    if (lado.subtitulo) {
+      ctx.font = fonteUi("400", Math.round(13 * s));
+      ctx.fillStyle = cores.textoSuave;
+      ctx.fillText(
+        truncarComEllipsis(ctx, lado.subtitulo, largTxt),
+        x + pad,
+        cy,
+      );
+      cy += Math.round(22 * s);
+    } else {
+      cy += Math.round(6 * s);
+    }
+
+    for (const m of lado.metricas.slice(0, 3)) {
+      ctx.font = fonteUi("500", Math.round(12 * s));
+      ctx.fillStyle = cores.textoSuave;
+      ctx.fillText(truncarComEllipsis(ctx, m.rotulo, largTxt), x + pad, cy);
+      cy += Math.round(16 * s);
+      ctx.font = fonteUi("700", Math.round(20 * s));
+      ctx.fillStyle = cores.texto;
+      ctx.fillText(truncarComEllipsis(ctx, m.valor, largTxt), x + pad, cy);
+      cy += Math.round(28 * s);
+    }
+  }
+  y = cardY + cardH + Math.round(22 * s);
+
+  // Barra comparativa proporcional
+  ctx.font = fonteUi("600", Math.round(14 * s));
+  ctx.fillStyle = cores.texto;
+  ctx.textBaseline = "top";
+  ctx.fillText("Frota (proporção)", margem, y);
+  y += Math.round(22 * s);
+
+  const barraH = Math.round(22 * s);
+  const barraR = Math.round(8 * s);
+  arredondarRet(ctx, margem, y, util, barraH, barraR);
+  ctx.fillStyle = fundoBarra;
+  ctx.fill();
+
+  const frac = fracoesBarraComparativa(ladoA.valorBarra, ladoB.valorBarra);
+  const wA = Math.round(frac.a * util);
+  const wB = util - wA;
+  if (wA > 0) {
+    ctx.save();
+    arredondarRet(ctx, margem, y, util, barraH, barraR);
+    ctx.clip();
+    ctx.fillStyle = corA;
+    ctx.fillRect(margem, y, wA, barraH);
+    ctx.restore();
+  }
+  if (wB > 0) {
+    ctx.save();
+    arredondarRet(ctx, margem, y, util, barraH, barraR);
+    ctx.clip();
+    ctx.fillStyle = corB;
+    ctx.fillRect(margem + wA, y, wB, barraH);
+    ctx.restore();
+  }
+
+  // Rótulos sob a barra
+  y += barraH + Math.round(10 * s);
+  ctx.font = fonteUi("500", Math.round(13 * s));
+  ctx.fillStyle = cores.textoSuave;
+  ctx.textBaseline = "top";
+  const pctA =
+    new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(
+      frac.a * 100,
+    ) + "%";
+  const pctB =
+    new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(
+      frac.b * 100,
+    ) + "%";
+  ctx.fillText(
+    truncarComEllipsis(ctx, `${ladoA.nome} · ${pctA}`, util / 2 - 8 * s),
+    margem,
+    y,
+  );
+  const rotuloB = truncarComEllipsis(
+    ctx,
+    `${ladoB.nome} · ${pctB}`,
+    util / 2 - 8 * s,
+  );
+  const rotuloBW = ctx.measureText(rotuloB).width;
+  ctx.fillText(rotuloB, W - margem - rotuloBW, y);
+
+  // Rodapé
+  const rodapeY = H - margem - Math.round(4 * s);
+  ctx.font = fonteUi("400", Math.round(14 * s));
+  ctx.fillStyle = cores.textoSuave;
+  ctx.textBaseline = "bottom";
+  const ref = payload.referencia.trim() || "SENATRAN";
+  ctx.fillText(ref, margem, rodapeY);
+  const site = SITE_CARTAO_IMAGEM;
+  const siteW = ctx.measureText(site).width;
+  ctx.fillText(site, W - margem - siteW, rodapeY);
+
+  return out;
+}
+
+/** Renderiza o payload comparativo e compartilha ou baixa o PNG. */
+export async function gerarECompartilharCartaoComparativo(
+  payload: PayloadCartaoComparativo,
+  nav?: NavShare,
+  doc?: Document,
+): Promise<ResultadoCartaoImagem> {
+  const canvas = renderizarCartaoComparativo(payload);
+  const blob = await canvasParaBlobPng(canvas);
+  const partes = payload.partesArquivo?.length
+    ? payload.partesArquivo
+    : [payload.categoria, payload.titulo];
+  const nome = nomeArquivoCartaoImagem(...partes);
+  return compartilharOuBaixarPng(
+    blob,
+    nome,
+    {
+      title: `Quantos Carros · ${payload.titulo}`,
+      text: [payload.categoria, payload.titulo, payload.lideranca]
+        .filter(Boolean)
+        .join(" · "),
+    },
+    nav,
+    doc,
+  );
+}
