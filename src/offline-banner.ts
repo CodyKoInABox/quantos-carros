@@ -1,10 +1,13 @@
 /**
- * Banner discreto de status offline / reconexão.
+ * Banner discreto de status offline / reconexão (pílula flutuante).
  * Ouve `offline`/`online` na `window` e `navigator.onLine` no boot.
+ * Estilos em `pwa-ui.css`. Também liga o aviso de atualização do SW.
  */
+import "./pwa-ui.css";
+import { ligarPwaAtualizacao, type JanelaPwa } from "./pwa";
 
 export const TEXTO_OFFLINE =
-  "Você está sem internet — páginas já carregadas continuam disponíveis.";
+  "Sem conexão. O que já estava aberto continua disponível.";
 export const TEXTO_ONLINE = "Conexão restabelecida.";
 export const TEMPO_ONLINE_MS = 3000;
 
@@ -22,11 +25,12 @@ export type DocOfflineBanner = {
 };
 
 export type JanelaOfflineBanner = {
-  navigator: { onLine: boolean };
+  navigator: { onLine: boolean; serviceWorker?: unknown };
   addEventListener(tipo: string, fn: EventListener): void;
   removeEventListener(tipo: string, fn: EventListener): void;
   setTimeout(handler: () => void, timeout: number): number;
   clearTimeout(id: number): void;
+  location?: { reload(): void };
 };
 
 function docPadrao(): DocOfflineBanner | undefined {
@@ -83,14 +87,16 @@ function garantirBanner(doc: DocOfflineBanner): HTMLElement {
 }
 
 /**
- * Liga o banner de offline/reconexão e devolve teardown (remove listeners,
- * cancela o timer de auto-ocultação e esconde o banner).
+ * Liga o banner de offline/reconexão e o aviso PWA de atualização.
+ * Devolve teardown (remove listeners, cancela timers e esconde avisos).
  */
 export function ligarOfflineBanner(
   doc: DocOfflineBanner | undefined = docPadrao(),
   janela: JanelaOfflineBanner | undefined = janelaPadrao(),
 ): () => void {
   if (!doc?.body || !janela) return () => {};
+
+  const disposePwa = ligarPwaAtualizacao(doc, janela as JanelaPwa);
 
   const banner = garantirBanner(doc);
   const texto =
@@ -187,5 +193,6 @@ export function ligarOfflineBanner(
     janela.removeEventListener("online", aoOnline);
     fechar?.removeEventListener("click", aoDispensar);
     ocultar();
+    disposePwa();
   };
 }
