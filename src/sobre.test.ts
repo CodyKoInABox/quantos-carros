@@ -555,8 +555,10 @@ describe("página sobre", () => {
     expect(html).toContain("Baixar CSV (modelos) na ordem ativa");
   });
 
-  it("menciona Marca aleatória, Sortear duelo, Outra marca exclusiva e curadoria ampliada (50 marcas · abas carros/motos)", () => {
-    expect(html).toContain("Marca aleatória (respeitando o tipo ativo)");
+  it("menciona Sortear carro/moto exclusivo, Sortear duelo, Outra marca exclusiva e curadoria ampliada (50 marcas · abas carros/motos)", () => {
+    expect(html).toContain(
+      "Sortear carro exclusivo / Sortear moto exclusiva (respeitando a aba e o filtro ativo; sempre exclui &quot;Sem modelo informado&quot;; desabilitado sem elegíveis; oculta em @media print)",
+    );
     expect(html).toContain("Sortear duelo");
     expect(html).toContain(
       "2 marcas distintas da aba ativa — carros ou motos — para #/comparar/marcas",
@@ -1099,7 +1101,7 @@ describe("página sobre", () => {
 
   it("menciona Copiar resumo em Exclusivos respeitando abas e ?com_modelo=1", () => {
     expect(html).toContain(
-      "Copiar resumo e Marca aleatória nunca misturam os dois; o Copiar resumo respeita ?com_modelo=1",
+      "Copiar resumo e Sortear carro/moto exclusivo nunca misturam os dois; o Copiar resumo respeita ?com_modelo=1",
     );
   });
 

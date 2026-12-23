@@ -63,7 +63,6 @@ import {
   sincronizarUrlOrdTabelasExclusivos,
   sortearDueloExclusivos,
   sortearDueloModelosExclusivos,
-  sortearMarcaExclusiva,
   sortearModeloExclusivo,
   temFiltroExclusivosAtivo,
   textoContagemMarcasExclusivos,
@@ -107,6 +106,12 @@ import {
   htmlBadgesLinhaModelo,
   htmlPainelModeloExclusivo,
 } from "./exclusivos-painel";
+import {
+  botaoSortearExclusivoListagem,
+  chaveSorteioExclusivoListagem,
+  poolSorteioExclusivoListagem,
+  sortearExclusivoListagem,
+} from "./exclusivos-sorteio";
 import { ligarCartogramaUf } from "./mapa-uf-cartograma";
 import { REGIOES } from "./regiao-estado-base";
 import {
@@ -325,19 +330,31 @@ function atalhoComparar(m: ExclusivosMontados, comModelo = false): string {
   );
 }
 
-/** Marca aleatória + Sortear duelo (oculta o duelo com &lt; 2 marcas). */
+/**
+ * Sortear carro/moto exclusivo (modelo, sem "Sem modelo informado") +
+ * Sortear duelo de marcas (oculta o duelo com &lt; 2 marcas).
+ */
 function acoesSorteioExclusivos(
-  marcas: readonly MarcaExclusiva[],
+  marcasVisiveis: readonly MarcaExclusiva[],
+  marcasAba: readonly MarcaExclusiva[],
   categoria: CategoriaExclusivos | "todas",
+  indice: IndiceMM,
+  busca = "",
 ): string {
-  const duelo = botaoSortearDueloExclusivos(
-    marcas.length,
-    tipoExclusivoDaCategoria(categoria),
+  const tipo = tipoExclusivoDaCategoria(categoria);
+  const visiveis = filtrarModelosExclusivos(
+    topModelosExclusivos(indice, marcasVisiveis, Infinity, false).itens,
+    busca,
   );
+  const aba = topModelosExclusivos(indice, marcasAba, Infinity, false).itens;
+  const qtd = poolSorteioExclusivoListagem(visiveis, aba).length;
+  const sortear = botaoSortearExclusivoListagem(tipo, qtd);
+  const qtdDuelo =
+    marcasVisiveis.length >= 2 ? marcasVisiveis.length : marcasAba.length;
+  const duelo = botaoSortearDueloExclusivos(qtdDuelo, tipo);
   return (
     `<span data-exc-sorteios>` +
-    `<button type="button" class="copiar-link" data-exc-aleatoria ` +
-    `title="Abrir uma marca exclusiva aleatória deste recorte">Marca aleatória</button>` +
+    sortear +
     (duelo ? ` · ${duelo}` : "") +
     `</span>`
   );
@@ -1888,7 +1905,7 @@ function desenhar(
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub"><span class="sub-info">${esc(subtituloExclusivos(estado.categoria))}</span><span class="sep-acao"> · </span>` +
     `${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
-    `${acoesSorteioExclusivos(m.marcas, estado.categoria)} · ` +
+    `${acoesSorteioExclusivos(m.marcas, base.marcas, estado.categoria, indice, estado.busca)} · ` +
     `<span class="sub-data">Dados de ${esc(mesFmt)}</span></p></header>` +
     chipsFiltro(estado) +
     chipsFiltrosAtivosExclusivos(estado, ctxLugar) +
@@ -2697,17 +2714,36 @@ function desenhar(
   const estadoAtual = (): EstadoExclusivos =>
     lerEstadoExclusivos(window.location.hash);
 
+  let ultimoSorteioExclusivo: string | undefined;
+
   const ligarSorteios = () => {
     container
-      .querySelector("[data-exc-aleatoria]")
+      .querySelector("[data-exc-sortear]")
       ?.addEventListener("click", () => {
-        const lista =
-          recorteAtual.marcas.length >= 1 ? recorteAtual.marcas : base.marcas;
-        const slug = sortearMarcaExclusiva(lista);
-        if (!slug) return;
-        window.location.hash = hashMarca(slug, {
-          comModelo: estadoAtual().comModelo,
+        const est = estadoAtual();
+        const visiveis = filtrarModelosExclusivos(
+          topModelosExclusivos(indice, recorteAtual.marcas, Infinity, false)
+            .itens,
+          est.busca,
+        );
+        const aba = topModelosExclusivos(
+          indice,
+          base.marcas,
+          Infinity,
+          false,
+        ).itens;
+        const hash = sortearExclusivoListagem(visiveis, aba, {
+          excluirChave: ultimoSorteioExclusivo,
         });
+        if (!hash) return;
+        const partes = hash.match(/^#\/modelo\/([^/]+)\/(.+)$/);
+        if (partes) {
+          ultimoSorteioExclusivo = chaveSorteioExclusivoListagem({
+            marcaSlug: partes[1]!,
+            modeloSlug: partes[2]!,
+          });
+        }
+        window.location.hash = hash;
       });
     container
       .querySelector("[data-exc-duelo]")
@@ -2831,7 +2867,10 @@ function desenhar(
     if (sorteios) {
       sorteios.outerHTML = acoesSorteioExclusivos(
         filtrado.marcas,
+        base.marcas,
         proximo.categoria,
+        indice,
+        proximo.busca,
       );
       ligarSorteios();
     }

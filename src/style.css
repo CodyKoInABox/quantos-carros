@@ -10755,6 +10755,61 @@ input:disabled {
   font-size: 0.9rem;
 }
 
+/* Sortear carro/moto exclusivo na listagem principal de #/exclusivos */
+.exc-sortear-exclusivo {
+  box-sizing: border-box;
+  max-width: 100%;
+  /* Contraste AA: mesmo token de link do tema claro/escuro. */
+  color: var(--cor-link);
+}
+
+.exc-sortear-exclusivo:hover:not(:disabled) {
+  color: var(--cor-link-hover);
+}
+
+.exc-sortear-exclusivo:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.exc-sortear-exclusivo:disabled {
+  /* --cor-apagado ≥ 4,5:1 no fundo claro e escuro (WCAG AA). */
+  color: var(--cor-apagado);
+  opacity: 1;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+@media (max-width: 768px) {
+  .municipio-sub .exc-sortear-exclusivo,
+  [data-exc-sorteios] .exc-sortear-exclusivo {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    padding-block: 0.35rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .municipio-sub .exc-sortear-exclusivo,
+  [data-exc-sorteios] .exc-sortear-exclusivo {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  [data-exc-sorteios] {
+    max-width: 100%;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.35rem;
+    align-items: center;
+  }
+}
+
 .exc-tabela-modelos .exc-modelos-ranking-pos {
   color: var(--cor-texto-suave);
   font-variant-numeric: tabular-nums;
