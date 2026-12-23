@@ -1,9 +1,12 @@
 /**
  * Destaque discreto de "Minha cidade" e municípios favoritos no ranking
  * `#/ranking/municipios`. Zero ruído quando nada está salvo.
+ * Estilos base em `ranking-destaque.css`; polimento territorial em
+ * `ranking-territorio-moderno.css`.
  */
 
 import "./ranking-destaque.css";
+import "./ranking-territorio-moderno.css";
 
 import { CHAVE_FAVORITOS, EVENTO_FAVORITOS, lerFavoritos } from "./favoritos";
 import { formatarInteiro } from "./format";
@@ -81,7 +84,8 @@ export function htmlFaixaMinhaCidadeRanking(
   const nomeUf = `${linha.nome} (${linha.uf})`;
   const pos = formatarInteiro(linha.posicao);
   return (
-    `<p class="${CLASSE_FAIXA_MINHA_CIDADE}" role="status" data-rm-destaque-faixa>` +
+    `<p class="${CLASSE_FAIXA_MINHA_CIDADE}" role="status" ` +
+    `aria-live="polite" data-rm-destaque-faixa>` +
     `<span class="rm-destaque-faixa-rotulo">Sua cidade:</span> ` +
     `<a class="rm-destaque-faixa-link" href="${esc(href)}">${esc(nomeUf)}</a>` +
     `<span class="rm-destaque-faixa-pos" aria-label="posição ${esc(pos)}">` +

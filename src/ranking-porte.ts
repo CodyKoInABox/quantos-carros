@@ -1,8 +1,10 @@
 /**
  * Filtro por porte populacional (faixas IBGE) no ranking de municípios.
- * Contas puras + markup do `<select>`; estilos em `ranking-porte.css`
- * (importado só pelo chunk de `#/ranking/municipios`).
+ * Contas puras + markup do `<select>`; estilos base em `ranking-porte.css`
+ * e polimento em `ranking-territorio-moderno.css`.
  */
+
+import "./ranking-territorio-moderno.css";
 
 import { esc } from "./html";
 import type {
@@ -96,7 +98,7 @@ export function rotuloPorte(porte: PorteMunicipio): string | null {
 }
 
 /**
- * `<label>` + `<select>` compacto para a barra/painel de filtros.
+ * `<label>` + `<select>` compacto (pílula) para a barra/painel de filtros.
  * `id` padrão: `rm-porte` (ranking de municípios).
  */
 export function htmlSelectPorteRanking(opcoes: {
@@ -112,7 +114,8 @@ export function htmlSelectPorteRanking(opcoes: {
     : "rm-porte-filtro";
   const sel = (v: boolean) => (v ? " selected" : "");
   return (
-    `<label class="${esc(classe)}">Porte ` +
+    `<label class="${esc(classe)}" for="${esc(id)}">` +
+    `<span class="rm-porte-filtro-rotulo">Porte</span> ` +
     `<select id="${esc(id)}" aria-label="${esc(aria)}">` +
     FAIXAS_PORTE.map(
       (f) =>

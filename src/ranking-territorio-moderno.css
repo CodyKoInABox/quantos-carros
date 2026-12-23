@@ -1,0 +1,574 @@
+/**
+ * Polimento visual, tipográfico e de a11y dos rankings territoriais:
+ * tabela de estados (`.re-tabela`), filtro de porte (`.rm-porte-filtro`)
+ * e destaque Minha cidade / favoritas (`.rm-destaque-*`).
+ * Importado por ranking-estados.ts, ranking-porte.ts e ranking-destaque.ts
+ * — não editar style.css / main.ts.
+ */
+
+/* —— Tokens locais —— */
+
+.re-tabela,
+.rm-porte-filtro,
+.rm-destaque-faixa,
+.rm-tabela tbody tr.rm-linha-minha-cidade,
+.rm-tabela tbody tr.rm-linha-favorita {
+  --rtm-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --rtm-transicao: 0.18s ease;
+  --rtm-destaque-bg: color-mix(in oklab, var(--cor-acento) 6%, transparent);
+  --rtm-destaque-borda: var(--cor-acento);
+  --rtm-favorita-bg: color-mix(in oklab, var(--cor-acento) 3.5%, transparent);
+  --rtm-favorita-borda: color-mix(
+    in oklab,
+    var(--cor-acento) 55%,
+    var(--cor-borda)
+  );
+}
+
+html[data-tema="escuro"] .re-tabela,
+html[data-tema="escuro"] .rm-porte-filtro,
+html[data-tema="escuro"] .rm-destaque-faixa,
+html[data-tema="escuro"] .rm-tabela tbody tr.rm-linha-minha-cidade,
+html[data-tema="escuro"] .rm-tabela tbody tr.rm-linha-favorita {
+  --rtm-destaque-bg: color-mix(in oklab, var(--cor-acento) 12%, transparent);
+  --rtm-favorita-bg: color-mix(in oklab, var(--cor-acento) 7%, transparent);
+  --rtm-favorita-borda: color-mix(
+    in oklab,
+    var(--cor-acento) 60%,
+    var(--cor-borda)
+  );
+}
+
+/* —— Tabela de estados: respiro, alinhamento e tabular-nums —— */
+
+.re-tabela {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  box-sizing: border-box;
+}
+
+.re-tabela thead th {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--cor-borda);
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  vertical-align: bottom;
+}
+
+.re-tabela tbody th,
+.re-tabela tbody td {
+  padding: 0.62rem 0.6rem;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cor-borda) 55%, transparent);
+  vertical-align: middle;
+  min-width: 0;
+}
+
+.re-tabela tbody th {
+  font-weight: 500;
+  color: var(--cor-texto);
+}
+
+.re-tabela td.num,
+.re-tabela th.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.re-tabela .rm-pos {
+  display: inline-block;
+  min-width: 2.15rem;
+  margin-right: 0.35rem;
+  color: var(--cor-texto-suave);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  font-size: 0.92rem;
+  text-align: right;
+}
+
+.re-tabela tbody th a,
+.re-tabela tbody th a:link,
+.re-tabela tbody th a:visited {
+  color: var(--cor-texto);
+  text-decoration: none;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  border-radius: var(--raio-sm, 6px);
+}
+
+.re-tabela tbody th a:hover,
+.re-tabela tbody th a:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.re-tabela .re-regiao {
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+  font-size: 0.88em;
+}
+
+.re-tabela .re-regiao a,
+.re-tabela .re-regiao a:link,
+.re-tabela .re-regiao a:visited {
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.re-tabela .re-regiao a:hover,
+.re-tabela .re-regiao a:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.1em;
+}
+
+.re-tabela .mapa-celula a,
+.re-tabela .mapa-celula a:link,
+.re-tabela .mapa-celula a:visited {
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+  font-weight: 550;
+  border-radius: var(--raio-sm, 6px);
+}
+
+.re-tabela .mapa-celula a:hover,
+.re-tabela .mapa-celula a:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.1em;
+}
+
+.re-ordenar,
+button.re-ordenar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 36px;
+  padding: 0.2rem 0.15rem;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: var(--raio-sm, 6px);
+  touch-action: manipulation;
+}
+
+.re-ordenar.ativo {
+  color: var(--cor-texto);
+}
+
+.re-ordenar:hover {
+  color: var(--cor-link);
+}
+
+.re-ordenar-nome {
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-size: 0.88rem;
+}
+
+.re-tabela a:focus-visible,
+.re-ordenar:focus-visible,
+button.re-ordenar:focus-visible {
+  outline: 2px solid var(--rtm-anel);
+  outline-offset: 2px;
+}
+
+.re-tabela a:focus:not(:focus-visible),
+.re-ordenar:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* —— Porte populacional: pílula discreta —— */
+
+.rm-porte-filtro {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave);
+  box-sizing: border-box;
+}
+
+.rm-porte-filtro-rotulo {
+  flex: 0 0 auto;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+
+.rm-porte-filtro select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  width: auto;
+  box-sizing: border-box;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cor-superficie) 70%, var(--cor-fundo));
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 550;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+  transition:
+    border-color var(--rtm-transicao),
+    background-color var(--rtm-transicao),
+    color var(--rtm-transicao);
+}
+
+.rm-porte-filtro select:hover {
+  border-color: color-mix(in oklab, var(--cor-acento) 40%, var(--cor-borda));
+  background: var(--cor-superficie);
+}
+
+.rm-porte-filtro select:focus-visible {
+  outline: 2px solid var(--rtm-anel);
+  outline-offset: 2px;
+}
+
+.rm-porte-filtro select:focus:not(:focus-visible) {
+  outline: none;
+}
+
+html[data-tema="escuro"] .rm-porte-filtro select {
+  background: color-mix(in oklab, var(--cor-superficie) 80%, transparent);
+  color: var(--cor-texto);
+  border-color: color-mix(in oklab, var(--cor-borda) 85%, transparent);
+}
+
+html[data-tema="escuro"] .rm-porte-filtro select:hover {
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+  background: var(--cor-superficie);
+}
+
+/* —— Destaque de ranking: foco suave (claro / escuro) —— */
+
+.rm-destaque-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  margin: 0 0 0.75rem;
+  padding: 0.45rem 0.75rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 75%, transparent);
+  border-left: 3px solid var(--rtm-destaque-borda);
+  border-radius: var(--raio-md, 8px);
+  background: color-mix(in oklab, var(--cor-acento) 8%, var(--cor-superficie));
+  color: var(--cor-texto);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  transition:
+    background-color var(--rtm-transicao),
+    border-color var(--rtm-transicao),
+    box-shadow var(--rtm-transicao);
+}
+
+.rm-destaque-faixa-rotulo {
+  color: var(--cor-texto-suave);
+  font-weight: 650;
+}
+
+.rm-destaque-faixa-link {
+  color: var(--cor-link);
+  text-decoration: none;
+  font-weight: 650;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: 2px;
+  transition: color var(--rtm-transicao);
+}
+
+.rm-destaque-faixa-link:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.rm-destaque-faixa-link:focus-visible {
+  outline: 2px solid var(--rtm-anel);
+  outline-offset: 2px;
+}
+
+.rm-destaque-faixa-pos {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 650;
+  color: var(--cor-texto);
+  white-space: nowrap;
+}
+
+.rm-tabela tbody tr.rm-linha-minha-cidade,
+.rm-tabela tbody tr.rm-linha-favorita {
+  position: relative;
+  transition: background-color var(--rtm-transicao);
+}
+
+.rm-tabela tbody tr.rm-linha-minha-cidade > th,
+.rm-tabela tbody tr.rm-linha-minha-cidade > td {
+  background: var(--rtm-destaque-bg);
+  transition:
+    background-color var(--rtm-transicao),
+    box-shadow var(--rtm-transicao);
+}
+
+.rm-tabela tbody tr.rm-linha-favorita:not(.rm-linha-minha-cidade) > th,
+.rm-tabela tbody tr.rm-linha-favorita:not(.rm-linha-minha-cidade) > td {
+  background: var(--rtm-favorita-bg);
+  transition:
+    background-color var(--rtm-transicao),
+    box-shadow var(--rtm-transicao);
+}
+
+.rm-tabela tbody tr.rm-linha-minha-cidade > th:first-child {
+  box-shadow: inset 3px 0 0 var(--rtm-destaque-borda);
+}
+
+.rm-tabela
+  tbody
+  tr.rm-linha-favorita:not(.rm-linha-minha-cidade)
+  > th:first-child {
+  box-shadow: inset 3px 0 0 var(--rtm-favorita-borda);
+}
+
+/* Entrada suave do destaque (desligada com reduced-motion). */
+@keyframes rtm-destaque-entrada {
+  from {
+    background-color: color-mix(in oklab, var(--cor-acento) 16%, transparent);
+  }
+  to {
+    background-color: var(--rtm-destaque-bg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rm-tabela tbody tr.rm-linha-minha-cidade > th,
+  .rm-tabela tbody tr.rm-linha-minha-cidade > td {
+    animation: rtm-destaque-entrada 0.45s ease-out;
+  }
+
+  .rm-destaque-faixa {
+    animation: rtm-destaque-entrada 0.4s ease-out;
+  }
+}
+
+.rm-destaque-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: 0.35rem;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--cor-acento) 35%, var(--cor-borda));
+  background: color-mix(in oklab, var(--cor-acento) 12%, var(--cor-superficie));
+  color: var(--cor-texto);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.rm-destaque-estrela {
+  display: inline-block;
+  margin-left: 0.3rem;
+  color: color-mix(in oklab, var(--cor-acento) 80%, var(--cor-texto));
+  font-size: 0.85em;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+html[data-tema="escuro"] .rm-destaque-faixa {
+  background: color-mix(in oklab, var(--cor-acento) 14%, var(--cor-superficie));
+  border-color: color-mix(in oklab, var(--cor-borda) 70%, transparent);
+}
+
+html[data-tema="escuro"] .rm-destaque-badge {
+  background: color-mix(in oklab, var(--cor-acento) 18%, var(--cor-superficie));
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+}
+
+/* —— Controles de estados: foco e respiro —— */
+
+.rm-filtros-grade #re-tipo:focus-visible,
+.rm-filtros-grade #re-indicador:focus-visible,
+.rm-filtros-grade #re-ordem:focus-visible,
+.rm-filtros-grade #re-busca:focus-visible,
+[data-re-regiao-chip]:focus-visible,
+[data-re-limpar]:focus-visible,
+[data-re-csv]:focus-visible,
+[data-re-estado-aleatorio]:focus-visible,
+[data-re-sortear-duelo]:focus-visible,
+[data-re-comparar]:focus-visible {
+  outline: 2px solid var(--rtm-anel, var(--cor-anel-foco, var(--cor-foco)));
+  outline-offset: 2px;
+}
+
+.rm-mostrando.rf-mostrando,
+.rm-resumo-recorte {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* —— Mobile 360px: zero overflow horizontal —— */
+
+@media (max-width: 600px) {
+  .re-tabela thead th,
+  .re-tabela tbody th,
+  .re-tabela tbody td {
+    padding: 0.5rem 0.45rem;
+  }
+
+  .re-tabela .rm-pos {
+    min-width: 1.85rem;
+    font-size: 0.86rem;
+  }
+
+  .rm-porte-filtro {
+    width: 100%;
+  }
+
+  .rm-porte-filtro select {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .re-tabela,
+  .rm-porte-filtro,
+  .rm-destaque-faixa,
+  .rm-mostrando.rf-mostrando,
+  .rm-resumo-recorte {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .re-tabela tbody th,
+  .re-tabela tbody td {
+    padding: 0.45rem 0.35rem;
+  }
+
+  .rm-destaque-faixa {
+    padding: 0.35rem 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  .rm-destaque-badge {
+    font-size: 0.65rem;
+    padding: 0.04rem 0.32rem;
+  }
+
+  .rm-porte-filtro select {
+    font-size: 0.84rem;
+    padding: 0.28rem 0.7rem;
+  }
+}
+
+/* —— Reduced motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-porte-filtro select,
+  .rm-destaque-faixa,
+  .rm-destaque-faixa-link,
+  .rm-destaque-badge,
+  .rm-tabela tbody tr.rm-linha-minha-cidade,
+  .rm-tabela tbody tr.rm-linha-favorita,
+  .rm-tabela tbody tr.rm-linha-minha-cidade > th,
+  .rm-tabela tbody tr.rm-linha-minha-cidade > td,
+  .rm-tabela tbody tr.rm-linha-favorita > th,
+  .rm-tabela tbody tr.rm-linha-favorita > td,
+  .re-ordenar {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* —— Print: ocultar filtros e controles interativos —— */
+
+@media print {
+  .rm-porte-filtro,
+  .rm-filtros-grade,
+  .rm-presets,
+  .rm-acoes,
+  [data-re-limpar],
+  [data-re-csv],
+  [data-re-estado-aleatorio],
+  [data-re-sortear-duelo],
+  [data-re-comparar],
+  .re-ordenar,
+  button.re-ordenar,
+  .rm-destaque-badge,
+  .rm-destaque-estrela {
+    display: none !important;
+  }
+
+  .rm-destaque-faixa {
+    border: 1px solid #999;
+    background: transparent;
+    box-shadow: none;
+    animation: none !important;
+  }
+
+  .rm-tabela tbody tr.rm-linha-minha-cidade > th,
+  .rm-tabela tbody tr.rm-linha-minha-cidade > td,
+  .rm-tabela tbody tr.rm-linha-favorita > th,
+  .rm-tabela tbody tr.rm-linha-favorita > td {
+    background: transparent !important;
+    animation: none !important;
+  }
+
+  .rm-tabela tbody tr.rm-linha-minha-cidade > th:first-child,
+  .rm-tabela tbody tr.rm-linha-favorita > th:first-child {
+    box-shadow: none;
+  }
+
+  .re-tabela tbody th a,
+  .re-tabela .mapa-celula a {
+    color: var(--cor-link);
+    text-decoration: underline;
+  }
+}
