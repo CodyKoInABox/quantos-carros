@@ -6,6 +6,7 @@
  */
 
 import "./parecidas-moderno.css";
+import "./composicao-parecidas-moderno.css";
 import { hashComparar } from "./comparar";
 import type { Dados, Municipio, Municipios } from "./dados";
 import { valoresPorCodigo } from "./dados";
