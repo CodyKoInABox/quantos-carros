@@ -6,14 +6,11 @@
  */
 
 import { hashComparar } from "./comparar";
-import {
-  TEXTO_COPIADO,
-  TEXTO_FALHOU,
-  copiarTexto,
-  mostrarAviso,
-} from "./copiar-link";
+import { TEXTO_COPIADO, TEXTO_FALHOU, mostrarAviso } from "./copiar-link";
+import { compartilharRota } from "./compartilhar";
 import { botaoCopiarResumo, type ItemResumoFavorita } from "./copiar-resumo";
 import { baixarCsv, gerarCsv, numeroCsv, type CelulaCsv } from "./csv";
+import { mostrarToast } from "./toast";
 import type { Frota, Municipios } from "./dados";
 import { esc } from "./html";
 import { regiaoDaUf } from "./regiao-estado-base";
@@ -745,6 +742,7 @@ export function ligarBotoesFavorito(
     if (!item) return;
     const { salvo } = alternarFavoritoItem(item, armazem);
     atualizarBotoesFavorito(item.id, salvo, raiz);
+    mostrarToast(salvo ? "Salvo nos favoritos" : "Removido dos favoritos");
     aoMudar?.();
   };
   raiz.addEventListener("click", aoClicar);
@@ -910,9 +908,14 @@ export async function copiarLinkFavoritos(
   const paraUrl = codigos.length > 3 ? codigos.slice(0, 3) : codigos;
   const url = urlFavoritas(paraUrl, municipios, baseHref);
   if (!url) return false;
-  const ok = await copiarTexto(url);
-  mostrarAviso(botao, ok ? TEXTO_COPIADO : TEXTO_FALHOU);
-  return ok;
+  const resultado = await compartilharRota({
+    titulo: "Favoritas – Quantos Carros",
+    texto: "Minhas cidades favoritas no Quantos Carros",
+    url,
+  });
+  if (resultado === "copiado") mostrarAviso(botao, TEXTO_COPIADO);
+  else if (resultado === "falhou") mostrarAviso(botao, TEXTO_FALHOU);
+  return resultado === "copiado" || resultado === "compartilhado";
 }
 
 /**

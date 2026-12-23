@@ -4,7 +4,8 @@
 
 import { criarIndice, normalizar } from "./busca";
 import { criarBusca } from "./busca-ui";
-import { botaoCopiarLink, copiarTexto } from "./copiar-link";
+import { botaoCopiarLink } from "./copiar-link";
+import { compartilharRota, podeCompartilharNativo } from "./compartilhar";
 import { criarBotaoFavorito, itemFavoritoPesquisa } from "./favoritos";
 import { baixarCsv } from "./csv";
 import type { Dados } from "./dados";
@@ -839,7 +840,7 @@ function htmlResultado(
   const acoes =
     '<div class="pq-acoes acoes-pagina">' +
     botaoFav +
-    '<button type="button" class="botao-mais" data-pq-copiar-consulta>Copiar link da consulta</button> ' +
+    `<button type="button" class="botao-mais" data-pq-copiar-consulta>${podeCompartilharNativo() ? "Compartilhar consulta" : "Copiar link da consulta"}</button> ` +
     '<button type="button" class="botao-mais" data-pq-csv>Exportar CSV</button> ' +
     linkMapa +
     (linkMapa && linkDetalhe ? " " : "") +
@@ -1086,7 +1087,11 @@ function ligarControles(
         window.location.pathname +
         window.location.search +
         hashPesquisa(e);
-      void copiarTexto(url);
+      void compartilharRota({
+        titulo: document.title,
+        texto: document.title,
+        url,
+      });
     });
 
   container.querySelector("[data-pq-csv]")?.addEventListener("click", () => {
