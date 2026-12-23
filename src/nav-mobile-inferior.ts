@@ -4,6 +4,8 @@
  */
 
 import "./nav-mobile-ui.css";
+/* UX compartilhado com voltar-topo (import estático: dedupe no bundle). */
+import "./nav-mobile-ux-moderno.css";
 /* Chunks separados: não inflam o CSS crítico do index (teto bundle-inicial). */
 void import("./nav-mobile-moderno.css");
 void import("./mobile-polish.css");
