@@ -184,7 +184,9 @@
   font-size: 0.66rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
   letter-spacing: 0;
   line-height: 1.15;
   opacity: 0.96;
@@ -260,7 +262,11 @@ html[data-tema="escuro"] .cartouf {
   --cartouf-n5-fg: #0f172a;
   --cartouf-n6-bg: #bae6fd;
   --cartouf-n6-fg: #0f172a;
-  --cartouf-borda: color-mix(in oklab, rgba(255, 255, 255, 0.14) 90%, transparent);
+  --cartouf-borda: color-mix(
+    in oklab,
+    rgba(255, 255, 255, 0.14) 90%,
+    transparent
+  );
   --cartouf-borda-forte: color-mix(
     in oklab,
     rgba(255, 255, 255, 0.22) 90%,
@@ -283,9 +289,8 @@ html[data-tema="escuro"] .cartouf-todas:hover {
   background: var(--cor-superficie-2, #1e293b);
 }
 
-:root[data-tema="escuro"] .cartouf-uf:hover:not(:disabled):not(:focus-visible):not(
-    .cartouf-uf--sel
-  ),
+:root[data-tema="escuro"]
+  .cartouf-uf:hover:not(:disabled):not(:focus-visible):not(.cartouf-uf--sel),
 html[data-tema="escuro"]
   .cartouf-uf:hover:not(:disabled):not(:focus-visible):not(.cartouf-uf--sel) {
   filter: brightness(1.08);
