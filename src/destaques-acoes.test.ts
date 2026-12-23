@@ -214,12 +214,15 @@ describe("Me surpreenda", () => {
       expect(s!.rotulo).not.toContain(NOME_SEM_MODELO_INFORMADO);
     }
     const exclusivos = misturados.filter((d) => d.tipo === "exclusivo");
-    expect(exclusivos.some((d) => d.grupo === "carros")).toBe(true);
-    expect(exclusivos.some((d) => d.grupo === "motos")).toBe(true);
     expect(exclusivos.map((d) => d.id).sort()).toEqual([
       "ducati/panigale",
       "ferrari/488",
     ]);
+    const grupos = exclusivos.map((d) =>
+      d.tipo === "municipio" ? "municipio" : d.grupo,
+    );
+    expect(grupos).toContain("carros");
+    expect(grupos).toContain("motos");
   });
 
   it("botão HTML acessível com data-attr e estado desabilitado", () => {
