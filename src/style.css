@@ -5420,11 +5420,14 @@ button.cmp-exemplo {
 .cat-mm-controles .filtro-limpar,
 .cat-mm-controles .mun-acao {
   min-height: 44px;
+  font-size: 16px;
 }
 
-.rmm-resumo .filtro-limpar {
+.rmm-resumo .filtro-limpar,
+.rm-vazio .filtro-limpar {
   margin-left: 0.35rem;
   min-height: 44px;
+  min-width: 44px;
   padding: 0.35rem 0.75rem;
 }
 
@@ -8236,12 +8239,23 @@ input:disabled {
 }
 
 /* Ranking explorável de marcas e modelos */
+.rmm-controles {
+  position: relative; /* prende .sr-only do campo de busca — sem isso alarga em 360px */
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 .rmm-controles label {
   display: flex;
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
   max-width: 100%;
+}
+
+.rmm-controles > label.sr-only {
+  inset-inline-start: 0;
+  inset-block-start: 0;
 }
 
 .rmm-controles select,
@@ -8255,6 +8269,13 @@ input:disabled {
   flex: 1 1 12rem;
   min-width: 8rem;
   max-width: 18rem;
+  min-height: 44px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.rmm-tabela th .rm-pos {
+  margin-right: 0.15rem;
 }
 
 .rmm-nota {

@@ -65,7 +65,14 @@ import type {
   TipoRankingMM,
 } from "./ranking-mm";
 import { HASH_EXCLUSIVOS, HASH_PESQUISA, hashMarca, hashModelo } from "./rotas";
-import { HASH_DUELO_MODELOS, htmlChipsFiltroCatalogoMM } from "./ranking-mm-ux";
+import {
+  HASH_DUELO_MODELOS,
+  botaoLimparFiltroRanking,
+  htmlCabecalhoLinhaRankingMM,
+  htmlCelulaQtdRankingMM,
+  htmlChipsFiltroCatalogoMM,
+  maxQtdRankingMM,
+} from "./ranking-mm-ux";
 
 export interface OpcoesVistaMM {
   indice: IndiceMM;
@@ -332,13 +339,14 @@ function linhaHtml(
   l: LinhaRankingMM,
   e: EstadoRankingMM,
   comDetalhes: boolean,
+  maxQtd: number,
 ): string {
   const d = l.detalhe;
   const cel = (rotulo: string, v: string, destaque = false) =>
     `<td class="num${destaque ? " rmm-destaque" : ""}" data-rotulo="${rotulo}">${v}</td>`;
   return (
-    `<tr><th scope="row">${l.pos}. ${o.nomeHtml(tipo, l.id)}</th>` +
-    cel("Quantidade", formatarInteiro(l.qtd), e.ordenarPor === "qtd") +
+    `<tr><th scope="row">${htmlCabecalhoLinhaRankingMM(l.pos, o.nomeHtml(tipo, l.id))}</th>` +
+    htmlCelulaQtdRankingMM(l.qtd, maxQtd, e.ordenarPor === "qtd") +
     (comDetalhes
       ? cel(
           "Idade média",
@@ -505,10 +513,11 @@ export function ligarVistaMM(
         : contagemBase;
     const botaoLimparContagem =
       filtrando && linhas.length > 0
-        ? ` <button type="button" class="filtro-limpar" data-rmm-limpar>Limpar filtro</button>`
+        ? " " + botaoLimparFiltroRanking("data-rmm-limpar")
         : "";
+    const maxQtd = maxQtdRankingMM(linhas);
     const resumo =
-      `<p class="rmm-resumo" data-rmm-contagem>${esc(contagem)}` +
+      `<p class="rmm-resumo" data-rmm-contagem aria-live="polite">${esc(contagem)}` +
       botaoLimparContagem +
       (min > 0 ? ` · ≥ ${formatarInteiro(min)} veículos` : "") +
       (rotExc ? ` · ${rotExc}` : "") +
@@ -562,7 +571,9 @@ export function ligarVistaMM(
       ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead>` +
         cabecalhoTabelaMM(tipo, e, comDetalhes) +
         `</thead><tbody>` +
-        mostradas.map((l) => linhaHtml(o, tipo, l, e, comDetalhes)).join("") +
+        mostradas
+          .map((l) => linhaHtml(o, tipo, l, e, comDetalhes, maxQtd))
+          .join("") +
         `</tbody></table></div>` +
         (filtrando
           ? ""
@@ -573,7 +584,8 @@ export function ligarVistaMM(
         `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>`
       : filtrando
         ? `<p class="rm-vazio">${esc(contagemBase)}. ` +
-          `<button type="button" class="filtro-limpar" data-rmm-limpar>Limpar filtro</button></p>`
+          botaoLimparFiltroRanking("data-rmm-limpar", "Limpar filtro") +
+          `</p>`
         : `<p>Nenhum resultado com esses filtros.</p>`;
     corpo.innerHTML = resumo + faixaResumo + acoes + tabela;
     sincronizarCacheCartao(e, linhas, comDetalhes);

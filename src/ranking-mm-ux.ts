@@ -3,11 +3,24 @@
  * atalhos para Exclusivos / Duelo / Pesquisa. Contas e HTML puros.
  */
 
+import {
+  botaoLimparFiltroRanking,
+  htmlCelulaValorComBarra,
+  htmlPosicaoOficialRanking,
+  larguraBarraRanking,
+} from "./comparar-ranking-ux";
 import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import type { IndiceMM } from "./mm";
 import { HASH_EXCLUSIVOS, HASH_PESQUISA } from "./rotas";
+
+export {
+  botaoLimparFiltroRanking,
+  htmlCelulaValorComBarra,
+  htmlPosicaoOficialRanking,
+  larguraBarraRanking,
+};
 
 /** Totais do catálogo a partir de `mm/indice.json`. */
 export interface KpisCatalogoMM {
@@ -108,4 +121,48 @@ export function htmlChipsFiltroCatalogoMM(
     itens +
     `</div>`
   );
+}
+
+/**
+ * Máximo de veículos na lista filtrada (líder = 100% da mini-barra).
+ * Lista vazia ou só zeros → 0.
+ */
+export function maxQtdRankingMM(
+  linhas: readonly { readonly qtd: number }[],
+): number {
+  let max = 0;
+  for (const l of linhas) {
+    if (Number.isFinite(l.qtd) && l.qtd > max) max = l.qtd;
+  }
+  return max;
+}
+
+/**
+ * Célula de quantidade com mini-barra proporcional ao líder do recorte.
+ * `destaque` marca a coluna ativa quando a ordem é por quantidade.
+ */
+export function htmlCelulaQtdRankingMM(
+  qtd: number,
+  maxLider: number,
+  destaque = false,
+): string {
+  return htmlCelulaValorComBarra(
+    formatarInteiro(qtd),
+    larguraBarraRanking(qtd, maxLider),
+    {
+      dataRotulo: "Quantidade",
+      ...(destaque ? { classExtra: "rmm-destaque" } : {}),
+    },
+  );
+}
+
+/**
+ * Cabeçalho da linha: badge `#N` (pódio em 1–3) + nome HTML da marca/modelo.
+ * A posição é a oficial do ranking completo — nunca renumerada ao filtrar.
+ */
+export function htmlCabecalhoLinhaRankingMM(
+  posicao: number,
+  nomeHtml: string,
+): string {
+  return htmlPosicaoOficialRanking(posicao) + " " + nomeHtml;
 }

@@ -1021,12 +1021,19 @@ export function htmlPosicaoOficialRanking(posicao: number): string {
 export function htmlCelulaValorComBarra(
   textoValor: string,
   larguraPct: number,
+  opcoes?: { classExtra?: string; dataRotulo?: string },
 ): string {
   const w = Number.isFinite(larguraPct)
     ? Math.min(100, Math.max(0, larguraPct))
     : 0;
+  const extra = opcoes?.classExtra?.trim()
+    ? " " + opcoes.classExtra.trim()
+    : "";
+  const rotulo = opcoes?.dataRotulo
+    ? ` data-rotulo="${esc(opcoes.dataRotulo)}"`
+    : "";
   return (
-    `<td class="num rm-valor-celula">` +
+    `<td class="num rm-valor-celula${extra}"${rotulo}>` +
     `<span class="rm-valor-num">${textoValor}</span>` +
     `<span class="rm-barra-inline" aria-hidden="true">` +
     `<span class="barra" style="width:${w.toFixed(1)}%"></span>` +
