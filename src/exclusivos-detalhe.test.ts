@@ -2,18 +2,26 @@ import { describe, expect, it } from "vitest";
 import type { Dados } from "./dados";
 import {
   badgesModeloExclusivo,
+  contarOutrosExclusivosNoLocal,
   csvDistribuicaoModeloExclusivo,
   filtrarCidadesDetalheExclusivo,
+  hashExclusivosGrupoLocal,
   hashPesquisaExclusivoLocal,
+  htmlContextoRegistroExclusivo,
+  htmlDescobertaExclusivo,
   htmlFichaResumoExclusivo,
   htmlNavDetalheExclusivo,
   lerChaveDetalheExclusivo,
   listaNavegavelDetalheExclusivo,
   marcaCasaComGeo,
   modeloCasaComCidade,
+  modeloCasaComUf,
+  montarContextoRegistroExclusivo,
   montarDadosCartaoModeloExclusivo,
   montarFichaResumoExclusivo,
   montarIndiceGeoMarca,
+  outrosExclusivosMesmaMarca,
+  outrosExclusivosNaCidade,
   pegadaDePosicoes,
   pegadaDoModelo,
   posicoesDoModelo,
@@ -23,6 +31,8 @@ import {
   totalMarcaNaCidade,
   vizinhosDetalheExclusivo,
   type ItemNavExclusivo,
+  type ItemSugestaoExclusivo,
+  type PegadaExclusivo,
 } from "./exclusivos-detalhe";
 import type { ArquivoMarca } from "./mm";
 
@@ -404,6 +414,268 @@ describe("Anterior / Próximo exclusivo", () => {
     expect(html).toContain(">Próximo</button>");
     expect(html).toContain("Próximo exclusivo:");
     expect(html).toMatch(/1 de 3|2 de 3/);
+  });
+});
+
+describe("contexto geográfico e descoberta sob demanda", () => {
+  const sugestoes: ItemSugestaoExclusivo[] = [
+    {
+      marcaSlug: "ferrari",
+      modeloSlug: "488-gtb",
+      modeloNome: "488 GTB",
+      marcaNome: "Ferrari",
+      total: 10,
+    },
+    {
+      marcaSlug: "ferrari",
+      modeloSlug: "roma",
+      modeloNome: "Roma",
+      marcaNome: "Ferrari",
+      total: 4,
+    },
+    {
+      marcaSlug: "ferrari",
+      modeloSlug: "sem-modelo-informado",
+      modeloNome: "Sem modelo informado",
+      marcaNome: "Ferrari",
+      total: 99,
+    },
+    {
+      marcaSlug: "lamborghini",
+      modeloSlug: "huracan",
+      modeloNome: "Huracán",
+      marcaNome: "Lamborghini",
+      total: 8,
+    },
+    {
+      marcaSlug: "ducati",
+      modeloSlug: "panigale",
+      modeloNome: "Panigale",
+      marcaNome: "Ducati",
+      total: 3,
+    },
+  ];
+
+  /** SP=pos1, Curitiba=pos2, RJ=pos0 — ver fixture `dados`. */
+  const pegadas = new Map<string, PegadaExclusivo>([
+    ["ferrari/488-gtb", pegadaDoModelo(dados, arquivo, 10)],
+    ["ferrari/roma", pegadaDePosicoes(dados, new Map([[1, 2]]))], // só SP
+    ["lamborghini/huracan", pegadaDePosicoes(dados, new Map([[2, 5]]))], // só PR
+    ["ducati/panigale", pegadaDePosicoes(dados, new Map([[1, 1]]))], // SP
+  ]);
+
+  it("modeloCasaComUf casa só pela UF da pegada", () => {
+    const pegada = pegadaDoModelo(dados, arquivo, 10);
+    expect(modeloCasaComUf(pegada, "SP")).toBe(true);
+    expect(modeloCasaComUf(pegada, "PR")).toBe(true);
+    expect(modeloCasaComUf(pegada, "AM")).toBe(false);
+    expect(modeloCasaComUf(null, "SP")).toBe(false);
+    expect(modeloCasaComUf(pegada, "")).toBe(true);
+  });
+
+  it("outrosExclusivosMesmaMarca exclui atual e Sem modelo informado", () => {
+    const outros = outrosExclusivosMesmaMarca(sugestoes, {
+      marcaSlug: "ferrari",
+      modeloSlug: "488-gtb",
+    });
+    expect(outros.map((x) => x.modeloSlug)).toEqual(["roma"]);
+    expect(outros.some((x) => /sem modelo/i.test(x.modeloNome))).toBe(false);
+    expect(outros.some((x) => x.marcaSlug === "lamborghini")).toBe(false);
+    expect(outros.some((x) => x.marcaSlug === "ducati")).toBe(false);
+  });
+
+  it("outrosExclusivosNaCidade usa só pegadas reais e exclui Sem modelo", () => {
+    // Com lista mista (teste): função não mistura sozinha — o chamador filtra.
+    const emSpMisto = outrosExclusivosNaCidade(
+      sugestoes,
+      pegadas,
+      { marcaSlug: "ferrari", modeloSlug: "488-gtb" },
+      "3550308",
+    );
+    expect(emSpMisto.map((x) => x.chave).sort()).toEqual([
+      "ducati/panigale",
+      "ferrari/roma",
+    ]);
+    expect(emSpMisto.some((x) => x.modeloSlug === "488-gtb")).toBe(false);
+    expect(emSpMisto.some((x) => /sem modelo/i.test(x.modeloNome))).toBe(false);
+
+    const soCarros = sugestoes.filter((s) => s.marcaSlug !== "ducati");
+    const emSpCarros = outrosExclusivosNaCidade(
+      soCarros,
+      pegadas,
+      { marcaSlug: "ferrari", modeloSlug: "488-gtb" },
+      "3550308",
+    );
+    expect(emSpCarros.every((x) => x.marcaSlug !== "ducati")).toBe(true);
+    expect(emSpCarros.map((x) => x.chave)).toEqual(["ferrari/roma"]);
+  });
+
+  it("contarOutrosExclusivosNoLocal não mistura e exclui Sem modelo", () => {
+    const soCarros = sugestoes.filter((s) => s.marcaSlug !== "ducati");
+    expect(
+      contarOutrosExclusivosNoLocal(
+        soCarros,
+        pegadas,
+        { marcaSlug: "ferrari", modeloSlug: "488-gtb" },
+        { tipo: "municipio", codigo: "3550308" },
+      ),
+    ).toBe(1); // Roma
+    expect(
+      contarOutrosExclusivosNoLocal(
+        soCarros,
+        pegadas,
+        { marcaSlug: "ferrari", modeloSlug: "488-gtb" },
+        { tipo: "uf", uf: "SP" },
+      ),
+    ).toBe(1);
+    expect(
+      contarOutrosExclusivosNoLocal(
+        soCarros,
+        pegadas,
+        { marcaSlug: "ferrari", modeloSlug: "488-gtb" },
+        { tipo: "uf", uf: "PR" },
+      ),
+    ).toBe(1); // Huracán em Curitiba
+    expect(
+      contarOutrosExclusivosNoLocal(
+        soCarros,
+        pegadas,
+        { marcaSlug: "ferrari", modeloSlug: "488-gtb" },
+        { tipo: "municipio", codigo: "4106902" },
+      ),
+    ).toBe(1); // Huracán
+  });
+
+  it("hashExclusivosGrupoLocal preserva aba carros vs motos", () => {
+    expect(
+      hashExclusivosGrupoLocal("carros", {
+        tipo: "municipio",
+        codigo: "3550308",
+      }),
+    ).toContain("cidade=3550308");
+    expect(
+      hashExclusivosGrupoLocal("carros", {
+        tipo: "municipio",
+        codigo: "3550308",
+      }),
+    ).not.toContain("motos-exclusivas");
+    expect(
+      hashExclusivosGrupoLocal("motos", {
+        tipo: "municipio",
+        codigo: "3550308",
+      }),
+    ).toContain("cat=motos-exclusivas");
+    expect(hashExclusivosGrupoLocal("motos", { tipo: "uf", uf: "SP" })).toMatch(
+      /cat=motos-exclusivas/,
+    );
+    expect(
+      hashExclusivosGrupoLocal("carros", { tipo: "uf", uf: "SP" }),
+    ).toContain("uf=sp");
+  });
+
+  it("montarContextoRegistroExclusivo traz município, UF, região e contagens", () => {
+    const pegada = pegadaDoModelo(dados, arquivo, 10);
+    const soCarros = sugestoes.filter((s) => s.marcaSlug !== "ducati");
+    const ctx = montarContextoRegistroExclusivo({
+      tipo: "carros",
+      pegada,
+      atual: { marcaSlug: "ferrari", modeloSlug: "488-gtb" },
+      itens: soCarros,
+      pegadas,
+      populacao: 100_000,
+    });
+    expect(ctx).not.toBeNull();
+    expect(ctx!.nome).toBe("São Paulo");
+    expect(ctx!.uf).toBe("SP");
+    expect(ctx!.codigo).toBe("3550308");
+    expect(ctx!.populacao).toBe(100_000);
+    expect(ctx!.regiaoNome).toBe("Sudeste");
+    expect(ctx!.regiaoSlug).toBe("sudeste");
+    expect(ctx!.hrefMunicipio).toContain("#/municipio/3550308");
+    expect(ctx!.hrefEstado).toBe("#/estado/SP");
+    expect(ctx!.hrefRegiao).toBe("#/regiao/sudeste");
+    expect(ctx!.outrosNaCidade).toBe(1);
+    expect(ctx!.outrosNaUf).toBe(1);
+    expect(ctx!.hrefExclusivosCidade).not.toContain("motos");
+
+    const html = htmlContextoRegistroExclusivo(ctx!);
+    expect(html).toContain("exc-det-ctx");
+    expect(html).toContain("Registrado em");
+    expect(html).toContain("#/municipio/3550308");
+    expect(html).toContain("#/estado/SP");
+    expect(html).toContain("Sudeste");
+    expect(html).toContain("Pop.");
+    expect(html).toContain("carros exclusivos");
+    expect(html).not.toMatch(/motos exclusivas/i);
+  });
+
+  it("contexto de moto exclusiva não fala em carros", () => {
+    const pegada = pegadaDePosicoes(dados, new Map([[1, 1]]));
+    const motos: ItemSugestaoExclusivo[] = [
+      {
+        marcaSlug: "ducati",
+        modeloSlug: "panigale",
+        modeloNome: "Panigale",
+        marcaNome: "Ducati",
+        total: 1,
+      },
+      {
+        marcaSlug: "mv-agusta",
+        modeloSlug: "f4",
+        modeloNome: "F4",
+        marcaNome: "MV Agusta",
+        total: 2,
+      },
+    ];
+    const pegMotos = new Map<string, PegadaExclusivo>([
+      ["ducati/panigale", pegada],
+      ["mv-agusta/f4", pegadaDePosicoes(dados, new Map([[1, 2]]))],
+    ]);
+    const ctx = montarContextoRegistroExclusivo({
+      tipo: "motos",
+      pegada,
+      atual: { marcaSlug: "ducati", modeloSlug: "panigale" },
+      itens: motos,
+      pegadas: pegMotos,
+    });
+    expect(ctx!.outrosNaCidade).toBe(1);
+    const html = htmlContextoRegistroExclusivo(ctx!);
+    expect(html).toContain("motos exclusivas");
+    expect(html).not.toMatch(/carros exclusivos/i);
+    expect(ctx!.hrefExclusivosCidade).toContain("motos-exclusivas");
+  });
+
+  it("htmlDescobertaExclusivo só renderiza seções com itens e usa details", () => {
+    const mesmaMarca = outrosExclusivosMesmaMarca(sugestoes, {
+      marcaSlug: "ferrari",
+      modeloSlug: "488-gtb",
+    });
+    const mesmaCidade = outrosExclusivosNaCidade(
+      sugestoes.filter((s) => s.marcaSlug !== "ducati"),
+      pegadas,
+      { marcaSlug: "ferrari", modeloSlug: "488-gtb" },
+      "3550308",
+    );
+    const html = htmlDescobertaExclusivo({
+      mesmaMarca,
+      mesmaCidade,
+      nomeCidade: "São Paulo",
+      codigoCidade: "3550308",
+    });
+    expect(html).toContain("Outros exclusivos da mesma marca");
+    expect(html).toContain("Outros exclusivos em São Paulo");
+    expect(html).toContain("<details");
+    expect(html).toContain('data-exc-abrir-detalhe="ferrari/roma"');
+    expect(html).not.toContain("Sem modelo informado");
+    expect(html).not.toContain("Panigale");
+
+    expect(
+      htmlDescobertaExclusivo({
+        mesmaMarca: [],
+        mesmaCidade: [],
+        nomeCidade: "São Paulo",
+      }),
+    ).toBe("");
   });
 });
 

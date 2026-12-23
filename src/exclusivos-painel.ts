@@ -11,10 +11,16 @@ import {
   filtrarCidadesDetalheExclusivo,
   hashPesquisaExclusivoLocal,
   htmlBarrasDistribuicao,
+  htmlContextoRegistroExclusivo,
+  htmlDescobertaExclusivo,
   htmlFichaResumoExclusivo,
   htmlNavDetalheExclusivo,
+  montarContextoRegistroExclusivo,
   montarFichaResumoExclusivo,
+  outrosExclusivosMesmaMarca,
+  outrosExclusivosNaCidade,
   resumoConcentracaoExclusivo,
+  type ItemSugestaoExclusivo,
   type PegadaExclusivo,
   type VizinhosDetalheExclusivo,
 } from "./exclusivos-detalhe";
@@ -30,6 +36,7 @@ import {
 } from "./mapa-uf-cartograma";
 import type { ModeloDaMarca } from "./mm";
 import { hashMunicipio, hashRegiao } from "./rotas";
+import "./exclusivos-detalhe.css";
 
 function htmlPerfilSlotCarregando(lugar: string): string {
   return (
@@ -70,6 +77,15 @@ export interface DadosPainelModeloExclusivo {
    * Omitido = sem barra de navegação.
    */
   nav?: VizinhosDetalheExclusivo | null;
+  /**
+   * Modelos da mesma categoria (carros OU motos) para contexto e descoberta.
+   * O chamador nunca mistura os dois grupos.
+   */
+  sugestoes?: readonly ItemSugestaoExclusivo[];
+  /** Pegadas reais por `marca/modelo` (só dados já carregados). */
+  pegadasSugestoes?: ReadonlyMap<string, PegadaExclusivo>;
+  /** População IBGE do município líder (opcional; senão usa a da pegada). */
+  populacaoLider?: number;
 }
 
 /** Opções do seletor de sede do perfil (cidade líder, UF líder, outras). */
@@ -287,6 +303,38 @@ export function htmlPainelModeloExclusivo(
   const fichaHtml = htmlFichaResumoExclusivo(ficha);
   const navHtml = d.nav ? htmlNavDetalheExclusivo(d.nav) : "";
 
+  const sugestoes = d.sugestoes ?? [];
+  const pegadasSug = d.pegadasSugestoes ?? new Map<string, PegadaExclusivo>();
+  const atualChave = {
+    marcaSlug: d.marcaSlug,
+    modeloSlug: d.modeloSlug,
+  };
+  const ctxRegistro = montarContextoRegistroExclusivo({
+    tipo: d.tipo,
+    pegada,
+    atual: atualChave,
+    itens: sugestoes,
+    pegadas: pegadasSug,
+    populacao: d.populacaoLider,
+  });
+  const ctxHtml = ctxRegistro ? htmlContextoRegistroExclusivo(ctxRegistro) : "";
+  const mesmaMarca = outrosExclusivosMesmaMarca(sugestoes, atualChave);
+  const mesmaCidade =
+    ctxRegistro != null
+      ? outrosExclusivosNaCidade(
+          sugestoes,
+          pegadasSug,
+          atualChave,
+          ctxRegistro.codigo,
+        )
+      : [];
+  const descobertaHtml = htmlDescobertaExclusivo({
+    mesmaMarca,
+    mesmaCidade,
+    nomeCidade: ctxRegistro?.nome,
+    codigoCidade: ctxRegistro?.codigo,
+  });
+
   const blocoCidades =
     filtroCidadesHtml +
     (cidades.length
@@ -312,7 +360,9 @@ export function htmlPainelModeloExclusivo(
     `</header>` +
     navHtml +
     fichaHtml +
+    ctxHtml +
     `<div class="exc-det-acoes">${acoesPrimarias}${acoesSecundarias}</div>` +
+    descobertaHtml +
     (dicas.length
       ? `<details class="exc-bloco-recolhivel"><summary class="exc-bloco-recolhivel-resumo">Notas do modelo</summary>` +
         `<ul class="exc-det-dicas">${dicas.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>`
@@ -374,4 +424,29 @@ export function htmlBadgesLinhaModelo(
       .join(" ") +
     `</p>`
   );
+}
+
+/**
+ * Em `@media print` / beforeprint, abre os `<details>` do painel e restaura
+ * depois (afterprint). Idempotente por container.
+ */
+export function ligarImpressaoBlocosExclusivos(container: HTMLElement): void {
+  if (container.dataset.excPrintLigado === "1") return;
+  container.dataset.excPrintLigado = "1";
+  const seletor =
+    "details.exc-bloco-recolhivel, details.exc-det-mais-acoes, details.exc-det-descoberta";
+  const abrir = () => {
+    for (const d of container.querySelectorAll<HTMLDetailsElement>(seletor)) {
+      d.dataset.excPrintWasOpen = d.open ? "1" : "0";
+      d.open = true;
+    }
+  };
+  const restaurar = () => {
+    for (const d of container.querySelectorAll<HTMLDetailsElement>(seletor)) {
+      if (d.dataset.excPrintWasOpen === "0") d.open = false;
+      delete d.dataset.excPrintWasOpen;
+    }
+  };
+  window.addEventListener("beforeprint", abrir);
+  window.addEventListener("afterprint", restaurar);
 }

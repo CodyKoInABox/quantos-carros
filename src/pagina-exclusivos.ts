@@ -105,6 +105,7 @@ import { URL_CANONICA, aplicarMetaSeo } from "./seo-meta";
 import {
   htmlBadgesLinhaModelo,
   htmlPainelModeloExclusivo,
+  ligarImpressaoBlocosExclusivos,
 } from "./exclusivos-painel";
 import {
   botaoSortearExclusivoListagem,
@@ -2185,12 +2186,12 @@ function desenhar(
     }
   };
 
-  const popularPegadasModelosVisiveis = () => {
+  const popularPegadasModelosVisiveis = (limite = LIMITE_MODELOS_EXPANDIDO) => {
     const est = estadoAtual();
     const { itens } = topModelosExclusivos(
       indice,
-      recorteAtual.marcas,
-      LIMITE_MODELOS_EXPANDIDO,
+      recorteAtual.marcas.length ? recorteAtual.marcas : base.marcas,
+      limite,
       est.comModelo,
     );
     for (const item of itens) {
@@ -2200,6 +2201,17 @@ function desenhar(
       if (!arq) continue;
       pegadasPorModelo.set(chave, pegadaDoModelo(dados, arq, item.modeloId));
     }
+  };
+
+  /** Itens da mesma categoria (carros OU motos) para contexto/descoberta. */
+  const itensSugestaoDetalhe = () => {
+    const { itens } = topModelosExclusivos(
+      indice,
+      recorteAtual.marcas.length ? recorteAtual.marcas : base.marcas,
+      Infinity,
+      estadoAtual().comModelo,
+    );
+    return itens;
   };
 
   let indiceGeoSeq = 0;
@@ -2426,22 +2438,13 @@ function desenhar(
       return;
     }
     itemDetalheAtual = item;
-    await carregarArquivosMarcas(indice, [
-      {
-        slug: parsed.marcaSlug,
-        nome: item.marcaNome,
-        origem: "",
-        total: item.total,
-        categoria:
-          estadoAtual().categoria === "todas"
-            ? "superesportivos"
-            : (estadoAtual().categoria as CategoriaExclusivos),
-        raridade: item.total < LIMIAR_RARIDADE,
-        topModelos: [],
-        qtdModelos: 0,
-      },
-    ]);
+    const marcasRecorte = recorteAtual.marcas.length
+      ? recorteAtual.marcas
+      : base.marcas;
+    await carregarArquivosMarcas(indice, marcasRecorte);
     if (idDesenho !== renderAtual) return;
+    popularGeoPorSlug(marcasRecorte);
+    popularPegadasModelosVisiveis(Infinity);
     const arq = cacheMarcasExc.get(parsed.marcaSlug);
     if (!arq) {
       painelHtml = `<p class="nota">Não foi possível carregar a geografia deste modelo.</p>`;
@@ -2462,6 +2465,10 @@ function desenhar(
         pegada.cidadeLider?.codigo ??
         (pegada.ufLider ? `uf:${pegada.ufLider.uf}` : "");
     }
+    const populacaoLider =
+      pegada.cidadeLider && dados.municipios[pegada.cidadeLider.codigo]
+        ? dados.municipios[pegada.cidadeLider.codigo]!.populacao
+        : undefined;
     painelHtml = htmlPainelModeloExclusivo({
       marcaSlug: item.marcaSlug,
       marcaNome: item.marcaNome,
@@ -2477,6 +2484,9 @@ function desenhar(
       sedePerfil,
       nomesUf: dados.meta.ufs,
       nav: navDetalheAtual(item),
+      sugestoes: itensSugestaoDetalhe(),
+      pegadasSugestoes: pegadasPorModelo,
+      populacaoLider,
     });
   };
 
@@ -2512,6 +2522,12 @@ function desenhar(
       itemDetalheAtual.marcaSlug,
       itemDetalheAtual.modeloSlug,
     );
+    popularPegadasModelosVisiveis(Infinity);
+    const populacaoLider =
+      pegadaDetalheAtual.cidadeLider &&
+      dados.municipios[pegadaDetalheAtual.cidadeLider.codigo]
+        ? dados.municipios[pegadaDetalheAtual.cidadeLider.codigo]!.populacao
+        : undefined;
     painelHtml = htmlPainelModeloExclusivo({
       marcaSlug: itemDetalheAtual.marcaSlug,
       marcaNome: itemDetalheAtual.marcaNome,
@@ -2527,6 +2543,9 @@ function desenhar(
       sedePerfil,
       nomesUf: dados.meta.ufs,
       nav: navDetalheAtual(itemDetalheAtual),
+      sugestoes: itensSugestaoDetalhe(),
+      pegadasSugestoes: pegadasPorModelo,
+      populacaoLider,
     });
     pintarTopModelos(foco === "busca" ? "busca-modelos" : undefined);
     if (foco === "busca") {
@@ -3158,6 +3177,7 @@ function desenhar(
   ligarPainelDetalhe();
   ligarSorteios();
   ligarGeoCarregar();
+  ligarImpressaoBlocosExclusivos(container);
   // Índice geo em background (busca por cidade, badges, painel ?detalhe=).
   void carregarIndiceGeo(true);
   if (geoAtivado) void carregarGeo(m);
