@@ -95,16 +95,10 @@ describe("CSS dedicado de #/exclusivos (moderno)", () => {
 
   it("placeholder de busca cabe em 360px; aria separa carros/motos", () => {
     expect(pagina).toContain('"Buscar marca ou modelo…"');
-    expect(pagina).not.toContain(
-      "Buscar carro exclusivo (marca ou modelo)",
-    );
+    expect(pagina).not.toContain("Buscar carro exclusivo (marca ou modelo)");
     expect(pagina).not.toContain("Buscar moto exclusiva (marca ou modelo)");
-    expect(pagina).toContain(
-      "Buscar marca ou modelo em Motos exclusivas",
-    );
-    expect(pagina).toContain(
-      "Buscar marca ou modelo em Carros exclusivos",
-    );
+    expect(pagina).toContain("Buscar marca ou modelo em Motos exclusivas");
+    expect(pagina).toContain("Buscar marca ou modelo em Carros exclusivos");
   });
 
   it("bloco dinâmico usa faixa + barra secundária (sem seção solta de comparativos)", () => {

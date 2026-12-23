@@ -47,7 +47,8 @@
   body.em-pagina .voltar-topo,
   body:has(#pagina-municipio:not([hidden])) .voltar-topo {
     bottom: calc(
-      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) + 0.85rem
+      var(--altura-nav-mobile, 58px) + env(safe-area-inset-bottom, 0px) +
+        0.85rem
     );
   }
 
