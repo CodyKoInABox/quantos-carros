@@ -172,6 +172,7 @@ import {
   totalNacionalUf,
   totaisPorUfDeCidades,
 } from "./mapa-uf-cartograma";
+import { htmlSecaoRegioesModelo } from "./modelo-regioes";
 import {
   hashEstado,
   hashMarca,
@@ -2635,6 +2636,12 @@ export async function renderizarModelo(
       `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>` +
       faixaOutrosModelos(indice, marca.slug, marca.nome, modelo.slug) +
       faixaModelosPorteParecido(indice, modelo) +
+      htmlSecaoRegioesModelo({
+        porUf: c.ufs.map((u) => ({ uf: u.chave, qtd: u.qtd })),
+        marcaSlug: marca.slug,
+        modeloSlug: modelo.slug,
+        modeloNome: modelo.nome,
+      }) +
       secaoGeografia(c) +
       secaoCartogramaMm(c, {
         marcaSlug: marca.slug,
