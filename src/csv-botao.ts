@@ -10,10 +10,7 @@ import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
 import { baixarCsv } from "./csv";
 import {
   csvBrasil,
-  csvCompararCidades,
-  csvCompararEstados,
   csvCompararMM,
-  csvCompararRegioes,
   csvDestaques,
   csvLugar,
   csvMarca,
@@ -26,6 +23,12 @@ import {
   nomeCsvModelo,
   nomeCsvMunicipio,
 } from "./csv-paginas";
+import {
+  baixarCsvTabelaComparacao,
+  itensComparacaoEstados,
+  itensComparacaoMunicipios,
+  itensComparacaoRegioes,
+} from "./comparar-resumo-csv";
 import type { EvolucaoCsv, ExtrasCidade, ItemMMCsv } from "./csv-paginas";
 import {
   carregarMetaHistorico,
@@ -291,35 +294,24 @@ export async function baixarCsvDaPagina(
   }
   if (/^#\/comparar\/?(\?|$)/.test(hash)) {
     const codigos = lerCidadesComparar(hash, (c) => !!dados.municipios[c]);
-    if (codigos.length < 2) return false;
-    baixarCsv(nomeCsvComparacao("cidades"), csvCompararCidades(dados, codigos));
+    const itens = itensComparacaoMunicipios(dados, codigos);
+    if (itens.length < 2) return false;
+    baixarCsvTabelaComparacao(itens, dados.frota.mes);
     return true;
   }
   const aba = abaComparar(hash);
   if (aba === "estados") {
     const ufs = lerEstadosComparar(hash, (u) => !!dados.meta.ufs[u]);
-    if (ufs.length < 2) return false;
-    const crescimentos = await crescimentosNacionais();
-    const porUf = new Map<string, number | null>();
-    if (crescimentos)
-      for (const u of ufs) porUf.set(u, crescimentos.get(u) ?? null);
-    baixarCsv(
-      nomeCsvComparacao("estados"),
-      csvCompararEstados(dados, ufs, porUf),
-    );
+    const itens = itensComparacaoEstados(dados, ufs);
+    if (itens.length < 2) return false;
+    baixarCsvTabelaComparacao(itens, dados.frota.mes);
     return true;
   }
   if (aba === "regioes") {
     const slugs = lerRegioesComparar(hash);
-    if (slugs.length < 2) return false;
-    const crescimentos = await crescimentosNacionais();
-    const porSlug = new Map<string, number | null>();
-    if (crescimentos)
-      for (const s of slugs) porSlug.set(s, crescimentos.get(s) ?? null);
-    baixarCsv(
-      nomeCsvComparacao("regioes"),
-      csvCompararRegioes(dados, slugs, porSlug),
-    );
+    const itens = itensComparacaoRegioes(dados, slugs);
+    if (itens.length < 2) return false;
+    baixarCsvTabelaComparacao(itens, dados.frota.mes);
     return true;
   }
   if (aba === "marcas" || aba === "modelos") {
