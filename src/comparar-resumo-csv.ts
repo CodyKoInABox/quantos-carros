@@ -5,11 +5,17 @@
  */
 
 import type { CelulaCsv } from "./csv";
-import { BOM_UTF8, baixarCsv, escaparCelulaCsv, numeroCsv } from "./csv";
+import {
+  baixarCsv,
+  campoCsv,
+  gerarCsv,
+  mesReferenciaArquivo,
+  montarNomeArquivoCsv,
+  numeroCsv,
+} from "./csv";
 import type { Dados } from "./dados";
 import { formatarDecimal, formatarInteiro, formatarPorMil } from "./format";
 import { esc } from "./html";
-import { protegerFormulaCsv } from "./ranking-csv";
 import { agregarLugar, coluna, regiaoPorSlug } from "./regiao-estado";
 import { qtdColunaFrota } from "./comparar-ranking-ux";
 import { resumoCidade } from "./comparar";
@@ -228,18 +234,15 @@ export function htmlEmResumoComparacao(
 
 /** Escapa célula após proteção contra formula injection (RFC 4180 + `;`). */
 export function campoCsvComparacao(v: CelulaCsv): string {
-  return escaparCelulaCsv(protegerFormulaCsv(v));
+  return campoCsv(v);
 }
 
-/** Monta CSV com BOM UTF-8, `;` e `\r\n`. */
+/** Monta CSV com BOM UTF-8, `;` e `\r\n` (delega ao núcleo). */
 export function gerarCsvComparacao(
   colunas: readonly CelulaCsv[],
   linhas: readonly (readonly CelulaCsv[])[],
 ): string {
-  const out = [colunas, ...linhas].map((l) =>
-    l.map(campoCsvComparacao).join(";"),
-  );
-  return BOM_UTF8 + out.join("\r\n") + "\r\n";
+  return gerarCsv(colunas, linhas);
 }
 
 function celulaNum(v: number | null | undefined): CelulaCsv {
@@ -275,15 +278,12 @@ export function csvTabelaComparacao(
   return gerarCsvComparacao(CABECALHO_CSV, linhas);
 }
 
-function mesArquivo(mes: string | undefined): string | null {
-  const m = (mes ?? "").trim();
-  return /^\d{4}-\d{2}$/.test(m) ? m : null;
-}
-
 /** Nome: `quantos-carros-comparacao-2026-10.csv`. */
 export function nomeArquivoCsvTabelaComparacao(mes = ""): string {
-  const partes = ["quantos-carros-comparacao", mesArquivo(mes)].filter(Boolean);
-  return partes.join("-") + ".csv";
+  return montarNomeArquivoCsv([
+    "quantos-carros-comparacao",
+    mesReferenciaArquivo(mes),
+  ]);
 }
 
 export interface OpcoesBotaoExportarCsvComparacao {

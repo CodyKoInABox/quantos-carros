@@ -1,10 +1,10 @@
 /**
  * CSV da página `#/pesquisa`: resultado/ranking/quebra exibidos na consulta.
  * UTF-8 com BOM, separador ";" (Excel em português), escape RFC 4180 e
- * proteção contra formula injection — reutiliza helpers de `ranking-csv`.
+ * proteção contra formula injection — reutiliza helpers de `csv` / `ranking-csv`.
  */
 
-import { baixarCsv, numeroCsv } from "./csv";
+import { baixarCsv, mesReferenciaArquivo, numeroCsv } from "./csv";
 import { botaoExportarCsvRanking, gerarCsvRanking } from "./ranking-csv";
 import {
   NOTA_PLANILHAS_SEPARADAS,
@@ -42,11 +42,6 @@ export function podeExportarCsvPesquisa(
   return true;
 }
 
-function mesArquivo(mes: string | undefined): string | null {
-  const m = (mes ?? "").trim();
-  return /^\d{4}-\d{2}$/.test(m) ? m : null;
-}
-
 /** Parte de slug amigável (ASCII, hífens). */
 function slugParte(bruto: string): string {
   return bruto
@@ -71,7 +66,7 @@ function slugLocalArquivo(local: LocalPesquisa): string | null {
  */
 export function nomeArquivoCsvPesquisa(e: EstadoPesquisa, mes = ""): string {
   const partes: string[] = ["quantos-carros-pesquisa"];
-  const m = mesArquivo(mes);
+  const m = mesReferenciaArquivo(mes);
   if (m) partes.push(m);
   for (const c of criteriosAtivos(e, { tipos: [] })) {
     const id = slugParte(c.id);
