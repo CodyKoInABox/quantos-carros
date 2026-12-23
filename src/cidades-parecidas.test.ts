@@ -410,6 +410,7 @@ describe("estrela de favoritar em Cidades de porte parecido (#/municipio)", () =
     expect(modulo).toContain("soIcone: true");
     expect(modulo).toContain("botaoFavorito");
     expect(modulo).toContain('import "./parecidas-moderno.css"');
+    expect(modulo).toContain('import "./composicao-parecidas-moderno.css"');
     expect(modulo).not.toContain('import "./style.css"');
     expect(modulo).not.toContain("Sem modelo informado");
     const cssBase = readFileSync(
@@ -433,6 +434,14 @@ describe("estrela de favoritar em Cidades de porte parecido (#/municipio)", () =
     expect(cssModerno).toContain("@media (max-width: 360px)");
     expect(cssModerno).toMatch(/min-height:\s*44px/);
     expect(cssBase).not.toContain("parecidas-moderno");
+    expect(cssBase).not.toContain("composicao-parecidas-moderno");
+    const cssComp = readFileSync(
+      new URL("./composicao-parecidas-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(cssComp).toContain("tabular-nums");
+    expect(cssComp).toContain(".pp-secao");
+    expect(cssComp).toContain("@media print");
   });
 
   it("alterna favorito no clique e atualiza aria-pressed/label", () => {

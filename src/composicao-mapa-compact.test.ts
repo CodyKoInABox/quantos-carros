@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   calcularComposicaoMapaCompacta,
@@ -28,8 +29,20 @@ describe("composicao-mapa-compact", () => {
   it("renderiza HTML compacto idêntico ao reexport", () => {
     const html = renderizarComposicaoMapaCompacta({ AUTOMOVEL: 100 }, 100);
     expect(html).toContain("composicao-frota--mapa");
+    expect(html).toContain("cp-moderno");
+    expect(html).toContain("info-composicao");
+    expect(html).toContain('role="img"');
     expect(html).toContain("Automóveis");
+    expect(html).toContain("info-composicao-pct");
     expect(viaMunicipioHtml({ AUTOMOVEL: 100 }, 100)).toBe(html);
+  });
+
+  it("importa o CSS moderno isolado", () => {
+    const fonte = readFileSync(
+      new URL("./composicao-mapa-compact.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./composicao-parecidas-moderno.css"');
   });
 
   it("valoresPorTipoDeLinha monta o mapa de colunas", () => {
