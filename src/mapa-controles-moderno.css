@@ -55,8 +55,7 @@
   margin: 0;
   padding: 0.2rem 0.45rem;
   border: 0;
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--mz-borda) 88%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--mz-borda) 88%, transparent);
   border-radius: 0;
   background: var(--mz-superficie);
   color: var(--mz-texto);

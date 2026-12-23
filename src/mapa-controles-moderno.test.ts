@@ -65,9 +65,7 @@ describe("mapa-controles-moderno.css", () => {
     expect(css).toMatch(
       /\.mapa-palco \.legenda\s*\{[\s\S]*?font-variant-numeric:\s*tabular-nums/s,
     );
-    expect(css).toMatch(
-      /\.mapa-palco \.legenda li\s*\{[\s\S]*?tabular-nums/s,
-    );
+    expect(css).toMatch(/\.mapa-palco \.legenda li\s*\{[\s\S]*?tabular-nums/s);
     expect(css).toMatch(
       /\.mapa-palco \.legenda-toggle:focus-visible\s*\{[\s\S]*?outline:\s*2px solid/s,
     );
@@ -118,7 +116,12 @@ describe("formatação de faixas da legenda", () => {
   });
 
   it("toggle da legenda leva aria-label e title coerentes", () => {
-    const recolhida = htmlCabecalhoLegenda("Frota", "veículos", "1 – 10", false);
+    const recolhida = htmlCabecalhoLegenda(
+      "Frota",
+      "veículos",
+      "1 – 10",
+      false,
+    );
     expect(recolhida).toContain(`aria-label="${ROTULO_EXPANDIR_LEGENDA}"`);
     expect(recolhida).toContain(`title="${ROTULO_EXPANDIR_LEGENDA}"`);
 
