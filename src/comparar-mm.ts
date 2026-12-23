@@ -359,6 +359,57 @@ export function topEstados(
     }));
 }
 
+/** Contagem de UFs em que A ou B lidera (duelo 1×1), além da presença. */
+export interface ContagemEstadosLiderados {
+  a: number;
+  b: number;
+  empates: number;
+  /** UFs com pelo menos 1 veículo de A. */
+  ufsPresentesA: number;
+  /** UFs com pelo menos 1 veículo de B. */
+  ufsPresentesB: number;
+}
+
+/**
+ * Por UF, compara a frota de A e B e conta vitórias / empates / presença.
+ * Usa os mesmos `porPosicao` já carregados no duelo (sem baixar `mm/uf/*`).
+ */
+export function contarEstadosLiderados(
+  geo: Geografia,
+  a: DadosItem,
+  b: DadosItem,
+): ContagemEstadosLiderados {
+  const mapa = (d: DadosItem) =>
+    new Map(
+      agrupar(geo, d.porPosicao, porUf(geo)).map((g) => [g.chave, g.qtd]),
+    );
+  const ga = mapa(a);
+  const gb = mapa(b);
+  const ufs = new Set<string>([...ga.keys(), ...gb.keys()]);
+  let liderA = 0;
+  let liderB = 0;
+  let empates = 0;
+  let presentesA = 0;
+  let presentesB = 0;
+  for (const uf of ufs) {
+    const qa = ga.get(uf) ?? 0;
+    const qb = gb.get(uf) ?? 0;
+    if (qa > 0) presentesA++;
+    if (qb > 0) presentesB++;
+    if (qa === 0 && qb === 0) continue;
+    if (qa > qb) liderA++;
+    else if (qb > qa) liderB++;
+    else empates++;
+  }
+  return {
+    a: liderA,
+    b: liderB,
+    empates,
+    ufsPresentesA: presentesA,
+    ufsPresentesB: presentesB,
+  };
+}
+
 /** Os n municípios com mais veículos do item. */
 export function topMunicipios(geo: Geografia, d: DadosItem, n = 5): TopLugar[] {
   const total = d.somaCidades;

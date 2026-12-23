@@ -292,7 +292,7 @@ describe("seo-meta — metadados por rota", () => {
       },
       {
         hash: "#/ranking",
-        titulo: /Marcas e modelos/,
+        titulo: /Catálogo de Marcas e Modelos/,
         url: URL_CANONICA + "#/ranking",
       },
       {

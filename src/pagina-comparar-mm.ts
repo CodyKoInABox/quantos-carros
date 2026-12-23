@@ -31,6 +31,7 @@ import {
   EXEMPLOS_COMPARAR_MM,
   MAX_ITENS,
   adicionarItem,
+  contarEstadosLiderados,
   dadosDoItem,
   distribuicaoRegioes,
   hashCompararMM,
@@ -68,8 +69,10 @@ import {
 import {
   calcularPlacarMM,
   chipsMarcasPopulares,
-  chipsModelosPopulares,
+  chipsModelosPopularesCarros,
+  chipsModelosPopularesMotos,
   hashPesquisaDaComparacaoMM,
+  htmlAcoesRapidasDuelo,
   htmlChipsComparar,
   htmlPlacarComparacao,
 } from "./comparar-ranking-ux";
@@ -267,11 +270,23 @@ function exemplos(aba: AbaMM, indice: IndiceMM, cols: Coluna[]): string {
       outras,
     );
   }
-  const chips =
-    aba === "marcas"
-      ? chipsMarcasPopulares(existe)
-      : chipsModelosPopulares(existe);
-  return htmlChipsComparar("Comparações populares", chips);
+  if (aba === "marcas") {
+    return htmlChipsComparar(
+      "Comparações populares",
+      chipsMarcasPopulares(existe),
+    );
+  }
+  // Carros e motos em faixas separadas — nunca misturados.
+  return (
+    htmlChipsComparar(
+      "Duelos populares · carros",
+      chipsModelosPopularesCarros(existe),
+    ) +
+    htmlChipsComparar(
+      "Duelos populares · motos",
+      chipsModelosPopularesMotos(existe),
+    )
+  );
 }
 
 function placarMM(
@@ -285,6 +300,7 @@ function placarMM(
   comModelo: boolean,
 ): string {
   if (cols.length < 2) return "";
+  const dueloUf = contarEstadosLiderados(geo, ds[0]!, ds[1]!);
   const lados = [0, 1].map((i) => {
     const r = resumoMM(ds[i]!, frotaBr, popBr);
     const lider = topEstados(geo, ds[i]!, nomesUf, 1)[0];
@@ -295,6 +311,8 @@ function placarMM(
       ufLider: lider?.uf ?? null,
       ufLiderNome: lider?.nome ?? null,
       ufLiderQtd: lider?.qtd ?? null,
+      ufsPresentes: i === 0 ? dueloUf.ufsPresentesA : dueloUf.ufsPresentesB,
+      ufsLideradas: i === 0 ? dueloUf.a : dueloUf.b,
     };
   });
   return htmlPlacarComparacao(
@@ -934,21 +952,53 @@ export async function renderizarComparadorMM(
     const titulo =
       cols.length >= 2
         ? cols.map((c) => c.item.nome).join(" × ")
-        : "Comparar " + plural;
+        : aba === "modelos"
+          ? "Duelo de Modelos"
+          : "Comparar " + plural;
+    const hrefPesquisaHero = hashPesquisaDaComparacaoMM(
+      aba,
+      cols.map((c) => c.item.chave),
+      comModelo,
+    );
+    const acoesDuelo =
+      aba === "modelos"
+        ? htmlAcoesRapidasDuelo({
+            podeTrocar: cols.length >= 2,
+            podeSortear: elegiveis.length >= 2,
+            hrefPesquisa: hrefPesquisaHero,
+            botaoCompartilhar: botaoCopiarLink(),
+          })
+        : "";
+    const subHero =
+      aba === "modelos"
+        ? cols.length >= 2
+          ? "Placar lado a lado com frota, municípios, UFs e estados em que cada um lidera. Dados de " +
+            formatarMes(indice.mes) +
+            "."
+          : "Escolha dois modelos para o duelo — clássicos, curiosos ou um sorteio aleatório. Dados de " +
+            formatarMes(indice.mes) +
+            "."
+        : "Compare até " +
+          MAX_ITENS +
+          " " +
+          plural +
+          " lado a lado. Dados de " +
+          formatarMes(indice.mes) +
+          ".";
     const html =
       barraVoltar(cols.length >= 2, atalhosCmp) +
       abasComparar(aba) +
-      '<header class="municipio-cabecalho"><h2 class="municipio-titulo">' +
-      (cols.length >= 2 ? "Comparando: " : "") +
+      '<header class="municipio-cabecalho mun-hero cmp-duelo-hero">' +
+      '<h2 class="municipio-titulo">' +
+      (cols.length >= 2 && aba !== "modelos" ? "Comparando: " : "") +
+      (cols.length >= 2 && aba === "modelos" ? "Duelo: " : "") +
       esc(titulo) +
       "</h2>" +
-      '<p class="municipio-sub">Compare até ' +
-      MAX_ITENS +
-      " " +
-      plural +
-      " lado a lado. Dados de " +
-      esc(formatarMes(indice.mes)) +
-      ".</p></header>" +
+      '<p class="municipio-sub mun-hero-meta">' +
+      esc(subHero) +
+      "</p>" +
+      acoesDuelo +
+      "</header>" +
       seletor(aba, cols, chaves, comModelo) +
       (cols.length >= 2
         ? filtroComModeloHtml(aba, comModelo, qtdIgnoradosTotal)

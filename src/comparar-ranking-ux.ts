@@ -83,22 +83,60 @@ export const PARES_COMPARAR_MARCAS: readonly {
   { itens: ["honda", "yamaha"], rotulo: "Honda × Yamaha", comModelo: false },
 ];
 
-/** Modelos populares (slugs marca/modelo verificados no índice). */
+/**
+ * Modelos populares (slugs marca/modelo verificados no índice).
+ * `grupo` separa carros e motos (nunca misturados na mesma faixa de chips).
+ * Nunca inclui `"Sem modelo informado"`.
+ */
 export const PARES_COMPARAR_MODELOS: readonly {
   itens: readonly [string, string];
   rotulo: string;
+  grupo: "carros" | "motos";
 }[] = [
   {
     itens: ["volkswagen/gol", "fiat/uno"],
     rotulo: "Volkswagen Gol × Fiat Uno",
+    grupo: "carros",
   },
   {
     itens: ["toyota/corolla", "honda/civic"],
     rotulo: "Toyota Corolla × Honda Civic",
+    grupo: "carros",
+  },
+  {
+    itens: ["chevrolet/onix", "hyundai/hb20"],
+    rotulo: "Chevrolet Onix × Hyundai HB20",
+    grupo: "carros",
+  },
+  {
+    itens: ["fiat/strada", "volkswagen/saveiro"],
+    rotulo: "Fiat Strada × Volkswagen Saveiro",
+    grupo: "carros",
+  },
+  {
+    itens: ["jeep/compass", "toyota/hilux"],
+    rotulo: "Jeep Compass × Toyota Hilux",
+    grupo: "carros",
   },
   {
     itens: ["honda/cg", "yamaha/factor"],
     rotulo: "Honda CG × Yamaha Factor",
+    grupo: "motos",
+  },
+  {
+    itens: ["honda/biz", "yamaha/fazer"],
+    rotulo: "Honda Biz × Yamaha Fazer",
+    grupo: "motos",
+  },
+  {
+    itens: ["honda/bros", "yamaha/crosser"],
+    rotulo: "Honda Bros × Yamaha Crosser",
+    grupo: "motos",
+  },
+  {
+    itens: ["honda/xre", "yamaha/lander"],
+    rotulo: "Honda XRE × Yamaha Lander",
+    grupo: "motos",
   },
 ];
 
@@ -135,6 +173,13 @@ export interface LadoPlacarMM {
   ufLiderNome?: string | null;
   /** Quantidade na UF líder (para decidir o placar). */
   ufLiderQtd: number | null;
+  /** UFs com pelo menos 1 veículo (quando a geo está carregada). */
+  ufsPresentes?: number | null;
+  /**
+   * Quantidade de UFs em que este lado lidera no duelo A×B
+   * (quando a geo está carregada).
+   */
+  ufsLideradas?: number | null;
 }
 
 /**
@@ -223,9 +268,21 @@ export function calcularPlacarMM(
   const frota = calcularLinhaPlacar("frota", "Frota total", a.total, b.total);
   const cidades = calcularLinhaPlacar(
     "cidades",
-    "Cidades atendidas",
+    "Municípios com presença",
     a.municipios,
     b.municipios,
+  );
+  const ufsPresentes = calcularLinhaPlacar(
+    "ufs-presentes",
+    "UFs com presença",
+    a.ufsPresentes ?? null,
+    b.ufsPresentes ?? null,
+  );
+  const ufsLideradas = calcularLinhaPlacar(
+    "ufs-lideradas",
+    "Estados em que lidera",
+    a.ufsLideradas ?? null,
+    b.ufsLideradas ?? null,
   );
   const uf = calcularLinhaPlacar(
     "uf-lider",
@@ -238,15 +295,40 @@ export function calcularPlacarMM(
     const nome = lado.ufLiderNome?.trim();
     return nome ? `${nome} (${lado.ufLider})` : lado.ufLider;
   };
-  return [
-    frota,
-    cidades,
-    {
-      ...uf,
-      textoA: rotuloUf(a),
-      textoB: rotuloUf(b),
-    },
-  ];
+  const linhas: LinhaPlacar[] = [frota, cidades];
+  if (a.ufsPresentes != null || b.ufsPresentes != null) {
+    linhas.push(ufsPresentes);
+  }
+  if (a.ufsLideradas != null || b.ufsLideradas != null) {
+    linhas.push(ufsLideradas);
+  }
+  linhas.push({
+    ...uf,
+    textoA: rotuloUf(a),
+    textoB: rotuloUf(b),
+  });
+  return linhas;
+}
+
+/** Larguras percentuais das barras A/B (soma 100 quando há valores). */
+export function largurasBarrasPlacar(
+  valorA: number | null,
+  valorB: number | null,
+): { a: number; b: number } | null {
+  if (
+    valorA === null ||
+    valorB === null ||
+    !Number.isFinite(valorA) ||
+    !Number.isFinite(valorB)
+  ) {
+    return null;
+  }
+  const soma = Math.max(0, valorA) + Math.max(0, valorB);
+  if (soma <= 0) return { a: 50, b: 50 };
+  return {
+    a: (Math.max(0, valorA) / soma) * 100,
+    b: (Math.max(0, valorB) / soma) * 100,
+  };
 }
 
 /** Texto da diferença (absoluta + %); vazio em indisponível. */
@@ -266,7 +348,8 @@ export function textoDiffPlacar(linha: LinhaPlacar): string {
 }
 
 /**
- * Card "Placar da comparação" com A × B, líderes e botão Inverter A ↔ B.
+ * Card "Placar da comparação" com A × B, barras proporcionais, líderes e
+ * botão Inverter A ↔ B.
  * `dataInverter` é o atributo data-* do botão (ex.: `data-cmp-inverter-ordem-mun`).
  */
 export function htmlPlacarComparacao(
@@ -279,7 +362,7 @@ export function htmlPlacarComparacao(
   const attr = dataInverter.trim();
   const botaoInverter = /^data-[a-z0-9-]+$/i.test(attr)
     ? `<button type="button" class="mun-acao cmp-placar-inverter" ${attr} data-inverter-ordem ` +
-      `title="Inverter A e B" aria-label="Inverter A e B">Inverter A ↔ B</button>`
+      `title="Trocar A e B" aria-label="Trocar A e B">Trocar A ↔ B</button>`
     : "";
   const cards = linhas
     .map((l) => {
@@ -304,6 +387,13 @@ export function htmlPlacarComparacao(
             : l.lider === "empate"
               ? `${l.rotulo}: empate`
               : l.rotulo;
+      const barras = largurasBarrasPlacar(l.valorA, l.valorB);
+      const barraHtml = barras
+        ? `<div class="cmp-placar-barra" aria-hidden="true">` +
+          `<span class="cmp-placar-barra-a" style="width:${barras.a.toFixed(1)}%"></span>` +
+          `<span class="cmp-placar-barra-b" style="width:${barras.b.toFixed(1)}%"></span>` +
+          `</div>`
+        : "";
       return (
         `<li class="cmp-placar-linha" data-placar-id="${esc(l.id)}">` +
         `<span class="cmp-placar-rotulo">${esc(l.rotulo)}</span>` +
@@ -312,6 +402,7 @@ export function htmlPlacarComparacao(
         `<span class="cmp-placar-vs" aria-hidden="true">×</span>` +
         `<span class="cmp-placar-b${classeB}">${esc(l.textoB)}</span>` +
         `</span>` +
+        barraHtml +
         (diff
           ? `<span class="cmp-placar-diff">${esc(diff)}</span>`
           : `<span class="cmp-placar-diff cmp-placar-diff-vazia">–</span>`) +
@@ -393,15 +484,107 @@ export function chipsMarcasPopulares(
   }));
 }
 
-export function chipsModelosPopulares(
+function chipsDeParesModelos(
+  grupo: "carros" | "motos" | "todos",
   existe?: (chave: string) => boolean,
-): { href: string; rotulo: string }[] {
+): { href: string; rotulo: string; grupo: "carros" | "motos" }[] {
   return PARES_COMPARAR_MODELOS.filter(
-    (p) => !existe || (existe(p.itens[0]) && existe(p.itens[1])),
+    (p) =>
+      (grupo === "todos" || p.grupo === grupo) &&
+      (!existe || (existe(p.itens[0]) && existe(p.itens[1]))),
   ).map((p) => ({
     href: hashCompararMM("modelos", [...p.itens]),
     rotulo: p.rotulo,
+    grupo: p.grupo,
   }));
+}
+
+export function chipsModelosPopulares(
+  existe?: (chave: string) => boolean,
+): { href: string; rotulo: string; grupo: "carros" | "motos" }[] {
+  return chipsDeParesModelos("todos", existe);
+}
+
+/** Duelos populares só de carros (nunca mistura motos). */
+export function chipsModelosPopularesCarros(
+  existe?: (chave: string) => boolean,
+): { href: string; rotulo: string }[] {
+  return chipsDeParesModelos("carros", existe).map(({ href, rotulo }) => ({
+    href,
+    rotulo,
+  }));
+}
+
+/** Duelos populares só de motos (nunca mistura carros). */
+export function chipsModelosPopularesMotos(
+  existe?: (chave: string) => boolean,
+): { href: string; rotulo: string }[] {
+  return chipsDeParesModelos("motos", existe).map(({ href, rotulo }) => ({
+    href,
+    rotulo,
+  }));
+}
+
+/**
+ * Valida um par popular: ambos os slugs existem, nenhum é
+ * `"Sem modelo informado"`, e o grupo (carros/motos) é respeitado.
+ */
+export function validarParDueloModelo(
+  itens: readonly [string, string],
+  grupo: "carros" | "motos",
+  existe: (chave: string) => boolean,
+): boolean {
+  if (itens[0] === itens[1]) return false;
+  for (const chave of itens) {
+    const modelo = chave.split("/")[1] ?? "";
+    if (!chave || /sem-modelo|sem modelo/i.test(chave + " " + modelo))
+      return false;
+    if (!existe(chave)) return false;
+  }
+  const esperado = PARES_COMPARAR_MODELOS.find(
+    (p) => p.itens[0] === itens[0] && p.itens[1] === itens[1],
+  );
+  return !esperado || esperado.grupo === grupo;
+}
+
+/**
+ * Hero de ações do duelo de modelos: Trocar A ↔ B, Duelo aleatório,
+ * Compartilhar e link para Pesquisa.
+ */
+export function htmlAcoesRapidasDuelo(opcoes: {
+  podeTrocar: boolean;
+  podeSortear: boolean;
+  hrefPesquisa: string;
+  botaoCompartilhar: string;
+  dataTrocar?: string;
+  dataSortear?: string;
+}): string {
+  const dataTrocar = (opcoes.dataTrocar ?? "data-mm-inverter-ordem").trim();
+  const dataSortear = (opcoes.dataSortear ?? "data-mm-sortear-duelo").trim();
+  const trocar =
+    opcoes.podeTrocar && /^data-[a-z0-9-]+$/i.test(dataTrocar)
+      ? `<button type="button" class="mun-acao" ${dataTrocar} data-inverter-ordem ` +
+        `title="Trocar A e B" aria-label="Trocar A e B">Trocar A ↔ B</button>`
+      : "";
+  const sortear =
+    opcoes.podeSortear && /^data-[a-z0-9-]+$/i.test(dataSortear)
+      ? `<button type="button" class="mun-acao" ${dataSortear} data-sortear-duelo ` +
+        `title="Sortear um duelo aleatório" aria-label="Duelo aleatório">Duelo aleatório</button>`
+      : "";
+  const compartilhar = opcoes.botaoCompartilhar.includes("mun-acao")
+    ? opcoes.botaoCompartilhar
+    : opcoes.botaoCompartilhar.replace(
+        'class="copiar-link"',
+        'class="copiar-link mun-acao"',
+      );
+  return (
+    `<div class="mun-acoes-rapidas cmp-duelo-acoes" role="group" aria-label="Ações do duelo">` +
+    trocar +
+    sortear +
+    compartilhar +
+    `<a class="mun-acao mun-acao-destaque" href="${esc(opcoes.hrefPesquisa)}">Abrir na Pesquisa</a>` +
+    `</div>`
+  );
 }
 
 /** Link `#/pesquisa` a partir de um local territorial. */

@@ -4243,11 +4243,17 @@ button.cmp-exemplo {
       5rem,
       0.9fr
     );
-  gap: 0.4rem 0.75rem;
+  gap: 0.35rem 0.75rem;
   align-items: center;
-  padding: 0.4rem 0.5rem;
+  padding: 0.5rem 0.55rem;
   border-radius: 0.45rem;
   background: color-mix(in srgb, var(--cor-superficie) 70%, transparent);
+}
+
+.cmp-placar-linha:has(.cmp-placar-barra) {
+  grid-template-columns:
+    minmax(7rem, 1.1fr) minmax(0, 1.5fr) minmax(0, 1.2fr)
+    minmax(4.5rem, 0.85fr);
 }
 
 .cmp-placar-rotulo {
@@ -4282,6 +4288,30 @@ button.cmp-exemplo {
   font-weight: 500;
 }
 
+.cmp-placar-barra {
+  display: flex;
+  height: 0.55rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--cor-borda) 55%, transparent);
+  min-width: 0;
+}
+
+.cmp-placar-barra-a,
+.cmp-placar-barra-b {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+.cmp-placar-barra-a {
+  background: color-mix(in srgb, var(--cor-link) 82%, var(--cor-texto) 18%);
+}
+
+.cmp-placar-barra-b {
+  background: color-mix(in srgb, #d9480f 78%, var(--cor-texto) 22%);
+}
+
 .cmp-placar-diff {
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
@@ -4297,6 +4327,52 @@ button.cmp-exemplo {
   margin-top: 0.75rem;
 }
 
+.cmp-duelo-hero .mun-hero-meta {
+  max-width: 42rem;
+}
+
+.cmp-duelo-acoes {
+  margin-top: 0.15rem;
+}
+
+.cmp-seletor {
+  max-width: 100%;
+}
+
+.cmp-fichas,
+.cmp-busca {
+  max-width: 100%;
+}
+
+.cat-mm-hero .mun-kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cat-mm-acoes {
+  margin-bottom: 0.45rem;
+}
+
+.cat-mm-filtro-chips {
+  margin: 0.35rem 0 0.65rem;
+}
+
+.cat-mm-controles {
+  align-items: stretch;
+}
+
+.cat-mm-controles .rmm-busca,
+.cat-mm-controles select,
+.cat-mm-controles .filtro-limpar,
+.cat-mm-controles .mun-acao {
+  min-height: 44px;
+}
+
+.rmm-resumo .filtro-limpar {
+  margin-left: 0.35rem;
+  min-height: 44px;
+  padding: 0.35rem 0.75rem;
+}
+
 .rm-acoes-rapidas {
   margin: 0.65rem 0 0.85rem;
 }
@@ -4306,13 +4382,75 @@ button.cmp-exemplo {
 }
 
 @media (max-width: 560px) {
-  .cmp-placar-linha {
+  .cmp-placar-linha,
+  .cmp-placar-linha:has(.cmp-placar-barra) {
     grid-template-columns: 1fr;
-    gap: 0.2rem;
+    gap: 0.25rem;
   }
 
   .cmp-placar-diff {
     text-align: start;
+  }
+
+  .cmp-duelo-acoes,
+  .cat-mm-acoes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .cmp-duelo-acoes .mun-acao,
+  .cat-mm-acoes .mun-acao,
+  .cmp-duelo-acoes .copiar-link-area,
+  .cat-mm-acoes .copiar-link-area {
+    width: 100%;
+  }
+
+  .cmp-duelo-acoes .copiar-link.mun-acao,
+  .cmp-seletor .cmp-ficha-acoes button,
+  .cmp-busca input[type="search"] {
+    min-height: 44px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .cmp-fichas {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .cmp-ficha {
+    flex-wrap: wrap;
+  }
+
+  .cat-mm-hero .mun-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .cat-mm-controles {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  .cat-mm-controles label,
+  .cat-mm-controles .rmm-busca,
+  .cat-mm-controles .filtro-limpar {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .rm-presets,
+  .cmp-exemplos ul {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-placar-barra-a,
+  .cmp-placar-barra-b {
+    transition: none;
   }
 }
 
@@ -9414,6 +9552,9 @@ input:disabled {
   .mun-acoes-rapidas,
   .mun-acoes-secundarias,
   .cmp-placar-acoes,
+  .cmp-duelo-acoes,
+  .cat-mm-acoes,
+  .cat-mm-filtro-chips,
   .rm-acoes-rapidas,
   .rm-populares,
   .cmp-populares,
