@@ -7296,6 +7296,91 @@ button.rm-csv:focus-visible {
   }
 }
 
+/*
+ * Banner discreto de status offline / reconexão (topo, role=status).
+ * Invisível no fluxo normal (hidden); contraste via tokens de tema (AA).
+ */
+.qc-offline-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.75rem;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.35rem max(0.75rem, env(safe-area-inset-right, 0px)) 0.35rem
+    max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-top: max(0.35rem, env(safe-area-inset-top, 0px));
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  border-bottom: 1px solid var(--cor-borda);
+  box-shadow: var(--sombra-suave);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 550;
+  line-height: 1.35;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.qc-offline-banner[hidden] {
+  display: none;
+}
+
+.qc-offline-banner--online {
+  border-bottom-color: var(--cor-positivo);
+}
+
+.qc-offline-banner-texto {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  color: var(--cor-texto);
+}
+
+.qc-offline-banner-fechar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qc-offline-banner-fechar:hover {
+  color: var(--cor-texto);
+  background: var(--cor-superficie-2);
+}
+
+.qc-offline-banner-fechar:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-offline-banner {
+    transition: none;
+  }
+}
+
 /* Botão "Imprimir / PDF" (mesmo tom do Copiar link, com ícone). */
 .btn-imprimir {
   display: inline-flex;
@@ -13280,6 +13365,7 @@ input:disabled {
   .tema-botao,
   .voltar-topo,
   .progresso-leitura,
+  .qc-offline-banner,
   .atalhos-ajuda,
   .atalhos-ajuda-caixa,
   .atalhos-rodape,

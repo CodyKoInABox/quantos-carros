@@ -101,6 +101,7 @@ import {
 } from "./seo-meta";
 import { alternarTema, iniciarTema } from "./tema";
 import { ligarVoltarTopo } from "./voltar-topo";
+import { ligarOfflineBanner } from "./offline-banner";
 import { ligarPularConteudo } from "./pular-conteudo";
 import {
   anunciarTituloRota,
@@ -450,6 +451,7 @@ iniciarTema();
 ligarPularConteudo();
 garantirRegiaoAnuncioRota(document);
 ligarVoltarTopo();
+ligarOfflineBanner();
 
 async function iniciar(): Promise<void> {
   const overlayMapa = ligarMapaCarregando(el("carregando"));
