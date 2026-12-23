@@ -136,6 +136,11 @@ import {
   zoomMaximoDoFoco,
 } from "./foco-mapa";
 import type { Foco } from "./foco-mapa";
+import {
+  ativoZoomDoFoco,
+  focoDoZoomRegiao,
+  montarZoomRegiaoUi,
+} from "./mapa-zoom-regiao";
 import { hashRankingDoMapa } from "./ranking-para-mapa";
 
 /** Alinhado a `QUERY_FILTROS_MOBILE` (módulo carregado sob demanda). */
@@ -792,6 +797,8 @@ async function iniciar(): Promise<void> {
       );
     });
 
+    let sincronizarZoomRegiao = () => {};
+
     const sincronizarFocoUI = () => {
       const temp = selRecorte.querySelector("option[data-municipio]");
       if (temp) temp.remove();
@@ -807,6 +814,7 @@ async function iniciar(): Promise<void> {
         selRecorte.insertBefore(o, selRecorte.firstChild);
         selRecorte.value = o.value;
       } else selRecorte.value = valorSeletor(foco);
+      sincronizarZoomRegiao();
       if (!foco) {
         avisoFoco.hidden = true;
         avisoFoco.innerHTML = "";
@@ -828,6 +836,14 @@ async function iniciar(): Promise<void> {
       for (const b of avisoFoco.querySelectorAll("button"))
         b.addEventListener("click", () => definirFoco(null, true));
     };
+
+    // Pílulas de zoom rápido (Brasil + 5 regiões): sincronizam com ?regiao=.
+    const zoomRegiaoUi = montarZoomRegiaoUi(
+      el("mapa-zoom-regiao"),
+      () => ativoZoomDoFoco(foco),
+      (id) => definirFoco(focoDoZoomRegiao(id), true),
+    );
+    sincronizarZoomRegiao = () => zoomRegiaoUi.sincronizarAtivo();
 
     /** Enquadra e destaca o foco atual (sem mexer na URL). */
     const mostrarFoco = (animar: boolean) => {
