@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Dados } from "./dados";
 import {
@@ -35,6 +36,23 @@ import {
   type PegadaExclusivo,
 } from "./exclusivos-detalhe";
 import type { ArquivoMarca } from "./mm";
+
+const cssDetalhe = readFileSync(
+  new URL("./exclusivos-detalhe.css", import.meta.url),
+  "utf8",
+);
+const cssModerno = readFileSync(
+  new URL("./exclusivos-moderno.css", import.meta.url),
+  "utf8",
+);
+const fonteDetalhe = readFileSync(
+  new URL("./exclusivos-detalhe.ts", import.meta.url),
+  "utf8",
+);
+const fontePainel = readFileSync(
+  new URL("./exclusivos-painel.ts", import.meta.url),
+  "utf8",
+);
 
 const dados = {
   meta: {
@@ -725,5 +743,45 @@ describe("montarDadosCartaoModeloExclusivo", () => {
     expect(cartao.partesArquivo[0]).toBe("moto-exclusiva");
     expect(cartao.partesArquivo).toEqual(["moto-exclusiva", "mv-agusta", "f4"]);
     expect(cartao.metricas[0]!.valor).toBe("1");
+  });
+});
+
+describe("CSS/a11y do detalhe e painel de exclusivos", () => {
+  it("detalhe e painel importam exclusivos-moderno.css (não style.css)", () => {
+    expect(fonteDetalhe).toContain('import "./exclusivos-moderno.css"');
+    expect(fontePainel).toContain('import "./exclusivos-moderno.css"');
+    expect(fontePainel).toContain('import "./exclusivos-detalhe.css"');
+    expect(fonteDetalhe).not.toContain('import "./style.css"');
+    expect(fontePainel).not.toContain('import "./style.css"');
+  });
+
+  it("detalhe.css cobre contraste escuro, 360px, focus, reduced-motion e print", () => {
+    expect(cssDetalhe).toContain(":focus-visible");
+    expect(cssDetalhe).toContain("font-variant-numeric: tabular-nums");
+    expect(cssDetalhe).toContain('data-tema="escuro"');
+    expect(cssDetalhe).toContain("@media (max-width: 360px)");
+    expect(cssDetalhe).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(cssDetalhe).toMatch(
+      /@media print[\s\S]*\.exc-det-nav[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(cssDetalhe).toMatch(
+      /@media print[\s\S]*\.exc-det-sug-atalho[\s\S]*display:\s*none\s*!important/,
+    );
+  });
+
+  it("moderno.css reforça nav/resumo tabulares e oculta nav na impressão", () => {
+    expect(cssModerno).toContain(".exc-det-nav-pos");
+    expect(cssModerno).toContain(".exc-det-resumo dd");
+    expect(cssModerno).toContain("font-variant-numeric: tabular-nums");
+    expect(cssModerno).toMatch(
+      /@media print[\s\S]*\.exc-det-nav[\s\S]*display:\s*none\s*!important/,
+    );
+  });
+
+  it("painel marca data-exc-tipo e selo sem misturar carros/motos", () => {
+    expect(fontePainel).toContain('data-exc-tipo="${esc(d.tipo)}"');
+    expect(fontePainel).toContain('"Moto exclusiva"');
+    expect(fontePainel).toContain('"Carro exclusivo"');
+    expect(fontePainel).toContain("ROTULO_GRUPO_EXCLUSIVOS");
   });
 });

@@ -1,6 +1,7 @@
 /**
  * Ordenação na toolbar e limpeza de filtros da listagem `#/exclusivos`.
- * Helpers puros + HTML (sem DOM). CSS: `exclusivos-filtros.css`.
+ * Helpers puros + HTML (sem DOM).
+ * CSS: `exclusivos-moderno.css` + `exclusivos-filtros.css`.
  */
 
 import { esc } from "./html";
@@ -19,6 +20,7 @@ import {
   type EstadoOrdemExclusivos,
 } from "./exclusivos";
 
+import "./exclusivos-moderno.css";
 import "./exclusivos-filtros.css";
 
 /** Ordenação difere do padrão (maior frota / veículos desc). */
