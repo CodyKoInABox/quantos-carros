@@ -25,6 +25,8 @@ import {
   htmlAcoesRapidasDuelo,
   htmlAcoesRapidasRanking,
   htmlAcoesRapidasRankingResumo,
+  htmlCabecalhoDiff,
+  htmlCelulaDiffComparacao,
   htmlCelulaValorComBarra,
   htmlChipsComparar,
   htmlChipsRankingPopulares,
@@ -64,19 +66,27 @@ describe("pares populares de comparação (códigos/slugs reais)", () => {
           rotulo: "São Paulo × Rio de Janeiro",
         }),
         expect.objectContaining({
+          codigos: ["4106902", "4205407"],
+          rotulo: "Curitiba × Florianópolis",
+        }),
+        expect.objectContaining({
           codigos: ["5300108", "5208707"],
           rotulo: "Brasília × Goiânia",
         }),
-        expect.objectContaining({
-          codigos: ["4205407", "3205309"],
-          rotulo: "Florianópolis × Vitória",
-        }),
       ]),
     );
+    for (const p of PARES_COMPARAR_MUNICIPIOS) {
+      expect(p.codigos[0]).toMatch(/^\d{7}$/);
+      expect(p.codigos[1]).toMatch(/^\d{7}$/);
+      expect(p.codigos[0]).not.toBe(p.codigos[1]);
+    }
     const chips = chipsMunicipiosPopulares();
     expect(chips[0]!.href).toBe("#/comparar?cidades=3550308,3304557");
     expect(htmlChipsComparar("Comparações populares", chips)).toContain(
       "São Paulo × Rio de Janeiro",
+    );
+    expect(htmlChipsComparar("Comparações populares", chips)).toContain(
+      "Curitiba × Florianópolis",
     );
   });
 
@@ -87,6 +97,11 @@ describe("pares populares de comparação (códigos/slugs reais)", () => {
       "PR × RS",
       "SC × CE",
     ]);
+    for (const p of PARES_COMPARAR_ESTADOS) {
+      expect(p.itens[0]).toMatch(/^[A-Z]{2}$/);
+      expect(p.itens[1]).toMatch(/^[A-Z]{2}$/);
+      expect(p.itens[0]).not.toBe(p.itens[1]);
+    }
     expect(chipsEstadosPopulares()[0]!.href).toBe(
       "#/comparar/estados?itens=SP,MG",
     );
@@ -94,13 +109,19 @@ describe("pares populares de comparação (códigos/slugs reais)", () => {
 
   it("regiões usam slugs oficiais", () => {
     expect(PARES_COMPARAR_REGIOES.map((p) => p.itens.join(","))).toEqual([
-      "sudeste,sul",
-      "nordeste,centro-oeste",
-      "norte,centro-oeste",
+      "sudeste,nordeste",
+      "sul,centro-oeste",
+      "norte,nordeste",
     ]);
+    for (const p of PARES_COMPARAR_REGIOES) {
+      expect(p.itens[0]).toMatch(/^[a-z-]+$/);
+      expect(p.itens[1]).toMatch(/^[a-z-]+$/);
+      expect(p.itens[0]).not.toBe(p.itens[1]);
+    }
     expect(chipsRegioesPopulares()[0]!.href).toBe(
-      "#/comparar/regioes?itens=sudeste,sul",
+      "#/comparar/regioes?itens=sudeste,nordeste",
     );
+    expect(chipsRegioesPopulares()[0]!.rotulo).toBe("Sudeste × Nordeste");
   });
 
   it("marcas separam carros exclusivos e motos; nunca sugerem Sem modelo informado", () => {
@@ -296,6 +317,38 @@ describe("placar da comparação", () => {
     expect(html).toContain("#/pesquisa?local=municipio%3A3550308");
     expect(html).toContain("cmp-placar-barra");
     expect(html).toContain("cmp-placar-barra-a");
+  });
+
+  it("célula Diferença A×B: líder, empate, zero e menorMelhor", () => {
+    expect(htmlCabecalhoDiff(2)).toContain("Diferença");
+    expect(htmlCabecalhoDiff(1)).toBe("");
+    expect(htmlCabecalhoDiff(3)).toBe("");
+
+    const lider = htmlCelulaDiffComparacao(200, 100);
+    expect(lider).toContain("cmp-diff-celula");
+    expect(lider).toContain("+100 (+100,00%)");
+    expect(lider).toContain('aria-label="A lidera por +100 (+100,00%)"');
+
+    const empate = htmlCelulaDiffComparacao(50, 50);
+    expect(empate).toContain(">Empate<");
+    expect(empate).toContain('aria-label="Empate"');
+
+    const zero = htmlCelulaDiffComparacao(10, 0);
+    expect(zero).toContain("+10");
+    expect(zero).not.toContain("%");
+
+    const nulo = htmlCelulaDiffComparacao(null, 5);
+    expect(nulo).toContain("cmp-diff-vazia");
+    expect(nulo).toContain("–");
+
+    const posicao = htmlCelulaDiffComparacao(3, 10, { menorMelhor: true });
+    expect(posicao).toContain("+7");
+    expect(posicao).toContain("A lidera");
+
+    const pp = htmlCelulaDiffComparacao(40, 25, {
+      formatar: (v) => `${v.toFixed(1).replace(".", ",")} p.p.`,
+    });
+    expect(pp).toContain("p.p.");
   });
 
   it("ações rápidas do duelo: Trocar, Duelo aleatório, Compartilhar e Pesquisa", () => {

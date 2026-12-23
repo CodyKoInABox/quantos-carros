@@ -33,10 +33,10 @@ export const PARES_COMPARAR_MUNICIPIOS: readonly {
   rotulo: string;
 }[] = [
   { codigos: ["3550308", "3304557"], rotulo: "São Paulo × Rio de Janeiro" },
-  { codigos: ["4106902", "4314902"], rotulo: "Curitiba × Porto Alegre" },
+  { codigos: ["4106902", "4205407"], rotulo: "Curitiba × Florianópolis" },
   { codigos: ["3106200", "2927408"], rotulo: "Belo Horizonte × Salvador" },
   { codigos: ["5300108", "5208707"], rotulo: "Brasília × Goiânia" },
-  { codigos: ["4205407", "3205309"], rotulo: "Florianópolis × Vitória" },
+  { codigos: ["4314902", "3205309"], rotulo: "Porto Alegre × Vitória" },
 ];
 
 /** Pares de UFs para chips de 1 clique. */
@@ -55,9 +55,9 @@ export const PARES_COMPARAR_REGIOES: readonly {
   itens: readonly [string, string];
   rotulo: string;
 }[] = [
-  { itens: ["sudeste", "sul"], rotulo: "Sudeste × Sul" },
-  { itens: ["nordeste", "centro-oeste"], rotulo: "Nordeste × Centro-Oeste" },
-  { itens: ["norte", "centro-oeste"], rotulo: "Norte × Centro-Oeste" },
+  { itens: ["sudeste", "nordeste"], rotulo: "Sudeste × Nordeste" },
+  { itens: ["sul", "centro-oeste"], rotulo: "Sul × Centro-Oeste" },
+  { itens: ["norte", "nordeste"], rotulo: "Norte × Nordeste" },
 ];
 
 /**
@@ -345,6 +345,88 @@ export function textoDiffPlacar(linha: LinhaPlacar): string {
   const pct =
     linha.diffPct === null ? "" : ` (${formatarVariacaoPct(linha.diffPct)})`;
   return `+${abs}${pct}`;
+}
+
+/**
+ * Cabeçalho da coluna "Diferença" — só em comparações A × B (2 itens).
+ */
+export function htmlCabecalhoDiff(nItens: number): string {
+  if (nItens !== 2) return "";
+  return `<th scope="col" class="num cmp-diff-cab">Diferença</th>`;
+}
+
+/**
+ * Célula com diferença absoluta/% em pt-BR entre A e B.
+ * Com `menorMelhor` (posições), o líder é o menor valor.
+ * Retorna string vazia se não houver exatamente 2 itens a comparar
+ * (a página só chama com 2 valores; use `nItens` no cabeçalho).
+ */
+export function htmlCelulaDiffComparacao(
+  valorA: number | null | undefined,
+  valorB: number | null | undefined,
+  opcoes: {
+    formatar?: (v: number) => string;
+    menorMelhor?: boolean;
+    id?: string;
+  } = {},
+): string {
+  const brutoA =
+    valorA === null || valorA === undefined || !Number.isFinite(valorA)
+      ? null
+      : valorA;
+  const brutoB =
+    valorB === null || valorB === undefined || !Number.isFinite(valorB)
+      ? null
+      : valorB;
+  const a = opcoes.menorMelhor && brutoA !== null ? -brutoA : brutoA;
+  const b = opcoes.menorMelhor && brutoB !== null ? -brutoB : brutoB;
+  const linha = calcularLinhaPlacar(
+    opcoes.id ?? "diff",
+    "Diferença",
+    a,
+    b,
+    opcoes.formatar,
+  );
+  // Com valores invertidos, diffAbs continua correto; restaura abs real.
+  if (
+    opcoes.menorMelhor &&
+    brutoA !== null &&
+    brutoB !== null &&
+    linha.diffAbs !== null
+  ) {
+    linha.diffAbs = Math.abs(brutoA - brutoB);
+    const base = Math.min(brutoA, brutoB);
+    linha.diffPct = base > 0 ? (linha.diffAbs / base) * 100 : null;
+  }
+  let texto: string;
+  if (linha.lider === "empate") texto = "Empate";
+  else if (linha.lider === "indisponivel" || linha.diffAbs === null) texto = "";
+  else if (opcoes.formatar) {
+    const abs = opcoes.formatar(linha.diffAbs);
+    const pct =
+      linha.diffPct === null ? "" : ` (${formatarVariacaoPct(linha.diffPct)})`;
+    texto = `+${abs}${pct}`;
+  } else {
+    texto = textoDiffPlacar(linha);
+  }
+  if (!texto) {
+    return (
+      `<td class="num cmp-diff-celula">` +
+      `<span class="cmp-diff-hint cmp-diff-vazia">–</span></td>`
+    );
+  }
+  const aria =
+    linha.lider === "empate"
+      ? "Empate"
+      : linha.lider === "a"
+        ? `A lidera por ${texto}`
+        : linha.lider === "b"
+          ? `B lidera por ${texto}`
+          : texto;
+  return (
+    `<td class="num cmp-diff-celula" aria-label="${esc(aria)}">` +
+    `<span class="cmp-diff-hint">${esc(texto)}</span></td>`
+  );
 }
 
 /**

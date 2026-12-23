@@ -4,6 +4,11 @@ import { celulaLider, gruposCombustivel, lideres, topItens } from "./comparar";
 import { gerarCsv, numeroCsv } from "./csv";
 import { idadeMediaAnos, resumirAnosDim, soma } from "./dim";
 import type { DimensoesMunicipio, MetaDim } from "./dim";
+import {
+  htmlAmostraCor,
+  htmlResumoIdadePilulas,
+  resumirIdadeFrota,
+} from "./dim-visual";
 import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import { pct } from "./municipio-mm";
@@ -147,7 +152,8 @@ export function htmlPerfilComparacaoLugares(
             const it = t[k];
             return `<td class="cmp-top" data-rotulo="${esc(nomes[i]!)}">${
               it
-                ? `${esc(it.rotulo)}<span class="cmp-top-pct">${pctTxt(it.pct)}</span>`
+                ? `${htmlAmostraCor(it.chave)}<span class="cmp-cor-nome">${esc(it.rotulo)}</span>` +
+                  `<span class="cmp-top-pct">${pctTxt(it.pct)}</span>`
                 : "–"
             }</td>`;
           })
@@ -224,6 +230,30 @@ export function htmlPerfilComparacaoLugares(
   );
 }
 
+/** Resumo visual da idade (recente / intermediária / antiga) por lugar. */
+function htmlResumosIdadeComparacao(
+  nomes: readonly string[],
+  dims: (DimensoesMunicipio | null)[],
+  anoRef: number,
+): string {
+  const lados = dims
+    .map((d, i) => {
+      const resumo = resumirIdadeFrota(d?.anos.ano_fabricacao, anoRef);
+      return (
+        `<div class="cmp-idade-lado">` +
+        `<p class="cmp-idade-lado-nome">${esc(nomes[i]!)}</p>` +
+        htmlResumoIdadePilulas(resumo) +
+        `</div>`
+      );
+    })
+    .join("");
+  return (
+    `<div class="cmp-idade-resumos" aria-label="Resumo da idade da frota por lugar">` +
+    lados +
+    `</div>`
+  );
+}
+
 /** Tabela "Idade (ano de fabricação)": idade média, ano mediano, ≤ 5 e > 20 anos. */
 function tabelaIdade(
   meta: MetaDim,
@@ -291,8 +321,12 @@ function tabelaIdade(
       pctTxt,
     );
   return (
+    htmlResumosIdadeComparacao(nomes, dims, anoRef) +
     tabela("Idade (ano de fabricação)", linhas) +
-    `<p class="nota">Idade pelo ano de fabricação, com referência em ${anoRef}. Em destaque, o maior valor.</p>`
+    `<p class="nota">Idade pelo ano de fabricação, com referência em ${anoRef}. ` +
+    `O resumo recente / intermediária / antiga usa as planilhas de ano (` +
+    `<code>f_ano_fab_mod</code>); as demais dimensões vêm de planilhas separadas. ` +
+    `Em destaque, o maior valor.</p>`
   );
 }
 
