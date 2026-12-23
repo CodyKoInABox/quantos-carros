@@ -2,10 +2,11 @@
  * UX da lista de modelos em `#/marca/<slug>`: busca sem acentos preservando
  * `#N`, barras de participação na marca e atalho Duelo Top 1 × Top 2.
  * Contas e HTML puros — sem DOM.
- * Polimento visual: `mm-filtros-moderno.css`.
+ * Polimento visual: `mm-filtros-moderno.css` + `municipio-mm-moderno.css`.
  */
 
 import "./mm-filtros-moderno.css";
+import "./municipio-mm-moderno.css";
 
 import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";

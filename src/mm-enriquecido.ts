@@ -17,6 +17,7 @@ import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import { REGIOES, regiaoDaUf } from "./regiao-estado-base";
 import { HASH_PESQUISA } from "./rotas";
+import "./municipio-mm-moderno.css";
 
 /** Cidade mínima para filtros e % no alvo (marca/modelo). */
 export interface CidadeMmFiltro {

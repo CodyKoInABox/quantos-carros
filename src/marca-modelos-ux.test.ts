@@ -244,4 +244,15 @@ describe("integração na página de marca", () => {
     expect(mmf).toContain(":focus-visible");
     expect(mmf).toContain("@media (max-width: 360px)");
   });
+
+  it("importa municipio-mm-moderno.css (barras, lista e print)", () => {
+    const ux = ler("marca-modelos-ux.ts");
+    expect(ux).toContain('import "./municipio-mm-moderno.css"');
+    expect(ler("style.css")).not.toContain("municipio-mm-moderno");
+    expect(ler("main.ts")).not.toContain("municipio-mm-moderno");
+    const moderno = ler("municipio-mm-moderno.css");
+    expect(moderno).toContain(".rm-barra-inline");
+    expect(moderno).toContain("tabular-nums");
+    expect(moderno).toContain("@media print");
+  });
 });

@@ -14,6 +14,7 @@ import {
   filtrarMmMun,
   formatarOrdMmMun,
   hashMmMun,
+  htmlNotaMmMunRecolhida,
   lerBuscasMmMun,
   lerOrdensMmMun,
   linhasMarcas,
@@ -22,6 +23,7 @@ import {
   nomeArquivoCsvMmMun,
   ordenarMmMun,
   proximaOrdemMmMun,
+  secaoMarcasModelosPlaceholder,
   sincronizarUrlMmMun,
   slugBuscaMmMun,
   textoContagemMmMun,
@@ -1453,5 +1455,34 @@ describe("ordenação na URL (#/municipio ?ord_marcas= / ?ord_modelos=)", () => 
     ).toBe(
       "#/municipio/3550308?ord_marcas=nome&ord_modelos=idade&q_marcas=vw&q_modelos=gol",
     );
+  });
+});
+
+describe("polimento visual / divulgação progressiva (municipio-mm-moderno)", () => {
+  it("placeholder e nota recolhida usam classes do CSS dedicado", () => {
+    const ph = secaoMarcasModelosPlaceholder("3550308");
+    expect(ph).toContain("mm-cidade-moderno");
+    const nota = htmlNotaMmMunRecolhida(
+      "Sobre a ordenação e o CSV",
+      "O CSV acompanha o filtro.",
+    );
+    expect(nota).toContain("mun-mm-nota-recolhida");
+    expect(nota).toContain("Sobre a ordenação e o CSV");
+    expect(nota).toContain("O CSV acompanha o filtro.");
+  });
+
+  it("módulo importa CSS isolado (não style.css/main.ts)", () => {
+    const src = readFileSync(
+      new URL("./municipio-mm.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain('import "./municipio-mm-moderno.css"');
+    expect(src).toContain("htmlNotaMmMunRecolhida");
+    expect(
+      readFileSync(new URL("./style.css", import.meta.url), "utf8"),
+    ).not.toContain("municipio-mm-moderno");
+    expect(
+      readFileSync(new URL("./main.ts", import.meta.url), "utf8"),
+    ).not.toContain("municipio-mm-moderno");
   });
 });
