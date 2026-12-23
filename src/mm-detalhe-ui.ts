@@ -1,10 +1,11 @@
 /**
  * Chrome das páginas `#/marca/:slug` e `#/modelo/:slug`:
  * hero enxuto, KPIs, menu "Mais ações" e painéis com divulgação progressiva.
- * Estilos isolados em `mm-detalhe-ui.css`.
+ * Estilos isolados em `mm-detalhe-ui.css` + polimento em `mm-podio-moderno.css`.
  */
 
 import "./mm-detalhe-ui.css";
+import "./mm-podio-moderno.css";
 
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { eModeloSemInformacao } from "./dados-mm";

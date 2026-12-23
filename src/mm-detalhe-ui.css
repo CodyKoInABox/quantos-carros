@@ -27,6 +27,11 @@
   text-decoration: underline;
 }
 
+.mm-detalhe-voltar a:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
 .mm-detalhe-sep {
   margin: 0 0.15rem;
   color: var(--cor-borda-forte);
@@ -549,6 +554,42 @@
     max-width: none;
     font-size: 16px; /* evita zoom iOS */
   }
+}
+
+@media (max-width: 360px) {
+  .mm-detalhe,
+  .mm-detalhe-hero,
+  .mm-detalhe-kpis,
+  .mm-painel,
+  .mm-secao-aberta {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .mm-detalhe-titulo {
+    font-size: clamp(1.25rem, 5.5vw, 1.55rem);
+  }
+
+  .mm-kpi-valor {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* —— Modo escuro: superfícies com tokens do design system —— */
+html[data-tema="escuro"] .mm-kpi,
+html[data-tema="escuro"] .mm-painel,
+html[data-tema="escuro"] .mm-mais-acoes-menu {
+  background: var(--ds-card-bg, var(--cor-superficie));
+  border-color: var(--ds-card-borda, var(--cor-borda-forte));
+  box-shadow: var(--ds-card-sombra, none);
+}
+
+html[data-tema="escuro"] .mm-detalhe-voltar a:hover,
+html[data-tema="escuro"] .mm-kpi-valor a:hover {
+  color: var(--cor-link-hover);
 }
 
 /* ---- Print ---- */

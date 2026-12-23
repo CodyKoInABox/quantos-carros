@@ -2,7 +2,10 @@
  * Pódio visual compacto do Top 3 nas listagens `#/ranking?tipo=marcas` e
  * `#/ranking?tipo=modelos`. Seleção pura (sem fetch) a partir da lista já
  * carregada; em modelos, sempre exclui `"Sem modelo informado"`.
+ * Estilos isolados em `mm-podio-moderno.css`.
  */
+
+import "./mm-podio-moderno.css";
 
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { eModeloSemInformacaoPorChave } from "./dados-mm";
@@ -215,7 +218,8 @@ export function htmlPodioMM(podio: PodioMM): string {
         `<li class="mm-podio-card mm-podio-card-${med}">` +
         `<span class="mm-podio-medalha rm-pos rm-pos-podio-${med}" ` +
         `aria-label="Posição #${med} no pódio">#${med}</span>` +
-        `<a class="mm-podio-link" href="${esc(it.href)}">` +
+        `<a class="mm-podio-link" href="${esc(it.href)}" ` +
+        `title="${esc(it.nome)}">` +
         `<span class="mm-podio-nome">${esc(it.nome)}</span>` +
         `</a>` +
         `<span class="mm-podio-qtd">${esc(formatarInteiro(it.qtd))}</span>` +
