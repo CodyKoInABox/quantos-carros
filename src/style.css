@@ -617,7 +617,8 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   outline-offset: 2px;
 }
 
-.info-cabecalho-acoes .btn-favorito {
+.info-cabecalho-acoes .btn-favorito,
+.info-acoes .btn-favorito.info-favorito {
   min-width: 44px;
   min-height: 44px;
   display: inline-flex;
@@ -683,6 +684,65 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+
+/* Mini barra de composição no painel / bottom-sheet do mapa. */
+.info-composicao {
+  margin: 0.5rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.info-composicao-barra {
+  height: 8px;
+  margin: 0 0 0.35rem;
+  border-radius: 4px;
+  gap: 1px;
+}
+
+.info-composicao-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.35rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--cor-texto-suave);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.info-composicao-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.info-composicao-item .composicao-ponto {
+  width: 0.45rem;
+  height: 0.45rem;
+  flex-shrink: 0;
+}
+
+.info-composicao-rotulo {
+  color: var(--cor-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.info-composicao-pct {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.info-composicao-sep {
+  color: var(--cor-texto-suave);
+  opacity: 0.7;
+  flex-shrink: 0;
 }
 
 /* Legenda cede espaço enquanto o cartão rápido está aberto. */
@@ -4372,6 +4432,9 @@ a.dim-explorar:focus-visible {
 .composicao-seg--outros {
   background: var(--composicao-outros);
 }
+.composicao-seg--pesados {
+  background: var(--composicao-caminhoes);
+}
 
 /* Categorias de #/exclusivos (mesma paleta Okabe–Ito). */
 .composicao-seg--superesportivos,
@@ -4482,6 +4545,9 @@ a.dim-explorar:focus-visible {
 }
 .composicao-ponto--outros {
   background: var(--composicao-outros);
+}
+.composicao-ponto--pesados {
+  background: var(--composicao-caminhoes);
 }
 
 .composicao-rotulo {
@@ -13259,9 +13325,10 @@ input:disabled {
     text-decoration: none;
   }
 
-  /* Composição da frota (município / estado / região): cores fiéis e links neutros. */
+  /* Composição da frota (município / estado / região / painel do mapa). */
   .mun-comp,
-  .lug-comp {
+  .lug-comp,
+  .info-composicao {
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -13269,7 +13336,10 @@ input:disabled {
   .mun-comp-barra,
   .mun-comp-seg,
   .mun-comp .composicao-ponto,
-  .lug-comp .composicao-ponto {
+  .lug-comp .composicao-ponto,
+  .info-composicao-barra,
+  .info-composicao .composicao-seg,
+  .info-composicao .composicao-ponto {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }

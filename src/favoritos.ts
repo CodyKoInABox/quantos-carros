@@ -643,6 +643,10 @@ export type OpcoesAcoesInfoMapa = {
    */
   compararCapital?: { hash: string; nome: string } | null;
   armazem?: Armazem | null;
+  /** Nome do município para aria-label do favoritar (ex. "São Paulo"). */
+  nome?: string;
+  /** UF para aria-label do favoritar (ex. "SP"). */
+  uf?: string;
 };
 
 /**
@@ -661,9 +665,16 @@ export function acoesInfoMapa(
   const linkCapital = capital
     ? `<a class="info-link" href="${esc(capital.hash)}">Comparar com ${esc(capital.nome)}</a>`
     : "";
+  const nome = opcoes.nome?.trim() || "";
+  const uf = opcoes.uf?.trim() || "";
   return (
     `<div class="info-acoes">` +
-    botaoFavorito(codigo, armazem) +
+    botaoFavorito(codigo, armazem, {
+      nome: nome || undefined,
+      uf: uf || undefined,
+      soIcone: Boolean(nome && uf),
+      classeExtra: "info-favorito",
+    }) +
     botaoCopiarResumo() +
     `<a class="info-link" href="${esc(pagina)}">Ver página da cidade →</a>` +
     (opcoes.comparar
