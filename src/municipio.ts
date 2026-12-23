@@ -1,7 +1,6 @@
 /** Página de um município, montada em seções independentes. */
 
 import {
-  formatarCompacto,
   formatarData,
   formatarDecimal,
   formatarInteiro,
@@ -61,7 +60,11 @@ import { hashComparar } from "./comparar";
 import { hashExclusivosCidade } from "./exclusivos";
 import {
   calcularCidadesParecidas,
+  diferencaPercentualPorte,
+  hashCompararMunicipios,
   htmlNomeCidadeParecida,
+  larguraBarraProporcional,
+  rotuloAriaComparar,
   type CidadeParecida,
   type CidadesParecidas,
 } from "./cidades-parecidas";
@@ -710,38 +713,109 @@ function secaoLocalizacao({ dados, codigo, geo }: Contexto): string {
   );
 }
 
-/** Indicador sutil de veículos/1.000 hab. vs a cidade atual. */
-function deltaPorMil(peer: number | null, atual: number | null): string {
-  if (peer === null || atual === null || atual <= 0) return "";
-  const diff = peer - atual;
-  if (Math.abs(diff) < 0.05) {
-    return `<span class="pp-delta pp-delta-igual" title="Quase igual a esta cidade">≈</span>`;
-  }
-  const sinal = diff > 0 ? "+" : "−";
-  const cls = diff > 0 ? "pp-delta-mais" : "pp-delta-menos";
-  return `<span class="pp-delta ${cls}" title="Diferença vs esta cidade">${sinal}${formatarPorMil(Math.abs(diff))}</span>`;
+/** Badge de diferença percentual (ou "mesmo porte") vs a cidade atual. */
+function htmlDeltaPorte(
+  peer: number | null | undefined,
+  atual: number | null | undefined,
+): string {
+  const d = diferencaPercentualPorte(peer, atual);
+  const cls =
+    d.classe === "mais"
+      ? "pp-delta pp-delta-mais"
+      : d.classe === "menos"
+        ? "pp-delta pp-delta-menos"
+        : d.classe === "igual"
+          ? "pp-delta pp-delta-igual"
+          : "pp-delta pp-delta-nulo";
+  const titulo =
+    d.classe === "igual"
+      ? "Mesmo porte desta cidade"
+      : d.classe === "nulo"
+        ? "Diferença indisponível"
+        : "Diferença percentual vs esta cidade";
+  return `<span class="${cls}" title="${esc(titulo)}">${esc(d.rotulo)}</span>`;
+}
+
+/** Mini barra proporcional (0–100%) da frota frente ao maior do conjunto. */
+function htmlMiniBarraPorte(valor: number | null, maxFrota: number): string {
+  const w = larguraBarraProporcional(valor, maxFrota);
+  return (
+    `<div class="pp-barra-trilha" aria-hidden="true">` +
+    `<span class="pp-barra-preenchida" style="width:${w.toFixed(1)}%"></span>` +
+    `</div>`
+  );
 }
 
 function cartaoParecida(
   p: CidadeParecida,
-  porMilAtual: number | null,
-  anoPop: number,
+  opcoes: {
+    nomeAtual: string;
+    totalAtual: number | null;
+    porMilAtual: number | null;
+    maxFrota: number;
+    anoPop: number;
+  },
 ): string {
   const pop = p.populacao > 0 ? formatarInteiro(p.populacao) : "sem dados";
   const frota = p.total === null ? "sem dados" : formatarInteiro(p.total);
   const porMil = p.porMil === null ? "–" : formatarPorMil(p.porMil);
+  // Prefere veículos/1.000 hab. quando ambos existem; senão frota total.
+  const metricPeer =
+    p.porMil !== null && opcoes.porMilAtual !== null ? p.porMil : p.total;
+  const metricAtual =
+    p.porMil !== null && opcoes.porMilAtual !== null
+      ? opcoes.porMilAtual
+      : opcoes.totalAtual;
+  const aria = rotuloAriaComparar(opcoes.nomeAtual, p.nome);
   return (
     `<li class="pp-item">` +
     `<div class="pp-principal">` +
     // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
     htmlNomeCidadeParecida(p) +
-    `<a class="pp-comparar" href="${esc(p.hashComparar)}">Comparar</a>` +
+    `<a class="pp-comparar" href="${esc(p.hashComparar)}" aria-label="${esc(aria)}" title="${esc(aria)}">Comparar</a>` +
+    `</div>` +
+    `<div class="pp-comparativo">` +
+    `<div class="pp-comparativo-topo">` +
+    `<span class="pp-frota-rotulo">Frota total <strong>${frota}</strong></span>` +
+    htmlDeltaPorte(metricPeer, metricAtual) +
+    `</div>` +
+    htmlMiniBarraPorte(p.total, opcoes.maxFrota) +
     `</div>` +
     `<dl class="pp-metas">` +
-    `<div><dt>População (${anoPop})</dt><dd>${pop}</dd></div>` +
-    `<div><dt>Frota total</dt><dd>${frota}</dd></div>` +
-    `<div><dt>Veículos/1.000 hab.</dt><dd>${porMil}${deltaPorMil(p.porMil, porMilAtual)}</dd></div>` +
+    `<div><dt>População (${opcoes.anoPop})</dt><dd>${pop}</dd></div>` +
+    `<div><dt>Veículos/1.000 hab.</dt><dd>${porMil}</dd></div>` +
     `</dl>` +
+    `</li>`
+  );
+}
+
+/** Cartão de vizinho de frota no mesmo estado (sem estrela). */
+function cartaoFrotaParecidaEstado(
+  v: MunicipioFrotaEstado,
+  opcoes: {
+    codigoAtual: string;
+    nomeAtual: string;
+    totalAtual: number;
+    maxFrota: number;
+  },
+): string {
+  const frota = formatarInteiro(v.total);
+  const aria = rotuloAriaComparar(opcoes.nomeAtual, v.nome);
+  const href = hashCompararMunicipios(opcoes.codigoAtual, v.codigo);
+  return (
+    `<li class="pp-item">` +
+    `<div class="pp-principal">` +
+    `<a class="pp-nome" href="${esc(hashMunicipio(v.codigo, v.nome))}">${esc(v.nome)} ` +
+    `<span class="pp-uf">${esc(v.uf)}</span></a>` +
+    `<a class="pp-comparar" href="${esc(href)}" aria-label="${esc(aria)}" title="${esc(aria)}">Comparar</a>` +
+    `</div>` +
+    `<div class="pp-comparativo">` +
+    `<div class="pp-comparativo-topo">` +
+    `<span class="pp-frota-rotulo">Frota total <strong>${frota}</strong></span>` +
+    htmlDeltaPorte(v.total, opcoes.totalAtual) +
+    `</div>` +
+    htmlMiniBarraPorte(v.total, opcoes.maxFrota) +
+    `</div>` +
     `</li>`
   );
 }
@@ -758,7 +832,7 @@ function entradasFrotaEstado(dados: Dados): MunicipioFrotaEstado[] {
   return out;
 }
 
-/** Chips de municípios vizinhos no ranking estadual por frota. */
+/** Linhas de municípios vizinhos no ranking estadual por frota. */
 function secaoFrotaParecidaEstado({ dados, codigo }: Contexto): string {
   const m = dados.municipios[codigo];
   if (!m) return "";
@@ -776,20 +850,35 @@ function secaoFrotaParecidaEstado({ dados, codigo }: Contexto): string {
   if (!r.vizinhas.length) return "";
 
   const nomeEstado = dados.meta.ufs[m.uf] ?? m.uf;
-  const chips = r.vizinhas
-    .map(
-      (v) =>
-        `<a class="exc-vizinha-chip" href="${esc(hashMunicipio(v.codigo, v.nome))}">${esc(v.nome)} (${formatarCompacto(v.total)})</a>`,
+  const maxFrota = Math.max(
+    totalAtual,
+    ...r.vizinhas
+      .map((v) => v.total)
+      .filter((t) => Number.isFinite(t) && t > 0),
+  );
+  const cards = r.vizinhas
+    .map((v) =>
+      cartaoFrotaParecidaEstado(v, {
+        codigoAtual: codigo,
+        nomeAtual: m.nome,
+        totalAtual,
+        maxFrota,
+      }),
     )
     .join("");
   const comparar = r.compararSemelhantes
-    ? `<a class="cmp-link-cidade" href="${esc(r.compararSemelhantes)}">Comparar com semelhantes</a>`
+    ? `<a class="cmp-link-cidade pp-botao-top2" href="${esc(r.compararSemelhantes)}">Comparar com semelhantes</a>`
     : "";
   return (
-    `<section class="secao exc-vizinhas">` +
-    `<h3>Frota parecida em ${esc(nomeEstado)}</h3>` +
-    `<div class="exc-vizinhas-chips">${chips}</div>` +
-    (comparar ? `<p class="exc-vizinhas-acoes">${comparar}</p>` : "") +
+    `<section class="secao pp-secao" aria-labelledby="fp-titulo">` +
+    `<div class="pp-cabecalho">` +
+    `<div class="pp-titulos">` +
+    `<h3 id="fp-titulo">Frota parecida em ${esc(nomeEstado)}</h3>` +
+    `<p class="pp-subtitulo">Vizinhos no ranking estadual por frota total</p>` +
+    `</div>${comparar}</div>` +
+    `<ul class="pp-lista">${cards}</ul>` +
+    `<p class="nota">Diferença percentual frente a ${esc(m.nome)}. ` +
+    `Clique em Comparar para abrir o comparador lado a lado.</p>` +
     `</section>`
   );
 }
@@ -798,9 +887,17 @@ function secaoCidadesParecidas({ dados, codigo }: Contexto): string {
   const r: CidadesParecidas | null = calcularCidadesParecidas(dados, codigo);
   if (!r || r.peers.length === 0) return "";
   const m = dados.municipios[codigo]!;
-  const totalAtual = valoresPorCodigo(dados.frota, "TOTAL").get(codigo);
+  const totalRaw = valoresPorCodigo(dados.frota, "TOTAL").get(codigo);
+  const totalAtual =
+    totalRaw === undefined || !Number.isFinite(totalRaw) ? null : totalRaw;
   const porMilAtual =
-    totalAtual === undefined ? null : porMilHabitantes(totalAtual, m.populacao);
+    totalAtual === null ? null : porMilHabitantes(totalAtual, m.populacao);
+  const maxFrota = Math.max(
+    totalAtual ?? 0,
+    ...r.peers
+      .map((p) => p.total)
+      .filter((t): t is number => t !== null && Number.isFinite(t) && t > 0),
+  );
   const ano = dados.meta.populacao.ano;
   const botaoTop2 =
     r.peers.length >= 2
@@ -814,7 +911,17 @@ function secaoCidadesParecidas({ dados, codigo }: Contexto): string {
     `<p class="pp-subtitulo">${esc(r.subtitulo)}</p>` +
     `</div>${botaoTop2}</div>` +
     `<ul class="pp-lista">` +
-    r.peers.map((p) => cartaoParecida(p, porMilAtual, ano)).join("") +
+    r.peers
+      .map((p) =>
+        cartaoParecida(p, {
+          nomeAtual: m.nome,
+          totalAtual,
+          porMilAtual,
+          maxFrota,
+          anoPop: ano,
+        }),
+      )
+      .join("") +
     `</ul>` +
     `<p class="nota">Ordenado pela proximidade de população` +
     (m.populacao > 0 ? "" : " (frota total, sem população nesta cidade)") +

@@ -2,9 +2,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   calcularCidadesParecidas,
+  diferencaPercentualPorte,
   distanciaPorte,
   elegivel,
+  hashCompararMunicipios,
   htmlNomeCidadeParecida,
+  larguraBarraProporcional,
+  rotuloAriaComparar,
   selecionarParecidas,
   temFrotaValida,
   temPopulacaoValida,
@@ -252,6 +256,75 @@ describe("calcularCidadesParecidas", () => {
   });
 });
 
+describe("diferencaPercentualPorte", () => {
+  it("formata +/− em inteiro e marca empate como mesmo porte", () => {
+    expect(diferencaPercentualPorte(104, 100)).toEqual({
+      pct: 4,
+      rotulo: "+4%",
+      classe: "mais",
+    });
+    expect(diferencaPercentualPorte(98, 100)).toEqual({
+      pct: -2,
+      rotulo: "−2%",
+      classe: "menos",
+    });
+    const empate = diferencaPercentualPorte(100.2, 100);
+    expect(empate.classe).toBe("igual");
+    expect(empate.rotulo).toBe("mesmo porte");
+    expect(empate.pct).toBeCloseTo(0.2);
+  });
+
+  it("trata divisão por zero, null e valores inválidos", () => {
+    expect(diferencaPercentualPorte(10, 0)).toEqual({
+      pct: null,
+      rotulo: "–",
+      classe: "nulo",
+    });
+    expect(diferencaPercentualPorte(null, 100).classe).toBe("nulo");
+    expect(diferencaPercentualPorte(50, null).classe).toBe("nulo");
+    expect(diferencaPercentualPorte(Number.NaN, 10).classe).toBe("nulo");
+    expect(diferencaPercentualPorte(10, Number.POSITIVE_INFINITY).classe).toBe(
+      "nulo",
+    );
+  });
+});
+
+describe("larguraBarraProporcional", () => {
+  it("escala 0–100 frente ao máximo e corta acima de 100", () => {
+    expect(larguraBarraProporcional(50, 100)).toBe(50);
+    expect(larguraBarraProporcional(100, 100)).toBe(100);
+    expect(larguraBarraProporcional(25, 100)).toBe(25);
+    expect(larguraBarraProporcional(200, 100)).toBe(100);
+  });
+
+  it("retorna 0 em bordas (zero, null, max inválido)", () => {
+    expect(larguraBarraProporcional(0, 100)).toBe(0);
+    expect(larguraBarraProporcional(null, 100)).toBe(0);
+    expect(larguraBarraProporcional(50, 0)).toBe(0);
+    expect(larguraBarraProporcional(Number.NaN, 100)).toBe(0);
+    expect(larguraBarraProporcional(-10, 100)).toBe(0);
+  });
+});
+
+describe("hash e aria do Comparar 1-clique", () => {
+  it("gera #/comparar?cidades=atual,peer e rótulo acessível", () => {
+    expect(hashCompararMunicipios("3550308", "3304557")).toBe(
+      "#/comparar?cidades=3550308,3304557",
+    );
+    expect(rotuloAriaComparar("São Paulo", "Rio de Janeiro")).toBe(
+      "Comparar São Paulo com Rio de Janeiro",
+    );
+  });
+
+  it("ignora códigos inválidos e cai para #/comparar se nenhum sobrar", () => {
+    // Código vazio é descartado; o peer válido permanece sozinho.
+    expect(hashCompararMunicipios("", "3304557")).toBe(
+      "#/comparar?cidades=3304557",
+    );
+    expect(hashCompararMunicipios("abc", "def")).toBe("#/comparar");
+  });
+});
+
 describe("estrela de favoritar em Cidades de porte parecido (#/municipio)", () => {
   const SP = {
     codigo: "3550308",
@@ -322,6 +395,11 @@ describe("estrela de favoritar em Cidades de porte parecido (#/municipio)", () =
     expect(pagina).toContain("htmlNomeCidadeParecida");
     expect(pagina).toContain("pp-item");
     expect(pagina).toContain("Cidades de porte parecido");
+    expect(pagina).toContain("diferencaPercentualPorte");
+    expect(pagina).toContain("larguraBarraProporcional");
+    expect(pagina).toContain("rotuloAriaComparar");
+    expect(pagina).toContain("pp-barra-trilha");
+    expect(pagina).toContain("pp-comparativo");
     const modulo = readFileSync(
       new URL("./cidades-parecidas.ts", import.meta.url),
       "utf8",
@@ -330,6 +408,9 @@ describe("estrela de favoritar em Cidades de porte parecido (#/municipio)", () =
     expect(modulo).toContain("botaoFavorito");
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
     expect(css).toContain(".pp-item .btn-favorito");
+    expect(css).toContain(".pp-barra-trilha");
+    expect(css).toMatch(/\.pp-comparar\s*\{[^}]*min-height:\s*44px/s);
+    expect(css).toMatch(/@media print[\s\S]*\.pp-comparar/);
   });
 
   it("alterna favorito no clique e atualiza aria-pressed/label", () => {

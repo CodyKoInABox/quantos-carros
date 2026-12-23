@@ -224,3 +224,88 @@ export function htmlNomeCidadeParecida(
     `</span>`
   );
 }
+
+const pctInteiroPorte = new Intl.NumberFormat("pt-BR", {
+  maximumFractionDigits: 0,
+});
+
+/** Classe visual da diferença percentual vs a cidade atual. */
+export type ClasseDiffPorte = "mais" | "menos" | "igual" | "nulo";
+
+export interface DiffPercentualPorte {
+  /** (peer/atual − 1) × 100; null se não dá para calcular. */
+  pct: number | null;
+  /** Ex.: "+4%", "−2%", "mesmo porte", "–". */
+  rotulo: string;
+  classe: ClasseDiffPorte;
+}
+
+/**
+ * Diferença percentual do peer frente ao valor da cidade atual.
+ * Divisão por zero / valores inválidos → `classe: "nulo"` e rótulo "–".
+ * |Δ| &lt; limiar → "mesmo porte".
+ */
+export function diferencaPercentualPorte(
+  peer: number | null | undefined,
+  atual: number | null | undefined,
+  limiarPct = 0.5,
+): DiffPercentualPorte {
+  if (
+    peer == null ||
+    atual == null ||
+    !Number.isFinite(peer) ||
+    !Number.isFinite(atual) ||
+    !(atual > 0)
+  ) {
+    return { pct: null, rotulo: "–", classe: "nulo" };
+  }
+  const pct = ((peer - atual) / atual) * 100;
+  if (!Number.isFinite(pct)) {
+    return { pct: null, rotulo: "–", classe: "nulo" };
+  }
+  if (Math.abs(pct) < limiarPct) {
+    return { pct, rotulo: "mesmo porte", classe: "igual" };
+  }
+  const sinal = pct > 0 ? "+" : "−";
+  return {
+    pct,
+    rotulo: `${sinal}${pctInteiroPorte.format(Math.abs(pct))}%`,
+    classe: pct > 0 ? "mais" : "menos",
+  };
+}
+
+/**
+ * Largura (0–100) da mini barra proporcional ao maior valor do conjunto.
+ * Valor inválido, zero ou max ≤ 0 → 0.
+ */
+export function larguraBarraProporcional(
+  valor: number | null | undefined,
+  maxValor: number,
+): number {
+  if (
+    valor == null ||
+    !(maxValor > 0) ||
+    !Number.isFinite(valor) ||
+    !Number.isFinite(maxValor) ||
+    valor <= 0
+  ) {
+    return 0;
+  }
+  return Math.min(100, (valor / maxValor) * 100);
+}
+
+/** Aria-label do botão 1-clique Comparar (ex.: "Comparar São Paulo com Rio de Janeiro"). */
+export function rotuloAriaComparar(
+  nomeAtual: string,
+  nomePeer: string,
+): string {
+  return `Comparar ${nomeAtual} com ${nomePeer}`;
+}
+
+/** Hash `#/comparar?cidades=<atual>,<peer>` (ou `#/comparar` se inválido). */
+export function hashCompararMunicipios(
+  codigoAtual: string,
+  codigoPeer: string,
+): string {
+  return hashComparar([codigoAtual, codigoPeer]);
+}
