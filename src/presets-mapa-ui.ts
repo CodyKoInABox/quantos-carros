@@ -1,12 +1,15 @@
 /**
  * UI dos presets rápidos do mapa (#presets-mapa): cabeçalho com rótulo,
- * contador dinâmico e busca compacta; faixa de grupos temáticos; faixa de
- * chips filtrada (e estado vazio). Usa os grupos/filtros puros de
- * ./presets-mapa. O clique num chip continua sendo tratado por delegação em
- * main.ts (os chips mantêm `data-preset`).
+ * contador dinâmico e busca compacta; temas sob demanda (divulgação
+ * progressiva); faixa de chips filtrada (e estado vazio). Usa os
+ * grupos/filtros puros de ./presets-mapa. O clique num chip continua sendo
+ * tratado por delegação em main.ts (os chips mantêm `data-preset`).
+ *
+ * Estilos: `presets-mapa-moderno.css` + `mapa-atalhos-moderno.css`.
  */
 
 import "./presets-mapa-moderno.css";
+import "./mapa-atalhos-moderno.css";
 
 import { escaparHtml } from "./html";
 import {
@@ -32,6 +35,14 @@ export const ESTADO_FILTRO_PRESETS_INICIAL: EstadoFiltroPresetsUi = {
 
 /** Rótulo fixo do cabeçalho. */
 export const ROTULO_PRESETS_MAPA = "Atalhos";
+
+/** Rótulo do disclosure de temas (pt-BR). */
+export const ROTULO_TEMAS_PRESETS = "Temas";
+
+/** True se o painel de temas deve abrir (grupo ≠ Todos). */
+export function temasPresetsAbertos(estado: EstadoFiltroPresetsUi): boolean {
+  return estado.grupo !== "todos";
+}
 
 /** Verdadeiro se algum filtro (grupo ou busca) está ativo. */
 export function filtroPresetsAtivo(estado: EstadoFiltroPresetsUi): boolean {
@@ -108,21 +119,28 @@ export function htmlBotaoPresetAleatorio(habilitado: boolean): string {
   );
 }
 
-/** Faixa de pílulas de grupo (Todos + 7 grupos) com contagens e aria-pressed. */
+/**
+ * Temas sob demanda: `<details>` fechado com Todos; abre quando um grupo
+ * específico está ativo (divulgação progressiva — sem empilhar pílulas).
+ */
 export function htmlGruposPresets(
   estado: EstadoFiltroPresetsUi,
   presets: readonly PresetMapa[] = PRESETS_MAPA,
 ): string {
   const contagem = contarPresetsPorGrupo(presets);
+  const aberto = temasPresetsAbertos(estado) ? " open" : "";
+  const botoes = GRUPOS_PRESETS_MAPA.map(
+    (g) =>
+      `<button type="button" class="presets-mapa-grupo" data-grupo-preset="${g.id}" ` +
+      `aria-pressed="${g.id === estado.grupo ? "true" : "false"}">` +
+      `${escaparHtml(g.rotulo)} <span class="presets-mapa-grupo-contagem">(${contagem[g.id]})</span></button>`,
+  ).join("");
   return (
-    '<div class="presets-mapa-grupos" role="group" aria-label="Grupos de presets rápidos">' +
-    GRUPOS_PRESETS_MAPA.map(
-      (g) =>
-        `<button type="button" class="presets-mapa-grupo" data-grupo-preset="${g.id}" ` +
-        `aria-pressed="${g.id === estado.grupo ? "true" : "false"}">` +
-        `${escaparHtml(g.rotulo)} <span class="presets-mapa-grupo-contagem">(${contagem[g.id]})</span></button>`,
-    ).join("") +
-    "</div>"
+    `<details class="presets-mapa-temas"${aberto}>` +
+    `<summary class="presets-mapa-temas-resumo">${escaparHtml(ROTULO_TEMAS_PRESETS)}</summary>` +
+    `<div class="presets-mapa-grupos" role="group" aria-label="Grupos de presets rápidos">` +
+    botoes +
+    "</div></details>"
   );
 }
 
@@ -255,6 +273,8 @@ export function montarPresetsMapaUi(
         btn.dataset.grupoPreset === estado.grupo ? "true" : "false",
       );
     }
+    const temas = raiz.querySelector<HTMLDetailsElement>(".presets-mapa-temas");
+    if (temas) temas.open = temasPresetsAbertos(estado);
     faixa.innerHTML = htmlFaixaPresets(estado, obterAtivo(), presets);
     sincronizarAtivo();
   }
@@ -290,6 +310,8 @@ export function montarPresetsMapaUi(
   raiz.addEventListener("click", (ev) => {
     const alvo = ev.target as Element | null;
     if (!alvo || typeof alvo.closest !== "function") return;
+    // Clique no summary só abre/fecha o disclosure — não troca o grupo.
+    if (alvo.closest("summary")) return;
 
     const grupoBtn = alvo.closest<HTMLButtonElement>("[data-grupo-preset]");
     if (grupoBtn && raiz.contains(grupoBtn)) {

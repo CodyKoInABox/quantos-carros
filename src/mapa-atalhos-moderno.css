@@ -1,0 +1,584 @@
+/**
+ * Polimento visual, tipográfico e de divulgação progressiva dos atalhos do
+ * mapa na Home: presets rápidos (`#presets-mapa`), seletor de período
+ * (`#linha-tempo`) e onboarding discreto (`#onboarding-mapa`).
+ *
+ * Importado por presets-mapa-ui.ts, onboarding-mapa-ui.ts e periodo-mapa.ts —
+ * não editar style.css / main.ts.
+ *
+ * Tokens: design-system.css (--ds-*, --cor-*). Alvos táteis confortáveis,
+ * contraste AA claro/escuro, :focus-visible, prefers-reduced-motion, print.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+.presets-mapa,
+.linha-tempo,
+.onboarding-mapa {
+  --ma-borda: var(--ds-card-borda, var(--cor-borda));
+  --ma-superficie: var(--ds-card-bg, var(--cor-superficie));
+  --ma-painel: var(--cor-painel, var(--ma-superficie));
+  --ma-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --ma-anel-halo: var(--cor-anel-foco-halo, #fff);
+  --ma-texto: var(--cor-texto);
+  --ma-texto-suave: var(--cor-texto-suave);
+  --ma-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --ma-alvo: 2.5rem; /* 40px */
+  --ma-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+:root[data-tema="escuro"] .presets-mapa,
+:root[data-tema="escuro"] .linha-tempo,
+:root[data-tema="escuro"] .onboarding-mapa,
+html[data-tema="escuro"] .presets-mapa,
+html[data-tema="escuro"] .linha-tempo,
+html[data-tema="escuro"] .onboarding-mapa {
+  --ma-anel-halo: color-mix(in oklab, var(--cor-fundo, #0f172a) 70%, #fff);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Presets: faixa enxuta, temas sob demanda, chips com respiro                 */
+/* -------------------------------------------------------------------------- */
+
+.presets-mapa {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+.presets-mapa-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.presets-mapa-rotulo {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ma-texto);
+}
+
+.presets-mapa-contador {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ma-texto-suave);
+}
+
+.presets-mapa-busca {
+  flex: 0 1 14rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.presets-mapa-busca-input {
+  width: 100%;
+  min-height: var(--ma-alvo);
+  box-sizing: border-box;
+  border-radius: var(--ma-raio);
+  color: var(--ma-texto);
+  font: inherit;
+  transition: var(--ma-transicao);
+}
+
+.presets-mapa-busca-limpar,
+.presets-mapa-aleatorio,
+.presets-mapa-grupo,
+.presets-mapa-limpar-filtro,
+.preset-mapa {
+  min-height: var(--ma-alvo);
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--ma-transicao);
+}
+
+.presets-mapa-aleatorio {
+  min-width: var(--ma-alvo);
+  padding-inline: 0.75rem;
+  font-weight: 600;
+  border-radius: var(--ma-raio);
+  color: var(--ma-texto);
+}
+
+.presets-mapa-busca-input:focus-visible,
+.presets-mapa-busca-limpar:focus-visible,
+.presets-mapa-aleatorio:focus-visible,
+.presets-mapa-grupo:focus-visible,
+.presets-mapa-limpar-filtro:focus-visible,
+.preset-mapa:focus-visible,
+.presets-mapa-temas > summary:focus-visible {
+  outline: 2px solid var(--ma-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--ma-anel-halo) 65%, transparent);
+}
+
+/* Divulgação progressiva: temas recolhidos até o usuário pedir */
+.presets-mapa-temas {
+  max-width: 100%;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.presets-mapa-temas > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: var(--ma-alvo);
+  padding: 0.2rem 0.7rem;
+  border: 1px solid color-mix(in oklab, var(--ma-borda) 85%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ma-superficie) 80%, transparent);
+  color: var(--ma-texto-suave);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  list-style: none;
+  transition: var(--ma-transicao);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.presets-mapa-temas > summary::-webkit-details-marker {
+  display: none;
+}
+
+.presets-mapa-temas > summary::after {
+  content: "▸";
+  font-size: 0.7rem;
+  opacity: 0.7;
+  transition: transform 0.14s ease;
+}
+
+.presets-mapa-temas[open] > summary {
+  color: var(--ma-texto);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-link, var(--ma-anel)) 45%,
+    var(--ma-borda)
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-realce, var(--ma-superficie)) 70%,
+    transparent
+  );
+}
+
+.presets-mapa-temas[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+.presets-mapa-temas > summary:hover {
+  color: var(--ma-texto);
+  border-color: color-mix(in oklab, var(--ma-borda) 60%, var(--ma-texto));
+}
+
+.presets-mapa-grupos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 0.4rem;
+  padding: 0.15rem 0;
+  overscroll-behavior-x: contain;
+}
+
+.presets-mapa-grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  color: var(--ma-texto-suave);
+  font-weight: 550;
+}
+
+.presets-mapa-grupo-contagem {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  opacity: 0.78;
+}
+
+.presets-mapa-grupo[aria-pressed="true"] {
+  background: var(--cor-realce);
+  border-color: var(--cor-link);
+  color: var(--cor-link);
+  font-weight: 650;
+}
+
+.presets-mapa-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-width: 100%;
+  min-width: 0;
+  overscroll-behavior-x: contain;
+}
+
+.preset-mapa {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  color: var(--ma-texto);
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+
+.preset-mapa[aria-pressed="true"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  font-weight: 650;
+}
+
+.presets-mapa-vazio {
+  max-width: 100%;
+  color: var(--ma-texto-suave);
+  line-height: 1.4;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Período: summary enxuto; corpo só quando aberto (já é <details>)            */
+/* -------------------------------------------------------------------------- */
+
+.linha-tempo.linha-tempo-moderna,
+.linha-tempo {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.linha-tempo.linha-tempo-moderna > summary,
+.linha-tempo > summary {
+  min-height: var(--ma-alvo);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ma-texto);
+  transition: var(--ma-transicao);
+}
+
+.linha-tempo.linha-tempo-moderna > summary:focus-visible,
+.linha-tempo > summary:focus-visible,
+.linha-tempo.linha-tempo-moderna .lt-play:focus-visible,
+.linha-tempo .lt-play:focus-visible,
+.linha-tempo.linha-tempo-moderna .lt-passo:focus-visible,
+.linha-tempo .lt-passo:focus-visible,
+.linha-tempo.linha-tempo-moderna input[type="range"]:focus-visible,
+.linha-tempo input[type="range"]:focus-visible {
+  outline: 2px solid var(--ma-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--ma-anel-halo) 65%, transparent);
+}
+
+.linha-tempo.linha-tempo-moderna .lt-play,
+.linha-tempo .lt-play,
+.linha-tempo.linha-tempo-moderna .lt-passo,
+.linha-tempo .lt-passo {
+  min-width: var(--ma-alvo);
+  min-height: var(--ma-alvo);
+  width: var(--ma-alvo);
+  height: var(--ma-alvo);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.linha-tempo.linha-tempo-moderna output,
+.linha-tempo output,
+.linha-tempo.linha-tempo-moderna #lt-rotulo,
+.linha-tempo #lt-rotulo {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--ma-texto);
+}
+
+.linha-tempo.linha-tempo-moderna .linha-tempo-corpo,
+.linha-tempo .linha-tempo-corpo {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  gap: 0.4rem 0.55rem;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Onboarding: pílula discreta, dispensável, números tabulares                 */
+/* -------------------------------------------------------------------------- */
+
+.onboarding-mapa {
+  max-width: min(26rem, calc(100% - 1rem));
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+.onboarding-mapa .onboarding-mapa-pilula {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.onboarding-mapa .onboarding-mapa-resumo {
+  min-width: 0;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  color: var(--ma-texto);
+}
+
+.onboarding-mapa .onboarding-mapa-valor {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--ma-texto);
+}
+
+.onboarding-mapa .onboarding-mapa-unidade {
+  color: var(--ma-texto-suave);
+  font-weight: 550;
+}
+
+.onboarding-mapa .onboarding-mapa-acao,
+.onboarding-mapa .onboarding-mapa-fechar {
+  min-width: var(--ma-alvo);
+  min-height: var(--ma-alvo);
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--ma-transicao);
+}
+
+.onboarding-mapa .onboarding-mapa-acao:focus-visible,
+.onboarding-mapa .onboarding-mapa-fechar:focus-visible {
+  outline: 2px solid var(--ma-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--ma-anel-halo) 65%, transparent);
+}
+
+.onboarding-mapa .onboarding-mapa-fechar {
+  color: var(--ma-texto-suave);
+  border-radius: 999px;
+}
+
+.onboarding-mapa .onboarding-mapa-fechar:hover {
+  color: var(--ma-texto);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Modo escuro — contraste WCAG AA                                             */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] .presets-mapa-busca-input,
+:root[data-tema="escuro"] .presets-mapa-aleatorio,
+html[data-tema="escuro"] .presets-mapa-busca-input,
+html[data-tema="escuro"] .presets-mapa-aleatorio {
+  background: color-mix(in oklab, var(--cor-superficie) 70%, var(--cor-fundo));
+  border-color: var(--cor-borda);
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] .presets-mapa-temas > summary,
+html[data-tema="escuro"] .presets-mapa-temas > summary {
+  background: color-mix(in oklab, var(--cor-superficie) 75%, transparent);
+  border-color: var(--cor-borda);
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"] .presets-mapa-temas[open] > summary,
+html[data-tema="escuro"] .presets-mapa-temas[open] > summary {
+  color: var(--cor-texto);
+  border-color: color-mix(in oklab, var(--cor-link) 50%, var(--cor-borda));
+  background: var(--cor-realce);
+}
+
+:root[data-tema="escuro"] .presets-mapa-grupo[aria-pressed="true"],
+html[data-tema="escuro"] .presets-mapa-grupo[aria-pressed="true"] {
+  background: var(--cor-realce);
+  border-color: var(--cor-link);
+  color: var(--cor-link);
+}
+
+:root[data-tema="escuro"] .preset-mapa,
+html[data-tema="escuro"] .preset-mapa {
+  background: color-mix(in oklab, var(--cor-superficie) 75%, var(--cor-fundo));
+  border-color: var(--cor-borda);
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] .preset-mapa[aria-pressed="true"],
+html[data-tema="escuro"] .preset-mapa[aria-pressed="true"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+:root[data-tema="escuro"] .linha-tempo.linha-tempo-moderna > summary,
+:root[data-tema="escuro"] .linha-tempo > summary,
+html[data-tema="escuro"] .linha-tempo.linha-tempo-moderna > summary,
+html[data-tema="escuro"] .linha-tempo > summary {
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] .linha-tempo.linha-tempo-moderna output,
+:root[data-tema="escuro"] .linha-tempo output,
+html[data-tema="escuro"] .linha-tempo.linha-tempo-moderna output,
+html[data-tema="escuro"] .linha-tempo output {
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] .onboarding-mapa .onboarding-mapa-valor,
+html[data-tema="escuro"] .onboarding-mapa .onboarding-mapa-valor {
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] .onboarding-mapa .onboarding-mapa-unidade,
+:root[data-tema="escuro"] .onboarding-mapa .onboarding-mapa-fechar,
+html[data-tema="escuro"] .onboarding-mapa .onboarding-mapa-unidade,
+html[data-tema="escuro"] .onboarding-mapa .onboarding-mapa-fechar {
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"] .onboarding-mapa .onboarding-mapa-acao,
+html[data-tema="escuro"] .onboarding-mapa .onboarding-mapa-acao {
+  color: var(--cor-texto);
+  border-color: var(--cor-borda);
+  background: color-mix(in oklab, var(--cor-superficie) 80%, transparent);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile 360px — zero overflow horizontal + alvos táteis                      */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  .presets-mapa,
+  .linha-tempo,
+  .onboarding-mapa {
+    --ma-alvo: 2.75rem; /* 44px */
+  }
+
+  .presets-mapa {
+    padding: 0.35rem 0.5rem 0.45rem;
+    gap: 0.35rem;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .presets-mapa-cabecalho {
+    gap: 0.35rem 0.45rem;
+  }
+
+  .presets-mapa-busca {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .presets-mapa-grupos,
+  .presets-mapa-faixa {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .presets-mapa-temas,
+  .presets-mapa-aleatorio,
+  .presets-mapa-grupo,
+  .preset-mapa {
+    max-width: 100%;
+  }
+
+  .linha-tempo.linha-tempo-moderna,
+  .linha-tempo {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .linha-tempo.linha-tempo-moderna .linha-tempo-corpo,
+  .linha-tempo .linha-tempo-corpo {
+    overflow-x: clip;
+  }
+
+  .linha-tempo.linha-tempo-moderna input[type="range"],
+  .linha-tempo input[type="range"] {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .onboarding-mapa {
+    max-width: calc(100% - 0.8rem);
+    overflow-x: clip;
+  }
+
+  .onboarding-mapa .onboarding-mapa-pilula {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .presets-mapa,
+  .linha-tempo,
+  .onboarding-mapa {
+    --ma-alvo: 2.75rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Motion / print                                                              */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .presets-mapa,
+  .presets-mapa-busca-input,
+  .presets-mapa-busca-limpar,
+  .presets-mapa-grupo,
+  .presets-mapa-aleatorio,
+  .presets-mapa-limpar-filtro,
+  .preset-mapa,
+  .presets-mapa-temas > summary,
+  .presets-mapa-temas > summary::after,
+  .linha-tempo.linha-tempo-moderna > summary,
+  .linha-tempo > summary,
+  .linha-tempo.linha-tempo-moderna .lt-play,
+  .linha-tempo .lt-play,
+  .linha-tempo.linha-tempo-moderna .lt-passo,
+  .linha-tempo .lt-passo,
+  .onboarding-mapa,
+  .onboarding-mapa .onboarding-mapa-acao,
+  .onboarding-mapa .onboarding-mapa-fechar {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .presets-mapa,
+  .onboarding-mapa,
+  .linha-tempo.linha-tempo-moderna .lt-play,
+  .linha-tempo .lt-play,
+  .linha-tempo.linha-tempo-moderna .lt-passo,
+  .linha-tempo .lt-passo,
+  .linha-tempo.linha-tempo-moderna .lt-controles,
+  .linha-tempo .lt-controles,
+  .linha-tempo.linha-tempo-moderna input[type="range"],
+  .linha-tempo input[type="range"] {
+    display: none !important;
+  }
+}

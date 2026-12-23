@@ -10,6 +10,7 @@ import type { FiltroGrupoPresetMapa } from "./presets-mapa";
 import {
   ESTADO_FILTRO_PRESETS_INICIAL,
   ROTULO_PRESETS_MAPA,
+  ROTULO_TEMAS_PRESETS,
   filtroPresetsAtivo,
   htmlCabecalhoPresets,
   htmlFaixaPresets,
@@ -18,6 +19,7 @@ import {
   htmlPresetsMapaUi,
   montarPresetsMapaUi,
   presetsVisiveis,
+  temasPresetsAbertos,
   textoContadorPresets,
 } from "./presets-mapa-ui";
 import type { EstadoFiltroPresetsUi } from "./presets-mapa-ui";
@@ -434,9 +436,13 @@ describe("presets-mapa-ui: HTML", () => {
     expect(h).toContain("&quot;&gt;&lt;b&gt;");
   });
 
-  it("grupos: Todos + 7 grupos com contagens", () => {
+  it("grupos: Todos + 7 grupos com contagens sob disclosure Temas", () => {
     const h = htmlGruposPresets(est());
     const c = contarPresetsPorGrupo();
+    expect(temasPresetsAbertos(est())).toBe(false);
+    expect(h).toContain(`class="presets-mapa-temas"`);
+    expect(h).toContain(ROTULO_TEMAS_PRESETS);
+    expect(h).not.toMatch(/presets-mapa-temas" open/);
     const ids = [...h.matchAll(/data-grupo-preset="([^"]+)"/g)].map(
       (m) => m[1],
     );
@@ -450,6 +456,13 @@ describe("presets-mapa-ui: HTML", () => {
       );
     }
     expect(h).toContain("(81)</span>");
+  });
+
+  it("grupos: abre Temas quando um tema específico está ativo", () => {
+    expect(temasPresetsAbertos(est("cor"))).toBe(true);
+    expect(htmlGruposPresets(est("cor"))).toMatch(
+      /<details class="presets-mapa-temas" open>/,
+    );
   });
 
   it("grupos: exatamente um aria-pressed=true, o grupo ativo", () => {

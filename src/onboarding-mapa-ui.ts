@@ -1,9 +1,12 @@
 /**
  * Markup e montagem do banner de boas-vindas do mapa.
  * Carregado sob demanda a partir de `main.ts` (fora do chunk inicial).
+ *
+ * Estilos: `presets-mapa-moderno.css` + `mapa-atalhos-moderno.css`.
  */
 
 import "./presets-mapa-moderno.css";
+import "./mapa-atalhos-moderno.css";
 
 import { esc } from "./html";
 import {
