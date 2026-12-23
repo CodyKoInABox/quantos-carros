@@ -24,6 +24,7 @@ import {
   HASH_BRASIL,
   HASH_DESTAQUES,
   HASH_EXCLUSIVOS,
+  HASH_FAVORITOS,
   HASH_PESQUISA,
   HASH_SOBRE,
   hashMunicipio,
@@ -31,6 +32,18 @@ import {
 import { slugTipo } from "./selecao";
 
 const HASH_MAPA = "#/";
+
+/**
+ * Apelidos comuns de cidades (normalizados) → nome normalizado do município.
+ * Usado só na Busca Global; o índice do topo (`busca.ts`) permanece intacto.
+ */
+export const APELIDOS_CIDADE_BUSCA_GLOBAL: Readonly<Record<string, string>> = {
+  bh: "belo horizonte",
+  floripa: "florianopolis",
+  poa: "porto alegre",
+  cwb: "curitiba",
+  sampa: "sao paulo",
+};
 
 export { moverAtivo, normalizar };
 
@@ -250,13 +263,25 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     titulo: "Comparar",
     detalhe: "página",
     href: "#/comparar",
-    aliases: ["comparar", "comparador", "comparar cidades", "duelo"],
+    aliases: ["comparar", "comparador", "comparar cidades"],
+  },
+  {
+    titulo: "Duelo de modelos",
+    detalhe: "página",
+    href: "#/comparar/modelos",
+    aliases: ["duelo", "duelo de modelos", "comparar modelos"],
   },
   {
     titulo: "Destaques",
     detalhe: "página",
     href: HASH_DESTAQUES,
     aliases: ["destaques", "recordes", "destaques e recordes"],
+  },
+  {
+    titulo: "Favoritos",
+    detalhe: "página",
+    href: HASH_FAVORITOS,
+    aliases: ["favoritos", "favoritas", "salvos", "estrelas"],
   },
   {
     titulo: "Sobre",
@@ -700,6 +725,16 @@ export function consultaProntaDeTexto(
   };
 }
 
+/** Rótulo limpo para estados/regiões/Brasil na palette. */
+function detalheLugar(item: ItemBusca): string {
+  if (item.tipo === "estado") {
+    return (item.chave2 ?? item.detalhe).toUpperCase();
+  }
+  if (item.tipo === "regiao") return "região";
+  if (item.tipo === "brasil") return "país";
+  return item.detalhe;
+}
+
 function itemDeBusca(item: ItemBusca): ItemBuscaGlobal {
   if (item.tipo === "cidade") {
     return {
@@ -719,7 +754,7 @@ function itemDeBusca(item: ItemBusca): ItemBuscaGlobal {
       id: "lugar:" + item.hash,
       categoria: "lugar",
       titulo: item.nome,
-      detalhe: item.detalhe,
+      detalhe: detalheLugar(item),
       href: item.hash,
     };
   }
@@ -732,7 +767,62 @@ function itemDeBusca(item: ItemBusca): ItemBuscaGlobal {
   };
 }
 
-function buscarPaginas(consulta: string): ItemBuscaGlobal[] {
+/** Apelidos normalizados que apontam para este município. */
+function aliasesDeMunicipio(chaveNome: string): string[] | undefined {
+  const aliases: string[] = [];
+  for (const [apelido, alvo] of Object.entries(APELIDOS_CIDADE_BUSCA_GLOBAL)) {
+    if (alvo === chaveNome) aliases.push(apelido);
+  }
+  return aliases.length ? aliases : undefined;
+}
+
+/**
+ * Enriquece o índice municipal com `chave2` ("nome uf") e apelidos
+ * (bh, floripa, poa…), para "Campinas SP" / "curitiba pr" / "BH".
+ */
+export function enriquecerIndiceMunicipios(
+  indice: readonly ItemBusca[],
+): ItemBusca[] {
+  return indice.map((item) => {
+    if (item.tipo !== "cidade" || !item.uf) return item;
+    const chave2 = normalizar(`${item.nome} ${item.uf}`);
+    const aliases = aliasesDeMunicipio(item.chave);
+    return {
+      ...item,
+      chave2,
+      ...(aliases ? { aliases } : {}),
+    };
+  });
+}
+
+/** Sigla de UF ou nome completo de estado/região/Brasil — sobe ao topo. */
+export function ehCorrespondenciaInstantaneaLugar(
+  item: ItemBusca,
+  qNorm: string,
+): boolean {
+  if (!qNorm) return false;
+  if (item.tipo === "estado") {
+    return item.chave2 === qNorm || item.chave === qNorm;
+  }
+  if (item.tipo === "regiao" || item.tipo === "brasil") {
+    return item.chave === qNorm;
+  }
+  return false;
+}
+
+/** Marca/modelo exibível: nunca "Sem modelo informado" / "Sem informação". */
+export function marcaOuModeloValidoParaBuscaGlobal(item: ItemBusca): boolean {
+  if (item.tipo !== "marca" && item.tipo !== "modelo") return false;
+  const n = normalizar(item.nome);
+  if (n === "sem modelo informado" || n === "sem informacao") return false;
+  if (n.startsWith("sem modelo") || n.startsWith("sem informacao"))
+    return false;
+  return true;
+}
+
+function buscarPaginas(
+  consulta: string,
+): { item: ItemBuscaGlobal; nota: number }[] {
   const q = normalizar(consulta);
   if (!q) return [];
   const achados: { item: ItemBuscaGlobal; nota: number }[] = [];
@@ -760,12 +850,13 @@ function buscarPaginas(consulta: string): ItemBuscaGlobal[] {
     (a, b) =>
       a.nota - b.nota || a.item.titulo.localeCompare(b.item.titulo, "pt-BR"),
   );
-  return achados.slice(0, LIMITE_PAGINAS).map((a) => a.item);
+  return achados.slice(0, LIMITE_PAGINAS);
 }
 
 /**
- * Busca instantânea agrupada: consulta pronta (topo), municípios, lugares,
- * marcas e páginas. Consulta vazia → [].
+ * Busca instantânea agrupada: consulta pronta, UF/região exata, atalhos de
+ * página, municípios (com "Cidade UF" e apelidos), demais lugares, marcas e
+ * ações. Consulta vazia → [].
  */
 export function buscarGlobal(
   consulta: string,
@@ -773,33 +864,44 @@ export function buscarGlobal(
 ): ItemBuscaGlobal[] {
   const q = consulta.trim();
   if (!q) return [];
+  const qNorm = normalizar(q);
 
   const out: ItemBuscaGlobal[] = [];
   const consultaPronta = consultaProntaDeTexto(q, ctx);
   if (consultaPronta) out.push(consultaPronta);
 
-  const indiceMun = criarIndice(ctx.municipios);
+  const indiceLugares = criarIndiceLugares(ctx.ufs);
+  const lugaresBrutos = limitarPorTipo(
+    buscar(indiceLugares, q, LIMITE_LUGARES * 2),
+    LIMITE_LUGARES,
+    LIMITE_LUGARES,
+  ).filter(
+    (i) => i.tipo === "estado" || i.tipo === "regiao" || i.tipo === "brasil",
+  );
+  const lugaresInstantaneos = lugaresBrutos
+    .filter((i) => ehCorrespondenciaInstantaneaLugar(i, qNorm))
+    .map(itemDeBusca);
+  const lugaresOutros = lugaresBrutos
+    .filter((i) => !ehCorrespondenciaInstantaneaLugar(i, qNorm))
+    .map(itemDeBusca);
+  out.push(...lugaresInstantaneos);
+
+  const paginas = buscarPaginas(q);
+  const paginasExatas = paginas.filter((p) => p.nota === 0).map((p) => p.item);
+  const paginasOutras = paginas.filter((p) => p.nota !== 0).map((p) => p.item);
+  out.push(...paginasExatas);
+
+  const indiceMun = enriquecerIndiceMunicipios(criarIndice(ctx.municipios));
   const municipios = limitarPorTipo(
     buscar(indiceMun, q, LIMITE_MUNICIPIOS * 3),
     LIMITE_MUNICIPIOS,
     LIMITE_MUNICIPIOS,
   ).map(itemDeBusca);
   out.push(...municipios);
-
-  const indiceLugares = criarIndiceLugares(ctx.ufs);
-  const lugares = limitarPorTipo(
-    buscar(indiceLugares, q, LIMITE_LUGARES * 2),
-    LIMITE_LUGARES,
-    LIMITE_LUGARES,
-  )
-    .filter(
-      (i) => i.tipo === "estado" || i.tipo === "regiao" || i.tipo === "brasil",
-    )
-    .map(itemDeBusca);
-  out.push(...lugares);
+  out.push(...lugaresOutros);
 
   if (ctx.marcas?.length) {
-    const soMarcas = ctx.marcas.filter((m) => m.tipo === "marca");
+    const soMarcas = ctx.marcas.filter(marcaOuModeloValidoParaBuscaGlobal);
     const marcas = limitarPorTipo(
       buscar(soMarcas as ItemBusca[], q, LIMITE_MARCAS * 2),
       LIMITE_MARCAS,
@@ -808,10 +910,10 @@ export function buscarGlobal(
     out.push(...marcas);
   }
 
-  out.push(...buscarPaginas(q));
+  out.push(...paginasOutras);
   out.push(...filtrarAcoesRapidas(q));
 
-  // Deduplica por href preservando a primeira ocorrência (consulta no topo).
+  // Deduplica por href preservando a primeira ocorrência (consulta/UF no topo).
   // Ação de tema usa href sentinela e nunca colide com rotas reais.
   const vistos = new Set<string>();
   const dedup: ItemBuscaGlobal[] = [];
