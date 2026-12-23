@@ -72,6 +72,11 @@ import {
   seriesDoMunicipio,
 } from "./historico";
 import type { ValorSerie } from "./historico";
+import {
+  htmlTooltipEvolucao,
+  ligarInteracaoGrafico,
+  prepararDica,
+} from "./grafico-interativo";
 import { marcasEixo } from "./municipio-historico";
 import { pct } from "./municipio-mm";
 import {
@@ -646,7 +651,7 @@ function svgComparacao(
           .map((v, k) =>
             v === null
               ? ""
-              : `<circle class="cmp-ponto" data-s="${s}" cx="${x(k).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.6" fill="${c.cor}"/>`,
+              : `<circle class="cmp-ponto" data-s="${s}" data-k="${k}" cx="${x(k).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.6" fill="${c.cor}"/>`,
           )
           .join("")
       );
@@ -717,69 +722,45 @@ function montarEvolucao(
     `<p class="nota">Total de veículos em dezembro de cada ano e no mês mais recente. O índice facilita comparar cidades de tamanhos diferentes.${notaTardia}</p></section>`;
   const area = el.querySelector<HTMLElement>(".cmp-grafico")!;
   const dica = document.createElement("div");
-  dica.className = "ev-dica";
+  prepararDica(dica);
   dica.hidden = true;
   area.appendChild(dica);
-  let ativo = -1;
-  const mostrar = (k: number) => {
-    const svg = area.querySelector("svg")!;
-    const alvo = svg.querySelector<SVGRectElement>(`rect[data-k="${k}"]`);
-    if (!alvo) return;
-    ativo = k;
-    const idx = indices[k]!;
-    const linhas = [`<strong>${esc(mesCurto(meses[idx]!))}</strong>`];
-    series.forEach((s, i) => {
-      const base = s.serie ?? [];
-      const v = base[idx] ?? null;
-      const ind = s.serie ? indiceBase100(s.serie)[idx] : null;
-      linhas.push(
-        `${amostra(s.cidade, i)} ${esc(s.cidade.nome)}: ` +
-          (v === null
-            ? "sem dados"
-            : `${formatarInteiro(v)}${ind === null || ind === undefined ? "" : ` (índice ${umaCasa.format(ind)})`}`),
-      );
-    });
-    dica.innerHTML = linhas.join("<br>");
-    dica.hidden = false;
-    const guia = svg.querySelector<SVGLineElement>(".ev-guia")!;
-    const cx =
-      Number(alvo.getAttribute("x")) + Number(alvo.getAttribute("width")) / 2;
-    guia.setAttribute("x1", cx.toFixed(1));
-    guia.setAttribute("x2", cx.toFixed(1));
-    guia.removeAttribute("hidden");
-    const escala =
-      svg.getBoundingClientRect().width / svg.viewBox.baseVal.width || 1;
-    const px = cx * escala;
-    dica.style.left = `${Math.max(0, Math.min(area.clientWidth - dica.offsetWidth, px - dica.offsetWidth / 2))}px`;
-    dica.style.top = "4px";
-  };
-  const esconder = () => {
-    dica.hidden = true;
-    ativo = -1;
-    area.querySelector<SVGLineElement>(".ev-guia")?.setAttribute("hidden", "");
-  };
+  const interacao = ligarInteracaoGrafico(area, {
+    dica,
+    totalPontos: () => indices.length,
+    classesSvg: ["ev-svg", "cmp-svg"],
+    conteudo: (k) => {
+      const idx = indices[k]!;
+      return htmlTooltipEvolucao({
+        mes: meses[idx]!,
+        meses: indices.map((i) => meses[i]!),
+        indice: k,
+        mostrarDiferenca: series.length === 2,
+        series: series.map((s, i) => {
+          const base = s.serie ?? [];
+          const ind = s.serie ? indiceBase100(s.serie)[idx] : null;
+          return {
+            nome: s.cidade.nome,
+            valor: base[idx] ?? null,
+            prefixoHtml: `${amostra(s.cidade, i)} `,
+            sufixo:
+              ind === null || ind === undefined
+                ? undefined
+                : ` (índice ${umaCasa.format(ind)})`,
+            serie: indices.map((iMes) => base[iMes] ?? null),
+          };
+        }),
+      });
+    },
+  });
   const desenhar = () => {
     area.querySelector("svg")?.remove();
     area.insertAdjacentHTML(
       "afterbegin",
       svgComparacao(meses, indices, series, modoGrafico, area.clientWidth),
     );
-    esconder();
+    interacao.esconder();
   };
-  area.addEventListener("pointermove", (ev) => {
-    const t = (ev.target as Element).closest?.("[data-k]");
-    if (t) mostrar(Number((t as HTMLElement).dataset.k));
-  });
-  area.addEventListener("pointerleave", esconder);
-  area.addEventListener("keydown", (ev) => {
-    if (!(ev.target as Element).classList?.contains("cmp-svg")) return;
-    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
-      ev.preventDefault();
-      const passo = ev.key === "ArrowLeft" ? -1 : 1;
-      const base = ativo < 0 ? indices.length - 1 : ativo;
-      mostrar(Math.min(indices.length - 1, Math.max(0, base + passo)));
-    } else if (ev.key === "Escape") esconder();
-  });
   el.querySelectorAll<HTMLInputElement>('input[name="cmp-modo"]').forEach((r) =>
     r.addEventListener("change", () => {
       if (!r.checked) return;

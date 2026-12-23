@@ -3,6 +3,12 @@
 import type { Dados } from "./dados";
 import { baixarCsv, gerarCsv, numeroCsv } from "./csv";
 import { formatarInteiro, formatarVariacaoPct } from "./format";
+import {
+  classeVariacao,
+  formatarVariacaoAbs,
+  htmlTooltipEvolucao,
+  ligarInteracaoGrafico,
+} from "./grafico-interativo";
 import { esc } from "./html";
 import {
   carregarMetaHistorico,
@@ -213,14 +219,6 @@ export function linhasHistoricoMunicipioCsv(
 // Reexportado de `format.ts` para manter a API de `municipio-historico.ts`.
 export { formatarVariacaoPct } from "./format";
 
-function formatarVariacaoAbs(v: number): string {
-  const sinal = v > 0 ? "+" : v < 0 ? "−" : "";
-  return `${sinal}${formatarInteiro(Math.abs(v))}`;
-}
-
-const classeVariacao = (v: Variacao | null) =>
-  !v || v.absoluta === 0 ? "" : v.absoluta > 0 ? " sobe" : " desce";
-
 interface Ctx {
   dados: Dados;
   codigo: string;
@@ -370,20 +368,19 @@ function svgGrafico(
 
 function textoDica(pts: Ponto[], k: number): string {
   const p = pts[k]!;
-  const linhas = [`<strong>${esc(mesCurto(p.mes))}</strong>`];
-  if (p.valor === null) {
-    linhas.push("Sem dados neste período");
-    return linhas.join("<br>");
-  }
-  linhas.push(`${formatarInteiro(p.valor)} veículos`);
-  const ant = k > 0 ? pts[k - 1]! : null;
-  if (ant && ant.valor !== null) {
-    const v = variacao(ant.valor, p.valor)!;
-    linhas.push(
-      `<span class="ev-var${classeVariacao(v)}">${formatarVariacaoAbs(v.absoluta)} (${formatarVariacaoPct(v.percentual)})</span> desde ${esc(mesCurto(ant.mes))}`,
-    );
-  }
-  return linhas.join("<br>");
+  return htmlTooltipEvolucao({
+    mes: p.mes,
+    meses: pts.map((x) => x.mes),
+    indice: k,
+    mostrarDiferenca: false,
+    series: [
+      {
+        nome: "",
+        valor: p.valor,
+        serie: pts.map((x) => x.valor),
+      },
+    ],
+  });
 }
 
 function cartao(titulo: string, v: Variacao | null, detalhe: string): string {
@@ -531,7 +528,7 @@ function montar(el: HTMLElement, c: Ctx): void {
   el.innerHTML =
     `<section class="secao evolucao" data-mun-hist-secao>${cabecalhoEvolucaoMunicipio(TITULO)}` +
     controles(estado) +
-    `<div class="ev-grafico"><div class="ev-dica" role="status" hidden></div></div>` +
+    `<div class="ev-grafico"><div class="ev-dica" role="status" aria-live="polite" hidden></div></div>` +
     `<div class="ev-stats"></div>` +
     `<div class="ev-tabela-area"></div>` +
     `<p class="nota">Frota registrada em dezembro de cada ano, de 2013 a 2025, e no mês mais recente. ` +
@@ -544,8 +541,13 @@ function montar(el: HTMLElement, c: Ctx): void {
   /** Linhas com variação vs. período anterior na série cronológica. */
   let linhasBase: LinhaHistoricoMunCsv[] = [];
   let ordem: EstadoOrdemHistoricoMun = { ...ORDEM_PADRAO_HISTORICO_MUNICIPIO };
-  let ativo = -1;
   const m = c.dados.municipios[c.codigo];
+  const interacao = ligarInteracaoGrafico(area, {
+    dica,
+    totalPontos: () => pts.length,
+    conteudo: (k) => textoDica(pts, k),
+    classesSvg: ["ev-svg"],
+  });
 
   const redesenharTabela = (manterFoco?: string) => {
     const areaTab = el.querySelector<HTMLElement>("[data-mun-hist]");
@@ -599,45 +601,6 @@ function montar(el: HTMLElement, c: Ctx): void {
     redesenharTabela();
   });
 
-  const esconder = () => {
-    dica.hidden = true;
-    ativo = -1;
-    area.querySelector(".ev-guia")?.setAttribute("hidden", "");
-    area
-      .querySelectorAll(".ev-ponto.ativo")
-      .forEach((p) => p.classList.remove("ativo"));
-  };
-
-  const mostrar = (k: number) => {
-    const ponto = area.querySelector<SVGCircleElement>(
-      `.ev-ponto[data-k="${k}"]`,
-    );
-    const alvo = area.querySelector<SVGRectElement>(`.ev-alvo[data-k="${k}"]`);
-    const ref = ponto ?? alvo;
-    if (!ref || !pts[k]) return;
-    ativo = k;
-    dica.innerHTML = textoDica(pts, k);
-    dica.hidden = false;
-    const ar = area.getBoundingClientRect();
-    const pr = ref.getBoundingClientRect();
-    const cx = pr.left + pr.width / 2 - ar.left;
-    const cy = pr.top - ar.top;
-    const w = dica.offsetWidth;
-    dica.style.left = `${Math.min(Math.max(0, cx - w / 2), Math.max(0, ar.width - w))}px`;
-    dica.style.top = `${ponto ? Math.max(0, cy - dica.offsetHeight - 10) : 0}px`;
-    const guia = area.querySelector<SVGLineElement>(".ev-guia");
-    if (guia && alvo) {
-      const gx =
-        Number(alvo.getAttribute("x")) + Number(alvo.getAttribute("width")) / 2;
-      guia.setAttribute("x1", gx.toFixed(1));
-      guia.setAttribute("x2", gx.toFixed(1));
-      guia.removeAttribute("hidden");
-    }
-    area
-      .querySelectorAll(".ev-ponto")
-      .forEach((p) => p.classList.toggle("ativo", p === ponto));
-  };
-
   const desenhar = () => {
     // Gráfico sempre em ordem cronológica; a tabela/CSV usam `ordem` à parte.
     pts = pontos(c, estado);
@@ -645,7 +608,7 @@ function montar(el: HTMLElement, c: Ctx): void {
     const rotulo =
       TIPOS_EVOLUCAO.find((t) => t.coluna === estado.coluna)?.rotulo ?? "";
     const largura = area.clientWidth || 600;
-    dica.hidden = true;
+    interacao.esconder();
     area.querySelector(".ev-svg")?.remove();
     area.insertAdjacentHTML(
       "beforeend",
@@ -661,7 +624,6 @@ function montar(el: HTMLElement, c: Ctx): void {
     redesenharTabela();
     const details = el.querySelector<HTMLDetailsElement>(".ev-tabela");
     if (details) details.open = detailsAberto;
-    ativo = -1;
   };
 
   const atualizar = () => {
@@ -683,34 +645,6 @@ function montar(el: HTMLElement, c: Ctx): void {
       atualizar();
     },
   );
-
-  const kDoEvento = (ev: Event): number => {
-    const alvo = (ev.target as Element | null)?.closest?.("[data-k]");
-    return alvo ? Number(alvo.getAttribute("data-k")) : -1;
-  };
-  area.addEventListener("pointermove", (ev) => {
-    const k = kDoEvento(ev);
-    if (k >= 0) mostrar(k);
-  });
-  area.addEventListener("pointerdown", (ev) => {
-    const k = kDoEvento(ev);
-    if (k >= 0) mostrar(k);
-  });
-  area.addEventListener("pointerleave", esconder);
-  area.addEventListener("focusin", (ev) => {
-    if ((ev.target as Element).classList?.contains("ev-svg"))
-      mostrar(ativo >= 0 ? ativo : pts.length - 1);
-  });
-  area.addEventListener("focusout", esconder);
-  area.addEventListener("keydown", (ev) => {
-    if (!(ev.target as Element).classList?.contains("ev-svg")) return;
-    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
-      ev.preventDefault();
-      const passo = ev.key === "ArrowLeft" ? -1 : 1;
-      const base = ativo < 0 ? pts.length - 1 : ativo;
-      mostrar(Math.min(pts.length - 1, Math.max(0, base + passo)));
-    } else if (ev.key === "Escape") esconder();
-  });
 
   atualizar();
   if (typeof ResizeObserver !== "undefined") {
