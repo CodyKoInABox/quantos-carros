@@ -24,6 +24,7 @@ import type {
 } from "./historico";
 import { slugNome } from "./rotas";
 import { botaoSalvarGrafico } from "./salvar-grafico";
+import { renderizarSkeletonLista } from "./skeleton";
 
 const TITULO = "Evolução da frota (2013–2026)";
 
@@ -38,9 +39,10 @@ export const TIPOS_EVOLUCAO: { coluna: string; rotulo: string }[] = [
 
 export function secaoEvolucaoPlaceholder(codigo: string): string {
   return (
-    `<div class="evolucao-cidade" data-evolucao-codigo="${esc(codigo)}" aria-busy="true">` +
-    `<section class="secao"><h3>${TITULO}</h3>` +
-    `<p class="carregando-mm">Carregando a série histórica…</p></section></div>`
+    `<div id="mun-evolucao" class="evolucao-cidade mun-secao-alvo" data-evolucao-codigo="${esc(codigo)}" aria-busy="true">` +
+    `<section class="secao"><h2>${TITULO}</h2>` +
+    renderizarSkeletonLista(5) +
+    `</section></div>`
   );
 }
 
@@ -51,7 +53,7 @@ function botaoCsvTabela(attr: string): string {
 /** Cabeçalho da evolução com salvar/copiar gráfico e Baixar CSV da tabela. */
 function cabecalhoEvolucaoMunicipio(titulo: string): string {
   return (
-    `<div class="ev-cabecalho"><h3>${titulo}</h3>` +
+    `<div class="ev-cabecalho"><h2>${titulo}</h2>` +
     `<div class="ev-cabecalho-acoes">${botaoSalvarGrafico()} · ${botaoCsvTabela("data-mun-historico-csv")}</div></div>`
   );
 }
@@ -747,7 +749,7 @@ export async function preencherEvolucao(
     if (!el.isConnected) return;
     const series = seriesDoMunicipio(ufArq, codigo);
     if (!series) {
-      el.innerHTML = `<section class="secao"><h3>${TITULO}</h3><p>Sem dados históricos para este município.</p></section>`;
+      el.innerHTML = `<section class="secao"><h2>${TITULO}</h2><p>Sem dados históricos para este município.</p></section>`;
       el.removeAttribute("aria-busy");
       return;
     }
@@ -755,7 +757,7 @@ export async function preencherEvolucao(
   } catch (erro) {
     console.error(erro);
     if (el.isConnected) {
-      el.innerHTML = `<section class="secao"><h3>${TITULO}</h3><p>Não foi possível carregar a série histórica. Tente recarregar a página.</p></section>`;
+      el.innerHTML = `<section class="secao"><h2>${TITULO}</h2><p>Não foi possível carregar a série histórica. Tente recarregar a página.</p></section>`;
       el.removeAttribute("aria-busy");
     }
   }

@@ -65,6 +65,7 @@ import {
 import { sortearMunicipioAleatorio } from "./municipio-aleatorio";
 import {
   HASH_BRASIL,
+  HASH_PESQUISA,
   hashEstado,
   hashMunicipio,
   hashRegiao,
@@ -102,19 +103,29 @@ interface Contexto {
   tipos: Tipo[];
 }
 
+/** Âncoras da navegação rápida (ids estáveis; rolagem via botão, sem alterar o hash SPA). */
+export const SECOES_NAV_MUNICIPIO = [
+  { id: "mun-visao", rotulo: "Visão geral" },
+  { id: "mun-tipos", rotulo: "Tipos" },
+  { id: "mun-cor-combustivel", rotulo: "Cor e combustível" },
+  { id: "mun-ano-potencia", rotulo: "Ano e potência" },
+  { id: "mun-marcas", rotulo: "Marcas e modelos" },
+  { id: "mun-evolucao", rotulo: "Evolução" },
+  { id: "mun-parecidas", rotulo: "Parecidas" },
+] as const;
+
+export type IdSecaoNavMunicipio = (typeof SECOES_NAV_MUNICIPIO)[number]["id"];
+
 /** Seções da página, na ordem. Novas seções (marca, modelo, combustível…) entram aqui. */
 const SECOES: ((ctx: Contexto) => string)[] = [
   secaoCabecalho,
-  secaoResumo,
+  secaoVisaoGeral,
   secaoTipos,
-  ({ codigo }) => secaoEvolucaoPlaceholder(codigo),
-  ({ codigo }) => secaoMarcasModelosPlaceholder(codigo),
-  ({ codigo }) => secaoAnosPlaceholder(codigo),
   ({ codigo }) => secaoDimensoesPlaceholder(codigo),
-  secaoComparacoes,
-  secaoRankingsELocalizacao,
-  secaoFrotaParecidaEstado,
-  secaoCidadesParecidas,
+  ({ codigo }) => secaoAnosPlaceholder(codigo),
+  ({ codigo }) => secaoMarcasModelosPlaceholder(codigo),
+  ({ codigo }) => secaoEvolucaoPlaceholder(codigo),
+  secaoParecidas,
   secaoFontes,
 ];
 
@@ -123,33 +134,207 @@ function nomeUf(dados: Dados, codigo: string): string {
   return dados.meta.ufs[uf] ?? uf;
 }
 
-function secaoCabecalho({ dados, codigo }: Contexto): string {
+/** Link `#/pesquisa?local=municipio:<ibge>` pré-filtrado para a cidade. */
+export function hashPesquisaMunicipio(codigo: string): string {
+  if (!/^\d{7}$/.test(codigo)) return HASH_PESQUISA;
+  return HASH_PESQUISA + "?local=" + encodeURIComponent("municipio:" + codigo);
+}
+
+/** Tipo de veículo (exceto TOTAL) com maior frota no município. */
+export function tipoPredominanteMunicipio(
+  dados: Dados,
+  codigo: string,
+  tipos: readonly Tipo[],
+): { coluna: string; rotulo: string; qtd: number } | null {
+  const linha = dados.frota.municipios[codigo] ?? [];
+  const idx = (c: string) => dados.frota.colunas.indexOf(c);
+  let melhor: { coluna: string; rotulo: string; qtd: number } | null = null;
+  for (const t of tipos) {
+    if (t.coluna === "TOTAL") continue;
+    const i = idx(t.coluna);
+    if (i < 0) continue;
+    const qtd = linha[i] ?? 0;
+    if (!melhor || qtd > melhor.qtd)
+      melhor = { coluna: t.coluna, rotulo: t.rotulo, qtd };
+  }
+  return melhor && melhor.qtd > 0 ? melhor : null;
+}
+
+/** Breadcrumb Brasil → Região → Estado → Município (página atual). */
+export function htmlBreadcrumbMunicipio(dados: Dados, codigo: string): string {
+  const m = dados.municipios[codigo];
+  if (!m) return "";
+  const regiao = regiaoDoCodigo(codigo);
+  const slugRegiao = slugNome(regiao);
+  const nomeEstado = nomeUf(dados, codigo);
+  return (
+    `<nav class="mun-breadcrumb" aria-label="Você está em">` +
+    `<ol>` +
+    `<li><a href="${HASH_BRASIL}">Brasil</a></li>` +
+    `<li><a href="${esc(hashRegiao(slugRegiao))}">${esc(regiao)}</a></li>` +
+    `<li><a href="${esc(hashEstado(m.uf))}">${esc(nomeEstado)} (${esc(m.uf)})</a></li>` +
+    `<li><a href="${esc(hashMunicipio(codigo, m.nome))}" aria-current="page">${esc(m.nome)}</a></li>` +
+    `</ol></nav>`
+  );
+}
+
+/** Grade de KPIs do hero (4 indicadores + destaque do tipo predominante). */
+export function htmlKpisMunicipio(
+  dados: Dados,
+  codigo: string,
+  tipos: readonly Tipo[],
+): string {
+  const m = dados.municipios[codigo];
+  if (!m) return "";
+  const totalMap = valoresPorCodigo(dados.frota, "TOTAL");
+  const total = totalMap.get(codigo);
+  const porMil =
+    total === undefined ? null : porMilHabitantes(total, m.populacao);
+  const posEst = posicao(totalMap, codigo, mesmaUf(codigo));
+  const posBr = posicao(totalMap, codigo);
+  const pred = tipoPredominanteMunicipio(dados, codigo, tipos);
+  const celPos = (
+    p: ReturnType<typeof posicao>,
+    indicador: IndicadorPosicaoRanking,
+    ufColuna: string | null,
+    rotuloCurto: string,
+  ) =>
+    p
+      ? `<a class="mun-kpi-link" href="${esc(hrefPosicaoRankingMunicipio(indicador, ufColuna))}" title="Abrir ranking correspondente">${formatarInteiro(p.posicao)}º <span class="mun-kpi-de">de ${formatarInteiro(p.de)}</span></a>`
+      : `<span class="mun-kpi-vazio" title="${esc(rotuloCurto)}">–</span>`;
+  const destaque = pred
+    ? `<p class="mun-kpi-predominante">Tipo predominante: <strong>${esc(pred.rotulo)}</strong> (${formatarInteiro(pred.qtd)})</p>`
+    : "";
+  return (
+    `<dl class="resumo mun-kpis" aria-label="Indicadores da frota">` +
+    `<div><dt>Frota total</dt><dd>${total === undefined ? "sem dados" : formatarInteiro(total)}</dd></div>` +
+    `<div><dt>Veículos por 1.000 hab.</dt><dd>${taxa(porMil)}</dd></div>` +
+    `<div><dt>Posição no Estado</dt><dd>${celPos(posEst, "total", m.uf, "Posição no estado")}</dd></div>` +
+    `<div><dt>Posição no Brasil</dt><dd>${celPos(posBr, "total", null, "Posição no Brasil")}</dd></div>` +
+    `</dl>${destaque}`
+  );
+}
+
+/** Barra de ações rápidas do hero (mapa, pesquisa, comparar, copiar resumo). */
+export function htmlAcoesRapidasMunicipio(codigo: string): string {
+  return (
+    `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
+    `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a>` +
+    `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaMunicipio(codigo))}">Pesquisar nesta cidade</a>` +
+    `<a class="mun-acao" href="${esc(hashComparar([codigo]))}">Comparar</a>` +
+    botaoCopiarResumo().replace(
+      'class="copiar-link"',
+      'class="copiar-link mun-acao"',
+    ) +
+    `</div>`
+  );
+}
+
+/**
+ * Pills de navegação por seção. Usa `<button>` + `scrollIntoView` (nunca
+ * `<a href="#…">`, que sobrescreveria o hash SPA `#/municipio/…`).
+ */
+export function htmlNavSecoesMunicipio(): string {
+  const pills = SECOES_NAV_MUNICIPIO.map(
+    (s) =>
+      `<button type="button" class="mun-nav-pill" data-mun-secao="${esc(s.id)}">${esc(s.rotulo)}</button>`,
+  ).join("");
+  return (
+    `<nav class="mun-nav-secoes" aria-label="Seções desta página">` +
+    `<div class="mun-nav-secoes-rolagem">${pills}</div>` +
+    `</nav>`
+  );
+}
+
+/** Comportamento de rolagem suave, respeitando `prefers-reduced-motion`. */
+export function opcoesScrollSecaoMunicipio(
+  preferReducedMotion: boolean,
+): ScrollIntoViewOptions {
+  return {
+    behavior: preferReducedMotion ? "auto" : "smooth",
+    block: "start",
+  };
+}
+
+/**
+ * Rola até a seção sem alterar `location.hash`. Devolve true se o alvo existia.
+ */
+export function rolarParaSecaoMunicipio(
+  container: ParentNode,
+  id: string,
+  preferReducedMotion: boolean = false,
+): boolean {
+  // IDs da nav são controlados (`mun-…`); evita CSS.escape (indisponível em alguns testes).
+  if (!/^mun-[a-z0-9-]+$/i.test(id)) return false;
+  const alvo = container.querySelector<HTMLElement>("#" + id);
+  if (!alvo) return false;
+  alvo.scrollIntoView(opcoesScrollSecaoMunicipio(preferReducedMotion));
+  return true;
+}
+
+function ligarNavSecoes(container: HTMLElement): void {
+  const nav = container.querySelector(".mun-nav-secoes");
+  if (!nav) return;
+  nav.addEventListener("click", (ev) => {
+    const btn = (ev.target as Element | null)?.closest?.("[data-mun-secao]");
+    if (!btn) return;
+    const id = btn.getAttribute("data-mun-secao") ?? "";
+    if (!id) return;
+    const reduzir = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    rolarParaSecaoMunicipio(container, id, reduzir);
+  });
+}
+
+function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
   const m = dados.municipios[codigo]!;
+  const anoPop = dados.meta.populacao.ano;
   const capital = atalhoCompararComCapital(codigo, dados.municipios);
   const linkCapital = capital
     ? `<a class="cmp-link-cidade" href="${esc(capital.hash)}">Comparar com ${esc(capital.nome)}</a>`
     : "";
   return (
-    `<header class="municipio-cabecalho">` +
+    `<header class="municipio-cabecalho mun-hero">` +
+    htmlBreadcrumbMunicipio(dados, codigo) +
     `<h2 class="municipio-titulo">${esc(m.nome)} – ${esc(m.uf)}</h2>` +
-    `<p class="municipio-sub"><a href="${HASH_BRASIL}">Brasil</a> · <a href="${esc(hashEstado(m.uf))}">${esc(nomeUf(dados, codigo))}</a> · Região <a href="${esc(hashRegiao(slugNome(regiaoDoCodigo(codigo))))}">${esc(regiaoDoCodigo(codigo))}</a> · Código IBGE ${esc(codigo)} · Dados de ${esc(formatarMes(dados.frota.mes))}</p>` +
-    `<p class="municipio-comparar"><a class="cmp-link-cidade" href="${esc(hashComparar([codigo]))}">Comparar com outra cidade</a>${linkCapital}</p>` +
+    `<p class="municipio-sub mun-hero-meta">` +
+    `<span class="sub-info">População IBGE ${anoPop}: ${formatarInteiro(m.populacao)}</span>` +
+    `<span class="sep-acao"> · </span>` +
+    `<span class="sub-data">SENATRAN ${esc(formatarMes(dados.frota.mes))}</span>` +
+    `<span class="sep-acao"> · </span>` +
+    `<span>Código IBGE ${esc(codigo)}</span>` +
+    `</p>` +
+    htmlKpisMunicipio(dados, codigo, tipos) +
+    htmlAcoesRapidasMunicipio(codigo) +
+    `<p class="municipio-comparar mun-hero-extra">${linkCapital}</p>` +
+    htmlNavSecoesMunicipio() +
     `</header>`
   );
 }
 
-function secaoResumo({ dados, codigo }: Contexto): string {
-  const m = dados.municipios[codigo]!;
-  const total = valoresPorCodigo(dados.frota, "TOTAL").get(codigo);
-  const porMil =
-    total === undefined ? null : porMilHabitantes(total, m.populacao);
-  const ano = dados.meta.populacao.ano;
+/** Comparações e rankings (visão geral após o hero). */
+function secaoVisaoGeral(ctx: Contexto): string {
   return (
-    `<dl class="resumo">` +
-    `<div><dt>População (${ano})</dt><dd>${formatarInteiro(m.populacao)}</dd></div>` +
-    `<div><dt>Total de veículos</dt><dd>${total === undefined ? "sem dados" : formatarInteiro(total)}</dd></div>` +
-    `<div><dt>Veículos por 1.000 hab.</dt><dd>${taxa(porMil)}</dd></div>` +
-    `</dl>`
+    `<div id="mun-visao" class="mun-secao-alvo">` +
+    `<h2 class="mun-secao-titulo">Visão geral</h2>` +
+    secaoComparacoes(ctx) +
+    secaoRankingsELocalizacao(ctx) +
+    `</div>`
+  );
+}
+
+/** Frota parecida no estado + cidades de porte parecido. */
+function secaoParecidas(ctx: Contexto): string {
+  const frota = secaoFrotaParecidaEstado(ctx);
+  const porte = secaoCidadesParecidas(ctx);
+  if (!frota && !porte) return "";
+  return (
+    `<div id="mun-parecidas" class="mun-secao-alvo">` +
+    `<h2 class="mun-secao-titulo">Cidades parecidas</h2>` +
+    frota +
+    porte +
+    `</div>`
   );
 }
 
@@ -382,8 +567,8 @@ function secaoTipos({ dados, codigo, tipos }: Contexto): string {
   const itens = linhasTiposMunicipio(dados, codigo, tipos);
   const valores = valoresPorTipoDeLinha(dados.frota.colunas, linha);
   return (
-    `<section class="secao" data-mun-tipos-secao>` +
-    `<div class="mm-subcabecalho"><h3>Veículos por tipo</h3>${botaoCsvTabela("data-mun-tipos-csv")}</div>` +
+    `<section id="mun-tipos" class="secao mun-secao-alvo" data-mun-tipos-secao>` +
+    `<div class="mm-subcabecalho"><h2>Veículos por tipo</h2>${botaoCsvTabela("data-mun-tipos-csv")}</div>` +
     renderizarComposicaoFrota(valores, total) +
     `<div class="lista-controles mun-tipos-controles">${seletorOrdemTipos(ORDEM_PADRAO_TIPOS_MUNICIPIO)}</div>` +
     `<div data-mun-tipos>${tabelaTiposMunicipioHtml(itens, ORDEM_PADRAO_TIPOS_MUNICIPIO, total, m.populacao, m.uf)}</div>` +
@@ -628,7 +813,7 @@ function secaoFontes({ dados }: Contexto): string {
     ? `, modificado em ${formatarData(meta.senatran.modificado_em)}`
     : "";
   return (
-    `<section class="secao fontes"><h3>Fontes</h3><p>` +
+    `<section class="secao fontes"><h2>Fontes</h2><p>` +
     `<a href="${esc(meta.senatran.url)}" rel="noopener">SENATRAN – frota por município e tipo, ${esc(formatarMes(meta.mes_referencia))}</a>${publicado}. ` +
     `População: <a href="https://sidra.ibge.gov.br/tabela/6579" rel="noopener">IBGE, estimativas ${meta.populacao.ano}</a>. ` +
     `Malha e nomes: IBGE.</p></section>`
@@ -641,11 +826,11 @@ export function renderizarMunicipio(
   codigo: string,
   geo: MunicipioFeature,
 ): void {
-  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>`;
-  const voltarComMapa =
-    `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ` +
-    `<a href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a> · ` +
-    `${botaoFavorito(codigo)} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
+  const voltar = `<p class="mun-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>`;
+  const acoesSecundarias =
+    `<p class="mun-acoes-secundarias">` +
+    `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ` +
+    `${botaoFavorito(codigo)} · ${botaoCopiarLink()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `<button type="button" class="copiar-link" data-mun-aleatorio title="Abrir outro município aleatório do Brasil">Outro município</button></p>`;
   const m = dados.municipios[codigo];
   if (!m) {
@@ -659,7 +844,7 @@ export function renderizarMunicipio(
     geo,
     tipos: ordenarTipos(dados.meta.tipos),
   };
-  container.innerHTML = voltarComMapa + SECOES.map((s) => s(ctx)).join("");
+  container.innerHTML = acoesSecundarias + SECOES.map((s) => s(ctx)).join("");
   document.title = tituloMunicipio(m.nome, m.uf);
   container
     .querySelector("[data-mun-aleatorio]")
@@ -687,6 +872,7 @@ export function renderizarMunicipio(
       url: window.location.href,
     });
   });
+  ligarNavSecoes(container);
   ligarOrdenacaoTipos(container, dados, codigo, ctx.tipos);
   void preencherMarcasModelos(container, dados, codigo);
   void preencherDimensoes(container, dados, codigo);
