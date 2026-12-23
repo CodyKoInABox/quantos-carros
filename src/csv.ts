@@ -4,6 +4,7 @@
  */
 
 import { elementoVisivel } from "./copiar-link";
+import { mostrarToast } from "./toast";
 
 export const BOM_UTF8 = "\uFEFF";
 
@@ -44,6 +45,9 @@ export function baixarCsv(nomeArquivo: string, conteudo: string): void {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (typeof document !== "undefined") {
+    mostrarToast("CSV baixado");
+  }
 }
 
 /** HTML do botão discreto "Baixar CSV" (mesmo estilo do "Copiar link"). */

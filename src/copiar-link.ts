@@ -1,7 +1,19 @@
 /**
- * Botão "Copiar link": copia o endereço atual da página (com os filtros da URL)
- * e mostra "Link copiado!" por 2 segundos.
+ * Botão "Compartilhar" / "Copiar link": usa Web Share quando disponível;
+ * senão copia o endereço atual e mostra toast. Mantém aviso inline como
+ * reforço acessível ao lado do botão quando a cópia é o caminho usado.
  */
+
+import { copiarTexto } from "./clipboard";
+import {
+  atualizarRotulosCompartilhar,
+  compartilharRota,
+  opcoesCompartilharPaginaAtual,
+  rotuloBotaoCompartilhar,
+  titleBotaoCompartilhar,
+} from "./compartilhar";
+
+export { copiarTexto };
 
 export const TEXTO_COPIADO = "Link copiado!";
 export const TEXTO_FALHOU = "Não foi possível copiar";
@@ -9,55 +21,14 @@ export const TEMPO_AVISO_MS = 2000;
 
 /** HTML do botão e do aviso (lido por leitores de tela via aria-live). */
 export function botaoCopiarLink(): string {
+  const rotulo = rotuloBotaoCompartilhar();
+  const title = titleBotaoCompartilhar();
   return (
     '<span class="copiar-link-area">' +
-    '<button type="button" class="copiar-link" data-copiar-link title="Copiar o link desta página">Copiar link</button>' +
+    `<button type="button" class="copiar-link" data-copiar-link title="${title}">${rotulo}</button>` +
     '<span class="copiar-link-status" data-copiar-status role="status" aria-live="polite"></span>' +
     "</span>"
   );
-}
-
-type AreaTransferencia =
-  { writeText(texto: string): Promise<void> } | undefined;
-
-/** Copia com a API da área de transferência; se não der, usa um textarea escondido. */
-export async function copiarTexto(
-  texto: string,
-  clipboard: AreaTransferencia = typeof navigator !== "undefined"
-    ? navigator.clipboard
-    : undefined,
-  doc: Document | undefined = typeof document !== "undefined"
-    ? document
-    : undefined,
-): Promise<boolean> {
-  if (clipboard && typeof clipboard.writeText === "function") {
-    try {
-      await clipboard.writeText(texto);
-      return true;
-    } catch {
-      // Sem permissão ou fora de contexto seguro: tenta o modo antigo.
-    }
-  }
-  if (!doc || typeof doc.execCommand !== "function") return false;
-  const area = doc.createElement("textarea");
-  area.value = texto;
-  area.setAttribute("readonly", "");
-  area.style.position = "fixed";
-  area.style.top = "0";
-  area.style.left = "0";
-  area.style.opacity = "0";
-  doc.body.appendChild(area);
-  const ativo = doc.activeElement as HTMLElement | null;
-  try {
-    area.select();
-    area.setSelectionRange(0, texto.length);
-    return doc.execCommand("copy");
-  } catch {
-    return false;
-  } finally {
-    area.remove();
-    ativo?.focus?.();
-  }
 }
 
 const temporizadores = new WeakMap<Element, ReturnType<typeof setTimeout>>();
@@ -141,8 +112,8 @@ export function mostrarAvisoDiscreto(
 }
 
 /**
- * Aciona o botão "Copiar link" visível (feedback no próprio botão) ou copia
- * `window.location.href` com aviso discreto se a página não tiver o botão.
+ * Aciona o botão de compartilhar/copiar visível (feedback no próprio botão)
+ * ou compartilha `window.location.href` se a página não tiver o botão.
  */
 export function acionarCopiarLink(doc: Document = document): void {
   const botao = botaoCopiarLinkVisivel(doc);
@@ -150,21 +121,21 @@ export function acionarCopiarLink(doc: Document = document): void {
     botao.click();
     return;
   }
-  void copiarTexto(window.location.href).then((ok) =>
-    mostrarAvisoDiscreto(ok ? TEXTO_COPIADO : TEXTO_FALHOU, doc),
-  );
+  void compartilharRota(opcoesCompartilharPaginaAtual());
 }
 
-/** Liga o clique em qualquer botão "Copiar link" da página (uma vez só). */
+/** Liga o clique em qualquer botão "Compartilhar"/"Copiar link" (uma vez só). */
 export function ligarCopiarLink(doc: Document = document): void {
   if (ligado) return;
   ligado = true;
+  atualizarRotulosCompartilhar(doc);
   doc.addEventListener("click", (ev) => {
     const alvo = ev.target as Element | null;
     const botao = alvo?.closest?.("[data-copiar-link]");
     if (!botao) return;
-    void copiarTexto(window.location.href).then((ok) =>
-      mostrarAviso(botao, ok ? TEXTO_COPIADO : TEXTO_FALHOU),
-    );
+    void compartilharRota(opcoesCompartilharPaginaAtual()).then((resultado) => {
+      if (resultado === "copiado") mostrarAviso(botao, TEXTO_COPIADO);
+      else if (resultado === "falhou") mostrarAviso(botao, TEXTO_FALHOU);
+    });
   });
 }

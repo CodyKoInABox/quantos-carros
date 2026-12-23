@@ -5097,7 +5097,7 @@ button.rm-csv {
   }
 }
 
-/* Botão "Copiar link" */
+/* Botão "Copiar link" / "Compartilhar" */
 .copiar-link-area {
   display: inline;
   white-space: nowrap;
@@ -5116,6 +5116,46 @@ button.rm-csv {
 
 .copiar-link:hover {
   color: var(--cor-link-hover);
+}
+
+/* Toast leve (feedback de compartilhar / copiar / CSV / favorito). */
+.qc-toast-regiao {
+  position: fixed;
+  left: max(0.85rem, env(safe-area-inset-left, 0px));
+  right: max(0.85rem, env(safe-area-inset-right, 0px));
+  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.qc-toast {
+  pointer-events: none;
+  max-width: min(22rem, 100%);
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: var(--sombra-elevada);
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-toast {
+    transition: none;
+  }
 }
 
 /* Botão "Imprimir / PDF" (mesmo tom do Copiar link, com ícone). */
@@ -9336,6 +9376,8 @@ input:disabled {
   .maplibregl-ctrl-bottom-right,
   .maplibregl-ctrl-top-left,
   .maplibregl-ctrl-top-right,
+  .qc-toast-regiao,
+  .qc-toast,
   .copiar-link-area,
   .copiar-link,
   .baixar-csv,
