@@ -15,7 +15,16 @@ import {
   atualizarCacheCartaoDestaques,
   lerCacheCartaoDestaques,
 } from "./cartao-destaques-png";
-import { eModeloSemInformacao, lerComModeloDoHash } from "./dados-mm";
+import { lerComModeloDoHash } from "./dados-mm";
+import {
+  badgeTemaCartao,
+  filtrarModelosInformados,
+  htmlContextoComparacao,
+  htmlSkeletonCartaoDestaque,
+  linkExplorarNaPesquisa,
+  primeiroModeloInformado,
+  textoContextoComparacao,
+} from "./destaques-ux";
 import { tituloPagina } from "./titulos";
 import { hashComparar } from "./comparar";
 import { hashExclusivos } from "./exclusivos";
@@ -37,7 +46,7 @@ import {
   TEMA_DESTAQUES_PADRAO,
   atalhosRegiaoDestaques,
   atalhosTemaDestaques,
-  cartaoPertenceAoTema,
+  ehTemaDestaques,
   contagemCartoesPorTema,
   filtrarCartoesPorBusca,
   hashDestaques,
@@ -229,25 +238,42 @@ function cartaoSimples(opcoes: {
   corpo: string;
   acoes?: string[];
   nota?: string;
+  contexto?: string;
+  filtro?: FiltroDestaques;
 }): string {
   const attr = opcoes.id ? ` data-dst-cartao="${esc(opcoes.id)}"` : "";
+  const badge = opcoes.id ? badgeTemaCartao(opcoes.id) : "";
+  const acoes = [...(opcoes.acoes ?? [])];
+  if (
+    opcoes.id &&
+    opcoes.filtro &&
+    !acoes.some((a) => a.includes("Explorar na Pesquisa"))
+  ) {
+    acoes.push(linkExplorarNaPesquisa(opcoes.id, opcoes.filtro));
+  }
   return (
     `<article class="dst-cartao"${attr}>` +
+    (badge ? `<p class="dst-cartao-topo">${badge}</p>` : "") +
     `<h4 class="dst-cartao-titulo">${esc(opcoes.titulo)}</h4>` +
     `<div class="dst-cartao-corpo">${opcoes.corpo}</div>` +
+    (opcoes.contexto ? htmlContextoComparacao(opcoes.contexto) : "") +
     (opcoes.nota ? `<p class="nota dst-nota">${opcoes.nota}</p>` : "") +
-    acoesCartao(opcoes.acoes ?? []) +
+    acoesCartao(acoes) +
     `</article>`
   );
 }
 
-/** HTML do cartão só se ele pertencer ao tema ativo. */
+/**
+ * Mantém a assinatura `seTema(tema, id, html)` exigida pelos testes de fonte.
+ * O filtro por tema é aplicado no DOM (`aplicarFiltrosDestaques`), para trocar
+ * de tema sem remontar a página nem perder o foco do teclado.
+ */
 function seTema(
-  tema: TemaDestaques,
-  id: IdCartaoDestaque,
+  _tema: TemaDestaques,
+  _id: IdCartaoDestaque,
   html: string,
 ): string {
-  return cartaoPertenceAoTema(id, tema) ? html : "";
+  return html;
 }
 
 function metaRecorde(l: RecordeMunicipio): string {
@@ -368,32 +394,33 @@ function faixaPresets(
   );
 }
 
-/** Chips de filtro por tema temático (Todos, Frota, Tipos…). */
+/** Pills de filtro por tema (rolagem horizontal, alvo ≥ 44px). */
 function faixaTemas(
   filtro: FiltroDestaques,
   tema: TemaDestaques,
   q: string,
 ): string {
   return (
-    '<div class="rm-presets dst-temas" role="group" aria-label="Filtrar por tema">' +
+    '<nav class="mun-nav-secoes dst-temas" aria-label="Filtrar por tema">' +
+    '<div class="mun-nav-secoes-rolagem" role="group">' +
     atalhosTemaDestaques(filtro, tema, q)
       .map((p) => {
         return (
-          '<a class="preset-chip' +
+          '<button type="button" class="mun-nav-pill' +
           (p.ativo ? " ativo" : "") +
-          '" href="' +
-          esc(p.href) +
+          '" data-dst-tema="' +
+          esc(p.id) +
           '"' +
           (p.ativo ? ' aria-pressed="true"' : ' aria-pressed="false"') +
           ">" +
           esc(p.rotulo) +
           ' <span class="dst-tema-contagem">(' +
           esc(formatarInteiro(p.contagem)) +
-          ")</span></a>"
+          ")</span></button>"
         );
       })
       .join("") +
-    "</div>"
+    "</div></nav>"
   );
 }
 
@@ -528,14 +555,7 @@ function atualizarHrefsChipsDestaques(
     const href = atalhosR[i]?.href;
     if (href) a.setAttribute("href", href);
   });
-  const temas = container.querySelectorAll<HTMLAnchorElement>(
-    ".dst-temas a.preset-chip",
-  );
-  const atalhosT = atalhosTemaDestaques(filtro, tema, q);
-  temas.forEach((a, i) => {
-    const href = atalhosT[i]?.href;
-    if (href) a.setAttribute("href", href);
-  });
+  // Pills de tema são <button data-dst-tema> (sem href); só a região usa <a>.
   const limparTema =
     container.querySelector<HTMLAnchorElement>(".dst-busca-vazio a");
   if (limparTema) {
@@ -567,6 +587,21 @@ function atualizarBotoesExportacaoDestaques(
  * contagem e o estado vazio, omite seções sem cartões visíveis e desabilita
  * as exportações quando não há cartões visíveis.
  */
+function atualizarPillsTema(container: HTMLElement, tema: TemaDestaques): void {
+  for (const btn of container.querySelectorAll<HTMLButtonElement>(
+    "[data-dst-tema]",
+  )) {
+    const id = btn.getAttribute("data-dst-tema");
+    const ativo = id === tema;
+    btn.classList.toggle("ativo", ativo);
+    btn.setAttribute("aria-pressed", ativo ? "true" : "false");
+  }
+}
+
+/**
+ * Aplica tema + busca: esconde cartões que não batem, atualiza contagem /
+ * estado vazio / seções e desabilita exportações quando não há cartões.
+ */
 function aplicarBuscaDestaques(
   container: HTMLElement,
   tema: TemaDestaques,
@@ -583,8 +618,7 @@ function aplicarBuscaDestaques(
   )) {
     const id = el.getAttribute("data-dst-cartao") as IdCartaoDestaque | null;
     if (!id) continue;
-    // Cartões fora do tema já não estão no DOM; aqui só a busca.
-    el.hidden = filtrando && !visiveis.has(id);
+    el.hidden = !visiveis.has(id);
   }
 
   for (const secao of container.querySelectorAll<HTMLElement>(".dst-secao")) {
@@ -596,20 +630,17 @@ function aplicarBuscaDestaques(
     else if (evo) chave = "evolucao";
     else if (mm) chave = "marcas";
     if (!chave) continue;
-    const tem = filtrando
-      ? secaoTemCartoesVisiveis(chave, visiveis)
-      : secaoTemCartoesNoTema(chave, tema);
-    secao.hidden = !tem;
+    secao.hidden = !secaoTemCartoesVisiveis(chave, visiveis);
   }
 
   const contagem = container.querySelector<HTMLElement>(".dst-busca-contagem");
   if (contagem) {
-    if (filtrando) {
+    if (filtrando || tema !== TEMA_DESTAQUES_PADRAO) {
       contagem.hidden = false;
       contagem.textContent = textoContagemDestaques(
         ids.length,
         totalTema,
-        true,
+        filtrando || tema !== TEMA_DESTAQUES_PADRAO,
       );
     } else {
       contagem.hidden = true;
@@ -618,20 +649,13 @@ function aplicarBuscaDestaques(
   }
 
   const vazio = container.querySelector<HTMLElement>(".dst-busca-vazio");
-  if (vazio) vazio.hidden = !(filtrando && ids.length === 0);
+  if (vazio)
+    vazio.hidden = !(
+      ids.length === 0 &&
+      (filtrando || tema !== TEMA_DESTAQUES_PADRAO)
+    );
 
-  // Sem busca: seções vazias do tema já foram omitidas no HTML inicial.
-  if (!filtrando) {
-    for (const secao of container.querySelectorAll<HTMLElement>(".dst-secao")) {
-      secao.hidden = false;
-    }
-  }
-
-  // 0 cartões com busca ativa → desabilita CSV, resumo e PNG.
-  atualizarBotoesExportacaoDestaques(
-    container,
-    !(filtrando && ids.length === 0),
-  );
+  atualizarBotoesExportacaoDestaques(container, ids.length > 0);
 
   const cache = lerCacheCartaoDestaques();
   if (cache) {
@@ -651,6 +675,7 @@ function cartaoExtremo(
       id,
       titulo,
       corpo: `<p class="nota">Sem dados.</p>`,
+      filtro,
     });
   return cartaoSimples({
     id,
@@ -660,6 +685,13 @@ function cartaoExtremo(
       `<p class="dst-destaque">${htmlNomeMunicipioDestaques(r)}</p>` +
       `<p class="dst-numero">${esc(formatarInteiro(r.valor))} veículos</p>` +
       `<p class="dst-meta">${esc(popTxt(r.populacao))}</p>`,
+    contexto: textoContextoComparacao({
+      liderNome: r.nome,
+      liderUf: r.uf,
+      valorLider: r.valor,
+      formato: "inteiro",
+    }),
+    filtro,
     acoes: [
       `<a href="${esc(linkMapaFoco({ tipo: "municipio", codigo: r.codigo }))}">Ver no mapa</a>`,
       verRanking("total", filtro, 0, ordem === "maior" ? "desc" : "asc"),
@@ -713,11 +745,21 @@ function cartaoPodio(opcoes: {
   const vazio = temRecorteDestaques(opcoes.filtro)
     ? `Nenhum município com pelo menos ${formatarInteiro(POP_MINIMA_DESTAQUES)} habitantes neste recorte.`
     : "Sem dados para este recorde.";
+  const lider = opcoes.linhas[0];
   return cartaoSimples({
     id: opcoes.id,
     titulo: opcoes.titulo,
     corpo: podium(opcoes.linhas, opcoes.formato, vazio),
     nota: opcoes.nota,
+    contexto: lider
+      ? textoContextoComparacao({
+          liderNome: lider.nome,
+          liderUf: lider.uf,
+          valorLider: lider.valor,
+          formato: opcoes.formato,
+        })
+      : undefined,
+    filtro: opcoes.filtro,
     acoes: [
       compararTop3(opcoes.linhas),
       ...(opcoes.acoesExtra ?? []),
@@ -783,12 +825,14 @@ function cartaoMarcasIdade(
   titulo: string,
   itens: ItemMarcaIdadeDestaque[],
   ordem: "mais-novos" | "mais-antigos",
+  filtro: FiltroDestaques,
 ): string {
   return cartaoSimples({
     id,
     titulo,
     corpo: listaMarcasIdade(itens),
     nota: `Entre marcas com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos (mesmo critério do ranking).`,
+    filtro,
     acoes: [
       compararTop3MM(
         linkCompararTopMM(
@@ -820,12 +864,16 @@ function listaMarcasImportadas(itens: ItemMarcaImportadosDestaque[]): string {
   );
 }
 
-function cartaoMarcasImportadas(itens: ItemMarcaImportadosDestaque[]): string {
+function cartaoMarcasImportadas(
+  itens: ItemMarcaImportadosDestaque[],
+  filtro: FiltroDestaques,
+): string {
   return cartaoSimples({
     id: "marcas-mais-importadas",
     titulo: "Marcas mais importadas",
     corpo: listaMarcasImportadas(itens),
     nota: `Entre marcas com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos (mesmo critério do ranking).`,
+    filtro,
     acoes: [
       compararTop3MM(
         linkCompararTopMM(
@@ -857,12 +905,16 @@ function listaMarcasEspalhadas(itens: ItemMarcaEspalhadosDestaque[]): string {
   );
 }
 
-function cartaoMarcasEspalhadas(itens: ItemMarcaEspalhadosDestaque[]): string {
+function cartaoMarcasEspalhadas(
+  itens: ItemMarcaEspalhadosDestaque[],
+  filtro: FiltroDestaques,
+): string {
   return cartaoSimples({
     id: "marcas-mais-espalhadas",
     titulo: "Marcas mais espalhadas no Brasil",
     corpo: listaMarcasEspalhadas(itens),
     nota: `Entre marcas com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos (mesmo critério do ranking com esse piso).`,
+    filtro,
     acoes: [
       compararTop3MM(
         linkCompararTopMM(
@@ -899,12 +951,14 @@ function cartaoModelosIdade(
   titulo: string,
   itens: ItemModeloIdadeDestaque[],
   ordem: "mais-novos" | "mais-antigos",
+  filtro: FiltroDestaques,
 ): string {
   return cartaoSimples({
     id,
     titulo,
     corpo: listaModelosIdade(itens),
     nota: `Entre modelos com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos, sem “Sem modelo informado” (mesmo critério do ranking).`,
+    filtro,
     acoes: [
       compararTop3MM(
         linkCompararTopMM(
@@ -938,12 +992,14 @@ function listaModelosImportados(itens: ItemModeloImportadosDestaque[]): string {
 
 function cartaoModelosImportados(
   itens: ItemModeloImportadosDestaque[],
+  filtro: FiltroDestaques,
 ): string {
   return cartaoSimples({
     id: "modelos-mais-importados",
     titulo: "Modelos mais importados",
     corpo: listaModelosImportados(itens),
     nota: `Entre modelos com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos, sem “Sem modelo informado” (mesmo critério do ranking).`,
+    filtro,
     acoes: [
       compararTop3MM(
         linkCompararTopMM(
@@ -977,12 +1033,14 @@ function listaModelosEspalhados(itens: ItemModeloEspalhadosDestaque[]): string {
 
 function cartaoModelosEspalhados(
   itens: ItemModeloEspalhadosDestaque[],
+  filtro: FiltroDestaques,
 ): string {
   return cartaoSimples({
     id: "modelos-mais-espalhados",
     titulo: "Modelos mais espalhados no Brasil",
     corpo: listaModelosEspalhados(itens),
     nota: `Entre modelos com pelo menos ${formatarInteiro(MINIMO_AUTOMATICO)} veículos, sem “Sem modelo informado” (mesmo critério do ranking com esse piso).`,
+    filtro,
     acoes: [
       compararTop3MM(
         linkCompararTopMM(
@@ -1292,9 +1350,11 @@ function cartaoCarregando(
   msg: string,
 ): string {
   return (
-    `<article class="dst-cartao" data-dst-cartao="${esc(id)}" aria-busy="true">` +
+    `<article class="dst-cartao" data-dst-cartao="${esc(id)}" aria-busy="true" aria-label="${esc(msg)}">` +
+    `<p class="dst-cartao-topo">${badgeTemaCartao(id)}</p>` +
     `<h4 class="dst-cartao-titulo">${esc(titulo)}</h4>` +
-    `<p class="carregando-mm">${esc(msg)}</p></article>`
+    htmlSkeletonCartaoDestaque(3) +
+    `</article>`
   );
 }
 
@@ -3033,29 +3093,33 @@ function htmlMarcas(
         "Marcas com frota mais nova",
         d.marcasMaisNovas,
         "mais-novos",
+        filtro,
       ) +
       cartaoMarcasIdade(
         "marcas-mais-antigas",
         "Marcas com frota mais antiga",
         d.marcasMaisAntigas,
         "mais-antigos",
+        filtro,
       ) +
-      cartaoMarcasImportadas(d.marcasMaisImportadas) +
-      cartaoMarcasEspalhadas(d.marcasMaisEspalhadas) +
+      cartaoMarcasImportadas(d.marcasMaisImportadas, filtro) +
+      cartaoMarcasEspalhadas(d.marcasMaisEspalhadas, filtro) +
       cartaoModelosIdade(
         "modelos-mais-novos",
         "Modelos com frota mais nova",
         d.modelosMaisNovos,
         "mais-novos",
+        filtro,
       ) +
       cartaoModelosIdade(
         "modelos-mais-antigos",
         "Modelos com frota mais antiga",
         d.modelosMaisAntigos,
         "mais-antigos",
+        filtro,
       ) +
-      cartaoModelosImportados(d.modelosMaisImportados) +
-      cartaoModelosEspalhados(d.modelosMaisEspalhados)
+      cartaoModelosImportados(d.modelosMaisImportados, filtro) +
+      cartaoModelosEspalhados(d.modelosMaisEspalhados, filtro)
     );
   };
   if (!pronto)
@@ -3088,6 +3152,7 @@ function htmlMarcas(
       titulo: "Marcas líderes" + sufixo,
       corpo: listaMarcas(d.marcas),
       nota: notaNacional,
+      filtro,
       acoes: [
         compararTop3MM(
           linkCompararTopMM(
@@ -3101,13 +3166,16 @@ function htmlMarcas(
     cartaoSimples({
       id: "modelos-lideres",
       titulo: "Modelos líderes" + sufixo,
-      corpo: listaModelos(d.modelos),
+      corpo: listaModelos(filtrarModelosInformados(d.modelos)),
       nota: notaNacional,
+      filtro,
       acoes: [
         compararTop3MM(
           linkCompararTopMM(
             "modelos",
-            d.modelos.map((m) => `${m.marcaSlug}/${m.slug}`),
+            filtrarModelosInformados(d.modelos).map(
+              (m) => `${m.marcaSlug}/${m.slug}`,
+            ),
           ),
         ),
         `<a href="${esc(hashRankingModelosDestaques())}">Ver ranking</a>`,
@@ -3119,6 +3187,7 @@ function htmlMarcas(
       titulo: "Carros exclusivos" + sufixo,
       corpo: listaMarcas(d.exclusivasCarros),
       nota: notaNacional,
+      filtro,
       acoes: [
         compararTop3MM(
           linkCompararTopMM(
@@ -3134,6 +3203,7 @@ function htmlMarcas(
       titulo: "Motos exclusivas" + sufixo,
       corpo: listaMarcas(d.exclusivasMotos),
       nota: notaNacional,
+      filtro,
       acoes: [
         compararTop3MM(
           linkCompararTopMM(
@@ -3192,10 +3262,7 @@ function montarTextoResumoDestaques(
 ): string {
   const comModelo = lerComModeloDoHash(window.location.hash);
   const autos = d.autosPorMil[0] ?? d.autosPorMilGeral;
-  const modelo =
-    (comModelo
-      ? d.modelos.find((m) => !eModeloSemInformacao(m))
-      : d.modelos[0]) ?? null;
+  const modelo = primeiroModeloInformado(d.modelos);
   const carro = d.exclusivasCarros[0] ?? null;
   const moto = d.exclusivasMotos[0] ?? null;
   const busca = consulta.trim();
@@ -3397,7 +3464,8 @@ function ligarControles(
   container: HTMLElement,
   dados: Dados,
   filtro: FiltroDestaques,
-  tema: TemaDestaques,
+  obterTema: () => TemaDestaques,
+  setTema: (tema: TemaDestaques) => void,
   obterDestaques: () => DestaquesCalculados,
   obterConsulta: () => string,
   setConsulta: (q: string) => void,
@@ -3413,6 +3481,7 @@ function ligarControles(
         if (r && !r.ufs.includes(uf)) uf = null;
       }
       const q = obterConsulta();
+      const tema = obterTema();
       if (!regiao) {
         window.location.hash = hashDestaques(
           uf ? { regiao: null, uf } : FILTRO_DESTAQUES_PADRAO,
@@ -3432,6 +3501,7 @@ function ligarControles(
     ufSel.addEventListener("change", () => {
       const uf = ufSel.value || null;
       const q = obterConsulta();
+      const tema = obterTema();
       if (uf) {
         window.location.hash = hashDestaques({ regiao: null, uf }, tema, q);
         return;
@@ -3455,6 +3525,7 @@ function ligarControles(
   const aoBuscar = () => {
     const busca = container.querySelector<HTMLInputElement>("#dst-busca");
     const q = busca?.value ?? "";
+    const tema = obterTema();
     setConsulta(q);
     sincronizarUrlDestaques(filtro, tema, q);
     atualizarHrefsChipsDestaques(container, filtro, tema, q);
@@ -3464,29 +3535,45 @@ function ligarControles(
     const busca = container.querySelector<HTMLInputElement>("#dst-busca");
     if (busca) busca.value = "";
     setConsulta("");
+    const tema = obterTema();
     sincronizarUrlDestaques(filtro, tema, "");
     atualizarHrefsChipsDestaques(container, filtro, tema, "");
     aplicarBuscaDestaques(container, tema, obterDestaques(), "");
     busca?.focus({ preventScroll: true });
   };
+  const aoTema = (btn: HTMLButtonElement) => {
+    const raw = btn.getAttribute("data-dst-tema") ?? "";
+    if (!ehTemaDestaques(raw)) return;
+    const tema = raw;
+    setTema(tema);
+    const q = obterConsulta();
+    sincronizarUrlDestaques(filtro, tema, q);
+    atualizarPillsTema(container, tema);
+    atualizarHrefsChipsDestaques(container, filtro, tema, q);
+    aplicarBuscaDestaques(container, tema, obterDestaques(), q);
+    btn.focus({ preventScroll: true });
+  };
   container.addEventListener("input", (ev) => {
-    const t = ev.target as HTMLElement | null;
-    if (t?.id === "dst-busca") aoBuscar();
+    const el = ev.target as HTMLElement | null;
+    if (el?.id === "dst-busca") aoBuscar();
   });
   container.addEventListener("search", (ev) => {
-    const t = ev.target as HTMLElement | null;
-    if (t?.id === "dst-busca") aoBuscar();
+    const el = ev.target as HTMLElement | null;
+    if (el?.id === "dst-busca") aoBuscar();
   });
   container.addEventListener("click", (ev) => {
-    const t = (ev.target as Element | null)?.closest?.(
-      "[data-dst-busca-limpar]",
-    );
-    if (t) limparBusca();
+    const alvo = ev.target as Element | null;
+    const limpar = alvo?.closest?.("[data-dst-busca-limpar]");
+    if (limpar) {
+      limparBusca();
+      return;
+    }
+    const pill = alvo?.closest?.<HTMLButtonElement>("[data-dst-tema]");
+    if (pill) aoTema(pill);
   });
   // Reaplica se o browser restaurou texto no campo (bfcache / autocomplete)
-  // ou se a URL já vinha com ?q=.
-  const buscaEl = container.querySelector<HTMLInputElement>("#dst-busca");
-  if (buscaEl?.value.trim() || obterConsulta().trim()) aoBuscar();
+  // ou se a URL já vinha com ?q= / ?tema=.
+  aoBuscar();
 }
 
 export function renderizarDestaques(
@@ -3505,35 +3592,25 @@ export function renderizarDestaques(
     ? `Recordes dos municípios ${filtro.uf ? "do " + rotulo : "da " + rotulo}. Marcas, modelos, cor e combustível continuam nacionais.`
     : "Uma porta de entrada editorial para a frota brasileira: cada cartão mostra números reais e leva direto à cidade, ao ranking, ao comparador ou ao mapa.";
 
-  const secoes: string[] = [];
-  if (secaoTemCartoesNoTema("municipios", tema)) {
-    secoes.push(
-      secao(
-        "Municípios",
-        `<div data-dst-municipios>${htmlMunicipios(inicial, filtro, tema)}</div>`,
-        notaPiso() + " Nos extremos de frota, entram todos os municípios.",
-      ),
-    );
-  }
-  if (secaoTemCartoesNoTema("evolucao", tema)) {
-    secoes.push(
-      secao(
-        "Evolução e eletrificação",
-        `<div data-dst-evolucao>${htmlEvolucao(inicial, null, filtro, false, false, false, false, false, false, tema)}</div>`,
-      ),
-    );
-  }
-  if (secaoTemCartoesNoTema("marcas", tema)) {
-    secoes.push(
-      secao(
-        "Marcas e modelos",
-        `<div data-dst-marcas>${htmlMarcas(inicial, false, filtro, false, tema)}</div>`,
-        temRecorteDestaques(filtro)
-          ? "Totais nacionais do RENAVAM (grupo veículo) — no Brasil inteiro, independente do recorte."
-          : "Totais nacionais do RENAVAM (grupo veículo, sem reboques e máquinas).",
-      ),
-    );
-  }
+  // Sempre monta as 3 seções; o filtro por tema/busca esconde cartões no DOM.
+  const secoes: string[] = [
+    secao(
+      "Municípios",
+      `<div data-dst-municipios>${htmlMunicipios(inicial, filtro, tema)}</div>`,
+      notaPiso() + " Nos extremos de frota, entram todos os municípios.",
+    ),
+    secao(
+      "Evolução e eletrificação",
+      `<div data-dst-evolucao>${htmlEvolucao(inicial, null, filtro, false, false, false, false, false, false, tema)}</div>`,
+    ),
+    secao(
+      "Marcas e modelos",
+      `<div data-dst-marcas>${htmlMarcas(inicial, false, filtro, false, tema)}</div>`,
+      temRecorteDestaques(filtro)
+        ? "Totais nacionais do RENAVAM (grupo veículo) — no Brasil inteiro, independente do recorte."
+        : "Totais nacionais do RENAVAM (grupo veículo, sem reboques e máquinas).",
+    ),
+  ];
 
   container.innerHTML =
     navegacao() +
@@ -3543,10 +3620,10 @@ export function renderizarDestaques(
     `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
     `<button type="button" class="copiar-link" data-dst-municipio-aleatorio title="Abrir um município aleatório deste recorte">Município aleatório</button> · ` +
     `<span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))}</span></p></header>` +
+    faixaTemas(filtro, tema, consultaBusca) +
     controles(dados, filtro, tema, consultaBusca) +
     faixaResumoRecorte(dados, filtro) +
     `<p class="dst-intro-pagina">${esc(introRecorte)}</p>` +
-    faixaTemas(filtro, tema, consultaBusca) +
     faixaBuscaStatus(filtro, tema, consultaBusca) +
     secoes.join("") +
     `<p class="nota dst-rodape-nota">Fonte: SENATRAN (frota por município e tipo, combustível, cor, marcas/modelos) e IBGE (população). ` +
@@ -3554,11 +3631,15 @@ export function renderizarDestaques(
     `<a href="${HASH_EXCLUSIVOS}">Exclusivos</a>.</p>`;
 
   document.title = tituloPagina(titulo);
+  let temaAtivo = tema;
   ligarControles(
     container,
     dados,
     filtro,
-    tema,
+    () => temaAtivo,
+    (novo) => {
+      temaAtivo = novo;
+    },
     () => atuais,
     () => consultaBusca,
     (q) => {
@@ -3600,8 +3681,8 @@ export function renderizarDestaques(
       resto.restricao != null,
       resto.cor != null,
       resto.eixos != null,
-      tema,
-      consultaBusca,
+      lerTemaDestaques(window.location.hash),
+      lerBuscaDestaques(window.location.hash) || consultaBusca,
     );
 
     // Idade média das marcas só no Brasil (detalhes dos arquivos de marca).
@@ -3624,8 +3705,8 @@ export function renderizarDestaques(
       resto.restricao != null,
       resto.cor != null,
       resto.eixos != null,
-      tema,
-      consultaBusca,
+      lerTemaDestaques(window.location.hash),
+      lerBuscaDestaques(window.location.hash) || consultaBusca,
     );
   });
 }

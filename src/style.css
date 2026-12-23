@@ -7242,11 +7242,59 @@ input:disabled {
   box-shadow: var(--sombra-suave);
 }
 
+.dst-cartao-topo {
+  margin: 0 0 0.35rem;
+}
+
+.dst-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+}
+
+.dst-contexto {
+  margin: 0.45rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .dst-cartao-titulo {
   margin: 0 0 0.55rem;
   font-size: 0.95rem;
   font-weight: 650;
   line-height: 1.3;
+}
+
+/* Pills de tema no topo: rolagem horizontal sem estourar a página. */
+.dst-temas.mun-nav-secoes {
+  margin: 0.35rem 0 0.75rem;
+  position: relative;
+  top: auto;
+}
+
+.dst-temas .mun-nav-pill .dst-tema-contagem {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.dst-temas .mun-nav-pill[aria-pressed="true"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+.dst-cartao[aria-busy="true"] .esqueleto {
+  margin: 0.35rem 0 0;
 }
 
 .dst-cartao-corpo {
@@ -7968,6 +8016,7 @@ input:disabled {
   .abas-comparar .aba-ranking,
   .lug-pilula,
   .dst-temas a.preset-chip,
+  .dst-temas .mun-nav-pill,
   .rm-presets .preset-chip,
   .exc-filtros .preset-chip,
   .exc-comparativos .preset-chip,
@@ -8484,6 +8533,8 @@ input:disabled {
   .cmp-favoritas,
   .dst-acoes,
   .dst-controles,
+  .dst-temas,
+  .dst-badge,
   .exc-acoes,
   .exc-filtros,
   .exc-controles,
