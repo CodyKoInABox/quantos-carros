@@ -2,7 +2,10 @@
  * UX da lista de modelos em `#/marca/<slug>`: busca sem acentos preservando
  * `#N`, barras de participação na marca e atalho Duelo Top 1 × Top 2.
  * Contas e HTML puros — sem DOM.
+ * Polimento visual: `mm-filtros-moderno.css`.
  */
+
+import "./mm-filtros-moderno.css";
 
 import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";
@@ -219,7 +222,7 @@ export function htmlControlesBuscaModelosMarca(
   const id = "mm-modelos-busca";
   const filtrando = Boolean(valor.trim());
   return (
-    `<div class="lista-controles mm-modelos-busca-controles mm-filtro-rapido" data-mm-filtro-rapido>` +
+    `<div class="lista-controles mm-modelos-busca-controles mm-filtro-rapido mm-filtros" data-mm-filtro-rapido role="group" aria-label="Filtrar modelos">` +
     `<label class="sr-only" for="${id}">Filtrar modelo</label>` +
     `<input id="${id}" type="search" class="mm-modelos-busca" ` +
     `placeholder="Filtrar modelo…" autocomplete="off" ` +
@@ -249,7 +252,7 @@ export function htmlContagemModelosMarca(
         ? ` ${botaoLimparBuscaModelosMarca()}`
         : "";
   return (
-    `<p class="nota mm-modelos-contagem mm-filtro-rapido-contagem" ` +
+    `<p class="nota mm-modelos-contagem mm-filtro-rapido-contagem mm-filtros-contagem" ` +
     `id="mm-modelos-contagem" data-mm-modelos-contagem ` +
     `aria-live="polite">${esc(texto)}${limpar}</p>`
   );

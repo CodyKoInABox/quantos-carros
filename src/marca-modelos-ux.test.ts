@@ -188,11 +188,20 @@ describe("contagem, busca e Limpar", () => {
     expect(html).toContain('type="search"');
     expect(html).toContain("mm-modelos-busca-controles");
     expect(html).toContain("mm-filtro-rapido");
+    expect(html).toContain("mm-filtros");
+    expect(html).toContain('role="group"');
+    expect(html).toContain('aria-label="Filtrar modelos"');
     expect(html).toContain("data-mm-modelos-limpar");
     expect(html).toContain(" hidden>");
     const comValor = htmlControlesBuscaModelosMarca(9, "gol");
     expect(comValor).toContain('value="gol"');
     expect(comValor).not.toContain(" hidden>");
+  });
+
+  it("contagem usa mm-filtros-contagem e aria-live", () => {
+    const html = htmlContagemModelosMarca(3, 9, true);
+    expect(html).toContain("mm-filtros-contagem");
+    expect(html).toContain('aria-live="polite"');
   });
 });
 
@@ -223,5 +232,16 @@ describe("integração na página de marca", () => {
     const print = css.slice(css.indexOf("@media print"));
     expect(print).toContain(".mm-modelos-busca-controles");
     expect(print).toContain(".mm-filtro-rapido");
+  });
+
+  it("importa mm-filtros-moderno.css sem tocar style.css/main.ts", () => {
+    const ux = ler("marca-modelos-ux.ts");
+    expect(ux).toContain('import "./mm-filtros-moderno.css"');
+    expect(ler("style.css")).not.toContain("mm-filtros-moderno");
+    expect(ler("main.ts")).not.toContain("mm-filtros-moderno");
+    const mmf = ler("mm-filtros-moderno.css");
+    expect(mmf).toContain(".mm-modelos-busca-controles.mm-filtros");
+    expect(mmf).toContain(":focus-visible");
+    expect(mmf).toContain("@media (max-width: 360px)");
   });
 });

@@ -63,6 +63,7 @@ describe("filtro-modelo (HTML)", () => {
     });
     expect(html).toContain('id="mm-com-modelo"');
     expect(html).toContain("filtro-com-modelo");
+    expect(html).toContain("mm-filtros-check");
     expect(html).toContain("rm-favoritas");
     expect(html).toContain(" checked");
     expect(html).toContain("data-com-modelo");
@@ -75,22 +76,27 @@ describe("filtro-modelo (HTML)", () => {
   it("details e nota fazem divulgação progressiva", () => {
     const detalhe = htmlDetalheComModelo("12 ignorados");
     expect(detalhe).toContain("filtro-com-modelo-detalhe");
+    expect(detalhe).toContain("mm-filtros-detalhe");
     expect(detalhe).toContain("mm-com-modelo-detalhe");
     expect(detalhe).toContain("Detalhe do filtro");
     expect(detalhe).toContain("12 ignorados");
     expect(htmlNotaComModeloAtivo()).toContain(
       "Ignorando entradas &quot;Sem modelo informado&quot;.",
     );
+    expect(htmlNotaComModeloAtivo()).toContain("mm-filtros-nota");
   });
 });
 
 describe("filtro-modelo-moderno.css", () => {
   it("é importado pelo módulo e não por style.css/main.ts", () => {
     expect(modulo).toContain('import "./filtro-modelo-moderno.css"');
+    expect(modulo).toContain('import "./mm-filtros-moderno.css"');
     const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
     const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
     expect(style).not.toContain("filtro-modelo-moderno.css");
     expect(main).not.toContain("filtro-modelo-moderno.css");
+    expect(style).not.toContain("mm-filtros-moderno");
+    expect(main).not.toContain("mm-filtros-moderno");
   });
 
   it("ajuda de atalhos espelha o rótulo canônico sem importar dados-mm", () => {
