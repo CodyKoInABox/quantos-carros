@@ -2662,6 +2662,142 @@ a.lug-bench-posicao:focus-visible {
   }
 }
 
+/* Posição nos rankings: 2 cards (frota × motorização) com percentil. */
+.mun-rankings {
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.mun-rk-grade {
+  display: grid;
+  /* 2 colunas no desktop; 1 coluna em ~360px (minmax impede overflow). */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.mun-rk-card {
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+}
+
+.mun-rk-card-titulo {
+  margin: 0 0 0.55rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+  overflow-wrap: anywhere;
+}
+
+.mun-rk-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.mun-rk-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "escopo pos"
+    "top top"
+    "barra barra";
+  gap: 0.15rem 0.5rem;
+  min-width: 0;
+}
+
+.mun-rk-escopo {
+  grid-area: escopo;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.mun-rk-pos {
+  grid-area: pos;
+  justify-self: end;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--cor-texto);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mun-rk-top {
+  grid-area: top;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--cor-apagado);
+}
+
+.mun-rk-barra-trilha {
+  grid-area: barra;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cor-superficie-2);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.mun-rk-barra-preenchida {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  min-width: 0;
+  background: var(--cor-barra);
+  transition: width 0.3s ease;
+}
+
+.mun-rk-linha-vazia .mun-rk-pos,
+.mun-rk-linha-vazia .mun-rk-top {
+  color: var(--cor-apagado);
+  font-weight: 500;
+}
+
+.mun-rk-acoes {
+  margin: 0.75rem 0 0;
+  min-width: 0;
+}
+
+.mun-rk-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.25rem 0;
+  font-weight: 600;
+  color: var(--cor-link);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.mun-rk-link:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+.mun-rk-link:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.mun-rk-nota {
+  margin-top: 0.45rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mun-rk-barra-preenchida {
+    transition: none;
+  }
+}
+
 .mun-acoes-secundarias {
   margin: 0 0 0.85rem;
   color: var(--cor-texto-suave);
@@ -13618,6 +13754,7 @@ input:disabled {
   .ev-cabecalho-acoes,
   .exc-vizinhas-acoes,
   .mun-ctx-atalhos-interativos,
+  .mun-rk-acoes,
   .pp-comparar,
   .pp-botao-top2,
   [data-exc-sorteios],
@@ -13686,16 +13823,30 @@ input:disabled {
 
   /* Benchmark de motorização: barras limpas e legíveis no papel. */
   .mun-ctx-barra-trilha,
-  .lug-bench-barra-trilha {
+  .lug-bench-barra-trilha,
+  .mun-rk-barra-trilha {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
   .mun-ctx-barra-preenchida,
-  .lug-bench-barra-preenchida {
+  .lug-bench-barra-preenchida,
+  .mun-rk-barra-preenchida {
     transition: none;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  .mun-rankings,
+  .mun-rk-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .mun-rk-card {
+    border-color: #afb8c1;
+    background: transparent;
+    box-shadow: none;
   }
 
   .lug-bench {
