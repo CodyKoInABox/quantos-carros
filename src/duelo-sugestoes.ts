@@ -299,6 +299,7 @@ export function chipsDuelosPopulares(
 function htmlFaixaChips(
   titulo: string,
   chips: readonly { href: string; rotulo: string }[],
+  classeExtra = "",
 ): string {
   if (!chips.length) return "";
   const itens = chips
@@ -307,8 +308,11 @@ function htmlFaixaChips(
         `<li><a class="cmp-exemplo preset-chip" href="${esc(c.href)}">${esc(c.rotulo)}</a></li>`,
     )
     .join("");
+  const extras = ["cmp-exemplos", "cmp-populares", "rm-presets", classeExtra]
+    .filter(Boolean)
+    .join(" ");
   return (
-    `<div class="cmp-exemplos cmp-populares rm-presets" role="group" aria-label="${esc(titulo)}">` +
+    `<div class="${extras}" role="group" aria-label="${esc(titulo)}">` +
     `<span>${esc(titulo)}</span><ul>${itens}</ul></div>`
   );
 }
@@ -331,6 +335,31 @@ export function htmlDuelosPopulares(
     htmlFaixaChips("Duelos populares · carros", carros) +
     htmlFaixaChips("Duelos populares · motos", motos)
   );
+}
+
+/** Máximo de chips no estado vazio do Duelo (limpo, 1 toque). */
+export const MAX_CHIPS_DUELO_VAZIO = 4;
+
+/**
+ * Sugestões limpas do estado vazio do Duelo: até 4 chips em uma faixa,
+ * misturando carros e motos curados (sem `"Sem modelo informado"`).
+ * Some assim que a comparação carrega (chamador só renderiza com menos de 2 itens).
+ */
+export function htmlSugestoesDueloVazio(
+  indiceOuExiste:
+    Pick<IndiceMM, "marcas" | "modelos"> | ((chave: string) => boolean),
+  limite = MAX_CHIPS_DUELO_VAZIO,
+): string {
+  const max =
+    Number.isFinite(limite) && limite > 0
+      ? Math.floor(limite)
+      : MAX_CHIPS_DUELO_VAZIO;
+  const chips = chipsDuelosPopulares(
+    resolverDuelosPopulares(indiceOuExiste, "todos"),
+  )
+    .slice(0, max)
+    .map(({ href, rotulo }) => ({ href, rotulo }));
+  return htmlFaixaChips("Sugestões rápidas", chips, "cmp-sugestoes-vazias");
 }
 
 /**

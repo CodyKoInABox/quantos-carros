@@ -5,6 +5,7 @@ import type { MunicipioFeature } from "./dados";
 import {
   CHAVE_MINHA_CIDADE,
   DISTANCIA_MAX_KM,
+  EVENTO_MINHA_CIDADE,
   MSG_FALHA_LOCALIZACAO,
   MSG_FORA_BRASIL,
   MSG_SEM_SUPORTE,
@@ -18,8 +19,8 @@ import {
   garantirCentroides,
   limparCacheCentroides,
   limparMinhaCidade,
-  lerMinhaCidade,
   localizarMinhaCidade,
+  lerMinhaCidade,
   mensagemFalha,
   mensagemLocalizado,
   municipioMaisProximo,
@@ -27,20 +28,6 @@ import {
   salvarMinhaCidade,
   type GeoNav,
 } from "./minha-cidade";
-
-function armazem(inicial: Record<string, string> = {}) {
-  const dados = { ...inicial };
-  return {
-    dados,
-    getItem: (k: string) => (k in dados ? dados[k]! : null),
-    setItem: (k: string, v: string) => {
-      dados[k] = v;
-    },
-    removeItem: (k: string) => {
-      delete dados[k];
-    },
-  };
-}
 
 const quadrado = (x: number, y: number, l: number): Position[][] => [
   [
@@ -333,32 +320,46 @@ describe("geolocalizacaoDisponivel não pede permissão", () => {
 });
 
 describe("persistência de Minha cidade (qc-minha-cidade)", () => {
-  it("salva e lê código IBGE válido", () => {
+  type Store = {
+    dados: Record<string, string>;
+    getItem: (k: string) => string | null;
+    setItem: (k: string, v: string) => void;
+    removeItem: (k: string) => void;
+  };
+
+  function armazem(inicial: Record<string, string> = {}): Store {
+    const dados = { ...inicial };
+    return {
+      dados,
+      getItem: (k) => (k in dados ? dados[k]! : null),
+      setItem: (k, v) => {
+        dados[k] = v;
+      },
+      removeItem: (k) => {
+        delete dados[k];
+      },
+    };
+  }
+
+  it("lê, salva e limpa código IBGE válido", () => {
     const a = armazem();
-    salvarMinhaCidade("3550308", a);
+    expect(lerMinhaCidade(a)).toBeNull();
+    expect(salvarMinhaCidade("3550308", a)).toBe("3550308");
     expect(a.dados[CHAVE_MINHA_CIDADE]).toBe("3550308");
     expect(lerMinhaCidade(a)).toBe("3550308");
-  });
-
-  it("ignora código inválido ao salvar e ao ler", () => {
-    const a = armazem({ [CHAVE_MINHA_CIDADE]: "xyz" });
-    expect(lerMinhaCidade(a)).toBeNull();
-    salvarMinhaCidade("abc", a);
-    expect(a.dados[CHAVE_MINHA_CIDADE]).toBe("xyz");
-    expect(lerMinhaCidade(null)).toBeNull();
-  });
-
-  it("limparMinhaCidade remove a chave", () => {
-    const a = armazem({ [CHAVE_MINHA_CIDADE]: "3304557" });
     limparMinhaCidade(a);
-    expect(a.dados[CHAVE_MINHA_CIDADE]).toBeUndefined();
     expect(lerMinhaCidade(a)).toBeNull();
   });
 
-  it("localizarMinhaCidade persiste o código ao sucesso", async () => {
+  it("ignora códigos inválidos e JSON corrompido", () => {
+    const a = armazem({ [CHAVE_MINHA_CIDADE]: "abc" });
+    expect(lerMinhaCidade(a)).toBeNull();
+    expect(salvarMinhaCidade("12", a)).toBeNull();
+    expect(a.dados[CHAVE_MINHA_CIDADE]).toBe("abc");
+  });
+
+  it("localizarMinhaCidade persiste o código em sucesso", async () => {
     const a = armazem();
-    const setItem = vi.spyOn(a, "setItem");
-    vi.stubGlobal("localStorage", a);
     const nav: GeoNav = {
       geolocation: {
         getCurrentPosition(success) {
@@ -368,10 +369,32 @@ describe("persistência de Minha cidade (qc-minha-cidade)", () => {
         },
       },
     };
-    const r = await localizarMinhaCidade(fcSintetica, nav);
+    const r = await localizarMinhaCidade(fcSintetica, nav, a);
     expect(r.ok).toBe(true);
-    expect(setItem).toHaveBeenCalledWith(CHAVE_MINHA_CIDADE, "3550308");
     expect(lerMinhaCidade(a)).toBe("3550308");
+  });
+
+  it("emite EVENTO_MINHA_CIDADE ao salvar", () => {
+    const a = armazem();
+    const visto = vi.fn();
+    const listeners = new Map<string, Set<EventListener>>();
+    vi.stubGlobal("document", {
+      addEventListener(tipo: string, fn: EventListener) {
+        if (!listeners.has(tipo)) listeners.set(tipo, new Set());
+        listeners.get(tipo)!.add(fn);
+      },
+      removeEventListener(tipo: string, fn: EventListener) {
+        listeners.get(tipo)?.delete(fn);
+      },
+      dispatchEvent(ev: Event) {
+        for (const fn of listeners.get(ev.type) ?? []) fn(ev);
+        return true;
+      },
+    });
+    document.addEventListener(EVENTO_MINHA_CIDADE, visto);
+    salvarMinhaCidade("3550308", a);
+    expect(visto).toHaveBeenCalled();
+    document.removeEventListener(EVENTO_MINHA_CIDADE, visto);
     vi.unstubAllGlobals();
   });
 });

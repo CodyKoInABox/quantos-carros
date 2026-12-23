@@ -31,10 +31,16 @@ export const MSG_FORA_BRASIL = "Sua localização parece estar fora do Brasil.";
 export const MSG_FALHA_MALHA = "Não foi possível localizar o município.";
 
 /**
- * Código IBGE da última "Minha cidade" localizada com sucesso.
- * Só no navegador (privacy-first); nada sai do aparelho.
+ * Código IBGE do município localizado com sucesso (privacy-first).
+ * Gravado só no cliente após um clique em Minha cidade.
  */
 export const CHAVE_MINHA_CIDADE = "qc-minha-cidade";
+
+/** Evento em `document` quando {@link CHAVE_MINHA_CIDADE} muda nesta aba. */
+export const EVENTO_MINHA_CIDADE = "qc-minha-cidade-mudou";
+
+/** Detalhe de {@link EVENTO_MINHA_CIDADE}. */
+export type DetalheMinhaCidadeMudou = { codigo: string | null };
 
 type Armazem = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -51,45 +57,61 @@ function codigoIbgeValido(v: unknown): v is string {
   return typeof v === "string" && /^\d{7}$/.test(v);
 }
 
-/**
- * Lê a "Minha cidade" salva no storage (código IBGE) ou `null`.
- * Valores inválidos / ausentes são tratados como ausência.
- */
+/** Emite {@link EVENTO_MINHA_CIDADE} (mesma aba; outras abas usam `storage`). */
+export function emitirMinhaCidadeMudou(codigo: string | null): void {
+  const valor = codigoIbgeValido(codigo) ? codigo : null;
+  try {
+    document.dispatchEvent(
+      new CustomEvent<DetalheMinhaCidadeMudou>(EVENTO_MINHA_CIDADE, {
+        detail: { codigo: valor },
+      }),
+    );
+  } catch {
+    // sem document (SSR / testes sem DOM)
+  }
+}
+
+/** Código IBGE salvo de Minha cidade, ou `null`. */
 export function lerMinhaCidade(
   armazem: Armazem | null = armazemPadrao(),
 ): string | null {
   try {
-    const bruto = armazem?.getItem(CHAVE_MINHA_CIDADE);
-    return codigoIbgeValido(bruto) ? bruto : null;
+    const raw = armazem?.getItem(CHAVE_MINHA_CIDADE);
+    if (!codigoIbgeValido(raw)) return null;
+    return raw;
   } catch {
     return null;
   }
 }
 
 /**
- * Persiste o código IBGE como "Minha cidade".
- * Códigos inválidos são ignorados (não apagam o valor anterior).
+ * Persiste o município de Minha cidade. No-op se o código for inválido.
+ * Emite {@link EVENTO_MINHA_CIDADE}.
  */
 export function salvarMinhaCidade(
   codigo: string,
   armazem: Armazem | null = armazemPadrao(),
-): void {
-  if (!codigoIbgeValido(codigo) || !armazem) return;
+): string | null {
+  if (!codigoIbgeValido(codigo) || !armazem) return lerMinhaCidade(armazem);
   try {
     armazem.setItem(CHAVE_MINHA_CIDADE, codigo);
+    emitirMinhaCidadeMudou(codigo);
+    return codigo;
   } catch {
-    /* modo privado / cota — ignora */
+    return lerMinhaCidade(armazem);
   }
 }
 
-/** Remove a "Minha cidade" salva (testes / reset explícito). */
+/** Remove Minha cidade salva e emite {@link EVENTO_MINHA_CIDADE}. */
 export function limparMinhaCidade(
   armazem: Armazem | null = armazemPadrao(),
 ): void {
+  if (!armazem) return;
   try {
-    armazem?.removeItem(CHAVE_MINHA_CIDADE);
+    armazem.removeItem(CHAVE_MINHA_CIDADE);
+    emitirMinhaCidadeMudou(null);
   } catch {
-    /* ignore */
+    // ignore
   }
 }
 
@@ -343,12 +365,14 @@ export function obterPosicaoAtual(
 /**
  * Fluxo completo: geolocalização → município mais próximo (≤ 250 km).
  * Não navega nem mostra toast — só devolve o resultado.
+ * Em sucesso, persiste o código em {@link CHAVE_MINHA_CIDADE} (quando válido).
  */
 export async function localizarMinhaCidade(
   malha: MunicipioFeature,
   nav: GeoNav | undefined = typeof navigator !== "undefined"
     ? navigator
     : undefined,
+  armazem: Armazem | null = armazemPadrao(),
 ): Promise<ResultadoMinhaCidade> {
   let pos: { lat: number; lon: number };
   try {
@@ -360,7 +384,9 @@ export async function localizarMinhaCidade(
   try {
     const achado = municipioMaisProximo(pos.lat, pos.lon, malha);
     if (!achado) return { ok: false, motivo: "fora-brasil" };
-    salvarMinhaCidade(achado.codigo);
+    if (codigoIbgeValido(achado.codigo)) {
+      salvarMinhaCidade(achado.codigo, armazem);
+    }
     return {
       ok: true,
       codigo: achado.codigo,

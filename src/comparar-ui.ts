@@ -1,7 +1,7 @@
 /**
  * UI compartilhada do redesign de `#/comparar` (municípios) e
- * `#/comparar/modelos` (Duelo): menu "Mais ações" e seções em `<details>`
- * com abertura automática na impressão.
+ * `#/comparar/modelos` (Duelo): menu "Mais ações", inverter A ↔ B no
+ * seletor e seções em `<details>` com abertura automática na impressão.
  */
 
 import "./comparar-ui.css";
@@ -9,6 +9,43 @@ import "./comparar-ui.css";
 import { esc } from "./html";
 
 let contadorMenus = 0;
+
+/**
+ * Botão discreto `⇄` entre os seletores A e B.
+ * Só aparece com ≥ 2 itens. Mantém `data-inverter-ordem` para o atalho `i`.
+ * `dataAttr` é o atributo de dados sem valor (ex.: `data-cmp-inverter-ordem-mun`).
+ */
+export function botaoInverterSelecao(
+  qtdItens: number,
+  dataAttr: string,
+  titulo = "Inverter A e B",
+): string {
+  if (!Number.isFinite(qtdItens) || qtdItens < 2) return "";
+  const attr = dataAttr.trim();
+  if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
+  return (
+    `<button type="button" class="cmp-inverter-selecao" ${attr} data-inverter-ordem ` +
+    `title="${esc(titulo)}" aria-label="Inverter seleção">⇄</button>`
+  );
+}
+
+/**
+ * Insere o botão de inverter logo após o primeiro item da lista de fichas
+ * (entre A e B). Sem botão, devolve as fichas intactas.
+ */
+export function fichasComInverterEntre(
+  fichasHtml: readonly string[],
+  botaoHtml: string,
+): string {
+  if (!fichasHtml.length) return "";
+  const botao = botaoHtml.trim();
+  if (!botao || fichasHtml.length < 2) return fichasHtml.join("");
+  return (
+    fichasHtml[0]! +
+    `<li class="cmp-inverter-item">${botao}</li>` +
+    fichasHtml.slice(1).join("")
+  );
+}
 
 export type ItemMaisAcoes = {
   /** HTML do controle (botão/link já montado). */

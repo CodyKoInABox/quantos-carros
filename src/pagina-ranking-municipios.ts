@@ -10,6 +10,15 @@ import type { Dados } from "./dados";
 import { carregarMetaDim } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
 import { lerFavoritos } from "./favoritos";
+import {
+  classesLinhaDestaqueRanking,
+  htmlBadgeDestaqueRanking,
+  htmlFaixaMinhaCidadeRanking,
+  lerContextoDestaqueRanking,
+  ligarReatividadeDestaqueRanking,
+  linhaMinhaCidadeNoUniverso,
+  type ContextoDestaqueRanking,
+} from "./ranking-destaque";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { carregarTipoHistorico, mesCurto } from "./historico";
 import { mostrarErroRede } from "./erro-rede";
@@ -119,6 +128,8 @@ const visiveis = new Map<string, number>();
 let consultaLocal = "";
 let somenteFavoritasLocal = false;
 let renderAtual = 0;
+/** Listeners de Minha cidade / favoritos do render ativo. */
+let desligarDestaqueAtual: (() => void) | null = null;
 
 const pct2 = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 2,
@@ -547,12 +558,17 @@ function linhaHtml(
   e: EstadoRankingMunicipios,
   max: number,
   tipos: readonly Tipo[],
+  destaque: ContextoDestaqueRanking,
 ): string {
   const largura = larguraBarraRanking(l.valor, max);
+  const classes = classesLinhaDestaqueRanking(l.codigo, destaque);
+  const tr = classes ? `<tr class="${esc(classes)}">` : "<tr>";
   return (
-    '<tr><th scope="row">' +
+    tr +
+    '<th scope="row">' +
     // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
     htmlNomeMunicipioRanking(l, pos) +
+    htmlBadgeDestaqueRanking(l.codigo, destaque) +
     "</th>" +
     '<td data-rotulo="UF"><a href="' +
     esc(hashEstado(l.uf)) +
@@ -578,6 +594,7 @@ function tabela(
   maxBarra: number,
   filtrado: boolean,
   tipos: readonly Tipo[],
+  destaque: ContextoDestaqueRanking,
 ): string {
   const info = infoIndicadorEstado(e, tipos);
   const ordem = normalizarOrdemMunicipios(e.ordem);
@@ -604,7 +621,9 @@ function tabela(
     '<div class="tabela-rolagem"><table class="tabela tabela-cartoes rm-tabela"><thead>' +
     cab +
     "</thead><tbody>" +
-    mostradas.map((l) => linhaHtml(l, l.posicao, e, maxBarra, tipos)).join("") +
+    mostradas
+      .map((l) => linhaHtml(l, l.posicao, e, maxBarra, tipos, destaque))
+      .join("") +
     "</tbody></table></div>"
   );
 }
@@ -627,6 +646,9 @@ function cabecalhoResultado(
   dados: Dados,
   e: EstadoRankingMunicipios,
   tipos: readonly Tipo[],
+  /** Universo do ranking (escopo UF/região/métrica), para a faixa "Sua cidade". */
+  universo: readonly LinhaRankingMunicipio[] = linhas,
+  destaque: ContextoDestaqueRanking = lerContextoDestaqueRanking(),
 ): string {
   const contagemBase = filtrado
     ? textoContagemRankingMunicipios(
@@ -644,12 +666,16 @@ function cabecalhoResultado(
     filtrado && linhas.length > 0
       ? " " + botaoLimparFiltroRanking("data-rm-limpar", "Limpar filtros")
       : "";
+  const faixaMinha = htmlFaixaMinhaCidadeRanking(
+    linhaMinhaCidadeNoUniverso(universo, destaque.minhaCidade),
+  );
   return (
     '<p class="rm-mostrando rf-mostrando" aria-live="polite">' +
     esc(contagem) +
     limpar +
     "</p>" +
-    faixaResumoRecorte(linhas, dados, e, tipos)
+    faixaResumoRecorte(linhas, dados, e, tipos) +
+    faixaMinha
   );
 }
 
@@ -821,6 +847,8 @@ export async function renderizarRankingMunicipios(
     window.location.hash,
   ),
 ): Promise<void> {
+  desligarDestaqueAtual?.();
+  desligarDestaqueAtual = null;
   const id = ++renderAtual;
   const ufOk =
     estadoLido.uf && dados.meta.ufs[estadoLido.uf] ? estadoLido.uf : null;
@@ -948,11 +976,17 @@ export async function renderizarRankingMunicipios(
           )
           ?.focus({ preventScroll: true });
     };
+    const universoEscopo = () =>
+      filtrarLinhasRankingRapido(r.linhas, {
+        regiao: e.uf ? null : e.regiao,
+        consulta: "",
+      });
     const desenharTabela = () => {
       const filtradas = linhasFiltradas();
       const filtrado = filtroAtivo();
       // Com filtro, mostra tudo de uma vez (lista curta); sem filtro, pagina.
       const limite = filtrado ? filtradas.length : n;
+      const destaque = lerContextoDestaqueRanking();
       const alvo = container.querySelector<HTMLElement>("[data-rm-resultado]")!;
       alvo.innerHTML =
         cabecalhoResultado(
@@ -963,8 +997,10 @@ export async function renderizarRankingMunicipios(
           dados,
           e,
           tipos,
+          universoEscopo(),
+          destaque,
         ) +
-        tabela(filtradas, e, limite, maxBarra, filtrado, tipos) +
+        tabela(filtradas, e, limite, maxBarra, filtrado, tipos, destaque) +
         acoes(filtradas, limite, e);
       sincronizarCacheCartao(filtradas);
       alvo
@@ -1047,6 +1083,10 @@ export async function renderizarRankingMunicipios(
       notas(r, e, dados, extras.periodo);
     ligarMaisAcoesNaPagina(container);
     desenharTabela();
+    desligarDestaqueAtual = ligarReatividadeDestaqueRanking(() => {
+      if (id !== renderAtual || container.dataset.rmAba !== "1") return;
+      desenharTabela();
+    });
     conectarCopiarResumo(container, () => {
       const filtradas = linhasFiltradas();
       const favs = lerFavoritos();

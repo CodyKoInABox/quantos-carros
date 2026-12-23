@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   NOME_SEM_MODELO_INFORMADO,
@@ -12,11 +15,14 @@ import {
   chipsDuelosPopulares,
   hashDuelo,
   htmlDuelosPopulares,
+  htmlSugestoesDueloVazio,
   listarElegiveisDuelo,
   resolverDuelosPopulares,
   sortearDueloAleatorio,
   type ModeloDueloElegivel,
 } from "./duelo-sugestoes";
+
+const raizRepo = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function marca(
   id: number,
@@ -82,6 +88,33 @@ describe("DUELOS_POPULARES (curadoria)", () => {
       expect(chaveEhSemModeloInformado(p.itens[1])).toBe(false);
       expect(p.grupo === "carros" || p.grupo === "motos").toBe(true);
     }
+  });
+
+  it("slugs curados existem em public/data/mm/indice.json", () => {
+    const cru = JSON.parse(
+      readFileSync(join(raizRepo, "public/data/mm/indice.json"), "utf8"),
+    ) as {
+      marcas: { slug: string[] };
+      modelos: { marca: number[]; slug: string[] };
+    };
+    const existe = (chave: string) => {
+      const [marcaSlug, modeloSlug] = chave.split("/");
+      const mi = cru.marcas.slug.indexOf(marcaSlug!);
+      if (mi < 0) return false;
+      for (let i = 0; i < cru.modelos.slug.length; i++) {
+        if (cru.modelos.marca[i] === mi && cru.modelos.slug[i] === modeloSlug)
+          return true;
+      }
+      return false;
+    };
+    for (const p of DUELOS_POPULARES) {
+      expect(existe(p.itens[0])).toBe(true);
+      expect(existe(p.itens[1])).toBe(true);
+    }
+    const html = htmlSugestoesDueloVazio(existe);
+    expect(html).toContain("Sugestões rápidas");
+    expect((html.match(/<li>/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect((html.match(/<li>/g) ?? []).length).toBeLessThanOrEqual(4);
   });
 
   it("hash canônico aponta para o comparador de modelos", () => {
@@ -300,5 +333,35 @@ describe("HTML de chips e botão", () => {
     expect(botao).toContain("data-sortear-duelo");
     expect(botao).toContain('aria-label="Duelo aleatório"');
     expect(botaoDueloAleatorio("data-invalido!")).toBe("");
+  });
+
+  it("estado vazio do Duelo: até 4 sugestões limpas sem Sem modelo informado", () => {
+    const idx = indiceFake(
+      [
+        marca(0, "volkswagen", 100, "veiculo", "Volkswagen"),
+        marca(1, "fiat", 80, "veiculo", "Fiat"),
+        marca(2, "honda", 90, "veiculo", "Honda"),
+        marca(3, "yamaha", 70, "veiculo", "Yamaha"),
+        marca(4, "toyota", 60, "veiculo", "Toyota"),
+      ],
+      [
+        modelo(0, 0, "gol", 50, "veiculo", "Gol"),
+        modelo(1, 1, "uno", 40, "veiculo", "Uno"),
+        modelo(2, 2, "cg", 60, "veiculo", "CG"),
+        modelo(3, 3, "factor", 30, "veiculo", "Factor"),
+        modelo(4, 4, "corolla", 45, "veiculo", "Corolla"),
+        modelo(5, 2, "civic", 35, "veiculo", "Civic"),
+      ],
+    );
+    const html = htmlSugestoesDueloVazio(idx);
+    expect(html).toContain("Sugestões rápidas");
+    expect(html).toContain("cmp-sugestoes-vazias");
+    expect(html).toContain("Volkswagen Gol × Fiat Uno");
+    expect(html).toContain("#/comparar/modelos?itens=");
+    expect(html).not.toMatch(/Sem modelo informado/i);
+    expect(html).not.toContain("Duelos populares ·");
+    // No máximo 4 chips (cada um é um <li>).
+    expect((html.match(/<li>/g) ?? []).length).toBeLessThanOrEqual(4);
+    expect(htmlSugestoesDueloVazio(() => false)).toBe("");
   });
 });

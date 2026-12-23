@@ -1,15 +1,30 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import {
+  ALTURA_SHEET_RECOLHIDO_PX,
+  ARIA_LABEL_ALCA_SHEET,
   ARIA_LABEL_CARTAO_MAPA,
   CLASSE_CARTAO_MAPA_ABERTO,
+  CLASSE_INFO_ARRASTANDO,
+  CLASSE_INFO_EXPANDIDO,
+  CLASSE_INFO_RECOLHIDO,
+  CLASSE_INFO_SHEET,
+  FRACAO_ALTURA_SHEET_EXPANDIDO,
   LARGURA_CARTAO_MAPA_MOBILE_PX,
   QUERY_CARTAO_MAPA_LARGURA,
   QUERY_CARTAO_MAPA_TOQUE,
+  alturaSheetExpandidoPx,
+  alternarEstadoSheet,
+  decidirSnapSheet,
   hashPesquisaCartao,
   htmlCartaoMapaMobile,
   ligarCartaoMapaMobile,
   linksAcoesCartao,
+  mensagemSnapSheet,
   metricasDoCartao,
   regiaoDoMunicipio,
   viewportCartaoMapaMobile,
@@ -24,6 +39,11 @@ import {
 
 const SP = "3550308";
 const CURITIBA = "4106902";
+
+const cssSheet = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "bottom-sheet-ui.css"),
+  "utf8",
+);
 
 function memoria(): Storage {
   const dados = new Map<string, string>();
@@ -305,37 +325,153 @@ describe("htmlCartaoMapaMobile", () => {
   });
 });
 
-/**
- * DOM mínimo (sem jsdom) para exercitar ligarCartaoMapaMobile:
- * setAttribute, querySelector, innerHTML, classList e eventos.
- */
-function montarDomCartao() {
-  const attrs = new Map<string, string>();
-  const classes = new Set<string>();
-  let htmlCorpo = "";
-  const clickFns = new Set<EventListener>();
-  const keyFns = new Set<(ev: KeyboardEvent) => void>();
+type ListenerMap = Map<string, Set<EventListener>>;
 
-  const corpo = {
-    get innerHTML() {
-      return htmlCorpo;
+interface ClassListStub {
+  add(...nomes: string[]): void;
+  remove(...nomes: string[]): void;
+  toggle(nome: string, forcar?: boolean): boolean;
+  contains(nome: string): boolean;
+  readonly value: string;
+}
+
+interface ElStub {
+  tagName: string;
+  hidden: boolean | string;
+  classList: ClassListStub;
+  style: {
+    setProperty(nome: string, valor: string): void;
+    removeProperty(nome: string): void;
+    getPropertyValue(nome: string): string;
+  };
+  className: string;
+  readonly firstChild: ElStub | null;
+  innerHTML: string;
+  textContent: string | null;
+  setAttribute(nome: string, valor: string): void;
+  getAttribute(nome: string): string | null;
+  appendChild(filho: ElStub): ElStub;
+  insertBefore(filho: ElStub, ref: unknown): ElStub;
+  querySelector(sel: string): ElStub | { closest(s: string): unknown } | null;
+  querySelectorAll(sel: string): NodeListOf<Element>;
+  addEventListener(tipo: string, fn: EventListener): void;
+  removeEventListener(tipo: string, fn: EventListener): void;
+  getBoundingClientRect(): {
+    height: number;
+    width: number;
+    top: number;
+    left: number;
+    bottom: number;
+    right: number;
+  };
+  setPointerCapture(): void;
+  releasePointerCapture(): void;
+  _listeners: ListenerMap;
+  _filhos: ElStub[];
+  _attrs: Map<string, string>;
+}
+
+function fazerClassList(inicial: Iterable<string> = []): ClassListStub {
+  const classes = new Set(inicial);
+  return {
+    add(...nomes: string[]) {
+      for (const n of nomes) classes.add(n);
     },
-    set innerHTML(v: string) {
-      htmlCorpo = v;
+    remove(...nomes: string[]) {
+      for (const n of nomes) classes.delete(n);
+    },
+    toggle(nome: string, forcar?: boolean) {
+      if (forcar === true) classes.add(nome);
+      else if (forcar === false) classes.delete(nome);
+      else if (classes.has(nome)) classes.delete(nome);
+      else classes.add(nome);
+      return classes.has(nome);
+    },
+    contains(nome: string) {
+      return classes.has(nome);
+    },
+    get value() {
+      return [...classes].join(" ");
     },
   };
+}
 
-  const raiz = {
-    hidden: true as boolean | string,
+function elStub(tag: string, classe = ""): ElStub {
+  const attrs = new Map<string, string>();
+  const listeners: ListenerMap = new Map();
+  const filhos: ElStub[] = [];
+  let html = "";
+  let nomeClasse = classe;
+  let lista = fazerClassList(classe ? [classe] : []);
+  const styleProps = new Map<string, string>();
+  const self: ElStub = {
+    tagName: tag.toUpperCase(),
+    hidden: false,
+    get classList() {
+      return lista;
+    },
+    style: {
+      setProperty(nome: string, valor: string) {
+        styleProps.set(nome, valor);
+      },
+      removeProperty(nome: string) {
+        styleProps.delete(nome);
+      },
+      getPropertyValue(nome: string) {
+        return styleProps.get(nome) ?? "";
+      },
+    },
+    get className() {
+      return nomeClasse;
+    },
+    set className(v: string) {
+      nomeClasse = v;
+      lista = fazerClassList(v ? v.split(/\s+/).filter(Boolean) : []);
+    },
+    get firstChild() {
+      return filhos[0] ?? null;
+    },
+    get innerHTML() {
+      return html;
+    },
+    set innerHTML(v: string) {
+      html = v;
+    },
+    textContent: "",
     setAttribute(nome: string, valor: string) {
       attrs.set(nome, valor);
     },
     getAttribute(nome: string) {
       return attrs.get(nome) ?? null;
     },
+    appendChild(filho: ElStub) {
+      filhos.push(filho);
+      return filho;
+    },
+    insertBefore(filho: ElStub, ref: unknown) {
+      const i = filhos.indexOf(ref as ElStub);
+      if (i < 0) filhos.unshift(filho);
+      else filhos.splice(i, 0, filho);
+      return filho;
+    },
     querySelector(sel: string) {
-      if (sel === ".info-conteudo") return corpo;
-      if (sel === ".info-fechar" && htmlCorpo.includes("info-fechar")) {
+      if (sel === ".info-conteudo" || sel === ":scope > .info-conteudo") {
+        return (
+          filhos.find((f) => f.classList.contains("info-conteudo")) ?? null
+        );
+      }
+      if (sel === ".info-alca" || sel === ":scope > .info-alca") {
+        return filhos.find((f) => f.classList.contains("info-alca")) ?? null;
+      }
+      if (
+        sel === ".info-sheet-status" ||
+        sel === ":scope > .info-sheet-status"
+      ) {
+        return (
+          filhos.find((f) => f.classList.contains("info-sheet-status")) ?? null
+        );
+      }
+      if (sel === ".info-fechar" && html.includes("info-fechar")) {
         return {
           closest(s: string) {
             return s === ".info-fechar" ? this : null;
@@ -349,35 +485,42 @@ function montarDomCartao() {
         return [] as unknown as NodeListOf<Element>;
       return [] as unknown as NodeListOf<Element>;
     },
-    appendChild() {
-      return corpo;
-    },
     addEventListener(tipo: string, fn: EventListener) {
-      if (tipo === "click") clickFns.add(fn);
+      if (!listeners.has(tipo)) listeners.set(tipo, new Set());
+      listeners.get(tipo)!.add(fn);
     },
     removeEventListener(tipo: string, fn: EventListener) {
-      if (tipo === "click") clickFns.delete(fn);
+      listeners.get(tipo)?.delete(fn);
     },
-    get innerHTML() {
-      return htmlCorpo;
+    getBoundingClientRect() {
+      const h = parseFloat(styleProps.get("--info-sheet-altura") || "") || 360;
+      return { height: h, width: 360, top: 0, left: 0, bottom: h, right: 360 };
     },
+    setPointerCapture() {},
+    releasePointerCapture() {},
+    _listeners: listeners,
+    _filhos: filhos,
+    _attrs: attrs,
   };
+  return self;
+}
 
-  const palco = {
-    classList: {
-      toggle(nome: string, forcar?: boolean) {
-        if (forcar === true) classes.add(nome);
-        else if (forcar === false) classes.delete(nome);
-        else if (classes.has(nome)) classes.delete(nome);
-        else classes.add(nome);
-      },
-      contains(nome: string) {
-        return classes.has(nome);
-      },
-    },
-  };
+/**
+ * DOM mínimo (sem jsdom) para exercitar ligarCartaoMapaMobile:
+ * setAttribute, querySelector, innerHTML, classList, alça e eventos.
+ */
+function montarDomCartao() {
+  const raiz = elStub("div", "info");
+  raiz.hidden = true;
+  const corpo = elStub("div", "info-conteudo");
+  raiz.appendChild(corpo);
 
+  const palcoClasses = fazerClassList();
+  const palco = { classList: palcoClasses };
+
+  const keyFns = new Set<(ev: KeyboardEvent) => void>();
   const win = {
+    innerHeight: 800,
     addEventListener(tipo: string, fn: EventListener) {
       if (tipo === "keydown") keyFns.add(fn as (ev: KeyboardEvent) => void);
     },
@@ -387,8 +530,8 @@ function montarDomCartao() {
   };
 
   const doc = {
-    createElement() {
-      return corpo;
+    createElement(tag: string) {
+      return elStub(tag);
     },
   };
 
@@ -404,14 +547,17 @@ function montarDomCartao() {
     win: win as unknown as Window & typeof globalThis,
   });
 
+  const alca = raiz.querySelector(":scope > .info-alca") as ElStub | null;
+
   return {
     raiz,
     palco,
     corpo,
+    alca,
     destacar,
     aoFechar,
     ctrl,
-    attrs,
+    attrs: raiz._attrs,
     dispararFechar() {
       const alvo = {
         closest(sel: string) {
@@ -422,7 +568,7 @@ function montarDomCartao() {
         target: alvo,
         preventDefault() {},
       } as unknown as Event;
-      for (const fn of [...clickFns]) fn(ev);
+      for (const fn of [...(raiz._listeners.get("click") ?? [])]) fn(ev);
     },
     dispararEscape() {
       const ev = {
@@ -431,35 +577,144 @@ function montarDomCartao() {
       } as unknown as KeyboardEvent;
       for (const fn of [...keyFns]) fn(ev);
     },
+    dispararAlca(
+      tipo: "pointerdown" | "pointermove" | "pointerup" | "pointercancel",
+      parcial: Partial<PointerEvent> & { clientY: number },
+    ) {
+      if (!alca) throw new Error("alça ausente");
+      const ev = {
+        button: 0,
+        pointerId: 1,
+        timeStamp: Date.now(),
+        preventDefault() {},
+        ...parcial,
+      } as unknown as PointerEvent;
+      for (const fn of [...(alca._listeners.get(tipo) ?? [])]) {
+        (fn as (e: PointerEvent) => void)(ev);
+      }
+    },
+    dispararTeclaAlca(key: string) {
+      if (!alca) throw new Error("alça ausente");
+      const ev = {
+        key,
+        preventDefault() {},
+      } as unknown as KeyboardEvent;
+      for (const fn of [...(alca._listeners.get("keydown") ?? [])]) {
+        (fn as (e: KeyboardEvent) => void)(ev);
+      }
+    },
     keyListeners: () => keyFns.size,
   };
 }
+
+describe("snap helpers do bottom sheet", () => {
+  it("calcula ~45% da viewport no expandido", () => {
+    expect(FRACAO_ALTURA_SHEET_EXPANDIDO).toBe(0.45);
+    expect(alturaSheetExpandidoPx(800)).toBe(360);
+    expect(alturaSheetExpandidoPx(0)).toBe(0);
+  });
+
+  it("alterna recolhido ↔ expandido", () => {
+    expect(alternarEstadoSheet("expandido")).toBe("recolhido");
+    expect(alternarEstadoSheet("recolhido")).toBe("expandido");
+  });
+
+  it("decide snap por altura e velocidade", () => {
+    const expandido = alturaSheetExpandidoPx(800);
+    expect(
+      decidirSnapSheet({
+        alturaAtualPx: expandido,
+        alturaExpandidoPx: expandido,
+      }),
+    ).toBe("expandido");
+    expect(
+      decidirSnapSheet({
+        alturaAtualPx: ALTURA_SHEET_RECOLHIDO_PX,
+        alturaExpandidoPx: expandido,
+      }),
+    ).toBe("recolhido");
+    expect(
+      decidirSnapSheet({
+        alturaAtualPx: ALTURA_SHEET_RECOLHIDO_PX * 0.4,
+        alturaExpandidoPx: expandido,
+      }),
+    ).toBe("fechar");
+    expect(
+      decidirSnapSheet({
+        alturaAtualPx: ALTURA_SHEET_RECOLHIDO_PX,
+        alturaExpandidoPx: expandido,
+        velocidadeY: 1.5,
+      }),
+    ).toBe("fechar");
+  });
+
+  it("mensagens de status em pt-BR", () => {
+    expect(mensagemSnapSheet("expandido")).toBe("Prévia expandida");
+    expect(mensagemSnapSheet("recolhido")).toBe("Prévia recolhida");
+    expect(mensagemSnapSheet("fechar")).toBe("Prévia do município fechada");
+  });
+});
+
+describe("bottom-sheet-ui.css", () => {
+  it("cobre alça ≥44px, safe-area/nav, reduced-motion e print", () => {
+    expect(cssSheet).toContain(".info.info--sheet");
+    expect(cssSheet).toContain(".info-alca");
+    expect(cssSheet).toContain("min-height: 44px");
+    expect(cssSheet).toContain("touch-action: none");
+    expect(cssSheet).toContain("--altura-nav-mobile");
+    expect(cssSheet).toContain("env(safe-area-inset-bottom");
+    expect(cssSheet).toContain("prefers-reduced-motion");
+    expect(cssSheet).toContain("@media print");
+    expect(cssSheet).toContain("info--recolhido");
+    expect(cssSheet).toContain("info--expandido");
+    expect(cssSheet).toContain(":focus-visible");
+    expect(cssSheet).toMatch(/45dvh|45vh/);
+  });
+
+  it("é importado pelo módulo do cartão", () => {
+    const fonte = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "cartao-mapa-mobile.ts"),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./bottom-sheet-ui.css"');
+  });
+});
 
 describe("ligarCartaoMapaMobile", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("abre com role/aria e destaca o município", () => {
-    const { raiz, palco, destacar, ctrl, attrs, corpo } = montarDomCartao();
+  it("abre expandido com role/aria, alça e destaca o município", () => {
+    const { raiz, palco, destacar, ctrl, attrs, corpo, alca } =
+      montarDomCartao();
     ctrl.mostrar(dadosBase());
     expect(ctrl.aberto()).toBe(true);
     expect(ctrl.codigo()).toBe(SP);
+    expect(ctrl.estadoSheet()).toBe("expandido");
     expect(raiz.hidden).toBe(false);
     expect(attrs.get("role")).toBe("region");
     expect(attrs.get("aria-label")).toBe(ARIA_LABEL_CARTAO_MAPA);
     expect(attrs.get("aria-live")).toBe("polite");
+    expect(raiz.classList.contains(CLASSE_INFO_SHEET)).toBe(true);
+    expect(raiz.classList.contains(CLASSE_INFO_EXPANDIDO)).toBe(true);
     expect(palco.classList.contains(CLASSE_CARTAO_MAPA_ABERTO)).toBe(true);
     expect(destacar).toHaveBeenCalledWith(SP);
     expect(corpo.innerHTML).toContain("Ver ficha completa");
     expect(corpo.innerHTML).toContain("Pesquisar na cidade");
     expect(corpo.innerHTML).toContain("#/comparar?cidades=3550308");
     expect(corpo.innerHTML).toContain('data-favorito="3550308"');
+    expect(alca).not.toBeNull();
+    expect(alca!.getAttribute("aria-label")).toBe(ARIA_LABEL_ALCA_SHEET);
+    expect(alca!.getAttribute("aria-expanded")).toBe("true");
+    expect(alca!.hidden).toBe(false);
   });
 
-  it("atualiza instantaneamente ao trocar de município", () => {
+  it("atualiza instantaneamente ao trocar de município e preserva snap", () => {
     const { destacar, ctrl, corpo } = montarDomCartao();
     ctrl.mostrar(dadosBase());
+    ctrl.definirEstadoSheet("recolhido");
+    expect(ctrl.estadoSheet()).toBe("recolhido");
     ctrl.atualizar(
       dadosBase({
         codigo: CURITIBA,
@@ -470,6 +725,7 @@ describe("ligarCartaoMapaMobile", () => {
       }),
     );
     expect(ctrl.codigo()).toBe(CURITIBA);
+    expect(ctrl.estadoSheet()).toBe("recolhido");
     expect(corpo.innerHTML).toContain("Curitiba");
     expect(corpo.innerHTML).toContain("PR · Sul");
     expect(corpo.innerHTML).toContain("1.234.567");
@@ -477,6 +733,45 @@ describe("ligarCartaoMapaMobile", () => {
     expect(corpo.innerHTML).toContain("#/pesquisa?local=");
     expect(corpo.innerHTML).toContain("#/comparar?cidades=4106902");
     expect(destacar).toHaveBeenLastCalledWith(CURITIBA);
+  });
+
+  it("toque na alça alterna recolhido ↔ expandido", () => {
+    const { ctrl, raiz, dispararAlca } = montarDomCartao();
+    ctrl.mostrar(dadosBase());
+    expect(ctrl.estadoSheet()).toBe("expandido");
+    dispararAlca("pointerdown", { clientY: 400 });
+    dispararAlca("pointerup", { clientY: 402 });
+    expect(ctrl.estadoSheet()).toBe("recolhido");
+    expect(raiz.classList.contains(CLASSE_INFO_RECOLHIDO)).toBe(true);
+    dispararAlca("pointerdown", { clientY: 400 });
+    dispararAlca("pointerup", { clientY: 401 });
+    expect(ctrl.estadoSheet()).toBe("expandido");
+    expect(raiz.classList.contains(CLASSE_INFO_EXPANDIDO)).toBe(true);
+  });
+
+  it("arrastar para baixo além do limiar fecha o sheet", () => {
+    const { ctrl, destacar, aoFechar, dispararAlca, raiz } = montarDomCartao();
+    ctrl.mostrar(dadosBase());
+    dispararAlca("pointerdown", { clientY: 200, timeStamp: 1000 });
+    expect(raiz.classList.contains(CLASSE_INFO_ARRASTANDO)).toBe(true);
+    dispararAlca("pointermove", { clientY: 520, timeStamp: 1100 });
+    dispararAlca("pointerup", { clientY: 560, timeStamp: 1200 });
+    expect(ctrl.aberto()).toBe(false);
+    expect(ctrl.estadoSheet()).toBeNull();
+    expect(destacar).toHaveBeenLastCalledWith(null);
+    expect(aoFechar).toHaveBeenCalled();
+  });
+
+  it("setas na alça expandem, recolhem e fecham", () => {
+    const { ctrl, dispararTeclaAlca } = montarDomCartao();
+    ctrl.mostrar(dadosBase());
+    dispararTeclaAlca("ArrowDown");
+    expect(ctrl.estadoSheet()).toBe("recolhido");
+    dispararTeclaAlca("ArrowUp");
+    expect(ctrl.estadoSheet()).toBe("expandido");
+    dispararTeclaAlca("ArrowDown");
+    dispararTeclaAlca("ArrowDown");
+    expect(ctrl.aberto()).toBe(false);
   });
 
   it("fecha pelo ×, limpa destaque e remove classe da legenda", () => {
@@ -487,6 +782,7 @@ describe("ligarCartaoMapaMobile", () => {
     dispararFechar();
     expect(ctrl.aberto()).toBe(false);
     expect(ctrl.codigo()).toBeNull();
+    expect(ctrl.estadoSheet()).toBeNull();
     expect(raiz.hidden).toBe(true);
     expect(corpo.innerHTML).toBe("");
     expect(palco.classList.contains(CLASSE_CARTAO_MAPA_ABERTO)).toBe(false);

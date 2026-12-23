@@ -1,8 +1,13 @@
 /**
- * Cartão rápido (bottom preview) ao tocar em um município no mapa mobile.
+ * Cartão rápido (bottom sheet) ao tocar em um município no mapa mobile.
  * Viewport estreita (≤768px) ou dispositivo de toque: destaca via feature-state
- * e mostra um cartão compacto ancorado na base — sem abrir a ficha completa.
+ * e mostra um painel deslizante ancorado na base — sem abrir a ficha completa.
+ *
+ * Snaps: recolhido (pílula) ↔ expandido (~45% da tela); arrastar além do
+ * limiar fecha. Sem cidade selecionada o painel fica oculto para o mapa respirar.
  */
+
+import "./bottom-sheet-ui.css";
 
 import { hashComparar } from "./comparar";
 import { botaoFavorito } from "./favoritos";
@@ -27,11 +32,42 @@ export const QUERY_CARTAO_MAPA_TOQUE = "(hover: none)";
 /** Classe no palco do mapa enquanto o cartão está aberto (reposiciona legenda). */
 export const CLASSE_CARTAO_MAPA_ABERTO = "mapa-palco--cartao-aberto";
 
+/** Classe base do shell com comportamento de bottom sheet. */
+export const CLASSE_INFO_SHEET = "info--sheet";
+
+/** Classe de snap expandido (~45% da tela). */
+export const CLASSE_INFO_EXPANDIDO = "info--expandido";
+
+/** Classe de snap recolhido (pílula compacta). */
+export const CLASSE_INFO_RECOLHIDO = "info--recolhido";
+
+/** Classe enquanto o dedo arrasta a alça. */
+export const CLASSE_INFO_ARRASTANDO = "info--arrastando";
+
 /** Id do cartão no DOM (`#info`). */
 export const ID_CARTAO_MAPA = "info";
 
 /** Rótulo acessível do cartão. */
 export const ARIA_LABEL_CARTAO_MAPA = "Prévia do município no mapa";
+
+/** Rótulo acessível da alça de arrastar. */
+export const ARIA_LABEL_ALCA_SHEET =
+  "Alça da prévia. Arraste para cima ou para baixo; toque para expandir ou recolher.";
+
+/** Fração da viewport para o snap expandido (42–48%). */
+export const FRACAO_ALTURA_SHEET_EXPANDIDO = 0.45;
+
+/** Altura fixa do snap recolhido (px). */
+export const ALTURA_SHEET_RECOLHIDO_PX = 78;
+
+/** Deslocamento mínimo (px) para distinguir arraste de toque. */
+export const LIMIAR_ARRASTE_SHEET_PX = 8;
+
+/** Estado de snap do bottom sheet (cidade selecionada). */
+export type EstadoSheetCartao = "recolhido" | "expandido";
+
+/** Resultado do snap após soltar a alça (pode fechar). */
+export type SnapSheetCartao = EstadoSheetCartao | "fechar";
 
 /** Métrica complementar do cartão (rótulo + valor já formatados). */
 export interface MetricaCartaoMapa {
@@ -254,9 +290,63 @@ export function linksAcoesCartao(
   };
 }
 
+/** Altura em px do snap expandido para uma viewport. */
+export function alturaSheetExpandidoPx(
+  alturaViewport: number,
+  fracao: number = FRACAO_ALTURA_SHEET_EXPANDIDO,
+): number {
+  const h = Number.isFinite(alturaViewport) ? Math.max(0, alturaViewport) : 0;
+  return Math.round(h * fracao);
+}
+
+/** Alterna entre recolhido e expandido (toque na alça). */
+export function alternarEstadoSheet(
+  atual: EstadoSheetCartao,
+): EstadoSheetCartao {
+  return atual === "expandido" ? "recolhido" : "expandido";
+}
+
+/**
+ * Decide o snap ao soltar o arraste: fecha se muito baixo, senão o ponto
+ * mais próximo entre recolhido e expandido (com viés leve pela velocidade).
+ */
+export function decidirSnapSheet(opcoes: {
+  alturaAtualPx: number;
+  alturaRecolhidoPx?: number;
+  alturaExpandidoPx: number;
+  /** Velocidade vertical em px/ms; positivo = dedo descendo. */
+  velocidadeY?: number;
+}): SnapSheetCartao {
+  const recolhido = opcoes.alturaRecolhidoPx ?? ALTURA_SHEET_RECOLHIDO_PX;
+  const expandido = Math.max(recolhido, opcoes.alturaExpandidoPx);
+  const atual = opcoes.alturaAtualPx;
+  const vel = opcoes.velocidadeY ?? 0;
+  const limiarFechar = recolhido * 0.55;
+
+  if (atual <= limiarFechar) return "fechar";
+  if (vel > 1.1 && atual < recolhido * 1.15) return "fechar";
+
+  const meio = (recolhido + expandido) / 2;
+  if (vel > 0.55 && atual < meio + (expandido - recolhido) * 0.15) {
+    return atual <= limiarFechar ? "fechar" : "recolhido";
+  }
+  if (vel < -0.55 && atual > meio - (expandido - recolhido) * 0.15) {
+    return "expandido";
+  }
+  return atual < meio ? "recolhido" : "expandido";
+}
+
+/** Mensagem curta para a região aria-live ao mudar o snap. */
+export function mensagemSnapSheet(snap: SnapSheetCartao): string {
+  if (snap === "fechar") return "Prévia do município fechada";
+  if (snap === "recolhido") return "Prévia recolhida";
+  return "Prévia expandida";
+}
+
 /**
  * HTML interno do cartão (cabeçalho + métricas + ações).
  * Favoritar usa `botaoFavorito` (`data-favorito` / integração com favoritos.ts).
+ * A alça do sheet vive no shell (`ligarCartaoMapaMobile`), não neste markup.
  */
 export function htmlCartaoMapaMobile(dados: DadosCartaoMapaMobile): string {
   const codigo = dados.codigo.trim();
@@ -350,17 +440,31 @@ export interface ControleCartaoMapaMobile {
   /** Código do município aberto, ou null. */
   codigo(): string | null;
   aberto(): boolean;
-  /** Abre/atualiza o cartão com o HTML gerado. */
+  /** Snap atual do sheet (`null` se fechado). */
+  estadoSheet(): EstadoSheetCartao | null;
+  /** Abre/atualiza o cartão com o HTML gerado (snap expandido na 1ª abertura). */
   mostrar(dados: DadosCartaoMapaMobile): void;
-  /** Atualiza só o conteúdo (mesmo município ou troca). */
+  /** Atualiza só o conteúdo (mesmo município ou troca); preserva o snap. */
   atualizar(dados: DadosCartaoMapaMobile): void;
+  /** Força um snap (sem fechar). */
+  definirEstadoSheet(estado: EstadoSheetCartao): void;
   fechar(): void;
-  /** Remove listeners (tecla Escape). */
+  /** Remove listeners (tecla Escape / alça). */
   destruir(): void;
 }
 
+function criarElementoStub(
+  doc: Document,
+  tag: string,
+  classe: string,
+): HTMLElement {
+  const el = doc.createElement(tag);
+  el.className = classe;
+  return el;
+}
+
 /**
- * Liga o cartão ao DOM: Escape, ×, classe da legenda e destaque no mapa.
+ * Liga o cartão ao DOM: Escape, ×, alça com snap, legenda e destaque no mapa.
  * Não decide sozinho quando abrir — `main.ts` chama `mostrar`/`fechar`.
  */
 export function ligarCartaoMapaMobile(
@@ -371,28 +475,84 @@ export function ligarCartaoMapaMobile(
   const win = opcoes.win ?? window;
   const escutarEscape = opcoes.escutarEscape !== false;
   let codigoAtual: string | null = null;
+  let estadoAtual: EstadoSheetCartao | null = null;
 
+  raiz.classList.add(CLASSE_INFO_SHEET);
   raiz.setAttribute("role", "region");
   raiz.setAttribute("aria-label", ARIA_LABEL_CARTAO_MAPA);
   raiz.setAttribute("aria-live", "polite");
+
+  let alca = raiz.querySelector<HTMLElement>(":scope > .info-alca");
+  if (!alca) {
+    alca = criarElementoStub(doc, "button", "info-alca");
+    alca.setAttribute("type", "button");
+    const traco = criarElementoStub(doc, "span", "info-alca-traco");
+    traco.setAttribute("aria-hidden", "true");
+    alca.appendChild(traco);
+    const primeiro = raiz.firstChild;
+    if (primeiro) raiz.insertBefore(alca, primeiro);
+    else raiz.appendChild(alca);
+  }
+  alca.setAttribute("type", "button");
+  alca.setAttribute("aria-label", ARIA_LABEL_ALCA_SHEET);
+  alca.setAttribute("aria-expanded", "false");
+  alca.hidden = true;
+
+  let status = raiz.querySelector<HTMLElement>(":scope > .info-sheet-status");
+  if (!status) {
+    status = criarElementoStub(doc, "div", "info-sheet-status");
+    status.setAttribute("aria-live", "polite");
+    status.setAttribute("aria-atomic", "true");
+    raiz.appendChild(status);
+  }
 
   const sincronizarPalco = (aberto: boolean) => {
     if (!palco) return;
     palco.classList.toggle(CLASSE_CARTAO_MAPA_ABERTO, aberto);
   };
 
-  const fechar = () => {
+  const limparAlturaArraste = () => {
+    raiz.style.removeProperty("--info-sheet-altura");
+    raiz.classList.remove(CLASSE_INFO_ARRASTANDO);
+  };
+
+  const anunciar = (snap: SnapSheetCartao) => {
+    if (status) status.textContent = mensagemSnapSheet(snap);
+  };
+
+  const aplicarEstado = (estado: EstadoSheetCartao, anunciarMudanca = true) => {
+    estadoAtual = estado;
+    limparAlturaArraste();
+    raiz.classList.toggle(CLASSE_INFO_EXPANDIDO, estado === "expandido");
+    raiz.classList.toggle(CLASSE_INFO_RECOLHIDO, estado === "recolhido");
+    alca?.setAttribute(
+      "aria-expanded",
+      estado === "expandido" ? "true" : "false",
+    );
+    if (alca) alca.hidden = false;
+    if (anunciarMudanca) anunciar(estado);
+  };
+
+  const fechar = (anunciarFechamento = true) => {
     if (raiz.hidden && codigoAtual === null) return;
     raiz.hidden = true;
     const conteudo = raiz.querySelector(".info-conteudo");
     if (conteudo) conteudo.innerHTML = "";
     codigoAtual = null;
+    estadoAtual = null;
+    limparAlturaArraste();
+    raiz.classList.remove(CLASSE_INFO_EXPANDIDO, CLASSE_INFO_RECOLHIDO);
+    if (alca) {
+      alca.hidden = true;
+      alca.setAttribute("aria-expanded", "false");
+    }
     sincronizarPalco(false);
     destacar?.(null);
+    if (anunciarFechamento) anunciar("fechar");
     aoFechar?.();
   };
 
-  const preencher = (dados: DadosCartaoMapaMobile) => {
+  const preencher = (dados: DadosCartaoMapaMobile, preservarSnap: boolean) => {
     const html = htmlCartaoMapaMobile(dados);
     if (!html) {
       fechar();
@@ -400,19 +560,24 @@ export function ligarCartaoMapaMobile(
     }
     let corpo = raiz.querySelector<HTMLElement>(".info-conteudo");
     if (!corpo) {
-      corpo = doc.createElement("div");
-      corpo.className = "info-conteudo";
+      corpo = criarElementoStub(doc, "div", "info-conteudo");
       raiz.appendChild(corpo);
     }
     // Remove × legado do shell HTML (o botão passa a viver no cabeçalho).
     for (const legado of raiz.querySelectorAll(":scope > .info-fechar")) {
       legado.remove();
     }
+    const jaAberto = !raiz.hidden && codigoAtual !== null;
     corpo.innerHTML = html;
     codigoAtual = dados.codigo;
     raiz.hidden = false;
     sincronizarPalco(true);
     destacar?.(dados.codigo);
+    if (preservarSnap && jaAberto && estadoAtual) {
+      aplicarEstado(estadoAtual, false);
+    } else {
+      aplicarEstado("expandido", !jaAberto);
+    }
   };
 
   const aoClique = (ev: Event) => {
@@ -432,16 +597,153 @@ export function ligarCartaoMapaMobile(
   };
   if (escutarEscape) win.addEventListener("keydown", aoTecla);
 
+  // —— Alça: arrastar (snap) + toque (alternar) + setas ——
+  let arrasteAtivo = false;
+  let pointerIdAtivo: number | null = null;
+  let yInicial = 0;
+  let alturaInicial = 0;
+  let ultimoY = 0;
+  let ultimoTs = 0;
+  let velocidadeY = 0;
+  let moveuAlémLimiar = false;
+
+  const alturaExpandidoAtual = () =>
+    alturaSheetExpandidoPx(
+      win.innerHeight ?? ALTURA_SHEET_RECOLHIDO_PX * 8,
+      FRACAO_ALTURA_SHEET_EXPANDIDO,
+    );
+
+  const alturaDoEstado = (estado: EstadoSheetCartao) =>
+    estado === "recolhido" ? ALTURA_SHEET_RECOLHIDO_PX : alturaExpandidoAtual();
+
+  const aoPointerDownAlca = (ev: PointerEvent) => {
+    if (ev.button !== 0) return;
+    if (raiz.hidden || !estadoAtual) return;
+    arrasteAtivo = true;
+    pointerIdAtivo = ev.pointerId;
+    yInicial = ev.clientY;
+    ultimoY = ev.clientY;
+    ultimoTs = ev.timeStamp || Date.now();
+    velocidadeY = 0;
+    moveuAlémLimiar = false;
+    alturaInicial =
+      raiz.getBoundingClientRect?.().height || alturaDoEstado(estadoAtual);
+    raiz.classList.add(CLASSE_INFO_ARRASTANDO);
+    try {
+      alca?.setPointerCapture?.(ev.pointerId);
+    } catch {
+      /* ignore */
+    }
+    ev.preventDefault();
+  };
+
+  const aoPointerMoveAlca = (ev: PointerEvent) => {
+    if (!arrasteAtivo || pointerIdAtivo !== ev.pointerId) return;
+    const dy = ev.clientY - yInicial;
+    if (Math.abs(dy) >= LIMIAR_ARRASTE_SHEET_PX) moveuAlémLimiar = true;
+    const max = alturaExpandidoAtual();
+    const min = Math.round(ALTURA_SHEET_RECOLHIDO_PX * 0.35);
+    const proxima = Math.min(max, Math.max(min, alturaInicial - dy));
+    raiz.style.setProperty("--info-sheet-altura", `${Math.round(proxima)}px`);
+    const agora = ev.timeStamp || Date.now();
+    const dt = Math.max(1, agora - ultimoTs);
+    velocidadeY = (ev.clientY - ultimoY) / dt;
+    ultimoY = ev.clientY;
+    ultimoTs = agora;
+  };
+
+  const finalizarArraste = (ev: PointerEvent) => {
+    if (!arrasteAtivo || pointerIdAtivo !== ev.pointerId) return;
+    arrasteAtivo = false;
+    pointerIdAtivo = null;
+    try {
+      alca?.releasePointerCapture?.(ev.pointerId);
+    } catch {
+      /* ignore */
+    }
+
+    if (!estadoAtual) {
+      limparAlturaArraste();
+      return;
+    }
+
+    if (!moveuAlémLimiar) {
+      aplicarEstado(alternarEstadoSheet(estadoAtual));
+      return;
+    }
+
+    const alturaAtual =
+      parseFloat(raiz.style.getPropertyValue("--info-sheet-altura")) ||
+      raiz.getBoundingClientRect?.().height ||
+      alturaDoEstado(estadoAtual);
+    const snap = decidirSnapSheet({
+      alturaAtualPx: alturaAtual,
+      alturaRecolhidoPx: ALTURA_SHEET_RECOLHIDO_PX,
+      alturaExpandidoPx: alturaExpandidoAtual(),
+      velocidadeY,
+    });
+    if (snap === "fechar") fechar();
+    else aplicarEstado(snap);
+  };
+
+  const aoPointerCancelAlca = (ev: PointerEvent) => {
+    if (!arrasteAtivo || pointerIdAtivo !== ev.pointerId) return;
+    arrasteAtivo = false;
+    pointerIdAtivo = null;
+    if (estadoAtual) aplicarEstado(estadoAtual, false);
+    else limparAlturaArraste();
+  };
+
+  const aoTeclaAlca = (ev: KeyboardEvent) => {
+    if (raiz.hidden || !estadoAtual) return;
+    if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      aplicarEstado("expandido");
+    } else if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      if (estadoAtual === "expandido") aplicarEstado("recolhido");
+      else fechar();
+    } else if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      aplicarEstado(alternarEstadoSheet(estadoAtual));
+    }
+  };
+
+  alca.addEventListener("pointerdown", aoPointerDownAlca as EventListener);
+  alca.addEventListener("pointermove", aoPointerMoveAlca as EventListener);
+  alca.addEventListener("pointerup", finalizarArraste as EventListener);
+  alca.addEventListener("pointercancel", aoPointerCancelAlca as EventListener);
+  alca.addEventListener("keydown", aoTeclaAlca as EventListener);
+
   return {
     codigo: () => codigoAtual,
     aberto: () => !raiz.hidden && codigoAtual !== null,
-    mostrar: preencher,
-    atualizar: preencher,
-    fechar,
+    estadoSheet: () => (raiz.hidden ? null : estadoAtual),
+    mostrar: (dados) => preencher(dados, false),
+    atualizar: (dados) => preencher(dados, true),
+    definirEstadoSheet: (estado) => {
+      if (raiz.hidden || codigoAtual === null) return;
+      aplicarEstado(estado);
+    },
+    fechar: () => fechar(),
     destruir: () => {
       raiz.removeEventListener("click", aoClique);
       if (escutarEscape) win.removeEventListener("keydown", aoTecla);
-      fechar();
+      alca?.removeEventListener(
+        "pointerdown",
+        aoPointerDownAlca as EventListener,
+      );
+      alca?.removeEventListener(
+        "pointermove",
+        aoPointerMoveAlca as EventListener,
+      );
+      alca?.removeEventListener("pointerup", finalizarArraste as EventListener);
+      alca?.removeEventListener(
+        "pointercancel",
+        aoPointerCancelAlca as EventListener,
+      );
+      alca?.removeEventListener("keydown", aoTeclaAlca as EventListener);
+      fechar(false);
     },
   };
 }

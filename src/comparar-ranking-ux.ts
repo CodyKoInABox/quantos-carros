@@ -27,16 +27,18 @@ import {
 
 // ---------- pares populares (códigos / slugs reais) ----------
 
-/** Pares de municípios (IBGE) para chips de 1 clique. */
+/**
+ * Pares de municípios (IBGE) para chips de 1 clique no estado vazio.
+ * Códigos verificados em `public/data/municipios.json`.
+ */
 export const PARES_COMPARAR_MUNICIPIOS: readonly {
   codigos: readonly [string, string];
   rotulo: string;
 }[] = [
   { codigos: ["3550308", "3304557"], rotulo: "São Paulo × Rio de Janeiro" },
-  { codigos: ["4106902", "4205407"], rotulo: "Curitiba × Florianópolis" },
-  { codigos: ["3106200", "2927408"], rotulo: "Belo Horizonte × Salvador" },
+  { codigos: ["4106902", "4314902"], rotulo: "Curitiba × Porto Alegre" },
+  { codigos: ["3509502", "3518800"], rotulo: "Campinas × Guarulhos" },
   { codigos: ["5300108", "5208707"], rotulo: "Brasília × Goiânia" },
-  { codigos: ["4314902", "3205309"], rotulo: "Porto Alegre × Vitória" },
 ];
 
 /** Pares de UFs para chips de 1 clique. */
@@ -508,20 +510,26 @@ export function htmlPlacarComparacao(
   );
 }
 
+/** Máximo de chips no estado vazio (limpo, sem poluição). */
+export const MAX_CHIPS_SUGESTOES_VAZIAS = 4;
+
 /** Faixa de chips de comparações populares. */
 export function htmlChipsComparar(
   titulo: string,
   chips: readonly { href: string; rotulo: string }[],
+  limite = MAX_CHIPS_SUGESTOES_VAZIAS,
 ): string {
-  if (!chips.length) return "";
-  const itens = chips
+  const lista =
+    Number.isFinite(limite) && limite > 0 ? chips.slice(0, limite) : chips;
+  if (!lista.length) return "";
+  const itens = lista
     .map(
       (c) =>
         `<li><a class="cmp-exemplo preset-chip" href="${esc(c.href)}">${esc(c.rotulo)}</a></li>`,
     )
     .join("");
   return (
-    `<div class="cmp-exemplos cmp-populares rm-presets" role="group" aria-label="${esc(titulo)}">` +
+    `<div class="cmp-exemplos cmp-populares cmp-sugestoes-vazias rm-presets" role="group" aria-label="${esc(titulo)}">` +
     `<span>${esc(titulo)}</span><ul>${itens}</ul></div>`
   );
 }

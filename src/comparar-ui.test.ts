@@ -8,7 +8,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
+  botaoInverterSelecao,
   envolverDetalheComparar,
+  fichasComInverterEntre,
   htmlDetalheAssincrono,
   htmlMaisAcoes,
   htmlTopoComparar,
@@ -222,6 +224,40 @@ describe("ligarMaisAcoes / ligarDetalhesImpressao (sem jsdom)", () => {
   });
 });
 
+describe("botaoInverterSelecao / fichasComInverterEntre", () => {
+  it("monta botão ⇄ com aria-label e data-inverter-ordem", () => {
+    const html = botaoInverterSelecao(
+      2,
+      "data-cmp-inverter-ordem-mun",
+      "Inverter A e B",
+    );
+    expect(html).toContain("cmp-inverter-selecao");
+    expect(html).toContain("⇄");
+    expect(html).toContain('aria-label="Inverter seleção"');
+    expect(html).toContain('title="Inverter A e B"');
+    expect(html).toContain("data-cmp-inverter-ordem-mun");
+    expect(html).toContain("data-inverter-ordem");
+  });
+
+  it("só aparece com ≥ 2 itens e dataAttr válido", () => {
+    expect(botaoInverterSelecao(1, "data-mm-inverter-ordem")).toBe("");
+    expect(botaoInverterSelecao(0, "data-mm-inverter-ordem")).toBe("");
+    expect(botaoInverterSelecao(2, "data-invalido!")).toBe("");
+  });
+
+  it("insere o botão entre a 1ª e a 2ª ficha", () => {
+    const html = fichasComInverterEntre(
+      ['<li class="cmp-ficha">A</li>', '<li class="cmp-ficha">B</li>'],
+      botaoInverterSelecao(2, "data-mm-inverter-ordem"),
+    );
+    expect(html).toMatch(
+      /cmp-ficha">A<\/li><li class="cmp-inverter-item">[\s\S]*⇄[\s\S]*cmp-ficha">B<\/li>/,
+    );
+    expect(fichasComInverterEntre(["<li>A</li>"], "x")).toBe("<li>A</li>");
+    expect(fichasComInverterEntre([], "x")).toBe("");
+  });
+});
+
 describe("CSS dedicado comparar-ui", () => {
   it("existe e isola impressão do menu Mais ações", () => {
     const css = readFileSync(join(raizRepo, "src/comparar-ui.css"), "utf8");
@@ -230,5 +266,9 @@ describe("CSS dedicado comparar-ui", () => {
     expect(css).toContain("@media print");
     expect(css).toContain(".cmp-mais-acoes-painel");
     expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain(".cmp-inverter-selecao");
+    expect(css).toContain("min-height: 44px");
+    expect(css).toContain("prefers-reduced-motion");
+    expect(css).toContain(".cmp-sugestoes-vazias");
   });
 });
