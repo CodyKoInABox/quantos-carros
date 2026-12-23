@@ -193,11 +193,13 @@ export function prepararCartaoExclusivos(
   const itens: ItemCartaoExclusivos[] = top.map((m, i) => {
     const fracao = max > 0 ? Math.min(1, Math.max(0, m.total / max)) : 0;
     // Nunca destaca "Sem modelo informado" se houver modelo real na marca.
-    const lider = m.topModelos.find(
-      (mod) =>
-        !!mod.nome?.trim() &&
-        !eModeloSemInformacao({ nome: mod.nome, slug: mod.slug }),
-    )?.nome?.trim();
+    const lider = m.topModelos
+      .find(
+        (mod) =>
+          !!mod.nome?.trim() &&
+          !eModeloSemInformacao({ nome: mod.nome, slug: mod.slug }),
+      )
+      ?.nome?.trim();
     return {
       posicao: i + 1,
       nome: m.nome,

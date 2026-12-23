@@ -9,9 +9,7 @@ import {
   type AreaPainelCartao,
 } from "./cartao-visual";
 
-function mockCtx(
-  larguraPorChar = 8,
-): CanvasRenderingContext2D & {
+function mockCtx(larguraPorChar = 8): CanvasRenderingContext2D & {
   _set: (t: string, w: number) => void;
   _fillTexts: string[];
 } {
@@ -62,9 +60,7 @@ function mockCtx(
 describe("truncarTextoCartao", () => {
   it("mantém texto que cabe e trunca com …", () => {
     const ctx = mockCtx();
-    expect(truncarTextoCartao(ctx, "Curitiba — PR", 500)).toBe(
-      "Curitiba — PR",
-    );
+    expect(truncarTextoCartao(ctx, "Curitiba — PR", 500)).toBe("Curitiba — PR");
     const curto = truncarTextoCartao(
       ctx,
       "Vila Bela da Santíssima Trindade — MT",
