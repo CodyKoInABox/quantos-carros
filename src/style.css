@@ -323,16 +323,21 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   min-height: 0;
 }
 
-/* Palco do mapa e overlays absolutos; o aviso de foco fica acima, no fluxo. */
+/* Palco do mapa e overlays absolutos; o aviso de foco fica acima, no fluxo.
+ * min-height explícito reserva o retângulo do mapa (CLS) enquanto MapLibre /
+ * municipios.topo.json carregam — mobile e desktop. */
 .mapa-palco {
   position: relative;
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: min(55vh, 28rem);
+  contain: layout;
 }
 
 #mapa {
   position: absolute;
   inset: 0;
+  /* Evita flash de altura 0 antes do MapLibre criar o canvas. */
+  min-height: inherit;
 }
 
 .legenda {
@@ -638,15 +643,106 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   }
 }
 
+/* Overlay de carga do mapa: skeleton leve + status acessível (pt-BR). */
+.mapa-carregando,
 .carregando {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: var(--cor-fundo);
-  padding: 0.5rem 1rem;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in oklab, var(--cor-fundo) 88%, transparent);
+  color: var(--cor-texto);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+.mapa-carregando[hidden],
+.carregando[hidden] {
+  display: none;
+}
+
+.mapa-carregando--sumindo {
+  opacity: 0;
+}
+
+.mapa-carregando--erro {
+  pointer-events: auto;
+  background: color-mix(in oklab, var(--cor-fundo) 94%, var(--cor-borda) 6%);
+}
+
+.mapa-carregando-esqueleto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  width: min(16rem, 70%);
+}
+
+.mapa-carregando-osso {
+  display: block;
+  border-radius: var(--raio-sm);
+  background-color: color-mix(
+    in oklab,
+    var(--cor-superficie-2) 82%,
+    var(--cor-texto) 18%
+  );
+  background-image: linear-gradient(
+    105deg,
+    transparent 35%,
+    color-mix(in oklab, var(--cor-superficie) 70%, var(--cor-fundo) 30%) 50%,
+    transparent 65%
+  );
+  background-size: 220% 100%;
+  background-position: 120% 0;
+  animation: esqueleto-shimmer 1.35s ease-in-out infinite;
+}
+
+.mapa-carregando-osso--mapa {
+  width: 100%;
+  height: 5.5rem;
+  border-radius: var(--raio-md);
+  border: 1px solid var(--cor-borda);
+}
+
+.mapa-carregando-osso--faixa {
+  width: 72%;
+  height: 0.7rem;
+}
+
+.mapa-carregando-osso--curta {
+  width: 48%;
+}
+
+.mapa-carregando-texto {
+  margin: 0;
+  padding: 0.4rem 0.85rem;
   border-radius: 6px;
   border: 1px solid var(--cor-borda);
+  background: var(--cor-painel);
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: var(--sombra-suave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapa-carregando,
+  .carregando {
+    transition: none;
+  }
+
+  .mapa-carregando-osso {
+    animation: none;
+    background-image: none;
+  }
 }
 
 .rodape {
@@ -2862,8 +2958,20 @@ html[data-tema="escuro"] .busca-estrela {
   display: none;
 }
 
+/* Reserva altura dos controles no desktop (evita CLS quando presets sobem). */
+.mapa-shell-filtros {
+  flex: 0 0 auto;
+  min-height: 2.75rem;
+}
+
 .mapa-shell-filtros[hidden] {
   display: none !important;
+}
+
+@media (min-width: 601px) {
+  .mapa-shell-filtros {
+    min-height: 6.5rem;
+  }
 }
 
 /*
@@ -9590,6 +9698,8 @@ input:disabled {
 }
 
 @media print {
+  .mapa-carregando,
+  .carregando,
   .esqueleto,
   .esqueleto-osso {
     display: none !important;

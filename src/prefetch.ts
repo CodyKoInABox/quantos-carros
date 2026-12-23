@@ -140,6 +140,78 @@ export function prefetchChave(
   return true;
 }
 
+export interface OpcoesAquecimentoOcioso {
+  /** Info de rede; padrão: `lerConexao()`. */
+  conexao?: InfoConexao | null;
+  /** Timeout do idle (ms); padrão 2500. */
+  timeoutMs?: number;
+  /** Atraso do fallback `setTimeout` (ms); padrão 1. */
+  atrasoFallbackMs?: number;
+  /**
+   * Injeta APIs (só para testes).
+   * `requestIdleCallback` ausente → usa `setTimeout`.
+   */
+  agendar?: {
+    requestIdleCallback?: (
+      cb: () => void,
+      opts?: { timeout?: number },
+    ) => number;
+    setTimeout?: (cb: () => void, ms: number) => ReturnType<typeof setTimeout>;
+  };
+}
+
+export type CancelarAquecimentoOcioso = () => void;
+
+/**
+ * Agenda trabalho leve depois que o mapa ficou pronto, sem competir com a carga inicial.
+ * Respeita `saveData` e `effectiveType` 2g/slow-2g (via `devePrefetch`).
+ * Retorna cancelador; `null` se a rede bloqueou o aquecimento.
+ */
+export function agendarAquecimentoOcioso(
+  tarefa: () => void | Promise<unknown>,
+  opcoes: OpcoesAquecimentoOcioso = {},
+): CancelarAquecimentoOcioso | null {
+  const conexao = opcoes.conexao === undefined ? lerConexao() : opcoes.conexao;
+  if (!devePrefetch(conexao)) return null;
+
+  const timeoutMs = opcoes.timeoutMs ?? 2500;
+  const atraso = opcoes.atrasoFallbackMs ?? 1;
+  let cancelado = false;
+  const rodar = () => {
+    if (cancelado) return;
+    try {
+      void Promise.resolve(tarefa()).catch(() => undefined);
+    } catch {
+      // Tarefa síncrona falhou: silêncio (aquecimento best-effort).
+    }
+  };
+
+  const ric =
+    opcoes.agendar?.requestIdleCallback ??
+    (typeof globalThis.requestIdleCallback === "function"
+      ? globalThis.requestIdleCallback.bind(globalThis)
+      : undefined);
+  const st =
+    opcoes.agendar?.setTimeout ??
+    ((cb: () => void, ms: number) => globalThis.setTimeout(cb, ms));
+
+  if (ric) {
+    const id = ric(rodar, { timeout: timeoutMs });
+    return () => {
+      cancelado = true;
+      if (typeof globalThis.cancelIdleCallback === "function") {
+        globalThis.cancelIdleCallback(id);
+      }
+    };
+  }
+
+  const tid = st(rodar, atraso);
+  return () => {
+    cancelado = true;
+    globalThis.clearTimeout(tid);
+  };
+}
+
 export interface OpcoesLigarPrefetch {
   /** Lê a conexão a cada disparo (padrão: navigator.connection). */
   lerConexaoAtual?: () => InfoConexao | null;

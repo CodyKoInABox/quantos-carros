@@ -13,15 +13,29 @@ export interface MapaDim {
   v: number[][];
 }
 
+/**
+ * Cache por arquivo+índice (WeakMap): evita remontar o Map IBGE ao voltar
+ * à mesma categoria sem prender o JSON na memória depois do GC.
+ */
+const cacheCategoria = new WeakMap<MapaDim, Map<number, Map<string, number>>>();
+
 /** Quantidade da categoria `indice` em cada município (0 quando não há). */
 export function valoresDaCategoria(
   arq: MapaDim,
   indice: number,
 ): Map<string, number> {
+  let porIndice = cacheCategoria.get(arq);
+  if (!porIndice) {
+    porIndice = new Map();
+    cacheCategoria.set(arq, porIndice);
+  }
+  const hit = porIndice.get(indice);
+  if (hit) return hit;
   const out = new Map<string, number>();
   arq.municipios.forEach((codigo, i) => {
     out.set(String(codigo), arq.v[i]?.[indice] ?? 0);
   });
+  porIndice.set(indice, out);
   return out;
 }
 
