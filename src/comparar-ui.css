@@ -231,6 +231,29 @@
   gap: 0.5rem 0.7rem;
 }
 
+/* ---- Em resumo (card curto acima do placar) ---- */
+
+.cmp-pagina-limpa .cmp-em-resumo {
+  margin: 1rem 0 0.35rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-superficie);
+}
+
+.cmp-pagina-limpa .cmp-em-resumo .lug-resumo-titulo {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.cmp-pagina-limpa .cmp-em-resumo-texto {
+  margin: 0;
+  max-width: 44rem;
+  color: var(--cor-texto);
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+
 /* ---- Placar: foco nos números ---- */
 
 .cmp-pagina-limpa .cmp-placar {

@@ -109,21 +109,25 @@ describe("Builders HTML: wrappers e filtros colapsáveis", () => {
 
   it("ranking de municípios e exclusivos colapsam filtros secundários", () => {
     const rm = fonte("pagina-ranking-municipios.ts");
-    expect(rm).toContain('class="pagina-filtros-mais"');
-    expect(rm).toContain('for="rm-mais-filtros">Mais filtros</label>');
+    expect(rm).toContain("htmlPainelFiltrosRanking");
+    expect(rm).toContain("htmlMaisAcoesRanking");
+    expect(rm).toContain("htmlBarraRanking");
     expect(rm).toContain('id="rm-porte"');
-    expect(rm).toContain('id="rm-busca"');
-    // Busca fica fora do bloco colapsável (filtro principal).
-    const busca = rm.indexOf('id="rm-busca"');
-    const mais = rm.indexOf("pagina-filtros-mais");
-    expect(busca).toBeGreaterThan(-1);
-    expect(mais).toBeGreaterThan(busca);
+    expect(rm).toContain('"rm-busca"');
+    expect(rm).toContain("htmlCampoBuscaRanking");
+    expect(rm).toContain("htmlChipsGrandeRegiao");
 
     const exc = fonte("pagina-exclusivos.ts");
-    expect(exc).toContain('class="pagina-filtros-mais"');
+    expect(exc).toContain('id="exc-filtros-toggle"');
+    expect(exc).toContain("exc-filtros-painel");
     expect(exc).toContain('id="exc-com-modelo"');
     expect(exc).toContain("comModelo");
-    expect(exc).toContain("maisAberto");
+    expect(exc).toContain("painelAberto");
+    // Busca fica na toolbar; filtros secundários no painel sob demanda.
+    const buscaExc = exc.indexOf('id="exc-busca"');
+    const painelExc = exc.indexOf("exc-filtros-painel");
+    expect(buscaExc).toBeGreaterThan(-1);
+    expect(painelExc).toBeGreaterThan(buscaExc);
   });
 
   it("preserva ?com_modelo=1 e separação carros/motos em exclusivos", () => {

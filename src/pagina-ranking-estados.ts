@@ -13,7 +13,6 @@ import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { carregarNacionalHistorico, mesCurto } from "./historico";
 import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
-import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoRanking } from "./copiar-resumo-paginas";
@@ -29,11 +28,17 @@ import { renderizarSkeletonPagina } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { hashEstado, hashRegiao } from "./rotas";
 import { linkMapaFoco } from "./foco-mapa";
-import { abasRanking } from "./ranking-municipios";
+import {
+  abasRanking,
+  htmlBarraRanking,
+  htmlMaisAcoesRanking,
+  htmlPainelFiltrosRanking,
+  htmlTopoRanking,
+  ligarMaisAcoesNaPagina,
+} from "./ranking-chrome";
 import { regiaoPorSlug } from "./regiao-estado";
 import {
   lerEstadoRankingEstados,
-  FILTROS_REGIAO,
   ORDENS_RANKING_ESTADOS,
   PRESETS_RANKING_ESTADOS,
   aoMudarIndicador,
@@ -43,7 +48,6 @@ import {
   botaoSortearDueloEstados,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
-  filtrarLinhasRankingEstados,
   hashRankingEstados,
   sincronizarUrlRankingEstados,
   indicadoresParaTipo,
@@ -85,6 +89,14 @@ import {
   htmlPosicaoOficialRanking,
   larguraBarraRanking,
 } from "./comparar-ranking-ux";
+import {
+  filtrarLinhasRankingRapido,
+  filtroRankingRapidoAtivo,
+  htmlCampoBuscaRanking,
+  htmlChipsGrandeRegiao,
+  htmlVazioFiltroRanking,
+  normalizarSlugGrandeRegiao,
+} from "./ranking-filtro";
 import type { Tipo } from "./selecao";
 
 /** Busca espelha `?q=` da URL e sobrevive à troca de indicador na mesma aba. */
@@ -195,14 +207,30 @@ function faixaPopularesEAcoes(e: EstadoRankingEstados): string {
   );
 }
 
+/** Conta filtros secundários ativos (badge do painel Filtros). */
+function contarFiltrosAtivosEstados(e: EstadoRankingEstados): number {
+  let n = 0;
+  if (e.tipo !== "TOTAL") n++;
+  if (e.indicador !== "total") n++;
+  if (e.regiao) n++;
+  if (e.ordenarPor !== "valor" || e.ordem !== "desc") n++;
+  return n;
+}
+
 function controles(dados: Dados, e: EstadoRankingEstados): string {
   const tipos = ordenarTipos(dados.meta.tipos);
   const indicadores = indicadoresParaTipo(e.tipo, tipos);
   const sel = (v: boolean) => (v ? " selected" : "");
-  return (
+  const ativos = contarFiltrosAtivosEstados(e);
+  const corpoFiltros =
     faixaPopularesEAcoes(e) +
     faixaPresets(e) +
-    '<div class="lista-controles ranking-mun-controles">' +
+    htmlChipsGrandeRegiao({
+      ativo: e.regiao,
+      dataPrefixo: "re",
+      ariaLabel: "Filtrar ranking de estados por Grande Região",
+    }) +
+    '<div class="lista-controles ranking-mun-controles rm-filtros-grade">' +
     '<label>Tipo de veículo <select id="re-tipo" aria-label="Tipo de veículo">' +
     tipos
       .map(
@@ -231,18 +259,6 @@ function controles(dados: Dados, e: EstadoRankingEstados): string {
       )
       .join("") +
     "</select></label>" +
-    '<label>Região <select id="re-regiao">' +
-    FILTROS_REGIAO.map(
-      (f) =>
-        '<option value="' +
-        (f.slug ?? "") +
-        '"' +
-        sel(f.slug === e.regiao) +
-        ">" +
-        esc(f.rotulo) +
-        "</option>",
-    ).join("") +
-    "</select></label>" +
     '<label>Ordenar por <select id="re-ordem" aria-label="Ordenar por">' +
     ORDENS_RANKING_ESTADOS.map((o) => {
       const rotulo =
@@ -258,12 +274,40 @@ function controles(dados: Dados, e: EstadoRankingEstados): string {
       );
     }).join("") +
     "</select></label>" +
-    '<label class="sr-only" for="re-busca">Filtrar estado ou UF</label>' +
-    '<input type="search" id="re-busca" placeholder="Filtrar estado ou UF..." aria-label="Filtrar estado ou UF" autocomplete="off" value="' +
-    esc(consultaLocal) +
-    '" />' +
-    "</div>"
-  );
+    "</div>";
+  return htmlBarraRanking({
+    abasHtml: abasRanking("estados", null),
+    buscaHtml: htmlCampoBuscaRanking({
+      id: "re-busca",
+      dataPrefixo: "re",
+      valor: consultaLocal,
+      placeholder: "Filtrar estado ou UF...",
+      ariaLabel: "Filtrar estado ou UF",
+    }),
+    filtrosHtml: htmlPainelFiltrosRanking({
+      ativos,
+      corpo: corpoFiltros,
+      aberto: ativos > 0,
+      idSufixo: "estados",
+    }),
+  });
+}
+
+function maisAcoesEstados(): string {
+  return htmlMaisAcoesRanking({
+    idSufixo: "estados",
+    itensHtml:
+      botaoCopiarLink() +
+      botaoCopiarResumo() +
+      botaoBaixarCartao() +
+      botaoExportarCsvRanking({
+        dataAttr: "data-re-csv",
+        desabilitado: true,
+        ariaLabel:
+          "Exportar CSV da lista de estados (filtro e ordenação ativos)",
+      }) +
+      botaoImprimir(),
+  });
 }
 
 /** Texto curto da ordenação ativa para o subtítulo. */
@@ -449,10 +493,9 @@ function tabela(
     '<th scope="col">Mapa</th></tr>';
   if (linhas.length === 0) {
     if (filtrado)
-      return (
-        '<p class="rm-vazio">Nenhum estado corresponde a este filtro. ' +
-        botaoLimparFiltroRanking("data-re-limpar", "Limpar filtro") +
-        "</p>"
+      return htmlVazioFiltroRanking(
+        "data-re-limpar",
+        "Nenhum estado corresponde a estes filtros.",
       );
     return "<p>Nenhum estado com valor para este indicador e estes filtros.</p>";
   }
@@ -529,11 +572,11 @@ function cabecalhoResultado(
       ? contagemBase + " (posição mantida no ranking completo)"
       : contagemBase;
   const limpar =
-    filtrado && linhas.length > 0 && consultaLocal.trim()
-      ? " " + botaoLimparFiltroRanking("data-re-limpar")
+    filtrado && linhas.length > 0
+      ? " " + botaoLimparFiltroRanking("data-re-limpar", "Limpar filtros")
       : "";
   return (
-    '<p class="rm-mostrando" aria-live="polite">' +
+    '<p class="rm-mostrando rf-mostrando" aria-live="polite">' +
     esc(contagem) +
     limpar +
     "</p>" +
@@ -557,21 +600,6 @@ function acoes(
         "</a>",
     );
   links.push(linkVerNoMapaEstados(e));
-  links.push(botaoCopiarLink());
-  links.push(
-    botaoExportarCsvRanking({
-      dataAttr: "data-re-csv",
-      desabilitado: total === 0,
-      contagem:
-        total > 0
-          ? " (" +
-            formatarInteiro(total) +
-            (total === 1 ? " estado" : " estados") +
-            ")"
-          : undefined,
-      ariaLabel: "Exportar CSV da lista de estados (filtro e ordenação ativos)",
-    }),
-  );
   const botaoAleatorio = botaoEstadoAleatorio(
     total,
     "data-re-estado-aleatorio",
@@ -580,8 +608,9 @@ function acoes(
   if (botaoAleatorio) links.push(botaoAleatorio);
   const botaoDuelo = botaoSortearDueloEstados(linhas);
   if (botaoDuelo) links.push(botaoDuelo);
-  links.push(botaoImprimir());
-  return '<div class="rm-acoes acoes-pagina">' + links.join("") + "</div>";
+  return links.length
+    ? '<div class="rm-acoes acoes-pagina">' + links.join("") + "</div>"
+    : "";
 }
 
 function baixarCsvRanking(
@@ -659,40 +688,39 @@ export async function renderizarRankingEstados(
   };
   // Carregamento inicial / troca de filtro: preenche o campo a partir de ?q=.
   consultaLocal = e.q;
-  const voltar =
-    '<p><a href="' +
-    esc(linkMapa()) +
-    '" data-voltar>← Voltar ao mapa</a> · ' +
-    botaoCopiarLink() +
-    " · " +
-    botaoCopiarResumo() +
-    " · " +
-    botaoBaixarCartao() +
-    " · " +
-    botaoImprimir() +
-    "</p>";
+  const chromeSkeleton =
+    htmlTopoRanking({
+      titulo: "Ranking de estados",
+      maisAcoesHtml: maisAcoesEstados(),
+    }) + abasRanking("estados", null);
   const mesmaAba = container.dataset.reAba === "1";
   const focoId = mesmaAba
     ? ((document.activeElement as HTMLElement | null)?.id ?? "")
     : "";
   const rolagem = window.scrollY;
   container.innerHTML =
-    voltar +
-    abasRanking("estados", null) +
-    renderizarSkeletonPagina({ kpis: 0, linhas: 10 });
+    chromeSkeleton + renderizarSkeletonPagina({ kpis: 0, linhas: 10 });
   container.dataset.reAba = "1";
   try {
     const extras = await carregarExtras(e);
     if (id !== renderAtual || container.dataset.reAba !== "1") return;
-    let r = montarRankingEstados(dados, e, extras);
+    // Ranking completo (Brasil): a região filtra depois, preservando `#N`.
+    let r = montarRankingEstados(dados, { ...e, regiao: null }, extras);
     const lugar = e.regiao
       ? (regiaoPorSlug(e.regiao)?.nome ?? e.regiao)
       : "Brasil";
     const info = infoIndicadorEstados(e, tipos);
     const maxBarra = Math.max(0, ...r.linhas.map((l) => l.valor!));
     const linhasFiltradas = () =>
-      filtrarLinhasRankingEstados(r.linhas, consultaLocal);
-    const filtroAtivo = () => !!consultaLocal.trim();
+      filtrarLinhasRankingRapido(r.linhas, {
+        regiao: e.regiao,
+        consulta: consultaLocal,
+      });
+    const filtroAtivo = () =>
+      filtroRankingRapidoAtivo({
+        regiao: e.regiao,
+        consulta: consultaLocal,
+      });
     const atualizarBotoesCartao = (ativo: boolean) => {
       for (const botao of container.querySelectorAll<HTMLButtonElement>(
         "[data-baixar-cartao], [data-copiar-cartao]",
@@ -726,7 +754,7 @@ export async function renderizarRankingEstados(
       manterFoco?: ColunaOrdemRankingEstados,
     ) => {
       Object.assign(e, parcial);
-      r = montarRankingEstados(dados, e, extras);
+      r = montarRankingEstados(dados, { ...e, regiao: null }, extras);
       sincronizarUrlRankingEstados({ ...e, q: consultaLocal });
       const sub = container.querySelector(".municipio-sub");
       if (sub)
@@ -755,17 +783,20 @@ export async function renderizarRankingEstados(
         acoes(filtradas, e) +
         tabela(filtradas, e, maxBarra, filtrado, tipos);
       sincronizarCacheCartao(filtradas);
-      const csvBtn = alvo.querySelector<HTMLButtonElement>("[data-re-csv]");
-      if (csvBtn) csvBtn.disabled = filtradas.length === 0;
-      csvBtn?.addEventListener("click", () => {
-        if (!filtradas.length) return;
-        baixarCsvRanking(
-          { linhas: filtradas, semValor: r.semValor },
-          { ...e, q: consultaLocal },
-          tipos,
-          dados.frota.mes,
-        );
-      });
+      const csvBtn =
+        container.querySelector<HTMLButtonElement>("[data-re-csv]");
+      if (csvBtn) {
+        csvBtn.disabled = filtradas.length === 0;
+        csvBtn.onclick = () => {
+          if (!filtradas.length) return;
+          baixarCsvRanking(
+            { linhas: filtradas, semValor: r.semValor },
+            { ...e, q: consultaLocal },
+            tipos,
+            dados.frota.mes,
+          );
+        };
+      }
       alvo
         .querySelector("[data-re-estado-aleatorio]")
         ?.addEventListener("click", () => {
@@ -780,14 +811,26 @@ export async function renderizarRankingEstados(
           if (!hash) return;
           window.location.hash = hash;
         });
-      alvo.querySelector("[data-re-limpar]")?.addEventListener("click", () => {
+      const limparFiltros = () => {
         consultaLocal = "";
         const busca = container.querySelector<HTMLInputElement>("#re-busca");
         if (busca) busca.value = "";
+        const limparBusca = container.querySelector<HTMLButtonElement>(
+          "[data-re-busca-limpar]",
+        );
+        if (limparBusca) limparBusca.hidden = true;
+        if (e.regiao) {
+          e.regiao = null;
+          window.location.hash = hashRankingEstados({ ...e, q: "" });
+          return;
+        }
         sincronizarUrlRankingEstados({ ...e, q: "" });
         desenharTabela();
         busca?.focus({ preventScroll: true });
-      });
+      };
+      alvo
+        .querySelector("[data-re-limpar]")
+        ?.addEventListener("click", limparFiltros);
       for (const btn of alvo.querySelectorAll<HTMLButtonElement>(
         "[data-re-ordem]",
       )) {
@@ -799,20 +842,16 @@ export async function renderizarRankingEstados(
       }
     };
     container.innerHTML =
-      voltar +
-      abasRanking("estados", null) +
-      '<header class="municipio-cabecalho"><h2 class="municipio-titulo">Ranking de estados – ' +
-      esc(lugar) +
-      "</h2>" +
-      '<p class="municipio-sub">' +
-      esc(info.rotulo) +
-      " · " +
-      rotuloOrdemAtiva(e, tipos) +
-      "</p></header>" +
+      htmlTopoRanking({
+        titulo: "Ranking de estados – " + esc(lugar),
+        subtitulo: esc(info.rotulo) + " · " + rotuloOrdemAtiva(e, tipos),
+        maisAcoesHtml: maisAcoesEstados(),
+      }) +
       controles(dados, e) +
-      '<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>' +
+      '<p class="nota rm-nota-ordem">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>' +
       "<div data-re-resultado></div>" +
       notas(r, e, dados, extras.periodo);
+    ligarMaisAcoesNaPagina(container);
     desenharTabela();
 
     conectarCopiarResumo(container, () => {
@@ -840,7 +879,16 @@ export async function renderizarRankingEstados(
     ligarSelect("#re-indicador", (v) =>
       aoMudarIndicador(v as IndicadorEstados, e.tipo),
     );
-    ligarSelect("#re-regiao", (v) => ({ regiao: v || null }));
+    container
+      .querySelectorAll<HTMLButtonElement>("[data-re-regiao-chip]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const slug = normalizarSlugGrandeRegiao(
+            btn.getAttribute("data-re-regiao-chip"),
+          );
+          mudar({ regiao: slug });
+        });
+      });
     container
       .querySelector<HTMLSelectElement>("#re-ordem")
       ?.addEventListener("change", (ev) => {
@@ -852,15 +900,32 @@ export async function renderizarRankingEstados(
         });
       });
 
+    const sincronizarBotaoLimparBusca = () => {
+      const limpar = container.querySelector<HTMLButtonElement>(
+        "[data-re-busca-limpar]",
+      );
+      if (limpar) limpar.hidden = !consultaLocal.trim();
+    };
     const aoBuscar = () => {
       const busca = container.querySelector<HTMLInputElement>("#re-busca");
       consultaLocal = busca?.value ?? "";
+      sincronizarBotaoLimparBusca();
       sincronizarUrlRankingEstados({ ...e, q: consultaLocal });
       desenharTabela();
     };
     const campoBusca = container.querySelector<HTMLInputElement>("#re-busca");
     campoBusca?.addEventListener("input", aoBuscar);
     campoBusca?.addEventListener("search", aoBuscar);
+    container
+      .querySelector("[data-re-busca-limpar]")
+      ?.addEventListener("click", () => {
+        consultaLocal = "";
+        if (campoBusca) campoBusca.value = "";
+        sincronizarBotaoLimparBusca();
+        sincronizarUrlRankingEstados({ ...e, q: "" });
+        desenharTabela();
+        campoBusca?.focus({ preventScroll: true });
+      });
 
     document.title = tituloPagina("Ranking de estados", lugar);
     if (mesmaAba) {
@@ -874,7 +939,13 @@ export async function renderizarRankingEstados(
       mostrarErroRede(
         container,
         () => void renderizarRankingEstados(container, dados, estadoLido),
-        { prefixoHtml: voltar + abasRanking("estados", null) },
+        {
+          prefixoHtml:
+            htmlTopoRanking({
+              titulo: "Ranking de estados",
+              maisAcoesHtml: "",
+            }) + abasRanking("estados", null),
+        },
       );
   }
 }

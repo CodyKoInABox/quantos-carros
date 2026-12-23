@@ -19,7 +19,12 @@ import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoComparacaoTerritorial } from "./copiar-resumo-paginas";
-import { baixarCsv, botaoBaixarCsv } from "./csv";
+import { baixarCsv } from "./csv";
+import {
+  botaoExportarCsvComparacao,
+  htmlEmResumoComparacao,
+  itensComparacaoMunicipios,
+} from "./comparar-resumo-csv";
 import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
@@ -1121,11 +1126,18 @@ export function renderizarComparador(
   const atalhoEstados = htmlAtalhoEscalonamento(
     linkCompararEstadosDosMunicipios(cs),
   );
+  const botaoCsv =
+    cs.length >= 2
+      ? botaoExportarCsvComparacao({
+          ariaLabel:
+            "Exportar CSV da tabela comparativa de municípios (indicadores lado a lado)",
+        })
+      : "";
   const itensMaisAcoes: string[] = [botaoCopiarLink(), botaoImprimir()];
   if (cs.length >= 2) {
     itensMaisAcoes.unshift(
       botaoCopiarResumo(),
-      botaoBaixarCsv(),
+      botaoCsv,
       botaoSoBaixarCartao(),
       botaoCopiarCartao(),
     );
@@ -1153,7 +1165,9 @@ export function renderizarComparador(
     htmlFavoritasComparar(dados, codigos) +
     exemplos(dados, cs);
   if (cs.length >= 2) {
+    const itensResumo = itensComparacaoMunicipios(dados, codigos);
     html +=
+      htmlEmResumoComparacao(itensResumo) +
       placarMunicipios(dados, cs) +
       secaoResumo(dados, cs) +
       secaoTipos(dados, cs) +

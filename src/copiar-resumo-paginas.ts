@@ -10,9 +10,15 @@ const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
-const idadeUmaCasa = new Intl.NumberFormat("pt-BR", {
-  maximumFractionDigits: 1,
-});
+
+/** Atribuição curta para colar em WhatsApp/X. */
+export const TEXTO_FONTE_RESUMO = "Fonte: SENATRAN/IBGE — Quantos Carros";
+
+/** Fecha o resumo com fonte + URL canônica (sem linha em branco). */
+export function fecharResumoComFonte(fatos: string[], url: string): string {
+  const corpo = fatos.filter((l) => l.trim().length > 0);
+  return [...corpo, TEXTO_FONTE_RESUMO, url.trim()].join("\n");
+}
 
 export interface DadosResumoBrasil {
   /** Mês de referência SENATRAN (`YYYY-MM`). */
@@ -84,43 +90,21 @@ export interface DadosResumoTerritorio {
 }
 
 /**
- * Texto plano do resumo de região ou estado (4–6 linhas) para colar em apps.
+ * Texto plano do resumo de região ou estado (2–3 linhas + fonte/URL)
+ * para colar em apps de mensagem.
  */
 export function resumoTextoTerritorio(d: DadosResumoTerritorio): string {
-  const linhas: string[] = [];
   const titulo =
     d.tipo === "estado"
-      ? `${d.nome}${d.uf ? ` (${d.uf})` : ""} — Frota de veículos (${formatarMes(d.mes)})`
-      : `Região ${d.nome} — Frota de veículos (${formatarMes(d.mes)})`;
-  linhas.push(titulo);
-
-  const partes: string[] = [`${formatarInteiro(d.total)} veículos`];
-  if (d.pctBrasil != null)
-    partes.push(`${pctUmaCasa.format(d.pctBrasil)}% do Brasil`);
-  if (d.posicaoRanking) {
-    const { posicao, de } = d.posicaoRanking;
-    const escopo = d.tipo === "estado" ? "estados" : "regiões";
-    partes.push(
-      `${formatarInteiro(posicao)}º de ${formatarInteiro(de)} ${escopo}`,
-    );
-  }
-  linhas.push(partes.join(" · "));
-
+      ? `${d.nome}${d.uf ? ` (${d.uf})` : ""}`
+      : `Região ${d.nome}`;
+  const partes: string[] = [`${titulo} — ${formatarInteiro(d.total)} veículos`];
   if (d.porMil != null)
-    linhas.push(`${formatarPorMil(d.porMil)} veículos por 1.000 hab.`);
-
-  const pop = d.populacao && d.populacao > 0 ? d.populacao : 0;
-  if (pop > 0) {
-    linhas.push(
-      `População: ${formatarInteiro(pop)} · ${formatarInteiro(d.municipios)} municípios`,
-    );
-  } else {
-    linhas.push(`${formatarInteiro(d.municipios)} municípios`);
-  }
-
-  linhas.push("");
-  linhas.push(d.url);
-  return linhas.join("\n");
+    partes.push(`${formatarPorMil(d.porMil)} por 1.000 hab.`);
+  partes.push(
+    `${formatarInteiro(d.municipios)} município${d.municipios === 1 ? "" : "s"}`,
+  );
+  return fecharResumoComFonte([partes.join(" · ")], d.url);
 }
 
 export interface DadosResumoMunicipio {
@@ -130,102 +114,65 @@ export interface DadosResumoMunicipio {
   total: number;
   /** Veículos por 1.000 hab.; null = omitir. */
   porMil?: number | null;
-  /** Posição no ranking nacional por frota total. */
+  /** Tipo de veículo predominante (rótulo); null/omitido = omitir. */
+  tipoLider?: string | null;
+  /** Posição no ranking nacional por frota total (ignorada no texto enxuto). */
   posicaoBrasil?: { posicao: number; de: number } | null;
-  /** Posição no ranking estadual por frota total. */
+  /** Posição no ranking estadual por frota total (ignorada no texto enxuto). */
   posicaoEstado?: { posicao: number; de: number } | null;
-  /** População IBGE; 0 ou omitido = sem linha de população. */
+  /** População IBGE (ignorada no texto enxuto). */
   populacao?: number;
   url: string;
 }
 
 /**
- * Texto plano do resumo de município (4–6 linhas) para colar em apps.
+ * Texto plano do resumo de município (2–3 linhas + fonte/URL) para colar
+ * em apps de mensagem.
  */
 export function resumoTextoMunicipio(d: DadosResumoMunicipio): string {
-  const linhas: string[] = [];
-  linhas.push(
-    `${d.nome} (${d.uf}) — Frota de veículos (${formatarMes(d.mes)})`,
-  );
-
-  const partes: string[] = [`${formatarInteiro(d.total)} veículos`];
+  const partes: string[] = [
+    `${d.nome} (${d.uf}) — ${formatarInteiro(d.total)} veículos`,
+  ];
   if (d.porMil != null)
     partes.push(`${formatarPorMil(d.porMil)} por 1.000 hab.`);
-  linhas.push(partes.join(" · "));
-
-  const posicoes: string[] = [];
-  if (d.posicaoBrasil) {
-    const { posicao, de } = d.posicaoBrasil;
-    posicoes.push(
-      `${formatarInteiro(posicao)}º de ${formatarInteiro(de)} no Brasil`,
-    );
-  }
-  if (d.posicaoEstado) {
-    const { posicao, de } = d.posicaoEstado;
-    posicoes.push(
-      `${formatarInteiro(posicao)}º de ${formatarInteiro(de)} em ${d.uf}`,
-    );
-  }
-  if (posicoes.length) linhas.push(posicoes.join(" · "));
-
-  const pop = d.populacao && d.populacao > 0 ? d.populacao : 0;
-  if (pop > 0) linhas.push(`População IBGE: ${formatarInteiro(pop)}`);
-
-  linhas.push("");
-  linhas.push(d.url);
-  return linhas.join("\n");
+  const tipo = d.tipoLider?.trim();
+  if (tipo) partes.push(`Tipo líder: ${tipo}`);
+  return fecharResumoComFonte([partes.join(" · ")], d.url);
 }
 
 export interface DadosResumoMarca {
   nome: string;
   mes: string;
   total: number;
-  /** Participação na frota nacional (0–100); null = omitir. */
+  /** Participação na frota nacional (0–100); ignorada no texto enxuto. */
   pctBrasil?: number | null;
-  /** Posição no ranking de marcas (1 = maior frota). */
+  /** Posição no ranking de marcas; ignorada no texto enxuto. */
   posicaoRanking?: { posicao: number; de: number } | null;
   modelos: number;
   municipios: number;
-  /** Idade média em anos; null = omitir. */
+  /** Idade média em anos; ignorada no texto enxuto. */
   idadeMedia?: number | null;
-  /** % importados (0–100); null = omitir. */
+  /** % importados (0–100); ignorada no texto enxuto. */
   pctImportados?: number | null;
+  /** UF com mais registros da marca; null/omitido = omitir. */
+  ufLider?: string | null;
   /** Quando `?com_modelo=1` está ativo. */
   comModelo?: boolean;
   url: string;
 }
 
 /**
- * Texto plano do resumo de marca (4–6 linhas) para colar em apps.
+ * Texto plano do resumo de marca (2–3 linhas + fonte/URL) para colar em apps.
  */
 export function resumoTextoMarca(d: DadosResumoMarca): string {
-  const linhas: string[] = [];
-  const titulo = d.comModelo
-    ? `${d.nome} — Frota no Brasil (${formatarMes(d.mes)}, só com modelo informado)`
-    : `${d.nome} — Frota no Brasil (${formatarMes(d.mes)})`;
-  linhas.push(titulo);
-
-  const partes: string[] = [`${formatarInteiro(d.total)} veículos`];
-  if (d.pctBrasil != null)
-    partes.push(`${pctUmaCasa.format(d.pctBrasil)}% da frota nacional`);
-  if (d.posicaoRanking) {
-    const { posicao, de } = d.posicaoRanking;
-    partes.push(
-      `${formatarInteiro(posicao)}º de ${formatarInteiro(de)} marcas`,
-    );
-  }
-  linhas.push(partes.join(" · "));
-
-  linhas.push(
-    `${formatarInteiro(d.modelos)} modelo${d.modelos === 1 ? "" : "s"} · em ${formatarInteiro(d.municipios)} município${d.municipios === 1 ? "" : "s"}`,
-  );
-
-  const perfil = linhaPerfilFrota(d.idadeMedia, d.pctImportados);
-  if (perfil) linhas.push(perfil);
-
-  linhas.push("");
-  linhas.push(d.url);
-  return linhas.join("\n");
+  const titulo = d.comModelo ? `${d.nome} (só com modelo)` : d.nome;
+  const partes: string[] = [
+    `${titulo} — ${formatarInteiro(d.total)} registrados`,
+    `${formatarInteiro(d.modelos)} modelo${d.modelos === 1 ? "" : "s"}`,
+  ];
+  const uf = d.ufLider?.trim().toUpperCase();
+  if (uf) partes.push(`UF líder: ${uf}`);
+  return fecharResumoComFonte([partes.join(" · ")], d.url);
 }
 
 export interface DadosResumoModelo {
@@ -233,61 +180,31 @@ export interface DadosResumoModelo {
   nome: string;
   mes: string;
   total: number;
-  /** Participação na frota nacional (0–100); null = omitir. */
+  /** Participação na frota nacional (0–100); ignorada no texto enxuto. */
   pctBrasil?: number | null;
-  /** Participação na marca (0–100); null = omitir. */
+  /** Participação na marca (0–100); ignorada no texto enxuto. */
   pctMarca?: number | null;
-  /** Posição no ranking nacional de modelos. */
+  /** Posição no ranking nacional de modelos; ignorada no texto enxuto. */
   posicaoRanking?: { posicao: number; de: number } | null;
   municipios: number;
   idadeMedia?: number | null;
   pctImportados?: number | null;
+  /** UF com mais registros do modelo; null/omitido = omitir. */
+  ufLider?: string | null;
   url: string;
 }
 
 /**
- * Texto plano do resumo de modelo (4–6 linhas) para colar em apps.
+ * Texto plano do resumo de modelo (2–3 linhas + fonte/URL) para colar em apps.
  */
 export function resumoTextoModelo(d: DadosResumoModelo): string {
-  const linhas: string[] = [];
-  linhas.push(`${d.nome} — Frota no Brasil (${formatarMes(d.mes)})`);
-
-  const partes: string[] = [`${formatarInteiro(d.total)} veículos`];
-  if (d.pctBrasil != null)
-    partes.push(`${pctUmaCasa.format(d.pctBrasil)}% da frota nacional`);
-  if (d.pctMarca != null)
-    partes.push(`${pctUmaCasa.format(d.pctMarca)}% da marca`);
-  if (d.posicaoRanking) {
-    const { posicao, de } = d.posicaoRanking;
-    partes.push(
-      `${formatarInteiro(posicao)}º de ${formatarInteiro(de)} modelos`,
-    );
-  }
-  linhas.push(partes.join(" · "));
-
-  linhas.push(
-    `em ${formatarInteiro(d.municipios)} município${d.municipios === 1 ? "" : "s"}`,
-  );
-
-  const perfil = linhaPerfilFrota(d.idadeMedia, d.pctImportados);
-  if (perfil) linhas.push(perfil);
-
-  linhas.push("");
-  linhas.push(d.url);
-  return linhas.join("\n");
-}
-
-/** Idade média / % importados numa linha; vazio se nenhum dado. */
-function linhaPerfilFrota(
-  idadeMedia?: number | null,
-  pctImportados?: number | null,
-): string | null {
-  const partes: string[] = [];
-  if (idadeMedia != null)
-    partes.push(`Idade média: ${idadeUmaCasa.format(idadeMedia)} anos`);
-  if (pctImportados != null)
-    partes.push(`${pctUmaCasa.format(pctImportados)}% importados`);
-  return partes.length ? partes.join(" · ") : null;
+  const partes: string[] = [
+    `${d.nome} — ${formatarInteiro(d.total)} registrados`,
+    `em ${formatarInteiro(d.municipios)} cidade${d.municipios === 1 ? "" : "s"}`,
+  ];
+  const uf = d.ufLider?.trim().toUpperCase();
+  if (uf) partes.push(`UF líder: ${uf}`);
+  return fecharResumoComFonte([partes.join(" · ")], d.url);
 }
 
 export interface DadosResumoExclusivos {

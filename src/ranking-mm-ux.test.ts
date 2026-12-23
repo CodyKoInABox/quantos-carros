@@ -102,10 +102,12 @@ describe("ações e filtros do catálogo", () => {
     expect(vista).toContain("htmlCabecalhoLinhaRankingMM");
     expect(vista).toContain("htmlCelulaQtdRankingMM");
     expect(vista).toContain("maxQtdRankingMM");
-    expect(vista).toContain("htmlChipsFiltroCatalogoMM");
+    expect(vista).toContain("htmlPainelFiltrosRanking");
+    expect(vista).toContain("htmlBarraRanking");
+    expect(vista).toContain("abasRanking");
     expect(vista).toContain("HASH_DUELO_MODELOS");
     expect(vista).toContain("HASH_PESQUISA");
-    expect(vista).toContain("Explorar o catálogo");
+    expect(vista).toContain('id="rmm"');
     expect(vista).toContain("posição mantida no ranking completo");
   });
 });

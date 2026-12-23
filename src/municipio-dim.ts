@@ -37,8 +37,8 @@ import { renderizarSkeletonLista } from "./skeleton";
 /** Placeholder síncrono: preenchido quando os arquivos das dimensões chegam. */
 export function secaoDimensoesPlaceholder(codigo: string): string {
   return (
-    `<div id="mun-cor-combustivel" class="dim-cidade mun-secao-alvo" data-dim-codigo="${esc(codigo)}" aria-busy="true">` +
-    `<section class="secao"><div class="mm-subcabecalho"><h2>Cor e combustível</h2></div>` +
+    `<div class="dim-cidade" data-dim-codigo="${esc(codigo)}" aria-busy="true">` +
+    `<section class="secao"><div class="mm-subcabecalho"><h2 class="mun-titulo-interno">Cor e combustível</h2></div>` +
     renderizarSkeletonLista(5) +
     `</section></div>`
   );
@@ -51,8 +51,8 @@ function botaoCsvTabela(attr: string): string {
 /** Placeholder da seção de anos, logo depois da idade da frota. */
 export function secaoAnosPlaceholder(codigo: string): string {
   return (
-    `<div id="mun-ano-potencia" class="dim-anos mun-secao-alvo" data-dim-anos="${esc(codigo)}" aria-busy="true">` +
-    `<section class="secao"><h2>Ano e potência</h2>` +
+    `<div class="dim-anos" data-dim-anos="${esc(codigo)}" aria-busy="true">` +
+    `<section class="secao"><h2 class="mun-titulo-interno">Ano e potência</h2>` +
     renderizarSkeletonLista(4) +
     `</section></div>`
   );
@@ -265,7 +265,7 @@ function secaoCombustivel(c: Ctx): string {
     .join("");
   const zeros = itens.filter((i) => i.qtd === 0).length;
   return (
-    `<section class="secao"><div class="mm-subcabecalho"><h2>Cor e combustível</h2>${botaoCsvTabela("data-mun-perfil-csv")}</div>` +
+    `<section class="secao"><div class="mm-subcabecalho"><h2 class="mun-titulo-interno">Cor e combustível</h2>${botaoCsvTabela("data-mun-perfil-csv")}</div>` +
     `<p class="nota">Combustível, cor, potência, espécie, eixos e restrições da frota local.</p>` +
     `<h3 class="subsecao">Combustível</h3>` +
     (principal
@@ -436,7 +436,7 @@ function secaoAnos(c: Ctx): string {
   const anoRef = Number(c.meta.mes.slice(0, 4));
   const idade = resumirIdadeFrota(fab, anoRef);
   return (
-    `<section class="secao"><h2>Ano e potência</h2>` +
+    `<section class="secao"><h2 class="mun-titulo-interno">Ano e potência</h2>` +
     `<p class="nota">Distribuição por ano de fabricação e ano do modelo.</p>` +
     `<p>O ano do modelo é o ano que o fabricante atribui ao veículo e costuma ser igual ou um ano depois do ano de fabricação. ` +
     `Aqui, o ano de fabricação mais comum é <strong>${rf.anoMaisComum ?? "–"}</strong> e o ano do modelo mais comum é <strong>${rm.anoMaisComum ?? "–"}</strong>. ` +

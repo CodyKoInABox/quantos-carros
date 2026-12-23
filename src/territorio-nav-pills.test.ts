@@ -1,0 +1,193 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { REGIOES } from "./regiao-estado-base";
+import {
+  htmlNavPillsEstado,
+  htmlNavPillsRegiao,
+  htmlNavPillsTerritorio,
+} from "./territorio-nav-pills";
+
+const NOMES_UF: Record<string, string> = {
+  AC: "Acre",
+  AL: "Alagoas",
+  AM: "Amazonas",
+  AP: "Amapá",
+  BA: "Bahia",
+  CE: "Ceará",
+  DF: "Distrito Federal",
+  ES: "Espírito Santo",
+  GO: "Goiás",
+  MA: "Maranhão",
+  MG: "Minas Gerais",
+  MS: "Mato Grosso do Sul",
+  MT: "Mato Grosso",
+  PA: "Pará",
+  PB: "Paraíba",
+  PE: "Pernambuco",
+  PI: "Piauí",
+  PR: "Paraná",
+  RJ: "Rio de Janeiro",
+  RN: "Rio Grande do Norte",
+  RO: "Rondônia",
+  RR: "Roraima",
+  RS: "Rio Grande do Sul",
+  SC: "Santa Catarina",
+  SE: "Sergipe",
+  SP: "São Paulo",
+  TO: "Tocantins",
+};
+
+describe("htmlNavPillsRegiao", () => {
+  it("lista exatamente as 5 Grandes Regiões com links corretos", () => {
+    const html = htmlNavPillsRegiao("sudeste");
+    expect(html).toContain('aria-label="Outras regiões do Brasil"');
+    expect(html).toMatch(/<nav class="lug-pilulas lug-nav-pills"/);
+
+    const nomes = REGIOES.map((r) => r.nome);
+    expect(nomes).toEqual([
+      "Norte",
+      "Nordeste",
+      "Sudeste",
+      "Sul",
+      "Centro-Oeste",
+    ]);
+    expect(REGIOES).toHaveLength(5);
+
+    for (const r of REGIOES) {
+      expect(html).toContain(`href="#/regiao/${r.slug}"`);
+      expect(html).toContain(`>${r.nome}</a>`);
+    }
+
+    const matches = html.match(/href="#\/regiao\//g) ?? [];
+    expect(matches).toHaveLength(5);
+  });
+
+  it('marca a região atual com aria-current="page" e classe atual', () => {
+    const html = htmlNavPillsRegiao("nordeste");
+    expect(html).toContain(
+      'href="#/regiao/nordeste" aria-current="page">Nordeste</a>',
+    );
+    expect(html).toContain('class="lug-pilula atual"');
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).not.toContain('href="#/regiao/sul" aria-current');
+  });
+
+  it("não inclui pills de estados (sem duplicar a faixa de UF)", () => {
+    const html = htmlNavPillsRegiao("sul");
+    expect(html).not.toContain("#/estado/");
+    expect(html).not.toContain("Estados da região");
+  });
+
+  it("normaliza slug em maiúsculas", () => {
+    const html = htmlNavPillsRegiao("CENTRO-OESTE");
+    expect(html).toContain(
+      'href="#/regiao/centro-oeste" aria-current="page">Centro-Oeste</a>',
+    );
+  });
+});
+
+describe("htmlNavPillsEstado", () => {
+  it("todos os estados de cada região somam 27 UFs sem duplicata", () => {
+    const todas = REGIOES.flatMap((r) => r.ufs);
+    expect(todas).toHaveLength(27);
+    expect(new Set(todas).size).toBe(27);
+
+    for (const r of REGIOES) {
+      const html = htmlNavPillsEstado(r.ufs[0]!, NOMES_UF);
+      expect(html).toContain(`aria-label="Estados da região ${r.nome}"`);
+      for (const uf of r.ufs) {
+        expect(html).toContain(`href="#/estado/${uf}"`);
+      }
+      const linksUf = html.match(/href="#\/estado\/[A-Z]{2}"/g) ?? [];
+      expect(linksUf).toHaveLength(r.ufs.length);
+      expect(new Set(linksUf).size).toBe(r.ufs.length);
+    }
+  });
+
+  it("Sudeste: link discreto da região + pills ES, MG, RJ, SP", () => {
+    const html = htmlNavPillsEstado("SP", NOMES_UF);
+    expect(html).toContain(
+      '<a class="lug-nav-pills-regiao" href="#/regiao/sudeste">Sudeste</a>',
+    );
+    expect(html).toContain('title="São Paulo"');
+    expect(html).toContain('title="Rio de Janeiro"');
+    expect(html).toContain('title="Minas Gerais"');
+    expect(html).toContain('title="Espírito Santo"');
+
+    for (const uf of ["ES", "MG", "RJ", "SP"]) {
+      expect(html).toContain(`href="#/estado/${uf}"`);
+    }
+    expect(html.indexOf("ES")).toBeLessThan(html.indexOf("MG"));
+    expect(html.indexOf("MG")).toBeLessThan(html.indexOf("RJ"));
+    expect(html.indexOf("RJ")).toBeLessThan(html.indexOf(">SP<"));
+  });
+
+  it('marca o estado atual com aria-current="page"', () => {
+    const html = htmlNavPillsEstado("rj", NOMES_UF);
+    expect(html).toContain(
+      'href="#/estado/RJ" title="Rio de Janeiro" aria-current="page">RJ</a>',
+    );
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).not.toContain('href="#/estado/SP" aria-current');
+  });
+
+  it("não lista as 5 regiões como pills (sem duplicar a faixa de região)", () => {
+    const html = htmlNavPillsEstado("MG", NOMES_UF);
+    expect(html).not.toContain('aria-label="Outras regiões do Brasil"');
+    const regioesComoPills = html.match(/class="lug-pilula[^"]*"[^>]*>Norte</);
+    expect(regioesComoPills).toBeNull();
+    expect(html.match(/href="#\/regiao\//g)).toHaveLength(1);
+  });
+
+  it("UF desconhecida devolve string vazia", () => {
+    expect(htmlNavPillsEstado("XX", NOMES_UF)).toBe("");
+  });
+});
+
+describe("htmlNavPillsTerritorio", () => {
+  it("delega para região ou estado sem misturar as duas faixas", () => {
+    const regiao = htmlNavPillsTerritorio({ tipo: "regiao", chave: "norte" });
+    const estado = htmlNavPillsTerritorio(
+      { tipo: "estado", chave: "AM" },
+      NOMES_UF,
+    );
+    expect(regiao).toBe(htmlNavPillsRegiao("norte"));
+    expect(estado).toBe(htmlNavPillsEstado("AM", NOMES_UF));
+    expect(regiao).not.toContain("#/estado/");
+    expect(estado).not.toContain('aria-label="Outras regiões do Brasil"');
+    expect(estado).not.toContain('class="lug-pilula">Nordeste</a>');
+    expect(estado).toContain('class="lug-nav-pills-regiao"');
+  });
+});
+
+describe("CSS da faixa lug-nav-pills", () => {
+  const css = () =>
+    readFileSync(new URL("./style.css", import.meta.url), "utf8");
+
+  it("scroll horizontal, alvos ≥44px e oculto na impressão", () => {
+    const texto = css();
+    expect(texto).toMatch(
+      /\.lug-nav-pills-rolagem \{[\s\S]*?overflow-x:\s*auto/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-pills \.lug-pilula \{[\s\S]*?min-height:\s*44px/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-pills \.lug-pilula \{[\s\S]*?min-width:\s*44px/,
+    );
+    expect(texto).toMatch(
+      /\.lug-pilulas,\s*\.ev-cabecalho-acoes[\s\S]*?display:\s*none !important/,
+    );
+  });
+
+  it("contraste AA no estado atual (claro/escuro via tokens)", () => {
+    const texto = css();
+    expect(texto).toMatch(
+      /\.lug-pilula\.atual \{[\s\S]*?background:\s*var\(--cor-acento\)/,
+    );
+    expect(texto).toMatch(
+      /\.lug-pilula\.atual \{[\s\S]*?color:\s*var\(--cor-sobre-acento\)/,
+    );
+    expect(texto).toMatch(/\.lug-pilula \{[\s\S]*?color:\s*var\(--cor-link\)/);
+  });
+});

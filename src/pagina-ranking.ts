@@ -17,7 +17,6 @@ import {
 import type { FrotaLugarMM, IndiceMM } from "./mm";
 import { aplicarFotos, chaveModelo } from "./fotos";
 import { anos, pct } from "./municipio-mm";
-import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoRanking } from "./copiar-resumo-paginas";
@@ -35,7 +34,11 @@ import {
   hashRegiao,
 } from "./rotas";
 import { REGIOES } from "./regiao-estado";
-import { abasRanking } from "./ranking-municipios";
+import {
+  htmlMaisAcoesRanking,
+  htmlTopoRanking,
+  ligarMaisAcoesNaPagina,
+} from "./ranking-chrome";
 import {
   hashRankingMM,
   lerEstadoRankingMM,
@@ -375,8 +378,23 @@ export async function renderizarRanking(
   const ativoAntes = container.ownerDocument.activeElement;
   let focoId =
     ativoAntes && container.contains(ativoAntes) ? ativoAntes.id : "";
-  const voltar = `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCartao()} · ${botaoImprimir()}</p>`;
-  container.innerHTML = `${voltar}${renderizarSkeletonPagina({ kpis: 0, linhas: 10 })}`;
+  const maisAcoes = () =>
+    htmlMaisAcoesRanking({
+      idSufixo: "mm",
+      itensHtml:
+        `<a class="rm-mais-acoes-item" href="${esc(HASH_DESTAQUES)}">Destaques e recordes</a>` +
+        botaoCopiarLink() +
+        botaoCopiarResumo() +
+        botaoBaixarCartao() +
+        botaoImprimir(),
+    });
+  const chromeTopo = (titulo: string, sub?: string) =>
+    htmlTopoRanking({
+      titulo,
+      subtitulo: sub,
+      maisAcoesHtml: maisAcoes(),
+    });
+  container.innerHTML = `${chromeTopo("Rankings")}${renderizarSkeletonPagina({ kpis: 0, linhas: 10 })}`;
   // Visão geral / carregamento: sem cartão até a tabela explorável montar.
   limparCacheCartaoRanking();
   try {
@@ -384,7 +402,7 @@ export async function renderizarRanking(
     const sigla = uf?.toUpperCase() ?? null;
     if (sigla && !dados.meta.ufs[sigla]) {
       limparCacheCartaoRanking();
-      container.innerHTML = `${voltar}<h2>Estado não encontrado</h2>`;
+      container.innerHTML = `${chromeTopo("Estado não encontrado")}`;
       return;
     }
     const lugar = sigla ? await carregarUfMM(indice, sigla) : null;
@@ -459,28 +477,35 @@ export async function renderizarRanking(
       const ativo = container.ownerDocument.activeElement;
       if (ativo && container.contains(ativo)) focoId = ativo.id;
       const kpis = kpisCatalogoMM(c.indice, { comModelo: comModeloHero });
-      container.innerHTML =
-        voltar +
-        abasRanking("marcas", c.uf) +
-        `<header class="municipio-cabecalho mun-hero cat-mm-hero">` +
-        `<h2 class="municipio-titulo">Catálogo de Marcas e Modelos – ${esc(nomeLugar(c))}</h2>` +
-        `<p class="municipio-sub mun-hero-meta">RENAVAM, ${esc(formatarMes(indice.mes))} · veículos com município informado` +
+      const tituloExplorar =
+        estadoMM.tipo === "marcas"
+          ? `Ranking de marcas – ${esc(nomeLugar(c))}`
+          : estadoMM.tipo === "modelos"
+            ? `Ranking de modelos – ${esc(nomeLugar(c))}`
+            : `Catálogo de Marcas e Modelos – ${esc(nomeLugar(c))}`;
+      const subMeta =
+        `RENAVAM, ${esc(formatarMes(indice.mes))} · veículos com município informado` +
         (c.uf
           ? ` · <a href="${esc(hashEstado(c.uf))}">Página de ${esc(c.dados.meta.ufs[c.uf] ?? c.uf)}</a>`
-          : "") +
-        `</p>` +
-        htmlKpisCatalogoMM(kpis) +
-        htmlAcoesRapidasCatalogoMM() +
-        htmlAcoesRapidasRankingResumo(c.uf) +
-        `</header>` +
-        (c.uf ? "" : linksRegioes()) +
-        seletor(c) +
-        secaoResumo(c) +
+          : "");
+      // Ao explorar Marcas/Modelos: chrome enxuto + tabela (sem parede de KPIs).
+      container.innerHTML =
+        chromeTopo(tituloExplorar, subMeta) +
+        (explorando
+          ? ""
+          : `<div class="cat-mm-hero rm-catalogo-resumo">` +
+            htmlKpisCatalogoMM(kpis) +
+            htmlAcoesRapidasCatalogoMM() +
+            htmlAcoesRapidasRankingResumo(c.uf) +
+            `</div>` +
+            (c.uf ? "" : linksRegioes()) +
+            seletor(c) +
+            secaoResumo(c)) +
         `<div id="rmm-encaixe"></div>` +
         (explorando
           ? ""
           : secaoTop(c, "marca", 20) + secaoTop(c, "modelo", 30)) +
-        secaoPorEstado(c) +
+        (explorando ? "" : secaoPorEstado(c)) +
         `<p class="nota">"vs. Brasil" compara a participação no estado com a participação no país. Fonte: <a href="${esc(indice.fonte.pagina)}" rel="noopener">RENAVAM – SENATRAN</a>.</p>`;
       // Desliga até a vista explorável sincronizar o cache (ou ficar na visão geral).
       for (const botao of container.querySelectorAll<HTMLButtonElement>(
@@ -488,6 +513,7 @@ export async function renderizarRanking(
       )) {
         botao.disabled = true;
       }
+      ligarMaisAcoesNaPagina(container);
       ligar(container, c, render);
       if (focoId)
         container
@@ -513,7 +539,7 @@ export async function renderizarRanking(
       mostrarErroRede(
         container,
         () => void renderizarRanking(container, dados, uf),
-        { prefixoHtml: voltar },
+        { prefixoHtml: chromeTopo("Rankings") },
       );
   }
 }

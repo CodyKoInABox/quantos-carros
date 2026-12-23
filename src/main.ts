@@ -77,6 +77,7 @@ import { acionarCopiarResumo } from "./copiar-resumo";
 import { acionarBaixarCsv } from "./csv";
 import { acionarBaixarCartao } from "./cartao-resumo-botao";
 import { ligarBotoesFavorito } from "./favoritos";
+import { ligarBadgeFavoritosNav } from "./nav-favoritos-badge";
 import {
   ligarCartaoMapaMobile,
   metricasDoCartao,
@@ -84,6 +85,7 @@ import {
   viewportCartaoMapaMobile,
   type ControleCartaoMapaMobile,
 } from "./cartao-mapa-mobile";
+import { valoresPorTipoDeLinha } from "./composicao-frota";
 import { ligarBotoesImprimir } from "./imprimir";
 import {
   canonicalizarBuscaMapa,
@@ -92,11 +94,21 @@ import {
 } from "./estado-url-mapa";
 import { guardarBuscaMapa } from "./memoria-mapa";
 import { TITULO_MAPA, tituloPagina } from "./titulos";
-import { aplicarCompetenciaDataset, atualizarMetaPorRota } from "./seo-meta";
+import {
+  aplicarCompetenciaDataset,
+  atualizarMetaPorRota,
+  metaPorRota,
+} from "./seo-meta";
 import { alternarTema, iniciarTema } from "./tema";
 import { ligarVoltarTopo } from "./voltar-topo";
+import { ligarOfflineBanner } from "./offline-banner";
 import { ligarPularConteudo } from "./pular-conteudo";
+import {
+  anunciarTituloRota,
+  garantirRegiaoAnuncioRota,
+} from "./acessibilidade-rota";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
+import { ligarNavExplorar } from "./nav-explorar";
 import {
   atualizarNavMobileInferior,
   paginaNavMobileAtiva,
@@ -438,7 +450,9 @@ function montarControles(
 
 iniciarTema();
 ligarPularConteudo();
+garantirRegiaoAnuncioRota(document);
 ligarVoltarTopo();
+ligarOfflineBanner();
 
 async function iniciar(): Promise<void> {
   const overlayMapa = ligarMapaCarregando(el("carregando"));
@@ -602,6 +616,16 @@ async function iniciar(): Promise<void> {
         frotaTotal,
         crescimento,
       });
+      // Mini barra de composição: só na seleção (clique/busca), nunca no hover.
+      const linhaFrota = dados.frota.municipios[codigo];
+      const iTotal = dados.frota.colunas.indexOf("TOTAL");
+      const totalComposicao =
+        linhaFrota && iTotal >= 0 && typeof linhaFrota[iTotal] === "number"
+          ? linhaFrota[iTotal]!
+          : frotaTotal;
+      const valoresComposicao = linhaFrota
+        ? valoresPorTipoDeLinha(dados.frota.colunas, linhaFrota)
+        : undefined;
       return {
         codigo,
         nome: m.nome,
@@ -611,6 +635,8 @@ async function iniciar(): Promise<void> {
         populacao: m.populacao,
         principal,
         complementares,
+        valoresComposicao,
+        totalComposicao,
       };
     };
 
@@ -1685,9 +1711,34 @@ async function iniciar(): Promise<void> {
     else sincronizarFocoUI();
 
     if (deveMostrarOnboarding(buscaNaChegada)) {
-      void import("./onboarding-mapa-ui").then((m) => {
-        m.montarOnboardingMapa({
+      void Promise.all([
+        import("./onboarding-mapa-ui"),
+        import("./regiao-estado"),
+        import("./brasil-retrato"),
+      ]).then(([ui, lugar, retrato]) => {
+        const br = lugar.agregarLugar(dados, null);
+        const autos = lugar.coluna(dados.frota, br, "AUTOMOVEL");
+        const motos = retrato.COLUNAS_MOTOS_RETRATO.reduce(
+          (s, c) => s + lugar.coluna(dados.frota, br, c),
+          0,
+        );
+        const autosPorMil =
+          br.populacao > 0 ? (autos / br.populacao) * 1000 : null;
+        const frotaHero =
+          br.total > 0 ? br.total : (dados.meta.senatran.total_nacional ?? 0);
+        ui.montarOnboardingMapa({
           raiz: onboardingMapaEl,
+          dados: {
+            frotaTotal: formatarInteiro(frotaHero),
+            kpis: [
+              { rotulo: "Automóveis", valor: formatarInteiro(autos) },
+              { rotulo: "Motos", valor: formatarInteiro(motos) },
+              {
+                rotulo: "Autos / 1.000 hab.",
+                valor: autosPorMil !== null ? formatarPorMil(autosPorMil) : "—",
+              },
+            ],
+          },
           abrirBusca: () => {
             const botao = document.querySelector<HTMLElement>(
               "[data-busca-global]",
@@ -1698,6 +1749,12 @@ async function iniciar(): Promise<void> {
             }
             const campo = document.getElementById("busca");
             if (campo instanceof HTMLElement) campo.focus();
+          },
+          abrirMinhaCidade: () => {
+            const botao = document.getElementById("minha-cidade");
+            if (botao instanceof HTMLButtonElement && !botao.disabled) {
+              botao.click();
+            }
           },
         });
       });
@@ -1859,6 +1916,14 @@ async function iniciar(): Promise<void> {
     };
     let rotaMapaAnterior = rotaEhMapa();
 
+    const navExplorarBotao = document.getElementById("nav-explorar-botao");
+    const navExplorarMenu = document.getElementById("nav-explorar-menu");
+    if (navExplorarBotao && navExplorarMenu) {
+      ligarNavExplorar({
+        botao: navExplorarBotao,
+        menu: navExplorarMenu,
+      });
+    }
     const navTopo = document.querySelector(".nav-topo");
     const navMobileInferior = document.querySelector(".nav-mobile-inferior");
     // Prefetch sob demanda: hover/foco/toque nos links do nav e no botão Ctrl+K.
@@ -1888,6 +1953,8 @@ async function iniciar(): Promise<void> {
         // Depois da troca, o elemento focado pode ter sumido (link da página
         // anterior) ou continuar no cabeçalho; leva o foco ao conteúdo novo.
         conteudoPrincipal.focus({ preventScroll: true });
+        // Leitores de tela: anuncia o título da nova página (sem ruído visual).
+        anunciarTituloRota(metaPorRota(rota).titulo);
       }
       chavePaginaAnterior = chavePagina;
       // Metadados SEO (description / Open Graph) alinhados à rota ativa.
@@ -2058,6 +2125,7 @@ async function iniciar(): Promise<void> {
     ligarCopiarLink();
     ligarBotoesImprimir();
     ligarBotoesFavorito();
+    ligarBadgeFavoritosNav();
     document.addEventListener("click", (ev) => {
       const botao = (ev.target as Element | null)?.closest?.<HTMLButtonElement>(
         "[data-baixar-csv]",

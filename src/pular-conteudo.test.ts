@@ -36,9 +36,6 @@ function alvoFalso(opcoes: {
 }
 
 function docFalso(elementos: {
-  pagina?: ReturnType<typeof alvoFalso> | null;
-  mapa?: ReturnType<typeof alvoFalso> | null;
-  controles?: ReturnType<typeof alvoFalso> | null;
   principal?: ReturnType<typeof alvoFalso> | null;
   link?:
     | (ReturnType<typeof alvoFalso> & {
@@ -51,9 +48,6 @@ function docFalso(elementos: {
     string,
     ReturnType<typeof alvoFalso> | null | undefined
   > = {
-    "#pagina-municipio": elementos.pagina,
-    "#mapa-area": elementos.mapa,
-    ".controles": elementos.controles,
     "#conteudo-principal": elementos.principal,
     [`a.${CLASSE_PULAR_CONTEUDO}`]: elementos.link,
     [`.${CLASSE_PULAR_CONTEUDO}`]: elementos.link,
@@ -66,51 +60,26 @@ function docFalso(elementos: {
 }
 
 describe("resolverAlvoPularConteudo", () => {
-  it("foca a subpágina quando #pagina-municipio está visível", () => {
-    const pagina = alvoFalso({ id: "pagina-municipio", hidden: false });
-    const mapa = alvoFalso({ id: "mapa-area", hidden: true });
-    const doc = docFalso({ pagina, mapa });
-    expect(resolverAlvoPularConteudo(doc)).toBe(pagina);
-  });
-
-  it("foca a área do mapa quando a subpágina está oculta", () => {
-    const pagina = alvoFalso({ id: "pagina-municipio", hidden: true });
-    const mapa = alvoFalso({ id: "mapa-area", hidden: false });
-    const doc = docFalso({ pagina, mapa });
-    expect(resolverAlvoPularConteudo(doc)).toBe(mapa);
-  });
-
-  it("usa .controles se o mapa não estiver disponível", () => {
-    const controles = alvoFalso({ classe: "controles", hidden: false });
-    const doc = docFalso({
-      pagina: alvoFalso({ hidden: true }),
-      mapa: null,
-      controles,
-    });
-    expect(resolverAlvoPularConteudo(doc)).toBe(controles);
-  });
-
-  it("cai em #conteudo-principal como fallback", () => {
+  it("sempre resolve para #conteudo-principal", () => {
     const principal = alvoFalso({
       id: "conteudo-principal",
       tabindex: "-1",
     });
-    const doc = docFalso({
-      pagina: null,
-      mapa: null,
-      controles: null,
-      principal,
-    });
+    const doc = docFalso({ principal });
     expect(resolverAlvoPularConteudo(doc)).toBe(principal);
+  });
+
+  it("devolve null se o main não existir", () => {
+    expect(resolverAlvoPularConteudo(docFalso({ principal: null }))).toBeNull();
   });
 });
 
 describe("focarAlvoPularConteudo", () => {
-  it("garante tabindex=-1 e chama focus()", () => {
-    const alvo = alvoFalso({ id: "mapa-area" });
+  it("garante tabindex=-1 e chama focus({ preventScroll: true })", () => {
+    const alvo = alvoFalso({ id: "conteudo-principal" });
     focarAlvoPularConteudo(alvo);
     expect(alvo.getAttribute("tabindex")).toBe("-1");
-    expect(alvo.focus).toHaveBeenCalledOnce();
+    expect(alvo.focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 
   it("não sobrescreve tabindex=-1 já presente", () => {
@@ -118,14 +87,17 @@ describe("focarAlvoPularConteudo", () => {
     const set = vi.spyOn(alvo, "setAttribute");
     focarAlvoPularConteudo(alvo);
     expect(set).not.toHaveBeenCalled();
-    expect(alvo.focus).toHaveBeenCalledOnce();
+    expect(alvo.focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 });
 
 describe("aoClicarPularConteudo", () => {
-  it("chama preventDefault e não depende de location.hash", () => {
-    const pagina = alvoFalso({ id: "pagina-municipio", hidden: false });
-    const doc = docFalso({ pagina });
+  it("chama preventDefault e foca #conteudo-principal sem mudar o hash", () => {
+    const principal = alvoFalso({
+      id: "conteudo-principal",
+      tabindex: "-1",
+    });
+    const doc = docFalso({ principal });
     const preventDefault = vi.fn();
     const hashAntes = "#/brasil";
     const location = { hash: hashAntes };
@@ -133,21 +105,7 @@ describe("aoClicarPularConteudo", () => {
     aoClicarPularConteudo({ preventDefault }, doc);
     expect(preventDefault).toHaveBeenCalledOnce();
     expect(location.hash).toBe(hashAntes);
-    expect(pagina.focus).toHaveBeenCalledOnce();
-    expect(pagina.getAttribute("tabindex")).toBe("-1");
-  });
-
-  it("no mapa foca #mapa-area com tabindex=-1", () => {
-    const mapa = alvoFalso({ id: "mapa-area", hidden: false });
-    const doc = docFalso({
-      pagina: alvoFalso({ hidden: true }),
-      mapa,
-    });
-    const preventDefault = vi.fn();
-    aoClicarPularConteudo({ preventDefault }, doc);
-    expect(preventDefault).toHaveBeenCalledOnce();
-    expect(mapa.focus).toHaveBeenCalledOnce();
-    expect(mapa.getAttribute("tabindex")).toBe("-1");
+    expect(principal.focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 });
 
@@ -162,8 +120,11 @@ describe("ligarPularConteudo", () => {
         ouvintes.delete(fn);
       }),
     });
-    const pagina = alvoFalso({ id: "pagina-municipio", hidden: false });
-    const doc = docFalso({ link, pagina });
+    const principal = alvoFalso({
+      id: "conteudo-principal",
+      tabindex: "-1",
+    });
+    const doc = docFalso({ link, principal });
     const limpar = ligarPularConteudo(doc as never);
     expect(link.addEventListener).toHaveBeenCalledWith(
       "click",
@@ -175,7 +136,7 @@ describe("ligarPularConteudo", () => {
       fn({ preventDefault } as unknown as Event);
     }
     expect(preventDefault).toHaveBeenCalledOnce();
-    expect(pagina.focus).toHaveBeenCalledOnce();
+    expect(principal.focus).toHaveBeenCalledWith({ preventScroll: true });
 
     limpar();
     expect(link.removeEventListener).toHaveBeenCalled();
@@ -192,7 +153,7 @@ describe("pular-conteudo no HTML e CSS", () => {
   it("está presente como primeiro elemento focável no body", () => {
     const html = readFileSync(join(raiz, "index.html"), "utf8");
     const corpo = html.split("<body>")[1] ?? "";
-    const primeiroFocavel = corpo.trimStart().slice(0, 200);
+    const primeiroFocavel = corpo.trimStart().slice(0, 220);
     expect(primeiroFocavel).toMatch(
       new RegExp(
         `<a\\s+class="${CLASSE_PULAR_CONTEUDO}"\\s+href="${HREF_PULAR_CONTEUDO}"`,
@@ -202,12 +163,12 @@ describe("pular-conteudo no HTML e CSS", () => {
     expect(html).toMatch(/<main\s+id="conteudo-principal"\s+tabindex="-1">/);
   });
 
-  it("estilos: oculto por padrão, visível no foco, print e z-index", () => {
+  it("estilos: oculto por padrão, visível no :focus-visible, print e z-index", () => {
     const css = readFileSync(join(raiz, "src/style.css"), "utf8");
     expect(css).toMatch(/\.pular-conteudo\s*\{[^}]*clip-path:\s*inset\(50%\)/s);
     expect(css).not.toMatch(/\.pular-conteudo\s*\{[^}]*display:\s*none/s);
     expect(css).toMatch(
-      /\.pular-conteudo:(?:focus|focus-visible)\s*\{[^}]*clip-path:\s*none/s,
+      /\.pular-conteudo:focus-visible\s*\{[^}]*clip-path:\s*none/s,
     );
     expect(css).toMatch(/\.pular-conteudo\s*\{[^}]*z-index:\s*\d{3,}/s);
     expect(css).toMatch(/\.pular-conteudo\s*\{[^}]*border-radius:/s);

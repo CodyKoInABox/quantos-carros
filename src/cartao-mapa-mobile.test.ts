@@ -15,7 +15,12 @@ import {
   viewportCartaoMapaMobile,
   type DadosCartaoMapaMobile,
 } from "./cartao-mapa-mobile";
-import { CHAVE_FAVORITOS, limparFavoritos } from "./favoritos";
+import {
+  atualizarBotoesFavorito,
+  CHAVE_FAVORITOS,
+  limparFavoritos,
+  rotuloAcessivelFavorito,
+} from "./favoritos";
 
 const SP = "3550308";
 const CURITIBA = "4106902";
@@ -179,15 +184,107 @@ describe("htmlCartaoMapaMobile", () => {
     expect(h).toContain("8.987.654");
     expect(h).toContain("Por 1.000 hab.");
     expect(h).toContain('href="#/municipio/3550308-sao-paulo"');
-    expect(h).toContain("Ver ficha completa");
+    expect(h).toContain("Ver ficha completa →");
     expect(h).toContain("Pesquisar na cidade");
     expect(h).toContain("Comparar");
+    expect(h).toContain('class="info-mais"');
+    expect(h).toContain("Mais opções");
     expect(h).toContain("#/pesquisa?local=");
     expect(h).toContain("#/comparar?cidades=3550308");
     expect(h).toContain('data-favorito="3550308"');
     expect(h).toContain("Favoritar");
+    expect(h).toContain('aria-label="Favoritar São Paulo (SP)"');
+    expect(h).toContain('aria-pressed="false"');
+    expect(h).toContain('class="sr-only"');
+    expect(h).toContain("info-favorito");
     expect(h).toContain('class="info-fechar"');
     expect(h).toContain('aria-label="Fechar prévia do município"');
+  });
+
+  it("inclui mini barra de composição quando há frota", () => {
+    const h = htmlCartaoMapaMobile(
+      dadosBase({
+        valoresComposicao: {
+          AUTOMOVEL: 564,
+          MOTOCICLETA: 231,
+          CAMINHONETE: 100,
+          CAMINHAO: 55,
+          REBOQUE: 50,
+        },
+        totalComposicao: 1000,
+      }),
+    );
+    expect(h).toContain("info-composicao");
+    expect(h).toContain("composicao-frota--mapa");
+    expect(h).toContain("Automóveis");
+    expect(h).toContain("Motos");
+    expect(h).toContain("Pesados/Outros");
+    expect(h).toContain("56,4%");
+    expect(h).toContain("composicao-seg--pesados");
+  });
+
+  it("omite composição sem total e sincroniza aria-pressed do favorito", () => {
+    expect(
+      htmlCartaoMapaMobile(
+        dadosBase({ valoresComposicao: { AUTOMOVEL: 10 }, totalComposicao: 0 }),
+      ),
+    ).not.toContain("info-composicao");
+
+    const h = htmlCartaoMapaMobile(dadosBase());
+    expect(h).toContain(`data-favorito="${SP}"`);
+    expect(h).toContain('data-favorito-nome="São Paulo"');
+    expect(h).toContain('data-favorito-uf="SP"');
+
+    const attrs = new Map<string, string>([
+      ["data-favorito", SP],
+      ["data-favorito-id", `municipio:${SP}`],
+      ["data-favorito-nome", "São Paulo"],
+      ["data-favorito-uf", "SP"],
+      ["aria-pressed", "false"],
+      ["aria-label", rotuloAcessivelFavorito(false, "São Paulo", "SP")],
+      ["title", rotuloAcessivelFavorito(false, "São Paulo", "SP")],
+    ]);
+    const span = { textContent: "Favoritar" };
+    const icone = {
+      outerHTML: "",
+      className: "favorito-icone",
+    };
+    const botao = {
+      getAttribute(n: string) {
+        return attrs.get(n) ?? null;
+      },
+      setAttribute(n: string, v: string) {
+        attrs.set(n, v);
+      },
+      querySelector(sel: string) {
+        if (sel === "span") return span;
+        if (sel === ".favorito-icone") return icone;
+        return null;
+      },
+      insertAdjacentHTML() {
+        /* no-op */
+      },
+    };
+    const raiz = {
+      querySelectorAll(sel: string) {
+        if (sel === "[data-favorito]" || sel === "[data-favorito-id]") {
+          return [botao] as unknown as NodeListOf<Element>;
+        }
+        return [] as unknown as NodeListOf<Element>;
+      },
+    } as unknown as ParentNode;
+
+    atualizarBotoesFavorito(SP, true, raiz);
+    expect(botao.getAttribute("aria-pressed")).toBe("true");
+    expect(botao.getAttribute("aria-label")).toBe(
+      "Remover São Paulo (SP) das favoritas",
+    );
+    expect(span.textContent).toBe("Favorita");
+
+    atualizarBotoesFavorito(SP, false, raiz);
+    expect(botao.getAttribute("aria-pressed")).toBe("false");
+    expect(botao.getAttribute("aria-label")).toBe("Favoritar São Paulo (SP)");
+    expect(span.textContent).toBe("Favoritar");
   });
 
   it("escapa HTML no nome e rejeita código inválido", () => {

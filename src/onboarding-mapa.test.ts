@@ -218,15 +218,29 @@ class ElFalso {
 }
 
 describe("UI do onboarding e do resumo", () => {
-  it("html do banner traz texto e as três ações em português", () => {
+  it("html do banner traz texto curto e atalhos limpos", () => {
     const html = htmlOnboardingMapa();
     expect(html).toContain(TEXTO_BOAS_VINDAS);
-    expect(html).toContain("Buscar cidade");
     expect(html).toContain("Pesquisa avançada");
-    expect(html).toContain("Carros exclusivos");
     expect(html).toContain('href="#/pesquisa"');
-    expect(html).toContain('href="#/exclusivos"');
     expect(html).toContain('data-onboarding-acao="fechar"');
+    expect(html).not.toContain("Carros exclusivos");
+  });
+
+  it("html com KPIs mostra frota heroica e atalho Minha cidade", () => {
+    const html = htmlOnboardingMapa({
+      frotaTotal: "133,8 mi",
+      kpis: [
+        { rotulo: "Automóveis", valor: "60 mi" },
+        { rotulo: "Motos", valor: "30 mi" },
+        { rotulo: "Carros/hab.", valor: "0,30" },
+      ],
+    });
+    expect(html).toContain("Frota do Brasil");
+    expect(html).toContain("133,8 mi");
+    expect(html).toContain("Automóveis");
+    expect(html).toContain("Minha cidade");
+    expect(html).toContain('data-onboarding-acao="minha-cidade"');
   });
 
   it("montarOnboardingMapa dispensa ao fechar e aciona a busca", () => {
@@ -241,7 +255,7 @@ describe("UI do onboarding e do resumo", () => {
       armazem: a,
     });
     expect(raiz.hidden).toBe(false);
-    expect(raiz.innerHTML).toContain("SENATRAN");
+    expect(raiz.innerHTML).toContain(TEXTO_BOAS_VINDAS);
     expect(raiz.attrs.get("role")).toBe("region");
 
     raiz.clicar("busca");

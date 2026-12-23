@@ -73,9 +73,14 @@ import {
   botaoLimparFiltroRanking,
   htmlCabecalhoLinhaRankingMM,
   htmlCelulaQtdRankingMM,
-  htmlChipsFiltroCatalogoMM,
   maxQtdRankingMM,
 } from "./ranking-mm-ux";
+import { htmlPodioMM, selecionarPodioMM } from "./mm-podio";
+import {
+  abasRanking,
+  htmlBarraRanking,
+  htmlPainelFiltrosRanking,
+} from "./ranking-chrome";
 
 export interface OpcoesVistaMM {
   indice: IndiceMM;
@@ -264,8 +269,20 @@ function botaoOrdemColunaMM(
   );
 }
 
+/** Conta filtros secundários ativos no explorador MM. */
+function contarFiltrosAtivosMM(e: EstadoRankingMM): number {
+  let n = 0;
+  if (e.min !== null && e.min > 0) n++;
+  if (e.exclusivas) n++;
+  if (e.comModelo) n++;
+  if (e.ordenarPor !== "qtd" || e.ordem !== "desc") n++;
+  return n;
+}
+
 export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
   const tipo = e.tipo ?? "";
+  const abaAtiva =
+    tipo === "marcas" || tipo === "modelos" ? tipo : ("resumo" as const);
   const ordens = ORDENS_COLUNAS_MM.map((o) => {
     const bloq = uf && o.detalhes;
     const rotulo =
@@ -288,37 +305,19 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     tipoDe(e) === "marcas" ? "Filtrar marca" : "Filtrar modelo ou marca";
   const placeholderBusca =
     tipoDe(e) === "marcas" ? "Filtrar marca..." : "Filtrar modelo ou marca...";
-  const chipsTipo = htmlChipsFiltroCatalogoMM([
-    {
-      href: hashRankingMM(uf, { ...e, tipo: null }),
-      rotulo: "Visão geral",
-      ativo: tipo === "",
-    },
-    {
-      href: hashRankingMM(uf, { ...e, tipo: "marcas" }),
-      rotulo: "Marcas",
-      ativo: tipo === "marcas",
-    },
-    {
-      href: hashRankingMM(uf, { ...e, tipo: "modelos" }),
-      rotulo: "Modelos",
-      ativo: tipo === "modelos",
-    },
-  ]);
-  return (
-    `<section class="secao rmm" id="rmm"><h3>Explorar o catálogo</h3>` +
+  const ativos = contarFiltrosAtivosMM(e);
+  const corpoFiltros =
     faixaPresets(e, uf) +
-    chipsTipo +
     `<p class="rmm-nota rmm-descoberta">` +
     `<a href="${HASH_EXCLUSIVOS}">Exclusivos</a>` +
     ` · <a href="${HASH_DUELO_MODELOS}">Duelo de Modelos</a>` +
-    ` · <a href="${HASH_PESQUISA}">Pesquisa</a></p>` +
-    `<div class="lista-controles rmm-controles cat-mm-controles">` +
-    `<label>Mostrar <select id="rmm-tipo"><option value=""${tipo === "" ? " selected" : ""}>Visão geral</option><option value="marcas"${tipo === "marcas" ? " selected" : ""}>Marcas</option><option value="modelos"${tipo === "modelos" ? " selected" : ""}>Modelos</option></select></label>` +
+    ` · <a href="${HASH_PESQUISA}">Pesquisa</a>` +
+    ` · <a href="${esc(hashRankingMM(uf, { ...e, tipo: null }))}">Visão geral</a></p>` +
+    `<div class="lista-controles rmm-controles cat-mm-controles rm-filtros-grade">` +
+    // Select oculto mantém wiring de `#rmm-tipo` (atalhos / testes).
+    `<label class="sr-only">Mostrar <select id="rmm-tipo"><option value=""${tipo === "" ? " selected" : ""}>Visão geral</option><option value="marcas"${tipo === "marcas" ? " selected" : ""}>Marcas</option><option value="modelos"${tipo === "modelos" ? " selected" : ""}>Modelos</option></select></label>` +
     `<label>Ordenar por <select id="rmm-ordem" aria-label="Ordenar por"${e.tipo === null ? " disabled" : ""}>${ordens}</select></label>` +
     `<label>Frota mínima <select id="rmm-min"${e.tipo === null ? " disabled" : ""}>${minOpcoes}</select></label>` +
-    `<label class="sr-only" for="rmm-q">${esc(rotuloBusca)}</label>` +
-    `<input type="search" id="rmm-q" class="rmm-busca" value="${esc(e.q)}" placeholder="${esc(placeholderBusca)}" aria-label="${esc(rotuloBusca)}" autocomplete="off"${e.tipo === null ? " disabled" : ""} />` +
     `<label>Exclusivas <select id="rmm-exclusivas"${e.tipo === null ? " disabled" : ""}>` +
     `<option value=""${e.exclusivas === false ? " selected" : ""}>Todas</option>` +
     `<option value="carros"${e.exclusivas === "carros" ? " selected" : ""}>Só carros exclusivos</option>` +
@@ -328,10 +327,25 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     (e.comModelo ? " checked" : "") +
     (e.tipo !== "modelos" ? " disabled" : "") +
     ` /> Ignorar &quot;Sem modelo informado&quot;</label>` +
-    `</div>` +
+    `</div>`;
+  const busca =
+    `<label class="sr-only" for="rmm-q">${esc(rotuloBusca)}</label>` +
+    `<input type="search" id="rmm-q" class="rmm-busca rf-busca" value="${esc(e.q)}" placeholder="${esc(placeholderBusca)}" aria-label="${esc(rotuloBusca)}" autocomplete="off"${e.tipo === null ? " disabled" : ""} />`;
+  return (
+    `<section class="secao rmm" id="rmm">` +
+    htmlBarraRanking({
+      abasHtml: abasRanking(abaAtiva, uf),
+      buscaHtml: busca,
+      filtrosHtml: htmlPainelFiltrosRanking({
+        ativos,
+        corpo: corpoFiltros,
+        aberto: ativos > 0,
+        idSufixo: "mm",
+      }),
+    }) +
     (uf
       ? `<p class="nota rmm-nota">No ranking de um estado só dá para ordenar por quantidade ou nome: os arquivos por estado não trazem idade, importados nem municípios por marca/modelo. Escolha <a href="${esc(hashRankingMM(null, e))}">Brasil</a> para as outras colunas.</p>`
-      : `<p class="nota rmm-nota">Idade média, % de importados e nº de municípios são do Brasil e só são baixados quando você escolhe uma dessas colunas. Nas ordens por idade ou importados, a frota mínima automática é ≥ ${formatarInteiro(10000)} veículos, para não destacar casos isolados.</p>`) +
+      : `<p class="nota rmm-nota rm-nota-ordem">Idade média, % de importados e nº de municípios são do Brasil e só são baixados quando você escolhe uma dessas colunas. Nas ordens por idade ou importados, a frota mínima automática é ≥ ${formatarInteiro(10000)} veículos, para não destacar casos isolados.</p>`) +
     `<div class="rmm-corpo" aria-live="polite"></div></section>`
   );
 }
@@ -573,6 +587,14 @@ export function ligarVistaMM(
       botaoAleatorio +
       botaoDuelo +
       `</div>`;
+    // Pódio Top 3: da lista filtrada (adapta com 1–2). Se a busca zerar
+    // o recorte, cai no Top 3 nacional da aba ("Top 3 no Brasil").
+    const podio = selecionarPodioMM(tipo, linhas, o.totalFrota, {
+      nacionais: ranking,
+      comModelo: e.comModelo,
+      preferirNacionalSeVazio: filtrando,
+    });
+    const faixaPodio = podio ? htmlPodioMM(podio) : "";
     const tabela = linhas.length
       ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead>` +
         cabecalhoTabelaMM(tipo, e, comDetalhes) +
@@ -593,7 +615,7 @@ export function ligarVistaMM(
           botaoLimparFiltroRanking("data-rmm-limpar", "Limpar filtro") +
           `</p>`
         : `<p>Nenhum resultado com esses filtros.</p>`;
-    corpo.innerHTML = resumo + faixaResumo + acoes + tabela;
+    corpo.innerHTML = resumo + faixaResumo + faixaPodio + acoes + tabela;
     sincronizarCacheCartao(e, linhas, comDetalhes);
     montarTextoResumoMM = () =>
       resumoTextoRanking({

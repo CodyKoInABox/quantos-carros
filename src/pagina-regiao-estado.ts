@@ -51,6 +51,10 @@ import {
   htmlNavSecoesTerritorio,
   ligarNavSecoesTerritorio,
 } from "./territorio-ux";
+import {
+  htmlNavPillsRegiao,
+  htmlNavPillsTerritorio,
+} from "./territorio-nav-pills";
 import { valoresPorTipoDeLinha } from "./composicao-frota";
 import { renderizarComposicaoTerritorio } from "./territorio-composicao";
 import {
@@ -265,43 +269,6 @@ function linkEstado(uf: string, nome: string): string {
   return `<a href="${esc(hashEstado(uf))}">${esc(nome)}</a>`;
 }
 
-// ---------- navegação ----------
-
-/** Pills de regiões e UFs (navegação lateral entre territórios vizinhos). */
-function pilulasTerritorio(lugar: Lugar, ufs: Record<string, string>): string {
-  const regiao =
-    lugar.tipo === "estado"
-      ? regiaoDaUf(lugar.chave)
-      : regiaoPorSlug(lugar.chave);
-  const pilulasRegioes =
-    `<div class="lug-pilulas" role="navigation" aria-label="Regiões"><span class="lug-pilulas-rotulo">Regiões:</span>` +
-    REGIOES.map(
-      (r) =>
-        `<a class="lug-pilula${lugar.tipo === "regiao" && r.slug === lugar.chave ? " atual" : ""}" href="${esc(hashRegiao(r.slug))}"${
-          lugar.tipo === "regiao" && r.slug === lugar.chave
-            ? ' aria-current="page"'
-            : ""
-        }>${esc(r.nome)}</a>`,
-    ).join("") +
-    `</div>`;
-  const estados = regiao
-    ? `<div class="lug-pilulas" role="navigation" aria-label="Estados da região ${esc(regiao.nome)}"><span class="lug-pilulas-rotulo">${lugar.tipo === "regiao" ? "Estados:" : `Estados do ${esc(regiao.nome)}:`}</span>` +
-      [...regiao.ufs]
-        .sort((a, b) => (ufs[a] ?? a).localeCompare(ufs[b] ?? b, "pt-BR"))
-        .map(
-          (u) =>
-            `<a class="lug-pilula${lugar.tipo === "estado" && u === lugar.chave ? " atual" : ""}" href="${esc(hashEstado(u))}"${
-              lugar.tipo === "estado" && u === lugar.chave
-                ? ' aria-current="page"'
-                : ""
-            } title="${esc(ufs[u] ?? u)}">${esc(u)}</a>`,
-        )
-        .join("") +
-      `</div>`
-    : "";
-  return pilulasRegioes + estados;
-}
-
 // ---------- resumo ----------
 
 interface Contexto {
@@ -362,7 +329,12 @@ function secaoHeroLugar(
     acoes +
     acoesSecundarias +
     htmlNavSecoesTerritorio(lugar.tipo === "estado" ? "estado" : "regiao") +
-    pilulasTerritorio(lugar, dados.meta.ufs) +
+    (lugar.tipo === "estado" || lugar.tipo === "regiao"
+      ? htmlNavPillsTerritorio(
+          { tipo: lugar.tipo, chave: lugar.chave },
+          dados.meta.ufs,
+        )
+      : "") +
     `</header>`
   );
 }
@@ -2752,12 +2724,7 @@ function naoEncontrado(
   container.innerHTML = comCabecalhoImpressao(
     `<p><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()} · ${botaoImprimir()}</p>` +
       `<h2>${esc(oque)} ${oque === "Região" ? "não encontrada" : "não encontrado"}</h2><p>Não há página para "${esc(valor)}".</p>` +
-      `<div class="lug-pilulas" role="navigation" aria-label="Regiões"><span class="lug-pilulas-rotulo">Regiões:</span>` +
-      REGIOES.map(
-        (r) =>
-          `<a class="lug-pilula" href="${esc(hashRegiao(r.slug))}">${esc(r.nome)}</a>`,
-      ).join("") +
-      `</div>`,
+      htmlNavPillsRegiao(""),
     mes,
   );
   document.title = tituloPagina(

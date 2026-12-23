@@ -322,6 +322,20 @@ describe("acoesInfoMapa", () => {
     expect(h).not.toContain("Comparar com");
   });
 
+  it("com nome/UF usa aria-label contextual e soIcone no favoritar", () => {
+    const h = acoesInfoMapa(SP, "#/municipio/3550308-sao-paulo", {
+      armazem: armazem(),
+      nome: "São Paulo",
+      uf: "SP",
+    });
+    expect(h).toContain('aria-label="Favoritar São Paulo (SP)"');
+    expect(h).toContain('aria-pressed="false"');
+    expect(h).toContain("info-favorito");
+    expect(h).toContain('class="sr-only"');
+    expect(h).toContain('data-favorito-nome="São Paulo"');
+    expect(h).toContain('data-favorito-uf="SP"');
+  });
+
   it("opcionalmente inclui Comparar", () => {
     const h = acoesInfoMapa(SP, "#/municipio/3550308-sao-paulo", {
       comparar: "#/comparar?cidades=3550308",

@@ -170,6 +170,10 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain('data-favorito-id="estado:SP"');
     expect(html).toContain("Favoritar");
     expect(html).toContain("data-cartao-imagem");
+    expect(html).toContain("Baixar cartão PNG");
+    expect(html).toContain(
+      'aria-label="Baixar cartão PNG 1200×630 de São Paulo"',
+    );
     vi.unstubAllGlobals();
   });
 
@@ -183,6 +187,10 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain("#/comparar/regioes?itens=sul");
     expect(html).toContain('data-favorito-id="regiao:sul"');
     expect(html).toContain("data-cartao-imagem");
+    expect(html).toContain("Baixar cartão PNG");
+    expect(html).toContain(
+      'aria-label="Baixar cartão PNG 1200×630 da Região Sul"',
+    );
     vi.unstubAllGlobals();
   });
 });

@@ -87,6 +87,10 @@
       name="twitter:image"
       content="https://codykoinabox.github.io/quantos-carros/og-image.png"
     />
+    <meta
+      name="twitter:image:alt"
+      content="Quantos Carros — mapa interativo de veículos registrados por município no Brasil"
+    />
     <title>Quantos Carros – Veículos registrados por município</title>
     <!-- Prefetch scanner: meta e malha TopoJSON no caminho crítico do mapa (base relativa). -->
     <link
@@ -217,34 +221,25 @@
   </head>
   <body>
     <a class="pular-conteudo" href="#conteudo-principal"
-      >Pular para o conteúdo</a
+      >Ir para o conteúdo principal</a
     >
     <header class="cabecalho">
       <div class="cabecalho-marca">
-        <h1>Quantos Carros</h1>
+        <a href="#/" class="cabecalho-marca-link" aria-label="Quantos Carros">
+          <h1>Quantos Carros</h1>
+        </a>
         <p class="subtitulo">Veículos registrados por município</p>
       </div>
-      <div id="busca" class="busca"></div>
-      <nav class="nav-topo" aria-label="Páginas">
-        <a href="#/" data-nav="mapa">Mapa</a>
-        <a href="#/brasil" data-nav="brasil">Brasil</a>
-        <a href="#/ranking" data-nav="ranking">Rankings</a>
-        <a href="#/exclusivos" data-nav="exclusivos">Exclusivos</a>
-        <a href="#/comparar" data-nav="comparar">Comparar</a>
-        <a href="#/pesquisa" data-nav="pesquisa" class="nav-pesquisa"
-          >Pesquisa</a
-        >
-        <a href="#/sobre" data-nav="sobre">Sobre</a>
-      </nav>
-      <p id="mes-referencia" class="mes"></p>
+      <!-- Busca do topo mantida no DOM para atalhos (/); visualmente substituída pela pílula Ctrl+K. -->
+      <div id="busca" class="busca busca--topo-oculta"></div>
       <div class="cabecalho-acoes">
         <button
           type="button"
           id="busca-global-botao"
           class="busca-global-botao"
           data-busca-global
-          aria-label="Buscar"
-          title="Buscar (Ctrl+K)"
+          aria-label="Buscar cidade, marca ou modelo"
+          title="Buscar cidade, marca ou modelo (Ctrl+K)"
           aria-keyshortcuts="Control+K Meta+K"
         >
           <svg
@@ -262,9 +257,62 @@
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
-          <span class="busca-global-botao-texto">Buscar…</span>
+          <span class="busca-global-botao-texto"
+            >Buscar cidade, marca ou modelo…</span
+          >
           <kbd class="busca-global-botao-atalho" aria-hidden="true">Ctrl K</kbd>
         </button>
+        <nav class="nav-topo" aria-label="Páginas">
+          <a href="#/" data-nav="mapa">Mapa</a>
+          <a href="#/pesquisa" data-nav="pesquisa" class="nav-pesquisa"
+            >Pesquisa</a
+          >
+          <a href="#/ranking" data-nav="ranking">Rankings</a>
+          <a href="#/brasil" data-nav="brasil">Brasil</a>
+          <div class="nav-explorar">
+            <button
+              type="button"
+              id="nav-explorar-botao"
+              class="nav-explorar-botao"
+              aria-expanded="false"
+              aria-haspopup="true"
+              aria-controls="nav-explorar-menu"
+            >
+              Explorar
+              <span class="nav-explorar-seta" aria-hidden="true">▾</span>
+            </button>
+            <div
+              id="nav-explorar-menu"
+              class="nav-explorar-menu"
+              role="menu"
+              aria-label="Explorar"
+              hidden
+            >
+              <a href="#/exclusivos" data-nav="exclusivos" role="menuitem"
+                >Exclusivos</a
+              >
+              <a href="#/comparar" data-nav="comparar" role="menuitem"
+                >Comparar</a
+              >
+              <a
+                href="#/favoritos"
+                data-nav="favoritos"
+                data-nav-favoritos
+                class="nav-favoritos"
+                role="menuitem"
+                aria-label="Favoritos"
+                >Favoritos<span
+                  class="nav-favoritos-badge"
+                  data-favoritos-badge
+                  hidden
+                  aria-hidden="true"
+                ></span
+              ></a>
+              <a href="#/sobre" data-nav="sobre" role="menuitem">Sobre</a>
+            </div>
+          </div>
+        </nav>
+        <p id="mes-referencia" class="mes"></p>
         <button
           type="button"
           id="tema-botao"
@@ -303,7 +351,35 @@
       </div>
     </header>
     <div class="mapa-shell-filtros">
-      <div class="barra-mapa-mobile">
+      <!-- Barra flutuante: métrica principal + botão que abre o painel recolhível. -->
+      <div class="barra-mapa-mobile barra-mapa-flutuante">
+        <div
+          class="barra-mapa-principais"
+          role="group"
+          aria-label="Visualização do mapa"
+        >
+          <label class="controle controle--barra">
+            <span class="sr-only">Tipo de veículo</span>
+            <select id="tipo" aria-label="Tipo de veículo"></select>
+          </label>
+          <fieldset class="controle metrica metrica--barra">
+            <legend class="sr-only">Indicador</legend>
+            <label
+              ><input type="radio" name="metrica" value="total" checked />
+              Total</label
+            >
+            <label
+              ><input type="radio" name="metrica" value="por1000" /> Por 1.000
+              hab.</label
+            >
+            <label
+              id="metrica-pct"
+              title="Escolha um tipo de veículo específico para ver a fatia da frota"
+              ><input type="radio" name="metrica" value="pct" disabled /> % da
+              frota</label
+            >
+          </fieldset>
+        </div>
         <button
           type="button"
           id="filtros-mapa-abrir"
@@ -349,29 +425,8 @@
           <div
             class="controles-principais"
             role="group"
-            aria-label="Visualização do mapa"
+            aria-label="Área e período"
           >
-            <label class="controle">
-              <span>Tipo de veículo</span>
-              <select id="tipo"></select>
-            </label>
-            <fieldset class="controle metrica">
-              <legend class="sr-only">Indicador</legend>
-              <label
-                ><input type="radio" name="metrica" value="total" checked />
-                Total</label
-              >
-              <label
-                ><input type="radio" name="metrica" value="por1000" /> Por 1.000
-                hab.</label
-              >
-              <label
-                id="metrica-pct"
-                title="Escolha um tipo de veículo específico para ver a fatia da frota"
-                ><input type="radio" name="metrica" value="pct" disabled /> % da
-                frota</label
-              >
-            </fieldset>
             <label class="controle recorte">
               <span>Área</span>
               <select id="recorte" aria-label="Área do mapa"></select>
@@ -522,14 +577,6 @@
           role="toolbar"
           aria-label="Atalhos de visualização"
         ></div>
-      </dialog>
-    </div>
-    <main id="conteudo-principal" tabindex="-1">
-      <div id="mapa-area">
-        <!-- Resumo contextual do recorte atual + atalho para #/pesquisa (preenchido em main.ts). -->
-        <div id="resumo-mapa" class="resumo-mapa" role="status" hidden></div>
-        <!-- Banner de foco geográfico: rótulo + resumo da frota + atalhos (preenchido em main.ts). -->
-        <div id="foco-mapa" class="foco-mapa" role="status" hidden></div>
         <!-- Zoom rápido por grande região (Brasil + 5 macrorregiões); montado em mapa-zoom-regiao.ts. -->
         <div
           id="mapa-zoom-regiao"
@@ -537,7 +584,15 @@
           role="toolbar"
           aria-label="Zoom rápido por região"
         ></div>
+      </dialog>
+    </div>
+    <main id="conteudo-principal" tabindex="-1">
+      <div id="mapa-area">
+        <!-- Banner de foco geográfico (só quando há recorte); resumo vira overlay no palco. -->
+        <div id="foco-mapa" class="foco-mapa" role="status" hidden></div>
         <div class="mapa-palco">
+          <!-- Resumo contextual do recorte atual + atalho para #/pesquisa (preenchido em main.ts). -->
+          <div id="resumo-mapa" class="resumo-mapa" role="status" hidden></div>
           <!-- Boas-vindas na primeira visita (preenchido em onboarding-mapa.ts). -->
           <div id="onboarding-mapa" class="onboarding-mapa" hidden></div>
           <div
@@ -664,6 +719,37 @@
           />
         </svg>
         <span class="nav-mobile-inferior-rotulo">Exclusivos</span>
+      </a>
+      <a
+        href="#/favoritos"
+        data-nav-mobile="favoritos"
+        data-nav-favoritos
+        class="nav-favoritos"
+        aria-label="Favoritos"
+      >
+        <svg
+          class="nav-mobile-inferior-icone"
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polygon
+            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+          />
+        </svg>
+        <span class="nav-mobile-inferior-rotulo">Favoritos</span>
+        <span
+          class="nav-favoritos-badge"
+          data-favoritos-badge
+          hidden
+          aria-hidden="true"
+        ></span>
       </a>
       <button
         type="button"

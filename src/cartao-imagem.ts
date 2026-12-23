@@ -18,6 +18,8 @@ import {
   regiaoDaUf,
   regiaoPorSlug,
   resumoPorUf,
+  topMunicipios,
+  type AgregadoLugar,
   type Lugar,
 } from "./regiao-estado";
 import { porMilHabitantes } from "./selecao";
@@ -25,6 +27,7 @@ import { mostrarToast } from "./toast";
 
 export {
   TEMPO_FEEDBACK_CARTAO_IMAGEM_MS,
+  TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
   TEXTO_BOTAO_BAIXAR_IMAGEM,
   TEXTO_BOTAO_CARTAO_IMAGEM,
   TEXTO_IMAGEM_BAIXADA,
@@ -126,6 +129,38 @@ export function nomeArquivoCartaoImagem(...partes: string[]): string {
 export function referenciaSenatran(mes: string): string {
   const curto = periodoCurto(formatarMes(mes));
   return curto ? `SENATRAN · ${curto}` : "SENATRAN";
+}
+
+/** Rodapé oficial dos cartões de Estado / Grande Região. */
+export const RODAPE_OFICIAL_TERRITORIO =
+  "Quantos Carros · Dados SENATRAN / IBGE";
+
+/**
+ * Rodapé com mês de referência (ex.: `Quantos Carros · Dados SENATRAN / IBGE · out/2026`).
+ */
+export function referenciaOficialTerritorio(mes: string): string {
+  const curto = periodoCurto(formatarMes(mes));
+  return curto
+    ? `${RODAPE_OFICIAL_TERRITORIO} · ${curto}`
+    : RODAPE_OFICIAL_TERRITORIO;
+}
+
+/** Top N tipos SENATRAN (exceto TOTAL) pelo volume no agregado. */
+export function topCategoriasLugar(
+  dados: Pick<Dados, "frota" | "meta">,
+  agregado: AgregadoLugar,
+  n = 3,
+): { rotulo: string; qtd: number }[] {
+  const idx = (coluna: string) => dados.frota.colunas.indexOf(coluna);
+  return dados.meta.tipos
+    .filter((t) => t.coluna !== "TOTAL")
+    .map((t) => {
+      const i = idx(t.coluna);
+      return { rotulo: t.rotulo, qtd: i >= 0 ? (agregado.colunas[i] ?? 0) : 0 };
+    })
+    .filter((x) => x.qtd > 0)
+    .sort((a, b) => b.qtd - a.qtd || a.rotulo.localeCompare(b.rotulo, "pt-BR"))
+    .slice(0, n);
 }
 
 /**
@@ -548,11 +583,15 @@ export function montarPayloadTerritorio(
   const a = agregarLugar(dados, lugar.tipo === "brasil" ? null : lugar.ufs);
   const taxa = porMil(a.total, a.populacao);
   const brasil = agregarLugar(dados, null);
+  const mes = dados.frota.mes;
+  const topsMun = topMunicipios(a.lista, "total", 3);
+  const topsCat = topCategoriasLugar(dados, a, 3);
 
   let categoria: string;
   let titulo: string;
   let subtitulo: string;
   let partesArquivo: string[];
+  let referencia = referenciaSenatran(mes);
   const metricas: MetricaCartaoImagem[] = [
     { rotulo: "Frota total", valor: formatarInteiro(a.total) },
     {
@@ -560,6 +599,15 @@ export function montarPayloadTerritorio(
       valor: taxa === null ? "–" : formatarPorMil(taxa),
     },
   ];
+
+  const textoTopMun =
+    topsMun.length > 0
+      ? `Top municípios: ${topsMun.map((m) => m.nome).join(" · ")}`
+      : "";
+  const textoTopCat =
+    topsCat.length > 0
+      ? `Tipos: ${topsCat.map((c) => c.rotulo).join(" · ")}`
+      : "";
 
   if (lugar.tipo === "brasil") {
     categoria = "Brasil";
@@ -583,49 +631,80 @@ export function montarPayloadTerritorio(
     categoria = "Estado";
     titulo = `${lugar.nome} · ${lugar.chave}`;
     const reg = regiaoDaUf(lugar.chave);
-    subtitulo = [
-      reg ? `Região ${reg.nome}` : "",
-      `${formatarInteiro(a.municipios)} municípios`,
-      a.populacao > 0 ? `${formatarInteiro(a.populacao)} habitantes` : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    partesArquivo = [lugar.nome, lugar.chave];
-    metricas.push({
-      rotulo: "Municípios",
-      valor: formatarInteiro(a.municipios),
-    });
     const porUf = resumoPorUf(dados);
     const pTotal = posicaoEntre(
       new Map([...porUf].map(([u, r]) => [u, r.total as number | null])),
       lugar.chave,
     );
     if (pTotal) {
+      metricas[1] = {
+        ...metricas[1]!,
+        detalhe: `${formatarInteiro(pTotal.posicao)}º de ${pTotal.de} estados`,
+      };
+    }
+    if (topsMun[0]) {
       metricas.push({
-        rotulo: "Posição no Brasil",
-        valor: `${formatarInteiro(pTotal.posicao)}º`,
-        detalhe: `de ${pTotal.de} estados`,
+        rotulo: "Município líder",
+        valor: topsMun[0].nome,
+        detalhe: formatarInteiro(topsMun[0].total),
       });
     }
+    if (topsCat[0]) {
+      metricas.push({
+        rotulo: "Tipo líder",
+        valor: topsCat[0].rotulo,
+        detalhe: formatarInteiro(topsCat[0].qtd),
+      });
+    } else if (topsMun[1]) {
+      metricas.push({
+        rotulo: "2º município",
+        valor: topsMun[1].nome,
+        detalhe: formatarInteiro(topsMun[1].total),
+      });
+    }
+    subtitulo = [
+      reg ? `Região ${reg.nome}` : "",
+      `${formatarInteiro(a.municipios)} municípios`,
+      a.populacao > 0 ? `${formatarInteiro(a.populacao)} habitantes` : "",
+      textoTopMun || textoTopCat,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    // quantos-carros-sp-2026-10.png
+    partesArquivo = [lugar.chave, mes];
+    referencia = referenciaOficialTerritorio(mes);
   } else {
-    categoria = "Região";
+    categoria = "Grande Região";
     titulo = `Região ${lugar.nome}`;
+    metricas.push({
+      rotulo: "Participação no Brasil",
+      valor: pctSimples(a.total, brasil.total),
+      detalhe: `${lugar.ufs.length} estados`,
+    });
+    if (topsMun[0]) {
+      metricas.push({
+        rotulo: "Município líder",
+        valor: topsMun[0].nome,
+        detalhe: `${topsMun[0].uf} · ${formatarInteiro(topsMun[0].total)}`,
+      });
+    } else if (topsCat[0]) {
+      metricas.push({
+        rotulo: "Tipo líder",
+        valor: topsCat[0].rotulo,
+        detalhe: formatarInteiro(topsCat[0].qtd),
+      });
+    }
     subtitulo = [
       `${lugar.ufs.length} estados`,
       `${formatarInteiro(a.municipios)} municípios`,
       a.populacao > 0 ? `${formatarInteiro(a.populacao)} habitantes` : "",
+      textoTopMun || textoTopCat,
     ]
       .filter(Boolean)
       .join(" · ");
-    partesArquivo = [lugar.nome];
-    metricas.push({
-      rotulo: "Estados",
-      valor: formatarInteiro(lugar.ufs.length),
-    });
-    metricas.push({
-      rotulo: "Participação no Brasil",
-      valor: pctSimples(a.total, brasil.total),
-    });
+    // quantos-carros-regiao-sul-2026-10.png
+    partesArquivo = ["regiao", lugar.chave, mes];
+    referencia = referenciaOficialTerritorio(mes);
   }
 
   return {
@@ -633,7 +712,7 @@ export function montarPayloadTerritorio(
     titulo,
     subtitulo,
     metricas: metricas.slice(0, 4),
-    referencia: referenciaSenatran(dados.frota.mes),
+    referencia,
     tema,
     partesArquivo,
   };

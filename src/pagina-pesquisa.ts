@@ -4,11 +4,9 @@
 
 import { criarIndice, normalizar } from "./busca";
 import { criarBusca } from "./busca-ui";
-import { botaoCopiarLink } from "./copiar-link";
 import { compartilharRota, podeCompartilharNativo } from "./compartilhar";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { criarBotaoFavorito, itemFavoritoPesquisa } from "./favoritos";
-import { baixarCsv } from "./csv";
 import type { Dados } from "./dados";
 import {
   carregarMetaDim,
@@ -52,14 +50,12 @@ import {
   calcularResultadoPesquisa,
   chipsFiltrosAtivos,
   criteriosAtivos,
-  csvResultadoPesquisa,
   dadosGraficoPesquisa,
   hashPesquisa,
   lerAnoParam,
   lerEstadoPesquisa,
   limparFiltrosPesquisa,
   locaisIguais,
-  nomeArquivoCsvPesquisa,
   opcoesDimensao,
   quantidadeCriterios,
   removerChipFiltro,
@@ -80,10 +76,16 @@ import {
   type TotaisUfCartogramaPesquisa,
 } from "./pesquisa";
 import {
-  adicionarPesquisaRecente,
-  lerPesquisaRecentes,
-  limparPesquisaRecentes,
-} from "./pesquisa-recentes";
+  baixarCsvPesquisa,
+  botaoExportarCsvPesquisa,
+  podeExportarCsvPesquisa,
+} from "./pesquisa-csv";
+import {
+  adicionarPesquisaHistorico,
+  lerPesquisaHistorico,
+  limparPesquisaHistorico,
+  removerPesquisaHistorico,
+} from "./pesquisa-historico";
 import {
   gerarSugestoesPesquisa,
   type CtxRotulosSugestao,
@@ -423,12 +425,56 @@ function valorAnoInput(v: number | FaixaAno | null): string {
   return serializarAno(v) ?? "";
 }
 
-function controles(
+/**
+ * Filtros fora da linha essencial (escopo/tipo/marca).
+ * Usado no badge de “Mais filtros” e para abrir o painel automaticamente.
+ */
+function quantidadeFiltrosSecundarios(e: EstadoPesquisa): number {
+  let n = 0;
+  if (e.modelo) n += 1;
+  if (e.comModelo) n += 1;
+  if (e.cor) n += 1;
+  if (e.combustivel) n += 1;
+  if (e.anoFab !== null) n += 1;
+  if (e.anoMod !== null) n += 1;
+  if (e.potencia) n += 1;
+  if (e.especie) n += 1;
+  if (e.eixos) n += 1;
+  if (e.restricao) n += 1;
+  if (e.comparar) n += 1;
+  return n;
+}
+
+function badgeFiltrosSecundarios(n: number): string {
+  if (n <= 0) return "";
+  return (
+    '<span class="pq-mais-badge" aria-hidden="true">' +
+    esc(String(n)) +
+    "</span>" +
+    '<span class="sr-only">, ' +
+    esc(String(n)) +
+    " ativo" +
+    (n === 1 ? "" : "s") +
+    "</span>"
+  );
+}
+
+type CtxControlesPesquisa = {
+  tipos: { coluna: string; rotulo: string }[];
+  marcas: { slug: string; nome: string }[];
+  modelosDaMarca: { slug: string; nome: string }[];
+  opcoesGeo: (atual: LocalPesquisa | null, munExtra: string) => string;
+  munOpt: string;
+  munCmpOpt: string;
+  metaDim: MetaDim | null;
+};
+
+function ctxControles(
   dados: Dados,
   e: EstadoPesquisa,
   metaDim: MetaDim | null,
   indice: IndiceMM | null,
-): string {
+): CtxControlesPesquisa {
   const tipos = ordenarTipos(dados.meta.tipos).filter(
     (t) => t.coluna !== "TOTAL",
   );
@@ -438,7 +484,6 @@ function controles(
   const marcas = (indice?.marcas ?? [])
     .slice()
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-
   const modelosDaMarca = e.marca
     ? (indice?.modelos ?? [])
         .filter((m) => indice!.marcas[m.marca]?.slug === e.marca)
@@ -496,16 +541,69 @@ function controles(
       .join("") +
     munExtra;
 
+  return {
+    tipos,
+    marcas,
+    modelosDaMarca,
+    opcoesGeo,
+    munOpt,
+    munCmpOpt,
+    metaDim,
+  };
+}
+
+/**
+ * Hero de filtros: escopo/tipo/marca (+ modelo) + “Mais filtros” (details).
+ * O painel secundário começa fechado; o badge indica quantos estão ativos.
+ */
+function controles(
+  dados: Dados,
+  e: EstadoPesquisa,
+  metaDim: MetaDim | null,
+  indice: IndiceMM | null,
+): string {
+  const ctx = ctxControles(dados, e, metaDim, indice);
+  const nSec = quantidadeFiltrosSecundarios(e);
   return (
-    '<div class="pq-controles lista-controles">' +
-    '<fieldset class="pq-fieldset"><legend>Onde</legend>' +
-    '<div class="pq-local-linha">' +
-    '<label class="pq-escopo-label">Escopo <select id="pq-escopo" aria-label="Escopo geográfico">' +
+    '<div class="pq-filtros-topo">' +
+    '<div class="pq-essenciais" role="group" aria-label="Filtros principais">' +
+    '<label class="pq-essencial">Onde <select id="pq-escopo" aria-label="Escopo geográfico">' +
     '<option value=""' +
     (e.local.tipo === "brasil" ? " selected" : "") +
     ">Brasil</option>" +
-    opcoesGeo(e.local, munOpt) +
+    ctx.opcoesGeo(e.local, ctx.munOpt) +
     "</select></label>" +
+    '<label class="pq-essencial">Tipo <select id="pq-tipo" aria-label="Tipo de veículo">' +
+    opcoesSelect(
+      ctx.tipos.map((t) => ({ valor: t.coluna, rotulo: t.rotulo })),
+      e.tipo,
+      "Qualquer tipo",
+    ) +
+    "</select></label>" +
+    '<label class="pq-essencial">Marca <select id="pq-marca" aria-label="Marca">' +
+    opcoesSelect(
+      ctx.marcas.map((m) => ({ valor: m.slug, rotulo: m.nome })),
+      e.marca,
+      "Qualquer marca",
+    ) +
+    "</select></label>" +
+    (e.marca
+      ? '<label class="pq-essencial">Modelo <select id="pq-modelo" aria-label="Modelo">' +
+        opcoesSelect(
+          ctx.modelosDaMarca.map((m) => ({ valor: m.slug, rotulo: m.nome })),
+          e.modelo,
+          "Qualquer modelo",
+        ) +
+        "</select></label>"
+      : "") +
+    '<details class="pq-mais-filtros pq-controles lista-controles" id="pq-mais-filtros">' +
+    '<summary class="pq-mais-filtros-summary">' +
+    "<span>Mais filtros</span>" +
+    badgeFiltrosSecundarios(nSec) +
+    "</summary>" +
+    '<div class="pq-mais-filtros-corpo">' +
+    '<fieldset class="pq-fieldset pq-fieldset-suave"><legend>Local fino</legend>' +
+    '<div class="pq-local-linha">' +
     (typeof navigator !== "undefined" && "geolocation" in navigator
       ? '<button type="button" class="botao-mais pq-minha-cidade" data-pq-minha-cidade ' +
         'title="Preencher o município da sua localização (só no navegador, sem enviar coordenadas)">' +
@@ -521,7 +619,7 @@ function controles(
     '<option value="brasil"' +
     (e.comparar?.tipo === "brasil" ? " selected" : "") +
     ">Brasil</option>" +
-    opcoesGeo(e.comparar, munCmpOpt) +
+    ctx.opcoesGeo(e.comparar, ctx.munCmpOpt) +
     "</select></label>" +
     '<div id="pq-cidade-comparar" class="pq-cidade-busca"></div>' +
     (e.comparar
@@ -530,32 +628,10 @@ function controles(
         '<button type="button" class="botao-mais" data-pq-limpar-comparar>Limpar segundo local</button>' +
         "</div>"
       : "") +
-    "</div>" +
-    "</fieldset>" +
-    '<fieldset class="pq-fieldset"><legend>O quê</legend>' +
-    '<label>Tipo de veículo <select id="pq-tipo" aria-label="Tipo de veículo">' +
-    opcoesSelect(
-      tipos.map((t) => ({ valor: t.coluna, rotulo: t.rotulo })),
-      e.tipo,
-      "Qualquer tipo",
-    ) +
-    "</select></label>" +
-    '<label>Marca <select id="pq-marca" aria-label="Marca">' +
-    opcoesSelect(
-      marcas.map((m) => ({ valor: m.slug, rotulo: m.nome })),
-      e.marca,
-      "Qualquer marca",
-    ) +
-    "</select></label>" +
+    "</div></fieldset>" +
+    '<fieldset class="pq-fieldset pq-fieldset-suave"><legend>Dimensões</legend>' +
     (e.marca
-      ? '<label>Modelo <select id="pq-modelo" aria-label="Modelo">' +
-        opcoesSelect(
-          modelosDaMarca.map((m) => ({ valor: m.slug, rotulo: m.nome })),
-          e.modelo,
-          "Qualquer modelo",
-        ) +
-        "</select></label>" +
-        '<label class="pq-com-modelo"><input type="checkbox" id="pq-com-modelo" data-com-modelo' +
+      ? '<label class="pq-com-modelo"><input type="checkbox" id="pq-com-modelo" data-com-modelo' +
         (e.comModelo ? " checked" : "") +
         "> Ignorar “Sem modelo informado”</label>"
       : "") +
@@ -625,7 +701,7 @@ function controles(
       "Qualquer restrição",
     ) +
     "</select></label>" +
-    "</fieldset></div>"
+    "</fieldset></div></details></div></div>"
   );
 }
 
@@ -723,24 +799,33 @@ function diffAbsTxt(v: number): string {
   return sinal + formatarInteiro(Math.abs(v));
 }
 
-function htmlRecentes(): string {
-  const itens = lerPesquisaRecentes();
+function htmlHistoricoBuscas(): string {
+  const itens = lerPesquisaHistorico();
   if (itens.length === 0) return "";
   return (
-    '<div class="pq-recentes" data-pq-recentes>' +
+    '<div class="pq-recentes" data-pq-historico aria-label="Buscas recentes">' +
     '<div class="pq-recentes-cabecalho">' +
-    '<span class="pq-recentes-titulo">Pesquisas recentes</span>' +
-    '<button type="button" class="filtro-limpar pq-recentes-limpar" data-pq-limpar-recentes>Limpar</button>' +
+    '<span class="pq-recentes-titulo">Buscas recentes</span>' +
+    '<button type="button" class="filtro-limpar pq-recentes-limpar" data-pq-limpar-historico>Limpar histórico</button>' +
     "</div>" +
     '<div class="pq-recentes-lista" role="list">' +
     itens
       .map(
         (it) =>
-          '<a class="preset-chip pq-recente-chip" role="listitem" href="' +
+          '<div class="pq-recente-item" role="listitem">' +
+          '<a class="pq-recente-chip" href="' +
           esc(it.href) +
+          '" title="' +
+          esc(it.rotulo) +
           '">' +
           esc(it.rotulo) +
-          "</a>",
+          "</a>" +
+          '<button type="button" class="pq-recente-remover" data-pq-remover-historico="' +
+          esc(it.href) +
+          '" aria-label="Remover ' +
+          esc(it.rotulo) +
+          ' do histórico"><span aria-hidden="true">×</span></button>' +
+          "</div>",
       )
       .join("") +
     "</div></div>"
@@ -1017,17 +1102,13 @@ function htmlResultado(
     "botao-mais pq-ver-mapa",
   );
 
-  let linkDetalhe = "";
-  if (
+  const mostrarPaginaCidade =
     e.local.tipo === "municipio" &&
-    !(crits.length === 1 && crits[0]!.id === "marca")
-  ) {
-    const m = dados.municipios[e.local.codigo];
-    linkDetalhe =
-      '<a class="botao-mais" href="' +
-      esc(hashMunicipio(e.local.codigo, m?.nome)) +
-      '">Página da cidade</a>';
-  }
+    !(crits.length === 1 && crits[0]!.id === "marca");
+  const hrefCidade =
+    mostrarPaginaCidade && e.local.tipo === "municipio"
+      ? hashMunicipio(e.local.codigo, dados.municipios[e.local.codigo]?.nome)
+      : "";
 
   const hrefConsulta = hashPesquisa(e);
   const tituloFav = tituloFavoritoPesquisa(crits, localTxt);
@@ -1038,15 +1119,52 @@ function htmlResultado(
       " "
     : "";
 
+  const rotuloCompartilhar = podeCompartilharNativo()
+    ? "Compartilhar"
+    : "Copiar link";
+  const botaoCsvHtml = podeExportarCsvPesquisa(resultado, comparativo)
+    ? botaoExportarCsvPesquisa({
+        ariaLabel:
+          "Exportar CSV do resultado da pesquisa (lista ou ranking visível)",
+      }).replace(
+        'class="cmp-link-cidade rm-csv baixar-csv"',
+        'class="pq-mais-item cmp-link-cidade rm-csv baixar-csv" role="menuitem" tabindex="-1"',
+      )
+    : "";
+
+  const itensMenu =
+    '<button type="button" class="pq-mais-item" role="menuitem" tabindex="-1" data-pq-copiar-consulta>' +
+    esc(rotuloCompartilhar) +
+    "</button>" +
+    botaoCsvHtml +
+    botaoCartaoImagem("pq-mais-item cartao-imagem").replace(
+      "<button ",
+      '<button role="menuitem" tabindex="-1" ',
+    ) +
+    botaoImprimir("Imprimir")
+      .replace("<button ", '<button role="menuitem" tabindex="-1" ')
+      .replace('class="', 'class="pq-mais-item ') +
+    (hrefCidade
+      ? '<a class="pq-mais-item" role="menuitem" tabindex="-1" href="' +
+        esc(hrefCidade) +
+        '">Página da cidade</a>'
+      : "");
+
+  const menuAcoes =
+    '<div class="pq-mais-acoes-wrap">' +
+    '<button type="button" class="botao-mais pq-mais-acoes-trigger" data-pq-mais-acoes ' +
+    'aria-haspopup="menu" aria-expanded="false" aria-controls="pq-mais-acoes-menu" ' +
+    'popovertarget="pq-mais-acoes-menu" popovertargetaction="toggle">Exportar / Ações</button>' +
+    '<div id="pq-mais-acoes-menu" class="pq-mais-acoes-menu" popover="auto" data-pq-mais-acoes-menu>' +
+    '<div class="pq-mais-acoes-lista" role="menu" aria-label="Exportar e ações">' +
+    itensMenu +
+    "</div></div></div>";
+
   const acoes =
-    '<div class="pq-acoes acoes-pagina">' +
+    '<div class="pq-acoes acoes-pagina" role="group" aria-label="Ações do resultado">' +
     botaoFav +
-    `<button type="button" class="botao-mais" data-pq-copiar-consulta>${podeCompartilharNativo() ? "Compartilhar consulta" : "Copiar link da consulta"}</button> ` +
-    '<button type="button" class="botao-mais" data-pq-csv>Exportar CSV</button> ' +
-    botaoCartaoImagem("botao-mais cartao-imagem") +
-    " " +
-    linkMapa +
-    (linkDetalhe ? " " + linkDetalhe : "") +
+    (linkMapa ? linkMapa + " " : "") +
+    menuAcoes +
     "</div>";
 
   const blocoCmp = comparativo ? htmlComparativo(comparativo, dados) : "";
@@ -1087,10 +1205,12 @@ function htmlResultado(
       .join("");
     return (
       '<div class="pq-resultado" data-pq-resultado>' +
+      '<div class="pq-resultado-cabecalho">' +
       '<p class="pq-escopo-rotulo">Resultados oficiais em <strong>' +
       esc(localTxt) +
       "</strong></p>" +
       acoes +
+      "</div>" +
       '<p class="nota pq-nota-planilhas" role="note">' +
       esc(NOTA_PLANILHAS_SEPARADAS) +
       '</p><div class="pq-grade-multi">' +
@@ -1116,12 +1236,14 @@ function htmlResultado(
 
   return (
     '<div class="pq-resultado" data-pq-resultado>' +
+    '<div class="pq-resultado-cabecalho">' +
     '<p class="pq-escopo-rotulo"><strong>' +
     esc(resultado.kpi.criterio.rotulo) +
     "</strong> em <strong>" +
     esc(localTxt) +
     "</strong></p>" +
     acoes +
+    "</div>" +
     blocoMm +
     blocoCmp +
     blocoGraf +
@@ -1226,6 +1348,8 @@ function ligarControles(
     irPara(limparFiltrosPesquisa(e));
   });
 
+  ligarMaisAcoesPesquisa(container);
+
   container
     .querySelector("[data-pq-trocar-locais]")
     ?.addEventListener("click", () => {
@@ -1239,12 +1363,28 @@ function ligarControles(
     });
 
   container
-    .querySelector("[data-pq-limpar-recentes]")
+    .querySelector("[data-pq-limpar-historico]")
     ?.addEventListener("click", () => {
-      limparPesquisaRecentes();
-      const bloco = container.querySelector("[data-pq-recentes]");
+      limparPesquisaHistorico();
+      const bloco = container.querySelector("[data-pq-historico]");
       bloco?.remove();
     });
+
+  for (const btn of container.querySelectorAll("[data-pq-remover-historico]")) {
+    btn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const href =
+        (btn as HTMLElement).getAttribute("data-pq-remover-historico") ?? "";
+      if (!href) return;
+      const next = removerPesquisaHistorico(href);
+      const item = btn.closest(".pq-recente-item");
+      item?.remove();
+      if (next.length === 0) {
+        container.querySelector("[data-pq-historico]")?.remove();
+      }
+    });
+  }
 
   for (const btn of container.querySelectorAll("[data-pq-remover]")) {
     btn.addEventListener("click", () => {
@@ -1373,13 +1513,11 @@ function ligarControles(
           municipios: dados.municipios,
         })
       : null;
-    baixarCsv(
-      nomeArquivoCsvPesquisa(e),
-      csvResultadoPesquisa(e, resultado, rotulo, {
-        comparativo,
-        rotuloComparar: rotuloB,
-      }),
-    );
+    baixarCsvPesquisa(e, resultado, rotulo, {
+      comparativo,
+      rotuloComparar: rotuloB,
+      mes: dados.frota.mes,
+    });
   });
 
   if (resultado.modo !== "vazio") {
@@ -1630,6 +1768,96 @@ function ligarBuscaRapidaAutocomplete(
     });
 }
 
+/** Menu “Exportar / Ações”: popover nativo + teclado (padrão município). */
+function ligarMaisAcoesPesquisa(container: HTMLElement): void {
+  const trigger = container.querySelector<HTMLButtonElement>(
+    "[data-pq-mais-acoes]",
+  );
+  const menu = container.querySelector<HTMLElement>(
+    "[data-pq-mais-acoes-menu]",
+  );
+  if (!trigger || !menu) return;
+  if (trigger.dataset.pqMaisLigado === "1") return;
+  trigger.dataset.pqMaisLigado = "1";
+
+  const itens = () =>
+    Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')).filter(
+      (el) => !el.hasAttribute("disabled"),
+    );
+
+  const syncExpanded = () => {
+    const aberto =
+      typeof menu.matches === "function" && menu.matches(":popover-open");
+    trigger.setAttribute("aria-expanded", aberto ? "true" : "false");
+  };
+
+  menu.addEventListener("toggle", (ev) => {
+    syncExpanded();
+    const te = ev as ToggleEvent;
+    if (te.newState !== "open") return;
+    if (trigger.dataset.pqMaisTeclado === "1") {
+      trigger.dataset.pqMaisTeclado = "";
+      itens()[0]?.focus();
+    }
+  });
+
+  trigger.addEventListener("keydown", (ev) => {
+    if (ev.key !== "ArrowDown") return;
+    ev.preventDefault();
+    trigger.dataset.pqMaisTeclado = "1";
+    if (!menu.matches(":popover-open")) {
+      try {
+        menu.showPopover();
+      } catch {
+        trigger.click();
+      }
+    } else {
+      itens()[0]?.focus();
+    }
+  });
+
+  menu.addEventListener("keydown", (ev) => {
+    const items = itens();
+    if (!items.length) return;
+    const atual = document.activeElement as HTMLElement | null;
+    const i = atual ? items.indexOf(atual) : -1;
+    if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      items[(i + 1) % items.length]?.focus();
+    } else if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      items[(i - 1 + items.length) % items.length]?.focus();
+    } else if (ev.key === "Home") {
+      ev.preventDefault();
+      items[0]?.focus();
+    } else if (ev.key === "End") {
+      ev.preventDefault();
+      items[items.length - 1]?.focus();
+    } else if (ev.key === "Escape") {
+      ev.preventDefault();
+      try {
+        menu.hidePopover();
+      } catch {
+        /* popover indisponível */
+      }
+      trigger.focus();
+    }
+  });
+
+  menu.addEventListener("click", (ev) => {
+    const item = (ev.target as Element | null)?.closest?.('[role="menuitem"]');
+    if (!item || item.tagName !== "BUTTON") return;
+    queueMicrotask(() => {
+      try {
+        menu.hidePopover();
+      } catch {
+        /* ignore */
+      }
+      trigger.setAttribute("aria-expanded", "false");
+    });
+  });
+}
+
 /** Clique no cartograma atualiza `?local=` (UF ↔ Brasil/região). */
 function ligarCartogramaPesquisa(
   container: HTMLElement,
@@ -1707,7 +1935,7 @@ export async function renderizarPesquisa(
   });
   const hrefConsulta = hashPesquisa(e);
   if (critsSeo.length > 0 || e.local.tipo !== "brasil" || e.comparar) {
-    adicionarPesquisaRecente({
+    adicionarPesquisaHistorico({
       rotulo: rotuloConsultaPesquisa(e, {
         tipos: dados.meta.tipos,
         ufs: dados.meta.ufs,
@@ -1737,29 +1965,12 @@ export async function renderizarPesquisa(
     url: URL_CANONICA + hrefConsulta,
   });
 
-  container.innerHTML =
-    '<p class="pq-voltar"><a href="#/" data-voltar>← Voltar ao mapa</a> · ' +
-    botaoCopiarLink() +
-    " · " +
-    botaoImprimir() +
-    ' · <span class="sub-data">Dados de ' +
-    esc(formatarMes(dados.frota.mes)) +
-    "</span></p>" +
-    '<header class="municipio-cabecalho">' +
-    '<h2 class="municipio-titulo">Pesquisa avançada</h2>' +
-    '<p class="municipio-sub">Consulte totais oficiais do SENATRAN por localização e dimensão da frota. Escopo atual: ' +
-    esc(localTxt) +
-    ".</p></header>" +
-    '<div class="pq-busca-rapida-wrap">' +
-    '<label class="sr-only" for="pq-busca-rapida">Busca rápida</label>' +
-    '<div class="pq-busca-rapida-campo">' +
-    '<input type="search" id="pq-busca-rapida" class="pq-busca-rapida" placeholder="Ex.: elétricos Curitiba, vermelhos SP, anos 90, zero km…" value="' +
-    esc(e.q) +
-    '" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pq-busca-sugestoes" aria-haspopup="listbox">' +
-    '<div id="pq-busca-sugestoes" class="pq-busca-sugestoes" role="listbox" aria-label="Sugestões de busca" hidden></div>' +
-    "</div>" +
-    '<button type="button" class="botao-mais" data-pq-aplicar-busca>Buscar</button>' +
-    "</div>" +
+  const temResultado = resultado.modo !== "vazio";
+  const atalhos =
+    '<section class="pq-atalhos' +
+    (temResultado ? " pq-atalhos-com-resultado" : "") +
+    '" data-pq-atalhos aria-label="Sugestões e recentes">' +
+    htmlHistoricoBuscas() +
     htmlGaleriaExemplosPesquisa(e, {
       ctx: {
         tipos: dados.meta.tipos,
@@ -1768,10 +1979,34 @@ export async function renderizarPesquisa(
       },
       catalogo: catalogoComMunicipios(dados, extras.indice),
     }) +
-    htmlRecentes() +
     chipsPresets(e) +
-    chipsCriteriosHtml(e, dados, extras.metaDim, extras.indice) +
+    "</section>";
+
+  container.innerHTML =
+    '<p class="pq-voltar"><a href="#/" data-voltar>← Voltar ao mapa</a>' +
+    ' · <span class="sub-data">Dados de ' +
+    esc(formatarMes(dados.frota.mes)) +
+    "</span></p>" +
+    '<header class="pq-hero municipio-cabecalho">' +
+    '<h2 class="municipio-titulo pq-hero-titulo">Pesquisa</h2>' +
+    '<p class="municipio-sub pq-hero-sub">Totais oficiais do SENATRAN · ' +
+    esc(localTxt) +
+    "</p></header>" +
+    '<search class="pq-hero-busca" aria-label="Busca da frota">' +
+    '<div class="pq-busca-rapida-wrap">' +
+    '<label class="sr-only" for="pq-busca-rapida">Busca rápida</label>' +
+    '<div class="pq-busca-rapida-campo">' +
+    '<input type="search" id="pq-busca-rapida" class="pq-busca-rapida" placeholder="Ex.: elétricos Curitiba, vermelhos SP, anos 90…" value="' +
+    esc(e.q) +
+    '" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pq-busca-sugestoes" aria-haspopup="listbox">' +
+    '<div id="pq-busca-sugestoes" class="pq-busca-sugestoes" role="listbox" aria-label="Sugestões de busca" hidden></div>' +
+    "</div>" +
+    '<button type="button" class="botao-mais pq-buscar-btn" data-pq-aplicar-busca>Buscar</button>' +
+    "</div>" +
     controles(dados, e, extras.metaDim, extras.indice) +
+    "</search>" +
+    chipsCriteriosHtml(e, dados, extras.metaDim, extras.indice) +
+    atalhos +
     htmlResultado(e, dados, resultado, extras, comparativo, grafico, cartouf);
 
   ligarControles(container, dados, e, extras, resultado, comparativo);

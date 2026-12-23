@@ -6,6 +6,7 @@
 import { normalizar } from "./busca";
 import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
+import { eModeloSemInformacao } from "./dados-mm";
 import {
   agregarExclusivosPorLocal,
   type AgregacaoExclusivosGeo,
@@ -17,6 +18,7 @@ import {
   badgeRaridadeExclusivos,
   badgesPegadaGeografica,
 } from "./exclusivos-raridade";
+import { escreverFoco } from "./foco-mapa";
 import { esc } from "./html";
 import type { ArquivoMarca, IndiceMM, ModeloDaMarca } from "./mm";
 import { montarGeografia, somarCidades } from "./mm-geo-base";
@@ -377,6 +379,181 @@ export function badgesModeloExclusivo(
     );
   }
   return out;
+}
+
+/**
+ * Rótulo de raridade da ficha-resumo do painel de detalhe.
+ * 1 → `"Único no Brasil"`; 2–5 → `"Raríssimo (2–5)"`; demais (> 0) → `"Exclusivo"`.
+ * Não inventa totais — só classifica o número real informado.
+ */
+export function rotuloRaridadeFichaExclusivo(total: number): string {
+  if (!(total > 0) || !Number.isFinite(total)) return "—";
+  if (total === 1) return "Único no Brasil";
+  if (total <= 5) return "Raríssimo (2–5)";
+  return "Exclusivo";
+}
+
+/** KPI estruturado do topo da ficha de detalhe de um exclusivo. */
+export interface FichaResumoExclusivo {
+  unidades: number;
+  nivelRaridade: string;
+  qtdCidades: number;
+  qtdEstados: number;
+  cidadeLider: {
+    nome: string;
+    uf: string;
+    codigo: string;
+    hrefMunicipio: string;
+    hrefMapa: string;
+  } | null;
+}
+
+/**
+ * Monta a ficha-resumo a partir do total nacional e da pegada geográfica real.
+ * `cidadeLider` só aparece com código IBGE real (sem inventar município).
+ */
+export function montarFichaResumoExclusivo(opts: {
+  total: number;
+  pegada: PegadaExclusivo;
+}): FichaResumoExclusivo {
+  const lider = opts.pegada.cidadeLider;
+  const cidadeLider =
+    lider && /^\d{7}$/.test(lider.codigo)
+      ? {
+          nome: lider.nome,
+          uf: lider.uf,
+          codigo: lider.codigo,
+          hrefMunicipio: hashMunicipio(lider.codigo),
+          hrefMapa: escreverFoco({ tipo: "municipio", codigo: lider.codigo }),
+        }
+      : null;
+  return {
+    unidades: opts.total,
+    nivelRaridade: rotuloRaridadeFichaExclusivo(opts.total),
+    qtdCidades: opts.pegada.qtdCidades,
+    qtdEstados: opts.pegada.qtdUfs,
+    cidadeLider,
+  };
+}
+
+/** HTML da grade de KPIs no topo do painel (`#/exclusivos?detalhe=`). */
+export function htmlFichaResumoExclusivo(ficha: FichaResumoExclusivo): string {
+  const liderDd = ficha.cidadeLider
+    ? `<a class="exc-det-kpi-link" href="${esc(ficha.cidadeLider.hrefMunicipio)}">` +
+      `${esc(ficha.cidadeLider.nome)} (${esc(ficha.cidadeLider.uf)})</a>`
+    : "—";
+  const mapaDd = ficha.cidadeLider
+    ? `<a class="exc-det-kpi-link" href="${esc(ficha.cidadeLider.hrefMapa)}">Ver no mapa</a>`
+    : "—";
+  return (
+    `<dl class="resumo resumo-4 exc-det-kpi" aria-label="Ficha-resumo do exclusivo">` +
+    `<div><dt>Unidades no Brasil</dt><dd>${esc(formatarInteiro(ficha.unidades))}</dd></div>` +
+    `<div><dt>Nível de raridade</dt><dd>${esc(ficha.nivelRaridade)}</dd></div>` +
+    `<div><dt>Cidades</dt><dd>${esc(formatarInteiro(ficha.qtdCidades))}</dd></div>` +
+    `<div><dt>Estados</dt><dd>${esc(formatarInteiro(ficha.qtdEstados))}</dd></div>` +
+    `<div><dt>Cidade líder</dt><dd>${liderDd}</dd></div>` +
+    `<div><dt>Mapa</dt><dd>${mapaDd}</dd></div>` +
+    `</dl>`
+  );
+}
+
+/** Entrada mínima para Anterior/Próximo no painel de detalhe. */
+export interface ItemNavExclusivo {
+  marcaSlug: string;
+  modeloSlug: string;
+  modeloNome: string;
+  marcaNome: string;
+}
+
+/**
+ * Lista navegável: exclui `"Sem modelo informado"`, slugs vazios e duplicatas.
+ * O chamador deve passar só carros **ou** só motos — esta função não mistura
+ * categorias; só percorre a lista recebida.
+ */
+export function listaNavegavelDetalheExclusivo(
+  itens: readonly ItemNavExclusivo[],
+): ItemNavExclusivo[] {
+  const out: ItemNavExclusivo[] = [];
+  const vistos = new Set<string>();
+  for (const m of itens) {
+    const marcaSlug = (m.marcaSlug ?? "").trim();
+    const modeloSlug = (m.modeloSlug ?? "").trim();
+    if (!marcaSlug || !modeloSlug) continue;
+    if (eModeloSemInformacao({ nome: m.modeloNome, slug: modeloSlug }))
+      continue;
+    const chave = `${marcaSlug}/${modeloSlug}`;
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    out.push({
+      marcaSlug,
+      modeloSlug,
+      modeloNome: m.modeloNome,
+      marcaNome: m.marcaNome,
+    });
+  }
+  return out;
+}
+
+export interface VizinhosDetalheExclusivo {
+  anterior: ItemNavExclusivo | null;
+  proximo: ItemNavExclusivo | null;
+  /** Índice 0-based na lista navegável; `-1` se o atual não estiver nela. */
+  indice: number;
+  total: number;
+}
+
+/**
+ * Calcula Anterior/Próximo na mesma lista (mesma categoria carro/moto).
+ * Com 1 item (ou atual ausente), `anterior` e `proximo` ficam `null`.
+ */
+export function vizinhosDetalheExclusivo(
+  itens: readonly ItemNavExclusivo[],
+  atual: { marcaSlug: string; modeloSlug: string },
+): VizinhosDetalheExclusivo {
+  const lista = listaNavegavelDetalheExclusivo(itens);
+  const chave = `${atual.marcaSlug.trim()}/${atual.modeloSlug.trim()}`;
+  const indice = lista.findIndex(
+    (x) => `${x.marcaSlug}/${x.modeloSlug}` === chave,
+  );
+  if (indice < 0) {
+    return { anterior: null, proximo: null, indice: -1, total: lista.length };
+  }
+  return {
+    anterior: indice > 0 ? lista[indice - 1]! : null,
+    proximo: indice < lista.length - 1 ? lista[indice + 1]! : null,
+    indice,
+    total: lista.length,
+  };
+}
+
+/** HTML discreto de Anterior / Próximo exclusivo (oculto em `@media print`). */
+export function htmlNavDetalheExclusivo(nav: VizinhosDetalheExclusivo): string {
+  if (nav.total <= 1) return "";
+  const ant = nav.anterior;
+  const prox = nav.proximo;
+  const btnAnt = ant
+    ? `<button type="button" class="exc-det-nav-btn" data-exc-abrir-detalhe="${esc(ant.marcaSlug + "/" + ant.modeloSlug)}" ` +
+      `aria-label="Anterior exclusivo: ${esc(ant.marcaNome)} ${esc(ant.modeloNome)}">` +
+      `Anterior</button>`
+    : `<button type="button" class="exc-det-nav-btn" disabled aria-label="Anterior exclusivo (início da lista)">Anterior</button>`;
+  const btnProx = prox
+    ? `<button type="button" class="exc-det-nav-btn" data-exc-abrir-detalhe="${esc(prox.marcaSlug + "/" + prox.modeloSlug)}" ` +
+      `aria-label="Próximo exclusivo: ${esc(prox.marcaNome)} ${esc(prox.modeloNome)}">` +
+      `Próximo</button>`
+    : `<button type="button" class="exc-det-nav-btn" disabled aria-label="Próximo exclusivo (fim da lista)">Próximo</button>`;
+  const pos =
+    nav.indice >= 0
+      ? `<span class="exc-det-nav-pos" aria-live="polite">` +
+        `${esc(formatarInteiro(nav.indice + 1))} de ${esc(formatarInteiro(nav.total))}` +
+        `</span>`
+      : "";
+  return (
+    `<nav class="exc-det-nav" data-exc-det-nav aria-label="Anterior e próximo exclusivo">` +
+    btnAnt +
+    pos +
+    btnProx +
+    `</nav>`
+  );
 }
 
 /** Filtra cidades por nome ou UF (NFD). */

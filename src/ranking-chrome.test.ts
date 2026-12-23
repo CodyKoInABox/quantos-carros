@@ -1,0 +1,184 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it, vi } from "vitest";
+import {
+  abasRanking,
+  hashAbaRankingMM,
+  htmlBarraRanking,
+  htmlMaisAcoesRanking,
+  htmlPainelFiltrosRanking,
+  htmlTopoRanking,
+  htmlVoltarRanking,
+  ligarMaisAcoesRanking,
+} from "./ranking-chrome";
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+const fonte = (arquivo: string) =>
+  readFileSync(join(raiz, "src", arquivo), "utf8");
+
+describe("abasRanking", () => {
+  it("ordena Estados | Municípios | Marcas | Modelos e marca a ativa", () => {
+    const html = abasRanking("municipios", null);
+    expect(html).toContain('aria-label="Tipo de ranking"');
+    expect(html).toContain("abas-ranking-segmento");
+    expect(html).toContain(">Estados</a>");
+    expect(html).toContain(">Municípios</a>");
+    expect(html).toContain(">Marcas</a>");
+    expect(html).toContain(">Modelos</a>");
+    expect(html).not.toContain(">Resumo</a>");
+    expect(html).toContain('href="#/ranking/municipios"');
+    expect(html).toContain('aria-current="page"');
+    const iEst = html.indexOf(">Estados</a>");
+    const iMun = html.indexOf(">Municípios</a>");
+    const iMar = html.indexOf(">Marcas</a>");
+    const iMod = html.indexOf(">Modelos</a>");
+    expect(iEst).toBeLessThan(iMun);
+    expect(iMun).toBeLessThan(iMar);
+    expect(iMar).toBeLessThan(iMod);
+  });
+
+  it("Marcas e Modelos apontam para ?tipo= e resumo não marca aba", () => {
+    expect(hashAbaRankingMM("marcas")).toBe("#/ranking?tipo=marcas");
+    expect(hashAbaRankingMM("modelos", "sp")).toBe("#/ranking/sp?tipo=modelos");
+    const marcas = abasRanking("marcas", null);
+    expect(marcas).toContain('href="#/ranking?tipo=marcas"');
+    expect(marcas).toContain('aria-current="page"');
+    const resumo = abasRanking("resumo", null);
+    expect(resumo).not.toContain('aria-current="page"');
+    expect(resumo).not.toContain("aba-ativa");
+  });
+});
+
+describe("painel Filtros e Mais ações", () => {
+  it("mostra badge quando há filtros ativos e abre o painel", () => {
+    const html = htmlPainelFiltrosRanking({
+      ativos: 2,
+      corpo: "<label>Tipo</label>",
+      aberto: true,
+    });
+    expect(html).toContain("rm-filtros-badge");
+    expect(html).toContain(">2</span>");
+    expect(html).toContain(" open");
+    expect(html).toContain("rm-filtros-corpo");
+    expect(htmlPainelFiltrosRanking({ ativos: 0, corpo: "x" })).not.toContain(
+      "rm-filtros-badge",
+    );
+  });
+
+  it("monta menu Mais ações com trigger acessível", () => {
+    const html = htmlMaisAcoesRanking({
+      itensHtml: '<button type="button">Copiar link</button>',
+    });
+    expect(html).toContain("Mais ações");
+    expect(html).toContain('aria-haspopup="true"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain("hidden");
+  });
+
+  it("barra e topo agrupa abas, busca e filtros", () => {
+    const barra = htmlBarraRanking({
+      abasHtml: abasRanking("estados", null),
+      buscaHtml: '<input id="re-busca" />',
+      filtrosHtml: htmlPainelFiltrosRanking({ ativos: 1, corpo: "f" }),
+    });
+    expect(barra).toContain("rm-barra");
+    expect(barra).toContain("rm-barra-direita");
+    expect(barra).toContain('id="re-busca"');
+
+    // stub mínimo de location para linkMapa (sem jsdom).
+    const g = globalThis as {
+      window?: { location: { pathname: string; search: string } };
+    };
+    const prev = g.window;
+    g.window = { location: { pathname: "/quantos-carros/", search: "" } };
+    try {
+      const topo = htmlTopoRanking({
+        titulo: "Ranking de estados – Brasil",
+        subtitulo: "Total · maiores",
+        maisAcoesHtml: htmlMaisAcoesRanking({
+          itensHtml: "<button>Imprimir</button>",
+        }),
+      });
+      expect(topo).toContain("rm-chrome");
+      expect(topo).toContain("← Voltar ao mapa");
+      expect(topo).toContain("Ranking de estados – Brasil");
+      expect(htmlVoltarRanking()).toContain("data-voltar");
+    } finally {
+      if (prev === undefined) delete g.window;
+      else g.window = prev;
+    }
+  });
+
+  it("ligarMaisAcoesRanking alterna, fecha com Escape e clique fora", () => {
+    const listeners = new Map<string, EventListener[]>();
+    const botao = {
+      attrs: { "aria-expanded": "false" } as Record<string, string>,
+      setAttribute(n: string, v: string) {
+        this.attrs[n] = v;
+      },
+      getAttribute(n: string) {
+        return this.attrs[n] ?? null;
+      },
+      addEventListener(tipo: string, fn: EventListener) {
+        const arr = listeners.get(`b:${tipo}`) ?? [];
+        arr.push(fn);
+        listeners.set(`b:${tipo}`, arr);
+      },
+      focus: vi.fn(),
+      contains: () => false,
+    };
+    const menu = {
+      hidden: true as boolean | string,
+      contains: () => false,
+      querySelectorAll: () => [] as HTMLElement[],
+      addEventListener(tipo: string, fn: EventListener) {
+        const arr = listeners.get(`m:${tipo}`) ?? [];
+        arr.push(fn);
+        listeners.set(`m:${tipo}`, arr);
+      },
+    };
+    const docListeners = new Map<string, EventListener[]>();
+    const doc = {
+      activeElement: null as Element | null,
+      addEventListener(tipo: string, fn: EventListener) {
+        const arr = docListeners.get(tipo) ?? [];
+        arr.push(fn);
+        docListeners.set(tipo, arr);
+      },
+    };
+
+    const ctrl = ligarMaisAcoesRanking({
+      botao: botao as never,
+      menu: menu as never,
+      doc: doc as never,
+    });
+    expect(ctrl.aberto()).toBe(false);
+    ctrl.abrir();
+    expect(ctrl.aberto()).toBe(true);
+    expect(menu.hidden).toBe(false);
+
+    for (const fn of docListeners.get("keydown") ?? []) {
+      fn({ key: "Escape", preventDefault() {} } as KeyboardEvent);
+    }
+    expect(ctrl.aberto()).toBe(false);
+
+    ctrl.abrir();
+    for (const fn of docListeners.get("click") ?? []) {
+      fn({ target: {} } as MouseEvent);
+    }
+    expect(ctrl.aberto()).toBe(false);
+  });
+});
+
+describe("páginas de ranking usam o chrome", () => {
+  it("municípios, estados e MM importam ranking-chrome", () => {
+    expect(fonte("pagina-ranking-municipios.ts")).toContain("ranking-chrome");
+    expect(fonte("pagina-ranking-estados.ts")).toContain("ranking-chrome");
+    expect(fonte("pagina-ranking.ts")).toContain("ranking-chrome");
+    expect(fonte("ranking-mm-vista.ts")).toContain("ranking-chrome");
+    expect(fonte("style.css")).toContain(".rm-barra");
+    expect(fonte("style.css")).toContain(".rm-mais-acoes");
+    expect(fonte("style.css")).toContain(".rm-filtros");
+  });
+});

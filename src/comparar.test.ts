@@ -352,6 +352,9 @@ describe("métricas com os dados reais", () => {
       expect(h).toContain("data-cmp-detalhe");
       expect(h).toContain("cmp-topo");
       expect(h).toContain("Resumo geral");
+      expect(h).toContain("Em resumo");
+      expect(h).toContain("Exportar CSV");
+      expect(h).toContain("data-cmp-csv");
     } finally {
       vi.unstubAllGlobals();
     }

@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { lerRota, HASH_SOBRE } from "./rotas";
-import { htmlSobre, rotulosEletricos } from "./pagina-sobre";
+import {
+  GUIA_POR_ONDE_COMECAR,
+  HASH_DUELO_SOBRE,
+  htmlSobre,
+  rotulosEletricos,
+} from "./pagina-sobre";
 import type { Dados } from "./dados";
 import { tituloMunicipio, tituloPagina, TITULO_MAPA } from "./titulos";
 import { botaoCopiarLink, copiarTexto, TEXTO_COPIADO } from "./copiar-link";
@@ -68,7 +73,16 @@ describe("página sobre", () => {
     expect(html).toContain("data-copiar-link");
   });
 
-  it("tem atalhos para destaques, rankings, comparador, exclusivos e pesquisa", () => {
+  it("tem guia Por onde começar e atalhos para as áreas principais", () => {
+    expect(html).toContain("Por onde começar");
+    expect(html).toContain('aria-label="Por onde começar"');
+    expect(html).toContain("Mapa interativo");
+    expect(html).toContain("5.570 municípios");
+    expect(html).toContain("Carros e motos exclusivos");
+    expect(html).toContain("Comparar e Duelo");
+    expect(html).toContain("Favoritos");
+    expect(html).toContain('href="#/favoritos"');
+    expect(html).toContain(`href="${HASH_DUELO_SOBRE}"`);
     expect(html).toContain('href="#/destaques"');
     expect(html).toContain('href="#/ranking"');
     expect(html).toContain('href="#/ranking/municipios"');
@@ -80,7 +94,6 @@ describe("página sobre", () => {
     expect(html).toContain('href="#/exclusivos"');
     expect(html).toContain('href="#/pesquisa"');
     expect(html).toContain("Exclusivos");
-    expect(html).toContain("Explorar o site");
     expect(html).toContain("Pesquisa avançada");
     expect(html).toContain("Busca global");
     expect(html).toContain("<kbd>Ctrl</kbd>+<kbd>K</kbd>");
@@ -100,6 +113,41 @@ describe("página sobre", () => {
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>x</kbd>");
     expect(html).toContain("<kbd>v</kbd>");
+  });
+
+  it("cartões do guia apontam para rotas válidas do roteador", () => {
+    const paginaEsperada: Record<string, string> = {
+      "#/": "mapa",
+      "#/pesquisa": "pesquisa",
+      "#/exclusivos": "exclusivos",
+      "#/comparar": "comparar",
+      [HASH_DUELO_SOBRE]: "comparar",
+      "#/ranking/estados": "ranking-estados",
+      "#/favoritos": "favoritos",
+    };
+    expect(GUIA_POR_ONDE_COMECAR).toHaveLength(6);
+    for (const cartao of GUIA_POR_ONDE_COMECAR) {
+      const rotas = [cartao.href, ...(cartao.rotasExtras ?? [])];
+      for (const href of rotas) {
+        expect(paginaEsperada[href], href).toBeDefined();
+        expect(lerRota(href).pagina).toBe(paginaEsperada[href]);
+      }
+      expect(html).toContain(`href="${cartao.href}"`);
+      expect(html).toContain(cartao.titulo);
+      expect(html).toContain(cartao.desc);
+    }
+    expect(HASH_DUELO_SOBRE).toBe("#/comparar/modelos");
+    expect(lerRota("#/duelo").pagina).toBe("mapa");
+  });
+
+  it("mantém a nota metodológica SENATRAN/IBGE, privacidade e GPL-3.0", () => {
+    expect(html).toContain("SENATRAN");
+    expect(html).toContain("IBGE");
+    expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
+    expect(html).toContain("sem inventar a interseção entre dimensões");
+    expect(html).toContain("100% no navegador");
+    expect(html).toContain("sem rastreadores");
+    expect(html).toContain("GPL-3.0");
   });
 
   it("explica planilhas separadas da SENATRAN e metadados reais", () => {
@@ -394,11 +442,9 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona skip link Pular para o conteúdo sem alterar o hash SPA", () => {
-    expect(html).toContain("Pular para o conteúdo");
-    expect(html).toContain(
-      "foca a subpágina ou a área do mapa sem alterar o hash SPA",
-    );
+  it("menciona skip link Ir para o conteúdo principal sem alterar o hash SPA", () => {
+    expect(html).toContain("Ir para o conteúdo principal");
+    expect(html).toContain("foca #conteudo-principal sem alterar o hash SPA");
   });
 
   it("menciona botão flutuante Voltar ao topo (scrollY > 400px, prefers-reduced-motion, print)", () => {
@@ -509,8 +555,10 @@ describe("página sobre", () => {
     expect(html).toContain("Baixar CSV (modelos) na ordem ativa");
   });
 
-  it("menciona Marca aleatória, Sortear duelo, Outra marca exclusiva e curadoria ampliada (50 marcas · abas carros/motos)", () => {
-    expect(html).toContain("Marca aleatória (respeitando o tipo ativo)");
+  it("menciona Sortear carro/moto exclusivo, Sortear duelo, Outra marca exclusiva e curadoria ampliada (50 marcas · abas carros/motos)", () => {
+    expect(html).toContain(
+      "Sortear carro exclusivo / Sortear moto exclusiva (respeitando a aba e o filtro ativo; sempre exclui &quot;Sem modelo informado&quot;; desabilitado sem elegíveis; oculta em @media print)",
+    );
     expect(html).toContain("Sortear duelo");
     expect(html).toContain(
       "2 marcas distintas da aba ativa — carros ou motos — para #/comparar/marcas",
@@ -1053,7 +1101,7 @@ describe("página sobre", () => {
 
   it("menciona Copiar resumo em Exclusivos respeitando abas e ?com_modelo=1", () => {
     expect(html).toContain(
-      "Copiar resumo e Marca aleatória nunca misturam os dois; o Copiar resumo respeita ?com_modelo=1",
+      "Copiar resumo e Sortear carro/moto exclusivo nunca misturam os dois; o Copiar resumo respeita ?com_modelo=1",
     );
   });
 

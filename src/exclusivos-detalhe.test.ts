@@ -5,17 +5,24 @@ import {
   csvDistribuicaoModeloExclusivo,
   filtrarCidadesDetalheExclusivo,
   hashPesquisaExclusivoLocal,
+  htmlFichaResumoExclusivo,
+  htmlNavDetalheExclusivo,
   lerChaveDetalheExclusivo,
+  listaNavegavelDetalheExclusivo,
   marcaCasaComGeo,
   modeloCasaComCidade,
   montarDadosCartaoModeloExclusivo,
+  montarFichaResumoExclusivo,
   montarIndiceGeoMarca,
   pegadaDePosicoes,
   pegadaDoModelo,
   posicoesDoModelo,
   resumoConcentracaoExclusivo,
+  rotuloRaridadeFichaExclusivo,
   textoResumoDetalheExclusivo,
   totalMarcaNaCidade,
+  vizinhosDetalheExclusivo,
+  type ItemNavExclusivo,
 } from "./exclusivos-detalhe";
 import type { ArquivoMarca } from "./mm";
 
@@ -231,6 +238,172 @@ describe("filtrarCidadesDetalheExclusivo (sem acentos)", () => {
     expect(filtrarCidadesDetalheExclusivo(pegada.cidades, "")).toHaveLength(
       pegada.cidades.length,
     );
+  });
+});
+
+describe("ficha-resumo de raridade", () => {
+  it("rotula Único / Raríssimo (2–5) / Exclusivo sem inventar totais", () => {
+    expect(rotuloRaridadeFichaExclusivo(1)).toBe("Único no Brasil");
+    expect(rotuloRaridadeFichaExclusivo(2)).toBe("Raríssimo (2–5)");
+    expect(rotuloRaridadeFichaExclusivo(5)).toBe("Raríssimo (2–5)");
+    expect(rotuloRaridadeFichaExclusivo(6)).toBe("Exclusivo");
+    expect(rotuloRaridadeFichaExclusivo(100)).toBe("Exclusivo");
+    expect(rotuloRaridadeFichaExclusivo(0)).toBe("—");
+  });
+
+  it("monta KPIs com cidade líder clicável e Ver no mapa", () => {
+    const pegada = pegadaDoModelo(dados, arquivo, 10);
+    const ficha = montarFichaResumoExclusivo({ total: 10, pegada });
+    expect(ficha.unidades).toBe(10);
+    expect(ficha.nivelRaridade).toBe("Exclusivo");
+    expect(ficha.qtdCidades).toBe(2);
+    expect(ficha.qtdEstados).toBe(2);
+    expect(ficha.cidadeLider?.nome).toBe("São Paulo");
+    expect(ficha.cidadeLider?.codigo).toBe("3550308");
+    expect(ficha.cidadeLider?.hrefMunicipio).toBe("#/municipio/3550308");
+    expect(ficha.cidadeLider?.hrefMapa).toContain("municipio=3550308");
+
+    const html = htmlFichaResumoExclusivo(ficha);
+    expect(html).toContain("Unidades no Brasil");
+    expect(html).toContain("Nível de raridade");
+    expect(html).toContain("Cidades");
+    expect(html).toContain("Estados");
+    expect(html).toContain("#/municipio/3550308");
+    expect(html).toContain("Ver no mapa");
+    expect(html).toContain("exc-det-kpi");
+  });
+
+  it("Único no Brasil com 1 unidade e 1 cidade", () => {
+    const pegada = pegadaDePosicoes(dados, new Map([[1, 1]]));
+    const ficha = montarFichaResumoExclusivo({ total: 1, pegada });
+    expect(ficha.nivelRaridade).toBe("Único no Brasil");
+    expect(ficha.qtdCidades).toBe(1);
+    expect(ficha.cidadeLider?.nome).toBe("São Paulo");
+  });
+});
+
+describe("Anterior / Próximo exclusivo", () => {
+  const carros: ItemNavExclusivo[] = [
+    {
+      marcaSlug: "ferrari",
+      modeloSlug: "488-gtb",
+      modeloNome: "488 GTB",
+      marcaNome: "Ferrari",
+    },
+    {
+      marcaSlug: "ferrari",
+      modeloSlug: "sem-modelo-informado",
+      modeloNome: "Sem modelo informado",
+      marcaNome: "Ferrari",
+    },
+    {
+      marcaSlug: "lamborghini",
+      modeloSlug: "huracan",
+      modeloNome: "Huracán",
+      marcaNome: "Lamborghini",
+    },
+    {
+      marcaSlug: "mclaren",
+      modeloSlug: "720s",
+      modeloNome: "720S",
+      marcaNome: "McLaren",
+    },
+  ];
+
+  const motos: ItemNavExclusivo[] = [
+    {
+      marcaSlug: "ducati",
+      modeloSlug: "panigale",
+      modeloNome: "Panigale",
+      marcaNome: "Ducati",
+    },
+    {
+      marcaSlug: "mv-agusta",
+      modeloSlug: "f4",
+      modeloNome: "F4",
+      marcaNome: "MV Agusta",
+    },
+  ];
+
+  it("exclui Sem modelo informado da lista navegável", () => {
+    const lista = listaNavegavelDetalheExclusivo(carros);
+    expect(lista.map((x) => x.modeloSlug)).toEqual([
+      "488-gtb",
+      "huracan",
+      "720s",
+    ]);
+    expect(lista.some((x) => /sem modelo/i.test(x.modeloNome))).toBe(false);
+  });
+
+  it("calcula Anterior/Próximo mantendo só a lista recebida (carros)", () => {
+    const meio = vizinhosDetalheExclusivo(carros, {
+      marcaSlug: "lamborghini",
+      modeloSlug: "huracan",
+    });
+    expect(meio.total).toBe(3);
+    expect(meio.indice).toBe(1);
+    expect(meio.anterior?.modeloSlug).toBe("488-gtb");
+    expect(meio.proximo?.modeloSlug).toBe("720s");
+    expect(meio.anterior?.marcaSlug).not.toBe("ducati");
+    expect(meio.proximo?.marcaSlug).not.toBe("ducati");
+  });
+
+  it("não mistura motos na navegação de carros e vice-versa", () => {
+    const soCarros = vizinhosDetalheExclusivo(carros, {
+      marcaSlug: "ferrari",
+      modeloSlug: "488-gtb",
+    });
+    expect(soCarros.proximo?.marcaSlug).toBe("lamborghini");
+    expect(
+      [soCarros.anterior, soCarros.proximo].every(
+        (x) => !x || x.marcaSlug !== "ducati",
+      ),
+    ).toBe(true);
+
+    const soMotos = vizinhosDetalheExclusivo(motos, {
+      marcaSlug: "ducati",
+      modeloSlug: "panigale",
+    });
+    expect(soMotos.proximo?.marcaSlug).toBe("mv-agusta");
+    expect(soMotos.anterior).toBeNull();
+    expect(
+      [soMotos.anterior, soMotos.proximo].every(
+        (x) => !x || !["ferrari", "lamborghini"].includes(x.marcaSlug),
+      ),
+    ).toBe(true);
+  });
+
+  it("lista com 1 item: sem Anterior nem Próximo", () => {
+    const um: ItemNavExclusivo[] = [
+      {
+        marcaSlug: "bugatti",
+        modeloSlug: "chiron",
+        modeloNome: "Chiron",
+        marcaNome: "Bugatti",
+      },
+    ];
+    const nav = vizinhosDetalheExclusivo(um, {
+      marcaSlug: "bugatti",
+      modeloSlug: "chiron",
+    });
+    expect(nav.total).toBe(1);
+    expect(nav.anterior).toBeNull();
+    expect(nav.proximo).toBeNull();
+    expect(htmlNavDetalheExclusivo(nav)).toBe("");
+  });
+
+  it("HTML de navegação usa data-exc-abrir-detalhe e some com 1 item", () => {
+    const nav = vizinhosDetalheExclusivo(carros, {
+      marcaSlug: "lamborghini",
+      modeloSlug: "huracan",
+    });
+    const html = htmlNavDetalheExclusivo(nav);
+    expect(html).toContain("data-exc-det-nav");
+    expect(html).toContain('data-exc-abrir-detalhe="ferrari/488-gtb"');
+    expect(html).toContain('data-exc-abrir-detalhe="mclaren/720s"');
+    expect(html).toContain(">Próximo</button>");
+    expect(html).toContain("Próximo exclusivo:");
+    expect(html).toMatch(/1 de 3|2 de 3/);
   });
 });
 
