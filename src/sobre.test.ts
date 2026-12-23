@@ -68,7 +68,7 @@ describe("página sobre", () => {
     expect(html).toContain("data-copiar-link");
   });
 
-  it("tem atalhos para destaques, rankings, comparador e exclusivos", () => {
+  it("tem atalhos para destaques, rankings, comparador, exclusivos e pesquisa", () => {
     expect(html).toContain('href="#/destaques"');
     expect(html).toContain('href="#/ranking"');
     expect(html).toContain('href="#/ranking/municipios"');
@@ -78,10 +78,17 @@ describe("página sobre", () => {
     expect(html).toContain('href="#/comparar/regioes"');
     expect(html).toContain('href="#/brasil"');
     expect(html).toContain('href="#/exclusivos"');
+    expect(html).toContain('href="#/pesquisa"');
     expect(html).toContain("Exclusivos");
     expect(html).toContain("Explorar o site");
+    expect(html).toContain("Pesquisa avançada");
+    expect(html).toContain("Busca global");
+    expect(html).toContain("<kbd>Ctrl</kbd>+<kbd>K</kbd>");
+    expect(html).toContain("sobre-atalhos");
+    expect(html).toContain('data-sobre-secao="sobre-explorar"');
     expect(html).toContain("Favoritas");
     expect(html).toContain("Imprimir / PDF");
+    expect(html).toContain("data-imprimir");
     expect(html).toContain("<kbd>?</kbd>");
     expect(html).toContain("<kbd>a</kbd>");
     expect(html).toContain("cidade aleatória no mapa");
@@ -93,6 +100,14 @@ describe("página sobre", () => {
     expect(html).toContain("<kbd>g</kbd>");
     expect(html).toContain("<kbd>x</kbd>");
     expect(html).toContain("<kbd>v</kbd>");
+  });
+
+  it("explica planilhas separadas da SENATRAN e metadados reais", () => {
+    expect(html).toContain("Planilhas separadas (sem cruzamento individual)");
+    expect(html).toContain("meta.json");
+    expect(html).toContain("dim/meta.json");
+    expect(html).toContain("sem inventar a interseção entre dimensões");
+    expect(html).toContain("painel detalhado e perfil local SENATRAN");
   });
 
   it("menciona cartões PNG compartilháveis e Copiar imagem", () => {
