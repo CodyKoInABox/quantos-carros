@@ -10,8 +10,7 @@ const navModulo = () =>
   readFileSync(new URL("./nav-mobile-inferior.ts", import.meta.url), "utf8");
 const style = () =>
   readFileSync(new URL("./style.css", import.meta.url), "utf8");
-const main = () =>
-  readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+const main = () => readFileSync(new URL("./main.ts", import.meta.url), "utf8");
 
 describe("mobile-polish.css", () => {
   it("é importado por nav-mobile-inferior e não por style.css/main.ts", () => {
