@@ -707,6 +707,16 @@ html[data-tema="escuro"] .busca-global-moderna .busca-global-item-estrela,
   color: var(--cor-texto-suave);
 }
 
+.busca-global-moderna .busca-global-vazio-titulo {
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+.busca-global-moderna .busca-global-vazio-dica {
+  color: var(--cor-texto-suave);
+  line-height: 1.4;
+}
+
 .busca-global-moderna .busca-global-rodape {
   padding: 0.5rem 0.85rem 0.6rem;
   border-top: 1px solid color-mix(in oklab, var(--bgm-borda) 90%, transparent);

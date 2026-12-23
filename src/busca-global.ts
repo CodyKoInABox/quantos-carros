@@ -10,11 +10,12 @@ import type { ItemBusca } from "./busca";
 import {
   adicionarRecenteGlobal,
   buscarGlobal,
+  DICA_VAZIO_BUSCA_GLOBAL,
   hrefMunicipio,
   hrefsFavoritos,
+  interpretarTeclaBuscaGlobal,
   itensPainelVazioLimpo,
   limparRecentesGlobal,
-  moverAtivo,
   preencherComDestaque,
   rotuloCategoriaBuscaGlobal,
   type CategoriaBuscaGlobal,
@@ -107,6 +108,20 @@ function markupAcaoMinhaLocalizacao(mostrar: boolean): string {
   );
 }
 
+/** Markup do estado sem resultados (com dica útil de normalização). */
+export function markupVazioBuscaGlobal(consulta = ""): string {
+  const q = consulta.trim();
+  const titulo = q
+    ? `Nenhum resultado para “${esc(q)}”`
+    : "Nenhum resultado";
+  return (
+    `<p class="busca-global-vazio" role="status">` +
+    `<span class="busca-global-vazio-titulo">${titulo}</span>` +
+    `<span class="busca-global-vazio-dica">${esc(DICA_VAZIO_BUSCA_GLOBAL)}</span>` +
+    `</p>`
+  );
+}
+
 function renderItens(
   itens: ItemBuscaGlobal[],
   ativo: number,
@@ -114,14 +129,12 @@ function renderItens(
     mostrarLimparRecentes?: boolean;
     hrefsFavoritos?: ReadonlySet<string>;
     mostrarMinhaLocalizacao?: boolean;
+    consulta?: string;
   },
 ): string {
   const acaoGeo = markupAcaoMinhaLocalizacao(!!extras?.mostrarMinhaLocalizacao);
   if (!itens.length) {
-    return (
-      acaoGeo +
-      `<p class="busca-global-vazio" role="status">Nenhum resultado</p>`
-    );
+    return acaoGeo + markupVazioBuscaGlobal(extras?.consulta ?? "");
   }
   const favHrefs = extras?.hrefsFavoritos;
   let html = acaoGeo;
@@ -280,7 +293,9 @@ export function criarBuscaGlobal(
     if (vazia) {
       itens = itensPainelVazioLimpo(undefined, opcoes.municipios);
       const temRecentes = itens.some((i) => i.categoria === "recente");
-      if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
+      // Campo vazio: destaca o 1º atalho para Enter abrir algo útil.
+      if (ativo < 0 && itens.length) ativo = 0;
+      else if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
       lista.innerHTML = renderItens(itens, ativo < itens.length ? ativo : -1, {
         mostrarLimparRecentes: temRecentes,
         hrefsFavoritos: favHrefs,
@@ -288,9 +303,12 @@ export function criarBuscaGlobal(
       });
     } else {
       itens = buscarGlobal(q, ctx());
-      if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
+      // Com consulta: destaca o 1º resultado (relevância natural no topo).
+      if (ativo < 0 && itens.length) ativo = 0;
+      else if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
       lista.innerHTML = renderItens(itens, ativo, {
         hrefsFavoritos: favHrefs,
+        consulta: q,
       });
       aplicarDestaquesTitulos(q);
     }
@@ -432,29 +450,20 @@ export function criarBuscaGlobal(
   });
 
   input.addEventListener("keydown", (ev) => {
-    if (ev.key === "ArrowDown") {
-      ev.preventDefault();
-      ativo = moverAtivo(ativo, 1, itens.length);
+    const acao = interpretarTeclaBuscaGlobal(ev.key, ativo, itens.length);
+    if (!acao) return;
+    // preventDefault: setas não movem o caret; Escape não propaga efeitos colaterais.
+    ev.preventDefault();
+    if (acao.tipo === "navegar") {
+      ativo = acao.ativo;
       syncAtivo({ suave: true });
       return;
     }
-    if (ev.key === "ArrowUp") {
-      ev.preventDefault();
-      ativo = moverAtivo(ativo, -1, itens.length);
-      syncAtivo({ suave: true });
+    if (acao.tipo === "abrir") {
+      escolher(acao.indice);
       return;
     }
-    if (ev.key === "Enter") {
-      ev.preventDefault();
-      if (ativo < 0 && itens.length) ativo = 0;
-      escolher(ativo);
-      return;
-    }
-    if (ev.key === "Escape") {
-      // O dialog nativo também fecha; preventDefault evita efeitos colaterais.
-      ev.preventDefault();
-      fechar();
-    }
+    if (acao.tipo === "fechar") fechar();
   });
 
   lista.addEventListener("click", (ev) => {
