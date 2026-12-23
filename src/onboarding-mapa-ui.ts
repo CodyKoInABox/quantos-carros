@@ -3,8 +3,11 @@
  * Carregado sob demanda a partir de `main.ts` (fora do chunk inicial).
  */
 
+import "./presets-mapa-moderno.css";
+
 import { esc } from "./html";
 import {
+  ROTULO_DISPENSAR_DICA,
   ROTULO_ENTENDI,
   ROTULO_MINHA_CIDADE,
   armazemOnboardingPadrao,
@@ -88,7 +91,8 @@ export function htmlOnboardingMapa(dados?: DadosOnboardingMapa | null): string {
     `<div class="onboarding-mapa-pilula">` +
     resumo +
     minhaCidade +
-    `<button type="button" class="onboarding-mapa-fechar" data-onboarding-acao="fechar" aria-label="${esc(ROTULO_ENTENDI)} / Fechar" title="${esc(ROTULO_ENTENDI)}">×</button>` +
+    `<button type="button" class="onboarding-mapa-fechar" data-onboarding-acao="fechar" ` +
+    `aria-label="${esc(ROTULO_DISPENSAR_DICA)}" title="${esc(ROTULO_ENTENDI)}">×</button>` +
     `</div>`
   );
 }
@@ -96,23 +100,54 @@ export function htmlOnboardingMapa(dados?: DadosOnboardingMapa | null): string {
 /**
  * Preenche o banner e liga as ações. Devolve `false` se não deve aparecer.
  * O chamador decide se monta com a query atual (`deveMostrarOnboarding`).
+ * Dispensa com o botão × ou Escape (sem roubar Esc de campos editáveis).
  */
 export function montarOnboardingMapa(opcoes: OpcoesOnboardingMapa): boolean {
   const { raiz, abrirBusca, aoDispensar, abrirMinhaCidade } = opcoes;
   const armazem =
     opcoes.armazem === undefined ? armazemOnboardingPadrao() : opcoes.armazem;
+  const alvoTeclado =
+    opcoes.alvoTeclado ?? (typeof document !== "undefined" ? document : null);
 
   raiz.innerHTML = htmlOnboardingMapa(opcoes.dados);
   raiz.hidden = false;
   raiz.setAttribute("role", "region");
   raiz.setAttribute("aria-label", "Frota do Brasil");
 
+  let dispensado = false;
+
   const fechar = () => {
+    if (dispensado) return;
+    dispensado = true;
+    if (alvoTeclado) {
+      alvoTeclado.removeEventListener("keydown", aoTecla);
+    }
     dispensarOnboarding(armazem);
     raiz.hidden = true;
     raiz.innerHTML = "";
     aoDispensar?.();
   };
+
+  function aoTecla(ev: Event): void {
+    const e = ev as KeyboardEvent;
+    if (e.key !== "Escape" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (raiz.hidden || dispensado) return;
+    const alvo = e.target as Element | null;
+    // Não rouba Esc da busca dos presets nem de outros campos editáveis.
+    if (
+      alvo &&
+      typeof alvo.closest === "function" &&
+      alvo.closest("input, textarea, select, [contenteditable=true]")
+    ) {
+      return;
+    }
+    e.preventDefault();
+    fechar();
+  }
+
+  if (alvoTeclado) {
+    alvoTeclado.addEventListener("keydown", aoTecla);
+  }
 
   raiz.addEventListener("click", (ev) => {
     const alvo = (ev.target as Element | null)?.closest?.(
