@@ -43,6 +43,7 @@ import {
 import type { FrotaLugarMM, IndiceMM, ResumoAnos } from "./mm";
 import { linkCompararTopMM } from "./ranking-mm";
 import { renderizarSkeletonLista } from "./skeleton";
+import "./municipio-mm-moderno.css";
 
 /** Quantidade exibida nas tabelas "mais comuns" sem filtro ativo. */
 export const TOP_MARCAS_MUN = 10;
@@ -184,10 +185,26 @@ export function anos(v: number | null): string {
 /** Placeholder síncrono: a seção é preenchida depois que os arquivos chegam. */
 export function secaoMarcasModelosPlaceholder(codigo: string): string {
   return (
-    `<div class="mm-cidade" data-mm-codigo="${esc(codigo)}" aria-busy="true">` +
+    `<div class="mm-cidade mm-cidade-moderno" data-mm-codigo="${esc(codigo)}" aria-busy="true">` +
     `<section class="secao"><h2 class="mun-titulo-interno">Marcas e modelos</h2>` +
     renderizarSkeletonLista(6) +
     `</section></div>`
+  );
+}
+
+/**
+ * Nota secundária recolhida (divulgação progressiva): ordenação / CSV /
+ * `?com_modelo=1` ficam sob demanda, sem empilhar texto sob a tabela.
+ */
+export function htmlNotaMmMunRecolhida(
+  resumo: string,
+  corpoHtml: string,
+): string {
+  return (
+    `<details class="mun-mm-nota-recolhida">` +
+    `<summary>${esc(resumo)}</summary>` +
+    `<div class="mun-mm-nota-corpo"><p class="nota">${corpoHtml}</p></div>` +
+    `</details>`
   );
 }
 
@@ -1045,10 +1062,13 @@ function secaoMarcas(
     ) +
     `<p class="nota mun-mm-contagem" data-mun-marcas-contagem aria-live="polite"${corpo.filtrando ? "" : " hidden"}>${corpo.filtrando ? esc(corpo.contagem) : ""}</p>` +
     `<div data-mun-mm-marcas-corpo>${corpo.html}</div>` +
-    `<p class="nota">"vs. estado" e "vs. Brasil" comparam a participação da marca na frota daqui com a do estado e a do país. Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativos.</p>` +
     (nMarcas > TOP_MARCAS_MUN
       ? `<details class="lista-completa" data-lista="marcas"><summary>Ver todas as ${formatarInteiro(nMarcas)} marcas</summary><div class="lista-corpo"></div></details>`
       : "") +
+    htmlNotaMmMunRecolhida(
+      "Sobre a ordenação e o CSV",
+      `"vs. estado" e "vs. Brasil" comparam a participação da marca na frota daqui com a do estado e a do país. Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativos.`,
+    ) +
     `</section>`
   );
 }
@@ -1081,6 +1101,10 @@ function secaoModelos(
     "modelo",
     corpo.ordenadas.map((l) => ({ id: l.id })),
   );
+  const notaModelos =
+    `Modelo agrupa as versões (ex.: "Gol 1.0" e "Gol CL" contam como Gol). Idade média aparece quando há pelo menos ${c.indice.idadeMinima} veículos do modelo na cidade.` +
+    (comModelo ? ` Ignorando &quot;Sem modelo informado&quot;.` : "") +
+    ` Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativos.`;
   return (
     `<section class="secao" data-mun-mm-modelos>` +
     cabecalhoMmMun("modelo", cmp) +
@@ -1093,12 +1117,10 @@ function secaoModelos(
     ) +
     `<p class="nota mun-mm-contagem" data-mun-modelos-contagem aria-live="polite"${corpo.filtrando ? "" : " hidden"}>${corpo.filtrando ? esc(corpo.contagem) : ""}</p>` +
     `<div data-mun-mm-modelos-corpo>${corpo.html}</div>` +
-    `<p class="nota">Modelo agrupa as versões (ex.: "Gol 1.0" e "Gol CL" contam como Gol). Idade média aparece quando há pelo menos ${c.indice.idadeMinima} veículos do modelo na cidade.` +
-    (comModelo ? ` Ignorando &quot;Sem modelo informado&quot;.` : "") +
-    ` Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativos.</p>` +
     (nModelos > TOP_MODELOS_MUN
       ? `<details class="lista-completa" data-lista="modelos"><summary>Ver todos os ${formatarInteiro(nModelos)} modelos</summary><div class="lista-corpo"></div></details>`
       : "") +
+    htmlNotaMmMunRecolhida("Sobre a ordenação e o CSV", notaModelos) +
     `</section>`
   );
 }

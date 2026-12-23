@@ -1,0 +1,801 @@
+/**
+ * Polimento visual, tipográfico e de divulgação progressiva dos blocos de
+ * marcas/modelos na página do município (`.mm-cidade`) e UX de modelos da
+ * marca / enriquecimento MM.
+ *
+ * Importado por `municipio-mm.ts`, `mm-enriquecido.ts` e `marca-modelos-ux.ts`
+ * — não editar `style.css` / `main.ts`.
+ * Tokens: design-system (`--cor-*`, `--ds-*`).
+ */
+
+/* —— Escopo / tokens —— */
+
+.mm-cidade,
+.mm-cidade-moderno,
+[data-mun-mm-marcas],
+[data-mun-mm-modelos],
+[data-mm-modelos-secao],
+.mm-concentracao,
+.mm-perfil-local-secao {
+  --mmm-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mmm-altura: var(--ds-controle-altura, 2.25rem);
+  --mmm-borda: color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  --mmm-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 72%,
+    transparent
+  );
+  --mmm-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 70%,
+    var(--cor-fundo)
+  );
+  --mmm-anel: var(--cor-anel-foco, var(--cor-foco));
+  --mmm-barra: var(--cor-acento, #c2410c);
+  --mmm-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 88%,
+    transparent
+  );
+  --mmm-texto: var(--cor-texto, #1f2328);
+  --mmm-texto-suave: var(--cor-texto-suave, #57606a);
+  --mmm-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mm-cidade,
+.mm-cidade-moderno {
+  overflow-x: clip;
+}
+
+:root[data-tema="escuro"] .mm-cidade,
+:root[data-tema="escuro"] .mm-cidade-moderno,
+:root[data-tema="escuro"] [data-mun-mm-marcas],
+:root[data-tema="escuro"] [data-mun-mm-modelos],
+:root[data-tema="escuro"] [data-mm-modelos-secao],
+:root[data-tema="escuro"] .mm-concentracao,
+:root[data-tema="escuro"] .mm-perfil-local-secao,
+html[data-tema="escuro"] .mm-cidade,
+html[data-tema="escuro"] .mm-cidade-moderno,
+html[data-tema="escuro"] [data-mun-mm-marcas],
+html[data-tema="escuro"] [data-mun-mm-modelos],
+html[data-tema="escuro"] [data-mm-modelos-secao],
+html[data-tema="escuro"] .mm-concentracao,
+html[data-tema="escuro"] .mm-perfil-local-secao {
+  --mmm-borda: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+  --mmm-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 85%,
+    transparent
+  );
+  --mmm-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 58%,
+    var(--cor-fundo)
+  );
+  --mmm-barra: var(--cor-acento, #fb923c);
+  --mmm-trilha: color-mix(in oklab, var(--cor-superficie-2, #334155) 80%, #000);
+  --mmm-texto: var(--cor-texto, #e2e8f0);
+  --mmm-texto-suave: var(--cor-texto-suave, #94a3b8);
+}
+
+/* —— Resumo / KPIs do bloco MM da cidade —— */
+
+.mm-cidade-moderno .resumo,
+.mm-cidade .resumo.resumo-4 {
+  gap: 0.55rem;
+  margin: 0 0 0.95rem;
+}
+
+.mm-cidade-moderno .resumo > div,
+.mm-cidade .resumo.resumo-4 > div {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--mmm-borda);
+  border-radius: var(--mmm-raio);
+  background: var(--ds-card-bg, var(--cor-superficie));
+  box-shadow: none;
+  min-width: 0;
+}
+
+.mm-cidade-moderno .resumo dt,
+.mm-cidade .resumo.resumo-4 dt {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mmm-texto-suave);
+  line-height: 1.25;
+}
+
+.mm-cidade-moderno .resumo dd,
+.mm-cidade .resumo.resumo-4 dd {
+  margin-top: 0.35rem;
+  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--mmm-texto);
+  overflow-wrap: anywhere;
+}
+
+.mm-cidade-moderno .resumo .sub,
+.mm-cidade .resumo.resumo-4 .sub {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mmm-texto-suave);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.mm-cidade-moderno .destaques,
+.mm-cidade .destaques {
+  margin: 0 0 1rem;
+  padding-left: 1.15rem;
+  line-height: 1.5;
+}
+
+/* —— Cabeçalho das tabelas Marcas / Modelos —— */
+
+.mm-cidade-moderno .mm-subcabecalho,
+[data-mun-mm-marcas] .mm-subcabecalho,
+[data-mun-mm-modelos] .mm-subcabecalho,
+[data-mm-modelos-secao] .mm-subcabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 0.85rem;
+  margin: 0 0 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mm-cidade-moderno .mm-subcabecalho h3,
+[data-mun-mm-marcas] .mm-subcabecalho h3,
+[data-mun-mm-modelos] .mm-subcabecalho h3 {
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.mm-cidade-moderno .cmp-link-cidade,
+[data-mun-mm-marcas] .cmp-link-cidade,
+[data-mun-mm-modelos] .cmp-link-cidade,
+[data-mm-modelos-secao] .cmp-link-cidade,
+.mm-duelo-top {
+  min-height: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  touch-action: manipulation;
+}
+
+/* —— Controles (busca / ordem / CSV): respiro e alvos táteis —— */
+
+.mm-cidade-moderno .mun-mm-controles,
+[data-mun-mm-marcas] .mun-mm-controles,
+[data-mun-mm-modelos] .mun-mm-controles,
+.mm-modelos-busca-controles.mm-filtro-rapido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+  margin: 0 0 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mm-cidade-moderno .mun-mm-controles input[type="search"],
+[data-mun-mm-marcas] .mun-mm-controles input[type="search"],
+[data-mun-mm-modelos] .mun-mm-controles input[type="search"],
+.mm-modelos-busca-controles .mm-modelos-busca {
+  flex: 1 1 12rem;
+  width: auto;
+  max-width: 22rem;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-size: 1rem;
+  color: var(--mmm-texto);
+  background: var(--cor-superficie);
+  border: 1px solid var(--mmm-borda-forte);
+  border-radius: var(--mmm-raio);
+  padding: 0.4rem 0.7rem;
+  transition: var(--mmm-transicao);
+}
+
+.mm-cidade-moderno .mun-mm-controles select,
+[data-mun-mm-marcas] .mun-mm-controles select,
+[data-mun-mm-modelos] .mun-mm-controles select {
+  min-height: 44px;
+  max-width: min(100%, 16rem);
+  padding: 0.28rem 1.85rem 0.28rem 0.65rem;
+  border: 1px solid var(--mmm-borda);
+  border-radius: var(--mmm-raio);
+  background-color: var(--cor-superficie);
+  color: var(--mmm-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: var(--mmm-transicao);
+}
+
+.mm-cidade-moderno .mun-mm-controles .rm-csv,
+[data-mun-mm-marcas] .mun-mm-controles .rm-csv,
+[data-mun-mm-modelos] .mun-mm-controles .rm-csv,
+.mm-modelos-busca-controles .filtro-limpar,
+.mm-modelos-busca-controles .mm-filtro-rapido-limpar {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--mmm-raio);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--mmm-transicao);
+}
+
+.mm-cidade-moderno .mun-mm-contagem,
+[data-mun-mm-marcas] .mun-mm-contagem,
+[data-mun-mm-modelos] .mun-mm-contagem,
+.mm-modelos-contagem,
+.mm-filtro-rapido-contagem {
+  margin: 0 0 0.45rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--mmm-texto-suave);
+  line-height: 1.4;
+}
+
+/* —— Tabelas: limpas, tabulares, escaneáveis —— */
+
+.mm-cidade-moderno .tabela-rolagem,
+[data-mun-mm-marcas] .tabela-rolagem,
+[data-mun-mm-modelos] .tabela-rolagem,
+[data-mm-modelos-secao] .tabela-rolagem {
+  margin: 0.35rem 0 0.55rem;
+  border-radius: var(--mmm-raio);
+  border: 1px solid var(--mmm-borda);
+  background: var(--ds-card-bg, var(--cor-superficie));
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mm-cidade-moderno .tabela-rolagem .tabela,
+[data-mun-mm-marcas] .tabela-rolagem .tabela,
+[data-mun-mm-modelos] .tabela-rolagem .tabela,
+[data-mm-modelos-secao] .tabela-rolagem .tabela {
+  margin: 0;
+  border: 0;
+  width: 100%;
+}
+
+.mm-cidade-moderno .tabela thead th,
+[data-mun-mm-marcas] .tabela thead th,
+[data-mun-mm-modelos] .tabela thead th,
+[data-mm-modelos-secao] .tabela thead th {
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--mmm-texto-suave);
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  border-bottom: 1px solid var(--cor-linha, var(--mmm-borda));
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.mm-cidade-moderno .tabela tbody th,
+.mm-cidade-moderno .tabela tbody td,
+[data-mun-mm-marcas] .tabela tbody th,
+[data-mun-mm-marcas] .tabela tbody td,
+[data-mun-mm-modelos] .tabela tbody th,
+[data-mun-mm-modelos] .tabela tbody td,
+[data-mm-modelos-secao] .tabela tbody th,
+[data-mm-modelos-secao] .tabela tbody td,
+.mm-cidade-moderno .num,
+[data-mun-mm-marcas] .num,
+[data-mun-mm-modelos] .num,
+[data-mm-modelos-secao] .num,
+.mm-modelos-pos,
+.rm-valor-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.mm-cidade-moderno .tabela tbody th,
+.mm-cidade-moderno .tabela tbody td,
+[data-mun-mm-marcas] .tabela tbody th,
+[data-mun-mm-marcas] .tabela tbody td,
+[data-mun-mm-modelos] .tabela tbody th,
+[data-mun-mm-modelos] .tabela tbody td,
+[data-mm-modelos-secao] .tabela tbody th,
+[data-mm-modelos-secao] .tabela tbody td {
+  vertical-align: middle;
+  padding-block: 0.55rem;
+}
+
+.mm-cidade-moderno .tabela tbody tr:hover th,
+.mm-cidade-moderno .tabela tbody tr:hover td,
+[data-mun-mm-marcas] .tabela tbody tr:hover th,
+[data-mun-mm-marcas] .tabela tbody tr:hover td,
+[data-mun-mm-modelos] .tabela tbody tr:hover th,
+[data-mun-mm-modelos] .tabela tbody tr:hover td,
+[data-mm-modelos-secao] .tabela tbody tr:hover th,
+[data-mm-modelos-secao] .tabela tbody tr:hover td {
+  background: color-mix(in oklab, var(--cor-realce, #f6f8fa) 55%, transparent);
+  transition: var(--mmm-transicao);
+}
+
+.mm-cidade-moderno .tabela a,
+.mm-cidade-moderno .tabela a:link,
+.mm-cidade-moderno .tabela a:visited,
+[data-mun-mm-marcas] .tabela a,
+[data-mun-mm-marcas] .tabela a:link,
+[data-mun-mm-marcas] .tabela a:visited,
+[data-mun-mm-modelos] .tabela a,
+[data-mun-mm-modelos] .tabela a:link,
+[data-mun-mm-modelos] .tabela a:visited,
+[data-mm-modelos-secao] .tabela a,
+[data-mm-modelos-secao] .tabela a:link,
+[data-mm-modelos-secao] .tabela a:visited {
+  color: var(--mmm-texto);
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: var(--raio-sm, 6px);
+}
+
+.mm-cidade-moderno .tabela a:hover,
+.mm-cidade-moderno .tabela a:focus-visible,
+[data-mun-mm-marcas] .tabela a:hover,
+[data-mun-mm-marcas] .tabela a:focus-visible,
+[data-mun-mm-modelos] .tabela a:hover,
+[data-mun-mm-modelos] .tabela a:focus-visible,
+[data-mm-modelos-secao] .tabela a:hover,
+[data-mm-modelos-secao] .tabela a:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+/* —— Barras de participação —— */
+
+.mm-cidade-moderno .barra-celula,
+[data-mun-mm-marcas] .barra-celula,
+[data-mun-mm-modelos] .barra-celula,
+[data-mm-modelos-secao] .barra-celula {
+  min-width: 4.5rem;
+  max-width: 8rem;
+  vertical-align: middle;
+}
+
+.mm-cidade-moderno .barra-celula .barra,
+[data-mun-mm-marcas] .barra-celula .barra,
+[data-mun-mm-modelos] .barra-celula .barra,
+[data-mm-modelos-secao] .barra-celula .barra,
+.rm-barra-inline .barra {
+  display: block;
+  height: 0.55rem;
+  max-width: 100%;
+  border-radius: 999px;
+  background: var(--mmm-barra);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--mmm-barra) 35%, transparent);
+}
+
+.mm-cidade-moderno .barra-celula,
+[data-mun-mm-marcas] .barra-celula,
+[data-mun-mm-modelos] .barra-celula,
+.rm-barra-inline {
+  background: var(--mmm-trilha);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.rm-barra-inline {
+  display: block;
+  margin-top: 0.28rem;
+  height: 0.45rem;
+  max-width: 100%;
+}
+
+.rm-valor-celula {
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— Divulgação progressiva: lista completa + notas —— */
+
+.mm-cidade-moderno .lista-completa,
+[data-mun-mm-marcas] .lista-completa,
+[data-mun-mm-modelos] .lista-completa,
+[data-mm-modelos-secao] .lista-completa,
+.mm-cidade-moderno .mun-mm-nota-recolhida,
+[data-mun-mm-marcas] .mun-mm-nota-recolhida,
+[data-mun-mm-modelos] .mun-mm-nota-recolhida {
+  margin: 0.65rem 0 0.35rem;
+  border: 1px solid var(--mmm-borda);
+  border-radius: var(--mmm-raio);
+  background: var(--mmm-superficie);
+  overflow: clip;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mm-cidade-moderno .lista-completa > summary,
+[data-mun-mm-marcas] .lista-completa > summary,
+[data-mun-mm-modelos] .lista-completa > summary,
+[data-mm-modelos-secao] .lista-completa > summary,
+.mm-cidade-moderno .mun-mm-nota-recolhida > summary,
+[data-mun-mm-marcas] .mun-mm-nota-recolhida > summary,
+[data-mun-mm-modelos] .mun-mm-nota-recolhida > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--mmm-texto-suave);
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+  transition: var(--mmm-transicao);
+}
+
+.mm-cidade-moderno .lista-completa > summary::-webkit-details-marker,
+[data-mun-mm-marcas] .lista-completa > summary::-webkit-details-marker,
+[data-mun-mm-modelos] .lista-completa > summary::-webkit-details-marker,
+[data-mm-modelos-secao] .lista-completa > summary::-webkit-details-marker,
+.mm-cidade-moderno .mun-mm-nota-recolhida > summary::-webkit-details-marker,
+[data-mun-mm-marcas] .mun-mm-nota-recolhida > summary::-webkit-details-marker,
+[data-mun-mm-modelos] .mun-mm-nota-recolhida > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mm-cidade-moderno .lista-completa > summary::before,
+[data-mun-mm-marcas] .lista-completa > summary::before,
+[data-mun-mm-modelos] .lista-completa > summary::before,
+[data-mm-modelos-secao] .lista-completa > summary::before,
+.mm-cidade-moderno .mun-mm-nota-recolhida > summary::before,
+[data-mun-mm-marcas] .mun-mm-nota-recolhida > summary::before,
+[data-mun-mm-modelos] .mun-mm-nota-recolhida > summary::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.mm-cidade-moderno .lista-completa[open] > summary::before,
+[data-mun-mm-marcas] .lista-completa[open] > summary::before,
+[data-mun-mm-modelos] .lista-completa[open] > summary::before,
+[data-mm-modelos-secao] .lista-completa[open] > summary::before,
+.mm-cidade-moderno .mun-mm-nota-recolhida[open] > summary::before,
+[data-mun-mm-marcas] .mun-mm-nota-recolhida[open] > summary::before,
+[data-mun-mm-modelos] .mun-mm-nota-recolhida[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.mm-cidade-moderno .lista-completa > summary:hover,
+[data-mun-mm-marcas] .lista-completa > summary:hover,
+[data-mun-mm-modelos] .lista-completa > summary:hover,
+[data-mm-modelos-secao] .lista-completa > summary:hover,
+.mm-cidade-moderno .mun-mm-nota-recolhida > summary:hover,
+[data-mun-mm-marcas] .mun-mm-nota-recolhida > summary:hover,
+[data-mun-mm-modelos] .mun-mm-nota-recolhida > summary:hover {
+  color: var(--mmm-texto);
+  background: color-mix(in oklab, var(--cor-realce, #f6f8fa) 55%, transparent);
+}
+
+.mm-cidade-moderno .lista-completa .lista-corpo,
+[data-mun-mm-marcas] .lista-completa .lista-corpo,
+[data-mun-mm-modelos] .lista-completa .lista-corpo,
+[data-mm-modelos-secao] .lista-completa .lista-corpo,
+.mm-cidade-moderno .mun-mm-nota-recolhida .mun-mm-nota-corpo,
+[data-mun-mm-marcas] .mun-mm-nota-recolhida .mun-mm-nota-corpo,
+[data-mun-mm-modelos] .mun-mm-nota-recolhida .mun-mm-nota-corpo {
+  padding: 0.15rem 0.85rem 0.75rem;
+  min-width: 0;
+}
+
+.mm-cidade-moderno .mun-mm-nota-recolhida .nota,
+[data-mun-mm-marcas] .mun-mm-nota-recolhida .nota,
+[data-mun-mm-modelos] .mun-mm-nota-recolhida .nota {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--mmm-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+/* —— Concentração geográfica / perfil local (mm-enriquecido) —— */
+
+.mm-concentracao {
+  margin: 0.75rem 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--mmm-borda);
+  border-radius: var(--mmm-raio);
+  background: var(--ds-card-bg, var(--cor-superficie));
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mm-concentracao-titulo {
+  margin: 0 0 0.55rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--mmm-texto);
+}
+
+.mm-concentracao-resumo {
+  gap: 0.45rem 0.75rem;
+}
+
+.mm-concentracao-resumo dt {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--mmm-texto-suave);
+}
+
+.mm-concentracao-resumo dd {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 650;
+  color: var(--mmm-texto);
+  overflow-wrap: anywhere;
+}
+
+.mm-conc-ufs {
+  font-weight: 500;
+  color: var(--mmm-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-perfil-local-secao {
+  margin-top: 1rem;
+}
+
+.mm-perfil-sede select {
+  min-height: 44px;
+  max-width: min(100%, 28rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-atalho-pesquisa .cmp-link-cidade {
+  min-height: 44px;
+}
+
+/* —— Foco visível —— */
+
+.mm-cidade-moderno a:focus-visible,
+.mm-cidade-moderno button:focus-visible,
+.mm-cidade-moderno input:focus-visible,
+.mm-cidade-moderno select:focus-visible,
+.mm-cidade-moderno summary:focus-visible,
+[data-mun-mm-marcas] a:focus-visible,
+[data-mun-mm-marcas] button:focus-visible,
+[data-mun-mm-marcas] input:focus-visible,
+[data-mun-mm-marcas] select:focus-visible,
+[data-mun-mm-marcas] summary:focus-visible,
+[data-mun-mm-modelos] a:focus-visible,
+[data-mun-mm-modelos] button:focus-visible,
+[data-mun-mm-modelos] input:focus-visible,
+[data-mun-mm-modelos] select:focus-visible,
+[data-mun-mm-modelos] summary:focus-visible,
+[data-mm-modelos-secao] a:focus-visible,
+[data-mm-modelos-secao] button:focus-visible,
+[data-mm-modelos-secao] input:focus-visible,
+[data-mm-modelos-secao] summary:focus-visible,
+.mm-modelos-busca-controles input:focus-visible,
+.mm-modelos-busca-controles button:focus-visible,
+.mm-concentracao a:focus-visible,
+.mm-perfil-local-secao select:focus-visible,
+.mm-perfil-local-secao a:focus-visible,
+.mm-duelo-top:focus-visible {
+  outline: 2px solid var(--mmm-anel);
+  outline-offset: 2px;
+}
+
+/* —— Mobile / 360px: zero overflow horizontal —— */
+
+@media (max-width: 720px) {
+  .mm-cidade-moderno .mun-mm-controles input[type="search"],
+  [data-mun-mm-marcas] .mun-mm-controles input[type="search"],
+  [data-mun-mm-modelos] .mun-mm-controles input[type="search"],
+  .mm-modelos-busca-controles .mm-modelos-busca {
+    flex: 1 1 100%;
+    max-width: none;
+    font-size: 16px; /* evita zoom iOS */
+  }
+
+  .mm-cidade-moderno .mun-mm-controles select,
+  [data-mun-mm-marcas] .mun-mm-controles select,
+  [data-mun-mm-modelos] .mun-mm-controles select {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .mm-cidade-moderno .barra-celula,
+  [data-mun-mm-marcas] .barra-celula,
+  [data-mun-mm-modelos] .barra-celula {
+    min-width: 3.25rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .mm-cidade,
+  .mm-cidade-moderno,
+  [data-mun-mm-marcas],
+  [data-mun-mm-modelos],
+  [data-mm-modelos-secao],
+  .mm-concentracao,
+  .mm-perfil-local-secao {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .mm-cidade-moderno .resumo.resumo-4,
+  .mm-cidade .resumo.resumo-4 {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+  }
+
+  .mm-cidade-moderno .resumo > div,
+  .mm-cidade .resumo.resumo-4 > div {
+    padding: 0.5rem 0.55rem;
+  }
+
+  .mm-cidade-moderno .resumo dd,
+  .mm-cidade .resumo.resumo-4 dd {
+    font-size: 1.02rem;
+  }
+
+  .mm-concentracao {
+    padding: 0.55rem 0.65rem;
+  }
+
+  .mm-cidade-moderno .tabela-rolagem,
+  [data-mun-mm-marcas] .tabela-rolagem,
+  [data-mun-mm-modelos] .tabela-rolagem,
+  [data-mm-modelos-secao] .tabela-rolagem {
+    border-radius: var(--raio-sm, 6px);
+  }
+}
+
+/* —— Movimento confortável —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-cidade-moderno .lista-completa > summary::before,
+  [data-mun-mm-marcas] .lista-completa > summary::before,
+  [data-mun-mm-modelos] .lista-completa > summary::before,
+  [data-mm-modelos-secao] .lista-completa > summary::before,
+  .mm-cidade-moderno .mun-mm-nota-recolhida > summary::before,
+  [data-mun-mm-marcas] .mun-mm-nota-recolhida > summary::before,
+  [data-mun-mm-modelos] .mun-mm-nota-recolhida > summary::before,
+  .mm-cidade-moderno .mun-mm-controles input,
+  .mm-cidade-moderno .mun-mm-controles select,
+  .mm-cidade-moderno .mun-mm-controles .rm-csv,
+  .mm-cidade-moderno .tabela tbody tr,
+  [data-mun-mm-marcas] .tabela tbody tr,
+  [data-mun-mm-modelos] .tabela tbody tr,
+  [data-mm-modelos-secao] .tabela tbody tr,
+  .mm-modelos-busca-controles .mm-modelos-busca,
+  .mm-modelos-busca-controles .filtro-limpar {
+    transition: none !important;
+  }
+}
+
+/* —— Impressão: oculta controles secundários —— */
+
+@media print {
+  .mm-cidade-moderno .mun-mm-controles,
+  [data-mun-mm-marcas] .mun-mm-controles,
+  [data-mun-mm-modelos] .mun-mm-controles,
+  .mm-modelos-busca-controles,
+  .mm-filtro-rapido,
+  .mm-cidade-moderno .mun-mm-ordem-seletor,
+  [data-mun-mm-marcas] .mun-mm-ordem-seletor,
+  [data-mun-mm-modelos] .mun-mm-ordem-seletor,
+  .mm-cidade-moderno .rm-csv,
+  [data-mun-mm-marcas] .rm-csv,
+  [data-mun-mm-modelos] .rm-csv,
+  .mm-cidade-moderno .filtro-limpar,
+  [data-mun-mm-marcas] .filtro-limpar,
+  [data-mun-mm-modelos] .filtro-limpar,
+  .mm-cidade-moderno .br-ordenar,
+  [data-mun-mm-marcas] .br-ordenar,
+  [data-mun-mm-modelos] .br-ordenar,
+  [data-mm-modelos-secao] .mm-modelos-ordenar,
+  .mm-duelo-top,
+  .mm-atalho-pesquisa,
+  .mm-perfil-sede {
+    display: none !important;
+  }
+
+  .mm-cidade-moderno .lista-completa > summary,
+  [data-mun-mm-marcas] .lista-completa > summary,
+  [data-mun-mm-modelos] .lista-completa > summary,
+  [data-mm-modelos-secao] .lista-completa > summary,
+  .mm-cidade-moderno .mun-mm-nota-recolhida > summary,
+  [data-mun-mm-marcas] .mun-mm-nota-recolhida > summary,
+  [data-mun-mm-modelos] .mun-mm-nota-recolhida > summary {
+    display: none !important;
+  }
+
+  .mm-cidade-moderno .lista-completa .lista-corpo,
+  [data-mun-mm-marcas] .lista-completa .lista-corpo,
+  [data-mun-mm-modelos] .lista-completa .lista-corpo,
+  [data-mm-modelos-secao] .lista-completa .lista-corpo,
+  .mm-cidade-moderno .mun-mm-nota-recolhida .mun-mm-nota-corpo,
+  [data-mun-mm-marcas] .mun-mm-nota-recolhida .mun-mm-nota-corpo,
+  [data-mun-mm-modelos] .mun-mm-nota-recolhida .mun-mm-nota-corpo {
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  .mm-cidade-moderno .lista-completa,
+  [data-mun-mm-marcas] .lista-completa,
+  [data-mun-mm-modelos] .lista-completa,
+  .mm-cidade-moderno .mun-mm-nota-recolhida,
+  .mm-concentracao {
+    border: 0;
+    background: transparent;
+    break-inside: avoid;
+  }
+
+  .mm-cidade-moderno .tabela-rolagem,
+  [data-mun-mm-marcas] .tabela-rolagem,
+  [data-mun-mm-modelos] .tabela-rolagem,
+  [data-mm-modelos-secao] .tabela-rolagem {
+    border: 0;
+    overflow: visible;
+  }
+
+  .mm-cidade-moderno .barra-celula .barra,
+  [data-mun-mm-marcas] .barra-celula .barra,
+  [data-mun-mm-modelos] .barra-celula .barra,
+  .rm-barra-inline .barra {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+@media (forced-colors: active) {
+  .mm-cidade-moderno .barra-celula .barra,
+  [data-mun-mm-marcas] .barra-celula .barra,
+  [data-mun-mm-modelos] .barra-celula .barra,
+  .rm-barra-inline .barra {
+    forced-color-adjust: none;
+    background: LinkText;
+  }
+
+  .mm-cidade-moderno .lista-completa,
+  [data-mun-mm-marcas] .lista-completa,
+  [data-mun-mm-modelos] .lista-completa,
+  .mm-concentracao {
+    border: 1px solid ButtonText;
+  }
+}

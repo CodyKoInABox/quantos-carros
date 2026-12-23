@@ -308,4 +308,18 @@ describe("pagina-mm carrega perfil local sob demanda", () => {
     expect(fonte).toContain("ranquearCidadesMmComPosicaoOficial");
     expect(fonte).toContain("data-mm-cidades-limpar");
   });
+
+  it("importa municipio-mm-moderno.css sem editar style.css/main.ts", () => {
+    const fonte = readFileSync(
+      new URL("./mm-enriquecido.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./municipio-mm-moderno.css"');
+    expect(
+      readFileSync(new URL("./style.css", import.meta.url), "utf8"),
+    ).not.toContain("municipio-mm-moderno");
+    expect(
+      readFileSync(new URL("./main.ts", import.meta.url), "utf8"),
+    ).not.toContain("municipio-mm-moderno");
+  });
 });
