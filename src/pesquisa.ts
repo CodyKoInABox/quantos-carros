@@ -17,7 +17,11 @@ import type { MapaDim } from "./dim-mapa";
 import { valoresDaCategoria, totaisDaDimensao } from "./dim-mapa";
 import type { ArquivoMarca, IndiceMM, ModeloDaMarca } from "./mm";
 import { somarCidades, type Geografia } from "./mm-geo-base";
-import { eModeloSemInformacao } from "./dados-mm";
+import {
+  aplicarComModeloEmParams,
+  eModeloSemInformacao,
+  ROTULO_IGNORAR_SEM_MODELO,
+} from "./dados-mm";
 import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado-base";
 import { pctDaFrota, porMilHabitantes, slugTipo } from "./selecao";
 import type { FaixaAnoParser, FiltrosParser } from "./pesquisa-parser";
@@ -317,7 +321,7 @@ export function hashPesquisa(e: EstadoPesquisa): string {
   if (e.tipo && e.tipo !== "TOTAL") p.set("tipo", slugTipo(e.tipo));
   if (e.marca) p.set("marca", e.marca);
   if (e.marca && e.modelo) p.set("modelo", e.modelo);
-  if (e.comModelo) p.set("com_modelo", "1");
+  aplicarComModeloEmParams(p, e.comModelo);
   if (e.cor) p.set("cor", e.cor);
   if (e.combustivel) p.set("combustivel", e.combustivel);
   const fab = serializarAno(e.anoFab);
@@ -454,7 +458,7 @@ export function criteriosAtivos(
 
 /**
  * Chips da barra de filtros ativos: Local (se ≠ Brasil), Comparar, critérios
- * e “Ignorar sem modelo” (`?com_modelo=1`). Estado padrão → lista vazia.
+ * e {@link ROTULO_IGNORAR_SEM_MODELO} (`?com_modelo=1`). Estado padrão → lista vazia.
  */
 export function chipsFiltrosAtivos(
   e: EstadoPesquisa,
@@ -488,7 +492,7 @@ export function chipsFiltrosAtivos(
   if (e.comModelo) {
     out.push({
       id: "com_modelo",
-      rotulo: "Ignorar sem modelo",
+      rotulo: ROTULO_IGNORAR_SEM_MODELO,
       valor: "1",
     });
   }

@@ -43,14 +43,14 @@ describe("UI progressiva de #/pesquisa", () => {
       "pq-eixos",
       "pq-restricao",
       "pq-comparar",
-      "pq-com-modelo",
       "pq-cidade",
       "pq-cidade-comparar",
     ]) {
       expect(src, id).toContain(`id="${id}"`);
     }
     expect(src).toContain("data-pq-minha-cidade");
-    expect(src).toContain("Ignorar “Sem modelo informado”");
+    expect(src).toContain("htmlCheckboxComModelo");
+    expect(src).toContain('id: "pq-com-modelo"');
   });
 
   it("agrupa ações secundárias em Exportar / Ações", () => {

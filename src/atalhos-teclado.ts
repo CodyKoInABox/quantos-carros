@@ -68,6 +68,8 @@ export const GRUPOS_AJUDA: ReadonlyArray<GrupoAjudaAtalhos> = [
       },
       {
         teclas: ["m"],
+        // Espelha ROTULO_IGNORAR_SEM_MODELO (dados-mm) — sem import de valor
+        // para manter o chunk da ajuda leve (bundle-inicial).
         texto: 'Alternar Ignorar "Sem modelo informado"',
       },
       { teclas: ["v"], texto: "Favoritar ou desfavoritar a cidade atual" },

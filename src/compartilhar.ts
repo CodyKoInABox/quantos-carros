@@ -5,6 +5,7 @@
  */
 
 import { copiarTexto } from "./clipboard";
+import { lerComModeloDoHash, SUFIXO_COM_MODELO_ATIVO } from "./dados-mm";
 import { lerRota } from "./rotas";
 import { mostrarToast } from "./toast";
 import { NOME_SITE, tituloPagina } from "./titulos";
@@ -219,8 +220,8 @@ export function textosCompartilharPagina(
   const doc = tituloDocumento.trim();
   const qs = partesHashCompartilhar(hashNorm)[1];
   const params = new URLSearchParams(qs);
-  const comModelo = params.get("com_modelo") === "1";
-  const sufixoModelo = comModelo ? ' (sem "Sem modelo informado")' : "";
+  const comModelo = lerComModeloDoHash(hashNorm);
+  const sufixoModelo = comModelo ? ` (${SUFIXO_COM_MODELO_ATIVO})` : "";
 
   switch (rota.pagina) {
     case "exclusivos": {
@@ -234,7 +235,7 @@ export function textosCompartilharPagina(
       if (pais) trechos[0] = `${base} — origem ${pais}`;
       else if (uf) trechos[0] = `${base} em ${uf}`;
       if (q) trechos.push(`filtro “${q}”`);
-      if (comModelo) trechos.push('sem "Sem modelo informado"');
+      if (comModelo) trechos.push(SUFIXO_COM_MODELO_ATIVO);
       return {
         titulo,
         texto: `${trechos.join(" · ")} — ${NOME_SITE}`,

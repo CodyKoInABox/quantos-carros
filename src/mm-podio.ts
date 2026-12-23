@@ -5,11 +5,7 @@
  */
 
 import { hashCompararMM } from "./comparar-mm-rotas";
-import {
-  NOME_SEM_MODELO_INFORMADO,
-  SLUG_SEM_MODELO_INFORMADO,
-  eSemModeloInformado,
-} from "./dados-mm";
+import { eModeloSemInformacaoPorChave } from "./dados-mm";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import { pct } from "./municipio-mm";
@@ -78,15 +74,7 @@ export function itemPodioSemModeloInformado(
   item: Pick<ItemPodioMM, "chave" | "nome">,
 ): boolean {
   if (tipo !== "modelos") return false;
-  const i = item.chave.lastIndexOf("/");
-  const slug = (i < 0 ? item.chave : item.chave.slice(i + 1))
-    .trim()
-    .toLowerCase();
-  if (!slug || slug === SLUG_SEM_MODELO_INFORMADO) return true;
-  return (
-    eSemModeloInformado(item.nome) ||
-    item.nome.endsWith(" " + NOME_SEM_MODELO_INFORMADO)
-  );
+  return eModeloSemInformacaoPorChave(item.chave, item.nome);
 }
 
 /** Itens elegíveis ao pódio (ordem da lista; em modelos, sem genéricos). */

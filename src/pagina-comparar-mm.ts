@@ -32,7 +32,8 @@ import {
 } from "./comparar-ui";
 import "./comparar-duelo-moderno.css";
 import { tituloPagina } from "./titulos";
-import { lerComModeloDoHash } from "./dados-mm";
+import { lerComModeloDoHash, NOTA_COM_MODELO_LISTA } from "./dados-mm";
+import { htmlCheckboxComModelo } from "./filtro-modelo";
 import { anos, pct } from "./municipio-mm";
 import { carregarIndice, carregarMarca } from "./mm";
 import type { IndiceMM } from "./mm";
@@ -593,11 +594,12 @@ function filtroComModeloHtml(
   if (aba !== "marcas" || qtdIgnoradosTotal <= 0) return "";
   return (
     '<div class="lista-controles">' +
-    '<label class="rm-favoritas"><input type="checkbox" id="cmp-mm-com-modelo"' +
-    (comModelo ? " checked" : "") +
-    " /> Ignorar &quot;Sem modelo informado&quot; (" +
-    formatarInteiro(qtdIgnoradosTotal) +
-    ")</label></div>"
+    htmlCheckboxComModelo({
+      id: "cmp-mm-com-modelo",
+      checked: comModelo,
+      qtdIgnorados: qtdIgnoradosTotal,
+    }) +
+    "</div>"
   );
 }
 
@@ -652,7 +654,7 @@ function secaoModelosPrincipais(
     cartoes +
     "</div>" +
     (comModelo
-      ? '<p class="nota">Sem as entradas &quot;Sem modelo informado&quot;.</p>'
+      ? `<p class="nota filtro-com-modelo-nota">${esc(NOTA_COM_MODELO_LISTA)}</p>`
       : "") +
     "</section>"
   );

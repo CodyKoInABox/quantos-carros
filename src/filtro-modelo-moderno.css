@@ -1,0 +1,125 @@
+/**
+ * Estilo unificado do filtro Ignorar "Sem modelo informado" (`?com_modelo=1`).
+ * Importado por `filtro-modelo.ts` — não editar `style.css`.
+ */
+
+.filtro-com-modelo {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  max-width: 100%;
+  margin: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--cor-texto);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.filtro-com-modelo input[type="checkbox"] {
+  flex: 0 0 auto;
+  margin: 0.15rem 0 0;
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--cor-acento, var(--cor-link));
+  cursor: pointer;
+}
+
+.filtro-com-modelo input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.filtro-com-modelo:has(input:disabled) {
+  cursor: not-allowed;
+  color: var(--cor-texto-suave);
+}
+
+.filtro-com-modelo-texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.filtro-com-modelo-qtd {
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+}
+
+.filtro-com-modelo-detalhe {
+  margin: 0.35rem 0 0.15rem;
+  max-width: 42rem;
+}
+
+.filtro-com-modelo-detalhe > summary {
+  cursor: pointer;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: var(--cor-texto-suave);
+  list-style: none;
+}
+
+.filtro-com-modelo-detalhe > summary::-webkit-details-marker {
+  display: none;
+}
+
+.filtro-com-modelo-detalhe > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-right: 0.4em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  translate: 0 -0.05em;
+  transition: transform 0.14s ease;
+}
+
+.filtro-com-modelo-detalhe[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.filtro-com-modelo-detalhe > summary:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-anel-foco));
+  outline-offset: 2px;
+  border-radius: var(--raio-sm, 6px);
+}
+
+.filtro-com-modelo-nota {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pesquisa: checkbox na grade de dimensões */
+.pq-com-modelo.filtro-com-modelo,
+label.pq-com-modelo {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  min-height: 44px;
+}
+
+.pq-mm-nota-modelo.filtro-com-modelo-nota {
+  margin: 0.25rem 0 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filtro-com-modelo-detalhe > summary::before {
+    transition: none;
+  }
+}
+
+@media print {
+  .filtro-com-modelo-detalhe > summary::before {
+    display: none;
+  }
+
+  .filtro-com-modelo-detalhe:not([open]) > .filtro-com-modelo-nota,
+  .filtro-com-modelo-detalhe:not([open]) .filtro-com-modelo-corpo {
+    display: block !important;
+  }
+}

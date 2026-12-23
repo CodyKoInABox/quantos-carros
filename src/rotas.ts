@@ -6,6 +6,7 @@ import {
   lerRegioesComparar,
 } from "./comparar-mm-rotas";
 import type { AbaComparar } from "./comparar-mm-rotas";
+import { comModeloNoHash } from "./dados-mm";
 
 /** Rotas por hash: funcionam no GitHub Pages sem servidor e podem ser compartilhadas. */
 
@@ -143,8 +144,7 @@ export function hashMarca(
   slug: string,
   opcoes: { comModelo?: boolean } = {},
 ): string {
-  const base = "#/marca/" + slug;
-  return opcoes.comModelo ? base + "?com_modelo=1" : base;
+  return comModeloNoHash("#/marca/" + slug, !!opcoes.comModelo);
 }
 
 export function hashModelo(marcaSlug: string, modeloSlug: string): string {

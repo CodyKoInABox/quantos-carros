@@ -9,7 +9,11 @@ import {
   htmlPosicaoOficialRanking,
   larguraBarraRanking,
 } from "./comparar-ranking-ux";
-import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
+import {
+  eModeloSemInformacao,
+  somarModelosDefinidos,
+  SUFIXO_COM_MODELO_ATIVO,
+} from "./dados-mm";
 import { linkMapaFoco } from "./foco-mapa";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
@@ -75,8 +79,8 @@ export function kpisCatalogoMM(
 export function htmlKpisCatalogoMM(k: KpisCatalogoMM): string {
   const frotaSub = k.comModelo
     ? k.frotaIgnorada > 0
-      ? `sem "Sem modelo informado" (−${formatarInteiro(k.frotaIgnorada)})`
-      : 'sem "Sem modelo informado"'
+      ? `${SUFIXO_COM_MODELO_ATIVO} (−${formatarInteiro(k.frotaIgnorada)})`
+      : SUFIXO_COM_MODELO_ATIVO
     : "com município informado";
   return (
     `<dl class="resumo mun-kpis cat-mm-kpis" aria-label="Resumo do catálogo">` +

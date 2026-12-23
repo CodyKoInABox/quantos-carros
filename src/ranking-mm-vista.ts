@@ -5,6 +5,7 @@ import { baixarCsv } from "./csv";
  * "Modelo aleatório" e "Sortear duelo"). Carregada sob demanda.
  */
 import "./marcas-ordenacao.css";
+import { htmlCheckboxComModelo } from "./filtro-modelo";
 import {
   botaoExportarCsvRanking,
   csvRankingMM,
@@ -338,10 +339,11 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     `<option value="carros"${e.exclusivas === "carros" ? " selected" : ""}>Só carros exclusivos</option>` +
     `<option value="motos"${e.exclusivas === "motos" ? " selected" : ""}>Só motos exclusivas</option>` +
     `</select></label>` +
-    `<label class="rm-favoritas"><input type="checkbox" id="rmm-com-modelo"` +
-    (e.comModelo ? " checked" : "") +
-    (e.tipo !== "modelos" ? " disabled" : "") +
-    ` /> Ignorar &quot;Sem modelo informado&quot;</label>` +
+    htmlCheckboxComModelo({
+      id: "rmm-com-modelo",
+      checked: e.comModelo,
+      disabled: e.tipo !== "modelos",
+    }) +
     `</div>`;
   const atalhoOrdem =
     tipo === "marcas" || tipo === "" ? ordemMarcasDeEstado(e) : null;

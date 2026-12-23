@@ -22,6 +22,7 @@ import {
   temFiltrosListagemExclusivosAtivos,
 } from "./exclusivos-filtros";
 import "./exclusivos-moderno.css";
+import { htmlCheckboxComModelo } from "./filtro-modelo";
 import {
   CATALOGO_EXCLUSIVOS,
   ESTADO_EXCLUSIVOS_PADRAO,
@@ -731,9 +732,10 @@ function controles(
     `<label class="rm-favoritas"><input type="checkbox" id="exc-raras"` +
     (estado.raras ? " checked" : "") +
     ` /> Só raridades (&lt; ${LIMIAR_RARIDADE})${esc(contagem)}</label>` +
-    `<label class="rm-favoritas"><input type="checkbox" id="exc-com-modelo"` +
-    (estado.comModelo ? " checked" : "") +
-    ` /> Ignorar &quot;Sem modelo informado&quot;</label>` +
+    htmlCheckboxComModelo({
+      id: "exc-com-modelo",
+      checked: estado.comModelo,
+    }) +
     `</div></div></div>`
   );
 }

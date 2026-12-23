@@ -2,11 +2,7 @@
  * Sorteio puro de modelo para descoberta (#/ranking aba Modelos e #/modelo/…).
  */
 
-import {
-  NOME_SEM_MODELO_INFORMADO,
-  SLUG_SEM_MODELO_INFORMADO,
-  eSemModeloInformado,
-} from "./dados-mm";
+import { eModeloSemInformacaoPorChave } from "./dados-mm";
 import { esc } from "./html";
 
 /** Mínimo de modelos válidos no recorte para o atalho de sorteio fazer sentido. */
@@ -26,13 +22,7 @@ export interface ModeloParaSorteio {
 export function eModeloGenericoParaSorteio(
   m: Pick<ModeloParaSorteio, "chave" | "nome">,
 ): boolean {
-  const i = m.chave.lastIndexOf("/");
-  const slug = (i < 0 ? m.chave : m.chave.slice(i + 1)).trim().toLowerCase();
-  if (!slug || slug === SLUG_SEM_MODELO_INFORMADO) return true;
-  return (
-    eSemModeloInformado(m.nome) ||
-    m.nome.endsWith(" " + NOME_SEM_MODELO_INFORMADO)
-  );
+  return eModeloSemInformacaoPorChave(m.chave, m.nome);
 }
 
 /** Remove entradas {@link eModeloGenericoParaSorteio} da lista. */

@@ -11,9 +11,8 @@
 import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import {
-  NOME_SEM_MODELO_INFORMADO,
-  SLUG_SEM_MODELO_INFORMADO,
-  eSemModeloInformado,
+  aplicarComModeloEmParams,
+  eModeloSemInformacaoPorChave,
 } from "./dados-mm";
 import {
   buscarCatalogoExclusivo,
@@ -546,7 +545,7 @@ export function hashRankingMM(uf: string | null, e: EstadoRankingMM): string {
   if (e.min !== null) p.set("min", String(e.min));
   const exc = valorQueryExclusivasMM(e.exclusivas);
   if (exc) p.set("exclusivas", exc);
-  if (e.comModelo && e.tipo === "modelos") p.set("com_modelo", "1");
+  if (e.tipo === "modelos") aplicarComModeloEmParams(p, e.comModelo);
   if (e.q.trim()) p.set("q", e.q.trim());
   return base + "?" + p.toString().replace(/\+/g, "%20");
 }
@@ -583,15 +582,7 @@ export function itemRankingSemModeloInformado(
   item: Pick<ItemRankingMM, "chave" | "nome">,
 ): boolean {
   if (tipo !== "modelos") return false;
-  const i = item.chave.lastIndexOf("/");
-  const slug = (i < 0 ? item.chave : item.chave.slice(i + 1))
-    .trim()
-    .toLowerCase();
-  if (!slug || slug === SLUG_SEM_MODELO_INFORMADO) return true;
-  return (
-    eSemModeloInformado(item.nome) ||
-    item.nome.endsWith(" " + NOME_SEM_MODELO_INFORMADO)
-  );
+  return eModeloSemInformacaoPorChave(item.chave, item.nome);
 }
 
 export interface ItemRankingMM {

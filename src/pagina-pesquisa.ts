@@ -21,6 +21,7 @@ import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { eModeloSemInformacao } from "./dados-mm";
+import { htmlCheckboxComModelo, htmlNotaComModeloAtivo } from "./filtro-modelo";
 import {
   buscarCatalogoExclusivo,
   hashExclusivosDoGrupo,
@@ -622,9 +623,12 @@ function controles(
     "</div></fieldset>" +
     '<fieldset class="pq-fieldset pq-fieldset-suave"><legend>Dimensões</legend>' +
     (e.marca
-      ? '<label class="pq-com-modelo"><input type="checkbox" id="pq-com-modelo" data-com-modelo' +
-        (e.comModelo ? " checked" : "") +
-        "> Ignorar “Sem modelo informado”</label>"
+      ? htmlCheckboxComModelo({
+          id: "pq-com-modelo",
+          checked: e.comModelo,
+          dataAttr: true,
+          className: "pq-com-modelo",
+        })
       : "") +
     '<label>Cor <select id="pq-cor" aria-label="Cor">' +
     opcoesSelect(
@@ -752,7 +756,7 @@ function htmlCardMarcaModelo(
       "</a>";
   }
   const notaComModelo = e.comModelo
-    ? '<p class="nota pq-mm-nota-modelo">Ignorando entradas “Sem modelo informado”.</p>'
+    ? htmlNotaComModeloAtivo("nota filtro-com-modelo-nota pq-mm-nota-modelo")
     : "";
   return (
     '<article class="pq-card-mm" aria-label="' +
