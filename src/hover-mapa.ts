@@ -106,7 +106,7 @@ export function posicaoDica(
   let topo = y + margem;
   if (esquerda + largura > areaLargura) esquerda = x - largura - margem;
   if (topo + altura > areaAltura) topo = y - altura - margem;
-  let pos = prender(esquerda, topo);
+  const pos = prender(esquerda, topo);
 
   const reservar =
     op.reservarLegenda && areaLargura >= 769 && areaAltura >= 360;
