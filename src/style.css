@@ -9386,6 +9386,113 @@ input:disabled {
   margin-top: 0.35rem;
 }
 
+/* —— Distribuição por Grandes Regiões (#/modelo) —— */
+.mm-modelo-regioes {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.mm-modelo-regioes-lider {
+  margin: 0 0 0.65rem;
+  color: var(--cor-texto);
+  font-weight: 650;
+}
+
+.mm-modelo-regioes-barras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.mm-modelo-regiao-item {
+  min-width: 0;
+}
+
+.mm-modelo-regiao-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 0.65rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.45rem;
+  box-sizing: border-box;
+  border-radius: var(--raio-md);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.mm-modelo-regiao-link:hover {
+  background: var(--cor-superficie);
+}
+
+.mm-modelo-regiao-link:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.mm-modelo-regiao-rotulo {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.mm-modelo-regiao-nums {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+  white-space: nowrap;
+}
+
+.mm-modelo-regiao-barra {
+  grid-column: 1 / -1;
+  display: block;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--cor-superficie-2);
+  overflow: hidden;
+}
+
+.mm-modelo-regiao-preenchida {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cor-barra);
+}
+
+.mm-modelo-regiao-item--lider .mm-modelo-regiao-preenchida {
+  background: var(--cor-acento);
+}
+
+.mm-modelo-regiao-item--lider .mm-modelo-regiao-rotulo {
+  color: var(--cor-texto);
+}
+
+.mm-modelo-regioes-atalhos {
+  margin: 0.75rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.mm-modelo-regioes-atalho {
+  min-height: 44px;
+}
+
+@media (max-width: 400px) {
+  .mm-modelo-regioes-atalhos .mun-acao {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+
+  .mm-modelo-regiao-nums {
+    font-size: 0.75rem;
+  }
+}
+
 .mm-concentracao {
   margin: 0.35rem 0 0.75rem;
   min-width: 0;
@@ -13052,6 +13159,7 @@ input:disabled {
   .exc-badge-geo,
   .exc-badge-grupo,
   .exc-det-barra .exc-barra-preenchida,
+  .mm-modelo-regiao-preenchida,
   .exc-vizinha-chip,
   .exc-vizinha,
   .exc-modelos-ranking-item .exc-barra-preenchida,
@@ -13072,6 +13180,7 @@ input:disabled {
   .cartouf-todas,
   .cartouf-duelo,
   .cartouf-status,
+  .mm-modelo-regioes-atalhos,
   .exc-det-cidades-filtros,
   .exc-det-cid-atalhos,
   .exc-det-acoes .cartao-imagem,
