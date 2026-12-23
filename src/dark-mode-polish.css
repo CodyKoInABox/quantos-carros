@@ -40,6 +40,10 @@ html[data-tema="escuro"] {
     var(--cor-superficie)
   );
   --dmp-ativo-borda: color-mix(in oklab, var(--cor-link) 55%, var(--cor-borda));
+
+  /* Cartograma: topo da escala sem “caixa clara” (#bae6fd). */
+  --cartouf-n6-bg: #1d4ed8;
+  --cartouf-n6-fg: #ffffff;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -70,7 +74,9 @@ html[data-tema="escuro"] body.em-pagina .pq-voltar a,
 html[data-tema="escuro"] body.em-pagina .cmp-voltar a,
 html[data-tema="escuro"] body.em-pagina .sobre-topo a,
 html[data-tema="escuro"] body.em-pagina .rm-chrome-voltar a,
-html[data-tema="escuro"] body.em-pagina a[data-voltar] {
+html[data-tema="escuro"]
+  body.em-pagina
+  a[data-voltar]:not(.mun-acao-destaque):not(.rm-link-primario) {
   color: var(--cor-link);
 }
 
@@ -80,7 +86,9 @@ html[data-tema="escuro"] body.em-pagina .pq-voltar a:hover,
 html[data-tema="escuro"] body.em-pagina .cmp-voltar a:hover,
 html[data-tema="escuro"] body.em-pagina .sobre-topo a:hover,
 html[data-tema="escuro"] body.em-pagina .rm-chrome-voltar a:hover,
-html[data-tema="escuro"] body.em-pagina a[data-voltar]:hover {
+html[data-tema="escuro"]
+  body.em-pagina
+  a[data-voltar]:not(.mun-acao-destaque):not(.rm-link-primario):hover {
   color: var(--cor-link-hover);
 }
 
@@ -199,22 +207,47 @@ html[data-tema="escuro"] body.em-pagina .rm-mais-acoes-botao:hover {
   border-color: var(--cor-borda-forte);
 }
 
-/* Primário: texto branco sobre acento (já AA); reforça borda. */
+/*
+ * Primário: branco sobre acento. Vence `a[data-voltar]` / `a:link`
+ * (ex.: “Ver no mapa” no Brasil) que pintavam link azul no botão.
+ */
 html[data-tema="escuro"] body.em-pagina .mun-acao-destaque,
+html[data-tema="escuro"] body.em-pagina a.mun-acao-destaque,
+html[data-tema="escuro"]
+  body.em-pagina
+  a.mun-acao-destaque:is(:link, :visited, :hover, :active, :focus-visible),
+html[data-tema="escuro"] body.em-pagina a.mun-acao-destaque[data-voltar],
+html[data-tema="escuro"]
+  body.em-pagina
+  a.mun-acao-destaque[data-voltar]:is(
+    :link,
+    :visited,
+    :hover,
+    :active,
+    :focus-visible
+  ),
 html[data-tema="escuro"] body.em-pagina .pq-buscar-btn,
 html[data-tema="escuro"] body.em-pagina a.rm-link.rm-link-primario,
+html[data-tema="escuro"]
+  body.em-pagina
+  a.rm-link.rm-link-primario:is(:link, :visited, :hover, :focus-visible),
 html[data-tema="escuro"] body.em-pagina .rmm a.rm-link.rm-link-primario {
   background: var(--cor-acento);
   border-color: var(--cor-acento);
-  color: var(--cor-sobre-acento);
+  color: var(--cor-sobre-acento, #ffffff);
+  text-decoration: none;
 }
 
 html[data-tema="escuro"] body.em-pagina .mun-acao-destaque:hover,
+html[data-tema="escuro"]
+  body.em-pagina
+  a.mun-acao-destaque:is(:hover, :focus-visible),
 html[data-tema="escuro"] body.em-pagina .pq-buscar-btn:hover {
   background: var(--cor-link-hover);
   border-color: var(--cor-link-hover);
-  color: var(--cor-sobre-acento);
+  color: var(--cor-sobre-acento, #ffffff);
   filter: none;
+  text-decoration: none;
 }
 
 html[data-tema="escuro"]
@@ -390,6 +423,36 @@ html[data-tema="escuro"] body.em-pagina .lug-bench-barra-trilha,
 html[data-tema="escuro"] body.em-pagina .composicao-barra {
   background: var(--cor-superficie-2);
   box-shadow: inset 0 0 0 1px var(--cor-borda);
+}
+
+/*
+ * `.mun-ctx-barra-uf` etc. também caem no <li> (mesmo nome de classe do fill).
+ * Sem isto o item inteiro vira um bloco azul com texto branco (~2,3:1).
+ */
+html[data-tema="escuro"] body.em-pagina li.mun-ctx-barra-item,
+html[data-tema="escuro"] body.em-pagina li.lug-bench-barra-item {
+  background: transparent;
+}
+
+html[data-tema="escuro"]
+  body.em-pagina
+  .mun-ctx-barra-trilha
+  .mun-ctx-barra-mun {
+  background: var(--cor-azul-vivo);
+}
+
+html[data-tema="escuro"]
+  body.em-pagina
+  .mun-ctx-barra-trilha
+  .mun-ctx-barra-uf {
+  background: var(--cor-barra);
+}
+
+html[data-tema="escuro"]
+  body.em-pagina
+  .mun-ctx-barra-trilha
+  .mun-ctx-barra-br {
+  background: var(--cor-borda-forte);
 }
 
 html[data-tema="escuro"] body.em-pagina .mun-ctx-barra-rotulo,

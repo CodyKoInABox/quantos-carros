@@ -72,6 +72,16 @@ describe("dark-mode-polish.css", () => {
     expect(css).toContain(".ev-tabela summary");
   });
 
+  it("mantém botão primário branco mesmo com data-voltar / a:link", () => {
+    expect(css).toContain("a.mun-acao-destaque[data-voltar]");
+    expect(css).toContain(
+      "a[data-voltar]:not(.mun-acao-destaque):not(.rm-link-primario)",
+    );
+    expect(css).toMatch(/--cartouf-n6-bg:\s*#1d4ed8/);
+    expect(css).toContain("li.mun-ctx-barra-item");
+    expect(css).toContain(".mun-ctx-barra-trilha");
+  });
+
   it("não altera impressão para fundo escuro no papel", () => {
     expect(css).toMatch(
       /@media print[\s\S]*data-tema="escuro"[\s\S]*--cor-superficie:\s*#ffffff/,
