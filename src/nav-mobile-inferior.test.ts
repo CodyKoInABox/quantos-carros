@@ -131,8 +131,11 @@ describe("markup da barra (5 abas) e busca no cabeçalho", () => {
 });
 
 describe("nav-mobile-ui.css (estilos isolados da barra)", () => {
-  it("o módulo importa o CSS dedicado", () => {
+  it("o módulo importa o CSS dedicado e o polimento mobile das páginas", () => {
     expect(modulo()).toContain('import "./nav-mobile-ui.css"');
+    expect(modulo()).toMatch(
+      /void\s+import\(\s*["']\.\/mobile-polish\.css["']\s*\)/,
+    );
   });
 
   it("só aparece em ≤768px, usa safe-area e some na impressão", () => {
