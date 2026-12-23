@@ -295,6 +295,67 @@ describe("prepararCartaoExclusivos", () => {
     expect(cartao!.itens.every((i) => /ducati/i.test(i.nome))).toBe(true);
   });
 
+  it("separa estritamente Carros exclusivos × Motos exclusivas", () => {
+    const carros = prepararCartaoExclusivos(
+      montarExclusivos(indice, "todas"),
+      mesFmt,
+    );
+    const motos = prepararCartaoExclusivos(
+      montarExclusivos(indice, "motos-exclusivas"),
+      mesFmt,
+    );
+    expect(carros).not.toBeNull();
+    expect(motos).not.toBeNull();
+    expect(carros!.titulo).toBe("Carros exclusivos");
+    expect(motos!.titulo).toBe("Motos exclusivas");
+    expect(carros!.categoria).not.toBe("motos-exclusivas");
+    expect(motos!.categoria).toBe("motos-exclusivas");
+    expect(carros!.arquivo).toBe("quantos-carros-exclusivos.png");
+    expect(motos!.arquivo).toBe(
+      "quantos-carros-exclusivos-motos-exclusivas.png",
+    );
+    const nomesCarro = new Set(carros!.itens.map((i) => i.nome));
+    for (const item of motos!.itens) {
+      expect(nomesCarro.has(item.nome)).toBe(false);
+    }
+  });
+
+  it('nunca destaca "Sem modelo informado" quando há modelo real', () => {
+    const base = montarExclusivos(indice, "todas");
+    const marca = base.marcas[0]!;
+    const comGenerico = {
+      ...base,
+      marcas: [
+        {
+          ...marca,
+          topModelos: [
+            {
+              nome: "Sem modelo informado",
+              slug: "sem-modelo-informado",
+              total: 99_999,
+            },
+            ...(marca.topModelos[0]
+              ? [marca.topModelos[0]]
+              : [
+                  {
+                    nome: "296",
+                    slug: "296",
+                    total: 10,
+                  },
+                ]),
+          ],
+        },
+        ...base.marcas.slice(1),
+      ],
+    };
+    const cartao = prepararCartaoExclusivos(comGenerico, mesFmt);
+    expect(cartao).not.toBeNull();
+    expect(cartao!.itens[0]!.modeloLider).toBeDefined();
+    expect(cartao!.itens[0]!.modeloLider).not.toMatch(/sem modelo informado/i);
+    expect(cartao!.fonte).toContain("SENATRAN");
+    expect(cartao!.fonte).toMatch(/out\/2026|outubro/i);
+  });
+
   it("busca sem matches: null (botões da página desabilitam exportações)", () => {
     const base = montarExclusivos(indice, "todas");
     const vazio = filtrarOrdenarExclusivos(base, {
