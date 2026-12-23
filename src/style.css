@@ -38,6 +38,12 @@
   --sombra-suave: 0 1px 2px var(--cor-sombra), 0 4px 12px var(--cor-sombra);
   --sombra-elevada: 0 2px 8px var(--cor-sombra-forte);
 
+  /*
+   * Altura da barra inferior no mobile (conteúdo, sem safe-area).
+   * No desktop permanece 0 para não deslocar toasts / cartão / rodapé.
+   */
+  --altura-nav-mobile: 0px;
+
   /* Mapa de localização do município na UF (SVG). */
   --loc-outros: #dbe4ee;
   --loc-borda: #ffffff;
@@ -724,10 +730,157 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 @media (max-width: 600px) {
   .voltar-topo {
     right: max(0.65rem, env(safe-area-inset-right, 0px));
-    bottom: max(0.65rem, env(safe-area-inset-bottom, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.65rem
+    );
     padding: 0.4rem 0.55rem;
     font-size: 0.8rem;
     gap: 0.25rem;
+  }
+}
+
+/*
+ * Bottom tab bar (mobile ≤768px). Oculta no desktop; no mobile reserva
+ * --altura-nav-mobile + safe-area para cartão, toast, onboarding e páginas.
+ */
+.nav-mobile-inferior {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --altura-nav-mobile: 58px;
+  }
+
+  .nav-mobile-inferior {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    max-width: 100vw;
+    height: calc(var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px));
+    margin: 0;
+    padding: 0 0 env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+    border-top: 1px solid var(--cor-borda);
+    background: var(--cor-painel);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 -1px 0 var(--cor-linha);
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nav-mobile-inferior > a,
+  .nav-mobile-inferior > button {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0.2rem 0.15rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--cor-texto-suave);
+    font: inherit;
+    font-size: 0.62rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+
+  .nav-mobile-inferior > a:hover,
+  .nav-mobile-inferior > button:hover {
+    color: var(--cor-texto);
+    background: var(--cor-superficie);
+    text-decoration: none;
+  }
+
+  .nav-mobile-inferior > a:focus-visible,
+  .nav-mobile-inferior > button:focus-visible {
+    outline: 2px solid var(--cor-foco);
+    outline-offset: -2px;
+    z-index: 1;
+  }
+
+  .nav-mobile-inferior > a[aria-current="page"] {
+    color: var(--cor-texto);
+    box-shadow: inset 0 2px 0 var(--cor-acento);
+  }
+
+  .nav-mobile-inferior-icone {
+    flex: none;
+    display: block;
+  }
+
+  .nav-mobile-inferior-rotulo {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Flutuantes acima da barra (viewport / palco do mapa). */
+  .info {
+    bottom: calc(
+      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.5rem
+    );
+  }
+
+  .onboarding-mapa {
+    bottom: calc(
+      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.5rem
+    );
+  }
+
+  .legenda {
+    bottom: calc(
+      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.75rem
+    );
+  }
+
+  .qc-toast-regiao {
+    bottom: calc(
+      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 1rem
+    );
+  }
+
+  .voltar-topo {
+    bottom: calc(
+      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.85rem
+    );
+  }
+
+  .rodape {
+    padding-bottom: calc(
+      0.5rem + var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  body:not(.em-pagina) .rodape {
+    padding-bottom: calc(
+      0.25rem + var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-mobile-inferior > a,
+  .nav-mobile-inferior > button {
+    transition: none;
   }
 }
 
@@ -923,7 +1076,9 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   .info {
     left: 0.5rem;
     right: 0.5rem;
-    bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.5rem
+    );
   }
 }
 
@@ -2848,7 +3003,10 @@ html[data-tema="escuro"] .busca-estrela {
   }
 
   body:not(.em-pagina) .rodape {
-    padding: 0.25rem 0.55rem;
+    padding: 0.25rem 0.55rem
+      calc(
+        0.25rem + var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px)
+      );
     font-size: 0.68rem;
     line-height: 1.35;
   }
@@ -3147,7 +3305,9 @@ html[data-tema="escuro"] .busca-estrela {
   .info {
     left: 0.5rem;
     right: 0.5rem;
-    bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.5rem
+    );
     max-height: min(44vh, 20rem);
     padding: 0.6rem 0.65rem 0.65rem;
     font-size: 0.88rem;
@@ -5643,7 +5803,9 @@ a.onboarding-mapa-acao:hover {
   .onboarding-mapa {
     left: 0.5rem;
     right: 0.5rem;
-    bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.5rem
+    );
     max-width: none;
     padding: 0.6rem 0.7rem;
     gap: 0.45rem;
@@ -8823,7 +8985,8 @@ input:disabled {
     width: 100%;
     max-width: 100%;
     min-width: 0;
-    padding: 0.85rem 0.85rem 1.4rem;
+    padding: 0.85rem 0.85rem
+      calc(1.4rem + var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px));
     box-sizing: border-box;
     overflow-x: clip;
   }
@@ -9491,6 +9654,7 @@ input:disabled {
   /* Chrome interativo fora do relatório impresso. */
   .pular-conteudo,
   .nav-topo,
+  .nav-mobile-inferior,
   .cabecalho .busca,
   #busca,
   .cabecalho-acoes,

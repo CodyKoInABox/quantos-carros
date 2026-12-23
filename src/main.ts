@@ -79,6 +79,10 @@ import { alternarTema, iniciarTema } from "./tema";
 import { ligarVoltarTopo } from "./voltar-topo";
 import { ligarPularConteudo } from "./pular-conteudo";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
+import {
+  atualizarNavMobileInferior,
+  paginaNavMobileAtiva,
+} from "./nav-mobile-inferior";
 import { aplicarClasseEmPagina, rotaEmPagina } from "./layout-pagina";
 import { camadaDoTipo, carregarCamadaVeiculo, tituloDaLegenda } from "./camada";
 import { ligarPrefetchNavegacao } from "./prefetch";
@@ -1833,6 +1837,7 @@ async function iniciar(): Promise<void> {
     let rotaMapaAnterior = rotaEhMapa();
 
     const navTopo = document.querySelector(".nav-topo");
+    const navMobileInferior = document.querySelector(".nav-mobile-inferior");
     // Prefetch sob demanda: hover/foco/toque nos links do nav e no botão Ctrl+K.
     ligarPrefetchNavegacao(document, {
       aquecedores: {
@@ -1866,6 +1871,12 @@ async function iniciar(): Promise<void> {
       // Libera altura do body nas páginas roláveis (evita rodapé no meio do conteúdo).
       aplicarClasseEmPagina(document.body, rotaEmPagina(rota));
       if (navTopo) atualizarNavTopo(navTopo, paginaNavAtiva(rota.pagina));
+      if (navMobileInferior) {
+        atualizarNavMobileInferior(
+          navMobileInferior,
+          paginaNavMobileAtiva(rota.pagina),
+        );
+      }
       sincronizarQueryRota(rota.pagina === "mapa");
       if (rota.pagina !== "ranking-municipios") delete pagina.dataset.rmAba;
       if (rota.pagina !== "ranking-estados") delete pagina.dataset.reAba;

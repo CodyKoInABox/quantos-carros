@@ -145,9 +145,9 @@ export interface OpcoesLigarPrefetch {
   lerConexaoAtual?: () => InfoConexao | null;
   loaders?: Partial<Record<ChavePrefetch, PrefetchLoader>>;
   aquecedores?: AquecedoresDados;
-  /** Seletor dos links do nav (padrão: `.nav-topo a[href]`). */
+  /** Seletor dos links do nav (padrão: topo + barra inferior mobile). */
   seletorLinks?: string;
-  /** Seletor do botão Ctrl+K (padrão: `#busca-global-botao`). */
+  /** Seletor do botão Ctrl+K (padrão: cabeçalho + item Buscar da barra). */
   seletorBusca?: string;
 }
 
@@ -160,8 +160,11 @@ export function ligarPrefetchNavegacao(
   raiz: ParentNode = document,
   opcoes: OpcoesLigarPrefetch = {},
 ): () => void {
-  const seletorLinks = opcoes.seletorLinks ?? ".nav-topo a[href]";
-  const seletorBusca = opcoes.seletorBusca ?? "#busca-global-botao";
+  const seletorLinks =
+    opcoes.seletorLinks ?? ".nav-topo a[href], .nav-mobile-inferior a[href]";
+  const seletorBusca =
+    opcoes.seletorBusca ??
+    "#busca-global-botao, .nav-mobile-inferior [data-busca-global]";
   const ler = opcoes.lerConexaoAtual ?? (() => lerConexao());
 
   const disparar = (chave: ChavePrefetch) => {
@@ -178,8 +181,9 @@ export function ligarPrefetchNavegacao(
     const chave = chavePrefetchDeHref(a.getAttribute("href") ?? "");
     if (chave) alvos.push({ el: a, chave });
   }
-  const busca = raiz.querySelector(seletorBusca);
-  if (busca) alvos.push({ el: busca, chave: "busca-global" });
+  for (const busca of raiz.querySelectorAll(seletorBusca)) {
+    alvos.push({ el: busca, chave: "busca-global" });
+  }
 
   const limpar: Array<() => void> = [];
   for (const { el, chave } of alvos) {
