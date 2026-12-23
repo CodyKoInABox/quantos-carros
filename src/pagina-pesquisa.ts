@@ -2,6 +2,7 @@
  * Página `#/pesquisa`: consulta avançada da frota (filtros + resultados oficiais).
  */
 
+import "./pesquisa-chips.css";
 import { criarIndice, normalizar } from "./busca";
 import { criarBusca } from "./busca-ui";
 import { compartilharRota, podeCompartilharNativo } from "./compartilhar";
@@ -344,22 +345,29 @@ function chipsCriteriosHtml(
       ? indice?.modelos.find((m) => m.slug === e.modelo)?.nome
       : null,
   });
+  // Zero ruído: barra ausente no estado padrão (sem filtros ativos).
   if (chips.length === 0) return "";
+  const limpar =
+    chips.length >= 2
+      ? '<button type="button" class="pq-chips-limpar" role="listitem" data-pq-limpar>Limpar filtros</button>'
+      : "";
   return (
     '<div class="pq-chips-ativos" role="list" aria-label="Filtros ativos">' +
     chips
       .map(
         (c) =>
-          '<button type="button" class="pq-chip-filtro" role="listitem" data-pq-remover="' +
+          '<span class="pq-chip-filtro" role="listitem">' +
+          '<span class="pq-chip-rotulo">' +
+          esc(c.rotulo) +
+          "</span>" +
+          '<button type="button" class="pq-chip-remover" data-pq-remover="' +
           esc(c.id) +
           '" aria-label="Remover filtro ' +
           esc(c.rotulo) +
-          '">' +
-          esc(c.rotulo) +
-          ' <span aria-hidden="true">×</span></button>',
+          '"><span aria-hidden="true">×</span></button></span>',
       )
       .join("") +
-    '<button type="button" class="filtro-limpar" data-pq-limpar>Limpar tudo</button>' +
+    limpar +
     "</div>"
   );
 }

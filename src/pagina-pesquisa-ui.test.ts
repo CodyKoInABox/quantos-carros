@@ -6,6 +6,10 @@ const src = readFileSync(
   "utf8",
 );
 const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+const chipsCss = readFileSync(
+  new URL("./pesquisa-chips.css", import.meta.url),
+  "utf8",
+);
 
 describe("UI progressiva de #/pesquisa", () => {
   it("hero limpo + busca + filtros essenciais + Mais filtros", () => {
@@ -65,5 +69,39 @@ describe("UI progressiva de #/pesquisa", () => {
     expect(print).toContain(".pq-atalhos");
     expect(print).toContain(".pq-busca-rapida-wrap");
     expect(print).toContain(".pq-controles");
+  });
+});
+
+describe("chips removíveis de filtros ativos em #/pesquisa", () => {
+  it("importa CSS isolado e monta barra só com filtros ativos", () => {
+    expect(src).toContain('import "./pesquisa-chips.css"');
+    expect(src).toContain('aria-label="Filtros ativos"');
+    expect(src).toContain('if (chips.length === 0) return ""');
+    expect(src).toContain("chips.length >= 2");
+    expect(src).toContain(">Limpar filtros</button>");
+    expect(src).not.toContain("Limpar tudo");
+  });
+
+  it("cada chip tem rótulo curto e × com aria-label Remover filtro", () => {
+    expect(src).toContain('class="pq-chip-filtro"');
+    expect(src).toContain('class="pq-chip-rotulo"');
+    expect(src).toContain('class="pq-chip-remover"');
+    expect(src).toContain('aria-label="Remover filtro ');
+    expect(src).toContain("data-pq-remover");
+    expect(src).toContain("data-pq-limpar");
+    expect(src).toContain("removerChipFiltro");
+  });
+
+  it("pesquisa-chips.css cobre toque, contraste, motion e print", () => {
+    expect(chipsCss).toContain(".pq-chips-ativos");
+    expect(chipsCss).toContain(".pq-chip-remover");
+    expect(chipsCss).toContain("min-height: 44px");
+    expect(chipsCss).toContain("min-width: 44px");
+    expect(chipsCss).toContain("overflow-x: auto");
+    expect(chipsCss).toContain('data-tema="escuro"');
+    expect(chipsCss).toContain("prefers-reduced-motion");
+    expect(chipsCss).toMatch(
+      /@media print[\s\S]*\.pq-chips-ativos[\s\S]*display:\s*none\s*!important/,
+    );
   });
 });
