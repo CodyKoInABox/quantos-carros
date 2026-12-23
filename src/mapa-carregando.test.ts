@@ -129,7 +129,10 @@ describe("CSS do overlay do mapa", () => {
   it("reserva espaço no palco e some em print / reduced-motion", async () => {
     const { readFileSync } = await import("node:fs");
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
-    expect(css).toMatch(/\.mapa-palco\s*\{[^}]*min-height:\s*min\(55vh/s);
+    expect(css).toMatch(/\.mapa-palco\s*\{[^}]*min-height:\s*min\(52vh/s);
+    expect(css).toMatch(
+      /\.resumo-mapa\[hidden\]\s*\{[^}]*visibility:\s*hidden/s,
+    );
     expect(css).toMatch(/\.mapa-carregando/);
     expect(css).toMatch(
       /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.mapa-carregando/s,

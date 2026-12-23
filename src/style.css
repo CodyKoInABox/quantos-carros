@@ -329,7 +329,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 .mapa-palco {
   position: relative;
   flex: 1 1 auto;
-  min-height: min(55vh, 28rem);
+  min-height: min(52vh, 32rem);
   contain: layout;
 }
 
@@ -5774,8 +5774,15 @@ html[data-tema="escuro"] .btn-favorito[aria-pressed="true"]:hover {
   line-height: 1.35;
 }
 
+/*
+ * Reserva a faixa do resumo desde o 1º paint (mesmo [hidden]): evita CLS
+ * quando sincronizarResumoContextual() revela o texto após o mapa carregar.
+ */
 .resumo-mapa[hidden] {
-  display: none;
+  display: flex !important;
+  visibility: hidden;
+  pointer-events: none;
+  min-height: 2.75rem;
 }
 
 .resumo-mapa-texto {
