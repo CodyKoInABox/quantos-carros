@@ -394,11 +394,13 @@ describe("pwa-ui.css", () => {
     expect(css).toContain("var(--cor-painel");
   });
 
-  it("offline-banner e pwa importam pwa-ui.css", () => {
+  it("offline-banner e pwa importam pwa-ui.css e pwa-offline-moderno.css", () => {
     const offline = readFileSync(join(raiz, "src/offline-banner.ts"), "utf8");
     const pwa = readFileSync(join(raiz, "src/pwa.ts"), "utf8");
     expect(offline).toContain('import "./pwa-ui.css"');
+    expect(offline).toContain('import "./pwa-offline-moderno.css"');
     expect(pwa).toContain('import "./pwa-ui.css"');
+    expect(pwa).toContain('import "./pwa-offline-moderno.css"');
   });
 
   it("sw.js público existe e escuta SKIP_WAITING", () => {
