@@ -74,8 +74,8 @@ describe("reexports mantêm a API de destaques.ts", () => {
     expect(temas.hashDestaques({ regiao: null, uf: "SP" })).toBe(
       "#/destaques?uf=sp",
     );
-    expect(temas.cartaoPertenceAoTema("diesel", "combustivel")).toBe(true);
-    expect(temas.cartaoPertenceAoTema("diesel", "tipos-veiculo")).toBe(false);
+    expect(temas.cartaoPertenceAoTema("diesel", "combustiveis")).toBe(true);
+    expect(temas.cartaoPertenceAoTema("diesel", "frota-tipos")).toBe(false);
   });
 
   it("resumo de texto dos Destaques continua filtrando por tema", () => {
@@ -91,9 +91,9 @@ describe("reexports mantêm a API de destaques.ts", () => {
     expect(todos).toContain("Marca líder: Honda");
     const combustivel = copiarResumoDestaques.resumoTextoDestaques({
       ...base,
-      tema: "combustivel",
+      tema: "combustiveis",
     });
-    expect(combustivel).toContain("Brasil · Combustível");
+    expect(combustivel).toContain("Brasil · Combustíveis");
     expect(combustivel).not.toContain("Automóveis/1.000 hab.");
     expect(combustivel).not.toContain("Marca líder");
   });
