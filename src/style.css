@@ -918,6 +918,45 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   }
 }
 
+/*
+ * Barra de progresso de leitura (topo da viewport).
+ * Decorativa; oculta no mapa (JS) e na impressão (bloco print).
+ * z-index abaixo da nav mobile (45), toast (50) e skip-link.
+ */
+.progresso-leitura {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 35;
+  height: 3px;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  background: transparent;
+  overflow: hidden;
+}
+
+.progresso-leitura[hidden] {
+  display: none !important;
+}
+
+.progresso-leitura-barra {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: var(--cor-acento);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progresso-leitura-barra {
+    transition: none;
+  }
+}
+
 /* Botão flutuante "Voltar ao topo" (páginas longas; oculto no mapa via JS). */
 .voltar-topo {
   position: fixed;
@@ -926,11 +965,17 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   z-index: 40;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.35rem;
   margin: 0;
-  padding: 0.45rem 0.7rem;
+  /* Alvo de toque ≥ 44×44 (WCAG 2.5.5 / AAA aproximado + prática móvel). */
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.45rem 0.75rem;
+  box-sizing: border-box;
   border: 1px solid var(--cor-borda);
   border-radius: 8px;
+  /* Painel + texto do tema: contraste AA em claro e escuro. */
   background: var(--cor-painel);
   color: var(--cor-texto);
   font: inherit;
@@ -963,18 +1008,6 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 
 .voltar-topo-texto {
   letter-spacing: 0.01em;
-}
-
-@media (max-width: 600px) {
-  .voltar-topo {
-    right: max(0.65rem, env(safe-area-inset-right, 0px));
-    bottom: calc(
-      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.65rem
-    );
-    padding: 0.4rem 0.55rem;
-    font-size: 0.8rem;
-    gap: 0.25rem;
-  }
 }
 
 /*
@@ -1143,10 +1176,17 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
     );
   }
 
+  /*
+   * Acima da barra inferior + safe-area (+ 12px), sem sobrepor toast
+   * (z-index 50) nem a nav (z-index 45).
+   */
   .voltar-topo {
+    right: max(0.65rem, env(safe-area-inset-right, 0px));
     bottom: calc(
-      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.85rem
+      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 12px
     );
+    font-size: 0.8rem;
+    gap: 0.25rem;
   }
 
   .rodape {
@@ -1916,6 +1956,9 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   margin: 0 0 0.55rem;
   font-size: 0.86rem;
   color: var(--cor-texto-suave);
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
 }
 
 .mun-breadcrumb ol {
@@ -1926,17 +1969,21 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   list-style: none;
   margin: 0;
   padding: 0;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .mun-breadcrumb li {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
+  min-width: 0;
 }
 
 .mun-breadcrumb li + li::before {
   content: "/" / "";
   margin: 0 0.35rem;
+  flex-shrink: 0;
   color: var(--cor-apagado);
 }
 
@@ -1946,9 +1993,13 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   border-radius: var(--raio-sm);
   padding: 0.2rem 0.25rem;
   min-height: 44px;
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mun-breadcrumb a:hover {
@@ -1968,6 +2019,37 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   font-weight: 650;
   text-decoration: none;
   pointer-events: none;
+}
+
+/* Telas estreitas (~360px): breadcrumbs e título sem overflow horizontal. */
+@media (max-width: 360px) {
+  .pagina {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .mun-breadcrumb {
+    font-size: 0.8rem;
+  }
+
+  .mun-breadcrumb li + li::before {
+    margin: 0 0.22rem;
+  }
+
+  .mun-breadcrumb a {
+    padding: 0.15rem 0.2rem;
+  }
+
+  .municipio-titulo {
+    font-size: 1.35rem;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .municipio-sub {
+    max-width: 100%;
+    min-width: 0;
+  }
 }
 
 .mun-hero-meta {
@@ -11463,6 +11545,7 @@ input:disabled {
   .busca-global,
   .tema-botao,
   .voltar-topo,
+  .progresso-leitura,
   .atalhos-ajuda,
   .atalhos-rodape,
   .atalhos-rodape-area,

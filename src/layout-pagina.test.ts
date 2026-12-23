@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { aplicarClasseEmPagina, rotaEmPagina } from "./layout-pagina";
+import {
+  CLASSE_BREADCRUMB,
+  LARGURA_MOBILE_ESTREITA_PX,
+  aplicarClasseEmPagina,
+  rotaEmPagina,
+} from "./layout-pagina";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -13,6 +18,34 @@ describe("rotaEmPagina", () => {
     expect(rotaEmPagina({ pagina: "brasil" })).toBe(true);
     expect(rotaEmPagina({ pagina: "sobre" })).toBe(true);
     expect(rotaEmPagina({ pagina: "municipio" })).toBe(true);
+  });
+});
+
+describe("breadcrumbs / cabeçalho em mobile estreito", () => {
+  it("expõe a classe e a largura de referência (360px)", () => {
+    expect(CLASSE_BREADCRUMB).toBe("mun-breadcrumb");
+    expect(LARGURA_MOBILE_ESTREITA_PX).toBe(360);
+  });
+
+  it("CSS evita overflow horizontal e mantém links clicáveis (≥44px)", () => {
+    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
+    expect(css).toMatch(
+      /\.mun-breadcrumb\s*\{[^}]*max-width:\s*100%[^}]*overflow-x:\s*clip/s,
+    );
+    expect(css).toMatch(/\.mun-breadcrumb a\s*\{[^}]*min-height:\s*44px/s);
+    expect(css).toMatch(
+      /\.mun-breadcrumb a\s*\{[^}]*text-overflow:\s*ellipsis/s,
+    );
+    expect(css).toMatch(
+      new RegExp(
+        `@media \\(max-width: ${LARGURA_MOBILE_ESTREITA_PX}px\\) \\{[\\s\\S]*?\\.mun-breadcrumb`,
+      ),
+    );
+    expect(css).toMatch(
+      new RegExp(
+        `@media \\(max-width: ${LARGURA_MOBILE_ESTREITA_PX}px\\) \\{[\\s\\S]*?\\.municipio-titulo \\{[\\s\\S]*?overflow-wrap:\\s*anywhere`,
+      ),
+    );
   });
 });
 

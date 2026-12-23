@@ -1,5 +1,14 @@
 import type { Rota } from "./rotas";
 
+/** Classe CSS dos breadcrumbs internos (município, estado, região). */
+export const CLASSE_BREADCRUMB = "mun-breadcrumb";
+
+/**
+ * Largura de referência para o polimento mobile dos breadcrumbs /
+ * cabeçalhos internos — em ≤360px o CSS evita overflow horizontal.
+ */
+export const LARGURA_MOBILE_ESTREITA_PX = 360;
+
 /** True quando a rota mostra `#pagina-municipio` (conteúdo rolável), não o mapa. */
 export function rotaEmPagina(rota: Pick<Rota, "pagina">): boolean {
   return rota.pagina !== "mapa";
