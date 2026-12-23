@@ -105,4 +105,22 @@ describe("camada dim/mapa", () => {
       ["2", 0],
     ]);
   });
+
+  it("cacheia o Map IBGE ao repetir a mesma categoria", () => {
+    const arq: MapaDim = {
+      dimensao: "combustivel",
+      municipios: [10, 20],
+      v: [
+        [1, 2],
+        [3, 4],
+      ],
+    };
+    const a = valoresDaCategoria(arq, 0);
+    const b = valoresDaCategoria(arq, 0);
+    expect(b).toBe(a);
+    expect(a.get("10")).toBe(1);
+    const outra = valoresDaCategoria(arq, 1);
+    expect(outra).not.toBe(a);
+    expect(outra.get("20")).toBe(4);
+  });
 });

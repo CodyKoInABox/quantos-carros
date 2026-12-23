@@ -3,16 +3,21 @@ import "./style.css";
 import { carregarDados, valoresPorCodigo } from "./dados";
 import type { Dados, MunicipioFeature } from "./dados";
 import {
-  CORES_7,
   CORES_DIVERGENTE,
   COR_SEM_DADOS,
   LIMITES_CRESCIMENTO,
-  coresParaClasses,
-  expressaoCor,
   expressaoCorComNegativos,
   faixas,
-  limitesParaValores,
 } from "./escala";
+import {
+  ligarMapaCarregando,
+  TEXTO_CARREGANDO_DADOS,
+  TEXTO_CARREGANDO_MAPA,
+  TEXTO_ERRO_DADOS,
+  TEXTO_ERRO_MAPA,
+} from "./mapa-carregando";
+import { chaveBaseCamada, obterPinturaIndicador } from "./mapa-indicador-cache";
+import { agendarAquecimentoOcioso, ligarPrefetchNavegacao } from "./prefetch";
 import {
   formatarData,
   formatarInteiro,
@@ -85,7 +90,6 @@ import {
 } from "./nav-mobile-inferior";
 import { aplicarClasseEmPagina, rotaEmPagina } from "./layout-pagina";
 import { camadaDoTipo, carregarCamadaVeiculo, tituloDaLegenda } from "./camada";
-import { ligarPrefetchNavegacao } from "./prefetch";
 import { renderizarSkeletonParaRota } from "./skeleton";
 import type { Camada } from "./camada";
 import {
@@ -95,7 +99,6 @@ import {
   ordenarTipos,
   pctDaFrota,
   porMilHabitantes,
-  valoresDaSelecao,
 } from "./selecao";
 import type { Selecao, Tipo } from "./selecao";
 import { carregarCamadaDimensao } from "./dim-mapa";
@@ -427,7 +430,8 @@ ligarPularConteudo();
 ligarVoltarTopo();
 
 async function iniciar(): Promise<void> {
-  const carregando = el("carregando");
+  const overlayMapa = ligarMapaCarregando(el("carregando"));
+  overlayMapa.mostrar(TEXTO_CARREGANDO_DADOS);
   try {
     const dados = await carregarDados();
     el("mes-referencia").textContent =
@@ -622,9 +626,15 @@ async function iniciar(): Promise<void> {
       return true;
     };
 
-    const limitesIniciais = limitesParaValores(
-      [...valoresDoTipo(selecao.tipo).values()],
-      CLASSES,
+    const pinturaInicial = obterPinturaIndicador(
+      {
+        base: chaveBaseCamada({ tipo: selecao.tipo }),
+        metrica: selecao.metrica,
+        classes: CLASSES,
+      },
+      valoresDoTipo(selecao.tipo),
+      dados.municipios,
+      valoresDoTipo("TOTAL"),
     );
 
     // Presets / filtros mobile: carregados sob demanda (não entram no index-*.js).
@@ -651,11 +661,7 @@ async function iniciar(): Promise<void> {
     const mapaPreguicoso = criarMapaPreguicoso(() => ({
       container: el("mapa"),
       topo: dados.topo,
-      cor: expressaoCor(
-        "valor",
-        limitesIniciais,
-        coresParaClasses(limitesIniciais.length + 1, CORES_7),
-      ),
+      cor: pinturaInicial.cor,
       aoApontar: (codigo, x, y) => {
         if (toque) return;
         if (codigo === null) {
@@ -1052,29 +1058,39 @@ async function iniciar(): Promise<void> {
           valores.size < Object.keys(dados.municipios).length,
         );
       } else {
-        const valores = valoresDaSelecao(
+        const periodoChave =
+          periodo.modo === "mes" ? `mes:${periodo.mes}` : "atual";
+        const pintura = obterPinturaIndicador(
+          {
+            base: chaveBaseCamada({
+              tipo: selecao.tipo,
+              dimensao: selecao.dimensao,
+              veiculo: selecao.veiculo,
+              periodo: periodoChave,
+            }),
+            metrica: selecao.metrica,
+            classes: CLASSES,
+          },
           camadaAtual.base,
           dados.municipios,
-          selecao.metrica,
           valoresDoTipo("TOTAL"),
         );
-        const lista = [...valores.values()];
-        const limites = limitesParaValores(lista, CLASSES);
-        const cores = coresParaClasses(limites.length + 1, CORES_7);
-        mapa.definirValores(valores);
-        mapa.definirCor(expressaoCor("valor", limites, cores));
+        const lista = [...pintura.valores.values()];
+        mapa.definirValores(pintura.valores);
+        mapa.definirCor(pintura.cor);
         const historico = periodo.modo === "mes" && detalheTempo !== null;
         montarLegenda(
           lista,
-          limites,
-          cores,
+          pintura.limites,
+          pintura.cores,
           tituloDaLegenda(camadaAtual, selecao.metrica),
           selecao.metrica,
           historico && periodo.modo === "mes" ? periodo.mes : dados.frota.mes,
           historico && periodo.modo === "mes"
             ? {
                 nota: formatarMes(periodo.mes),
-                semDados: valores.size < Object.keys(dados.municipios).length,
+                semDados:
+                  pintura.valores.size < Object.keys(dados.municipios).length,
               }
             : {},
         );
@@ -1800,23 +1816,22 @@ async function iniciar(): Promise<void> {
       }
       const jaIniciado = mapaPreguicoso.iniciado();
       if (!jaIniciado) {
-        carregando.textContent = "Carregando mapa…";
-        carregando.hidden = false;
+        overlayMapa.mostrar(TEXTO_CARREGANDO_MAPA);
       }
       void garantirMalha()
         .then(() => mapaPreguicoso.carregar())
         .then(
           () => {
-            carregando.hidden = true;
+            overlayMapa.ocultar();
+            // Aquecimento ocioso: meta das dimensões (12 KiB) sem competir com a carga inicial.
+            agendarAquecimentoOcioso(() => carregarMetaDim());
             // O contêiner pode ter ficado oculto ou mudado de tamanho durante o carregamento.
             if (!pagina.hidden) return;
             mapa.redimensionar();
           },
           (erro: unknown) => {
             console.error(erro);
-            carregando.textContent =
-              "Não foi possível carregar o mapa. Tente recarregar a página.";
-            carregando.hidden = false;
+            overlayMapa.erro(TEXTO_ERRO_MAPA);
           },
         );
     };
@@ -1845,6 +1860,7 @@ async function iniciar(): Promise<void> {
         nacionalDim: () => carregarNacionalDim(),
       },
     });
+    // (Aquecimento ocioso de dim/meta.json dispara quando o mapa fica pronto.)
     // Foco ao trocar de página: guarda a página anterior para só mover o foco
     // quando o tipo/caminho muda (nunca em filtros ou query da mesma página).
     let chavePaginaAnterior: string | null = null;
@@ -2239,11 +2255,13 @@ async function iniciar(): Promise<void> {
     window.addEventListener("hashchange", mostrarRota);
     mostrarRota();
 
-    carregando.hidden = true;
+    // Dados prontos: some o overlay, exceto se o mapa já pediu carga e ainda não terminou.
+    if (!mapaPreguicoso.iniciado() || mapaPreguicoso.carregado()) {
+      overlayMapa.ocultar();
+    }
   } catch (erro) {
     console.error(erro);
-    carregando.textContent =
-      "Não foi possível carregar os dados do mapa. Tente recarregar a página.";
+    overlayMapa.erro(TEXTO_ERRO_DADOS);
   }
 }
 

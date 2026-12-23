@@ -205,6 +205,24 @@ describe("prefetch e skeleton ficam leves no chunk inicial", () => {
   });
 });
 
+describe("rodada 5: overlay, cache de indicadores e aquecimento ocioso leves", () => {
+  it("mapa-carregando e mapa-indicador-cache não puxam MapLibre nem páginas", () => {
+    expect(importsDeValor("./mapa-carregando.ts")).toEqual([]);
+    const importsCache = importsDeValor("./mapa-indicador-cache.ts");
+    expect(importsCache).not.toContain("maplibre-gl");
+    expect(importsCache).toContain("./escala");
+    expect(importsCache).toContain("./selecao");
+    expect(importsDeValor("./prefetch.ts")).toEqual([]);
+  });
+
+  it("main.ts importa os módulos leves da rodada 5", () => {
+    const imports = importsDeValor("./main.ts");
+    expect(imports).toContain("./mapa-carregando");
+    expect(imports).toContain("./mapa-indicador-cache");
+    expect(imports).toContain("./prefetch");
+  });
+});
+
 describe("rodada 4: presets, filtros mobile, onboarding e topojson fora do index", () => {
   it("main.ts não importa estaticamente presets, filtros mobile nem onboarding-ui", () => {
     const imports = importsDeValor("./main.ts");
