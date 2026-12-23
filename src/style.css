@@ -1902,6 +1902,17 @@ html[data-tema="escuro"] .busca-estrela {
     min-height: 44px;
     padding: 0.4rem 0.65rem;
     white-space: nowrap;
+    border-radius: var(--raio-sm);
+  }
+
+  /* No mobile o pill cheio fica pesado na faixa de 44px; usa sublinhado. */
+  .nav-topo a[aria-current="page"] {
+    background: transparent;
+    box-shadow: none;
+    color: var(--cor-texto);
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+    text-decoration-thickness: 2px;
   }
 
   .cabecalho {
