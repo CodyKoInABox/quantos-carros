@@ -1,0 +1,396 @@
+/**
+ * Polimento visual e acessibilidade de Destaques / Descoberta (`#/destaques`).
+ * Cards limpos, hierarquia clara, tabular-nums e divulgação progressiva.
+ * Importado por `destaques-ux.ts`, `destaques-descoberta.ts` e
+ * `destaques-temas.ts` — não editar `style.css`.
+ */
+
+/* ---- Tokens locais (claro; escuro reforça abaixo) ---- */
+
+.dst-cartao,
+.dst-descoberta {
+  --dst-ux-gap: 0.7rem;
+  --dst-ux-gap-lg: 1.05rem;
+  --dst-ux-borda: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+  --dst-ux-borda-hover: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 65%,
+    var(--cor-acento) 35%
+  );
+  --dst-ux-transicao:
+    border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease,
+    color 0.14s ease, transform 0.14s ease;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* ---- Descoberta: barra enxuta, ação principal + divulgação progressiva ---- */
+
+.dst-descoberta {
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+.dst-descoberta-cabecalho {
+  margin: 0 0 0.45rem;
+  min-width: 0;
+}
+
+.dst-descoberta-titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--cor-texto);
+}
+
+.dst-descoberta-sub {
+  margin: 0.18rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  line-height: 1.4;
+  font-weight: 450;
+}
+
+.dst-descoberta-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dst-descoberta-btn {
+  flex: 1 1 auto;
+  min-width: min(100%, 10rem);
+  min-height: 44px;
+  margin: 0;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--dst-ux-borda, var(--cor-borda-forte));
+  border-radius: var(--raio-md, 10px);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: var(--dst-ux-transicao);
+}
+
+.dst-descoberta-btn.dst-me-surpreenda {
+  flex: 1 1 100%;
+  border-color: color-mix(in oklab, var(--cor-acento) 55%, var(--cor-borda));
+  background: color-mix(in oklab, var(--cor-acento) 10%, var(--cor-fundo));
+  color: var(--cor-texto);
+}
+
+.dst-descoberta-btn:hover:not(:disabled) {
+  border-color: var(--dst-ux-borda-hover);
+  color: var(--cor-texto);
+}
+
+.dst-descoberta-btn.dst-me-surpreenda:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--cor-acento) 16%, var(--cor-fundo));
+  transform: translateY(-1px);
+}
+
+.dst-descoberta-btn:focus-visible,
+.dst-acao-rapida:focus-visible,
+.dst-cartao a:focus-visible,
+.dst-acoes a:focus-visible,
+.df-mais-sorteios > summary:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+}
+
+.dst-descoberta-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.df-mais-sorteios {
+  margin: 0.35rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.df-mais-sorteios > summary {
+  cursor: pointer;
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.35;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--raio-sm, 6px);
+  list-style: none;
+}
+
+.df-mais-sorteios > summary::-webkit-details-marker {
+  display: none;
+}
+
+.df-mais-sorteios[open] > summary {
+  color: var(--cor-texto);
+  margin-bottom: 0.35rem;
+}
+
+/* ---- Cards de tema: respiro, hierarquia, números tabulares ---- */
+
+.dst-secao .dst-grade {
+  gap: var(--dst-ux-gap-lg, 1.05rem);
+  align-items: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dst-cartao {
+  padding: 0.95rem 1.05rem;
+  border: 1px solid var(--dst-ux-borda, var(--cor-borda));
+  border-radius: var(--raio-md, 10px);
+  background: var(--cor-superficie, var(--cor-fundo));
+  box-shadow: none;
+  overflow-wrap: anywhere;
+  overflow-x: clip;
+  transition: var(--dst-ux-transicao);
+}
+
+.dst-cartao:hover {
+  border-color: var(--dst-ux-borda-hover);
+}
+
+.dst-cartao-topo {
+  margin: 0 0 0.4rem;
+}
+
+.dst-cartao-titulo {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--cor-texto);
+}
+
+.dst-cartao-corpo {
+  min-width: 0;
+  color: var(--cor-texto);
+}
+
+.dst-badge {
+  display: inline-block;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--dst-ux-borda, var(--cor-borda));
+  border-radius: var(--raio-sm, 6px);
+  background: color-mix(in oklab, var(--cor-superficie-2) 80%, transparent);
+  color: var(--cor-texto-suave);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+.dst-contexto {
+  margin: 0.45rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.dst-numero,
+.dst-valor,
+.dst-valor-lider,
+.dst-pos,
+.dst-tema-contagem {
+  font-variant-numeric: tabular-nums;
+}
+
+.dst-numero {
+  margin: 0.15rem 0 0;
+  font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--cor-texto);
+}
+
+.dst-numero-unidade {
+  font-size: 0.68em;
+  font-weight: 550;
+  color: var(--cor-texto-suave);
+  letter-spacing: 0;
+}
+
+.dst-valor {
+  font-weight: 650;
+}
+
+.dst-valor-lider {
+  color: var(--cor-texto);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.dst-acoes {
+  margin-top: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.2rem;
+  font-size: 0.8rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dst-acoes a,
+.dst-acao-rapida {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding-block: 0.15rem;
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+  font-weight: 550;
+  border-radius: var(--raio-sm, 6px);
+  transition: var(--dst-ux-transicao);
+}
+
+.dst-acoes a:hover,
+.dst-acao-rapida:hover {
+  color: var(--cor-link-hover, var(--cor-link));
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+/* ---- Modo escuro: contraste WCAG AA via tokens do tema ---- */
+
+html[data-tema="escuro"] .dst-cartao,
+:root[data-tema="escuro"] .dst-cartao {
+  background: color-mix(in oklab, var(--cor-superficie) 42%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .dst-badge,
+:root[data-tema="escuro"] .dst-badge {
+  background: color-mix(in oklab, var(--cor-superficie-2) 55%, transparent);
+  border-color: color-mix(in oklab, var(--cor-borda) 75%, transparent);
+  color: var(--cor-texto-suave);
+}
+
+html[data-tema="escuro"] .dst-descoberta-btn,
+:root[data-tema="escuro"] .dst-descoberta-btn {
+  background: color-mix(in oklab, var(--cor-superficie) 50%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-borda) 85%, transparent);
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .dst-descoberta-btn.dst-me-surpreenda,
+:root[data-tema="escuro"] .dst-descoberta-btn.dst-me-surpreenda {
+  background: color-mix(in oklab, var(--cor-acento) 18%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .dst-contexto,
+html[data-tema="escuro"] .dst-descoberta-sub,
+html[data-tema="escuro"] .dst-numero-unidade,
+:root[data-tema="escuro"] .dst-contexto,
+:root[data-tema="escuro"] .dst-descoberta-sub,
+:root[data-tema="escuro"] .dst-numero-unidade {
+  color: var(--cor-texto-suave);
+}
+
+/* ---- Mobile 360px: zero overflow horizontal ---- */
+
+@media (max-width: 360px) {
+  .dst-descoberta,
+  .dst-cartao,
+  .dst-secao,
+  .dst-secao .dst-grade,
+  .dst-descoberta-acoes,
+  .dst-acoes {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .dst-secao .dst-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dst-cartao {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .dst-descoberta-btn {
+    min-width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .dst-numero {
+    font-size: 1.3rem;
+  }
+
+  .dst-badge {
+    font-size: 0.64rem;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* ---- Preferência de movimento reduzido ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .dst-cartao,
+  .dst-descoberta-btn,
+  .dst-acoes a,
+  .dst-acao-rapida {
+    transition: none;
+  }
+
+  .dst-descoberta-btn.dst-me-surpreenda:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- Impressão: oculta controles puramente interativos ---- */
+
+@media print {
+  .dst-descoberta,
+  .dst-descoberta-btn,
+  .dst-me-surpreenda,
+  [data-dst-me-surpreenda],
+  .df-mais-sorteios,
+  .dst-acoes,
+  .dst-acao-rapida,
+  .dst-temas,
+  .dst-regioes {
+    display: none !important;
+  }
+
+  .dst-cartao {
+    border-color: #bbb;
+    box-shadow: none !important;
+    background: transparent !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .dst-numero,
+  .dst-valor,
+  .dst-valor-lider,
+  .dst-cartao-titulo {
+    color: #000 !important;
+  }
+}

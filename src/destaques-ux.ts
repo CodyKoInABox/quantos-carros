@@ -7,6 +7,8 @@
  * Importado só pelo chunk de destaques (não pelo bundle inicial).
  */
 
+import "./destaques-ux-moderno.css";
+
 import { eModeloSemInformacao } from "./dados-mm";
 import {
   MAPA_CARTAO_DESTAQUE,
@@ -212,7 +214,10 @@ export function badgeTemaCartao(id: IdCartaoDestaque): string {
   const meta = MAPA_CARTAO_DESTAQUE.get(id);
   if (!meta) return "";
   const rotulo = ROTULOS_TEMA_DESTAQUES[meta.tema];
-  return `<span class="dst-badge">${esc(rotulo)}</span>`;
+  return (
+    `<span class="dst-badge" data-dst-tema-badge="${esc(meta.tema)}">` +
+    `${esc(rotulo)}</span>`
+  );
 }
 
 /**
@@ -279,7 +284,7 @@ export function textoContextoComparacao(opcoes: {
 export function htmlContextoComparacao(texto: string): string {
   const t = texto.trim();
   if (!t) return "";
-  return `<p class="dst-contexto">${esc(t)}</p>`;
+  return `<p class="dst-contexto" data-dst-contexto>${esc(t)}</p>`;
 }
 
 /**
