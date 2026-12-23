@@ -106,7 +106,6 @@ import { abasComparar, renderizarComparadorMM } from "./pagina-comparar-mm";
 import type { AbaComparar } from "./comparar-mm-rotas";
 import {
   calcularPlacarTerritorial,
-  chipsMunicipiosPopulares,
   hashPesquisaDaComparacaoMunicipios,
   htmlCabecalhoDiff,
   htmlCelulaDiffComparacao,
@@ -115,6 +114,7 @@ import {
   PARES_COMPARAR_MUNICIPIOS,
   qtdColunaFrota,
 } from "./comparar-ranking-ux";
+import { htmlExemplosCompararVazio } from "./comparar-exemplos-moderno";
 import {
   botaoInverterSelecao,
   envolverDetalheComparar,
@@ -276,10 +276,7 @@ function exemplos(dados: Dados, cs: Cidade[]): string {
       }));
     return htmlChipsComparar(`Comparar ${cs[0]!.nome} com:`, outras);
   }
-  return htmlChipsComparar(
-    "Sugestões rápidas",
-    chipsMunicipiosPopulares((c) => !!dados.municipios[c]),
-  );
+  return htmlExemplosCompararVazio((c) => !!dados.municipios[c]);
 }
 
 function placarMunicipios(dados: Dados, cs: Cidade[]): string {
