@@ -1,0 +1,353 @@
+/*
+ * Home / mapa (#/) — modernização visual isolada.
+ * Importado por `onboarding-mapa.ts` (não editar style.css).
+ *
+ * Foco: mapa como protagonista; overlays enxutos; zero colisão
+ * entre resumo do Brasil, legenda e zoom; toolbar mais leve.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Resumo contextual redundante: a barra superior já mostra categoria/métrica */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .resumo-mapa {
+  display: none !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Onboarding: pílula compacta (substitui o card gigante)                     */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .onboarding-mapa {
+  left: 0.65rem;
+  right: auto;
+  bottom: 0.65rem;
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  max-width: min(26rem, calc(100% - 5.5rem));
+  padding: 0.28rem 0.35rem 0.28rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--cor-borda) 80%, transparent);
+  background: var(--cor-painel);
+  box-shadow: 0 1px 3px var(--cor-sombra);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body:not(.em-pagina) .onboarding-mapa[hidden] {
+  display: none !important;
+}
+
+@supports (
+  (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+) {
+  body:not(.em-pagina) .onboarding-mapa {
+    background: color-mix(in srgb, var(--cor-painel) 78%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(1.1);
+    backdrop-filter: blur(12px) saturate(1.1);
+  }
+}
+
+body:not(.em-pagina) .onboarding-mapa-pilula {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  min-width: 0;
+  width: 100%;
+}
+
+body:not(.em-pagina) .onboarding-mapa-resumo {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 0.28rem;
+  min-width: 0;
+  flex: 1 1 auto;
+  color: var(--cor-texto);
+  font-size: 0.8rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body:not(.em-pagina) .onboarding-mapa-lugar {
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+body:not(.em-pagina) .onboarding-mapa-sep {
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+}
+
+body:not(.em-pagina) .onboarding-mapa-valor {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--cor-texto);
+}
+
+body:not(.em-pagina) .onboarding-mapa-unidade {
+  color: var(--cor-texto-suave);
+  font-weight: 550;
+  font-size: 0.76rem;
+}
+
+/* Esconde leftovers do card antigo se ainda existirem no DOM. */
+body:not(.em-pagina) .onboarding-mapa-hero,
+body:not(.em-pagina) .onboarding-mapa-kpis,
+body:not(.em-pagina) .onboarding-mapa-texto {
+  display: none !important;
+}
+
+body:not(.em-pagina) .onboarding-mapa-acao {
+  flex: none;
+  min-height: 2rem;
+  min-width: 0;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--cor-borda) 70%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor-superficie) 70%, transparent);
+  color: var(--cor-texto);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+body:not(.em-pagina) .onboarding-mapa-acao:hover {
+  background: var(--cor-superficie-2);
+}
+
+body:not(.em-pagina) .onboarding-mapa-acao--primaria {
+  background: color-mix(in srgb, var(--cor-superficie) 70%, transparent);
+  border-color: color-mix(in srgb, var(--cor-borda) 70%, transparent);
+  color: var(--cor-texto);
+  font-weight: 600;
+  filter: none;
+}
+
+body:not(.em-pagina) .onboarding-mapa-acao--primaria:hover {
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto);
+  filter: none;
+}
+
+body:not(.em-pagina) .onboarding-mapa-fechar {
+  flex: none;
+  min-width: 2rem;
+  min-height: 2rem;
+  margin-left: 0;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  color: var(--cor-texto-suave);
+}
+
+body:not(.em-pagina) .onboarding-mapa-fechar:hover {
+  color: var(--cor-texto);
+  background: color-mix(in srgb, var(--cor-superficie) 85%, transparent);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Legenda: canto inferior direito no desktop (longe do resumo do Brasil)     */
+/* -------------------------------------------------------------------------- */
+
+@media (min-width: 769px) {
+  body:not(.em-pagina) .legenda {
+    left: auto;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    max-width: min(18rem, calc(100% - 2rem));
+  }
+}
+
+/* Mobile: pílula "Legenda" no canto superior esquerdo (já é o padrão ≤768px);
+ * garante folga dos controles de zoom à direita. */
+@media (max-width: 768px) {
+  body:not(.em-pagina) .legenda {
+    top: 0.5rem;
+    bottom: auto;
+    left: 0.5rem;
+    right: auto;
+    max-width: min(11.5rem, calc(100% - 4.75rem));
+  }
+
+  body:not(.em-pagina) .onboarding-mapa {
+    left: 0.5rem;
+    right: auto;
+    bottom: calc(
+      var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.45rem
+    );
+    max-width: min(22rem, calc(100% - 1rem));
+    padding: 0.22rem 0.28rem 0.22rem 0.6rem;
+  }
+
+  body:not(.em-pagina) .onboarding-mapa-resumo {
+    font-size: 0.74rem;
+  }
+
+  body:not(.em-pagina) .onboarding-mapa-unidade {
+    font-size: 0.7rem;
+  }
+
+  body:not(.em-pagina) .onboarding-mapa-acao {
+    min-height: 1.85rem;
+    padding: 0.15rem 0.55rem;
+    font-size: 0.7rem;
+  }
+
+  body:not(.em-pagina) .onboarding-mapa-fechar {
+    min-width: 1.85rem;
+    min-height: 1.85rem;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Pílula nunca estica de ponta a ponta — mapa do Brasil permanece visível. */
+  body:not(.em-pagina) .onboarding-mapa {
+    left: 0.4rem;
+    right: auto;
+    max-width: calc(100% - 0.8rem);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Toolbar do mapa: segmented control suave (estilo iOS / Linear)             */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .barra-mapa-flutuante,
+body:not(.em-pagina) .barra-mapa-mobile {
+  border-color: color-mix(in srgb, var(--cor-borda) 75%, transparent);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+body:not(.em-pagina) .barra-mapa-flutuante .controle--barra select {
+  border-color: color-mix(in srgb, var(--cor-borda) 70%, transparent);
+  background: color-mix(in srgb, var(--cor-superficie) 55%, transparent);
+  font-weight: 600;
+}
+
+body:not(.em-pagina) .barra-mapa-flutuante .metrica--barra {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.1rem;
+  padding: 0.12rem;
+  border: 1px solid color-mix(in srgb, var(--cor-borda) 65%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor-superficie) 72%, transparent);
+}
+
+body:not(.em-pagina) .barra-mapa-flutuante .metrica--barra label {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-weight: 550;
+  box-shadow: none;
+}
+
+body:not(.em-pagina) .barra-mapa-flutuante .metrica--barra label + label {
+  border-left: 0;
+}
+
+body:not(.em-pagina) .barra-mapa-flutuante .metrica--barra label:first-of-type,
+body:not(.em-pagina) .barra-mapa-flutuante .metrica--barra label:last-of-type {
+  border-radius: 999px;
+}
+
+body:not(.em-pagina)
+  .barra-mapa-flutuante
+  .metrica--barra
+  label:has(input:checked) {
+  background: var(--cor-painel);
+  border-color: transparent;
+  color: var(--cor-texto);
+  font-weight: 650;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--cor-sombra) 80%, transparent);
+}
+
+body:not(.em-pagina)
+  .barra-mapa-flutuante
+  .metrica--barra
+  label:has(input:disabled) {
+  opacity: 0.45;
+}
+
+body:not(.em-pagina) .filtros-mapa-abrir {
+  border-color: color-mix(in srgb, var(--cor-borda) 70%, transparent);
+  background: color-mix(in srgb, var(--cor-superficie) 55%, transparent);
+  font-weight: 600;
+}
+
+body:not(.em-pagina) .filtros-mapa-abrir[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--cor-acento) 55%, var(--cor-borda));
+  color: var(--cor-texto);
+  background: color-mix(in srgb, var(--cor-acento) 10%, var(--cor-painel));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile: ocultar rodapé institucional no mapa (acessível em Sobre/Explorar) */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 768px) {
+  body:not(.em-pagina) .rodape {
+    display: none !important;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dark mode                                                                  */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] body:not(.em-pagina) .onboarding-mapa {
+  border-color: var(--cor-borda);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .barra-mapa-flutuante
+  .metrica--barra {
+  background: color-mix(in srgb, var(--cor-superficie) 85%, transparent);
+  border-color: var(--cor-borda);
+}
+
+:root[data-tema="escuro"]
+  body:not(.em-pagina)
+  .barra-mapa-flutuante
+  .metrica--barra
+  label:has(input:checked) {
+  background: var(--cor-superficie-2);
+  box-shadow: 0 0 0 1px var(--cor-borda);
+}
+
+:root[data-tema="escuro"] body:not(.em-pagina) .legenda {
+  border-color: var(--cor-borda);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Motion / print                                                             */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.em-pagina) .onboarding-mapa,
+  body:not(.em-pagina) .onboarding-mapa-acao,
+  body:not(.em-pagina) .onboarding-mapa-fechar,
+  body:not(.em-pagina) .barra-mapa-flutuante,
+  body:not(.em-pagina) .barra-mapa-flutuante .metrica--barra label,
+  body:not(.em-pagina) .legenda {
+    transition: none;
+  }
+}
+
+@media print {
+  body:not(.em-pagina) .resumo-mapa,
+  body:not(.em-pagina) .onboarding-mapa {
+    display: none !important;
+  }
+}
