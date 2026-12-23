@@ -1,9 +1,11 @@
 /**
  * Rodapé global (`footer.rodape`): markup moderno + polimento visual.
- * CSS isolado em `rodape-moderno.css` — não edita style.css / main.ts.
+ * CSS isolado em `rodape-moderno.css` + `layout-chrome-moderno.css`
+ * — não edita style.css / main.ts.
  */
 
 import "./rodape-moderno.css";
+import "./layout-chrome-moderno.css";
 
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
@@ -11,6 +13,9 @@ import { HASH_DESTAQUES, HASH_SOBRE } from "./rotas";
 
 /** Classe marcada após o markup legado ser modernizado. */
 export const CLASSE_RODAPE_MODERNO = "rodape-moderno";
+
+/** Classe tipográfica das datas SENATRAN/IBGE no rodapé (`tabular-nums`). */
+export const CLASSE_RODAPE_DATA = "rodape-data";
 
 const LICENCA_PADRAO =
   "https://github.com/CodyKoInABox/quantos-carros/blob/main/LICENSE";
@@ -54,7 +59,7 @@ export function htmlRodape(op: OpcoesRodape): string {
   const destaques = esc(op.hashDestaques ?? HASH_DESTAQUES);
   const licenca = esc(op.licenseUrl ?? LICENCA_PADRAO);
   const publicado = op.modificadoEm
-    ? `, modificado em ${esc(op.modificadoEm)}`
+    ? `, modificado em <span class="${CLASSE_RODAPE_DATA}">${esc(op.modificadoEm)}</span>`
     : "";
   const naoInf = op.veiculosSemMunicipio ?? 0;
   const notaNaoInf =

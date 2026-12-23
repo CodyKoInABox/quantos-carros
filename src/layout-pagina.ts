@@ -1,3 +1,10 @@
+/**
+ * Helpers do layout-base das páginas (em-página vs mapa, breadcrumbs).
+ * CSS de polimento em `layout-chrome-moderno.css` — não edita style.css / main.ts.
+ */
+
+import "./layout-chrome-moderno.css";
+
 import type { Rota } from "./rotas";
 
 /** Classe CSS dos breadcrumbs internos (município, estado, região). */

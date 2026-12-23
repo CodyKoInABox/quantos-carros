@@ -76,6 +76,32 @@ describe("aplicarClasseEmPagina", () => {
   });
 });
 
+describe("layout-chrome-moderno.css", () => {
+  it("é importado por layout-pagina.ts e reforça ritmo / 360px / a11y", () => {
+    const fonte = readFileSync(join(raiz, "src/layout-pagina.ts"), "utf8");
+    const css = readFileSync(
+      join(raiz, "src/layout-chrome-moderno.css"),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./layout-chrome-moderno.css"');
+    expect(readFileSync(join(raiz, "src/style.css"), "utf8")).not.toContain(
+      "layout-chrome-moderno",
+    );
+    expect(readFileSync(join(raiz, "src/main.ts"), "utf8")).not.toContain(
+      "layout-chrome-moderno",
+    );
+    expect(css).toContain("body.em-pagina .pagina");
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain(
+      `@media (max-width: ${LARGURA_MOBILE_ESTREITA_PX}px)`,
+    );
+    expect(css).toContain("overflow-x: clip");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain("prefers-reduced-motion");
+    expect(css).toContain("@media print");
+  });
+});
+
 describe("layout CSS (rodapé vs página)", () => {
   it("libera altura do body em modo página e protege o rodapé", () => {
     const css = readFileSync(join(raiz, "src/style.css"), "utf8");

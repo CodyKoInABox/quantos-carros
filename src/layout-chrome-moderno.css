@@ -1,0 +1,338 @@
+/**
+ * Polimento visual / tipográfico / a11y do chrome de layout-base:
+ * ritmo das páginas (`body.em-pagina`), rodapé institucional e
+ * skip-link "Pular para o conteúdo".
+ *
+ * Importado por `layout-pagina.ts`, `rodape.ts` e `pular-conteudo.ts`
+ * — não editar style.css / main.ts.
+ * Tokens: design-system / tema (`--cor-*`, `data-tema="escuro"`).
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+body.em-pagina,
+.rodape.rodape-moderno,
+.pular-conteudo {
+  --lc-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --lc-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --lc-texto: var(--cor-texto, #1f2328);
+  --lc-texto-suave: var(--cor-texto-suave, #57606a);
+  --lc-fundo: var(--cor-fundo, #ffffff);
+  --lc-borda: var(--cor-borda, #d0d7de);
+  --lc-link: var(--cor-link, #0969da);
+}
+
+:root[data-tema="escuro"] body.em-pagina,
+:root[data-tema="escuro"] .rodape.rodape-moderno,
+:root[data-tema="escuro"] .pular-conteudo,
+html[data-tema="escuro"] body.em-pagina,
+html[data-tema="escuro"] .rodape.rodape-moderno,
+html[data-tema="escuro"] .pular-conteudo,
+[data-tema="escuro"] .rodape.rodape-moderno,
+[data-tema="escuro"] .pular-conteudo {
+  --lc-anel: var(--cor-anel-foco, #fb923c);
+  --lc-anel-halo: var(--cor-anel-foco-halo, #0f172a);
+  --lc-texto: var(--cor-texto, #f8fafc);
+  --lc-texto-suave: var(--cor-texto-suave, #cbd5e1);
+  --lc-fundo: var(--cor-fundo, #0f172a);
+  --lc-borda: var(--cor-borda, #334155);
+  --lc-link: var(--cor-link, #60a5fa);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Páginas: ritmo vertical calmo + sem overflow em 360px                       */
+/* -------------------------------------------------------------------------- */
+
+body.em-pagina .pagina,
+body.em-pagina #pagina-municipio {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+body.em-pagina .pagina > .secao,
+body.em-pagina #pagina-municipio > .secao,
+body.em-pagina .pagina > .mun-bloco,
+body.em-pagina #pagina-municipio > .mun-bloco {
+  margin-block-start: 1.75rem;
+}
+
+body.em-pagina .pagina > .secao + .secao,
+body.em-pagina #pagina-municipio > .secao + .secao,
+body.em-pagina .pagina > .mun-bloco + .mun-bloco,
+body.em-pagina #pagina-municipio > .mun-bloco + .mun-bloco {
+  margin-block-start: 2rem;
+}
+
+body.em-pagina .subsecao {
+  margin-block: 1.35rem 0.5rem;
+  letter-spacing: -0.01em;
+  color: var(--lc-texto);
+}
+
+body.em-pagina .municipio-sub,
+body.em-pagina .sub-data,
+body.em-pagina .mun-hero-meta {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+body.em-pagina .mun-breadcrumb {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+body.em-pagina .mun-breadcrumb a {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+body.em-pagina .mun-breadcrumb a:focus-visible {
+  outline: 2px solid var(--lc-anel);
+  outline-offset: 2px;
+}
+
+@media (max-width: 360px) {
+  body.em-pagina .pagina,
+  body.em-pagina #pagina-municipio {
+    padding-inline: 0.75rem;
+    overflow-x: clip;
+  }
+
+  body.em-pagina .pagina > .secao,
+  body.em-pagina #pagina-municipio > .secao,
+  body.em-pagina .pagina > .mun-bloco,
+  body.em-pagina #pagina-municipio > .mun-bloco {
+    margin-block-start: 1.45rem;
+  }
+
+  body.em-pagina .municipio-titulo {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  body.em-pagina .mun-breadcrumb a {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Skip-link: nítido no teclado, alvo tátil, sem display:none                  */
+/* -------------------------------------------------------------------------- */
+
+.pular-conteudo {
+  position: absolute;
+  inset-inline-start: max(0.75rem, env(safe-area-inset-left, 0px));
+  inset-block-start: max(0.75rem, env(safe-area-inset-top, 0px));
+  z-index: 1200;
+  box-sizing: border-box;
+  padding: 0.55rem 1rem;
+  border: 2px solid var(--lc-anel);
+  border-radius: var(--raio-sm, 6px);
+  background: var(--lc-fundo);
+  color: var(--lc-texto);
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-decoration: none;
+  box-shadow: 0 0 0 1px var(--cor-borda-forte, #afb8c1);
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    box-shadow 0.15s ease,
+    outline-offset 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.pular-conteudo:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.pular-conteudo:focus-visible {
+  position: fixed;
+  clip-path: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  min-width: 44px;
+  min-height: 44px;
+  overflow: visible;
+  outline: 3px solid var(--lc-anel);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--lc-anel-halo);
+}
+
+:root[data-tema="escuro"] .pular-conteudo,
+html[data-tema="escuro"] .pular-conteudo,
+[data-tema="escuro"] .pular-conteudo {
+  background: var(--cor-superficie, #1e293b);
+  color: var(--lc-texto);
+  border-color: var(--lc-anel);
+}
+
+:root[data-tema="escuro"] .pular-conteudo:focus-visible,
+html[data-tema="escuro"] .pular-conteudo:focus-visible,
+[data-tema="escuro"] .pular-conteudo:focus-visible {
+  background: var(--cor-painel, #0f172a);
+  box-shadow: 0 0 0 3px var(--lc-anel-halo);
+}
+
+@media (max-width: 360px) {
+  .pular-conteudo:focus-visible {
+    inset-inline-start: max(0.5rem, env(safe-area-inset-left, 0px));
+    inset-inline-end: max(0.5rem, env(safe-area-inset-right, 0px));
+    inset-block-start: max(0.5rem, env(safe-area-inset-top, 0px));
+    max-width: calc(100vw - 1rem);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Rodapé: enxuto, datas legíveis (tabular-nums), sem poluir o fim             */
+/* -------------------------------------------------------------------------- */
+
+.rodape.rodape-moderno {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.rodape.rodape-moderno .rodape-competencia-mes,
+.rodape.rodape-moderno .rodape-data,
+.rodape.rodape-moderno .rodape-fontes {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.rodape.rodape-moderno .rodape-data {
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.rodape.rodape-moderno .rodape-nav a,
+.rodape.rodape-moderno .atalhos-rodape {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.rodape.rodape-moderno .rodape-nav a:focus-visible,
+.rodape.rodape-moderno .rodape-fontes a:focus-visible,
+.rodape.rodape-moderno .rodape-legal a:focus-visible,
+.rodape.rodape-moderno .atalhos-rodape:focus-visible {
+  outline: 2px solid var(--lc-anel);
+  outline-offset: 2px;
+  border-radius: var(--raio-sm, 6px);
+}
+
+@media (max-width: 360px) {
+  .rodape.rodape-moderno {
+    padding-inline: 0.65rem;
+    overflow-x: clip;
+  }
+
+  .rodape.rodape-moderno .rodape-competencia-mes,
+  .rodape.rodape-moderno .rodape-data {
+    white-space: normal;
+  }
+
+  .rodape.rodape-moderno .rodape-nav a {
+    max-width: 100%;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tema escuro: contraste AA nos textos secundários do chrome                  */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] body.em-pagina .subsecao,
+html[data-tema="escuro"] body.em-pagina .subsecao {
+  color: var(--lc-texto);
+}
+
+:root[data-tema="escuro"] .rodape.rodape-moderno .rodape-competencia-mes,
+:root[data-tema="escuro"] .rodape.rodape-moderno .rodape-data,
+html[data-tema="escuro"] .rodape.rodape-moderno .rodape-competencia-mes,
+html[data-tema="escuro"] .rodape.rodape-moderno .rodape-data {
+  color: var(--lc-texto-suave);
+}
+
+:root[data-tema="escuro"] .rodape.rodape-moderno .rodape-nav a,
+html[data-tema="escuro"] .rodape.rodape-moderno .rodape-nav a {
+  color: var(--lc-link);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion                                                              */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pular-conteudo,
+  body.em-pagina .mun-breadcrumb a,
+  .rodape.rodape-moderno .rodape-nav a,
+  .rodape.rodape-moderno .atalhos-rodape {
+    transition: none !important;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão: skip oculto; páginas e rodapé limpos no papel                    */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  .pular-conteudo {
+    display: none !important;
+  }
+
+  body.em-pagina .pagina,
+  body.em-pagina #pagina-municipio {
+    max-width: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  body.em-pagina .pagina > .secao,
+  body.em-pagina #pagina-municipio > .secao,
+  body.em-pagina .pagina > .mun-bloco,
+  body.em-pagina #pagina-municipio > .mun-bloco {
+    margin-block-start: 1.1rem;
+    break-inside: avoid;
+  }
+
+  .rodape.rodape-moderno {
+    max-width: none !important;
+    overflow: visible !important;
+    color: #333 !important;
+    background: #fff !important;
+    border-top: 1px solid #ccc;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .rodape.rodape-moderno .rodape-competencia-mes,
+  .rodape.rodape-moderno .rodape-data {
+    color: #555 !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rodape.rodape-moderno .rodape-nav,
+  .rodape.rodape-moderno .atalhos-rodape-area {
+    display: none !important;
+  }
+}
