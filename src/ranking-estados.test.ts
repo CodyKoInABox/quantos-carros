@@ -4,8 +4,13 @@ import type { Dados, Frota, Meta, Municipios } from "./dados";
 import type { MapaDim } from "./dim-mapa";
 import type { NacionalHistorico } from "./historico";
 import { hashCompararEstados } from "./comparar-mm-rotas";
+import { BOM_UTF8 } from "./csv";
 import {
-  BOM_UTF8,
+  campoCsv,
+  csvRankingEstados,
+  nomeArquivoCsvEstados,
+} from "./ranking-csv";
+import {
   ESTADO_PADRAO,
   ORDENS_RANKING_ESTADOS,
   PRESETS_RANKING_ESTADOS,
@@ -15,8 +20,6 @@ import {
   aplicarPresetRankingEstados,
   atalhoCompararTopEstadosRanking,
   botaoSortearDueloEstados,
-  campoCsv,
-  csvRankingEstados,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
   ehRotaRankingEstados,
@@ -29,7 +32,6 @@ import {
   infoIndicadorEstados,
   lerEstadoRankingEstados,
   montarRankingEstados,
-  nomeArquivoCsvEstados,
   presetRankingEstadosAtivo,
   proximaOrdemRankingEstados,
   reconciliarTipoIndicador,
@@ -381,37 +383,44 @@ describe("CSV", () => {
     expect(campoCsv("a;b")).toBe('"a;b"');
     const e = estado({ regiao: "sul", indicador: "por-mil" });
     const r = montarRankingEstados(dados, e);
-    const csv = csvRankingEstados(r, e);
+    const csv = csvRankingEstados(r, e, [], "2026-10");
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
     const linhas = csv.slice(1).trimEnd().split("\r\n");
     expect(linhas.length).toBe(r.linhas.length + 1);
     expect(linhas[0]).toBe(
-      "Posição;UF;Estado;Região;Municípios;População;Total de veículos;% do Brasil;Veículos por 1.000 hab.",
+      "Posicao;UF;Estado;Regiao;Municipios;Populacao;Frota;Participacao_Pct;Por_1000_Hab;Mes_Referencia",
     );
-    expect(nomeArquivoCsvEstados(e)).toBe("ranking-estados-por-mil-sul.csv");
-    expect(nomeArquivoCsvEstados(estado({ ordem: "asc" }))).toBe(
-      "ranking-estados-total-menores.csv",
+    expect(nomeArquivoCsvEstados(e, "2026-10")).toBe(
+      "quantos-carros-ranking-estados-2026-10-por-mil-sul.csv",
+    );
+    expect(nomeArquivoCsvEstados(estado({ ordem: "asc" }), "2026-10")).toBe(
+      "quantos-carros-ranking-estados-2026-10-menores.csv",
     );
   });
 
   it("no indicador total não repete a coluna de veículos", () => {
     const e = estado();
-    const csv = csvRankingEstados(montarRankingEstados(dados, e), e);
+    const csv = csvRankingEstados(
+      montarRankingEstados(dados, e),
+      e,
+      [],
+      "2026-10",
+    );
     expect(csv.slice(1).split("\r\n")[0]).toBe(
-      "Posição;UF;Estado;Região;Municípios;População;Total de veículos;% do Brasil",
+      "Posicao;UF;Estado;Regiao;Municipios;Populacao;Frota;Participacao_Pct;Mes_Referencia",
     );
   });
 
   it("CSV de motos-pct usa 2 casas e vírgula decimal", () => {
     const e = estado({ indicador: "motos-pct", regiao: "norte" });
     const r = montarRankingEstados(dados, e);
-    const csv = csvRankingEstados(r, e);
+    const csv = csvRankingEstados(r, e, [], "2026-10");
     const linhas = csv.slice(1).trimEnd().split("\r\n");
-    expect(linhas[0]).toContain("% de motos");
-    const ultimo = linhas[1]!.split(";").pop()!;
-    expect(ultimo).toMatch(/^\d+,\d{2}$/);
-    expect(nomeArquivoCsvEstados(e)).toBe(
-      "ranking-estados-motos-pct-norte.csv",
+    expect(linhas[0]).toContain("Pct_de_motos");
+    const cols = linhas[1]!.split(";");
+    expect(cols[cols.length - 2]).toMatch(/^\d+,\d{2}$/);
+    expect(nomeArquivoCsvEstados(e, "2026-10")).toBe(
+      "quantos-carros-ranking-estados-2026-10-motos-pct-norte.csv",
     );
   });
 });
@@ -766,14 +775,14 @@ describe("tipo de veículo (SENATRAN)", () => {
   it("CSV e nome do arquivo incluem o tipo específico", () => {
     const e = estado({ tipo: "CAMINHAO", indicador: "total", regiao: "sul" });
     const r = montarRankingEstados(dados, e);
-    const csv = csvRankingEstados(r, e, tipos);
+    const csv = csvRankingEstados(r, e, tipos, "2026-10");
     const linhas = csv.slice(1).trimEnd().split("\r\n");
     expect(linhas[0]).toBe(
-      "Posição;UF;Estado;Região;Municípios;População;Caminhão;% do Brasil",
+      "Posicao;UF;Estado;Regiao;Municipios;Populacao;Caminhao;Participacao_Pct;Mes_Referencia",
     );
     expect(linhas[1]!.startsWith("1;")).toBe(true);
-    expect(nomeArquivoCsvEstados(e)).toBe(
-      "ranking-estados-total-caminhao-sul.csv",
+    expect(nomeArquivoCsvEstados(e, "2026-10")).toBe(
+      "quantos-carros-ranking-estados-2026-10-caminhao-sul.csv",
     );
 
     const eMil = estado({
@@ -784,23 +793,27 @@ describe("tipo de veículo (SENATRAN)", () => {
       montarRankingEstados(dados, eMil),
       eMil,
       tipos,
+      "2026-10",
     );
-    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Caminhonete por 1.000");
-    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Total de veículos");
-    expect(nomeArquivoCsvEstados(eMil)).toBe(
-      "ranking-estados-por-mil-caminhonete.csv",
+    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Por_1000_Hab");
+    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Frota");
+    expect(nomeArquivoCsvEstados(eMil, "2026-10")).toBe(
+      "quantos-carros-ranking-estados-2026-10-por-mil-caminhonete.csv",
     );
 
     const ePct = estado({ tipo: "ONIBUS", indicador: "tipo-pct" });
-    expect(nomeArquivoCsvEstados(ePct)).toBe(
-      "ranking-estados-tipo-pct-onibus.csv",
+    expect(nomeArquivoCsvEstados(ePct, "2026-10")).toBe(
+      "quantos-carros-ranking-estados-2026-10-tipo-pct-onibus.csv",
     );
     expect(slugTipo("CAMINHAO TRATOR")).toBe("caminhao-trator");
     expect(
       nomeArquivoCsvEstados(
         estado({ tipo: "CAMINHAO TRATOR", indicador: "total", ordem: "asc" }),
+        "2026-10",
       ),
-    ).toBe("ranking-estados-total-caminhao-trator-menores.csv");
+    ).toBe(
+      "quantos-carros-ranking-estados-2026-10-caminhao-trator-menores.csv",
+    );
   });
 
   it("com tipo TOTAL, indicadores e URLs antigas continuam iguais", () => {
@@ -1112,7 +1125,7 @@ describe("ordenar por coluna (todas as colunas, asc/desc, desempate, CSV)", () =
     );
     expect(nomes).toEqual(r.linhas.map((l) => l.nome));
     expect(nomeArquivoCsvEstados(e)).toBe(
-      "ranking-estados-total-sul-estado.csv",
+      "quantos-carros-ranking-estados-sul-estado.csv",
     );
   });
 
@@ -1124,7 +1137,7 @@ describe("ordenar por coluna (todas as colunas, asc/desc, desempate, CSV)", () =
     expect(linhas[1]!.startsWith("1;")).toBe(true);
     expect(linhas[1]!.split(";")[1]).toBe(r.linhas[0]!.uf);
     expect(nomeArquivoCsvEstados(e)).toBe(
-      "ranking-estados-total-populacao-menores.csv",
+      "quantos-carros-ranking-estados-populacao-menores.csv",
     );
   });
 
@@ -1588,24 +1601,26 @@ describe("slugBuscaRankingEstados", () => {
 
 describe("nomeArquivoCsvEstados com busca ?q=", () => {
   it("inclui slug da busca e combina com região/tipo; vazio não altera", () => {
-    expect(nomeArquivoCsvEstados(estado())).toBe("ranking-estados-total.csv");
+    expect(nomeArquivoCsvEstados(estado())).toBe(
+      "quantos-carros-ranking-estados.csv",
+    );
     expect(nomeArquivoCsvEstados(estado({ q: "" }))).toBe(
-      "ranking-estados-total.csv",
+      "quantos-carros-ranking-estados.csv",
     );
     expect(nomeArquivoCsvEstados(estado({ q: "   " }))).toBe(
-      "ranking-estados-total.csv",
+      "quantos-carros-ranking-estados.csv",
     );
     expect(nomeArquivoCsvEstados(estado({ q: "sul" }))).toBe(
-      "ranking-estados-total-sul.csv",
+      "quantos-carros-ranking-estados-sul.csv",
     );
     expect(nomeArquivoCsvEstados(estado({ q: "  São Paulo  " }))).toBe(
-      "ranking-estados-total-sao-paulo.csv",
+      "quantos-carros-ranking-estados-sao-paulo.csv",
     );
     expect(
       nomeArquivoCsvEstados(
         estado({ regiao: "sul", indicador: "por-mil", q: "paraná" }),
       ),
-    ).toBe("ranking-estados-por-mil-sul-parana.csv");
+    ).toBe("quantos-carros-ranking-estados-por-mil-sul-parana.csv");
     expect(
       nomeArquivoCsvEstados(
         estado({
@@ -1615,7 +1630,9 @@ describe("nomeArquivoCsvEstados com busca ?q=", () => {
           q: "São Paulo!",
         }),
       ),
-    ).toBe("ranking-estados-tipo-pct-automovel-sudeste-sao-paulo.csv");
+    ).toBe(
+      "quantos-carros-ranking-estados-tipo-pct-automovel-sudeste-sao-paulo.csv",
+    );
   });
 });
 
@@ -1632,8 +1649,9 @@ describe("Baixar CSV com filtro zerado (#/ranking/estados)", () => {
     expect(pagina).toContain('"[data-re-csv]"');
     expect(pagina).toContain("csvBtn.disabled = filtradas.length === 0");
     expect(pagina).toContain("q: consultaLocal");
-    expect(pagina).toContain('(total === 0 ? " disabled"');
-    expect(pagina).toContain("nomeArquivoCsvEstados(e)");
+    expect(pagina).toContain("botaoExportarCsvRanking");
+    expect(pagina).toContain("desabilitado: total === 0");
+    expect(pagina).toContain("nomeArquivoCsvEstados(e, mes)");
   });
 });
 

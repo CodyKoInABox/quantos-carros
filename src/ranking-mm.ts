@@ -1,6 +1,6 @@
 /**
  * Ranking explorável de marcas e modelos (#/ranking e #/ranking/<uf>): estado da URL,
- * ordenação, filtros, CSV e comparação do top 3 (sem DOM).
+ * ordenação, filtros e comparação do top 3 (sem DOM). CSV em `ranking-csv.ts`.
  *
  * Idade média, importados e nº de municípios no Brasil vêm dos arquivos de marca
  * (`mm/marcas/*.json`), carregados só quando uma dessas ordens é escolhida.
@@ -10,7 +10,6 @@
 
 import { normalizar } from "./busca";
 import { hashCompararMM } from "./comparar-mm-rotas";
-import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 import {
   NOME_SEM_MODELO_INFORMADO,
   SLUG_SEM_MODELO_INFORMADO,
@@ -1025,36 +1024,6 @@ export function linkCompararTopMM(
   };
 }
 
-function numeroCsv(v: number, casas: number): string {
-  return v.toFixed(casas).replace(".", ",");
-}
-
-/** CSV (UTF-8 com BOM, separador ";") do ranking filtrado inteiro, na ordem mostrada. */
-export function csvRankingMM(
-  linhas: readonly LinhaRankingMM[],
-  tipo: TipoRankingMM,
-  comDetalhes: boolean,
-): string {
-  const cab = ["Posição", tipo === "marcas" ? "Marca" : "Modelo", "Quantidade"];
-  if (comDetalhes)
-    cab.push("Idade média (anos)", "Importados", "% importados", "Municípios");
-  const out = [cab.map(campoCsv).join(";")];
-  for (const l of linhas) {
-    const campos: (string | number)[] = [l.pos, l.nome, l.qtd];
-    if (comDetalhes) {
-      const d = l.detalhe;
-      campos.push(
-        d?.idade != null ? numeroCsv(d.idade, 1) : "",
-        d ? d.importados : "",
-        d && l.qtd > 0 ? numeroCsv((d.importados / l.qtd) * 100, 1) : "",
-        d ? d.municipios : "",
-      );
-    }
-    out.push(campos.map(campoCsv).join(";"));
-  }
-  return BOM_UTF8 + out.join("\r\n") + "\r\n";
-}
-
 /** Slug da ordenação ativa para nomes de arquivo (CSV/PNG). */
 export function slugOrdemArquivoMM(
   e: Pick<EstadoRankingMM, "ordenarPor" | "ordem">,
@@ -1074,34 +1043,6 @@ export function slugBuscaRankingMM(consulta: string, maxLen = 40): string {
   if (!s) return "";
   if (s.length <= maxLen) return s;
   return s.slice(0, maxLen).replace(/-+$/, "");
-}
-
-/**
- * Nome do arquivo CSV do ranking de marcas/modelos.
- * Com busca (`?q=`), acrescenta o slug no final (ex.: `…-com-modelo-toyota.csv`).
- * Sem busca (omitida/vazia): comportamento idêntico ao anterior.
- */
-export function nomeArquivoCsvMM(
-  uf: string | null,
-  tipo: TipoRankingMM,
-  e: EstadoRankingMM,
-): string {
-  const min = minimoEfetivo(e);
-  const slugBusca = slugBuscaRankingMM(e.q);
-  return (
-    [
-      "ranking",
-      tipo,
-      uf ? uf.toLowerCase() : "brasil",
-      slugOrdemArquivoMM(e),
-      min > 0 ? "min-" + min : null,
-      sufixoArquivoExclusivasMM(e.exclusivas),
-      e.comModelo ? "com-modelo" : null,
-      slugBusca || null,
-    ]
-      .filter(Boolean)
-      .join("-") + ".csv"
-  );
 }
 
 /** Texto curto da ordenação ativa (resumo / cartão / subtítulo). */

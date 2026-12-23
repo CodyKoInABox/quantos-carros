@@ -1,6 +1,11 @@
 /** Aba Estados do ranking (#/ranking/estados): os 27 UFs, com filtros e CSV. */
 
 import { baixarCsv } from "./csv";
+import {
+  botaoExportarCsvRanking,
+  csvRankingEstados,
+  nomeArquivoCsvEstados,
+} from "./ranking-csv";
 import type { Dados } from "./dados";
 import { carregarMetaDim } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
@@ -36,7 +41,6 @@ import {
   aplicarPresetRankingEstados,
   atalhoCompararTopEstadosRanking,
   botaoSortearDueloEstados,
-  csvRankingEstados,
   direcaoPadraoColunaRankingEstados,
   ehColunaOrdemRankingEstados,
   filtrarLinhasRankingEstados,
@@ -46,7 +50,6 @@ import {
   infoIndicador,
   infoIndicadorEstados,
   montarRankingEstados,
-  nomeArquivoCsvEstados,
   presetRankingEstadosAtivo,
   proximaOrdemRankingEstados,
   reconciliarTipoIndicador,
@@ -556,16 +559,18 @@ function acoes(
   links.push(linkVerNoMapaEstados(e));
   links.push(botaoCopiarLink());
   links.push(
-    '<button type="button" class="cmp-link-cidade rm-csv" data-re-csv' +
-      (total === 0 ? " disabled" : "") +
-      ' title="Baixar a lista de estados em CSV (filtro e ordem ativos)">Baixar CSV' +
-      (total > 0
-        ? " (" +
-          formatarInteiro(total) +
-          (total === 1 ? " estado" : " estados") +
-          ")"
-        : "") +
-      "</button>",
+    botaoExportarCsvRanking({
+      dataAttr: "data-re-csv",
+      desabilitado: total === 0,
+      contagem:
+        total > 0
+          ? " (" +
+            formatarInteiro(total) +
+            (total === 1 ? " estado" : " estados") +
+            ")"
+          : undefined,
+      ariaLabel: "Exportar CSV da lista de estados (filtro e ordenação ativos)",
+    }),
   );
   const botaoAleatorio = botaoEstadoAleatorio(
     total,
@@ -583,8 +588,9 @@ function baixarCsvRanking(
   r: ResultadoRankingEstados,
   e: EstadoRankingEstados,
   tipos: readonly Tipo[],
+  mes: string,
 ): void {
-  baixarCsv(nomeArquivoCsvEstados(e), csvRankingEstados(r, e, tipos));
+  baixarCsv(nomeArquivoCsvEstados(e, mes), csvRankingEstados(r, e, tipos, mes));
 }
 
 function notas(
@@ -757,6 +763,7 @@ export async function renderizarRankingEstados(
           { linhas: filtradas, semValor: r.semValor },
           { ...e, q: consultaLocal },
           tipos,
+          dados.frota.mes,
         );
       });
       alvo

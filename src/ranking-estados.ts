@@ -1,9 +1,8 @@
-/** Ranking de estados: indicadores, filtro por região, ordenação, CSV e estado na URL. Contas puras, sem DOM. */
+/** Ranking de estados: indicadores, filtro por região, ordenação e estado na URL. Contas puras, sem DOM. */
 
 import { normalizar } from "./busca";
 import { hashCompararEstados } from "./comparar-mm-rotas";
 import type { Dados } from "./dados";
-import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 import type { MapaDim } from "./dim-mapa";
 import type { NacionalHistorico } from "./historico";
 import { esc } from "./html";
@@ -774,69 +773,6 @@ export function compararLinhasRankingEstados(
   };
 }
 
-function numeroCsv(v: number, casas: number): string {
-  return v.toFixed(casas).replace(".", ",");
-}
-
-export { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
-
-/** CSV (UTF-8 com BOM, separador ";") do ranking inteiro, na ordem mostrada. */
-export function csvRankingEstados(
-  resultado: ResultadoRankingEstados,
-  estado: EstadoRankingEstados,
-  tipos: readonly Tipo[] = [],
-): string {
-  const { tipo, indicador } = reconciliarTipoIndicador(
-    estado.tipo,
-    estado.indicador,
-  );
-  const info = infoIndicadorEstados({ tipo, indicador }, tipos);
-  const cabecalho = [
-    "Posição",
-    "UF",
-    "Estado",
-    "Região",
-    "Municípios",
-    "População",
-  ];
-  if (indicador === "total") {
-    // TOTAL → "Total de veículos"; tipo específico → rótulo do tipo (ex.: Caminhão).
-    cabecalho.push(tipo === "TOTAL" ? "Total de veículos" : info.coluna);
-    cabecalho.push("% do Brasil");
-  } else {
-    cabecalho.push("Total de veículos", "% do Brasil", info.coluna);
-  }
-  const linhas = [cabecalho.map(campoCsv).join(";")];
-  const formatar = (v: number) =>
-    info.formato === "inteiro"
-      ? String(v)
-      : info.formato === "por-mil"
-        ? numeroCsv(v, 1)
-        : numeroCsv(v, 2);
-  resultado.linhas.forEach((l) => {
-    const campos: (string | number)[] = [
-      l.posicao,
-      l.uf,
-      l.nome,
-      l.regiao,
-      l.municipios,
-      l.populacao,
-    ];
-    if (indicador === "total") {
-      campos.push(tipo === "TOTAL" ? l.total : formatar(l.valor!));
-      campos.push(l.pctBrasil === null ? "" : numeroCsv(l.pctBrasil, 2));
-    } else {
-      campos.push(
-        l.total,
-        l.pctBrasil === null ? "" : numeroCsv(l.pctBrasil, 2),
-        formatar(l.valor!),
-      );
-    }
-    linhas.push(campos.map(campoCsv).join(";"));
-  });
-  return BOM_UTF8 + linhas.join("\r\n") + "\r\n";
-}
-
 /**
  * Slug seguro/curto da busca textual para nomes de arquivo CSV.
  * Vazio quando a consulta está em branco. Ex.: `"São Paulo"` → `"sao-paulo"`.
@@ -846,38 +782,4 @@ export function slugBuscaRankingEstados(consulta: string, maxLen = 40): string {
   if (!s) return "";
   if (s.length <= maxLen) return s;
   return s.slice(0, maxLen).replace(/-+$/, "");
-}
-
-/**
- * Nome do arquivo CSV baixado.
- * Com busca (`?q=`), acrescenta o slug no final (ex.: `…-sul-parana.csv`).
- * Sem busca (omitida/vazia): comportamento idêntico ao anterior.
- */
-export function nomeArquivoCsvEstados(estado: EstadoRankingEstados): string {
-  const { tipo, indicador } = reconciliarTipoIndicador(
-    estado.tipo,
-    estado.indicador,
-  );
-  const ordenarPor = ehColunaOrdemRankingEstados(estado.ordenarPor)
-    ? estado.ordenarPor
-    : "valor";
-  const padraoDir = direcaoPadraoColunaRankingEstados(ordenarPor);
-  const slugBusca = slugBuscaRankingEstados(estado.q);
-  return (
-    [
-      "ranking-estados",
-      indicador,
-      tipo !== "TOTAL" ? slugTipo(tipo) : null,
-      estado.regiao ? estado.regiao : null,
-      ordenarPor !== "valor" ? ordenarPor.toLowerCase() : null,
-      estado.ordem !== padraoDir
-        ? estado.ordem === "asc"
-          ? "menores"
-          : "maiores"
-        : null,
-      slugBusca || null,
-    ]
-      .filter(Boolean)
-      .join("-") + ".csv"
-  );
 }
