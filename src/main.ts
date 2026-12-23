@@ -18,7 +18,11 @@ import {
   TEXTO_ERRO_MAPA,
 } from "./mapa-carregando";
 import { chaveBaseCamada, obterPinturaIndicador } from "./mapa-indicador-cache";
-import { agendarAquecimentoOcioso, ligarPrefetchNavegacao } from "./prefetch";
+import {
+  agendarAquecimentoOcioso,
+  agendarPrefetchOcioso,
+  ligarPrefetchNavegacao,
+} from "./prefetch";
 import {
   formatarData,
   formatarInteiro,
@@ -100,7 +104,6 @@ import {
 } from "./seo-meta";
 import { alternarTema, iniciarTema } from "./tema";
 import { ligarVoltarTopo } from "./voltar-topo";
-import { ligarOfflineBanner } from "./offline-banner";
 import { aoTrocarPaginaA11y, iniciarA11yNavegacao } from "./a11y-navegacao";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
 import { ligarNavExplorar } from "./nav-explorar";
@@ -462,7 +465,8 @@ function montarControles(
 iniciarTema();
 iniciarA11yNavegacao();
 ligarVoltarTopo();
-ligarOfflineBanner();
+// Banner offline + SW: chunk/CSS próprios — fora do CSS/JS crítico do mapa.
+void import("./offline-banner").then((m) => m.ligarOfflineBanner());
 
 async function iniciar(): Promise<void> {
   const overlayMapa = ligarMapaCarregando(el("carregando"));
@@ -1920,6 +1924,13 @@ async function iniciar(): Promise<void> {
             overlayMapa.ocultar();
             // Aquecimento ocioso: meta das dimensões (12 KiB) sem competir com a carga inicial.
             agendarAquecimentoOcioso(() => carregarMetaDim());
+            // Prefetch ocioso das rotas do nav (1 chunk por idle; Save-Data / 2G).
+            agendarPrefetchOcioso({
+              aquecedores: {
+                indiceMm: () => carregarIndice(),
+                nacionalDim: () => carregarNacionalDim(),
+              },
+            });
             // O contêiner pode ter ficado oculto ou mudado de tamanho durante o carregamento.
             if (!pagina.hidden) return;
             mapa.redimensionar();

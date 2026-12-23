@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  CHAVES_PREFETCH_OCIOSO,
   chavePrefetchDeHref,
   chavesPrefetchedParaTestes,
   devePrefetch,
   loadersPadrao,
   prefetchChave,
   resetPrefetchParaTestes,
+  SELETOR_LINKS_PREFETCH,
   type ChavePrefetch,
   type PrefetchLoader,
 } from "./prefetch";
@@ -43,20 +45,35 @@ describe("chavePrefetchDeHref", () => {
     expect(chavePrefetchDeHref("#/comparar")).toBe("comparar");
     expect(chavePrefetchDeHref("#/pesquisa")).toBe("pesquisa");
     expect(chavePrefetchDeHref("#/pesquisa?cor=vermelha")).toBe("pesquisa");
+    expect(chavePrefetchDeHref("#/favoritos")).toBe("favoritos");
+    expect(chavePrefetchDeHref("#/destaques")).toBe("destaques");
     expect(chavePrefetchDeHref("#/sobre")).toBe("sobre");
+  });
+
+  it("mapeia rankings territoriais e o atalho Ver ranking", () => {
+    expect(chavePrefetchDeHref("#/ranking/municipios")).toBe(
+      "ranking-municipios",
+    );
+    expect(chavePrefetchDeHref("#/rankings/municipios/")).toBe(
+      "ranking-municipios",
+    );
+    expect(chavePrefetchDeHref("#/ranking/estados")).toBe("ranking-estados");
+    expect(chavePrefetchDeHref("#/rankings/estados")).toBe("ranking-estados");
   });
 
   it("ignora mapa e rotas sem prefetch dedicado", () => {
     expect(chavePrefetchDeHref("#/")).toBeNull();
-    expect(chavePrefetchDeHref("#/destaques")).toBeNull();
     expect(chavePrefetchDeHref("#/municipio/3550308")).toBeNull();
-    expect(chavePrefetchDeHref("#/ranking/municipios")).toBeNull();
+    expect(chavePrefetchDeHref("#/ranking/sp")).toBeNull();
   });
 
   it("aceita URL absoluta com hash", () => {
     expect(chavePrefetchDeHref("https://exemplo/quantos-carros/#/brasil")).toBe(
       "brasil",
     );
+    expect(
+      chavePrefetchDeHref("https://exemplo/quantos-carros/#/favoritos"),
+    ).toBe("favoritos");
   });
 });
 
@@ -66,15 +83,28 @@ describe("loadersPadrao", () => {
     const chaves: ChavePrefetch[] = [
       "brasil",
       "ranking",
+      "ranking-municipios",
+      "ranking-estados",
       "exclusivos",
       "comparar",
       "pesquisa",
+      "favoritos",
+      "destaques",
       "sobre",
       "busca-global",
     ];
     for (const chave of chaves) {
       expect(typeof loaders[chave]).toBe("function");
     }
+  });
+
+  it("lista ociosa cobre o nav principal sem repetir mapa", () => {
+    expect(CHAVES_PREFETCH_OCIOSO).toContain("pesquisa");
+    expect(CHAVES_PREFETCH_OCIOSO).toContain("favoritos");
+    expect(CHAVES_PREFETCH_OCIOSO).toContain("busca-global");
+    expect(CHAVES_PREFETCH_OCIOSO).not.toContain("destaques");
+    expect(SELETOR_LINKS_PREFETCH).toContain("#ver-ranking");
+    expect(SELETOR_LINKS_PREFETCH).toContain("#rodape");
   });
 });
 

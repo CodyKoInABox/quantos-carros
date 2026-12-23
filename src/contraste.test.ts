@@ -75,23 +75,41 @@ describe("contraste WCAG", () => {
   });
 
   it("busca global no mobile não corta a tag UF com ellipsis", () => {
-    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const css = readFileSync(
+      new URL("./busca-global-ui.css", import.meta.url),
+      "utf8",
+    );
+    const estilo = readFileSync(
+      new URL("./style.css", import.meta.url),
+      "utf8",
+    );
     // Regra mobile (após o comentário que documenta o bug antigo max-width:40%).
     expect(css).toMatch(
       /\.busca-global-item-detalhe \{\s*max-width:\s*none;\s*overflow:\s*visible;/,
     );
     expect(css).toMatch(/\.busca-global-item-lado \{\s*flex-shrink:\s*0;\s*\}/);
-    expect(css).toMatch(/\.tema-botao \{[\s\S]*?width:\s*44px;/);
+    expect(estilo).toMatch(/\.tema-botao \{[\s\S]*?width:\s*44px;/);
   });
 
   it("mark da busca global usa tokens AA em claro e escuro", () => {
-    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
-    expect(css).toMatch(/--cor-mark-bg:\s*#fef3c7;/);
-    expect(css).toMatch(/--cor-mark-fg:\s*#78350f;/);
-    expect(css).toMatch(/data-tema="escuro"[\s\S]*?--cor-mark-bg:\s*#92400e;/);
-    expect(css).toMatch(/data-tema="escuro"[\s\S]*?--cor-mark-fg:\s*#fef3c7;/);
+    const estilo = readFileSync(
+      new URL("./style.css", import.meta.url),
+      "utf8",
+    );
+    const css = readFileSync(
+      new URL("./busca-global-ui.css", import.meta.url),
+      "utf8",
+    );
+    expect(estilo).toMatch(/--cor-mark-bg:\s*#fef3c7;/);
+    expect(estilo).toMatch(/--cor-mark-fg:\s*#78350f;/);
+    expect(estilo).toMatch(
+      /data-tema="escuro"[\s\S]*?--cor-mark-bg:\s*#92400e;/,
+    );
+    expect(estilo).toMatch(
+      /data-tema="escuro"[\s\S]*?--cor-mark-fg:\s*#fef3c7;/,
+    );
     expect(css).toMatch(
-      /\.busca-global-item-titulo mark \{[\s\S]*?background:\s*var\(--cor-mark-bg\)/,
+      /\.busca-global-item-titulo mark \{[\s\S]*?background:\s*var\(--(?:cor-mark-bg|bg-ui-mark-bg)\)/,
     );
     expect(css).toMatch(/\.busca-global-input \{[\s\S]*?font-size:\s*16px;/);
     expect(css).toMatch(

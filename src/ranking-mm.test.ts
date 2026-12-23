@@ -1106,6 +1106,7 @@ describe("ehColunaOrdemRankingMM / direcaoPadrao / proximaOrdem", () => {
     expect(ehColunaOrdemRankingMM("xyz")).toBe(false);
     expect(ORDENS_COLUNAS_MM.map((o) => o.valor)).toEqual([
       "qtd",
+      "modelos",
       "idade",
       "importados",
       "municipios",

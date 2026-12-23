@@ -14,12 +14,19 @@ import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoExclusivos } from "./copiar-resumo-paginas";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import {
+  botaoLimparFiltrosExclusivos,
+  chipsFiltrosAtivosExclusivosHtml,
+  ctxLugarExclusivosDeMunicipios,
+  htmlSelectOrdemToolbarExclusivos,
+  limparFiltrosExclusivosPreservandoAba,
+  temFiltrosListagemExclusivosAtivos,
+} from "./exclusivos-filtros";
+import {
   CATALOGO_EXCLUSIVOS,
   ESTADO_EXCLUSIVOS_PADRAO,
   LIMIAR_RARIDADE,
   LIMITE_MODELOS_EXPANDIDO,
   LIMITE_MODELOS_PADRAO,
-  ORDENS_EXCLUSIVOS,
   ORDENS_MODELOS_EXCLUSIVOS,
   ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
   botaoModeloAleatorioExclusivos,
@@ -58,13 +65,11 @@ import {
   proximaOrdemExclusivos,
   proximaOrdemModelosExclusivos,
   renderizarOrigemClicavel,
-  rotuloFaixaRaridadeExclusivos,
   sincronizarUrlExclusivos,
   sincronizarUrlOrdTabelasExclusivos,
   sortearDueloExclusivos,
   sortearDueloModelosExclusivos,
   sortearModeloExclusivo,
-  temFiltroExclusivosAtivo,
   textoContagemMarcasExclusivos,
   textoContagemModelosExclusivos,
   tipoExclusivoDaCategoria,
@@ -331,9 +336,11 @@ function atalhoComparar(m: ExclusivosMontados, comModelo = false): string {
   );
 }
 
-/** Contagem de filtros secundários para o badge do botão Filtros. */
+/**
+ * Contagem de filtros secundários para o badge do botão Filtros.
+ * Ordenação fica na toolbar — não entra no badge nem abre o painel.
+ */
 function contarFiltrosSecundariosExclusivos(estado: EstadoExclusivos): number {
-  const padrao = ESTADO_EXCLUSIVOS_PADRAO;
   let n = 0;
   if (estado.pais.trim()) n++;
   if (estado.regiao.trim()) n++;
@@ -342,11 +349,6 @@ function contarFiltrosSecundariosExclusivos(estado: EstadoExclusivos): number {
   if (estado.faixaRaridade !== "todos") n++;
   if (estado.raras) n++;
   if (estado.comModelo) n++;
-  if (
-    estado.ordem.coluna !== padrao.ordem.coluna ||
-    estado.ordem.crescente !== padrao.ordem.crescente
-  )
-    n++;
   if (!ehCategoriaMoto(estado.categoria) && estado.categoria !== "todas") n++;
   return n;
 }
@@ -579,85 +581,7 @@ function ctxLugarExclusivos(
   ufCidade: string | null;
   nomeRegiao: string | null;
 } {
-  const cidade = estado.cidade.trim();
-  let nomeCidade: string | null = null;
-  let ufCidade: string | null = null;
-  if (cidade && ehCodigoIbgeMunicipio(cidade)) {
-    const m = municipios[cidade];
-    if (m) {
-      nomeCidade = m.nome;
-      ufCidade = m.uf;
-    }
-  } else if (cidade) {
-    nomeCidade = cidade;
-  }
-  const nomeRegiao =
-    REGIOES.find((r) => r.slug === estado.regiao.trim().toLowerCase())?.nome ??
-    null;
-  return { nomeCidade, ufCidade, nomeRegiao };
-}
-
-/** Chips removíveis dos filtros territoriais / raridade ativos. */
-function chipsFiltrosAtivosExclusivos(
-  estado: EstadoExclusivos,
-  ctx: {
-    nomeCidade: string | null;
-    ufCidade: string | null;
-    nomeRegiao: string | null;
-  },
-): string {
-  type Chip = { id: string; rotulo: string };
-  const chips: Chip[] = [];
-  if (estado.cidade.trim()) {
-    const nome = ctx.nomeCidade?.trim();
-    const uf = ctx.ufCidade?.trim().toUpperCase();
-    const rotulo =
-      nome && uf
-        ? `Cidade: ${nome} (${uf})`
-        : nome
-          ? `Cidade: ${nome}`
-          : `Cidade: ${estado.cidade.trim()}`;
-    chips.push({ id: "cidade", rotulo });
-  }
-  if (estado.uf.trim()) {
-    chips.push({
-      id: "uf",
-      rotulo: `Estado: ${estado.uf.trim().toUpperCase()}`,
-    });
-  }
-  if (estado.regiao.trim()) {
-    const nome = ctx.nomeRegiao ?? estado.regiao;
-    chips.push({ id: "regiao", rotulo: `Região: ${nome}` });
-  }
-  if (estado.faixaRaridade !== "todos") {
-    chips.push({
-      id: "raridade",
-      rotulo: rotuloFaixaRaridadeExclusivos(estado.faixaRaridade),
-    });
-  }
-  if (estado.pais.trim()) {
-    chips.push({
-      id: "pais",
-      rotulo: `País: ${nomePaisExclusivo(estado.pais) ?? estado.pais}`,
-    });
-  }
-  if (!chips.length) return "";
-  return (
-    '<div class="exc-chips-ativos" role="list" aria-label="Filtros ativos">' +
-    chips
-      .map(
-        (c) =>
-          '<button type="button" class="exc-chip-filtro" role="listitem" data-exc-remover="' +
-          esc(c.id) +
-          '" aria-label="Remover filtro ' +
-          esc(c.rotulo) +
-          '">' +
-          esc(c.rotulo) +
-          ' <span aria-hidden="true">×</span></button>',
-      )
-      .join("") +
-    "</div>"
-  );
+  return ctxLugarExclusivosDeMunicipios(estado, municipios);
 }
 
 function opcoesPais(
@@ -744,22 +668,6 @@ function chipsRaridadeHtml(estado: EstadoExclusivos): string {
   );
 }
 
-function opcoesOrdemExclusivosComRaros(ordem: EstadoOrdemExclusivos): string {
-  const maisRaros =
-    ordem.coluna === "veiculos" && ordem.crescente
-      ? `<option value="__raros" selected>Mais raros primeiro</option>`
-      : `<option value="__raros">Mais raros primeiro</option>`;
-  const demais = ORDENS_EXCLUSIVOS.map((o) => {
-    const sel =
-      o.valor === ordem.coluna &&
-      !(ordem.coluna === "veiculos" && ordem.crescente)
-        ? " selected"
-        : "";
-    return `<option value="${o.valor}"${sel}>${esc(o.rotulo)}</option>`;
-  }).join("");
-  return maisRaros + demais;
-}
-
 function controles(
   estado: EstadoExclusivos,
   qtdRaras: number,
@@ -794,6 +702,7 @@ function controles(
     `<div class="exc-toolbar" role="group" aria-label="Busca e ações">` +
     `<input type="search" id="exc-busca" class="exc-toolbar-busca" placeholder="${esc(placeholder)}" ` +
     `aria-label="${esc(ariaBusca)}" autocomplete="off" value="${esc(estado.busca)}" />` +
+    htmlSelectOrdemToolbarExclusivos(estado.ordem) +
     `<input type="checkbox" id="exc-filtros-toggle" class="exc-filtros-toggle"` +
     `${painelAberto ? " checked" : ""} />` +
     `<label class="exc-filtros-btn" for="exc-filtros-toggle" aria-label="${esc(ariaFiltros)}">` +
@@ -813,10 +722,6 @@ function controles(
     `</select></label>` +
     `<label class="controle">Estado <select id="exc-uf" aria-label="Estado">` +
     opcoesUf(estado.uf, estado.regiao) +
-    `</select></label>` +
-    `<label class="controle br-ordem-seletor exc-ordem-seletor"><span>Ordenar por</span>` +
-    `<select id="exc-ordem" aria-label="Ordenar marcas">` +
-    opcoesOrdemExclusivosComRaros(estado.ordem) +
     `</select></label>` +
     `</div>` +
     `<div class="exc-filtros-painel-checks">` +
@@ -986,7 +891,7 @@ function secaoTabelaMarcas(
 }
 
 function filtroAtivo(estado: EstadoExclusivos): boolean {
-  return temFiltroExclusivosAtivo(estado);
+  return temFiltrosListagemExclusivosAtivos(estado);
 }
 
 function soBuscaAtiva(estado: EstadoExclusivos): boolean {
@@ -1013,7 +918,8 @@ function vazioFiltrado(
   if (soBuscaAtiva(estado)) {
     return (
       `<p class="rm-vazio">Nenhuma marca corresponde a este filtro. ` +
-      `<button type="button" class="filtro-limpar" data-exc-limpar>Limpar filtro</button></p>`
+      botaoLimparFiltrosExclusivos("Limpar filtro") +
+      `</p>`
     );
   }
   const ufFallback = (
@@ -1026,7 +932,9 @@ function vazioFiltrado(
   return (
     `<p class="rm-vazio">Nenhum modelo exclusivo encontrado com estes filtros.` +
     verEstado +
-    ` <button type="button" class="filtro-limpar" data-exc-limpar>Limpar filtros</button></p>`
+    ` ` +
+    botaoLimparFiltrosExclusivos("Limpar filtros") +
+    `</p>`
   );
 }
 
@@ -1952,7 +1860,7 @@ function desenhar(
       maisAcoesHtml: maisAcoesIni,
     }) +
     `</header>` +
-    chipsFiltrosAtivosExclusivos(estado, ctxLugar) +
+    chipsFiltrosAtivosExclusivosHtml(estado, ctxLugar) +
     `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos, buscaModelos, totalSemBuscaInicial, pegadasPorModelo, painelHtml, { ufCidade: ctxLugar.ufCidade })}</div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. Localização exata vem dos arquivos de marca; cor/ano/potência/combustível são o perfil oficial SENATRAN da localidade (não cruzados por modelo). ` +
@@ -2251,7 +2159,7 @@ function desenhar(
       void aplicarFotos(din, () => idDesenho === renderAtual);
     }
     // Reaplica chips de filtros ativos (cidade resolvida / contagens).
-    const chipsAtivosHtml = chipsFiltrosAtivosExclusivos(est, ctxGeo);
+    const chipsAtivosHtml = chipsFiltrosAtivosExclusivosHtml(est, ctxGeo);
     const chipsAtivosAntigos = container.querySelector(".exc-chips-ativos");
     if (chipsAtivosAntigos) {
       if (chipsAtivosHtml) chipsAtivosAntigos.outerHTML = chipsAtivosHtml;
@@ -2857,7 +2765,7 @@ function desenhar(
       url: URL_CANONICA + hashExclusivosEstado(proximo),
     });
 
-    const chipsAtivosHtml = chipsFiltrosAtivosExclusivos(proximo, ctx);
+    const chipsAtivosHtml = chipsFiltrosAtivosExclusivosHtml(proximo, ctx);
     const chipsAtivosAntigos = container.querySelector(".exc-chips-ativos");
     if (chipsAtivosAntigos) {
       if (chipsAtivosHtml) chipsAtivosAntigos.outerHTML = chipsAtivosHtml;
@@ -2937,15 +2845,11 @@ function desenhar(
   };
 
   const ligarLimpar = () => {
-    container
-      .querySelector("[data-exc-limpar]")
-      ?.addEventListener("click", () => {
-        const limpo: EstadoExclusivos = {
-          ...ESTADO_EXCLUSIVOS_PADRAO,
-          categoria: estadoAtual().categoria,
-        };
-        atualizar(limpo, true);
+    container.querySelectorAll("[data-exc-limpar]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        atualizar(limparFiltrosExclusivosPreservandoAba(estadoAtual()), true);
       });
+    });
   };
 
   const ligarFiltrosControles = () => {
@@ -2955,13 +2859,22 @@ function desenhar(
         btn.addEventListener("click", () => {
           const id = btn.dataset.excRemover ?? "";
           const atual = estadoAtual();
-          if (id === "cidade") atualizar({ ...atual, cidade: "" });
+          if (id === "busca") atualizar({ ...atual, busca: "" }, true);
+          else if (id === "cidade") atualizar({ ...atual, cidade: "" });
           else if (id === "uf") atualizar({ ...atual, uf: "" });
           else if (id === "regiao")
             atualizar({ ...atual, regiao: "", uf: atual.uf });
           else if (id === "raridade")
             atualizar({ ...atual, faixaRaridade: "todos" });
           else if (id === "pais") atualizar({ ...atual, pais: "" });
+          else if (id === "raras") atualizar({ ...atual, raras: false });
+          else if (id === "com_modelo")
+            atualizar({ ...atual, comModelo: false });
+          else if (id === "ordem")
+            atualizar({
+              ...atual,
+              ordem: { ...ESTADO_EXCLUSIVOS_PADRAO.ordem },
+            });
         });
       });
     container

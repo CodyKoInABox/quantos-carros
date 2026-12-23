@@ -578,6 +578,8 @@ async function montarExplorador(
     if (id !== renderAtual || !encaixe.isConnected) return;
     const estado = lerEstadoRankingMM(window.location.hash);
     encaixe.outerHTML = v.controlesMM(estado, c.uf);
+    const { contarModelosPorMarca } = await import("./marcas-ordenacao");
+    const nModelosPorMarca = contarModelosPorMarca(c.indice);
     const itens = (tipo: "marcas" | "modelos"): ItemRankingMM[] =>
       (tipo === "marcas" ? c.marcas : c.modelos)
         .filter((l) =>
@@ -588,6 +590,9 @@ async function montarExplorador(
           qtd: l.qtd,
           nome: nomeItem(c.indice, tipo, l.id),
           chave: chaveItem(c.indice, tipo, l.id),
+          ...(tipo === "marcas"
+            ? { nModelos: nModelosPorMarca[l.id] ?? 0 }
+            : {}),
         }));
     obterResumoExploradorMM = () => v.textoResumoRankingMMAtual();
     v.ligarVistaMM(
