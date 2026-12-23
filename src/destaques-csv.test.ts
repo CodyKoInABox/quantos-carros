@@ -2882,7 +2882,7 @@ describe("csvDestaques — alienação, judicial, roubo/furto e sem restrição"
   it("tema especie-restricoes: inclui benefício tributário, arrendamento, restrição administrativa e reserva de domínio e exclui frota/combustível", () => {
     const d = montarDestaques(dados, extrasDim);
     const l = linhasDe(
-      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "especie-restricoes"),
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "curiosidades"),
     );
     expect(
       l.some((x) =>
@@ -3472,7 +3472,7 @@ describe("csvDestaques — filtro por tema (?tema=)", () => {
 
   it("frota-tipos: frota + tipos juntos; exclui combustível e crescimento", () => {
     const d = montarDestaques(dados);
-    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "frota-tipos"));
+    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "recordes"));
     const cats = categoriasDe(l);
     expect(cats.has("Maior frota")).toBe(true);
     expect(cats.has("Menor frota")).toBe(true);
@@ -3484,16 +3484,16 @@ describe("csvDestaques — filtro por tema (?tema=)", () => {
     expect(cats.has("Maior crescimento 2013 → 2026")).toBe(false);
     expect(cats.has("Mais elétricos e híbridos (%)")).toBe(false);
     expect(cats.has("Mais veículos brancos (%)")).toBe(false);
-    expect(
-      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "frota-tipos"),
-    ).toBe("quantos-carros-destaques-brasil-frota-tipos.csv");
+    expect(nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "recordes")).toBe(
+      "quantos-carros-destaques-brasil-recordes.csv",
+    );
   });
 
   it("anos-potencia com histórico: inclui maior e menor crescimento", () => {
     const historico = ler<TipoHistorico>("historico/tipo/total.json");
     const d = montarDestaques(dados, { historico });
     const l = linhasDe(
-      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "anos-potencia"),
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "curiosidades"),
     );
     const cats = categoriasDe(l);
     expect(cats.has("Maior crescimento 2013 → 2026")).toBe(true);
@@ -3505,7 +3505,7 @@ describe("csvDestaques — filtro por tema (?tema=)", () => {
   it("combustiveis: exclui frota/tipos/marcas; slug no nome com UF/região", () => {
     const d = montarDestaques(dados);
     const l = linhasDe(
-      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "combustiveis"),
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "curiosidades"),
     );
     const cats = categoriasDe(l);
     // Sem extras de combustível não há linhas desse tema; outros temas ficam fora.
@@ -3514,30 +3514,32 @@ describe("csvDestaques — filtro por tema (?tema=)", () => {
     expect(cats.has("Marcas líderes")).toBe(false);
     expect(cats.size).toBe(0);
     expect(
-      nomeArquivoCsvDestaques({ regiao: null, uf: "SC" }, "combustiveis"),
-    ).toBe("quantos-carros-destaques-sc-combustiveis.csv");
+      nomeArquivoCsvDestaques({ regiao: null, uf: "SC" }, "curiosidades"),
+    ).toBe("quantos-carros-destaques-sc-curiosidades.csv");
     expect(
-      nomeArquivoCsvDestaques({ regiao: "sul", uf: null }, "combustiveis"),
-    ).toBe("quantos-carros-destaques-sul-combustiveis.csv");
+      nomeArquivoCsvDestaques({ regiao: "sul", uf: null }, "curiosidades"),
+    ).toBe("quantos-carros-destaques-sul-curiosidades.csv");
   });
 
   it("exclusivos sem índice MM: sem linhas; nome com slug", () => {
     const d = montarDestaques(dados);
-    const l = linhasDe(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "exclusivos"));
+    const l = linhasDe(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "carros-exclusivos"),
+    );
     const cats = categoriasDe(l);
     expect(cats.has("Maior frota")).toBe(false);
     expect(cats.has("Carros exclusivos")).toBe(false);
     expect(cats.has("Motos exclusivas")).toBe(false);
     expect(cats.size).toBe(0);
-    expect(nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "exclusivos")).toBe(
-      "quantos-carros-destaques-brasil-exclusivos.csv",
-    );
+    expect(
+      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "carros-exclusivos"),
+    ).toBe("quantos-carros-destaques-brasil-carros-exclusivos.csv");
   });
 
   it("especie-restricoes + recorte UF: nome combina uf e tema", () => {
     const filtro = { regiao: null, uf: "PR" as const };
-    expect(nomeArquivoCsvDestaques(filtro, "especie-restricoes")).toBe(
-      "quantos-carros-destaques-pr-especie-restricoes.csv",
+    expect(nomeArquivoCsvDestaques(filtro, "curiosidades")).toBe(
+      "quantos-carros-destaques-pr-curiosidades.csv",
     );
     expect(nomeArquivoCsvDestaques(filtro, "todos")).toBe(
       "quantos-carros-destaques-pr.csv",
@@ -3559,15 +3561,15 @@ describe("csvDestaques — busca textual", () => {
     expect(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "todos", "")).toBe(
       csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "todos"),
     );
-    expect(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "frota-tipos", "  ")).toBe(
-      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "frota-tipos"),
+    expect(csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "recordes", "  ")).toBe(
+      csvDestaques(d, FILTRO_DESTAQUES_PADRAO, "recordes"),
     );
     expect(nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "todos", "")).toBe(
       "quantos-carros-destaques-brasil.csv",
     );
     expect(
-      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "combustiveis", "   "),
-    ).toBe("quantos-carros-destaques-brasil-combustiveis.csv");
+      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "curiosidades", "   "),
+    ).toBe("quantos-carros-destaques-brasil-curiosidades.csv");
   });
 
   it("busca isolada: só cartões que batem; slug no nome", () => {
@@ -3592,7 +3594,7 @@ describe("csvDestaques — busca textual", () => {
     const soTipos = csvDestaques(
       d,
       FILTRO_DESTAQUES_PADRAO,
-      "frota-tipos",
+      "recordes",
       "motos",
     );
     const cats = categoriasDe(linhasDe(soTipos));
@@ -3601,15 +3603,15 @@ describe("csvDestaques — busca textual", () => {
     expect(cats.has("Mais automóveis por 1.000 hab.")).toBe(false);
     expect(cats.has("Maior frota")).toBe(false);
     expect(
-      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "frota-tipos", "motos"),
-    ).toBe("quantos-carros-destaques-brasil-frota-tipos-motos.csv");
+      nomeArquivoCsvDestaques(FILTRO_DESTAQUES_PADRAO, "recordes", "motos"),
+    ).toBe("quantos-carros-destaques-brasil-recordes-motos.csv");
     expect(
       nomeArquivoCsvDestaques(
         { regiao: null, uf: "SC" },
-        "combustiveis",
+        "curiosidades",
         "Diesel",
       ),
-    ).toBe("quantos-carros-destaques-sc-combustiveis-diesel.csv");
+    ).toBe("quantos-carros-destaques-sc-curiosidades-diesel.csv");
   });
 
   it("0 cartões: CSV só com cabeçalho; slug ainda no nome", () => {

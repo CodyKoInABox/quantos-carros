@@ -1,0 +1,139 @@
+/**
+ * Filtro temático enxuto de `#/destaques` (pílulas + respiro visual).
+ * Isolado de `style.css` — carregado só com o chunk da página.
+ */
+
+/* Barra de pílulas: uma linha rolável, sem estourar 360px. */
+.dst-temas.mun-nav-secoes,
+.dst-filtros-temas {
+  margin: 0.5rem 0 1rem;
+  position: relative;
+  top: auto;
+  max-width: 100%;
+}
+
+.dst-temas .mun-nav-secoes-rolagem,
+.dst-filtros-temas .mun-nav-secoes-rolagem {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding: 0.15rem 0.1rem 0.35rem;
+  max-width: 100%;
+}
+
+.dst-temas .mun-nav-pill,
+.dst-filtros-temas .mun-nav-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.45rem 0.9rem;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor-fundo) 92%, var(--cor-borda));
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dst-temas .mun-nav-pill .dst-tema-contagem,
+.dst-filtros-temas .mun-nav-pill .dst-tema-contagem {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  font-size: 0.82em;
+  color: var(--cor-texto-suave);
+  opacity: 1;
+}
+
+/* Estado ativo: contraste WCAG AA claro/escuro via tokens do tema. */
+.dst-temas .mun-nav-pill[aria-pressed="true"],
+.dst-filtros-temas .mun-nav-pill[aria-pressed="true"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--cor-sobre-acento) 25%, transparent);
+}
+
+.dst-temas .mun-nav-pill[aria-pressed="true"] .dst-tema-contagem,
+.dst-filtros-temas .mun-nav-pill[aria-pressed="true"] .dst-tema-contagem {
+  color: color-mix(in srgb, var(--cor-sobre-acento) 88%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dst-temas .mun-nav-pill:hover,
+  .dst-filtros-temas .mun-nav-pill:hover {
+    border-color: var(--cor-borda-forte);
+  }
+
+  .dst-temas .mun-nav-pill[aria-pressed="true"]:hover,
+  .dst-filtros-temas .mun-nav-pill[aria-pressed="true"]:hover {
+    border-color: var(--cor-acento);
+  }
+}
+
+.dst-temas .mun-nav-pill:focus-visible,
+.dst-filtros-temas .mun-nav-pill:focus-visible {
+  outline: 2px solid var(--cor-acento);
+  outline-offset: 2px;
+}
+
+/* Mais respiro quando um tema filtra a grade. */
+.dst-secao:not([hidden]) {
+  margin-block: 1.35rem 1.6rem;
+}
+
+.dst-secao[hidden] {
+  display: none;
+}
+
+.dst-cartao:not([hidden]) {
+  margin-block: 0.85rem;
+}
+
+@media (pointer: coarse) {
+  .dst-temas .mun-nav-pill,
+  .dst-filtros-temas .mun-nav-pill {
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dst-temas .mun-nav-pill,
+  .dst-filtros-temas .mun-nav-pill {
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dst-temas .mun-nav-pill,
+  .dst-filtros-temas .mun-nav-pill {
+    transition: none;
+  }
+}
+
+@media print {
+  .dst-temas,
+  .dst-filtros-temas {
+    display: none !important;
+  }
+}

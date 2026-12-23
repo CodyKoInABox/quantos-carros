@@ -44,84 +44,78 @@ function destaquesVazios(): DestaquesCalculados {
 }
 
 describe("classificação dos destaques por tema", () => {
-  it("lista os 7 temas com rótulos pt-BR pedidos", () => {
+  it("lista os 5 temas enxutos com rótulos pt-BR", () => {
     expect([...TEMAS_DESTAQUES]).toEqual([
       "todos",
-      "frota-tipos",
-      "cores",
-      "combustiveis",
-      "anos-potencia",
-      "especie-restricoes",
-      "exclusivos",
+      "recordes",
+      "curiosidades",
+      "carros-exclusivos",
+      "motos-exclusivas",
     ]);
-    expect(ROTULOS_TEMA_DESTAQUES["frota-tipos"]).toBe("Frota e tipos");
-    expect(ROTULOS_TEMA_DESTAQUES.cores).toBe("Cores");
-    expect(ROTULOS_TEMA_DESTAQUES.combustiveis).toBe("Combustíveis");
-    expect(ROTULOS_TEMA_DESTAQUES["anos-potencia"]).toBe("Anos e potência");
-    expect(ROTULOS_TEMA_DESTAQUES["especie-restricoes"]).toBe(
-      "Espécie e restrições",
+    expect(ROTULOS_TEMA_DESTAQUES.recordes).toBe("Recordes");
+    expect(ROTULOS_TEMA_DESTAQUES.curiosidades).toBe("Curiosidades");
+    expect(ROTULOS_TEMA_DESTAQUES["carros-exclusivos"]).toBe(
+      "Carros exclusivos",
     );
-    expect(ROTULOS_TEMA_DESTAQUES.exclusivos).toBe("Exclusivos");
+    expect(ROTULOS_TEMA_DESTAQUES["motos-exclusivas"]).toBe("Motos exclusivas");
   });
 
   it("cobre o catálogo sem lacunas nem órfãos", () => {
     const porTema = contagemCartoesPorTema();
     expect(porTema.todos).toBe(CARTOES_DESTAQUES.length);
-    expect(porTema["frota-tipos"]).toBe(19);
-    expect(porTema.cores).toBe(17);
-    expect(porTema.combustiveis).toBe(27);
-    expect(porTema["anos-potencia"]).toBe(17);
-    expect(porTema["especie-restricoes"]).toBe(23);
-    expect(porTema.exclusivos).toBe(2);
+    expect(porTema.recordes).toBe(13);
+    expect(porTema["carros-exclusivos"]).toBe(1);
+    expect(porTema["motos-exclusivas"]).toBe(1);
+    expect(porTema.curiosidades).toBe(porTema.todos - 15);
     expect(
-      porTema["frota-tipos"] +
-        porTema.cores +
-        porTema.combustiveis +
-        porTema["anos-potencia"] +
-        porTema["especie-restricoes"] +
-        porTema.exclusivos,
+      porTema.recordes +
+        porTema.curiosidades +
+        porTema["carros-exclusivos"] +
+        porTema["motos-exclusivas"],
     ).toBe(porTema.todos);
   });
 
   it("classifica exemplos canônicos", () => {
-    expect(temaDoCartao("eletricos")).toBe("combustiveis");
-    expect(temaDoCartao("vermelhos")).toBe("cores");
-    expect(temaDoCartao("potencia-acima-500")).toBe("anos-potencia");
-    expect(temaDoCartao("colecao")).toBe("especie-restricoes");
-    expect(temaDoCartao("maior-frota")).toBe("frota-tipos");
-    expect(temaDoCartao("carros-exclusivos")).toBe("exclusivos");
-    expect(temaDoCartao("motos-exclusivas")).toBe("exclusivos");
+    expect(temaDoCartao("eletricos")).toBe("curiosidades");
+    expect(temaDoCartao("vermelhos")).toBe("curiosidades");
+    expect(temaDoCartao("potencia-acima-500")).toBe("curiosidades");
+    expect(temaDoCartao("colecao")).toBe("curiosidades");
+    expect(temaDoCartao("maior-frota")).toBe("recordes");
+    expect(temaDoCartao("carros-exclusivos")).toBe("carros-exclusivos");
+    expect(temaDoCartao("motos-exclusivas")).toBe("motos-exclusivas");
   });
 
   it("resolve aliases legados de ?tema=", () => {
-    expect(resolverTemaDestaques("combustivel")).toBe("combustiveis");
-    expect(resolverTemaDestaques("frota-motorizacao")).toBe("frota-tipos");
-    expect(resolverTemaDestaques("tipos-veiculo")).toBe("frota-tipos");
-    expect(resolverTemaDestaques("perfil-restricoes")).toBe(
-      "especie-restricoes",
-    );
-    expect(resolverTemaDestaques("marcas-modelos")).toBe("frota-tipos");
+    expect(resolverTemaDestaques("combustivel")).toBe("curiosidades");
+    expect(resolverTemaDestaques("frota-motorizacao")).toBe("recordes");
+    expect(resolverTemaDestaques("tipos-veiculo")).toBe("recordes");
+    expect(resolverTemaDestaques("perfil-restricoes")).toBe("curiosidades");
+    expect(resolverTemaDestaques("marcas-modelos")).toBe("curiosidades");
+    expect(resolverTemaDestaques("exclusivos")).toBe("carros-exclusivos");
     expect(Object.keys(ALIASES_TEMA_DESTAQUES).length).toBeGreaterThan(0);
     expect(lerTemaDestaques("#/destaques?tema=combustivel")).toBe(
-      "combustiveis",
+      "curiosidades",
     );
     expect(lerTemaDestaques("#/destaques?tema=frota-motorizacao")).toBe(
-      "frota-tipos",
+      "recordes",
     );
   });
 });
 
 describe("filtro por tema e texto (NFD)", () => {
   it("filtra por tema sem misturar categorias", () => {
-    const cores = filtrarCartoesPorTema("cores").map((c) => c.id);
-    expect(cores).toContain("vermelhos");
-    expect(cores).not.toContain("diesel");
-    expect(cores).not.toContain("carros-exclusivos");
-    expect(
-      filtrarCartoesPorTema("exclusivos")
-        .map((c) => c.id)
-        .sort(),
-    ).toEqual(["carros-exclusivos", "motos-exclusivas"]);
+    const curiosidades = filtrarCartoesPorTema("curiosidades").map((c) => c.id);
+    expect(curiosidades).toContain("vermelhos");
+    expect(curiosidades).toContain("diesel");
+    expect(curiosidades).not.toContain("maior-frota");
+    expect(curiosidades).not.toContain("carros-exclusivos");
+    expect(curiosidades).not.toContain("motos-exclusivas");
+    expect(filtrarCartoesPorTema("carros-exclusivos").map((c) => c.id)).toEqual(
+      ["carros-exclusivos"],
+    );
+    expect(filtrarCartoesPorTema("motos-exclusivas").map((c) => c.id)).toEqual([
+      "motos-exclusivas",
+    ]);
   });
 
   it("busca com normalização de acentos", () => {
@@ -132,10 +126,10 @@ describe("filtro por tema e texto (NFD)", () => {
     expect(filtrarCartoesPorBusca("todos", "elétrico", d)).toContain(
       "eletricos",
     );
-    expect(filtrarCartoesPorBusca("cores", "vermelha", d)).toContain(
+    expect(filtrarCartoesPorBusca("curiosidades", "vermelha", d)).toContain(
       "vermelhos",
     );
-    expect(filtrarCartoesPorBusca("anos-potencia", "500 cv", d)).toContain(
+    expect(filtrarCartoesPorBusca("curiosidades", "500 cv", d)).toContain(
       "potencia-acima-500",
     );
     expect(
@@ -212,12 +206,16 @@ describe("separação carros × motos exclusivos e Sem modelo informado", () => 
     expect(carros).toBe("carros-exclusivos");
     expect(motos).toBe("motos-exclusivas");
     expect(carros).not.toBe(motos);
-    expect(temaDoCartao(carros)).toBe("exclusivos");
-    expect(temaDoCartao(motos)).toBe("exclusivos");
-    const ids = filtrarCartoesPorTema("exclusivos").map((c) => c.id);
-    expect(ids).toContain(carros);
-    expect(ids).toContain(motos);
-    expect(ids).toHaveLength(2);
+    expect(temaDoCartao(carros)).toBe("carros-exclusivos");
+    expect(temaDoCartao(motos)).toBe("motos-exclusivas");
+    expect(filtrarCartoesPorTema("carros-exclusivos").map((c) => c.id)).toEqual(
+      [carros],
+    );
+    expect(filtrarCartoesPorTema("motos-exclusivas").map((c) => c.id)).toEqual([
+      motos,
+    ]);
+    expect(cartaoPertenceAoTema(carros, "motos-exclusivas")).toBe(false);
+    expect(cartaoPertenceAoTema(motos, "carros-exclusivos")).toBe(false);
   });
 
   it("nunca devolve Sem modelo informado", () => {
