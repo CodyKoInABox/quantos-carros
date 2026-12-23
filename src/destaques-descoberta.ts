@@ -139,6 +139,8 @@ export function sortearExclusivoDestaques<T extends ModeloExclusivoParaSorteio>(
 
 /** Opções da barra Surpreenda-me. */
 export interface OpcoesBarraDescobertaDestaques {
+  /** Há ≥ 1 destino para o botão unificado "Me surpreenda". */
+  temSurpresa?: boolean;
   /** Há ≥ 2 municípios no recorte. */
   temCidade: boolean;
   /** Há ≥ 1 modelo de carro exclusivo elegível (índice carregado). */
@@ -149,10 +151,12 @@ export interface OpcoesBarraDescobertaDestaques {
 
 /**
  * Barra de descoberta rápida no topo de `#/destaques`.
+ * Inclui "Me surpreenda" (curiosidade unificada) + atalhos específicos.
  * Botões ≥ 44px via CSS; exclusivos começam desabilitados até o índice.
  */
 export function htmlBarraDescobertaDestaques(
   opcoes: OpcoesBarraDescobertaDestaques = {
+    temSurpresa: true,
     temCidade: true,
     temCarro: false,
     temMoto: false,
@@ -163,13 +167,16 @@ export function htmlBarraDescobertaDestaques(
     rotulo: string,
     titulo: string,
     habilitado: boolean,
+    classeExtra = "",
   ): string =>
-    `<button type="button" class="dst-descoberta-btn"` +
+    `<button type="button" class="dst-descoberta-btn${classeExtra ? ` ${classeExtra}` : ""}"` +
     ` ${attr}` +
     ` title="${esc(titulo)}"` +
     ` aria-label="${esc(titulo)}"` +
     (habilitado ? "" : " disabled") +
     `>${esc(rotulo)}</button>`;
+
+  const temSurpresa = opcoes.temSurpresa !== false;
 
   return (
     `<section class="dst-descoberta" aria-label="Surpreenda-me">` +
@@ -178,6 +185,13 @@ export function htmlBarraDescobertaDestaques(
     `<p class="dst-descoberta-sub">Descoberta divertida e instantânea — um clique.</p>` +
     `</div>` +
     `<div class="dst-descoberta-acoes" role="group" aria-label="Sorteios rápidos">` +
+    btn(
+      "data-dst-me-surpreenda",
+      "Me surpreenda",
+      "Abrir uma curiosidade aleatória dos destaques (cidade, modelo ou exclusivo)",
+      temSurpresa,
+      "dst-me-surpreenda",
+    ) +
     btn(
       "data-dst-cidade-aleatoria",
       "Cidade aleatória",

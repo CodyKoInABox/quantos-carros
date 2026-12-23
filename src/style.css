@@ -10975,8 +10975,20 @@ input:disabled {
   box-sizing: border-box;
 }
 
+.dst-descoberta-btn.dst-me-surpreenda {
+  flex: 1 1 100%;
+  border-color: var(--cor-acento);
+  background: color-mix(in srgb, var(--cor-acento) 12%, var(--cor-fundo));
+  color: var(--cor-texto);
+}
+
 .dst-descoberta-btn:hover:not(:disabled) {
   border-color: var(--cor-acento);
+  color: var(--cor-acento);
+}
+
+.dst-descoberta-btn.dst-me-surpreenda:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--cor-acento) 20%, var(--cor-fundo));
   color: var(--cor-acento);
 }
 
@@ -10988,6 +11000,26 @@ input:disabled {
 .dst-descoberta-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.dst-acao-rapida {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding-block: 0.25rem;
+  color: var(--cor-acento);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.dst-acao-rapida:hover {
+  color: var(--cor-texto);
+}
+
+.dst-acao-rapida:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
 }
 
 .dst-regioes.rm-presets {
@@ -13188,6 +13220,9 @@ input:disabled {
   .cmp-exemplos,
   .cmp-favoritas,
   .dst-acoes,
+  .dst-acao-rapida,
+  .dst-me-surpreenda,
+  [data-dst-me-surpreenda],
   .dst-controles,
   .dst-temas,
   .dst-badge,
