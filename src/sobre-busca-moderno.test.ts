@@ -55,7 +55,11 @@ describe("sobre-busca-moderno.css", () => {
     expect(css).toContain(".sobre-moderno");
     expect(css).toContain(".sobre-fontes-grade");
     expect(css).toContain(".sobre-fonte-card");
+    expect(css).toContain(".sobre-fonte-desc a");
     expect(css).toContain(".sobre-ui-detalhe");
+    expect(css).toMatch(
+      /\.sobre-moderno \.sobre-ui-detalhe-sumario \{[\s\S]*?grid-template-columns:\s*auto/,
+    );
     expect(css).toContain("tabular-nums");
     expect(css).toMatch(
       /\.sobre-moderno a(?::visited)?\s*\{[^}]*text-decoration:\s*none/s,
