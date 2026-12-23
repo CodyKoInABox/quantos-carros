@@ -1,6 +1,8 @@
 import { baixarCsv } from "./csv";
 /** Aba Municípios do ranking (#/ranking/municipios): todos os municípios, com filtros e CSV. */
 
+import "./ranking-porte.css";
+
 import {
   botaoExportarCsvRanking,
   csvRankingMunicipios,
@@ -49,7 +51,6 @@ import {
 } from "./ranking-chrome";
 import {
   FAIXAS_POPULACAO,
-  FAIXAS_PORTE,
   ORDENS_RANKING_MUNICIPIOS,
   PRESETS_RANKING_MUNICIPIOS,
   aoMudarIndicador,
@@ -92,6 +93,7 @@ import type {
   PorteMunicipio,
   ResultadoRanking,
 } from "./ranking-municipios";
+import { htmlSelectPorteRanking, rotuloPorte } from "./ranking-porte";
 import {
   buscaMapaDoRankingMunicipios,
   htmlVerNoMapa,
@@ -327,18 +329,7 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
       )
       .join("") +
     "</select></label>" +
-    '<label>Porte <select id="rm-porte">' +
-    FAIXAS_PORTE.map(
-      (f) =>
-        '<option value="' +
-        f.slug +
-        '"' +
-        sel(f.slug === e.porte) +
-        ">" +
-        esc(f.rotulo) +
-        "</option>",
-    ).join("") +
-    "</select></label>" +
+    htmlSelectPorteRanking({ id: "rm-porte", valor: e.porte }) +
     '<label>População <select id="rm-pop">' +
     FAIXAS_POPULACAO.map(
       (f) =>
@@ -508,8 +499,8 @@ function filtrosResumoMunicipios(
   if (escopo !== "Brasil") out.push(escopo);
   if (e.tipo !== "TOTAL") out.push(rotuloTipo(e.tipo, tipos));
   if (e.porte) {
-    const faixa = FAIXAS_PORTE.find((f) => f.slug === e.porte);
-    if (faixa?.rotulo) out.push(faixa.rotulo);
+    const rotulo = rotuloPorte(e.porte);
+    if (rotulo) out.push(rotulo);
   }
   if (e.pop > 0) {
     const faixa = FAIXAS_POPULACAO.find((f) => f.minimo === e.pop);

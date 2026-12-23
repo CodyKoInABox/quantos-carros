@@ -1,0 +1,78 @@
+/**
+ * Select de porte populacional em `#/ranking/municipios`.
+ * Importado só pelo chunk da página — não edita `style.css`.
+ */
+
+.rm-porte-filtro {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+  letter-spacing: 0.01em;
+}
+
+.rm-porte-filtro select {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm, 6px);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.rm-porte-filtro select:hover {
+  border-color: color-mix(in oklab, var(--cor-acento) 40%, var(--cor-borda));
+}
+
+.rm-porte-filtro select:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+}
+
+html[data-tema="escuro"] .rm-porte-filtro select {
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border-color: var(--cor-borda);
+}
+
+html[data-tema="escuro"] .rm-porte-filtro select:hover {
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+}
+
+@media (max-width: 420px) {
+  .rm-porte-filtro {
+    font-size: 0.8rem;
+  }
+
+  .rm-porte-filtro select {
+    font-size: 0.88rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-porte-filtro select {
+    transition: none;
+  }
+}
+
+@media print {
+  .rm-porte-filtro {
+    display: none !important;
+  }
+}

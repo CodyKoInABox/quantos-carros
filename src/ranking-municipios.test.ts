@@ -713,6 +713,13 @@ describe("porteDaPopulacao", () => {
       "100k-500k",
       "acima-500k",
     ]);
+    expect(FAIXAS_PORTE.map((f) => f.rotulo)).toEqual([
+      "Todos os portes",
+      "Até 20 mil hab.",
+      "20 mil a 100 mil hab.",
+      "100 mil a 500 mil hab.",
+      "Acima de 500 mil hab.",
+    ]);
   });
 });
 
