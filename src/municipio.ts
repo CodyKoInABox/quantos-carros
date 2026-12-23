@@ -69,6 +69,7 @@ import {
   type CidadesParecidas,
 } from "./cidades-parecidas";
 import { htmlBlocoContextoMunicipio } from "./municipio-contexto";
+import { htmlBlocoPosicoesMunicipio } from "./municipio-rankings";
 import {
   municipiosParecidosNoEstado,
   type MunicipioFrotaEstado,
@@ -337,6 +338,7 @@ function secaoVisaoGeral(ctx: Contexto): string {
     `<div id="mun-visao" class="mun-secao-alvo">` +
     `<h2 class="mun-secao-titulo">Visão geral</h2>` +
     htmlBlocoContextoMunicipio(ctx.dados, ctx.codigo) +
+    htmlBlocoPosicoesMunicipio(ctx.dados, ctx.codigo) +
     secaoComparacoes(ctx) +
     secaoRankingsELocalizacao(ctx) +
     `</div>`
