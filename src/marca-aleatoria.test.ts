@@ -67,12 +67,22 @@ describe("temMarcasParaSortear / botaoMarcaAleatoria", () => {
     );
     expect(html).toContain('type="button"');
     expect(html).toContain("copiar-link");
+    expect(html).toContain("descoberta-aleatoria");
+    expect(html).toContain("descoberta-aleatoria-icone");
+    expect(html).toContain("<svg");
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("<span>Marca aleatória</span>");
     expect(html).toContain("data-rmm-marca-aleatoria");
-    expect(html).toContain("Marca aleatória");
     expect(html).toContain('title="Abrir uma marca aleatória deste recorte"');
+    expect(html).toContain(
+      'aria-label="Abrir uma marca aleatória deste recorte"',
+    );
     expect(
       botaoMarcaAleatoria(5, "data-rmm-marca-aleatoria", 'Abrir <&">'),
     ).toContain('title="Abrir &lt;&amp;&quot;&gt;"');
+    expect(
+      botaoMarcaAleatoria(5, "data-rmm-marca-aleatoria", 'Abrir <&">'),
+    ).toContain('aria-label="Abrir &lt;&amp;&quot;&gt;"');
   });
 
   it("ignora dataAttr inválido", () => {

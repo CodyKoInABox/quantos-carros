@@ -85,8 +85,12 @@ describe("temEstadosParaSortear / botaoEstadoAleatorio", () => {
     );
     expect(html).toContain('type="button"');
     expect(html).toContain("copiar-link");
+    expect(html).toContain("descoberta-aleatoria");
+    expect(html).toContain("descoberta-aleatoria-icone");
+    expect(html).toContain("<svg");
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("<span>Estado aleatório</span>");
     expect(html).toContain("data-re-estado-aleatorio");
-    expect(html).toContain("Estado aleatório");
     expect(html).toContain('title="Abrir um estado aleatório deste recorte"');
     expect(html).toContain(
       'aria-label="Abrir um estado aleatório deste recorte"',

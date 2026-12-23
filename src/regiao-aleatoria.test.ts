@@ -109,12 +109,22 @@ describe("temRegioesParaSortear / botaoRegiaoAleatoria", () => {
     );
     expect(html).toContain('type="button"');
     expect(html).toContain("copiar-link");
+    expect(html).toContain("descoberta-aleatoria");
+    expect(html).toContain("descoberta-aleatoria-icone");
+    expect(html).toContain("<svg");
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("<span>Região aleatória</span>");
     expect(html).toContain("data-lug-outra-regiao");
-    expect(html).toContain("Região aleatória");
     expect(html).toContain('title="Abrir outra região aleatória do Brasil"');
+    expect(html).toContain(
+      'aria-label="Abrir outra região aleatória do Brasil"',
+    );
     expect(
       botaoRegiaoAleatoria(5, "data-lug-outra-regiao", 'Abrir <&">'),
     ).toContain('title="Abrir &lt;&amp;&quot;&gt;"');
+    expect(
+      botaoRegiaoAleatoria(5, "data-lug-outra-regiao", 'Abrir <&">'),
+    ).toContain('aria-label="Abrir &lt;&amp;&quot;&gt;"');
   });
 
   it("ignora dataAttr inválido", () => {

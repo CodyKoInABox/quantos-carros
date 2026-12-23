@@ -166,8 +166,12 @@ describe("temModelosParaSortear / botaoModeloAleatorio / partesChaveModelo", () 
     );
     expect(html).toContain('type="button"');
     expect(html).toContain("copiar-link");
+    expect(html).toContain("descoberta-aleatoria");
+    expect(html).toContain("descoberta-aleatoria-icone");
+    expect(html).toContain("<svg");
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("<span>Modelo aleatório</span>");
     expect(html).toContain("data-rmm-modelo-aleatorio");
-    expect(html).toContain("Modelo aleatório");
     expect(html).toContain('title="Abrir um modelo aleatório deste recorte"');
     expect(html).toContain(
       'aria-label="Abrir um modelo aleatório deste recorte"',
