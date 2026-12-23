@@ -3,15 +3,17 @@
  * Carregada sob demanda — fora do chunk inicial.
  */
 
+import "./busca-global-ui.css";
+
 import type { ItemBusca } from "./busca";
 import {
   adicionarRecenteGlobal,
   buscarGlobal,
   hrefMunicipio,
   hrefsFavoritos,
+  itensPainelVazioLimpo,
   limparRecentesGlobal,
   moverAtivo,
-  painelVazioGlobal,
   preencherComDestaque,
   rotuloCategoriaBuscaGlobal,
   type CategoriaBuscaGlobal,
@@ -27,6 +29,7 @@ const ID_TITULO = "busca-global-titulo";
 const ID_INPUT = "busca-global-input";
 const ID_LISTA = "busca-global-lista";
 const ATTR_MINHA_CIDADE = "data-busca-global-minha-cidade";
+const ATTR_LIMPAR = "data-busca-global-limpar-campo";
 
 export interface DialogoBuscaGlobal extends HTMLElement {
   open: boolean;
@@ -54,19 +57,8 @@ export interface ControleBuscaGlobal {
   fechar(): void;
 }
 
-function dicaModificador(): string {
-  try {
-    const p = (navigator.platform || navigator.userAgent || "").toLowerCase();
-    if (/mac|iphone|ipad|ipod/.test(p)) return "⌘K";
-  } catch {
-    /* ignore */
-  }
-  return "Ctrl K";
-}
-
 /** Markup do dialog (sem listeners). */
 export function markupBuscaGlobal(): string {
-  const dica = dicaModificador();
   return (
     `<dialog class="busca-global" aria-labelledby="${ID_TITULO}" closedby="any">` +
     `<div class="busca-global-caixa">` +
@@ -81,12 +73,19 @@ export function markupBuscaGlobal(): string {
     `autocapitalize="off" spellcheck="false" enterkeyhint="go" ` +
     `role="combobox" aria-autocomplete="list" aria-expanded="true" ` +
     `aria-controls="${ID_LISTA}" aria-haspopup="listbox" />` +
-    `<kbd class="busca-global-dica-esc" title="Fechar">Esc</kbd>` +
+    `<button type="button" class="busca-global-limpar" ${ATTR_LIMPAR} ` +
+    `hidden aria-label="Limpar busca" title="Limpar">×</button>` +
     `</div>` +
-    `<p class="busca-global-atalho-hint" aria-hidden="true">${esc(dica)}</p>` +
     `</div>` +
     `<div id="${ID_LISTA}" class="busca-global-lista" role="listbox" ` +
     `aria-label="Resultados da busca"></div>` +
+    `<footer class="busca-global-rodape" aria-hidden="true">` +
+    `<span><kbd>↑</kbd><kbd>↓</kbd> navegar</span>` +
+    `<span class="busca-global-rodape-sep">·</span>` +
+    `<span><kbd>Enter</kbd> abrir</span>` +
+    `<span class="busca-global-rodape-sep">·</span>` +
+    `<span><kbd>Esc</kbd> fechar</span>` +
+    `</footer>` +
     `</div></dialog>`
   );
 }
@@ -191,6 +190,7 @@ export function criarBuscaGlobal(
 
   const input = d.querySelector<HTMLInputElement>("#" + ID_INPUT);
   const lista = d.querySelector<HTMLElement>("#" + ID_LISTA);
+  const botaoLimpar = d.querySelector<HTMLButtonElement>(`[${ATTR_LIMPAR}]`);
   if (!input || !lista) return null;
 
   const irPara =
@@ -233,7 +233,12 @@ export function criarBuscaGlobal(
       });
   };
 
-  const syncAtivo = () => {
+  const syncLimpar = () => {
+    if (!botaoLimpar) return;
+    botaoLimpar.hidden = !input.value;
+  };
+
+  const syncAtivo = (opcoesSync?: { suave?: boolean }) => {
     if (ativo >= 0) input.setAttribute("aria-activedescendant", idOpcao(ativo));
     else input.removeAttribute("aria-activedescendant");
     for (const el of lista.querySelectorAll<HTMLElement>("[data-indice]")) {
@@ -241,15 +246,22 @@ export function criarBuscaGlobal(
       const on = i === ativo;
       el.classList.toggle("is-ativo", on);
       el.setAttribute("aria-selected", on ? "true" : "false");
-      if (on) el.scrollIntoView({ block: "nearest" });
+      if (on) {
+        el.scrollIntoView({
+          block: "nearest",
+          behavior: opcoesSync?.suave ? "smooth" : "auto",
+        });
+      }
     }
   };
 
   const aplicarDestaquesTitulos = (consulta: string) => {
     if (!consulta.trim()) return;
     const nos = lista.querySelectorAll<HTMLElement>("[data-busca-titulo]");
-    nos.forEach((el, i) => {
-      const item = itens[i];
+    nos.forEach((el) => {
+      const opt = el.closest<HTMLElement>("[data-indice]");
+      const i = opt ? Number(opt.dataset.indice) : -1;
+      const item = i >= 0 ? itens[i] : undefined;
       if (!item) return;
       preencherComDestaque(el, item.titulo, consulta, doc);
     });
@@ -258,18 +270,15 @@ export function criarBuscaGlobal(
   const atualizar = () => {
     const q = input.value;
     garantirMarcas();
+    syncLimpar();
     const favHrefs = hrefsFavoritos();
     const vazia = !q.trim();
     if (vazia) {
-      const painel = painelVazioGlobal(undefined, opcoes.municipios);
-      itens = [
-        ...painel.favoritos,
-        ...painel.recentes,
-        ...painel.acoes,
-        ...painel.sugestoes,
-      ];
+      itens = itensPainelVazioLimpo(undefined, opcoes.municipios);
+      const temRecentes = itens.some((i) => i.categoria === "recente");
+      if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
       lista.innerHTML = renderItens(itens, ativo < itens.length ? ativo : -1, {
-        mostrarLimparRecentes: painel.recentes.length > 0,
+        mostrarLimparRecentes: temRecentes,
         hrefsFavoritos: favHrefs,
         mostrarMinhaLocalizacao: podeMinhaLocalizacao,
       });
@@ -395,6 +404,7 @@ export function criarBuscaGlobal(
     input.value = "";
     itens = [];
     ativo = -1;
+    syncLimpar();
     if (restaurar && typeof restaurar.focus === "function") {
       try {
         restaurar.focus();
@@ -409,17 +419,25 @@ export function criarBuscaGlobal(
     atualizar();
   });
 
+  botaoLimpar?.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    input.value = "";
+    ativo = -1;
+    atualizar();
+    input.focus();
+  });
+
   input.addEventListener("keydown", (ev) => {
     if (ev.key === "ArrowDown") {
       ev.preventDefault();
       ativo = moverAtivo(ativo, 1, itens.length);
-      syncAtivo();
+      syncAtivo({ suave: true });
       return;
     }
     if (ev.key === "ArrowUp") {
       ev.preventDefault();
       ativo = moverAtivo(ativo, -1, itens.length);
-      syncAtivo();
+      syncAtivo({ suave: true });
       return;
     }
     if (ev.key === "Enter") {
