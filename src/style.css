@@ -5694,6 +5694,47 @@ input:disabled {
   line-height: 1.2;
 }
 
+/* Hero enriquecido de #/marca e #/modelo. */
+.mm-hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.55rem 0 0;
+}
+
+.mm-hero-badges a.exc-badge-geo,
+.mm-hero-badges a.mm-badge-exclusivos {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mm-hero-badges a.exc-badge-geo:hover,
+.mm-hero-badges a.exc-badge-geo:focus-visible,
+.mm-hero-badges a.mm-badge-exclusivos:hover,
+.mm-hero-badges a.mm-badge-exclusivos:focus-visible {
+  color: var(--cor-texto);
+  border-color: var(--cor-borda-forte);
+}
+
+.mm-atalho-pesquisa {
+  margin-top: 0.35rem;
+}
+
+.mm-perfil-local-secao .mm-perfil-intro {
+  max-width: 42rem;
+}
+
+.mm-perfil-sede {
+  margin: 0 0 0.55rem;
+}
+
+.mm-perfil-sede select,
+.mm-cidades-controles select,
+.mm-cidades-controles input[type="search"] {
+  min-height: 44px;
+  max-width: 100%;
+}
+
 .exc-modelo-detalhe-btn {
   appearance: none;
   margin: 0;
