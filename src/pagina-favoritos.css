@@ -1,0 +1,131 @@
+/**
+ * Ajustes dedicados de `#/favoritos` (atalho Comparar + filtros discretos).
+ * Importado só pelo chunk da página — não editar `style.css`.
+ */
+
+/* Atalho limpo na barra de ações (1 clique → #/comparar?cidades=…) */
+.fav-comparar-rapido {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.85rem;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-link);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.fav-comparar-rapido:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+  color: var(--cor-link-hover);
+}
+
+.fav-comparar-rapido:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+html[data-tema="escuro"] .fav-comparar-rapido {
+  background: var(--cor-superficie);
+  color: var(--cor-link);
+}
+
+html[data-tema="escuro"] .fav-comparar-rapido:hover {
+  background: var(--cor-superficie-2);
+  color: var(--cor-link-hover);
+}
+
+.fav-barra-acoes {
+  gap: 0.5rem 0.75rem;
+}
+
+/* Filtros por tipo / UF: uma linha, rolagem horizontal se precisar */
+.fav-filtros {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.fav-filtros .mun-nav-secoes-rolagem {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  max-width: 100%;
+  padding-block: 0.15rem;
+}
+
+.fav-filtro,
+.fav-filtro-uf {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+}
+
+.fav-filtros-uf {
+  margin: 0 0 0.75rem;
+}
+
+/* Sem overflow horizontal em viewports estreitas (360px) */
+@media (max-width: 360px) {
+  .fav-barra-acoes,
+  .fav-filtros,
+  .fav-comparar-rapido,
+  .fav-lista,
+  .fav-item {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .fav-barra-acoes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fav-comparar-rapido {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fav-comparar-rapido {
+    transition: none;
+  }
+
+  .fav-filtros .mun-nav-secoes-rolagem {
+    scroll-behavior: auto;
+  }
+}
+
+/* Impressão: só a lista e o resumo; sem filtros nem atalhos */
+@media print {
+  .fav-filtros,
+  .fav-filtros-uf,
+  .fav-filtro,
+  .fav-filtro-uf,
+  .fav-comparar-rapido,
+  .fav-atalhos,
+  [data-fav-comparar-rapido],
+  [data-fav-filtro],
+  [data-fav-filtro-uf] {
+    display: none !important;
+  }
+}

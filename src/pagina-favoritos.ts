@@ -4,8 +4,13 @@
  */
 
 import "./destaques-favoritos-ui.css";
-import { hashComparar } from "./comparar";
-import { hashCompararEstados, hashCompararMM } from "./comparar-mm-rotas";
+import "./pagina-favoritos.css";
+import { hashComparar, MAX_CIDADES } from "./comparar";
+import {
+  hashCompararEstados,
+  hashCompararMM,
+  MAX_ITENS,
+} from "./comparar-mm-rotas";
 import { botaoCopiarLink } from "./copiar-link";
 import {
   codigoMunicipioDoId,
@@ -29,9 +34,15 @@ import {
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { linkMapa } from "./link-mapa";
+import { CAPITAIS } from "./regiao-estado-base";
 import { HASH_EXCLUSIVOS, HASH_FAVORITOS, HASH_PESQUISA } from "./rotas";
 import { mostrarToast } from "./toast";
 import { tituloPagina } from "./titulos";
+
+/** Prefixo IBGE (2 dígitos) → UF, derivado das capitais. */
+const PREFIXO_UF: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(CAPITAIS).map(([uf, codigo]) => [codigo.slice(0, 2), uf]),
+);
 
 export { HASH_FAVORITOS };
 
@@ -104,6 +115,66 @@ export function contagensFavoritos(
   return c;
 }
 
+/** Categorias (exceto "todos") com pelo menos 1 item. */
+export function categoriasComFavoritos(
+  contagens: ContagensFavoritos,
+): Exclude<FiltroFavoritos, "todos">[] {
+  const ids: Exclude<FiltroFavoritos, "todos">[] = [
+    "municipio",
+    "estado",
+    "regiao",
+    "marca-modelo",
+    "pesquisa",
+  ];
+  return ids.filter((id) => contagens[id] > 0);
+}
+
+/** Pílulas por tipo só quando há itens em 2+ categorias. */
+export function deveExibirFiltrosTipo(contagens: ContagensFavoritos): boolean {
+  return categoriasComFavoritos(contagens).length >= 2;
+}
+
+/** UF de um município favorito (título `Nome (UF)` ou prefixo IBGE). */
+export function ufDeMunicipioFavorito(f: Favorito): string | null {
+  if (f.tipo !== "municipio") return null;
+  const doTitulo = /\(([A-Z]{2})\)\s*$/.exec(f.titulo.trim());
+  if (doTitulo) return doTitulo[1]!;
+  const codigo = codigoMunicipioDoId(f.id);
+  if (!codigo) return null;
+  return PREFIXO_UF[codigo.slice(0, 2)] ?? null;
+}
+
+/** UFs distintas dos municípios favoritos (ordem salva). */
+export function ufsMunicipiosFavoritos(lista: readonly Favorito[]): string[] {
+  const out: string[] = [];
+  const vistos = new Set<string>();
+  for (const f of lista) {
+    const uf = ufDeMunicipioFavorito(f);
+    if (!uf || vistos.has(uf)) continue;
+    vistos.add(uf);
+    out.push(uf);
+  }
+  return out;
+}
+
+/** Só municípios salvos (nenhuma outra categoria). */
+export function soMunicipiosFavoritos(contagens: ContagensFavoritos): boolean {
+  return (
+    contagens.municipio > 0 && categoriasComFavoritos(contagens).length === 1
+  );
+}
+
+/**
+ * Filtro por UF só com municípios em 2+ estados (sem outras categorias).
+ */
+export function deveExibirFiltrosUf(lista: readonly Favorito[]): boolean {
+  const contagens = contagensFavoritos(lista);
+  return (
+    soMunicipiosFavoritos(contagens) &&
+    ufsMunicipiosFavoritos(lista).length >= 2
+  );
+}
+
 /** Filtra a lista pela categoria ativa. */
 export function filtrarFavoritos(
   lista: readonly Favorito[],
@@ -114,6 +185,41 @@ export function filtrarFavoritos(
     return lista.filter((f) => f.tipo === "marca" || f.tipo === "modelo");
   }
   return lista.filter((f) => f.tipo === filtro);
+}
+
+/** Filtra municípios por UF (`null` / vazio = todos). */
+export function filtrarFavoritosPorUf(
+  lista: readonly Favorito[],
+  uf: string | null | undefined,
+): Favorito[] {
+  const u = (uf ?? "").trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(u)) return [...lista];
+  return lista.filter((f) => ufDeMunicipioFavorito(f) === u);
+}
+
+/** Garante filtro de tipo válido para a lista atual. */
+export function normalizarFiltroFavoritos(
+  lista: readonly Favorito[],
+  filtro: FiltroFavoritos,
+): FiltroFavoritos {
+  const contagens = contagensFavoritos(lista);
+  if (!deveExibirFiltrosTipo(contagens)) return "todos";
+  if (filtro === "todos") return "todos";
+  if (FILTROS.some((f) => f.id === filtro) && contagens[filtro] > 0) {
+    return filtro;
+  }
+  return "todos";
+}
+
+/** UF ativa só se o filtro por estado estiver disponível. */
+export function normalizarFiltroUfFavoritos(
+  lista: readonly Favorito[],
+  uf: string | null | undefined,
+): string | null {
+  if (!deveExibirFiltrosUf(lista)) return null;
+  const u = (uf ?? "").trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(u)) return null;
+  return ufsMunicipiosFavoritos(lista).includes(u) ? u : null;
 }
 
 /** Códigos IBGE dos municípios favoritos (ordem salva). */
@@ -165,39 +271,58 @@ export function chavesModelosFavoritos(lista: readonly Favorito[]): string[] {
 }
 
 /**
- * Link `#/comparar?cidades=…` com os 2 primeiros municípios favoritos,
- * ou `null` se houver menos de 2.
+ * Quantidade de municípios no atalho Comparar (2…{@link MAX_CIDADES}).
+ * `0` se houver menos de 2.
+ */
+export function qtdCompararMunicipiosFavoritos(
+  lista: readonly Favorito[],
+): number {
+  const n = codigosMunicipiosFavoritos(lista).length;
+  if (n < 2) return 0;
+  return Math.min(n, MAX_CIDADES);
+}
+
+/** Rótulo curto: "Comparar 2 primeiras" / "Comparar 3 primeiras". */
+export function rotuloCompararMunicipiosFavoritos(qtd: number): string {
+  const n = Math.floor(qtd);
+  if (n < 2) return "Comparar favoritas";
+  return n === 2 ? "Comparar 2 primeiras" : `Comparar ${n} primeiras`;
+}
+
+/**
+ * Link `#/comparar?cidades=…` com até {@link MAX_CIDADES} municípios
+ * favoritos (ordem salva), ou `null` se houver menos de 2.
  */
 export function hrefCompararMunicipiosFavoritos(
   lista: readonly Favorito[],
 ): string | null {
   const codigos = codigosMunicipiosFavoritos(lista);
   if (codigos.length < 2) return null;
-  return hashComparar(codigos.slice(0, 2));
+  return hashComparar(codigos.slice(0, MAX_CIDADES));
 }
 
 /**
- * Link `#/comparar/estados?itens=…` com os 2 primeiros estados favoritos,
- * ou `null` se houver menos de 2.
+ * Link `#/comparar/estados?itens=…` com até {@link MAX_ITENS} estados
+ * favoritos, ou `null` se houver menos de 2.
  */
 export function hrefCompararEstadosFavoritos(
   lista: readonly Favorito[],
 ): string | null {
   const ufs = ufsEstadosFavoritos(lista);
   if (ufs.length < 2) return null;
-  return hashCompararEstados(ufs.slice(0, 2));
+  return hashCompararEstados(ufs.slice(0, MAX_ITENS));
 }
 
 /**
- * Link `#/comparar/modelos?itens=…` com os 2 primeiros modelos favoritos,
- * ou `null` se houver menos de 2.
+ * Link `#/comparar/modelos?itens=…` com até {@link MAX_ITENS} modelos
+ * favoritos, ou `null` se houver menos de 2.
  */
 export function hrefDueloModelosFavoritos(
   lista: readonly Favorito[],
 ): string | null {
   const modelos = chavesModelosFavoritos(lista);
   if (modelos.length < 2) return null;
-  return hashCompararMM("modelos", modelos.slice(0, 2));
+  return hashCompararMM("modelos", modelos.slice(0, MAX_ITENS));
 }
 
 /** Estado vazio acolhedor com links rápidos. */
@@ -242,19 +367,22 @@ function htmlFiltros(
   contagens: ContagensFavoritos,
   filtro: FiltroFavoritos,
 ): string {
-  const chips = FILTROS.map((f) => {
-    const n = contagens[f.id];
-    const ativo = f.id === filtro;
-    return (
-      `<button type="button" class="fav-filtro mun-nav-pill"` +
-      ` data-fav-filtro="${esc(f.id)}"` +
-      ` aria-pressed="${ativo ? "true" : "false"}">` +
-      `${esc(f.rotulo)}` +
-      `<span class="fav-filtro-contagem" aria-hidden="true">${n}</span>` +
-      `<span class="sr-only"> (${n})</span>` +
-      `</button>`
-    );
-  }).join("");
+  if (!deveExibirFiltrosTipo(contagens)) return "";
+  const chips = FILTROS.filter((f) => f.id === "todos" || contagens[f.id] > 0)
+    .map((f) => {
+      const n = contagens[f.id];
+      const ativo = f.id === filtro;
+      return (
+        `<button type="button" class="fav-filtro mun-nav-pill"` +
+        ` data-fav-filtro="${esc(f.id)}"` +
+        ` aria-pressed="${ativo ? "true" : "false"}">` +
+        `${esc(f.rotulo)}` +
+        `<span class="fav-filtro-contagem" aria-hidden="true">${n}</span>` +
+        `<span class="sr-only"> (${n})</span>` +
+        `</button>`
+      );
+    })
+    .join("");
   return (
     `<nav class="fav-filtros mun-nav-secoes" aria-label="Filtrar favoritos por tipo">` +
     `<div class="mun-nav-secoes-rolagem">${chips}</div>` +
@@ -262,34 +390,112 @@ function htmlFiltros(
   );
 }
 
+/** Contagem de municípios por UF (só tipo município). */
+export function contagensUfMunicipiosFavoritos(
+  lista: readonly Favorito[],
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const f of lista) {
+    const uf = ufDeMunicipioFavorito(f);
+    if (!uf) continue;
+    out[uf] = (out[uf] ?? 0) + 1;
+  }
+  return out;
+}
+
+function htmlFiltrosUf(
+  lista: readonly Favorito[],
+  ufAtiva: string | null,
+): string {
+  if (!deveExibirFiltrosUf(lista)) return "";
+  const ufs = ufsMunicipiosFavoritos(lista);
+  const porUf = contagensUfMunicipiosFavoritos(lista);
+  const total = lista.filter((f) => f.tipo === "municipio").length;
+  const chips = [
+    {
+      id: "",
+      rotulo: "Todos",
+      n: total,
+      ativo: ufAtiva == null,
+    },
+    ...ufs.map((uf) => ({
+      id: uf,
+      rotulo: uf,
+      n: porUf[uf] ?? 0,
+      ativo: ufAtiva === uf,
+    })),
+  ]
+    .map(
+      (f) =>
+        `<button type="button" class="fav-filtro fav-filtro-uf mun-nav-pill"` +
+        ` data-fav-filtro-uf="${esc(f.id)}"` +
+        ` aria-pressed="${f.ativo ? "true" : "false"}">` +
+        `${esc(f.rotulo)}` +
+        `<span class="fav-filtro-contagem" aria-hidden="true">${f.n}</span>` +
+        `<span class="sr-only"> (${f.n})</span>` +
+        `</button>`,
+    )
+    .join("");
+  return (
+    `<nav class="fav-filtros fav-filtros-uf mun-nav-secoes" ` +
+    `aria-label="Filtrar favoritos por UF">` +
+    `<div class="mun-nav-secoes-rolagem">${chips}</div>` +
+    `</nav>`
+  );
+}
+
+/** Atalho discreto "Comparar N primeiras" (visível na barra de ações). */
+export function htmlCompararRapidoFavoritos(
+  lista: readonly Favorito[],
+): string {
+  const href = hrefCompararMunicipiosFavoritos(lista);
+  const qtd = qtdCompararMunicipiosFavoritos(lista);
+  if (!href || qtd < 2) return "";
+  const rotulo = rotuloCompararMunicipiosFavoritos(qtd);
+  return (
+    `<a class="fav-comparar-rapido" href="${esc(href)}" ` +
+    `data-fav-comparar-rapido>` +
+    `${esc(rotulo)}</a>`
+  );
+}
+
 /** Links de comparação/duelo (usados no menu Mais ações). */
 function linksAtalhosInteligentes(lista: readonly Favorito[]): string[] {
   const partes: string[] = [];
   const hrefMun = hrefCompararMunicipiosFavoritos(lista);
-  if (hrefMun) {
+  const qtdMun = qtdCompararMunicipiosFavoritos(lista);
+  if (hrefMun && qtdMun >= 2) {
     partes.push(
-      `<a class="df-mais-acoes-ctrl fav-atalho" href="${esc(hrefMun)}">` +
-        `Comparar meus municípios favoritos</a>`,
+      `<a class="df-mais-acoes-ctrl fav-atalho" href="${esc(hrefMun)}" ` +
+        `data-fav-comparar-rapido>` +
+        `${esc(rotuloCompararMunicipiosFavoritos(qtdMun))}</a>`,
     );
   }
   const hrefEst = hrefCompararEstadosFavoritos(lista);
   if (hrefEst) {
+    const n = Math.min(ufsEstadosFavoritos(lista).length, MAX_ITENS);
+    const rotulo = n === 2 ? "Comparar 2 estados" : `Comparar ${n} estados`;
     partes.push(
       `<a class="df-mais-acoes-ctrl fav-atalho" href="${esc(hrefEst)}">` +
-        `Comparar meus estados favoritos</a>`,
+        `${esc(rotulo)}</a>`,
     );
   }
   const hrefMod = hrefDueloModelosFavoritos(lista);
   if (hrefMod) {
+    const n = Math.min(chavesModelosFavoritos(lista).length, MAX_ITENS);
+    const rotulo = n === 2 ? "Duelar 2 modelos" : `Duelar ${n} modelos`;
     partes.push(
       `<a class="df-mais-acoes-ctrl fav-atalho" href="${esc(hrefMod)}">` +
-        `Duelar modelos favoritos</a>`,
+        `${esc(rotulo)}</a>`,
     );
   }
   return partes;
 }
 
-/** Mantém atalhos no HTML (acessíveis / testes); o CSS do df-ui esconde a faixa. */
+/**
+ * Espelho HTML dos atalhos (legado / leitores); o CSS do df-ui esconde a
+ * faixa — o atalho visível é {@link htmlCompararRapidoFavoritos}.
+ */
 function htmlAtalhosInteligentes(lista: readonly Favorito[]): string {
   const partes = linksAtalhosInteligentes(lista).map((a) =>
     a.replace(/df-mais-acoes-ctrl /g, "fav-atalho--destaque "),
@@ -478,10 +684,12 @@ export function sincronizarBotaoLimparTodos(
   }
 }
 
-/** Opções de busca/ordem da página (estado da UI). */
+/** Opções de busca/ordem/UF da página (estado da UI). */
 export type OpcoesPaginaFavoritos = {
   busca?: string;
   ordem?: OrdemFavoritos | string;
+  /** UF ativa no filtro discreto (só municípios em 2+ estados). */
+  filtroUf?: string | null;
 };
 
 /**
@@ -496,6 +704,8 @@ export function htmlPaginaFavoritos(
   const busca = opcoes.busca ?? "";
   const ordem = normalizarOrdemFavoritos(opcoes.ordem);
   const contagens = contagensFavoritos(lista);
+  const filtroTipo = normalizarFiltroFavoritos(lista, filtro);
+  const filtroUf = normalizarFiltroUfFavoritos(lista, opcoes.filtroUf);
   const topo =
     `<p class="sobre-topo"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a></p>` +
     `<header class="municipio-cabecalho mun-hero df-cabecalho">` +
@@ -507,9 +717,13 @@ export function htmlPaginaFavoritos(
     return topo + htmlEstadoVazioFavoritos();
   }
 
-  const porCategoria = filtrarFavoritos(lista, filtro);
+  const porCategoria = filtrarFavoritosPorUf(
+    filtrarFavoritos(lista, filtroTipo),
+    filtroUf,
+  );
   const visiveis = processarFavoritosVisiveis(porCategoria, busca, ordem);
   const buscando = consultaFavoritosAtiva(busca) !== "";
+  const filtroAtivo = filtroTipo !== "todos" || filtroUf != null;
   const listaHtml =
     porCategoria.length === 0
       ? `<p class="fav-filtro-vazio" role="status">Nenhum item nesta categoria. Escolha outro filtro.</p>`
@@ -520,7 +734,7 @@ export function htmlPaginaFavoritos(
           `</ul>`;
 
   const resumo =
-    buscando || filtro !== "todos"
+    buscando || filtroAtivo
       ? `${visiveis.length} de ${lista.length}`
       : `${lista.length} ${lista.length === 1 ? "favorito" : "favoritos"}`;
 
@@ -530,10 +744,12 @@ export function htmlPaginaFavoritos(
     htmlBuscaFavoritosToolbar(busca) +
     htmlMaisAcoesFavoritos(lista, ordem) +
     `</div>` +
-    htmlFiltros(contagens, filtro) +
+    htmlFiltros(contagens, filtroTipo) +
+    htmlFiltrosUf(lista, filtroUf) +
     htmlAtalhosInteligentes(lista) +
     `<div class="fav-barra-acoes">` +
     `<p class="fav-resumo" aria-live="polite">${esc(resumo)}</p>` +
+    htmlCompararRapidoFavoritos(lista) +
     `</div>` +
     listaHtml
   );
@@ -541,6 +757,7 @@ export function htmlPaginaFavoritos(
 
 let renderAtual = 0;
 let filtroAtual: FiltroFavoritos = "todos";
+let filtroUfAtual: string | null = null;
 let buscaAtual = "";
 let ordemAtual: OrdemFavoritos = "recentes";
 let timerConfirmacaoLimpar: ReturnType<typeof setTimeout> | null = null;
@@ -557,7 +774,7 @@ function cancelarConfirmacaoLimpar(container: HTMLElement): void {
 }
 
 function opcoesUiAtual(): OpcoesPaginaFavoritos {
-  return { busca: buscaAtual, ordem: ordemAtual };
+  return { busca: buscaAtual, ordem: ordemAtual, filtroUf: filtroUfAtual };
 }
 
 function pintar(
@@ -567,17 +784,13 @@ function pintar(
   restaurarFocoBusca = false,
 ): void {
   const lista = listarFavoritos(armazem);
-  // Filtro inválido com lista vazia some; com itens, mantém a categoria.
-  const filtroEfetivo =
-    lista.length === 0
-      ? "todos"
-      : FILTROS.some((f) => f.id === filtro)
-        ? filtro
-        : "todos";
+  const filtroEfetivo = normalizarFiltroFavoritos(lista, filtro);
   filtroAtual = filtroEfetivo;
+  filtroUfAtual = normalizarFiltroUfFavoritos(lista, filtroUfAtual);
   if (lista.length === 0) {
     buscaAtual = "";
     ordemAtual = "recentes";
+    filtroUfAtual = null;
   }
   const campoAntes = restaurarFocoBusca
     ? container.querySelector<HTMLInputElement>("[data-fav-busca]")
@@ -606,10 +819,13 @@ function pintar(
   }
 }
 
-/** Itens atualmente visíveis (categoria + busca + ordem). */
+/** Itens atualmente visíveis (categoria + UF + busca + ordem). */
 function favoritosVisiveisAgora(armazem: Armazem | null): Favorito[] {
   const lista = listarFavoritos(armazem);
-  const porCategoria = filtrarFavoritos(lista, filtroAtual);
+  const porCategoria = filtrarFavoritosPorUf(
+    filtrarFavoritos(lista, filtroAtual),
+    filtroUfAtual,
+  );
   return processarFavoritosVisiveis(porCategoria, buscaAtual, ordemAtual);
 }
 
@@ -622,12 +838,22 @@ function ligarInteracoes(
     if (!alvo?.closest) return;
 
     const filtroBtn = alvo.closest<HTMLElement>("[data-fav-filtro]");
-    if (filtroBtn) {
+    if (filtroBtn && !filtroBtn.hasAttribute("data-fav-filtro-uf")) {
       const id = (filtroBtn.getAttribute("data-fav-filtro") ??
         "") as FiltroFavoritos;
       if (!FILTROS.some((f) => f.id === id)) return;
+      filtroUfAtual = null;
       cancelarConfirmacaoLimpar(container);
       pintar(container, armazem, id);
+      return;
+    }
+
+    const filtroUfBtn = alvo.closest<HTMLElement>("[data-fav-filtro-uf]");
+    if (filtroUfBtn) {
+      const raw = (filtroUfBtn.getAttribute("data-fav-filtro-uf") ?? "").trim();
+      filtroUfAtual = raw ? raw.toUpperCase() : null;
+      cancelarConfirmacaoLimpar(container);
+      pintar(container, armazem, "todos");
       return;
     }
 
@@ -669,6 +895,7 @@ function ligarInteracoes(
         limparFavoritos(armazem);
         mostrarToast("Favoritos limpos");
         filtroAtual = "todos";
+        filtroUfAtual = null;
         buscaAtual = "";
         ordemAtual = "recentes";
         pintar(container, armazem, "todos");
@@ -730,6 +957,7 @@ export function renderizarFavoritos(
   if (id !== renderAtual) return;
   // Entrada limpa a cada visita à rota (interações na página usam `pintar`).
   filtroAtual = "todos";
+  filtroUfAtual = null;
   buscaAtual = "";
   ordemAtual = "recentes";
   container.classList?.add("df-ui");
