@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { criarAjudaAtalhos, markupAjudaAtalhos } from "./atalhos-teclado";
 import { deveAlternarAjuda, ehCampoDeTexto, ligarAtalhos } from "./atalhos";
+
+const cssAjuda = () =>
+  readFileSync(new URL("./atalhos-teclado.css", import.meta.url), "utf8");
 
 describe("markupAjudaAtalhos", () => {
   it("expõe dialog acessível com atalhos reais do app", () => {
@@ -9,9 +13,24 @@ describe("markupAjudaAtalhos", () => {
     expect(html).toContain('aria-modal="true"');
     expect(html).toContain('aria-labelledby="atalhos-ajuda-titulo"');
     expect(html).toContain("<kbd>?</kbd>");
+    expect(html).toContain("Abrir ou fechar esta ajuda");
     expect(html).toContain("<kbd>Ctrl</kbd>");
     expect(html).toContain("<kbd>K</kbd>");
+    expect(html).toContain("Abrir a busca global");
+    expect(html).toContain("<kbd>/</kbd>");
     expect(html).toContain("<kbd>Esc</kbd>");
+    expect(html).toContain("Fechar modais, menus, busca ou painéis");
+    expect(html).toContain("<kbd>g</kbd>");
+    expect(html).toContain("<kbd>m</kbd>");
+    expect(html).toContain("Ir para o Mapa");
+    expect(html).toContain("<kbd>b</kbd>");
+    expect(html).toContain("Ir para o Brasil");
+    expect(html).toContain("<kbd>r</kbd>");
+    expect(html).toContain("Ir para Rankings");
+    expect(html).toContain("<kbd>x</kbd>");
+    expect(html).toContain("Ir para Exclusivos");
+    expect(html).toContain("<kbd>p</kbd>");
+    expect(html).toContain("Ir para Pesquisa");
     expect(html).toContain("<kbd>←</kbd>");
     expect(html).toContain("<kbd>→</kbd>");
     expect(html).toContain("<kbd>+</kbd>");
@@ -179,6 +198,23 @@ function docModal() {
     },
   };
 }
+
+describe("atalhos-teclado.css", () => {
+  it("isola estilos, reduced-motion e print", () => {
+    const fonte = readFileSync(
+      new URL("./atalhos-teclado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./atalhos-teclado.css"');
+    const css = cssAjuda();
+    expect(css).toContain(".atalhos-ajuda");
+    expect(css).toContain(".atalhos-ajuda::backdrop");
+    expect(css).toMatch(/prefers-reduced-motion:\s*reduce/);
+    expect(css).toMatch(/@media print/);
+    expect(css).toContain("display: none !important");
+    expect(css).toContain("--cor-anel-foco");
+  });
+});
 
 describe("criarAjudaAtalhos — foco", () => {
   it("restaura o foco ao fechar", () => {

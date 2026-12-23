@@ -1,14 +1,15 @@
 /**
  * Atalhos de teclado:
- * "/" foca a busca do topo, Ctrl/Cmd+K abre a busca global,
+ * "/" ou Ctrl/Cmd+K abre a busca global,
  * "f" foca o filtro da página (no mapa, a busca dos presets rápidos),
  * "Esc" limpa o filtro de tabela (ou tira o foco se já estiver vazio),
  * fecha listas/painéis/ajuda/busca global, "?" abre a ajuda,
- * "g" + tecla navega entre páginas,
+ * "g" + tecla navega entre páginas (m/b/r/u/e/c/d/x/p/s),
  * "a" sorteia uma cidade no mapa (quando ligado),
  * "t" alterna o tema claro/escuro, "l" copia o link da página,
  * "r" copia o resumo da página ou cidade selecionada,
- * "c" baixa o CSV e "p" o cartão PNG da visão atual (quando visíveis),
+ * "c" baixa o CSV e "p" o cartão PNG da visão atual (quando visíveis;
+ * com acorde "g" pendente, "p" navega para Pesquisa),
  * "i" inverte a ordem do comparador, "s" sorteia um duelo (ou um preset
  * rápido no mapa) e "m" alterna
  * Ignorar "Sem modelo informado" (quando visíveis),
@@ -16,12 +17,14 @@
  * Também o botão "Cidade aleatória", que leva a um município sorteado.
  */
 
+import { carregarAjudaAtalhosTeclado } from "./acessibilidade";
 import type { MunicipioFeature, Municipios } from "./dados";
 import { elementoVisivel } from "./copiar-link";
 import {
   HASH_BRASIL,
   HASH_DESTAQUES,
   HASH_EXCLUSIVOS,
+  HASH_PESQUISA,
   HASH_SOBRE,
   hashMunicipio,
 } from "./rotas";
@@ -29,7 +32,7 @@ import {
 // ----- Atalhos de teclado -----
 
 /** Tempo máximo (ms) entre "g" e a segunda tecla do acorde. */
-export const TEMPO_ACORDE_G_MS = 1000;
+export const TEMPO_ACORDE_G_MS = 800;
 
 /** Hash do mapa (navegação "g m"). */
 export const HASH_MAPA = "#/";
@@ -44,6 +47,7 @@ export const ROTAS_ACORDE_G: Readonly<Record<string, string>> = {
   c: "#/comparar",
   d: HASH_DESTAQUES,
   x: HASH_EXCLUSIVOS,
+  p: HASH_PESQUISA,
   s: HASH_SOBRE,
 };
 
@@ -109,7 +113,7 @@ export function deveAlternarAjuda(
 
 /**
  * "a" / "A" sorteia uma cidade no mapa. Livre: não conflita com "/", "?", Esc,
- * nem com o acorde "g" (cujas segundas teclas são m/b/r/u/e/c/d/x/s).
+ * nem com o acorde "g" (cujas segundas teclas são m/b/r/u/e/c/d/x/p/s).
  */
 export function deveSortearCidadeAleatoria(
   ev: TeclaAtalho,
@@ -186,8 +190,8 @@ export function deveBaixarCsv(
 }
 
 /**
- * "p" / "P" baixa o cartão PNG da visão atual. Livre: não conflita com o
- * acorde "g"; ignora modificadores e campos editáveis.
+ * "p" / "P" baixa o cartão PNG da visão atual. Com o acorde "g" pendente, cede
+ * para "g p" (Pesquisa); também ignora modificadores e campos.
  */
 export function deveBaixarCartaoPng(
   ev: TeclaAtalho,
@@ -205,7 +209,7 @@ export function deveBaixarCartaoPng(
  * "f" / "F" foca o filtro da página atual (tabela, busca dos destaques; no mapa,
  * a busca dos presets rápidos). Livre: não conflita com
  * "/", "?", Esc, "a"/"t"/"l"/"r"/"c"/"p"/"i"/"s"/"m" nem com o acorde "g"
- * (segundas teclas m/b/r/u/e/c/d/x/s). Com o acorde "g" pendente, cede e não
+ * (segundas teclas m/b/r/u/e/c/d/x/p/s). Com o acorde "g" pendente, cede e não
  * dispara.
  */
 export function deveFocarFiltroTabela(
@@ -739,7 +743,8 @@ export function ligarAtalhos(
   const modalAberto = () => ajudaAberta() || buscaGlobalAberta();
 
   const carregarAjuda = () => {
-    carregandoAjuda ??= import("./atalhos-teclado").then(
+    // Via acessibilidade.ts: mantém o markup/CSS fora do chunk inicial.
+    carregandoAjuda ??= carregarAjudaAtalhosTeclado().then(
       (m) => {
         ajuda = m.criarAjudaAtalhos(doc, raiz, limparAcorde);
         falhaAjuda = !ajuda;
