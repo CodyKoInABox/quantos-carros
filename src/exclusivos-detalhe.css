@@ -1,0 +1,171 @@
+/**
+ * Estilos do painel de detalhe de #/exclusivos:
+ * contexto geográfico enxuto e listas de descoberta sob demanda.
+ * Isolado de style.css — carregado com o chunk de exclusivos.
+ */
+
+.exc-det-ctx {
+  margin: 0 0 0.85rem;
+  padding: 0.55rem 0 0.15rem;
+  border-top: 1px solid var(--cor-borda);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-det-ctx-lugar,
+.exc-det-ctx-atalhos,
+.exc-det-ctx-contagem {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--cor-texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.exc-det-ctx-lugar {
+  color: var(--cor-texto);
+  font-weight: 550;
+}
+
+.exc-det-ctx-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.45rem;
+  font-size: 0.84rem;
+}
+
+.exc-det-ctx-contagem {
+  margin-bottom: 0;
+  font-size: 0.84rem;
+}
+
+.exc-det-ctx-link {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  font-weight: 600;
+}
+
+.exc-det-ctx-link:hover {
+  color: var(--cor-link-hover);
+}
+
+.exc-det-ctx-link:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.exc-det-descoberta {
+  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.exc-det-sug-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0.15rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.exc-det-sug-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.35rem 0.55rem;
+  min-width: 0;
+}
+
+.exc-det-sug-abrir {
+  flex: 1 1 12rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  min-height: 44px;
+  min-width: 0;
+  margin: 0;
+  padding: 0.4rem 0.65rem;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.exc-det-sug-abrir:hover {
+  border-color: var(--cor-borda-forte);
+  background: var(--cor-superficie-2);
+}
+
+.exc-det-sug-abrir:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.exc-det-sug-nome {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.exc-det-sug-total {
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+  white-space: nowrap;
+}
+
+.exc-det-sug-atalho {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.25rem 0.55rem;
+  box-sizing: border-box;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.exc-det-sug-atalho:hover {
+  color: var(--cor-link-hover);
+}
+
+.exc-det-sug-atalho:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media print {
+  .exc-det-ctx {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .exc-det-sug-abrir {
+    border: 0;
+    background: transparent;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .exc-det-sug-atalho {
+    display: none !important;
+  }
+
+  /* Divulgação progressiva: no papel, revelar descobertas recolhidas. */
+  .exc-det-descoberta > :not(summary) {
+    display: block !important;
+  }
+}

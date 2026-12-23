@@ -8,6 +8,11 @@ import { gerarCsv, numeroCsv } from "./csv";
 import type { Dados } from "./dados";
 import { eModeloSemInformacao } from "./dados-mm";
 import {
+  ESTADO_EXCLUSIVOS_PADRAO,
+  hashExclusivosEstado,
+  type TipoExclusivo,
+} from "./exclusivos";
+import {
   agregarExclusivosPorLocal,
   type AgregacaoExclusivosGeo,
   type CidadeExclusivosGeo,
@@ -28,7 +33,14 @@ import {
   hashPesquisa,
   type EstadoPesquisa,
 } from "./pesquisa";
-import { hashEstado, hashMarca, hashModelo, hashMunicipio } from "./rotas";
+import { regiaoDaUf } from "./regiao-estado-base";
+import {
+  hashEstado,
+  hashMarca,
+  hashModelo,
+  hashMunicipio,
+  hashRegiao,
+} from "./rotas";
 
 /** Resumo de pegada geográfica de um modelo/marca. */
 export interface PegadaExclusivo {
@@ -805,4 +817,384 @@ export function htmlBarrasDistribuicao(
 export function codigoExisteNaGeografia(dados: Dados, codigo: string): boolean {
   const geo = montarGeografia(dados);
   return geo.codigos.includes(codigo);
+}
+
+/**
+ * O modelo (pela pegada) tem ≥ 1 unidade nesta UF?
+ * Texto vazio = qualquer UF (true). Sem pegada = false.
+ */
+export function modeloCasaComUf(
+  pegada: PegadaExclusivo | null | undefined,
+  uf: string,
+): boolean {
+  const u = uf.trim().toUpperCase();
+  if (!u) return true;
+  if (!pegada) return false;
+  return pegada.estados.some((e) => e.uf === u);
+}
+
+/** Entrada mínima para sugestões / descoberta no painel de detalhe. */
+export interface ItemSugestaoExclusivo {
+  marcaSlug: string;
+  modeloSlug: string;
+  modeloNome: string;
+  marcaNome: string;
+  total: number;
+}
+
+/** Sugestão pronta para a UI (chave = `marca/modelo`). */
+export interface SugestaoExclusivo extends ItemSugestaoExclusivo {
+  chave: string;
+}
+
+const LIMITE_SUGESTOES_EXCLUSIVO = 12;
+
+function chaveItemExclusivo(
+  m: Pick<ItemSugestaoExclusivo, "marcaSlug" | "modeloSlug">,
+): string {
+  return `${m.marcaSlug.trim()}/${m.modeloSlug.trim()}`;
+}
+
+/**
+ * Lista navegável de sugestões: exclui `"Sem modelo informado"`, o atual,
+ * slugs vazios e duplicatas. Ordena por total desc (desempate nome pt-BR).
+ * O chamador deve passar só carros **ou** só motos.
+ */
+export function listaSugestoesExclusivo(
+  itens: readonly ItemSugestaoExclusivo[],
+  atual: { marcaSlug: string; modeloSlug: string },
+  limite = LIMITE_SUGESTOES_EXCLUSIVO,
+): SugestaoExclusivo[] {
+  const chaveAtual = chaveItemExclusivo(atual);
+  const out: SugestaoExclusivo[] = [];
+  const vistos = new Set<string>();
+  for (const m of itens) {
+    const marcaSlug = (m.marcaSlug ?? "").trim();
+    const modeloSlug = (m.modeloSlug ?? "").trim();
+    if (!marcaSlug || !modeloSlug) continue;
+    if (eModeloSemInformacao({ nome: m.modeloNome, slug: modeloSlug }))
+      continue;
+    const chave = `${marcaSlug}/${modeloSlug}`;
+    if (chave === chaveAtual || vistos.has(chave)) continue;
+    vistos.add(chave);
+    out.push({
+      marcaSlug,
+      modeloSlug,
+      modeloNome: m.modeloNome,
+      marcaNome: m.marcaNome,
+      total: m.total,
+      chave,
+    });
+  }
+  out.sort(
+    (a, b) =>
+      b.total - a.total ||
+      a.marcaNome.localeCompare(b.marcaNome, "pt-BR") ||
+      a.modeloNome.localeCompare(b.modeloNome, "pt-BR"),
+  );
+  const lim = Math.max(0, limite);
+  return out.slice(0, lim);
+}
+
+/**
+ * Outros exclusivos da mesma marca (mesma categoria já filtrada pelo
+ * chamador). Exclui o atual e `"Sem modelo informado"`.
+ */
+export function outrosExclusivosMesmaMarca(
+  itens: readonly ItemSugestaoExclusivo[],
+  atual: { marcaSlug: string; modeloSlug: string },
+  limite = LIMITE_SUGESTOES_EXCLUSIVO,
+): SugestaoExclusivo[] {
+  const marca = atual.marcaSlug.trim();
+  if (!marca) return [];
+  return listaSugestoesExclusivo(
+    itens.filter((m) => m.marcaSlug.trim() === marca),
+    atual,
+    limite,
+  );
+}
+
+/**
+ * Outros exclusivos com ≥ 1 unidade no município IBGE (mesma categoria).
+ * Só considera itens cuja pegada já foi carregada — nunca inventa presença.
+ */
+export function outrosExclusivosNaCidade(
+  itens: readonly ItemSugestaoExclusivo[],
+  pegadas: ReadonlyMap<string, PegadaExclusivo>,
+  atual: { marcaSlug: string; modeloSlug: string },
+  codigoIbge: string,
+  limite = LIMITE_SUGESTOES_EXCLUSIVO,
+): SugestaoExclusivo[] {
+  const codigo = codigoIbge.trim();
+  if (!ehCodigoIbge(codigo)) return [];
+  const candidatos = itens.filter((m) => {
+    const chave = chaveItemExclusivo(m);
+    return modeloCasaComCidade(pegadas.get(chave), codigo);
+  });
+  return listaSugestoesExclusivo(candidatos, atual, limite);
+}
+
+/**
+ * Quantos outros exclusivos (mesma categoria) têm registro no município ou
+ * na UF — exclui o atual e `"Sem modelo informado"`. Só conta pegadas reais.
+ */
+export function contarOutrosExclusivosNoLocal(
+  itens: readonly ItemSugestaoExclusivo[],
+  pegadas: ReadonlyMap<string, PegadaExclusivo>,
+  atual: { marcaSlug: string; modeloSlug: string },
+  local: { tipo: "municipio"; codigo: string } | { tipo: "uf"; uf: string },
+): number {
+  const chaveAtual = chaveItemExclusivo(atual);
+  let n = 0;
+  const vistos = new Set<string>();
+  for (const m of itens) {
+    const marcaSlug = (m.marcaSlug ?? "").trim();
+    const modeloSlug = (m.modeloSlug ?? "").trim();
+    if (!marcaSlug || !modeloSlug) continue;
+    if (eModeloSemInformacao({ nome: m.modeloNome, slug: modeloSlug }))
+      continue;
+    const chave = `${marcaSlug}/${modeloSlug}`;
+    if (chave === chaveAtual || vistos.has(chave)) continue;
+    const pegada = pegadas.get(chave);
+    const casa =
+      local.tipo === "municipio"
+        ? modeloCasaComCidade(pegada, local.codigo)
+        : modeloCasaComUf(pegada, local.uf);
+    if (!casa) continue;
+    vistos.add(chave);
+    n++;
+  }
+  return n;
+}
+
+/** Deep-link `#/exclusivos` preservando a aba carros/motos + município ou UF. */
+export function hashExclusivosGrupoLocal(
+  tipo: TipoExclusivo,
+  local: { tipo: "municipio"; codigo: string } | { tipo: "uf"; uf: string },
+): string {
+  const categoria = tipo === "motos" ? "motos-exclusivas" : "todas";
+  if (local.tipo === "municipio") {
+    const cidade = local.codigo.trim();
+    if (!ehCodigoIbge(cidade)) {
+      return hashExclusivosEstado({
+        ...ESTADO_EXCLUSIVOS_PADRAO,
+        categoria,
+      });
+    }
+    return hashExclusivosEstado({
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      categoria,
+      cidade,
+    });
+  }
+  const uf = local.uf.trim().toUpperCase();
+  return hashExclusivosEstado({
+    ...ESTADO_EXCLUSIVOS_PADRAO,
+    categoria,
+    uf,
+  });
+}
+
+/** Contexto geográfico enxuto do município líder do exclusivo. */
+export interface ContextoRegistroExclusivo {
+  nome: string;
+  uf: string;
+  codigo: string;
+  populacao: number;
+  regiaoNome: string | null;
+  regiaoSlug: string | null;
+  hrefMunicipio: string;
+  hrefEstado: string;
+  hrefRegiao: string | null;
+  hrefMapa: string;
+  hrefExclusivosCidade: string;
+  hrefExclusivosUf: string;
+  /** Outros exclusivos da mesma categoria nesta cidade (exclui o atual). */
+  outrosNaCidade: number;
+  /** Outros exclusivos da mesma categoria nesta UF (exclui o atual). */
+  outrosNaUf: number;
+  tipo: TipoExclusivo;
+}
+
+/**
+ * Monta o contexto a partir da cidade líder real + contagens da mesma
+ * categoria. `null` se não houver município IBGE líder.
+ */
+export function montarContextoRegistroExclusivo(opts: {
+  tipo: TipoExclusivo;
+  pegada: PegadaExclusivo;
+  atual: { marcaSlug: string; modeloSlug: string };
+  itens: readonly ItemSugestaoExclusivo[];
+  pegadas: ReadonlyMap<string, PegadaExclusivo>;
+  /** População IBGE opcional (sobrepõe a da pegada se > 0). */
+  populacao?: number;
+}): ContextoRegistroExclusivo | null {
+  const lider = opts.pegada.cidadeLider;
+  if (!lider || !ehCodigoIbge(lider.codigo)) return null;
+  const reg = regiaoDaUf(lider.uf);
+  const populacao =
+    opts.populacao != null && opts.populacao > 0
+      ? opts.populacao
+      : lider.populacao;
+  return {
+    nome: lider.nome,
+    uf: lider.uf,
+    codigo: lider.codigo,
+    populacao,
+    regiaoNome: reg?.nome ?? null,
+    regiaoSlug: reg?.slug ?? null,
+    hrefMunicipio: hashMunicipio(lider.codigo, lider.nome),
+    hrefEstado: hashEstado(lider.uf),
+    hrefRegiao: reg ? hashRegiao(reg.slug) : null,
+    hrefMapa: escreverFoco({ tipo: "municipio", codigo: lider.codigo }),
+    hrefExclusivosCidade: hashExclusivosGrupoLocal(opts.tipo, {
+      tipo: "municipio",
+      codigo: lider.codigo,
+    }),
+    hrefExclusivosUf: hashExclusivosGrupoLocal(opts.tipo, {
+      tipo: "uf",
+      uf: lider.uf,
+    }),
+    outrosNaCidade: contarOutrosExclusivosNoLocal(
+      opts.itens,
+      opts.pegadas,
+      opts.atual,
+      { tipo: "municipio", codigo: lider.codigo },
+    ),
+    outrosNaUf: contarOutrosExclusivosNoLocal(
+      opts.itens,
+      opts.pegadas,
+      opts.atual,
+      { tipo: "uf", uf: lider.uf },
+    ),
+    tipo: opts.tipo,
+  };
+}
+
+/** HTML compacto do contexto geográfico (acima da dobra, sem cards). */
+export function htmlContextoRegistroExclusivo(
+  ctx: ContextoRegistroExclusivo,
+): string {
+  const grupo = ctx.tipo === "motos" ? "motos exclusivas" : "carros exclusivos";
+  const pop =
+    ctx.populacao > 0 ? ` · Pop. ${formatarInteiro(ctx.populacao)}` : "";
+  const regiao = ctx.regiaoNome
+    ? ctx.hrefRegiao
+      ? ` · <a class="exc-det-ctx-link" href="${esc(ctx.hrefRegiao)}">${esc(ctx.regiaoNome)}</a>`
+      : ` · ${esc(ctx.regiaoNome)}`
+    : "";
+
+  const contagens: string[] = [];
+  if (ctx.outrosNaCidade > 0) {
+    const n = formatarInteiro(ctx.outrosNaCidade);
+    contagens.push(
+      ctx.outrosNaCidade === 1
+        ? `<a class="exc-det-ctx-link" href="${esc(ctx.hrefExclusivosCidade)}">+1 outro</a> nesta cidade`
+        : `<a class="exc-det-ctx-link" href="${esc(ctx.hrefExclusivosCidade)}">+${esc(n)} outros</a> nesta cidade`,
+    );
+  }
+  if (ctx.outrosNaUf > 0) {
+    const n = formatarInteiro(ctx.outrosNaUf);
+    contagens.push(
+      ctx.outrosNaUf === 1
+        ? `<a class="exc-det-ctx-link" href="${esc(ctx.hrefExclusivosUf)}">+1 outro</a> em ${esc(ctx.uf)}`
+        : `<a class="exc-det-ctx-link" href="${esc(ctx.hrefExclusivosUf)}">+${esc(n)} outros</a> em ${esc(ctx.uf)}`,
+    );
+  }
+
+  return (
+    `<section class="exc-det-ctx" aria-label="Onde está registrado">` +
+    `<p class="exc-det-ctx-lugar">` +
+    `Registrado em ` +
+    `<a class="exc-det-ctx-link" href="${esc(ctx.hrefMunicipio)}">${esc(ctx.nome)}</a>` +
+    ` (<a class="exc-det-ctx-link" href="${esc(ctx.hrefEstado)}">${esc(ctx.uf)}</a>)` +
+    regiao +
+    esc(pop) +
+    `</p>` +
+    `<p class="exc-det-ctx-atalhos">` +
+    `<a class="exc-det-ctx-link" href="${esc(ctx.hrefMunicipio)}">Município</a>` +
+    `<span aria-hidden="true">·</span>` +
+    `<a class="exc-det-ctx-link" href="${esc(ctx.hrefEstado)}">Estado</a>` +
+    `<span aria-hidden="true">·</span>` +
+    `<a class="exc-det-ctx-link" href="${esc(ctx.hrefMapa)}">Ver no mapa</a>` +
+    `</p>` +
+    (contagens.length
+      ? `<p class="exc-det-ctx-contagem">` +
+        `Outros ${esc(grupo)}: ${contagens.join(" · ")}` +
+        `</p>`
+      : "") +
+    `</section>`
+  );
+}
+
+/** HTML de uma lista de sugestões (botão abre ficha + atalhos). */
+export function htmlListaSugestoesExclusivo(
+  itens: readonly SugestaoExclusivo[],
+  opts?: {
+    /** Código IBGE para link de pesquisa por município. */
+    codigoCidade?: string;
+  },
+): string {
+  if (!itens.length) return "";
+  const lis = itens
+    .map((m) => {
+      const unidades =
+        m.total === 1 ? "1 unidade" : `${formatarInteiro(m.total)} unidades`;
+      const pesquisa = opts?.codigoCidade
+        ? hashPesquisaExclusivoLocal({
+            marcaSlug: m.marcaSlug,
+            modeloSlug: m.modeloSlug,
+            comModelo: true,
+            local: { tipo: "municipio", codigo: opts.codigoCidade },
+          })
+        : hashModelo(m.marcaSlug, m.modeloSlug);
+      const rotuloAtalho = opts?.codigoCidade ? "Pesquisar" : "Modelo";
+      return (
+        `<li class="exc-det-sug-item">` +
+        `<button type="button" class="exc-det-sug-abrir" ` +
+        `data-exc-abrir-detalhe="${esc(m.chave)}" ` +
+        `aria-label="Abrir ficha de ${esc(m.marcaNome)} ${esc(m.modeloNome)}">` +
+        `<span class="exc-det-sug-nome">${esc(m.marcaNome)} ${esc(m.modeloNome)}</span>` +
+        `<span class="exc-det-sug-total">${esc(unidades)}</span>` +
+        `</button>` +
+        `<a class="exc-det-sug-atalho" href="${esc(pesquisa)}">${esc(rotuloAtalho)}</a>` +
+        `</li>`
+      );
+    })
+    .join("");
+  return `<ul class="exc-det-sug-lista">${lis}</ul>`;
+}
+
+/**
+ * Blocos `<details>` de descoberta (mesma marca / mesma cidade).
+ * Só renderiza seções com pelo menos 1 item. Recolhidos por padrão.
+ */
+export function htmlDescobertaExclusivo(opts: {
+  mesmaMarca: readonly SugestaoExclusivo[];
+  mesmaCidade: readonly SugestaoExclusivo[];
+  nomeCidade?: string;
+  codigoCidade?: string;
+}): string {
+  const partes: string[] = [];
+  if (opts.mesmaMarca.length) {
+    partes.push(
+      `<details class="exc-bloco-recolhivel exc-det-descoberta">` +
+        `<summary class="exc-bloco-recolhivel-resumo">Outros exclusivos da mesma marca</summary>` +
+        htmlListaSugestoesExclusivo(opts.mesmaMarca) +
+        `</details>`,
+    );
+  }
+  if (opts.mesmaCidade.length && opts.nomeCidade) {
+    partes.push(
+      `<details class="exc-bloco-recolhivel exc-det-descoberta">` +
+        `<summary class="exc-bloco-recolhivel-resumo">` +
+        `Outros exclusivos em ${esc(opts.nomeCidade)}` +
+        `</summary>` +
+        htmlListaSugestoesExclusivo(opts.mesmaCidade, {
+          codigoCidade: opts.codigoCidade,
+        }) +
+        `</details>`,
+    );
+  }
+  return partes.join("");
 }
