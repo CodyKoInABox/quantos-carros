@@ -85,6 +85,28 @@ describe("foco preservado ao redesenhar filtros da mesma página", () => {
     );
   });
 
+  it("ranking de municípios preserva o foco no controle alterado", () => {
+    const fonte = ler("./pagina-ranking-municipios.ts");
+    expect(fonte).toContain('container.dataset.rmAba === "1"');
+    expect(fonte).toContain("focoId");
+    expect(fonte).toMatch(
+      /\.querySelector<HTMLElement>\("#" \+ focoId\)\s*\?\.focus\(/,
+    );
+    expect(fonte).toContain("htmlAcoesRapidasRanking");
+    expect(fonte).toContain("htmlChipsRankingPopulares");
+  });
+
+  it("ranking de estados preserva o foco no controle alterado", () => {
+    const fonte = ler("./pagina-ranking-estados.ts");
+    expect(fonte).toContain('container.dataset.reAba === "1"');
+    expect(fonte).toContain("focoId");
+    expect(fonte).toMatch(
+      /\.querySelector<HTMLElement>\("#" \+ focoId\)\s*\?\.focus\(/,
+    );
+    expect(fonte).toContain("htmlAcoesRapidasRanking");
+    expect(fonte).toContain("htmlChipsRankingEstadosPopulares");
+  });
+
   it("abas de exclusivos devolvem o foco à aba ativa", () => {
     const fonte = ler("./pagina-exclusivos.ts");
     expect(fonte).toContain('closest(".abas-exclusivos")');
