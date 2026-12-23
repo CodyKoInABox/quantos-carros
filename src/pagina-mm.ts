@@ -164,6 +164,7 @@ import {
   htmlAtalhoDuelarModelo,
   htmlCartogramaUf,
   ligarCartogramaUf,
+  totalNacionalUf,
   totaisPorUfDeCidades,
 } from "./mapa-uf-cartograma";
 import {
@@ -1425,7 +1426,7 @@ function ligarListas(
   ligarOrdenacaoEstados(el, c, !!opcoes.comModelo);
   ligarOrdenacaoModelos(el, c, !!opcoes.comModelo);
   ligarOrdenacaoCidades(el, c, opcoes);
-  if (opcoes.modeloSlug) ligarCartogramaModelo(el);
+  ligarCartogramaModelo(el);
   ligarCsvRegioes(el, c, opcoes);
   for (const det of el.querySelectorAll<HTMLDetailsElement>(
     "details.lista-completa",
@@ -1889,27 +1890,47 @@ function botaoComparar(
   );
 }
 
-/** Cartograma de UFs só na página `#/modelo/...`. */
-function secaoCartogramaModelo(
+/** UFs do cartograma; com ?com_modelo=1 na marca, ignora "Sem modelo informado". */
+function ufsParaCartograma(c: Ctx, comModelo: boolean): Grupo[] {
+  if (!comModelo || c.alvo.tipo !== "marca") return c.ufs;
+  const vis = modelosDaMarcaVisiveis(c, true);
+  const porPosicao = somarCidades(vis.modelos.map((m) => m.cidades));
+  return agrupar(c.geo, porPosicao, porUf(c.geo));
+}
+
+/** Cartograma de UFs em `#/marca/...` e `#/modelo/...`. */
+function secaoCartogramaMm(
   c: Ctx,
-  marcaSlug: string,
-  modeloSlug: string,
-  modeloNome: string,
+  opts: {
+    marcaSlug: string;
+    modeloSlug?: string;
+    nomeAlvo: string;
+    comModelo?: boolean;
+  },
 ): string {
+  const comModelo = !!opts.comModelo;
   const totais = totaisPorUfDeCidades(
-    c.ufs.map((g) => ({ uf: g.chave, qtd: g.qtd })),
+    ufsParaCartograma(c, comModelo).map((g) => ({ uf: g.chave, qtd: g.qtd })),
   );
+  if (totalNacionalUf(totais) <= 0) return "";
+  const ehModelo = Boolean(opts.modeloSlug);
+  const idPrefixo = ehModelo
+    ? `mm-${opts.marcaSlug}-${opts.modeloSlug}`
+    : `mm-${opts.marcaSlug}`;
   const cartograma = htmlCartogramaUf({
     totais,
     nomes: c.dados.meta.ufs,
-    idPrefixo: `mm-${marcaSlug}-${modeloSlug}`,
+    idPrefixo,
     titulo: "Mapa de concentração por UF",
-    ariaLabel: `Distribuição de ${modeloNome} pelas 27 UFs do Brasil`,
+    ariaLabel: `Distribuição de ${opts.nomeAlvo} pelas 27 UFs do Brasil`,
   });
+  const tituloSecao = ehModelo
+    ? "Onde o modelo se concentra"
+    : "Onde a marca se concentra";
   return (
     `<section class="secao mm-cartouf-secao" data-mm-cartouf-secao>` +
-    `<h3>Onde o modelo se concentra</h3>` +
-    `<p class="nota">Clique numa UF para filtrar a lista completa de cidades. ` +
+    `<h3>${tituloSecao}</h3>` +
+    `<p class="nota">Clique numa UF para filtrar a lista completa de municípios. ` +
     `Clique de novo ou em &quot;Todas as UFs&quot; para limpar.</p>` +
     cartograma +
     `</section>`
@@ -2380,6 +2401,11 @@ export async function renderizarMarca(
         : faixaMarcasVizinhas(indice, marca.slug, comModelo)) +
       secaoModelosDaMarca(c, comModelo, ordemModelos) +
       secaoGeografia(c, comModelo) +
+      secaoCartogramaMm(c, {
+        marcaSlug: marca.slug,
+        nomeAlvo: marca.nome,
+        comModelo,
+      }) +
       secaoCidades(c, comModelo) +
       secaoPerfilLocalMm(c, totalCartao, comModelo) +
       secaoAnos(c) +
@@ -2531,7 +2557,11 @@ export async function renderizarModelo(
       faixaOutrosModelos(indice, marca.slug, marca.nome, modelo.slug) +
       faixaModelosPorteParecido(indice, modelo) +
       secaoGeografia(c) +
-      secaoCartogramaModelo(c, marca.slug, modelo.slug, alvo.nome) +
+      secaoCartogramaMm(c, {
+        marcaSlug: marca.slug,
+        modeloSlug: modelo.slug,
+        nomeAlvo: alvo.nome,
+      }) +
       secaoCidades(c) +
       secaoPerfilLocalMm(c, modelo.total, false) +
       secaoAnos(c) +

@@ -899,6 +899,128 @@ function valoresMarcaMunicipios(
 }
 
 /**
+ * Totais oficiais por UF do critério único ativo (Brasil inteiro).
+ * null se não houver 1 critério com distribuição por UF disponível.
+ * Não inventa cruzamentos entre planilhas SENATRAN.
+ */
+export function mapaUfDoCriterioPesquisa(
+  c: CriterioAtivo,
+  e: EstadoPesquisa,
+  dados: Pick<Dados, "meta" | "municipios" | "frota">,
+  extras: DadosPesquisaExtras,
+): Map<string, number> | null {
+  if (c.id === "tipo") {
+    const idx = dados.frota.colunas.indexOf(c.valor);
+    const porMun = new Map<string, number>();
+    if (idx >= 0) {
+      for (const [codigo, linha] of Object.entries(dados.frota.municipios))
+        porMun.set(codigo, linha[idx] ?? 0);
+    }
+    return agregarPorUf(porMun, dados.municipios);
+  }
+  if (c.id === "marca" && extras.arquivoMarca && extras.geo && extras.indice) {
+    return agregarPorUf(
+      valoresMarcaMunicipios(
+        extras.arquivoMarca,
+        extras.geo,
+        e.modelo,
+        extras.indice,
+        e.comModelo,
+      ),
+      dados.municipios,
+    );
+  }
+  if (
+    (c.id === "ano_fabricacao" || c.id === "ano_modelo") &&
+    extras.metaDim &&
+    extras.nacional
+  ) {
+    const faixa = lerAnoParam(c.valor);
+    if (faixa === null) return null;
+    return valoresAnoUfs(c.id, faixa, extras.nacional, extras.metaDim);
+  }
+  if (extras.metaDim && extras.nacional) {
+    // Preferir totais oficiais por UF em nacional.json (mesma planilha).
+    const info = extras.metaDim.dimensoes[c.id];
+    if (info && info.codificacao !== "sequencias") {
+      const out = new Map<string, number>();
+      for (const [uf, bruto] of Object.entries(extras.nacional.ufs)) {
+        const mapa = totaisDimDe(bruto, c.id, extras.metaDim);
+        if (!mapa) continue;
+        const q = valorCategoria(mapa as Map<string, number>, c.valor);
+        if (q > 0) out.set(uf, q);
+      }
+      if (out.size > 0) return out;
+    }
+  }
+  if (extras.metaDim && extras.mapas[c.id]) {
+    return agregarPorUf(
+      valoresDimMunicipios(c.id, c.valor, extras.metaDim, extras.mapas[c.id]),
+      dados.municipios,
+    );
+  }
+  return null;
+}
+
+export interface TotaisUfCartogramaPesquisa {
+  totais: Map<string, number>;
+  /** UF destacada quando o local atual é um estado. */
+  ufSelecionada: string;
+  /**
+   * Local restaurado ao limpar o filtro do cartograma
+   * (Brasil, ou a região se a consulta estiver em região).
+   */
+  localPai: Extract<LocalPesquisa, { tipo: "brasil" } | { tipo: "regiao" }>;
+}
+
+/**
+ * Dados do cartograma interativo em `#/pesquisa`.
+ * Disponível com 1 critério e escopo Brasil, Região ou UF
+ * (município não exibe — sem distribuição nacional naquele recorte).
+ */
+export function totaisUfCartogramaPesquisa(
+  e: EstadoPesquisa,
+  dados: Pick<Dados, "meta" | "municipios" | "frota">,
+  extras: DadosPesquisaExtras,
+): TotaisUfCartogramaPesquisa | null {
+  if (e.local.tipo === "municipio") return null;
+  const criterios = criteriosAtivos(e, {
+    tipos: dados.meta.tipos,
+    metaDim: extras.metaDim,
+    nomeMarca: extras.indice?.marcas.find((m) => m.slug === e.marca)?.nome,
+    nomeModelo: e.modelo
+      ? extras.indice?.modelos.find((m) => m.slug === e.modelo)?.nome
+      : null,
+  });
+  if (criterios.length !== 1) return null;
+  const bruto = mapaUfDoCriterioPesquisa(criterios[0]!, e, dados, extras);
+  if (!bruto || bruto.size === 0) return null;
+
+  if (e.local.tipo === "regiao") {
+    const ufs = new Set(regiaoPorSlug(e.local.slug)?.ufs ?? []);
+    const filtrado = new Map<string, number>();
+    for (const [uf, q] of bruto) {
+      if (ufs.has(uf) && q > 0) filtrado.set(uf, q);
+    }
+    if (filtrado.size === 0) return null;
+    return {
+      totais: filtrado,
+      ufSelecionada: "",
+      localPai: { tipo: "regiao", slug: e.local.slug },
+    };
+  }
+
+  const totais = new Map<string, number>();
+  for (const [uf, q] of bruto) if (q > 0) totais.set(uf, q);
+  if (totais.size === 0) return null;
+  return {
+    totais,
+    ufSelecionada: e.local.tipo === "uf" ? e.local.uf.toUpperCase() : "",
+    localPai: { tipo: "brasil" },
+  };
+}
+
+/**
  * Calcula o resultado oficial da consulta.
  * Com 2+ critérios: um KPI por critério (sem interseção inventada).
  */
@@ -982,13 +1104,18 @@ export function calcularResultadoPesquisa(
       ? (regiaoPorSlug(e.local.slug)?.ufs ?? null)
       : null;
 
-  if (c.id === "tipo") {
+  const porMunTipo = (): Map<string, number> => {
     const idx = dados.frota.colunas.indexOf(c.valor);
     const porMun = new Map<string, number>();
     if (idx >= 0) {
       for (const [codigo, linha] of Object.entries(dados.frota.municipios))
         porMun.set(codigo, linha[idx] ?? 0);
     }
+    return porMun;
+  };
+
+  if (c.id === "tipo") {
+    const porMun = porMunTipo();
     if (e.local.tipo === "brasil" || e.local.tipo === "regiao") {
       tipoRanking = "uf";
       ranking = rankingUfsDeMapa(
@@ -1094,6 +1221,24 @@ export function calcularResultadoPesquisa(
         e.local,
         dados.municipios,
         frotaMun,
+        TOP_N,
+      );
+    }
+  } else if (
+    extras.metaDim &&
+    extras.nacional &&
+    (e.local.tipo === "brasil" || e.local.tipo === "regiao")
+  ) {
+    // Fallback: dimensão sem mapa municipal, mas com totais por UF em nacional.
+    const porUf = mapaUfDoCriterioPesquisa(c, e, dados, extras);
+    if (porUf && porUf.size > 0) {
+      tipoRanking = "uf";
+      ranking = rankingUfsDeMapa(
+        porUf,
+        frotaUf,
+        popsUf,
+        dados.meta.ufs,
+        ufsRegiao,
         TOP_N,
       );
     }

@@ -27,6 +27,13 @@ import {
   type CatalogoParser,
 } from "./pesquisa-parser";
 import {
+  ACAO_FILTRO_PESQUISA_UF,
+  STATUS_SEM_FILTRO_PESQUISA_UF,
+  htmlCartogramaUf,
+  ligarCartogramaUf,
+  totalNacionalUf,
+} from "./mapa-uf-cartograma";
+import {
   NOTA_PLANILHAS_SEPARADAS,
   PRESETS_PESQUISA,
   TOP_N,
@@ -50,6 +57,7 @@ import {
   rotuloConsultaPesquisa,
   rotuloLocalPesquisa,
   serializarAno,
+  totaisUfCartogramaPesquisa,
   trocarLocaisPesquisa,
   type ComparativoPesquisa,
   type CriterioAtivo,
@@ -60,6 +68,7 @@ import {
   type IdCriterio,
   type LocalPesquisa,
   type ResultadoPesquisa,
+  type TotaisUfCartogramaPesquisa,
 } from "./pesquisa";
 import {
   adicionarPesquisaRecente,
@@ -771,6 +780,40 @@ function htmlRanking(
   );
 }
 
+/** Cartograma das 27 UFs com totais oficiais da consulta. */
+function htmlCartogramaPesquisa(
+  cartouf: TotaisUfCartogramaPesquisa,
+  dados: Dados,
+  rotuloCriterio: string,
+): string {
+  if (totalNacionalUf(cartouf.totais) <= 0) return "";
+  const cartograma = htmlCartogramaUf({
+    totais: cartouf.totais,
+    ufSelecionada: cartouf.ufSelecionada,
+    nomes: dados.meta.ufs,
+    idPrefixo: "pq-cartouf",
+    titulo: "Mapa de concentração por UF",
+    ariaLabel: `Distribuição de ${rotuloCriterio} pelas 27 UFs do Brasil`,
+    statusSemFiltro: STATUS_SEM_FILTRO_PESQUISA_UF,
+    acaoFiltro: ACAO_FILTRO_PESQUISA_UF,
+    semUnidades: "Sem unidades neste recorte da consulta.",
+  });
+  const pai =
+    cartouf.localPai.tipo === "regiao"
+      ? "regiao:" + cartouf.localPai.slug
+      : "brasil";
+  return (
+    '<section class="secao pq-cartouf-secao" data-pq-cartouf-secao data-pq-cartouf-pai="' +
+    esc(pai) +
+    '">' +
+    "<h3>Onde se concentra</h3>" +
+    '<p class="nota">Clique numa UF para filtrar a pesquisa naquele estado. ' +
+    "Clique de novo ou em &quot;Todas as UFs&quot; para limpar o filtro de estado.</p>" +
+    cartograma +
+    "</section>"
+  );
+}
+
 function htmlResultado(
   e: EstadoPesquisa,
   dados: Dados,
@@ -778,6 +821,7 @@ function htmlResultado(
   extras: DadosPesquisaExtras,
   comparativo: ComparativoPesquisa | null,
   grafico: DadosGraficoPesquisa | null,
+  cartouf: TotaisUfCartogramaPesquisa | null,
 ): string {
   const metaDim = extras.metaDim;
   const indice = extras.indice;
@@ -849,6 +893,10 @@ function htmlResultado(
 
   const blocoCmp = comparativo ? htmlComparativo(comparativo, dados) : "";
   const blocoGraf = grafico ? htmlGrafico(grafico) : "";
+  const blocoCartouf =
+    cartouf && resultado.modo === "unico"
+      ? htmlCartogramaPesquisa(cartouf, dados, resultado.kpi.criterio.rotulo)
+      : "";
 
   if (resultado.modo === "multiplo") {
     return (
@@ -887,6 +935,7 @@ function htmlResultado(
     htmlKpi(resultado.kpi.total, resultado.kpi.pct, resultado.kpi.porMil) +
     blocoCmp +
     blocoGraf +
+    blocoCartouf +
     htmlRanking(resultado) +
     "</div>"
   );
@@ -1104,6 +1153,47 @@ function ligarControles(
       csvResultadoPesquisa(e, resultado, rotulo),
     );
   });
+
+  ligarCartogramaPesquisa(container, e);
+}
+
+/** Clique no cartograma atualiza `?local=` (UF ↔ Brasil/região). */
+function ligarCartogramaPesquisa(
+  container: HTMLElement,
+  e: EstadoPesquisa,
+): void {
+  const secao = container.querySelector<HTMLElement>("[data-pq-cartouf-secao]");
+  if (!secao) return;
+  const cartouf = secao.querySelector<HTMLElement>("[data-cartouf]");
+  if (!cartouf) return;
+  const paiBruto = secao.getAttribute("data-pq-cartouf-pai") || "brasil";
+  const localPai = lerLocalDoSelect(paiBruto);
+
+  ligarCartogramaUf(cartouf, {
+    ufInicial: e.local.tipo === "uf" ? e.local.uf : "",
+    statusSemFiltro: STATUS_SEM_FILTRO_PESQUISA_UF,
+    acaoFiltro: ACAO_FILTRO_PESQUISA_UF,
+    onFiltro: (uf) => {
+      if (!uf) {
+        irPara({
+          ...e,
+          local: localPai,
+          comparar:
+            e.comparar && locaisIguais(e.comparar, localPai)
+              ? null
+              : e.comparar,
+        });
+        return;
+      }
+      const local: LocalPesquisa = { tipo: "uf", uf };
+      irPara({
+        ...e,
+        local,
+        comparar:
+          e.comparar && locaisIguais(e.comparar, local) ? null : e.comparar,
+      });
+    },
+  });
 }
 
 /** Renderiza a página de pesquisa avançada. */
@@ -1126,6 +1216,7 @@ export async function renderizarPesquisa(
   const resultado = calcularResultadoPesquisa(e, dados, extras);
   const comparativo = calcularComparativoPesquisa(e, dados, extras);
   const grafico = dadosGraficoPesquisa(e, dados, extras);
+  const cartouf = totaisUfCartogramaPesquisa(e, dados, extras);
 
   const localTxt = rotuloLocalPesquisa(e.local, {
     ufs: dados.meta.ufs,
@@ -1197,7 +1288,7 @@ export async function renderizarPesquisa(
     chipsPresets(e) +
     chipsCriteriosHtml(e, dados, extras.metaDim, extras.indice) +
     controles(dados, e, extras.metaDim, extras.indice) +
-    htmlResultado(e, dados, resultado, extras, comparativo, grafico);
+    htmlResultado(e, dados, resultado, extras, comparativo, grafico, cartouf);
 
   ligarControles(container, dados, e, extras, resultado);
 }

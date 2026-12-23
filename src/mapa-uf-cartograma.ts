@@ -172,6 +172,18 @@ export function formatarResumoUfCartograma(opts: {
   return `${nome} (${opts.uf}): ${qtdTxt} ${unidade} · ${pctTxt} do total nacional`;
 }
 
+/** Texto padrão: clique filtra a lista de cidades. */
+export const ACAO_FILTRO_CIDADES_UF = "Clique para filtrar cidades desta UF.";
+/** Texto padrão: clique filtra o local da pesquisa. */
+export const ACAO_FILTRO_PESQUISA_UF =
+  "Clique para filtrar a pesquisa neste estado.";
+/** Status inicial padrão (sem UF selecionada). */
+export const STATUS_SEM_FILTRO_CIDADES_UF =
+  "Toque numa UF com unidades para filtrar a lista de cidades.";
+/** Status inicial na pesquisa avançada. */
+export const STATUS_SEM_FILTRO_PESQUISA_UF =
+  "Toque numa UF com unidades para filtrar a pesquisa por aquele estado. Toque de novo ou em “Todas as UFs” para voltar ao Brasil.";
+
 /** `aria-label` completo do botão da UF. */
 export function ariaLabelUfCartograma(opts: {
   uf: string;
@@ -179,12 +191,17 @@ export function ariaLabelUfCartograma(opts: {
   totalNacional: number;
   selecionada: boolean;
   nome?: string;
+  /** Frase de ação no aria (pt-BR). */
+  acaoFiltro?: string;
+  /** Texto quando qtd = 0. */
+  semUnidades?: string;
 }): string {
   const base = formatarResumoUfCartograma(opts);
-  if (opts.qtd <= 0) return `${base}. Sem unidades neste modelo.`;
+  if (opts.qtd <= 0)
+    return `${base}. ${opts.semUnidades ?? "Sem unidades neste recorte."}`;
   if (opts.selecionada)
     return `${base}. Filtro ativo — clique de novo para limpar.`;
-  return `${base}. Clique para filtrar cidades desta UF.`;
+  return `${base}. ${opts.acaoFiltro ?? ACAO_FILTRO_CIDADES_UF}`;
 }
 
 export interface OpcoesHtmlCartogramaUf {
@@ -200,6 +217,12 @@ export interface OpcoesHtmlCartogramaUf {
   titulo?: string;
   /** Aria-label do grupo. */
   ariaLabel?: string;
+  /** Status sem filtro (pt-BR). */
+  statusSemFiltro?: string;
+  /** Frase de ação no aria dos botões. */
+  acaoFiltro?: string;
+  /** Texto aria quando a UF não tem unidades. */
+  semUnidades?: string;
 }
 
 /** HTML estático do cartograma (sem listeners). */
@@ -212,6 +235,9 @@ export function htmlCartogramaUf(opts: OpcoesHtmlCartogramaUf): string {
   const titulo = opts.titulo ?? "Concentração por UF";
   const aria =
     opts.ariaLabel ?? "Cartograma das 27 UFs do Brasil por quantidade";
+  const statusSemFiltro = opts.statusSemFiltro ?? STATUS_SEM_FILTRO_CIDADES_UF;
+  const acaoFiltro = opts.acaoFiltro ?? ACAO_FILTRO_CIDADES_UF;
+  const semUnidades = opts.semUnidades ?? "Sem unidades neste recorte.";
 
   const cells = GRADE_UF_CARTOGRAMA.map((c) => {
     const qtd = totais.get(c.uf) ?? 0;
@@ -225,6 +251,8 @@ export function htmlCartogramaUf(opts: OpcoesHtmlCartogramaUf): string {
       totalNacional: totalNac,
       selecionada,
       nome,
+      acaoFiltro,
+      semUnidades,
     });
     const title = formatarResumoUfCartograma({
       uf: c.uf,
@@ -262,7 +290,7 @@ export function htmlCartogramaUf(opts: OpcoesHtmlCartogramaUf): string {
   ).join("");
 
   const status =
-    sel && totais.has(sel)
+    sel && (totais.get(sel) ?? 0) > 0
       ? formatarResumoUfCartograma({
           uf: sel,
           qtd: totais.get(sel)!,
@@ -270,11 +298,14 @@ export function htmlCartogramaUf(opts: OpcoesHtmlCartogramaUf): string {
           nome: nomeUfCartograma(sel, opts.nomes),
         })
       : totalNac > 0
-        ? `Toque numa UF com unidades para filtrar a lista de cidades. Total nacional: ${formatarInteiro(totalNac)}.`
+        ? `${statusSemFiltro.replace(/\s*$/, "")} Total: ${formatarInteiro(totalNac)}.`
         : "Sem unidades registradas nas UFs.";
 
   return (
     `<section class="cartouf" data-cartouf data-cartouf-sel="${esc(sel)}" ` +
+    `data-cartouf-status-vazio="${esc(statusSemFiltro)}" ` +
+    `data-cartouf-acao="${esc(acaoFiltro)}" ` +
+    `data-cartouf-sem-unidades="${esc(semUnidades)}" ` +
     `aria-label="${esc(aria)}">` +
     `<div class="cartouf-cabeca">` +
     `<h6 class="cartouf-titulo" id="${esc(id)}-titulo">${esc(titulo)}</h6>` +
@@ -387,6 +418,9 @@ export function ligarCartogramaUf(
   opts: {
     onFiltro: (uf: string) => void;
     ufInicial?: string;
+    statusSemFiltro?: string;
+    acaoFiltro?: string;
+    semUnidades?: string;
   },
 ): ControleCartogramaUf {
   const root = raiz.matches?.("[data-cartouf]")
@@ -397,6 +431,19 @@ export function ligarCartogramaUf(
     .trim()
     .toUpperCase();
 
+  const statusSemFiltro =
+    opts.statusSemFiltro ??
+    root.getAttribute("data-cartouf-status-vazio") ??
+    STATUS_SEM_FILTRO_CIDADES_UF;
+  const acaoFiltro =
+    opts.acaoFiltro ??
+    root.getAttribute("data-cartouf-acao") ??
+    ACAO_FILTRO_CIDADES_UF;
+  const semUnidades =
+    opts.semUnidades ??
+    root.getAttribute("data-cartouf-sem-unidades") ??
+    "Sem unidades neste recorte.";
+
   const statusEl = root.querySelector<HTMLElement>("[data-cartouf-status]");
   const btnTodas = root.querySelector<HTMLButtonElement>(
     "[data-cartouf-todas]",
@@ -405,6 +452,10 @@ export function ligarCartogramaUf(
   const pintar = () => {
     root.setAttribute("data-cartouf-sel", sel);
     if (btnTodas) btnTodas.hidden = !sel;
+    const totalNac = [...root.querySelectorAll("[data-cartouf-uf]")].reduce(
+      (a, el) => a + Number(el.getAttribute("data-cartouf-qtd") ?? 0),
+      0,
+    );
     for (const btn of root.querySelectorAll<HTMLButtonElement>(
       "[data-cartouf-uf]",
     )) {
@@ -414,10 +465,6 @@ export function ligarCartogramaUf(
       btn.setAttribute("aria-pressed", on ? "true" : "false");
       const qtd = Number(btn.getAttribute("data-cartouf-qtd") ?? "0");
       const nome = nomeUfCartograma(uf);
-      const totalNac = [...root.querySelectorAll("[data-cartouf-uf]")].reduce(
-        (a, el) => a + Number(el.getAttribute("data-cartouf-qtd") ?? 0),
-        0,
-      );
       btn.setAttribute(
         "aria-label",
         ariaLabelUfCartograma({
@@ -426,6 +473,8 @@ export function ligarCartogramaUf(
           totalNacional: totalNac,
           selecionada: on,
           nome,
+          acaoFiltro,
+          semUnidades,
         }),
       );
     }
@@ -435,10 +484,6 @@ export function ligarCartogramaUf(
           `[data-cartouf-uf="${sel}"]`,
         );
         const qtd = Number(btn?.getAttribute("data-cartouf-qtd") ?? "0");
-        const totalNac = [...root.querySelectorAll("[data-cartouf-uf]")].reduce(
-          (a, el) => a + Number(el.getAttribute("data-cartouf-qtd") ?? 0),
-          0,
-        );
         statusEl.textContent = formatarResumoUfCartograma({
           uf: sel,
           qtd,
@@ -446,8 +491,7 @@ export function ligarCartogramaUf(
           nome: nomeUfCartograma(sel),
         });
       } else {
-        statusEl.textContent =
-          "Toque numa UF com unidades para filtrar a lista de cidades.";
+        statusEl.textContent = statusSemFiltro;
       }
     }
   };

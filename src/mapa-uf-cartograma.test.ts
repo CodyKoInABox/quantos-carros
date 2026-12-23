@@ -98,6 +98,14 @@ describe("formatação pt-BR", () => {
       selecionada: false,
     });
     expect(vazia.toLowerCase()).toContain("sem unidades");
+    const pesquisa = ariaLabelUfCartograma({
+      uf: "SP",
+      qtd: 10,
+      totalNacional: 100,
+      selecionada: false,
+      acaoFiltro: "Clique para filtrar a pesquisa neste estado.",
+    });
+    expect(pesquisa.toLowerCase()).toContain("pesquisa");
   });
 });
 
@@ -320,7 +328,7 @@ describe("htmlOpcoesFiltroUfCartograma", () => {
 });
 
 describe("integração com painéis (fonte)", () => {
-  it("exclusivos-painel e pagina-mm usam o cartograma e o atalho de duelo", () => {
+  it("exclusivos, marca/modelo e pesquisa reutilizam o cartograma", () => {
     const painel = readFileSync(
       new URL("./exclusivos-painel.ts", import.meta.url),
       "utf8",
@@ -330,13 +338,24 @@ describe("integração com painéis (fonte)", () => {
       new URL("./pagina-exclusivos.ts", import.meta.url),
       "utf8",
     );
+    const pq = readFileSync(
+      new URL("./pagina-pesquisa.ts", import.meta.url),
+      "utf8",
+    );
     expect(painel).toContain("htmlCartogramaUf");
     expect(painel).toContain("htmlAtalhoDuelarModelo");
     expect(painel).toContain("filtroUf");
     expect(mm).toContain("htmlCartogramaUf");
     expect(mm).toContain("ligarCartogramaUf");
     expect(mm).toContain("htmlAtalhoDuelarModelo");
+    expect(mm).toContain("secaoCartogramaMm");
+    expect(mm).toContain("ufsParaCartograma");
     expect(exc).toContain("ligarCartogramaUf");
     expect(exc).toContain("data-exc-det-uf");
+    expect(pq).toContain("htmlCartogramaUf");
+    expect(pq).toContain("ligarCartogramaUf");
+    expect(pq).toContain("totaisUfCartogramaPesquisa");
+    expect(pq).toContain("data-pq-cartouf-secao");
+    expect(pq).toContain("ligarCartogramaPesquisa");
   });
 });
