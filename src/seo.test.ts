@@ -73,6 +73,9 @@ describe("index.html — SEO estático", () => {
     expect(html).toMatch(
       /name="twitter:image"[\s\S]*?content="https:\/\/codykoinabox\.github\.io\/quantos-carros\/og-image\.png"/,
     );
+    expect(html).toMatch(
+      /name="twitter:image:alt"[\s\S]*?content="Quantos Carros/,
+    );
   });
 
   it("inclui JSON-LD válido com WebSite, SearchAction, WebApplication e Dataset", () => {
@@ -226,7 +229,9 @@ describe("arquivos estáticos de descoberta", () => {
     const height = buf.readUInt32BE(20);
     expect(width).toBe(1200);
     expect(height).toBe(630);
-    expect(statSync(caminho).size).toBeGreaterThan(10_000);
+    // PNG de marca flat (paleta) — leve, mas com payload real.
+    expect(statSync(caminho).size).toBeGreaterThan(2_000);
+    expect(statSync(caminho).size).toBeLessThan(80_000);
   });
 
   it("manifest.webmanifest é JSON válido com nome, ícones PNG e cores", () => {
@@ -626,7 +631,7 @@ describe("seo-meta no chunk inicial", () => {
   it("main.ts importa seo-meta de forma estática (sem import dinâmico)", () => {
     const main = lerRaiz("src/main.ts");
     expect(main).toMatch(
-      /import\s+\{\s*aplicarCompetenciaDataset,\s*atualizarMetaPorRota\s*\}\s+from\s+"\.\/seo-meta"/,
+      /import\s+\{\s*aplicarCompetenciaDataset,\s*atualizarMetaPorRota,\s*metaPorRota,\s*\}\s+from\s+"\.\/seo-meta"/s,
     );
     expect(main).not.toContain('import("./seo-meta")');
     expect(main).toContain("atualizarMetaPorRota(rota)");

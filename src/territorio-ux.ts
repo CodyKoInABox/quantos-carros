@@ -8,7 +8,11 @@ import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarResumo } from "./copiar-resumo";
-import { botaoCartaoImagem } from "./cartao-imagem-botao";
+import { prefereMovimentoReduzido } from "./movimento";
+import {
+  botaoCartaoImagem,
+  TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
+} from "./cartao-imagem-botao";
 import { hashComparar } from "./comparar";
 import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import {
@@ -318,6 +322,7 @@ export function htmlAcoesRapidasEstado(
     },
   );
   const ufNorm = uf.trim().toUpperCase();
+  const rotuloLugar = nome || ufNorm;
   const secundarias = [
     `<a class="lug-mais-acoes-ctrl" href="${esc(hashCompararEstados([ufNorm]))}">Comparar</a>`,
     `<a class="lug-mais-acoes-ctrl" href="${esc(hashExclusivosUf(ufNorm))}">Carros exclusivos em ${esc(ufNorm)}</a>`,
@@ -326,7 +331,11 @@ export function htmlAcoesRapidasEstado(
       'class="copiar-link"',
       'class="copiar-link lug-mais-acoes-ctrl"',
     ),
-    botaoCartaoImagem("copiar-link lug-mais-acoes-ctrl cartao-imagem"),
+    botaoCartaoImagem(
+      "copiar-link lug-mais-acoes-ctrl cartao-imagem",
+      TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
+      esc(`Baixar cartão PNG 1200×630 de ${rotuloLugar}`),
+    ),
     ...extras,
   ];
   return (
@@ -352,6 +361,7 @@ export function htmlAcoesRapidasRegiao(
     undefined,
     { classeExtra: "lug-mais-acoes-ctrl" },
   );
+  const rotuloLugar = nome || slug;
   const secundarias = [
     `<a class="lug-mais-acoes-ctrl" href="${esc(hashCompararRegioes([slug]))}">Comparar</a>`,
     fav,
@@ -359,7 +369,11 @@ export function htmlAcoesRapidasRegiao(
       'class="copiar-link"',
       'class="copiar-link lug-mais-acoes-ctrl"',
     ),
-    botaoCartaoImagem("copiar-link lug-mais-acoes-ctrl cartao-imagem"),
+    botaoCartaoImagem(
+      "copiar-link lug-mais-acoes-ctrl cartao-imagem",
+      TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
+      esc(`Baixar cartão PNG 1200×630 da Região ${rotuloLugar}`),
+    ),
     ...extras,
   ];
   return (
@@ -391,7 +405,7 @@ export function htmlNavSecoesTerritorio(escopo: EscopoTerritorio): string {
 
 /** Comportamento de rolagem suave, respeitando `prefers-reduced-motion`. */
 export function opcoesScrollSecaoTerritorio(
-  preferReducedMotion: boolean,
+  preferReducedMotion: boolean = prefereMovimentoReduzido(),
 ): ScrollIntoViewOptions {
   return {
     behavior: preferReducedMotion ? "auto" : "smooth",
@@ -415,7 +429,7 @@ function abrirDetailsSeHouver(el: Element | null): void {
 export function rolarParaSecaoTerritorio(
   container: ParentNode,
   id: string,
-  preferReducedMotion: boolean = false,
+  preferReducedMotion: boolean = prefereMovimentoReduzido(),
 ): boolean {
   if (!PREFIXO_SECAO.test(id)) return false;
   const alvo = container.querySelector<HTMLElement>("#" + id);
@@ -439,9 +453,6 @@ export function ligarNavSecoesTerritorio(container: HTMLElement): void {
     if (!btn) return;
     const id = btn.getAttribute("data-lug-secao") ?? "";
     if (!id) return;
-    const reduzir = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    rolarParaSecaoTerritorio(container, id, reduzir);
+    rolarParaSecaoTerritorio(container, id);
   });
 }

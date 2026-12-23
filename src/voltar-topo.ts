@@ -4,7 +4,10 @@
  * e o botão só aparece após rolar além do limiar.
  */
 
+import { comportamentoScrollSuave } from "./movimento";
 import { lerRota } from "./rotas";
+
+export { prefereMovimentoReduzido } from "./movimento";
 
 /** Rolagem mínima (px) para exibir o botão. */
 export const LIMIAR_VOLTAR_TOPO_PX = 420;
@@ -55,27 +58,20 @@ export function fracaoProgressoLeitura(
   return bruto;
 }
 
-/** Respeita `prefers-reduced-motion: reduce`. */
-export function prefereMovimentoReduzido(
-  consultar: () => boolean = () => {
-    try {
-      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    } catch {
-      return false;
-    }
-  },
-): boolean {
-  return consultar();
-}
-
 type ScrollToFn = (opcoes: ScrollToOptions) => void;
 
 /** Rola ao topo; usa `"auto"` se o usuário preferir menos movimento. */
 export function rolarAoTopo(
   scrollTo: ScrollToFn = (opcoes) => window.scrollTo(opcoes),
-  reduzir: boolean = prefereMovimentoReduzido(),
+  reduzir?: boolean,
 ): void {
-  scrollTo({ top: 0, behavior: reduzir ? "auto" : "smooth" });
+  const behavior =
+    reduzir === undefined
+      ? comportamentoScrollSuave()
+      : reduzir
+        ? "auto"
+        : "smooth";
+  scrollTo({ top: 0, behavior });
 }
 
 /** Markup do botão (também usado se o HTML já existir no documento). */
@@ -228,13 +224,7 @@ export function ligarVoltarTopo(
   };
 
   const aoClicar = () => {
-    let reduzir: boolean;
-    try {
-      reduzir = janela.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    } catch {
-      reduzir = false;
-    }
-    rolarAoTopo((opcoes) => janela.scrollTo(opcoes), reduzir);
+    rolarAoTopo((opcoes) => janela.scrollTo(opcoes));
   };
 
   janela.addEventListener("scroll", aoScroll, { passive: true });

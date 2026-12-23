@@ -300,13 +300,16 @@ describe("listarModelosExclusivosParaSorteio", () => {
 });
 
 describe("htmlBarraDescobertaDestaques", () => {
-  it("renderiza Surpreenda-me com os três botões", () => {
+  it("renderiza Surpreenda-me com Me surpreenda e os três atalhos", () => {
     const html = htmlBarraDescobertaDestaques({
+      temSurpresa: true,
       temCidade: true,
       temCarro: true,
       temMoto: false,
     });
     expect(html).toContain("Surpreenda-me");
+    expect(html).toContain("data-dst-me-surpreenda");
+    expect(html).toContain("Me surpreenda");
     expect(html).toContain("data-dst-cidade-aleatoria");
     expect(html).toContain("Cidade aleatória");
     expect(html).toContain("data-dst-carro-exclusivo-aleatorio");
@@ -316,6 +319,9 @@ describe("htmlBarraDescobertaDestaques", () => {
     expect(html).toMatch(/data-dst-moto-exclusiva-aleatoria[^>]*\sdisabled/);
     expect(html).not.toMatch(
       /data-dst-carro-exclusivo-aleatorio[^>]*\sdisabled/,
+    );
+    expect(html.indexOf("data-dst-me-surpreenda")).toBeLessThan(
+      html.indexOf("data-dst-cidade-aleatoria"),
     );
   });
 });

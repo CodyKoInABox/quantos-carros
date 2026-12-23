@@ -180,6 +180,10 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain("data-cartao-imagem");
     expect(html).toContain("data-copiar-resumo");
     expect(html).toContain("data-baixar-csv");
+    expect(html).toContain("Baixar cartão PNG");
+    expect(html).toContain(
+      'aria-label="Baixar cartão PNG 1200×630 de São Paulo"',
+    );
     // Primárias não inundam a barra com secundárias como botões mun-acao.
     expect(html).not.toMatch(
       /mun-acoes-rapidas[^>]*>[\s\S]*mun-acao[^>]*>Comparar/,
@@ -200,6 +204,10 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain("#/comparar/regioes?itens=sul");
     expect(html).toContain('data-favorito-id="regiao:sul"');
     expect(html).toContain("data-cartao-imagem");
+    expect(html).toContain("Baixar cartão PNG");
+    expect(html).toContain(
+      'aria-label="Baixar cartão PNG 1200×630 da Região Sul"',
+    );
     vi.unstubAllGlobals();
   });
 

@@ -69,6 +69,7 @@ import {
   type CidadesParecidas,
 } from "./cidades-parecidas";
 import { htmlBlocoContextoMunicipio } from "./municipio-contexto";
+import { htmlBlocoPosicoesMunicipio } from "./municipio-rankings";
 import {
   municipiosParecidosNoEstado,
   type MunicipioFrotaEstado,
@@ -337,6 +338,7 @@ function secaoVisaoGeral(ctx: Contexto): string {
     `<div id="mun-visao" class="mun-secao-alvo">` +
     `<h2 class="mun-secao-titulo">Visão geral</h2>` +
     htmlBlocoContextoMunicipio(ctx.dados, ctx.codigo) +
+    htmlBlocoPosicoesMunicipio(ctx.dados, ctx.codigo) +
     secaoComparacoes(ctx) +
     secaoRankingsELocalizacao(ctx) +
     `</div>`
@@ -1003,15 +1005,14 @@ export function renderizarMunicipio(
   conectarCopiarResumo(container, () => {
     const totalMap = valoresPorCodigo(dados.frota, "TOTAL");
     const total = totalMap.get(codigo) ?? 0;
+    const pred = tipoPredominanteMunicipio(dados, codigo, ctx.tipos);
     return resumoTextoMunicipio({
       nome: m.nome,
       uf: m.uf,
       mes: dados.frota.mes,
       total,
       porMil: porMilHabitantes(total, m.populacao),
-      posicaoBrasil: posicao(totalMap, codigo),
-      posicaoEstado: posicao(totalMap, codigo, mesmaUf(codigo)),
-      populacao: m.populacao,
+      tipoLider: pred?.rotulo ?? null,
       url: window.location.href,
     });
   });

@@ -76,6 +76,7 @@ import {
   htmlChipsFiltroCatalogoMM,
   maxQtdRankingMM,
 } from "./ranking-mm-ux";
+import { htmlPodioMM, selecionarPodioMM } from "./mm-podio";
 
 export interface OpcoesVistaMM {
   indice: IndiceMM;
@@ -573,6 +574,14 @@ export function ligarVistaMM(
       botaoAleatorio +
       botaoDuelo +
       `</div>`;
+    // Pódio Top 3: da lista filtrada (adapta com 1–2). Se a busca zerar
+    // o recorte, cai no Top 3 nacional da aba ("Top 3 no Brasil").
+    const podio = selecionarPodioMM(tipo, linhas, o.totalFrota, {
+      nacionais: ranking,
+      comModelo: e.comModelo,
+      preferirNacionalSeVazio: filtrando,
+    });
+    const faixaPodio = podio ? htmlPodioMM(podio) : "";
     const tabela = linhas.length
       ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead>` +
         cabecalhoTabelaMM(tipo, e, comDetalhes) +
@@ -593,7 +602,7 @@ export function ligarVistaMM(
           botaoLimparFiltroRanking("data-rmm-limpar", "Limpar filtro") +
           `</p>`
         : `<p>Nenhum resultado com esses filtros.</p>`;
-    corpo.innerHTML = resumo + faixaResumo + acoes + tabela;
+    corpo.innerHTML = resumo + faixaResumo + faixaPodio + acoes + tabela;
     sincronizarCacheCartao(e, linhas, comDetalhes);
     montarTextoResumoMM = () =>
       resumoTextoRanking({

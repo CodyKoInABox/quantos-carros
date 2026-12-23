@@ -11,8 +11,12 @@ import {
   filtrarCidadesDetalheExclusivo,
   hashPesquisaExclusivoLocal,
   htmlBarrasDistribuicao,
+  htmlFichaResumoExclusivo,
+  htmlNavDetalheExclusivo,
+  montarFichaResumoExclusivo,
   resumoConcentracaoExclusivo,
   type PegadaExclusivo,
+  type VizinhosDetalheExclusivo,
 } from "./exclusivos-detalhe";
 import { ROTULO_GRUPO_EXCLUSIVOS, type TipoExclusivo } from "./exclusivos";
 import { badgeRaridadeExclusivos } from "./exclusivos-raridade";
@@ -61,6 +65,11 @@ export interface DadosPainelModeloExclusivo {
   sedePerfil?: string;
   /** Nomes de UF opcionais (`dados.meta.ufs`). */
   nomesUf?: Readonly<Record<string, string>>;
+  /**
+   * Anterior/Próximo na mesma categoria (carros↔carros ou motos↔motos).
+   * Omitido = sem barra de navegação.
+   */
+  nav?: VizinhosDetalheExclusivo | null;
 }
 
 /** Opções do seletor de sede do perfil (cidade líder, UF líder, outras). */
@@ -265,6 +274,10 @@ export function htmlPainelModeloExclusivo(
     ? `${conc.cidadeLider.nome} (${conc.cidadeLider.uf})`
     : "—";
 
+  const ficha = montarFichaResumoExclusivo({ total: d.total, pegada });
+  const fichaHtml = htmlFichaResumoExclusivo(ficha);
+  const navHtml = d.nav ? htmlNavDetalheExclusivo(d.nav) : "";
+
   return (
     `<article class="exc-detalhe" tabindex="-1" data-exc-detalhe="${esc(d.marcaSlug + "/" + d.modeloSlug)}" ` +
     `data-exc-tipo="${esc(d.tipo)}" ` +
@@ -276,6 +289,8 @@ export function htmlPainelModeloExclusivo(
     (badgesHtml ? `<p class="exc-det-badges">${badgesHtml}</p>` : "") +
     `<button type="button" class="filtro-limpar" data-exc-det-fechar>Fechar detalhe</button>` +
     `</header>` +
+    navHtml +
+    fichaHtml +
     acoesHtml +
     (dicas.length
       ? `<ul class="exc-det-dicas">${dicas.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`

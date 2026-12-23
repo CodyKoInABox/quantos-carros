@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
 
 describe("paginaNavAtiva", () => {
@@ -11,6 +11,7 @@ describe("paginaNavAtiva", () => {
     expect(paginaNavAtiva("exclusivos")).toBe("exclusivos");
     expect(paginaNavAtiva("comparar")).toBe("comparar");
     expect(paginaNavAtiva("pesquisa")).toBe("pesquisa");
+    expect(paginaNavAtiva("favoritos")).toBe("favoritos");
     expect(paginaNavAtiva("sobre")).toBe("sobre");
   });
 
@@ -56,6 +57,7 @@ describe("atualizarNavTopo", () => {
       "exclusivos",
       "comparar",
       "pesquisa",
+      "favoritos",
       "sobre",
     ]);
     atualizarNavTopo(nav, "brasil");
@@ -68,6 +70,7 @@ describe("atualizarNavTopo", () => {
       ["exclusivos", null],
       ["comparar", null],
       ["pesquisa", null],
+      ["favoritos", null],
       ["sobre", null],
     ]);
   });
@@ -80,6 +83,7 @@ describe("atualizarNavTopo", () => {
       "exclusivos",
       "comparar",
       "pesquisa",
+      "favoritos",
       "sobre",
     ]);
     atualizarNavTopo(nav, "ranking");
@@ -96,6 +100,7 @@ describe("atualizarNavTopo", () => {
       "ranking",
       "exclusivos",
       "comparar",
+      "favoritos",
       "sobre",
     ]);
     atualizarNavTopo(nav, "mapa");
@@ -104,12 +109,42 @@ describe("atualizarNavTopo", () => {
     expect(nav.links[4]!.getAttribute("aria-current")).toBe("page");
   });
 
+  it("marca Favoritos com aria-current=page", () => {
+    const nav = navFalso(["mapa", "pesquisa", "favoritos", "sobre"]);
+    atualizarNavTopo(nav, "favoritos");
+    expect(nav.links[2]!.getAttribute("aria-current")).toBe("page");
+  });
+
   it("centraliza o link ativo na faixa do nav (overflow-x no mobile)", () => {
-    const nav = navFalso(["mapa", "brasil", "comparar", "pesquisa", "sobre"]);
-    atualizarNavTopo(nav, "pesquisa");
-    expect(nav.links[3]!.scrollCalls).toEqual([
+    const nav = navFalso([
+      "mapa",
+      "brasil",
+      "comparar",
+      "pesquisa",
+      "favoritos",
+      "sobre",
+    ]);
+    atualizarNavTopo(nav, "favoritos");
+    expect(nav.links[4]!.scrollCalls).toEqual([
       { inline: "center", block: "nearest", behavior: "smooth" },
     ]);
     expect(nav.links[0]!.scrollCalls).toEqual([]);
+  });
+
+  it("respeita prefers-reduced-motion na rolagem do link ativo", () => {
+    vi.stubGlobal("window", {
+      matchMedia: (query: string) => ({
+        matches: query.includes("prefers-reduced-motion: reduce"),
+      }),
+    });
+    try {
+      const nav = navFalso(["mapa", "favoritos", "sobre"]);
+      atualizarNavTopo(nav, "favoritos");
+      expect(nav.links[1]!.scrollCalls).toEqual([
+        { inline: "center", block: "nearest", behavior: "auto" },
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

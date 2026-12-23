@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { Frota, Meta } from "./dados";
 import { valoresPorTipoDeLinha } from "./composicao-frota";
 import {
+  calcularComposicaoMapaCompacta,
   calcularComposicaoMunicipio,
   fatiasVisiveisComposicao,
   fraseResumoComposicaoMunicipio,
   hashPesquisaGrupoMunicipio,
+  renderizarComposicaoMapaCompacta,
   renderizarComposicaoMunicipio,
   TIPO_PESQUISA_POR_GRUPO,
 } from "./municipio-composicao";
@@ -191,5 +193,86 @@ describe("renderizarComposicaoMunicipio", () => {
     expect(html).not.toContain("composicao-seg--motos");
     expect(html).not.toContain("Motos e motonetas");
     expect(html.match(/mun-comp-item/g)?.length).toBe(1);
+  });
+});
+
+describe("calcularComposicaoMapaCompacta", () => {
+  it("devolve [] quando a frota é 0", () => {
+    expect(calcularComposicaoMapaCompacta({ AUTOMOVEL: 10 }, 0)).toEqual([]);
+  });
+
+  it("agrupa em Automóveis, Motos e Pesados/Outros fechando 100%", () => {
+    const valores = {
+      AUTOMOVEL: 564,
+      MOTOCICLETA: 200,
+      MOTONETA: 31,
+      CAMINHONETE: 100,
+      CAMINHAO: 55,
+      REBOQUE: 50,
+    };
+    const fatias = calcularComposicaoMapaCompacta(valores, 1000);
+    expect(fatias).toHaveLength(3);
+    expect(fatias.map((f) => f.id)).toEqual(["automoveis", "motos", "pesados"]);
+    expect(fatias.reduce((s, f) => s + f.quantidade, 0)).toBe(1000);
+    expect(fatias.reduce((s, f) => s + f.percentual, 0)).toBeCloseTo(100, 10);
+    expect(fatias.find((f) => f.id === "automoveis")!.percentual).toBeCloseTo(
+      56.4,
+      5,
+    );
+    expect(fatias.find((f) => f.id === "motos")!.percentual).toBeCloseTo(
+      23.1,
+      5,
+    );
+    expect(fatias.find((f) => f.id === "pesados")!.rotulo).toBe(
+      "Pesados/Outros",
+    );
+    expect(fatias.find((f) => f.id === "pesados")!.quantidade).toBe(205);
+  });
+});
+
+describe("renderizarComposicaoMapaCompacta", () => {
+  it("omite HTML quando não há frota", () => {
+    expect(renderizarComposicaoMapaCompacta({}, 0)).toBe("");
+  });
+
+  it("gera barra fina, legenda em 1 linha e aria-label", () => {
+    const html = renderizarComposicaoMapaCompacta(
+      {
+        AUTOMOVEL: 564,
+        MOTOCICLETA: 231,
+        CAMINHONETE: 100,
+        CAMINHAO: 55,
+        REBOQUE: 50,
+      },
+      1000,
+    );
+    expect(html).toContain("info-composicao");
+    expect(html).toContain("composicao-frota--mapa");
+    expect(html).toContain("info-composicao-barra");
+    expect(html).toContain("info-composicao-legenda");
+    expect(html).toContain('role="img"');
+    expect(html).toMatch(/aria-label="Composição da frota:/);
+    expect(html).toContain("composicao-seg--automoveis");
+    expect(html).toContain("composicao-seg--motos");
+    expect(html).toContain("composicao-seg--pesados");
+    expect(html).toContain("Automóveis");
+    expect(html).toContain("Motos");
+    expect(html).toContain("Pesados/Outros");
+    expect(html).toContain("56,4%");
+    expect(html).toContain("23,1%");
+    expect(html).toContain("20,5%");
+    expect(html).toContain("info-composicao-sep");
+    expect(html).not.toContain("mun-comp-link");
+    expect(html).not.toContain("Composição da frota</h4>");
+  });
+
+  it("esconde grupos com quantidade 0 na legenda e na barra", () => {
+    const html = renderizarComposicaoMapaCompacta({ AUTOMOVEL: 100 }, 100);
+    expect(html).toContain("composicao-seg--automoveis");
+    expect(html).toContain("100,0%");
+    expect(html).not.toContain("composicao-seg--motos");
+    expect(html).not.toContain("composicao-seg--pesados");
+    expect(html).not.toContain("Motos");
+    expect(html).not.toContain("Pesados/Outros");
   });
 });

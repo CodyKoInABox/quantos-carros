@@ -2,6 +2,7 @@
  * Navegação do cabeçalho: marca o link da página atual com aria-current="page".
  */
 
+import { comportamentoScrollSuave } from "./movimento";
 import type { Rota } from "./rotas";
 
 /** Páginas com link dedicado no nav-topo. */
@@ -12,6 +13,7 @@ export type PaginaNav =
   | "exclusivos"
   | "comparar"
   | "pesquisa"
+  | "favoritos"
   | "sobre";
 
 /** Qual item do nav corresponde à rota (ou null se nenhum). */
@@ -31,6 +33,8 @@ export function paginaNavAtiva(pagina: Rota["pagina"]): PaginaNav | null {
       return "comparar";
     case "pesquisa":
       return "pesquisa";
+    case "favoritos":
+      return "favoritos";
     case "sobre":
       return "sobre";
     default:
@@ -61,7 +65,7 @@ export function atualizarNavTopo(nav: NavTopo, ativa: PaginaNav | null): void {
       a.scrollIntoView?.({
         inline: "center",
         block: "nearest",
-        behavior: "smooth",
+        behavior: comportamentoScrollSuave(),
       });
     } else a.removeAttribute("aria-current");
   }

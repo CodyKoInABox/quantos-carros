@@ -77,6 +77,7 @@ import { acionarCopiarResumo } from "./copiar-resumo";
 import { acionarBaixarCsv } from "./csv";
 import { acionarBaixarCartao } from "./cartao-resumo-botao";
 import { ligarBotoesFavorito } from "./favoritos";
+import { ligarBadgeFavoritosNav } from "./nav-favoritos-badge";
 import {
   ligarCartaoMapaMobile,
   metricasDoCartao,
@@ -84,6 +85,7 @@ import {
   viewportCartaoMapaMobile,
   type ControleCartaoMapaMobile,
 } from "./cartao-mapa-mobile";
+import { valoresPorTipoDeLinha } from "./composicao-frota";
 import { ligarBotoesImprimir } from "./imprimir";
 import {
   canonicalizarBuscaMapa,
@@ -92,10 +94,19 @@ import {
 } from "./estado-url-mapa";
 import { guardarBuscaMapa } from "./memoria-mapa";
 import { TITULO_MAPA, tituloPagina } from "./titulos";
-import { aplicarCompetenciaDataset, atualizarMetaPorRota } from "./seo-meta";
+import {
+  aplicarCompetenciaDataset,
+  atualizarMetaPorRota,
+  metaPorRota,
+} from "./seo-meta";
 import { alternarTema, iniciarTema } from "./tema";
 import { ligarVoltarTopo } from "./voltar-topo";
+import { ligarOfflineBanner } from "./offline-banner";
 import { ligarPularConteudo } from "./pular-conteudo";
+import {
+  anunciarTituloRota,
+  garantirRegiaoAnuncioRota,
+} from "./acessibilidade-rota";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
 import {
   atualizarNavMobileInferior,
@@ -438,7 +449,9 @@ function montarControles(
 
 iniciarTema();
 ligarPularConteudo();
+garantirRegiaoAnuncioRota(document);
 ligarVoltarTopo();
+ligarOfflineBanner();
 
 async function iniciar(): Promise<void> {
   const overlayMapa = ligarMapaCarregando(el("carregando"));
@@ -602,6 +615,16 @@ async function iniciar(): Promise<void> {
         frotaTotal,
         crescimento,
       });
+      // Mini barra de composição: só na seleção (clique/busca), nunca no hover.
+      const linhaFrota = dados.frota.municipios[codigo];
+      const iTotal = dados.frota.colunas.indexOf("TOTAL");
+      const totalComposicao =
+        linhaFrota && iTotal >= 0 && typeof linhaFrota[iTotal] === "number"
+          ? linhaFrota[iTotal]!
+          : frotaTotal;
+      const valoresComposicao = linhaFrota
+        ? valoresPorTipoDeLinha(dados.frota.colunas, linhaFrota)
+        : undefined;
       return {
         codigo,
         nome: m.nome,
@@ -611,6 +634,8 @@ async function iniciar(): Promise<void> {
         populacao: m.populacao,
         principal,
         complementares,
+        valoresComposicao,
+        totalComposicao,
       };
     };
 
@@ -1888,6 +1913,8 @@ async function iniciar(): Promise<void> {
         // Depois da troca, o elemento focado pode ter sumido (link da página
         // anterior) ou continuar no cabeçalho; leva o foco ao conteúdo novo.
         conteudoPrincipal.focus({ preventScroll: true });
+        // Leitores de tela: anuncia o título da nova página (sem ruído visual).
+        anunciarTituloRota(metaPorRota(rota).titulo);
       }
       chavePaginaAnterior = chavePagina;
       // Metadados SEO (description / Open Graph) alinhados à rota ativa.
@@ -2058,6 +2085,7 @@ async function iniciar(): Promise<void> {
     ligarCopiarLink();
     ligarBotoesImprimir();
     ligarBotoesFavorito();
+    ligarBadgeFavoritosNav();
     document.addEventListener("click", (ev) => {
       const botao = (ev.target as Element | null)?.closest?.<HTMLButtonElement>(
         "[data-baixar-csv]",
