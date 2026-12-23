@@ -9,7 +9,9 @@ import {
   botaoRegiaoAleatoriaBrasil,
   botaoSortearDueloEstadosBrasil,
   botaoSortearDueloRegioesBrasil,
+  cardsRegioesBrasil,
   crescimentoDesdeInicio,
+  larguraBarraRegiaoBrasil,
   crescimentoUltimos12,
   crescimentosDoHistorico,
   csvEstadosBrasil,
@@ -65,6 +67,8 @@ import { hashEstado, hashRegiao, lerRota } from "./rotas";
 import { buscar, criarIndice, criarIndiceLugares } from "./busca";
 import {
   frasesBrasil,
+  htmlAtalhosPanoramaBrasil,
+  htmlCardsRegioesBrasil,
   linhasMmBrasil,
   secaoPerfil,
   tabelaEstadosBrasil,
@@ -191,6 +195,86 @@ describe("agregados nacionais", () => {
     expect(pr.regiao).toBe("Sul");
     expect(pr.porMil).toBeCloseTo(1250);
     expect(pr.crescimento).toBeNull();
+  });
+});
+
+describe("cards das 5 Grandes Regiões (#/brasil)", () => {
+  it("ordena por frota total decrescente e calcula % + barra", () => {
+    const regs = linhasRegioes(dados, null);
+    const totalBr = agregarLugar(dados, null).total;
+    expect(totalBr).toBe(2650);
+
+    const cards = cardsRegioesBrasil(regs);
+    expect(cards).toHaveLength(5);
+    expect(cards.map((c) => c.slug)).toEqual([
+      "sudeste",
+      "sul",
+      "nordeste",
+      "norte",
+      "centro-oeste",
+    ]);
+    expect(cards.map((c) => c.total)).toEqual([1500, 650, 300, 200, 0]);
+
+    const somaPct = cards.reduce((s, c) => s + (c.pct ?? 0), 0);
+    expect(somaPct).toBeCloseTo(100);
+    expect(cards.reduce((s, c) => s + c.total, 0)).toBe(totalBr);
+
+    for (const c of cards) {
+      expect(Number.isNaN(c.barraPct)).toBe(false);
+      expect(c.barraPct).toBeGreaterThanOrEqual(0);
+      expect(c.barraPct).toBeLessThanOrEqual(100);
+      if (c.pct !== null) {
+        expect(Number.isNaN(c.pct)).toBe(false);
+        expect(c.pct).toBeGreaterThanOrEqual(0);
+        expect(c.pct).toBeCloseTo((c.total / totalBr) * 100);
+      }
+    }
+
+    expect(cards[0]!.barraPct).toBe(100);
+    expect(cards[1]!.barraPct).toBeCloseTo((650 / 1500) * 100);
+    expect(cards[2]!.barraPct).toBeCloseTo((300 / 1500) * 100);
+    expect(cards[3]!.barraPct).toBeCloseTo((200 / 1500) * 100);
+    expect(cards[4]!.barraPct).toBe(0);
+  });
+
+  it("larguraBarraRegiaoBrasil: líder=100, inválidos=0, sem negativos", () => {
+    expect(larguraBarraRegiaoBrasil(0, 100)).toBe(0);
+    expect(larguraBarraRegiaoBrasil(50, 0)).toBe(0);
+    expect(larguraBarraRegiaoBrasil(NaN, 100)).toBe(0);
+    expect(larguraBarraRegiaoBrasil(10, NaN)).toBe(0);
+    expect(larguraBarraRegiaoBrasil(-10, 100)).toBe(0);
+    expect(larguraBarraRegiaoBrasil(100, 100)).toBe(100);
+    expect(larguraBarraRegiaoBrasil(50, 100)).toBe(50);
+    expect(larguraBarraRegiaoBrasil(200, 100)).toBe(100);
+  });
+
+  it("html dos cards: links #/regiao, frota, % e barra CSS", () => {
+    const cards = cardsRegioesBrasil(linhasRegioes(dados, null));
+    const html = htmlCardsRegioesBrasil(cards);
+    expect(html).toContain('aria-label="Grandes Regiões por frota"');
+    expect(html).toContain('href="#/regiao/sudeste"');
+    expect(html).toContain('href="#/regiao/sul"');
+    expect(html).toContain('href="#/regiao/nordeste"');
+    expect(html).toContain('href="#/regiao/norte"');
+    expect(html).toContain('href="#/regiao/centro-oeste"');
+    expect(html).toContain("Sudeste");
+    expect(html).toContain("1.500 veículos");
+    expect(html).toContain("do Brasil");
+    expect(html).toContain("por 1.000 hab.");
+    expect(html).toContain('style="width:100.0%"');
+    expect(html).toContain("br-card-regiao-barra");
+    expect(html.indexOf("sudeste")).toBeLessThan(html.indexOf("sul"));
+    expect(html.indexOf("sul")).toBeLessThan(html.indexOf("nordeste"));
+  });
+
+  it("atalhos do panorama: pesquisa, ranking de estados e comparar", () => {
+    const html = htmlAtalhosPanoramaBrasil();
+    expect(html).toContain("Pesquisar no Brasil");
+    expect(html).toContain('href="#/pesquisa"');
+    expect(html).toContain("Ranking de estados");
+    expect(html).toContain('href="#/ranking/estados"');
+    expect(html).toContain("Comparar regiões");
+    expect(html).toContain('href="#/comparar"');
   });
 });
 
