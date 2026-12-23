@@ -78,8 +78,8 @@ describe("reexports mantêm a API de destaques.ts", () => {
     expect(temas.hashDestaques({ regiao: null, uf: "SP" })).toBe(
       "#/destaques?uf=sp",
     );
-    expect(temas.cartaoPertenceAoTema("diesel", "combustiveis")).toBe(true);
-    expect(temas.cartaoPertenceAoTema("diesel", "frota-tipos")).toBe(false);
+    expect(temas.cartaoPertenceAoTema("diesel", "curiosidades")).toBe(true);
+    expect(temas.cartaoPertenceAoTema("diesel", "recordes")).toBe(false);
   });
 
   it("resumo de texto dos Destaques continua filtrando por tema", () => {
@@ -93,13 +93,13 @@ describe("reexports mantêm a API de destaques.ts", () => {
     const todos = copiarResumoDestaques.resumoTextoDestaques(base);
     expect(todos).toContain("Automóveis/1.000 hab.: Belo Horizonte (MG)");
     expect(todos).toContain("Marca líder: Honda");
-    const combustivel = copiarResumoDestaques.resumoTextoDestaques({
+    const recordes = copiarResumoDestaques.resumoTextoDestaques({
       ...base,
-      tema: "combustiveis",
+      tema: "recordes",
     });
-    expect(combustivel).toContain("Brasil · Combustíveis");
-    expect(combustivel).not.toContain("Automóveis/1.000 hab.");
-    expect(combustivel).not.toContain("Marca líder");
+    expect(recordes).toContain("Brasil · Recordes");
+    expect(recordes).toContain("Automóveis/1.000 hab.");
+    expect(recordes).not.toContain("Marca líder");
   });
 });
 

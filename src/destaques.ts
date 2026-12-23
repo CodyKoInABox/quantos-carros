@@ -76,6 +76,7 @@ export {
   ehTemaDestaques,
   filtrarCartoesPorTema,
   resolverTemaDestaques,
+  temaEnxutoDoCartao,
   type CartaoDestaqueMeta,
   type IdCartaoDestaque,
   type SecaoDestaques,
@@ -94,12 +95,10 @@ export function secaoTemCartoesNoTema(
 export function contagemCartoesPorTema(): Record<TemaDestaques, number> {
   const out = {
     todos: CARTOES_DESTAQUES.length,
-    "frota-tipos": 0,
-    cores: 0,
-    combustiveis: 0,
-    "anos-potencia": 0,
-    "especie-restricoes": 0,
-    exclusivos: 0,
+    recordes: 0,
+    curiosidades: 0,
+    "carros-exclusivos": 0,
+    "motos-exclusivas": 0,
   } satisfies Record<TemaDestaques, number>;
   for (const c of CARTOES_DESTAQUES) out[c.tema]++;
   return out;

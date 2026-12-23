@@ -1,6 +1,7 @@
 /** Página "Destaques e recordes do Brasil" (#/destaques), carregada sob demanda. */
 
 import "./destaques-favoritos-ui.css";
+import "./destaques-filtros.css";
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
@@ -425,14 +426,14 @@ function faixaPresets(
   );
 }
 
-/** Pills de filtro por tema (rolagem horizontal, alvo ≥ 44px). */
+/** Pílulas de filtro por tema (rolagem horizontal, alvo ≥ 44px). */
 function faixaTemas(
   filtro: FiltroDestaques,
   tema: TemaDestaques,
   q: string,
 ): string {
   return (
-    '<nav class="mun-nav-secoes dst-temas" aria-label="Filtrar por tema">' +
+    '<nav class="mun-nav-secoes dst-temas dst-filtros-temas" aria-label="Filtrar por tema">' +
     '<div class="mun-nav-secoes-rolagem" role="group">' +
     atalhosTemaDestaques(filtro, tema, q)
       .map((p) => {

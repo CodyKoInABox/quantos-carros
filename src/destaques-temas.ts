@@ -10,44 +10,50 @@ import { HASH_DESTAQUES } from "./rotas";
  */
 
 /**
- * Temas dos cartões em `#/destaques` (filtro navegável via `?tema=`).
+ * Temas enxutos dos cartões em `#/destaques` (filtro navegável via `?tema=`).
  * `"todos"` é o padrão e omite o parâmetro na URL.
+ *
+ * Carros exclusivos e motos exclusivas são temas distintos — nunca misturados.
  */
 export const TEMAS_DESTAQUES = [
   "todos",
-  "frota-tipos",
-  "cores",
-  "combustiveis",
-  "anos-potencia",
-  "especie-restricoes",
-  "exclusivos",
+  "recordes",
+  "curiosidades",
+  "carros-exclusivos",
+  "motos-exclusivas",
 ] as const;
 
 export type TemaDestaques = (typeof TEMAS_DESTAQUES)[number];
 
 export const TEMA_DESTAQUES_PADRAO: TemaDestaques = "todos";
 
-/** Rótulos curtos dos chips de tema. */
+/** Rótulos curtos das pílulas de tema (pt-BR). */
 export const ROTULOS_TEMA_DESTAQUES: Record<TemaDestaques, string> = {
   todos: "Todos",
-  "frota-tipos": "Frota e tipos",
-  cores: "Cores",
-  combustiveis: "Combustíveis",
-  "anos-potencia": "Anos e potência",
-  "especie-restricoes": "Espécie e restrições",
-  exclusivos: "Exclusivos",
+  recordes: "Recordes",
+  curiosidades: "Curiosidades",
+  "carros-exclusivos": "Carros exclusivos",
+  "motos-exclusivas": "Motos exclusivas",
 };
 
 /**
  * Aliases de `?tema=` legados → tema canônico atual (links antigos continuam
- * abrindo o recorte mais próximo).
+ * abrindo o recorte mais próximo). Temas finos antigos (cores, combustíveis…)
+ * caem em `"curiosidades"`; frota/tipos municipais em `"recordes"`.
+ * `"exclusivos"` legado abre carros (motos tem pílula própria).
  */
 export const ALIASES_TEMA_DESTAQUES: Readonly<Record<string, TemaDestaques>> = {
-  "frota-motorizacao": "frota-tipos",
-  "tipos-veiculo": "frota-tipos",
-  combustivel: "combustiveis",
-  "perfil-restricoes": "especie-restricoes",
-  "marcas-modelos": "frota-tipos",
+  "frota-tipos": "recordes",
+  "frota-motorizacao": "recordes",
+  "tipos-veiculo": "recordes",
+  "marcas-modelos": "curiosidades",
+  cores: "curiosidades",
+  combustiveis: "curiosidades",
+  combustivel: "curiosidades",
+  "anos-potencia": "curiosidades",
+  "especie-restricoes": "curiosidades",
+  "perfil-restricoes": "curiosidades",
+  exclusivos: "carros-exclusivos",
 };
 
 /** Seção visual da página onde o cartão aparece. */
@@ -169,217 +175,141 @@ export interface CartaoDestaqueMeta {
 }
 
 /**
+ * Tema enxuto a partir da seção/cartão: recordes municipais, curiosidades
+ * (evolução + marcas/modelos) e exclusivos estritamente separados.
+ */
+export function temaEnxutoDoCartao(
+  id: IdCartaoDestaque,
+  secao: SecaoDestaques,
+): Exclude<TemaDestaques, "todos"> {
+  if (id === "carros-exclusivos") return "carros-exclusivos";
+  if (id === "motos-exclusivas") return "motos-exclusivas";
+  if (secao === "municipios") return "recordes";
+  return "curiosidades";
+}
+
+/** Entrada bruta do catálogo (seção define o tema enxuto). */
+type CartaoBruto = { id: IdCartaoDestaque; secao: SecaoDestaques };
+
+const CARTOES_BRUTOS: readonly CartaoBruto[] = [
+  { id: "maior-frota", secao: "municipios" },
+  { id: "menor-frota", secao: "municipios" },
+  { id: "menos-veiculos-por-mil", secao: "municipios" },
+  { id: "autos-por-mil", secao: "municipios" },
+  { id: "autos-pct", secao: "municipios" },
+  { id: "motos-por-mil", secao: "municipios" },
+  { id: "motos-pct", secao: "municipios" },
+  { id: "caminhoes-por-mil", secao: "municipios" },
+  { id: "caminhoes-pct", secao: "municipios" },
+  { id: "onibus-por-mil", secao: "municipios" },
+  { id: "onibus-pct", secao: "municipios" },
+  { id: "caminhonetes-por-mil", secao: "municipios" },
+  { id: "caminhonetes-pct", secao: "municipios" },
+  { id: "crescimento", secao: "evolucao" },
+  { id: "menor-crescimento", secao: "evolucao" },
+  { id: "eletricos", secao: "evolucao" },
+  { id: "diesel", secao: "evolucao" },
+  { id: "gnv", secao: "evolucao" },
+  { id: "flex", secao: "evolucao" },
+  { id: "etanol", secao: "evolucao" },
+  { id: "gasolina", secao: "evolucao" },
+  // Híbridos logo depois dos combustíveis convencionais (eletrificados começam aqui).
+  { id: "gasolina-eletrico", secao: "evolucao" },
+  { id: "gasolina-alcool-eletrico", secao: "evolucao" },
+  { id: "hibrido-plug-in", secao: "evolucao" },
+  { id: "gasolina-alcool-gas-natural", secao: "evolucao" },
+  { id: "gasolina-gas-natural-veicular", secao: "evolucao" },
+  { id: "hibrido", secao: "evolucao" },
+  { id: "diesel-eletrico", secao: "evolucao" },
+  { id: "alcool-gas-natural-veicular", secao: "evolucao" },
+  { id: "eletrico-fonte-externa", secao: "evolucao" },
+  { id: "eletrico-fonte-interna", secao: "evolucao" },
+  { id: "gasol-gas-natural-combustivel", secao: "evolucao" },
+  { id: "gas-metano", secao: "evolucao" },
+  { id: "alcool-gas-natural-combustivel", secao: "evolucao" },
+  { id: "diesel-gas-natural-veicular", secao: "evolucao" },
+  { id: "gasogenio", secao: "evolucao" },
+  { id: "gas-natural-liquefeito", secao: "evolucao" },
+  { id: "diesel-gas-natural-combustivel", secao: "evolucao" },
+  { id: "celula-combustivel", secao: "evolucao" },
+  { id: "etanol-eletrico", secao: "evolucao" },
+  { id: "hibrido-gas-natural-veicular", secao: "evolucao" },
+  { id: "alta-potencia", secao: "evolucao" },
+  { id: "potencia-acima-500", secao: "evolucao" },
+  { id: "potencia-301-500", secao: "evolucao" },
+  { id: "potencia-201-300", secao: "evolucao" },
+  { id: "potencia-151-200", secao: "evolucao" },
+  { id: "potencia-126-150", secao: "evolucao" },
+  { id: "potencia-101-125", secao: "evolucao" },
+  { id: "potencia-76-100", secao: "evolucao" },
+  { id: "potencia-51-75", secao: "evolucao" },
+  { id: "potencia-21-50", secao: "evolucao" },
+  { id: "potencia-ate-20", secao: "evolucao" },
+  { id: "colecao", secao: "evolucao" },
+  { id: "carga", secao: "evolucao" },
+  { id: "misto", secao: "evolucao" },
+  { id: "tracao", secao: "evolucao" },
+  { id: "especial", secao: "evolucao" },
+  { id: "corrida", secao: "evolucao" },
+  { id: "passageiro", secao: "evolucao" },
+  { id: "alienacao-fiduciaria", secao: "evolucao" },
+  { id: "restricao-judicial", secao: "evolucao" },
+  { id: "restricao-roubo-furto", secao: "evolucao" },
+  { id: "sem-restricao", secao: "evolucao" },
+  { id: "beneficio-tributario", secao: "evolucao" },
+  { id: "arrendamento", secao: "evolucao" },
+  { id: "restricao-administrativa", secao: "evolucao" },
+  { id: "reserva-de-dominio", secao: "evolucao" },
+  { id: "penhor", secao: "evolucao" },
+  { id: "baixa-alienacao-judicial", secao: "evolucao" },
+  { id: "brancos", secao: "evolucao" },
+  { id: "pretos", secao: "evolucao" },
+  { id: "prata", secao: "evolucao" },
+  { id: "vermelhos", secao: "evolucao" },
+  { id: "cinza", secao: "evolucao" },
+  { id: "azul", secao: "evolucao" },
+  { id: "verde", secao: "evolucao" },
+  { id: "amarelo", secao: "evolucao" },
+  { id: "marrom", secao: "evolucao" },
+  { id: "laranja", secao: "evolucao" },
+  { id: "bege", secao: "evolucao" },
+  { id: "dourada", secao: "evolucao" },
+  { id: "roxa", secao: "evolucao" },
+  { id: "rosa", secao: "evolucao" },
+  { id: "grena", secao: "evolucao" },
+  { id: "fantasia", secao: "evolucao" },
+  { id: "pesados", secao: "evolucao" },
+  { id: "eixos-2", secao: "evolucao" },
+  { id: "eixos-1", secao: "evolucao" },
+  { id: "eixos-3", secao: "evolucao" },
+  { id: "eixos-4", secao: "evolucao" },
+  { id: "eixos-5-ou-mais", secao: "evolucao" },
+  { id: "cor-predominante", secao: "evolucao" },
+  { id: "combustivel-predominante", secao: "evolucao" },
+  { id: "marcas-lideres", secao: "marcas" },
+  { id: "modelos-lideres", secao: "marcas" },
+  { id: "marcas-mais-novas", secao: "marcas" },
+  { id: "marcas-mais-antigas", secao: "marcas" },
+  { id: "marcas-mais-importadas", secao: "marcas" },
+  { id: "marcas-mais-espalhadas", secao: "marcas" },
+  { id: "modelos-mais-novos", secao: "marcas" },
+  { id: "modelos-mais-antigos", secao: "marcas" },
+  { id: "modelos-mais-importados", secao: "marcas" },
+  { id: "modelos-mais-espalhados", secao: "marcas" },
+  { id: "carros-exclusivos", secao: "marcas" },
+  { id: "motos-exclusivas", secao: "marcas" },
+];
+
+/**
  * Catálogo completo dos cartões de `#/destaques`. Todo cartão pertence a
  * exatamente um tema (além de `"todos"`).
  */
-export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] = [
-  { id: "maior-frota", tema: "frota-tipos", secao: "municipios" },
-  { id: "menor-frota", tema: "frota-tipos", secao: "municipios" },
-  {
-    id: "menos-veiculos-por-mil",
-    tema: "frota-tipos",
-    secao: "municipios",
-  },
-  { id: "autos-por-mil", tema: "frota-tipos", secao: "municipios" },
-  { id: "autos-pct", tema: "frota-tipos", secao: "municipios" },
-  { id: "motos-por-mil", tema: "frota-tipos", secao: "municipios" },
-  { id: "motos-pct", tema: "frota-tipos", secao: "municipios" },
-  { id: "caminhoes-por-mil", tema: "frota-tipos", secao: "municipios" },
-  { id: "caminhoes-pct", tema: "frota-tipos", secao: "municipios" },
-  { id: "onibus-por-mil", tema: "frota-tipos", secao: "municipios" },
-  { id: "onibus-pct", tema: "frota-tipos", secao: "municipios" },
-  { id: "caminhonetes-por-mil", tema: "frota-tipos", secao: "municipios" },
-  { id: "caminhonetes-pct", tema: "frota-tipos", secao: "municipios" },
-  { id: "crescimento", tema: "anos-potencia", secao: "evolucao" },
-  { id: "menor-crescimento", tema: "anos-potencia", secao: "evolucao" },
-  { id: "eletricos", tema: "combustiveis", secao: "evolucao" },
-  { id: "diesel", tema: "combustiveis", secao: "evolucao" },
-  { id: "gnv", tema: "combustiveis", secao: "evolucao" },
-  { id: "flex", tema: "combustiveis", secao: "evolucao" },
-  { id: "etanol", tema: "combustiveis", secao: "evolucao" },
-  { id: "gasolina", tema: "combustiveis", secao: "evolucao" },
-  // Híbridos logo depois dos combustíveis convencionais (eletrificados começam aqui).
-  { id: "gasolina-eletrico", tema: "combustiveis", secao: "evolucao" },
-  { id: "gasolina-alcool-eletrico", tema: "combustiveis", secao: "evolucao" },
-  { id: "hibrido-plug-in", tema: "combustiveis", secao: "evolucao" },
-  {
-    id: "gasolina-alcool-gas-natural",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "gasolina-gas-natural-veicular",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  { id: "hibrido", tema: "combustiveis", secao: "evolucao" },
-  { id: "diesel-eletrico", tema: "combustiveis", secao: "evolucao" },
-  {
-    id: "alcool-gas-natural-veicular",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "eletrico-fonte-externa",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "eletrico-fonte-interna",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "gasol-gas-natural-combustivel",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "gas-metano",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "alcool-gas-natural-combustivel",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "diesel-gas-natural-veicular",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "gasogenio",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "gas-natural-liquefeito",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "diesel-gas-natural-combustivel",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "celula-combustivel",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "etanol-eletrico",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  {
-    id: "hibrido-gas-natural-veicular",
-    tema: "combustiveis",
-    secao: "evolucao",
-  },
-  { id: "alta-potencia", tema: "anos-potencia", secao: "evolucao" },
-  { id: "potencia-acima-500", tema: "anos-potencia", secao: "evolucao" },
-  { id: "potencia-301-500", tema: "anos-potencia", secao: "evolucao" },
-  { id: "potencia-201-300", tema: "anos-potencia", secao: "evolucao" },
-  { id: "potencia-151-200", tema: "anos-potencia", secao: "evolucao" },
-  { id: "potencia-126-150", tema: "anos-potencia", secao: "evolucao" },
-  { id: "potencia-101-125", tema: "anos-potencia", secao: "evolucao" },
-  { id: "potencia-76-100", tema: "anos-potencia", secao: "evolucao" },
-  { id: "potencia-51-75", tema: "anos-potencia", secao: "evolucao" },
-  { id: "potencia-21-50", tema: "anos-potencia", secao: "evolucao" },
-  { id: "potencia-ate-20", tema: "anos-potencia", secao: "evolucao" },
-  { id: "colecao", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "carga", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "misto", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "tracao", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "especial", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "corrida", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "passageiro", tema: "especie-restricoes", secao: "evolucao" },
-  {
-    id: "alienacao-fiduciaria",
-    tema: "especie-restricoes",
-    secao: "evolucao",
-  },
-  {
-    id: "restricao-judicial",
-    tema: "especie-restricoes",
-    secao: "evolucao",
-  },
-  {
-    id: "restricao-roubo-furto",
-    tema: "especie-restricoes",
-    secao: "evolucao",
-  },
-  {
-    id: "sem-restricao",
-    tema: "especie-restricoes",
-    secao: "evolucao",
-  },
-  {
-    id: "beneficio-tributario",
-    tema: "especie-restricoes",
-    secao: "evolucao",
-  },
-  {
-    id: "arrendamento",
-    tema: "especie-restricoes",
-    secao: "evolucao",
-  },
-  {
-    id: "restricao-administrativa",
-    tema: "especie-restricoes",
-    secao: "evolucao",
-  },
-  {
-    id: "reserva-de-dominio",
-    tema: "especie-restricoes",
-    secao: "evolucao",
-  },
-  { id: "penhor", tema: "especie-restricoes", secao: "evolucao" },
-  {
-    id: "baixa-alienacao-judicial",
-    tema: "especie-restricoes",
-    secao: "evolucao",
-  },
-  { id: "brancos", tema: "cores", secao: "evolucao" },
-  { id: "pretos", tema: "cores", secao: "evolucao" },
-  { id: "prata", tema: "cores", secao: "evolucao" },
-  { id: "vermelhos", tema: "cores", secao: "evolucao" },
-  { id: "cinza", tema: "cores", secao: "evolucao" },
-  { id: "azul", tema: "cores", secao: "evolucao" },
-  { id: "verde", tema: "cores", secao: "evolucao" },
-  { id: "amarelo", tema: "cores", secao: "evolucao" },
-  { id: "marrom", tema: "cores", secao: "evolucao" },
-  { id: "laranja", tema: "cores", secao: "evolucao" },
-  { id: "bege", tema: "cores", secao: "evolucao" },
-  { id: "dourada", tema: "cores", secao: "evolucao" },
-  { id: "roxa", tema: "cores", secao: "evolucao" },
-  { id: "rosa", tema: "cores", secao: "evolucao" },
-  { id: "grena", tema: "cores", secao: "evolucao" },
-  { id: "fantasia", tema: "cores", secao: "evolucao" },
-  { id: "pesados", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "eixos-2", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "eixos-1", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "eixos-3", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "eixos-4", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "eixos-5-ou-mais", tema: "especie-restricoes", secao: "evolucao" },
-  { id: "cor-predominante", tema: "cores", secao: "evolucao" },
-  { id: "combustivel-predominante", tema: "combustiveis", secao: "evolucao" },
-  { id: "marcas-lideres", tema: "frota-tipos", secao: "marcas" },
-  { id: "modelos-lideres", tema: "frota-tipos", secao: "marcas" },
-  { id: "marcas-mais-novas", tema: "anos-potencia", secao: "marcas" },
-  { id: "marcas-mais-antigas", tema: "anos-potencia", secao: "marcas" },
-  { id: "marcas-mais-importadas", tema: "frota-tipos", secao: "marcas" },
-  { id: "marcas-mais-espalhadas", tema: "frota-tipos", secao: "marcas" },
-  { id: "modelos-mais-novos", tema: "anos-potencia", secao: "marcas" },
-  { id: "modelos-mais-antigos", tema: "anos-potencia", secao: "marcas" },
-  { id: "modelos-mais-importados", tema: "frota-tipos", secao: "marcas" },
-  { id: "modelos-mais-espalhados", tema: "frota-tipos", secao: "marcas" },
-  { id: "carros-exclusivos", tema: "exclusivos", secao: "marcas" },
-  { id: "motos-exclusivas", tema: "exclusivos", secao: "marcas" },
-];
+export const CARTOES_DESTAQUES: readonly CartaoDestaqueMeta[] =
+  CARTOES_BRUTOS.map((c) => ({
+    id: c.id,
+    secao: c.secao,
+    tema: temaEnxutoDoCartao(c.id, c.secao),
+  }));
 
 const SET_TEMAS_DESTAQUES = new Set<string>(TEMAS_DESTAQUES);
 export const MAPA_CARTAO_DESTAQUE = new Map(
