@@ -367,10 +367,11 @@ describe("offline-banner no stylesheet", () => {
     expect(css).toContain("var(--cor-painel");
   });
 
-  it("offline-banner importa pwa-ui.css, offline-moderno.css e liga o aviso PWA", () => {
+  it("offline-banner importa pwa-ui, offline-moderno, pwa-offline-moderno e liga o PWA", () => {
     const fonte = readFileSync(join(raiz, "src/offline-banner.ts"), "utf8");
     expect(fonte).toContain('import "./pwa-ui.css"');
     expect(fonte).toContain('import "./offline-moderno.css"');
+    expect(fonte).toContain('import "./pwa-offline-moderno.css"');
     expect(fonte).toContain('from "./pwa"');
     expect(fonte).toContain("ligarPwaAtualizacao");
   });

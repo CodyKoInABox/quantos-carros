@@ -1,11 +1,12 @@
 /**
  * Banner discreto de status offline / reconexão (pílula flutuante).
  * Ouve `offline`/`online` na `window` e `navigator.onLine` no boot.
- * Estilos em `pwa-ui.css` + polimento em `offline-moderno.css`.
+ * Estilos em `pwa-ui.css` + `offline-moderno.css` + `pwa-offline-moderno.css`.
  * Também liga o aviso de atualização do SW.
  */
 import "./pwa-ui.css";
 import "./offline-moderno.css";
+import "./pwa-offline-moderno.css";
 import { ligarPwaAtualizacao, type JanelaPwa } from "./pwa";
 
 export const TEXTO_OFFLINE =
