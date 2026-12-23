@@ -1,17 +1,49 @@
 /**
  * Persistência de ordenação de coluna em `?ord=` (hash query).
  * Formato: `coluna-asc` | `coluna-desc` | `coluna` (direção padrão da coluna).
- * Contas puras, sem DOM.
+ * Contas puras (+ helpers de `aria-sort` / indicador visual).
+ * Estilos de tabela: `tabelas-moderno.css` (import side-effect).
  */
+
+import "./tabelas-moderno.css";
 
 export const PARAM_ORD = "ord";
 
 export type DirecaoOrdUrl = "asc" | "desc";
 
+/** Valores canônicos de `aria-sort` em cabeçalhos ordenáveis. */
+export type AriaSort = "ascending" | "descending" | "none";
+
 export type EstadoOrdUrl<C extends string = string> = {
   coluna: C;
   direcao: DirecaoOrdUrl;
 };
+
+/**
+ * Converte direção (`asc`/`desc` ou flag `crescente`) + se a coluna está
+ * ativa em `aria-sort` WAI-ARIA. Coluna inativa → `"none"`.
+ */
+export function ariaSortDeDirecao(
+  ativo: boolean,
+  direcao: DirecaoOrdUrl | boolean,
+): AriaSort {
+  if (!ativo) return "none";
+  if (direcao === true || direcao === "asc") return "ascending";
+  return "descending";
+}
+
+/**
+ * Indicador visual ▲/▼ para a coluna ativa (oculto a leitores de tela —
+ * a direção já vai em `aria-sort`). Coluna inativa → string vazia.
+ */
+export function indicadorOrdHtml(
+  ativo: boolean,
+  direcao: DirecaoOrdUrl | boolean,
+): string {
+  if (!ativo) return "";
+  const asc = direcao === true || direcao === "asc";
+  return ` <span class="br-ord-ind" aria-hidden="true">${asc ? "▲" : "▼"}</span>`;
+}
 
 export function ehDirecaoOrdUrl(v: string): v is DirecaoOrdUrl {
   return v === "asc" || v === "desc";

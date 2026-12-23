@@ -1,0 +1,373 @@
+/**
+ * Usabilidade e acessibilidade das tabelas de dados.
+ * Importado por `ordenacao-url.ts` — sem editar `style.css` / `main.ts` / `tema.ts`.
+ * Compatível com claro/escuro, 1280×800, 360×800 e @media print.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+:root {
+  --tb-th-bg: color-mix(
+    in srgb,
+    var(--cor-superficie-2, #f1f5f9) 72%,
+    transparent
+  );
+  --tb-th-borda: var(--cor-borda, rgba(15, 23, 42, 0.1));
+  --tb-hover-linha: color-mix(
+    in srgb,
+    var(--cor-superficie-2, #f1f5f9) 55%,
+    transparent
+  );
+  --tb-ord-hover: color-mix(
+    in srgb,
+    var(--cor-acento, #c2410c) 8%,
+    transparent
+  );
+  --tb-ord-ativo: var(--cor-texto, #0f172a);
+  --tb-ord-ind: var(--cor-acento, #c2410c);
+  --tb-vazio-bg: color-mix(
+    in srgb,
+    var(--cor-superficie, #fff) 88%,
+    var(--cor-superficie-2, #f1f5f9)
+  );
+  --tb-vazio-borda: var(--ds-card-borda, rgba(15, 23, 42, 0.08));
+  --tb-foco: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento, #c2410c)));
+}
+
+:root[data-tema="escuro"],
+html[data-tema="escuro"] {
+  --tb-th-bg: color-mix(
+    in srgb,
+    var(--cor-superficie-2, #1e293b) 80%,
+    transparent
+  );
+  --tb-th-borda: var(--cor-borda, rgba(255, 255, 255, 0.08));
+  --tb-hover-linha: color-mix(
+    in srgb,
+    var(--cor-superficie-2, #1e293b) 65%,
+    transparent
+  );
+  --tb-ord-hover: color-mix(
+    in srgb,
+    var(--cor-acento, #fb923c) 14%,
+    transparent
+  );
+  --tb-ord-ativo: var(--cor-texto, #f1f5f9);
+  --tb-ord-ind: var(--cor-acento, #fb923c);
+  --tb-vazio-bg: color-mix(
+    in srgb,
+    var(--cor-superficie, #111827) 70%,
+    var(--cor-superficie-2, #1e293b)
+  );
+  --tb-vazio-borda: var(--ds-card-borda, rgba(255, 255, 255, 0.08));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Cabeçalhos: contraste limpo + aria-sort                                     */
+/* -------------------------------------------------------------------------- */
+
+.tabela thead th,
+.rm-tabela thead th,
+.rmm-tabela thead th {
+  background: var(--tb-th-bg);
+  border-bottom-color: var(--tb-th-borda);
+  color: var(--cor-texto-suave, #475569);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  vertical-align: bottom;
+}
+
+.tabela thead th[aria-sort="ascending"],
+.tabela thead th[aria-sort="descending"],
+.rm-tabela thead th[aria-sort="ascending"],
+.rm-tabela thead th[aria-sort="descending"],
+.rmm-tabela thead th[aria-sort="ascending"],
+.rmm-tabela thead th[aria-sort="descending"],
+.tabela thead th.mm-col-ordenada {
+  color: var(--tb-ord-ativo);
+  box-shadow: inset 0 -2px 0 var(--tb-ord-ind);
+}
+
+.tabela thead th[aria-sort="none"] .br-ordenar:not(.ativo),
+.rm-tabela thead th[aria-sort="none"] .br-ordenar:not(.ativo),
+.rmm-tabela thead th[aria-sort="none"] .br-ordenar:not(.ativo) {
+  color: var(--cor-texto-suave, #475569);
+}
+
+/* Botões de ordenação: hover discreto, foco nítido, indicador ativo */
+.br-ordenar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  max-width: 100%;
+  padding: 0.2rem 0.28rem;
+  margin: -0.2rem -0.28rem;
+  border-radius: var(--raio-sm, 6px);
+  color: var(--cor-texto-suave, #475569);
+  text-decoration: none;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.br-ordenar:hover {
+  background: var(--tb-ord-hover);
+  color: var(--tb-ord-ativo);
+  text-decoration: none;
+}
+
+.br-ordenar:focus-visible {
+  outline: 2px solid var(--tb-foco);
+  outline-offset: 2px;
+  background: var(--tb-ord-hover);
+  color: var(--tb-ord-ativo);
+}
+
+.br-ordenar.ativo,
+.tabela thead th[aria-sort="ascending"] .br-ordenar,
+.tabela thead th[aria-sort="descending"] .br-ordenar,
+.rm-tabela thead th[aria-sort="ascending"] .br-ordenar,
+.rm-tabela thead th[aria-sort="descending"] .br-ordenar,
+.rmm-tabela thead th[aria-sort="ascending"] .br-ordenar,
+.rmm-tabela thead th[aria-sort="descending"] .br-ordenar {
+  color: var(--tb-ord-ativo);
+  font-weight: 700;
+}
+
+.br-ordenar .br-ord-ind,
+.br-ordenar > span[aria-hidden="true"] {
+  flex: 0 0 auto;
+  color: var(--tb-ord-ind);
+  font-size: 0.72em;
+  line-height: 1;
+  opacity: 0.95;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Linhas longas: hover suave + nums tabulares + foco em links                 */
+/* -------------------------------------------------------------------------- */
+
+.tabela tbody tr,
+.rm-tabela tbody tr,
+.rmm-tabela tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tabela tbody tr:hover,
+  .rm-tabela tbody tr:hover,
+  .rmm-tabela tbody tr:hover {
+    background: var(--tb-hover-linha);
+  }
+}
+
+.tabela .num,
+.tabela th.num,
+.tabela td.num,
+.rm-tabela .num,
+.rm-tabela th.num,
+.rm-tabela td.num,
+.rmm-tabela .num,
+.rmm-tabela th.num,
+.rmm-tabela td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.tabela tbody a:focus-visible,
+.tabela thead a:focus-visible,
+.rm-tabela a:focus-visible,
+.rmm-tabela a:focus-visible,
+.tabela .num a:focus-visible,
+.tabela-posicao-link:focus-visible {
+  outline: 2px solid var(--tb-foco);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Estado vazio de filtro: acolhedor e legível                                 */
+/* -------------------------------------------------------------------------- */
+
+.rm-vazio,
+.rf-vazio,
+p.rm-vazio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin: 0.75rem 0 0.35rem;
+  padding: 0.85rem 1rem;
+  max-width: 36rem;
+  box-sizing: border-box;
+  border: 1px dashed var(--tb-vazio-borda);
+  border-radius: var(--raio-md, 10px);
+  background: var(--tb-vazio-bg);
+  color: var(--cor-texto-suave, #475569);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.rm-vazio .filtro-limpar,
+.rf-vazio .filtro-limpar {
+  flex: 0 0 auto;
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0.35rem 0.75rem;
+  box-sizing: border-box;
+  border: 1px solid var(--tb-vazio-borda);
+  border-radius: var(--raio-sm, 6px);
+  background: var(--cor-superficie, #fff);
+  color: var(--cor-texto, #0f172a);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease;
+}
+
+.rm-vazio .filtro-limpar:hover,
+.rf-vazio .filtro-limpar:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--cor-borda-forte, #afb8c1) 70%,
+    transparent
+  );
+  background: var(--cor-superficie-2, #f1f5f9);
+}
+
+.rm-vazio .filtro-limpar:focus-visible,
+.rf-vazio .filtro-limpar:focus-visible {
+  outline: 2px solid var(--tb-foco);
+  outline-offset: 2px;
+}
+
+:root[data-tema="escuro"] .rm-vazio .filtro-limpar,
+:root[data-tema="escuro"] .rf-vazio .filtro-limpar,
+html[data-tema="escuro"] .rm-vazio .filtro-limpar,
+html[data-tema="escuro"] .rf-vazio .filtro-limpar {
+  background: var(--cor-superficie-2, #1e293b);
+  border-color: var(--cor-borda, rgba(255, 255, 255, 0.08));
+  color: var(--cor-texto, #f1f5f9);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Desktop (~1280) / mobile (~360)                                             */
+/* -------------------------------------------------------------------------- */
+
+@media (min-width: 1024px) {
+  .tabela th,
+  .tabela td,
+  .rm-tabela th,
+  .rm-tabela td,
+  .rmm-tabela th,
+  .rmm-tabela td {
+    padding-block: 0.38rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .br-ordenar {
+    min-height: 40px;
+    padding: 0.35rem 0.4rem;
+    margin: -0.2rem -0.2rem;
+    box-sizing: border-box;
+  }
+
+  .rm-vazio,
+  .rf-vazio,
+  p.rm-vazio {
+    max-width: 100%;
+    padding: 0.75rem 0.85rem;
+    font-size: 0.92rem;
+  }
+
+  .rm-vazio .filtro-limpar,
+  .rf-vazio .filtro-limpar {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .tabela,
+  .rm-tabela,
+  .rmm-tabela {
+    font-size: 0.85rem;
+  }
+
+  .br-ordenar {
+    gap: 0.2rem;
+    font-size: inherit;
+  }
+
+  .rm-vazio,
+  .rf-vazio,
+  p.rm-vazio {
+    padding: 0.65rem 0.7rem;
+    gap: 0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-ordenar,
+  .tabela tbody tr,
+  .rm-tabela tbody tr,
+  .rmm-tabela tbody tr,
+  .rm-vazio .filtro-limpar,
+  .rf-vazio .filtro-limpar {
+    transition: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão                                                                   */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  .tabela thead th,
+  .rm-tabela thead th,
+  .rmm-tabela thead th {
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #000 !important;
+  }
+
+  .tabela tbody tr:hover,
+  .rm-tabela tbody tr:hover,
+  .rmm-tabela tbody tr:hover {
+    background: transparent !important;
+  }
+
+  .br-ordenar {
+    color: #000 !important;
+    background: transparent !important;
+    padding: 0;
+    margin: 0;
+  }
+
+  .br-ordenar .br-ord-ind,
+  .br-ordenar > span[aria-hidden="true"] {
+    color: #000 !important;
+  }
+
+  .rm-vazio,
+  .rf-vazio,
+  p.rm-vazio {
+    border-style: solid;
+    background: transparent !important;
+    color: #000 !important;
+    max-width: none;
+  }
+
+  .rm-vazio .filtro-limpar,
+  .rf-vazio .filtro-limpar {
+    display: none !important;
+  }
+}
