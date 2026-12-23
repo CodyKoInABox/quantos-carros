@@ -239,7 +239,8 @@ describe("rodada 8: CSS crítico da Home e prefetch ocioso", () => {
     expect(indexCss.length).toBeGreaterThanOrEqual(1);
     for (const nome of indexCss) {
       // Após a rodada 8: CSS crítico sem dialog Ctrl+K / ajuda / PWA flutuante.
-      expect(statSync(join(assets, nome)).size, nome).toBeLessThan(275_000);
+      // Teto atualizado com design-system.css (tokens + selects + links).
+      expect(statSync(join(assets, nome)).size, nome).toBeLessThan(290_000);
       const fonte = readFileSync(join(assets, nome), "utf8");
       // Regras de layout do banner vivem em pwa-ui.css (chunk dinâmico).
       expect(fonte).not.toContain(".qc-offline-banner-fechar");

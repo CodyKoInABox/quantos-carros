@@ -41,6 +41,20 @@ describe("design-system.css", () => {
     expect(css).toMatch(/a\[data-voltar\]/);
   });
 
+  it("botões <a> primários mantêm texto branco sobre --cor-acento", () => {
+    expect(css).toMatch(/--cor-texto-sobre-primaria:\s*#ffffff/);
+    expect(css).toMatch(
+      /a\.mun-acao-destaque:is\([\s\S]*?:visited[\s\S]*?color:\s*var\(--cor-texto-sobre-primaria/,
+    );
+    expect(css).toMatch(
+      /a\.mun-acao-destaque\[data-voltar\]:is\([\s\S]*?:visited/,
+    );
+    expect(css).toMatch(
+      /a\.onboarding-mapa-acao--primaria:is\([\s\S]*?:visited/,
+    );
+    expect(css).toMatch(/a\.mun-acao-destaque:is\([\s\S]*?:focus-visible/);
+  });
+
   it("define superfícies modernas claro/escuro e tabular-nums", () => {
     expect(css).toMatch(/--cor-fundo:\s*#f8fafc;/);
     expect(css).toMatch(/--cor-texto:\s*#0f172a;/);

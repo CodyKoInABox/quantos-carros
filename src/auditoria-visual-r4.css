@@ -45,7 +45,8 @@ body:not(.em-pagina) .barra-mapa-mobile {
 }
 
 body:not(.em-pagina) .barra-mapa-flutuante .controle--barra select {
-  padding: 0.22rem 0.5rem;
+  /* padding-right reserva espaço para o chevron SVG (--ds-select-seta). */
+  padding: 0.22rem 1.65rem 0.22rem 0.5rem;
   font-size: 0.82rem;
 }
 
