@@ -2,8 +2,10 @@
  * Estado e URL do ranking de municípios: tipos, padrões, reconciliação e
  * hashRankingMunicipios. Módulo leve, usado pela ponte Mapa → Ranking no
  * chunk inicial; ranking-municipios.ts reexporta tudo.
+ * Polimento visual: `ranking-municipios-moderno.css` (side-effect).
  */
 
+import "./ranking-municipios-moderno.css";
 import {
   aplicarOrdEmParams,
   formatarOrdUrl,
@@ -12,6 +14,12 @@ import {
 } from "./ordenacao-url";
 import { regiaoPorSlug } from "./regiao-estado-base";
 import { slugTipo } from "./selecao";
+
+/**
+ * Classe-raiz do polimento tipográfico / divulgação progressiva do ranking
+ * de municípios (chrome + tabela). Usada pela UI e pelos testes de CSS.
+ */
+export const CLASSE_RANKING_MUNICIPIOS_MODERNO = "rmm-chrome";
 
 export type IndicadorMunicipios =
   | "total"

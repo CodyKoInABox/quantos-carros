@@ -1,0 +1,478 @@
+/**
+ * Polimento visual, tipográfico e de divulgação progressiva do ranking de
+ * municípios (`#/ranking/municipios`): chrome, tabela, “Ver no mapa” e
+ * barra de contexto. Importado por ranking-municipios*.ts / ranking-chrome /
+ * ranking-para-mapa — não editar style.css / main.ts.
+ */
+
+/* —— Tokens locais —— */
+
+.rm-chrome.rmm-chrome,
+.rm-barra.rmm-barra,
+.rm-tabela,
+.rmm-mun,
+a.rm-ver-mapa,
+a.rmm-ver-mapa {
+  --rmmun-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --rmmun-transicao: 0.15s ease;
+  --rmmun-uf: var(--cor-texto-suave);
+  --rmmun-nome: var(--cor-texto);
+  --rmmun-mapa-borda: color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  --rmmun-mapa-bg: color-mix(
+    in oklab,
+    var(--cor-superficie) 55%,
+    var(--cor-fundo)
+  );
+}
+
+html[data-tema="escuro"] .rm-chrome.rmm-chrome,
+html[data-tema="escuro"] .rm-barra.rmm-barra,
+html[data-tema="escuro"] .rm-tabela,
+html[data-tema="escuro"] .rmm-mun,
+html[data-tema="escuro"] a.rm-ver-mapa,
+html[data-tema="escuro"] a.rmm-ver-mapa {
+  --rmmun-uf: color-mix(in oklab, var(--cor-texto-suave) 92%, var(--cor-texto));
+  --rmmun-nome: var(--cor-texto);
+  --rmmun-mapa-borda: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+  --rmmun-mapa-bg: color-mix(in oklab, var(--cor-superficie) 75%, transparent);
+}
+
+/* —— Chrome: cabeçalho enxuto + divulgação progressiva —— */
+
+.rm-chrome.rmm-chrome {
+  margin: 0 0 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.rm-chrome.rmm-chrome .rm-chrome-topo {
+  gap: 0.3rem 0.65rem;
+  margin: 0 0 0.45rem;
+}
+
+.rm-chrome.rmm-chrome .rm-chrome-voltar {
+  font-size: 0.88rem;
+  color: var(--cor-texto-suave);
+}
+
+.rm-chrome.rmm-chrome .rm-chrome-voltar a[data-voltar],
+.rm-chrome.rmm-chrome .rm-chrome-voltar a[data-voltar]:link,
+.rm-chrome.rmm-chrome .rm-chrome-voltar a[data-voltar]:visited {
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+  font-weight: 550;
+  border-radius: var(--raio-sm, 6px);
+}
+
+.rm-chrome.rmm-chrome .rm-chrome-voltar a[data-voltar]:hover,
+.rm-chrome.rmm-chrome .rm-chrome-voltar a[data-voltar]:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.rm-chrome.rmm-chrome .rm-chrome-voltar a[data-voltar]:focus-visible,
+.rm-chrome.rmm-chrome .rm-mais-acoes-botao:focus-visible {
+  outline: 2px solid var(--rmmun-anel);
+  outline-offset: 2px;
+}
+
+.rm-chrome.rmm-chrome .municipio-cabecalho {
+  margin-bottom: 0.25rem;
+}
+
+.rm-chrome.rmm-chrome .municipio-titulo {
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.rm-chrome.rmm-chrome .municipio-sub {
+  margin: 0.18rem 0 0;
+  font-size: 0.86rem;
+  color: var(--cor-texto-suave);
+  line-height: 1.35;
+  max-width: 42rem;
+  overflow-wrap: anywhere;
+}
+
+/* Mais ações: alvo tátil confortável, visual discreto */
+.rm-chrome.rmm-chrome .rm-mais-acoes-botao {
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0.3rem 0.7rem;
+  touch-action: manipulation;
+  box-sizing: border-box;
+}
+
+/* —— Barra: abas + busca + Filtros (secundários recolhidos) —— */
+
+.rm-barra.rmm-barra {
+  margin: 0 0 0.55rem;
+  gap: 0.45rem 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.rm-barra.rmm-barra .abas-ranking-segmento .aba-ranking {
+  min-height: 40px;
+  touch-action: manipulation;
+}
+
+.rm-barra.rmm-barra .abas-ranking-segmento .aba-ranking:focus-visible,
+.rm-barra.rmm-barra .rm-filtros-botao:focus-visible,
+.rm-barra.rmm-barra .rf-busca:focus-visible,
+.rm-barra.rmm-barra input:focus-visible,
+.rm-barra.rmm-barra select:focus-visible {
+  outline: 2px solid var(--rmmun-anel);
+  outline-offset: 2px;
+}
+
+.rm-barra.rmm-barra .rm-filtros-botao {
+  min-height: 40px;
+  min-width: 44px;
+  touch-action: manipulation;
+  box-sizing: border-box;
+}
+
+.rm-barra.rmm-barra .rm-filtros-badge {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* —— Barra de contexto (contagem + resumo do recorte) —— */
+
+.rm-mostrando.rf-mostrando,
+.rm-mostrando {
+  margin: 0.45rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rm-resumo-recorte {
+  margin: 0.2rem 0 0.55rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* —— Célula Município: posição + nome escaneáveis —— */
+
+.rmm-mun {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rmm-mun .rm-pos {
+  flex: 0 0 auto;
+  min-width: 2.15rem;
+  color: var(--cor-texto-suave);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.02em;
+  font-size: 0.92rem;
+}
+
+.rmm-mun-nome,
+.rmm-mun-nome:link,
+.rmm-mun-nome:visited {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--rmmun-nome);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border-radius: var(--raio-sm, 6px);
+}
+
+.rmm-mun-nome:hover,
+.rmm-mun-nome:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.rmm-mun-nome:focus-visible {
+  outline: 2px solid var(--rmmun-anel);
+  outline-offset: 2px;
+}
+
+.rmm-mun .btn-favorito {
+  flex: 0 0 auto;
+  min-width: 36px;
+  min-height: 36px;
+  touch-action: manipulation;
+}
+
+.rmm-mun .btn-favorito:focus-visible {
+  outline: 2px solid var(--rmmun-anel);
+  outline-offset: 2px;
+}
+
+/* —— Tabela de municípios: limpa e escaneável —— */
+
+.rm-tabela {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  box-sizing: border-box;
+}
+
+.rm-tabela thead th {
+  padding: 0.48rem 0.55rem;
+  border-bottom: 1px solid var(--cor-borda);
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  vertical-align: bottom;
+}
+
+.rm-tabela tbody th,
+.rm-tabela tbody td {
+  padding: 0.58rem 0.55rem;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cor-borda) 55%, transparent);
+  vertical-align: middle;
+  min-width: 0;
+}
+
+.rm-tabela tbody th {
+  font-weight: 500;
+  color: var(--cor-texto);
+}
+
+.rm-tabela td.num,
+.rm-tabela th.num,
+.rm-tabela .rm-valor-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  text-align: right;
+  letter-spacing: -0.01em;
+}
+
+.rm-tabela td[data-rotulo="UF"],
+.rm-tabela td[data-rotulo="UF"] a,
+.rm-tabela td[data-rotulo="UF"] a:link,
+.rm-tabela td[data-rotulo="UF"] a:visited {
+  color: var(--rmmun-uf);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.rm-tabela td[data-rotulo="UF"] a:hover,
+.rm-tabela td[data-rotulo="UF"] a:focus-visible {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.rm-tabela a:focus-visible,
+.rm-tabela .br-ordenar:focus-visible {
+  outline: 2px solid var(--rmmun-anel);
+  outline-offset: 2px;
+}
+
+/* —— “Ver no mapa”: discreto e nítido —— */
+
+a.rm-ver-mapa,
+a.rmm-ver-mapa,
+a.cmp-link-cidade.rm-ver-mapa,
+a.cmp-link-cidade.rmm-ver-mapa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0.28rem 0.85rem;
+  border: 1px solid var(--rmmun-mapa-borda);
+  border-radius: var(--raio-sm, 6px);
+  background: var(--rmmun-mapa-bg);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  box-sizing: border-box;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition:
+    background-color var(--rmmun-transicao),
+    border-color var(--rmmun-transicao),
+    color var(--rmmun-transicao);
+}
+
+a.rm-ver-mapa:hover,
+a.rmm-ver-mapa:hover,
+a.cmp-link-cidade.rm-ver-mapa:hover,
+a.cmp-link-cidade.rmm-ver-mapa:hover {
+  color: var(--cor-link);
+  border-color: color-mix(in oklab, var(--cor-borda-forte) 70%, transparent);
+  background: var(--cor-superficie-2, var(--cor-realce));
+  text-decoration: none;
+}
+
+a.rm-ver-mapa:focus-visible,
+a.rmm-ver-mapa:focus-visible,
+a.cmp-link-cidade.rm-ver-mapa:focus-visible,
+a.cmp-link-cidade.rmm-ver-mapa:focus-visible {
+  outline: 2px solid var(--rmmun-anel);
+  outline-offset: 2px;
+}
+
+/* Ações da página (Comparar top / aleatória / mapa) */
+.rm-acoes.acoes-pagina a,
+.rm-acoes.acoes-pagina button {
+  min-height: 40px;
+  min-width: 44px;
+  touch-action: manipulation;
+  box-sizing: border-box;
+}
+
+.rm-acoes.acoes-pagina a:focus-visible,
+.rm-acoes.acoes-pagina button:focus-visible,
+.rm-acoes .botao-mais:focus-visible {
+  outline: 2px solid var(--rmmun-anel);
+  outline-offset: 2px;
+}
+
+/* —— Mobile / 360px: zero overflow horizontal —— */
+
+@media (max-width: 600px) {
+  .rm-chrome.rmm-chrome .municipio-titulo {
+    font-size: 1.28rem;
+  }
+
+  .rm-barra.rmm-barra {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rm-barra.rmm-barra > .abas-ranking,
+  .rm-barra.rmm-barra > .abas-ranking-segmento {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .rm-barra.rmm-barra > .rm-barra-direita {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .rm-tabela tbody th,
+  .rm-tabela tbody td {
+    padding: 0.5rem 0.45rem;
+  }
+
+  .rmm-mun .rm-pos {
+    min-width: 1.9rem;
+    font-size: 0.88rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .rm-chrome.rmm-chrome,
+  .rm-barra.rmm-barra,
+  .rm-tabela,
+  .rmm-mun,
+  .rm-mostrando,
+  .rm-resumo-recorte,
+  .rm-acoes {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .rm-chrome.rmm-chrome .municipio-titulo {
+    font-size: 1.18rem;
+  }
+
+  .rm-barra.rmm-barra .abas-ranking-segmento .aba-ranking {
+    padding: 0.28rem 0.45rem;
+    font-size: 0.82rem;
+  }
+
+  a.rm-ver-mapa,
+  a.rmm-ver-mapa {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* —— Motion —— */
+
+@media (prefers-reduced-motion: reduce) {
+  a.rm-ver-mapa,
+  a.rmm-ver-mapa,
+  a.cmp-link-cidade.rm-ver-mapa,
+  .rmm-mun-nome,
+  .rm-chrome.rmm-chrome .rm-chrome-voltar a[data-voltar],
+  .rm-barra.rmm-barra .rm-filtros-botao,
+  .rm-acoes.acoes-pagina a,
+  .rm-acoes.acoes-pagina button {
+    transition: none;
+  }
+}
+
+/* —— Print: oculta controles secundários —— */
+
+@media print {
+  .rm-barra.rmm-barra,
+  .rm-filtros,
+  .rm-mais-acoes,
+  .rm-mais-acoes-menu,
+  .rm-acoes.acoes-pagina,
+  .rm-acoes .botao-mais,
+  a.rm-ver-mapa,
+  a.rmm-ver-mapa,
+  a.cmp-link-cidade.rm-ver-mapa,
+  .rmm-mun .btn-favorito,
+  .rm-presets,
+  .rm-acoes-rapidas {
+    display: none !important;
+  }
+
+  .rm-chrome.rmm-chrome .rm-chrome-topo {
+    display: none !important;
+  }
+
+  .rm-tabela td.num,
+  .rm-tabela .rm-valor-num,
+  .rmm-mun .rm-pos {
+    font-variant-numeric: tabular-nums;
+  }
+}

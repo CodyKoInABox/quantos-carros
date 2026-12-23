@@ -2,9 +2,11 @@
  * Ponte bidirecional Ranking ↔ Mapa.
  * - Ranking → Mapa: `hashMapaDoRankingMunicipios` / `hashMapaDoRankingEstados`
  * - Mapa → Ranking: `hashRankingDoMapa`
- * Contas puras — sem DOM.
+ * Contas puras — sem DOM. Estilo do atalho “Ver no mapa”:
+ * `ranking-municipios-moderno.css`.
  */
 
+import "./ranking-municipios-moderno.css";
 import type { Municipios } from "./dados";
 import { escreverEstadoMapa } from "./estado-url-mapa";
 import type { EstadoMapa } from "./estado-url-mapa";
@@ -28,6 +30,13 @@ import type {
   IndicadorMunicipios,
 } from "./ranking-municipios-estado";
 import type { Selecao } from "./selecao";
+
+/**
+ * Classes do atalho Ranking → Mapa: link discreto, nítido e com alvo tátil
+ * confortável (ver `ranking-municipios-moderno.css`).
+ */
+export const CLASSE_VER_NO_MAPA_RANKING =
+  "cmp-link-cidade rm-ver-mapa rmm-ver-mapa";
 
 function selecaoPeriodoDoIndicador(
   indicador: IndicadorMunicipios,

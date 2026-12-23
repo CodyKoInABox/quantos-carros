@@ -105,6 +105,7 @@ import {
   htmlVerNoMapa,
   ponteMapaDoRankingMunicipios,
 } from "./ponte-mapa";
+import { CLASSE_VER_NO_MAPA_RANKING } from "./ranking-para-mapa";
 import { ordenarTipos } from "./selecao";
 import type { Tipo } from "./selecao";
 import {
@@ -638,7 +639,7 @@ function linkVerNoMapaMunicipios(e: EstadoRankingMunicipios): string {
   return htmlVerNoMapa(
     ponte,
     window.location.pathname + ponte.busca,
-    "cmp-link-cidade rm-ver-mapa",
+    CLASSE_VER_NO_MAPA_RANKING,
   );
 }
 

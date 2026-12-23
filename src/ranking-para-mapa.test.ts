@@ -222,7 +222,11 @@ describe("páginas geográficas e rankings ligam tipos/mapa", () => {
       "buscaMapaDoRankingMunicipios",
     );
     expect(lerSrc("pagina-ranking-municipios.ts")).toContain("htmlVerNoMapa");
-    expect(lerSrc("pagina-ranking-municipios.ts")).toContain("rm-ver-mapa");
+    expect(lerSrc("pagina-ranking-municipios.ts")).toContain(
+      "CLASSE_VER_NO_MAPA_RANKING",
+    );
+    expect(lerSrc("ranking-para-mapa.ts")).toContain("rm-ver-mapa");
+    expect(lerSrc("ranking-para-mapa.ts")).toContain("rmm-ver-mapa");
     expect(lerSrc("pagina-ranking-estados.ts")).toContain("ponte-mapa");
     expect(lerSrc("pagina-ranking-estados.ts")).toContain(
       "buscaMapaDoRankingEstados",

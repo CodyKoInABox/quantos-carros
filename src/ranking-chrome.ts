@@ -2,14 +2,22 @@
  * Chrome compartilhado das páginas de Rankings: abas segmentadas,
  * painel "Filtros" recolhível (com badge) e menu "Mais ações"
  * (teclado, Escape, clique fora). HTML puro + wiring DOM mínimo.
+ * Polimento visual do ranking de municípios: `ranking-municipios-moderno.css`.
  */
 
+import "./ranking-municipios-moderno.css";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import {
   ESTADO_PADRAO,
   hashRankingMunicipios,
 } from "./ranking-municipios-estado";
+
+/** Classe do chrome com polimento tipográfico / divulgação progressiva. */
+export const CLASSE_CHROME_RANKING_MODERNO = "rm-chrome rmm-chrome";
+
+/** Classe da barra (abas + busca + Filtros) no layout moderno. */
+export const CLASSE_BARRA_RANKING_MODERNO = "rm-barra rmm-barra";
 
 /** Aba ativa do seletor principal (ou `resumo` = visão geral MM). */
 export type AbaRankingAtiva =
@@ -156,7 +164,7 @@ export function htmlBarraRanking(opcoes: {
   filtrosHtml: string;
 }): string {
   return (
-    `<div class="rm-barra">` +
+    `<div class="${CLASSE_BARRA_RANKING_MODERNO}">` +
     opcoes.abasHtml +
     `<div class="rm-barra-direita">` +
     opcoes.buscaHtml +
@@ -180,7 +188,7 @@ export function htmlTopoRanking(opcoes: {
     ? `municipio-cabecalho ${opcoes.classCabecalho}`
     : "municipio-cabecalho";
   return (
-    `<div class="rm-chrome">` +
+    `<div class="${CLASSE_CHROME_RANKING_MODERNO}">` +
     `<div class="rm-chrome-topo">` +
     htmlVoltarRanking(opcoes.voltarExtraHtml ?? "") +
     opcoes.maisAcoesHtml +
