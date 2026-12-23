@@ -77,6 +77,33 @@ describe("atualizarNavMobileInferior", () => {
     ]);
   });
 
+  it.each([
+    ["mapa", "mapa"],
+    ["pesquisa", "pesquisa"],
+    ["ranking", "ranking"],
+    ["exclusivos", "exclusivos"],
+    ["favoritos", "favoritos"],
+  ] as const)(
+    "atualiza aria-current=page em %s (Home/Pesquisa/Rankings/Exclusivos/Favoritos)",
+    (ativa) => {
+      const nav = navFalso([
+        "mapa",
+        "pesquisa",
+        "ranking",
+        "exclusivos",
+        "favoritos",
+      ]);
+      atualizarNavMobileInferior(nav, ativa);
+      for (const item of nav.itens) {
+        if (item.dataset.navMobile === ativa) {
+          expect(item.getAttribute("aria-current")).toBe("page");
+        } else {
+          expect(item.hasAttribute("aria-current")).toBe(false);
+        }
+      }
+    },
+  );
+
   it("limpa aria-current ao sair das rotas da barra", () => {
     const nav = navFalso(["mapa", "pesquisa"]);
     atualizarNavMobileInferior(nav, "mapa");
@@ -131,8 +158,9 @@ describe("markup da barra (5 abas) e busca no cabeçalho", () => {
 });
 
 describe("nav-mobile-ui.css (estilos isolados da barra)", () => {
-  it("o módulo importa o CSS dedicado e o polimento mobile das páginas", () => {
+  it("o módulo importa o CSS dedicado, o moderno e o polimento mobile", () => {
     expect(modulo()).toContain('import "./nav-mobile-ui.css"');
+    expect(modulo()).toContain('import "./nav-mobile-moderno.css"');
     expect(modulo()).toMatch(
       /void\s+import\(\s*["']\.\/mobile-polish\.css["']\s*\)/,
     );
