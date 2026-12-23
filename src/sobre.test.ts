@@ -723,7 +723,7 @@ describe("página sobre", () => {
     expect(html).toContain("Mais veículos a célula de combustível (%)");
     expect(html).toContain("Mais veículos etanol / elétrico (%)");
     expect(html).toContain("Mais veículos híbrido + GNV (%)");
-    expect(html).toContain("tema perfil-restricoes");
+    expect(html).toContain("temas anos-potencia, cores e especie-restricoes");
     expect(html).toContain("Mais veículos pesados (3+ eixos, %)");
   });
 
@@ -735,10 +735,12 @@ describe("página sobre", () => {
 
   it("menciona chips de tema (?tema=) em Destaques com contagem, aria-pressed e sync CSV/resumo/PNG", () => {
     expect(html).toContain("chips de filtro por tema (?tema=");
-    expect(html).toContain("Frota e motorização");
-    expect(html).toContain("Tipos de veículo");
-    expect(html).toContain("Perfil e restrições");
-    expect(html).toContain("Marcas e modelos");
+    expect(html).toContain("Frota e tipos");
+    expect(html).toContain("Cores");
+    expect(html).toContain("Combustíveis");
+    expect(html).toContain("Anos e potência");
+    expect(html).toContain("Espécie e restrições");
+    expect(html).toContain("Exclusivos");
     expect(html).toContain("com contagem e aria-pressed");
     expect(html).toContain(
       "sincronizados com Baixar CSV, Copiar resumo e Cartão PNG",

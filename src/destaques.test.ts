@@ -367,29 +367,29 @@ describe("tema na URL (#/destaques)", () => {
   });
 
   it("lê e serializa temas válidos", () => {
-    expect(lerTemaDestaques("#/destaques?tema=combustivel")).toBe(
-      "combustivel",
+    expect(lerTemaDestaques("#/destaques?tema=combustiveis")).toBe(
+      "combustiveis",
     );
     expect(lerTemaDestaques("#/destaques?tema=FROTA-MOTORIZACAO")).toBe(
-      "frota-motorizacao",
+      "frota-tipos",
     );
-    expect(hashDestaques(FILTRO_DESTAQUES_PADRAO, "tipos-veiculo")).toBe(
-      "#/destaques?tema=tipos-veiculo",
-    );
-    expect(hashDestaques({ regiao: null, uf: "PR" }, "perfil-restricoes")).toBe(
-      "#/destaques?uf=pr&tema=perfil-restricoes",
+    expect(hashDestaques(FILTRO_DESTAQUES_PADRAO, "frota-tipos")).toBe(
+      "#/destaques?tema=frota-tipos",
     );
     expect(
-      hashDestaques({ regiao: "nordeste", uf: null }, "marcas-modelos"),
-    ).toBe("#/destaques?regiao=nordeste&tema=marcas-modelos");
+      hashDestaques({ regiao: null, uf: "PR" }, "especie-restricoes"),
+    ).toBe("#/destaques?uf=pr&tema=especie-restricoes");
+    expect(hashDestaques({ regiao: "nordeste", uf: null }, "frota-tipos")).toBe(
+      "#/destaques?regiao=nordeste&tema=frota-tipos",
+    );
   });
 
   it("valores inválidos caem em todos (fallback seguro)", () => {
     expect(lerTemaDestaques("#/destaques?tema=atlantida")).toBe("todos");
     expect(lerTemaDestaques("#/destaques?tema=")).toBe("todos");
     expect(lerTemaDestaques("#/destaques?tema=%%")).toBe("todos");
-    expect(lerTemaDestaques("#/brasil?tema=combustivel")).toBe("todos");
-    expect(ehTemaDestaques("combustivel")).toBe(true);
+    expect(lerTemaDestaques("#/brasil?tema=combustiveis")).toBe("todos");
+    expect(ehTemaDestaques("combustiveis")).toBe(true);
     expect(ehTemaDestaques("inexistente")).toBe(false);
   });
 
@@ -408,18 +408,18 @@ describe("tema na URL (#/destaques)", () => {
   });
 
   it("coexiste com uf= e regiao= na mesma query", () => {
-    expect(lerTemaDestaques("#/destaques?uf=sp&tema=combustivel")).toBe(
-      "combustivel",
+    expect(lerTemaDestaques("#/destaques?uf=sp&tema=combustiveis")).toBe(
+      "combustiveis",
     );
-    expect(lerFiltroDestaques("#/destaques?uf=sp&tema=combustivel")).toEqual({
+    expect(lerFiltroDestaques("#/destaques?uf=sp&tema=combustiveis")).toEqual({
       regiao: null,
       uf: "SP",
     });
-    expect(lerTemaDestaques("#/destaques?regiao=sul&tema=tipos-veiculo")).toBe(
-      "tipos-veiculo",
+    expect(lerTemaDestaques("#/destaques?regiao=sul&tema=frota-tipos")).toBe(
+      "frota-tipos",
     );
     expect(
-      lerFiltroDestaques("#/destaques?tema=frota-motorizacao&regiao=norte"),
+      lerFiltroDestaques("#/destaques?tema=frota-tipos&regiao=norte"),
     ).toEqual({ regiao: "norte", uf: null });
   });
 });
@@ -430,13 +430,13 @@ describe("busca textual na URL (#/destaques ?q=)", () => {
     expect(lerBuscaDestaques("#/destaques?q=diesel")).toBe("diesel");
     expect(lerBuscaDestaques("#/destaques?q=%20diesel%20")).toBe("diesel");
     expect(lerBuscaDestaques("#/destaques?q=  flex  ")).toBe("flex");
-    expect(lerBuscaDestaques("#/destaques?tema=combustivel&q=diesel")).toBe(
+    expect(lerBuscaDestaques("#/destaques?tema=combustiveis&q=diesel")).toBe(
       "diesel",
     );
-    expect(lerBuscaDestaques("#/destaques?q=diesel&tema=combustivel")).toBe(
+    expect(lerBuscaDestaques("#/destaques?q=diesel&tema=combustiveis")).toBe(
       "diesel",
     );
-    expect(lerBuscaDestaques("#/destaques?uf=pr&tema=combustivel&q=gnv")).toBe(
+    expect(lerBuscaDestaques("#/destaques?uf=pr&tema=combustiveis&q=gnv")).toBe(
       "gnv",
     );
     expect(lerBuscaDestaques("#/brasil?q=diesel")).toBe("");
@@ -455,14 +455,14 @@ describe("busca textual na URL (#/destaques ?q=)", () => {
       "#/destaques?q=diesel",
     );
     expect(
-      hashDestaques(FILTRO_DESTAQUES_PADRAO, "combustivel", "diesel"),
-    ).toBe("#/destaques?tema=combustivel&q=diesel");
+      hashDestaques(FILTRO_DESTAQUES_PADRAO, "combustiveis", "diesel"),
+    ).toBe("#/destaques?tema=combustiveis&q=diesel");
     expect(hashDestaques({ regiao: null, uf: "PR" }, "todos", "flex")).toBe(
       "#/destaques?uf=pr&q=flex",
     );
     expect(
-      hashDestaques({ regiao: "sul", uf: null }, "tipos-veiculo", "moto"),
-    ).toBe("#/destaques?regiao=sul&tema=tipos-veiculo&q=moto");
+      hashDestaques({ regiao: "sul", uf: null }, "frota-tipos", "moto"),
+    ).toBe("#/destaques?regiao=sul&tema=frota-tipos&q=moto");
     expect(hashDestaques(FILTRO_DESTAQUES_PADRAO, "todos", "a b")).toBe(
       "#/destaques?q=a%20b",
     );
@@ -470,7 +470,7 @@ describe("busca textual na URL (#/destaques ?q=)", () => {
 
   it("ida e volta: lerBusca + lerTema + lerFiltro com hashDestaques", () => {
     for (const q of ["", "diesel", "frota alta"] as const) {
-      for (const tema of ["todos", "combustivel"] as const) {
+      for (const tema of ["todos", "combustiveis"] as const) {
         for (const f of [
           FILTRO_DESTAQUES_PADRAO,
           { regiao: "nordeste", uf: null },
@@ -488,48 +488,48 @@ describe("busca textual na URL (#/destaques ?q=)", () => {
   it("chips de tema e região preservam ?q=", () => {
     const temas = atalhosTemaDestaques(
       { regiao: null, uf: "PR" },
-      "combustivel",
+      "combustiveis",
       "diesel",
     );
-    expect(temas.find((c) => c.id === "combustivel")!.href).toBe(
-      "#/destaques?uf=pr&tema=combustivel&q=diesel",
+    expect(temas.find((c) => c.id === "combustiveis")!.href).toBe(
+      "#/destaques?uf=pr&tema=combustiveis&q=diesel",
     );
     expect(temas.find((c) => c.id === "todos")!.href).toBe(
       "#/destaques?uf=pr&q=diesel",
     );
-    expect(temas.find((c) => c.id === "marcas-modelos")!.href).toBe(
-      "#/destaques?uf=pr&tema=marcas-modelos&q=diesel",
+    expect(temas.find((c) => c.id === "frota-tipos")!.href).toBe(
+      "#/destaques?uf=pr&tema=frota-tipos&q=diesel",
     );
     const regioes = atalhosRegiaoDestaques(
       FILTRO_DESTAQUES_PADRAO,
-      "combustivel",
+      "combustiveis",
       "diesel",
     );
-    expect(regioes[0]!.href).toBe("#/destaques?tema=combustivel&q=diesel");
+    expect(regioes[0]!.href).toBe("#/destaques?tema=combustiveis&q=diesel");
     expect(regioes.find((c) => c.id === "sul")!.href).toBe(
-      "#/destaques?regiao=sul&tema=combustivel&q=diesel",
+      "#/destaques?regiao=sul&tema=combustiveis&q=diesel",
     );
   });
 
   it("carregamento inicial: ?q= filtra os cartões do tema", () => {
     const d = montarDestaques(dados, extras);
-    const q = lerBuscaDestaques("#/destaques?tema=combustivel&q=diesel");
-    const tema = lerTemaDestaques("#/destaques?tema=combustivel&q=diesel");
+    const q = lerBuscaDestaques("#/destaques?tema=combustiveis&q=diesel");
+    const tema = lerTemaDestaques("#/destaques?tema=combustiveis&q=diesel");
     expect(q).toBe("diesel");
-    expect(tema).toBe("combustivel");
+    expect(tema).toBe("combustiveis");
     const ids = filtrarCartoesPorBusca(tema, q, d);
     expect(ids).toContain("diesel");
-    expect(ids.every((id) => cartaoPertenceAoTema(id, "combustivel"))).toBe(
+    expect(ids.every((id) => cartaoPertenceAoTema(id, "combustiveis"))).toBe(
       true,
     );
     // Sem ?q=, o tema inteiro aparece.
     expect(
       filtrarCartoesPorBusca(
         tema,
-        lerBuscaDestaques("#/destaques?tema=combustivel"),
+        lerBuscaDestaques("#/destaques?tema=combustiveis"),
         d,
       ),
-    ).toEqual(filtrarCartoesPorTema("combustivel").map((c) => c.id));
+    ).toEqual(filtrarCartoesPorTema("combustiveis").map((c) => c.id));
   });
 
   it("sincronizarUrlDestaques usa replaceState e não reescreve se igual", () => {
@@ -539,26 +539,26 @@ describe("busca textual na URL (#/destaques ?q=)", () => {
     };
     const hash = sincronizarUrlDestaques(
       FILTRO_DESTAQUES_PADRAO,
-      "combustivel",
+      "combustiveis",
       "diesel",
       { hashAtual: "#/destaques", replaceState },
     );
-    expect(hash).toBe("#/destaques?tema=combustivel&q=diesel");
-    expect(calls).toEqual(["#/destaques?tema=combustivel&q=diesel"]);
+    expect(hash).toBe("#/destaques?tema=combustiveis&q=diesel");
+    expect(calls).toEqual(["#/destaques?tema=combustiveis&q=diesel"]);
 
     calls.length = 0;
-    sincronizarUrlDestaques(FILTRO_DESTAQUES_PADRAO, "combustivel", "diesel", {
-      hashAtual: "#/destaques?tema=combustivel&q=diesel",
+    sincronizarUrlDestaques(FILTRO_DESTAQUES_PADRAO, "combustiveis", "diesel", {
+      hashAtual: "#/destaques?tema=combustiveis&q=diesel",
       replaceState,
     });
     expect(calls).toEqual([]);
 
     // Limpar busca remove ?q= via replaceState (sem pushState).
-    sincronizarUrlDestaques(FILTRO_DESTAQUES_PADRAO, "combustivel", "", {
-      hashAtual: "#/destaques?tema=combustivel&q=diesel",
+    sincronizarUrlDestaques(FILTRO_DESTAQUES_PADRAO, "combustiveis", "", {
+      hashAtual: "#/destaques?tema=combustiveis&q=diesel",
       replaceState,
     });
-    expect(calls).toEqual(["#/destaques?tema=combustivel"]);
+    expect(calls).toEqual(["#/destaques?tema=combustiveis"]);
   });
 });
 
@@ -599,19 +599,21 @@ describe("catálogo de cartões e filtros por tema", () => {
     expect(soma).toBe(CARTOES_DESTAQUES.length);
   });
 
-  it("cobre frota, tipos, combustível, perfil e marcas sem lacunas", () => {
+  it("cobre frota/tipos, cores, combustíveis, anos/potência, espécie/restrições e exclusivos sem lacunas", () => {
     const porTema = contagemCartoesPorTema();
-    expect(porTema["frota-motorizacao"]).toBe(5); // maior/menor frota, menos/mil, maior/menor crescimento
-    expect(porTema["tipos-veiculo"]).toBe(10); // 5 tipos × (por-mil + pct)
-    expect(porTema.combustivel).toBe(27); // elétricos, diesel, gnv, flex, etanol, gasolina, gasolina/elétrico, híbrido flex, híbrido plug-in, flex + GNV, gasolina + GNV, híbridos, híbridos diesel/elétrico, álcool + GNV, elétrico (fonte externa), elétrico (fonte interna), gasolina / gás natural, gás metano, álcool / gás natural, diesel + GNV, gasogênio, GNL, diesel / gás natural, célula de combustível, etanol / elétrico, híbrido + GNV, predominante
-    expect(porTema["perfil-restricoes"]).toBe(51); // potência, coleção, carga, misto, tração, especial, alienação, judicial, roubo/furto, sem restrição, benefício tributário, arrendamento, restrição administrativa, reserva de domínio, brancos, pretos, prata, vermelhos, cinza, azul, verde, amarelo, marrom, laranja, bege, dourada, roxa, rosa, grena, fantasia, pesados, cor, penhor, corrida, passageiro, baixa de alienação judicial, 151 a 200 cv, 126 a 150 cv, 101 a 125 cv, 76 a 100 cv, 51 a 75 cv, 21 a 50 cv, acima de 500 cv, 301 a 500 cv, 201 a 300 cv
-    expect(porTema["marcas-modelos"]).toBe(12);
+    expect(porTema["frota-tipos"]).toBe(19); // frota, tipos, marcas/modelos líderes/importados/espalhados
+    expect(porTema.cores).toBe(17); // 16 cores + predominante
+    expect(porTema.combustiveis).toBe(27); // combustíveis + predominante
+    expect(porTema["anos-potencia"]).toBe(17); // crescimento×2, potência×11, idade marcas/modelos×4
+    expect(porTema["especie-restricoes"]).toBe(23); // espécie, restrições, eixos/pesados
+    expect(porTema.exclusivos).toBe(2); // carros e motos — sempre separados
     expect(
-      porTema["frota-motorizacao"] +
-        porTema["tipos-veiculo"] +
-        porTema.combustivel +
-        porTema["perfil-restricoes"] +
-        porTema["marcas-modelos"],
+      porTema["frota-tipos"] +
+        porTema.cores +
+        porTema.combustiveis +
+        porTema["anos-potencia"] +
+        porTema["especie-restricoes"] +
+        porTema.exclusivos,
     ).toBe(porTema.todos);
 
     const ids = new Set(CARTOES_DESTAQUES.map((c) => c.id));
@@ -705,12 +707,14 @@ describe("catálogo de cartões e filtros por tema", () => {
   it("secaoTemCartoesNoTema reflete o filtro", () => {
     expect(secaoTemCartoesNoTema("municipios", "todos")).toBe(true);
     expect(secaoTemCartoesNoTema("marcas", "todos")).toBe(true);
-    expect(secaoTemCartoesNoTema("municipios", "tipos-veiculo")).toBe(true);
-    expect(secaoTemCartoesNoTema("marcas", "tipos-veiculo")).toBe(false);
-    expect(secaoTemCartoesNoTema("evolucao", "combustivel")).toBe(true);
-    expect(secaoTemCartoesNoTema("municipios", "combustivel")).toBe(false);
-    expect(secaoTemCartoesNoTema("evolucao", "frota-motorizacao")).toBe(true);
-    expect(secaoTemCartoesNoTema("municipios", "frota-motorizacao")).toBe(true);
+    expect(secaoTemCartoesNoTema("municipios", "frota-tipos")).toBe(true);
+    expect(secaoTemCartoesNoTema("marcas", "frota-tipos")).toBe(true);
+    expect(secaoTemCartoesNoTema("evolucao", "combustiveis")).toBe(true);
+    expect(secaoTemCartoesNoTema("municipios", "combustiveis")).toBe(false);
+    expect(secaoTemCartoesNoTema("evolucao", "cores")).toBe(true);
+    expect(secaoTemCartoesNoTema("municipios", "cores")).toBe(false);
+    expect(secaoTemCartoesNoTema("marcas", "exclusivos")).toBe(true);
+    expect(secaoTemCartoesNoTema("evolucao", "cores")).toBe(true);
   });
 
   it("atalhosTemaDestaques: Todos ativo por padrão, contagens e hrefs", () => {
@@ -729,11 +733,11 @@ describe("catálogo de cartões e filtros por tema", () => {
     }
     const comb = atalhosTemaDestaques(
       { regiao: null, uf: "PR" },
-      "combustivel",
+      "combustiveis",
     );
-    expect(comb.find((c) => c.id === "combustivel")!.ativo).toBe(true);
-    expect(comb.find((c) => c.id === "combustivel")!.href).toBe(
-      "#/destaques?uf=pr&tema=combustivel",
+    expect(comb.find((c) => c.id === "combustiveis")!.ativo).toBe(true);
+    expect(comb.find((c) => c.id === "combustiveis")!.href).toBe(
+      "#/destaques?uf=pr&tema=combustiveis",
     );
     expect(comb.find((c) => c.id === "todos")!.href).toBe("#/destaques?uf=pr");
   });
@@ -741,11 +745,11 @@ describe("catálogo de cartões e filtros por tema", () => {
   it("atalhos de região preservam o tema ativo", () => {
     const chips = atalhosRegiaoDestaques(
       FILTRO_DESTAQUES_PADRAO,
-      "combustivel",
+      "combustiveis",
     );
-    expect(chips[0]!.href).toBe("#/destaques?tema=combustivel");
+    expect(chips[0]!.href).toBe("#/destaques?tema=combustiveis");
     expect(chips.find((c) => c.id === "sul")!.href).toBe(
-      "#/destaques?regiao=sul&tema=combustivel",
+      "#/destaques?regiao=sul&tema=combustiveis",
     );
   });
 });
@@ -885,9 +889,9 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
   });
 
   it("busca pelo rótulo do tema", () => {
-    const ids = filtrarCartoesPorBusca("todos", "combustivel", d);
+    const ids = filtrarCartoesPorBusca("todos", "combustiveis", d);
     expect(ids.length).toBeGreaterThan(0);
-    expect(ids.every((id) => cartaoPertenceAoTema(id, "combustivel"))).toBe(
+    expect(ids.every((id) => cartaoPertenceAoTema(id, "combustiveis"))).toBe(
       true,
     );
     expect(ids).toContain("eletricos");
@@ -936,7 +940,7 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
   });
 
   it("combina com ?tema= (só cartões do tema ativo)", () => {
-    const noTema = filtrarCartoesPorBusca("combustivel", "eletrico", d);
+    const noTema = filtrarCartoesPorBusca("combustiveis", "eletrico", d);
     // "eletrico" também casa com os sinônimos "gasolina eletrico",
     // "flex eletrico" / "etanol eletrico" e "diesel eletrico" dos cartões híbridos,
     // e com os títulos dos cartões elétrico (fonte externa) e elétrico (fonte
@@ -950,11 +954,11 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
       "eletrico-fonte-interna",
       "etanol-eletrico",
     ]);
-    const frota = filtrarCartoesPorBusca("frota-motorizacao", "eletrico", d);
+    const frota = filtrarCartoesPorBusca("frota-tipos", "eletrico", d);
     expect(frota).toEqual([]);
-    const todosComb = filtrarCartoesPorBusca("combustivel", "", d);
+    const todosComb = filtrarCartoesPorBusca("combustiveis", "", d);
     expect(todosComb).toEqual(
-      filtrarCartoesPorTema("combustivel").map((c) => c.id),
+      filtrarCartoesPorTema("combustiveis").map((c) => c.id),
     );
   });
 
@@ -965,11 +969,11 @@ describe("busca instantânea dos cartões (#/destaques)", () => {
       "Nenhum destaque corresponde a este filtro",
     );
     // Limpar = consulta vazia devolve o tema inteiro.
-    expect(filtrarCartoesPorBusca("tipos-veiculo", "", d)).toEqual(
-      filtrarCartoesPorTema("tipos-veiculo").map((c) => c.id),
+    expect(filtrarCartoesPorBusca("frota-tipos", "", d)).toEqual(
+      filtrarCartoesPorTema("frota-tipos").map((c) => c.id),
     );
-    expect(filtrarCartoesPorBusca("tipos-veiculo", "   ", d)).toEqual(
-      filtrarCartoesPorTema("tipos-veiculo").map((c) => c.id),
+    expect(filtrarCartoesPorBusca("frota-tipos", "   ", d)).toEqual(
+      filtrarCartoesPorTema("frota-tipos").map((c) => c.id),
     );
   });
 
@@ -2671,14 +2675,14 @@ describe("crescimento e elétricos", () => {
     expect(d.menorCrescimento).toEqual([]);
   });
 
-  it("menor-crescimento pertence a frota-motorizacao e responde a ?tema=", () => {
-    expect(cartaoPertenceAoTema("menor-crescimento", "frota-motorizacao")).toBe(
+  it("menor-crescimento pertence a anos-potencia e responde a ?tema=", () => {
+    expect(cartaoPertenceAoTema("menor-crescimento", "anos-potencia")).toBe(
       true,
     );
-    expect(cartaoPertenceAoTema("menor-crescimento", "combustivel")).toBe(
+    expect(cartaoPertenceAoTema("menor-crescimento", "combustiveis")).toBe(
       false,
     );
-    const ids = filtrarCartoesPorTema("frota-motorizacao").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("anos-potencia").map((c) => c.id);
     expect(ids).toContain("crescimento");
     expect(ids).toContain("menor-crescimento");
   });
@@ -3024,11 +3028,13 @@ describe("cartão híbridos gasolina/elétrico (%)", () => {
   });
 
   it("cartão gasolina/elétrico entra em combustivel depois de gasolina e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("gasolina-eletrico", "combustivel")).toBe(true);
-    expect(cartaoPertenceAoTema("gasolina-eletrico", "perfil-restricoes")).toBe(
-      false,
+    expect(cartaoPertenceAoTema("gasolina-eletrico", "combustiveis")).toBe(
+      true,
     );
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(
+      cartaoPertenceAoTema("gasolina-eletrico", "especie-restricoes"),
+    ).toBe(false);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("gasolina-eletrico")).toBe(ids.indexOf("gasolina") + 1);
 
     const d = montarDestaques(dados, extras);
@@ -3044,13 +3050,13 @@ describe("cartão híbridos gasolina/elétrico (%)", () => {
       "hev",
       "eletrificado",
       "eletrificados",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "gasolina-eletrico",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "gasolina-eletrico",
       );
     }
@@ -3202,12 +3208,12 @@ describe("cartão híbridos flex (%)", () => {
 
   it("cartão híbrido flex entra em combustivel depois de gasolina-eletrico e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("gasolina-alcool-eletrico", "combustivel"),
+      cartaoPertenceAoTema("gasolina-alcool-eletrico", "combustiveis"),
     ).toBe(true);
     expect(
-      cartaoPertenceAoTema("gasolina-alcool-eletrico", "perfil-restricoes"),
+      cartaoPertenceAoTema("gasolina-alcool-eletrico", "especie-restricoes"),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("gasolina-alcool-eletrico")).toBe(
       ids.indexOf("gasolina-eletrico") + 1,
     );
@@ -3226,13 +3232,13 @@ describe("cartão híbridos flex (%)", () => {
       "híbrido",
       "etanol eletrico",
       "etanol elétrico",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "gasolina-alcool-eletrico",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "gasolina-alcool-eletrico",
       );
     }
@@ -3381,11 +3387,11 @@ describe("cartão híbridos plug-in (%)", () => {
   });
 
   it("cartão híbrido plug-in entra em combustivel depois de gasolina-alcool-eletrico e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("hibrido-plug-in", "combustivel")).toBe(true);
-    expect(cartaoPertenceAoTema("hibrido-plug-in", "perfil-restricoes")).toBe(
+    expect(cartaoPertenceAoTema("hibrido-plug-in", "combustiveis")).toBe(true);
+    expect(cartaoPertenceAoTema("hibrido-plug-in", "especie-restricoes")).toBe(
       false,
     );
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("hibrido-plug-in")).toBe(
       ids.indexOf("gasolina-alcool-eletrico") + 1,
     );
@@ -3407,13 +3413,13 @@ describe("cartão híbridos plug-in (%)", () => {
       "eletrificados",
       "recarregavel",
       "recarregável",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "hibrido-plug-in",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "hibrido-plug-in",
       );
     }
@@ -3559,12 +3565,12 @@ describe("cartão flex + GNV (%)", () => {
 
   it("cartão flex + GNV entra em combustivel depois de hibrido-plug-in e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("gasolina-alcool-gas-natural", "combustivel"),
+      cartaoPertenceAoTema("gasolina-alcool-gas-natural", "combustiveis"),
     ).toBe(true);
     expect(
-      cartaoPertenceAoTema("gasolina-alcool-gas-natural", "perfil-restricoes"),
+      cartaoPertenceAoTema("gasolina-alcool-gas-natural", "especie-restricoes"),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("gasolina-alcool-gas-natural")).toBe(
       ids.indexOf("hibrido-plug-in") + 1,
     );
@@ -3581,13 +3587,13 @@ describe("cartão flex + GNV (%)", () => {
       "gnv flex",
       "gas natural flex",
       "gás natural flex",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "gasolina-alcool-gas-natural",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "gasolina-alcool-gas-natural",
       );
     }
@@ -3737,15 +3743,15 @@ describe("cartão gasolina + GNV (%)", () => {
 
   it("cartão gasolina + GNV entra em combustivel depois de gasolina-alcool-gas-natural e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("gasolina-gas-natural-veicular", "combustivel"),
+      cartaoPertenceAoTema("gasolina-gas-natural-veicular", "combustiveis"),
     ).toBe(true);
     expect(
       cartaoPertenceAoTema(
         "gasolina-gas-natural-veicular",
-        "perfil-restricoes",
+        "especie-restricoes",
       ),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("gasolina-gas-natural-veicular")).toBe(
       ids.indexOf("gasolina-alcool-gas-natural") + 1,
     );
@@ -3762,13 +3768,13 @@ describe("cartão gasolina + GNV (%)", () => {
       "gasolina gás natural veicular",
       "bicombustivel gnv",
       "bicombustível gnv",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "gasolina-gas-natural-veicular",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "gasolina-gas-natural-veicular",
       );
     }
@@ -3915,9 +3921,9 @@ describe("cartão híbridos (%)", () => {
   });
 
   it("cartão híbridos entra em combustivel depois de gasolina-gas-natural-veicular e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("hibrido", "combustivel")).toBe(true);
-    expect(cartaoPertenceAoTema("hibrido", "perfil-restricoes")).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(cartaoPertenceAoTema("hibrido", "combustiveis")).toBe(true);
+    expect(cartaoPertenceAoTema("hibrido", "especie-restricoes")).toBe(false);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("hibrido")).toBe(
       ids.indexOf("gasolina-gas-natural-veicular") + 1,
     );
@@ -3932,11 +3938,11 @@ describe("cartão híbridos (%)", () => {
       "híbrido puro",
       "categoria hibrido",
       "categoria híbrido",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("hibrido");
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain("hibrido");
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain("hibrido");
     }
     expect(BUSCA_CARTAO_DESTAQUE.hibrido.titulo).toBe(
       "Mais veículos híbridos (%)",
@@ -4077,11 +4083,11 @@ describe("cartão híbridos diesel/elétrico (%)", () => {
   });
 
   it("cartão híbridos diesel/elétrico entra em combustivel depois de hibrido e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("diesel-eletrico", "combustivel")).toBe(true);
-    expect(cartaoPertenceAoTema("diesel-eletrico", "perfil-restricoes")).toBe(
+    expect(cartaoPertenceAoTema("diesel-eletrico", "combustiveis")).toBe(true);
+    expect(cartaoPertenceAoTema("diesel-eletrico", "especie-restricoes")).toBe(
       false,
     );
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("diesel-eletrico")).toBe(ids.indexOf("hibrido") + 1);
 
     const d = montarDestaques(dados, extras);
@@ -4096,13 +4102,13 @@ describe("cartão híbridos diesel/elétrico (%)", () => {
       "ônibus híbrido",
       "caminhao hibrido",
       "caminhão híbrido",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "diesel-eletrico",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "diesel-eletrico",
       );
     }
@@ -4250,12 +4256,12 @@ describe("cartão álcool + GNV (%)", () => {
 
   it("cartão álcool + GNV entra em combustivel depois de diesel-eletrico e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("alcool-gas-natural-veicular", "combustivel"),
+      cartaoPertenceAoTema("alcool-gas-natural-veicular", "combustiveis"),
     ).toBe(true);
     expect(
-      cartaoPertenceAoTema("alcool-gas-natural-veicular", "perfil-restricoes"),
+      cartaoPertenceAoTema("alcool-gas-natural-veicular", "especie-restricoes"),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("alcool-gas-natural-veicular")).toBe(
       ids.indexOf("diesel-eletrico") + 1,
     );
@@ -4275,13 +4281,13 @@ describe("cartão álcool + GNV (%)", () => {
       "gnv etanol",
       "alcool gas natural",
       "álcool gás natural",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "alcool-gas-natural-veicular",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "alcool-gas-natural-veicular",
       );
     }
@@ -4444,13 +4450,13 @@ describe("cartão elétrico (fonte externa) (%)", () => {
   });
 
   it("cartão elétrico (fonte externa) entra em combustivel depois de alcool-gas-natural-veicular e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("eletrico-fonte-externa", "combustivel")).toBe(
+    expect(cartaoPertenceAoTema("eletrico-fonte-externa", "combustiveis")).toBe(
       true,
     );
     expect(
-      cartaoPertenceAoTema("eletrico-fonte-externa", "perfil-restricoes"),
+      cartaoPertenceAoTema("eletrico-fonte-externa", "especie-restricoes"),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("eletrico-fonte-externa")).toBe(
       ids.indexOf("alcool-gas-natural-veicular") + 1,
     );
@@ -4467,13 +4473,13 @@ describe("cartão elétrico (fonte externa) (%)", () => {
       "eletrico puro",
       "elétrico puro",
       "bev",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "eletrico-fonte-externa",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "eletrico-fonte-externa",
       );
     }
@@ -4663,13 +4669,13 @@ describe("cartão elétrico (fonte interna) (%)", () => {
   });
 
   it("cartão elétrico (fonte interna) entra em combustivel depois de eletrico-fonte-externa e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("eletrico-fonte-interna", "combustivel")).toBe(
+    expect(cartaoPertenceAoTema("eletrico-fonte-interna", "combustiveis")).toBe(
       true,
     );
     expect(
-      cartaoPertenceAoTema("eletrico-fonte-interna", "perfil-restricoes"),
+      cartaoPertenceAoTema("eletrico-fonte-interna", "especie-restricoes"),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("eletrico-fonte-interna")).toBe(
       ids.indexOf("eletrico-fonte-externa") + 1,
     );
@@ -4682,13 +4688,13 @@ describe("cartão elétrico (fonte interna) (%)", () => {
       "eletricos fonte interna",
       "elétricos fonte interna",
       "bateria interna",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "eletrico-fonte-interna",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "eletrico-fonte-interna",
       );
     }
@@ -4886,15 +4892,15 @@ describe("cartão gasolina / gás natural (%)", () => {
 
   it("cartão gasolina / gás natural entra em combustivel depois de eletrico-fonte-interna e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("gasol-gas-natural-combustivel", "combustivel"),
+      cartaoPertenceAoTema("gasol-gas-natural-combustivel", "combustiveis"),
     ).toBe(true);
     expect(
       cartaoPertenceAoTema(
         "gasol-gas-natural-combustivel",
-        "perfil-restricoes",
+        "especie-restricoes",
       ),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("gasol-gas-natural-combustivel")).toBe(
       ids.indexOf("eletrico-fonte-interna") + 1,
     );
@@ -4910,13 +4916,13 @@ describe("cartão gasolina / gás natural (%)", () => {
       "gasolina gás natural combustível",
       "gas natural gasolina",
       "gás natural gasolina",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "gasol-gas-natural-combustivel",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "gasol-gas-natural-combustivel",
       );
     }
@@ -5114,9 +5120,11 @@ describe("cartão gás metano (%)", () => {
   });
 
   it("cartão gás metano entra em combustivel depois de gasol-gas-natural-combustivel e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("gas-metano", "combustivel")).toBe(true);
-    expect(cartaoPertenceAoTema("gas-metano", "perfil-restricoes")).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(cartaoPertenceAoTema("gas-metano", "combustiveis")).toBe(true);
+    expect(cartaoPertenceAoTema("gas-metano", "especie-restricoes")).toBe(
+      false,
+    );
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("gas-metano")).toBe(
       ids.indexOf("gasol-gas-natural-combustivel") + 1,
     );
@@ -5127,11 +5135,11 @@ describe("cartão gás metano (%)", () => {
       "gás metano",
       "metano",
       "biometano",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("gas-metano");
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "gas-metano",
       );
     }
@@ -5311,15 +5319,15 @@ describe("cartão álcool / gás natural (%)", () => {
 
   it("cartão álcool / gás natural entra em combustivel depois de gas-metano e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("alcool-gas-natural-combustivel", "combustivel"),
+      cartaoPertenceAoTema("alcool-gas-natural-combustivel", "combustiveis"),
     ).toBe(true);
     expect(
       cartaoPertenceAoTema(
         "alcool-gas-natural-combustivel",
-        "perfil-restricoes",
+        "especie-restricoes",
       ),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("alcool-gas-natural-combustivel")).toBe(
       ids.indexOf("gas-metano") + 1,
     );
@@ -5336,13 +5344,13 @@ describe("cartão álcool / gás natural (%)", () => {
       "álcool gás natural combustível",
       "gas natural alcool",
       "gás natural álcool",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "alcool-gas-natural-combustivel",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "alcool-gas-natural-combustivel",
       );
     }
@@ -5537,12 +5545,12 @@ describe("cartão diesel + GNV (%)", () => {
 
   it("cartão diesel + GNV entra em combustivel depois de alcool-gas-natural-combustivel e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("diesel-gas-natural-veicular", "combustivel"),
+      cartaoPertenceAoTema("diesel-gas-natural-veicular", "combustiveis"),
     ).toBe(true);
     expect(
-      cartaoPertenceAoTema("diesel-gas-natural-veicular", "perfil-restricoes"),
+      cartaoPertenceAoTema("diesel-gas-natural-veicular", "especie-restricoes"),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("diesel-gas-natural-veicular")).toBe(
       ids.indexOf("alcool-gas-natural-combustivel") + 1,
     );
@@ -5555,13 +5563,13 @@ describe("cartão diesel + GNV (%)", () => {
       "gnv diesel",
       "diesel gas natural veicular",
       "diesel gás natural veicular",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "diesel-gas-natural-veicular",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "diesel-gas-natural-veicular",
       );
     }
@@ -5741,9 +5749,9 @@ describe("cartão gasogênio (%)", () => {
   });
 
   it("cartão gasogênio entra em combustivel depois de diesel-gas-natural-veicular e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("gasogenio", "combustivel")).toBe(true);
-    expect(cartaoPertenceAoTema("gasogenio", "perfil-restricoes")).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    expect(cartaoPertenceAoTema("gasogenio", "combustiveis")).toBe(true);
+    expect(cartaoPertenceAoTema("gasogenio", "especie-restricoes")).toBe(false);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("gasogenio")).toBe(
       ids.indexOf("diesel-gas-natural-veicular") + 1,
     );
@@ -5754,11 +5762,11 @@ describe("cartão gasogênio (%)", () => {
       "gasogênio",
       "gas de madeira",
       "gás de madeira",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("gasogenio");
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "gasogenio",
       );
     }
@@ -5921,13 +5929,13 @@ describe("cartão GNL (%)", () => {
   });
 
   it("cartão GNL entra em combustivel depois de gasogenio e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("gas-natural-liquefeito", "combustivel")).toBe(
+    expect(cartaoPertenceAoTema("gas-natural-liquefeito", "combustiveis")).toBe(
       true,
     );
     expect(
-      cartaoPertenceAoTema("gas-natural-liquefeito", "perfil-restricoes"),
+      cartaoPertenceAoTema("gas-natural-liquefeito", "especie-restricoes"),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("gas-natural-liquefeito")).toBe(
       ids.indexOf("gasogenio") + 1,
     );
@@ -5939,13 +5947,13 @@ describe("cartão GNL (%)", () => {
       "gás natural liquefeito",
       "liquefeito",
       "lng",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "gas-natural-liquefeito",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "gas-natural-liquefeito",
       );
     }
@@ -6122,15 +6130,15 @@ describe("cartão diesel / gás natural (%)", () => {
 
   it("cartão diesel / gás natural entra em combustivel depois de gas-natural-liquefeito e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("diesel-gas-natural-combustivel", "combustivel"),
+      cartaoPertenceAoTema("diesel-gas-natural-combustivel", "combustiveis"),
     ).toBe(true);
     expect(
       cartaoPertenceAoTema(
         "diesel-gas-natural-combustivel",
-        "perfil-restricoes",
+        "especie-restricoes",
       ),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("diesel-gas-natural-combustivel")).toBe(
       ids.indexOf("gas-natural-liquefeito") + 1,
     );
@@ -6145,13 +6153,13 @@ describe("cartão diesel / gás natural (%)", () => {
       "diesel gás natural combustível",
       "gas natural diesel",
       "gás natural diesel",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "diesel-gas-natural-combustivel",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "diesel-gas-natural-combustivel",
       );
     }
@@ -6355,13 +6363,13 @@ describe("cartão célula de combustível (%)", () => {
   });
 
   it("cartão célula de combustível entra em combustivel depois de diesel-gas-natural-combustivel e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("celula-combustivel", "combustivel")).toBe(
+    expect(cartaoPertenceAoTema("celula-combustivel", "combustiveis")).toBe(
       true,
     );
     expect(
-      cartaoPertenceAoTema("celula-combustivel", "perfil-restricoes"),
+      cartaoPertenceAoTema("celula-combustivel", "especie-restricoes"),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("celula-combustivel")).toBe(
       ids.indexOf("diesel-gas-natural-combustivel") + 1,
     );
@@ -6376,13 +6384,13 @@ describe("cartão célula de combustível (%)", () => {
       "hidrogenio",
       "hidrogênio",
       "fuel cell",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "celula-combustivel",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "celula-combustivel",
       );
     }
@@ -6577,11 +6585,11 @@ describe("cartão etanol / elétrico (%)", () => {
   });
 
   it("cartão etanol / elétrico entra em combustivel depois de celula-combustivel e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("etanol-eletrico", "combustivel")).toBe(true);
-    expect(cartaoPertenceAoTema("etanol-eletrico", "perfil-restricoes")).toBe(
+    expect(cartaoPertenceAoTema("etanol-eletrico", "combustiveis")).toBe(true);
+    expect(cartaoPertenceAoTema("etanol-eletrico", "especie-restricoes")).toBe(
       false,
     );
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("etanol-eletrico")).toBe(
       ids.indexOf("celula-combustivel") + 1,
     );
@@ -6597,13 +6605,13 @@ describe("cartão etanol / elétrico (%)", () => {
       "etanol elétrico híbrido",
       "eletrico etanol",
       "elétrico etanol",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "etanol-eletrico",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "etanol-eletrico",
       );
     }
@@ -6803,12 +6811,15 @@ describe("cartão híbrido + GNV (%)", () => {
 
   it("cartão híbrido + GNV entra em combustivel depois de etanol-eletrico e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("hibrido-gas-natural-veicular", "combustivel"),
+      cartaoPertenceAoTema("hibrido-gas-natural-veicular", "combustiveis"),
     ).toBe(true);
     expect(
-      cartaoPertenceAoTema("hibrido-gas-natural-veicular", "perfil-restricoes"),
+      cartaoPertenceAoTema(
+        "hibrido-gas-natural-veicular",
+        "especie-restricoes",
+      ),
     ).toBe(false);
-    const ids = filtrarCartoesPorTema("combustivel").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("combustiveis").map((c) => c.id);
     expect(ids.indexOf("hibrido-gas-natural-veicular")).toBe(
       ids.indexOf("etanol-eletrico") + 1,
     );
@@ -6827,13 +6838,13 @@ describe("cartão híbrido + GNV (%)", () => {
       "híbrido/gás natural veicular",
       "gnv hibrido",
       "gnv híbrido",
-      "combustivel",
+      "combustiveis",
       "combustível",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "hibrido-gas-natural-veicular",
       );
-      expect(filtrarCartoesPorBusca("combustivel", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("combustiveis", q, d)).toContain(
         "hibrido-gas-natural-veicular",
       );
     }
@@ -7117,14 +7128,14 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão acima de 500 cv entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(
-      cartaoPertenceAoTema("potencia-acima-500", "perfil-restricoes"),
-    ).toBe(true);
-    expect(cartaoPertenceAoTema("potencia-acima-500", "combustivel")).toBe(
+  it("cartão acima de 500 cv entra em anos-potencia e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("potencia-acima-500", "anos-potencia")).toBe(
+      true,
+    );
+    expect(cartaoPertenceAoTema("potencia-acima-500", "combustiveis")).toBe(
       false,
     );
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("anos-potencia").map((c) => c.id);
     expect(ids).toContain("potencia-acima-500");
     expect(ids.indexOf("potencia-acima-500")).toBe(
       ids.indexOf("alta-potencia") + 1,
@@ -7148,7 +7159,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "potencia-acima-500",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("anos-potencia", q, d)).toContain(
         "potencia-acima-500",
       );
     }
@@ -7212,12 +7223,14 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 301 a 500 cv entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("potencia-301-500", "perfil-restricoes")).toBe(
+  it("cartão 301 a 500 cv entra em anos-potencia e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("potencia-301-500", "anos-potencia")).toBe(
       true,
     );
-    expect(cartaoPertenceAoTema("potencia-301-500", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+    expect(cartaoPertenceAoTema("potencia-301-500", "combustiveis")).toBe(
+      false,
+    );
+    const ids = filtrarCartoesPorTema("anos-potencia").map((c) => c.id);
     expect(ids).toContain("potencia-301-500");
     expect(ids.indexOf("potencia-301-500")).toBe(
       ids.indexOf("potencia-acima-500") + 1,
@@ -7242,7 +7255,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "potencia-301-500",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("anos-potencia", q, d)).toContain(
         "potencia-301-500",
       );
     }
@@ -7306,12 +7319,14 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 201 a 300 cv entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("potencia-201-300", "perfil-restricoes")).toBe(
+  it("cartão 201 a 300 cv entra em anos-potencia e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("potencia-201-300", "anos-potencia")).toBe(
       true,
     );
-    expect(cartaoPertenceAoTema("potencia-201-300", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+    expect(cartaoPertenceAoTema("potencia-201-300", "combustiveis")).toBe(
+      false,
+    );
+    const ids = filtrarCartoesPorTema("anos-potencia").map((c) => c.id);
     expect(ids).toContain("potencia-201-300");
     expect(ids.indexOf("potencia-201-300")).toBe(
       ids.indexOf("potencia-301-500") + 1,
@@ -7335,7 +7350,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "potencia-201-300",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("anos-potencia", q, d)).toContain(
         "potencia-201-300",
       );
     }
@@ -7399,12 +7414,14 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 151 a 200 cv entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("potencia-151-200", "perfil-restricoes")).toBe(
+  it("cartão 151 a 200 cv entra em anos-potencia e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("potencia-151-200", "anos-potencia")).toBe(
       true,
     );
-    expect(cartaoPertenceAoTema("potencia-151-200", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+    expect(cartaoPertenceAoTema("potencia-151-200", "combustiveis")).toBe(
+      false,
+    );
+    const ids = filtrarCartoesPorTema("anos-potencia").map((c) => c.id);
     expect(ids).toContain("potencia-151-200");
     expect(ids.indexOf("potencia-151-200")).toBe(
       ids.indexOf("potencia-201-300") + 1,
@@ -7427,7 +7444,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "potencia-151-200",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("anos-potencia", q, d)).toContain(
         "potencia-151-200",
       );
     }
@@ -7488,12 +7505,14 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 126 a 150 cv entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("potencia-126-150", "perfil-restricoes")).toBe(
+  it("cartão 126 a 150 cv entra em anos-potencia e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("potencia-126-150", "anos-potencia")).toBe(
       true,
     );
-    expect(cartaoPertenceAoTema("potencia-126-150", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+    expect(cartaoPertenceAoTema("potencia-126-150", "combustiveis")).toBe(
+      false,
+    );
+    const ids = filtrarCartoesPorTema("anos-potencia").map((c) => c.id);
     expect(ids).toContain("potencia-126-150");
     expect(ids.indexOf("potencia-126-150")).toBe(
       ids.indexOf("potencia-151-200") + 1,
@@ -7516,7 +7535,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "potencia-126-150",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("anos-potencia", q, d)).toContain(
         "potencia-126-150",
       );
     }
@@ -7577,12 +7596,14 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 101 a 125 cv entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("potencia-101-125", "perfil-restricoes")).toBe(
+  it("cartão 101 a 125 cv entra em anos-potencia e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("potencia-101-125", "anos-potencia")).toBe(
       true,
     );
-    expect(cartaoPertenceAoTema("potencia-101-125", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+    expect(cartaoPertenceAoTema("potencia-101-125", "combustiveis")).toBe(
+      false,
+    );
+    const ids = filtrarCartoesPorTema("anos-potencia").map((c) => c.id);
     expect(ids).toContain("potencia-101-125");
     expect(ids.indexOf("potencia-101-125")).toBe(
       ids.indexOf("potencia-126-150") + 1,
@@ -7605,7 +7626,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "potencia-101-125",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("anos-potencia", q, d)).toContain(
         "potencia-101-125",
       );
     }
@@ -7666,12 +7687,10 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 76 a 100 cv entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("potencia-76-100", "perfil-restricoes")).toBe(
-      true,
-    );
-    expect(cartaoPertenceAoTema("potencia-76-100", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+  it("cartão 76 a 100 cv entra em anos-potencia e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("potencia-76-100", "anos-potencia")).toBe(true);
+    expect(cartaoPertenceAoTema("potencia-76-100", "combustiveis")).toBe(false);
+    const ids = filtrarCartoesPorTema("anos-potencia").map((c) => c.id);
     expect(ids).toContain("potencia-76-100");
     expect(ids.indexOf("potencia-76-100")).toBe(
       ids.indexOf("potencia-101-125") + 1,
@@ -7695,7 +7714,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "potencia-76-100",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("anos-potencia", q, d)).toContain(
         "potencia-76-100",
       );
     }
@@ -7756,12 +7775,10 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 51 a 75 cv entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("potencia-51-75", "perfil-restricoes")).toBe(
-      true,
-    );
-    expect(cartaoPertenceAoTema("potencia-51-75", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+  it("cartão 51 a 75 cv entra em anos-potencia e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("potencia-51-75", "anos-potencia")).toBe(true);
+    expect(cartaoPertenceAoTema("potencia-51-75", "combustiveis")).toBe(false);
+    const ids = filtrarCartoesPorTema("anos-potencia").map((c) => c.id);
     expect(ids).toContain("potencia-51-75");
     expect(ids.indexOf("potencia-51-75")).toBe(
       ids.indexOf("potencia-76-100") + 1,
@@ -7782,7 +7799,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       "subcompacto",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("potencia-51-75");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("anos-potencia", q, d)).toContain(
         "potencia-51-75",
       );
     }
@@ -7843,12 +7860,10 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 21 a 50 cv entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("potencia-21-50", "perfil-restricoes")).toBe(
-      true,
-    );
-    expect(cartaoPertenceAoTema("potencia-21-50", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+  it("cartão 21 a 50 cv entra em anos-potencia e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("potencia-21-50", "anos-potencia")).toBe(true);
+    expect(cartaoPertenceAoTema("potencia-21-50", "combustiveis")).toBe(false);
+    const ids = filtrarCartoesPorTema("anos-potencia").map((c) => c.id);
     expect(ids).toContain("potencia-21-50");
     expect(ids.indexOf("potencia-21-50")).toBe(
       ids.indexOf("potencia-51-75") + 1,
@@ -7870,7 +7885,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       "fusca",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("potencia-21-50");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("anos-potencia", q, d)).toContain(
         "potencia-21-50",
       );
     }
@@ -7931,12 +7946,10 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão até 20 cv entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("potencia-ate-20", "perfil-restricoes")).toBe(
-      true,
-    );
-    expect(cartaoPertenceAoTema("potencia-ate-20", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+  it("cartão até 20 cv entra em anos-potencia e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("potencia-ate-20", "anos-potencia")).toBe(true);
+    expect(cartaoPertenceAoTema("potencia-ate-20", "combustiveis")).toBe(false);
+    const ids = filtrarCartoesPorTema("anos-potencia").map((c) => c.id);
     expect(ids).toContain("potencia-ate-20");
     expect(ids.indexOf("potencia-ate-20")).toBe(
       ids.indexOf("potencia-21-50") + 1,
@@ -7960,7 +7973,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "potencia-ate-20",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("anos-potencia", q, d)).toContain(
         "potencia-ate-20",
       );
     }
@@ -8496,11 +8509,11 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     }
   });
 
-  it("cartão carga entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("carga", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("carga", "combustivel")).toBe(false);
+  it("cartão carga entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("carga", "especie-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("carga", "combustiveis")).toBe(false);
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("carga");
 
     const d = montarDestaques(dados, extras);
@@ -8512,7 +8525,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       "Mais veículos de carga",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("carga");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "carga",
       );
     }
@@ -8521,11 +8534,11 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     );
   });
 
-  it("cartão misto entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("misto", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("misto", "combustivel")).toBe(false);
+  it("cartão misto entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("misto", "especie-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("misto", "combustiveis")).toBe(false);
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("misto");
 
     const d = montarDestaques(dados, extras);
@@ -8539,18 +8552,18 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       "Mais veículos mistos",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("misto");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "misto",
       );
     }
     expect(BUSCA_CARTAO_DESTAQUE.misto.titulo).toBe("Mais veículos mistos (%)");
   });
 
-  it("cartão tração entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("tracao", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("tracao", "combustivel")).toBe(false);
+  it("cartão tração entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("tracao", "especie-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("tracao", "combustiveis")).toBe(false);
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("tracao");
 
     const d = montarDestaques(dados, extras);
@@ -8565,7 +8578,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       "Mais veículos de tração",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("tracao");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "tracao",
       );
     }
@@ -8574,11 +8587,11 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     );
   });
 
-  it("cartão especial entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("especial", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("especial", "combustivel")).toBe(false);
+  it("cartão especial entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("especial", "especie-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("especial", "combustiveis")).toBe(false);
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("especial");
 
     const d = montarDestaques(dados, extras);
@@ -8593,7 +8606,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       "Mais veículos especiais",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("especial");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "especial",
       );
     }
@@ -8602,11 +8615,11 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     );
   });
 
-  it("cartão corrida entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("corrida", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("corrida", "combustivel")).toBe(false);
+  it("cartão corrida entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("corrida", "especie-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("corrida", "combustiveis")).toBe(false);
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("corrida");
 
     const d = montarDestaques(dados, extras);
@@ -8620,7 +8633,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       "Mais veículos de corrida",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("corrida");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "corrida",
       );
     }
@@ -8629,11 +8642,11 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
     );
   });
 
-  it("cartão passageiro entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("passageiro", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("passageiro", "combustivel")).toBe(false);
+  it("cartão passageiro entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("passageiro", "especie-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("passageiro", "combustiveis")).toBe(false);
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("passageiro");
 
     const d = montarDestaques(dados, extras);
@@ -8647,7 +8660,7 @@ describe("alta potência (200+ cv), veículos de coleção, carga, misto, traç�
       "Mais veículos de passageiros",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("passageiro");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "passageiro",
       );
     }
@@ -8859,15 +8872,15 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão roubo/furto entra em perfil-restricoes e busca por sinônimos", () => {
+  it("cartão roubo/furto entra em especie-restricoes e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("restricao-roubo-furto", "perfil-restricoes"),
+      cartaoPertenceAoTema("restricao-roubo-furto", "especie-restricoes"),
     ).toBe(true);
-    expect(cartaoPertenceAoTema("restricao-roubo-furto", "combustivel")).toBe(
+    expect(cartaoPertenceAoTema("restricao-roubo-furto", "combustiveis")).toBe(
       false,
     );
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("restricao-roubo-furto");
 
     const d = montarDestaques(dados, extras);
@@ -8875,7 +8888,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "restricao-roubo-furto",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "restricao-roubo-furto",
       );
     }
@@ -8926,13 +8939,13 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão sem restrição entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("sem-restricao", "perfil-restricoes")).toBe(
+  it("cartão sem restrição entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("sem-restricao", "especie-restricoes")).toBe(
       true,
     );
-    expect(cartaoPertenceAoTema("sem-restricao", "combustivel")).toBe(false);
+    expect(cartaoPertenceAoTema("sem-restricao", "combustiveis")).toBe(false);
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("sem-restricao");
 
     const d = montarDestaques(dados, extras);
@@ -8944,7 +8957,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       "restricao",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("sem-restricao");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "sem-restricao",
       );
     }
@@ -8995,15 +9008,15 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão benefício tributário entra em perfil-restricoes e busca por sinônimos", () => {
+  it("cartão benefício tributário entra em especie-restricoes e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("beneficio-tributario", "perfil-restricoes"),
+      cartaoPertenceAoTema("beneficio-tributario", "especie-restricoes"),
     ).toBe(true);
-    expect(cartaoPertenceAoTema("beneficio-tributario", "combustivel")).toBe(
+    expect(cartaoPertenceAoTema("beneficio-tributario", "combustiveis")).toBe(
       false,
     );
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("beneficio-tributario");
 
     const d = montarDestaques(dados, extras);
@@ -9017,7 +9030,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "beneficio-tributario",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "beneficio-tributario",
       );
     }
@@ -9068,13 +9081,13 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão arrendamento entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("arrendamento", "perfil-restricoes")).toBe(
+  it("cartão arrendamento entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("arrendamento", "especie-restricoes")).toBe(
       true,
     );
-    expect(cartaoPertenceAoTema("arrendamento", "combustivel")).toBe(false);
+    expect(cartaoPertenceAoTema("arrendamento", "combustiveis")).toBe(false);
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("arrendamento");
 
     const d = montarDestaques(dados, extras);
@@ -9085,7 +9098,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       "restricao",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("arrendamento");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "arrendamento",
       );
     }
@@ -9136,15 +9149,15 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão restrição administrativa entra em perfil-restricoes e busca por sinônimos", () => {
+  it("cartão restrição administrativa entra em especie-restricoes e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("restricao-administrativa", "perfil-restricoes"),
+      cartaoPertenceAoTema("restricao-administrativa", "especie-restricoes"),
     ).toBe(true);
     expect(
-      cartaoPertenceAoTema("restricao-administrativa", "combustivel"),
+      cartaoPertenceAoTema("restricao-administrativa", "combustiveis"),
     ).toBe(false);
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("restricao-administrativa");
 
     const d = montarDestaques(dados, extras);
@@ -9158,7 +9171,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "restricao-administrativa",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "restricao-administrativa",
       );
     }
@@ -9209,15 +9222,15 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão reserva de domínio entra em perfil-restricoes e busca por sinônimos", () => {
+  it("cartão reserva de domínio entra em especie-restricoes e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("reserva-de-dominio", "perfil-restricoes"),
+      cartaoPertenceAoTema("reserva-de-dominio", "especie-restricoes"),
     ).toBe(true);
-    expect(cartaoPertenceAoTema("reserva-de-dominio", "combustivel")).toBe(
+    expect(cartaoPertenceAoTema("reserva-de-dominio", "combustiveis")).toBe(
       false,
     );
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("reserva-de-dominio");
 
     const d = montarDestaques(dados, extras);
@@ -9232,7 +9245,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "reserva-de-dominio",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "reserva-de-dominio",
       );
     }
@@ -9279,11 +9292,11 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão penhor entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("penhor", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("penhor", "combustivel")).toBe(false);
+  it("cartão penhor entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("penhor", "especie-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("penhor", "combustiveis")).toBe(false);
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("penhor");
 
     const d = montarDestaques(dados, extras);
@@ -9296,7 +9309,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       "credito",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("penhor");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "penhor",
       );
     }
@@ -9347,17 +9360,17 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
     expect(diretoSp?.valor).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão baixa de alienação judicial entra em perfil-restricoes e busca por sinônimos", () => {
+  it("cartão baixa de alienação judicial entra em especie-restricoes e busca por sinônimos", () => {
     expect(
-      cartaoPertenceAoTema("baixa-alienacao-judicial", "perfil-restricoes"),
+      cartaoPertenceAoTema("baixa-alienacao-judicial", "especie-restricoes"),
     ).toBe(true);
     expect(
-      cartaoPertenceAoTema("baixa-alienacao-judicial", "combustivel"),
+      cartaoPertenceAoTema("baixa-alienacao-judicial", "combustiveis"),
     ).toBe(false);
     expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
+      filtrarCartoesPorTema("especie-restricoes").map((c) => c.id),
     ).toContain("baixa-alienacao-judicial");
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+    const ids = filtrarCartoesPorTema("especie-restricoes").map((c) => c.id);
     expect(ids.indexOf("baixa-alienacao-judicial")).toBe(
       ids.indexOf("penhor") + 1,
     );
@@ -9378,7 +9391,7 @@ describe("alienação fiduciária, restrição judicial, roubo/furto, sem restri
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "baixa-alienacao-judicial",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "baixa-alienacao-judicial",
       );
     }
@@ -10340,10 +10353,10 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 2 eixos entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("eixos-2", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("eixos-2", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+  it("cartão 2 eixos entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("eixos-2", "especie-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("eixos-2", "combustiveis")).toBe(false);
+    const ids = filtrarCartoesPorTema("especie-restricoes").map((c) => c.id);
     expect(ids).toContain("eixos-2");
     expect(ids.indexOf("eixos-2")).toBe(ids.indexOf("pesados") + 1);
 
@@ -10360,7 +10373,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "caminhao toco",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("eixos-2");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "eixos-2",
       );
     }
@@ -10420,10 +10433,10 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 1 eixo entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("eixos-1", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("eixos-1", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+  it("cartão 1 eixo entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("eixos-1", "especie-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("eixos-1", "combustiveis")).toBe(false);
+    const ids = filtrarCartoesPorTema("especie-restricoes").map((c) => c.id);
     expect(ids).toContain("eixos-1");
     expect(ids.indexOf("eixos-1")).toBe(ids.indexOf("eixos-2") + 1);
 
@@ -10443,7 +10456,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "motocicleta",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("eixos-1");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "eixos-1",
       );
     }
@@ -10503,10 +10516,10 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 3 eixos entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("eixos-3", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("eixos-3", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+  it("cartão 3 eixos entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("eixos-3", "especie-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("eixos-3", "combustiveis")).toBe(false);
+    const ids = filtrarCartoesPorTema("especie-restricoes").map((c) => c.id);
     expect(ids).toContain("eixos-3");
     expect(ids.indexOf("eixos-3")).toBe(ids.indexOf("eixos-1") + 1);
 
@@ -10524,7 +10537,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "ônibus",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("eixos-3");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "eixos-3",
       );
     }
@@ -10584,10 +10597,10 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 4 eixos entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("eixos-4", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("eixos-4", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+  it("cartão 4 eixos entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("eixos-4", "especie-restricoes")).toBe(true);
+    expect(cartaoPertenceAoTema("eixos-4", "combustiveis")).toBe(false);
+    const ids = filtrarCartoesPorTema("especie-restricoes").map((c) => c.id);
     expect(ids).toContain("eixos-4");
     expect(ids.indexOf("eixos-4")).toBe(ids.indexOf("eixos-3") + 1);
 
@@ -10604,7 +10617,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "ônibus",
     ] as const) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("eixos-4");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "eixos-4",
       );
     }
@@ -10668,12 +10681,12 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(m.get("3550308")).toBeCloseTo(esperado, 9);
   });
 
-  it("cartão 5 ou mais eixos entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("eixos-5-ou-mais", "perfil-restricoes")).toBe(
+  it("cartão 5 ou mais eixos entra em especie-restricoes e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("eixos-5-ou-mais", "especie-restricoes")).toBe(
       true,
     );
-    expect(cartaoPertenceAoTema("eixos-5-ou-mais", "combustivel")).toBe(false);
-    const ids = filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id);
+    expect(cartaoPertenceAoTema("eixos-5-ou-mais", "combustiveis")).toBe(false);
+    const ids = filtrarCartoesPorTema("especie-restricoes").map((c) => c.id);
     expect(ids).toContain("eixos-5-ou-mais");
     expect(ids.indexOf("eixos-5-ou-mais")).toBe(ids.indexOf("eixos-4") + 1);
 
@@ -10693,7 +10706,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain(
         "eixos-5-ou-mais",
       );
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
+      expect(filtrarCartoesPorBusca("especie-restricoes", q, d)).toContain(
         "eixos-5-ou-mais",
       );
     }
@@ -11047,48 +11060,40 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     }
   });
 
-  it("cartão pretos entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("pretos", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("pretos", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("pretos");
+  it("cartão pretos entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("pretos", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("pretos", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain("pretos");
 
     const d = montarDestaques(dados, extras);
     for (const q of ["pretos", "cor preta", "Mais veículos pretos"]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("pretos");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "pretos",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("pretos");
     }
     expect(BUSCA_CARTAO_DESTAQUE.pretos.titulo).toBe(
       "Mais veículos pretos (%)",
     );
   });
 
-  it("cartão prata entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("prata", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("prata", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("prata");
+  it("cartão prata entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("prata", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("prata", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain("prata");
 
     const d = montarDestaques(dados, extras);
     for (const q of ["prata", "cor prata", "Mais veículos prata"]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("prata");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "prata",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("prata");
     }
     expect(BUSCA_CARTAO_DESTAQUE.prata.titulo).toBe("Mais veículos prata (%)");
   });
 
-  it("cartão vermelhos entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("vermelhos", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("vermelhos", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("vermelhos");
+  it("cartão vermelhos entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("vermelhos", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("vermelhos", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain(
+      "vermelhos",
+    );
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11098,21 +11103,17 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos vermelhos",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("vermelhos");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "vermelhos",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("vermelhos");
     }
     expect(BUSCA_CARTAO_DESTAQUE.vermelhos.titulo).toBe(
       "Mais veículos vermelhos (%)",
     );
   });
 
-  it("cartão cinza entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("cinza", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("cinza", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("cinza");
+  it("cartão cinza entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("cinza", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("cinza", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain("cinza");
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11123,19 +11124,15 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos cinza",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("cinza");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "cinza",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("cinza");
     }
     expect(BUSCA_CARTAO_DESTAQUE.cinza.titulo).toBe("Mais veículos cinza (%)");
   });
 
-  it("cartão azul entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("azul", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("azul", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("azul");
+  it("cartão azul entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("azul", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("azul", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain("azul");
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11147,19 +11144,15 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos azuis",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("azul");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "azul",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("azul");
     }
     expect(BUSCA_CARTAO_DESTAQUE.azul.titulo).toBe("Mais veículos azuis (%)");
   });
 
-  it("cartão verde entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("verde", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("verde", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("verde");
+  it("cartão verde entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("verde", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("verde", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain("verde");
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11172,19 +11165,17 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos verdes",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("verde");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "verde",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("verde");
     }
     expect(BUSCA_CARTAO_DESTAQUE.verde.titulo).toBe("Mais veículos verdes (%)");
   });
 
-  it("cartão amarelo entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("amarelo", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("amarelo", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("amarelo");
+  it("cartão amarelo entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("amarelo", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("amarelo", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain(
+      "amarelo",
+    );
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11198,21 +11189,17 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos amarelos",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("amarelo");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "amarelo",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("amarelo");
     }
     expect(BUSCA_CARTAO_DESTAQUE.amarelo.titulo).toBe(
       "Mais veículos amarelos (%)",
     );
   });
 
-  it("cartão marrom entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("marrom", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("marrom", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("marrom");
+  it("cartão marrom entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("marrom", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("marrom", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain("marrom");
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11226,21 +11213,19 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos marrons",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("marrom");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "marrom",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("marrom");
     }
     expect(BUSCA_CARTAO_DESTAQUE.marrom.titulo).toBe(
       "Mais veículos marrons (%)",
     );
   });
 
-  it("cartão laranja entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("laranja", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("laranja", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("laranja");
+  it("cartão laranja entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("laranja", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("laranja", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain(
+      "laranja",
+    );
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11254,21 +11239,17 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos laranjas",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("laranja");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "laranja",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("laranja");
     }
     expect(BUSCA_CARTAO_DESTAQUE.laranja.titulo).toBe(
       "Mais veículos laranjas (%)",
     );
   });
 
-  it("cartão bege entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("bege", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("bege", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("bege");
+  it("cartão bege entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("bege", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("bege", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain("bege");
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11282,9 +11263,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos beges",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("bege");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "bege",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("bege");
     }
     expect(BUSCA_CARTAO_DESTAQUE.bege.titulo).toBe("Mais veículos beges (%)");
 
@@ -11300,12 +11279,12 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(pagina).toContain('seTema(tema, "bege", bege)');
   });
 
-  it("cartão dourada entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("dourada", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("dourada", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("dourada");
+  it("cartão dourada entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("dourada", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("dourada", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain(
+      "dourada",
+    );
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11319,9 +11298,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos dourados",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("dourada");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "dourada",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("dourada");
     }
     expect(BUSCA_CARTAO_DESTAQUE.dourada.titulo).toBe(
       "Mais veículos dourados (%)",
@@ -11339,12 +11316,10 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(pagina).toContain('seTema(tema, "dourada", dourada)');
   });
 
-  it("cartão roxa entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("roxa", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("roxa", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("roxa");
+  it("cartão roxa entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("roxa", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("roxa", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain("roxa");
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11362,9 +11337,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos roxos",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("roxa");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "roxa",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("roxa");
     }
     expect(BUSCA_CARTAO_DESTAQUE.roxa.titulo).toBe("Mais veículos roxos (%)");
 
@@ -11380,12 +11353,10 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(pagina).toContain('seTema(tema, "roxa", roxa)');
   });
 
-  it("cartão rosa entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("rosa", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("rosa", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("rosa");
+  it("cartão rosa entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("rosa", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("rosa", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain("rosa");
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11398,9 +11369,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos rosas",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("rosa");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "rosa",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("rosa");
     }
     expect(BUSCA_CARTAO_DESTAQUE.rosa.titulo).toBe("Mais veículos rosas (%)");
 
@@ -11416,12 +11385,10 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(pagina).toContain('seTema(tema, "rosa", rosa)');
   });
 
-  it("cartão grená entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("grena", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("grena", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("grena");
+  it("cartão grená entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("grena", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("grena", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain("grena");
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11435,9 +11402,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos grená",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("grena");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "grena",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("grena");
     }
     expect(BUSCA_CARTAO_DESTAQUE.grena.titulo).toBe("Mais veículos grená (%)");
 
@@ -11453,12 +11418,12 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
     expect(pagina).toContain('seTema(tema, "grena", grena)');
   });
 
-  it("cartão fantasia entra em perfil-restricoes e busca por sinônimos", () => {
-    expect(cartaoPertenceAoTema("fantasia", "perfil-restricoes")).toBe(true);
-    expect(cartaoPertenceAoTema("fantasia", "combustivel")).toBe(false);
-    expect(
-      filtrarCartoesPorTema("perfil-restricoes").map((c) => c.id),
-    ).toContain("fantasia");
+  it("cartão fantasia entra em cores e busca por sinônimos", () => {
+    expect(cartaoPertenceAoTema("fantasia", "cores")).toBe(true);
+    expect(cartaoPertenceAoTema("fantasia", "combustiveis")).toBe(false);
+    expect(filtrarCartoesPorTema("cores").map((c) => c.id)).toContain(
+      "fantasia",
+    );
 
     const d = montarDestaques(dados, extras);
     for (const q of [
@@ -11473,9 +11438,7 @@ describe("veículos brancos (%), pretos (%), prata (%), vermelhos (%), cinza (%)
       "Mais veículos fantasia",
     ]) {
       expect(filtrarCartoesPorBusca("todos", q, d)).toContain("fantasia");
-      expect(filtrarCartoesPorBusca("perfil-restricoes", q, d)).toContain(
-        "fantasia",
-      );
+      expect(filtrarCartoesPorBusca("cores", q, d)).toContain("fantasia");
     }
     expect(BUSCA_CARTAO_DESTAQUE.fantasia.titulo).toBe(
       "Mais veículos fantasia (%)",

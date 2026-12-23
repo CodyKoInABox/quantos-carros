@@ -261,26 +261,26 @@ describe("nomeArquivoCartaoDestaques", () => {
 
   it("inclui slug do tema no nome (Brasil, UF e região)", () => {
     expect(
-      nomeArquivoCartaoDestaques(FILTRO_DESTAQUES_PADRAO, "combustivel"),
-    ).toBe("quantos-carros-destaques-brasil-combustivel.png");
+      nomeArquivoCartaoDestaques(FILTRO_DESTAQUES_PADRAO, "combustiveis"),
+    ).toBe("quantos-carros-destaques-brasil-combustiveis.png");
     expect(
-      nomeArquivoCartaoDestaques(FILTRO_DESTAQUES_PADRAO, "tipos-veiculo"),
-    ).toBe("quantos-carros-destaques-brasil-tipos-veiculo.png");
+      nomeArquivoCartaoDestaques(FILTRO_DESTAQUES_PADRAO, "frota-tipos"),
+    ).toBe("quantos-carros-destaques-brasil-frota-tipos.png");
     expect(
-      nomeArquivoCartaoDestaques(FILTRO_DESTAQUES_PADRAO, "frota-motorizacao"),
-    ).toBe("quantos-carros-destaques-brasil-frota-motorizacao.png");
+      nomeArquivoCartaoDestaques(FILTRO_DESTAQUES_PADRAO, "frota-tipos"),
+    ).toBe("quantos-carros-destaques-brasil-frota-tipos.png");
     expect(
-      nomeArquivoCartaoDestaques(FILTRO_DESTAQUES_PADRAO, "perfil-restricoes"),
-    ).toBe("quantos-carros-destaques-brasil-perfil-restricoes.png");
+      nomeArquivoCartaoDestaques(FILTRO_DESTAQUES_PADRAO, "especie-restricoes"),
+    ).toBe("quantos-carros-destaques-brasil-especie-restricoes.png");
     expect(
-      nomeArquivoCartaoDestaques(FILTRO_DESTAQUES_PADRAO, "marcas-modelos"),
-    ).toBe("quantos-carros-destaques-brasil-marcas-modelos.png");
+      nomeArquivoCartaoDestaques(FILTRO_DESTAQUES_PADRAO, "frota-tipos"),
+    ).toBe("quantos-carros-destaques-brasil-frota-tipos.png");
     expect(
-      nomeArquivoCartaoDestaques({ regiao: null, uf: "SC" }, "combustivel"),
-    ).toBe("quantos-carros-destaques-sc-combustivel.png");
+      nomeArquivoCartaoDestaques({ regiao: null, uf: "SC" }, "combustiveis"),
+    ).toBe("quantos-carros-destaques-sc-combustiveis.png");
     expect(
-      nomeArquivoCartaoDestaques({ regiao: "sul", uf: null }, "tipos-veiculo"),
-    ).toBe("quantos-carros-destaques-regiao-sul-tipos-veiculo.png");
+      nomeArquivoCartaoDestaques({ regiao: "sul", uf: null }, "frota-tipos"),
+    ).toBe("quantos-carros-destaques-regiao-sul-frota-tipos.png");
   });
 });
 
@@ -304,18 +304,18 @@ describe("título e subtítulo do cartão", () => {
       "Destaques do Brasil",
     );
     expect(
-      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, ufs, "combustivel"),
-    ).toBe("Destaques do Brasil · Combustível");
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, ufs, "combustiveis"),
+    ).toBe("Destaques do Brasil · Combustíveis");
     expect(
-      tituloCartaoDestaques({ regiao: null, uf: "PR" }, ufs, "tipos-veiculo"),
-    ).toBe("Destaques — Paraná · Tipos de veículo");
+      tituloCartaoDestaques({ regiao: null, uf: "PR" }, ufs, "frota-tipos"),
+    ).toBe("Destaques — Paraná · Frota e tipos");
     expect(
       tituloCartaoDestaques(
         { regiao: "nordeste", uf: null },
         ufs,
-        "frota-motorizacao",
+        "frota-tipos",
       ),
-    ).toBe("Destaques — Região Nordeste · Frota e motorização");
+    ).toBe("Destaques — Região Nordeste · Frota e tipos");
   });
 
   it("monta subtítulo com mês e nota de recorte", () => {
@@ -524,46 +524,31 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
     );
   });
 
-  it("frota-motorizacao: 4 cartões do tema; título e arquivo com slug", () => {
-    const cartao = cartaoTema("frota-motorizacao");
-    expect(cartao.tema).toBe("frota-motorizacao");
+  it("frota-tipos: 4 primeiros cartões do tema; título e arquivo com slug", () => {
+    const cartao = cartaoTema("frota-tipos");
+    expect(cartao.tema).toBe("frota-tipos");
     expect(cartao.titulo).toBe(
-      `Destaques do Brasil · ${ROTULOS_TEMA_DESTAQUES["frota-motorizacao"]}`,
+      `Destaques do Brasil · ${ROTULOS_TEMA_DESTAQUES["frota-tipos"]}`,
     );
+    // Catálogo: maior/menor frota, menos/mil, autos-por-mil (crescimento foi para anos-potencia).
     expect(cartao.blocos.map((b) => b.rotulo)).toEqual([
       "Maior frota",
       "Menor frota",
       "Menos veículos / 1.000 hab.",
-      "Maior crescimento (2013→2026)",
+      "Mais carros / 1.000 hab.",
     ]);
     expect(cartao.blocos[0]!.cidade).toBe("São Paulo (SP)");
     expect(cartao.blocos[1]!.cidade).toBe("Borá (SP)");
     expect(cartao.blocos[2]!.cidade).toBe("São Luís (MA)");
-    expect(cartao.blocos[3]!.cidade).toBe("Rio Verde (GO)");
+    expect(cartao.blocos[3]!.cidade).toBe("Bagé (RS)");
     expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
-      "quantos-carros-destaques-brasil-frota-motorizacao.png",
+      "quantos-carros-destaques-brasil-frota-tipos.png",
     );
   });
 
-  it("tipos-veiculo: primeiros 4 do catálogo (autos/motos)", () => {
-    const cartao = cartaoTema("tipos-veiculo");
-    expect(cartao.titulo).toContain("Tipos de veículo");
-    expect(cartao.blocos.map((b) => b.rotulo)).toEqual([
-      "Mais carros / 1.000 hab.",
-      "Maior % de automóveis",
-      "Mais motos / 1.000 hab.",
-      "Maior % de motocicletas",
-    ]);
-    expect(cartao.blocos[0]!.cidade).toBe("Bagé (RS)");
-    expect(cartao.blocos[3]!.cidade).toBe("Fortaleza (CE)");
-    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
-      "quantos-carros-destaques-brasil-tipos-veiculo.png",
-    );
-  });
-
-  it("combustivel: elétricos, diesel, GNV e flex", () => {
-    const cartao = cartaoTema("combustivel");
-    expect(cartao.titulo).toBe("Destaques do Brasil · Combustível");
+  it("combustiveis: elétricos, diesel, GNV e flex", () => {
+    const cartao = cartaoTema("combustiveis");
+    expect(cartao.titulo).toBe("Destaques do Brasil · Combustíveis");
     expect(cartao.blocos.map((b) => b.rotulo)).toEqual([
       "Mais elétricos",
       "Mais diesel",
@@ -575,29 +560,66 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
     expect(cartao.blocos[2]!.cidade).toBe("Rio de Janeiro (RJ)");
     expect(cartao.blocos[3]!.cidade).toBe("João Pessoa (PB)");
     expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
-      "quantos-carros-destaques-brasil-combustivel.png",
+      "quantos-carros-destaques-brasil-combustiveis.png",
     );
   });
 
-  it("perfil-restricoes: alta potência, coleção, carga, mistos (tração/especial vêm depois)", () => {
-    const cartao = cartaoTema("perfil-restricoes");
-    expect(cartao.titulo).toContain("Perfil e restrições");
+  it("anos-potencia: crescimento e faixas de potência", () => {
+    const cartao = cartaoTema("anos-potencia");
+    expect(cartao.titulo).toContain("Anos e potência");
     expect(cartao.blocos.map((b) => b.rotulo)).toEqual([
+      "Maior crescimento (2013→2026)",
+      "Menor crescimento (2013→2026)",
       "Mais alta potência (200+ cv)",
       "Mais veículos acima de 500 cv (%)",
-      "Mais veículos de 301 a 500 cv (%)",
-      "Mais veículos de 201 a 300 cv (%)",
     ]);
-    expect(cartao.blocos[0]!.cidade).toBe("Curitiba (PR)");
-    expect(cartao.blocos[1]!.cidade).toBe("Brasília (DF)");
-    expect(cartao.blocos[2]!.cidade).toBe("Campinas (SP)");
-    expect(cartao.blocos[3]!.cidade).toBe("Rio de Janeiro (RJ)");
+    expect(cartao.blocos[0]!.cidade).toBe("Rio Verde (GO)");
     expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
-      "quantos-carros-destaques-brasil-perfil-restricoes.png",
+      "quantos-carros-destaques-brasil-anos-potencia.png",
     );
   });
 
-  it("marcas-modelos: líderes e idade; respeita comModelo", () => {
+  it("especie-restricoes: coleção, carga, misto e tração", () => {
+    const cartao = cartaoTema("especie-restricoes");
+    expect(cartao.titulo).toContain("Espécie e restrições");
+    expect(cartao.blocos.map((b) => b.rotulo)).toEqual([
+      "Mais de coleção / 100 mil hab.",
+      "Mais carga (%)",
+      "Mais mistos (%)",
+      "Mais tração (%)",
+    ]);
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
+      "quantos-carros-destaques-brasil-especie-restricoes.png",
+    );
+  });
+
+  it("cores: primeiros cartões de cor", () => {
+    const cartao = cartaoTema("cores");
+    expect(cartao.titulo).toContain("Cores");
+    expect(cartao.blocos.map((b) => b.rotulo)[0]).toMatch(
+      /brancos|Brancos|branca/i,
+    );
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
+      "quantos-carros-destaques-brasil-cores.png",
+    );
+  });
+
+  it("exclusivos: carros e motos separados (completa com vazios)", () => {
+    const d = baseDestaques({
+      exclusivasCarros: [{ nome: "Ferrari", slug: "ferrari", total: 100 }],
+      exclusivasMotos: [{ nome: "Triumph", slug: "triumph", total: 50 }],
+    });
+    const cartao = cartaoTema("exclusivos", d);
+    expect(cartao.titulo).toContain("Exclusivos");
+    expect(cartao.blocos[0]!.rotulo).toMatch(/Carros exclusivos/i);
+    expect(cartao.blocos[1]!.rotulo).toMatch(/Motos exclusivas/i);
+    expect(cartao.blocos).toHaveLength(4);
+    expect(nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema)).toBe(
+      "quantos-carros-destaques-brasil-exclusivos.png",
+    );
+  });
+
+  it("frota-tipos + comModelo: líderes usam modelo informado", () => {
     const d = baseDestaques({
       marcas: [{ nome: "Fiat", slug: "fiat", total: 9_000_000 }],
       modelos: [
@@ -616,67 +638,39 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
           total: 2_500_000,
         },
       ],
-      marcasMaisNovas: [
-        {
-          nome: "BYD",
-          slug: "byd",
-          total: 100_000,
-          idade: 2.4,
-          anoMedio: 2023.6,
-        },
-      ],
-      marcasMaisAntigas: [
-        {
-          nome: "VW",
-          slug: "volkswagen",
-          total: 8_000_000,
-          idade: 14.2,
-          anoMedio: 2011.8,
-        },
-      ],
     });
-    const semFiltro = cartaoTema(
-      "marcas-modelos",
+    const comModelo = montarDadosCartaoDestaques(
+      tituloCartaoDestaques(FILTRO_DESTAQUES_PADRAO, meta.ufs, "frota-tipos"),
+      subtituloCartaoDestaques(
+        "outubro de 2026",
+        FILTRO_DESTAQUES_PADRAO,
+        meta.ufs,
+      ),
       d,
       FILTRO_DESTAQUES_PADRAO,
-      false,
-    );
-    expect(semFiltro.blocos.map((b) => b.rotulo)).toEqual([
-      "Marca líder",
-      "Modelo líder",
-      "Marcas com frota mais nova",
-      "Marcas com frota mais antiga",
-    ]);
-    expect(semFiltro.blocos[0]!.cidade).toBe("Fiat");
-    expect(semFiltro.blocos[1]!.cidade).toBe("— Sem modelo informado");
-    expect(semFiltro.blocos[2]!.cidade).toBe("BYD");
-    expect(semFiltro.blocos[2]!.valor).toContain("anos");
-
-    const comModelo = cartaoTema(
-      "marcas-modelos",
-      d,
-      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "frota-tipos",
       true,
+      "modelos lideres",
     );
-    expect(comModelo.blocos[1]!.cidade).toBe("Volkswagen Gol");
-    expect(nomeArquivoCartaoDestaques(comModelo.filtro, comModelo.tema)).toBe(
-      "quantos-carros-destaques-brasil-marcas-modelos.png",
-    );
+    const modelo = comModelo.blocos.find((b) => /modelo/i.test(b.rotulo));
+    expect(modelo?.cidade).toBe("Volkswagen Gol");
+    expect(modelo?.cidade ?? "").not.toContain("Sem modelo informado");
   });
 
   it("combina tema com recorte geográfico (UF / região)", () => {
     const filtroUf = { regiao: null, uf: "PR" as const };
-    const cartaoUf = cartaoTema("combustivel", baseDestaques(), filtroUf);
-    expect(cartaoUf.titulo).toBe("Destaques — Paraná · Combustível");
+    const cartaoUf = cartaoTema("combustiveis", baseDestaques(), filtroUf);
+    expect(cartaoUf.titulo).toBe("Destaques — Paraná · Combustíveis");
     expect(nomeArquivoCartaoDestaques(cartaoUf.filtro, cartaoUf.tema)).toBe(
-      "quantos-carros-destaques-pr-combustivel.png",
+      "quantos-carros-destaques-pr-combustiveis.png",
     );
 
     const filtroReg = { regiao: "sul", uf: null };
-    const cartaoReg = cartaoTema("tipos-veiculo", baseDestaques(), filtroReg);
-    expect(cartaoReg.titulo).toBe("Destaques — Região Sul · Tipos de veículo");
+    const cartaoReg = cartaoTema("frota-tipos", baseDestaques(), filtroReg);
+    expect(cartaoReg.titulo).toBe("Destaques — Região Sul · Frota e tipos");
     expect(nomeArquivoCartaoDestaques(cartaoReg.filtro, cartaoReg.tema)).toBe(
-      "quantos-carros-destaques-regiao-sul-tipos-veiculo.png",
+      "quantos-carros-destaques-regiao-sul-frota-tipos.png",
     );
   });
 
@@ -731,15 +725,29 @@ describe("montarDadosCartaoDestaques — filtro por tema (?tema=)", () => {
     });
     const modelo = montarDadosCartaoDestaquesDaPagina(
       dados,
-      "#/destaques?tema=marcas-modelos&com_modelo=1",
+      "#/destaques?tema=frota-tipos&com_modelo=1",
     );
     expect(modelo).not.toBeNull();
-    expect(modelo!.tema).toBe("marcas-modelos");
-    expect(modelo!.titulo).toContain("Marcas e modelos");
-    expect(modelo!.blocos[1]!.cidade).toBe("Fiat Uno");
+    expect(modelo!.tema).toBe("frota-tipos");
+    expect(modelo!.titulo).toContain("Frota e tipos");
+    expect(modelo!.blocos[0]!.rotulo).toBe("Maior frota");
     expect(nomeArquivoCartaoDestaques(modelo!.filtro, modelo!.tema)).toBe(
-      "quantos-carros-destaques-brasil-marcas-modelos.png",
+      "quantos-carros-destaques-brasil-frota-tipos.png",
     );
+    // ?com_modelo=1 é lido do hash e aplicado aos blocos de modelo.
+    const comModelo = montarDadosCartaoDestaques(
+      modelo!.titulo,
+      modelo!.subtitulo,
+      d,
+      FILTRO_DESTAQUES_PADRAO,
+      "outubro de 2026",
+      "frota-tipos",
+      true,
+      "modelos lideres",
+    );
+    const blocoModelo = comModelo.blocos.find((b) => /modelo/i.test(b.rotulo));
+    expect(blocoModelo?.cidade).toBe("Fiat Uno");
+    expect(blocoModelo?.cidade ?? "").not.toContain("Sem modelo informado");
     limparCacheCartaoDestaques();
   });
 });
@@ -3569,25 +3577,25 @@ describe("cartão PNG — busca textual", () => {
       tituloCartaoDestaques(
         FILTRO_DESTAQUES_PADRAO,
         meta.ufs,
-        "tipos-veiculo",
+        "frota-tipos",
         "motos",
       ),
       subtituloCartaoDestaques("outubro de 2026", FILTRO_DESTAQUES_PADRAO, {}),
       d,
       FILTRO_DESTAQUES_PADRAO,
       "outubro de 2026",
-      "tipos-veiculo",
+      "frota-tipos",
       false,
       "motos",
     );
     expect(cartao.titulo).toBe(
-      'Destaques do Brasil · Tipos de veículo — filtro: "motos"',
+      'Destaques do Brasil · Frota e tipos — filtro: "motos"',
     );
     expect(cartao.blocos[0]!.rotulo).toMatch(/motos/i);
     expect(cartao.blocos[0]!.rotulo).not.toMatch(/automóveis|carros/i);
     expect(
       nomeArquivoCartaoDestaques(cartao.filtro, cartao.tema, "motos"),
-    ).toBe("quantos-carros-destaques-brasil-tipos-veiculo-motos.png");
+    ).toBe("quantos-carros-destaques-brasil-frota-tipos-motos.png");
   });
 
   it("0 cartões: grid com –; título e slug com a busca", () => {
