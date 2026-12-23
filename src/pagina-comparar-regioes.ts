@@ -52,8 +52,15 @@ import {
   tipoDominanteFrota,
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
-import { REGIOES, agregarLugar, regiaoPorSlug } from "./regiao-estado";
+import { REGIOES, agregarLugar, coluna, regiaoPorSlug } from "./regiao-estado";
 import { hrefRankingTipoVeiculo } from "./ranking-municipios";
+import {
+  calcularPlacarTerritorial,
+  chipsRegioesPopulares,
+  hashPesquisaDaComparacaoRegioes,
+  htmlChipsComparar,
+  htmlPlacarComparacao,
+} from "./comparar-ranking-ux";
 import {
   carregarMetaHistorico,
   carregarNacionalHistorico,
@@ -82,12 +89,6 @@ import {
 /** Cores das regiões (até 5), com traços diferentes. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df", "#1a7f37", "#9a6700"];
 const TRACOS = ["", "7 4", "2 3", "5 3 2 3", "1 2"];
-
-const EXEMPLOS: string[][] = [
-  ["sudeste", "nordeste", "sul"],
-  ["norte", "centro-oeste"],
-  ["nordeste", "sul"],
-];
 
 const umaCasa = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
@@ -172,30 +173,53 @@ function seletor(cols: RegiaoCol[], slugs: string[]): string {
 
 function exemplos(cols: RegiaoCol[]): string {
   if (cols.length >= 2) return "";
-  const nome = (lista: string[]) =>
-    lista.map((s) => regiaoPorSlug(s)?.nome ?? s).join(" × ");
-  let pares: { lista: string[]; rotulo: string }[];
   if (cols.length === 1) {
     const atual = cols[0]!.slug;
     const outras = REGIOES.map((r) => r.slug)
       .filter((s) => s !== atual)
-      .slice(0, 3);
-    pares = outras.map((s) => ({
-      lista: [atual, s],
-      rotulo: regiaoPorSlug(s)!.nome,
-    }));
-  } else {
-    pares = EXEMPLOS.map((l) => ({ lista: l, rotulo: nome(l) }));
+      .slice(0, 3)
+      .map((s) => ({
+        href: hashCompararRegioes([atual, s]),
+        rotulo: regiaoPorSlug(s)!.nome,
+      }));
+    return htmlChipsComparar(`Comparar ${cols[0]!.nome} com:`, outras);
   }
-  const itens = pares
-    .map(
-      (p) =>
-        `<li><a class="cmp-exemplo" href="${esc(hashCompararRegioes(p.lista))}">${esc(p.rotulo)}</a></li>`,
-    )
-    .join("");
-  const titulo =
-    cols.length === 1 ? `Comparar ${esc(cols[0]!.nome)} com:` : "Experimente:";
-  return `<div class="cmp-exemplos"><span>${titulo}</span><ul>${itens}</ul></div>`;
+  return htmlChipsComparar("Comparações populares", chipsRegioesPopulares());
+}
+
+function placarRegioes(dados: Dados, cols: RegiaoCol[]): string {
+  if (cols.length < 2) return "";
+  const a = cols[0]!;
+  const b = cols[1]!;
+  const ra = resumoRegiao(dados, a.slug)!;
+  const rb = resumoRegiao(dados, b.slug)!;
+  const ufsA = regiaoPorSlug(a.slug)?.ufs ?? [];
+  const ufsB = regiaoPorSlug(b.slug)?.ufs ?? [];
+  const aa = agregarLugar(dados, ufsA);
+  const ab = agregarLugar(dados, ufsB);
+  const linhas = calcularPlacarTerritorial(
+    {
+      nome: a.nome,
+      total: ra.total,
+      porMil: ra.porMil,
+      automoveis: coluna(dados.frota, aa, "AUTOMOVEL"),
+      motocicletas: coluna(dados.frota, aa, "MOTOCICLETA"),
+    },
+    {
+      nome: b.nome,
+      total: rb.total,
+      porMil: rb.porMil,
+      automoveis: coluna(dados.frota, ab, "AUTOMOVEL"),
+      motocicletas: coluna(dados.frota, ab, "MOTOCICLETA"),
+    },
+  );
+  return htmlPlacarComparacao(
+    a.nome,
+    b.nome,
+    linhas,
+    "data-cmp-inverter-ordem-reg",
+    hashPesquisaDaComparacaoRegioes([a.slug, b.slug]),
+  );
 }
 
 function ligarSeletor(raiz: HTMLElement, slugs: string[]): void {
@@ -902,6 +926,7 @@ export function renderizarComparadorRegioes(
     exemplos(cols);
   if (cols.length >= 2) {
     html +=
+      placarRegioes(dados, cols) +
       `<div class="cmp-reg-resumo">${secaoResumo(cols, resumos, dados.meta.populacao.ano, dados.frota.mes)}</div>` +
       secaoTipos(dados, cols) +
       `<div class="cmp-reg-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
@@ -923,14 +948,14 @@ export function renderizarComparadorRegioes(
       if (!hash) return;
       window.location.hash = hash;
     });
-  container
-    .querySelector("[data-cmp-inverter-ordem-reg]")
-    ?.addEventListener("click", () => {
+  container.querySelectorAll("[data-cmp-inverter-ordem-reg]").forEach((botao) =>
+    botao.addEventListener("click", () => {
       window.location.hash = hashCompararRegioesAtualizarItens(
         window.location.hash,
         inverterOrdem(slugs),
       );
-    });
+    }),
+  );
   container
     .querySelector("[data-cmp-todas-reg]")
     ?.addEventListener("click", () => {

@@ -1310,7 +1310,7 @@ export function abasRanking(
     aba(
       "marcas",
       uf ? "#/ranking/" + uf.toLowerCase() : "#/ranking",
-      "Marcas e modelos",
+      "Resumo",
     ) +
     aba(
       "municipios",

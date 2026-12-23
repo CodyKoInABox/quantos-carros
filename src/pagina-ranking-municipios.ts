@@ -76,6 +76,12 @@ import type {
 import { buscaMapaDoRankingMunicipios } from "./ranking-para-mapa";
 import { ordenarTipos } from "./selecao";
 import type { Tipo } from "./selecao";
+import {
+  atalhoRankingAtivo,
+  hashPesquisaDoRankingMunicipios,
+  htmlAcoesRapidasRanking,
+  htmlChipsRankingPopulares,
+} from "./comparar-ranking-ux";
 
 const PASSO = 50;
 
@@ -184,6 +190,16 @@ function faixaPresets(e: EstadoRankingMunicipios): string {
   );
 }
 
+function faixaPopularesEAcoes(e: EstadoRankingMunicipios): string {
+  const mapa = window.location.pathname + buscaMapaDoRankingMunicipios(e);
+  return (
+    htmlChipsRankingPopulares(
+      { uf: e.uf, regiao: e.regiao },
+      atalhoRankingAtivo(e),
+    ) + htmlAcoesRapidasRanking(hashPesquisaDoRankingMunicipios(e), mapa)
+  );
+}
+
 function controles(dados: Dados, e: EstadoRankingMunicipios): string {
   const regiaoUi = regiaoEfetiva(e);
   const ufsPermitidas = regiaoUi
@@ -207,6 +223,7 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
     ordem.crescente !== ORDEM_MUNICIPIOS_PADRAO.crescente ||
     somenteFavoritasLocal;
   return (
+    faixaPopularesEAcoes(e) +
     faixaPresets(e) +
     '<div class="lista-controles ranking-mun-controles">' +
     '<label>Tipo de veículo <select id="rm-tipo" aria-label="Tipo de veículo">' +
