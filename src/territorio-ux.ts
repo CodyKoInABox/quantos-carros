@@ -26,12 +26,34 @@ import {
   type LocalPesquisa,
 } from "./pesquisa";
 import { hashExclusivosUf } from "./exclusivos";
+import {
+  ESTADO_PADRAO as ESTADO_RANKING_MUN_PADRAO,
+  hashRankingMunicipios,
+} from "./ranking-municipios-estado";
 import { HASH_BRASIL, hashEstado, hashRegiao } from "./rotas";
 import { porMil } from "./regiao-estado";
 import type { AgregadoLugar } from "./regiao-estado";
 import { regiaoDaUf } from "./regiao-estado-base";
 import { pct } from "./municipio-mm";
 import type { Tipo } from "./selecao";
+
+/** Link `#/ranking/municipios` filtrado por UF. */
+function hashRankingsEstado(uf: string): string {
+  return hashRankingMunicipios({
+    ...ESTADO_RANKING_MUN_PADRAO,
+    uf: uf.toUpperCase(),
+    regiao: null,
+  });
+}
+
+/** Link `#/ranking/municipios` filtrado por região. */
+function hashRankingsRegiao(slug: string): string {
+  return hashRankingMunicipios({
+    ...ESTADO_RANKING_MUN_PADRAO,
+    regiao: slug.toLowerCase(),
+    uf: null,
+  });
+}
 
 /** Prefixo estável dos ids de seção (rolagem sem alterar o hash SPA). */
 const PREFIXO_SECAO = /^(br|lug)-[a-z0-9-]+$/i;
@@ -306,8 +328,8 @@ export function htmlAcoesRapidasBrasil(): string {
 }
 
 /**
- * Ações do estado: 2 primárias visíveis + overflow "Mais ações".
- * `extras` entram no menu (compartilhar, CSV, imprimir, atalhos, etc.).
+ * Ações do estado: 2 primárias visíveis (`Ver no mapa` / `Rankings`) +
+ * overflow "Mais ações". `extras` entram no menu (CSV, imprimir, etc.).
  */
 export function htmlAcoesRapidasEstado(
   uf: string,
@@ -324,6 +346,7 @@ export function htmlAcoesRapidasEstado(
   const ufNorm = uf.trim().toUpperCase();
   const rotuloLugar = nome || ufNorm;
   const secundarias = [
+    `<a class="lug-mais-acoes-ctrl" href="${esc(hashPesquisaEstado(ufNorm))}">Pesquisar neste local</a>`,
     `<a class="lug-mais-acoes-ctrl" href="${esc(hashCompararEstados([ufNorm]))}">Comparar</a>`,
     `<a class="lug-mais-acoes-ctrl" href="${esc(hashExclusivosUf(ufNorm))}">Carros exclusivos em ${esc(ufNorm)}</a>`,
     fav,
@@ -340,16 +363,16 @@ export function htmlAcoesRapidasEstado(
   ];
   return (
     `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
-    `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "uf", uf: ufNorm }))}">Ver no mapa</a>` +
-    `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaEstado(ufNorm))}">Pesquisar neste local</a>` +
+    `<a class="mun-acao mun-acao-destaque" href="${esc(linkMapaFoco({ tipo: "uf", uf: ufNorm }))}">Ver no mapa</a>` +
+    `<a class="mun-acao" href="${esc(hashRankingsEstado(ufNorm))}">Rankings</a>` +
     htmlMaisAcoesLugar(secundarias) +
     `</div>`
   );
 }
 
 /**
- * Ações da região: 2 primárias visíveis + overflow "Mais ações".
- * `extras` entram no menu (compartilhar, CSV, imprimir, atalhos, etc.).
+ * Ações da região: 2 primárias visíveis (`Ver no mapa` / `Rankings`) +
+ * overflow "Mais ações". `extras` entram no menu (CSV, imprimir, etc.).
  */
 export function htmlAcoesRapidasRegiao(
   slug: string,
@@ -363,6 +386,7 @@ export function htmlAcoesRapidasRegiao(
   );
   const rotuloLugar = nome || slug;
   const secundarias = [
+    `<a class="lug-mais-acoes-ctrl" href="${esc(hashPesquisaRegiao(slug))}">Pesquisar neste local</a>`,
     `<a class="lug-mais-acoes-ctrl" href="${esc(hashCompararRegioes([slug]))}">Comparar</a>`,
     fav,
     botaoCopiarResumo().replace(
@@ -378,8 +402,8 @@ export function htmlAcoesRapidasRegiao(
   ];
   return (
     `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
-    `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "regiao", slug }))}">Ver no mapa</a>` +
-    `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaRegiao(slug))}">Pesquisar neste local</a>` +
+    `<a class="mun-acao mun-acao-destaque" href="${esc(linkMapaFoco({ tipo: "regiao", slug }))}">Ver no mapa</a>` +
+    `<a class="mun-acao" href="${esc(hashRankingsRegiao(slug))}">Rankings</a>` +
     htmlMaisAcoesLugar(secundarias) +
     `</div>`
   );

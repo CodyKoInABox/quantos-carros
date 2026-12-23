@@ -1,6 +1,7 @@
 /** Páginas de estado (#/estado/<UF>) e de região (#/regiao/<slug>), carregadas sob demanda. */
 
 import "./estado-regiao-busca.css";
+import "./estado-regiao-moderno.css";
 import type { Dados } from "./dados";
 import {
   formatarCompacto,
@@ -337,7 +338,7 @@ function secaoHeroLugar(
       ? htmlAcoesRapidasEstado(lugar.chave, lugar.nome, extrasAcoes)
       : htmlAcoesRapidasRegiao(lugar.chave, lugar.nome, extrasAcoes);
   const meta =
-    `<p class="municipio-sub mun-hero-meta">` +
+    `<p class="municipio-sub mun-hero-meta lug-hero-meta">` +
     `<span class="sub-info">${formatarInteiro(agregado.municipios)} municípios` +
     (lugar.tipo === "regiao" ? ` · ${lugar.ufs.length} estados` : "") +
     `</span>` +
@@ -347,10 +348,14 @@ function secaoHeroLugar(
   return (
     `<header class="municipio-cabecalho mun-hero lug-hero">` +
     breadcrumb +
+    `<div class="mun-hero-topo lug-hero-topo">` +
+    `<div class="mun-hero-identidade lug-hero-identidade">` +
     `<h1 class="municipio-titulo">${esc(titulo)}</h1>` +
     meta +
-    htmlKpisTerritorio(agregado, brasil, dados.frota.colunas, tipos) +
+    `</div>` +
     acoes +
+    `</div>` +
+    htmlKpisTerritorio(agregado, brasil, dados.frota.colunas, tipos) +
     htmlNavSecoesTerritorio(lugar.tipo === "estado" ? "estado" : "regiao") +
     (lugar.tipo === "estado" || lugar.tipo === "regiao"
       ? htmlNavPillsTerritorio(
@@ -2860,6 +2865,7 @@ function renderizar(container: HTMLElement, dados: Dados, lugar: Lugar): void {
     botaoOutroEstado,
     botaoOutraRegiao,
   ].filter((s) => !!s && s.trim());
+  container.classList.add("lug-moderno");
   container.innerHTML = comCabecalhoImpressao(
     secaoHeroLugar(c, titulo, extrasAcoes) +
       secaoVisaoGeralLugar(c) +
