@@ -1,0 +1,183 @@
+/**
+ * Destaque discreto de "Minha cidade" e favoritas no ranking de municípios.
+ * Importado só pelo chunk de `#/ranking` — não edita `style.css`.
+ */
+
+.rm-destaque-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  margin: 0 0 0.65rem;
+  padding: 0.4rem 0.7rem;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  border-left: 3px solid var(--cor-acento);
+  border-radius: var(--raio-md, 8px);
+  background: color-mix(in oklab, var(--cor-acento) 8%, var(--cor-superficie));
+  color: var(--cor-texto);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.rm-destaque-faixa-rotulo {
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+}
+
+.rm-destaque-faixa-link {
+  color: var(--cor-link);
+  text-decoration: none;
+  font-weight: 650;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rm-destaque-faixa-link:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+.rm-destaque-faixa-link:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.rm-destaque-faixa-pos {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--cor-texto);
+  white-space: nowrap;
+}
+
+.rm-tabela tbody tr.rm-linha-minha-cidade,
+.rm-tabela tbody tr.rm-linha-favorita {
+  position: relative;
+}
+
+.rm-tabela tbody tr.rm-linha-minha-cidade > th,
+.rm-tabela tbody tr.rm-linha-minha-cidade > td,
+.rm-tabela tbody tr.rm-linha-favorita > th,
+.rm-tabela tbody tr.rm-linha-favorita > td {
+  background: color-mix(in oklab, var(--cor-acento) 5%, transparent);
+}
+
+.rm-tabela tbody tr.rm-linha-minha-cidade > th:first-child,
+.rm-tabela tbody tr.rm-linha-favorita > th:first-child {
+  box-shadow: inset 3px 0 0 var(--cor-acento);
+}
+
+.rm-tabela
+  tbody
+  tr.rm-linha-favorita:not(.rm-linha-minha-cidade)
+  > th:first-child {
+  box-shadow: inset 3px 0 0
+    color-mix(in oklab, var(--cor-acento) 55%, var(--cor-borda));
+}
+
+.rm-tabela tbody tr.rm-linha-favorita:not(.rm-linha-minha-cidade) > th,
+.rm-tabela tbody tr.rm-linha-favorita:not(.rm-linha-minha-cidade) > td {
+  background: color-mix(in oklab, var(--cor-acento) 3.5%, transparent);
+}
+
+.rm-destaque-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--cor-acento) 35%, var(--cor-borda));
+  background: color-mix(in oklab, var(--cor-acento) 12%, var(--cor-superficie));
+  color: var(--cor-texto);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.rm-destaque-estrela {
+  display: inline-block;
+  margin-left: 0.3rem;
+  color: color-mix(in oklab, var(--cor-acento) 80%, var(--cor-texto));
+  font-size: 0.85em;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+:root[data-tema="escuro"] .rm-destaque-faixa {
+  background: color-mix(in oklab, var(--cor-acento) 14%, var(--cor-superficie));
+  border-color: color-mix(in oklab, var(--cor-borda) 70%, transparent);
+}
+
+:root[data-tema="escuro"] .rm-tabela tbody tr.rm-linha-minha-cidade > th,
+:root[data-tema="escuro"] .rm-tabela tbody tr.rm-linha-minha-cidade > td {
+  background: color-mix(in oklab, var(--cor-acento) 10%, transparent);
+}
+
+:root[data-tema="escuro"]
+  .rm-tabela
+  tbody
+  tr.rm-linha-favorita:not(.rm-linha-minha-cidade)
+  > th,
+:root[data-tema="escuro"]
+  .rm-tabela
+  tbody
+  tr.rm-linha-favorita:not(.rm-linha-minha-cidade)
+  > td {
+  background: color-mix(in oklab, var(--cor-acento) 7%, transparent);
+}
+
+:root[data-tema="escuro"] .rm-destaque-badge {
+  background: color-mix(in oklab, var(--cor-acento) 18%, var(--cor-superficie));
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+}
+
+@media (max-width: 420px) {
+  .rm-destaque-faixa {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.85rem;
+  }
+
+  .rm-destaque-badge {
+    font-size: 0.65rem;
+    padding: 0.04rem 0.32rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-destaque-faixa,
+  .rm-destaque-faixa-link,
+  .rm-destaque-badge {
+    transition: none;
+  }
+}
+
+@media print {
+  .rm-destaque-faixa {
+    border: 1px solid #999;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .rm-destaque-badge,
+  .rm-destaque-estrela {
+    display: none !important;
+  }
+
+  .rm-tabela tbody tr.rm-linha-minha-cidade > th,
+  .rm-tabela tbody tr.rm-linha-minha-cidade > td,
+  .rm-tabela tbody tr.rm-linha-favorita > th,
+  .rm-tabela tbody tr.rm-linha-favorita > td {
+    background: transparent !important;
+  }
+
+  .rm-tabela tbody tr.rm-linha-minha-cidade > th:first-child,
+  .rm-tabela tbody tr.rm-linha-favorita > th:first-child {
+    box-shadow: none;
+  }
+}
