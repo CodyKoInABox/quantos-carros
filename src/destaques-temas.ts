@@ -1,3 +1,5 @@
+import "./destaques-ux-moderno.css";
+
 import { reconciliarRegiaoUf } from "./ranking-municipios";
 import { HASH_DESTAQUES } from "./rotas";
 

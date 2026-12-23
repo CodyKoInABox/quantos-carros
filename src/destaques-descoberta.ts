@@ -6,6 +6,8 @@
  * nunca incluem `"Sem modelo informado"`.
  */
 
+import "./destaques-ux-moderno.css";
+
 import { eModeloSemInformacao } from "./dados-mm";
 import type { RecordeMunicipio } from "./destaques";
 import { TITULO_ME_SURPREENDA } from "./destaques-acoes";
@@ -225,7 +227,7 @@ export function htmlBarraDescobertaDestaques(
     `<h3 class="dst-descoberta-titulo">Surpreenda-me</h3>` +
     `<p class="dst-descoberta-sub">Descoberta divertida e instantânea — um clique.</p>` +
     `</div>` +
-    `<div class="df-hero-acoes mun-acoes-rapidas" role="group" aria-label="Sorteios rápidos">` +
+    `<div class="df-hero-acoes mun-acoes-rapidas dst-descoberta-acoes" role="group" aria-label="Sorteios rápidos">` +
     `<button type="button" class="dst-descoberta-btn dst-me-surpreenda mun-acao mun-acao-destaque"` +
     ` data-dst-me-surpreenda` +
     ` title="${esc(TITULO_ME_SURPREENDA)}"` +
