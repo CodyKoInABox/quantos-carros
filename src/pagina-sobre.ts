@@ -2,6 +2,7 @@
 
 import "./sobre-ui.css";
 import "./sobre-busca-moderno.css";
+import "./sobre-pagina-moderno.css";
 import { buscarJson } from "./dados";
 import type { Dados } from "./dados";
 import { formatarData, formatarInteiro, formatarMes } from "./format";
@@ -538,9 +539,7 @@ export function htmlSobre(
     ) +
     "</section>";
 
-  const privacidade =
-    '<section id="sobre-privacidade" class="secao sobre-secao sobre-ui-secao"><h3>Privacidade</h3>' +
-    '<p class="sobre-lead sobre-ui-secao-lead">Tudo roda 100% no navegador, sem rastreadores, sem cookies de terceiros e sem enviar seus dados a um servidor nosso.</p>' +
+  const listaPrivacidade =
     '<ul class="sobre-lista">' +
     "<li><strong>Minha cidade:</strong> a geolocalização roda 100% no navegador e só sob o seu clique (Mapa, Busca Global e Pesquisa). O site usa as coordenadas para achar o município mais próximo pelos centróides da malha já carregada (Haversine, sem API externa) e não as envia a nenhum servidor.</li>" +
     "<li><strong>Recentes e Favoritos:</strong> as buscas recentes (<code>qc-busca-recentes</code>) e até 20 favoritos tipados — municípios, estados, regiões, marcas, modelos e consultas de <code>#/pesquisa</code> — (<code>qc-favoritos</code>), gerenciáveis em " +
@@ -548,7 +547,17 @@ export function htmlSobre(
     HASH_FAVORITOS +
     '">#/favoritos</a>, ficam 100% no <code>localStorage</code> do navegador, junto com o tema (<code>qc-tema</code>). Como a geolocalização de Minha cidade, nada disso sai do aparelho.</li>' +
     "<li><strong>Fotos de modelos:</strong> quando um modelo não está no catálogo local, a página consulta o Wikidata e o Wikimedia Commons direto do seu navegador. Não há backend nem rastreamento nessa busca; o resultado (ou a ausência de foto) fica só no seu aparelho por alguns dias.</li>" +
-    "</ul></section>";
+    "</ul>";
+
+  const privacidade =
+    '<section id="sobre-privacidade" class="secao sobre-secao sobre-ui-secao"><h3>Privacidade</h3>' +
+    '<p class="sobre-lead sobre-ui-secao-lead">Tudo roda 100% no navegador, sem rastreadores, sem cookies de terceiros e sem enviar seus dados a um servidor nosso.</p>' +
+    htmlDetalheSobre(
+      "O que fica só no seu aparelho",
+      "Geolocalização, favoritos e fotos sob demanda",
+      listaPrivacidade,
+    ) +
+    "</section>";
   const codigo =
     '<section id="sobre-codigo" class="secao sobre-secao sobre-ui-secao sobre-ui-codigo"><h3>Código aberto</h3><p>O código do site e todo o processamento dos dados são abertos, sob licença ' +
     link(REPO + "/blob/main/LICENSE", "GPL-3.0") +
@@ -559,7 +568,7 @@ export function htmlSobre(
     ".</p></section>";
 
   return (
-    '<div class="sobre-ui sobre-moderno">' +
+    '<div class="sobre-ui sobre-moderno sobre-pagina">' +
     '<p class="sobre-topo sobre-ui-topo"><a href="' +
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +
