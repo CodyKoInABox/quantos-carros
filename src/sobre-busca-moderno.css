@@ -281,6 +281,17 @@
   line-height: 1.5;
 }
 
+.sobre-moderno .sobre-fonte-desc a {
+  color: var(--cor-link);
+  text-decoration: none;
+}
+
+.sobre-moderno .sobre-fonte-desc a:hover,
+.sobre-moderno .sobre-fonte-desc a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
 .sobre-moderno .sobre-fonte-meta {
   display: block;
   margin-top: 0.45rem;
@@ -299,16 +310,31 @@
 }
 
 .sobre-moderno .sobre-ui-detalhe-sumario {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.55rem;
+  row-gap: 0.12rem;
   padding: 0.8rem 1rem;
   transition: background-color 0.14s ease;
 }
 
+.sobre-moderno .sobre-ui-detalhe-sumario::before {
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin-right: 0;
+}
+
 .sobre-moderno .sobre-ui-detalhe-titulo {
+  grid-column: 2;
+  min-width: 0;
   font-weight: 650;
   letter-spacing: -0.01em;
 }
 
 .sobre-moderno .sobre-ui-detalhe-hint {
+  grid-column: 2;
+  min-width: 0;
   color: var(--cor-texto-suave);
   font-weight: 500;
 }
@@ -596,6 +622,7 @@ html[data-tema="escuro"] .busca-global-moderna::backdrop {
 }
 
 .busca-global-moderna .busca-global-item {
+  align-items: center;
   gap: 0.65rem;
   min-height: 44px;
   padding: 0.55rem 0.65rem;
@@ -749,13 +776,13 @@ html[data-tema="escuro"] .busca-global-moderna .busca-global-item-estrela,
 
 @media (max-width: 360px) {
   .busca-global-moderna .busca-global-item {
-    flex-wrap: wrap;
-    gap: 0.35rem;
+    flex-wrap: nowrap;
+    gap: 0.45rem;
   }
 
   .busca-global-moderna .busca-global-item-lado {
-    width: 100%;
-    justify-content: flex-start;
+    flex: 0 0 auto;
+    max-width: 42%;
   }
 
   .busca-global-moderna .busca-global-item-detalhe {
