@@ -1,7 +1,8 @@
 /**
  * Helpers puros para enriquecer `#/marca/:slug` e `#/modelo/:slug`:
- * badges de raridade/geo, filtros de cidades, link `#/pesquisa` e sede do
- * perfil oficial SENATRAN da localidade (nunca cruzado por modelo).
+ * badges de raridade/geo, resumo de concentração, filtros de cidades
+ * (com posição oficial), link `#/pesquisa` e sede do perfil oficial
+ * SENATRAN da localidade (nunca cruzado por modelo).
  */
 
 import { normalizar } from "./busca";
@@ -308,6 +309,32 @@ export function slugRegiaoDaUfMm(uf: string): string {
   return regiaoDaUf(uf)?.slug ?? "";
 }
 
+/** UF agregada para o resumo de concentração (marca/modelo). */
+export interface UfConcentracaoMm {
+  uf: string;
+  nome: string;
+  qtd: number;
+  /** Fração 0–1 do total da marca/modelo. */
+  pct: number;
+}
+
+/**
+ * Resumo objetivo de concentração geográfica (só números reais).
+ * Espelha o cartão de exclusivos: % cidade líder, % Top 3 UFs, contagens.
+ */
+export interface ResumoConcentracaoMm {
+  total: number;
+  qtdCidades: number;
+  qtdUfs: number;
+  /** Fração 0–1 na cidade líder. */
+  pctCidadeLider: number;
+  /** Fração 0–1 somada nas Top 3 UFs. */
+  pctTop3Ufs: number;
+  cidadeLider: (LiderGeoMm & { codigo: string; qtd: number }) | null;
+  /** Até 3 UFs, já ordenadas por qtd desc. */
+  top3Ufs: UfConcentracaoMm[];
+}
+
 /**
  * Resumo geográfico a partir da lista de cidades já filtrada
  * (respeita `?com_modelo=1` quando a lista veio sem "Sem modelo informado").
@@ -322,6 +349,8 @@ export function resumoGeoDeCidadesMm(
   cidadeLider: (LiderGeoMm & { codigo: string; qtd: number }) | null;
   ufLider: (LiderGeoMm & { qtd: number }) | null;
   topCidades: CidadeMmFiltro[];
+  /** UFs ordenadas por qtd desc (para Top 3 / concentração). */
+  ufsOrd: UfConcentracaoMm[];
 } {
   const topCidades = [...cidades].sort(
     (a, b) => b.qtd - a.qtd || a.nome.localeCompare(b.nome, "pt-BR"),
@@ -331,9 +360,14 @@ export function resumoGeoDeCidadesMm(
     const u = c.uf.toUpperCase();
     porUf.set(u, (porUf.get(u) ?? 0) + c.qtd);
   }
-  const ufsOrd = [...porUf.entries()].sort(
-    (a, b) => b[1]! - a[1]! || a[0]!.localeCompare(b[0]!),
-  );
+  const ufsOrd: UfConcentracaoMm[] = [...porUf.entries()]
+    .sort((a, b) => b[1]! - a[1]! || a[0]!.localeCompare(b[0]!))
+    .map(([uf, qtd]) => ({
+      uf,
+      nome: nomeUf(uf),
+      qtd,
+      pct: totalAlvo > 0 ? qtd / totalAlvo : 0,
+    }));
   const topCid = topCidades[0] ?? null;
   const topUf = ufsOrd[0] ?? null;
   return {
@@ -350,12 +384,109 @@ export function resumoGeoDeCidadesMm(
       : null,
     ufLider: topUf
       ? {
-          nome: nomeUf(topUf[0]!),
-          uf: topUf[0]!,
-          qtd: topUf[1]!,
-          pct: totalAlvo > 0 ? topUf[1]! / totalAlvo : 0,
+          nome: topUf.nome,
+          uf: topUf.uf,
+          qtd: topUf.qtd,
+          pct: topUf.pct,
         }
       : null,
     topCidades,
+    ufsOrd,
   };
+}
+
+/**
+ * Extrai o cartão de concentração a partir das cidades reais da marca/modelo.
+ * `totalAlvo` deve respeitar `?com_modelo=1` quando aplicável.
+ */
+export function resumoConcentracaoMm(
+  cidades: readonly CidadeMmFiltro[],
+  totalAlvo: number,
+  nomeUf: (uf: string) => string = (uf) => uf,
+): ResumoConcentracaoMm {
+  const geo = resumoGeoDeCidadesMm(cidades, totalAlvo, nomeUf);
+  const top3Ufs = geo.ufsOrd.slice(0, 3);
+  const pctTop3Ufs =
+    totalAlvo > 0 ? top3Ufs.reduce((s, e) => s + e.qtd, 0) / totalAlvo : 0;
+  return {
+    total: totalAlvo,
+    qtdCidades: geo.qtdCidades,
+    qtdUfs: geo.qtdUfs,
+    pctCidadeLider: geo.cidadeLider?.pct ?? 0,
+    pctTop3Ufs,
+    cidadeLider: geo.cidadeLider,
+    top3Ufs,
+  };
+}
+
+/**
+ * HTML compacto do cartão "Concentração geográfica" (marca/modelo).
+ * Reutiliza o visual `.exc-det-resumo` do detalhe de exclusivos.
+ */
+export function htmlResumoConcentracaoMm(
+  conc: ResumoConcentracaoMm,
+  opts: { rotuloAlvo?: string } = {},
+): string {
+  if (conc.qtdCidades <= 0 && conc.qtdUfs <= 0) return "";
+  const alvo = (opts.rotuloAlvo ?? "marca").trim() || "marca";
+  const liderTxt = conc.cidadeLider
+    ? `${conc.cidadeLider.nome} (${conc.cidadeLider.uf})`
+    : "—";
+  const top3Rotulo =
+    conc.top3Ufs.length <= 1
+      ? `% na UF líder`
+      : `% nas Top ${Math.min(3, conc.top3Ufs.length)} UFs`;
+  const pctCid =
+    formatarPctConcentracao(conc.pctCidadeLider) ||
+    formatarPctConcentracao(0) ||
+    "0,0%";
+  const pctTop3 =
+    formatarPctConcentracao(conc.pctTop3Ufs) ||
+    formatarPctConcentracao(0) ||
+    "0,0%";
+  const siglas =
+    conc.top3Ufs.length > 0
+      ? ` <span class="mm-conc-ufs">(${esc(conc.top3Ufs.map((u) => u.uf).join(", "))})</span>`
+      : "";
+  return (
+    `<div class="mm-concentracao" data-mm-concentracao>` +
+    `<h4 class="mm-concentracao-titulo">Concentração geográfica</h4>` +
+    `<dl class="exc-det-resumo mm-concentracao-resumo" aria-label="Concentração geográfica da ${esc(alvo)}">` +
+    `<div><dt>Municípios</dt><dd>${esc(formatarInteiro(conc.qtdCidades))}</dd></div>` +
+    `<div><dt>UFs</dt><dd>${esc(formatarInteiro(conc.qtdUfs))}</dd></div>` +
+    `<div><dt>Cidade líder</dt><dd>${esc(liderTxt)}</dd></div>` +
+    `<div><dt>% na cidade líder</dt><dd>${esc(pctCid)}</dd></div>` +
+    `<div><dt>${esc(top3Rotulo)}</dt><dd>${esc(pctTop3)}${siglas}</dd></div>` +
+    `</dl></div>`
+  );
+}
+
+/**
+ * Ranqueia cidades por quantidade (desc) e atribui `posicaoOficial` 1-based.
+ * Empate: nome A–Z, depois código. Não muta a lista original.
+ * O filtro posterior deve preservar esse número (não renumerar).
+ */
+export function ranquearCidadesMmComPosicaoOficial<T extends CidadeMmFiltro>(
+  cidades: readonly T[],
+): (T & { posicaoOficial: number })[] {
+  const ord = [...cidades].sort(
+    (a, b) =>
+      b.qtd - a.qtd ||
+      a.nome.localeCompare(b.nome, "pt-BR") ||
+      a.codigo.localeCompare(b.codigo),
+  );
+  return ord.map((c, i) => ({ ...c, posicaoOficial: i + 1 }));
+}
+
+/**
+ * Filtra cidades já ranqueadas sem renumerar `posicaoOficial`.
+ * Combina busca textual + UF do cartograma (e região opcional) em AND.
+ */
+export function filtrarCidadesMmComPosicaoOficial<
+  T extends CidadeMmFiltro & { posicaoOficial: number },
+>(
+  cidades: readonly T[],
+  opts: { busca?: string; uf?: string; regiao?: string } = {},
+): T[] {
+  return filtrarCidadesMmEnriquecido(cidades, opts);
 }

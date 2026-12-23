@@ -7,14 +7,18 @@ import {
 } from "./exclusivos-raridade";
 import {
   badgesHeroMm,
+  filtrarCidadesMmComPosicaoOficial,
   filtrarCidadesMmEnriquecido,
   hashPesquisaMm,
   htmlAtalhoPesquisaMm,
   htmlBadgesHeroMm,
+  htmlResumoConcentracaoMm,
   htmlSecaoPerfilLocalMm,
   opcoesRegiaoMm,
   opcoesSedePerfilMm,
   pctCidadeNoAlvo,
+  ranquearCidadesMmComPosicaoOficial,
+  resumoConcentracaoMm,
   resumoGeoDeCidadesMm,
   rotuloPctCidadeNoAlvo,
   sedePadraoPerfilMm,
@@ -60,11 +64,58 @@ describe("filtrarCidadesMmEnriquecido", () => {
     );
   });
 
+  it("busca instantânea ignora acentos (São → sao)", () => {
+    expect(
+      filtrarCidadesMmEnriquecido(cidades, { busca: "sao paulo" }),
+    ).toEqual([cidades[0]]);
+    expect(filtrarCidadesMmEnriquecido(cidades, { busca: "curiti" })).toEqual([
+      cidades[2],
+    ]);
+  });
+
   it("ufsDasCidadesMm respeita a região", () => {
     expect(ufsDasCidadesMm(cidades)).toEqual(["PR", "RJ", "RS", "SP"]);
     expect(ufsDasCidadesMm(cidades, "sul")).toEqual(["PR", "RS"]);
     expect(opcoesRegiaoMm("sul")).toContain('value="sul" selected');
     expect(slugRegiaoDaUfMm("SP")).toBe("sudeste");
+  });
+});
+
+describe("ranquearCidadesMmComPosicaoOficial + filtro", () => {
+  it("atribui posição oficial por qtd e preserva ao filtrar (busca e UF do cartograma)", () => {
+    const ranqueadas = ranquearCidadesMmComPosicaoOficial(cidades);
+    expect(ranqueadas.map((c) => [c.nome, c.posicaoOficial])).toEqual([
+      ["São Paulo", 1],
+      ["Rio de Janeiro", 2],
+      ["Curitiba", 3],
+      ["Porto Alegre", 4],
+    ]);
+
+    const soBusca = filtrarCidadesMmComPosicaoOficial(ranqueadas, {
+      busca: "porto",
+    });
+    expect(soBusca).toHaveLength(1);
+    expect(soBusca[0]!.nome).toBe("Porto Alegre");
+    expect(soBusca[0]!.posicaoOficial).toBe(4);
+
+    // Integração com filtro de UF do cartograma (AND com a busca).
+    const buscaEUf = filtrarCidadesMmComPosicaoOficial(ranqueadas, {
+      busca: "paulo",
+      uf: "SP",
+    });
+    expect(buscaEUf).toHaveLength(1);
+    expect(buscaEUf[0]!.posicaoOficial).toBe(1);
+
+    const ufErrada = filtrarCidadesMmComPosicaoOficial(ranqueadas, {
+      busca: "paulo",
+      uf: "RJ",
+    });
+    expect(ufErrada).toEqual([]);
+
+    const soUfCartograma = filtrarCidadesMmComPosicaoOficial(ranqueadas, {
+      uf: "PR",
+    });
+    expect(soUfCartograma.map((c) => c.posicaoOficial)).toEqual([3]);
   });
 });
 
@@ -191,6 +242,54 @@ describe("resumoGeoDeCidadesMm", () => {
     expect(r.ufLider?.uf).toBe("SP");
     expect(r.ufLider?.nome).toBe("São Paulo");
     expect(r.topCidades[0]!.codigo).toBe("3550308");
+    expect(r.ufsOrd.map((u) => u.uf)).toEqual(["SP", "RJ", "PR", "RS"]);
+  });
+});
+
+describe("resumoConcentracaoMm", () => {
+  it("calcula % da cidade líder, % Top 3 UFs e contagens reais", () => {
+    const conc = resumoConcentracaoMm(cidades, 105, (uf) =>
+      uf === "SP" ? "São Paulo" : uf === "RJ" ? "Rio de Janeiro" : uf,
+    );
+    expect(conc.qtdCidades).toBe(4);
+    expect(conc.qtdUfs).toBe(4);
+    expect(conc.pctCidadeLider).toBeCloseTo(70 / 105);
+    // Top 3 UFs: SP 70 + RJ 20 + PR 10 = 100 / 105
+    expect(conc.pctTop3Ufs).toBeCloseTo(100 / 105);
+    expect(conc.cidadeLider?.nome).toBe("São Paulo");
+    expect(conc.top3Ufs.map((u) => u.uf)).toEqual(["SP", "RJ", "PR"]);
+    expect(conc.top3Ufs[0]!.nome).toBe("São Paulo");
+
+    const html = htmlResumoConcentracaoMm(conc, { rotuloAlvo: "modelo" });
+    expect(html).toContain("Concentração geográfica");
+    expect(html).toContain("data-mm-concentracao");
+    expect(html).toContain("% na cidade líder");
+    expect(html).toContain("Top 3 UFs");
+    expect(html).toContain(formatarPctConcentracao(70 / 105));
+    expect(html).toContain(formatarPctConcentracao(100 / 105));
+    expect(html).toContain("(SP, RJ, PR)");
+  });
+
+  it("com uma única UF rotula % na UF líder e não inventa Top 3", () => {
+    const uma = [{ codigo: "3550308", nome: "São Paulo", uf: "SP", qtd: 10 }];
+    const conc = resumoConcentracaoMm(uma, 10);
+    expect(conc.pctCidadeLider).toBe(1);
+    expect(conc.pctTop3Ufs).toBe(1);
+    expect(conc.top3Ufs).toHaveLength(1);
+    const html = htmlResumoConcentracaoMm(conc);
+    expect(html).toContain("% na UF líder");
+    expect(html).not.toContain("Top 3");
+  });
+
+  it("lista vazia devolve percentuais zero sem inventar líder", () => {
+    const conc = resumoConcentracaoMm([], 0);
+    expect(conc.qtdCidades).toBe(0);
+    expect(conc.qtdUfs).toBe(0);
+    expect(conc.cidadeLider).toBeNull();
+    expect(conc.top3Ufs).toEqual([]);
+    expect(conc.pctCidadeLider).toBe(0);
+    expect(conc.pctTop3Ufs).toBe(0);
+    expect(htmlResumoConcentracaoMm(conc)).toBe("");
   });
 });
 
@@ -205,5 +304,8 @@ describe("pagina-mm carrega perfil local sob demanda", () => {
     );
     expect(fonte).toContain('import("./exclusivos-perfil-local")');
     expect(fonte).toContain("./mm-enriquecido");
+    expect(fonte).toContain("htmlResumoConcentracaoMm");
+    expect(fonte).toContain("ranquearCidadesMmComPosicaoOficial");
+    expect(fonte).toContain("data-mm-cidades-limpar");
   });
 });
