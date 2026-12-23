@@ -4,6 +4,7 @@
  */
 import "./feedback-ui.css";
 import "./feedback-moderno.css";
+import "./feedback-ux-moderno.css";
 
 export type VarianteSkeleton = "pagina" | "lista" | "cards";
 
@@ -84,7 +85,7 @@ function ossosCard(n: number): string {
 
 function envoltorio(conteudo: string, variante: VarianteSkeleton): string {
   return (
-    `<div class="esqueleto esqueleto--${variante}" role="status" aria-busy="true" aria-label="${LABEL}">` +
+    `<div class="esqueleto esqueleto--${variante}" role="status" aria-live="polite" aria-busy="true" aria-label="${LABEL}">` +
     `<span class="sr-only">${LABEL}</span>` +
     conteudo +
     `</div>`

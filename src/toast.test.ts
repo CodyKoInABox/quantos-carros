@@ -111,22 +111,30 @@ describe("toast", () => {
     expect(toast.filhos[2].getAttribute("type")).toBe("button");
   });
 
-  it("aplica variante de tipo (sucesso / erro)", () => {
+  it("aplica variante de tipo (sucesso / erro) e aria-live conforme urgência", () => {
     const { doc, nos } = docFake();
     mostrarToast("Salvo", doc, { tipo: "sucesso" });
-    expect(nos.get(ID_REGIAO_TOAST)!.filhos[0].className).toContain(
-      `${CLASSE_TOAST}--sucesso`,
-    );
+    const regiao = nos.get(ID_REGIAO_TOAST)!;
+    expect(regiao.filhos[0].className).toContain(`${CLASSE_TOAST}--sucesso`);
+    expect(regiao.getAttribute("role")).toBe("status");
+    expect(regiao.getAttribute("aria-live")).toBe("polite");
+
     mostrarToast("Falhou", doc, { tipo: "erro", duracaoMs: 1000 });
-    expect(nos.get(ID_REGIAO_TOAST)!.filhos[0].className).toContain(
-      `${CLASSE_TOAST}--erro`,
-    );
+    expect(regiao.filhos[0].className).toContain(`${CLASSE_TOAST}--erro`);
+    expect(regiao.getAttribute("role")).toBe("alert");
+    expect(regiao.getAttribute("aria-live")).toBe("assertive");
+
+    mostrarToast("Info", doc, { tipo: "info" });
+    expect(regiao.getAttribute("role")).toBe("status");
+    expect(regiao.getAttribute("aria-live")).toBe("polite");
   });
 
-  it("fecha ao clicar no botão", () => {
+  it("fecha ao clicar no botão e expõe aria-label de fechar", () => {
     const { doc, nos } = docFake();
     mostrarToast("Fechar-me", doc);
     const fechar = nos.get(ID_REGIAO_TOAST)!.filhos[0].filhos[2];
+    expect(fechar.className).toBe(CLASSE_TOAST_FECHAR);
+    expect(fechar.getAttribute("aria-label")).toBe(ROTULO_FECHAR_TOAST);
     fechar.listeners.click![0]!();
     expect(nos.get(ID_REGIAO_TOAST)!.filhos).toHaveLength(0);
   });
@@ -213,5 +221,18 @@ describe("toast no stylesheet", () => {
     expect(depois).toMatch(
       /@media \(max-width: 768px\)\s*\{\s*\.qc-toast-regiao\s*\{[^}]*var\(--altura-nav-mobile/s,
     );
+  });
+
+  it("importa feedback-ux-moderno.css com folga em 360px e print", async () => {
+    const { readFileSync } = await import("node:fs");
+    const modulo = readFileSync(new URL("./toast.ts", import.meta.url), "utf8");
+    const ux = readFileSync(
+      new URL("./feedback-ux-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(modulo).toContain('import "./feedback-ux-moderno.css"');
+    expect(ux).toMatch(/@media \(max-width: 360px\)[\s\S]*\.qc-toast-regiao/);
+    expect(ux).toMatch(/@media print[\s\S]*\.qc-toast-regiao/);
+    expect(ux).toContain(":focus-visible");
   });
 });
