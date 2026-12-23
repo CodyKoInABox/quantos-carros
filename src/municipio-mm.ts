@@ -1644,9 +1644,7 @@ export async function preencherMarcasModelos(
     if (el.isConnected) {
       el.innerHTML = markupSecaoErroRede("Marcas e modelos");
       el.removeAttribute("aria-busy");
-      ligarErroRede(el, () =>
-        void preencherMarcasModelos(raiz, dados, codigo),
-      );
+      ligarErroRede(el, () => void preencherMarcasModelos(raiz, dados, codigo));
     }
   }
 }

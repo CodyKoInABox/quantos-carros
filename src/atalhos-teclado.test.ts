@@ -1,14 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  criarAjudaAtalhos,
-  markupAjudaAtalhos,
-  type DialogoAjuda,
-} from "./atalhos-teclado";
-import {
-  deveAlternarAjuda,
-  ehCampoDeTexto,
-  ligarAtalhos,
-} from "./atalhos";
+import { criarAjudaAtalhos, markupAjudaAtalhos } from "./atalhos-teclado";
+import { deveAlternarAjuda, ehCampoDeTexto, ligarAtalhos } from "./atalhos";
 
 describe("markupAjudaAtalhos", () => {
   it("expõe dialog acessível com atalhos reais do app", () => {
@@ -67,10 +59,7 @@ function docModal() {
     },
   };
 
-  const dialog: DialogoAjuda & {
-    addEventListener(tipo: string, fn: EventListener): void;
-    querySelector(sel: string): unknown;
-  } = {
+  const dialog = {
     open: false,
     className: "atalhos-ajuda",
     tagName: "DIALOG",
@@ -92,7 +81,7 @@ function docModal() {
       if (sel === "[data-atalhos-fechar]") return fecharBtn;
       return null;
     },
-  } as never;
+  };
 
   const bodyKids: unknown[] = [];
   const body = {
@@ -188,7 +177,10 @@ describe("criarAjudaAtalhos — foco", () => {
   it("restaura o foco ao fechar", () => {
     const ctx = docModal();
     const foco = vi.fn();
-    const anterior = { tagName: "BUTTON", focus: foco } as unknown as HTMLElement;
+    const anterior = {
+      tagName: "BUTTON",
+      focus: foco,
+    } as unknown as HTMLElement;
     ctx.setAtivo(anterior);
 
     const ctrl = criarAjudaAtalhos(ctx.doc, ctx.doc.body as HTMLElement);

@@ -28,9 +28,7 @@ export function markupErroRede(opcoes: OpcoesMarkupErroRede = {}): string {
   return (
     `<div class="${esc(cls)}" role="alert" aria-live="polite">` +
     `<p class="erro-rede-mensagem">${esc(mensagem)}</p>` +
-    (detalhe
-      ? `<p class="erro-rede-detalhe">${esc(detalhe)}</p>`
-      : "") +
+    (detalhe ? `<p class="erro-rede-detalhe">${esc(detalhe)}</p>` : "") +
     `<button type="button" class="erro-rede-retry" data-erro-rede-retry>` +
     `${esc(ROTULO_TENTAR_NOVAMENTE)}</button>` +
     `</div>`
@@ -70,8 +68,8 @@ export function ligarErroRede(
     emCurso = true;
     botao.disabled = true;
     botao.setAttribute("aria-busy", "true");
-    void Promise.resolve()
-      .then(() => aoTentar())
+    // Dispara o retry na hora; o finally espera Promise se aoTentar devolver uma.
+    void Promise.resolve(aoTentar())
       .catch((erro: unknown) => {
         console.error(erro);
       })

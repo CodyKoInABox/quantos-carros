@@ -53,7 +53,7 @@ describe("markupErroRede", () => {
 
   it("inclui detalhe opcional e escapa HTML", () => {
     const html = markupErroRede({
-      mensagem: 'Falha <script>',
+      mensagem: "Falha <script>",
       detalhe: 'HTTP "503"',
       className: "extra",
     });
@@ -67,7 +67,7 @@ describe("markupErroRede", () => {
     const html = markupSecaoErroRede("Marcas e modelos", { heading: "h2" });
     expect(html).toContain("<h2>Marcas e modelos</h2>");
     expect(html).toContain("data-erro-rede-retry");
-    expect(html).toContain("<section class=\"secao\">");
+    expect(html).toContain('<section class="secao">');
   });
 });
 
@@ -110,7 +110,6 @@ describe("ligarErroRede / mostrarErroRede", () => {
     resolver();
     await pendente;
     await Promise.resolve();
-    await Promise.resolve();
     expect(botao.disabled).toBe(false);
     expect(botao.getAttribute("aria-busy")).toBe(null);
   });
@@ -126,7 +125,8 @@ describe("ligarErroRede / mostrarErroRede", () => {
         return html;
       },
       querySelector(sel: string) {
-        return sel === SELETOR_BOTAO_RETRY && html.includes("data-erro-rede-retry")
+        return sel === SELETOR_BOTAO_RETRY &&
+          html.includes("data-erro-rede-retry")
           ? botao
           : null;
       },

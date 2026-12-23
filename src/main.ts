@@ -384,8 +384,9 @@ function montarRodape(dados: Dados): void {
       : "") +
     `</p><p>Código sob licença <a href="https://github.com/CodyKoInABox/quantos-carros/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. ` +
     `Dados: SENATRAN e IBGE. <a href="${HASH_DESTAQUES}">Destaques e recordes</a> · ` +
-    `<a href="${HASH_SOBRE}">Sobre os dados e metodologia</a><span class="sep-acao"> · </span>` +
-    `<button type="button" class="atalhos-rodape" data-atalhos-ajuda aria-label="Atalhos de teclado" title="Atalhos de teclado (?)">Atalhos</button></p>`;
+    `<a href="${HASH_SOBRE}">Sobre os dados e metodologia</a>` +
+    `<span class="atalhos-rodape-area"><span aria-hidden="true"> · </span>` +
+    `<button type="button" class="atalhos-rodape" data-atalhos-ajuda aria-label="Atalhos de teclado" title="Atalhos de teclado (?)">Atalhos</button></span></p>`;
 }
 
 const TITULO_PCT_DESABILITADA =
@@ -1906,144 +1907,105 @@ async function iniciar(): Promise<void> {
           );
         } else if (rota.pagina === "marca" || rota.pagina === "modelo") {
           const rotaMm = rota;
-          void import("./pagina-mm").then(
-            (m) => {
-              // Outra rota pode ter sido aberta enquanto o módulo carregava.
-              const atual = lerRota(window.location.hash);
-              if (
-                atual.pagina === "marca" &&
-                rotaMm.pagina === "marca" &&
-                atual.marca === rotaMm.marca
-              )
-                void m.renderizarMarca(pagina, dados, atual.marca);
-              else if (
-                atual.pagina === "modelo" &&
-                rotaMm.pagina === "modelo" &&
-                atual.marca === rotaMm.marca &&
-                atual.modelo === rotaMm.modelo
-              )
-                void m.renderizarModelo(
-                  pagina,
-                  dados,
-                  atual.marca,
-                  atual.modelo,
-                );
-            },
-            erroChunk(),
-          );
+          void import("./pagina-mm").then((m) => {
+            // Outra rota pode ter sido aberta enquanto o módulo carregava.
+            const atual = lerRota(window.location.hash);
+            if (
+              atual.pagina === "marca" &&
+              rotaMm.pagina === "marca" &&
+              atual.marca === rotaMm.marca
+            )
+              void m.renderizarMarca(pagina, dados, atual.marca);
+            else if (
+              atual.pagina === "modelo" &&
+              rotaMm.pagina === "modelo" &&
+              atual.marca === rotaMm.marca &&
+              atual.modelo === rotaMm.modelo
+            )
+              void m.renderizarModelo(pagina, dados, atual.marca, atual.modelo);
+          }, erroChunk());
         } else if (rota.pagina === "comparar") {
           const cidades = rota.cidades;
-          void import("./pagina-comparar").then(
-            (m) => {
-              // Outra rota pode ter sido aberta enquanto o módulo carregava.
-              const atual = lerRota(window.location.hash);
-              if (atual.pagina === "comparar")
-                m.renderizarComparadorAba(
-                  pagina,
-                  dados,
-                  atual.aba,
-                  cidades,
-                  atual.itens,
-                );
-            },
-            erroChunk("Falha ao carregar o comparador."),
-          );
+          void import("./pagina-comparar").then((m) => {
+            // Outra rota pode ter sido aberta enquanto o módulo carregava.
+            const atual = lerRota(window.location.hash);
+            if (atual.pagina === "comparar")
+              m.renderizarComparadorAba(
+                pagina,
+                dados,
+                atual.aba,
+                cidades,
+                atual.itens,
+              );
+          }, erroChunk("Falha ao carregar o comparador."));
         } else if (rota.pagina === "ranking") {
           const rotaRanking = rota;
-          void import("./pagina-ranking").then(
-            (m) => {
-              // Outra rota (ou outro filtro de UF) pode ter sido aberta
-              // enquanto o módulo carregava.
-              const atual = lerRota(window.location.hash);
-              if (atual.pagina === "ranking" && atual.uf === rotaRanking.uf)
-                void m.renderizarRanking(pagina, dados, atual.uf);
-            },
-            erroChunk("Falha ao carregar o ranking."),
-          );
+          void import("./pagina-ranking").then((m) => {
+            // Outra rota (ou outro filtro de UF) pode ter sido aberta
+            // enquanto o módulo carregava.
+            const atual = lerRota(window.location.hash);
+            if (atual.pagina === "ranking" && atual.uf === rotaRanking.uf)
+              void m.renderizarRanking(pagina, dados, atual.uf);
+          }, erroChunk("Falha ao carregar o ranking."));
         } else if (rota.pagina === "ranking-municipios") {
-          void import("./pagina-ranking-municipios").then(
-            (m) => {
-              const atual = lerRota(window.location.hash);
-              if (atual.pagina === "ranking-municipios")
-                void m.renderizarRankingMunicipios(pagina, dados);
-            },
-            erroChunk("Falha ao carregar o ranking."),
-          );
+          void import("./pagina-ranking-municipios").then((m) => {
+            const atual = lerRota(window.location.hash);
+            if (atual.pagina === "ranking-municipios")
+              void m.renderizarRankingMunicipios(pagina, dados);
+          }, erroChunk("Falha ao carregar o ranking."));
         } else if (rota.pagina === "ranking-estados") {
-          void import("./pagina-ranking-estados").then(
-            (m) => {
-              const atual = lerRota(window.location.hash);
-              if (atual.pagina === "ranking-estados")
-                void m.renderizarRankingEstados(pagina, dados);
-            },
-            erroChunk("Falha ao carregar o ranking."),
-          );
+          void import("./pagina-ranking-estados").then((m) => {
+            const atual = lerRota(window.location.hash);
+            if (atual.pagina === "ranking-estados")
+              void m.renderizarRankingEstados(pagina, dados);
+          }, erroChunk("Falha ao carregar o ranking."));
         } else if (rota.pagina === "brasil") {
-          void import("./pagina-brasil").then(
-            (m) => {
-              const atual = lerRota(window.location.hash);
-              if (atual.pagina === "brasil") m.renderizarBrasil(pagina, dados);
-            },
-            erroChunk(),
-          );
+          void import("./pagina-brasil").then((m) => {
+            const atual = lerRota(window.location.hash);
+            if (atual.pagina === "brasil") m.renderizarBrasil(pagina, dados);
+          }, erroChunk());
         } else if (rota.pagina === "destaques") {
-          void import("./pagina-destaques").then(
-            (m) => {
-              const atual = lerRota(window.location.hash);
-              if (atual.pagina === "destaques")
-                m.renderizarDestaques(pagina, dados);
-            },
-            erroChunk(),
-          );
+          void import("./pagina-destaques").then((m) => {
+            const atual = lerRota(window.location.hash);
+            if (atual.pagina === "destaques")
+              m.renderizarDestaques(pagina, dados);
+          }, erroChunk());
         } else if (rota.pagina === "exclusivos") {
-          void import("./pagina-exclusivos").then(
-            (m) => {
-              const atual = lerRota(window.location.hash);
-              if (atual.pagina === "exclusivos")
-                m.renderizarExclusivos(pagina, dados);
-            },
-            erroChunk(),
-          );
+          void import("./pagina-exclusivos").then((m) => {
+            const atual = lerRota(window.location.hash);
+            if (atual.pagina === "exclusivos")
+              m.renderizarExclusivos(pagina, dados);
+          }, erroChunk());
         } else if (rota.pagina === "pesquisa") {
-          void import("./pagina-pesquisa").then(
-            (m) => {
-              const atual = lerRota(window.location.hash);
-              if (atual.pagina === "pesquisa")
-                void m.renderizarPesquisa(pagina, dados);
-            },
-            erroChunk(),
-          );
+          void import("./pagina-pesquisa").then((m) => {
+            const atual = lerRota(window.location.hash);
+            if (atual.pagina === "pesquisa")
+              void m.renderizarPesquisa(pagina, dados);
+          }, erroChunk());
         } else if (rota.pagina === "sobre") {
           document.title = tituloPagina("Sobre os dados");
-          void import("./pagina-sobre").then(
-            (m) => {
-              const atual = lerRota(window.location.hash);
-              if (atual.pagina === "sobre")
-                void m.renderizarSobre(pagina, dados);
-            },
-            erroChunk(),
-          );
+          void import("./pagina-sobre").then((m) => {
+            const atual = lerRota(window.location.hash);
+            if (atual.pagina === "sobre") void m.renderizarSobre(pagina, dados);
+          }, erroChunk());
         } else if (rota.pagina === "estado" || rota.pagina === "regiao") {
           const rotaLugar = rota;
-          void import("./pagina-regiao-estado").then(
-            (m) => {
-              // Outra rota pode ter sido aberta enquanto o módulo carregava.
-              const atual = lerRota(window.location.hash);
-              if (
-                atual.pagina === "estado" &&
-                rotaLugar.pagina === "estado" &&
-                atual.uf === rotaLugar.uf
-              )
-                m.renderizarEstado(pagina, dados, atual.uf);
-              else if (
-                atual.pagina === "regiao" &&
-                rotaLugar.pagina === "regiao" &&
-                atual.slug === rotaLugar.slug
-              )
-                m.renderizarRegiao(pagina, dados, atual.slug);
-            },
-            erroChunk(),
-          );
+          void import("./pagina-regiao-estado").then((m) => {
+            // Outra rota pode ter sido aberta enquanto o módulo carregava.
+            const atual = lerRota(window.location.hash);
+            if (
+              atual.pagina === "estado" &&
+              rotaLugar.pagina === "estado" &&
+              atual.uf === rotaLugar.uf
+            )
+              m.renderizarEstado(pagina, dados, atual.uf);
+            else if (
+              atual.pagina === "regiao" &&
+              rotaLugar.pagina === "regiao" &&
+              atual.slug === rotaLugar.slug
+            )
+              m.renderizarRegiao(pagina, dados, atual.slug);
+          }, erroChunk());
         }
         pagina.hidden = false;
         filtrosMapaMobile.fechar();

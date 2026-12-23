@@ -2,11 +2,7 @@
 
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
-import {
-  ligarErroRede,
-  markupErroRede,
-  mostrarErroRede,
-} from "./erro-rede";
+import { ligarErroRede, markupErroRede, mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { montarLista } from "./lista";
 import type { LinhaLista } from "./lista";

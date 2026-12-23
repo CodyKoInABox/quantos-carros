@@ -791,8 +791,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 
 /* Atalhos de teclado: úteis com mouse/teclado; não poluem touch. */
 @media (hover: none), (pointer: coarse) {
-  .rodape .atalhos-rodape,
-  .rodape .sep-acao:has(+ .atalhos-rodape) {
+  .rodape .atalhos-rodape-area {
     display: none;
   }
 }
@@ -10537,6 +10536,7 @@ input:disabled {
   .voltar-topo,
   .atalhos-ajuda,
   .atalhos-rodape,
+  .atalhos-rodape-area,
   .erro-rede-retry,
   .barra-mapa-mobile,
   .filtros-mapa-painel-cabecalho,
