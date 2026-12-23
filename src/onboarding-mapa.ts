@@ -17,13 +17,28 @@ export const CHAVE_ONBOARDING_MAPA = "qc-onboarding-mapa";
 export const VALOR_ONBOARDING_DISPENSADO = "1";
 
 export const TEXTO_BOAS_VINDAS =
-  "Explore a frota oficial de veículos nos 5.570 municípios do Brasil (SENATRAN + IBGE). Clique em qualquer cidade ou escolha por onde começar:";
+  "Clique em qualquer município no mapa ou busque acima.";
 
 export const ROTULO_BUSCAR_CIDADE = "Buscar cidade";
 export const ROTULO_PESQUISA_AVANCADA = "Pesquisa avançada";
+export const ROTULO_MINHA_CIDADE = "Minha cidade";
 export const ROTULO_CARROS_EXCLUSIVOS = "Carros exclusivos";
 export const ROTULO_ENTENDI = "Entendi";
 export const ROTULO_ABRIR_PESQUISA = "Abrir na Pesquisa";
+
+/** KPI curto do card de boas-vindas (já formatado). */
+export interface KpiOnboardingMapa {
+  rotulo: string;
+  valor: string;
+}
+
+/** Dados opcionais para o hero numérico do card vazio. */
+export interface DadosOnboardingMapa {
+  /** Frota total do Brasil (hero). */
+  frotaTotal: string;
+  /** Até 3 KPIs de apoio (Automóveis, Motos, Carros/hab.). */
+  kpis?: readonly KpiOnboardingMapa[];
+}
 
 type Armazem = Pick<Storage, "getItem" | "setItem">;
 
@@ -169,6 +184,10 @@ export interface OpcoesOnboardingMapa {
   raiz: HTMLElement;
   /** Abre a busca global (Ctrl+K) ou foca a busca do cabeçalho. */
   abrirBusca: () => void;
+  /** Aciona "Minha cidade" no mapa (quando disponível). */
+  abrirMinhaCidade?: () => void;
+  /** Números do Brasil para o hero do card vazio. */
+  dados?: DadosOnboardingMapa | null;
   /** Chamado após dispensar (ex.: esconder o elemento). */
   aoDispensar?: () => void;
   armazem?: Armazem | null;

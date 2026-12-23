@@ -275,72 +275,16 @@ describe("ligarFiltrosMapaMobile", () => {
     expect(botaoAbrir.focus).toHaveBeenCalled();
   });
 
-  it("não abre no desktop; sincronizarViewport fecha se estava aberto", () => {
-    let mobile = true;
-    const attrs = new Map<string, string>();
-    const botaoAbrir = {
-      hidden: false,
-      textContent: ROTULO_FILTROS_MAPA,
-      setAttribute(nome: string, valor: string) {
-        attrs.set(nome, valor);
-      },
-      getAttribute(nome: string) {
-        return attrs.get(nome) ?? null;
-      },
-      addEventListener: vi.fn(),
-      focus: vi.fn(),
-      querySelector: () => null,
-    };
-    let aberto = false;
-    const listeners = new Map<string, EventListener[]>();
-    const dialog = {
-      get open() {
-        return aberto;
-      },
-      showModal() {
-        aberto = true;
-      },
-      close() {
-        aberto = false;
-        for (const fn of listeners.get("close") ?? []) {
-          fn(new Event("close"));
-        }
-      },
-      getBoundingClientRect() {
-        return {
-          left: 0,
-          right: 0,
-          top: 0,
-          bottom: 0,
-          width: 0,
-          height: 0,
-          x: 0,
-          y: 0,
-          toJSON() {
-            return {};
-          },
-        } as DOMRect;
-      },
-      addEventListener(tipo: string, fn: EventListener) {
-        const lista = listeners.get(tipo) ?? [];
-        lista.push(fn);
-        listeners.set(tipo, lista);
-      },
-      removeEventListener: vi.fn(),
-      querySelector: () => null,
-    };
-    const ctrl = ligarFiltrosMapaMobile({
-      dialog: dialog as never,
-      botaoAbrir: botaoAbrir as never,
-      ehMobile: () => mobile,
-    });
-    ctrl.abrir();
-    expect(ctrl.aberta()).toBe(true);
-    mobile = false;
-    ctrl.sincronizarViewport();
+  it("abre também no desktop (painel modal sob demanda)", () => {
+    const { ctrl, attrs, cliqueAbrir } = montar(false);
     expect(ctrl.aberta()).toBe(false);
-    expect(attrs.get("aria-expanded")).toBe("false");
-    ctrl.abrir();
+    cliqueAbrir();
+    expect(ctrl.aberta()).toBe(true);
+    expect(attrs.get("aria-expanded")).toBe("true");
+    ctrl.sincronizarViewport();
+    expect(ctrl.aberta()).toBe(true);
+    expect(attrs.get("aria-expanded")).toBe("true");
+    cliqueAbrir();
     expect(ctrl.aberta()).toBe(false);
   });
 

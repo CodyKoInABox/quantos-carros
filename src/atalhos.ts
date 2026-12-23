@@ -986,6 +986,11 @@ export function ligarAtalhos(
 
     if (deveFocarBusca(ev, alvo) && !modalAberto()) {
       ev.preventDefault();
+      // Preferência: busca global (pílula Ctrl+K). Fallback: busca do topo.
+      if (opcoes.buscaGlobal) {
+        abrirBuscaGlobal();
+        return;
+      }
       input.focus();
       input.select();
       return;

@@ -313,10 +313,15 @@ export function htmlCartaoMapaMobile(dados: DadosCartaoMapaMobile): string {
     (comps ? `<ul class="info-complementares">${comps}</ul>` : "") +
     composicao +
     `<div class="info-acoes">` +
-    `<a class="info-link info-link-ficha" href="${escapar(hrefFicha)}">Ver ficha completa</a>` +
+    `<a class="info-link info-link-ficha" href="${escapar(hrefFicha)}">Ver ficha completa →</a>` +
+    `</div>` +
+    `<details class="info-mais">` +
+    `<summary>Mais opções</summary>` +
+    `<div class="info-mais-corpo">` +
     `<a class="info-link info-link-pesquisa" href="${escapar(hrefPesquisa)}">Pesquisar na cidade</a>` +
     `<a class="info-link info-link-comparar" href="${escapar(hrefComparar)}">Comparar</a>` +
-    `</div>`
+    `</div>` +
+    `</details>`
   );
 }
 
