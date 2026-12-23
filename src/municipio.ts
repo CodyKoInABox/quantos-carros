@@ -32,6 +32,12 @@ import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoFavorito } from "./favoritos";
 import { botaoImprimir } from "./imprimir";
 import { tituloMunicipio, tituloPagina } from "./titulos";
+import {
+  aplicarBreadcrumbJsonLd,
+  aplicarMetaSeo,
+  breadcrumbPorRota,
+  metaPorRota,
+} from "./seo-meta";
 import { valoresPorCodigo } from "./dados";
 import {
   renderizarComposicaoFrota,
@@ -856,6 +862,19 @@ export function renderizarMunicipio(
   };
   container.innerHTML = acoesSecundarias + SECOES.map((s) => s(ctx)).join("");
   document.title = tituloMunicipio(m.nome, m.uf);
+  const rotuloMun = `${m.nome} (${m.uf})`;
+  const metaBase = metaPorRota({ pagina: "municipio", codigo });
+  aplicarMetaSeo({
+    ...metaBase,
+    titulo: document.title,
+    descricao: `Ficha de ${rotuloMun}: tipos, marcas, modelos, perfil da frota e comparação com o estado e o Brasil (SENATRAN e IBGE).`,
+  });
+  aplicarBreadcrumbJsonLd(
+    breadcrumbPorRota(
+      { pagina: "municipio", codigo },
+      { rotuloMunicipio: rotuloMun },
+    ),
+  );
   container
     .querySelector("[data-mun-aleatorio]")
     ?.addEventListener("click", () => {

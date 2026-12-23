@@ -1,5 +1,6 @@
 /**
- * Metadados SEO leves por rota (description, Open Graph).
+ * Metadados SEO leves por rota (description, Open Graph, Twitter, canonical,
+ * BreadcrumbList JSON-LD).
  * Módulo pequeno, import estático — sem import() dinâmico.
  */
 
@@ -12,6 +13,9 @@ export const URL_CANONICA = "https://codykoinabox.github.io/quantos-carros/";
 /** Imagem OG absoluta (1200×630). */
 export const URL_OG_IMAGE = URL_CANONICA + "og-image.png";
 
+/** Id do script JSON-LD de breadcrumbs no documento. */
+export const ID_JSONLD_BREADCRUMB = "jsonld-breadcrumb";
+
 /** Descrição padrão do site (pt-BR). */
 export const DESCRICAO_PADRAO =
   "Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Pesquisa avançada, exclusivos, rankings, comparadores e destaques.";
@@ -19,6 +23,12 @@ export const DESCRICAO_PADRAO =
 export type MetaSeo = {
   titulo: string;
   descricao: string;
+  url: string;
+};
+
+/** Item de migalha para BreadcrumbList (Schema.org). */
+export type ItemBreadcrumb = {
+  nome: string;
   url: string;
 };
 
@@ -180,11 +190,171 @@ export function metaPorRota(rota: Rota): MetaSeo {
   }
 }
 
+/**
+ * Migalha Schema.org coerente com a rota ativa.
+ * Home (`mapa`) devolve `null` — o JSON-LD de breadcrumb é removido.
+ * Sem carregar dados: município usa o código IBGE; páginas com nome real
+ * podem passar `rotuloMunicipio` ao aplicar.
+ */
+export function breadcrumbPorRota(
+  rota: Rota,
+  extras?: { rotuloMunicipio?: string },
+): ItemBreadcrumb[] | null {
+  const inicio: ItemBreadcrumb = { nome: "Início", url: urlHash("#/") };
+
+  switch (rota.pagina) {
+    case "mapa":
+      return null;
+    case "brasil":
+      return [inicio, { nome: "Brasil", url: urlHash("#/brasil") }];
+    case "estado":
+      return [
+        inicio,
+        { nome: "Estados", url: urlHash("#/ranking/estados") },
+        { nome: rota.uf, url: urlHash("#/estado/" + rota.uf) },
+      ];
+    case "regiao": {
+      const nome = NOMES_REGIAO[rota.slug] ?? rotuloSlug(rota.slug);
+      return [
+        inicio,
+        { nome: "Regiões", url: urlHash("#/brasil") },
+        { nome, url: urlHash("#/regiao/" + rota.slug) },
+      ];
+    }
+    case "municipio": {
+      const nome =
+        extras?.rotuloMunicipio?.trim() || "Município " + rota.codigo;
+      return [inicio, { nome, url: urlHash("#/municipio/" + rota.codigo) }];
+    }
+    case "destaques":
+      return [inicio, { nome: "Destaques", url: urlHash("#/destaques") }];
+    case "exclusivos":
+      return [inicio, { nome: "Exclusivos", url: urlHash("#/exclusivos") }];
+    case "pesquisa":
+      return [
+        inicio,
+        { nome: "Pesquisa Avançada", url: urlHash("#/pesquisa") },
+      ];
+    case "ranking": {
+      const base: ItemBreadcrumb[] = [
+        inicio,
+        { nome: "Marcas e Modelos", url: urlHash("#/ranking") },
+      ];
+      if (rota.uf) {
+        base.push({
+          nome: rota.uf.toUpperCase(),
+          url: urlHash("#/ranking/" + rota.uf.toLowerCase()),
+        });
+      }
+      return base;
+    }
+    case "ranking-municipios":
+      return [
+        inicio,
+        {
+          nome: "Ranking de municípios",
+          url: urlHash("#/ranking/municipios"),
+        },
+      ];
+    case "ranking-estados":
+      return [
+        inicio,
+        { nome: "Ranking de estados", url: urlHash("#/ranking/estados") },
+      ];
+    case "comparar": {
+      const rotulosAba: Record<string, string> = {
+        cidades: "Cidades",
+        estados: "Estados",
+        regioes: "Regiões",
+        marcas: "Marcas",
+        modelos: "Modelos",
+      };
+      const itens: ItemBreadcrumb[] = [
+        inicio,
+        { nome: "Comparar", url: urlHash("#/comparar") },
+      ];
+      if (rota.aba !== "cidades") {
+        itens.push({
+          nome: rotulosAba[rota.aba] ?? rota.aba,
+          url: urlHash("#/comparar/" + rota.aba),
+        });
+      }
+      return itens;
+    }
+    case "marca":
+      return [
+        inicio,
+        { nome: "Marcas e Modelos", url: urlHash("#/ranking") },
+        {
+          nome: rotuloSlug(rota.marca),
+          url: urlHash("#/marca/" + rota.marca),
+        },
+      ];
+    case "modelo":
+      return [
+        inicio,
+        { nome: "Marcas e Modelos", url: urlHash("#/ranking") },
+        {
+          nome: rotuloSlug(rota.marca),
+          url: urlHash("#/marca/" + rota.marca),
+        },
+        {
+          nome: rotuloSlug(rota.modelo),
+          url: urlHash("#/modelo/" + rota.marca + "/" + rota.modelo),
+        },
+      ];
+    case "sobre":
+      return [inicio, { nome: "Sobre", url: urlHash("#/sobre") }];
+    default: {
+      const _esgotado: never = rota;
+      void _esgotado;
+      return null;
+    }
+  }
+}
+
+/** Monta o objeto JSON-LD BreadcrumbList a partir dos itens. */
+export function jsonLdBreadcrumb(itens: ItemBreadcrumb[]): {
+  "@context": "https://schema.org";
+  "@type": "BreadcrumbList";
+  itemListElement: {
+    "@type": "ListItem";
+    position: number;
+    name: string;
+    item: string;
+  }[];
+} {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: itens.map((it, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: it.nome,
+      item: it.url,
+    })),
+  };
+}
+
+type ScriptJsonLd = {
+  type: string;
+  id: string;
+  textContent: string;
+};
+
 type DocMeta = {
   querySelector(
     sel: string,
-  ): { setAttribute(n: string, v: string): void } | null;
+  ): { setAttribute(n: string, v: string): void; textContent?: string } | null;
+  getElementById?(id: string): { textContent: string; remove(): void } | null;
+  head?: {
+    appendChild(el: ScriptJsonLd): unknown;
+  };
+  createElement?(tag: string): ScriptJsonLd;
 };
+
+/** `document` real — tipado à parte para não conflitar com mocks de teste. */
+const docPadrao = (): DocMeta => document as unknown as DocMeta;
 
 function setMeta(
   doc: DocMeta,
@@ -196,20 +366,66 @@ function setMeta(
 }
 
 /**
- * Atualiza description, og:title, og:description e og:url no documento.
+ * Atualiza description, Open Graph, Twitter Card e canonical no documento.
  * Não altera document.title (cada página continua responsável pelo título da aba).
  */
-export function aplicarMetaSeo(meta: MetaSeo, doc: DocMeta = document): void {
+export function aplicarMetaSeo(
+  meta: MetaSeo,
+  doc: DocMeta = docPadrao(),
+): void {
   setMeta(doc, 'meta[name="description"]', "content", meta.descricao);
   setMeta(doc, 'meta[property="og:title"]', "content", meta.titulo);
   setMeta(doc, 'meta[property="og:description"]', "content", meta.descricao);
   setMeta(doc, 'meta[property="og:url"]', "content", meta.url);
+  setMeta(doc, 'meta[name="twitter:title"]', "content", meta.titulo);
+  setMeta(doc, 'meta[name="twitter:description"]', "content", meta.descricao);
+  setMeta(doc, 'link[rel="canonical"]', "href", meta.url);
 }
 
-/** Aplica os metadados derivados da rota ativa. */
+/**
+ * Injeta, atualiza ou remove o `<script type="application/ld+json" id="jsonld-breadcrumb">`.
+ * Passar `null` (home) remove o script se existir.
+ */
+export function aplicarBreadcrumbJsonLd(
+  itens: ItemBreadcrumb[] | null,
+  doc: DocMeta = docPadrao(),
+): void {
+  const existente =
+    typeof doc.getElementById === "function"
+      ? doc.getElementById(ID_JSONLD_BREADCRUMB)
+      : null;
+
+  if (!itens || itens.length === 0) {
+    existente?.remove();
+    return;
+  }
+
+  const json = JSON.stringify(jsonLdBreadcrumb(itens));
+  if (existente) {
+    existente.textContent = json;
+    return;
+  }
+
+  if (
+    typeof doc.createElement !== "function" ||
+    !doc.head ||
+    typeof doc.head.appendChild !== "function"
+  ) {
+    return;
+  }
+  const script = doc.createElement("script");
+  script.type = "application/ld+json";
+  script.id = ID_JSONLD_BREADCRUMB;
+  script.textContent = json;
+  doc.head.appendChild(script);
+}
+
+/** Aplica os metadados e o BreadcrumbList derivados da rota ativa. */
 export function atualizarMetaPorRota(
   rota: Rota,
-  doc: DocMeta = document,
+  doc: DocMeta = docPadrao(),
+  extras?: { rotuloMunicipio?: string },
 ): void {
   aplicarMetaSeo(metaPorRota(rota), doc);
+  aplicarBreadcrumbJsonLd(breadcrumbPorRota(rota, extras), doc);
 }

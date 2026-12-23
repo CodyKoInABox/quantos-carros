@@ -28,7 +28,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - Prefetch inteligente de rotas (hover/foco no nav) e skeletons de carregamento no lugar de «Carregando…»
 - Mapa colorido via **feature-state** do MapLibre (sem `setFilter` para o indicador), com overhaul mobile (nav compacta + filtros em gaveta)
 - SEO estático (`index.html`, Open Graph, JSON-LD, `seo-meta.ts`, `sitemap.xml`) atualizado a cada rota hash
-- Modo escuro, atalhos `/`, `Ctrl+K` / `⌘K` (busca global), `f` (filtro da página ou busca dos presets do mapa), `Esc` (limpa filtro / fecha), `?` (ajuda), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG), `i` (**Inverter ordem**), `s` (**Sortear duelo**; no mapa, **Aleatório** dos presets rápidos), `m` (**Ignorar "Sem modelo informado"**; cede a `g m` Mapa), `v` (favoritar/desfavoritar a cidade atual) e `g` + tecla (navegação, inclusive `g x` para Exclusivos), manifesto PWA (`public/site.webmanifest`)
+- Modo escuro, atalhos `/`, `Ctrl+K` / `⌘K` (busca global), `f` (filtro da página ou busca dos presets do mapa), `Esc` (limpa filtro / fecha), `?` (ajuda), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG), `i` (**Inverter ordem**), `s` (**Sortear duelo**; no mapa, **Aleatório** dos presets rápidos), `m` (**Ignorar "Sem modelo informado"**; cede a `g m` Mapa), `v` (favoritar/desfavoritar a cidade atual) e `g` + tecla (navegação, inclusive `g x` para Exclusivos), manifesto PWA (`public/manifest.webmanifest`)
 
 ## Rotas
 
@@ -715,9 +715,12 @@ conforme a página (por exemplo, "São Paulo (SP) – Quantos Carros").
 
 ## Manifesto PWA
 
-O arquivo `public/site.webmanifest` (referenciado em `index.html`; há cópia equivalente
-`public/manifest.webmanifest`) permite instalar o site como aplicativo: nome, ícone
-(`favicon.svg`), `display: standalone`, `start_url` e `theme_color` alinhados ao tema claro/escuro.
+O arquivo `public/manifest.webmanifest` (referenciado em `index.html`; há cópia equivalente
+`public/site.webmanifest`) permite instalar o site como aplicativo: nome completo, ícones PNG
+(`icon-192.png`, `icon-512.png`, variantes maskable e `apple-touch-icon.png`),
+`display: standalone`, `start_url`/`scope` relativos ao base path do GitHub Pages e
+`theme_color` alinhado ao tema claro (`#1d68b2`). Sem service worker — os dados mensais em
+`public/data/` continuam a ser buscados pela rede.
 
 ## Como rodar
 

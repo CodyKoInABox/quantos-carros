@@ -130,6 +130,16 @@ describe("aplicação no documento", () => {
     expect(corDaBarra("claro")).toBe("#1d68b2");
     expect(corDaBarra("escuro")).toBe("#0f172a");
   });
+
+  it("atualiza theme-color em tempo real a cada troca claro/escuro", () => {
+    const d = docFalso("claro");
+    expect(d.meta.get("content")).toBe("#1d68b2");
+    for (const tema of ["escuro", "claro", "escuro"] as const) {
+      aplicarTema(tema, d);
+      expect(d.meta.get("content")).toBe(corDaBarra(tema));
+      expect(d.attrs.get("data-tema")).toBe(tema);
+    }
+  });
 });
 
 describe("cores do mapa", () => {
