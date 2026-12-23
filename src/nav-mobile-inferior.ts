@@ -3,6 +3,7 @@
  * Exclusivos, Favoritos e Buscar (abre a busca global Ctrl+K).
  */
 
+import "./nav-mobile-ui.css";
 import type { Rota } from "./rotas";
 
 /** Itens com destino de rota na barra inferior. */

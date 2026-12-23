@@ -5,7 +5,12 @@ import {
   paginaNavMobileAtiva,
 } from "./nav-mobile-inferior";
 
-const css = () => readFileSync(new URL("./style.css", import.meta.url), "utf8");
+const cssGlobal = () =>
+  readFileSync(new URL("./style.css", import.meta.url), "utf8");
+const cssNav = () =>
+  readFileSync(new URL("./nav-mobile-ui.css", import.meta.url), "utf8");
+const modulo = () =>
+  readFileSync(new URL("./nav-mobile-inferior.ts", import.meta.url), "utf8");
 const html = () =>
   readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -131,10 +136,13 @@ describe("markup e abertura da Busca Global", () => {
   });
 });
 
-describe("nav-mobile-inferior no stylesheet", () => {
+describe("nav-mobile-ui.css (estilos isolados da barra)", () => {
+  it("o módulo importa o CSS dedicado", () => {
+    expect(modulo()).toContain('import "./nav-mobile-ui.css"');
+  });
+
   it("só aparece em ≤768px, usa safe-area e some na impressão", () => {
-    const texto = css();
-    expect(texto).toMatch(/--altura-nav-mobile:\s*0px/);
+    const texto = cssNav();
     expect(texto).toMatch(
       /@media \(max-width: 768px\)[\s\S]*?--altura-nav-mobile:\s*58px/,
     );
@@ -142,12 +150,86 @@ describe("nav-mobile-inferior no stylesheet", () => {
     expect(texto).toMatch(
       /@media \(max-width: 768px\)[\s\S]*?\.nav-mobile-inferior\s*\{[\s\S]*?position:\s*fixed/s,
     );
-    expect(texto).toContain("env(safe-area-inset-bottom");
+    expect(texto).toMatch(
+      /padding-bottom:\s*max\([^)]*env\(safe-area-inset-bottom/s,
+    );
     expect(texto).toMatch(/@media print[\s\S]*\.nav-mobile-inferior/s);
   });
 
+  it("fundo translúcido com blur e fallback sólido", () => {
+    const texto = cssNav();
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior\s*\{[\s\S]*?background:\s*var\(--cor-painel\)/s,
+    );
+    expect(texto).toMatch(/@supports[\s\S]*backdrop-filter:\s*blur\(/s);
+    expect(texto).toMatch(/-webkit-backdrop-filter:\s*blur\(/);
+    expect(texto).toMatch(
+      /@supports[\s\S]*background:\s*color-mix\([^)]*var\(--cor-fundo\)/s,
+    );
+  });
+
+  it("garante alvos de toque ≥44px, touch-action e contraste via tokens AA", () => {
+    const texto = cssNav();
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a,[\s\S]*?min-height:\s*44px/s,
+    );
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a,[\s\S]*?min-width:\s*44px/s,
+    );
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a,[\s\S]*?touch-action:\s*manipulation/s,
+    );
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a,[\s\S]*?color:\s*var\(--cor-texto-suave\)/s,
+    );
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a\[aria-current="page"\]\s*\{[\s\S]*?color:\s*var\(--cor-texto\)/s,
+    );
+    // Indicador além da cor (WCAG 1.4.1): pílula + barra superior.
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a\[aria-current="page"\]\s*\{[\s\S]*?box-shadow:\s*inset/s,
+    );
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a\[aria-current="page"\]\s*\{[\s\S]*?background:\s*color-mix\([^)]*var\(--cor-acento\)/s,
+    );
+    expect(texto).toMatch(
+      /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/,
+    );
+  });
+
+  it("expõe foco visível por teclado", () => {
+    const texto = cssNav();
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior > a:focus-visible,[\s\S]*?outline:\s*2px\s+solid\s+var\(--cor-foco\)/s,
+    );
+  });
+
+  it("respeita prefers-reduced-motion", () => {
+    const texto = cssNav();
+    expect(texto).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.nav-mobile-inferior/s,
+    );
+  });
+
+  it("mantém o badge de Favoritos posicionado na barra", () => {
+    const texto = cssNav();
+    expect(texto).toMatch(
+      /\.nav-mobile-inferior\s+\.nav-favoritos-badge\s*\{[\s\S]*?position:\s*absolute/s,
+    );
+  });
+});
+
+describe("coordenação com style.css (padding / flutuantes)", () => {
+  it("style.css reserva --altura-nav-mobile no desktop e no mobile", () => {
+    const texto = cssGlobal();
+    expect(texto).toMatch(/--altura-nav-mobile:\s*0px/);
+    expect(texto).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*?--altura-nav-mobile:\s*58px/,
+    );
+  });
+
   it("coordena cartão, onboarding, toast, legenda e padding das páginas", () => {
-    const texto = css();
+    const texto = cssGlobal();
     expect(texto).toMatch(
       /\.info\s*\{[\s\S]*?var\(--altura-nav-mobile\)[\s\S]*?safe-area-inset-bottom/s,
     );
@@ -167,39 +249,12 @@ describe("nav-mobile-inferior no stylesheet", () => {
   });
 
   it("reafirma onboarding acima da nav depois da regra base (cascade)", () => {
-    const texto = css();
+    const texto = cssGlobal();
     const base = texto.search(/\.onboarding-mapa\s*\{[^}]*bottom:\s*0\.75rem/s);
     expect(base).toBeGreaterThanOrEqual(0);
     const depois = texto.slice(base);
     expect(depois).toMatch(
       /@media \(max-width: 768px\)\s*\{\s*\.onboarding-mapa\s*\{[^}]*var\(--altura-nav-mobile\)/s,
-    );
-  });
-
-  it("garante alvos de toque ≥44px e contraste via tokens AA", () => {
-    const texto = css();
-    expect(texto).toMatch(
-      /\.nav-mobile-inferior > a,[\s\S]*?min-height:\s*44px/s,
-    );
-    expect(texto).toMatch(
-      /\.nav-mobile-inferior > a,[\s\S]*?color:\s*var\(--cor-texto-suave\)/s,
-    );
-    expect(texto).toMatch(
-      /\.nav-mobile-inferior > a\[aria-current="page"\]\s*\{[\s\S]*?color:\s*var\(--cor-texto\)/s,
-    );
-    // Indicador além da cor (WCAG 1.4.1).
-    expect(texto).toMatch(
-      /\.nav-mobile-inferior > a\[aria-current="page"\]\s*\{[\s\S]*?box-shadow:\s*inset/s,
-    );
-    expect(texto).toMatch(
-      /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/,
-    );
-  });
-
-  it("respeita prefers-reduced-motion", () => {
-    const texto = css();
-    expect(texto).toMatch(
-      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.nav-mobile-inferior/s,
     );
   });
 
