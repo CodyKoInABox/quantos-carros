@@ -1,6 +1,7 @@
 /**
  * HTML do painel expansível de modelo exclusivo (localização + ações).
  * O perfil dim é injetado depois (slot `[data-exc-perfil-slot]`).
+ * CSS: `exclusivos-moderno.css` + `exclusivos-detalhe.css`.
  */
 
 import { botaoCartaoImagem } from "./cartao-imagem-botao";
@@ -36,6 +37,7 @@ import {
 } from "./mapa-uf-cartograma";
 import type { ModeloDaMarca } from "./mm";
 import { hashMunicipio, hashRegiao } from "./rotas";
+import "./exclusivos-moderno.css";
 import "./exclusivos-detalhe.css";
 
 function htmlPerfilSlotCarregando(lugar: string): string {

@@ -1,6 +1,7 @@
 /**
  * Detalhe geográfico de marca/modelo exclusivo: concentração, listas e CSV.
  * Usa só posições reais dos arquivos `mm/marcas` + `municipios.json`.
+ * CSS compartilhado: `exclusivos-moderno.css` (import side-effect).
  */
 
 import { normalizar } from "./busca";
@@ -41,6 +42,7 @@ import {
   hashMunicipio,
   hashRegiao,
 } from "./rotas";
+import "./exclusivos-moderno.css";
 
 /** Resumo de pegada geográfica de um modelo/marca. */
 export interface PegadaExclusivo {

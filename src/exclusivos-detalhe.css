@@ -1,7 +1,8 @@
 /**
  * Estilos do painel de detalhe de #/exclusivos:
  * contexto geográfico enxuto e listas de descoberta sob demanda.
- * Isolado de style.css — carregado com o chunk de exclusivos.
+ * Isolado de style.css — carregado com o chunk (painel) junto com
+ * exclusivos-moderno.css.
  */
 
 .exc-det-ctx {
@@ -147,6 +148,50 @@
   border-radius: 2px;
 }
 
+html[data-tema="escuro"] .exc-det-sug-abrir {
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border-color: var(--cor-borda-forte);
+}
+
+html[data-tema="escuro"] .exc-det-sug-abrir:hover {
+  background: var(--cor-superficie-2);
+  border-color: var(--cor-borda-forte);
+}
+
+html[data-tema="escuro"] .exc-det-ctx-atalhos,
+html[data-tema="escuro"] .exc-det-ctx-contagem,
+html[data-tema="escuro"] .exc-det-sug-total {
+  color: var(--cor-texto-suave);
+}
+
+html[data-tema="escuro"] .exc-det-ctx-lugar {
+  color: var(--cor-texto);
+}
+
+@media (max-width: 360px) {
+  .exc-det-ctx,
+  .exc-det-descoberta,
+  .exc-det-sug-item,
+  .exc-det-sug-abrir {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .exc-det-sug-abrir {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exc-det-sug-abrir,
+  .exc-det-sug-atalho,
+  .exc-det-ctx-link {
+    transition: none !important;
+  }
+}
+
 @media print {
   .exc-det-ctx {
     border-top: 0;
@@ -160,7 +205,11 @@
     padding-right: 0;
   }
 
-  .exc-det-sug-atalho {
+  .exc-det-sug-atalho,
+  .exc-det-nav,
+  .exc-detalhe [data-exc-det-fechar],
+  .exc-det-cidades-filtros,
+  .exc-det-mais-acoes {
     display: none !important;
   }
 

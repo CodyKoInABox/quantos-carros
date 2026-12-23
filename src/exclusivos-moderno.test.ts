@@ -34,6 +34,18 @@ const pagina = readFileSync(
   new URL("./pagina-exclusivos.ts", import.meta.url),
   "utf8",
 );
+const painel = readFileSync(
+  new URL("./exclusivos-painel.ts", import.meta.url),
+  "utf8",
+);
+const filtros = readFileSync(
+  new URL("./exclusivos-filtros.ts", import.meta.url),
+  "utf8",
+);
+const detalhe = readFileSync(
+  new URL("./exclusivos-detalhe.ts", import.meta.url),
+  "utf8",
+);
 const css = readFileSync(
   new URL("./exclusivos-moderno.css", import.meta.url),
   "utf8",
@@ -70,17 +82,29 @@ function montadoStub(
 }
 
 describe("CSS dedicado de #/exclusivos (moderno)", () => {
-  it("pagina-exclusivos importa exclusivos-moderno.css e não edita style.css", () => {
+  it("módulos de exclusivos importam exclusivos-moderno.css e não editam style.css", () => {
     expect(pagina).toContain('import "./exclusivos-moderno.css"');
+    expect(painel).toContain('import "./exclusivos-moderno.css"');
+    expect(filtros).toContain('import "./exclusivos-moderno.css"');
+    expect(detalhe).toContain('import "./exclusivos-moderno.css"');
     expect(pagina).not.toContain('import "./style.css"');
+    expect(painel).not.toContain('import "./style.css"');
+    expect(filtros).not.toContain('import "./style.css"');
+    expect(detalhe).not.toContain('import "./style.css"');
     expect(css).toContain(".exc-kpi-link");
     expect(css).toContain(".exc-migalhas a");
     expect(css).toContain(".exc-barra-secundaria");
     expect(css).toContain(".exc-tabela-marcas");
+    expect(css).toContain(".exc-cartao-modelo");
+    expect(css).toContain(".exc-toolbar-busca");
+    expect(css).toContain("#exc-busca");
     expect(css).toContain('data-rotulo="País"');
     expect(css).toContain("overflow-wrap: anywhere");
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain(":focus-visible");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
+    expect(css).toContain("@media (max-width: 360px)");
     expect(css).toContain('html[data-tema="escuro"]');
   });
 
@@ -90,6 +114,33 @@ describe("CSS dedicado de #/exclusivos (moderno)", () => {
     );
     expect(css).toMatch(
       /@media \(max-width: 640px\)[\s\S]*\.exc-cabecalho-sub \.sep-acao[\s\S]*display:\s*none/,
+    );
+  });
+
+  it("360px preserva #exc-busca e .exc-cabecalho-sub sem clipping", () => {
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*#exc-busca[\s\S]*max-width:\s*100%/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*\.exc-cabecalho-sub[\s\S]*overflow-wrap:\s*anywhere/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*\.exc-cabecalho-sub[\s\S]*overflow:\s*visible/,
+    );
+  });
+
+  it("print oculta controles interativos e reduced-motion zera transições", () => {
+    expect(css).toMatch(
+      /@media print[\s\S]*#exc-busca[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.exc-det-nav[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media print[\s\S]*\.exc-chips-ativos[\s\S]*display:\s*none\s*!important/,
+    );
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.exc-cartao-modelo[\s\S]*transition:\s*none/,
     );
   });
 
