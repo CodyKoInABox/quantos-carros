@@ -1833,8 +1833,9 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
       const html = secaoPerfil(lugar, meta, local, br, frota);
       const titulos = [...html.matchAll(/<h4>([^<]+)<\/h4>/g)].map((m) => m[1]);
 
-      it('título da seção: "Perfil da frota"', () => {
-        expect(html).toContain("<h3>Perfil da frota</h3>");
+      it("títulos das seções de perfil (cor/combustível e ano/potência)", () => {
+        expect(html).toContain("<h2>Cor e combustível</h2>");
+        expect(html).toContain("<h2>Ano e potência</h2>");
         expect(html).not.toContain("Perfil da frota: combustível, cor e idade");
       });
 
@@ -1945,7 +1946,8 @@ describe("Perfil da frota: tabelas Espécie e Restrições (#/estado e #/regiao)
       it("sem dados de perfil: mensagem e nenhuma tabela", () => {
         const vazio = secaoPerfil(lugar, meta, null, br, frota);
         expect(vazio).toContain("Sem dados de perfil para este lugar.");
-        expect(vazio).toContain("<h3>Perfil da frota</h3>");
+        expect(vazio).toContain("<h2>Cor e combustível</h2>");
+        expect(vazio).toContain("<h2>Ano e potência</h2>");
         expect(vazio).not.toContain("<h4>Espécie</h4>");
         expect(vazio).not.toContain("<h4>Restrições</h4>");
       });

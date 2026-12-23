@@ -139,7 +139,7 @@ describe("layout CSS (impressão sem navegação nem separadores órfãos)", () 
     const lerFonte = (arquivo: string) =>
       readFileSync(join(raiz, "src", arquivo), "utf8");
     for (const arquivo of [
-      "pagina-brasil.ts",
+      "territorio-ux.ts",
       "pagina-regiao-estado.ts",
       "pagina-destaques.ts",
       "pagina-exclusivos.ts",
