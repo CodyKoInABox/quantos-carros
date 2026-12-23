@@ -1,0 +1,292 @@
+/**
+ * Polimento visual da camada compartilhada das dimensões SENATRAN
+ * (cor, combustível, potência, ano, espécie/eixos, restrição).
+ *
+ * Importado por `dim-visual.ts` — não editar style.css / main.ts / tema.ts.
+ * Complementa `dimensoes-moderno.css` com truncamento, contraste AA,
+ * foco visível e divulgação progressiva enxuta.
+ */
+
+/* —— Tokens locais (barras ≥ 3:1 na trilha; texto AA) —— */
+
+.dim-cidade,
+.dim-anos,
+.lug-perfil,
+#br-cor-combustivel,
+#br-ano-potencia {
+  --dv-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 86%,
+    var(--cor-borda, #d0d7de)
+  );
+  --dv-barra: color-mix(
+    in oklab,
+    var(--cor-barra, #0969da) 94%,
+    var(--cor-texto, #1f2328)
+  );
+  --dv-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --dv-gap: 0.65rem;
+  --dv-rotulo-max: 13.5rem;
+}
+
+html[data-tema="escuro"] .dim-cidade,
+html[data-tema="escuro"] .dim-anos,
+html[data-tema="escuro"] .lug-perfil,
+html[data-tema="escuro"] #br-cor-combustivel,
+html[data-tema="escuro"] #br-ano-potencia {
+  --dv-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #334155) 82%,
+    #0f172a
+  );
+  --dv-barra: color-mix(in oklab, var(--cor-barra, #60a5fa) 90%, #e2e8f0);
+}
+
+/* —— Números tabulares e respiro —— */
+
+.dim-cidade .tabela-dim .num,
+.dim-anos .tabela .num,
+.lug-perfil .tabela-dim .num,
+#br-cor-combustivel .tabela-dim .num,
+#br-ano-potencia .tabela-dim .num,
+.dim-cidade .resumo-grupos dd,
+.dim-idade-valor,
+.dim-mais > summary {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.dim-cidade > .secao + .secao,
+.dim-anos > .secao + .secao,
+.lug-perfil .subsecao + .subsecao,
+#br-cor-combustivel .subsecao + .subsecao,
+#br-ano-potencia .subsecao + .subsecao {
+  margin-top: var(--dv-gap);
+}
+
+/* —— Rótulos truncados com elegância (mobile 360) —— */
+
+.dim-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: min(100%, var(--dv-rotulo-max));
+  vertical-align: middle;
+}
+
+.dim-cat .amostra-cor {
+  flex: 0 0 auto;
+  margin-right: 0;
+}
+
+.dim-rotulo {
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.dim-cidade .tabela-dim tbody th,
+.lug-perfil .tabela-dim tbody th,
+#br-cor-combustivel .tabela-dim tbody th,
+#br-ano-potencia .tabela-dim tbody th {
+  min-width: 0;
+  max-width: var(--dv-rotulo-max);
+}
+
+/* —— Barras: trilha nítida + preenchimento com contraste —— */
+
+.dim-cidade .barra-trilha,
+.dim-anos .barra-trilha,
+.lug-perfil .barra-trilha,
+#br-cor-combustivel .barra-trilha,
+#br-ano-potencia .barra-trilha {
+  background: var(--dv-trilha);
+}
+
+.dim-cidade .barra-trilha .barra,
+.dim-anos .barra-trilha .barra,
+.lug-perfil .barra-trilha .barra,
+.lug-perfil .lug-barra,
+#br-cor-combustivel .barra-trilha .barra,
+#br-ano-potencia .barra-trilha .barra {
+  background: var(--dv-barra);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* —— Destaque da categoria principal (topo do ranking) —— */
+
+.dim-cidade .tabela-dim tbody tr.dim-topo > th,
+.lug-perfil .tabela-dim tbody tr.dim-topo > th,
+#br-cor-combustivel .tabela-dim tbody tr.dim-topo > th,
+#br-ano-potencia .tabela-dim tbody tr.dim-topo > th {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.dim-cidade .tabela-dim tbody tr.dim-topo .barra-trilha .barra,
+.lug-perfil .tabela-dim tbody tr.dim-topo .barra-trilha .barra,
+#br-cor-combustivel .tabela-dim tbody tr.dim-topo .barra-trilha .barra,
+#br-ano-potencia .tabela-dim tbody tr.dim-topo .barra-trilha .barra {
+  background: color-mix(in oklab, var(--dv-barra) 88%, var(--cor-texto));
+}
+
+/* —— Divulgação progressiva: legenda / cauda —— */
+
+.dim-legenda-mais {
+  margin: 0.35rem 0 0.85rem;
+}
+
+.dim-legenda-mais > summary {
+  font-size: 0.88rem;
+}
+
+.dim-legenda-mais .dist-legenda {
+  margin: 0.45rem 0 0;
+}
+
+.dim-mais > summary:focus-visible,
+.dim-cidade a.dim-explorar:focus-visible,
+.lug-perfil a.dim-explorar:focus-visible,
+#br-cor-combustivel a.dim-explorar:focus-visible,
+#br-ano-potencia a.dim-explorar:focus-visible,
+.dim-cidade .mapa-celula a:focus-visible,
+.lug-perfil .mapa-celula a:focus-visible,
+#br-cor-combustivel .mapa-celula a:focus-visible,
+#br-ano-potencia .mapa-celula a:focus-visible {
+  outline: 2px solid var(--dv-foco);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* —— Swatches: borda legível no claro e no escuro —— */
+
+.dim-cidade .amostra-cor.amostra-clara,
+.lug-perfil .amostra-cor.amostra-clara,
+#br-cor-combustivel .amostra-cor.amostra-clara {
+  border-color: color-mix(in oklab, var(--cor-texto, #1f2328) 36%, transparent);
+}
+
+html[data-tema="escuro"] .amostra-cor.amostra-clara {
+  border-color: color-mix(in oklab, #fff 52%, transparent);
+}
+
+/* —— Grupos de combustível e pílulas: menos peso visual —— */
+
+.dim-cidade .resumo-grupos > div,
+.dim-idade-pilulas li {
+  box-shadow: none;
+}
+
+.dim-cidade .resumo-grupos dd .sub {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--cor-texto-suave, #57606a);
+}
+
+/* —— Desktop 1280: rótulo um pouco mais largo —— */
+
+@media (min-width: 900px) {
+  .dim-cidade,
+  .dim-anos,
+  .lug-perfil,
+  #br-cor-combustivel,
+  #br-ano-potencia {
+    --dv-rotulo-max: 16rem;
+  }
+}
+
+/* —— Mobile 360: truncamento e respiro —— */
+
+@media (max-width: 600px) {
+  .dim-cidade,
+  .dim-anos,
+  .lug-perfil,
+  #br-cor-combustivel,
+  #br-ano-potencia {
+    --dv-rotulo-max: 100%;
+  }
+
+  .dim-cat {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .dim-cidade .tabela-dim tbody th,
+  .lug-perfil .tabela-dim tbody th,
+  #br-cor-combustivel .tabela-dim tbody th,
+  #br-ano-potencia .tabela-dim tbody th {
+    max-width: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .dim-cidade .resumo-grupos dt,
+  .dim-idade-rotulo {
+    font-size: 0.68rem;
+  }
+
+  .dim-cidade .resumo-grupos dd {
+    font-size: 1.02rem;
+  }
+
+  .dim-mais > summary {
+    font-size: 0.86rem;
+    gap: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dim-mais > summary::after,
+  .dim-legenda-mais > summary::after {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .dim-cidade .barra-trilha .barra,
+  .dim-anos .barra-trilha .barra,
+  .lug-perfil .barra-trilha .barra,
+  #br-cor-combustivel .barra-trilha .barra,
+  #br-ano-potencia .barra-trilha .barra {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .dim-mais {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media print {
+  .dim-legenda-mais,
+  .dim-mais {
+    border: 0;
+    background: transparent;
+  }
+
+  .dim-legenda-mais > summary,
+  .dim-mais > summary {
+    display: none;
+  }
+
+  .dim-legenda-mais .dist-legenda,
+  .dim-mais-corpo {
+    display: block !important;
+    padding: 0;
+    border: 0;
+  }
+
+  .dim-rotulo {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+}

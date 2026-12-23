@@ -21,9 +21,10 @@ import {
 } from "./dim";
 import type { DimensoesMunicipio, MetaDim, NacionalDim } from "./dim";
 import {
-  htmlAmostraCor,
+  classesLinhaDim,
   htmlBarraDim,
   htmlCabecalhoExplorar,
+  htmlCategoriaDim,
   htmlCelulaExplorarDimensao,
   htmlComDimMais,
   htmlResumoIdadePilulas,
@@ -207,14 +208,18 @@ function tabelaDim(c: Ctx, dim: string, op: OpcoesTabela = {}): string {
   const totalC = op.totalCidade ?? c.total;
   const max = Math.max(1, ...itens.map((i) => i.qtd));
   const nomeDim = c.meta.dimensoes[dim]?.nome ?? dim;
-  const montar = (recorte: LinhaDim[]): string => {
+  const montar = (recorte: LinhaDim[], principal: boolean): string => {
     const linhas = recorte
-      .map((i) => {
+      .map((i, idx) => {
         const r = razaoParticipacao(i.qtd, totalC, ref.br(i.slug), ref.totalBr);
+        const cls = classesLinhaDim({
+          destaque: i.slug === op.destaque,
+          topo: principal && idx === 0 && op.ordenar !== false,
+        });
         return (
-          `<tr${i.slug === op.destaque ? ' class="destaque"' : ""}><th scope="row">` +
-          (op.cores ? htmlAmostraCor(i.slug) : "") +
-          `${esc(i.rotulo)}</th>` +
+          `<tr${cls}><th scope="row">` +
+          htmlCategoriaDim(i.rotulo, op.cores ? { amostraSlug: i.slug } : {}) +
+          `</th>` +
           `<td class="num">${formatarInteiro(i.qtd)}</td>` +
           `<td class="num" data-rotulo="% da frota">${pct(i.qtd, totalC)}</td>` +
           `<td class="num" data-rotulo="Estado (${esc(c.uf)})">${pct(ref.uf(i.slug), ref.totalUf)}</td>` +
@@ -253,8 +258,8 @@ function tabelaDim(c: Ctx, dim: string, op: OpcoesTabela = {}): string {
       ? { visiveis: itens, resto: [] as LinhaDim[] }
       : partirDimVisivel(itens);
   return htmlComDimMais(
-    montar(visiveis),
-    resto.length > 0 ? montar(resto) : null,
+    montar(visiveis, true),
+    resto.length > 0 ? montar(resto, false) : null,
     `Ver todos (${formatarInteiro(itens.length)})`,
   );
 }
@@ -356,6 +361,16 @@ function secaoPotencia(c: Ctx): string {
         `<li><span class="amostra-cor" style="background:${coresFaixa[i]}" aria-hidden="true"></span>${esc(f.rotulo)}: ${pct(f.qtd, informados)}</li>`,
     )
     .join("");
+  // Barra empilhada = sinal principal; legenda longa sob demanda.
+  const htmlLegenda =
+    faixas.length > 0
+      ? htmlComDimMais(
+          "",
+          `<ul class="dist-legenda">${legenda}</ul>`,
+          `Ver faixas de potência (${formatarInteiro(faixas.length)})`,
+          "dim-legenda-mais",
+        )
+      : "";
   return (
     `<section class="secao"><h3>Potência</h3>` +
     (comum
@@ -363,7 +378,7 @@ function secaoPotencia(c: Ctx): string {
         `A potência não foi informada para <strong>${pct(naoInf, c.total)}</strong> da frota (${formatarInteiro(naoInf)} veículos).</p>`
       : "") +
     `<div class="dist" role="img" aria-label="Distribuição da potência entre os veículos com potência informada">${partes}</div>` +
-    `<ul class="dist-legenda">${legenda}</ul>` +
+    htmlLegenda +
     tabelaDim(c, "potencia", {
       ordenar: false,
       mapa: true,
