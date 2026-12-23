@@ -3,6 +3,7 @@
  * links para #/pesquisa) usada em município, estado, região, Brasil e exclusivos.
  */
 
+import "./dimensoes-moderno.css";
 import { esc } from "./html";
 import {
   ESTADO_PESQUISA_PADRAO,
@@ -13,6 +14,9 @@ import {
 /** Dimensões densas com filtro direto em `#/pesquisa`. */
 export type DimPesquisa =
   "cor" | "combustivel" | "potencia" | "especie" | "eixos" | "restricao";
+
+/** Quantas linhas ficam visíveis antes do `<details>` "Ver todos". */
+export const LIMITE_DIM_VISIVEL = 8;
 
 /** Slugs de cor com amostra visual óbvia (de `dim/meta.json`). */
 export const AMOSTRAS_COR: Readonly<Record<string, string>> = {
@@ -39,6 +43,18 @@ export const CORES_SEM_AMOSTRA = new Set([
   "nao-identificado",
 ]);
 
+/**
+ * Cores claras: classe `.amostra-clara` reforça a borda no fundo claro e no
+ * escuro (branco/prata/bege/amarelo/dourado).
+ */
+export const CORES_CLARAS = new Set([
+  "branca",
+  "prata",
+  "bege",
+  "amarela",
+  "dourada",
+]);
+
 /** Slug com gradiente discreto em CSS (`.amostra-fantasia`). */
 export const SLUG_COR_FANTASIA = "fantasia";
 
@@ -55,7 +71,7 @@ export function estiloAmostraCor(slug: string): EstiloAmostraCor {
 
 /**
  * HTML da bolinha decorativa (`aria-hidden`). Contraste da borda vem de
- * `--cor-borda-amostra-forte` (claro e escuro).
+ * `--cor-borda-amostra-forte` e, em cores claras, de `.amostra-clara`.
  */
 export function htmlAmostraCor(slug: string): string {
   const estilo = estiloAmostraCor(slug);
@@ -63,14 +79,62 @@ export function htmlAmostraCor(slug: string): string {
     return `<span class="amostra-cor amostra-fantasia" aria-hidden="true"></span>`;
   }
   if (estilo.tipo === "solida") {
-    return `<span class="amostra-cor" style="background:${estilo.cor}" aria-hidden="true"></span>`;
+    const clara = CORES_CLARAS.has(slug) ? " amostra-clara" : "";
+    return `<span class="amostra-cor${clara}" style="background:${estilo.cor}" aria-hidden="true"></span>`;
   }
   return `<span class="amostra-cor amostra-vazia" aria-hidden="true"></span>`;
+}
+
+/** Parte itens em visíveis + cauda longa (recolhida sob demanda). */
+export function partirDimVisivel<T>(
+  itens: readonly T[],
+  limite = LIMITE_DIM_VISIVEL,
+): { visiveis: T[]; resto: T[] } {
+  if (itens.length <= limite) return { visiveis: [...itens], resto: [] };
+  return {
+    visiveis: itens.slice(0, limite) as T[],
+    resto: itens.slice(limite) as T[],
+  };
+}
+
+/**
+ * Concatena a tabela principal com `<details class="dim-mais">` quando há
+ * categorias além do limite. `summary` já vem escapado pelo chamador ou é
+ * texto curto controlado.
+ */
+export function htmlComDimMais(
+  htmlPrincipal: string,
+  htmlResto: string | null,
+  summary: string,
+): string {
+  if (!htmlResto) return htmlPrincipal;
+  return (
+    htmlPrincipal +
+    `<details class="dim-mais">` +
+    `<summary>${esc(summary)}</summary>` +
+    `<div class="dim-mais-corpo">${htmlResto}</div>` +
+    `</details>`
+  );
 }
 
 /** Cor CSS da bolinha, se houver amostra sólida (exclusivos / KPIs). */
 export function corCssAmostra(slug: string): string | undefined {
   return AMOSTRAS_COR[slug];
+}
+
+/**
+ * Célula com trilha + barra proporcional (`pctLargura` 0–100).
+ * A trilha fica em `.barra-trilha` (não no `td`) para não virar pílula alta.
+ */
+export function htmlBarraDim(pctLargura: number): string {
+  const w = Number.isFinite(pctLargura)
+    ? Math.max(0, Math.min(100, pctLargura))
+    : 0;
+  return (
+    `<td class="barra-celula" aria-hidden="true">` +
+    `<span class="barra-trilha"><span class="barra" style="width:${w.toFixed(1)}%"></span></span>` +
+    `</td>`
+  );
 }
 
 export interface FaixaIdadeResumo {
