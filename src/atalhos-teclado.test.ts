@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { criarAjudaAtalhos, markupAjudaAtalhos } from "./atalhos-teclado";
+import {
+  GRUPOS_AJUDA,
+  criarAjudaAtalhos,
+  markupAjudaAtalhos,
+} from "./atalhos-teclado";
 import { deveAlternarAjuda, ehCampoDeTexto, ligarAtalhos } from "./atalhos";
 
 const cssAjuda = () =>
@@ -12,6 +16,7 @@ describe("markupAjudaAtalhos", () => {
     expect(html).toContain('role="dialog"');
     expect(html).toContain('aria-modal="true"');
     expect(html).toContain('aria-labelledby="atalhos-ajuda-titulo"');
+    expect(html).toContain("atalhos-ajuda-moderna");
     expect(html).toContain("<kbd>?</kbd>");
     expect(html).toContain("Abrir ou fechar esta ajuda");
     expect(html).toContain("<kbd>Ctrl</kbd>");
@@ -42,6 +47,12 @@ describe("markupAjudaAtalhos", () => {
     expect(html).toContain("Resetar visão do mapa (Brasil)");
     expect(html).toContain("Navegar pontos nos gráficos interativos");
     expect(html).toContain("data-atalhos-fechar");
+    expect(GRUPOS_AJUDA.map((g) => g.titulo)).toEqual([
+      "Busca e ajuda",
+      "Mapa e gráficos",
+      "Ações rápidas",
+      "Ir para",
+    ]);
   });
 });
 
@@ -78,7 +89,12 @@ function docModal() {
   let ativo: HTMLElement | null = null;
 
   const fecharBtn = {
+    tagName: "BUTTON",
+    disabled: false,
     focus: vi.fn(),
+    closest() {
+      return null;
+    },
     addEventListener(tipo: string, fn: EventListener) {
       if (!dialogOuvintes.has(tipo)) dialogOuvintes.set(tipo, new Set());
       dialogOuvintes.get(tipo)!.add(fn);
@@ -87,7 +103,7 @@ function docModal() {
 
   const dialog = {
     open: false,
-    className: "atalhos-ajuda",
+    className: "atalhos-ajuda atalhos-ajuda-moderna",
     tagName: "DIALOG",
     showModal() {
       this.open = true;
@@ -99,6 +115,9 @@ function docModal() {
         fn({} as Event);
       }
     },
+    contains(el: unknown) {
+      return el === fecharBtn;
+    },
     addEventListener(tipo: string, fn: EventListener) {
       if (!dialogOuvintes.has(tipo)) dialogOuvintes.set(tipo, new Set());
       dialogOuvintes.get(tipo)!.add(fn);
@@ -106,6 +125,10 @@ function docModal() {
     querySelector(sel: string) {
       if (sel === "[data-atalhos-fechar]") return fecharBtn;
       return null;
+    },
+    querySelectorAll(sel: string) {
+      if (sel.includes("button")) return [fecharBtn];
+      return [];
     },
   };
 
@@ -206,6 +229,7 @@ describe("atalhos-teclado.css", () => {
       "utf8",
     );
     expect(fonte).toContain('import "./atalhos-teclado.css"');
+    expect(fonte).toContain('import "./atalhos-moderno.css"');
     const css = cssAjuda();
     expect(css).toContain(".atalhos-ajuda");
     expect(css).toContain(".atalhos-ajuda::backdrop");
