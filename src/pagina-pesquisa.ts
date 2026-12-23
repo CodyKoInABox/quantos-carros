@@ -3,6 +3,7 @@
  */
 
 import "./pesquisa-chips.css";
+import "./pesquisa-moderna.css";
 import { criarIndice, normalizar } from "./busca";
 import { criarBusca } from "./busca-ui";
 import { compartilharRota, podeCompartilharNativo } from "./compartilhar";
@@ -25,6 +26,7 @@ import {
   hashExclusivosDoGrupo,
   tipoExclusivoDaCategoria,
 } from "./exclusivos";
+import { linkMapa } from "./link-mapa";
 import { carregarIndice, carregarMarca, type IndiceMM } from "./mm";
 import { montarGeografia } from "./mm-geo-base";
 import {
@@ -43,10 +45,8 @@ import {
 import { htmlVerNoMapa, ponteMapaDaPesquisa } from "./ponte-mapa";
 import {
   NOTA_PLANILHAS_SEPARADAS,
-  PRESETS_PESQUISA,
   TOP_N,
   aplicarFiltrosParser,
-  aplicarPresetPesquisa,
   calcularComparativoPesquisa,
   calcularResultadoPesquisa,
   chipsFiltrosAtivos,
@@ -310,23 +310,6 @@ async function carregarExtras(
     arquivoMarca,
     geo,
   };
-}
-
-function chipsPresets(e: EstadoPesquisa): string {
-  return (
-    '<div class="pq-presets rm-presets" role="group" aria-label="Consultas prontas">' +
-    PRESETS_PESQUISA.map((p) => {
-      const href = hashPesquisa(aplicarPresetPesquisa(e, p));
-      return (
-        '<a class="preset-chip" href="' +
-        esc(href) +
-        '">' +
-        esc(p.rotulo) +
-        "</a>"
-      );
-    }).join("") +
-    "</div>"
-  );
 }
 
 function chipsCriteriosHtml(
@@ -1987,14 +1970,19 @@ export async function renderizarPesquisa(
       },
       catalogo: catalogoComMunicipios(dados, extras.indice),
     }) +
-    chipsPresets(e) +
     "</section>";
 
   container.innerHTML =
-    '<p class="pq-voltar"><a href="#/" data-voltar>← Voltar ao mapa</a>' +
-    ' · <span class="sub-data">Dados de ' +
+    '<div class="pq-moderna">' +
+    '<nav class="pq-voltar pq-breadcrumb" aria-label="Navegação">' +
+    '<a class="pq-breadcrumb-link" href="' +
+    esc(linkMapa()) +
+    '" data-voltar>Mapa</a>' +
+    '<span class="pq-breadcrumb-sep" aria-hidden="true">/</span>' +
+    '<span class="pq-breadcrumb-atual" aria-current="page">Pesquisa</span>' +
+    '<span class="pq-breadcrumb-meta sub-data">Dados de ' +
     esc(formatarMes(dados.frota.mes)) +
-    "</span></p>" +
+    "</span></nav>" +
     '<header class="pq-hero municipio-cabecalho">' +
     '<h2 class="municipio-titulo pq-hero-titulo">Pesquisa</h2>' +
     '<p class="municipio-sub pq-hero-sub">Totais oficiais do SENATRAN · ' +
@@ -2009,13 +1997,14 @@ export async function renderizarPesquisa(
     '" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pq-busca-sugestoes" aria-haspopup="listbox">' +
     '<div id="pq-busca-sugestoes" class="pq-busca-sugestoes" role="listbox" aria-label="Sugestões de busca" hidden></div>' +
     "</div>" +
-    '<button type="button" class="botao-mais pq-buscar-btn" data-pq-aplicar-busca>Buscar</button>' +
+    '<button type="button" class="pq-buscar-btn" data-pq-aplicar-busca>Buscar</button>' +
     "</div>" +
     controles(dados, e, extras.metaDim, extras.indice) +
     "</search>" +
     chipsCriteriosHtml(e, dados, extras.metaDim, extras.indice) +
     atalhos +
-    htmlResultado(e, dados, resultado, extras, comparativo, grafico, cartouf);
+    htmlResultado(e, dados, resultado, extras, comparativo, grafico, cartouf) +
+    "</div>";
 
   ligarControles(container, dados, e, extras, resultado, comparativo);
   consumirScrollAposExemplo(container);

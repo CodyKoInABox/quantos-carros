@@ -143,6 +143,13 @@ export const EXEMPLOS_PESQUISA: readonly ExemploPesquisa[] = [
   },
 ];
 
+/**
+ * Sugestões da UI: uma grade única (5–6 itens), sem a fileira antiga de presets
+ * nem rótulos de categoria que forçavam rolagem horizontal.
+ */
+export const EXEMPLOS_GALERIA_PESQUISA: readonly ExemploPesquisa[] =
+  EXEMPLOS_PESQUISA.filter((ex) => ex.categoria !== "comparacao").slice(0, 6);
+
 const CHAVE_ABERTO = "pq-exemplos-aberto";
 const CHAVE_SCROLL = "pq-exemplo-scroll";
 
@@ -313,7 +320,7 @@ function exemploPorId(id: string): ExemploPesquisa | undefined {
   return EXEMPLOS_PESQUISA.find((ex) => ex.id === id);
 }
 
-/** HTML da galeria compacta (chips por categoria). */
+/** HTML da galeria: uma grade/wrap única de sugestões curadas. */
 export function htmlGaleriaExemplosPesquisa(
   e: EstadoPesquisa,
   opcoes: {
@@ -326,41 +333,25 @@ export function htmlGaleriaExemplosPesquisa(
   const mostraToggle = deveRecolherExemplosPorPadrao(e);
   const ctx = opcoes.ctx ?? CTX_HREF_EXEMPLOS_PESQUISA;
   const catalogo = opcoes.catalogo ?? catalogoExemplosPesquisa();
-  const porCat = new Map<CategoriaExemploPesquisa, ExemploPesquisa[]>();
-  for (const cat of ORDEM_CATEGORIAS_EXEMPLO) porCat.set(cat, []);
-  for (const ex of EXEMPLOS_PESQUISA) {
-    porCat.get(ex.categoria)?.push(ex);
-  }
 
-  const grupos = ORDEM_CATEGORIAS_EXEMPLO.map((cat) => {
-    const itens = porCat.get(cat) ?? [];
-    if (itens.length === 0) return "";
+  const chips = EXEMPLOS_GALERIA_PESQUISA.map((ex) => {
+    const href = hashPesquisa(estadoDoExemplo(ex, ctx, catalogo));
+    // href é fallback acessível; o clique via JS aplica com catálogo completo.
     return (
-      '<div class="pq-exemplos-grupo" role="group" aria-label="' +
-      esc(ROTULOS_CATEGORIA_EXEMPLO[cat]) +
+      '<a class="pq-exemplo-chip" role="listitem" href="' +
+      esc(href) +
+      '" data-pq-exemplo="' +
+      esc(ex.id) +
+      '" title="' +
+      esc(ex.texto) +
       '">' +
-      '<span class="pq-exemplos-cat">' +
-      esc(ROTULOS_CATEGORIA_EXEMPLO[cat]) +
+      '<span class="pq-exemplo-chip-cat">' +
+      esc(ROTULOS_CATEGORIA_EXEMPLO[ex.categoria]) +
       "</span>" +
-      '<div class="pq-exemplos-chips" role="list">' +
-      itens
-        .map((ex) => {
-          const href = hashPesquisa(estadoDoExemplo(ex, ctx, catalogo));
-          // href é fallback acessível; o clique via JS aplica com catálogo completo.
-          return (
-            '<a class="pq-exemplo-chip" role="listitem" href="' +
-            esc(href) +
-            '" data-pq-exemplo="' +
-            esc(ex.id) +
-            '" title="' +
-            esc(ex.texto) +
-            '">' +
-            esc(ex.rotulo) +
-            "</a>"
-          );
-        })
-        .join("") +
-      "</div></div>"
+      '<span class="pq-exemplo-chip-rotulo">' +
+      esc(ex.rotulo) +
+      "</span>" +
+      "</a>"
     );
   }).join("");
 
@@ -384,8 +375,8 @@ export function htmlGaleriaExemplosPesquisa(
     (aberto ? "" : " hidden") +
     ">" +
     '<p class="pq-exemplos-dica">Toque num exemplo para preencher a busca e ver o total oficial.</p>' +
-    '<div class="pq-exemplos-grupos">' +
-    grupos +
+    '<div class="pq-exemplos-chips" role="list">' +
+    chips +
     "</div></div></section>"
   );
 }
