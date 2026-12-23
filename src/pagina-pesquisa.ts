@@ -89,6 +89,11 @@ import {
   type CtxRotulosSugestao,
   type SugestaoPesquisa,
 } from "./pesquisa-sugestoes";
+import {
+  consumirScrollAposExemplo,
+  htmlGaleriaExemplosPesquisa,
+  ligarGaleriaExemplosPesquisa,
+} from "./pesquisa-exemplos";
 import { REGIOES } from "./regiao-estado-base";
 import { hashMarca, hashModelo, hashMunicipio } from "./rotas";
 import { ordenarTipos } from "./selecao";
@@ -1334,6 +1339,14 @@ function ligarControles(
 
   ligarBuscaRapidaAutocomplete(container, dados, e, extras);
 
+  ligarGaleriaExemplosPesquisa(
+    container,
+    dados,
+    e,
+    irPara,
+    catalogoComMunicipios(dados, extras.indice),
+  );
+
   container
     .querySelector("[data-pq-copiar-consulta]")
     ?.addEventListener("click", () => {
@@ -1747,6 +1760,14 @@ export async function renderizarPesquisa(
     "</div>" +
     '<button type="button" class="botao-mais" data-pq-aplicar-busca>Buscar</button>' +
     "</div>" +
+    htmlGaleriaExemplosPesquisa(e, {
+      ctx: {
+        tipos: dados.meta.tipos,
+        ufs: dados.meta.ufs,
+        municipios: dados.municipios,
+      },
+      catalogo: catalogoComMunicipios(dados, extras.indice),
+    }) +
     htmlRecentes() +
     chipsPresets(e) +
     chipsCriteriosHtml(e, dados, extras.metaDim, extras.indice) +
@@ -1754,6 +1775,7 @@ export async function renderizarPesquisa(
     htmlResultado(e, dados, resultado, extras, comparativo, grafico, cartouf);
 
   ligarControles(container, dados, e, extras, resultado, comparativo);
+  consumirScrollAposExemplo(container);
 
   // Pré-aquece o índice mm em segundo plano (selects/autocomplete) sem
   // bloquear o primeiro render quando a consulta não usa marca/modelo.
