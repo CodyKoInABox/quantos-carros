@@ -1676,11 +1676,14 @@ function secaoModelosDaMarca(
       : "";
   const nota =
     vis.qtdIgnorados > 0
-      ? `<p class="nota mm-com-modelo-nota">` +
+      ? `<details class="mm-bloco-recolhivel mm-com-modelo-detalhe">` +
+        `<summary>Detalhe do filtro &quot;Sem modelo informado&quot;</summary>` +
+        `<div class="mm-bloco-recolhivel-corpo">` +
+        `<p class="nota mm-com-modelo-nota">` +
         (comModelo
           ? `${esc(formatarInteiro(vis.total))} com modelo definido · ${esc(formatarInteiro(vis.ignorados))} ignorados (total SENATRAN: ${esc(formatarInteiro(c.alvo.total))})`
           : `${esc(formatarInteiro(c.alvo.total))} no total SENATRAN · ${esc(formatarInteiro(vis.total))} com modelo definido · ${esc(formatarInteiro(vis.ignorados))} sem modelo informado`) +
-        `</p>`
+        `</p></div></details>`
       : "";
   const busca =
     htmlControlesBuscaModelosMarca(linhas.length) +

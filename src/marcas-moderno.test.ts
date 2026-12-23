@@ -91,7 +91,15 @@ describe("HTML da ficha marca/modelo (divulgação progressiva)", () => {
   it("respeita ?com_modelo=1 e exclusivos carros/motos na página", () => {
     expect(pagina).toContain("mm-com-modelo");
     expect(pagina).toContain("Ignorar &quot;Sem modelo informado&quot;");
+    expect(pagina).toContain("mm-com-modelo-detalhe");
+    expect(pagina).toContain("Detalhe do filtro");
     expect(pagina).toContain("ehCategoriaMoto");
     expect(pagina).toContain("hashExclusivosDoGrupo");
+  });
+
+  it("primário Ver no mapa força texto sobre o acento (vence a:link)", () => {
+    expect(css).toContain("a.mun-acao-destaque:link");
+    expect(css).toContain("var(--cor-sobre-acento");
+    expect(css).toContain("[data-mm-modelos-sorteios]");
   });
 });
