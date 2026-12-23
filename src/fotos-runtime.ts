@@ -10,6 +10,7 @@
  */
 
 import type { Foto } from "./fotos";
+import "./fotos-ux-moderno.css";
 
 export const WD_API = "https://www.wikidata.org/w/api.php";
 export const COMMONS_API = "https://commons.wikimedia.org/w/api.php";

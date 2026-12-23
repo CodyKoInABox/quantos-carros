@@ -7,6 +7,7 @@
 import { buscarJson } from "./dados";
 import { esc } from "./html";
 import type { IndiceMM } from "./mm";
+import "./fotos-ux-moderno.css";
 
 export interface Foto {
   url: string;
@@ -61,10 +62,18 @@ export function legendaFoto(foto: Foto): string {
   );
 }
 
+/** Proporção CSS (`largura/altura`) para reservar espaço e reduzir CLS. */
+export function proporcaoFoto(foto: Pick<Foto, "largura" | "altura">): string {
+  const w = Math.max(1, Math.round(foto.largura));
+  const h = Math.max(1, Math.round(foto.altura));
+  return `${w}/${h}`;
+}
+
 function atributosImg(foto: Foto): string {
   return (
     `src="${esc(foto.url)}" width="${foto.largura}" height="${foto.altura}"` +
-    ` loading="lazy" decoding="async" referrerpolicy="no-referrer"`
+    ` loading="lazy" decoding="async" referrerpolicy="no-referrer"` +
+    ` style="aspect-ratio:${proporcaoFoto(foto)}"`
   );
 }
 
@@ -75,9 +84,12 @@ export function tituloFoto(foto: Foto): string {
 
 /** Cartão com a foto e a legenda de atribuição, para a página do modelo. */
 export function cartaoFoto(foto: Foto, nome: string): string {
+  const ar = proporcaoFoto(foto);
   return (
-    `<figure class="foto-modelo">` +
-    `<img ${atributosImg(foto)} alt="${esc(nome)}" data-foto-img />` +
+    `<figure class="foto-modelo foto-ux">` +
+    `<div class="foto-quadro" style="--foto-ar:${ar}">` +
+    `<img class="foto-ux" ${atributosImg(foto)} alt="${esc(nome)}" data-foto-img />` +
+    `</div>` +
     `<figcaption>${legendaFoto(foto)}</figcaption>` +
     `</figure>`
   );
@@ -85,26 +97,73 @@ export function cartaoFoto(foto: Foto, nome: string): string {
 
 /** Miniatura decorativa (o nome do modelo já aparece ao lado). */
 export function miniaturaFoto(foto: Foto): string {
-  return `<img class="foto-mini" ${atributosImg(foto)} alt="" title="${esc(tituloFoto(foto))}" data-foto-img />`;
+  return (
+    `<img class="foto-mini foto-ux" ${atributosImg(foto)} ` +
+    `alt="" title="${esc(tituloFoto(foto))}" data-foto-img />`
+  );
 }
 
-/** Esconde a foto (e o cartão) se ela não carregar, por exemplo sem rede ou bloqueada. */
+function marcarFotoCarregada(img: HTMLImageElement): void {
+  img.classList.add("foto-carregada");
+  img.closest("figure.foto-modelo")?.classList.add("foto-carregada");
+}
+
+function marcarFotoFalhou(img: HTMLImageElement): void {
+  const figura = img.closest<HTMLElement>("figure.foto-modelo");
+  if (figura) {
+    figura.classList.add("foto-falhou");
+    figura.classList.remove("foto-carregada");
+    img.classList.remove("foto-carregada");
+    img.setAttribute("aria-hidden", "true");
+    if (!figura.querySelector(".foto-fallback")) {
+      const fb = document.createElement("div");
+      fb.className = "foto-fallback foto-ux";
+      fb.setAttribute("role", "img");
+      const rotulo = (img.getAttribute("alt") || "").trim();
+      fb.setAttribute(
+        "aria-label",
+        rotulo ? `Foto indisponível: ${rotulo}` : "Foto indisponível",
+      );
+      fb.textContent = "Foto indisponível";
+      const quadro = figura.querySelector(".foto-quadro");
+      (quadro ?? figura).appendChild(fb);
+    }
+    return;
+  }
+  // Miniatura: mantém o slot (aspect-ratio) sem ícone quebrado.
+  img.classList.add("foto-falhou");
+  img.classList.remove("foto-carregada");
+  img.removeAttribute("src");
+  img.alt = "";
+}
+
+/**
+ * Liga load/error nas fotos: fade-in ao carregar e fallback estável se falhar
+ * (rede, bloqueio, URL inválida), sem colapsar o layout.
+ */
 export function ligarErrosDeFoto(raiz: ParentNode): void {
   for (const img of raiz.querySelectorAll<HTMLImageElement>(
     "img[data-foto-img]",
   )) {
-    const esconder = () => {
-      const alvo = img.closest<HTMLElement>("figure.foto-modelo") ?? img;
-      alvo.hidden = true;
-    };
-    if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) {
-      esconder();
-    } else {
-      img.addEventListener("error", esconder, { once: true });
+    if (img.dataset.fotoLigada === "1") continue;
+    img.dataset.fotoLigada = "1";
+
+    const emFalha =
+      img.complete && img.naturalWidth === 0 && !!img.getAttribute("src");
+    if (emFalha) {
+      marcarFotoFalhou(img);
+      continue;
     }
+    if (img.complete && img.naturalWidth > 0) {
+      marcarFotoCarregada(img);
+    } else {
+      img.addEventListener("load", () => marcarFotoCarregada(img), {
+        once: true,
+      });
+    }
+    img.addEventListener("error", () => marcarFotoFalhou(img), { once: true });
   }
 }
-
 const observados = new WeakSet<HTMLElement>();
 
 function preencher(raiz: HTMLElement, fotos: Fotos): void {
@@ -114,12 +173,27 @@ function preencher(raiz: HTMLElement, fotos: Fotos): void {
     const cartao = el.dataset.fotoCartao;
     const foto = fotos.modelos[(cartao ?? el.dataset.fotoMini)!];
     if (!foto) {
-      // Sem foto para este modelo: tira a marca para não olhar de novo.
+      // Sem foto no catálogo: cartão reserva o espaço com fallback; mini some
+      // sem CLS (slot vazio). Tira a marca para não olhar de novo.
+      el.classList.add("foto-ausente", "foto-ux");
+      if (cartao !== undefined) {
+        el.classList.add("foto-modelo-espaco");
+        el.hidden = false;
+        if (!el.querySelector(".foto-fallback")) {
+          el.innerHTML =
+            `<div class="foto-fallback foto-ux" role="img" ` +
+            `aria-label="Foto indisponível">Foto indisponível</div>`;
+        }
+      } else {
+        el.hidden = true;
+      }
       delete el.dataset.fotoCartao;
       delete el.dataset.fotoMini;
       continue;
     }
     if (cartao !== undefined) {
+      el.classList.remove("foto-ausente");
+      el.classList.add("foto-ux");
       el.innerHTML = cartaoFoto(foto, el.dataset.fotoNome ?? "");
       el.hidden = false;
       // Tira a marca: senão cada mudança na página redesenharia o cartão
@@ -131,7 +205,6 @@ function preencher(raiz: HTMLElement, fotos: Fotos): void {
   }
   ligarErrosDeFoto(raiz);
 }
-
 let controleRuntime: AbortController | null = null;
 
 /**
@@ -181,7 +254,8 @@ export async function aplicarFotoRuntime(
     )
       return;
     espaco.innerHTML = cartaoFoto(r.foto, nome);
-    espaco.classList.add("foto-modelo-nova");
+    espaco.classList.add("foto-modelo-nova", "foto-ux");
+    espaco.classList.remove("foto-ausente");
     espaco.hidden = false;
     ligarErrosDeFoto(espaco);
   } catch {

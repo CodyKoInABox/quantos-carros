@@ -1,0 +1,359 @@
+/**
+ * Polimento visual, estabilidade de layout (CLS) e a11y de fotos,
+ * miniaturas e espaços de veículo (`.foto-modelo`, `.foto-mini`,
+ * `.foto-modelo-espaco`) e cartões visuais PNG associados.
+ *
+ * Importado por fotos.ts / fotos-runtime.ts / cartao-visual.ts —
+ * não editar style.css / main.ts.
+ * Tokens: design-system (`--cor-*`, `--ds-*`, `--raio-*`).
+ */
+
+/* —— Tokens locais —— */
+
+.foto-modelo.foto-ux,
+.foto-mini.foto-ux,
+.foto-modelo-espaco.foto-ux,
+.foto-fallback.foto-ux {
+  --foto-ux-borda: color-mix(in oklab, var(--cor-borda) 82%, transparent);
+  --foto-ux-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 70%,
+    transparent
+  );
+  --foto-ux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 72%,
+    var(--cor-fundo)
+  );
+  --foto-ux-sombra: var(--ds-card-sombra, 0 1px 2px rgba(15, 23, 42, 0.05));
+  --foto-ux-legenda: var(--cor-texto-suave, #57606a);
+  --foto-ux-texto: var(--cor-texto, #1f2328);
+  --foto-ux-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --foto-ux-ar: 5 / 3;
+  --foto-ux-raio: var(--raio-md, 8px);
+  --foto-ux-transicao:
+    opacity 0.28s ease-out, box-shadow 0.15s ease, border-color 0.15s ease;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+:root[data-tema="escuro"] .foto-modelo.foto-ux,
+:root[data-tema="escuro"] .foto-mini.foto-ux,
+:root[data-tema="escuro"] .foto-modelo-espaco.foto-ux,
+:root[data-tema="escuro"] .foto-fallback.foto-ux,
+html[data-tema="escuro"] .foto-modelo.foto-ux,
+html[data-tema="escuro"] .foto-mini.foto-ux,
+html[data-tema="escuro"] .foto-modelo-espaco.foto-ux,
+html[data-tema="escuro"] .foto-fallback.foto-ux,
+[data-tema="escuro"] .foto-modelo.foto-ux,
+[data-tema="escuro"] .foto-mini.foto-ux,
+[data-tema="escuro"] .foto-modelo-espaco.foto-ux,
+[data-tema="escuro"] .foto-fallback.foto-ux {
+  --foto-ux-borda: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+  --foto-ux-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 84%,
+    transparent
+  );
+  --foto-ux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 58%,
+    var(--cor-fundo)
+  );
+  --foto-ux-sombra: 0 1px 3px rgba(0, 0, 0, 0.35);
+  /* #a3b1c2 sobre painel escuro ≥ AA (ver contraste.ts) */
+  --foto-ux-legenda: var(--cor-texto-suave, #a3b1c2);
+  --foto-ux-texto: var(--cor-texto, #e2e8f0);
+}
+
+/* —— Cartão da foto (página do modelo) —— */
+
+.foto-modelo.foto-ux {
+  display: block;
+  margin: 0.75rem 0 1rem;
+  max-width: min(26rem, 100%);
+  border: 1px solid var(--foto-ux-borda);
+  border-radius: var(--foto-ux-raio);
+  overflow: clip;
+  background: var(--foto-ux-superficie);
+  box-shadow: var(--foto-ux-sombra);
+  overflow-x: clip;
+}
+
+.foto-modelo.foto-ux .foto-quadro {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--foto-ar, var(--foto-ux-ar));
+  max-height: 18rem;
+  background: color-mix(
+    in oklab,
+    var(--foto-ux-superficie) 55%,
+    var(--cor-fundo, #fff)
+  );
+  overflow: hidden;
+}
+
+.foto-modelo.foto-ux img[data-foto-img] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  opacity: 0;
+}
+
+.foto-modelo.foto-ux img.foto-carregada {
+  opacity: 1;
+}
+
+.foto-modelo.foto-ux figcaption {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--foto-ux-legenda);
+  border-top: 1px solid
+    color-mix(in oklab, var(--foto-ux-borda) 88%, transparent);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.foto-modelo.foto-ux figcaption a {
+  color: var(--foto-ux-legenda);
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 0.12em;
+}
+
+.foto-modelo.foto-ux figcaption a:hover {
+  color: var(--foto-ux-texto);
+}
+
+.foto-modelo.foto-ux figcaption a:focus-visible {
+  outline: 2px solid var(--foto-ux-anel);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Fallback elegante quando a imagem falha */
+.foto-modelo.foto-ux.foto-falhou .foto-quadro {
+  display: grid;
+  place-items: center;
+  min-height: 7rem;
+}
+
+.foto-modelo.foto-ux.foto-falhou img[data-foto-img] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}
+
+.foto-modelo.foto-ux .foto-fallback,
+.foto-fallback.foto-ux {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100%;
+  padding: 0.75rem 1rem;
+  text-align: center;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--foto-ux-legenda);
+  box-sizing: border-box;
+}
+
+.foto-modelo.foto-ux .foto-fallback[hidden],
+.foto-fallback.foto-ux[hidden] {
+  display: none !important;
+}
+
+/* —— Miniatura (listas / rankings) —— */
+
+.foto-mini.foto-ux {
+  display: inline-block;
+  width: 3.25rem;
+  aspect-ratio: var(--foto-ar, 3 / 2);
+  height: auto;
+  max-height: 2.25rem;
+  object-fit: contain;
+  object-position: center;
+  vertical-align: middle;
+  margin-right: 0.5rem;
+  border-radius: calc(var(--foto-ux-raio) * 0.55);
+  border: 1px solid var(--foto-ux-borda);
+  background: var(--foto-ux-superficie);
+  box-shadow: var(--foto-ux-sombra);
+  opacity: 0;
+}
+
+.foto-mini.foto-ux.foto-carregada {
+  opacity: 1;
+}
+
+.foto-mini.foto-ux.foto-falhou,
+.foto-mini.foto-ux.foto-ausente {
+  opacity: 1;
+  background: var(--foto-ux-superficie);
+  box-shadow: none;
+  /* Mantém o slot: evita CLS quando a foto some */
+  visibility: hidden;
+}
+
+/* Espaço reservado na página do modelo (antes da foto / sem foto) */
+.foto-modelo-espaco.foto-ux:not([hidden]),
+.foto-modelo-espaco.foto-ux.foto-ausente {
+  display: block;
+  width: 100%;
+  max-width: min(26rem, 100%);
+  aspect-ratio: var(--foto-ux-ar);
+  max-height: 18rem;
+  margin: 0.75rem 0 1rem;
+  border: 1px dashed var(--foto-ux-borda);
+  border-radius: var(--foto-ux-raio);
+  background: var(--foto-ux-superficie);
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.foto-modelo-espaco.foto-ux[hidden] {
+  display: none;
+}
+
+.foto-modelo-espaco.foto-ux:not([hidden]):empty::before,
+.foto-modelo-espaco.foto-ux.foto-ausente:empty::before {
+  content: "Foto indisponível";
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 6rem;
+  padding: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--foto-ux-legenda);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+/* —— Entrada suave (runtime / carregamento) —— */
+
+@media (prefers-reduced-motion: no-preference) {
+  .foto-modelo.foto-ux img[data-foto-img],
+  .foto-mini.foto-ux {
+    transition: var(--foto-ux-transicao);
+  }
+
+  .foto-modelo-nova.foto-ux .foto-modelo.foto-ux,
+  .foto-modelo-nova .foto-modelo.foto-ux {
+    animation: foto-ux-aparece 0.32s ease-out;
+  }
+}
+
+@keyframes foto-ux-aparece {
+  from {
+    opacity: 0;
+    transform: translateY(0.2rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foto-modelo.foto-ux img[data-foto-img],
+  .foto-mini.foto-ux {
+    transition: none;
+  }
+
+  .foto-modelo-nova.foto-ux .foto-modelo.foto-ux,
+  .foto-modelo-nova .foto-modelo.foto-ux,
+  .foto-modelo-nova .foto-modelo {
+    animation: none;
+  }
+
+  .foto-modelo.foto-ux img[data-foto-img],
+  .foto-mini.foto-ux {
+    opacity: 1;
+  }
+}
+
+/* —— Mobile 360px: zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .foto-modelo.foto-ux,
+  .foto-modelo-espaco.foto-ux {
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .foto-modelo.foto-ux figcaption {
+    font-size: 0.74rem;
+    padding: 0.35rem 0.55rem;
+  }
+
+  .foto-mini.foto-ux {
+    width: 2.75rem;
+    max-height: 1.9rem;
+    margin-right: 0.35rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .foto-modelo.foto-ux {
+    max-width: 100%;
+  }
+
+  .foto-mini.foto-ux {
+    width: 2.75rem;
+    max-height: 1.9rem;
+    margin-right: 0.4rem;
+  }
+}
+
+/* —— Print: limpo, sem sombra/animação —— */
+
+@media print {
+  .foto-modelo.foto-ux,
+  .foto-mini.foto-ux,
+  .foto-modelo-espaco.foto-ux {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .foto-modelo.foto-ux img[data-foto-img],
+  .foto-mini.foto-ux {
+    opacity: 1 !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .foto-modelo-nova.foto-ux .foto-modelo,
+  .foto-modelo-nova .foto-modelo.foto-ux {
+    animation: none !important;
+  }
+
+  .foto-modelo.foto-ux.foto-falhou,
+  .foto-modelo-espaco.foto-ux.foto-ausente,
+  .foto-mini.foto-ux.foto-falhou,
+  .foto-mini.foto-ux.foto-ausente {
+    display: none !important;
+  }
+
+  .foto-modelo.foto-ux figcaption {
+    color: #333;
+  }
+
+  .foto-modelo.foto-ux figcaption a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
