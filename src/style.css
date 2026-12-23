@@ -1986,6 +1986,203 @@ button.cartao-imagem {
   letter-spacing: -0.015em;
 }
 
+/* Bloco de contexto: benchmark de motorização + atalhos Comparar com… */
+.mun-contexto {
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.mun-ctx-subtitulo {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.mun-ctx-relativos {
+  margin: 0 0 0.75rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.mun-ctx-barras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.mun-ctx-barra-item {
+  min-width: 0;
+}
+
+.mun-ctx-barra-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.2rem;
+  min-width: 0;
+}
+
+.mun-ctx-barra-rotulo {
+  font-weight: 600;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.mun-ctx-barra-valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--cor-texto);
+  white-space: nowrap;
+}
+
+.mun-ctx-barra-trilha {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--cor-superficie-2);
+  overflow: hidden;
+}
+
+.mun-ctx-barra-preenchida {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  min-width: 0;
+  transition: width 0.35s ease;
+}
+
+.mun-ctx-barra-mun {
+  background: var(--cor-azul-vivo);
+}
+
+.mun-ctx-barra-uf {
+  background: var(--cor-barra);
+}
+
+.mun-ctx-barra-br {
+  background: var(--cor-borda-forte);
+}
+
+.mun-ctx-atalhos {
+  margin-top: 1.1rem;
+  min-width: 0;
+}
+
+.mun-ctx-atalhos-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.mun-ctx-atalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+}
+
+.mun-ctx-atalho-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1 1 10rem;
+}
+
+.mun-ctx-atalho-papel {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.mun-ctx-atalho-nome {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  color: var(--cor-link);
+  text-decoration: none;
+}
+
+.mun-ctx-atalho-nome:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+.mun-ctx-atalho-nome:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.mun-ctx-atalho-uf {
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+  font-size: 0.9em;
+}
+
+.mun-ctx-atalho-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+}
+
+.mun-ctx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mun-ctx-btn:hover {
+  background: var(--cor-superficie-2);
+  color: var(--cor-link);
+}
+
+.mun-ctx-btn:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.mun-ctx-btn-secundario {
+  color: var(--cor-texto-suave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mun-ctx-barra-preenchida {
+    transition: none;
+  }
+}
+
 .mun-acoes-secundarias {
   margin: 0 0 0.85rem;
   color: var(--cor-texto-suave);
@@ -10179,12 +10376,31 @@ input:disabled {
   .lug-pilulas,
   .ev-cabecalho-acoes,
   .exc-vizinhas-acoes,
+  .mun-ctx-atalhos-interativos,
   [data-exc-sorteios],
   .rodape .sep-acao,
   .pq-recentes,
   .pq-comparar-acoes,
   .pq-comparar-bloco .pq-cidade-busca {
     display: none !important;
+  }
+
+  /* Benchmark de motorização: barras limpas e legíveis no papel. */
+  .mun-ctx-barra-trilha {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .mun-ctx-barra-preenchida {
+    transition: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .mun-ctx-atalho {
+    border: 1px solid var(--cor-borda);
+    background: transparent;
+    box-shadow: none;
   }
 
   /*
