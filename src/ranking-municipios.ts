@@ -1,10 +1,9 @@
-/** Ranking de municípios: indicadores, filtros, ordenação, CSV e estado na URL. Contas puras, sem DOM. */
+/** Ranking de municípios: indicadores, filtros, ordenação e estado na URL. Contas puras, sem DOM. */
 
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import { htmlPosicaoOficialRanking } from "./comparar-ranking-ux";
 import type { Dados, Municipios } from "./dados";
-import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 import { botaoFavorito } from "./favoritos";
 import { esc } from "./html";
 import type { MapaDim } from "./dim-mapa";
@@ -1173,55 +1172,6 @@ export function ordenarLinhasRankingMunicipios(
   });
 }
 
-function numeroCsv(v: number, casas: number): string {
-  return v.toFixed(casas).replace(".", ",");
-}
-
-export { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
-
-/** CSV (UTF-8 com BOM, separador ";") do ranking inteiro, na ordem mostrada. */
-export function csvRankingMunicipios(
-  resultado: ResultadoRanking,
-  estado: EstadoRankingMunicipios,
-  tipos: readonly Tipo[] = [],
-): string {
-  const { tipo, indicador } = reconciliarTipoIndicador(
-    estado.tipo,
-    estado.indicador,
-  );
-  const info = infoIndicadorEstado({ tipo, indicador }, tipos);
-  const cabecalho = ["Posição", "Código IBGE", "Município", "UF", "População"];
-  if (indicador === "total") {
-    // TOTAL → "Total de veículos"; tipo específico → rótulo do tipo (ex.: Caminhão).
-    cabecalho.push(tipo === "TOTAL" ? "Total de veículos" : info.coluna);
-  } else {
-    cabecalho.push("Total de veículos", info.coluna);
-  }
-  const linhas = [cabecalho.map(campoCsv).join(";")];
-  const formatar = (v: number) =>
-    info.formato === "inteiro"
-      ? String(v)
-      : info.formato === "por-mil"
-        ? numeroCsv(v, 1)
-        : numeroCsv(v, 2);
-  resultado.linhas.forEach((l) => {
-    const campos: (string | number)[] = [
-      l.posicao,
-      l.codigo,
-      l.nome,
-      l.uf,
-      l.populacao,
-    ];
-    if (indicador === "total") {
-      campos.push(tipo === "TOTAL" ? l.total : formatar(l.valor!));
-    } else {
-      campos.push(l.total, formatar(l.valor!));
-    }
-    linhas.push(campos.map(campoCsv).join(";"));
-  });
-  return BOM_UTF8 + linhas.join("\r\n") + "\r\n";
-}
-
 /**
  * Slug seguro/curto da busca textual para nomes de arquivo CSV.
  * Vazio quando a consulta está em branco. Ex.: `"São José"` → `"sao-jose"`.
@@ -1234,40 +1184,6 @@ export function slugBuscaRankingMunicipios(
   if (!s) return "";
   if (s.length <= maxLen) return s;
   return s.slice(0, maxLen).replace(/-+$/, "");
-}
-
-/**
- * Nome do arquivo CSV baixado.
- * Com busca (`?q=`), acrescenta o slug no final (ex.: `…-ac-rio-branco.csv`).
- * Sem busca (omitida/vazia): comportamento idêntico ao anterior.
- */
-export function nomeArquivoCsv(estado: EstadoRankingMunicipios): string {
-  const { regiao, uf } = reconciliarRegiaoUf(estado.regiao, estado.uf);
-  const { tipo, indicador } = reconciliarTipoIndicador(
-    estado.tipo,
-    estado.indicador,
-  );
-  const ordem = normalizarOrdemMunicipios(estado.ordem);
-  const sufixoOrdem = (() => {
-    if (ordem.coluna === "valor") return ordem.crescente ? "menores" : null;
-    const dir = ordem.crescente ? "asc" : "desc";
-    return ordem.coluna + "-" + dir;
-  })();
-  const slugBusca = slugBuscaRankingMunicipios(estado.q);
-  return (
-    [
-      "ranking-municipios",
-      indicador,
-      tipo !== "TOTAL" ? slugTipo(tipo) : null,
-      uf ? uf.toLowerCase() : regiao ? regiao : "brasil",
-      estado.pop > 0 ? "pop-" + estado.pop : null,
-      estado.porte ? "porte-" + estado.porte : null,
-      sufixoOrdem,
-      slugBusca || null,
-    ]
-      .filter(Boolean)
-      .join("-") + ".csv"
-  );
 }
 
 /** Região efetiva para o UI: explícita, ou a da UF quando só a UF está na URL. */

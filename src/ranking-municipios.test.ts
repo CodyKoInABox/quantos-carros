@@ -9,8 +9,9 @@ import {
   rotuloAcessivelFavorito,
 } from "./favoritos";
 import type { TipoHistorico } from "./historico";
+import { BOM_UTF8 } from "./csv";
+import { campoCsv, csvRankingMunicipios, nomeArquivoCsv } from "./ranking-csv";
 import {
-  BOM_UTF8,
   ESTADO_PADRAO,
   FAIXAS_POPULACAO,
   FAIXAS_PORTE,
@@ -22,9 +23,7 @@ import {
   aoMudarIndicador,
   aoMudarTipo,
   aplicarPresetRankingMunicipios,
-  campoCsv,
   crescimentoPorCodigo,
-  csvRankingMunicipios,
   direcaoInicialOrdemMunicipios,
   ehColunaOrdemMunicipios,
   ehRotaRankingMunicipios,
@@ -45,7 +44,6 @@ import {
   montarRankingMunicipios,
   municipioNoPorte,
   municipiosElegiveisSorteioRanking,
-  nomeArquivoCsv,
   normalizarOrdemMunicipios,
   ordenarLinhasRankingMunicipios,
   porteDaPopulacao,
@@ -595,26 +593,33 @@ describe("CSV", () => {
   it("começa com BOM UTF-8 e traz todas as linhas filtradas", () => {
     const e = estado({ uf: "AC", indicador: "por-mil" });
     const r = montarRankingMunicipios(dados, e);
-    const csv = csvRankingMunicipios(r, e);
+    const csv = csvRankingMunicipios(r, e, [], "2026-10");
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     const linhas = csv.slice(1).trimEnd().split("\r\n");
     expect(linhas.length).toBe(r.linhas.length + 1);
     expect(linhas[0]).toBe(
-      "Posição;Código IBGE;Município;UF;População;Total de veículos;Veículos por 1.000 hab.",
+      "Posicao;Codigo_IBGE;Municipio;UF;Populacao;Frota;Por_1000_Hab;Mes_Referencia",
     );
     expect(linhas[1]!.startsWith("1;")).toBe(true);
     expect(linhas[1]).toContain(";");
-    // Decimal com vírgula, sem ponto.
-    const ultimo = linhas[1]!.split(";").pop()!;
-    expect(ultimo).toMatch(/^\d+,\d$/);
-    expect(nomeArquivoCsv(e)).toBe("ranking-municipios-por-mil-ac.csv");
-    expect(nomeArquivoCsv(estado({ pop: 100_000, ordem: "asc" }))).toBe(
-      "ranking-municipios-total-brasil-pop-100000-menores.csv",
+    // Decimal com vírgula, sem ponto (coluna Por_1000_Hab).
+    const cols = linhas[1]!.split(";");
+    expect(cols[cols.length - 2]).toMatch(/^\d+,\d$/);
+    expect(nomeArquivoCsv(e, "2026-10")).toBe(
+      "quantos-carros-ranking-municipios-2026-10-por-mil-ac.csv",
     );
     expect(
-      nomeArquivoCsv(estado({ indicador: "por-mil", porte: "acima-500k" })),
-    ).toBe("ranking-municipios-por-mil-brasil-porte-acima-500k.csv");
+      nomeArquivoCsv(estado({ pop: 100_000, ordem: "asc" }), "2026-10"),
+    ).toBe("quantos-carros-ranking-municipios-2026-10-pop-100000-menores.csv");
+    expect(
+      nomeArquivoCsv(
+        estado({ indicador: "por-mil", porte: "acima-500k" }),
+        "2026-10",
+      ),
+    ).toBe(
+      "quantos-carros-ranking-municipios-2026-10-por-mil-porte-acima-500k.csv",
+    );
     expect(
       nomeArquivoCsv(
         estado({
@@ -623,8 +628,11 @@ describe("CSV", () => {
           porte: "100k-500k",
           ordem: "asc",
         }),
+        "2026-10",
       ),
-    ).toBe("ranking-municipios-motos-pct-sp-porte-100k-500k-menores.csv");
+    ).toBe(
+      "quantos-carros-ranking-municipios-2026-10-motos-pct-sp-porte-100k-500k-menores.csv",
+    );
   });
 
   it("CSV exportado com porte só traz as linhas da faixa", () => {
@@ -642,13 +650,15 @@ describe("CSV", () => {
     const csv = csvRankingMunicipios(r, e);
     const linhas = csv.slice(1).trimEnd().split("\r\n");
     expect(linhas.length).toBe(r.linhas.length + 1);
-    expect(nomeArquivoCsv(e)).toBe("ranking-municipios-total-nordeste.csv");
+    expect(nomeArquivoCsv(e)).toBe(
+      "quantos-carros-ranking-municipios-nordeste.csv",
+    );
     expect(
       nomeArquivoCsv(estado({ indicador: "crescimento", regiao: "sul" })),
-    ).toBe("ranking-municipios-crescimento-sul.csv");
+    ).toBe("quantos-carros-ranking-municipios-crescimento-sul.csv");
     // UF na URL canônica: o nome usa a UF, não a região.
     expect(nomeArquivoCsv(estado({ regiao: "nordeste", uf: "BA" }))).toBe(
-      "ranking-municipios-total-ba.csv",
+      "quantos-carros-ranking-municipios-ba.csv",
     );
   });
 
@@ -656,7 +666,7 @@ describe("CSV", () => {
     const e = estado();
     const csv = csvRankingMunicipios(montarRankingMunicipios(dados, e), e);
     expect(csv.slice(1).split("\r\n")[0]).toBe(
-      "Posição;Código IBGE;Município;UF;População;Total de veículos",
+      "Posicao;Codigo_IBGE;Municipio;UF;Populacao;Frota;Mes_Referencia",
     );
   });
 
@@ -665,10 +675,12 @@ describe("CSV", () => {
     const r = montarRankingMunicipios(dados, e);
     const csv = csvRankingMunicipios(r, e);
     const linhas = csv.slice(1).trimEnd().split("\r\n");
-    expect(linhas[0]).toContain("% de motos");
-    const ultimo = linhas[1]!.split(";").pop()!;
-    expect(ultimo).toMatch(/^\d+,\d{2}$/);
-    expect(nomeArquivoCsv(e)).toBe("ranking-municipios-motos-pct-rr.csv");
+    expect(linhas[0]).toContain("Pct_de_motos");
+    const cols = linhas[1]!.split(";");
+    expect(cols[cols.length - 2]).toMatch(/^\d+,\d{2}$/);
+    expect(nomeArquivoCsv(e)).toBe(
+      "quantos-carros-ranking-municipios-motos-pct-rr.csv",
+    );
   });
 });
 
@@ -1346,13 +1358,15 @@ describe("tipo de veículo (SENATRAN)", () => {
       uf: "AC",
     });
     const r = montarRankingMunicipios(dados, e);
-    const csv = csvRankingMunicipios(r, e, tipos);
+    const csv = csvRankingMunicipios(r, e, tipos, "2026-10");
     const linhas = csv.slice(1).trimEnd().split("\r\n");
     expect(linhas[0]).toBe(
-      "Posição;Código IBGE;Município;UF;População;Caminhão",
+      "Posicao;Codigo_IBGE;Municipio;UF;Populacao;Caminhao;Mes_Referencia",
     );
     expect(linhas[1]!.startsWith("1;")).toBe(true);
-    expect(nomeArquivoCsv(e)).toBe("ranking-municipios-total-caminhao-ac.csv");
+    expect(nomeArquivoCsv(e, "2026-10")).toBe(
+      "quantos-carros-ranking-municipios-2026-10-caminhao-ac.csv",
+    );
 
     const eMil = estado({
       tipo: "CAMINHONETE",
@@ -1363,23 +1377,27 @@ describe("tipo de veículo (SENATRAN)", () => {
       montarRankingMunicipios(dados, eMil),
       eMil,
       tipos,
+      "2026-10",
     );
-    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Caminhonete por 1.000");
-    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Total de veículos");
-    expect(nomeArquivoCsv(eMil)).toBe(
-      "ranking-municipios-por-mil-caminhonete-brasil-porte-100k-500k.csv",
+    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Por_1000_Hab");
+    expect(csvMil.slice(1).split("\r\n")[0]).toContain("Frota");
+    expect(nomeArquivoCsv(eMil, "2026-10")).toBe(
+      "quantos-carros-ranking-municipios-2026-10-por-mil-caminhonete-porte-100k-500k.csv",
     );
 
     const ePct = estado({ tipo: "ONIBUS", indicador: "tipo-pct" });
-    expect(nomeArquivoCsv(ePct)).toBe(
-      "ranking-municipios-tipo-pct-onibus-brasil.csv",
+    expect(nomeArquivoCsv(ePct, "2026-10")).toBe(
+      "quantos-carros-ranking-municipios-2026-10-tipo-pct-onibus.csv",
     );
     expect(slugTipo("CAMINHAO TRATOR")).toBe("caminhao-trator");
     expect(
       nomeArquivoCsv(
         estado({ tipo: "CAMINHAO TRATOR", indicador: "total", ordem: "asc" }),
+        "2026-10",
       ),
-    ).toBe("ranking-municipios-total-caminhao-trator-brasil-menores.csv");
+    ).toBe(
+      "quantos-carros-ranking-municipios-2026-10-caminhao-trator-menores.csv",
+    );
   });
 
   it("com tipo TOTAL, indicadores e URLs antigas continuam iguais", () => {
@@ -1896,13 +1914,13 @@ describe("ordenarLinhasRankingMunicipios / proximaOrdemMunicipios", () => {
     }
     expect(linhas[1]!).toContain(r.linhas[0]!.nome);
     expect(nomeArquivoCsv(e)).toBe(
-      "ranking-municipios-total-rr-municipio-asc.csv",
+      "quantos-carros-ranking-municipios-rr-municipio-asc.csv",
     );
     expect(
       nomeArquivoCsv(
         estado({ ordem: { coluna: "populacao", crescente: false } }),
       ),
-    ).toBe("ranking-municipios-total-brasil-populacao-desc.csv");
+    ).toBe("quantos-carros-ranking-municipios-populacao-desc.csv");
   });
 
   it("montarRankingMunicipios aplica a coluna escolhida", () => {
@@ -2244,19 +2262,19 @@ describe("slugBuscaRankingMunicipios", () => {
 describe("nomeArquivoCsv com busca ?q=", () => {
   it("inclui slug da busca e combina com UF/região/porte; vazio não altera", () => {
     expect(nomeArquivoCsv(estado())).toBe(
-      "ranking-municipios-total-brasil.csv",
+      "quantos-carros-ranking-municipios.csv",
     );
     expect(nomeArquivoCsv(estado({ q: "" }))).toBe(
-      "ranking-municipios-total-brasil.csv",
+      "quantos-carros-ranking-municipios.csv",
     );
     expect(nomeArquivoCsv(estado({ q: "   " }))).toBe(
-      "ranking-municipios-total-brasil.csv",
+      "quantos-carros-ranking-municipios.csv",
     );
     expect(nomeArquivoCsv(estado({ uf: "AC", q: "Rio Branco" }))).toBe(
-      "ranking-municipios-total-ac-rio-branco.csv",
+      "quantos-carros-ranking-municipios-ac-rio-branco.csv",
     );
     expect(nomeArquivoCsv(estado({ q: "  São José  ", regiao: "sul" }))).toBe(
-      "ranking-municipios-total-sul-sao-jose.csv",
+      "quantos-carros-ranking-municipios-sul-sao-jose.csv",
     );
     expect(
       nomeArquivoCsv(
@@ -2267,7 +2285,9 @@ describe("nomeArquivoCsv com busca ?q=", () => {
           q: "Campinas!",
         }),
       ),
-    ).toBe("ranking-municipios-por-mil-sp-porte-acima-500k-campinas.csv");
+    ).toBe(
+      "quantos-carros-ranking-municipios-por-mil-sp-porte-acima-500k-campinas.csv",
+    );
     expect(
       nomeArquivoCsv(
         estado({
@@ -2280,7 +2300,7 @@ describe("nomeArquivoCsv com busca ?q=", () => {
         }),
       ),
     ).toBe(
-      "ranking-municipios-motos-pct-ba-porte-100k-500k-menores-salvador.csv",
+      "quantos-carros-ranking-municipios-motos-pct-ba-porte-100k-500k-menores-salvador.csv",
     );
   });
 });
@@ -2300,8 +2320,9 @@ describe("Baixar CSV com filtro zerado (#/ranking/municipios)", () => {
     expect(pagina).toContain('"[data-rm-csv]"');
     expect(pagina).toContain("csvBtn.disabled = filtradas.length === 0");
     expect(pagina).toContain("q: consultaLocal");
-    expect(pagina).toContain('(total === 0 ? " disabled"');
-    expect(pagina).toContain("nomeArquivoCsv(e)");
+    expect(pagina).toContain("botaoExportarCsvRanking");
+    expect(pagina).toContain("desabilitado: total === 0");
+    expect(pagina).toContain("nomeArquivoCsv(e, mes)");
   });
 });
 

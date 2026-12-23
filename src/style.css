@@ -6303,12 +6303,38 @@ dl.rm-resumo-recorte {
 }
 
 button.rm-csv {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.75rem;
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--cor-link);
   background: var(--cor-fundo);
+  border: 1px solid color-mix(in srgb, var(--cor-link) 35%, transparent);
+  border-radius: 0.35rem;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+button.rm-csv:hover,
+button.rm-csv:focus-visible {
+  color: var(--cor-texto);
+  border-color: var(--cor-link);
+}
+
+button.rm-csv:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.rm-csv:focus-visible {
+  outline: 2px solid var(--cor-link);
+  outline-offset: 2px;
 }
 
 .rm-notas {

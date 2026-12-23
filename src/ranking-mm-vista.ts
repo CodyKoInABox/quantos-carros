@@ -1,9 +1,14 @@
 import { baixarCsv } from "./csv";
 /**
  * Parte interativa do ranking explorável de marcas e modelos (controles, tabela,
- * "Mostrar mais", "Comparar top 2/3", "Baixar CSV", "Marca aleatória",
+ * "Mostrar mais", "Comparar top 2/3", "Exportar CSV", "Marca aleatória",
  * "Modelo aleatório" e "Sortear duelo"). Carregada sob demanda.
  */
+import {
+  botaoExportarCsvRanking,
+  csvRankingMM,
+  nomeArquivoCsvMM,
+} from "./ranking-csv";
 
 import {
   atualizarCacheCartaoRanking,
@@ -29,7 +34,6 @@ import {
   botaoSortearDueloRankingMm,
   carregarDetalhesMM,
   colunaPrecisaDetalhesMM,
-  csvRankingMM,
   direcaoPadraoColunaRankingMM,
   ehColunaOrdemRankingMM,
   filtrarLinhasRankingMM,
@@ -42,7 +46,6 @@ import {
   minimoAutomaticoAplicado,
   minimoEfetivo,
   montarRankingMM,
-  nomeArquivoCsvMM,
   ORDENS_COLUNAS_MM,
   PASSOS_MM,
   presetRankingMMAtivo,
@@ -559,11 +562,14 @@ export function ligarVistaMM(
       (comparar
         ? `<a class="cmp-link-cidade" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
         : "") +
-      `<button type="button" class="cmp-link-cidade rm-csv" data-rmm-csv` +
-      (linhas.length === 0 ? " disabled" : "") +
-      ` title="Baixar a lista em CSV (filtro e ordem ativos)">Baixar CSV` +
-      (linhas.length ? ` (${formatarInteiro(linhas.length)})` : "") +
-      `</button>` +
+      botaoExportarCsvRanking({
+        dataAttr: "data-rmm-csv",
+        desabilitado: linhas.length === 0,
+        contagem: linhas.length
+          ? ` (${formatarInteiro(linhas.length)})`
+          : undefined,
+        ariaLabel: `Exportar CSV da lista de ${tipo} (filtro e ordenação ativos)`,
+      }) +
       botaoAleatorio +
       botaoDuelo +
       `</div>`;
@@ -610,9 +616,13 @@ export function ligarVistaMM(
     if (csvBtn) csvBtn.disabled = linhas.length === 0;
     csvBtn?.addEventListener("click", () => {
       if (!linhas.length) return;
+      const mes = o.indice.mes;
       baixarCsv(
-        nomeArquivoCsvMM(o.uf, tipo, e),
-        csvRankingMM(linhas, tipo, comDetalhes),
+        nomeArquivoCsvMM(o.uf, tipo, e, mes),
+        csvRankingMM(linhas, tipo, comDetalhes, {
+          mes,
+          totalFrota: o.totalFrota,
+        }),
       );
     });
     corpo

@@ -1,6 +1,11 @@
 import { baixarCsv } from "./csv";
 /** Aba Municípios do ranking (#/ranking/municipios): todos os municípios, com filtros e CSV. */
 
+import {
+  botaoExportarCsvRanking,
+  csvRankingMunicipios,
+  nomeArquivoCsv,
+} from "./ranking-csv";
 import type { Dados } from "./dados";
 import { carregarMetaDim } from "./dim";
 import { carregarMapaDim } from "./dim-mapa";
@@ -38,7 +43,6 @@ import {
   atalhoCompararTopMunicipiosRanking,
   botaoCidadeAleatoriaRanking,
   botaoSortearDueloMunicipiosRanking,
-  csvRankingMunicipios,
   direcaoInicialOrdemMunicipios,
   ehColunaOrdemMunicipios,
   filtrarLinhasRanking,
@@ -49,7 +53,6 @@ import {
   infoIndicador,
   infoIndicadorEstado,
   montarRankingMunicipios,
-  nomeArquivoCsv,
   normalizarOrdemMunicipios,
   ORDEM_MUNICIPIOS_PADRAO,
   presetRankingMunicipiosAtivo,
@@ -687,16 +690,19 @@ function acoes(
   if (duelo) links.push(duelo);
   links.push(linkVerNoMapaMunicipios(e));
   links.push(
-    '<button type="button" class="cmp-link-cidade rm-csv" data-rm-csv' +
-      (total === 0 ? " disabled" : "") +
-      ' title="Baixar a lista de municípios em CSV (filtro e ordem ativos)">Baixar CSV' +
-      (total > 0
-        ? " (" +
-          formatarInteiro(total) +
-          (total === 1 ? " município" : " municípios") +
-          ")"
-        : "") +
-      "</button>",
+    botaoExportarCsvRanking({
+      dataAttr: "data-rm-csv",
+      desabilitado: total === 0,
+      contagem:
+        total > 0
+          ? " (" +
+            formatarInteiro(total) +
+            (total === 1 ? " município" : " municípios") +
+            ")"
+          : undefined,
+      ariaLabel:
+        "Exportar CSV da lista de municípios (filtro e ordenação ativos)",
+    }),
   );
   return (
     (partes.length
@@ -712,8 +718,9 @@ function baixarCsvRanking(
   r: ResultadoRanking,
   e: EstadoRankingMunicipios,
   tipos: readonly Tipo[],
+  mes: string,
 ): void {
-  baixarCsv(nomeArquivoCsv(e), csvRankingMunicipios(r, e, tipos));
+  baixarCsv(nomeArquivoCsv(e, mes), csvRankingMunicipios(r, e, tipos, mes));
 }
 
 function notas(
@@ -951,6 +958,7 @@ export async function renderizarRankingMunicipios(
           { linhas: filtradas, semValor: r.semValor },
           { ...e, q: consultaLocal },
           tipos,
+          dados.frota.mes,
         );
       });
       alvo

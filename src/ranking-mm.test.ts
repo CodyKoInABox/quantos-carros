@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { lerRota } from "./rotas";
+import { csvRankingMM, nomeArquivoCsvMM } from "./ranking-csv";
 import {
   aplicarPresetRankingMM,
   atalhoCompararTopRankingMM,
   botaoSortearDueloRankingMm,
-  csvRankingMM,
   deOrdemLegadaMM,
   direcaoPadraoColunaRankingMM,
   ehColunaOrdemRankingMM,
@@ -22,7 +22,6 @@ import {
   minimoAutomaticoAplicado,
   minimoEfetivo,
   montarRankingMM,
-  nomeArquivoCsvMM,
   ORDENS_COLUNAS_MM,
   ordensDisponiveis,
   PRESETS_RANKING_MM,
@@ -239,17 +238,24 @@ describe("ações", () => {
       detalhes,
       "modelos",
     );
-    const csv = csvRankingMM(linhas, "modelos", true);
+    const csv = csvRankingMM(linhas, "modelos", true, {
+      mes: "2026-10",
+      totalFrota: 4000,
+    });
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     const linhasCsv = csv.slice(1).trim().split("\r\n");
     expect(linhasCsv[0]).toBe(
-      "Posição;Modelo;Quantidade;Idade média (anos);Importados;% importados;Municípios",
+      "Posicao;Modelo;Frota;Participacao_Pct;Idade_Media_Anos;Importados;Importados_Pct;Municipios;Mes_Referencia",
     );
-    expect(linhasCsv[1]).toBe("1;Volkswagen Fusca;2000;50,0;100;5,0;3000");
-    const simples = csvRankingMM(linhas, "marcas", false)
+    expect(linhasCsv[1]).toBe(
+      "1;Volkswagen Fusca;2000;50,00;50,0;100;5,0;3000;2026-10",
+    );
+    const simples = csvRankingMM(linhas, "marcas", false, { mes: "2026-10" })
       .slice(1)
       .split("\r\n");
-    expect(simples[0]).toBe("Posição;Marca;Quantidade");
+    expect(simples[0]).toBe(
+      "Posicao;Marca;Frota;Participacao_Pct;Mes_Referencia",
+    );
   });
 });
 
@@ -882,13 +888,13 @@ describe("filtro só exclusivas", () => {
     expect(csv).not.toContain("Volkswagen");
     expect(csv).not.toContain("Fiat");
     expect(nomeArquivoCsvMM(null, "modelos", e({ exclusivas: "carros" }))).toBe(
-      "ranking-modelos-brasil-mais-comuns-exclusivas.csv",
+      "quantos-carros-ranking-modelos-mais-comuns-exclusivas.csv",
     );
     expect(nomeArquivoCsvMM(null, "marcas", e({ exclusivas: "motos" }))).toBe(
-      "ranking-marcas-brasil-mais-comuns-exclusivas-motos.csv",
+      "quantos-carros-ranking-marcas-mais-comuns-exclusivas-motos.csv",
     );
     expect(nomeArquivoCsvMM("SP", "marcas", e({ tipo: "marcas" }))).toBe(
-      "ranking-marcas-sp-mais-comuns.csv",
+      "quantos-carros-ranking-marcas-sp-mais-comuns.csv",
     );
   });
 });
@@ -1085,7 +1091,7 @@ describe("filtro com_modelo", () => {
       "Sem modelo informado",
     );
     expect(nomeArquivoCsvMM(null, "modelos", e({ comModelo: true }))).toBe(
-      "ranking-modelos-brasil-mais-comuns-com-modelo.csv",
+      "quantos-carros-ranking-modelos-mais-comuns-com-modelo.csv",
     );
   });
 });
@@ -1310,7 +1316,7 @@ describe("ordenar por coluna (todas as colunas, asc/desc, desempate, CSV, com_mo
     );
     expect(nomesCsv).toEqual(linhas.map((l) => l.nome));
     expect(nomeArquivoCsvMM(null, "modelos", estado)).toBe(
-      "ranking-modelos-brasil-nome-com-modelo.csv",
+      "quantos-carros-ranking-modelos-nome-com-modelo.csv",
     );
     expect(slugOrdemArquivoMM(estado)).toBe("nome");
   });
@@ -1733,31 +1739,35 @@ describe("slugBuscaRankingMM", () => {
 describe("nomeArquivoCsvMM com busca ?q=", () => {
   it("inclui slug da busca em marcas e modelos; combina com outros filtros", () => {
     expect(nomeArquivoCsvMM(null, "marcas", e({ tipo: "marcas" }))).toBe(
-      "ranking-marcas-brasil-mais-comuns.csv",
+      "quantos-carros-ranking-marcas-mais-comuns.csv",
     );
     expect(nomeArquivoCsvMM(null, "marcas", e({ tipo: "marcas", q: "" }))).toBe(
-      "ranking-marcas-brasil-mais-comuns.csv",
+      "quantos-carros-ranking-marcas-mais-comuns.csv",
     );
     expect(
       nomeArquivoCsvMM(null, "marcas", e({ tipo: "marcas", q: "   " })),
-    ).toBe("ranking-marcas-brasil-mais-comuns.csv");
+    ).toBe("quantos-carros-ranking-marcas-mais-comuns.csv");
     expect(
       nomeArquivoCsvMM(null, "marcas", e({ tipo: "marcas", q: "toyota" })),
-    ).toBe("ranking-marcas-brasil-mais-comuns-toyota.csv");
+    ).toBe("quantos-carros-ranking-marcas-mais-comuns-toyota.csv");
     expect(
       nomeArquivoCsvMM(
         null,
         "modelos",
         e({ q: "  Citroën C3  ", comModelo: true }),
       ),
-    ).toBe("ranking-modelos-brasil-mais-comuns-com-modelo-citroen-c3.csv");
+    ).toBe(
+      "quantos-carros-ranking-modelos-mais-comuns-com-modelo-citroen-c3.csv",
+    );
     expect(
       nomeArquivoCsvMM(
         "SP",
         "marcas",
         e({ tipo: "marcas", exclusivas: "carros", q: "Ferrari!" }),
       ),
-    ).toBe("ranking-marcas-sp-mais-comuns-exclusivas-ferrari.csv");
+    ).toBe(
+      "quantos-carros-ranking-marcas-sp-mais-comuns-exclusivas-ferrari.csv",
+    );
     expect(
       nomeArquivoCsvMM(
         null,
@@ -1765,7 +1775,7 @@ describe("nomeArquivoCsvMM com busca ?q=", () => {
         e({ exclusivas: "motos", comModelo: true, q: "Honda CG" }),
       ),
     ).toBe(
-      "ranking-modelos-brasil-mais-comuns-exclusivas-motos-com-modelo-honda-cg.csv",
+      "quantos-carros-ranking-modelos-mais-comuns-exclusivas-motos-com-modelo-honda-cg.csv",
     );
   });
 });
@@ -1784,8 +1794,9 @@ describe("Baixar CSV com filtro zerado (#/ranking)", () => {
     );
     expect(vista).toContain('"[data-rmm-csv]"');
     expect(vista).toContain("csvBtn.disabled = linhas.length === 0");
-    expect(vista).toContain('(linhas.length === 0 ? " disabled"');
-    expect(vista).toContain("nomeArquivoCsvMM(o.uf, tipo, e)");
+    expect(vista).toContain("botaoExportarCsvRanking");
+    expect(vista).toContain("desabilitado: linhas.length === 0");
+    expect(vista).toContain("nomeArquivoCsvMM(o.uf, tipo, e, mes)");
     expect(pagina).toContain('import("./ranking-mm-vista")');
   });
 });
