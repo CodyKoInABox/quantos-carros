@@ -5,7 +5,9 @@ import { baixarCsv, gerarCsv, numeroCsv } from "./csv";
 import { formatarInteiro, formatarVariacaoPct } from "./format";
 import {
   classeVariacao,
+  fatiarPorJanela,
   formatarVariacaoAbs,
+  htmlResumoVariacaoPeriodo,
   htmlTooltipEvolucao,
   ligarInteracaoGrafico,
 } from "./grafico-interativo";
@@ -543,11 +545,23 @@ function montar(el: HTMLElement, c: Ctx): void {
   let linhasBase: LinhaHistoricoMunCsv[] = [];
   let ordem: EstadoOrdemHistoricoMun = { ...ORDEM_PADRAO_HISTORICO_MUNICIPIO };
   const m = c.dados.municipios[c.codigo];
+  const serieVisao = () => pontos(c, estado);
   const interacao = ligarInteracaoGrafico(area, {
     dica,
     totalPontos: () => pts.length,
     conteudo: (k) => textoDica(pts, k),
     classesSvg: ["ev-svg"],
+    janelaTemporal: {
+      totalCompleto: () => serieVisao().length,
+      resumoHtml: (j) => {
+        const fatia = fatiarPorJanela(serieVisao(), j);
+        return htmlResumoVariacaoPeriodo(
+          fatia.map((p) => p.mes),
+          [{ nome: "", valores: fatia.map((p) => p.valor) }],
+        );
+      },
+      aoMudar: () => desenhar(),
+    },
   });
 
   const redesenharTabela = (manterFoco?: string) => {
@@ -603,9 +617,11 @@ function montar(el: HTMLElement, c: Ctx): void {
   });
 
   const desenhar = () => {
-    // Gráfico sempre em ordem cronológica; a tabela/CSV usam `ordem` à parte.
-    pts = pontos(c, estado);
-    linhasBase = linhasHistoricoMunicipioCsv(pts);
+    // Gráfico em ordem cronológica, recortado pela janela temporal;
+    // a tabela/CSV usam a série completa da visão (`ordem` à parte).
+    const todos = serieVisao();
+    pts = fatiarPorJanela(todos, interacao.janela());
+    linhasBase = linhasHistoricoMunicipioCsv(todos);
     const rotulo =
       TIPOS_EVOLUCAO.find((t) => t.coluna === estado.coluna)?.rotulo ?? "";
     const largura = area.clientWidth || 600;
@@ -620,6 +636,7 @@ function montar(el: HTMLElement, c: Ctx): void {
         `Gráfico da evolução de ${rotulo === "Total" ? "todos os veículos" : rotulo.toLowerCase()} em ${c.dados.municipios[c.codigo]?.nome ?? ""}`,
       ),
     );
+    interacao.atualizarJanela();
     const detailsAberto =
       el.querySelector<HTMLDetailsElement>(".ev-tabela")?.open ?? false;
     redesenharTabela();

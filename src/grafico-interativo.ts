@@ -1,6 +1,7 @@
 /**
  * Interatividade unificada dos gráficos SVG de evolução: tooltip, linha guia,
- * toque (sem travar scroll vertical) e navegação por teclado.
+ * toque (sem travar scroll vertical), navegação por teclado e janela temporal
+ * (6 meses / 12 meses / todo o período) com resumo de variação.
  */
 
 import { formatarInteiro, formatarMes, formatarVariacaoPct } from "./format";
@@ -12,6 +13,217 @@ import {
   type ValorSerie,
   type Variacao,
 } from "./historico";
+
+/** Recorte temporal do gráfico mensal/anual exibido. */
+export type JanelaTemporal = "6m" | "12m" | "tudo";
+
+const ROTULOS_JANELA: Record<JanelaTemporal, { curto: string; longo: string }> =
+  {
+    "6m": { curto: "6 meses", longo: "Últimos 6 meses" },
+    "12m": { curto: "12 meses", longo: "Últimos 12 meses" },
+    tudo: { curto: "Tudo", longo: "Todo o período" },
+  };
+
+/** Quantos pontos finais cada janela mantém (`tudo` = série inteira). */
+export function tamanhoJanela(janela: JanelaTemporal): number | null {
+  if (janela === "6m") return 6;
+  if (janela === "12m") return 12;
+  return null;
+}
+
+/**
+ * Índices do recorte na série completa (0-based).
+ * `6m` / `12m` pegam os últimos N pontos; `tudo` devolve todos.
+ */
+export function indicesDaJanela(
+  nPontos: number,
+  janela: JanelaTemporal,
+): number[] {
+  if (nPontos <= 0) return [];
+  const tam = tamanhoJanela(janela);
+  if (tam === null || nPontos <= tam) {
+    return Array.from({ length: nPontos }, (_, i) => i);
+  }
+  const inicio = nPontos - tam;
+  return Array.from({ length: tam }, (_, i) => inicio + i);
+}
+
+/** Fatia um array alinhado à série conforme a janela. */
+export function fatiarPorJanela<T>(
+  itens: readonly T[],
+  janela: JanelaTemporal,
+): T[] {
+  return indicesDaJanela(itens.length, janela).map((i) => itens[i]!);
+}
+
+/**
+ * Janelas oferecidas nas pílulas. Vazio quando há ≤ 6 pontos (sem seletor).
+ * `12m` só aparece com mais de 12 pontos.
+ */
+export function janelasDisponiveis(nPontos: number): JanelaTemporal[] {
+  if (nPontos <= 6) return [];
+  const out: JanelaTemporal[] = ["6m"];
+  if (nPontos > 12) out.push("12m");
+  out.push("tudo");
+  return out;
+}
+
+/** Garante uma janela válida para o tamanho atual da série. */
+export function normalizarJanela(
+  nPontos: number,
+  janela: JanelaTemporal,
+): JanelaTemporal {
+  const disponiveis = janelasDisponiveis(nPontos);
+  if (disponiveis.length === 0) return "tudo";
+  return disponiveis.includes(janela) ? janela : "tudo";
+}
+
+export function ehJanelaTemporal(v: string): v is JanelaTemporal {
+  return v === "6m" || v === "12m" || v === "tudo";
+}
+
+export function rotuloJanela(
+  janela: JanelaTemporal,
+  forma: "curto" | "longo" = "curto",
+): string {
+  return ROTULOS_JANELA[janela][forma];
+}
+
+/** Série nomeada para o resumo de variação do período (A × B). */
+export interface SerieResumoPeriodo {
+  /** Vazio = série única (não prefixa o nome). */
+  nome: string;
+  valores: readonly ValorSerie[];
+}
+
+/**
+ * Variação do primeiro valor não-nulo ao último na série (já recortada).
+ * Null se não houver pelo menos dois pontos com dados.
+ */
+export function variacaoDoPeriodo(
+  valores: readonly ValorSerie[],
+): Variacao | null {
+  const i0 = primeiroComDados(valores);
+  if (i0 < 0) return null;
+  let i1 = -1;
+  for (let i = valores.length - 1; i > i0; i--) {
+    if (valores[i] !== null && valores[i] !== undefined) {
+      i1 = i;
+      break;
+    }
+  }
+  if (i1 < 0) return null;
+  return variacao(valores[i0], valores[i1]);
+}
+
+/**
+ * Corpo da variação no resumo: `+12.450 veículos (+2,40%)`
+ * (unidade entre absoluto e percentual; sem unidade em séries nomeadas A×B).
+ */
+function corpoVariacaoResumo(
+  v: Variacao,
+  comUnidade: boolean,
+  unidade: string,
+): string {
+  const abs = formatarVariacaoAbs(v.absoluta);
+  const meio = comUnidade ? ` ${unidade}` : "";
+  if (v.percentual === null) return `${abs}${meio}`;
+  return `${abs}${meio} (${formatarVariacaoPct(v.percentual)})`;
+}
+
+/**
+ * Texto pt-BR do resumo do recorte, ex.:
+ * `De mai/2026 a out/2026: +12.450 veículos (+2,40%)`.
+ * Com 2+ séries nomeadas, lista a variação de cada uma.
+ */
+export function textoResumoVariacaoPeriodo(
+  meses: readonly string[],
+  series: readonly SerieResumoPeriodo[],
+  unidade = "veículos",
+): string {
+  if (meses.length === 0 || series.length === 0) return "";
+  const mesDe = meses[0]!;
+  const mesPara = meses[meses.length - 1]!;
+  const cabeca = `De ${mesCurto(mesDe)} a ${mesCurto(mesPara)}`;
+
+  const partes: string[] = [];
+  for (const s of series) {
+    const v = variacaoDoPeriodo(s.valores);
+    if (!v) {
+      if (s.nome) partes.push(`${s.nome}: sem dados`);
+      continue;
+    }
+    const comUnidade = series.length === 1 || !s.nome;
+    const corpo = corpoVariacaoResumo(v, comUnidade, unidade);
+    partes.push(s.nome ? `${s.nome} ${corpo}` : corpo);
+  }
+  if (!partes.length) return `${cabeca}: sem variação calculável`;
+  return `${cabeca}: ${partes.join("; ")}`;
+}
+
+/** HTML do resumo com classes sobe/desce (texto escapado). */
+export function htmlResumoVariacaoPeriodo(
+  meses: readonly string[],
+  series: readonly SerieResumoPeriodo[],
+  unidade = "veículos",
+): string {
+  if (meses.length === 0 || series.length === 0) return "";
+  const mesDe = meses[0]!;
+  const mesPara = meses[meses.length - 1]!;
+  const cabeca = `De ${esc(mesCurto(mesDe))} a ${esc(mesCurto(mesPara))}`;
+
+  const partes: string[] = [];
+  for (const s of series) {
+    const v = variacaoDoPeriodo(s.valores);
+    if (!v) {
+      if (s.nome) partes.push(`${esc(s.nome)}: sem dados`);
+      continue;
+    }
+    const comUnidade = series.length === 1 || !s.nome;
+    const corpo = `<span class="ev-var${classeVariacao(v)}">${esc(corpoVariacaoResumo(v, comUnidade, unidade))}</span>`;
+    partes.push(s.nome ? `${esc(s.nome)} ${corpo}` : corpo);
+  }
+  if (!partes.length) return `${cabeca}: sem variação calculável`;
+  return `${cabeca}: ${partes.join("; ")}`;
+}
+
+/** Miolo das pílulas + resumo (sem o wrapper `.ev-janela`). */
+export function htmlMioloJanela(
+  nPontos: number,
+  ativa: JanelaTemporal,
+  resumoHtml = "",
+): string {
+  const disponiveis = janelasDisponiveis(nPontos);
+  const janela = normalizarJanela(nPontos, ativa);
+  const pilulas =
+    disponiveis.length === 0
+      ? ""
+      : `<div class="ev-janela-pilulas" role="group" aria-label="Janela temporal do gráfico">` +
+        disponiveis
+          .map((j) => {
+            const pressed = j === janela ? "true" : "false";
+            return (
+              `<button type="button" class="ev-janela-pilula" data-janela="${j}" ` +
+              `aria-pressed="${pressed}" aria-label="${esc(rotuloJanela(j, "longo"))}">` +
+              `${esc(rotuloJanela(j, "curto"))}</button>`
+            );
+          })
+          .join("") +
+        `</div>`;
+  const resumo = resumoHtml
+    ? `<p class="ev-janela-resumo" aria-live="polite">${resumoHtml}</p>`
+    : `<p class="ev-janela-resumo" aria-live="polite" hidden></p>`;
+  return `${pilulas}${resumo}`;
+}
+
+/** Markup completo das pílulas + resumo (sem listeners). */
+export function htmlControlesJanela(
+  nPontos: number,
+  ativa: JanelaTemporal,
+  resumoHtml = "",
+): string {
+  return `<div class="ev-janela">${htmlMioloJanela(nPontos, ativa, resumoHtml)}</div>`;
+}
 
 /** "+1.234" / "−10" / "0". */
 export function formatarVariacaoAbs(v: number): string {
@@ -179,12 +391,29 @@ export function prepararDica(dica: HTMLElement): void {
   dica.setAttribute("aria-live", "polite");
 }
 
+/**
+ * Seletor 6m / 12m / Tudo + resumo de variação do recorte.
+ * O caller redesenha o SVG em `aoMudar` com a série já fatiada.
+ */
+export interface OpcoesJanelaTemporal {
+  /** Pontos da série completa (antes do recorte de janela). */
+  totalCompleto: () => number;
+  /** HTML do resumo para a janela informada (já escapado se necessário). */
+  resumoHtml: (janela: JanelaTemporal) => string;
+  /** Após o usuário (ou normalização) mudar a janela. */
+  aoMudar: (janela: JanelaTemporal) => void;
+  /** Janela inicial; padrão `tudo`. */
+  inicial?: JanelaTemporal;
+}
+
 export interface OpcoesInteracaoGrafico {
   dica: HTMLElement;
   totalPontos: () => number;
   conteudo: (k: number) => string;
   /** Classes do SVG que aceitam foco/teclado. */
   classesSvg?: readonly string[];
+  /** Quando presente, injeta pílulas e resumo acima do SVG. */
+  janelaTemporal?: OpcoesJanelaTemporal;
 }
 
 export interface ControleInteracaoGrafico {
@@ -192,6 +421,13 @@ export interface ControleInteracaoGrafico {
   mostrar: (k: number) => void;
   esconder: () => void;
   limpar: () => void;
+  /** Janela temporal ativa (`tudo` se o seletor não estiver ligado). */
+  janela: () => JanelaTemporal;
+  /**
+   * Reaplica pílulas/resumo após o caller mudar a série base (visão, coluna…).
+   * Normaliza a janela se o novo tamanho não a comportar.
+   */
+  atualizarJanela: () => void;
 }
 
 function ehSvgDoGrafico(
@@ -210,8 +446,35 @@ function indiceDoEvento(ev: Event): number {
 }
 
 /**
+ * Garante o container `.ev-janela` imediatamente antes do SVG (acima do
+ * gráfico). Reposiciona após cada redesenho (callers usam afterbegin/beforeend).
+ */
+function garantirBarraJanela(area: HTMLElement): HTMLElement {
+  let barra = area.querySelector<HTMLElement>(":scope > .ev-janela");
+  if (!barra) {
+    const doc =
+      area.ownerDocument ?? (typeof document !== "undefined" ? document : null);
+    if (!doc) {
+      throw new Error("ev-janela: documento indisponível");
+    }
+    barra = doc.createElement("div");
+    barra.className = "ev-janela";
+  }
+  const svg = area.querySelector(":scope > svg");
+  if (svg) {
+    if (barra.nextElementSibling !== svg) area.insertBefore(barra, svg);
+  } else if (!barra.isConnected) {
+    const dica = area.querySelector(":scope > .ev-dica");
+    if (dica?.nextSibling) area.insertBefore(barra, dica.nextSibling);
+    else area.appendChild(barra);
+  }
+  return barra;
+}
+
+/**
  * Liga hover/toque/teclado na área do gráfico. `touch-action: pan-y` no CSS
  * do `.ev-svg` preserva o scroll vertical da página.
+ * Com `janelaTemporal`, injeta pílulas 6m/12m/Tudo e o resumo do período.
  */
 export function ligarInteracaoGrafico(
   area: HTMLElement,
@@ -220,6 +483,8 @@ export function ligarInteracaoGrafico(
   prepararDica(opcoes.dica);
   const classesSvg = opcoes.classesSvg ?? ["ev-svg"];
   let ativo = -1;
+  const cfgJanela = opcoes.janelaTemporal;
+  let janela: JanelaTemporal = cfgJanela?.inicial ?? "tudo";
 
   const esconder = () => {
     opcoes.dica.hidden = true;
@@ -285,6 +550,40 @@ export function ligarInteracaoGrafico(
     opcoes.dica.style.top = `${pos.top}px`;
   };
 
+  const pintarJanela = () => {
+    if (!cfgJanela) return;
+    const n = cfgJanela.totalCompleto();
+    janela = normalizarJanela(n, janela);
+    const barra = garantirBarraJanela(area);
+    barra.innerHTML = htmlMioloJanela(n, janela, cfgJanela.resumoHtml(janela));
+  };
+
+  const aplicarJanela = (proxima: JanelaTemporal, notificar: boolean) => {
+    if (!cfgJanela) return;
+    const n = cfgJanela.totalCompleto();
+    const normalizada = normalizarJanela(n, proxima);
+    const mudou = normalizada !== janela;
+    janela = normalizada;
+    pintarJanela();
+    if (notificar && mudou) {
+      esconder();
+      cfgJanela.aoMudar(janela);
+    }
+  };
+
+  const atualizarJanela = () => {
+    if (!cfgJanela) return;
+    const n = cfgJanela.totalCompleto();
+    const normalizada = normalizarJanela(n, janela);
+    const mudou = normalizada !== janela;
+    janela = normalizada;
+    pintarJanela();
+    if (mudou) {
+      esconder();
+      cfgJanela.aoMudar(janela);
+    }
+  };
+
   const onPointer = (ev: Event) => {
     const k = indiceDoEvento(ev);
     if (k >= 0) mostrar(k);
@@ -328,12 +627,61 @@ export function ligarInteracaoGrafico(
     }
   };
 
+  const onClickJanela = (ev: Event) => {
+    if (!cfgJanela) return;
+    const alvo = (ev.target as Element | null)?.closest?.("[data-janela]");
+    if (!alvo || !area.contains(alvo)) return;
+    const v = alvo.getAttribute("data-janela") ?? "";
+    if (!ehJanelaTemporal(v)) return;
+    aplicarJanela(v, true);
+  };
+
+  const onKeyJanela = (ev: Event) => {
+    if (!cfgJanela) return;
+    const ke = ev as KeyboardEvent;
+    const alvo = (ke.target as Element | null)?.closest?.("[data-janela]");
+    if (!alvo || !area.contains(alvo)) return;
+    const disponiveis = janelasDisponiveis(cfgJanela.totalCompleto());
+    if (disponiveis.length === 0) return;
+    const atual = alvo.getAttribute("data-janela") ?? "";
+    const i = disponiveis.indexOf(atual as JanelaTemporal);
+    if (ke.key === "ArrowLeft" || ke.key === "ArrowRight") {
+      ke.preventDefault();
+      if (i < 0) return;
+      const passo = ke.key === "ArrowLeft" ? -1 : 1;
+      const prox =
+        disponiveis[Math.min(disponiveis.length - 1, Math.max(0, i + passo))]!;
+      aplicarJanela(prox, true);
+      area
+        .querySelector<HTMLButtonElement>(`[data-janela="${prox}"]`)
+        ?.focus({ preventScroll: true });
+    } else if (ke.key === "Home") {
+      ke.preventDefault();
+      aplicarJanela(disponiveis[0]!, true);
+      area
+        .querySelector<HTMLButtonElement>(`[data-janela="${disponiveis[0]}"]`)
+        ?.focus({ preventScroll: true });
+    } else if (ke.key === "End") {
+      ke.preventDefault();
+      const ult = disponiveis[disponiveis.length - 1]!;
+      aplicarJanela(ult, true);
+      area
+        .querySelector<HTMLButtonElement>(`[data-janela="${ult}"]`)
+        ?.focus({ preventScroll: true });
+    }
+  };
+
   area.addEventListener("pointermove", onPointer);
   area.addEventListener("pointerdown", onPointer);
   area.addEventListener("pointerleave", onLeave);
   area.addEventListener("focusin", onFocusIn);
   area.addEventListener("focusout", onFocusOut);
   area.addEventListener("keydown", onKey);
+  if (cfgJanela) {
+    area.addEventListener("click", onClickJanela);
+    area.addEventListener("keydown", onKeyJanela);
+    pintarJanela();
+  }
 
   return {
     ativo: () => ativo,
@@ -346,7 +694,14 @@ export function ligarInteracaoGrafico(
       area.removeEventListener("focusin", onFocusIn);
       area.removeEventListener("focusout", onFocusOut);
       area.removeEventListener("keydown", onKey);
+      if (cfgJanela) {
+        area.removeEventListener("click", onClickJanela);
+        area.removeEventListener("keydown", onKeyJanela);
+        area.querySelector(":scope > .ev-janela")?.remove();
+      }
       esconder();
     },
+    janela: () => janela,
+    atualizarJanela,
   };
 }

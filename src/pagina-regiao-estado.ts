@@ -170,6 +170,8 @@ import type {
   VisaoEvolucao,
 } from "./historico";
 import {
+  fatiarPorJanela,
+  htmlResumoVariacaoPeriodo,
   htmlTooltipEvolucao,
   ligarInteracaoGrafico,
 } from "./grafico-interativo";
@@ -1818,6 +1820,7 @@ function montarEvolucao(
   const area = el.querySelector<HTMLElement>(".ev-grafico")!;
   const dica = el.querySelector<HTMLElement>(".ev-dica")!;
   let indices: number[] = [];
+  const indicesVisao = () => indicesDaVisao(meta.meses, g.visao, meta.recortes);
   const series = (): SerieLinha[] => [
     {
       nome: nomeLugar,
@@ -1859,10 +1862,26 @@ function montarEvolucao(
         }),
       });
     },
+    janelaTemporal: {
+      totalCompleto: () => indicesVisao().length,
+      resumoHtml: (j) => {
+        const base = indicesVisao();
+        const fatia = fatiarPorJanela(base, j);
+        const ss = series();
+        return htmlResumoVariacaoPeriodo(
+          fatia.map((i) => meta.meses[i]!),
+          ss.map((s) => ({
+            nome: s.nome,
+            valores: fatia.map((i) => s.valores[i] ?? null),
+          })),
+        );
+      },
+      aoMudar: () => desenhar(),
+    },
   });
 
   const desenhar = () => {
-    indices = indicesDaVisao(meta.meses, g.visao, meta.recortes);
+    indices = fatiarPorJanela(indicesVisao(), interacao.janela());
     area.querySelector("svg")?.remove();
     area.insertAdjacentHTML(
       "afterbegin",
@@ -1876,6 +1895,7 @@ function montarEvolucao(
       ),
     );
     interacao.esconder();
+    interacao.atualizarJanela();
   };
 
   const crescimento = () => {
