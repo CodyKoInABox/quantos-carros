@@ -1,0 +1,297 @@
+/**
+ * UI PWA isolada: banner offline flutuante e aviso de atualização do SW.
+ * Importado por offline-banner.ts / pwa.ts — não depende de editar style.css.
+ */
+
+/* ─── Banner offline (pílula flutuante) ──────────────────────────────────── */
+
+.qc-offline-banner {
+  /* Folga acima do rodapé no desktop; no mobile a media query sobrescreve. */
+  --qc-pwa-folga-base: max(2.75rem, env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  top: auto;
+  left: 50%;
+  right: auto;
+  bottom: var(--qc-pwa-folga-base);
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.55rem;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(28rem, calc(100vw - 1.5rem));
+  margin: 0;
+  padding: 0.4rem 0.3rem 0.4rem 0.9rem;
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 72%, transparent);
+  border-radius: 999px;
+  background: color-mix(
+    in oklab,
+    var(--cor-painel, rgba(255, 255, 255, 0.97)) 94%,
+    var(--cor-fundo, #ffffff) 6%
+  );
+  color: var(--cor-texto, #1f2328);
+  box-shadow:
+    0 1px 2px var(--cor-sombra, rgba(15, 23, 42, 0.08)),
+    0 10px 28px var(--cor-sombra, rgba(15, 23, 42, 0.1));
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 550;
+  line-height: 1.3;
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.qc-offline-banner[hidden] {
+  display: none !important;
+}
+
+.qc-offline-banner--online {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-positivo, #1a7f37) 45%,
+    var(--cor-borda, #d0d7de) 55%
+  );
+}
+
+.qc-offline-banner-texto {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: start;
+  color: var(--cor-texto, #1f2328);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qc-offline-banner-fechar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-texto-suave, #57606a);
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qc-offline-banner-fechar:hover {
+  color: var(--cor-texto, #1f2328);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 70%,
+    transparent
+  );
+}
+
+.qc-offline-banner-fechar:focus-visible {
+  outline: 2px solid var(--cor-foco, #d9480f);
+  outline-offset: 2px;
+}
+
+/*
+ * Acima da barra inferior no mobile: altura da nav + safe-area + folga.
+ * Não cobre controles do mapa nem a nav.
+ */
+@media (max-width: 768px) {
+  .qc-offline-banner {
+    --qc-pwa-folga-base: calc(
+      var(--altura-nav-mobile, 0px) + env(safe-area-inset-bottom, 0px) + 0.85rem
+    );
+    max-width: min(28rem, calc(100vw - 1.25rem));
+    font-size: 0.82rem;
+  }
+}
+
+/* ─── Aviso de atualização do Service Worker (também embaixo) ────────────── */
+
+.qc-pwa-atualizacao {
+  --qc-pwa-folga-base: max(2.75rem, env(safe-area-inset-bottom, 0px));
+  --qc-pwa-pilha: 0px;
+  position: fixed;
+  top: auto;
+  left: 50%;
+  right: auto;
+  /* Sobe quando o banner offline também está visível. */
+  bottom: calc(var(--qc-pwa-folga-base) + var(--qc-pwa-pilha));
+  z-index: 56;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem 0.55rem;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(28rem, calc(100vw - 1.5rem));
+  margin: 0;
+  padding: 0.35rem 0.3rem 0.35rem 0.9rem;
+  border: 1px solid
+    color-mix(in oklab, var(--cor-borda, #d0d7de) 72%, transparent);
+  border-radius: 999px;
+  background: color-mix(
+    in oklab,
+    var(--cor-painel, rgba(255, 255, 255, 0.97)) 94%,
+    var(--cor-fundo, #ffffff) 6%
+  );
+  color: var(--cor-texto, #1f2328);
+  box-shadow:
+    0 1px 2px var(--cor-sombra, rgba(15, 23, 42, 0.08)),
+    0 10px 28px var(--cor-sombra, rgba(15, 23, 42, 0.1));
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 550;
+  line-height: 1.3;
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+body:has(.qc-offline-banner:not([hidden])) .qc-pwa-atualizacao {
+  --qc-pwa-pilha: 3.85rem;
+}
+
+@media (max-width: 768px) {
+  .qc-pwa-atualizacao {
+    --qc-pwa-folga-base: calc(
+      var(--altura-nav-mobile, 0px) + env(safe-area-inset-bottom, 0px) + 0.75rem
+    );
+    max-width: min(28rem, calc(100vw - 1.25rem));
+  }
+}
+
+.qc-pwa-atualizacao[hidden] {
+  display: none !important;
+}
+
+.qc-pwa-atualizacao-texto {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: start;
+  color: var(--cor-texto, #1f2328);
+}
+
+.qc-pwa-atualizacao-acao {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  margin: 0;
+  padding: 0 0.85rem;
+  border: 1px solid
+    color-mix(
+      in oklab,
+      var(--cor-acento, #2171b5) 35%,
+      var(--cor-borda, #d0d7de)
+    );
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cor-acento, #2171b5) 12%, transparent);
+  color: var(--cor-acento, #2171b5);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qc-pwa-atualizacao-acao:hover {
+  background: color-mix(in oklab, var(--cor-acento, #2171b5) 20%, transparent);
+  color: var(--cor-link-hover, #1d68b2);
+}
+
+.qc-pwa-atualizacao-acao:focus-visible {
+  outline: 2px solid var(--cor-foco, #d9480f);
+  outline-offset: 2px;
+}
+
+.qc-pwa-atualizacao-fechar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-texto-suave, #57606a);
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.qc-pwa-atualizacao-fechar:hover {
+  color: var(--cor-texto, #1f2328);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2, #eaeef2) 70%,
+    transparent
+  );
+}
+
+.qc-pwa-atualizacao-fechar:focus-visible {
+  outline: 2px solid var(--cor-foco, #d9480f);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-offline-banner,
+  .qc-pwa-atualizacao {
+    transition: none;
+  }
+}
+
+@media print {
+  .qc-offline-banner,
+  .qc-pwa-atualizacao {
+    display: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .qc-offline-banner,
+  .qc-pwa-atualizacao {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .qc-pwa-atualizacao-acao {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

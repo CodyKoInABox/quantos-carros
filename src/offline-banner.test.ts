@@ -314,10 +314,12 @@ describe("ligarOfflineBanner", () => {
 });
 
 describe("offline-banner no stylesheet", () => {
-  it("define banner, alvo 44px, reduced-motion e print", () => {
-    const css = readFileSync(join(raiz, "src/style.css"), "utf8");
+  it("define banner flutuante, alvo 44px, reduced-motion e print em pwa-ui.css", () => {
+    const css = readFileSync(join(raiz, "src/pwa-ui.css"), "utf8");
     expect(css).toContain(".qc-offline-banner");
     expect(css).toContain(".qc-offline-banner-fechar");
+    expect(css).toContain("safe-area-inset-bottom");
+    expect(css).toContain("--altura-nav-mobile");
     expect(css).toMatch(
       /\.qc-offline-banner-fechar\s*\{[^}]*min-width:\s*44px/s,
     );
@@ -328,7 +330,14 @@ describe("offline-banner no stylesheet", () => {
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.qc-offline-banner/,
     );
     expect(css).toMatch(/@media print[\s\S]*\.qc-offline-banner/);
-    expect(css).toContain("var(--cor-texto)");
-    expect(css).toContain("var(--cor-painel)");
+    expect(css).toContain("var(--cor-texto");
+    expect(css).toContain("var(--cor-painel");
+  });
+
+  it("offline-banner importa pwa-ui.css e liga o aviso PWA", () => {
+    const fonte = readFileSync(join(raiz, "src/offline-banner.ts"), "utf8");
+    expect(fonte).toContain('import "./pwa-ui.css"');
+    expect(fonte).toContain('from "./pwa"');
+    expect(fonte).toContain("ligarPwaAtualizacao");
   });
 });
