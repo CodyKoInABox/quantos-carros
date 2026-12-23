@@ -1,0 +1,80 @@
+/**
+ * Polimento do modo escuro — arquivo dedicado importado por tema.ts.
+ */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { CONTRASTE_AA_NORMAL, razaoContraste } from "./contraste";
+
+const ler = (rel: string) =>
+  readFileSync(new URL(rel, import.meta.url), "utf8");
+
+describe("dark-mode-polish.css", () => {
+  const css = ler("./dark-mode-polish.css");
+  const tema = ler("./tema.ts");
+  const style = ler("./style.css");
+  const main = ler("./main.ts");
+
+  it("é importado por tema.ts e não por style.css / main.ts", () => {
+    expect(tema).toContain('import "./dark-mode-polish.css"');
+    expect(style).not.toContain("dark-mode-polish");
+    expect(main).not.toContain("dark-mode-polish");
+    expect(css).not.toMatch(/@import\s+["'].*style\.css/);
+    expect(css).not.toMatch(/@import\s+["'].*design-system\.css/);
+  });
+
+  it("escopo só em data-tema=escuro (sem vazamento no claro)", () => {
+    expect(css).toContain(':root[data-tema="escuro"]');
+    expect(css).toContain('html[data-tema="escuro"]');
+    // Regras de UI usam o prefixo escuro — não há bloco :root “solto” de UI.
+    expect(css).toMatch(
+      /html\[data-tema="escuro"\] body\.em-pagina[\s\S]*\.tabela thead th/,
+    );
+  });
+
+  it("reforça tokens de superfície, borda e texto suave", () => {
+    expect(css).toMatch(/--cor-texto-suave:\s*#a3b1c2/);
+    expect(css).toMatch(/--cor-superficie:\s*#151c2c/);
+    expect(css).toMatch(/--cor-borda:\s*rgba\(255,\s*255,\s*255,\s*0\.14\)/);
+    expect(css).toMatch(
+      /--ds-card-borda:\s*rgba\(255,\s*255,\s*255,\s*0\.14\)/,
+    );
+    expect(css).toContain("--dmp-hover-linha");
+    expect(css).toContain("--dmp-ativo-fundo");
+  });
+
+  it("pares reforçados passam WCAG AA normal", () => {
+    const pares = [
+      { id: "texto-fundo", frente: "#f1f5f9", fundo: "#0b1120" },
+      { id: "suave-fundo", frente: "#a3b1c2", fundo: "#0b1120" },
+      { id: "suave-superficie", frente: "#a3b1c2", fundo: "#151c2c" },
+      { id: "link-fundo", frente: "#60a5fa", fundo: "#0b1120" },
+      { id: "sobre-acento", frente: "#ffffff", fundo: "#2563eb" },
+      { id: "eixo-svg", frente: "#cbd5e1", fundo: "#0b1120" },
+    ] as const;
+    for (const par of pares) {
+      const r = razaoContraste(par.frente, par.fundo);
+      expect(r, par.id).not.toBeNull();
+      expect(r!, par.id).toBeGreaterThanOrEqual(CONTRASTE_AA_NORMAL);
+    }
+  });
+
+  it("cobre superfícies elevadas, abas ativas, hover de tabela e gráficos", () => {
+    expect(css).toContain(".rm-filtros-corpo");
+    expect(css).toContain(".rm-mais-acoes-menu");
+    expect(css).toContain(".mun-mais-menu");
+    expect(css).toContain(".filtro-limpar");
+    expect(css).toContain(".aba-ranking.aba-ativa");
+    expect(css).toContain(".lug-pilula.atual");
+    expect(css).toContain('.preset-chip[aria-pressed="true"]');
+    expect(css).toContain(".rm-tabela tbody tr:hover > td");
+    expect(css).toContain(".ev-grade");
+    expect(css).toContain(".ev-rotulo-y");
+    expect(css).toContain(".ev-tabela summary");
+  });
+
+  it("não altera impressão para fundo escuro no papel", () => {
+    expect(css).toMatch(
+      /@media print[\s\S]*data-tema="escuro"[\s\S]*--cor-superficie:\s*#ffffff/,
+    );
+  });
+});
