@@ -567,5 +567,10 @@ describe("CSS dedicado Minha cidade (moderno)", () => {
     expect(css).toContain("@media (min-width: 1100px)");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
+    expect(css).toContain(".mc-painel:popover-open");
+    expect(css).not.toMatch(
+      /\.mc-painel:not\(\[hidden\]\)\s*\{[\s\S]*?display:\s*flex/s,
+    );
+    expect(css).toContain("pointer-events: auto");
   });
 });

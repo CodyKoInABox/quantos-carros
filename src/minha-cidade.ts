@@ -742,7 +742,8 @@ export function htmlPainelMinhaCidade(opcoes: {
 }
 
 /**
- * Gatilho + painel do controle moderno (substitui o botão simples na área).
+ * Gatilho do controle moderno (o painel fica em `document.body` —
+ * {@link montarControleMinhaCidade} — para escapar do dialog de filtros).
  */
 export function htmlControleMinhaCidade(opcoes: {
   idGatilho?: string;
@@ -751,6 +752,8 @@ export function htmlControleMinhaCidade(opcoes: {
   idLista: string;
   cidade?: MinhaCidadeFormatada | null;
   geoDisponivel?: boolean;
+  /** Quando false, só o gatilho (painel montado à parte). Default true. */
+  incluirPainel?: boolean;
 }): string {
   const cidade = opcoes.cidade ?? null;
   const idGatilho = opcoes.idGatilho || "minha-cidade";
@@ -762,6 +765,16 @@ export function htmlControleMinhaCidade(opcoes: {
   const titulo = cidade
     ? `${ROTULO_MINHA_CIDADE}: ${cidade.rotulo}. Clique para trocar ou limpar.`
     : "Escolher ou localizar sua cidade (só no navegador)";
+  const painel =
+    opcoes.incluirPainel === false
+      ? ""
+      : htmlPainelMinhaCidade({
+          idPainel: opcoes.idPainel,
+          idBusca: opcoes.idBusca,
+          idLista: opcoes.idLista,
+          geoDisponivel: opcoes.geoDisponivel,
+          temCidade: !!cidade,
+        });
   return (
     `<div class="mc-moderno" data-mc-controle>` +
     `<button type="button" class="minha-cidade mc-gatilho" id="${escAttr(idGatilho)}" ` +
@@ -774,13 +787,7 @@ export function htmlControleMinhaCidade(opcoes: {
     `</button>` +
     `<span class="minha-cidade-status mc-status" id="minha-cidade-status" ` +
     `role="status" aria-live="polite"></span>` +
-    htmlPainelMinhaCidade({
-      idPainel: opcoes.idPainel,
-      idBusca: opcoes.idBusca,
-      idLista: opcoes.idLista,
-      geoDisponivel: opcoes.geoDisponivel,
-      temCidade: !!cidade,
-    }) +
+    painel +
     `</div>`
   );
 }
@@ -823,7 +830,8 @@ export function focarMinhaCidadeNoMapa(codigo: string): void {
 
 /**
  * Substitui o conteúdo de `#minha-cidade-area` pelo controle moderno
- * (badge + busca autocomplete + geo + limpar).
+ * (badge + busca autocomplete + geo + limpar). O painel vai para
+ * `document.body` (top layer do popover), fora do dialog de filtros.
  */
 export function montarControleMinhaCidade(
   opcoes: OpcoesMontarControleMinhaCidade,
@@ -836,6 +844,32 @@ export function montarControleMinhaCidade(
   const idLista = opcoes.idLista || "mc-lista";
   const idGatilho = opcoes.idGatilho || "minha-cidade";
   const aoEscolher = opcoes.aoEscolher ?? focarMinhaCidadeNoMapa;
+  let limparListeners: (() => void) | null = null;
+  let hostPainel: HTMLElement | null = null;
+
+  const garantirHostPainel = (): HTMLElement | null => {
+    if (typeof document === "undefined") return null;
+    let host = document.getElementById("mc-painel-host");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "mc-painel-host";
+      document.body.appendChild(host);
+    }
+    hostPainel = host;
+    return host;
+  };
+
+  const pintarPainel = (cidade: MinhaCidadeFormatada | null) => {
+    const host = garantirHostPainel();
+    if (!host) return;
+    host.innerHTML = htmlPainelMinhaCidade({
+      idPainel,
+      idBusca,
+      idLista,
+      geoDisponivel,
+      temCidade: !!cidade,
+    });
+  };
 
   const pintar = () => {
     const cidade = lerMinhaCidadeFormatada(opcoes.municipios, armazem);
@@ -848,31 +882,43 @@ export function montarControleMinhaCidade(
       idLista,
       cidade,
       geoDisponivel,
+      incluirPainel: false,
     });
+    pintarPainel(cidade);
     ligarPainel();
   };
 
-  let limparListeners: (() => void) | null = null;
-
   const ligarPainel = () => {
     limparListeners?.();
-    const painel = opcoes.area.querySelector<HTMLElement>(`#${idPainel}`);
-    const busca = opcoes.area.querySelector<HTMLInputElement>(`#${idBusca}`);
-    const lista = opcoes.area.querySelector<HTMLElement>(`#${idLista}`);
-    const botaoGeo =
-      opcoes.area.querySelector<HTMLButtonElement>("[data-mc-geo]");
+    const painel = document.getElementById(idPainel);
+    const busca = document.getElementById(idBusca) as HTMLInputElement | null;
+    const lista = document.getElementById(idLista);
+    const botaoGeo = painel?.querySelector<HTMLButtonElement>("[data-mc-geo]");
     const botaoLimpar =
-      opcoes.area.querySelector<HTMLButtonElement>("[data-mc-limpar]");
+      painel?.querySelector<HTMLButtonElement>("[data-mc-limpar]");
     const botaoFechar =
-      opcoes.area.querySelector<HTMLButtonElement>("[data-mc-fechar]");
+      painel?.querySelector<HTMLButtonElement>("[data-mc-fechar]");
+    const gatilho = document.getElementById(idGatilho);
     if (!painel || !busca || !lista) return;
 
     const fecharPainel = () => {
       try {
-        painel.hidePopover?.();
+        (painel as HTMLElement & { hidePopover?: () => void }).hidePopover?.();
       } catch {
-        painel.removeAttribute("popover");
+        /* ignore */
       }
+    };
+
+    const abrirPainel = () => {
+      try {
+        (painel as HTMLElement & { showPopover?: () => void }).showPopover?.();
+      } catch {
+        /* ignore */
+      }
+      queueMicrotask(() => {
+        busca.focus();
+        busca.select?.();
+      });
     };
 
     const atualizarSugestoes = () => {
@@ -893,6 +939,27 @@ export function montarControleMinhaCidade(
     };
 
     const onInput = () => atualizarSugestoes();
+    const onKeydown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        fecharPainel();
+        return;
+      }
+      if (ev.key === "ArrowDown" || ev.key === "Enter") {
+        const primeira =
+          lista.querySelector<HTMLButtonElement>("[data-mc-sugestao]");
+        if (!primeira) return;
+        if (ev.key === "ArrowDown") {
+          ev.preventDefault();
+          primeira.focus();
+          return;
+        }
+        if (ev.key === "Enter" && busca.value.trim()) {
+          ev.preventDefault();
+          const codigo = primeira.dataset.mcSugestao;
+          if (codigo) escolherCodigo(codigo);
+        }
+      }
+    };
     const onListaClick = (ev: Event) => {
       const btn = (ev.target as Element | null)?.closest?.(
         "[data-mc-sugestao]",
@@ -947,19 +1014,45 @@ export function montarControleMinhaCidade(
         });
     };
 
+    const onToggle = (ev: Event) => {
+      const aberto =
+        (ev as ToggleEvent).newState === "open" ||
+        painel.matches?.(":popover-open");
+      if (aberto) {
+        queueMicrotask(() => {
+          busca.focus();
+        });
+      }
+    };
+
+    // popovertarget já abre; garantimos foco na busca.
+    gatilho?.addEventListener("click", () => {
+      queueMicrotask(() => {
+        if (painel.matches?.(":popover-open")) busca.focus();
+      });
+    });
+
     busca.addEventListener("input", onInput);
+    busca.addEventListener("keydown", onKeydown);
     lista.addEventListener("click", onListaClick);
     botaoFechar?.addEventListener("click", onFechar);
     botaoLimpar?.addEventListener("click", onLimpar);
     botaoGeo?.addEventListener("click", onGeo);
+    painel.addEventListener("toggle", onToggle);
 
     limparListeners = () => {
       busca.removeEventListener("input", onInput);
+      busca.removeEventListener("keydown", onKeydown);
       lista.removeEventListener("click", onListaClick);
       botaoFechar?.removeEventListener("click", onFechar);
       botaoLimpar?.removeEventListener("click", onLimpar);
       botaoGeo?.removeEventListener("click", onGeo);
+      painel.removeEventListener("toggle", onToggle);
     };
+
+    // Exposto para a pílula da Home abrir o painel sem o dialog de filtros.
+    (painel as HTMLElement & { __mcAbrir?: () => void }).__mcAbrir =
+      abrirPainel;
   };
 
   const aoMudou = () => pintar();
@@ -969,7 +1062,31 @@ export function montarControleMinhaCidade(
   return () => {
     document.removeEventListener(EVENTO_MINHA_CIDADE, aoMudou);
     limparListeners?.();
+    hostPainel?.remove();
+    document.getElementById(idPainel)?.remove();
   };
+}
+
+/** Abre o painel de Minha cidade (se já montado no `document`). */
+export function abrirPainelMinhaCidade(idPainel = "mc-painel"): boolean {
+  if (typeof document === "undefined") return false;
+  const painel = document.getElementById(idPainel) as
+    (HTMLElement & { showPopover?: () => void; __mcAbrir?: () => void }) | null;
+  if (!painel) return false;
+  try {
+    if (typeof painel.__mcAbrir === "function") {
+      painel.__mcAbrir();
+      return true;
+    }
+    painel.showPopover?.();
+    const busca = document.getElementById("mc-busca");
+    if (busca instanceof HTMLInputElement) {
+      queueMicrotask(() => busca.focus());
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

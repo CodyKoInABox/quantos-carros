@@ -141,20 +141,12 @@ export function montarOnboardingMapa(opcoes: OpcoesOnboardingMapa): boolean {
         });
         return;
       }
-      // Sem cidade: abre o painel moderno (busca / localização).
-      const gatilho =
-        typeof document !== "undefined"
-          ? document.getElementById("minha-cidade")
-          : null;
-      if (
-        gatilho &&
-        "click" in gatilho &&
-        typeof gatilho.click === "function"
-      ) {
-        gatilho.click();
-      } else {
-        abrirMinhaCidade?.();
-      }
+      // Sem cidade: abre o painel no body (não depende do dialog de Filtros).
+      void import("./minha-cidade").then((mod) => {
+        if (!mod.abrirPainelMinhaCidade()) {
+          abrirMinhaCidade?.();
+        }
+      });
       return;
     }
     if (acao === "pesquisa" || acao === "exclusivos") {

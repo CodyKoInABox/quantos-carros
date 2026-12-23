@@ -47,6 +47,14 @@
 /* Área / gatilho compacto (barra de filtros da Home)                          */
 /* -------------------------------------------------------------------------- */
 
+/* O shell do mapa usa pointer-events: none; o dialog/ações precisam receber clique. */
+.mapa-shell-filtros dialog.filtros-mapa-painel,
+.mapa-shell-filtros .minha-cidade-area.mc-area,
+.mapa-shell-filtros .mc-moderno,
+.mapa-shell-filtros .mc-gatilho {
+  pointer-events: auto;
+}
+
 .minha-cidade-area.mc-area,
 .mc-area {
   position: relative;
@@ -157,13 +165,20 @@
   color: var(--cor-texto);
   box-shadow: var(--mc-sombra);
   overflow: clip;
+  /* Só aparece via Popover API (:popover-open). Nunca forçar display
+     com :not([hidden]) — isso vaza o painel fechado e come cliques. */
 }
 
-.mc-painel:popover-open,
-.mc-painel:not([hidden]) {
+.mc-painel:popover-open {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  position: fixed;
+  inset: unset;
+  top: max(0.75rem, env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
 }
 
 .mc-painel-cabecalho {
@@ -511,6 +526,13 @@ body:not(.em-pagina) .mc-onboarding-nome {
 
   .mc-gatilho-rotulo {
     display: none;
+  }
+
+  .mc-painel:popover-open {
+    top: auto;
+    bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    width: min(17.5rem, calc(100vw - 0.85rem));
+    padding: 0.55rem 0.6rem 0.6rem;
   }
 
   .mc-painel {
