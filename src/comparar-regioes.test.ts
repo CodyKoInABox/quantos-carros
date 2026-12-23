@@ -277,6 +277,9 @@ describe("CSV do comparador de regiões", () => {
     expect(nomeCsvComparacao("regioes")).toBe(
       "quantos-carros-comparacao-regioes.csv",
     );
+    expect(nomeCsvComparacao("regioes", { mes: "2026-10" })).toBe(
+      "quantos-carros-comparacao-regioes-2026-10.csv",
+    );
   });
 });
 

@@ -104,9 +104,12 @@ describe("protegerFormulaCsv / campoCsvRanking (reexportados)", () => {
     expect(protegerFormulaCsv("-2+2")).toBe("'-2+2");
     expect(protegerFormulaCsv("@SUM")).toBe("'@SUM");
     expect(protegerFormulaCsv("São Paulo")).toBe("São Paulo");
+    expect(protegerFormulaCsv("-12,5")).toBe("-12,5");
+    expect(protegerFormulaCsv(-3)).toBe(-3);
     expect(campoCsvRanking("a;b")).toBe('"a;b"');
     expect(campoCsvRanking('=diz "oi"')).toBe('"\'=diz ""oi"""');
     expect(campoCsvRanking(12)).toBe("12");
+    expect(campoCsvRanking(-3)).toBe("-3");
   });
 });
 
