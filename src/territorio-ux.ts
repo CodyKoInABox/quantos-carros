@@ -21,6 +21,7 @@ import {
   hashPesquisa,
   type LocalPesquisa,
 } from "./pesquisa";
+import { hashExclusivosUf } from "./exclusivos";
 import { HASH_BRASIL, hashEstado, hashRegiao } from "./rotas";
 import { porMil } from "./regiao-estado";
 import type { AgregadoLugar } from "./regiao-estado";
@@ -197,11 +198,13 @@ export function htmlAcoesRapidasEstado(uf: string, nome = ""): string {
       classeExtra: "mun-acao",
     },
   );
+  const ufNorm = uf.trim().toUpperCase();
   return (
     `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
-    `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "uf", uf }))}">Ver no mapa</a>` +
-    `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaEstado(uf))}">Pesquisar neste local</a>` +
-    `<a class="mun-acao" href="${esc(hashCompararEstados([uf]))}">Comparar</a>` +
+    `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "uf", uf: ufNorm }))}">Ver no mapa</a>` +
+    `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaEstado(ufNorm))}">Pesquisar neste local</a>` +
+    `<a class="mun-acao" href="${esc(hashExclusivosUf(ufNorm))}">Carros exclusivos em ${esc(ufNorm)}</a>` +
+    `<a class="mun-acao" href="${esc(hashCompararEstados([ufNorm]))}">Comparar</a>` +
     fav +
     botaoCopiarResumoAcao() +
     botaoCartaoImagem() +

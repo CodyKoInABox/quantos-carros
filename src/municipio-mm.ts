@@ -1056,10 +1056,12 @@ function secaoMarcas(
 function secaoExclusivosLugar(
   indice: IndiceMM,
   porMarca: ReadonlyMap<number, number>,
+  codigoIbge: string,
 ): string {
   return renderizarSecoesExclusivosLugar(exclusivosDoLugar(indice, porMarca), {
     lugar: "na cidade",
     complemento: "neste município",
+    cidade: codigoIbge,
   });
 }
 
@@ -1604,7 +1606,7 @@ export async function preencherMarcasModelos(
         ordens.marcas,
         buscas.qMarcas,
       ) +
-      secaoExclusivosLugar(indice, tops.mapaPorMarca) +
+      secaoExclusivosLugar(indice, tops.mapaPorMarca, codigo) +
       secaoModelos(
         c,
         tops.todosModelos,

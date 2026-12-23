@@ -2098,10 +2098,12 @@ async function preencherMM(
         ? {
             lugar: "no estado",
             complemento: "neste estado",
+            uf: lugar.chave,
           }
         : {
             lugar: "na região",
             complemento: "nesta região",
+            regiao: lugar.chave,
           },
     );
     el.innerHTML =

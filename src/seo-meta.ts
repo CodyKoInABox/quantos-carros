@@ -102,7 +102,7 @@ export function metaPorRota(rota: Rota): MetaSeo {
       return {
         titulo: tituloPagina("Exclusivos"),
         descricao:
-          "Veículos exclusivos no Brasil: carros e motos em abas separadas, painel detalhado, raridade e perfil local com dados da SENATRAN.",
+          "Veículos exclusivos no Brasil: carros e motos em abas separadas (totais nunca misturados), filtros por cidade, UF, região e raridade, com dados da SENATRAN.",
         url: urlHash("#/exclusivos"),
       };
     case "pesquisa":

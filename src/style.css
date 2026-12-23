@@ -7373,6 +7373,51 @@ input:disabled {
   margin: 0.65rem 0 0.35rem;
 }
 
+.exc-chips-ativos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0.45rem 0 0.25rem;
+  min-width: 0;
+}
+
+.exc-chip-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+.exc-chip-filtro:hover {
+  border-color: var(--cor-acento);
+  color: var(--cor-acento);
+}
+
+.exc-chip-filtro:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.exc-vazio-estado {
+  margin-inline: 0.35rem;
+}
+
+.exc-badge-local {
+  font-weight: 600;
+}
+
 .exc-controles {
   margin: 0.35rem 0 0.55rem;
 }
@@ -9439,7 +9484,8 @@ input:disabled {
   .pq-recente-chip,
   .pq-sugestao,
   .pq-chip-filtro,
-  .pq-busca-sugestoes {
+  .pq-busca-sugestoes,
+  .exc-chip-filtro {
     transition: none !important;
     animation: none !important;
   }
@@ -9677,6 +9723,7 @@ input:disabled {
   .exc-filtros .preset-chip,
   .exc-comparativos .preset-chip,
   .pq-chip-filtro,
+  .exc-chip-filtro,
   .br-ordenar,
   .rm-ordenar,
   .exc-ordenar {
@@ -10227,6 +10274,7 @@ input:disabled {
   .dst-badge,
   .exc-acoes,
   .exc-filtros,
+  .exc-chips-ativos,
   .exc-controles,
   .exc-atalhos,
   .exc-comparativos,

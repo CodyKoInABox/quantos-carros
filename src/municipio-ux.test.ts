@@ -104,6 +104,8 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     expect(html).toContain("municipio=3550308");
     expect(html).toContain("Pesquisar nesta cidade");
     expect(html).toContain("#/pesquisa?local=municipio%3A3550308");
+    expect(html).toContain("Carros exclusivos aqui");
+    expect(html).toContain("#/exclusivos?cidade=3550308");
     expect(html).toContain("Comparar");
     expect(html).toContain("#/comparar?cidades=3550308");
     expect(html).toContain('data-favorito="3550308"');

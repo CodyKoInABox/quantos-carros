@@ -30,9 +30,11 @@ import {
   composicaoCategoriasExclusivas,
   composicaoPaisesExclusivos,
   csvLinhasModelosExclusivos,
+  descricaoSeoExclusivos,
   direcaoInicialOrdemExclusivos,
   direcaoInicialOrdemModelosExclusivos,
   ehCategoriaMoto,
+  ehCodigoIbgeMunicipio,
   ehColunaOrdemExclusivos,
   ehColunaOrdemModelosExclusivos,
   ehFaixaRaridadeExclusivos,
@@ -41,6 +43,7 @@ import {
   formatarOrdModelosExclusivos,
   hashExclusivos,
   hashExclusivosEstado,
+  hashExclusivosUf,
   lerEstadoExclusivos,
   lerOrdModelosExclusivos,
   linkCompararTopExclusivos,
@@ -54,15 +57,18 @@ import {
   proximaOrdemExclusivos,
   proximaOrdemModelosExclusivos,
   renderizarOrigemClicavel,
+  rotuloFaixaRaridadeExclusivos,
   sincronizarUrlExclusivos,
   sincronizarUrlOrdTabelasExclusivos,
   sortearDueloExclusivos,
   sortearDueloModelosExclusivos,
   sortearMarcaExclusiva,
   sortearModeloExclusivo,
+  temFiltroExclusivosAtivo,
   textoContagemMarcasExclusivos,
   textoContagemModelosExclusivos,
   tipoExclusivoDaCategoria,
+  tituloSeoExclusivos,
   topModelosExclusivos,
   type CategoriaExclusivos,
   type ColunaOrdemExclusivos,
@@ -88,9 +94,11 @@ import {
   nomeCsvDistribuicaoModeloExclusivo,
   pegadaDoModelo,
   textoResumoDetalheExclusivo,
+  totalMarcaNaCidade,
   type IndiceGeoMarcaExclusivo,
   type PegadaExclusivo,
 } from "./exclusivos-detalhe";
+import { URL_CANONICA, aplicarMetaSeo } from "./seo-meta";
 import {
   htmlBadgesLinhaModelo,
   htmlPainelModeloExclusivo,
@@ -497,6 +505,96 @@ function chipsFiltro(estado: EstadoExclusivos): string {
   );
 }
 
+/** Contexto de rótulos para chips/SEO a partir de `dados.municipios` + REGIOES. */
+function ctxLugarExclusivos(
+  estado: EstadoExclusivos,
+  municipios: Dados["municipios"],
+): {
+  nomeCidade: string | null;
+  ufCidade: string | null;
+  nomeRegiao: string | null;
+} {
+  const cidade = estado.cidade.trim();
+  let nomeCidade: string | null = null;
+  let ufCidade: string | null = null;
+  if (cidade && ehCodigoIbgeMunicipio(cidade)) {
+    const m = municipios[cidade];
+    if (m) {
+      nomeCidade = m.nome;
+      ufCidade = m.uf;
+    }
+  } else if (cidade) {
+    nomeCidade = cidade;
+  }
+  const nomeRegiao =
+    REGIOES.find((r) => r.slug === estado.regiao.trim().toLowerCase())?.nome ??
+    null;
+  return { nomeCidade, ufCidade, nomeRegiao };
+}
+
+/** Chips removíveis dos filtros territoriais / raridade ativos. */
+function chipsFiltrosAtivosExclusivos(
+  estado: EstadoExclusivos,
+  ctx: {
+    nomeCidade: string | null;
+    ufCidade: string | null;
+    nomeRegiao: string | null;
+  },
+): string {
+  type Chip = { id: string; rotulo: string };
+  const chips: Chip[] = [];
+  if (estado.cidade.trim()) {
+    const nome = ctx.nomeCidade?.trim();
+    const uf = ctx.ufCidade?.trim().toUpperCase();
+    const rotulo =
+      nome && uf
+        ? `Cidade: ${nome} (${uf})`
+        : nome
+          ? `Cidade: ${nome}`
+          : `Cidade: ${estado.cidade.trim()}`;
+    chips.push({ id: "cidade", rotulo });
+  }
+  if (estado.uf.trim()) {
+    chips.push({
+      id: "uf",
+      rotulo: `Estado: ${estado.uf.trim().toUpperCase()}`,
+    });
+  }
+  if (estado.regiao.trim()) {
+    const nome = ctx.nomeRegiao ?? estado.regiao;
+    chips.push({ id: "regiao", rotulo: `Região: ${nome}` });
+  }
+  if (estado.faixaRaridade !== "todos") {
+    chips.push({
+      id: "raridade",
+      rotulo: rotuloFaixaRaridadeExclusivos(estado.faixaRaridade),
+    });
+  }
+  if (estado.pais.trim()) {
+    chips.push({
+      id: "pais",
+      rotulo: `País: ${nomePaisExclusivo(estado.pais) ?? estado.pais}`,
+    });
+  }
+  if (!chips.length) return "";
+  return (
+    '<div class="exc-chips-ativos" role="list" aria-label="Filtros ativos">' +
+    chips
+      .map(
+        (c) =>
+          '<button type="button" class="exc-chip-filtro" role="listitem" data-exc-remover="' +
+          esc(c.id) +
+          '" aria-label="Remover filtro ' +
+          esc(c.rotulo) +
+          '">' +
+          esc(c.rotulo) +
+          ' <span aria-hidden="true">×</span></button>',
+      )
+      .join("") +
+    "</div>"
+  );
+}
+
 function opcoesPais(
   paises: readonly PaisExclusivo[],
   selecionado: string,
@@ -702,12 +800,16 @@ function linhaMarcaExclusiva(
     marca.qtdCidades != null && marca.qtdUfs != null
       ? `<span class="exc-badge-geo">Em ${esc(formatarInteiro(marca.qtdCidades))} ${marca.qtdCidades === 1 ? "cidade" : "cidades"} · ${esc(formatarInteiro(marca.qtdUfs))} ${marca.qtdUfs === 1 ? "UF" : "UFs"}</span>`
       : "";
+  const local =
+    marca.totalLocal != null && marca.totalLocal > 0
+      ? `<span class="exc-badge-geo exc-badge-local">${esc(formatarInteiro(marca.totalLocal))} ${marca.totalLocal === 1 ? "unidade" : "unidades"} nesta cidade</span>`
+      : "";
   const hrefMarca = hashMarca(marca.slug, { comModelo });
   const top = listaTopModelos(marca);
   return (
     `<tr>` +
     `<th scope="row">` +
-    `<a href="${esc(hrefMarca)}" class="exc-nome-link">${esc(marca.nome)}</a> ${selo} ${pegada}` +
+    `<a href="${esc(hrefMarca)}" class="exc-nome-link">${esc(marca.nome)}</a> ${selo} ${pegada} ${local}` +
     (top ? top : "") +
     `<p class="exc-acoes">` +
     `<a href="${esc(hrefMarca)}">Ver marca</a>` +
@@ -784,15 +886,7 @@ function secaoTabelaMarcas(
 }
 
 function filtroAtivo(estado: EstadoExclusivos): boolean {
-  return (
-    estado.raras ||
-    estado.comModelo ||
-    estado.busca.trim() !== "" ||
-    estado.pais.trim() !== "" ||
-    estado.regiao.trim() !== "" ||
-    estado.uf.trim() !== "" ||
-    estado.faixaRaridade !== "todos"
-  );
+  return temFiltroExclusivosAtivo(estado);
 }
 
 function soBuscaAtiva(estado: EstadoExclusivos): boolean {
@@ -803,20 +897,36 @@ function soBuscaAtiva(estado: EstadoExclusivos): boolean {
     estado.pais.trim() === "" &&
     estado.regiao.trim() === "" &&
     estado.uf.trim() === "" &&
+    estado.cidade.trim() === "" &&
     estado.faixaRaridade === "todos"
   );
 }
 
-function vazioFiltrado(estado: EstadoExclusivos): string {
+/**
+ * Estado vazio amigável. Com filtro de cidade e UF conhecida, oferece
+ * "Ver todos no estado (UF)" além de Limpar filtros.
+ */
+function vazioFiltrado(
+  estado: EstadoExclusivos,
+  ctx: { ufCidade: string | null } = { ufCidade: null },
+): string {
   if (soBuscaAtiva(estado)) {
     return (
       `<p class="rm-vazio">Nenhuma marca corresponde a este filtro. ` +
       `<button type="button" class="filtro-limpar" data-exc-limpar>Limpar filtro</button></p>`
     );
   }
+  const ufFallback = (
+    estado.uf.trim() || (ctx.ufCidade ?? "").trim()
+  ).toUpperCase();
+  const verEstado =
+    estado.cidade.trim() && ufFallback
+      ? ` <a class="exc-vazio-estado" href="${esc(hashExclusivosUf(ufFallback))}">Ver todos no estado (${esc(ufFallback)})</a>`
+      : "";
   return (
-    `<p class="rm-vazio">Nenhuma marca corresponde a estes filtros. ` +
-    `<button type="button" class="filtro-limpar" data-exc-limpar>Limpar filtros</button></p>`
+    `<p class="rm-vazio">Nenhum modelo exclusivo encontrado com estes filtros.` +
+    verEstado +
+    ` <button type="button" class="filtro-limpar" data-exc-limpar>Limpar filtros</button></p>`
   );
 }
 
@@ -834,6 +944,7 @@ function corpo(
   m: ExclusivosMontados,
   estado: EstadoExclusivos,
   totalSemBusca: number,
+  ctxVazio: { ufCidade: string | null } = { ufCidade: null },
 ): string {
   const filtrando = Boolean(estado.busca.trim());
   const contagem = contagemMarcasCatalogo(
@@ -842,7 +953,7 @@ function corpo(
     filtrando,
   );
   if (!m.marcas.length) {
-    if (filtroAtivo(estado)) return contagem + vazioFiltrado(estado);
+    if (filtroAtivo(estado)) return contagem + vazioFiltrado(estado, ctxVazio);
     return m.categoria === "todas"
       ? `<p class="nota">Nenhuma marca exclusiva encontrada no índice.</p>`
       : `<p class="nota">Nenhuma marca desta categoria no índice atual.</p>`;
@@ -1073,13 +1184,14 @@ function blocoDinamico(
   totalSemBusca = m.marcas.length,
   pegadasPorModelo: ReadonlyMap<string, PegadaExclusivo> = new Map(),
   painelHtml = "",
+  ctxVazio: { ufCidade: string | null } = { ufCidade: null },
 ): string {
   return (
     faixaResumo(m, estado.comModelo) +
     secaoComposicao(m) +
     atalhoComparar(m, estado.comModelo) +
     chipsComparativos(m) +
-    `<div data-exc-corpo>${corpo(m, estado, totalSemBusca)}</div>` +
+    `<div data-exc-corpo>${corpo(m, estado, totalSemBusca, ctxVazio)}</div>` +
     secaoTopModelos(
       indice,
       m,
@@ -1094,19 +1206,26 @@ function blocoDinamico(
   );
 }
 
-/** Enriquece marcas com qtdCidades/qtdUfs a partir do índice geo. */
+/** Enriquece marcas com qtdCidades/qtdUfs (e totalLocal se `?cidade=` IBGE). */
 function aplicarGeoNasMarcas(
   marcas: readonly MarcaExclusiva[],
   geoPorSlug: ReadonlyMap<string, IndiceGeoMarcaExclusivo>,
+  cidadeIbge = "",
 ): MarcaExclusiva[] {
   if (!geoPorSlug.size) return [...marcas];
+  const codigo = cidadeIbge.trim();
+  const comLocal = ehCodigoIbgeMunicipio(codigo);
   return marcas.map((m) => {
     const g = geoPorSlug.get(m.slug);
     if (!g) return m;
+    const totalLocal = comLocal
+      ? (totalMarcaNaCidade(g, codigo) ?? undefined)
+      : undefined;
     return {
       ...m,
       qtdCidades: g.pegada.qtdCidades,
       qtdUfs: g.pegada.qtdUfs,
+      ...(totalLocal != null && totalLocal > 0 ? { totalLocal } : {}),
     };
   });
 }
@@ -1119,13 +1238,16 @@ function montarFiltradoComGeo(
   const textoLocalPorSlug = new Map<string, string>();
   for (const [slug, g] of geoPorSlug) textoLocalPorSlug.set(slug, g.textoLocal);
 
-  const temFiltroGeo = Boolean(estado.regiao.trim() || estado.uf.trim());
+  const temFiltroGeo = Boolean(
+    estado.regiao.trim() || estado.uf.trim() || estado.cidade.trim(),
+  );
   const passaGeo =
     temFiltroGeo && geoPorSlug.size
       ? (slug: string) =>
           marcaCasaComGeo(geoPorSlug.get(slug), {
             regiao: estado.regiao,
             uf: estado.uf,
+            cidade: estado.cidade,
           })
       : undefined;
 
@@ -1133,9 +1255,9 @@ function montarFiltradoComGeo(
     ...base,
     grupos: base.grupos.map((g) => ({
       ...g,
-      marcas: aplicarGeoNasMarcas(g.marcas, geoPorSlug),
+      marcas: aplicarGeoNasMarcas(g.marcas, geoPorSlug, estado.cidade),
     })),
-    marcas: aplicarGeoNasMarcas(base.marcas, geoPorSlug),
+    marcas: aplicarGeoNasMarcas(base.marcas, geoPorSlug, estado.cidade),
   };
 
   return filtrarOrdenarExclusivos(comGeo, {
@@ -1667,6 +1789,8 @@ function desenhar(
     ? montarFiltradoComGeo(base, { ...estado, busca: "" }, geoPorSlug).marcas
         .length
     : m.marcas.length;
+  const ctxLugar = ctxLugarExclusivos(estado, dados.municipios);
+  const tituloSeo = tituloSeoExclusivos(estado, ctxLugar);
   const titulo = tituloExclusivos(estado.categoria);
   const mesFmt = formatarMes(indice.mes || dados.frota.mes);
   const cartao = prepararCartaoExclusivos(m, mesFmt, estado.pais, estado.busca);
@@ -1686,8 +1810,15 @@ function desenhar(
   let ordemEstados: EstadoOrdemEstadosExclusivos = {
     ...ORDEM_ESTADOS_EXCLUSIVOS_PADRAO,
   };
-  // Deep-link com ?ord_cidades= abre a seção geo (como ?q= abre listas).
-  if (temOrdCidadesExclusivosValido(window.location.hash)) geoAtivado = true;
+  // Deep-link com ?ord_cidades= / filtro territorial abre a seção geo.
+  if (
+    temOrdCidadesExclusivosValido(window.location.hash) ||
+    estado.regiao.trim() ||
+    estado.uf.trim() ||
+    estado.cidade.trim()
+  ) {
+    geoAtivado = true;
+  }
 
   const sincronizarOrdCidadesUrl = () => {
     sincronizarUrlOrdTabelasExclusivos({
@@ -1714,15 +1845,21 @@ function desenhar(
     `${acoesSorteioExclusivos(m.marcas, estado.categoria)} · ` +
     `<span class="sub-data">Dados de ${esc(mesFmt)}</span></p></header>` +
     chipsFiltro(estado) +
+    chipsFiltrosAtivosExclusivos(estado, ctxLugar) +
     controles(estado, base.resumo.raridades.length, listaPaises) +
-    `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos, buscaModelos, totalSemBuscaInicial, pegadasPorModelo, painelHtml)}</div>` +
+    `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos, buscaModelos, totalSemBuscaInicial, pegadasPorModelo, painelHtml, { ufCidade: ctxLugar.ufCidade })}</div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
     `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. Localização exata vem dos arquivos de marca; cor/ano/potência/combustível são o perfil oficial SENATRAN da localidade (não cruzados por modelo). ` +
     `${linkOutroTipo} · ` +
     `<a href="${esc(hashRanking(null))}">Rankings</a> · ` +
     `<a href="${esc(HASH_PESQUISA)}">Pesquisa avançada</a>.</p>`;
 
-  document.title = tituloPagina(titulo);
+  document.title = tituloPagina(tituloSeo);
+  aplicarMetaSeo({
+    titulo: tituloPagina(tituloSeo),
+    descricao: descricaoSeoExclusivos(estado, ctxLugar).slice(0, 300),
+    url: URL_CANONICA + hashExclusivosEstado(estado),
+  });
 
   const dinInicial = container.querySelector<HTMLElement>(
     "[data-exc-dinamico]",
@@ -1973,6 +2110,7 @@ function desenhar(
     const est = estadoAtual();
     const filtrado = montarFiltradoComGeo(base, est, geoPorSlug);
     recorteAtual = filtrado;
+    const ctxGeo = ctxLugarExclusivos(est, dados.municipios);
     const totalSemBusca = est.busca.trim()
       ? montarFiltradoComGeo(base, { ...est, busca: "" }, geoPorSlug).marcas
           .length
@@ -1989,9 +2127,23 @@ function desenhar(
         totalSemBusca,
         pegadasPorModelo,
         painelHtml,
+        { ufCidade: ctxGeo.ufCidade },
       );
       void aplicarFotos(din, () => idDesenho === renderAtual);
     }
+    // Reaplica chips de filtros ativos (cidade resolvida / contagens).
+    const chipsAtivosHtml = chipsFiltrosAtivosExclusivos(est, ctxGeo);
+    const chipsAtivosAntigos = container.querySelector(".exc-chips-ativos");
+    if (chipsAtivosAntigos) {
+      if (chipsAtivosHtml) chipsAtivosAntigos.outerHTML = chipsAtivosHtml;
+      else chipsAtivosAntigos.remove();
+    } else if (chipsAtivosHtml) {
+      const ancora =
+        container.querySelector(".exc-filtros") ??
+        container.querySelector(".municipio-cabecalho");
+      ancora?.insertAdjacentHTML("afterend", chipsAtivosHtml);
+    }
+    ligarFiltrosControles();
     ligarLimpar();
     ligarComposicao();
     ligarTopModelos();
@@ -2508,6 +2660,15 @@ function desenhar(
     // 0 marcas no recorte → desabilita CSV, resumo e PNG (como #/destaques).
     atualizarBotoesExportacaoExclusivos(container, filtrado.marcas.length > 0);
 
+    const ctx = ctxLugarExclusivos(proximo, dados.municipios);
+    const seoTitulo = tituloSeoExclusivos(proximo, ctx);
+    document.title = tituloPagina(seoTitulo);
+    aplicarMetaSeo({
+      titulo: tituloPagina(seoTitulo),
+      descricao: descricaoSeoExclusivos(proximo, ctx).slice(0, 300),
+      url: URL_CANONICA + hashExclusivosEstado(proximo),
+    });
+
     const chipsAntigos = container.querySelector(".exc-filtros");
     const chipsHtml = chipsFiltro(proximo);
     if (chipsAntigos) {
@@ -2517,6 +2678,18 @@ function desenhar(
       container
         .querySelector(".municipio-cabecalho")
         ?.insertAdjacentHTML("afterend", chipsHtml);
+    }
+
+    const chipsAtivosHtml = chipsFiltrosAtivosExclusivos(proximo, ctx);
+    const chipsAtivosAntigos = container.querySelector(".exc-chips-ativos");
+    if (chipsAtivosAntigos) {
+      if (chipsAtivosHtml) chipsAtivosAntigos.outerHTML = chipsAtivosHtml;
+      else chipsAtivosAntigos.remove();
+    } else if (chipsAtivosHtml) {
+      const ancora =
+        container.querySelector(".exc-filtros") ??
+        container.querySelector(".municipio-cabecalho");
+      ancora?.insertAdjacentHTML("afterend", chipsAtivosHtml);
     }
 
     const ctrls = container.querySelector(".exc-controles");
@@ -2553,6 +2726,7 @@ function desenhar(
         totalSemBusca,
         pegadasPorModelo,
         painelHtml,
+        { ufCidade: ctx.ufCidade },
       );
       void aplicarFotos(din, () => idDesenho === renderAtual);
     }
@@ -2566,6 +2740,10 @@ function desenhar(
         proximo.categoria,
       );
       ligarSorteios();
+    }
+
+    if (proximo.regiao.trim() || proximo.uf.trim() || proximo.cidade.trim()) {
+      geoAtivado = true;
     }
 
     ligarFiltrosControles();
@@ -2595,6 +2773,21 @@ function desenhar(
   };
 
   const ligarFiltrosControles = () => {
+    container
+      .querySelectorAll<HTMLButtonElement>("[data-exc-remover]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.excRemover ?? "";
+          const atual = estadoAtual();
+          if (id === "cidade") atualizar({ ...atual, cidade: "" });
+          else if (id === "uf") atualizar({ ...atual, uf: "" });
+          else if (id === "regiao")
+            atualizar({ ...atual, regiao: "", uf: atual.uf });
+          else if (id === "raridade")
+            atualizar({ ...atual, faixaRaridade: "todos" });
+          else if (id === "pais") atualizar({ ...atual, pais: "" });
+        });
+      });
     container
       .querySelector<HTMLInputElement>("#exc-busca")
       ?.addEventListener("input", (ev) => {

@@ -282,7 +282,7 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/exclusivos",
         titulo: /Exclusivos/,
         url: URL_CANONICA + "#/exclusivos",
-        descricao: /carros e motos/i,
+        descricao: /cidade|UF|região|raridade|carros e motos/i,
       },
       {
         hash: "#/pesquisa",

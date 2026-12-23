@@ -165,6 +165,8 @@ describe("ações rápidas territoriais", () => {
     expect(html).toContain("#/pesquisa?local=uf%3Asp");
     expect(html).toContain("#/comparar/estados?itens=SP");
     expect(html).toContain("Pesquisar neste local");
+    expect(html).toContain("Carros exclusivos em SP");
+    expect(html).toContain("#/exclusivos?uf=sp");
     expect(html).toContain('data-favorito-id="estado:SP"');
     expect(html).toContain("Favoritar");
     expect(html).toContain("data-cartao-imagem");
