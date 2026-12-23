@@ -21,6 +21,7 @@ import {
   lerCompararParam,
   lerEstadoPesquisa,
   limparFiltrosPesquisa,
+  mapaUfDoCriterioPesquisa,
   nomeArquivoCsvPesquisa,
   quantidadeCriterios,
   removerCriterio,
@@ -29,6 +30,7 @@ import {
   serializarAno,
   somarAnosNaFaixa,
   totalDimNoLocal,
+  totaisUfCartogramaPesquisa,
   trocarLocaisPesquisa,
   type DadosPesquisaExtras,
   type EstadoPesquisa,
@@ -338,6 +340,103 @@ describe("cálculo com 1 critério", () => {
     expect(r.kpi.total).toBe(440);
     expect(r.tipoRanking).toBe("uf");
     expect(r.ranking[0]!.chave).toBe("SP");
+  });
+
+  it("cartograma UF — totais exatos no Brasil e destaque ao filtrar UF", () => {
+    const eBr: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      tipo: "AUTOMOVEL",
+    };
+    const cartBr = totaisUfCartogramaPesquisa(
+      eBr,
+      { meta, municipios, frota },
+      extrasVazio,
+    );
+    expect(cartBr).not.toBeNull();
+    expect(cartBr!.ufSelecionada).toBe("");
+    expect(cartBr!.localPai).toEqual({ tipo: "brasil" });
+    expect(cartBr!.totais.get("SP")).toBe(850);
+    expect(cartBr!.totais.get("MG")).toBe(300);
+    expect(cartBr!.totais.get("PR")).toBe(180);
+
+    const eUf: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      tipo: "AUTOMOVEL",
+    };
+    const cartUf = totaisUfCartogramaPesquisa(
+      eUf,
+      { meta, municipios, frota },
+      extrasVazio,
+    );
+    expect(cartUf).not.toBeNull();
+    expect(cartUf!.ufSelecionada).toBe("SP");
+    expect(cartUf!.totais.get("SP")).toBe(850);
+    expect(cartUf!.localPai).toEqual({ tipo: "brasil" });
+
+    const eMun: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "municipio", codigo: "3550308" },
+      tipo: "AUTOMOVEL",
+    };
+    expect(
+      totaisUfCartogramaPesquisa(
+        eMun,
+        { meta, municipios, frota },
+        extrasVazio,
+      ),
+    ).toBeNull();
+  });
+
+  it("cartograma UF — região filtra só as UFs do recorte", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "regiao", slug: "sul" },
+      tipo: "AUTOMOVEL",
+    };
+    const cart = totaisUfCartogramaPesquisa(
+      e,
+      { meta, municipios, frota },
+      extrasVazio,
+    );
+    expect(cart).not.toBeNull();
+    expect(cart!.localPai).toEqual({ tipo: "regiao", slug: "sul" });
+    expect(cart!.totais.get("PR")).toBe(180);
+    expect(cart!.totais.has("SP")).toBe(false);
+  });
+
+  it("cartograma UF — dimensão SENATRAN via nacional.json (sem cruzar planilhas)", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      cor: "vermelha",
+    };
+    const crits = criteriosAtivos(e, { tipos, metaDim });
+    expect(crits).toHaveLength(1);
+    const mapa = mapaUfDoCriterioPesquisa(
+      crits[0]!,
+      e,
+      { meta, municipios, frota },
+      extrasDim,
+    );
+    expect(mapa?.get("SP")).toBe(15);
+    expect(mapa?.get("PR")).toBe(8);
+    const cart = totaisUfCartogramaPesquisa(
+      e,
+      { meta, municipios, frota },
+      extrasDim,
+    );
+    expect(cart?.totais.get("SP")).toBe(15);
+  });
+
+  it("cartograma UF — ausente com 2+ critérios (não inventa cruzamento)", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      tipo: "AUTOMOVEL",
+      cor: "vermelha",
+    };
+    expect(
+      totaisUfCartogramaPesquisa(e, { meta, municipios, frota }, extrasDim),
+    ).toBeNull();
   });
 
   it("cor em SP via nacional dim", () => {
