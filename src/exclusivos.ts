@@ -7,7 +7,11 @@ import { normalizar } from "./busca";
 import { celulaLider, lideres } from "./comparar";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { gerarCsv } from "./csv";
-import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
+import {
+  aplicarComModeloEmParams,
+  eModeloSemInformacao,
+  somarModelosDefinidos,
+} from "./dados-mm";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
 import type { IndiceMM, Marca, Modelo } from "./mm";
@@ -854,7 +858,7 @@ export function hashExclusivosEstado(
   if (q) p.set("q", q);
   const pais = (estado.pais ?? "").trim();
   if (pais && SLUGS_PAIS_CATALOGO.has(pais)) p.set("pais", pais);
-  if (estado.comModelo) p.set("com_modelo", "1");
+  aplicarComModeloEmParams(p, estado.comModelo);
   const regiao = (estado.regiao ?? "").trim().toLowerCase();
   if (regiao && SLUGS_REGIAO.has(regiao)) p.set("regiao", regiao);
   const uf = (estado.uf ?? "").trim().toUpperCase();

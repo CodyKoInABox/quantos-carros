@@ -6,6 +6,7 @@
  */
 
 import { normalizar } from "./busca";
+import { aplicarComModeloEmParams } from "./dados-mm";
 import {
   badgeRaridadeExclusivos,
   badgeUfLiderConcentracao,
@@ -135,7 +136,7 @@ export function hashPesquisaMm(opts: {
   if (marca) p.set("marca", marca);
   const modelo = (opts.modeloSlug ?? "").trim().toLowerCase();
   if (marca && modelo) p.set("modelo", modelo);
-  if (opts.comModelo) p.set("com_modelo", "1");
+  aplicarComModeloEmParams(p, !!opts.comModelo);
   const qs = p.toString().replace(/\+/g, "%20");
   return HASH_PESQUISA + (qs ? "?" + qs : "");
 }

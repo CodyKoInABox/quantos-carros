@@ -5,6 +5,8 @@
  * marca/modelo nem a série histórica.
  */
 
+import { PARAM_COM_MODELO, VALOR_COM_MODELO } from "./dados-mm";
+
 export type AbaComparar =
   "cidades" | "marcas" | "modelos" | "estados" | "regioes";
 export type AbaMM = "marcas" | "modelos";
@@ -88,7 +90,9 @@ export function hashCompararMM(
   );
   const partes: string[] = [];
   if (lista.length) partes.push("itens=" + lista.join(","));
-  if (aba === "marcas" && opcoes.comModelo) partes.push("com_modelo=1");
+  if (aba === "marcas" && opcoes.comModelo) {
+    partes.push(`${PARAM_COM_MODELO}=${VALOR_COM_MODELO}`);
+  }
   return "#/comparar/" + aba + (partes.length ? "?" + partes.join("&") : "");
 }
 
@@ -138,17 +142,18 @@ export function hashCompararMMAtualizarItens(
   );
   const params = new URLSearchParams(partesHash(hashAtual)[1]);
   const restos: string[] = [];
+  let comModelo = false;
   for (const [chave, valor] of params) {
     if (chave === "itens") continue;
-    if (aba !== "marcas" && chave === "com_modelo") continue;
-    if (chave === "com_modelo" && valor === "1") {
-      restos.push("com_modelo=1");
+    if (chave === PARAM_COM_MODELO) {
+      comModelo = valor === VALOR_COM_MODELO;
       continue;
     }
     restos.push(encodeURIComponent(chave) + "=" + encodeURIComponent(valor));
   }
   const partes: string[] = [];
   if (lista.length) partes.push("itens=" + lista.join(","));
+  if (aba === "marcas" && comModelo) partes.push(`${PARAM_COM_MODELO}=${VALOR_COM_MODELO}`);
   partes.push(...restos);
   return "#/comparar/" + aba + (partes.length ? "?" + partes.join("&") : "");
 }

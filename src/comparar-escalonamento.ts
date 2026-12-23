@@ -7,6 +7,7 @@
 
 import { hashComparar } from "./comparar";
 import { topModelosDaMarcaComparar } from "./comparar-mm";
+import { comModeloNoHash } from "./dados-mm";
 import {
   hashCompararEstados,
   hashCompararMM,
@@ -173,14 +174,12 @@ export function linkCompararModelosLideresDasMarcas(
   }
   if (lideres.length < 2) return null;
 
-  let href = hashCompararMM(
+  const hrefBase = hashCompararMM(
     "modelos",
     lideres.map((l) => l.chave),
   );
   // Round-trip: na aba modelos o atalho inverso lê `?com_modelo=1` do hash.
-  if (opcoes.comModelo === true) {
-    href += (href.includes("?") ? "&" : "?") + "com_modelo=1";
-  }
+  const href = comModeloNoHash(hrefBase, opcoes.comModelo === true);
   return {
     href,
     rotulo: `Comparar modelos líderes (${lideres.map((l) => l.nome).join(" × ")})`,
