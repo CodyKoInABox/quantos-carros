@@ -37,7 +37,7 @@ import {
   ufsEstadosFavoritos,
   ufsMunicipiosFavoritos,
 } from "./pagina-favoritos";
-import { HASH_EXCLUSIVOS, HASH_PESQUISA, lerRota } from "./rotas";
+import { hashRanking, lerRota } from "./rotas";
 import { metaPorRota, breadcrumbPorRota, URL_CANONICA } from "./seo-meta";
 
 (globalThis as { window?: unknown }).window ??= {
@@ -358,16 +358,14 @@ describe("remoção individual", () => {
 });
 
 describe("estado vazio", () => {
-  it("explica como salvar e liga Mapa, Pesquisa e Exclusivos", () => {
+  it("explica como salvar e liga mapa e rankings", () => {
     const html = htmlEstadoVazioFavoritos();
     expect(html).toContain("Nenhum favorito ainda");
     expect(html).toMatch(/estrela|★/);
-    expect(html).toContain(HASH_PESQUISA);
-    expect(html).toContain(HASH_EXCLUSIVOS);
+    expect(html).toContain(hashRanking(null));
     expect(html).toContain("data-voltar");
-    expect(html).toContain("Mapa");
-    expect(html).toContain("Pesquisa");
-    expect(html).toContain("Exclusivos");
+    expect(html).toContain("Abrir o mapa");
+    expect(html).toContain("Ver rankings");
   });
 
   it("htmlPaginaFavoritos usa o estado vazio sem filtros nem Limpar", () => {
@@ -431,6 +429,10 @@ describe("CSS da página favoritos", () => {
       new URL("./pagina-favoritos.css", import.meta.url),
       "utf8",
     );
+    const moderno = readFileSync(
+      new URL("./destaques-favoritos-moderno.css", import.meta.url),
+      "utf8",
+    );
     expect(css).toContain(".fav-lista");
     expect(css).toContain(".fav-atalho--destaque");
     expect(css).toContain(".fav-vazio");
@@ -452,6 +454,10 @@ describe("CSS da página favoritos", () => {
     expect(fav).toContain(".fav-filtros-uf");
     expect(fav).toMatch(/\.fav-comparar-rapido\s*\{[^}]*min-height:\s*44px/);
     expect(fav).toMatch(/\.fav-filtro[,\s][^}]*min-height:\s*44px/);
+    expect(moderno).toContain(".df-fav-barra");
+    expect(moderno).toContain(".fav-vazio");
+    expect(moderno).toMatch(/@media \(prefers-reduced-motion:\s*reduce\)/);
+    expect(moderno).toMatch(/@media print[\s\S]*\.df-fav-barra/);
     expect(fav).toMatch(/@media \(max-width:\s*360px\)/);
     expect(fav).toMatch(/prefers-reduced-motion:\s*reduce/);
     expect(fav).toMatch(/@media print[\s\S]*\.fav-comparar-rapido/);
@@ -460,6 +466,7 @@ describe("CSS da página favoritos", () => {
 
   it("HTML enxuto: busca + Mais ações + atalho Comparar discreto", () => {
     const html = htmlPaginaFavoritos(amostraFavoritos());
+    expect(html).toContain('class="df-fav-barra"');
     expect(html).toContain("Mais ações");
     expect(html).toContain("data-df-mais-acoes");
     expect(html).toContain("data-fav-busca");

@@ -243,6 +243,10 @@ describe("página e CSS: integração das ações", () => {
       resolve(__dirname, "destaques-favoritos-ui.css"),
       "utf8",
     );
+    const moderno = readFileSync(
+      resolve(__dirname, "destaques-favoritos-moderno.css"),
+      "utf8",
+    );
     expect(css).toMatch(/\.dst-acao-rapida[\s\S]*min-height:\s*44px/);
     expect(css).toMatch(/\.dst-descoberta-btn[\s\S]*min-height:\s*44px/);
     expect(css).toMatch(/\.dst-me-surpreenda/);
@@ -254,5 +258,9 @@ describe("página e CSS: integração das ações", () => {
     expect(ui).toContain(".df-painel");
     expect(ui).toContain(".df-descoberta");
     expect(ui).toMatch(/@media print[\s\S]*\.df-mais-acoes/);
+    expect(moderno).toContain(".dst-cartao");
+    expect(moderno).toContain("tabular-nums");
+    expect(moderno).toMatch(/@media \(prefers-reduced-motion:\s*reduce\)/);
+    expect(moderno).toMatch(/@media print[\s\S]*\.dst-temas/);
   });
 });
