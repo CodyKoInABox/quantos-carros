@@ -133,17 +133,14 @@ export function montarOnboardingMapa(opcoes: OpcoesOnboardingMapa): boolean {
     }
     if (acao === "minha-cidade") {
       ev.preventDefault();
-      const codigo = alvo?.dataset?.mcCodigo;
-      if (codigo && /^\d{7}$/.test(codigo)) {
-        // Cidade já salva: foca no mapa (troca/limpar fica no controle da barra).
-        void import("./minha-cidade").then((mod) => {
-          mod.focarMinhaCidadeNoMapa(codigo);
-        });
-        return;
-      }
-      // Sem cidade: abre o painel no body (não depende do dialog de Filtros).
+      // Com ou sem cidade salva: abre o painel (trocar / limpar / localizar).
       void import("./minha-cidade").then((mod) => {
         if (!mod.abrirPainelMinhaCidade()) {
+          const codigo = alvo?.dataset?.mcCodigo;
+          if (codigo && /^\d{7}$/.test(codigo)) {
+            mod.focarMinhaCidadeNoMapa(codigo);
+            return;
+          }
           abrirMinhaCidade?.();
         }
       });

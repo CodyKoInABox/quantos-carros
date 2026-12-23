@@ -14,7 +14,9 @@
 .mc-area,
 .mc-badge,
 .mc-ref-chip,
-.mc-onboarding-acao {
+.mc-onboarding-acao,
+.mc-painel,
+#mc-painel-host {
   --mc-raio: var(--ds-controle-raio, var(--raio-md, 10px));
   --mc-raio-pill: 999px;
   --mc-borda: color-mix(in oklab, var(--cor-borda) 82%, transparent);
@@ -37,7 +39,9 @@
 :root[data-tema="escuro"] .mc-area,
 :root[data-tema="escuro"] .mc-badge,
 :root[data-tema="escuro"] .mc-ref-chip,
-:root[data-tema="escuro"] .mc-onboarding-acao {
+:root[data-tema="escuro"] .mc-onboarding-acao,
+:root[data-tema="escuro"] .mc-painel,
+:root[data-tema="escuro"] #mc-painel-host {
   --mc-bg: color-mix(in oklab, var(--cor-superficie) 88%, transparent);
   --mc-acento-suave: color-mix(in oklab, var(--cor-acento) 18%, transparent);
   --mc-sombra: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.45);
@@ -175,10 +179,13 @@
   gap: 0.55rem;
   position: fixed;
   inset: unset;
-  top: max(0.75rem, env(safe-area-inset-top, 0px));
+  top: max(4.25rem, env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
+  border: 1px solid var(--mc-borda);
+  background: var(--cor-painel, var(--cor-superficie));
+  box-shadow: var(--mc-sombra);
 }
 
 .mc-painel-cabecalho {
@@ -530,7 +537,10 @@ body:not(.em-pagina) .mc-onboarding-nome {
 
   .mc-painel:popover-open {
     top: auto;
-    bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    bottom: calc(
+      var(--altura-nav-mobile, 3.5rem) + env(safe-area-inset-bottom, 0px) +
+        0.55rem
+    );
     width: min(17.5rem, calc(100vw - 0.85rem));
     padding: 0.55rem 0.6rem 0.6rem;
   }
