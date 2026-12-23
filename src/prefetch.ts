@@ -1,6 +1,7 @@
 /**
  * Prefetch sob demanda de chunks de página e índices JSON leves.
- * Disparado por hover/foco/toque nos links do nav e no botão da busca global.
+ * Disparado por hover/foco/toque nos links do nav e no botão da busca global,
+ * e por aquecimento ocioso (`requestIdleCallback`) após o mapa ficar pronto.
  * Único import estático de valor: `cache-dados` (leve; Save-Data / 2G).
  */
 
@@ -12,9 +13,13 @@ export { devePrefetch, lerConexao };
 export type ChavePrefetch =
   | "brasil"
   | "ranking"
+  | "ranking-municipios"
+  | "ranking-estados"
   | "exclusivos"
   | "comparar"
   | "pesquisa"
+  | "favoritos"
+  | "destaques"
   | "sobre"
   | "busca-global";
 
@@ -27,6 +32,19 @@ export interface AquecedoresDados {
   /** public/data/dim/nacional.json */
   nacionalDim?: () => Promise<unknown>;
 }
+
+/**
+ * Ordem do aquecimento ocioso após o mapa: rotas do nav mais usadas primeiro.
+ * Uma chave por idle para não competir com a pintura inicial.
+ */
+export const CHAVES_PREFETCH_OCIOSO: readonly ChavePrefetch[] = [
+  "pesquisa",
+  "ranking",
+  "brasil",
+  "exclusivos",
+  "favoritos",
+  "busca-global",
+];
 
 const prefetched = new Set<ChavePrefetch>();
 
@@ -49,10 +67,16 @@ export function chavePrefetchDeHref(href: string): ChavePrefetch | null {
   const hash = hashIdx >= 0 ? href.slice(hashIdx) : href;
   const path = hash.split("?")[0]!.toLowerCase();
   if (/^#\/brasil\/?$/.test(path)) return "brasil";
+  if (/^#\/ranking\/municipios\/?$/.test(path)) return "ranking-municipios";
+  if (/^#\/rankings\/municipios\/?$/.test(path)) return "ranking-municipios";
+  if (/^#\/ranking\/estados\/?$/.test(path)) return "ranking-estados";
+  if (/^#\/rankings\/estados\/?$/.test(path)) return "ranking-estados";
   if (/^#\/rankings?\/?$/.test(path)) return "ranking";
   if (/^#\/exclusivos\/?$/.test(path)) return "exclusivos";
   if (/^#\/comparar\/?$/.test(path)) return "comparar";
   if (/^#\/pesquisa\/?$/.test(path)) return "pesquisa";
+  if (/^#\/favoritos\/?$/.test(path)) return "favoritos";
+  if (/^#\/destaques\/?$/.test(path)) return "destaques";
   if (/^#\/sobre\/?$/.test(path)) return "sobre";
   return null;
 }
@@ -65,9 +89,13 @@ export function loadersPadrao(): Record<ChavePrefetch, PrefetchLoader> {
   return {
     brasil: () => import("./pagina-brasil"),
     ranking: () => import("./pagina-ranking"),
+    "ranking-municipios": () => import("./pagina-ranking-municipios"),
+    "ranking-estados": () => import("./pagina-ranking-estados"),
     exclusivos: () => import("./pagina-exclusivos"),
     comparar: () => import("./pagina-comparar"),
     pesquisa: () => import("./pagina-pesquisa"),
+    favoritos: () => import("./pagina-favoritos"),
+    destaques: () => import("./pagina-destaques"),
     sobre: () => import("./pagina-sobre"),
     "busca-global": () => import("./busca-global"),
   };
@@ -81,9 +109,12 @@ function aquecerDados(
   const jobs: Promise<unknown>[] = [];
   if (
     (chave === "ranking" ||
+      chave === "ranking-municipios" ||
+      chave === "ranking-estados" ||
       chave === "exclusivos" ||
       chave === "pesquisa" ||
-      chave === "busca-global") &&
+      chave === "busca-global" ||
+      chave === "destaques") &&
     aquecedores.indiceMm
   ) {
     jobs.push(aquecedores.indiceMm().catch(() => undefined));
@@ -191,16 +222,79 @@ export function agendarAquecimentoOcioso(
   };
 }
 
+export interface OpcoesPrefetchOcioso
+  extends OpcoesPrefetch, OpcoesAquecimentoOcioso {
+  /** Ordem das chaves; padrão: {@link CHAVES_PREFETCH_OCIOSO}. */
+  chaves?: readonly ChavePrefetch[];
+  /**
+   * Intervalo entre chaves no fallback sem `requestIdleCallback` (ms).
+   * Padrão 120 — evita rajada de downloads no setTimeout.
+   */
+  intervaloEntreChavesMs?: number;
+}
+
+/**
+ * Pré-carrega rotas do nav uma a uma em idle, após o mapa ficar pronto.
+ * Respeita Save-Data / 2G; deduplica com {@link prefetchChave}.
+ */
+export function agendarPrefetchOcioso(
+  opcoes: OpcoesPrefetchOcioso = {},
+): CancelarAquecimentoOcioso | null {
+  const conexao = opcoes.conexao === undefined ? lerConexao() : opcoes.conexao;
+  if (!devePrefetch(conexao)) return null;
+
+  const chaves = [...(opcoes.chaves ?? CHAVES_PREFETCH_OCIOSO)];
+  if (chaves.length === 0) return null;
+
+  const intervalo = opcoes.intervaloEntreChavesMs ?? 120;
+  let indice = 0;
+  let cancelado = false;
+  let cancelAtual: CancelarAquecimentoOcioso | null = null;
+
+  const rodarProximo = (): void => {
+    if (cancelado || indice >= chaves.length) return;
+    prefetchChave(chaves[indice++]!, {
+      conexao,
+      loaders: opcoes.loaders,
+      aquecedores: opcoes.aquecedores,
+    });
+    if (cancelado || indice >= chaves.length) return;
+    cancelAtual = agendarAquecimentoOcioso(rodarProximo, {
+      conexao,
+      timeoutMs: opcoes.timeoutMs ?? 4000,
+      atrasoFallbackMs: opcoes.atrasoFallbackMs ?? intervalo,
+      agendar: opcoes.agendar,
+    });
+  };
+
+  cancelAtual = agendarAquecimentoOcioso(rodarProximo, {
+    conexao,
+    timeoutMs: opcoes.timeoutMs ?? 4000,
+    atrasoFallbackMs: opcoes.atrasoFallbackMs ?? intervalo,
+    agendar: opcoes.agendar,
+  });
+  if (!cancelAtual) return null;
+
+  return () => {
+    cancelado = true;
+    cancelAtual?.();
+  };
+}
+
 export interface OpcoesLigarPrefetch {
   /** Lê a conexão a cada disparo (padrão: navigator.connection). */
   lerConexaoAtual?: () => InfoConexao | null;
   loaders?: Partial<Record<ChavePrefetch, PrefetchLoader>>;
   aquecedores?: AquecedoresDados;
-  /** Seletor dos links do nav (padrão: topo + barra inferior mobile). */
+  /** Seletor dos links do nav (padrão: topo + barra inferior + atalhos do mapa/rodapé). */
   seletorLinks?: string;
   /** Seletor do botão Ctrl+K (padrão: cabeçalho + item Buscar da barra). */
   seletorBusca?: string;
 }
+
+/** Seletores padrão: nav + “Ver ranking” + links hash do rodapé (Destaques / Sobre). */
+export const SELETOR_LINKS_PREFETCH =
+  ".nav-topo a[href], .nav-mobile-inferior a[href], #ver-ranking, #rodape a[href*='#/']";
 
 /**
  * Liga pointerenter / focusin / touchstart (passivo) nos alvos de navegação.
@@ -211,8 +305,7 @@ export function ligarPrefetchNavegacao(
   raiz: ParentNode = document,
   opcoes: OpcoesLigarPrefetch = {},
 ): () => void {
-  const seletorLinks =
-    opcoes.seletorLinks ?? ".nav-topo a[href], .nav-mobile-inferior a[href]";
+  const seletorLinks = opcoes.seletorLinks ?? SELETOR_LINKS_PREFETCH;
   const seletorBusca =
     opcoes.seletorBusca ??
     "#busca-global-botao, .nav-mobile-inferior [data-busca-global]";
