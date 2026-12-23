@@ -5,7 +5,7 @@
  */
 
 import { normalizar } from "./busca";
-import { botaoLimparFiltroRanking } from "./comparar-ranking-ux";
+import { botaoLimparFiltrosRanking } from "./filtros-ranking-moderno";
 import { esc } from "./html";
 import { REGIOES, regiaoDaUf, regiaoPorSlug } from "./regiao-estado-base";
 
@@ -208,7 +208,7 @@ export function htmlVazioFiltroRanking(
   dataAttr: string,
   mensagem = "Nenhum resultado corresponde a estes filtros.",
 ): string {
-  const limpar = botaoLimparFiltroRanking(dataAttr, "Limpar filtros");
+  const limpar = botaoLimparFiltrosRanking(dataAttr, "Limpar filtros");
   if (!limpar) return "";
   return `<p class="rm-vazio rf-vazio">${esc(mensagem)} ${limpar}</p>`;
 }
@@ -229,7 +229,7 @@ export function htmlContagemFiltroRanking(opcoes: {
       : "";
   const limpar =
     opcoes.mostrarLimpar && opcoes.dataAttrLimpar
-      ? " " + botaoLimparFiltroRanking(opcoes.dataAttrLimpar, "Limpar filtros")
+      ? " " + botaoLimparFiltrosRanking(opcoes.dataAttrLimpar, "Limpar filtros")
       : "";
   return (
     `<p class="rm-mostrando rf-mostrando" aria-live="polite">` +

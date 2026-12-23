@@ -208,6 +208,7 @@ describe("HTML dos chips, busca e vazio", () => {
     const html = htmlVazioFiltroRanking("data-re-limpar");
     expect(html).toContain("rf-vazio");
     expect(html).toContain("Limpar filtros");
+    expect(html).toContain("frm-limpar-filtros");
     expect(html).toContain("data-re-limpar");
     expect(htmlVazioFiltroRanking("onclick")).toBe("");
   });
@@ -222,6 +223,7 @@ describe("HTML dos chips, busca e vazio", () => {
     expect(html).toContain("Mostrando 1 de 11 municípios");
     expect(html).toContain("posição mantida no ranking completo");
     expect(html).toContain("Limpar filtros");
+    expect(html).toContain("frm-limpar-filtros");
     expect(html).toContain("data-rm-limpar");
   });
 });
