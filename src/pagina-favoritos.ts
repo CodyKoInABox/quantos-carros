@@ -7,6 +7,7 @@ import "./destaques-favoritos-ui.css";
 import "./pagina-favoritos.css";
 import "./destaques-favoritos-moderno.css";
 import "./favoritos-moderno.css";
+import "./favoritos-ux-moderno.css";
 import { hashComparar, MAX_CIDADES } from "./comparar";
 import {
   hashCompararEstados,
@@ -28,9 +29,11 @@ import {
   consultaFavoritosAtiva,
   copiarListaFavoritos,
   htmlBuscaFavoritosVazia,
+  htmlLimparFiltrosFavoritosSeAtivo,
   normalizarOrdemFavoritos,
   OPCOES_ORDEM_FAVORITOS,
   processarFavoritosVisiveis,
+  temFiltrosFavoritosAtivos,
   type OrdemFavoritos,
 } from "./favoritos-filtros";
 import { esc } from "./html";
@@ -723,10 +726,21 @@ export function htmlPaginaFavoritos(
   );
   const visiveis = processarFavoritosVisiveis(porCategoria, busca, ordem);
   const buscando = consultaFavoritosAtiva(busca) !== "";
-  const filtroAtivo = filtroTipo !== "todos" || filtroUf != null;
+  const estadoFiltros = {
+    busca,
+    ordem,
+    filtroTipo,
+    filtroUf,
+  };
+  const filtrosAtivos = temFiltrosFavoritosAtivos(estadoFiltros);
+  const limparFiltrosHtml = htmlLimparFiltrosFavoritosSeAtivo(estadoFiltros);
   const listaHtml =
     porCategoria.length === 0
-      ? `<p class="fav-filtro-vazio" role="status">Nenhum item nesta categoria. Escolha outro filtro.</p>`
+      ? `<p class="fav-filtro-vazio" role="status">Nenhum item nesta categoria.` +
+        (limparFiltrosHtml
+          ? ` ${limparFiltrosHtml}`
+          : " Escolha outro filtro.") +
+        `</p>`
       : buscando && visiveis.length === 0
         ? htmlBuscaFavoritosVazia()
         : `<ul class="fav-lista" aria-label="Lista de favoritos">` +
@@ -734,7 +748,7 @@ export function htmlPaginaFavoritos(
           `</ul>`;
 
   const resumo =
-    buscando || filtroAtivo
+    buscando || filtrosAtivos
       ? `${visiveis.length} de ${lista.length}`
       : `${lista.length} ${lista.length === 1 ? "favorito" : "favoritos"}`;
 
@@ -751,6 +765,7 @@ export function htmlPaginaFavoritos(
     htmlAtalhosInteligentes(lista) +
     `<div class="fav-barra-acoes">` +
     `<p class="fav-resumo" aria-live="polite">${esc(resumo)}</p>` +
+    (porCategoria.length === 0 ? "" : limparFiltrosHtml) +
     htmlCompararRapidoFavoritos(lista) +
     `</div>` +
     listaHtml
@@ -799,7 +814,7 @@ function pintar(
     : null;
   const selInicio = campoAntes?.selectionStart ?? null;
   const selFim = campoAntes?.selectionEnd ?? null;
-  container.classList?.add("df-ui", "fav-moderno");
+  container.classList?.add("df-ui", "fav-moderno", "fav-ux");
   container.innerHTML = htmlPaginaFavoritos(
     lista,
     filtroEfetivo,
@@ -856,6 +871,21 @@ function ligarInteracoes(
       filtroUfAtual = raw ? raw.toUpperCase() : null;
       cancelarConfirmacaoLimpar(container);
       pintar(container, armazem, "todos");
+      return;
+    }
+
+    const limparFiltrosBtn = alvo.closest<HTMLElement>(
+      "[data-fav-limpar-filtros]",
+    );
+    if (limparFiltrosBtn) {
+      buscaAtual = "";
+      ordemAtual = "recentes";
+      filtroUfAtual = null;
+      cancelarConfirmacaoLimpar(container);
+      pintar(container, armazem, "todos");
+      container
+        .querySelector<HTMLInputElement>("[data-fav-busca]")
+        ?.focus({ preventScroll: true });
       return;
     }
 
@@ -962,7 +992,7 @@ export function renderizarFavoritos(
   filtroUfAtual = null;
   buscaAtual = "";
   ordemAtual = "recentes";
-  container.classList?.add("df-ui", "fav-moderno");
+  container.classList?.add("df-ui", "fav-moderno", "fav-ux");
   pintar(container, armazem, filtroAtual);
   desligarAtual = ligarInteracoes(container, armazem);
 }

@@ -456,6 +456,15 @@ describe("CSS da página favoritos", () => {
       new URL("./favoritos-moderno.css", import.meta.url),
       "utf8",
     );
+    const favUx = readFileSync(
+      new URL("./favoritos-ux-moderno.css", import.meta.url),
+      "utf8",
+    );
+    const paginaTs = readFileSync(
+      new URL("./pagina-favoritos.ts", import.meta.url),
+      "utf8",
+    );
+    expect(paginaTs).toContain('import "./favoritos-ux-moderno.css"');
     expect(css).toContain(".fav-lista");
     expect(css).toContain(".fav-atalho--destaque");
     expect(css).toContain(".fav-vazio");
@@ -490,6 +499,12 @@ describe("CSS da página favoritos", () => {
     expect(favModerno).toMatch(/@media \(max-width:\s*360px\)/);
     expect(favModerno).toMatch(/@media \(min-width:\s*1280px\)/);
     expect(favModerno).toMatch(/@media print[\s\S]*\.fav-remover/);
+    expect(favUx).toContain(".fav-limpar-filtros");
+    expect(favUx).toContain("font-variant-numeric: tabular-nums");
+    expect(favUx).toContain(":focus-visible");
+    expect(favUx).toContain('data-tema="escuro"');
+    expect(favUx).toMatch(/@media \(max-width:\s*360px\)/);
+    expect(favUx).toMatch(/@media print[\s\S]*\.fav-limpar-filtros/);
   });
 
   it("HTML enxuto: busca + Mais ações + atalho Comparar discreto", () => {
@@ -503,5 +518,20 @@ describe("CSS da página favoritos", () => {
     expect(html).toContain("data-fav-limpar");
     expect(html).toContain("Comparar 3 primeiras");
     expect(html).toContain("data-fav-comparar-rapido");
+    expect(html).not.toContain("data-fav-limpar-filtros");
+  });
+
+  it("pill Limpar filtros só com filtro ativo (tipo/busca/ordem)", () => {
+    const lista = amostraFavoritos();
+    expect(htmlPaginaFavoritos(lista, "municipio")).toContain(
+      "data-fav-limpar-filtros",
+    );
+    expect(htmlPaginaFavoritos(lista, "todos", { busca: "fiat" })).toContain(
+      "data-fav-limpar-filtros",
+    );
+    expect(htmlPaginaFavoritos(lista, "todos", { ordem: "nome" })).toContain(
+      "data-fav-limpar-filtros",
+    );
+    expect(htmlPaginaFavoritos([])).not.toContain("data-fav-limpar-filtros");
   });
 });
