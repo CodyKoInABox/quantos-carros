@@ -4,6 +4,8 @@
  * (6 meses / 12 meses / todo o período) com resumo de variação.
  */
 
+import "./graficos-ui.css";
+
 import { formatarInteiro, formatarMes, formatarVariacaoPct } from "./format";
 import { esc } from "./html";
 import {
@@ -13,6 +15,9 @@ import {
   type ValorSerie,
   type Variacao,
 } from "./historico";
+
+/** Contador para ids únicos de `<linearGradient>` (documento HTML). */
+let seqGradienteArea = 0;
 
 /** Recorte temporal do gráfico mensal/anual exibido. */
 export type JanelaTemporal = "6m" | "12m" | "tudo";
@@ -267,6 +272,8 @@ export function variacaoAcumulada(
 
 /**
  * Clampa a posição do tooltip nos 4 lados do container (útil em telas ~360px).
+ * Com `viewport`, também evita estourar a largura da tela quando o gráfico
+ * não ocupa 100% do viewport (padding da página, etc.).
  */
 export function clampPosicao(
   left: number,
@@ -276,13 +283,116 @@ export function clampPosicao(
   containerW: number,
   containerH: number,
   margem = 4,
+  viewport?: { containerLeft: number; viewportW: number },
 ): { left: number; top: number } {
+  let l = left;
+  if (viewport && Number.isFinite(viewport.viewportW)) {
+    const { containerLeft, viewportW } = viewport;
+    const minL = margem - containerLeft;
+    const maxLViewport = viewportW - tipW - margem - containerLeft;
+    l = Math.min(Math.max(minL, l), Math.max(minL, maxLViewport));
+  }
   const maxL = Math.max(margem, containerW - tipW - margem);
   const maxT = Math.max(margem, containerH - tipH - margem);
   return {
-    left: Math.min(Math.max(margem, left), maxL),
+    left: Math.min(Math.max(margem, l), maxL),
     top: Math.min(Math.max(margem, top), maxT),
   };
+}
+
+/**
+ * Injeta `<linearGradient>` suave sob a curva e afina rótulos do eixo X
+ * que se encavalariam (ex.: 360px). Idempotente por SVG.
+ */
+export function aprimorarSvgEvolucao(svg: SVGElement): void {
+  const doc = svg.ownerDocument;
+  if (!doc?.createElementNS) return;
+
+  garantirGradienteArea(svg, doc);
+  afinarRotulosEixoX(svg);
+  svg.setAttribute("data-ev-polido", "1");
+}
+
+/** Garante um gradiente vertical único neste SVG e aplica em `.ev-area`. */
+export function garantirGradienteArea(
+  svg: SVGElement,
+  doc: Document = svg.ownerDocument!,
+): string {
+  const NS = "http://www.w3.org/2000/svg";
+  let id = svg.getAttribute("data-ev-grad-id");
+  if (!id) {
+    seqGradienteArea += 1;
+    id = `ev-area-g${seqGradienteArea}`;
+    svg.setAttribute("data-ev-grad-id", id);
+  }
+
+  let defs = svg.querySelector(":scope > defs.ev-defs");
+  if (!defs) {
+    defs = doc.createElementNS(NS, "defs");
+    defs.classList.add("ev-defs");
+    svg.insertBefore(defs, svg.firstChild);
+  }
+
+  const idSel =
+    typeof CSS !== "undefined" && typeof CSS.escape === "function"
+      ? CSS.escape(id)
+      : id.replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!defs.querySelector(`#${idSel}`)) {
+    const grad = doc.createElementNS(NS, "linearGradient");
+    grad.setAttribute("id", id);
+    grad.setAttribute("x1", "0");
+    grad.setAttribute("y1", "0");
+    grad.setAttribute("x2", "0");
+    grad.setAttribute("y2", "1");
+    const s0 = doc.createElementNS(NS, "stop");
+    s0.setAttribute("offset", "0%");
+    s0.setAttribute("style", "stop-color:var(--cor-acento);stop-opacity:0.28");
+    const s1 = doc.createElementNS(NS, "stop");
+    s1.setAttribute("offset", "100%");
+    s1.setAttribute("style", "stop-color:var(--cor-acento);stop-opacity:0.03");
+    grad.append(s0, s1);
+    defs.appendChild(grad);
+  }
+
+  svg.querySelectorAll(".ev-area").forEach((p) => {
+    p.setAttribute("fill", `url(#${id})`);
+  });
+  return id;
+}
+
+/**
+ * Oculta rótulos intermediários do eixo X que se sobrepõem, mantendo
+ * sempre o primeiro e o último. No-op se `getBBox` não estiver disponível.
+ */
+export function afinarRotulosEixoX(svg: SVGElement, gapMin = 6): void {
+  const todos = [...svg.querySelectorAll<SVGTextElement>(".ev-rotulo-x")];
+  if (todos.length <= 2) return;
+  // Reexibe todos antes de recalcular (redesenho / resize).
+  for (const el of todos) el.removeAttribute("visibility");
+
+  let boxes: { el: SVGTextElement; x: number; w: number }[];
+  try {
+    boxes = todos.map((el) => {
+      const b = el.getBBox();
+      return { el, x: b.x, w: b.width };
+    });
+  } catch {
+    return;
+  }
+  if (boxes.some((b) => !Number.isFinite(b.x) || !Number.isFinite(b.w))) return;
+
+  const ultimo = boxes[boxes.length - 1]!;
+  let prev = boxes[0]!;
+  for (let i = 1; i < boxes.length - 1; i++) {
+    const cur = boxes[i]!;
+    const colideAnterior = cur.x < prev.x + prev.w + gapMin;
+    const colideUltimo = cur.x + cur.w + gapMin > ultimo.x;
+    if (colideAnterior || colideUltimo) {
+      cur.el.setAttribute("visibility", "hidden");
+    } else {
+      prev = cur;
+    }
+  }
 }
 
 export interface LinhaSerieTooltip {
@@ -476,6 +586,14 @@ function garantirBarraJanela(area: HTMLElement): HTMLElement {
  * do `.ev-svg` preserva o scroll vertical da página.
  * Com `janelaTemporal`, injeta pílulas 6m/12m/Tudo e o resumo do período.
  */
+function polirSvgNaArea(area: HTMLElement): void {
+  const svg = area.querySelector<SVGElement>(
+    "svg.ev-svg, svg.cmp-svg, svg.br-svg, svg.lug-svg, :scope > svg",
+  );
+  if (!svg) return;
+  aprimorarSvgEvolucao(svg);
+}
+
 export function ligarInteracaoGrafico(
   area: HTMLElement,
   opcoes: OpcoesInteracaoGrafico,
@@ -538,6 +656,11 @@ export function ligarInteracaoGrafico(
       const pr = ponto.getBoundingClientRect();
       preferY = pr.top - ar.top - tipH - 10;
     }
+    const viewportW =
+      typeof globalThis !== "undefined" &&
+      typeof (globalThis as { innerWidth?: number }).innerWidth === "number"
+        ? (globalThis as { innerWidth: number }).innerWidth
+        : ar.width;
     const pos = clampPosicao(
       cx - tipW / 2,
       preferY,
@@ -545,6 +668,8 @@ export function ligarInteracaoGrafico(
       tipH,
       ar.width || area.clientWidth,
       ar.height || area.clientHeight,
+      4,
+      { containerLeft: ar.left, viewportW },
     );
     opcoes.dica.style.left = `${pos.left}px`;
     opcoes.dica.style.top = `${pos.top}px`;
@@ -578,6 +703,7 @@ export function ligarInteracaoGrafico(
     const mudou = normalizada !== janela;
     janela = normalizada;
     pintarJanela();
+    polirSvgNaArea(area);
     if (mudou) {
       esconder();
       cfgJanela.aoMudar(janela);
@@ -596,6 +722,19 @@ export function ligarInteracaoGrafico(
   const onLeave = (ev: Event) => {
     const pe = ev as PointerEvent;
     if (pe.pointerType && pe.pointerType !== "mouse") return;
+    esconder();
+  };
+
+  /**
+   * Em mobile o tooltip permanece após o toque; um toque fora da área
+   * (ou Escape / foco) fecha. Ignora mouse — já coberto por pointerleave.
+   */
+  const onPointerFora = (ev: Event) => {
+    if (ativo < 0) return;
+    const pe = ev as PointerEvent;
+    if (pe.pointerType === "mouse") return;
+    const alvo = ev.target as Node | null;
+    if (alvo && area.contains(alvo)) return;
     esconder();
   };
 
@@ -677,10 +816,20 @@ export function ligarInteracaoGrafico(
   area.addEventListener("focusin", onFocusIn);
   area.addEventListener("focusout", onFocusOut);
   area.addEventListener("keydown", onKey);
+  const raizDoc =
+    area.ownerDocument ?? (typeof document !== "undefined" ? document : null);
+  raizDoc?.addEventListener?.("pointerdown", onPointerFora, true);
   if (cfgJanela) {
     area.addEventListener("click", onClickJanela);
     area.addEventListener("keydown", onKeyJanela);
     pintarJanela();
+  }
+
+  polirSvgNaArea(area);
+  let observador: MutationObserver | null = null;
+  if (typeof MutationObserver !== "undefined") {
+    observador = new MutationObserver(() => polirSvgNaArea(area));
+    observador.observe(area, { childList: true, subtree: false });
   }
 
   return {
@@ -688,12 +837,15 @@ export function ligarInteracaoGrafico(
     mostrar,
     esconder,
     limpar: () => {
+      observador?.disconnect();
+      observador = null;
       area.removeEventListener("pointermove", onPointer);
       area.removeEventListener("pointerdown", onPointer);
       area.removeEventListener("pointerleave", onLeave);
       area.removeEventListener("focusin", onFocusIn);
       area.removeEventListener("focusout", onFocusOut);
       area.removeEventListener("keydown", onKey);
+      raizDoc?.removeEventListener?.("pointerdown", onPointerFora, true);
       if (cfgJanela) {
         area.removeEventListener("click", onClickJanela);
         area.removeEventListener("keydown", onKeyJanela);

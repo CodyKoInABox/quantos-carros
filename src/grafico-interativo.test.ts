@@ -3,11 +3,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
+  afinarRotulosEixoX,
+  aprimorarSvgEvolucao,
   clampPosicao,
   classeVariacao,
   fatiarPorJanela,
   formatarVariacaoAbs,
   formatarVariacaoCompleta,
+  garantirGradienteArea,
   htmlControlesJanela,
   htmlResumoVariacaoPeriodo,
   htmlTooltipEvolucao,
@@ -25,6 +28,8 @@ import {
 import { variacao } from "./historico";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+const cssGraficos = () =>
+  readFileSync(join(raiz, "src/graficos-ui.css"), "utf8");
 
 describe("formatarVariacaoAbs / completa", () => {
   it("formata absoluto com sinal tipográfico", () => {
@@ -111,6 +116,18 @@ describe("clampPosicao", () => {
     expect(pos.top).toBe(4);
     expect(Number.isFinite(pos.left)).toBe(true);
     expect(Number.isFinite(pos.top)).toBe(true);
+  });
+
+  it("respeita a largura da viewport além do container", () => {
+    // Container começa em x=40; tooltip centrado estouraria a direita da tela.
+    const pos = clampPosicao(200, 10, 160, 40, 320, 120, 4, {
+      containerLeft: 40,
+      viewportW: 360,
+    });
+    // 40 + left + 160 ≤ 360 − 4 → left ≤ 156; também ≤ 320 − 160 − 4 = 156.
+    expect(pos.left).toBeLessThanOrEqual(156);
+    expect(pos.left).toBeGreaterThanOrEqual(4);
+    expect(pos.top).toBe(10);
   });
 });
 
@@ -686,24 +703,147 @@ describe("ligarInteracaoGrafico — janela temporal (clique/teclado)", () => {
   });
 });
 
-describe("CSS do tooltip / guia / janela", () => {
-  const css = () => readFileSync(join(raiz, "src/style.css"), "utf8");
+describe("aprimorarSvgEvolucao / gradiente / rótulos", () => {
+  function elNs(tag: string) {
+    const attrs = new Map<string, string>();
+    const children: unknown[] = [];
+    return {
+      tag,
+      classList: { add: vi.fn() },
+      children,
+      setAttribute(k: string, v: string) {
+        attrs.set(k, v);
+      },
+      getAttribute(k: string) {
+        return attrs.get(k) ?? null;
+      },
+      removeAttribute(k: string) {
+        attrs.delete(k);
+      },
+      append(...nodes: unknown[]) {
+        children.push(...nodes);
+      },
+      appendChild(n: unknown) {
+        children.push(n);
+        return n;
+      },
+      querySelector(sel: string) {
+        const m = /^#(.+)$/.exec(sel);
+        if (!m) return null;
+        return (
+          children.find(
+            (c) =>
+              (
+                c as { getAttribute?: (a: string) => string | null }
+              ).getAttribute?.("id") === m[1],
+          ) ?? null
+        );
+      },
+    };
+  }
 
+  function svgComAreasERotulos(rotulos: { x: number; w: number }[]) {
+    const areas = [elNs("path"), elNs("path")];
+    areas.forEach((a) => a.classList.add("ev-area"));
+    const textos = rotulos.map((r) => {
+      const t = elNs("text") as ReturnType<typeof elNs> & {
+        getBBox: () => { x: number; width: number };
+      };
+      t.classList.add("ev-rotulo-x");
+      t.getBBox = () => ({ x: r.x, width: r.w });
+      return t;
+    });
+    let defs: ReturnType<typeof elNs> | null = null;
+    const svgAttrs = new Map<string, string>();
+    const svg = {
+      ownerDocument: {
+        createElementNS(_ns: string, tag: string) {
+          return elNs(tag);
+        },
+      },
+      firstChild: null as unknown,
+      getAttribute(k: string) {
+        return svgAttrs.get(k) ?? null;
+      },
+      setAttribute(k: string, v: string) {
+        svgAttrs.set(k, v);
+      },
+      insertBefore(node: unknown) {
+        defs = node as ReturnType<typeof elNs>;
+        return node;
+      },
+      querySelector(sel: string) {
+        if (sel === ":scope > defs.ev-defs" || sel === "defs.ev-defs") {
+          return defs;
+        }
+        return null;
+      },
+      querySelectorAll(sel: string) {
+        if (sel === ".ev-area") return areas;
+        if (sel === ".ev-rotulo-x") return textos;
+        return [];
+      },
+    };
+    return { svg: svg as unknown as SVGElement, areas, textos, svgAttrs };
+  }
+
+  it("injeta gradiente idempotente e aplica fill nas áreas", () => {
+    const { svg, areas, svgAttrs } = svgComAreasERotulos([
+      { x: 0, w: 20 },
+      { x: 40, w: 20 },
+      { x: 80, w: 20 },
+    ]);
+    const id1 = garantirGradienteArea(svg);
+    expect(id1).toMatch(/^ev-area-g/);
+    expect(svgAttrs.get("data-ev-grad-id")).toBe(id1);
+    for (const a of areas) {
+      expect(a.getAttribute("fill")).toBe(`url(#${id1})`);
+    }
+    const id2 = garantirGradienteArea(svg);
+    expect(id2).toBe(id1);
+    aprimorarSvgEvolucao(svg);
+    expect(svgAttrs.get("data-ev-polido")).toBe("1");
+  });
+
+  it("oculta rótulos intermediários que se encavalam", () => {
+    const { svg, textos } = svgComAreasERotulos([
+      { x: 0, w: 30 },
+      { x: 20, w: 30 },
+      { x: 100, w: 30 },
+    ]);
+    afinarRotulosEixoX(svg, 6);
+    expect(textos[0]!.getAttribute("visibility")).toBeNull();
+    expect(textos[1]!.getAttribute("visibility")).toBe("hidden");
+    expect(textos[2]!.getAttribute("visibility")).toBeNull();
+  });
+
+  it("no-op de aprimorar quando não há Document.createElementNS", () => {
+    const svg = {
+      ownerDocument: null,
+      setAttribute: vi.fn(),
+    };
+    aprimorarSvgEvolucao(svg as unknown as SVGElement);
+    expect(svg.setAttribute).not.toHaveBeenCalled();
+  });
+});
+
+describe("CSS dedicado dos gráficos (graficos-ui.css)", () => {
   it("oculta tooltip, guia e pílulas na impressão", () => {
-    const bloco = css().split("@media print")[1] ?? "";
+    const bloco = cssGraficos().split("@media print")[1] ?? "";
     expect(bloco).toContain(".ev-dica");
     expect(bloco).toContain(".ev-guia");
     expect(bloco).toContain(".ev-janela-pilulas");
   });
 
   it("mantém touch-action pan-y e respeita reduced-motion no gráfico", () => {
-    const texto = css();
-    expect(texto).toMatch(/\.ev-svg\s*\{[^}]*touch-action:\s*pan-y/s);
-    expect(texto).toMatch(/prefers-reduced-motion:\s*reduce[\s\S]*\.ev-dica/);
+    const texto = cssGraficos();
+    expect(texto).toMatch(/touch-action:\s*pan-y/);
+    expect(texto).toMatch(/prefers-reduced-motion:\s*reduce/);
+    expect(texto).toMatch(/font-variant-numeric:\s*tabular-nums/);
   });
 
   it("pílulas de janela têm alvo ≥44px no mobile e usam tokens AA", () => {
-    const texto = css();
+    const texto = cssGraficos();
     expect(texto).toMatch(/\.ev-janela-pilula\s*\{[^}]*min-height:\s*40px/s);
     expect(texto).toMatch(
       /@media \(max-width: 600px\)\s*\{[^}]*\.ev-janela-pilula\s*\{[^}]*min-height:\s*44px/s,
@@ -711,5 +851,12 @@ describe("CSS do tooltip / guia / janela", () => {
     expect(texto).toMatch(
       /\.ev-janela-pilula\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--cor-link\)/s,
     );
+  });
+
+  it("destaca o ponto ativo com anel e suaviza a grade", () => {
+    const texto = cssGraficos();
+    expect(texto).toMatch(/\.ev-ponto\.ativo/);
+    expect(texto).toMatch(/paint-order:\s*stroke fill/);
+    expect(texto).toMatch(/\.ev-grade\s*\{[^}]*stroke-opacity/s);
   });
 });
