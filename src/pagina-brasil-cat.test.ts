@@ -168,7 +168,7 @@ describe("KPIs e top UFs por categoria", () => {
     expect(top[0]!.qtd).toBe(250);
   });
 
-  it("html dos KPIs usa tabular-nums e seletor tem tablist/aria-pressed", () => {
+  it("html dos KPIs usa tabular-nums e seletor tem pills + select SENATRAN", () => {
     const k = calcularKpisCatBrasil(dados, "CAMINHAO", tipos);
     const kpis = htmlKpisCatBrasil(k);
     expect(kpis).toContain("data-br-kpis");
@@ -177,12 +177,14 @@ describe("KPIs e top UFs por categoria", () => {
 
     const sel = htmlSeletorCatBrasil(dados.frota.colunas, tipos, "CAMINHAO");
     expect(sel).toContain('role="tablist"');
-    expect(sel).toContain('aria-label="Categoria de veículo"');
-    expect(sel).toContain('data-br-cat="CAMINHAO"');
-    expect(sel).toMatch(
-      /data-br-cat="CAMINHAO"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-br-cat="CAMINHAO"/,
-    );
-    expect(sel).toContain('aria-pressed="false"');
+    expect(sel).toContain('aria-label="Categorias em destaque"');
+    expect(sel).toContain("data-br-cat-select");
+    expect(sel).toContain('aria-label="Todas as categorias de veículo"');
+    // Caminhão fica no <select> (não nas pills de destaque).
+    expect(sel).toContain('<option value="CAMINHAO"');
+    expect(sel).toContain("selected");
+    expect(sel).toContain('data-br-cat="TOTAL"');
+    expect(sel).toContain('data-br-cat="AUTOMOVEL"');
     expect(sel).toContain("Automóvel");
     expect(sel).toContain("Motocicleta");
     expect(sel).not.toContain("Bonde");
@@ -238,6 +240,9 @@ describe("troca de categoria — KPIs + top UFs + URL (sem jsdom)", () => {
     );
     expect(selAuto).toMatch(
       /data-br-cat="TOTAL"[^>]*aria-pressed="false"|aria-pressed="false"[^>]*data-br-cat="TOTAL"/,
+    );
+    expect(selAuto).toContain(
+      '<option value="AUTOMOVEL" data-br-cat-slug="automovel" selected>',
     );
 
     const dist = htmlSecaoDistribuicaoUfBrasil(dados, "AUTOMOVEL", tipos);
@@ -305,7 +310,7 @@ describe("CSS isolado de #/brasil cat", () => {
     expect(css).toContain("overflow-x: auto");
   });
 
-  it("pagina-brasil importa o módulo de categoria", () => {
+  it("pagina-brasil importa o módulo de categoria e brasil-moderno.css", () => {
     const src = readFileSync(
       new URL("./pagina-brasil.ts", import.meta.url),
       "utf8",
@@ -313,5 +318,6 @@ describe("CSS isolado de #/brasil cat", () => {
     expect(src).toContain('from "./pagina-brasil-cat"');
     expect(src).toContain("ligarSeletorCatBrasil");
     expect(src).toContain("htmlSecaoDistribuicaoUfBrasil");
+    expect(src).toContain('import "./brasil-moderno.css"');
   });
 });

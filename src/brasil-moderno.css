@@ -1,0 +1,408 @@
+/**
+ * Limpeza visual de `#/brasil`: cabeçalho no padrão Município, abas leves,
+ * KPIs/Top UFs polidos e seletor de categoria sem corte feio.
+ * Importado só pelo chunk da página — não editar `style.css`.
+ */
+
+/* —— Hero: título + ações na mesma linha (desktop) —— */
+
+.br-moderno .br-hero {
+  margin-bottom: 0.55rem;
+  padding-bottom: 0.15rem;
+}
+
+.br-moderno .br-hero .br-hero-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem 1.1rem;
+  margin: 0 0 0.75rem;
+}
+
+.br-moderno .br-hero .br-hero-identidade {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.br-moderno .br-hero .municipio-titulo {
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.br-moderno .br-hero .br-hero-meta {
+  margin: 0.28rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.br-moderno .br-hero .br-acoes-hero {
+  margin: 0;
+  flex: 0 1 auto;
+  align-self: center;
+}
+
+/* —— KPIs: altura uniforme + números tabulares —— */
+
+.br-moderno .br-hero .mun-kpis[data-br-kpis] {
+  gap: 0.55rem;
+  margin: 0 0 0.7rem;
+}
+
+.br-moderno .br-hero .mun-kpis[data-br-kpis] > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 5.35rem;
+  box-sizing: border-box;
+  padding: 0.75rem 0.85rem;
+}
+
+.br-moderno .br-hero .mun-kpis[data-br-kpis] dt {
+  flex: 0 0 auto;
+}
+
+.br-moderno .br-hero .mun-kpis[data-br-kpis] dd {
+  flex: 1 1 auto;
+  margin-top: 0.28rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.br-moderno .br-hero .mun-kpis[data-br-kpis] .br-cat-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— Categoria: pills + select compacto, sem colisão com ações —— */
+
+.br-moderno .br-cat {
+  margin: 0 0 0.55rem;
+}
+
+.br-moderno .br-cat-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.4rem 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.br-moderno .br-cat-seletor {
+  flex: 1 1 12rem;
+  min-width: 0;
+  /* Fade discreto nas bordas quando há overflow. */
+  --br-cat-fade: 1.75rem;
+  scroll-padding-inline: var(--br-cat-fade);
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 calc(var(--br-cat-fade) * 0.55),
+    #000 calc(100% - var(--br-cat-fade) * 0.55),
+    transparent 100%
+  );
+}
+
+/* Sem overflow real o fade some (conteúdo cabe). */
+.br-moderno .br-cat-seletor:not(.br-cat-seletor--overflow) {
+  mask-image: none;
+  scroll-padding-inline: 0;
+}
+
+.br-moderno .br-cat-pill {
+  min-height: 40px;
+  padding: 0.38rem 0.75rem;
+  font-size: 0.88rem;
+}
+
+.br-moderno .br-cat-mais {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.br-moderno .br-cat-mais-select {
+  appearance: none;
+  box-sizing: border-box;
+  min-height: 40px;
+  min-width: 10.5rem;
+  max-width: min(16rem, 100%);
+  padding: 0.35rem 2rem 0.35rem 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 85%, transparent);
+  border-radius: var(--raio-md, 8px);
+  background-color: var(--cor-superficie, #fff);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--cor-texto-suave) 50%),
+    linear-gradient(135deg, var(--cor-texto-suave) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1rem) calc(50% - 0.15rem),
+    calc(100% - 0.7rem) calc(50% - 0.15rem);
+  background-size:
+    0.35rem 0.35rem,
+    0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 550;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.br-moderno .br-cat-mais-select:hover {
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+}
+
+.br-moderno .br-cat-mais-select:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+}
+
+/* —— Nav de seções: abas sutis (borda inferior), sem pills pesadas —— */
+
+.br-moderno .br-hero .mun-nav-secoes {
+  margin: 0.35rem -0.1rem 0.05rem;
+  padding: 0;
+  background: transparent;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cor-linha) 85%, transparent);
+  backdrop-filter: none;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.br-moderno .br-hero .mun-nav-secoes-rolagem {
+  gap: 0.1rem;
+  padding: 0;
+  scrollbar-width: none;
+}
+
+.br-moderno .br-hero .mun-nav-secoes-rolagem::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
+.br-moderno .br-hero .mun-nav-pill {
+  min-height: 40px;
+  padding: 0.45rem 0.7rem 0.55rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  font-weight: 550;
+  box-shadow: none;
+  position: relative;
+}
+
+.br-moderno .br-hero .mun-nav-pill:hover {
+  background: transparent;
+  color: var(--cor-texto);
+}
+
+.br-moderno .br-hero .mun-nav-pill:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: -2px;
+  border-radius: var(--raio-sm, 4px);
+}
+
+.br-moderno .br-hero .mun-nav-pill[aria-current="true"],
+.br-moderno .br-hero .mun-nav-pill.br-nav-pill--ativo {
+  color: var(--cor-texto);
+  font-weight: 650;
+}
+
+.br-moderno .br-hero .mun-nav-pill[aria-current="true"]::after,
+.br-moderno .br-hero .mun-nav-pill.br-nav-pill--ativo::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.35rem 0;
+  border-block-end: 2.5px solid var(--cor-acento);
+}
+
+/* —— Distribuição por UF / Top UFs —— */
+
+.br-moderno .br-dist-uf {
+  margin-block: 0.35rem 1rem;
+}
+
+.br-moderno .br-dist-uf.br-secao-aberta.secao {
+  padding: 0.75rem 0.9rem 0.9rem;
+}
+
+.br-moderno .br-dist-uf-intro {
+  margin: 0.15rem 0 0.7rem;
+}
+
+.br-moderno .br-top-ufs-titulo {
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+
+.br-moderno .br-top-ufs-lista {
+  gap: 0.2rem;
+}
+
+.br-moderno .br-top-ufs-item {
+  gap: 0.3rem 0.5rem;
+  padding: 0.3rem 0.1rem;
+}
+
+.br-moderno .br-top-ufs-pos,
+.br-moderno .br-top-ufs-qtd,
+.br-moderno .br-top-ufs-pct {
+  font-variant-numeric: tabular-nums;
+}
+
+.br-moderno .br-top-ufs-nome {
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.br-moderno .br-top-ufs-nome:hover {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.br-moderno .br-top-ufs-sigla {
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+}
+
+.br-moderno .br-top-ufs-qtd {
+  font-weight: 700;
+}
+
+/* —— Tema escuro —— */
+
+html[data-tema="escuro"] .br-moderno .br-cat-mais-select,
+:root[data-tema="escuro"] .br-moderno .br-cat-mais-select {
+  background-color: color-mix(in oklab, var(--cor-superficie) 92%, #000);
+}
+
+html[data-tema="escuro"] .br-moderno .br-hero .mun-nav-secoes,
+:root[data-tema="escuro"] .br-moderno .br-hero .mun-nav-secoes {
+  border-bottom-color: color-mix(in oklab, var(--cor-borda) 55%, transparent);
+  background: color-mix(in oklab, var(--cor-fundo) 88%, transparent);
+}
+
+html[data-tema="escuro"] .br-moderno .br-top-ufs-nome,
+:root[data-tema="escuro"] .br-moderno .br-top-ufs-nome {
+  color: var(--cor-texto);
+}
+
+/* —— Mobile —— */
+
+@media (max-width: 720px) {
+  .br-moderno .br-hero .br-hero-topo {
+    margin-bottom: 0.6rem;
+  }
+
+  .br-moderno .br-hero .br-acoes-hero {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .br-moderno .br-hero .br-acoes-hero > .mun-acao,
+  .br-moderno .br-hero .br-acoes-hero > .br-mais-acoes {
+    flex: 1 1 calc(50% - 0.4rem);
+    min-width: calc(50% - 0.4rem);
+  }
+
+  .br-moderno .br-hero .br-acoes-hero .mun-acao,
+  .br-moderno .br-hero .br-mais-acoes .br-mais-acoes-btn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .br-moderno .br-hero .mun-kpis[data-br-kpis] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .br-moderno .br-hero .mun-kpis[data-br-kpis] > div {
+    min-height: 4.85rem;
+  }
+
+  .br-moderno .br-cat-barra {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .br-moderno .br-cat-mais-select {
+    width: 100%;
+    max-width: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .br-moderno .br-hero,
+  .br-moderno .br-cat,
+  .br-moderno .br-dist-uf {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .br-moderno .br-hero .municipio-titulo {
+    font-size: 1.35rem;
+    overflow-wrap: anywhere;
+  }
+
+  .br-moderno .br-hero .br-hero-meta {
+    font-size: 0.82rem;
+  }
+
+  .br-moderno .br-cat-pill {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.84rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-moderno .br-cat-pill,
+  .br-moderno .br-cat-mais-select,
+  .br-moderno .br-hero .mun-nav-pill,
+  .br-moderno .br-top-ufs-nome {
+    transition: none;
+  }
+
+  .br-moderno .br-cat-seletor {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  .br-moderno .br-hero .br-acoes-hero,
+  .br-moderno .br-hero .mun-nav-secoes,
+  .br-moderno .br-cat {
+    display: none !important;
+  }
+
+  .br-moderno .br-hero .mun-kpis[data-br-kpis] > div {
+    min-height: 0;
+    box-shadow: none;
+    background: transparent;
+    border: 1px solid #999;
+  }
+
+  .br-moderno .br-top-ufs-nome {
+    color: #000;
+    text-decoration: none;
+  }
+
+  .br-moderno .br-dist-uf.br-secao-aberta.secao {
+    border-color: #999;
+    background: transparent;
+  }
+}

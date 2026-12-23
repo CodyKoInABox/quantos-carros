@@ -71,6 +71,7 @@ import {
   htmlAtalhosPanoramaBrasil,
   htmlCardsRegioesBrasil,
   htmlMaisAcoesBrasil,
+  htmlSubtituloBrasil,
   linhasMmBrasil,
   painelBrasil,
   secaoPerfil,
@@ -300,6 +301,13 @@ describe("cards das 5 Grandes Regiões (#/brasil)", () => {
     expect(html).toContain("Copiar link");
     expect(html).not.toContain("br-atalhos");
     vi.unstubAllGlobals();
+  });
+
+  it("hero: subtítulo compacto com municípios e mês SENATRAN", () => {
+    const html = htmlSubtituloBrasil("2026-10", 5571);
+    expect(html).toContain("5.571 municípios");
+    expect(html).toContain("outubro de 2026");
+    expect(html).toContain("br-hero-meta");
   });
 
   it("painelBrasil: details com resumo e corpo", () => {
