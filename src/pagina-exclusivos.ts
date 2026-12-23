@@ -16,12 +16,12 @@ import { baixarCsv, botaoBaixarCsv } from "./csv";
 import {
   CATALOGO_EXCLUSIVOS,
   ESTADO_EXCLUSIVOS_PADRAO,
+  FAIXAS_RARIDADE_EXCLUSIVOS,
   LIMIAR_RARIDADE,
   LIMITE_MODELOS_EXPANDIDO,
   LIMITE_MODELOS_PADRAO,
   ORDENS_EXCLUSIVOS,
   ORDENS_MODELOS_EXCLUSIVOS,
-  ORDEM_EXCLUSIVOS_PADRAO,
   ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
   botaoModeloAleatorioExclusivos,
   botaoSortearDueloExclusivos,
@@ -35,6 +35,7 @@ import {
   ehCategoriaMoto,
   ehColunaOrdemExclusivos,
   ehColunaOrdemModelosExclusivos,
+  ehFaixaRaridadeExclusivos,
   filtrarModelosExclusivos,
   filtrarOrdenarExclusivos,
   formatarOrdModelosExclusivos,
@@ -75,7 +76,26 @@ import {
   type ItemModeloExclusivo,
   type MarcaExclusiva,
   type PaisExclusivo,
+  badgeRaridadeExclusivos,
 } from "./exclusivos";
+import {
+  blocoModeloDaMarca,
+  csvDistribuicaoModeloExclusivo,
+  idModeloNoIndice,
+  lerChaveDetalheExclusivo,
+  marcaCasaComGeo,
+  montarIndiceGeoMarca,
+  nomeCsvDistribuicaoModeloExclusivo,
+  pegadaDoModelo,
+  textoResumoDetalheExclusivo,
+  type IndiceGeoMarcaExclusivo,
+  type PegadaExclusivo,
+} from "./exclusivos-detalhe";
+import {
+  htmlBadgesLinhaModelo,
+  htmlPainelModeloExclusivo,
+} from "./exclusivos-painel";
+import { REGIOES } from "./regiao-estado-base";
 import {
   agregarExclusivosPorLocal,
   botaoCidadeAleatoriaExclusivos,
@@ -142,6 +162,7 @@ import {
   hashRegiao,
   hashRanking,
   HASH_EXCLUSIVOS,
+  HASH_PESQUISA,
 } from "./rotas";
 import { linkMapaVeiculo } from "./selecao";
 import { tituloPagina } from "./titulos";
@@ -501,11 +522,63 @@ function opcoesPais(
   return todos + opts + extra;
 }
 
-function opcoesOrdemExclusivos(ordem: EstadoOrdemExclusivos): string {
-  return ORDENS_EXCLUSIVOS.map(
-    (o) =>
-      `<option value="${o.valor}"${o.valor === ordem.coluna ? " selected" : ""}>${esc(o.rotulo)}</option>`,
+function opcoesRegiao(selecionado: string): string {
+  const todos =
+    `<option value=""` +
+    (selecionado === "" ? " selected" : "") +
+    `>Todas as regiões</option>`;
+  return (
+    todos +
+    REGIOES.map(
+      (r) =>
+        `<option value="${esc(r.slug)}"${r.slug === selecionado ? " selected" : ""}>${esc(r.nome)}</option>`,
+    ).join("")
+  );
+}
+
+function opcoesUf(selecionado: string, regiao: string): string {
+  const ufs = (
+    regiao
+      ? (REGIOES.find((r) => r.slug === regiao)?.ufs ?? [])
+      : REGIOES.flatMap((r) => r.ufs)
+  ).slice();
+  ufs.sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const todos =
+    `<option value=""` +
+    (selecionado === "" ? " selected" : "") +
+    `>Todos os estados</option>`;
+  return (
+    todos +
+    ufs
+      .map(
+        (uf) =>
+          `<option value="${esc(uf)}"${uf === selecionado ? " selected" : ""}>${esc(uf)}</option>`,
+      )
+      .join("")
+  );
+}
+
+function opcoesFaixaRaridade(selecionado: string): string {
+  return FAIXAS_RARIDADE_EXCLUSIVOS.map(
+    (f) =>
+      `<option value="${esc(f.valor)}"${f.valor === selecionado ? " selected" : ""}>${esc(f.rotulo)}</option>`,
   ).join("");
+}
+
+function opcoesOrdemExclusivosComRaros(ordem: EstadoOrdemExclusivos): string {
+  const maisRaros =
+    ordem.coluna === "veiculos" && ordem.crescente
+      ? `<option value="__raros" selected>Mais raros primeiro</option>`
+      : `<option value="__raros">Mais raros primeiro</option>`;
+  const demais = ORDENS_EXCLUSIVOS.map((o) => {
+    const sel =
+      o.valor === ordem.coluna &&
+      !(ordem.coluna === "veiculos" && ordem.crescente)
+        ? " selected"
+        : "";
+    return `<option value="${o.valor}"${sel}>${esc(o.rotulo)}</option>`;
+  }).join("");
+  return maisRaros + demais;
 }
 
 function controles(
@@ -516,14 +589,23 @@ function controles(
   const contagem = qtdRaras > 0 ? ` (${formatarInteiro(qtdRaras)})` : "";
   return (
     `<div class="lista-controles ranking-mun-controles exc-controles">` +
-    `<input type="search" id="exc-busca" placeholder="Buscar marca, modelo ou origem…" ` +
-    `aria-label="Buscar marca, modelo ou origem" autocomplete="off" value="${esc(estado.busca)}" />` +
+    `<input type="search" id="exc-busca" placeholder="Buscar marca, modelo ou cidade…" ` +
+    `aria-label="Buscar marca, modelo ou cidade" autocomplete="off" value="${esc(estado.busca)}" />` +
     `<label>País <select id="exc-pais" aria-label="País de origem">` +
     opcoesPais(paises, estado.pais) +
     `</select></label>` +
+    `<label>Região <select id="exc-regiao" aria-label="Região">` +
+    opcoesRegiao(estado.regiao) +
+    `</select></label>` +
+    `<label>Estado <select id="exc-uf" aria-label="Estado">` +
+    opcoesUf(estado.uf, estado.regiao) +
+    `</select></label>` +
+    `<label>Raridade <select id="exc-faixa-raridade" aria-label="Faixa de raridade">` +
+    opcoesFaixaRaridade(estado.faixaRaridade) +
+    `</select></label>` +
     `<label class="controle br-ordem-seletor exc-ordem-seletor"><span>Ordenar por</span>` +
     `<select id="exc-ordem" aria-label="Ordenar marcas">` +
-    opcoesOrdemExclusivos(estado.ordem) +
+    opcoesOrdemExclusivosComRaros(estado.ordem) +
     `</select></label>` +
     `<label class="rm-favoritas"><input type="checkbox" id="exc-raras"` +
     (estado.raras ? " checked" : "") +
@@ -595,13 +677,22 @@ function linhaMarcaExclusiva(
   const pctBarra = maxTotal > 0 ? (marca.total / maxTotal) * 100 : 0;
   const pctSeg = pctSegmentoExclusivo(marca.total, totalSegmento);
   const mapa = linkMapaVeiculo(window.location.pathname, marca.slug);
-  const selo = marca.raridade ? `<span class="exc-selo">Raridade</span>` : "";
+  const raroBadge = badgeRaridadeExclusivos(marca.total);
+  const selo = raroBadge
+    ? `<span class="exc-badge-raridade exc-badge-raridade--${raroBadge.nivel}">${esc(raroBadge.rotulo)}</span>`
+    : marca.raridade
+      ? `<span class="exc-selo">Raridade</span>`
+      : "";
+  const pegada =
+    marca.qtdCidades != null && marca.qtdUfs != null
+      ? `<span class="exc-badge-geo">Em ${esc(formatarInteiro(marca.qtdCidades))} ${marca.qtdCidades === 1 ? "cidade" : "cidades"} · ${esc(formatarInteiro(marca.qtdUfs))} ${marca.qtdUfs === 1 ? "UF" : "UFs"}</span>`
+      : "";
   const hrefMarca = hashMarca(marca.slug, { comModelo });
   const top = listaTopModelos(marca);
   return (
     `<tr>` +
     `<th scope="row">` +
-    `<a href="${esc(hrefMarca)}" class="exc-nome-link">${esc(marca.nome)}</a>${selo}` +
+    `<a href="${esc(hrefMarca)}" class="exc-nome-link">${esc(marca.nome)}</a> ${selo} ${pegada}` +
     (top ? top : "") +
     `<p class="exc-acoes">` +
     `<a href="${esc(hrefMarca)}">Ver marca</a>` +
@@ -614,6 +705,7 @@ function linhaMarcaExclusiva(
     `<td class="num" data-rotulo="% do segmento">${pctSeg === null ? "–" : `${formatarDecimal(pctSeg)}%`}</td>` +
     `<td class="num" data-rotulo="Modelos">${esc(formatarInteiro(marca.qtdModelos))}</td>` +
     `<td class="num" data-rotulo="Raridade">${marca.raridade ? "sim" : "não"}</td>` +
+    `<td class="num" data-rotulo="Cidades">${marca.qtdCidades != null ? esc(formatarInteiro(marca.qtdCidades)) : "–"}</td>` +
     `<td class="barra-celula"><span class="barra" style="width:${pctBarra.toFixed(1)}%"></span></td>` +
     `</tr>`
   );
@@ -628,6 +720,7 @@ function cabecalhoTabelaExclusivos(ordem: EstadoOrdemExclusivos): string {
     botaoOrdemExclusivos("pct", ordem, "% do segmento") +
     botaoOrdemExclusivos("modelos", ordem, "Modelos") +
     botaoOrdemExclusivos("raridade", ordem, "Raridade") +
+    botaoOrdemExclusivos("cidades", ordem, "Cidades") +
     `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
     `</tr></thead>`
   );
@@ -680,7 +773,10 @@ function filtroAtivo(estado: EstadoExclusivos): boolean {
     estado.raras ||
     estado.comModelo ||
     estado.busca.trim() !== "" ||
-    estado.pais.trim() !== ""
+    estado.pais.trim() !== "" ||
+    estado.regiao.trim() !== "" ||
+    estado.uf.trim() !== "" ||
+    estado.faixaRaridade !== "todos"
   );
 }
 
@@ -689,7 +785,10 @@ function soBuscaAtiva(estado: EstadoExclusivos): boolean {
     estado.busca.trim() !== "" &&
     !estado.raras &&
     !estado.comModelo &&
-    estado.pais.trim() === ""
+    estado.pais.trim() === "" &&
+    estado.regiao.trim() === "" &&
+    estado.uf.trim() === "" &&
+    estado.faixaRaridade === "todos"
   );
 }
 
@@ -782,14 +881,24 @@ function linhaModeloExclusivo(
   i: number,
   maxTotal: number,
   indice: IndiceMM,
+  pegada: PegadaExclusivo | null,
+  detalheAtivo: string,
 ): string {
   const pctBarra = maxTotal > 0 ? (item.total / maxTotal) * 100 : 0;
+  const chave = `${item.marcaSlug}/${item.modeloSlug}`;
+  const aberto = detalheAtivo === chave;
+  const badges = htmlBadgesLinhaModelo(item.total, pegada);
   return (
-    `<tr>` +
+    `<tr class="exc-modelo-linha${aberto ? " exc-modelo-linha--aberta" : ""}" ` +
+    `data-exc-modelo-chave="${esc(chave)}">` +
     `<th scope="row">` +
     `<span class="exc-modelos-ranking-pos">${esc(formatarInteiro(i + 1))}.</span> ` +
     `<span class="exc-modelos-ranking-foto" data-foto-mini="${esc(chaveModelo(indice, item.modeloId))}"></span> ` +
-    `<a href="${esc(item.href)}">${esc(item.modeloNome)}</a>` +
+    `<button type="button" class="exc-modelo-detalhe-btn" data-exc-abrir-detalhe="${esc(chave)}" ` +
+    `aria-expanded="${aberto ? "true" : "false"}" ` +
+    `aria-controls="exc-painel-detalhe">` +
+    `${esc(item.modeloNome)}</button>` +
+    badges +
     `</th>` +
     `<td data-rotulo="Marca"><a href="${esc(item.hrefMarca)}">${esc(item.marcaNome)}</a></td>` +
     `<td class="num" data-rotulo="Veículos">${esc(formatarInteiro(item.total))}</td>` +
@@ -805,6 +914,9 @@ function secaoTopModelos(
   comModelo = false,
   ordem: EstadoOrdemModelosExclusivos = ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
   busca = "",
+  pegadasPorModelo: ReadonlyMap<string, PegadaExclusivo> = new Map(),
+  detalheAtivo = "",
+  painelHtml = "",
 ): string {
   const limite = expandido ? LIMITE_MODELOS_EXPANDIDO : LIMITE_MODELOS_PADRAO;
   const { itens: todos, totalModelos } = topModelosExclusivos(
@@ -813,7 +925,7 @@ function secaoTopModelos(
     Infinity,
     comModelo,
   );
-  if (!todos.length && !busca.trim()) return "";
+  if (!todos.length && !busca.trim() && !painelHtml) return "";
 
   const filtrando = Boolean(busca.trim());
   const filtrados = filtrarModelosExclusivos(todos, busca);
@@ -827,7 +939,8 @@ function secaoTopModelos(
     `${esc(formatarInteiro(filtrando ? filtrados.length : totalModelos))} ` +
     ((filtrando ? filtrados.length : totalModelos) === 1
       ? "modelo registrado"
-      : "modelos registrados");
+      : "modelos registrados") +
+    `. Clique no nome para abrir o painel com localização e perfil da frota local.`;
   const nCmp = Math.min(3, ordenados.length);
   const comparar = compararTop3
     ? `<a class="cmp-link-cidade" href="${esc(compararTop3)}">${esc(
@@ -883,7 +996,7 @@ function secaoTopModelos(
     `<select data-exc-modelos-ordem-sel aria-label="Ordenar modelos">` +
     opcoesOrdemModelosExclusivos(ordem) +
     `</select></label>`;
-  const controles =
+  const controlesMod =
     `<div class="lista-controles">` +
     `<label class="sr-only" for="exc-modelos-busca">Filtrar modelo ou marca</label>` +
     `<input id="exc-modelos-busca" type="search" data-exc-modelos-busca ` +
@@ -902,7 +1015,7 @@ function secaoTopModelos(
     atalhosAcoes +
     `</div>` +
     `<p class="exc-intro">${meta}</p>` +
-    controles +
+    controlesMod +
     (ordenados.length
       ? `<div class="tabela-rolagem">` +
         `<table class="tabela tabela-cartoes exc-tabela-modelos">` +
@@ -914,12 +1027,23 @@ function secaoTopModelos(
         `</tr></thead>` +
         `<tbody>` +
         itens
-          .map((item, i) => linhaModeloExclusivo(item, i, max, indice))
+          .map((item, i) =>
+            linhaModeloExclusivo(
+              item,
+              i,
+              max,
+              indice,
+              pegadasPorModelo.get(`${item.marcaSlug}/${item.modeloSlug}`) ??
+                null,
+              detalheAtivo,
+            ),
+          )
           .join("") +
         `</tbody></table></div>`
       : "") +
     acoes +
-    `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>` +
+    `<div id="exc-painel-detalhe" data-exc-painel-detalhe>${painelHtml}</div>` +
+    `<p class="nota">Clique no nome do modelo para o painel completo (localização e perfil oficial da frota na cidade líder). O CSV acompanha o filtro e a ordem ativa.</p>` +
     `</section>`
   );
 }
@@ -932,6 +1056,8 @@ function blocoDinamico(
   ordemModelos: EstadoOrdemModelosExclusivos = ORDEM_MODELOS_EXCLUSIVOS_PADRAO,
   buscaModelos = "",
   totalSemBusca = m.marcas.length,
+  pegadasPorModelo: ReadonlyMap<string, PegadaExclusivo> = new Map(),
+  painelHtml = "",
 ): string {
   return (
     faixaResumo(m, estado.comModelo) +
@@ -946,8 +1072,62 @@ function blocoDinamico(
       estado.comModelo,
       ordemModelos,
       buscaModelos,
+      pegadasPorModelo,
+      estado.detalhe,
+      painelHtml,
     )
   );
+}
+
+/** Enriquece marcas com qtdCidades/qtdUfs a partir do índice geo. */
+function aplicarGeoNasMarcas(
+  marcas: readonly MarcaExclusiva[],
+  geoPorSlug: ReadonlyMap<string, IndiceGeoMarcaExclusivo>,
+): MarcaExclusiva[] {
+  if (!geoPorSlug.size) return [...marcas];
+  return marcas.map((m) => {
+    const g = geoPorSlug.get(m.slug);
+    if (!g) return m;
+    return {
+      ...m,
+      qtdCidades: g.pegada.qtdCidades,
+      qtdUfs: g.pegada.qtdUfs,
+    };
+  });
+}
+
+function montarFiltradoComGeo(
+  base: ExclusivosMontados,
+  estado: EstadoExclusivos,
+  geoPorSlug: ReadonlyMap<string, IndiceGeoMarcaExclusivo>,
+): ExclusivosMontados {
+  const textoLocalPorSlug = new Map<string, string>();
+  for (const [slug, g] of geoPorSlug) textoLocalPorSlug.set(slug, g.textoLocal);
+
+  const temFiltroGeo = Boolean(estado.regiao.trim() || estado.uf.trim());
+  const passaGeo =
+    temFiltroGeo && geoPorSlug.size
+      ? (slug: string) =>
+          marcaCasaComGeo(geoPorSlug.get(slug), {
+            regiao: estado.regiao,
+            uf: estado.uf,
+          })
+      : undefined;
+
+  const comGeo: ExclusivosMontados = {
+    ...base,
+    grupos: base.grupos.map((g) => ({
+      ...g,
+      marcas: aplicarGeoNasMarcas(g.marcas, geoPorSlug),
+    })),
+    marcas: aplicarGeoNasMarcas(base.marcas, geoPorSlug),
+  };
+
+  return filtrarOrdenarExclusivos(comGeo, {
+    ...estado,
+    passaGeo,
+    textoLocalPorSlug,
+  });
 }
 
 function secaoGeoInicial(): string {
@@ -1456,9 +1636,20 @@ function desenhar(
   const listaPaises = paisesExclusivos(
     montarExclusivosEstado(indice, { ...estado, comModelo: false }).marcas,
   );
-  const m = filtrarOrdenarExclusivos(base, estado);
+  /** Índice geo por slug de marca (preenchido ao carregar arquivos). */
+  const geoPorSlug = new Map<string, IndiceGeoMarcaExclusivo>();
+  /** Pegada por `marca/modelo` para badges na lista. */
+  const pegadasPorModelo = new Map<string, PegadaExclusivo>();
+  let painelHtml = "";
+  let buscaCidadesDetalhe = "";
+  let sedePerfil = "";
+  let pegadaDetalheAtual: PegadaExclusivo | null = null;
+  let itemDetalheAtual: ItemModeloExclusivo | null = null;
+
+  const m = montarFiltradoComGeo(base, estado, geoPorSlug);
   const totalSemBuscaInicial = estado.busca.trim()
-    ? filtrarOrdenarExclusivos(base, { ...estado, busca: "" }).marcas.length
+    ? montarFiltradoComGeo(base, { ...estado, busca: "" }, geoPorSlug).marcas
+        .length
     : m.marcas.length;
   const titulo = tituloExclusivos(estado.categoria);
   const mesFmt = formatarMes(indice.mes || dados.frota.mes);
@@ -1479,7 +1670,7 @@ function desenhar(
   let ordemEstados: EstadoOrdemEstadosExclusivos = {
     ...ORDEM_ESTADOS_EXCLUSIVOS_PADRAO,
   };
-  // Deep-link com ?ord_cidades= válido abre a seção geo (como ?q= abre listas).
+  // Deep-link com ?ord_cidades= abre a seção geo (como ?q= abre listas).
   if (temOrdCidadesExclusivosValido(window.location.hash)) geoAtivado = true;
 
   const sincronizarOrdCidadesUrl = () => {
@@ -1508,11 +1699,12 @@ function desenhar(
     `<span class="sub-data">Dados de ${esc(mesFmt)}</span></p></header>` +
     chipsFiltro(estado) +
     controles(estado, base.resumo.raridades.length, listaPaises) +
-    `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos, buscaModelos, totalSemBuscaInicial)}</div>` +
+    `<div data-exc-dinamico>${blocoDinamico(indice, m, estado, modelosExpandidos, ordemModelos, buscaModelos, totalSemBuscaInicial, pegadasPorModelo, painelHtml)}</div>` +
     (geoAtivado ? secaoGeoCarregando() : secaoGeoInicial()) +
-    `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. ` +
+    `<p class="nota exc-rodape">Curadoria editorial cruzada com totais reais do índice de marcas e modelos. Localização exata vem dos arquivos de marca; cor/ano/potência/combustível são o perfil oficial SENATRAN da localidade (não cruzados por modelo). ` +
     `${linkOutroTipo} · ` +
-    `<a href="${esc(hashRanking(null))}">Rankings</a>.</p>`;
+    `<a href="${esc(hashRanking(null))}">Rankings</a> · ` +
+    `<a href="${esc(HASH_PESQUISA)}">Pesquisa avançada</a>.</p>`;
 
   document.title = tituloPagina(titulo);
 
@@ -1726,16 +1918,93 @@ function desenhar(
       ?.addEventListener("click", limparCid);
   };
 
+  const popularGeoPorSlug = (marcas: readonly MarcaExclusiva[]): void => {
+    for (const m of marcas) {
+      if (geoPorSlug.has(m.slug)) continue;
+      const arq = cacheMarcasExc.get(m.slug);
+      if (!arq) continue;
+      geoPorSlug.set(m.slug, montarIndiceGeoMarca(dados, m.slug, arq));
+    }
+  };
+
+  const popularPegadasModelosVisiveis = () => {
+    const est = estadoAtual();
+    const { itens } = topModelosExclusivos(
+      indice,
+      recorteAtual.marcas,
+      LIMITE_MODELOS_EXPANDIDO,
+      est.comModelo,
+    );
+    for (const item of itens) {
+      const chave = `${item.marcaSlug}/${item.modeloSlug}`;
+      if (pegadasPorModelo.has(chave)) continue;
+      const arq = cacheMarcasExc.get(item.marcaSlug);
+      if (!arq) continue;
+      pegadasPorModelo.set(chave, pegadaDoModelo(dados, arq, item.modeloId));
+    }
+  };
+
+  let indiceGeoSeq = 0;
+
+  /** Carrega arquivos das marcas da aba e atualiza badges/filtros (sem UI geo). */
+  const carregarIndiceGeo = async (reaplicar = true) => {
+    const seq = ++indiceGeoSeq;
+    await carregarArquivosMarcas(indice, base.marcas);
+    if (seq !== indiceGeoSeq || idDesenho !== renderAtual) return;
+    popularGeoPorSlug(base.marcas);
+    popularPegadasModelosVisiveis();
+    if (!reaplicar) return;
+    const est = estadoAtual();
+    const filtrado = montarFiltradoComGeo(base, est, geoPorSlug);
+    recorteAtual = filtrado;
+    const totalSemBusca = est.busca.trim()
+      ? montarFiltradoComGeo(base, { ...est, busca: "" }, geoPorSlug).marcas
+          .length
+      : filtrado.marcas.length;
+    const din = container.querySelector<HTMLElement>("[data-exc-dinamico]");
+    if (din) {
+      din.innerHTML = blocoDinamico(
+        indice,
+        filtrado,
+        est,
+        modelosExpandidos,
+        ordemModelos,
+        buscaModelos,
+        totalSemBusca,
+        pegadasPorModelo,
+        painelHtml,
+      );
+      void aplicarFotos(din, () => idDesenho === renderAtual);
+    }
+    ligarLimpar();
+    ligarComposicao();
+    ligarTopModelos();
+    ligarPainelDetalhe();
+    if (est.detalhe) {
+      await montarPainelDeChave(est.detalhe);
+      if (seq !== indiceGeoSeq || idDesenho !== renderAtual) return;
+      pintarTopModelos();
+      void carregarPerfilNoSlot();
+    }
+  };
+
   const carregarGeo = async (recorte: ExclusivosMontados) => {
     const seq = ++geoSeq;
     buscaCidades = "";
     const el = container.querySelector<HTMLElement>("[data-exc-geo]");
     if (el) el.outerHTML = secaoGeoCarregando();
-    const arquivos = await carregarArquivosMarcas(indice, recorte.marcas);
+    await carregarArquivosMarcas(indice, base.marcas);
     if (seq !== geoSeq || idDesenho !== renderAtual) return;
-    const porPosicao = somarPosicoesMarcas(arquivos);
+    popularGeoPorSlug(base.marcas);
+    popularPegadasModelosVisiveis();
+    const arquivosRecorte = await carregarArquivosMarcas(
+      indice,
+      recorte.marcas,
+    );
+    if (seq !== geoSeq || idDesenho !== renderAtual) return;
+    const porPosicao = somarPosicoesMarcas(arquivosRecorte);
     const agg = agregarExclusivosPorLocal(dados, porPosicao);
-    const somados = somarAnosMarcas(arquivos);
+    const somados = somarAnosMarcas(arquivosRecorte);
     geoAnos = somados.anos;
     geoSemAno = somados.semAno;
     pintarGeo(agg);
@@ -1751,7 +2020,7 @@ function desenhar(
   };
 
   const pintarTopModelos = (
-    manterFoco?: ColunaOrdemModelosExclusivos | "busca-modelos",
+    manterFoco?: ColunaOrdemModelosExclusivos | "busca-modelos" | "detalhe",
   ) => {
     const el = container.querySelector<HTMLElement>("[data-exc-modelos-top]");
     if (!el) return;
@@ -1762,8 +2031,12 @@ function desenhar(
       estadoAtual().comModelo,
       ordemModelos,
       buscaModelos,
+      pegadasPorModelo,
+      estadoAtual().detalhe,
+      painelHtml,
     );
     ligarTopModelos();
+    ligarPainelDetalhe();
     const novo = container.querySelector<HTMLElement>("[data-exc-modelos-top]");
     if (novo) void aplicarFotos(novo, () => idDesenho === renderAtual);
     if (manterFoco === "busca-modelos") {
@@ -1775,6 +2048,10 @@ function desenhar(
         const fim = input.value.length;
         input.setSelectionRange(fim, fim);
       }
+    } else if (manterFoco === "detalhe") {
+      container
+        .querySelector<HTMLElement>("[data-exc-detalhe]")
+        ?.focus({ preventScroll: true });
     } else if (manterFoco) {
       container
         .querySelector<HTMLButtonElement>(
@@ -1782,6 +2059,244 @@ function desenhar(
         )
         ?.focus({ preventScroll: true });
     }
+  };
+
+  const carregarPerfilNoSlot = async () => {
+    const slot = container.querySelector<HTMLElement>("[data-exc-perfil-slot]");
+    if (!slot || !sedePerfil || !pegadaDetalheAtual) return;
+    const est = estadoAtual();
+    try {
+      const mod = await import("./exclusivos-perfil-local");
+      if (idDesenho !== renderAtual) return;
+      let resumo;
+      if (sedePerfil.startsWith("uf:")) {
+        const uf = sedePerfil.slice(3);
+        const nome =
+          pegadaDetalheAtual.estados.find((e) => e.uf === uf)?.nome ?? uf;
+        resumo = await mod.carregarResumoPerfilUf(uf, nome);
+      } else {
+        const cid = pegadaDetalheAtual.cidades.find(
+          (c) => c.codigo === sedePerfil,
+        );
+        if (!cid) {
+          slot.innerHTML = mod.htmlPerfilLocalErro(sedePerfil);
+          return;
+        }
+        resumo = await mod.carregarResumoPerfilMunicipio(
+          cid.codigo,
+          cid.uf,
+          cid.nome,
+        );
+      }
+      if (idDesenho !== renderAtual) return;
+      if (!resumo) {
+        slot.innerHTML = mod.htmlPerfilLocalErro(sedePerfil);
+        return;
+      }
+      slot.innerHTML = mod.htmlPerfilLocalExclusivo(resumo, {
+        marcaSlug: itemDetalheAtual?.marcaSlug,
+        comModelo: est.comModelo,
+      });
+    } catch (erro) {
+      console.error(erro);
+      if (idDesenho !== renderAtual) return;
+      const { htmlPerfilLocalErro } = await import("./exclusivos-perfil-local");
+      slot.innerHTML = htmlPerfilLocalErro(sedePerfil);
+    }
+  };
+
+  const montarPainelDeChave = async (chave: string) => {
+    const parsed = lerChaveDetalheExclusivo(chave);
+    if (!parsed) {
+      painelHtml = "";
+      pegadaDetalheAtual = null;
+      itemDetalheAtual = null;
+      return;
+    }
+    const { itens } = topModelosExclusivos(
+      indice,
+      recorteAtual.marcas.length ? recorteAtual.marcas : base.marcas,
+      Infinity,
+      estadoAtual().comModelo,
+    );
+    const item =
+      itens.find(
+        (x) =>
+          x.marcaSlug === parsed.marcaSlug &&
+          x.modeloSlug === parsed.modeloSlug,
+      ) ?? null;
+    const modeloId = idModeloNoIndice(
+      indice,
+      parsed.marcaSlug,
+      parsed.modeloSlug,
+    );
+    if (!item || modeloId == null) {
+      painelHtml = `<p class="nota">Modelo não encontrado neste recorte.</p>`;
+      return;
+    }
+    itemDetalheAtual = item;
+    await carregarArquivosMarcas(indice, [
+      {
+        slug: parsed.marcaSlug,
+        nome: item.marcaNome,
+        origem: "",
+        total: item.total,
+        categoria:
+          estadoAtual().categoria === "todas"
+            ? "superesportivos"
+            : (estadoAtual().categoria as CategoriaExclusivos),
+        raridade: item.total < LIMIAR_RARIDADE,
+        topModelos: [],
+        qtdModelos: 0,
+      },
+    ]);
+    if (idDesenho !== renderAtual) return;
+    const arq = cacheMarcasExc.get(parsed.marcaSlug);
+    if (!arq) {
+      painelHtml = `<p class="nota">Não foi possível carregar a geografia deste modelo.</p>`;
+      return;
+    }
+    if (!geoPorSlug.has(parsed.marcaSlug)) {
+      geoPorSlug.set(
+        parsed.marcaSlug,
+        montarIndiceGeoMarca(dados, parsed.marcaSlug, arq),
+      );
+    }
+    const pegada = pegadaDoModelo(dados, arq, modeloId);
+    pegadaDetalheAtual = pegada;
+    pegadasPorModelo.set(chave, pegada);
+    const bloco = blocoModeloDaMarca(arq, modeloId);
+    if (!sedePerfil) {
+      sedePerfil =
+        pegada.cidadeLider?.codigo ??
+        (pegada.ufLider ? `uf:${pegada.ufLider.uf}` : "");
+    }
+    painelHtml = htmlPainelModeloExclusivo({
+      marcaSlug: item.marcaSlug,
+      marcaNome: item.marcaNome,
+      modeloSlug: item.modeloSlug,
+      modeloNome: item.modeloNome,
+      total: item.total,
+      comModelo: estadoAtual().comModelo,
+      pegada,
+      bloco,
+      buscaCidades: buscaCidadesDetalhe,
+      sedePerfil,
+    });
+  };
+
+  const abrirDetalhe = async (chave: string, focar = true) => {
+    const proximo = { ...estadoAtual(), detalhe: chave };
+    sincronizarUrlExclusivos(proximo);
+    buscaCidadesDetalhe = "";
+    sedePerfil = "";
+    await montarPainelDeChave(chave);
+    if (idDesenho !== renderAtual) return;
+    pintarTopModelos(focar ? "detalhe" : undefined);
+    void carregarPerfilNoSlot();
+  };
+
+  const fecharDetalhe = () => {
+    const proximo = { ...estadoAtual(), detalhe: "" };
+    sincronizarUrlExclusivos(proximo);
+    painelHtml = "";
+    pegadaDetalheAtual = null;
+    itemDetalheAtual = null;
+    buscaCidadesDetalhe = "";
+    sedePerfil = "";
+    pintarTopModelos();
+  };
+
+  const ligarPainelDetalhe = () => {
+    container
+      .querySelectorAll<HTMLButtonElement>("[data-exc-abrir-detalhe]")
+      .forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const chave = btn.getAttribute("data-exc-abrir-detalhe") ?? "";
+          if (!chave) return;
+          if (estadoAtual().detalhe === chave) {
+            fecharDetalhe();
+            return;
+          }
+          void abrirDetalhe(chave);
+        });
+      });
+    container
+      .querySelector("[data-exc-det-fechar]")
+      ?.addEventListener("click", () => fecharDetalhe());
+    container
+      .querySelector("[data-exc-det-copiar]")
+      ?.addEventListener("click", async () => {
+        if (!itemDetalheAtual || !pegadaDetalheAtual) return;
+        const texto = textoResumoDetalheExclusivo({
+          marcaNome: itemDetalheAtual.marcaNome,
+          modeloNome: itemDetalheAtual.modeloNome,
+          total: itemDetalheAtual.total,
+          pegada: pegadaDetalheAtual,
+          mes: mesCsv,
+          url: window.location.href,
+        });
+        try {
+          await navigator.clipboard.writeText(texto);
+        } catch (erro) {
+          console.error(erro);
+        }
+      });
+    container
+      .querySelector("[data-exc-det-csv]")
+      ?.addEventListener("click", () => {
+        if (!itemDetalheAtual || !pegadaDetalheAtual) return;
+        baixarCsv(
+          nomeCsvDistribuicaoModeloExclusivo(
+            itemDetalheAtual.marcaSlug,
+            itemDetalheAtual.modeloSlug,
+            mesCsv,
+          ),
+          csvDistribuicaoModeloExclusivo(pegadaDetalheAtual.cidades, mesCsv),
+        );
+      });
+    const inputCid = container.querySelector<HTMLInputElement>(
+      "[data-exc-det-cidades-busca]",
+    );
+    inputCid?.addEventListener("input", () => {
+      buscaCidadesDetalhe = inputCid.value;
+      if (!itemDetalheAtual || !pegadaDetalheAtual) return;
+      const arq = cacheMarcasExc.get(itemDetalheAtual.marcaSlug);
+      const modeloId = idModeloNoIndice(
+        indice,
+        itemDetalheAtual.marcaSlug,
+        itemDetalheAtual.modeloSlug,
+      );
+      painelHtml = htmlPainelModeloExclusivo({
+        marcaSlug: itemDetalheAtual.marcaSlug,
+        marcaNome: itemDetalheAtual.marcaNome,
+        modeloSlug: itemDetalheAtual.modeloSlug,
+        modeloNome: itemDetalheAtual.modeloNome,
+        total: itemDetalheAtual.total,
+        comModelo: estadoAtual().comModelo,
+        pegada: pegadaDetalheAtual,
+        bloco:
+          arq && modeloId != null ? blocoModeloDaMarca(arq, modeloId) : null,
+        buscaCidades: buscaCidadesDetalhe,
+        sedePerfil,
+      });
+      pintarTopModelos("busca-modelos");
+      const novo = container.querySelector<HTMLInputElement>(
+        "[data-exc-det-cidades-busca]",
+      );
+      if (novo) {
+        novo.focus({ preventScroll: true });
+        const fim = novo.value.length;
+        novo.setSelectionRange(fim, fim);
+      }
+      void carregarPerfilNoSlot();
+    });
+    container
+      .querySelector<HTMLSelectElement>("[data-exc-det-sede]")
+      ?.addEventListener("change", (ev) => {
+        sedePerfil = (ev.target as HTMLSelectElement).value;
+        void carregarPerfilNoSlot();
+      });
   };
 
   const linhasModelosAtuais = (): ItemModeloExclusivo[] => {
@@ -1905,16 +2420,26 @@ function desenhar(
       });
   };
 
-  const atualizar = (proximo: EstadoExclusivos, focarBusca = false) => {
+  const atualizar = (
+    proximo: EstadoExclusivos,
+    focarBusca = false,
+    focarId?: string,
+  ) => {
     sincronizarUrlExclusivos(proximo);
     base = montarExclusivosEstado(indice, proximo);
-    const filtrado = filtrarOrdenarExclusivos(base, proximo);
+    const filtrado = montarFiltradoComGeo(base, proximo, geoPorSlug);
     recorteAtual = filtrado;
     geoCidadesExpandidas = false;
     geoEstadosExpandidos = false;
     modelosExpandidos = false;
     buscaModelos = "";
     buscaCidades = "";
+    // Troca de filtros fecha o painel (exceto se detalhe foi preservado).
+    if (!proximo.detalhe) {
+      painelHtml = "";
+      pegadaDetalheAtual = null;
+      itemDetalheAtual = null;
+    }
     const cartaoNovo = prepararCartaoExclusivos(
       filtrado,
       mesFmt,
@@ -1937,8 +2462,17 @@ function desenhar(
         ?.insertAdjacentHTML("afterend", chipsHtml);
     }
 
+    const ctrls = container.querySelector(".exc-controles");
+    if (ctrls)
+      ctrls.outerHTML = controles(
+        proximo,
+        base.resumo.raridades.length,
+        listaPaises,
+      );
+
     const totalSemBusca = proximo.busca.trim()
-      ? filtrarOrdenarExclusivos(base, { ...proximo, busca: "" }).marcas.length
+      ? montarFiltradoComGeo(base, { ...proximo, busca: "" }, geoPorSlug).marcas
+          .length
       : filtrado.marcas.length;
     const din = container.querySelector<HTMLElement>("[data-exc-dinamico]");
     if (din) {
@@ -1950,6 +2484,8 @@ function desenhar(
         ordemModelos,
         buscaModelos,
         totalSemBusca,
+        pegadasPorModelo,
+        painelHtml,
       );
       void aplicarFotos(din, () => idDesenho === renderAtual);
     }
@@ -1965,12 +2501,18 @@ function desenhar(
       ligarSorteios();
     }
 
+    ligarFiltrosControles();
     ligarLimpar();
     ligarComposicao();
     ligarTopModelos();
+    ligarPainelDetalhe();
     if (geoAtivado) void carregarGeo(filtrado);
     if (focarBusca)
       container.querySelector<HTMLInputElement>("#exc-busca")?.focus();
+    else if (focarId)
+      container
+        .querySelector<HTMLElement>("#" + focarId)
+        ?.focus({ preventScroll: true });
   };
 
   const ligarLimpar = () => {
@@ -1981,18 +2523,109 @@ function desenhar(
           ...ESTADO_EXCLUSIVOS_PADRAO,
           categoria: estadoAtual().categoria,
         };
-        const busca = container.querySelector<HTMLInputElement>("#exc-busca");
-        if (busca) busca.value = "";
-        const pais = container.querySelector<HTMLSelectElement>("#exc-pais");
-        if (pais) pais.value = "";
-        const ordem = container.querySelector<HTMLSelectElement>("#exc-ordem");
-        if (ordem) ordem.value = ORDEM_EXCLUSIVOS_PADRAO.coluna;
-        const raras = container.querySelector<HTMLInputElement>("#exc-raras");
-        if (raras) raras.checked = false;
-        const comModelo =
-          container.querySelector<HTMLInputElement>("#exc-com-modelo");
-        if (comModelo) comModelo.checked = false;
         atualizar(limpo, true);
+      });
+  };
+
+  const ligarFiltrosControles = () => {
+    container
+      .querySelector<HTMLInputElement>("#exc-busca")
+      ?.addEventListener("input", (ev) => {
+        const busca = (ev.target as HTMLInputElement).value;
+        atualizar({ ...estadoAtual(), busca }, false, "exc-busca");
+        const input = container.querySelector<HTMLInputElement>("#exc-busca");
+        if (input) {
+          input.focus({ preventScroll: true });
+          const fim = input.value.length;
+          input.setSelectionRange(fim, fim);
+        }
+      });
+    container
+      .querySelector<HTMLSelectElement>("#exc-pais")
+      ?.addEventListener("change", (ev) => {
+        const pais = (ev.target as HTMLSelectElement).value;
+        atualizar({ ...estadoAtual(), pais }, false, "exc-pais");
+      });
+    container
+      .querySelector<HTMLSelectElement>("#exc-regiao")
+      ?.addEventListener("change", (ev) => {
+        const regiao = (ev.target as HTMLSelectElement).value;
+        const ufAtual = estadoAtual().uf;
+        const ufsRegiao = REGIOES.find((r) => r.slug === regiao)?.ufs;
+        const uf =
+          regiao && ufsRegiao && ufAtual && !ufsRegiao.includes(ufAtual)
+            ? ""
+            : ufAtual;
+        atualizar({ ...estadoAtual(), regiao, uf }, false, "exc-regiao");
+      });
+    container
+      .querySelector<HTMLSelectElement>("#exc-uf")
+      ?.addEventListener("change", (ev) => {
+        const uf = (ev.target as HTMLSelectElement).value;
+        atualizar({ ...estadoAtual(), uf }, false, "exc-uf");
+      });
+    container
+      .querySelector<HTMLSelectElement>("#exc-faixa-raridade")
+      ?.addEventListener("change", (ev) => {
+        const v = (ev.target as HTMLSelectElement).value;
+        const faixaRaridade = ehFaixaRaridadeExclusivos(v) ? v : "todos";
+        atualizar(
+          { ...estadoAtual(), faixaRaridade },
+          false,
+          "exc-faixa-raridade",
+        );
+      });
+    container
+      .querySelector<HTMLSelectElement>("#exc-ordem")
+      ?.addEventListener("change", (ev) => {
+        const v = (ev.target as HTMLSelectElement).value;
+        if (v === "__raros") {
+          atualizar(
+            {
+              ...estadoAtual(),
+              ordem: { coluna: "veiculos", crescente: true },
+            },
+            false,
+            "exc-ordem",
+          );
+          return;
+        }
+        if (!ehColunaOrdemExclusivos(v)) return;
+        atualizar(
+          {
+            ...estadoAtual(),
+            ordem: {
+              coluna: v,
+              crescente: direcaoInicialOrdemExclusivos(v),
+            },
+          },
+          false,
+          "exc-ordem",
+        );
+      });
+    container
+      .querySelector<HTMLInputElement>("#exc-raras")
+      ?.addEventListener("change", (ev) => {
+        atualizar(
+          {
+            ...estadoAtual(),
+            raras: (ev.target as HTMLInputElement).checked,
+          },
+          false,
+          "exc-raras",
+        );
+      });
+    container
+      .querySelector<HTMLInputElement>("#exc-com-modelo")
+      ?.addEventListener("change", (ev) => {
+        atualizar(
+          {
+            ...estadoAtual(),
+            comModelo: (ev.target as HTMLInputElement).checked,
+          },
+          false,
+          "exc-com-modelo",
+        );
       });
   };
 
@@ -2036,8 +2669,8 @@ function desenhar(
           if (din) {
             const est = estadoAtual();
             const totalSemBuscaComp = est.busca.trim()
-              ? filtrarOrdenarExclusivos(base, { ...est, busca: "" }).marcas
-                  .length
+              ? montarFiltradoComGeo(base, { ...est, busca: "" }, geoPorSlug)
+                  .marcas.length
               : recorteAtual.marcas.length;
             din.innerHTML = blocoDinamico(
               indice,
@@ -2047,57 +2680,18 @@ function desenhar(
               ordemModelos,
               buscaModelos,
               totalSemBuscaComp,
+              pegadasPorModelo,
+              painelHtml,
             );
             void aplicarFotos(din, () => idDesenho === renderAtual);
           }
           ligarLimpar();
           ligarComposicao();
           ligarTopModelos();
+          ligarPainelDetalhe();
         });
       });
   };
-
-  container
-    .querySelector<HTMLInputElement>("#exc-busca")
-    ?.addEventListener("input", (ev) => {
-      const busca = (ev.target as HTMLInputElement).value;
-      atualizar({ ...estadoAtual(), busca });
-    });
-  container
-    .querySelector<HTMLSelectElement>("#exc-pais")
-    ?.addEventListener("change", (ev) => {
-      const pais = (ev.target as HTMLSelectElement).value;
-      atualizar({ ...estadoAtual(), pais });
-    });
-  container
-    .querySelector<HTMLSelectElement>("#exc-ordem")
-    ?.addEventListener("change", (ev) => {
-      const v = (ev.target as HTMLSelectElement).value;
-      if (!ehColunaOrdemExclusivos(v)) return;
-      atualizar({
-        ...estadoAtual(),
-        ordem: {
-          coluna: v,
-          crescente: direcaoInicialOrdemExclusivos(v),
-        },
-      });
-    });
-  container
-    .querySelector<HTMLInputElement>("#exc-raras")
-    ?.addEventListener("change", (ev) => {
-      atualizar({
-        ...estadoAtual(),
-        raras: (ev.target as HTMLInputElement).checked,
-      });
-    });
-  container
-    .querySelector<HTMLInputElement>("#exc-com-modelo")
-    ?.addEventListener("change", (ev) => {
-      atualizar({
-        ...estadoAtual(),
-        comModelo: (ev.target as HTMLInputElement).checked,
-      });
-    });
 
   container.addEventListener("click", (ev) => {
     const t = ev.target as Element | null;
@@ -2110,8 +2704,6 @@ function desenhar(
       ordem: proximaOrdemExclusivos(estadoAtual().ordem, v),
     };
     atualizar(proximo);
-    const sel = container.querySelector<HTMLSelectElement>("#exc-ordem");
-    if (sel) sel.value = proximo.ordem.coluna;
     container
       .querySelector<HTMLButtonElement>(`.exc-ordenar[data-ordem="${v}"]`)
       ?.focus();
@@ -2125,9 +2717,9 @@ function desenhar(
       mes: indice.mes || dados.frota.mes,
       totalVeiculos: r.totalVeiculos,
       totalMarcas: r.totalMarcas,
-      marcas: recorteAtual.marcas.map((m) => ({
-        nome: m.nome,
-        total: m.total,
+      marcas: recorteAtual.marcas.map((marca) => ({
+        nome: marca.nome,
+        total: marca.total,
       })),
       paisNome: est.pais ? nomePaisExclusivo(est.pais) : null,
       comModelo: est.comModelo,
@@ -2138,11 +2730,15 @@ function desenhar(
 
   atualizarBotoesExportacaoExclusivos(container, m.marcas.length > 0);
 
+  ligarFiltrosControles();
   ligarLimpar();
   ligarComposicao();
   ligarTopModelos();
+  ligarPainelDetalhe();
   ligarSorteios();
   ligarGeoCarregar();
+  // Índice geo em background (busca por cidade, badges, painel ?detalhe=).
+  void carregarIndiceGeo(true);
   if (geoAtivado) void carregarGeo(m);
 }
 
