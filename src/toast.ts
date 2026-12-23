@@ -3,6 +3,7 @@
  * aria-live polite. Sem dependências externas.
  */
 import "./feedback-ui.css";
+import "./feedback-moderno.css";
 
 export const TEMPO_TOAST_MS = 2800;
 export const ID_REGIAO_TOAST = "qc-toast-regiao";
