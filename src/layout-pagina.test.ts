@@ -149,7 +149,7 @@ describe("layout CSS (impressão sem navegação nem separadores órfãos)", () 
   it("oculta a linha 'Voltar ao mapa', as abas e as barras só de ações", () => {
     const { impressao } = ler();
     expect(impressao).toMatch(
-      /\.cmp-voltar,\s*p:has\(> a\[data-voltar\]:first-child\),\s*\.abas-ranking,\s*\.lug-pilulas,\s*\.ev-cabecalho-acoes,\s*\.exc-vizinhas-acoes,\s*\.mun-ctx-atalhos-interativos,\s*\[data-exc-sorteios\],\s*\.rodape \.sep-acao,\s*\.pq-recentes,\s*\.pq-comparar-acoes,\s*\.pq-comparar-bloco \.pq-cidade-busca,\s*\.dim-explorar-celula,\s*a\.dim-explorar \{\s*display: none !important;\s*\}/,
+      /\.cmp-voltar,\s*p:has\(> a\[data-voltar\]:first-child\),\s*\.abas-ranking,\s*\.lug-pilulas,\s*\.ev-cabecalho-acoes,\s*\.exc-vizinhas-acoes,\s*\.mun-ctx-atalhos-interativos,\s*\.pp-comparar,\s*\.pp-botao-top2,\s*\[data-exc-sorteios\],\s*\.rodape \.sep-acao,\s*\.pq-recentes,\s*\.pq-comparar-acoes,\s*\.pq-comparar-bloco \.pq-cidade-busca,\s*\.dim-explorar-celula,\s*a\.dim-explorar \{\s*display: none !important;\s*\}/,
     );
   });
 
