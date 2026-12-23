@@ -10,13 +10,14 @@ const html = () =>
   readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 describe("paginaNavMobileAtiva", () => {
-  it("mapeia as rotas dos 4 itens com destino", () => {
+  it("mapeia as rotas dos 5 itens com destino", () => {
     expect(paginaNavMobileAtiva("mapa")).toBe("mapa");
     expect(paginaNavMobileAtiva("pesquisa")).toBe("pesquisa");
     expect(paginaNavMobileAtiva("ranking")).toBe("ranking");
     expect(paginaNavMobileAtiva("ranking-municipios")).toBe("ranking");
     expect(paginaNavMobileAtiva("ranking-estados")).toBe("ranking");
     expect(paginaNavMobileAtiva("exclusivos")).toBe("exclusivos");
+    expect(paginaNavMobileAtiva("favoritos")).toBe("favoritos");
   });
 
   it("não marca itens em páginas só do nav-topo", () => {
@@ -54,6 +55,7 @@ describe("atualizarNavMobileInferior", () => {
       "pesquisa",
       "ranking",
       "exclusivos",
+      "favoritos",
       "buscar",
     ]);
     atualizarNavMobileInferior(nav, "ranking");
@@ -67,6 +69,7 @@ describe("atualizarNavMobileInferior", () => {
       ["pesquisa", null],
       ["ranking", "page"],
       ["exclusivos", null],
+      ["favoritos", null],
       ["buscar", null],
     ]);
   });
@@ -90,7 +93,7 @@ describe("atualizarNavMobileInferior", () => {
 });
 
 describe("markup e abertura da Busca Global", () => {
-  it("index.html tem a barra com 5 alvos e data-busca-global em Buscar", () => {
+  it("index.html tem a barra com 6 alvos e data-busca-global em Buscar", () => {
     const markup = html();
     expect(markup).toContain(
       'class="nav-mobile-inferior" aria-label="Navegação rápida"',
@@ -103,6 +106,10 @@ describe("markup e abertura da Busca Global", () => {
     expect(markup).toContain('href="#/ranking"');
     expect(markup).toContain('data-nav-mobile="exclusivos"');
     expect(markup).toContain('href="#/exclusivos"');
+    expect(markup).toContain('data-nav-mobile="favoritos"');
+    expect(markup).toContain('href="#/favoritos"');
+    expect(markup).toContain("data-nav-favoritos");
+    expect(markup).toContain("data-favoritos-badge");
     expect(markup).toContain('data-nav-mobile="buscar"');
     expect(markup).toMatch(
       /data-nav-mobile="buscar"[\s\S]*?data-busca-global|data-busca-global[\s\S]*?data-nav-mobile="buscar"/,
@@ -183,6 +190,9 @@ describe("nav-mobile-inferior no stylesheet", () => {
     // Indicador além da cor (WCAG 1.4.1).
     expect(texto).toMatch(
       /\.nav-mobile-inferior > a\[aria-current="page"\]\s*\{[\s\S]*?box-shadow:\s*inset/s,
+    );
+    expect(texto).toMatch(
+      /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/,
     );
   });
 

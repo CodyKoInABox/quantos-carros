@@ -12,6 +12,7 @@ export type PaginaNav =
   | "exclusivos"
   | "comparar"
   | "pesquisa"
+  | "favoritos"
   | "sobre";
 
 /** Qual item do nav corresponde à rota (ou null se nenhum). */
@@ -31,6 +32,8 @@ export function paginaNavAtiva(pagina: Rota["pagina"]): PaginaNav | null {
       return "comparar";
     case "pesquisa":
       return "pesquisa";
+    case "favoritos":
+      return "favoritos";
     case "sobre":
       return "sobre";
     default:
