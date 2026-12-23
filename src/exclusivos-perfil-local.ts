@@ -17,31 +17,13 @@ import {
 } from "./dim";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
+import { corCssAmostra, htmlAmostraCor, SLUG_COR_FANTASIA } from "./dim-visual";
 import {
   ESTADO_PESQUISA_PADRAO,
   hashPesquisa,
   type LocalPesquisa,
 } from "./pesquisa";
 import { hashEstado, hashMunicipio } from "./rotas";
-
-/** Cores com bolinha óbvia (mesmo mapa de municipio-dim). */
-const AMOSTRAS_COR: Record<string, string> = {
-  branca: "#f8f8f8",
-  preta: "#1c1c1c",
-  prata: "#c0c0c0",
-  vermelha: "#c62828",
-  cinza: "#7a7a7a",
-  azul: "#1f5fbf",
-  verde: "#2e7d32",
-  bege: "#d9c7a3",
-  amarela: "#f2c200",
-  marrom: "#6d4c41",
-  laranja: "#ef6c00",
-  roxa: "#6a1b9a",
-  dourada: "#c9a227",
-  rosa: "#e58bb5",
-  grena: "#6b1f2b",
-};
 
 const IGNORAR_COR = new Set(["sem-informacao", "nao-identificado"]);
 
@@ -67,8 +49,10 @@ export interface ItemPerfilLocal {
   rotulo: string;
   qtd: number;
   pct: number | null;
-  /** Cor CSS da bolinha, se houver. */
+  /** Cor CSS da bolinha sólida, se houver. */
   amostra?: string;
+  /** Usa gradiente CSS `.amostra-fantasia` em vez de cor sólida. */
+  fantasia?: boolean;
 }
 
 export interface ResumoPerfilLocal {
@@ -107,7 +91,8 @@ function itemDe(
     rotulo,
     qtd,
     pct: participacao(qtd, total),
-    amostra: dim === "cor" ? AMOSTRAS_COR[slug] : undefined,
+    amostra: dim === "cor" ? corCssAmostra(slug) : undefined,
+    fantasia: dim === "cor" && slug === SLUG_COR_FANTASIA,
   };
 }
 
@@ -143,7 +128,8 @@ export function resumirPerfilLocal(
         rotulo,
         qtd,
         pct: participacao(qtd, totalFrota),
-        amostra: AMOSTRAS_COR[slug],
+        amostra: corCssAmostra(slug),
+        fantasia: slug === SLUG_COR_FANTASIA,
       };
     });
 
@@ -236,9 +222,11 @@ export function htmlPerfilLocalExclusivo(
 
   const cores = resumo.topCores
     .map((c) => {
-      const bola = c.amostra
-        ? `<span class="amostra-cor" style="background:${c.amostra}" aria-hidden="true"></span>`
-        : `<span class="amostra-cor amostra-vazia" aria-hidden="true"></span>`;
+      const bola = c.fantasia
+        ? htmlAmostraCor(SLUG_COR_FANTASIA)
+        : c.amostra
+          ? htmlAmostraCor(c.slug)
+          : htmlAmostraCor("");
       return (
         `<li>${bola}<span>${esc(c.rotulo)}</span>` +
         `<span class="exc-perfil-qtd">${esc(formatarInteiro(c.qtd))} · ${esc(pctTxt(c.pct))}</span></li>`

@@ -1,0 +1,219 @@
+/**
+ * Camada visual compartilhada das dimensões SENATRAN (cor, idade da frota,
+ * links para #/pesquisa) usada em município, estado, região, Brasil e exclusivos.
+ */
+
+import { esc } from "./html";
+import {
+  ESTADO_PESQUISA_PADRAO,
+  hashPesquisa,
+  type LocalPesquisa,
+} from "./pesquisa";
+
+/** Dimensões densas com filtro direto em `#/pesquisa`. */
+export type DimPesquisa =
+  "cor" | "combustivel" | "potencia" | "especie" | "eixos" | "restricao";
+
+/** Slugs de cor com amostra visual óbvia (de `dim/meta.json`). */
+export const AMOSTRAS_COR: Readonly<Record<string, string>> = {
+  branca: "#f8f8f8",
+  preta: "#1c1c1c",
+  prata: "#c0c0c0",
+  vermelha: "#c62828",
+  cinza: "#7a7a7a",
+  azul: "#1f5fbf",
+  verde: "#2e7d32",
+  bege: "#d9c7a3",
+  amarela: "#f2c200",
+  marrom: "#6d4c41",
+  laranja: "#ef6c00",
+  roxa: "#6a1b9a",
+  dourada: "#c9a227",
+  rosa: "#e58bb5",
+  grena: "#6b1f2b",
+};
+
+/** Cores sem amostra sólida (rótulo só; bolinha tracejada). */
+export const CORES_SEM_AMOSTRA = new Set([
+  "sem-informacao",
+  "nao-identificado",
+]);
+
+/** Slug com gradiente discreto em CSS (`.amostra-fantasia`). */
+export const SLUG_COR_FANTASIA = "fantasia";
+
+export type EstiloAmostraCor =
+  { tipo: "solida"; cor: string } | { tipo: "fantasia" } | { tipo: "vazia" };
+
+/** Resolve o estilo visual da bolinha a partir do slug oficial. */
+export function estiloAmostraCor(slug: string): EstiloAmostraCor {
+  if (slug === SLUG_COR_FANTASIA) return { tipo: "fantasia" };
+  const cor = AMOSTRAS_COR[slug];
+  if (cor) return { tipo: "solida", cor };
+  return { tipo: "vazia" };
+}
+
+/**
+ * HTML da bolinha decorativa (`aria-hidden`). Contraste da borda vem de
+ * `--cor-borda-amostra-forte` (claro e escuro).
+ */
+export function htmlAmostraCor(slug: string): string {
+  const estilo = estiloAmostraCor(slug);
+  if (estilo.tipo === "fantasia") {
+    return `<span class="amostra-cor amostra-fantasia" aria-hidden="true"></span>`;
+  }
+  if (estilo.tipo === "solida") {
+    return `<span class="amostra-cor" style="background:${estilo.cor}" aria-hidden="true"></span>`;
+  }
+  return `<span class="amostra-cor amostra-vazia" aria-hidden="true"></span>`;
+}
+
+/** Cor CSS da bolinha, se houver amostra sólida (exclusivos / KPIs). */
+export function corCssAmostra(slug: string): string | undefined {
+  return AMOSTRAS_COR[slug];
+}
+
+export interface FaixaIdadeResumo {
+  qtd: number;
+  /** Percentual 0–100 sobre o total com ano informado; null se total = 0. */
+  pct: number | null;
+}
+
+/** Resumo escaneável da idade a partir de `f_ano_fab_mod` (anos reais). */
+export interface ResumoIdadeFrota {
+  /** Veículos com ano de fabricação informado (> 0). */
+  total: number;
+  /** Idade ≤ 5 anos (referência = ano do mês oficial). */
+  recente: FaixaIdadeResumo;
+  /** Idade de 6 a 14 anos. */
+  intermediaria: FaixaIdadeResumo;
+  /** Idade ≥ 15 anos. */
+  antiga: FaixaIdadeResumo;
+}
+
+function faixa(qtd: number, total: number): FaixaIdadeResumo {
+  return {
+    qtd,
+    pct: total > 0 ? (qtd / total) * 100 : null,
+  };
+}
+
+/**
+ * Calcula % recente / intermediária / antiga só com anos reais presentes no
+ * mapa (ano ≤ 0 fica de fora). `anoRef` = ano do mês em `dim/meta.json`.
+ */
+export function resumirIdadeFrota(
+  anos: Map<number, number> | undefined,
+  anoRef: number,
+): ResumoIdadeFrota {
+  let recente = 0;
+  let intermediaria = 0;
+  let antiga = 0;
+  let total = 0;
+  if (anos) {
+    for (const [ano, q] of anos) {
+      if (ano <= 0 || q <= 0) continue;
+      total += q;
+      const idade = anoRef - ano;
+      if (idade <= 5) recente += q;
+      else if (idade >= 15) antiga += q;
+      else intermediaria += q;
+    }
+  }
+  return {
+    total,
+    recente: faixa(recente, total),
+    intermediaria: faixa(intermediaria, total),
+    antiga: faixa(antiga, total),
+  };
+}
+
+const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** Formata percentual 0–100 no padrão das tabelas de perfil. */
+export function formatarPctIdade(pct: number | null): string {
+  if (pct === null) return "–";
+  return `${pctUmaCasa.format(pct)}%`;
+}
+
+/** Pílulas/KPIs curtos acima das barras de ano. */
+export function htmlResumoIdadePilulas(resumo: ResumoIdadeFrota): string {
+  const item = (rotulo: string, f: FaixaIdadeResumo) =>
+    `<li><span class="dim-idade-rotulo">${esc(rotulo)}</span>` +
+    `<span class="dim-idade-valor">${esc(formatarPctIdade(f.pct))}</span></li>`;
+  return (
+    `<ul class="dim-idade-pilulas" aria-label="Resumo da idade da frota">` +
+    item("Recente (até 5 anos)", resumo.recente) +
+    item("Intermediária (6–14 anos)", resumo.intermediaria) +
+    item("Mais antiga (15+ anos)", resumo.antiga) +
+    `</ul>`
+  );
+}
+
+/** Campos de `EstadoPesquisa` alinhados a cada dimensão densa. */
+const CAMPO_DIM: Record<DimPesquisa, DimPesquisa> = {
+  cor: "cor",
+  combustivel: "combustivel",
+  potencia: "potencia",
+  especie: "especie",
+  eixos: "eixos",
+  restricao: "restricao",
+};
+
+/** `#/pesquisa` com local + categoria (parâmetros reais de `pesquisa.ts`). */
+export function hashPesquisaDimensao(
+  local: LocalPesquisa,
+  dim: DimPesquisa,
+  slug: string,
+): string {
+  const campo = CAMPO_DIM[dim];
+  return hashPesquisa({
+    ...ESTADO_PESQUISA_PADRAO,
+    local,
+    [campo]: slug,
+  });
+}
+
+/** Converte escopo territorial das páginas de perfil em `LocalPesquisa`. */
+export function localPesquisaTerritorio(
+  escopo:
+    | { tipo: "brasil" }
+    | { tipo: "regiao"; slug: string }
+    | { tipo: "estado"; uf: string }
+    | { tipo: "uf"; uf: string }
+    | { tipo: "municipio"; codigo: string },
+): LocalPesquisa {
+  if (escopo.tipo === "brasil") return { tipo: "brasil" };
+  if (escopo.tipo === "regiao") return { tipo: "regiao", slug: escopo.slug };
+  if (escopo.tipo === "municipio")
+    return { tipo: "municipio", codigo: escopo.codigo };
+  return { tipo: "uf", uf: escopo.uf.toUpperCase() };
+}
+
+/**
+ * Célula com link acessível para explorar a categoria em `#/pesquisa`.
+ * Fica na última coluna para não deslocar índices das células numéricas.
+ */
+export function htmlCelulaExplorarDimensao(
+  local: LocalPesquisa,
+  dim: DimPesquisa,
+  slug: string,
+  rotuloDim: string,
+  rotuloCat: string,
+): string {
+  const href = hashPesquisaDimensao(local, dim, slug);
+  return (
+    `<td class="dim-explorar-celula">` +
+    `<a class="dim-explorar" href="${esc(href)}">Pesquisar` +
+    `<span class="sr-only">: ${esc(rotuloDim)} ${esc(rotuloCat)}</span></a>` +
+    `</td>`
+  );
+}
+
+/** Cabeçalho da coluna "Pesquisar" (só leitores de tela). */
+export function htmlCabecalhoExplorar(): string {
+  return `<th scope="col"><span class="sr-only">Pesquisar</span></th>`;
+}

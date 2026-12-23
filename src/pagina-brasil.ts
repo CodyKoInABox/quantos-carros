@@ -152,6 +152,15 @@ import {
   soma,
 } from "./dim";
 import type { DimensoesMunicipio, MetaDim } from "./dim";
+import {
+  htmlAmostraCor,
+  htmlCabecalhoExplorar,
+  htmlCelulaExplorarDimensao,
+  htmlResumoIdadePilulas,
+  localPesquisaTerritorio,
+  resumirIdadeFrota,
+  type DimPesquisa,
+} from "./dim-visual";
 
 let renderAtual = 0;
 
@@ -1096,7 +1105,10 @@ interface LinhaPerfil {
   rotulo: string;
   qtd: number;
   pct: number | null;
+  slug?: string;
 }
+
+const LOCAL_BRASIL = localPesquisaTerritorio({ tipo: "brasil" });
 
 function categorias(
   meta: MetaDim,
@@ -1124,11 +1136,13 @@ function categorias(
     return itens
       .filter((i) => i.qtd > 0)
       .map((i) => ({
+        slug: i.chave,
         rotulo: i.rotulo,
         qtd: i.qtd,
         pct: total > 0 ? (i.qtd / total) * 100 : null,
       }));
   return topItens(itens, total, opcoes.n ?? 8).map((t) => ({
+    slug: t.chave,
     rotulo: t.rotulo,
     qtd: t.qtd,
     pct: t.pct,
@@ -1139,21 +1153,44 @@ function tabelaPerfil(
   titulo: string,
   linhas: LinhaPerfil[],
   nota = "",
+  op: { cores?: boolean; dim?: DimPesquisa } = {},
 ): string {
   const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
+  const explorar = Boolean(op.dim);
   const corpo = linhas
-    .map(
-      (l) =>
-        `<tr><th scope="row">${esc(l.rotulo)}</th>` +
+    .map((l) => {
+      const th =
+        `<th scope="row">` +
+        (op.cores && l.slug ? htmlAmostraCor(l.slug) : "") +
+        `${esc(l.rotulo)}</th>`;
+      const expl =
+        explorar && op.dim && l.slug
+          ? htmlCelulaExplorarDimensao(
+              LOCAL_BRASIL,
+              op.dim,
+              l.slug,
+              titulo,
+              l.rotulo,
+            )
+          : explorar
+            ? `<td class="dim-explorar-celula"></td>`
+            : "";
+      return (
+        `<tr>${th}` +
         `<td class="num">${pctTxt(l.pct)}</td>` +
         `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
-        `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td></tr>`,
-    )
+        `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td>` +
+        expl +
+        `</tr>`
+      );
+    })
     .join("");
   return (
     `<div class="subsecao"><h4>${esc(titulo)}</h4>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
-    `<thead><tr><th scope="col">${esc(titulo)}</th><th scope="col" class="num">% da frota</th><th scope="col" class="num">Quantidade</th><th scope="col"><span class="sr-only">Gráfico</span></th></tr></thead>` +
+    `<thead><tr><th scope="col">${esc(titulo)}</th><th scope="col" class="num">% da frota</th><th scope="col" class="num">Quantidade</th><th scope="col"><span class="sr-only">Gráfico</span></th>` +
+    (explorar ? htmlCabecalhoExplorar() : "") +
+    `</tr></thead>` +
     `<tbody>${corpo}</tbody></table></div>${nota ? `<p class="nota">${nota}</p>` : ""}</div>`
   );
 }
@@ -1211,6 +1248,7 @@ export function secaoPerfil(
   const anos = br.anos.ano_fabricacao;
   const resumoAnos = resumirAnosDim(anos);
   const idade = idadeMediaAnos(anos, anoRef);
+  const idadeFrota = resumirIdadeFrota(anos, anoRef);
   const faixa = (teste: (i: number) => boolean) => {
     if (!anos) return null;
     let n = 0;
@@ -1233,11 +1271,12 @@ export function secaoPerfil(
       linhasComb,
       `"Elétrico / híbrido" soma os combustíveis elétricos e híbridos.`,
     ) +
-    tabelaPerfil("Cor", cores) +
+    tabelaPerfil("Cor", cores, "", { cores: true, dim: "cor" }) +
     `</div></section></div>` +
     `<div id="br-ano-potencia" class="mun-secao-alvo"><section class="secao"><h2>Ano e potência</h2>` +
     `<div class="pagina-colunas">` +
     `<div class="subsecao"><h4>Idade (ano de fabricação)</h4>` +
+    htmlResumoIdadePilulas(idadeFrota) +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes"><thead><tr><th scope="col">Indicador</th><th scope="col" class="num">Brasil</th></tr></thead><tbody>` +
     linhaIdade(
       "Idade média",
@@ -1254,17 +1293,19 @@ export function secaoPerfil(
       "Potência",
       potencia,
       "Potência em cv. A cilindrada não está nos dados abertos usados aqui.",
+      { dim: "potencia" },
     ) +
     `</div>` +
     `<div class="pagina-colunas">` +
-    tabelaPerfil("Espécie", especie) +
-    tabelaPerfil("Eixos", eixos) +
+    tabelaPerfil("Espécie", especie, "", { dim: "especie" }) +
+    tabelaPerfil("Eixos", eixos, "", { dim: "eixos" }) +
     `</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil(
       "Restrições",
       restr,
       `Um veículo pode ter mais de uma restrição. As porcentagens usam a frota como base; "Sem restrição" não é mostrada.`,
+      { dim: "restricao" },
     ) +
     `</div>` +
     `<p class="nota">Idade com referência em ${anoRef}. Fonte: SENATRAN, ${esc(formatarMes(meta.mes))}.</p>` +
