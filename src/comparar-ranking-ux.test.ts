@@ -606,7 +606,7 @@ describe("preservação de foco e wiring das páginas", () => {
     const mm = ler("./pagina-comparar-mm.ts");
     expect(mm).toContain("placarMM");
     expect(mm).toContain("chipsMarcasPopulares");
-    expect(mm).toContain("htmlSugestoesDueloVazio");
+    expect(mm).toContain("htmlExemplosDueloVazio");
     expect(mm).toContain("botaoInverterSelecao");
     expect(mm).toContain("sortearDueloAleatorio");
     expect(mm).toContain("htmlAcoesRapidasDuelo");

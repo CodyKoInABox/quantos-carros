@@ -87,11 +87,8 @@ import {
   htmlChipsComparar,
   htmlPlacarComparacao,
 } from "./comparar-ranking-ux";
-import {
-  htmlSugestoesDueloVazio,
-  listarElegiveisDuelo,
-  sortearDueloAleatorio,
-} from "./duelo-sugestoes";
+import { htmlExemplosDueloVazio } from "./comparar-exemplos-moderno";
+import { listarElegiveisDuelo, sortearDueloAleatorio } from "./duelo-sugestoes";
 
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
 
@@ -293,8 +290,8 @@ function exemplos(aba: AbaMM, indice: IndiceMM, cols: Coluna[]): string {
   if (aba === "marcas") {
     return htmlChipsComparar("Sugestões rápidas", chipsMarcasPopulares(existe));
   }
-  // Estado vazio do Duelo: até 4 chips limpos (slugs reais).
-  return htmlSugestoesDueloVazio(existe);
+  // Estado vazio do Duelo: carros e motos em faixas separadas (slugs reais).
+  return htmlExemplosDueloVazio(existe);
 }
 
 function placarMM(
