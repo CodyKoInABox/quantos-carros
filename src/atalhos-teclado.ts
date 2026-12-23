@@ -1,8 +1,10 @@
 /**
  * Janela de ajuda dos atalhos de teclado (dialog nativo com a lista de teclas).
- * Carregada sob demanda por atalhos.ts na primeira vez que o usuário abre a
- * ajuda ("?" ou botão "Atalhos"), fora do chunk inicial.
+ * Carregada sob demanda por atalhos.ts / acessibilidade.ts na primeira vez que
+ * o usuário abre a ajuda ("?" ou botão "Atalhos"), fora do chunk inicial.
  */
+
+import "./atalhos-teclado.css";
 
 const ID_TITULO_AJUDA = "atalhos-ajuda-titulo";
 
@@ -11,11 +13,11 @@ const LINHAS_AJUDA: ReadonlyArray<{
   teclas: readonly string[];
   texto: string;
 }> = [
-  { teclas: ["/"], texto: "Focar a busca do topo" },
-  { teclas: ["Ctrl", "K"], texto: "Abrir a busca global" },
+  { teclas: ["Ctrl", "K"], texto: "Abrir a busca global (⌘K no Mac)" },
+  { teclas: ["/"], texto: "Abrir a busca global" },
   { teclas: ["f"], texto: "Focar filtro da página ou dos presets do mapa" },
-  { teclas: ["Esc"], texto: "Limpar filtro, fechar busca, painel ou janela" },
-  { teclas: ["?"], texto: "Mostrar ou ocultar esta ajuda" },
+  { teclas: ["Esc"], texto: "Fechar modais, menus, busca ou painéis" },
+  { teclas: ["?"], texto: "Abrir ou fechar esta ajuda" },
   { teclas: ["←", "→"], texto: "Navegar pontos nos gráficos interativos" },
   { teclas: ["a"], texto: "Cidade aleatória no mapa" },
   { teclas: ["+", "="], texto: "Aproximar o mapa" },
@@ -35,12 +37,13 @@ const LINHAS_AJUDA: ReadonlyArray<{
   { teclas: ["v"], texto: "Favoritar ou desfavoritar a cidade atual" },
   { teclas: ["g", "m"], texto: "Ir para o Mapa" },
   { teclas: ["g", "b"], texto: "Ir para o Brasil" },
-  { teclas: ["g", "r"], texto: "Ir para Ranking de marcas e modelos" },
+  { teclas: ["g", "r"], texto: "Ir para Rankings" },
   { teclas: ["g", "u"], texto: "Ir para Ranking de municípios" },
   { teclas: ["g", "e"], texto: "Ir para Ranking de estados" },
   { teclas: ["g", "c"], texto: "Ir para o Comparador" },
   { teclas: ["g", "d"], texto: "Ir para Destaques" },
   { teclas: ["g", "x"], texto: "Ir para Exclusivos" },
+  { teclas: ["g", "p"], texto: "Ir para Pesquisa" },
   { teclas: ["g", "s"], texto: "Ir para Sobre" },
 ];
 

@@ -163,6 +163,23 @@ describe("integração em main.ts", () => {
   });
 });
 
+describe("ponte acessibilidade → atalhos-teclado", () => {
+  it("acessibilidade-rota reexporta o módulo de acessibilidade", () => {
+    const fonte = readFileSync(
+      join(raiz, "src/acessibilidade-rota.ts"),
+      "utf8",
+    );
+    expect(fonte).toContain('from "./acessibilidade"');
+    expect(fonte).toContain("carregarAjudaAtalhosTeclado");
+  });
+
+  it("acessibilidade carrega a ajuda de atalhos sob demanda", () => {
+    const fonte = readFileSync(join(raiz, "src/acessibilidade.ts"), "utf8");
+    expect(fonte).toContain('import("./atalhos-teclado")');
+    expect(fonte).toContain("carregarAjudaAtalhosTeclado");
+  });
+});
+
 describe("reiniciarAnuncioRota", () => {
   it("permite reanunciar o mesmo título após reinício", () => {
     const doc = docFalso();

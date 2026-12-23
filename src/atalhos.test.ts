@@ -235,11 +235,12 @@ describe("acorde g", () => {
     expect(rotaDoAcordeG("c")).toBe("#/comparar");
     expect(rotaDoAcordeG("d")).toBe(HASH_DESTAQUES);
     expect(rotaDoAcordeG("x")).toBe(HASH_EXCLUSIVOS);
+    expect(rotaDoAcordeG("p")).toBe("#/pesquisa");
     expect(rotaDoAcordeG("s")).toBe(HASH_SOBRE);
     expect(rotaDoAcordeG("M")).toBe(HASH_MAPA);
     expect(rotaDoAcordeG("z")).toBe(null);
-    expect(TEMPO_ACORDE_G_MS).toBe(1000);
-    expect(Object.keys(ROTAS_ACORDE_G).sort().join("")).toBe("bcdemrsux");
+    expect(TEMPO_ACORDE_G_MS).toBe(800);
+    expect(Object.keys(ROTAS_ACORDE_G).sort().join("")).toBe("bcdemprsux");
   });
 
   it("inicia com g e navega com a segunda tecla", () => {
@@ -510,8 +511,8 @@ describe("atalho p (baixar cartão PNG)", () => {
     expect(deveBaixarCartaoPng({ key: "c" }, null)).toBe(false);
   });
 
-  it("ignora quando o acorde g está pendente e não conflita com g", () => {
-    expect(Object.keys(ROTAS_ACORDE_G)).not.toContain("p");
+  it("cede para g+p (Pesquisa) quando o acorde g está pendente", () => {
+    expect(Object.keys(ROTAS_ACORDE_G)).toContain("p");
     expect(deveBaixarCartaoPng({ key: "p" }, null, true)).toBe(false);
     expect(deveBaixarCartaoPng({ key: "p" }, null, false)).toBe(true);
   });
@@ -1344,8 +1345,9 @@ describe("markup da ajuda", () => {
       '<kbd>f</kbd></span><span class="atalhos-ajuda-desc">Focar filtro da página ou dos presets do mapa</span>',
     );
     expect(html).toContain("<kbd>Esc</kbd>");
-    expect(html).toContain("Limpar filtro, fechar busca, painel ou janela");
+    expect(html).toContain("Fechar modais, menus, busca ou painéis");
     expect(html).toContain("<kbd>?</kbd>");
+    expect(html).toContain("Abrir ou fechar esta ajuda");
     expect(html).toContain("<kbd>←</kbd>");
     expect(html).toContain("<kbd>→</kbd>");
     expect(html).toContain("Navegar pontos nos gráficos interativos");
@@ -1383,14 +1385,17 @@ describe("markup da ajuda", () => {
     expect(html).toContain("<kbd>c</kbd>");
     expect(html).toContain("<kbd>d</kbd>");
     expect(html).toContain("<kbd>x</kbd>");
-    expect(html).toContain("Focar a busca do topo");
+    expect(html).toContain("<kbd>p</kbd>");
+    expect(html).not.toContain("Focar a busca do topo");
     expect(html).toContain("Abrir a busca global");
+    expect(html).toContain("⌘K no Mac");
     expect(html).toContain("<kbd>Ctrl</kbd>");
     expect(html).toContain("<kbd>K</kbd>");
-    expect(html).toContain("Ir para Ranking de marcas e modelos");
+    expect(html).toContain("Ir para Rankings");
     expect(html).toContain("Ir para Ranking de municípios");
     expect(html).toContain("Ir para Ranking de estados");
     expect(html).toContain("Ir para Exclusivos");
+    expect(html).toContain("Ir para Pesquisa");
     expect(html).toContain("Ir para Sobre");
     expect(html).toContain("data-atalhos-fechar");
   });
@@ -1730,7 +1735,7 @@ describe("ligarAtalhos (integração)", () => {
     ctx.dispararKey({ key: "l", metaKey: true });
     expect(aoLink).not.toHaveBeenCalled();
 
-    // Acorde g pendente: t/l/p/v cancelam sem disparar; g+r e g+c navegam.
+    // Acorde g pendente: t/l/v cancelam sem disparar; g+p/g+r/g+c navegam.
     aoTema.mockClear();
     aoLink.mockClear();
     aoResumo.mockClear();
@@ -1746,6 +1751,7 @@ describe("ligarAtalhos (integração)", () => {
     ctx.dispararKey({ key: "g" });
     ctx.dispararKey({ key: "p" });
     expect(aoPng).not.toHaveBeenCalled();
+    expect(rotas.at(-1)).toBe("#/pesquisa");
     ctx.dispararKey({ key: "g" });
     ctx.dispararKey({ key: "v" });
     expect(aoFavoritar).not.toHaveBeenCalled();

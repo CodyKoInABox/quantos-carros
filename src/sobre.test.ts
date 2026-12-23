@@ -193,11 +193,11 @@ describe("página sobre", () => {
     expect(html).toContain("mini-barras proporcionais");
     expect(html).toContain("manifest.webmanifest");
     expect(html).toContain("até 20 em qc-favoritos");
-    // Acorde g não inclui pesquisa (só nav + Ctrl+K).
-    expect(html).toContain("exclusivos com <kbd>g</kbd> <kbd>x</kbd>, sobre)");
-    expect(html).not.toContain(
-      "exclusivos com <kbd>g</kbd> <kbd>x</kbd>, pesquisa, sobre)",
+    // Acorde g inclui pesquisa (g p) e exclusivos (g x).
+    expect(html).toContain(
+      "exclusivos com <kbd>g</kbd> <kbd>x</kbd>, pesquisa com <kbd>g</kbd> <kbd>p</kbd>, sobre)",
     );
+    expect(html).toContain("<kbd>g</kbd> <kbd>p</kbd> Pesquisa");
 
     const readme = readFileSync(
       new URL("../README.md", import.meta.url),

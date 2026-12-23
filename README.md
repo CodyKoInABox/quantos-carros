@@ -58,7 +58,7 @@ Mapa interativo e explorador da frota registrada nos **5.570 municípios** do Br
 - Visual moderno das 6 dimensões SENATRAN (amostras reais de cor e resumo de idade da frota); rankings com busca que preserva a posição oficial e mini-barras proporcionais
 - Recuperação de erro de rede com **Tentar novamente**; **Compartilhar** via Web Share API (fallback para copiar o link); cartão PNG 1200×630
 - SEO estático (`index.html`, Open Graph, JSON-LD `WebSite`/`SearchAction`, `Dataset`, `FAQPage`, `BreadcrumbList`, `seo-meta.ts`, `sitemap.xml`) atualizado a cada rota hash
-- Temas claro/escuro (WCAG AA), atalhos `/`, `Ctrl+K` / `⌘K` (busca global), `f` (filtro da página ou busca dos presets do mapa), `Esc` (limpa filtro / fecha), `?` (ajuda), `+` / `-` / `0` (zoom do mapa), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link / compartilhar), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG), `i` (**Inverter ordem**), `s` (**Sortear duelo**; no mapa, **Aleatório** dos presets rápidos), `m` (**Ignorar "Sem modelo informado"**; cede a `g m` Mapa), `v` (favoritar/desfavoritar a cidade atual) e `g` + tecla (navegação, inclusive `g x` para Exclusivos), manifesto PWA (`public/manifest.webmanifest`)
+- Temas claro/escuro (WCAG AA), atalhos `/` ou `Ctrl+K` / `⌘K` (busca global), `f` (filtro da página ou busca dos presets do mapa), `Esc` (limpa filtro / fecha), `?` (ajuda), `+` / `-` / `0` (zoom do mapa), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link / compartilhar), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG; cede a `g p` Pesquisa), `i` (**Inverter ordem**), `s` (**Sortear duelo**; no mapa, **Aleatório** dos presets rápidos), `m` (**Ignorar "Sem modelo informado"**; cede a `g m` Mapa), `v` (favoritar/desfavoritar a cidade atual) e `g` + tecla (navegação, inclusive `g x` Exclusivos e `g p` Pesquisa), manifesto PWA (`public/manifest.webmanifest`)
 
 ## Rotas
 
@@ -168,7 +168,7 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   mudanças dela ao vivo. A escolha fica salva no navegador (`localStorage`, chave `qc-tema`), e um
   script no `<head>` aplica o tema e a `theme-color` antes da primeira pintura, sem piscar. O mapa,
   os gráficos e todas as páginas usam o mesmo tema.
-- **Atalhos**: `/` foca a busca do topo; `Ctrl+K` / `⌘K` abre a busca global (municípios, estados, marcas, páginas e consultas prontas de `#/pesquisa`); `f` foca o filtro da página atual (`#/brasil`,
+- **Atalhos**: `/` ou `Ctrl+K` / `⌘K` abre a busca global (municípios, estados, marcas, páginas e consultas prontas de `#/pesquisa`); `f` foca o filtro da página atual (`#/brasil`,
   `#/municipio`, rankings, estado, região, exclusivos, marca, modelo, `#/destaques`) ou, no mapa,
   a busca dos presets rápidos; `Esc` limpa
   o filtro de tabela com texto (ou tira o foco se já estiver vazio) e, fora dele, fecha a janela
@@ -177,14 +177,14 @@ MapLibre GL JS (JS, CSS e worker) só é baixado quando o mapa aparece.
   `+` / `=` aproximam o mapa, `-` afasta e `0` reseta a visão para o Brasil; `a` sorteia uma
   **Cidade aleatória** no mapa; `t` alterna o tema claro/escuro; `l` copia o link da página; `r`
   copia o resumo da página ou da cidade selecionada no mapa; `c` baixa o CSV da visão atual; `p`
-  baixa o cartão PNG da visão atual; `i` aciona **Inverter ordem** e `s` aciona **Sortear duelo**
+  baixa o cartão PNG da visão atual (cede a `g p` Pesquisa); `i` aciona **Inverter ordem** e `s` aciona **Sortear duelo**
   (nos 5 comparadores e em `#/exclusivos`, quando o botão está visível) ou, no
   mapa, o botão **Aleatório** dos presets rápidos; `m`
   alterna **Ignorar "Sem modelo informado"** (`?com_modelo=1`; cede ao acorde `g m` Mapa); `v`
   favorita ou desfavorita a cidade atual (`#/municipio/<ibge>` ou a seleção do mapa); `g` +
-  tecla navega em ~1 s — `g m` mapa, `g b` Brasil, `g r` ranking de marcas e modelos,
+  tecla navega em ~0,8 s — `g m` mapa, `g b` Brasil, `g r` ranking de marcas e modelos,
   `g u` ranking de municípios, `g e` ranking de estados, `g c` comparador, `g d` destaques,
-  `g x` exclusivos, `g s` sobre.
+  `g x` exclusivos, `g p` pesquisa, `g s` sobre.
 - Passe o mouse sobre um município (ou toque, no celular) para ver a quantidade do tipo escolhido,
   o valor por 1.000 habitantes e a população.
 - A seleção fica na URL, então o link pode ser compartilhado, por exemplo

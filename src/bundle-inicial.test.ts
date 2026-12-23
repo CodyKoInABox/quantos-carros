@@ -444,14 +444,20 @@ describe("rodada 4: presets, filtros mobile, onboarding e topojson fora do index
 });
 
 describe("chunk inicial sem a ajuda dos atalhos, regiao-estado.ts e os resumos das páginas", () => {
-  it("atalhos.ts só carrega atalhos-teclado.ts por import() dinâmico", () => {
+  it("atalhos.ts só carrega atalhos-teclado.ts sob demanda via acessibilidade", () => {
     const fonte = ler("./atalhos.ts");
+    const a11y = ler("./acessibilidade.ts");
     expect(importsDeValor("./atalhos.ts")).not.toContain("./atalhos-teclado");
     expect(importsDeValor("./atalhos.ts")).not.toContain("./atalhos-ajuda");
+    expect(importsDeValor("./atalhos.ts")).toContain("./acessibilidade");
     expect(fonte).not.toMatch(/export[^;]*from\s+"\.\/atalhos-teclado"/);
-    expect(fonte).toContain('import("./atalhos-teclado")');
+    expect(fonte).toContain("carregarAjudaAtalhosTeclado");
     expect(fonte).not.toContain("LINHAS_AJUDA");
+    expect(a11y).toContain('import("./atalhos-teclado")');
     expect(importsDeValor("./atalhos-teclado.ts")).toEqual([]);
+    expect(ler("./atalhos-teclado.ts")).toContain(
+      'import "./atalhos-teclado.css"',
+    );
   });
 
   it("atalhos.ts só carrega busca-global.ts por import() dinâmico", () => {
