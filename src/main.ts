@@ -85,6 +85,7 @@ import {
   viewportCartaoMapaMobile,
   type ControleCartaoMapaMobile,
 } from "./cartao-mapa-mobile";
+import { valoresPorTipoDeLinha } from "./composicao-frota";
 import { ligarBotoesImprimir } from "./imprimir";
 import {
   canonicalizarBuscaMapa,
@@ -603,6 +604,16 @@ async function iniciar(): Promise<void> {
         frotaTotal,
         crescimento,
       });
+      // Mini barra de composição: só na seleção (clique/busca), nunca no hover.
+      const linhaFrota = dados.frota.municipios[codigo];
+      const iTotal = dados.frota.colunas.indexOf("TOTAL");
+      const totalComposicao =
+        linhaFrota && iTotal >= 0 && typeof linhaFrota[iTotal] === "number"
+          ? linhaFrota[iTotal]!
+          : frotaTotal;
+      const valoresComposicao = linhaFrota
+        ? valoresPorTipoDeLinha(dados.frota.colunas, linhaFrota)
+        : undefined;
       return {
         codigo,
         nome: m.nome,
@@ -612,6 +623,8 @@ async function iniciar(): Promise<void> {
         populacao: m.populacao,
         principal,
         complementares,
+        valoresComposicao,
+        totalComposicao,
       };
     };
 

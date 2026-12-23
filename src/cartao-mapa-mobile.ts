@@ -9,6 +9,7 @@ import { botaoFavorito } from "./favoritos";
 import { formatarInteiro, formatarPorMil } from "./format";
 import { esc as escapar } from "./html";
 import { formatarPctDaFrota, formatarValorLegenda } from "./legenda";
+import { renderizarComposicaoMapaCompacta } from "./municipio-composicao";
 import { regiaoDaUf } from "./regiao-estado-base";
 import { HASH_PESQUISA, hashMunicipio } from "./rotas";
 import type { Metrica } from "./selecao";
@@ -58,6 +59,13 @@ export interface DadosCartaoMapaMobile {
   hrefPesquisa?: string;
   /** Href `#/comparar?cidades=...` (ou `#/comparar`). */
   hrefComparar?: string;
+  /**
+   * Valores por coluna SENATRAN para a mini barra de composição.
+   * Só preenchidos na seleção de cidade (nunca no hover do mapa).
+   */
+  valoresComposicao?: Readonly<Record<string, number>>;
+  /** Total da frota para a composição; omitido ou ≤0 → sem barra. */
+  totalComposicao?: number;
 }
 
 /** Entrada tipada a partir dos dados do mapa (camada + município). */
@@ -266,6 +274,7 @@ export function htmlCartaoMapaMobile(dados: DadosCartaoMapaMobile): string {
   const favorito = botaoFavorito(codigo, undefined, {
     nome: dados.nome,
     uf: dados.uf,
+    soIcone: true,
     classeExtra: "info-favorito",
   });
 
@@ -279,6 +288,12 @@ export function htmlCartaoMapaMobile(dados: DadosCartaoMapaMobile): string {
         `</li>`,
     )
     .join("");
+
+  const totalComp = dados.totalComposicao;
+  const composicao =
+    dados.valoresComposicao && typeof totalComp === "number" && totalComp > 0
+      ? renderizarComposicaoMapaCompacta(dados.valoresComposicao, totalComp)
+      : "";
 
   return (
     `<div class="info-cabecalho">` +
@@ -296,6 +311,7 @@ export function htmlCartaoMapaMobile(dados: DadosCartaoMapaMobile): string {
     `<span class="info-principal-valor">${escapar(dados.principal.valor)}</span>` +
     `</div>` +
     (comps ? `<ul class="info-complementares">${comps}</ul>` : "") +
+    composicao +
     `<div class="info-acoes">` +
     `<a class="info-link info-link-ficha" href="${escapar(hrefFicha)}">Ver ficha completa</a>` +
     `<a class="info-link info-link-pesquisa" href="${escapar(hrefPesquisa)}">Pesquisar na cidade</a>` +
