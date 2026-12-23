@@ -1,7 +1,8 @@
 /**
  * Detalhe geográfico de marca/modelo exclusivo: concentração, listas e CSV.
  * Usa só posições reais dos arquivos `mm/marcas` + `municipios.json`.
- * CSS compartilhado: `exclusivos-moderno.css` (import side-effect).
+ * CSS: `exclusivos-moderno.css` + `exclusivos-detalhe-moderno.css`
+ * (imports side-effect; não editar style.css).
  */
 
 import { normalizar } from "./busca";
@@ -23,6 +24,7 @@ import {
 import {
   badgeRaridadeExclusivos,
   badgesPegadaGeografica,
+  htmlLegendaRaridadeExclusivos,
 } from "./exclusivos-raridade";
 import { escreverFoco } from "./foco-mapa";
 import { esc } from "./html";
@@ -43,6 +45,7 @@ import {
   hashRegiao,
 } from "./rotas";
 import "./exclusivos-moderno.css";
+import "./exclusivos-detalhe-moderno.css";
 
 /** Resumo de pegada geográfica de um modelo/marca. */
 export interface PegadaExclusivo {
@@ -459,16 +462,22 @@ export function htmlFichaResumoExclusivo(ficha: FichaResumoExclusivo): string {
   const mapaDd = ficha.cidadeLider
     ? `<a class="exc-det-kpi-link" href="${esc(ficha.cidadeLider.hrefMapa)}">Ver no mapa</a>`
     : "—";
-  return (
+  // Primários acima da dobra; legenda de raridade + cidade líder sob demanda.
+  const primario =
     `<dl class="resumo resumo-4 exc-det-kpi" aria-label="Ficha-resumo do exclusivo">` +
     `<div><dt>Unidades no Brasil</dt><dd>${esc(formatarInteiro(ficha.unidades))}</dd></div>` +
     `<div><dt>Nível de raridade</dt><dd>${esc(ficha.nivelRaridade)}</dd></div>` +
     `<div><dt>Cidades</dt><dd>${esc(formatarInteiro(ficha.qtdCidades))}</dd></div>` +
     `<div><dt>Estados</dt><dd>${esc(formatarInteiro(ficha.qtdEstados))}</dd></div>` +
+    `</dl>`;
+  const secundario =
+    `<details class="exc-bloco-recolhivel exc-det-kpi-mais">` +
+    `<summary class="exc-bloco-recolhivel-resumo">Cidade líder e mapa</summary>` +
+    `<dl class="resumo resumo-4 exc-det-kpi exc-det-kpi-secundario" aria-label="Cidade líder e mapa">` +
     `<div><dt>Cidade líder</dt><dd>${liderDd}</dd></div>` +
     `<div><dt>Mapa</dt><dd>${mapaDd}</dd></div>` +
-    `</dl>`
-  );
+    `</dl></details>`;
+  return primario + htmlLegendaRaridadeExclusivos() + secundario;
 }
 
 /** Entrada mínima para Anterior/Próximo no painel de detalhe. */
