@@ -71,6 +71,7 @@ import {
 } from "./estado-url-mapa";
 import { guardarBuscaMapa } from "./memoria-mapa";
 import { TITULO_MAPA, tituloPagina } from "./titulos";
+import { atualizarMetaPorRota } from "./seo-meta";
 import { alternarTema, iniciarTema } from "./tema";
 import { ligarVoltarTopo } from "./voltar-topo";
 import { ligarPularConteudo } from "./pular-conteudo";
@@ -1667,6 +1668,8 @@ async function iniciar(): Promise<void> {
         conteudoPrincipal.focus({ preventScroll: true });
       }
       chavePaginaAnterior = chavePagina;
+      // Metadados SEO (description / Open Graph) alinhados à rota ativa.
+      atualizarMetaPorRota(rota);
       // Libera altura do body nas páginas roláveis (evita rodapé no meio do conteúdo).
       aplicarClasseEmPagina(document.body, rotaEmPagina(rota));
       if (navTopo) atualizarNavTopo(navTopo, paginaNavAtiva(rota.pagina));
