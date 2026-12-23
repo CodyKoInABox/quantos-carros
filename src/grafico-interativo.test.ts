@@ -5,13 +5,22 @@ import { describe, expect, it, vi } from "vitest";
 import {
   clampPosicao,
   classeVariacao,
+  fatiarPorJanela,
   formatarVariacaoAbs,
   formatarVariacaoCompleta,
+  htmlControlesJanela,
+  htmlResumoVariacaoPeriodo,
   htmlTooltipEvolucao,
+  indicesDaJanela,
+  janelasDisponiveis,
   ligarInteracaoGrafico,
+  normalizarJanela,
   prepararDica,
+  textoResumoVariacaoPeriodo,
   variacaoAcumulada,
+  variacaoDoPeriodo,
   variacaoMesAMes,
+  type JanelaTemporal,
 } from "./grafico-interativo";
 import { variacao } from "./historico";
 
@@ -429,18 +438,278 @@ describe("ligarInteracaoGrafico", () => {
   });
 });
 
-describe("CSS do tooltip / guia", () => {
+describe("janela temporal — fatiamento e pílulas", () => {
+  const serie = Array.from({ length: 15 }, (_, i) => i + 1);
+
+  it("fatiarPorJanela / indicesDaJanela: 6m, 12m e Tudo", () => {
+    expect(indicesDaJanela(15, "tudo")).toEqual(
+      Array.from({ length: 15 }, (_, i) => i),
+    );
+    expect(fatiarPorJanela(serie, "6m")).toEqual([10, 11, 12, 13, 14, 15]);
+    expect(fatiarPorJanela(serie, "12m")).toEqual([
+      4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    ]);
+    expect(fatiarPorJanela(serie, "tudo")).toEqual(serie);
+    // Série curta: 6m/12m devolvem tudo.
+    expect(fatiarPorJanela([1, 2, 3], "6m")).toEqual([1, 2, 3]);
+    expect(fatiarPorJanela(serie.slice(0, 10), "12m")).toEqual(
+      serie.slice(0, 10),
+    );
+  });
+
+  it("oculta pílulas com ≤6 pontos; 12m só com >12", () => {
+    expect(janelasDisponiveis(0)).toEqual([]);
+    expect(janelasDisponiveis(6)).toEqual([]);
+    expect(janelasDisponiveis(7)).toEqual(["6m", "tudo"]);
+    expect(janelasDisponiveis(12)).toEqual(["6m", "tudo"]);
+    expect(janelasDisponiveis(13)).toEqual(["6m", "12m", "tudo"]);
+    expect(htmlControlesJanela(5, "tudo")).not.toContain("ev-janela-pilula");
+    expect(htmlControlesJanela(10, "tudo")).toContain('data-janela="6m"');
+    expect(htmlControlesJanela(10, "tudo")).not.toContain('data-janela="12m"');
+    expect(htmlControlesJanela(14, "tudo")).toContain('data-janela="12m"');
+    expect(htmlControlesJanela(14, "tudo")).toContain('aria-pressed="true"');
+  });
+
+  it("normalizarJanela cai para Tudo quando a opção some", () => {
+    expect(normalizarJanela(5, "6m")).toBe("tudo");
+    expect(normalizarJanela(10, "12m")).toBe("tudo");
+    expect(normalizarJanela(15, "12m")).toBe("12m");
+  });
+});
+
+describe("variacaoDoPeriodo / resumo do recorte", () => {
+  it("calcula variação absoluta e percentual (positivo, negativo, zero)", () => {
+    expect(variacaoDoPeriodo([1000, 1100, 12450])).toEqual({
+      de: 1000,
+      para: 12450,
+      absoluta: 11450,
+      percentual: 1145,
+    });
+    expect(variacaoDoPeriodo([200, 180, 150])?.absoluta).toBe(-50);
+    expect(variacaoDoPeriodo([50, 50, 50])).toEqual({
+      de: 50,
+      para: 50,
+      absoluta: 0,
+      percentual: 0,
+    });
+    expect(variacaoDoPeriodo([null, 10])).toBeNull();
+    expect(variacaoDoPeriodo([null, null, 10, null, 20])?.absoluta).toBe(10);
+  });
+
+  it("textoResumoVariacaoPeriodo em pt-BR (série única)", () => {
+    const meses = ["2026-05", "2026-06", "2026-10"];
+    const txt = textoResumoVariacaoPeriodo(meses, [
+      { nome: "", valores: [10000, 11000, 12450] },
+    ]);
+    expect(txt).toBe("De mai/2026 a out/2026: +2.450 veículos (+24,50%)");
+    const zero = textoResumoVariacaoPeriodo(meses, [
+      { nome: "", valores: [100, 100, 100] },
+    ]);
+    expect(zero).toContain("0 veículos (0,00%)");
+    const neg = textoResumoVariacaoPeriodo(meses, [
+      { nome: "", valores: [200, 190, 180] },
+    ]);
+    expect(neg).toBe("De mai/2026 a out/2026: −20 veículos (−10,00%)");
+  });
+
+  it("resumo comparativo A × B lista cada série", () => {
+    const meses = ["2026-01", "2026-06"];
+    const txt = textoResumoVariacaoPeriodo(meses, [
+      { nome: "São Paulo", valores: [5000, 5500] },
+      { nome: "Campinas", valores: [3000, 2900] },
+    ]);
+    expect(txt).toBe(
+      "De jan/2026 a jun/2026: São Paulo +500 (+10,00%); Campinas −100 (−3,33%)",
+    );
+    const html = htmlResumoVariacaoPeriodo(meses, [
+      { nome: "São Paulo", valores: [5000, 5500] },
+      { nome: "Campinas", valores: [3000, 2900] },
+    ]);
+    expect(html).toContain("ev-var sobe");
+    expect(html).toContain("ev-var desce");
+    expect(html).toContain("São Paulo");
+  });
+});
+
+describe("ligarInteracaoGrafico — janela temporal (clique/teclado)", () => {
+  function areaComJanela(nCompleto: number) {
+    const amb = areaFalsa(nCompleto);
+    const filhos: { className?: string; html?: string }[] = [];
+    const estadoJanela = {
+      html: "",
+      aoMudar: vi.fn(),
+      n: nCompleto,
+      janela: "tudo" as JanelaTemporal,
+    };
+
+    const doc = {
+      createElement(tag: string) {
+        if (tag !== "div") return {};
+        const el: {
+          className: string;
+          innerHTML: string;
+          isConnected: boolean;
+          nextElementSibling: null;
+          querySelector: (sel: string) => unknown;
+          querySelectorAll: (sel: string) => unknown[];
+        } = {
+          className: "",
+          innerHTML: "",
+          isConnected: true,
+          nextElementSibling: null,
+          querySelector(sel: string) {
+            if (sel === ".ev-janela-resumo") {
+              return estadoJanela.html.includes("ev-janela-resumo")
+                ? { hidden: false }
+                : null;
+            }
+            if (sel.startsWith("[data-janela=")) {
+              const m = /data-janela="([^"]+)"/.exec(sel);
+              const j = m?.[1];
+              if (j && estadoJanela.html.includes(`data-janela="${j}"`)) {
+                return {
+                  focus: vi.fn(),
+                  getAttribute: (a: string) => (a === "data-janela" ? j : null),
+                };
+              }
+            }
+            return null;
+          },
+          querySelectorAll() {
+            return [];
+          },
+        };
+        Object.defineProperty(el, "innerHTML", {
+          get: () => estadoJanela.html,
+          set: (v: string) => {
+            estadoJanela.html = v;
+          },
+        });
+        filhos.push(el as never);
+        return el;
+      },
+    };
+
+    const areaBase = amb.area as unknown as Record<string, unknown>;
+    const querySelectorOrig = areaBase.querySelector as (
+      sel: string,
+    ) => unknown;
+    areaBase.ownerDocument = doc;
+    areaBase.contains = () => true;
+    areaBase.insertBefore = vi.fn();
+    areaBase.appendChild = vi.fn();
+    areaBase.querySelector = (sel: string) => {
+      if (sel === ":scope > .ev-janela" || sel === ".ev-janela") {
+        return (
+          filhos.find(
+            (f) => (f as { className?: string }).className === "ev-janela",
+          ) ?? null
+        );
+      }
+      if (sel === ":scope > svg" || sel === "svg")
+        return querySelectorOrig("svg");
+      if (sel === ":scope > .ev-dica") return null;
+      if (sel.startsWith("[data-janela=")) {
+        const m = /\[data-janela="([^"]+)"\]/.exec(sel);
+        const j = m?.[1];
+        if (j && estadoJanela.html.includes(`data-janela="${j}"`)) {
+          return {
+            focus: vi.fn(),
+            getAttribute: (a: string) => (a === "data-janela" ? j : null),
+          };
+        }
+        return null;
+      }
+      return querySelectorOrig(sel);
+    };
+
+    const ctrl = ligarInteracaoGrafico(amb.area, {
+      dica: amb.dica,
+      totalPontos: () =>
+        indicesDaJanela(estadoJanela.n, estadoJanela.janela).length,
+      conteudo: (k) => `k=${k}`,
+      janelaTemporal: {
+        totalCompleto: () => estadoJanela.n,
+        resumoHtml: (j) => `resumo-${j}`,
+        aoMudar: (j) => {
+          estadoJanela.janela = j;
+          estadoJanela.aoMudar(j);
+        },
+      },
+    });
+
+    return { amb, ctrl, estadoJanela, filhos };
+  }
+
+  it("clique na pílula muda a janela e notifica aoMudar", () => {
+    const { amb, ctrl, estadoJanela } = areaComJanela(15);
+    expect(ctrl.janela()).toBe("tudo");
+    expect(estadoJanela.html).toContain('data-janela="6m"');
+    expect(estadoJanela.html).toContain('data-janela="12m"');
+    expect(estadoJanela.html).toContain("resumo-tudo");
+
+    amb.disparar("click", {
+      target: {
+        closest(sel: string) {
+          return sel === "[data-janela]" ? { getAttribute: () => "6m" } : null;
+        },
+      },
+    });
+    expect(estadoJanela.aoMudar).toHaveBeenCalledWith("6m");
+    expect(ctrl.janela()).toBe("6m");
+    expect(estadoJanela.html).toContain('data-janela="6m" aria-pressed="true"');
+  });
+
+  it("setas no botão da janela navegam entre as opções", () => {
+    const { amb, ctrl, estadoJanela } = areaComJanela(15);
+    const preventDefault = vi.fn();
+    amb.disparar("keydown", {
+      target: {
+        closest(sel: string) {
+          return sel === "[data-janela]"
+            ? { getAttribute: () => "tudo" }
+            : null;
+        },
+      },
+      key: "ArrowLeft",
+      preventDefault,
+    });
+    expect(preventDefault).toHaveBeenCalled();
+    expect(ctrl.janela()).toBe("12m");
+    expect(estadoJanela.aoMudar).toHaveBeenCalledWith("12m");
+  });
+
+  it("não mostra pílulas quando a série tem poucos pontos", () => {
+    const { estadoJanela } = areaComJanela(4);
+    expect(estadoJanela.html).not.toContain("ev-janela-pilula");
+    expect(estadoJanela.html).toContain("resumo-tudo");
+  });
+});
+
+describe("CSS do tooltip / guia / janela", () => {
   const css = () => readFileSync(join(raiz, "src/style.css"), "utf8");
 
-  it("oculta tooltip e guia na impressão", () => {
+  it("oculta tooltip, guia e pílulas na impressão", () => {
     const bloco = css().split("@media print")[1] ?? "";
     expect(bloco).toContain(".ev-dica");
     expect(bloco).toContain(".ev-guia");
+    expect(bloco).toContain(".ev-janela-pilulas");
   });
 
   it("mantém touch-action pan-y e respeita reduced-motion no gráfico", () => {
     const texto = css();
     expect(texto).toMatch(/\.ev-svg\s*\{[^}]*touch-action:\s*pan-y/s);
     expect(texto).toMatch(/prefers-reduced-motion:\s*reduce[\s\S]*\.ev-dica/);
+  });
+
+  it("pílulas de janela têm alvo ≥44px no mobile e usam tokens AA", () => {
+    const texto = css();
+    expect(texto).toMatch(/\.ev-janela-pilula\s*\{[^}]*min-height:\s*40px/s);
+    expect(texto).toMatch(
+      /@media \(max-width: 600px\)\s*\{[^}]*\.ev-janela-pilula\s*\{[^}]*min-height:\s*44px/s,
+    );
+    expect(texto).toMatch(
+      /\.ev-janela-pilula\[aria-pressed="true"\]\s*\{[^}]*color:\s*var\(--cor-link\)/s,
+    );
   });
 });

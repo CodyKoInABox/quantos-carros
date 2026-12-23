@@ -74,6 +74,8 @@ import {
 } from "./historico";
 import type { ValorSerie } from "./historico";
 import {
+  fatiarPorJanela,
+  htmlResumoVariacaoPeriodo,
   htmlTooltipEvolucao,
   ligarInteracaoGrafico,
   prepararDica,
@@ -581,7 +583,8 @@ function montarEvolucao(
   recortes: { mes: string; tipos: string[] }[],
   series: SerieRegiao[],
 ): void {
-  const indices = indicesDaVisao(meses, "anual", recortes);
+  const indicesBase = indicesDaVisao(meses, "anual", recortes);
+  let indices = indicesBase.slice();
   const cartoes = series
     .map((s, i) => {
       const g = s.serie ? crescimentoSerie(s.serie) : null;
@@ -637,14 +640,30 @@ function montarEvolucao(
         }),
       });
     },
+    janelaTemporal: {
+      totalCompleto: () => indicesBase.length,
+      resumoHtml: (j) => {
+        const fatia = fatiarPorJanela(indicesBase, j);
+        return htmlResumoVariacaoPeriodo(
+          fatia.map((i) => meses[i]!),
+          series.map((s) => ({
+            nome: s.regiao.nome,
+            valores: fatia.map((i) => (s.serie ?? [])[i] ?? null),
+          })),
+        );
+      },
+      aoMudar: () => desenhar(),
+    },
   });
   const desenhar = () => {
+    indices = fatiarPorJanela(indicesBase, interacao.janela());
     area.querySelector("svg")?.remove();
     area.insertAdjacentHTML(
       "afterbegin",
       svgComparacao(meses, indices, series, modoGrafico, area.clientWidth),
     );
     interacao.esconder();
+    interacao.atualizarJanela();
   };
   el.querySelectorAll<HTMLInputElement>('input[name="cmp-reg-modo"]').forEach(
     (r) =>
