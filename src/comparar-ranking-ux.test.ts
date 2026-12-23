@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ATALHOS_RANKING_POPULARES,
@@ -57,7 +59,21 @@ import { abasRanking } from "./ranking-municipios";
 const ler = (arquivo: string) =>
   readFileSync(new URL(arquivo, import.meta.url), "utf8");
 
+const raizRepo = join(dirname(fileURLToPath(import.meta.url)), "..");
+
 describe("pares populares de comparação (códigos/slugs reais)", () => {
+  it("municípios usam códigos IBGE verificados em municipios.json", () => {
+    const municipios = JSON.parse(
+      readFileSync(join(raizRepo, "public/data/municipios.json"), "utf8"),
+    ) as Record<string, { nome: string; uf: string }>;
+    for (const p of PARES_COMPARAR_MUNICIPIOS) {
+      expect(municipios[p.codigos[0]]).toBeTruthy();
+      expect(municipios[p.codigos[1]]).toBeTruthy();
+      expect(p.rotulo).toContain(municipios[p.codigos[0]]!.nome);
+      expect(p.rotulo).toContain(municipios[p.codigos[1]]!.nome);
+    }
+  });
+
   it("municípios usam códigos IBGE verificados", () => {
     expect(PARES_COMPARAR_MUNICIPIOS).toEqual(
       expect.arrayContaining([
@@ -66,8 +82,12 @@ describe("pares populares de comparação (códigos/slugs reais)", () => {
           rotulo: "São Paulo × Rio de Janeiro",
         }),
         expect.objectContaining({
-          codigos: ["4106902", "4205407"],
-          rotulo: "Curitiba × Florianópolis",
+          codigos: ["4106902", "4314902"],
+          rotulo: "Curitiba × Porto Alegre",
+        }),
+        expect.objectContaining({
+          codigos: ["3509502", "3518800"],
+          rotulo: "Campinas × Guarulhos",
         }),
         expect.objectContaining({
           codigos: ["5300108", "5208707"],
@@ -75,6 +95,7 @@ describe("pares populares de comparação (códigos/slugs reais)", () => {
         }),
       ]),
     );
+    expect(PARES_COMPARAR_MUNICIPIOS.length).toBeLessThanOrEqual(4);
     for (const p of PARES_COMPARAR_MUNICIPIOS) {
       expect(p.codigos[0]).toMatch(/^\d{7}$/);
       expect(p.codigos[1]).toMatch(/^\d{7}$/);
@@ -82,12 +103,11 @@ describe("pares populares de comparação (códigos/slugs reais)", () => {
     }
     const chips = chipsMunicipiosPopulares();
     expect(chips[0]!.href).toBe("#/comparar?cidades=3550308,3304557");
-    expect(htmlChipsComparar("Comparações populares", chips)).toContain(
-      "São Paulo × Rio de Janeiro",
-    );
-    expect(htmlChipsComparar("Comparações populares", chips)).toContain(
-      "Curitiba × Florianópolis",
-    );
+    const html = htmlChipsComparar("Sugestões rápidas", chips);
+    expect(html).toContain("São Paulo × Rio de Janeiro");
+    expect(html).toContain("Curitiba × Porto Alegre");
+    expect(html).toContain("Campinas × Guarulhos");
+    expect(html).toContain("cmp-sugestoes-vazias");
   });
 
   it("estados usam siglas reais", () => {
@@ -583,7 +603,8 @@ describe("preservação de foco e wiring das páginas", () => {
     const mm = ler("./pagina-comparar-mm.ts");
     expect(mm).toContain("placarMM");
     expect(mm).toContain("chipsMarcasPopulares");
-    expect(mm).toContain("htmlDuelosPopulares");
+    expect(mm).toContain("htmlSugestoesDueloVazio");
+    expect(mm).toContain("botaoInverterSelecao");
     expect(mm).toContain("sortearDueloAleatorio");
     expect(mm).toContain("htmlAcoesRapidasDuelo");
     expect(mm).toContain("contarEstadosLiderados");

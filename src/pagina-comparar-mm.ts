@@ -22,7 +22,9 @@ import { resumoTextoComparacaoFrota } from "./copiar-resumo-paginas";
 import { botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
 import {
+  botaoInverterSelecao,
   envolverDetalheComparar,
+  fichasComInverterEntre,
   htmlMaisAcoes,
   htmlTopoComparar,
   ligarDetalhesImpressao,
@@ -84,7 +86,7 @@ import {
   htmlPlacarComparacao,
 } from "./comparar-ranking-ux";
 import {
-  htmlDuelosPopulares,
+  htmlSugestoesDueloVazio,
   listarElegiveisDuelo,
   sortearDueloAleatorio,
 } from "./duelo-sugestoes";
@@ -185,54 +187,58 @@ function seletor(
   chaves: string[],
   comModelo = false,
 ): string {
-  const fichas = cols
-    .map((c, i) => {
-      const exc = buscarCatalogoExclusivoDeChave(c.item.chave);
-      const selo = exc
-        ? '<a class="exc-selo-link cmp-exc-chip" href="' +
-          esc(exc.hrefCategoria) +
-          '" title="' +
-          esc(exc.origem) +
-          '">Exclusivos · ' +
-          esc(exc.rotuloCategoria) +
-          "</a>"
-        : "";
-      return (
-        '<li class="cmp-ficha" style="--cmp-cor:' +
-        c.cor +
-        '">' +
-        '<a href="' +
-        esc(hashItem(aba, c.item.chave, comModelo)) +
-        '">' +
-        esc(c.item.nome) +
-        "</a>" +
-        selo +
-        '<span class="cmp-ficha-acoes">' +
-        (cols.length > 1
-          ? '<button type="button" data-mm-mover="-1" data-i="' +
-            i +
-            '" aria-label="Mover ' +
-            esc(c.item.nome) +
-            ' para a esquerda"' +
-            (i === 0 ? " disabled" : "") +
-            ">←</button>" +
-            '<button type="button" data-mm-mover="1" data-i="' +
-            i +
-            '" aria-label="Mover ' +
-            esc(c.item.nome) +
-            ' para a direita"' +
-            (i === cols.length - 1 ? " disabled" : "") +
-            ">→</button>"
-          : "") +
-        '<button type="button" data-mm-remover="' +
-        esc(c.item.chave) +
-        '" aria-label="Remover ' +
-        esc(c.item.nome) +
-        '">×</button>' +
-        "</span></li>"
-      );
-    })
-    .join("");
+  const fichasLi = cols.map((c, i) => {
+    const exc = buscarCatalogoExclusivoDeChave(c.item.chave);
+    const selo = exc
+      ? '<a class="exc-selo-link cmp-exc-chip" href="' +
+        esc(exc.hrefCategoria) +
+        '" title="' +
+        esc(exc.origem) +
+        '">Exclusivos · ' +
+        esc(exc.rotuloCategoria) +
+        "</a>"
+      : "";
+    return (
+      '<li class="cmp-ficha" style="--cmp-cor:' +
+      c.cor +
+      '">' +
+      '<a href="' +
+      esc(hashItem(aba, c.item.chave, comModelo)) +
+      '">' +
+      esc(c.item.nome) +
+      "</a>" +
+      selo +
+      '<span class="cmp-ficha-acoes">' +
+      (cols.length > 1
+        ? '<button type="button" data-mm-mover="-1" data-i="' +
+          i +
+          '" aria-label="Mover ' +
+          esc(c.item.nome) +
+          ' para a esquerda"' +
+          (i === 0 ? " disabled" : "") +
+          ">←</button>" +
+          '<button type="button" data-mm-mover="1" data-i="' +
+          i +
+          '" aria-label="Mover ' +
+          esc(c.item.nome) +
+          ' para a direita"' +
+          (i === cols.length - 1 ? " disabled" : "") +
+          ">→</button>"
+        : "") +
+      '<button type="button" data-mm-remover="' +
+      esc(c.item.chave) +
+      '" aria-label="Remover ' +
+      esc(c.item.nome) +
+      '">×</button>' +
+      "</span></li>"
+    );
+  });
+  const tituloInverter =
+    aba === "marcas" ? "Inverter A e B (marcas)" : "Inverter A e B";
+  const fichas = fichasComInverterEntre(
+    fichasLi,
+    botaoInverterSelecao(cols.length, "data-mm-inverter-ordem", tituloInverter),
+  );
   const r = rotulo(aba);
   const campo =
     chaves.length < MAX_ITENS
@@ -283,13 +289,10 @@ function exemplos(aba: AbaMM, indice: IndiceMM, cols: Coluna[]): string {
     );
   }
   if (aba === "marcas") {
-    return htmlChipsComparar(
-      "Comparações populares",
-      chipsMarcasPopulares(existe),
-    );
+    return htmlChipsComparar("Sugestões rápidas", chipsMarcasPopulares(existe));
   }
-  // Carros e motos em faixas separadas — pares curados em duelo-sugestoes.
-  return htmlDuelosPopulares(existe);
+  // Estado vazio do Duelo: até 4 chips limpos (slugs reais).
+  return htmlSugestoesDueloVazio(existe);
 }
 
 function placarMM(

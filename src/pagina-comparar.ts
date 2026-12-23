@@ -116,7 +116,9 @@ import {
   qtdColunaFrota,
 } from "./comparar-ranking-ux";
 import {
+  botaoInverterSelecao,
   envolverDetalheComparar,
+  fichasComInverterEntre,
   htmlDetalheAssincrono,
   htmlMaisAcoes,
   htmlTopoComparar,
@@ -175,27 +177,33 @@ function irPara(lista: readonly string[]): void {
 // ---------- seleção de cidades ----------
 
 function seletor(cs: Cidade[], codigos: string[]): string {
-  const fichas = cs
-    .map(
-      (c, i) =>
-        `<li class="cmp-ficha" style="--cmp-cor:${c.cor}">` +
-        amostra(c, i) +
-        `<a href="${esc(hashMunicipio(c.codigo, c.nome))}">${nomeCurto(c)}</a>` +
-        // Estrela compacta (mesmo btn-favorito do município/mapa); oculta em @media print.
-        botaoFavorito(c.codigo, undefined, {
-          nome: c.nome,
-          uf: c.uf,
-          soIcone: true,
-        }) +
-        `<span class="cmp-ficha-acoes">` +
-        (cs.length > 1
-          ? `<button type="button" data-mover="-1" data-i="${i}" aria-label="Mover ${esc(c.nome)} para a esquerda"${i === 0 ? " disabled" : ""}>←</button>` +
-            `<button type="button" data-mover="1" data-i="${i}" aria-label="Mover ${esc(c.nome)} para a direita"${i === cs.length - 1 ? " disabled" : ""}>→</button>`
-          : "") +
-        `<button type="button" data-remover="${c.codigo}" aria-label="Remover ${esc(c.nome)}">×</button>` +
-        `</span></li>`,
-    )
-    .join("");
+  const fichasLi = cs.map(
+    (c, i) =>
+      `<li class="cmp-ficha" style="--cmp-cor:${c.cor}">` +
+      amostra(c, i) +
+      `<a href="${esc(hashMunicipio(c.codigo, c.nome))}">${nomeCurto(c)}</a>` +
+      // Estrela compacta (mesmo btn-favorito do município/mapa); oculta em @media print.
+      botaoFavorito(c.codigo, undefined, {
+        nome: c.nome,
+        uf: c.uf,
+        soIcone: true,
+      }) +
+      `<span class="cmp-ficha-acoes">` +
+      (cs.length > 1
+        ? `<button type="button" data-mover="-1" data-i="${i}" aria-label="Mover ${esc(c.nome)} para a esquerda"${i === 0 ? " disabled" : ""}>←</button>` +
+          `<button type="button" data-mover="1" data-i="${i}" aria-label="Mover ${esc(c.nome)} para a direita"${i === cs.length - 1 ? " disabled" : ""}>→</button>`
+        : "") +
+      `<button type="button" data-remover="${c.codigo}" aria-label="Remover ${esc(c.nome)}">×</button>` +
+      `</span></li>`,
+  );
+  const fichas = fichasComInverterEntre(
+    fichasLi,
+    botaoInverterSelecao(
+      cs.length,
+      "data-cmp-inverter-ordem-mun",
+      "Inverter A e B",
+    ),
+  );
   const campo =
     codigos.length < MAX_CIDADES
       ? `<div class="cmp-busca busca">` +
@@ -268,7 +276,7 @@ function exemplos(dados: Dados, cs: Cidade[]): string {
     return htmlChipsComparar(`Comparar ${cs[0]!.nome} com:`, outras);
   }
   return htmlChipsComparar(
-    "Comparações populares",
+    "Sugestões rápidas",
     chipsMunicipiosPopulares((c) => !!dados.municipios[c]),
   );
 }
