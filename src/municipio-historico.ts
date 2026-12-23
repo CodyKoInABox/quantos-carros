@@ -7,6 +7,7 @@ import {
   classeVariacao,
   fatiarPorJanela,
   formatarVariacaoAbs,
+  htmlBarraControlesEvolucao,
   htmlResumoVariacaoPeriodo,
   htmlTooltipEvolucao,
   ligarInteracaoGrafico,
@@ -296,6 +297,10 @@ function svgGrafico(
     n <= 1 ? esq + (L - esq - dir) / 2 : esq + (k * (L - esq - dir)) / (n - 1);
   const y = (v: number) => topo + (1 - v / ymax) * (A - topo - baixo);
 
+  const yBase = y(0).toFixed(1);
+  const eixos =
+    `<line class="ev-eixo-y" x1="${esq}" x2="${esq}" y1="${topo}" y2="${yBase}"/>` +
+    `<line class="ev-eixo-x" x1="${esq}" x2="${L - dir}" y1="${yBase}" y2="${yBase}"/>`;
   const grade = marcas
     .map(
       (m) =>
@@ -327,7 +332,6 @@ function svgGrafico(
     if (ult && ult[ult.length - 1]!.k === k - 1) ult.push({ k, v: p.valor });
     else segmentos.push([{ k, v: p.valor }]);
   });
-  const base = y(0).toFixed(1);
   const linhas = segmentos
     .map((s) => {
       const d = s
@@ -337,7 +341,7 @@ function svgGrafico(
         .join("");
       const area =
         s.length > 1
-          ? `<path class="ev-area" d="${d}L${x(s[s.length - 1]!.k).toFixed(1)},${base}L${x(s[0]!.k).toFixed(1)},${base}Z"/>`
+          ? `<path class="ev-area" d="${d}L${x(s[s.length - 1]!.k).toFixed(1)},${yBase}L${x(s[0]!.k).toFixed(1)},${yBase}Z"/>`
           : "";
       return `${area}<path class="ev-linha" d="${d}"/>`;
     })
@@ -359,10 +363,11 @@ function svgGrafico(
   return (
     `<svg class="ev-svg" viewBox="0 0 ${L} ${A}" width="${L}" height="${A}" role="img" tabindex="0" ` +
     `aria-label="${esc(rotulo)}. Use as setas para percorrer os pontos.">` +
+    eixos +
     grade +
     eixoX +
     linhas +
-    `<line class="ev-guia" x1="0" x2="0" y1="${topo}" y2="${base}" hidden/>` +
+    `<line class="ev-guia" x1="0" x2="0" y1="${topo}" y2="${yBase}" hidden/>` +
     bolinhas +
     alvos +
     `</svg>`
@@ -509,21 +514,12 @@ function envoltorioTabelaHistorico(
 }
 
 function controles(e: Estado): string {
-  const visao = (v: VisaoEvolucao, rotulo: string) =>
-    `<label><input type="radio" name="ev-visao" value="${v}"${e.visao === v ? " checked" : ""} /> ${rotulo}</label>`;
-  return (
-    `<div class="ev-controles">` +
-    `<fieldset class="controle metrica ev-visao"><legend class="sr-only">Período do gráfico</legend>` +
-    visao("anual", "Anual") +
-    visao("mensal", "Últimos 12 meses") +
-    `</fieldset>` +
-    `<label class="controle ev-tipo"><span>Veículos</span><select class="ev-coluna">` +
-    TIPOS_EVOLUCAO.map(
-      (t) =>
-        `<option value="${t.coluna}"${t.coluna === e.coluna ? " selected" : ""}>${esc(t.rotulo)}</option>`,
-    ).join("") +
-    `</select></label></div>`
-  );
+  return htmlBarraControlesEvolucao({
+    nameVisao: "ev-visao",
+    visao: e.visao,
+    tipos: TIPOS_EVOLUCAO,
+    coluna: e.coluna,
+  });
 }
 
 function montar(el: HTMLElement, c: Ctx): void {

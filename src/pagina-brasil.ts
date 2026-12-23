@@ -146,6 +146,7 @@ import type {
 } from "./historico";
 import {
   fatiarPorJanela,
+  htmlBarraControlesEvolucao,
   htmlResumoVariacaoPeriodo,
   htmlTooltipEvolucao,
   ligarInteracaoGrafico,
@@ -986,6 +987,10 @@ function svgEvolucao(
     n <= 1 ? esq + (L - esq - dir) / 2 : esq + (k * (L - esq - dir)) / (n - 1);
   const y = (v: number) =>
     topo + (1 - (v - base) / (ymax - base)) * (A - topo - baixo);
+  const yBase = y(base).toFixed(1);
+  const eixos =
+    `<line class="ev-eixo-y" x1="${esq}" x2="${esq}" y1="${topo}" y2="${yBase}"/>` +
+    `<line class="ev-eixo-x" x1="${esq}" x2="${L - dir}" y1="${yBase}" y2="${yBase}"/>`;
   const grade = marcas
     .filter((m) => m >= base)
     .map(
@@ -1038,10 +1043,11 @@ function svgEvolucao(
   return (
     `<svg class="ev-svg cmp-svg br-svg" viewBox="0 0 ${L} ${A}" width="${L}" height="${A}" role="img" tabindex="0" ` +
     `aria-label="Evolução da frota brasileira. Use as setas para percorrer os pontos.">` +
+    eixos +
     grade +
     eixoX +
     linha +
-    `<line class="ev-guia" x1="0" x2="0" y1="${topo}" y2="${(A - baixo).toFixed(1)}" hidden/>` +
+    `<line class="ev-guia" x1="0" x2="0" y1="${topo}" y2="${yBase}" hidden/>` +
     alvos +
     `</svg>`
   );
@@ -1060,23 +1066,16 @@ function montarEvolucao(
     (t): t is { coluna: string; rotulo: string } => !!t && !!series[t.coluna],
   );
   const g: EstadoGrafico = { visao: "anual", coluna: "TOTAL" };
-  const visao = (v: VisaoEvolucao, rotulo: string) =>
-    `<label><input type="radio" name="br-visao" value="${v}"${g.visao === v ? " checked" : ""} /> ${rotulo}</label>`;
   el.innerHTML =
     `<section class="secao evolucao">${cabecalhoEvolucao("Evolução").replace("<h3>", "<h2>").replace("</h3>", "</h2>")}` +
     (disponiveis.length
-      ? `<div class="ev-controles">` +
-        `<fieldset class="controle metrica ev-visao"><legend class="sr-only">Período do gráfico</legend>` +
-        visao("anual", "Anual") +
-        visao("mensal", "Últimos 12 meses") +
-        `</fieldset>` +
-        `<label class="controle ev-tipo"><span>Veículos</span><select class="ev-coluna br-coluna">` +
-        disponiveis
-          .map(
-            (t) => `<option value="${esc(t.coluna)}">${esc(t.rotulo)}</option>`,
-          )
-          .join("") +
-        `</select></label></div>` +
+      ? htmlBarraControlesEvolucao({
+          nameVisao: "br-visao",
+          visao: g.visao,
+          tipos: disponiveis,
+          coluna: g.coluna,
+          classeSelect: "br-coluna",
+        }) +
         `<div class="ev-grafico"><div class="ev-dica" role="status" aria-live="polite" hidden></div></div>` +
         `<dl class="resumo resumo-evolucao br-crescimento"></dl>` +
         `<p class="nota">Frota registrada em dezembro de cada ano, de 2013 a 2025, e no mês mais recente. "Últimos 12 meses" mostra os recortes mensais disponíveis. O eixo vertical começa abaixo do menor valor. Fonte: SENATRAN.</p>`

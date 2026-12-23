@@ -180,6 +180,7 @@ import type {
 } from "./historico";
 import {
   fatiarPorJanela,
+  htmlBarraControlesEvolucao,
   htmlResumoVariacaoPeriodo,
   htmlTooltipEvolucao,
   ligarInteracaoGrafico,
@@ -1718,6 +1719,10 @@ function svgEvolucao(
     n <= 1 ? esq + (L - esq - dir) / 2 : esq + (k * (L - esq - dir)) / (n - 1);
   const y = (v: number) =>
     topo + (1 - (v - base) / (ymax - base)) * (A - topo - baixo);
+  const yBase = y(base).toFixed(1);
+  const eixos =
+    `<line class="ev-eixo-y" x1="${esq}" x2="${esq}" y1="${topo}" y2="${yBase}"/>` +
+    `<line class="ev-eixo-x" x1="${esq}" x2="${L - dir}" y1="${yBase}" y2="${yBase}"/>`;
   const grade = marcas
     .filter((m) => m >= base)
     .map(
@@ -1779,10 +1784,11 @@ function svgEvolucao(
   return (
     `<svg class="ev-svg cmp-svg lug-svg" viewBox="0 0 ${L} ${A}" width="${L}" height="${A}" role="img" tabindex="0" ` +
     `aria-label="${esc(rotulo)}. Use as setas para percorrer os pontos.">` +
+    eixos +
     grade +
     eixoX +
     linhas +
-    `<line class="ev-guia" x1="0" x2="0" y1="${topo}" y2="${y(base).toFixed(1)}" hidden/>` +
+    `<line class="ev-guia" x1="0" x2="0" y1="${topo}" y2="${yBase}" hidden/>` +
     alvos +
     `</svg>`
   );
@@ -1812,27 +1818,22 @@ function montarEvolucao(
   };
   const nomeLugar =
     lugar.tipo === "regiao" ? `Região ${lugar.nome}` : lugar.nome;
-  const visao = (v: VisaoEvolucao, rotulo: string) =>
-    `<label><input type="radio" name="lug-visao" value="${v}"${g.visao === v ? " checked" : ""} /> ${rotulo}</label>`;
+  const modoPrimario =
+    `<fieldset class="controle metrica lug-modo"><legend class="sr-only">Escala do gráfico</legend>` +
+    `<label><input type="radio" name="lug-modo" value="absoluto" /> Total</label>` +
+    `<label><input type="radio" name="lug-modo" value="indice" checked /> Índice (início = 100)</label>` +
+    `</fieldset>`;
   el.innerHTML =
     `<section class="secao evolucao">${cabecalhoEvolucao("Evolução").replace("<h3>", "<h2>").replace("</h3>", "</h2>")}` +
     (disponiveis.length
-      ? `<div class="ev-controles">` +
-        `<fieldset class="controle metrica ev-visao"><legend class="sr-only">Período do gráfico</legend>` +
-        visao("anual", "Anual") +
-        visao("mensal", "Últimos 12 meses") +
-        `</fieldset>` +
-        `<label class="controle ev-tipo"><span>Veículos</span><select class="ev-coluna lug-coluna">` +
-        disponiveis
-          .map(
-            (t) => `<option value="${esc(t.coluna)}">${esc(t.rotulo)}</option>`,
-          )
-          .join("") +
-        `</select></label>` +
-        `<fieldset class="controle metrica lug-modo"><legend class="sr-only">Escala do gráfico</legend>` +
-        `<label><input type="radio" name="lug-modo" value="absoluto" /> Total</label>` +
-        `<label><input type="radio" name="lug-modo" value="indice" checked /> Índice (início = 100)</label>` +
-        `</fieldset></div>` +
+      ? htmlBarraControlesEvolucao({
+          nameVisao: "lug-visao",
+          visao: g.visao,
+          tipos: disponiveis,
+          coluna: g.coluna,
+          classeSelect: "lug-coluna",
+          primariaExtra: modoPrimario,
+        }) +
         `<ul class="cmp-legenda"><li>${amostraLinha(COR_LUGAR, false)} ${esc(nomeLugar)}</li><li>${amostraLinha(COR_BRASIL, true)} Brasil</li></ul>` +
         `<div class="ev-grafico"><div class="ev-dica" role="status" aria-live="polite" hidden></div></div>` +
         `<p class="lug-cresc-titulo"></p><dl class="resumo resumo-evolucao lug-crescimento"></dl>` +

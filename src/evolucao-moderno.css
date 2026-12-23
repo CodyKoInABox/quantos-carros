@@ -1,0 +1,418 @@
+/**
+ * Modernização visual dos gráficos SVG de evolução histórica
+ * (Município, Estado, Região, Brasil).
+ *
+ * Importado por `grafico-interativo.ts` depois de `graficos-ui.css`.
+ * Não editar `style.css` nem `main.ts` — tokens vêm do design system.
+ */
+
+/* —— Barra enxuta de controles + divulgação progressiva —— */
+
+.ev-controles.ev-barra,
+.secao.evolucao > .ev-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+  margin: 0 0 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-barra-primaria {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.55rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ev-barra .ev-visao,
+.ev-barra .lug-modo,
+.ev-controles.ev-barra .metrica {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 0;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Segmented control alinhado ao design system (sem acento sólido). */
+.ev-barra .metrica label {
+  min-height: var(--ds-controle-altura, 2.25rem);
+  box-sizing: border-box;
+  padding: 0.28rem 0.7rem;
+  border-color: color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  background: color-mix(in oklab, var(--cor-superficie) 70%, var(--cor-fundo));
+  color: var(--cor-texto-suave);
+  font-size: 0.8rem;
+  font-weight: 550;
+  line-height: 1.25;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.ev-barra .metrica label:first-of-type {
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px)) 0 0
+    var(--ds-controle-raio, var(--raio-md, 10px));
+}
+
+.ev-barra .metrica label:last-of-type {
+  border-radius: 0 var(--ds-controle-raio, var(--raio-md, 10px))
+    var(--ds-controle-raio, var(--raio-md, 10px)) 0;
+}
+
+.ev-barra .metrica label:hover {
+  color: var(--cor-texto);
+  border-color: color-mix(in oklab, var(--cor-borda-forte) 70%, transparent);
+  background: var(--cor-superficie);
+}
+
+.ev-barra .metrica label:has(input:checked) {
+  background: var(--cor-realce);
+  border-color: var(--cor-link);
+  color: var(--cor-link);
+  font-weight: 650;
+}
+
+.ev-barra .metrica label:has(input:focus-visible) {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco));
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+:root[data-tema="escuro"] .ev-barra .metrica label {
+  background: color-mix(in oklab, var(--cor-superficie) 55%, transparent);
+}
+
+:root[data-tema="escuro"] .ev-barra .metrica label:has(input:checked) {
+  background: color-mix(in oklab, var(--cor-realce) 70%, transparent);
+}
+
+/* Divulgação progressiva: categoria / extras */
+.ev-mais {
+  flex: 0 1 auto;
+  margin: 0;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 75%, transparent);
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  overflow: clip;
+}
+
+.ev-mais > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--ds-controle-altura, 2.25rem);
+  padding: 0.28rem 0.75rem;
+  box-sizing: border-box;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+  user-select: none;
+}
+
+.ev-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ev-mais > summary::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(-45deg);
+  transition: transform 0.14s ease;
+}
+
+.ev-mais[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.ev-mais > summary:hover {
+  color: var(--cor-texto);
+  background: color-mix(in oklab, var(--cor-realce) 50%, transparent);
+}
+
+.ev-mais > summary:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco));
+  outline-offset: -2px;
+}
+
+.ev-mais-corpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.45rem 0.75rem;
+  padding: 0.15rem 0.75rem 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+  border-top: 1px solid color-mix(in oklab, var(--cor-linha) 80%, transparent);
+}
+
+.ev-barra .ev-tipo,
+.ev-mais-corpo .ev-tipo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.78rem;
+  color: var(--cor-texto-suave);
+}
+
+.ev-barra .ev-tipo span,
+.ev-mais-corpo .ev-tipo span {
+  font-weight: 550;
+}
+
+.ev-barra .ev-tipo select,
+.ev-mais-corpo .ev-tipo select,
+.ev-barra .ev-coluna {
+  min-height: var(--ds-controle-altura, 2.25rem);
+  max-width: min(100%, 16rem);
+  padding: 0.28rem 1.85rem 0.28rem 0.65rem;
+  border: 1px solid color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  background-color: var(--cor-superficie);
+  background-image: var(--ds-select-seta);
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 0.9rem;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.ev-barra .ev-tipo select:hover,
+.ev-mais-corpo .ev-tipo select:hover {
+  border-color: color-mix(in oklab, var(--cor-borda-forte) 70%, transparent);
+}
+
+.ev-barra .ev-tipo select:focus-visible,
+.ev-mais-corpo .ev-tipo select:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco));
+  outline-offset: 2px;
+}
+
+/* —— Gráfico: tipografia, eixos e grade —— */
+
+.ev-grafico,
+.cmp-grafico {
+  --ev-grade-opacidade: 0.38;
+  --ev-eixo-opacidade: 0.55;
+}
+
+:root[data-tema="escuro"] .ev-grafico,
+:root[data-tema="escuro"] .cmp-grafico {
+  --ev-grade-opacidade: 0.28;
+  --ev-eixo-opacidade: 0.42;
+}
+
+.ev-grafico .ev-grade,
+.cmp-grafico .ev-grade {
+  stroke: var(--cor-linha);
+  stroke-width: 1;
+  stroke-opacity: var(--ev-grade-opacidade);
+  vector-effect: non-scaling-stroke;
+}
+
+.ev-grafico .ev-eixo-x,
+.ev-grafico .ev-eixo-y,
+.cmp-grafico .ev-eixo-x,
+.cmp-grafico .ev-eixo-y {
+  stroke: var(--cor-borda-forte);
+  stroke-width: 1;
+  stroke-opacity: var(--ev-eixo-opacidade);
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.ev-grafico .ev-rotulo-y,
+.ev-grafico .ev-rotulo-x,
+.cmp-grafico .ev-rotulo-y,
+.cmp-grafico .ev-rotulo-x {
+  fill: var(--cor-texto-suave);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.015em;
+  font-weight: 500;
+}
+
+/* Janela temporal: encaixe na barra visual do gráfico */
+.ev-grafico > .ev-janela {
+  margin: 0 0 0.45rem;
+  gap: 0.3rem;
+}
+
+.ev-grafico .ev-janela-pilula {
+  min-height: var(--ds-controle-altura, 2.25rem);
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-grafico .ev-janela-resumo {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* —— Tooltip: nitidez, clamp e hierarquia —— */
+
+.ev-dica {
+  max-width: min(18rem, calc(100% - 10px));
+  padding: 0.45rem 0.65rem;
+  border: 1px solid color-mix(in oklab, var(--cor-borda-forte) 85%, transparent);
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  background: var(--cor-painel, var(--cor-superficie));
+  box-shadow: var(--ds-card-sombra-hover, var(--sombra-suave));
+  font-size: 0.8rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(6px);
+}
+
+:root[data-tema="escuro"] .ev-dica {
+  background: color-mix(in oklab, var(--cor-painel) 92%, #000 8%);
+  border-color: color-mix(in oklab, var(--cor-borda-forte) 90%, transparent);
+}
+
+.ev-dica strong {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--cor-texto);
+}
+
+.ev-dica .ev-var {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Resumo / stats sob o gráfico */
+.resumo-evolucao dd,
+.resumo-evolucao .sub,
+.ev-comparacao,
+.lug-cresc-titulo {
+  font-variant-numeric: tabular-nums;
+}
+
+.secao.evolucao .ev-cabecalho h2,
+.secao.evolucao .ev-cabecalho h3 {
+  letter-spacing: -0.02em;
+}
+
+/* —— Responsivo 360px / desktop 1280px —— */
+
+@media (max-width: 360px) {
+  .ev-controles.ev-barra,
+  .secao.evolucao > .ev-controles {
+    gap: 0.35rem;
+  }
+
+  .ev-barra .metrica label {
+    padding: 0.26rem 0.55rem;
+    font-size: 0.74rem;
+  }
+
+  .ev-mais {
+    flex: 1 1 100%;
+  }
+
+  .ev-dica {
+    max-width: calc(100% - 8px);
+    font-size: 0.76rem;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .ev-grafico .ev-rotulo-y,
+  .ev-grafico .ev-rotulo-x {
+    font-size: 9.25px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .ev-grafico .ev-rotulo-y,
+  .ev-grafico .ev-rotulo-x {
+    font-size: 11px;
+  }
+
+  .ev-dica {
+    max-width: min(20rem, calc(100% - 12px));
+  }
+}
+
+@media (max-width: 600px) {
+  .ev-barra .metrica label,
+  .ev-mais > summary,
+  .ev-barra .ev-tipo select,
+  .ev-mais-corpo .ev-tipo select {
+    min-height: 44px;
+  }
+}
+
+/* —— Acessibilidade de movimento —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-barra .metrica label,
+  .ev-mais > summary,
+  .ev-mais > summary::before,
+  .ev-dica,
+  .ev-grafico .ev-ponto,
+  .ev-grafico .cmp-ponto,
+  .ev-janela-pilula {
+    transition: none !important;
+  }
+}
+
+/* —— Impressão —— */
+
+@media print {
+  .ev-mais,
+  .ev-barra .ev-mais,
+  .ev-dica,
+  .ev-guia,
+  .ev-janela-pilulas,
+  .ev-alvo {
+    display: none !important;
+  }
+
+  .ev-barra-primaria {
+    break-inside: avoid;
+  }
+
+  .ev-grafico,
+  .cmp-grafico {
+    break-inside: avoid;
+  }
+
+  .ev-grafico .ev-grade {
+    stroke-opacity: 0.3;
+  }
+
+  .ev-dica {
+    backdrop-filter: none;
+  }
+}
