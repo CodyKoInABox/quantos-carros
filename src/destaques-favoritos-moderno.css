@@ -132,7 +132,8 @@
 
 .df-ui .dst-temas .mun-nav-secoes-rolagem,
 .df-ui .dst-regioes .mun-nav-secoes-rolagem,
-.df-ui .fav-filtros .mun-nav-secoes-rolagem {
+.df-ui .fav-filtros .mun-nav-secoes-rolagem,
+.df-ui .fav-filtros-uf .mun-nav-secoes-rolagem {
   display: flex;
   flex-wrap: nowrap;
   gap: 0.35rem;
@@ -141,13 +142,20 @@
   overflow-x: auto;
   overflow-y: hidden;
   padding-block: 0.1rem;
-  padding-inline: 0 0.15rem;
+  padding-inline: 0.05rem 1.5rem;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
   mask-image: linear-gradient(
     to right,
     #000 0%,
-    #000 calc(100% - 1.25rem),
+    #000 calc(100% - 2rem),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(100% - 2rem),
     transparent 100%
   );
 }
@@ -190,7 +198,16 @@
 .df-ui .fav-filtro-contagem {
   font-variant-numeric: tabular-nums;
   font-weight: 500;
-  opacity: 0.8;
+  color: var(--cor-texto-suave);
+  opacity: 1;
+}
+
+/* Contagem permanece legível no estado ativo (fundo suave, não sólido). */
+.df-ui .dst-temas .mun-nav-pill[aria-pressed="true"] .dst-tema-contagem,
+.df-ui .dst-temas .mun-nav-pill.ativo .dst-tema-contagem,
+.df-ui .fav-filtro[aria-pressed="true"] .fav-filtro-contagem {
+  color: var(--cor-texto-suave);
+  opacity: 1;
 }
 
 .df-ui .fav-filtro-contagem {
@@ -316,16 +333,35 @@
 
 .df-ui .dst-acoes {
   margin-top: 0.85rem;
-  gap: 0.2rem 0.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.2rem;
   font-size: 0.84rem;
+}
+
+.df-ui .df-acoes-sep {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  color: var(--cor-apagado);
+  opacity: 0.55;
+  line-height: 1;
+  font-size: 0.95em;
+  user-select: none;
+  pointer-events: none;
 }
 
 .df-ui .dst-acoes a,
 .df-ui .dst-acao-rapida {
+  display: inline-flex;
+  align-items: center;
   color: var(--cor-texto-suave);
   text-decoration: none;
   font-weight: 550;
   border-radius: var(--raio-sm);
+  min-height: 36px;
+  padding-block: 0;
   transition: var(--dfm-transicao);
 }
 
@@ -670,7 +706,32 @@ html[data-tema="escuro"] .df-ui .fav-filtro.mun-nav-pill[aria-pressed="true"] {
 
   .df-ui .fav-remover {
     width: 100%;
-    justify-content: center;
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .df-ui .dst-acoes a,
+  .df-ui .dst-acao-rapida {
+    min-height: 44px;
+  }
+
+  .df-ui .dst-temas .mun-nav-secoes-rolagem,
+  .df-ui .dst-regioes .mun-nav-secoes-rolagem,
+  .df-ui .fav-filtros .mun-nav-secoes-rolagem,
+  .df-ui .fav-filtros-uf .mun-nav-secoes-rolagem {
+    padding-inline-end: 2rem;
+    mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 2.5rem),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 2.5rem),
+      transparent 100%
+    );
   }
 
   .df-ui .fav-vazio {
@@ -679,16 +740,6 @@ html[data-tema="escuro"] .df-ui .fav-filtro.mun-nav-pill[aria-pressed="true"] {
 
   .df-ui .fav-vazio-atalhos a {
     flex: 1 1 calc(50% - 0.25rem);
-  }
-
-  .df-ui .dst-temas .mun-nav-secoes-rolagem,
-  .df-ui .fav-filtros .mun-nav-secoes-rolagem {
-    mask-image: linear-gradient(
-      to right,
-      #000 0%,
-      #000 calc(100% - 1.75rem),
-      transparent 100%
-    );
   }
 }
 
