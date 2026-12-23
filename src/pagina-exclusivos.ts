@@ -84,12 +84,14 @@ import {
   type PaisExclusivo,
   badgeRaridadeExclusivos,
 } from "./exclusivos";
+import { ligarCartaoImagem } from "./cartao-imagem-botao";
 import {
   blocoModeloDaMarca,
   csvDistribuicaoModeloExclusivo,
   idModeloNoIndice,
   lerChaveDetalheExclusivo,
   marcaCasaComGeo,
+  montarDadosCartaoModeloExclusivo,
   montarIndiceGeoMarca,
   nomeCsvDistribuicaoModeloExclusivo,
   pegadaDoModelo,
@@ -2350,6 +2352,7 @@ function desenhar(
       modeloNome: item.modeloNome,
       total: item.total,
       comModelo: estadoAtual().comModelo,
+      tipo: tipoExclusivoDaCategoria(estadoAtual().categoria),
       pegada,
       bloco,
       buscaCidades: buscaCidadesDetalhe,
@@ -2398,6 +2401,7 @@ function desenhar(
       modeloNome: itemDetalheAtual.modeloNome,
       total: itemDetalheAtual.total,
       comModelo: estadoAtual().comModelo,
+      tipo: tipoExclusivoDaCategoria(estadoAtual().categoria),
       pegada: pegadaDetalheAtual,
       bloco: arq && modeloId != null ? blocoModeloDaMarca(arq, modeloId) : null,
       buscaCidades: buscaCidadesDetalhe,
@@ -2507,6 +2511,32 @@ function desenhar(
         sedePerfil = (ev.target as HTMLSelectElement).value;
         void carregarPerfilNoSlot();
       });
+    const painelCartao =
+      container.querySelector<HTMLElement>("[data-exc-detalhe]");
+    if (painelCartao) {
+      ligarCartaoImagem(painelCartao, async (api) => {
+        if (!itemDetalheAtual || !pegadaDetalheAtual) return "falhou";
+        const dadosCartao = montarDadosCartaoModeloExclusivo({
+          tipo: tipoExclusivoDaCategoria(estadoAtual().categoria),
+          marcaNome: itemDetalheAtual.marcaNome,
+          modeloNome: itemDetalheAtual.modeloNome,
+          marcaSlug: itemDetalheAtual.marcaSlug,
+          modeloSlug: itemDetalheAtual.modeloSlug,
+          total: itemDetalheAtual.total,
+          pegada: pegadaDetalheAtual,
+        });
+        const payload = api.montarPayloadExclusivoModelo({
+          categoria: dadosCartao.categoria,
+          titulo: dadosCartao.titulo,
+          subtitulo: dadosCartao.subtitulo,
+          metricas: dadosCartao.metricas,
+          mes: mesCsv,
+          partesArquivo: dadosCartao.partesArquivo,
+        });
+        if (!payload) return "falhou";
+        return api.gerarECompartilharCartao(payload);
+      });
+    }
   };
 
   const linhasModelosAtuais = (): ItemModeloExclusivo[] => {

@@ -8250,6 +8250,17 @@ input:disabled {
   width: 100%;
 }
 
+.exc-badge-grupo {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 4px;
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
 .exc-det-acoes {
   display: flex;
   flex-wrap: wrap;
@@ -8258,10 +8269,49 @@ input:disabled {
 }
 
 .exc-det-acoes .preset-chip,
-.exc-det-acoes .copiar-link {
+.exc-det-acoes .copiar-link,
+.exc-det-acoes .cartao-imagem {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+}
+
+.exc-det-cidades-filtros {
+  margin: 0 0 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-det-cidades-busca {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-size: max(16px, 1em);
+}
+
+.exc-det-cid-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.exc-det-cid-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.15rem 0.1rem;
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.exc-det-cid-link:hover {
+  color: var(--cor-link-hover);
 }
 
 .exc-det-dicas {
@@ -8651,9 +8701,15 @@ input:disabled {
   }
 
   .exc-det-acoes .preset-chip,
-  .exc-det-acoes .copiar-link {
+  .exc-det-acoes .copiar-link,
+  .exc-det-acoes .cartao-imagem {
     flex: 1 1 calc(50% - 0.4rem);
     justify-content: center;
+  }
+
+  .exc-det-cidades-busca,
+  .exc-det-cidades-filtros select {
+    font-size: 16px;
   }
 }
 
@@ -11145,6 +11201,7 @@ input:disabled {
   .exc-selo,
   .exc-badge-raridade,
   .exc-badge-geo,
+  .exc-badge-grupo,
   .exc-det-barra .exc-barra-preenchida,
   .exc-vizinha-chip,
   .exc-vizinha,
@@ -11165,7 +11222,13 @@ input:disabled {
 
   .cartouf-todas,
   .cartouf-duelo,
-  .cartouf-status {
+  .cartouf-status,
+  .exc-det-cidades-filtros,
+  .exc-det-cid-atalhos,
+  .exc-det-acoes .cartao-imagem,
+  [data-exc-det-fechar],
+  [data-exc-det-copiar],
+  [data-exc-det-csv] {
     display: none !important;
   }
 

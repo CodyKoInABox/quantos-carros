@@ -8,10 +8,12 @@ import {
   lerChaveDetalheExclusivo,
   marcaCasaComGeo,
   modeloCasaComCidade,
+  montarDadosCartaoModeloExclusivo,
   montarIndiceGeoMarca,
   pegadaDePosicoes,
   pegadaDoModelo,
   posicoesDoModelo,
+  resumoConcentracaoExclusivo,
   textoResumoDetalheExclusivo,
   totalMarcaNaCidade,
 } from "./exclusivos-detalhe";
@@ -169,5 +171,114 @@ describe("badges e CSV do detalhe", () => {
     });
     expect(texto).toContain("Ferrari Roma");
     expect(texto).toContain("São Paulo");
+  });
+});
+
+describe("resumoConcentracaoExclusivo", () => {
+  it("calcula % da cidade líder e Top 3 UFs sobre o total do modelo", () => {
+    // pos 0=RJ(4), 1=SP(7), 2=PR(3) → total 14; líder SP 50%; Top3 = 100%
+    const pegada = pegadaDePosicoes(
+      dados,
+      new Map([
+        [0, 4],
+        [1, 7],
+        [2, 3],
+      ]),
+    );
+    const conc = resumoConcentracaoExclusivo(pegada);
+    expect(conc.total).toBe(14);
+    expect(conc.qtdCidades).toBe(3);
+    expect(conc.qtdUfs).toBe(3);
+    expect(conc.cidadeLider?.uf).toBe("SP");
+    expect(conc.pctCidadeLider).toBeCloseTo(7 / 14);
+    expect(conc.pctTop3Ufs).toBeCloseTo(1);
+    expect(conc.top3Ufs.map((e) => e.uf)).toEqual(["SP", "RJ", "PR"]);
+    expect(pegada.pctTop3Ufs).toBeCloseTo(1);
+  });
+
+  it("modelo com 1 única unidade/cidade: 100% na líder e 1 UF", () => {
+    const pegada = pegadaDePosicoes(dados, new Map([[1, 1]]));
+    const conc = resumoConcentracaoExclusivo(pegada);
+    expect(conc.total).toBe(1);
+    expect(conc.qtdCidades).toBe(1);
+    expect(conc.qtdUfs).toBe(1);
+    expect(conc.cidadeLider?.nome).toBe("São Paulo");
+    expect(conc.pctCidadeLider).toBe(1);
+    expect(conc.pctTop3Ufs).toBe(1);
+    expect(conc.top3Ufs).toHaveLength(1);
+    expect(conc.top3Ufs[0]!.uf).toBe("SP");
+  });
+});
+
+describe("filtrarCidadesDetalheExclusivo (sem acentos)", () => {
+  it("ignora acentos e casa por nome ou UF", () => {
+    const pegada = pegadaDoModelo(dados, arquivo, 10);
+    expect(
+      filtrarCidadesDetalheExclusivo(pegada.cidades, "sao paulo"),
+    ).toHaveLength(1);
+    expect(filtrarCidadesDetalheExclusivo(pegada.cidades, "SÃO")).toHaveLength(
+      1,
+    );
+    expect(
+      filtrarCidadesDetalheExclusivo(pegada.cidades, "curitiba"),
+    ).toHaveLength(1);
+    expect(filtrarCidadesDetalheExclusivo(pegada.cidades, "pr")).toHaveLength(
+      1,
+    );
+    expect(
+      filtrarCidadesDetalheExclusivo(pegada.cidades, "manaus"),
+    ).toHaveLength(0);
+    expect(filtrarCidadesDetalheExclusivo(pegada.cidades, "")).toHaveLength(
+      pegada.cidades.length,
+    );
+  });
+});
+
+describe("montarDadosCartaoModeloExclusivo", () => {
+  it("monta cartão de carro exclusivo sem misturar motos", () => {
+    const pegada = pegadaDoModelo(dados, arquivo, 10);
+    const cartao = montarDadosCartaoModeloExclusivo({
+      tipo: "carros",
+      marcaNome: "Ferrari",
+      modeloNome: "488 GTB",
+      marcaSlug: "ferrari",
+      modeloSlug: "488-gtb",
+      total: 10,
+      pegada,
+    });
+    expect(cartao.categoria).toBe("Carro exclusivo");
+    expect(cartao.titulo).toBe("Ferrari 488 GTB");
+    expect(cartao.subtitulo).toMatch(/Carro exclusivo/);
+    expect(cartao.subtitulo).not.toMatch(/Moto/i);
+    expect(cartao.partesArquivo[0]).toBe("carro-exclusivo");
+    expect(cartao.metricas[0]!.rotulo).toBe("Unidades no Brasil");
+    expect(cartao.metricas[0]!.valor).toBe("10");
+    expect(cartao.metricas.some((m) => m.rotulo === "Cidade líder")).toBe(true);
+    expect(
+      cartao.metricas.some(
+        (m) => m.rotulo === "Top 3 UFs" || m.rotulo === "UF",
+      ),
+    ).toBe(true);
+  });
+
+  it("monta cartão de moto exclusiva sem misturar carros", () => {
+    const pegada = pegadaDePosicoes(dados, new Map([[1, 1]]));
+    const cartao = montarDadosCartaoModeloExclusivo({
+      tipo: "motos",
+      marcaNome: "MV Agusta",
+      modeloNome: "F4",
+      marcaSlug: "mv-agusta",
+      modeloSlug: "f4",
+      total: 1,
+      pegada,
+    });
+    expect(cartao.categoria).toBe("Moto exclusiva");
+    expect(cartao.titulo).toBe("MV Agusta F4");
+    expect(cartao.subtitulo).toContain("Moto exclusiva");
+    expect(cartao.subtitulo).toContain("Único no Brasil");
+    expect(cartao.subtitulo).not.toMatch(/Carro/i);
+    expect(cartao.partesArquivo[0]).toBe("moto-exclusiva");
+    expect(cartao.partesArquivo).toEqual(["moto-exclusiva", "mv-agusta", "f4"]);
+    expect(cartao.metricas[0]!.valor).toBe("1");
   });
 });

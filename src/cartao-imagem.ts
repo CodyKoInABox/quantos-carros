@@ -710,6 +710,32 @@ export function montarPayloadPesquisa(opcoes: {
 }
 
 /**
+ * Payload do cartão PNG de um modelo exclusivo (carro ou moto).
+ * `categoria` e `partesArquivo` já vêm separados por tipo — não misturar.
+ */
+export function montarPayloadExclusivoModelo(opcoes: {
+  categoria: string;
+  titulo: string;
+  subtitulo?: string;
+  metricas: readonly MetricaCartaoImagem[];
+  mes: string;
+  partesArquivo: readonly string[];
+  tema?: TemaCartaoImagem;
+}): PayloadCartaoImagem | null {
+  const metricas = metricasValidas(opcoes.metricas);
+  if (metricas.length < 2) return null;
+  return {
+    categoria: opcoes.categoria,
+    titulo: opcoes.titulo,
+    subtitulo: opcoes.subtitulo,
+    metricas: metricas.slice(0, 4),
+    referencia: referenciaSenatran(opcoes.mes),
+    tema: opcoes.tema ?? temaAtual(),
+    partesArquivo: opcoes.partesArquivo,
+  };
+}
+
+/**
  * Monta o payload a partir da rota atual (município / brasil / região / estado).
  * Devolve null em rotas sem cartão territorial.
  */

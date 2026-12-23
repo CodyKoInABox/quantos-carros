@@ -3,14 +3,18 @@
  * O perfil dim é injetado depois (slot `[data-exc-perfil-slot]`).
  */
 
+import { botaoCartaoImagem } from "./cartao-imagem-botao";
 import {
   acoesRapidasDetalheExclusivo,
   badgesModeloExclusivo,
   dicasVersaoModelo,
   filtrarCidadesDetalheExclusivo,
+  hashPesquisaExclusivoLocal,
   htmlBarrasDistribuicao,
+  resumoConcentracaoExclusivo,
   type PegadaExclusivo,
 } from "./exclusivos-detalhe";
+import { ROTULO_GRUPO_EXCLUSIVOS, type TipoExclusivo } from "./exclusivos";
 import { badgeRaridadeExclusivos } from "./exclusivos-raridade";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
@@ -45,6 +49,8 @@ export interface DadosPainelModeloExclusivo {
   modeloNome: string;
   total: number;
   comModelo: boolean;
+  /** `"carros"` ou `"motos"` — nunca misturar no painel/cartão. */
+  tipo: TipoExclusivo;
   pegada: PegadaExclusivo;
   bloco: ModeloDaMarca | null;
   /** Filtro da lista de cidades no painel. */
@@ -107,14 +113,16 @@ export function htmlPainelModeloExclusivo(
   d: DadosPainelModeloExclusivo,
 ): string {
   const { pegada } = d;
-  const badges = badgesModeloExclusivo(d.total, pegada);
+  const conc = resumoConcentracaoExclusivo(pegada);
+  const seloGrupo = d.tipo === "motos" ? "Moto exclusiva" : "Carro exclusivo";
+  const badges = [seloGrupo, ...badgesModeloExclusivo(d.total, pegada)];
   const badgesHtml = badges
-    .map((b) => {
+    .map((b, i) => {
       const raro = badgeRaridadeExclusivos(d.total);
-      const cls =
-        raro && b === raro.rotulo
-          ? `exc-badge-raridade exc-badge-raridade--${raro.nivel}`
-          : "exc-badge-geo";
+      let cls = "exc-badge-geo";
+      if (i === 0) cls = "exc-badge-grupo";
+      else if (raro && b === raro.rotulo)
+        cls = `exc-badge-raridade exc-badge-raridade--${raro.nivel}`;
       return `<span class="${cls}">${esc(b)}</span>`;
     })
     .join(" ");
@@ -191,9 +199,22 @@ export function htmlPainelModeloExclusivo(
   const linhasCid = cidades
     .map((c) => {
       const pct = pct1.format(c.pct);
+      const hrefMun = hashMunicipio(c.codigo);
+      const hrefPesq = hashPesquisaExclusivoLocal({
+        marcaSlug: d.marcaSlug,
+        modeloSlug: d.modeloSlug,
+        comModelo: d.comModelo,
+        local: { tipo: "municipio", codigo: c.codigo },
+      });
       return (
         `<tr>` +
-        `<th scope="row"><a href="${esc(hashMunicipio(c.codigo))}">${esc(c.nome)}</a></th>` +
+        `<th scope="row">` +
+        `<a href="${esc(hrefMun)}">${esc(c.nome)}</a>` +
+        `<span class="exc-det-cid-atalhos">` +
+        `<a class="exc-det-cid-link" href="${esc(hrefMun)}">Ficha</a>` +
+        `<a class="exc-det-cid-link" href="${esc(hrefPesq)}">Pesquisar</a>` +
+        `</span>` +
+        `</th>` +
         `<td data-rotulo="UF">${esc(c.uf)}</td>` +
         `<td class="num" data-rotulo="Qtd">${esc(formatarInteiro(c.total))}</td>` +
         `<td class="num" data-rotulo="%">${esc(pct)}</td>` +
@@ -201,6 +222,25 @@ export function htmlPainelModeloExclusivo(
       );
     })
     .join("");
+
+  const variasCidades = pegada.qtdCidades > 1;
+  const filtroCidadesHtml = variasCidades
+    ? `<div class="lista-controles exc-det-cidades-filtros">` +
+      `<label class="sr-only" for="exc-det-cidades-busca">Filtrar cidade ou UF</label>` +
+      `<input id="exc-det-cidades-busca" type="search" data-exc-det-cidades-busca ` +
+      `class="exc-det-cidades-busca" ` +
+      `placeholder="Filtrar cidade ou UF…" autocomplete="off" ` +
+      `aria-label="Filtrar cidade ou UF" value="${esc(busca)}" />` +
+      `<label class="controle" for="exc-det-uf">Estado ` +
+      `<select id="exc-det-uf" data-exc-det-uf aria-label="Filtrar cidades por UF">${optsUf}</select>` +
+      `</label>` +
+      `</div>`
+    : "";
+
+  const top3Rotulo =
+    conc.top3Ufs.length <= 1
+      ? "% na UF líder"
+      : `% nas Top ${Math.min(3, conc.top3Ufs.length)} UFs`;
 
   const acoesHtml =
     `<p class="exc-det-acoes" role="group" aria-label="Ações rápidas">` +
@@ -216,13 +256,19 @@ export function htmlPainelModeloExclusivo(
     (acoes.pesquisaUf
       ? `<a class="preset-chip" href="${esc(acoes.pesquisaUf)}">Pesquisar na UF</a>`
       : "") +
+    botaoCartaoImagem("preset-chip cartao-imagem") +
     `<button type="button" class="copiar-link" data-exc-det-copiar>Copiar resumo</button>` +
     `<button type="button" class="copiar-link baixar-csv" data-exc-det-csv>Exportar CSV</button>` +
     `</p>`;
 
+  const liderTxt = conc.cidadeLider
+    ? `${conc.cidadeLider.nome} (${conc.cidadeLider.uf})`
+    : "—";
+
   return (
     `<article class="exc-detalhe" tabindex="-1" data-exc-detalhe="${esc(d.marcaSlug + "/" + d.modeloSlug)}" ` +
-    `aria-label="Detalhe de ${esc(d.marcaNome)} ${esc(d.modeloNome)}">` +
+    `data-exc-tipo="${esc(d.tipo)}" ` +
+    `aria-label="Detalhe de ${esc(d.marcaNome)} ${esc(d.modeloNome)} (${esc(ROTULO_GRUPO_EXCLUSIVOS[d.tipo])})">` +
     `<header class="exc-det-cabeca">` +
     `<h4 class="exc-det-titulo">${esc(d.marcaNome)} ${esc(d.modeloNome)}</h4>` +
     `<p class="exc-det-total">${esc(formatarInteiro(d.total))} ` +
@@ -235,12 +281,13 @@ export function htmlPainelModeloExclusivo(
       ? `<ul class="exc-det-dicas">${dicas.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
       : "") +
     `<section class="exc-det-geo">` +
-    `<h5>Onde está no Brasil</h5>` +
+    `<h5>Concentração geográfica</h5>` +
     `<dl class="exc-det-resumo">` +
-    `<div><dt>Municípios</dt><dd>${esc(formatarInteiro(pegada.qtdCidades))}</dd></div>` +
-    `<div><dt>UFs</dt><dd>${esc(formatarInteiro(pegada.qtdUfs))}</dd></div>` +
-    `<div><dt>% na cidade líder</dt><dd>${esc(pct1.format(pegada.pctCidadeLider))}</dd></div>` +
-    `<div><dt>% na UF líder</dt><dd>${esc(pct1.format(pegada.pctUfLider))}</dd></div>` +
+    `<div><dt>Municípios</dt><dd>${esc(formatarInteiro(conc.qtdCidades))}</dd></div>` +
+    `<div><dt>UFs</dt><dd>${esc(formatarInteiro(conc.qtdUfs))}</dd></div>` +
+    `<div><dt>Cidade líder</dt><dd>${esc(liderTxt)}</dd></div>` +
+    `<div><dt>% na cidade líder</dt><dd>${esc(pct1.format(conc.pctCidadeLider))}</dd></div>` +
+    `<div><dt>${esc(top3Rotulo)}</dt><dd>${esc(pct1.format(conc.pctTop3Ufs))}</dd></div>` +
     `</dl>` +
     (regioesBarras
       ? `<h6 class="exc-det-sub">Por região</h6>${regioesBarras}`
@@ -248,15 +295,7 @@ export function htmlPainelModeloExclusivo(
     (ufsBarras ? `<h6 class="exc-det-sub">Por estado</h6>${ufsBarras}` : "") +
     cartograma +
     `<h6 class="exc-det-sub">Todas as cidades</h6>` +
-    `<div class="lista-controles">` +
-    `<label class="sr-only" for="exc-det-cidades-busca">Filtrar cidade ou UF</label>` +
-    `<input id="exc-det-cidades-busca" type="search" data-exc-det-cidades-busca ` +
-    `placeholder="Filtrar cidade ou UF…" autocomplete="off" ` +
-    `aria-label="Filtrar cidade ou UF" value="${esc(busca)}" />` +
-    `<label class="controle" for="exc-det-uf">Estado ` +
-    `<select id="exc-det-uf" data-exc-det-uf aria-label="Filtrar cidades por UF">${optsUf}</select>` +
-    `</label>` +
-    `</div>` +
+    filtroCidadesHtml +
     (cidades.length
       ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes exc-det-cidades">` +
         `<thead><tr><th scope="col">Município</th><th scope="col">UF</th>` +
