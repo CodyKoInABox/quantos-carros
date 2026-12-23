@@ -1,5 +1,6 @@
 /** Páginas de estado (#/estado/<UF>) e de região (#/regiao/<slug>), carregadas sob demanda. */
 
+import "./estado-regiao-busca.css";
 import type { Dados } from "./dados";
 import {
   formatarCompacto,
@@ -1081,6 +1082,10 @@ export function montarTabelaMunicipiosEstado(
     ordem: lerOrdMunicipiosLugar(hashInicial),
     limite: limiteInicialMunicipios(lista.length),
   };
+  const incluirUfNaBusca = escopo.tipo === "regiao";
+  const rotuloBusca = incluirUfNaBusca
+    ? "Filtrar município ou UF"
+    : "Filtrar município";
   const filtradosAgora = () =>
     prepararMunicipiosEstado(
       lista,
@@ -1090,6 +1095,7 @@ export function montarTabelaMunicipiosEstado(
       estado.uf || null,
       estado.porte || null,
       estado.somenteFavoritas && qtdFavNoLugar > 0 ? setFav : undefined,
+      incluirUfNaBusca,
     );
   const escopoCsv =
     escopo.tipo === "estado"
@@ -1103,9 +1109,9 @@ export function montarTabelaMunicipiosEstado(
       : "") +
     (controles.busca
       ? `<div class="lista-controles lug-mun-controles">` +
-        `<label class="sr-only" for="lug-mun-busca">Filtrar município</label>` +
+        `<label class="sr-only" for="lug-mun-busca">${esc(rotuloBusca)}</label>` +
         `<div class="lug-mun-busca-wrap">` +
-        `<input id="lug-mun-busca" type="search" placeholder="Filtrar município..." autocomplete="off" enterkeyhint="search" aria-label="Filtrar município" />` +
+        `<input id="lug-mun-busca" type="search" name="q" placeholder="${esc(rotuloBusca)}..." autocomplete="off" enterkeyhint="search" aria-label="${esc(rotuloBusca)}" aria-controls="lug-mun-contagem" />` +
         `<button type="button" class="filtro-limpar" data-lug-mun-limpar hidden>Limpar</button>` +
         `</div>` +
         (mostrarUf ? seletorUfRegiao(ufsRegiao, estado.uf) : "") +
@@ -1116,7 +1122,7 @@ export function montarTabelaMunicipiosEstado(
           : "") +
         `</div>`
       : "") +
-    `<p class="nota lug-mun-contagem" aria-live="polite"></p>` +
+    `<p id="lug-mun-contagem" class="nota lug-mun-contagem" aria-live="polite"></p>` +
     `<p class="rm-resumo-recorte lug-mun-resumo" aria-live="polite" hidden></p>` +
     `<div class="rm-acoes lug-mun-acoes"></div>` +
     `<div class="lug-mun-tabela"></div>` +
@@ -1164,7 +1170,8 @@ export function montarTabelaMunicipiosEstado(
     const botaoLimparBusca = el.querySelector<HTMLButtonElement>(
       ".lug-mun-busca-wrap [data-lug-mun-limpar]",
     );
-    if (botaoLimparBusca) botaoLimparBusca.hidden = !filtrando;
+    // Botão discreto ao lado do campo: só com texto na busca.
+    if (botaoLimparBusca) botaoLimparBusca.hidden = estado.texto.trim() === "";
     const mostrarResumo = filtrando && filtrados.length > 0;
     if (mostrarResumo) {
       const r = resumirMunicipiosEstado(
@@ -1205,8 +1212,8 @@ export function montarTabelaMunicipiosEstado(
       );
     } else {
       acoes.innerHTML = filtrando
-        ? `<p class="rm-vazio">Nenhum município corresponde a estes filtros. ` +
-          botaoLimparFiltroRanking("data-lug-mun-limpar", "Limpar filtro") +
+        ? `<p class="rm-vazio">Nenhum município encontrado. ` +
+          botaoLimparFiltroRanking("data-lug-mun-limpar", "Limpar busca") +
           `</p>` +
           `<button type="button" class="cmp-link-cidade rm-csv" data-lug-mun-csv disabled title="Baixar a lista de municípios em CSV (filtro e ordem ativos)">Baixar CSV</button>`
         : "";

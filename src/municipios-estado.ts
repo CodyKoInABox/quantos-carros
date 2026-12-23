@@ -242,14 +242,36 @@ export function filtrarMunicipiosPorUf(
   return lista.filter((m) => m.uf === u);
 }
 
+/** Opções do filtro textual da lista completa de municípios. */
+export type OpcoesFiltroMunicipiosEstado = {
+  /**
+   * Em `#/regiao/:slug`, também casa a sigla da UF (ex.: `"PR"`, `"SC"`).
+   * Em `#/estado/:uf` fica só o nome do município.
+   */
+  incluirUf?: boolean;
+};
+
 /** Filtro por nome, sem acento nem maiúsculas. Texto vazio = tudo. */
 export function filtrarMunicipiosEstado(
   lista: readonly MunicipioLugar[],
   texto: string,
+  opcoes: OpcoesFiltroMunicipiosEstado = {},
 ): MunicipioLugar[] {
   const q = normalizar(texto);
   if (!q) return [...lista];
-  return lista.filter((m) => normalizar(m.nome).includes(q));
+  const incluirUf = !!opcoes.incluirUf;
+  // Em região, consulta de 2 letras que é UF do escopo → só aquela UF
+  // (evita "CE" pegar "Maceió" por substring no nome).
+  if (incluirUf && /^[a-z]{2}$/.test(q)) {
+    const ufsNoEscopo = new Set(lista.map((m) => normalizar(m.uf)));
+    if (ufsNoEscopo.has(q)) {
+      return lista.filter((m) => normalizar(m.uf) === q);
+    }
+  }
+  return lista.filter((m) => {
+    if (!incluirUf) return normalizar(m.nome).includes(q);
+    return normalizar(m.nome + " " + m.uf).includes(q);
+  });
 }
 
 /**
@@ -327,6 +349,7 @@ export function ordenarMunicipiosEstado(
 /**
  * Filtra (UF + porte + favoritas opcionais + nome) e ordena de uma vez.
  * `favoritas` undefined = sem filtro de favoritas (retrocompatível).
+ * `incluirUf` true = a busca textual também casa a sigla da UF (páginas de região).
  */
 export function prepararMunicipiosEstado(
   lista: readonly MunicipioLugar[],
@@ -336,6 +359,7 @@ export function prepararMunicipiosEstado(
   uf?: string | null,
   porte?: PorteMunicipio | null,
   favoritas?: ReadonlySet<string>,
+  incluirUf?: boolean,
 ): MunicipioLugar[] {
   return ordenarMunicipiosEstado(
     filtrarMunicipiosEstado(
@@ -344,6 +368,7 @@ export function prepararMunicipiosEstado(
         favoritas,
       ),
       texto,
+      { incluirUf },
     ),
     ordem,
     crescimentos,
@@ -473,7 +498,7 @@ export function fatiarMunicipiosEstado<T>(
 /**
  * Contagem ao vivo da lista de municípios (estado/região).
  * Com filtro ativo: `"Mostrando X de Y municípios"` (X = filtrados, Y = total);
- * sem matches: mensagem clara; sem filtro: paginação `"Mostrando A de B"`.
+ * sem matches: mensagem calma; sem filtro: paginação `"Mostrando A de B"`.
  */
 export function textoContagemMunicipios(
   mostradas: number,
@@ -482,7 +507,7 @@ export function textoContagemMunicipios(
   filtrando: boolean = false,
 ): string {
   const n = (x: number) => x.toLocaleString("pt-BR");
-  if (filtrados === 0) return "Nenhum município corresponde a estes filtros";
+  if (filtrados === 0) return "Nenhum município encontrado";
   if (filtrando) {
     const rotulo = total === 1 ? "município" : "municípios";
     return `Mostrando ${n(filtrados)} de ${n(total)} ${rotulo}`;
