@@ -140,6 +140,12 @@ export const PARES_CONTRASTE_AA: readonly {
     minimo: CONTRASTE_AA_NORMAL,
   },
   {
+    id: "escuro-link-realce",
+    frente: "#60a5fa",
+    fundo: "#1e3a5f",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
     id: "escuro-sobre-acento",
     frente: "#ffffff",
     fundo: "#2563eb",

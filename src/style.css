@@ -68,6 +68,9 @@
   --composicao-pais-franca: #56b4e9;
   --composicao-pais-paises-baixos: #882255;
   --composicao-pais-eua-irlanda: #332288;
+  --composicao-pais-brasil: #117733;
+  --composicao-pais-japao: #aaaa00;
+  --composicao-pais-coreia-do-sul: #aa4499;
 
   color: var(--cor-texto);
   background-color: var(--cor-fundo);
@@ -128,6 +131,9 @@
   --composicao-pais-franca: #7ec8e3;
   --composicao-pais-paises-baixos: #c44e8a;
   --composicao-pais-eua-irlanda: #7a6bb5;
+  --composicao-pais-brasil: #3d9a5f;
+  --composicao-pais-japao: #c5c53a;
+  --composicao-pais-coreia-do-sul: #c56bb0;
 }
 
 html {
@@ -1049,8 +1055,9 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 
 .presets-mapa-grupo[aria-pressed="true"] {
   background: var(--cor-realce);
-  border-color: var(--cor-acento);
-  color: var(--cor-acento);
+  border-color: var(--cor-link);
+  /* --cor-link (≥4,5:1 no realce escuro); --cor-acento falhava AA no tema escuro. */
+  color: var(--cor-link);
   font-weight: 650;
 }
 
@@ -2439,13 +2446,18 @@ html[data-tema="escuro"] .busca-estrela {
 }
 
 .nav-topo a.nav-pesquisa {
-  color: var(--cor-acento);
+  color: var(--cor-link);
   font-weight: 700;
 }
 
 .nav-topo a.nav-pesquisa:hover {
-  color: var(--cor-acento);
+  color: var(--cor-link);
   background: var(--cor-realce);
+}
+
+/* aria-current já pinta o fundo; mantém texto de alto contraste no pill ativo. */
+.nav-topo a.nav-pesquisa[aria-current="page"] {
+  color: var(--cor-texto);
 }
 
 .ranking-controles label {
@@ -2599,10 +2611,7 @@ html[data-tema="escuro"] .busca-estrela {
     gap: 0.25rem;
   }
 
-  .tema-botao {
-    width: 44px;
-    height: 44px;
-  }
+  /* .tema-botao 44×44: ver regra base (cascade após este bloco). */
 
   /* Barra compacta: Filtros + resumo; o mapa ganha a tela. */
   .barra-mapa-mobile {
@@ -3179,6 +3188,18 @@ html[data-tema="escuro"] .busca-estrela {
 .composicao-seg--pais-eua-irlanda,
 .composicao-ponto--pais-eua-irlanda {
   background: var(--composicao-pais-eua-irlanda);
+}
+.composicao-seg--pais-brasil,
+.composicao-ponto--pais-brasil {
+  background: var(--composicao-pais-brasil);
+}
+.composicao-seg--pais-japao,
+.composicao-ponto--pais-japao {
+  background: var(--composicao-pais-japao);
+}
+.composicao-seg--pais-coreia-do-sul,
+.composicao-ponto--pais-coreia-do-sul {
+  background: var(--composicao-pais-coreia-do-sul);
 }
 
 .composicao-legenda {
@@ -4269,8 +4290,9 @@ button.cmp-exemplo {
 }
 
 .lug-pilula.atual {
-  background: var(--cor-link);
-  border-color: var(--cor-link);
+  /* --cor-acento + branco ≥4,5:1; --cor-link no escuro (#60a5fa) falhava com branco. */
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
   color: var(--cor-sobre-acento);
 }
 
@@ -5513,15 +5535,15 @@ a.onboarding-mapa-acao:hover {
   margin-left: 0.15rem;
 }
 
-/* Botão de tema (claro/escuro) no cabeçalho */
+/* Botão de tema (claro/escuro) no cabeçalho — alvo de toque ≥44px. */
 .tema-botao {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
   align-self: center;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid var(--cor-borda);
   border-radius: 999px;
@@ -5557,8 +5579,6 @@ a.onboarding-mapa-acao:hover {
 :root[data-tema="escuro"] .tema-botao .icone-sol {
   display: block;
 }
-
-/* Tamanho/posição do .tema-botao no mobile: ver bloco do shell em ≤600px. */
 
 /* Botão discreto da busca global (Ctrl+K) no cabeçalho */
 .busca-global-botao {
@@ -5824,6 +5844,7 @@ html[data-tema="escuro"] .busca-global-item-estrela {
 
 .busca-global-item-detalhe {
   flex: none;
+  flex-shrink: 0;
   color: var(--cor-texto-suave);
   font-size: 0.8rem;
   white-space: nowrap;
@@ -5893,10 +5914,19 @@ html[data-tema="escuro"] .busca-global-item-estrela {
     max-height: min(85vh, 36rem);
   }
 
+  /*
+   * Tags à direita (UF / “estado · SP”) precisam caber inteiras; o título
+   * (.busca-global-item-titulo, flex:1; min-width:0) é quem encolhe.
+   * max-width:40% + ellipsis cortava “SP”/“RS” a uma letra no mobile.
+   */
   .busca-global-item-detalhe {
-    max-width: 40%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .busca-global-item-lado {
+    flex-shrink: 0;
   }
 }
 
@@ -8411,7 +8441,11 @@ input:disabled {
   .br-ordenar,
   .rm-ordenar,
   .exc-ordenar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-height: 44px;
+    min-width: 44px;
     box-sizing: border-box;
   }
 
@@ -8821,6 +8855,9 @@ input:disabled {
     --composicao-pais-franca: #56b4e9;
     --composicao-pais-paises-baixos: #882255;
     --composicao-pais-eua-irlanda: #332288;
+    --composicao-pais-brasil: #117733;
+    --composicao-pais-japao: #aaaa00;
+    --composicao-pais-coreia-do-sul: #aa4499;
     color: var(--cor-texto);
     background: #ffffff;
     background-color: #ffffff;

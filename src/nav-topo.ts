@@ -42,6 +42,8 @@ interface LinkNav {
   dataset: { nav?: string };
   setAttribute(nome: string, valor: string): void;
   removeAttribute(nome: string): void;
+  /** Presente no DOM real; opcional nos stubs de teste. */
+  scrollIntoView?(opcoes?: ScrollIntoViewOptions): void;
 }
 
 interface NavTopo {
@@ -50,10 +52,17 @@ interface NavTopo {
 
 /**
  * Atualiza aria-current nos links com data-nav. Remove o atributo dos demais.
+ * No mobile o nav é faixa com overflow-x; centraliza o item ativo na vista.
  */
 export function atualizarNavTopo(nav: NavTopo, ativa: PaginaNav | null): void {
   for (const a of nav.querySelectorAll("a[data-nav]")) {
-    if (a.dataset.nav === ativa) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
+    if (a.dataset.nav === ativa) {
+      a.setAttribute("aria-current", "page");
+      a.scrollIntoView?.({
+        inline: "center",
+        block: "nearest",
+        behavior: "smooth",
+      });
+    } else a.removeAttribute("aria-current");
   }
 }

@@ -45,6 +45,38 @@ describe("contraste WCAG", () => {
     expect(CONTRASTE_AA_NORMAL).toBe(4.5);
   });
 
+  it("CSS usa tokens AA nos estados ativos que falhavam no tema escuro", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(
+      /\.presets-mapa-grupo\[aria-pressed="true"\][\s\S]*?color:\s*var\(--cor-link\)/,
+    );
+    expect(css).toMatch(
+      /\.nav-topo a\.nav-pesquisa \{\s*color:\s*var\(--cor-link\)/,
+    );
+    expect(css).toMatch(
+      /\.nav-topo a\.nav-pesquisa\[aria-current="page"\] \{\s*color:\s*var\(--cor-texto\)/,
+    );
+    expect(css).toMatch(
+      /\.lug-pilula\.atual \{[\s\S]*?background:\s*var\(--cor-acento\)/,
+    );
+    expect(css).toMatch(/--composicao-pais-brasil:\s*#117733;/);
+    expect(css).toMatch(/--composicao-pais-japao:\s*#aaaa00;/);
+    expect(css).toMatch(/--composicao-pais-coreia-do-sul:\s*#aa4499;/);
+    expect(css).toMatch(/\.composicao-ponto--pais-brasil/);
+    expect(css).toMatch(/\.composicao-ponto--pais-japao/);
+    expect(css).toMatch(/\.composicao-ponto--pais-coreia-do-sul/);
+  });
+
+  it("busca global no mobile não corta a tag UF com ellipsis", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    // Regra mobile (após o comentário que documenta o bug antigo max-width:40%).
+    expect(css).toMatch(
+      /\.busca-global-item-detalhe \{\s*max-width:\s*none;\s*overflow:\s*visible;/,
+    );
+    expect(css).toMatch(/\.busca-global-item-lado \{\s*flex-shrink:\s*0;\s*\}/);
+    expect(css).toMatch(/\.tema-botao \{[\s\S]*?width:\s*44px;/);
+  });
+
   it("controles do mapa têm grupos visuais principais / refinar / ações", () => {
     const html = readFileSync(
       new URL("../index.html", import.meta.url),

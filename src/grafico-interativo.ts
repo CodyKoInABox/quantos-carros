@@ -290,7 +290,15 @@ export function ligarInteracaoGrafico(
     if (k >= 0) mostrar(k);
   };
 
-  const onLeave = () => esconder();
+  /**
+   * Em toque, o `pointerleave` dispara ao soltar o dedo e apagava o tooltip
+   * imediatamente. Só esconde automaticamente no ponteiro do mouse.
+   */
+  const onLeave = (ev: Event) => {
+    const pe = ev as PointerEvent;
+    if (pe.pointerType && pe.pointerType !== "mouse") return;
+    esconder();
+  };
 
   const onFocusIn = (ev: Event) => {
     if (!ehSvgDoGrafico(ev.target as Element, classesSvg)) return;

@@ -353,13 +353,38 @@ describe("ligarInteracaoGrafico", () => {
     expect(amb.estado.left).toMatch(/px$/);
     expect(amb.estado.top).toMatch(/px$/);
 
-    amb.disparar("pointerleave", {});
+    amb.disparar("pointerleave", { pointerType: "mouse" });
     expect(amb.estado.dicaHidden).toBe(true);
     expect(ctrl.ativo()).toBe(-1);
 
     ctrl.limpar();
     amb.disparar("pointermove", { target: alvo });
     expect(amb.estado.dicaHidden).toBe(true);
+  });
+
+  it("mantém o tooltip no pointerleave de toque (não some ao soltar o dedo)", () => {
+    const amb = areaFalsa(3);
+    const ctrl = ligarInteracaoGrafico(amb.area, {
+      dica: amb.dica,
+      totalPontos: () => amb.nPontos,
+      conteudo: (k) => `ponto-${k}`,
+      classesSvg: ["ev-svg", "cmp-svg"],
+    });
+
+    const alvo = {
+      closest(sel: string) {
+        return sel === "[data-k]" ? { getAttribute: () => "1" } : null;
+      },
+    };
+    amb.disparar("pointerdown", { target: alvo, pointerType: "touch" });
+    expect(amb.estado.dicaHidden).toBe(false);
+    expect(ctrl.ativo()).toBe(1);
+
+    amb.disparar("pointerleave", { pointerType: "touch" });
+    expect(amb.estado.dicaHidden).toBe(false);
+    expect(ctrl.ativo()).toBe(1);
+
+    ctrl.limpar();
   });
 
   it("navega com setas e Escape no SVG focado", () => {

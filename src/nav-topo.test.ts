@@ -28,13 +28,18 @@ describe("atualizarNavTopo", () => {
   function navFalso(chaves: string[]) {
     const links = chaves.map((chave) => {
       const attrs = new Map<string, string>();
+      const scrollCalls: ScrollIntoViewOptions[] = [];
       return {
         dataset: { nav: chave },
         attrs,
+        scrollCalls,
         setAttribute: (n: string, v: string) => void attrs.set(n, v),
         removeAttribute: (n: string) => void attrs.delete(n),
         getAttribute: (n: string) => attrs.get(n) ?? null,
         hasAttribute: (n: string) => attrs.has(n),
+        scrollIntoView: (opcoes?: ScrollIntoViewOptions) => {
+          if (opcoes) scrollCalls.push(opcoes);
+        },
       };
     });
     return {
@@ -97,5 +102,14 @@ describe("atualizarNavTopo", () => {
     atualizarNavTopo(nav, "comparar");
     expect(nav.links[0]!.getAttribute("aria-current")).toBeNull();
     expect(nav.links[4]!.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("centraliza o link ativo na faixa do nav (overflow-x no mobile)", () => {
+    const nav = navFalso(["mapa", "brasil", "comparar", "pesquisa", "sobre"]);
+    atualizarNavTopo(nav, "pesquisa");
+    expect(nav.links[3]!.scrollCalls).toEqual([
+      { inline: "center", block: "nearest", behavior: "smooth" },
+    ]);
+    expect(nav.links[0]!.scrollCalls).toEqual([]);
   });
 });

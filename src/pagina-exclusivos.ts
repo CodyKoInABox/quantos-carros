@@ -2063,9 +2063,12 @@ function desenhar(
         input.setSelectionRange(fim, fim);
       }
     } else if (manterFoco === "detalhe") {
-      container
-        .querySelector<HTMLElement>("[data-exc-detalhe]")
-        ?.focus({ preventScroll: true });
+      const painel = container.querySelector<HTMLElement>("[data-exc-detalhe]");
+      if (painel) {
+        painel.focus({ preventScroll: true });
+        // Sem isto o painel abre fora da viewport e parece que o clique não fez nada.
+        painel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
     } else if (manterFoco) {
       container
         .querySelector<HTMLButtonElement>(
