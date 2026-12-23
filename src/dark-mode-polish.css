@@ -1,0 +1,429 @@
+/*
+ * Polimento do modo escuro — páginas internas.
+ * Importado por `tema.ts` (não editar style.css / main.ts).
+ *
+ * Foco: contraste AA+, superfícies elevadas legíveis, estados ativos
+ * distintos e gráficos SVG legíveis em fundo escuro.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens: elevação e contraste sem “caixas brancas” nem bordas fantasma       */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"],
+html[data-tema="escuro"] {
+  /* Texto: suave alinhado ao AA auditado de style.css (vence design-system). */
+  --cor-texto: #f1f5f9;
+  --cor-texto-suave: #a3b1c2;
+  --cor-apagado: #94a3b8;
+
+  /* Superfícies: degrau claro vs fundo #0b1120 do design-system. */
+  --cor-superficie: #151c2c;
+  --cor-superficie-2: #1e293b;
+  --cor-painel: rgba(21, 28, 44, 0.97);
+
+  /* Bordas: ~0.14–0.22 em vez de 0.08 quase invisível. */
+  --cor-borda: rgba(255, 255, 255, 0.14);
+  --cor-borda-forte: rgba(255, 255, 255, 0.22);
+  --cor-linha: rgba(255, 255, 255, 0.12);
+
+  --ds-card-bg: #151c2c;
+  --ds-card-borda: rgba(255, 255, 255, 0.14);
+  --ds-card-sombra: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ds-card-sombra-hover: 0 2px 12px rgba(0, 0, 0, 0.5);
+
+  /* Realce de hover / linha ativa — confortável, não neon. */
+  --dmp-hover-linha: color-mix(in oklab, var(--cor-link) 12%, transparent);
+  --dmp-ativo-fundo: color-mix(
+    in oklab,
+    var(--cor-acento) 28%,
+    var(--cor-superficie)
+  );
+  --dmp-ativo-borda: color-mix(in oklab, var(--cor-link) 55%, var(--cor-borda));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tipografia / links / breadcrumbs / badges                                   */
+/* -------------------------------------------------------------------------- */
+
+html[data-tema="escuro"] body.em-pagina {
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] body.em-pagina .mun-breadcrumb,
+html[data-tema="escuro"] body.em-pagina .lug-migalhas,
+html[data-tema="escuro"] body.em-pagina .pq-voltar,
+html[data-tema="escuro"] body.em-pagina .cmp-voltar,
+html[data-tema="escuro"] body.em-pagina .sobre-topo,
+html[data-tema="escuro"] body.em-pagina .rm-chrome-voltar,
+html[data-tema="escuro"] body.em-pagina .municipio-sub,
+html[data-tema="escuro"] body.em-pagina .nota,
+html[data-tema="escuro"] body.em-pagina .mun-bloco-resumo,
+html[data-tema="escuro"] body.em-pagina .pq-breadcrumb-meta,
+html[data-tema="escuro"] body.em-pagina .pq-hero-sub {
+  color: var(--cor-texto-suave);
+}
+
+html[data-tema="escuro"] body.em-pagina .mun-breadcrumb a,
+html[data-tema="escuro"] body.em-pagina .lug-migalhas a,
+html[data-tema="escuro"] body.em-pagina .pq-voltar a,
+html[data-tema="escuro"] body.em-pagina .cmp-voltar a,
+html[data-tema="escuro"] body.em-pagina .sobre-topo a,
+html[data-tema="escuro"] body.em-pagina .rm-chrome-voltar a,
+html[data-tema="escuro"] body.em-pagina a[data-voltar] {
+  color: var(--cor-link);
+}
+
+html[data-tema="escuro"] body.em-pagina .mun-breadcrumb a:hover,
+html[data-tema="escuro"] body.em-pagina .lug-migalhas a:hover,
+html[data-tema="escuro"] body.em-pagina .pq-voltar a:hover,
+html[data-tema="escuro"] body.em-pagina .cmp-voltar a:hover,
+html[data-tema="escuro"] body.em-pagina .sobre-topo a:hover,
+html[data-tema="escuro"] body.em-pagina .rm-chrome-voltar a:hover,
+html[data-tema="escuro"] body.em-pagina a[data-voltar]:hover {
+  color: var(--cor-link-hover);
+}
+
+/* Summary “Ver os números…” usava --cor-acento (#2563eb ≈ 3,6:1). */
+html[data-tema="escuro"] .ev-tabela summary {
+  color: var(--cor-link);
+}
+
+html[data-tema="escuro"] .ev-tabela summary:hover {
+  color: var(--cor-link-hover);
+}
+
+/* Controles secundários que pintam texto com --cor-acento (falha AA). */
+html[data-tema="escuro"] body.em-pagina .rm-mais-acoes-botao:hover,
+html[data-tema="escuro"]
+  body.em-pagina
+  .rm-mais-acoes-botao[aria-expanded="true"],
+html[data-tema="escuro"] body.em-pagina .mun-acao-primaria[aria-pressed="true"],
+html[data-tema="escuro"]
+  body.em-pagina
+  .filtros-mapa-abrir[aria-expanded="true"] {
+  color: var(--cor-link);
+  border-color: var(--cor-link);
+}
+
+html[data-tema="escuro"] .nav-favoritos-badge,
+html[data-tema="escuro"] .rm-filtros-badge,
+html[data-tema="escuro"] .exc-filtros-badge,
+html[data-tema="escuro"] .filtros-mapa-badge {
+  background: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  box-shadow: 0 0 0 1px
+    color-mix(in srgb, var(--cor-sobre-acento) 18%, transparent);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Superfícies elevadas: cards, menus, filtros, details, dialogs               */
+/* -------------------------------------------------------------------------- */
+
+html[data-tema="escuro"] body.em-pagina .mun-kpis > div,
+html[data-tema="escuro"] body.em-pagina .mun-rk-card,
+html[data-tema="escuro"] body.em-pagina .mun-ctx-atalho,
+html[data-tema="escuro"] body.em-pagina .br-card-regiao,
+html[data-tema="escuro"] body.em-pagina .br-retrato-card,
+html[data-tema="escuro"] body.em-pagina .mm-podio-card,
+html[data-tema="escuro"] body.em-pagina .mm-kpi,
+html[data-tema="escuro"] body.em-pagina .dst-cartao,
+html[data-tema="escuro"] body.em-pagina .fav-item,
+html[data-tema="escuro"] body.em-pagina .fav-vazio,
+html[data-tema="escuro"] body.em-pagina .lug-bench,
+html[data-tema="escuro"] body.em-pagina .mun-bloco,
+html[data-tema="escuro"] body.em-pagina .resumo-evolucao > div,
+html[data-tema="escuro"] body.em-pagina .info,
+html[data-tema="escuro"] body.em-pagina .legenda,
+html[data-tema="escuro"] body.em-pagina .sobre-ui-metrica,
+html[data-tema="escuro"] body.em-pagina .sobre-fonte-card,
+html[data-tema="escuro"] body.em-pagina .sobre-atalho-link,
+html[data-tema="escuro"] body.em-pagina .qc-estado-vazio {
+  background: var(--ds-card-bg);
+  border-color: var(--ds-card-borda);
+  box-shadow: var(--ds-card-sombra);
+}
+
+html[data-tema="escuro"] body.em-pagina .mun-mais-menu,
+html[data-tema="escuro"] body.em-pagina .rm-mais-acoes-menu,
+html[data-tema="escuro"] body.em-pagina .lug-mais-acoes-menu,
+html[data-tema="escuro"] body.em-pagina .br-mais-acoes-menu,
+html[data-tema="escuro"] body.em-pagina .pq-mais-acoes-menu,
+html[data-tema="escuro"] body.em-pagina .cmp-mais-acoes-painel,
+html[data-tema="escuro"] body.em-pagina .rm-filtros-corpo,
+html[data-tema="escuro"] body.em-pagina .exc-filtros-painel-grades,
+html[data-tema="escuro"] body.em-pagina .nav-explorar-menu,
+html[data-tema="escuro"] body.em-pagina dialog.filtros-mapa-painel,
+html[data-tema="escuro"] body.em-pagina .busca-global {
+  background: var(--cor-painel);
+  border-color: var(--cor-borda-forte);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 6%, transparent) inset,
+    0 12px 32px rgba(0, 0, 0, 0.55);
+  color: var(--cor-texto);
+}
+
+/* Details / painéis abertos */
+html[data-tema="escuro"] body.em-pagina details.mun-bloco,
+html[data-tema="escuro"] body.em-pagina .pq-mais-filtros,
+html[data-tema="escuro"] body.em-pagina .pq-mais-filtros[open],
+html[data-tema="escuro"] body.em-pagina .pq-exemplos,
+html[data-tema="escuro"] body.em-pagina .pq-busca-rapida-wrap,
+html[data-tema="escuro"] body.em-pagina .df-painel,
+html[data-tema="escuro"] body.em-pagina .exc-detalhe {
+  background: color-mix(in oklab, var(--cor-superficie) 88%, var(--cor-fundo));
+  border-color: var(--cor-borda);
+}
+
+/* Botões / inputs que ainda usavam --cor-fundo (quase igual ao body). */
+html[data-tema="escuro"] body.em-pagina .rm-filtros-botao,
+html[data-tema="escuro"] body.em-pagina .rm-mais-acoes-botao,
+html[data-tema="escuro"] body.em-pagina .mun-acao:not(.mun-acao-destaque),
+html[data-tema="escuro"] body.em-pagina .tema-botao,
+html[data-tema="escuro"] body.em-pagina .salvar-imagem,
+html[data-tema="escuro"] body.em-pagina .copiar-link,
+html[data-tema="escuro"] body.em-pagina .ver-ranking,
+html[data-tema="escuro"] body.em-pagina .voltar-topo,
+html[data-tema="escuro"] body.em-pagina button.rm-csv,
+html[data-tema="escuro"] body.em-pagina .filtro-limpar {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda-forte);
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] body.em-pagina .filtro-limpar:hover,
+html[data-tema="escuro"] body.em-pagina .mun-acao:not(.mun-acao-destaque):hover,
+html[data-tema="escuro"] body.em-pagina .rm-filtros-botao:hover,
+html[data-tema="escuro"] body.em-pagina .rm-mais-acoes-botao:hover {
+  background: var(--cor-superficie-2);
+  border-color: var(--cor-borda-forte);
+}
+
+/* Primário: texto branco sobre acento (já AA); reforça borda. */
+html[data-tema="escuro"] body.em-pagina .mun-acao-destaque,
+html[data-tema="escuro"] body.em-pagina .pq-buscar-btn,
+html[data-tema="escuro"] body.em-pagina a.rm-link.rm-link-primario,
+html[data-tema="escuro"] body.em-pagina .rmm a.rm-link.rm-link-primario {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+html[data-tema="escuro"] body.em-pagina .mun-acao-destaque:hover,
+html[data-tema="escuro"] body.em-pagina .pq-buscar-btn:hover {
+  background: var(--cor-link-hover);
+  border-color: var(--cor-link-hover);
+  color: var(--cor-sobre-acento);
+  filter: none;
+}
+
+html[data-tema="escuro"]
+  body.em-pagina
+  input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not(
+    [type="hidden"]
+  ),
+html[data-tema="escuro"] body.em-pagina select,
+html[data-tema="escuro"] body.em-pagina textarea {
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto);
+  border-color: var(--cor-borda-forte);
+}
+
+html[data-tema="escuro"] body.em-pagina input::placeholder,
+html[data-tema="escuro"] body.em-pagina textarea::placeholder {
+  color: var(--cor-apagado);
+  opacity: 1;
+}
+
+html[data-tema="escuro"] body.em-pagina {
+  accent-color: var(--cor-link);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Abas, pills, chips — ativo distinto e confortável                           */
+/* -------------------------------------------------------------------------- */
+
+html[data-tema="escuro"] body.em-pagina .aba-ranking.aba-ativa,
+html[data-tema="escuro"] body.em-pagina .aba-ranking[aria-current="page"],
+html[data-tema="escuro"] body.em-pagina .preset-chip.ativo,
+html[data-tema="escuro"] body.em-pagina .preset-chip[aria-current="true"],
+html[data-tema="escuro"] body.em-pagina .preset-chip[aria-pressed="true"],
+html[data-tema="escuro"] body.em-pagina .mun-nav-pill[aria-pressed="true"],
+html[data-tema="escuro"] body.em-pagina .mun-nav-pill.ativo,
+html[data-tema="escuro"] body.em-pagina .lug-pilula.atual,
+html[data-tema="escuro"] body.em-pagina .fav-filtro[aria-pressed="true"],
+html[data-tema="escuro"] body.em-pagina .rf-chip[aria-pressed="true"],
+html[data-tema="escuro"] body.em-pagina .exc-raridade-chip[aria-pressed="true"],
+html[data-tema="escuro"] body.em-pagina .exc-comp-modo[aria-pressed="true"],
+html[data-tema="escuro"] body.em-pagina .exc-tipo-seg-item.aba-ativa,
+html[data-tema="escuro"]
+  body.em-pagina
+  .dst-temas
+  .mun-nav-pill[aria-pressed="true"],
+html[data-tema="escuro"] body.em-pagina .ev-janela-pilula[aria-pressed="true"] {
+  background: var(--dmp-ativo-fundo);
+  color: var(--cor-texto);
+  border-color: var(--dmp-ativo-borda);
+  box-shadow: inset 0 0 0 1px var(--dmp-ativo-borda);
+  font-weight: 650;
+}
+
+html[data-tema="escuro"] body.em-pagina .aba-ranking,
+html[data-tema="escuro"] body.em-pagina .preset-chip,
+html[data-tema="escuro"] body.em-pagina .mun-nav-pill,
+html[data-tema="escuro"] body.em-pagina .lug-pilula,
+html[data-tema="escuro"] body.em-pagina .rf-chip,
+html[data-tema="escuro"] body.em-pagina .exc-raridade-chip,
+html[data-tema="escuro"] body.em-pagina .ev-janela-pilula {
+  border-color: var(--cor-borda);
+  color: var(--cor-texto-suave);
+  background: color-mix(in oklab, var(--cor-superficie) 70%, transparent);
+}
+
+html[data-tema="escuro"] body.em-pagina .aba-ranking:hover,
+html[data-tema="escuro"] body.em-pagina .preset-chip:hover,
+html[data-tema="escuro"] body.em-pagina .mun-nav-pill:hover,
+html[data-tema="escuro"] body.em-pagina .lug-pilula:hover,
+html[data-tema="escuro"] body.em-pagina .rf-chip:hover,
+html[data-tema="escuro"] body.em-pagina .ev-janela-pilula:hover {
+  color: var(--cor-texto);
+  border-color: var(--cor-borda-forte);
+  background: var(--cor-superficie-2);
+  text-decoration: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tabelas: cabeçalhos + hover de linha                                        */
+/* -------------------------------------------------------------------------- */
+
+html[data-tema="escuro"] body.em-pagina .tabela thead th,
+html[data-tema="escuro"] body.em-pagina .rm-tabela thead th,
+html[data-tema="escuro"] body.em-pagina .re-tabela thead th,
+html[data-tema="escuro"] body.em-pagina .rmm-tabela thead th,
+html[data-tema="escuro"] body.em-pagina .mun-tabela-tipos thead th,
+html[data-tema="escuro"] body.em-pagina .lug-tabela-municipios thead th,
+html[data-tema="escuro"] body.em-pagina .exc-tabela-cidades thead th,
+html[data-tema="escuro"] body.em-pagina .cmp-tabela thead th,
+html[data-tema="escuro"] body.em-pagina table.tabela thead th {
+  color: var(--cor-texto-suave);
+  background: color-mix(in oklab, var(--cor-superficie) 65%, var(--cor-fundo));
+  border-bottom-color: var(--cor-borda-forte);
+}
+
+html[data-tema="escuro"] body.em-pagina .tabela tbody tr:hover > th,
+html[data-tema="escuro"] body.em-pagina .tabela tbody tr:hover > td,
+html[data-tema="escuro"] body.em-pagina .rm-tabela tbody tr:hover > th,
+html[data-tema="escuro"] body.em-pagina .rm-tabela tbody tr:hover > td,
+html[data-tema="escuro"] body.em-pagina .re-tabela tbody tr:hover > th,
+html[data-tema="escuro"] body.em-pagina .re-tabela tbody tr:hover > td,
+html[data-tema="escuro"] body.em-pagina .rmm-tabela tbody tr:hover > th,
+html[data-tema="escuro"] body.em-pagina .rmm-tabela tbody tr:hover > td,
+html[data-tema="escuro"] body.em-pagina .tabela-cartoes tbody tr:hover > th,
+html[data-tema="escuro"] body.em-pagina .tabela-cartoes tbody tr:hover > td,
+html[data-tema="escuro"]
+  body.em-pagina
+  .lug-tabela-municipios
+  tbody
+  tr:hover
+  > th,
+html[data-tema="escuro"]
+  body.em-pagina
+  .lug-tabela-municipios
+  tbody
+  tr:hover
+  > td,
+html[data-tema="escuro"] body.em-pagina .exc-tabela-cidades tbody tr:hover > th,
+html[data-tema="escuro"] body.em-pagina .exc-tabela-cidades tbody tr:hover > td,
+html[data-tema="escuro"] body.em-pagina .cmp-tabela tbody tr:hover > th,
+html[data-tema="escuro"] body.em-pagina .cmp-tabela tbody tr:hover > td,
+html[data-tema="escuro"] body.em-pagina .mun-tabela-tipos tbody tr:hover > th,
+html[data-tema="escuro"] body.em-pagina .mun-tabela-tipos tbody tr:hover > td {
+  background: var(--dmp-hover-linha);
+}
+
+html[data-tema="escuro"] body.em-pagina .tabela tbody th,
+html[data-tema="escuro"] body.em-pagina .tabela tbody td,
+html[data-tema="escuro"] body.em-pagina .rm-tabela tbody th,
+html[data-tema="escuro"] body.em-pagina .rm-tabela tbody td {
+  border-bottom-color: var(--cor-linha);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Gráficos SVG: eixos, grades e área                                          */
+/* -------------------------------------------------------------------------- */
+
+html[data-tema="escuro"] .ev-grade {
+  stroke: var(--cor-borda-forte);
+  stroke-opacity: 0.55;
+}
+
+html[data-tema="escuro"] .ev-rotulo-y,
+html[data-tema="escuro"] .ev-rotulo-x {
+  fill: #cbd5e1;
+  font-size: 11px;
+}
+
+html[data-tema="escuro"] .ev-area {
+  fill: color-mix(in srgb, var(--cor-acento) 32%, transparent);
+}
+
+html[data-tema="escuro"] .ev-ponto,
+html[data-tema="escuro"] .cmp-ponto {
+  fill: var(--cor-superficie);
+  stroke: var(--cor-link);
+}
+
+html[data-tema="escuro"] .ev-guia {
+  stroke: color-mix(in srgb, var(--cor-borda-forte) 85%, transparent);
+}
+
+html[data-tema="escuro"] .ev-dica {
+  background: var(--cor-painel);
+  border-color: var(--cor-borda-forte);
+  color: var(--cor-texto);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* Barras de composição / distribuição: preenchimentos claros legíveis */
+html[data-tema="escuro"] body.em-pagina .mun-ctx-barra-trilha,
+html[data-tema="escuro"] body.em-pagina .lug-bench-barra-trilha,
+html[data-tema="escuro"] body.em-pagina .composicao-barra {
+  background: var(--cor-superficie-2);
+  box-shadow: inset 0 0 0 1px var(--cor-borda);
+}
+
+html[data-tema="escuro"] body.em-pagina .mun-ctx-barra-rotulo,
+html[data-tema="escuro"] body.em-pagina .lug-bench-barra-rotulo,
+html[data-tema="escuro"] body.em-pagina .mun-ctx-barra-valor,
+html[data-tema="escuro"] body.em-pagina .lug-bench-barra-valor {
+  color: var(--cor-texto);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Nav topo (páginas): pill ativa sem “branco puro” agressivo                  */
+/* -------------------------------------------------------------------------- */
+
+html[data-tema="escuro"] body.em-pagina .nav-topo a[aria-current="page"],
+html[data-tema="escuro"]
+  body.em-pagina
+  .nav-topo
+  a.nav-pesquisa[aria-current="page"] {
+  color: var(--cor-texto);
+  background: var(--cor-superficie-2);
+  box-shadow: inset 0 0 0 1px var(--cor-borda-forte);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão: não forçar tokens escuros no papel                               */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  :root[data-tema="escuro"],
+  html[data-tema="escuro"] {
+    --cor-texto-suave: #57606a;
+    --cor-superficie: #ffffff;
+    --cor-borda: #d0d7de;
+    --ds-card-bg: #ffffff;
+    --ds-card-borda: #d0d7de;
+  }
+}
