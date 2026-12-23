@@ -1,0 +1,486 @@
+/**
+ * Polimento visual/tipográfico do mapa por dimensões SENATRAN e dos
+ * seletores de camada/dimensão (`#mais-filtros`, `#dimensao`, barra tipo/métrica,
+ * status `.filtro-ativo`, chips `.dim-mapa-*`).
+ *
+ * Importado por `dim-mapa.ts` / `dim.ts` / `camada.ts` — não editar style.css
+ * nem main.ts. Tokens: design-system.css (`--ds-*`, `--cor-*`).
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .mais-filtros,
+body:not(.em-pagina) .filtro-ativo,
+body:not(.em-pagina) .barra-mapa-flutuante,
+.dim-mapa-chips,
+.dim-mapa-status {
+  --dm-borda: var(--ds-card-borda, var(--cor-borda));
+  --dm-superficie: var(--ds-card-bg, var(--cor-superficie));
+  --dm-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --dm-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --dm-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Barra flutuante: tipo + métrica (camada) enxutos                            */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .barra-mapa-flutuante .controle--barra select,
+body:not(.em-pagina) .barra-mapa-flutuante .metrica--barra label {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+body:not(.em-pagina) .barra-mapa-flutuante .controle--barra select {
+  min-height: 2.5rem;
+  border-radius: var(--dm-raio);
+  border-color: color-mix(in oklab, var(--dm-borda) 88%, transparent);
+  background: var(--dm-superficie);
+  color: var(--cor-texto);
+  transition: var(--dm-transicao);
+}
+
+body:not(.em-pagina)
+  .barra-mapa-flutuante
+  .controle--barra
+  select:focus-visible,
+body:not(.em-pagina) .barra-mapa-flutuante .metrica--barra label:focus-within,
+body:not(.em-pagina) .barra-mapa-flutuante .filtros-mapa-abrir:focus-visible {
+  outline: 2px solid var(--dm-anel);
+  outline-offset: 2px;
+}
+
+body:not(.em-pagina)
+  .barra-mapa-flutuante
+  .metrica--barra
+  label:has(input:checked) {
+  color: var(--cor-link);
+  font-weight: 650;
+  background: color-mix(in oklab, var(--cor-realce) 75%, transparent);
+  border-color: color-mix(in oklab, var(--cor-link) 45%, var(--dm-borda));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--cor-link) 22%, transparent);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Outras características: divulgação progressiva enxuta                       */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .mais-filtros summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--dm-raio);
+  border-color: color-mix(in oklab, var(--cor-borda-forte) 85%, transparent);
+  background: var(--dm-superficie);
+  color: var(--cor-texto);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: var(--dm-transicao);
+}
+
+body:not(.em-pagina) .mais-filtros summary:hover {
+  border-color: color-mix(in oklab, var(--cor-link) 45%, var(--dm-borda));
+  color: var(--cor-link);
+}
+
+body:not(.em-pagina) .mais-filtros summary:focus-visible {
+  outline: 2px solid var(--dm-anel);
+  outline-offset: 2px;
+}
+
+body:not(.em-pagina) .mais-filtros.ativo summary {
+  border-color: var(--cor-link);
+  color: var(--cor-link);
+  background: color-mix(in oklab, var(--cor-realce) 80%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--cor-link) 28%, transparent);
+}
+
+body:not(.em-pagina) .mais-filtros-corpo {
+  gap: 0.55rem 0.75rem;
+  max-width: min(22rem, calc(100vw - 1.25rem));
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--dm-raio);
+  border-color: color-mix(in oklab, var(--dm-borda) 90%, transparent);
+  background: var(--dm-superficie);
+  box-shadow: var(--ds-card-sombra-hover, var(--sombra-elevada));
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+body:not(.em-pagina) .mais-filtros-corpo .controle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+  flex: 1 1 100%;
+}
+
+body:not(.em-pagina) .mais-filtros-corpo .controle > span {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave);
+}
+
+body:not(.em-pagina) .mais-filtros-corpo select,
+body:not(.em-pagina) #dimensao,
+body:not(.em-pagina) #dimensao-valor {
+  width: 100%;
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--dm-raio);
+  border: 1px solid color-mix(in oklab, var(--cor-borda-forte) 85%, transparent);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  box-sizing: border-box;
+  transition: var(--dm-transicao);
+}
+
+body:not(.em-pagina) .mais-filtros-corpo select:focus-visible,
+body:not(.em-pagina) #dimensao:focus-visible,
+body:not(.em-pagina) #dimensao-valor:focus-visible {
+  outline: 2px solid var(--dm-anel);
+  outline-offset: 2px;
+}
+
+body:not(.em-pagina) .mais-filtros-corpo select:disabled,
+body:not(.em-pagina) #dimensao-valor:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Status da camada ativa                                                      */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .filtro-ativo,
+.dim-mapa-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  margin: 0.35rem 0 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid color-mix(in oklab, var(--cor-link) 35%, var(--dm-borda));
+  border-radius: var(--dm-raio);
+  background: color-mix(in oklab, var(--cor-realce) 70%, transparent);
+  color: var(--cor-texto);
+  font-size: 0.88rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body:not(.em-pagina) .filtro-ativo strong,
+.dim-mapa-status strong {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--cor-texto);
+}
+
+body:not(.em-pagina) .filtro-ativo .filtro-limpar,
+.dim-mapa-status .filtro-limpar,
+.dim-mapa-status .dim-mapa-limpar {
+  min-height: 2.5rem;
+  min-width: 2.5rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid color-mix(in oklab, var(--cor-borda-forte) 80%, transparent);
+  border-radius: var(--dm-raio);
+  background: var(--dm-superficie);
+  color: var(--cor-link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--dm-transicao);
+}
+
+body:not(.em-pagina) .filtro-ativo .filtro-limpar:hover,
+.dim-mapa-status .filtro-limpar:hover,
+.dim-mapa-status .dim-mapa-limpar:hover {
+  border-color: var(--cor-link);
+  background: color-mix(in oklab, var(--cor-realce) 55%, transparent);
+}
+
+body:not(.em-pagina) .filtro-ativo .filtro-limpar:focus-visible,
+.dim-mapa-status .filtro-limpar:focus-visible,
+.dim-mapa-status .dim-mapa-limpar:focus-visible,
+.dim-mapa-status a:focus-visible {
+  outline: 2px solid var(--dm-anel);
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Chips de dimensão / categoria (helpers HTML)                                */
+/* -------------------------------------------------------------------------- */
+
+.dim-mapa-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.dim-mapa-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--dm-borda) 90%, transparent);
+  border-radius: 999px;
+  background: var(--dm-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 550;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: var(--dm-transicao);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dim-mapa-chip:hover {
+  border-color: color-mix(in oklab, var(--cor-link) 50%, var(--dm-borda));
+  color: var(--cor-link);
+  background: color-mix(in oklab, var(--cor-realce) 65%, transparent);
+}
+
+.dim-mapa-chip[aria-pressed="true"],
+.dim-mapa-chip.ativo {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento, var(--cor-texto-sobre-primaria, #fff));
+  font-weight: 650;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--cor-acento) 35%, transparent);
+}
+
+.dim-mapa-chip:focus-visible {
+  outline: 2px solid var(--dm-anel);
+  outline-offset: 2px;
+}
+
+.dim-mapa-chip-rotulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 12.5rem;
+}
+
+.dim-mapa-mais {
+  margin: 0.35rem 0 0;
+  border: 1px solid color-mix(in oklab, var(--dm-borda) 80%, transparent);
+  border-radius: var(--dm-raio);
+  background: color-mix(in oklab, var(--dm-superficie) 70%, var(--cor-fundo));
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.dim-mapa-mais > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--cor-texto);
+  border-radius: inherit;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.dim-mapa-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dim-mapa-mais > summary::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: 0 0 auto;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.dim-mapa-mais[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: 0.15rem;
+}
+
+.dim-mapa-mais > summary:focus-visible {
+  outline: 2px solid var(--dm-anel);
+  outline-offset: 2px;
+}
+
+.dim-mapa-mais-corpo {
+  padding: 0 0.55rem 0.55rem;
+  border-top: 1px solid color-mix(in oklab, var(--dm-borda) 75%, transparent);
+}
+
+.dim-mapa-mais-corpo .dim-mapa-chips {
+  margin-top: 0.45rem;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Legenda / números do mapa com tabular-nums                                  */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .mapa-palco .legenda,
+body:not(.em-pagina) .mapa-palco .legenda-extrema,
+body:not(.em-pagina) .mapa-palco .dica {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Modo escuro — contraste AA                                                  */
+/* -------------------------------------------------------------------------- */
+
+html[data-tema="escuro"] body:not(.em-pagina) .mais-filtros summary,
+html[data-tema="escuro"] body:not(.em-pagina) .mais-filtros-corpo,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  .barra-mapa-flutuante
+  .controle--barra
+  select,
+html[data-tema="escuro"] .dim-mapa-chip {
+  background: color-mix(in oklab, var(--cor-superficie) 78%, var(--cor-fundo));
+  border-color: var(--cor-borda);
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] body:not(.em-pagina) .mais-filtros.ativo summary,
+html[data-tema="escuro"]
+  body:not(.em-pagina)
+  .barra-mapa-flutuante
+  .metrica--barra
+  label:has(input:checked) {
+  background: var(--cor-realce);
+  border-color: var(--cor-link);
+  color: var(--cor-link);
+}
+
+html[data-tema="escuro"] body:not(.em-pagina) .filtro-ativo,
+html[data-tema="escuro"] .dim-mapa-status {
+  background: color-mix(in oklab, var(--cor-realce) 55%, var(--cor-superficie));
+  border-color: color-mix(in oklab, var(--cor-link) 40%, var(--cor-borda));
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .dim-mapa-chip[aria-pressed="true"],
+html[data-tema="escuro"] .dim-mapa-chip.ativo {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento, var(--cor-texto-sobre-primaria, #fff));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile 360: zero overflow horizontal, alvos táteis                          */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  body:not(.em-pagina) .mais-filtros-corpo {
+    left: 0;
+    right: 0;
+    max-width: min(100%, calc(100vw - 1rem));
+  }
+
+  .dim-mapa-chip {
+    min-height: 2.75rem;
+  }
+
+  .dim-mapa-chip-rotulo {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  body:not(.em-pagina) .mapa-shell-filtros,
+  body:not(.em-pagina) .barra-mapa-flutuante,
+  body:not(.em-pagina) .mais-filtros-corpo,
+  .dim-mapa-chips,
+  .dim-mapa-status {
+    max-width: 100%;
+    overflow-x: clip;
+    box-sizing: border-box;
+  }
+
+  body:not(.em-pagina) .mais-filtros summary {
+    font-size: 0.86rem;
+    padding-inline: 0.65rem;
+  }
+
+  .dim-mapa-chip {
+    font-size: 0.82rem;
+    padding-inline: 0.65rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.em-pagina) .mais-filtros summary,
+  body:not(.em-pagina) .mais-filtros-corpo select,
+  body:not(.em-pagina) .barra-mapa-flutuante .controle--barra select,
+  body:not(.em-pagina) .filtro-ativo .filtro-limpar,
+  .dim-mapa-chip,
+  .dim-mapa-mais > summary::after {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .dim-mapa-chip[aria-pressed="true"],
+  .dim-mapa-chip.ativo,
+  body:not(.em-pagina) .mais-filtros.ativo summary {
+    outline: 2px solid CanvasText;
+  }
+
+  .dim-mapa-mais {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Print: ocultar controles secundários                                        */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  body:not(.em-pagina) .mais-filtros,
+  body:not(.em-pagina) .barra-mapa-flutuante,
+  body:not(.em-pagina) .filtros-mapa-abrir,
+  body:not(.em-pagina) .filtro-ativo,
+  .dim-mapa-chips,
+  .dim-mapa-mais,
+  .dim-mapa-status .filtro-limpar,
+  .dim-mapa-status .dim-mapa-limpar {
+    display: none !important;
+  }
+}

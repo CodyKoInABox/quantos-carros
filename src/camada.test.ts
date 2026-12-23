@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { camadaDoTipo, tituloDaLegenda, valoresPorPosicao } from "./camada";
+import {
+  camadaDoTipo,
+  htmlStatusCamadaAtiva,
+  tituloDaLegenda,
+  valoresPorPosicao,
+} from "./camada";
 
 const tipos = [
   { coluna: "TOTAL", rotulo: "Total" },
@@ -47,5 +52,16 @@ describe("camada", () => {
       ["2", 7],
       ["3", 0],
     ]);
+  });
+
+  it("monta status da camada ativa com ações acessíveis", () => {
+    const html = htmlStatusCamadaAtiva({
+      nome: "Automóvel",
+      pagina: null,
+    });
+    expect(html).toContain('class="dim-mapa-status filtro-ativo"');
+    expect(html).toContain('role="status"');
+    expect(html).toContain("Mostrando <strong>Automóvel</strong>");
+    expect(html).toContain("Limpar filtro");
   });
 });
