@@ -37,8 +37,9 @@ import {
   ufsEstadosFavoritos,
   ufsMunicipiosFavoritos,
 } from "./pagina-favoritos";
-import { hashRanking, lerRota } from "./rotas";
+import { HASH_DESTAQUES, lerRota } from "./rotas";
 import { metaPorRota, breadcrumbPorRota, URL_CANONICA } from "./seo-meta";
+import * as toast from "./toast";
 
 (globalThis as { window?: unknown }).window ??= {
   location: { pathname: "/quantos-carros/", search: "" },
@@ -296,7 +297,7 @@ describe("remoção individual", () => {
     expect(html).toContain(">Remover</button>");
   });
 
-  it("renderizarFavoritos remove item e atualiza a lista", () => {
+  it("renderizarFavoritos remove item, persiste e avisa via toast", () => {
     const store = armazem();
     alternarFavoritoItem(itemFavoritoMunicipio(SP, "São Paulo", "SP")!, store);
     alternarFavoritoItem(
@@ -304,9 +305,19 @@ describe("remoção individual", () => {
       store,
     );
 
+    const toastSpy = vi
+      .spyOn(toast, "mostrarToast")
+      .mockImplementation(() => undefined);
+
+    const classes = new Set<string>();
     const listeners = new Map<string, EventListener>();
     const container = {
       innerHTML: "",
+      classList: {
+        add(...nomes: string[]) {
+          for (const n of nomes) classes.add(n);
+        },
+      },
       addEventListener(tipo: string, fn: EventListener) {
         listeners.set(tipo, fn);
       },
@@ -326,6 +337,8 @@ describe("remoção individual", () => {
 
     try {
       renderizarFavoritos(container, store);
+      expect(classes.has("df-ui")).toBe(true);
+      expect(classes.has("fav-moderno")).toBe(true);
       expect(container.innerHTML).toContain("São Paulo (SP)");
       expect(container.innerHTML).toContain("Rio de Janeiro (RJ)");
 
@@ -350,7 +363,9 @@ describe("remoção individual", () => {
       ]);
       expect(container.innerHTML).not.toContain("São Paulo (SP)");
       expect(container.innerHTML).toContain("Rio de Janeiro (RJ)");
+      expect(toastSpy).toHaveBeenCalledWith("Removido dos favoritos");
     } finally {
+      toastSpy.mockRestore();
       if (prev === undefined) delete doc.document;
       else doc.document = prev;
     }
@@ -358,19 +373,23 @@ describe("remoção individual", () => {
 });
 
 describe("estado vazio", () => {
-  it("explica como salvar e liga mapa e rankings", () => {
+  it("explica como salvar e liga mapa e destaques", () => {
     const html = htmlEstadoVazioFavoritos();
     expect(html).toContain("Nenhum favorito ainda");
     expect(html).toMatch(/estrela|★/);
-    expect(html).toContain(hashRanking(null));
+    expect(html).toContain(HASH_DESTAQUES);
     expect(html).toContain("data-voltar");
     expect(html).toContain("Abrir o mapa");
-    expect(html).toContain("Ver rankings");
+    expect(html).toContain("Explorar destaques");
+    expect(html).toContain("fav-vazio-acao--primaria");
+    expect(html).not.toContain("Ver rankings");
+    expect(html.length).toBeLessThan(520);
   });
 
   it("htmlPaginaFavoritos usa o estado vazio sem filtros nem Limpar", () => {
     const html = htmlPaginaFavoritos([]);
     expect(html).toContain("Nenhum favorito ainda");
+    expect(html).toContain("Explorar destaques");
     expect(html).not.toContain("data-fav-filtro");
     expect(html).not.toContain("data-fav-filtro-uf");
     expect(html).not.toContain("data-fav-limpar");
@@ -433,6 +452,10 @@ describe("CSS da página favoritos", () => {
       new URL("./destaques-favoritos-moderno.css", import.meta.url),
       "utf8",
     );
+    const favModerno = readFileSync(
+      new URL("./favoritos-moderno.css", import.meta.url),
+      "utf8",
+    );
     expect(css).toContain(".fav-lista");
     expect(css).toContain(".fav-atalho--destaque");
     expect(css).toContain(".fav-vazio");
@@ -462,6 +485,11 @@ describe("CSS da página favoritos", () => {
     expect(fav).toMatch(/prefers-reduced-motion:\s*reduce/);
     expect(fav).toMatch(/@media print[\s\S]*\.fav-comparar-rapido/);
     expect(fav).toMatch(/@media print[\s\S]*\.fav-filtros/);
+    expect(favModerno).toContain(".fav-moderno");
+    expect(favModerno).toContain(".fav-vazio-acao--primaria");
+    expect(favModerno).toMatch(/@media \(max-width:\s*360px\)/);
+    expect(favModerno).toMatch(/@media \(min-width:\s*1280px\)/);
+    expect(favModerno).toMatch(/@media print[\s\S]*\.fav-remover/);
   });
 
   it("HTML enxuto: busca + Mais ações + atalho Comparar discreto", () => {

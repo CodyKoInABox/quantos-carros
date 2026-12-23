@@ -6,6 +6,7 @@
 import "./destaques-favoritos-ui.css";
 import "./pagina-favoritos.css";
 import "./destaques-favoritos-moderno.css";
+import "./favoritos-moderno.css";
 import { hashComparar, MAX_CIDADES } from "./comparar";
 import {
   hashCompararEstados,
@@ -36,7 +37,7 @@ import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { linkMapa } from "./link-mapa";
 import { CAPITAIS } from "./regiao-estado-base";
-import { HASH_FAVORITOS, hashRanking } from "./rotas";
+import { HASH_DESTAQUES, HASH_FAVORITOS } from "./rotas";
 import { mostrarToast } from "./toast";
 import { tituloPagina } from "./titulos";
 
@@ -326,16 +327,16 @@ export function hrefDueloModelosFavoritos(
   return hashCompararMM("modelos", modelos.slice(0, MAX_ITENS));
 }
 
-/** Estado vazio acolhedor com atalhos diretos para o mapa e os rankings. */
+/** Estado vazio limpo com atalhos diretos para o mapa e os destaques. */
 export function htmlEstadoVazioFavoritos(): string {
   return (
     `<div class="fav-vazio" role="status">` +
     `<p class="fav-vazio-titulo">Nenhum favorito ainda</p>` +
-    `<p class="fav-vazio-texto">Salve cidades, estados, modelos ou pesquisas clicando na estrela ★ em qualquer ficha. Os itens ficam só neste navegador.</p>` +
+    `<p class="fav-vazio-texto">Toque na estrela ★ em qualquer ficha para salvar. Tudo fica só neste navegador.</p>` +
     `<p class="fav-vazio-atalhos">` +
-    `<a href="${esc(linkMapa())}" data-voltar>Abrir o mapa</a>` +
+    `<a class="fav-vazio-acao fav-vazio-acao--primaria" href="${esc(linkMapa())}" data-voltar>Abrir o mapa</a>` +
     `<span class="fav-vazio-sep" aria-hidden="true"> · </span>` +
-    `<a href="${esc(hashRanking(null))}">Ver rankings</a>` +
+    `<a class="fav-vazio-acao" href="${esc(HASH_DESTAQUES)}">Explorar destaques</a>` +
     `</p></div>`
   );
 }
@@ -798,7 +799,7 @@ function pintar(
     : null;
   const selInicio = campoAntes?.selectionStart ?? null;
   const selFim = campoAntes?.selectionEnd ?? null;
-  container.classList?.add("df-ui");
+  container.classList?.add("df-ui", "fav-moderno");
   container.innerHTML = htmlPaginaFavoritos(
     lista,
     filtroEfetivo,
@@ -961,7 +962,7 @@ export function renderizarFavoritos(
   filtroUfAtual = null;
   buscaAtual = "";
   ordemAtual = "recentes";
-  container.classList?.add("df-ui");
+  container.classList?.add("df-ui", "fav-moderno");
   pintar(container, armazem, filtroAtual);
   desligarAtual = ligarInteracoes(container, armazem);
 }
