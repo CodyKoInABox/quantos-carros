@@ -1,7 +1,8 @@
 /**
  * Ordenação na toolbar e limpeza de filtros da listagem `#/exclusivos`.
  * Helpers puros + HTML (sem DOM).
- * CSS: `exclusivos-moderno.css` + `exclusivos-filtros.css`.
+ * CSS: `exclusivos-moderno.css` + `exclusivos-filtros.css` +
+ * `exclusivos-controles-moderno.css`.
  */
 
 import { esc } from "./html";
@@ -22,6 +23,7 @@ import {
 
 import "./exclusivos-moderno.css";
 import "./exclusivos-filtros.css";
+import "./exclusivos-controles-moderno.css";
 
 /** Ordenação difere do padrão (maior frota / veículos desc). */
 export function ordemExclusivosDiferenteDoPadrao(
@@ -124,7 +126,7 @@ export function htmlSelectOrdemToolbarExclusivos(
   ordem: EstadoOrdemExclusivos,
 ): string {
   return (
-    `<label class="exc-toolbar-ordem" for="exc-ordem">` +
+    `<label class="exc-toolbar-ordem exc-ctrl-ordem" for="exc-ordem">` +
     `<span class="exc-toolbar-ordem-rotulo">Ordenar</span>` +
     `<select id="exc-ordem" class="exc-toolbar-ordem-sel" aria-label="Ordenar marcas">` +
     opcoesSelectOrdemExclusivos(ordem) +
@@ -137,7 +139,7 @@ export function botaoLimparFiltrosExclusivos(
   rotulo: "Limpar filtro" | "Limpar filtros" = "Limpar filtros",
 ): string {
   return (
-    `<button type="button" class="filtro-limpar exc-limpar-filtros" ` +
+    `<button type="button" class="filtro-limpar exc-limpar-filtros exc-ctrl-limpar" ` +
     `data-exc-limpar>${esc(rotulo)}</button>`
   );
 }
@@ -223,7 +225,7 @@ export function chipsFiltrosAtivosExclusivosHtml(
       : "Limpar filtros",
   );
   return (
-    '<div class="exc-chips-ativos" role="list" aria-label="Filtros ativos">' +
+    '<div class="exc-chips-ativos exc-ctrl-chips" role="list" aria-label="Filtros ativos">' +
     chips
       .map(
         (c) =>
