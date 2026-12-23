@@ -115,6 +115,23 @@ describe("página sobre", () => {
     expect(html).toContain("<kbd>v</kbd>");
   });
 
+  it("usa divulgação progressiva com details e hero de cobertura", () => {
+    expect(html).toContain('class="sobre-ui"');
+    expect(html).toContain("sobre-ui-metricas");
+    expect(html).toContain("municípios cobertos");
+    expect(html).toContain("mês de referência");
+    expect(html).toContain("série histórica");
+    expect(html).toContain('class="sobre-ui-detalhe"');
+    expect(html).toContain("Dicionário de fontes oficiais");
+    expect(html).toContain("Detalhes das funcionalidades");
+    expect(html).toContain("Limitações e particularidades");
+    // Detalhes extensos ficam dentro de <details>, não abertos por padrão.
+    expect(html).toMatch(
+      /<details class="sobre-ui-detalhe">[\s\S]*Detalhes das funcionalidades/,
+    );
+    expect(html).not.toMatch(/<details class="sobre-ui-detalhe" open/);
+  });
+
   it("cartões do guia apontam para rotas válidas do roteador", () => {
     const paginaEsperada: Record<string, string> = {
       "#/": "mapa",
