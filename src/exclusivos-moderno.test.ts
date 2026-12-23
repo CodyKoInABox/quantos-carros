@@ -84,6 +84,29 @@ describe("CSS dedicado de #/exclusivos (moderno)", () => {
     expect(css).toContain('html[data-tema="escuro"]');
   });
 
+  it("quebra o subtítulo no mobile sem sep-acao órfão", () => {
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*\.exc-cabecalho-sub[\s\S]*flex-direction:\s*column/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)[\s\S]*\.exc-cabecalho-sub \.sep-acao[\s\S]*display:\s*none/,
+    );
+  });
+
+  it("placeholder de busca cabe em 360px; aria separa carros/motos", () => {
+    expect(pagina).toContain('"Buscar marca ou modelo…"');
+    expect(pagina).not.toContain(
+      "Buscar carro exclusivo (marca ou modelo)",
+    );
+    expect(pagina).not.toContain("Buscar moto exclusiva (marca ou modelo)");
+    expect(pagina).toContain(
+      "Buscar marca ou modelo em Motos exclusivas",
+    );
+    expect(pagina).toContain(
+      "Buscar marca ou modelo em Carros exclusivos",
+    );
+  });
+
   it("bloco dinâmico usa faixa + barra secundária (sem seção solta de comparativos)", () => {
     const fn = pagina.indexOf("function blocoDinamico(");
     expect(fn).toBeGreaterThan(-1);

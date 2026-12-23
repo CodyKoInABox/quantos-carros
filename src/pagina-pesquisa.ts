@@ -1992,7 +1992,7 @@ export async function renderizarPesquisa(
     '<div class="pq-busca-rapida-wrap">' +
     '<label class="sr-only" for="pq-busca-rapida">Busca rápida</label>' +
     '<div class="pq-busca-rapida-campo">' +
-    '<input type="search" id="pq-busca-rapida" class="pq-busca-rapida" placeholder="Ex.: elétricos Curitiba, vermelhos SP, anos 90…" value="' +
+    '<input type="search" id="pq-busca-rapida" class="pq-busca-rapida" placeholder="Ex.: elétricos Curitiba, vermelhos SP" value="' +
     esc(e.q) +
     '" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pq-busca-sugestoes" aria-haspopup="listbox">' +
     '<div id="pq-busca-sugestoes" class="pq-busca-sugestoes" role="listbox" aria-label="Sugestões de busca" hidden></div>' +
