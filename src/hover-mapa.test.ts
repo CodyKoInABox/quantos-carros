@@ -64,6 +64,38 @@ describe("posicaoDica", () => {
       topo: 0,
     });
   });
+
+  it("prende nas quatro bordas quando a dica é maior que a área", () => {
+    // Área 150×80, dica 200×100: só cabe encostada em (0, 0).
+    expect(posicaoDica(80, 40, 200, 100, 150, 80)).toEqual({
+      esquerda: 0,
+      topo: 0,
+    });
+  });
+
+  it("no mobile 360px não vaza pela direita nem pela esquerda", () => {
+    const area = 360;
+    const largura = 220;
+    // Perto da direita: vira à esquerda e ainda cabe.
+    const direita = posicaoDica(340, 80, largura, 60, area, 640);
+    expect(direita.esquerda).toBeGreaterThanOrEqual(0);
+    expect(direita.esquerda + largura).toBeLessThanOrEqual(area);
+    // Perto da esquerda: fica à direita e não passa da borda.
+    const esquerda = posicaoDica(8, 80, largura, 60, area, 640);
+    expect(esquerda.esquerda).toBeGreaterThanOrEqual(0);
+    expect(esquerda.esquerda + largura).toBeLessThanOrEqual(area);
+  });
+
+  it("no mobile 360px não vaza pelo topo nem pela base", () => {
+    const areaAltura = 640;
+    const altura = 120;
+    const baixo = posicaoDica(100, 620, 180, altura, 360, areaAltura);
+    expect(baixo.topo).toBeGreaterThanOrEqual(0);
+    expect(baixo.topo + altura).toBeLessThanOrEqual(areaAltura);
+    const cima = posicaoDica(100, 4, 180, altura, 360, areaAltura);
+    expect(cima.topo).toBeGreaterThanOrEqual(0);
+    expect(cima.topo + altura).toBeLessThanOrEqual(areaAltura);
+  });
 });
 
 describe("agruparPorQuadro", () => {

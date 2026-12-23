@@ -425,10 +425,15 @@ async function iniciar(): Promise<void> {
       areaLargura: number;
       areaAltura: number;
     } | null = null;
-    // Redimensionar a janela muda o espaço disponível para a dica.
-    window.addEventListener("resize", () => {
+    // Área do mapa (e a dica) mudam de tamanho sem necessariamente disparar resize
+    // da janela (gaveta mobile, rotação, etc.): invalida o cache sem medir no mousemove.
+    const invalidarTamanhoDica = () => {
       tamanhoDica = null;
-    });
+    };
+    window.addEventListener("resize", invalidarTamanhoDica);
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(invalidarTamanhoDica).observe(area);
+    }
     let codigoInfo: string | null = null;
 
     let camadaAtual: Camada = camadaDoTipo(
