@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Compare marcas, modelos, rankings e destaques."
+      content="Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Pesquisa avançada, exclusivos, rankings, comparadores e destaques."
     />
     <meta name="robots" content="index, follow" />
     <link
@@ -61,7 +61,7 @@
     <meta property="og:title" content="Quantos Carros" />
     <meta
       property="og:description"
-      content="Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Compare marcas, modelos, rankings e destaques."
+      content="Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Pesquisa avançada, exclusivos, rankings, comparadores e destaques."
     />
     <meta
       property="og:image"
@@ -77,7 +77,7 @@
     <meta name="twitter:title" content="Quantos Carros" />
     <meta
       name="twitter:description"
-      content="Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE."
+      content="Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Pesquisa avançada, exclusivos, rankings e destaques."
     />
     <meta
       name="twitter:image"
@@ -92,13 +92,21 @@
             "@type": "WebApplication",
             "name": "Quantos Carros",
             "url": "https://codykoinabox.github.io/quantos-carros/",
-            "description": "Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE.",
+            "description": "Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Inclui pesquisa avançada, veículos exclusivos, rankings, comparadores e destaques.",
             "applicationCategory": "DataVisualizationApplication",
             "operatingSystem": "Any",
             "inLanguage": "pt-BR",
             "isAccessibleForFree": true,
             "license": "https://www.gnu.org/licenses/gpl-3.0.html",
             "image": "https://codykoinabox.github.io/quantos-carros/og-image.png",
+            "featureList": [
+              "Mapa interativo por município",
+              "Pesquisa avançada (#/pesquisa)",
+              "Veículos exclusivos — carros e motos",
+              "Rankings e comparadores",
+              "Destaques e recordes",
+              "Seis dimensões oficiais da SENATRAN: cor, combustível, ano, potência, espécie e restrição"
+            ],
             "offers": {
               "@type": "Offer",
               "price": "0",
@@ -108,7 +116,7 @@
           {
             "@type": "Dataset",
             "name": "Frota de veículos registrados no Brasil (SENATRAN) com população (IBGE)",
-            "description": "Dados agregados de veículos registrados por município brasileiro a partir de dados abertos da SENATRAN, enriquecidos com estimativas populacionais do IBGE para indicadores per capita.",
+            "description": "Dados agregados de veículos registrados por município brasileiro a partir de dados abertos da SENATRAN (frota por tipo e seis dimensões oficiais em planilhas separadas: cor, combustível, ano, potência, espécie e restrição), enriquecidos com estimativas populacionais do IBGE para indicadores per capita.",
             "url": "https://codykoinabox.github.io/quantos-carros/",
             "license": "https://www.gnu.org/licenses/gpl-3.0.html",
             "inLanguage": "pt-BR",
@@ -149,6 +157,17 @@
                   "name": "IBGE"
                 }
               }
+            ],
+            "variableMeasured": [
+              "Frota por município e tipo",
+              "Cor",
+              "Combustível",
+              "Ano de fabricação e modelo",
+              "Potência",
+              "Espécie e eixos",
+              "Restrição",
+              "Marca e modelo (RENAVAM)",
+              "População estimada (IBGE)"
             ]
           }
         ]
@@ -504,8 +523,10 @@
       <p>
         O Quantos Carros é um mapa interativo da frota de veículos registrados
         no Brasil, com dados oficiais abertos da SENATRAN e população do IBGE.
-        Ative o JavaScript para explorar o mapa por município, estado e região,
-        além de rankings, comparações e destaques.
+        Ative o JavaScript para explorar o mapa, a pesquisa avançada
+        (#/pesquisa), veículos exclusivos (carros e motos), rankings,
+        comparadores, destaques e as seis dimensões oficiais da SENATRAN (cor,
+        combustível, ano, potência, espécie e restrição).
       </p>
     </noscript>
     <script type="module" src="/src/main.ts"></script>

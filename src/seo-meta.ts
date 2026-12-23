@@ -14,7 +14,7 @@ export const URL_OG_IMAGE = URL_CANONICA + "og-image.png";
 
 /** Descrição padrão do site (pt-BR). */
 export const DESCRICAO_PADRAO =
-  "Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Compare marcas, modelos, rankings e destaques.";
+  "Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Pesquisa avançada, exclusivos, rankings, comparadores e destaques.";
 
 export type MetaSeo = {
   titulo: string;
@@ -58,48 +58,48 @@ export function metaPorRota(rota: Rota): MetaSeo {
       return {
         titulo: tituloPagina("Brasil"),
         descricao:
-          "Visão geral da frota de veículos registrados no Brasil: totais, composição por tipo, marcas e evolução com dados da SENATRAN e população do IBGE.",
+          "Painel Brasil: frota nacional, composição por tipo, marcas, modelos e evolução com dados da SENATRAN e população do IBGE.",
         url: urlHash("#/brasil"),
       };
     case "estado":
       return {
         titulo: tituloPagina("Estado " + rota.uf),
-        descricao: `Frota de veículos registrados em ${rota.uf}: municípios, marcas, modelos e indicadores com dados oficiais da SENATRAN e do IBGE.`,
+        descricao: `Frota de veículos registrados em ${rota.uf}: municípios, marcas, modelos, perfil SENATRAN e indicadores com dados do IBGE.`,
         url: urlHash("#/estado/" + rota.uf),
       };
     case "regiao": {
       const nome = NOMES_REGIAO[rota.slug] ?? rotuloSlug(rota.slug);
       return {
         titulo: tituloPagina("Região " + nome),
-        descricao: `Frota de veículos na região ${nome}: estados, municípios e indicadores com dados abertos da SENATRAN e população do IBGE.`,
+        descricao: `Frota de veículos na região ${nome}: estados, municípios, marcas e perfil SENATRAN com população do IBGE.`,
         url: urlHash("#/regiao/" + rota.slug),
       };
     }
     case "municipio":
       return {
-        titulo: tituloPagina("Município"),
-        descricao: `Detalhes da frota de veículos no município (código IBGE ${rota.codigo}): tipos, marcas, modelos e comparação com o estado e o Brasil.`,
+        titulo: tituloPagina("Município " + rota.codigo),
+        descricao: `Ficha do município (IBGE ${rota.codigo}): tipos, marcas, modelos, perfil da frota e comparação com o estado e o Brasil.`,
         url: urlHash("#/municipio/" + rota.codigo),
       };
     case "destaques":
       return {
         titulo: tituloPagina("Destaques"),
         descricao:
-          "Recordes e destaques da frota brasileira: municípios e estados com mais veículos, marcas líderes e curiosidades com dados da SENATRAN.",
+          "Destaques e recordes da frota brasileira: temas, busca nos cartões e atalhos para a Pesquisa avançada com dados da SENATRAN.",
         url: urlHash("#/destaques"),
       };
     case "exclusivos":
       return {
         titulo: tituloPagina("Exclusivos"),
         descricao:
-          "Marcas exclusivas e superesportivos registrados no Brasil: onde estão e quantos há, com dados oficiais da SENATRAN.",
+          "Veículos exclusivos no Brasil: carros e motos em abas separadas, painel detalhado, raridade e perfil local com dados da SENATRAN.",
         url: urlHash("#/exclusivos"),
       };
     case "pesquisa":
       return {
         titulo: tituloPagina("Pesquisa avançada"),
         descricao:
-          "Pesquisa avançada da frota brasileira: combine localização com tipo, marca, cor, combustível, ano, potência e outras dimensões oficiais da SENATRAN.",
+          "Pesquisa avançada da frota brasileira: combine localização com tipo, marca, cor, combustível, ano, potência, espécie e restrição oficiais da SENATRAN — totais por planilha, sem cruzamentos inventados.",
         url: urlHash("#/pesquisa"),
       };
     case "ranking":
@@ -109,7 +109,7 @@ export function metaPorRota(rota: Rota): MetaSeo {
           rota.uf ? rota.uf.toUpperCase() : null,
         ),
         descricao:
-          "Ranking de marcas e modelos de veículos registrados no Brasil, com filtros por estado e tipo, a partir dos dados da SENATRAN.",
+          "Ranking de marcas e modelos registrados no Brasil, com filtros por estado, exclusivos e tipo, a partir dos dados da SENATRAN.",
         url: urlHash(
           rota.uf ? "#/ranking/" + rota.uf.toLowerCase() : "#/ranking",
         ),
@@ -118,35 +118,45 @@ export function metaPorRota(rota: Rota): MetaSeo {
       return {
         titulo: tituloPagina("Ranking de municípios"),
         descricao:
-          "Ranking de municípios brasileiros por frota de veículos, densidade e outros indicadores com dados da SENATRAN e do IBGE.",
+          "Ranking de municípios brasileiros por frota, densidade e participação na frota, com dados da SENATRAN e do IBGE.",
         url: urlHash("#/ranking/municipios"),
       };
     case "ranking-estados":
       return {
         titulo: tituloPagina("Ranking de estados"),
         descricao:
-          "Ranking dos estados brasileiros por frota de veículos e indicadores derivados dos dados oficiais da SENATRAN e do IBGE.",
+          "Ranking dos estados brasileiros por frota de veículos e indicadores oficiais da SENATRAN e do IBGE.",
         url: urlHash("#/ranking/estados"),
       };
-    case "comparar":
+    case "comparar": {
+      const rotulosAba: Record<string, string> = {
+        cidades: "cidades",
+        estados: "estados",
+        regioes: "regiões",
+        marcas: "marcas",
+        modelos: "modelos",
+      };
+      const aba = rotulosAba[rota.aba] ?? "itens";
       return {
-        titulo: tituloPagina("Comparar"),
-        descricao:
-          "Compare municípios, estados, regiões, marcas ou modelos da frota brasileira lado a lado, com dados abertos da SENATRAN.",
+        titulo: tituloPagina(
+          rota.aba === "cidades" ? "Comparar" : "Comparar " + aba,
+        ),
+        descricao: `Compare ${aba} da frota brasileira lado a lado: totais, perfil SENATRAN e exclusivos, com dados abertos oficiais.`,
         url: urlHash(
           rota.aba === "cidades" ? "#/comparar" : "#/comparar/" + rota.aba,
         ),
       };
+    }
     case "marca":
       return {
-        titulo: tituloPagina(rotuloSlug(rota.marca)),
-        descricao: `Frota da marca ${rotuloSlug(rota.marca)} no Brasil: totais por município, estado e modelos, com dados oficiais da SENATRAN.`,
+        titulo: tituloPagina("Marca " + rotuloSlug(rota.marca)),
+        descricao: `Frota da marca ${rotuloSlug(rota.marca)} no Brasil: totais por município e estado, modelos, raridade e perfil local SENATRAN.`,
         url: urlHash("#/marca/" + rota.marca),
       };
     case "modelo":
       return {
         titulo: tituloPagina(
-          rotuloSlug(rota.marca) + " " + rotuloSlug(rota.modelo),
+          "Modelo " + rotuloSlug(rota.marca) + " " + rotuloSlug(rota.modelo),
         ),
         descricao: `Onde está o ${rotuloSlug(rota.marca)} ${rotuloSlug(rota.modelo)} no Brasil: distribuição por município e estado com dados da SENATRAN.`,
         url: urlHash("#/modelo/" + rota.marca + "/" + rota.modelo),
@@ -155,7 +165,7 @@ export function metaPorRota(rota: Rota): MetaSeo {
       return {
         titulo: tituloPagina("Sobre os dados"),
         descricao:
-          "Fontes, metodologia e licença do Quantos Carros: dados abertos da SENATRAN, população do IBGE e código sob GPL-3.0.",
+          "Fontes, metodologia e licença do Quantos Carros: SENATRAN, IBGE, planilhas por dimensão sem cruzamento individual e código sob GPL-3.0.",
         url: urlHash("#/sobre"),
       };
     default: {
