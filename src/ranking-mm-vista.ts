@@ -355,6 +355,20 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     `<label class="sr-only" for="rmm-q">${esc(rotuloBusca)}</label>` +
     `<input type="search" id="rmm-q" class="rmm-busca rf-busca" value="${esc(e.q)}" placeholder="${esc(placeholderBusca)}" aria-label="${esc(rotuloBusca)}" autocomplete="off"${e.tipo === null ? " disabled" : ""} />` +
     seletorMarcas;
+  // Na visão geral a página já coloca notas no rodapé; aqui só no explorador
+  // (abaixo da tabela) para não empurrar "Marcas mais comuns" para fora da dobra.
+  const notaMetodologica =
+    e.tipo === null
+      ? ""
+      : uf
+        ? `<p>No ranking de um estado só dá para ordenar por quantidade ou nome: os arquivos por estado não trazem idade, importados nem municípios por marca/modelo. Escolha <a class="rm-link" href="${esc(hashRankingMM(null, e))}">Brasil</a> para as outras colunas.</p>`
+        : `<p class="rm-nota-ordem">Idade média, % de importados e nº de municípios são do Brasil e só são baixados quando você escolhe uma dessas colunas. Nas ordens por idade ou importados, a frota mínima automática é ≥ ${formatarInteiro(10000)} veículos, para não destacar casos isolados.</p>`;
+  const notasHtml = notaMetodologica
+    ? `<details class="rm-notas-colunas rmm-nota">` +
+      `<summary>Notas sobre as colunas</summary>` +
+      `<div class="rm-notas-colunas-corpo">${notaMetodologica}</div>` +
+      `</details>`
+    : "";
   return (
     `<section class="secao rmm" id="rmm">` +
     htmlBarraRanking({
@@ -367,10 +381,9 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
         idSufixo: "mm",
       }),
     }) +
-    (uf
-      ? `<p class="nota rmm-nota">No ranking de um estado só dá para ordenar por quantidade ou nome: os arquivos por estado não trazem idade, importados nem municípios por marca/modelo. Escolha <a href="${esc(hashRankingMM(null, e))}">Brasil</a> para as outras colunas.</p>`
-      : `<p class="nota rmm-nota rm-nota-ordem">Idade média, % de importados e nº de municípios são do Brasil e só são baixados quando você escolhe uma dessas colunas. Nas ordens por idade ou importados, a frota mínima automática é ≥ ${formatarInteiro(10000)} veículos, para não destacar casos isolados.</p>`) +
-    `<div class="rmm-corpo" aria-live="polite"></div></section>`
+    `<div class="rmm-corpo" aria-live="polite"></div>` +
+    notasHtml +
+    `</section>`
   );
 }
 

@@ -1,0 +1,76 @@
+/**
+ * Limpeza visual de `#/ranking`: KPIs únicos, 1 primário, CSS isolado,
+ * notas recolhidas e tabela acima da dobra.
+ */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const pagina = readFileSync(
+  new URL("./pagina-ranking.ts", import.meta.url),
+  "utf8",
+);
+const vista = readFileSync(
+  new URL("./ranking-mm-vista.ts", import.meta.url),
+  "utf8",
+);
+const css = readFileSync(
+  new URL("./ranking-moderno.css", import.meta.url),
+  "utf8",
+);
+const ux = readFileSync(new URL("./ranking-mm-ux.ts", import.meta.url), "utf8");
+
+describe("CSS dedicado de #/ranking (moderno)", () => {
+  it("pagina-ranking importa ranking-moderno.css e não edita style.css", () => {
+    expect(pagina).toContain('import "./ranking-moderno.css"');
+    expect(pagina).not.toContain('import "./style.css"');
+    expect(css).toContain("a.rm-link");
+    expect(css).toContain(".rm-chrome-voltar a[data-voltar]");
+    expect(css).toContain(".rm-toolbar-lugar");
+    expect(css).toContain(".rm-kpis");
+    expect(css).toContain(".rm-notas-colunas");
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+  });
+
+  it("unifica KPIs e remove fileira/bullets/ações duplicadas", () => {
+    expect(pagina).toContain("Marca líder");
+    expect(pagina).toContain("Modelo líder");
+    expect(pagina).toContain("rm-kpis");
+    expect(pagina).toContain("toolbarLugar");
+    expect(pagina).toContain("htmlAcaoPrimariaCatalogoMM");
+    expect(pagina).toContain("htmlItensSecundariosCatalogoMM");
+    expect(pagina).toContain("textoSubtituloCatalogoMM");
+    expect(pagina).toContain("notasCatalogo");
+    expect(pagina).not.toContain("htmlKpisCatalogoMM");
+    expect(pagina).not.toContain("htmlAcoesRapidasRankingResumo");
+    expect(pagina).not.toContain("htmlAcoesRapidasCatalogoMM");
+    expect(pagina).not.toContain('class="destaques"');
+    expect(pagina).not.toContain("Marca mais comum");
+    expect(pagina).not.toContain("Abrir recorte na Pesquisa");
+  });
+
+  it("links de marca/modelo e voltar usam classe sem azul cru", () => {
+    expect(pagina).toContain('class="rm-link"');
+    expect(css).toContain("text-decoration: none");
+    expect(css).toContain("text-underline-offset");
+  });
+
+  it("nota metodológica fica em details abaixo do corpo (só no explorador)", () => {
+    expect(vista).toContain('class="rm-notas-colunas rmm-nota"');
+    expect(vista).toContain("Notas sobre as colunas");
+    expect(vista).toContain("Idade média, % de importados");
+    expect(vista).toContain("e.tipo === null");
+    expect(vista).toContain('class="rmm-corpo"');
+    // Montagem: corpo primeiro, depois notasHtml concatenado.
+    expect(vista).toMatch(/rmm-corpo[\s\S]*?\+[\s\S]*?notasHtml/);
+  });
+
+  it("helpers do catálogo expõem primária + secundárias + subtítulo", () => {
+    expect(ux).toContain("htmlAcaoPrimariaCatalogoMM");
+    expect(ux).toContain("htmlItensSecundariosCatalogoMM");
+    expect(ux).toContain("textoSubtituloCatalogoMM");
+    expect(ux).toContain("hrefPesquisaCatalogoMM");
+    expect(ux).toContain("hrefMapaCatalogoMM");
+  });
+});
