@@ -16,7 +16,7 @@
  * Também o botão "Cidade aleatória", que leva a um município sorteado.
  */
 
-import type { Municipios } from "./dados";
+import type { MunicipioFeature, Municipios } from "./dados";
 import { elementoVisivel } from "./copiar-link";
 import {
   HASH_BRASIL,
@@ -649,6 +649,8 @@ export interface OpcoesBuscaGlobalAtalhos {
   ufs: Record<string, string>;
   tipos?: readonly { coluna: string; rotulo: string }[];
   carregarMarcas?: () => Promise<ItemBusca[]>;
+  /** Malha municipal para "Usar minha localização" (lazy). */
+  carregarMalha?: () => Promise<MunicipioFeature>;
 }
 
 export interface OpcoesAtalhos {

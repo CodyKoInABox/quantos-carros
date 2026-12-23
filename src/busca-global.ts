@@ -7,6 +7,7 @@ import type { ItemBusca } from "./busca";
 import {
   adicionarRecenteGlobal,
   buscarGlobal,
+  hrefMunicipio,
   hrefsFavoritos,
   limparRecentesGlobal,
   moverAtivo,
@@ -16,13 +17,14 @@ import {
   type ContextoBuscaGlobal,
   type ItemBuscaGlobal,
 } from "./busca-global-motor";
-import type { Municipios } from "./dados";
+import type { MunicipioFeature, Municipios } from "./dados";
 import { removerFavorito } from "./favoritos";
 import { esc } from "./html";
 
 const ID_TITULO = "busca-global-titulo";
 const ID_INPUT = "busca-global-input";
 const ID_LISTA = "busca-global-lista";
+const ATTR_MINHA_CIDADE = "data-busca-global-minha-cidade";
 
 export interface DialogoBuscaGlobal extends HTMLElement {
   open: boolean;
@@ -36,6 +38,8 @@ export interface OpcoesBuscaGlobal {
   tipos?: readonly { coluna: string; rotulo: string }[];
   /** Carrega marcas sob demanda (mm/indice.json → criarIndiceVeiculos). */
   carregarMarcas?: () => Promise<ItemBusca[]>;
+  /** Malha municipal para "Usar minha localização" (lazy). */
+  carregarMalha?: () => Promise<MunicipioFeature>;
   /** Navegação (testes podem injetar). */
   irPara?: (href: string) => void;
 }
@@ -87,19 +91,35 @@ function idOpcao(i: number): string {
   return `busca-global-opcao-${i}`;
 }
 
+function markupAcaoMinhaLocalizacao(mostrar: boolean): string {
+  if (!mostrar) return "";
+  return (
+    `<div class="busca-global-acao-geo" role="presentation">` +
+    `<button type="button" class="busca-global-minha-cidade" ${ATTR_MINHA_CIDADE} ` +
+    `title="Usar a localização do aparelho para abrir o município mais próximo (só no navegador)">` +
+    `Usar minha localização</button>` +
+    `</div>`
+  );
+}
+
 function renderItens(
   itens: ItemBuscaGlobal[],
   ativo: number,
   extras?: {
     mostrarLimparRecentes?: boolean;
     hrefsFavoritos?: ReadonlySet<string>;
+    mostrarMinhaLocalizacao?: boolean;
   },
 ): string {
+  const acaoGeo = markupAcaoMinhaLocalizacao(!!extras?.mostrarMinhaLocalizacao);
   if (!itens.length) {
-    return `<p class="busca-global-vazio" role="status">Nenhum resultado</p>`;
+    return (
+      acaoGeo +
+      `<p class="busca-global-vazio" role="status">Nenhum resultado</p>`
+    );
   }
   const favHrefs = extras?.hrefsFavoritos;
-  let html = "";
+  let html = acaoGeo;
   let catAtual: CategoriaBuscaGlobal | null = null;
   itens.forEach((it, i) => {
     if (it.categoria !== catAtual) {
@@ -177,6 +197,9 @@ export function criarBuscaGlobal(
   let itens: ItemBuscaGlobal[] = [];
   let ativo = -1;
   let focoAnterior: HTMLElement | null = null;
+  let localizando = false;
+  const temGeo = typeof navigator !== "undefined" && "geolocation" in navigator;
+  const podeMinhaLocalizacao = temGeo && !!opcoes.carregarMalha;
 
   const ctx = (): ContextoBuscaGlobal => ({
     municipios: opcoes.municipios,
@@ -218,12 +241,14 @@ export function criarBuscaGlobal(
     const q = input.value;
     garantirMarcas();
     const favHrefs = hrefsFavoritos();
-    if (!q.trim()) {
+    const vazia = !q.trim();
+    if (vazia) {
       const painel = painelVazioGlobal(undefined, opcoes.municipios);
       itens = [...painel.favoritos, ...painel.recentes, ...painel.sugestoes];
       lista.innerHTML = renderItens(itens, ativo < itens.length ? ativo : -1, {
         mostrarLimparRecentes: painel.recentes.length > 0,
         hrefsFavoritos: favHrefs,
+        mostrarMinhaLocalizacao: podeMinhaLocalizacao,
       });
     } else {
       itens = buscarGlobal(q, ctx());
@@ -233,6 +258,55 @@ export function criarBuscaGlobal(
       });
     }
     syncAtivo();
+  };
+
+  const acionarMinhaLocalizacao = (botao: HTMLButtonElement) => {
+    if (localizando || !opcoes.carregarMalha) return;
+    localizando = true;
+    void import("./minha-cidade").then(async (mod) => {
+      mod.definirEstadoBotaoLocalizando(
+        botao,
+        true,
+        mod.ROTULO_USAR_LOCALIZACAO,
+      );
+      try {
+        const malha = await opcoes.carregarMalha!();
+        const r = await mod.localizarMinhaCidade(malha);
+        if (!r.ok) {
+          mod.avisarMinhaCidade(mod.mensagemFalha(r.motivo));
+          return;
+        }
+        if (!opcoes.municipios[r.codigo]) {
+          mod.avisarMinhaCidade(mod.MSG_FALHA_MALHA);
+          return;
+        }
+        const href = hrefMunicipio(r.codigo, opcoes.municipios);
+        const mun = opcoes.municipios[r.codigo]!;
+        adicionarRecenteGlobal({
+          id: `municipio:${r.codigo}`,
+          categoria: "municipio",
+          titulo: `${mun.nome} (${mun.uf})`,
+          detalhe: "Minha localização",
+          href,
+        });
+        mod.avisarMinhaCidade(
+          mod.mensagemLocalizado(r.codigo, opcoes.municipios),
+        );
+        fechar();
+        irPara(href);
+      } catch {
+        mod.avisarMinhaCidade(mod.MSG_FALHA_MALHA);
+      } finally {
+        localizando = false;
+        if (botao.isConnected) {
+          mod.definirEstadoBotaoLocalizando(
+            botao,
+            false,
+            mod.ROTULO_USAR_LOCALIZACAO,
+          );
+        }
+      }
+    });
   };
 
   const escolher = (indice: number) => {
@@ -334,6 +408,13 @@ export function criarBuscaGlobal(
 
   lista.addEventListener("click", (ev) => {
     const alvo = ev.target as Element | null;
+    const geoBtn = alvo?.closest?.<HTMLButtonElement>(`[${ATTR_MINHA_CIDADE}]`);
+    if (geoBtn) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      acionarMinhaLocalizacao(geoBtn);
+      return;
+    }
     if (alvo?.closest?.("[data-busca-global-limpar]")) {
       ev.preventDefault();
       limparRecentesGlobal();

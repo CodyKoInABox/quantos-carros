@@ -1043,6 +1043,7 @@ describe("página sobre", () => {
     expect(html).toContain("Privacidade");
     expect(html).toContain("Minha cidade");
     expect(html).toContain("100% no navegador");
+    expect(html).toContain("Haversine");
     expect(html).toContain("qc-busca-recentes");
     expect(html).toContain("qc-favoritos");
     expect(html).toContain("qc-tema");
