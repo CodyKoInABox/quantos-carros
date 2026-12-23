@@ -627,7 +627,7 @@ describe("htmlAtalhoEscalonamento", () => {
       rotulo: "Comparar os estados (SP × RJ) <x>",
     });
     expect(html).toBe(
-      '<a class="cmp-escalonar" href="#/comparar/estados?itens=SP,RJ&amp;x=&quot;y&quot;">Comparar os estados (SP × RJ) &lt;x&gt;</a>',
+      '<a class="cmp-escalonar cmp-ux-escalonar" href="#/comparar/estados?itens=SP,RJ&amp;x=&quot;y&quot;">Comparar os estados (SP × RJ) &lt;x&gt;</a>',
     );
   });
 
@@ -637,7 +637,7 @@ describe("htmlAtalhoEscalonamento", () => {
       municipios,
     );
     const html = htmlAtalhoEscalonamento(link);
-    expect(html).toContain('class="cmp-escalonar"');
+    expect(html).toContain('class="cmp-escalonar cmp-ux-escalonar"');
     expect(html).toContain("Comparar as capitais (São Paulo × Rio de Janeiro)");
     expect(html).toContain('href="#/comparar?cidades=3550308,3304557"');
   });
@@ -649,7 +649,7 @@ describe("htmlAtalhoEscalonamento", () => {
       { comModelo: true },
     );
     const html = htmlAtalhoEscalonamento(link);
-    expect(html).toContain('class="cmp-escalonar"');
+    expect(html).toContain('class="cmp-escalonar cmp-ux-escalonar"');
     expect(html).toContain("Comparar modelos líderes");
     expect(html).toContain("com_modelo=1");
     expect(html).toContain("#/comparar/modelos?itens=");
@@ -664,7 +664,7 @@ describe("htmlAtalhoEscalonamento", () => {
       ],
     );
     const html = htmlAtalhoEscalonamento(link);
-    expect(html).toContain('class="cmp-escalonar"');
+    expect(html).toContain('class="cmp-escalonar cmp-ux-escalonar"');
     expect(html).toContain("Comparar estados líderes (SP × PR)");
     expect(html).toContain('href="#/comparar/estados?itens=SP,PR"');
   });

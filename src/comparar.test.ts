@@ -344,7 +344,7 @@ describe("métricas com os dados reais", () => {
         /Posição no Brasil \(total\)<\/th><td class="num cmp-lider" title="Melhor posição"/,
       );
       expect(h).toContain('<span class="sr-only"> (destaque)</span>');
-      expect(h).toContain('class="cmp-escalonar"');
+      expect(h).toContain('class="cmp-escalonar cmp-ux-escalonar"');
       expect(h).toContain("Comparar os estados (SP × RJ)");
       expect(h).toContain('href="#/comparar/estados?itens=SP,RJ"');
       expect(h).toContain("Mais ações");

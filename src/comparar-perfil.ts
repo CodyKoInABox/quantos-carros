@@ -12,8 +12,12 @@ import {
 import { formatarDecimal, formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import { pct } from "./municipio-mm";
+import "./comparar-ux-moderno.css";
 
 export const TITULO_PERFIL = "Perfil da frota";
+
+/** Summary do `<details>` com Potência / Espécie / Eixos / Restrições. */
+export const SUMARIO_PERFIL_MAIS = "Mais dimensões do perfil";
 
 const pctTxt = (v: number | null) => (v === null ? "–" : pct(v, 100));
 
@@ -199,12 +203,8 @@ export function htmlPerfilComparacaoLugares(
   const espaco = `<div class="cmp-espaco"></div>`;
   const nomeLugar = lugar === "regiao" ? "região" : lugar;
   const notaRestricoes = `Um veículo pode ter mais de uma restrição. As porcentagens usam a frota de cada ${nomeLugar} como base; "Sem restrição" não é mostrada.`;
-  return (
-    `<section class="secao"><div class="mm-subcabecalho"><h3>${TITULO_PERFIL}</h3>${botaoCsvPerfilComparacao()}</div>` +
-    tabela("Combustível", linhasComb) +
-    espaco +
-    tabela("Cor", linhasCor) +
-    (opcoes.idade ? espaco + tabelaIdade(meta, nomes, dims, tabela) : "") +
+  // Combustível / Cor (/ Idade) ficam abertos; o restante sob `<details>`.
+  const secundarias =
     espaco +
     tabelaDim("Potência", "potencia", { ordemOriginal: true }, NOTA_POTENCIA) +
     espaco +
@@ -217,7 +217,17 @@ export function htmlPerfilComparacaoLugares(
       "restricao",
       { excluir: ["sem-restricao"], n: 8, base: "frota" },
       notaRestricoes,
-    ) +
+    );
+  return (
+    `<section class="secao cmp-perfil-secao"><div class="mm-subcabecalho"><h3>${TITULO_PERFIL}</h3>${botaoCsvPerfilComparacao()}</div>` +
+    tabela("Combustível", linhasComb) +
+    espaco +
+    tabela("Cor", linhasCor) +
+    (opcoes.idade ? espaco + tabelaIdade(meta, nomes, dims, tabela) : "") +
+    `<details class="cmp-perfil-mais">` +
+    `<summary>${esc(SUMARIO_PERFIL_MAIS)}</summary>` +
+    `<div class="cmp-perfil-mais-corpo">${secundarias}</div>` +
+    `</details>` +
     `<p class="nota">% da frota ${
       lugar === "estado"
         ? "do estado"

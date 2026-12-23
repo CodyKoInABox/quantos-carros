@@ -331,6 +331,7 @@ describe("placar da comparação", () => {
       "#/pesquisa?local=municipio%3A3550308",
     );
     expect(html).toContain("Placar da comparação");
+    expect(html).toContain('class="cmp-placar cmp-ux-placar"');
     expect(html).toContain("Trocar A ↔ B");
     expect(html).toContain("data-cmp-inverter-ordem-mun");
     expect(html).toContain("Abrir na Pesquisa");
@@ -522,6 +523,9 @@ describe("atalhos populares de ranking", () => {
     );
     expect(html).toContain('aria-current="true"');
     expect(html).toContain("Maior frota");
+    expect(html).toContain("cmp-ux-rank-atalhos");
+    expect(html).toContain("rm-populares-mais");
+    expect(html).toContain("Mais rankings");
     expect(htmlAcoesRapidasRanking("#/pesquisa", "/?mapa=1")).toContain(
       "Abrir recorte na Pesquisa",
     );

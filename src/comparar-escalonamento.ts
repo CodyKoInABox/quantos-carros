@@ -17,6 +17,7 @@ import type { Municipios } from "./dados";
 import { esc } from "./html";
 import type { IndiceMM } from "./mm";
 import { CAPITAIS, regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
+import "./comparar-ux-moderno.css";
 
 export interface LinkEscalonamento {
   href: string;
@@ -246,5 +247,8 @@ export function htmlAtalhoEscalonamento(
   link: LinkEscalonamento | null,
 ): string {
   if (!link) return "";
-  return `<a class="cmp-escalonar" href="${esc(link.href)}">${esc(link.rotulo)}</a>`;
+  return (
+    `<a class="cmp-escalonar cmp-ux-escalonar" href="${esc(link.href)}">` +
+    `${esc(link.rotulo)}</a>`
+  );
 }

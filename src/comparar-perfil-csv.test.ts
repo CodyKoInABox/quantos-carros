@@ -428,7 +428,9 @@ describe("botão Baixar CSV do Perfil da frota nos comparadores", () => {
     ];
     for (const [n, d, o] of casos) {
       const h = htmlPerfilComparacaoLugares(meta, n, d, envolver, o);
-      expect(h.startsWith('<section class="secao">' + botao)).toBe(true);
+      expect(
+        h.startsWith('<section class="secao cmp-perfil-secao">' + botao),
+      ).toBe(true);
       expect(h.match(/Baixar CSV/g)).toHaveLength(1);
     }
   });
