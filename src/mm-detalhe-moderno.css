@@ -1,0 +1,576 @@
+/**
+ * Polimento visual tipográfico dos cartões de detalhe `#/marca` / `#/modelo`
+ * e da distribuição geográfica (UF / região / Grandes Regiões).
+ * Importado por `mm-detalhe-ui.ts`, `mm-geo.ts` e `modelo-regioes.ts` —
+ * não editar `style.css` / `main.ts`.
+ */
+
+/* —— Tokens locais —— */
+.mm-detalhe,
+.mm-modelo-regioes,
+[data-mm-reg-secao],
+[data-mm-uf-secao] {
+  --mm-det-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mm-det-borda: var(--ds-card-borda, var(--cor-linha));
+  --mm-det-sombra: var(--ds-card-sombra, none);
+  --mm-det-anel: var(--cor-foco, var(--cor-anel-foco, var(--cor-acento)));
+  --mm-det-superficie: var(--ds-card-bg, var(--cor-superficie));
+}
+
+.mm-detalhe {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+/* —— Cartões de detalhe (KPI + painéis) —— */
+.mm-detalhe .mm-kpi,
+.mm-detalhe-cartao,
+.mm-modelo-regioes.mm-detalhe-cartao {
+  border: 1px solid var(--mm-det-borda);
+  border-radius: var(--mm-det-raio);
+  background: var(--mm-det-superficie);
+  box-shadow: var(--mm-det-sombra);
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mm-detalhe .mm-detalhe-kpis {
+  gap: 0.75rem 1rem;
+  margin: 0 0 1.35rem;
+}
+
+.mm-detalhe .mm-kpi {
+  padding: 0.85rem 0.95rem;
+  background: color-mix(in oklab, var(--mm-det-superficie) 88%, transparent);
+}
+
+.mm-detalhe .mm-kpi dt {
+  color: var(--cor-texto-suave);
+  font-size: 0.76rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.mm-detalhe .mm-kpi-valor,
+.mm-detalhe .mm-kpi-detalhe,
+.mm-detalhe .num,
+.mm-detalhe .mm-painel-resumo,
+.mm-detalhe [data-mm-reg-secao] .num,
+.mm-detalhe [data-mm-uf-secao] .num,
+.mm-modelo-regiao-nums,
+.mm-geo-mais-contagem {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.mm-detalhe .mm-kpi-valor {
+  font-size: clamp(1.1rem, 2vw + 0.55rem, 1.28rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: var(--cor-texto);
+  line-height: 1.2;
+}
+
+/* —— Painéis: respiro + sumário tátil —— */
+.mm-detalhe .mm-painel {
+  margin: 0.85rem 0 1.05rem;
+  border: 1px solid color-mix(in oklab, var(--mm-det-borda) 90%, transparent);
+  border-radius: var(--mm-det-raio);
+  background: color-mix(in oklab, var(--mm-det-superficie) 42%, transparent);
+  overflow: clip;
+}
+
+.mm-detalhe .mm-painel-sumario {
+  gap: 0.35rem 0.85rem;
+  padding: 0.95rem 1.1rem;
+  min-height: 44px;
+  box-sizing: border-box;
+  letter-spacing: -0.01em;
+}
+
+.mm-detalhe .mm-painel-sumario:focus-visible {
+  outline: 2px solid var(--mm-det-anel);
+  outline-offset: -2px;
+}
+
+.mm-detalhe .mm-painel-titulo {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--cor-texto);
+}
+
+.mm-detalhe .mm-painel-resumo {
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.mm-detalhe .mm-painel-corpo {
+  padding: 0 1.1rem 1.15rem;
+  min-width: 0;
+}
+
+.mm-detalhe .mm-painel-sumario::before {
+  transition: transform 0.18s ease;
+}
+
+/* —— Distribuição geográfica (UF / região) —— */
+.mm-detalhe [data-mm-reg-secao],
+.mm-detalhe [data-mm-uf-secao] {
+  margin: 0 0 1.15rem;
+  padding: 0.85rem 0.95rem 1rem;
+  border: 1px solid color-mix(in oklab, var(--mm-det-borda) 85%, transparent);
+  border-radius: var(--mm-det-raio);
+  background: color-mix(in oklab, var(--mm-det-superficie) 55%, transparent);
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.mm-detalhe [data-mm-reg-secao] + [data-mm-uf-secao] {
+  margin-top: 1rem;
+}
+
+.mm-detalhe .mm-subcabecalho,
+.mm-detalhe .exc-geo-subcab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  margin: 0 0 0.65rem;
+  min-width: 0;
+}
+
+.mm-detalhe [data-mm-reg-secao] h3,
+.mm-detalhe [data-mm-uf-secao] h3,
+.mm-detalhe .mm-subcabecalho h3,
+.mm-detalhe .mm-subcabecalho h4 {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--cor-texto);
+}
+
+.mm-detalhe [data-mm-reg-secao] .tabela .num,
+.mm-detalhe [data-mm-uf-secao] .tabela .num,
+.mm-detalhe [data-mm-reg-secao] .tabela th,
+.mm-detalhe [data-mm-uf-secao] .tabela th {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.mm-detalhe [data-mm-reg-secao] .tabela-rolagem,
+.mm-detalhe [data-mm-uf-secao] .tabela-rolagem {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mm-detalhe [data-mm-uf-secao] .br-ordenar,
+.mm-detalhe [data-mm-reg-secao] .br-ordenar,
+.mm-detalhe .mm-geo-ordenar {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.mm-detalhe [data-mm-reg-secao] .copiar-link,
+.mm-detalhe [data-mm-uf-secao] .copiar-link,
+.mm-detalhe [data-mm-reg-secao] .cmp-link-cidade,
+.mm-detalhe [data-mm-uf-secao] .cmp-link-cidade,
+.mm-detalhe [data-mm-reg-secao] .baixar-csv,
+.mm-detalhe [data-mm-uf-secao] .baixar-csv {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  padding: 0.35rem 0.7rem;
+}
+
+.mm-detalhe [data-mm-reg-secao] a:focus-visible,
+.mm-detalhe [data-mm-uf-secao] a:focus-visible,
+.mm-detalhe [data-mm-reg-secao] button:focus-visible,
+.mm-detalhe [data-mm-uf-secao] button:focus-visible,
+.mm-detalhe .mm-geo-ordenar:focus-visible,
+.mm-detalhe .mm-kpi-valor a:focus-visible {
+  outline: 2px solid var(--mm-det-anel);
+  outline-offset: 2px;
+}
+
+/* Cauda longa geográfica (divulgação progressiva) */
+.mm-geo-mais {
+  margin: 0.65rem 0 0;
+  border: 1px solid color-mix(in oklab, var(--mm-det-borda) 80%, transparent);
+  border-radius: var(--mm-det-raio);
+  background: color-mix(in oklab, var(--mm-det-superficie) 40%, transparent);
+  overflow: clip;
+}
+
+.mm-geo-mais > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  padding: 0.55rem 0.85rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+  letter-spacing: -0.01em;
+}
+
+.mm-geo-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mm-geo-mais > summary:focus-visible {
+  outline: 2px solid var(--mm-det-anel);
+  outline-offset: -2px;
+}
+
+.mm-geo-mais-corpo {
+  padding: 0 0.85rem 0.85rem;
+  min-width: 0;
+}
+
+.mm-geo-mais-contagem {
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+/* —— Grandes Regiões do modelo —— */
+.mm-modelo-regioes.mm-detalhe-cartao {
+  padding: 0.95rem 1.05rem 1.1rem;
+  margin: 0 0 1.15rem;
+  overflow-x: clip;
+}
+
+.mm-modelo-regioes.mm-detalhe-cartao > h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--cor-texto);
+  line-height: 1.25;
+}
+
+.mm-modelo-regioes-lider {
+  margin: 0 0 0.75rem;
+  color: var(--cor-texto);
+  font-weight: 650;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-modelo-regioes-barras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.mm-modelo-regiao-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mm-modelo-regiao-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 0.75rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.45rem 0.55rem;
+  box-sizing: border-box;
+  border-radius: calc(var(--mm-det-raio) - 2px);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border: 1px solid transparent;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.mm-modelo-regiao-link:hover {
+  background: color-mix(in oklab, var(--cor-realce) 80%, transparent);
+  border-color: color-mix(in oklab, var(--mm-det-borda) 70%, transparent);
+}
+
+.mm-modelo-regiao-link:focus-visible {
+  outline: 2px solid var(--mm-det-anel);
+  outline-offset: 2px;
+}
+
+.mm-modelo-regiao-rotulo {
+  min-width: 0;
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.mm-modelo-regiao-nums {
+  font-size: 0.82rem;
+  color: var(--cor-texto-suave);
+  white-space: nowrap;
+}
+
+.mm-modelo-regiao-barra {
+  grid-column: 1 / -1;
+  display: block;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie-2) 88%,
+    var(--cor-borda)
+  );
+  overflow: hidden;
+}
+
+.mm-modelo-regiao-preenchida {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cor-barra);
+  transition: width 0.2s ease;
+}
+
+.mm-modelo-regiao-item--lider .mm-modelo-regiao-preenchida {
+  background: var(--cor-acento);
+}
+
+.mm-modelo-regiao-item--lider .mm-modelo-regiao-rotulo {
+  font-weight: 750;
+}
+
+.mm-modelo-regiao-item--lider .mm-modelo-regiao-link {
+  background: color-mix(
+    in oklab,
+    var(--cor-acento) 8%,
+    var(--mm-det-superficie)
+  );
+  border-color: color-mix(in oklab, var(--cor-acento) 28%, var(--mm-det-borda));
+}
+
+.mm-modelo-regioes-mais {
+  margin: 0.55rem 0 0;
+  border: 1px solid color-mix(in oklab, var(--mm-det-borda) 80%, transparent);
+  border-radius: var(--mm-det-raio);
+  background: color-mix(in oklab, var(--mm-det-superficie) 35%, transparent);
+  overflow: clip;
+}
+
+.mm-modelo-regioes-mais > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0.85rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.mm-modelo-regioes-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mm-modelo-regioes-mais > summary:focus-visible {
+  outline: 2px solid var(--mm-det-anel);
+  outline-offset: -2px;
+}
+
+.mm-modelo-regioes-mais-corpo {
+  padding: 0 0.55rem 0.65rem;
+}
+
+.mm-modelo-regioes-atalhos {
+  margin: 0.9rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.mm-modelo-regioes-atalho {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+.mm-modelo-regioes-atalho:focus-visible {
+  outline: 2px solid var(--mm-det-anel);
+  outline-offset: 2px;
+}
+
+/* —— Escuro: contraste AA com tokens do DS —— */
+html[data-tema="escuro"] .mm-detalhe .mm-kpi,
+html[data-tema="escuro"] .mm-detalhe-cartao,
+html[data-tema="escuro"] .mm-modelo-regioes.mm-detalhe-cartao,
+html[data-tema="escuro"] .mm-detalhe .mm-painel,
+html[data-tema="escuro"] .mm-detalhe [data-mm-reg-secao],
+html[data-tema="escuro"] .mm-detalhe [data-mm-uf-secao],
+html[data-tema="escuro"] .mm-geo-mais,
+html[data-tema="escuro"] .mm-modelo-regioes-mais {
+  background: var(--ds-card-bg, var(--cor-superficie));
+  border-color: var(--ds-card-borda, var(--cor-borda-forte));
+  box-shadow: var(--ds-card-sombra, none);
+}
+
+html[data-tema="escuro"] .mm-detalhe .mm-kpi-valor,
+html[data-tema="escuro"] .mm-modelo-regiao-rotulo,
+html[data-tema="escuro"] .mm-modelo-regioes-lider,
+html[data-tema="escuro"] .mm-detalhe .mm-painel-titulo {
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .mm-modelo-regiao-item--lider .mm-modelo-regiao-link {
+  background: color-mix(in oklab, var(--cor-acento) 14%, var(--cor-superficie));
+  border-color: color-mix(in oklab, var(--cor-acento) 36%, var(--cor-borda));
+}
+
+html[data-tema="escuro"] .mm-modelo-regiao-link:hover {
+  background: var(--cor-realce);
+}
+
+html[data-tema="escuro"] .mm-detalhe .mm-kpi-valor a:hover,
+html[data-tema="escuro"] .mm-modelo-regiao-link:hover .mm-modelo-regiao-rotulo {
+  color: var(--cor-link-hover);
+}
+
+/* —— Mobile —— */
+@media (max-width: 720px) {
+  .mm-detalhe .mm-detalhe-kpis {
+    gap: 0.55rem;
+  }
+
+  .mm-detalhe .mm-kpi {
+    padding: 0.7rem 0.75rem;
+  }
+
+  .mm-detalhe .mm-painel-sumario,
+  .mm-detalhe .mm-painel-corpo {
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
+
+  .mm-detalhe [data-mm-reg-secao],
+  .mm-detalhe [data-mm-uf-secao],
+  .mm-modelo-regioes.mm-detalhe-cartao {
+    padding: 0.75rem 0.8rem 0.9rem;
+  }
+
+  .mm-modelo-regioes-atalhos .mun-acao {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .mm-detalhe,
+  .mm-detalhe .mm-detalhe-hero,
+  .mm-detalhe .mm-detalhe-kpis,
+  .mm-detalhe .mm-painel,
+  .mm-detalhe [data-mm-reg-secao],
+  .mm-detalhe [data-mm-uf-secao],
+  .mm-modelo-regioes,
+  .mm-geo-mais {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .mm-detalhe .mm-kpi-valor {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 1.02rem;
+  }
+
+  .mm-modelo-regiao-nums {
+    font-size: 0.75rem;
+  }
+
+  .mm-modelo-regiao-link {
+    padding: 0.4rem 0.45rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-detalhe .mm-painel-sumario::before,
+  .mm-modelo-regiao-link,
+  .mm-modelo-regiao-preenchida,
+  .mm-detalhe .mun-acao,
+  .mm-modelo-regioes-atalho {
+    transition: none !important;
+  }
+}
+
+/* —— Print: esconde controles secundários —— */
+@media print {
+  .mm-detalhe .mm-detalhe-voltar,
+  .mm-detalhe .mm-detalhe-acoes,
+  .mm-detalhe .mm-mais-acoes,
+  .mm-detalhe .mm-mais-acoes-menu,
+  .mm-detalhe .mm-filtro-rapido,
+  .mm-detalhe .mm-modelos-busca-controles,
+  .mm-detalhe .mm-cidades-busca,
+  .mm-detalhe .mm-filtro-rapido-limpar,
+  .mm-detalhe [data-mm-duelar],
+  .mm-detalhe [data-mm-reg-csv],
+  .mm-detalhe [data-mm-reg-comparar],
+  .mm-detalhe [data-mm-uf-secao] .copiar-link,
+  .mm-detalhe [data-mm-uf-secao] .cmp-link-cidade,
+  .mm-detalhe [data-mm-uf-secao] .baixar-csv,
+  .mm-detalhe .mm-geo-ordenar,
+  .mm-detalhe [data-mm-uf-secao] select,
+  .mm-detalhe [data-mm-uf-secao] .br-ordenar,
+  .mm-modelo-regioes-atalhos,
+  .mm-geo-mais > summary,
+  .mm-modelo-regioes-mais > summary {
+    display: none !important;
+  }
+
+  .mm-detalhe .mm-painel,
+  .mm-detalhe [data-mm-reg-secao],
+  .mm-detalhe [data-mm-uf-secao],
+  .mm-modelo-regioes.mm-detalhe-cartao,
+  .mm-geo-mais,
+  .mm-modelo-regioes-mais {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .mm-detalhe .mm-painel-sumario {
+    display: none;
+  }
+
+  .mm-detalhe .mm-painel-corpo,
+  .mm-geo-mais-corpo,
+  .mm-modelo-regioes-mais-corpo {
+    padding: 0;
+    display: block !important;
+  }
+
+  .mm-geo-mais,
+  .mm-modelo-regioes-mais {
+    display: block;
+  }
+}

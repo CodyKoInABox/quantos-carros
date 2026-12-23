@@ -1,4 +1,10 @@
-/** Agregações geográficas (município → UF → região → Brasil) para marcas e modelos. Puras. */
+/**
+ * Agregações geográficas (município → UF → região → Brasil) para marcas e
+ * modelos. Puras + helpers de divulgação progressiva das tabelas geo.
+ * Estilos: `mm-detalhe-moderno.css` (não editar style.css / main.ts).
+ */
+
+import "./mm-detalhe-moderno.css";
 
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
@@ -526,6 +532,75 @@ export function nomeArquivoCsvCidadesMM(opcoes: {
     slugNome(opcoes.modeloSlug ?? "") +
     `-cidades${sufixo}${sufixoBusca}.csv`
   );
+}
+
+/**
+ * Mínimo de linhas geográficas (UFs / regiões / cidades) para recolher a
+ * cauda sob `<details class="mm-geo-mais">`. Equivale a “mais de 8”.
+ */
+export const LIMITE_GEO_VISIVEL = 8;
+
+/** Parte itens em visíveis + cauda longa (divulgação progressiva). */
+export function partirGeoVisivel<T>(
+  itens: readonly T[],
+  limite = LIMITE_GEO_VISIVEL,
+): { visiveis: T[]; resto: T[] } {
+  if (itens.length <= limite) return { visiveis: [...itens], resto: [] };
+  return {
+    visiveis: itens.slice(0, limite) as T[],
+    resto: itens.slice(limite) as T[],
+  };
+}
+
+/**
+ * Concatena o bloco principal com `<details class="mm-geo-mais">` quando há
+ * linhas além do limite. `summary` é texto curto controlado (escapado).
+ */
+export function htmlComGeoMais(
+  htmlPrincipal: string,
+  htmlResto: string | null,
+  summary: string,
+): string {
+  if (!htmlResto) return htmlPrincipal;
+  return (
+    htmlPrincipal +
+    `<details class="mm-geo-mais">` +
+    `<summary><span class="mm-geo-mais-contagem">${esc(summary)}</span></summary>` +
+    `<div class="mm-geo-mais-corpo">${htmlResto}</div>` +
+    `</details>`
+  );
+}
+
+/**
+ * Rótulo do summary da cauda geográfica.
+ * Ex.: `"Ver mais 19 estados"`, `"Ver mais 2 regiões"`.
+ */
+export function rotuloGeoMais(
+  resto: number,
+  tipo: "estados" | "regiões" | "cidades",
+): string {
+  if (!(resto > 0)) return "";
+  const n = resto.toLocaleString("pt-BR");
+  if (tipo === "estados") {
+    return resto === 1 ? "Ver mais 1 estado" : `Ver mais ${n} estados`;
+  }
+  if (tipo === "regiões") {
+    return resto === 1 ? "Ver mais 1 região" : `Ver mais ${n} regiões`;
+  }
+  return resto === 1 ? "Ver mais 1 cidade" : `Ver mais ${n} cidades`;
+}
+
+/**
+ * Filtra grupos/linhas geográficas com quantidade > 0.
+ * Útil ao montar tabelas sob `?com_modelo=1` (já recalculadas a montante).
+ */
+export function gruposComRegistroGeoMM<
+  T extends { qtd?: number; total?: number },
+>(grupos: readonly T[]): T[] {
+  return grupos.filter((g) => {
+    const v = g.qtd ?? g.total ?? 0;
+    return Number.isFinite(v) && v > 0;
+  });
 }
 
 /** Ordenação interativa da tabela "Por estado" (marca/modelo). */

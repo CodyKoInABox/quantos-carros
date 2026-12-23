@@ -18,9 +18,12 @@ import {
   ID_MAIS_ACOES_MM,
   itemMaisAcoesMm,
   ligarMaisAcoesMm,
+  ligarPaineisAcordeaoMm,
+  ligarPaineisImpressaoMm,
   MIN_ITENS_FILTRO_RAPIDO_MM,
   modeloTopoElegivelDueloMm,
   painelMmDetalhe,
+  SELETORES_PAINEIS_ACORDEAO_MM,
   secaoAbertaMmDetalhe,
   temFiltroRapidoMm,
 } from "./mm-detalhe-ui";
@@ -95,6 +98,7 @@ describe("mm-detalhe-ui builders", () => {
     expect(painel).toContain("<details");
     expect(painel).toContain('id="mm-geo"');
     expect(painel).toContain("mm-painel-resumo");
+    expect(painel).toContain("mm-detalhe-cartao");
     expect(painel).not.toContain(" open");
     expect(painelMmDetalhe("x", "T", "", "<p>y</p>", true)).toContain(" open");
     expect(painelMmDetalhe("x", "T", "", "  ")).toBe("");
@@ -301,6 +305,9 @@ describe("integração pagina-mm + css isolado", () => {
     expect(fonte("mm-detalhe-ui.ts")).toContain(
       'import "./mm-podio-moderno.css"',
     );
+    expect(fonte("mm-detalhe-ui.ts")).toContain(
+      'import "./mm-detalhe-moderno.css"',
+    );
   });
 
   it("mm-podio-moderno reforça a11y do detalhe (escuro, 360px, print)", () => {
@@ -312,5 +319,130 @@ describe("integração pagina-mm + css isolado", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toMatch(/@media print[\s\S]*\.mm-detalhe \.mm-mais-acoes/);
     expect(css).toMatch(/\.mm-detalhe \.mm-detalhe-voltar a:focus-visible/);
+  });
+
+  it("mm-detalhe-moderno cobre cartões, geo, a11y e print", () => {
+    const css = fonte("mm-detalhe-moderno.css");
+    expect(css).toContain(".mm-detalhe-cartao");
+    expect(css).toContain("[data-mm-reg-secao]");
+    expect(css).toContain("[data-mm-uf-secao]");
+    expect(css).toContain(".mm-modelo-regioes");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain("min-height: 44px");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toMatch(/@media print[\s\S]*\.mm-modelo-regioes-atalhos/);
+    expect(fonte("mm-detalhe-ui.ts")).not.toContain('import "./style.css"');
+    expect(fonte("main.ts")).not.toContain("mm-detalhe-moderno");
+    expect(fonte("style.css")).not.toContain("mm-detalhe-moderno");
+  });
+});
+
+describe("acordeão de painéis (divulgação progressiva)", () => {
+  it("fecha irmãos ao abrir um painel e respeita impressão", () => {
+    expect(SELETORES_PAINEIS_ACORDEAO_MM).toContain("details.mm-painel");
+    expect(SELETORES_PAINEIS_ACORDEAO_MM).toContain("details.lista-completa");
+
+    const listeners = new Map<HTMLDetailsElement, EventListener[]>();
+    const makeDet = (open = false) => {
+      const det = {
+        open,
+        addEventListener(tipo: string, fn: EventListener) {
+          if (tipo !== "toggle") return;
+          const arr = listeners.get(det as unknown as HTMLDetailsElement) ?? [];
+          arr.push(fn);
+          listeners.set(det as unknown as HTMLDetailsElement, arr);
+        },
+        matches(sel: string) {
+          return sel.includes("mm-painel");
+        },
+      };
+      return det as unknown as HTMLDetailsElement;
+    };
+
+    const a = makeDet(false);
+    const b = makeDet(true);
+    const dets = [a, b];
+    const container = {
+      dataset: {} as Record<string, string>,
+      querySelectorAll(sel: string) {
+        if (sel.includes("mm-painel")) return dets;
+        return [];
+      },
+    } as unknown as HTMLElement;
+
+    const g = globalThis as unknown as {
+      window?: { matchMedia?: (q: string) => { matches: boolean } };
+    };
+    const prevWin = g.window;
+    g.window = { matchMedia: () => ({ matches: false }) };
+
+    try {
+      ligarPaineisAcordeaoMm(container);
+      expect(container.dataset.mmAcordeaoLigado).toBe("1");
+      // Idempotente.
+      ligarPaineisAcordeaoMm(container);
+
+      a.open = true;
+      for (const fn of listeners.get(a) ?? []) fn({} as Event);
+      expect(b.open).toBe(false);
+
+      // Durante impressão, não fecha irmãos.
+      container.dataset.mmImprimindo = "1";
+      b.open = true;
+      a.open = true;
+      for (const fn of listeners.get(a) ?? []) fn({} as Event);
+      expect(b.open).toBe(true);
+    } finally {
+      if (prevWin === undefined) delete g.window;
+      else g.window = prevWin;
+    }
+  });
+
+  it("ligarPaineisImpressaoMm liga o acordeão", () => {
+    const listeners = new Map<string, EventListener[]>();
+    const container = {
+      dataset: {} as Record<string, string>,
+      querySelectorAll() {
+        return [];
+      },
+    } as unknown as HTMLElement;
+
+    const winMock = {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener(tipo: string, fn: EventListener) {
+          const arr = listeners.get(`mql:${tipo}`) ?? [];
+          arr.push(fn);
+          listeners.set(`mql:${tipo}`, arr);
+        },
+        addListener(fn: EventListener) {
+          const arr = listeners.get("mql:change") ?? [];
+          arr.push(fn);
+          listeners.set("mql:change", arr);
+        },
+      }),
+      addEventListener(tipo: string, fn: EventListener) {
+        const arr = listeners.get(tipo) ?? [];
+        arr.push(fn);
+        listeners.set(tipo, arr);
+      },
+    };
+
+    const g = globalThis as unknown as { window?: typeof winMock };
+    const prevWin = g.window;
+    g.window = winMock;
+    try {
+      ligarPaineisImpressaoMm(container);
+      expect(container.dataset.mmAcordeaoLigado).toBe("1");
+      expect(listeners.has("beforeprint")).toBe(true);
+      expect(listeners.has("afterprint")).toBe(true);
+    } finally {
+      if (prevWin === undefined) delete g.window;
+      else g.window = prevWin;
+    }
   });
 });
