@@ -4,8 +4,13 @@ import {
   TEXTO_LINK_COPIADO,
   atualizarRotulosCompartilhar,
   compartilharRota,
+  grupoExclusivosDoHash,
+  normalizarHashCompartilhar,
+  normalizarUrlCompartilhar,
+  opcoesCompartilharPaginaAtual,
   podeCompartilharNativo,
   rotuloBotaoCompartilhar,
+  textosCompartilharPagina,
   titleBotaoCompartilhar,
 } from "./compartilhar";
 import {
@@ -138,6 +143,125 @@ describe("rótulos de compartilhar", () => {
   });
 });
 
+describe("normalizarHashCompartilhar / normalizarUrlCompartilhar", () => {
+  it("remove parâmetros vazios e defaults redundantes", () => {
+    expect(
+      normalizarHashCompartilhar("#/marca/fiat?q=&com_modelo=0&ord="),
+    ).toBe("#/marca/fiat");
+    expect(normalizarHashCompartilhar("#/brasil?q=")).toBe("#/brasil");
+    expect(normalizarHashCompartilhar("#/exclusivos?cat=todas&raras=0")).toBe(
+      "#/exclusivos",
+    );
+  });
+
+  it("preserva ?com_modelo=1 e demais filtros ativos", () => {
+    expect(normalizarHashCompartilhar("#/marca/fiat?com_modelo=1&q=uno")).toBe(
+      "#/marca/fiat?com_modelo=1&q=uno",
+    );
+    expect(
+      normalizarHashCompartilhar(
+        "#/comparar/marcas?itens=fiat,ford&com_modelo=1",
+      ),
+    ).toBe("#/comparar/marcas?itens=fiat,ford&com_modelo=1");
+    expect(
+      normalizarHashCompartilhar(
+        "#/ranking?tipo=modelos&com_modelo=1&ord=frota",
+      ),
+    ).toBe("#/ranking?tipo=modelos&com_modelo=1&ord=frota");
+  });
+
+  it("remove com_modelo residual em #/comparar/modelos", () => {
+    expect(
+      normalizarHashCompartilhar(
+        "#/comparar/modelos?itens=vw/gol,fiat/uno&com_modelo=1",
+      ),
+    ).toBe("#/comparar/modelos?itens=vw/gol,fiat/uno");
+  });
+
+  it("separa carros exclusivos (padrão) de motos exclusivas", () => {
+    expect(normalizarHashCompartilhar("#/exclusivos")).toBe("#/exclusivos");
+    expect(normalizarHashCompartilhar("#/exclusivos?cat=todas")).toBe(
+      "#/exclusivos",
+    );
+    expect(
+      normalizarHashCompartilhar("#/exclusivos?cat=motos-exclusivas"),
+    ).toBe("#/exclusivos?cat=motos-exclusivas");
+    expect(
+      normalizarHashCompartilhar(
+        "#/exclusivos?cat=motos-exclusivas&com_modelo=1&pais=italia",
+      ),
+    ).toBe("#/exclusivos?cat=motos-exclusivas&com_modelo=1&pais=italia");
+    expect(grupoExclusivosDoHash("#/exclusivos")).toBe("carros");
+    expect(grupoExclusivosDoHash("#/exclusivos?cat=motos-exclusivas")).toBe(
+      "motos",
+    );
+    expect(
+      grupoExclusivosDoHash("#/exclusivos?cat=superesportivos&com_modelo=1"),
+    ).toBe("carros");
+  });
+
+  it("preserva ordenação, abas e comparação", () => {
+    expect(
+      normalizarHashCompartilhar("#/exclusivos?ordem=nome&dir=desc&q=ferrari"),
+    ).toBe("#/exclusivos?ordem=nome&dir=desc&q=ferrari");
+    expect(
+      normalizarHashCompartilhar("#/comparar?cidades=3550308,4106902"),
+    ).toBe("#/comparar?cidades=3550308,4106902");
+    expect(normalizarHashCompartilhar("#/comparar/estados?itens=SP,RJ")).toBe(
+      "#/comparar/estados?itens=SP,RJ",
+    );
+  });
+
+  it("normaliza URL absoluta preservando origem e limpando o hash", () => {
+    expect(
+      normalizarUrlCompartilhar(
+        "https://exemplo.test/quantos-carros/#/exclusivos?cat=todas&com_modelo=1&q=",
+      ),
+    ).toBe("https://exemplo.test/quantos-carros/#/exclusivos?com_modelo=1");
+    expect(
+      normalizarUrlCompartilhar(
+        "https://exemplo.test/#/exclusivos?cat=motos-exclusivas&raras=0",
+      ),
+    ).toBe("https://exemplo.test/#/exclusivos?cat=motos-exclusivas");
+  });
+
+  it("aceita hash sem # e barra final", () => {
+    expect(normalizarHashCompartilhar("/exclusivos/?cat=todas")).toBe(
+      "#/exclusivos",
+    );
+    expect(normalizarHashCompartilhar("#/brasil/")).toBe("#/brasil");
+  });
+});
+
+describe("textosCompartilharPagina / opcoesCompartilharPaginaAtual", () => {
+  it("monta texto de Carros exclusivos sem misturar motos", () => {
+    const t = textosCompartilharPagina("#/exclusivos");
+    expect(t.texto).toContain("Carros exclusivos");
+    expect(t.texto).not.toContain("Motos exclusivas");
+    expect(t.texto).toContain("Quantos Carros");
+  });
+
+  it("monta texto de Motos exclusivas sem misturar carros", () => {
+    const t = textosCompartilharPagina(
+      "#/exclusivos?cat=motos-exclusivas&com_modelo=1",
+    );
+    expect(t.texto).toContain("Motos exclusivas");
+    expect(t.texto).not.toContain("Carros exclusivos");
+    expect(t.texto).toContain('sem "Sem modelo informado"');
+  });
+
+  it("usa document.title quando disponível e normaliza a URL", () => {
+    const op = opcoesCompartilharPaginaAtual(
+      "https://exemplo.test/#/marca/fiat?com_modelo=1&q=",
+      "Fiat – Quantos Carros",
+    );
+    expect(op.titulo).toBe("Fiat – Quantos Carros");
+    expect(op.url).toBe("https://exemplo.test/#/marca/fiat?com_modelo=1");
+    expect(op.texto).toContain("fiat");
+    expect(op.texto).toContain('sem "Sem modelo informado"');
+  });
+});
+
 describe("compartilharRota", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -190,6 +314,25 @@ describe("compartilharRota", () => {
     expect(nos.has(ID_REGIAO_TOAST)).toBe(false);
   });
 
+  it("AbortError por code=20 também cancela em silêncio", async () => {
+    const share = vi.fn(async () => {
+      throw { name: "AbortError", code: 20, message: "cancel" };
+    });
+    const writeText = vi.fn(async () => undefined);
+    const { doc, nos } = docFake();
+    const r = await compartilharRota(
+      {
+        titulo: "Exclusivos",
+        url: "https://exemplo.test/#/exclusivos?cat=motos-exclusivas",
+      },
+      { share, clipboard: { writeText } },
+      doc,
+    );
+    expect(r).toBe("cancelado");
+    expect(writeText).not.toHaveBeenCalled();
+    expect(nos.has(ID_REGIAO_TOAST)).toBe(false);
+  });
+
   it("cai no clipboard + toast quando share falha por outro motivo", async () => {
     const share = vi.fn(async () => {
       throw new Error("NotAllowedError");
@@ -219,6 +362,42 @@ describe("compartilharRota", () => {
     expect(r).toBe("copiado");
     expect(writeText).toHaveBeenCalledWith("https://exemplo.test/#/comparar");
     expect(textoToast(nos.get(ID_REGIAO_TOAST)!)).toBe(TEXTO_LINK_COPIADO);
+  });
+
+  it("normaliza a URL ao copiar no fallback (remove defaults)", async () => {
+    const writeText = vi.fn(async () => undefined);
+    const { doc } = docFake();
+    const r = await compartilharRota(
+      {
+        titulo: "Exclusivos",
+        url: "https://exemplo.test/#/exclusivos?cat=todas&com_modelo=1&q=",
+      },
+      { clipboard: { writeText } },
+      doc,
+    );
+    expect(r).toBe("copiado");
+    expect(writeText).toHaveBeenCalledWith(
+      "https://exemplo.test/#/exclusivos?com_modelo=1",
+    );
+  });
+
+  it("preserva cat=motos-exclusivas ao compartilhar com sucesso", async () => {
+    const share = vi.fn(async () => undefined);
+    const { doc } = docFake();
+    await compartilharRota(
+      {
+        titulo: "Motos exclusivas – Quantos Carros",
+        texto: "Motos exclusivas no Brasil — Quantos Carros",
+        url: "https://exemplo.test/#/exclusivos?cat=motos-exclusivas&com_modelo=0",
+      },
+      { share },
+      doc,
+    );
+    expect(share).toHaveBeenCalledWith({
+      title: "Motos exclusivas – Quantos Carros",
+      text: "Motos exclusivas no Brasil — Quantos Carros",
+      url: "https://exemplo.test/#/exclusivos?cat=motos-exclusivas",
+    });
   });
 
   it("mostra toast de falha quando share e clipboard falham", async () => {
