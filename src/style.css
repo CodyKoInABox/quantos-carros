@@ -7366,7 +7366,8 @@ a.onboarding-mapa-acao:hover {
 
   .onboarding-mapa {
     left: 0.5rem;
-    right: 0.5rem;
+    /* Reserva a coluna dos controles de zoom (top-right, ~44px + margem). */
+    right: calc(0.5rem + 3.25rem);
     bottom: calc(
       var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.5rem
     );
@@ -7609,8 +7610,12 @@ a.onboarding-mapa-acao:hover {
 
 /*
  * Controles de zoom do mapa (+ / − / Brasil): top-right via MapLibre IControl.
- * Alvos ≥40px (44px no mobile); não cobrem legenda (esquerda) nem bottom bar.
+ * Alvos ≥40px (44px no mobile); acima do onboarding; legenda fica à esquerda.
  */
+.maplibregl-ctrl-top-right {
+  z-index: 4;
+}
+
 .mapa-zoom-ctrl {
   margin: 0.5rem;
   max-width: calc(100vw - 1rem);
