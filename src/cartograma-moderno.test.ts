@@ -73,13 +73,12 @@ describe("htmlCartogramaUf (meta moderna)", () => {
     });
     expect(html).toContain('class="cartouf-meta"');
     expect(html).toContain('class="cartouf-legenda"');
-    expect(html).toContain("data-cartouf-status");
-    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('data-cartouf-status aria-live="polite"');
     expect(html).toContain('aria-pressed="true"');
     expect(html).toMatch(/aria-label="Escala de intensidade:/);
     const metaIdx = html.indexOf('class="cartouf-meta"');
     const legendaIdx = html.indexOf('class="cartouf-legenda"');
-    const statusIdx = html.indexOf("data-cartouf-status");
+    const statusIdx = html.indexOf('data-cartouf-status aria-live');
     expect(metaIdx).toBeGreaterThan(-1);
     expect(legendaIdx).toBeGreaterThan(metaIdx);
     expect(statusIdx).toBeGreaterThan(legendaIdx);
