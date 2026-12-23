@@ -290,6 +290,10 @@ describe("rota #/exclusivos", () => {
       busca: "Itália",
       pais: "italia",
       comModelo: false,
+      regiao: "",
+      uf: "",
+      faixaRaridade: "todos",
+      detalhe: "",
     };
     const h = hashExclusivosEstado(completo);
     expect(h).toContain("cat=alto-luxo");
@@ -3605,6 +3609,7 @@ describe("comparativos e chips", () => {
     expect(luxo?.href).toBe("#/exclusivos?cat=alto-luxo");
 
     const comFiltro = chipsCategoriaExclusivos({
+      ...ESTADO_EXCLUSIVOS_PADRAO,
       categoria: "superesportivos",
       ordem: { coluna: "marca", crescente: true },
       raras: true,
@@ -4751,5 +4756,81 @@ describe("atalhoCompararTopCidadesExclusivos (Cidades líderes)", () => {
     expect(atalhoCompararTopCidadesExclusivos(motos)?.href).toContain(
       "2304400",
     );
+  });
+});
+
+describe("filtros avançados de exclusivos (região/UF/raridade/detalhe)", () => {
+  it("lê e serializa regiao, uf, raridade e detalhe", () => {
+    expect(
+      lerEstadoExclusivos(
+        "#/exclusivos?regiao=sul&uf=sc&raridade=unico&detalhe=ferrari/roma",
+      ),
+    ).toMatchObject({
+      regiao: "sul",
+      uf: "SC",
+      faixaRaridade: "unico",
+      detalhe: "ferrari/roma",
+    });
+    const hDet = hashExclusivosEstado({
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      regiao: "sul",
+      uf: "SC",
+      faixaRaridade: "ate5",
+      detalhe: "pagani/huayra",
+    });
+    expect(hDet).toContain("regiao=sul");
+    expect(hDet).toContain("uf=sc");
+    expect(hDet).toContain("raridade=ate5");
+    expect(hDet).toMatch(/detalhe=pagani(%2F|\/)huayra/);
+    expect(lerEstadoExclusivos(hDet).detalhe).toBe("pagani/huayra");
+    expect(lerEstadoExclusivos("#/exclusivos?regiao=marte&uf=xx")).toEqual(
+      ESTADO_EXCLUSIVOS_PADRAO,
+    );
+    expect(lerEstadoExclusivos("#/exclusivos?raridade=xyz")).toEqual(
+      ESTADO_EXCLUSIVOS_PADRAO,
+    );
+  });
+
+  it("filtra por faixa de raridade sem misturar carros e motos", () => {
+    const carros = montarExclusivos(indice, "todas");
+    const unicos = filtrarOrdenarExclusivos(carros, {
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      faixaRaridade: "unico",
+    });
+    expect(unicos.marcas.every((m) => m.total === 1)).toBe(true);
+    expect(unicos.marcas.every((m) => m.categoria !== "motos-exclusivas")).toBe(
+      true,
+    );
+
+    const motos = montarExclusivos(indice, "motos-exclusivas");
+    const motosAte20 = filtrarOrdenarExclusivos(motos, {
+      ordem: ESTADO_EXCLUSIVOS_PADRAO.ordem,
+      raras: false,
+      busca: "",
+      pais: "",
+      faixaRaridade: "ate20",
+    });
+    expect(
+      motosAte20.marcas.every((m) => m.categoria === "motos-exclusivas"),
+    ).toBe(true);
+    expect(motosAte20.marcas.every((m) => m.total <= 20)).toBe(true);
+  });
+
+  it("ordena por cidades quando qtdCidades está preenchida", () => {
+    const base = montarExclusivos(indice, "todas");
+    const comCidades = {
+      ...base,
+      marcas: base.marcas.map((m, i) => ({ ...m, qtdCidades: i + 1 })),
+      grupos: base.grupos.map((g) => ({
+        ...g,
+        marcas: g.marcas.map((m, i) => ({ ...m, qtdCidades: i + 1 })),
+      })),
+    };
+    const ord = filtrarOrdenarExclusivos(comCidades, {
+      ...ESTADO_EXCLUSIVOS_PADRAO,
+      ordem: { coluna: "cidades", crescente: false },
+    });
+    const qs = ord.marcas.map((m) => m.qtdCidades ?? 0);
+    expect(qs).toEqual([...qs].sort((a, b) => b - a));
   });
 });
