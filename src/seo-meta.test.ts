@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { lerRota } from "./rotas";
 import {
@@ -17,6 +20,11 @@ import {
   perguntasFaqSobre,
   temporalCoverageDeCompetencia,
 } from "./seo-meta";
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+const metaDados = JSON.parse(
+  readFileSync(join(raiz, "public/data/meta.json"), "utf8"),
+) as { mes_referencia: string };
 
 type ScriptStore = Map<string, { textContent: string }>;
 
@@ -97,6 +105,16 @@ describe("montarDatasetJsonLd", () => {
   it("inclui temporalCoverage quando a competência YYYY-MM é válida", () => {
     const ds = montarDatasetJsonLd({ competencia: "2026-10" });
     expect(ds.temporalCoverage).toBe("2026-10");
+  });
+
+  it("usa a competência real de public/data/meta.json (nunca inventada)", () => {
+    expect(metaDados.mes_referencia).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
+    const ds = montarDatasetJsonLd({ competencia: metaDados.mes_referencia });
+    expect(ds.temporalCoverage).toBe(metaDados.mes_referencia);
+    // FAQPage não embute datas inventadas.
+    const faq = JSON.stringify(jsonLdFaqSobre());
+    expect(faq).not.toMatch(/2020-01-01|2099|undefined/);
+    expect(faq).not.toContain(String(new Date().getFullYear() + 1));
   });
 
   it("ignora competência inválida", () => {
@@ -200,12 +218,12 @@ describe("aplicarCompetenciaDataset", () => {
     const { doc, scripts } = docComScripts(
       new Map([[ID_JSONLD_GRAFO, { textContent: grafoComDataset() }]]),
     );
-    aplicarCompetenciaDataset("2026-10", doc);
+    aplicarCompetenciaDataset(metaDados.mes_referencia, doc);
     const dados = JSON.parse(scripts.get(ID_JSONLD_GRAFO)!.textContent);
     const dataset = dados["@graph"].find(
       (n: { "@type": string }) => n["@type"] === "Dataset",
     );
-    expect(dataset.temporalCoverage).toBe("2026-10");
+    expect(dataset.temporalCoverage).toBe(metaDados.mes_referencia);
   });
 
   it("remove temporalCoverage quando a competência é inválida", () => {

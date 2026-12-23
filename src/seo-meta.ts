@@ -35,9 +35,44 @@ export const TOTAL_MUNICIPIOS_IBGE = 5570;
 export const URL_BUSCA_TEMPLATE =
   URL_CANONICA + "#/pesquisa?q={search_term_string}";
 
-/** Descrição padrão do site (pt-BR, ~80–160 caracteres). */
+/** Descrição padrão do site (pt-BR, espelhada em `index.html`, ≤160 chars). */
 export const DESCRICAO_PADRAO =
   "Mapa interativo da frota brasileira por município, estado e região, com dados oficiais da SENATRAN e população do IBGE. Pesquisa, exclusivos, rankings e duelos.";
+
+/** Limite ideal de `document.title` / og:title (SERP). */
+export const LIMITE_TITULO_SEO = 65;
+
+/**
+ * Faixa ideal de meta description / og:description.
+ * A home (`DESCRICAO_PADRAO`) pode chegar a 160 para espelhar o `index.html`.
+ */
+export const LIMITE_DESC_MIN = 120;
+export const LIMITE_DESC_MAX = 155;
+export const LIMITE_DESC_MAX_PADRAO = 160;
+
+/**
+ * Hashes estáticos indexáveis (sitemap + cobertura de testes).
+ * Rotas com parâmetro (`municipio`, `estado`, `regiao`, `marca`, `modelo`,
+ * `ranking/:uf`) são dinâmicas e não entram no sitemap.
+ * `#/duelo` não é rota própria — o duelo vive em `#/comparar` e abas.
+ */
+export const HASHES_SITEMAP: readonly string[] = [
+  "#/",
+  "#/pesquisa",
+  "#/favoritos",
+  "#/brasil",
+  "#/ranking",
+  "#/ranking/municipios",
+  "#/ranking/estados",
+  "#/exclusivos",
+  "#/comparar",
+  "#/comparar/estados",
+  "#/comparar/regioes",
+  "#/comparar/marcas",
+  "#/comparar/modelos",
+  "#/destaques",
+  "#/sobre",
+] as const;
 
 export type MetaSeo = {
   titulo: string;
@@ -134,7 +169,7 @@ export function metaPorRota(rota: Rota): MetaSeo {
       return {
         titulo: tituloPagina("Pesquisa avançada"),
         descricao:
-          "Pesquisa avançada da frota: combine local com tipo, marca, cor, combustível, ano, potência, espécie e restrição SENATRAN — totais oficiais, sem cruzamentos.",
+          "Pesquisa avançada da frota: combine local com tipo, marca, cor, combustível, ano, potência, espécie e restrição SENATRAN — totais oficiais sem cruzamentos.",
         url: urlHash("#/pesquisa"),
       };
     case "favoritos":
@@ -167,7 +202,7 @@ export function metaPorRota(rota: Rota): MetaSeo {
       return {
         titulo: tituloPagina("Ranking de estados"),
         descricao:
-          "Ranking dos estados brasileiros por frota de veículos registrados e indicadores oficiais da SENATRAN e do IBGE.",
+          "Ranking dos estados brasileiros por frota de veículos registrados, densidade e participação, com indicadores oficiais da SENATRAN e do IBGE.",
         url: urlHash("#/ranking/estados"),
       };
     case "comparar": {
@@ -214,7 +249,7 @@ export function metaPorRota(rota: Rota): MetaSeo {
         titulo: tituloPagina(
           "Modelo " + rotuloSlug(rota.marca) + " " + rotuloSlug(rota.modelo),
         ),
-        descricao: `Onde está o ${rotuloSlug(rota.marca)} ${rotuloSlug(rota.modelo)} no Brasil: distribuição por município e estado com dados oficiais da SENATRAN.`,
+        descricao: `Onde está o ${rotuloSlug(rota.marca)} ${rotuloSlug(rota.modelo)} no Brasil: frota por município e estado, raridade, exclusividade e perfil local SENATRAN com dados oficiais.`,
         url: urlHash("#/modelo/" + rota.marca + "/" + rota.modelo),
       };
     case "sobre":
@@ -597,6 +632,7 @@ type ScriptJsonLd = {
 };
 
 type DocMeta = {
+  title?: string;
   querySelector(
     sel: string,
   ): { setAttribute(n: string, v: string): void; textContent?: string } | null;
@@ -609,6 +645,29 @@ type DocMeta = {
 
 /** `document` real — tipado à parte para não conflitar com mocks de teste. */
 const docPadrao = (): DocMeta => document as unknown as DocMeta;
+
+/**
+ * Texto SEO utilizável: não vazio, sem `undefined`/`null` literais nem
+ * caractere de substituição U+FFFD.
+ */
+export function textoSeoLimpo(valor: string): boolean {
+  if (typeof valor !== "string") return false;
+  const t = valor.trim();
+  if (!t) return false;
+  if (/\bundefined\b/i.test(t) || /\bnull\b/i.test(t)) return false;
+  if (t.includes("\uFFFD")) return false;
+  return true;
+}
+
+/** Valida título, descrição e URL de um `MetaSeo`. */
+export function metaSeoValida(meta: MetaSeo): boolean {
+  return (
+    textoSeoLimpo(meta.titulo) &&
+    textoSeoLimpo(meta.descricao) &&
+    textoSeoLimpo(meta.url) &&
+    meta.url.startsWith(URL_CANONICA)
+  );
+}
 
 function setMeta(
   doc: DocMeta,
@@ -647,13 +706,15 @@ function removerScriptJsonLd(doc: DocMeta, id: string): void {
 }
 
 /**
- * Atualiza description, Open Graph, Twitter Card e canonical no documento.
- * Não altera document.title (cada página continua responsável pelo título da aba).
+ * Atualiza `document.title`, description, Open Graph, Twitter Card e canonical.
+ * Páginas com título enriquecido (ex.: nome do município) podem chamar de novo
+ * com um `MetaSeo` mais específico depois do carregamento dos dados.
  */
 export function aplicarMetaSeo(
   meta: MetaSeo,
   doc: DocMeta = docPadrao(),
 ): void {
+  doc.title = meta.titulo;
   setMeta(doc, 'meta[name="description"]', "content", meta.descricao);
   setMeta(doc, 'meta[property="og:title"]', "content", meta.titulo);
   setMeta(doc, 'meta[property="og:description"]', "content", meta.descricao);

@@ -5,7 +5,12 @@ import { describe, expect, it } from "vitest";
 import { lerRota } from "./rotas";
 import {
   DESCRICAO_PADRAO,
+  HASHES_SITEMAP,
   ID_JSONLD_BREADCRUMB,
+  LIMITE_DESC_MAX,
+  LIMITE_DESC_MAX_PADRAO,
+  LIMITE_DESC_MIN,
+  LIMITE_TITULO_SEO,
   URL_BUSCA_TEMPLATE,
   URL_CANONICA,
   URL_LICENCA_GPL3,
@@ -14,7 +19,9 @@ import {
   breadcrumbPorRota,
   jsonLdBreadcrumb,
   metaPorRota,
+  metaSeoValida,
   montarWebSiteJsonLd,
+  textoSeoLimpo,
 } from "./seo-meta";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -184,7 +191,16 @@ describe("arquivos estáticos de descoberta", () => {
       "<loc>https://codykoinabox.github.io/quantos-carros/</loc>",
     );
     expect(xml).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
-    expect(xml).toContain("<lastmod>2026-12-23</lastmod>");
+    // lastmod alinha à data real dos dados (senatran.modificado_em em meta.json).
+    const metaDados = JSON.parse(lerRaiz("public/data/meta.json")) as {
+      mes_referencia: string;
+      senatran: { modificado_em: string };
+    };
+    expect(metaDados.mes_referencia).toMatch(/^\d{4}-\d{2}$/);
+    const lastmodEsperado = metaDados.senatran.modificado_em.slice(0, 10);
+    expect(lastmodEsperado).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(xml).toContain(`<lastmod>${lastmodEsperado}</lastmod>`);
+    expect(xml).not.toMatch(/<lastmod>undefined<\/lastmod>/);
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
     expect(locs.length).toBeGreaterThanOrEqual(15);
     expect(new Set(locs).size).toBe(locs.length);
@@ -192,24 +208,11 @@ describe("arquivos estáticos de descoberta", () => {
       expect(
         loc.startsWith("https://codykoinabox.github.io/quantos-carros"),
       ).toBe(true);
+      expect(loc).not.toMatch(/undefined|null/i);
     }
-    for (const hash of [
-      "#/",
-      "#/pesquisa",
-      "#/favoritos",
-      "#/brasil",
-      "#/ranking",
-      "#/ranking/municipios",
-      "#/ranking/estados",
-      "#/exclusivos",
-      "#/comparar",
-      "#/comparar/estados",
-      "#/comparar/regioes",
-      "#/comparar/marcas",
-      "#/comparar/modelos",
-      "#/destaques",
-      "#/sobre",
-    ]) {
+    // Sem rota inventada: #/duelo não existe (duelo vive em #/comparar*).
+    expect(xml).not.toContain("#/duelo");
+    for (const hash of HASHES_SITEMAP) {
       expect(xml).toContain(
         `<loc>https://codykoinabox.github.io/quantos-carros/${hash}</loc>`,
       );
@@ -357,6 +360,7 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/ranking/estados",
         titulo: /Ranking de estados/,
         url: URL_CANONICA + "#/ranking/estados",
+        descricao: /densidade|participação/,
       },
       {
         hash: "#/comparar",
@@ -398,6 +402,7 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/modelo/vw/gol",
         titulo: /Modelo Vw Gol/,
         url: URL_CANONICA + "#/modelo/vw/gol",
+        descricao: /raridade|perfil SENATRAN/,
       },
       {
         hash: "#/sobre",
@@ -411,14 +416,21 @@ describe("seo-meta — metadados por rota", () => {
     for (const c of casos) {
       const meta = metaPorRota(lerRota(c.hash));
       expect(meta.titulo, c.hash).toMatch(c.titulo);
-      expect(meta.titulo.length, c.hash + " título").toBeLessThanOrEqual(65);
+      expect(meta.titulo.length, c.hash + " título").toBeLessThanOrEqual(
+        LIMITE_TITULO_SEO,
+      );
       expect(meta.url, c.hash).toBe(c.url);
-      expect(meta.descricao.length, c.hash + " desc≥80").toBeGreaterThanOrEqual(
-        80,
-      );
-      expect(meta.descricao.length, c.hash + " desc≤160").toBeLessThanOrEqual(
-        160,
-      );
+      expect(metaSeoValida(meta), c.hash + " meta válida").toBe(true);
+      const maxDesc =
+        c.hash === "#/" ? LIMITE_DESC_MAX_PADRAO : LIMITE_DESC_MAX;
+      expect(
+        meta.descricao.length,
+        c.hash + " desc≥" + LIMITE_DESC_MIN,
+      ).toBeGreaterThanOrEqual(LIMITE_DESC_MIN);
+      expect(
+        meta.descricao.length,
+        c.hash + " desc≤" + maxDesc,
+      ).toBeLessThanOrEqual(maxDesc);
       expect(meta.descricao, c.hash).toMatch(/SENATRAN|IBGE|frota|veículos/i);
       if (c.descricao) expect(meta.descricao, c.hash).toMatch(c.descricao);
       descricoes.add(meta.descricao);
@@ -428,11 +440,131 @@ describe("seo-meta — metadados por rota", () => {
     expect(titulos.size).toBe(casos.length);
   });
 
-  it("DESCRICAO_PADRAO menciona pesquisa, exclusivos e cabe em 80–160 chars", () => {
+  it("todas as rotas da app têm meta completa, limpa e JSON-LD Breadcrumb coerente", () => {
+    const hashes = [
+      "#/",
+      "#/municipio/3550308",
+      "#/estado/RJ",
+      "#/regiao/sul",
+      "#/regiao/centro-oeste",
+      "#/brasil",
+      "#/ranking",
+      "#/ranking/sp",
+      "#/ranking/estados",
+      "#/ranking/municipios",
+      "#/pesquisa",
+      "#/exclusivos",
+      "#/comparar",
+      "#/comparar/estados",
+      "#/comparar/regioes",
+      "#/comparar/marcas",
+      "#/comparar/modelos",
+      "#/destaques",
+      "#/favoritos",
+      "#/marca/chevrolet",
+      "#/modelo/fiat/uno",
+      "#/sobre",
+    ];
+    for (const hash of hashes) {
+      const rota = lerRota(hash);
+      const meta = metaPorRota(rota);
+      expect(metaSeoValida(meta), hash).toBe(true);
+      expect(textoSeoLimpo(meta.titulo), hash + " título").toBe(true);
+      expect(textoSeoLimpo(meta.descricao), hash + " desc").toBe(true);
+      expect(meta.titulo.length, hash).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+      const maxDesc =
+        rota.pagina === "mapa" ? LIMITE_DESC_MAX_PADRAO : LIMITE_DESC_MAX;
+      expect(meta.descricao.length, hash).toBeGreaterThanOrEqual(
+        LIMITE_DESC_MIN,
+      );
+      expect(meta.descricao.length, hash).toBeLessThanOrEqual(maxDesc);
+
+      const attrs = new Map<string, string>();
+      const scripts = new Map<string, { textContent: string }>();
+      const doc = {
+        title: "",
+        querySelector: (sel: string) => {
+          const chaves: Record<string, string> = {
+            'meta[name="description"]': "description",
+            'meta[property="og:title"]': "og:title",
+            'meta[property="og:description"]': "og:description",
+            'meta[property="og:url"]': "og:url",
+            'meta[name="twitter:title"]': "twitter:title",
+            'meta[name="twitter:description"]': "twitter:description",
+            'link[rel="canonical"]': "canonical",
+          };
+          const chave = chaves[sel];
+          if (!chave) return null;
+          return {
+            setAttribute: (_n: string, v: string) => void attrs.set(chave, v),
+          };
+        },
+        getElementById: (id: string) => {
+          const s = scripts.get(id);
+          if (!s) return null;
+          return {
+            get textContent() {
+              return s.textContent;
+            },
+            set textContent(v: string) {
+              s.textContent = v;
+            },
+            remove: () => void scripts.delete(id),
+          };
+        },
+        createElement: () => ({ type: "", id: "", textContent: "" }),
+        head: {
+          appendChild: (el: { id: string; textContent: string }) => {
+            scripts.set(el.id, { textContent: el.textContent });
+          },
+        },
+      };
+      atualizarMetaPorRota(rota, doc);
+      expect(doc.title, hash + " document.title").toBe(meta.titulo);
+      expect(attrs.get("description"), hash).toBe(meta.descricao);
+      expect(attrs.get("og:title"), hash).toBe(meta.titulo);
+      expect(attrs.get("og:description"), hash).toBe(meta.descricao);
+      expect(attrs.get("twitter:title"), hash).toBe(meta.titulo);
+      expect(attrs.get("twitter:description"), hash).toBe(meta.descricao);
+      expect(attrs.get("og:url"), hash).toBe(meta.url);
+      expect(attrs.get("canonical"), hash).toBe(meta.url);
+
+      const bc = breadcrumbPorRota(rota);
+      if (rota.pagina === "mapa") {
+        expect(bc).toBeNull();
+        expect(scripts.has(ID_JSONLD_BREADCRUMB)).toBe(false);
+      } else {
+        expect(bc?.length, hash).toBeGreaterThanOrEqual(2);
+        expect(scripts.has(ID_JSONLD_BREADCRUMB), hash).toBe(true);
+        const ld = JSON.parse(scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
+        expect(ld["@context"]).toBe("https://schema.org");
+        expect(ld["@type"]).toBe("BreadcrumbList");
+        expect(Array.isArray(ld.itemListElement)).toBe(true);
+        expect(ld.itemListElement).toHaveLength(bc!.length);
+        for (const item of ld.itemListElement) {
+          expect(item["@type"]).toBe("ListItem");
+          expect(textoSeoLimpo(item.name)).toBe(true);
+          expect(item.item.startsWith(URL_CANONICA)).toBe(true);
+          expect(item.item).not.toMatch(/undefined|null/i);
+        }
+      }
+    }
+  });
+
+  it("textoSeoLimpo rejeita vazios, undefined literais e U+FFFD", () => {
+    expect(textoSeoLimpo("Frota SENATRAN")).toBe(true);
+    expect(textoSeoLimpo("")).toBe(false);
+    expect(textoSeoLimpo("   ")).toBe(false);
+    expect(textoSeoLimpo("Município undefined")).toBe(false);
+    expect(textoSeoLimpo("valor null aqui")).toBe(false);
+    expect(textoSeoLimpo("quebrado\uFFFD")).toBe(false);
+  });
+
+  it("DESCRICAO_PADRAO menciona pesquisa, exclusivos e cabe em 120–160 chars", () => {
     expect(DESCRICAO_PADRAO).toMatch(/Pesquisa/i);
     expect(DESCRICAO_PADRAO).toMatch(/exclusivos/i);
-    expect(DESCRICAO_PADRAO.length).toBeGreaterThanOrEqual(80);
-    expect(DESCRICAO_PADRAO.length).toBeLessThanOrEqual(160);
+    expect(DESCRICAO_PADRAO.length).toBeGreaterThanOrEqual(LIMITE_DESC_MIN);
+    expect(DESCRICAO_PADRAO.length).toBeLessThanOrEqual(LIMITE_DESC_MAX_PADRAO);
   });
 
   it("montarWebSiteJsonLd espelha SearchAction para #/pesquisa", () => {
@@ -454,9 +586,10 @@ describe("seo-meta — metadados por rota", () => {
     );
   });
 
-  it("atualizarMetaPorRota escreve description, OG, Twitter e canonical", () => {
+  it("atualizarMetaPorRota escreve document.title, description, OG, Twitter e canonical", () => {
     const attrs = new Map<string, string>();
     const doc = {
+      title: "",
       scripts: new Map<string, { textContent: string; removed: boolean }>(),
       querySelector: (sel: string) => {
         const chaves: Record<string, string> = {
@@ -505,11 +638,12 @@ describe("seo-meta — metadados por rota", () => {
       },
     };
     atualizarMetaPorRota(lerRota("#/brasil"), doc);
+    expect(doc.title).toMatch(/Brasil/);
     expect(attrs.get("description")).toMatch(/Brasil/);
-    expect(attrs.get("og:title")).toMatch(/Brasil/);
+    expect(attrs.get("og:title")).toBe(doc.title);
     expect(attrs.get("og:description")).toMatch(/Brasil/);
     expect(attrs.get("og:url")).toBe(URL_CANONICA + "#/brasil");
-    expect(attrs.get("twitter:title")).toMatch(/Brasil/);
+    expect(attrs.get("twitter:title")).toBe(doc.title);
     expect(attrs.get("twitter:description")).toMatch(/Brasil/);
     expect(attrs.get("canonical")).toBe(URL_CANONICA + "#/brasil");
     const ld = JSON.parse(doc.scripts.get(ID_JSONLD_BREADCRUMB)!.textContent);
