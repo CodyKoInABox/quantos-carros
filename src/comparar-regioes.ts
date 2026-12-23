@@ -4,6 +4,7 @@
  */
 
 import "./comparar-territorios-moderno.css";
+import "./duelo-sugestoes-moderno.css";
 import type { Dados } from "./dados";
 import { celulaLider, lideres } from "./comparar";
 import type { LinhaTipo } from "./comparar";
@@ -25,10 +26,11 @@ export {
 
 export { celulaLider, lideres };
 
-/** Classes do escopo CSS moderno (Estados / Regiões / Capital). */
+/** Classes do escopo CSS moderno (Estados / Regiões / Capital + dsg). */
 export const CLASSES_COMPARAR_TERRITORIO_MODERNO = [
   "cmp-pagina-limpa",
   "cmp-territorio-moderno",
+  "dsg-territorio",
 ] as const;
 
 /** Marca o container de `#/comparar/regioes` com o escopo do CSS moderno. */

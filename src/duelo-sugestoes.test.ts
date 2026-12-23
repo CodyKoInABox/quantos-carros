@@ -10,6 +10,9 @@ import type { IndiceMM, Marca, Modelo } from "./mm";
 import {
   DUELOS_POPULARES,
   HASH_DUELO,
+  MAX_CHIPS_DUELO_PRIMARIOS,
+  MAX_CHIPS_DUELO_VAZIO,
+  SUMARIO_DUELO_MAIS,
   botaoDueloAleatorio,
   chaveEhSemModeloInformado,
   chipsDuelosPopulares,
@@ -113,8 +116,11 @@ describe("DUELOS_POPULARES (curadoria)", () => {
     }
     const html = htmlSugestoesDueloVazio(existe);
     expect(html).toContain("Sugestões rápidas");
+    expect(html).toContain("dsg-moderno");
     expect((html.match(/<li>/g) ?? []).length).toBeGreaterThanOrEqual(3);
-    expect((html.match(/<li>/g) ?? []).length).toBeLessThanOrEqual(4);
+    // Primários limitados; extras sob <details>.
+    expect(html).toContain("dsg-lista");
+    expect(html).toContain(SUMARIO_DUELO_MAIS);
   });
 
   it("hash canônico aponta para o comparador de modelos", () => {
@@ -316,11 +322,15 @@ describe("HTML de chips e botão", () => {
       ],
     );
     const html = htmlDuelosPopulares(idx);
+    expect(html).toContain('class="dsg-moderno"');
     expect(html).toContain("Duelos populares · carros");
     expect(html).toContain("Duelos populares · motos");
     expect(html).toContain("Volkswagen Gol × Fiat Uno");
     expect(html).toContain("Honda CG × Yamaha Factor");
     expect(html).toContain("#/comparar/modelos?itens=volkswagen/gol,fiat/uno");
+    expect(html).toContain("dsg-chip");
+    expect(html).toContain('data-grupo="carros"');
+    expect(html).toContain('data-grupo="motos"');
     expect(html).not.toMatch(/Sem modelo informado/i);
 
     const chips = chipsDuelosPopulares(resolverDuelosPopulares(idx));
@@ -329,13 +339,14 @@ describe("HTML de chips e botão", () => {
     const botao = botaoDueloAleatorio();
     expect(botao).toContain("Duelo aleatório");
     expect(botao).toContain("duelo-aleatorio");
+    expect(botao).toContain("dsg-controle");
     expect(botao).toContain("data-mm-sortear-duelo");
     expect(botao).toContain("data-sortear-duelo");
     expect(botao).toContain('aria-label="Duelo aleatório"');
     expect(botaoDueloAleatorio("data-invalido!")).toBe("");
   });
 
-  it("estado vazio do Duelo: até 4 sugestões limpas sem Sem modelo informado", () => {
+  it("estado vazio do Duelo: divulgação progressiva sem Sem modelo informado", () => {
     const idx = indiceFake(
       [
         marca(0, "volkswagen", 100, "veiculo", "Volkswagen"),
@@ -356,12 +367,45 @@ describe("HTML de chips e botão", () => {
     const html = htmlSugestoesDueloVazio(idx);
     expect(html).toContain("Sugestões rápidas");
     expect(html).toContain("cmp-sugestoes-vazias");
+    expect(html).toContain("dsg-moderno");
     expect(html).toContain("Volkswagen Gol × Fiat Uno");
     expect(html).toContain("#/comparar/modelos?itens=");
     expect(html).not.toMatch(/Sem modelo informado/i);
     expect(html).not.toContain("Duelos populares ·");
-    // No máximo 4 chips (cada um é um <li>).
-    expect((html.match(/<li>/g) ?? []).length).toBeLessThanOrEqual(4);
+    // Com ≤3 resolvidos, tudo fica na faixa primária (sem details).
+    expect((html.match(/<li>/g) ?? []).length).toBeLessThanOrEqual(
+      MAX_CHIPS_DUELO_VAZIO,
+    );
+    expect(html).not.toContain(`<details class="dsg-mais">`);
+
+    // Com curadoria completa (6 pares), extras sob <details>.
+    const completo = htmlSugestoesDueloVazio(() => true);
+    expect(completo).toContain(`<details class="dsg-mais">`);
+    expect(completo).toContain(`<summary>${SUMARIO_DUELO_MAIS}</summary>`);
+    expect((completo.match(/<li>/g) ?? []).length).toBeGreaterThan(
+      MAX_CHIPS_DUELO_VAZIO,
+    );
+    expect(MAX_CHIPS_DUELO_VAZIO).toBe(3);
+    expect(MAX_CHIPS_DUELO_PRIMARIOS).toBe(2);
     expect(htmlSugestoesDueloVazio(() => false)).toBe("");
+  });
+
+  it("divulgação progressiva: carros extras sob Mais carros", () => {
+    const existe = (chave: string) =>
+      [
+        "volkswagen/gol",
+        "fiat/uno",
+        "toyota/corolla",
+        "honda/civic",
+        "fiat/strada",
+        "volkswagen/saveiro",
+        "honda/cg",
+        "yamaha/factor",
+      ].includes(chave);
+    const html = htmlDuelosPopulares(existe);
+    expect(html).toContain('<details class="dsg-mais" data-grupo="carros">');
+    expect(html).toContain("<summary>Mais carros</summary>");
+    expect(html).toContain("Volkswagen Gol × Fiat Uno");
+    expect(html).toContain("Fiat Strada × Volkswagen Saveiro");
   });
 });

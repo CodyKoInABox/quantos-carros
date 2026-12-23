@@ -4,12 +4,22 @@
  */
 
 import "./comparar-territorios-moderno.css";
+import "./duelo-sugestoes-moderno.css";
 import { hashComparar } from "./comparar";
 import type { Municipios } from "./dados";
 import { CAPITAIS } from "./regiao-estado-base";
 
 /** Classe CSS do atalho (escopo do polimento territorial). */
 export const CLASSE_ATALHO_CAPITAL = "cmp-atalho-capital";
+
+/**
+ * Classes do atalho com polimento `duelo-sugestoes-moderno`
+ * (contraste / foco / alvo tátil / print).
+ */
+export const CLASSES_ATALHO_CAPITAL = [
+  CLASSE_ATALHO_CAPITAL,
+  "dsg-atalho",
+] as const;
 
 export interface AtalhoCompararCapital {
   /** Código IBGE da capital. */
@@ -19,8 +29,11 @@ export interface AtalhoCompararCapital {
   uf: string;
   /** Hash pronto: `#/comparar?cidades=<atual>,<capital>`. */
   hash: string;
-  /** Classe CSS do link (contraste / foco / print). */
-  classe: typeof CLASSE_ATALHO_CAPITAL;
+  /**
+   * Classe(s) CSS do link (contraste / foco / print).
+   * Mantém `cmp-atalho-capital` na frente para compatibilidade.
+   */
+  classe: string;
 }
 
 /**
@@ -42,6 +55,6 @@ export function atalhoCompararComCapital(
     nome: capital.nome,
     uf: capital.uf,
     hash: hashComparar([codigoAtual, codigoCapital]),
-    classe: CLASSE_ATALHO_CAPITAL,
+    classe: CLASSES_ATALHO_CAPITAL.join(" "),
   };
 }
