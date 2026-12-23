@@ -6,16 +6,72 @@ import { formatarData, formatarInteiro, formatarMes } from "./format";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
+import { botaoImprimir } from "./imprimir";
 import { tituloPagina } from "./titulos";
 import { SLUGS_ELETRICOS } from "./ranking-municipios";
 import {
   HASH_BRASIL,
   HASH_DESTAQUES,
   HASH_EXCLUSIVOS,
+  HASH_PESQUISA,
   hashRanking,
 } from "./rotas";
 
 export const REPO = "https://github.com/CodyKoInABox/quantos-carros";
+
+/** Seções da navegação rápida (rolagem sem alterar o hash SPA). */
+const SECOES_SOBRE: readonly { id: string; rotulo: string }[] = [
+  { id: "sobre-explorar", rotulo: "Explorar" },
+  { id: "sobre-fontes", rotulo: "Fontes" },
+  { id: "sobre-cuidados", rotulo: "Cuidados" },
+  { id: "sobre-privacidade", rotulo: "Privacidade" },
+  { id: "sobre-codigo", rotulo: "Código" },
+];
+
+/** Atalhos principais, escaneáveis, no topo de “Explorar o site”. */
+const ATALHOS_EXPLORAR: readonly {
+  href: string;
+  titulo: string;
+  desc: string;
+  attrs?: string;
+}[] = [
+  {
+    href: "#/",
+    titulo: "Mapa interativo",
+    desc: "Frota por município, presets e foco geográfico.",
+    attrs: " data-voltar",
+  },
+  {
+    href: HASH_PESQUISA,
+    titulo: "Pesquisa avançada",
+    desc: "Combine local e dimensões oficiais da SENATRAN.",
+  },
+  {
+    href: HASH_BRASIL,
+    titulo: "Painel Brasil",
+    desc: "Totais nacionais, regiões, tipos e marcas.",
+  },
+  {
+    href: hashRanking(null),
+    titulo: "Rankings",
+    desc: "Marcas, modelos, municípios e estados.",
+  },
+  {
+    href: HASH_EXCLUSIVOS,
+    titulo: "Veículos exclusivos",
+    desc: "Carros e motos separados, com painel detalhado.",
+  },
+  {
+    href: "#/comparar",
+    titulo: "Comparadores",
+    desc: "Cidades, estados, regiões, marcas e modelos.",
+  },
+  {
+    href: HASH_DESTAQUES,
+    titulo: "Destaques",
+    desc: "Recordes e curiosidades da frota brasileira.",
+  },
+];
 
 interface FonteArquivo {
   arquivo?: string;
@@ -88,6 +144,60 @@ export function rotulosEletricos(dim: MetaDimSobre | null): string[] {
   ).filter((r): r is string => !!r);
 }
 
+function htmlNavSecoesSobre(): string {
+  const pills = SECOES_SOBRE.map(
+    (s) =>
+      `<button type="button" class="mun-nav-pill" data-sobre-secao="${esc(s.id)}">${esc(s.rotulo)}</button>`,
+  ).join("");
+  return (
+    `<nav class="mun-nav-secoes" aria-label="Seções desta página">` +
+    `<div class="mun-nav-secoes-rolagem">${pills}</div>` +
+    `</nav>`
+  );
+}
+
+function htmlAtalhosExplorar(): string {
+  const itens = ATALHOS_EXPLORAR.map(
+    (a) =>
+      `<li class="sobre-atalho">` +
+      `<a class="sobre-atalho-link" href="${esc(a.href)}"${a.attrs ?? ""}>` +
+      `<span class="sobre-atalho-titulo">${esc(a.titulo)}</span>` +
+      `<span class="sobre-atalho-desc">${esc(a.desc)}</span>` +
+      `</a></li>`,
+  ).join("");
+  return (
+    `<ul class="sobre-atalhos" aria-label="Como explorar o site">` +
+    itens +
+    `<li class="sobre-atalho sobre-atalho-teclado">` +
+    `<span class="sobre-atalho-titulo">Busca global</span>` +
+    `<span class="sobre-atalho-desc"><kbd>Ctrl</kbd>+<kbd>K</kbd> (ou <kbd>⌘</kbd>+<kbd>K</kbd>) abre municípios, estados, marcas, páginas e consultas prontas de ` +
+    `<a href="${esc(HASH_PESQUISA)}">#/pesquisa</a>.</span>` +
+    `</li>` +
+    `</ul>`
+  );
+}
+
+/** Liga as pills de seção sem alterar `location.hash`. */
+export function ligarNavSecoesSobre(container: HTMLElement): void {
+  const nav = container.querySelector(".mun-nav-secoes");
+  if (!nav) return;
+  nav.addEventListener("click", (ev) => {
+    const btn = (ev.target as Element | null)?.closest?.("[data-sobre-secao]");
+    if (!btn) return;
+    const id = btn.getAttribute("data-sobre-secao") ?? "";
+    if (!/^sobre-[a-z0-9-]+$/i.test(id)) return;
+    const alvo = container.querySelector<HTMLElement>("#" + id);
+    if (!alvo) return;
+    const reduzir = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    alvo.scrollIntoView({
+      behavior: reduzir ? "auto" : "smooth",
+      block: "start",
+    });
+  });
+}
+
 export function htmlSobre(
   dados: Dados,
   metas: MetasSobre,
@@ -108,7 +218,9 @@ export function htmlSobre(
   const eletricos = rotulosEletricos(metas.dim);
 
   const fontes =
-    '<section class="secao sobre-secao"><h3>De onde vêm os números</h3><ul class="sobre-lista">' +
+    '<section id="sobre-fontes" class="secao sobre-secao"><h3>De onde vêm os números</h3>' +
+    '<p class="sobre-lead">Datas e arquivos vêm dos metadados oficiais embutidos no site (<code>meta.json</code> e <code>dim/meta.json</code>), não de textos fixos.</p>' +
+    '<ul class="sobre-lista">' +
     "<li><strong>Frota por município e tipo:</strong> " +
     link(
       meta.senatran.url,
@@ -140,6 +252,13 @@ export function htmlSobre(
     (dims.length ? " (" + dims.length + " arquivos)" : "") +
     (nomesDim.length ? ": " + esc(nomesDim.join(", ").toLowerCase()) : "") +
     ".</li>" +
+    "<li><strong>Planilhas separadas (sem cruzamento individual):</strong> o SENATRAN publica cada dimensão (cor, combustível, ano, potência, espécie, restrição, marca/modelo) em planilhas separadas, sem microdado por veículo cruzado entre elas. Por isso a " +
+    '<a href="' +
+    HASH_PESQUISA +
+    '">Pesquisa avançada</a> e os painéis de ' +
+    '<a href="' +
+    HASH_EXCLUSIVOS +
+    '">Exclusivos</a> mostram o total oficial de cada critério lado a lado, sem inventar a interseção entre dimensões.</li>' +
     "<li><strong>Mapa e população:</strong> " +
     link(
       "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html",
@@ -159,7 +278,7 @@ export function htmlSobre(
     "</ul></section>";
 
   const cuidados =
-    '<section class="secao sobre-secao"><h3>Cuidados na leitura</h3><ul class="sobre-lista">' +
+    '<section id="sobre-cuidados" class="secao sobre-secao"><h3>Cuidados na leitura</h3><ul class="sobre-lista">' +
     "<li><strong>Locadoras e frotistas:</strong> os veículos são contados no município onde estão registrados, que nem sempre é onde circulam. Cidades pequenas com muitas locadoras ou empresas de frota podem ter mais de 1.000 veículos por 1.000 habitantes. Por isso, rankings por 1.000 habitantes de marcas e modelos consideram só cidades com pelo menos 5.000 habitantes.</li>" +
     "<li><strong>Boa Esperança do Norte (MT):</strong> município novo, que aparece na SENATRAN a partir de novembro de 2025. Na série histórica ele fica sem dados de 2013 a 2024 (aparece em cinza no mapa de períodos antigos) e fica fora do ranking de crescimento 2013 → 2026.</li>" +
     "<li><strong>Distrito de Ibitiúva (SP):</strong> em alguns meses a SENATRAN listou Ibitiúva, distrito de Pitangueiras (SP), como se fosse um município. Esses veículos foram somados a Pitangueiras.</li>" +
@@ -183,10 +302,17 @@ export function htmlSobre(
     "</ul></section>";
 
   const explorar =
-    '<section class="secao sobre-secao"><h3>Explorar o site</h3><p>Além do ' +
+    '<section id="sobre-explorar" class="secao sobre-secao"><h3>Explorar o site</h3>' +
+    '<p class="sobre-lead">Comece por um atalho direto — ou use a busca global com <kbd>Ctrl</kbd>+<kbd>K</kbd>.</p>' +
+    htmlAtalhosExplorar() +
+    '<p class="sobre-detalhes-titulo">Detalhes das funcionalidades</p>' +
+    "<p>Além do " +
     '<a href="' +
     esc(linkMapa()) +
-    '" data-voltar>mapa</a> e desta página, dá para ver a ' +
+    '" data-voltar>mapa</a>, da ' +
+    '<a href="' +
+    HASH_PESQUISA +
+    '">Pesquisa avançada</a> e desta página, dá para ver a ' +
     '<a href="' +
     HASH_BRASIL +
     '">visão do Brasil</a>, os ' +
@@ -203,7 +329,7 @@ export function htmlSobre(
     '<a href="#/comparar/regioes">regiões</a>, marcas e modelos) e as ' +
     '<a href="' +
     HASH_EXCLUSIVOS +
-    '">marcas exclusivas e superesportivos</a>. ' +
+    '">marcas exclusivas e superesportivos</a> (carros e motos em abas separadas, com painel detalhado e perfil local SENATRAN). ' +
     'No mapa, presets rápidos (Frota total, Carros / 1.000 hab., Motos (% da frota), Caminhonetes (% da frota), Caminhões (% da frota), Ônibus (% da frota), Crescimento 2013→2026, Elétricos e híbridos, Diesel (% da frota), Alta potência (200+ cv), > 500 cv (%), 301–500 cv (%), 151–200 cv (%), 126–150 cv (%), 101–125 cv (%), 76–100 cv (%), 51–75 cv (%), 21–50 cv (%), Até 20 cv (%), Flex (%), Gasolina (%), Etanol (%), GNV (%), Financiados (%), Coleção (%), Roubo/furto (%), Sem restrição (%), Judicial (%), Benefício tributário (%), Leasing (%), Administrativa (%), Reserva de domínio (%), Penhor (%), Baixa alienação judicial (%), Brancos (%), Pretos (%), Prata (%), Vermelhos (%), Cinza (%), Azuis (%), Verdes (%), Amarelos (%), Marrons (%), Laranjas (%), Beges (%), Dourados (%), Roxos (%), Rosas (%), Grená (%), Fantasia (%), Carga (%), Mistos (%), Tração (%), Especiais (%), Corrida (%), Passageiros (%), 5+ eixos (%), 4 eixos (%), 3 eixos (%), 2 eixos (%), 1 eixo (%), Híbrido gasolina/elétrico (%), Híbrido flex (%), Híbrido plug-in (%), Flex + GNV (%), Gasolina + GNV (%), Híbrido (%), Híbrido diesel/elétrico (%), Álcool + GNV (%), Elétrico fonte externa (%), Elétrico fonte interna (%), Gasolina / gás natural (%), Gás metano (%), Álcool / gás natural (%), Diesel + GNV (%), Gasogênio (%), GNL (%), Diesel / gás natural (%), Célula de combustível (%), Etanol / elétrico (%), Híbrido + GNV (%) — 81 no total, validados contra dim/meta.json; pílulas de grupo com contagem — Todos (81), Geral (7), Combustível (26), Cor (16), Espécie (7), Restrição (10), Potência (10) e Eixos (5) —, busca em tempo real sem diferenciar acentos nem maiúsculas (atalho <kbd>f</kbd> no mapa; <kbd>Esc</kbd> limpa ou tira o foco), contador "N de 81" e estado vazio com Limpar filtro, e botão Aleatório, que sorteia entre os presets visíveis sem repetir o atual (também pelo atalho <kbd>s</kbd>) e a métrica % da frota por tipo; ao focar um lugar, o banner mostra um resumo da frota; o atalho Ver ranking abre o Ranking de municípios preservando tipo, métrica, crescimento/elétricos e foco geográfico; o botão Cidade aleatória sorteia um município (atalho <kbd>a</kbd>); no cartão do município selecionado há também Copiar resumo. ' +
     "Rankings de municípios e estados têm presets rápidos (Maior frota, Carros / 1.000 hab., Motos (% da frota), Caminhões (% da frota), Crescimento 2013–2026, Elétricos e híbridos), preservando região/UF/porte nos municípios e a região nos estados, além de % de motocicletas na frota e filtro por Tipo de veículo (SENATRAN: total, por 1.000 hab. ou % da frota), com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas; ?ord= na URL, preservando ?q=), Comparar top 2/3 (acompanhando filtro e ordenação aria-sort), Cidade aleatória e Sortear duelo no ranking de municípios, Copiar resumo, Ver no mapa e uma faixa de resumo agregado do recorte (população, frota, taxa por 1.000 hab. e % da frota do Brasil); no ranking de estados, Estado aleatório (respeitando o filtro ativo), Sortear duelo e filtro instantâneo por estado/UF (type=&quot;search&quot;, insensível a acentos, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; slug da busca no arquivo; botão desabilitado com 0 linhas; preserva a posição real no ranking); o ranking explorável de marcas e modelos também tem presets (Marcas mais comuns, Modelos mais comuns, mais novos, mais antigos, mais importados e mais espalhados; em UF só os 2 por quantidade), ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas; ?ord= na URL, preservando ?q= e ?com_modelo=1), Comparar top 2/3 (acompanhando filtro e ordenação; em modelos nunca inclui &quot;Sem modelo informado&quot;), Copiar resumo, filtro Só carros exclusivos / Só motos exclusivas (?exclusivas=1 para carros, legado; ?exclusivas=motos; refletido em resumo, CSV, cartão PNG e Comparar top 2/3, sem misturar os dois), na aba Modelos Ignorar &quot;Sem modelo informado&quot; (?com_modelo=1, desligado por padrão; refletido em lista, resumo, CSV, cartão PNG e Comparar top 2/3), filtro instantâneo por nome (type=&quot;search&quot;, contagem ao vivo, Limpar filtro, CSV sincronizado; ?q= via replaceState; slug da busca no arquivo; botão desabilitado com 0 linhas; posição mantida no ranking completo), Marca aleatória (aba marcas) / Modelo aleatório (aba modelos; sempre exclui &quot;Sem modelo informado&quot;), Sortear duelo (2 itens distintos do recorte; em modelos nunca inclui &quot;Sem modelo informado&quot;) e resumo agregado (itens, veículos, % da frota e, no Brasil com detalhes, idade média e % de importados); em municípios dá para filtrar por região, porte, filtro instantâneo por município/UF (?q= via replaceState; preserva a posição real) e Só favoritas, com estrela compacta (soIcone) ao lado de cada cidade. " +
     "Nas tabelas de Distribuição por tipo de veículo (Brasil, região, estado e município), cada tipo abre o Ranking de municípios já filtrado; nos comparadores de cidades, estados e regiões, cada tipo abre o ranking filtrado (municípios ou estados). " +
@@ -215,17 +341,17 @@ export function htmlSobre(
     "Em Exclusivos (#/exclusivos) há 50 marcas exclusivas do RENAVAM em 11 países de origem, com abas Carros exclusivos e Motos exclusivas (totais, resumos, gráficos, rankings, CSV, cartão PNG, Copiar resumo e Marca aleatória nunca misturam os dois; o Copiar resumo respeita ?com_modelo=1); na aba Carros, chips de subcategoria (Todos os carros, Superesportivos, Alto luxo, Esportivos icônicos, Elétricos exclusivos) e barra empilhada que alterna Por categoria e Por país de origem; na aba Motos, composição direto por país de origem; clique no segmento ou na legenda filtra via ?cat= ou ?pais=&lt;slug&gt;, filtro por País de origem (?pais=&lt;slug&gt;, refletido em resumo, CSV, cartão PNG, Comparar top 3 e Onde estão no Brasil?), busca por marca/modelo/origem (?q= via replaceState na aba ativa; contagem ao vivo Mostrando X de Y marcas, Limpar filtro; Baixar CSV, Copiar resumo e Cartão PNG sincronizados com a busca — slug no arquivo, filtro no título; botões desabilitados com 0 marcas; mantendo Carros e Motos separados), tabela de marcas ordenável pelos cabeçalhos (Marca, País, Veículos, % do segmento, Modelos, Raridade; Baixar CSV na ordem ativa), Só raridades (&lt; 10), Ignorar &quot;Sem modelo informado&quot; (?com_modelo=1, desligado por padrão para preservar o total oficial da SENATRAN; refletido em totais, rankings, CSV, cartão PNG e Comparar top 3; propaga nos links para #/marca e #/comparar/marcas), Marca aleatória (respeitando o tipo ativo), Sortear duelo (2 marcas distintas da aba ativa — carros ou motos — para #/comparar/marcas, preservando ?com_modelo=1; oculto com menos de 2 elegíveis), top 3 modelos clicáveis por marca, comparativos prontos por tipo em 1 clique, Comparar top 3, Baixar CSV, cartão PNG 1200×630, a seção Modelos mais comuns neste recorte (filtro instantâneo por modelo/marca, mantendo Carros e Motos separados; tabela ordenável pelos cabeçalhos Modelo, Marca e Veículos; ?ord_modelos= na aba ativa, Carros e Motos separados; top 10 das marcas filtradas, miniaturas alinhadas, Modelo aleatório e Sortear duelo (Carros vs. Motos separados; sempre exclui &quot;Sem modelo informado&quot;; duelo oculto com menos de 2 elegíveis), Comparar top 3 modelos, expansão para top 25 e Baixar CSV (modelos) na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas) e a seção sob demanda Onde estão no Brasil? (filtro instantâneo por cidade/UF na tabela de cidades; tabela de cidades ordenável pelos cabeçalhos Município, UF, Veículos, Por 100 mil hab. e % do recorte (chips Total / Por 100 mil hab. sincronizados; seletor Ordenar por no celular; ?ord_cidades= na aba ativa, Carros e Motos separados), com Cidade aleatória, Sortear duelo, Comparar top 3 cidades / Comparar top 2 cidades e Baixar CSV (cidades) na ordem ativa — slug da busca no arquivo; botão desabilitado com 0 linhas; estrela compacta (soIcone) em cada município da tabela de cidades, Carros e Motos separados; tabela de estados ordenável pelos cabeçalhos Estado, Veículos, Por 100 mil hab., % do recorte e População, com Estado aleatório, Sortear duelo, Comparar top 3 e Baixar CSV (estados) na ordem ativa, expansão para top 25 cidades / todos os estados; Por região com taxa por 100 mil hab., % do recorte e Comparar top 3; Anos de fabricação neste recorte com idade média vs frota do Brasil, ano mais comum, % até 5 / mais de 20 anos e faixas de 5 anos, reaproveitando os dados já carregados). " +
     "Nos comparadores de cidades, estados e regiões, as tabelas lado a lado Carros exclusivos e Motos exclusivas mostram totais, marcas distintas e até 12 marcas de cada grupo (some o grupo vazio); em #/comparar, as fichas têm estrela compacta de favoritar/desfavoritar (soIcone, aria-label contextual, oculta em @media print); em #/comparar, #/comparar/estados e #/comparar/regioes, botões Sortear comparação e Inverter ordem (preservando parâmetros de URL) e Copiar resumo, com destaque visual do líder por linha; em #/comparar, o Perfil da frota compara todas as 6 dimensões da SENATRAN (combustível, cor, potência, espécie, eixos e restrições), além de marcas, modelos e idade da frota, e tem Baixar CSV lado a lado; em #/comparar/estados e #/comparar/regioes, a seção Perfil da frota traz todas as 6 dimensões da SENATRAN (combustível, cor, potência, espécie, eixos e restrições) e a idade da frota, com Baixar CSV lado a lado; em #/comparar, atalho contextual Comparar os estados (com ≥ 2 UFs distintas); em #/comparar/estados, atalho Comparar as regiões (com ≥ 2 regiões distintas) e atalho Comparar as capitais (com ≥ 2 capitais resolvidas); em #/comparar/regioes, até 5 regiões simultâneas, atalho Todas as 5 regiões e atalho Comparar estados líderes (com ≥ 2 UFs líderes distintas); em #/comparar/marcas e #/comparar/modelos, selo clicável de categoria e país de origem (clicável para #/exclusivos?pais=&lt;slug&gt;, também nos cartões de #/exclusivos), exemplos prontos (Ferrari × Lamborghini × Porsche; Porsche 911 × Ferrari 458), botões Sortear duelo e Inverter ordem (2 marcas ou 2 modelos distintos do dataset, preferindo frota relevante; em marcas preserva ?com_modelo=1 e os demais parâmetros da URL; em modelos nunca sorteia &quot;Sem modelo informado&quot;), destaque do líder por linha, Copiar resumo e link para #/exclusivos; em #/comparar/modelos, atalho Comparar as marcas (preservando ?com_modelo=1); em #/comparar/marcas, atalho Comparar modelos líderes (sempre sem &quot;Sem modelo informado&quot;, preservando ?com_modelo=1) e Ignorar &quot;Sem modelo informado&quot; (?com_modelo=1, refletido em totais, CSV e cartão PNG). " +
     "Copiar resumo (texto curto + link direto) nas páginas de Brasil, região, estado, município, marca, modelo, exclusivos, nas 5 abas do Comparador, nas 3 páginas de ranking e em #/destaques, e também no cartão do município selecionado no mapa e no painel Favoritas do mapa; CSV (nas páginas filtráveis, slug da busca no nome do arquivo e botão desabilitado com 0 linhas), PNG do mapa e dos gráficos de evolução (2013–2026), cartão PNG 1200×630 em 2× (tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques e exclusivos, nos rankings (municípios, estados e marcas/modelos, com top 5 do recorte), nas 5 abas do Comparador e no painel Favoritas do mapa, Copiar imagem (mapa, gráficos e cartões, com fallback para download), o skip link Pular para o conteúdo (foca a subpágina ou a área do mapa sem alterar o hash SPA), o botão flutuante Voltar ao topo (páginas roladas fora do mapa, scrollY &gt; 400px; respeita prefers-reduced-motion; oculto na impressão) e o botão Imprimir / PDF (layout A4) cobrem as páginas de dados. " +
-    "Atalhos: <kbd>/</kbd> busca, <kbd>f</kbd> filtro da página (no mapa, busca dos presets rápidos), <kbd>Esc</kbd> limpa o filtro de tabela (ou tira o foco se já estiver vazio) e fecha ajuda/busca/painéis, <kbd>?</kbd> ajuda, <kbd>a</kbd> cidade aleatória no mapa, <kbd>t</kbd> tema, <kbd>l</kbd> copiar link, <kbd>r</kbd> copiar resumo, <kbd>c</kbd> baixar CSV, <kbd>p</kbd> baixar cartão PNG, <kbd>i</kbd> Inverter ordem, <kbd>s</kbd> Sortear duelo (nos 5 comparadores e em #/exclusivos) ou, no mapa, Aleatório dos presets rápidos, <kbd>m</kbd> Alternar Ignorar &quot;Sem modelo informado&quot; (cede a <kbd>g</kbd> <kbd>m</kbd> Mapa), <kbd>v</kbd> favoritar ou desfavoritar a cidade atual (#/municipio/&lt;ibge&gt; ou seleção do mapa) e <kbd>g</kbd> + tecla (mapa, Brasil, ranking de marcas e modelos, ranking de municípios, ranking de estados, comparador, destaques, exclusivos com <kbd>g</kbd> <kbd>x</kbd>, sobre).</p></section>";
+    "Atalhos: <kbd>/</kbd> busca, <kbd>Ctrl</kbd>+<kbd>K</kbd> (ou <kbd>⌘</kbd>+<kbd>K</kbd>) busca global, <kbd>f</kbd> filtro da página (no mapa, busca dos presets rápidos), <kbd>Esc</kbd> limpa o filtro de tabela (ou tira o foco se já estiver vazio) e fecha ajuda/busca/painéis, <kbd>?</kbd> ajuda, <kbd>a</kbd> cidade aleatória no mapa, <kbd>t</kbd> tema, <kbd>l</kbd> copiar link, <kbd>r</kbd> copiar resumo, <kbd>c</kbd> baixar CSV, <kbd>p</kbd> baixar cartão PNG, <kbd>i</kbd> Inverter ordem, <kbd>s</kbd> Sortear duelo (nos 5 comparadores e em #/exclusivos) ou, no mapa, Aleatório dos presets rápidos, <kbd>m</kbd> Alternar Ignorar &quot;Sem modelo informado&quot; (cede a <kbd>g</kbd> <kbd>m</kbd> Mapa), <kbd>v</kbd> favoritar ou desfavoritar a cidade atual (#/municipio/&lt;ibge&gt; ou seleção do mapa) e <kbd>g</kbd> + tecla (mapa, Brasil, ranking de marcas e modelos, ranking de municípios, ranking de estados, comparador, destaques, exclusivos com <kbd>g</kbd> <kbd>x</kbd>, pesquisa, sobre).</p></section>";
 
   const privacidade =
-    '<section class="secao sobre-secao"><h3>Privacidade</h3><ul class="sobre-lista">' +
+    '<section id="sobre-privacidade" class="secao sobre-secao"><h3>Privacidade</h3><ul class="sobre-lista">' +
     "<li><strong>Minha cidade:</strong> a geolocalização roda 100% no navegador. O site só usa as coordenadas para achar o município na malha já carregada (point-in-polygon) e não as envia a nenhum servidor nem a API externa.</li>" +
     "<li><strong>Recentes e Favoritas:</strong> as buscas recentes (<code>qc-busca-recentes</code>) e até 12 municípios favoritos (<code>qc-favoritos</code>) ficam 100% no <code>localStorage</code> do navegador, junto com o tema (<code>qc-tema</code>). Como a geolocalização de Minha cidade, nada disso sai do aparelho.</li>" +
     "<li><strong>Fotos de modelos:</strong> quando um modelo não está no catálogo local, a página consulta o Wikidata e o Wikimedia Commons direto do seu navegador. Não há backend nem rastreamento nessa busca; o resultado (ou a ausência de foto) fica só no seu aparelho por alguns dias.</li>" +
     "</ul></section>";
 
   const codigo =
-    '<section class="secao sobre-secao"><h3>Código aberto</h3><p>O código do site e todo o processamento dos dados são abertos, sob licença ' +
+    '<section id="sobre-codigo" class="secao sobre-secao"><h3>Código aberto</h3><p>O código do site e todo o processamento dos dados são abertos, sob licença ' +
     link(REPO + "/blob/main/LICENSE", "GPL-3.0") +
     ". Os scripts que baixam e preparam os arquivos da SENATRAN, do RENAVAM e do IBGE ficam na pasta <code>pipeline</code> do " +
     link(REPO, "repositório no GitHub") +
@@ -234,18 +360,24 @@ export function htmlSobre(
     ".</p></section>";
 
   return (
-    '<p><a href="' +
+    '<p class="sobre-topo"><a href="' +
     esc(linkMapa()) +
     '" data-voltar>← Voltar ao mapa</a> · ' +
     botaoCopiarLink() +
-    "</p>" +
-    '<header class="municipio-cabecalho"><h2 class="municipio-titulo">Sobre os dados e metodologia</h2>' +
-    '<p class="municipio-sub">De onde vêm os números do Quantos Carros e o que observar ao lê-los. Dados de ' +
+    " · " +
+    botaoImprimir() +
+    ' · <span class="sub-data">Dados de ' +
     esc(mes(meta.mes_referencia)) +
-    ".</p></header>" +
+    "</span></p>" +
+    '<header class="municipio-cabecalho mun-hero"><h2 class="municipio-titulo">Sobre os dados e metodologia</h2>' +
+    '<p class="municipio-sub mun-hero-meta">De onde vêm os números do Quantos Carros, como explorar o site e o que observar ao lê-los. Dados de ' +
+    esc(mes(meta.mes_referencia)) +
+    ".</p>" +
+    htmlNavSecoesSobre() +
+    "</header>" +
+    explorar +
     fontes +
     cuidados +
-    explorar +
     privacidade +
     codigo
   );
@@ -260,12 +392,12 @@ export async function renderizarSobre(
   const id = ++renderAtual;
   document.title = tituloPagina("Sobre os dados");
   const total = Object.keys(dados.municipios).length;
-  container.innerHTML = htmlSobre(
-    dados,
-    { historico: null, mm: null, dim: null },
-    total,
-  );
+  const pintar = (metas: MetasSobre) => {
+    container.innerHTML = htmlSobre(dados, metas, total);
+    ligarNavSecoesSobre(container);
+  };
+  pintar({ historico: null, mm: null, dim: null });
   const metas = await carregarMetasSobre();
   if (id !== renderAtual) return;
-  container.innerHTML = htmlSobre(dados, metas, total);
+  pintar(metas);
 }
