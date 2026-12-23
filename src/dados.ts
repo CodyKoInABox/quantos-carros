@@ -51,8 +51,9 @@ export function resetBuscarJsonParaTestes(): void {
 }
 
 /**
- * Busca um JSON em `data/`, deduplicando requisições em voo pelo caminho.
- * Em caso de erro a Promise sai do cache para permitir retry.
+ * Busca um JSON em `data/`, deduplicando só requisições em voo pelo caminho.
+ * Após resolver ou rejeitar, sai do mapa — o cache permanente/LRU fica a cargo
+ * dos loaders (`CacheLruAssincrono` em mm/dim, `carregarDados`, etc.).
  */
 export function buscarJson<T>(caminho: string): Promise<T> {
   let p = emVoo.get(caminho) as Promise<T> | undefined;
@@ -65,9 +66,16 @@ export function buscarJson<T>(caminho: string): Promise<T> {
       return (await resp.json()) as T;
     })();
     emVoo.set(caminho, p);
-    p.catch(() => {
-      if (emVoo.get(caminho) === p) emVoo.delete(caminho);
-    });
+    // then(ok, err) observa ambos os lados sem criar Promise órfã rejeitada
+    // (diferente de void p.finally(...), que rejeita de novo).
+    void p.then(
+      () => {
+        if (emVoo.get(caminho) === p) emVoo.delete(caminho);
+      },
+      () => {
+        if (emVoo.get(caminho) === p) emVoo.delete(caminho);
+      },
+    );
   }
   return p;
 }

@@ -186,7 +186,8 @@ describe("chunk inicial sem mm-geo.ts nem os rankings de municípios/estados", (
 describe("prefetch e skeleton ficam leves no chunk inicial", () => {
   it("prefetch.ts só carrega páginas por import() dinâmico", () => {
     const fonte = ler("./prefetch.ts");
-    expect(importsDeValor("./prefetch.ts")).toEqual([]);
+    // cache-dados é o único import estático de valor (Save-Data / LRU helpers).
+    expect(importsDeValor("./prefetch.ts")).toEqual(["./cache-dados"]);
     for (const mod of [
       "./pagina-brasil",
       "./pagina-ranking",
@@ -212,7 +213,7 @@ describe("rodada 5: overlay, cache de indicadores e aquecimento ocioso leves", (
     expect(importsCache).not.toContain("maplibre-gl");
     expect(importsCache).toContain("./escala");
     expect(importsCache).toContain("./selecao");
-    expect(importsDeValor("./prefetch.ts")).toEqual([]);
+    expect(importsDeValor("./prefetch.ts")).toEqual(["./cache-dados"]);
   });
 
   it("main.ts importa os módulos leves da rodada 5", () => {

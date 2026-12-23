@@ -1,7 +1,13 @@
 /**
  * Prefetch sob demanda de chunks de página e índices JSON leves.
  * Disparado por hover/foco/toque nos links do nav e no botão da busca global.
+ * Único import estático de valor: `cache-dados` (leve; Save-Data / 2G).
  */
+
+import { devePrefetch, lerConexao, type InfoConexao } from "./cache-dados";
+
+export type { InfoConexao };
+export { devePrefetch, lerConexao };
 
 export type ChavePrefetch =
   | "brasil"
@@ -11,12 +17,6 @@ export type ChavePrefetch =
   | "pesquisa"
   | "sobre"
   | "busca-global";
-
-/** Subconjunto da Network Information API usado nas regras de economia. */
-export interface InfoConexao {
-  saveData?: boolean;
-  effectiveType?: string;
-}
 
 export type PrefetchLoader = () => Promise<unknown>;
 
@@ -38,27 +38,6 @@ export function resetPrefetchParaTestes(): void {
 /** Expõe as chaves já pré-carregadas (só para testes). */
 export function chavesPrefetchedParaTestes(): ReadonlySet<ChavePrefetch> {
   return prefetched;
-}
-
-/**
- * Bloqueia prefetch em economia de dados ou rede 2G.
- * Sem info de conexão, permite (comportamento otimista).
- */
-export function devePrefetch(conexao: InfoConexao | null | undefined): boolean {
-  if (!conexao) return true;
-  if (conexao.saveData === true) return false;
-  const tipo = conexao.effectiveType;
-  return tipo !== "2g" && tipo !== "slow-2g";
-}
-
-/** Lê navigator.connection quando existir. */
-export function lerConexao(
-  nav: { connection?: InfoConexao | null } | null | undefined = (() => {
-    if (typeof navigator === "undefined") return undefined;
-    return navigator as { connection?: InfoConexao | null };
-  })(),
-): InfoConexao | null {
-  return nav?.connection ?? null;
 }
 
 /**

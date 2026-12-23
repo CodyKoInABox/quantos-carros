@@ -1,8 +1,9 @@
 /**
- * Loaders JSON de `public/data/dim/` com deduplicação de requisições em voo.
+ * Loaders JSON de `public/data/dim/` com cache LRU + deduplicação em voo.
  * Tipos mínimos para o mapa e o prefetch; a lógica de perfil/CSV fica em `dim.ts`.
  */
 
+import { CAPACIDADE_CACHE_DIM, CacheLruAssincrono } from "./cache-dados";
 import { buscarJson } from "./dados";
 
 export interface CategoriaDim {
@@ -49,21 +50,20 @@ export interface UfDim {
   municipios: Record<string, Totais>;
 }
 
-const cache = new Map<string, Promise<unknown>>();
+const cache = new CacheLruAssincrono<unknown>(CAPACIDADE_CACHE_DIM);
 
-/** Limpa o cache em voo (só para testes). */
+/** Limpa o cache LRU/em voo (só para testes). */
 export function resetCacheDadosDimParaTestes(): void {
-  cache.clear();
+  cache.limpar();
+}
+
+/** Tamanho do cache resolvido (só para testes). */
+export function tamanhoCacheDadosDimParaTestes(): number {
+  return cache.tamanho;
 }
 
 function carregar<T>(caminho: string): Promise<T> {
-  let p = cache.get(caminho) as Promise<T> | undefined;
-  if (!p) {
-    p = buscarJson<T>(caminho);
-    cache.set(caminho, p);
-    p.catch(() => cache.delete(caminho));
-  }
-  return p;
+  return cache.obter(caminho, () => buscarJson<T>(caminho)) as Promise<T>;
 }
 
 export const carregarMetaDim = () => carregar<MetaDim>("dim/meta.json");
