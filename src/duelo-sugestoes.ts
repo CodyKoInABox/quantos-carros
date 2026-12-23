@@ -152,9 +152,10 @@ export function mapaModelosDuelo(
 ): Map<string, { nome: string; total: number }> {
   const out = new Map<string, { nome: string; total: number }>();
   for (const mo of indice.modelos) {
-    if (mo.grupo === "sem_informacao" || eModeloSemInformacao(mo)) continue;
+    // Só veículos (carros/motos): exclui reboques, máquinas e genéricos.
+    if (mo.grupo !== "veiculo" || eModeloSemInformacao(mo)) continue;
     const marca = indice.marcas[mo.marca];
-    if (!marca || marca.grupo === "sem_informacao") continue;
+    if (!marca || marca.grupo !== "veiculo") continue;
     const chave = marca.slug + "/" + mo.slug;
     if (chaveEhSemModeloInformado(chave)) continue;
     out.set(chave, {

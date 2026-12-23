@@ -158,9 +158,13 @@ describe("resolverDuelosPopulares", () => {
     expect(resolverDuelosPopulares(() => false)).toEqual([]);
   });
 
-  it("listarElegiveisDuelo nunca inclui Sem modelo informado", () => {
+  it("listarElegiveisDuelo nunca inclui Sem modelo informado nem reboques", () => {
     const idx = indiceFake(
-      [marca(0, "vw", 10), marca(1, "x", 1, "sem_informacao")],
+      [
+        marca(0, "vw", 10),
+        marca(1, "x", 1, "sem_informacao"),
+        marca(2, "randon", 50, "reboque"),
+      ],
       [
         modelo(0, 0, "gol", 5),
         modelo(
@@ -172,6 +176,7 @@ describe("resolverDuelosPopulares", () => {
           NOME_SEM_MODELO_INFORMADO,
         ),
         modelo(2, 1, "lixo", 1),
+        modelo(3, 2, "sr", 40, "reboque"),
       ],
     );
     const lista = listarElegiveisDuelo(idx);
