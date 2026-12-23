@@ -530,6 +530,7 @@ function montarDomCartao() {
   const palcoClasses = fazerClassList();
   const palco = { classList: palcoClasses };
 
+  const focoAnterior = { focus: vi.fn() };
   const keyFns = new Set<(ev: KeyboardEvent) => void>();
   const win = {
     innerHeight: 800,
@@ -542,6 +543,7 @@ function montarDomCartao() {
   };
 
   const doc = {
+    activeElement: focoAnterior,
     createElement(tag: string) {
       return elStub(tag);
     },
@@ -568,6 +570,7 @@ function montarDomCartao() {
     alca,
     destacar,
     aoFechar,
+    focoAnterior,
     ctrl,
     attrs: raiz._attrs,
     dispararFechar() {
@@ -690,6 +693,29 @@ describe("bottom-sheet-ui.css", () => {
     );
     expect(fonte).toContain('import "./bottom-sheet-ui.css"');
     expect(fonte).toContain('import "./mapa-card-moderno.css"');
+    expect(fonte).toContain('import "./mapa-mobile-moderno.css"');
+  });
+});
+
+describe("mapa-mobile-moderno.css (cartão)", () => {
+  const cssModerno = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), "mapa-mobile-moderno.css"),
+    "utf8",
+  );
+
+  it("garante fechar ≥44px, tabular-nums, safe-area e print no sheet", () => {
+    expect(cssModerno).toContain(".info.info--sheet");
+    expect(cssModerno).toContain(".info-fechar");
+    expect(cssModerno).toMatch(
+      /\.info-fechar\s*\{[\s\S]*?min-width:\s*44px[\s\S]*?min-height:\s*44px/s,
+    );
+    expect(cssModerno).toContain("font-variant-numeric: tabular-nums");
+    expect(cssModerno).toContain("--altura-nav-mobile");
+    expect(cssModerno).toContain("env(safe-area-inset-bottom");
+    expect(cssModerno).toContain(":focus-visible");
+    expect(cssModerno).toContain("@media (max-width: 360px)");
+    expect(cssModerno).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(cssModerno).toMatch(/@media print[\s\S]*\.info\.info--sheet/);
   });
 });
 
@@ -788,9 +814,17 @@ describe("ligarCartaoMapaMobile", () => {
     expect(ctrl.aberto()).toBe(false);
   });
 
-  it("fecha pelo ×, limpa destaque e remove classe da legenda", () => {
-    const { raiz, palco, destacar, aoFechar, ctrl, dispararFechar, corpo } =
-      montarDomCartao();
+  it("fecha pelo ×, limpa destaque, restaura foco e remove classe da legenda", () => {
+    const {
+      raiz,
+      palco,
+      destacar,
+      aoFechar,
+      ctrl,
+      dispararFechar,
+      corpo,
+      focoAnterior,
+    } = montarDomCartao();
     ctrl.mostrar(dadosBase());
     expect(corpo.innerHTML).toContain("info-fechar");
     dispararFechar();
@@ -802,14 +836,16 @@ describe("ligarCartaoMapaMobile", () => {
     expect(palco.classList.contains(CLASSE_CARTAO_MAPA_ABERTO)).toBe(false);
     expect(destacar).toHaveBeenLastCalledWith(null);
     expect(aoFechar).toHaveBeenCalled();
+    expect(focoAnterior.focus).toHaveBeenCalled();
   });
 
-  it("fecha com Escape", () => {
-    const { ctrl, destacar, dispararEscape } = montarDomCartao();
+  it("fecha com Escape e devolve o foco ao elemento anterior", () => {
+    const { ctrl, destacar, dispararEscape, focoAnterior } = montarDomCartao();
     ctrl.mostrar(dadosBase());
     dispararEscape();
     expect(ctrl.aberto()).toBe(false);
     expect(destacar).toHaveBeenLastCalledWith(null);
+    expect(focoAnterior.focus).toHaveBeenCalled();
   });
 
   it("fechar é idempotente e destruir remove listeners de Escape", () => {

@@ -4,6 +4,8 @@
  * Mobile: bottom sheet. Desktop: popover modal translúcido.
  */
 
+import "./mapa-mobile-moderno.css";
+
 import type { Foco } from "./foco-mapa";
 import type { Periodo } from "./periodo-mapa";
 import { PERIODO_ATUAL, mesmoPeriodo } from "./periodo-mapa";
@@ -33,6 +35,9 @@ export const TITULO_FILTROS_MAPA = "Filtros do mapa";
 
 /** Rótulo do botão. */
 export const ROTULO_FILTROS_MAPA = "Filtros";
+
+/** Atributo no botão Abrir quando há filtros não-padrão (indicador CSS). */
+export const ATTR_FILTROS_ATIVOS = "data-filtros-ativos";
 
 /** Estado mínimo para contar / resumir filtros ativos no mapa. */
 export interface EstadoFiltrosMapa {
@@ -270,10 +275,12 @@ export function ligarFiltrosMapaMobile(
       "aria-label",
       n > 0 ? `${ROTULO_FILTROS_MAPA}, ${n} ativos` : ROTULO_FILTROS_MAPA,
     );
+    botaoAbrir.setAttribute(ATTR_FILTROS_ATIVOS, n > 0 ? "true" : "false");
   };
 
   botaoAbrir.setAttribute("aria-controls", ID_FILTROS_MAPA_PAINEL);
   botaoAbrir.setAttribute("aria-expanded", "false");
+  botaoAbrir.setAttribute(ATTR_FILTROS_ATIVOS, "false");
   botaoAbrir.addEventListener("click", () => {
     if (aberta()) fechar();
     else abrir();
@@ -289,6 +296,14 @@ export function ligarFiltrosMapaMobile(
     } catch {
       /* ignore */
     }
+  });
+
+  // Escape: <dialog> modal já fecha nativamente; reforço para stubs/testes
+  // sem cancel nativo (não preventDefault — não bloqueia o dismiss do UA).
+  dialog.addEventListener("keydown", (e) => {
+    const ev = e as KeyboardEvent;
+    if (ev.key !== "Escape" || !dialog.open) return;
+    fechar();
   });
 
   // Light-dismiss onde closedby ainda não existe (Safari etc.).
