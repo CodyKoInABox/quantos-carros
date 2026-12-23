@@ -1,0 +1,235 @@
+import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  comClasseMaisAcoesMm,
+  htmlAcoesHeroMmDetalhe,
+  htmlHeroMmDetalhe,
+  htmlKpisMmDetalhe,
+  htmlMaisAcoesMm,
+  htmlVoltarMmDetalhe,
+  ID_MAIS_ACOES_MM,
+  itemMaisAcoesMm,
+  ligarMaisAcoesMm,
+  painelMmDetalhe,
+  secaoAbertaMmDetalhe,
+} from "./mm-detalhe-ui";
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+const fonte = (arquivo: string) =>
+  readFileSync(join(raiz, "src", arquivo), "utf8");
+
+describe("mm-detalhe-ui builders", () => {
+  it("monta menu Mais ações com popover e aria", () => {
+    const html = htmlMaisAcoesMm([
+      '<button type="button" class="copiar-link">Copiar resumo</button>',
+    ]);
+    expect(html).toContain("Mais ações");
+    expect(html).toContain(`id="${ID_MAIS_ACOES_MM}"`);
+    expect(html).toContain('popover="auto"');
+    expect(html).toContain('aria-haspopup="true"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain("data-mm-mais-acoes-btn");
+    expect(itemMaisAcoesMm("")).toBe("");
+  });
+
+  it("KPIs usam dl e detalhe opcional", () => {
+    const html = htmlKpisMmDetalhe([
+      { rotulo: "Frota no Brasil", valor: "1.000" },
+      { rotulo: "UF líder", valor: "SP", detalhe: "São Paulo · 30%" },
+    ]);
+    expect(html).toContain('aria-label="Indicadores"');
+    expect(html).toContain("mm-detalhe-kpis");
+    expect(html).toContain("Frota no Brasil");
+    expect(html).toContain("mm-kpi-detalhe");
+    expect(htmlKpisMmDetalhe([])).toBe("");
+  });
+
+  it("hero combina mídia, título compatível e ações", () => {
+    const g = globalThis as unknown as {
+      window?: { location: { pathname: string; search: string } };
+    };
+    const prev = g.window;
+    g.window = { location: { pathname: "/quantos-carros/", search: "" } };
+    try {
+      const html = htmlHeroMmDetalhe({
+        tituloHtml: "Fiat",
+        subtituloHtml: "Marca · dados de teste",
+        mediaHtml: '<div class="foto-modelo-espaco" hidden></div>',
+        acoesHtml: htmlAcoesHeroMmDetalhe({
+          principais: [
+            '<button type="button" class="mun-acao">Favoritar</button>',
+          ],
+          secundarias: ['<button type="button">Imprimir</button>'],
+        }),
+      });
+      expect(html).toContain("mm-detalhe-hero");
+      expect(html).toContain("municipio-titulo");
+      expect(html).toContain("municipio-sub");
+      expect(html).toContain("foto-modelo-espaco");
+      expect(html).toContain("Mais ações");
+      expect(htmlVoltarMmDetalhe()).toContain("data-voltar");
+    } finally {
+      if (prev === undefined) delete g.window;
+      else g.window = prev;
+    }
+  });
+
+  it("painéis details e seção aberta", () => {
+    const painel = painelMmDetalhe(
+      "mm-geo",
+      "Distribuição por região e estado",
+      "Tabelas",
+      '<section class="secao"><h3>Por estado</h3><p>ok</p></section>',
+    );
+    expect(painel).toContain("<details");
+    expect(painel).toContain('id="mm-geo"');
+    expect(painel).toContain("mm-painel-resumo");
+    expect(painel).not.toContain(" open");
+    expect(painelMmDetalhe("x", "T", "", "<p>y</p>", true)).toContain(" open");
+    expect(painelMmDetalhe("x", "T", "", "  ")).toBe("");
+    expect(secaoAbertaMmDetalhe("mm-aberta", "<section>a</section>")).toContain(
+      "mm-secao-aberta",
+    );
+  });
+
+  it("comClasseMaisAcoesMm marca controles reutilizados", () => {
+    expect(comClasseMaisAcoesMm('class="copiar-link"')).toContain(
+      "mm-mais-acoes-ctrl",
+    );
+    expect(comClasseMaisAcoesMm('class="copiar-link btn"')).toContain(
+      "mm-mais-acoes-ctrl",
+    );
+  });
+});
+
+describe("ligarMaisAcoesMm fallback", () => {
+  it("alterna, fecha com Escape e clique fora sem Popover API", () => {
+    const btnListeners = new Map<string, EventListener[]>();
+    const docListeners = new Map<string, EventListener[]>();
+
+    const menu = {
+      hidden: true as boolean,
+      style: {} as Record<string, string>,
+      offsetWidth: 200,
+      offsetHeight: 100,
+      contains: () => false,
+      showPopover: undefined as undefined,
+      addEventListener: vi.fn(),
+      removeAttribute: vi.fn(),
+      matches: () => false,
+    };
+
+    const btn = {
+      dataset: {} as Record<string, string>,
+      attrs: { "aria-expanded": "false" } as Record<string, string>,
+      setAttribute(n: string, v: string) {
+        this.attrs[n] = v;
+      },
+      getAttribute(n: string) {
+        return this.attrs[n] ?? null;
+      },
+      removeAttribute: vi.fn(),
+      getBoundingClientRect: () => ({
+        bottom: 40,
+        left: 10,
+        top: 10,
+        right: 80,
+        width: 70,
+        height: 30,
+      }),
+      contains: () => false,
+      focus: vi.fn(),
+      addEventListener(tipo: string, fn: EventListener) {
+        const arr = btnListeners.get(tipo) ?? [];
+        arr.push(fn);
+        btnListeners.set(tipo, arr);
+      },
+    };
+
+    const container = {
+      querySelector(sel: string) {
+        if (sel === "[data-mm-mais-acoes-btn]") return btn;
+        if (sel === "[data-mm-mais-acoes]") return menu;
+        return null;
+      },
+    };
+
+    const g = globalThis as unknown as {
+      document: Document;
+      window?: { innerHeight: number; innerWidth: number };
+      CSS?: { supports: (...args: string[]) => boolean };
+    };
+    const prevDoc = g.document;
+    const prevWin = g.window;
+    const prevCss = g.CSS;
+    g.document = {
+      addEventListener(tipo: string, fn: EventListener) {
+        const arr = docListeners.get(tipo) ?? [];
+        arr.push(fn);
+        docListeners.set(tipo, arr);
+      },
+    } as unknown as Document;
+    g.window = { innerHeight: 800, innerWidth: 1200 };
+    g.CSS = { supports: () => false };
+
+    try {
+      ligarMaisAcoesMm(container as unknown as HTMLElement);
+      expect(btn.dataset.mmMaisLigado).toBe("1");
+      expect(menu.hidden).toBe(true);
+
+      const clickBtn = btnListeners.get("click")![0]!;
+      clickBtn({
+        preventDefault() {},
+        stopPropagation() {},
+      } as unknown as Event);
+      expect(menu.hidden).toBe(false);
+      expect(btn.attrs["aria-expanded"]).toBe("true");
+
+      for (const fn of docListeners.get("keydown") ?? []) {
+        fn({ key: "Escape", preventDefault() {} } as KeyboardEvent);
+      }
+      expect(menu.hidden).toBe(true);
+
+      clickBtn({
+        preventDefault() {},
+        stopPropagation() {},
+      } as unknown as Event);
+      for (const fn of docListeners.get("pointerdown") ?? []) {
+        fn({ target: {} } as PointerEvent);
+      }
+      expect(menu.hidden).toBe(true);
+    } finally {
+      g.document = prevDoc;
+      if (prevWin === undefined) delete g.window;
+      else g.window = prevWin;
+      if (prevCss === undefined) delete g.CSS;
+      else g.CSS = prevCss;
+    }
+  });
+});
+
+describe("integração pagina-mm + css isolado", () => {
+  it("pagina-mm importa mm-detalhe-ui e usa painéis / Mais ações", () => {
+    const pagina = fonte("pagina-mm.ts");
+    expect(pagina).toContain('from "./mm-detalhe-ui"');
+    expect(pagina).toContain("htmlHeroMmDetalhe");
+    expect(pagina).toContain("htmlKpisMmDetalhe");
+    expect(pagina).toContain("htmlAcoesHeroMmDetalhe");
+    expect(pagina).toContain("painelMmDetalhe");
+    expect(pagina).toContain("ligarMaisAcoesMm");
+    expect(pagina).toContain("ligarPaineisImpressaoMm");
+    expect(pagina).toContain("Mais ações");
+  });
+
+  it("css dedicado existe e cobre print / mobile", () => {
+    const css = fonte("mm-detalhe-ui.css");
+    expect(css).toContain(".mm-detalhe-kpis");
+    expect(css).toContain("tabular-nums");
+    expect(css).toContain("@media print");
+    expect(css).toContain(".mm-mais-acoes");
+    expect(css).toContain("overflow-x: clip");
+    expect(fonte("mm-detalhe-ui.ts")).toContain('import "./mm-detalhe-ui.css"');
+  });
+});

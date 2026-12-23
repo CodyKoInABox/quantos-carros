@@ -1,0 +1,490 @@
+/**
+ * Estilos isolados das fichas `#/marca/:slug` e `#/modelo/:slug`.
+ * Prefixo `.mm-detalhe` / `.mm-painel` / `.mm-mais-acoes` para evitar
+ * conflito com `style.css` das demais rotas.
+ */
+
+.mm-detalhe {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.mm-detalhe-voltar {
+  margin: 0 0 0.75rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.92rem;
+}
+
+.mm-detalhe-voltar a {
+  color: var(--cor-link);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.mm-detalhe-voltar a:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+.mm-detalhe-sep {
+  margin: 0 0.15rem;
+  color: var(--cor-borda-forte);
+}
+
+/* ---- Hero ---- */
+
+.mm-detalhe-hero {
+  margin: 0 0 1.1rem;
+  padding: 0 0 1rem;
+  border-bottom: 1px solid var(--cor-linha);
+}
+
+.mm-detalhe-hero-corpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.85rem 1.15rem;
+  margin-bottom: 0.85rem;
+  min-width: 0;
+}
+
+.mm-detalhe-media {
+  flex: 0 0 auto;
+  width: min(7.5rem, 28vw);
+  max-width: 120px;
+  min-width: 0;
+}
+
+.mm-detalhe-media .foto-modelo,
+.mm-detalhe-media .foto-modelo-espaco {
+  margin: 0;
+  width: 100%;
+}
+
+.mm-detalhe-media .foto-modelo img,
+.mm-detalhe-media img[data-foto-img] {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 5.5rem;
+  object-fit: contain;
+  border-radius: var(--raio-md);
+  background: color-mix(in oklab, var(--cor-superficie) 80%, transparent);
+  border: 1px solid var(--cor-linha);
+}
+
+.mm-detalhe-media .foto-modelo figcaption {
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--cor-texto-suave);
+}
+
+.mm-detalhe-hero-texto {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.mm-detalhe-titulo {
+  margin: 0 0 0.25rem;
+  font-size: clamp(1.45rem, 2.4vw + 0.7rem, 1.85rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--cor-texto);
+}
+
+.mm-detalhe-sub {
+  margin: 0 0 0.45rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.mm-detalhe-hero .mm-hero-badges,
+.mm-detalhe-hero .exc-selo-mm {
+  margin: 0.35rem 0 0;
+}
+
+.mm-detalhe-acoes {
+  margin: 0;
+}
+
+.mm-detalhe-acoes .mun-acao,
+.mm-detalhe-acoes .btn-favorito.mun-acao {
+  min-height: 44px;
+}
+
+/* ---- Mais ações ---- */
+
+.mm-mais-acoes {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.mm-mais-acoes-btn {
+  anchor-name: --mm-mais;
+}
+
+.mm-mais-acoes-menu {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.4rem;
+  min-width: 14.5rem;
+  max-width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(70vh, 28rem);
+  overflow: auto;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 10px 28px color-mix(in oklab, #000 16%, transparent);
+}
+
+@supports (anchor-name: --mm-mais) {
+  .mm-mais-acoes-menu[popover] {
+    position-anchor: --mm-mais;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    inset: auto;
+  }
+}
+
+.mm-mais-acoes-menu:not([popover]),
+.mm-mais-acoes-menu[hidden] {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 30;
+}
+
+.mm-mais-acoes-menu[hidden] {
+  display: none !important;
+}
+
+.mm-mais-acoes-item {
+  display: block;
+}
+
+.mm-mais-acoes-item + .mm-mais-acoes-item {
+  margin-top: 0.15rem;
+}
+
+.mm-mais-acoes-item .mm-mais-acoes-ctrl,
+.mm-mais-acoes-item a,
+.mm-mais-acoes-item button,
+.mm-mais-acoes-item .copiar-link,
+.mm-mais-acoes-item .copiar-link-area {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border: 0;
+  border-radius: var(--raio-sm);
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 550;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mm-mais-acoes-item .copiar-link-area {
+  padding: 0;
+}
+
+.mm-mais-acoes-item .copiar-link-area .copiar-link {
+  width: 100%;
+}
+
+.mm-mais-acoes-item a:hover,
+.mm-mais-acoes-item button:hover,
+.mm-mais-acoes-item .mm-mais-acoes-ctrl:hover,
+.mm-mais-acoes-item .copiar-link:hover {
+  background: var(--cor-realce);
+  color: var(--cor-link-hover);
+}
+
+.mm-mais-acoes-item a:focus-visible,
+.mm-mais-acoes-item button:focus-visible,
+.mm-mais-acoes-item .mm-mais-acoes-ctrl:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 1px;
+}
+
+.mm-mais-acoes-btn[aria-expanded="true"] {
+  border-color: var(--cor-acento);
+  color: var(--cor-acento);
+}
+
+/* ---- KPIs ---- */
+
+.mm-detalhe-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem 0.85rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+}
+
+.mm-kpi {
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-md);
+  background: color-mix(in oklab, var(--cor-superficie) 55%, transparent);
+  min-width: 0;
+}
+
+.mm-kpi dt {
+  margin: 0 0 0.3rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.mm-kpi dd {
+  margin: 0;
+}
+
+.mm-kpi-valor {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+.mm-kpi-valor a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mm-kpi-valor a:hover {
+  color: var(--cor-link);
+  text-decoration: underline;
+}
+
+.mm-kpi-detalhe {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+/* ---- Seção aberta / painéis ---- */
+
+.mm-secao-aberta {
+  margin: 0 0 1.35rem;
+}
+
+.mm-secao-aberta > .secao {
+  margin: 0;
+}
+
+.mm-painel {
+  margin: 0.75rem 0 1rem;
+  border: 1px solid var(--cor-linha);
+  border-radius: var(--raio-md);
+  background: color-mix(in oklab, var(--cor-superficie) 40%, transparent);
+  overflow: clip;
+}
+
+.mm-painel-sumario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  cursor: pointer;
+  list-style: none;
+  padding: 0.85rem 1rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.mm-painel-sumario::-webkit-details-marker {
+  display: none;
+}
+
+.mm-painel-sumario::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.15rem;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.mm-painel[open] > .mm-painel-sumario::before {
+  transform: rotate(45deg);
+}
+
+.mm-painel-sumario:hover {
+  background: color-mix(in oklab, var(--cor-realce) 70%, transparent);
+}
+
+.mm-painel-sumario:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: -2px;
+}
+
+.mm-painel-titulo {
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.mm-painel-resumo {
+  color: var(--cor-texto-suave);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.mm-painel-corpo {
+  padding: 0 1rem 1rem;
+  min-width: 0;
+}
+
+/* Evita título duplicado (já está no summary). */
+.mm-painel-corpo > .secao {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.mm-painel-corpo > .secao > h3:first-of-type {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.mm-painel-corpo > .secao + .secao {
+  margin-top: 1.1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--cor-linha);
+}
+
+.mm-painel-corpo > .secao + .secao > h3:first-of-type {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0 0 0.55rem;
+  padding: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  font-size: 1rem;
+}
+
+/* ---- Mobile ---- */
+
+@media (max-width: 720px) {
+  .mm-detalhe-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mm-detalhe-acoes {
+    width: 100%;
+  }
+
+  .mm-detalhe-acoes > .mun-acao,
+  .mm-detalhe-acoes > .btn-favorito,
+  .mm-detalhe-acoes > .mm-mais-acoes {
+    flex: 1 1 auto;
+  }
+
+  .mm-mais-acoes .mm-mais-acoes-btn {
+    width: 100%;
+  }
+
+  .mm-painel-sumario {
+    padding: 0.75rem 0.85rem;
+  }
+
+  .mm-painel-corpo {
+    padding: 0 0.85rem 0.85rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .mm-detalhe-kpis {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .mm-kpi {
+    padding: 0.55rem 0.6rem;
+  }
+
+  .mm-kpi-valor {
+    font-size: 1.05rem;
+  }
+}
+
+/* ---- Print ---- */
+
+@media print {
+  .mm-detalhe-voltar,
+  .mm-detalhe-acoes,
+  .mm-mais-acoes,
+  .mm-mais-acoes-menu {
+    display: none !important;
+  }
+
+  .mm-painel {
+    border: 0;
+    background: transparent;
+    break-inside: avoid;
+  }
+
+  .mm-painel-sumario {
+    display: none;
+  }
+
+  .mm-painel-corpo {
+    padding: 0;
+  }
+
+  .mm-painel-corpo > .secao > h3:first-of-type {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+
+  .mm-detalhe-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
