@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   CLASSE_ANUNCIO_ROTA,
   ID_ANUNCIO_ROTA,
+  PREFIXO_ANUNCIO_ROTA,
   anunciarTituloRota,
   garantirRegiaoAnuncioRota,
   reiniciarAnuncioRota,
+  textoAnuncioTrocaRota,
   ultimoTituloRotaAnunciado,
 } from "./acessibilidade-rota";
 import {
@@ -70,12 +72,24 @@ describe("garantirRegiaoAnuncioRota", () => {
     expect(doc._filhos).toHaveLength(1);
   });
 
-  it("reutiliza a região existente", () => {
+  it("reutiliza a região existente sem duplicar no DOM", () => {
     const doc = docFalso();
     const a = garantirRegiaoAnuncioRota(doc);
     const b = garantirRegiaoAnuncioRota(doc);
     expect(a).toBe(b);
     expect(doc._filhos).toHaveLength(1);
+    expect(doc._filhos.filter((el) => el.id === ID_ANUNCIO_ROTA)).toHaveLength(
+      1,
+    );
+  });
+});
+
+describe("textoAnuncioTrocaRota", () => {
+  it("produz anúncio conciso em pt-BR", () => {
+    expect(textoAnuncioTrocaRota("Pesquisa avançada – Quantos Carros")).toBe(
+      `${PREFIXO_ANUNCIO_ROTA} Pesquisa avançada`,
+    );
+    expect(textoAnuncioTrocaRota("")).toBe("");
   });
 });
 
@@ -86,9 +100,11 @@ describe("anunciarTituloRota", () => {
       true,
     );
     const regiao = doc.getElementById(ID_ANUNCIO_ROTA)!;
-    expect(regiao.textContent).toBe("Pesquisa avançada – Quantos Carros");
+    expect(regiao.textContent).toBe(
+      `${PREFIXO_ANUNCIO_ROTA} Pesquisa avançada`,
+    );
     expect(ultimoTituloRotaAnunciado()).toBe(
-      "Pesquisa avançada – Quantos Carros",
+      `${PREFIXO_ANUNCIO_ROTA} Pesquisa avançada`,
     );
   });
 
@@ -100,7 +116,7 @@ describe("anunciarTituloRota", () => {
       false,
     );
     expect(doc.getElementById(ID_ANUNCIO_ROTA)!.textContent).toBe(
-      "Favoritos – Quantos Carros",
+      `${PREFIXO_ANUNCIO_ROTA} Favoritos`,
     );
   });
 
@@ -111,7 +127,7 @@ describe("anunciarTituloRota", () => {
       true,
     );
     expect(doc.getElementById(ID_ANUNCIO_ROTA)!.textContent).toBe(
-      "Município 3550308 – Quantos Carros",
+      `${PREFIXO_ANUNCIO_ROTA} Município 3550308`,
     );
   });
 
@@ -135,7 +151,7 @@ describe("skip-link e :focus-visible no HTML/CSS", () => {
     expect(html).toMatch(/<main\s+id="conteudo-principal"\s+tabindex="-1">/);
   });
 
-  it("style.css define anéis :focus-visible e skip-link só no teclado", () => {
+  it("style.css define tokens de anel e skip-link só no teclado", () => {
     const css = readFileSync(join(raiz, "src/style.css"), "utf8");
     expect(css).toMatch(/--cor-anel-foco:\s*#d9480f;/);
     expect(css).toMatch(
@@ -150,6 +166,18 @@ describe("skip-link e :focus-visible no HTML/CSS", () => {
     // Clique com mouse não deve revelar o skip-link via :focus sozinho.
     expect(css).not.toMatch(/\.pular-conteudo:focus\s*,/);
     expect(css).not.toMatch(/\.pular-conteudo:focus\s*\{/);
+  });
+
+  it("a11y-navegacao-moderno.css reforça skip-link, escuro, print e motion", () => {
+    const css = readFileSync(
+      join(raiz, "src/a11y-navegacao-moderno.css"),
+      "utf8",
+    );
+    expect(css).toMatch(/\.pular-conteudo\s*\{[^}]*z-index:\s*1100/s);
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toMatch(/@media print\s*\{[^}]*\.pular-conteudo/s);
   });
 });
 
@@ -190,6 +218,9 @@ describe("reiniciarAnuncioRota", () => {
     expect(ultimoTituloRotaAnunciado()).toBe("");
     expect(anunciarTituloRota("Sobre os dados – Quantos Carros", doc)).toBe(
       true,
+    );
+    expect(doc.getElementById(ID_ANUNCIO_ROTA)!.textContent).toBe(
+      `${PREFIXO_ANUNCIO_ROTA} Sobre os dados`,
     );
   });
 });
