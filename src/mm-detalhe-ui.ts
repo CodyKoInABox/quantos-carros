@@ -1,0 +1,288 @@
+/**
+ * Chrome das páginas `#/marca/:slug` e `#/modelo/:slug`:
+ * hero enxuto, KPIs, menu "Mais ações" e painéis com divulgação progressiva.
+ * Estilos isolados em `mm-detalhe-ui.css`.
+ */
+
+import "./mm-detalhe-ui.css";
+
+import { esc } from "./html";
+import { linkMapa } from "./link-mapa";
+
+/** Id estável do popover "Mais ações" nas fichas de marca/modelo. */
+export const ID_MAIS_ACOES_MM = "mm-mais-acoes-menu";
+
+/** Empacota um atalho como item do menu Mais ações. */
+export function itemMaisAcoesMm(html: string): string {
+  const t = html.trim();
+  return t ? `<div class="mm-mais-acoes-item">${t}</div>` : "";
+}
+
+/** Classe extra nos controles reutilizados dentro do menu Mais ações. */
+export function comClasseMaisAcoesMm(html: string): string {
+  return html
+    .replace(/class="copiar-link"/g, 'class="copiar-link mm-mais-acoes-ctrl"')
+    .replace(/class="copiar-link /g, 'class="copiar-link mm-mais-acoes-ctrl ');
+}
+
+/**
+ * Menu overflow. Popover API (Esc + clique fora nativos);
+ * ver {@link ligarMaisAcoesMm} para fallback e aria.
+ */
+export function htmlMaisAcoesMm(itens: readonly string[]): string {
+  const corpo = itens.map(itemMaisAcoesMm).filter(Boolean).join("");
+  if (!corpo) return "";
+  return (
+    `<div class="mm-mais-acoes">` +
+    `<button type="button" class="mun-acao mm-mais-acoes-btn" ` +
+    `popovertarget="${ID_MAIS_ACOES_MM}" aria-expanded="false" ` +
+    `aria-haspopup="true" aria-controls="${ID_MAIS_ACOES_MM}" ` +
+    `data-mm-mais-acoes-btn>Mais ações</button>` +
+    `<div id="${ID_MAIS_ACOES_MM}" popover="auto" class="mm-mais-acoes-menu" ` +
+    `data-mm-mais-acoes role="group" aria-label="Mais ações">` +
+    corpo +
+    `</div></div>`
+  );
+}
+
+/**
+ * Liga o menu Mais ações: `aria-expanded`, posicionamento sem anchor, e
+ * fallback sem Popover API (toggle + Escape + clique fora).
+ */
+export function ligarMaisAcoesMm(container: HTMLElement): void {
+  const btn = container.querySelector<HTMLButtonElement>(
+    "[data-mm-mais-acoes-btn]",
+  );
+  const menu = container.querySelector<HTMLElement>("[data-mm-mais-acoes]");
+  if (!btn || !menu) return;
+  if (btn.dataset.mmMaisLigado === "1") return;
+  btn.dataset.mmMaisLigado = "1";
+
+  const sincronizarAria = (aberto: boolean) => {
+    btn.setAttribute("aria-expanded", aberto ? "true" : "false");
+  };
+
+  const posicionarPertoDoBotao = () => {
+    // Com CSS Anchor Positioning o UA posiciona; senão, fixamos perto do botão.
+    if (
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("anchor-name", "--mm-mais")
+    ) {
+      return;
+    }
+    const r = btn.getBoundingClientRect();
+    const mw = menu.offsetWidth || 220;
+    const mh = menu.offsetHeight || 160;
+    const top = Math.min(r.bottom + 6, window.innerHeight - mh - 8);
+    // Alinha à direita do botão quando cabe; senão encosta na margem.
+    const leftIdeal = r.right - mw;
+    const left = Math.min(Math.max(8, leftIdeal), window.innerWidth - mw - 8);
+    menu.style.position = "fixed";
+    menu.style.margin = "0";
+    menu.style.inset = "auto";
+    menu.style.top = `${Math.max(8, top)}px`;
+    menu.style.left = `${left}px`;
+  };
+
+  const temPopover =
+    typeof (menu as HTMLElement & { showPopover?: () => void }).showPopover ===
+    "function";
+
+  if (temPopover) {
+    menu.addEventListener("toggle", (ev) => {
+      const aberto =
+        "newState" in ev
+          ? (ev as ToggleEvent).newState === "open"
+          : menu.matches(":popover-open");
+      sincronizarAria(aberto);
+      if (aberto) posicionarPertoDoBotao();
+    });
+    return;
+  }
+
+  menu.hidden = true;
+  btn.removeAttribute("popovertarget");
+  const fechar = () => {
+    menu.hidden = true;
+    sincronizarAria(false);
+  };
+  const abrir = () => {
+    menu.hidden = false;
+    sincronizarAria(true);
+    posicionarPertoDoBotao();
+  };
+  btn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (menu.hidden) abrir();
+    else fechar();
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (menu.hidden) return;
+    const t = ev.target as Node | null;
+    if (t && (menu.contains(t) || btn.contains(t))) return;
+    fechar();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || menu.hidden) return;
+    fechar();
+    btn.focus();
+  });
+}
+
+/**
+ * Na impressão, abre os painéis `<details>` para o conteúdo útil sair no
+ * papel.
+ */
+export function ligarPaineisImpressaoMm(container: HTMLElement): void {
+  const abrir = () => {
+    for (const el of container.querySelectorAll<HTMLDetailsElement>(
+      "details.mm-painel",
+    )) {
+      el.open = true;
+    }
+  };
+  const mql = window.matchMedia("print");
+  const onChange = () => {
+    if (mql.matches) abrir();
+  };
+  if (typeof mql.addEventListener === "function") {
+    mql.addEventListener("change", onChange);
+  } else {
+    mql.addListener(onChange);
+  }
+  window.addEventListener("beforeprint", abrir);
+}
+
+/**
+ * Painel com divulgação progressiva (`<details>`). Aberto = conteúdo
+ * imediato; fechado = bloco analítico complementar.
+ */
+export function painelMmDetalhe(
+  id: string,
+  titulo: string,
+  resumo: string,
+  corpo: string,
+  aberto = false,
+): string {
+  if (!corpo.trim()) return "";
+  return (
+    `<details class="mm-painel" id="${esc(id)}" data-mm-painel${aberto ? " open" : ""}>` +
+    `<summary class="mm-painel-sumario">` +
+    `<span class="mm-painel-titulo">${esc(titulo)}</span>` +
+    (resumo ? `<span class="mm-painel-resumo">${esc(resumo)}</span>` : "") +
+    `</summary>` +
+    `<div class="mm-painel-corpo">${corpo}</div>` +
+    `</details>`
+  );
+}
+
+/** Link discreto "← Voltar ao mapa" (sem empilhar ações ao lado). */
+export function htmlVoltarMmDetalhe(extraHtml = ""): string {
+  const extra = extraHtml.trim()
+    ? ` <span class="mm-detalhe-sep" aria-hidden="true">·</span> ${extraHtml}`
+    : "";
+  return (
+    `<p class="mm-detalhe-voltar">` +
+    `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>` +
+    extra +
+    `</p>`
+  );
+}
+
+/** Item da faixa de KPIs. */
+export interface KpiMmDetalhe {
+  rotulo: string;
+  /** Valor principal (já formatado; pode conter HTML seguro). */
+  valor: string;
+  /** Texto auxiliar curto (opcional). */
+  detalhe?: string;
+}
+
+/** Faixa de 3–4 KPIs com `tabular-nums` e pouco texto auxiliar. */
+export function htmlKpisMmDetalhe(itens: readonly KpiMmDetalhe[]): string {
+  if (!itens.length) return "";
+  const cells = itens
+    .map((k) => {
+      const detalhe = k.detalhe?.trim()
+        ? `<span class="mm-kpi-detalhe">${k.detalhe}</span>`
+        : "";
+      return (
+        `<div class="mm-kpi">` +
+        `<dt>${esc(k.rotulo)}</dt>` +
+        `<dd><span class="mm-kpi-valor">${k.valor}</span>${detalhe}</dd>` +
+        `</div>`
+      );
+    })
+    .join("");
+  return (
+    `<dl class="mm-detalhe-kpis" aria-label="Indicadores">` + cells + `</dl>`
+  );
+}
+
+export interface OpcoesHeroMmDetalhe {
+  /** Título já escapado ou markup seguro (ex.: nome + tag). */
+  tituloHtml: string;
+  /** Subtítulo (HTML seguro). */
+  subtituloHtml: string;
+  /** Slot de mídia (foto do modelo / ícone); vazio se não houver. */
+  mediaHtml?: string;
+  /** Badges / selos abaixo do subtítulo. */
+  extrasHtml?: string;
+  /** Ações principais (1–2) + menu Mais ações. */
+  acoesHtml: string;
+}
+
+/** Cabeçalho enxuto: mídia opcional + título + ações. */
+export function htmlHeroMmDetalhe(o: OpcoesHeroMmDetalhe): string {
+  const media = o.mediaHtml?.trim()
+    ? `<div class="mm-detalhe-media">${o.mediaHtml}</div>`
+    : "";
+  const extras = o.extrasHtml?.trim() ?? "";
+  return (
+    `<header class="mm-detalhe-hero">` +
+    `<div class="mm-detalhe-hero-corpo">` +
+    media +
+    `<div class="mm-detalhe-hero-texto">` +
+    `<h2 class="mm-detalhe-titulo municipio-titulo">${o.tituloHtml}</h2>` +
+    `<p class="mm-detalhe-sub municipio-sub">${o.subtituloHtml}</p>` +
+    extras +
+    `</div></div>` +
+    o.acoesHtml +
+    `</header>`
+  );
+}
+
+/**
+ * Barra de ações do hero: principais visíveis + overflow "Mais ações".
+ * `principais` já vêm com classes `mun-acao`; `secundarias` vão ao menu.
+ */
+export function htmlAcoesHeroMmDetalhe(opcoes: {
+  principais: readonly string[];
+  secundarias: readonly string[];
+  ariaLabel?: string;
+}): string {
+  const principais = opcoes.principais.filter((s) => !!s && s.trim()).join("");
+  const secundarias = opcoes.secundarias
+    .filter((s) => !!s && s.trim())
+    .map(comClasseMaisAcoesMm);
+  const label = opcoes.ariaLabel ?? "Ações da ficha";
+  return (
+    `<div class="mun-acoes-rapidas mm-detalhe-acoes" role="group" aria-label="${esc(label)}">` +
+    principais +
+    htmlMaisAcoesMm(secundarias) +
+    `</div>`
+  );
+}
+
+/** Seção principal mantida aberta (sem `<details>`). */
+export function secaoAbertaMmDetalhe(
+  id: string,
+  corpo: string,
+  classeExtra = "",
+): string {
+  if (!corpo.trim()) return "";
+  const cls = ["mm-secao-aberta", classeExtra.trim()].filter(Boolean).join(" ");
+  return `<div class="${esc(cls)}" id="${esc(id)}">${corpo}</div>`;
+}

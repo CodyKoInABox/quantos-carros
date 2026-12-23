@@ -119,7 +119,6 @@ import { aplicarFotoRuntime, aplicarFotos, chaveModelo } from "./fotos";
 import { sortearMarcaAleatoria } from "./marca-aleatoria";
 import { sortearModeloAleatorio } from "./modelo-aleatorio";
 import { anos, pct } from "./municipio-mm";
-import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoMarca, resumoTextoModelo } from "./copiar-resumo-paginas";
@@ -193,6 +192,17 @@ import {
   hashRanking,
   hashRegiao,
 } from "./rotas";
+import {
+  htmlAcoesHeroMmDetalhe,
+  htmlHeroMmDetalhe,
+  htmlKpisMmDetalhe,
+  htmlVoltarMmDetalhe,
+  ligarMaisAcoesMm,
+  ligarPaineisImpressaoMm,
+  painelMmDetalhe,
+  secaoAbertaMmDetalhe,
+  type KpiMmDetalhe,
+} from "./mm-detalhe-ui";
 
 /** População mínima para entrar no ranking "por 1.000 hab." (evita distorção de cidades minúsculas). */
 export const POP_MINIMA_POR_MIL = 5_000;
@@ -274,19 +284,6 @@ function montarCtx(dados: Dados, indice: IndiceMM, alvo: Alvo): Ctx {
     frotaBr: geo.frota.reduce((a, b) => a + b, 0),
     anoRef: Number(indice.mes.slice(0, 4)),
   };
-}
-
-function cartoes(itens: [string, string, string?][]): string {
-  return (
-    `<dl class="resumo resumo-4">` +
-    itens
-      .map(
-        ([dt, dd, sub]) =>
-          `<div><dt>${dt}</dt><dd>${dd}${sub ? `<span class="sub">${sub}</span>` : ""}</dd></div>`,
-      )
-      .join("") +
-    `</dl>`
-  );
 }
 
 function secaoDestaques(c: Ctx): string {
@@ -2008,35 +2005,32 @@ function ligarOrdenacaoModelos(
   });
 }
 
-/** Botão "Comparar com outra marca/outro modelo", logo abaixo do cabeçalho. */
-function botaoComparar(
+/** Link "Comparar com outra marca/outro modelo" (vai para Mais ações / atalhos). */
+function linkCompararMm(
   aba: "marcas" | "modelos",
   chave: string,
   comModelo = false,
 ): string {
   const texto =
     aba === "marcas" ? "Comparar com outra marca" : "Comparar com outro modelo";
-  const duelo =
-    aba === "modelos"
-      ? (() => {
-          const [marcaSlug, modeloSlug] = chave.split("/");
-          if (!marcaSlug || !modeloSlug) return "";
-          return htmlAtalhoDuelarModelo({ marcaSlug, modeloSlug });
-        })()
-      : "";
   return (
-    '<p class="municipio-comparar">' +
-    '<a class="cmp-link-cidade" href="' +
+    `<a class="mun-acao" href="` +
     esc(
       hashCompararMM(aba, [chave], {
         comModelo: comModelo && aba === "marcas",
       }),
     ) +
-    '">' +
-    texto +
-    "</a>" +
-    (duelo ? " · " + duelo : "") +
-    "</p>"
+    `">${texto}</a>`
+  );
+}
+
+/** Atalho de duelo do modelo (classe de ação rápida). */
+function linkDuelarModeloMm(marcaSlug: string, modeloSlug: string): string {
+  const html = htmlAtalhoDuelarModelo({ marcaSlug, modeloSlug });
+  if (!html) return "";
+  return html.replace(
+    'class="preset-chip cartouf-duelo"',
+    'class="mun-acao mun-acao-destaque cartouf-duelo"',
   );
 }
 
@@ -2310,13 +2304,57 @@ function atalhoPesquisaDaPagina(
   );
 }
 
-/** Barra de ações rápidas (cartão PNG leve, lazy). */
-function htmlAcoesRapidasMm(): string {
-  return (
-    `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
-    botaoCartaoImagem() +
-    `</div>`
-  );
+/** Favorito tipado com classe de ação rápida do hero. */
+function botaoFavoritoHeroMm(
+  item: Parameters<typeof criarBotaoFavorito>[0],
+): string {
+  return criarBotaoFavorito(item, undefined, { classeExtra: "mun-acao" });
+}
+
+/** Link "Ver no mapa" com filtro de marca/modelo. */
+function linkVerNoMapaMm(marca: string, modelo: string | null): string {
+  const alvo = linkMapaVeiculo(window.location.pathname, marca, modelo);
+  return `<a class="mun-acao mun-acao-destaque" href="${esc(alvo)}">Ver no mapa</a>`;
+}
+
+/**
+ * KPIs enxutos: frota, participação nacional, UF líder e posição.
+ * Pouco texto auxiliar; números com tabular-nums via CSS.
+ */
+function kpisMmDetalhe(opcoes: {
+  total: number;
+  frotaBr: number;
+  ufLider: { nome: string; uf: string; pct: number } | null;
+  posicao: number;
+  de: number;
+  rotuloPosicao: string;
+  detalheFrota?: string;
+}): KpiMmDetalhe[] {
+  const part = opcoes.frotaBr > 0 ? pct(opcoes.total, opcoes.frotaBr) : "–";
+  const uf = opcoes.ufLider
+    ? {
+        rotulo: "UF líder",
+        valor: esc(opcoes.ufLider.uf),
+        detalhe: `${esc(opcoes.ufLider.nome)} · ${pct(opcoes.ufLider.pct, 1)}`,
+      }
+    : { rotulo: "UF líder", valor: "–" };
+  return [
+    {
+      rotulo: "Frota no Brasil",
+      valor: formatarInteiro(opcoes.total),
+      detalhe: opcoes.detalheFrota,
+    },
+    {
+      rotulo: "Participação nacional",
+      valor: part,
+    },
+    uf,
+    {
+      rotulo: opcoes.rotuloPosicao,
+      valor: ordinal(opcoes.posicao, false),
+      detalhe: `de ${formatarInteiro(opcoes.de)}`,
+    },
+  ];
 }
 
 /** Faixa compacta com marcas irmãs da mesma categoria (só na página da marca). */
@@ -2427,46 +2465,33 @@ function faixaModelosPorteParecido(indice: IndiceMM, modelo: Modelo): string {
   );
 }
 
-function voltar(
-  veiculo?: {
-    marca: string;
-    modelo: string | null;
-    nomeMarca?: string;
-    nomeModelo?: string;
-  },
-  exclusivaAleatoria = false,
-): string {
-  const mapa = `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>`;
-  if (!veiculo)
-    return `<p>${mapa} · ${botaoCopiarLink()} · ${botaoImprimir()}</p>`;
-  const alvo = linkMapaVeiculo(
-    window.location.pathname,
-    veiculo.marca,
-    veiculo.modelo,
-  );
-  const outra = exclusivaAleatoria
-    ? ` · <button type="button" class="copiar-link" data-mm-exclusiva-aleatoria>Outra marca exclusiva</button>`
-    : "";
-  const outraMarca =
-    !veiculo.modelo && !exclusivaAleatoria
-      ? ` · <button type="button" class="copiar-link" data-mm-marca-aleatoria title="Abrir outra marca aleatória do Brasil">Outra marca</button>`
-      : "";
-  const outroModelo = veiculo.modelo
-    ? ` · <button type="button" class="copiar-link" data-mm-modelo-aleatorio title="Abrir outro modelo aleatório do Brasil">Outro modelo</button>`
-    : "";
-  const nomeMarca = veiculo.nomeMarca?.trim() || veiculo.marca;
-  const fav = veiculo.modelo
-    ? criarBotaoFavorito(
-        itemFavoritoModelo(
-          veiculo.marca,
-          veiculo.modelo,
-          veiculo.nomeModelo?.trim()
-            ? `${nomeMarca} ${veiculo.nomeModelo.trim()}`
-            : `${nomeMarca} ${veiculo.modelo}`,
-        ),
-      )
-    : criarBotaoFavorito(itemFavoritoMarca(veiculo.marca, nomeMarca));
-  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${fav} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${outra}${outraMarca}${outroModelo}</p>`;
+/** Voltar mínimo (erros / skeleton); ações completas ficam no hero. */
+function voltar(veiculo?: {
+  marca: string;
+  modelo: string | null;
+  nomeMarca?: string;
+  nomeModelo?: string;
+}): string {
+  if (!veiculo) {
+    return (
+      htmlVoltarMmDetalhe() +
+      `<span class="sr-only">${botaoCopiarLink()} ${botaoImprimir()}</span>`
+    );
+  }
+  return htmlVoltarMmDetalhe();
+}
+
+/** Ações secundárias compartilhadas (menu Mais ações). */
+function secundariasMmDetalhe(extras: readonly string[] = []): string[] {
+  return [
+    botaoCopiarLink(),
+    botaoCopiarResumo(),
+    botaoCartaoImagem("copiar-link cartao-imagem"),
+    botaoBaixarCsv(),
+    botaoBaixarCartao(),
+    botaoImprimir(),
+    ...extras,
+  ].filter((s) => !!s && s.trim());
 }
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
@@ -2517,7 +2542,6 @@ export async function renderizarMarca(
       modelos: arq.modelos,
     };
     const c = montarCtx(dados, indice, alvo);
-    const r = resumirAnos(alvo.anos, c.anoRef);
     const hashInicial = window.location.hash;
     const comModelo = lerComModeloDoHash(hashInicial);
     const ordemModelos = lerOrdMmModelos(hashInicial);
@@ -2538,59 +2562,118 @@ export async function renderizarMarca(
           : "";
     const exclusivos = buscarCatalogoExclusivo(marca.slug);
     const cidadesVis = cidadesParaExibicao(c, comModelo);
+    const geoHero = resumoGeoDeCidadesMm(
+      cidadesVis,
+      totalCartao,
+      (uf) => c.dados.meta.ufs[uf] ?? uf,
+    );
+    const fav = botaoFavoritoHeroMm(itemFavoritoMarca(marca.slug, marca.nome));
+    const aleatoria = exclusivos
+      ? `<button type="button" class="copiar-link" data-mm-exclusiva-aleatoria>Outra marca exclusiva</button>`
+      : `<button type="button" class="copiar-link" data-mm-marca-aleatoria title="Abrir outra marca aleatória do Brasil">Outra marca</button>`;
+    const acoes = htmlAcoesHeroMmDetalhe({
+      principais: [fav, linkVerNoMapaMm(marca.slug, null)],
+      secundarias: [
+        linkCompararMm("marcas", marca.slug, comModelo),
+        ...secundariasMmDetalhe([aleatoria]),
+      ],
+      ariaLabel: "Ações da marca",
+    });
+    const kpis = kpisMmDetalhe({
+      total: totalCartao,
+      frotaBr: c.frotaBr,
+      ufLider: geoHero.ufLider
+        ? {
+            nome: geoHero.ufLider.nome,
+            uf: geoHero.ufLider.uf,
+            pct: geoHero.ufLider.pct,
+          }
+        : null,
+      posicao: marca.id + 1,
+      de: indice.marcas.length,
+      rotuloPosicao: "Posição no Brasil",
+      detalheFrota:
+        comModelo && visModelos.qtdIgnorados > 0
+          ? `${formatarInteiro(visModelos.ignorados)} ignorados · SENATRAN ${formatarInteiro(marca.total)}`
+          : undefined,
+    });
     container.innerHTML =
-      voltar(
-        { marca: marca.slug, modelo: null, nomeMarca: marca.nome },
-        !!exclusivos,
-      ) +
-      `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(marca.nome)}${tag}</h2>` +
-      `<p class="municipio-sub">Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}</p>` +
-      seloExclusivo(exclusivos) +
-      htmlHeroBadgesMm(c, totalCartao, comModelo, exclusivos) +
-      `</header>` +
-      htmlAcoesRapidasMm() +
-      botaoComparar("marcas", marca.slug, comModelo) +
-      atalhoPesquisaDaPagina(marca.slug, null, comModelo, c, totalCartao) +
-      cartoes([
-        [
-          "Veículos no Brasil",
-          formatarInteiro(totalCartao),
-          comModelo && visModelos.qtdIgnorados > 0
-            ? `${formatarInteiro(visModelos.ignorados)} ignorados · total SENATRAN ${formatarInteiro(marca.total)}`
-            : `${pct(marca.total, indice.fonte.total_municipios)} da frota`,
-        ],
-        [
-          "Por 1.000 hab.",
-          porMil(totalCartao, c.populacaoBr),
-          `em ${formatarInteiro(cidadesVis.length)} municípios`,
-        ],
-        [
-          "Modelo mais comum",
-          `<a href="${hashModelo(marca.slug, tm.slug)}">${esc(tm.nome)}</a>`,
-          `${pct(tm.total, totalCartao > 0 ? totalCartao : marca.total)} da marca`,
-        ],
-        [
-          "Idade média",
-          anos(r.idadeMedia),
-          `importados: ${pct(alvo.importados, marca.total)}`,
-        ],
-      ]) +
-      `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>` +
-      (exclusivos
-        ? faixaVizinhasExclusivas(indice, marca.slug, exclusivos, comModelo)
-        : faixaMarcasVizinhas(indice, marca.slug, comModelo)) +
-      secaoModelosDaMarca(c, comModelo, ordemModelos) +
-      secaoGeografia(c, comModelo) +
-      secaoCartogramaMm(c, {
-        marcaSlug: marca.slug,
-        nomeAlvo: marca.nome,
-        comModelo,
+      `<div class="mm-detalhe">` +
+      voltar({ marca: marca.slug, modelo: null, nomeMarca: marca.nome }) +
+      htmlHeroMmDetalhe({
+        tituloHtml: `${esc(marca.nome)}${tag}`,
+        subtituloHtml:
+          `Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}` +
+          ` · Mais comum: <a href="${hashModelo(marca.slug, tm.slug)}">${esc(tm.nome)}</a>`,
+        extrasHtml:
+          seloExclusivo(exclusivos) +
+          htmlHeroBadgesMm(c, totalCartao, comModelo, exclusivos),
+        acoesHtml: acoes,
       }) +
-      secaoCidades(c, comModelo) +
-      secaoPerfilLocalMm(c, totalCartao, comModelo) +
-      secaoAnos(c) +
-      secaoVersoes(c) +
-      notaFonte(c);
+      atalhoPesquisaDaPagina(marca.slug, null, comModelo, c, totalCartao) +
+      htmlKpisMmDetalhe(kpis) +
+      secaoAbertaMmDetalhe(
+        "mm-modelos-aberta",
+        secaoModelosDaMarca(c, comModelo, ordemModelos),
+      ) +
+      painelMmDetalhe(
+        "mm-resumo",
+        "Em resumo",
+        "Onde é mais e menos comum",
+        `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>`,
+      ) +
+      painelMmDetalhe(
+        "mm-vizinhas",
+        exclusivos
+          ? `Outras marcas em ${exclusivos.rotuloCategoria}`
+          : "Marcas de porte parecido",
+        "Concorrentes e atalhos de comparação",
+        exclusivos
+          ? faixaVizinhasExclusivas(indice, marca.slug, exclusivos, comModelo)
+          : faixaMarcasVizinhas(indice, marca.slug, comModelo),
+      ) +
+      painelMmDetalhe(
+        "mm-geo",
+        "Distribuição por região e estado",
+        "Tabelas ordenáveis e CSV",
+        secaoGeografia(c, comModelo),
+      ) +
+      painelMmDetalhe(
+        "mm-concentracao",
+        "Onde a marca se concentra",
+        "Cartograma das 27 UFs",
+        secaoCartogramaMm(c, {
+          marcaSlug: marca.slug,
+          nomeAlvo: marca.nome,
+          comModelo,
+        }),
+      ) +
+      painelMmDetalhe(
+        "mm-cidades",
+        "Cidades com mais",
+        `${formatarInteiro(cidadesVis.length)} municípios · filtro por UF`,
+        secaoCidades(c, comModelo),
+      ) +
+      painelMmDetalhe(
+        "mm-perfil",
+        "Perfil oficial da frota local",
+        "Cor, ano, potência e combustível",
+        secaoPerfilLocalMm(c, totalCartao, comModelo),
+      ) +
+      painelMmDetalhe(
+        "mm-anos",
+        "Anos de fabricação",
+        "Idade média e faixas",
+        secaoAnos(c),
+      ) +
+      painelMmDetalhe(
+        "mm-versoes",
+        "Versões mais registradas",
+        "Texto do RENAVAM",
+        secaoVersoes(c),
+      ) +
+      painelMmDetalhe("mm-fontes", "Fontes", "SENATRAN e IBGE", notaFonte(c)) +
+      `</div>`;
     document.title = tituloPagina(marca.nome);
     if (exclusivos) {
       container
@@ -2658,6 +2741,8 @@ export async function renderizarMarca(
       totalAlvo: totalCartao,
       idRender: id,
     });
+    ligarMaisAcoesMm(container);
+    ligarPaineisImpressaoMm(container);
     void aplicarFotos(container, () => id === renderAtual);
     window.scrollTo(0, 0);
   } catch (e) {
@@ -2698,70 +2783,138 @@ export async function renderizarModelo(
       modelos: [],
     };
     const c = montarCtx(dados, indice, alvo);
-    const r = resumirAnos(m.anos, c.anoRef);
     const naMarca =
       indice.modelos.filter(
         (x) => x.marca === marca.id && x.total > modelo.total,
       ).length + 1;
     const exclusivos = buscarCatalogoExclusivo(marca.slug);
+    const geoHero = resumoGeoDeCidadesMm(
+      c.cidades,
+      modelo.total,
+      (uf) => c.dados.meta.ufs[uf] ?? uf,
+    );
+    const fav = botaoFavoritoHeroMm(
+      itemFavoritoModelo(marca.slug, modelo.slug, alvo.nome),
+    );
+    const duelar = linkDuelarModeloMm(marca.slug, modelo.slug);
+    const verMapa = linkVerNoMapaMm(marca.slug, modelo.slug);
+    const principais = duelar ? [fav, duelar] : [fav, verMapa];
+    const secundariasExtra = [
+      linkCompararMm("modelos", `${marca.slug}/${modelo.slug}`),
+      ...(duelar ? [verMapa] : []),
+      `<button type="button" class="copiar-link" data-mm-modelo-aleatorio title="Abrir outro modelo aleatório do Brasil">Outro modelo</button>`,
+    ];
+    const acoes = htmlAcoesHeroMmDetalhe({
+      principais,
+      secundarias: secundariasMmDetalhe(secundariasExtra),
+      ariaLabel: "Ações do modelo",
+    });
+    const kpis = kpisMmDetalhe({
+      total: modelo.total,
+      frotaBr: c.frotaBr,
+      ufLider: geoHero.ufLider
+        ? {
+            nome: geoHero.ufLider.nome,
+            uf: geoHero.ufLider.uf,
+            pct: geoHero.ufLider.pct,
+          }
+        : null,
+      posicao: modelo.id + 1,
+      de: indice.modelos.length,
+      rotuloPosicao: "Posição no Brasil",
+      detalheFrota: `${pct(modelo.total, marca.total)} da marca · ${ordinal(naMarca, false)} nela`,
+    });
+    const mediaHtml =
+      `<div class="foto-modelo-espaco" data-foto-cartao="${chaveModelo(indice, modelo.id)}" ` +
+      `data-foto-nome="${esc(alvo.nome)}" ` +
+      `data-foto-runtime="${esc(chaveModelo(indice, modelo.id))}" ` +
+      `data-foto-alvo="${esc([marca.nome, modelo.nome, modelo.grupo].map(encodeURIComponent).join("|"))}" hidden></div>`;
     container.innerHTML =
+      `<div class="mm-detalhe">` +
       voltar({
         marca: marca.slug,
         modelo: modelo.slug,
         nomeMarca: marca.nome,
         nomeModelo: alvo.nome,
       }) +
-      `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(alvo.nome)}</h2>` +
-      `<p class="municipio-sub">Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}</p>` +
-      seloExclusivo(exclusivos) +
-      htmlHeroBadgesMm(c, modelo.total, false, exclusivos) +
-      `</header>` +
-      htmlAcoesRapidasMm() +
-      botaoComparar("modelos", marca.slug + "/" + modelo.slug) +
+      htmlHeroMmDetalhe({
+        tituloHtml: esc(alvo.nome),
+        subtituloHtml:
+          `Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ` +
+          `${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ` +
+          `${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}`,
+        mediaHtml,
+        extrasHtml:
+          seloExclusivo(exclusivos) +
+          htmlHeroBadgesMm(c, modelo.total, false, exclusivos),
+        acoesHtml: acoes,
+      }) +
       atalhoPesquisaDaPagina(marca.slug, modelo.slug, false, c, modelo.total) +
-      `<div class="foto-modelo-espaco" data-foto-cartao="${chaveModelo(indice, modelo.id)}" data-foto-nome="${esc(alvo.nome)}" data-foto-runtime="${esc(chaveModelo(indice, modelo.id))}" data-foto-alvo="${esc([marca.nome, modelo.nome, modelo.grupo].map(encodeURIComponent).join("|"))}" hidden></div>` +
-      cartoes([
-        [
-          "Veículos no Brasil",
-          formatarInteiro(modelo.total),
-          `${pct(modelo.total, indice.fonte.total_municipios)} da frota`,
-        ],
-        [
-          "Por 1.000 hab.",
-          porMil(modelo.total, c.populacaoBr),
-          `em ${formatarInteiro(c.cidades.length)} municípios`,
-        ],
-        [
-          "Participação na marca",
-          pct(modelo.total, marca.total),
-          `de ${formatarInteiro(marca.total)} ${esc(marca.nome)}`,
-        ],
-        [
-          "Idade média",
-          anos(r.idadeMedia),
-          `importados: ${pct(m.importados, modelo.total)}`,
-        ],
-      ]) +
-      `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>` +
-      faixaOutrosModelos(indice, marca.slug, marca.nome, modelo.slug) +
-      faixaModelosPorteParecido(indice, modelo) +
-      htmlSecaoRegioesModelo({
-        porUf: c.ufs.map((u) => ({ uf: u.chave, qtd: u.qtd })),
-        marcaSlug: marca.slug,
-        modeloSlug: modelo.slug,
-        modeloNome: modelo.nome,
-      }) +
-      secaoGeografia(c) +
-      secaoCartogramaMm(c, {
-        marcaSlug: marca.slug,
-        modeloSlug: modelo.slug,
-        nomeAlvo: alvo.nome,
-      }) +
-      secaoCidades(c) +
-      secaoPerfilLocalMm(c, modelo.total, false) +
-      secaoAnos(c) +
-      secaoVersoes(c) +
-      notaFonte(c);
+      htmlKpisMmDetalhe(kpis) +
+      secaoAbertaMmDetalhe(
+        "mm-regioes-aberta",
+        htmlSecaoRegioesModelo({
+          porUf: c.ufs.map((u) => ({ uf: u.chave, qtd: u.qtd })),
+          marcaSlug: marca.slug,
+          modeloSlug: modelo.slug,
+          modeloNome: modelo.nome,
+        }),
+      ) +
+      secaoAbertaMmDetalhe("mm-cidades-aberta", secaoCidades(c)) +
+      painelMmDetalhe(
+        "mm-resumo",
+        "Em resumo",
+        "Onde é mais e menos comum",
+        `<section class="secao"><h3>Em resumo</h3>${secaoDestaques(c)}</section>`,
+      ) +
+      painelMmDetalhe(
+        "mm-outros-modelos",
+        `Outros modelos de ${marca.nome}`,
+        "Atalhos da mesma marca",
+        faixaOutrosModelos(indice, marca.slug, marca.nome, modelo.slug),
+      ) +
+      painelMmDetalhe(
+        "mm-porte",
+        "Modelos de porte parecido",
+        "Outras marcas, frota similar",
+        faixaModelosPorteParecido(indice, modelo),
+      ) +
+      painelMmDetalhe(
+        "mm-geo",
+        "Distribuição por região e estado",
+        "Tabelas ordenáveis e CSV",
+        secaoGeografia(c),
+      ) +
+      painelMmDetalhe(
+        "mm-concentracao",
+        "Onde o modelo se concentra",
+        "Cartograma das 27 UFs",
+        secaoCartogramaMm(c, {
+          marcaSlug: marca.slug,
+          modeloSlug: modelo.slug,
+          nomeAlvo: alvo.nome,
+        }),
+      ) +
+      painelMmDetalhe(
+        "mm-perfil",
+        "Perfil oficial da frota local",
+        "Cor, ano, potência e combustível",
+        secaoPerfilLocalMm(c, modelo.total, false),
+      ) +
+      painelMmDetalhe(
+        "mm-anos",
+        "Anos de fabricação",
+        "Idade média e faixas",
+        secaoAnos(c),
+      ) +
+      painelMmDetalhe(
+        "mm-versoes",
+        "Versões mais registradas",
+        "Texto do RENAVAM",
+        secaoVersoes(c),
+      ) +
+      painelMmDetalhe("mm-fontes", "Fontes", "SENATRAN e IBGE", notaFonte(c)) +
+      `</div>`;
     document.title = tituloPagina(alvo.nome);
     container
       .querySelector("[data-mm-modelo-aleatorio]")
@@ -2819,6 +2972,8 @@ export async function renderizarModelo(
       totalAlvo: modelo.total,
       idRender: id,
     });
+    ligarMaisAcoesMm(container);
+    ligarPaineisImpressaoMm(container);
     void aplicarFotos(container, () => id === renderAtual).then(() =>
       aplicarFotoRuntime(container, () => id === renderAtual),
     );
