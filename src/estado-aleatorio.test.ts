@@ -23,13 +23,13 @@ describe("sortearEstadoAleatorio", () => {
     expect(sortearEstadoAleatorio(["mg"])).toBe("#/estado/MG");
   });
 
-  it("retorna null quando o único estado é excluído", () => {
-    expect(sortearEstadoAleatorio(lista(["SP"]), "SP")).toBeNull();
-    expect(sortearEstadoAleatorio(lista(["SP"]), "sp")).toBeNull();
-    expect(sortearEstadoAleatorio(["df"], "DF")).toBeNull();
+  it("permite repetir o único estado quando ele é o excluído", () => {
+    expect(sortearEstadoAleatorio(lista(["SP"]), "SP")).toBe(hashEstado("SP"));
+    expect(sortearEstadoAleatorio(lista(["SP"]), "sp")).toBe(hashEstado("SP"));
+    expect(sortearEstadoAleatorio(["df"], "DF")).toBe(hashEstado("DF"));
   });
 
-  it("exclui excluirUf entre várias opções", () => {
+  it("exclui excluirUf entre várias opções (sem repetição consecutiva)", () => {
     const estados = lista(["SP", "RJ", "MG"]);
     for (let i = 0; i < 40; i++) {
       const hash = sortearEstadoAleatorio(estados, "SP");
@@ -88,9 +88,15 @@ describe("temEstadosParaSortear / botaoEstadoAleatorio", () => {
     expect(html).toContain("data-re-estado-aleatorio");
     expect(html).toContain("Estado aleatório");
     expect(html).toContain('title="Abrir um estado aleatório deste recorte"');
+    expect(html).toContain(
+      'aria-label="Abrir um estado aleatório deste recorte"',
+    );
     expect(
       botaoEstadoAleatorio(5, "data-re-estado-aleatorio", 'Abrir <&">'),
     ).toContain('title="Abrir &lt;&amp;&quot;&gt;"');
+    expect(
+      botaoEstadoAleatorio(5, "data-re-estado-aleatorio", 'Abrir <&">'),
+    ).toContain('aria-label="Abrir &lt;&amp;&quot;&gt;"');
   });
 
   it("ignora dataAttr inválido", () => {

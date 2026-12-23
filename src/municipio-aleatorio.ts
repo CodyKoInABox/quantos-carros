@@ -25,7 +25,8 @@ export function codigoExcluirSorteioMapa(opcoes: {
 /**
  * Sorteia um município da lista. `aleatorio` deve devolver um número em
  * `[0, 1)` (padrão `Math.random`); valores fora disso são clampeados.
- * Com `excluirCodigo`, evita repetir esse município quando houver outra opção.
+ * Com `excluirCodigo`, evita repetir esse município quando houver **mais de
+ * 1** candidato; com um só elegível, permite repetir.
  */
 export function sortearMunicipioAleatorio<T extends { codigo: string }>(
   municipios: readonly T[],
@@ -34,11 +35,10 @@ export function sortearMunicipioAleatorio<T extends { codigo: string }>(
 ): T | null {
   if (!municipios.length) return null;
 
-  let candidatos = municipios;
-  if (excluirCodigo !== undefined) {
-    const filtrados = municipios.filter((m) => m.codigo !== excluirCodigo);
-    if (!filtrados.length) return null;
-    candidatos = filtrados;
+  let candidatos = [...municipios];
+  if (excluirCodigo !== undefined && candidatos.length >= 2) {
+    const filtrados = candidatos.filter((m) => m.codigo !== excluirCodigo);
+    if (filtrados.length) candidatos = filtrados;
   }
 
   let r = aleatorio();
@@ -71,7 +71,8 @@ export function botaoMunicipioAleatorio(
   const attr = dataAttr.trim();
   if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
   return (
-    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}">` +
+    `<button type="button" class="copiar-link" ${attr}` +
+    ` title="${esc(titulo)}" aria-label="${esc(titulo)}">` +
     `Município aleatório</button>`
   );
 }

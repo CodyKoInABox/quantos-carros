@@ -21,8 +21,9 @@ function normalizarUf(uf: string): string {
  * Sorteia um estado da lista e devolve o hash `#/estado/<UF>` (via
  * {@link hashEstado}). `rng` (ou `aleatorio`) deve devolver um número em
  * `[0, 1)` (padrão `Math.random`); valores fora disso são clampeados.
- * Com `excluirUf`, evita repetir essa UF quando houver outra opção.
- * Retorna `null` se não houver candidatos (lista vazia ou só a UF excluída).
+ * Com `excluirUf`, evita repetir essa UF quando houver **mais de 1**
+ * candidato; com um só elegível, permite repetir. Retorna `null` se a
+ * lista estiver vazia.
  */
 export function sortearEstadoAleatorio(
   estados: readonly EstadoParaSorteio[] | readonly string[],
@@ -35,12 +36,13 @@ export function sortearEstadoAleatorio(
     typeof e === "string" ? { uf: e } : e,
   );
 
-  let candidatos = lista;
-  if (excluirUf !== undefined) {
+  let candidatos = [...lista];
+  if (excluirUf !== undefined && candidatos.length >= 2) {
     const excluir = normalizarUf(excluirUf);
-    const filtrados = lista.filter((e) => normalizarUf(e.uf) !== excluir);
-    if (!filtrados.length) return null;
-    candidatos = filtrados;
+    const filtrados = candidatos.filter(
+      (e) => normalizarUf(e.uf) !== excluir,
+    );
+    if (filtrados.length) candidatos = filtrados;
   }
 
   let r = rng();
@@ -74,7 +76,8 @@ export function botaoEstadoAleatorio(
   const attr = dataAttr.trim();
   if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
   return (
-    `<button type="button" class="copiar-link" ${attr} title="${esc(titulo)}">` +
+    `<button type="button" class="copiar-link" ${attr}` +
+    ` title="${esc(titulo)}" aria-label="${esc(titulo)}">` +
     `Estado aleatório</button>`
   );
 }

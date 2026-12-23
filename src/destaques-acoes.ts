@@ -331,9 +331,10 @@ function clamparRng(rng: () => number): number {
 }
 
 /**
- * Sorteia um destino do "Me surpreenda".
- * Com `excluirId`, evita repetir o último destino quando há alternativa.
- * `aleatorio` ∈ `[0, 1)` é injetável para testes determinísticos.
+ * Sorteia um destino do "Me Surpreenda".
+ * Com `excluirId` e **mais de 1** destino, evita repetir o último; com um
+ * só elegível, permite repetir. `aleatorio` ∈ `[0, 1)` é injetável para
+ * testes determinísticos.
  */
 export function sortearMeSurpreenda(
   destinos: readonly DestinoSurpresaDestaques[],
@@ -342,7 +343,7 @@ export function sortearMeSurpreenda(
 ): DestinoSurpresaDestaques | null {
   if (!destinos.length) return null;
   let candidatos = [...destinos];
-  if (excluirId !== undefined) {
+  if (excluirId !== undefined && candidatos.length >= 2) {
     const filtrados = candidatos.filter((d) => d.id !== excluirId);
     if (filtrados.length) candidatos = filtrados;
   }
@@ -359,19 +360,21 @@ export function temDestinosMeSurpreenda(qtd: number): boolean {
   return Number.isFinite(qtd) && qtd >= 1;
 }
 
+/** Título / aria-label canônico do botão "Me Surpreenda". */
+export const TITULO_ME_SURPREENDA =
+  "Abrir uma curiosidade aleatória dos destaques (cidade, modelo ou exclusivo)";
+
 /**
- * Botão acessível "Me surpreenda" (topo de `#/destaques`).
+ * Botão acessível "Me Surpreenda" (topo de `#/destaques`).
  * Desabilitado quando ainda não há destinos carregados.
  */
 export function htmlBotaoMeSurpreenda(habilitado = true): string {
-  const titulo =
-    "Abrir uma curiosidade aleatória dos destaques (cidade, modelo ou exclusivo)";
   return (
     `<button type="button" class="dst-me-surpreenda ${CLASSE_ACAO_DESTAQUE}"` +
     ` ${ATTR_ME_SURPREENDA}` +
-    ` title="${esc(titulo)}"` +
-    ` aria-label="${esc(titulo)}"` +
-    (habilitado ? "" : " disabled") +
+    ` title="${esc(TITULO_ME_SURPREENDA)}"` +
+    ` aria-label="${esc(TITULO_ME_SURPREENDA)}"` +
+    (habilitado ? "" : ' disabled aria-disabled="true"') +
     `>Me Surpreenda</button>`
   );
 }
