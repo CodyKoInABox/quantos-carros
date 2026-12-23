@@ -116,7 +116,7 @@ export function botaoSortearExclusivoListagem(
   const habilitado = Number.isFinite(qtdElegiveis) && qtdElegiveis >= 1;
   return (
     `<button type="button" class="copiar-link exc-sortear-exclusivo" ${attr} ` +
-    `title="${esc(tip)}" aria-label="${esc(rotulo)}"` +
+    `title="${esc(tip)}" aria-label="${esc(tip)}"` +
     (habilitado ? "" : " disabled") +
     `>${esc(rotulo)}</button>`
   );

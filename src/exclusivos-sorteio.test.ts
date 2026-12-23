@@ -68,7 +68,9 @@ describe("rótulos do botão Sortear exclusivo", () => {
     expect(carros).toContain("exc-sortear-exclusivo");
     expect(carros).toContain("data-exc-sortear");
     expect(carros).toContain(">Sortear carro exclusivo</button>");
-    expect(carros).toContain('aria-label="Sortear carro exclusivo"');
+    expect(carros).toContain(
+      'aria-label="Abrir um carro exclusivo aleatório deste recorte (sem misturar motos)"',
+    );
     expect(carros).not.toContain(" disabled");
 
     const motos = botaoSortearExclusivoListagem("motos", 2);
