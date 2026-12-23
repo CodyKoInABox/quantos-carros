@@ -351,7 +351,7 @@ describe("placar da comparação", () => {
     expect(pp).toContain("p.p.");
   });
 
-  it("ações rápidas do duelo: Trocar, Duelo aleatório, Compartilhar e Pesquisa", () => {
+  it("ações rápidas do duelo: primárias no hero; secundárias opcionais", () => {
     const html = htmlAcoesRapidasDuelo({
       podeTrocar: true,
       podeSortear: true,
@@ -359,14 +359,28 @@ describe("placar da comparação", () => {
       botaoCompartilhar:
         '<button type="button" class="copiar-link" data-copiar-link>Compartilhar</button>',
     });
-    expect(html).toContain("Trocar A ↔ B");
     expect(html).toContain("Duelo aleatório");
     expect(html).toContain("duelo-aleatorio");
-    expect(html).toContain("data-mm-inverter-ordem");
     expect(html).toContain("data-mm-sortear-duelo");
-    expect(html).toContain("data-copiar-link");
     expect(html).toContain("mun-acao");
     expect(html).toContain("#/pesquisa?marca=volkswagen&amp;modelo=gol");
+    expect(html).toContain("Abrir na Pesquisa");
+    // Trocar / Compartilhar saem do hero (vão para "Mais ações").
+    expect(html).not.toContain("Trocar A ↔ B");
+    expect(html).not.toContain("data-copiar-link");
+
+    const completo = htmlAcoesRapidasDuelo({
+      podeTrocar: true,
+      podeSortear: true,
+      hrefPesquisa: "#/pesquisa",
+      botaoCompartilhar:
+        '<button type="button" class="copiar-link" data-copiar-link>Compartilhar</button>',
+      secundarias: true,
+    });
+    expect(completo).toContain("Trocar A ↔ B");
+    expect(completo).toContain("data-mm-inverter-ordem");
+    expect(completo).toContain("data-copiar-link");
+
     expect(
       htmlAcoesRapidasDuelo({
         podeTrocar: false,

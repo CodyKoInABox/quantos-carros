@@ -14,13 +14,20 @@ import {
   hashMunicipio,
 } from "./rotas";
 import { linkMapa } from "./link-mapa";
-import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import { botaoCopiarCartao, botaoSoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoComparacaoFrota } from "./copiar-resumo-paginas";
 import { botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
+import {
+  envolverDetalheComparar,
+  htmlMaisAcoes,
+  htmlTopoComparar,
+  ligarDetalhesImpressao,
+  ligarMaisAcoes,
+} from "./comparar-ui";
 import { tituloPagina } from "./titulos";
 import { lerComModeloDoHash } from "./dados-mm";
 import { anos, pct } from "./municipio-mm";
@@ -713,14 +720,16 @@ function secaoResumo(
         "</tr>",
     )
     .join("");
-  return (
+  const corpoSecao =
     '<section class="secao"><h3>Resumo geral</h3>' +
     tabela("Indicador", aba, cols, corpo, "", comModelo) +
     notaComModelo(cols, dados, comModelo) +
     '<p class="nota">Em destaque, o maior valor de cada linha (na posição, a melhor). A idade média não recebe destaque, pois mais nova ou mais velha não é melhor.</p>' +
     linkExplorarExclusivos(cols) +
-    "</section>"
-  );
+    "</section>";
+  return aba === "modelos"
+    ? envolverDetalheComparar("Resumo geral", corpoSecao)
+    : corpoSecao;
 }
 
 function secaoRegioes(
@@ -763,14 +772,16 @@ function secaoRegioes(
       );
     })
     .join("");
-  return (
+  const corpoSecao =
     '<section class="secao"><h3>Distribuição por região</h3>' +
     tabela("Região", aba, cols, corpo, "cmp-tipos", comModelo) +
     '<p class="nota">% da frota ' +
     (aba === "marcas" ? "da própria " : "do próprio ") +
     rotulo(aba) +
-    " que está em cada região, e a quantidade. Em destaque, a maior participação.</p></section>"
-  );
+    " que está em cada região, e a quantidade. Em destaque, a maior participação.</p></section>";
+  return aba === "modelos"
+    ? envolverDetalheComparar("Distribuição por região", corpoSecao)
+    : corpoSecao;
 }
 
 function listaTop(lugares: TopLugar[], link: (l: TopLugar) => string): string {
@@ -837,7 +848,7 @@ function secaoTops(
       })
       .join("") +
     "</div></section>";
-  return (
+  const tops =
     cartoes(
       "Top 5 estados",
       dados.map((d) => topEstados(geo, d, nomesUf)),
@@ -851,8 +862,10 @@ function secaoTops(
     '<p class="nota">Quantidade e % da frota ' +
     (aba === "marcas" ? "da própria " : "do próprio ") +
     rotulo(aba) +
-    ".</p>"
-  );
+    ".</p>";
+  return aba === "modelos"
+    ? envolverDetalheComparar("Top 5 estados e municípios", tops)
+    : tops;
 }
 
 // ---------- página ----------
@@ -880,7 +893,9 @@ export async function renderizarComparadorMM(
         " · " +
         botaoBaixarCsv() +
         " · " +
-        botaoBaixarCartao()
+        botaoSoBaixarCartao() +
+        " · " +
+        botaoCopiarCartao()
       : "") +
     (comCartaoImagem
       ? " · " + botaoCartaoImagem("copiar-link cartao-imagem")
@@ -989,10 +1004,34 @@ export async function renderizarComparadorMM(
           formatarMes(indice.mes) +
           ".";
     const cartaoDuelo = aba === "modelos" && cols.length === 2;
+    const paginaDuelo = aba === "modelos";
+    const itensMaisAcoesDuelo: string[] = [botaoCopiarLink(), botaoImprimir()];
+    if (cols.length >= 2) {
+      itensMaisAcoesDuelo.unshift(
+        botaoCopiarResumo(),
+        botaoBaixarCsv(),
+        botaoSoBaixarCartao(),
+        botaoCopiarCartao(),
+      );
+    }
+    if (cartaoDuelo) {
+      itensMaisAcoesDuelo.push(botaoCartaoImagem("copiar-link cartao-imagem"));
+    }
+    // No Duelo, Trocar fica no menu; o sorteio permanece no hero.
+    if (botaoInverter) itensMaisAcoesDuelo.push(botaoInverter);
+    if (atalhoMarcas) itensMaisAcoesDuelo.push(atalhoMarcas);
+    const topoDuelo = paginaDuelo
+      ? htmlTopoComparar({
+          hrefVoltar: linkMapa(),
+          maisAcoes: htmlMaisAcoes(itensMaisAcoesDuelo, "cmp-duelo-mais-acoes"),
+        })
+      : barraVoltar(cols.length >= 2, atalhosCmp, cartaoDuelo);
     const html =
-      barraVoltar(cols.length >= 2, atalhosCmp, cartaoDuelo) +
+      topoDuelo +
       abasComparar(aba) +
-      '<header class="municipio-cabecalho mun-hero cmp-duelo-hero">' +
+      '<header class="municipio-cabecalho mun-hero' +
+      (paginaDuelo ? " cmp-duelo-hero" : "") +
+      '">' +
       '<h2 class="municipio-titulo">' +
       (cols.length >= 2 && aba !== "modelos" ? "Comparando: " : "") +
       (cols.length >= 2 && aba === "modelos" ? "Duelo: " : "") +
@@ -1069,7 +1108,13 @@ export async function renderizarComparadorMM(
         (aba === "marcas" ? "uma marca" : "um modelo") +
         " para começar a comparação.</p>";
     }
+    if (paginaDuelo) container.classList?.add("cmp-pagina-limpa");
+    else container.classList?.remove("cmp-pagina-limpa");
     container.innerHTML = html + conteudo;
+    if (paginaDuelo) {
+      ligarMaisAcoes(container);
+      ligarDetalhesImpressao(container);
+    }
     container
       .querySelectorAll<HTMLImageElement>("img[data-foto-img]")
       .forEach((img) =>

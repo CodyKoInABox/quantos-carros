@@ -1,0 +1,468 @@
+/**
+ * Estilos isolados do redesign de #/comparar (municípios) e
+ * #/comparar/modelos (Duelo). Prefixo .cmp- — não altera outras páginas.
+ */
+
+/* ---- Topo enxuto + Mais ações ---- */
+
+.cmp-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.cmp-voltar-enxuto {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.cmp-topo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+}
+
+.cmp-mais-acoes {
+  position: relative;
+  display: inline-flex;
+}
+
+.cmp-mais-acoes-gatilho {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  min-height: 44px;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 8px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.cmp-mais-acoes-gatilho:hover {
+  background: var(--cor-superficie-2);
+}
+
+.cmp-mais-acoes-gatilho:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-link));
+  outline-offset: 2px;
+}
+
+.cmp-mais-acoes-seta {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-0.1rem) rotate(45deg);
+  opacity: 0.75;
+}
+
+.cmp-mais-acoes-aberto .cmp-mais-acoes-seta,
+.cmp-mais-acoes:has([popover]:popover-open) .cmp-mais-acoes-seta {
+  transform: translateY(0.1rem) rotate(225deg);
+}
+
+.cmp-mais-acoes-painel {
+  margin: 0;
+  padding: 0.35rem;
+  min-width: 13.5rem;
+  max-width: min(20rem, calc(100vw - 1.5rem));
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 10px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--cor-texto) 12%, transparent);
+}
+
+/* Posiciona o popover sob o gatilho quando anchor estiver disponível. */
+@supports (anchor-name: --x) {
+  .cmp-mais-acoes-gatilho {
+    anchor-name: --cmp-mais-acoes;
+  }
+
+  .cmp-mais-acoes-painel {
+    position-anchor: --cmp-mais-acoes;
+    top: anchor(bottom);
+    right: anchor(right);
+    left: auto;
+    margin-top: 0.35rem;
+  }
+}
+
+.cmp-mais-acoes-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.cmp-mais-acoes-item {
+  margin: 0;
+  min-width: 0;
+}
+
+.cmp-mais-acoes-acao {
+  display: block;
+  min-width: 0;
+}
+
+.cmp-mais-acoes-acao .copiar-link-area,
+.cmp-mais-acoes-acao > .copiar-link,
+.cmp-mais-acoes-acao > button,
+.cmp-mais-acoes-acao > a {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  margin: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.92rem;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.cmp-mais-acoes-acao .copiar-link-area {
+  padding: 0;
+}
+
+.cmp-mais-acoes-acao .copiar-link-area > .copiar-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cmp-mais-acoes-acao .copiar-link-area > .copiar-link:hover,
+.cmp-mais-acoes-acao > .copiar-link:hover,
+.cmp-mais-acoes-acao > button:hover,
+.cmp-mais-acoes-acao > a:hover {
+  background: var(--cor-superficie-2);
+}
+
+.cmp-mais-acoes-acao .copiar-link-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.cmp-mais-acoes-acao .btn-imprimir .imprimir-icone {
+  margin-right: 0.35rem;
+}
+
+/* ---- Cabeçalho limpo ---- */
+
+.municipio-comparar-pagina .municipio-cabecalho,
+.cmp-pagina-limpa .municipio-cabecalho {
+  margin-bottom: 1rem;
+}
+
+.cmp-pagina-limpa .municipio-titulo {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.cmp-pagina-limpa .municipio-sub {
+  margin: 0;
+  max-width: 42rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.cmp-pagina-limpa .cmp-duelo-hero .cmp-duelo-acoes {
+  margin-top: 0.75rem;
+}
+
+.cmp-pagina-limpa .cmp-duelo-acoes {
+  gap: 0.5rem;
+}
+
+/* ---- Seletor com mais respiro ---- */
+
+.cmp-pagina-limpa .cmp-seletor {
+  margin: 0.85rem 0 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-superficie);
+  gap: 0.65rem 0.9rem;
+}
+
+.cmp-pagina-limpa .cmp-ficha {
+  padding: 0.35rem 0.4rem 0.35rem 0.65rem;
+  border-radius: 10px;
+  gap: 0.45rem;
+}
+
+.cmp-pagina-limpa .cmp-exemplos,
+.cmp-pagina-limpa .cmp-favoritas {
+  margin-top: 0.9rem;
+  gap: 0.5rem 0.7rem;
+}
+
+/* ---- Placar: foco nos números ---- */
+
+.cmp-pagina-limpa .cmp-placar {
+  margin: 1.15rem 0 1.35rem;
+  padding: 1.1rem 1.15rem 1.15rem;
+  border-radius: 14px;
+  border-color: color-mix(in srgb, var(--cor-borda) 70%, var(--cor-link) 30%);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--cor-superficie) 82%, var(--cor-link) 18%),
+    var(--cor-superficie) 55%
+  );
+}
+
+.cmp-pagina-limpa .cmp-placar-titulo {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.cmp-pagina-limpa .cmp-placar-duelo {
+  font-size: 1rem;
+  gap: 0.4rem 0.65rem;
+  margin-top: 0.15rem;
+}
+
+.cmp-pagina-limpa .cmp-placar-lista {
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+}
+
+.cmp-pagina-limpa .cmp-placar-linha {
+  padding: 0.55rem 0.15rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--cor-borda) 80%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-pagina-limpa .cmp-placar-linha:last-child {
+  border-bottom: 0;
+}
+
+.cmp-pagina-limpa .cmp-placar-a,
+.cmp-pagina-limpa .cmp-placar-b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  font-size: 1.05rem;
+}
+
+.cmp-pagina-limpa .cmp-placar-lider {
+  color: var(--cor-texto);
+}
+
+.cmp-pagina-limpa .cmp-placar-diff {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+}
+
+.cmp-pagina-limpa .cmp-placar-acoes {
+  margin-top: 0.85rem;
+}
+
+/* Esconde Trocar no placar quando a página limpa já o coloca em Mais ações. */
+.cmp-pagina-limpa .cmp-placar-acoes .cmp-placar-inverter {
+  display: none;
+}
+
+/* ---- Details / divulgação progressiva ---- */
+
+.cmp-detalhe {
+  margin: 0.85rem 0 1.1rem;
+  padding: 0;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-superficie);
+  overflow: clip;
+}
+
+.cmp-detalhe-resumo {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+  user-select: none;
+}
+
+.cmp-detalhe-resumo::-webkit-details-marker {
+  display: none;
+}
+
+.cmp-detalhe-resumo::before {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.cmp-detalhe[open] > .cmp-detalhe-resumo::before {
+  transform: translateY(0.1rem) rotate(45deg);
+}
+
+.cmp-detalhe-resumo:hover {
+  background: color-mix(in srgb, var(--cor-superficie-2) 70%, transparent);
+}
+
+.cmp-detalhe-resumo:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-link));
+  outline-offset: -2px;
+}
+
+.cmp-detalhe-titulo {
+  flex: 1 1 auto;
+  font-size: 1.02rem;
+  line-height: 1.3;
+}
+
+.cmp-detalhe-corpo {
+  padding: 0 1rem 1rem;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.cmp-detalhe-corpo > .secao {
+  margin: 0.85rem 0 0;
+}
+
+.cmp-detalhe-corpo > .secao > h3 {
+  /* Título já está no summary. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.cmp-pagina-limpa .cmp-tabela td.num,
+.cmp-pagina-limpa .cmp-tabela th.num,
+.cmp-pagina-limpa .cmp-tipo-pct,
+.cmp-pagina-limpa .cmp-tipo-qtd,
+.cmp-pagina-limpa .cmp-top-pct,
+.cmp-pagina-limpa .cmp-mm-top-val {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Mobile ---- */
+
+@media (max-width: 600px) {
+  .cmp-topo {
+    align-items: stretch;
+  }
+
+  .cmp-topo-acoes {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .cmp-mais-acoes-gatilho {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .cmp-pagina-limpa .cmp-seletor {
+    padding: 0.65rem 0.7rem;
+  }
+
+  .cmp-pagina-limpa .cmp-placar {
+    padding: 0.9rem 0.8rem 1rem;
+  }
+
+  .cmp-detalhe-resumo {
+    padding: 0.7rem 0.8rem;
+  }
+
+  .cmp-detalhe-corpo {
+    padding: 0 0.8rem 0.85rem;
+  }
+}
+
+/* ---- Impressão ---- */
+
+@media print {
+  .cmp-topo-acoes,
+  .cmp-mais-acoes,
+  .cmp-mais-acoes-painel,
+  .cmp-pagina-limpa .cmp-duelo-acoes,
+  .cmp-pagina-limpa .cmp-placar-acoes,
+  .cmp-pagina-limpa .cmp-seletor,
+  .cmp-pagina-limpa .cmp-exemplos,
+  .cmp-pagina-limpa .cmp-favoritas {
+    display: none !important;
+  }
+
+  .cmp-detalhe {
+    border: 0;
+    background: transparent;
+    overflow: visible;
+    break-inside: avoid;
+  }
+
+  .cmp-detalhe-resumo {
+    display: block;
+    min-height: 0;
+    padding: 0 0 0.35rem;
+    font-size: 1.05rem;
+  }
+
+  .cmp-detalhe-resumo::before {
+    display: none;
+  }
+
+  .cmp-detalhe-corpo {
+    border: 0;
+    padding: 0;
+  }
+
+  .cmp-detalhe-corpo > .secao > h3 {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 0.5rem;
+    clip: auto;
+    overflow: visible;
+    white-space: normal;
+  }
+}

@@ -630,8 +630,10 @@ export function validarParDueloModelo(
 }
 
 /**
- * Hero de ações do duelo de modelos: Trocar A ↔ B, Duelo aleatório,
- * Compartilhar e link para Pesquisa.
+ * Hero de ações do duelo de modelos. Por padrão só as ações primárias
+ * (Duelo aleatório + Abrir na Pesquisa); Trocar / Compartilhar ficam no
+ * menu "Mais ações" da página limpa. Passe `secundarias: true` para o
+ * layout antigo com todos os botões no hero.
  */
 export function htmlAcoesRapidasDuelo(opcoes: {
   podeTrocar: boolean;
@@ -640,11 +642,14 @@ export function htmlAcoesRapidasDuelo(opcoes: {
   botaoCompartilhar: string;
   dataTrocar?: string;
   dataSortear?: string;
+  /** Inclui Trocar e Compartilhar no hero (padrão: false). */
+  secundarias?: boolean;
 }): string {
   const dataTrocar = (opcoes.dataTrocar ?? "data-mm-inverter-ordem").trim();
   const dataSortear = (opcoes.dataSortear ?? "data-mm-sortear-duelo").trim();
+  const comSecundarias = opcoes.secundarias === true;
   const trocar =
-    opcoes.podeTrocar && /^data-[a-z0-9-]+$/i.test(dataTrocar)
+    comSecundarias && opcoes.podeTrocar && /^data-[a-z0-9-]+$/i.test(dataTrocar)
       ? `<button type="button" class="mun-acao" ${dataTrocar} data-inverter-ordem ` +
         `title="Trocar A e B" aria-label="Trocar A e B">Trocar A ↔ B</button>`
       : "";
@@ -653,12 +658,14 @@ export function htmlAcoesRapidasDuelo(opcoes: {
       ? `<button type="button" class="mun-acao duelo-aleatorio" ${dataSortear} data-sortear-duelo ` +
         `title="Sortear um duelo aleatório" aria-label="Duelo aleatório">Duelo aleatório</button>`
       : "";
-  const compartilhar = opcoes.botaoCompartilhar.includes("mun-acao")
-    ? opcoes.botaoCompartilhar
-    : opcoes.botaoCompartilhar.replace(
-        'class="copiar-link"',
-        'class="copiar-link mun-acao"',
-      );
+  const compartilhar = comSecundarias
+    ? opcoes.botaoCompartilhar.includes("mun-acao")
+      ? opcoes.botaoCompartilhar
+      : opcoes.botaoCompartilhar.replace(
+          'class="copiar-link"',
+          'class="copiar-link mun-acao"',
+        )
+    : "";
   return (
     `<div class="mun-acoes-rapidas cmp-duelo-acoes" role="group" aria-label="Ações do duelo">` +
     trocar +

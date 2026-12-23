@@ -36,6 +36,7 @@ import type { Dados } from "./dados";
 /** Container mínimo que só guarda o HTML (sem jsdom). */
 function raizCaptura(): { raiz: HTMLElement; html: () => string } {
   let html = "";
+  const classes = new Set<string>();
   const raiz = {
     get innerHTML() {
       return html;
@@ -43,6 +44,12 @@ function raizCaptura(): { raiz: HTMLElement; html: () => string } {
     set innerHTML(v: string) {
       html = v;
     },
+    classList: {
+      add: (...c: string[]) => c.forEach((x) => classes.add(x)),
+      remove: (...c: string[]) => c.forEach((x) => classes.delete(x)),
+      contains: (c: string) => classes.has(c),
+    },
+    dataset: {} as Record<string, string>,
     querySelector() {
       return null;
     },
@@ -340,6 +347,11 @@ describe("métricas com os dados reais", () => {
       expect(h).toContain('class="cmp-escalonar"');
       expect(h).toContain("Comparar os estados (SP × RJ)");
       expect(h).toContain('href="#/comparar/estados?itens=SP,RJ"');
+      expect(h).toContain("Mais ações");
+      expect(h).toContain("data-cmp-mais-acoes");
+      expect(h).toContain("data-cmp-detalhe");
+      expect(h).toContain("cmp-topo");
+      expect(h).toContain("Resumo geral");
     } finally {
       vi.unstubAllGlobals();
     }
