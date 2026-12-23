@@ -6,6 +6,7 @@ import { criarIndice, normalizar } from "./busca";
 import { criarBusca } from "./busca-ui";
 import { botaoCopiarLink } from "./copiar-link";
 import { compartilharRota, podeCompartilharNativo } from "./compartilhar";
+import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { criarBotaoFavorito, itemFavoritoPesquisa } from "./favoritos";
 import { baixarCsv } from "./csv";
 import type { Dados } from "./dados";
@@ -886,6 +887,8 @@ function htmlResultado(
     botaoFav +
     `<button type="button" class="botao-mais" data-pq-copiar-consulta>${podeCompartilharNativo() ? "Compartilhar consulta" : "Copiar link da consulta"}</button> ` +
     '<button type="button" class="botao-mais" data-pq-csv>Exportar CSV</button> ' +
+    botaoCartaoImagem("botao-mais cartao-imagem") +
+    " " +
     linkMapa +
     (linkMapa && linkDetalhe ? " " : "") +
     linkDetalhe +
@@ -1153,6 +1156,60 @@ function ligarControles(
       csvResultadoPesquisa(e, resultado, rotulo),
     );
   });
+
+  if (resultado.modo !== "vazio") {
+    const localTxt = rotuloLocalPesquisa(e.local, {
+      ufs: dados.meta.ufs,
+      municipios: dados.municipios,
+    });
+    const marcaIndice = extras.indice?.marcas.find((m) => m.slug === e.marca);
+    const modeloIndice =
+      marcaIndice && e.modelo
+        ? extras.indice?.modelos.find(
+            (m) => m.marca === marcaIndice.id && m.slug === e.modelo,
+          )
+        : undefined;
+    const tituloConsulta = rotuloConsultaPesquisa(e, {
+      tipos: dados.meta.tipos,
+      ufs: dados.meta.ufs,
+      municipios: dados.municipios,
+      metaDim: extras.metaDim,
+      nomeMarca: marcaIndice?.nome,
+      nomeModelo: modeloIndice?.nome ?? null,
+    });
+    ligarCartaoImagem(container, async (api) => {
+      const metricas =
+        resultado.modo === "unico"
+          ? [
+              {
+                rotulo: "Total oficial",
+                valor: formatarInteiro(resultado.kpi.total),
+              },
+              {
+                rotulo: "% da frota local",
+                valor: pctTxt(resultado.kpi.pct),
+              },
+              {
+                rotulo: "Por 1.000 hab.",
+                valor: porMilTxt(resultado.kpi.porMil),
+              },
+            ]
+          : resultado.kpis.slice(0, 4).map((k) => ({
+              rotulo: k.criterio.rotulo,
+              valor: formatarInteiro(k.total),
+              detalhe: pctTxt(k.pct),
+            }));
+      const payload = api.montarPayloadPesquisa({
+        titulo: tituloConsulta || localTxt,
+        subtitulo: `Resultados oficiais em ${localTxt}`,
+        metricas,
+        mes: dados.frota.mes,
+        partesArquivo: ["pesquisa", tituloConsulta || localTxt],
+      });
+      if (!payload) return "falhou";
+      return api.gerarECompartilharCartao(payload);
+    });
+  }
 
   ligarCartogramaPesquisa(container, e);
 }

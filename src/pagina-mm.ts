@@ -123,6 +123,7 @@ import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoMarca, resumoTextoModelo } from "./copiar-resumo-paginas";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
+import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
 import { renderizarSkeletonPagina } from "./skeleton";
@@ -2144,6 +2145,15 @@ function atalhoPesquisaDaPagina(
   );
 }
 
+/** Barra de ações rápidas (cartão PNG leve, lazy). */
+function htmlAcoesRapidasMm(): string {
+  return (
+    `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
+    botaoCartaoImagem() +
+    `</div>`
+  );
+}
+
 /** Faixa compacta com marcas irmãs da mesma categoria (só na página da marca). */
 function faixaVizinhasExclusivas(
   indice: IndiceMM,
@@ -2369,6 +2379,7 @@ export async function renderizarMarca(
       seloExclusivo(exclusivos) +
       htmlHeroBadgesMm(c, totalCartao, comModelo, exclusivos) +
       `</header>` +
+      htmlAcoesRapidasMm() +
       botaoComparar("marcas", marca.slug, comModelo) +
       atalhoPesquisaDaPagina(marca.slug, null, comModelo, c, totalCartao) +
       cartoes([
@@ -2464,6 +2475,21 @@ export async function renderizarMarca(
         url: window.location.href,
       });
     });
+    ligarCartaoImagem(container, async (api) => {
+      const frotaBase = comModelo ? totalCartao : marca.total;
+      const payload = api.montarPayloadMm({
+        tipo: "marca",
+        titulo: marca.nome,
+        subtitulo: `${ordinal(marca.id + 1)} com mais veículos no Brasil`,
+        total: frotaBase,
+        frotaBrasil: c.frotaBr,
+        municipios: cidadesVis.length,
+        posicao: marca.id + 1,
+        mes: indice.mes,
+        partesArquivo: ["marca", marca.slug],
+      });
+      return api.gerarECompartilharCartao(payload);
+    });
     ligarListas(container, c, { marcaSlug: marca.slug, comModelo });
     ligarPerfilLocalMm(container, c, {
       marcaSlug: marca.slug,
@@ -2528,6 +2554,7 @@ export async function renderizarModelo(
       seloExclusivo(exclusivos) +
       htmlHeroBadgesMm(c, modelo.total, false, exclusivos) +
       `</header>` +
+      htmlAcoesRapidasMm() +
       botaoComparar("modelos", marca.slug + "/" + modelo.slug) +
       atalhoPesquisaDaPagina(marca.slug, modelo.slug, false, c, modelo.total) +
       `<div class="foto-modelo-espaco" data-foto-cartao="${chaveModelo(indice, modelo.id)}" data-foto-nome="${esc(alvo.nome)}" data-foto-runtime="${esc(chaveModelo(indice, modelo.id))}" data-foto-alvo="${esc([marca.nome, modelo.nome, modelo.grupo].map(encodeURIComponent).join("|"))}" hidden></div>` +
@@ -2609,6 +2636,20 @@ export async function renderizarModelo(
         pctImportados,
         url: window.location.href,
       });
+    });
+    ligarCartaoImagem(container, async (api) => {
+      const payload = api.montarPayloadMm({
+        tipo: "modelo",
+        titulo: alvo.nome,
+        subtitulo: `Modelo da ${marca.nome} · ${ordinal(modelo.id + 1, false)} do Brasil`,
+        total: modelo.total,
+        frotaBrasil: c.frotaBr,
+        municipios: c.cidades.length,
+        posicao: modelo.id + 1,
+        mes: indice.mes,
+        partesArquivo: ["modelo", marca.slug, modelo.slug],
+      });
+      return api.gerarECompartilharCartao(payload);
     });
     ligarListas(container, c, {
       marcaSlug: marca.slug,

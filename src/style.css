@@ -1800,6 +1800,15 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   color: var(--cor-link-hover);
 }
 
+.mun-acoes-rapidas .cartao-imagem.mun-acao,
+button.cartao-imagem {
+  min-height: 44px;
+}
+
+.pq-acoes .cartao-imagem {
+  min-height: 44px;
+}
+
 .mun-acao-destaque {
   background: var(--cor-acento);
   border-color: var(--cor-acento);
@@ -9710,6 +9719,8 @@ input:disabled {
   [data-baixar-cartao],
   .copiar-cartao,
   [data-copiar-cartao],
+  .cartao-imagem,
+  [data-cartao-imagem],
   .cidade-aleatoria,
   .municipio-comparar,
   .mun-nav-secoes,

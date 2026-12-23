@@ -95,7 +95,7 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     });
   });
 
-  it("ações rápidas: mapa, pesquisa, comparar, favoritar e copiar resumo", () => {
+  it("ações rápidas: mapa, pesquisa, comparar, favoritar, copiar resumo e cartão PNG", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
@@ -110,6 +110,8 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     expect(html).toContain("Favoritar");
     expect(html).toContain("data-copiar-resumo");
     expect(html).toContain("Copiar resumo");
+    expect(html).toContain("data-cartao-imagem");
+    expect(html).toContain("Cartão PNG");
     vi.unstubAllGlobals();
   });
 });
