@@ -121,7 +121,8 @@ describe("Builders HTML: wrappers e filtros colapsáveis", () => {
     const exc = fonte("pagina-exclusivos.ts");
     expect(exc).toContain('id="exc-filtros-toggle"');
     expect(exc).toContain("exc-filtros-painel");
-    expect(exc).toContain('id="exc-com-modelo"');
+    expect(exc).toContain("htmlCheckboxComModelo");
+    expect(exc).toContain('id: "exc-com-modelo"');
     expect(exc).toContain("comModelo");
     expect(exc).toContain("painelAberto");
     // Busca fica na toolbar; filtros secundários no painel sob demanda.
@@ -135,7 +136,7 @@ describe("Builders HTML: wrappers e filtros colapsáveis", () => {
     const exc = fonte("pagina-exclusivos.ts");
     expect(exc).toContain("comModelo");
     expect(exc).toContain("abas-exclusivos");
-    expect(fonte("exclusivos.ts")).toContain('p.set("com_modelo", "1")');
+    expect(fonte("exclusivos.ts")).toContain("aplicarComModeloEmParams");
   });
 });
 

@@ -4,6 +4,7 @@
  * inicial; o mapa usa só copiar-resumo.ts.
  */
 
+import { SUFIXO_COM_MODELO_ATIVO } from "./filtro-modelo";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 
 const pctUmaCasa = new Intl.NumberFormat("pt-BR", {
@@ -249,7 +250,7 @@ export function resumoTextoExclusivos(d: DadosResumoExclusivos): string {
     : `${segmento} ${onde}`;
   const mesFmt = formatarMes(d.mes);
   const titulo = d.comModelo
-    ? `${nucleo} (${mesFmt}, sem "Sem modelo informado")`
+    ? `${nucleo} (${mesFmt}, ${SUFIXO_COM_MODELO_ATIVO})`
     : `${nucleo} (${mesFmt})`;
   linhas.push(titulo);
 
@@ -380,7 +381,7 @@ export function resumoTextoComparacaoFrota(
   const mesFmt = formatarMes(d.mes);
   const titulo =
     d.comModelo && d.escopo === "marcas"
-      ? `Comparação de marcas (${mesFmt}, sem "Sem modelo informado"): ${nomes}`
+      ? `Comparação de marcas (${mesFmt}, ${SUFIXO_COM_MODELO_ATIVO}): ${nomes}`
       : `Comparação de ${ROTULO_ESCOPO_FROTA[d.escopo]} (${mesFmt}): ${nomes}`;
   const linhas: string[] = [titulo];
 

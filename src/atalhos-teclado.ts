@@ -6,6 +6,7 @@
 
 import "./atalhos-teclado.css";
 import "./atalhos-moderno.css";
+import { ROTULO_IGNORAR_SEM_MODELO } from "./filtro-modelo";
 
 const ID_TITULO_AJUDA = "atalhos-ajuda-titulo";
 
@@ -68,7 +69,7 @@ export const GRUPOS_AJUDA: ReadonlyArray<GrupoAjudaAtalhos> = [
       },
       {
         teclas: ["m"],
-        texto: 'Alternar Ignorar "Sem modelo informado"',
+        texto: `Alternar ${ROTULO_IGNORAR_SEM_MODELO}`,
       },
       { teclas: ["v"], texto: "Favoritar ou desfavoritar a cidade atual" },
     ],

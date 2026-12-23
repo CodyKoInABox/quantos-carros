@@ -9,6 +9,10 @@ import {
   somarModelosDefinidos,
 } from "./dados-mm";
 import {
+  htmlCheckboxComModelo,
+  htmlDetalheComModelo,
+} from "./filtro-modelo";
+import {
   formatarDecimal,
   formatarInteiro,
   formatarMes,
@@ -1670,20 +1674,19 @@ function secaoModelosDaMarca(
   );
   const filtro =
     vis.qtdIgnorados > 0
-      ? `<label class="rm-favoritas"><input type="checkbox" id="mm-com-modelo"` +
-        (comModelo ? " checked" : "") +
-        ` /> Ignorar &quot;Sem modelo informado&quot; (${formatarInteiro(vis.qtdIgnorados)})</label>`
+      ? htmlCheckboxComModelo({
+          id: "mm-com-modelo",
+          checked: comModelo,
+          qtdIgnorados: vis.qtdIgnorados,
+        })
       : "";
   const nota =
     vis.qtdIgnorados > 0
-      ? `<details class="mm-bloco-recolhivel mm-com-modelo-detalhe">` +
-        `<summary>Detalhe do filtro &quot;Sem modelo informado&quot;</summary>` +
-        `<div class="mm-bloco-recolhivel-corpo">` +
-        `<p class="nota mm-com-modelo-nota">` +
-        (comModelo
-          ? `${esc(formatarInteiro(vis.total))} com modelo definido · ${esc(formatarInteiro(vis.ignorados))} ignorados (total SENATRAN: ${esc(formatarInteiro(c.alvo.total))})`
-          : `${esc(formatarInteiro(c.alvo.total))} no total SENATRAN · ${esc(formatarInteiro(vis.total))} com modelo definido · ${esc(formatarInteiro(vis.ignorados))} sem modelo informado`) +
-        `</p></div></details>`
+      ? htmlDetalheComModelo(
+          comModelo
+            ? `${esc(formatarInteiro(vis.total))} com modelo definido · ${esc(formatarInteiro(vis.ignorados))} ignorados (total SENATRAN: ${esc(formatarInteiro(c.alvo.total))})`
+            : `${esc(formatarInteiro(c.alvo.total))} no total SENATRAN · ${esc(formatarInteiro(vis.total))} com modelo definido · ${esc(formatarInteiro(vis.ignorados))} em &quot;Sem modelo informado&quot;`,
+        )
       : "";
   const busca =
     htmlControlesBuscaModelosMarca(linhas.length) +

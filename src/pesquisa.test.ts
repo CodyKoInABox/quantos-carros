@@ -367,7 +367,7 @@ describe("critérios e múltiplos filtros", () => {
     ]);
     expect(chips.at(-1)).toEqual({
       id: "com_modelo",
-      rotulo: "Ignorar sem modelo",
+      rotulo: 'Ignorar "Sem modelo informado"',
       valor: "1",
     });
     expect(removerChipFiltro(e, "com_modelo").comModelo).toBe(false);
