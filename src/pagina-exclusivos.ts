@@ -165,6 +165,7 @@ import { aplicarFotos, chaveModelo } from "./fotos";
 import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
+import { comportamentoScrollSuave } from "./movimento";
 import { agruparAnos, carregarIndice, carregarMarca, resumirAnos } from "./mm";
 import type { ArquivoMarca, Histograma, IndiceMM } from "./mm";
 import { linkMapa } from "./link-mapa";
@@ -2268,7 +2269,10 @@ function desenhar(
       if (painel) {
         painel.focus({ preventScroll: true });
         // Sem isto o painel abre fora da viewport e parece que o clique não fez nada.
-        painel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        painel.scrollIntoView({
+          block: "nearest",
+          behavior: comportamentoScrollSuave(),
+        });
       }
     } else if (manterFoco) {
       container

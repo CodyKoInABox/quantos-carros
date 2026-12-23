@@ -6,6 +6,7 @@
 import { normalizar } from "./busca";
 import type { Dados, Municipios } from "./dados";
 import { esc } from "./html";
+import { comportamentoScrollSuave } from "./movimento";
 import {
   ESTADO_PESQUISA_PADRAO,
   aplicarFiltrosParser,
@@ -302,14 +303,8 @@ export function consumirScrollAposExemplo(container: HTMLElement): void {
   } catch {
     /* segue e tenta rolar */
   }
-  let reduzir: boolean;
-  try {
-    reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    reduzir = false;
-  }
   alvo.scrollIntoView({
-    behavior: reduzir ? "auto" : "smooth",
+    behavior: comportamentoScrollSuave(),
     block: "start",
   });
 }

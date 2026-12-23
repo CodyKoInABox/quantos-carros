@@ -195,6 +195,31 @@ html {
   scroll-behavior: smooth;
 }
 
+/*
+ * Preferência global de menos movimento: desliga shimmer contínuo,
+ * encurta transições/animações e cancela scroll-behavior: smooth.
+ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .esqueleto-osso,
+  .mapa-carregando-osso {
+    animation: none !important;
+    background-image: none;
+  }
+}
+
 html,
 body {
   height: 100%;
@@ -1532,7 +1557,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   white-space: nowrap;
   font-weight: 550;
   transition:
-    background 0.12s ease,
+    background-color 0.12s ease,
     border-color 0.12s ease,
     color 0.12s ease;
 }
@@ -1845,7 +1870,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background 0.12s ease,
+    background-color 0.12s ease,
     border-color 0.12s ease,
     color 0.12s ease;
 }
@@ -3580,7 +3605,7 @@ html[data-tema="escuro"] .busca-estrela {
   padding: 0.28rem 0.55rem;
   border-radius: 999px;
   transition:
-    background 0.12s ease,
+    background-color 0.12s ease,
     color 0.12s ease;
 }
 
@@ -4932,19 +4957,6 @@ a.dim-explorar:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
   .foto-modelo-nova .foto-modelo {
     animation: none;
   }
@@ -5137,7 +5149,7 @@ a.dim-explorar:focus-visible {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background 0.12s ease,
+    background-color 0.12s ease,
     border-color 0.12s ease,
     color 0.12s ease;
 }
@@ -6801,7 +6813,7 @@ button.rm-csv:focus-visible {
   color: var(--cor-texto);
   text-decoration: none;
   transition:
-    background 0.15s ease,
+    background-color 0.15s ease,
     border-color 0.15s ease;
 }
 
@@ -8022,7 +8034,7 @@ a.onboarding-mapa-acao:hover {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background 0.12s ease,
+    background-color 0.12s ease,
     border-color 0.12s ease,
     color 0.12s ease;
 }
@@ -8118,7 +8130,7 @@ a.onboarding-mapa-acao:hover {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background 0.12s ease,
+    background-color 0.12s ease,
     color 0.12s ease;
 }
 
@@ -8345,7 +8357,7 @@ a.onboarding-mapa-acao:hover {
   color: var(--cor-texto);
   cursor: pointer;
   transition:
-    background 0.12s ease,
+    background-color 0.12s ease,
     border-color 0.12s ease;
 }
 
@@ -8392,7 +8404,7 @@ a.onboarding-mapa-acao:hover {
   font-size: 0.85rem;
   cursor: pointer;
   transition:
-    background 0.12s ease,
+    background-color 0.12s ease,
     border-color 0.12s ease,
     color 0.12s ease;
 }

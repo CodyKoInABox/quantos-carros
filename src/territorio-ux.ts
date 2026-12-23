@@ -8,6 +8,7 @@ import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import { linkMapaFoco } from "./foco-mapa";
 import { botaoCopiarResumo } from "./copiar-resumo";
+import { prefereMovimentoReduzido } from "./movimento";
 import {
   botaoCartaoImagem,
   TEXTO_BOTAO_BAIXAR_CARTAO_IMAGEM,
@@ -263,7 +264,7 @@ export function htmlNavSecoesTerritorio(escopo: EscopoTerritorio): string {
 
 /** Comportamento de rolagem suave, respeitando `prefers-reduced-motion`. */
 export function opcoesScrollSecaoTerritorio(
-  preferReducedMotion: boolean,
+  preferReducedMotion: boolean = prefereMovimentoReduzido(),
 ): ScrollIntoViewOptions {
   return {
     behavior: preferReducedMotion ? "auto" : "smooth",
@@ -277,7 +278,7 @@ export function opcoesScrollSecaoTerritorio(
 export function rolarParaSecaoTerritorio(
   container: ParentNode,
   id: string,
-  preferReducedMotion: boolean = false,
+  preferReducedMotion: boolean = prefereMovimentoReduzido(),
 ): boolean {
   if (!PREFIXO_SECAO.test(id)) return false;
   const alvo = container.querySelector<HTMLElement>("#" + id);
@@ -295,9 +296,6 @@ export function ligarNavSecoesTerritorio(container: HTMLElement): void {
     if (!btn) return;
     const id = btn.getAttribute("data-lug-secao") ?? "";
     if (!id) return;
-    const reduzir = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    rolarParaSecaoTerritorio(container, id, reduzir);
+    rolarParaSecaoTerritorio(container, id);
   });
 }

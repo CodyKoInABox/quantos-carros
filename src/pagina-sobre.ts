@@ -7,6 +7,7 @@ import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoImprimir } from "./imprimir";
+import { comportamentoScrollSuave } from "./movimento";
 import { tituloPagina } from "./titulos";
 import { SLUGS_ELETRICOS } from "./ranking-municipios";
 import {
@@ -193,11 +194,8 @@ export function ligarNavSecoesSobre(container: HTMLElement): void {
     if (!/^sobre-[a-z0-9-]+$/i.test(id)) return;
     const alvo = container.querySelector<HTMLElement>("#" + id);
     if (!alvo) return;
-    const reduzir = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
     alvo.scrollIntoView({
-      behavior: reduzir ? "auto" : "smooth",
+      behavior: comportamentoScrollSuave(),
       block: "start",
     });
   });
