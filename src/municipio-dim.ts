@@ -24,8 +24,10 @@ import {
   htmlAmostraCor,
   htmlCabecalhoExplorar,
   htmlCelulaExplorarDimensao,
+  htmlComDimMais,
   htmlResumoIdadePilulas,
   localPesquisaTerritorio,
+  partirDimVisivel,
   resumirIdadeFrota,
   type DimPesquisa,
 } from "./dim-visual";
@@ -204,40 +206,53 @@ function tabelaDim(c: Ctx, dim: string, op: OpcoesTabela = {}): string {
   const totalC = op.totalCidade ?? c.total;
   const max = Math.max(1, ...itens.map((i) => i.qtd));
   const nomeDim = c.meta.dimensoes[dim]?.nome ?? dim;
-  const linhas = itens
-    .map((i) => {
-      const r = razaoParticipacao(i.qtd, totalC, ref.br(i.slug), ref.totalBr);
-      return (
-        `<tr${i.slug === op.destaque ? ' class="destaque"' : ""}><th scope="row">` +
-        (op.cores ? htmlAmostraCor(i.slug) : "") +
-        `${esc(i.rotulo)}</th>` +
-        `<td class="num">${formatarInteiro(i.qtd)}</td>` +
-        `<td class="num" data-rotulo="% da frota">${pct(i.qtd, totalC)}</td>` +
-        `<td class="num" data-rotulo="Estado (${esc(c.uf)})">${pct(ref.uf(i.slug), ref.totalUf)}</td>` +
-        `<td class="num" data-rotulo="Brasil">${pct(ref.br(i.slug), ref.totalBr)}</td>` +
-        `<td class="num" data-rotulo="vs. Brasil">${textoRazao(r)}</td>` +
-        barra(i.qtd, max) +
-        (op.mapa
-          ? `<td class="mapa-celula">${i.qtd > 0 ? `<a href="${esc(linkMapaDim(dim, i.slug))}">Ver no mapa<span class="sr-only">: ${esc(nomeDim)} ${esc(i.rotulo)}</span></a>` : ""}</td>`
-          : "") +
-        (DIM_PESQUISA.has(dim) && i.qtd > 0
-          ? explorar(c, dim as DimPesquisa, i.slug, i.rotulo)
-          : DIM_PESQUISA.has(dim)
-            ? `<td class="dim-explorar-celula"></td>`
+  const montar = (recorte: LinhaDim[]): string => {
+    const linhas = recorte
+      .map((i) => {
+        const r = razaoParticipacao(i.qtd, totalC, ref.br(i.slug), ref.totalBr);
+        return (
+          `<tr${i.slug === op.destaque ? ' class="destaque"' : ""}><th scope="row">` +
+          (op.cores ? htmlAmostraCor(i.slug) : "") +
+          `${esc(i.rotulo)}</th>` +
+          `<td class="num">${formatarInteiro(i.qtd)}</td>` +
+          `<td class="num" data-rotulo="% da frota">${pct(i.qtd, totalC)}</td>` +
+          `<td class="num" data-rotulo="Estado (${esc(c.uf)})">${pct(ref.uf(i.slug), ref.totalUf)}</td>` +
+          `<td class="num" data-rotulo="Brasil">${pct(ref.br(i.slug), ref.totalBr)}</td>` +
+          `<td class="num" data-rotulo="vs. Brasil">${textoRazao(r)}</td>` +
+          barra(i.qtd, max) +
+          (op.mapa
+            ? `<td class="mapa-celula">${i.qtd > 0 ? `<a href="${esc(linkMapaDim(dim, i.slug))}">Ver no mapa<span class="sr-only">: ${esc(nomeDim)} ${esc(i.rotulo)}</span></a>` : ""}</td>`
             : "") +
-        `</tr>`
-      );
-    })
-    .join("");
-  return (
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes tabela-dim">` +
-    `<thead><tr><th scope="col">${esc(nomeDim)}</th><th scope="col" class="num">Quantidade</th>` +
-    `<th scope="col" class="num">% da frota</th><th scope="col" class="num">Estado (${esc(c.uf)})</th>` +
-    `<th scope="col" class="num">Brasil</th><th scope="col" class="num">vs. Brasil</th>` +
-    `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
-    (op.mapa ? `<th scope="col"><span class="sr-only">Mapa</span></th>` : "") +
-    (DIM_PESQUISA.has(dim) ? htmlCabecalhoExplorar() : "") +
-    `</tr></thead><tbody>${linhas}</tbody></table></div>`
+          (DIM_PESQUISA.has(dim) && i.qtd > 0
+            ? explorar(c, dim as DimPesquisa, i.slug, i.rotulo)
+            : DIM_PESQUISA.has(dim)
+              ? `<td class="dim-explorar-celula"></td>`
+              : "") +
+          `</tr>`
+        );
+      })
+      .join("");
+    return (
+      `<div class="tabela-rolagem"><table class="tabela tabela-cartoes tabela-dim">` +
+      `<thead><tr><th scope="col">${esc(nomeDim)}</th><th scope="col" class="num">Quantidade</th>` +
+      `<th scope="col" class="num">% da frota</th><th scope="col" class="num">Estado (${esc(c.uf)})</th>` +
+      `<th scope="col" class="num">Brasil</th><th scope="col" class="num">vs. Brasil</th>` +
+      `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
+      (op.mapa ? `<th scope="col"><span class="sr-only">Mapa</span></th>` : "") +
+      (DIM_PESQUISA.has(dim) ? htmlCabecalhoExplorar() : "") +
+      `</tr></thead><tbody>${linhas}</tbody></table></div>`
+    );
+  };
+  // Ordem original (potência/eixos): escala contínua — sem partir no meio.
+  // Ranking por quantidade: cauda longa sob <details> "Ver todos".
+  const { visiveis, resto } =
+    op.ordenar === false
+      ? { visiveis: itens, resto: [] as LinhaDim[] }
+      : partirDimVisivel(itens);
+  return htmlComDimMais(
+    montar(visiveis),
+    resto.length > 0 ? montar(resto) : null,
+    `Ver todos (${formatarInteiro(itens.length)})`,
   );
 }
 

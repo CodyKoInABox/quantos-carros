@@ -217,8 +217,10 @@ import {
   htmlAmostraCor,
   htmlCabecalhoExplorar,
   htmlCelulaExplorarDimensao,
+  htmlComDimMais,
   htmlResumoIdadePilulas,
   localPesquisaTerritorio,
+  partirDimVisivel,
   resumirIdadeFrota,
   type DimPesquisa,
 } from "./dim-visual";
@@ -2347,42 +2349,56 @@ function tabelaPerfil(
   linhas: LinhaPerfilLugar[],
   lugar: Lugar,
   nota = "",
-  op: { cores?: boolean; dim?: DimPesquisa } = {},
+  op: { cores?: boolean; dim?: DimPesquisa; progressiva?: boolean } = {},
 ): string {
   const max = Math.max(0, ...linhas.flatMap((l) => [l.pct ?? 0, l.pctBr ?? 0]));
   const local = localPesquisaLugar(lugar);
   const explorar = Boolean(op.dim);
-  const corpo = linhas
-    .map((l) => {
-      const th =
-        `<th scope="row">` +
-        (op.cores && l.slug ? htmlAmostraCor(l.slug) : "") +
-        `${esc(l.rotulo)}</th>`;
-      const expl =
-        explorar && op.dim && l.slug
-          ? htmlCelulaExplorarDimensao(local, op.dim, l.slug, titulo, l.rotulo)
-          : explorar
-            ? `<td class="dim-explorar-celula"></td>`
-            : "";
-      return (
-        `<tr>${th}` +
-        `<td class="num">${pctTxt(l.pct)}</td>` +
-        `<td class="num" data-rotulo="Brasil">${pctTxt(l.pctBr)}</td>` +
-        `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
-        barraDupla(l.pct, l.pctBr, max) +
-        expl +
-        `</tr>`
-      );
-    })
-    .join("");
+  const montar = (recorte: LinhaPerfilLugar[]): string => {
+    const corpo = recorte
+      .map((l) => {
+        const th =
+          `<th scope="row">` +
+          (op.cores && l.slug ? htmlAmostraCor(l.slug) : "") +
+          `${esc(l.rotulo)}</th>`;
+        const expl =
+          explorar && op.dim && l.slug
+            ? htmlCelulaExplorarDimensao(local, op.dim, l.slug, titulo, l.rotulo)
+            : explorar
+              ? `<td class="dim-explorar-celula"></td>`
+              : "";
+        return (
+          `<tr>${th}` +
+          `<td class="num">${pctTxt(l.pct)}</td>` +
+          `<td class="num" data-rotulo="Brasil">${pctTxt(l.pctBr)}</td>` +
+          `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
+          barraDupla(l.pct, l.pctBr, max) +
+          expl +
+          `</tr>`
+        );
+      })
+      .join("");
+    return (
+      `<div class="tabela-rolagem"><table class="tabela tabela-cartoes tabela-dim">` +
+      `<thead><tr><th scope="col">${esc(titulo)}</th><th scope="col" class="num">${esc(lugar.tipo === "regiao" ? "Região" : "Estado")}</th>` +
+      `<th scope="col" class="num">Brasil</th><th scope="col" class="num">Quantidade</th><th scope="col"><span class="sr-only">Gráfico</span></th>` +
+      (explorar ? htmlCabecalhoExplorar() : "") +
+      `</tr></thead>` +
+      `<tbody>${corpo}</tbody></table></div>`
+    );
+  };
+  const { visiveis, resto } =
+    op.progressiva === false
+      ? { visiveis: linhas, resto: [] as LinhaPerfilLugar[] }
+      : partirDimVisivel(linhas);
   return (
     `<div class="subsecao"><h4>${esc(titulo)}</h4>` +
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
-    `<thead><tr><th scope="col">${esc(titulo)}</th><th scope="col" class="num">${esc(lugar.tipo === "regiao" ? "Região" : "Estado")}</th>` +
-    `<th scope="col" class="num">Brasil</th><th scope="col" class="num">Quantidade</th><th scope="col"><span class="sr-only">Gráfico</span></th>` +
-    (explorar ? htmlCabecalhoExplorar() : "") +
-    `</tr></thead>` +
-    `<tbody>${corpo}</tbody></table></div>${nota ? `<p class="nota">${nota}</p>` : ""}</div>`
+    htmlComDimMais(
+      montar(visiveis),
+      resto.length > 0 ? montar(resto) : null,
+      `Ver todos (${formatarInteiro(linhas.length)})`,
+    ) +
+    `${nota ? `<p class="nota">${nota}</p>` : ""}</div>`
   );
 }
 
@@ -2475,7 +2491,7 @@ export function secaoPerfil(
     local.categorias.cor,
     br?.categorias.cor,
     ["sem-informacao", "nao-identificado"],
-    6,
+    Number.POSITIVE_INFINITY,
   );
   // Mesma ordem da página do município e de #/brasil (ordem das categorias, incluindo "Não informado").
   const eixos = categoriasPerfil(
@@ -2484,7 +2500,7 @@ export function secaoPerfil(
     local.categorias.eixos,
     br?.categorias.eixos,
     [],
-    8,
+    Number.POSITIVE_INFINITY,
     true,
   );
   const potencia = categoriasPerfil(
@@ -2493,7 +2509,7 @@ export function secaoPerfil(
     local.categorias.potencia,
     br?.categorias.potencia,
     [],
-    8,
+    Number.POSITIVE_INFINITY,
     true,
   );
   const especie = categoriasPerfil(
@@ -2502,7 +2518,7 @@ export function secaoPerfil(
     local.categorias.especie,
     br?.categorias.especie,
     [],
-    10,
+    Number.POSITIVE_INFINITY,
   );
   // Um veículo pode ter mais de uma restrição: as porcentagens usam a frota total como base.
   const restr = categoriasPerfil(
@@ -2511,7 +2527,7 @@ export function secaoPerfil(
     local.categorias.restricao,
     br?.categorias.restricao,
     ["sem-restricao"],
-    8,
+    Number.POSITIVE_INFINITY,
     false,
     { local: frota.local, br: frota.br },
   );
@@ -2573,12 +2589,15 @@ export function secaoPerfil(
       potencia,
       lugar,
       "Potência em cv. A cilindrada não está nos dados abertos usados aqui.",
-      { dim: "potencia" },
+      { dim: "potencia", progressiva: false },
     ) +
     `</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Espécie", especie, lugar, "", { dim: "especie" }) +
-    tabelaPerfil("Eixos", eixos, lugar, "", { dim: "eixos" }) +
+    tabelaPerfil("Eixos", eixos, lugar, "", {
+      dim: "eixos",
+      progressiva: false,
+    }) +
     `</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil(

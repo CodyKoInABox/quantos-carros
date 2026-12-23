@@ -177,8 +177,10 @@ import {
   htmlAmostraCor,
   htmlCabecalhoExplorar,
   htmlCelulaExplorarDimensao,
+  htmlComDimMais,
   htmlResumoIdadePilulas,
   localPesquisaTerritorio,
+  partirDimVisivel,
   resumirIdadeFrota,
   type DimPesquisa,
 } from "./dim-visual";
@@ -1471,57 +1473,75 @@ function categorias(
         qtd: i.qtd,
         pct: total > 0 ? (i.qtd / total) * 100 : null,
       }));
-  return topItens(itens, total, opcoes.n ?? 8).map((t) => ({
-    slug: t.chave,
-    rotulo: t.rotulo,
-    qtd: t.qtd,
-    pct: t.pct,
-  }));
+  // Sem teto: a divulgação progressiva em tabelaPerfil mostra o topo e
+  // recolhe a cauda em <details> (mesma dimensão, sem cruzar planilhas).
+  return topItens(itens, total, opcoes.n ?? Number.POSITIVE_INFINITY).map(
+    (t) => ({
+      slug: t.chave,
+      rotulo: t.rotulo,
+      qtd: t.qtd,
+      pct: t.pct,
+    }),
+  );
 }
 
 function tabelaPerfil(
   titulo: string,
   linhas: LinhaPerfil[],
   nota = "",
-  op: { cores?: boolean; dim?: DimPesquisa } = {},
+  op: { cores?: boolean; dim?: DimPesquisa; progressiva?: boolean } = {},
 ): string {
   const max = Math.max(0, ...linhas.map((l) => l.pct ?? 0));
   const explorar = Boolean(op.dim);
-  const corpo = linhas
-    .map((l) => {
-      const th =
-        `<th scope="row">` +
-        (op.cores && l.slug ? htmlAmostraCor(l.slug) : "") +
-        `${esc(l.rotulo)}</th>`;
-      const expl =
-        explorar && op.dim && l.slug
-          ? htmlCelulaExplorarDimensao(
-              LOCAL_BRASIL,
-              op.dim,
-              l.slug,
-              titulo,
-              l.rotulo,
-            )
-          : explorar
-            ? `<td class="dim-explorar-celula"></td>`
-            : "";
-      return (
-        `<tr>${th}` +
-        `<td class="num">${pctTxt(l.pct)}</td>` +
-        `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
-        `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td>` +
-        expl +
-        `</tr>`
-      );
-    })
-    .join("");
+  const montar = (recorte: LinhaPerfil[]): string => {
+    const corpo = recorte
+      .map((l) => {
+        const th =
+          `<th scope="row">` +
+          (op.cores && l.slug ? htmlAmostraCor(l.slug) : "") +
+          `${esc(l.rotulo)}</th>`;
+        const expl =
+          explorar && op.dim && l.slug
+            ? htmlCelulaExplorarDimensao(
+                LOCAL_BRASIL,
+                op.dim,
+                l.slug,
+                titulo,
+                l.rotulo,
+              )
+            : explorar
+              ? `<td class="dim-explorar-celula"></td>`
+              : "";
+        return (
+          `<tr>${th}` +
+          `<td class="num">${pctTxt(l.pct)}</td>` +
+          `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
+          `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td>` +
+          expl +
+          `</tr>`
+        );
+      })
+      .join("");
+    return (
+      `<div class="tabela-rolagem"><table class="tabela tabela-cartoes tabela-dim">` +
+      `<thead><tr><th scope="col">${esc(titulo)}</th><th scope="col" class="num">% da frota</th><th scope="col" class="num">Quantidade</th><th scope="col"><span class="sr-only">Gráfico</span></th>` +
+      (explorar ? htmlCabecalhoExplorar() : "") +
+      `</tr></thead>` +
+      `<tbody>${corpo}</tbody></table></div>`
+    );
+  };
+  const { visiveis, resto } =
+    op.progressiva === false
+      ? { visiveis: linhas, resto: [] as LinhaPerfil[] }
+      : partirDimVisivel(linhas);
   return (
     `<div class="subsecao"><h4>${esc(titulo)}</h4>` +
-    `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
-    `<thead><tr><th scope="col">${esc(titulo)}</th><th scope="col" class="num">% da frota</th><th scope="col" class="num">Quantidade</th><th scope="col"><span class="sr-only">Gráfico</span></th>` +
-    (explorar ? htmlCabecalhoExplorar() : "") +
-    `</tr></thead>` +
-    `<tbody>${corpo}</tbody></table></div>${nota ? `<p class="nota">${nota}</p>` : ""}</div>`
+    htmlComDimMais(
+      montar(visiveis),
+      resto.length > 0 ? montar(resto) : null,
+      `Ver todos (${formatarInteiro(linhas.length)})`,
+    ) +
+    `${nota ? `<p class="nota">${nota}</p>` : ""}</div>`
   );
 }
 
@@ -1560,19 +1580,17 @@ export function secaoPerfil(
   }));
   const cores = categorias(meta, "cor", br.categorias.cor, {
     excluir: ["sem-informacao", "nao-identificado"],
-    n: 6,
   });
   const potencia = categorias(meta, "potencia", br.categorias.potencia, {
     ordemOriginal: true,
   });
-  const especie = categorias(meta, "especie", br.categorias.especie, { n: 10 });
+  const especie = categorias(meta, "especie", br.categorias.especie);
   // Mesma ordem da página do município (ordem das categorias, incluindo "Não informado").
   const eixos = categorias(meta, "eixos", br.categorias.eixos, {
     ordemOriginal: true,
   });
   const restr = categorias(meta, "restricao", br.categorias.restricao, {
     excluir: ["sem-restricao"],
-    n: 8,
     base: frotaTotal,
   });
   const anos = br.anos.ano_fabricacao;
@@ -1623,12 +1641,12 @@ export function secaoPerfil(
       "Potência",
       potencia,
       "Potência em cv. A cilindrada não está nos dados abertos usados aqui.",
-      { dim: "potencia" },
+      { dim: "potencia", progressiva: false },
     ) +
     `</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil("Espécie", especie, "", { dim: "especie" }) +
-    tabelaPerfil("Eixos", eixos, "", { dim: "eixos" }) +
+    tabelaPerfil("Eixos", eixos, "", { dim: "eixos", progressiva: false }) +
     `</div>` +
     `<div class="pagina-colunas">` +
     tabelaPerfil(
