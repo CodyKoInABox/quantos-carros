@@ -184,8 +184,8 @@ export function anos(v: number | null): string {
 /** Placeholder síncrono: a seção é preenchida depois que os arquivos chegam. */
 export function secaoMarcasModelosPlaceholder(codigo: string): string {
   return (
-    `<div id="mun-marcas" class="mm-cidade mun-secao-alvo" data-mm-codigo="${esc(codigo)}" aria-busy="true">` +
-    `<section class="secao"><h2>Marcas e modelos</h2>` +
+    `<div class="mm-cidade" data-mm-codigo="${esc(codigo)}" aria-busy="true">` +
+    `<section class="secao"><h2 class="mun-titulo-interno">Marcas e modelos</h2>` +
     renderizarSkeletonLista(6) +
     `</section></div>`
   );
