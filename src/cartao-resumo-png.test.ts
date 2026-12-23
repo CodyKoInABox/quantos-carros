@@ -114,6 +114,9 @@ describe("fonte e botão", () => {
     expect(html).toContain("copiar-link");
     expect(html).toContain("baixar-cartao");
     expect(html).toContain("copiar-cartao");
+    expect(html).toContain("aria-label=");
+    expect(html).toContain("data-cartao-png-status");
+    expect(html).toContain('aria-live="polite"');
   });
 });
 

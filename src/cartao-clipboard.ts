@@ -3,6 +3,7 @@
  * transferência com fallback automático para download.
  */
 
+import "./cartao-png-ui-moderno.css";
 import { baixarBlob, canvasParaBlob } from "./exportar-mapa-png";
 
 export type ResultadoCopiaCartao = "copiado" | "baixado";

@@ -479,6 +479,16 @@ describe("botão", () => {
       'aria-label="Baixar cartão PNG 1200×630 de São Paulo"',
     );
   });
+
+  it("módulo do botão importa CSS moderno isolado", () => {
+    const fonte = lerFonte("./cartao-imagem-botao.ts");
+    const estado = lerFonte("./cartao-png-estado.ts");
+    expect(fonte).toContain('import "./cartao-png-ui-moderno.css"');
+    expect(fonte).toContain("definirEstadoBotaoCartaoPng");
+    expect(fonte).toContain("aria-busy");
+    expect(estado).toContain("data-cartao-png-estado");
+    expect(estado).toContain("aria-disabled");
+  });
 });
 
 describe("lazy import do gerador (Estado / Região)", () => {
@@ -494,6 +504,7 @@ describe("lazy import do gerador (Estado / Região)", () => {
     const fonte = lerFonte("./cartao-imagem-botao.ts");
     expect(fonte).toContain('import("./cartao-imagem")');
     expect(fonte).not.toMatch(/^import\s+.+from\s+["']\.\/cartao-imagem["']/m);
+    expect(fonte).toContain('from "./cartao-png-estado"');
   });
 });
 

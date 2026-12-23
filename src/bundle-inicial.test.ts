@@ -290,9 +290,15 @@ describe("rodada 6: módulos secundários recentes fora do chunk inicial", () =>
   });
 
   it("cartao-imagem só entra sob demanda via cartao-imagem-botao", () => {
-    expect(importsDeValor("./cartao-imagem-botao.ts")).toEqual([]);
+    // Estado/UI leve pode ser estático; o Canvas (`cartao-imagem`) só no clique.
+    expect(importsDeValor("./cartao-imagem-botao.ts")).toEqual([
+      "./cartao-png-estado",
+    ]);
     expect(ler("./cartao-imagem-botao.ts")).toContain(
       'import("./cartao-imagem")',
+    );
+    expect(importsDeValor("./cartao-imagem-botao.ts")).not.toContain(
+      "./cartao-imagem",
     );
     expect(importsDeValor("./cartao-imagem.ts")).toContain(
       "./cartao-imagem-botao",

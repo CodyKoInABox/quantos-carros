@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { canvasParaBlobPng, copiarCanvasPngOuBaixar } from "./cartao-clipboard";
 import {
+  ARIA_COPIAR_CARTAO,
   botaoBaixarCartao,
   botaoCopiarCartao,
   TEXTO_BOTAO_COPIAR_CARTAO,
@@ -11,6 +12,14 @@ import {
 } from "./cartao-resumo-botao";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+const cssModerno = readFileSync(
+  join(raiz, "src/cartao-png-ui-moderno.css"),
+  "utf8",
+);
+const moduloClipboard = readFileSync(
+  join(raiz, "src/cartao-clipboard.ts"),
+  "utf8",
+);
 
 function canvasComBlob(blob: Blob): HTMLCanvasElement {
   return {
@@ -122,15 +131,22 @@ describe("botão Copiar imagem", () => {
     expect(html).toContain("data-copiar-cartao");
     expect(html).toContain(TEXTO_BOTAO_COPIAR_CARTAO);
     expect(html).toContain("copiar-cartao");
+    expect(html).toContain(`aria-label="${ARIA_COPIAR_CARTAO}"`);
+    expect(html).toContain("data-cartao-png-status");
     expect(botaoCopiarCartao()).toContain("data-copiar-cartao");
     expect(TEXTO_IMAGEM_COPIADA).toBe("Imagem copiada");
   });
 
-  it("oculta o botão em @media print no stylesheet", () => {
+  it("oculta o botão em @media print (style.css e CSS moderno)", () => {
     const css = readFileSync(join(raiz, "src/style.css"), "utf8");
     const blocoPrint = css.split("@media print")[1] ?? "";
     expect(blocoPrint).toContain("[data-copiar-cartao]");
     expect(blocoPrint).toContain(".copiar-cartao");
     expect(blocoPrint).toContain("[data-baixar-cartao]");
+    expect(cssModerno).toContain("@media print");
+    expect(cssModerno).toContain("[data-copiar-cartao]");
+    expect(cssModerno).toContain("[data-baixar-cartao]");
+    expect(cssModerno).toContain("[data-cartao-png-status]");
+    expect(moduloClipboard).toContain('import "./cartao-png-ui-moderno.css"');
   });
 });
