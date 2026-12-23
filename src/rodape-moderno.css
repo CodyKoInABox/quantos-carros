@@ -1,0 +1,293 @@
+/*
+ * Polimento visual do rodapé global (`footer.rodape`).
+ * Importado por `rodape.ts` — não editar style.css.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Base: espaçamento, tipografia e contraste (tokens do DS)                    */
+/* -------------------------------------------------------------------------- */
+
+.rodape.rodape-moderno {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 1.15rem;
+  border-top: 1px solid var(--cor-borda);
+  background: var(--cor-fundo);
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.rodape.rodape-moderno .rodape-linha {
+  margin: 0;
+  max-width: 72rem;
+}
+
+.rodape.rodape-moderno .rodape-fontes {
+  color: var(--cor-texto-suave);
+}
+
+.rodape.rodape-moderno .rodape-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.85rem;
+}
+
+.rodape.rodape-moderno .rodape-competencia {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.4rem;
+  color: var(--cor-texto);
+  font-weight: 550;
+  letter-spacing: 0.01em;
+}
+
+.rodape.rodape-moderno .rodape-competencia-fontes {
+  white-space: nowrap;
+}
+
+.rodape.rodape-moderno .rodape-competencia-mes {
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+}
+
+.rodape.rodape-moderno .rodape-sep {
+  display: inline-block;
+  color: var(--cor-apagado, var(--cor-texto-suave));
+  user-select: none;
+}
+
+/* Nav: gap no lugar de "·" soltos — cada link é um item flex nowrap. */
+.rodape.rodape-moderno .rodape-nav {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.85rem;
+}
+
+.rodape.rodape-moderno .rodape-nav a {
+  white-space: nowrap;
+  color: var(--cor-link);
+  text-decoration: none;
+  text-underline-offset: 0.14em;
+}
+
+.rodape.rodape-moderno .rodape-nav a:visited {
+  color: var(--cor-link);
+}
+
+.rodape.rodape-moderno .rodape-nav a:hover,
+.rodape.rodape-moderno .rodape-nav a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+.rodape.rodape-moderno .rodape-legal {
+  color: var(--cor-texto-suave);
+}
+
+.rodape.rodape-moderno .rodape-legal a,
+.rodape.rodape-moderno .rodape-fontes a {
+  color: var(--cor-link);
+  text-decoration: none;
+  text-underline-offset: 0.14em;
+}
+
+.rodape.rodape-moderno .rodape-legal a:hover,
+.rodape.rodape-moderno .rodape-legal a:focus-visible,
+.rodape.rodape-moderno .rodape-fontes a:hover,
+.rodape.rodape-moderno .rodape-fontes a:focus-visible {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+.rodape.rodape-moderno .atalhos-rodape {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.rodape.rodape-moderno .atalhos-rodape:hover,
+.rodape.rodape-moderno .atalhos-rodape:focus-visible {
+  color: var(--cor-link);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mapa (não em-pagina): linha curta; fontes longas ficam em #/sobre            */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .rodape.rodape-moderno {
+  padding-block: 0.4rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  gap: 0;
+}
+
+body:not(.em-pagina) .rodape.rodape-moderno .rodape-fontes {
+  display: none;
+}
+
+body:not(.em-pagina) .rodape.rodape-moderno .rodape-resumo {
+  gap: 0.3rem 0.7rem;
+}
+
+body:not(.em-pagina) .rodape.rodape-moderno .rodape-legal {
+  display: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tema escuro: reforço de contraste nos textos secundários                    */
+/* -------------------------------------------------------------------------- */
+
+:root[data-tema="escuro"] .rodape.rodape-moderno {
+  color: var(--cor-texto-suave);
+  border-top-color: var(--cor-borda);
+  background: var(--cor-fundo);
+}
+
+:root[data-tema="escuro"] .rodape.rodape-moderno .rodape-competencia {
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] .rodape.rodape-moderno .rodape-competencia-mes,
+:root[data-tema="escuro"] .rodape.rodape-moderno .rodape-sep {
+  color: var(--cor-texto-suave);
+}
+
+:root[data-tema="escuro"] .rodape.rodape-moderno .rodape-nav a,
+:root[data-tema="escuro"] .rodape.rodape-moderno .rodape-nav a:visited,
+:root[data-tema="escuro"] .rodape.rodape-moderno .rodape-fontes a,
+:root[data-tema="escuro"] .rodape.rodape-moderno .rodape-legal a {
+  color: var(--cor-link);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile ≤600px / 360px: folga da nav inferior + ↑ Topo                       */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .rodape.rodape-moderno {
+    padding: 0.65rem 0.75rem
+      calc(
+        0.65rem + 3.25rem + var(--altura-nav-mobile, 58px) +
+          env(safe-area-inset-bottom, 0px)
+      );
+    font-size: 0.74rem;
+    gap: 0.4rem;
+  }
+
+  .rodape.rodape-moderno .rodape-resumo {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .rodape.rodape-moderno .rodape-nav {
+    gap: 0.45rem 0.75rem;
+  }
+
+  /* No mapa mobile o rodapé institucional some (home-mapa-ui); reforço. */
+  body:not(.em-pagina) .rodape.rodape-moderno {
+    padding: 0.2rem 0.55rem
+      calc(
+        0.2rem + var(--altura-nav-mobile, 58px) +
+          env(safe-area-inset-bottom, 0px)
+      );
+    font-size: 0.68rem;
+  }
+
+  body:not(.em-pagina) .rodape.rodape-moderno .rodape-resumo {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.55rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .rodape.rodape-moderno {
+    padding-inline: 0.65rem;
+    padding-bottom: calc(
+      0.75rem + 3.5rem + var(--altura-nav-mobile, 58px) +
+        env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  .rodape.rodape-moderno .rodape-competencia {
+    gap: 0.2rem 0.35rem;
+  }
+
+  /* Sem "·" tipográfico no wrap estreito: o gap do flex basta. */
+  .rodape.rodape-moderno .rodape-competencia .rodape-sep {
+    display: none;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .rodape.rodape-moderno .atalhos-rodape-area {
+    display: none;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Impressão: fonte + mês discretos, sem chrome interativo                     */
+/* -------------------------------------------------------------------------- */
+
+@media print {
+  .rodape.rodape-moderno {
+    display: block !important;
+    position: static !important;
+    margin-top: 1.25rem;
+    padding: 0.65rem 0 0 !important;
+    border-top: 1px solid #ccc;
+    background: #fff !important;
+    color: #333 !important;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    gap: 0.35rem;
+  }
+
+  .rodape.rodape-moderno .rodape-fontes {
+    display: none !important;
+  }
+
+  .rodape.rodape-moderno .rodape-resumo {
+    display: block;
+  }
+
+  .rodape.rodape-moderno .rodape-competencia {
+    color: #333 !important;
+    font-weight: 500;
+  }
+
+  .rodape.rodape-moderno .rodape-competencia-mes {
+    color: #555 !important;
+  }
+
+  .rodape.rodape-moderno .rodape-nav,
+  .rodape.rodape-moderno .rodape-legal,
+  .rodape.rodape-moderno .atalhos-rodape-area {
+    display: none !important;
+  }
+
+  .rodape.rodape-moderno a {
+    color: #111 !important;
+    text-decoration: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rodape.rodape-moderno * {
+    transition: none !important;
+  }
+}
