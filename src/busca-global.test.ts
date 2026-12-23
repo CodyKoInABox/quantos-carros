@@ -4,7 +4,11 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { markupBuscaGlobal } from "./busca-global";
+import { markupBuscaGlobal, markupVazioBuscaGlobal } from "./busca-global";
+import {
+  DICA_VAZIO_BUSCA_GLOBAL,
+  interpretarTeclaBuscaGlobal,
+} from "./busca-global-motor";
 
 describe("markupBuscaGlobal", () => {
   it("monta dialog acessível com campo, limpar e rodapé de atalhos", () => {
@@ -30,6 +34,39 @@ describe("markupBuscaGlobal", () => {
     // Sem dicas legadas no cabeçalho (Esc moderno usa .busca-global-esc).
     expect(html).not.toContain("busca-global-dica-esc");
     expect(html).not.toContain("busca-global-atalho-hint");
+  });
+});
+
+describe("estado vazio e teclado da Busca Global", () => {
+  it("markupVazioBuscaGlobal traz título e dica sem acentos", () => {
+    const vazio = markupVazioBuscaGlobal();
+    expect(vazio).toContain('class="busca-global-vazio"');
+    expect(vazio).toContain('role="status"');
+    expect(vazio).toContain("busca-global-vazio-titulo");
+    expect(vazio).toContain("Nenhum resultado");
+    expect(vazio).toContain("busca-global-vazio-dica");
+    expect(vazio).toContain(DICA_VAZIO_BUSCA_GLOBAL);
+
+    const comQ = markupVazioBuscaGlobal("xyz <script>");
+    expect(comQ).toContain("Nenhum resultado para “xyz &lt;script&gt;”");
+    expect(comQ).not.toContain("<script>");
+  });
+
+  it("interpretarTeclaBuscaGlobal cobre setas, Enter e Escape", () => {
+    expect(interpretarTeclaBuscaGlobal("ArrowDown", -1, 2)?.tipo).toBe(
+      "navegar",
+    );
+    expect(interpretarTeclaBuscaGlobal("ArrowUp", 0, 2)).toEqual({
+      tipo: "navegar",
+      ativo: 1,
+    });
+    expect(interpretarTeclaBuscaGlobal("Enter", -1, 2)).toEqual({
+      tipo: "abrir",
+      indice: 0,
+    });
+    expect(interpretarTeclaBuscaGlobal("Escape", 0, 2)).toEqual({
+      tipo: "fechar",
+    });
   });
 });
 
@@ -69,5 +106,7 @@ describe("CSS isolado da Busca Global", () => {
     );
     expect(css).toMatch(/@media print[\s\S]*?\.busca-global/);
     expect(css).toContain("scroll-behavior: smooth");
+    expect(css).toContain(".busca-global-vazio-titulo");
+    expect(css).toContain(".busca-global-vazio-dica");
   });
 });

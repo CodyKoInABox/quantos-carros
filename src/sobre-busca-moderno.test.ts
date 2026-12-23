@@ -76,6 +76,8 @@ describe("sobre-busca-moderno.css", () => {
     expect(css).toContain(".busca-global-item-detalhe");
     expect(css).toContain(".busca-global-esc");
     expect(css).toContain(".busca-global-rodape");
+    expect(css).toContain(".busca-global-vazio-titulo");
+    expect(css).toContain(".busca-global-vazio-dica");
     expect(css).toContain("::backdrop");
     expect(css).toMatch(
       /@media \(max-width:\s*600px\)[\s\S]*?\.busca-global-rodape \{\s*display:\s*none/,
