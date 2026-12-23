@@ -78,9 +78,9 @@ export function montarNomeArquivoCsv(
   partes: readonly (string | null | undefined | false)[],
 ): string {
   return (
-    partes.filter((p): p is string => typeof p === "string" && p !== "").join(
-      "-",
-    ) + ".csv"
+    partes
+      .filter((p): p is string => typeof p === "string" && p !== "")
+      .join("-") + ".csv"
   );
 }
 

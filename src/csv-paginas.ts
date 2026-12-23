@@ -154,7 +154,8 @@ export function csvMunicipio(
 export function nomeCsvMunicipio(dados: Dados, codigo: string): string {
   const m = dados.municipios[codigo];
   const mes = mesReferenciaArquivo(dados.frota.mes);
-  if (!m) return montarNomeArquivoCsv(["quantos-carros-municipio", codigo, mes]);
+  if (!m)
+    return montarNomeArquivoCsv(["quantos-carros-municipio", codigo, mes]);
   return montarNomeArquivoCsv([
     "quantos-carros-municipio",
     slugNome(m.nome),
