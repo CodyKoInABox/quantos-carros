@@ -6393,6 +6393,130 @@ button.cmp-exemplo {
   max-width: 18rem;
 }
 
+/* Chips de Grande Região + busca com × nos rankings territoriais. */
+.rf-chips {
+  margin: 0.45rem 0 0.25rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.rf-chips-rolagem {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  max-width: 100%;
+  padding-bottom: 0.15rem;
+}
+
+.rf-chips .rf-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.85rem;
+  box-sizing: border-box;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--cor-texto);
+  background: var(--cor-fundo);
+  border: 1px solid var(--cor-borda-forte);
+}
+
+.rf-chips .rf-chip:hover {
+  border-color: var(--cor-acento);
+  color: var(--cor-acento);
+}
+
+.rf-chips .rf-chip.ativo,
+.rf-chips .rf-chip[aria-pressed="true"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+.rf-chips .rf-chip.ativo:hover,
+.rf-chips .rf-chip[aria-pressed="true"]:hover {
+  color: var(--cor-sobre-acento);
+}
+
+.rf-chips .rf-chip:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.rf-busca-wrap {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+  grid-column: 1 / -1;
+}
+
+.rf-busca-wrap .rf-busca,
+.rf-busca-wrap #rm-busca,
+.rf-busca-wrap #re-busca {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 16px;
+  box-sizing: border-box;
+  max-width: none;
+}
+
+.rf-busca-limpar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 6px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rf-busca-limpar:hover {
+  border-color: var(--cor-acento);
+  color: var(--cor-acento);
+}
+
+.rf-busca-limpar:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.rf-busca-limpar[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 360px) {
+  .rf-chips,
+  .rf-busca-wrap,
+  .ranking-mun-controles {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .rf-chips-rolagem {
+    flex-wrap: nowrap;
+  }
+}
+
 /* Ranking de municípios e lista completa em estado/região. */
 .rm-favoritas {
   white-space: nowrap;
@@ -6664,7 +6788,8 @@ button.rm-csv:focus-visible {
   }
 
   .ranking-mun-controles #rm-busca,
-  .ranking-mun-controles #re-busca {
+  .ranking-mun-controles #re-busca,
+  .rf-busca-wrap .rf-busca {
     font-size: 16px;
     min-height: 44px;
   }
@@ -12500,6 +12625,7 @@ input:disabled {
   .lista-controles .lug-mun-busca-wrap,
   .ranking-mun-controles #rm-busca,
   .ranking-mun-controles #re-busca,
+  .ranking-mun-controles .rf-busca-wrap,
   .dst-controles #dst-busca,
   .exc-controles #exc-busca,
   .exc-controles .exc-raridade-chips,
@@ -13097,6 +13223,8 @@ input:disabled {
   .mapa-zoom-controles,
   .presets-mapa,
   .rm-presets,
+  .rf-chips,
+  .rf-busca-wrap,
   .pq-presets,
   .pq-exemplos,
   .pq-busca-rapida-wrap,
