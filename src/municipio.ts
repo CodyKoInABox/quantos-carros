@@ -215,13 +215,23 @@ export function htmlKpisMunicipio(
   );
 }
 
-/** Barra de ações rápidas do hero (mapa, pesquisa, comparar, copiar resumo). */
-export function htmlAcoesRapidasMunicipio(codigo: string): string {
+/** Barra de ações rápidas do hero (mapa, pesquisa, comparar, favoritar, copiar). */
+export function htmlAcoesRapidasMunicipio(
+  codigo: string,
+  nome = "",
+  uf = "",
+): string {
+  const fav = botaoFavorito(codigo, undefined, {
+    nome: nome || undefined,
+    uf: uf || undefined,
+    classeExtra: "mun-acao",
+  });
   return (
     `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
     `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "municipio", codigo }))}">Ver no mapa</a>` +
     `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaMunicipio(codigo))}">Pesquisar nesta cidade</a>` +
     `<a class="mun-acao" href="${esc(hashComparar([codigo]))}">Comparar</a>` +
+    fav +
     botaoCopiarResumo().replace(
       'class="copiar-link"',
       'class="copiar-link mun-acao"',
@@ -306,7 +316,7 @@ function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
     `<span>Código IBGE ${esc(codigo)}</span>` +
     `</p>` +
     htmlKpisMunicipio(dados, codigo, tipos) +
-    htmlAcoesRapidasMunicipio(codigo) +
+    htmlAcoesRapidasMunicipio(codigo, m.nome, m.uf) +
     `<p class="municipio-comparar mun-hero-extra">${linkCapital}</p>` +
     htmlNavSecoesMunicipio() +
     `</header>`

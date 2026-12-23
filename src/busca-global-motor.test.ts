@@ -5,7 +5,9 @@ import {
   buscarGlobal,
   catalogoParaBuscaGlobal,
   consultaProntaDeTexto,
+  favoritosParaBuscaGlobal,
   hashPesquisaDeFiltros,
+  hrefsFavoritos,
   limparRecentesGlobal,
   lerRecentesGlobal,
   moverAtivo,
@@ -16,6 +18,12 @@ import {
   type ContextoBuscaGlobal,
   type ItemBuscaGlobal,
 } from "./busca-global-motor";
+import {
+  CHAVE_FAVORITOS,
+  alternarFavoritoItem,
+  itemFavoritoEstado,
+  itemFavoritoMunicipio,
+} from "./favoritos";
 import { parsearBuscaRapida } from "./pesquisa-parser";
 
 const municipios = {
@@ -332,7 +340,7 @@ describe("recentes e painel vazio", () => {
     expect(lerRecentesGlobal(store)).toEqual([]);
   });
 
-  it("painel vazio devolve recentes e sugestões", () => {
+  it("painel vazio devolve favoritos, recentes e sugestões", () => {
     const store = armazemMemoria();
     adicionarRecenteGlobal(
       {
@@ -344,12 +352,30 @@ describe("recentes e painel vazio", () => {
       },
       store,
     );
-    const painel = painelVazioGlobal(store);
+    alternarFavoritoItem(itemFavoritoEstado("PR", "Paraná"), store);
+    alternarFavoritoItem(
+      itemFavoritoMunicipio("4106902", "Curitiba", "PR")!,
+      store,
+    );
+    const painel = painelVazioGlobal(store, municipios);
+    expect(painel.favoritos).toHaveLength(2);
+    expect(painel.favoritos[0]?.categoria).toBe("favorito");
+    expect(painel.favoritos[0]?.titulo).toBe("Curitiba (PR)");
     expect(painel.recentes).toHaveLength(1);
     expect(painel.sugestoes).toEqual([...SUGESTOES_BUSCA_GLOBAL]);
     expect(
       painel.sugestoes.some((s) => s.titulo === "Elétricos no Brasil"),
     ).toBe(true);
+    expect(favoritosParaBuscaGlobal(store).map((f) => f.id)).toEqual(
+      painel.favoritos.map((f) => f.id),
+    );
+    expect(hrefsFavoritos(store).has("#/estado/PR")).toBe(true);
+  });
+
+  it("painel vazio sem favoritos deixa a seção vazia", () => {
+    const store = armazemMemoria();
+    store.setItem(CHAVE_FAVORITOS, "{corrompido");
+    expect(painelVazioGlobal(store).favoritos).toEqual([]);
   });
 });
 
@@ -366,6 +392,7 @@ describe("navegação por índice", () => {
 
 describe("rótulos de categoria", () => {
   it("devolve títulos em pt-BR", () => {
+    expect(rotuloCategoriaBuscaGlobal("favorito")).toBe("★ Favoritos");
     expect(rotuloCategoriaBuscaGlobal("consulta")).toBe("Consultas prontas");
     expect(rotuloCategoriaBuscaGlobal("municipio")).toBe("Municípios");
     expect(rotuloCategoriaBuscaGlobal("lugar")).toBe("Estados e regiões");

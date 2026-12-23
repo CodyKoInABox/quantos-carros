@@ -11,6 +11,11 @@ import { botaoCopiarResumo } from "./copiar-resumo";
 import { hashComparar } from "./comparar";
 import { hashCompararEstados, hashCompararRegioes } from "./comparar-mm-rotas";
 import {
+  criarBotaoFavorito,
+  itemFavoritoEstado,
+  itemFavoritoRegiao,
+} from "./favoritos";
+import {
   ESTADO_PESQUISA_PADRAO,
   hashPesquisa,
   type LocalPesquisa,
@@ -182,24 +187,38 @@ export function htmlAcoesRapidasBrasil(): string {
 }
 
 /** Ações rápidas do estado. */
-export function htmlAcoesRapidasEstado(uf: string): string {
+export function htmlAcoesRapidasEstado(uf: string, nome = ""): string {
+  const fav = criarBotaoFavorito(
+    itemFavoritoEstado(uf, nome || uf),
+    undefined,
+    {
+      classeExtra: "mun-acao",
+    },
+  );
   return (
     `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
     `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "uf", uf }))}">Ver no mapa</a>` +
     `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaEstado(uf))}">Pesquisar neste local</a>` +
     `<a class="mun-acao" href="${esc(hashCompararEstados([uf]))}">Comparar</a>` +
+    fav +
     botaoCopiarResumoAcao() +
     `</div>`
   );
 }
 
 /** Ações rápidas da região. */
-export function htmlAcoesRapidasRegiao(slug: string): string {
+export function htmlAcoesRapidasRegiao(slug: string, nome = ""): string {
+  const fav = criarBotaoFavorito(
+    itemFavoritoRegiao(slug, nome || slug),
+    undefined,
+    { classeExtra: "mun-acao" },
+  );
   return (
     `<div class="mun-acoes-rapidas" role="group" aria-label="Ações rápidas">` +
     `<a class="mun-acao" href="${esc(linkMapaFoco({ tipo: "regiao", slug }))}">Ver no mapa</a>` +
     `<a class="mun-acao mun-acao-destaque" href="${esc(hashPesquisaRegiao(slug))}">Pesquisar neste local</a>` +
     `<a class="mun-acao" href="${esc(hashCompararRegioes([slug]))}">Comparar</a>` +
+    fav +
     botaoCopiarResumoAcao() +
     `</div>`
   );

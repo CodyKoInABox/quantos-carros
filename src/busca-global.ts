@@ -7,6 +7,7 @@ import type { ItemBusca } from "./busca";
 import {
   adicionarRecenteGlobal,
   buscarGlobal,
+  hrefsFavoritos,
   limparRecentesGlobal,
   moverAtivo,
   painelVazioGlobal,
@@ -16,6 +17,7 @@ import {
   type ItemBuscaGlobal,
 } from "./busca-global-motor";
 import type { Municipios } from "./dados";
+import { removerFavorito } from "./favoritos";
 import { esc } from "./html";
 
 const ID_TITULO = "busca-global-titulo";
@@ -88,11 +90,15 @@ function idOpcao(i: number): string {
 function renderItens(
   itens: ItemBuscaGlobal[],
   ativo: number,
-  extras?: { mostrarLimparRecentes?: boolean },
+  extras?: {
+    mostrarLimparRecentes?: boolean;
+    hrefsFavoritos?: ReadonlySet<string>;
+  },
 ): string {
   if (!itens.length) {
     return `<p class="busca-global-vazio" role="status">Nenhum resultado</p>`;
   }
+  const favHrefs = extras?.hrefsFavoritos;
   let html = "";
   let catAtual: CategoriaBuscaGlobal | null = null;
   itens.forEach((it, i) => {
@@ -111,12 +117,25 @@ function renderItens(
         `</div>`;
     }
     const selected = i === ativo ? "true" : "false";
+    const ehFav = it.categoria === "favorito";
+    const marcado =
+      !ehFav && favHrefs && favHrefs.has(it.href)
+        ? `<span class="busca-global-item-estrela" aria-hidden="true" title="Nos favoritos">★</span>`
+        : "";
+    const remover = ehFav
+      ? `<button type="button" class="busca-global-remover-fav" ` +
+        `data-busca-global-remover-fav="${esc(it.id)}" ` +
+        `aria-label="Remover ${esc(it.titulo)} dos favoritos" title="Remover dos favoritos">×</button>`
+      : "";
     html +=
       `<div role="option" id="${idOpcao(i)}" class="busca-global-item` +
       (i === ativo ? " is-ativo" : "") +
       `" data-indice="${i}" aria-selected="${selected}">` +
-      `<span class="busca-global-item-titulo">${esc(it.titulo)}</span>` +
+      `<span class="busca-global-item-titulo">${esc(it.titulo)}${marcado}</span>` +
+      `<span class="busca-global-item-lado">` +
       `<span class="busca-global-item-detalhe">${esc(it.detalhe)}</span>` +
+      remover +
+      `</span>` +
       `</div>`;
     const prox = itens[i + 1];
     if (!prox || prox.categoria !== catAtual) html += `</div>`;
@@ -198,16 +217,20 @@ export function criarBuscaGlobal(
   const atualizar = () => {
     const q = input.value;
     garantirMarcas();
+    const favHrefs = hrefsFavoritos();
     if (!q.trim()) {
-      const painel = painelVazioGlobal();
-      itens = [...painel.recentes, ...painel.sugestoes];
+      const painel = painelVazioGlobal(undefined, opcoes.municipios);
+      itens = [...painel.favoritos, ...painel.recentes, ...painel.sugestoes];
       lista.innerHTML = renderItens(itens, ativo < itens.length ? ativo : -1, {
         mostrarLimparRecentes: painel.recentes.length > 0,
+        hrefsFavoritos: favHrefs,
       });
     } else {
       itens = buscarGlobal(q, ctx());
       if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
-      lista.innerHTML = renderItens(itens, ativo);
+      lista.innerHTML = renderItens(itens, ativo, {
+        hrefsFavoritos: favHrefs,
+      });
     }
     syncAtivo();
   };
@@ -314,6 +337,17 @@ export function criarBuscaGlobal(
     if (alvo?.closest?.("[data-busca-global-limpar]")) {
       ev.preventDefault();
       limparRecentesGlobal();
+      ativo = -1;
+      atualizar();
+      input.focus();
+      return;
+    }
+    const rem = alvo?.closest?.<HTMLElement>("[data-busca-global-remover-fav]");
+    if (rem) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const id = rem.getAttribute("data-busca-global-remover-fav") ?? "";
+      if (id) removerFavorito(id);
       ativo = -1;
       atualizar();
       input.focus();

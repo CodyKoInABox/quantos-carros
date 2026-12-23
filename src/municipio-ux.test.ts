@@ -95,17 +95,19 @@ describe("hero: breadcrumbs, KPIs e ações rápidas", () => {
     });
   });
 
-  it("ações rápidas: mapa, pesquisa, comparar e copiar resumo", () => {
+  it("ações rápidas: mapa, pesquisa, comparar, favoritar e copiar resumo", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
-    const html = htmlAcoesRapidasMunicipio("3550308");
+    const html = htmlAcoesRapidasMunicipio("3550308", "São Paulo", "SP");
     expect(html).toContain("Ver no mapa");
     expect(html).toContain("municipio=3550308");
     expect(html).toContain("Pesquisar nesta cidade");
     expect(html).toContain("#/pesquisa?local=municipio%3A3550308");
     expect(html).toContain("Comparar");
     expect(html).toContain("#/comparar?cidades=3550308");
+    expect(html).toContain('data-favorito="3550308"');
+    expect(html).toContain("Favoritar");
     expect(html).toContain("data-copiar-resumo");
     expect(html).toContain("Copiar resumo");
     vi.unstubAllGlobals();

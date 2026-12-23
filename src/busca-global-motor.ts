@@ -13,6 +13,7 @@ import {
   type ItemBusca,
 } from "./busca";
 import type { Municipios } from "./dados";
+import { listarFavoritos, type Favorito } from "./favoritos";
 import {
   catalogoPadraoParser,
   parsearBuscaRapida,
@@ -35,6 +36,7 @@ export { moverAtivo, normalizar };
 
 /** Categorias exibidas na palette. */
 export type CategoriaBuscaGlobal =
+  | "favorito"
   | "consulta"
   | "municipio"
   | "lugar"
@@ -615,12 +617,54 @@ export function buscarGlobal(
   return dedup;
 }
 
-/** Painel com campo vazio: recentes + sugestões rápidas. */
-export function painelVazioGlobal(armazem: Armazem | null = armazemPadrao()): {
+/** Converte favorito persistido em item da Busca Global. */
+export function itemBuscaDeFavorito(
+  fav: Favorito,
+  municipios?: Municipios,
+): ItemBuscaGlobal {
+  let titulo = fav.titulo;
+  if (fav.tipo === "municipio" && municipios) {
+    const codigo = /^municipio:(\d{7})$/.exec(fav.id)?.[1] ?? fav.id;
+    const m = municipios[codigo];
+    if (m) titulo = `${m.nome} (${m.uf})`;
+  }
+  return {
+    id: fav.id,
+    categoria: "favorito",
+    titulo,
+    detalhe: fav.subtitulo?.trim() || "Favorito",
+    href: fav.href,
+  };
+}
+
+/** Favoritos para o painel vazio da Busca Global (mais recentes primeiro). */
+export function favoritosParaBuscaGlobal(
+  armazem: Armazem | null = armazemPadrao(),
+  municipios?: Municipios,
+): ItemBuscaGlobal[] {
+  return listarFavoritos(armazem).map((f) =>
+    itemBuscaDeFavorito(f, municipios),
+  );
+}
+
+/** Conjunto de hrefs favoritados (para marcar ★ nos resultados). */
+export function hrefsFavoritos(
+  armazem: Armazem | null = armazemPadrao(),
+): Set<string> {
+  return new Set(listarFavoritos(armazem).map((f) => f.href));
+}
+
+/** Painel com campo vazio: favoritos + recentes + sugestões rápidas. */
+export function painelVazioGlobal(
+  armazem: Armazem | null = armazemPadrao(),
+  municipios?: Municipios,
+): {
+  favoritos: ItemBuscaGlobal[];
   recentes: ItemBuscaGlobal[];
   sugestoes: ItemBuscaGlobal[];
 } {
   return {
+    favoritos: favoritosParaBuscaGlobal(armazem, municipios),
     recentes: lerRecentesGlobal(armazem),
     sugestoes: [...SUGESTOES_BUSCA_GLOBAL],
   };
@@ -629,6 +673,8 @@ export function painelVazioGlobal(armazem: Armazem | null = armazemPadrao()): {
 /** Rótulo de seção por categoria (pt-BR). */
 export function rotuloCategoriaBuscaGlobal(cat: CategoriaBuscaGlobal): string {
   switch (cat) {
+    case "favorito":
+      return "★ Favoritos";
     case "consulta":
       return "Consultas prontas";
     case "municipio":

@@ -13,7 +13,12 @@ import {
   formatarPorMil,
 } from "./format";
 import { esc } from "./html";
-import { lerFavoritos } from "./favoritos";
+import {
+  criarBotaoFavorito,
+  itemFavoritoMarca,
+  itemFavoritoModelo,
+  lerFavoritos,
+} from "./favoritos";
 import { normalizar } from "./busca";
 import { montarLista } from "./lista";
 import {
@@ -2145,7 +2150,12 @@ function faixaModelosPorteParecido(indice: IndiceMM, modelo: Modelo): string {
 }
 
 function voltar(
-  veiculo?: { marca: string; modelo: string | null },
+  veiculo?: {
+    marca: string;
+    modelo: string | null;
+    nomeMarca?: string;
+    nomeModelo?: string;
+  },
   exclusivaAleatoria = false,
 ): string {
   const mapa = `<a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a>`;
@@ -2166,7 +2176,19 @@ function voltar(
   const outroModelo = veiculo.modelo
     ? ` · <button type="button" class="copiar-link" data-mm-modelo-aleatorio title="Abrir outro modelo aleatório do Brasil">Outro modelo</button>`
     : "";
-  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${outra}${outraMarca}${outroModelo}</p>`;
+  const nomeMarca = veiculo.nomeMarca?.trim() || veiculo.marca;
+  const fav = veiculo.modelo
+    ? criarBotaoFavorito(
+        itemFavoritoModelo(
+          veiculo.marca,
+          veiculo.modelo,
+          veiculo.nomeModelo?.trim()
+            ? `${nomeMarca} ${veiculo.nomeModelo.trim()}`
+            : `${nomeMarca} ${veiculo.modelo}`,
+        ),
+      )
+    : criarBotaoFavorito(itemFavoritoMarca(veiculo.marca, nomeMarca));
+  return `<p>${mapa} · <a href="${esc(alvo)}">Ver no mapa</a> · ${fav} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()}${outra}${outraMarca}${outroModelo}</p>`;
 }
 
 function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
@@ -2235,7 +2257,10 @@ export async function renderizarMarca(
     const exclusivos = buscarCatalogoExclusivo(marca.slug);
     const cidadesVis = cidadesParaExibicao(c, comModelo);
     container.innerHTML =
-      voltar({ marca: marca.slug, modelo: null }, !!exclusivos) +
+      voltar(
+        { marca: marca.slug, modelo: null, nomeMarca: marca.nome },
+        !!exclusivos,
+      ) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(marca.nome)}${tag}</h2>` +
       `<p class="municipio-sub">Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}</p>` +
       seloExclusivo(exclusivos) +
@@ -2384,7 +2409,12 @@ export async function renderizarModelo(
       ).length + 1;
     const exclusivos = buscarCatalogoExclusivo(marca.slug);
     container.innerHTML =
-      voltar({ marca: marca.slug, modelo: modelo.slug }) +
+      voltar({
+        marca: marca.slug,
+        modelo: modelo.slug,
+        nomeMarca: marca.nome,
+        nomeModelo: alvo.nome,
+      }) +
       `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${esc(alvo.nome)}</h2>` +
       `<p class="municipio-sub">Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}</p>` +
       seloExclusivo(exclusivos) +

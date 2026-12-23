@@ -318,8 +318,8 @@ function secaoHeroLugar(
       : htmlBreadcrumbRegiao(lugar.chave, lugar.nome);
   const acoes =
     lugar.tipo === "estado"
-      ? htmlAcoesRapidasEstado(lugar.chave)
-      : htmlAcoesRapidasRegiao(lugar.chave);
+      ? htmlAcoesRapidasEstado(lugar.chave, lugar.nome)
+      : htmlAcoesRapidasRegiao(lugar.chave, lugar.nome);
   const meta =
     `<p class="municipio-sub mun-hero-meta">` +
     `<span class="sub-info">${formatarInteiro(agregado.municipios)} municípios` +

@@ -5,6 +5,7 @@
 import { criarIndice, normalizar } from "./busca";
 import { criarBusca } from "./busca-ui";
 import { botaoCopiarLink, copiarTexto } from "./copiar-link";
+import { criarBotaoFavorito, itemFavoritoPesquisa } from "./favoritos";
 import { baixarCsv } from "./csv";
 import type { Dados } from "./dados";
 import {
@@ -44,6 +45,7 @@ import {
   removerCriterio,
   rotuloLocalPesquisa,
   serializarAno,
+  type CriterioAtivo,
   type DadosPesquisaExtras,
   type EstadoPesquisa,
   type FaixaAno,
@@ -85,6 +87,24 @@ function lerEstado(dados: Dados, marcas?: ReadonlySet<string>): EstadoPesquisa {
 function irPara(e: EstadoPesquisa): void {
   const h = hashPesquisa(e);
   if (h !== window.location.hash) window.location.hash = h;
+}
+
+/** Título curto para favoritar a consulta (ex.: "Elétricos em SP"). */
+function tituloFavoritoPesquisa(
+  crits: readonly CriterioAtivo[],
+  localTxt: string,
+): string {
+  const dims = crits
+    .map((c) => {
+      const i = c.rotulo.indexOf(": ");
+      return i >= 0 ? c.rotulo.slice(i + 2) : c.rotulo;
+    })
+    .filter(Boolean);
+  const uf = /\(([A-Z]{2})\)$/.exec(localTxt)?.[1];
+  const local = uf || (localTxt !== "Brasil" ? localTxt : "");
+  if (dims.length && local) return `${dims[0]} em ${local}`;
+  if (dims.length) return dims.slice(0, 2).join(" · ");
+  return local || "Consulta salva";
 }
 
 function catalogoComMunicipios(
@@ -554,8 +574,18 @@ function htmlResultado(
       '">Página da cidade</a>';
   }
 
+  const hrefConsulta = hashPesquisa(e);
+  const tituloFav = tituloFavoritoPesquisa(crits, localTxt);
+  const itemFav =
+    crits.length > 0 ? itemFavoritoPesquisa(hrefConsulta, tituloFav) : null;
+  const botaoFav = itemFav
+    ? criarBotaoFavorito(itemFav, undefined, { classeExtra: "botao-mais" }) +
+      " "
+    : "";
+
   const acoes =
     '<div class="pq-acoes acoes-pagina">' +
+    botaoFav +
     '<button type="button" class="botao-mais" data-pq-copiar-consulta>Copiar link da consulta</button> ' +
     '<button type="button" class="botao-mais" data-pq-csv>Exportar CSV</button> ' +
     linkMapa +

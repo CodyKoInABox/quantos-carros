@@ -154,26 +154,29 @@ describe("ações rápidas territoriais", () => {
     vi.unstubAllGlobals();
   });
 
-  it("estado: mapa com uf, pesquisa uf e comparar/estados", () => {
+  it("estado: mapa com uf, pesquisa uf, comparar/estados e favoritar", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
-    const html = htmlAcoesRapidasEstado("SP");
+    const html = htmlAcoesRapidasEstado("SP", "São Paulo");
     expect(html).toContain("uf=SP");
     expect(html).toContain("#/pesquisa?local=uf%3Asp");
     expect(html).toContain("#/comparar/estados?itens=SP");
     expect(html).toContain("Pesquisar neste local");
+    expect(html).toContain('data-favorito-id="estado:SP"');
+    expect(html).toContain("Favoritar");
     vi.unstubAllGlobals();
   });
 
-  it("região: mapa com regiao, pesquisa e comparar/regioes", () => {
+  it("região: mapa com regiao, pesquisa, comparar/regioes e favoritar", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/quantos-carros/", search: "", hash: "" },
     });
-    const html = htmlAcoesRapidasRegiao("sul");
+    const html = htmlAcoesRapidasRegiao("sul", "Sul");
     expect(html).toContain("regiao=sul");
     expect(html).toContain("#/pesquisa?local=regiao%3Asul");
     expect(html).toContain("#/comparar/regioes?itens=sul");
+    expect(html).toContain('data-favorito-id="regiao:sul"');
     vi.unstubAllGlobals();
   });
 });
