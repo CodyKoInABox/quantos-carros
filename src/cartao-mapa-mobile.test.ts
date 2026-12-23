@@ -204,13 +204,25 @@ describe("htmlCartaoMapaMobile", () => {
     expect(h).toContain("8.987.654");
     expect(h).toContain("Por 1.000 hab.");
     expect(h).toContain('href="#/municipio/3550308-sao-paulo"');
-    expect(h).toContain("Ver ficha completa →");
+    expect(h).toContain("Abrir ficha");
     expect(h).toContain("Pesquisar na cidade");
     expect(h).toContain("Comparar");
+    expect(h).toContain('class="info-link info-link-ficha"');
+    expect(h).toContain('class="info-link info-link-comparar"');
     expect(h).toContain('class="info-mais"');
     expect(h).toContain("Mais opções");
     expect(h).toContain("#/pesquisa?local=");
     expect(h).toContain("#/comparar?cidades=3550308");
+    // Comparar fica nas ações principais; pesquisa sob "Mais opções".
+    expect(h.indexOf("info-acoes")).toBeLessThan(
+      h.indexOf("info-link-comparar"),
+    );
+    expect(h.indexOf("info-link-comparar")).toBeLessThan(
+      h.indexOf("info-mais"),
+    );
+    expect(h.indexOf("info-mais")).toBeLessThan(
+      h.indexOf("info-link-pesquisa"),
+    );
     expect(h).toContain('data-favorito="3550308"');
     expect(h).toContain("Favoritar");
     expect(h).toContain('aria-label="Favoritar São Paulo (SP)"');
@@ -677,6 +689,7 @@ describe("bottom-sheet-ui.css", () => {
       "utf8",
     );
     expect(fonte).toContain('import "./bottom-sheet-ui.css"');
+    expect(fonte).toContain('import "./mapa-card-moderno.css"');
   });
 });
 
@@ -700,7 +713,8 @@ describe("ligarCartaoMapaMobile", () => {
     expect(raiz.classList.contains(CLASSE_INFO_EXPANDIDO)).toBe(true);
     expect(palco.classList.contains(CLASSE_CARTAO_MAPA_ABERTO)).toBe(true);
     expect(destacar).toHaveBeenCalledWith(SP);
-    expect(corpo.innerHTML).toContain("Ver ficha completa");
+    expect(corpo.innerHTML).toContain("Abrir ficha");
+    expect(corpo.innerHTML).toContain("Comparar");
     expect(corpo.innerHTML).toContain("Pesquisar na cidade");
     expect(corpo.innerHTML).toContain("#/comparar?cidades=3550308");
     expect(corpo.innerHTML).toContain('data-favorito="3550308"');
