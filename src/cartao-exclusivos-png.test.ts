@@ -108,6 +108,18 @@ describe("nomeArquivoCartaoExclusivos", () => {
       "quantos-carros-exclusivos-ferrari.png",
     );
   });
+
+  it("inclui com-modelo no nome quando ?com_modelo=1", () => {
+    expect(nomeArquivoCartaoExclusivos("todas", "", "", true)).toBe(
+      "quantos-carros-exclusivos-com-modelo.png",
+    );
+    expect(
+      nomeArquivoCartaoExclusivos("motos-exclusivas", "italia", "", true),
+    ).toBe("quantos-carros-exclusivos-motos-exclusivas-italia-com-modelo.png");
+    expect(nomeArquivoCartaoExclusivos("todas", "", "ferrari", true)).toBe(
+      "quantos-carros-exclusivos-ferrari-com-modelo.png",
+    );
+  });
 });
 
 describe("título e subtítulo", () => {
@@ -195,6 +207,7 @@ describe("prepararCartaoExclusivos", () => {
     expect(cartao!.arquivo).toBe("quantos-carros-exclusivos.png");
     expect(cartao!.categoria).toBe("todas");
     expect(cartao!.pais).toBe("");
+    expect(cartao!.comModelo).toBe(false);
     if (m.resumo.raridades.length > 0) {
       expect(cartao!.subtitulo).toContain(`(< ${LIMIAR_RARIDADE})`);
     }
@@ -342,6 +355,19 @@ describe("cache da página e wiring", () => {
     expect(
       montarDadosCartaoExclusivosDaPagina("#/exclusivos?cat=superesportivos"),
     ).toBeNull();
+
+    const comModelo = prepararCartaoExclusivos(m, mesFmt, "", "", true)!;
+    expect(comModelo.comModelo).toBe(true);
+    expect(comModelo.arquivo).toContain("com-modelo");
+    atualizarCacheCartaoExclusivos({ dados: comModelo });
+    expect(
+      montarDadosCartaoExclusivosDaPagina(
+        "#/exclusivos?cat=superesportivos&com_modelo=1",
+      ),
+    ).toEqual(comModelo);
+    expect(
+      montarDadosCartaoExclusivosDaPagina("#/exclusivos?cat=superesportivos"),
+    ).toBeNull();
   });
 
   it("botão Baixar cartão PNG segue o padrão visual compartilhado", () => {
@@ -438,7 +464,33 @@ describe("desenharCartaoExclusivos", () => {
     categoria: "todas",
     pais: "",
     busca: "",
+    comModelo: false,
   };
+
+  it("mantém badge de carro vs moto estritamente separados", () => {
+    const canvas = stubCanvas();
+    desenharCartaoExclusivos(amostra, "claro", canvas);
+    const textosCarro = (
+      canvas.getContext("2d")!.fillText as ReturnType<typeof vi.fn>
+    ).mock.calls.map((c) => c[0]);
+    expect(textosCarro).toContain("Carro exclusivo");
+    expect(textosCarro).not.toContain("Moto exclusiva");
+
+    const moto: DadosCartaoExclusivos = {
+      ...amostra,
+      titulo: "Motos exclusivas",
+      categoria: "motos-exclusivas",
+      arquivo: "quantos-carros-exclusivos-motos-exclusivas.png",
+    };
+    const canvasMoto = stubCanvas();
+    desenharCartaoExclusivos(moto, "claro", canvasMoto);
+    const textosMoto = (
+      canvasMoto.getContext("2d")!.fillText as ReturnType<typeof vi.fn>
+    ).mock.calls.map((c) => c[0]);
+    expect(textosMoto).toContain("Moto exclusiva");
+    expect(textosMoto).toContain("Motos exclusivas");
+    expect(textosMoto).not.toContain("Carro exclusivo");
+  });
 
   it("preenche o canvas em 2× 1200×630 nos temas claro e escuro", () => {
     for (const tema of ["claro", "escuro"] as const) {

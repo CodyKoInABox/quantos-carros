@@ -3,6 +3,7 @@
  * Acessíveis via role="status" + aria-busy; animação em CSS (.esqueleto-shimmer).
  */
 import "./feedback-ui.css";
+import "./feedback-moderno.css";
 
 export type VarianteSkeleton = "pagina" | "lista" | "cards";
 

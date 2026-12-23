@@ -1828,7 +1828,13 @@ function desenhar(
   const tituloSeo = tituloSeoExclusivos(estado, ctxLugar);
   const titulo = tituloExclusivos(estado.categoria);
   const mesFmt = formatarMes(indice.mes || dados.frota.mes);
-  const cartao = prepararCartaoExclusivos(m, mesFmt, estado.pais, estado.busca);
+  const cartao = prepararCartaoExclusivos(
+    m,
+    mesFmt,
+    estado.pais,
+    estado.busca,
+    estado.comModelo,
+  );
   if (cartao) atualizarCacheCartaoExclusivos({ dados: cartao });
   else limparCacheCartaoExclusivos();
 
@@ -2787,6 +2793,7 @@ function desenhar(
       mesFmt,
       proximo.pais,
       proximo.busca,
+      proximo.comModelo,
     );
     if (cartaoNovo) atualizarCacheCartaoExclusivos({ dados: cartaoNovo });
     else limparCacheCartaoExclusivos();

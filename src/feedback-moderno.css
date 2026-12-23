@@ -1,0 +1,248 @@
+/**
+ * Polimento visual de feedback (skeletons, toasts, estados vazios/erro).
+ * Importado depois de feedback-ui.css por toast.ts / skeleton.ts.
+ * Alinha tokens do design system sem tocar no monolito nem no DS global.
+ */
+
+/* ─── Skeletons: shimmer discreto + raios do DS ─────────────────────────── */
+
+.esqueleto {
+  --esqueleto-tom: color-mix(
+    in srgb,
+    var(--cor-superficie-2, #f1f5f9) 88%,
+    var(--ds-card-borda, rgba(15, 23, 42, 0.08)) 12%
+  );
+  --esqueleto-brilho: color-mix(
+    in srgb,
+    var(--cor-superficie, #ffffff) 72%,
+    transparent
+  );
+}
+
+:root[data-tema="escuro"] .esqueleto {
+  --esqueleto-tom: color-mix(
+    in srgb,
+    var(--cor-superficie-2, #1e293b) 78%,
+    #000 22%
+  );
+  --esqueleto-brilho: color-mix(
+    in srgb,
+    var(--cor-superficie, #111827) 42%,
+    transparent
+  );
+}
+
+.esqueleto-osso,
+.esqueleto-osso--titulo,
+.esqueleto-osso--linha {
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+}
+
+.esqueleto-osso--sub,
+.esqueleto-osso--kpi-barra,
+.esqueleto-osso--kpi-valor,
+.esqueleto-osso--card-barra {
+  border-radius: calc(var(--ds-controle-raio, 10px) - 4px);
+}
+
+.esqueleto-osso {
+  background-image: linear-gradient(
+    100deg,
+    transparent 36%,
+    var(--esqueleto-brilho) 50%,
+    transparent 64%
+  );
+  background-size: 220% 100%;
+  animation: esqueleto-shimmer 1.9s ease-in-out infinite;
+}
+
+.esqueleto-osso--kpi,
+.esqueleto-osso--card {
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  border-color: var(--ds-card-borda, rgba(15, 23, 42, 0.08));
+  box-shadow: var(--ds-card-sombra, 0 1px 2px rgba(15, 23, 42, 0.04));
+  background-color: color-mix(
+    in srgb,
+    var(--esqueleto-tom) 48%,
+    var(--cor-fundo, #f8fafc) 52%
+  );
+}
+
+.esqueleto-osso--kpi-barra,
+.esqueleto-osso--kpi-valor,
+.esqueleto-osso--card-barra {
+  background-image: linear-gradient(
+    100deg,
+    transparent 36%,
+    var(--esqueleto-brilho) 50%,
+    transparent 64%
+  );
+  background-size: 220% 100%;
+  animation: esqueleto-shimmer 1.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto-osso,
+  .esqueleto-osso--kpi-barra,
+  .esqueleto-osso--kpi-valor,
+  .esqueleto-osso--card-barra {
+    animation: none !important;
+    background-image: none !important;
+  }
+}
+
+/* ─── Toasts: superfície flutuante limpa ────────────────────────────────── */
+
+.qc-toast {
+  border-radius: var(--ds-controle-raio, 10px);
+  border-color: var(--ds-card-borda, rgba(15, 23, 42, 0.08));
+  background: color-mix(
+    in srgb,
+    var(--ds-card-bg, var(--cor-superficie, #ffffff)) 92%,
+    var(--cor-fundo, #f8fafc) 8%
+  );
+  color: var(--cor-texto, #0f172a);
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  box-shadow:
+    var(--ds-card-sombra, 0 1px 2px rgba(15, 23, 42, 0.04)),
+    0 10px 28px var(--cor-sombra, rgba(15, 23, 42, 0.08));
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+}
+
+:root[data-tema="escuro"] .qc-toast {
+  background: color-mix(
+    in srgb,
+    var(--ds-card-bg, #111827) 94%,
+    var(--cor-fundo, #0b1120) 6%
+  );
+  box-shadow:
+    var(--ds-card-sombra, 0 1px 2px rgba(0, 0, 0, 0.35)),
+    0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+.qc-toast-fechar {
+  border-radius: calc(var(--ds-controle-raio, 10px) - 2px);
+  color: var(--cor-texto-suave, #475569);
+}
+
+.qc-toast-fechar:hover {
+  color: var(--cor-texto, #0f172a);
+  background: color-mix(
+    in srgb,
+    var(--cor-superficie-2, #f1f5f9) 75%,
+    transparent
+  );
+}
+
+.qc-toast-fechar:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  outline-offset: 2px;
+}
+
+/* Reforça folga acima da bottom bar no mobile (após a regra base). */
+@media (max-width: 768px) {
+  .qc-toast-regiao {
+    bottom: calc(
+      var(--altura-nav-mobile, 0px) + env(safe-area-inset-bottom, 0px) + 1.1rem
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-toast {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .qc-toast-regiao,
+  .qc-toast {
+    display: none !important;
+  }
+}
+
+/* ─── Estados vazios / erro: cartão calmo do DS ─────────────────────────── */
+
+.qc-estado-vazio {
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  border-color: var(--ds-card-borda, rgba(15, 23, 42, 0.08));
+  background: var(--ds-card-bg, var(--cor-superficie, #ffffff));
+  box-shadow: var(--ds-card-sombra, 0 1px 2px rgba(15, 23, 42, 0.04));
+  color: var(--cor-texto, #0f172a);
+}
+
+.qc-estado-vazio-titulo {
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+
+.qc-estado-vazio-texto {
+  color: var(--cor-texto-suave, #475569);
+}
+
+.qc-estado-vazio-acao {
+  min-height: var(--ds-controle-altura, 2.25rem);
+  border-radius: var(--ds-controle-raio, 10px);
+  border-color: var(--ds-card-borda, rgba(15, 23, 42, 0.08));
+  background: var(--cor-fundo, #f8fafc);
+  color: var(--cor-link, #0969da);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.qc-estado-vazio-acao:hover {
+  background: var(--cor-superficie-2, #f1f5f9);
+  border-color: color-mix(
+    in srgb,
+    var(--cor-borda-forte, #afb8c1) 70%,
+    transparent
+  );
+  color: var(--cor-link-hover, #1d68b2);
+}
+
+.qc-estado-vazio--erro {
+  border-color: color-mix(
+    in srgb,
+    var(--cor-negativo, #b42318) 28%,
+    var(--ds-card-borda, rgba(15, 23, 42, 0.08))
+  );
+  background: color-mix(
+    in srgb,
+    var(--cor-negativo, #b42318) 5%,
+    var(--ds-card-bg, #ffffff)
+  );
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio {
+  background: var(--ds-card-bg, #111827);
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio--erro {
+  background: color-mix(
+    in srgb,
+    var(--cor-negativo, #f87171) 9%,
+    var(--ds-card-bg, #111827)
+  );
+}
+
+:root[data-tema="escuro"] .qc-estado-vazio-acao {
+  background: var(--cor-superficie-2, #1e293b);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qc-estado-vazio-acao {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .qc-estado-vazio {
+    box-shadow: none !important;
+    border-color: #ccc !important;
+    background: transparent !important;
+  }
+}
