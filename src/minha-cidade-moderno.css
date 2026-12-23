@@ -1,0 +1,583 @@
+/**
+ * Minha cidade — badge/card compacto, painel de escolha com autocomplete,
+ * referência rápida nas fichas e pílula da Home.
+ *
+ * Importado por `minha-cidade.ts` (e opcionalmente por consumidores leves).
+ * Não editar style.css / main.ts / tema.ts.
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens                                                                      */
+/* -------------------------------------------------------------------------- */
+
+.mc-moderno,
+.mc-area,
+.mc-badge,
+.mc-ref-chip,
+.mc-onboarding-acao {
+  --mc-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mc-raio-pill: 999px;
+  --mc-borda: color-mix(in oklab, var(--cor-borda) 82%, transparent);
+  --mc-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 70%,
+    var(--cor-acento) 30%
+  );
+  --mc-bg: color-mix(in oklab, var(--cor-superficie) 72%, var(--cor-fundo));
+  --mc-bg-hover: var(--cor-superficie-2);
+  --mc-acento-suave: color-mix(in oklab, var(--cor-acento) 12%, transparent);
+  --mc-anel: var(--cor-anel-foco, var(--cor-acento, var(--cor-foco)));
+  --mc-transicao: 0.15s ease;
+  --mc-sombra:
+    0 1px 2px var(--cor-sombra),
+    0 8px 22px color-mix(in oklab, var(--cor-sombra-forte) 35%, transparent);
+}
+
+:root[data-tema="escuro"] .mc-moderno,
+:root[data-tema="escuro"] .mc-area,
+:root[data-tema="escuro"] .mc-badge,
+:root[data-tema="escuro"] .mc-ref-chip,
+:root[data-tema="escuro"] .mc-onboarding-acao {
+  --mc-bg: color-mix(in oklab, var(--cor-superficie) 88%, transparent);
+  --mc-acento-suave: color-mix(in oklab, var(--cor-acento) 18%, transparent);
+  --mc-sombra: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Área / gatilho compacto (barra de filtros da Home)                          */
+/* -------------------------------------------------------------------------- */
+
+.minha-cidade-area.mc-area,
+.mc-area {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mc-moderno {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: min(16rem, 100%);
+  min-width: 0;
+}
+
+.mc-moderno .mc-gatilho,
+.controles .minha-cidade.mc-gatilho {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 0.22rem 0.65rem;
+  border: 1px solid var(--mc-borda);
+  border-radius: var(--mc-raio-pill);
+  background: var(--mc-bg);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--mc-transicao),
+    border-color var(--mc-transicao),
+    color var(--mc-transicao),
+    box-shadow var(--mc-transicao);
+}
+
+.mc-moderno .mc-gatilho:hover:not(:disabled),
+.controles .minha-cidade.mc-gatilho:hover:not(:disabled) {
+  background: var(--mc-bg-hover);
+  border-color: var(--mc-borda-forte);
+  color: var(--cor-texto);
+}
+
+.mc-moderno .mc-gatilho:focus-visible,
+.controles .minha-cidade.mc-gatilho:focus-visible {
+  outline: 2px solid var(--mc-anel);
+  outline-offset: 2px;
+}
+
+.mc-moderno .mc-gatilho:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.mc-gatilho-rotulo {
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.mc-gatilho-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.mc-moderno .mc-status:not(:empty),
+.mc-area .minha-cidade-status:not(:empty) {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 0.2rem);
+  right: 0;
+  margin: 0;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--mc-borda);
+  border-radius: var(--mc-raio);
+  background: var(--cor-painel, var(--cor-superficie));
+  color: var(--cor-texto);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  box-shadow: var(--mc-sombra);
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Painel de escolha (popover)                                                 */
+/* -------------------------------------------------------------------------- */
+
+.mc-painel {
+  box-sizing: border-box;
+  width: min(18.5rem, calc(100vw - 1.25rem));
+  margin: 0;
+  padding: 0.65rem 0.7rem 0.7rem;
+  border: 1px solid var(--mc-borda);
+  border-radius: calc(var(--mc-raio) + 2px);
+  background: var(--cor-painel, var(--cor-superficie));
+  color: var(--cor-texto);
+  box-shadow: var(--mc-sombra);
+  overflow: clip;
+}
+
+.mc-painel:popover-open,
+.mc-painel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.mc-painel-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mc-painel-titulo {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--cor-texto);
+}
+
+.mc-painel-fechar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--mc-raio-pill);
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mc-painel-fechar:hover {
+  background: var(--mc-bg-hover);
+  color: var(--cor-texto);
+}
+
+.mc-painel-fechar:focus-visible {
+  outline: 2px solid var(--mc-anel);
+  outline-offset: 1px;
+}
+
+.mc-busca-label {
+  display: block;
+  margin: 0;
+}
+
+.mc-busca {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.35rem;
+  margin: 0;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--mc-borda);
+  border-radius: var(--mc-raio);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  transition:
+    border-color var(--mc-transicao),
+    box-shadow var(--mc-transicao);
+}
+
+.mc-busca::placeholder {
+  color: var(--cor-texto-suave);
+  opacity: 0.9;
+}
+
+.mc-busca:focus {
+  outline: none;
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+  box-shadow: 0 0 0 3px var(--mc-acento-suave);
+}
+
+.mc-sugestoes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  max-height: 12.5rem;
+  margin: 0;
+  padding: 0.1rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--mc-raio);
+  background: color-mix(in oklab, var(--cor-fundo) 55%, transparent);
+}
+
+.mc-sugestoes[hidden] {
+  display: none !important;
+}
+
+.mc-sugestao {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.55rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.45rem 0.55rem;
+  border: none;
+  border-radius: calc(var(--mc-raio) - 2px);
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--mc-transicao);
+}
+
+.mc-sugestao:hover,
+.mc-sugestao:focus-visible {
+  background: var(--mc-acento-suave);
+  outline: none;
+}
+
+.mc-sugestao-nome {
+  min-width: 0;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.mc-sugestao-uf {
+  flex: none;
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.mc-painel-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.mc-geo,
+.mc-limpar {
+  flex: 1 1 auto;
+  min-height: 2.15rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--mc-borda);
+  border-radius: var(--mc-raio);
+  background: var(--mc-bg);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--mc-transicao),
+    border-color var(--mc-transicao),
+    color var(--mc-transicao);
+}
+
+.mc-geo:hover:not(:disabled),
+.mc-limpar:hover:not(:disabled) {
+  background: var(--mc-bg-hover);
+  border-color: var(--mc-borda-forte);
+}
+
+.mc-geo:focus-visible,
+.mc-limpar:focus-visible {
+  outline: 2px solid var(--mc-anel);
+  outline-offset: 2px;
+}
+
+.mc-geo:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.mc-limpar {
+  flex: 0 1 auto;
+  color: var(--cor-texto-suave);
+  background: transparent;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Badge link (resumo / referência)                                            */
+/* -------------------------------------------------------------------------- */
+
+.mc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 1.75rem;
+  padding: 0.18rem 0.55rem 0.18rem 0.45rem;
+  border: 1px solid var(--mc-borda);
+  border-radius: var(--mc-raio-pill);
+  background: var(--mc-acento-suave);
+  color: var(--cor-texto);
+  text-decoration: none;
+  font-size: 0.76rem;
+  line-height: 1.2;
+  transition:
+    background-color var(--mc-transicao),
+    border-color var(--mc-transicao),
+    color var(--mc-transicao);
+}
+
+.mc-badge:hover,
+.mc-badge:focus-visible {
+  background: color-mix(in oklab, var(--cor-acento) 18%, var(--cor-superficie));
+  border-color: var(--mc-borda-forte);
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.mc-badge:focus-visible {
+  outline: 2px solid var(--mc-anel);
+  outline-offset: 2px;
+}
+
+.mc-badge-rotulo {
+  flex: none;
+  color: var(--cor-texto-suave);
+  font-weight: 650;
+  font-size: 0.65rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.mc-badge-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+/* Chip "Sua cidade" na ficha do município salvo */
+.mc-ref-chip,
+#pagina-municipio .mc-ref-chip {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0.08rem 0.42rem;
+  border: 1px solid color-mix(in oklab, var(--cor-acento) 35%, var(--cor-borda));
+  border-radius: var(--mc-raio-pill);
+  background: var(--mc-acento-suave);
+  color: var(--cor-texto);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* Atalho "Comparar com …" nas fichas — cromo alinhado ao badge */
+#pagina-municipio .mun-acao-minha-cidade,
+.mun-acao.mun-acao-minha-cidade {
+  border-color: color-mix(in oklab, var(--cor-acento) 28%, var(--cor-borda));
+  background: color-mix(in oklab, var(--cor-acento) 8%, var(--cor-superficie));
+  font-weight: 650;
+}
+
+#pagina-municipio .mun-acao-minha-cidade:hover,
+.mun-acao.mun-acao-minha-cidade:hover {
+  border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--cor-borda));
+  background: color-mix(in oklab, var(--cor-acento) 14%, var(--cor-superficie));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Pílula da Home (onboarding)                                                 */
+/* -------------------------------------------------------------------------- */
+
+body:not(.em-pagina) .onboarding-mapa-acao.mc-onboarding-acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 11rem;
+  min-width: 0;
+  padding: 0.18rem 0.55rem;
+  border-color: var(--mc-borda);
+  background: var(--mc-bg);
+}
+
+body:not(.em-pagina) .onboarding-mapa-acao.mc-onboarding-acao--salva {
+  background: var(--mc-acento-suave);
+  border-color: color-mix(in oklab, var(--cor-acento) 30%, var(--cor-borda));
+}
+
+body:not(.em-pagina) .mc-onboarding-rotulo {
+  display: none;
+}
+
+body:not(.em-pagina) .mc-onboarding-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 1100px) {
+  body:not(.em-pagina) .mc-onboarding-rotulo {
+    display: inline;
+    color: var(--cor-texto-suave);
+    font-size: 0.62rem;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .mc-moderno {
+    max-width: min(18rem, 100%);
+  }
+
+  .mc-moderno .mc-gatilho,
+  .controles .minha-cidade.mc-gatilho {
+    font-size: 0.8rem;
+    padding: 0.26rem 0.7rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Mobile 360×800                                                              */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  .mc-moderno {
+    max-width: min(11.5rem, 100%);
+  }
+
+  .mc-moderno .mc-gatilho,
+  .controles .minha-cidade.mc-gatilho {
+    min-height: 2.25rem;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.74rem;
+  }
+
+  .mc-gatilho-rotulo {
+    display: none;
+  }
+
+  .mc-painel {
+    width: min(17.5rem, calc(100vw - 0.85rem));
+    padding: 0.55rem 0.6rem 0.6rem;
+  }
+
+  .mc-busca {
+    min-height: 2.5rem;
+    font-size: 1rem; /* evita zoom iOS */
+  }
+
+  .mc-geo,
+  .mc-limpar {
+    min-height: 2.4rem;
+  }
+
+  body:not(.em-pagina) .onboarding-mapa-acao.mc-onboarding-acao {
+    max-width: 8.5rem;
+    padding: 0.14rem 0.45rem;
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .mc-moderno .mc-gatilho,
+  .controles .minha-cidade.mc-gatilho {
+    min-height: 44px;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion + impressão                                                  */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-moderno .mc-gatilho,
+  .mc-badge,
+  .mc-busca,
+  .mc-sugestao,
+  .mc-geo,
+  .mc-limpar,
+  .mun-acao.mun-acao-minha-cidade {
+    transition: none !important;
+  }
+}
+
+@media print {
+  .mc-painel,
+  .mc-moderno .mc-gatilho,
+  .mc-area .mc-status,
+  .minha-cidade-area.mc-area,
+  .mc-onboarding-acao,
+  body:not(.em-pagina) .onboarding-mapa-acao.mc-onboarding-acao {
+    display: none !important;
+  }
+
+  .mc-ref-chip,
+  #pagina-municipio .mc-ref-chip {
+    border-color: #999;
+    background: transparent;
+    color: #111;
+    box-shadow: none;
+  }
+
+  #pagina-municipio .mun-acao-minha-cidade {
+    border-color: #999;
+    background: transparent;
+  }
+}

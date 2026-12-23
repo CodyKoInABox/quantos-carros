@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Position } from "geojson";
 
 import type { MunicipioFeature } from "./dados";
+import { readFileSync } from "node:fs";
 import {
   CHAVE_MINHA_CIDADE,
+  CHAVE_MINHA_CIDADE_META,
   DISTANCIA_MAX_KM,
   EVENTO_MINHA_CIDADE,
   MSG_FALHA_LOCALIZACAO,
@@ -11,21 +13,31 @@ import {
   MSG_SEM_SUPORTE,
   ROTULO_LOCALIZANDO,
   ROTULO_MINHA_CIDADE,
+  ROTULO_SUA_CIDADE,
   centroideDeGeometria,
   centroideDoAnel,
   definirEstadoBotaoLocalizando,
   distanciaHaversineKm,
+  formatarMinhaCidade,
+  formatarRotuloMinhaCidade,
   geolocalizacaoDisponivel,
   garantirCentroides,
+  htmlBadgeMinhaCidade,
+  htmlChipSuaCidade,
+  htmlControleMinhaCidade,
+  htmlSugestoesMinhaCidade,
   limparCacheCentroides,
   limparMinhaCidade,
   localizarMinhaCidade,
   lerMinhaCidade,
+  lerMinhaCidadeFormatada,
   mensagemFalha,
   mensagemLocalizado,
   municipioMaisProximo,
+  normalizarBuscaMinhaCidade,
   obterPosicaoAtual,
   salvarMinhaCidade,
+  sugerirMinhaCidade,
   type GeoNav,
 } from "./minha-cidade";
 
@@ -341,6 +353,12 @@ describe("persistência de Minha cidade (qc-minha-cidade)", () => {
     };
   }
 
+  const municipios = {
+    "3550308": { nome: "São Paulo", uf: "SP", populacao: 1 },
+    "3509502": { nome: "Campinas", uf: "SP", populacao: 1 },
+    "3304557": { nome: "Rio de Janeiro", uf: "RJ", populacao: 1 },
+  };
+
   it("lê, salva e limpa código IBGE válido", () => {
     const a = armazem();
     expect(lerMinhaCidade(a)).toBeNull();
@@ -349,6 +367,25 @@ describe("persistência de Minha cidade (qc-minha-cidade)", () => {
     expect(lerMinhaCidade(a)).toBe("3550308");
     limparMinhaCidade(a);
     expect(lerMinhaCidade(a)).toBeNull();
+  });
+
+  it("grava e limpa meta nome/UF junto com o código", () => {
+    const a = armazem();
+    salvarMinhaCidade("3509502", a, municipios);
+    expect(a.dados[CHAVE_MINHA_CIDADE]).toBe("3509502");
+    expect(JSON.parse(a.dados[CHAVE_MINHA_CIDADE_META]!)).toEqual({
+      nome: "Campinas",
+      uf: "SP",
+    });
+    expect(lerMinhaCidadeFormatada(null, a)).toEqual({
+      codigo: "3509502",
+      nome: "Campinas",
+      uf: "SP",
+      rotulo: "Campinas (SP)",
+    });
+    limparMinhaCidade(a);
+    expect(a.dados[CHAVE_MINHA_CIDADE_META]).toBeUndefined();
+    expect(lerMinhaCidadeFormatada(null, a)).toBeNull();
   });
 
   it("ignora códigos inválidos e JSON corrompido", () => {
@@ -369,9 +406,10 @@ describe("persistência de Minha cidade (qc-minha-cidade)", () => {
         },
       },
     };
-    const r = await localizarMinhaCidade(fcSintetica, nav, a);
+    const r = await localizarMinhaCidade(fcSintetica, nav, a, municipios);
     expect(r.ok).toBe(true);
     expect(lerMinhaCidade(a)).toBe("3550308");
+    expect(lerMinhaCidadeFormatada(null, a)?.rotulo).toBe("São Paulo (SP)");
   });
 
   it("emite EVENTO_MINHA_CIDADE ao salvar", () => {
@@ -396,5 +434,138 @@ describe("persistência de Minha cidade (qc-minha-cidade)", () => {
     expect(visto).toHaveBeenCalled();
     document.removeEventListener(EVENTO_MINHA_CIDADE, visto);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("formatação e autocomplete de Minha cidade", () => {
+  const municipios = {
+    "3550308": { nome: "São Paulo", uf: "SP", populacao: 1 },
+    "3509502": { nome: "Campinas", uf: "SP", populacao: 1 },
+    "3304557": { nome: "Rio de Janeiro", uf: "RJ", populacao: 1 },
+    "4202404": { nome: "Blumenau", uf: "SC", populacao: 1 },
+  };
+
+  it("formatarRotuloMinhaCidade monta Nome (UF)", () => {
+    expect(formatarRotuloMinhaCidade("Campinas", "SP")).toBe("Campinas (SP)");
+    expect(formatarRotuloMinhaCidade("  Rio  ", " rj ")).toBe("Rio (RJ)");
+  });
+
+  it("formatarMinhaCidade prefere municipios e cai na meta", () => {
+    expect(formatarMinhaCidade("3509502", municipios)?.rotulo).toBe(
+      "Campinas (SP)",
+    );
+    expect(formatarMinhaCidade("abc", municipios)).toBeNull();
+    const dados: Record<string, string> = {
+      [CHAVE_MINHA_CIDADE]: "3509502",
+      [CHAVE_MINHA_CIDADE_META]: JSON.stringify({
+        nome: "Campinas",
+        uf: "SP",
+      }),
+    };
+    const a = {
+      getItem(k: string) {
+        return k in dados ? dados[k]! : null;
+      },
+      setItem() {},
+      removeItem() {},
+    };
+    expect(formatarMinhaCidade("3509502", null, a)?.nome).toBe("Campinas");
+  });
+
+  it("normalizarBuscaMinhaCidade ignora acentos e maiúsculas", () => {
+    expect(normalizarBuscaMinhaCidade("São  Paulo")).toBe("sao paulo");
+  });
+
+  it("sugerirMinhaCidade é instantâneo e sem poluição a termo vazio", () => {
+    expect(sugerirMinhaCidade("", municipios)).toEqual([]);
+    expect(sugerirMinhaCidade("   ", municipios)).toEqual([]);
+    const campinas = sugerirMinhaCidade("camp", municipios);
+    expect(campinas[0]?.codigo).toBe("3509502");
+    expect(campinas[0]?.rotulo).toBe("Campinas (SP)");
+    const sp = sugerirMinhaCidade("são paulo", municipios);
+    expect(sp.some((s) => s.codigo === "3550308")).toBe(true);
+    const porUf = sugerirMinhaCidade("rj", municipios);
+    expect(porUf.some((s) => s.codigo === "3304557")).toBe(true);
+  });
+
+  it("htmlBadge e chip cobrem estados vazio / salvo", () => {
+    expect(htmlBadgeMinhaCidade(null)).toBe("");
+    const badge = htmlBadgeMinhaCidade({
+      codigo: "3509502",
+      nome: "Campinas",
+      uf: "SP",
+      rotulo: "Campinas (SP)",
+    });
+    expect(badge).toContain("mc-badge");
+    expect(badge).toContain("Campinas · SP");
+    expect(badge).toContain("#/municipio/3509502");
+    expect(htmlChipSuaCidade()).toContain(ROTULO_SUA_CIDADE);
+    expect(htmlChipSuaCidade()).toContain("mc-ref-chip");
+  });
+
+  it("htmlControleMinhaCidade expõe busca, geo e limpar", () => {
+    const vazio = htmlControleMinhaCidade({
+      idPainel: "mc-p",
+      idBusca: "mc-b",
+      idLista: "mc-l",
+      cidade: null,
+      geoDisponivel: true,
+    });
+    expect(vazio).toContain("mc-moderno");
+    expect(vazio).toContain("data-mc-busca");
+    expect(vazio).toContain("data-mc-geo");
+    expect(vazio).not.toContain("data-mc-limpar");
+
+    const comCidade = htmlControleMinhaCidade({
+      idPainel: "mc-p",
+      idBusca: "mc-b",
+      idLista: "mc-l",
+      cidade: {
+        codigo: "3509502",
+        nome: "Campinas",
+        uf: "SP",
+        rotulo: "Campinas (SP)",
+      },
+    });
+    expect(comCidade).toContain("Campinas (SP)");
+    expect(comCidade).toContain("data-mc-limpar");
+    expect(
+      htmlSugestoesMinhaCidade(sugerirMinhaCidade("blu", municipios)),
+    ).toContain("Blumenau");
+  });
+});
+
+describe("CSS dedicado Minha cidade (moderno)", () => {
+  const css = readFileSync(
+    new URL("./minha-cidade-moderno.css", import.meta.url),
+    "utf8",
+  );
+  const modulo = readFileSync(
+    new URL("./minha-cidade.ts", import.meta.url),
+    "utf8",
+  );
+  const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+  const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+
+  it("é importado por minha-cidade.ts e não por main/style", () => {
+    expect(modulo).toContain('import "./minha-cidade-moderno.css"');
+    expect(main).not.toContain('import "./minha-cidade-moderno.css"');
+    expect(style).not.toContain("minha-cidade-moderno");
+  });
+
+  it("cobre badge, painel, onboarding, tema, mobile e print", () => {
+    expect(css).toContain(".mc-moderno");
+    expect(css).toContain(".mc-badge");
+    expect(css).toContain(".mc-painel");
+    expect(css).toContain(".mc-busca");
+    expect(css).toContain(".mc-sugestao");
+    expect(css).toContain(".mc-limpar");
+    expect(css).toContain(".mc-ref-chip");
+    expect(css).toContain(".mc-onboarding-acao");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (max-width: 360px)");
+    expect(css).toContain("@media (min-width: 1100px)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
   });
 });
