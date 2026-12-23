@@ -77,13 +77,7 @@ describe("atualizarNavMobileInferior", () => {
     ]);
   });
 
-  it.each([
-    ["mapa", "mapa"],
-    ["pesquisa", "pesquisa"],
-    ["ranking", "ranking"],
-    ["exclusivos", "exclusivos"],
-    ["favoritos", "favoritos"],
-  ] as const)(
+  it.each(["mapa", "pesquisa", "ranking", "exclusivos", "favoritos"] as const)(
     "atualiza aria-current=page em %s (Home/Pesquisa/Rankings/Exclusivos/Favoritos)",
     (ativa) => {
       const nav = navFalso([
