@@ -1,9 +1,14 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { hashComparar } from "./comparar";
 import {
   compararRankingFrota,
+  htmlListaFrotaParecidaEstado,
+  htmlSecaoFrotaParecidaEstado,
+  LIMITE_VISIVEL_PARECIDOS,
   municipiosMaisProximosPorFrota,
   municipiosParecidosNoEstado,
+  partirParecidosVisivel,
   selecionarVizinhosRanking,
   type MunicipioFrotaEstado,
 } from "./municipios-parecidos-estado";
@@ -165,5 +170,43 @@ describe("municipiosMaisProximosPorFrota", () => {
       m("D", "OutroUF", "RJ", 505),
     ]);
     expect(proximos.map((p) => p.codigo)).toEqual(["B", "C"]);
+  });
+});
+
+describe("HTML / divulgação progressiva (parecidos)", () => {
+  it("importa CSS dedicado e parte no limite visível", () => {
+    const src = readFileSync(
+      new URL("./municipios-parecidos-estado.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain('import "./uf-blocos-moderno.css"');
+    expect(LIMITE_VISIVEL_PARECIDOS).toBe(3);
+    const { visiveis, resto } = partirParecidosVisivel([1, 2, 3, 4, 5], 3);
+    expect(visiveis).toEqual([1, 2, 3]);
+    expect(resto).toEqual([4, 5]);
+  });
+
+  it("lista e seção renderizam com a11y e details quando longo", () => {
+    const todos = spRanking();
+    const atual = todos[4]!;
+    const r = municipiosParecidosNoEstado(atual, todos, 6);
+    const lista = htmlListaFrotaParecidaEstado(r.vizinhas, {
+      codigoAtual: atual.codigo,
+      nomeAtual: atual.nome,
+      totalAtual: atual.total,
+      maxFrota: 900,
+    });
+    expect(lista).toContain("uf-blocos-mais");
+    expect(lista).toContain("pp-comparar");
+
+    const secao = htmlSecaoFrotaParecidaEstado({
+      nomeEstado: "São Paulo",
+      nomeAtual: atual.nome,
+      codigoAtual: atual.codigo,
+      totalAtual: atual.total,
+      resultado: r,
+    });
+    expect(secao).toContain("uf-blocos-parecidos");
+    expect(secao).toContain('aria-labelledby="fp-titulo"');
   });
 });

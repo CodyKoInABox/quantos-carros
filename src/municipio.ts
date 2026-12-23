@@ -62,7 +62,6 @@ import { hashComparar } from "./comparar";
 import { hashExclusivosCidade } from "./exclusivos";
 import {
   calcularCidadesParecidas,
-  hashCompararMunicipios,
   htmlDeltaPorte,
   htmlMetasSecundariasParecida,
   htmlMiniBarraPorte,
@@ -74,6 +73,7 @@ import {
 import { htmlBlocoContextoMunicipio } from "./municipio-contexto";
 import { htmlBlocoPosicoesMunicipio } from "./municipio-rankings";
 import {
+  htmlSecaoFrotaParecidaEstado,
   municipiosParecidosNoEstado,
   type MunicipioFrotaEstado,
 } from "./municipios-parecidos-estado";
@@ -1093,37 +1093,6 @@ function cartaoParecida(
   );
 }
 
-/** Cartão de vizinho de frota no mesmo estado (sem estrela). */
-function cartaoFrotaParecidaEstado(
-  v: MunicipioFrotaEstado,
-  opcoes: {
-    codigoAtual: string;
-    nomeAtual: string;
-    totalAtual: number;
-    maxFrota: number;
-  },
-): string {
-  const frota = formatarInteiro(v.total);
-  const aria = rotuloAriaComparar(opcoes.nomeAtual, v.nome);
-  const href = hashCompararMunicipios(opcoes.codigoAtual, v.codigo);
-  return (
-    `<li class="pp-item">` +
-    `<div class="pp-principal">` +
-    `<a class="pp-nome" href="${esc(hashMunicipio(v.codigo, v.nome))}">${esc(v.nome)} ` +
-    `<span class="pp-uf">${esc(v.uf)}</span></a>` +
-    `<a class="pp-comparar" href="${esc(href)}" aria-label="${esc(aria)}" title="${esc(aria)}">Comparar</a>` +
-    `</div>` +
-    `<div class="pp-comparativo">` +
-    `<div class="pp-comparativo-topo">` +
-    `<span class="pp-frota-rotulo">Frota total <strong>${frota}</strong></span>` +
-    htmlDeltaPorte(v.total, opcoes.totalAtual) +
-    `</div>` +
-    htmlMiniBarraPorte(v.total, opcoes.maxFrota) +
-    `</div>` +
-    `</li>`
-  );
-}
-
 /** Entradas com frota TOTAL da mesma UF (e demais) para o helper puro. */
 function entradasFrotaEstado(dados: Dados): MunicipioFrotaEstado[] {
   const totais = valoresPorCodigo(dados.frota, "TOTAL");
@@ -1153,38 +1122,13 @@ function secaoFrotaParecidaEstado({ dados, codigo }: Contexto): string {
   const r = municipiosParecidosNoEstado(atual, entradasFrotaEstado(dados));
   if (!r.vizinhas.length) return "";
 
-  const nomeEstado = dados.meta.ufs[m.uf] ?? m.uf;
-  const maxFrota = Math.max(
+  return htmlSecaoFrotaParecidaEstado({
+    nomeEstado: dados.meta.ufs[m.uf] ?? m.uf,
+    nomeAtual: m.nome,
+    codigoAtual: codigo,
     totalAtual,
-    ...r.vizinhas
-      .map((v) => v.total)
-      .filter((t) => Number.isFinite(t) && t > 0),
-  );
-  const cards = r.vizinhas
-    .map((v) =>
-      cartaoFrotaParecidaEstado(v, {
-        codigoAtual: codigo,
-        nomeAtual: m.nome,
-        totalAtual,
-        maxFrota,
-      }),
-    )
-    .join("");
-  const comparar = r.compararSemelhantes
-    ? `<a class="cmp-link-cidade pp-botao-top2" href="${esc(r.compararSemelhantes)}">Comparar com semelhantes</a>`
-    : "";
-  return (
-    `<section class="secao pp-secao" aria-labelledby="fp-titulo">` +
-    `<div class="pp-cabecalho">` +
-    `<div class="pp-titulos">` +
-    `<h3 id="fp-titulo">Frota parecida em ${esc(nomeEstado)}</h3>` +
-    `<p class="pp-subtitulo">Vizinhos no ranking estadual por frota total</p>` +
-    `</div>${comparar}</div>` +
-    `<ul class="pp-lista">${cards}</ul>` +
-    `<p class="nota">Diferença percentual frente a ${esc(m.nome)}. ` +
-    `Clique em Comparar para abrir o comparador lado a lado.</p>` +
-    `</section>`
-  );
+    resultado: r,
+  });
 }
 
 function secaoCidadesParecidas({ dados, codigo }: Contexto): string {

@@ -1,5 +1,6 @@
 /** Tabela de todos os municípios (estado ou região): filtro, ordenação, paginação e célula HTML. */
 
+import "./uf-blocos-moderno.css";
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import {
@@ -24,6 +25,12 @@ import type { MunicipioLugar } from "./regiao-estado";
 import { hashMunicipio, slugNome } from "./rotas";
 
 export type { PorteMunicipio };
+
+/**
+ * Quantas linhas ficam visíveis antes do `<details class="uf-blocos-mais">`
+ * na divulgação progressiva de listas longas de municípios.
+ */
+export const LIMITE_UF_BLOCOS_VISIVEL = 8;
 
 export type EscopoCsvMunicipiosEstado =
   { tipo: "estado"; uf: string } | { tipo: "regiao"; slug: string };
@@ -198,6 +205,37 @@ export const ORDENS_MUNICIPIOS_ESTADO: {
 
 /** Passos de "Mostrar mais": 25 → 75 → 150 → todos. */
 export const PASSOS_MUNICIPIOS_ESTADO = [25, 75, 150] as const;
+
+/** Parte itens em visíveis + cauda longa (recolhida sob demanda). */
+export function partirUfBlocosVisivel<T>(
+  itens: readonly T[],
+  limite = LIMITE_UF_BLOCOS_VISIVEL,
+): { visiveis: T[]; resto: T[] } {
+  if (itens.length <= limite) return { visiveis: [...itens], resto: [] };
+  return {
+    visiveis: itens.slice(0, limite) as T[],
+    resto: itens.slice(limite) as T[],
+  };
+}
+
+/**
+ * Concatena o bloco principal com `<details class="uf-blocos-mais">` quando
+ * há itens além do limite. `summary` é texto curto controlado (escapado).
+ */
+export function htmlComUfBlocosMais(
+  htmlPrincipal: string,
+  htmlResto: string | null,
+  summary: string,
+): string {
+  if (!htmlResto) return htmlPrincipal;
+  return (
+    htmlPrincipal +
+    `<details class="uf-blocos-mais">` +
+    `<summary>${esc(summary)}</summary>` +
+    `<div class="uf-blocos-mais-corpo">${htmlResto}</div>` +
+    `</details>`
+  );
+}
 
 export function ehOrdemMunicipiosEstado(v: string): v is OrdemMunicipiosEstado {
   return ORDENS_MUNICIPIOS_ESTADO.some((o) => o.valor === v);
