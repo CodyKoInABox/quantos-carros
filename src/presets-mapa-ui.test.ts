@@ -501,6 +501,20 @@ describe("presets-mapa-ui: HTML", () => {
     expect(contar(h, /aria-pressed="true"/g)).toBe(1);
     expect(h).toContain('data-preset="' + alvo + '" aria-pressed="true"');
     expect(contar(h, /aria-pressed="false"/g)).toBe(80);
+    // Todos os chips expõem aria-pressed (ativo ou não).
+    expect(contar(h, /aria-pressed="(?:true|false)"/g)).toBe(81);
+  });
+
+  it("rótulos e grupos em pt-BR concisos", () => {
+    expect(ROTULO_PRESETS_MAPA).toBe("Atalhos");
+    const h = htmlGruposPresets(est());
+    expect(h).toContain("Todos");
+    expect(h).toContain("Combustível");
+    expect(h).toContain("Potência");
+    expect(h).toContain('aria-label="Grupos de presets rápidos"');
+    expect(htmlBotaoPresetAleatorio(true)).toContain(
+      'aria-label="Sortear um preset rápido do mapa"',
+    );
   });
 
   it("faixa: ativo fora do filtro não marca nenhum chip", () => {

@@ -6,6 +6,8 @@
  * main.ts (os chips mantêm `data-preset`).
  */
 
+import "./presets-mapa-moderno.css";
+
 import { escaparHtml } from "./html";
 import {
   GRUPOS_PRESETS_MAPA,
