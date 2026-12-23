@@ -1,5 +1,9 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  ATTR_FILTROS_ATIVOS,
   ID_FILTROS_MAPA_PAINEL,
   QUERY_FILTROS_MOBILE,
   ROTULO_FILTROS_MAPA,
@@ -12,6 +16,12 @@ import {
 } from "./filtros-mapa-mobile";
 import { PERIODO_ATUAL } from "./linha-tempo";
 import { SELECAO_PADRAO } from "./selecao";
+
+const dir = dirname(fileURLToPath(import.meta.url));
+const cssModerno = () =>
+  readFileSync(join(dir, "mapa-mobile-moderno.css"), "utf8");
+const fonteModulo = () =>
+  readFileSync(join(dir, "filtros-mapa-mobile.ts"), "utf8");
 
 const base = (): EstadoFiltrosMapa => ({
   selecao: { ...SELECAO_PADRAO },
@@ -176,6 +186,15 @@ describe("ligarFiltrosMapaMobile", () => {
       botaoFechar.addEventListener as ReturnType<typeof vi.fn>
     ).mock.calls.find((c) => c[0] === "click")?.[1] as () => void;
 
+    const dispararEscape = () => {
+      const fns = listeners.get("keydown") ?? [];
+      const ev = {
+        key: "Escape",
+        preventDefault() {},
+      } as unknown as KeyboardEvent;
+      for (const fn of fns) fn(ev);
+    };
+
     return {
       ctrl,
       attrs,
@@ -184,16 +203,18 @@ describe("ligarFiltrosMapaMobile", () => {
       cliqueFechar,
       badge,
       resumo,
+      dispararEscape,
       get aberto() {
         return aberto;
       },
     };
   }
 
-  it("configura aria-controls e aria-expanded=false no início", () => {
+  it("configura aria-controls, aria-expanded e data-filtros-ativos no início", () => {
     const { attrs } = montar();
     expect(attrs.get("aria-controls")).toBe(ID_FILTROS_MAPA_PAINEL);
     expect(attrs.get("aria-expanded")).toBe("false");
+    expect(attrs.get(ATTR_FILTROS_ATIVOS)).toBe("false");
   });
 
   it("abre e fecha a gaveta no mobile com aria-expanded", () => {
@@ -205,6 +226,17 @@ describe("ligarFiltrosMapaMobile", () => {
     cliqueFechar();
     expect(ctrl.aberta()).toBe(false);
     expect(attrs.get("aria-expanded")).toBe("false");
+  });
+
+  it("fecha com Escape e devolve o foco ao botão Abrir", () => {
+    const { ctrl, attrs, cliqueAbrir, dispararEscape, botaoAbrir } =
+      montar(true);
+    cliqueAbrir();
+    expect(ctrl.aberta()).toBe(true);
+    dispararEscape();
+    expect(ctrl.aberta()).toBe(false);
+    expect(attrs.get("aria-expanded")).toBe("false");
+    expect(botaoAbrir.focus).toHaveBeenCalled();
   });
 
   it("chama aoAbrir ao abrir a gaveta (uma vez por abertura)", () => {
@@ -288,12 +320,13 @@ describe("ligarFiltrosMapaMobile", () => {
     expect(ctrl.aberta()).toBe(false);
   });
 
-  it("atualiza badge, resumo e aria-label com filtros ativos", () => {
+  it("atualiza badge, resumo, aria-label e data-filtros-ativos", () => {
     const { ctrl, badge, resumo, attrs } = montar();
     ctrl.atualizarResumo(base());
     expect(badge.hidden).toBe(true);
     expect(resumo.hidden).toBe(true);
     expect(attrs.get("aria-label")).toBe(ROTULO_FILTROS_MAPA);
+    expect(attrs.get(ATTR_FILTROS_ATIVOS)).toBe("false");
 
     ctrl.atualizarResumo({
       selecao: {
@@ -310,5 +343,33 @@ describe("ligarFiltrosMapaMobile", () => {
     expect(resumo.hidden).toBe(false);
     expect(resumo.textContent).toBe("3 filtros ativos");
     expect(attrs.get("aria-label")).toBe(`${ROTULO_FILTROS_MAPA}, 3 ativos`);
+    expect(attrs.get(ATTR_FILTROS_ATIVOS)).toBe("true");
+  });
+});
+
+describe("mapa-mobile-moderno.css (filtros)", () => {
+  it("é importado pelo módulo de filtros, não por main/style", () => {
+    expect(fonteModulo()).toContain('import "./mapa-mobile-moderno.css"');
+    const main = readFileSync(join(dir, "main.ts"), "utf8");
+    const style = readFileSync(join(dir, "style.css"), "utf8");
+    expect(main).not.toContain('import "./mapa-mobile-moderno.css"');
+    expect(style).not.toContain("mapa-mobile-moderno");
+  });
+
+  it("cobre botão ≥44px, badge, safe-area, reduced-motion e print", () => {
+    const css = cssModerno();
+    expect(css).toContain(".filtros-mapa-abrir");
+    expect(css).toContain("min-height: 44px");
+    expect(css).toContain("min-width: 44px");
+    expect(css).toContain("data-filtros-ativos");
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain("env(safe-area-inset-bottom");
+    expect(css).toContain("--altura-nav-mobile");
+    expect(css).toContain(":focus-visible");
+    expect(css).toContain('data-tema="escuro"');
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toMatch(/@media print[\s\S]*\.filtros-mapa-abrir/);
+    expect(css).toContain("overflow-x: clip");
   });
 });
