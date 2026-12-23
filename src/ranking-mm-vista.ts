@@ -4,11 +4,18 @@ import { baixarCsv } from "./csv";
  * "Mostrar mais", "Comparar top 2/3", "Exportar CSV", "Marca aleatória",
  * "Modelo aleatório" e "Sortear duelo"). Carregada sob demanda.
  */
+import "./marcas-ordenacao.css";
 import {
   botaoExportarCsvRanking,
   csvRankingMM,
   nomeArquivoCsvMM,
 } from "./ranking-csv";
+import {
+  htmlSeletorOrdemMarcas,
+  ordemMarcasDeEstado,
+  estadoDeOrdemMarcas,
+  normalizarOrdemMarcas,
+} from "./marcas-ordenacao";
 
 import {
   atualizarCacheCartaoRanking,
@@ -275,7 +282,11 @@ function contarFiltrosAtivosMM(e: EstadoRankingMM): number {
   if (e.min !== null && e.min > 0) n++;
   if (e.exclusivas) n++;
   if (e.comModelo) n++;
-  if (e.ordenarPor !== "qtd" || e.ordem !== "desc") n++;
+  // Na aba marcas, os 3 atalhos do seletor compacto não abrem o painel.
+  const atalhoMarcas = e.tipo === "marcas" ? ordemMarcasDeEstado(e) : null;
+  if (atalhoMarcas === null && (e.ordenarPor !== "qtd" || e.ordem !== "desc")) {
+    n++;
+  }
   return n;
 }
 
@@ -283,16 +294,20 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
   const tipo = e.tipo ?? "";
   const abaAtiva =
     tipo === "marcas" || tipo === "modelos" ? tipo : ("resumo" as const);
-  const ordens = ORDENS_COLUNAS_MM.map((o) => {
-    const bloq = uf && o.detalhes;
-    const rotulo =
-      o.valor === "nome"
-        ? tipoDe(e) === "marcas"
-          ? "Marca (A–Z)"
-          : "Modelo (A–Z)"
-        : o.rotulo;
-    return `<option value="${o.valor}"${o.valor === e.ordenarPor ? " selected" : ""}${bloq ? " disabled" : ""}>${esc(rotulo)}${bloq ? " (só no Brasil)" : ""}</option>`;
-  }).join("");
+  const ordens = ORDENS_COLUNAS_MM.filter(
+    (o) => !o.soMarcas || tipoDe(e) === "marcas",
+  )
+    .map((o) => {
+      const bloq = uf && o.detalhes;
+      const rotulo =
+        o.valor === "nome"
+          ? tipoDe(e) === "marcas"
+            ? "Marca (A–Z)"
+            : "Modelo (A–Z)"
+          : o.rotulo;
+      return `<option value="${o.valor}"${o.valor === e.ordenarPor ? " selected" : ""}${bloq ? " disabled" : ""}>${esc(rotulo)}${bloq ? " (só no Brasil)" : ""}</option>`;
+    })
+    .join("");
   const min = e.min;
   const efetivo = minimoEfetivo(e);
   const minOpcoes =
@@ -328,9 +343,18 @@ export function controlesMM(e: EstadoRankingMM, uf: string | null): string {
     (e.tipo !== "modelos" ? " disabled" : "") +
     ` /> Ignorar &quot;Sem modelo informado&quot;</label>` +
     `</div>`;
+  const atalhoOrdem =
+    tipo === "marcas" || tipo === "" ? ordemMarcasDeEstado(e) : null;
+  const seletorMarcas =
+    tipo === "marcas" || tipo === ""
+      ? htmlSeletorOrdemMarcas(e.tipo === null ? "frota" : atalhoOrdem, {
+          disabled: e.tipo === null,
+        })
+      : "";
   const busca =
     `<label class="sr-only" for="rmm-q">${esc(rotuloBusca)}</label>` +
-    `<input type="search" id="rmm-q" class="rmm-busca rf-busca" value="${esc(e.q)}" placeholder="${esc(placeholderBusca)}" aria-label="${esc(rotuloBusca)}" autocomplete="off"${e.tipo === null ? " disabled" : ""} />`;
+    `<input type="search" id="rmm-q" class="rmm-busca rf-busca" value="${esc(e.q)}" placeholder="${esc(placeholderBusca)}" aria-label="${esc(rotuloBusca)}" autocomplete="off"${e.tipo === null ? " disabled" : ""} />` +
+    seletorMarcas;
   return (
     `<section class="secao rmm" id="rmm">` +
     htmlBarraRanking({
@@ -572,28 +596,32 @@ export function ligarVistaMM(
           : "";
     const botaoDuelo = botaoSortearDueloRankingMm(linhas, tipo);
     const acoes =
-      `<div class="rm-acoes">` +
-      (comparar
-        ? `<a class="cmp-link-cidade" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
-        : "") +
-      botaoExportarCsvRanking({
-        dataAttr: "data-rmm-csv",
-        desabilitado: linhas.length === 0,
-        contagem: linhas.length
-          ? ` (${formatarInteiro(linhas.length)})`
-          : undefined,
-        ariaLabel: `Exportar CSV da lista de ${tipo} (filtro e ordenação ativos)`,
-      }) +
-      botaoAleatorio +
-      botaoDuelo +
-      `</div>`;
-    // Pódio Top 3: da lista filtrada (adapta com 1–2). Se a busca zerar
-    // o recorte, cai no Top 3 nacional da aba ("Top 3 no Brasil").
-    const podio = selecionarPodioMM(tipo, linhas, o.totalFrota, {
-      nacionais: ranking,
-      comModelo: e.comModelo,
-      preferirNacionalSeVazio: filtrando,
-    });
+      filtrando && linhas.length === 0
+        ? ""
+        : `<div class="rm-acoes">` +
+          (comparar
+            ? `<a class="cmp-link-cidade" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
+            : "") +
+          botaoExportarCsvRanking({
+            dataAttr: "data-rmm-csv",
+            desabilitado: linhas.length === 0,
+            contagem: linhas.length
+              ? ` (${formatarInteiro(linhas.length)})`
+              : undefined,
+            ariaLabel: `Exportar CSV da lista de ${tipo} (filtro e ordenação ativos)`,
+          }) +
+          botaoAleatorio +
+          botaoDuelo +
+          `</div>`;
+    // Pódio Top 3 da lista filtrada. Com busca sem matches, some (estado vazio limpo).
+    const podio =
+      filtrando && linhas.length === 0
+        ? null
+        : selecionarPodioMM(tipo, linhas, o.totalFrota, {
+            nacionais: ranking,
+            comModelo: e.comModelo,
+            preferirNacionalSeVazio: filtrando,
+          });
     const faixaPodio = podio ? htmlPodioMM(podio) : "";
     const tabela = linhas.length
       ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead>` +
@@ -612,7 +640,7 @@ export function ligarVistaMM(
         `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>`
       : filtrando
         ? `<p class="rm-vazio">${esc(contagemBase)}. ` +
-          botaoLimparFiltroRanking("data-rmm-limpar", "Limpar filtro") +
+          botaoLimparFiltroRanking("data-rmm-limpar", "Limpar busca") +
           `</p>`
         : `<p>Nenhum resultado com esses filtros.</p>`;
     corpo.innerHTML = resumo + faixaResumo + faixaPodio + acoes + tabela;
@@ -730,6 +758,13 @@ export function ligarVistaMM(
         ordem: direcaoPadraoColunaRankingMM(v),
       });
       void desenhar();
+    });
+  container
+    .querySelector<HTMLSelectElement>("#rmm-ordem-marcas")
+    ?.addEventListener("change", (ev) => {
+      const v = normalizarOrdemMarcas((ev.target as HTMLSelectElement).value);
+      const e = estado();
+      ir({ ...e, tipo: "marcas", ...estadoDeOrdemMarcas(v) });
     });
   container
     .querySelector<HTMLSelectElement>("#rmm-min")
