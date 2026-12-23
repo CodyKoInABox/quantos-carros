@@ -8,11 +8,13 @@ import {
   ariaLabelUfCartograma,
   formatarPctUfCartograma,
   formatarResumoUfCartograma,
+  hrefEstadoUfCartograma,
   htmlAtalhoDuelarModelo,
   htmlCartogramaUf,
   htmlOpcoesFiltroUfCartograma,
   ligarCartogramaUf,
   maxTotaisUf,
+  minTotaisUfPositivo,
   nivelIntensidadeUf,
   nomeUfCartograma,
   normalizarTotaisPorUf,
@@ -122,11 +124,19 @@ describe("htmlCartogramaUf", () => {
     expect(html).toContain("cartouf-uf--sel");
     expect(html).toContain("Todas as UFs");
     expect(html).toContain("Escala de intensidade");
+    expect(html).toContain("cartouf-legenda-barra");
     expect(html).toContain('data-cartouf-uf="AC"');
     expect(html).toMatch(/cartouf-uf--n[1-6]/);
     // UFs zeradas desabilitadas
     expect(html).toMatch(/data-cartouf-uf="AC"[^>]*disabled/);
     expect(html).not.toMatch(/data-cartouf-uf="SP"[^>]*disabled/);
+    // Sigla + valor compacto + link para ficha do estado
+    expect(html).toContain('class="cartouf-sigla"');
+    expect(html).toContain('class="cartouf-valor"');
+    expect(html).toContain('href="#/estado/SP"');
+    expect(html).toContain("data-cartouf-ver-estado");
+    expect(html).toContain("Ver SP");
+    expect(html).toContain('data-cartouf-href="#/estado/SP"');
   });
 
   it("totaisPorUfDeCidades agrega qtd/total", () => {
@@ -137,6 +147,9 @@ describe("htmlCartogramaUf", () => {
     ]);
     expect(m.get("SP")).toBe(8);
     expect(m.get("RJ")).toBe(2);
+    expect(minTotaisUfPositivo(m)).toBe(2);
+    expect(hrefEstadoUfCartograma("sp")).toBe("#/estado/SP");
+    expect(hrefEstadoUfCartograma("XX")).toBe("#/brasil");
   });
 });
 
@@ -148,6 +161,12 @@ function montarDomCartouf(
   const attrs = new Map<string, string>([["data-cartouf-sel", ""]]);
   const status = { textContent: "" };
   const todas = { hidden: true };
+  const verEstado = {
+    hidden: true,
+    href: "#/brasil",
+    textContent: "Ver estado",
+    setAttribute() {},
+  };
   const botoes = ufs.map((u) => {
     const a = new Map<string, string>([
       ["data-cartouf-uf", u.uf],
@@ -191,6 +210,7 @@ function montarDomCartouf(
     querySelector(sel: string) {
       if (sel === "[data-cartouf-status]") return status;
       if (sel === "[data-cartouf-todas]") return todas;
+      if (sel === "[data-cartouf-ver-estado]") return verEstado;
       const m = /^\[data-cartouf-uf="([A-Z]{2})"\]$/.exec(sel);
       if (m)
         return (
@@ -224,6 +244,7 @@ function montarDomCartouf(
     botoes,
     attrs,
     todas,
+    verEstado,
     status,
     disparar(alvo: { closest: (sel: string) => unknown }) {
       const ev = { target: alvo } as unknown as Event;
@@ -246,13 +267,18 @@ describe("ligarCartogramaUf", () => {
     expect(ctrl.ufSelecionada()).toBe("SP");
     expect(dom.attrs.get("data-cartouf-sel")).toBe("SP");
     expect(dom.todas.hidden).toBe(false);
+    expect(dom.verEstado.hidden).toBe(false);
+    expect(dom.verEstado.href).toBe("#/estado/SP");
+    expect(dom.verEstado.textContent).toBe("Ver SP");
 
     dom.disparar(dom.botoes[0]!);
     expect(onFiltro).toHaveBeenLastCalledWith("");
     expect(ctrl.ufSelecionada()).toBe("");
+    expect(dom.verEstado.hidden).toBe(true);
 
     dom.disparar(dom.botoes[1]!);
     expect(onFiltro).toHaveBeenLastCalledWith("RJ");
+    expect(dom.verEstado.href).toBe("#/estado/RJ");
 
     const btnTodas = {
       closest(sel: string) {
@@ -360,18 +386,36 @@ describe("integração com painéis (fonte)", () => {
   });
 });
 
-describe("cartograma no stylesheet (toque)", () => {
+describe("cartograma no stylesheet isolado (toque + a11y)", () => {
   const css = () =>
-    readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    readFileSync(new URL("./cartograma-ui.css", import.meta.url), "utf8");
 
   it("células UF e atalho Duelar têm alvo ≥44px", () => {
     const texto = css();
-    expect(texto).toMatch(/\.cartouf-uf\s*\{[^}]*min-height:\s*44px/s);
+    expect(texto).toMatch(/\.cartouf-uf\s*\{[^}]*min-height:\s*(?:44|48)px/s);
     expect(texto).toMatch(
       /\.municipio-comparar \.cartouf-duelo\s*\{[^}]*min-height:\s*44px/s,
     );
     expect(texto).not.toMatch(
       /\.municipio-comparar \.cartouf-duelo\s*\{[^}]*min-height:\s*36px/s,
     );
+  });
+
+  it("respeita reduced-motion, impressão e contraste automático", () => {
+    const texto = css();
+    expect(texto).toContain("prefers-reduced-motion");
+    expect(texto).toContain("@media print");
+    expect(texto).toContain("contrast-color");
+    expect(texto).toContain("tabular-nums");
+    expect(texto).toContain("cartouf-legenda-barra");
+    expect(texto).toMatch(/max-width:\s*430px/);
+  });
+
+  it("mapa-uf-cartograma importa o CSS isolado", () => {
+    const src = readFileSync(
+      new URL("./mapa-uf-cartograma.ts", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain('import "./cartograma-ui.css"');
   });
 });
