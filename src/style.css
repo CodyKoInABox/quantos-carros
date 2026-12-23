@@ -6671,6 +6671,68 @@ button.rm-csv:focus-visible {
   text-align: left;
 }
 
+/* Modelos da marca (#/marca): busca, #N e Duelo Top 1 × Top 2. */
+.mm-modelos-busca-controles {
+  margin: 0 0 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mm-modelos-busca {
+  width: 100%;
+  max-width: 22rem;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  font-size: 1rem;
+}
+
+.mm-modelos-contagem {
+  margin: 0 0 0.55rem;
+}
+
+.mm-modelos-contagem .filtro-limpar,
+.mm-comparar-modelos .mm-duelo-top,
+.mm-comparar-modelos .filtro-limpar {
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  touch-action: manipulation;
+}
+
+.mm-modelos-pos {
+  width: 3.25rem;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.mm-comparar-modelos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.65rem;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mm-comparar-modelos .mm-duelo-top {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .mm-modelos-busca {
+    max-width: none;
+    font-size: 16px;
+  }
+
+  .mm-modelos-pos .rm-pos {
+    font-size: 0.85rem;
+  }
+}
+
 .br-ordenar:hover {
   text-decoration: underline;
 }
@@ -12542,6 +12604,12 @@ input:disabled {
   button.rm-csv,
   .lug-mun-acoes,
   .lista-controles,
+  .mm-modelos-busca-controles,
+  .mm-modelos-busca,
+  .mm-modelos-contagem,
+  .mm-duelo-top,
+  [data-mm-duelo-top-wrap],
+  [data-mm-modelos-sorteios],
   .lug-mun-controles,
   .lug-mun-uf-filtro,
   .ranking-mun-controles,

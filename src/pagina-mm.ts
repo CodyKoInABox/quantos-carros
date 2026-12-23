@@ -173,6 +173,18 @@ import {
   totaisPorUfDeCidades,
 } from "./mapa-uf-cartograma";
 import {
+  atribuirPosicoesOficiaisModelosMarca,
+  botaoLimparBuscaModelosMarca,
+  filtrarModelosMarcaPorBusca,
+  htmlAtalhoDueloTopModelosMarca,
+  htmlCelulaParticipacaoMarca,
+  htmlContagemModelosMarca,
+  htmlControlesBuscaModelosMarca,
+  htmlPosicaoModeloMarca,
+  temBuscaModelosMarca,
+  textoContagemModelosMarca,
+} from "./marca-modelos-ux";
+import {
   hashEstado,
   hashMarca,
   hashModelo,
@@ -1525,6 +1537,7 @@ function cabecalhoModelos(
 ): string {
   return (
     `<tr>` +
+    `<th scope="col" class="num mm-modelos-pos"><span class="sr-only">Posição</span></th>` +
     botaoOrdemModelos("nome", ordem, "Modelo", false) +
     botaoOrdemModelos("qtd", ordem, "Quantidade") +
     botaoOrdemModelos("pct", ordem, "% da marca") +
@@ -1567,6 +1580,8 @@ function modelosDaMarcaVisiveis(
 /** Linha de UI + dados normalizados para ordenar a tabela de modelos. */
 interface LinhaModeloUi {
   sort: LinhaModeloMarcaMM;
+  /** Posição oficial `#N` no ranking por frota da marca (preservada no filtro). */
+  pos: number;
   html: string;
   busca: string;
 }
@@ -1578,7 +1593,7 @@ function linhasModelosUi(
 ): LinhaModeloUi[] {
   if (!modelos.length) return [];
   const marca = c.indice.marcas[c.indice.modelos[modelos[0]!.modelo]!.marca]!;
-  return modelos.map((m) => {
+  const base = modelos.map((m) => {
     const mod = c.indice.modelos[m.modelo]!;
     const r = resumirAnos(m.anos, c.anoRef);
     const sort: LinhaModeloMarcaMM = {
@@ -1589,12 +1604,27 @@ function linhasModelosUi(
       idade: r.idadeMedia,
       ano: r.anoMaisComum,
     };
+    return { m, mod, r, sort };
+  });
+  const comPos = atribuirPosicoesOficiaisModelosMarca(
+    base.map((x) => ({ id: x.sort.id, nome: x.sort.nome, qtd: x.sort.qtd })),
+  );
+  const posPorId = new Map(comPos.map((l) => [l.id, l.pos]));
+  return base.map(({ m, mod, r, sort }) => {
+    const pos = posPorId.get(sort.id) ?? 0;
     return {
       sort,
+      pos,
       busca: mod.nome,
       html:
-        `<tr><th scope="row"><span data-foto-mini="${chaveModelo(c.indice, m.modelo)}"></span><a href="${hashModelo(marca.slug, mod.slug)}">${esc(mod.nome)}</a></th><td class="num">${formatarInteiro(mod.total)}</td>` +
-        `<td class="num" data-rotulo="% da marca">${pct(mod.total, totalBase)}</td>` +
+        `<tr><td class="num mm-modelos-pos">${htmlPosicaoModeloMarca(pos)}</td>` +
+        `<th scope="row"><span data-foto-mini="${chaveModelo(c.indice, m.modelo)}"></span><a href="${hashModelo(marca.slug, mod.slug)}">${esc(mod.nome)}</a></th>` +
+        `<td class="num" data-rotulo="Quantidade">${formatarInteiro(mod.total)}</td>` +
+        htmlCelulaParticipacaoMarca(
+          pct(mod.total, totalBase),
+          mod.total,
+          totalBase,
+        ) +
         `<td class="num" data-rotulo="Idade média">${anos(r.idadeMedia)}</td>` +
         `<td class="num" data-rotulo="Ano mais comum">${r.anoMaisComum ?? "–"}</td></tr>`,
     };
@@ -1621,13 +1651,19 @@ function secaoModelosDaMarca(
   const marca =
     c.indice.marcas[c.indice.modelos[c.alvo.modelos[0]!.modelo]!.marca]!;
   const vis = modelosDaMarcaVisiveis(c, comModelo);
-  const linhas = modelosOrdenadosUi(
-    linhasModelosUi(c, vis.modelos, vis.total),
-    ordem,
-  );
+  const linhasBase = linhasModelosUi(c, vis.modelos, vis.total);
+  const linhas = modelosOrdenadosUi(linhasBase, ordem);
   const topModelos = linhas.slice(0, 3).map((l) => ({ slug: l.sort.id }));
   const comparar = linkCompararTopModelos(marca.slug, topModelos);
   const sorteios = htmlSorteiosModelosMarcaMM(linhas.map((l) => l.sort));
+  const dueloTop = htmlAtalhoDueloTopModelosMarca(
+    marca.slug,
+    linhasBase.map((l) => ({
+      id: l.sort.id,
+      nome: l.sort.nome,
+      qtd: l.sort.qtd,
+    })),
+  );
   const filtro =
     vis.qtdIgnorados > 0
       ? `<label class="rm-favoritas"><input type="checkbox" id="mm-com-modelo"` +
@@ -1642,14 +1678,19 @@ function secaoModelosDaMarca(
           : `${esc(formatarInteiro(c.alvo.total))} no total SENATRAN · ${esc(formatarInteiro(vis.total))} com modelo definido · ${esc(formatarInteiro(vis.ignorados))} sem modelo informado`) +
         `</p>`
       : "";
+  const busca =
+    htmlControlesBuscaModelosMarca(linhas.length) +
+    htmlContagemModelosMarca(linhas.length, linhas.length, false);
   return (
     `<section class="secao" data-mm-modelos-secao><h3>Modelos da marca</h3>` +
     (filtro ? `<div class="lista-controles">${filtro}</div>` : "") +
     nota +
+    busca +
     `<p class="municipio-comparar mm-comparar-modelos">` +
     (comparar
       ? `<a class="cmp-link-cidade" data-mm-modelos-comparar href="${esc(comparar)}">${esc(rotuloCompararTopModelos(topModelos.length))}</a>`
       : `<a class="cmp-link-cidade" data-mm-modelos-comparar hidden href="#"></a>`) +
+    (dueloTop ? ` <span data-mm-duelo-top-wrap>${dueloTop}</span>` : "") +
     `<span data-mm-modelos-sorteios>${sorteios}</span>` +
     `</p>` +
     (linhas.length
@@ -1662,7 +1703,7 @@ function secaoModelosDaMarca(
         (linhas.length > 15
           ? `<details class="lista-completa" data-lista="modelos"><summary>Ver todos os ${formatarInteiro(linhas.length)} modelos</summary><div class="lista-corpo"></div></details>`
           : "") +
-        `<p class="nota">Clique no título de uma coluna para ordenar (de novo para inverter). A busca em &quot;Ver todos&quot; e o Baixar CSV da página seguem a ordem ativa.</p>`
+        `<p class="nota">Clique no título de uma coluna para ordenar (de novo para inverter). A busca e o Baixar CSV da página seguem a ordem ativa; a posição #N é a oficial da marca.</p>`
       : `<p class="nota">Nenhum modelo com nome definido neste recorte.</p>`) +
     `</section>`
   );
@@ -1678,15 +1719,19 @@ function montarListaModelosMarca(
 ): void {
   const id = "lista-modelos-marca";
   const passo = 100;
+  const comBusca = temBuscaModelosMarca(linhas.length);
   el.innerHTML =
-    `<div class="lista-controles">` +
-    `<label class="sr-only" for="${id}-busca">Buscar modelo</label>` +
-    `<input id="${id}-busca" type="search" placeholder="Buscar modelo…" autocomplete="off" />` +
-    `</div>` +
-    `<p class="nota" id="${id}-contagem" aria-live="polite"></p>` +
+    (comBusca
+      ? `<div class="lista-controles mm-modelos-busca-controles">` +
+        `<label class="sr-only" for="${id}-busca">Filtrar modelo</label>` +
+        `<input id="${id}-busca" type="search" class="mm-modelos-busca" ` +
+        `placeholder="Filtrar modelo…" autocomplete="off" aria-label="Filtrar modelo" />` +
+        `</div>`
+      : "") +
+    `<p class="nota mm-modelos-contagem" id="${id}-contagem" aria-live="polite"></p>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes" data-mm-modelos-lista><thead></thead><tbody></tbody></table></div>` +
     `<button type="button" class="botao-mais" hidden>Mostrar mais</button>`;
-  const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`)!;
+  const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`);
   const thead = el.querySelector("thead")!;
   const tbody = el.querySelector("tbody")!;
   const contagem = el.querySelector<HTMLElement>(`#${id}-contagem`)!;
@@ -1702,20 +1747,32 @@ function montarListaModelosMarca(
     mais.textContent = `Mostrar mais (${(atuais.length - mostradas).toLocaleString("pt-BR")} restantes)`;
   };
 
+  const pintarContagem = (filtrando: boolean) => {
+    contagem.innerHTML =
+      esc(textoContagemModelosMarca(atuais.length, linhas.length, filtrando)) +
+      (filtrando && atuais.length === 0
+        ? ` <button type="button" class="filtro-limpar" data-mm-modelos-limpar-lista>Limpar</button>`
+        : "");
+  };
+
   const atualizar = (manterFoco?: ColunaOrdemModelosMM) => {
     const ordem = getOrdem();
-    const q = normalizar(busca.value);
-    const filtradas = q
-      ? linhas.filter((l) => normalizar(l.busca).includes(q))
-      : [...linhas];
+    const consulta = busca?.value ?? "";
+    const filtrando = Boolean(normalizar(consulta));
+    const filtradas = filtrarModelosMarcaPorBusca(
+      linhas.map((l) => ({ ...l, nome: l.busca })),
+      consulta,
+    );
     atuais = modelosOrdenadosUi(filtradas, ordem);
     thead.innerHTML = cabecalhoModelos(ordem);
     tbody.innerHTML = "";
     mostradas = 0;
-    contagem.textContent = q
-      ? `${atuais.length.toLocaleString("pt-BR")} de ${linhas.length.toLocaleString("pt-BR")} encontrados`
-      : `${linhas.length.toLocaleString("pt-BR")} no total`;
-    mostrarMais();
+    pintarContagem(filtrando);
+    if (filtrando && atuais.length === 0) {
+      mais.hidden = true;
+    } else {
+      mostrarMais();
+    }
     onFiltrar?.(atuais);
     if (manterFoco)
       el.querySelector<HTMLButtonElement>(
@@ -1723,10 +1780,18 @@ function montarListaModelosMarca(
       )?.focus({ preventScroll: true });
   };
 
-  busca.addEventListener("input", () => atualizar());
+  busca?.addEventListener("input", () => atualizar());
+  busca?.addEventListener("search", () => atualizar());
   mais.addEventListener("click", mostrarMais);
   el.addEventListener("click", (ev) => {
-    const b = (ev.target as Element | null)?.closest?.(".mm-modelos-ordenar");
+    const t = ev.target as Element | null;
+    if (t?.closest?.("[data-mm-modelos-limpar-lista]")) {
+      if (busca) busca.value = "";
+      atualizar();
+      busca?.focus({ preventScroll: true });
+      return;
+    }
+    const b = t?.closest?.(".mm-modelos-ordenar");
     if (!b || !el.contains(b)) return;
     const col = b.getAttribute("data-mm-modelos-ordem") ?? "";
     if (!ehColunaOrdemModelosMM(col)) return;
@@ -1769,11 +1834,12 @@ function ligarOrdenacaoModelos(
   const sorteiosEl = secao.querySelector<HTMLElement>(
     "[data-mm-modelos-sorteios]",
   );
+  const campoBusca = secao.querySelector<HTMLInputElement>("#mm-modelos-busca");
   const det = secao.querySelector<HTMLDetailsElement>(
     'details.lista-completa[data-lista="modelos"]',
   );
   const corpo = det?.querySelector<HTMLElement>(".lista-corpo") ?? null;
-  /** Recorte atual para sorteio (lista filtrada em "Ver todos", senão todos). */
+  /** Recorte atual para sorteio (lista filtrada, senão todos). */
   let linhasSorteio: readonly LinhaModeloUi[] = linhas;
 
   const pintarSorteios = (atuais: readonly LinhaModeloUi[]) => {
@@ -1784,13 +1850,46 @@ function ligarOrdenacaoModelos(
       );
   };
 
+  const pintarContagemSecao = (
+    filtradas: readonly LinhaModeloUi[],
+    filtrando: boolean,
+  ) => {
+    const alvo = secao.querySelector<HTMLElement>("[data-mm-modelos-contagem]");
+    if (!alvo) return;
+    const texto = textoContagemModelosMarca(
+      filtradas.length,
+      linhas.length,
+      filtrando,
+    );
+    const limpar =
+      filtrando && filtradas.length === 0
+        ? ` ${botaoLimparBuscaModelosMarca()}`
+        : filtrando
+          ? ` ${botaoLimparBuscaModelosMarca()}`
+          : "";
+    alvo.innerHTML = esc(texto) + limpar;
+  };
+
   const aplicar = (manterFoco?: ColunaOrdemModelosMM) => {
-    const ordenadas = modelosOrdenadosUi(linhas, ordem);
+    const consulta = campoBusca?.value ?? "";
+    const filtrando = Boolean(normalizar(consulta));
+    const filtradas = filtrarModelosMarcaPorBusca(
+      linhas.map((l) => ({ ...l, nome: l.busca })),
+      consulta,
+    );
+    const ordenadas = modelosOrdenadosUi(filtradas, ordem);
     thead.innerHTML = cabecalhoModelos(ordem);
-    tbody.innerHTML = ordenadas
-      .slice(0, 15)
-      .map((l) => l.html)
-      .join("");
+    if (filtrando && ordenadas.length === 0) {
+      tbody.innerHTML =
+        `<tr><td colspan="6"><p class="rm-vazio">Nenhum modelo corresponde a este filtro. ` +
+        `<button type="button" class="filtro-limpar" data-mm-modelos-limpar>Limpar</button></p></td></tr>`;
+    } else {
+      tbody.innerHTML = ordenadas
+        .slice(0, filtrando ? ordenadas.length : 15)
+        .map((l) => l.html)
+        .join("");
+    }
+    pintarContagemSecao(ordenadas, filtrando);
 
     if (linkComparar) {
       const top = ordenadas.slice(0, 3).map((l) => ({ slug: l.sort.id }));
@@ -1838,8 +1937,21 @@ function ligarOrdenacaoModelos(
     aplicar(foco);
   };
 
+  const limparBuscaSecao = () => {
+    if (campoBusca) campoBusca.value = "";
+    aplicar();
+    campoBusca?.focus({ preventScroll: true });
+  };
+
+  campoBusca?.addEventListener("input", () => aplicar());
+  campoBusca?.addEventListener("search", () => aplicar());
+
   secao.addEventListener("click", (ev) => {
     const t = ev.target as Element | null;
+    if (t?.closest?.("[data-mm-modelos-limpar]")) {
+      limparBuscaSecao();
+      return;
+    }
     if (t?.closest?.("[data-mm-mod-aleatorio]")) {
       const hash = sortearModeloMM(
         marca.slug,
@@ -1865,8 +1977,13 @@ function ligarOrdenacaoModelos(
 
   det?.addEventListener("toggle", () => {
     if (!det.open) {
-      // Ao fechar "Ver todos", volta ao recorte completo da seção.
-      pintarSorteios(modelosOrdenadosUi(linhas, ordem));
+      // Ao fechar "Ver todos", volta ao recorte da seção (filtro ativo).
+      const consulta = campoBusca?.value ?? "";
+      const filtradas = filtrarModelosMarcaPorBusca(
+        linhas.map((l) => ({ ...l, nome: l.busca })),
+        consulta,
+      );
+      pintarSorteios(modelosOrdenadosUi(filtradas, ordem));
       return;
     }
     if (!corpo) return;
