@@ -523,12 +523,14 @@ describe("abas consistentes", () => {
     expect(html).toContain("Modelos");
   });
 
-  it("ranking usa Resumo | Municípios | Estados", () => {
+  it("ranking usa Estados | Municípios | Marcas | Modelos", () => {
     const html = abasRanking("marcas", null);
-    expect(html).toContain(">Resumo</a>");
-    expect(html).toContain("Municípios");
-    expect(html).toContain("Estados");
-    expect(html).not.toContain("Marcas e modelos");
+    expect(html).toContain(">Estados</a>");
+    expect(html).toContain(">Municípios</a>");
+    expect(html).toContain(">Marcas</a>");
+    expect(html).toContain(">Modelos</a>");
+    expect(html).not.toContain(">Resumo</a>");
+    expect(html).toContain('href="#/ranking?tipo=marcas"');
   });
 });
 

@@ -14,7 +14,6 @@ import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { carregarTipoHistorico, mesCurto } from "./historico";
 import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
-import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoRanking } from "./copiar-resumo-paginas";
@@ -30,7 +29,15 @@ import { renderizarSkeletonPagina } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { hashEstado, hashMunicipio } from "./rotas";
 import { regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
-import { abasRanking, lerEstadoRankingMunicipios } from "./ranking-municipios";
+import { lerEstadoRankingMunicipios } from "./ranking-municipios";
+import {
+  abasRanking,
+  htmlBarraRanking,
+  htmlMaisAcoesRanking,
+  htmlPainelFiltrosRanking,
+  htmlTopoRanking,
+  ligarMaisAcoesNaPagina,
+} from "./ranking-chrome";
 import {
   FAIXAS_POPULACAO,
   FAIXAS_PORTE,
@@ -218,6 +225,24 @@ function faixaPopularesEAcoes(e: EstadoRankingMunicipios): string {
   );
 }
 
+/** Conta filtros secundários ativos (badge do painel Filtros). */
+function contarFiltrosAtivosMunicipios(e: EstadoRankingMunicipios): number {
+  const ordem = normalizarOrdemMunicipios(e.ordem);
+  let n = 0;
+  if (e.tipo !== "TOTAL") n++;
+  if (e.indicador !== "total") n++;
+  if (e.uf || e.regiao) n++;
+  if (e.porte !== "") n++;
+  if (e.pop > 0) n++;
+  if (
+    ordem.coluna !== ORDEM_MUNICIPIOS_PADRAO.coluna ||
+    ordem.crescente !== ORDEM_MUNICIPIOS_PADRAO.crescente
+  )
+    n++;
+  if (somenteFavoritasLocal) n++;
+  return n;
+}
+
 function controles(dados: Dados, e: EstadoRankingMunicipios): string {
   const regiaoUi = regiaoEfetiva(e);
   const ufsPermitidas = regiaoUi
@@ -233,16 +258,10 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
   // Sem favoritas: desliga o toggle para não filtrar "no vazio" na próxima visita.
   if (favs.length === 0) somenteFavoritasLocal = false;
   const sel = (v: boolean) => (v ? " selected" : "");
-  const ordem = normalizarOrdemMunicipios(e.ordem);
-  const maisFiltrosAtivos =
-    e.porte !== "" ||
-    e.pop > 0 ||
-    ordem.coluna !== ORDEM_MUNICIPIOS_PADRAO.coluna ||
-    ordem.crescente !== ORDEM_MUNICIPIOS_PADRAO.crescente ||
-    somenteFavoritasLocal;
   // Com UF na URL, nenhum chip de região fica ativo (UF prevalece).
   const chipRegiao = e.uf ? null : e.regiao;
-  return (
+  const ativos = contarFiltrosAtivosMunicipios(e);
+  const corpoFiltros =
     faixaPopularesEAcoes(e) +
     faixaPresets(e) +
     htmlChipsGrandeRegiao({
@@ -250,7 +269,7 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
       dataPrefixo: "rm",
       ariaLabel: "Filtrar ranking de municípios por Grande Região",
     }) +
-    '<div class="lista-controles ranking-mun-controles">' +
+    '<div class="lista-controles ranking-mun-controles rm-filtros-grade">' +
     '<label>Tipo de veículo <select id="rm-tipo" aria-label="Tipo de veículo">' +
     tipos
       .map(
@@ -297,19 +316,6 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
       )
       .join("") +
     "</select></label>" +
-    htmlCampoBuscaRanking({
-      id: "rm-busca",
-      dataPrefixo: "rm",
-      valor: consultaLocal,
-      placeholder: "Filtrar município ou UF...",
-      ariaLabel: "Filtrar município ou UF",
-    }) +
-    '<div class="pagina-filtros-mais">' +
-    '<input type="checkbox" id="rm-mais-filtros" class="pagina-filtros-mais-toggle"' +
-    (maisFiltrosAtivos ? " checked" : "") +
-    " />" +
-    '<label class="pagina-filtros-mais-summary" for="rm-mais-filtros">Mais filtros</label>' +
-    '<div class="pagina-filtros-mais-corpo">' +
     '<label>Porte <select id="rm-porte">' +
     FAIXAS_PORTE.map(
       (f) =>
@@ -345,9 +351,38 @@ function controles(dados: Dados, e: EstadoRankingMunicipios): string {
         formatarInteiro(favs.length) +
         ")</label>"
       : "") +
-    "</div></div>" +
-    "</div>"
-  );
+    "</div>";
+  return htmlBarraRanking({
+    abasHtml: abasRanking("municipios", e.uf),
+    buscaHtml: htmlCampoBuscaRanking({
+      id: "rm-busca",
+      dataPrefixo: "rm",
+      valor: consultaLocal,
+      placeholder: "Filtrar município ou UF...",
+      ariaLabel: "Filtrar município ou UF",
+    }),
+    filtrosHtml: htmlPainelFiltrosRanking({
+      ativos,
+      corpo: corpoFiltros,
+      aberto: ativos > 0,
+    }),
+  });
+}
+
+function maisAcoesMunicipios(): string {
+  return htmlMaisAcoesRanking({
+    itensHtml:
+      botaoCopiarLink() +
+      botaoCopiarResumo() +
+      botaoBaixarCartao() +
+      botaoExportarCsvRanking({
+        dataAttr: "data-rm-csv",
+        desabilitado: true,
+        ariaLabel:
+          "Exportar CSV da lista de municípios (filtro e ordenação ativos)",
+      }) +
+      botaoImprimir(),
+  });
 }
 
 /** Colunas disponíveis no seletor (oculta "Veículos" quando já é o indicador). */
@@ -691,21 +726,6 @@ function acoes(
   const duelo = botaoSortearDueloMunicipiosRanking(linhas);
   if (duelo) links.push(duelo);
   links.push(linkVerNoMapaMunicipios(e));
-  links.push(
-    botaoExportarCsvRanking({
-      dataAttr: "data-rm-csv",
-      desabilitado: total === 0,
-      contagem:
-        total > 0
-          ? " (" +
-            formatarInteiro(total) +
-            (total === 1 ? " município" : " municípios") +
-            ")"
-          : undefined,
-      ariaLabel:
-        "Exportar CSV da lista de municípios (filtro e ordenação ativos)",
-    }),
-  );
   return (
     (partes.length
       ? '<div class="rm-acoes">' + partes.join("") + "</div>"
@@ -819,18 +839,11 @@ export async function renderizarRankingMunicipios(
   };
   // Carregamento inicial / troca de filtro: preenche o campo a partir de ?q=.
   consultaLocal = e.q;
-  const voltar =
-    '<p><a href="' +
-    esc(linkMapa()) +
-    '" data-voltar>← Voltar ao mapa</a> · ' +
-    botaoCopiarLink() +
-    " · " +
-    botaoCopiarResumo() +
-    " · " +
-    botaoBaixarCartao() +
-    " · " +
-    botaoImprimir() +
-    "</p>";
+  const chromeSkeleton =
+    htmlTopoRanking({
+      titulo: "Ranking de municípios",
+      maisAcoesHtml: maisAcoesMunicipios(),
+    }) + abasRanking("municipios", e.uf);
   const chave = hashRankingMunicipios(e);
   // Troca só de filtro dentro da aba: mantém a rolagem e o foco no controle alterado.
   const mesmaAba = container.dataset.rmAba === "1";
@@ -839,9 +852,7 @@ export async function renderizarRankingMunicipios(
     : "";
   const rolagem = window.scrollY;
   container.innerHTML =
-    voltar +
-    abasRanking("municipios", e.uf) +
-    renderizarSkeletonPagina({ kpis: 0, linhas: 10 });
+    chromeSkeleton + renderizarSkeletonPagina({ kpis: 0, linhas: 10 });
   container.dataset.rmAba = "1";
   try {
     const extras = await carregarExtras(e);
@@ -962,17 +973,20 @@ export async function renderizarRankingMunicipios(
       alvo
         .querySelector("[data-rm-todos]")
         ?.addEventListener("click", () => ampliar(r.linhas.length));
-      const csvBtn = alvo.querySelector<HTMLButtonElement>("[data-rm-csv]");
-      if (csvBtn) csvBtn.disabled = filtradas.length === 0;
-      csvBtn?.addEventListener("click", () => {
-        if (!filtradas.length) return;
-        baixarCsvRanking(
-          { linhas: filtradas, semValor: r.semValor },
-          { ...e, q: consultaLocal },
-          tipos,
-          dados.frota.mes,
-        );
-      });
+      const csvBtn =
+        container.querySelector<HTMLButtonElement>("[data-rm-csv]");
+      if (csvBtn) {
+        csvBtn.disabled = filtradas.length === 0;
+        csvBtn.onclick = () => {
+          if (!filtradas.length) return;
+          baixarCsvRanking(
+            { linhas: filtradas, semValor: r.semValor },
+            { ...e, q: consultaLocal },
+            tipos,
+            dados.frota.mes,
+          );
+        };
+      }
       alvo
         .querySelector<HTMLButtonElement>("[data-rm-cidade-aleatoria]")
         ?.addEventListener("click", () => {
@@ -1022,20 +1036,16 @@ export async function renderizarRankingMunicipios(
       desenharTabela();
     };
     container.innerHTML =
-      voltar +
-      abasRanking("municipios", e.uf) +
-      '<header class="municipio-cabecalho"><h2 class="municipio-titulo">Ranking de municípios – ' +
-      esc(lugar) +
-      "</h2>" +
-      '<p class="municipio-sub">' +
-      esc(info.rotulo) +
-      " · " +
-      rotuloDirecaoOrdem(ordemAtiva) +
-      "</p></header>" +
+      htmlTopoRanking({
+        titulo: "Ranking de municípios – " + esc(lugar),
+        subtitulo: esc(info.rotulo) + " · " + rotuloDirecaoOrdem(ordemAtiva),
+        maisAcoesHtml: maisAcoesMunicipios(),
+      }) +
       controles(dados, e) +
-      '<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>' +
+      '<p class="nota rm-nota-ordem">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>' +
       "<div data-rm-resultado></div>" +
       notas(r, e, dados, extras.periodo);
+    ligarMaisAcoesNaPagina(container);
     desenharTabela();
     conectarCopiarResumo(container, () => {
       const filtradas = linhasFiltradas();
@@ -1149,7 +1159,13 @@ export async function renderizarRankingMunicipios(
       mostrarErroRede(
         container,
         () => void renderizarRankingMunicipios(container, dados, estadoLido),
-        { prefixoHtml: voltar + abasRanking("municipios", e.uf) },
+        {
+          prefixoHtml:
+            htmlTopoRanking({
+              titulo: "Ranking de municípios",
+              maisAcoesHtml: "",
+            }) + abasRanking("municipios", e.uf),
+        },
       );
   }
 }

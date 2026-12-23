@@ -13,7 +13,6 @@ import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { carregarNacionalHistorico, mesCurto } from "./historico";
 import { mostrarErroRede } from "./erro-rede";
 import { esc } from "./html";
-import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoRanking } from "./copiar-resumo-paginas";
@@ -29,7 +28,14 @@ import { renderizarSkeletonPagina } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { hashEstado, hashRegiao } from "./rotas";
 import { linkMapaFoco } from "./foco-mapa";
-import { abasRanking } from "./ranking-municipios";
+import {
+  abasRanking,
+  htmlBarraRanking,
+  htmlMaisAcoesRanking,
+  htmlPainelFiltrosRanking,
+  htmlTopoRanking,
+  ligarMaisAcoesNaPagina,
+} from "./ranking-chrome";
 import { regiaoPorSlug } from "./regiao-estado";
 import {
   lerEstadoRankingEstados,
@@ -201,11 +207,22 @@ function faixaPopularesEAcoes(e: EstadoRankingEstados): string {
   );
 }
 
+/** Conta filtros secundários ativos (badge do painel Filtros). */
+function contarFiltrosAtivosEstados(e: EstadoRankingEstados): number {
+  let n = 0;
+  if (e.tipo !== "TOTAL") n++;
+  if (e.indicador !== "total") n++;
+  if (e.regiao) n++;
+  if (e.ordenarPor !== "valor" || e.ordem !== "desc") n++;
+  return n;
+}
+
 function controles(dados: Dados, e: EstadoRankingEstados): string {
   const tipos = ordenarTipos(dados.meta.tipos);
   const indicadores = indicadoresParaTipo(e.tipo, tipos);
   const sel = (v: boolean) => (v ? " selected" : "");
-  return (
+  const ativos = contarFiltrosAtivosEstados(e);
+  const corpoFiltros =
     faixaPopularesEAcoes(e) +
     faixaPresets(e) +
     htmlChipsGrandeRegiao({
@@ -213,7 +230,7 @@ function controles(dados: Dados, e: EstadoRankingEstados): string {
       dataPrefixo: "re",
       ariaLabel: "Filtrar ranking de estados por Grande Região",
     }) +
-    '<div class="lista-controles ranking-mun-controles">' +
+    '<div class="lista-controles ranking-mun-controles rm-filtros-grade">' +
     '<label>Tipo de veículo <select id="re-tipo" aria-label="Tipo de veículo">' +
     tipos
       .map(
@@ -257,15 +274,40 @@ function controles(dados: Dados, e: EstadoRankingEstados): string {
       );
     }).join("") +
     "</select></label>" +
-    htmlCampoBuscaRanking({
+    "</div>";
+  return htmlBarraRanking({
+    abasHtml: abasRanking("estados", null),
+    buscaHtml: htmlCampoBuscaRanking({
       id: "re-busca",
       dataPrefixo: "re",
       valor: consultaLocal,
       placeholder: "Filtrar estado ou UF...",
       ariaLabel: "Filtrar estado ou UF",
-    }) +
-    "</div>"
-  );
+    }),
+    filtrosHtml: htmlPainelFiltrosRanking({
+      ativos,
+      corpo: corpoFiltros,
+      aberto: ativos > 0,
+      idSufixo: "estados",
+    }),
+  });
+}
+
+function maisAcoesEstados(): string {
+  return htmlMaisAcoesRanking({
+    idSufixo: "estados",
+    itensHtml:
+      botaoCopiarLink() +
+      botaoCopiarResumo() +
+      botaoBaixarCartao() +
+      botaoExportarCsvRanking({
+        dataAttr: "data-re-csv",
+        desabilitado: true,
+        ariaLabel:
+          "Exportar CSV da lista de estados (filtro e ordenação ativos)",
+      }) +
+      botaoImprimir(),
+  });
 }
 
 /** Texto curto da ordenação ativa para o subtítulo. */
@@ -558,21 +600,6 @@ function acoes(
         "</a>",
     );
   links.push(linkVerNoMapaEstados(e));
-  links.push(botaoCopiarLink());
-  links.push(
-    botaoExportarCsvRanking({
-      dataAttr: "data-re-csv",
-      desabilitado: total === 0,
-      contagem:
-        total > 0
-          ? " (" +
-            formatarInteiro(total) +
-            (total === 1 ? " estado" : " estados") +
-            ")"
-          : undefined,
-      ariaLabel: "Exportar CSV da lista de estados (filtro e ordenação ativos)",
-    }),
-  );
   const botaoAleatorio = botaoEstadoAleatorio(
     total,
     "data-re-estado-aleatorio",
@@ -581,8 +608,9 @@ function acoes(
   if (botaoAleatorio) links.push(botaoAleatorio);
   const botaoDuelo = botaoSortearDueloEstados(linhas);
   if (botaoDuelo) links.push(botaoDuelo);
-  links.push(botaoImprimir());
-  return '<div class="rm-acoes acoes-pagina">' + links.join("") + "</div>";
+  return links.length
+    ? '<div class="rm-acoes acoes-pagina">' + links.join("") + "</div>"
+    : "";
 }
 
 function baixarCsvRanking(
@@ -660,27 +688,18 @@ export async function renderizarRankingEstados(
   };
   // Carregamento inicial / troca de filtro: preenche o campo a partir de ?q=.
   consultaLocal = e.q;
-  const voltar =
-    '<p><a href="' +
-    esc(linkMapa()) +
-    '" data-voltar>← Voltar ao mapa</a> · ' +
-    botaoCopiarLink() +
-    " · " +
-    botaoCopiarResumo() +
-    " · " +
-    botaoBaixarCartao() +
-    " · " +
-    botaoImprimir() +
-    "</p>";
+  const chromeSkeleton =
+    htmlTopoRanking({
+      titulo: "Ranking de estados",
+      maisAcoesHtml: maisAcoesEstados(),
+    }) + abasRanking("estados", null);
   const mesmaAba = container.dataset.reAba === "1";
   const focoId = mesmaAba
     ? ((document.activeElement as HTMLElement | null)?.id ?? "")
     : "";
   const rolagem = window.scrollY;
   container.innerHTML =
-    voltar +
-    abasRanking("estados", null) +
-    renderizarSkeletonPagina({ kpis: 0, linhas: 10 });
+    chromeSkeleton + renderizarSkeletonPagina({ kpis: 0, linhas: 10 });
   container.dataset.reAba = "1";
   try {
     const extras = await carregarExtras(e);
@@ -764,17 +783,20 @@ export async function renderizarRankingEstados(
         acoes(filtradas, e) +
         tabela(filtradas, e, maxBarra, filtrado, tipos);
       sincronizarCacheCartao(filtradas);
-      const csvBtn = alvo.querySelector<HTMLButtonElement>("[data-re-csv]");
-      if (csvBtn) csvBtn.disabled = filtradas.length === 0;
-      csvBtn?.addEventListener("click", () => {
-        if (!filtradas.length) return;
-        baixarCsvRanking(
-          { linhas: filtradas, semValor: r.semValor },
-          { ...e, q: consultaLocal },
-          tipos,
-          dados.frota.mes,
-        );
-      });
+      const csvBtn =
+        container.querySelector<HTMLButtonElement>("[data-re-csv]");
+      if (csvBtn) {
+        csvBtn.disabled = filtradas.length === 0;
+        csvBtn.onclick = () => {
+          if (!filtradas.length) return;
+          baixarCsvRanking(
+            { linhas: filtradas, semValor: r.semValor },
+            { ...e, q: consultaLocal },
+            tipos,
+            dados.frota.mes,
+          );
+        };
+      }
       alvo
         .querySelector("[data-re-estado-aleatorio]")
         ?.addEventListener("click", () => {
@@ -820,20 +842,16 @@ export async function renderizarRankingEstados(
       }
     };
     container.innerHTML =
-      voltar +
-      abasRanking("estados", null) +
-      '<header class="municipio-cabecalho"><h2 class="municipio-titulo">Ranking de estados – ' +
-      esc(lugar) +
-      "</h2>" +
-      '<p class="municipio-sub">' +
-      esc(info.rotulo) +
-      " · " +
-      rotuloOrdemAtiva(e, tipos) +
-      "</p></header>" +
+      htmlTopoRanking({
+        titulo: "Ranking de estados – " + esc(lugar),
+        subtitulo: esc(info.rotulo) + " · " + rotuloOrdemAtiva(e, tipos),
+        maisAcoesHtml: maisAcoesEstados(),
+      }) +
       controles(dados, e) +
-      '<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>' +
+      '<p class="nota rm-nota-ordem">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). O CSV acompanha o filtro e a ordem ativa.</p>' +
       "<div data-re-resultado></div>" +
       notas(r, e, dados, extras.periodo);
+    ligarMaisAcoesNaPagina(container);
     desenharTabela();
 
     conectarCopiarResumo(container, () => {
@@ -921,7 +939,13 @@ export async function renderizarRankingEstados(
       mostrarErroRede(
         container,
         () => void renderizarRankingEstados(container, dados, estadoLido),
-        { prefixoHtml: voltar + abasRanking("estados", null) },
+        {
+          prefixoHtml:
+            htmlTopoRanking({
+              titulo: "Ranking de estados",
+              maisAcoesHtml: "",
+            }) + abasRanking("estados", null),
+        },
       );
   }
 }

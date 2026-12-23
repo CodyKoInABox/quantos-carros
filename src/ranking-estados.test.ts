@@ -517,7 +517,9 @@ describe("abas do ranking", () => {
     expect(html).toContain("Estados");
     expect(html).toContain('aria-current="page"');
     expect(html).toContain("Municípios");
-    expect(html).toContain("Resumo");
+    expect(html).toContain("Marcas");
+    expect(html).toContain("Modelos");
+    expect(html).not.toContain("Resumo");
     expect(abasRanking("municipios", null)).toContain(
       'href="#/ranking/estados"',
     );
@@ -1650,7 +1652,7 @@ describe("Baixar CSV com filtro zerado (#/ranking/estados)", () => {
     expect(pagina).toContain("csvBtn.disabled = filtradas.length === 0");
     expect(pagina).toContain("q: consultaLocal");
     expect(pagina).toContain("botaoExportarCsvRanking");
-    expect(pagina).toContain("desabilitado: total === 0");
+    expect(pagina).toContain("csvBtn.disabled = filtradas.length === 0");
     expect(pagina).toContain("nomeArquivoCsvEstados(e, mes)");
   });
 });
