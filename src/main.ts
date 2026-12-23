@@ -1999,6 +1999,12 @@ async function iniciar(): Promise<void> {
             if (atual.pagina === "pesquisa")
               void m.renderizarPesquisa(pagina, dados);
           }, erroChunk());
+        } else if (rota.pagina === "favoritos") {
+          document.title = tituloPagina("Favoritos");
+          void import("./pagina-favoritos").then((m) => {
+            const atual = lerRota(window.location.hash);
+            if (atual.pagina === "favoritos") m.renderizarFavoritos(pagina);
+          }, erroChunk("Falha ao carregar os favoritos."));
         } else if (rota.pagina === "sobre") {
           document.title = tituloPagina("Sobre os dados");
           void import("./pagina-sobre").then((m) => {

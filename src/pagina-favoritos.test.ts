@@ -1,0 +1,356 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import {
+  alternarFavoritoItem,
+  itemFavoritoEstado,
+  itemFavoritoMarca,
+  itemFavoritoModelo,
+  itemFavoritoMunicipio,
+  itemFavoritoPesquisa,
+  itemFavoritoRegiao,
+  listarFavoritos,
+  type Favorito,
+} from "./favoritos";
+import {
+  HASH_FAVORITOS,
+  botaoLimparTodosConfirmando,
+  botaoLimparTodosFavoritos,
+  chavesModelosFavoritos,
+  codigosMunicipiosFavoritos,
+  contagensFavoritos,
+  filtrarFavoritos,
+  hrefCompararEstadosFavoritos,
+  hrefCompararMunicipiosFavoritos,
+  hrefDueloModelosFavoritos,
+  htmlEstadoVazioFavoritos,
+  htmlPaginaFavoritos,
+  renderizarFavoritos,
+  sincronizarBotaoLimparTodos,
+  ufsEstadosFavoritos,
+} from "./pagina-favoritos";
+import { HASH_EXCLUSIVOS, HASH_PESQUISA, lerRota } from "./rotas";
+import { metaPorRota, breadcrumbPorRota, URL_CANONICA } from "./seo-meta";
+
+(globalThis as { window?: unknown }).window ??= {
+  location: { pathname: "/quantos-carros/", search: "" },
+};
+
+function armazem(inicial: Record<string, string> = {}) {
+  const dados = { ...inicial };
+  return {
+    dados,
+    getItem: (k: string) => (k in dados ? dados[k]! : null),
+    setItem: (k: string, v: string) => {
+      dados[k] = v;
+    },
+    removeItem: (k: string) => {
+      delete dados[k];
+    },
+  };
+}
+
+const SP = "3550308";
+const RJ = "3304557";
+const BH = "3106200";
+
+function amostraFavoritos(): Favorito[] {
+  const store = armazem();
+  const itens = [
+    itemFavoritoMunicipio(SP, "São Paulo", "SP")!,
+    itemFavoritoMunicipio(RJ, "Rio de Janeiro", "RJ")!,
+    itemFavoritoMunicipio(BH, "Belo Horizonte", "MG")!,
+    itemFavoritoEstado("SP", "São Paulo"),
+    itemFavoritoEstado("RJ", "Rio de Janeiro"),
+    itemFavoritoRegiao("sudeste", "Sudeste"),
+    itemFavoritoMarca("fiat", "Fiat"),
+    itemFavoritoModelo("vw", "gol", "Volkswagen Gol"),
+    itemFavoritoModelo("fiat", "uno", "Fiat Uno"),
+    itemFavoritoPesquisa(
+      "#/pesquisa?cor=preta&tipo=AUTOMOVEL",
+      "Automóvel preto",
+    )!,
+  ];
+  for (const it of [...itens].reverse()) {
+    alternarFavoritoItem(it, store);
+  }
+  return listarFavoritos(store);
+}
+
+describe("rota #/favoritos", () => {
+  it("reconhece #/favoritos com ou sem barra", () => {
+    expect(lerRota("#/favoritos")).toEqual({ pagina: "favoritos" });
+    expect(lerRota("#/favoritos/")).toEqual({ pagina: "favoritos" });
+    expect(lerRota("#/FAVORITOS")).toEqual({ pagina: "favoritos" });
+    expect(HASH_FAVORITOS).toBe("#/favoritos");
+  });
+
+  it("não confunde com outras rotas", () => {
+    expect(lerRota("#/favoritos/x")).toEqual({ pagina: "mapa" });
+    expect(lerRota("#/favorito")).toEqual({ pagina: "mapa" });
+    expect(lerRota("#/pesquisa")).toEqual({ pagina: "pesquisa" });
+  });
+
+  it("main.ts carrega a página só via import() dinâmico", () => {
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+    expect(main).toContain('import("./pagina-favoritos")');
+    expect(main).not.toMatch(
+      /import\s+\{[^}]*renderizarFavoritos[^}]*\}\s+from\s+"\.\/pagina-favoritos"/,
+    );
+    expect(main).toContain('rota.pagina === "favoritos"');
+  });
+});
+
+describe("seo #/favoritos", () => {
+  it("define title, description e breadcrumb", () => {
+    const rota = lerRota("#/favoritos");
+    const meta = metaPorRota(rota);
+    expect(meta.titulo).toMatch(/Favoritos/);
+    expect(meta.descricao.length).toBeGreaterThan(40);
+    expect(meta.descricao).toMatch(/favoritos|navegador/i);
+    expect(meta.url).toBe(URL_CANONICA + "#/favoritos");
+    expect(breadcrumbPorRota(rota)?.map((i) => i.nome)).toEqual([
+      "Início",
+      "Favoritos",
+    ]);
+  });
+});
+
+describe("filtragem e contagens", () => {
+  const lista = amostraFavoritos();
+
+  it("conta por categoria com Marcas/Modelos agrupados", () => {
+    const c = contagensFavoritos(lista);
+    expect(c.todos).toBe(10);
+    expect(c.municipio).toBe(3);
+    expect(c.estado).toBe(2);
+    expect(c.regiao).toBe(1);
+    expect(c["marca-modelo"]).toBe(3);
+    expect(c.pesquisa).toBe(1);
+  });
+
+  it("filtra por tipo", () => {
+    expect(filtrarFavoritos(lista, "municipio")).toHaveLength(3);
+    expect(filtrarFavoritos(lista, "estado")).toHaveLength(2);
+    expect(filtrarFavoritos(lista, "regiao")).toHaveLength(1);
+    expect(filtrarFavoritos(lista, "pesquisa")).toHaveLength(1);
+    const mm = filtrarFavoritos(lista, "marca-modelo");
+    expect(mm).toHaveLength(3);
+    expect(mm.every((f) => f.tipo === "marca" || f.tipo === "modelo")).toBe(
+      true,
+    );
+    expect(filtrarFavoritos(lista, "todos")).toHaveLength(lista.length);
+  });
+
+  it("HTML dos filtros mostra contadores reais e aria-pressed", () => {
+    const html = htmlPaginaFavoritos(lista, "municipio");
+    expect(html).toContain('data-fav-filtro="municipio"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("Municípios");
+    expect(html).toContain("Marcas/Modelos");
+    expect(html).toMatch(/Municípios[\s\S]*?>3</);
+    expect(html).toMatch(/Estados[\s\S]*?>2</);
+    expect(html).toMatch(/Marcas\/Modelos[\s\S]*?>3</);
+    // Só municípios na lista filtrada.
+    expect(html).toContain("São Paulo (SP)");
+    expect(html).toContain('data-fav-id="municipio:3550308"');
+    expect(html).not.toContain('data-fav-id="estado:SP"');
+  });
+});
+
+describe("atalhos Comparar / Duelar", () => {
+  it("gera link Comparar com os 2 primeiros municípios", () => {
+    const lista = amostraFavoritos();
+    const codigos = codigosMunicipiosFavoritos(lista);
+    expect(codigos.length).toBeGreaterThanOrEqual(2);
+    const href = hrefCompararMunicipiosFavoritos(lista);
+    expect(href).toBe(`#/comparar?cidades=${codigos[0]},${codigos[1]}`);
+    const html = htmlPaginaFavoritos(lista);
+    expect(html).toContain("Comparar meus municípios favoritos");
+    expect(html).toContain(`href="${href}"`);
+  });
+
+  it("gera link Comparar com os 2 primeiros estados", () => {
+    const lista = amostraFavoritos();
+    const ufs = ufsEstadosFavoritos(lista);
+    expect(ufs).toEqual(["SP", "RJ"]);
+    const href = hrefCompararEstadosFavoritos(lista);
+    expect(href).toBe("#/comparar/estados?itens=SP,RJ");
+    expect(htmlPaginaFavoritos(lista)).toContain(
+      "Comparar meus estados favoritos",
+    );
+  });
+
+  it("gera link Duelar com os 2 primeiros modelos", () => {
+    const lista = amostraFavoritos();
+    const modelos = chavesModelosFavoritos(lista);
+    expect(modelos.length).toBeGreaterThanOrEqual(2);
+    const href = hrefDueloModelosFavoritos(lista);
+    expect(href).toBe(`#/comparar/modelos?itens=${modelos[0]},${modelos[1]}`);
+    expect(htmlPaginaFavoritos(lista)).toContain("Duelar modelos favoritos");
+    expect(htmlPaginaFavoritos(lista)).toContain(`href="${href}"`);
+  });
+
+  it("omite atalhos com menos de 2 itens do tipo", () => {
+    const store = armazem();
+    alternarFavoritoItem(itemFavoritoMunicipio(SP, "São Paulo", "SP")!, store);
+    alternarFavoritoItem(itemFavoritoEstado("SP", "São Paulo"), store);
+    alternarFavoritoItem(
+      itemFavoritoModelo("vw", "gol", "Volkswagen Gol"),
+      store,
+    );
+    const lista = listarFavoritos(store);
+    expect(hrefCompararMunicipiosFavoritos(lista)).toBeNull();
+    expect(hrefCompararEstadosFavoritos(lista)).toBeNull();
+    expect(hrefDueloModelosFavoritos(lista)).toBeNull();
+    const html = htmlPaginaFavoritos(lista);
+    expect(html).not.toContain("Comparar meus municípios favoritos");
+    expect(html).not.toContain("Duelar modelos favoritos");
+  });
+});
+
+describe("remoção individual", () => {
+  it("botão Remover tem alvo acessível e data-fav-remover", () => {
+    const lista = amostraFavoritos();
+    const html = htmlPaginaFavoritos(lista);
+    expect(html).toContain('data-fav-remover="municipio:3550308"');
+    expect(html).toContain('aria-label="Remover São Paulo (SP) dos favoritos"');
+    expect(html).toContain(">Remover</button>");
+  });
+
+  it("renderizarFavoritos remove item e atualiza a lista", () => {
+    const store = armazem();
+    alternarFavoritoItem(itemFavoritoMunicipio(SP, "São Paulo", "SP")!, store);
+    alternarFavoritoItem(
+      itemFavoritoMunicipio(RJ, "Rio de Janeiro", "RJ")!,
+      store,
+    );
+
+    const listeners = new Map<string, EventListener>();
+    const container = {
+      innerHTML: "",
+      addEventListener(tipo: string, fn: EventListener) {
+        listeners.set(tipo, fn);
+      },
+      removeEventListener(tipo: string) {
+        listeners.delete(tipo);
+      },
+      querySelector(sel: string) {
+        if (sel === "[data-fav-limpar]") return null;
+        return null;
+      },
+    } as unknown as HTMLElement;
+
+    // Stub mínimo de document.title
+    const doc = globalThis as { document?: { title: string } };
+    const prev = doc.document;
+    doc.document = { title: "" };
+
+    try {
+      renderizarFavoritos(container, store);
+      expect(container.innerHTML).toContain("São Paulo (SP)");
+      expect(container.innerHTML).toContain("Rio de Janeiro (RJ)");
+
+      const click = listeners.get("click");
+      expect(click).toBeTypeOf("function");
+      const botao = {
+        closest(sel: string) {
+          if (sel === "[data-fav-remover]") {
+            return {
+              getAttribute(nome: string) {
+                return nome === "data-fav-remover" ? `municipio:${SP}` : null;
+              },
+            };
+          }
+          return null;
+        },
+      };
+      click!({ target: botao } as unknown as Event);
+
+      expect(listarFavoritos(store).map((f) => f.id)).toEqual([
+        `municipio:${RJ}`,
+      ]);
+      expect(container.innerHTML).not.toContain("São Paulo (SP)");
+      expect(container.innerHTML).toContain("Rio de Janeiro (RJ)");
+    } finally {
+      if (prev === undefined) delete doc.document;
+      else doc.document = prev;
+    }
+  });
+});
+
+describe("estado vazio", () => {
+  it("explica como salvar e liga Mapa, Pesquisa e Exclusivos", () => {
+    const html = htmlEstadoVazioFavoritos();
+    expect(html).toContain("Nenhum favorito ainda");
+    expect(html).toMatch(/estrela|★/);
+    expect(html).toContain(HASH_PESQUISA);
+    expect(html).toContain(HASH_EXCLUSIVOS);
+    expect(html).toContain("data-voltar");
+    expect(html).toContain("Mapa");
+    expect(html).toContain("Pesquisa");
+    expect(html).toContain("Exclusivos");
+  });
+
+  it("htmlPaginaFavoritos usa o estado vazio sem filtros nem Limpar", () => {
+    const html = htmlPaginaFavoritos([]);
+    expect(html).toContain("Nenhum favorito ainda");
+    expect(html).not.toContain("data-fav-filtro");
+    expect(html).not.toContain("data-fav-limpar");
+    expect(html).not.toContain("Comparar meus municípios");
+  });
+});
+
+describe("Limpar todos (confirmação em 2 cliques)", () => {
+  it("botão alterna Limpar todos ↔ Confirmar?", () => {
+    expect(botaoLimparTodosFavoritos(false)).toContain(
+      ">Limpar todos</button>",
+    );
+    expect(botaoLimparTodosFavoritos(false)).not.toContain("data-confirmando");
+    const conf = botaoLimparTodosFavoritos(true);
+    expect(conf).toContain('data-confirmando="true"');
+    expect(conf).toContain(">Confirmar?</button>");
+  });
+
+  it("sincronizarBotaoLimparTodos atualiza atributos", () => {
+    const attrs = new Map<string, string>();
+    const botao = {
+      textContent: "Limpar todos",
+      getAttribute(n: string) {
+        return attrs.has(n) ? attrs.get(n)! : null;
+      },
+      setAttribute(n: string, v: string) {
+        attrs.set(n, v);
+      },
+      removeAttribute(n: string) {
+        attrs.delete(n);
+      },
+    } as unknown as HTMLElement;
+
+    sincronizarBotaoLimparTodos(botao, true);
+    expect(botaoLimparTodosConfirmando(botao)).toBe(true);
+    expect(botao.textContent).toBe("Confirmar?");
+    sincronizarBotaoLimparTodos(botao, false);
+    expect(botaoLimparTodosConfirmando(botao)).toBe(false);
+    expect(botao.textContent).toBe("Limpar todos");
+  });
+});
+
+describe("CSS da página favoritos", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("define alvos ≥44px, evita overflow e limpa @media print", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toContain(".fav-lista");
+    expect(css).toContain(".fav-atalho--destaque");
+    expect(css).toContain(".fav-vazio");
+    expect(css).toMatch(/\.fav-remover\s*\{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.fav-limpar\s*\{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.fav-atalho\s*\{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.fav-item\s*\{[^}]*max-width:\s*100%/);
+    expect(css).toMatch(/@media print[\s\S]*\.fav-limpar/);
+    expect(css).toMatch(/@media print[\s\S]*\.fav-remover/);
+    expect(css).toMatch(/@media print[\s\S]*\.fav-filtros/);
+  });
+});

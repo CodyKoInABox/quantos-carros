@@ -88,6 +88,7 @@ describe("Builders HTML: wrappers e filtros colapsáveis", () => {
     "pagina-mm.ts",
     "pagina-pesquisa.ts",
     "pagina-exclusivos.ts",
+    "pagina-favoritos.ts",
     "pagina-sobre.ts",
     "municipio.ts",
   ];

@@ -130,6 +130,13 @@ export function metaPorRota(rota: Rota): MetaSeo {
           "Pesquisa avançada da frota brasileira: combine localização com tipo, marca, cor, combustível, ano, potência, espécie e restrição oficiais da SENATRAN — totais por planilha, sem cruzamentos inventados.",
         url: urlHash("#/pesquisa"),
       };
+    case "favoritos":
+      return {
+        titulo: tituloPagina("Favoritos"),
+        descricao:
+          "Gerencie municípios, estados, regiões, marcas, modelos e pesquisas salvos nos favoritos locais do mapa da frota — só no seu navegador, com atalhos para comparar e duelar.",
+        url: urlHash("#/favoritos"),
+      };
     case "ranking":
       return {
         titulo: tituloPagina(
@@ -253,6 +260,8 @@ export function breadcrumbPorRota(
         inicio,
         { nome: "Pesquisa Avançada", url: urlHash("#/pesquisa") },
       ];
+    case "favoritos":
+      return [inicio, { nome: "Favoritos", url: urlHash("#/favoritos") }];
     case "ranking": {
       const base: ItemBreadcrumb[] = [
         inicio,

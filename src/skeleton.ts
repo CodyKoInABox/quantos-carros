@@ -98,6 +98,8 @@ export function renderizarSkeletonParaRota(pagina: string): string {
       return renderizarSkeletonPagina({ kpis: 4, linhas: 5, cards: 0 });
     case "pesquisa":
       return renderizarSkeletonPagina({ kpis: 3, linhas: 6, cards: 0 });
+    case "favoritos":
+      return renderizarSkeletonLista(6);
     case "marca":
     case "modelo":
       return renderizarSkeletonPagina({ kpis: 4, linhas: 8 });

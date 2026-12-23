@@ -31,6 +31,7 @@ export type Rota =
   | { pagina: "destaques" }
   | { pagina: "exclusivos" }
   | { pagina: "pesquisa" }
+  | { pagina: "favoritos" }
   | { pagina: "sobre" };
 
 /** "São Paulo" → "sao-paulo". */
@@ -113,6 +114,9 @@ export function lerRota(
   // Aceita query (`?local=`, `?tipo=`, `?cor=`, …); a lógica fica em pesquisa.ts.
   if (/^#\/pesquisa\/?$/i.test(hash.split("?")[0]!))
     return { pagina: "pesquisa" };
+  // Favoritos tipados no localStorage (sem query; estado de filtro é só na UI).
+  if (/^#\/favoritos\/?$/i.test(hash.split("?")[0]!))
+    return { pagina: "favoritos" };
   if (/^#\/sobre\/?$/i.test(hash)) return { pagina: "sobre" };
   // Aceita query (`?q=`, `?com_modelo=1`); a lógica fica em municipios-estado.ts /
   // pagina-regiao-estado.ts.
@@ -177,6 +181,9 @@ export const HASH_SOBRE = "#/sobre";
 
 /** Página de pesquisa avançada da frota. */
 export const HASH_PESQUISA = "#/pesquisa";
+
+/** Página de gerenciamento dos favoritos locais. */
+export const HASH_FAVORITOS = "#/favoritos";
 
 /**
  * Identidade da página de uma rota, sem filtros nem query (`?…`).
