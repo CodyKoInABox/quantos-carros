@@ -67,4 +67,16 @@ describe("badgesPegadaGeografica", () => {
     ).toEqual(["Em 1 cidade · 1 UF", "Líder: X (SC)"]);
     expect(badgesPegadaGeografica({ qtdCidades: 0, qtdUfs: 0 })).toEqual([]);
   });
+
+  it("acrescenta % de concentração quando informado", () => {
+    expect(
+      badgesPegadaGeografica({
+        qtdCidades: 2,
+        qtdUfs: 1,
+        liderNome: "São Paulo",
+        liderUf: "SP",
+        liderPct: 0.7,
+      })[1],
+    ).toMatch(/Líder: São Paulo \(SP\) — 70/);
+  });
 });
