@@ -297,6 +297,12 @@ describe("seo-meta — metadados por rota", () => {
         descricao: /sem cruzamentos inventados/,
       },
       {
+        hash: "#/favoritos",
+        titulo: /Favoritos/,
+        url: URL_CANONICA + "#/favoritos",
+        descricao: /favoritos|navegador/i,
+      },
+      {
         hash: "#/ranking",
         titulo: /Catálogo de Marcas e Modelos/,
         url: URL_CANONICA + "#/ranking",
@@ -463,6 +469,7 @@ describe("seo-meta — BreadcrumbList JSON-LD", () => {
         nomes: ["Início", "Município 3550308"],
       },
       { hash: "#/pesquisa", nomes: ["Início", "Pesquisa Avançada"] },
+      { hash: "#/favoritos", nomes: ["Início", "Favoritos"] },
       { hash: "#/exclusivos", nomes: ["Início", "Exclusivos"] },
       {
         hash: "#/ranking",
