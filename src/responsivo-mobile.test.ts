@@ -109,17 +109,13 @@ describe("Builders HTML: wrappers e filtros colapsáveis", () => {
 
   it("ranking de municípios e exclusivos colapsam filtros secundários", () => {
     const rm = fonte("pagina-ranking-municipios.ts");
-    expect(rm).toContain('class="pagina-filtros-mais"');
-    expect(rm).toContain('for="rm-mais-filtros">Mais filtros</label>');
+    expect(rm).toContain("htmlPainelFiltrosRanking");
+    expect(rm).toContain("htmlMaisAcoesRanking");
+    expect(rm).toContain("htmlBarraRanking");
     expect(rm).toContain('id="rm-porte"');
     expect(rm).toContain('"rm-busca"');
     expect(rm).toContain("htmlCampoBuscaRanking");
     expect(rm).toContain("htmlChipsGrandeRegiao");
-    // Busca fica fora do bloco colapsável (filtro principal).
-    const busca = rm.indexOf('"rm-busca"');
-    const mais = rm.indexOf("pagina-filtros-mais");
-    expect(busca).toBeGreaterThan(-1);
-    expect(mais).toBeGreaterThan(busca);
 
     const exc = fonte("pagina-exclusivos.ts");
     expect(exc).toContain('class="pagina-filtros-mais"');

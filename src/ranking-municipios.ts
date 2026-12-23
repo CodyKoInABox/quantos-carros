@@ -1202,38 +1202,9 @@ export function rotuloEscopo(
   return "Brasil";
 }
 
-/** Abas do ranking: Marcas e modelos | Municípios | Estados. */
-export function abasRanking(
-  ativa: "marcas" | "municipios" | "estados",
-  uf: string | null,
-): string {
-  const aba = (
-    chave: "marcas" | "municipios" | "estados",
-    href: string,
-    texto: string,
-  ) =>
-    '<a class="aba-ranking' +
-    (chave === ativa ? " aba-ativa" : "") +
-    '" href="' +
-    esc(href) +
-    '"' +
-    (chave === ativa ? ' aria-current="page"' : "") +
-    ">" +
-    texto +
-    "</a>";
-  return (
-    '<nav class="abas-ranking" aria-label="Tipo de ranking">' +
-    aba(
-      "marcas",
-      uf ? "#/ranking/" + uf.toLowerCase() : "#/ranking",
-      "Resumo",
-    ) +
-    aba(
-      "municipios",
-      hashRankingMunicipios({ ...ESTADO_PADRAO, uf }),
-      "Municípios",
-    ) +
-    aba("estados", "#/ranking/estados", "Estados") +
-    "</nav>"
-  );
-}
+/** Abas do ranking — reexport do chrome compartilhado (Estados | Municípios | Marcas | Modelos). */
+export {
+  abasRanking,
+  type AbaRankingAtiva,
+  hashAbaRankingMM,
+} from "./ranking-chrome";
