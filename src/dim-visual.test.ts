@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { MetaDim } from "./dim";
 import {
   AMOSTRAS_COR,
+  CORES_CLARAS,
   CORES_SEM_AMOSTRA,
   estiloAmostraCor,
   formatarPctIdade,
@@ -44,10 +45,11 @@ describe("amostras de cor (c_cor / meta.json)", () => {
       } else {
         expect(estilo.tipo).toBe("solida");
         expect(AMOSTRAS_COR[slug]).toMatch(/^#[0-9a-f]{6}$/i);
-        expect(htmlAmostraCor(slug)).toContain(
-          `background:${AMOSTRAS_COR[slug]}`,
-        );
-        expect(htmlAmostraCor(slug)).toContain('aria-hidden="true"');
+        const html = htmlAmostraCor(slug);
+        expect(html).toContain(`background:${AMOSTRAS_COR[slug]}`);
+        expect(html).toContain('aria-hidden="true"');
+        if (CORES_CLARAS.has(slug)) expect(html).toContain("amostra-clara");
+        else expect(html).not.toContain("amostra-clara");
       }
     }
   });
