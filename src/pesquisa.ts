@@ -99,8 +99,8 @@ export type IdCriterio =
   | "eixos"
   | "restricao";
 
-/** Critério de dimensão + chips de local/comparar na barra de filtros ativos. */
-export type IdChipPesquisa = IdCriterio | "local" | "comparar";
+/** Critério de dimensão + chips de local/comparar/com_modelo na barra de filtros ativos. */
+export type IdChipPesquisa = IdCriterio | "local" | "comparar" | "com_modelo";
 
 export interface CriterioAtivo {
   id: IdCriterio;
@@ -453,7 +453,8 @@ export function criteriosAtivos(
 }
 
 /**
- * Chips da barra de filtros ativos: Local (se ≠ Brasil), Comparar e critérios.
+ * Chips da barra de filtros ativos: Local (se ≠ Brasil), Comparar, critérios
+ * e “Ignorar sem modelo” (`?com_modelo=1`). Estado padrão → lista vazia.
  */
 export function chipsFiltrosAtivos(
   e: EstadoPesquisa,
@@ -483,6 +484,13 @@ export function chipsFiltrosAtivos(
   }
   for (const c of criteriosAtivos(e, ctx)) {
     out.push({ id: c.id, rotulo: c.rotulo, valor: c.valor });
+  }
+  if (e.comModelo) {
+    out.push({
+      id: "com_modelo",
+      rotulo: "Ignorar sem modelo",
+      valor: "1",
+    });
   }
   return out;
 }
@@ -1344,7 +1352,7 @@ export function removerCriterio(
   return n;
 }
 
-/** Remove um chip da barra (critério, local → Brasil ou comparar). */
+/** Remove um chip da barra (critério, local → Brasil, comparar ou com_modelo). */
 export function removerChipFiltro(
   e: EstadoPesquisa,
   id: IdChipPesquisa,
@@ -1360,6 +1368,7 @@ export function removerChipFiltro(
     };
   }
   if (id === "comparar") return { ...e, comparar: null };
+  if (id === "com_modelo") return { ...e, comModelo: false };
   return removerCriterio(e, id);
 }
 

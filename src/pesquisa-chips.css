@@ -1,0 +1,155 @@
+/**
+ * Barra de chips removíveis de filtros ativos em `#/pesquisa`.
+ * Importado por pagina-pesquisa.ts — sem editar style.css.
+ */
+
+.pq-chips-ativos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  /* Wrap primeiro; scroll horizontal só se necessário, sem estourar a página. */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.pq-chip-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0.15rem 0.2rem 0.15rem 0.65rem;
+  border: 1px solid var(--cor-borda-forte, #c9d1d9);
+  border-radius: var(--raio-sm, 6px);
+  background: var(--cor-superficie-2, #f0f3f6);
+  color: var(--cor-texto, #1f2328);
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  transition:
+    border-color 0.14s ease,
+    color 0.14s ease,
+    background-color 0.14s ease;
+}
+
+.pq-chip-rotulo {
+  min-width: 0;
+  padding-block: 0.2rem;
+}
+
+.pq-chip-remover {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-width: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--raio-sm, 6px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pq-chip-remover:hover {
+  color: var(--cor-acento, #c2410c);
+  background: color-mix(in srgb, var(--cor-acento, #c2410c) 10%, transparent);
+}
+
+.pq-chip-filtro:hover {
+  border-color: var(--cor-acento, #c2410c);
+  color: var(--cor-acento, #c2410c);
+}
+
+.pq-chip-remover:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  outline-offset: 2px;
+}
+
+.pq-chips-limpar {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-height: 36px;
+  min-width: 36px;
+  margin: 0;
+  padding: 0.25rem 0.55rem;
+  border: 0;
+  border-radius: var(--raio-sm, 6px);
+  background: transparent;
+  color: var(--cor-texto-suave, #57606a);
+  font: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  cursor: pointer;
+}
+
+.pq-chips-limpar:hover {
+  color: var(--cor-acento, #c2410c);
+}
+
+.pq-chips-limpar:focus-visible {
+  outline: 2px solid var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  outline-offset: 2px;
+}
+
+/* Contraste WCAG AA no tema escuro (tokens do app + reforço local). */
+:root[data-tema="escuro"] .pq-chip-filtro {
+  background: var(--cor-superficie-2, #21262d);
+  border-color: var(--cor-borda-forte, #484f58);
+  color: var(--cor-texto, #e6edf3);
+}
+
+:root[data-tema="escuro"] .pq-chips-limpar {
+  color: var(--cor-texto-suave, #8b949e);
+}
+
+@media (max-width: 600px) {
+  .pq-chip-filtro {
+    min-height: 44px;
+    padding-left: 0.75rem;
+  }
+
+  .pq-chip-remover {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .pq-chips-limpar {
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: 0.65rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pq-chip-filtro,
+  .pq-chip-remover,
+  .pq-chips-limpar {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media print {
+  .pq-chips-ativos {
+    display: none !important;
+  }
+}

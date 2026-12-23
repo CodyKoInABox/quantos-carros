@@ -337,6 +337,41 @@ describe("critérios e múltiplos filtros", () => {
     expect(removerChipFiltro(e, "local").local).toEqual({ tipo: "brasil" });
     expect(removerChipFiltro(e, "ano_fabricacao").anoFab).toBeNull();
   });
+
+  it("estado padrão não gera chips; com_modelo aparece e remove", () => {
+    expect(
+      chipsFiltrosAtivos(ESTADO_PESQUISA_PADRAO, {
+        tipos,
+        ufs: meta.ufs,
+        municipios,
+        metaDim,
+      }),
+    ).toEqual([]);
+
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      comModelo: true,
+      combustivel: "eletrico",
+    };
+    const chips = chipsFiltrosAtivos(e, {
+      tipos,
+      ufs: meta.ufs,
+      municipios,
+      metaDim,
+    });
+    expect(chips.map((c) => c.id)).toEqual([
+      "local",
+      "combustivel",
+      "com_modelo",
+    ]);
+    expect(chips.at(-1)).toEqual({
+      id: "com_modelo",
+      rotulo: "Ignorar sem modelo",
+      valor: "1",
+    });
+    expect(removerChipFiltro(e, "com_modelo").comModelo).toBe(false);
+  });
 });
 
 describe("cálculo com 1 critério", () => {
