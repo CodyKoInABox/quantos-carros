@@ -688,10 +688,8 @@ function controles(
   const nFiltros = contarFiltrosSecundariosExclusivos(estado);
   const painelAberto = opcoes.painelAberto === true || nFiltros > 0;
   const tipo = tipoExclusivoDaCategoria(estado.categoria);
-  const placeholder =
-    tipo === "motos"
-      ? "Buscar moto exclusiva (marca ou modelo)…"
-      : "Buscar carro exclusivo (marca ou modelo)…";
+  /* Placeholder curto para caber em 360px; aria-label separa carros vs. motos. */
+  const placeholder = "Buscar marca ou modelo…";
   const ariaBusca =
     tipo === "motos"
       ? "Buscar marca ou modelo em Motos exclusivas"

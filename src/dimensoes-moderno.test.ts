@@ -44,6 +44,18 @@ describe("CSS dedicado dimensoes-moderno", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@media print");
   });
+
+  it("compacta tabela-dim no desktop para caber ~950px sem scroll", () => {
+    expect(css).toMatch(
+      /\.tabela-dim th[\s\S]*?\.tabela-dim td[\s\S]*?padding:\s*0\.28rem/,
+    );
+    expect(css).toMatch(/\.barra-celula[\s\S]*?max-width:\s*5rem/);
+    expect(css).toMatch(
+      /@media \(min-width: 900px\)[\s\S]*\.barra-celula[\s\S]*min-width:\s*2\.75rem/,
+    );
+    expect(css).toContain("a.dim-explorar");
+    expect(css).toContain("white-space: nowrap");
+  });
 });
 
 describe("divulgação progressiva e swatches", () => {

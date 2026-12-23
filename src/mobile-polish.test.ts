@@ -33,6 +33,14 @@ describe("mobile-polish.css", () => {
     expect(texto).toMatch(/env\(safe-area-inset-bottom/);
   });
 
+  it("reserva espaço no rodapé para .voltar-topo não cobrir o texto", () => {
+    const texto = css();
+    expect(texto).toMatch(
+      /\.rodape\s*\{[\s\S]*?3\.25rem \+ var\(--altura-nav-mobile/,
+    );
+    expect(texto).toMatch(/\.voltar-topo[\s\S]*?altura-nav-mobile/);
+  });
+
   it("adapta KPIs e evita quebra no meio dos números", () => {
     const texto = css();
     expect(texto).toMatch(

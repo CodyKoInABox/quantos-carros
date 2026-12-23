@@ -41,6 +41,23 @@
   margin: 0.2rem 0 0.45rem;
 }
 
+/*
+ * Mobile: sub-info e sub-data em linhas limpas — sem "·" órfão no início
+ * da 2ª linha (flex-wrap do .municipio-sub em mobile-polish).
+ */
+@media (max-width: 640px) {
+  .exc-cabecalho-sub {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.12rem;
+  }
+
+  .exc-cabecalho-sub .sep-acao {
+    display: none;
+  }
+}
+
 .exc-tipo-seg {
   margin: 0.35rem 0 0.25rem;
 }

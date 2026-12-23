@@ -85,6 +85,13 @@ describe("visual moderno de #/pesquisa", () => {
     expect(src).not.toContain("← Voltar ao mapa");
   });
 
+  it("placeholder da busca rápida cabe inteiro em 360px", () => {
+    expect(src).toContain(
+      'placeholder="Ex.: elétricos Curitiba, vermelhos SP"',
+    );
+    expect(src).not.toContain("anos 90…");
+  });
+
   it("usa breadcrumb discreto no lugar do link cru de voltar", () => {
     expect(src).toContain("pq-breadcrumb");
     expect(src).toContain("pq-breadcrumb-link");
