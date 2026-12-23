@@ -58,13 +58,13 @@ import {
   secaoEvolucaoPlaceholder,
 } from "./municipio-historico";
 import { hashComparar } from "./comparar";
-import { atalhoCompararComCapital } from "./comparar-capital";
 import {
   calcularCidadesParecidas,
   htmlNomeCidadeParecida,
   type CidadeParecida,
   type CidadesParecidas,
 } from "./cidades-parecidas";
+import { htmlBlocoContextoMunicipio } from "./municipio-contexto";
 import {
   municipiosParecidosNoEstado,
   type MunicipioFrotaEstado,
@@ -308,10 +308,6 @@ function ligarNavSecoes(container: HTMLElement): void {
 function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
   const m = dados.municipios[codigo]!;
   const anoPop = dados.meta.populacao.ano;
-  const capital = atalhoCompararComCapital(codigo, dados.municipios);
-  const linkCapital = capital
-    ? `<a class="cmp-link-cidade" href="${esc(capital.hash)}">Comparar com ${esc(capital.nome)}</a>`
-    : "";
   return (
     `<header class="municipio-cabecalho mun-hero">` +
     htmlBreadcrumbMunicipio(dados, codigo) +
@@ -325,7 +321,6 @@ function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
     `</p>` +
     htmlKpisMunicipio(dados, codigo, tipos) +
     htmlAcoesRapidasMunicipio(codigo, m.nome, m.uf) +
-    `<p class="municipio-comparar mun-hero-extra">${linkCapital}</p>` +
     htmlNavSecoesMunicipio() +
     `</header>`
   );
@@ -336,6 +331,7 @@ function secaoVisaoGeral(ctx: Contexto): string {
   return (
     `<div id="mun-visao" class="mun-secao-alvo">` +
     `<h2 class="mun-secao-titulo">Visão geral</h2>` +
+    htmlBlocoContextoMunicipio(ctx.dados, ctx.codigo) +
     secaoComparacoes(ctx) +
     secaoRankingsELocalizacao(ctx) +
     `</div>`
@@ -618,11 +614,11 @@ function secaoComparacoes({ dados, codigo, tipos }: Contexto): string {
     })
     .join("");
   return (
-    `<section class="secao"><h3>Comparação por 1.000 habitantes</h3>` +
+    `<section class="secao"><h3>Comparação por tipo (por 1.000 hab.)</h3>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes">` +
     `<thead><tr><th scope="col">Tipo</th><th scope="col" class="num">Município</th><th scope="col" class="num">Estado (${esc(dados.municipios[codigo]!.uf)})</th><th scope="col" class="num">Brasil</th><th scope="col" class="num">Município vs. Brasil</th></tr></thead>` +
     `<tbody>${linhas}</tbody></table></div>` +
-    `<p class="nota">Médias do estado e do Brasil: total de veículos dividido pela população total, por 1.000 habitantes.</p></section>`
+    `<p class="nota">Detalhamento por tipo de veículo. As médias usam a mesma regra do bloco acima (soma da frota ÷ soma da população).</p></section>`
   );
 }
 
