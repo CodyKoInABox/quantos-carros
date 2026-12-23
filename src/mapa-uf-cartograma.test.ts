@@ -359,3 +359,19 @@ describe("integração com painéis (fonte)", () => {
     expect(pq).toContain("ligarCartogramaPesquisa");
   });
 });
+
+describe("cartograma no stylesheet (toque)", () => {
+  const css = () =>
+    readFileSync(new URL("./style.css", import.meta.url), "utf8");
+
+  it("células UF e atalho Duelar têm alvo ≥44px", () => {
+    const texto = css();
+    expect(texto).toMatch(/\.cartouf-uf\s*\{[^}]*min-height:\s*44px/s);
+    expect(texto).toMatch(
+      /\.municipio-comparar \.cartouf-duelo\s*\{[^}]*min-height:\s*44px/s,
+    );
+    expect(texto).not.toMatch(
+      /\.municipio-comparar \.cartouf-duelo\s*\{[^}]*min-height:\s*36px/s,
+    );
+  });
+});
