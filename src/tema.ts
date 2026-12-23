@@ -37,14 +37,34 @@ export function outroTema(tema: Tema): Tema {
   return tema === "escuro" ? "claro" : "escuro";
 }
 
+/** Rótulo da ação do botão (o tema a ativar a partir do atual). */
 export function rotuloBotao(tema: Tema): string {
-  return tema === "escuro"
-    ? "Alternar para modo claro"
-    : "Alternar para modo escuro";
+  return tema === "escuro" ? "Ativar modo claro" : "Ativar modo escuro";
+}
+
+/** `aria-pressed`: true enquanto o modo escuro estiver ativo. */
+export function pressedBotao(tema: Tema): boolean {
+  return tema === "escuro";
 }
 
 export function corDaBarra(tema: Tema): string {
   return tema === "escuro" ? COR_BARRA_ESCURO : COR_BARRA_CLARO;
+}
+
+interface BotaoTema {
+  setAttribute(nome: string, valor: string): void;
+}
+
+/** Atualiza aria-label, title e aria-pressed do botão de tema. */
+export function sincronizarBotaoTema(
+  tema: Tema,
+  botao: BotaoTema | null,
+): void {
+  if (!botao) return;
+  const rotulo = rotuloBotao(tema);
+  botao.setAttribute("aria-label", rotulo);
+  botao.setAttribute("title", rotulo);
+  botao.setAttribute("aria-pressed", pressedBotao(tema) ? "true" : "false");
 }
 
 type Armazem = Pick<Storage, "getItem" | "setItem">;
@@ -122,11 +142,7 @@ function sistemaEscuro(): boolean {
 let escolhaNaSessao: Tema | null = null;
 
 function atualizarBotao(tema: Tema): void {
-  const botao = document.getElementById("tema-botao");
-  if (!botao) return;
-  const rotulo = rotuloBotao(tema);
-  botao.setAttribute("aria-label", rotulo);
-  botao.setAttribute("title", rotulo);
+  sincronizarBotaoTema(tema, document.getElementById("tema-botao"));
 }
 
 function definirTema(tema: Tema): void {
