@@ -16,7 +16,12 @@ import { linkMapa } from "./link-mapa";
 import { botaoCopiarLink } from "./copiar-link";
 import { botaoCopiarResumo, conectarCopiarResumo } from "./copiar-resumo";
 import { resumoTextoComparacaoTerritorial } from "./copiar-resumo-paginas";
-import { baixarCsv, botaoBaixarCsv } from "./csv";
+import { baixarCsv } from "./csv";
+import {
+  botaoExportarCsvComparacao,
+  htmlEmResumoComparacao,
+  itensComparacaoEstados,
+} from "./comparar-resumo-csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoCartaoImagem, ligarCartaoImagem } from "./cartao-imagem-botao";
 import { botaoImprimir, comCabecalhoImpressao } from "./imprimir";
@@ -978,8 +983,15 @@ export function renderizarComparadorEstados(
   const atalhoCapitais = htmlAtalhoEscalonamento(
     linkCompararCapitaisDosEstados(cols, dados.municipios),
   );
+  const botaoCsv =
+    cols.length >= 2
+      ? botaoExportarCsvComparacao({
+          ariaLabel:
+            "Exportar CSV da tabela comparativa de estados (indicadores lado a lado)",
+        })
+      : "";
   const voltar =
-    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoBaixarCsv() + " · " + botaoBaixarCartao() : ""}${cols.length === 2 ? " · " + botaoCartaoImagem("copiar-link cartao-imagem") : ""} · ${botaoImprimir()}` +
+    `<p class="cmp-voltar"><a href="${esc(linkMapa())}" data-voltar>← Voltar ao mapa</a> · ${botaoCopiarLink()}${cols.length >= 2 ? " · " + botaoCopiarResumo() + " · " + botaoCsv + " · " + botaoBaixarCartao() : ""}${cols.length === 2 ? " · " + botaoCartaoImagem("copiar-link cartao-imagem") : ""} · ${botaoImprimir()}` +
     (botaoSortear ? ` · ${botaoSortear}` : "") +
     (botaoInverter ? ` · ${botaoInverter}` : "") +
     (atalhoRegioes ? ` · ${atalhoRegioes}` : "") +
@@ -999,7 +1011,9 @@ export function renderizarComparadorEstados(
     seletor(cols, ufs) +
     exemplos(dados, cols);
   if (cols.length >= 2) {
+    const itensResumo = itensComparacaoEstados(dados, ufs);
     html +=
+      htmlEmResumoComparacao(itensResumo) +
       placarEstados(dados, cols) +
       `<div class="cmp-est-resumo">${secaoResumo(cols, resumos, dados.meta.populacao.ano, dados.frota.mes)}</div>` +
       secaoTipos(dados, cols) +
