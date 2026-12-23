@@ -1,7 +1,9 @@
 /**
  * Comparador de marcas e modelos: contas puras (sem DOM), usando os arquivos de "mm/".
- * Carregado só com o comparador.
+ * Carregado só com o comparador. Estilos modernos: `comparar-mm-moderno.css`.
  */
+
+import "./comparar-mm-moderno.css";
 
 import { celulaLider, lideres } from "./comparar";
 import { eModeloSemInformacao, somarModelosDefinidos } from "./dados-mm";
@@ -30,6 +32,25 @@ export {
 } from "./comparar-mm-rotas";
 import type { AbaMM } from "./comparar-mm-rotas";
 export type { AbaMM };
+
+/**
+ * Classe de escopo do CSS moderno (`comparar-mm-moderno.css`).
+ * Isolada de `.cmp-moderno` (Duelo) para PRs paralelos.
+ */
+export const CLASSE_CMP_MM_MODERNO = "cmp-mm-moderno";
+
+/**
+ * Marca (ou remove) o container da página com o escopo visual moderno
+ * de marcas/modelos. Também aplica `cmp-pagina-limpa` para o layout enxuto.
+ */
+export function marcarCompararMmModerno(
+  container: Element | null | undefined,
+  ativo: boolean,
+): void {
+  if (!container?.classList) return;
+  container.classList.toggle(CLASSE_CMP_MM_MODERNO, ativo);
+  container.classList.toggle("cmp-pagina-limpa", ativo);
+}
 
 /** Exemplos prontos das abas Marcas e Modelos (slugs do índice). */
 export const EXEMPLOS_COMPARAR_MM: Record<AbaMM, string[][]> = {
