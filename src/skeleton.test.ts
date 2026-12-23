@@ -8,9 +8,10 @@ import {
 } from "./skeleton";
 
 describe("renderizarSkeletonPagina", () => {
-  it("marca status acessível com aria-busy e rótulo em português", () => {
+  it("marca status acessível com aria-busy, aria-live e rótulo em português", () => {
     const html = renderizarSkeletonPagina();
     expect(html).toContain('role="status"');
+    expect(html).toContain('aria-live="polite"');
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain('aria-label="Carregando conteúdo"');
     expect(html).toContain('class="sr-only"');
@@ -126,5 +127,23 @@ describe("skeleton no stylesheet", () => {
     expect(texto).toContain(".qc-estado-vazio");
     expect(texto).toContain(".qc-estado-vazio-acao");
     expect(texto).toContain("forced-colors");
+  });
+
+  it("importa feedback-ux-moderno.css para CLS e reduced-motion", async () => {
+    const { readFileSync } = await import("node:fs");
+    const modulo = readFileSync(
+      new URL("./skeleton.ts", import.meta.url),
+      "utf8",
+    );
+    const ux = readFileSync(
+      new URL("./feedback-ux-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(modulo).toContain('import "./feedback-ux-moderno.css"');
+    expect(ux).toContain("contain: layout style");
+    expect(ux).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*animation:\s*none/,
+    );
+    expect(ux).toMatch(/@media print[\s\S]*\.esqueleto/);
   });
 });
