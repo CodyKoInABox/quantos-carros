@@ -43,7 +43,8 @@ export type CategoriaBuscaGlobal =
   | "marca"
   | "pagina"
   | "recente"
-  | "sugestao";
+  | "sugestao"
+  | "acao";
 
 export interface ItemBuscaGlobal {
   id: string;
@@ -52,8 +53,16 @@ export interface ItemBuscaGlobal {
   titulo: string;
   /** Texto auxiliar (UF, "página", resumo…). */
   detalhe: string;
-  /** Destino `#/…`. */
+  /** Destino `#/…` (ou âncora sentinela para ação local). */
   href: string;
+  /** Ação local (não navega nem entra em recentes). */
+  acao?: "alternar-tema";
+}
+
+/** Trecho do título para highlight seguro (texto original preservado). */
+export interface TrechoDestaque {
+  texto: string;
+  marcado: boolean;
 }
 
 export interface ContextoBuscaGlobal {
@@ -256,6 +265,201 @@ export const PAGINAS_BUSCA_GLOBAL: readonly {
     aliases: ["sobre", "metodologia", "fonte", "dados"],
   },
 ];
+
+const HASH_RANKING = "#/ranking";
+const HASH_DUELO_MODELOS = "#/comparar/modelos";
+/** Âncora sentinela: a UI trata `acao` e não navega. */
+export const HREF_ACAO_ALTERNAR_TEMA = "#/acao/alternar-tema";
+
+type AcaoRapida = ItemBuscaGlobal & { aliases: readonly string[] };
+
+/**
+ * Ações rápidas do painel vazio (e filtráveis por texto na busca).
+ * "Alternar tema" é ação local (`acao: "alternar-tema"`).
+ */
+export const ACOES_RAPIDAS_BUSCA_GLOBAL: readonly AcaoRapida[] = [
+  {
+    id: "acao:pesquisa",
+    categoria: "acao",
+    titulo: "Ir para Pesquisa específica",
+    detalhe: "ação rápida",
+    href: HASH_PESQUISA,
+    aliases: [
+      "pesquisa",
+      "pesquisa especifica",
+      "pesquisa avancada",
+      "busca",
+      "consultar",
+    ],
+  },
+  {
+    id: "acao:exclusivos",
+    categoria: "acao",
+    titulo: "Ir para Carros exclusivos",
+    detalhe: "ação rápida",
+    href: HASH_EXCLUSIVOS,
+    aliases: ["exclusivos", "carros exclusivos", "luxo", "raridades"],
+  },
+  {
+    id: "acao:destaques",
+    categoria: "acao",
+    titulo: "Ir para Destaques",
+    detalhe: "ação rápida",
+    href: HASH_DESTAQUES,
+    aliases: ["destaques", "recordes", "destaques e recordes"],
+  },
+  {
+    id: "acao:rankings",
+    categoria: "acao",
+    titulo: "Ir para Rankings",
+    detalhe: "ação rápida",
+    href: HASH_RANKING,
+    aliases: ["ranking", "rankings", "top", "maiores"],
+  },
+  {
+    id: "acao:duelo",
+    categoria: "acao",
+    titulo: "Ir para Duelo de modelos",
+    detalhe: "ação rápida",
+    href: HASH_DUELO_MODELOS,
+    aliases: [
+      "duelo",
+      "duelo de modelos",
+      "comparar modelos",
+      "comparar/modelos",
+    ],
+  },
+  {
+    id: "acao:tema",
+    categoria: "acao",
+    titulo: "Alternar tema claro/escuro",
+    detalhe: "ação rápida",
+    href: HREF_ACAO_ALTERNAR_TEMA,
+    acao: "alternar-tema",
+    aliases: ["tema", "escuro", "claro", "dark", "light", "alternar tema"],
+  },
+];
+
+/** Remove campos internos e devolve item pronto para a lista. */
+function itemAcao(a: AcaoRapida): ItemBuscaGlobal {
+  const item: ItemBuscaGlobal = {
+    id: a.id,
+    categoria: "acao",
+    titulo: a.titulo,
+    detalhe: a.detalhe,
+    href: a.href,
+  };
+  if (a.acao) item.acao = a.acao;
+  return item;
+}
+
+/**
+ * Filtra ações rápidas pelo texto (título + aliases, sem acento/caixa).
+ * Consulta vazia → todas.
+ */
+export function filtrarAcoesRapidas(consulta: string): ItemBuscaGlobal[] {
+  const q = normalizar(consulta);
+  if (!q) return ACOES_RAPIDAS_BUSCA_GLOBAL.map(itemAcao);
+  const out: ItemBuscaGlobal[] = [];
+  for (const a of ACOES_RAPIDAS_BUSCA_GLOBAL) {
+    const chaves = [normalizar(a.titulo), ...a.aliases.map(normalizar)];
+    if (chaves.some((c) => c === q || c.startsWith(q) || c.includes(q))) {
+      out.push(itemAcao(a));
+    }
+  }
+  return out;
+}
+
+/**
+ * Divide `texto` em trechos, marcando ocorrências de `consulta` com
+ * normalização sem acentos/caixa. Preserva acentos do texto original.
+ * Não usa RegExp com o input do usuário (caracteres especiais são literais).
+ */
+export function trechosDestaque(
+  texto: string,
+  consulta: string,
+): TrechoDestaque[] {
+  const q = normalizar(consulta);
+  if (!q || !texto) return texto ? [{ texto, marcado: false }] : [];
+
+  const normChars: string[] = [];
+  const toOrig: number[] = [];
+  for (let i = 0; i < texto.length; i++) {
+    const nfd = texto[i]!.normalize("NFD");
+    for (const c of nfd) {
+      if (/[\u0300-\u036f]/.test(c)) continue;
+      let k = c.toLowerCase();
+      if (k === "'" || k === "\u2019" || k === "`" || k === "-") k = " ";
+      if (k === " " && normChars[normChars.length - 1] === " ") continue;
+      normChars.push(k);
+      toOrig.push(i);
+    }
+  }
+  while (normChars[0] === " ") {
+    normChars.shift();
+    toOrig.shift();
+  }
+  while (normChars.length && normChars[normChars.length - 1] === " ") {
+    normChars.pop();
+    toOrig.pop();
+  }
+  const norm = normChars.join("");
+  if (!norm) return [{ texto, marcado: false }];
+
+  const partes: TrechoDestaque[] = [];
+  let cursorOrig = 0;
+  let from = 0;
+  while (from < norm.length) {
+    const m = norm.indexOf(q, from);
+    if (m < 0) break;
+    const inicioOrig = toOrig[m]!;
+    const fimOrigExclusivo = toOrig[m + q.length - 1]! + 1;
+    if (inicioOrig > cursorOrig) {
+      partes.push({
+        texto: texto.slice(cursorOrig, inicioOrig),
+        marcado: false,
+      });
+    }
+    partes.push({
+      texto: texto.slice(inicioOrig, fimOrigExclusivo),
+      marcado: true,
+    });
+    cursorOrig = fimOrigExclusivo;
+    from = m + q.length;
+  }
+  if (cursorOrig < texto.length) {
+    partes.push({ texto: texto.slice(cursorOrig), marcado: false });
+  }
+  return partes.length ? partes : [{ texto, marcado: false }];
+}
+
+/**
+ * Preenche um elemento com o texto e `<mark>` via DOM seguro
+ * (`createElement` + `textContent` — nunca `innerHTML` com input do usuário).
+ */
+/** Documento mínimo para testes sem jsdom. */
+export type DocDestaque = {
+  createElement(tag: string): HTMLElement;
+  createTextNode(text: string): Node;
+};
+
+export function preencherComDestaque(
+  el: HTMLElement,
+  texto: string,
+  consulta: string,
+  doc: DocDestaque = document,
+): void {
+  while (el.firstChild) el.removeChild(el.firstChild);
+  for (const trecho of trechosDestaque(texto, consulta)) {
+    if (trecho.marcado) {
+      const mark = doc.createElement("mark");
+      mark.textContent = trecho.texto;
+      el.appendChild(mark);
+    } else {
+      el.appendChild(doc.createTextNode(trecho.texto));
+    }
+  }
+}
 
 /** Sugestões rápidas com o campo vazio. */
 export const SUGESTOES_BUSCA_GLOBAL: readonly ItemBuscaGlobal[] = [
@@ -605,8 +809,10 @@ export function buscarGlobal(
   }
 
   out.push(...buscarPaginas(q));
+  out.push(...filtrarAcoesRapidas(q));
 
   // Deduplica por href preservando a primeira ocorrência (consulta no topo).
+  // Ação de tema usa href sentinela e nunca colide com rotas reais.
   const vistos = new Set<string>();
   const dedup: ItemBuscaGlobal[] = [];
   for (const it of out) {
@@ -654,18 +860,20 @@ export function hrefsFavoritos(
   return new Set(listarFavoritos(armazem).map((f) => f.href));
 }
 
-/** Painel com campo vazio: favoritos + recentes + sugestões rápidas. */
+/** Painel com campo vazio: favoritos + recentes + ações + sugestões. */
 export function painelVazioGlobal(
   armazem: Armazem | null = armazemPadrao(),
   municipios?: Municipios,
 ): {
   favoritos: ItemBuscaGlobal[];
   recentes: ItemBuscaGlobal[];
+  acoes: ItemBuscaGlobal[];
   sugestoes: ItemBuscaGlobal[];
 } {
   return {
     favoritos: favoritosParaBuscaGlobal(armazem, municipios),
     recentes: lerRecentesGlobal(armazem),
+    acoes: filtrarAcoesRapidas(""),
     sugestoes: [...SUGESTOES_BUSCA_GLOBAL],
   };
 }
@@ -689,6 +897,8 @@ export function rotuloCategoriaBuscaGlobal(cat: CategoriaBuscaGlobal): string {
       return "Buscas recentes";
     case "sugestao":
       return "Sugestões rápidas";
+    case "acao":
+      return "Ações rápidas";
   }
 }
 

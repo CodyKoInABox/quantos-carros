@@ -84,6 +84,21 @@ describe("contraste WCAG", () => {
     expect(css).toMatch(/\.tema-botao \{[\s\S]*?width:\s*44px;/);
   });
 
+  it("mark da busca global usa tokens AA em claro e escuro", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/--cor-mark-bg:\s*#fef3c7;/);
+    expect(css).toMatch(/--cor-mark-fg:\s*#78350f;/);
+    expect(css).toMatch(/data-tema="escuro"[\s\S]*?--cor-mark-bg:\s*#92400e;/);
+    expect(css).toMatch(/data-tema="escuro"[\s\S]*?--cor-mark-fg:\s*#fef3c7;/);
+    expect(css).toMatch(
+      /\.busca-global-item-titulo mark \{[\s\S]*?background:\s*var\(--cor-mark-bg\)/,
+    );
+    expect(css).toMatch(/\.busca-global-input \{[\s\S]*?font-size:\s*16px;/);
+    expect(css).toMatch(
+      /\.busca-global-limpar-recentes \{[\s\S]*?min-height:\s*44px;/,
+    );
+  });
+
   it("controles do mapa têm grupos visuais principais / refinar / ações", () => {
     const html = readFileSync(
       new URL("../index.html", import.meta.url),

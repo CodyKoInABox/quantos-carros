@@ -120,6 +120,12 @@ export const PARES_CONTRASTE_AA: readonly {
     fundo: "#ffedd5",
     minimo: CONTRASTE_AA_NORMAL,
   },
+  {
+    id: "claro-mark-busca-global",
+    frente: "#78350f",
+    fundo: "#fef3c7",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
   // Tema escuro
   {
     id: "escuro-texto",
@@ -185,6 +191,12 @@ export const PARES_CONTRASTE_AA: readonly {
     id: "escuro-rm-podio-3",
     frente: "#ffedd5",
     fundo: "#9a3412",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-mark-busca-global",
+    frente: "#fef3c7",
+    fundo: "#92400e",
     minimo: CONTRASTE_AA_NORMAL,
   },
 ];
