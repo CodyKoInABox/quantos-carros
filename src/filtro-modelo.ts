@@ -1,10 +1,11 @@
 /**
  * Markup unificado do filtro Ignorar "Sem modelo informado" (`?com_modelo=1`).
  * Copy canônica vive em `dados-mm.ts` (sem CSS) para chunks leves.
- * Estilos em `filtro-modelo-moderno.css`.
+ * Estilos em `filtro-modelo-moderno.css` + polimento `mm-filtros-moderno.css`.
  */
 
 import "./filtro-modelo-moderno.css";
+import "./mm-filtros-moderno.css";
 
 import {
   DICA_COM_MODELO,
@@ -49,7 +50,7 @@ export interface OpcoesCheckboxComModelo {
  * Checkbox + rótulo canônicos do filtro `?com_modelo=1`.
  */
 export function htmlCheckboxComModelo(opcoes: OpcoesCheckboxComModelo): string {
-  const classes = ["filtro-com-modelo", "rm-favoritas"];
+  const classes = ["filtro-com-modelo", "mm-filtros-check", "rm-favoritas"];
   if (opcoes.className?.trim()) classes.push(opcoes.className.trim());
   const qtd =
     opcoes.qtdIgnorados != null && opcoes.qtdIgnorados > 0
@@ -72,17 +73,17 @@ export function htmlCheckboxComModelo(opcoes: OpcoesCheckboxComModelo): string {
  */
 export function htmlDetalheComModelo(corpoHtml: string): string {
   return (
-    `<details class="filtro-com-modelo-detalhe mm-bloco-recolhivel mm-com-modelo-detalhe">` +
+    `<details class="filtro-com-modelo-detalhe mm-filtros-detalhe mm-bloco-recolhivel mm-com-modelo-detalhe">` +
     `<summary>${esc(SUMARIO_DETALHE_COM_MODELO)}</summary>` +
     `<div class="filtro-com-modelo-corpo mm-bloco-recolhivel-corpo">` +
-    `<p class="nota filtro-com-modelo-nota mm-com-modelo-nota">${corpoHtml}</p>` +
+    `<p class="nota filtro-com-modelo-nota mm-filtros-nota mm-com-modelo-nota">${corpoHtml}</p>` +
     `</div></details>`
   );
 }
 
 /** Parágrafo de nota quando o filtro está ativo. */
 export function htmlNotaComModeloAtivo(
-  className = "nota filtro-com-modelo-nota",
+  className = "nota filtro-com-modelo-nota mm-filtros-nota",
 ): string {
   return `<p class="${esc(className)}">${esc(NOTA_COM_MODELO_ATIVO)}</p>`;
 }

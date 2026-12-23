@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -22,6 +23,11 @@ import {
   montarRankingMM,
   type ItemRankingMM,
 } from "./ranking-mm";
+
+const moduloOrdem = readFileSync(
+  new URL("./marcas-ordenacao.ts", import.meta.url),
+  "utf8",
+);
 
 const linhas: LinhaOrdemMarcas[] = [
   { id: 0, nome: "Fiat", qtd: 100, nModelos: 5, chave: "fiat" },
@@ -293,6 +299,7 @@ describe("htmlSeletorOrdemMarcas", () => {
     expect(html).toContain('for="rmm-ordem-marcas"');
     expect(html).toContain('id="rmm-ordem-marcas"');
     expect(html).toContain('aria-label="Ordenar marcas"');
+    expect(html).toContain("mm-filtros-ordem");
     expect(html).toContain("Maior frota");
     expect(html).toContain("Mais modelos");
     expect(html).toContain("Ordem alfabética");
@@ -303,5 +310,13 @@ describe("htmlSeletorOrdemMarcas", () => {
     const html = htmlSeletorOrdemMarcas(null);
     expect(html).toContain("Outra (filtros)");
     expect(html).toContain("selected disabled");
+  });
+
+  it("importa mm-filtros-moderno.css sem tocar style.css/main.ts", () => {
+    expect(moduloOrdem).toContain('import "./mm-filtros-moderno.css"');
+    const style = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+    expect(style).not.toContain("mm-filtros-moderno");
+    expect(main).not.toContain("mm-filtros-moderno");
   });
 });
