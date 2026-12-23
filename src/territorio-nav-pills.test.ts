@@ -176,7 +176,7 @@ describe("CSS da faixa lug-nav-pills", () => {
       /\.lug-nav-pills \.lug-pilula \{[\s\S]*?min-width:\s*44px/,
     );
     expect(texto).toMatch(
-      /\.lug-pilulas,\s*\.ev-cabecalho-acoes[\s\S]*?display:\s*none !important/,
+      /\.lug-pilulas,\s*\.lug-pilulas-faixa,\s*\.lug-mais-acoes,\s*\.lug-mais-acoes-menu,\s*\.lug-painel-sumario::before,\s*\.ev-cabecalho-acoes[\s\S]*?display:\s*none !important/,
     );
   });
 
