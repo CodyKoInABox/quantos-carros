@@ -32,6 +32,9 @@
   --rm-podio-2-fg: #1f2937;
   --rm-podio-3-bg: #ffedd5;
   --rm-podio-3-fg: #9a3412;
+  /* Destaque de correspondência na Busca Global (<mark>) — AA texto normal. */
+  --cor-mark-bg: #fef3c7;
+  --cor-mark-fg: #78350f;
   --cor-painel: rgba(255, 255, 255, 0.94);
   --cor-sombra: rgba(15, 23, 42, 0.08);
   --cor-sombra-forte: rgba(15, 23, 42, 0.14);
@@ -134,6 +137,8 @@
   --rm-podio-2-fg: #f8fafc;
   --rm-podio-3-bg: #9a3412;
   --rm-podio-3-fg: #ffedd5;
+  --cor-mark-bg: #92400e;
+  --cor-mark-fg: #fef3c7;
   --cor-painel: rgba(30, 41, 59, 0.94);
   --cor-sombra: rgba(0, 0, 0, 0.35);
   --cor-sombra-forte: rgba(0, 0, 0, 0.5);
@@ -7483,7 +7488,7 @@ a.onboarding-mapa-acao:hover {
   background: transparent;
   color: var(--cor-texto);
   font: inherit;
-  font-size: 1rem; /* evita zoom no iOS */
+  font-size: 16px; /* evita zoom no iOS; alvo explícito ≥16px */
   line-height: 1.35;
   outline: none;
 }
@@ -7537,7 +7542,14 @@ a.onboarding-mapa-acao:hover {
 }
 
 .busca-global-limpar-recentes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.25rem 0.35rem;
   border: 0;
+  border-radius: 6px;
   background: transparent;
   color: var(--cor-texto-suave);
   font: inherit;
@@ -7583,6 +7595,14 @@ a.onboarding-mapa-acao:hover {
   font-weight: 550;
   line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+.busca-global-item-titulo mark {
+  padding: 0.05em 0.12em;
+  border-radius: 3px;
+  background: var(--cor-mark-bg);
+  color: var(--cor-mark-fg);
+  font-weight: 650;
 }
 
 .busca-global-item-estrela {
@@ -7705,10 +7725,13 @@ html[data-tema="escuro"] .busca-global-item-estrela {
     border-left: 0;
     border-right: 0;
     border-top: 0;
+    overflow-x: hidden; /* zero overflow horizontal em 360px */
   }
 
   .busca-global-caixa {
     max-height: min(85vh, 36rem);
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   /*

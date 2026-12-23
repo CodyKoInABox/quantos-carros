@@ -1,20 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { criarIndiceVeiculos, normalizar } from "./busca";
 import {
+  ACOES_RAPIDAS_BUSCA_GLOBAL,
   adicionarRecenteGlobal,
   buscarGlobal,
   catalogoParaBuscaGlobal,
   consultaProntaDeTexto,
   favoritosParaBuscaGlobal,
+  filtrarAcoesRapidas,
   hashPesquisaDeFiltros,
+  HREF_ACAO_ALTERNAR_TEMA,
   hrefsFavoritos,
   limparRecentesGlobal,
   lerRecentesGlobal,
   moverAtivo,
   painelVazioGlobal,
+  preencherComDestaque,
   resumoFiltrosParser,
   rotuloCategoriaBuscaGlobal,
   SUGESTOES_BUSCA_GLOBAL,
+  trechosDestaque,
   type ContextoBuscaGlobal,
   type ItemBuscaGlobal,
 } from "./busca-global-motor";
@@ -340,7 +345,7 @@ describe("recentes e painel vazio", () => {
     expect(lerRecentesGlobal(store)).toEqual([]);
   });
 
-  it("painel vazio devolve favoritos, recentes e sugestões", () => {
+  it("painel vazio devolve favoritos, recentes, ações e sugestões", () => {
     const store = armazemMemoria();
     adicionarRecenteGlobal(
       {
@@ -362,6 +367,8 @@ describe("recentes e painel vazio", () => {
     expect(painel.favoritos[0]?.categoria).toBe("favorito");
     expect(painel.favoritos[0]?.titulo).toBe("Curitiba (PR)");
     expect(painel.recentes).toHaveLength(1);
+    expect(painel.acoes).toHaveLength(ACOES_RAPIDAS_BUSCA_GLOBAL.length);
+    expect(painel.acoes.every((a) => a.categoria === "acao")).toBe(true);
     expect(painel.sugestoes).toEqual([...SUGESTOES_BUSCA_GLOBAL]);
     expect(
       painel.sugestoes.some((s) => s.titulo === "Elétricos no Brasil"),
@@ -370,6 +377,24 @@ describe("recentes e painel vazio", () => {
       painel.favoritos.map((f) => f.id),
     );
     expect(hrefsFavoritos(store).has("#/estado/PR")).toBe(true);
+  });
+
+  it("limpar recentes zera o histórico persistido", () => {
+    const store = armazemMemoria();
+    adicionarRecenteGlobal(
+      {
+        id: "sp",
+        categoria: "municipio",
+        titulo: "São Paulo",
+        detalhe: "SP",
+        href: "#/municipio/3550308-sao-paulo",
+      },
+      store,
+    );
+    expect(lerRecentesGlobal(store)).toHaveLength(1);
+    limparRecentesGlobal(store);
+    expect(lerRecentesGlobal(store)).toEqual([]);
+    expect(painelVazioGlobal(store).recentes).toEqual([]);
   });
 
   it("painel vazio sem favoritos deixa a seção vazia", () => {
@@ -400,6 +425,131 @@ describe("rótulos de categoria", () => {
     expect(rotuloCategoriaBuscaGlobal("pagina")).toBe("Páginas");
     expect(rotuloCategoriaBuscaGlobal("recente")).toBe("Buscas recentes");
     expect(rotuloCategoriaBuscaGlobal("sugestao")).toBe("Sugestões rápidas");
+    expect(rotuloCategoriaBuscaGlobal("acao")).toBe("Ações rápidas");
+  });
+});
+
+describe("destaque de correspondência (trechosDestaque)", () => {
+  it("destaca sem acento preservando acentos originais", () => {
+    expect(trechosDestaque("São Paulo", "sao")).toEqual([
+      { texto: "São", marcado: true },
+      { texto: " Paulo", marcado: false },
+    ]);
+    expect(trechosDestaque("Curitiba", "CURITI")).toEqual([
+      { texto: "Curiti", marcado: true },
+      { texto: "ba", marcado: false },
+    ]);
+    expect(trechosDestaque("Açaí", "acai")).toEqual([
+      { texto: "Açaí", marcado: true },
+    ]);
+  });
+
+  it("trata caracteres especiais do usuário como literais (sem RegExp)", () => {
+    expect(trechosDestaque("Preço (promo)", "(promo)")).toEqual([
+      { texto: "Preço ", marcado: false },
+      { texto: "(promo)", marcado: true },
+    ]);
+    expect(trechosDestaque("a+b", "a+b")).toEqual([
+      { texto: "a+b", marcado: true },
+    ]);
+    expect(trechosDestaque("100%", "100%")).toEqual([
+      { texto: "100%", marcado: true },
+    ]);
+    expect(trechosDestaque("ok", ".*")).toEqual([
+      { texto: "ok", marcado: false },
+    ]);
+  });
+
+  it("consulta vazia não marca nada", () => {
+    expect(trechosDestaque("São Paulo", "")).toEqual([
+      { texto: "São Paulo", marcado: false },
+    ]);
+    expect(trechosDestaque("São Paulo", "   ")).toEqual([
+      { texto: "São Paulo", marcado: false },
+    ]);
+  });
+
+  it("preencherComDestaque usa createElement('mark') e textContent", () => {
+    const filhos: { tag?: string; text?: string; textContent?: string }[] = [];
+    const el = {
+      firstChild: null as unknown,
+      removeChild() {
+        filhos.pop();
+        this.firstChild = filhos[0] ?? null;
+      },
+      appendChild(n: { tag?: string; text?: string; textContent?: string }) {
+        filhos.push(n);
+        this.firstChild = filhos[0] ?? null;
+        return n;
+      },
+    };
+    const doc = {
+      createElement(tag: string) {
+        const node: { tag: string; textContent: string } = {
+          tag,
+          textContent: "",
+        };
+        return node as unknown as HTMLElement;
+      },
+      createTextNode(text: string) {
+        return { text };
+      },
+    };
+    preencherComDestaque(
+      el as unknown as HTMLElement,
+      "São Paulo",
+      "sao",
+      doc as unknown as import("./busca-global-motor").DocDestaque,
+    );
+    expect(filhos).toEqual([
+      { tag: "mark", textContent: "São" },
+      { text: " Paulo" },
+    ]);
+    // Garante que não há caminho de innerHTML no helper.
+    expect(preencherComDestaque.toString()).not.toMatch(/innerHTML/);
+  });
+});
+
+describe("ações rápidas", () => {
+  it("lista completa com campo vazio e filtra por texto", () => {
+    expect(filtrarAcoesRapidas("")).toHaveLength(
+      ACOES_RAPIDAS_BUSCA_GLOBAL.length,
+    );
+    expect(filtrarAcoesRapidas("").map((a) => a.titulo)).toEqual([
+      "Ir para Pesquisa específica",
+      "Ir para Carros exclusivos",
+      "Ir para Destaques",
+      "Ir para Rankings",
+      "Ir para Duelo de modelos",
+      "Alternar tema claro/escuro",
+    ]);
+    const duelo = filtrarAcoesRapidas("duelo");
+    expect(duelo).toHaveLength(1);
+    expect(duelo[0]?.titulo).toBe("Ir para Duelo de modelos");
+    expect(duelo[0]?.href).toBe("#/comparar/modelos");
+    const tema = filtrarAcoesRapidas("escuro");
+    expect(tema.some((a) => a.acao === "alternar-tema")).toBe(true);
+    expect(tema[0]?.href).toBe(HREF_ACAO_ALTERNAR_TEMA);
+    expect(filtrarAcoesRapidas("xyz-inexistente")).toEqual([]);
+  });
+
+  it("buscarGlobal inclui ações que batem com o texto", () => {
+    const duelo = buscarGlobal("duelo de modelos", ctxBase);
+    expect(
+      duelo.some(
+        (i) => i.categoria === "acao" && i.href === "#/comparar/modelos",
+      ),
+    ).toBe(true);
+    const tema = buscarGlobal("tema", ctxBase);
+    expect(tema.some((i) => i.acao === "alternar-tema")).toBe(true);
+  });
+
+  it("ação de tema não entra nos recentes", () => {
+    const store = armazemMemoria();
+    const tema = filtrarAcoesRapidas("tema")[0]!;
+    expect(tema.acao).toBe("alternar-tema");
+    adicionarRecenteGlobal(tema, store);
+    expect(lerRecentesGlobal(store)).toEqual([]);
   });
 });
 

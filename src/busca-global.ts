@@ -12,6 +12,7 @@ import {
   limparRecentesGlobal,
   moverAtivo,
   painelVazioGlobal,
+  preencherComDestaque,
   rotuloCategoriaBuscaGlobal,
   type CategoriaBuscaGlobal,
   type ContextoBuscaGlobal,
@@ -20,6 +21,7 @@ import {
 import type { MunicipioFeature, Municipios } from "./dados";
 import { removerFavorito } from "./favoritos";
 import { esc } from "./html";
+import { alternarTema } from "./tema";
 
 const ID_TITULO = "busca-global-titulo";
 const ID_INPUT = "busca-global-input";
@@ -42,6 +44,8 @@ export interface OpcoesBuscaGlobal {
   carregarMalha?: () => Promise<MunicipioFeature>;
   /** Navegação (testes podem injetar). */
   irPara?: (href: string) => void;
+  /** Alterna tema claro/escuro (ação rápida; padrão: módulo tema). */
+  alternarTema?: () => void;
 }
 
 export interface ControleBuscaGlobal {
@@ -127,7 +131,7 @@ function renderItens(
       const limpar =
         catAtual === "recente" && extras?.mostrarLimparRecentes
           ? `<button type="button" class="busca-global-limpar-recentes" data-busca-global-limpar>` +
-            `Limpar</button>`
+            `Limpar recentes</button>`
           : "";
       html +=
         `<div class="busca-global-grupo" role="presentation">` +
@@ -151,7 +155,10 @@ function renderItens(
       `<div role="option" id="${idOpcao(i)}" class="busca-global-item` +
       (i === ativo ? " is-ativo" : "") +
       `" data-indice="${i}" aria-selected="${selected}">` +
-      `<span class="busca-global-item-titulo">${esc(it.titulo)}${marcado}</span>` +
+      `<span class="busca-global-item-titulo">` +
+      `<span data-busca-titulo>${esc(it.titulo)}</span>` +
+      marcado +
+      `</span>` +
       `<span class="busca-global-item-lado">` +
       `<span class="busca-global-item-detalhe">${esc(it.detalhe)}</span>` +
       remover +
@@ -191,6 +198,7 @@ export function criarBuscaGlobal(
     ((href: string) => {
       window.location.hash = href;
     });
+  const aoAlternarTema = opcoes.alternarTema ?? alternarTema;
 
   let marcas: ItemBusca[] | undefined;
   let carregandoMarcas: Promise<void> | null = null;
@@ -237,6 +245,16 @@ export function criarBuscaGlobal(
     }
   };
 
+  const aplicarDestaquesTitulos = (consulta: string) => {
+    if (!consulta.trim()) return;
+    const nos = lista.querySelectorAll<HTMLElement>("[data-busca-titulo]");
+    nos.forEach((el, i) => {
+      const item = itens[i];
+      if (!item) return;
+      preencherComDestaque(el, item.titulo, consulta, doc);
+    });
+  };
+
   const atualizar = () => {
     const q = input.value;
     garantirMarcas();
@@ -244,7 +262,12 @@ export function criarBuscaGlobal(
     const vazia = !q.trim();
     if (vazia) {
       const painel = painelVazioGlobal(undefined, opcoes.municipios);
-      itens = [...painel.favoritos, ...painel.recentes, ...painel.sugestoes];
+      itens = [
+        ...painel.favoritos,
+        ...painel.recentes,
+        ...painel.acoes,
+        ...painel.sugestoes,
+      ];
       lista.innerHTML = renderItens(itens, ativo < itens.length ? ativo : -1, {
         mostrarLimparRecentes: painel.recentes.length > 0,
         hrefsFavoritos: favHrefs,
@@ -256,6 +279,7 @@ export function criarBuscaGlobal(
       lista.innerHTML = renderItens(itens, ativo, {
         hrefsFavoritos: favHrefs,
       });
+      aplicarDestaquesTitulos(q);
     }
     syncAtivo();
   };
@@ -312,6 +336,11 @@ export function criarBuscaGlobal(
   const escolher = (indice: number) => {
     const item = itens[indice];
     if (!item) return;
+    if (item.acao === "alternar-tema") {
+      fechar();
+      aoAlternarTema();
+      return;
+    }
     adicionarRecenteGlobal(item);
     fechar();
     irPara(item.href);
