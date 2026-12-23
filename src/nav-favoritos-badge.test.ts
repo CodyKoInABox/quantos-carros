@@ -326,7 +326,31 @@ describe("markup e CSS do badge Favoritos", () => {
     expect(main).toContain("ligarBadgeFavoritosNav");
   });
 
-  it("CSS: contraste AA via tokens, sem overflow e oculto em print", () => {
+  it("CSS moderno: tabular-nums, oculto em zero, escuro, 360px e print", () => {
+    const css = readFileSync(
+      new URL("./nav-topo-moderno.css", import.meta.url),
+      "utf8",
+    );
+    expect(css).toMatch(
+      /\.nav-favoritos-badge\s*\{[\s\S]*?background:\s*var\(--cor-acento\)/,
+    );
+    expect(css).toMatch(
+      /\.nav-favoritos-badge\s*\{[\s\S]*?color:\s*var\(--cor-sobre-acento\)/,
+    );
+    expect(css).toMatch(
+      /\.nav-favoritos-badge\s*\{[\s\S]*?font-variant-numeric:\s*tabular-nums/,
+    );
+    expect(css).toMatch(/\.nav-favoritos-badge\[hidden\]/);
+    expect(css).toMatch(/data-tema="escuro"[\s\S]*\.nav-favoritos-badge/);
+    expect(css).toMatch(
+      /@media \(max-width: 360px\)[\s\S]*\.nav-favoritos-badge/,
+    );
+    expect(css).toMatch(/@media print[\s\S]*\.nav-favoritos-badge/s);
+    expect(css).toMatch(/:focus-visible/);
+    expect(css).toMatch(/prefers-reduced-motion:\s*reduce/);
+  });
+
+  it("CSS legado do style.css mantém tokens e barra mobile ≥44px", () => {
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
     expect(css).toMatch(
       /\.nav-favoritos-badge\s*\{[\s\S]*?background:\s*var\(--cor-acento\)/,

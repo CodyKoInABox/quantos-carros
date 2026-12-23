@@ -3,6 +3,8 @@
  * (Exclusivos, Comparar, Favoritos, Sobre) com teclado acessível.
  */
 
+import "./nav-topo-moderno.css";
+
 /** Id do botão que abre o menu. */
 export const ID_NAV_EXPLORAR_BOTAO = "nav-explorar-botao";
 
@@ -82,7 +84,7 @@ export function ligarNavExplorar(
   };
 
   botao.setAttribute("aria-controls", ID_NAV_EXPLORAR_MENU);
-  botao.setAttribute("aria-haspopup", "true");
+  botao.setAttribute("aria-haspopup", "menu");
   sincronizar(false);
 
   botao.addEventListener("click", (ev) => {
@@ -102,6 +104,7 @@ export function ligarNavExplorar(
     if (ev.key === "Escape") {
       ev.preventDefault();
       fechar();
+      botao.focus();
     }
   }) as EventListener);
 
