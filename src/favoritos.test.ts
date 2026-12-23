@@ -8,6 +8,7 @@ import {
   acoesInfoMapa,
   atualizarBotoesFavorito,
   alternarFavorito,
+  alternarFavoritoItem,
   botaoBaixarCsvFavoritos,
   botaoCartaoPngFavoritos,
   botaoCopiarLinkFavoritos,
@@ -15,11 +16,20 @@ import {
   botaoFavorito,
   cidadesFavoritasParaResumo,
   copiarLinkFavoritos,
+  criarBotaoFavorito,
   csvFavoritos,
   ehFavorito,
   favoritasParaComparar,
+  idFavorito,
+  itemFavoritoEstado,
+  itemFavoritoMarca,
+  itemFavoritoModelo,
+  itemFavoritoMunicipio,
+  itemFavoritoPesquisa,
+  itemFavoritoRegiao,
   ligarBotoesFavorito,
   limparFavoritos,
+  listarFavoritos,
   lerFavoritos,
   nomeArquivoCsvFavoritos,
   removerFavorito,
@@ -120,7 +130,16 @@ describe("ehFavorito / alternarFavorito / removerFavorito", () => {
       salvo: true,
       codigos: [RJ, SP],
     });
-    expect(JSON.parse(a.dados[CHAVE_FAVORITOS]!)).toEqual([RJ, SP]);
+    expect(lerFavoritos(a)).toEqual([RJ, SP]);
+    const gravados = JSON.parse(a.dados[CHAVE_FAVORITOS]!) as {
+      id: string;
+      tipo: string;
+    }[];
+    expect(gravados.map((f) => f.id)).toEqual([
+      `municipio:${RJ}`,
+      `municipio:${SP}`,
+    ]);
+    expect(gravados.every((f) => f.tipo === "municipio")).toBe(true);
   });
 
   it("remove ao alternar de novo", () => {
@@ -216,8 +235,17 @@ describe("limparFavoritos", () => {
 
 describe("rotuloAcessivelFavorito", () => {
   it("usa rótulos genéricos sem nome/UF", () => {
-    expect(rotuloAcessivelFavorito(false)).toBe("Salvar cidade nos favoritos");
+    expect(rotuloAcessivelFavorito(false)).toBe("Salvar nos favoritos");
     expect(rotuloAcessivelFavorito(true)).toBe("Remover dos favoritos");
+  });
+
+  it("contextualiza com título genérico", () => {
+    expect(rotuloAcessivelFavorito(false, null, null, "Ferrari")).toBe(
+      "Favoritar Ferrari",
+    );
+    expect(rotuloAcessivelFavorito(true, null, null, "Ferrari")).toBe(
+      "Remover Ferrari dos favoritos",
+    );
   });
 
   it("contextualiza com nome e UF", () => {
@@ -446,7 +474,9 @@ function botaoFake(
       /* no-op nos testes */
     },
     closest(sel: string) {
-      return sel === "[data-favorito]" ? botao : null;
+      return sel === "[data-favorito]" || sel === "[data-favorito-id]"
+        ? botao
+        : null;
     },
   };
   return botao;
@@ -462,8 +492,10 @@ function raizComBotoes(botoes: ReturnType<typeof botaoFake>[]) {
       ouvintes.delete(fn);
     },
     querySelectorAll(sel: string) {
-      if (sel !== "[data-favorito]") return [];
-      return botoes;
+      if (sel === "[data-favorito]" || sel === "[data-favorito-id]") {
+        return botoes;
+      }
+      return [];
     },
   } as unknown as ParentNode;
   return {
@@ -824,5 +856,123 @@ describe("cidadesFavoritasParaResumo", () => {
       populacao: 0,
       porMil: null,
     });
+  });
+});
+
+describe("favoritos tipados (listar / alternar / criarBotao)", () => {
+  it("migra formato legado (códigos) para objetos tipados na leitura", () => {
+    const a = armazem({ [CHAVE_FAVORITOS]: JSON.stringify([SP, RJ]) });
+    const lista = listarFavoritos(a);
+    expect(lista).toHaveLength(2);
+    expect(lista[0]).toMatchObject({
+      id: idFavorito("municipio", SP),
+      tipo: "municipio",
+      href: expect.stringContaining(SP),
+    });
+    expect(lerFavoritos(a)).toEqual([SP, RJ]);
+  });
+
+  it("CRUD tipado: estado, marca, modelo, pesquisa e município", () => {
+    const a = armazem();
+    const estado = itemFavoritoEstado("SP", "São Paulo");
+    const marca = itemFavoritoMarca("ferrari", "Ferrari");
+    const modelo = itemFavoritoModelo("ferrari", "488", "Ferrari 488");
+    const pesquisa = itemFavoritoPesquisa(
+      "#/pesquisa?combustivel=eletrico&local=uf%3Asp",
+      "Elétricos em SP",
+    )!;
+    const mun = itemFavoritoMunicipio(SP, "São Paulo", "SP")!;
+
+    expect(alternarFavoritoItem(estado, a).salvo).toBe(true);
+    expect(alternarFavoritoItem(marca, a).salvo).toBe(true);
+    expect(alternarFavoritoItem(modelo, a).salvo).toBe(true);
+    expect(alternarFavoritoItem(pesquisa, a).salvo).toBe(true);
+    expect(alternarFavoritoItem(mun, a).salvo).toBe(true);
+
+    expect(listarFavoritos(a).map((f) => f.tipo)).toEqual([
+      "municipio",
+      "pesquisa",
+      "modelo",
+      "marca",
+      "estado",
+    ]);
+    expect(ehFavorito("estado:SP", a)).toBe(true);
+    expect(ehFavorito(SP, a)).toBe(true);
+    expect(lerFavoritos(a)).toEqual([SP]);
+
+    expect(alternarFavoritoItem(marca, a).salvo).toBe(false);
+    expect(ehFavorito("marca:ferrari", a)).toBe(false);
+    expect(removerFavorito("estado:SP", a)).toEqual([SP]);
+    expect(listarFavoritos(a).some((f) => f.tipo === "estado")).toBe(false);
+  });
+
+  it("deduplica por id e corta em MAX_FAVORITOS misturando tipos", () => {
+    const a = armazem();
+    for (let i = 0; i < MAX_FAVORITOS + 3; i++) {
+      alternarFavoritoItem(
+        itemFavoritoEstado(
+          String.fromCharCode(65 + (i % 26)) + String(i % 10),
+          `Estado ${i}`,
+        ),
+        a,
+      );
+    }
+    expect(listarFavoritos(a)).toHaveLength(MAX_FAVORITOS);
+    const id = listarFavoritos(a)[0]!.id;
+    expect(alternarFavoritoItem(listarFavoritos(a)[0]!, a).salvo).toBe(false);
+    expect(listarFavoritos(a).some((f) => f.id === id)).toBe(false);
+  });
+
+  it("ignora JSON tipado corrompido e resiste a falha de localStorage", () => {
+    expect(
+      listarFavoritos(
+        armazem({
+          [CHAVE_FAVORITOS]: JSON.stringify([
+            { id: "x", tipo: "marca" },
+            null,
+            {
+              id: "marca:ok",
+              tipo: "marca",
+              titulo: "Ok",
+              href: "#/marca/ok",
+              salvoEm: 1,
+            },
+            { id: "bad", tipo: "alien", titulo: "X", href: "#/x", salvoEm: 1 },
+          ]),
+        }),
+      ).map((f) => f.id),
+    ).toEqual(["marca:ok"]);
+    expect(listarFavoritos(quebrado)).toEqual([]);
+    expect(listarFavoritos(null)).toEqual([]);
+    expect(
+      alternarFavoritoItem(itemFavoritoMarca("byd", "BYD"), quebrado).codigos,
+    ).toEqual([]);
+  });
+
+  it("criarBotaoFavorito: aria-pressed, rótulos e data-attrs tipados", () => {
+    const item = itemFavoritoRegiao("sul", "Sul");
+    const h = criarBotaoFavorito(item, armazem());
+    expect(h).toContain('aria-pressed="false"');
+    expect(h).toContain('aria-label="Favoritar Sul"');
+    expect(h).toContain("Favoritar");
+    expect(h).toContain('data-favorito-id="regiao:sul"');
+    expect(h).toContain('data-favorito-tipo="regiao"');
+    expect(h).toContain('data-favorito-href="#/regiao/sul"');
+    expect(h).toContain("btn-favorito");
+    expect(h).not.toContain("data-favorito=");
+
+    const a = armazem();
+    alternarFavoritoItem(item, a);
+    const salvo = criarBotaoFavorito(item, a);
+    expect(salvo).toContain('aria-pressed="true"');
+    expect(salvo).toContain(">Salvo</span>");
+    expect(salvo).toContain("favorito-icone-cheia");
+  });
+
+  it("itemFavoritoPesquisa exige query string", () => {
+    expect(itemFavoritoPesquisa("#/pesquisa", "X")).toBeNull();
+    expect(
+      itemFavoritoPesquisa("#/pesquisa?combustivel=eletrico", "Elétricos")?.id,
+    ).toBe("pesquisa:combustivel=eletrico");
   });
 });

@@ -4869,13 +4869,18 @@ button.rm-csv {
   flex: none;
 }
 
-/* Botão "Favoritar" / "Favorita" (estrela; preenchida quando ativa). */
+/* Botão "Favoritar" / "Favorita"|"Salvo" (estrela; preenchida quando ativa). */
 .btn-favorito {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   white-space: nowrap;
   vertical-align: baseline;
+}
+
+.mun-acoes-rapidas .btn-favorito.mun-acao,
+.pq-acoes .btn-favorito.botao-mais {
+  min-height: 44px;
 }
 
 .btn-favorito .favorito-icone {
@@ -5781,11 +5786,57 @@ a.onboarding-mapa-acao:hover {
   overflow-wrap: anywhere;
 }
 
+.busca-global-item-estrela {
+  margin-left: 0.35rem;
+  color: #b86a12;
+  font-size: 0.85em;
+}
+
+html[data-tema="escuro"] .busca-global-item-estrela {
+  color: #e6b35a;
+}
+
+.busca-global-item-lado {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .busca-global-item-detalhe {
   flex: none;
   color: var(--cor-texto-suave);
   font-size: 0.8rem;
   white-space: nowrap;
+}
+
+.busca-global-remover-fav {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -0.35rem -0.25rem -0.35rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.busca-global-remover-fav:hover {
+  color: var(--cor-texto);
+  background: var(--cor-superficie-2);
+}
+
+.busca-global-remover-fav:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
 }
 
 .busca-global-vazio {
@@ -8571,6 +8622,8 @@ input:disabled {
   [data-imprimir],
   .btn-favorito,
   [data-favorito],
+  [data-favorito-id],
+  .busca-global-remover-fav,
   .busca-limpar,
   [data-busca-limpar-fav],
   .busca-sortear-duelo-fav,

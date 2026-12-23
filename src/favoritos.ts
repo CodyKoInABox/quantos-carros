@@ -1,7 +1,8 @@
 /**
- * Cidades favoritas (códigos IBGE) salvas no localStorage.
- * Persistência local e privacy-first: nada sai do navegador; erros
- * (modo privado, cota, JSON inválido) são ignorados.
+ * Favoritos locais (municípios, estados, regiões, marcas, modelos e
+ * consultas de `#/pesquisa`) no localStorage. Persistência privacy-first:
+ * nada sai do navegador; erros (modo privado, cota, JSON inválido) são
+ * ignorados. Formato legado (só códigos IBGE) continua sendo lido.
  */
 
 import { hashComparar } from "./comparar";
@@ -16,11 +17,48 @@ import { baixarCsv, gerarCsv, numeroCsv, type CelulaCsv } from "./csv";
 import type { Frota, Municipios } from "./dados";
 import { esc } from "./html";
 import { regiaoDaUf } from "./regiao-estado-base";
-import { hashMunicipio } from "./rotas";
+import {
+  hashEstado,
+  hashMarca,
+  hashModelo,
+  hashMunicipio,
+  hashRegiao,
+} from "./rotas";
 import { porMilHabitantes } from "./selecao";
 
 export const CHAVE_FAVORITOS = "qc-favoritos";
-export const MAX_FAVORITOS = 12;
+export const MAX_FAVORITOS = 20;
+
+/** Tipos de destino que podem ser salvos nos favoritos. */
+export type TipoFavorito =
+  "municipio" | "estado" | "regiao" | "marca" | "modelo" | "pesquisa";
+
+/** Entrada tipada persistida no localStorage (mais recentes primeiro). */
+export type Favorito = {
+  /** Único por tipo+alvo (ex.: `municipio:4106902`, `estado:SP`). */
+  id: string;
+  tipo: TipoFavorito;
+  /** Rótulo principal (ex.: "Curitiba (PR)", "Ferrari"). */
+  titulo: string;
+  /** Rótulo auxiliar (ex.: "Município", "Consulta salva"). */
+  subtitulo?: string;
+  /** Destino `#/…`. */
+  href: string;
+  /** Epoch ms em que foi salvo/atualizado. */
+  salvoEm: number;
+};
+
+/** Dados mínimos para criar/alternar um favorito (sem `salvoEm`). */
+export type ItemFavorito = Omit<Favorito, "salvoEm"> & { salvoEm?: number };
+
+const TIPOS_FAVORITO = new Set<string>([
+  "municipio",
+  "estado",
+  "regiao",
+  "marca",
+  "modelo",
+  "pesquisa",
+]);
 
 /** Tipos principais exportados no CSV das favoritas (rótulo → coluna SENATRAN). */
 const TIPOS_CSV_FAVORITOS = [
@@ -64,21 +102,102 @@ function codigoValido(v: unknown): v is string {
   return typeof v === "string" && /^\d{7}$/.test(v);
 }
 
-/** Lê os favoritos; devolve [] se não houver, estiver corrompido ou o armazenamento falhar. */
-export function lerFavoritos(
+/** Id canônico `tipo:alvo` (alvo já normalizado pelo chamador). */
+export function idFavorito(tipo: TipoFavorito, alvo: string): string {
+  return `${tipo}:${alvo}`;
+}
+
+/** Extrai o código IBGE de um id de município (`municipio:3550308` ou `3550308`). */
+export function codigoMunicipioDoId(id: string): string | null {
+  if (codigoValido(id)) return id;
+  const m = /^municipio:(\d{7})$/.exec(id);
+  return m ? m[1]! : null;
+}
+
+function subtituloPadrao(tipo: TipoFavorito): string {
+  switch (tipo) {
+    case "municipio":
+      return "Município";
+    case "estado":
+      return "Estado";
+    case "regiao":
+      return "Região";
+    case "marca":
+      return "Marca";
+    case "modelo":
+      return "Modelo";
+    case "pesquisa":
+      return "Consulta salva";
+  }
+}
+
+function itemFavoritoValido(v: unknown): v is Favorito {
+  if (!v || typeof v !== "object") return false;
+  const x = v as Record<string, unknown>;
+  return (
+    typeof x.id === "string" &&
+    x.id.trim().length > 0 &&
+    typeof x.tipo === "string" &&
+    TIPOS_FAVORITO.has(x.tipo) &&
+    typeof x.titulo === "string" &&
+    x.titulo.trim().length > 0 &&
+    typeof x.href === "string" &&
+    x.href.startsWith("#/") &&
+    (x.subtitulo === undefined || typeof x.subtitulo === "string") &&
+    (x.salvoEm === undefined || typeof x.salvoEm === "number")
+  );
+}
+
+function normalizarItem(item: ItemFavorito): Favorito | null {
+  if (!itemFavoritoValido({ ...item, salvoEm: item.salvoEm ?? 0 })) return null;
+  const titulo = item.titulo.trim();
+  const sub =
+    (item.subtitulo ?? "").trim() || subtituloPadrao(item.tipo as TipoFavorito);
+  return {
+    id: item.id.trim(),
+    tipo: item.tipo as TipoFavorito,
+    titulo,
+    subtitulo: sub,
+    href: item.href,
+    salvoEm:
+      typeof item.salvoEm === "number" && Number.isFinite(item.salvoEm)
+        ? item.salvoEm
+        : Date.now(),
+  };
+}
+
+function municipioDeCodigo(codigo: string): Favorito {
+  return {
+    id: idFavorito("municipio", codigo),
+    tipo: "municipio",
+    titulo: codigo,
+    subtitulo: "Município",
+    href: hashMunicipio(codigo),
+    salvoEm: 0,
+  };
+}
+
+/**
+ * Lista tipada (mais recentes primeiro). Aceita formato novo (objetos) e
+ * legado (array de códigos IBGE). Entradas corrompidas são ignoradas.
+ */
+export function listarFavoritos(
   armazem: Armazem | null = armazemPadrao(),
-): string[] {
+): Favorito[] {
   try {
     const raw = armazem?.getItem(CHAVE_FAVORITOS);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    const out: string[] = [];
+    const out: Favorito[] = [];
     const vistos = new Set<string>();
     for (const it of parsed) {
-      if (!codigoValido(it) || vistos.has(it)) continue;
-      vistos.add(it);
-      out.push(it);
+      let fav: Favorito | null = null;
+      if (codigoValido(it)) fav = municipioDeCodigo(it);
+      else fav = itemFavoritoValido(it) ? normalizarItem(it) : null;
+      if (!fav || vistos.has(fav.id)) continue;
+      vistos.add(fav.id);
+      out.push(fav);
       if (out.length >= MAX_FAVORITOS) break;
     }
     return out;
@@ -87,56 +206,127 @@ export function lerFavoritos(
   }
 }
 
-function gravar(codigos: string[], armazem: Armazem | null): void {
+function gravarFavoritos(itens: Favorito[], armazem: Armazem | null): void {
   try {
-    armazem?.setItem(CHAVE_FAVORITOS, JSON.stringify(codigos));
+    armazem?.setItem(CHAVE_FAVORITOS, JSON.stringify(itens));
   } catch {
     // cota cheia, modo privado etc.
   }
 }
 
-/** A cidade já está nos favoritos? */
-export function ehFavorito(
-  codigo: string,
-  armazem: Armazem | null = armazemPadrao(),
-): boolean {
-  if (!codigoValido(codigo)) return false;
-  return lerFavoritos(armazem).includes(codigo);
+/** Códigos IBGE de município a partir de uma lista tipada (sem reler o armazém). */
+function codigosDeFavoritos(favoritos: readonly Favorito[]): string[] {
+  const out: string[] = [];
+  const vistos = new Set<string>();
+  for (const f of favoritos) {
+    if (f.tipo !== "municipio") continue;
+    const codigo = codigoMunicipioDoId(f.id);
+    if (!codigo || vistos.has(codigo)) continue;
+    vistos.add(codigo);
+    out.push(codigo);
+  }
+  return out;
 }
 
 /**
- * Alterna o favorito: remove se já existir; senão insere no topo.
+ * Códigos IBGE dos municípios favoritos (compatível com o painel Favoritas
+ * do mapa, filtros “Só favoritas”, CSV etc.).
+ */
+export function lerFavoritos(
+  armazem: Armazem | null = armazemPadrao(),
+): string[] {
+  return codigosDeFavoritos(listarFavoritos(armazem));
+}
+
+/** O id (ou código IBGE de município) já está nos favoritos? */
+export function ehFavorito(
+  idOuCodigo: string,
+  armazem: Armazem | null = armazemPadrao(),
+): boolean {
+  const id = (idOuCodigo ?? "").trim();
+  if (!id) return false;
+  const lista = listarFavoritos(armazem);
+  if (lista.some((f) => f.id === id)) return true;
+  if (codigoValido(id)) {
+    const canonico = idFavorito("municipio", id);
+    return lista.some((f) => f.id === canonico);
+  }
+  return false;
+}
+
+/**
+ * Alterna um favorito tipado: remove se já existir; senão insere no topo.
+ * Deduplica por `id`, corta em {@link MAX_FAVORITOS}.
+ */
+export function alternarFavoritoItem(
+  item: ItemFavorito,
+  armazem: Armazem | null = armazemPadrao(),
+): { salvo: boolean; favoritos: Favorito[]; codigos: string[] } {
+  const normalizado = normalizarItem(item);
+  if (!normalizado) {
+    const favoritos = listarFavoritos(armazem);
+    return { salvo: false, favoritos, codigos: codigosDeFavoritos(favoritos) };
+  }
+  const atuais = listarFavoritos(armazem);
+  if (atuais.some((f) => f.id === normalizado.id)) {
+    const favoritos = atuais.filter((f) => f.id !== normalizado.id);
+    gravarFavoritos(favoritos, armazem);
+    return {
+      salvo: false,
+      favoritos,
+      codigos: codigosDeFavoritos(favoritos),
+    };
+  }
+  const favoritos = [
+    { ...normalizado, salvoEm: Date.now() },
+    ...atuais.filter((f) => f.id !== normalizado.id),
+  ].slice(0, MAX_FAVORITOS);
+  gravarFavoritos(favoritos, armazem);
+  return { salvo: true, favoritos, codigos: codigosDeFavoritos(favoritos) };
+}
+
+/**
+ * Alterna favorito de município pelo código IBGE (API legada).
  * Deduplica, corta em {@link MAX_FAVORITOS} e devolve `{ salvo, codigos }`.
  */
 export function alternarFavorito(
   codigo: string,
   armazem: Armazem | null = armazemPadrao(),
+  meta: { nome?: string; uf?: string; href?: string } = {},
 ): { salvo: boolean; codigos: string[] } {
   if (!codigoValido(codigo)) {
     return { salvo: false, codigos: lerFavoritos(armazem) };
   }
-  const atuais = lerFavoritos(armazem);
-  if (atuais.includes(codigo)) {
-    const codigos = atuais.filter((c) => c !== codigo);
-    gravar(codigos, armazem);
-    return { salvo: false, codigos };
-  }
-  const codigos = [codigo, ...atuais.filter((c) => c !== codigo)].slice(
-    0,
-    MAX_FAVORITOS,
+  const nome = (meta.nome ?? "").trim();
+  const uf = (meta.uf ?? "").trim();
+  const titulo = nome && uf ? `${nome} (${uf})` : nome || codigo;
+  const href = meta.href?.trim() || hashMunicipio(codigo, nome || undefined);
+  const { salvo, codigos } = alternarFavoritoItem(
+    {
+      id: idFavorito("municipio", codigo),
+      tipo: "municipio",
+      titulo,
+      subtitulo: "Município",
+      href,
+    },
+    armazem,
   );
-  gravar(codigos, armazem);
-  return { salvo: true, codigos };
+  return { salvo, codigos };
 }
 
-/** Remove um código da lista (no-op se não existir). */
+/** Remove por id tipado ou código IBGE (no-op se não existir). */
 export function removerFavorito(
-  codigo: string,
+  idOuCodigo: string,
   armazem: Armazem | null = armazemPadrao(),
 ): string[] {
-  const codigos = lerFavoritos(armazem).filter((c) => c !== codigo);
-  gravar(codigos, armazem);
-  return codigos;
+  const id = (idOuCodigo ?? "").trim();
+  if (!id) return lerFavoritos(armazem);
+  const canonico = codigoValido(id) ? idFavorito("municipio", id) : id;
+  const favoritos = listarFavoritos(armazem).filter(
+    (f) => f.id !== id && f.id !== canonico,
+  );
+  gravarFavoritos(favoritos, armazem);
+  return codigosDeFavoritos(favoritos);
 }
 
 /** Apaga todos os favoritos. */
@@ -148,6 +338,98 @@ export function limparFavoritos(
   } catch {
     // ignore
   }
+}
+
+/** Item pronto para município. */
+export function itemFavoritoMunicipio(
+  codigo: string,
+  nome: string,
+  uf: string,
+  href?: string,
+): ItemFavorito | null {
+  if (!codigoValido(codigo)) return null;
+  const n = nome.trim();
+  const u = uf.trim().toUpperCase();
+  return {
+    id: idFavorito("municipio", codigo),
+    tipo: "municipio",
+    titulo: n && u ? `${n} (${u})` : n || codigo,
+    subtitulo: "Município",
+    href: href?.trim() || hashMunicipio(codigo, n || undefined),
+  };
+}
+
+/** Item pronto para estado. */
+export function itemFavoritoEstado(uf: string, nome: string): ItemFavorito {
+  const u = uf.trim().toUpperCase();
+  const n = nome.trim() || u;
+  return {
+    id: idFavorito("estado", u),
+    tipo: "estado",
+    titulo: n && u && n !== u ? `${n} (${u})` : u,
+    subtitulo: "Estado",
+    href: hashEstado(u),
+  };
+}
+
+/** Item pronto para região. */
+export function itemFavoritoRegiao(slug: string, nome: string): ItemFavorito {
+  const s = slug.trim().toLowerCase();
+  return {
+    id: idFavorito("regiao", s),
+    tipo: "regiao",
+    titulo: nome.trim() || s,
+    subtitulo: "Região",
+    href: hashRegiao(s),
+  };
+}
+
+/** Item pronto para marca. */
+export function itemFavoritoMarca(slug: string, nome: string): ItemFavorito {
+  const s = slug.trim().toLowerCase();
+  return {
+    id: idFavorito("marca", s),
+    tipo: "marca",
+    titulo: nome.trim() || s,
+    subtitulo: "Marca",
+    href: hashMarca(s),
+  };
+}
+
+/** Item pronto para modelo (`marcaSlug/modeloSlug`). */
+export function itemFavoritoModelo(
+  marcaSlug: string,
+  modeloSlug: string,
+  titulo: string,
+): ItemFavorito {
+  const marca = marcaSlug.trim().toLowerCase();
+  const modelo = modeloSlug.trim().toLowerCase();
+  return {
+    id: idFavorito("modelo", `${marca}/${modelo}`),
+    tipo: "modelo",
+    titulo: titulo.trim() || `${marca}/${modelo}`,
+    subtitulo: "Modelo",
+    href: hashModelo(marca, modelo),
+  };
+}
+
+/** Item pronto para consulta de `#/pesquisa?…`. */
+export function itemFavoritoPesquisa(
+  href: string,
+  titulo: string,
+): ItemFavorito | null {
+  const h = href.trim();
+  if (!h.startsWith("#/pesquisa")) return null;
+  const alvo = h.startsWith("#/pesquisa?") ? h.slice("#/pesquisa?".length) : "";
+  if (!alvo) return null;
+  const t = titulo.trim() || "Consulta salva";
+  return {
+    id: idFavorito("pesquisa", alvo),
+    tipo: "pesquisa",
+    titulo: t,
+    subtitulo: "Consulta salva",
+    href: h,
+  };
 }
 
 const ESTRELA_VAZIA =
@@ -168,11 +450,13 @@ export function iconeEstrela(salvo: boolean): string {
 /**
  * Título / aria-label do botão de favoritar.
  * Com nome+UF: "Favoritar São Paulo (SP)" / "Remover São Paulo (SP) das favoritas".
+ * Com título genérico: "Favoritar Ferrari" / "Remover Ferrari dos favoritos".
  */
 export function rotuloAcessivelFavorito(
   salvo: boolean,
   nome?: string | null,
   uf?: string | null,
+  titulo?: string | null,
 ): string {
   const n = (nome ?? "").trim();
   const u = (uf ?? "").trim();
@@ -180,7 +464,11 @@ export function rotuloAcessivelFavorito(
     const quem = `${n} (${u})`;
     return salvo ? `Remover ${quem} das favoritas` : `Favoritar ${quem}`;
   }
-  return salvo ? "Remover dos favoritos" : "Salvar cidade nos favoritos";
+  const t = (titulo ?? "").trim();
+  if (t) {
+    return salvo ? `Remover ${t} dos favoritos` : `Favoritar ${t}`;
+  }
+  return salvo ? "Remover dos favoritos" : "Salvar nos favoritos";
 }
 
 /** Opções do botão de favoritar (rótulos contextualizados / ícone só). */
@@ -194,16 +482,75 @@ export type OpcoesBotaoFavorito = {
    * Útil em chips compactos (comparador).
    */
   soIcone?: boolean;
+  /** Classe(s) extra(s) no botão (ex.: `mun-acao`). */
+  classeExtra?: string;
+  /**
+   * Texto quando salvo. Padrão: "Favorita" (município) / "Salvo" (tipado).
+   */
+  rotuloSalvo?: string;
 };
 
-/** HTML do botão "Favoritar" / "Favorita" (mesmo estilo de Copiar link / Imprimir). */
+/** Opções do botão tipado {@link criarBotaoFavorito}. */
+export type OpcoesCriarBotaoFavorito = {
+  soIcone?: boolean;
+  classeExtra?: string;
+  /** Texto quando salvo (padrão: "Salvo"). */
+  rotuloSalvo?: string;
+};
+
+/**
+ * Botão acessível tipado (★/☆, `aria-pressed`, ≥44px no mobile via CSS,
+ * oculto em `@media print`). Texto: "Favoritar" / "Salvo".
+ */
+export function criarBotaoFavorito(
+  item: ItemFavorito,
+  armazem: Armazem | null = armazemPadrao(),
+  opcoes: OpcoesCriarBotaoFavorito = {},
+): string {
+  const normalizado = normalizarItem(item);
+  if (!normalizado) return "";
+  const salvo = ehFavorito(normalizado.id, armazem);
+  const rotuloSalvo = opcoes.rotuloSalvo?.trim() || "Salvo";
+  const rotulo = salvo ? rotuloSalvo : "Favoritar";
+  const acessivel = rotuloAcessivelFavorito(
+    salvo,
+    null,
+    null,
+    normalizado.titulo,
+  );
+  const spanClass = opcoes.soIcone ? ' class="sr-only"' : "";
+  const classes = ["copiar-link", "btn-favorito"];
+  if (opcoes.classeExtra?.trim())
+    classes.push(...opcoes.classeExtra.trim().split(/\s+/));
+  const codigoMun =
+    normalizado.tipo === "municipio"
+      ? codigoMunicipioDoId(normalizado.id)
+      : null;
+  const dataCodigo = codigoMun ? ` data-favorito="${esc(codigoMun)}"` : "";
+  return (
+    `<button type="button" class="${esc(classes.join(" "))}"` +
+    ` data-favorito-id="${esc(normalizado.id)}"` +
+    ` data-favorito-tipo="${esc(normalizado.tipo)}"` +
+    ` data-favorito-titulo="${esc(normalizado.titulo)}"` +
+    ` data-favorito-subtitulo="${esc(normalizado.subtitulo ?? "")}"` +
+    ` data-favorito-href="${esc(normalizado.href)}"${dataCodigo} ` +
+    `aria-pressed="${salvo ? "true" : "false"}" ` +
+    `aria-label="${esc(acessivel)}" ` +
+    `title="${esc(acessivel)}">` +
+    iconeEstrela(salvo) +
+    `<span${spanClass}>${rotulo}</span></button>`
+  );
+}
+
+/** HTML do botão "Favoritar" / "Favorita" para município (API legada). */
 export function botaoFavorito(
   codigo: string,
   armazem: Armazem | null = armazemPadrao(),
   opcoes: OpcoesBotaoFavorito = {},
 ): string {
   const salvo = ehFavorito(codigo, armazem);
-  const rotulo = salvo ? "Favorita" : "Favoritar";
+  const rotuloSalvo = opcoes.rotuloSalvo?.trim() || "Favorita";
+  const rotulo = salvo ? rotuloSalvo : "Favoritar";
   const nome = opcoes.nome?.trim() || "";
   const uf = opcoes.uf?.trim() || "";
   const acessivel = rotuloAcessivelFavorito(salvo, nome, uf);
@@ -212,8 +559,19 @@ export function botaoFavorito(
   const dataUf = contextual ? ` data-favorito-uf="${esc(uf)}"` : "";
   const ariaLabel = contextual ? ` aria-label="${esc(acessivel)}"` : "";
   const spanClass = opcoes.soIcone ? ' class="sr-only"' : "";
+  const classes = ["copiar-link", "btn-favorito"];
+  if (opcoes.classeExtra?.trim())
+    classes.push(...opcoes.classeExtra.trim().split(/\s+/));
+  const id = codigoValido(codigo) ? idFavorito("municipio", codigo) : codigo;
+  const href = hashMunicipio(codigo, nome || undefined);
+  const titulo = nome && uf ? `${nome} (${uf})` : nome || codigo;
   return (
-    `<button type="button" class="copiar-link btn-favorito" data-favorito="${esc(codigo)}"${dataNome}${dataUf} ` +
+    `<button type="button" class="${esc(classes.join(" "))}" data-favorito="${esc(codigo)}"` +
+    ` data-favorito-id="${esc(id)}"` +
+    ` data-favorito-tipo="municipio"` +
+    ` data-favorito-titulo="${esc(titulo)}"` +
+    ` data-favorito-subtitulo="Município"` +
+    ` data-favorito-href="${esc(href)}"${dataNome}${dataUf} ` +
     `aria-pressed="${salvo ? "true" : "false"}"${ariaLabel} ` +
     `title="${esc(acessivel)}">` +
     iconeEstrela(salvo) +
@@ -276,31 +634,100 @@ export function favoritasParaComparar(
   return favoritos.filter((c) => existe(c) && !sel.has(c));
 }
 
-/** Atualiza todos os botões `[data-favorito="<codigo>"]` no DOM. */
+function rotuloVisivelBotao(botao: HTMLElement, salvo: boolean): string {
+  const tipo = botao.getAttribute("data-favorito-tipo");
+  if (tipo && tipo !== "municipio") return salvo ? "Salvo" : "Favoritar";
+  return salvo ? "Favorita" : "Favoritar";
+}
+
+function acessivelDoBotao(botao: HTMLElement, salvo: boolean): string {
+  const nome = botao.getAttribute("data-favorito-nome");
+  const uf = botao.getAttribute("data-favorito-uf");
+  const titulo = botao.getAttribute("data-favorito-titulo");
+  return rotuloAcessivelFavorito(salvo, nome, uf, titulo);
+}
+
+/** Atualiza botões com o mesmo id tipado ou código IBGE no DOM. */
 export function atualizarBotoesFavorito(
-  codigo: string,
+  idOuCodigo: string,
   salvo: boolean,
   raiz: ParentNode = document,
 ): void {
-  for (const botao of raiz.querySelectorAll<HTMLElement>("[data-favorito]")) {
-    if (botao.getAttribute("data-favorito") !== codigo) continue;
-    const nome = botao.getAttribute("data-favorito-nome");
-    const uf = botao.getAttribute("data-favorito-uf");
-    const acessivel = rotuloAcessivelFavorito(salvo, nome, uf);
+  const id = (idOuCodigo ?? "").trim();
+  const codigo = codigoMunicipioDoId(id);
+  const idCanonico = codigo ? idFavorito("municipio", codigo) : id;
+  // Duas queries (em vez de seletor composto) para mocks de teste e DOM reais.
+  const vistos = new Set<HTMLElement>();
+  const candidatos: HTMLElement[] = [];
+  for (const sel of ["[data-favorito]", "[data-favorito-id]"] as const) {
+    for (const botao of raiz.querySelectorAll<HTMLElement>(sel)) {
+      if (vistos.has(botao)) continue;
+      vistos.add(botao);
+      candidatos.push(botao);
+    }
+  }
+  for (const botao of candidatos) {
+    const dataId = botao.getAttribute("data-favorito-id") ?? "";
+    const dataCodigo = botao.getAttribute("data-favorito") ?? "";
+    const mesmo =
+      dataId === id ||
+      dataId === idCanonico ||
+      (codigo !== null && dataCodigo === codigo) ||
+      dataCodigo === id;
+    if (!mesmo) continue;
+    const acessivel = acessivelDoBotao(botao, salvo);
     botao.setAttribute("aria-pressed", salvo ? "true" : "false");
     botao.setAttribute("title", acessivel);
-    if (nome && uf) botao.setAttribute("aria-label", acessivel);
+    if (
+      botao.getAttribute("aria-label") !== null ||
+      botao.getAttribute("data-favorito-nome") ||
+      botao.getAttribute("data-favorito-titulo")
+    ) {
+      botao.setAttribute("aria-label", acessivel);
+    }
     const rotulo = botao.querySelector("span");
-    if (rotulo) rotulo.textContent = salvo ? "Favorita" : "Favoritar";
+    if (rotulo) rotulo.textContent = rotuloVisivelBotao(botao, salvo);
     const icone = botao.querySelector(".favorito-icone");
     if (icone) icone.outerHTML = iconeEstrela(salvo);
     else botao.insertAdjacentHTML("afterbegin", iconeEstrela(salvo));
   }
 }
 
+function itemDoBotao(botao: HTMLElement): ItemFavorito | null {
+  const id = (botao.getAttribute("data-favorito-id") ?? "").trim();
+  const tipo = (botao.getAttribute("data-favorito-tipo") ?? "").trim();
+  const titulo = (botao.getAttribute("data-favorito-titulo") ?? "").trim();
+  const href = (botao.getAttribute("data-favorito-href") ?? "").trim();
+  const subtitulo = (
+    botao.getAttribute("data-favorito-subtitulo") ?? ""
+  ).trim();
+  if (id && TIPOS_FAVORITO.has(tipo) && titulo && href.startsWith("#/")) {
+    return {
+      id,
+      tipo: tipo as TipoFavorito,
+      titulo,
+      subtitulo: subtitulo || undefined,
+      href,
+    };
+  }
+  const codigo = botao.getAttribute("data-favorito") ?? "";
+  if (!codigoValido(codigo)) return null;
+  const nome = botao.getAttribute("data-favorito-nome") ?? "";
+  const uf = botao.getAttribute("data-favorito-uf") ?? "";
+  return (
+    itemFavoritoMunicipio(codigo, nome, uf) ?? {
+      id: idFavorito("municipio", codigo),
+      tipo: "municipio",
+      titulo: codigo,
+      subtitulo: "Município",
+      href: hashMunicipio(codigo),
+    }
+  );
+}
+
 /**
- * Liga o clique em qualquer botão `[data-favorito]` dentro de `raiz` (delegação).
- * Atualiza todos os botões do mesmo código no DOM e chama `aoMudar` se houver.
+ * Liga o clique em `[data-favorito]` / `[data-favorito-id]` (delegação).
+ * Atualiza todos os botões do mesmo alvo no DOM e chama `aoMudar` se houver.
  * Devolve uma função que desfaz o binding.
  */
 export function ligarBotoesFavorito(
@@ -310,12 +737,14 @@ export function ligarBotoesFavorito(
 ): () => void {
   const aoClicar = (ev: Event) => {
     const alvo = ev.target as Element | null;
-    const botao = alvo?.closest?.<HTMLElement>("[data-favorito]");
+    const botao =
+      alvo?.closest?.<HTMLElement>("[data-favorito-id]") ??
+      alvo?.closest?.<HTMLElement>("[data-favorito]");
     if (!botao) return;
-    const codigo = botao.getAttribute("data-favorito") ?? "";
-    if (!codigoValido(codigo)) return;
-    const { salvo } = alternarFavorito(codigo, armazem);
-    atualizarBotoesFavorito(codigo, salvo, raiz);
+    const item = itemDoBotao(botao);
+    if (!item) return;
+    const { salvo } = alternarFavoritoItem(item, armazem);
+    atualizarBotoesFavorito(item.id, salvo, raiz);
     aoMudar?.();
   };
   raiz.addEventListener("click", aoClicar);
