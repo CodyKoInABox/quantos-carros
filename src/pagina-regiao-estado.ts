@@ -2363,7 +2363,13 @@ function tabelaPerfil(
           `${esc(l.rotulo)}</th>`;
         const expl =
           explorar && op.dim && l.slug
-            ? htmlCelulaExplorarDimensao(local, op.dim, l.slug, titulo, l.rotulo)
+            ? htmlCelulaExplorarDimensao(
+                local,
+                op.dim,
+                l.slug,
+                titulo,
+                l.rotulo,
+              )
             : explorar
               ? `<td class="dim-explorar-celula"></td>`
               : "";

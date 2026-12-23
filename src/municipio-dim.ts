@@ -238,7 +238,9 @@ function tabelaDim(c: Ctx, dim: string, op: OpcoesTabela = {}): string {
       `<th scope="col" class="num">% da frota</th><th scope="col" class="num">Estado (${esc(c.uf)})</th>` +
       `<th scope="col" class="num">Brasil</th><th scope="col" class="num">vs. Brasil</th>` +
       `<th scope="col"><span class="sr-only">Gráfico</span></th>` +
-      (op.mapa ? `<th scope="col"><span class="sr-only">Mapa</span></th>` : "") +
+      (op.mapa
+        ? `<th scope="col"><span class="sr-only">Mapa</span></th>`
+        : "") +
       (DIM_PESQUISA.has(dim) ? htmlCabecalhoExplorar() : "") +
       `</tr></thead><tbody>${linhas}</tbody></table></div>`
     );
