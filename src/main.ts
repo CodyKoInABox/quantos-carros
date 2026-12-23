@@ -80,7 +80,7 @@ import {
 } from "./estado-url-mapa";
 import { guardarBuscaMapa } from "./memoria-mapa";
 import { TITULO_MAPA, tituloPagina } from "./titulos";
-import { atualizarMetaPorRota } from "./seo-meta";
+import { aplicarCompetenciaDataset, atualizarMetaPorRota } from "./seo-meta";
 import { alternarTema, iniciarTema } from "./tema";
 import { ligarVoltarTopo } from "./voltar-topo";
 import { ligarPularConteudo } from "./pular-conteudo";
@@ -440,6 +440,8 @@ async function iniciar(): Promise<void> {
   overlayMapa.mostrar(TEXTO_CARREGANDO_DADOS);
   try {
     const dados = await carregarDados();
+    // Dataset JSON-LD: temporalCoverage = competência real do meta.json.
+    aplicarCompetenciaDataset(dados.meta.mes_referencia);
     el("mes-referencia").textContent =
       `Dados de ${formatarMes(dados.meta.mes_referencia)}`;
     montarRodape(dados);

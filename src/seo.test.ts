@@ -72,9 +72,9 @@ describe("index.html — SEO estático", () => {
     );
   });
 
-  it("inclui JSON-LD válido com WebApplication e Dataset", () => {
+  it("inclui JSON-LD válido com WebApplication e Dataset enriquecido", () => {
     const m = html.match(
-      /<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/,
+      /<script type="application\/ld\+json" id="jsonld-grafo">\s*([\s\S]*?)\s*<\/script>/,
     );
     expect(m).not.toBeNull();
     const dados = JSON.parse(m![1]!);
@@ -98,8 +98,14 @@ describe("index.html — SEO estático", () => {
     expect(app.featureList.join(" ")).toMatch(/seis dimensões/i);
     expect(dataset.inLanguage).toBe("pt-BR");
     expect(dataset.license).toContain("gpl-3.0");
+    expect(dataset.isAccessibleForFree).toBe(true);
+    expect(dataset.publisher.name).toBe("Quantos Carros");
+    expect(dataset.publisher.url).toBe(URL_CANONICA);
     expect(dataset.spatialCoverage.name).toBe("Brasil");
+    expect(String(dataset.spatialCoverage.description)).toMatch(/5\.570/);
     expect(String(dataset.description)).toMatch(/seis dimensões|planilhas/i);
+    expect(String(dataset.description)).toMatch(/5\.570/);
+    expect(dataset.temporalCoverage).toBeUndefined(); // preenchido em runtime
     expect(Array.isArray(dataset.variableMeasured)).toBe(true);
     expect(dataset.variableMeasured.join(" ")).toMatch(/Combustível/);
     expect(dataset.variableMeasured.join(" ")).toMatch(/Restrição/);
@@ -309,26 +315,31 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/comparar",
         titulo: /Comparar/,
         url: URL_CANONICA + "#/comparar",
+        descricao: /duelo/i,
       },
       {
         hash: "#/comparar/estados",
         titulo: /Comparar estados/,
         url: URL_CANONICA + "#/comparar/estados",
+        descricao: /duelo/i,
       },
       {
         hash: "#/comparar/regioes",
         titulo: /Comparar regiões/,
         url: URL_CANONICA + "#/comparar/regioes",
+        descricao: /duelo/i,
       },
       {
         hash: "#/comparar/marcas",
         titulo: /Comparar marcas/,
         url: URL_CANONICA + "#/comparar/marcas",
+        descricao: /duelo/i,
       },
       {
         hash: "#/comparar/modelos",
         titulo: /Comparar modelos/,
         url: URL_CANONICA + "#/comparar/modelos",
+        descricao: /duelo/i,
       },
       {
         hash: "#/marca/fiat",
@@ -548,10 +559,13 @@ describe("seo-meta no chunk inicial", () => {
   it("main.ts importa seo-meta de forma estática (sem import dinâmico)", () => {
     const main = lerRaiz("src/main.ts");
     expect(main).toMatch(
-      /import\s+\{\s*atualizarMetaPorRota\s*\}\s+from\s+"\.\/seo-meta"/,
+      /import\s+\{\s*aplicarCompetenciaDataset,\s*atualizarMetaPorRota\s*\}\s+from\s+"\.\/seo-meta"/,
     );
     expect(main).not.toContain('import("./seo-meta")');
     expect(main).toContain("atualizarMetaPorRota(rota)");
+    expect(main).toContain(
+      "aplicarCompetenciaDataset(dados.meta.mes_referencia)",
+    );
   });
 
   it("seo-meta.ts só depende de rotas e títulos", () => {

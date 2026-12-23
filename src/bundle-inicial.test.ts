@@ -223,6 +223,69 @@ describe("rodada 5: overlay, cache de indicadores e aquecimento ocioso leves", (
   });
 });
 
+describe("rodada 6: módulos secundários recentes fora do chunk inicial", () => {
+  it("main.ts não importa estaticamente cartao-imagem, exclusivos-detalhe nem atalhos-teclado", () => {
+    const imports = importsDeValor("./main.ts");
+    expect(imports).not.toContain("./cartao-imagem");
+    expect(imports).not.toContain("./cartao-imagem-botao");
+    expect(imports).not.toContain("./exclusivos-detalhe");
+    expect(imports).not.toContain("./atalhos-teclado");
+    expect(imports).not.toContain("./atalhos-ajuda");
+    expect(imports).not.toContain("./pagina-sobre");
+    expect(imports).not.toContain("./pagina-exclusivos");
+  });
+
+  it("cartao-imagem só entra sob demanda via cartao-imagem-botao", () => {
+    expect(importsDeValor("./cartao-imagem-botao.ts")).toEqual([]);
+    expect(ler("./cartao-imagem-botao.ts")).toContain(
+      'import("./cartao-imagem")',
+    );
+    expect(importsDeValor("./cartao-imagem.ts")).toContain(
+      "./cartao-imagem-botao",
+    );
+  });
+
+  it("exclusivos-detalhe fica no chunk de exclusivos, não no index", () => {
+    expect(importsDeValor("./main.ts")).not.toContain("./exclusivos-detalhe");
+    expect(importsDeValor("./pagina-exclusivos.ts")).toContain(
+      "./exclusivos-detalhe",
+    );
+    expect(importsDeValor("./exclusivos-painel.ts")).toContain(
+      "./exclusivos-detalhe",
+    );
+  });
+
+  it("após build, index-*.js não embute strings dos módulos secundários", () => {
+    const assets = join(raiz, "dist", "assets");
+    if (!existsSync(assets)) return;
+    const nomes = readdirSync(assets);
+    const indexJs = nomes.filter((n) => /^index-.*\.js$/.test(n));
+    expect(indexJs.length).toBeGreaterThanOrEqual(1);
+    for (const nome of indexJs) {
+      const fonte = readFileSync(join(assets, nome), "utf8");
+      // Texto estável que só existe nos módulos lazy (sobrevive à minificação).
+      expect(fonte).not.toContain("Navegar pontos nos gráficos interativos");
+      expect(fonte).not.toContain(
+        "Baixar imagem PNG 1200×630 para compartilhar",
+      );
+      expect(fonte).not.toContain("Top 3 UFs (");
+    }
+    // Chunks irmãos: prova de code-splitting (não colapsaram no index).
+    expect(
+      nomes.some((n) => /^cartao-imagem-[A-Za-z0-9_-]+\.js$/.test(n)),
+    ).toBe(true);
+    expect(nomes.some((n) => /^minha-cidade-[A-Za-z0-9_-]+\.js$/.test(n))).toBe(
+      true,
+    );
+    expect(
+      nomes.some((n) => /^atalhos-teclado-[A-Za-z0-9_-]+\.js$/.test(n)),
+    ).toBe(true);
+    expect(
+      nomes.some((n) => /^pagina-exclusivos-[A-Za-z0-9_-]+\.js$/.test(n)),
+    ).toBe(true);
+  });
+});
+
 describe("rodada 4: presets, filtros mobile, onboarding e topojson fora do index", () => {
   it("main.ts não importa estaticamente presets, filtros mobile nem onboarding-ui", () => {
     const imports = importsDeValor("./main.ts");
