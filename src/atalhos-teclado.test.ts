@@ -14,6 +14,13 @@ describe("markupAjudaAtalhos", () => {
     expect(html).toContain("<kbd>Esc</kbd>");
     expect(html).toContain("<kbd>←</kbd>");
     expect(html).toContain("<kbd>→</kbd>");
+    expect(html).toContain("<kbd>+</kbd>");
+    expect(html).toContain("<kbd>=</kbd>");
+    expect(html).toContain("<kbd>-</kbd>");
+    expect(html).toContain("<kbd>0</kbd>");
+    expect(html).toContain("Aproximar o mapa");
+    expect(html).toContain("Afastar o mapa");
+    expect(html).toContain("Resetar visão do mapa (Brasil)");
     expect(html).toContain("Navegar pontos nos gráficos interativos");
     expect(html).toContain("data-atalhos-fechar");
   });

@@ -1365,13 +1365,13 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   .legenda {
     font-size: 0.72rem;
     padding: 0.35rem 0.5rem;
-    /* Reserva espaço aos controles de zoom (top-right) e ao botão Filtros. */
-    max-width: min(11.5rem, calc(100% - 3.5rem));
+    /* Reserva espaço aos controles de zoom (top-right, ~44×3) e ao botão Filtros. */
+    max-width: min(11.5rem, calc(100% - 4.75rem));
   }
 
   .legenda.legenda--recolhida {
     padding: 0;
-    max-width: min(10.75rem, calc(100% - 3.5rem));
+    max-width: min(10.75rem, calc(100% - 4.75rem));
   }
 
   .mes {
@@ -7513,7 +7513,8 @@ a.onboarding-mapa-acao:hover {
 
   .onboarding-mapa {
     left: 0.5rem;
-    right: 0.5rem;
+    /* Reserva a coluna dos controles de zoom (top-right, ~44px + margem). */
+    right: calc(0.5rem + 3.25rem);
     bottom: calc(
       var(--altura-nav-mobile) + env(safe-area-inset-bottom, 0px) + 0.5rem
     );
@@ -7750,6 +7751,109 @@ a.onboarding-mapa-acao:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .mapa-zoom-regiao-pilula {
+    transition: none;
+  }
+}
+
+/*
+ * Controles de zoom do mapa (+ / − / Brasil): top-right via MapLibre IControl.
+ * Alvos ≥40px (44px no mobile); acima do onboarding; legenda fica à esquerda.
+ */
+.maplibregl-ctrl-top-right {
+  z-index: 4;
+}
+
+.mapa-zoom-ctrl {
+  margin: 0.5rem;
+  max-width: calc(100vw - 1rem);
+  box-sizing: border-box;
+}
+
+.mapa-zoom-controles {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-width: 2.75rem;
+  max-width: 5.5rem;
+  overflow: hidden;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 8px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--cor-texto) 8%, transparent);
+  box-sizing: border-box;
+}
+
+.mapa-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0.2rem 0.45rem;
+  border: 0;
+  border-bottom: 1px solid var(--cor-borda);
+  border-radius: 0;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 650;
+  line-height: 1;
+  cursor: pointer;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+
+.mapa-zoom-btn:last-of-type {
+  border-bottom: 0;
+}
+
+.mapa-zoom-btn--reset {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 0.3rem 0.4rem;
+}
+
+.mapa-zoom-btn:hover:not(:disabled) {
+  background: var(--cor-realce);
+  color: var(--cor-link);
+}
+
+.mapa-zoom-btn:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.mapa-zoom-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  color: var(--cor-apagado);
+}
+
+@media (max-width: 600px) {
+  .mapa-zoom-ctrl {
+    margin: 0.4rem;
+  }
+
+  .mapa-zoom-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .mapa-zoom-btn--reset {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapa-zoom-btn {
     transition: none;
   }
 }
@@ -8381,7 +8485,7 @@ button {
   stroke: var(--loc-alvo-borda);
 }
 
-/* Controles de zoom do MapLibre no modo escuro */
+/* Controles de zoom (legado MapLibre + nossos botões) no modo escuro */
 :root[data-tema="escuro"] .maplibregl-ctrl-group {
   background: var(--cor-superficie);
   box-shadow: 0 0 0 1px var(--cor-borda-forte);
@@ -8397,6 +8501,23 @@ button {
 
 :root[data-tema="escuro"] .maplibregl-ctrl-group button:hover {
   background-color: var(--cor-superficie-2);
+}
+
+:root[data-tema="escuro"] .mapa-zoom-controles {
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda-forte);
+  box-shadow: 0 0 0 1px var(--cor-borda-forte);
+}
+
+:root[data-tema="escuro"] .mapa-zoom-btn {
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border-bottom-color: var(--cor-borda);
+}
+
+:root[data-tema="escuro"] .mapa-zoom-btn:hover:not(:disabled) {
+  background: var(--cor-superficie-2);
+  color: var(--cor-link);
 }
 
 /* Campos de texto e listas seguem a paleta do tema (o padrão do navegador no escuro é cinza). */
@@ -12308,6 +12429,8 @@ input:disabled {
   .mapa-shell-filtros,
   .controles,
   .mapa-zoom-regiao,
+  .mapa-zoom-ctrl,
+  .mapa-zoom-controles,
   .presets-mapa,
   .rm-presets,
   .pq-presets,

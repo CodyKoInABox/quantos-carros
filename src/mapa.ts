@@ -1,8 +1,8 @@
 import {
   Map as MapLibreMap,
-  NavigationControl,
   setWorkerUrl,
   type GeoJSONSource,
+  type IControl,
   type MapLayerMouseEvent,
   type MapLayerTouchEvent,
   type DataDrivenPropertyValueSpecification,
@@ -29,6 +29,15 @@ import {
   duracaoEnquadramento,
   idsForaFoco,
 } from "./mapa-estado";
+import {
+  ZOOM_MAX_MAPA,
+  ZOOM_MIN_MAPA,
+  duracaoZoomPasso,
+  estadoBotoesZoom,
+  montarControlesZoomMapa,
+  type AcaoZoomControle,
+  type ControleZoomMapaUi,
+} from "./mapa-zoom-controles";
 
 setWorkerUrl(workerUrl);
 
@@ -86,6 +95,11 @@ export interface MapaOpcoes {
   cor: FillColor;
   aoApontar: (codigo: string | null, x: number, y: number) => void;
   aoTocar: (codigo: string | null) => void;
+  /**
+   * Resetar visão (Brasil) via botão/tecla 0: limpa o foco geográfico e
+   * reenquadra (ex.: `definirFoco(null, true)`). Se omitido, só faz fitBounds.
+   */
+  aoResetarBrasil?: () => void;
 }
 
 export interface MapaControle {
@@ -114,11 +128,106 @@ function limites(fc: MunicipioFeature): Caixa {
   return caixaDasFeatures(fc, () => true) ?? [-74, -34, -34, 6];
 }
 
+/**
+ * Controle MapLibre: + / − / Brasil com aria-label, disabled em min/max,
+ * atalhos de teclado e anúncio aria-live (sem custo em mousemove).
+ */
+function criarControleZoomMapa(
+  caixaBrasil: Caixa,
+  reduzirMovimento: () => boolean,
+  aoResetarBrasil?: () => void,
+): IControl {
+  let container: HTMLDivElement | null = null;
+  let ui: ControleZoomMapaUi | null = null;
+  let mapRef: MapLibreMap | null = null;
+
+  const sincronizar = () => {
+    if (!ui || !mapRef) return;
+    ui.sincronizar(mapRef.getZoom(), mapRef.getMinZoom(), mapRef.getMaxZoom());
+  };
+
+  const executar = (acao: AcaoZoomControle) => {
+    if (!mapRef || !ui) return;
+    const zoom = mapRef.getZoom();
+    const min = mapRef.getMinZoom();
+    const max = mapRef.getMaxZoom();
+    const estado = estadoBotoesZoom(zoom, min, max);
+    const passo = duracaoZoomPasso(reduzirMovimento());
+
+    if (acao === "aproximar") {
+      if (estado.aproximarDisabled) return;
+      mapRef.zoomIn({ duration: passo });
+      ui.anunciar("aproximar");
+      return;
+    }
+    if (acao === "afastar") {
+      if (estado.afastarDisabled) return;
+      mapRef.zoomOut({ duration: passo });
+      ui.anunciar("afastar");
+      return;
+    }
+
+    // Resetar Brasil: delega ao app (foco + enquadramento) ou faz fitBounds.
+    if (aoResetarBrasil) {
+      aoResetarBrasil();
+    } else {
+      const c = caixaBrasil;
+      mapRef.fitBounds(
+        [
+          [c[0], c[1]],
+          [c[2], c[3]],
+        ],
+        {
+          padding: { top: 48, bottom: 24, left: 24, right: 24 },
+          duration: duracaoEnquadramento(true, reduzirMovimento()),
+        },
+      );
+    }
+    ui.anunciar("resetar");
+  };
+
+  return {
+    onAdd(map: MapLibreMap) {
+      mapRef = map;
+      container = document.createElement("div");
+      container.className = "maplibregl-ctrl mapa-zoom-ctrl";
+      ui = montarControlesZoomMapa(container, executar, {
+        mapaAtivo: () => {
+          if (!container?.isConnected) return false;
+          const area = container.closest("#mapa-area");
+          if (area instanceof HTMLElement && area.hidden) return false;
+          return true;
+        },
+      });
+      map.on("zoom", sincronizar);
+      map.on("zoomend", sincronizar);
+      sincronizar();
+      return container;
+    },
+    onRemove(map: MapLibreMap) {
+      map.off("zoom", sincronizar);
+      map.off("zoomend", sincronizar);
+      ui?.destruir();
+      ui = null;
+      container?.remove();
+      container = null;
+      mapRef = null;
+    },
+  };
+}
+
 export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
   const municipios = municipiosGeoJSON(opcoes.topo);
   const divisas = divisasEstaduais(opcoes.topo);
   const bounds = limites(municipios);
   const todosIds = municipios.features.map((f) => String(f.id));
+  const reduzirMovimento = () => {
+    try {
+      return matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      return false;
+    }
+  };
   const map = new MapLibreMap({
     container: opcoes.container,
     style: {
@@ -137,8 +246,8 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
       [bounds[2], bounds[3]],
     ],
     fitBoundsOptions: { padding: 16 },
-    minZoom: 2,
-    maxZoom: 10,
+    minZoom: ZOOM_MIN_MAPA,
+    maxZoom: ZOOM_MAX_MAPA,
     attributionControl: false,
     dragRotate: false,
     pitchWithRotate: false,
@@ -146,7 +255,10 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
   });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
-  map.addControl(new NavigationControl({ showCompass: false }), "top-right");
+  map.addControl(
+    criarControleZoomMapa(bounds, reduzirMovimento, opcoes.aoResetarBrasil),
+    "top-right",
+  );
 
   // Destaque do município apontado via feature-state (propriedade "hover") em vez de setFilter:
   // no MapLibre, cada setFilter marca a fonte GeoJSON inteira para recarga, e os 5.570
@@ -385,13 +497,6 @@ export function criarMapa(opcoes: MapaOpcoes): Promise<MapaControle> {
   };
 
   const caixaBrasil = bounds;
-  const reduzirMovimento = () => {
-    try {
-      return matchMedia("(prefers-reduced-motion: reduce)").matches;
-    } catch {
-      return false;
-    }
-  };
   const enquadrar = (caixa: Caixa | null, maxZoom: number, animar: boolean) => {
     const c = caixa ?? caixaBrasil;
     map.fitBounds(
