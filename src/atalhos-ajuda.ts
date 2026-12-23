@@ -11,7 +11,8 @@ const LINHAS_AJUDA: ReadonlyArray<{
   teclas: readonly string[];
   texto: string;
 }> = [
-  { teclas: ["/"], texto: "Focar a busca" },
+  { teclas: ["/"], texto: "Focar a busca do topo" },
+  { teclas: ["Ctrl", "K"], texto: "Abrir a busca global" },
   { teclas: ["f"], texto: "Focar filtro da página ou dos presets do mapa" },
   { teclas: ["Esc"], texto: "Limpar filtro, fechar busca, painel ou janela" },
   { teclas: ["?"], texto: "Mostrar ou ocultar esta ajuda" },

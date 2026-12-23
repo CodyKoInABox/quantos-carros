@@ -1597,6 +1597,15 @@ async function iniciar(): Promise<void> {
       fecharInfo,
       filtrosMapaAberto: () => filtrosMapaMobile.aberta(),
       fecharFiltrosMapa: () => filtrosMapaMobile.fechar(),
+      buscaGlobal: {
+        municipios: dados.municipios,
+        ufs: dados.meta.ufs,
+        tipos,
+        carregarMarcas: () =>
+          carregarIndice().then((mm) =>
+            criarIndiceVeiculos(mm).filter((i) => i.tipo === "marca"),
+          ),
+      },
       aoCidadeAleatoria: irParaCidadeAleatoria,
       aoAlternarTema: alternarTema,
       aoCopiarLink: acionarCopiarLink,
@@ -1605,6 +1614,18 @@ async function iniciar(): Promise<void> {
       aoBaixarCartaoPng: acionarBaixarCartao,
       aoFavoritar: acionarAtalhoFavoritar,
     });
+
+    // Dica Cmd vs Ctrl no botão da busca global (macOS / iOS).
+    const botaoBuscaGlobal = document.getElementById("busca-global-botao");
+    if (botaoBuscaGlobal) {
+      const mac = /Mac|iPhone|iPod|iPad/.test(
+        navigator.platform || navigator.userAgent || "",
+      );
+      const dica = mac ? "⌘K" : "Ctrl K";
+      botaoBuscaGlobal.title = `Buscar (${mac ? "⌘K" : "Ctrl+K"})`;
+      const kbd = botaoBuscaGlobal.querySelector(".busca-global-botao-atalho");
+      if (kbd) kbd.textContent = dica;
+    }
     const pagina = el("pagina-municipio");
     const partesMapa = [el("mapa-area"), shellFiltros];
     let mostrandoMunicipio = false;

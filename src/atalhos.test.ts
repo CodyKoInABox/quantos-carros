@@ -26,6 +26,7 @@ import {
   SELETOR_PRESET_ALEATORIO_MAPA,
   botaoInverterOrdemVisivel,
   botaoSortearDueloVisivel,
+  deveAbrirBuscaGlobal,
   deveFocarBusca,
   deveFocarFiltroTabela,
   deveInverterOrdem,
@@ -86,6 +87,24 @@ describe("atalho /", () => {
   });
 });
 
+describe("atalho Ctrl+K / Cmd+K", () => {
+  it("abre com Ctrl+K ou Meta+K", () => {
+    expect(deveAbrirBuscaGlobal({ key: "k", ctrlKey: true })).toBe(true);
+    expect(deveAbrirBuscaGlobal({ key: "K", metaKey: true })).toBe(true);
+  });
+
+  it("não abre com K sozinho nem com Alt", () => {
+    expect(deveAbrirBuscaGlobal({ key: "k" })).toBe(false);
+    expect(deveAbrirBuscaGlobal({ key: "k", altKey: true })).toBe(false);
+    expect(
+      deveAbrirBuscaGlobal({ key: "k", ctrlKey: true, defaultPrevented: true }),
+    ).toBe(false);
+    expect(
+      deveAbrirBuscaGlobal({ key: "k", ctrlKey: true, isComposing: true }),
+    ).toBe(false);
+  });
+});
+
 describe("Esc", () => {
   const nada = {
     buscaAberta: false,
@@ -111,6 +130,21 @@ describe("Esc", () => {
       acaoEsc(
         { key: "Escape" },
         { ...nada, ajudaAberta: true, buscaAberta: true, painelAberto: true },
+      ),
+    ).toBe("ajuda");
+  });
+
+  it("fecha a busca global antes da busca do topo", () => {
+    expect(
+      acaoEsc(
+        { key: "Escape" },
+        { ...nada, buscaGlobalAberta: true, buscaAberta: true },
+      ),
+    ).toBe("busca-global");
+    expect(
+      acaoEsc(
+        { key: "Escape" },
+        { ...nada, ajudaAberta: true, buscaGlobalAberta: true },
       ),
     ).toBe("ajuda");
   });
@@ -1346,7 +1380,10 @@ describe("markup da ajuda", () => {
     expect(html).toContain("<kbd>c</kbd>");
     expect(html).toContain("<kbd>d</kbd>");
     expect(html).toContain("<kbd>x</kbd>");
-    expect(html).toContain("Focar a busca");
+    expect(html).toContain("Focar a busca do topo");
+    expect(html).toContain("Abrir a busca global");
+    expect(html).toContain("<kbd>Ctrl</kbd>");
+    expect(html).toContain("<kbd>K</kbd>");
     expect(html).toContain("Ir para Ranking de marcas e modelos");
     expect(html).toContain("Ir para Ranking de municípios");
     expect(html).toContain("Ir para Ranking de estados");

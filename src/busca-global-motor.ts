@@ -1,0 +1,653 @@
+/**
+ * Motor puro da busca global (Ctrl+K): ranqueia municípios, lugares, marcas,
+ * páginas e consultas prontas da pesquisa avançada. Sem DOM.
+ */
+
+import {
+  buscar,
+  criarIndice,
+  criarIndiceLugares,
+  limitarPorTipo,
+  moverAtivo,
+  normalizar,
+  type ItemBusca,
+} from "./busca";
+import type { Municipios } from "./dados";
+import {
+  catalogoPadraoParser,
+  parsearBuscaRapida,
+  type CatalogoParser,
+  type FiltrosParser,
+} from "./pesquisa-parser";
+import {
+  HASH_BRASIL,
+  HASH_DESTAQUES,
+  HASH_EXCLUSIVOS,
+  HASH_PESQUISA,
+  HASH_SOBRE,
+  hashMunicipio,
+} from "./rotas";
+import { slugTipo } from "./selecao";
+
+const HASH_MAPA = "#/";
+
+export { moverAtivo, normalizar };
+
+/** Categorias exibidas na palette. */
+export type CategoriaBuscaGlobal =
+  | "consulta"
+  | "municipio"
+  | "lugar"
+  | "marca"
+  | "pagina"
+  | "recente"
+  | "sugestao";
+
+export interface ItemBuscaGlobal {
+  id: string;
+  categoria: CategoriaBuscaGlobal;
+  /** Rótulo principal. */
+  titulo: string;
+  /** Texto auxiliar (UF, "página", resumo…). */
+  detalhe: string;
+  /** Destino `#/…`. */
+  href: string;
+}
+
+export interface ContextoBuscaGlobal {
+  municipios: Municipios;
+  ufs: Record<string, string>;
+  /** Tipos SENATRAN (só para slug de tipo na URL da pesquisa). */
+  tipos?: readonly { coluna: string; rotulo: string }[];
+  /** Marcas já carregadas (sem "Sem modelo informado"). */
+  marcas?: readonly ItemBusca[];
+  /** Catálogo do parser; se omitido, usa o padrão + municípios do contexto. */
+  catalogo?: CatalogoParser;
+}
+
+export const CHAVE_RECENTES_GLOBAL = "qc-busca-global-recentes";
+export const MAX_RECENTES_GLOBAL = 5;
+
+export const LIMITE_MUNICIPIOS = 5;
+export const LIMITE_LUGARES = 5;
+export const LIMITE_MARCAS = 5;
+export const LIMITE_PAGINAS = 5;
+
+type Armazem = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+function armazemPadrao(): Armazem | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const CATEGORIAS_RECENTES = new Set<string>([
+  "consulta",
+  "municipio",
+  "lugar",
+  "marca",
+  "pagina",
+  "recente",
+  "sugestao",
+]);
+
+function itemRecenteValido(v: unknown): v is ItemBuscaGlobal {
+  if (!v || typeof v !== "object") return false;
+  const x = v as Record<string, unknown>;
+  return (
+    typeof x.id === "string" &&
+    typeof x.titulo === "string" &&
+    x.titulo.trim().length > 0 &&
+    typeof x.detalhe === "string" &&
+    typeof x.href === "string" &&
+    x.href.startsWith("#/") &&
+    typeof x.categoria === "string" &&
+    CATEGORIAS_RECENTES.has(x.categoria)
+  );
+}
+
+/** Lê buscas recentes; [] se vazio, corrompido ou armazenamento indisponível. */
+export function lerRecentesGlobal(
+  armazem: Armazem | null = armazemPadrao(),
+): ItemBuscaGlobal[] {
+  try {
+    const raw = armazem?.getItem(CHAVE_RECENTES_GLOBAL);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const out: ItemBuscaGlobal[] = [];
+    const vistos = new Set<string>();
+    for (const it of parsed) {
+      if (!itemRecenteValido(it) || vistos.has(it.href)) continue;
+      vistos.add(it.href);
+      out.push({
+        id: it.id,
+        categoria: "recente",
+        titulo: it.titulo.trim(),
+        detalhe: it.detalhe,
+        href: it.href,
+      });
+      if (out.length >= MAX_RECENTES_GLOBAL) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/** Insere no topo, deduplica por href e corta em {@link MAX_RECENTES_GLOBAL}. */
+export function adicionarRecenteGlobal(
+  item: ItemBuscaGlobal,
+  armazem: Armazem | null = armazemPadrao(),
+): ItemBuscaGlobal[] {
+  const candidato: ItemBuscaGlobal = {
+    id: item.id || item.href,
+    categoria: item.categoria,
+    titulo: (item.titulo ?? "").trim(),
+    detalhe: item.detalhe ?? "",
+    href: item.href,
+  };
+  if (!itemRecenteValido(candidato)) return lerRecentesGlobal(armazem);
+  const limpo: ItemBuscaGlobal = {
+    id: candidato.id,
+    categoria: "recente",
+    titulo: candidato.titulo,
+    detalhe: candidato.detalhe,
+    href: candidato.href,
+  };
+  const next = [
+    limpo,
+    ...lerRecentesGlobal(armazem).filter((r) => r.href !== limpo.href),
+  ].slice(0, MAX_RECENTES_GLOBAL);
+  try {
+    armazem?.setItem(CHAVE_RECENTES_GLOBAL, JSON.stringify(next));
+  } catch {
+    // cota / modo privado
+  }
+  return next;
+}
+
+/** Apaga o histórico da busca global. */
+export function limparRecentesGlobal(
+  armazem: Armazem | null = armazemPadrao(),
+): void {
+  try {
+    armazem?.removeItem(CHAVE_RECENTES_GLOBAL);
+  } catch {
+    // ignore
+  }
+}
+
+/** Páginas do site indexadas na busca global. */
+export const PAGINAS_BUSCA_GLOBAL: readonly {
+  titulo: string;
+  detalhe: string;
+  href: string;
+  aliases: readonly string[];
+}[] = [
+  {
+    titulo: "Mapa",
+    detalhe: "página",
+    href: HASH_MAPA,
+    aliases: ["mapa", "inicio", "home"],
+  },
+  {
+    titulo: "Pesquisa avançada",
+    detalhe: "página",
+    href: HASH_PESQUISA,
+    aliases: [
+      "pesquisa",
+      "pesquisa avancada",
+      "busca avancada",
+      "consultar",
+      "consulta",
+    ],
+  },
+  {
+    titulo: "Brasil",
+    detalhe: "página",
+    href: HASH_BRASIL,
+    aliases: ["brasil", "pais", "nacional"],
+  },
+  {
+    titulo: "Rankings",
+    detalhe: "página",
+    href: "#/ranking",
+    aliases: ["ranking", "rankings", "top", "maiores"],
+  },
+  {
+    titulo: "Carros exclusivos",
+    detalhe: "página",
+    href: HASH_EXCLUSIVOS,
+    aliases: [
+      "carros exclusivos",
+      "exclusivos",
+      "marcas exclusivas",
+      "luxo",
+      "raridades",
+    ],
+  },
+  {
+    titulo: "Motos exclusivas",
+    detalhe: "página",
+    href: HASH_EXCLUSIVOS + "?cat=motos-exclusivas",
+    aliases: ["motos exclusivas", "motos", "motocicletas exclusivas"],
+  },
+  {
+    titulo: "Comparar",
+    detalhe: "página",
+    href: "#/comparar",
+    aliases: ["comparar", "comparador", "comparar cidades", "duelo"],
+  },
+  {
+    titulo: "Destaques",
+    detalhe: "página",
+    href: HASH_DESTAQUES,
+    aliases: ["destaques", "recordes", "destaques e recordes"],
+  },
+  {
+    titulo: "Sobre",
+    detalhe: "página",
+    href: HASH_SOBRE,
+    aliases: ["sobre", "metodologia", "fonte", "dados"],
+  },
+];
+
+/** Sugestões rápidas com o campo vazio. */
+export const SUGESTOES_BUSCA_GLOBAL: readonly ItemBuscaGlobal[] = [
+  {
+    id: "sug-sp",
+    categoria: "sugestao",
+    titulo: "São Paulo",
+    detalhe: "SP",
+    href: "#/municipio/3550308-sao-paulo",
+  },
+  {
+    id: "sug-exclusivos",
+    categoria: "sugestao",
+    titulo: "Carros exclusivos",
+    detalhe: "página",
+    href: HASH_EXCLUSIVOS,
+  },
+  {
+    id: "sug-eletricos",
+    categoria: "sugestao",
+    titulo: "Elétricos no Brasil",
+    detalhe: "pesquisa avançada",
+    href: HASH_PESQUISA + "?combustivel=eletrico",
+  },
+  {
+    id: "sug-comparar",
+    categoria: "sugestao",
+    titulo: "Comparar cidades",
+    detalhe: "página",
+    href: "#/comparar",
+  },
+  {
+    id: "sug-pesquisa",
+    categoria: "sugestao",
+    titulo: "Pesquisa avançada",
+    detalhe: "página",
+    href: HASH_PESQUISA,
+  },
+];
+
+/** Monta catálogo do parser com todos os municípios do contexto. */
+export function catalogoParaBuscaGlobal(
+  municipios: Municipios,
+  ufs: Record<string, string>,
+  base: CatalogoParser = catalogoPadraoParser(),
+): CatalogoParser {
+  const mapa = new Map<string, readonly string[]>();
+  for (const [codigo, m] of Object.entries(municipios)) {
+    const nome = normalizar(m.nome);
+    const comUf = normalizar(`${m.nome} ${m.uf}`);
+    const sins = nome === comUf ? [nome] : [nome, comUf];
+    mapa.set(codigo, sins);
+  }
+  // Garante sinônimos de UF a partir do meta (além do catálogo padrão).
+  const ufsMap = new Map(base.ufs);
+  for (const [uf, nome] of Object.entries(ufs)) {
+    const atual = ufsMap.get(uf) ?? [];
+    const extra = [uf.toLowerCase(), normalizar(nome)].filter(
+      (s) => s && !atual.includes(s),
+    );
+    if (extra.length) ufsMap.set(uf, [...atual, ...extra]);
+  }
+  return { ...base, municipios: mapa, ufs: ufsMap };
+}
+
+function temFiltroDimensao(f: FiltrosParser): boolean {
+  return !!(
+    f.tipo ||
+    f.marca ||
+    f.cor ||
+    f.combustivel ||
+    f.potencia ||
+    f.especie ||
+    f.eixos ||
+    f.restricao ||
+    f.anoFab !== undefined ||
+    f.anoMod !== undefined
+  );
+}
+
+function rotuloPotencia(slug: string): string {
+  const mapa: Record<string, string> = {
+    "acima-500": "Acima de 500 cv",
+    "301-500": "301 a 500 cv",
+    "201-300": "201 a 300 cv",
+    "151-200": "151 a 200 cv",
+    "126-150": "126 a 150 cv",
+    "101-125": "101 a 125 cv",
+    "76-100": "76 a 100 cv",
+    "51-75": "51 a 75 cv",
+    "21-50": "21 a 50 cv",
+    "ate-20": "Até 20 cv",
+  };
+  return mapa[slug] ?? slug;
+}
+
+function rotuloCor(slug: string): string {
+  return slug.charAt(0).toUpperCase() + slug.slice(1);
+}
+
+function rotuloCombustivel(slug: string): string {
+  const mapa: Record<string, string> = {
+    eletrico: "Elétrico",
+    hibrido: "Híbrido",
+    "hibrido-plug-in": "Híbrido plug-in",
+    diesel: "Diesel",
+    gasolina: "Gasolina",
+    alcool: "Etanol",
+    "alcool-gasolina": "Flex",
+    "gas-natural-veicular": "GNV",
+    "eletrico-fonte-externa": "Elétrico (fonte externa)",
+  };
+  return mapa[slug] ?? slug;
+}
+
+function rotuloAno(v: FiltrosParser["anoFab"]): string {
+  if (v === undefined) return "";
+  if (typeof v === "number") return String(v);
+  return v.de === v.ate ? String(v.de) : `${v.de}–${v.ate}`;
+}
+
+function rotuloLocal(
+  f: FiltrosParser,
+  ctx: ContextoBuscaGlobal,
+): string | null {
+  if (!f.local) return null;
+  if (f.local.tipo === "brasil") return "Brasil";
+  if (f.local.tipo === "uf") {
+    const uf = f.local.valor.toUpperCase();
+    return ctx.ufs[uf] ? `${ctx.ufs[uf]} (${uf})` : uf;
+  }
+  if (f.local.tipo === "regiao") {
+    const nome =
+      f.local.valor === "centro-oeste"
+        ? "Centro-Oeste"
+        : f.local.valor.charAt(0).toUpperCase() + f.local.valor.slice(1);
+    return nome;
+  }
+  const m = ctx.municipios[f.local.valor];
+  return m ? `${m.nome} (${m.uf})` : f.local.valor;
+}
+
+/**
+ * Resumo legível dos filtros do parser para o item
+ * "Pesquisar: …".
+ */
+export function resumoFiltrosParser(
+  f: FiltrosParser,
+  ctx: ContextoBuscaGlobal,
+): string {
+  const partes: string[] = [];
+  if (f.cor) partes.push(rotuloCor(f.cor));
+  if (f.combustivel) partes.push(rotuloCombustivel(f.combustivel));
+  if (f.potencia) partes.push(rotuloPotencia(f.potencia));
+  if (f.especie) partes.push(f.especie);
+  if (f.restricao) partes.push(f.restricao.replace(/-/g, " "));
+  if (f.eixos)
+    partes.push(f.eixos === "5-ou-mais" ? "5+ eixos" : `${f.eixos} eixo(s)`);
+  if (f.tipo) {
+    const t = ctx.tipos?.find((x) => x.coluna === f.tipo);
+    partes.push(t?.rotulo ?? f.tipo);
+  }
+  if (f.marca) partes.push(f.marca);
+  if (f.anoFab !== undefined) partes.push("fab. " + rotuloAno(f.anoFab));
+  if (f.anoMod !== undefined) partes.push("mod. " + rotuloAno(f.anoMod));
+  const local = rotuloLocal(f, ctx);
+  if (local) partes.push(local);
+  return partes.join(" · ") || "filtros reconhecidos";
+}
+
+/** Monta `#/pesquisa?…` a partir dos filtros do parser. */
+export function hashPesquisaDeFiltros(f: FiltrosParser, q = ""): string {
+  const p = new URLSearchParams();
+  if (f.local) {
+    if (f.local.tipo === "regiao") p.set("local", "regiao:" + f.local.valor);
+    else if (f.local.tipo === "uf")
+      p.set("local", "uf:" + f.local.valor.toLowerCase());
+    else if (f.local.tipo === "municipio")
+      p.set("local", "municipio:" + f.local.valor);
+  }
+  if (f.tipo) p.set("tipo", slugTipo(f.tipo));
+  if (f.marca) p.set("marca", f.marca);
+  if (f.cor) p.set("cor", f.cor);
+  if (f.combustivel) p.set("combustivel", f.combustivel);
+  if (f.potencia) p.set("potencia", f.potencia);
+  if (f.especie) p.set("especie", f.especie);
+  if (f.eixos) p.set("eixos", f.eixos);
+  if (f.restricao) p.set("restricao", f.restricao);
+  if (f.anoFab !== undefined) {
+    p.set(
+      "ano_fab",
+      typeof f.anoFab === "number"
+        ? String(f.anoFab)
+        : f.anoFab.de === f.anoFab.ate
+          ? String(f.anoFab.de)
+          : `${f.anoFab.de}-${f.anoFab.ate}`,
+    );
+  }
+  if (f.anoMod !== undefined) {
+    p.set(
+      "ano_mod",
+      typeof f.anoMod === "number"
+        ? String(f.anoMod)
+        : f.anoMod.de === f.anoMod.ate
+          ? String(f.anoMod.de)
+          : `${f.anoMod.de}-${f.anoMod.ate}`,
+    );
+  }
+  const qq = q.trim().slice(0, 120);
+  if (qq) p.set("q", qq);
+  const qs = p.toString().replace(/\+/g, "%20");
+  return HASH_PESQUISA + (qs ? "?" + qs : "");
+}
+
+/**
+ * Se o texto reconhece filtros de dimensão (cor, combustível, ano…),
+ * devolve o atalho "Pesquisar: …" para `#/pesquisa?…`.
+ * Só localização (ex.: "Curitiba") não gera consulta — o município basta.
+ */
+export function consultaProntaDeTexto(
+  texto: string,
+  ctx: ContextoBuscaGlobal,
+): ItemBuscaGlobal | null {
+  const q = texto.trim();
+  if (!q) return null;
+  const catalogo =
+    ctx.catalogo ?? catalogoParaBuscaGlobal(ctx.municipios, ctx.ufs);
+  const filtros = parsearBuscaRapida(q, catalogo);
+  if (!temFiltroDimensao(filtros)) return null;
+  const resumo = resumoFiltrosParser(filtros, ctx);
+  const href = hashPesquisaDeFiltros(filtros, q);
+  return {
+    id: "consulta:" + href,
+    categoria: "consulta",
+    titulo: "Pesquisar: " + resumo,
+    detalhe: "Pesquisa avançada",
+    href,
+  };
+}
+
+function itemDeBusca(item: ItemBusca): ItemBuscaGlobal {
+  if (item.tipo === "cidade") {
+    return {
+      id: "mun:" + (item.codigo ?? item.hash),
+      categoria: "municipio",
+      titulo: item.nome,
+      detalhe: item.detalhe,
+      href: item.hash,
+    };
+  }
+  if (
+    item.tipo === "estado" ||
+    item.tipo === "regiao" ||
+    item.tipo === "brasil"
+  ) {
+    return {
+      id: "lugar:" + item.hash,
+      categoria: "lugar",
+      titulo: item.nome,
+      detalhe: item.detalhe,
+      href: item.hash,
+    };
+  }
+  return {
+    id: "marca:" + item.hash,
+    categoria: "marca",
+    titulo: item.nome,
+    detalhe: item.detalhe,
+    href: item.hash,
+  };
+}
+
+function buscarPaginas(consulta: string): ItemBuscaGlobal[] {
+  const q = normalizar(consulta);
+  if (!q) return [];
+  const achados: { item: ItemBuscaGlobal; nota: number }[] = [];
+  for (const p of PAGINAS_BUSCA_GLOBAL) {
+    const chaves = [normalizar(p.titulo), ...p.aliases.map(normalizar)];
+    let nota = 9;
+    for (const c of chaves) {
+      if (c === q) nota = Math.min(nota, 0);
+      else if (c.startsWith(q)) nota = Math.min(nota, 1);
+      else if (c.includes(q)) nota = Math.min(nota, 3);
+    }
+    if (nota === 9) continue;
+    achados.push({
+      item: {
+        id: "pagina:" + p.href,
+        categoria: "pagina",
+        titulo: p.titulo,
+        detalhe: p.detalhe,
+        href: p.href,
+      },
+      nota,
+    });
+  }
+  achados.sort(
+    (a, b) =>
+      a.nota - b.nota || a.item.titulo.localeCompare(b.item.titulo, "pt-BR"),
+  );
+  return achados.slice(0, LIMITE_PAGINAS).map((a) => a.item);
+}
+
+/**
+ * Busca instantânea agrupada: consulta pronta (topo), municípios, lugares,
+ * marcas e páginas. Consulta vazia → [].
+ */
+export function buscarGlobal(
+  consulta: string,
+  ctx: ContextoBuscaGlobal,
+): ItemBuscaGlobal[] {
+  const q = consulta.trim();
+  if (!q) return [];
+
+  const out: ItemBuscaGlobal[] = [];
+  const consultaPronta = consultaProntaDeTexto(q, ctx);
+  if (consultaPronta) out.push(consultaPronta);
+
+  const indiceMun = criarIndice(ctx.municipios);
+  const municipios = limitarPorTipo(
+    buscar(indiceMun, q, LIMITE_MUNICIPIOS * 3),
+    LIMITE_MUNICIPIOS,
+    LIMITE_MUNICIPIOS,
+  ).map(itemDeBusca);
+  out.push(...municipios);
+
+  const indiceLugares = criarIndiceLugares(ctx.ufs);
+  const lugares = limitarPorTipo(
+    buscar(indiceLugares, q, LIMITE_LUGARES * 2),
+    LIMITE_LUGARES,
+    LIMITE_LUGARES,
+  )
+    .filter(
+      (i) => i.tipo === "estado" || i.tipo === "regiao" || i.tipo === "brasil",
+    )
+    .map(itemDeBusca);
+  out.push(...lugares);
+
+  if (ctx.marcas?.length) {
+    const soMarcas = ctx.marcas.filter((m) => m.tipo === "marca");
+    const marcas = limitarPorTipo(
+      buscar(soMarcas as ItemBusca[], q, LIMITE_MARCAS * 2),
+      LIMITE_MARCAS,
+      LIMITE_MARCAS,
+    ).map(itemDeBusca);
+    out.push(...marcas);
+  }
+
+  out.push(...buscarPaginas(q));
+
+  // Deduplica por href preservando a primeira ocorrência (consulta no topo).
+  const vistos = new Set<string>();
+  const dedup: ItemBuscaGlobal[] = [];
+  for (const it of out) {
+    if (vistos.has(it.href)) continue;
+    vistos.add(it.href);
+    dedup.push(it);
+  }
+  return dedup;
+}
+
+/** Painel com campo vazio: recentes + sugestões rápidas. */
+export function painelVazioGlobal(armazem: Armazem | null = armazemPadrao()): {
+  recentes: ItemBuscaGlobal[];
+  sugestoes: ItemBuscaGlobal[];
+} {
+  return {
+    recentes: lerRecentesGlobal(armazem),
+    sugestoes: [...SUGESTOES_BUSCA_GLOBAL],
+  };
+}
+
+/** Rótulo de seção por categoria (pt-BR). */
+export function rotuloCategoriaBuscaGlobal(cat: CategoriaBuscaGlobal): string {
+  switch (cat) {
+    case "consulta":
+      return "Consultas prontas";
+    case "municipio":
+      return "Municípios";
+    case "lugar":
+      return "Estados e regiões";
+    case "marca":
+      return "Marcas";
+    case "pagina":
+      return "Páginas";
+    case "recente":
+      return "Buscas recentes";
+    case "sugestao":
+      return "Sugestões rápidas";
+  }
+}
+
+/** Garante href de município com slug quando só temos o código. */
+export function hrefMunicipio(codigo: string, municipios: Municipios): string {
+  const m = municipios[codigo];
+  return hashMunicipio(codigo, m?.nome);
+}

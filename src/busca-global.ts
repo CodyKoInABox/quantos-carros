@@ -1,0 +1,340 @@
+/**
+ * Palette de busca global (Ctrl+K / Cmd+K): dialog nativo acessível.
+ * Carregada sob demanda — fora do chunk inicial.
+ */
+
+import type { ItemBusca } from "./busca";
+import {
+  adicionarRecenteGlobal,
+  buscarGlobal,
+  limparRecentesGlobal,
+  moverAtivo,
+  painelVazioGlobal,
+  rotuloCategoriaBuscaGlobal,
+  type CategoriaBuscaGlobal,
+  type ContextoBuscaGlobal,
+  type ItemBuscaGlobal,
+} from "./busca-global-motor";
+import type { Municipios } from "./dados";
+import { esc } from "./html";
+
+const ID_TITULO = "busca-global-titulo";
+const ID_INPUT = "busca-global-input";
+const ID_LISTA = "busca-global-lista";
+
+export interface DialogoBuscaGlobal extends HTMLElement {
+  open: boolean;
+  showModal(): void;
+  close(): void;
+}
+
+export interface OpcoesBuscaGlobal {
+  municipios: Municipios;
+  ufs: Record<string, string>;
+  tipos?: readonly { coluna: string; rotulo: string }[];
+  /** Carrega marcas sob demanda (mm/indice.json → criarIndiceVeiculos). */
+  carregarMarcas?: () => Promise<ItemBusca[]>;
+  /** Navegação (testes podem injetar). */
+  irPara?: (href: string) => void;
+}
+
+export interface ControleBuscaGlobal {
+  aberta(): boolean;
+  abrir(): void;
+  fechar(): void;
+}
+
+function dicaModificador(): string {
+  try {
+    const p = (navigator.platform || navigator.userAgent || "").toLowerCase();
+    if (/mac|iphone|ipad|ipod/.test(p)) return "⌘K";
+  } catch {
+    /* ignore */
+  }
+  return "Ctrl K";
+}
+
+/** Markup do dialog (sem listeners). */
+export function markupBuscaGlobal(): string {
+  const dica = dicaModificador();
+  return (
+    `<dialog class="busca-global" aria-labelledby="${ID_TITULO}" closedby="any">` +
+    `<div class="busca-global-caixa">` +
+    `<div class="busca-global-cabecalho">` +
+    `<h2 id="${ID_TITULO}" class="busca-global-visually-hidden">Busca global</h2>` +
+    `<div class="busca-global-campo">` +
+    `<svg class="busca-global-lupa" viewBox="0 0 24 24" width="20" height="20" fill="none" ` +
+    `stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+    `<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>` +
+    `<input type="search" id="${ID_INPUT}" class="busca-global-input" ` +
+    `placeholder="Buscar municípios, marcas, páginas…" autocomplete="off" ` +
+    `autocapitalize="off" spellcheck="false" enterkeyhint="go" ` +
+    `role="combobox" aria-autocomplete="list" aria-expanded="true" ` +
+    `aria-controls="${ID_LISTA}" aria-haspopup="listbox" />` +
+    `<kbd class="busca-global-dica-esc" title="Fechar">Esc</kbd>` +
+    `</div>` +
+    `<p class="busca-global-atalho-hint" aria-hidden="true">${esc(dica)}</p>` +
+    `</div>` +
+    `<div id="${ID_LISTA}" class="busca-global-lista" role="listbox" ` +
+    `aria-label="Resultados da busca"></div>` +
+    `</div></dialog>`
+  );
+}
+
+function idOpcao(i: number): string {
+  return `busca-global-opcao-${i}`;
+}
+
+function renderItens(
+  itens: ItemBuscaGlobal[],
+  ativo: number,
+  extras?: { mostrarLimparRecentes?: boolean },
+): string {
+  if (!itens.length) {
+    return `<p class="busca-global-vazio" role="status">Nenhum resultado</p>`;
+  }
+  let html = "";
+  let catAtual: CategoriaBuscaGlobal | null = null;
+  itens.forEach((it, i) => {
+    if (it.categoria !== catAtual) {
+      catAtual = it.categoria;
+      const limpar =
+        catAtual === "recente" && extras?.mostrarLimparRecentes
+          ? `<button type="button" class="busca-global-limpar-recentes" data-busca-global-limpar>` +
+            `Limpar</button>`
+          : "";
+      html +=
+        `<div class="busca-global-grupo" role="presentation">` +
+        `<div class="busca-global-grupo-cab">` +
+        `<span class="busca-global-grupo-titulo">${esc(rotuloCategoriaBuscaGlobal(catAtual))}</span>` +
+        limpar +
+        `</div>`;
+    }
+    const selected = i === ativo ? "true" : "false";
+    html +=
+      `<div role="option" id="${idOpcao(i)}" class="busca-global-item` +
+      (i === ativo ? " is-ativo" : "") +
+      `" data-indice="${i}" aria-selected="${selected}">` +
+      `<span class="busca-global-item-titulo">${esc(it.titulo)}</span>` +
+      `<span class="busca-global-item-detalhe">${esc(it.detalhe)}</span>` +
+      `</div>`;
+    const prox = itens[i + 1];
+    if (!prox || prox.categoria !== catAtual) html += `</div>`;
+  });
+  return html;
+}
+
+/**
+ * Monta (ou reaproveita) o dialog de busca global e liga teclado, clique e
+ * restauração de foco.
+ */
+export function criarBuscaGlobal(
+  doc: Document,
+  raiz: HTMLElement,
+  opcoes: OpcoesBuscaGlobal,
+): ControleBuscaGlobal | null {
+  let dialog = raiz.querySelector<DialogoBuscaGlobal>("dialog.busca-global");
+  if (!dialog) {
+    const wrap = doc.createElement("div");
+    wrap.innerHTML = markupBuscaGlobal();
+    dialog = wrap.querySelector("dialog") as DialogoBuscaGlobal | null;
+    if (dialog) raiz.appendChild(dialog);
+  }
+  if (!dialog) return null;
+  const d = dialog;
+
+  const input = d.querySelector<HTMLInputElement>("#" + ID_INPUT);
+  const lista = d.querySelector<HTMLElement>("#" + ID_LISTA);
+  if (!input || !lista) return null;
+
+  const irPara =
+    opcoes.irPara ??
+    ((href: string) => {
+      window.location.hash = href;
+    });
+
+  let marcas: ItemBusca[] | undefined;
+  let carregandoMarcas: Promise<void> | null = null;
+  let itens: ItemBuscaGlobal[] = [];
+  let ativo = -1;
+  let focoAnterior: HTMLElement | null = null;
+
+  const ctx = (): ContextoBuscaGlobal => ({
+    municipios: opcoes.municipios,
+    ufs: opcoes.ufs,
+    tipos: opcoes.tipos,
+    marcas,
+  });
+
+  const garantirMarcas = () => {
+    if (marcas || !opcoes.carregarMarcas) return;
+    if (carregandoMarcas) return;
+    carregandoMarcas = opcoes
+      .carregarMarcas()
+      .then((m) => {
+        marcas = m.filter((x) => x.tipo === "marca");
+      })
+      .catch(() => {
+        marcas = [];
+      })
+      .finally(() => {
+        carregandoMarcas = null;
+        if (d.open) atualizar();
+      });
+  };
+
+  const syncAtivo = () => {
+    if (ativo >= 0) input.setAttribute("aria-activedescendant", idOpcao(ativo));
+    else input.removeAttribute("aria-activedescendant");
+    for (const el of lista.querySelectorAll<HTMLElement>("[data-indice]")) {
+      const i = Number(el.dataset.indice);
+      const on = i === ativo;
+      el.classList.toggle("is-ativo", on);
+      el.setAttribute("aria-selected", on ? "true" : "false");
+      if (on) el.scrollIntoView({ block: "nearest" });
+    }
+  };
+
+  const atualizar = () => {
+    const q = input.value;
+    garantirMarcas();
+    if (!q.trim()) {
+      const painel = painelVazioGlobal();
+      itens = [...painel.recentes, ...painel.sugestoes];
+      lista.innerHTML = renderItens(itens, ativo < itens.length ? ativo : -1, {
+        mostrarLimparRecentes: painel.recentes.length > 0,
+      });
+    } else {
+      itens = buscarGlobal(q, ctx());
+      if (ativo >= itens.length) ativo = itens.length ? 0 : -1;
+      lista.innerHTML = renderItens(itens, ativo);
+    }
+    syncAtivo();
+  };
+
+  const escolher = (indice: number) => {
+    const item = itens[indice];
+    if (!item) return;
+    adicionarRecenteGlobal(item);
+    fechar();
+    irPara(item.href);
+  };
+
+  // Light-dismiss onde closedby ainda não existe (ex.: Safari).
+  const temClosedBy =
+    typeof HTMLDialogElement !== "undefined" &&
+    "closedBy" in HTMLDialogElement.prototype;
+  if (!temClosedBy) {
+    const fora = (e: MouseEvent, r: DOMRect) =>
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom;
+    let pressionouFora = false;
+    d.addEventListener("pointerdown", (e) => {
+      pressionouFora = fora(e as PointerEvent, d.getBoundingClientRect());
+    });
+    d.addEventListener("pointerup", (e) => {
+      if (pressionouFora && fora(e as PointerEvent, d.getBoundingClientRect()))
+        d.close();
+    });
+  }
+
+  const abrir = () => {
+    if (d.open) {
+      input.focus();
+      input.select();
+      return;
+    }
+    const ativoEl = doc.activeElement as HTMLElement | null;
+    focoAnterior =
+      ativoEl && ativoEl !== doc.body && typeof ativoEl.focus === "function"
+        ? ativoEl
+        : null;
+    input.value = "";
+    ativo = -1;
+    d.showModal();
+    atualizar();
+    input.focus();
+  };
+
+  const fechar = () => {
+    if (!d.open) return;
+    d.close();
+  };
+
+  d.addEventListener("close", () => {
+    const restaurar = focoAnterior;
+    focoAnterior = null;
+    input.value = "";
+    itens = [];
+    ativo = -1;
+    if (restaurar && typeof restaurar.focus === "function") {
+      try {
+        restaurar.focus();
+      } catch {
+        /* elemento pode ter sumido */
+      }
+    }
+  });
+
+  input.addEventListener("input", () => {
+    ativo = -1;
+    atualizar();
+  });
+
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      ativo = moverAtivo(ativo, 1, itens.length);
+      syncAtivo();
+      return;
+    }
+    if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      ativo = moverAtivo(ativo, -1, itens.length);
+      syncAtivo();
+      return;
+    }
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      if (ativo < 0 && itens.length) ativo = 0;
+      escolher(ativo);
+      return;
+    }
+    if (ev.key === "Escape") {
+      // O dialog nativo também fecha; preventDefault evita efeitos colaterais.
+      ev.preventDefault();
+      fechar();
+    }
+  });
+
+  lista.addEventListener("click", (ev) => {
+    const alvo = ev.target as Element | null;
+    if (alvo?.closest?.("[data-busca-global-limpar]")) {
+      ev.preventDefault();
+      limparRecentesGlobal();
+      ativo = -1;
+      atualizar();
+      input.focus();
+      return;
+    }
+    const opt = alvo?.closest?.<HTMLElement>("[data-indice]");
+    if (!opt) return;
+    escolher(Number(opt.dataset.indice));
+  });
+
+  lista.addEventListener("mousemove", (ev) => {
+    const opt = (ev.target as Element | null)?.closest?.<HTMLElement>(
+      "[data-indice]",
+    );
+    if (!opt) return;
+    const i = Number(opt.dataset.indice);
+    if (i !== ativo) {
+      ativo = i;
+      syncAtivo();
+    }
+  });
+
+  return { aberta: () => !!d.open, abrir, fechar };
+}

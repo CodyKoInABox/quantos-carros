@@ -1,9 +1,9 @@
 /**
  * Atalhos de teclado:
- * "/" foca a busca do topo, "f" foca o filtro da página (no mapa, a busca dos
- * presets rápidos),
+ * "/" foca a busca do topo, Ctrl/Cmd+K abre a busca global,
+ * "f" foca o filtro da página (no mapa, a busca dos presets rápidos),
  * "Esc" limpa o filtro de tabela (ou tira o foco se já estiver vazio),
- * fecha listas/painéis/ajuda, "?" abre a ajuda,
+ * fecha listas/painéis/ajuda/busca global, "?" abre a ajuda,
  * "g" + tecla navega entre páginas,
  * "a" sorteia uma cidade no mapa (quando ligado),
  * "t" alterna o tema claro/escuro, "l" copia o link da página,
@@ -83,6 +83,18 @@ export function deveFocarBusca(
   if (ev.key !== "/" || ev.defaultPrevented || ev.isComposing) return false;
   if (temModificadorAtalho(ev)) return false;
   return !ehCampoDeTexto(alvo);
+}
+
+/**
+ * Ctrl+K / Cmd+K abre a busca global (palette).
+ * Vale também com foco em campos de texto (atalho de aplicativo); K sozinho
+ * nunca dispara.
+ */
+export function deveAbrirBuscaGlobal(ev: TeclaAtalho): boolean {
+  if (ev.defaultPrevented || ev.isComposing) return false;
+  if (ev.key !== "k" && ev.key !== "K") return false;
+  if (ev.altKey) return false;
+  return !!(ev.ctrlKey || ev.metaKey);
 }
 
 /** "?" alterna a janela de ajuda (Shift+/); ignora campos e Ctrl/Meta/Alt. */
@@ -588,11 +600,19 @@ export function processarAcordeG(
 }
 
 export type AcaoEsc =
-  "ajuda" | "filtros-mapa" | "busca" | "painel" | "info" | null;
+  | "ajuda"
+  | "busca-global"
+  | "filtros-mapa"
+  | "busca"
+  | "painel"
+  | "info"
+  | null;
 
 export interface EstadoEsc {
   /** Janela de atalhos aberta. */
   ajudaAberta?: boolean;
+  /** Palette de busca global (Ctrl+K) aberta. */
+  buscaGlobalAberta?: boolean;
   /** Gaveta mobile de filtros do mapa aberta. */
   filtrosMapaAberto?: boolean;
   /** Lista de resultados da busca do topo aberta. */
@@ -606,13 +626,14 @@ export interface EstadoEsc {
 }
 
 /**
- * O que o Esc deve fechar, na ordem: ajuda, filtros do mapa (mobile), busca
- * do topo, painel do mapa, cartão.
+ * O que o Esc deve fechar, na ordem: ajuda, busca global, filtros do mapa
+ * (mobile), busca do topo, painel do mapa, cartão.
  */
 export function acaoEsc(ev: TeclaAtalho, estado: EstadoEsc): AcaoEsc {
   if (ev.key !== "Escape" || ev.defaultPrevented) return null;
   if (temModificadorAtalho(ev)) return null;
   if (estado.ajudaAberta) return "ajuda";
+  if (estado.buscaGlobalAberta) return "busca-global";
   if (estado.filtrosMapaAberto) return "filtros-mapa";
   if (estado.buscaAberta || estado.buscaFocada) return "busca";
   if (estado.painelAberto) return "painel";
@@ -621,6 +642,15 @@ export function acaoEsc(ev: TeclaAtalho, estado: EstadoEsc): AcaoEsc {
 }
 
 import type { ControleAjudaAtalhos } from "./atalhos-ajuda";
+import type { ItemBusca } from "./busca";
+import type { ControleBuscaGlobal } from "./busca-global";
+
+export interface OpcoesBuscaGlobalAtalhos {
+  municipios: Municipios;
+  ufs: Record<string, string>;
+  tipos?: readonly { coluna: string; rotulo: string }[];
+  carregarMarcas?: () => Promise<ItemBusca[]>;
+}
 
 export interface OpcoesAtalhos {
   /** Container da busca do topo (#busca). */
@@ -635,6 +665,8 @@ export interface OpcoesAtalhos {
   filtrosMapaAberto?: () => boolean;
   /** Fecha a gaveta mobile de filtros do mapa. */
   fecharFiltrosMapa?: () => void;
+  /** Dados para a busca global (Ctrl+K); se omitido, o atalho não abre. */
+  buscaGlobal?: OpcoesBuscaGlobalAtalhos;
   /** Sorteia uma cidade no mapa (tecla A). Só chamado se definido. */
   aoCidadeAleatoria?: () => void;
   /** Alterna o tema claro/escuro (tecla T). Só chamado se definido. */
@@ -684,6 +716,12 @@ export function ligarAtalhos(
   let alternanciasPendentes = 0;
   let falhaAjuda = false;
 
+  // Busca global (Ctrl+K): lazy import, fora do chunk inicial.
+  let buscaGlobal: ControleBuscaGlobal | null = null;
+  let carregandoBuscaGlobal: Promise<ControleBuscaGlobal | null> | null = null;
+  let falhaBuscaGlobal = false;
+  let aberturaBuscaGlobalPendente = false;
+
   let acordeDesde: number | null = null;
   let acordeTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -696,6 +734,8 @@ export function ligarAtalhos(
   };
 
   const ajudaAberta = () => !!ajuda?.aberta();
+  const buscaGlobalAberta = () => !!buscaGlobal?.aberta();
+  const modalAberto = () => ajudaAberta() || buscaGlobalAberta();
 
   const carregarAjuda = () => {
     carregandoAjuda ??= import("./atalhos-ajuda").then(
@@ -731,16 +771,64 @@ export function ligarAtalhos(
     ajuda?.fechar();
   };
 
+  const carregarBuscaGlobal = () => {
+    if (!opcoes.buscaGlobal) return Promise.resolve(null);
+    carregandoBuscaGlobal ??= import("./busca-global").then(
+      (m) => {
+        buscaGlobal = m.criarBuscaGlobal(doc, raiz, {
+          ...opcoes.buscaGlobal!,
+          irPara,
+        });
+        falhaBuscaGlobal = !buscaGlobal;
+        return buscaGlobal;
+      },
+      () => {
+        falhaBuscaGlobal = true;
+        return null;
+      },
+    );
+    return carregandoBuscaGlobal;
+  };
+
+  const abrirBuscaGlobal = () => {
+    if (!opcoes.buscaGlobal || falhaBuscaGlobal) return;
+    if (buscaGlobal) {
+      buscaGlobal.abrir();
+      return;
+    }
+    aberturaBuscaGlobalPendente = true;
+    void carregarBuscaGlobal().then((controle) => {
+      if (aberturaBuscaGlobalPendente && controle) controle.abrir();
+      aberturaBuscaGlobalPendente = false;
+    });
+  };
+
+  const fecharBuscaGlobal = () => {
+    buscaGlobal?.fechar();
+  };
+
   doc.addEventListener("click", (ev) => {
     const alvo = ev.target as Element | null;
     if (alvo?.closest?.("[data-atalhos-ajuda]")) {
       ev.preventDefault();
       alternarAjuda();
     }
+    if (alvo?.closest?.("[data-busca-global]")) {
+      ev.preventDefault();
+      abrirBuscaGlobal();
+    }
   });
 
   doc.addEventListener("keydown", (ev) => {
     const alvo = ev.target as (HTMLElement & AlvoTecla) | null;
+
+    if (deveAbrirBuscaGlobal(ev) && opcoes.buscaGlobal) {
+      ev.preventDefault();
+      limparAcorde();
+      if (buscaGlobalAberta()) fecharBuscaGlobal();
+      else abrirBuscaGlobal();
+      return;
+    }
 
     if (deveAlternarAjuda(ev, alvo)) {
       ev.preventDefault();
@@ -754,7 +842,7 @@ export function ligarAtalhos(
     if (pendente && expirado) limparAcorde();
     const acordeGPendente = pendente && !expirado;
     const acorde = processarAcordeG(ev, alvo, acordeGPendente, {
-      modalAberto: ajudaAberta(),
+      modalAberto: modalAberto(),
     });
 
     if (acorde.tipo === "iniciar") {
@@ -778,7 +866,7 @@ export function ligarAtalhos(
     if (
       opcoes.aoCidadeAleatoria &&
       deveSortearCidadeAleatoria(ev, alvo) &&
-      !ajudaAberta()
+      !modalAberto()
     ) {
       ev.preventDefault();
       limparAcorde();
@@ -789,7 +877,7 @@ export function ligarAtalhos(
     if (
       opcoes.aoAlternarTema &&
       deveAlternarTema(ev, alvo, acordeGPendente) &&
-      !ajudaAberta()
+      !modalAberto()
     ) {
       ev.preventDefault();
       limparAcorde();
@@ -800,7 +888,7 @@ export function ligarAtalhos(
     if (
       opcoes.aoCopiarLink &&
       deveCopiarLink(ev, alvo, acordeGPendente) &&
-      !ajudaAberta()
+      !modalAberto()
     ) {
       ev.preventDefault();
       limparAcorde();
@@ -811,7 +899,7 @@ export function ligarAtalhos(
     if (
       opcoes.aoCopiarResumo &&
       deveCopiarResumo(ev, alvo, acordeGPendente) &&
-      !ajudaAberta()
+      !modalAberto()
     ) {
       ev.preventDefault();
       limparAcorde();
@@ -822,7 +910,7 @@ export function ligarAtalhos(
     if (
       opcoes.aoBaixarCsv &&
       deveBaixarCsv(ev, alvo, acordeGPendente) &&
-      !ajudaAberta()
+      !modalAberto()
     ) {
       ev.preventDefault();
       limparAcorde();
@@ -833,7 +921,7 @@ export function ligarAtalhos(
     if (
       opcoes.aoBaixarCartaoPng &&
       deveBaixarCartaoPng(ev, alvo, acordeGPendente) &&
-      !ajudaAberta()
+      !modalAberto()
     ) {
       ev.preventDefault();
       limparAcorde();
@@ -843,7 +931,7 @@ export function ligarAtalhos(
 
     if (
       deveInverterOrdem(ev, alvo, acordeGPendente) &&
-      !ajudaAberta() &&
+      !modalAberto() &&
       botaoInverterOrdemVisivel(doc)
     ) {
       ev.preventDefault();
@@ -854,7 +942,7 @@ export function ligarAtalhos(
 
     if (
       deveSortearDuelo(ev, alvo, acordeGPendente) &&
-      !ajudaAberta() &&
+      !modalAberto() &&
       botaoSorteioAtalhoS(doc)
     ) {
       ev.preventDefault();
@@ -865,7 +953,7 @@ export function ligarAtalhos(
 
     if (
       deveAlternarComModelo(ev, alvo, acordeGPendente) &&
-      !ajudaAberta() &&
+      !modalAberto() &&
       controleComModeloVisivel(doc)
     ) {
       ev.preventDefault();
@@ -877,7 +965,7 @@ export function ligarAtalhos(
     if (
       opcoes.aoFavoritar &&
       ehAtalhoFavoritar(ev, alvo, acordeGPendente) &&
-      !ajudaAberta()
+      !modalAberto()
     ) {
       ev.preventDefault();
       limparAcorde();
@@ -887,7 +975,7 @@ export function ligarAtalhos(
 
     if (
       deveFocarFiltroTabela(ev, alvo, acordeGPendente) &&
-      !ajudaAberta() &&
+      !modalAberto() &&
       focarFiltroTabela(doc, opcoes.busca)
     ) {
       ev.preventDefault();
@@ -895,16 +983,21 @@ export function ligarAtalhos(
       return;
     }
 
-    if (deveFocarBusca(ev, alvo) && !ajudaAberta()) {
+    if (deveFocarBusca(ev, alvo) && !modalAberto()) {
       ev.preventDefault();
       input.focus();
       input.select();
       return;
     }
 
-    // Com a ajuda aberta, o Esc do dialog nativo fecha; não propaga para busca/painel.
+    // Com modal aberto, o Esc do dialog nativo fecha; não propaga para busca/painel.
     if (ev.key === "Escape" && ajudaAberta()) {
       fecharAjuda();
+      ev.preventDefault();
+      return;
+    }
+    if (ev.key === "Escape" && buscaGlobalAberta()) {
+      fecharBuscaGlobal();
       ev.preventDefault();
       return;
     }
@@ -922,6 +1015,7 @@ export function ligarAtalhos(
     const aberto = paineis.filter((p) => p.open && !p.hidden);
     const acao = acaoEsc(ev, {
       ajudaAberta: ajudaAberta(),
+      buscaGlobalAberta: buscaGlobalAberta(),
       filtrosMapaAberto: !!opcoes.filtrosMapaAberto?.(),
       buscaAberta: !!lista && !lista.hidden,
       buscaFocada: doc.activeElement === input,
@@ -930,6 +1024,9 @@ export function ligarAtalhos(
     });
     if (acao === "ajuda") {
       fecharAjuda();
+    } else if (acao === "busca-global") {
+      fecharBuscaGlobal();
+      ev.preventDefault();
     } else if (acao === "filtros-mapa") {
       opcoes.fecharFiltrosMapa?.();
       ev.preventDefault();
