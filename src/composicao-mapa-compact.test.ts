@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import {
+  calcularComposicaoMapaCompacta,
+  renderizarComposicaoMapaCompacta,
+  valoresPorTipoDeLinha,
+} from "./composicao-mapa-compact";
+import {
+  calcularComposicaoMapaCompacta as viaMunicipio,
+  renderizarComposicaoMapaCompacta as viaMunicipioHtml,
+} from "./municipio-composicao";
+
+describe("composicao-mapa-compact", () => {
+  it("agrupa em 3 faixas e reexporta via municipio-composicao", () => {
+    const valores = {
+      AUTOMOVEL: 500,
+      MOTOCICLETA: 200,
+      CAMINHAO: 100,
+      OUTROS: 50,
+    };
+    const fatias = calcularComposicaoMapaCompacta(valores, 850);
+    expect(fatias).toHaveLength(3);
+    expect(fatias.find((f) => f.id === "automoveis")!.quantidade).toBe(500);
+    expect(fatias.find((f) => f.id === "motos")!.quantidade).toBe(200);
+    expect(fatias.find((f) => f.id === "pesados")!.quantidade).toBe(150);
+    expect(viaMunicipio(valores, 850)).toEqual(fatias);
+  });
+
+  it("renderiza HTML compacto idêntico ao reexport", () => {
+    const html = renderizarComposicaoMapaCompacta({ AUTOMOVEL: 100 }, 100);
+    expect(html).toContain("composicao-frota--mapa");
+    expect(html).toContain("Automóveis");
+    expect(viaMunicipioHtml({ AUTOMOVEL: 100 }, 100)).toBe(html);
+  });
+
+  it("valoresPorTipoDeLinha monta o mapa de colunas", () => {
+    expect(valoresPorTipoDeLinha(["TOTAL", "AUTOMOVEL"], [10, 7])).toEqual({
+      AUTOMOVEL: 7,
+    });
+  });
+});

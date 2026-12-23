@@ -11,3 +11,6 @@ __pycache__/
 .ruff_cache/
 pipeline/cache/
 pipeline/out/
+
+# Vitest local reporters
+.vitest/

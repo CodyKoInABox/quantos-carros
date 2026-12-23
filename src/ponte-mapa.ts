@@ -8,7 +8,7 @@ import { escreverEstadoMapa, lerEstadoMapa } from "./estado-url-mapa";
 import type { ContextoMapa, EstadoMapa } from "./estado-url-mapa";
 import type { Foco } from "./foco-mapa";
 import { esc } from "./html";
-import { PERIODO_ATUAL } from "./linha-tempo";
+import { PERIODO_ATUAL } from "./periodo-mapa";
 import type { CriterioAtivo, EstadoPesquisa, LocalPesquisa } from "./pesquisa";
 import type { EstadoRankingEstados } from "./ranking-estados";
 import type { EstadoRankingMunicipios } from "./ranking-municipios-estado";

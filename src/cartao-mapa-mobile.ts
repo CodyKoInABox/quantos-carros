@@ -9,7 +9,7 @@ import { botaoFavorito } from "./favoritos";
 import { formatarInteiro, formatarPorMil } from "./format";
 import { esc as escapar } from "./html";
 import { formatarPctDaFrota, formatarValorLegenda } from "./legenda";
-import { renderizarComposicaoMapaCompacta } from "./municipio-composicao";
+import { renderizarComposicaoMapaCompacta } from "./composicao-mapa-compact";
 import { regiaoDaUf } from "./regiao-estado-base";
 import { HASH_PESQUISA, hashMunicipio } from "./rotas";
 import type { Metrica } from "./selecao";

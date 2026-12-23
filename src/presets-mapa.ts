@@ -8,8 +8,8 @@ import {
   MES_CRESCIMENTO_PRESET,
   SLUG_ELETRICO_PRESET,
 } from "./mes-crescimento";
-import { mesmoPeriodo, PERIODO_ATUAL } from "./linha-tempo";
-import type { Periodo } from "./linha-tempo";
+import { mesmoPeriodo, PERIODO_ATUAL } from "./periodo-mapa";
+import type { Periodo } from "./periodo-mapa";
 import type { Selecao } from "./selecao";
 
 export {

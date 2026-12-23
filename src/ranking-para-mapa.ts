@@ -9,8 +9,8 @@ import type { Municipios } from "./dados";
 import { escreverEstadoMapa } from "./estado-url-mapa";
 import type { EstadoMapa } from "./estado-url-mapa";
 import type { Foco } from "./foco-mapa";
-import { PERIODO_ATUAL } from "./linha-tempo";
-import type { Periodo } from "./linha-tempo";
+import { PERIODO_ATUAL } from "./periodo-mapa";
+import type { Periodo } from "./periodo-mapa";
 import {
   MES_CRESCIMENTO_PRESET,
   SLUG_ELETRICO_PRESET,

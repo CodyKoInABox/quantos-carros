@@ -46,14 +46,13 @@ import {
   unidadeLegenda,
 } from "./onboarding-mapa";
 import { criarMapaPreguicoso } from "./mapa-preguicoso";
-import { posicaoDica } from "./hover-mapa";
+import { agruparPorQuadro, posicaoDica } from "./hover-mapa";
 import {
   criarIndice,
   criarIndiceExclusivos,
   criarIndiceLugares,
   criarIndiceVeiculos,
 } from "./busca";
-import { carregarIndice } from "./mm";
 import { criarBusca } from "./busca-ui";
 import {
   acionarAtalhoFavoritar,
@@ -85,8 +84,7 @@ import {
   viewportCartaoMapaMobile,
   type ControleCartaoMapaMobile,
 } from "./cartao-mapa-mobile";
-import { valoresPorTipoDeLinha } from "./composicao-frota";
-import { ligarBotoesImprimir } from "./imprimir";
+import { valoresPorTipoDeLinha } from "./composicao-mapa-compact";
 import {
   canonicalizarBuscaMapa,
   escreverEstadoMapa,
@@ -126,35 +124,27 @@ import {
   porMilHabitantes,
 } from "./selecao";
 import type { Selecao, Tipo } from "./selecao";
-import { carregarCamadaDimensao } from "./dim-mapa";
-import { carregarMetaDim, carregarNacionalDim } from "./dados-dim";
 import type { MetaDim } from "./dados-dim";
 import { DIMENSOES_MAPA } from "./selecao";
 import {
   PERIODO_ATUAL,
   TIPOS_LINHA_TEMPO,
-  crescimento,
-  decodificarTipo,
   lerPeriodo,
   mesmoPeriodo,
   passosAnimacao,
-  valoresNoRecorte,
-} from "./linha-tempo";
-import type { Periodo } from "./linha-tempo";
-import {
-  carregarMetaHistorico,
-  carregarTipoHistorico,
-  mesCurto,
-} from "./historico";
+} from "./periodo-mapa";
+import type { Periodo } from "./periodo-mapa";
+import { mesCurto } from "./mes-formato";
 import {
   caixaDoFoco,
+  codigosDoFoco,
+  criarIndiceCodigosPorUf,
   descreverFoco,
   formatarResumoFoco,
   focoDoSeletor,
   lerFoco,
   mesmoFoco,
   opcoesSeletor,
-  pertenceAoFoco,
   resumoFoco,
   valorSeletor,
   zoomMaximoDoFoco,
@@ -166,6 +156,24 @@ import {
   montarZoomRegiaoUi,
 } from "./mapa-zoom-regiao";
 import { hashRankingDoMapa } from "./ranking-para-mapa";
+
+/** Índice MM sob demanda (não entra no chunk inicial). */
+const carregarIndice = () => import("./mm").then((m) => m.carregarIndice());
+/** Loaders de dimensão sob demanda. */
+const carregarMetaDim = () =>
+  import("./dados-dim").then((m) => m.carregarMetaDim());
+const carregarNacionalDim = () =>
+  import("./dados-dim").then((m) => m.carregarNacionalDim());
+const carregarCamadaDimensao = (
+  dados: import("./dados").Dados,
+  f: import("./selecao").FiltroDimensao,
+) => import("./dim-mapa").then((m) => m.carregarCamadaDimensao(dados, f));
+/** Séries históricas sob demanda (linha do tempo / ?mes / ?comparar). */
+const carregarMetaHistorico = () =>
+  import("./historico").then((m) => m.carregarMetaHistorico());
+const carregarTipoHistorico = (slug: string) =>
+  import("./historico").then((m) => m.carregarTipoHistorico(slug));
+const carregarLinhaTempoDados = () => import("./linha-tempo");
 
 /** Alinhado a `QUERY_FILTROS_MOBILE` (módulo carregado sob demanda). */
 const QUERY_FILTROS_MOBILE = "(max-width: 600px)";
@@ -416,18 +424,24 @@ const TITULO_PCT_DESABILITADA =
 const TITULO_PCT_HISTORICO =
   "% da frota só está disponível no período atual (mês de referência)";
 
+/** Opções de `#tipo` montadas uma vez — `aplicar` só sincroniza value/disabled. */
+let opcoesTipoMontadas = false;
+
 function montarControles(
   tipos: Tipo[],
   selecao: Selecao,
   periodoAtual = true,
 ): void {
   const select = el<HTMLSelectElement>("tipo");
-  select.innerHTML = tipos
-    .map(
-      (t) =>
-        `<option value="${escapar(t.coluna)}">${escapar(t.rotulo)}</option>`,
-    )
-    .join("");
+  if (!opcoesTipoMontadas) {
+    select.innerHTML = tipos
+      .map(
+        (t) =>
+          `<option value="${escapar(t.coluna)}">${escapar(t.rotulo)}</option>`,
+      )
+      .join("");
+    opcoesTipoMontadas = true;
+  }
   select.value = selecao.tipo;
   select.disabled = selecao.veiculo !== null || !!selecao.dimensao;
   const pctOk = metricaPctAplicavel(selecao) && periodoAtual;
@@ -529,15 +543,19 @@ async function iniciar(): Promise<void> {
       areaLargura: number;
       areaAltura: number;
     } | null = null;
+    let posicaoDicaCss: { esquerda: number; topo: number } | null = null;
     // Área do mapa (e a dica) mudam de tamanho sem necessariamente disparar resize
     // da janela (gaveta mobile, rotação, etc.): invalida o cache sem medir no mousemove.
     const invalidarTamanhoDica = () => {
       tamanhoDica = null;
+      posicaoDicaCss = null;
     };
     window.addEventListener("resize", invalidarTamanhoDica);
     if (typeof ResizeObserver !== "undefined") {
       new ResizeObserver(invalidarTamanhoDica).observe(area);
     }
+    const nMunicipios = Object.keys(dados.municipios).length;
+    const codigosPorUf = criarIndiceCodigosPorUf(dados.municipios);
     let cartaoMapa: ControleCartaoMapaMobile | null = null;
     const codigoInfoAtual = () => cartaoMapa?.codigo() ?? null;
 
@@ -559,7 +577,10 @@ async function iniciar(): Promise<void> {
     const carregarSeriesLT = (slug: string) => {
       let p = seriesLT.get(slug);
       if (!p) {
-        p = carregarTipoHistorico(slug).then(decodificarTipo);
+        p = Promise.all([
+          carregarTipoHistorico(slug),
+          carregarLinhaTempoDados(),
+        ]).then(([arq, lt]) => lt.decodificarTipo(arq));
         seriesLT.set(slug, p);
         p.catch(() => seriesLT.delete(slug));
       }
@@ -709,6 +730,7 @@ async function iniciar(): Promise<void> {
         if (toque) return;
         if (codigo === null) {
           dica.hidden = true;
+          posicaoDicaCss = null;
           return;
         }
         // Só troca o conteúdo (e remede a dica) quando o HTML muda; dentro do mesmo
@@ -718,6 +740,7 @@ async function iniciar(): Promise<void> {
           dica.innerHTML = html;
           htmlDica = html;
           tamanhoDica = null;
+          posicaoDicaCss = null;
         }
         dica.hidden = false;
         tamanhoDica ??= {
@@ -734,6 +757,15 @@ async function iniciar(): Promise<void> {
           tamanhoDica.areaLargura,
           tamanhoDica.areaAltura,
         );
+        // Evita writes de style quando o cursor só se move dentro da mesma célula.
+        if (
+          posicaoDicaCss &&
+          posicaoDicaCss.esquerda === esquerda &&
+          posicaoDicaCss.topo === topo
+        ) {
+          return;
+        }
+        posicaoDicaCss = { esquerda, topo };
         dica.style.left = `${esquerda}px`;
         dica.style.top = `${topo}px`;
       },
@@ -892,11 +924,8 @@ async function iniciar(): Promise<void> {
       else if (foco.tipo === "municipio")
         mapa.destacarFoco({ municipio: foco.codigo });
       else {
-        const f = foco;
         mapa.destacarFoco({
-          codigos: Object.keys(dados.municipios).filter((c) =>
-            pertenceAoFoco(c, f, dados.municipios),
-          ),
+          codigos: codigosDoFoco(foco, dados.municipios, codigosPorUf),
         });
       }
       sincronizarFocoUI();
@@ -1063,20 +1092,21 @@ async function iniciar(): Promise<void> {
         try {
           if (mesesLT.length === 0)
             mesesLT = (await carregarMetaHistorico()).meses;
-          const series = await carregarSeriesLT(
-            TIPOS_LINHA_TEMPO[selecao.tipo]!,
-          );
+          const [series, lt] = await Promise.all([
+            carregarSeriesLT(TIPOS_LINHA_TEMPO[selecao.tipo]!),
+            carregarLinhaTempoDados(),
+          ]);
           if (n !== seq) return;
           const ult = mesesLT.length - 1;
           if (periodo.modo === "mes") {
             camadaPintada = {
               ...camadaAtual,
-              base: valoresNoRecorte(series, mesesLT.indexOf(periodo.mes)),
+              base: lt.valoresNoRecorte(series, mesesLT.indexOf(periodo.mes)),
             };
           } else {
             camadaPintada = {
               ...camadaAtual,
-              base: crescimento(series, mesesLT.indexOf(periodo.de), ult),
+              base: lt.crescimento(series, mesesLT.indexOf(periodo.de), ult),
             };
             crescimentoAtivo = true;
           }
@@ -1108,7 +1138,7 @@ async function iniciar(): Promise<void> {
           lista,
           `${camadaAtual.titulo}: crescimento (%)`,
           `${mesCurto(periodo.de)} → ${mesCurto(ultimo)}`,
-          valores.size < Object.keys(dados.municipios).length,
+          valores.size < nMunicipios,
         );
       } else {
         const periodoChave =
@@ -1142,8 +1172,7 @@ async function iniciar(): Promise<void> {
           historico && periodo.modo === "mes"
             ? {
                 nota: formatarMes(periodo.mes),
-                semDados:
-                  pintura.valores.size < Object.keys(dados.municipios).length,
+                semDados: pintura.valores.size < nMunicipios,
               }
             : {},
         );
@@ -1760,6 +1789,10 @@ async function iniciar(): Promise<void> {
       });
     }
 
+    /** Coalesce troca rápida de tipo/métrica num único `aplicar` por quadro. */
+    const aplicarAposControle = agruparPorQuadro(() => {
+      void aplicar(true);
+    });
     el<HTMLSelectElement>("tipo").addEventListener("change", (e) => {
       selecao = {
         ...selecao,
@@ -1776,7 +1809,7 @@ async function iniciar(): Promise<void> {
       };
       montarControles(tipos, selecao, periodoEhAtual());
       sincronizarMaisFiltros();
-      void aplicar(true);
+      aplicarAposControle();
     });
     for (const r of document.querySelectorAll<HTMLInputElement>(
       'input[name="metrica"]',
@@ -1787,7 +1820,7 @@ async function iniciar(): Promise<void> {
           ...selecao,
           metrica: r.value as Selecao["metrica"],
         };
-        void aplicar(true);
+        aplicarAposControle();
       });
     }
     /** Relê seleção, período e recorte da URL e aplica no mapa (voltar/avançar, restauração). */
@@ -1847,6 +1880,7 @@ async function iniciar(): Promise<void> {
       aoCidadeAleatoria: irParaCidadeAleatoria,
       aoAlternarTema: alternarTema,
       aoCopiarLink: acionarCopiarLink,
+      // Já no index via busca-ui/favoritos — import() dinâmico seria ineficaz.
       aoCopiarResumo: acionarCopiarResumo,
       aoBaixarCsv: acionarBaixarCsv,
       aoBaixarCartaoPng: acionarBaixarCartao,
@@ -2123,7 +2157,8 @@ async function iniciar(): Promise<void> {
       }
     };
     ligarCopiarLink();
-    ligarBotoesImprimir();
+    // Imprimir só existe nas páginas lazy — binding sob demanda.
+    void import("./imprimir").then((m) => m.ligarBotoesImprimir());
     ligarBotoesFavorito();
     ligarBadgeFavoritosNav();
     document.addEventListener("click", (ev) => {

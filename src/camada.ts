@@ -1,7 +1,6 @@
 /** O que o mapa está pintando: um tipo de veículo (arquivo por tipo) ou uma marca/modelo. */
 
 import type { Dados } from "./dados";
-import { carregarIndice, carregarMarca } from "./mm";
 import { montarGeografia, somarCidades } from "./mm-geo-base";
 import type { Geografia } from "./mm-geo-base";
 import { hashMarca, hashModelo } from "./rotas";
@@ -61,6 +60,8 @@ export function carregarCamadaVeiculo(
   let p = cache.get(chave);
   if (!p) {
     p = (async () => {
+      // `mm` só entra quando há filtro de marca/modelo (fora do index).
+      const { carregarIndice, carregarMarca } = await import("./mm");
       const indice = await carregarIndice();
       const marca = indice.marcas.find((m) => m.slug === f.marca);
       if (!marca) return null;
