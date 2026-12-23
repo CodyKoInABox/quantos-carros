@@ -1,5 +1,7 @@
 /** Páginas de marca (#/marca/<slug>) e de modelo (#/modelo/<marca>/<slug>). */
 
+import "./marcas-moderno.css";
+
 import type { Dados } from "./dados";
 import {
   eModeloSemInformacao,
@@ -150,7 +152,6 @@ import {
 import {
   filtrarCidadesMmEnriquecido,
   hashPesquisaMm,
-  htmlAtalhoPesquisaMm,
   htmlBadgesHeroMm,
   htmlResumoConcentracaoMm,
   htmlSecaoPerfilLocalMm,
@@ -1684,18 +1685,29 @@ function secaoModelosDaMarca(
   const busca =
     htmlControlesBuscaModelosMarca(linhas.length) +
     htmlContagemModelosMarca(linhas.length, linhas.length, false);
-  return (
-    `<section class="secao" data-mm-modelos-secao><h3>Modelos da marca</h3>` +
-    (filtro ? `<div class="lista-controles">${filtro}</div>` : "") +
-    nota +
-    busca +
+  const atalhosSecundarios =
+    `<details class="mm-bloco-recolhivel mm-modelos-atalhos">` +
+    `<summary>Comparar, duelo e sorteios</summary>` +
+    `<div class="mm-bloco-recolhivel-corpo">` +
     `<p class="municipio-comparar mm-comparar-modelos">` +
     (comparar
       ? `<a class="cmp-link-cidade" data-mm-modelos-comparar href="${esc(comparar)}">${esc(rotuloCompararTopModelos(topModelos.length))}</a>`
       : `<a class="cmp-link-cidade" data-mm-modelos-comparar hidden href="#"></a>`) +
     (dueloTop ? ` <span data-mm-duelo-top-wrap>${dueloTop}</span>` : "") +
     `<span data-mm-modelos-sorteios>${sorteios}</span>` +
-    `</p>` +
+    `</p></div></details>`;
+  const notaOrdenacao = linhas.length
+    ? `<details class="mm-bloco-recolhivel mm-nota-recolhida">` +
+      `<summary>Sobre a ordenação e o CSV</summary>` +
+      `<div class="mm-bloco-recolhivel-corpo">` +
+      `<p class="nota">Clique no título de uma coluna para ordenar (de novo para inverter). A busca e o Baixar CSV da página seguem a ordem ativa; a posição #N é a oficial da marca.</p>` +
+      `</div></details>`
+    : "";
+  return (
+    `<section class="secao" data-mm-modelos-secao><h3>Modelos da marca</h3>` +
+    (filtro ? `<div class="lista-controles">${filtro}</div>` : "") +
+    nota +
+    busca +
     (linhas.length
       ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes" data-mm-modelos-tabela><thead>${cabecalhoModelos(ordem)}</thead><tbody>` +
         linhas
@@ -1706,7 +1718,8 @@ function secaoModelosDaMarca(
         (linhas.length > 15
           ? `<details class="lista-completa" data-lista="modelos"><summary>Ver todos os ${formatarInteiro(linhas.length)} modelos</summary><div class="lista-corpo"></div></details>`
           : "") +
-        `<p class="nota">Clique no título de uma coluna para ordenar (de novo para inverter). A busca e o Baixar CSV da página seguem a ordem ativa; a posição #N é a oficial da marca.</p>`
+        atalhosSecundarios +
+        notaOrdenacao
       : `<p class="nota">Nenhum modelo com nome definido neste recorte.</p>`) +
     `</section>`
   );
@@ -2293,7 +2306,11 @@ function ligarPerfilLocalMm(
   void carregar();
 }
 
-function atalhoPesquisaDaPagina(
+/**
+ * Atalho "Explorar na Pesquisa avançada" para o menu Mais ações
+ * (acima da dobra ficava empurrando o catálogo).
+ */
+function linkPesquisaMaisAcoesMm(
   marcaSlug: string,
   modeloSlug: string | null | undefined,
   comModelo: boolean,
@@ -2310,13 +2327,16 @@ function atalhoPesquisaDaPagina(
     : geo.ufLider
       ? ({ tipo: "uf" as const, uf: geo.ufLider.uf } as const)
       : ({ tipo: "brasil" as const } as const);
-  return htmlAtalhoPesquisaMm(
-    hashPesquisaMm({
-      marcaSlug,
-      modeloSlug: modeloSlug ?? null,
-      comModelo,
-      local,
-    }),
+  const href = hashPesquisaMm({
+    marcaSlug,
+    modeloSlug: modeloSlug ?? null,
+    comModelo,
+    local,
+  });
+  return (
+    `<a class="copiar-link" href="${esc(href)}" data-mm-pesquisa ` +
+    `title="Abrir a Pesquisa avançada com este recorte">` +
+    `Explorar na Pesquisa avançada</a>`
   );
 }
 
@@ -2494,7 +2514,15 @@ function voltar(veiculo?: {
       `<span class="sr-only">${botaoCopiarLink()} ${botaoImprimir()}</span>`
     );
   }
-  return htmlVoltarMmDetalhe();
+  // Migalha: Ranking · Marca — sem empilhar ações ao lado.
+  const ranking = `<a href="${esc(hashRanking(null))}">Marcas e modelos</a>`;
+  if (veiculo.modelo) {
+    const marcaNome = veiculo.nomeMarca ?? veiculo.marca;
+    const marcaLink = `<a href="${esc(hashMarca(veiculo.marca))}">${esc(marcaNome)}</a>`;
+    const sep = `<span class="mm-detalhe-sep" aria-hidden="true">·</span>`;
+    return htmlVoltarMmDetalhe(`${ranking} ${sep} ${marcaLink}`);
+  }
+  return htmlVoltarMmDetalhe(ranking);
 }
 
 /** Ações secundárias compartilhadas (menu Mais ações). */
@@ -2596,11 +2624,19 @@ export async function renderizarMarca(
     const duelarMarca = topoDuelo
       ? linkDuelarMaisAcoesMm(marca.slug, topoDuelo.slug, topoDuelo.nome)
       : "";
+    const pesquisa = linkPesquisaMaisAcoesMm(
+      marca.slug,
+      null,
+      comModelo,
+      c,
+      totalCartao,
+    );
     const acoes = htmlAcoesHeroMmDetalhe({
       principais: [fav, linkVerNoMapaMm(marca.slug, null)],
       secundarias: [
         duelarMarca,
         linkCompararMm("marcas", marca.slug, comModelo),
+        pesquisa,
         ...secundariasMmDetalhe([aleatoria]),
       ],
       ariaLabel: "Ações da marca",
@@ -2624,19 +2660,18 @@ export async function renderizarMarca(
           : undefined,
     });
     container.innerHTML =
-      `<div class="mm-detalhe">` +
+      `<div class="mm-detalhe mm-moderno">` +
       voltar({ marca: marca.slug, modelo: null, nomeMarca: marca.nome }) +
       htmlHeroMmDetalhe({
         tituloHtml: `${esc(marca.nome)}${tag}`,
         subtituloHtml:
-          `Marca · ${ordinal(marca.id + 1)} com mais veículos no Brasil · Dados de ${esc(formatarMes(indice.mes))}` +
+          `Marca · ${ordinal(marca.id + 1)} no Brasil · ${esc(formatarMes(indice.mes))}` +
           ` · Mais comum: <a href="${hashModelo(marca.slug, tm.slug)}">${esc(tm.nome)}</a>`,
         extrasHtml:
           seloExclusivo(exclusivos) +
           htmlHeroBadgesMm(c, totalCartao, comModelo, exclusivos),
         acoesHtml: acoes,
       }) +
-      atalhoPesquisaDaPagina(marca.slug, null, comModelo, c, totalCartao) +
       htmlKpisMmDetalhe(kpis) +
       secaoAbertaMmDetalhe(
         "mm-modelos-aberta",
@@ -2824,9 +2859,17 @@ export async function renderizarModelo(
     );
     const duelar = linkDuelarMaisAcoesMm(marca.slug, modelo.slug, modelo.nome);
     const verMapa = linkVerNoMapaMm(marca.slug, modelo.slug);
+    const pesquisa = linkPesquisaMaisAcoesMm(
+      marca.slug,
+      modelo.slug,
+      false,
+      c,
+      modelo.total,
+    );
     const secundariasExtra = [
       duelar,
       linkCompararMm("modelos", `${marca.slug}/${modelo.slug}`),
+      pesquisa,
       `<button type="button" class="copiar-link" data-mm-modelo-aleatorio title="Abrir outro modelo aleatório do Brasil">Outro modelo</button>`,
     ];
     const acoes = htmlAcoesHeroMmDetalhe({
@@ -2855,7 +2898,7 @@ export async function renderizarModelo(
       `data-foto-runtime="${esc(chaveModelo(indice, modelo.id))}" ` +
       `data-foto-alvo="${esc([marca.nome, modelo.nome, modelo.grupo].map(encodeURIComponent).join("|"))}" hidden></div>`;
     container.innerHTML =
-      `<div class="mm-detalhe">` +
+      `<div class="mm-detalhe mm-moderno">` +
       voltar({
         marca: marca.slug,
         modelo: modelo.slug,
@@ -2865,16 +2908,14 @@ export async function renderizarModelo(
       htmlHeroMmDetalhe({
         tituloHtml: esc(alvo.nome),
         subtituloHtml:
-          `Modelo da <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ` +
-          `${ordinal(modelo.id + 1, false)} modelo mais comum do Brasil · ` +
-          `${ordinal(naMarca, false)} da marca · Dados de ${esc(formatarMes(indice.mes))}`,
+          `Modelo de <a href="${hashMarca(marca.slug)}">${esc(marca.nome)}</a> · ` +
+          `${ordinal(modelo.id + 1, false)} no Brasil · ${ordinal(naMarca, false)} da marca · ${esc(formatarMes(indice.mes))}`,
         mediaHtml,
         extrasHtml:
           seloExclusivo(exclusivos) +
           htmlHeroBadgesMm(c, modelo.total, false, exclusivos),
         acoesHtml: acoes,
       }) +
-      atalhoPesquisaDaPagina(marca.slug, modelo.slug, false, c, modelo.total) +
       htmlKpisMmDetalhe(kpis) +
       secaoAbertaMmDetalhe(
         "mm-regioes-aberta",
