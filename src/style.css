@@ -9820,6 +9820,8 @@ input:disabled {
   font-size: 1.05rem;
   font-weight: 650;
   flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .exc-det-total {
@@ -9834,6 +9836,93 @@ input:disabled {
   gap: 0.3rem;
   margin: 0;
   width: 100%;
+}
+
+.exc-det-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.65rem;
+  margin: 0 0 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exc-det-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.75rem;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.exc-det-nav-btn:hover:not(:disabled) {
+  border-color: var(--cor-acento);
+  color: var(--cor-link);
+}
+
+.exc-det-nav-btn:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.exc-det-nav-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.exc-det-nav-pos {
+  flex: 1 1 auto;
+  text-align: center;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+  min-width: 0;
+}
+
+.exc-det-kpi {
+  margin: 0 0 0.85rem;
+  min-width: 0;
+  max-width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+}
+
+.exc-det-kpi > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.exc-det-kpi dd {
+  font-size: 1.15rem;
+}
+
+.exc-det-kpi-link {
+  color: var(--cor-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  font-weight: 650;
+}
+
+.exc-det-kpi-link:hover {
+  color: var(--cor-link-hover);
+}
+
+.exc-det-kpi-link:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 .exc-badge-grupo {
@@ -10296,6 +10385,14 @@ input:disabled {
   .exc-det-acoes .cartao-imagem {
     flex: 1 1 calc(50% - 0.4rem);
     justify-content: center;
+  }
+
+  .exc-det-nav-btn {
+    flex: 1 1 calc(40% - 0.4rem);
+  }
+
+  .exc-det-kpi {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   }
 
   .exc-det-cidades-busca,
@@ -12208,7 +12305,8 @@ input:disabled {
 
   .resumo,
   .cmp-crescimento,
-  .exc-det-resumo {
+  .exc-det-resumo,
+  .exc-det-kpi {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   }
 
@@ -13440,6 +13538,7 @@ input:disabled {
   .exc-det-cidades-filtros,
   .exc-det-cid-atalhos,
   .exc-det-acoes .cartao-imagem,
+  .exc-det-nav,
   .mm-cidades-controles,
   .mm-cidades-limpar,
   .mm-cidades-acoes,

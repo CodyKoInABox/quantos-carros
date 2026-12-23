@@ -98,6 +98,7 @@ import {
   pegadaDoModelo,
   textoResumoDetalheExclusivo,
   totalMarcaNaCidade,
+  vizinhosDetalheExclusivo,
   type IndiceGeoMarcaExclusivo,
   type PegadaExclusivo,
 } from "./exclusivos-detalhe";
@@ -2322,6 +2323,17 @@ function desenhar(
     }
   };
 
+  /** Anterior/Próximo na aba ativa (carros ou motos); nunca mistura os dois. */
+  const navDetalheAtual = (item: ItemModeloExclusivo) => {
+    const { itens } = topModelosExclusivos(
+      indice,
+      recorteAtual.marcas.length ? recorteAtual.marcas : base.marcas,
+      Infinity,
+      estadoAtual().comModelo,
+    );
+    return vizinhosDetalheExclusivo(itens, item);
+  };
+
   const montarPainelDeChave = async (chave: string) => {
     const parsed = lerChaveDetalheExclusivo(chave);
     if (!parsed) {
@@ -2402,6 +2414,7 @@ function desenhar(
       filtroUf: filtroUfDetalhe,
       sedePerfil,
       nomesUf: dados.meta.ufs,
+      nav: navDetalheAtual(item),
     });
   };
 
@@ -2451,6 +2464,7 @@ function desenhar(
       filtroUf: filtroUfDetalhe,
       sedePerfil,
       nomesUf: dados.meta.ufs,
+      nav: navDetalheAtual(itemDetalheAtual),
     });
     pintarTopModelos(foco === "busca" ? "busca-modelos" : undefined);
     if (foco === "busca") {
