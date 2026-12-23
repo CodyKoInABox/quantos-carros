@@ -196,8 +196,10 @@ describe("markupOfflineBanner", () => {
     expect(html).toContain(`class="${CLASSE_OFFLINE_BANNER}"`);
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('aria-atomic="true"');
     expect(html).toContain("hidden");
     expect(html).toContain(`aria-label="${ROTULO_DISPENSAR}"`);
+    expect(html).toContain(`title="${ROTULO_DISPENSAR}"`);
     expect(html).toContain("×");
   });
 });
@@ -288,6 +290,37 @@ describe("ligarOfflineBanner", () => {
     expect(amb.setTimeoutSpy).not.toHaveBeenCalled();
   });
 
+  it("dispensar é temporário: novo offline reexibe o banner", () => {
+    const amb = ambienteFalso(false);
+    ligarOfflineBanner(amb.doc, amb.janela);
+    amb.fechar().click();
+    expect(amb.banner().hidden).toBe(true);
+
+    amb.disparar("online");
+    amb.disparar("offline");
+    expect(amb.banner().hidden).toBe(false);
+    expect(amb.texto().textContent).toBe(TEXTO_OFFLINE);
+    expect(amb.banner().getAttribute("role")).toBe("status");
+    expect(amb.banner().getAttribute("aria-live")).toBe("polite");
+  });
+
+  it("mantém atributos ARIA ao alternar offline ↔ online", () => {
+    const amb = ambienteFalso(true);
+    ligarOfflineBanner(amb.doc, amb.janela);
+
+    amb.disparar("offline");
+    expect(amb.banner().getAttribute("role")).toBe("status");
+    expect(amb.banner().getAttribute("aria-live")).toBe("polite");
+    expect(amb.banner().getAttribute("aria-atomic")).toBe("true");
+    expect(amb.fechar().getAttribute("aria-label")).toBe(ROTULO_DISPENSAR);
+
+    amb.disparar("online");
+    expect(amb.banner().hidden).toBe(false);
+    expect(amb.banner().getAttribute("role")).toBe("status");
+    expect(amb.banner().getAttribute("aria-live")).toBe("polite");
+    expect(amb.texto().textContent).toBe(TEXTO_ONLINE);
+  });
+
   it("teardown remove listeners, cancela timer e oculta", () => {
     const amb = ambienteFalso(true);
     const dispose = ligarOfflineBanner(amb.doc, amb.janela);
@@ -334,9 +367,10 @@ describe("offline-banner no stylesheet", () => {
     expect(css).toContain("var(--cor-painel");
   });
 
-  it("offline-banner importa pwa-ui.css e liga o aviso PWA", () => {
+  it("offline-banner importa pwa-ui.css, offline-moderno.css e liga o aviso PWA", () => {
     const fonte = readFileSync(join(raiz, "src/offline-banner.ts"), "utf8");
     expect(fonte).toContain('import "./pwa-ui.css"');
+    expect(fonte).toContain('import "./offline-moderno.css"');
     expect(fonte).toContain('from "./pwa"');
     expect(fonte).toContain("ligarPwaAtualizacao");
   });
