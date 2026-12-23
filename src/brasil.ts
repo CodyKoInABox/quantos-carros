@@ -364,6 +364,58 @@ export function ordenarRegioesBrasil(
   });
 }
 
+/**
+ * Largura percentual (0–100) da barra do card de região em relação à líder.
+ * Valor inválido / ≤ 0 ou líder ≤ 0 → 0%; empate com a líder → 100%.
+ */
+export function larguraBarraRegiaoBrasil(
+  total: number,
+  maxLider: number,
+): number {
+  if (
+    !Number.isFinite(total) ||
+    total <= 0 ||
+    !Number.isFinite(maxLider) ||
+    maxLider <= 0
+  ) {
+    return 0;
+  }
+  return Math.min(100, Math.max(0, (total / maxLider) * 100));
+}
+
+/** Dados prontos para os cards clicáveis das 5 Grandes Regiões em #/brasil. */
+export interface CardRegiaoBrasil {
+  slug: string;
+  nome: string;
+  total: number;
+  /** Participação na frota do Brasil, em %; null se total nacional 0. */
+  pct: number | null;
+  porMil: number | null;
+  /** 0–100 relativo à região com maior frota. */
+  barraPct: number;
+}
+
+/**
+ * Ordena as regiões por frota total decrescente e calcula a barra
+ * proporcional à líder. Não muta a lista original.
+ */
+export function cardsRegioesBrasil(
+  linhas: readonly LinhaRegiao[],
+): CardRegiaoBrasil[] {
+  const ordenadas = [...linhas].sort(
+    (a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
+  const max = Math.max(0, ...ordenadas.map((r) => r.total));
+  return ordenadas.map((r) => ({
+    slug: r.slug,
+    nome: r.nome,
+    total: r.total,
+    pct: r.pct,
+    porMil: r.porMil,
+    barraPct: larguraBarraRegiaoBrasil(r.total, max),
+  }));
+}
+
 /** Colunas clicáveis da tabela de tipos de veículo em #/brasil. */
 export type ColunaOrdemTiposBr = "nome" | "qtd" | "pct";
 

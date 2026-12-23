@@ -14,6 +14,7 @@ import { esc } from "./html";
 import { gruposCombustivel, hashComparar, topItens } from "./comparar";
 import {
   HASH_DESTAQUES,
+  HASH_PESQUISA,
   hashEstado,
   hashMarca,
   hashModelo,
@@ -63,6 +64,7 @@ import {
   botaoRegiaoAleatoriaBrasil,
   botaoSortearDueloEstadosBrasil,
   botaoSortearDueloRegioesBrasil,
+  cardsRegioesBrasil,
   crescimentoDesdeInicio,
   crescimentoUltimos12,
   crescimentosDoHistorico,
@@ -103,6 +105,7 @@ import {
   textoContagemEstadosBrasil,
 } from "./brasil";
 import type {
+  CardRegiaoBrasil,
   ColunaOrdemMmBr,
   ColunaOrdemRegioesBr,
   ColunaOrdemTiposBr,
@@ -205,6 +208,58 @@ function linkRegiao(slug: string, nome: string): string {
 
 // ---------- hero / visão geral ----------
 
+/** Atalhos claros do panorama nacional (pesquisa, ranking, comparar). */
+export function htmlAtalhosPanoramaBrasil(): string {
+  return (
+    `<nav class="br-atalhos" aria-label="Atalhos do panorama nacional">` +
+    `<a class="mun-acao mun-acao-destaque" href="${HASH_PESQUISA}">Pesquisar no Brasil</a>` +
+    `<a class="mun-acao" href="#/ranking/estados">Ranking de estados</a>` +
+    `<a class="mun-acao" href="${esc(hashComparar([]))}">Comparar regiões</a>` +
+    `</nav>`
+  );
+}
+
+/** Grade de cards clicáveis das 5 Grandes Regiões (frota desc.). */
+export function htmlCardsRegioesBrasil(
+  cards: readonly CardRegiaoBrasil[],
+): string {
+  if (!cards.length) return "";
+  const itens = cards
+    .map((c) => {
+      const barra = Number.isFinite(c.barraPct)
+        ? Math.min(100, Math.max(0, c.barraPct)).toFixed(1)
+        : "0.0";
+      const frota = `${formatarInteiro(c.total)} veículos`;
+      const part = pctTxt(c.pct);
+      const motorizacao =
+        c.porMil === null
+          ? "– por 1.000 hab."
+          : `${formatarPorMil(c.porMil)} por 1.000 hab.`;
+      return (
+        `<li>` +
+        `<a class="br-card-regiao" href="${esc(hashRegiao(c.slug))}">` +
+        `<span class="br-card-regiao-nome">${esc(c.nome)}</span>` +
+        `<span class="br-card-regiao-frota">${esc(frota)}</span>` +
+        `<span class="br-card-regiao-meta">` +
+        `<span class="br-card-regiao-pct">${part} do Brasil</span>` +
+        `<span class="br-card-regiao-sep" aria-hidden="true"> · </span>` +
+        `<span class="br-card-regiao-taxa">${esc(motorizacao)}</span>` +
+        `</span>` +
+        `<span class="br-card-regiao-barra" aria-hidden="true">` +
+        `<span class="barra" style="width:${barra}%"></span>` +
+        `</span>` +
+        `</a>` +
+        `</li>`
+      );
+    })
+    .join("");
+  return (
+    `<ul class="br-cards-regioes" aria-label="Grandes Regiões por frota">` +
+    itens +
+    `</ul>`
+  );
+}
+
 function secaoHeroBrasil(dados: Dados, acoesSecundarias: string): string {
   const br = agregarLugar(dados, null);
   const tipos = ordenarTipos(dados.meta.tipos);
@@ -213,6 +268,7 @@ function secaoHeroBrasil(dados: Dados, acoesSecundarias: string): string {
     `<h1 class="municipio-titulo">Brasil</h1>` +
     htmlCabecalhoBrasil(dados.frota.mes, br.municipios) +
     htmlKpisBrasil(br, dados.frota.colunas, tipos) +
+    htmlAtalhosPanoramaBrasil() +
     htmlAcoesRapidasBrasil() +
     acoesSecundarias +
     htmlNavSecoesTerritorio("brasil") +
@@ -515,10 +571,9 @@ function botaoCsvTabela(attr: string): string {
 
 function secaoLugares(dados: Dados): string {
   const ordemReg = ORDEM_REGIOES_BR_PADRAO;
-  const regioesIniciais = ordenarRegioesBrasil(
-    linhasRegioes(dados, null),
-    ordemReg,
-  );
+  const regioesBase = linhasRegioes(dados, null);
+  const regioesIniciais = ordenarRegioesBrasil(regioesBase, ordemReg);
+  const cards = cardsRegioesBrasil(regioesBase);
   const cmpRegioes = linkCompararTopRegioesBrasil(regioesIniciais);
   const botaoRegAleatoria = botaoRegiaoAleatoriaBrasil(regioesIniciais);
   const botaoRegDuelo = botaoSortearDueloRegioesBrasil(regioesIniciais);
@@ -528,14 +583,8 @@ function secaoLugares(dados: Dados): string {
   const botaoDuelo = botaoSortearDueloEstadosBrasil(estadosIniciais);
   return (
     `<section id="br-lugares" class="secao br-lugares mun-secao-alvo"><h2 class="mun-secao-titulo">Regiões e estados</h2>` +
-    `<div class="lug-pilulas br-pilulas-regioes" role="navigation" aria-label="Participação das regiões na frota">` +
-    linhasRegioes(dados, null)
-      .map(
-        (r) =>
-          `<a class="lug-pilula" href="${esc(hashRegiao(r.slug))}">${esc(r.nome)} <span class="br-pilula-pct">${pctTxt(r.pct)}</span></a>`,
-      )
-      .join("") +
-    `</div>` +
+    `<p class="nota br-cards-regioes-intro">As 5 Grandes Regiões, ordenadas pela frota total. Clique para abrir a página da região.</p>` +
+    htmlCardsRegioesBrasil(cards) +
     `<div class="rm-acoes lug-comparar br-comparar-regioes">` +
     (cmpRegioes
       ? `<a class="cmp-link-cidade" data-br-comparar-regioes href="${esc(cmpRegioes.href)}">Comparar top 3 regiões</a>`
