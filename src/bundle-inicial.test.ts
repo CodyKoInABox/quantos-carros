@@ -189,10 +189,28 @@ describe("chunk inicial sem a ajuda dos atalhos, regiao-estado.ts e os resumos d
     expect(importsDeValor("./atalhos-ajuda.ts")).toEqual([]);
   });
 
+  it("atalhos.ts só carrega busca-global.ts por import() dinâmico", () => {
+    const fonte = ler("./atalhos.ts");
+    expect(importsDeValor("./atalhos.ts")).not.toContain("./busca-global");
+    expect(importsDeValor("./atalhos.ts")).not.toContain(
+      "./busca-global-motor",
+    );
+    expect(fonte).toContain('import("./busca-global")');
+    expect(fonte).not.toContain("markupBuscaGlobal");
+    expect(importsDeValor("./busca-global.ts")).toContain(
+      "./busca-global-motor",
+    );
+    expect(importsDeValor("./main.ts")).not.toContain("./busca-global");
+    expect(importsDeValor("./main.ts")).not.toContain("./busca-global-motor");
+  });
+
   it("atalhos-ajuda.ts monta a mesma janela de ajuda", () => {
     const html = ajuda.markupAjudaAtalhos();
     expect(html).toContain('aria-labelledby="atalhos-ajuda-titulo"');
     expect(html).toContain("<kbd>?</kbd>");
+    expect(html).toContain("<kbd>Ctrl</kbd>");
+    expect(html).toContain("<kbd>K</kbd>");
+    expect(html).toContain("Abrir a busca global");
     expect(html).toContain("Ir para Sobre");
   });
 
