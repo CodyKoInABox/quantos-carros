@@ -378,11 +378,27 @@ describe("ligarVoltarTopo", () => {
 });
 
 describe("voltar-topo / progresso no stylesheet", () => {
+  it("importa o CSS UX dedicado (sem style.css / main.ts)", () => {
+    const modulo = readFileSync(join(raiz, "src/voltar-topo.ts"), "utf8");
+    const style = readFileSync(join(raiz, "src/style.css"), "utf8");
+    const main = readFileSync(join(raiz, "src/main.ts"), "utf8");
+    expect(modulo).toContain('import "./nav-mobile-ux-moderno.css"');
+    expect(style).not.toContain("nav-mobile-ux-moderno");
+    expect(main).not.toContain("nav-mobile-ux-moderno");
+  });
+
   it("oculta .voltar-topo e .progresso-leitura em @media print", () => {
     const css = readFileSync(join(raiz, "src/style.css"), "utf8");
     const blocoPrint = css.split("@media print")[1] ?? "";
     expect(blocoPrint).toContain(".voltar-topo");
     expect(blocoPrint).toContain(".progresso-leitura");
+    const ux = readFileSync(
+      join(raiz, "src/nav-mobile-ux-moderno.css"),
+      "utf8",
+    );
+    expect(ux).toMatch(
+      /@media print[\s\S]*\.voltar-topo[\s\S]*display:\s*none\s*!important/,
+    );
   });
 
   it("usa variáveis de tema, safe-area, alvo 44px e z-index abaixo de modais", () => {
@@ -401,5 +417,17 @@ describe("voltar-topo / progresso no stylesheet", () => {
     expect(css).toMatch(/\.progresso-leitura\s*\{[^}]*position:\s*fixed/s);
     expect(css).toMatch(/\.progresso-leitura\s*\{[^}]*z-index:\s*35/s);
     expect(css).toContain("progresso-leitura-barra");
+
+    const ux = readFileSync(
+      join(raiz, "src/nav-mobile-ux-moderno.css"),
+      "utf8",
+    );
+    expect(ux).toMatch(/\.voltar-topo[\s\S]*min-height:\s*44px/);
+    expect(ux).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.voltar-topo[\s\S]*altura-nav-mobile/,
+    );
+    expect(ux).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.voltar-topo/,
+    );
   });
 });

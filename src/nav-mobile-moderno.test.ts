@@ -48,9 +48,12 @@ describe("nav-mobile-moderno.css", () => {
     expect(modulo()).toMatch(
       /void\s+import\(\s*["']\.\/nav-mobile-moderno\.css["']\s*\)/,
     );
+    expect(modulo()).toContain('import "./nav-mobile-ux-moderno.css"');
     expect(modulo()).toContain('import "./nav-mobile-ui.css"');
     expect(style()).not.toContain("nav-mobile-moderno.css");
     expect(main()).not.toContain("nav-mobile-moderno.css");
+    expect(style()).not.toContain("nav-mobile-ux-moderno");
+    expect(main()).not.toContain("nav-mobile-ux-moderno");
   });
 
   it("define indicador ativo, safe-area, print e reduced-motion", () => {
