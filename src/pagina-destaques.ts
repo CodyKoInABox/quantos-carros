@@ -1,5 +1,6 @@
 /** Página "Destaques e recordes do Brasil" (#/destaques), carregada sob demanda. */
 
+import "./destaques-favoritos-ui.css";
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
@@ -39,6 +40,7 @@ import {
 } from "./destaques-acoes";
 import {
   htmlBarraDescobertaDestaques,
+  htmlBotoesSorteioSecundarioDestaques,
   listarModelosExclusivosParaSorteio,
   sortearCidadeDestaques,
   sortearExclusivoDestaques,
@@ -246,7 +248,8 @@ function popTxt(p: number): string {
 function acoesCartao(links: string[]): string {
   const limpos = links.filter((l) => l.length > 0);
   if (!limpos.length) return "";
-  return `<p class="dst-acoes">${limpos.join(" · ")}</p>`;
+  // Separador tipográfico leve; CSS do df-ui trata o espaçamento.
+  return `<nav class="dst-acoes" aria-label="Ações do destaque">${limpos.join('<span class="df-acoes-sep" aria-hidden="true"> · </span>')}</nav>`;
 }
 
 function cartaoSimples(opcoes: {
@@ -502,9 +505,15 @@ function controles(
     .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
   const rotuloTodos = regiaoUi ? "Todos da região" : "Todo o Brasil";
   const sel = (v: boolean) => (v ? " selected" : "");
-  return (
-    faixaPresets(filtro, tema, q) +
-    '<div class="lista-controles dst-controles" role="search" aria-label="Recorte geográfico e busca">' +
+  const buscaVisivel =
+    '<div class="lista-controles dst-controles df-busca-principal" role="search" aria-label="Buscar destaques">' +
+    '<label class="sr-only" for="dst-busca">Filtrar destaques, cidades ou temas</label>' +
+    '<input type="search" id="dst-busca" placeholder="Filtrar destaques…" aria-label="Filtrar destaques, cidades ou temas" autocomplete="off" value="' +
+    esc(q) +
+    '" />' +
+    "</div>";
+  const selectsFinos =
+    '<div class="lista-controles dst-controles" role="group" aria-label="Recorte geográfico fino">' +
     '<label>Região <select id="dst-regiao">' +
     FILTROS_REGIAO_MUNICIPIOS.map((f) => {
       const marcada = f.slug === null ? !regiaoUi : f.slug === regiaoUi;
@@ -537,12 +546,182 @@ function controles(
       )
       .join("") +
     "</select></label>" +
-    '<label class="sr-only" for="dst-busca">Filtrar destaques, cidades ou temas</label>' +
-    '<input type="search" id="dst-busca" placeholder="Filtrar destaques, cidades ou temas…" aria-label="Filtrar destaques, cidades ou temas" autocomplete="off" value="' +
-    esc(q) +
-    '" />' +
-    "</div>"
+    "</div>";
+  return (
+    faixaPresets(filtro, tema, q) +
+    buscaVisivel +
+    `<details class="df-filtros-finos">` +
+    `<summary>Recorte fino (região e estado)</summary>` +
+    selectsFinos +
+    `</details>`
   );
+}
+
+/** Id estável do popover "Mais ações" em `#/destaques`. */
+const ID_MAIS_ACOES_DESTAQUES = "dst-mais-acoes-menu";
+
+function itemMaisAcoesDestaques(html: string): string {
+  const t = html.trim();
+  return t ? `<div class="df-mais-acoes-item">${t}</div>` : "";
+}
+
+function comClasseMaisAcoesDestaques(html: string): string {
+  return html
+    .replace(/class="copiar-link"/g, 'class="copiar-link df-mais-acoes-ctrl"')
+    .replace(/class="copiar-link /g, 'class="copiar-link df-mais-acoes-ctrl ')
+    .replace(/class="rm-csv"/g, 'class="rm-csv df-mais-acoes-ctrl"')
+    .replace(/class="rm-csv /g, 'class="rm-csv df-mais-acoes-ctrl ')
+    .replace(
+      /class="cartao-imagem"/g,
+      'class="cartao-imagem df-mais-acoes-ctrl"',
+    )
+    .replace(
+      /class="cartao-imagem /g,
+      'class="cartao-imagem df-mais-acoes-ctrl ',
+    );
+}
+
+/** Overflow do hero: sorteios secundários + exportar / imprimir / mapa. */
+function htmlMaisAcoesDestaques(
+  filtro: FiltroDestaques,
+  sorteios: {
+    temCidade: boolean;
+    temCarro: boolean;
+    temMoto: boolean;
+  },
+): string {
+  const itens = [
+    ...htmlBotoesSorteioSecundarioDestaques(sorteios),
+    linkMapaRecorte(filtro),
+    comClasseMaisAcoesDestaques(botaoCopiarLink()),
+    comClasseMaisAcoesDestaques(botaoCopiarResumo()),
+    comClasseMaisAcoesDestaques(botaoBaixarCsv()),
+    comClasseMaisAcoesDestaques(botaoBaixarCartao()),
+    comClasseMaisAcoesDestaques(botaoImprimir()),
+  ].map(itemMaisAcoesDestaques);
+  return (
+    `<div class="df-mais-acoes">` +
+    `<button type="button" class="mun-acao df-mais-acoes-btn" ` +
+    `popovertarget="${ID_MAIS_ACOES_DESTAQUES}" aria-expanded="false" ` +
+    `aria-haspopup="true" aria-controls="${ID_MAIS_ACOES_DESTAQUES}" ` +
+    `data-df-mais-acoes-btn>Mais ações</button>` +
+    `<div id="${ID_MAIS_ACOES_DESTAQUES}" popover="auto" class="df-mais-acoes-menu" ` +
+    `data-df-mais-acoes role="group" aria-label="Mais ações">` +
+    itens.join("") +
+    `</div></div>`
+  );
+}
+
+/** Popover Mais ações: aria + fallback sem Popover API. */
+function ligarMaisAcoesDestaques(container: HTMLElement): void {
+  const btn = container.querySelector<HTMLButtonElement>(
+    "[data-df-mais-acoes-btn]",
+  );
+  const menu = container.querySelector<HTMLElement>("[data-df-mais-acoes]");
+  if (!btn || !menu) return;
+  if (btn.dataset.dfMaisLigado === "1") return;
+  btn.dataset.dfMaisLigado = "1";
+
+  const sincronizarAria = (aberto: boolean) => {
+    btn.setAttribute("aria-expanded", aberto ? "true" : "false");
+  };
+
+  const posicionarPertoDoBotao = () => {
+    if (
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("anchor-name", "--qc-df-mais")
+    ) {
+      return;
+    }
+    const r = btn.getBoundingClientRect();
+    const mw = menu.offsetWidth || 220;
+    const mh = menu.offsetHeight || 160;
+    const top = Math.min(r.bottom + 6, window.innerHeight - mh - 8);
+    const left = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8);
+    menu.style.position = "fixed";
+    menu.style.margin = "0";
+    menu.style.inset = "auto";
+    menu.style.top = `${Math.max(8, top)}px`;
+    menu.style.left = `${left}px`;
+  };
+
+  const temPopover =
+    typeof (menu as HTMLElement & { showPopover?: () => void }).showPopover ===
+    "function";
+
+  if (temPopover) {
+    menu.addEventListener("toggle", (ev) => {
+      const aberto =
+        "newState" in ev
+          ? (ev as ToggleEvent).newState === "open"
+          : menu.matches(":popover-open");
+      sincronizarAria(aberto);
+      if (aberto) posicionarPertoDoBotao();
+    });
+    return;
+  }
+
+  menu.hidden = true;
+  btn.removeAttribute("popovertarget");
+  const fechar = () => {
+    menu.hidden = true;
+    sincronizarAria(false);
+  };
+  const abrir = () => {
+    menu.hidden = false;
+    sincronizarAria(true);
+    posicionarPertoDoBotao();
+  };
+  btn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (menu.hidden) abrir();
+    else fechar();
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (menu.hidden) return;
+    const t = ev.target as Node | null;
+    if (t && (menu.contains(t) || btn.contains(t))) return;
+    fechar();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape" || menu.hidden) return;
+    fechar();
+    btn.focus();
+  });
+}
+
+/** Na impressão, abre os painéis `<details>` para o conteúdo útil sair no papel. */
+function ligarPaineisImpressaoDestaques(container: HTMLElement): void {
+  const abrir = () => {
+    for (const el of container.querySelectorAll<HTMLDetailsElement>(
+      "details.df-painel",
+    )) {
+      el.open = true;
+    }
+  };
+  const mql = window.matchMedia("print");
+  const onChange = () => {
+    if (mql.matches) abrir();
+  };
+  if (typeof mql.addEventListener === "function") {
+    mql.addEventListener("change", onChange);
+  } else {
+    mql.addListener(onChange);
+  }
+  window.addEventListener("beforeprint", abrir);
+}
+
+/** Título curto na UI; o `document.title` continua com o título completo. */
+function tituloCurtoDestaques(
+  filtro: FiltroDestaques,
+  tituloCheio: string,
+): string {
+  if (!temRecorteDestaques(filtro)) return "Destaques";
+  const traco = tituloCheio.indexOf("—");
+  if (traco >= 0) return `Destaques — ${tituloCheio.slice(traco + 1).trim()}`;
+  return "Destaques";
 }
 
 /** Contagem ao vivo + estado vazio da busca instantânea. */
@@ -1110,13 +1289,27 @@ function cartaoCategoria(
   });
 }
 
-function secao(titulo: string, grade: string, intro = ""): string {
+/**
+ * Seção com divulgação progressiva (`<details>`).
+ * Municípios ficam abertos; blocos longos começam recolhidos.
+ */
+function secao(
+  titulo: string,
+  grade: string,
+  intro = "",
+  aberto = true,
+  resumo = "",
+): string {
   return (
-    `<section class="secao dst-secao">` +
-    `<h3>${esc(titulo)}</h3>` +
+    `<details class="df-painel secao dst-secao"${aberto ? " open" : ""}>` +
+    `<summary class="df-painel-sumario">` +
+    `<span class="df-painel-titulo">${esc(titulo)}</span>` +
+    (resumo ? `<span class="df-painel-resumo">${esc(resumo)}</span>` : "") +
+    `</summary>` +
+    `<div class="df-painel-corpo">` +
     (intro ? `<p class="dst-intro">${intro}</p>` : "") +
     `<div class="dst-grade">${grade}</div>` +
-    `</section>`
+    `</div></details>`
   );
 }
 
@@ -3728,15 +3921,21 @@ export function renderizarDestaques(
     : "Uma porta de entrada editorial para a frota brasileira: cada cartão mostra números reais e leva direto à cidade, ao ranking, ao comparador ou ao mapa.";
 
   // Sempre monta as 3 seções; o filtro por tema/busca esconde cartões no DOM.
+  // Municípios abertos; demais recolhidos (divulgação progressiva).
   const secoes: string[] = [
     secao(
       "Municípios",
       `<div data-dst-municipios>${htmlMunicipios(inicial, filtro, tema)}</div>`,
       notaPiso() + " Nos extremos de frota, entram todos os municípios.",
+      true,
+      "Recordes locais",
     ),
     secao(
       "Evolução e eletrificação",
       `<div data-dst-evolucao>${htmlEvolucao(inicial, null, filtro, false, false, false, false, false, false, tema)}</div>`,
+      "",
+      false,
+      "Crescimento, combustíveis e mais",
     ),
     secao(
       "Marcas e modelos",
@@ -3744,6 +3943,8 @@ export function renderizarDestaques(
       temRecorteDestaques(filtro)
         ? "Totais nacionais do RENAVAM (grupo veículo) — no Brasil inteiro, independente do recorte."
         : "Totais nacionais do RENAVAM (grupo veículo, sem reboques e máquinas).",
+      false,
+      "Rankings nacionais",
     ),
   ];
 
@@ -3757,24 +3958,36 @@ export function renderizarDestaques(
     modelosCarro,
     modelosMoto,
   );
+  const tituloCurto = tituloCurtoDestaques(filtro, titulo);
 
+  container.classList?.add("df-ui");
   container.innerHTML =
     navegacao() +
-    `<header class="municipio-cabecalho">` +
-    `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
-    `<p class="municipio-sub"><span class="sub-info">Recordes calculados a partir da frota registrada</span><span class="sep-acao"> · </span>` +
-    `${linkMapaRecorte(filtro)} · ${botaoCopiarLink()} · ${botaoCopiarResumo()} · ${botaoBaixarCsv()} · ${botaoBaixarCartao()} · ${botaoImprimir()} · ` +
-    `<span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))}</span></p></header>` +
+    `<header class="municipio-cabecalho df-cabecalho mun-hero">` +
+    `<h2 class="municipio-titulo">${esc(tituloCurto)}</h2>` +
+    `<p class="municipio-sub mun-hero-meta">` +
+    `<span class="sub-info">Recordes da frota registrada</span>` +
+    `<span class="sep-acao"> · </span>` +
+    `<span class="sub-data">Dados de ${esc(formatarMes(dados.frota.mes))}</span></p>` +
     htmlBarraDescobertaDestaques({
       temSurpresa: temDestinosMeSurpreenda(destinosIniciais.length),
       temCidade: temMunicipiosParaSortear(qtdMunRecorte),
       temCarro: false,
       temMoto: false,
+      extraAcoes: htmlMaisAcoesDestaques(filtro, {
+        temCidade: temMunicipiosParaSortear(qtdMunRecorte),
+        temCarro: false,
+        temMoto: false,
+      }),
     }) +
+    `</header>` +
     faixaTemas(filtro, tema, consultaBusca) +
     controles(dados, filtro, tema, consultaBusca) +
     faixaResumoRecorte(dados, filtro) +
+    `<details class="df-filtros-finos df-intro-pagina">` +
+    `<summary>Sobre estes destaques</summary>` +
     `<p class="dst-intro-pagina">${esc(introRecorte)}</p>` +
+    `</details>` +
     faixaBuscaStatus(filtro, tema, consultaBusca) +
     secoes.join("") +
     `<p class="nota dst-rodape-nota">Fonte: SENATRAN (frota por município e tipo, combustível, cor, marcas/modelos) e IBGE (população). ` +
@@ -3782,6 +3995,8 @@ export function renderizarDestaques(
     `<a href="${HASH_EXCLUSIVOS}">Exclusivos</a>.</p>`;
 
   document.title = tituloPagina(titulo);
+  ligarMaisAcoesDestaques(container);
+  ligarPaineisImpressaoDestaques(container);
   let temaAtivo = tema;
   ligarControles(
     container,

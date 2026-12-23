@@ -372,6 +372,6 @@ export function htmlBotaoMeSurpreenda(habilitado = true): string {
     ` title="${esc(titulo)}"` +
     ` aria-label="${esc(titulo)}"` +
     (habilitado ? "" : " disabled") +
-    `>Me surpreenda</button>`
+    `>Me Surpreenda</button>`
   );
 }

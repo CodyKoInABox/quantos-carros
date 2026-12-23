@@ -198,7 +198,7 @@ describe("Me surpreenda", () => {
   it("botão HTML acessível com data-attr e estado desabilitado", () => {
     const on = htmlBotaoMeSurpreenda(true);
     expect(on).toContain(ATTR_ME_SURPREENDA);
-    expect(on).toContain("Me surpreenda");
+    expect(on).toContain("Me Surpreenda");
     expect(on).toContain("aria-label=");
     expect(on).not.toMatch(/\sdisabled/);
 
@@ -215,7 +215,7 @@ describe("Me surpreenda", () => {
       temCarro: false,
       temMoto: false,
     });
-    expect(html).toContain("Me surpreenda");
+    expect(html).toContain("Me Surpreenda");
     expect(html).toContain("data-dst-me-surpreenda");
     expect(html.indexOf("data-dst-me-surpreenda")).toBeLessThan(
       html.indexOf("data-dst-cidade-aleatoria"),
@@ -239,6 +239,10 @@ describe("página e CSS: integração das ações", () => {
 
   it("CSS: alvos ≥ 44px, contraste e ocultação em @media print", () => {
     const css = readFileSync(resolve(__dirname, "style.css"), "utf8");
+    const ui = readFileSync(
+      resolve(__dirname, "destaques-favoritos-ui.css"),
+      "utf8",
+    );
     expect(css).toMatch(/\.dst-acao-rapida[\s\S]*min-height:\s*44px/);
     expect(css).toMatch(/\.dst-descoberta-btn[\s\S]*min-height:\s*44px/);
     expect(css).toMatch(/\.dst-me-surpreenda/);
@@ -247,5 +251,8 @@ describe("página e CSS: integração das ações", () => {
     expect(blocoPrint).toMatch(/\.dst-descoberta/);
     expect(blocoPrint).toMatch(/\.dst-me-surpreenda|data-dst-me-surpreenda/);
     expect(blocoPrint).toMatch(/\.dst-acao-rapida/);
+    expect(ui).toContain(".df-painel");
+    expect(ui).toContain(".df-descoberta");
+    expect(ui).toMatch(/@media print[\s\S]*\.df-mais-acoes/);
   });
 });

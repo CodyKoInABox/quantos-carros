@@ -147,13 +147,57 @@ export interface OpcoesBarraDescobertaDestaques {
   temCarro: boolean;
   /** Há ≥ 1 modelo de moto exclusiva elegível. */
   temMoto: boolean;
+  /** HTML extra na faixa de ações (ex.: menu "Mais ações"). */
+  extraAcoes?: string;
 }
 
 /**
- * Barra de descoberta rápida no topo de `#/destaques`.
- * Inclui "Me surpreenda" (curiosidade unificada) + atalhos específicos.
+ * Barra de descoberta enxuta no topo de `#/destaques`.
+ * "Me Surpreenda" é a ação principal; cidade/carro/moto entram via
+ * `extraAcoes` (menu "Mais ações") para divulgação progressiva.
  * Botões ≥ 44px via CSS; exclusivos começam desabilitados até o índice.
  */
+export function htmlBotoesSorteioSecundarioDestaques(
+  opcoes: Pick<
+    OpcoesBarraDescobertaDestaques,
+    "temCidade" | "temCarro" | "temMoto"
+  >,
+): string[] {
+  const btn = (
+    attr: string,
+    rotulo: string,
+    titulo: string,
+    habilitado: boolean,
+  ): string =>
+    `<button type="button" class="dst-descoberta-btn df-mais-acoes-ctrl"` +
+    ` ${attr}` +
+    ` title="${esc(titulo)}"` +
+    ` aria-label="${esc(titulo)}"` +
+    (habilitado ? "" : " disabled") +
+    `>${esc(rotulo)}</button>`;
+
+  return [
+    btn(
+      "data-dst-cidade-aleatoria",
+      "Cidade aleatória",
+      "Abrir um município aleatório deste recorte",
+      opcoes.temCidade,
+    ),
+    btn(
+      "data-dst-carro-exclusivo-aleatorio",
+      "Carro exclusivo aleatório",
+      "Abrir um carro exclusivo aleatório (sem misturar motos)",
+      opcoes.temCarro,
+    ),
+    btn(
+      "data-dst-moto-exclusiva-aleatoria",
+      "Moto exclusiva aleatória",
+      "Abrir uma moto exclusiva aleatória (sem misturar carros)",
+      opcoes.temMoto,
+    ),
+  ];
+}
+
 export function htmlBarraDescobertaDestaques(
   opcoes: OpcoesBarraDescobertaDestaques = {
     temSurpresa: true,
@@ -162,54 +206,33 @@ export function htmlBarraDescobertaDestaques(
     temMoto: false,
   },
 ): string {
-  const btn = (
-    attr: string,
-    rotulo: string,
-    titulo: string,
-    habilitado: boolean,
-    classeExtra = "",
-  ): string =>
-    `<button type="button" class="dst-descoberta-btn${classeExtra ? ` ${classeExtra}` : ""}"` +
-    ` ${attr}` +
-    ` title="${esc(titulo)}"` +
-    ` aria-label="${esc(titulo)}"` +
-    (habilitado ? "" : " disabled") +
-    `>${esc(rotulo)}</button>`;
-
   const temSurpresa = opcoes.temSurpresa !== false;
+  const extra = (opcoes.extraAcoes ?? "").trim();
+  // Quando o chamador não passa extraAcoes, mantém os três atalhos
+  // acessíveis num details (testes / uso isolado).
+  const sorteiosFallback = extra
+    ? ""
+    : `<details class="df-mais-sorteios">` +
+      `<summary>Outros sorteios</summary>` +
+      `<div class="dst-descoberta-acoes">` +
+      htmlBotoesSorteioSecundarioDestaques(opcoes).join("") +
+      `</div></details>`;
 
   return (
-    `<section class="dst-descoberta" aria-label="Surpreenda-me">` +
+    `<section class="dst-descoberta df-descoberta" aria-label="Surpreenda-me">` +
     `<div class="dst-descoberta-cabecalho">` +
     `<h3 class="dst-descoberta-titulo">Surpreenda-me</h3>` +
     `<p class="dst-descoberta-sub">Descoberta divertida e instantânea — um clique.</p>` +
     `</div>` +
-    `<div class="dst-descoberta-acoes" role="group" aria-label="Sorteios rápidos">` +
-    btn(
-      "data-dst-me-surpreenda",
-      "Me surpreenda",
-      "Abrir uma curiosidade aleatória dos destaques (cidade, modelo ou exclusivo)",
-      temSurpresa,
-      "dst-me-surpreenda",
-    ) +
-    btn(
-      "data-dst-cidade-aleatoria",
-      "Cidade aleatória",
-      "Abrir um município aleatório deste recorte",
-      opcoes.temCidade,
-    ) +
-    btn(
-      "data-dst-carro-exclusivo-aleatorio",
-      "Carro exclusivo aleatório",
-      "Abrir um carro exclusivo aleatório (sem misturar motos)",
-      opcoes.temCarro,
-    ) +
-    btn(
-      "data-dst-moto-exclusiva-aleatoria",
-      "Moto exclusiva aleatória",
-      "Abrir uma moto exclusiva aleatória (sem misturar carros)",
-      opcoes.temMoto,
-    ) +
+    `<div class="df-hero-acoes mun-acoes-rapidas" role="group" aria-label="Sorteios rápidos">` +
+    `<button type="button" class="dst-descoberta-btn dst-me-surpreenda mun-acao mun-acao-destaque"` +
+    ` data-dst-me-surpreenda` +
+    ` title="Abrir uma curiosidade aleatória dos destaques (cidade, modelo ou exclusivo)"` +
+    ` aria-label="Abrir uma curiosidade aleatória dos destaques (cidade, modelo ou exclusivo)"` +
+    (temSurpresa ? "" : " disabled") +
+    `>Me Surpreenda</button>` +
+    sorteiosFallback +
+    (extra || "") +
     `</div></section>`
   );
 }
