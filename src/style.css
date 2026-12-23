@@ -6554,6 +6554,96 @@ button.rm-csv:focus-visible {
   box-sizing: border-box;
 }
 
+/* Retrato em números (#/brasil): 4 insights em grade responsiva. */
+.br-retrato {
+  margin: 1rem 0 1.15rem;
+  min-width: 0;
+}
+
+.br-retrato-titulo {
+  margin: 0 0 0.55rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.br-retrato-grade {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.br-retrato-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+}
+
+.br-retrato-rotulo {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.br-retrato-texto {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--cor-texto);
+}
+
+.br-retrato-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  margin: -0.35rem 0;
+  padding: 0.35rem 0.15rem;
+  color: var(--cor-link);
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: var(--raio-sm);
+}
+
+.br-retrato-link:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.br-retrato-link:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .br-retrato-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .br-retrato-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .br-cards-regioes-intro {
   margin: 0 0 0.65rem;
 }
@@ -11991,9 +12081,18 @@ input:disabled {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .br-retrato-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .br-card-regiao {
     min-height: 44px;
     padding: 0.85rem 0.9rem;
+  }
+
+  .br-retrato-link {
+    min-height: 44px;
+    min-width: 44px;
   }
 
   .mun-nav-secoes {
@@ -13053,7 +13152,8 @@ input:disabled {
   .dim-idade-pilulas,
   .cmp-idade-resumos,
   .pq-card-mm,
-  .br-card-regiao {
+  .br-card-regiao,
+  .br-retrato-card {
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -13062,14 +13162,21 @@ input:disabled {
     border-left-color: #333;
   }
 
-  .br-card-regiao {
+  .br-card-regiao,
+  .br-retrato-card {
     border-color: #afb8c1;
     background: transparent;
     color: var(--cor-texto);
+    box-shadow: none;
   }
 
-  .br-card-regiao-nome {
+  .br-card-regiao-nome,
+  .br-retrato-link {
     color: var(--cor-link);
+  }
+
+  .br-retrato-rotulo {
+    color: var(--cor-texto-suave);
   }
 
   .br-card-regiao-barra {
