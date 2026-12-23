@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   PARAM_ORD,
   aplicarOrdEmParams,
+  ariaSortDeDirecao,
   ehDirecaoOrdUrl,
   formatarOrdUrl,
+  indicadorOrdHtml,
   lerOrdDoHash,
   mesmaOrdUrl,
   parseOrdUrl,
@@ -24,6 +26,29 @@ describe("ehDirecaoOrdUrl", () => {
     expect(ehDirecaoOrdUrl("ASC")).toBe(false);
     expect(ehDirecaoOrdUrl("")).toBe(false);
     expect(ehDirecaoOrdUrl("up")).toBe(false);
+  });
+});
+
+describe("ariaSortDeDirecao / indicadorOrdHtml", () => {
+  it("mapeia ativo+direção → ascending | descending | none", () => {
+    expect(ariaSortDeDirecao(false, "asc")).toBe("none");
+    expect(ariaSortDeDirecao(false, "desc")).toBe("none");
+    expect(ariaSortDeDirecao(false, true)).toBe("none");
+    expect(ariaSortDeDirecao(true, "asc")).toBe("ascending");
+    expect(ariaSortDeDirecao(true, "desc")).toBe("descending");
+    expect(ariaSortDeDirecao(true, true)).toBe("ascending");
+    expect(ariaSortDeDirecao(true, false)).toBe("descending");
+  });
+
+  it("indicador visual só na coluna ativa (▲ asc / ▼ desc)", () => {
+    expect(indicadorOrdHtml(false, "asc")).toBe("");
+    expect(indicadorOrdHtml(false, true)).toBe("");
+    expect(indicadorOrdHtml(true, "asc")).toContain("▲");
+    expect(indicadorOrdHtml(true, "desc")).toContain("▼");
+    expect(indicadorOrdHtml(true, true)).toContain("▲");
+    expect(indicadorOrdHtml(true, false)).toContain("▼");
+    expect(indicadorOrdHtml(true, "asc")).toContain('aria-hidden="true"');
+    expect(indicadorOrdHtml(true, "asc")).toContain('class="br-ord-ind"');
   });
 });
 
