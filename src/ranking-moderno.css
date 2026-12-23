@@ -252,18 +252,33 @@ a.rm-acao-primaria.mun-acao-destaque:focus-visible {
 /* —— Explorador: barra logo acima do corpo —— */
 .rmm > .rm-barra {
   margin-bottom: 0.45rem;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
 }
 
 .rmm > .rmm-corpo {
   margin-top: 0.15rem;
 }
 
-/* —— Abas do explorador: compactas e roláveis no mobile —— */
+/*
+ * Abas: caixa só do tamanho das pílulas (sem sobra à direita) +
+ * pill ativa suave — e barra (abas + busca + Ordenar + Filtros) numa
+ * só linha em ~1280px.
+ */
+.rmm > .rm-barra > .abas-ranking,
 .rmm > .rm-barra > .abas-ranking-segmento {
-  max-width: 100%;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: min(100%, 28rem);
+  align-self: center;
+}
+
+.rmm > .rm-barra > .abas-ranking-segmento {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   flex-wrap: nowrap;
+  scrollbar-width: thin;
 }
 
 .rmm > .rm-barra > .abas-ranking-segmento .aba-ranking {
@@ -272,6 +287,76 @@ a.rm-acao-primaria.mun-acao-destaque:focus-visible {
   padding: 0.35rem 0.65rem;
   white-space: nowrap;
   box-sizing: border-box;
+}
+
+.rmm > .rm-barra > .abas-ranking-segmento .aba-ranking.aba-ativa,
+.rmm
+  > .rm-barra
+  > .abas-ranking-segmento
+  .aba-ranking[aria-current="page"] {
+  background: color-mix(in oklab, var(--cor-acento) 14%, var(--cor-fundo));
+  color: var(--cor-texto);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--cor-acento) 40%, var(--cor-borda));
+}
+
+html[data-tema="escuro"]
+  .rmm
+  > .rm-barra
+  > .abas-ranking-segmento
+  .aba-ranking.aba-ativa,
+html[data-tema="escuro"]
+  .rmm
+  > .rm-barra
+  > .abas-ranking-segmento
+  .aba-ranking[aria-current="page"] {
+  background: color-mix(in oklab, var(--cor-acento) 22%, var(--cor-superficie));
+  color: var(--cor-texto);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--cor-acento) 50%, var(--cor-borda));
+}
+
+.rmm > .rm-barra > .rm-barra-direita {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.4rem 0.45rem;
+  min-width: 0;
+  max-width: none;
+}
+
+.rmm > .rm-barra > .rm-barra-direita .rf-busca-wrap,
+.rmm > .rm-barra > .rm-barra-direita .rmm-busca,
+.rmm > .rm-barra > .rm-barra-direita .rf-busca {
+  flex: 1 1 9rem;
+  min-width: 0;
+  max-width: 15.5rem;
+}
+
+.rmm > .rm-barra > .rm-barra-direita .marcas-ord-seletor {
+  flex: 0 0 auto;
+}
+
+.rmm > .rm-barra > .rm-barra-direita .marcas-ord-seletor .marcas-ord-rotulo {
+  font-size: 0.8rem;
+}
+
+.rmm > .rm-barra > .rm-barra-direita .marcas-ord-seletor #rmm-ordem-marcas {
+  min-width: 9.25rem;
+  max-width: 12.5rem;
+  padding-block: 0.32rem;
+  font-size: 0.88rem;
+}
+
+.rmm > .rm-barra > .rm-barra-direita .rm-filtros {
+  flex: 0 0 auto;
+}
+
+.rmm > .rm-barra > .rm-barra-direita .rm-filtros-botao {
+  min-height: 40px;
+  padding: 0.3rem 0.65rem;
+  white-space: nowrap;
 }
 
 /* —— Mobile (360×800) —— */
@@ -325,6 +410,7 @@ a.rm-acao-primaria.mun-acao-destaque:focus-visible {
 
   .rmm > .rm-barra {
     flex-direction: column;
+    flex-wrap: wrap;
     align-items: stretch;
     gap: 0.4rem;
   }
@@ -349,6 +435,7 @@ a.rm-acao-primaria.mun-acao-destaque:focus-visible {
 
   .rmm > .rm-barra-direita {
     flex: 0 0 auto;
+    flex-wrap: wrap;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -360,6 +447,12 @@ a.rm-acao-primaria.mun-acao-destaque:focus-visible {
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
+  }
+
+  .rmm > .rm-barra-direita .marcas-ord-seletor #rmm-ordem-marcas {
+    max-width: none;
+    width: 100%;
+    min-width: 0;
   }
 
   .rmm .rm-filtros,
