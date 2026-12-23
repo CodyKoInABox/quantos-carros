@@ -2334,6 +2334,126 @@ button.cartao-imagem {
   background: var(--cor-borda-forte);
 }
 
+/* Benchmark compacto de motorização em #/estado e #/regiao. */
+.lug-bench {
+  margin: 0 0 1.1rem;
+  padding: 0.85rem 0.95rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+}
+
+.lug-bench-titulo {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.lug-bench-relativos {
+  margin: 0 0 0.75rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.lug-bench-posicao {
+  color: var(--cor-link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.lug-bench-posicao:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+}
+
+a.lug-bench-posicao:focus-visible {
+  outline: 2px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+.lug-bench-barras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.lug-bench-barra-item {
+  min-width: 0;
+}
+
+.lug-bench-barra-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.2rem;
+  min-width: 0;
+}
+
+.lug-bench-barra-rotulo {
+  font-weight: 600;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.lug-bench-barra-valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--cor-texto);
+  white-space: nowrap;
+}
+
+.lug-bench-barra-trilha {
+  height: 10px;
+  border-radius: 6px;
+  background: var(--cor-superficie-2);
+  overflow: hidden;
+}
+
+.lug-bench-barra-preenchida {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  min-width: 0;
+  transition: width 0.35s ease;
+}
+
+.lug-bench-barra-lugar {
+  background: var(--cor-azul-vivo);
+}
+
+.lug-bench-barra-br {
+  background: var(--cor-borda-forte);
+}
+
+.lug-bench-nota {
+  margin: 0.65rem 0 0;
+}
+
+@media (max-width: 360px) {
+  .lug-bench {
+    padding: 0.7rem 0.65rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lug-bench-barra-preenchida {
+    transition: none;
+  }
+}
+
 .mun-ctx-atalhos {
   margin-top: 1.1rem;
   min-width: 0;
@@ -4414,8 +4534,9 @@ a.dim-explorar:focus-visible {
   margin-top: 0.15rem;
 }
 
-/* Ficha #/municipio: barra empilhada com resumo, legenda clicável e destaque. */
-.mun-comp {
+/* Ficha #/municipio (e estado/região via .lug-comp): barra empilhada interativa. */
+.mun-comp,
+.lug-comp {
   min-width: 0;
   max-width: 100%;
   overflow-x: clip;
@@ -12157,26 +12278,43 @@ input:disabled {
   }
 
   /* Benchmark de motorização: barras limpas e legíveis no papel. */
-  .mun-ctx-barra-trilha {
+  .mun-ctx-barra-trilha,
+  .lug-bench-barra-trilha {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
-  .mun-ctx-barra-preenchida {
+  .mun-ctx-barra-preenchida,
+  .lug-bench-barra-preenchida {
     transition: none;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
-  /* Composição da frota na ficha do município: cores fiéis e links neutros. */
-  .mun-comp {
+  .lug-bench {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border-color: #afb8c1;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  a.lug-bench-posicao {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Composição da frota (município / estado / região): cores fiéis e links neutros. */
+  .mun-comp,
+  .lug-comp {
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
   .mun-comp-barra,
   .mun-comp-seg,
-  .mun-comp .composicao-ponto {
+  .mun-comp .composicao-ponto,
+  .lug-comp .composicao-ponto {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }

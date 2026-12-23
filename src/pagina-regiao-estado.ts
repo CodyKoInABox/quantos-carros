@@ -51,10 +51,12 @@ import {
   htmlNavSecoesTerritorio,
   ligarNavSecoesTerritorio,
 } from "./territorio-ux";
+import { valoresPorTipoDeLinha } from "./composicao-frota";
+import { renderizarComposicaoTerritorio } from "./territorio-composicao";
 import {
-  renderizarComposicaoFrota,
-  valoresPorTipoDeLinha,
-} from "./composicao-frota";
+  calcularBenchmarkMotorizacaoTerritorio,
+  htmlBenchmarkTerritorio,
+} from "./territorio-benchmark";
 import {
   outrasRegioesDoBrasilPorFrota,
   type RegiaoFrota,
@@ -473,9 +475,15 @@ function secaoVisaoGeralLugar(c: Contexto): string {
       );
   }
 
+  const escopoBench = lugar.tipo === "estado" ? "estado" : "regiao";
+  const benchHtml = htmlBenchmarkTerritorio(
+    calcularBenchmarkMotorizacaoTerritorio(dados, escopoBench, lugar.chave),
+  );
+
   return (
     `<div id="lug-visao" class="mun-secao-alvo">` +
     `<h2 class="mun-secao-titulo">Visão geral</h2>` +
+    benchHtml +
     `<dl class="resumo resumo-lugar">` +
     cartao(
       `População (${ano})`,
@@ -750,10 +758,16 @@ function secaoTipos(c: Contexto): string {
     dados.frota.colunas,
     c.agregado.colunas,
   );
+  const escopoComp = lugar.tipo === "estado" ? "estado" : "regiao";
   return (
     `<section id="lug-tipos" class="secao mun-secao-alvo" data-lug-tipos-secao>` +
     `<div class="mm-subcabecalho"><h2>Tipos de veículo</h2>${botaoCsvTabela("data-lug-tipos-csv")}</div>` +
-    renderizarComposicaoFrota(valores, c.agregado.total) +
+    renderizarComposicaoTerritorio(
+      valores,
+      c.agregado.total,
+      escopoComp,
+      lugar.chave,
+    ) +
     `<div class="lista-controles lug-tipos-controles">${seletorOrdemTipos(ORDEM_PADRAO_TIPOS_LUGAR)}</div>` +
     `<div data-lug-tipos>${tabelaTiposLugarHtml(linhas, ORDEM_PADRAO_TIPOS_LUGAR, c.agregado.total, escopoTipo)}</div>` +
     `<p class="nota lug-legenda-barras"><span class="lug-amostra"></span> % da frota ${doLugar(lugar)} <span class="lug-amostra lug-amostra-br"></span> % da frota do Brasil. Clique no título de uma coluna para ordenar (no celular, use o seletor). O CSV acompanha a ordem ativa.</p></section>`
