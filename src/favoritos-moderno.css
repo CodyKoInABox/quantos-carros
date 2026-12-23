@@ -1,0 +1,536 @@
+/**
+ * Polimento moderno de `#/favoritos`: estado vazio arejado, micro-interações
+ * de remoção/limpeza e organização visual (desktop 1280 + mobile 360).
+ * Importado só pelo chunk da página — não editar `style.css` / `main.ts`.
+ */
+
+.df-ui.fav-moderno {
+  --favm-gap: 0.85rem;
+  --favm-gap-lg: 1.25rem;
+  --favm-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --favm-borda-hover: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 65%,
+    var(--cor-acento) 35%
+  );
+  --favm-transicao:
+    border-color 0.16s ease, background-color 0.16s ease, color 0.14s ease,
+    box-shadow 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+}
+
+/* ---- Estado vazio: limpo, curto, 1–2 CTAs ---- */
+
+.df-ui.fav-moderno .fav-vazio {
+  margin: var(--favm-gap-lg) auto 1.75rem;
+  padding: 1.65rem 1.4rem 1.5rem;
+  max-width: 26rem;
+  text-align: center;
+  border: 1px solid var(--favm-borda);
+  border-radius: var(--raio-lg, 14px);
+  background: color-mix(in oklab, var(--cor-superficie) 70%, var(--cor-fundo));
+  box-shadow: none;
+}
+
+.df-ui.fav-moderno .fav-vazio-titulo {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.15rem, 1.5vw + 0.85rem, 1.3rem);
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--cor-texto);
+}
+
+.df-ui.fav-moderno .fav-vazio-texto {
+  margin: 0 auto 1.15rem;
+  max-width: 22rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  font-weight: 450;
+}
+
+.df-ui.fav-moderno .fav-vazio-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.df-ui.fav-moderno .fav-vazio-atalhos .fav-vazio-sep {
+  display: none;
+}
+
+.df-ui.fav-moderno .fav-vazio-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.4rem 1rem;
+  box-sizing: border-box;
+  border: 1px solid var(--favm-borda);
+  border-radius: var(--raio-md, 10px);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: var(--favm-transicao);
+}
+
+.df-ui.fav-moderno .fav-vazio-acao:hover {
+  border-color: var(--favm-borda-hover);
+  background: color-mix(in oklab, var(--cor-superficie) 80%, transparent);
+  color: var(--cor-link-hover);
+  text-decoration: none;
+}
+
+.df-ui.fav-moderno .fav-vazio-acao:active {
+  transform: scale(0.98);
+}
+
+.df-ui.fav-moderno .fav-vazio-acao:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+}
+
+.df-ui.fav-moderno .fav-vazio-acao--primaria,
+.df-ui.fav-moderno
+  .fav-vazio-acao--primaria:is(:link, :visited, :hover, :active) {
+  background: var(--cor-acento);
+  border-color: color-mix(in oklab, var(--cor-acento) 80%, transparent);
+  color: var(--cor-texto-sobre-primaria, #fff);
+}
+
+.df-ui.fav-moderno .fav-vazio-acao--primaria:hover {
+  background: color-mix(in oklab, var(--cor-acento) 88%, #000);
+  border-color: color-mix(in oklab, var(--cor-acento) 70%, #000);
+  color: var(--cor-texto-sobre-primaria, #fff);
+  box-shadow: 0 2px 10px color-mix(in oklab, var(--cor-acento) 28%, transparent);
+}
+
+/* ---- Lista: hierarquia arejada + remoção discreta ---- */
+
+.df-ui.fav-moderno .fav-barra-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  margin: 0 0 var(--favm-gap);
+}
+
+.df-ui.fav-moderno .fav-resumo {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.df-ui.fav-moderno .fav-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.df-ui.fav-moderno .fav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--favm-borda);
+  border-radius: var(--raio-md, 10px);
+  background: color-mix(in oklab, var(--cor-superficie) 78%, var(--cor-fundo));
+  transition: var(--favm-transicao);
+}
+
+.df-ui.fav-moderno .fav-item:hover {
+  border-color: var(--favm-borda-hover);
+  box-shadow:
+    0 1px 2px var(--cor-sombra),
+    0 6px 16px var(--cor-sombra);
+}
+
+.df-ui.fav-moderno .fav-item:focus-within {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-foco, var(--cor-acento)) 45%,
+    var(--favm-borda)
+  );
+}
+
+.df-ui.fav-moderno .fav-item-link {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.55rem;
+  text-decoration: none;
+  color: inherit;
+}
+
+.df-ui.fav-moderno .fav-item-link:hover .fav-item-titulo {
+  color: var(--cor-link-hover);
+}
+
+.df-ui.fav-moderno .fav-item-link:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.df-ui.fav-moderno .fav-item-titulo {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.df-ui.fav-moderno .fav-remover {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.3rem 0.7rem;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--raio-sm, 8px);
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--favm-transicao);
+}
+
+.df-ui.fav-moderno .fav-remover:hover {
+  color: var(--cor-negativo, #b91c1c);
+  background: color-mix(in oklab, var(--cor-negativo, #b91c1c) 9%, transparent);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-negativo, #b91c1c) 22%,
+    transparent
+  );
+}
+
+.df-ui.fav-moderno .fav-remover:active {
+  transform: scale(0.97);
+}
+
+.df-ui.fav-moderno .fav-remover:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+}
+
+/* ---- Limpar todos: confirmação visível sem alarme ---- */
+
+.df-ui.fav-moderno .fav-limpar {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.75rem;
+  box-sizing: border-box;
+  border-radius: var(--raio-sm, 8px);
+  font-weight: 600;
+  transition: var(--favm-transicao);
+}
+
+.df-ui.fav-moderno .fav-limpar:active {
+  transform: scale(0.97);
+}
+
+.df-ui.fav-moderno .fav-limpar:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+}
+
+.df-ui.fav-moderno .fav-limpar[data-confirmando="true"] {
+  color: var(--cor-negativo, #b91c1c);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-negativo, #b91c1c) 40%,
+    var(--cor-borda)
+  );
+  background: color-mix(
+    in oklab,
+    var(--cor-negativo, #b91c1c) 10%,
+    var(--cor-superficie)
+  );
+}
+
+/* ---- Toolbar / filtros: respiro e progressive disclosure ---- */
+
+.df-ui.fav-moderno .df-fav-barra {
+  margin: 0 0 var(--favm-gap);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.df-ui.fav-moderno .df-fav-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+  margin: 0 0 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.df-ui.fav-moderno .fav-busca {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.df-ui.fav-moderno .fav-busca-input {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+.df-ui.fav-moderno .fav-filtros .mun-nav-secoes-rolagem,
+.df-ui.fav-moderno .fav-filtros-uf .mun-nav-secoes-rolagem {
+  scroll-snap-type: x proximity;
+  gap: 0.35rem;
+}
+
+.df-ui.fav-moderno .fav-filtro.mun-nav-pill,
+.df-ui.fav-moderno .fav-filtro-uf.mun-nav-pill {
+  scroll-snap-align: start;
+  transition: var(--favm-transicao);
+}
+
+.df-ui.fav-moderno .fav-filtro.mun-nav-pill:active,
+.df-ui.fav-moderno .fav-filtro-uf.mun-nav-pill:active {
+  transform: scale(0.97);
+}
+
+/* ---- Modo escuro ---- */
+
+html[data-tema="escuro"] .df-ui.fav-moderno .fav-vazio,
+html[data-tema="escuro"] .df-ui.fav-moderno .fav-item {
+  background: color-mix(in oklab, var(--cor-superficie) 42%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+}
+
+html[data-tema="escuro"] .df-ui.fav-moderno .fav-item:hover {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 8px 20px rgba(0, 0, 0, 0.32);
+}
+
+html[data-tema="escuro"] .df-ui.fav-moderno .fav-vazio-acao {
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .df-ui.fav-moderno .fav-vazio-acao--primaria,
+html[data-tema="escuro"]
+  .df-ui.fav-moderno
+  .fav-vazio-acao--primaria:is(:link, :visited, :hover, :active) {
+  background: var(--cor-acento);
+  color: var(--cor-texto-sobre-primaria, #fff);
+}
+
+html[data-tema="escuro"] .df-ui.fav-moderno .fav-remover:hover {
+  background: color-mix(
+    in oklab,
+    var(--cor-negativo, #f87171) 14%,
+    transparent
+  );
+}
+
+html[data-tema="escuro"]
+  .df-ui.fav-moderno
+  .fav-limpar[data-confirmando="true"] {
+  color: #fca5a5;
+  background: color-mix(in oklab, #f87171 14%, var(--cor-superficie));
+}
+
+/* ---- Mobile 360×800 ---- */
+
+@media (max-width: 600px) {
+  .df-ui.fav-moderno .fav-vazio {
+    margin-inline: 0;
+    padding: 1.35rem 1.05rem 1.25rem;
+    max-width: 100%;
+  }
+
+  .df-ui.fav-moderno .fav-vazio-atalhos {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .df-ui.fav-moderno .fav-vazio-acao {
+    width: 100%;
+  }
+
+  .df-ui.fav-moderno .fav-barra-acoes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .df-ui.fav-moderno .fav-item {
+    flex-wrap: wrap;
+    padding: 0.65rem 0.7rem;
+  }
+
+  .df-ui.fav-moderno .fav-remover {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .df-ui.fav-moderno .df-fav-toolbar {
+    gap: 0.4rem;
+  }
+
+  .df-ui.fav-moderno .df-fav-toolbar .df-mais-acoes-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .df-ui.fav-moderno .fav-vazio {
+    padding: 1.15rem 0.9rem 1.1rem;
+  }
+
+  .df-ui.fav-moderno .fav-vazio-titulo {
+    font-size: 1.1rem;
+  }
+
+  .df-ui.fav-moderno .fav-vazio-texto {
+    font-size: 0.88rem;
+  }
+
+  .df-ui.fav-moderno .fav-item-titulo {
+    font-size: 0.95rem;
+  }
+
+  .df-ui.fav-moderno .fav-lista,
+  .df-ui.fav-moderno .fav-item,
+  .df-ui.fav-moderno .df-fav-barra,
+  .df-ui.fav-moderno .fav-barra-acoes {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+
+/* ---- Desktop 1280×800 ---- */
+
+@media (min-width: 900px) {
+  .df-ui.fav-moderno .fav-vazio {
+    margin-top: 1.75rem;
+    padding: 1.85rem 1.6rem 1.65rem;
+  }
+
+  .df-ui.fav-moderno .df-fav-toolbar .fav-busca {
+    flex: 1 1 18rem;
+    max-width: 22rem;
+  }
+
+  .df-ui.fav-moderno .fav-lista {
+    gap: 0.4rem;
+  }
+
+  .df-ui.fav-moderno .fav-item {
+    padding: 0.5rem 0.8rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .df-ui.fav-moderno .fav-vazio {
+    max-width: 28rem;
+  }
+
+  .df-ui.fav-moderno .fav-lista {
+    max-width: 42rem;
+  }
+}
+
+/* ---- Motion / a11y ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .df-ui.fav-moderno .fav-vazio-acao,
+  .df-ui.fav-moderno .fav-item,
+  .df-ui.fav-moderno .fav-remover,
+  .df-ui.fav-moderno .fav-limpar,
+  .df-ui.fav-moderno .fav-filtro.mun-nav-pill,
+  .df-ui.fav-moderno .fav-filtro-uf.mun-nav-pill {
+    transition: none;
+  }
+
+  .df-ui.fav-moderno .fav-vazio-acao:active,
+  .df-ui.fav-moderno .fav-remover:active,
+  .df-ui.fav-moderno .fav-limpar:active,
+  .df-ui.fav-moderno .fav-filtro.mun-nav-pill:active,
+  .df-ui.fav-moderno .fav-filtro-uf.mun-nav-pill:active {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .df-ui.fav-moderno .fav-vazio,
+  .df-ui.fav-moderno .fav-item,
+  .df-ui.fav-moderno .fav-vazio-acao,
+  .df-ui.fav-moderno .fav-remover {
+    border: 1px solid ButtonText;
+  }
+
+  .df-ui.fav-moderno .fav-vazio-acao--primaria {
+    border: 2px solid ButtonText;
+  }
+
+  .df-ui.fav-moderno .fav-remover:focus-visible,
+  .df-ui.fav-moderno .fav-limpar:focus-visible,
+  .df-ui.fav-moderno .fav-vazio-acao:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* ---- Impressão ---- */
+
+@media print {
+  .df-ui.fav-moderno .fav-vazio-atalhos,
+  .df-ui.fav-moderno .fav-remover,
+  .df-ui.fav-moderno .fav-limpar,
+  .df-ui.fav-moderno .df-fav-toolbar,
+  .df-ui.fav-moderno .df-fav-barra,
+  .df-ui.fav-moderno .fav-filtros,
+  .df-ui.fav-moderno .fav-filtros-uf,
+  .df-ui.fav-moderno .fav-comparar-rapido,
+  .df-ui.fav-moderno .df-mais-acoes {
+    display: none !important;
+  }
+
+  .df-ui.fav-moderno .fav-vazio,
+  .df-ui.fav-moderno .fav-item {
+    border-color: #bbb;
+    box-shadow: none !important;
+    background: transparent !important;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .df-ui.fav-moderno .fav-item-titulo,
+  .df-ui.fav-moderno .fav-vazio-titulo,
+  .df-ui.fav-moderno .municipio-titulo {
+    color: #000 !important;
+  }
+}
