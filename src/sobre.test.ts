@@ -107,7 +107,45 @@ describe("página sobre", () => {
     expect(html).toContain("meta.json");
     expect(html).toContain("dim/meta.json");
     expect(html).toContain("sem inventar a interseção entre dimensões");
-    expect(html).toContain("painel detalhado e perfil local SENATRAN");
+    expect(html).toContain("perfil local SENATRAN");
+    expect(html).toContain("cartograma de 27 UFs");
+    expect(html).toContain("filtros sincronizados na URL");
+  });
+
+  it("documenta Pesquisa avançada (NL, chips, cartograma, Ver no mapa) e UX recente (#524–#545)", () => {
+    expect(html).toContain("linguagem natural em PT-BR");
+    expect(html).toContain("autocomplete e chips removíveis");
+    expect(html).toContain("compara 2 locais");
+    expect(html).toContain("cartograma das 27 UFs");
+    expect(html).toContain("Ver no mapa");
+    expect(html).toContain("sem cruzamentos inventados");
+    expect(html).toContain("barra de navegação inferior fixa");
+    expect(html).toContain("cartão rápido");
+    expect(html).toContain("Web Share API");
+    expect(html).toContain("Tentar novamente");
+    expect(html).toContain("amostras reais de cor");
+    expect(html).toContain("resumo de idade da frota");
+    expect(html).toContain("mini-barras proporcionais");
+    expect(html).toContain("manifest.webmanifest");
+    expect(html).toContain("até 20 em qc-favoritos");
+    // Acorde g não inclui pesquisa (só nav + Ctrl+K).
+    expect(html).toContain("exclusivos com <kbd>g</kbd> <kbd>x</kbd>, sobre)");
+    expect(html).not.toContain(
+      "exclusivos com <kbd>g</kbd> <kbd>x</kbd>, pesquisa, sobre)",
+    );
+
+    const readme = readFileSync(
+      new URL("../README.md", import.meta.url),
+      "utf8",
+    );
+    expect(readme).toContain("linguagem natural em PT-BR");
+    expect(readme).toContain("cartograma das 27 UFs");
+    expect(readme).toContain("barra de navegação\n  inferior fixa");
+    expect(readme).toContain("**cartão\n  rápido**");
+    expect(readme).toContain("até 20 **Favoritos** tipados");
+    expect(readme).toContain("Tentar novamente");
+    expect(readme).toContain("Web Share API");
+    expect(readme).not.toContain("até 12 **Favoritas**");
   });
 
   it("menciona cartões PNG compartilháveis e Copiar imagem", () => {
@@ -625,7 +663,7 @@ describe("página sobre", () => {
 
   it("menciona ordenação clicável (aria-sort) nas 3 páginas de ranking", () => {
     expect(html).toContain(
-      "com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas; ?ord= na URL, preservando ?q=), Comparar top 2/3 (acompanhando filtro e ordenação aria-sort), Cidade aleatória e Sortear duelo no ranking de municípios, Copiar resumo, Ver no mapa",
+      "com ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas; ?ord= na URL, preservando ?q=), busca que preserva a posição oficial no ranking, mini-barras proporcionais ao líder, Comparar top 2/3 (acompanhando filtro e ordenação aria-sort), Cidade aleatória e Sortear duelo no ranking de municípios, Copiar resumo, Ver no mapa",
     );
     expect(html).toContain(
       "ordenação clicável nos cabeçalhos (aria-sort; Baixar CSV na ordem ativa — slug da busca ?q= no nome do arquivo; botão desabilitado com 0 linhas; ?ord= na URL, preservando ?q= e ?com_modelo=1), Comparar top 2/3 (acompanhando filtro e ordenação; em modelos nunca inclui &quot;Sem modelo informado&quot;), Copiar resumo, filtro Só carros exclusivos",
@@ -634,13 +672,13 @@ describe("página sobre", () => {
 
   it("menciona Baixar CSV no Perfil da frota e painel Favoritas completo (link, resumo, PNG, CSV, Limpar)", () => {
     expect(html).toContain(
-      "o Perfil da frota (combustível, cor, idade, potência, espécie, eixos e restrições) tem Baixar CSV",
+      "o Perfil da frota (combustível, cor, idade, potência, espécie, eixos e restrições) tem Baixar CSV, com amostras reais de cor e resumo de idade da frota",
     );
     expect(html).toContain(
-      "e o Perfil da frota (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil) tem Baixar CSV das 6 dimensões e da idade; em #/brasil",
+      "e o Perfil da frota (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade —, comparados com o Brasil) tem Baixar CSV das 6 dimensões e da idade (amostras reais de cor e resumo de idade da frota); em #/brasil",
     );
     expect(html).toContain(
-      "e o Perfil da frota brasileira (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade) tem Baixar CSV das 6 dimensões e da idade; a tabela Posição no ranking",
+      "e o Perfil da frota brasileira (combustível, cor, idade, potência, espécie, eixos e restrições — todas as 6 dimensões da SENATRAN mais a idade) tem Baixar CSV das 6 dimensões e da idade (amostras reais de cor e resumo de idade da frota); a tabela Posição no ranking",
     );
     expect(html).toContain(
       "no painel Favoritas, Sortear duelo (com ≥ 3 favoritas distintas; sorteia duas delas e abre #/comparar?cidades=...), Copiar link (#/municipio/... ou #/comparar?cidades=...), Copiar resumo, Cartão PNG 1200×630, Baixar CSV e Limpar (confirmação inline Limpar → Confirmar?, sem window.confirm; só com 2+ favoritas)",
