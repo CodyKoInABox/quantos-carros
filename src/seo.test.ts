@@ -15,12 +15,17 @@ import {
   URL_CANONICA,
   URL_LICENCA_GPL3,
   URL_OG_IMAGE,
+  aplicarMetaSeo,
   atualizarMetaPorRota,
   breadcrumbPorRota,
+  cortarNoLimiteSeo,
   jsonLdBreadcrumb,
+  limparFinalSeo,
   metaPorRota,
   metaSeoValida,
   montarWebSiteJsonLd,
+  sanitizarDescricaoSeo,
+  sanitizarTituloSeo,
   textoSeoLimpo,
 } from "./seo-meta";
 
@@ -388,7 +393,7 @@ describe("seo-meta — metadados por rota", () => {
       },
       {
         hash: "#/comparar/modelos",
-        titulo: /Comparar modelos/,
+        titulo: /Duelo de modelos/,
         url: URL_CANONICA + "#/comparar/modelos",
         descricao: /Duelo de modelos/i,
       },
@@ -560,11 +565,26 @@ describe("seo-meta — metadados por rota", () => {
     expect(textoSeoLimpo("quebrado\uFFFD")).toBe(false);
   });
 
-  it("DESCRICAO_PADRAO menciona pesquisa, exclusivos e cabe em 120–160 chars", () => {
+  it("DESCRICAO_PADRAO menciona pesquisa, carros e motos exclusivos e cabe em 120–160 chars", () => {
     expect(DESCRICAO_PADRAO).toMatch(/Pesquisa/i);
-    expect(DESCRICAO_PADRAO).toMatch(/exclusivos/i);
+    expect(DESCRICAO_PADRAO).toMatch(/carros e motos exclusivos/i);
     expect(DESCRICAO_PADRAO.length).toBeGreaterThanOrEqual(LIMITE_DESC_MIN);
     expect(DESCRICAO_PADRAO.length).toBeLessThanOrEqual(LIMITE_DESC_MAX_PADRAO);
+  });
+
+  it("#/duelo não é rota própria; o canônico #/comparar/modelos gera meta de duelo", () => {
+    expect(lerRota("#/duelo").pagina).toBe("mapa");
+    const meta = metaPorRota(lerRota("#/comparar/modelos"));
+    expect(meta.titulo).toMatch(/Duelo de modelos/);
+    expect(meta.descricao).toMatch(/Duelo de modelos/i);
+    expect(meta.url).toBe(URL_CANONICA + "#/comparar/modelos");
+  });
+
+  it("exclusivos mantém carros e motos separados na copy", () => {
+    const meta = metaPorRota(lerRota("#/exclusivos"));
+    expect(meta.descricao).toMatch(/Carros e motos exclusivos/i);
+    expect(meta.descricao).toMatch(/abas separadas/i);
+    expect(meta.descricao).not.toMatch(/carros\/motos|carros e motos mistur/i);
   });
 
   it("montarWebSiteJsonLd espelha SearchAction para #/pesquisa", () => {
@@ -584,6 +604,131 @@ describe("seo-meta — metadados por rota", () => {
     expect(URL_OG_IMAGE).toBe(
       "https://codykoinabox.github.io/quantos-carros/og-image.png",
     );
+  });
+
+  it("limparFinalSeo remove símbolos sobrando sem apagar ponto final de frase", () => {
+    expect(limparFinalSeo("Frota SENATRAN. ")).toBe("Frota SENATRAN.");
+    expect(limparFinalSeo("texto —")).toBe("texto");
+    expect(limparFinalSeo("texto ···")).toBe("texto");
+    expect(limparFinalSeo("texto...")).toBe("texto.");
+    expect(limparFinalSeo("  espaços   duplos  ")).toBe("espaços duplos");
+    expect(limparFinalSeo("")).toBe("");
+  });
+
+  it("cortarNoLimiteSeo não parte palavra no meio e limpa o final", () => {
+    const longo =
+      "Carros exclusivos em São Paulo com filtros de raridade e país de origem SENATRAN oficiais";
+    const curto = cortarNoLimiteSeo(longo, 48);
+    expect(curto.length).toBeLessThanOrEqual(48);
+    expect(curto).not.toMatch(/\s$/);
+    expect(curto).not.toMatch(/[—–,;:·…|-]$/u);
+    // Não termina no meio de "exclusivos" / "São" / etc.
+    expect(longo.startsWith(curto)).toBe(true);
+    expect(curto).toMatch(/\S$/);
+    // Corte no meio sem espaço seguro ainda limpa símbolos.
+    expect(cortarNoLimiteSeo("abcdefghij—", 8)).toBe("abcdefgh");
+  });
+
+  it("sanitizarDescricaoSeo respeita o teto e é idempotente", () => {
+    const bruto =
+      "Consulta oficial SENATRAN: cor preta; combustível flex; ano 2010–2015 em São Paulo (SP) com vários critérios extras que estouram o limite — ";
+    const uma = sanitizarDescricaoSeo(bruto, LIMITE_DESC_MAX);
+    const duas = sanitizarDescricaoSeo(uma, LIMITE_DESC_MAX);
+    expect(uma).toBe(duas);
+    expect(uma.length).toBeLessThanOrEqual(LIMITE_DESC_MAX);
+    expect(uma).not.toMatch(/[—–,;:·…|\-/]$/u);
+    // slice(0, N) clássico quebraria no meio; sanitizar não.
+    const pedaco = (bruto + "palavraextremamentelonga").slice(0, 90);
+    const limpo = sanitizarDescricaoSeo(pedaco, 90);
+    expect(limpo.length).toBeLessThanOrEqual(90);
+    if (limpo.includes(" ")) {
+      const ultima = limpo.split(" ").at(-1)!;
+      expect(
+        pedaco.split(" ").includes(ultima) || limpo === pedaco.trim(),
+      ).toBe(true);
+    }
+  });
+
+  it("sanitizarTituloSeo preserva o sufixo do site ao encurtar", () => {
+    const longo = sanitizarTituloSeo(
+      "Pesquisa cor preta · combustível flex · ano 2010 · potência alta em São Paulo (SP) – Quantos Carros",
+    );
+    expect(longo.length).toBeLessThanOrEqual(LIMITE_TITULO_SEO);
+    expect(longo.endsWith(" – Quantos Carros")).toBe(true);
+    expect(longo).not.toMatch(/\s{2}– Quantos Carros$/);
+    expect(sanitizarTituloSeo("Curto – Quantos Carros")).toBe(
+      "Curto – Quantos Carros",
+    );
+  });
+
+  it("aplicarMetaSeo atualiza tags com segurança quando seletores faltam", () => {
+    const attrs = new Map<string, string>();
+    const doc = {
+      title: "",
+      querySelector: (sel: string) => {
+        // Simula página parcial: só description e og:title existem.
+        if (
+          sel !== 'meta[name="description"]' &&
+          sel !== 'meta[property="og:title"]'
+        ) {
+          return null;
+        }
+        return {
+          setAttribute: (_n: string, v: string) => void attrs.set(sel, v),
+        };
+      },
+    };
+    expect(() =>
+      aplicarMetaSeo(
+        {
+          titulo: "Brasil – Quantos Carros",
+          descricao:
+            "Painel Brasil: frota nacional com dados oficiais da SENATRAN e população do IBGE para indicadores per capita e composição.",
+          url: URL_CANONICA + "#/brasil",
+        },
+        doc,
+      ),
+    ).not.toThrow();
+    expect(doc.title).toBe("Brasil – Quantos Carros");
+    expect(attrs.get('meta[name="description"]')).toMatch(/Painel Brasil/);
+    expect(attrs.get('meta[property="og:title"]')).toBe(doc.title);
+    expect(attrs.size).toBe(2);
+  });
+
+  it("aplicarMetaSeo sanitiza descrição truncada no meio da palavra (slice bruto)", () => {
+    const attrs = new Map<string, string>();
+    const doc = {
+      title: "",
+      querySelector: (sel: string) => ({
+        setAttribute: (_n: string, v: string) => void attrs.set(sel, v),
+      }),
+    };
+    // Simula o `.slice(0, 300)` das páginas: texto longo cortado no meio do token.
+    const bruto =
+      "Veículos exclusivos SENATRAN: carros exclusivos em São Paulo (SP). " +
+      "Carros e motos em abas separadas, sem misturar totais. " +
+      "Filtros por cidade, UF, região, raridade e país de origem com dados oficiais. " +
+      "palavraextremamentelongaparagarantirquecortenomeiodotokenrestante";
+    expect(bruto.length).toBeGreaterThan(LIMITE_DESC_MAX_PADRAO);
+    const fatiado = bruto.slice(0, 180);
+    expect(fatiado.length).toBeGreaterThan(LIMITE_DESC_MAX_PADRAO);
+    expect(bruto.charAt(180)).toMatch(/\S/); // próximo char continua a palavra
+    aplicarMetaSeo(
+      {
+        titulo: "Carros exclusivos em São Paulo (SP) – Quantos Carros",
+        descricao: fatiado,
+        url: URL_CANONICA + "#/exclusivos",
+      },
+      doc,
+    );
+    const desc = attrs.get('meta[name="description"]')!;
+    expect(desc.length).toBeLessThanOrEqual(LIMITE_DESC_MAX_PADRAO);
+    expect(desc.length).toBeLessThan(fatiado.length);
+    expect(desc).not.toMatch(/[—–,;:·…|\-/]$/u);
+    // Resultado é prefixo do bruto em limite de palavra (sem token inventado).
+    expect(bruto.startsWith(desc) || bruto.startsWith(desc + " ")).toBe(true);
+    const ultima = desc.split(/\s+/).at(-1)!;
+    expect(fatiado).toContain(ultima);
   });
 
   it("atualizarMetaPorRota escreve document.title, description, OG, Twitter e canonical", () => {

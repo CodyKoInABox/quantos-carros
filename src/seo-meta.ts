@@ -37,7 +37,7 @@ export const URL_BUSCA_TEMPLATE =
 
 /** Descrição padrão do site (pt-BR, espelhada em `index.html`, ≤160 chars). */
 export const DESCRICAO_PADRAO =
-  "Mapa interativo da frota brasileira por município, estado e região, com dados oficiais da SENATRAN e população do IBGE. Pesquisa, exclusivos, rankings e duelos.";
+  "Mapa interativo da frota brasileira por município, estado e região, com dados oficiais SENATRAN e IBGE. Pesquisa, carros e motos exclusivos, rankings e duelos.";
 
 /** Limite ideal de `document.title` / og:title (SERP). */
 export const LIMITE_TITULO_SEO = 65;
@@ -49,6 +49,9 @@ export const LIMITE_TITULO_SEO = 65;
 export const LIMITE_DESC_MIN = 120;
 export const LIMITE_DESC_MAX = 155;
 export const LIMITE_DESC_MAX_PADRAO = 160;
+
+/** Pontuação/símbolos que não devem sobrar no fim após um corte. */
+const FINAIS_SOBRANDO = /[\s,;:·|/—–\-…]+$/u;
 
 /**
  * Hashes estáticos indexáveis (sitemap + cobertura de testes).
@@ -115,96 +118,164 @@ function urlHash(hash: string): string {
   return URL_CANONICA + h;
 }
 
+/**
+ * Remove espaços duplicados e símbolos sobrando no fim (travessões, vírgulas,
+ * reticências soltas etc.), preservando um ponto final de frase quando houver.
+ */
+export function limparFinalSeo(texto: string): string {
+  let t = String(texto ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!t) return "";
+  t = t.replace(FINAIS_SOBRANDO, "").trim();
+  // Colapsa reticências/pontos repetidos no fim em um único ".".
+  if (/\.{2,}$/u.test(t)) t = t.replace(/\.+$/u, ".");
+  return t;
+}
+
+/**
+ * Corta texto SEO no limite sem partir palavra no meio.
+ * Se não houver espaço seguro na janela, corta no limite e limpa o final.
+ */
+export function cortarNoLimiteSeo(texto: string, max: number): string {
+  const t = limparFinalSeo(texto);
+  if (!t || t.length <= max || max <= 0) return t;
+  const janela = t.slice(0, max);
+  const espaco = janela.lastIndexOf(" ");
+  // Só aceita quebra de palavra se preservar boa parte do orçamento.
+  const minimoUtil = Math.max(8, Math.floor(max * 0.55));
+  const corte =
+    espaco >= minimoUtil ? janela.slice(0, espaco) : janela.slice(0, max);
+  return limparFinalSeo(corte);
+}
+
+/**
+ * Meta description limpa: sem corte no meio da palavra e sem símbolos sobrando.
+ * Use `LIMITE_DESC_MAX_PADRAO` na home; demais rotas preferem `LIMITE_DESC_MAX`.
+ */
+export function sanitizarDescricaoSeo(
+  texto: string,
+  max: number = LIMITE_DESC_MAX,
+): string {
+  return cortarNoLimiteSeo(texto, max);
+}
+
+/**
+ * Título SEO conciso: preserva o sufixo " – Quantos Carros" quando couber.
+ */
+export function sanitizarTituloSeo(
+  texto: string,
+  max: number = LIMITE_TITULO_SEO,
+): string {
+  const t = limparFinalSeo(texto);
+  if (!t || t.length <= max) return t;
+  const sufixo = " – " + NOME_SITE;
+  if (t.endsWith(sufixo) && sufixo.length < max) {
+    const orcamento = max - sufixo.length;
+    const cabeca = cortarNoLimiteSeo(
+      t.slice(0, t.length - sufixo.length),
+      orcamento,
+    );
+    return cabeca ? cabeca + sufixo : NOME_SITE;
+  }
+  return cortarNoLimiteSeo(t, max) || NOME_SITE;
+}
+
+/** Empacota título/descrição já sanitizados para a rota. */
+function metaSeo(
+  titulo: string,
+  descricao: string,
+  url: string,
+  maxDesc: number = LIMITE_DESC_MAX,
+): MetaSeo {
+  return {
+    titulo: sanitizarTituloSeo(titulo),
+    descricao: sanitizarDescricaoSeo(descricao, maxDesc),
+    url,
+  };
+}
+
 /** Metadados estáticos derivados só da rota (sem carregar dados). */
 export function metaPorRota(rota: Rota): MetaSeo {
   switch (rota.pagina) {
     case "mapa":
-      return {
-        titulo: TITULO_MAPA,
-        descricao: DESCRICAO_PADRAO,
-        url: urlHash("#/"),
-      };
+      return metaSeo(
+        TITULO_MAPA,
+        DESCRICAO_PADRAO,
+        urlHash("#/"),
+        LIMITE_DESC_MAX_PADRAO,
+      );
     case "brasil":
-      return {
-        titulo: tituloPagina("Brasil"),
-        descricao:
-          "Painel Brasil: frota nacional, composição por tipo, marcas, modelos e evolução mensal com dados oficiais da SENATRAN e população do IBGE.",
-        url: urlHash("#/brasil"),
-      };
+      return metaSeo(
+        tituloPagina("Brasil"),
+        "Painel Brasil: frota nacional, composição por tipo, marcas, modelos e evolução mensal com dados oficiais da SENATRAN e população do IBGE.",
+        urlHash("#/brasil"),
+      );
     case "estado":
-      return {
-        titulo: tituloPagina("Estado " + rota.uf),
-        descricao: `Frota de veículos em ${rota.uf}: municípios, marcas, modelos, perfil SENATRAN (cor, combustível, potência) e indicadores per capita com dados do IBGE.`,
-        url: urlHash("#/estado/" + rota.uf),
-      };
+      return metaSeo(
+        tituloPagina("Estado " + rota.uf),
+        `Frota de veículos em ${rota.uf}: municípios, marcas, modelos, perfil SENATRAN (cor, combustível, potência) e indicadores per capita com dados do IBGE.`,
+        urlHash("#/estado/" + rota.uf),
+      );
     case "regiao": {
       const nome = NOMES_REGIAO[rota.slug] ?? rotuloSlug(rota.slug);
-      return {
-        titulo: tituloPagina("Região " + nome),
-        descricao: `Frota de veículos na região ${nome}: estados, municípios, marcas e perfil SENATRAN, com população do IBGE e comparativos regionais.`,
-        url: urlHash("#/regiao/" + rota.slug),
-      };
+      return metaSeo(
+        tituloPagina("Região " + nome),
+        `Frota de veículos na região ${nome}: estados, municípios, marcas e perfil SENATRAN, com população do IBGE e comparativos regionais.`,
+        urlHash("#/regiao/" + rota.slug),
+      );
     }
     case "municipio":
-      return {
-        titulo: tituloPagina("Município " + rota.codigo),
-        descricao: `Ficha do município (IBGE ${rota.codigo}): tipos, marcas, modelos, perfil da frota SENATRAN e comparação com o estado e o Brasil.`,
-        url: urlHash("#/municipio/" + rota.codigo),
-      };
+      return metaSeo(
+        tituloPagina("Município " + rota.codigo),
+        `Ficha do município (IBGE ${rota.codigo}): tipos, marcas, modelos, perfil da frota SENATRAN e comparação com o estado e o Brasil.`,
+        urlHash("#/municipio/" + rota.codigo),
+      );
     case "destaques":
-      return {
-        titulo: tituloPagina("Destaques"),
-        descricao:
-          "Destaques e recordes da frota brasileira: temas, busca nos cartões e atalhos para a Pesquisa avançada com dados oficiais da SENATRAN.",
-        url: urlHash("#/destaques"),
-      };
+      return metaSeo(
+        tituloPagina("Destaques"),
+        "Destaques e recordes da frota brasileira: temas, busca nos cartões e atalhos para a Pesquisa avançada com dados oficiais da SENATRAN.",
+        urlHash("#/destaques"),
+      );
     case "exclusivos":
-      return {
-        titulo: tituloPagina("Exclusivos"),
-        descricao:
-          "Carros e motos exclusivos no Brasil em abas separadas, com filtros por cidade, UF, região e raridade, a partir dos dados oficiais da SENATRAN.",
-        url: urlHash("#/exclusivos"),
-      };
+      return metaSeo(
+        tituloPagina("Exclusivos"),
+        "Carros e motos exclusivos no Brasil em abas separadas, com filtros por cidade, UF, região e raridade, a partir dos dados oficiais da SENATRAN.",
+        urlHash("#/exclusivos"),
+      );
     case "pesquisa":
-      return {
-        titulo: tituloPagina("Pesquisa avançada"),
-        descricao:
-          "Pesquisa avançada da frota: combine local com tipo, marca, cor, combustível, ano, potência, espécie e restrição SENATRAN — totais oficiais sem cruzamentos.",
-        url: urlHash("#/pesquisa"),
-      };
+      return metaSeo(
+        tituloPagina("Pesquisa avançada"),
+        "Pesquisa avançada da frota: combine local com tipo, marca, cor, combustível, ano, potência, espécie e restrição SENATRAN — totais oficiais sem cruzamentos.",
+        urlHash("#/pesquisa"),
+      );
     case "favoritos":
-      return {
-        titulo: tituloPagina("Favoritos"),
-        descricao:
-          "Gerencie municípios, estados, regiões, marcas, modelos e pesquisas favoritos — salvos só no navegador, com atalhos para comparar e duelar no mapa da frota.",
-        url: urlHash("#/favoritos"),
-      };
+      return metaSeo(
+        tituloPagina("Favoritos"),
+        "Gerencie municípios, estados, regiões, marcas, modelos e pesquisas favoritos — salvos só no navegador, com atalhos para comparar e duelar no mapa da frota.",
+        urlHash("#/favoritos"),
+      );
     case "ranking":
-      return {
-        titulo: tituloPagina(
+      return metaSeo(
+        tituloPagina(
           "Catálogo de Marcas e Modelos",
           rota.uf ? rota.uf.toUpperCase() : null,
         ),
-        descricao:
-          "Catálogo de marcas e modelos registrados no Brasil, com filtros por estado, exclusivos e tipo, a partir dos dados oficiais da SENATRAN.",
-        url: urlHash(
-          rota.uf ? "#/ranking/" + rota.uf.toLowerCase() : "#/ranking",
-        ),
-      };
+        "Catálogo de marcas e modelos registrados no Brasil, com filtros por estado, exclusivos e tipo, a partir dos dados oficiais da SENATRAN.",
+        urlHash(rota.uf ? "#/ranking/" + rota.uf.toLowerCase() : "#/ranking"),
+      );
     case "ranking-municipios":
-      return {
-        titulo: tituloPagina("Ranking de municípios"),
-        descricao:
-          "Ranking de municípios brasileiros por frota de veículos, densidade e participação na frota, com dados oficiais da SENATRAN e do IBGE.",
-        url: urlHash("#/ranking/municipios"),
-      };
+      return metaSeo(
+        tituloPagina("Ranking de municípios"),
+        "Ranking de municípios brasileiros por frota de veículos, densidade e participação na frota, com dados oficiais da SENATRAN e do IBGE.",
+        urlHash("#/ranking/municipios"),
+      );
     case "ranking-estados":
-      return {
-        titulo: tituloPagina("Ranking de estados"),
-        descricao:
-          "Ranking dos estados brasileiros por frota de veículos registrados, densidade e participação, com indicadores oficiais da SENATRAN e do IBGE.",
-        url: urlHash("#/ranking/estados"),
-      };
+      return metaSeo(
+        tituloPagina("Ranking de estados"),
+        "Ranking dos estados brasileiros por frota de veículos registrados, densidade e participação, com indicadores oficiais da SENATRAN e do IBGE.",
+        urlHash("#/ranking/estados"),
+      );
     case "comparar": {
       const descricoesAba: Record<string, string> = {
         cidades:
@@ -226,47 +297,50 @@ export function metaPorRota(rota: Rota): MetaSeo {
         modelos: "modelos",
       };
       const aba = abaRotulo[rota.aba] ?? "itens";
-      return {
-        titulo: tituloPagina(
-          rota.aba === "cidades" ? "Comparar" : "Comparar " + aba,
-        ),
-        descricao:
-          descricoesAba[rota.aba] ??
+      const tituloAba =
+        rota.aba === "cidades"
+          ? "Comparar"
+          : rota.aba === "modelos"
+            ? "Duelo de modelos"
+            : "Comparar " + aba;
+      return metaSeo(
+        tituloPagina(tituloAba),
+        descricoesAba[rota.aba] ??
           `Compare ${aba} da frota brasileira lado a lado com dados oficiais da SENATRAN.`,
-        url: urlHash(
+        urlHash(
           rota.aba === "cidades" ? "#/comparar" : "#/comparar/" + rota.aba,
         ),
-      };
+      );
     }
     case "marca":
-      return {
-        titulo: tituloPagina("Marca " + rotuloSlug(rota.marca)),
-        descricao: `Frota da marca ${rotuloSlug(rota.marca)} no Brasil: totais por município e estado, modelos, raridade e perfil local SENATRAN com dados oficiais.`,
-        url: urlHash("#/marca/" + rota.marca),
-      };
+      return metaSeo(
+        tituloPagina("Marca " + rotuloSlug(rota.marca)),
+        `Frota da marca ${rotuloSlug(rota.marca)} no Brasil: totais por município e estado, modelos, raridade e perfil local SENATRAN com dados oficiais.`,
+        urlHash("#/marca/" + rota.marca),
+      );
     case "modelo":
-      return {
-        titulo: tituloPagina(
+      return metaSeo(
+        tituloPagina(
           "Modelo " + rotuloSlug(rota.marca) + " " + rotuloSlug(rota.modelo),
         ),
-        descricao: `Onde está o ${rotuloSlug(rota.marca)} ${rotuloSlug(rota.modelo)} no Brasil: frota por município e estado, raridade, exclusividade e perfil local SENATRAN com dados oficiais.`,
-        url: urlHash("#/modelo/" + rota.marca + "/" + rota.modelo),
-      };
+        `Frota do ${rotuloSlug(rota.marca)} ${rotuloSlug(rota.modelo)} no Brasil: distribuição por município e estado, raridade, exclusividade e perfil SENATRAN com dados oficiais.`,
+        urlHash("#/modelo/" + rota.marca + "/" + rota.modelo),
+      );
     case "sobre":
-      return {
-        titulo: tituloPagina("Sobre os dados"),
-        descricao:
-          "Fontes, metodologia e licença do Quantos Carros: SENATRAN, IBGE, planilhas por dimensão sem cruzamento individual e código aberto sob GPL-3.0.",
-        url: urlHash("#/sobre"),
-      };
+      return metaSeo(
+        tituloPagina("Sobre os dados"),
+        "Fontes, metodologia e licença do Quantos Carros: SENATRAN, IBGE, planilhas por dimensão sem cruzamento individual e código aberto sob GPL-3.0.",
+        urlHash("#/sobre"),
+      );
     default: {
       const _esgotado: never = rota;
       void _esgotado;
-      return {
-        titulo: NOME_SITE,
-        descricao: DESCRICAO_PADRAO,
-        url: URL_CANONICA,
-      };
+      return metaSeo(
+        NOME_SITE,
+        DESCRICAO_PADRAO,
+        URL_CANONICA,
+        LIMITE_DESC_MAX_PADRAO,
+      );
     }
   }
 }
@@ -707,20 +781,27 @@ function removerScriptJsonLd(doc: DocMeta, id: string): void {
 
 /**
  * Atualiza `document.title`, description, Open Graph, Twitter Card e canonical.
+ * Sanitiza título/descrição (corte em limite de palavra, sem símbolos sobrando).
  * Páginas com título enriquecido (ex.: nome do município) podem chamar de novo
  * com um `MetaSeo` mais específico depois do carregamento dos dados.
+ * Tags ausentes são ignoradas com segurança (não lança).
  */
 export function aplicarMetaSeo(
   meta: MetaSeo,
   doc: DocMeta = docPadrao(),
 ): void {
-  doc.title = meta.titulo;
-  setMeta(doc, 'meta[name="description"]', "content", meta.descricao);
-  setMeta(doc, 'meta[property="og:title"]', "content", meta.titulo);
-  setMeta(doc, 'meta[property="og:description"]', "content", meta.descricao);
+  const titulo = sanitizarTituloSeo(meta.titulo);
+  const descricao = sanitizarDescricaoSeo(
+    meta.descricao,
+    LIMITE_DESC_MAX_PADRAO,
+  );
+  doc.title = titulo;
+  setMeta(doc, 'meta[name="description"]', "content", descricao);
+  setMeta(doc, 'meta[property="og:title"]', "content", titulo);
+  setMeta(doc, 'meta[property="og:description"]', "content", descricao);
   setMeta(doc, 'meta[property="og:url"]', "content", meta.url);
-  setMeta(doc, 'meta[name="twitter:title"]', "content", meta.titulo);
-  setMeta(doc, 'meta[name="twitter:description"]', "content", meta.descricao);
+  setMeta(doc, 'meta[name="twitter:title"]', "content", titulo);
+  setMeta(doc, 'meta[name="twitter:description"]', "content", descricao);
   setMeta(doc, 'link[rel="canonical"]', "href", meta.url);
 }
 
