@@ -5019,6 +5019,64 @@ button.cmp-exemplo {
   margin-top: 0.75rem;
 }
 
+/* Coluna Diferença (A × B) nas tabelas do comparador */
+.cmp-diff-cab {
+  white-space: nowrap;
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+}
+
+.cmp-diff-celula {
+  vertical-align: middle;
+}
+
+.cmp-diff-hint {
+  display: inline-block;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--cor-texto);
+  line-height: 1.3;
+}
+
+.cmp-diff-hint.cmp-diff-vazia,
+.cmp-placar-diff-vazia {
+  font-weight: 500;
+  color: var(--cor-texto-suave);
+}
+
+/* Swatch de cor no perfil comparativo */
+.cmp-top .amostra-cor {
+  margin-right: 0.35rem;
+}
+
+.cmp-cor-nome {
+  font-weight: 500;
+}
+
+/* Resumo de idade da frota lado a lado (f_ano_fab_mod) */
+.cmp-idade-resumos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.65rem 0.85rem;
+  margin: 0 0 0.85rem;
+}
+
+.cmp-idade-lado {
+  min-width: 0;
+}
+
+.cmp-idade-lado-nome {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.cmp-idade-lado .dim-idade-pilulas {
+  margin: 0;
+}
+
 .cmp-duelo-hero .mun-hero-meta {
   max-width: 42rem;
 }
@@ -5081,6 +5139,15 @@ button.cmp-exemplo {
   }
 
   .cmp-placar-diff {
+    text-align: start;
+  }
+
+  .cmp-idade-resumos {
+    grid-template-columns: 1fr;
+  }
+
+  .cmp-diff-cab,
+  .cmp-diff-celula {
     text-align: start;
   }
 
@@ -10800,7 +10867,8 @@ input:disabled {
     display: none !important;
   }
 
-  .dim-idade-pilulas {
+  .dim-idade-pilulas,
+  .cmp-idade-resumos {
     break-inside: avoid;
     page-break-inside: avoid;
   }

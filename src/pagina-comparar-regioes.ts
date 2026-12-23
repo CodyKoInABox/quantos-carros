@@ -2,6 +2,7 @@
 
 import type { Dados } from "./dados";
 import {
+  formatarDecimal,
   formatarInteiro,
   formatarMes,
   formatarPorMil,
@@ -59,6 +60,8 @@ import {
   calcularPlacarTerritorial,
   chipsRegioesPopulares,
   hashPesquisaDaComparacaoRegioes,
+  htmlCabecalhoDiff,
+  htmlCelulaDiffComparacao,
   htmlChipsComparar,
   htmlPlacarComparacao,
 } from "./comparar-ranking-ux";
@@ -274,10 +277,13 @@ function tabela(
   cols: RegiaoCol[],
   linhas: string,
   classe = "",
+  comDiff = false,
 ): string {
+  const diffCab = comDiff ? htmlCabecalhoDiff(cols.length) : "";
   return (
     `<div class="tabela-rolagem"><table class="tabela cmp-tabela ${classe}">` +
-    `<thead><tr><th scope="col">${esc(primeiraColuna)}</th>${cabecalhoRegioes(cols)}</tr></thead>` +
+    `<thead><tr><th scope="col">${esc(primeiraColuna)}</th>${cabecalhoRegioes(cols)}` +
+    `${diffCab}</tr></thead>` +
     `<tbody>${linhas}</tbody></table></div>`
   );
 }
@@ -345,6 +351,20 @@ function secaoResumo(
   const corpo = linhas
     .map((l) => {
       const lid = new Set(lideres(l.valores, l.menorMelhor));
+      const porMil = l.rotulo.includes("1.000");
+      const ehPct = l.rotulo.includes("%") || l.rotulo.includes("Crescimento");
+      const diff =
+        cols.length === 2
+          ? htmlCelulaDiffComparacao(l.valores[0], l.valores[1], {
+              menorMelhor: l.menorMelhor === true,
+              id: porMil ? "por-mil" : "diff",
+              formatar: porMil
+                ? formatarPorMil
+                : ehPct
+                  ? (v) => `${formatarDecimal(v)} p.p.`
+                  : undefined,
+            })
+          : "";
       return (
         `<tr><th scope="row">${esc(l.rotulo)}</th>` +
         l.texto
@@ -358,14 +378,19 @@ function secaoResumo(
             ),
           )
           .join("") +
+        diff +
         "</tr>"
       );
     })
     .join("");
   return (
     `<section class="secao"><h3>Resumo geral</h3>` +
-    tabela("Indicador", cols, corpo) +
-    `<p class="nota">Em destaque, o maior valor de cada linha. Dados de ${esc(formatarMes(mesFrota))}. Crescimento da frota total desde dezembro de 2013.</p></section>`
+    tabela("Indicador", cols, corpo, "", true) +
+    `<p class="nota">Em destaque, o maior valor de cada linha.` +
+    (cols.length === 2
+      ? " Com 2 regiões, a coluna Diferença mostra o afastamento absoluto e percentual (pt-BR)."
+      : "") +
+    ` Dados de ${esc(formatarMes(mesFrota))}. Crescimento da frota total desde dezembro de 2013.</p></section>`
   );
 }
 
@@ -388,6 +413,12 @@ function secaoTipos(dados: Dados, cols: RegiaoCol[]): string {
       const maiorPct = Math.max(0, ...l.valores.map((v) => v.pct ?? 0));
       const href = hrefRankingTipoVeiculo(l.coluna);
       const titulo = `Ver ranking de municípios por ${l.rotulo} no Brasil`;
+      const diff =
+        cols.length === 2
+          ? htmlCelulaDiffComparacao(l.valores[0]?.pct, l.valores[1]?.pct, {
+              formatar: (v) => `${formatarDecimal(v)} p.p.`,
+            })
+          : "";
       return (
         `<tr><th scope="row"><a class="tabela-posicao-link" href="${esc(href)}" title="${esc(titulo)}">${esc(l.rotulo)}</a></th>` +
         l.valores
@@ -404,6 +435,7 @@ function secaoTipos(dados: Dados, cols: RegiaoCol[]): string {
             );
           })
           .join("") +
+        diff +
         "</tr>"
       );
     })
@@ -418,7 +450,7 @@ function secaoTipos(dados: Dados, cols: RegiaoCol[]): string {
   return (
     `<section class="secao"><h3>Frota por tipo de veículo</h3>` +
     composicao +
-    tabela("Tipo", cols, corpo, "cmp-tipos") +
+    tabela("Tipo", cols, corpo, "cmp-tipos", true) +
     `<p class="nota">% da frota total da região e quantidade. Em destaque, a maior participação. As barras comparam a participação na frota (a maior vale 100%).</p></section>`
   );
 }

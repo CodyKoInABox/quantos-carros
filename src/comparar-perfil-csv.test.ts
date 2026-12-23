@@ -361,12 +361,16 @@ describe("csvPerfilComparacao", () => {
       }
 
       // Cor: as 3 cores de cada lugar na tela aparecem no CSV com o mesmo %.
+      // Swatches reais de `dim-visual` (amostra-cor) acompanham o rótulo.
       const cores = daDimensao(l, "Cor");
       for (const linha of tabelaTela(html, "Cor")) {
         linha.slice(1).forEach((td, k) => {
           if (td === "–") return;
+          expect(td).toContain("amostra-cor");
           const m =
-            /^([^<]+)<span class="cmp-top-pct">([\d.,]+)%<\/span>$/.exec(td);
+            /<span class="cmp-cor-nome">([^<]*)<\/span><span class="cmp-top-pct">([\d.,]+)%<\/span>/.exec(
+              td,
+            );
           expect(m, td).not.toBeNull();
           const r = cores.find((x) => x[1] === m![1]);
           expect(r, m![1]).toBeDefined();
@@ -377,6 +381,12 @@ describe("csvPerfilComparacao", () => {
             ),
           ).toBeLessThanOrEqual(0.05 + 1e-9);
         });
+      }
+
+      if (c.opcoes.idade) {
+        expect(html).toContain("cmp-idade-resumos");
+        expect(html).toContain("dim-idade-pilulas");
+        expect(html).toContain("f_ano_fab_mod");
       }
     });
   }
