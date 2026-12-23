@@ -26,8 +26,8 @@ export interface PosicaoDica {
 }
 
 /**
- * Posição da dica ao lado do cursor (x, y), virando para o outro lado quando não cabe e sem
- * deixar coordenadas negativas. Mesma regra usada antes no mapa.
+ * Posição da dica ao lado do cursor (x, y), virando para o outro lado quando não cabe e
+ * prendendo nas quatro bordas da área do mapa (desktop e mobile estreito).
  */
 export function posicaoDica(
   x: number,
@@ -42,7 +42,13 @@ export function posicaoDica(
   let topo = y + margem;
   if (esquerda + largura > areaLargura) esquerda = x - largura - margem;
   if (topo + altura > areaAltura) topo = y - altura - margem;
-  return { esquerda: Math.max(0, esquerda), topo: Math.max(0, topo) };
+  // Após o flip, ainda pode sobrar (dica maior que a área): prende nas 4 bordas.
+  const maxEsq = Math.max(0, areaLargura - largura);
+  const maxTopo = Math.max(0, areaAltura - altura);
+  return {
+    esquerda: Math.max(0, Math.min(esquerda, maxEsq)),
+    topo: Math.max(0, Math.min(topo, maxTopo)),
+  };
 }
 
 /**
