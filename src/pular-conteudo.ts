@@ -1,5 +1,5 @@
 /**
- * Link "Pular para o conteúdo": foca o container visível da rota atual
+ * Link "Ir para o conteúdo principal": foca `#conteudo-principal`
  * sem alterar `window.location.hash` (o app usa hash routing `#/...`).
  */
 
@@ -7,7 +7,7 @@
 export const CLASSE_PULAR_CONTEUDO = "pular-conteudo";
 
 /** Rótulo acessível do link. */
-export const ROTULO_PULAR_CONTEUDO = "Pular para o conteúdo";
+export const ROTULO_PULAR_CONTEUDO = "Ir para o conteúdo principal";
 
 /** Âncora declarativa (não deve ser aplicada ao hash real). */
 export const HREF_PULAR_CONTEUDO = "#conteudo-principal";
@@ -17,7 +17,7 @@ interface AlvoFocavel {
   hasAttribute(nome: string): boolean;
   getAttribute(nome: string): string | null;
   setAttribute(nome: string, valor: string): void;
-  focus(): void;
+  focus(opcoes?: { preventScroll?: boolean }): void;
 }
 
 interface DocPular {
@@ -25,31 +25,24 @@ interface DocPular {
 }
 
 /**
- * Escolhe o container principal visível: subpágina (`#pagina-municipio`)
- * quando ativa; senão a área do mapa / painel de controles; por fim
- * `#conteudo-principal` como fallback.
+ * Alvo do skip-link: sempre o `<main id="conteudo-principal">`.
+ * Mantém a API exportada para testes e chamadas diretas.
  */
 export function resolverAlvoPularConteudo(
   doc: DocPular = document,
 ): AlvoFocavel | null {
-  const pagina = doc.querySelector("#pagina-municipio");
-  if (pagina && !pagina.hidden) return pagina;
-
-  const mapa = doc.querySelector("#mapa-area");
-  if (mapa && !mapa.hidden) return mapa;
-
-  const controles = doc.querySelector(".controles");
-  if (controles && !controles.hidden) return controles;
-
   return doc.querySelector("#conteudo-principal");
 }
 
-/** Garante `tabindex="-1"` e move o foco para o alvo (sem mudar o hash). */
+/**
+ * Garante `tabindex="-1"` e move o foco para o alvo.
+ * Usa `preventScroll` para não deslocar a página no clique com mouse.
+ */
 export function focarAlvoPularConteudo(alvo: AlvoFocavel): void {
   if (alvo.getAttribute("tabindex") !== "-1") {
     alvo.setAttribute("tabindex", "-1");
   }
-  alvo.focus();
+  alvo.focus({ preventScroll: true });
 }
 
 /**

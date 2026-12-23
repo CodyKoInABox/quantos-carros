@@ -16,6 +16,9 @@
   --cor-link-hover: #1d68b2;
   --cor-acento: #2171b5;
   --cor-foco: #d9480f;
+  /* Anel :focus-visible — alto contraste em claro (AA grande ≥ 3:1). */
+  --cor-anel-foco: #d9480f;
+  --cor-anel-foco-halo: #ffffff;
   --cor-realce: #eaf2fb;
   --cor-lider-fundo: #eef6ee;
   --cor-positivo: #1a7f37;
@@ -123,6 +126,9 @@
   --cor-link-hover: #93c5fd;
   --cor-acento: #2563eb;
   --cor-foco: #fb923c;
+  /* Anel :focus-visible — alto contraste no fundo escuro. */
+  --cor-anel-foco: #fb923c;
+  --cor-anel-foco-halo: #0f172a;
   --cor-realce: #1e3a5f;
   --cor-lider-fundo: #14321f;
   --cor-positivo: #4ade80;
@@ -223,14 +229,14 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   min-height: auto;
 }
 
-/* Skip link: oculto até receber foco pelo teclado (sem display:none). */
+/* Skip link: oculto até :focus-visible (teclado); sem display:none. */
 .pular-conteudo {
   position: absolute;
   left: 0.75rem;
   top: 0.75rem;
   z-index: 1000;
   padding: 0.5rem 0.85rem;
-  border: 2px solid var(--cor-foco);
+  border: 2px solid var(--cor-anel-foco);
   border-radius: 6px;
   background: var(--cor-fundo);
   color: var(--cor-texto);
@@ -245,15 +251,16 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   white-space: nowrap;
 }
 
-.pular-conteudo:focus,
+/* Só teclado: clique com mouse não deixa o skip-link visível. */
 .pular-conteudo:focus-visible {
   position: fixed;
   clip-path: none;
   width: auto;
   height: auto;
   overflow: visible;
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--cor-anel-foco);
   outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--cor-anel-foco-halo);
 }
 
 #conteudo-principal {
@@ -264,6 +271,7 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   min-width: 0;
 }
 
+/* Foco programático (skip-link / troca de rota) sem anel permanente no mouse. */
 #conteudo-principal:focus,
 #mapa-area:focus,
 #pagina-municipio:focus {
@@ -273,18 +281,21 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
 #conteudo-principal:focus-visible,
 #mapa-area:focus-visible,
 #pagina-municipio:focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--cor-anel-foco);
   outline-offset: -2px;
 }
 
-/* Contorno de foco legível em claro e escuro. */
+/*
+ * Anéis :focus-visible uniformes em links, botões, chips, selects e inputs.
+ * Tokens --cor-anel-foco / --cor-anel-foco-halo garantem contraste em claro e escuro.
+ */
 :where(a, button, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--cor-anel-foco);
   outline-offset: 2px;
 }
 
 :where(input[type="checkbox"], input[type="radio"]):focus-visible {
-  outline: 2px solid var(--cor-foco);
+  outline: 2px solid var(--cor-anel-foco);
   outline-offset: 2px;
 }
 

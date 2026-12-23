@@ -17,7 +17,7 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - **Copiar resumo**: texto curto pronto para compartilhar + link direto em `#/brasil`, `#/regiao`, `#/estado`, `#/municipio`, `#/marca`, `#/modelo`, `#/exclusivos`, nas 5 abas do Comparador, nas 3 páginas de ranking, em `#/destaques`, no cartão do município selecionado no mapa (`#/`) e no painel **Favoritas** do mapa (respeita `?com_modelo=1` e a separação Carros vs. Motos em `#/exclusivos`)
 - **Baixar CSV** em todas as páginas de dados (UTF-8 com BOM, separado por `;`), inclusive **Por região** em marca/modelo (respeitando `?com_modelo=1`), as tabelas principais de `#/brasil` e `#/regiao` / `#/estado` (tipos, marcas e modelos), em `#/municipio/<codigo>-<slug>` as tabelas de composição por tipo, de histórico e de **Marcas e modelos mais comuns**, o **Perfil da frota** em município / estado / região / Brasil e nos comparadores de cidades, estados e regiões, o painel **Favoritas** do mapa e o CSV completo de `#/destaques`; nas tabelas filtráveis (`#/brasil`, `#/estado/<uf>`, `#/regiao/<slug>`, `#/ranking`, `#/ranking/estados`, `#/ranking/municipios`, `#/marca/<slug>`, `#/modelo/<slug>`, `#/municipio/<ibge>`, `#/exclusivos`), o nome do arquivo inclui o slug do termo buscado e o botão fica desabilitado com 0 linhas; nas tabelas com ordenação clicável nos cabeçalhos, o CSV sai na ordem ativa
 - **Salvar imagem** / **Copiar imagem** (PNG do mapa), **Salvar gráfico** / **Copiar imagem** (gráficos de evolução 2013–2026) e **Baixar cartão PNG** / **Copiar imagem** (1200×630 em 2×, tema claro/escuro) nas páginas de município, estado, região, Brasil, marca, modelo, destaques (com recorte região/UF), exclusivos, rankings (municípios, estados e marcas/modelos, com top 5 do recorte), nas 5 abas do Comparador e no painel **Favoritas** do mapa (**Cartão PNG**); Copiar imagem faz fallback para download se a Clipboard API falhar
-- **Pular para o conteúdo**: skip link que foca a subpágina ou a área do mapa sem alterar o hash SPA
+- **Ir para o conteúdo principal**: skip link que foca `#conteudo-principal` sem alterar o hash SPA; anúncio `aria-live` ao trocar de rota
 - **Voltar ao topo**: botão flutuante nas páginas roladas fora do mapa (`scrollY > 400px`), respeitando `prefers-reduced-motion` e oculto na impressão
 - **Imprimir / PDF**: layout A4 limpo (`@media print`) nas páginas de relatório
 - **Minha cidade**: geolocalização 100% no navegador (Haversine + centróides da malha; sem API externa)
@@ -665,8 +665,8 @@ aberta.
   nos cabeçalhos, o CSV sai na ordem ativa (e a ordenação persiste em `?ord=` / `?ord_*=`,
   preservando `?q=` e `?com_modelo=1`). UTF-8 com BOM e separador `;`, para abrir no Excel com os
   acentos certos.
-- **Pular para o conteúdo**: skip link que foca a subpágina (`#pagina-municipio`) ou a área do mapa
-  sem gravar `#conteudo-principal` no hash SPA.
+- **Ir para o conteúdo principal**: skip link que foca `#conteudo-principal` sem gravar esse id no
+  hash SPA; região `aria-live` anuncia o título ao navegar entre rotas internas.
 - **Voltar ao topo**: botão flutuante nas páginas longas fora do mapa (`scrollY > 400px`); respeita
   `prefers-reduced-motion` e some em `@media print`.
 - **Copiar resumo**: texto curto (números + link) nas páginas de Brasil, região, estado, município,

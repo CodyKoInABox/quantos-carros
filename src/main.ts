@@ -93,10 +93,18 @@ import {
 } from "./estado-url-mapa";
 import { guardarBuscaMapa } from "./memoria-mapa";
 import { TITULO_MAPA, tituloPagina } from "./titulos";
-import { aplicarCompetenciaDataset, atualizarMetaPorRota } from "./seo-meta";
+import {
+  aplicarCompetenciaDataset,
+  atualizarMetaPorRota,
+  metaPorRota,
+} from "./seo-meta";
 import { alternarTema, iniciarTema } from "./tema";
 import { ligarVoltarTopo } from "./voltar-topo";
 import { ligarPularConteudo } from "./pular-conteudo";
+import {
+  anunciarTituloRota,
+  garantirRegiaoAnuncioRota,
+} from "./acessibilidade-rota";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
 import {
   atualizarNavMobileInferior,
@@ -439,6 +447,7 @@ function montarControles(
 
 iniciarTema();
 ligarPularConteudo();
+garantirRegiaoAnuncioRota(document);
 ligarVoltarTopo();
 
 async function iniciar(): Promise<void> {
@@ -1889,6 +1898,8 @@ async function iniciar(): Promise<void> {
         // Depois da troca, o elemento focado pode ter sumido (link da página
         // anterior) ou continuar no cabeçalho; leva o foco ao conteúdo novo.
         conteudoPrincipal.focus({ preventScroll: true });
+        // Leitores de tela: anuncia o título da nova página (sem ruído visual).
+        anunciarTituloRota(metaPorRota(rota).titulo);
       }
       chavePaginaAnterior = chavePagina;
       // Metadados SEO (description / Open Graph) alinhados à rota ativa.
