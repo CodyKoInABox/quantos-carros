@@ -7,6 +7,8 @@
  * Importado só pelo chunk de destaques (não pelo bundle inicial).
  */
 
+import "./destaques-temas-moderno.css";
+
 import { hashComparar } from "./comparar";
 import { hashCompararMM } from "./comparar-mm-rotas";
 import { eModeloSemInformacao } from "./dados-mm";
@@ -20,6 +22,15 @@ export const CLASSE_ACAO_DESTAQUE = "dst-acao-rapida";
 
 /** Atributo do botão "Me surpreenda". */
 export const ATTR_ME_SURPREENDA = "data-dst-me-surpreenda";
+
+/**
+ * Quantas ações ficam sempre visíveis; o restante vai para
+ * `<details class="dst-acoes-mais">` (divulgação progressiva).
+ */
+export const MAX_ACOES_VISIVEIS_DESTAQUES = 2;
+
+/** Rótulo do summary das ações secundárias. */
+export const ROTULO_MAIS_ACOES_DESTAQUES = "Mais";
 
 /** Modelo mínimo para atalhos / sorteio (chave `marca/modelo`). */
 export interface ModeloAcaoDestaque {
@@ -54,12 +65,51 @@ export type DestinoSurpresaDestaques =
       grupo: "carros" | "motos" | "geral";
     };
 
+function slugAcao(rotulo: string): string {
+  return rotulo
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 function ancoraAcao(href: string, rotulo: string, titulo?: string): string {
   const title = titulo ?? rotulo;
+  const slug = slugAcao(rotulo);
   return (
     `<a class="${CLASSE_ACAO_DESTAQUE}" href="${esc(href)}"` +
+    (slug ? ` data-dst-acao="${esc(slug)}"` : "") +
     ` title="${esc(title)}">${esc(rotulo)}</a>`
   );
+}
+
+/**
+ * Monta a barra de ações do cartão com divulgação progressiva:
+ * as primeiras `maxVisiveis` âncoras ficam à vista; o restante entra em
+ * `<details>` ("Mais"). Strings vazias são ignoradas.
+ */
+export function htmlAcoesCartaoDestaques(
+  links: readonly string[],
+  opcoes: { maxVisiveis?: number; ariaLabel?: string } = {},
+): string {
+  const limpos = links.map((l) => l.trim()).filter(Boolean);
+  if (!limpos.length) return "";
+  const max = Math.max(1, opcoes.maxVisiveis ?? MAX_ACOES_VISIVEIS_DESTAQUES);
+  const aria = opcoes.ariaLabel ?? "Ações do destaque";
+  const primarias = limpos.slice(0, max);
+  const secundarias = limpos.slice(max);
+  const sep = '<span class="dst-acoes-sep" aria-hidden="true"> · </span>';
+  let corpo = primarias.join(sep);
+  if (secundarias.length) {
+    corpo +=
+      `<details class="dst-acoes-mais">` +
+      `<summary>${esc(ROTULO_MAIS_ACOES_DESTAQUES)}</summary>` +
+      `<div class="dst-acoes-mais-lista">` +
+      secundarias.join("") +
+      `</div></details>`;
+  }
+  return `<nav class="dst-acoes" aria-label="${esc(aria)}">${corpo}</nav>`;
 }
 
 /**

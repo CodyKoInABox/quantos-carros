@@ -1,5 +1,8 @@
 import "./destaques-ux-moderno.css";
+import "./destaques-temas-moderno.css";
 
+import { formatarInteiro } from "./format";
+import { esc } from "./html";
 import { reconciliarRegiaoUf } from "./ranking-municipios";
 import { HASH_DESTAQUES } from "./rotas";
 
@@ -388,4 +391,52 @@ export function hashDestaques(
   if (busca) p.set("q", busca);
   const qs = p.toString().replace(/\+/g, "%20");
   return qs ? HASH_DESTAQUES + "?" + qs : HASH_DESTAQUES;
+}
+
+/** Chip de pílula para a faixa de temas (entrada do HTML puro). */
+export interface ChipTemaDestaquesHtml {
+  id: TemaDestaques;
+  rotulo: string;
+  ativo: boolean;
+  contagem: number;
+}
+
+/** Contagem tabular entre parênteses (ex.: `(13)`). */
+export function htmlContagemTemaDestaques(contagem: number): string {
+  const n = Number.isFinite(contagem) ? Math.max(0, Math.floor(contagem)) : 0;
+  return (
+    `<span class="dst-tema-contagem">(` + `${esc(formatarInteiro(n))})</span>`
+  );
+}
+
+/**
+ * Faixa de pílulas de tema (navegação temática enxuta).
+ * Carros exclusivos e motos exclusivas permanecem pílulas distintas.
+ */
+export function htmlFaixaTemasDestaques(
+  chips: readonly ChipTemaDestaquesHtml[],
+  opcoes: { ariaLabel?: string } = {},
+): string {
+  if (!chips.length) return "";
+  const aria = opcoes.ariaLabel ?? "Filtrar por tema";
+  const botoes = chips
+    .map((p) => {
+      const ativo = Boolean(p.ativo);
+      return (
+        `<button type="button" class="mun-nav-pill` +
+        (ativo ? " ativo" : "") +
+        `" data-dst-tema="${esc(p.id)}"` +
+        (ativo ? ' aria-pressed="true"' : ' aria-pressed="false"') +
+        `>` +
+        `${esc(p.rotulo)} ${htmlContagemTemaDestaques(p.contagem)}` +
+        `</button>`
+      );
+    })
+    .join("");
+  return (
+    `<nav class="mun-nav-secoes dst-temas dst-filtros-temas" aria-label="${esc(aria)}">` +
+    `<div class="mun-nav-secoes-rolagem" role="group">` +
+    botoes +
+    `</div></nav>`
+  );
 }

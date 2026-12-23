@@ -1,0 +1,440 @@
+/**
+ * Polimento visual/tipográfico de temas, navegação temática e ações
+ * em `#/destaques`: pílulas enxutas, barra de ações escaneável e
+ * divulgação progressiva.
+ *
+ * Importado por `destaques-temas.ts`, `destaques-acoes.ts` e
+ * `destaques-ux.ts` — não editar `style.css` / `main.ts`.
+ *
+ * Objetivo: contraste AA claro/escuro, :focus-visible, 360px sem overflow
+ * horizontal, alvos táteis ≥44px, prefers-reduced-motion e ocultação em
+ * @media print.
+ */
+
+/* —— Tokens locais (claro; escuro reforça abaixo) —— */
+
+.dst-temas,
+.dst-filtros-temas,
+.dst-acoes,
+.dst-acao-rapida,
+.dst-acoes-mais,
+.dst-tema-contagem,
+.dst-badge[data-dst-tema-badge] {
+  --dst-tm-foco: var(--cor-anel-foco, var(--cor-foco, #0969da));
+  --dst-tm-texto: var(--cor-texto, #1f2328);
+  --dst-tm-suave: var(--cor-texto-suave, #57606a);
+  --dst-tm-borda: color-mix(in oklab, var(--cor-borda) 92%, transparent);
+  --dst-tm-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 70%,
+    var(--cor-acento) 30%
+  );
+  --dst-tm-fundo: var(--cor-fundo, #ffffff);
+  --dst-tm-superficie: var(--cor-superficie, #ffffff);
+  --dst-tm-acento: var(--cor-acento, #0969da);
+  --dst-tm-sobre: var(--cor-sobre-acento, #ffffff);
+  --dst-tm-raio: var(--raio-sm, 6px);
+  --dst-tm-raio-pill: 999px;
+  --dst-tm-gap: 0.4rem;
+  --dst-tm-transicao:
+    border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease,
+    box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+html[data-tema="escuro"] .dst-temas,
+html[data-tema="escuro"] .dst-filtros-temas,
+html[data-tema="escuro"] .dst-acoes,
+html[data-tema="escuro"] .dst-acao-rapida,
+html[data-tema="escuro"] .dst-acoes-mais,
+html[data-tema="escuro"] .dst-tema-contagem,
+html[data-tema="escuro"] .dst-badge[data-dst-tema-badge],
+:root[data-tema="escuro"] .dst-temas,
+:root[data-tema="escuro"] .dst-filtros-temas,
+:root[data-tema="escuro"] .dst-acoes,
+:root[data-tema="escuro"] .dst-acao-rapida,
+:root[data-tema="escuro"] .dst-acoes-mais,
+:root[data-tema="escuro"] .dst-tema-contagem,
+:root[data-tema="escuro"] .dst-badge[data-dst-tema-badge] {
+  --dst-tm-texto: var(--cor-texto, #e6edf3);
+  --dst-tm-suave: var(--cor-texto-suave, #8b949e);
+  --dst-tm-borda: color-mix(in oklab, var(--cor-borda) 85%, transparent);
+  --dst-tm-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 65%,
+    var(--cor-acento) 35%
+  );
+  --dst-tm-fundo: var(--cor-fundo, #0d1117);
+  --dst-tm-superficie: var(--cor-superficie, #161b22);
+  --dst-tm-acento: var(--cor-acento, #58a6ff);
+  --dst-tm-sobre: var(--cor-sobre-acento, #0d1117);
+}
+
+/* —— Pílulas de tema: uma linha rolável, bastante respiro —— */
+
+.dst-temas.mun-nav-secoes,
+.dst-filtros-temas {
+  margin: 0.35rem 0 0.95rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.dst-temas .mun-nav-secoes-rolagem,
+.dst-filtros-temas .mun-nav-secoes-rolagem {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--dst-tm-gap);
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.12rem 0.05rem 0.35rem;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(100% - 1.75rem),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 0%,
+    #000 calc(100% - 1.75rem),
+    transparent 100%
+  );
+}
+
+.dst-temas .mun-nav-pill,
+.dst-filtros-temas .mun-nav-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.4rem 0.85rem;
+  box-sizing: border-box;
+  border: 1px solid var(--dst-tm-borda);
+  border-radius: var(--dst-tm-raio-pill);
+  background: var(--dst-tm-fundo);
+  color: var(--dst-tm-suave);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--dst-tm-transicao);
+}
+
+.dst-temas .mun-nav-pill .dst-tema-contagem,
+.dst-filtros-temas .mun-nav-pill .dst-tema-contagem {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 500;
+  font-size: 0.8em;
+  color: var(--dst-tm-suave);
+  opacity: 0.92;
+}
+
+/* Ativo: acento suave (AA) — não mistura carros/motos visualmente. */
+.dst-temas .mun-nav-pill[aria-pressed="true"],
+.dst-temas .mun-nav-pill.ativo,
+.dst-filtros-temas .mun-nav-pill[aria-pressed="true"],
+.dst-filtros-temas .mun-nav-pill.ativo {
+  background: color-mix(
+    in oklab,
+    var(--dst-tm-acento) 14%,
+    var(--dst-tm-fundo)
+  );
+  border-color: color-mix(
+    in oklab,
+    var(--dst-tm-acento) 48%,
+    var(--dst-tm-borda)
+  );
+  color: var(--dst-tm-texto);
+  font-weight: 650;
+  box-shadow: none;
+}
+
+.dst-temas .mun-nav-pill[aria-pressed="true"] .dst-tema-contagem,
+.dst-temas .mun-nav-pill.ativo .dst-tema-contagem,
+.dst-filtros-temas .mun-nav-pill[aria-pressed="true"] .dst-tema-contagem,
+.dst-filtros-temas .mun-nav-pill.ativo .dst-tema-contagem {
+  color: var(--dst-tm-suave);
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dst-temas .mun-nav-pill:hover,
+  .dst-filtros-temas .mun-nav-pill:hover {
+    border-color: var(--dst-tm-borda-forte);
+    color: var(--dst-tm-texto);
+    background: color-mix(in oklab, var(--dst-tm-superficie) 78%, transparent);
+  }
+
+  .dst-temas .mun-nav-pill[aria-pressed="true"]:hover,
+  .dst-temas .mun-nav-pill.ativo:hover,
+  .dst-filtros-temas .mun-nav-pill[aria-pressed="true"]:hover,
+  .dst-filtros-temas .mun-nav-pill.ativo:hover {
+    border-color: color-mix(
+      in oklab,
+      var(--dst-tm-acento) 55%,
+      var(--dst-tm-borda)
+    );
+  }
+}
+
+.dst-temas .mun-nav-pill:focus-visible,
+.dst-filtros-temas .mun-nav-pill:focus-visible {
+  outline: 2px solid var(--dst-tm-foco);
+  outline-offset: 2px;
+}
+
+.dst-temas .mun-nav-pill:focus:not(:focus-visible),
+.dst-filtros-temas .mun-nav-pill:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* —— Badge de tema no cartão —— */
+
+.dst-badge[data-dst-tema-badge] {
+  display: inline-block;
+  padding: 0.14rem 0.48rem;
+  border: 1px solid var(--dst-tm-borda);
+  border-radius: var(--dst-tm-raio);
+  background: color-mix(in oklab, var(--dst-tm-superficie) 72%, transparent);
+  color: var(--dst-tm-suave);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+.dst-badge[data-dst-tema-badge="carros-exclusivos"],
+.dst-badge[data-dst-tema-badge="motos-exclusivas"] {
+  letter-spacing: 0.02em;
+}
+
+/* —— Barra de ações: primárias visíveis + divulgação progressiva —— */
+
+.dst-acoes {
+  margin-top: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.35rem;
+  font-size: 0.82rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.dst-acoes-sep {
+  color: var(--dst-tm-suave);
+  opacity: 0.55;
+  user-select: none;
+}
+
+.dst-acoes a,
+.dst-acao-rapida {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  box-sizing: border-box;
+  padding: 0.2rem 0.35rem;
+  color: var(--dst-tm-suave);
+  text-decoration: none;
+  font-weight: 550;
+  border-radius: var(--dst-tm-raio);
+  transition: var(--dst-tm-transicao);
+}
+
+.dst-acoes a:hover,
+.dst-acao-rapida:hover {
+  color: var(--cor-link-hover, var(--cor-link, var(--dst-tm-acento)));
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.dst-acoes a:focus-visible,
+.dst-acao-rapida:focus-visible,
+.dst-acoes-mais > summary:focus-visible {
+  outline: 2px solid var(--dst-tm-foco);
+  outline-offset: 2px;
+}
+
+.dst-acoes-mais {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dst-acoes-mais > summary {
+  cursor: pointer;
+  color: var(--dst-tm-suave);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.3;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.35rem;
+  border-radius: var(--dst-tm-raio);
+  list-style: none;
+  box-sizing: border-box;
+}
+
+.dst-acoes-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dst-acoes-mais[open] > summary {
+  color: var(--dst-tm-texto);
+  margin-bottom: 0.2rem;
+}
+
+.dst-acoes-mais-lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.1rem 0 0.15rem;
+}
+
+.dst-tema-contagem,
+.dst-acoes [data-dst-acao] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* —— Modo escuro: reforço AA nos tokens —— */
+
+html[data-tema="escuro"] .dst-temas .mun-nav-pill,
+html[data-tema="escuro"] .dst-filtros-temas .mun-nav-pill,
+:root[data-tema="escuro"] .dst-temas .mun-nav-pill,
+:root[data-tema="escuro"] .dst-filtros-temas .mun-nav-pill {
+  background: color-mix(
+    in oklab,
+    var(--dst-tm-superficie) 55%,
+    var(--dst-tm-fundo)
+  );
+  border-color: var(--dst-tm-borda);
+  color: var(--dst-tm-suave);
+}
+
+html[data-tema="escuro"] .dst-temas .mun-nav-pill[aria-pressed="true"],
+html[data-tema="escuro"] .dst-temas .mun-nav-pill.ativo,
+html[data-tema="escuro"] .dst-filtros-temas .mun-nav-pill[aria-pressed="true"],
+html[data-tema="escuro"] .dst-filtros-temas .mun-nav-pill.ativo,
+:root[data-tema="escuro"] .dst-temas .mun-nav-pill[aria-pressed="true"],
+:root[data-tema="escuro"] .dst-temas .mun-nav-pill.ativo,
+:root[data-tema="escuro"] .dst-filtros-temas .mun-nav-pill[aria-pressed="true"],
+:root[data-tema="escuro"] .dst-filtros-temas .mun-nav-pill.ativo {
+  background: color-mix(
+    in oklab,
+    var(--dst-tm-acento) 20%,
+    var(--dst-tm-fundo)
+  );
+  border-color: color-mix(
+    in oklab,
+    var(--dst-tm-acento) 50%,
+    var(--dst-tm-borda)
+  );
+  color: var(--dst-tm-texto);
+}
+
+html[data-tema="escuro"] .dst-badge[data-dst-tema-badge],
+:root[data-tema="escuro"] .dst-badge[data-dst-tema-badge] {
+  background: color-mix(in oklab, var(--dst-tm-superficie) 50%, transparent);
+  border-color: var(--dst-tm-borda);
+  color: var(--dst-tm-suave);
+}
+
+html[data-tema="escuro"] .dst-acoes a,
+html[data-tema="escuro"] .dst-acao-rapida,
+html[data-tema="escuro"] .dst-acoes-mais > summary,
+:root[data-tema="escuro"] .dst-acoes a,
+:root[data-tema="escuro"] .dst-acao-rapida,
+:root[data-tema="escuro"] .dst-acoes-mais > summary {
+  color: var(--dst-tm-suave);
+}
+
+/* —— Mobile 360px: zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .dst-temas,
+  .dst-filtros-temas,
+  .dst-temas .mun-nav-secoes-rolagem,
+  .dst-filtros-temas .mun-nav-secoes-rolagem,
+  .dst-acoes,
+  .dst-acoes-mais,
+  .dst-acoes-mais-lista {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .dst-temas .mun-nav-pill,
+  .dst-filtros-temas .mun-nav-pill {
+    padding-inline: 0.75rem;
+    font-size: 0.82rem;
+  }
+
+  .dst-temas .mun-nav-pill .dst-tema-contagem,
+  .dst-filtros-temas .mun-nav-pill .dst-tema-contagem {
+    font-size: 0.78em;
+  }
+
+  .dst-acoes {
+    gap: 0.1rem 0.25rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .dst-temas .mun-nav-pill,
+  .dst-filtros-temas .mun-nav-pill,
+  .dst-acoes a,
+  .dst-acao-rapida,
+  .dst-acoes-mais > summary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* —— Preferência de movimento reduzido —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .dst-temas .mun-nav-pill,
+  .dst-filtros-temas .mun-nav-pill,
+  .dst-acoes a,
+  .dst-acao-rapida,
+  .dst-acoes-mais > summary {
+    transition: none;
+  }
+}
+
+/* —— Impressão: oculta controles secundários —— */
+
+@media print {
+  .dst-temas,
+  .dst-filtros-temas,
+  .dst-acoes,
+  .dst-acao-rapida,
+  .dst-acoes-mais,
+  .dst-me-surpreenda,
+  [data-dst-me-surpreenda] {
+    display: none !important;
+  }
+}
