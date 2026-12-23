@@ -30,6 +30,7 @@ import {
   ligarDetalhesImpressao,
   ligarMaisAcoes,
 } from "./comparar-ui";
+import "./comparar-duelo-moderno.css";
 import { tituloPagina } from "./titulos";
 import { lerComModeloDoHash } from "./dados-mm";
 import { anos, pct } from "./municipio-mm";
@@ -1111,8 +1112,11 @@ export async function renderizarComparadorMM(
         (aba === "marcas" ? "uma marca" : "um modelo") +
         " para começar a comparação.</p>";
     }
-    if (paginaDuelo) container.classList?.add("cmp-pagina-limpa");
-    else container.classList?.remove("cmp-pagina-limpa");
+    if (paginaDuelo) {
+      container.classList?.add("cmp-pagina-limpa", "cmp-moderno");
+    } else {
+      container.classList?.remove("cmp-pagina-limpa", "cmp-moderno");
+    }
     container.innerHTML = html + conteudo;
     if (paginaDuelo) {
       ligarMaisAcoes(container);

@@ -125,6 +125,7 @@ import {
   ligarDetalhesImpressao,
   ligarMaisAcoes,
 } from "./comparar-ui";
+import "./comparar-duelo-moderno.css";
 
 /** Cores das cidades (azul, laranja, roxo), com traços diferentes para não depender só da cor. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
@@ -1197,7 +1198,7 @@ export function renderizarComparador(
   } else if (cs.length === 1) {
     html += `<p class="cmp-vazio">Escolha mais um município para começar a comparação.</p>`;
   }
-  container.classList?.add("cmp-pagina-limpa");
+  container.classList?.add("cmp-pagina-limpa", "cmp-moderno");
   container.innerHTML = comCabecalhoImpressao(
     html,
     formatarMes(dados.frota.mes),
