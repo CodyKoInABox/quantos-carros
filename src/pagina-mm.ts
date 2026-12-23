@@ -121,6 +121,7 @@ import { resumoTextoMarca, resumoTextoModelo } from "./copiar-resumo-paginas";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoImprimir } from "./imprimir";
+import { renderizarSkeletonPagina } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { linkMapaVeiculo } from "./selecao";
 import {
@@ -1914,12 +1915,9 @@ function naoEncontrado(container: HTMLElement, o: "Marca" | "Modelo"): void {
   document.title = tituloPagina(`${o} não ${adj}`);
 }
 
-async function preparar(
-  container: HTMLElement,
-  titulo: string,
-): Promise<number> {
+async function preparar(container: HTMLElement): Promise<number> {
   const id = ++renderAtual;
-  container.innerHTML = `${voltar()}<p class="carregando-mm" aria-busy="true">Carregando ${esc(titulo)}…</p>`;
+  container.innerHTML = `${voltar()}${renderizarSkeletonPagina({ kpis: 4, linhas: 8 })}`;
   return id;
 }
 
@@ -1933,7 +1931,7 @@ export async function renderizarMarca(
   dados: Dados,
   slug: string,
 ): Promise<void> {
-  const id = await preparar(container, "marca");
+  const id = await preparar(container);
   try {
     const indice = await carregarIndice();
     const marca = indice.marcas.find((m) => m.slug === slug);
@@ -2083,7 +2081,7 @@ export async function renderizarModelo(
   marcaSlug: string,
   modeloSlug: string,
 ): Promise<void> {
-  const id = await preparar(container, "modelo");
+  const id = await preparar(container);
   try {
     const indice = await carregarIndice();
     if (id !== renderAtual) return;

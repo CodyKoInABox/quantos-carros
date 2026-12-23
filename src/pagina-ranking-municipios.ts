@@ -20,6 +20,7 @@ import {
   limparCacheCartaoRanking,
   montarDadosCartaoRankingMunicipios,
 } from "./cartao-ranking-dados";
+import { renderizarSkeletonPagina } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { hashEstado, hashMunicipio } from "./rotas";
 import { regiaoDaUf, regiaoPorSlug } from "./regiao-estado";
@@ -799,7 +800,7 @@ export async function renderizarRankingMunicipios(
   container.innerHTML =
     voltar +
     abasRanking("municipios", e.uf) +
-    '<p class="carregando-mm" aria-busy="true">Carregando ranking…</p>';
+    renderizarSkeletonPagina({ kpis: 0, linhas: 10 });
   container.dataset.rmAba = "1";
   try {
     const extras = await carregarExtras(e);

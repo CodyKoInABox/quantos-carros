@@ -165,6 +165,7 @@ import {
   HASH_PESQUISA,
 } from "./rotas";
 import { linkMapaVeiculo } from "./selecao";
+import { renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
 
 let renderAtual = 0;
@@ -1158,7 +1159,7 @@ function secaoGeoCarregando(): string {
   return (
     `<section class="secao exc-geo" data-exc-geo>` +
     `<h3>Onde estão no Brasil?</h3>` +
-    `<p class="carregando-mm exc-geo-status" aria-busy="true">Carregando…</p>` +
+    renderizarSkeletonLista(5) +
     `</section>`
   );
 }
@@ -2784,7 +2785,7 @@ export function renderizarExclusivos(
     `<h2 class="municipio-titulo">${esc(titulo)}</h2>` +
     `<p class="municipio-sub">Carregando ${esc(titulo.toLowerCase())}…</p></header>` +
     chipsFiltro(estado) +
-    `<p class="carregando-mm" aria-busy="true">Carregando o índice de marcas…</p>`;
+    renderizarSkeletonLista(8);
 
   document.title = tituloPagina(titulo);
 

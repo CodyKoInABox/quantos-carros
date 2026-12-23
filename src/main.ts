@@ -78,6 +78,8 @@ import { ligarPularConteudo } from "./pular-conteudo";
 import { atualizarNavTopo, paginaNavAtiva } from "./nav-topo";
 import { aplicarClasseEmPagina, rotaEmPagina } from "./layout-pagina";
 import { camadaDoTipo, carregarCamadaVeiculo, tituloDaLegenda } from "./camada";
+import { ligarPrefetchNavegacao } from "./prefetch";
+import { renderizarSkeletonParaRota } from "./skeleton";
 import type { Camada } from "./camada";
 import {
   lerSelecao,
@@ -91,7 +93,7 @@ import {
 import type { Dados } from "./dados";
 import type { Selecao, Tipo } from "./selecao";
 import { carregarCamadaDimensao } from "./dim-mapa";
-import { carregarMetaDim } from "./dim";
+import { carregarMetaDim, carregarNacionalDim } from "./dim";
 import type { MetaDim } from "./dim";
 import { DIMENSOES_MAPA } from "./selecao";
 import {
@@ -1675,6 +1677,13 @@ async function iniciar(): Promise<void> {
     let rotaMapaAnterior = rotaEhMapa();
 
     const navTopo = document.querySelector(".nav-topo");
+    // Prefetch sob demanda: hover/foco/toque nos links do nav e no botão Ctrl+K.
+    ligarPrefetchNavegacao(document, {
+      aquecedores: {
+        indiceMm: () => carregarIndice(),
+        nacionalDim: () => carregarNacionalDim(),
+      },
+    });
     // Foco ao trocar de página: guarda a página anterior para só mover o foco
     // quando o tipo/caminho muda (nunca em filtros ou query da mesma página).
     let chavePaginaAnterior: string | null = null;
@@ -1684,6 +1693,8 @@ async function iniciar(): Promise<void> {
     const mostrarRota = () => {
       const rota = lerRota(window.location.hash, (c) => c in dados.municipios);
       const chavePagina = chavePaginaRota(rota);
+      const paginaMudou =
+        chavePaginaAnterior === null || chavePagina !== chavePaginaAnterior;
       if (
         chavePaginaAnterior !== null &&
         chavePagina !== chavePaginaAnterior &&
@@ -1704,6 +1715,10 @@ async function iniciar(): Promise<void> {
       if (rota.pagina !== "ranking-estados") delete pagina.dataset.reAba;
       if (rota.pagina !== "pesquisa") delete pagina.dataset.pqAba;
       if (rota.pagina !== "mapa") {
+        // Placeholder estruturado enquanto o chunk da página baixa (evita CLS).
+        if (paginaMudou) {
+          pagina.innerHTML = renderizarSkeletonParaRota(rota.pagina);
+        }
         if (rota.pagina === "municipio") {
           const codigo = rota.codigo;
           void import("./municipio").then(

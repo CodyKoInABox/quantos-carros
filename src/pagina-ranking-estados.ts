@@ -19,6 +19,7 @@ import {
   limparCacheCartaoRanking,
   montarDadosCartaoRankingEstados,
 } from "./cartao-ranking-dados";
+import { renderizarSkeletonPagina } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { hashEstado, hashRegiao } from "./rotas";
 import { linkMapaFoco } from "./foco-mapa";
@@ -643,7 +644,7 @@ export async function renderizarRankingEstados(
   container.innerHTML =
     voltar +
     abasRanking("estados", null) +
-    '<p class="carregando-mm" aria-busy="true">Carregando ranking…</p>';
+    renderizarSkeletonPagina({ kpis: 0, linhas: 10 });
   container.dataset.reAba = "1";
   try {
     const extras = await carregarExtras(e);

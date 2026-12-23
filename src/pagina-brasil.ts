@@ -27,6 +27,7 @@ import { baixarCsv, botaoBaixarCsv } from "./csv";
 import { botaoBaixarCartao } from "./cartao-resumo-botao";
 import { botaoImprimir } from "./imprimir";
 import { cabecalhoEvolucao } from "./salvar-grafico";
+import { renderizarSkeletonCards, renderizarSkeletonLista } from "./skeleton";
 import { tituloPagina } from "./titulos";
 import { ordenarTipos } from "./selecao";
 import {
@@ -1567,9 +1568,9 @@ export function renderizarBrasil(container: HTMLElement, dados: Dados): void {
     secaoResumo(dados) +
     secaoLugares(dados) +
     secaoTipos(dados) +
-    `<div class="br-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota brasileira (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
-    `<div class="br-mm" aria-busy="true"><section class="secao"><h3>Marcas e modelos mais comuns no Brasil</h3><p class="carregando-mm">Carregando marcas e modelos…</p></section></div>` +
-    `<div class="br-perfil" aria-busy="true"><section class="secao"><h3>Perfil da frota brasileira</h3><p class="carregando-mm">Carregando o perfil da frota…</p></section></div>` +
+    `<div class="br-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota brasileira (2013–2026)</h3>${renderizarSkeletonLista(4)}</section></div>` +
+    `<div class="br-mm" aria-busy="true"><section class="secao"><h3>Marcas e modelos mais comuns no Brasil</h3>${renderizarSkeletonLista(6)}</section></div>` +
+    `<div class="br-perfil" aria-busy="true"><section class="secao"><h3>Perfil da frota brasileira</h3>${renderizarSkeletonCards(3)}</section></div>` +
     fontes(dados);
   document.title = tituloPagina("Brasil");
   container
