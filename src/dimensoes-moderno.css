@@ -105,23 +105,26 @@
   vertical-align: middle;
 }
 
-.dim-cidade .barra-celula:not(.lug-barras),
-.dim-anos .barra-celula,
-.lug-perfil .barra-celula:not(.lug-barras),
-#br-cor-combustivel .barra-celula,
-#br-ano-potencia .barra-celula {
+.dim-cidade .barra-trilha,
+.dim-anos .barra-trilha,
+.lug-perfil .barra-trilha,
+#br-cor-combustivel .barra-trilha,
+#br-ano-potencia .barra-trilha {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
   background: var(--dim-trilha);
   border-radius: var(--dim-barra-raio);
-  padding: 0 !important;
   overflow: hidden;
 }
 
-.dim-cidade .barra,
-.dim-anos .barra,
-.lug-perfil .barra,
-#br-cor-combustivel .barra,
-#br-ano-potencia .barra {
-  height: 0.5rem;
+.dim-cidade .barra-trilha .barra,
+.dim-anos .barra-trilha .barra,
+.lug-perfil .barra-trilha .barra,
+#br-cor-combustivel .barra-trilha .barra,
+#br-ano-potencia .barra-trilha .barra {
+  display: block;
+  height: 100%;
   min-width: 2px;
   border-radius: var(--dim-barra-raio);
   background: var(--cor-barra);
@@ -131,14 +134,18 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.22rem;
+  gap: 0.28rem;
   min-width: 5.5rem;
-  padding-block: 0.35rem !important;
   background: transparent;
 }
 
-.lug-perfil .lug-barra {
+.lug-perfil .lug-barras .barra-trilha {
   height: 0.42rem;
+}
+
+.lug-perfil .lug-barra {
+  display: block;
+  height: 100%;
   min-width: 2px;
   margin: 0;
   border-radius: var(--dim-barra-raio);
@@ -376,22 +383,21 @@ html[data-tema="escuro"] .amostra-cor.amostra-clara {
 
 /* —— Mobile 360 —— */
 @media (max-width: 600px) {
-  .dim-cidade .barra-celula:not(.lug-barras),
+  .dim-cidade .barra-celula,
   .dim-anos .barra-celula,
-  .lug-perfil .barra-celula:not(.lug-barras),
+  .lug-perfil .barra-celula,
   #br-cor-combustivel .barra-celula,
   #br-ano-potencia .barra-celula {
     margin-top: 0.35rem;
-    min-height: 0.5rem;
     width: auto;
     min-width: 0;
   }
 
-  .dim-cidade .barra,
-  .dim-anos .barra,
-  .lug-perfil .barra,
-  #br-cor-combustivel .barra,
-  #br-ano-potencia .barra {
+  .dim-cidade .barra-trilha,
+  .dim-anos .barra-trilha,
+  .lug-perfil .barra-trilha,
+  #br-cor-combustivel .barra-trilha,
+  #br-ano-potencia .barra-trilha {
     height: 0.45rem;
   }
 

@@ -666,8 +666,8 @@ function barraDupla(p: number | null, pbr: number | null, max: number): string {
     v === null || max <= 0 ? 0 : (v / max) * 100;
   return (
     `<td class="barra-celula lug-barras" aria-hidden="true">` +
-    `<span class="lug-barra" style="width:${w(p).toFixed(1)}%"></span>` +
-    `<span class="lug-barra lug-barra-br" style="width:${w(pbr).toFixed(1)}%"></span></td>`
+    `<span class="barra-trilha"><span class="lug-barra" style="width:${w(p).toFixed(1)}%"></span></span>` +
+    `<span class="barra-trilha"><span class="lug-barra lug-barra-br" style="width:${w(pbr).toFixed(1)}%"></span></span></td>`
   );
 }
 

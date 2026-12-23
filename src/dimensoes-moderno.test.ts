@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   CORES_CLARAS,
   htmlAmostraCor,
+  htmlBarraDim,
   htmlComDimMais,
   LIMITE_DIM_VISIVEL,
   partirDimVisivel,
@@ -36,6 +37,7 @@ describe("CSS dedicado dimensoes-moderno", () => {
     expect(css).toContain("#br-ano-potencia");
     expect(css).toContain("tabular-nums");
     expect(css).toContain(".amostra-clara");
+    expect(css).toContain(".barra-trilha");
     expect(css).toContain(".dim-mais");
     expect(css).toContain('html[data-tema="escuro"]');
     expect(css).toContain("@media (max-width: 360px)");
@@ -73,6 +75,15 @@ describe("divulgação progressiva e swatches", () => {
     }
     expect(htmlAmostraCor("preta")).not.toContain("amostra-clara");
     expect(htmlAmostraCor("vermelha")).not.toContain("amostra-clara");
+  });
+
+  it("htmlBarraDim usa trilha interna (não pílula no td)", () => {
+    const html = htmlBarraDim(42.5);
+    expect(html).toContain('class="barra-celula"');
+    expect(html).toContain('class="barra-trilha"');
+    expect(html).toContain('style="width:42.5%"');
+    expect(htmlBarraDim(-10)).toContain('style="width:0.0%"');
+    expect(htmlBarraDim(150)).toContain('style="width:100.0%"');
   });
 
   it("município/brasil/lugar usam Ver todos e protegem potência/eixos", () => {

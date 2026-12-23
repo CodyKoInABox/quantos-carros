@@ -22,6 +22,7 @@ import {
 import type { DimensoesMunicipio, MetaDim, NacionalDim } from "./dim";
 import {
   htmlAmostraCor,
+  htmlBarraDim,
   htmlCabecalhoExplorar,
   htmlCelulaExplorarDimensao,
   htmlComDimMais,
@@ -119,7 +120,7 @@ function linkMapaDim(dim: string, slug: string): string {
 }
 
 function barra(v: number, max: number): string {
-  return `<td class="barra-celula"><span class="barra" style="width:${max > 0 ? ((v / max) * 100).toFixed(1) : 0}%"></span></td>`;
+  return htmlBarraDim(max > 0 ? (v / max) * 100 : 0);
 }
 
 function localMun(c: Ctx): LocalPesquisa {

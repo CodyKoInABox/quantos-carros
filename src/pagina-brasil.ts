@@ -175,6 +175,7 @@ import {
 import type { DimensoesMunicipio, MetaDim } from "./dim";
 import {
   htmlAmostraCor,
+  htmlBarraDim,
   htmlCabecalhoExplorar,
   htmlCelulaExplorarDimensao,
   htmlComDimMais,
@@ -1516,7 +1517,7 @@ function tabelaPerfil(
           `<tr>${th}` +
           `<td class="num">${pctTxt(l.pct)}</td>` +
           `<td class="num" data-rotulo="Quantidade">${formatarInteiro(l.qtd)}</td>` +
-          `<td class="barra-celula" aria-hidden="true"><span class="barra" style="width:${max > 0 && l.pct !== null ? ((l.pct / max) * 100).toFixed(1) : 0}%"></span></td>` +
+          htmlBarraDim(max > 0 && l.pct !== null ? (l.pct / max) * 100 : 0) +
           expl +
           `</tr>`
         );

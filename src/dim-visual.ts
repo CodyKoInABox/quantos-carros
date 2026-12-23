@@ -122,6 +122,21 @@ export function corCssAmostra(slug: string): string | undefined {
   return AMOSTRAS_COR[slug];
 }
 
+/**
+ * Célula com trilha + barra proporcional (`pctLargura` 0–100).
+ * A trilha fica em `.barra-trilha` (não no `td`) para não virar pílula alta.
+ */
+export function htmlBarraDim(pctLargura: number): string {
+  const w = Number.isFinite(pctLargura)
+    ? Math.max(0, Math.min(100, pctLargura))
+    : 0;
+  return (
+    `<td class="barra-celula" aria-hidden="true">` +
+    `<span class="barra-trilha"><span class="barra" style="width:${w.toFixed(1)}%"></span></span>` +
+    `</td>`
+  );
+}
+
 export interface FaixaIdadeResumo {
   qtd: number;
   /** Percentual 0–100 sobre o total com ano informado; null se total = 0. */
