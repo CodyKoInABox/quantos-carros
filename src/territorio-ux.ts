@@ -3,6 +3,7 @@
  * (#/brasil, #/regiao/:slug, #/estado/:uf), no mesmo padrão visual de #/municipio.
  */
 
+import "./territorio-nav-pills-moderno.css";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";
 import { linkMapa } from "./link-mapa";
@@ -411,17 +412,18 @@ export function htmlAcoesRapidasRegiao(
 
 /**
  * Pills de navegação por seção. Usa `<button>` + `scrollIntoView` (nunca
- * `<a href="#…">`, que sobrescreveria o hash SPA).
+ * `<a href="#…">`, que sobrescreveria o hash SPA). Estado ativo via
+ * `aria-pressed` (botões); links de território usam `aria-current="page"`.
  */
 export function htmlNavSecoesTerritorio(escopo: EscopoTerritorio): string {
   const pills = secoesNavTerritorio(escopo)
     .map(
       (s) =>
-        `<button type="button" class="mun-nav-pill" data-lug-secao="${esc(s.id)}">${esc(s.rotulo)}</button>`,
+        `<button type="button" class="mun-nav-pill" data-lug-secao="${esc(s.id)}" aria-pressed="false">${esc(s.rotulo)}</button>`,
     )
     .join("");
   return (
-    `<nav class="mun-nav-secoes" aria-label="Seções desta página">` +
+    `<nav class="mun-nav-secoes lug-nav-secoes" aria-label="Seções desta página">` +
     `<div class="mun-nav-secoes-rolagem">${pills}</div>` +
     `</nav>`
   );
@@ -468,6 +470,17 @@ export function rolarParaSecaoTerritorio(
   return true;
 }
 
+/** Marca a pill de seção ativa com `aria-pressed` (uma por vez). */
+export function marcarPillSecaoTerritorio(
+  nav: ParentNode,
+  idAtivo: string,
+): void {
+  nav.querySelectorAll("[data-lug-secao]").forEach((el) => {
+    const ligado = el.getAttribute("data-lug-secao") === idAtivo;
+    el.setAttribute("aria-pressed", ligado ? "true" : "false");
+  });
+}
+
 /** Liga os cliques das pills de seção no container da página. */
 export function ligarNavSecoesTerritorio(container: HTMLElement): void {
   const nav = container.querySelector(".mun-nav-secoes");
@@ -477,6 +490,7 @@ export function ligarNavSecoesTerritorio(container: HTMLElement): void {
     if (!btn) return;
     const id = btn.getAttribute("data-lug-secao") ?? "";
     if (!id) return;
+    marcarPillSecaoTerritorio(nav, id);
     rolarParaSecaoTerritorio(container, id);
   });
 }

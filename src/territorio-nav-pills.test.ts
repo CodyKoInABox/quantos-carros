@@ -37,6 +37,17 @@ const NOMES_UF: Record<string, string> = {
   TO: "Tocantins",
 };
 
+const cssModerno = () =>
+  readFileSync(
+    new URL("./territorio-nav-pills-moderno.css", import.meta.url),
+    "utf8",
+  );
+const moduloPills = () =>
+  readFileSync(new URL("./territorio-nav-pills.ts", import.meta.url), "utf8");
+const style = () =>
+  readFileSync(new URL("./style.css", import.meta.url), "utf8");
+const main = () => readFileSync(new URL("./main.ts", import.meta.url), "utf8");
+
 describe("htmlNavPillsRegiao", () => {
   it("lista exatamente as 5 Grandes Regiões com links corretos", () => {
     const html = htmlNavPillsRegiao("sudeste");
@@ -160,14 +171,19 @@ describe("htmlNavPillsTerritorio", () => {
   });
 });
 
-describe("CSS da faixa lug-nav-pills", () => {
-  const css = () =>
-    readFileSync(new URL("./style.css", import.meta.url), "utf8");
+describe("CSS moderno da faixa lug-nav-pills", () => {
+  it("é importado por territorio-nav-pills e não por style.css/main.ts", () => {
+    expect(moduloPills()).toContain(
+      'import "./territorio-nav-pills-moderno.css"',
+    );
+    expect(style()).not.toContain("territorio-nav-pills-moderno.css");
+    expect(main()).not.toContain("territorio-nav-pills-moderno.css");
+  });
 
-  it("scroll horizontal, alvos ≥44px e oculto na impressão", () => {
-    const texto = css();
+  it("scroll/wrap mobile 360px, alvos ≥44px e oculto na impressão", () => {
+    const texto = cssModerno();
     expect(texto).toMatch(
-      /\.lug-nav-pills-rolagem \{[\s\S]*?overflow-x:\s*auto/,
+      /\.lug-nav-pills-rolagem \{[\s\S]*?max-width:\s*100%/,
     );
     expect(texto).toMatch(
       /\.lug-nav-pills \.lug-pilula \{[\s\S]*?min-height:\s*44px/,
@@ -175,19 +191,42 @@ describe("CSS da faixa lug-nav-pills", () => {
     expect(texto).toMatch(
       /\.lug-nav-pills \.lug-pilula \{[\s\S]*?min-width:\s*44px/,
     );
+    expect(texto).toMatch(/@media \(max-width: 360px\)/);
     expect(texto).toMatch(
-      /\.lug-pilulas,\s*\.lug-pilulas-faixa,\s*\.lug-mais-acoes,\s*\.lug-mais-acoes-menu,\s*\.lug-painel-sumario::before,\s*\.ev-cabecalho-acoes[\s\S]*?display:\s*none !important/,
+      /@media \(max-width: 360px\)[\s\S]*?\.lug-nav-pills-rolagem \{[\s\S]*?overflow-x:\s*auto/,
+    );
+    expect(texto).toMatch(
+      /@media print[\s\S]*?\.lug-nav-pills[\s\S]*?display:\s*none !important/,
     );
   });
 
   it("contraste AA no estado atual (claro/escuro via tokens)", () => {
-    const texto = css();
+    const texto = cssModerno();
     expect(texto).toMatch(
-      /\.lug-pilula\.atual \{[\s\S]*?background:\s*var\(--cor-acento\)/,
+      /\.lug-nav-pills \.lug-pilula\.atual[\s\S]*?background:\s*var\(--cor-acento\)/,
     );
     expect(texto).toMatch(
-      /\.lug-pilula\.atual \{[\s\S]*?color:\s*var\(--cor-sobre-acento\)/,
+      /\.lug-nav-pills \.lug-pilula\.atual[\s\S]*?color:\s*var\(--cor-sobre-acento\)/,
     );
-    expect(texto).toMatch(/\.lug-pilula \{[\s\S]*?color:\s*var\(--cor-link\)/);
+    expect(texto).toMatch(
+      /\.lug-nav-pills \.lug-pilula \{[\s\S]*?color:\s*var\(--cor-link\)/,
+    );
+    expect(texto).toMatch(/data-tema="escuro"/);
+    expect(texto).toMatch(
+      /html\[data-tema="escuro"\][\s\S]*?\.lug-pilula\.atual[\s\S]*?color:\s*var\(--cor-sobre-acento\)/,
+    );
+  });
+
+  it("anel de foco só em :focus-visible e respeita prefers-reduced-motion", () => {
+    const texto = cssModerno();
+    expect(texto).toMatch(
+      /\.lug-nav-pills \.lug-pilula:focus-visible \{[\s\S]*?outline:\s*2px solid/,
+    );
+    expect(texto).toMatch(
+      /\.lug-nav-pills \.lug-pilula:focus:not\(:focus-visible\)/,
+    );
+    expect(texto).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.lug-nav-pills \.lug-pilula[\s\S]*?transition:\s*none/,
+    );
   });
 });
