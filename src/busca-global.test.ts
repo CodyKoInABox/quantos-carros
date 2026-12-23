@@ -77,6 +77,7 @@ describe("CSS isolado da Busca Global", () => {
       "utf8",
     );
     expect(modulo).toMatch(/import\s+["']\.\/busca-global-ui\.css["']/);
+    expect(modulo).toMatch(/import\s+["']\.\/busca-global-moderno\.css["']/);
     expect(modulo).toMatch(/import\s+["']\.\/sobre-busca-moderno\.css["']/);
     expect(modulo).not.toMatch(/import\s+["']\.\/style\.css["']/);
   });
