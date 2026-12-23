@@ -373,7 +373,7 @@ describe("integração com painéis (fonte)", () => {
     expect(painel).toContain("filtroUf");
     expect(mm).toContain("htmlCartogramaUf");
     expect(mm).toContain("ligarCartogramaUf");
-    expect(mm).toContain("htmlAtalhoDuelarModelo");
+    expect(mm).toContain("htmlAtalhoDuelarMaisAcoesMm");
     expect(mm).toContain("secaoCartogramaMm");
     expect(mm).toContain("ufsParaCartograma");
     expect(exc).toContain("ligarCartogramaUf");

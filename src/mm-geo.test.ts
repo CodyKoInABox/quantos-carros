@@ -39,9 +39,11 @@ import {
   formatarOrdMmCidades,
   formatarOrdMmModelos,
   hashMmCidades,
+  htmlFiltroRapidoBuscaCidadesMM,
   htmlNomeMunicipioMm,
   htmlSorteiosModelosMarcaMM,
   lerBuscaMmCidades,
+  MIN_ITENS_FILTRO_RAPIDO_CIDADES_MM,
   lerOrdMmCidades,
   lerOrdMmModelos,
   linkCompararTopCidadesMM,
@@ -90,6 +92,7 @@ import {
   sortearModeloMM,
   temEstadosParaAleatoriaMM,
   temEstadosParaDueloMM,
+  temFiltroRapidoCidadesMM,
   temModelosParaAleatoriaMM,
   temModelosParaDueloMM,
   temOrdMmCidadesValido,
@@ -2123,6 +2126,23 @@ describe("filtrarCidadesMM / textoContagemCidadesMM", () => {
     expect(textoContagemCidadesMM(1, 1, true)).toBe("Mostrando 1 de 1 cidade");
   });
 
+  it("filtro rápido de busca só com mais de 8 cidades", () => {
+    expect(MIN_ITENS_FILTRO_RAPIDO_CIDADES_MM).toBe(9);
+    expect(temFiltroRapidoCidadesMM(8)).toBe(false);
+    expect(temFiltroRapidoCidadesMM(9)).toBe(true);
+    expect(htmlFiltroRapidoBuscaCidadesMM(8)).toBe("");
+    const html = htmlFiltroRapidoBuscaCidadesMM(9);
+    expect(html).toContain('type="search"');
+    expect(html).toContain("mm-cidades-busca");
+    expect(html).toContain("data-mm-cidades-limpar");
+    expect(html).toContain(" hidden>");
+    const comValor = htmlFiltroRapidoBuscaCidadesMM(12, {
+      valor: "sp",
+    });
+    expect(comValor).toContain('value="sp"');
+    expect(comValor).not.toContain(" hidden>");
+  });
+
   it("sincroniza filtro + ordenação + CSV na ordem ativa", () => {
     const filtradas = filtrarCidadesMM(linhas, "SC");
     const ordenadas = ordenarCidadesMM(filtradas, {
@@ -2172,7 +2192,7 @@ describe("filtrarCidadesMM / textoContagemCidadesMM", () => {
     );
     expect(pagina).toContain("[data-mm-cidades-csv]");
     expect(pagina).toContain("csvCidades.disabled = atuais.length === 0");
-    expect(pagina).toContain("busca: busca.value");
+    expect(pagina).toContain('busca: busca?.value ?? ""');
     expect(pagina).toContain("data-mm-cidades-csv disabled");
   });
 });

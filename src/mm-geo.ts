@@ -444,6 +444,40 @@ export function textoContagemCidadesMM(
 }
 
 /**
+ * Mínimo de cidades para o filtro rápido enxuto (busca / UF) — mais de 8.
+ * Mantido alinhado a {@link MIN_ITENS_FILTRO_RAPIDO_MM} em `mm-detalhe-ui`.
+ */
+export const MIN_ITENS_FILTRO_RAPIDO_CIDADES_MM = 9;
+
+/** Busca/UF enxutos só quando a lista interna justifica o campo. */
+export function temFiltroRapidoCidadesMM(qtd: number): boolean {
+  return Number.isFinite(qtd) && qtd >= MIN_ITENS_FILTRO_RAPIDO_CIDADES_MM;
+}
+
+/**
+ * Campo de busca + botão Limpar do filtro rápido de cidades.
+ * String vazia se a lista tiver poucos itens. O select de UF fica a cargo
+ * da página (já existe no bloco de controles).
+ */
+export function htmlFiltroRapidoBuscaCidadesMM(
+  qtd: number,
+  opcoes: { id?: string; valor?: string } = {},
+): string {
+  if (!temFiltroRapidoCidadesMM(qtd)) return "";
+  const id = opcoes.id ?? "lista-cidades-busca";
+  const valor = opcoes.valor ?? "";
+  const filtrando = Boolean(valor.trim());
+  return (
+    `<label class="sr-only" for="${esc(id)}">Filtrar cidade ou UF</label>` +
+    `<input id="${esc(id)}" type="search" class="mm-cidades-busca mm-filtro-rapido-busca" ` +
+    `placeholder="Filtrar cidade ou UF…" autocomplete="off" spellcheck="false" ` +
+    `aria-label="Filtrar cidade ou UF" value="${esc(valor)}" />` +
+    `<button type="button" class="filtro-limpar mm-cidades-limpar mm-filtro-rapido-limpar" ` +
+    `data-mm-cidades-limpar${filtrando ? "" : " hidden"}>Limpar</button>`
+  );
+}
+
+/**
  * CSV da lista completa de cidades (UTF-8 com BOM, separador `;`).
  * Uma linha por município, na ordem já recebida (filtro + ordenação ativos).
  */

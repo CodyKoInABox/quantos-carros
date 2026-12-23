@@ -81,8 +81,10 @@ import {
   sortearDueloModelosMM,
   sortearEstadoMM,
   sortearModeloMM,
+  temFiltroRapidoCidadesMM,
   temOrdMmCidadesValido,
   textoContagemCidadesMM,
+  htmlFiltroRapidoBuscaCidadesMM,
   valorBarraGeoMM,
   valorBarraGrupoMM,
   valorBarraRegiaoMM,
@@ -165,7 +167,6 @@ import {
   ufsDasCidadesMm,
 } from "./mm-enriquecido";
 import {
-  htmlAtalhoDuelarModelo,
   htmlCartogramaUf,
   ligarCartogramaUf,
   totalNacionalUf,
@@ -194,11 +195,13 @@ import {
 } from "./rotas";
 import {
   htmlAcoesHeroMmDetalhe,
+  htmlAtalhoDuelarMaisAcoesMm,
   htmlHeroMmDetalhe,
   htmlKpisMmDetalhe,
   htmlVoltarMmDetalhe,
   ligarMaisAcoesMm,
   ligarPaineisImpressaoMm,
+  modeloTopoElegivelDueloMm,
   painelMmDetalhe,
   secaoAbertaMmDetalhe,
   type KpiMmDetalhe,
@@ -1127,11 +1130,14 @@ function montarListaCidadesMM(
         .join("")
     );
   };
+  const comFiltroRapido = temFiltroRapidoCidadesMM(linhas.length);
+  const buscaRapida = htmlFiltroRapidoBuscaCidadesMM(linhas.length, {
+    id: `${id}-busca`,
+    valor: buscaInicial,
+  });
   el.innerHTML =
-    `<div class="lista-controles mm-cidades-controles">` +
-    `<label class="sr-only" for="${id}-busca">Filtrar cidade ou UF</label>` +
-    `<input id="${id}-busca" type="search" class="mm-cidades-busca" placeholder="Filtrar cidade ou UF..." autocomplete="off" aria-label="Filtrar cidade ou UF" />` +
-    `<button type="button" class="filtro-limpar mm-cidades-limpar" data-mm-cidades-limpar hidden>Limpar</button>` +
+    `<div class="lista-controles mm-cidades-controles${comFiltroRapido ? " mm-filtro-rapido" : ""}"${comFiltroRapido ? " data-mm-filtro-rapido" : ""}>` +
+    buscaRapida +
     `<label>Região <select id="${id}-regiao" aria-label="Filtrar por região">${opcoesRegiaoMm()}</select></label>` +
     `<label>Estado <select id="${id}-grupo" aria-label="Filtrar por estado">${htmlOpcoesUf("", "")}</select></label>` +
     (temFavoritas
@@ -1142,14 +1148,13 @@ function montarListaCidadesMM(
     opcoesOrdemCidades(getOrdem()) +
     `</select></label>` +
     `</div>` +
-    `<p class="nota mm-cidades-contagem" id="${id}-contagem" aria-live="polite"></p>` +
+    `<p class="nota mm-cidades-contagem mm-filtro-rapido-contagem" id="${id}-contagem" aria-live="polite"></p>` +
     `<div class="rm-acoes mm-cidades-acoes"></div>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes mm-tabela-municipios" data-mm-cidades-lista><thead></thead><tbody></tbody></table></div>` +
     `<button type="button" class="botao-mais" hidden>Mostrar mais</button>` +
     `<p class="nota">Clique no título de uma coluna para ordenar (no celular, use Ordenar por). A busca preserva a posição oficial no ranking por quantidade. Comparar top e o CSV acompanham o filtro, o cartograma de UFs e a ordem ativa.</p>`;
 
-  const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`)!;
-  if (buscaInicial) busca.value = buscaInicial;
+  const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`);
   const selRegiao = el.querySelector<HTMLSelectElement>(`#${id}-regiao`)!;
   const selGrupo = el.querySelector<HTMLSelectElement>(`#${id}-grupo`)!;
   const chkDestaque = el.querySelector<HTMLInputElement>(`#${id}-destaque`);
@@ -1158,7 +1163,7 @@ function montarListaCidadesMM(
   )!;
   const btnLimpar = el.querySelector<HTMLButtonElement>(
     ".mm-cidades-limpar[data-mm-cidades-limpar]",
-  )!;
+  );
   const thead = el.querySelector("thead")!;
   const tbody = el.querySelector("tbody")!;
   const contagem = el.querySelector<HTMLElement>(`#${id}-contagem`)!;
@@ -1186,7 +1191,7 @@ function montarListaCidadesMM(
         posicaoOficial: l.posicaoOficial,
         linha: l,
       })),
-      { busca: busca.value, uf: grupo, regiao },
+      { busca: busca?.value ?? "", uf: grupo, regiao },
     );
     return filtradas.map((f) => f.linha);
   };
@@ -1208,11 +1213,11 @@ function montarListaCidadesMM(
     tbody.innerHTML = "";
     mostradas = 0;
     const filtrando =
-      Boolean(busca.value.trim()) ||
+      Boolean(busca?.value.trim()) ||
       Boolean(selRegiao.value) ||
       Boolean(selGrupo.value) ||
       Boolean(chkDestaque?.checked);
-    btnLimpar.hidden = !filtrando;
+    if (btnLimpar) btnLimpar.hidden = !filtrando;
     const baseContagem = textoContagemCidadesMM(
       atuais.length,
       linhas.length,
@@ -1260,22 +1265,22 @@ function montarListaCidadesMM(
   };
 
   const aoBuscar = () => {
-    sincronizarUrlMmCidades(escopoUrl, busca.value);
+    sincronizarUrlMmCidades(escopoUrl, busca?.value ?? "");
     atualizar();
   };
 
   const limparFiltros = () => {
-    busca.value = "";
+    if (busca) busca.value = "";
     selRegiao.value = "";
     selGrupo.innerHTML = htmlOpcoesUf("", "");
     if (chkDestaque) chkDestaque.checked = false;
     sincronizarUrlMmCidades(escopoUrl, "");
     atualizar();
-    busca.focus({ preventScroll: true });
+    busca?.focus({ preventScroll: true });
   };
 
-  busca.addEventListener("input", aoBuscar);
-  busca.addEventListener("search", aoBuscar);
+  busca?.addEventListener("input", aoBuscar);
+  busca?.addEventListener("search", aoBuscar);
   selRegiao.addEventListener("change", () => {
     const ufAtual = selGrupo.value;
     const ufsOk = new Set(
@@ -1320,7 +1325,7 @@ function montarListaCidadesMM(
           marcaSlug: opcoes.marcaSlug,
           modeloSlug: opcoes.modeloSlug,
           comModelo: opcoes.comModelo,
-          busca: busca.value,
+          busca: busca?.value ?? "",
         }),
         csvCidadesMM(atuais.map((l) => l.sort)),
       );
@@ -1720,16 +1725,22 @@ function montarListaModelosMarca(
   const comBusca = temBuscaModelosMarca(linhas.length);
   el.innerHTML =
     (comBusca
-      ? `<div class="lista-controles mm-modelos-busca-controles">` +
+      ? `<div class="lista-controles mm-modelos-busca-controles mm-filtro-rapido" data-mm-filtro-rapido>` +
         `<label class="sr-only" for="${id}-busca">Filtrar modelo</label>` +
         `<input id="${id}-busca" type="search" class="mm-modelos-busca" ` +
-        `placeholder="Filtrar modelo…" autocomplete="off" aria-label="Filtrar modelo" />` +
+        `placeholder="Filtrar modelo…" autocomplete="off" spellcheck="false" ` +
+        `aria-label="Filtrar modelo" aria-controls="${id}-contagem" />` +
+        `<button type="button" class="filtro-limpar mm-filtro-rapido-limpar" ` +
+        `data-mm-modelos-limpar-lista hidden>Limpar</button>` +
         `</div>`
       : "") +
-    `<p class="nota mm-modelos-contagem" id="${id}-contagem" aria-live="polite"></p>` +
+    `<p class="nota mm-modelos-contagem mm-filtro-rapido-contagem" id="${id}-contagem" aria-live="polite"></p>` +
     `<div class="tabela-rolagem"><table class="tabela tabela-cartoes" data-mm-modelos-lista><thead></thead><tbody></tbody></table></div>` +
     `<button type="button" class="botao-mais" hidden>Mostrar mais</button>`;
   const busca = el.querySelector<HTMLInputElement>(`#${id}-busca`);
+  const btnLimparLista = el.querySelector<HTMLButtonElement>(
+    "[data-mm-modelos-limpar-lista]",
+  );
   const thead = el.querySelector("thead")!;
   const tbody = el.querySelector("tbody")!;
   const contagem = el.querySelector<HTMLElement>(`#${id}-contagem`)!;
@@ -1746,11 +1757,14 @@ function montarListaModelosMarca(
   };
 
   const pintarContagem = (filtrando: boolean) => {
+    if (btnLimparLista) btnLimparLista.hidden = !filtrando;
     contagem.innerHTML =
       esc(textoContagemModelosMarca(atuais.length, linhas.length, filtrando)) +
       (filtrando && atuais.length === 0
         ? ` <button type="button" class="filtro-limpar" data-mm-modelos-limpar-lista>Limpar</button>`
-        : "");
+        : filtrando
+          ? ` <button type="button" class="filtro-limpar" data-mm-modelos-limpar-lista>Limpar</button>`
+          : "");
   };
 
   const atualizar = (manterFoco?: ColunaOrdemModelosMM) => {
@@ -1853,18 +1867,17 @@ function ligarOrdenacaoModelos(
     filtrando: boolean,
   ) => {
     const alvo = secao.querySelector<HTMLElement>("[data-mm-modelos-contagem]");
+    const btnLimparCampo = secao.querySelector<HTMLButtonElement>(
+      ".mm-modelos-busca-controles [data-mm-modelos-limpar]",
+    );
+    if (btnLimparCampo) btnLimparCampo.hidden = !filtrando;
     if (!alvo) return;
     const texto = textoContagemModelosMarca(
       filtradas.length,
       linhas.length,
       filtrando,
     );
-    const limpar =
-      filtrando && filtradas.length === 0
-        ? ` ${botaoLimparBuscaModelosMarca()}`
-        : filtrando
-          ? ` ${botaoLimparBuscaModelosMarca()}`
-          : "";
+    const limpar = filtrando ? ` ${botaoLimparBuscaModelosMarca()}` : "";
     alvo.innerHTML = esc(texto) + limpar;
   };
 
@@ -2024,14 +2037,17 @@ function linkCompararMm(
   );
 }
 
-/** Atalho de duelo do modelo (classe de ação rápida). */
-function linkDuelarModeloMm(marcaSlug: string, modeloSlug: string): string {
-  const html = htmlAtalhoDuelarModelo({ marcaSlug, modeloSlug });
-  if (!html) return "";
-  return html.replace(
-    'class="preset-chip cartouf-duelo"',
-    'class="mun-acao mun-acao-destaque cartouf-duelo"',
-  );
+/** Atalho "Duelar" para o menu Mais ações (Duelo real pré-selecionado). */
+function linkDuelarMaisAcoesMm(
+  marcaSlug: string,
+  modeloSlug: string,
+  modeloNome?: string,
+): string {
+  return htmlAtalhoDuelarMaisAcoesMm({
+    marcaSlug,
+    modeloSlug,
+    modeloNome,
+  });
 }
 
 /** UFs do cartograma; com ?com_modelo=1 na marca, ignora "Sem modelo informado". */
@@ -2571,9 +2587,19 @@ export async function renderizarMarca(
     const aleatoria = exclusivos
       ? `<button type="button" class="copiar-link" data-mm-exclusiva-aleatoria>Outra marca exclusiva</button>`
       : `<button type="button" class="copiar-link" data-mm-marca-aleatoria title="Abrir outra marca aleatória do Brasil">Outra marca</button>`;
+    const topoDuelo = modeloTopoElegivelDueloMm(
+      visModelos.modelos.map((m) => {
+        const meta = indice.modelos[m.modelo]!;
+        return { slug: meta.slug, nome: meta.nome, total: meta.total };
+      }),
+    );
+    const duelarMarca = topoDuelo
+      ? linkDuelarMaisAcoesMm(marca.slug, topoDuelo.slug, topoDuelo.nome)
+      : "";
     const acoes = htmlAcoesHeroMmDetalhe({
       principais: [fav, linkVerNoMapaMm(marca.slug, null)],
       secundarias: [
+        duelarMarca,
         linkCompararMm("marcas", marca.slug, comModelo),
         ...secundariasMmDetalhe([aleatoria]),
       ],
@@ -2796,16 +2822,15 @@ export async function renderizarModelo(
     const fav = botaoFavoritoHeroMm(
       itemFavoritoModelo(marca.slug, modelo.slug, alvo.nome),
     );
-    const duelar = linkDuelarModeloMm(marca.slug, modelo.slug);
+    const duelar = linkDuelarMaisAcoesMm(marca.slug, modelo.slug, modelo.nome);
     const verMapa = linkVerNoMapaMm(marca.slug, modelo.slug);
-    const principais = duelar ? [fav, duelar] : [fav, verMapa];
     const secundariasExtra = [
+      duelar,
       linkCompararMm("modelos", `${marca.slug}/${modelo.slug}`),
-      ...(duelar ? [verMapa] : []),
       `<button type="button" class="copiar-link" data-mm-modelo-aleatorio title="Abrir outro modelo aleatório do Brasil">Outro modelo</button>`,
     ];
     const acoes = htmlAcoesHeroMmDetalhe({
-      principais,
+      principais: [fav, verMapa],
       secundarias: secundariasMmDetalhe(secundariasExtra),
       ariaLabel: "Ações do modelo",
     });
