@@ -3,6 +3,8 @@
  * recolhível no mobile (persistência local com fallback seguro).
  */
 
+import "./mapa-leitura-moderno.css";
+
 import { formatarInteiro, formatarPorMil } from "./format";
 import { esc } from "./html";
 import type { Metrica } from "./selecao";
@@ -180,6 +182,19 @@ export function legendaEstaExpandida(raiz: AlvoLegenda): boolean {
   return !raiz.classList.contains(CLASSE_LEGENDA_RECOLHIDA);
 }
 
+/**
+ * Item de faixa da escala (amostra + rótulo tabular). A amostra fica
+ * `aria-hidden` — o texto da faixa basta para leitores de tela.
+ */
+export function htmlItemFaixaLegenda(cor: string, rotulo: string): string {
+  return (
+    `<li>` +
+    `<span class="cor" style="background:${esc(cor)}" aria-hidden="true"></span>` +
+    `<span class="legenda-faixa-rotulo">${esc(rotulo)}</span>` +
+    `</li>`
+  );
+}
+
 /** Cabeçalho com título, unidade, pílula (gradiente + "Legenda") e toggle. */
 export function htmlCabecalhoLegenda(
   titulo: string,
@@ -220,7 +235,7 @@ export function htmlCorpoLegenda(opcoes: {
 }): string {
   const semDados =
     opcoes.semDados && opcoes.corSemDados
-      ? `<ul class="legenda-sem-dados"><li><span class="cor" style="background:${esc(opcoes.corSemDados)}"></span>${TEXTO_SEM_DADOS_LEGENDA}</li></ul>`
+      ? `<ul class="legenda-sem-dados"><li><span class="cor" style="background:${esc(opcoes.corSemDados)}" aria-hidden="true"></span><span class="legenda-faixa-rotulo">${TEXTO_SEM_DADOS_LEGENDA}</span></li></ul>`
       : "";
   return (
     `<div id="${ID_LEGENDA_CORPO}" class="legenda-corpo"><ul>${opcoes.itensHtml}</ul>` +
@@ -228,4 +243,17 @@ export function htmlCorpoLegenda(opcoes: {
     `</div>` +
     `<div class="legenda-nota">${esc(opcoes.nota)}</div>`
   );
+}
+
+/**
+ * Garante rótulo acessível na raiz `#legenda` (region + aria-label).
+ * Idempotente — seguro chamar a cada remontagem do HTML interno.
+ */
+export function prepararRaizLegenda(
+  raiz: Pick<HTMLElement, "setAttribute" | "getAttribute">,
+): void {
+  raiz.setAttribute("role", "region");
+  if (!raiz.getAttribute("aria-label")) {
+    raiz.setAttribute("aria-label", ROTULO_LEGENDA_PILULA);
+  }
 }

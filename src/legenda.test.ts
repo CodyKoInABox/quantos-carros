@@ -12,7 +12,9 @@ import {
   gradienteCssLegenda,
   htmlCabecalhoLegenda,
   htmlCorpoLegenda,
+  htmlItemFaixaLegenda,
   ID_LEGENDA_CORPO,
+  prepararRaizLegenda,
   LARGURA_LEGENDA_COMPACTA_PX,
   legendaEstaExpandida,
   lerPreferenciaLegendaExpandida,
@@ -276,14 +278,28 @@ describe("html da legenda", () => {
     expect(cab).toContain("veículos");
 
     const corpo = htmlCorpoLegenda({
-      itensHtml: "<li>ok</li>",
+      itensHtml: htmlItemFaixaLegenda("#abc", "ok"),
       nota: "out/2026",
       semDados: true,
       corSemDados: "#e0e0e0",
     });
     expect(corpo).toContain(`id="${ID_LEGENDA_CORPO}"`);
+    expect(corpo).toContain('aria-hidden="true"');
+    expect(corpo).toContain("legenda-faixa-rotulo");
     expect(corpo).toContain(TEXTO_SEM_DADOS_LEGENDA);
     expect(corpo).toContain("out/2026");
     expect(corpo).toContain("#e0e0e0");
+  });
+
+  it("prepararRaizLegenda reforça region acessível", () => {
+    const attrs = new Map<string, string>();
+    prepararRaizLegenda({
+      getAttribute: (n) => (attrs.has(n) ? attrs.get(n)! : null),
+      setAttribute: (n, v) => {
+        attrs.set(n, v);
+      },
+    });
+    expect(attrs.get("role")).toBe("region");
+    expect(attrs.get("aria-label")).toBe(ROTULO_LEGENDA_PILULA);
   });
 });
