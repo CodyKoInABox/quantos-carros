@@ -3,6 +3,7 @@
  * Cada exemplo é texto real da busca rápida, verificado contra o parser.
  */
 
+import "./pesquisa-ux-moderno.css";
 import { normalizar } from "./busca";
 import type { Dados, Municipios } from "./dados";
 import { esc } from "./html";
@@ -245,12 +246,19 @@ export function exemploPesquisaValido(
   return hash.startsWith("#/pesquisa");
 }
 
-/** Há filtros/local/comparar ativos o bastante para “poluir” a galeria. */
-export function deveRecolherExemplosPorPadrao(e: EstadoPesquisa): boolean {
+/**
+ * Há filtros/local/comparar (ou histórico recente) o bastante para
+ * “poluir” a galeria — divulgação progressiva: não empilhar blocos abertos.
+ */
+export function deveRecolherExemplosPorPadrao(
+  e: EstadoPesquisa,
+  opcoes: { temHistorico?: boolean } = {},
+): boolean {
   return (
     quantidadeCriterios(e) > 0 ||
     e.local.tipo !== "brasil" ||
-    e.comparar !== null
+    e.comparar !== null ||
+    !!opcoes.temHistorico
   );
 }
 
@@ -273,11 +281,14 @@ export function gravarPreferenciaExemplosAberto(aberto: boolean): void {
   }
 }
 
-/** Decide se a galeria começa aberta (preferência > padrão por filtros). */
-export function exemplosComecamAbertos(e: EstadoPesquisa): boolean {
+/** Decide se a galeria começa aberta (preferência > padrão por filtros/histórico). */
+export function exemplosComecamAbertos(
+  e: EstadoPesquisa,
+  opcoes: { temHistorico?: boolean } = {},
+): boolean {
   const pref = lerPreferenciaAberto();
   if (pref !== null) return pref;
-  return !deveRecolherExemplosPorPadrao(e);
+  return !deveRecolherExemplosPorPadrao(e, opcoes);
 }
 
 /** Marca que o próximo render deve rolar até o resumo (mobile). */
@@ -327,10 +338,13 @@ export function htmlGaleriaExemplosPesquisa(
     aberto?: boolean;
     ctx?: CtxEstadoExemplo;
     catalogo?: CatalogoParser;
+    /** Quando há histórico recente, recolhe exemplos por padrão. */
+    temHistorico?: boolean;
   } = {},
 ): string {
-  const aberto = opcoes.aberto ?? exemplosComecamAbertos(e);
-  const mostraToggle = deveRecolherExemplosPorPadrao(e);
+  const ctxRecolher = { temHistorico: opcoes.temHistorico };
+  const aberto = opcoes.aberto ?? exemplosComecamAbertos(e, ctxRecolher);
+  const mostraToggle = deveRecolherExemplosPorPadrao(e, ctxRecolher);
   const ctx = opcoes.ctx ?? CTX_HREF_EXEMPLOS_PESQUISA;
   const catalogo = opcoes.catalogo ?? catalogoExemplosPesquisa();
 
@@ -344,6 +358,8 @@ export function htmlGaleriaExemplosPesquisa(
       esc(ex.id) +
       '" title="' +
       esc(ex.texto) +
+      '" aria-label="Exemplo: ' +
+      esc(ex.rotulo) +
       '">' +
       '<span class="pq-exemplo-chip-cat">' +
       esc(ROTULOS_CATEGORIA_EXEMPLO[ex.categoria]) +
@@ -358,7 +374,9 @@ export function htmlGaleriaExemplosPesquisa(
   const toggle = mostraToggle
     ? '<button type="button" class="filtro-limpar pq-exemplos-toggle" data-pq-exemplos-toggle aria-expanded="' +
       (aberto ? "true" : "false") +
-      '" aria-controls="pq-exemplos-corpo">' +
+      '" aria-controls="pq-exemplos-corpo" aria-label="' +
+      (aberto ? "Ocultar exemplos de busca" : "Mostrar exemplos de busca") +
+      '">' +
       (aberto ? "Ocultar exemplos" : "Mostrar exemplos") +
       "</button>"
     : "";
@@ -368,12 +386,12 @@ export function htmlGaleriaExemplosPesquisa(
     (aberto ? "" : " pq-exemplos-recolhido") +
     '" data-pq-exemplos aria-label="Exemplos de busca">' +
     '<div class="pq-exemplos-cabecalho">' +
-    '<p class="pq-exemplos-titulo">Experimente um toque</p>' +
+    '<p class="pq-exemplos-titulo" id="pq-exemplos-titulo">Experimente um toque</p>' +
     toggle +
     "</div>" +
     '<div id="pq-exemplos-corpo" class="pq-exemplos-corpo"' +
     (aberto ? "" : " hidden") +
-    ">" +
+    ' aria-labelledby="pq-exemplos-titulo">' +
     '<p class="pq-exemplos-dica">Toque num exemplo para preencher a busca e ver o total oficial.</p>' +
     '<div class="pq-exemplos-chips" role="list">' +
     chips +
@@ -415,11 +433,13 @@ export function ligarGaleriaExemplosPesquisa(
         corpo.removeAttribute("hidden");
         secao.classList.remove("pq-exemplos-recolhido");
         btn.setAttribute("aria-expanded", "true");
+        btn.setAttribute("aria-label", "Ocultar exemplos de busca");
         btn.textContent = "Ocultar exemplos";
       } else {
         corpo.setAttribute("hidden", "");
         secao.classList.add("pq-exemplos-recolhido");
         btn.setAttribute("aria-expanded", "false");
+        btn.setAttribute("aria-label", "Mostrar exemplos de busca");
         btn.textContent = "Mostrar exemplos";
       }
       gravarPreferenciaExemplosAberto(aberto);

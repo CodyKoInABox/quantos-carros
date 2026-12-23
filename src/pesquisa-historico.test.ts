@@ -1,8 +1,13 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   CHAVE_PESQUISA_HISTORICO,
   MAX_PESQUISA_HISTORICO,
   adicionarPesquisaHistorico,
+  filtrarHistoricoPesquisa,
+  htmlHistoricoPesquisa,
   limparPesquisaHistorico,
   lerPesquisaHistorico,
   removerPesquisaHistorico,
@@ -171,5 +176,50 @@ describe("limparPesquisaHistorico", () => {
   it("não quebra se o armazenamento falhar", () => {
     expect(() => limparPesquisaHistorico(null)).not.toThrow();
     expect(() => limparPesquisaHistorico(quebrado)).not.toThrow();
+  });
+});
+
+const semModelo: ItemPesquisaHistorico = {
+  rotulo: "Sem modelo informado · Brasil",
+  href: "#/pesquisa?marca=sem-modelo-informado",
+};
+
+describe("filtrarHistoricoPesquisa / htmlHistoricoPesquisa", () => {
+  it("respeita ?com_modelo=1 omitindo Sem modelo informado", () => {
+    expect(
+      filtrarHistoricoPesquisa([sp, semModelo], { comModelo: true }),
+    ).toEqual([sp]);
+    expect(
+      filtrarHistoricoPesquisa([sp, semModelo], { comModelo: false }),
+    ).toEqual([sp, semModelo]);
+  });
+
+  it("não renderiza bloco nem Limpar quando vazio", () => {
+    expect(htmlHistoricoPesquisa([])).toBe("");
+    expect(htmlHistoricoPesquisa([semModelo], { comModelo: true })).toBe("");
+  });
+
+  it("renderiza chips leves com aria-labels em português e Limpar só com itens", () => {
+    const html = htmlHistoricoPesquisa([sp, rj]);
+    expect(html).toContain("data-pq-historico");
+    expect(html).toContain('aria-label="Buscas recentes"');
+    expect(html).toContain('aria-label="Limpar histórico de buscas"');
+    expect(html).toContain("Limpar histórico");
+    expect(html).toContain('role="list"');
+    expect(html).toContain(sp.rotulo);
+    expect(html).toContain("local=uf%3Arj&amp;cor=vermelha");
+    expect(html).toContain(
+      'aria-label="Remover Elétrico · São Paulo (SP) do histórico"',
+    );
+    expect(html).toContain("pq-recente-remover");
+  });
+
+  it("importa CSS UX moderno dedicado", () => {
+    const fonte = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "pesquisa-historico.ts"),
+      "utf8",
+    );
+    expect(fonte).toContain('import "./pesquisa-ux-moderno.css"');
+    expect(fonte).toContain("htmlHistoricoPesquisa");
   });
 });
