@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { lerRota } from "./rotas";
 import {
+  DESCRICAO_PADRAO,
   ID_JSONLD_FAQ,
   ID_JSONLD_GRAFO,
   TOTAL_MUNICIPIOS_IBGE,
+  URL_BUSCA_TEMPLATE,
   URL_CANONICA,
   URL_LICENCA_GPL3,
   aplicarCompetenciaDataset,
@@ -11,6 +13,7 @@ import {
   atualizarMetaPorRota,
   jsonLdFaqSobre,
   montarDatasetJsonLd,
+  montarWebSiteJsonLd,
   perguntasFaqSobre,
   temporalCoverageDeCompetencia,
 } from "./seo-meta";
@@ -48,6 +51,27 @@ function docComScripts(iniciais?: ScriptStore) {
   };
   return { doc, scripts };
 }
+
+describe("montarWebSiteJsonLd", () => {
+  it("gera WebSite com SearchAction para #/pesquisa?q=", () => {
+    const site = montarWebSiteJsonLd();
+    expect(site["@type"]).toBe("WebSite");
+    expect(site.name).toBe("Quantos Carros");
+    expect(site.url).toBe(URL_CANONICA);
+    expect(site.description).toBe(DESCRICAO_PADRAO);
+    expect(site.inLanguage).toBe("pt-BR");
+    expect(site.license).toBe(URL_LICENCA_GPL3);
+    expect(site.potentialAction).toEqual({
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: URL_BUSCA_TEMPLATE,
+      },
+      "query-input": "required name=search_term_string",
+    });
+    expect(URL_BUSCA_TEMPLATE).toContain("#/pesquisa?q={search_term_string}");
+  });
+});
 
 describe("montarDatasetJsonLd", () => {
   it("gera Dataset Schema.org válido sem temporalCoverage", () => {

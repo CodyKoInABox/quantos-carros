@@ -6,12 +6,15 @@ import { lerRota } from "./rotas";
 import {
   DESCRICAO_PADRAO,
   ID_JSONLD_BREADCRUMB,
+  URL_BUSCA_TEMPLATE,
   URL_CANONICA,
+  URL_LICENCA_GPL3,
   URL_OG_IMAGE,
   atualizarMetaPorRota,
   breadcrumbPorRota,
   jsonLdBreadcrumb,
   metaPorRota,
+  montarWebSiteJsonLd,
 } from "./seo-meta";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,7 +26,7 @@ describe("index.html — SEO estático", () => {
   it("define lang=pt-BR, description, robots e canonical", () => {
     expect(html).toMatch(/<html\s+lang="pt-BR">/);
     expect(html).toMatch(
-      /<meta\s+name="description"\s+content="Explore o mapa interativo da frota brasileira/,
+      /<meta\s+name="description"\s+content="Mapa interativo da frota brasileira/,
     );
     expect(html).toContain('name="robots" content="index, follow"');
     expect(html).toMatch(
@@ -51,7 +54,7 @@ describe("index.html — SEO estático", () => {
     );
     expect(html).toContain('property="og:title" content="Quantos Carros"');
     expect(html).toMatch(
-      /property="og:description"[\s\S]*?content="Explore o mapa/,
+      /property="og:description"[\s\S]*?content="Mapa interativo da frota/,
     );
     expect(html).toMatch(
       /property="og:image"[\s\S]*?content="https:\/\/codykoinabox\.github\.io\/quantos-carros\/og-image\.png"/,
@@ -65,14 +68,14 @@ describe("index.html — SEO estático", () => {
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
     expect(html).toContain('name="twitter:title" content="Quantos Carros"');
     expect(html).toMatch(
-      /name="twitter:description"[\s\S]*?content="Explore o mapa/,
+      /name="twitter:description"[\s\S]*?content="Mapa interativo da frota/,
     );
     expect(html).toMatch(
       /name="twitter:image"[\s\S]*?content="https:\/\/codykoinabox\.github\.io\/quantos-carros\/og-image\.png"/,
     );
   });
 
-  it("inclui JSON-LD válido com WebApplication e Dataset enriquecido", () => {
+  it("inclui JSON-LD válido com WebSite, SearchAction, WebApplication e Dataset", () => {
     const m = html.match(
       /<script type="application\/ld\+json" id="jsonld-grafo">\s*([\s\S]*?)\s*<\/script>/,
     );
@@ -81,8 +84,28 @@ describe("index.html — SEO estático", () => {
     expect(dados["@context"]).toBe("https://schema.org");
     expect(Array.isArray(dados["@graph"])).toBe(true);
     const tipos = dados["@graph"].map((n: { "@type": string }) => n["@type"]);
+    expect(tipos).toContain("WebSite");
     expect(tipos).toContain("WebApplication");
     expect(tipos).toContain("Dataset");
+
+    const site = dados["@graph"].find(
+      (n: { "@type": string }) => n["@type"] === "WebSite",
+    );
+    expect(site.name).toBe("Quantos Carros");
+    expect(site.url).toBe(URL_CANONICA);
+    expect(site.inLanguage).toBe("pt-BR");
+    expect(site.license).toBe(URL_LICENCA_GPL3);
+    expect(site.description).toBe(DESCRICAO_PADRAO);
+    expect(site.potentialAction["@type"]).toBe("SearchAction");
+    expect(site.potentialAction["query-input"]).toBe(
+      "required name=search_term_string",
+    );
+    expect(site.potentialAction.target["@type"]).toBe("EntryPoint");
+    expect(site.potentialAction.target.urlTemplate).toBe(URL_BUSCA_TEMPLATE);
+    expect(site.potentialAction.target.urlTemplate).toBe(
+      "https://codykoinabox.github.io/quantos-carros/#/pesquisa?q={search_term_string}",
+    );
+
     const app = dados["@graph"].find(
       (n: { "@type": string }) => n["@type"] === "WebApplication",
     );
@@ -145,6 +168,8 @@ describe("arquivos estáticos de descoberta", () => {
     expect(txt).toContain(
       "Sitemap: https://codykoinabox.github.io/quantos-carros/sitemap.xml",
     );
+    expect(txt).not.toMatch(/Disallow:\s*\//);
+    expect(txt.trim().split(/\n+/).length).toBeGreaterThanOrEqual(3);
   });
 
   it("sitemap.xml existe com a URL canônica e as rotas principais", () => {
@@ -155,10 +180,20 @@ describe("arquivos estáticos de descoberta", () => {
     expect(xml).toContain(
       "<loc>https://codykoinabox.github.io/quantos-carros/</loc>",
     );
+    expect(xml).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
     expect(xml).toContain("<lastmod>2026-12-23</lastmod>");
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
+    expect(locs.length).toBeGreaterThanOrEqual(15);
+    expect(new Set(locs).size).toBe(locs.length);
+    for (const loc of locs) {
+      expect(
+        loc.startsWith("https://codykoinabox.github.io/quantos-carros"),
+      ).toBe(true);
+    }
     for (const hash of [
       "#/",
       "#/pesquisa",
+      "#/favoritos",
       "#/brasil",
       "#/ranking",
       "#/ranking/municipios",
@@ -261,6 +296,7 @@ describe("seo-meta — metadados por rota", () => {
       url: string;
       descricao?: RegExp;
     }[] = [
+      { hash: "#/", titulo: /Quantos Carros/, url: URL_CANONICA + "#/" },
       { hash: "#/brasil", titulo: /Brasil/, url: URL_CANONICA + "#/brasil" },
       {
         hash: "#/estado/SP",
@@ -294,7 +330,7 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/pesquisa",
         titulo: /Pesquisa/,
         url: URL_CANONICA + "#/pesquisa",
-        descricao: /sem cruzamentos inventados/,
+        descricao: /sem cruzamentos/,
       },
       {
         hash: "#/favoritos",
@@ -321,31 +357,31 @@ describe("seo-meta — metadados por rota", () => {
         hash: "#/comparar",
         titulo: /Comparar/,
         url: URL_CANONICA + "#/comparar",
-        descricao: /duelo/i,
+        descricao: /cidades.*duelo/i,
       },
       {
         hash: "#/comparar/estados",
         titulo: /Comparar estados/,
         url: URL_CANONICA + "#/comparar/estados",
-        descricao: /duelo/i,
+        descricao: /estados.*duelo/i,
       },
       {
         hash: "#/comparar/regioes",
         titulo: /Comparar regiões/,
         url: URL_CANONICA + "#/comparar/regioes",
-        descricao: /duelo/i,
+        descricao: /regiões.*duelo/i,
       },
       {
         hash: "#/comparar/marcas",
         titulo: /Comparar marcas/,
         url: URL_CANONICA + "#/comparar/marcas",
-        descricao: /duelo/i,
+        descricao: /marcas/i,
       },
       {
         hash: "#/comparar/modelos",
         titulo: /Comparar modelos/,
         url: URL_CANONICA + "#/comparar/modelos",
-        descricao: /duelo/i,
+        descricao: /Duelo de modelos/i,
       },
       {
         hash: "#/marca/fiat",
@@ -366,21 +402,45 @@ describe("seo-meta — metadados por rota", () => {
       },
     ];
     const descricoes = new Set<string>();
+    const titulos = new Set<string>();
     for (const c of casos) {
       const meta = metaPorRota(lerRota(c.hash));
       expect(meta.titulo, c.hash).toMatch(c.titulo);
+      expect(meta.titulo.length, c.hash + " título").toBeLessThanOrEqual(65);
       expect(meta.url, c.hash).toBe(c.url);
-      expect(meta.descricao.length, c.hash).toBeGreaterThan(40);
+      expect(meta.descricao.length, c.hash + " desc≥80").toBeGreaterThanOrEqual(
+        80,
+      );
+      expect(meta.descricao.length, c.hash + " desc≤160").toBeLessThanOrEqual(
+        160,
+      );
       expect(meta.descricao, c.hash).toMatch(/SENATRAN|IBGE|frota|veículos/i);
       if (c.descricao) expect(meta.descricao, c.hash).toMatch(c.descricao);
       descricoes.add(meta.descricao);
+      titulos.add(meta.titulo);
     }
     expect(descricoes.size).toBe(casos.length);
+    expect(titulos.size).toBe(casos.length);
   });
 
-  it("DESCRICAO_PADRAO menciona pesquisa avançada e exclusivos", () => {
-    expect(DESCRICAO_PADRAO).toMatch(/Pesquisa avançada/);
+  it("DESCRICAO_PADRAO menciona pesquisa, exclusivos e cabe em 80–160 chars", () => {
+    expect(DESCRICAO_PADRAO).toMatch(/Pesquisa/i);
     expect(DESCRICAO_PADRAO).toMatch(/exclusivos/i);
+    expect(DESCRICAO_PADRAO.length).toBeGreaterThanOrEqual(80);
+    expect(DESCRICAO_PADRAO.length).toBeLessThanOrEqual(160);
+  });
+
+  it("montarWebSiteJsonLd espelha SearchAction para #/pesquisa", () => {
+    const site = montarWebSiteJsonLd();
+    expect(site["@type"]).toBe("WebSite");
+    expect(site.url).toBe(URL_CANONICA);
+    expect(site.inLanguage).toBe("pt-BR");
+    expect(site.license).toBe(URL_LICENCA_GPL3);
+    expect(site.potentialAction["@type"]).toBe("SearchAction");
+    expect(site.potentialAction["query-input"]).toBe(
+      "required name=search_term_string",
+    );
+    expect(site.potentialAction.target.urlTemplate).toBe(URL_BUSCA_TEMPLATE);
   });
 
   it("URL_OG_IMAGE aponta para o PNG absoluto", () => {
