@@ -21,6 +21,7 @@ import {
   focarAlvoPularConteudo,
   ligarPularConteudo,
 } from "./pular-conteudo";
+import { ligarRodapeModerno } from "./rodape";
 
 export {
   CLASSE_ANUNCIO_ROTA,
@@ -102,7 +103,23 @@ export function iniciarA11yNavegacao(
   garantirSkipLink(doc);
   const limparSkip = ligarPularConteudo(doc as never);
   garantirRegiaoAnuncioRota(doc);
-  return limparSkip;
+  // Rodapé moderno: observa `#rodape` quando o doc real expõe getElementById.
+  const comRodape = doc as DocSkip &
+    DocAnuncioRota & {
+      getElementById?: (id: string) => HTMLElement | null;
+    };
+  const limparRodape =
+    typeof comRodape.getElementById === "function"
+      ? ligarRodapeModerno(
+          comRodape as {
+            getElementById: (id: string) => HTMLElement | null;
+          },
+        )
+      : () => {};
+  return () => {
+    limparSkip();
+    limparRodape();
+  };
 }
 
 export type OpcoesTrocaRotaA11y = {
