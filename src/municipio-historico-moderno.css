@@ -1,0 +1,455 @@
+/**
+ * Polimento visual e de acessibilidade da evolução histórica do município
+ * (`#mun-evolucao` / `[data-mun-hist-secao]`).
+ *
+ * Importado só por `municipio-historico.ts` — não editar style.css / main.ts.
+ * Tokens: design-system (`--cor-*`, `--ds-*`).
+ */
+
+/* —— Escopo / tokens —— */
+
+.evolucao-cidade,
+.mun-hist-moderno,
+[data-mun-hist-secao] {
+  --mh-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mh-altura: var(--ds-controle-altura, 2.25rem);
+  --mh-borda: color-mix(in oklab, var(--cor-borda) 80%, transparent);
+  --mh-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 72%,
+    transparent
+  );
+  --mh-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 70%,
+    var(--cor-fundo)
+  );
+  --mh-anel: var(--cor-anel-foco, var(--cor-foco));
+  --mh-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+:root[data-tema="escuro"] .evolucao-cidade,
+:root[data-tema="escuro"] .mun-hist-moderno,
+:root[data-tema="escuro"] [data-mun-hist-secao],
+html[data-tema="escuro"] .evolucao-cidade,
+html[data-tema="escuro"] .mun-hist-moderno,
+html[data-tema="escuro"] [data-mun-hist-secao] {
+  --mh-borda: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+  --mh-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 85%,
+    transparent
+  );
+  --mh-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 58%,
+    var(--cor-fundo)
+  );
+}
+
+/* —— Cabeçalho: hierarquia limpa —— */
+
+.mun-hist-moderno .ev-cabecalho,
+[data-mun-hist-secao] .ev-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.85rem;
+  margin: 0 0 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mun-hist-moderno .ev-cabecalho h2,
+[data-mun-hist-secao] .ev-cabecalho h2 {
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.mun-hist-moderno .ev-cabecalho-acoes,
+[data-mun-hist-secao] .ev-cabecalho-acoes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.35rem;
+  font-size: 0.84rem;
+  color: var(--cor-texto-suave);
+  max-width: 100%;
+}
+
+.mun-hist-moderno .ev-cabecalho-acoes button:focus-visible,
+.mun-hist-moderno .ev-cabecalho-acoes a:focus-visible,
+[data-mun-hist-secao] .ev-cabecalho-acoes button:focus-visible,
+[data-mun-hist-secao] .ev-cabecalho-acoes a:focus-visible {
+  outline: 2px solid var(--mh-anel);
+  outline-offset: 2px;
+}
+
+/* —— KPIs de crescimento: respiro + tabular-nums —— */
+
+.mun-hist-moderno .resumo-evolucao,
+[data-mun-hist-secao] .resumo-evolucao {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: 0.55rem;
+  margin: 0.75rem 0 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mun-hist-moderno .mun-hist-kpi,
+[data-mun-hist-secao] .mun-hist-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--mh-borda);
+  border-radius: var(--mh-raio);
+  background: var(--mh-superficie);
+  box-sizing: border-box;
+}
+
+.mun-hist-moderno .mun-hist-kpi dt,
+[data-mun-hist-secao] .mun-hist-kpi dt {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.mun-hist-moderno .mun-hist-kpi dd,
+[data-mun-hist-secao] .mun-hist-kpi dd {
+  margin: 0.15rem 0 0;
+  font-size: clamp(1.15rem, 2.2vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.mun-hist-moderno .mun-hist-kpi .sub,
+[data-mun-hist-secao] .mun-hist-kpi .sub {
+  display: block;
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.mun-hist-moderno .ev-comparacao,
+[data-mun-hist-secao] .ev-comparacao {
+  margin: 0.45rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Deltas: sinal/símbolo além da cor (daltonismo / alto contraste) */
+.mun-hist-moderno .mun-hist-var,
+[data-mun-hist-secao] .mun-hist-var,
+.mun-hist-moderno .ev-var,
+[data-mun-hist-secao] .ev-var {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 650;
+}
+
+.mun-hist-moderno .mun-hist-var.sobe,
+.mun-hist-moderno .ev-var.sobe,
+[data-mun-hist-secao] .mun-hist-var.sobe,
+[data-mun-hist-secao] .ev-var.sobe {
+  color: var(--cor-positivo);
+}
+
+.mun-hist-moderno .mun-hist-var.desce,
+.mun-hist-moderno .ev-var.desce,
+[data-mun-hist-secao] .mun-hist-var.desce,
+[data-mun-hist-secao] .ev-var.desce {
+  color: var(--cor-negativo);
+}
+
+:root[data-tema="escuro"] .mun-hist-moderno .mun-hist-kpi,
+:root[data-tema="escuro"] [data-mun-hist-secao] .mun-hist-kpi,
+html[data-tema="escuro"] .mun-hist-moderno .mun-hist-kpi,
+html[data-tema="escuro"] [data-mun-hist-secao] .mun-hist-kpi {
+  background: color-mix(in oklab, var(--cor-superficie) 62%, transparent);
+  border-color: var(--mh-borda);
+}
+
+:root[data-tema="escuro"] .mun-hist-moderno .mun-hist-var.sobe,
+:root[data-tema="escuro"] .mun-hist-moderno .ev-var.sobe,
+:root[data-tema="escuro"] [data-mun-hist-secao] .mun-hist-var.sobe,
+:root[data-tema="escuro"] [data-mun-hist-secao] .ev-var.sobe,
+html[data-tema="escuro"] .mun-hist-moderno .mun-hist-var.sobe,
+html[data-tema="escuro"] .mun-hist-moderno .ev-var.sobe,
+html[data-tema="escuro"] [data-mun-hist-secao] .mun-hist-var.sobe,
+html[data-tema="escuro"] [data-mun-hist-secao] .ev-var.sobe {
+  color: color-mix(in oklab, var(--cor-positivo) 92%, #fff 8%);
+}
+
+:root[data-tema="escuro"] .mun-hist-moderno .mun-hist-var.desce,
+:root[data-tema="escuro"] .mun-hist-moderno .ev-var.desce,
+:root[data-tema="escuro"] [data-mun-hist-secao] .mun-hist-var.desce,
+:root[data-tema="escuro"] [data-mun-hist-secao] .ev-var.desce,
+html[data-tema="escuro"] .mun-hist-moderno .mun-hist-var.desce,
+html[data-tema="escuro"] .mun-hist-moderno .ev-var.desce,
+html[data-tema="escuro"] [data-mun-hist-secao] .mun-hist-var.desce,
+html[data-tema="escuro"] [data-mun-hist-secao] .ev-var.desce {
+  color: color-mix(in oklab, var(--cor-negativo) 92%, #fff 8%);
+}
+
+/* —— Controles de ordenação da tabela (enxutos) —— */
+
+.mun-hist-moderno .mun-hist-controles,
+[data-mun-hist-secao] .mun-hist-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  margin: 0 0 0.55rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mun-hist-moderno .mun-hist-ordem-seletor,
+[data-mun-hist-secao] .mun-hist-ordem-seletor {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin: 0;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 0.84rem;
+  color: var(--cor-texto-suave);
+}
+
+.mun-hist-moderno .mun-hist-ordem-seletor span,
+[data-mun-hist-secao] .mun-hist-ordem-seletor span {
+  font-weight: 550;
+}
+
+.mun-hist-moderno .mun-hist-ordem,
+[data-mun-hist-secao] .mun-hist-ordem {
+  min-height: var(--mh-altura);
+  max-width: min(100%, 16rem);
+  padding: 0.28rem 1.85rem 0.28rem 0.65rem;
+  border: 1px solid var(--mh-borda);
+  border-radius: var(--mh-raio);
+  background-color: var(--cor-superficie);
+  background-image: var(--ds-select-seta);
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 0.9rem;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: var(--mh-transicao);
+}
+
+.mun-hist-moderno .mun-hist-ordem:hover,
+[data-mun-hist-secao] .mun-hist-ordem:hover {
+  border-color: var(--mh-borda-forte);
+}
+
+.mun-hist-moderno .mun-hist-ordem:focus-visible,
+.mun-hist-moderno .mun-hist-ordenar:focus-visible,
+.mun-hist-moderno .ev-tabela > summary:focus-visible,
+[data-mun-hist-secao] .mun-hist-ordem:focus-visible,
+[data-mun-hist-secao] .mun-hist-ordenar:focus-visible,
+[data-mun-hist-secao] .ev-tabela > summary:focus-visible {
+  outline: 2px solid var(--mh-anel);
+  outline-offset: 2px;
+}
+
+/* —— Tabela histórica —— */
+
+.mun-hist-moderno .mun-tabela-historico,
+[data-mun-hist-secao] .mun-tabela-historico {
+  width: 100%;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.mun-hist-moderno .mun-tabela-historico .num,
+[data-mun-hist-secao] .mun-tabela-historico .num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+}
+
+.mun-hist-moderno .mun-hist-ordenar,
+[data-mun-hist-secao] .mun-hist-ordenar {
+  transition: var(--mh-transicao);
+}
+
+.mun-hist-moderno .ev-tabela,
+[data-mun-hist-secao] .ev-tabela {
+  margin-top: 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mun-hist-moderno .ev-tabela > summary,
+[data-mun-hist-secao] .ev-tabela > summary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--mh-altura);
+  padding: 0.28rem 0.7rem;
+  border: 1px solid var(--mh-borda);
+  border-radius: var(--mh-raio);
+  background: var(--mh-superficie);
+  color: var(--cor-texto);
+  font-size: 0.84rem;
+  font-weight: 600;
+  list-style: none;
+  transition: var(--mh-transicao);
+}
+
+.mun-hist-moderno .ev-tabela > summary::-webkit-details-marker,
+[data-mun-hist-secao] .ev-tabela > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mun-hist-moderno .ev-tabela > summary:hover,
+[data-mun-hist-secao] .ev-tabela > summary:hover {
+  border-color: var(--mh-borda-forte);
+  background: var(--cor-superficie);
+}
+
+.mun-hist-moderno .ev-stats,
+[data-mun-hist-secao] .ev-stats,
+.mun-hist-moderno .ev-tabela-area,
+[data-mun-hist-secao] .ev-tabela-area,
+.mun-hist-moderno .ev-grafico,
+[data-mun-hist-secao] .ev-grafico {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mun-hist-moderno > .nota,
+[data-mun-hist-secao] > .nota {
+  margin-top: 0.65rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* —— Mobile 360px: zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .mun-hist-moderno .resumo-evolucao,
+  [data-mun-hist-secao] .resumo-evolucao {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+  }
+
+  .mun-hist-moderno .mun-hist-kpi,
+  [data-mun-hist-secao] .mun-hist-kpi {
+    padding: 0.5rem 0.55rem;
+  }
+
+  .mun-hist-moderno .mun-hist-kpi dd,
+  [data-mun-hist-secao] .mun-hist-kpi dd {
+    font-size: 1.05rem;
+  }
+
+  .mun-hist-moderno .mun-hist-ordem,
+  [data-mun-hist-secao] .mun-hist-ordem {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .mun-hist-moderno .mun-hist-ordem-seletor,
+  [data-mun-hist-secao] .mun-hist-ordem-seletor {
+    flex: 1 1 100%;
+  }
+
+  .mun-hist-moderno .ev-cabecalho,
+  [data-mun-hist-secao] .ev-cabecalho {
+    gap: 0.3rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .mun-hist-moderno .mun-hist-ordem,
+  .mun-hist-moderno .ev-tabela > summary,
+  .mun-hist-moderno .mun-hist-ordenar,
+  [data-mun-hist-secao] .mun-hist-ordem,
+  [data-mun-hist-secao] .ev-tabela > summary,
+  [data-mun-hist-secao] .mun-hist-ordenar {
+    min-height: 44px;
+  }
+}
+
+/* —— Movimento confortável —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .mun-hist-moderno .mun-hist-kpi,
+  .mun-hist-moderno .mun-hist-ordem,
+  .mun-hist-moderno .mun-hist-ordenar,
+  .mun-hist-moderno .ev-tabela > summary,
+  [data-mun-hist-secao] .mun-hist-kpi,
+  [data-mun-hist-secao] .mun-hist-ordem,
+  [data-mun-hist-secao] .mun-hist-ordenar,
+  [data-mun-hist-secao] .ev-tabela > summary {
+    transition: none !important;
+  }
+}
+
+/* —— Impressão: oculta controles puramente interativos —— */
+
+@media print {
+  .mun-hist-moderno .ev-cabecalho-acoes,
+  .mun-hist-moderno .mun-hist-controles,
+  .mun-hist-moderno .ev-controles,
+  .mun-hist-moderno .ev-mais,
+  .mun-hist-moderno .ev-janela-pilulas,
+  .mun-hist-moderno .mun-hist-ordenar,
+  [data-mun-hist-secao] .ev-cabecalho-acoes,
+  [data-mun-hist-secao] .mun-hist-controles,
+  [data-mun-hist-secao] .ev-controles,
+  [data-mun-hist-secao] .ev-mais,
+  [data-mun-hist-secao] .ev-janela-pilulas,
+  [data-mun-hist-secao] .mun-hist-ordenar {
+    display: none !important;
+  }
+
+  .mun-hist-moderno .mun-hist-kpi,
+  [data-mun-hist-secao] .mun-hist-kpi {
+    break-inside: avoid;
+    box-shadow: none;
+    background: #fff;
+    border-color: #ccc;
+  }
+
+  .mun-hist-moderno .ev-tabela > summary,
+  [data-mun-hist-secao] .ev-tabela > summary {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    min-height: 0;
+  }
+}

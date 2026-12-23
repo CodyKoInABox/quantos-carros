@@ -1,12 +1,17 @@
 /** Seção "Evolução da frota" da página da cidade (carregada sob demanda). */
 
+import "./municipio-historico-moderno.css";
+
 import type { Dados } from "./dados";
 import { baixarCsv, gerarCsv, numeroCsv } from "./csv";
-import { formatarInteiro, formatarVariacaoPct } from "./format";
 import {
-  classeVariacao,
+  FORMAT_VAZIO,
+  formatarInteiro,
+  formatarVariacaoPct,
+  numeroFinito,
+} from "./format";
+import {
   fatiarPorJanela,
-  formatarVariacaoAbs,
   htmlBarraControlesEvolucao,
   htmlResumoVariacaoPeriodo,
   htmlTooltipEvolucao,
@@ -32,6 +37,7 @@ import type {
   Variacao,
   VisaoEvolucao,
 } from "./historico";
+import { direcaoCrescimento, type DirecaoCrescimento } from "./mes-crescimento";
 import { slugNome } from "./rotas";
 import { botaoSalvarGrafico } from "./salvar-grafico";
 import { renderizarSkeletonLista } from "./skeleton";
@@ -223,6 +229,51 @@ export function linhasHistoricoMunicipioCsv(
 // Reexportado de `format.ts` para manter a API de `municipio-historico.ts`.
 export { formatarVariacaoPct } from "./format";
 
+/**
+ * Variação absoluta com sinal tipográfico (+/−).
+ * Nunca devolve "NaN", "Infinity", "∞" ou "-0".
+ */
+export function formatarDeltaAbsMun(valor: number | null | undefined): string {
+  const n = numeroFinito(valor);
+  if (n === null) return FORMAT_VAZIO;
+  const sinal = n > 0 ? "+" : n < 0 ? "−" : "";
+  return `${sinal}${formatarInteiro(Math.abs(n))}`;
+}
+
+/** Direção do delta absoluto (espelha `direcaoCrescimento` do mapa). */
+export function direcaoDeltaMun(
+  valor: number | null | undefined,
+): DirecaoCrescimento {
+  return direcaoCrescimento(valor);
+}
+
+/** Texto sr-only além da cor (alta / baixa / estável). */
+export function rotuloSrDirecaoMun(dir: DirecaoCrescimento): string {
+  if (dir === "sobe") return " (alta)";
+  if (dir === "desce") return " (baixa)";
+  if (dir === "estavel") return " (estável)";
+  return "";
+}
+
+/**
+ * Span de variação com classe sobe/desce, `data-direcao` e sr-only.
+ * O texto já deve vir formatado (sinal tipográfico incluso).
+ */
+export function htmlVariacaoMun(
+  valorDirecao: number | null | undefined,
+  texto: string,
+): string {
+  const dir = direcaoDeltaMun(valorDirecao);
+  const cls = dir === "sobe" ? " sobe" : dir === "desce" ? " desce" : "";
+  const sr = rotuloSrDirecaoMun(dir);
+  return (
+    `<span class="ev-var mun-hist-var${cls}" data-direcao="${dir}">` +
+    `${esc(texto)}` +
+    (sr ? `<span class="sr-only">${sr}</span>` : "") +
+    `</span>`
+  );
+}
+
 interface Ctx {
   dados: Dados;
   codigo: string;
@@ -393,11 +444,18 @@ function textoDica(pts: Ponto[], k: number): string {
 
 function cartao(titulo: string, v: Variacao | null, detalhe: string): string {
   if (!v) {
-    return `<div><dt>${esc(titulo)}</dt><dd>–</dd><span class="sub">${esc(detalhe)}</span></div>`;
+    return (
+      `<div class="mun-hist-kpi"><dt>${esc(titulo)}</dt>` +
+      `<dd>${FORMAT_VAZIO}</dd>` +
+      `<span class="sub">${esc(detalhe)}</span></div>`
+    );
   }
+  const pct = formatarVariacaoPct(v.percentual);
+  const abs = formatarDeltaAbsMun(v.absoluta);
   return (
-    `<div><dt>${esc(titulo)}</dt><dd class="ev-var${classeVariacao(v)}">${formatarVariacaoPct(v.percentual)}</dd>` +
-    `<span class="sub">${formatarVariacaoAbs(v.absoluta)} veículos · ${esc(detalhe)}</span></div>`
+    `<div class="mun-hist-kpi"><dt>${esc(titulo)}</dt>` +
+    `<dd>${htmlVariacaoMun(v.absoluta, pct)}</dd>` +
+    `<span class="sub">${esc(abs)} veículos · ${esc(detalhe)}</span></div>`
   );
 }
 
@@ -471,12 +529,18 @@ function corpoTabelaHistorico(linhas: readonly LinhaHistoricoMunCsv[]): string {
   return linhas
     .map((l) => {
       const abs = l.variacaoAbsoluta;
-      const cls = abs === null || abs === 0 ? "" : abs > 0 ? " sobe" : " desce";
+      const pct = l.variacaoPercentual;
+      const absTxt = abs === null ? FORMAT_VAZIO : formatarDeltaAbsMun(abs);
+      const pctTxt = pct === null ? FORMAT_VAZIO : formatarVariacaoPct(pct);
       return (
         `<tr><th scope="row">${esc(l.periodo)}</th>` +
         `<td class="num" data-rotulo="Veículos">${l.veiculos === null ? "sem dados" : formatarInteiro(l.veiculos)}</td>` +
-        `<td class="num" data-rotulo="Variação absoluta">${abs === null ? "–" : `<span class="ev-var${cls}">${formatarVariacaoAbs(abs)}</span>`}</td>` +
-        `<td class="num" data-rotulo="Variação (%)">${l.variacaoPercentual === null ? "–" : `<span class="ev-var${cls}">${formatarVariacaoPct(l.variacaoPercentual)}</span>`}</td></tr>`
+        `<td class="num" data-rotulo="Variação absoluta">${
+          abs === null ? FORMAT_VAZIO : htmlVariacaoMun(abs, absTxt)
+        }</td>` +
+        `<td class="num" data-rotulo="Variação (%)">${
+          pct === null ? FORMAT_VAZIO : htmlVariacaoMun(abs, pctTxt)
+        }</td></tr>`
       );
     })
     .join("");
@@ -525,7 +589,7 @@ function controles(e: Estado): string {
 function montar(el: HTMLElement, c: Ctx): void {
   const estado: Estado = { visao: "anual", coluna: "TOTAL" };
   el.innerHTML =
-    `<section class="secao evolucao" data-mun-hist-secao>${cabecalhoEvolucaoMunicipio(TITULO)}` +
+    `<section class="secao evolucao mun-hist-moderno" data-mun-hist-secao>${cabecalhoEvolucaoMunicipio(TITULO)}` +
     controles(estado) +
     `<div class="ev-grafico"><div class="ev-dica" role="status" aria-live="polite" hidden></div></div>` +
     `<div class="ev-stats"></div>` +
