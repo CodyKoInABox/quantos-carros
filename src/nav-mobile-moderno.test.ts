@@ -86,7 +86,11 @@ describe('aria-current="page" nas rotas principais da barra', () => {
     ["Home (Mapa)", "mapa" as const, "mapa" as const],
     ["Pesquisa", "pesquisa" as const, "pesquisa" as const],
     ["Rankings", "ranking" as const, "ranking" as const],
-    ["Rankings (municípios)", "ranking-municipios" as const, "ranking" as const],
+    [
+      "Rankings (municípios)",
+      "ranking-municipios" as const,
+      "ranking" as const,
+    ],
     ["Rankings (estados)", "ranking-estados" as const, "ranking" as const],
     ["Exclusivos", "exclusivos" as const, "exclusivos" as const],
     ["Favoritos/Mais", "favoritos" as const, "favoritos" as const],
