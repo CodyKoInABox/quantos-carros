@@ -42,9 +42,12 @@ html[data-tema="escuro"] {
   --dmp-ativo-borda: color-mix(in oklab, var(--cor-link) 55%, var(--cor-borda));
 }
 
-/* Cartograma: vence `:root[data-tema=escuro] .cartouf` (#bae6fd quase branco). */
-:root[data-tema="escuro"] .cartouf,
-html[data-tema="escuro"] .cartouf {
+/*
+ * Cartograma n6: cartograma-ui.css carrega depois do tema e redefine
+ * --cartouf-n6-bg: #bae6fd. Dobra a classe para ganhar especificidade.
+ */
+:root[data-tema="escuro"] .cartouf.cartouf,
+html[data-tema="escuro"] .cartouf.cartouf {
   --cartouf-n6-bg: #1d4ed8;
   --cartouf-n6-fg: #ffffff;
 }
