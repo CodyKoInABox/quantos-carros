@@ -285,7 +285,7 @@ export async function baixarCsvDaPagina(
   if (lugar) {
     const crescimentos = await crescimentosNacionais();
     baixarCsv(
-      nomeCsvLugar(lugar),
+      nomeCsvLugar(lugar, dados.frota.mes),
       lugar.tipo === "brasil"
         ? csvBrasil(dados, { crescimentos })
         : csvLugar(dados, lugar, { crescimentos }),
@@ -329,7 +329,10 @@ export async function baixarCsvDaPagina(
       mm.dadosDoItem(it, arquivos[i]!, anoRef, opcoes),
     );
     baixarCsv(
-      nomeCsvComparacao(aba, { comModelo }),
+      nomeCsvComparacao(aba, {
+        comModelo,
+        mes: indice.mes || dados.frota.mes,
+      }),
       csvCompararMM(dados, indice, ds),
     );
     return true;
@@ -389,7 +392,7 @@ export async function baixarCsvDaPagina(
     const idadeMedia = resumirAnos(anos, anoRef).idadeMedia;
     const importados = arq.modelos.reduce((a, m) => a + m.importados, 0);
     baixarCsv(
-      nomeCsvMarca(marca.slug),
+      nomeCsvMarca(marca.slug, indice.mes || dados.frota.mes),
       csvMarca({
         marca: marca.nome,
         slug: marca.slug,
@@ -438,7 +441,7 @@ export async function baixarCsvDaPagina(
       Number(indice.mes.slice(0, 4)),
     ).idadeMedia;
     baixarCsv(
-      nomeCsvModelo(marca.slug, modelo.slug),
+      nomeCsvModelo(marca.slug, modelo.slug, indice.mes || dados.frota.mes),
       csvModelo({
         marca: marca.nome,
         modelo: modelo.nome,

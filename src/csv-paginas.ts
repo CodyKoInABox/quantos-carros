@@ -7,7 +7,14 @@
  */
 
 import type { CelulaCsv } from "./csv";
-import { BOM_UTF8, escaparCelulaCsv, gerarCsv, numeroCsv } from "./csv";
+import {
+  BOM_UTF8,
+  campoCsv,
+  gerarCsv,
+  mesReferenciaArquivo,
+  montarNomeArquivoCsv,
+  numeroCsv,
+} from "./csv";
 import type { Dados } from "./dados";
 import { valoresPorCodigo } from "./dados";
 import { porMilHabitantes } from "./selecao";
@@ -146,14 +153,14 @@ export function csvMunicipio(
 
 export function nomeCsvMunicipio(dados: Dados, codigo: string): string {
   const m = dados.municipios[codigo];
-  if (!m) return "quantos-carros-municipio-" + codigo + ".csv";
-  return (
-    "quantos-carros-municipio-" +
-    slugNome(m.nome) +
-    "-" +
-    m.uf.toLowerCase() +
-    ".csv"
-  );
+  const mes = mesReferenciaArquivo(dados.frota.mes);
+  if (!m) return montarNomeArquivoCsv(["quantos-carros-municipio", codigo, mes]);
+  return montarNomeArquivoCsv([
+    "quantos-carros-municipio",
+    slugNome(m.nome),
+    m.uf.toLowerCase(),
+    mes,
+  ]);
 }
 
 // ---------- estado, região e Brasil ----------
@@ -253,11 +260,17 @@ export function csvLugar(
   return gerarCsv(COLUNAS_LUGAR, linhas);
 }
 
-export function nomeCsvLugar(lugar: Lugar): string {
-  if (lugar.tipo === "brasil") return "quantos-carros-brasil.csv";
+export function nomeCsvLugar(lugar: Lugar, mes = ""): string {
+  const ref = mesReferenciaArquivo(mes);
+  if (lugar.tipo === "brasil")
+    return montarNomeArquivoCsv(["quantos-carros-brasil", ref]);
   if (lugar.tipo === "estado")
-    return "quantos-carros-estado-" + lugar.chave.toLowerCase() + ".csv";
-  return "quantos-carros-regiao-" + lugar.chave + ".csv";
+    return montarNomeArquivoCsv([
+      "quantos-carros-estado",
+      lugar.chave.toLowerCase(),
+      ref,
+    ]);
+  return montarNomeArquivoCsv(["quantos-carros-regiao", lugar.chave, ref]);
 }
 
 /**
@@ -307,7 +320,7 @@ export function csvBrasil(dados: Dados, extras: ExtrasLugar = {}): string {
       numeroCsv(e.crescimento, 1),
     ]),
   ];
-  out.push(tab.map((l) => l.map(escaparCelulaCsv).join(";")).join("\r\n"));
+  out.push(tab.map((l) => l.map(campoCsv).join(";")).join("\r\n"));
   return BOM_UTF8 + out.join("\r\n\r\n") + "\r\n";
 }
 
@@ -490,14 +503,14 @@ export function csvCompararRegioes(
 
 export function nomeCsvComparacao(
   tipo: "cidades" | "estados" | "regioes" | AbaMM,
-  opcoes: { comModelo?: boolean } = {},
+  opcoes: { comModelo?: boolean; mes?: string } = {},
 ): string {
-  return (
-    "quantos-carros-comparacao-" +
-    tipo +
-    (opcoes.comModelo ? "-com-modelo" : "") +
-    ".csv"
-  );
+  return montarNomeArquivoCsv([
+    "quantos-carros-comparacao",
+    tipo,
+    opcoes.comModelo ? "com-modelo" : null,
+    mesReferenciaArquivo(opcoes.mes),
+  ]);
 }
 
 // ---------- marca e modelo ----------
@@ -605,8 +618,12 @@ export function csvMarca(d: DadosCsvMarca): string {
   return gerarCsv(COLUNAS_LUGAR, linhas);
 }
 
-export function nomeCsvMarca(slug: string): string {
-  return "quantos-carros-marca-" + slugNome(slug) + ".csv";
+export function nomeCsvMarca(slug: string, mes = ""): string {
+  return montarNomeArquivoCsv([
+    "quantos-carros-marca",
+    slugNome(slug),
+    mesReferenciaArquivo(mes),
+  ]);
 }
 
 /** Página do modelo: resumo, UFs e principais municípios. */
@@ -635,12 +652,15 @@ export function csvModelo(d: DadosCsvModelo): string {
   return gerarCsv(COLUNAS_LUGAR, linhas);
 }
 
-export function nomeCsvModelo(marcaSlug: string, modeloSlug: string): string {
-  return (
-    "quantos-carros-modelo-" +
-    slugNome(marcaSlug) +
-    "-" +
-    slugNome(modeloSlug) +
-    ".csv"
-  );
+export function nomeCsvModelo(
+  marcaSlug: string,
+  modeloSlug: string,
+  mes = "",
+): string {
+  return montarNomeArquivoCsv([
+    "quantos-carros-modelo",
+    slugNome(marcaSlug),
+    slugNome(modeloSlug),
+    mesReferenciaArquivo(mes),
+  ]);
 }
