@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CHAVE_ONBOARDING_MAPA,
+  ROTULO_DISPENSAR_DICA,
+  ROTULO_ENTENDI,
   TEXTO_BOAS_VINDAS,
   VALOR_ONBOARDING_DISPENSADO,
   atualizarResumoMapa,
@@ -206,6 +208,12 @@ class ElFalso {
     this.ouvintes.push({ tipo, fn });
   }
 
+  removeEventListener(tipo: string, fn: (ev: unknown) => void) {
+    this.ouvintes = this.ouvintes.filter(
+      (o) => !(o.tipo === tipo && o.fn === fn),
+    );
+  }
+
   /** Dispara clique num alvo com `data-onboarding-acao`. */
   clicar(acao: string) {
     const alvo = {
@@ -221,12 +229,50 @@ class ElFalso {
   }
 }
 
+/** Alvo de teclado injetável (document falso) para Escape. */
+class TecladoFalso {
+  ouvintes: Array<{ tipo: string; fn: (ev: unknown) => void }> = [];
+
+  addEventListener(tipo: string, fn: (ev: unknown) => void) {
+    this.ouvintes.push({ tipo, fn });
+  }
+
+  removeEventListener(tipo: string, fn: (ev: unknown) => void) {
+    this.ouvintes = this.ouvintes.filter(
+      (o) => !(o.tipo === tipo && o.fn === fn),
+    );
+  }
+
+  disparar(
+    key: string,
+    alvo: { closest?: (sel: string) => unknown } | null = null,
+  ) {
+    const ev = {
+      key,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      target: alvo,
+      defaultPrevented: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+    };
+    for (const o of this.ouvintes.filter((x) => x.tipo === "keydown")) {
+      o.fn(ev);
+    }
+    return ev;
+  }
+}
+
 describe("UI do onboarding e do resumo", () => {
-  it("html da pílula é enxuto: Brasil + fechar, sem card antigo", () => {
+  it("html da pílula é enxuto: Brasil + fechar acessível, sem card antigo", () => {
     const html = htmlOnboardingMapa();
     expect(html).toContain("onboarding-mapa-pilula");
     expect(html).toContain("Brasil");
     expect(html).toContain('data-onboarding-acao="fechar"');
+    expect(html).toContain(`aria-label="${ROTULO_DISPENSAR_DICA}"`);
+    expect(html).toContain(`title="${ROTULO_ENTENDI}"`);
     expect(html).not.toContain(TEXTO_BOAS_VINDAS);
     expect(html).not.toContain("Pesquisa avançada");
     expect(html).not.toContain("Carros exclusivos");
@@ -261,22 +307,75 @@ describe("UI do onboarding e do resumo", () => {
   it("montarOnboardingMapa dispensa ao fechar", () => {
     const a = armazem();
     const raiz = new ElFalso();
+    const teclado = new TecladoFalso();
     montarOnboardingMapa({
       raiz: raiz as unknown as HTMLElement,
       abrirBusca: () => {},
       dados: { frotaTotal: "10" },
       armazem: a,
+      alvoTeclado: teclado,
     });
     expect(raiz.hidden).toBe(false);
     expect(raiz.innerHTML).toContain("Brasil");
     expect(raiz.innerHTML).toContain("10");
     expect(raiz.attrs.get("role")).toBe("region");
     expect(raiz.attrs.get("aria-label")).toBe("Frota do Brasil");
+    expect(teclado.ouvintes.some((o) => o.tipo === "keydown")).toBe(true);
 
     raiz.clicar("fechar");
     expect(raiz.hidden).toBe(true);
     expect(raiz.innerHTML).toBe("");
     expect(a.dados[CHAVE_ONBOARDING_MAPA]).toBe(VALOR_ONBOARDING_DISPENSADO);
+    expect(teclado.ouvintes).toHaveLength(0);
+  });
+
+  it("montarOnboardingMapa dispensa com Escape", () => {
+    const a = armazem();
+    const raiz = new ElFalso();
+    const teclado = new TecladoFalso();
+    let dispensas = 0;
+    montarOnboardingMapa({
+      raiz: raiz as unknown as HTMLElement,
+      abrirBusca: () => {},
+      dados: { frotaTotal: "10" },
+      armazem: a,
+      alvoTeclado: teclado,
+      aoDispensar: () => {
+        dispensas++;
+      },
+    });
+    const ev = teclado.disparar("Escape");
+    expect(ev.defaultPrevented).toBe(true);
+    expect(raiz.hidden).toBe(true);
+    expect(raiz.innerHTML).toBe("");
+    expect(dispensas).toBe(1);
+    expect(a.dados[CHAVE_ONBOARDING_MAPA]).toBe(VALOR_ONBOARDING_DISPENSADO);
+    // Escape repetido após dispensa é no-op.
+    teclado.disparar("Escape");
+    expect(dispensas).toBe(1);
+  });
+
+  it("Escape não dispensa quando o foco está num campo editável", () => {
+    const a = armazem();
+    const raiz = new ElFalso();
+    const teclado = new TecladoFalso();
+    montarOnboardingMapa({
+      raiz: raiz as unknown as HTMLElement,
+      abrirBusca: () => {},
+      dados: { frotaTotal: "10" },
+      armazem: a,
+      alvoTeclado: teclado,
+    });
+    const input = {
+      closest: (sel: string) =>
+        sel === "input, textarea, select, [contenteditable=true]"
+          ? input
+          : null,
+    };
+    const ev = teclado.disparar("Escape", input);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(raiz.hidden).toBe(false);
+    expect(a.dados[CHAVE_ONBOARDING_MAPA]).toBeUndefined();
   });
 
   it("montarOnboardingMapa aciona Minha cidade sem dispensar a pílula", async () => {
@@ -291,6 +390,7 @@ describe("UI do onboarding e do resumo", () => {
       },
       dados: { frotaTotal: "133.826.984" },
       armazem: a,
+      alvoTeclado: null,
     });
     raiz.clicar("minha-cidade");
     // import("./minha-cidade") é async; sem painel montado cai no fallback.
