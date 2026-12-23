@@ -743,7 +743,8 @@ describe("barra proporcional e posição oficial do ranking territorial", () => 
     const mun = ler("./pagina-ranking-municipios.ts");
     expect(mun).toContain("larguraBarraRanking");
     expect(mun).toContain("htmlCelulaValorComBarra");
-    expect(mun).toContain("botaoLimparFiltroRanking");
+    expect(mun).toContain("htmlLimparFiltrosRankingSeAtivo");
+    expect(mun).toContain("limparFiltrosRankingMunicipiosPreservandoTipo");
     expect(mun).not.toContain("barra-celula");
 
     const css = ler("./style.css");

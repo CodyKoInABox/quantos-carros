@@ -133,7 +133,8 @@ describe("ações e filtros do catálogo", () => {
     );
     expect(vista).toContain("textoContagemRankingMM");
     expect(vista).toContain("data-rmm-limpar");
-    expect(vista).toContain("botaoLimparFiltroRanking");
+    expect(vista).toContain("htmlLimparFiltrosRankingSeAtivo");
+    expect(vista).toContain("limparFiltrosRankingMMPreservandoTipo");
     expect(vista).toContain("htmlCabecalhoLinhaRankingMM");
     expect(vista).toContain("htmlCelulaQtdRankingMM");
     expect(vista).toContain("maxQtdRankingMM");

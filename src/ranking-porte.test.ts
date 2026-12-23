@@ -217,8 +217,8 @@ describe("ranking-porte.css", () => {
     );
     expect(pagina).toContain('import "./ranking-porte.css"');
     expect(pagina).toContain("htmlSelectPorteRanking");
-    expect(pagina).toContain("recortePorteOuGeoAtivo");
+    expect(pagina).toContain("limparFiltrosRankingMunicipiosPreservandoTipo");
+    expect(pagina).toContain("temFiltrosRankingMunicipiosAtivos");
     expect(pagina).toContain("Nenhum município corresponde a estes filtros.");
-    expect(pagina).toContain('porte: ""');
   });
 });
