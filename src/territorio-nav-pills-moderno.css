@@ -1,0 +1,317 @@
+/**
+ * Pills de navegação territorial (região/UF + seções da página).
+ * Importado por `territorio-nav-pills.ts` e `territorio-ux.ts`.
+ * Não editar style.css / main.ts — evita conflitos com PRs paralelos.
+ *
+ * Foco: espaçamento generoso, tipografia legível, estado ativo nítido
+ * (aria-current / aria-pressed), contraste AA claro/escuro, mobile 360px
+ * sem overflow horizontal, :focus-visible, prefers-reduced-motion e print.
+ */
+
+/* —— Faixa região / UFs irmãs —— */
+
+.lug-nav-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.65rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0.5rem 0 0.2rem;
+}
+
+.lug-nav-pills-regiao {
+  flex: 0 0 auto;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--cor-texto-suave);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 0.25rem 0.2rem;
+  border-radius: var(--raio-sm, 4px);
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.lug-nav-pills-regiao:hover {
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.lug-nav-pills-regiao:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+}
+
+.lug-nav-pills-rolagem {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.15rem 0.05rem 0.2rem;
+  overflow-x: visible;
+  scrollbar-width: thin;
+}
+
+.lug-nav-pills .lug-pilula {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-superficie);
+  /* --cor-link ≥4,5:1 em claro e escuro (WCAG AA texto normal). */
+  color: var(--cor-link);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.lug-nav-pills .lug-pilula:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 35%, var(--cor-borda));
+  color: var(--cor-link-hover, var(--cor-link));
+  text-decoration: none;
+}
+
+.lug-nav-pills .lug-pilula:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lug-nav-pills .lug-pilula:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+}
+
+/* Ativo: aria-current="page" + classe .atual — contraste AA via tokens. */
+.lug-nav-pills .lug-pilula.atual,
+.lug-nav-pills .lug-pilula[aria-current="page"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.lug-nav-pills .lug-pilula.atual:hover,
+.lug-nav-pills .lug-pilula[aria-current="page"]:hover {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+/* —— Seções da página (botões em territorio-ux) —— */
+
+.lug-nav-secoes {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.lug-nav-secoes .mun-nav-secoes-rolagem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.15rem 0 0.2rem;
+  overflow-x: visible;
+}
+
+.lug-nav-secoes .mun-nav-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.16s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.lug-nav-secoes .mun-nav-pill:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 35%, var(--cor-borda));
+  color: var(--cor-link);
+}
+
+.lug-nav-secoes .mun-nav-pill:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lug-nav-secoes .mun-nav-pill:focus-visible {
+  outline: 2px solid var(--cor-foco, var(--cor-acento));
+  outline-offset: 2px;
+}
+
+.lug-nav-secoes .mun-nav-pill[aria-pressed="true"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  font-weight: 700;
+}
+
+.lug-nav-secoes .mun-nav-pill[aria-pressed="true"]:hover {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+/* —— Tema escuro (WCAG AA via tokens + reforço local) —— */
+
+html[data-tema="escuro"] .lug-nav-pills .lug-pilula,
+:root[data-tema="escuro"] .lug-nav-pills .lug-pilula {
+  background: var(--cor-superficie);
+  border-color: color-mix(in oklab, var(--cor-borda) 85%, transparent);
+  color: var(--cor-link);
+}
+
+html[data-tema="escuro"] .lug-nav-pills .lug-pilula:hover,
+:root[data-tema="escuro"] .lug-nav-pills .lug-pilula:hover {
+  background: var(--cor-superficie-2);
+  color: var(--cor-link-hover, var(--cor-link));
+}
+
+html[data-tema="escuro"] .lug-nav-pills .lug-pilula.atual,
+html[data-tema="escuro"] .lug-nav-pills .lug-pilula[aria-current="page"],
+:root[data-tema="escuro"] .lug-nav-pills .lug-pilula.atual,
+:root[data-tema="escuro"] .lug-nav-pills .lug-pilula[aria-current="page"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+html[data-tema="escuro"] .lug-nav-pills-regiao,
+:root[data-tema="escuro"] .lug-nav-pills-regiao {
+  color: var(--cor-texto-suave);
+}
+
+html[data-tema="escuro"] .lug-nav-pills-regiao:hover,
+:root[data-tema="escuro"] .lug-nav-pills-regiao:hover {
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .lug-nav-secoes .mun-nav-pill,
+:root[data-tema="escuro"] .lug-nav-secoes .mun-nav-pill {
+  background: var(--cor-superficie);
+  border-color: color-mix(in oklab, var(--cor-borda) 85%, transparent);
+  color: var(--cor-texto);
+}
+
+html[data-tema="escuro"] .lug-nav-secoes .mun-nav-pill[aria-pressed="true"],
+:root[data-tema="escuro"] .lug-nav-secoes .mun-nav-pill[aria-pressed="true"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+/* —— Mobile 360px: faixa rolável contida, sem overflow da página —— */
+
+@media (max-width: 360px) {
+  .lug-nav-pills {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .lug-nav-pills-rolagem {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .lug-nav-pills .lug-pilula {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.86rem;
+  }
+
+  .lug-nav-secoes {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .lug-nav-secoes .mun-nav-secoes-rolagem {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .lug-nav-secoes .mun-nav-pill {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.86rem;
+  }
+}
+
+/* —— Preferência de movimento reduzido —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .lug-nav-pills .lug-pilula,
+  .lug-nav-pills-regiao,
+  .lug-nav-secoes .mun-nav-pill {
+    transition: none;
+  }
+
+  .lug-nav-pills-rolagem,
+  .lug-nav-secoes .mun-nav-secoes-rolagem {
+    scroll-behavior: auto;
+  }
+}
+
+/* —— Impressão: ocultar controles puramente interativos —— */
+
+@media print {
+  .lug-nav-pills,
+  .lug-nav-secoes,
+  .lug-pilulas.lug-nav-pills {
+    display: none !important;
+  }
+}

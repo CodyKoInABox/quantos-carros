@@ -3,6 +3,7 @@
  * (`#/regiao/:slug`) e entre os estados da mesma região (`#/estado/:uf`).
  */
 
+import "./territorio-nav-pills-moderno.css";
 import { esc } from "./html";
 import { REGIOES, regiaoDaUf } from "./regiao-estado-base";
 import { hashEstado, hashRegiao } from "./rotas";
