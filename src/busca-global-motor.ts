@@ -47,6 +47,71 @@ export const APELIDOS_CIDADE_BUSCA_GLOBAL: Readonly<Record<string, string>> = {
 
 export { moverAtivo, normalizar };
 
+/**
+ * Nota de relevância natural (menor = melhor):
+ * 0 = correspondência exata, 1 = prefixo, 2 = início de palavra, 3 = substring,
+ * 9 = sem correspondência.
+ * Compara textos já normalizados (sem acento/caixa).
+ */
+export function notaRelevanciaBusca(chave: string, qNorm: string): number {
+  if (!qNorm || !chave) return 9;
+  const i = chave.indexOf(qNorm);
+  if (i < 0) return 9;
+  if (chave === qNorm) return 0;
+  if (i === 0) return 1;
+  if (chave[i - 1] === " ") return 2;
+  return 3;
+}
+
+/**
+ * Melhor nota entre várias chaves normalizadas (título, aliases, chave2…).
+ */
+export function melhorNotaRelevancia(
+  chaves: readonly string[],
+  qNorm: string,
+): number {
+  let melhor = 9;
+  for (const c of chaves) {
+    melhor = Math.min(melhor, notaRelevanciaBusca(c, qNorm));
+    if (melhor === 0) break;
+  }
+  return melhor;
+}
+
+/** Dica do estado vazio da palette (sem resultados). */
+export const DICA_VAZIO_BUSCA_GLOBAL =
+  "Tente outro termo, sem acentos — ex.: sao paulo, brasilia, onibus.";
+
+/**
+ * Interpreta teclas da palette: setas, Enter e Escape.
+ * Retorna `null` para teclas que a UI não trata.
+ */
+export type AcaoTeclaBuscaGlobal =
+  | { tipo: "navegar"; ativo: number }
+  | { tipo: "abrir"; indice: number }
+  | { tipo: "fechar" };
+
+export function interpretarTeclaBuscaGlobal(
+  key: string,
+  ativo: number,
+  total: number,
+): AcaoTeclaBuscaGlobal | null {
+  if (key === "ArrowDown") {
+    return { tipo: "navegar", ativo: moverAtivo(ativo, 1, total) };
+  }
+  if (key === "ArrowUp") {
+    return { tipo: "navegar", ativo: moverAtivo(ativo, -1, total) };
+  }
+  if (key === "Enter") {
+    if (total <= 0) return null;
+    return { tipo: "abrir", indice: ativo < 0 ? 0 : ativo };
+  }
+  if (key === "Escape") {
+    return { tipo: "fechar" };
+  }
+  return null;
+}
+
 /** Categorias exibidas na palette. */
 export type CategoriaBuscaGlobal =
   | "favorito"
@@ -380,19 +445,24 @@ function itemAcao(a: AcaoRapida): ItemBuscaGlobal {
 
 /**
  * Filtra ações rápidas pelo texto (título + aliases, sem acento/caixa).
- * Consulta vazia → todas.
+ * Consulta vazia → todas. Com texto: ordena por relevância
+ * (exato > prefixo > início de palavra > substring).
  */
 export function filtrarAcoesRapidas(consulta: string): ItemBuscaGlobal[] {
   const q = normalizar(consulta);
   if (!q) return ACOES_RAPIDAS_BUSCA_GLOBAL.map(itemAcao);
-  const out: ItemBuscaGlobal[] = [];
+  const achados: { item: ItemBuscaGlobal; nota: number }[] = [];
   for (const a of ACOES_RAPIDAS_BUSCA_GLOBAL) {
     const chaves = [normalizar(a.titulo), ...a.aliases.map(normalizar)];
-    if (chaves.some((c) => c === q || c.startsWith(q) || c.includes(q))) {
-      out.push(itemAcao(a));
-    }
+    const nota = melhorNotaRelevancia(chaves, q);
+    if (nota === 9) continue;
+    achados.push({ item: itemAcao(a), nota });
   }
-  return out;
+  achados.sort(
+    (a, b) =>
+      a.nota - b.nota || a.item.titulo.localeCompare(b.item.titulo, "pt-BR"),
+  );
+  return achados.map((a) => a.item);
 }
 
 /**
@@ -810,13 +880,24 @@ export function ehCorrespondenciaInstantaneaLugar(
   return false;
 }
 
-/** Marca/modelo exibível: nunca "Sem modelo informado" / "Sem informação". */
+/**
+ * Marca/modelo exibível: nunca "Sem modelo informado" / "Sem informação"
+ * (nem por nome nem por slug/hash), para não dominar resultados reais.
+ */
 export function marcaOuModeloValidoParaBuscaGlobal(item: ItemBusca): boolean {
   if (item.tipo !== "marca" && item.tipo !== "modelo") return false;
   const n = normalizar(item.nome);
   if (n === "sem modelo informado" || n === "sem informacao") return false;
   if (n.startsWith("sem modelo") || n.startsWith("sem informacao"))
     return false;
+  const slug = (item.hash ?? "").toLowerCase();
+  if (
+    slug.includes("sem-modelo-informado") ||
+    slug.includes("/sem-informacao") ||
+    slug.endsWith("sem-informacao")
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -828,12 +909,7 @@ function buscarPaginas(
   const achados: { item: ItemBuscaGlobal; nota: number }[] = [];
   for (const p of PAGINAS_BUSCA_GLOBAL) {
     const chaves = [normalizar(p.titulo), ...p.aliases.map(normalizar)];
-    let nota = 9;
-    for (const c of chaves) {
-      if (c === q) nota = Math.min(nota, 0);
-      else if (c.startsWith(q)) nota = Math.min(nota, 1);
-      else if (c.includes(q)) nota = Math.min(nota, 3);
-    }
+    const nota = melhorNotaRelevancia(chaves, q);
     if (nota === 9) continue;
     achados.push({
       item: {
