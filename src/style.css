@@ -3841,6 +3841,131 @@ button.cmp-exemplo {
   line-height: inherit;
 }
 
+/* Placar da comparação (A × B) */
+.cmp-placar {
+  margin: 1rem 0 1.25rem;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 0.75rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--cor-superficie) 88%, var(--cor-link) 12%),
+    var(--cor-superficie)
+  );
+}
+
+.cmp-placar-cabecalho {
+  margin-bottom: 0.65rem;
+}
+
+.cmp-placar-titulo {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+.cmp-placar-duelo {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.55rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.95rem;
+}
+
+.cmp-placar-lado-a,
+.cmp-placar-lado-b {
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+.cmp-placar-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.cmp-placar-linha {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1.2fr) minmax(0, 1.6fr) minmax(
+      5rem,
+      0.9fr
+    );
+  gap: 0.4rem 0.75rem;
+  align-items: center;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--cor-superficie) 70%, transparent);
+}
+
+.cmp-placar-rotulo {
+  font-size: 0.88rem;
+  color: var(--cor-texto-suave);
+}
+
+.cmp-placar-valores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cmp-placar-a,
+.cmp-placar-b {
+  font-weight: 500;
+}
+
+.cmp-placar-lider {
+  color: var(--cor-link);
+  font-weight: 700;
+}
+
+.cmp-placar-empate {
+  font-weight: 600;
+}
+
+.cmp-placar-vs {
+  opacity: 0.55;
+  font-weight: 500;
+}
+
+.cmp-placar-diff {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave);
+  text-align: end;
+}
+
+.cmp-placar-diff-vazia {
+  opacity: 0.55;
+}
+
+.cmp-placar-acoes {
+  margin-top: 0.75rem;
+}
+
+.rm-acoes-rapidas {
+  margin: 0.65rem 0 0.85rem;
+}
+
+.rm-populares {
+  margin-bottom: 0.55rem;
+}
+
+@media (max-width: 560px) {
+  .cmp-placar-linha {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+
+  .cmp-placar-diff {
+    text-align: start;
+  }
+}
+
 .cmp-vazio {
   color: var(--cor-texto-suave);
 }
@@ -4158,11 +4283,12 @@ button.cmp-exemplo {
   color: var(--cor-texto-suave);
 }
 
-/* Abas do ranking (Marcas e modelos | Municípios) */
+/* Abas do ranking (Resumo | Municípios | Estados) */
 .abas-ranking {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+  align-items: stretch;
   margin: 0.4rem 0 0.8rem;
   border-bottom: 1px solid var(--cor-borda);
 }
@@ -4234,6 +4360,11 @@ button.cmp-exemplo {
   padding: 0.35rem 0.8rem;
   margin-bottom: -1px;
   border: 1px solid transparent;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-bottom: 2px solid transparent;
   border-radius: 6px 6px 0 0;
   color: var(--cor-texto-suave);
@@ -8040,6 +8171,10 @@ input:disabled {
   .mun-nav-secoes,
   .mun-acoes-rapidas,
   .mun-acoes-secundarias,
+  .cmp-placar-acoes,
+  .rm-acoes-rapidas,
+  .rm-populares,
+  .cmp-populares,
   .cmp-link-cidade,
   .cmp-escalonar,
   .rm-ver-mapa,
@@ -8082,6 +8217,12 @@ input:disabled {
   .minha-cidade-area,
   .cidade-aleatoria-mapa {
     display: none !important;
+  }
+
+  .cmp-placar {
+    background: none;
+    border-color: #999;
+    break-inside: avoid;
   }
 
   .cabecalho {

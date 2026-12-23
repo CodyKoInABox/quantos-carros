@@ -68,6 +68,11 @@ import {
   sortearEstadoAleatorio,
 } from "./estado-aleatorio";
 import { ordenarTipos } from "./selecao";
+import {
+  hashPesquisaDoRankingEstados,
+  htmlAcoesRapidasRanking,
+  htmlChipsRankingEstadosPopulares,
+} from "./comparar-ranking-ux";
 import type { Tipo } from "./selecao";
 
 /** Busca espelha `?q=` da URL e sobrevive à troca de indicador na mesma aba. */
@@ -169,11 +174,21 @@ function faixaPresets(e: EstadoRankingEstados): string {
   );
 }
 
+function faixaPopularesEAcoes(e: EstadoRankingEstados): string {
+  const mapa = window.location.pathname + buscaMapaDoRankingEstados(e);
+  const ativo = presetRankingEstadosAtivo(e);
+  return (
+    htmlChipsRankingEstadosPopulares(e.regiao, ativo) +
+    htmlAcoesRapidasRanking(hashPesquisaDoRankingEstados(e.regiao), mapa)
+  );
+}
+
 function controles(dados: Dados, e: EstadoRankingEstados): string {
   const tipos = ordenarTipos(dados.meta.tipos);
   const indicadores = indicadoresParaTipo(e.tipo, tipos);
   const sel = (v: boolean) => (v ? " selected" : "");
   return (
+    faixaPopularesEAcoes(e) +
     faixaPresets(e) +
     '<div class="lista-controles ranking-mun-controles">' +
     '<label>Tipo de veículo <select id="re-tipo" aria-label="Tipo de veículo">' +

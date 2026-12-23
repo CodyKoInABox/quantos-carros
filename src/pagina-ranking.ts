@@ -41,6 +41,7 @@ import {
   linkCompararTopMM,
 } from "./ranking-mm";
 import type { ItemRankingMM } from "./ranking-mm";
+import { htmlAcoesRapidasRankingResumo } from "./comparar-ranking-ux";
 
 let renderAtual = 0;
 let incluirOutros = false;
@@ -455,6 +456,7 @@ export async function renderizarRanking(
           ? ` · <a href="${esc(hashEstado(c.uf))}">Página de ${esc(c.dados.meta.ufs[c.uf] ?? c.uf)}</a>`
           : "") +
         `</p></header>` +
+        htmlAcoesRapidasRankingResumo(c.uf) +
         (c.uf ? "" : linksRegioes()) +
         seletor(c) +
         secaoResumo(c) +

@@ -65,6 +65,14 @@ import {
   renderizarOrigemClicavel,
   type ItemCatalogoExclusivo,
 } from "./exclusivos";
+import {
+  calcularPlacarMM,
+  chipsMarcasPopulares,
+  chipsModelosPopulares,
+  hashPesquisaDaComparacaoMM,
+  htmlChipsComparar,
+  htmlPlacarComparacao,
+} from "./comparar-ranking-ux";
 
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
 
@@ -134,7 +142,7 @@ export function abasComparar(
     "</a>";
   return (
     '<nav class="abas-ranking abas-comparar" aria-label="O que comparar">' +
-    aba("cidades", "#/comparar", "Cidades") +
+    aba("cidades", "#/comparar", "Municípios") +
     aba("estados", "#/comparar/estados", "Estados") +
     aba("regioes", "#/comparar/regioes", "Regiões") +
     aba("marcas", "#/comparar/marcas", "Marcas") +
@@ -243,45 +251,62 @@ function seletor(
 
 function exemplos(aba: AbaMM, indice: IndiceMM, cols: Coluna[]): string {
   if (cols.length >= 2) return "";
-  const nome = (chaves: string[]) =>
-    resolverItens(indice, aba, chaves)
-      .map((i) => i.nome)
-      .join(" × ");
-  let pares: { lista: string[]; rotulo: string }[];
+  const existe = (chave: string) =>
+    resolverItens(indice, aba, [chave]).length > 0;
   if (cols.length === 1) {
     const atual = cols[0]!.item.chave;
     const outras = [...new Set(EXEMPLOS[aba].flat())]
-      .filter((c) => c !== atual && resolverItens(indice, aba, [c]).length)
-      .slice(0, 3);
-    pares = outras.map((c) => ({
-      lista: [atual, c],
-      rotulo: resolverItens(indice, aba, [c])[0]!.nome,
-    }));
-  } else {
-    pares = EXEMPLOS[aba]
-      .filter((l) => resolverItens(indice, aba, l).length === l.length)
-      .map((l) => ({ lista: l, rotulo: nome(l) }));
+      .filter((c) => c !== atual && existe(c))
+      .slice(0, 3)
+      .map((c) => ({
+        href: hashCompararMM(aba, [atual, c]),
+        rotulo: resolverItens(indice, aba, [c])[0]!.nome,
+      }));
+    return htmlChipsComparar(
+      "Comparar " + cols[0]!.item.nome + " com:",
+      outras,
+    );
   }
-  const itens = pares
-    .map(
-      (p) =>
-        '<li><a class="cmp-exemplo" href="' +
-        esc(hashCompararMM(aba, p.lista)) +
-        '">' +
-        esc(p.rotulo) +
-        "</a></li>",
-    )
-    .join("");
-  const titulo =
-    cols.length === 1
-      ? "Comparar " + esc(cols[0]!.item.nome) + " com:"
-      : "Experimente:";
-  return (
-    '<div class="cmp-exemplos"><span>' +
-    titulo +
-    "</span><ul>" +
-    itens +
-    "</ul></div>"
+  const chips =
+    aba === "marcas"
+      ? chipsMarcasPopulares(existe)
+      : chipsModelosPopulares(existe);
+  return htmlChipsComparar("Comparações populares", chips);
+}
+
+function placarMM(
+  aba: AbaMM,
+  cols: Coluna[],
+  ds: DadosItem[],
+  geo: Geografia,
+  nomesUf: Record<string, string>,
+  frotaBr: number,
+  popBr: number,
+  comModelo: boolean,
+): string {
+  if (cols.length < 2) return "";
+  const lados = [0, 1].map((i) => {
+    const r = resumoMM(ds[i]!, frotaBr, popBr);
+    const lider = topEstados(geo, ds[i]!, nomesUf, 1)[0];
+    return {
+      nome: cols[i]!.item.nome,
+      total: r.total,
+      municipios: r.municipios,
+      ufLider: lider?.uf ?? null,
+      ufLiderNome: lider?.nome ?? null,
+      ufLiderQtd: lider?.qtd ?? null,
+    };
+  });
+  return htmlPlacarComparacao(
+    lados[0]!.nome,
+    lados[1]!.nome,
+    calcularPlacarMM(lados[0]!, lados[1]!),
+    "data-mm-inverter-ordem",
+    hashPesquisaDaComparacaoMM(
+      aba,
+      cols.map((c) => c.item.chave),
+      comModelo,
+    ),
   );
 }
 
@@ -962,6 +987,16 @@ export async function renderizarComparadorMM(
         );
       }
       conteudo =
+        placarMM(
+          aba,
+          cols,
+          ds,
+          geo,
+          dados.meta.ufs,
+          indice.fonte.total_municipios,
+          popBr,
+          comModelo,
+        ) +
         secaoFotos(cols, fotos) +
         secaoResumo(
           aba,
@@ -1013,15 +1048,15 @@ export async function renderizarComparadorMM(
           sorteio.itens.map((i) => i.chave),
         );
       });
-    container
-      .querySelector<HTMLButtonElement>("[data-mm-inverter-ordem]")
-      ?.addEventListener("click", () => {
+    container.querySelectorAll("[data-mm-inverter-ordem]").forEach((botao) =>
+      botao.addEventListener("click", () => {
         window.location.hash = hashCompararMMAtualizarItens(
           window.location.hash,
           aba,
           inverterOrdem(chaves),
         );
-      });
+      }),
+    );
     const chk = container.querySelector<HTMLInputElement>("#cmp-mm-com-modelo");
     if (chk) {
       chk.addEventListener("change", (ev) => {

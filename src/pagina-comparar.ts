@@ -90,16 +90,24 @@ import {
 } from "./comparar-perfil";
 import { abasComparar, renderizarComparadorMM } from "./pagina-comparar-mm";
 import type { AbaComparar } from "./comparar-mm-rotas";
+import {
+  calcularPlacarTerritorial,
+  chipsMunicipiosPopulares,
+  hashPesquisaDaComparacaoMunicipios,
+  htmlChipsComparar,
+  htmlPlacarComparacao,
+  PARES_COMPARAR_MUNICIPIOS,
+  qtdColunaFrota,
+} from "./comparar-ranking-ux";
 
 /** Cores das cidades (azul, laranja, roxo), com traços diferentes para não depender só da cor. */
 const CORES = ["#1f6feb", "#d9480f", "#8250df"];
 const TRACOS = ["", "7 4", "2 3"];
 
-const EXEMPLOS: [string, string][] = [
-  ["3550308", "3304557"],
-  ["4106902", "4314902"],
-  ["3106200", "2927408"],
-];
+const EXEMPLOS: [string, string][] = PARES_COMPARAR_MUNICIPIOS.map((p) => [
+  p.codigos[0],
+  p.codigos[1],
+]);
 
 const umaCasa = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 1,
@@ -224,33 +232,68 @@ export function htmlFavoritasComparar(
 
 function exemplos(dados: Dados, cs: Cidade[]): string {
   if (cs.length >= 2) return "";
-  let pares: { lista: string[]; rotulo: string }[];
   if (cs.length === 1) {
     const atual = cs[0]!.codigo;
     const outras = [...new Set(EXEMPLOS.flat())]
       .filter((c) => c !== atual && dados.municipios[c])
-      .slice(0, 3);
-    pares = outras.map((c) => ({
-      lista: [atual, c],
-      rotulo: dados.municipios[c]!.nome,
-    }));
-  } else {
-    pares = EXEMPLOS.filter(
-      ([a, b]) => dados.municipios[a] && dados.municipios[b],
-    ).map(([a, b]) => ({
-      lista: [a, b],
-      rotulo: `${dados.municipios[a]!.nome} × ${dados.municipios[b]!.nome}`,
-    }));
+      .slice(0, 3)
+      .map((c) => ({
+        href: hashComparar([atual, c]),
+        rotulo: dados.municipios[c]!.nome,
+      }));
+    return htmlChipsComparar(`Comparar ${cs[0]!.nome} com:`, outras);
   }
-  const itens = pares
-    .map(
-      (p) =>
-        `<li><a class="cmp-exemplo" href="${esc(hashComparar(p.lista))}">${esc(p.rotulo)}</a></li>`,
-    )
-    .join("");
-  const titulo =
-    cs.length === 1 ? `Comparar ${esc(cs[0]!.nome)} com:` : "Experimente:";
-  return `<div class="cmp-exemplos"><span>${titulo}</span><ul>${itens}</ul></div>`;
+  return htmlChipsComparar(
+    "Comparações populares",
+    chipsMunicipiosPopulares((c) => !!dados.municipios[c]),
+  );
+}
+
+function placarMunicipios(dados: Dados, cs: Cidade[]): string {
+  if (cs.length < 2) return "";
+  const a = cs[0]!;
+  const b = cs[1]!;
+  const ra = resumoCidade(dados, a.codigo)!;
+  const rb = resumoCidade(dados, b.codigo)!;
+  const linhas = calcularPlacarTerritorial(
+    {
+      nome: a.nome,
+      total: ra.total,
+      porMil: ra.porMil,
+      automoveis: qtdColunaFrota(
+        dados.frota.colunas,
+        dados.frota.municipios[a.codigo],
+        "AUTOMOVEL",
+      ),
+      motocicletas: qtdColunaFrota(
+        dados.frota.colunas,
+        dados.frota.municipios[a.codigo],
+        "MOTOCICLETA",
+      ),
+    },
+    {
+      nome: b.nome,
+      total: rb.total,
+      porMil: rb.porMil,
+      automoveis: qtdColunaFrota(
+        dados.frota.colunas,
+        dados.frota.municipios[b.codigo],
+        "AUTOMOVEL",
+      ),
+      motocicletas: qtdColunaFrota(
+        dados.frota.colunas,
+        dados.frota.municipios[b.codigo],
+        "MOTOCICLETA",
+      ),
+    },
+  );
+  return htmlPlacarComparacao(
+    `${a.nome} (${a.uf})`,
+    `${b.nome} (${b.uf})`,
+    linhas,
+    "data-cmp-inverter-ordem-mun",
+    hashPesquisaDaComparacaoMunicipios([a.codigo, b.codigo]),
+  );
 }
 
 function ligarSeletor(
@@ -1040,32 +1083,33 @@ export function renderizarComparador(
     (atalhoEstados ? ` · ${atalhoEstados}` : "") +
     `</p>`;
   const titulo =
-    cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar cidades";
+    cs.length >= 2 ? cs.map((c) => c.nome).join(" × ") : "Comparar municípios";
   let html =
     voltar +
     abasComparar("cidades") +
     `<header class="municipio-cabecalho"><h2 class="municipio-titulo">${
       cs.length >= 2 ? "Comparando: " : ""
     }${esc(titulo)}</h2>` +
-    `<p class="municipio-sub">Compare até ${MAX_CIDADES} cidades lado a lado. Dados de ${esc(formatarMes(dados.frota.mes))}.</p></header>` +
+    `<p class="municipio-sub">Compare até ${MAX_CIDADES} municípios lado a lado. Dados de ${esc(formatarMes(dados.frota.mes))}.</p></header>` +
     seletor(cs, codigos) +
     htmlFavoritasComparar(dados, codigos) +
     exemplos(dados, cs);
   if (cs.length >= 2) {
     html +=
+      placarMunicipios(dados, cs) +
       secaoResumo(dados, cs) +
       secaoTipos(dados, cs) +
       `<div class="cmp-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3>${renderizarSkeletonLista(4)}</section></div>` +
       `<div class="cmp-mm" aria-busy="true"><section class="secao"><h3>Marcas, modelos e idade da frota</h3>${renderizarSkeletonLista(6)}</section></div>` +
       `<div class="cmp-perfil" aria-busy="true"><section class="secao"><h3>${TITULO_PERFIL}</h3>${renderizarSkeletonCards(3)}</section></div>`;
   } else if (cs.length === 1) {
-    html += `<p class="cmp-vazio">Escolha mais uma cidade para começar a comparação.</p>`;
+    html += `<p class="cmp-vazio">Escolha mais um município para começar a comparação.</p>`;
   }
   container.innerHTML = html;
   document.title =
     cs.length >= 2
-      ? tituloPagina(titulo, "Comparar cidades")
-      : tituloPagina("Comparar cidades");
+      ? tituloPagina(titulo, "Comparar municípios")
+      : tituloPagina("Comparar municípios");
   indiceCidades ??= criarIndice(dados.municipios);
   ligarSeletor(container, codigos, indiceCidades);
   container
@@ -1078,14 +1122,14 @@ export function renderizarComparador(
       if (!hash) return;
       window.location.hash = hash;
     });
-  container
-    .querySelector("[data-cmp-inverter-ordem-mun]")
-    ?.addEventListener("click", () => {
+  container.querySelectorAll("[data-cmp-inverter-ordem-mun]").forEach((botao) =>
+    botao.addEventListener("click", () => {
       window.location.hash = hashCompararAtualizarCidades(
         window.location.hash,
         inverterOrdem(codigos),
       );
-    });
+    }),
+  );
   if (cs.length >= 2) {
     conectarCopiarResumo(container, () => {
       const rs = cs.map((c) => resumoCidade(dados, c.codigo)!);

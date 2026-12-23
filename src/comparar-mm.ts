@@ -34,15 +34,18 @@ export type { AbaMM };
 /** Exemplos prontos das abas Marcas e Modelos (slugs do índice). */
 export const EXEMPLOS_COMPARAR_MM: Record<AbaMM, string[][]> = {
   marcas: [
-    ["volkswagen", "fiat", "chevrolet"],
+    ["volkswagen", "fiat"],
+    ["ferrari", "porsche"],
     ["honda", "yamaha"],
     ["toyota", "hyundai", "jeep"],
+    ["volkswagen", "fiat", "chevrolet"],
     ["ferrari", "lamborghini", "porsche"],
   ],
   modelos: [
-    ["volkswagen/gol", "fiat/uno", "chevrolet/onix"],
-    ["honda/cg", "yamaha/factor"],
+    ["volkswagen/gol", "fiat/uno"],
     ["toyota/corolla", "honda/civic"],
+    ["honda/cg", "yamaha/factor"],
+    ["volkswagen/gol", "fiat/uno", "chevrolet/onix"],
     ["porsche/911", "ferrari/458"],
   ],
 };

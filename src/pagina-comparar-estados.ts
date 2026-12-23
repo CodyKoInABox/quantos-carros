@@ -52,8 +52,16 @@ import {
   tipoDominanteFrota,
   valoresPorTipoDeLinha,
 } from "./composicao-frota";
-import { agregarLugar, regiaoPorSlug } from "./regiao-estado";
+import { agregarLugar, coluna, regiaoPorSlug } from "./regiao-estado";
 import { hrefRankingEstadosTipoVeiculo } from "./ranking-estados";
+import {
+  calcularPlacarTerritorial,
+  chipsEstadosPopulares,
+  hashPesquisaDaComparacaoEstados,
+  htmlChipsComparar,
+  htmlPlacarComparacao,
+  PARES_COMPARAR_ESTADOS,
+} from "./comparar-ranking-ux";
 import {
   carregarMetaHistorico,
   carregarNacionalHistorico,
@@ -84,9 +92,9 @@ const CORES = ["#1f6feb", "#d9480f", "#8250df"];
 const TRACOS = ["", "7 4", "2 3"];
 
 const EXEMPLOS: string[][] = [
+  ...PARES_COMPARAR_ESTADOS.map((p) => [...p.itens]),
   ["SP", "RJ", "MG"],
   ["SC", "PR", "RS"],
-  ["BA", "PE", "CE"],
 ];
 
 const umaCasa = new Intl.NumberFormat("pt-BR", {
@@ -164,32 +172,54 @@ function seletor(cols: EstadoCol[], ufs: string[]): string {
 
 function exemplos(dados: Dados, cols: EstadoCol[]): string {
   if (cols.length >= 2) return "";
-  const nome = (lista: string[]) =>
-    lista.map((u) => dados.meta.ufs[u] ?? u).join(" × ");
-  let pares: { lista: string[]; rotulo: string }[];
   if (cols.length === 1) {
     const atual = cols[0]!.uf;
     const outras = [...new Set(EXEMPLOS.flat())]
       .filter((u) => u !== atual && dados.meta.ufs[u])
-      .slice(0, 3);
-    pares = outras.map((u) => ({
-      lista: [atual, u],
-      rotulo: dados.meta.ufs[u]!,
-    }));
-  } else {
-    pares = EXEMPLOS.filter((l) => l.every((u) => dados.meta.ufs[u])).map(
-      (l) => ({ lista: l, rotulo: nome(l) }),
-    );
+      .slice(0, 3)
+      .map((u) => ({
+        href: hashCompararEstados([atual, u]),
+        rotulo: dados.meta.ufs[u]!,
+      }));
+    return htmlChipsComparar(`Comparar ${cols[0]!.nome} com:`, outras);
   }
-  const itens = pares
-    .map(
-      (p) =>
-        `<li><a class="cmp-exemplo" href="${esc(hashCompararEstados(p.lista))}">${esc(p.rotulo)}</a></li>`,
-    )
-    .join("");
-  const titulo =
-    cols.length === 1 ? `Comparar ${esc(cols[0]!.nome)} com:` : "Experimente:";
-  return `<div class="cmp-exemplos"><span>${titulo}</span><ul>${itens}</ul></div>`;
+  return htmlChipsComparar(
+    "Comparações populares",
+    chipsEstadosPopulares((u) => !!dados.meta.ufs[u]),
+  );
+}
+
+function placarEstados(dados: Dados, cols: EstadoCol[]): string {
+  if (cols.length < 2) return "";
+  const a = cols[0]!;
+  const b = cols[1]!;
+  const ra = resumoEstado(dados, a.uf)!;
+  const rb = resumoEstado(dados, b.uf)!;
+  const aa = agregarLugar(dados, [a.uf]);
+  const ab = agregarLugar(dados, [b.uf]);
+  const linhas = calcularPlacarTerritorial(
+    {
+      nome: a.nome,
+      total: ra.total,
+      porMil: ra.porMil,
+      automoveis: coluna(dados.frota, aa, "AUTOMOVEL"),
+      motocicletas: coluna(dados.frota, aa, "MOTOCICLETA"),
+    },
+    {
+      nome: b.nome,
+      total: rb.total,
+      porMil: rb.porMil,
+      automoveis: coluna(dados.frota, ab, "AUTOMOVEL"),
+      motocicletas: coluna(dados.frota, ab, "MOTOCICLETA"),
+    },
+  );
+  return htmlPlacarComparacao(
+    `${a.nome} (${a.uf})`,
+    `${b.nome} (${b.uf})`,
+    linhas,
+    "data-cmp-inverter-ordem-est",
+    hashPesquisaDaComparacaoEstados([a.uf, b.uf]),
+  );
 }
 
 function normalizarBusca(s: string): string {
@@ -929,6 +959,7 @@ export function renderizarComparadorEstados(
     exemplos(dados, cols);
   if (cols.length >= 2) {
     html +=
+      placarEstados(dados, cols) +
       `<div class="cmp-est-resumo">${secaoResumo(cols, resumos, dados.meta.populacao.ano, dados.frota.mes)}</div>` +
       secaoTipos(dados, cols) +
       `<div class="cmp-est-evolucao" aria-busy="true"><section class="secao"><h3>Evolução da frota (2013–2026)</h3><p class="carregando-mm">Carregando a série histórica…</p></section></div>` +
@@ -950,14 +981,14 @@ export function renderizarComparadorEstados(
       if (!hash) return;
       window.location.hash = hash;
     });
-  container
-    .querySelector("[data-cmp-inverter-ordem-est]")
-    ?.addEventListener("click", () => {
+  container.querySelectorAll("[data-cmp-inverter-ordem-est]").forEach((botao) =>
+    botao.addEventListener("click", () => {
       window.location.hash = hashCompararEstadosAtualizarItens(
         window.location.hash,
         inverterOrdem(ufs),
       );
-    });
+    }),
+  );
   if (cols.length >= 2) {
     conectarCopiarResumo(container, () => {
       const rs = ufs.map((u) => resumoEstado(dados, u)!);
