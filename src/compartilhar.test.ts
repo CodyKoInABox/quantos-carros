@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   TEXTO_COMPARTILHAR_FALHOU,
@@ -20,6 +23,26 @@ import {
   limparToast,
   type DocToast,
 } from "./toast";
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+const moduloCompartilhar = readFileSync(
+  join(raiz, "src/compartilhar.ts"),
+  "utf8",
+);
+const cssCompartilhar = readFileSync(
+  join(raiz, "src/compartilhar-moderno.css"),
+  "utf8",
+);
+
+describe("isolamento CSS compartilhar", () => {
+  it("importa CSS dedicado e cobre foco / print / tema", () => {
+    expect(moduloCompartilhar).toContain('import "./compartilhar-moderno.css"');
+    expect(cssCompartilhar).toContain(":focus-visible");
+    expect(cssCompartilhar).toContain("@media print");
+    expect(cssCompartilhar).toContain('data-tema="escuro"');
+    expect(cssCompartilhar).toContain("[data-copiar-link]");
+  });
+});
 
 function textoToast(regiao: {
   filhos: Array<{
@@ -139,6 +162,7 @@ describe("rótulos de compartilhar", () => {
     atualizarRotulosCompartilhar(doc, { share: async () => undefined });
     expect(botao.textContent).toBe("Compartilhar");
     expect(botao.getAttribute("title")).toBe("Compartilhar esta página");
+    expect(botao.getAttribute("aria-label")).toBe("Compartilhar esta página");
     void nos;
   });
 });

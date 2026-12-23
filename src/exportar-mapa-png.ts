@@ -4,6 +4,7 @@
  * Carregado sob demanda no clique em "Salvar imagem".
  */
 
+import "./compartilhar-moderno.css";
 import { periodoCurto, slug } from "./png-texto";
 
 export { periodoCurto, slug };
@@ -48,6 +49,96 @@ export const CORES_EXPORTACAO: Record<TemaExportacao, CoresExportacao> = {
 
 export const SITE = "codykoinabox.github.io/quantos-carros";
 
+const MESES_LONGOS = [
+  "janeiro",
+  "fevereiro",
+  "marco",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+] as const;
+
+const MESES_CURTOS = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+] as const;
+
+function normalizarMesPt(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Mês de referência válido para nome de arquivo (`YYYY-MM`), ou null.
+ * Aceita ISO (`2026-10`), mês longo (`outubro de 2026`) e curto (`out/2026`).
+ * Faixas de crescimento (`dez/2013 → out/2026`) devolvem null.
+ */
+export function mesReferenciaParaArquivo(
+  mes: string | null | undefined,
+): string | null {
+  const bruto = (mes ?? "").replace(/\s+/g, " ").trim();
+  if (!bruto) return null;
+
+  const iso = /^(\d{4})-(\d{2})$/.exec(bruto);
+  if (iso) {
+    const mm = Number(iso[2]);
+    if (mm >= 1 && mm <= 12) return `${iso[1]}-${iso[2]}`;
+    return null;
+  }
+
+  const longo = /^([\p{L}]+)\s+de\s+(\d{4})$/u.exec(bruto);
+  if (longo) {
+    const nome = normalizarMesPt(longo[1]!);
+    const idx = MESES_LONGOS.findIndex(
+      (m) => m === nome || (nome.length >= 3 && m.startsWith(nome)),
+    );
+    if (idx >= 0) return `${longo[2]}-${String(idx + 1).padStart(2, "0")}`;
+    return null;
+  }
+
+  const curto = /^([\p{L}]{3})\/(\d{4})$/u.exec(bruto);
+  if (curto) {
+    const abrev = normalizarMesPt(curto[1]!);
+    const idx = MESES_CURTOS.findIndex((m) => m === abrev);
+    if (idx >= 0) return `${curto[2]}-${String(idx + 1).padStart(2, "0")}`;
+  }
+
+  return null;
+}
+
+/** Lê `data-tema` do documento (`escuro` ou claro por omissão). */
+export function temaExportacaoDoDocumento(
+  doc: Pick<Document, "documentElement"> = document,
+): TemaExportacao {
+  return doc.documentElement.getAttribute("data-tema") === "escuro"
+    ? "escuro"
+    : "claro";
+}
+
+/** Paleta sólida do PNG conforme o tema ativo. */
+export function coresExportacaoDoTema(tema: TemaExportacao): CoresExportacao {
+  return CORES_EXPORTACAO[tema];
+}
+
 /** Lê título, amostras e rótulos da legenda que está na tela. */
 export function lerLegenda(legenda: ParentNode): LegendaLida {
   const titulo = legenda.querySelector("h2")?.textContent?.trim() ?? "";
@@ -78,18 +169,28 @@ export function montarSubtitulo(escopo: string, notaPeriodo: string): string {
     .join(" · ");
 }
 
+/** Rodapé legível: SENATRAN (+ mês), IBGE e site. */
 export function textoFonte(mesReferencia: string): string {
   const mes = periodoCurto(mesReferencia);
   return `Fonte: SENATRAN${mes ? ` (${mes})` : ""} · IBGE · ${SITE}`;
 }
 
-/** "quantos-carros-mapa-<título>-<recorte>-<período>.png". */
+/**
+ * `quantos-carros-mapa-<título>-<recorte>-<YYYY-MM|período>.png`.
+ * Prefere `YYYY-MM` quando o mês de referência (ou a nota) for parseável;
+ * faixas de crescimento continuam no slug descritivo.
+ */
 export function nomeArquivoPng(
   titulo: string,
   escopo: string,
   notaPeriodo: string,
+  mesReferencia?: string | null,
 ): string {
-  const partes = [titulo, escopo || "Brasil", periodoCurto(notaPeriodo)]
+  const mesIso =
+    mesReferenciaParaArquivo(mesReferencia) ??
+    mesReferenciaParaArquivo(notaPeriodo);
+  const periodo = mesIso ?? periodoCurto(notaPeriodo);
+  const partes = [titulo, escopo || "Brasil", periodo]
     .map(slug)
     .filter((p) => p.length > 0);
   const corpo = partes.join("-").slice(0, 120).replace(/-+$/g, "");
@@ -164,7 +265,7 @@ export function distribuirLegenda(
 
 /** Monta o PNG completo num canvas fora da tela. */
 export function comporImagemMapa(o: OpcoesComposicao): HTMLCanvasElement {
-  const cores = CORES_EXPORTACAO[o.tema];
+  const cores = coresExportacaoDoTema(o.tema);
   const s = escalaExportacao(o.mapa.width, o.larguraCss);
   const mapaW = Math.round(o.larguraCss * s);
   const mapaH = Math.round(o.alturaCss * s);
@@ -185,13 +286,14 @@ export function comporImagemMapa(o: OpcoesComposicao): HTMLCanvasElement {
 
   const medida = medidorFonte;
   if (!medida) throw new Error("Canvas 2D indisponível");
+  // Fonte legível em exportação (sistema; sem depender de webfonts).
   const fonte = (peso: string, px: number) =>
-    `${peso} ${Math.round(px * s)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    `${peso} ${Math.round(px * s)}px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
 
   const tituloPx = Math.max(20, Math.min(34, o.larguraCss / 34));
   const subPx = tituloPx * 0.58;
   const legPx = Math.max(12, Math.min(16, o.larguraCss / 70));
-  const fonteePx = legPx * 0.9;
+  const fonteePx = Math.max(11, legPx * 0.95);
 
   medida.font = fonte("700", tituloPx);
   const linhasTitulo = quebrarTexto(medida, o.titulo || "Mapa", util);
@@ -231,6 +333,8 @@ export function comporImagemMapa(o: OpcoesComposicao): HTMLCanvasElement {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D indisponível");
 
+  // Fundo sólido explícito do tema (evita transparência ao abrir/compartilhar).
+  ctx.globalAlpha = 1;
   ctx.fillStyle = cores.fundo;
   ctx.fillRect(0, 0, largura, altura);
 
