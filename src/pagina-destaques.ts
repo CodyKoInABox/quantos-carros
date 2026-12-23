@@ -2,6 +2,7 @@
 
 import "./destaques-favoritos-ui.css";
 import "./destaques-filtros.css";
+import "./destaques-favoritos-moderno.css";
 import type { Dados } from "./dados";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
 import { esc } from "./html";

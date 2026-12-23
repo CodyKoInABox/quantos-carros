@@ -5,6 +5,7 @@
 
 import "./destaques-favoritos-ui.css";
 import "./pagina-favoritos.css";
+import "./destaques-favoritos-moderno.css";
 import { hashComparar, MAX_CIDADES } from "./comparar";
 import {
   hashCompararEstados,
@@ -35,7 +36,7 @@ import { esc } from "./html";
 import { botaoImprimir } from "./imprimir";
 import { linkMapa } from "./link-mapa";
 import { CAPITAIS } from "./regiao-estado-base";
-import { HASH_EXCLUSIVOS, HASH_FAVORITOS, HASH_PESQUISA } from "./rotas";
+import { HASH_FAVORITOS, hashRanking } from "./rotas";
 import { mostrarToast } from "./toast";
 import { tituloPagina } from "./titulos";
 
@@ -325,18 +326,16 @@ export function hrefDueloModelosFavoritos(
   return hashCompararMM("modelos", modelos.slice(0, MAX_ITENS));
 }
 
-/** Estado vazio acolhedor com links rápidos. */
+/** Estado vazio acolhedor com atalhos diretos para o mapa e os rankings. */
 export function htmlEstadoVazioFavoritos(): string {
   return (
     `<div class="fav-vazio" role="status">` +
     `<p class="fav-vazio-titulo">Nenhum favorito ainda</p>` +
     `<p class="fav-vazio-texto">Salve cidades, estados, modelos ou pesquisas clicando na estrela ★ em qualquer ficha. Os itens ficam só neste navegador.</p>` +
     `<p class="fav-vazio-atalhos">` +
-    `<a href="${esc(linkMapa())}" data-voltar>Mapa</a>` +
-    `<span aria-hidden="true"> · </span>` +
-    `<a href="${esc(HASH_PESQUISA)}">Pesquisa</a>` +
-    `<span aria-hidden="true"> · </span>` +
-    `<a href="${esc(HASH_EXCLUSIVOS)}">Exclusivos</a>` +
+    `<a href="${esc(linkMapa())}" data-voltar>Abrir o mapa</a>` +
+    `<span class="fav-vazio-sep" aria-hidden="true"> · </span>` +
+    `<a href="${esc(hashRanking(null))}">Ver rankings</a>` +
     `</p></div>`
   );
 }
@@ -740,12 +739,14 @@ export function htmlPaginaFavoritos(
 
   return (
     topo +
+    `<div class="df-fav-barra">` +
     `<div class="df-fav-toolbar" data-fav-controles>` +
     htmlBuscaFavoritosToolbar(busca) +
     htmlMaisAcoesFavoritos(lista, ordem) +
     `</div>` +
     htmlFiltros(contagens, filtroTipo) +
     htmlFiltrosUf(lista, filtroUf) +
+    `</div>` +
     htmlAtalhosInteligentes(lista) +
     `<div class="fav-barra-acoes">` +
     `<p class="fav-resumo" aria-live="polite">${esc(resumo)}</p>` +
