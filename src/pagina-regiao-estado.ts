@@ -23,7 +23,6 @@ import {
   hashModelo,
   hashMunicipio,
   hashRanking,
-  hashRegiao,
 } from "./rotas";
 import { hashDestaques } from "./destaques-temas";
 import {
@@ -65,6 +64,7 @@ import {
   htmlBenchmarkTerritorio,
 } from "./territorio-benchmark";
 import {
+  htmlListaRegioesParecidas,
   outrasRegioesDoBrasilPorFrota,
   type RegiaoFrota,
 } from "./regioes-parecidas";
@@ -1487,8 +1487,8 @@ function secaoOutrosEstadosDaRegiao(c: Contexto): string {
 }
 
 /**
- * Chips das outras 4 grandes regiões (frota total desc).
- * Só em `#/regiao/<slug>` — mesmo visual de Estados de frota parecida.
+ * Cartões das outras 4 grandes regiões (frota total desc).
+ * Só em `#/regiao/<slug>` — mesmo visual de cidades/estados parecidos (`pp-*`).
  */
 function secaoOutrasRegioesDoBrasil(c: Contexto): string {
   if (c.lugar.tipo !== "regiao") return "";
@@ -1505,20 +1505,24 @@ function secaoOutrasRegioesDoBrasil(c: Contexto): string {
   const r = outrasRegioesDoBrasilPorFrota(atual, todas);
   if (!r.outras.length) return "";
 
-  const chips = r.outras
-    .map(
-      (v) =>
-        `<a class="exc-vizinha-chip" href="${esc(hashRegiao(v.slug))}">${esc(v.nome)} (${esc(formatarCompacto(v.total))})</a>`,
-    )
-    .join("");
+  const lista = htmlListaRegioesParecidas(
+    r.outras.map((v) => ({
+      slug: v.slug,
+      nome: v.nome,
+      frotaFormatada: formatarCompacto(v.total),
+    })),
+  );
   const comparar = r.compararRegioes
-    ? `<a class="cmp-link-cidade" href="${esc(r.compararRegioes)}">Comparar regiões</a>`
+    ? `<a class="cmp-link-cidade pp-botao-top2" href="${esc(r.compararRegioes)}">Comparar regiões</a>`
     : "";
   return (
-    `<section class="secao exc-vizinhas">` +
-    `<h3>Outras regiões do Brasil</h3>` +
-    `<div class="exc-vizinhas-chips">${chips}</div>` +
-    (comparar ? `<p class="exc-vizinhas-acoes">${comparar}</p>` : "") +
+    `<section class="secao pp-secao rp-secao" aria-labelledby="rp-titulo">` +
+    `<div class="pp-cabecalho">` +
+    `<div class="pp-titulos">` +
+    `<h3 id="rp-titulo">Outras regiões do Brasil</h3>` +
+    `<p class="pp-subtitulo">Ordenadas por frota total</p>` +
+    `</div>${comparar}</div>` +
+    lista +
     `</section>`
   );
 }
