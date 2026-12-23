@@ -650,7 +650,7 @@ export function htmlAcoesRapidasDuelo(opcoes: {
       : "";
   const sortear =
     opcoes.podeSortear && /^data-[a-z0-9-]+$/i.test(dataSortear)
-      ? `<button type="button" class="mun-acao" ${dataSortear} data-sortear-duelo ` +
+      ? `<button type="button" class="mun-acao duelo-aleatorio" ${dataSortear} data-sortear-duelo ` +
         `title="Sortear um duelo aleatório" aria-label="Duelo aleatório">Duelo aleatório</button>`
       : "";
   const compartilhar = opcoes.botaoCompartilhar.includes("mun-acao")
