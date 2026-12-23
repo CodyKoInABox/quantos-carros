@@ -1,6 +1,6 @@
 /**
  * Metadados SEO leves por rota (description, Open Graph, Twitter, canonical,
- * BreadcrumbList JSON-LD).
+ * BreadcrumbList / Dataset / FAQPage JSON-LD).
  * Módulo pequeno, import estático — sem import() dinâmico.
  */
 
@@ -16,6 +16,18 @@ export const URL_OG_IMAGE = URL_CANONICA + "og-image.png";
 /** Id do script JSON-LD de breadcrumbs no documento. */
 export const ID_JSONLD_BREADCRUMB = "jsonld-breadcrumb";
 
+/** Id do `@graph` estático (WebApplication + Dataset) em `index.html`. */
+export const ID_JSONLD_GRAFO = "jsonld-grafo";
+
+/** Id do script JSON-LD de FAQPage (só em `#/sobre`). */
+export const ID_JSONLD_FAQ = "jsonld-faq";
+
+/** Licença GPL-3.0 usada no Dataset / WebApplication. */
+export const URL_LICENCA_GPL3 = "https://www.gnu.org/licenses/gpl-3.0.html";
+
+/** Cobertura espacial fixa do Dataset (malha IBGE atual). */
+export const TOTAL_MUNICIPIOS_IBGE = 5570;
+
 /** Descrição padrão do site (pt-BR). */
 export const DESCRICAO_PADRAO =
   "Explore o mapa interativo da frota brasileira: veículos registrados em cada município, estado e região, com dados oficiais abertos da SENATRAN e população do IBGE. Pesquisa avançada, exclusivos, rankings, comparadores e destaques.";
@@ -30,6 +42,12 @@ export type MetaSeo = {
 export type ItemBreadcrumb = {
   nome: string;
   url: string;
+};
+
+/** Pergunta/resposta do FAQPage (Schema.org). */
+export type ItemFaq = {
+  pergunta: string;
+  resposta: string;
 };
 
 /** Nomes das regiões IBGE para títulos legíveis. */
@@ -68,41 +86,41 @@ export function metaPorRota(rota: Rota): MetaSeo {
       return {
         titulo: tituloPagina("Brasil"),
         descricao:
-          "Painel Brasil: frota nacional, composição por tipo, marcas, modelos e evolução com dados da SENATRAN e população do IBGE.",
+          "Painel Brasil: frota nacional de veículos registrados, composição por tipo, marcas, modelos e evolução mensal com dados oficiais da SENATRAN e população do IBGE.",
         url: urlHash("#/brasil"),
       };
     case "estado":
       return {
         titulo: tituloPagina("Estado " + rota.uf),
-        descricao: `Frota de veículos registrados em ${rota.uf}: municípios, marcas, modelos, perfil SENATRAN e indicadores com dados do IBGE.`,
+        descricao: `Frota de veículos registrados em ${rota.uf}: municípios, marcas, modelos, perfil SENATRAN (cor, combustível, potência) e indicadores per capita com dados do IBGE.`,
         url: urlHash("#/estado/" + rota.uf),
       };
     case "regiao": {
       const nome = NOMES_REGIAO[rota.slug] ?? rotuloSlug(rota.slug);
       return {
         titulo: tituloPagina("Região " + nome),
-        descricao: `Frota de veículos na região ${nome}: estados, municípios, marcas e perfil SENATRAN com população do IBGE.`,
+        descricao: `Frota de veículos na região ${nome}: estados, municípios, marcas e perfil SENATRAN, com população do IBGE e comparativos regionais.`,
         url: urlHash("#/regiao/" + rota.slug),
       };
     }
     case "municipio":
       return {
         titulo: tituloPagina("Município " + rota.codigo),
-        descricao: `Ficha do município (IBGE ${rota.codigo}): tipos, marcas, modelos, perfil da frota e comparação com o estado e o Brasil.`,
+        descricao: `Ficha do município (código IBGE ${rota.codigo}): tipos de veículo, marcas, modelos, perfil da frota SENATRAN e comparação com o estado e o Brasil.`,
         url: urlHash("#/municipio/" + rota.codigo),
       };
     case "destaques":
       return {
         titulo: tituloPagina("Destaques"),
         descricao:
-          "Destaques e recordes da frota brasileira: temas, busca nos cartões e atalhos para a Pesquisa avançada com dados da SENATRAN.",
+          "Destaques e recordes da frota brasileira: temas, busca nos cartões e atalhos para a Pesquisa avançada com dados oficiais da SENATRAN.",
         url: urlHash("#/destaques"),
       };
     case "exclusivos":
       return {
         titulo: tituloPagina("Exclusivos"),
         descricao:
-          "Veículos exclusivos no Brasil: carros e motos em abas separadas (totais nunca misturados), filtros por cidade, UF, região e raridade, com dados da SENATRAN.",
+          "Veículos exclusivos no Brasil: carros e motos em abas separadas (totais nunca misturados), filtros por cidade, UF, região e raridade, com dados oficiais da SENATRAN.",
         url: urlHash("#/exclusivos"),
       };
     case "pesquisa":
@@ -119,7 +137,7 @@ export function metaPorRota(rota: Rota): MetaSeo {
           rota.uf ? rota.uf.toUpperCase() : null,
         ),
         descricao:
-          "Catálogo de marcas e modelos registrados no Brasil, com filtros por estado, exclusivos e tipo, a partir dos dados da SENATRAN.",
+          "Catálogo e ranking de marcas e modelos registrados no Brasil, com filtros por estado, exclusivos e tipo, a partir dos dados oficiais da SENATRAN.",
         url: urlHash(
           rota.uf ? "#/ranking/" + rota.uf.toLowerCase() : "#/ranking",
         ),
@@ -128,14 +146,14 @@ export function metaPorRota(rota: Rota): MetaSeo {
       return {
         titulo: tituloPagina("Ranking de municípios"),
         descricao:
-          "Ranking de municípios brasileiros por frota, densidade e participação na frota, com dados da SENATRAN e do IBGE.",
+          "Ranking de municípios brasileiros por frota de veículos, densidade e participação na frota, com dados oficiais da SENATRAN e do IBGE.",
         url: urlHash("#/ranking/municipios"),
       };
     case "ranking-estados":
       return {
         titulo: tituloPagina("Ranking de estados"),
         descricao:
-          "Ranking dos estados brasileiros por frota de veículos e indicadores oficiais da SENATRAN e do IBGE.",
+          "Ranking dos estados brasileiros por frota de veículos registrados e indicadores oficiais da SENATRAN e do IBGE.",
         url: urlHash("#/ranking/estados"),
       };
     case "comparar": {
@@ -151,7 +169,7 @@ export function metaPorRota(rota: Rota): MetaSeo {
         titulo: tituloPagina(
           rota.aba === "cidades" ? "Comparar" : "Comparar " + aba,
         ),
-        descricao: `Compare ${aba} da frota brasileira lado a lado: totais, perfil SENATRAN e exclusivos, com dados abertos oficiais.`,
+        descricao: `Compare e duelize ${aba} da frota brasileira lado a lado: totais, perfil SENATRAN, exclusivos e duelo rápido, com dados abertos oficiais.`,
         url: urlHash(
           rota.aba === "cidades" ? "#/comparar" : "#/comparar/" + rota.aba,
         ),
@@ -160,7 +178,7 @@ export function metaPorRota(rota: Rota): MetaSeo {
     case "marca":
       return {
         titulo: tituloPagina("Marca " + rotuloSlug(rota.marca)),
-        descricao: `Frota da marca ${rotuloSlug(rota.marca)} no Brasil: totais por município e estado, modelos, raridade e perfil local SENATRAN.`,
+        descricao: `Frota da marca ${rotuloSlug(rota.marca)} no Brasil: totais por município e estado, modelos, raridade e perfil local SENATRAN com dados oficiais.`,
         url: urlHash("#/marca/" + rota.marca),
       };
     case "modelo":
@@ -168,14 +186,14 @@ export function metaPorRota(rota: Rota): MetaSeo {
         titulo: tituloPagina(
           "Modelo " + rotuloSlug(rota.marca) + " " + rotuloSlug(rota.modelo),
         ),
-        descricao: `Onde está o ${rotuloSlug(rota.marca)} ${rotuloSlug(rota.modelo)} no Brasil: distribuição por município e estado com dados da SENATRAN.`,
+        descricao: `Onde está o ${rotuloSlug(rota.marca)} ${rotuloSlug(rota.modelo)} no Brasil: distribuição por município e estado com dados oficiais da SENATRAN.`,
         url: urlHash("#/modelo/" + rota.marca + "/" + rota.modelo),
       };
     case "sobre":
       return {
         titulo: tituloPagina("Sobre os dados"),
         descricao:
-          "Fontes, metodologia e licença do Quantos Carros: SENATRAN, IBGE, planilhas por dimensão sem cruzamento individual e código sob GPL-3.0.",
+          "Fontes, metodologia e licença do Quantos Carros: SENATRAN, IBGE, planilhas por dimensão sem cruzamento individual e código aberto sob GPL-3.0.",
         url: urlHash("#/sobre"),
       };
     default: {
@@ -336,6 +354,172 @@ export function jsonLdBreadcrumb(itens: ItemBreadcrumb[]): {
   };
 }
 
+/** Aceita só competência `YYYY-MM` (mês de referência da SENATRAN). */
+export function temporalCoverageDeCompetencia(
+  mes: string | null | undefined,
+): string | null {
+  if (!mes || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return null;
+  return mes;
+}
+
+export type DatasetJsonLd = {
+  "@type": "Dataset";
+  name: string;
+  description: string;
+  url: string;
+  license: string;
+  inLanguage: "pt-BR";
+  isAccessibleForFree: true;
+  spatialCoverage: {
+    "@type": "Place";
+    name: "Brasil";
+    description: string;
+    geo: { "@type": "GeoShape"; addressCountry: "BR" };
+  };
+  creator: {
+    "@type": "Organization";
+    name: string;
+    alternateName: string;
+  }[];
+  publisher: {
+    "@type": "Organization";
+    name: string;
+    url: string;
+  };
+  isBasedOn: {
+    "@type": "CreativeWork";
+    name: string;
+    creator: { "@type": "Organization"; name: string };
+  }[];
+  variableMeasured: string[];
+  temporalCoverage?: string;
+};
+
+/**
+ * Monta o Dataset Schema.org (pt-BR).
+ * Com `competencia` válida (`YYYY-MM` do `meta.json`), inclui `temporalCoverage`.
+ */
+export function montarDatasetJsonLd(opcoes?: {
+  competencia?: string | null;
+}): DatasetJsonLd {
+  const dataset: DatasetJsonLd = {
+    "@type": "Dataset",
+    name: "Frota de veículos registrados no Brasil (SENATRAN) com população (IBGE)",
+    description:
+      "Dados agregados de veículos registrados por município brasileiro a partir de dados abertos da SENATRAN (frota por tipo e seis dimensões oficiais em planilhas separadas: cor, combustível, ano, potência, espécie e restrição), enriquecidos com estimativas populacionais do IBGE para indicadores per capita. Cobertura espacial: Brasil (5.570 municípios).",
+    url: URL_CANONICA,
+    license: URL_LICENCA_GPL3,
+    inLanguage: "pt-BR",
+    isAccessibleForFree: true,
+    spatialCoverage: {
+      "@type": "Place",
+      name: "Brasil",
+      description: `${TOTAL_MUNICIPIOS_IBGE.toLocaleString("pt-BR")} municípios brasileiros (malha IBGE, incluindo o Distrito Federal e Fernando de Noronha)`,
+      geo: {
+        "@type": "GeoShape",
+        addressCountry: "BR",
+      },
+    },
+    creator: [
+      {
+        "@type": "Organization",
+        name: "SENATRAN",
+        alternateName: "Secretaria Nacional de Trânsito",
+      },
+      {
+        "@type": "Organization",
+        name: "IBGE",
+        alternateName: "Instituto Brasileiro de Geografia e Estatística",
+      },
+    ],
+    publisher: {
+      "@type": "Organization",
+      name: NOME_SITE,
+      url: URL_CANONICA,
+    },
+    isBasedOn: [
+      {
+        "@type": "CreativeWork",
+        name: "Dados abertos de frota — SENATRAN",
+        creator: { "@type": "Organization", name: "SENATRAN" },
+      },
+      {
+        "@type": "CreativeWork",
+        name: "Estimativas da população — IBGE",
+        creator: { "@type": "Organization", name: "IBGE" },
+      },
+    ],
+    variableMeasured: [
+      "Frota por município e tipo",
+      "Cor",
+      "Combustível",
+      "Ano de fabricação e modelo",
+      "Potência",
+      "Espécie e eixos",
+      "Restrição",
+      "Marca e modelo (RENAVAM)",
+      "População estimada (IBGE)",
+    ],
+  };
+  const cobertura = temporalCoverageDeCompetencia(opcoes?.competencia);
+  if (cobertura) dataset.temporalCoverage = cobertura;
+  return dataset;
+}
+
+/** Perguntas objetivas da página `#/sobre` (origem, periodicidade, exclusivos, planilhas). */
+export function perguntasFaqSobre(): ItemFaq[] {
+  return [
+    {
+      pergunta: "De onde vêm os dados do Quantos Carros?",
+      resposta:
+        "A frota por município e tipo e as dimensões oficiais (cor, combustível, ano, potência, espécie, restrição, marca/modelo) vêm dos dados abertos da SENATRAN. A malha municipal e as estimativas populacionais vêm do IBGE.",
+    },
+    {
+      pergunta: "Com que periodicidade os dados são atualizados?",
+      resposta:
+        "A competência da frota é mensal: o site usa o mês de referência publicado pela SENATRAN. A série histórica também segue arquivos mensais da mesma fonte.",
+    },
+    {
+      pergunta:
+        "Por que carros exclusivos e motos exclusivas ficam em abas separadas?",
+      resposta:
+        "Porque os totais de carros e de motos nunca são misturados. Cada aba, resumo, gráfico, CSV e cartão PNG trata um grupo por vez, sem somar os dois segmentos.",
+    },
+    {
+      pergunta:
+        "Por que as planilhas separadas da SENATRAN não são cruzadas artificialmente?",
+      resposta:
+        "A SENATRAN publica cada dimensão em planilhas separadas, sem microdado por veículo cruzado entre elas. Por isso a Pesquisa avançada e os painéis mostram o total oficial de cada critério lado a lado, sem inventar a interseção entre dimensões.",
+    },
+  ];
+}
+
+/** Monta o objeto JSON-LD FAQPage da rota `#/sobre`. */
+export function jsonLdFaqSobre(): {
+  "@context": "https://schema.org";
+  "@type": "FAQPage";
+  inLanguage: "pt-BR";
+  mainEntity: {
+    "@type": "Question";
+    name: string;
+    acceptedAnswer: { "@type": "Answer"; text: string };
+  }[];
+} {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    inLanguage: "pt-BR",
+    mainEntity: perguntasFaqSobre().map((item) => ({
+      "@type": "Question",
+      name: item.pergunta,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.resposta,
+      },
+    })),
+  };
+}
+
 type ScriptJsonLd = {
   type: string;
   id: string;
@@ -365,6 +549,33 @@ function setMeta(
   doc.querySelector(seletor)?.setAttribute(atributo, valor);
 }
 
+function upsertScriptJsonLd(doc: DocMeta, id: string, dados: unknown): void {
+  const json = JSON.stringify(dados);
+  const existente =
+    typeof doc.getElementById === "function" ? doc.getElementById(id) : null;
+  if (existente) {
+    existente.textContent = json;
+    return;
+  }
+  if (
+    typeof doc.createElement !== "function" ||
+    !doc.head ||
+    typeof doc.head.appendChild !== "function"
+  ) {
+    return;
+  }
+  const script = doc.createElement("script");
+  script.type = "application/ld+json";
+  script.id = id;
+  script.textContent = json;
+  doc.head.appendChild(script);
+}
+
+function removerScriptJsonLd(doc: DocMeta, id: string): void {
+  if (typeof doc.getElementById !== "function") return;
+  doc.getElementById(id)?.remove();
+}
+
 /**
  * Atualiza description, Open Graph, Twitter Card e canonical no documento.
  * Não altera document.title (cada página continua responsável pelo título da aba).
@@ -390,37 +601,59 @@ export function aplicarBreadcrumbJsonLd(
   itens: ItemBreadcrumb[] | null,
   doc: DocMeta = docPadrao(),
 ): void {
-  const existente =
-    typeof doc.getElementById === "function"
-      ? doc.getElementById(ID_JSONLD_BREADCRUMB)
-      : null;
-
   if (!itens || itens.length === 0) {
-    existente?.remove();
+    removerScriptJsonLd(doc, ID_JSONLD_BREADCRUMB);
     return;
   }
-
-  const json = JSON.stringify(jsonLdBreadcrumb(itens));
-  if (existente) {
-    existente.textContent = json;
-    return;
-  }
-
-  if (
-    typeof doc.createElement !== "function" ||
-    !doc.head ||
-    typeof doc.head.appendChild !== "function"
-  ) {
-    return;
-  }
-  const script = doc.createElement("script");
-  script.type = "application/ld+json";
-  script.id = ID_JSONLD_BREADCRUMB;
-  script.textContent = json;
-  doc.head.appendChild(script);
+  upsertScriptJsonLd(doc, ID_JSONLD_BREADCRUMB, jsonLdBreadcrumb(itens));
 }
 
-/** Aplica os metadados e o BreadcrumbList derivados da rota ativa. */
+/**
+ * Atualiza `temporalCoverage` do Dataset no `@graph` estático (`#jsonld-grafo`).
+ * Sem competência válida, remove o campo se existir.
+ */
+export function aplicarCompetenciaDataset(
+  competencia: string | null | undefined,
+  doc: DocMeta = docPadrao(),
+): void {
+  if (typeof doc.getElementById !== "function") return;
+  const script = doc.getElementById(ID_JSONLD_GRAFO);
+  if (!script?.textContent) return;
+
+  let dados: {
+    "@graph"?: { "@type"?: string; temporalCoverage?: string }[];
+  };
+  try {
+    dados = JSON.parse(script.textContent) as typeof dados;
+  } catch {
+    return;
+  }
+  const dataset = dados["@graph"]?.find((n) => n["@type"] === "Dataset");
+  if (!dataset) return;
+
+  const cobertura = temporalCoverageDeCompetencia(competencia);
+  if (cobertura) dataset.temporalCoverage = cobertura;
+  else delete dataset.temporalCoverage;
+
+  script.textContent = JSON.stringify(dados);
+}
+
+/**
+ * Injeta ou remove o FAQPage JSON-LD.
+ * Só a rota `#/sobre` mantém o bloco; ao sair, o script é removido.
+ */
+export function aplicarFaqJsonLd(
+  ativo: boolean,
+  doc: DocMeta = docPadrao(),
+): void {
+  if (!ativo) {
+    removerScriptJsonLd(doc, ID_JSONLD_FAQ);
+    return;
+  }
+  upsertScriptJsonLd(doc, ID_JSONLD_FAQ, jsonLdFaqSobre());
+}
+
+/** Aplica os metadados e o JSON-LD derivados da rota ativa. */
 export function atualizarMetaPorRota(
   rota: Rota,
   doc: DocMeta = docPadrao(),
@@ -428,4 +661,5 @@ export function atualizarMetaPorRota(
 ): void {
   aplicarMetaSeo(metaPorRota(rota), doc);
   aplicarBreadcrumbJsonLd(breadcrumbPorRota(rota, extras), doc);
+  aplicarFaqJsonLd(rota.pagina === "sobre", doc);
 }
