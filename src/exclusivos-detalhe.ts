@@ -539,8 +539,8 @@ export function htmlNavDetalheExclusivo(nav: VizinhosDetalheExclusivo): string {
   const btnProx = prox
     ? `<button type="button" class="exc-det-nav-btn" data-exc-abrir-detalhe="${esc(prox.marcaSlug + "/" + prox.modeloSlug)}" ` +
       `aria-label="Próximo exclusivo: ${esc(prox.marcaNome)} ${esc(prox.modeloNome)}">` +
-      `Próximo exclusivo</button>`
-    : `<button type="button" class="exc-det-nav-btn" disabled aria-label="Próximo exclusivo (fim da lista)">Próximo exclusivo</button>`;
+      `Próximo</button>`
+    : `<button type="button" class="exc-det-nav-btn" disabled aria-label="Próximo exclusivo (fim da lista)">Próximo</button>`;
   const pos =
     nav.indice >= 0
       ? `<span class="exc-det-nav-pos" aria-live="polite">` +
