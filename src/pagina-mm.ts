@@ -161,6 +161,12 @@ import {
   ufsDasCidadesMm,
 } from "./mm-enriquecido";
 import {
+  htmlAtalhoDuelarModelo,
+  htmlCartogramaUf,
+  ligarCartogramaUf,
+  totaisPorUfDeCidades,
+} from "./mapa-uf-cartograma";
+import {
   hashEstado,
   hashMarca,
   hashModelo,
@@ -1370,6 +1376,43 @@ function ligarOrdenacaoCidades(
   }
 }
 
+/** Sincroniza cartograma ↔ seletor Estado da lista completa de cidades. */
+function ligarCartogramaModelo(el: HTMLElement): void {
+  const secao = el.querySelector<HTMLElement>("[data-mm-cartouf-secao]");
+  if (!secao) return;
+  const cartouf = secao.querySelector<HTMLElement>("[data-cartouf]");
+  if (!cartouf) return;
+
+  const aplicarFiltroNaLista = (uf: string) => {
+    const det = el.querySelector<HTMLDetailsElement>(
+      'details.lista-completa[data-lista="cidades"]',
+    );
+    if (det && !det.open) det.open = true;
+    const sel = el.querySelector<HTMLSelectElement>("#lista-cidades-grupo");
+    if (!sel) return;
+    const valor = uf.toUpperCase();
+    if (valor && ![...sel.options].some((o) => o.value === valor)) {
+      const opt = document.createElement("option");
+      opt.value = valor;
+      opt.textContent = valor;
+      sel.appendChild(opt);
+    }
+    sel.value = valor;
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  const ctrl = ligarCartogramaUf(cartouf, {
+    onFiltro: (uf) => aplicarFiltroNaLista(uf),
+  });
+
+  el.addEventListener("change", (ev) => {
+    const t = ev.target as Element | null;
+    if (!t || !(t instanceof HTMLSelectElement)) return;
+    if (t.id !== "lista-cidades-grupo") return;
+    ctrl.setUf(t.value, true);
+  });
+}
+
 function ligarListas(
   el: HTMLElement,
   c: Ctx,
@@ -1382,6 +1425,7 @@ function ligarListas(
   ligarOrdenacaoEstados(el, c, !!opcoes.comModelo);
   ligarOrdenacaoModelos(el, c, !!opcoes.comModelo);
   ligarOrdenacaoCidades(el, c, opcoes);
+  if (opcoes.modeloSlug) ligarCartogramaModelo(el);
   ligarCsvRegioes(el, c, opcoes);
   for (const det of el.querySelectorAll<HTMLDetailsElement>(
     "details.lista-completa",
@@ -1821,8 +1865,17 @@ function botaoComparar(
 ): string {
   const texto =
     aba === "marcas" ? "Comparar com outra marca" : "Comparar com outro modelo";
+  const duelo =
+    aba === "modelos"
+      ? (() => {
+          const [marcaSlug, modeloSlug] = chave.split("/");
+          if (!marcaSlug || !modeloSlug) return "";
+          return htmlAtalhoDuelarModelo({ marcaSlug, modeloSlug });
+        })()
+      : "";
   return (
-    '<p class="municipio-comparar"><a class="cmp-link-cidade" href="' +
+    '<p class="municipio-comparar">' +
+    '<a class="cmp-link-cidade" href="' +
     esc(
       hashCompararMM(aba, [chave], {
         comModelo: comModelo && aba === "marcas",
@@ -1830,7 +1883,36 @@ function botaoComparar(
     ) +
     '">' +
     texto +
-    "</a></p>"
+    "</a>" +
+    (duelo ? " · " + duelo : "") +
+    "</p>"
+  );
+}
+
+/** Cartograma de UFs só na página `#/modelo/...`. */
+function secaoCartogramaModelo(
+  c: Ctx,
+  marcaSlug: string,
+  modeloSlug: string,
+  modeloNome: string,
+): string {
+  const totais = totaisPorUfDeCidades(
+    c.ufs.map((g) => ({ uf: g.chave, qtd: g.qtd })),
+  );
+  const cartograma = htmlCartogramaUf({
+    totais,
+    nomes: c.dados.meta.ufs,
+    idPrefixo: `mm-${marcaSlug}-${modeloSlug}`,
+    titulo: "Mapa de concentração por UF",
+    ariaLabel: `Distribuição de ${modeloNome} pelas 27 UFs do Brasil`,
+  });
+  return (
+    `<section class="secao mm-cartouf-secao" data-mm-cartouf-secao>` +
+    `<h3>Onde o modelo se concentra</h3>` +
+    `<p class="nota">Clique numa UF para filtrar a lista completa de cidades. ` +
+    `Clique de novo ou em &quot;Todas as UFs&quot; para limpar.</p>` +
+    cartograma +
+    `</section>`
   );
 }
 
@@ -2449,6 +2531,7 @@ export async function renderizarModelo(
       faixaOutrosModelos(indice, marca.slug, marca.nome, modelo.slug) +
       faixaModelosPorteParecido(indice, modelo) +
       secaoGeografia(c) +
+      secaoCartogramaModelo(c, marca.slug, modelo.slug, alvo.nome) +
       secaoCidades(c) +
       secaoPerfilLocalMm(c, modelo.total, false) +
       secaoAnos(c) +

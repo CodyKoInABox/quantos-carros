@@ -95,6 +95,7 @@ import {
   htmlBadgesLinhaModelo,
   htmlPainelModeloExclusivo,
 } from "./exclusivos-painel";
+import { ligarCartogramaUf } from "./mapa-uf-cartograma";
 import { REGIOES } from "./regiao-estado-base";
 import {
   agregarExclusivosPorLocal,
@@ -1656,6 +1657,7 @@ function desenhar(
   const pegadasPorModelo = new Map<string, PegadaExclusivo>();
   let painelHtml = "";
   let buscaCidadesDetalhe = "";
+  let filtroUfDetalhe = "";
   let sedePerfil = "";
   let pegadaDetalheAtual: PegadaExclusivo | null = null;
   let itemDetalheAtual: ItemModeloExclusivo | null = null;
@@ -2198,7 +2200,9 @@ function desenhar(
       pegada,
       bloco,
       buscaCidades: buscaCidadesDetalhe,
+      filtroUf: filtroUfDetalhe,
       sedePerfil,
+      nomesUf: dados.meta.ufs,
     });
   };
 
@@ -2206,6 +2210,7 @@ function desenhar(
     const proximo = { ...estadoAtual(), detalhe: chave };
     sincronizarUrlExclusivos(proximo);
     buscaCidadesDetalhe = "";
+    filtroUfDetalhe = "";
     sedePerfil = "";
     await montarPainelDeChave(chave);
     if (idDesenho !== renderAtual) return;
@@ -2220,8 +2225,49 @@ function desenhar(
     pegadaDetalheAtual = null;
     itemDetalheAtual = null;
     buscaCidadesDetalhe = "";
+    filtroUfDetalhe = "";
     sedePerfil = "";
     pintarTopModelos();
+  };
+
+  const repintarPainelDetalhe = (foco: "busca" | "uf" | null = null) => {
+    if (!itemDetalheAtual || !pegadaDetalheAtual) return;
+    const arq = cacheMarcasExc.get(itemDetalheAtual.marcaSlug);
+    const modeloId = idModeloNoIndice(
+      indice,
+      itemDetalheAtual.marcaSlug,
+      itemDetalheAtual.modeloSlug,
+    );
+    painelHtml = htmlPainelModeloExclusivo({
+      marcaSlug: itemDetalheAtual.marcaSlug,
+      marcaNome: itemDetalheAtual.marcaNome,
+      modeloSlug: itemDetalheAtual.modeloSlug,
+      modeloNome: itemDetalheAtual.modeloNome,
+      total: itemDetalheAtual.total,
+      comModelo: estadoAtual().comModelo,
+      pegada: pegadaDetalheAtual,
+      bloco: arq && modeloId != null ? blocoModeloDaMarca(arq, modeloId) : null,
+      buscaCidades: buscaCidadesDetalhe,
+      filtroUf: filtroUfDetalhe,
+      sedePerfil,
+      nomesUf: dados.meta.ufs,
+    });
+    pintarTopModelos(foco === "busca" ? "busca-modelos" : undefined);
+    if (foco === "busca") {
+      const novo = container.querySelector<HTMLInputElement>(
+        "[data-exc-det-cidades-busca]",
+      );
+      if (novo) {
+        novo.focus({ preventScroll: true });
+        const fim = novo.value.length;
+        novo.setSelectionRange(fim, fim);
+      }
+    } else if (foco === "uf") {
+      container
+        .querySelector<HTMLSelectElement>("[data-exc-det-uf]")
+        ?.focus({ preventScroll: true });
+    }
+    void carregarPerfilNoSlot();
   };
 
   const ligarPainelDetalhe = () => {
@@ -2277,37 +2323,31 @@ function desenhar(
     );
     inputCid?.addEventListener("input", () => {
       buscaCidadesDetalhe = inputCid.value;
-      if (!itemDetalheAtual || !pegadaDetalheAtual) return;
-      const arq = cacheMarcasExc.get(itemDetalheAtual.marcaSlug);
-      const modeloId = idModeloNoIndice(
-        indice,
-        itemDetalheAtual.marcaSlug,
-        itemDetalheAtual.modeloSlug,
-      );
-      painelHtml = htmlPainelModeloExclusivo({
-        marcaSlug: itemDetalheAtual.marcaSlug,
-        marcaNome: itemDetalheAtual.marcaNome,
-        modeloSlug: itemDetalheAtual.modeloSlug,
-        modeloNome: itemDetalheAtual.modeloNome,
-        total: itemDetalheAtual.total,
-        comModelo: estadoAtual().comModelo,
-        pegada: pegadaDetalheAtual,
-        bloco:
-          arq && modeloId != null ? blocoModeloDaMarca(arq, modeloId) : null,
-        buscaCidades: buscaCidadesDetalhe,
-        sedePerfil,
-      });
-      pintarTopModelos("busca-modelos");
-      const novo = container.querySelector<HTMLInputElement>(
-        "[data-exc-det-cidades-busca]",
-      );
-      if (novo) {
-        novo.focus({ preventScroll: true });
-        const fim = novo.value.length;
-        novo.setSelectionRange(fim, fim);
-      }
-      void carregarPerfilNoSlot();
+      repintarPainelDetalhe("busca");
     });
+    container
+      .querySelector("[data-exc-det-cidades-limpar]")
+      ?.addEventListener("click", () => {
+        buscaCidadesDetalhe = "";
+        filtroUfDetalhe = "";
+        repintarPainelDetalhe("busca");
+      });
+    const selUf =
+      container.querySelector<HTMLSelectElement>("[data-exc-det-uf]");
+    selUf?.addEventListener("change", () => {
+      filtroUfDetalhe = selUf.value.trim().toUpperCase();
+      repintarPainelDetalhe("uf");
+    });
+    const cartouf = container.querySelector<HTMLElement>("[data-cartouf]");
+    if (cartouf) {
+      ligarCartogramaUf(cartouf, {
+        ufInicial: filtroUfDetalhe,
+        onFiltro: (uf) => {
+          filtroUfDetalhe = uf;
+          repintarPainelDetalhe(null);
+        },
+      });
+    }
     container
       .querySelector<HTMLSelectElement>("[data-exc-det-sede]")
       ?.addEventListener("change", (ev) => {
