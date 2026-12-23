@@ -16,13 +16,20 @@ import {
   type TemaExportacao,
 } from "./cartao-resumo-png";
 import type { Dados } from "./dados";
-import {
-  baixarBlob,
-  CORES_EXPORTACAO,
-  periodoCurto,
-  SITE,
-} from "./exportar-mapa-png";
+import { baixarBlob, periodoCurto, SITE } from "./exportar-mapa-png";
 import { formatarInteiro, formatarMes } from "./format";
+import {
+  desenharBarraCartao,
+  desenharCabecalhoCartao,
+  desenharHeroMetrica,
+  desenharMetricasSecundarias,
+  desenharRodapeCartao,
+  desenharSubtituloCartao,
+  desenharTituloCartao,
+  fonteCartao,
+  iniciarCartaoVisual,
+  truncarTextoCartao,
+} from "./cartao-visual";
 import {
   carregarIndice,
   carregarMarca,
@@ -381,33 +388,10 @@ export async function montarDadosCartaoMMDaPagina(
   return montarDadosCartaoModelo(dados, indice, marca, modelo, detalhe);
 }
 
-type Ctx = CanvasRenderingContext2D;
-
-function fonteUi(peso: string, px: number): string {
-  return `${peso} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-}
-
-function arredondarRet(
-  ctx: Ctx,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-): void {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
-}
-
 /**
  * Desenha o cartão Marca/Modelo no canvas (1200×630 lógicos × escala).
- * Se `canvas` for omitido, cria um fora da tela.
+ * Hierarquia: hero KPI + 3 secundários + Top 5. Se `canvas` for omitido,
+ * cria um fora da tela.
  */
 export function renderizarCartaoMMCanvas(
   canvas: HTMLCanvasElement | null,
@@ -423,139 +407,88 @@ export function renderizarCartaoMMCanvas(
   const ctx = out.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D indisponível");
 
-  const cores = CORES_EXPORTACAO[tema];
+  const area = iniciarCartaoVisual(ctx, tema, W, H, s);
+  const { x: margem, util, cores } = area;
   const corBarra = COR_BARRA_TOP_MM[tema];
-  const fundoCard = tema === "escuro" ? "#1e293b" : "#f6f8fa";
-  const fundoBarra = tema === "escuro" ? "#334155" : "#eaeef2";
-  const margem = Math.round(40 * s);
-  const util = W - margem * 2;
+  let y = area.y0;
 
-  ctx.fillStyle = cores.fundo;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.strokeStyle = cores.borda;
-  ctx.lineWidth = Math.max(1, Math.round(s));
-  ctx.strokeRect(
-    Math.round(12 * s) + 0.5,
-    Math.round(12 * s) + 0.5,
-    W - Math.round(24 * s),
-    H - Math.round(24 * s),
-  );
-
-  let y = margem;
-
-  // Selo
-  ctx.font = fonteUi("600", Math.round(13 * s));
+  const badge = /Modelo/i.test(dados.selo) ? "Modelo" : "Marca";
+  y = desenharCabecalhoCartao(ctx, area, y, badge);
+  // Mantém o selo legado visível para compatibilidade de leitura/testes.
+  ctx.font = fonteCartao("600", Math.round(12 * s));
   ctx.fillStyle = cores.textoSuave;
   ctx.textBaseline = "top";
-  ctx.fillText(dados.selo, margem, y);
-  y += Math.round(22 * s);
+  ctx.fillText(truncarTextoCartao(ctx, dados.selo, util), margem, y);
+  y += Math.round(20 * s);
 
-  // Título
-  const tituloPx = Math.round(34 * s);
-  ctx.font = fonteUi("700", tituloPx);
-  ctx.fillStyle = cores.texto;
-  ctx.fillText(truncarTextoCanvas(ctx, dados.titulo, util), margem, y);
-  y += Math.round(42 * s);
+  y = desenharTituloCartao(ctx, area, y, dados.titulo, 30, 2);
+  y = desenharSubtituloCartao(ctx, area, y, dados.subtitulo, 1);
 
-  // Subtítulo
-  ctx.font = fonteUi("400", Math.round(15 * s));
+  const [hero, ...secundarias] = dados.kpis;
+  y = desenharHeroMetrica(
+    ctx,
+    area,
+    y,
+    {
+      rotulo: hero!.rotulo,
+      valor: hero!.valor,
+      detalhe: hero!.detalhe,
+    },
+    44,
+  );
+  y = desenharMetricasSecundarias(
+    ctx,
+    area,
+    y,
+    secundarias.map((k) => ({
+      rotulo: k.rotulo,
+      valor: k.valor,
+      detalhe: k.detalhe,
+    })),
+  );
+  y += Math.round(4 * s);
+
+  ctx.font = fonteCartao("600", Math.round(13 * s));
   ctx.fillStyle = cores.textoSuave;
-  ctx.fillText(truncarTextoCanvas(ctx, dados.subtitulo, util), margem, y);
-  y += Math.round(32 * s);
-
-  // Grid 4 KPIs
-  const gap = Math.round(14 * s);
-  const kpiW = Math.floor((util - gap * 3) / 4);
-  const kpiH = Math.round(100 * s);
-  const kpiY = y;
-
-  for (let i = 0; i < 4; i++) {
-    const kpi = dados.kpis[i]!;
-    const x = margem + i * (kpiW + gap);
-    arredondarRet(ctx, x, kpiY, kpiW, kpiH, Math.round(10 * s));
-    ctx.fillStyle = fundoCard;
-    ctx.fill();
-    ctx.strokeStyle = cores.borda;
-    ctx.lineWidth = Math.max(1, Math.round(s * 0.75));
-    ctx.stroke();
-
-    const pad = Math.round(12 * s);
-    ctx.font = fonteUi("500", Math.round(11 * s));
-    ctx.fillStyle = cores.textoSuave;
-    ctx.textBaseline = "top";
-    ctx.fillText(
-      truncarTextoCanvas(ctx, kpi.rotulo, kpiW - pad * 2),
-      x + pad,
-      kpiY + pad,
-    );
-
-    ctx.font = fonteUi("700", Math.round(24 * s));
-    ctx.fillStyle = cores.texto;
-    const valorY = kpiY + Math.round(36 * s);
-    ctx.fillText(
-      truncarTextoCanvas(ctx, kpi.valor, kpiW - pad * 2),
-      x + pad,
-      valorY,
-    );
-
-    if (kpi.detalhe) {
-      ctx.font = fonteUi("400", Math.round(11 * s));
-      ctx.fillStyle = cores.textoSuave;
-      ctx.fillText(
-        truncarTextoCanvas(ctx, kpi.detalhe, kpiW - pad * 2),
-        x + pad,
-        valorY + Math.round(30 * s),
-      );
-    }
-  }
-  y = kpiY + kpiH + Math.round(22 * s);
-
-  // Top 5
-  ctx.font = fonteUi("600", Math.round(14 * s));
-  ctx.fillStyle = cores.texto;
   ctx.textBaseline = "top";
   ctx.fillText(dados.top5Titulo, margem, y);
-  y += Math.round(24 * s);
+  y += Math.round(20 * s);
 
-  const rotuloW = Math.round(220 * s);
-  const valorW = Math.round(200 * s);
+  const rotuloW = Math.round(210 * s);
+  const valorW = Math.round(190 * s);
   const barraGap = Math.round(12 * s);
   const barraX = margem + rotuloW + barraGap;
   const barraW = util - rotuloW - valorW - barraGap * 2;
-  const barraH = Math.round(14 * s);
-  const linhaH = Math.round(28 * s);
+  const barraH = Math.round(12 * s);
+  const linhaH = Math.round(26 * s);
   const maxTop = Math.max(0, ...dados.top5.map((b) => b.valor));
 
   if (dados.top5.length === 0) {
-    ctx.font = fonteUi("400", Math.round(13 * s));
+    ctx.font = fonteCartao("400", Math.round(13 * s));
     ctx.fillStyle = cores.textoSuave;
     ctx.fillText("Sem dados para o Top 5", margem, y);
   } else {
-    for (const item of dados.top5) {
+    for (const item of dados.top5.slice(0, 5)) {
       const cy = y + barraH / 2;
 
-      ctx.font = fonteUi("600", Math.round(13 * s));
+      ctx.font = fonteCartao("600", Math.round(13 * s));
       ctx.fillStyle = cores.texto;
       ctx.textBaseline = "middle";
       ctx.fillText(truncarTextoCanvas(ctx, item.rotulo, rotuloW), margem, cy);
 
-      arredondarRet(ctx, barraX, y, barraW, barraH, Math.round(5 * s));
-      ctx.fillStyle = fundoBarra;
-      ctx.fill();
-
-      const frac = proporcaoBarraTop(item.valor, maxTop);
-      const wFill = Math.max(
-        frac > 0 ? Math.round(2 * s) : 0,
-        Math.round(frac * barraW),
+      desenharBarraCartao(
+        ctx,
+        barraX,
+        cy - barraH / 2,
+        barraW,
+        barraH,
+        proporcaoBarraTop(item.valor, maxTop),
+        cores,
+        s,
+        corBarra,
       );
-      if (wFill > 0) {
-        arredondarRet(ctx, barraX, y, wFill, barraH, Math.round(5 * s));
-        ctx.fillStyle = corBarra;
-        ctx.fill();
-      }
 
-      ctx.font = fonteUi("500", Math.round(12 * s));
+      ctx.font = fonteCartao("500", Math.round(12 * s));
       ctx.fillStyle = cores.textoSuave;
       ctx.textAlign = "right";
       ctx.fillText(
@@ -570,12 +503,7 @@ export function renderizarCartaoMMCanvas(
     }
   }
 
-  // Rodapé
-  const rodapeY = H - margem - Math.round(2 * s);
-  ctx.font = fonteUi("400", Math.round(11 * s));
-  ctx.fillStyle = cores.textoSuave;
-  ctx.textBaseline = "bottom";
-  ctx.fillText(truncarTextoCanvas(ctx, dados.fonte, util), margem, rodapeY);
+  desenharRodapeCartao(ctx, area, dados.fonte);
 
   return out;
 }

@@ -21,8 +21,19 @@ import {
   type TemaExportacao,
 } from "./cartao-resumo-png";
 import type { ItemResumoFavorita } from "./copiar-resumo";
-import { baixarBlob, CORES_EXPORTACAO } from "./exportar-mapa-png";
+import { baixarBlob } from "./exportar-mapa-png";
 import { formatarInteiro, formatarMes, formatarPorMil } from "./format";
+import {
+  desenharBarraCartao,
+  desenharCabecalhoCartao,
+  desenharHeroMetrica,
+  desenharMetricasSecundarias,
+  desenharRodapeCartao,
+  desenharSubtituloCartao,
+  fonteCartao,
+  iniciarCartaoVisual,
+  truncarTextoCartao,
+} from "./cartao-visual";
 
 export type { TemaExportacao, ResultadoCartaoPagina, ResultadoCopiaCartao };
 
@@ -170,30 +181,6 @@ export function prepararCartaoFavoritasPng(
   };
 }
 
-type Ctx = CanvasRenderingContext2D;
-
-function fonteUi(peso: string, px: number): string {
-  return `${peso} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-}
-
-function arredondarRet(
-  ctx: Ctx,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-): void {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
-}
-
 function textoValorItem(item: ItemCartaoFavoritas): string {
   if (item.porMilTexto) return `${item.frotaTexto} · ${item.porMilTexto}/1.000`;
   return item.frotaTexto;
@@ -217,122 +204,75 @@ export function desenharCartaoFavoritas(
   const ctx = out.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D indisponível");
 
-  const cores = CORES_EXPORTACAO[tema];
+  const area = iniciarCartaoVisual(ctx, tema, W, H, s);
+  const { x: margem, util, cores } = area;
   const corBarra = COR_BARRA_FAVORITAS[tema];
-  const fundoCard = tema === "escuro" ? "#1e293b" : "#f6f8fa";
-  const fundoBarra = tema === "escuro" ? "#334155" : "#eaeef2";
-  const margem = Math.round(36 * s);
-  const util = W - margem * 2;
+  let y = area.y0;
 
-  ctx.fillStyle = cores.fundo;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.strokeStyle = cores.borda;
-  ctx.lineWidth = Math.max(1, Math.round(s));
-  ctx.strokeRect(
-    Math.round(12 * s) + 0.5,
-    Math.round(12 * s) + 0.5,
-    W - Math.round(24 * s),
-    H - Math.round(24 * s),
-  );
-
-  let y = margem;
-
-  // Cabeçalho
-  ctx.font = fonteUi("700", Math.round(22 * s));
+  y = desenharCabecalhoCartao(ctx, area, y, "Favoritas");
+  // Cabeçalho legado (conta de cidades) permanece legível.
+  ctx.font = fonteCartao("700", Math.round(20 * s));
   ctx.fillStyle = cores.texto;
   ctx.textBaseline = "top";
-  ctx.fillText(truncarTextoCanvas(ctx, dados.cabecalho, util), margem, y);
-  y += Math.round(30 * s);
+  ctx.fillText(truncarTextoCartao(ctx, dados.cabecalho, util), margem, y);
+  y += Math.round(28 * s);
 
-  if (dados.subtitulo) {
-    ctx.font = fonteUi("400", Math.round(14 * s));
-    ctx.fillStyle = cores.textoSuave;
-    ctx.fillText(truncarTextoCanvas(ctx, dados.subtitulo, util), margem, y);
-    y += Math.round(24 * s);
-  }
+  y = desenharSubtituloCartao(ctx, area, y, dados.subtitulo ?? "", 1);
 
-  // Grid 3 KPIs
-  const gap = Math.round(12 * s);
-  const kpiW = Math.floor((util - gap * 2) / 3);
-  const kpiH = Math.round(78 * s);
-  const kpiY = y;
+  const [hero, ...secundarias] = dados.kpis;
+  y = desenharHeroMetrica(
+    ctx,
+    area,
+    y,
+    {
+      rotulo: hero!.rotulo,
+      valor: hero!.valor,
+      detalhe: hero!.detalhe,
+    },
+    40,
+  );
+  y = desenharMetricasSecundarias(
+    ctx,
+    area,
+    y,
+    secundarias.map((k) => ({
+      rotulo: k.rotulo,
+      valor: k.valor,
+      detalhe: k.detalhe,
+    })),
+  );
+  y += Math.round(4 * s);
 
-  for (let i = 0; i < 3; i++) {
-    const kpi = dados.kpis[i]!;
-    const x = margem + i * (kpiW + gap);
-    arredondarRet(ctx, x, kpiY, kpiW, kpiH, Math.round(8 * s));
-    ctx.fillStyle = fundoCard;
-    ctx.fill();
-    ctx.strokeStyle = cores.borda;
-    ctx.lineWidth = Math.max(1, Math.round(s * 0.75));
-    ctx.stroke();
-
-    const pad = Math.round(12 * s);
-    ctx.font = fonteUi("500", Math.round(11 * s));
-    ctx.fillStyle = cores.textoSuave;
-    ctx.textBaseline = "top";
-    ctx.fillText(
-      truncarTextoCanvas(ctx, kpi.rotulo, kpiW - pad * 2),
-      x + pad,
-      kpiY + pad,
-    );
-
-    ctx.font = fonteUi("700", Math.round(22 * s));
-    ctx.fillStyle = cores.texto;
-    const valorY = kpiY + Math.round(30 * s);
-    ctx.fillText(
-      truncarTextoCanvas(ctx, kpi.valor, kpiW - pad * 2),
-      x + pad,
-      valorY,
-    );
-
-    if (kpi.detalhe) {
-      ctx.font = fonteUi("400", Math.round(11 * s));
-      ctx.fillStyle = cores.textoSuave;
-      ctx.fillText(
-        truncarTextoCanvas(ctx, kpi.detalhe, kpiW - pad * 2),
-        x + pad,
-        valorY + Math.round(26 * s),
-      );
-    }
-  }
-  y = kpiY + kpiH + Math.round(18 * s);
-
-  // Lista ordenada por frota
-  const rotuloW = Math.round(300 * s);
-  const valorW = Math.round(240 * s);
+  const rotuloW = Math.round(280 * s);
+  const valorW = Math.round(230 * s);
   const barraGap = Math.round(12 * s);
   const barraX = margem + rotuloW + barraGap;
   const barraW = util - rotuloW - valorW - barraGap * 2;
-  const barraH = Math.round(12 * s);
-  const linhaH = Math.round(32 * s);
+  const barraH = Math.round(10 * s);
+  const linhaH = Math.round(28 * s);
 
   for (const item of dados.itens) {
-    const cy = y + barraH / 2;
+    const cy = y + linhaH / 2;
     const rotulo = `${formatarInteiro(item.posicao)}. ${item.nome} (${item.uf})`;
 
-    ctx.font = fonteUi("600", Math.round(13 * s));
+    ctx.font = fonteCartao("600", Math.round(13 * s));
     ctx.fillStyle = cores.texto;
     ctx.textBaseline = "middle";
     ctx.fillText(truncarTextoCanvas(ctx, rotulo, rotuloW), margem, cy);
 
-    arredondarRet(ctx, barraX, y, barraW, barraH, Math.round(5 * s));
-    ctx.fillStyle = fundoBarra;
-    ctx.fill();
-
-    const frac = Math.min(1, Math.max(0, item.fracao));
-    const wFill = Math.max(
-      frac > 0 ? Math.round(2 * s) : 0,
-      Math.round(frac * barraW),
+    desenharBarraCartao(
+      ctx,
+      barraX,
+      cy - barraH / 2,
+      barraW,
+      barraH,
+      item.fracao,
+      cores,
+      s,
+      corBarra,
     );
-    if (wFill > 0) {
-      arredondarRet(ctx, barraX, y, wFill, barraH, Math.round(5 * s));
-      ctx.fillStyle = corBarra;
-      ctx.fill();
-    }
 
-    ctx.font = fonteUi("600", Math.round(12 * s));
+    ctx.font = fonteCartao("600", Math.round(12 * s));
     ctx.fillStyle = cores.texto;
     ctx.textAlign = "right";
     ctx.fillText(
@@ -347,7 +287,7 @@ export function desenharCartaoFavoritas(
   }
 
   if (dados.outras > 0) {
-    ctx.font = fonteUi("500", Math.round(12 * s));
+    ctx.font = fonteCartao("500", Math.round(12 * s));
     ctx.fillStyle = cores.textoSuave;
     ctx.textBaseline = "top";
     const nota =
@@ -357,12 +297,7 @@ export function desenharCartaoFavoritas(
     ctx.fillText(nota, margem, y);
   }
 
-  // Rodapé
-  const rodapeY = H - margem - Math.round(2 * s);
-  ctx.font = fonteUi("400", Math.round(11 * s));
-  ctx.fillStyle = cores.textoSuave;
-  ctx.textBaseline = "bottom";
-  ctx.fillText(truncarTextoCanvas(ctx, dados.fonte, util), margem, rodapeY);
+  desenharRodapeCartao(ctx, area, dados.fonte);
 
   return out;
 }

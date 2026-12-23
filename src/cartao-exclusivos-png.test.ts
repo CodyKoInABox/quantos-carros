@@ -453,7 +453,8 @@ describe("desenharCartaoExclusivos", () => {
       const textos = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls.map(
         (c) => c[0],
       );
-      expect(textos).toContain("Quantos Carros · Exclusivos");
+      expect(textos).toContain("Quantos Carros");
+      expect(textos).toContain("Carro exclusivo");
       expect(textos).toContain("Carros exclusivos");
       expect(textos.some((t) => String(t).includes("Porsche"))).toBe(true);
       expect(textos.some((t) => String(t).includes("Cayenne"))).toBe(true);

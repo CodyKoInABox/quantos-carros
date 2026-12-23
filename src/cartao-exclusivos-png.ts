@@ -30,8 +30,18 @@ import {
   type CategoriaExclusivos,
   type ExclusivosMontados,
 } from "./exclusivos";
-import { baixarBlob, CORES_EXPORTACAO } from "./exportar-mapa-png";
+import { baixarBlob } from "./exportar-mapa-png";
 import { formatarInteiro } from "./format";
+import {
+  desenharBarraCartao,
+  desenharCabecalhoCartao,
+  desenharRodapeCartao,
+  desenharSubtituloCartao,
+  desenharTituloCartao,
+  fonteCartao,
+  iniciarCartaoVisual,
+  truncarTextoCartao,
+} from "./cartao-visual";
 
 export type { TemaExportacao, ResultadoCartaoPagina, ResultadoCopiaCartao };
 
@@ -200,32 +210,9 @@ export function prepararCartaoExclusivos(
   };
 }
 
-type Ctx = CanvasRenderingContext2D;
-
-function fonteUi(peso: string, px: number): string {
-  return `${peso} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-}
-
-function arredondarRet(
-  ctx: Ctx,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-): void {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
-}
-
 /**
  * Desenha o cartão de exclusivos (1200×630 lógicos × escala 2×).
+ * Mantém carros e motos estritamente separados via título/categoria.
  * Se `canvas` for omitido, cria um fora da tela.
  */
 export function desenharCartaoExclusivos(
@@ -242,57 +229,35 @@ export function desenharCartaoExclusivos(
   const ctx = out.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D indisponível");
 
-  const cores = CORES_EXPORTACAO[tema];
+  const area = iniciarCartaoVisual(ctx, tema, W, H, s);
+  const { x: margem, util, cores } = area;
   const corBarra = COR_BARRA_TOP_MM[tema];
-  const fundoBarra = tema === "escuro" ? "#334155" : "#eaeef2";
-  const margem = Math.round(40 * s);
-  const util = W - margem * 2;
+  let y = area.y0;
 
-  ctx.fillStyle = cores.fundo;
-  ctx.fillRect(0, 0, W, H);
+  // Badge reforça a separação estrita Carros × Motos (título já traz o recorte).
+  const badge =
+    dados.categoria === "motos-exclusivas" ||
+    /^Motos exclusivas/i.test(dados.titulo)
+      ? "Moto exclusiva"
+      : "Carro exclusivo";
 
-  ctx.strokeStyle = cores.borda;
-  ctx.lineWidth = Math.max(1, Math.round(s));
-  ctx.strokeRect(
-    Math.round(12 * s) + 0.5,
-    Math.round(12 * s) + 0.5,
-    W - Math.round(24 * s),
-    H - Math.round(24 * s),
-  );
+  y = desenharCabecalhoCartao(ctx, area, y, badge);
+  y = desenharTituloCartao(ctx, area, y, dados.titulo, 30, 2);
+  y = desenharSubtituloCartao(ctx, area, y, dados.subtitulo, 1);
+  y += Math.round(10 * s);
 
-  let y = margem;
-
-  // Selo
-  ctx.font = fonteUi("600", Math.round(13 * s));
-  ctx.fillStyle = cores.textoSuave;
-  ctx.textBaseline = "top";
-  ctx.fillText("Quantos Carros · Exclusivos", margem, y);
-  y += Math.round(22 * s);
-
-  // Título
-  ctx.font = fonteUi("700", Math.round(30 * s));
-  ctx.fillStyle = cores.texto;
-  ctx.fillText(truncarTextoCanvas(ctx, dados.titulo, util), margem, y);
-  y += Math.round(38 * s);
-
-  // Subtítulo
-  ctx.font = fonteUi("400", Math.round(15 * s));
-  ctx.fillStyle = cores.textoSuave;
-  ctx.fillText(truncarTextoCanvas(ctx, dados.subtitulo, util), margem, y);
-  y += Math.round(36 * s);
-
-  // Barras (top 5)
-  const rotuloW = Math.round(380 * s);
-  const valorW = Math.round(160 * s);
-  const barraGap = Math.round(14 * s);
+  const rotuloW = Math.round(360 * s);
+  const valorW = Math.round(150 * s);
+  const barraGap = Math.round(16 * s);
   const barraX = margem + rotuloW + barraGap;
   const barraW = util - rotuloW - valorW - barraGap * 2;
-  const barraH = Math.round(18 * s);
-  const linhaH = Math.round(52 * s);
+  const barraH = Math.round(14 * s);
+  const linhaH = Math.round(48 * s);
 
   if (dados.itens.length === 0) {
-    ctx.font = fonteUi("400", Math.round(14 * s));
+    ctx.font = fonteCartao("400", Math.round(14 * s));
     ctx.fillStyle = cores.textoSuave;
+    ctx.textBaseline = "top";
     ctx.fillText("Sem marcas neste recorte", margem, y);
   } else {
     for (const item of dados.itens) {
@@ -302,27 +267,24 @@ export function desenharCartaoExclusivos(
         ? `${rotuloBase} (${item.modeloLider})`
         : rotuloBase;
 
-      ctx.font = fonteUi("600", Math.round(15 * s));
+      ctx.font = fonteCartao("600", Math.round(15 * s));
       ctx.fillStyle = cores.texto;
       ctx.textBaseline = "middle";
-      ctx.fillText(truncarTextoCanvas(ctx, rotulo, rotuloW), margem, cy);
+      ctx.fillText(truncarTextoCartao(ctx, rotulo, rotuloW), margem, cy);
 
-      arredondarRet(ctx, barraX, y, barraW, barraH, Math.round(6 * s));
-      ctx.fillStyle = fundoBarra;
-      ctx.fill();
-
-      const frac = Math.min(1, Math.max(0, item.fracao));
-      const wFill = Math.max(
-        frac > 0 ? Math.round(2 * s) : 0,
-        Math.round(frac * barraW),
+      desenharBarraCartao(
+        ctx,
+        barraX,
+        cy - barraH / 2,
+        barraW,
+        barraH,
+        item.fracao,
+        cores,
+        s,
+        corBarra,
       );
-      if (wFill > 0) {
-        arredondarRet(ctx, barraX, y, wFill, barraH, Math.round(6 * s));
-        ctx.fillStyle = corBarra;
-        ctx.fill();
-      }
 
-      ctx.font = fonteUi("600", Math.round(15 * s));
+      ctx.font = fonteCartao("600", Math.round(15 * s));
       ctx.fillStyle = cores.texto;
       ctx.textAlign = "right";
       ctx.fillText(
@@ -337,12 +299,7 @@ export function desenharCartaoExclusivos(
     }
   }
 
-  // Rodapé
-  const rodapeY = H - margem - Math.round(2 * s);
-  ctx.font = fonteUi("400", Math.round(12 * s));
-  ctx.fillStyle = cores.textoSuave;
-  ctx.textBaseline = "bottom";
-  ctx.fillText(truncarTextoCanvas(ctx, dados.fonte, util), margem, rodapeY);
+  desenharRodapeCartao(ctx, area, dados.fonte);
 
   return out;
 }
