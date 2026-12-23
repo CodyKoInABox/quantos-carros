@@ -282,7 +282,11 @@ function contarFiltrosAtivosMM(e: EstadoRankingMM): number {
   if (e.min !== null && e.min > 0) n++;
   if (e.exclusivas) n++;
   if (e.comModelo) n++;
-  if (e.ordenarPor !== "qtd" || e.ordem !== "desc") n++;
+  // Na aba marcas, os 3 atalhos do seletor compacto não abrem o painel.
+  const atalhoMarcas = e.tipo === "marcas" ? ordemMarcasDeEstado(e) : null;
+  if (atalhoMarcas === null && (e.ordenarPor !== "qtd" || e.ordem !== "desc")) {
+    n++;
+  }
   return n;
 }
 
@@ -592,28 +596,32 @@ export function ligarVistaMM(
           : "";
     const botaoDuelo = botaoSortearDueloRankingMm(linhas, tipo);
     const acoes =
-      `<div class="rm-acoes">` +
-      (comparar
-        ? `<a class="cmp-link-cidade" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
-        : "") +
-      botaoExportarCsvRanking({
-        dataAttr: "data-rmm-csv",
-        desabilitado: linhas.length === 0,
-        contagem: linhas.length
-          ? ` (${formatarInteiro(linhas.length)})`
-          : undefined,
-        ariaLabel: `Exportar CSV da lista de ${tipo} (filtro e ordenação ativos)`,
-      }) +
-      botaoAleatorio +
-      botaoDuelo +
-      `</div>`;
-    // Pódio Top 3: da lista filtrada (adapta com 1–2). Se a busca zerar
-    // o recorte, cai no Top 3 nacional da aba ("Top 3 no Brasil").
-    const podio = selecionarPodioMM(tipo, linhas, o.totalFrota, {
-      nacionais: ranking,
-      comModelo: e.comModelo,
-      preferirNacionalSeVazio: filtrando,
-    });
+      filtrando && linhas.length === 0
+        ? ""
+        : `<div class="rm-acoes">` +
+          (comparar
+            ? `<a class="cmp-link-cidade" href="${esc(comparar.href)}" data-rmm-comparar>${esc(comparar.rotulo)}</a>`
+            : "") +
+          botaoExportarCsvRanking({
+            dataAttr: "data-rmm-csv",
+            desabilitado: linhas.length === 0,
+            contagem: linhas.length
+              ? ` (${formatarInteiro(linhas.length)})`
+              : undefined,
+            ariaLabel: `Exportar CSV da lista de ${tipo} (filtro e ordenação ativos)`,
+          }) +
+          botaoAleatorio +
+          botaoDuelo +
+          `</div>`;
+    // Pódio Top 3 da lista filtrada. Com busca sem matches, some (estado vazio limpo).
+    const podio =
+      filtrando && linhas.length === 0
+        ? null
+        : selecionarPodioMM(tipo, linhas, o.totalFrota, {
+            nacionais: ranking,
+            comModelo: e.comModelo,
+            preferirNacionalSeVazio: filtrando,
+          });
     const faixaPodio = podio ? htmlPodioMM(podio) : "";
     const tabela = linhas.length
       ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes rmm-tabela"><thead>` +

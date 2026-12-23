@@ -24,9 +24,10 @@
 }
 
 .marcas-ord-seletor #rmm-ordem-marcas {
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 14rem;
+  flex: 0 1 auto;
+  width: max-content;
+  min-width: 10.5rem;
+  max-width: min(16rem, 100%);
   min-height: 44px;
   padding: 0.4rem 1.8rem 0.4rem 0.65rem;
   box-sizing: border-box;
@@ -63,9 +64,9 @@
   cursor: not-allowed;
 }
 
-/* Encaixa o seletor ao lado da busca na barra do ranking. */
+/* Encaixa o seletor ao lado da busca sem empurrar Filtros para baixo. */
 .rm-barra-direita .marcas-ord-seletor {
-  flex: 0 1 11rem;
+  flex: 0 0 auto;
 }
 
 @media (max-width: 720px) {
