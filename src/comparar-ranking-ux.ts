@@ -884,3 +884,87 @@ export function qtdColunaFrota(
   if (i < 0) return null;
   return linha[i] ?? 0;
 }
+
+// ---------- ranking territorial: posição, barra e limpar ----------
+
+/**
+ * Largura percentual (0–100) da mini-barra em relação ao líder do ranking.
+ * Valor 0 / inválido / líder ≤ 0 → 0%; empate com o líder → 100%.
+ */
+export function larguraBarraRanking(
+  valor: number | null | undefined,
+  maxLider: number,
+): number {
+  if (
+    valor === null ||
+    valor === undefined ||
+    !Number.isFinite(valor) ||
+    valor <= 0 ||
+    !Number.isFinite(maxLider) ||
+    maxLider <= 0
+  ) {
+    return 0;
+  }
+  return Math.min(100, Math.max(0, (valor / maxLider) * 100));
+}
+
+/** Texto oficial `#N` (ex.: `#1`, `#42`, `#1.203`) — nunca renumerado ao filtrar. */
+export function textoPosicaoOficialRanking(posicao: number): string {
+  const n = Number.isFinite(posicao) ? Math.max(0, Math.trunc(posicao)) : 0;
+  return `#${formatarInteiro(n)}`;
+}
+
+/**
+ * Badge de posição no ranking completo. Pódio (#1–#3) ganha classe
+ * `rm-pos-podio-N` para destaque acessível.
+ */
+export function htmlPosicaoOficialRanking(posicao: number): string {
+  const n = Number.isFinite(posicao) ? Math.trunc(posicao) : 0;
+  const podio = n >= 1 && n <= 3 ? ` rm-pos-podio-${n}` : "";
+  const aria =
+    n >= 1 && n <= 3
+      ? ` aria-label="Posição ${textoPosicaoOficialRanking(n)} no pódio"`
+      : "";
+  return (
+    `<span class="rm-pos${podio}"${aria}>` +
+    esc(textoPosicaoOficialRanking(n)) +
+    `</span>`
+  );
+}
+
+/**
+ * Célula do valor principal com mini-barra proporcional CSS pura abaixo
+ * (ou ao lado, via CSS). `textoValor` já vem escapado/formatado.
+ */
+export function htmlCelulaValorComBarra(
+  textoValor: string,
+  larguraPct: number,
+): string {
+  const w = Number.isFinite(larguraPct)
+    ? Math.min(100, Math.max(0, larguraPct))
+    : 0;
+  return (
+    `<td class="num rm-valor-celula">` +
+    `<span class="rm-valor-num">${textoValor}</span>` +
+    `<span class="rm-barra-inline" aria-hidden="true">` +
+    `<span class="barra" style="width:${w.toFixed(1)}%"></span>` +
+    `</span></td>`
+  );
+}
+
+/**
+ * Botão "Limpar" ao lado da contagem / no estado vazio.
+ * `dataAttr` é o atributo data-* completo (ex.: `data-re-limpar`).
+ */
+export function botaoLimparFiltroRanking(
+  dataAttr: string,
+  rotulo = "Limpar",
+): string {
+  const attr = dataAttr.trim();
+  if (!/^data-[a-z0-9-]+$/i.test(attr)) return "";
+  return (
+    `<button type="button" class="filtro-limpar" ${attr}>` +
+    esc(rotulo) +
+    `</button>`
+  );
+}

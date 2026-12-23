@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ATALHOS_RANKING_POPULARES,
   atalhoRankingAtivo,
+  botaoLimparFiltroRanking,
   calcularLinhaPlacar,
   calcularPlacarMM,
   calcularPlacarTerritorial,
@@ -24,9 +25,12 @@ import {
   htmlAcoesRapidasDuelo,
   htmlAcoesRapidasRanking,
   htmlAcoesRapidasRankingResumo,
+  htmlCelulaValorComBarra,
   htmlChipsComparar,
   htmlChipsRankingPopulares,
   htmlPlacarComparacao,
+  htmlPosicaoOficialRanking,
+  larguraBarraRanking,
   largurasBarrasPlacar,
   PARES_COMPARAR_ESTADOS,
   PARES_COMPARAR_MARCAS,
@@ -35,8 +39,16 @@ import {
   PARES_COMPARAR_REGIOES,
   qtdColunaFrota,
   textoDiffPlacar,
+  textoPosicaoOficialRanking,
   validarParDueloModelo,
 } from "./comparar-ranking-ux";
+import {
+  filtrarLinhasRanking,
+  textoContagemRankingMunicipios,
+} from "./ranking-municipios";
+import { filtrarLinhasRankingEstados } from "./ranking-estados";
+import type { LinhaRankingEstado } from "./ranking-estados";
+import type { LinhaRankingMunicipio } from "./ranking-municipios";
 import { abasComparar } from "./pagina-comparar-mm";
 import { abasRanking } from "./ranking-municipios";
 
@@ -506,5 +518,140 @@ describe("preservação de foco e wiring das páginas", () => {
     expect(mm).toContain("htmlAcoesRapidasDuelo");
     expect(mm).toContain("contarEstadosLiderados");
     expect(mm).toContain("Duelo de Modelos");
+  });
+});
+
+describe("barra proporcional e posição oficial do ranking territorial", () => {
+  it("calcula largura 0 / empate / único item / parcial", () => {
+    expect(larguraBarraRanking(0, 100)).toBe(0);
+    expect(larguraBarraRanking(null, 100)).toBe(0);
+    expect(larguraBarraRanking(50, 0)).toBe(0);
+    expect(larguraBarraRanking(NaN, 100)).toBe(0);
+    expect(larguraBarraRanking(-10, 100)).toBe(0);
+    // Empate com o líder.
+    expect(larguraBarraRanking(100, 100)).toBe(100);
+    // Único item (ele próprio é o líder).
+    expect(larguraBarraRanking(42, 42)).toBe(100);
+    expect(larguraBarraRanking(50, 100)).toBe(50);
+    expect(larguraBarraRanking(25, 100)).toBe(25);
+    expect(larguraBarraRanking(200, 100)).toBe(100);
+  });
+
+  it("formata posição oficial #N sem renumerar (inclui milhares)", () => {
+    expect(textoPosicaoOficialRanking(1)).toBe("#1");
+    expect(textoPosicaoOficialRanking(42)).toBe("#42");
+    expect(textoPosicaoOficialRanking(1203)).toBe("#1.203");
+    const html = htmlPosicaoOficialRanking(1);
+    expect(html).toContain("rm-pos-podio-1");
+    expect(html).toContain("#1");
+    expect(htmlPosicaoOficialRanking(2)).toContain("rm-pos-podio-2");
+    expect(htmlPosicaoOficialRanking(3)).toContain("rm-pos-podio-3");
+    expect(htmlPosicaoOficialRanking(4)).not.toMatch(/rm-pos-podio/);
+    expect(htmlPosicaoOficialRanking(4)).toContain("#4");
+  });
+
+  it("célula de valor embute mini-barra e botão Limpar é seguro", () => {
+    const cel = htmlCelulaValorComBarra("1.234", 42.5);
+    expect(cel).toContain('class="num rm-valor-celula"');
+    expect(cel).toContain("rm-barra-inline");
+    expect(cel).toContain('style="width:42.5%"');
+    expect(cel).toContain("1.234");
+    expect(botaoLimparFiltroRanking("data-re-limpar")).toContain(
+      "data-re-limpar",
+    );
+    expect(botaoLimparFiltroRanking("data-re-limpar")).toContain(">Limpar<");
+    expect(botaoLimparFiltroRanking("onclick=alert(1)")).toBe("");
+  });
+
+  it("filtro sem acento preserva a posição oficial (municípios e estados)", () => {
+    // Cobertura leve via helpers já usados nas páginas; casos pesados ficam
+    // em ranking-municipios.test / ranking-estados.test.
+    const linhasMun: LinhaRankingMunicipio[] = [
+      {
+        codigo: "4106902",
+        nome: "Curitiba",
+        uf: "PR",
+        populacao: 1,
+        total: 100,
+        valor: 100,
+        posicao: 7,
+      },
+      {
+        codigo: "3550308",
+        nome: "São Paulo",
+        uf: "SP",
+        populacao: 1,
+        total: 200,
+        valor: 200,
+        posicao: 1,
+      },
+    ];
+    const curitiba = filtrarLinhasRanking(linhasMun, { consulta: "curitiba" });
+    expect(curitiba).toHaveLength(1);
+    expect(curitiba[0]!.posicao).toBe(7);
+    expect(textoPosicaoOficialRanking(curitiba[0]!.posicao)).toBe("#7");
+    expect(textoContagemRankingMunicipios(0, 0, 2, true)).toBe(
+      "Nenhum município corresponde a este filtro",
+    );
+    expect(
+      filtrarLinhasRanking(linhasMun, { consulta: "xyzzy-cidade" }),
+    ).toEqual([]);
+
+    const linhasEst: LinhaRankingEstado[] = [
+      {
+        uf: "PR",
+        nome: "Paraná",
+        regiao: "Sul",
+        regiaoSlug: "sul",
+        valor: 50,
+        pctBrasil: 10,
+        populacao: 1,
+        municipios: 1,
+        total: 50,
+        posicao: 5,
+      },
+      {
+        uf: "SP",
+        nome: "São Paulo",
+        regiao: "Sudeste",
+        regiaoSlug: "sudeste",
+        valor: 100,
+        pctBrasil: 20,
+        populacao: 1,
+        municipios: 1,
+        total: 100,
+        posicao: 1,
+      },
+    ];
+    const pr = filtrarLinhasRankingEstados(linhasEst, "parana");
+    expect(pr).toHaveLength(1);
+    expect(pr[0]!.posicao).toBe(5);
+    expect(pr[0]!.uf).toBe("PR");
+    expect(
+      filtrarLinhasRankingEstados(linhasEst, "sao paulo")[0]!.posicao,
+    ).toBe(1);
+  });
+
+  it("páginas de ranking territorial usam barra inline, pódio e Limpar", () => {
+    const est = ler("./pagina-ranking-estados.ts");
+    expect(est).toContain("larguraBarraRanking");
+    expect(est).toContain("htmlCelulaValorComBarra");
+    expect(est).toContain("htmlPosicaoOficialRanking");
+    expect(est).toContain("botaoLimparFiltroRanking");
+    expect(est).not.toContain("barra-celula");
+
+    const mun = ler("./pagina-ranking-municipios.ts");
+    expect(mun).toContain("larguraBarraRanking");
+    expect(mun).toContain("htmlCelulaValorComBarra");
+    expect(mun).toContain("botaoLimparFiltroRanking");
+    expect(mun).not.toContain("barra-celula");
+
+    const css = ler("./style.css");
+    expect(css).toContain("--rm-podio-1-bg");
+    expect(css).toContain(".rm-barra-inline");
+    expect(css).toContain(".rm-pos-podio-1");
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.rm-barra-inline \.barra/,
+    );
   });
 });

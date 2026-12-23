@@ -82,9 +82,12 @@ import { ordenarTipos } from "./selecao";
 import type { Tipo } from "./selecao";
 import {
   atalhoRankingAtivo,
+  botaoLimparFiltroRanking,
   hashPesquisaDoRankingMunicipios,
   htmlAcoesRapidasRanking,
+  htmlCelulaValorComBarra,
   htmlChipsRankingPopulares,
+  larguraBarraRanking,
 } from "./comparar-ranking-ux";
 
 const PASSO = 50;
@@ -501,7 +504,7 @@ function linhaHtml(
   max: number,
   tipos: readonly Tipo[],
 ): string {
-  const largura = max > 0 ? Math.max(0, (l.valor! / max) * 100) : 0;
+  const largura = larguraBarraRanking(l.valor, max);
   return (
     '<tr><th scope="row">' +
     // Estrela compacta ao lado do link (btn-favorito soIcone); oculta em @media print.
@@ -512,9 +515,7 @@ function linhaHtml(
     '">' +
     esc(l.uf) +
     "</a></td>" +
-    '<td class="num">' +
-    esc(formatarValor(l, e, tipos)) +
-    "</td>" +
+    htmlCelulaValorComBarra(esc(formatarValor(l, e, tipos)), largura) +
     (e.indicador === "total"
       ? ""
       : '<td class="num" data-rotulo="Veículos">' +
@@ -522,10 +523,7 @@ function linhaHtml(
         "</td>") +
     '<td class="num" data-rotulo="População">' +
     formatarInteiro(l.populacao) +
-    "</td>" +
-    '<td class="barra-celula"><span class="barra" style="width:' +
-    largura.toFixed(1) +
-    '%"></span></td></tr>'
+    "</td></tr>"
   );
 }
 
@@ -549,12 +547,13 @@ function tabela(
       ? ""
       : botaoOrdemMunicipios("total", ordem, "Veículos")) +
     botaoOrdemMunicipios("populacao", ordem, "População") +
-    '<th scope="col"><span class="sr-only">Gráfico</span></th></tr>';
+    "</tr>";
   if (linhas.length === 0) {
     if (filtrado)
       return (
         '<p class="rm-vazio">Nenhum município corresponde a este filtro. ' +
-        '<button type="button" class="filtro-limpar" data-rm-limpar>Limpar filtro</button></p>'
+        botaoLimparFiltroRanking("data-rm-limpar", "Limpar filtro") +
+        "</p>"
       );
     return "<p>Nenhum município com valor para este indicador e estes filtros.</p>";
   }
@@ -586,17 +585,28 @@ function cabecalhoResultado(
   e: EstadoRankingMunicipios,
   tipos: readonly Tipo[],
 ): string {
-  const contagem = filtrado
+  const contagemBase = filtrado
     ? textoContagemRankingMunicipios(
         linhas.length,
         linhas.length,
         totalRanking,
         true,
-      ) + " (posição mantida no ranking completo)"
+      )
     : textoContagemRankingMunicipios(n, linhas.length, totalRanking, false);
+  const contagem =
+    filtrado && linhas.length > 0
+      ? contagemBase + " (posição mantida no ranking completo)"
+      : contagemBase;
+  const limpar =
+    filtrado &&
+    linhas.length > 0 &&
+    (consultaLocal.trim() || somenteFavoritasLocal)
+      ? " " + botaoLimparFiltroRanking("data-rm-limpar")
+      : "";
   return (
-    '<p class="rm-mostrando">' +
-    contagem +
+    '<p class="rm-mostrando" aria-live="polite">' +
+    esc(contagem) +
+    limpar +
     "</p>" +
     faixaResumoRecorte(linhas, dados, e, tipos)
   );

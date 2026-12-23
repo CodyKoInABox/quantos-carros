@@ -80,7 +80,10 @@ describe("layout CSS (impressão sem estouro horizontal)", () => {
       /\.lug-mm-colunas:has\(> div \+ div\) \{\s*grid-template-columns: minmax\(0, 1fr\);/,
     );
     expect(impressao).toMatch(
-      /@media \(max-width: 1000px\) \{\s*\.tabela th,\s*\.tabela td \{\s*white-space: normal;\s*\}\s*\.tabela \.barra-celula \{\s*min-width: 0;/,
+      /@media \(max-width: 1000px\) \{\s*\.tabela th,\s*\.tabela td \{\s*white-space: normal;\s*\}\s*\.tabela \.barra-celula,\s*\.tabela \.rm-valor-celula,\s*\.tabela \.rm-barra-inline \{\s*min-width: 0;/,
+    );
+    expect(impressao).toMatch(
+      /\.rm-barra-inline \{\s*display: none !important;/,
     );
   });
 });

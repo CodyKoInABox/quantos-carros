@@ -25,6 +25,13 @@
   --cor-barra: #4292c6;
   --cor-azul-vivo: #1f6feb;
   --cor-sobre-acento: #ffffff;
+  /* Pódio do ranking (#1–#3): texto/fundo AA em claro e escuro. */
+  --rm-podio-1-bg: #fef3c7;
+  --rm-podio-1-fg: #78350f;
+  --rm-podio-2-bg: #e5e7eb;
+  --rm-podio-2-fg: #1f2937;
+  --rm-podio-3-bg: #ffedd5;
+  --rm-podio-3-fg: #9a3412;
   --cor-painel: rgba(255, 255, 255, 0.94);
   --cor-sombra: rgba(15, 23, 42, 0.08);
   --cor-sombra-forte: rgba(15, 23, 42, 0.14);
@@ -121,6 +128,12 @@
   --cor-barra: #60a5fa;
   --cor-azul-vivo: #60a5fa;
   --cor-sobre-acento: #ffffff;
+  --rm-podio-1-bg: #92400e;
+  --rm-podio-1-fg: #fef3c7;
+  --rm-podio-2-bg: #475569;
+  --rm-podio-2-fg: #f8fafc;
+  --rm-podio-3-bg: #9a3412;
+  --rm-podio-3-fg: #ffedd5;
   --cor-painel: rgba(30, 41, 59, 0.94);
   --cor-sombra: rgba(0, 0, 0, 0.35);
   --cor-sombra-forte: rgba(0, 0, 0, 0.5);
@@ -2696,6 +2709,28 @@ html[data-tema="escuro"] .busca-estrela {
     flex: 1 0 100%;
     width: auto;
     margin-top: 0.2rem;
+  }
+
+  /* Valor + mini-barra: nowrap do cartão não pode engolir a barra. */
+  .tabela-cartoes td.rm-valor-celula {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.28rem;
+    white-space: normal;
+    max-width: min(46%, 9rem);
+  }
+
+  .tabela-cartoes .rm-barra-inline {
+    width: 100%;
+    max-width: 6rem;
+    height: 0.4rem;
+    margin: 0;
+    flex: none;
+  }
+
+  .tabela-cartoes .rm-barra-inline .barra {
+    min-width: 2px;
   }
 
   .tabela-cartoes tfoot tr {
@@ -5547,9 +5582,73 @@ button.cmp-exemplo {
 
 .rm-pos {
   display: inline-block;
-  min-width: 1.8rem;
+  min-width: 2.1rem;
   color: var(--cor-texto-suave);
-  font-weight: 400;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.rm-pos-podio-1,
+.rm-pos-podio-2,
+.rm-pos-podio-3 {
+  min-width: 0;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--raio-sm);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+  vertical-align: middle;
+}
+
+.rm-pos-podio-1 {
+  background: var(--rm-podio-1-bg);
+  color: var(--rm-podio-1-fg);
+}
+
+.rm-pos-podio-2 {
+  background: var(--rm-podio-2-bg);
+  color: var(--rm-podio-2-fg);
+}
+
+.rm-pos-podio-3 {
+  background: var(--rm-podio-3-bg);
+  color: var(--rm-podio-3-fg);
+}
+
+/* Valor principal + mini-barra proporcional (líder = 100%). */
+.rm-valor-celula {
+  min-width: 5.5rem;
+  vertical-align: middle;
+}
+
+.rm-valor-num {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.rm-barra-inline {
+  display: block;
+  width: min(100%, 7.5rem);
+  margin-top: 0.28rem;
+  margin-left: auto;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: var(--cor-superficie-2);
+  overflow: hidden;
+}
+
+.rm-barra-inline .barra {
+  height: 100%;
+  min-width: 0;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-barra-inline .barra {
+    transition: none;
+  }
 }
 
 /* Estrela compacta na coluna Município: ícone só, sem inflar a linha.
@@ -5596,6 +5695,11 @@ button.cmp-exemplo {
   margin: 0.6rem 0 0;
   color: var(--cor-texto-suave);
   font-size: 0.9rem;
+}
+
+.rm-mostrando .filtro-limpar {
+  margin-left: 0.35rem;
+  vertical-align: baseline;
 }
 
 /* Totais do recorte filtrado (acima da tabela). */
@@ -5685,6 +5789,7 @@ button.rm-csv {
     font-size: 0.85rem;
   }
 
+  .rm-tabela td.rm-valor-celula,
   .rm-tabela td.num:nth-of-type(2) {
     order: 2;
     flex: 0 0 auto;
@@ -5702,12 +5807,21 @@ button.rm-csv {
     order: 4;
   }
 
+  .rm-tabela td.rm-valor-celula + td.num[data-rotulo],
   .rm-tabela td.num:nth-of-type(2)[data-rotulo] + td.num[data-rotulo] {
     margin-left: 2.1rem;
   }
 
-  .rm-tabela .barra-celula {
-    order: 5;
+  .ranking-mun-controles #rm-busca,
+  .ranking-mun-controles #re-busca {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .rm-mostrando .filtro-limpar {
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: 0.75rem;
   }
 }
 
@@ -10034,6 +10148,27 @@ input:disabled {
     margin-top: 0.2rem;
   }
 
+  .tabela-cartoes td.rm-valor-celula {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.28rem;
+    white-space: normal;
+    max-width: min(46%, 9rem);
+  }
+
+  .tabela-cartoes .rm-barra-inline {
+    width: 100%;
+    max-width: 6rem;
+    height: 0.4rem;
+    margin: 0;
+    flex: none;
+  }
+
+  .tabela-cartoes .rm-barra-inline .barra {
+    min-width: 2px;
+  }
+
   .tabela-cartoes tfoot tr {
     border-top: 2px solid var(--cor-borda);
     border-bottom: 0;
@@ -10539,9 +10674,24 @@ input:disabled {
       white-space: normal;
     }
 
-    .tabela .barra-celula {
+    .tabela .barra-celula,
+    .tabela .rm-valor-celula,
+    .tabela .rm-barra-inline {
       min-width: 0;
     }
+  }
+
+  .rm-barra-inline {
+    display: none !important;
+  }
+
+  .rm-pos-podio-1,
+  .rm-pos-podio-2,
+  .rm-pos-podio-3 {
+    background: none !important;
+    color: inherit !important;
+    padding: 0;
+    font-weight: 700;
   }
 
   /*

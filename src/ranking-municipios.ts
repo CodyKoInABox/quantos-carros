@@ -2,6 +2,7 @@
 
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
+import { htmlPosicaoOficialRanking } from "./comparar-ranking-ux";
 import type { Dados, Municipios } from "./dados";
 import { BOM_UTF8, escaparCelulaCsv as campoCsv } from "./csv";
 import { botaoFavorito } from "./favoritos";
@@ -674,9 +675,8 @@ export function htmlNomeMunicipioRanking(
   armazem?: Parameters<typeof botaoFavorito>[1],
 ): string {
   return (
-    '<span class="rm-pos">' +
-    posicao +
-    '.</span> <a href="' +
+    htmlPosicaoOficialRanking(posicao) +
+    ' <a href="' +
     esc(hashMunicipio(l.codigo, l.nome)) +
     '">' +
     esc(l.nome) +

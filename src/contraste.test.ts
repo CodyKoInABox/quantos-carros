@@ -41,6 +41,13 @@ describe("contraste WCAG", () => {
     expect(css).toMatch(
       /data-tema="escuro"[\s\S]*?--cor-texto-suave:\s*#a3b1c2;/,
     );
+    // Pódio do ranking territorial (claro).
+    expect(css).toMatch(/--rm-podio-1-bg:\s*#fef3c7;/);
+    expect(css).toMatch(/--rm-podio-1-fg:\s*#78350f;/);
+    expect(css).toMatch(/--rm-podio-2-bg:\s*#e5e7eb;/);
+    expect(css).toMatch(/--rm-podio-2-fg:\s*#1f2937;/);
+    expect(css).toMatch(/--rm-podio-3-bg:\s*#ffedd5;/);
+    expect(css).toMatch(/--rm-podio-3-fg:\s*#9a3412;/);
     // Limiar documentado no módulo.
     expect(CONTRASTE_AA_NORMAL).toBe(4.5);
   });
