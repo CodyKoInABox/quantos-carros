@@ -1,0 +1,581 @@
+/**
+ * Polimento tipográfico e de divulgação progressiva de `#/sobre`.
+ * Importado só por pagina-sobre.ts — não editar style.css / main.ts.
+ * Complementa sobre-ui.css e sobre-busca-moderno.css.
+ */
+
+.sobre-ui.sobre-pagina {
+  --spg-anel: var(--cor-anel-foco, var(--cor-foco, #2563eb));
+  --spg-transicao:
+    border-color 0.16s ease, background-color 0.16s ease, color 0.14s ease,
+    box-shadow 0.16s ease, transform 0.16s ease;
+  max-width: min(46rem, 100%);
+  min-width: 0;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+/* —— Cabeçalho conciso —— */
+
+.sobre-pagina .sobre-ui-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.35rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--cor-texto-suave);
+}
+
+.sobre-pagina .sobre-ui-hero {
+  margin: 0 0 1.5rem;
+  padding: 0 0 1.1rem;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cor-linha, var(--cor-borda)) 92%, transparent);
+}
+
+.sobre-pagina .sobre-ui-titulo {
+  margin: 0 0 0.35rem;
+  font-size: clamp(1.38rem, 2.2vw + 0.7rem, 1.78rem);
+  font-weight: 750;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
+  color: var(--cor-texto);
+  text-wrap: balance;
+}
+
+.sobre-pagina .sobre-ui-lead {
+  margin: 0;
+  max-width: 36rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.97rem;
+  font-weight: 450;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.sobre-pagina .sobre-ui-metricas {
+  gap: 0.5rem;
+  margin: 0.95rem 0 0.75rem;
+}
+
+.sobre-pagina .sobre-ui-metrica {
+  border-color: var(--ds-card-borda, var(--cor-borda));
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  background: var(--ds-card-bg, var(--cor-superficie));
+  box-shadow: var(--ds-card-sombra, 0 1px 2px var(--cor-sombra));
+}
+
+.sobre-pagina .sobre-ui-metrica-valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--cor-texto);
+}
+
+.sobre-pagina .sobre-ui-metrica-rotulo {
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+/* —— Nav de seções: foco visível AA —— */
+
+.sobre-pagina .mun-nav-secoes {
+  margin-top: 0.55rem;
+}
+
+.sobre-pagina .mun-nav-pill {
+  min-height: 40px;
+  border-color: var(--ds-card-borda, var(--cor-borda));
+  background: var(--cor-fundo);
+  color: var(--cor-texto-suave);
+  font-weight: 550;
+  transition: var(--spg-transicao);
+}
+
+.sobre-pagina .mun-nav-pill:hover {
+  color: var(--cor-texto);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 65%,
+    var(--cor-acento) 35%
+  );
+  background: color-mix(in oklab, var(--cor-superficie) 78%, transparent);
+}
+
+.sobre-pagina .mun-nav-pill:focus-visible {
+  outline: 2px solid var(--spg-anel);
+  outline-offset: 2px;
+}
+
+/* —— Seções: um propósito, respiro —— */
+
+.sobre-pagina .sobre-ui-secao {
+  margin: 0 0 1.55rem;
+  scroll-margin-top: 4.75rem;
+}
+
+.sobre-pagina .sobre-ui-secao > h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--cor-texto);
+  text-wrap: balance;
+}
+
+.sobre-pagina .sobre-ui-secao-lead {
+  margin: 0 0 0.8rem;
+  max-width: 36rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.93rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* —— Atalhos / cartões: interação clara —— */
+
+.sobre-pagina .sobre-atalhos {
+  gap: 0.65rem;
+  margin: 0 0 0.85rem;
+}
+
+.sobre-pagina .sobre-atalho-link,
+.sobre-pagina .sobre-atalho-teclado {
+  min-height: 44px;
+  border-color: var(--ds-card-borda, var(--cor-borda));
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  background: var(--ds-card-bg, var(--cor-fundo));
+  box-shadow: var(--ds-card-sombra, 0 1px 2px var(--cor-sombra));
+  transition: var(--spg-transicao);
+}
+
+.sobre-pagina .sobre-atalho-link:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 55%,
+    var(--cor-acento) 45%
+  );
+  box-shadow: var(
+    --ds-card-sombra-hover,
+    0 2px 8px var(--cor-sombra-forte, var(--cor-sombra))
+  );
+}
+
+.sobre-pagina .sobre-atalho-link:focus-visible {
+  outline: 2px solid var(--spg-anel);
+  outline-offset: 2px;
+}
+
+.sobre-pagina .sobre-atalho-titulo {
+  color: var(--cor-texto);
+  font-weight: 650;
+  letter-spacing: -0.012em;
+}
+
+.sobre-pagina .sobre-atalho-link:hover .sobre-atalho-titulo {
+  color: var(--cor-link-hover);
+}
+
+.sobre-pagina .sobre-atalho-desc {
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.sobre-pagina .sobre-atalho-teclado {
+  border-style: dashed;
+  background: color-mix(in oklab, var(--cor-superficie) 52%, var(--cor-fundo));
+  box-shadow: none;
+}
+
+.sobre-pagina .sobre-atalho-teclado kbd,
+.sobre-pagina .sobre-ui-secao-lead kbd {
+  display: inline-block;
+  min-width: 1.1em;
+  padding: 0.08rem 0.32rem;
+  border: 1px solid var(--ds-card-borda, var(--cor-borda));
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.78em;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* —— Fontes oficiais: cartões escaneáveis —— */
+
+.sobre-pagina .sobre-fontes-grade {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+  margin: 0 0 0.85rem;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.sobre-pagina .sobre-fonte-card {
+  min-width: 0;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--ds-card-borda, var(--cor-borda));
+  border-radius: var(--raio-lg, 14px);
+  background: var(--ds-card-bg, var(--cor-fundo));
+  box-shadow: var(--ds-card-sombra, 0 1px 2px var(--cor-sombra));
+  transition: var(--spg-transicao);
+}
+
+.sobre-pagina .sobre-fonte-card:hover {
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte, var(--cor-borda)) 70%,
+    transparent
+  );
+  box-shadow: var(
+    --ds-card-sombra-hover,
+    0 2px 8px var(--cor-sombra-forte, var(--cor-sombra))
+  );
+}
+
+.sobre-pagina .sobre-fonte-selo {
+  display: inline-block;
+  margin: 0 0 0.35rem;
+  padding: 0.1rem 0.42rem;
+  border: 1px solid var(--ds-card-borda, var(--cor-borda));
+  border-radius: var(--raio-sm, 6px);
+  background: color-mix(in oklab, var(--cor-superficie) 72%, transparent);
+  color: var(--cor-texto-suave);
+  font-size: 0.66rem;
+  font-weight: 650;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+
+.sobre-pagina .sobre-fonte-titulo {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--cor-texto);
+  text-wrap: balance;
+}
+
+.sobre-pagina .sobre-fonte-titulo a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sobre-pagina .sobre-fonte-titulo a:hover {
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.sobre-pagina .sobre-fonte-titulo a:focus-visible,
+.sobre-pagina .sobre-fonte-desc a:focus-visible,
+.sobre-pagina .sobre-lista a:focus-visible,
+.sobre-pagina .sobre-ui-detalhe-corpo a:focus-visible,
+.sobre-pagina .sobre-ui-codigo a:focus-visible,
+.sobre-pagina .sobre-ui-topo a:focus-visible,
+.sobre-pagina .sobre-atalho-desc a:focus-visible {
+  outline: 2px solid var(--spg-anel);
+  outline-offset: 2px;
+  border-radius: 3px;
+  color: var(--cor-link-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.sobre-pagina .sobre-fonte-desc {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.sobre-pagina .sobre-fonte-meta {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--cor-apagado, var(--cor-texto-suave));
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+/* —— Details: divulgação progressiva acessível —— */
+
+.sobre-pagina .sobre-ui-detalhe {
+  margin: 0.75rem 0 0;
+  border: 1px solid var(--ds-card-borda, var(--cor-borda));
+  border-radius: var(--ds-controle-raio, var(--raio-md, 10px));
+  background: color-mix(in oklab, var(--cor-superficie) 38%, var(--cor-fundo));
+  overflow: clip;
+}
+
+.sobre-pagina .sobre-ui-detalhe + .sobre-ui-detalhe {
+  margin-top: 0.55rem;
+}
+
+.sobre-pagina .sobre-ui-detalhe-sumario {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.55rem;
+  row-gap: 0.1rem;
+  padding: 0.78rem 0.95rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--cor-texto);
+  transition: background-color 0.14s ease;
+}
+
+.sobre-pagina .sobre-ui-detalhe-sumario::-webkit-details-marker {
+  display: none;
+}
+
+.sobre-pagina .sobre-ui-detalhe-sumario::before {
+  content: "";
+  grid-row: 1 / span 2;
+  align-self: center;
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(-45deg);
+  transition: transform 0.16s ease;
+}
+
+.sobre-pagina .sobre-ui-detalhe[open] > .sobre-ui-detalhe-sumario::before {
+  transform: rotate(45deg);
+}
+
+.sobre-pagina .sobre-ui-detalhe-sumario:hover {
+  background: color-mix(
+    in oklab,
+    var(--cor-realce, var(--cor-superficie)) 55%,
+    transparent
+  );
+}
+
+.sobre-pagina .sobre-ui-detalhe-sumario:focus-visible {
+  outline: 2px solid var(--spg-anel);
+  outline-offset: -2px;
+}
+
+.sobre-pagina .sobre-ui-detalhe-titulo {
+  grid-column: 2;
+  min-width: 0;
+  font-size: 0.96rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.sobre-pagina .sobre-ui-detalhe-hint {
+  grid-column: 2;
+  min-width: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.sobre-pagina .sobre-ui-detalhe-corpo {
+  padding: 0 0.95rem 0.95rem;
+  color: var(--cor-texto);
+  line-height: 1.55;
+}
+
+.sobre-pagina .sobre-lista {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.sobre-pagina .sobre-lista li + li {
+  margin-top: 0.5rem;
+}
+
+/* Animação suave ao abrir (navegadores com ::details-content). */
+@supports (interpolate-size: allow-keywords) {
+  .sobre-pagina .sobre-ui-detalhe {
+    interpolate-size: allow-keywords;
+  }
+
+  .sobre-pagina .sobre-ui-detalhe::details-content {
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height 0.2s ease,
+      opacity 0.16s ease,
+      content-visibility 0.2s allow-discrete;
+  }
+
+  .sobre-pagina .sobre-ui-detalhe[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+
+/* —— Código aberto —— */
+
+.sobre-pagina .sobre-ui-codigo {
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--ds-card-borda, var(--cor-borda));
+  border-radius: var(--raio-lg, 14px);
+  background: var(--ds-card-bg, var(--cor-fundo));
+  box-shadow: var(--ds-card-sombra, 0 1px 2px var(--cor-sombra));
+}
+
+.sobre-pagina .sobre-ui-codigo > h3 {
+  margin-top: 0;
+}
+
+.sobre-pagina .sobre-ui-codigo p {
+  margin: 0;
+  color: var(--cor-texto);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+@media (min-width: 640px) {
+  .sobre-pagina .sobre-fontes-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+  }
+
+  .sobre-pagina .sobre-atalhos {
+    gap: 0.75rem;
+  }
+}
+
+/* Zero overflow horizontal em viewports estreitos. */
+@media (max-width: 360px) {
+  .sobre-pagina .sobre-ui-metricas {
+    grid-template-columns: 1fr;
+  }
+
+  .sobre-pagina .sobre-ui-titulo {
+    font-size: 1.28rem;
+  }
+
+  .sobre-pagina .sobre-fonte-card,
+  .sobre-pagina .sobre-atalho-link,
+  .sobre-pagina .sobre-atalho-teclado,
+  .sobre-pagina .sobre-ui-codigo,
+  .sobre-pagina .sobre-ui-detalhe-sumario {
+    padding-inline: 0.8rem;
+  }
+
+  .sobre-pagina .sobre-ui-detalhe-corpo {
+    padding-inline: 0.8rem;
+  }
+
+  .sobre-pagina .mun-nav-pill {
+    min-height: 44px;
+  }
+}
+
+/* Tema escuro: contraste AA nas superfícies e textos suaves. */
+html[data-tema="escuro"] .sobre-pagina .sobre-ui-metrica,
+html[data-tema="escuro"] .sobre-pagina .sobre-fonte-card,
+html[data-tema="escuro"] .sobre-pagina .sobre-atalho-link,
+html[data-tema="escuro"] .sobre-pagina .sobre-ui-codigo,
+:root[data-tema="escuro"] .sobre-pagina .sobre-ui-metrica,
+:root[data-tema="escuro"] .sobre-pagina .sobre-fonte-card,
+:root[data-tema="escuro"] .sobre-pagina .sobre-atalho-link,
+:root[data-tema="escuro"] .sobre-pagina .sobre-ui-codigo {
+  background: color-mix(in oklab, var(--cor-superficie) 48%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+}
+
+html[data-tema="escuro"] .sobre-pagina .sobre-ui-detalhe,
+:root[data-tema="escuro"] .sobre-pagina .sobre-ui-detalhe {
+  background: color-mix(in oklab, var(--cor-superficie) 32%, var(--cor-fundo));
+  border-color: color-mix(in oklab, var(--cor-borda) 90%, transparent);
+}
+
+html[data-tema="escuro"] .sobre-pagina .sobre-fonte-selo,
+html[data-tema="escuro"] .sobre-pagina .mun-nav-pill,
+:root[data-tema="escuro"] .sobre-pagina .sobre-fonte-selo,
+:root[data-tema="escuro"] .sobre-pagina .mun-nav-pill {
+  background: color-mix(in oklab, var(--cor-superficie) 55%, var(--cor-fundo));
+  color: var(--cor-texto-suave);
+}
+
+html[data-tema="escuro"] .sobre-pagina .sobre-fonte-meta,
+html[data-tema="escuro"] .sobre-pagina .sobre-ui-topo .sub-data,
+:root[data-tema="escuro"] .sobre-pagina .sobre-fonte-meta,
+:root[data-tema="escuro"] .sobre-pagina .sobre-ui-topo .sub-data {
+  color: color-mix(in oklab, var(--cor-texto-suave) 88%, var(--cor-texto));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sobre-pagina .sobre-atalho-link,
+  .sobre-pagina .sobre-fonte-card,
+  .sobre-pagina .mun-nav-pill,
+  .sobre-pagina .sobre-ui-detalhe-sumario,
+  .sobre-pagina .sobre-ui-detalhe-sumario::before {
+    transition: none !important;
+  }
+
+  .sobre-pagina .sobre-ui-detalhe::details-content {
+    transition: none !important;
+  }
+}
+
+/* Impressão: conteúdo útil; esconde controles interativos. */
+@media print {
+  .sobre-pagina .mun-nav-secoes,
+  .sobre-pagina .mun-nav-pill,
+  .sobre-pagina .btn-imprimir,
+  .sobre-pagina [data-copiar-link],
+  .sobre-pagina [data-imprimir],
+  .sobre-pagina .sobre-ui-detalhe-hint {
+    display: none !important;
+  }
+
+  .sobre-pagina .sobre-fonte-card,
+  .sobre-pagina .sobre-ui-metrica,
+  .sobre-pagina .sobre-atalho-link,
+  .sobre-pagina .sobre-atalho-teclado,
+  .sobre-pagina .sobre-ui-codigo,
+  .sobre-pagina .sobre-ui-detalhe {
+    box-shadow: none !important;
+    background: transparent !important;
+    border-color: #bbb;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .sobre-pagina .sobre-ui-detalhe-sumario::before {
+    display: none;
+  }
+
+  .sobre-pagina a,
+  .sobre-pagina a:visited {
+    color: inherit !important;
+    text-decoration: none !important;
+    outline: none !important;
+  }
+
+  .sobre-pagina .sobre-ui-metricas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
