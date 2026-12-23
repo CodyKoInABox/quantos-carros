@@ -1,6 +1,7 @@
 /** Página de um município, montada em seções independentes. */
 
 import "./municipio-moderno.css";
+import "./minha-cidade-moderno.css";
 import {
   formatarData,
   formatarDecimal,
@@ -623,12 +624,17 @@ function secaoCabecalho({ dados, codigo, tipos }: Contexto): string {
   const anoPop = dados.meta.populacao.ano;
   const regiao = regiaoDoCodigo(codigo);
   const compararMinha = atalhoCompararComMinhaCidade(codigo, dados.municipios);
+  const ehMinhaCidade = lerMinhaCidadeSalva() === codigo;
   return (
     `<header class="municipio-cabecalho mun-hero">` +
     htmlBreadcrumbMunicipio(dados, codigo) +
     `<div class="mun-hero-topo">` +
     `<div class="mun-hero-identidade">` +
-    `<h2 class="municipio-titulo">${esc(m.nome)} <span class="mun-hero-uf">${esc(m.uf)}</span></h2>` +
+    `<h2 class="municipio-titulo">${esc(m.nome)} <span class="mun-hero-uf">${esc(m.uf)}</span>` +
+    (ehMinhaCidade
+      ? ` <span class="mc-ref-chip" data-mc-ref-chip>Sua cidade</span>`
+      : "") +
+    `</h2>` +
     `<p class="municipio-sub mun-hero-meta">` +
     (regiao ? `<span class="mun-hero-regiao">${esc(regiao)}</span>` : "") +
     `<span class="sub-info">Pop. IBGE ${anoPop}: ${formatarInteiro(m.populacao)}</span>` +
