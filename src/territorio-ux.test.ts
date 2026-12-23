@@ -350,7 +350,10 @@ describe("navegação rápida por seções (território)", () => {
 
     let handler: ((ev: { target: unknown }) => void) | null = null;
     const nav = {
-      addEventListener: (_ev: string, fn: (ev: { target: unknown }) => void) => {
+      addEventListener: (
+        _ev: string,
+        fn: (ev: { target: unknown }) => void,
+      ) => {
         handler = fn;
       },
       querySelectorAll: () => [btnVisao, btnTipos],

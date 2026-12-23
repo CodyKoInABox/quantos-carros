@@ -173,14 +173,18 @@ describe("htmlNavPillsTerritorio", () => {
 
 describe("CSS moderno da faixa lug-nav-pills", () => {
   it("é importado por territorio-nav-pills e não por style.css/main.ts", () => {
-    expect(moduloPills()).toContain('import "./territorio-nav-pills-moderno.css"');
+    expect(moduloPills()).toContain(
+      'import "./territorio-nav-pills-moderno.css"',
+    );
     expect(style()).not.toContain("territorio-nav-pills-moderno.css");
     expect(main()).not.toContain("territorio-nav-pills-moderno.css");
   });
 
   it("scroll/wrap mobile 360px, alvos ≥44px e oculto na impressão", () => {
     const texto = cssModerno();
-    expect(texto).toMatch(/\.lug-nav-pills-rolagem \{[\s\S]*?max-width:\s*100%/);
+    expect(texto).toMatch(
+      /\.lug-nav-pills-rolagem \{[\s\S]*?max-width:\s*100%/,
+    );
     expect(texto).toMatch(
       /\.lug-nav-pills \.lug-pilula \{[\s\S]*?min-height:\s*44px/,
     );
