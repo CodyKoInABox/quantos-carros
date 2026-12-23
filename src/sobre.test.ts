@@ -442,11 +442,9 @@ describe("página sobre", () => {
     );
   });
 
-  it("menciona skip link Pular para o conteúdo sem alterar o hash SPA", () => {
-    expect(html).toContain("Pular para o conteúdo");
-    expect(html).toContain(
-      "foca a subpágina ou a área do mapa sem alterar o hash SPA",
-    );
+  it("menciona skip link Ir para o conteúdo principal sem alterar o hash SPA", () => {
+    expect(html).toContain("Ir para o conteúdo principal");
+    expect(html).toContain("foca #conteudo-principal sem alterar o hash SPA");
   });
 
   it("menciona botão flutuante Voltar ao topo (scrollY > 400px, prefers-reduced-motion, print)", () => {

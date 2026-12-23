@@ -626,7 +626,7 @@ describe("seo-meta no chunk inicial", () => {
   it("main.ts importa seo-meta de forma estática (sem import dinâmico)", () => {
     const main = lerRaiz("src/main.ts");
     expect(main).toMatch(
-      /import\s+\{\s*aplicarCompetenciaDataset,\s*atualizarMetaPorRota\s*\}\s+from\s+"\.\/seo-meta"/,
+      /import\s+\{\s*aplicarCompetenciaDataset,\s*atualizarMetaPorRota,\s*metaPorRota,\s*\}\s+from\s+"\.\/seo-meta"/s,
     );
     expect(main).not.toContain('import("./seo-meta")');
     expect(main).toContain("atualizarMetaPorRota(rota)");
