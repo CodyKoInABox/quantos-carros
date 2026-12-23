@@ -1,0 +1,489 @@
+/**
+ * Polimento visual do tooltip de hover (`.dica`) e do card / bottom sheet
+ * do município selecionado (`#info` / `.info--sheet`) na Home (`#/`).
+ *
+ * Importado por `cartao-mapa-mobile.ts` — não editar style.css / main.ts.
+ * Tokens: design-system.css (`--ds-*`, `--cor-*`).
+ */
+
+/* -------------------------------------------------------------------------- */
+/* Tokens locais                                                               */
+/* -------------------------------------------------------------------------- */
+
+.mapa-palco {
+  --mapa-card-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --mapa-card-raio-lg: calc(var(--mapa-card-raio) + 4px);
+  --mapa-card-borda: var(--ds-card-borda, var(--cor-borda));
+  --mapa-card-bg: var(--ds-card-bg, var(--cor-painel));
+  --mapa-card-sombra: var(--ds-card-sombra, 0 1px 2px var(--cor-sombra));
+  --mapa-card-sombra-elevada: 0 4px 18px
+    color-mix(in oklab, var(--cor-sombra-forte) 42%, transparent);
+  --mapa-card-anel: var(--cor-anel-foco, var(--cor-acento, var(--cor-foco)));
+  --mapa-card-transicao: 0.15s ease;
+}
+
+:root[data-tema="escuro"] .mapa-palco {
+  --mapa-card-sombra-elevada: 0 6px 22px rgba(0, 0, 0, 0.48);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tooltip de hover (desktop) — superfície limpa                               */
+/* -------------------------------------------------------------------------- */
+
+.mapa-palco .dica {
+  max-width: min(15.5rem, calc(100% - 1.25rem));
+  padding: 0.5rem 0.7rem 0.55rem;
+  border: 1px solid var(--mapa-card-borda);
+  border-radius: var(--mapa-card-raio);
+  background: var(--mapa-card-bg);
+  color: var(--cor-texto);
+  box-shadow: var(--mapa-card-sombra-elevada);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.005em;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  z-index: 2;
+}
+
+@supports (
+  (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+) {
+  .mapa-palco .dica {
+    background: color-mix(in oklab, var(--mapa-card-bg) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px) saturate(1.05);
+    backdrop-filter: blur(10px) saturate(1.05);
+  }
+}
+
+.mapa-palco .dica > div {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+}
+
+.mapa-palco .dica > div + div {
+  margin-top: 0.18rem;
+}
+
+/* Nome + UF em destaque; métricas em tabular-nums (herdado). */
+.mapa-palco .dica strong {
+  display: block;
+  margin: 0 0 0.28rem;
+  color: var(--cor-texto);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.mapa-palco .dica-acao {
+  margin-top: 0.35rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid
+    color-mix(in oklab, var(--mapa-card-borda) 85%, transparent);
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+:root[data-tema="escuro"] .mapa-palco .dica {
+  border-color: color-mix(in oklab, var(--cor-borda) 90%, #fff 10%);
+  color: var(--cor-texto);
+}
+
+:root[data-tema="escuro"] .mapa-palco .dica strong {
+  color: var(--cor-texto);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Card / painel do município (desktop flutuante + base do sheet)              */
+/* -------------------------------------------------------------------------- */
+
+.mapa-palco .info {
+  border: 1px solid var(--mapa-card-borda);
+  border-radius: var(--mapa-card-raio-lg);
+  background: var(--mapa-card-bg);
+  color: var(--cor-texto);
+  box-shadow: var(--mapa-card-sombra-elevada);
+  padding: 0.7rem 0.8rem 0.75rem;
+  font-size: 0.9rem;
+  max-width: min(26rem, calc(100% - 1rem));
+}
+
+@supports (
+  (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+) {
+  .mapa-palco .info:not(.info--sheet) {
+    background: color-mix(in oklab, var(--mapa-card-bg) 92%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(1.05);
+    backdrop-filter: blur(12px) saturate(1.05);
+  }
+}
+
+.mapa-palco .info-nome {
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--cor-texto);
+}
+
+.mapa-palco .info-local {
+  margin-top: 0.12rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+}
+
+.mapa-palco .info-fechar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--mapa-card-raio);
+  color: var(--cor-texto-suave);
+  transition:
+    background-color var(--mapa-card-transicao),
+    color var(--mapa-card-transicao);
+}
+
+.mapa-palco .info-fechar:hover {
+  background: color-mix(in oklab, var(--cor-superficie-2) 80%, transparent);
+  color: var(--cor-texto);
+}
+
+.mapa-palco .info-fechar:focus-visible {
+  outline: 2px solid var(--mapa-card-anel);
+  outline-offset: 2px;
+}
+
+.mapa-palco .info-principal {
+  margin-top: 0.55rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid color-mix(in oklab, var(--mapa-card-borda) 80%, transparent);
+  border-radius: var(--mapa-card-raio);
+  background: color-mix(in oklab, var(--cor-superficie-2) 55%, transparent);
+}
+
+.mapa-palco .info-principal-rotulo {
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+}
+
+.mapa-palco .info-principal-valor {
+  font-size: clamp(1.25rem, 3.6vw, 1.65rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+.mapa-palco .info-complementares {
+  gap: 0.4rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.mapa-palco .info-metrica-rotulo {
+  color: var(--cor-texto-suave);
+  font-size: 0.66rem;
+  font-weight: 550;
+}
+
+.mapa-palco .info-metrica-valor {
+  font-size: 0.88rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+/* Mini composição: menos ruído visual. */
+.mapa-palco .info-composicao {
+  margin-top: 0.45rem;
+}
+
+.mapa-palco .info-composicao-barra {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mapa-palco .info-composicao-legenda {
+  font-size: 0.66rem;
+  gap: 0.15rem 0.3rem;
+}
+
+/* Ações claras: Abrir ficha + Comparar. */
+.mapa-palco .info-acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+}
+
+.mapa-palco .info-acoes .info-link {
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--mapa-card-raio);
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    background-color var(--mapa-card-transicao),
+    border-color var(--mapa-card-transicao),
+    color var(--mapa-card-transicao),
+    filter var(--mapa-card-transicao);
+}
+
+.mapa-palco .info-link-ficha {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+.mapa-palco .info-link-ficha:hover {
+  color: var(--cor-sobre-acento);
+  filter: brightness(1.06);
+  text-decoration: none;
+}
+
+.mapa-palco .info-link-comparar {
+  background: color-mix(in oklab, var(--cor-superficie) 70%, transparent);
+  border-color: color-mix(in oklab, var(--mapa-card-borda) 85%, transparent);
+  color: var(--cor-texto);
+}
+
+.mapa-palco .info-link-comparar:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 30%, var(--cor-borda));
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.mapa-palco .info-link:focus-visible {
+  outline: 2px solid var(--mapa-card-anel);
+  outline-offset: 2px;
+}
+
+.mapa-palco .info-mais {
+  margin-top: 0.2rem;
+}
+
+.mapa-palco .info-mais > summary {
+  min-height: 2.25rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.74rem;
+  font-weight: 550;
+}
+
+.mapa-palco .info-mais > summary:hover {
+  color: var(--cor-texto);
+}
+
+.mapa-palco .info-mais-corpo .info-link {
+  background: transparent;
+  border-color: color-mix(in oklab, var(--mapa-card-borda) 70%, transparent);
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+}
+
+:root[data-tema="escuro"] .mapa-palco .info {
+  border-color: color-mix(in oklab, var(--cor-borda) 90%, #fff 8%);
+}
+
+:root[data-tema="escuro"] .mapa-palco .info-principal {
+  background: color-mix(in oklab, var(--cor-superficie-2) 70%, transparent);
+}
+
+:root[data-tema="escuro"] .mapa-palco .info-link-comparar {
+  background: color-mix(in oklab, var(--cor-superficie-2) 55%, transparent);
+  color: var(--cor-texto);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Bottom sheet (mobile / toque) — alça discreta, safe-area, sem cobrir nav    */
+/* -------------------------------------------------------------------------- */
+
+.mapa-palco .info.info--sheet {
+  --info-sheet-raio: 1.05rem;
+  left: 0;
+  right: 0;
+  bottom: calc(
+    var(--altura-nav-mobile, 0px) + env(safe-area-inset-bottom, 0px)
+  );
+  max-width: min(26rem, 100%);
+  margin-inline: auto;
+  padding: 0 0.85rem 0.7rem;
+  border: 1px solid var(--mapa-card-borda);
+  border-bottom: 0;
+  border-radius: var(--info-sheet-raio) var(--info-sheet-raio) 0 0;
+  background: color-mix(in oklab, var(--mapa-card-bg) 94%, transparent);
+  box-shadow: 0 -8px 28px
+    color-mix(in oklab, var(--cor-sombra-forte) 48%, transparent);
+  /* Folga dos controles + / − / Brasil (canto superior direito). */
+  z-index: 3;
+}
+
+@supports (
+  (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+) {
+  .mapa-palco .info.info--sheet {
+    background: color-mix(in oklab, var(--mapa-card-bg) 86%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.08);
+    backdrop-filter: blur(14px) saturate(1.08);
+  }
+}
+
+:root[data-tema="escuro"] .mapa-palco .info.info--sheet {
+  background: color-mix(in oklab, var(--mapa-card-bg) 90%, #0b1220 10%);
+  box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.5);
+}
+
+.mapa-palco .info-alca {
+  min-height: 2.5rem;
+  padding: 0.3rem 0 0.1rem;
+  color: var(--cor-texto-suave);
+}
+
+.mapa-palco .info-alca-traco {
+  width: 2.1rem;
+  height: 0.22rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--cor-texto-suave) 48%, transparent);
+  opacity: 0.9;
+}
+
+.mapa-palco .info-alca:hover .info-alca-traco,
+.mapa-palco .info-alca:focus-visible .info-alca-traco {
+  background: var(--cor-texto-suave);
+  opacity: 1;
+  transform: scaleX(1.06);
+}
+
+.mapa-palco .info-alca:focus-visible {
+  outline: 2px solid var(--mapa-card-anel);
+  outline-offset: -2px;
+}
+
+.mapa-palco .info.info--sheet .info-principal {
+  margin-top: 0.35rem;
+  padding: 0.42rem 0.55rem;
+}
+
+.mapa-palco .info.info--sheet .info-acoes {
+  margin-top: 0.5rem;
+}
+
+.mapa-palco .info.info--recolhido .info-nome {
+  font-size: 0.95rem;
+}
+
+/* Desktop com mouse: cartão flutuante compacto (não edge-to-edge). */
+@media (min-width: 769px) and (hover: hover) {
+  .mapa-palco .info.info--sheet {
+    left: 0.65rem;
+    right: auto;
+    bottom: max(0.65rem, env(safe-area-inset-bottom, 0px));
+    /* Evita colidir com + / − / Brasil no canto superior direito. */
+    max-width: min(24rem, calc(100% - 5.5rem));
+    height: auto;
+    max-height: min(42vh, 20rem);
+    padding: 0.3rem 0.75rem 0.7rem;
+    border-bottom: 1px solid var(--mapa-card-borda);
+    border-radius: var(--mapa-card-raio-lg);
+    box-shadow: var(--mapa-card-sombra-elevada);
+  }
+
+  .mapa-palco .info-alca {
+    min-height: 2rem;
+    padding-top: 0.15rem;
+  }
+
+  .mapa-palco .info-alca-traco {
+    width: 1.75rem;
+    height: 0.18rem;
+    opacity: 0.55;
+  }
+}
+
+/*
+ * Mobile estreito (360×800): sheet full-bleed acima da nav, sem cobrir
+ * a barra inferior nem os controles de zoom.
+ */
+@media (max-width: 768px), (hover: none) {
+  .mapa-palco .info.info--sheet {
+    left: 0;
+    right: 0;
+    max-width: 100%;
+    bottom: calc(
+      var(--altura-nav-mobile, 0px) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  .mapa-palco .info-acoes {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem;
+  }
+
+  .mapa-palco .info-acoes .info-link {
+    min-height: 2.75rem;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .mapa-palco .info.info--sheet {
+    padding-inline: 0.7rem;
+    padding-bottom: 0.55rem;
+  }
+
+  .mapa-palco .info-nome {
+    font-size: 0.98rem;
+  }
+
+  .mapa-palco .info-principal-valor {
+    font-size: 1.2rem;
+  }
+
+  .mapa-palco .info-acoes .info-link {
+    padding-inline: 0.4rem;
+    font-size: 0.74rem;
+  }
+
+  .mapa-palco .dica {
+    max-width: min(13.5rem, calc(100% - 1rem));
+    font-size: 0.78rem;
+    padding: 0.42rem 0.55rem;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion + impressão                                                  */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mapa-palco .dica,
+  .mapa-palco .info,
+  .mapa-palco .info.info--sheet,
+  .mapa-palco .info-alca-traco,
+  .mapa-palco .info-fechar,
+  .mapa-palco .info-acoes .info-link,
+  .mapa-palco--cartao-aberto .legenda {
+    transition: none !important;
+    filter: none !important;
+  }
+}
+
+@media print {
+  .mapa-palco .dica,
+  .mapa-palco .info,
+  .mapa-palco .info.info--sheet,
+  .mapa-palco .info-alca,
+  .mapa-palco .info-sheet-status {
+    display: none !important;
+  }
+}
