@@ -1,10 +1,12 @@
 /**
  * Mini-mapa interativo das 27 UFs do Brasil (cartograma em grade).
  * Sem dependências externas — HTML + CSS; clique filtra cidades por UF.
- * Estilos isolados em `./cartograma-ui.css` (não misturar com style.css).
+ * Estilos isolados em `./cartograma-ui.css` + polimento em
+ * `./cartograma-moderno.css` (não misturar com style.css).
  */
 
 import "./cartograma-ui.css";
+import "./cartograma-moderno.css";
 import { formatarCompacto, formatarInteiro } from "./format";
 import { esc } from "./html";
 import { hashCompararMM } from "./comparar-mm-rotas";
@@ -336,12 +338,14 @@ export function htmlCartogramaUf(opts: OpcoesHtmlCartogramaUf): string {
     `<div class="cartouf-grade" role="group" aria-labelledby="${esc(id)}-titulo">` +
     cells +
     `</div>` +
+    `<div class="cartouf-meta">` +
     `<div class="cartouf-legenda" aria-label="${esc(legendaAria)}">` +
     `<span class="cartouf-legenda-rotulo">${esc(minTxt)}</span>` +
     `<span class="cartouf-legenda-barra" aria-hidden="true"></span>` +
     `<span class="cartouf-legenda-rotulo">${esc(maxTxt)}</span>` +
     `</div>` +
     `<p class="cartouf-status nota" data-cartouf-status aria-live="polite">${esc(status)}</p>` +
+    `</div>` +
     `</section>`
   );
 }

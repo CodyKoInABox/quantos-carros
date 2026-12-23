@@ -1,0 +1,453 @@
+/**
+ * Polimento visual moderno do cartograma de 27 UFs (.cartouf*).
+ * Camada sobre cartograma-ui.css; tokens alinhados ao design-system.
+ * Importado por mapa-uf-cartograma.ts — não editar style.css / main.ts.
+ */
+
+/* —— Tokens: raio, gap e anel do design system —— */
+.cartouf {
+  --cartouf-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --cartouf-gap: 0.38rem;
+  --cartouf-anel: var(--cor-anel-foco, var(--cor-foco, #d9480f));
+  --cartouf-anel-halo: var(--cor-anel-foco-halo, #ffffff);
+  --cartouf-borda: color-mix(
+    in oklab,
+    var(--ds-card-borda, var(--cor-borda, #d0d7de)) 85%,
+    transparent
+  );
+  --cartouf-borda-forte: color-mix(
+    in oklab,
+    var(--cor-borda-forte, #afb8c1) 70%,
+    transparent
+  );
+  --cartouf-transicao: 0.15s ease;
+
+  margin: 0.55rem 0 0.65rem;
+}
+
+/* —— Cabeçalho enxuto: título + ações numa faixa —— */
+.cartouf-cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem 0.65rem;
+  margin: 0 0 0.42rem;
+  min-width: 0;
+}
+
+.cartouf-titulo {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  color: var(--cor-texto-suave, #475569);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cartouf-acoes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem 0.45rem;
+  flex: 0 1 auto;
+}
+
+.cartouf-todas {
+  min-height: var(--ds-controle-altura, 2.25rem);
+  height: auto;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--ds-card-borda, var(--cor-borda, #d0d7de));
+  border-radius: var(--cartouf-raio);
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #ffffff) 80%,
+    var(--cor-fundo, #f8fafc)
+  );
+  color: var(--cor-texto, #0f172a);
+  box-shadow: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition:
+    background-color var(--cartouf-transicao),
+    border-color var(--cartouf-transicao),
+    color var(--cartouf-transicao);
+}
+
+.cartouf-todas:hover {
+  background: var(--cor-superficie-2, #f1f5f9);
+  border-color: var(--cartouf-borda-forte);
+}
+
+.cartouf-todas:focus-visible {
+  outline: 2px solid var(--cartouf-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--cartouf-anel-halo);
+}
+
+.cartouf-ver-estado {
+  min-height: var(--ds-controle-altura, 2.25rem);
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--cartouf-raio);
+  border: 1px solid transparent;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--cor-link, #0969da);
+  text-decoration: none;
+  transition:
+    background-color var(--cartouf-transicao),
+    border-color var(--cartouf-transicao),
+    color var(--cartouf-transicao);
+}
+
+.cartouf-ver-estado:hover {
+  color: var(--cor-link-hover, #1d68b2);
+  background: color-mix(in oklab, var(--cor-superficie-2) 65%, transparent);
+  text-decoration: none;
+  border-color: var(--cartouf-borda);
+}
+
+.cartouf-ver-estado:focus-visible {
+  outline: 2px solid var(--cartouf-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--cartouf-anel-halo);
+}
+
+/* —— Grade: células proporcionais —— */
+.cartouf-grade {
+  gap: var(--cartouf-gap);
+  max-width: 26.5rem;
+  width: 100%;
+}
+
+.cartouf-uf {
+  aspect-ratio: 1 / 1.08;
+  min-height: 2.75rem;
+  height: auto;
+  padding: 0.28rem 0.12rem;
+  border: 1px solid var(--cartouf-borda);
+  border-radius: var(--cartouf-raio);
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  transition:
+    box-shadow var(--cartouf-transicao),
+    border-color var(--cartouf-transicao),
+    filter var(--cartouf-transicao),
+    background-color var(--cartouf-transicao);
+}
+
+/* Hover suave (sem anel) — anel só em :focus-visible / selecionado */
+.cartouf-uf:hover:not(:disabled):not(:focus-visible):not(.cartouf-uf--sel) {
+  z-index: 1;
+  filter: brightness(1.05);
+  border-color: var(--cartouf-borda-forte);
+  box-shadow: var(--ds-card-sombra, 0 1px 2px rgba(15, 23, 42, 0.04));
+  outline: none;
+}
+
+.cartouf-uf:focus-visible {
+  z-index: 2;
+  filter: brightness(1.04);
+  border-color: var(--cartouf-borda-forte);
+  outline: 2px solid var(--cartouf-anel);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--cartouf-anel-halo);
+}
+
+.cartouf-uf--sel {
+  border-color: var(--cartouf-borda-forte);
+  outline: 2px solid var(--cartouf-anel);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 2px var(--cartouf-anel-halo);
+}
+
+.cartouf-uf--sel:focus-visible {
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--cartouf-anel-halo);
+}
+
+.cartouf-uf--vazio,
+.cartouf-uf:disabled {
+  opacity: 0.72;
+}
+
+.cartouf-sigla {
+  font-weight: 750;
+  font-size: 0.8rem;
+  letter-spacing: 0.045em;
+  line-height: 1.1;
+}
+
+.cartouf-valor {
+  font-size: 0.66rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
+  letter-spacing: 0;
+  line-height: 1.15;
+  opacity: 0.96;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* —— Meta: legenda + status na mesma faixa (divulgação progressiva) —— */
+.cartouf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.85rem;
+  margin: 0.45rem 0 0;
+  min-width: 0;
+}
+
+.cartouf-legenda {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  margin: 0;
+  flex: 1 1 11rem;
+  min-width: 0;
+  font-size: 0.72rem;
+  color: var(--cor-texto-suave, #475569);
+}
+
+.cartouf-legenda-rotulo {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.cartouf-legenda-barra {
+  flex: 1 1 5.5rem;
+  min-width: 4.25rem;
+  max-width: 12rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--cartouf-borda);
+  box-shadow: none;
+}
+
+.cartouf-status {
+  margin: 0;
+  flex: 1 1 10rem;
+  min-width: 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--cor-texto-suave, #475569);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Escuro: contraste AA nos degraus + bordas legíveis */
+:root[data-tema="escuro"] .cartouf,
+html[data-tema="escuro"] .cartouf {
+  --cartouf-n0-bg: #334155;
+  --cartouf-n0-fg: #f1f5f9;
+  --cartouf-n1-bg: #1e3a5f;
+  --cartouf-n1-fg: #e0f2fe;
+  --cartouf-n2-bg: #1e40af;
+  --cartouf-n2-fg: #f8fafc;
+  --cartouf-n3-bg: #2563eb;
+  --cartouf-n3-fg: #ffffff;
+  --cartouf-n4-bg: #38bdf8;
+  --cartouf-n4-fg: #0f172a;
+  --cartouf-n5-bg: #7dd3fc;
+  --cartouf-n5-fg: #0f172a;
+  --cartouf-n6-bg: #bae6fd;
+  --cartouf-n6-fg: #0f172a;
+  --cartouf-borda: color-mix(
+    in oklab,
+    rgba(255, 255, 255, 0.14) 90%,
+    transparent
+  );
+  --cartouf-borda-forte: color-mix(
+    in oklab,
+    rgba(255, 255, 255, 0.22) 90%,
+    transparent
+  );
+}
+
+:root[data-tema="escuro"] .cartouf-todas,
+html[data-tema="escuro"] .cartouf-todas {
+  background: color-mix(
+    in oklab,
+    var(--cor-superficie, #111827) 75%,
+    var(--cor-fundo, #0b1120)
+  );
+  color: var(--cor-texto, #f1f5f9);
+}
+
+:root[data-tema="escuro"] .cartouf-todas:hover,
+html[data-tema="escuro"] .cartouf-todas:hover {
+  background: var(--cor-superficie-2, #1e293b);
+}
+
+:root[data-tema="escuro"]
+  .cartouf-uf:hover:not(:disabled):not(:focus-visible):not(.cartouf-uf--sel),
+html[data-tema="escuro"]
+  .cartouf-uf:hover:not(:disabled):not(:focus-visible):not(.cartouf-uf--sel) {
+  filter: brightness(1.08);
+}
+
+/* Mobile estreito (~360×800): grade legível sem scroll horizontal */
+@media (max-width: 360px) {
+  .cartouf {
+    --cartouf-gap: 0.22rem;
+    --cartouf-raio: 8px;
+    margin: 0.4rem 0 0.5rem;
+  }
+
+  .cartouf-cabeca {
+    gap: 0.22rem 0.4rem;
+    margin-bottom: 0.32rem;
+  }
+
+  .cartouf-titulo {
+    font-size: 0.76rem;
+    flex: 1 1 100%;
+  }
+
+  .cartouf-acoes {
+    width: 100%;
+  }
+
+  .cartouf-todas,
+  .cartouf-ver-estado {
+    min-height: 40px;
+    font-size: 0.74rem;
+  }
+
+  .cartouf-grade {
+    max-width: none;
+    width: 100%;
+  }
+
+  .cartouf-uf {
+    aspect-ratio: 1 / 1.12;
+    min-height: 2.55rem;
+    padding: 0.18rem 0.06rem;
+  }
+
+  .cartouf-sigla {
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+  }
+
+  .cartouf-valor {
+    font-size: 0.58rem;
+  }
+
+  .cartouf-meta {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.28rem;
+    margin-top: 0.35rem;
+  }
+
+  .cartouf-legenda {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .cartouf-legenda-barra {
+    max-width: none;
+    flex-basis: auto;
+  }
+
+  .cartouf-status {
+    flex: 1 1 auto;
+    font-size: 0.7rem;
+  }
+}
+
+@media (min-width: 361px) and (max-width: 430px) {
+  .cartouf {
+    --cartouf-gap: 0.26rem;
+  }
+
+  .cartouf-grade {
+    max-width: none;
+  }
+
+  .cartouf-meta {
+    gap: 0.3rem 0.55rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .cartouf-grade {
+    max-width: 32rem;
+  }
+
+  .cartouf {
+    --cartouf-gap: 0.42rem;
+  }
+
+  .cartouf-uf {
+    min-height: 3.1rem;
+  }
+
+  .cartouf-sigla {
+    font-size: 0.86rem;
+  }
+
+  .cartouf-valor {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cartouf-uf,
+  .cartouf-todas,
+  .cartouf-ver-estado {
+    transition: none;
+  }
+}
+
+/* Impressão: cores exatas, sem controles interativos */
+@media print {
+  .cartouf,
+  .cartouf-uf {
+    break-inside: avoid;
+  }
+
+  .cartouf-meta {
+    break-inside: avoid;
+  }
+
+  .cartouf-todas,
+  .cartouf-ver-estado,
+  .cartouf-duelo {
+    display: none !important;
+  }
+
+  .cartouf-status {
+    display: block !important;
+    color: #334155 !important;
+  }
+
+  .cartouf-uf,
+  .cartouf-legenda-barra,
+  .cartouf-legenda-swatch {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .cartouf-uf {
+    box-shadow: none !important;
+    filter: none !important;
+    outline: none !important;
+  }
+
+  .cartouf-uf--sel {
+    outline: 1.5px solid #1e293b !important;
+    outline-offset: 0 !important;
+  }
+}
