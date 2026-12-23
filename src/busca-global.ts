@@ -111,9 +111,7 @@ function markupAcaoMinhaLocalizacao(mostrar: boolean): string {
 /** Markup do estado sem resultados (com dica útil de normalização). */
 export function markupVazioBuscaGlobal(consulta = ""): string {
   const q = consulta.trim();
-  const titulo = q
-    ? `Nenhum resultado para “${esc(q)}”`
-    : "Nenhum resultado";
+  const titulo = q ? `Nenhum resultado para “${esc(q)}”` : "Nenhum resultado";
   return (
     `<p class="busca-global-vazio" role="status">` +
     `<span class="busca-global-vazio-titulo">${titulo}</span>` +

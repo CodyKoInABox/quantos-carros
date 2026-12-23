@@ -142,9 +142,7 @@ describe("normalização e ranqueamento", () => {
 
   it('acha Brasília e ignora acentos ("brasilia")', () => {
     const r = buscarGlobal("brasilia", ctxBase);
-    expect(r.find((i) => i.categoria === "municipio")?.titulo).toBe(
-      "Brasília",
-    );
+    expect(r.find((i) => i.categoria === "municipio")?.titulo).toBe("Brasília");
     expect(r.some((i) => i.href.includes("5300108"))).toBe(true);
   });
 
