@@ -14,7 +14,11 @@ import {
   textoResumoContextual,
   unidadeLegenda,
 } from "./onboarding-mapa";
-import { htmlOnboardingMapa, montarOnboardingMapa } from "./onboarding-mapa-ui";
+import {
+  htmlOnboardingMapa,
+  htmlPilulaOnboarding,
+  montarOnboardingMapa,
+} from "./onboarding-mapa-ui";
 import { SELECAO_PADRAO } from "./selecao";
 
 function armazem(inicial: Record<string, string> = {}) {
@@ -218,54 +222,83 @@ class ElFalso {
 }
 
 describe("UI do onboarding e do resumo", () => {
-  it("html do banner traz texto curto e atalhos limpos", () => {
+  it("html da pílula é enxuto: Brasil + fechar, sem card antigo", () => {
     const html = htmlOnboardingMapa();
-    expect(html).toContain(TEXTO_BOAS_VINDAS);
-    expect(html).toContain("Pesquisa avançada");
-    expect(html).toContain('href="#/pesquisa"');
+    expect(html).toContain("onboarding-mapa-pilula");
+    expect(html).toContain("Brasil");
     expect(html).toContain('data-onboarding-acao="fechar"');
+    expect(html).not.toContain(TEXTO_BOAS_VINDAS);
+    expect(html).not.toContain("Pesquisa avançada");
     expect(html).not.toContain("Carros exclusivos");
+    expect(html).not.toContain("onboarding-mapa-kpis");
   });
 
-  it("html com KPIs mostra frota heroica e atalho Minha cidade", () => {
+  it("html com frota mostra pílula compacta e atalho Minha cidade", () => {
     const html = htmlOnboardingMapa({
-      frotaTotal: "133,8 mi",
+      frotaTotal: "133.826.984",
       kpis: [
         { rotulo: "Automóveis", valor: "60 mi" },
         { rotulo: "Motos", valor: "30 mi" },
         { rotulo: "Carros/hab.", valor: "0,30" },
       ],
     });
-    expect(html).toContain("Frota do Brasil");
-    expect(html).toContain("133,8 mi");
-    expect(html).toContain("Automóveis");
+    expect(html).toContain("Brasil");
+    expect(html).toContain("133.826.984");
+    expect(html).toContain("veículos");
     expect(html).toContain("Minha cidade");
     expect(html).toContain('data-onboarding-acao="minha-cidade"');
+    expect(html).not.toContain("Automóveis");
+    expect(html).not.toContain("onboarding-mapa-kpi");
   });
 
-  it("montarOnboardingMapa dispensa ao fechar e aciona a busca", () => {
+  it("htmlPilulaOnboarding monta a linha compacta", () => {
+    expect(htmlPilulaOnboarding({ frotaTotal: "133.826.984" })).toContain(
+      "133.826.984",
+    );
+    expect(htmlPilulaOnboarding({ frotaTotal: "1" })).toContain("veículos");
+  });
+
+  it("montarOnboardingMapa dispensa ao fechar", () => {
     const a = armazem();
     const raiz = new ElFalso();
-    let buscas = 0;
     montarOnboardingMapa({
       raiz: raiz as unknown as HTMLElement,
-      abrirBusca: () => {
-        buscas++;
-      },
+      abrirBusca: () => {},
+      dados: { frotaTotal: "10" },
       armazem: a,
     });
     expect(raiz.hidden).toBe(false);
-    expect(raiz.innerHTML).toContain(TEXTO_BOAS_VINDAS);
+    expect(raiz.innerHTML).toContain("Brasil");
+    expect(raiz.innerHTML).toContain("10");
     expect(raiz.attrs.get("role")).toBe("region");
+    expect(raiz.attrs.get("aria-label")).toBe("Frota do Brasil");
 
-    raiz.clicar("busca");
-    expect(buscas).toBe(1);
+    raiz.clicar("fechar");
     expect(raiz.hidden).toBe(true);
     expect(raiz.innerHTML).toBe("");
     expect(a.dados[CHAVE_ONBOARDING_MAPA]).toBe(VALOR_ONBOARDING_DISPENSADO);
   });
 
-  it("atualizarResumoMapa preenche texto e link", () => {
+  it("montarOnboardingMapa aciona Minha cidade e dispensa", () => {
+    const a = armazem();
+    const raiz = new ElFalso();
+    let cidades = 0;
+    montarOnboardingMapa({
+      raiz: raiz as unknown as HTMLElement,
+      abrirBusca: () => {},
+      abrirMinhaCidade: () => {
+        cidades++;
+      },
+      dados: { frotaTotal: "133.826.984" },
+      armazem: a,
+    });
+    raiz.clicar("minha-cidade");
+    expect(cidades).toBe(1);
+    expect(raiz.hidden).toBe(true);
+    expect(a.dados[CHAVE_ONBOARDING_MAPA]).toBe(VALOR_ONBOARDING_DISPENSADO);
+  });
+
+  it("atualizarResumoMapa preenche texto e link (API preservada)", () => {
     const raiz = new ElFalso();
     atualizarResumoMapa(
       raiz as unknown as HTMLElement,

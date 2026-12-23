@@ -107,7 +107,7 @@ body:not(.em-pagina) .rodape > p {
  * Em páginas, .nav-topo vive DENTRO de .cabecalho-acoes. As regras de
  * grid-column/order em style.css não o promovem à 2ª linha do grid do
  * cabeçalho — a coluna auto engorda e a marca (1fr) colapsa para 0px.
- * A barra inferior já cobre Mapa/Pesquisa/Rankings/Exclusivos/Favoritos/Buscar.
+ * A barra inferior já cobre Mapa/Pesquisa/Rankings/Exclusivos/Favoritos.
  */
 @media (max-width: 600px) {
   body.em-pagina .nav-topo,

@@ -3,6 +3,8 @@
  * para #/pesquisa. Persistência local (localStorage) com fallback seguro.
  */
 
+import "./home-mapa-ui.css";
+
 import type { Foco } from "./foco-mapa";
 import { esc } from "./html";
 import { temParametrosMapa } from "./memoria-mapa";

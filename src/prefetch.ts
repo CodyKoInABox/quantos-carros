@@ -288,7 +288,7 @@ export interface OpcoesLigarPrefetch {
   aquecedores?: AquecedoresDados;
   /** Seletor dos links do nav (padrão: topo + barra inferior + atalhos do mapa/rodapé). */
   seletorLinks?: string;
-  /** Seletor do botão Ctrl+K (padrão: cabeçalho + item Buscar da barra). */
+  /** Seletor do botão Ctrl+K (padrão: cabeçalho `[data-busca-global]`). */
   seletorBusca?: string;
 }
 

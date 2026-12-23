@@ -61,7 +61,6 @@ describe("atualizarNavMobileInferior", () => {
       "ranking",
       "exclusivos",
       "favoritos",
-      "buscar",
     ]);
     atualizarNavMobileInferior(nav, "ranking");
     expect(
@@ -75,30 +74,30 @@ describe("atualizarNavMobileInferior", () => {
       ["ranking", "page"],
       ["exclusivos", null],
       ["favoritos", null],
-      ["buscar", null],
     ]);
   });
 
-  it("nunca marca Buscar com aria-current mesmo com ativa null", () => {
-    const nav = navFalso(["mapa", "buscar"]);
+  it("limpa aria-current ao sair das rotas da barra", () => {
+    const nav = navFalso(["mapa", "pesquisa"]);
     atualizarNavMobileInferior(nav, "mapa");
+    expect(nav.itens[0]!.getAttribute("aria-current")).toBe("page");
     atualizarNavMobileInferior(nav, null);
     expect(nav.itens[0]!.hasAttribute("aria-current")).toBe(false);
     expect(nav.itens[1]!.hasAttribute("aria-current")).toBe(false);
   });
 
   it("troca o item marcado ao mudar de rota", () => {
-    const nav = navFalso(["mapa", "pesquisa", "exclusivos", "buscar"]);
+    const nav = navFalso(["mapa", "pesquisa", "exclusivos"]);
     atualizarNavMobileInferior(nav, "mapa");
     atualizarNavMobileInferior(nav, "pesquisa");
     expect(nav.itens[0]!.getAttribute("aria-current")).toBeNull();
     expect(nav.itens[1]!.getAttribute("aria-current")).toBe("page");
-    expect(nav.itens[3]!.getAttribute("aria-current")).toBeNull();
+    expect(nav.itens[2]!.getAttribute("aria-current")).toBeNull();
   });
 });
 
-describe("markup e abertura da Busca Global", () => {
-  it("index.html tem a barra com 6 alvos e data-busca-global em Buscar", () => {
+describe("markup da barra (5 abas) e busca no cabeçalho", () => {
+  it("index.html tem a barra com 5 alvos (sem aba Buscar)", () => {
     const markup = html();
     expect(markup).toContain(
       'class="nav-mobile-inferior" aria-label="Navegação rápida"',
@@ -115,19 +114,14 @@ describe("markup e abertura da Busca Global", () => {
     expect(markup).toContain('href="#/favoritos"');
     expect(markup).toContain("data-nav-favoritos");
     expect(markup).toContain("data-favoritos-badge");
-    expect(markup).toContain('data-nav-mobile="buscar"');
-    expect(markup).toMatch(
-      /data-nav-mobile="buscar"[\s\S]*?data-busca-global|data-busca-global[\s\S]*?data-nav-mobile="buscar"/,
-    );
-    expect(markup).toContain(">Buscar</span>");
+    expect(markup).not.toContain('data-nav-mobile="buscar"');
+    expect(markup).not.toContain("nav-mobile-inferior-buscar");
   });
 
-  it("clique em Buscar usa data-busca-global (mesmo contrato do Ctrl+K)", () => {
+  it("busca global permanece no cabeçalho (mesmo contrato do Ctrl+K)", () => {
     const markup = html();
-    // O listener em ligarAtalhos trata closest("[data-busca-global]").
-    expect(markup).toMatch(
-      /<button[\s\S]*?data-nav-mobile="buscar"[\s\S]*?data-busca-global|<button[\s\S]*?data-busca-global[\s\S]*?data-nav-mobile="buscar"/,
-    );
+    expect(markup).toContain('id="busca-global-botao"');
+    expect(markup).toContain("data-busca-global");
     const atalhos = readFileSync(
       new URL("./atalhos.ts", import.meta.url),
       "utf8",
@@ -193,7 +187,7 @@ describe("nav-mobile-ui.css (estilos isolados da barra)", () => {
       /\.nav-mobile-inferior > a\[aria-current="page"\]\s*\{[\s\S]*?background:\s*color-mix\([^)]*var\(--cor-acento\)/s,
     );
     expect(texto).toMatch(
-      /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/,
+      /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/,
     );
   });
 

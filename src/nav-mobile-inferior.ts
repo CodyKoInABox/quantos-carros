@@ -1,6 +1,6 @@
 /**
  * Barra de navegação inferior no mobile (≤768px): Mapa, Pesquisa, Rankings,
- * Exclusivos, Favoritos e Buscar (abre a busca global Ctrl+K).
+ * Exclusivos e Favoritos. A busca global fica no cabeçalho (Ctrl+K).
  */
 
 import "./nav-mobile-ui.css";
@@ -44,7 +44,7 @@ interface NavMobileInferior {
 
 /**
  * Atualiza aria-current nos links com data-nav-mobile.
- * O botão "Buscar" não é rota e nunca recebe aria-current="page".
+ * Itens sem rota correspondente (ex.: legado "buscar") não recebem aria-current.
  */
 export function atualizarNavMobileInferior(
   nav: NavMobileInferior,
