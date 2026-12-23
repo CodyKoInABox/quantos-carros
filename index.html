@@ -53,8 +53,10 @@
       >Pular para o conteúdo</a
     >
     <header class="cabecalho">
-      <h1>Quantos Carros</h1>
-      <p class="subtitulo">Veículos registrados por município</p>
+      <div class="cabecalho-marca">
+        <h1>Quantos Carros</h1>
+        <p class="subtitulo">Veículos registrados por município</p>
+      </div>
       <div id="busca" class="busca"></div>
       <nav class="nav-topo" aria-label="Páginas">
         <a href="#/" data-nav="mapa">Mapa</a>
@@ -101,165 +103,214 @@
         </svg>
       </button>
     </header>
-    <div class="controles" role="group" aria-label="Opções do mapa">
-      <label class="controle">
-        <span>Tipo de veículo</span>
-        <select id="tipo"></select>
-      </label>
-      <div class="controle filtro-veiculo">
-        <span>Marca ou modelo</span>
-        <div id="filtro-veiculo"></div>
-      </div>
-      <details class="controle mais-filtros" id="mais-filtros">
-        <summary>Mais filtros</summary>
-        <div class="mais-filtros-corpo">
-          <label class="controle">
-            <span>Característica</span>
-            <select id="dimensao"></select>
-          </label>
-          <label class="controle">
-            <span>Valor</span>
-            <select id="dimensao-valor" disabled></select>
-          </label>
-        </div>
-      </details>
-      <fieldset class="controle metrica">
-        <legend class="sr-only">Métrica</legend>
-        <label
-          ><input type="radio" name="metrica" value="total" checked />
-          Total</label
-        >
-        <label
-          ><input type="radio" name="metrica" value="por1000" /> Por 1.000
-          hab.</label
-        >
-        <label
-          id="metrica-pct"
-          title="Escolha um tipo de veículo específico para ver a fatia da frota"
-          ><input type="radio" name="metrica" value="pct" disabled /> % da
-          frota</label
-        >
-      </fieldset>
-      <p id="filtro-ativo" class="filtro-ativo" role="status" hidden></p>
-      <span class="acoes-mapa">
-        <a
-          id="ver-ranking"
-          class="ver-ranking"
-          href="#/ranking/municipios"
-          title="Abrir ranking de municípios com estes filtros"
-          >Ver ranking</a
-        >
+    <div class="mapa-shell-filtros">
+      <div class="barra-mapa-mobile">
         <button
           type="button"
-          id="salvar-imagem"
-          class="salvar-imagem"
-          aria-label="Salvar imagem do mapa"
-          title="Baixar a imagem do mapa atual (PNG)"
+          id="filtros-mapa-abrir"
+          class="filtros-mapa-abrir"
+          aria-expanded="false"
+          aria-controls="filtros-mapa-painel"
+          aria-label="Filtros"
         >
-          <svg
-            viewBox="0 0 24 24"
-            width="14"
-            height="14"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+          <span class="filtros-mapa-abrir-texto">Filtros</span>
+          <span
+            id="filtros-mapa-badge"
+            class="filtros-mapa-badge"
             aria-hidden="true"
-          >
-            <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" />
-          </svg>
-          <span class="salvar-imagem-texto">Salvar imagem</span>
-        </button>
-        <button
-          type="button"
-          id="copiar-imagem"
-          class="salvar-imagem copiar-imagem-mapa"
-          aria-label="Copiar imagem do mapa"
-          title="Copiar a imagem do mapa atual (PNG) para colar no WhatsApp, Discord, X, Slack etc."
-        >
-          <span class="copiar-imagem-texto">Copiar imagem</span>
-        </button>
-        <span id="salvar-imagem-status" class="sr-only" role="status"></span>
-        <span class="copiar-link-area copiar-link-mapa">
-          <button
-            type="button"
-            class="copiar-link"
-            data-copiar-link
-            title="Copiar o link do mapa com os filtros atuais"
-          >
-            Copiar link
-          </button>
-          <span
-            class="copiar-link-status"
-            data-copiar-status
-            role="status"
-            aria-live="polite"
+            hidden
           ></span>
-        </span>
-        <span class="minha-cidade-area" id="minha-cidade-area" hidden>
-          <button
-            type="button"
-            id="minha-cidade"
-            class="minha-cidade"
-            title="Centralizar o mapa no município da sua localização (só no navegador, sem enviar coordenadas)"
-          >
-            Minha cidade
-          </button>
-          <span
-            class="minha-cidade-status"
-            id="minha-cidade-status"
-            role="status"
-            aria-live="polite"
-          ></span>
-        </span>
-        <button
-          type="button"
-          id="cidade-aleatoria-mapa"
-          class="cidade-aleatoria-mapa"
-          title="Sortear um município, focar no mapa e abrir os detalhes (atalho A)"
-        >
-          Cidade aleatória
         </button>
-      </span>
-      <label class="controle recorte">
-        <span>Recorte</span>
-        <select id="recorte" aria-label="Recorte do mapa"></select>
-      </label>
-      <details class="controle linha-tempo" id="linha-tempo" hidden>
-        <summary>Período</summary>
-        <div class="linha-tempo-corpo">
+        <p
+          id="filtros-mapa-resumo"
+          class="filtros-mapa-resumo"
+          role="status"
+          hidden
+        ></p>
+      </div>
+      <dialog
+        id="filtros-mapa-painel"
+        class="filtros-mapa-painel"
+        aria-labelledby="filtros-mapa-titulo"
+        closedby="any"
+      >
+        <div class="filtros-mapa-painel-cabecalho">
+          <h2 id="filtros-mapa-titulo">Filtros do mapa</h2>
           <button
             type="button"
-            id="lt-play"
-            class="lt-play"
-            aria-label="Animar ano a ano"
-            title="Animar ano a ano"
+            id="filtros-mapa-fechar"
+            class="filtros-mapa-fechar"
+            aria-label="Fechar filtros"
+            autofocus
           >
-            ▶
+            ×
           </button>
-          <input
-            type="range"
-            id="lt-slider"
-            min="0"
-            max="0"
-            value="0"
-            aria-label="Período do mapa"
-          />
-          <output id="lt-rotulo" for="lt-slider"></output>
-          <label class="lt-crescimento-opcao"
-            ><input type="checkbox" id="lt-crescimento" /> Crescimento 2013 →
-            2026</label
-          >
         </div>
-      </details>
+        <div class="controles" role="group" aria-label="Opções do mapa">
+          <label class="controle">
+            <span>Tipo de veículo</span>
+            <select id="tipo"></select>
+          </label>
+          <div class="controle filtro-veiculo">
+            <span>Marca ou modelo</span>
+            <div id="filtro-veiculo"></div>
+          </div>
+          <details class="controle mais-filtros" id="mais-filtros">
+            <summary>Mais filtros</summary>
+            <div class="mais-filtros-corpo">
+              <label class="controle">
+                <span>Característica</span>
+                <select id="dimensao"></select>
+              </label>
+              <label class="controle">
+                <span>Valor</span>
+                <select id="dimensao-valor" disabled></select>
+              </label>
+            </div>
+          </details>
+          <fieldset class="controle metrica">
+            <legend class="sr-only">Métrica</legend>
+            <label
+              ><input type="radio" name="metrica" value="total" checked />
+              Total</label
+            >
+            <label
+              ><input type="radio" name="metrica" value="por1000" /> Por 1.000
+              hab.</label
+            >
+            <label
+              id="metrica-pct"
+              title="Escolha um tipo de veículo específico para ver a fatia da frota"
+              ><input type="radio" name="metrica" value="pct" disabled /> % da
+              frota</label
+            >
+          </fieldset>
+          <p id="filtro-ativo" class="filtro-ativo" role="status" hidden></p>
+          <span class="acoes-mapa">
+            <a
+              id="ver-ranking"
+              class="ver-ranking"
+              href="#/ranking/municipios"
+              title="Abrir ranking de municípios com estes filtros"
+              >Ver ranking</a
+            >
+            <button
+              type="button"
+              id="salvar-imagem"
+              class="salvar-imagem"
+              aria-label="Salvar imagem do mapa"
+              title="Baixar a imagem do mapa atual (PNG)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3" />
+              </svg>
+              <span class="salvar-imagem-texto">Salvar imagem</span>
+            </button>
+            <button
+              type="button"
+              id="copiar-imagem"
+              class="salvar-imagem copiar-imagem-mapa"
+              aria-label="Copiar imagem do mapa"
+              title="Copiar a imagem do mapa atual (PNG) para colar no WhatsApp, Discord, X, Slack etc."
+            >
+              <span class="copiar-imagem-texto">Copiar imagem</span>
+            </button>
+            <span
+              id="salvar-imagem-status"
+              class="sr-only"
+              role="status"
+            ></span>
+            <span class="copiar-link-area copiar-link-mapa">
+              <button
+                type="button"
+                class="copiar-link"
+                data-copiar-link
+                title="Copiar o link do mapa com os filtros atuais"
+              >
+                Copiar link
+              </button>
+              <span
+                class="copiar-link-status"
+                data-copiar-status
+                role="status"
+                aria-live="polite"
+              ></span>
+            </span>
+            <span class="minha-cidade-area" id="minha-cidade-area" hidden>
+              <button
+                type="button"
+                id="minha-cidade"
+                class="minha-cidade"
+                title="Centralizar o mapa no município da sua localização (só no navegador, sem enviar coordenadas)"
+              >
+                Minha cidade
+              </button>
+              <span
+                class="minha-cidade-status"
+                id="minha-cidade-status"
+                role="status"
+                aria-live="polite"
+              ></span>
+            </span>
+            <button
+              type="button"
+              id="cidade-aleatoria-mapa"
+              class="cidade-aleatoria-mapa"
+              title="Sortear um município, focar no mapa e abrir os detalhes (atalho A)"
+            >
+              Cidade aleatória
+            </button>
+          </span>
+          <label class="controle recorte">
+            <span>Recorte</span>
+            <select id="recorte" aria-label="Recorte do mapa"></select>
+          </label>
+          <details class="controle linha-tempo" id="linha-tempo" hidden>
+            <summary>Período</summary>
+            <div class="linha-tempo-corpo">
+              <button
+                type="button"
+                id="lt-play"
+                class="lt-play"
+                aria-label="Animar ano a ano"
+                title="Animar ano a ano"
+              >
+                ▶
+              </button>
+              <input
+                type="range"
+                id="lt-slider"
+                min="0"
+                max="0"
+                value="0"
+                aria-label="Período do mapa"
+              />
+              <output id="lt-rotulo" for="lt-slider"></output>
+              <label class="lt-crescimento-opcao"
+                ><input type="checkbox" id="lt-crescimento" /> Crescimento 2013
+                → 2026</label
+              >
+            </div>
+          </details>
+        </div>
+        <div
+          id="presets-mapa"
+          class="presets-mapa"
+          role="toolbar"
+          aria-label="Visualizações rápidas"
+        ></div>
+      </dialog>
     </div>
-    <div
-      id="presets-mapa"
-      class="presets-mapa"
-      role="toolbar"
-      aria-label="Visualizações rápidas"
-    ></div>
     <main id="conteudo-principal" tabindex="-1">
       <div id="mapa-area">
         <!-- Banner de foco geográfico: rótulo + resumo da frota + atalhos (preenchido em main.ts). -->
