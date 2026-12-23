@@ -21,6 +21,7 @@ import {
   limparFiltrosExclusivosPreservandoAba,
   temFiltrosListagemExclusivosAtivos,
 } from "./exclusivos-filtros";
+import "./exclusivos-moderno.css";
 import {
   CATALOGO_EXCLUSIVOS,
   ESTADO_EXCLUSIVOS_PADRAO,
@@ -243,7 +244,7 @@ const IDS_CATEGORIA_EXC = new Set<string>(CATALOGO_EXCLUSIVOS.map((c) => c.id));
 
 function navegacao(): string {
   return (
-    `<nav class="lug-migalhas" aria-label="Você está em">` +
+    `<nav class="lug-migalhas exc-migalhas" aria-label="Você está em">` +
     `<a href="${esc(linkMapa())}" data-voltar>Mapa</a>` +
     `<span aria-hidden="true"> › </span>` +
     `<a href="${esc(hashRanking(null))}">Rankings</a>` +
@@ -277,24 +278,28 @@ function abasExclusivos(categoria: CategoriaExclusivos | "todas"): string {
   );
 }
 
-function faixaResumo(m: ExclusivosMontados, comModelo = false): string {
+/** KPIs do topo: valor principal limpo (só o número nas raridades). */
+export function htmlFaixaResumoExclusivos(
+  m: ExclusivosMontados,
+  comModelo = false,
+): string {
   const r = m.resumo;
   const raros = r.raridades;
   const exemplos = raros
-    .slice(0, 3)
+    .slice(0, 2)
     .map((x) => x.nome)
     .join(", ");
-  const raridadeTxt =
+  const raridadeValor =
+    raros.length === 0 ? "0" : formatarInteiro(raros.length);
+  let raridadeSub =
     raros.length === 0
-      ? "Nenhuma neste recorte"
-      : formatarInteiro(raros.length) +
-        (exemplos ? ` (${exemplos}${raros.length > 3 ? "…" : ""})` : "");
-  const raridadeSub =
-    raros.length === 1
-      ? "marca com poucas unidades"
-      : "marcas com poucas unidades";
+      ? `nenhuma marca com menos de ${LIMIAR_RARIDADE} unidades`
+      : raros.length === 1
+        ? `marca com menos de ${LIMIAR_RARIDADE} unidades`
+        : `marcas com menos de ${LIMIAR_RARIDADE} unidades`;
+  if (exemplos) raridadeSub += ` · ${exemplos}`;
   const liderHtml = r.lider
-    ? `<a href="${esc(hashMarca(r.lider.slug, { comModelo }))}">${esc(r.lider.nome)}</a>`
+    ? `<a class="exc-kpi-link" href="${esc(hashMarca(r.lider.slug, { comModelo }))}">${esc(r.lider.nome)}</a>`
     : esc("–");
   const liderSub = r.lider
     ? formatarInteiro(r.lider.total) +
@@ -309,16 +314,16 @@ function faixaResumo(m: ExclusivosMontados, comModelo = false): string {
   return (
     `<dl class="resumo resumo-4 exc-resumo" aria-label="Resumo do recorte">` +
     `<div><dt>${esc("Veículos no recorte")}</dt>` +
-    `<dd>${esc(formatarInteiro(r.totalVeiculos))}` +
+    `<dd><span class="exc-kpi-valor">${esc(formatarInteiro(r.totalVeiculos))}</span>` +
     `<span class="sub">${esc("emplacados no Brasil")}</span></dd></div>` +
     `<div><dt>${esc("Marcas reunidas")}</dt>` +
-    `<dd>${esc(formatarInteiro(r.totalMarcas))}` +
+    `<dd><span class="exc-kpi-valor">${esc(formatarInteiro(r.totalMarcas))}</span>` +
     `<span class="sub">${esc(marcasSub)}</span></dd></div>` +
     `<div><dt>${esc(`Raridades (< ${LIMIAR_RARIDADE})`)}</dt>` +
-    `<dd>${esc(raridadeTxt)}` +
+    `<dd><span class="exc-kpi-valor">${esc(raridadeValor)}</span>` +
     `<span class="sub">${esc(raridadeSub)}</span></dd></div>` +
     `<div><dt>${esc("Marca líder")}</dt>` +
-    `<dd>${liderHtml}` +
+    `<dd><span class="exc-kpi-valor">${liderHtml}</span>` +
     (liderSub ? `<span class="sub">${esc(liderSub)}</span>` : "") +
     `</dd></div></dl>`
   );
@@ -738,9 +743,6 @@ function controles(
 function chipsComparativos(m: ExclusivosMontados): string {
   if (!m.comparativos.length) return "";
   return (
-    `<section class="secao exc-secao">` +
-    `<h3>Comparativos prontos</h3>` +
-    `<p class="exc-intro">Abra o comparador de marcas com um clique.</p>` +
     `<div class="rm-presets exc-comparativos" role="list">` +
     m.comparativos
       .map(
@@ -748,7 +750,44 @@ function chipsComparativos(m: ExclusivosMontados): string {
           `<a class="preset-chip" role="listitem" href="${esc(c.href)}">${esc(c.titulo)}</a>`,
       )
       .join("") +
-    `</div></section>`
+    `</div>`
+  );
+}
+
+/**
+ * "Comparar top 3" + chips de comparativos prontos, recolhidos por padrão
+ * para a primeira tabela ficar acima da dobra.
+ */
+export function htmlComparativosRecolhidosExclusivos(
+  m: ExclusivosMontados,
+  comModelo = false,
+): string {
+  const atalho = atalhoComparar(m, comModelo);
+  const chips = chipsComparativos(m);
+  if (!atalho && !chips) return "";
+  return (
+    `<details class="exc-bloco-recolhivel exc-comparativos-wrap">` +
+    `<summary class="exc-bloco-recolhivel-resumo">Comparativos prontos</summary>` +
+    `<div class="exc-comparativos-corpo">` +
+    `<p class="exc-intro">Abra o comparador de marcas com um clique.</p>` +
+    atalho +
+    chips +
+    `</div></details>`
+  );
+}
+
+/**
+ * Barra compacta de 1 linha: composição + comparativos (ambos `<details>`).
+ */
+export function htmlBarraSecundariaExclusivos(
+  m: ExclusivosMontados,
+  comModelo = false,
+): string {
+  const composicao = secaoComposicao(m);
+  const comparativos = htmlComparativosRecolhidosExclusivos(m, comModelo);
+  if (!composicao && !comparativos) return "";
+  return (
+    `<div class="exc-barra-secundaria">` + composicao + comparativos + `</div>`
   );
 }
 
@@ -1183,10 +1222,8 @@ function blocoDinamico(
   ctxVazio: { ufCidade: string | null } = { ufCidade: null },
 ): string {
   return (
-    faixaResumo(m, estado.comModelo) +
-    secaoComposicao(m) +
-    atalhoComparar(m, estado.comModelo) +
-    chipsComparativos(m) +
+    htmlFaixaResumoExclusivos(m, estado.comModelo) +
+    htmlBarraSecundariaExclusivos(m, estado.comModelo) +
     `<div data-exc-corpo>${corpo(m, estado, totalSemBusca, ctxVazio)}</div>` +
     secaoTopModelos(
       indice,

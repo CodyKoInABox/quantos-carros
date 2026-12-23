@@ -1,0 +1,225 @@
+/**
+ * Limpeza visual de `#/exclusivos`: KPIs, comparativos recolhidos e CSS isolado.
+ */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  LIMIAR_RARIDADE,
+  montarExclusivos,
+  type ExclusivosMontados,
+  type MarcaExclusiva,
+} from "./exclusivos";
+import { decodificarIndice } from "./mm";
+import type { IndiceMM } from "./mm";
+import {
+  htmlBarraSecundariaExclusivos,
+  htmlComparativosRecolhidosExclusivos,
+  htmlFaixaResumoExclusivos,
+} from "./pagina-exclusivos";
+
+(globalThis as { window?: unknown }).window ??= {
+  location: { pathname: "/quantos-carros/", search: "", hash: "#/exclusivos" },
+};
+
+const ler = <T>(p: string): T =>
+  JSON.parse(
+    readFileSync(new URL("../public/data/" + p, import.meta.url), "utf8"),
+  ) as T;
+
+const indice: IndiceMM = decodificarIndice(
+  ler<Parameters<typeof decodificarIndice>[0]>("mm/indice.json"),
+);
+
+const pagina = readFileSync(
+  new URL("./pagina-exclusivos.ts", import.meta.url),
+  "utf8",
+);
+const css = readFileSync(
+  new URL("./exclusivos-moderno.css", import.meta.url),
+  "utf8",
+);
+
+function marcaStub(
+  parcial: Partial<MarcaExclusiva> &
+    Pick<MarcaExclusiva, "slug" | "nome" | "total">,
+): MarcaExclusiva {
+  return {
+    slug: parcial.slug,
+    nome: parcial.nome,
+    total: parcial.total,
+    categoria: parcial.categoria ?? "superesportivos",
+    origem: parcial.origem ?? "Itália · superesportivos",
+    raridade: parcial.raridade ?? parcial.total < LIMIAR_RARIDADE,
+    qtdModelos: parcial.qtdModelos ?? 1,
+    topModelos: parcial.topModelos ?? [],
+  };
+}
+
+function montadoStub(
+  parcial: Partial<ExclusivosMontados> & {
+    resumo: ExclusivosMontados["resumo"];
+  },
+): ExclusivosMontados {
+  return {
+    categoria: parcial.categoria ?? "todas",
+    grupos: parcial.grupos ?? [],
+    marcas: parcial.marcas ?? [],
+    resumo: parcial.resumo,
+    comparativos: parcial.comparativos ?? [],
+  };
+}
+
+describe("CSS dedicado de #/exclusivos (moderno)", () => {
+  it("pagina-exclusivos importa exclusivos-moderno.css e não edita style.css", () => {
+    expect(pagina).toContain('import "./exclusivos-moderno.css"');
+    expect(pagina).not.toContain('import "./style.css"');
+    expect(css).toContain(".exc-kpi-link");
+    expect(css).toContain(".exc-migalhas a");
+    expect(css).toContain(".exc-barra-secundaria");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain("@media print");
+    expect(css).toContain('html[data-tema="escuro"]');
+  });
+
+  it("bloco dinâmico usa faixa + barra secundária (sem seção solta de comparativos)", () => {
+    const fn = pagina.indexOf("function blocoDinamico(");
+    expect(fn).toBeGreaterThan(-1);
+    const bloco = pagina.slice(fn, fn + 900);
+    expect(bloco).toContain("htmlFaixaResumoExclusivos");
+    expect(bloco).toContain("htmlBarraSecundariaExclusivos");
+    expect(bloco).not.toContain("atalhoComparar(m");
+    expect(bloco).not.toContain("chipsComparativos(m)");
+    expect(bloco).not.toContain("secaoComposicao(m)");
+  });
+});
+
+describe("htmlFaixaResumoExclusivos", () => {
+  it("raridades: só o número no valor; exemplos curtos no subtítulo", () => {
+    const m = montarExclusivos(indice, "todas");
+    const html = htmlFaixaResumoExclusivos(m);
+    const nRaros = m.resumo.raridades.length;
+    expect(nRaros).toBeGreaterThan(0);
+    expect(html).toContain(`Raridades (&lt; ${LIMIAR_RARIDADE})`);
+    expect(html).toContain(
+      `<span class="exc-kpi-valor">${nRaros.toLocaleString("pt-BR")}</span>`,
+    );
+    // Não embute nomes no slot numérico (regressão do "14 (De Tomaso…)").
+    expect(html).not.toMatch(/exc-kpi-valor">\d[\d.]*\s*\(/);
+    expect(html).toContain(`marcas com menos de ${LIMIAR_RARIDADE} unidades`);
+    const exemplos = m.resumo.raridades.slice(0, 2).map((x) => x.nome);
+    for (const nome of exemplos) {
+      expect(html).toContain(nome);
+    }
+    // No máximo 2 exemplos no subtítulo.
+    if (m.resumo.raridades[2]) {
+      const subMatch = html.match(
+        new RegExp(`marcas com menos de ${LIMIAR_RARIDADE} unidades · ([^<]+)`),
+      );
+      expect(subMatch?.[1]).toBeTruthy();
+      expect(subMatch![1]!).not.toContain(m.resumo.raridades[2]!.nome);
+    }
+  });
+
+  it("marca líder usa exc-kpi-link (sem azul sublinhado cru)", () => {
+    const m = montarExclusivos(indice, "todas");
+    const html = htmlFaixaResumoExclusivos(m);
+    expect(m.resumo.lider).toBeTruthy();
+    expect(html).toContain('class="exc-kpi-link"');
+    expect(html).toContain(`>${m.resumo.lider!.nome}</a>`);
+    expect(html).toContain(`#/marca/${m.resumo.lider!.slug}`);
+  });
+
+  it("zero raridades: valor 0 limpo e subtítulo explicativo", () => {
+    const lider = marcaStub({ slug: "porsche", nome: "Porsche", total: 100 });
+    const html = htmlFaixaResumoExclusivos(
+      montadoStub({
+        marcas: [lider],
+        resumo: {
+          totalVeiculos: 100,
+          totalMarcas: 1,
+          raridades: [],
+          lider,
+        },
+      }),
+    );
+    expect(html).toContain('<span class="exc-kpi-valor">0</span>');
+    expect(html).toContain(
+      `nenhuma marca com menos de ${LIMIAR_RARIDADE} unidades`,
+    );
+    expect(html).not.toContain("Nenhuma neste recorte");
+  });
+
+  it("não mistura carros e motos nos subtítulos de marcas", () => {
+    const carros = htmlFaixaResumoExclusivos(montarExclusivos(indice, "todas"));
+    const motos = htmlFaixaResumoExclusivos(
+      montarExclusivos(indice, "motos-exclusivas"),
+    );
+    expect(carros).toContain("nas quatro categorias de carros");
+    expect(carros).not.toContain("de motos exclusivas");
+    expect(motos).toContain("de motos exclusivas");
+    expect(motos).not.toContain("nas quatro categorias de carros");
+  });
+});
+
+describe("htmlComparativosRecolhidosExclusivos / barra secundária", () => {
+  it("recolhe Comparar top e chips num único details fechado", () => {
+    const m = montarExclusivos(indice, "todas");
+    const html = htmlComparativosRecolhidosExclusivos(m);
+    expect(html).toContain(
+      'class="exc-bloco-recolhivel exc-comparativos-wrap"',
+    );
+    expect(html).toContain(">Comparativos prontos</summary>");
+    expect(html).not.toMatch(/<details[^>]*\sopen[\s>]/);
+    expect(html).toMatch(/Comparar top [23]/);
+    expect(m.comparativos.length).toBeGreaterThan(0);
+    for (const c of m.comparativos) {
+      expect(html).toContain(c.titulo);
+      expect(html).toContain(`href="${c.href}"`);
+    }
+    expect(html).not.toContain("<h3>Comparativos prontos</h3>");
+    expect(html).not.toContain('<section class="secao exc-secao">');
+  });
+
+  it("barra secundária junta composição e comparativos sem misturar tipos", () => {
+    const carros = montarExclusivos(indice, "todas");
+    const motos = montarExclusivos(indice, "motos-exclusivas");
+    const htmlCarros = htmlBarraSecundariaExclusivos(carros);
+    const htmlMotos = htmlBarraSecundariaExclusivos(motos);
+    expect(htmlCarros).toContain('class="exc-barra-secundaria"');
+    expect(htmlCarros).toContain("exc-comp-wrap");
+    expect(htmlCarros).toContain("exc-comparativos-wrap");
+    expect(htmlMotos).toContain('class="exc-barra-secundaria"');
+    // Comparativos de carros não aparecem na aba de motos.
+    for (const c of carros.comparativos) {
+      expect(htmlMotos).not.toContain(c.titulo);
+    }
+    for (const c of motos.comparativos) {
+      expect(htmlCarros).not.toContain(c.titulo);
+    }
+  });
+
+  it("sem marcas suficientes: omite o bloco de comparativos", () => {
+    const html = htmlComparativosRecolhidosExclusivos(
+      montadoStub({
+        marcas: [marcaStub({ slug: "a", nome: "A", total: 1 })],
+        resumo: {
+          totalVeiculos: 1,
+          totalMarcas: 1,
+          raridades: [],
+          lider: null,
+        },
+        comparativos: [],
+      }),
+    );
+    expect(html).toBe("");
+  });
+});
+
+describe("migalhas e hierarquia acima da dobra", () => {
+  it("navegação usa exc-migalhas e abas separam carros/motos", () => {
+    expect(pagina).toContain('class="lug-migalhas exc-migalhas"');
+    expect(pagina).toContain("Carros exclusivos");
+    expect(pagina).toContain("Motos exclusivas");
+    expect(pagina).toContain("abas-exclusivos");
+  });
+});
