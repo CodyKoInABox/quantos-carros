@@ -70,6 +70,7 @@ export class CacheLruAssincrono<T> {
 
   /**
    * Obtém o valor: hit LRU (promove), hit em voo (dedupe) ou dispara `carregar`.
+   * Rejeição (rede/HTTP) nunca entra no LRU — a entrada em voo some na hora.
    */
   obter(chave: string, carregar: () => Promise<T>): Promise<T> {
     const hit = this.resolvidos.get(chave);
@@ -88,6 +89,9 @@ export class CacheLruAssincrono<T> {
     void p.then(
       () => {
         if (this.emVoo.get(chave) === p) this.emVoo.delete(chave);
+        // Após limpar()+nova geração: não grave sucesso antigo por cima.
+        const vooAtual = this.emVoo.get(chave);
+        if (vooAtual !== undefined && vooAtual !== p) return;
         // Reinserir no fim = mais recente; evita duplicar se já existir.
         this.resolvidos.delete(chave);
         this.resolvidos.set(chave, p);
@@ -98,8 +102,9 @@ export class CacheLruAssincrono<T> {
         }
       },
       () => {
-        // Erro: só limpa em voo — não grava no LRU (retry limpo).
+        // Erro: limpa em voo e qualquer slot resolvido desta Promise (retry limpo).
         if (this.emVoo.get(chave) === p) this.emVoo.delete(chave);
+        if (this.resolvidos.get(chave) === p) this.resolvidos.delete(chave);
       },
     );
 

@@ -135,6 +135,21 @@ describe("CacheLruAssincrono — limpeza após rejeição", () => {
 
     await expect(cache.obter("x", async () => 7)).resolves.toBe(7);
   });
+
+  it("sucesso antigo após limpar()+nova geração não sobrescreve o LRU", async () => {
+    const cache = new CacheLruAssincrono<string>(4);
+    const d1 = deferred<string>();
+    const d2 = deferred<string>();
+    const p1 = cache.obter("k", () => d1.promise);
+    cache.limpar();
+    const p2 = cache.obter("k", () => d2.promise);
+    d1.resolve("velho");
+    d2.resolve("novo");
+    await expect(p1).resolves.toBe("velho");
+    await expect(p2).resolves.toBe("novo");
+    await expect(cache.obter("k", async () => "outro")).resolves.toBe("novo");
+    expect(cache.tamanho).toBe(1);
+  });
 });
 
 describe("devePrefetch / lerConexao — Save-Data e 2G", () => {
@@ -258,4 +273,25 @@ describe("integração mm/dim — LRU + dedupe", () => {
     expect(ok).toEqual({ retry: true });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("hit de cache mm após sucesso não refetcha (prefetch + clique)", async () => {
+    const fetchMock = stubFetchMm({ marcas: [1] });
+    const prefetched = carregarJsonMm("mm/indice.json");
+    const clicked = carregarJsonMm("mm/indice.json");
+    const [a, b] = await Promise.all([prefetched, clicked]);
+    expect(a).toBe(b);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await carregarJsonMm("mm/indice.json");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
+
+function stubFetchMm(payload: unknown) {
+  const fetchMock = vi.fn(async () => ({
+    ok: true,
+    status: 200,
+    json: async () => payload,
+  }));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
