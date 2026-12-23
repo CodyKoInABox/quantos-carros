@@ -20,15 +20,18 @@ describe("feedback-moderno.css", () => {
     );
     expect(skeleton).toContain('import "./feedback-ui.css"');
     expect(skeleton).toContain('import "./feedback-moderno.css"');
-    expect(
-      skeleton.indexOf('import "./feedback-moderno.css"'),
-    ).toBeGreaterThan(skeleton.indexOf('import "./feedback-ui.css"'));
+    expect(skeleton.indexOf('import "./feedback-moderno.css"')).toBeGreaterThan(
+      skeleton.indexOf('import "./feedback-ui.css"'),
+    );
   });
 
-  it("não edita style.css nem design-system.css", () => {
+  it("não importa o monolito nem o design-system global", () => {
     expect(toast).not.toContain('import "./style.css"');
     expect(skeleton).not.toContain('import "./style.css"');
-    expect(css).not.toContain("style.css");
+    expect(toast).not.toContain('import "./design-system.css"');
+    expect(skeleton).not.toContain('import "./design-system.css"');
+    expect(css).not.toMatch(/@import\s+["'].*style\.css/);
+    expect(css).not.toMatch(/@import\s+["'].*design-system\.css/);
   });
 
   it("usa tokens do design-system em skeletons, toasts e vazios", () => {

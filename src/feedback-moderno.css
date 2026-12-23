@@ -1,7 +1,7 @@
 /**
  * Polimento visual de feedback (skeletons, toasts, estados vazios/erro).
  * Importado depois de feedback-ui.css por toast.ts / skeleton.ts.
- * Alinha tokens do design-system sem editar style.css nem design-system.css.
+ * Alinha tokens do design system sem tocar no monolito nem no DS global.
  */
 
 /* ─── Skeletons: shimmer discreto + raios do DS ─────────────────────────── */
