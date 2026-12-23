@@ -4,6 +4,7 @@
  * e links para `#/pesquisa` (UF+tipo ou região+tipo) / ranking.
  */
 
+import "./territorio-composicao-moderno.css";
 import type { IdGrupoComposicao } from "./composicao-frota";
 import {
   fraseResumoComposicao,
