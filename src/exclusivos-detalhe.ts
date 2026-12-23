@@ -44,6 +44,8 @@ export interface PegadaExclusivo {
   pctCidadeLider: number;
   /** % do total na UF líder (0–1). */
   pctUfLider: number;
+  /** % do total somado nas Top 3 UFs (0–1). */
+  pctTop3Ufs: number;
 }
 
 /** Chave `marcaSlug/modeloSlug` do painel de detalhe. */
@@ -98,6 +100,9 @@ export function pegadaDePosicoes(
   const estados = agg.estados;
   const cidadeLider = cidades[0] ?? null;
   const ufLider = estados[0] ?? null;
+  const top3 = estados.slice(0, 3);
+  const pctTop3Ufs =
+    agg.total > 0 ? top3.reduce((s, e) => s + e.total, 0) / agg.total : 0;
   return {
     total: agg.total,
     qtdCidades: agg.cidadesComRegistro,
@@ -110,6 +115,125 @@ export function pegadaDePosicoes(
     cidades,
     pctCidadeLider: cidadeLider?.pct ?? 0,
     pctUfLider: ufLider?.pct ?? 0,
+    pctTop3Ufs,
+  };
+}
+
+/** Resumo objetivo de concentração geográfica do modelo (só números reais). */
+export interface ResumoConcentracaoExclusivo {
+  total: number;
+  qtdCidades: number;
+  qtdUfs: number;
+  /** Fração 0–1 na cidade líder. */
+  pctCidadeLider: number;
+  /** Fração 0–1 somada nas Top 3 UFs. */
+  pctTop3Ufs: number;
+  cidadeLider: CidadeExclusivosGeo | null;
+  /** Até 3 UFs, já ordenadas por total desc. */
+  top3Ufs: EstadoExclusivosGeo[];
+}
+
+/** Extrai o resumo de concentração a partir da pegada já calculada. */
+export function resumoConcentracaoExclusivo(
+  pegada: PegadaExclusivo,
+): ResumoConcentracaoExclusivo {
+  const top3Ufs = pegada.estados.slice(0, 3);
+  const pctTop3Ufs =
+    pegada.pctTop3Ufs ??
+    (pegada.total > 0
+      ? top3Ufs.reduce((s, e) => s + e.total, 0) / pegada.total
+      : 0);
+  return {
+    total: pegada.total,
+    qtdCidades: pegada.qtdCidades,
+    qtdUfs: pegada.qtdUfs,
+    pctCidadeLider: pegada.pctCidadeLider,
+    pctTop3Ufs,
+    cidadeLider: pegada.cidadeLider,
+    top3Ufs,
+  };
+}
+
+/**
+ * Dados puros do cartão PNG de um modelo exclusivo (carro ou moto).
+ * Nunca mistura os dois grupos — `tipo` define o selo da categoria.
+ */
+export interface DadosCartaoModeloExclusivo {
+  /** `"Carro exclusivo"` ou `"Moto exclusiva"`. */
+  categoria: string;
+  titulo: string;
+  subtitulo: string;
+  metricas: readonly {
+    rotulo: string;
+    valor: string;
+    detalhe?: string;
+  }[];
+  partesArquivo: readonly string[];
+}
+
+/** Monta métricas reais do modelo exclusivo para o cartão 1200×630. */
+export function montarDadosCartaoModeloExclusivo(opts: {
+  tipo: "carros" | "motos";
+  marcaNome: string;
+  modeloNome: string;
+  marcaSlug: string;
+  modeloSlug: string;
+  total: number;
+  pegada: PegadaExclusivo;
+}): DadosCartaoModeloExclusivo {
+  const conc = resumoConcentracaoExclusivo(opts.pegada);
+  const raro = badgeRaridadeExclusivos(opts.total);
+  const grupo = opts.tipo === "motos" ? "Moto exclusiva" : "Carro exclusivo";
+  const subtitulo = raro ? `${grupo} · ${raro.rotulo}` : grupo;
+
+  const metricas: {
+    rotulo: string;
+    valor: string;
+    detalhe?: string;
+  }[] = [
+    {
+      rotulo: "Unidades no Brasil",
+      valor: formatarInteiro(opts.total),
+    },
+  ];
+
+  if (conc.cidadeLider) {
+    const pct = (conc.pctCidadeLider * 100).toLocaleString("pt-BR", {
+      maximumFractionDigits: 1,
+    });
+    metricas.push({
+      rotulo: "Cidade líder",
+      valor: `${conc.cidadeLider.nome} (${conc.cidadeLider.uf})`,
+      detalhe: `${pct}% do modelo`,
+    });
+  }
+
+  if (conc.top3Ufs.length) {
+    const pct = (conc.pctTop3Ufs * 100).toLocaleString("pt-BR", {
+      maximumFractionDigits: 1,
+    });
+    const siglas = conc.top3Ufs.map((e) => e.uf).join(", ");
+    metricas.push({
+      rotulo: conc.top3Ufs.length === 1 ? "UF" : "Top 3 UFs",
+      valor: siglas,
+      detalhe: `${pct}% do modelo`,
+    });
+  }
+
+  metricas.push({
+    rotulo: "Municípios / UFs",
+    valor: `${formatarInteiro(conc.qtdCidades)} / ${formatarInteiro(conc.qtdUfs)}`,
+  });
+
+  const prefixoArquivo =
+    opts.tipo === "motos" ? "moto-exclusiva" : "carro-exclusivo";
+
+  return {
+    categoria: grupo,
+    titulo: `${opts.marcaNome} ${opts.modeloNome}`.trim(),
+    subtitulo,
+    metricas: metricas.slice(0, 4),
+    partesArquivo: [prefixoArquivo, opts.marcaSlug, opts.modeloSlug],
   };
 }
 
@@ -331,6 +455,21 @@ export function textoResumoDetalheExclusivo(opts: {
     linhas.push(
       `UF líder: ${pegada.ufLider.nome} (${pegada.ufLider.uf}) — ` +
         `${formatarInteiro(pegada.ufLider.total)} (${pct}%).`,
+    );
+  }
+  const top3 = pegada.estados.slice(0, 3);
+  if (top3.length > 0) {
+    const pctTop3 = (
+      (pegada.pctTop3Ufs ??
+        (pegada.total > 0
+          ? top3.reduce((s, e) => s + e.total, 0) / pegada.total
+          : 0)) * 100
+    ).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+    const siglas = top3.map((e) => e.uf).join(", ");
+    linhas.push(
+      top3.length === 1
+        ? `Concentração: 100% em ${siglas}.`
+        : `Top 3 UFs (${siglas}): ${pctTop3}% do modelo.`,
     );
   }
   linhas.push(

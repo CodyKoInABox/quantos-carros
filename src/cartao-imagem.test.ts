@@ -5,6 +5,7 @@ import {
   compartilharOuBaixarPng,
   gerarECompartilharCartao,
   montarPayloadDaRota,
+  montarPayloadExclusivoModelo,
   montarPayloadMm,
   montarPayloadMunicipio,
   montarPayloadPesquisa,
@@ -16,6 +17,7 @@ import {
   TEXTO_IMAGEM_BAIXADA,
   type PayloadCartaoImagem,
 } from "./cartao-imagem";
+import { montarDadosCartaoModeloExclusivo } from "./exclusivos-detalhe";
 import { lugarEstado, lugarRegiao, regiaoPorSlug } from "./regiao-estado";
 import * as toast from "./toast";
 
@@ -199,6 +201,119 @@ describe("montagem de payload real por tipo de página", () => {
     });
     expect(modelo.categoria).toBe("Modelo");
     expect(modelo.titulo).toBe("Ferrari 296 GTB");
+  });
+
+  it("modelo exclusivo carro vs moto ficam separados no payload", () => {
+    const pegadaCarro = {
+      total: 10,
+      qtdCidades: 2,
+      qtdUfs: 2,
+      qtdRegioes: 2,
+      cidadeLider: {
+        codigo: "3550308",
+        nome: "São Paulo",
+        uf: "SP",
+        populacao: 100_000,
+        total: 7,
+        por100Mil: 7,
+        pct: 0.7,
+      },
+      ufLider: {
+        uf: "SP",
+        nome: "São Paulo",
+        populacao: 100_000,
+        total: 7,
+        por100Mil: 7,
+        pct: 0.7,
+      },
+      regioes: [],
+      estados: [
+        {
+          uf: "SP",
+          nome: "São Paulo",
+          populacao: 100_000,
+          total: 7,
+          por100Mil: 7,
+          pct: 0.7,
+        },
+        {
+          uf: "PR",
+          nome: "Paraná",
+          populacao: 50_000,
+          total: 3,
+          por100Mil: 6,
+          pct: 0.3,
+        },
+      ],
+      cidades: [],
+      pctCidadeLider: 0.7,
+      pctUfLider: 0.7,
+      pctTop3Ufs: 1,
+    };
+    const dadosCarro = montarDadosCartaoModeloExclusivo({
+      tipo: "carros",
+      marcaNome: "Ferrari",
+      modeloNome: "Roma",
+      marcaSlug: "ferrari",
+      modeloSlug: "roma",
+      total: 10,
+      pegada: pegadaCarro,
+    });
+    const carro = montarPayloadExclusivoModelo({
+      ...dadosCarro,
+      mes: "2026-10",
+      tema: "claro",
+    });
+    expect(carro).not.toBeNull();
+    expect(carro!.categoria).toBe("Carro exclusivo");
+    expect(carro!.categoria).not.toContain("Moto");
+    expect(carro!.referencia).toMatch(/SENATRAN/);
+    expect(carro!.partesArquivo?.[0]).toBe("carro-exclusivo");
+
+    const pegadaMoto = {
+      ...pegadaCarro,
+      total: 1,
+      qtdCidades: 1,
+      qtdUfs: 1,
+      cidadeLider: {
+        ...pegadaCarro.cidadeLider!,
+        total: 1,
+        pct: 1,
+      },
+      estados: [
+        {
+          uf: "SP",
+          nome: "São Paulo",
+          populacao: 100_000,
+          total: 1,
+          por100Mil: 1,
+          pct: 1,
+        },
+      ],
+      pctCidadeLider: 1,
+      pctUfLider: 1,
+      pctTop3Ufs: 1,
+    };
+    const dadosMoto = montarDadosCartaoModeloExclusivo({
+      tipo: "motos",
+      marcaNome: "Ducati",
+      modeloNome: "Panigale",
+      marcaSlug: "ducati",
+      modeloSlug: "panigale",
+      total: 1,
+      pegada: pegadaMoto,
+    });
+    const moto = montarPayloadExclusivoModelo({
+      ...dadosMoto,
+      mes: "2026-10",
+      tema: "escuro",
+    });
+    expect(moto).not.toBeNull();
+    expect(moto!.categoria).toBe("Moto exclusiva");
+    expect(moto!.categoria).not.toContain("Carro");
+    expect(moto!.subtitulo).toContain("Único no Brasil");
+    expect(moto!.partesArquivo?.[0]).toBe("moto-exclusiva");
+    expect(moto!.tema).toBe("escuro");
   });
 
   it("pesquisa com resultado válido", () => {
