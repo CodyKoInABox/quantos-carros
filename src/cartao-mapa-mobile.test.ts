@@ -184,9 +184,11 @@ describe("htmlCartaoMapaMobile", () => {
     expect(h).toContain("8.987.654");
     expect(h).toContain("Por 1.000 hab.");
     expect(h).toContain('href="#/municipio/3550308-sao-paulo"');
-    expect(h).toContain("Ver ficha completa");
+    expect(h).toContain("Ver ficha completa →");
     expect(h).toContain("Pesquisar na cidade");
     expect(h).toContain("Comparar");
+    expect(h).toContain('class="info-mais"');
+    expect(h).toContain("Mais opções");
     expect(h).toContain("#/pesquisa?local=");
     expect(h).toContain("#/comparar?cidades=3550308");
     expect(h).toContain('data-favorito="3550308"');
