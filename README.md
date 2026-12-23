@@ -23,13 +23,19 @@ Mapa interativo com a quantidade de veículos registrados em cada município do 
 - **Minha cidade**: geolocalização 100% no navegador (point-in-polygon na malha; sem API externa)
 - Foto de modelo sob demanda via Wikidata/Wikimedia Commons quando não está no catálogo
 - MapLibre GL JS carregado só quando o mapa aparece (`src/mapa-preguicoso.ts`)
-- Modo escuro, atalhos `/`, `Ctrl+K` / `⌘K` (busca global), `f` (filtro da página ou busca dos presets do mapa), `Esc` (limpa filtro / fecha), `?` (ajuda), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG), `i` (**Inverter ordem**), `s` (**Sortear duelo**; no mapa, **Aleatório** dos presets rápidos), `m` (**Ignorar "Sem modelo informado"**; cede a `g m` Mapa), `v` (favoritar/desfavoritar a cidade atual) e `g` + tecla (navegação, inclusive `g x` para Exclusivos), manifesto PWA (`public/manifest.webmanifest`)
+- **Pesquisa avançada** (`#/pesquisa`): combine localização com tipo, marca e as dimensões oficiais da SENATRAN (cor, combustível, ano, potência, espécie, restrição); totais por planilha, sem cruzamentos inventados
+- **Busca global** (`Ctrl+K` / `⌘K`): municípios, estados, marcas, páginas e consultas prontas de `#/pesquisa`
+- Prefetch inteligente de rotas (hover/foco no nav) e skeletons de carregamento no lugar de «Carregando…»
+- Mapa colorido via **feature-state** do MapLibre (sem `setFilter` para o indicador), com overhaul mobile (nav compacta + filtros em gaveta)
+- SEO estático (`index.html`, Open Graph, JSON-LD, `seo-meta.ts`, `sitemap.xml`) atualizado a cada rota hash
+- Modo escuro, atalhos `/`, `Ctrl+K` / `⌘K` (busca global), `f` (filtro da página ou busca dos presets do mapa), `Esc` (limpa filtro / fecha), `?` (ajuda), `a` (cidade aleatória no mapa), `t` (tema), `l` (copiar link), `r` (copiar resumo), `c` (baixar CSV), `p` (baixar cartão PNG), `i` (**Inverter ordem**), `s` (**Sortear duelo**; no mapa, **Aleatório** dos presets rápidos), `m` (**Ignorar "Sem modelo informado"**; cede a `g m` Mapa), `v` (favoritar/desfavoritar a cidade atual) e `g` + tecla (navegação, inclusive `g x` para Exclusivos), manifesto PWA (`public/site.webmanifest`)
 
 ## Rotas
 
 | Rota                        | Página                                                |
 | --------------------------- | ----------------------------------------------------- |
 | `#/`                        | Mapa                                                  |
+| `#/pesquisa`                | Pesquisa avançada da frota                            |
 | `#/brasil`                  | Visão geral do Brasil                                 |
 | `#/regiao/<slug>`           | Região (ex.: `nordeste`, `centro-oeste`)              |
 | `#/estado/<UF>`             | Estado (ex.: `SP`)                                    |
@@ -568,7 +574,8 @@ A página **Marcas exclusivas e superesportivos** (`#/exclusivos`), no menu supe
 (`#/exclusivos?cat=motos-exclusivas`) em abas e recortes independentes — totais, gráficos,
 rankings, modelos, raridades, estados/regiões, CSV, cartão PNG, **Copiar resumo**, **Marca
 aleatória** e **Sortear duelo** nunca misturam carros e motos (o resumo respeita `?com_modelo=1`).
-Reúne **50 marcas** curadas do RENAVAM e **11 países de origem** —
+Cada marca abre um **painel detalhado** com raridade, perfil local SENATRAN e atalhos para a
+Pesquisa. Reúne **50 marcas** curadas do RENAVAM e **11 países de origem** —
 incluindo raridades como Ruf, Wiesmann, Fisker, Jensen, Abarth e Genesis, além de Lincoln,
 Infiniti, Acura, Lancia e fora-de-série brasileiros como Miura, MP Lafer, Puma, Santa Matilde e
 Lobini. Os totais vêm do `mm/indice.json` (sem inventar números).
@@ -678,28 +685,39 @@ aberta.
 - **Imprimir / PDF**: botão nas páginas de relatório; usa o diálogo nativo do navegador e o
   stylesheet A4 em `@media print` (sem chrome da UI).
 
+## Pesquisa avançada
+
+A página **Pesquisa avançada** (`#/pesquisa`) combina localização (Brasil, região, estado ou
+município) com tipo, marca/modelo e as dimensões oficiais da SENATRAN. Como cada dimensão chega em
+planilha separada — sem microdado individual cruzado —, a página mostra o total oficial de cada
+critério lado a lado (sem inventar interseções). A busca global (`Ctrl+K` / `⌘K`) também oferece
+consultas prontas para essa rota.
+
 ## Sobre os dados e metodologia
 
-A página **Sobre os dados e metodologia** (`#/sobre`), com link no topo e no rodapé, explica de onde
-vêm os números (SENATRAN, RENAVAM, IBGE, Wikidata/Wikimedia Commons), com as datas lidas dos
-próprios arquivos de dados, os cuidados na leitura (locadoras e frotistas, Boa Esperança do Norte
-(MT), o distrito de Ibitiúva (SP), veículos sem município informado e a normalização de marcas e
-modelos) e a seção de privacidade: **Minha cidade** e o fallback de fotos ficam no cliente; Recentes
-(`qc-busca-recentes`), Favoritas (`qc-favoritos`) e o tema (`qc-tema`) ficam 100% no `localStorage`.
-Ela é carregada só quando aberta.
+A página **Sobre os dados e metodologia** (`#/sobre`), com link no topo e no rodapé, traz atalhos
+escaneáveis para explorar o site (mapa, busca global, `#/pesquisa`, Brasil, rankings, exclusivos,
+comparadores e destaques), explica de onde vêm os números (SENATRAN, RENAVAM, IBGE,
+Wikidata/Wikimedia Commons) com as datas lidas de `meta.json` e `dim/meta.json`, a transparência
+das planilhas por dimensão (sem cruzamento individual por veículo), os cuidados na leitura
+(locadoras e frotistas, Boa Esperança do Norte (MT), o distrito de Ibitiúva (SP), veículos sem
+município informado e a normalização de marcas e modelos) e a seção de privacidade: **Minha
+cidade** e o fallback de fotos ficam no cliente; Recentes (`qc-busca-recentes`), Favoritas
+(`qc-favoritos`) e o tema (`qc-tema`) ficam 100% no `localStorage`. Ela é carregada só quando
+aberta (com **Copiar link** e **Imprimir / PDF**).
 
 As páginas de cidade, estado, região, Brasil, marca, modelo, rankings, comparador, destaques,
-exclusivos e sobre têm um botão discreto **Copiar link**, que copia o endereço atual (com os
-filtros) e mostra "Link copiado!". Nas páginas de dados (exceto `#/sobre`), **Copiar resumo** monta
-um texto curto pronto para colar em apps de mensagem, com o link direto da página — também no
-cartão do município selecionado no mapa. O título da aba muda conforme a página (por exemplo,
-"São Paulo (SP) – Quantos Carros").
+exclusivos, pesquisa e sobre têm um botão discreto **Copiar link**, que copia o endereço atual (com
+os filtros) e mostra "Link copiado!". Nas páginas de dados (exceto `#/sobre`), **Copiar resumo**
+monta um texto curto pronto para colar em apps de mensagem, com o link direto da página — também no
+cartão do município selecionado no mapa. O título da aba e os metadados SEO (`seo-meta.ts`) mudam
+conforme a página (por exemplo, "São Paulo (SP) – Quantos Carros").
 
 ## Manifesto PWA
 
-O arquivo `public/manifest.webmanifest` (referenciado em `index.html`) permite instalar o site como
-aplicativo: nome, ícone (`favicon.svg`), `display: standalone`, `start_url` e `theme_color`
-alinhados ao tema claro/escuro.
+O arquivo `public/site.webmanifest` (referenciado em `index.html`; há cópia equivalente
+`public/manifest.webmanifest`) permite instalar o site como aplicativo: nome, ícone
+(`favicon.svg`), `display: standalone`, `start_url` e `theme_color` alinhados ao tema claro/escuro.
 
 ## Como rodar
 
