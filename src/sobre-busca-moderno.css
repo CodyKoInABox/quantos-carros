@@ -11,7 +11,10 @@
 .sobre-ui.sobre-moderno {
   --sbm-gap: 0.75rem;
   --sbm-gap-lg: 1.35rem;
-  --sbm-borda: var(--ds-card-borda, color-mix(in oklab, var(--cor-borda) 88%, transparent));
+  --sbm-borda: var(
+    --ds-card-borda,
+    color-mix(in oklab, var(--cor-borda) 88%, transparent)
+  );
   --sbm-elevacao: var(--ds-card-sombra, 0 1px 2px var(--cor-sombra));
   --sbm-elevacao-hover: var(
     --ds-card-sombra-hover,
@@ -113,7 +116,11 @@
 }
 
 .sobre-moderno .mun-nav-pill:hover {
-  border-color: color-mix(in oklab, var(--cor-borda-forte) 70%, var(--cor-acento) 30%);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 70%,
+    var(--cor-acento) 30%
+  );
   color: var(--cor-texto);
   background: color-mix(in oklab, var(--cor-superficie) 80%, transparent);
 }
@@ -149,7 +156,11 @@
 }
 
 .sobre-moderno .sobre-atalho-link:hover {
-  border-color: color-mix(in oklab, var(--cor-borda-forte) 55%, var(--cor-acento) 45%);
+  border-color: color-mix(
+    in oklab,
+    var(--cor-borda-forte) 55%,
+    var(--cor-acento) 45%
+  );
   box-shadow: var(--sbm-elevacao-hover);
   background: var(--ds-card-bg, var(--cor-fundo));
 }
@@ -453,7 +464,8 @@ html[data-tema="escuro"] .busca-global-moderna::backdrop {
   align-items: center;
   gap: 0.55rem;
   padding: 0.75rem 0.85rem 0.7rem;
-  border-bottom: 1px solid color-mix(in oklab, var(--bgm-borda) 90%, transparent);
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--bgm-borda) 90%, transparent);
   background: color-mix(in oklab, var(--cor-superficie) 35%, transparent);
 }
 
@@ -474,8 +486,7 @@ html[data-tema="escuro"] .busca-global-moderna::backdrop {
 
 .busca-global-moderna .busca-global-campo:focus-within {
   border-color: color-mix(in oklab, var(--cor-acento) 45%, var(--bgm-borda));
-  box-shadow:
-    0 0 0 3px color-mix(in oklab, var(--cor-acento) 22%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cor-acento) 22%, transparent);
 }
 
 .busca-global-moderna .busca-global-lupa {

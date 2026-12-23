@@ -57,7 +57,9 @@ describe("sobre-busca-moderno.css", () => {
     expect(css).toContain(".sobre-fonte-card");
     expect(css).toContain(".sobre-ui-detalhe");
     expect(css).toContain("tabular-nums");
-    expect(css).toMatch(/\.sobre-moderno a(?::visited)?\s*\{[^}]*text-decoration:\s*none/s);
+    expect(css).toMatch(
+      /\.sobre-moderno a(?::visited)?\s*\{[^}]*text-decoration:\s*none/s,
+    );
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toMatch(/@media print[\s\S]*?\.sobre-moderno/);
     expect(css).toContain("@media (max-width: 360px)");

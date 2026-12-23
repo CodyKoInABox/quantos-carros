@@ -221,9 +221,7 @@ export function htmlCartoesFontesPrincipais(
     : "";
   const mesRef = mes(meta.mes_referencia) || meta.mes_referencia;
   const serie =
-    inicio && fim
-      ? `${mes(inicio) || inicio} → ${mes(fim) || fim}`
-      : "";
+    inicio && fim ? `${mes(inicio) || inicio} → ${mes(fim) || fim}` : "";
 
   const senatranUrl = meta.senatran.url;
   const senatranTitulo = senatranUrl
@@ -232,8 +230,7 @@ export function htmlCartoesFontesPrincipais(
 
   const ibgeMalha =
     "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html";
-  const ibgePop =
-    "https://sidra.ibge.gov.br/tabela/6579";
+  const ibgePop = "https://sidra.ibge.gov.br/tabela/6579";
 
   return (
     `<ul class="sobre-fontes-grade" aria-label="Fontes principais">` +
