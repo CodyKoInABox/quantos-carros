@@ -213,6 +213,14 @@ body:not(.em-pagina) .onboarding-mapa-fechar:hover {
     right: auto;
     max-width: calc(100% - 0.8rem);
   }
+
+  /*
+   * Métrica vai para o painel de Filtros no mobile estreito — não reexibir
+   * o segmented control na barra (a regra suave acima tem especificidade maior).
+   */
+  body:not(.em-pagina) .barra-mapa-flutuante .metrica--barra {
+    display: none !important;
+  }
 }
 
 /* -------------------------------------------------------------------------- */

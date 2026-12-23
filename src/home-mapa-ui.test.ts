@@ -55,6 +55,12 @@ describe("home-mapa-ui.css (modernização da Home)", () => {
     );
   });
 
+  it("mantém a métrica oculta na barra em ≤600px (fica nos Filtros)", () => {
+    expect(css()).toMatch(
+      /@media \(max-width:\s*600px\)[\s\S]*?\.metrica--barra\s*\{[\s\S]*?display:\s*none\s*!important/s,
+    );
+  });
+
   it("respeita prefers-reduced-motion e @media print", () => {
     const texto = css();
     expect(texto).toMatch(
