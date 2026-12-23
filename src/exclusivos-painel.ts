@@ -14,6 +14,12 @@ import {
 import { badgeRaridadeExclusivos } from "./exclusivos-raridade";
 import { formatarInteiro } from "./format";
 import { esc } from "./html";
+import {
+  htmlAtalhoDuelarModelo,
+  htmlCartogramaUf,
+  htmlOpcoesFiltroUfCartograma,
+  totaisPorUfDeCidades,
+} from "./mapa-uf-cartograma";
 import type { ModeloDaMarca } from "./mm";
 import { hashMunicipio, hashRegiao } from "./rotas";
 
@@ -43,8 +49,12 @@ export interface DadosPainelModeloExclusivo {
   bloco: ModeloDaMarca | null;
   /** Filtro da lista de cidades no painel. */
   buscaCidades?: string;
+  /** Filtro por UF (sigla) sincronizado com o cartograma. */
+  filtroUf?: string;
   /** Código IBGE / `uf:XX` selecionado para o perfil dim. */
   sedePerfil?: string;
+  /** Nomes de UF opcionais (`dados.meta.ufs`). */
+  nomesUf?: Readonly<Record<string, string>>;
 }
 
 /** Opções do seletor de sede do perfil (cidade líder, UF líder, outras). */
@@ -123,7 +133,32 @@ export function htmlPainelModeloExclusivo(
   });
 
   const busca = d.buscaCidades ?? "";
-  const cidades = filtrarCidadesDetalheExclusivo(pegada.cidades, busca);
+  const filtroUf = (d.filtroUf ?? "").trim().toUpperCase();
+  const cidadesBase = filtrarCidadesDetalheExclusivo(pegada.cidades, busca);
+  const cidades = filtroUf
+    ? cidadesBase.filter((c) => c.uf.toUpperCase() === filtroUf)
+    : cidadesBase;
+  const totaisUf = totaisPorUfDeCidades(
+    pegada.estados.map((e) => ({ uf: e.uf, total: e.total })),
+  );
+  const cartograma = htmlCartogramaUf({
+    totais: totaisUf,
+    ufSelecionada: filtroUf,
+    nomes: d.nomesUf,
+    idPrefixo: `exc-${d.marcaSlug}-${d.modeloSlug}`,
+    titulo: "Mapa de concentração por UF",
+    ariaLabel: `Distribuição de ${d.marcaNome} ${d.modeloNome} pelas 27 UFs`,
+  });
+  const duelo = htmlAtalhoDuelarModelo({
+    marcaSlug: d.marcaSlug,
+    modeloSlug: d.modeloSlug,
+    modeloNome: d.modeloNome,
+  });
+  const optsUf = htmlOpcoesFiltroUfCartograma({
+    totais: totaisUf,
+    selecionada: filtroUf,
+    nomes: d.nomesUf,
+  });
 
   const regioesBarras = htmlBarrasDistribuicao(
     pegada.regioes.map((r) => ({
@@ -171,6 +206,7 @@ export function htmlPainelModeloExclusivo(
     `<p class="exc-det-acoes" role="group" aria-label="Ações rápidas">` +
     `<a class="preset-chip" href="${esc(acoes.marca)}">Página da marca</a>` +
     `<a class="preset-chip" href="${esc(acoes.modelo)}">Página do modelo</a>` +
+    (duelo || "") +
     (acoes.municipio
       ? `<a class="preset-chip" href="${esc(acoes.municipio)}">Cidade líder</a>`
       : "") +
@@ -210,19 +246,24 @@ export function htmlPainelModeloExclusivo(
       ? `<h6 class="exc-det-sub">Por região</h6>${regioesBarras}`
       : "") +
     (ufsBarras ? `<h6 class="exc-det-sub">Por estado</h6>${ufsBarras}` : "") +
+    cartograma +
     `<h6 class="exc-det-sub">Todas as cidades</h6>` +
     `<div class="lista-controles">` +
     `<label class="sr-only" for="exc-det-cidades-busca">Filtrar cidade ou UF</label>` +
     `<input id="exc-det-cidades-busca" type="search" data-exc-det-cidades-busca ` +
     `placeholder="Filtrar cidade ou UF…" autocomplete="off" ` +
     `aria-label="Filtrar cidade ou UF" value="${esc(busca)}" />` +
+    `<label class="controle" for="exc-det-uf">Estado ` +
+    `<select id="exc-det-uf" data-exc-det-uf aria-label="Filtrar cidades por UF">${optsUf}</select>` +
+    `</label>` +
     `</div>` +
     (cidades.length
       ? `<div class="tabela-rolagem"><table class="tabela tabela-cartoes exc-det-cidades">` +
         `<thead><tr><th scope="col">Município</th><th scope="col">UF</th>` +
         `<th scope="col" class="num">Qtd</th><th scope="col" class="num">%</th></tr></thead>` +
         `<tbody>${linhasCid}</tbody></table></div>`
-      : `<p class="rm-vazio">Nenhuma cidade corresponde a este filtro.</p>`) +
+      : `<p class="rm-vazio">Nenhuma cidade corresponde a este filtro. ` +
+        `<button type="button" class="filtro-limpar" data-exc-det-cidades-limpar>Limpar filtro</button></p>`) +
     `</section>` +
     `<section class="exc-det-perfil-wrap">` +
     `<div class="exc-det-sede">` +
