@@ -137,4 +137,19 @@ describe("toast no stylesheet", () => {
     );
     expect(texto).toMatch(/@media print[\s\S]*\.qc-toast-regiao/);
   });
+
+  it("reafirma bottom acima da nav mobile depois da regra base do toast", async () => {
+    const { readFileSync } = await import("node:fs");
+    const texto = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    // A regra base (bottom: max(1rem, …)) não pode ficar por último senão
+    // anula o deslocamento com --altura-nav-mobile.
+    const base = texto.search(
+      /\.qc-toast-regiao\s*\{[^}]*bottom:\s*max\(1rem/s,
+    );
+    expect(base).toBeGreaterThanOrEqual(0);
+    const depois = texto.slice(base);
+    expect(depois).toMatch(
+      /@media \(max-width: 768px\)\s*\{\s*\.qc-toast-regiao\s*\{[^}]*var\(--altura-nav-mobile\)/s,
+    );
+  });
 });

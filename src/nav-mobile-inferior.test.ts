@@ -159,6 +159,16 @@ describe("nav-mobile-inferior no stylesheet", () => {
     expect(texto).toMatch(/\.rodape\s*\{[\s\S]*?var\(--altura-nav-mobile\)/s);
   });
 
+  it("reafirma onboarding acima da nav depois da regra base (cascade)", () => {
+    const texto = css();
+    const base = texto.search(/\.onboarding-mapa\s*\{[^}]*bottom:\s*0\.75rem/s);
+    expect(base).toBeGreaterThanOrEqual(0);
+    const depois = texto.slice(base);
+    expect(depois).toMatch(
+      /@media \(max-width: 768px\)\s*\{\s*\.onboarding-mapa\s*\{[^}]*var\(--altura-nav-mobile\)/s,
+    );
+  });
+
   it("garante alvos de toque ≥44px e contraste via tokens AA", () => {
     const texto = css();
     expect(texto).toMatch(
