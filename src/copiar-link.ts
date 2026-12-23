@@ -75,14 +75,31 @@ export function elementoVisivel(el: HTMLElement): boolean {
     : true;
 }
 
+/**
+ * Botões no menu "Mais ações" de `#/estado` / `#/regiao`: o popover pode
+ * estar fechado, mas atalhos de teclado ainda devem alcançá-los.
+ */
+export function emMenuMaisAcoesLugar(el: Element): boolean {
+  return el.closest("[data-lug-mais-acoes]") != null;
+}
+
+/**
+ * Preferência: elemento visível; senão, item do menu Mais ações (estado/região).
+ */
+export function elementoAcionavelPorAtalho(el: HTMLElement): boolean {
+  return elementoVisivel(el) || emMenuMaisAcoesLugar(el);
+}
+
 /** Primeiro botão `[data-copiar-link]` visível, ou null. */
 export function botaoCopiarLinkVisivel(
   doc: Document = document,
 ): HTMLElement | null {
+  let fallback: HTMLElement | null = null;
   for (const botao of doc.querySelectorAll<HTMLElement>("[data-copiar-link]")) {
     if (elementoVisivel(botao)) return botao;
+    if (!fallback && emMenuMaisAcoesLugar(botao)) fallback = botao;
   }
-  return null;
+  return fallback;
 }
 
 const ID_AVISO_DISCRETO = "qc-copiar-link-aviso";
