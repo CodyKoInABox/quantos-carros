@@ -83,6 +83,7 @@ describe("painel Filtros e Mais ações", () => {
       filtrosHtml: htmlPainelFiltrosRanking({ ativos: 1, corpo: "f" }),
     });
     expect(barra).toContain("rm-barra");
+    expect(barra).toContain("rmm-barra");
     expect(barra).toContain("rm-barra-direita");
     expect(barra).toContain('id="re-busca"');
 
@@ -101,6 +102,7 @@ describe("painel Filtros e Mais ações", () => {
         }),
       });
       expect(topo).toContain("rm-chrome");
+      expect(topo).toContain("rmm-chrome");
       expect(topo).toContain("← Voltar ao mapa");
       expect(topo).toContain("Ranking de estados – Brasil");
       expect(htmlVoltarRanking()).toContain("data-voltar");

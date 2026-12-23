@@ -1,5 +1,10 @@
-/** Ranking de municípios: indicadores, filtros, ordenação e estado na URL. Contas puras, sem DOM. */
+/**
+ * Ranking de municípios: indicadores, filtros, ordenação e estado na URL.
+ * Contas puras (+ HTML leve da célula Município). Polimento visual em
+ * `ranking-municipios-moderno.css`.
+ */
 
+import "./ranking-municipios-moderno.css";
 import { normalizar } from "./busca";
 import { hashComparar } from "./comparar";
 import { htmlPosicaoOficialRanking } from "./comparar-ranking-ux";
@@ -627,6 +632,12 @@ export interface LinhaRankingMunicipio {
   posicao: number;
 }
 
+/** Wrapper da célula Município (posição + nome + favorito). */
+export const CLASSE_CELULA_MUNICIPIO_RANKING = "rmm-mun";
+
+/** Link do nome do município na tabela do ranking. */
+export const CLASSE_NOME_MUNICIPIO_RANKING = "rmm-mun-nome";
+
 /**
  * Conteúdo da célula Município: posição + link + estrela compacta.
  * Reutiliza `botaoFavorito` (`soIcone`); o listener global
@@ -638,8 +649,9 @@ export function htmlNomeMunicipioRanking(
   armazem?: Parameters<typeof botaoFavorito>[1],
 ): string {
   return (
+    `<span class="${CLASSE_CELULA_MUNICIPIO_RANKING}">` +
     htmlPosicaoOficialRanking(posicao) +
-    ' <a href="' +
+    ` <a class="${CLASSE_NOME_MUNICIPIO_RANKING}" href="` +
     esc(hashMunicipio(l.codigo, l.nome)) +
     '">' +
     esc(l.nome) +
@@ -648,7 +660,8 @@ export function htmlNomeMunicipioRanking(
       nome: l.nome,
       uf: l.uf,
       soIcone: true,
-    })
+    }) +
+    `</span>`
   );
 }
 
