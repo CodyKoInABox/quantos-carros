@@ -303,7 +303,7 @@ function ehFavoritoPrincipal(botao: HTMLElement): boolean {
  * Botão principal de favoritar da cidade atual:
  * - em `#/municipio/<ibge>`, o `[data-favorito]` do código da rota (não
  *   estrelas compactas de outras cidades);
- * - no mapa, o favoritar dentro do cartão `#info` / `.info-acoes`.
+ * - no mapa, o favoritar dentro do cartão rápido `#info` (cabeçalho).
  * Ignora ocultos/desabilitados; null se não houver cidade atual.
  */
 export function alvoAtalhoFavoritar(
@@ -331,10 +331,9 @@ export function alvoAtalhoFavoritar(
   if (!info || (info as HTMLElement).hidden) return null;
   if (!elementoVisivel(info as HTMLElement)) return null;
 
-  const escopo =
-    (info as HTMLElement).querySelector?.<HTMLElement>(".info-acoes") ??
-    (info as HTMLElement);
-  for (const botao of escopo.querySelectorAll<HTMLElement>("[data-favorito]")) {
+  for (const botao of (info as HTMLElement).querySelectorAll<HTMLElement>(
+    "[data-favorito]",
+  )) {
     if (!elementoVisivel(botao)) continue;
     if ((botao as HTMLButtonElement).disabled) continue;
     return botao;

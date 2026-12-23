@@ -55,17 +55,17 @@ import {
   lerRota,
 } from "./rotas";
 import { acionarCopiarLink, ligarCopiarLink } from "./copiar-link";
-import {
-  acionarCopiarResumo,
-  conectarCopiarResumo,
-  resumoTextoSelecaoMapa,
-  type DestaqueCamadaMapa,
-} from "./copiar-resumo";
+import { acionarCopiarResumo } from "./copiar-resumo";
 import { acionarBaixarCsv } from "./csv";
 import { acionarBaixarCartao } from "./cartao-resumo-botao";
-import { acoesInfoMapa, ligarBotoesFavorito } from "./favoritos";
-import { atalhoCompararComCapital } from "./comparar-capital";
-import { hashComparar } from "./comparar";
+import { ligarBotoesFavorito } from "./favoritos";
+import {
+  ligarCartaoMapaMobile,
+  metricasDoCartao,
+  regiaoDoMunicipio,
+  viewportCartaoMapaMobile,
+  type ControleCartaoMapaMobile,
+} from "./cartao-mapa-mobile";
 import { ligarBotoesImprimir } from "./imprimir";
 import {
   canonicalizarBuscaMapa,
@@ -483,7 +483,10 @@ async function iniciar(): Promise<void> {
     const dica = el("dica");
     const info = el("info");
     const area = el("mapa-area");
+    const palcoMapa = area.querySelector<HTMLElement>(".mapa-palco");
     const toque = window.matchMedia("(hover: none)").matches;
+    /** Cartão rápido: telas ≤768px ou toque (sem hover real). */
+    const usarCartaoRapido = () => viewportCartaoMapaMobile();
     let htmlDica: string | null = null;
     let tamanhoDica: {
       largura: number;
@@ -500,7 +503,8 @@ async function iniciar(): Promise<void> {
     if (typeof ResizeObserver !== "undefined") {
       new ResizeObserver(invalidarTamanhoDica).observe(area);
     }
-    let codigoInfo: string | null = null;
+    let cartaoMapa: ControleCartaoMapaMobile | null = null;
+    const codigoInfoAtual = () => cartaoMapa?.codigo() ?? null;
 
     let camadaAtual: Camada = camadaDoTipo(
       tipos,
@@ -538,101 +542,62 @@ async function iniciar(): Promise<void> {
         selecao.metrica === "pct" || metricaPctAplicavel(selecao),
       );
 
-    /** Favoritar / Copiar resumo / página / Comparar (+ atalho com a capital). */
-    const acoesPainelMunicipio = (codigo: string) =>
-      acoesInfoMapa(
-        codigo,
-        hashMunicipio(codigo, dados.municipios[codigo]?.nome),
-        {
-          comparar: hashComparar([codigo]),
-          compararCapital: atalhoCompararComCapital(codigo, dados.municipios),
-        },
-      );
-
-    /**
-     * Destaque da camada/métrica ativa quando ≠ frota total (preset padrão).
-     * Devolve null no modo “Frota total” atual.
-     */
-    const destaqueCamadaPainel = (
-      codigo: string,
-    ): DestaqueCamadaMapa | null => {
-      const padrao =
-        selecao.tipo === "TOTAL" &&
-        selecao.metrica === "total" &&
-        !selecao.veiculo &&
-        !selecao.dimensao &&
-        periodo.modo === "atual";
-      if (padrao) return null;
-
+    /** Monta os dados do cartão rápido a partir da seleção/camada atuais. */
+    const dadosCartaoMunicipio = (codigo: string) => {
       const m = dados.municipios[codigo];
+      if (!m) return null;
       const bruto = camadaAtual.base.get(codigo);
-
-      if (periodo.modo === "crescimento") {
-        const ult = mesesLT.length
-          ? mesesLT[mesesLT.length - 1]!
-          : dados.frota.mes;
-        return {
-          rotulo: `Crescimento ${mesCurto(periodo.de)}→${mesCurto(ult)}`,
-          valor: bruto === undefined ? "sem dados" : formatarVariacaoPct(bruto),
-        };
-      }
-
+      const frotaTotal = valoresDoTipo("TOTAL").get(codigo);
+      let nomeCamada = camadaAtual.nome;
+      let tituloCamada = camadaAtual.titulo;
       const presetId = presetsMod?.presetAtivo({ selecao, periodo });
       const preset = presetId ? presetsMod?.presetPorId(presetId) : undefined;
-      let rotulo: string;
       if (preset && presetId !== "frota-total") {
-        rotulo = preset.rotulo
-          .replace(" (% da frota)", " (%)")
-          .replace(" / 1.000 hab.", " por 1.000 hab.");
-      } else if (selecao.metrica === "pct") {
-        rotulo = `${camadaAtual.nome} (%)`;
-      } else if (selecao.metrica === "por1000") {
-        rotulo = `${camadaAtual.titulo} por 1.000 hab.`;
-      } else {
-        rotulo = camadaAtual.nome;
+        nomeCamada = preset.rotulo
+          .replace(" (% da frota)", "")
+          .replace(" / 1.000 hab.", "");
+        tituloCamada = nomeCamada;
       }
-
-      if (bruto === undefined) return { rotulo, valor: "sem dados" };
-
-      if (selecao.metrica === "pct") {
-        const pct = pctDaFrota(bruto, valoresDoTipo("TOTAL").get(codigo));
-        return {
-          rotulo,
-          valor: pct === null ? "–" : formatarValorLegenda("pct", pct),
-        };
-      }
-      if (selecao.metrica === "por1000") {
-        const taxa = porMilHabitantes(bruto, m?.populacao);
-        return {
-          rotulo,
-          valor: taxa === null ? "–" : formatarPorMil(taxa),
-        };
-      }
-      return { rotulo, valor: formatarInteiro(bruto) };
-    };
-
-    const montarResumoSelecaoMapa = (codigo: string): string => {
-      const m = dados.municipios[codigo];
-      if (!m) return "";
-      const total = valoresDoTipo("TOTAL").get(codigo) ?? 0;
-      return resumoTextoSelecaoMapa({
+      const crescimento =
+        periodo.modo === "crescimento"
+          ? {
+              rotulo: `Crescimento ${mesCurto(periodo.de)}→${mesCurto(
+                mesesLT.length ? mesesLT[mesesLT.length - 1]! : dados.frota.mes,
+              )}`,
+              valorFormatado:
+                bruto === undefined ? "sem dados" : formatarVariacaoPct(bruto),
+            }
+          : null;
+      const { principal, complementares } = metricasDoCartao({
+        codigo,
         nome: m.nome,
         uf: m.uf,
-        mes: dados.frota.mes,
-        total,
-        porMil: porMilHabitantes(total, m.populacao),
-        camadaAtiva: destaqueCamadaPainel(codigo),
-        url: window.location.href,
+        populacao: m.populacao,
+        anoPopulacao: dados.meta.populacao.ano,
+        nomeCamada,
+        tituloCamada,
+        metrica: selecao.metrica,
+        valorCamada: bruto,
+        frotaTotal,
+        crescimento,
       });
+      return {
+        codigo,
+        nome: m.nome,
+        uf: m.uf,
+        regiao: regiaoDoMunicipio(m.uf),
+        anoPopulacao: dados.meta.populacao.ano,
+        populacao: m.populacao,
+        principal,
+        complementares,
+      };
     };
 
-    /** Atualiza o cartão do município e liga o botão Copiar resumo. */
+    /** Abre ou atualiza o cartão rápido do município. */
     const preencherPainelMunicipio = (codigo: string) => {
-      info.querySelector(".info-conteudo")!.innerHTML =
-        conteudoAtual(codigo) + acoesPainelMunicipio(codigo);
-      conectarCopiarResumo(info, () =>
-        montarResumoSelecaoMapa(codigoInfo ?? codigo),
-      );
+      const payload = dadosCartaoMunicipio(codigo);
+      if (!payload || !cartaoMapa) return;
+      cartaoMapa.mostrar(payload);
     };
 
     const periodoEhAtual = () => periodo.modo === "atual";
@@ -720,7 +685,8 @@ async function iniciar(): Promise<void> {
         dica.style.top = `${topo}px`;
       },
       aoTocar: (codigo) => {
-        if (!toque) {
+        // Desktop com hover: clique abre a ficha. Mobile / tela estreita: cartão rápido.
+        if (!usarCartaoRapido()) {
           if (codigo !== null && dados.municipios[codigo]) {
             window.location.hash = hashMunicipio(
               codigo,
@@ -729,16 +695,24 @@ async function iniciar(): Promise<void> {
           }
           return;
         }
-        codigoInfo = codigo;
-        if (codigo === null) {
-          info.hidden = true;
+        if (codigo === null || !dados.municipios[codigo]) {
+          cartaoMapa?.fechar();
           return;
         }
         preencherPainelMunicipio(codigo);
-        info.hidden = false;
       },
     }));
     const mapa = mapaPreguicoso.controle;
+
+    cartaoMapa = ligarCartaoMapaMobile({
+      raiz: info,
+      palco: palcoMapa,
+      // Escape fica a cargo de atalhos.ts (prioridade ajuda → busca → filtros → info).
+      escutarEscape: false,
+      destacar: (codigo) => {
+        mapa.destacar(codigo);
+      },
+    });
 
     // ----- Recorte geográfico (município, estado ou região em foco) -----
     const contextoUrl = {
@@ -1101,8 +1075,9 @@ async function iniciar(): Promise<void> {
             : {},
         );
       }
-      if (codigoInfo !== null && !info.hidden) {
-        preencherPainelMunicipio(codigoInfo);
+      if (cartaoMapa?.aberto()) {
+        const aberto = cartaoMapa.codigo();
+        if (aberto) preencherPainelMunicipio(aberto);
       }
       dica.hidden = true;
       mostrarFiltro();
@@ -1245,10 +1220,7 @@ async function iniciar(): Promise<void> {
 
     const abrirPainelMunicipio = (codigo: string) => {
       if (!dados.municipios[codigo]) return;
-      codigoInfo = codigo;
       preencherPainelMunicipio(codigo);
-      info.hidden = false;
-      mapa.destacar(codigo);
     };
 
     /** Sorteia um município, foca no mapa e abre o painel (igual à busca / Minha cidade). */
@@ -1259,8 +1231,8 @@ async function iniciar(): Promise<void> {
         nome: m.nome,
       }));
       const excluir = codigoExcluirSorteioMapa({
-        codigoInfo,
-        infoVisivel: !info.hidden,
+        codigoInfo: codigoInfoAtual(),
+        infoVisivel: !!cartaoMapa?.aberto(),
         focoMunicipio: foco?.tipo === "municipio" ? foco.codigo : null,
       });
       const sorteado = sortearMunicipioAleatorio(lista, excluir);
@@ -1459,6 +1431,8 @@ async function iniciar(): Promise<void> {
         botaoFechar: el<HTMLButtonElement>("filtros-mapa-fechar"),
         badge: el("filtros-mapa-badge"),
         resumo: el<HTMLParagraphElement>("filtros-mapa-resumo"),
+        // Abrir a gaveta fecha o cartão rápido (evita sobreposição no mobile).
+        aoAbrir: () => cartaoMapa?.fechar(),
       });
       sincronizarResumoFiltrosMobile();
       try {
@@ -1767,11 +1741,8 @@ async function iniciar(): Promise<void> {
     });
 
     const fecharInfo = () => {
-      info.hidden = true;
-      codigoInfo = null;
-      mapa.destacar(null);
+      cartaoMapa?.fechar();
     };
-    info.querySelector(".info-fechar")!.addEventListener("click", fecharInfo);
     ligarAtalhos({
       busca: el("busca"),
       paineis: [maisFiltros, ltCaixa],
@@ -2110,6 +2081,7 @@ async function iniciar(): Promise<void> {
         }
         pagina.hidden = false;
         filtrosMapaMobile.fechar();
+        fecharInfo();
         for (const p of partesMapa) p.hidden = true;
         dica.hidden = true;
         mostrandoMunicipio = true;
