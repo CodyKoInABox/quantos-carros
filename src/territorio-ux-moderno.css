@@ -1,0 +1,639 @@
+/**
+ * Polimento visual, tipográfico e de divulgação progressiva dos blocos
+ * territoriais: benchmark (`.lug-bench`), composição (`.lug-comp`),
+ * pílulas de navegação (`.lug-nav-pills` / `.lug-nav-secoes`) e overflow
+ * “Mais ações” (`.lug-mais-acoes`).
+ *
+ * Importado por territorio-benchmark.ts, territorio-composicao.ts,
+ * territorio-nav-pills.ts e territorio-ux.ts — não editar style.css / main.ts.
+ * Tokens: design-system (`--cor-*`, `--ds-*`).
+ */
+
+/* —— Tokens locais —— */
+
+.lug-bench.lug-ux-moderno,
+.lug-comp.lug-ux-moderno,
+.lug-nav-pills.lug-ux-moderno,
+.lug-nav-secoes.lug-ux-moderno,
+.lug-mais-acoes.lug-ux-moderno {
+  --lug-ux-raio: var(--ds-controle-raio, var(--raio-md, 10px));
+  --lug-ux-anel: var(--cor-anel-foco, var(--cor-foco, var(--cor-acento)));
+  --lug-ux-borda: color-mix(in oklab, var(--cor-borda) 78%, transparent);
+  --lug-ux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 68%,
+    var(--cor-fundo)
+  );
+  --lug-ux-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2) 82%,
+    transparent
+  );
+  --lug-ux-lugar: #0969da;
+  --lug-ux-br: #656d76;
+  --lug-ux-transicao:
+    background-color 0.14s ease, border-color 0.14s ease, color 0.12s ease,
+    box-shadow 0.14s ease;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+html[data-tema="escuro"] .lug-bench.lug-ux-moderno,
+html[data-tema="escuro"] .lug-comp.lug-ux-moderno,
+html[data-tema="escuro"] .lug-nav-pills.lug-ux-moderno,
+html[data-tema="escuro"] .lug-nav-secoes.lug-ux-moderno,
+html[data-tema="escuro"] .lug-mais-acoes.lug-ux-moderno,
+:root[data-tema="escuro"] .lug-bench.lug-ux-moderno,
+:root[data-tema="escuro"] .lug-comp.lug-ux-moderno,
+:root[data-tema="escuro"] .lug-nav-pills.lug-ux-moderno,
+:root[data-tema="escuro"] .lug-nav-secoes.lug-ux-moderno,
+:root[data-tema="escuro"] .lug-mais-acoes.lug-ux-moderno {
+  --lug-ux-borda: color-mix(in oklab, var(--cor-borda) 88%, transparent);
+  --lug-ux-superficie: color-mix(
+    in oklab,
+    var(--cor-superficie) 55%,
+    var(--cor-fundo)
+  );
+  --lug-ux-trilha: color-mix(
+    in oklab,
+    var(--cor-superficie-2) 55%,
+    var(--cor-fundo)
+  );
+  --lug-ux-lugar: #93c5fd;
+  --lug-ux-br: #a3b1c2;
+}
+
+/* —— Benchmark: cartão limpo + tabular-nums —— */
+
+.lug-bench.lug-ux-moderno {
+  margin: 0 0 1.1rem;
+  padding: 0.95rem 1rem 1.05rem;
+  border: 1px solid var(--lug-ux-borda);
+  border-radius: var(--lug-ux-raio);
+  background: var(--lug-ux-superficie);
+  box-shadow: none;
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-titulo {
+  margin: 0 0 0.35rem;
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--cor-texto);
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-relativos {
+  margin: 0 0 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-posicao {
+  color: var(--cor-link);
+  font-weight: 600;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.lug-bench.lug-ux-moderno a.lug-bench-posicao:hover {
+  color: var(--cor-link-hover, var(--cor-link));
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.lug-bench.lug-ux-moderno a.lug-bench-posicao:focus-visible {
+  outline: 2px solid var(--lug-ux-anel);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.lug-bench.lug-ux-moderno a.lug-bench-posicao:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-barras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-barra-item {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-barra-item.lug-bench-barra-lugar {
+  padding: 0.45rem 0.55rem;
+  margin-inline: -0.55rem;
+  border-radius: calc(var(--lug-ux-raio) - 2px);
+  background: color-mix(in oklab, var(--lug-ux-lugar) 7%, transparent);
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-barra-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 0.85rem;
+  min-width: 0;
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-barra-rotulo {
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  color: var(--cor-texto);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.lug-bench.lug-ux-moderno
+  .lug-bench-barra-item.lug-bench-barra-lugar
+  .lug-bench-barra-rotulo {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-barra-brasil .lug-bench-barra-rotulo {
+  font-weight: 550;
+  color: var(--cor-texto-suave);
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-barra-valor {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+  color: var(--cor-texto);
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.lug-bench.lug-ux-moderno
+  .lug-bench-barra-item.lug-bench-barra-lugar
+  .lug-bench-barra-valor {
+  font-size: 1.05rem;
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-barra-trilha {
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--lug-ux-trilha);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, var(--cor-borda) 45%, transparent);
+}
+
+.lug-bench.lug-ux-moderno
+  .lug-bench-barra-item.lug-bench-barra-lugar
+  .lug-bench-barra-trilha {
+  height: 0.9rem;
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-barra-preenchida {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  min-width: 0;
+  transition: width 0.35s ease;
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-barra-preenchida.lug-bench-barra-lugar {
+  background: var(--lug-ux-lugar);
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-barra-br {
+  background: var(--lug-ux-br);
+}
+
+.lug-bench.lug-ux-moderno .lug-bench-nota {
+  margin: 0.75rem 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+/* —— Composição: hierarquia + legenda progressiva —— */
+
+.lug-comp.lug-ux-moderno {
+  margin-bottom: 1.05rem;
+}
+
+.lug-comp.lug-ux-moderno .mun-comp-resumo,
+.lug-comp.lug-ux-moderno .composicao-pct,
+.lug-comp.lug-ux-moderno .composicao-qtd {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.lug-comp.lug-ux-moderno .mun-comp-mais {
+  margin-top: 0.45rem;
+  border: 1px solid var(--lug-ux-borda);
+  border-radius: var(--lug-ux-raio);
+  background: color-mix(in oklab, var(--lug-ux-superficie) 70%, transparent);
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.lug-comp.lug-ux-moderno .mun-comp-mais > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--cor-texto);
+  border-radius: inherit;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  transition: var(--lug-ux-transicao);
+}
+
+.lug-comp.lug-ux-moderno .mun-comp-mais > summary::-webkit-details-marker {
+  display: none;
+}
+
+.lug-comp.lug-ux-moderno .mun-comp-mais > summary::after {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  flex: 0 0 auto;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.lug-comp.lug-ux-moderno .mun-comp-mais[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: 0.2rem;
+}
+
+.lug-comp.lug-ux-moderno .mun-comp-mais > summary:hover {
+  color: var(--cor-link);
+}
+
+.lug-comp.lug-ux-moderno .mun-comp-mais > summary:focus-visible {
+  outline: 2px solid var(--lug-ux-anel);
+  outline-offset: 2px;
+}
+
+.lug-comp.lug-ux-moderno .mun-comp-mais > summary:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lug-comp.lug-ux-moderno .mun-comp-mais .mun-blocos-mais-corpo {
+  padding: 0 0.55rem 0.65rem;
+  border-top: 1px solid color-mix(in oklab, var(--cor-borda) 70%, transparent);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lug-comp.lug-ux-moderno .mun-comp-link:focus-visible,
+.lug-comp.lug-ux-moderno .mun-comp-seg:focus-visible {
+  outline: 2px solid var(--lug-ux-anel);
+  outline-offset: 2px;
+}
+
+/* —— Pílulas: táteis, claras, ≥44px —— */
+
+.lug-nav-pills.lug-ux-moderno,
+.lug-nav-secoes.lug-ux-moderno {
+  margin: 0.5rem 0 0.25rem;
+}
+
+.lug-nav-pills.lug-ux-moderno .lug-pilula,
+.lug-nav-secoes.lug-ux-moderno .mun-nav-pill {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--lug-ux-borda);
+  border-radius: 999px;
+  background: var(--cor-superficie);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: var(--lug-ux-transicao);
+  box-sizing: border-box;
+}
+
+.lug-nav-pills.lug-ux-moderno .lug-pilula {
+  color: var(--cor-link);
+  text-decoration: none;
+}
+
+.lug-nav-secoes.lug-ux-moderno .mun-nav-pill {
+  color: var(--cor-texto);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.lug-nav-pills.lug-ux-moderno .lug-pilula:hover,
+.lug-nav-secoes.lug-ux-moderno .mun-nav-pill:hover {
+  background: var(--cor-superficie-2);
+  border-color: color-mix(in oklab, var(--cor-acento) 35%, var(--cor-borda));
+}
+
+.lug-nav-pills.lug-ux-moderno .lug-pilula:focus-visible,
+.lug-nav-secoes.lug-ux-moderno .mun-nav-pill:focus-visible,
+.lug-nav-pills.lug-ux-moderno .lug-nav-pills-regiao:focus-visible {
+  outline: 2px solid var(--lug-ux-anel);
+  outline-offset: 2px;
+}
+
+.lug-nav-pills.lug-ux-moderno .lug-pilula:focus:not(:focus-visible),
+.lug-nav-secoes.lug-ux-moderno .mun-nav-pill:focus:not(:focus-visible),
+.lug-nav-pills.lug-ux-moderno .lug-nav-pills-regiao:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lug-nav-pills.lug-ux-moderno .lug-pilula.atual,
+.lug-nav-pills.lug-ux-moderno .lug-pilula[aria-current="page"],
+.lug-nav-secoes.lug-ux-moderno .mun-nav-pill[aria-pressed="true"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+  font-weight: 700;
+}
+
+.lug-nav-pills.lug-ux-moderno .lug-nav-pills-regiao {
+  color: var(--cor-texto-suave);
+  font-weight: 650;
+  text-decoration: none;
+  border-radius: var(--raio-sm, 4px);
+  padding: 0.25rem 0.2rem;
+}
+
+.lug-nav-pills.lug-ux-moderno .lug-nav-pills-regiao:hover {
+  color: var(--cor-texto);
+}
+
+/* —— Mais ações: overflow discreto (divulgação progressiva) —— */
+
+.lug-mais-acoes.lug-ux-moderno {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-btn {
+  min-height: 44px;
+  transition: var(--lug-ux-transicao);
+}
+
+.lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-btn:focus-visible {
+  outline: 2px solid var(--lug-ux-anel);
+  outline-offset: 2px;
+}
+
+.lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-menu {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.4rem;
+  min-width: 14.5rem;
+  max-width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(70vh, 28rem);
+  overflow: auto;
+  border: 1px solid var(--lug-ux-borda);
+  border-radius: var(--lug-ux-raio);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  box-shadow: 0 10px 28px color-mix(in oklab, #000 14%, transparent);
+}
+
+.lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-item .lug-mais-acoes-ctrl,
+.lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-item a,
+.lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-item button,
+.lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-item .copiar-link {
+  min-height: 44px;
+  border-radius: var(--raio-sm, 6px);
+  transition: var(--lug-ux-transicao);
+}
+
+.lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-item a:focus-visible,
+.lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-item button:focus-visible,
+.lug-mais-acoes.lug-ux-moderno
+  .lug-mais-acoes-item
+  .lug-mais-acoes-ctrl:focus-visible {
+  outline: 2px solid var(--lug-ux-anel);
+  outline-offset: 1px;
+}
+
+/* —— Tema escuro: contraste AA reforçado —— */
+
+html[data-tema="escuro"] .lug-bench.lug-ux-moderno .lug-bench-relativos,
+html[data-tema="escuro"] .lug-bench.lug-ux-moderno .lug-bench-nota,
+html[data-tema="escuro"]
+  .lug-bench.lug-ux-moderno
+  .lug-bench-barra-brasil
+  .lug-bench-barra-rotulo,
+:root[data-tema="escuro"] .lug-bench.lug-ux-moderno .lug-bench-relativos,
+:root[data-tema="escuro"] .lug-bench.lug-ux-moderno .lug-bench-nota,
+:root[data-tema="escuro"]
+  .lug-bench.lug-ux-moderno
+  .lug-bench-barra-brasil
+  .lug-bench-barra-rotulo {
+  /* Texto suave no escuro ainda passa AA sobre --cor-fundo (#0f172a). */
+  color: #c5d0dc;
+}
+
+html[data-tema="escuro"] .lug-bench.lug-ux-moderno a.lug-bench-posicao,
+:root[data-tema="escuro"] .lug-bench.lug-ux-moderno a.lug-bench-posicao {
+  color: var(--cor-link);
+}
+
+html[data-tema="escuro"]
+  .lug-bench.lug-ux-moderno
+  .lug-bench-barra-item.lug-bench-barra-lugar,
+:root[data-tema="escuro"]
+  .lug-bench.lug-ux-moderno
+  .lug-bench-barra-item.lug-bench-barra-lugar {
+  background: color-mix(in oklab, var(--lug-ux-lugar) 12%, transparent);
+}
+
+html[data-tema="escuro"] .lug-comp.lug-ux-moderno .mun-comp-mais,
+:root[data-tema="escuro"] .lug-comp.lug-ux-moderno .mun-comp-mais {
+  background: color-mix(in oklab, var(--cor-superficie) 58%, var(--cor-fundo));
+}
+
+html[data-tema="escuro"] .lug-nav-pills.lug-ux-moderno .lug-pilula,
+html[data-tema="escuro"] .lug-nav-secoes.lug-ux-moderno .mun-nav-pill,
+:root[data-tema="escuro"] .lug-nav-pills.lug-ux-moderno .lug-pilula,
+:root[data-tema="escuro"] .lug-nav-secoes.lug-ux-moderno .mun-nav-pill {
+  background: var(--cor-superficie);
+  border-color: color-mix(in oklab, var(--cor-borda) 85%, transparent);
+}
+
+html[data-tema="escuro"] .lug-nav-pills.lug-ux-moderno .lug-pilula.atual,
+html[data-tema="escuro"]
+  .lug-nav-pills.lug-ux-moderno
+  .lug-pilula[aria-current="page"],
+html[data-tema="escuro"]
+  .lug-nav-secoes.lug-ux-moderno
+  .mun-nav-pill[aria-pressed="true"],
+:root[data-tema="escuro"] .lug-nav-pills.lug-ux-moderno .lug-pilula.atual,
+:root[data-tema="escuro"]
+  .lug-nav-pills.lug-ux-moderno
+  .lug-pilula[aria-current="page"],
+:root[data-tema="escuro"]
+  .lug-nav-secoes.lug-ux-moderno
+  .mun-nav-pill[aria-pressed="true"] {
+  background: var(--cor-acento);
+  border-color: var(--cor-acento);
+  color: var(--cor-sobre-acento);
+}
+
+/* —— Mobile 360px: zero overflow horizontal —— */
+
+@media (max-width: 360px) {
+  .lug-bench.lug-ux-moderno,
+  .lug-comp.lug-ux-moderno,
+  .lug-nav-pills.lug-ux-moderno,
+  .lug-nav-secoes.lug-ux-moderno {
+    padding-inline: 0;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .lug-bench.lug-ux-moderno {
+    padding: 0.75rem 0.7rem 0.85rem;
+  }
+
+  .lug-bench.lug-ux-moderno .lug-bench-barra-item.lug-bench-barra-lugar {
+    margin-inline: -0.35rem;
+    padding: 0.4rem;
+  }
+
+  .lug-bench.lug-ux-moderno .lug-bench-barra-valor {
+    font-size: 0.9rem;
+  }
+
+  .lug-bench.lug-ux-moderno
+    .lug-bench-barra-item.lug-bench-barra-lugar
+    .lug-bench-barra-valor {
+    font-size: 0.98rem;
+  }
+
+  .lug-nav-pills.lug-ux-moderno {
+    flex-wrap: nowrap;
+    overflow-x: hidden;
+  }
+
+  .lug-nav-pills.lug-ux-moderno .lug-nav-pills-rolagem,
+  .lug-nav-secoes.lug-ux-moderno .mun-nav-secoes-rolagem {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .lug-nav-pills.lug-ux-moderno .lug-pilula,
+  .lug-nav-secoes.lug-ux-moderno .mun-nav-pill {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.86rem;
+  }
+
+  .lug-comp.lug-ux-moderno .mun-comp-mais > summary {
+    min-height: 44px;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.88rem;
+  }
+
+  .lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-menu {
+    max-width: calc(100vw - 1rem);
+  }
+}
+
+/* —— Redução de movimento —— */
+
+@media (prefers-reduced-motion: reduce) {
+  .lug-bench.lug-ux-moderno .lug-bench-barra-preenchida,
+  .lug-comp.lug-ux-moderno .mun-comp-mais > summary,
+  .lug-comp.lug-ux-moderno .mun-comp-mais > summary::after,
+  .lug-nav-pills.lug-ux-moderno .lug-pilula,
+  .lug-nav-secoes.lug-ux-moderno .mun-nav-pill,
+  .lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-btn,
+  .lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-item a,
+  .lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-item button {
+    transition: none;
+  }
+
+  .lug-nav-pills.lug-ux-moderno .lug-nav-pills-rolagem,
+  .lug-nav-secoes.lug-ux-moderno .mun-nav-secoes-rolagem {
+    scroll-behavior: auto;
+  }
+}
+
+/* —— Impressão: conteúdo útil, sem chrome secundário —— */
+
+@media print {
+  .lug-bench.lug-ux-moderno {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #afb8c1;
+    background: transparent;
+    box-shadow: none;
+    padding: 0.5rem 0;
+  }
+
+  .lug-bench.lug-ux-moderno .lug-bench-barra-item.lug-bench-barra-lugar {
+    background: transparent;
+  }
+
+  .lug-bench.lug-ux-moderno .lug-bench-barra-trilha,
+  .lug-bench.lug-ux-moderno .lug-bench-barra-preenchida {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    transition: none;
+  }
+
+  .lug-bench.lug-ux-moderno a.lug-bench-posicao {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .lug-nav-pills.lug-ux-moderno,
+  .lug-nav-secoes.lug-ux-moderno,
+  .lug-mais-acoes.lug-ux-moderno,
+  .lug-mais-acoes.lug-ux-moderno .lug-mais-acoes-menu {
+    display: none !important;
+  }
+
+  .lug-comp.lug-ux-moderno .mun-comp-mais > summary {
+    display: none !important;
+  }
+
+  .lug-comp.lug-ux-moderno .mun-comp-mais > .mun-blocos-mais-corpo {
+    display: block !important;
+    padding: 0;
+    border: none;
+  }
+}

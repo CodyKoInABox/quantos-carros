@@ -193,7 +193,7 @@ describe("htmlBenchmarkTerritorio", () => {
   it("renderiza card compacto com barras, relativo e posição", () => {
     const bench = calcularBenchmarkMotorizacaoEstado(dadosBench(), "SP");
     const html = htmlBenchmarkTerritorio(bench);
-    expect(html).toContain('class="lug-bench"');
+    expect(html).toContain('class="lug-bench lug-ux-moderno"');
     expect(html).toContain("Motorização frente ao Brasil");
     expect(html).toContain("acima da média nacional");
     expect(html).toContain("lug-bench-barras");
@@ -203,6 +203,15 @@ describe("htmlBenchmarkTerritorio", () => {
     expect(html).toContain("#/ranking/estados?indicador=por-mil");
     expect(html).toContain("São Paulo (SP)");
     expect(html).toContain("Média Brasil");
+  });
+
+  it("módulo importa territorio-ux-moderno.css", () => {
+    const mod = readFileSync(
+      new URL("./territorio-benchmark.ts", import.meta.url),
+      "utf8",
+    );
+    expect(mod).toContain('import "./territorio-ux-moderno.css"');
+    expect(mod).not.toContain('import "./style.css"');
   });
 
   it("abaixo da média usa −N% e texto nacional", () => {

@@ -7,6 +7,7 @@
  * (médias = soma real da frota ÷ soma real da população).
  */
 
+import "./territorio-ux-moderno.css";
 import type { Dados } from "./dados";
 import { formatarPorMil } from "./format";
 import { esc } from "./html";
@@ -256,7 +257,7 @@ export function htmlBenchmarkTerritorio(
     .join(" · ");
 
   return (
-    `<section class="lug-bench" aria-labelledby="lug-bench-titulo">` +
+    `<section class="lug-bench lug-ux-moderno" aria-labelledby="lug-bench-titulo">` +
     `<h3 id="lug-bench-titulo" class="lug-bench-titulo">Motorização frente ao Brasil</h3>` +
     (metaLinha ? `<p class="lug-bench-relativos">${metaLinha}</p>` : "") +
     `<ul class="lug-bench-barras" aria-label="${esc(bench.rotuloMetrica)}">` +
