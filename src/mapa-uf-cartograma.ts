@@ -1,9 +1,11 @@
 /**
  * Mini-mapa interativo das 27 UFs do Brasil (cartograma em grade).
  * Sem dependências externas — HTML + CSS; clique filtra cidades por UF.
+ * Estilos isolados em `./cartograma-ui.css` (não misturar com style.css).
  */
 
-import { formatarInteiro } from "./format";
+import "./cartograma-ui.css";
+import { formatarCompacto, formatarInteiro } from "./format";
 import { esc } from "./html";
 import { hashCompararMM } from "./comparar-mm-rotas";
 
@@ -225,10 +227,17 @@ export interface OpcoesHtmlCartogramaUf {
   semUnidades?: string;
 }
 
+/** Href da ficha territorial de uma UF (`#/estado/:uf`). */
+export function hrefEstadoUfCartograma(uf: string): string {
+  const u = uf.trim().toUpperCase();
+  return SET_UFS.has(u) ? `#/estado/${u}` : "#/brasil";
+}
+
 /** HTML estático do cartograma (sem listeners). */
 export function htmlCartogramaUf(opts: OpcoesHtmlCartogramaUf): string {
   const totais = normalizarTotaisPorUf(opts.totais);
   const max = maxTotaisUf(totais);
+  const minPositivo = minTotaisUfPositivo(totais);
   const totalNac = totalNacionalUf(totais);
   const sel = (opts.ufSelecionada ?? "").trim().toUpperCase();
   const id = opts.idPrefixo?.trim() || "cartouf";
@@ -260,6 +269,7 @@ export function htmlCartogramaUf(opts: OpcoesHtmlCartogramaUf): string {
       totalNacional: totalNac,
       nome,
     });
+    const valorTxt = qtd > 0 ? formatarCompacto(qtd) : "—";
     const cls = [
       "cartouf-uf",
       `cartouf-uf--n${nivel}`,
@@ -274,20 +284,23 @@ export function htmlCartogramaUf(opts: OpcoesHtmlCartogramaUf): string {
       `data-cartouf-uf="${esc(c.uf)}" ` +
       `data-cartouf-qtd="${qtd}" ` +
       `data-cartouf-nivel="${nivel}" ` +
+      `data-cartouf-href="${esc(hrefEstadoUfCartograma(c.uf))}" ` +
       (disabled ? "disabled " : "") +
       `aria-pressed="${selecionada ? "true" : "false"}" ` +
       `aria-label="${esc(ariaBtn)}" ` +
       `title="${esc(title)}">` +
       `<span class="cartouf-sigla" aria-hidden="true">${esc(c.uf)}</span>` +
+      `<span class="cartouf-valor" aria-hidden="true">${esc(valorTxt)}</span>` +
       `</button>`
     );
   }).join("");
 
-  const legendaNiveis = Array.from(
-    { length: NIVEIS_INTENSIDADE_UF },
-    (_, i) =>
-      `<span class="cartouf-legenda-swatch cartouf-uf--n${i + 1}" aria-hidden="true"></span>`,
-  ).join("");
+  const minTxt = formatarCompacto(minPositivo > 0 ? minPositivo : 0);
+  const maxTxt = formatarCompacto(max);
+  const legendaAria =
+    max > 0
+      ? `Escala de intensidade: de ${minTxt} a ${maxTxt} unidades`
+      : "Escala de intensidade: sem unidades";
 
   const status =
     sel && (totais.get(sel) ?? 0) > 0
@@ -301,6 +314,9 @@ export function htmlCartogramaUf(opts: OpcoesHtmlCartogramaUf): string {
         ? `${statusSemFiltro.replace(/\s*$/, "")} Total: ${formatarInteiro(totalNac)}.`
         : "Sem unidades registradas nas UFs.";
 
+  const verEstadoHref = sel ? hrefEstadoUfCartograma(sel) : "#/brasil";
+  const verEstadoRotulo = sel ? `Ver ${sel}` : "Ver estado";
+
   return (
     `<section class="cartouf" data-cartouf data-cartouf-sel="${esc(sel)}" ` +
     `data-cartouf-status-vazio="${esc(statusSemFiltro)}" ` +
@@ -309,23 +325,36 @@ export function htmlCartogramaUf(opts: OpcoesHtmlCartogramaUf): string {
     `aria-label="${esc(aria)}">` +
     `<div class="cartouf-cabeca">` +
     `<h6 class="cartouf-titulo" id="${esc(id)}-titulo">${esc(titulo)}</h6>` +
+    `<div class="cartouf-acoes">` +
+    `<a class="cartouf-ver-estado" data-cartouf-ver-estado ` +
+    `href="${esc(verEstadoHref)}"` +
+    `${sel ? "" : " hidden"}>${esc(verEstadoRotulo)}</a>` +
     `<button type="button" class="filtro-limpar cartouf-todas" data-cartouf-todas` +
     `${sel ? "" : " hidden"}>Todas as UFs</button>` +
+    `</div>` +
     `</div>` +
     `<div class="cartouf-grade" role="group" aria-labelledby="${esc(id)}-titulo">` +
     cells +
     `</div>` +
-    `<div class="cartouf-legenda" aria-label="Escala de intensidade">` +
-    `<span class="cartouf-legenda-rotulo">Menos</span>` +
-    `<span class="cartouf-legenda-escala">${legendaNiveis}</span>` +
-    `<span class="cartouf-legenda-rotulo">Mais</span>` +
-    `<span class="cartouf-legenda-neutro">` +
-    `<span class="cartouf-legenda-swatch cartouf-uf--n0" aria-hidden="true"></span>` +
-    ` sem unidades</span>` +
+    `<div class="cartouf-legenda" aria-label="${esc(legendaAria)}">` +
+    `<span class="cartouf-legenda-rotulo">${esc(minTxt)}</span>` +
+    `<span class="cartouf-legenda-barra" aria-hidden="true"></span>` +
+    `<span class="cartouf-legenda-rotulo">${esc(maxTxt)}</span>` +
     `</div>` +
     `<p class="cartouf-status nota" data-cartouf-status aria-live="polite">${esc(status)}</p>` +
     `</section>`
   );
+}
+
+/** Menor total estritamente positivo entre as UFs (0 se nenhuma). */
+export function minTotaisUfPositivo(
+  totais: ReadonlyMap<string, number>,
+): number {
+  let min = Infinity;
+  for (const q of totais.values()) {
+    if (q > 0 && q < min) min = q;
+  }
+  return Number.isFinite(min) ? min : 0;
 }
 
 /**
@@ -448,10 +477,24 @@ export function ligarCartogramaUf(
   const btnTodas = root.querySelector<HTMLButtonElement>(
     "[data-cartouf-todas]",
   );
+  const linkEstado = root.querySelector<HTMLAnchorElement>(
+    "[data-cartouf-ver-estado]",
+  );
 
   const pintar = () => {
     root.setAttribute("data-cartouf-sel", sel);
     if (btnTodas) btnTodas.hidden = !sel;
+    if (linkEstado) {
+      linkEstado.hidden = !sel;
+      if (sel) {
+        linkEstado.href = hrefEstadoUfCartograma(sel);
+        linkEstado.textContent = `Ver ${sel}`;
+        linkEstado.setAttribute(
+          "aria-label",
+          `Abrir ficha de ${nomeUfCartograma(sel)} (${sel})`,
+        );
+      }
+    }
     const totalNac = [...root.querySelectorAll("[data-cartouf-uf]")].reduce(
       (a, el) => a + Number(el.getAttribute("data-cartouf-qtd") ?? 0),
       0,
