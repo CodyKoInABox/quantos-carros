@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { BOM_UTF8 } from "./csv";
 import type { MetaDim, NacionalDim } from "./dim";
 import type { Frota, Meta, Municipios } from "./dados";
+import type { ArquivoMarca, IndiceMM } from "./mm";
+import { montarGeografia } from "./mm-geo-base";
 import {
   ESTADO_PESQUISA_PADRAO,
   NOTA_PLANILHAS_SEPARADAS,
@@ -791,5 +793,240 @@ describe("rótulo de consulta", () => {
     expect(r).toMatch(/Elétrico/);
     expect(r).toMatch(/vs/);
     expect(r).toMatch(/Minas/);
+  });
+});
+
+/** Fixture mínima MM: Ferrari em SP (pos 2) e MG (pos 0); Civic Honda. */
+const indiceMmTeste = {
+  mes: "2026-10",
+  marcas: [
+    {
+      id: 0,
+      nome: "Ferrari",
+      slug: "ferrari",
+      grupo: "veiculo",
+      total: 80,
+      arquivo: -1,
+    },
+    {
+      id: 1,
+      nome: "Honda",
+      slug: "honda",
+      grupo: "veiculo",
+      total: 500,
+      arquivo: -1,
+    },
+  ],
+  modelos: [
+    {
+      id: 0,
+      marca: 0,
+      nome: "488 GTB",
+      slug: "488-gtb",
+      grupo: "veiculo",
+      total: 50,
+    },
+    {
+      id: 1,
+      marca: 0,
+      nome: "Sem modelo informado",
+      slug: "sem-modelo-informado",
+      grupo: "sem_informacao",
+      total: 30,
+    },
+    {
+      id: 2,
+      marca: 1,
+      nome: "Civic",
+      slug: "civic",
+      grupo: "veiculo",
+      total: 500,
+    },
+  ],
+  anos: null,
+  semAno: 0,
+  pedacos: {},
+  idadeMinima: 10,
+  fonte: {
+    fonte: "teste",
+    pagina: "",
+    arquivo: "",
+    url: "",
+    modificado_utc: null,
+    total_arquivo: 580,
+    sem_municipio: 0,
+    total_municipios: 580,
+    total_por_tipo: 580,
+    diferenca_por_tipo: 0,
+    marca_modelo_sem_informacao: 30,
+  },
+} as IndiceMM;
+
+// Geografia ordena códigos: 3106200, 3509502, 3550308, 4106902 → pos 0..3
+const geoMmTeste = montarGeografia({ municipios, frota });
+
+const arquivoFerrari: ArquivoMarca = {
+  marca: 0,
+  modelos: [
+    {
+      modelo: 0,
+      cidades: [
+        [0, 10], // BH
+        [2, 40], // SP capital
+      ],
+      anos: null,
+      semAno: 0,
+      importados: 0,
+      versoes: [],
+    },
+    {
+      modelo: 1, // Sem modelo informado
+      cidades: [
+        [0, 5],
+        [2, 25],
+      ],
+      anos: null,
+      semAno: 0,
+      importados: 0,
+      versoes: [],
+    },
+  ],
+};
+
+const extrasMm: DadosPesquisaExtras = {
+  ...extrasDim,
+  indice: indiceMmTeste,
+  arquivoMarca: arquivoFerrari,
+  geo: geoMmTeste,
+};
+
+describe("marca/modelo real sem cruzamento inventado", () => {
+  it("conta Ferrari só no escopo (UF SP) a partir de mm/", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      marca: "ferrari",
+    };
+    const r = calcularResultadoPesquisa(
+      e,
+      { meta, municipios, frota },
+      extrasMm,
+    );
+    expect(r.modo).toBe("unico");
+    if (r.modo !== "unico") return;
+    // SP: 40 (488) + 25 (sem modelo) = 65
+    expect(r.kpi.total).toBe(65);
+    expect(r.kpi.criterio.id).toBe("marca");
+  });
+
+  it("respeita com_modelo=1 (ignora Sem modelo informado)", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      marca: "ferrari",
+      comModelo: true,
+    };
+    const r = calcularResultadoPesquisa(
+      e,
+      { meta, municipios, frota },
+      extrasMm,
+    );
+    expect(r.modo).toBe("unico");
+    if (r.modo !== "unico") return;
+    expect(r.kpi.total).toBe(40);
+  });
+
+  it("Ferrari vermelha em SP: blocos separados, sem produto cruzado", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      marca: "ferrari",
+      cor: "vermelha",
+    };
+    const r = calcularResultadoPesquisa(
+      e,
+      { meta, municipios, frota },
+      extrasMm,
+    );
+    expect(r.modo).toBe("multiplo");
+    if (r.modo !== "multiplo") return;
+    expect(r.kpis).toHaveLength(2);
+    const marcaKpi = r.kpis.find((k) => k.criterio.id === "marca")!;
+    const corKpi = r.kpis.find((k) => k.criterio.id === "cor")!;
+    expect(marcaKpi.total).toBe(65);
+    expect(corKpi.total).toBe(15); // vermelha em SP (nacional.ufs.SP.cor[1])
+    // Nunca inventar interseção (produto ou mínimo como “Ferrari vermelha”).
+    expect(marcaKpi.total).not.toBe(corKpi.total);
+    expect(marcaKpi.total * corKpi.total).not.toBe(marcaKpi.total);
+    const csv = csvResultadoPesquisa(e, r, "São Paulo (SP)");
+    expect(csv).toContain(NOTA_PLANILHAS_SEPARADAS.slice(0, 40));
+    expect(csv).toContain("ferrari");
+    expect(csv).toContain("vermelha");
+  });
+
+  it("aplica Civic do parser como honda/civic", () => {
+    const f = parsearBuscaRapida("Civic no Brasil", catalogoPadraoParser());
+    expect(f.marca).toBe("honda");
+    expect(f.modelo).toBe("civic");
+    const e = aplicarFiltrosParser(ESTADO_PESQUISA_PADRAO, f, {
+      tipos,
+      ufs,
+      municipios,
+    });
+    expect(e.marca).toBe("honda");
+    expect(e.modelo).toBe("civic");
+    expect(e.local).toEqual({ tipo: "brasil" });
+  });
+});
+
+describe("CSV da pesquisa (1 local e comparação)", () => {
+  it("exporta ranking de 1 local com BOM", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      tipo: "AUTOMOVEL",
+    };
+    const r = calcularResultadoPesquisa(
+      e,
+      { meta, municipios, frota },
+      extrasVazio,
+    );
+    const csv = csvResultadoPesquisa(e, r, "São Paulo (SP)");
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    expect(csv).toContain("Posição ranking");
+    expect(csv).toContain("AUTOMOVEL");
+    expect(nomeArquivoCsvPesquisa(e)).toMatch(/pesquisa_uf-sp/);
+  });
+
+  it("exporta placar A↔B quando comparação está ativa", () => {
+    const e: EstadoPesquisa = {
+      ...ESTADO_PESQUISA_PADRAO,
+      local: { tipo: "uf", uf: "SP" },
+      comparar: { tipo: "uf", uf: "MG" },
+      tipo: "AUTOMOVEL",
+    };
+    const r = calcularResultadoPesquisa(
+      e,
+      { meta, municipios, frota },
+      extrasVazio,
+    );
+    const cmp = calcularComparativoPesquisa(
+      e,
+      { meta, municipios, frota },
+      extrasVazio,
+    );
+    expect(cmp).not.toBeNull();
+    const csv = csvResultadoPesquisa(e, r, "São Paulo (SP)", {
+      comparativo: cmp,
+      rotuloComparar: "Minas Gerais (MG)",
+    });
+    expect(csv.startsWith(BOM_UTF8)).toBe(true);
+    expect(csv).toContain("Local A");
+    expect(csv).toContain("Local B");
+    expect(csv).toContain("São Paulo (SP)");
+    expect(csv).toContain("Minas Gerais (MG)");
+    expect(csv).toContain("850"); // total A
+    expect(csv).toContain("300"); // total B
+    expect(nomeArquivoCsvPesquisa(e)).toMatch(/vs-uf-mg/);
   });
 });

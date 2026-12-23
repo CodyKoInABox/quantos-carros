@@ -360,7 +360,11 @@ export function aplicarFiltrosParser(
   if (f.tipo) proximo.tipo = colunaTipo(f.tipo, ctx.tipos);
   if (f.marca) {
     proximo.marca = f.marca;
-    proximo.modelo = null;
+    // Preserva modelo do parser quando veio junto (ex.: "Civic" → honda/civic).
+    proximo.modelo = f.modelo ?? null;
+  } else if (f.modelo) {
+    // Modelo sem marca explícita no filtro parcial: só aplica se já houver marca.
+    if (proximo.marca) proximo.modelo = f.modelo;
   }
   if (f.cor) proximo.cor = f.cor;
   if (f.combustivel) proximo.combustivel = f.combustivel;
@@ -1299,18 +1303,66 @@ export function calcularResultadoPesquisa(
 export const NOTA_PLANILHAS_SEPARADAS =
   "O SENATRAN publica cada dimensão (tipo, cor, combustível, ano, potência, espécie, eixos, restrição, marca/modelo) em planilhas separadas, sem microdado individual cruzado. Por isso mostramos o total oficial de cada filtro lado a lado, sem inventar a interseção entre eles.";
 
+export interface OpcoesCsvPesquisa {
+  /** Placar A↔B quando a comparação de 2 locais está ativa. */
+  comparativo?: ComparativoPesquisa | null;
+  rotuloComparar?: string | null;
+}
+
+/**
+ * CSV da distribuição/resultado atual da pesquisa.
+ * Com comparação de 2 locais, inclui as linhas do placar (sem inventar cruzamentos).
+ */
 export function csvResultadoPesquisa(
   _e: EstadoPesquisa,
   resultado: ResultadoPesquisa,
   rotuloLocal: string,
+  opcoes: OpcoesCsvPesquisa = {},
 ): string {
   void _e;
+  const cmp = opcoes.comparativo;
+  const rotuloB = opcoes.rotuloComparar ?? "";
+
   if (resultado.modo === "vazio") {
     return gerarCsv(
       ["Local", "Mensagem"],
       [[rotuloLocal, "Nenhum critério selecionado"]],
     );
   }
+
+  if (cmp && cmp.linhas.length > 0 && rotuloB) {
+    const colunasCmp = [
+      "Local A",
+      "Local B",
+      "Critério",
+      "Valor",
+      "Total A",
+      "Total B",
+      "% frota A",
+      "% frota B",
+      "Diferença abs (A−B)",
+      "Diferença rel % (A vs B)",
+      "Nota",
+    ];
+    const nota = cmp.multiplo ? NOTA_PLANILHAS_SEPARADAS : "";
+    return gerarCsv(
+      colunasCmp,
+      cmp.linhas.map((l) => [
+        rotuloLocal,
+        rotuloB,
+        l.criterio.rotulo,
+        l.criterio.valor,
+        l.totalA,
+        l.totalB,
+        numeroCsv(l.pctA, 4),
+        numeroCsv(l.pctB, 4),
+        l.diffAbs,
+        numeroCsv(l.diffRel, 4),
+        nota,
+      ]),
+    );
+  }
+
   if (resultado.modo === "multiplo") {
     return gerarCsv(
       [
@@ -1372,6 +1424,10 @@ export function nomeArquivoCsvPesquisa(e: EstadoPesquisa): string {
   const partes = ["pesquisa"];
   const local = serializarLocal(e.local);
   if (local) partes.push(local.replace(":", "-"));
+  if (e.comparar) {
+    const cmp = serializarLocal(e.comparar);
+    partes.push("vs-" + (cmp ? cmp.replace(":", "-") : "brasil"));
+  }
   for (const c of criteriosAtivos(e, { tipos: [] }))
     partes.push(c.id + "-" + c.valor.replace(/[^a-z0-9-]+/gi, "-"));
   return partes.join("_").slice(0, 120) + ".csv";

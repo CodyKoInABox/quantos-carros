@@ -19,6 +19,8 @@ export interface FiltrosParser {
   /** Coluna SENATRAN (ex.: "AUTOMOVEL") ou slug ("automovel"). */
   tipo?: string;
   marca?: string;
+  /** Slug do modelo (exige `marca` correspondente no catálogo). */
+  modelo?: string;
   cor?: string;
   combustivel?: string;
   potencia?: string;
@@ -29,6 +31,16 @@ export interface FiltrosParser {
   anoMod?: number | FaixaAnoParser;
   /** Tokens não reconhecidos (úteis para UI / debug). */
   resto: string[];
+}
+
+/**
+ * Entrada de modelo no catálogo do parser.
+ * A chave canônica é `marca/modelo` (slugs); sinônimos incluem o nome curto.
+ */
+export interface EntradaModeloParser {
+  marca: string;
+  modelo: string;
+  sinonimos: readonly string[];
 }
 
 export interface CatalogoParser {
@@ -43,6 +55,11 @@ export interface CatalogoParser {
   tipos: ReadonlyMap<string, readonly string[]>;
   /** Slug marca → sinônimos (nome, slug). */
   marcas: ReadonlyMap<string, readonly string[]>;
+  /**
+   * Chave `marca/modelo` → sinônimos normalizados (nome, slug, "marca modelo").
+   * Slugs de modelo podem repetir entre marcas; a chave composta evita colisão.
+   */
+  modelos: ReadonlyMap<string, readonly string[]>;
   /** Slug região → sinônimos. */
   regioes: ReadonlyMap<string, readonly string[]>;
   /** Sigla UF → sinônimos (nome do estado, sigla). */
@@ -233,6 +250,22 @@ export function catalogoPadraoParser(): CatalogoParser {
       ["byd", ["byd"]],
       ["tesla", ["tesla"]],
     ]),
+    // Modelos populares (chave marca/modelo). Enriquecidos com o índice mm sob demanda.
+    modelos: map([
+      ["honda/civic", ["civic", "honda civic"]],
+      ["toyota/corolla", ["corolla", "toyota corolla"]],
+      ["toyota/hilux", ["hilux", "toyota hilux"]],
+      ["chevrolet/onix", ["onix", "chevrolet onix"]],
+      ["volkswagen/gol", ["gol", "vw gol", "volkswagen gol"]],
+      ["fiat/uno", ["uno", "fiat uno"]],
+      ["fiat/strada", ["strada", "fiat strada"]],
+      ["volkswagen/polo", ["polo", "vw polo", "volkswagen polo"]],
+      ["hyundai/hb20", ["hb20", "hyundai hb20"]],
+      ["jeep/renegade", ["renegade", "jeep renegade"]],
+      ["ford/ka", ["ford ka"]],
+      ["porsche/911", ["911", "porsche 911"]],
+      ["ferrari/488-gtb", ["488", "488 gtb", "ferrari 488"]],
+    ]),
     regioes: map([
       ["norte", ["norte"]],
       ["nordeste", ["nordeste"]],
@@ -301,6 +334,44 @@ function acharMulti(
     if (slug) return { slug, consumidos: n };
   }
   return null;
+}
+
+/**
+ * Casa marca/modelo no catálogo composto (`marca/modelo` → sinônimos).
+ * Prefere o match mais longo; empate: primeira entrada do mapa.
+ * Nunca aceita `"Sem modelo informado"`.
+ */
+function acharModelo(
+  tokens: string[],
+  i: number,
+  catalogo: ReadonlyMap<string, readonly string[]>,
+  max = 4,
+): { marca: string; modelo: string; consumidos: number } | null {
+  const limite = Math.min(max, tokens.length - i);
+  for (let n = limite; n >= 1; n--) {
+    const termo = tokens.slice(i, i + n).join(" ");
+    const t = normalizar(termo);
+    if (!t || t.includes("sem modelo") || t === "sem informacao") continue;
+    for (const [chave, sins] of catalogo) {
+      if (chave.includes("sem-modelo") || chave.endsWith("/sem-informacao"))
+        continue;
+      const barra = chave.indexOf("/");
+      if (barra <= 0) continue;
+      if (chave === t || sins.includes(t)) {
+        return {
+          marca: chave.slice(0, barra),
+          modelo: chave.slice(barra + 1),
+          consumidos: n,
+        };
+      }
+    }
+  }
+  return null;
+}
+
+/** Interpreta chave canônica `marca/modelo`. */
+export function chaveModeloParser(marca: string, modelo: string): string {
+  return marca + "/" + modelo;
 }
 
 const PREPOSICOES = new Set([
@@ -688,6 +759,15 @@ export function parsearBuscaRapida(
       continue;
     }
 
+    // Modelo antes de marca: "Honda Civic" / "Civic" → marca+modelo.
+    const modelo = acharModelo(tokens, i, catalogo.modelos, 3);
+    if (modelo && !out.modelo) {
+      out.marca = modelo.marca;
+      out.modelo = modelo.modelo;
+      i += modelo.consumidos;
+      continue;
+    }
+
     const marca = acharMulti(tokens, i, catalogo.marcas, 2);
     if (marca && !out.marca) {
       // Nunca sugerir / aceitar "Sem modelo informado" como marca.
@@ -714,6 +794,7 @@ export function filtrosParserTemConteudo(f: FiltrosParser): boolean {
     f.local ||
     f.tipo ||
     f.marca ||
+    f.modelo ||
     f.cor ||
     f.combustivel ||
     f.potencia ||

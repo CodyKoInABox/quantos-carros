@@ -65,6 +65,26 @@ describe("parsearBuscaRapida", () => {
     expect(r.local).toEqual({ tipo: "brasil", valor: "brasil" });
   });
 
+  it("reconhece modelo Civic e marca Honda", () => {
+    const r = parsearBuscaRapida("Civic no Brasil", cat);
+    expect(r.marca).toBe("honda");
+    expect(r.modelo).toBe("civic");
+    expect(r.local).toEqual({ tipo: "brasil", valor: "brasil" });
+  });
+
+  it("reconhece Honda Civic como marca+modelo compostos", () => {
+    const r = parsearBuscaRapida("Honda Civic em SP", cat);
+    expect(r.marca).toBe("honda");
+    expect(r.modelo).toBe("civic");
+    expect(r.local).toEqual({ tipo: "uf", valor: "SP" });
+  });
+
+  it("reconhece Toyota em MG", () => {
+    const r = parsearBuscaRapida("Toyota em MG", cat);
+    expect(r.marca).toBe("toyota");
+    expect(r.local).toEqual({ tipo: "uf", valor: "MG" });
+  });
+
   it("texto vazio devolve resto vazio", () => {
     expect(parsearBuscaRapida("")).toEqual({ resto: [] });
     expect(parsearBuscaRapida("   ")).toEqual({ resto: [] });
