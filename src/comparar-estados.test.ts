@@ -225,6 +225,9 @@ describe("CSV do comparador de estados", () => {
     expect(nomeCsvComparacao("estados")).toBe(
       "quantos-carros-comparacao-estados.csv",
     );
+    expect(nomeCsvComparacao("estados", { mes: "2026-10" })).toBe(
+      "quantos-carros-comparacao-estados-2026-10.csv",
+    );
   });
 });
 

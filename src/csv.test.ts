@@ -3,9 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   BOM_UTF8,
   botaoBaixarCsv,
+  campoCsv,
   escaparCelulaCsv,
   gerarCsv,
+  mesReferenciaArquivo,
+  montarNomeArquivoCsv,
   numeroCsv,
+  protegerFormulaCsv,
 } from "./csv";
 import {
   COLUNAS_LUGAR,
@@ -67,6 +71,8 @@ const linhasDe = (csv: string) => csv.slice(1).trimEnd().split("\r\n");
 describe("csv.ts", () => {
   it("escapa ; aspas e quebras de linha e aceita nulos", () => {
     expect(escaparCelulaCsv("São Paulo")).toBe("São Paulo");
+    expect(escaparCelulaCsv("Automóvel")).toBe("Automóvel");
+    expect(escaparCelulaCsv("Município")).toBe("Município");
     expect(escaparCelulaCsv("a;b")).toBe('"a;b"');
     expect(escaparCelulaCsv('diz "oi"')).toBe('"diz ""oi"""');
     expect(escaparCelulaCsv("x\ny")).toBe('"x\ny"');
@@ -76,23 +82,83 @@ describe("csv.ts", () => {
     expect(escaparCelulaCsv(0)).toBe("0");
   });
 
-  it("gera CSV com BOM, ; e \r\n", () => {
+  it("protege fórmulas (= + - @) sem quebrar números negativos reais", () => {
+    expect(protegerFormulaCsv("=1+1")).toBe("'=1+1");
+    expect(protegerFormulaCsv("+cmd")).toBe("'+cmd");
+    expect(protegerFormulaCsv("-2+2")).toBe("'-2+2");
+    expect(protegerFormulaCsv("@SUM")).toBe("'@SUM");
+    expect(protegerFormulaCsv("\t=1")).toBe("'\t=1");
+    expect(protegerFormulaCsv("São Paulo")).toBe("São Paulo");
+    expect(protegerFormulaCsv("Automóvel")).toBe("Automóvel");
+    expect(protegerFormulaCsv(42)).toBe(42);
+    expect(protegerFormulaCsv(-7)).toBe(-7);
+    expect(protegerFormulaCsv(null)).toBe(null);
+    expect(protegerFormulaCsv(undefined)).toBe(undefined);
+    // Literais numéricos (pt-BR e en) não recebem o prefixo '
+    expect(protegerFormulaCsv("-12")).toBe("-12");
+    expect(protegerFormulaCsv("-12,5")).toBe("-12,5");
+    expect(protegerFormulaCsv("-12.5")).toBe("-12.5");
+    expect(protegerFormulaCsv(numeroCsv(-12.34, 1))).toBe("-12,3");
+  });
+
+  it("campoCsv combina anti-fórmula e escape RFC 4180", () => {
+    expect(campoCsv("São Paulo")).toBe("São Paulo");
+    expect(campoCsv("a;b")).toBe('"a;b"');
+    expect(campoCsv('diz "oi"')).toBe('"diz ""oi"""');
+    expect(campoCsv("x\ny")).toBe('"x\ny"');
+    expect(campoCsv("=CMD|' '/C calc")).toBe("'=CMD|' '/C calc");
+    expect(campoCsv('=diz "oi"')).toBe('"\'=diz ""oi"""');
+    expect(campoCsv(12)).toBe("12");
+    expect(campoCsv(-3)).toBe("-3");
+    expect(campoCsv(numeroCsv(-1.5, 1))).toBe("-1,5");
+  });
+
+  it("gera CSV com BOM UTF-8, ; e CRLF (acentos intactos)", () => {
     const csv = gerarCsv(
-      ["a", "b"],
+      ["Município", "Tipo"],
       [
-        ["ç", 1],
+        ["São Paulo", "Automóvel"],
         [null, "x;y"],
+        ["Hack", '=CMD|" "|calc'],
+        ["Queda", numeroCsv(-2.5, 1)],
       ],
     );
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     expect(csv.startsWith(BOM_UTF8)).toBe(true);
-    expect(csv).toBe(BOM_UTF8 + 'a;b\r\nç;1\r\n;"x;y"\r\n');
+    expect(csv).toBe(
+      BOM_UTF8 +
+        "Município;Tipo\r\n" +
+        "São Paulo;Automóvel\r\n" +
+        ';"x;y"\r\n' +
+        'Hack;"\'=CMD|"" ""|calc"\r\n' +
+        "Queda;-2,5\r\n",
+    );
   });
 
-  it("número com vírgula decimal", () => {
+  it("número com vírgula decimal (positivos e negativos)", () => {
     expect(numeroCsv(12.34, 1)).toBe("12,3");
+    expect(numeroCsv(-12.34, 1)).toBe("-12,3");
     expect(numeroCsv(null, 1)).toBe("");
     expect(numeroCsv(Number.NaN, 1)).toBe("");
+  });
+
+  it("mesReferenciaArquivo e montarNomeArquivoCsv", () => {
+    expect(mesReferenciaArquivo("2026-10")).toBe("2026-10");
+    expect(mesReferenciaArquivo(" 2026-10 ")).toBe("2026-10");
+    expect(mesReferenciaArquivo("2026-10-01")).toBe(null);
+    expect(mesReferenciaArquivo("")).toBe(null);
+    expect(mesReferenciaArquivo(undefined)).toBe(null);
+    expect(
+      montarNomeArquivoCsv([
+        "quantos-carros-municipio",
+        "sao-paulo",
+        "sp",
+        mesReferenciaArquivo("2026-10"),
+      ]),
+    ).toBe("quantos-carros-municipio-sao-paulo-sp-2026-10.csv");
+    expect(montarNomeArquivoCsv(["quantos-carros-brasil", null, ""])).toBe(
+      "quantos-carros-brasil.csv",
+    );
   });
 
   it("botão", () => {
@@ -140,9 +206,9 @@ describe("CSV da cidade", () => {
     expect(l.some((x) => x.startsWith("Marca"))).toBe(false);
   });
 
-  it("nome do arquivo", () => {
+  it("nome do arquivo inclui mês de referência", () => {
     expect(nomeCsvMunicipio(dados, "3550308")).toBe(
-      "quantos-carros-municipio-sao-paulo-sp.csv",
+      "quantos-carros-municipio-sao-paulo-sp-2026-10.csv",
     );
   });
 });
@@ -183,9 +249,11 @@ describe("CSV de estado, região e Brasil", () => {
     expect(l).toContain(
       "Município;Rio de Janeiro (RJ);300;2º | código IBGE 3304557 | população 800 | 375,0 por 1.000 hab.",
     );
-    expect(nomeCsvLugar(lugar)).toBe("quantos-carros-regiao-sudeste.csv");
-    expect(nomeCsvLugar(lugarEstado("sp", dados.meta.ufs))).toBe(
-      "quantos-carros-estado-sp.csv",
+    expect(nomeCsvLugar(lugar, "2026-10")).toBe(
+      "quantos-carros-regiao-sudeste-2026-10.csv",
+    );
+    expect(nomeCsvLugar(lugarEstado("sp", dados.meta.ufs), "2026-10")).toBe(
+      "quantos-carros-estado-sp-2026-10.csv",
     );
   });
 
@@ -206,14 +274,17 @@ describe("CSV de estado, região e Brasil", () => {
     expect(l[i + 1]).toBe("1;SP;São Paulo;Sudeste;2;1000;800;66,7;800,0;");
     expect(l.length - i - 1).toBe(3);
     expect(
-      nomeCsvLugar({
-        tipo: "brasil",
-        chave: "BR",
-        chaveHistorico: "BR",
-        nome: "Brasil",
-        ufs: [],
-      }),
-    ).toBe("quantos-carros-brasil.csv");
+      nomeCsvLugar(
+        {
+          tipo: "brasil",
+          chave: "BR",
+          chaveHistorico: "BR",
+          nome: "Brasil",
+          ufs: [],
+        },
+        "2026-10",
+      ),
+    ).toBe("quantos-carros-brasil-2026-10.csv");
   });
 });
 
@@ -234,8 +305,8 @@ describe("CSV do comparador", () => {
       expect((linha.match(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/g) ?? []).length).toBe(
         2,
       );
-    expect(nomeCsvComparacao("cidades")).toBe(
-      "quantos-carros-comparacao-cidades.csv",
+    expect(nomeCsvComparacao("cidades", { mes: "2026-10" })).toBe(
+      "quantos-carros-comparacao-cidades-2026-10.csv",
     );
   });
 
@@ -281,12 +352,12 @@ describe("CSV do comparador", () => {
           (linha.match(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/g) ?? []).length,
         ).toBe(2);
     }
-    expect(nomeCsvComparacao("modelos")).toBe(
-      "quantos-carros-comparacao-modelos.csv",
+    expect(nomeCsvComparacao("modelos", { mes: "2026-10" })).toBe(
+      "quantos-carros-comparacao-modelos-2026-10.csv",
     );
-    expect(nomeCsvComparacao("marcas", { comModelo: true })).toBe(
-      "quantos-carros-comparacao-marcas-com-modelo.csv",
-    );
+    expect(
+      nomeCsvComparacao("marcas", { comModelo: true, mes: "2026-10" }),
+    ).toBe("quantos-carros-comparacao-marcas-com-modelo-2026-10.csv");
   });
 });
 
@@ -414,16 +485,18 @@ describe("CSV de marca e modelo", () => {
     expect(l).toContain("Resumo;% importados;;");
   });
 
-  it("nomes dos arquivos (slug)", () => {
-    expect(nomeCsvMarca("volkswagen")).toBe(
-      "quantos-carros-marca-volkswagen.csv",
+  it("nomes dos arquivos (slug sem acento + mês)", () => {
+    expect(nomeCsvMarca("volkswagen", "2026-10")).toBe(
+      "quantos-carros-marca-volkswagen-2026-10.csv",
     );
-    expect(nomeCsvMarca("São José")).toBe("quantos-carros-marca-sao-jose.csv");
-    expect(nomeCsvModelo("volkswagen", "fusca")).toBe(
-      "quantos-carros-modelo-volkswagen-fusca.csv",
+    expect(nomeCsvMarca("São José", "2026-10")).toBe(
+      "quantos-carros-marca-sao-jose-2026-10.csv",
     );
-    expect(nomeCsvModelo("CAOA Chery", "Tiggo 5X")).toBe(
-      "quantos-carros-modelo-caoa-chery-tiggo-5x.csv",
+    expect(nomeCsvModelo("volkswagen", "fusca", "2026-10")).toBe(
+      "quantos-carros-modelo-volkswagen-fusca-2026-10.csv",
+    );
+    expect(nomeCsvModelo("CAOA Chery", "Tiggo 5X", "2026-10")).toBe(
+      "quantos-carros-modelo-caoa-chery-tiggo-5x-2026-10.csv",
     );
   });
 });

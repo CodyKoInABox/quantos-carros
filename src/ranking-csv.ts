@@ -6,7 +6,14 @@
  */
 
 import type { CelulaCsv } from "./csv";
-import { BOM_UTF8, escaparCelulaCsv, numeroCsv } from "./csv";
+import {
+  BOM_UTF8,
+  campoCsv,
+  gerarCsv,
+  mesReferenciaArquivo,
+  numeroCsv,
+  protegerFormulaCsv,
+} from "./csv";
 import { esc } from "./html";
 import {
   direcaoPadraoColunaRankingEstados,
@@ -43,38 +50,17 @@ import type {
 import { slugTipo } from "./selecao";
 import type { Tipo } from "./selecao";
 
-export { BOM_UTF8 };
+export { BOM_UTF8, protegerFormulaCsv, campoCsv };
 
-/** Prefixo perigoso no Excel/Sheets (=, +, -, @, tab, CR). */
-const FORMULA_PERIGOSA = /^[=+\-@\t\r]/;
+/** Alias estável: mesmo `campoCsv` do núcleo (RFC 4180 + anti-fórmula). */
+export const campoCsvRanking = campoCsv;
 
-/**
- * Protege strings de texto contra CSV formula injection.
- * Números e vazios passam intactos; textos que começam com `= + - @` ganham `'`.
- */
-export function protegerFormulaCsv(v: CelulaCsv): CelulaCsv {
-  if (v === null || v === undefined) return v;
-  if (typeof v === "number") return v;
-  const s = String(v);
-  if (!s || !FORMULA_PERIGOSA.test(s)) return s;
-  return "'" + s;
-}
-
-/** Escapa no estilo RFC 4180 (separador ";") após sanitizar fórmulas em texto. */
-export function campoCsvRanking(v: CelulaCsv): string {
-  return escaparCelulaCsv(protegerFormulaCsv(v));
-}
-
-/** Alias estável para testes / reexportações legadas. */
-export const campoCsv = campoCsvRanking;
-
-/** Monta o CSV com BOM UTF-8, `;` e `\r\n`. */
+/** Monta o CSV com BOM UTF-8, `;` e `\r\n` (delega ao núcleo). */
 export function gerarCsvRanking(
   colunas: readonly CelulaCsv[],
   linhas: readonly (readonly CelulaCsv[])[],
 ): string {
-  const out = [colunas, ...linhas].map((l) => l.map(campoCsvRanking).join(";"));
-  return BOM_UTF8 + out.join("\r\n") + "\r\n";
+  return gerarCsv(colunas, linhas);
 }
 
 export interface OpcoesBotaoExportarCsv {
@@ -111,11 +97,6 @@ export function botaoExportarCsvRanking(
     (opcoes.contagem ? esc(opcoes.contagem) : "") +
     "</button>"
   );
-}
-
-function mesArquivo(mes: string | undefined): string | null {
-  const m = (mes ?? "").trim();
-  return /^\d{4}-\d{2}$/.test(m) ? m : null;
 }
 
 // ---------- Estados (`#/ranking/estados`) ----------
@@ -209,7 +190,7 @@ export function nomeArquivoCsvEstados(
   return (
     [
       "quantos-carros-ranking-estados",
-      mesArquivo(mes),
+      mesReferenciaArquivo(mes),
       indicador !== "total" ? indicador : null,
       tipo !== "TOTAL" ? slugTipo(tipo) : null,
       estado.regiao ? estado.regiao : null,
@@ -304,7 +285,7 @@ export function nomeArquivoCsv(
   return (
     [
       "quantos-carros-ranking-municipios",
-      mesArquivo(mes),
+      mesReferenciaArquivo(mes),
       indicador !== "total" ? indicador : null,
       tipo !== "TOTAL" ? slugTipo(tipo) : null,
       uf ? uf.toLowerCase() : regiao ? regiao : null,
@@ -380,7 +361,7 @@ export function nomeArquivoCsvMM(
     [
       "quantos-carros-ranking",
       tipo,
-      mesArquivo(mes),
+      mesReferenciaArquivo(mes),
       uf ? uf.toLowerCase() : null,
       slugOrdemArquivoMM(e),
       min > 0 ? "min-" + min : null,
