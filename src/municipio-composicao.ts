@@ -1,7 +1,8 @@
 /**
- * Barra empilhada da composição da frota na ficha `#/municipio/:ibge`:
- * fatias fiéis ao total, frase-resumo em pt-BR, legenda clicável para
- * `#/pesquisa` e destaque visual cruzado entre segmento e legenda.
+ * Barra empilhada da composição da frota na ficha `#/municipio/:ibge`
+ * (e base reutilizável para estado/região): fatias fiéis ao total,
+ * frase-resumo em pt-BR, legenda clicável para `#/pesquisa` e destaque
+ * visual cruzado entre segmento e legenda.
  */
 
 import {
@@ -19,6 +20,7 @@ import {
 } from "./pesquisa";
 
 export { valoresPorTipoDeLinha };
+export type { FatiaComposicao, IdGrupoComposicao };
 
 /** Coluna SENATRAN usada no link `#/pesquisa?tipo=` de cada grupo. */
 export const TIPO_PESQUISA_POR_GRUPO: Readonly<
@@ -30,6 +32,9 @@ export const TIPO_PESQUISA_POR_GRUPO: Readonly<
   caminhoes: "CAMINHAO",
   outros: "OUTROS",
 };
+
+/** Escopo da frase-resumo (“da frota local / do estado / da região”). */
+export type EscopoFraseComposicao = "local" | "estado" | "regiao";
 
 /** Forma natural do grupo na frase-resumo (1ª menção capitalizada). */
 const ROTULO_FRASE: Readonly<
@@ -84,13 +89,20 @@ export function fatiasVisiveisComposicao(
     });
 }
 
+function rotuloFrotaFrase(escopo: EscopoFraseComposicao): string {
+  if (escopo === "estado") return "do estado";
+  if (escopo === "regiao") return "da região";
+  return "local";
+}
+
 /**
  * Frase-resumo objetiva em pt-BR.
  * Ex.: `"Automóveis respondem por 56,4% da frota local, seguidos por motocicletas (23,1%)."`
  * Frota vazia → `""`.
  */
-export function fraseResumoComposicaoMunicipio(
+export function fraseResumoComposicao(
   fatias: readonly FatiaComposicao[],
+  escopo: EscopoFraseComposicao = "local",
 ): string {
   const visiveis = fatiasVisiveisComposicao(fatias);
   if (!visiveis.length) return "";
@@ -98,7 +110,7 @@ export function fraseResumoComposicaoMunicipio(
   const top = visiveis[0]!;
   const rotuloTop = ROTULO_FRASE[top.id].primeiro;
   const pctTop = formatarPct(top.percentual);
-  let frase = `${rotuloTop} respondem por ${pctTop} da frota local`;
+  let frase = `${rotuloTop} respondem por ${pctTop} da frota ${rotuloFrotaFrase(escopo)}`;
 
   const segundo = visiveis[1];
   if (segundo) {
@@ -107,6 +119,13 @@ export function fraseResumoComposicaoMunicipio(
   }
 
   return frase + ".";
+}
+
+/** Atalho da ficha do município (escopo “local”). */
+export function fraseResumoComposicaoMunicipio(
+  fatias: readonly FatiaComposicao[],
+): string {
+  return fraseResumoComposicao(fatias, "local");
 }
 
 /** Hash `#/pesquisa?local=municipio:<ibge>&tipo=<slug>` para o grupo. */
@@ -132,43 +151,56 @@ function ariaBarra(visiveis: readonly FatiaComposicao[]): string {
     .join("; ")}`;
 }
 
+/** Opções da barra empilhada interativa (município, estado ou região). */
+export interface OpcoesComposicaoInterativa {
+  fraseEscopo: EscopoFraseComposicao;
+  hrefGrupo: (grupo: IdGrupoComposicao) => string;
+  /** Ex.: `"Explorar Automóveis: … neste município"`. */
+  ariaExplorar: (tooltip: string) => string;
+  /** Classe extra no container (ex.: `"lug-comp"`). */
+  classeExtra?: string;
+}
+
 /**
- * HTML da barra empilhada + frase-resumo + legenda clicável na ficha do
- * município. Omite faixas com 0 veículos. `""` se a frota for vazia.
+ * HTML da barra empilhada + frase-resumo + legenda clicável.
+ * Omite faixas com 0 veículos. `""` se a frota for vazia.
  */
-export function renderizarComposicaoMunicipio(
+export function renderizarComposicaoInterativa(
   valoresPorTipo: Readonly<Record<string, number>>,
   total: number,
-  codigo: string,
+  opcoes: OpcoesComposicaoInterativa,
 ): string {
   const todas = calcularComposicaoMunicipio(valoresPorTipo, total);
   const visiveis = todas.filter((f) => f.quantidade > 0);
   if (!visiveis.length) return "";
 
-  const frase = fraseResumoComposicaoMunicipio(todas);
+  const frase = fraseResumoComposicao(todas, opcoes.fraseEscopo);
   const resumo = frase ? `<p class="mun-comp-resumo">${esc(frase)}</p>` : "";
+  const classeRoot = opcoes.classeExtra
+    ? `composicao-frota mun-comp ${opcoes.classeExtra}`
+    : "composicao-frota mun-comp";
 
   const segmentos = visiveis
     .map((f) => {
-      const href = hashPesquisaGrupoMunicipio(codigo, f.id);
+      const href = opcoes.hrefGrupo(f.id);
       const tip = rotuloTooltip(f);
       return (
         `<a class="composicao-seg composicao-seg--${f.id} mun-comp-seg" ` +
         `href="${esc(href)}" style="flex-grow:${f.quantidade}" ` +
         `data-mun-comp="${f.id}" title="${esc(tip)}" ` +
-        `aria-label="${esc(`Explorar ${tip} neste município`)}"></a>`
+        `aria-label="${esc(opcoes.ariaExplorar(tip))}"></a>`
       );
     })
     .join("");
 
   const itensLegenda = visiveis
     .map((f) => {
-      const href = hashPesquisaGrupoMunicipio(codigo, f.id);
+      const href = opcoes.hrefGrupo(f.id);
       const tip = rotuloTooltip(f);
       return (
         `<li class="composicao-item mun-comp-item">` +
         `<a class="mun-comp-link" href="${esc(href)}" data-mun-comp="${f.id}" ` +
-        `aria-label="${esc(`Explorar ${tip} neste município`)}">` +
+        `aria-label="${esc(opcoes.ariaExplorar(tip))}">` +
         `<span class="composicao-ponto composicao-ponto--${f.id}" aria-hidden="true"></span>` +
         `<span class="composicao-rotulo">${esc(f.rotulo)}</span>` +
         `<span class="composicao-qtd">${esc(formatarInteiro(f.quantidade))}</span>` +
@@ -179,11 +211,27 @@ export function renderizarComposicaoMunicipio(
     .join("");
 
   return (
-    `<div class="composicao-frota mun-comp">` +
+    `<div class="${classeRoot}">` +
     `<h4 class="composicao-titulo">Composição da frota</h4>` +
     resumo +
     `<div class="composicao-barra mun-comp-barra" role="group" aria-label="${esc(ariaBarra(visiveis))}">${segmentos}</div>` +
     `<ul class="composicao-legenda mun-comp-legenda">${itensLegenda}</ul>` +
     `</div>`
   );
+}
+
+/**
+ * HTML da barra empilhada + frase-resumo + legenda clicável na ficha do
+ * município. Omite faixas com 0 veículos. `""` se a frota for vazia.
+ */
+export function renderizarComposicaoMunicipio(
+  valoresPorTipo: Readonly<Record<string, number>>,
+  total: number,
+  codigo: string,
+): string {
+  return renderizarComposicaoInterativa(valoresPorTipo, total, {
+    fraseEscopo: "local",
+    hrefGrupo: (grupo) => hashPesquisaGrupoMunicipio(codigo, grupo),
+    ariaExplorar: (tip) => `Explorar ${tip} neste município`,
+  });
 }
