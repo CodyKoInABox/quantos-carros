@@ -1350,7 +1350,9 @@ body:has(#pagina-municipio:not([hidden])) #conteudo-principal {
   border-radius: var(--raio-md);
   background: var(--cor-fundo);
   color: var(--cor-texto);
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  transition:
+    border-color 0.12s ease,
+    box-shadow 0.12s ease;
 }
 
 .busca input:hover {

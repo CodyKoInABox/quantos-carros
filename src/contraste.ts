@@ -60,19 +60,89 @@ export const PARES_CONTRASTE_AA: readonly {
   minimo: number;
 }[] = [
   // Tema claro
-  { id: "claro-texto", frente: "#1f2328", fundo: "#ffffff", minimo: CONTRASTE_AA_NORMAL },
-  { id: "claro-suave", frente: "#57606a", fundo: "#ffffff", minimo: CONTRASTE_AA_NORMAL },
-  { id: "claro-suave-superficie", frente: "#57606a", fundo: "#f6f8fa", minimo: CONTRASTE_AA_NORMAL },
-  { id: "claro-apagado", frente: "#656d76", fundo: "#ffffff", minimo: CONTRASTE_AA_NORMAL },
-  { id: "claro-apagado-superficie", frente: "#656d76", fundo: "#f6f8fa", minimo: CONTRASTE_AA_NORMAL },
-  { id: "claro-link", frente: "#0969da", fundo: "#ffffff", minimo: CONTRASTE_AA_NORMAL },
-  { id: "claro-sobre-acento", frente: "#ffffff", fundo: "#2171b5", minimo: CONTRASTE_AA_NORMAL },
+  {
+    id: "claro-texto",
+    frente: "#1f2328",
+    fundo: "#ffffff",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "claro-suave",
+    frente: "#57606a",
+    fundo: "#ffffff",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "claro-suave-superficie",
+    frente: "#57606a",
+    fundo: "#f6f8fa",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "claro-apagado",
+    frente: "#656d76",
+    fundo: "#ffffff",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "claro-apagado-superficie",
+    frente: "#656d76",
+    fundo: "#f6f8fa",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "claro-link",
+    frente: "#0969da",
+    fundo: "#ffffff",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "claro-sobre-acento",
+    frente: "#ffffff",
+    fundo: "#2171b5",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
   // Tema escuro
-  { id: "escuro-texto", frente: "#e2e8f0", fundo: "#0f172a", minimo: CONTRASTE_AA_NORMAL },
-  { id: "escuro-suave", frente: "#a3b1c2", fundo: "#0f172a", minimo: CONTRASTE_AA_NORMAL },
-  { id: "escuro-suave-superficie", frente: "#a3b1c2", fundo: "#1e293b", minimo: CONTRASTE_AA_NORMAL },
-  { id: "escuro-apagado", frente: "#94a3b8", fundo: "#0f172a", minimo: CONTRASTE_AA_NORMAL },
-  { id: "escuro-apagado-superficie", frente: "#94a3b8", fundo: "#1e293b", minimo: CONTRASTE_AA_NORMAL },
-  { id: "escuro-link", frente: "#60a5fa", fundo: "#0f172a", minimo: CONTRASTE_AA_NORMAL },
-  { id: "escuro-sobre-acento", frente: "#ffffff", fundo: "#2563eb", minimo: CONTRASTE_AA_NORMAL },
+  {
+    id: "escuro-texto",
+    frente: "#e2e8f0",
+    fundo: "#0f172a",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-suave",
+    frente: "#a3b1c2",
+    fundo: "#0f172a",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-suave-superficie",
+    frente: "#a3b1c2",
+    fundo: "#1e293b",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-apagado",
+    frente: "#94a3b8",
+    fundo: "#0f172a",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-apagado-superficie",
+    frente: "#94a3b8",
+    fundo: "#1e293b",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-link",
+    frente: "#60a5fa",
+    fundo: "#0f172a",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
+  {
+    id: "escuro-sobre-acento",
+    frente: "#ffffff",
+    fundo: "#2563eb",
+    minimo: CONTRASTE_AA_NORMAL,
+  },
 ];

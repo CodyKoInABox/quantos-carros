@@ -46,7 +46,10 @@ describe("contraste WCAG", () => {
   });
 
   it("controles do mapa têm grupos visuais principais / refinar / ações", () => {
-    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const html = readFileSync(
+      new URL("../index.html", import.meta.url),
+      "utf8",
+    );
     expect(html).toContain('class="controles-principais"');
     expect(html).toContain('class="controles-refinar"');
     expect(html).toContain('class="controles-acoes"');

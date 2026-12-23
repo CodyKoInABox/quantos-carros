@@ -400,9 +400,7 @@ describe("presets-mapa-ui: funções puras", () => {
 describe("presets-mapa-ui: HTML", () => {
   it("renderiza rótulo, busca acessível e 81 chips sem filtro", () => {
     const h = htmlPresetsMapaUi();
-    expect(h).toContain(
-      '<span class="presets-mapa-rotulo">Atalhos</span>',
-    );
+    expect(h).toContain('<span class="presets-mapa-rotulo">Atalhos</span>');
     expect(h).toContain('type="search"');
     expect(h).toContain('placeholder="Buscar atalho…"');
     expect(h).toContain('aria-label="Buscar atalho de visualização do mapa"');
