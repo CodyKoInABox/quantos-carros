@@ -7,6 +7,8 @@
  * da troca ao vivo, da preferência salva e de manter a cor da barra do navegador sincronizada.
  */
 
+import "./dark-mode-polish.css";
+
 export type Tema = "claro" | "escuro";
 
 /** Chave do localStorage com a escolha explícita do usuário. */
